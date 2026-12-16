@@ -5,7 +5,7 @@ import { COUNCIL_PRINCIPLES, metaBreak } from '../src/kernel/fourthwall';
 import { Kernel } from '../src/kernel/kernel';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import { memoryStore } from '../src/kernel/repo';
-import { commonHouseModel } from '../src/kernel/modeldirector';
+import { commonHouseModel, MEDIUM_HOUSE } from '../src/kernel/modeldirector';
 import { isStructure } from '../src/kernel/agents/forge';
 import { isDwelling } from '../src/mj/classes';
 import { themeOfText, WORLD_THEMES } from '../src/kernel/themes';
@@ -123,7 +123,8 @@ describe('the common houses of a world', () => {
     await develop(k);
     const common = lots(k).filter((l) => l.structure.concept === house);
     expect(common.length).toBeGreaterThan(0);
-    for (const l of common) expect(l.structure.model).toBe(commonHouseModel(house, l.structure.class));
+    // One per kind of lot (T718, ADR-0377): the Medium from the metre under 7 tiles, the Large from 7.
+    for (const l of common) expect(l.structure.model).toBe(commonHouseModel(house, (l.structure as { size?: string }).size === 'medium' ? MEDIUM_HOUSE : l.structure.class));
     expect(commonHouseModel('una baracca', 'edificio')).not.toBe(commonHouseModel(house, 'edificio'));
   });
 

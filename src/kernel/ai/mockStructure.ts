@@ -153,13 +153,50 @@ Not S nor #90-#97: they belong to the parts.
 `;
 
 /**
- * The house of a small lot the Sculptor answers with offline (T572): a dwelling of the class `building` takes its box (`SMALL_DWELLING`), so the
- * library's cottage (a cottage in a garden, 32 × 16 voxels at the first seed) does not pass its checks. A body of 45 × 39 voxels on a stone
- * course, walls taller than a body, a row of windows, the door at the front with its leaf, a pitched roof past the walls; the seeds give the
- * walls a lighter or darker plaster. One enters it (T685, ADR-0369): the door goes through the wall, wider than a body, over a floor of the
- * model (the stone course, from the ground), and under the roof more than 2 tiles² of floor where a body stands.
+ * The house of a small lot the Sculptor answers with offline since T718 (ADR-0377): the Medium structure from the metre, the one-room house of
+ * 4 × 4 × 4 tiles at 16 voxels a tile (64 a side), which passes the checks of a Medium (`mediumErrors`). A body of 58 × 54 voxels on a stone
+ * floor three voxels deep, walls of two, one storey 30 voxels clear (1.875 tiles) under a ceiling, the door at the front 12 × 30 with its leaf,
+ * windows in a row, a pitched roof past the walls with nothing under it to climb to: inside 3.4 × 3.1 tiles, more than 10 tiles² of floor
+ * reached from the door. The seeds give the walls a lighter or darker plaster.
  */
-export const MOCK_SMALL_HOUSE_PROGRAM = `<!-- A house of a small lot: the body takes the box (45 × 39 voxels), the door at the front (large y) through the wall, a pitched roof. -->
+export const MOCK_SMALL_HOUSE_PROGRAM = `<!-- The one-room house of a small lot (T718): 4 × 4 × 4 tiles at 16 a tile, one storey and its roof, the door at the front (large y). -->
+<sequence values="BWwDRrGLO" size="64 64 64">
+  <color symbol="W" value="d8c9a3" name="intonaco"/>
+  <color symbol="w" value="c4b48c" name="intonaco in ombra"/>
+  <color symbol="D" value="7d766c" name="pavimento e zoccolo di pietra"/>
+  <color symbol="R" value="9a4632" name="coppi"/>
+  <color symbol="r" value="6e2e20" name="colmo e gronda"/>
+  <color symbol="G" value="5a7f92" name="vetro"/>
+  <color symbol="L" value="5a3218" name="porta"/>
+  <color symbol="O" hidden="True" name="porta aperta"/>
+  <box at="31.5 31.5 0" size="58 54 35" color="W"/>
+  <box at="31.5 31.5 3" size="54 50 30" color="B"/>
+  <box at="31.5 31.5 0" size="58 54 3" color="D"/>
+  <prl in="W" out="w" p="0.5" steps="1"/>
+  <all in="w" out="W"/>
+  <box at="31.5 31.5 35" size="62 58 2" color="r"/>
+  <box at="31.5 31.5 37" size="56 52 3" color="R"/>
+  <box at="31.5 31.5 40" size="46 42 3" color="R"/>
+  <box at="31.5 31.5 43" size="36 32 3" color="R"/>
+  <box at="31.5 31.5 46" size="26 22 3" color="R"/>
+  <box at="31.5 31.5 49" size="16 12 2" color="r"/>
+  <box at="31.5 5.5 17" size="34 2 7" color="G"/>
+  <box at="13.5 57.5 17" size="10 2 7" color="G"/>
+  <box at="49.5 57.5 17" size="10 2 7" color="G"/>
+  <box at="31.5 57.5 3" size="12 2 30" color="L"/>
+  <action name="open" label="Apri la porta"><all in="L" out="O"/></action>
+  <action name="close" label="Chiudi la porta"><all in="O" out="L"/></action>
+</sequence>
+`;
+
+/**
+ * The house of a small lot of before (T572, T685, ADR-0369), the Sculptor's offline answer for a dwelling of the class `building` (a thing of the
+ * Forge called a cottage, until TM3 gives that class no door): it takes its box (`SMALL_DWELLING`), so the library's cottage (a cottage in a
+ * garden, 32 × 16 voxels at the first seed) does not pass its checks. A body of 45 × 39 voxels on a stone course, walls taller than a body, a row
+ * of windows, the door at the front with its leaf, a pitched roof past the walls; one enters it: the door goes through the wall, wider than a
+ * body, over a floor of the model (the stone course, from the ground), and under the roof more than 2 tiles² of floor where a body stands.
+ */
+export const MOCK_COTTAGE_PROGRAM = `<!-- A house of a small lot: the body takes the box (45 × 39 voxels), the door at the front (large y) through the wall, a pitched roof. -->
 <sequence values="BWwDRrGLO" size="50 50 50">
   <color symbol="W" value="d8c9a3" name="intonaco"/>
   <color symbol="w" value="c4b48c" name="intonaco in ombra"/>

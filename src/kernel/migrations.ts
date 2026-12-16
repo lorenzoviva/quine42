@@ -11,7 +11,8 @@
 // then 0.7 → 0.8 (T370, ADR-0206): the lot of 2 × 2 places of the Gargantuan structures, a contract of the ground and of the plans that
 // changes no file (a plan of before has no block, and stays as it is); then 0.8 → 0.9 (T405, ADR-0209): the structures that grow by rules
 // at 16 voxels a tile, which the entries of before do not take (they say the 20 they were sculpted at); … then 0.12 → 0.13 (T620,
-// ADR-0310): the setting of the world, said in universe.json.
+// ADR-0310): the setting of the world, said in universe.json; then 0.13 → 0.14 (T718, ADR-0377): the Medium structure from the metre, which
+// the entries of before do not take (they say the 20 they were sculpted at).
 // The universe's places live apart (`maps/`, a chunk store): a migration says how a place's plan is ported too (`migratePlan`), and the
 // kernel ports every plan it reads (`migratePlanRecord`). The kernel runs the chain at boot (`Kernel.boot`), before the files are read; the
 // pages, the multiplayer worlds and the tools run it before they take the seed (`prepareUniverse`, universes.ts), so the seed's new files
@@ -25,6 +26,7 @@ import { relationKind } from './npc/model';
 import { hashDigits } from '../mj/symbols';
 import { holdsSymbols, PATTERN_TEXTS, rewriteMjxSource, UNION_SIGNS } from '../mj/source';
 import { portProgram, programFor0_11, type PortNote } from '../mj/port';
+import { rootVptOf } from '../mj/model';
 import { hashStr, hex } from './rng';
 import type { FileMap } from './types';
 import { SWIM_PACE, TERRAIN_LIMITS, WATER_CODES } from './nature';
@@ -135,6 +137,13 @@ export const MIGRATIONS: readonly Migration[] = [
     descrizione:
       'l’ambientazione del mondo detta (T620): universe.json dice di quale set strutturale sono i suoi complessi (setting: aurora, neapolis, steampunk) e il kernel la legge prima del testo del tema; la migrazione la scrive una volta dal nome dell’universo, se è un’ambientazione, o dal titolo del suo tema, quello inglese del seme o quello italiano di prima (Le Città del Vapore → steampunk); i complessi restano accesi o spenti come erano, il resto non cambia',
     migrate: (files) => migrate0_13(files),
+  },
+  {
+    from: '0.13',
+    to: '0.14',
+    descrizione:
+      'la Media dal metro (T718): una struttura Media nuova è il monolocale di 4 × 4 × 4 caselle a 16 voxel per casella, un piano e il tetto, e i lotti fino a 6 × 6 dei luoghi nuovi la reggono (la casa comune dei lotti piccoli è la Media, con un id suo); una voce Media (o più piccola) di prima dice in models/index.json la densità a cui è stata scolpita (vpt 20) e resta di 2,5 caselle com’era, i luoghi di prima tengono i lotti e le case che avevano finché la libreria non ha la casa comune Media',
+    migrate: (files) => migrate0_14(files),
   },
 ];
 
@@ -1185,7 +1194,8 @@ export const patternFileFor0_6 = (text: string): string => patternLines0_6(text)
  */
 // 0.8 → 0.9 (T405) changes the density of the entries, not the programs: a handmade card keeps its own (ADR-0161).
 // 0.9 → 0.10 (T437) changes the terrains, not the programs. 0.10 → 0.11 (T533) writes a program of before for the original's semantics.
-const PROGRAM_STEPS: Readonly<Record<string, (xml: string) => string>> = { '0.5': programFor0_6, '0.6': (xml) => xml, '0.7': (xml) => xml, '0.8': (xml) => xml, '0.9': (xml) => xml, '0.10': (xml) => programFor0_11(xml), '0.11': (xml) => xml, '0.12': (xml) => xml };
+// 0.13 → 0.14 (T718) changes the density of the entries of the Medium structures, not the programs: a handmade card says the one it was tried at.
+const PROGRAM_STEPS: Readonly<Record<string, (xml: string) => string>> = { '0.5': programFor0_6, '0.6': (xml) => xml, '0.7': (xml) => xml, '0.8': (xml) => xml, '0.9': (xml) => xml, '0.10': (xml) => programFor0_11(xml), '0.11': (xml) => xml, '0.12': (xml) => xml, '0.13': (xml) => xml };
 
 /**
  * A program alone, of the contract `contract` (`X.Y`), as this kernel reads it (a handmade card's, T342): ported by every step from there
@@ -1604,5 +1614,35 @@ function migrate0_13(files: FileMap): FileMap {
     if (p === SEED) continue;
     out[p] = p === 'universe.json' ? rewriteJson(text, (raw) => (isRecord(raw) ? { ...raw, setting } : raw)) : text;
   }
+  return withSeedFollowing(files, out);
+}
+
+// --- 0.13 → 0.14 (T718, ADR-0377): the Medium structure from the metre -----------------------------------------------------------------
+// From 0.14 a structure of size Medium is the one-room house of 4 × 4 × 4 tiles at 16 voxels a tile (`MEDIUM_TILES`, `fromMetre` in
+// src/mj/classes.ts), no more the half of a Large by the scale of D&D (2.5 × 2.5 × 2 tiles at 20), where 9 tiles² of floor did not fit. One of
+// before was sculpted in that box and stands on the lots that wore it: its entry says the density it was sculpted at (`vpt: 20`) and keeps its
+// box (`entryBox`: the scale of D&D at its density), as 0.8 → 0.9 did for the Large. One that says a density keeps it (a house a repair showed
+// larger, `edifici-piccoli.ts --ripara`); one whose program says it on its root (`vpt`, by hand) keeps the root's. Small and Tiny keep the box
+// of D&D without saying it. The plans of before stay as they are: they have no mark of the metre (`ChunkPlan.metric`), and their lots keep
+// their classes and the houses they wore until the library has the Medium common house (`Kernel.commonHouseOf`). Nothing else changes.
+
+/** models/index.json of 0.13 in 0.14: a Medium structure that does not say its density (nor its program on its root) says the one it was sculpted at. */
+function index0_14(raw: unknown, files: FileMap): unknown {
+  if (!isRecord(raw)) return raw;
+  const out: Record<string, unknown> = {};
+  for (const [id, info] of Object.entries(raw)) {
+    const before = isRecord(info) && info.class === 'structure' && info.size === 'medium' && info.vpt === undefined && rootVptOf(files[`models/${id}.xml`]) === undefined;
+    out[id] = before ? { ...info, vpt: 20 } : info;
+  }
+  return out;
+}
+
+function migrate0_14(files: FileMap): FileMap {
+  const raw = files['models/index.json'];
+  if (raw === undefined) return files;
+  const index = rewriteJson(raw, (v) => index0_14(v, files));
+  if (index === raw) return files;
+  const out: FileMap = {};
+  for (const [p, text] of Object.entries(files)) if (p !== SEED) out[p] = p === 'models/index.json' ? index : text;
   return withSeedFollowing(files, out);
 }

@@ -60,6 +60,8 @@ export interface PlannedHouse {
   seed: number;
   yaw: number;
   class: string;
+  /** Its size (T718): `medium` for the common house the families build since the metre (the Medium structure); absent, its class's own. */
+  size?: 'medium';
   concept: string;
   stage: number;
 }
@@ -156,6 +158,13 @@ export interface ChunkPlan {
    * (its things and its edits stand where they stood).
    */
   cuts?: boolean;
+  /**
+   * The mark of the buildings from the metre (T718, ADR-0377): true, written by the kernel on every plan it makes; every lot of it is a
+   * structure's, the lots under 7 hold the Medium structure of 4 × 4 tiles at 16 (the common house of a small lot the Medium one, `MEDIUM_HOUSE`),
+   * a structure is never smaller than Medium, and its stamps draw the huts and the stable of a pen 4 × 4; absent, a plan of before, whose lots
+   * keep their classes (`building` under 5) and the houses they wore, until the library has the Medium common house.
+   */
+  metric?: boolean;
   /**
    * How rough the place is for the rule 10 of the steps (T474, ADR-0250): written by the kernel when the plan is made in a region of the master
    * that says it (`Region.roughness`); absent, the roughness its relief measures. A region changed later does not move the places it had.

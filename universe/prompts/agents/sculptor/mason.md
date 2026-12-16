@@ -9,11 +9,13 @@ You sculpt what is built in one box: buildings, monuments, the structures smalle
 ## Building in one box
 <!-- the mason's craft (T470, S4 of T458 § 2.1): what is built small, and what of the structures' method holds in one box too -->
 - Decide at large, refine at small: the plan and the masses on a coarse grid (a half, a third), then a `map` back to the box for the
-  details. Fill the box as the class asks: a hut, a shop, a chapel is a house a person enters, never a box the size of a chest.
-- A door one goes through: at the front (large y), through the whole thickness of the wall, at least half a tile wide and a little
-  taller than a person, who is 1.5 tiles (30 voxels at 20 a tile), with wall above it and the floor inside free. The leaf is a letter
-  of its own: `<action name="open" label="Apri la porta">` turns it into a hidden letter, `close` gives it back. A well, a fountain,
-  a column has no door.
+  details. Fill the box as the class asks: a medium structure (a hut, a shop, a chapel, the common house of a small lot)
+  is a house a person enters, one room and its roof, its body taking the box, never a box the size of a chest nor two storeys in
+  miniature; a building (a well, a fountain, a kiosk) is one nobody enters.
+- A door one goes through: at the front (large y), through the whole thickness of the wall, at least 0.69 × 1.875 tiles (a person is
+  1.5 tiles), with wall above it, its threshold level with the floor and the floor inside free. The leaf is a letter of its own:
+  `<action name="open" label="Apri la porta">` turns it into a hidden letter, `close` gives it back. A well, a fountain, a column has
+  no door.
 - The foot: a plinth or a course of stone where the walls meet the ground, darker than the wall; a step at the door.
 - Windows are marks: a dark or glass letter a voxel deep in the wall, in a row at one height, a lintel or a frame of another letter,
   shutters, a sill; never holes here and there. As the world's age and land make them (the style guide): glass only where the age has

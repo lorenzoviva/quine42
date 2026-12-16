@@ -4,7 +4,7 @@
 // ({type: "stamp", shape: "castle"}) and the kernel draws it with the world's own tile codes.
 // The harbour (T443, ADR-0230) is not a pattern: it finds a shore, lays a pier from it out to where the water is deep and sets reefs off it.
 
-import { STRUCTURE_VPT, TILE, type SizeTier } from '../mj/classes';
+import { MEDIUM_OVERHANG, STRUCTURE_VPT, TILE, type SizeTier } from '../mj/classes';
 import { crossingOf, terrainPhysics } from './nature';
 import { onTerrace } from './relief';
 import type { Rng } from './rng';
@@ -97,6 +97,11 @@ export interface StampCut {
   ground?: StampGround;
   /** Base relief levels of this place (T475, only in true-relief worlds): a stamp sits on a terrace and never straddles a cliff. */
   levels?: ArrayLike<number>;
+  /**
+   * The buildings of a plan from the metre (T718, ADR-0377; `ChunkPlan.metric`): the huts and the stable of a pen are 4 × 4, walls included,
+   * and hold a Medium structure whole; absent, those of before, of 3 × 3 and 4 × 3, as the places of before were drawn.
+   */
+  metric?: boolean;
 }
 
 /** The codes of a world by how a body crosses them (T443): the harbour lays its pier from what is walked over what is swum. */
@@ -123,23 +128,67 @@ export function stampGround(palette: Record<string, TerrainDef>): StampGround {
 /** The ground of the seed's base codes, for a stamp run without a layout. */
 const BASE_GROUND: StampGround = { walked: 'gpsnfdmz', swum: 'wo', deep: 'o' };
 
-/** The longer side, walls included, under which a building is a small house's (`lotsOf`: class `building`, at most 4 × 4). */
+/**
+ * The longer side, walls included, under which a building of a plan of before is a small house's (`lotsOf`: class `building`, at most 4 × 4).
+ * In a plan from the metre (T718, ADR-0377) every building is a structure's, and the lots under `LARGE_LOT` hold the Medium.
+ */
 export const SMALL_LOT = 5;
 /** The least side, walls included, of a building that holds a Large structure at 16 voxels a tile (6.25 tiles; ADR-0211: the seed's of 7 × 7). */
 export const LARGE_LOT = 7;
+/**
+ * The least side, walls included, of a building of an environment written from now (T718, ADR-0377): the Medium structure from the metre,
+ * 4 × 4 tiles, stands on it whole; from `MEDIUM_LOT` to 6 a building holds the Medium, from `LARGE_LOT` the Large.
+ */
+export const MEDIUM_LOT = 4;
 
 /**
  * A building of a structure's class (`SMALL_LOT` or more on its longer side) that does not hold a Large at 16 (T651, ADR-0334): neither a
  * small house nor a structure's lot. On it a structure the Cartographer asks smaller stays Medium, 2.5 tiles, half its lot (`claimSizes` cannot
  * raise it), beside the world's common houses drawn Large: the toy houses of neapolis's centre, from an environment of its Genesis with houses
- * of 5 × 5.
+ * of 5 × 5. Only in the places of before (T718): in a plan from the metre a building of 5 or 6 holds the Medium of 4 × 4, 80-67 % of its side.
  */
 export const oddLot = (w: number, h: number): boolean => Math.max(w, h) >= SMALL_LOT && Math.min(w, h) < LARGE_LOT;
 
 /**
+ * A building narrower than the Medium structure (T718, ADR-0377): under `MEDIUM_LOT` on its shorter side, walls included. No room of 9 tiles²
+ * (`HABITABLE`) fits in it, and the Medium of 4 juts out of it (half a tile a side on the lots of 3, `MEDIUM_OVERHANG`): the environments
+ * written from now draw none (`validateEnvironment`, `oddBuildings`); those of before keep theirs.
+ */
+export const narrowLot = (w: number, h: number): boolean => Math.min(w, h) < MEDIUM_LOT;
+
+/**
+ * Whether a lot holds the Medium structure from the metre (T718, ADR-0377): at least 3 on its shorter side, walls included, where the 4 tiles
+ * of the Medium jut out half a tile a side at most (`MEDIUM_OVERHANG`). A narrower lot (an environment of before drew some: a covered floor of
+ * 2 × 2 in a shipyard) holds no building one enters: in a plan from the metre it stays as the plans of before have it, and never wears the Medium.
+ */
+export const holdsMedium = (w: number, h: number): boolean => Math.min(w, h) >= MEDIUM_LOT - 2 * MEDIUM_OVERHANG;
+
+/**
+ * The class of the structure a lot holds, by its longer side (`lotsOf`, `claimSizes`, T718, ADR-0377): in a plan from the metre every lot's is
+ * a structure's (the Medium under `LARGE_LOT`), but one that does not hold the Medium (`holdsMedium`: its callers pass `metric` false for it);
+ * in a plan of before a lot under `SMALL_LOT` is a small building's, as it was laid.
+ */
+export const lotClass = (side: number, metric: boolean): 'structure' | 'building' => (metric || side >= SMALL_LOT ? 'structure' : 'building');
+
+/**
+ * The size a lot gives what stands on it with no size of its own, a common house or a generic (T718, ADR-0377): the Medium on the lots under
+ * `LARGE_LOT` of a plan from the metre; undefined elsewhere (its class's own: the Large of a structure, as before).
+ */
+export const lotSize = (side: number, metric: boolean): SizeTier | undefined => (metric && side < LARGE_LOT ? 'medium' : undefined);
+
+/**
+ * Whether a lot holds a box of `tiles` at the size `t` (`claimSizes`, the composer), by the lot's longer side as the kernel has always measured
+ * it: the box's longer side within it, and in a plan from the metre the Medium jutting out `MEDIUM_OVERHANG` a side at most (T718: the one-room
+ * house of 4 stands on the lots of 3, into their ring of free ground).
+ */
+export const lotHolds = (tiles: readonly number[], side: number, t: SizeTier, metric: boolean): boolean =>
+  Math.max(tiles[0] ?? 0, tiles[1] ?? 0) <= side + (metric && t === 'medium' ? 2 * MEDIUM_OVERHANG : 0);
+
+/**
  * The size of the structure the lot of each shape holds at `STRUCTURE_VPT` (T407): the tiles of that size (`tilesOf`) fit in the lot,
  * walls included, both ways; a structure the Cartographer asks larger goes down to it (`claimSizes`). `building`: lots under 5 tiles, the
- * class `building` of a small house (2.5 tiles). The shapes without a lot have none.
+ * class `building` of a small house (2.5 tiles), in a plan of before; in a plan from the metre (T718, `StampCut.metric`) the huts and the
+ * stable of a pen are 4 × 4 and hold the Medium structure. The shapes without a lot have none.
  */
 export const STAMP_SIZES: Readonly<Record<StampShape, SizeTier | 'building' | undefined>> = {
   house: 'large',
@@ -159,13 +208,31 @@ export const STAMP_SIZES: Readonly<Record<StampShape, SizeTier | 'building' | un
 
 /**
  * The pattern of a shape (role per cell; null = leave the ground as it is): at `STRUCTURE_VPT` the buildings hold the structure of
- * `STAMP_SIZES` (T407), at TILE the patterns of before (`patternAt20`).
+ * `STAMP_SIZES` (T407), at TILE the patterns of before (`patternAt20`). `metric` (T718, a plan from the metre): the huts and the stable of a
+ * pen are 4 × 4, the Medium structure's least lot (`MEDIUM_LOT`).
  */
-export function shapePattern(shape: StampShape, rng: Rng, vpt: number = STRUCTURE_VPT): Pat {
+export function shapePattern(shape: StampShape, rng: Rng, vpt: number = STRUCTURE_VPT, metric = false): Pat {
   // The harbour has no pattern: it is laid on the shore it finds (`harbour`).
   if (shape === 'harbour') return grid(1, 1);
   if (vpt === TILE) return patternAt20(shape, rng);
   switch (shape) {
+    case 'huts': {
+      if (!metric) return patternAt20(shape, rng);
+      // A hut that holds the Medium structure, the one-room house of 4 × 4 (T718).
+      const p = grid(MEDIUM_LOT, MEDIUM_LOT);
+      house(p, 0, 0, MEDIUM_LOT, MEDIUM_LOT);
+      return p;
+    }
+    case 'pen': {
+      if (!metric) return patternAt20(shape, rng);
+      // A paddock fenced in, with a stable of 4 × 4 in a corner (T718): the Medium structure stands on it whole.
+      const p = grid(10, 9, 'ground');
+      rect(p, 0, 0, 9, 8, 'fence', 'ground');
+      p[8][4] = 'road';
+      p[8][5] = 'road';
+      house(p, 1, 1, MEDIUM_LOT, MEDIUM_LOT);
+      return p;
+    }
     case 'house': {
       // A Large structure is 6.25 tiles at 16: a building of 7 or 8 a side, walls included.
       const p = grid(7 + rng.int(2), 7 + rng.int(2));
@@ -384,7 +451,7 @@ function patternAt20(shape: StampShape, rng: Rng): Pat {
 export function stamp(cells: string[], w: number, h: number, fixed: Set<number> | undefined, shape: StampShape, codes: StampCodes, rng: Rng, on?: string, cut?: StampCut): boolean {
   if (shape === 'harbour') return !!harbour(cells, w, h, fixed, codes, rng, cut);
   const vpt = cut?.vpt ?? STRUCTURE_VPT;
-  const pat = shapePattern(shape, rng, vpt);
+  const pat = shapePattern(shape, rng, vpt, cut?.metric === true);
   const apart = vpt !== TILE;
   const ph = pat.length;
   const pw = pat[0].length;

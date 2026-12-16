@@ -12,7 +12,7 @@ import { checkProgram, DEFAULT_SCULPTORS, sculpt, sculptAction, sculptorRole, sc
 import { BODY_R, stepOf, VPT, waterlineOf } from '../src/kernel/forms';
 import { blockShape, findSpot, type Support } from '../src/kernel/placing';
 import type { FileMap } from '../src/kernel/types';
-import { classOf } from '../src/mj/classes';
+import { classOf, PARTS } from '../src/mj/classes';
 import type { Grid3, PaletteEntry } from '../src/mj/engine';
 import { gripOf, handsOf } from '../src/mj/hold';
 import { meshVoxels, surfaces, type VoxelGrid } from '../src/mj/mesh';
@@ -309,13 +309,17 @@ describe('ciò che le sezioni dicono del kernel è vero (T470)', () => {
     expect(handsOf(standing.grid, { ...standing.palette, A: { color: standing.palette.A.color } }, VPT)).toEqual([]);
   });
 
-  it('Capomastro: la porta di mezza casella fa passare il corpo, la persona è 1,5 caselle, 30 voxel a 20', () => {
+  it('Capomastro: la porta di 0,69 × 1,875 caselle fa passare il corpo, la persona è 1,5 caselle; la Media è la casa di una stanza (T718)', () => {
     const mason = section('mason');
-    expect(mason).toContain('at least half a tile wide');
-    expect(2 * BODY_R).toBeLessThan(0.5);
-    expect(mason).toContain('who is 1.5 tiles (30 voxels at 20 a tile)');
+    expect(mason).toContain('at least 0.69 × 1.875 tiles (a person is\n  1.5 tiles)');
+    expect(PARTS.door.width).toBeCloseTo(0.69, 2);
+    expect(PARTS.door.height).toBe(1.875);
+    expect(2 * BODY_R).toBeLessThan(PARTS.door.width);
     expect(classOf('person')!.tiles[2]).toBe(1.5);
-    expect(1.5 * VPT).toBe(30);
+    expect(PARTS.door.height).toBeGreaterThan(1.5);
+    // The Medium of its classes' line is the one-room house from the metre (ADR-0377), 64 voxels a side at 16.
+    expect(mason).toContain('(medium: 64×64×64 = 4×4×4 tiles at 16, one room)');
+    expect(mason).toContain('one room and its roof');
   });
 
   it('Carrozziere: un buco nello strato sotto la linea di galleggiamento allaga lo scafo, e il ponte non sta più sopra', () => {

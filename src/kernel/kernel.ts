@@ -45,7 +45,7 @@ import { biblePages, touchingNodes, type BibleShown } from './bible';
 import { latheExecute, latheModels, type LatheModelEntry, type LatheShown } from './lathe';
 import type { Rule } from './types';
 import { ATLAS_FILE, COMPASS, defaultAtlas, direction, directionsFrom, directionWord, islandRegion, LAND_SHARE, MASTER_REGION_LIMITS, masterRegion, placeRegion, placeRegionOn, readAtlas, REGION_KIND_NAME, regionAir, regionAt, regionGravity, regionKind, regionRoughness, watersAt, waterSummary, withoutMasterRegion, writeAtlas, type Atlas, type AtlasWater, type Region, type RegionAnswer } from './atlas';
-import { defaultCodes, STAMP_SHAPES } from './stamps';
+import { defaultCodes, holdsMedium, LARGE_LOT, lotClass, lotHolds, lotSize, SMALL_LOT, STAMP_SHAPES } from './stamps';
 import { repairProgram, stampShapes, writtenCodes, type MjNode } from './mj';
 import { upgradeFromSeed, type PastCommit, type UniverseBackend } from './universes';
 import { dayPhase, declaredFor, drawNucleus, foreignNucleus, nucleiWanted, readRepertoire, RESERVE_WRITE, reserveErrors, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPlots, reserveHas, settleNucleus, unsettleNucleus, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Nucleus, type Plot, type RepertoireLine, type Species, type Venture } from './npc/model';
@@ -70,7 +70,7 @@ import { anyVisible, BODY_R, bodyFoot, bodyGround, formDeckAreas, Forms, holeCov
 import { boxOf, classOf, groundJoined, growsByRules, guessClass, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, STRUCTURE_VPT, thingClass, TILE, tilesOf, type AssetClass, type SizeTier } from '../mj/classes';
 import { footprint, stageGrid } from '../mj/mesh';
 import { overhangCells, type StructureBox } from './overhang';
-import { cellarFor, COMMON_HOUSE, commonHouseModel, GENERIC, hasCellar, ModelDirector, ownModelId, structureModel, structureSiblings } from './modeldirector';
+import { cellarFor, COMMON_HOUSE, commonHouseModel, GENERIC, hasCellar, MEDIUM_HOUSE, ModelDirector, ownModelId, structureModel, structureSiblings } from './modeldirector';
 import { ScoreDirector } from './scoredirector';
 import { InteriorDirector, MAX_INTERIORS } from './interiordirector';
 import { designRoleInterior, INTERIOR_TASK, LIBRARY_INTERIORS_TASK, ROLE_INTERIOR_TASK } from './agents/scenographer';
@@ -3392,6 +3392,9 @@ export class Kernel {
     plan.streets = true;
     // And its cut (T550): where the layout writes a terrain that digs, the ground goes down; a plan of before does not say it, and keeps its levels.
     plan.cuts = true;
+    // And its buildings from the metre (T718, ADR-0377): its lots up to 6 hold the Medium structure of 4 × 4, the common house of a small lot the
+    // Medium one, the huts of its stamps 4 × 4; a plan of before does not say it, and its lots keep their classes and their houses.
+    plan.metric = true;
     // And its strata (T418), by its environment's program over the draft (T478): the plan keeps them, and says how they are made.
     plan.strataDepth = STRATA_DEPTH;
     // And how rough it is, where a region of the master says it (T474): a region changed later does not move the place.
@@ -3824,7 +3827,7 @@ export class Kernel {
    * the largest lot holds whole (`structuresHeld`).
    */
   private laidFor(ch: Chunk, layout: string): ComposeLaid {
-    const probe: ChunkPlan = { place: { name: '', description: '' }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true };
+    const probe: ChunkPlan = { place: { name: '', description: '' }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, metric: true };
     const { result } = this.layoutOf(ch, probe, this.pathCode());
     const codes = new Set<string>();
     for (const row of result.grid) for (const c of row) codes.add(c);
@@ -3840,14 +3843,15 @@ export class Kernel {
    * (ADR-0092). What is chosen is worn as it is: never a size the library does not have, never a call to the Sculptor.
    */
   private structuresHeld(ch: Pick<Chunk, 'cx' | 'cy' | 'key'>, side: number): ComposeStructure[] {
-    const cls = classOf(side >= 5 ? 'structure' : 'building')!;
+    // A composed plan is a new one, from the metre (T718, ADR-0377): every lot is a structure's, and the least structure is the Medium.
+    const cls = classOf('structure')!;
     const allowed = this.rareAllowed(ch);
     const out: ComposeStructure[] = [];
     for (const r of this.reusable()) {
       // A unique structure dressed in another place (T663, § 5.5), and one with a role not whole yet (§ 6.5: no interior of its own nor of its role).
       if (!mayDress(r, ch.key) || !this.wholeStructure(r)) continue;
-      const fits = (t: SizeTier) => Math.max(...this.lotTiles(cls, t, r.concept).slice(0, 2)) <= side && (!RARE_SIZES.includes(t) || allowed.includes(t));
-      const least = cls.id === 'structure' && fits(cls.taglia) ? sizeRank(cls.taglia) : -1;
+      const fits = (t: SizeTier) => sizeRank(t) >= sizeRank('medium') && lotHolds(this.lotTiles(cls, t, r.concept), side, t, true) && (!RARE_SIZES.includes(t) || allowed.includes(t));
+      const least = fits(cls.taglia) ? sizeRank(cls.taglia) : -1;
       const size = r.sizes.filter((t) => sizeRank(t) >= least && fits(t)).sort((a, b) => sizeRank(b) - sizeRank(a))[0];
       if (size) out.push({ concept: r.concept, size, ...(r.cellar ? { cellar: true } : {}), ...(r.role ? { role: r.role } : {}), weight: r.weight ?? 1 });
     }
@@ -4415,7 +4419,7 @@ export class Kernel {
    * else of its own (no thing, rune or structure asked: it is the ring of the structure), the block's mark. The kernel's, without a call.
    */
   private blockPlan(b: BlockMark, anchor: ChunkPlan): ChunkPlan {
-    return { place: { name: anchor.place.name, description: anchor.place.description }, layout: anchor.layout, objects: [], ground: [], fresh: [], runes: [], block: markOf(b), vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(anchor.hydro === true ? { hydro: true } : {}), streets: true, cuts: true, strataDepth: STRATA_DEPTH };
+    return { place: { name: anchor.place.name, description: anchor.place.description }, layout: anchor.layout, objects: [], ground: [], fresh: [], runes: [], block: markOf(b), vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(anchor.hydro === true ? { hydro: true } : {}), streets: true, cuts: true, metric: true, strataDepth: STRATA_DEPTH };
   }
 
   /**
@@ -4559,7 +4563,7 @@ export class Kernel {
     const description = region.description || this.content.layouts[region.environment]?.description || '';
     // The roughness the master said for the region (T474) is the plan's, as for a place the kernel composes there.
     const roughness = regionRoughness(region);
-    return { place: { name: region.name, description }, layout: region.environment, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.config.nature.hydro === true ? { hydro: true } : {}), streets: true, cuts: true, strataDepth: STRATA_DEPTH, ...(roughness ? { roughness } : {}) };
+    return { place: { name: region.name, description }, layout: region.environment, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.config.nature.hydro === true ? { hydro: true } : {}), streets: true, cuts: true, metric: true, strataDepth: STRATA_DEPTH, ...(roughness ? { roughness } : {}) };
   }
 
   /** Whether a draft is all open sea (T441): every tile deep water one swims. */
@@ -4632,7 +4636,7 @@ export class Kernel {
 
   /** The plan of a place of open sea (T441), or of the void (T445): its name in the language of the world, no environment, nothing in it; the kernel's. */
   private seaPlan(empty = false): ChunkPlan {
-    return { place: { ...(empty ? OPEN_VOID : OPEN_SEA)[languageOf(this.files)] }, layout: '', objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.config.nature.hydro === true ? { hydro: true } : {}), streets: true, cuts: true, strataDepth: STRATA_DEPTH };
+    return { place: { ...(empty ? OPEN_VOID : OPEN_SEA)[languageOf(this.files)] }, layout: '', objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.config.nature.hydro === true ? { hydro: true } : {}), streets: true, cuts: true, metric: true, strataDepth: STRATA_DEPTH };
   }
 
   /** The island a place stands on in an archipelago (T441), or its station or asteroid in the void (T445), with its region of the atlas if the Cartographer has named it. */
@@ -6600,7 +6604,7 @@ export class Kernel {
       : {};
     // The course of its waters (T702): no program of an environment writes on it.
     const water = plan.hydro === true ? this.courseTiles(ch.cx, ch.cy) : undefined;
-    const opts = { cx: ch.cx, cy: ch.cy, seed: this.config.seed, pathCode, stages: quiet, vpt: plan.vpt === STRUCTURE_VPT ? STRUCTURE_VPT : TILE, swim: plan.swim === true, ...(plan.streets === true ? { street: this.content.layouts[plan.layout] ?? {} } : {}), ...voidAt, ...(blockAt ?? {}), ...apron, ...trueLv, ...(water ? { water } : {}) };
+    const opts = { cx: ch.cx, cy: ch.cy, seed: this.config.seed, pathCode, stages: quiet, vpt: plan.vpt === STRUCTURE_VPT ? STRUCTURE_VPT : TILE, swim: plan.swim === true, ...(plan.metric === true ? { metric: true } : {}), ...(plan.streets === true ? { street: this.content.layouts[plan.layout] ?? {} } : {}), ...voidAt, ...(blockAt ?? {}), ...apron, ...trueLv, ...(water ? { water } : {}) };
     try {
       result = layout(this.rows(ch.draft), this.palette, { ...opts, program });
     } catch (e) {
@@ -6994,13 +6998,20 @@ export class Kernel {
   private claimSizes(ch: Chunk, plan: ChunkPlan): void {
     if (!plan.structures?.length) return;
     plan.structures = plan.structures.map(readStructure);
-    const sides = this.structureLots(ch, plan).map((b, i) => ({ i, area: (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1), side: Math.max(b.x1 - b.x0 + 1, b.y1 - b.y0 + 1) })).sort((a, b) => b.area - a.area || a.i - b.i).map((b) => b.side);
+    const lots = this.structureLots(ch, plan).map((b, i) => ({ i, area: (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1), side: Math.max(b.x1 - b.x0 + 1, b.y1 - b.y0 + 1), wide: holdsMedium(b.x1 - b.x0 + 1, b.y1 - b.y0 + 1) })).sort((a, b) => b.area - a.area || a.i - b.i);
     let rare = false;
     plan.structures.forEach((s, n) => {
-      if (!s.size) return;
-      const side = sides[n];
-      const cls = classOf(side !== undefined && side >= 5 ? 'structure' : 'building')!;
-      const fits = (t: SizeTier) => side !== undefined && Math.max(...this.lotTiles(cls, t, s.concept).slice(0, 2)) <= side;
+      const side = lots[n]?.side;
+      // A plan from the metre (T718, ADR-0377): every lot is a structure's, and a structure is never smaller than the Medium, the one-room house;
+      // a lot that holds no Medium (narrower than 3) is fitted as in a plan of before.
+      const metric = plan.metric === true && lots[n]?.wide !== false;
+      const bottom = metric ? sizeRank('medium') : 0;
+      // A structure that says no size is its class's own: in a plan of before as it was laid; in a plan from the metre fitted as the Large it
+      // would be (T718), so on a lot under 7 it is the Medium, never a Large jutting out of a house of 4. A complex has no size: its massing's.
+      if (!s.size && (!metric || s.complex !== undefined)) return;
+      const cls = classOf(lotClass(side ?? 0, metric))!;
+      const said = s.size ?? (cls.taglia as SizeTier);
+      const fits = (t: SizeTier) => side !== undefined && lotHolds(this.lotTiles(cls, t, s.concept), side, t, metric);
       const allowed = this.rareAllowed(ch);
       const ok = (t: SizeTier) => fits(t) && (!RARE_SIZES.includes(t) || (!rare && allowed.includes(t)));
       // A structure the world has (T495) takes the largest of its sizes the lot holds, up to the one asked: worn again, not a program of a new
@@ -7008,13 +7019,16 @@ export class Kernel {
       const known = reusableOf(this.reusable(), s.concept);
       // On a lot that holds its class's own size a structure is never smaller (T572): a Medium one, 2.5 tiles, stood as a toy house on a lot of
       // 7 × 8 among the Large common houses (neapolis, run 3); it goes up to Large, worn again at a size of the world's from there if it has one.
-      const least = cls.id === 'structure' && sizeRank(s.size) < sizeRank(cls.taglia) && ok(cls.taglia) ? cls.taglia : undefined;
-      const asked = least ?? s.size;
-      let t: SizeTier | undefined = known ? [...known.sizes].reverse().find((x) => sizeRank(x) <= sizeRank(asked) && (!least || sizeRank(x) >= sizeRank(least)) && ok(x)) : undefined;
+      const least = cls.id === 'structure' && sizeRank(said) < sizeRank(cls.taglia) && ok(cls.taglia) ? cls.taglia : undefined;
+      // Under the Medium there is no building one enters (T718): a structure asked Small or Tiny is the Medium.
+      const asked = least ?? (sizeRank(said) < bottom ? 'medium' : said);
+      let t: SizeTier | undefined = known ? [...known.sizes].reverse().find((x) => sizeRank(x) <= sizeRank(asked) && sizeRank(x) >= Math.max(bottom, least ? sizeRank(least) : 0) && ok(x)) : undefined;
       if (!t) {
         t = asked;
-        while (t && !ok(t)) t = sizeRank(t) > 0 ? SIZE_TIERS[sizeRank(t) - 1].id : undefined;
+        while (t && !ok(t)) t = sizeRank(t) > bottom ? SIZE_TIERS[sizeRank(t) - 1].id : undefined;
       }
+      // On a lot narrower than the Medium's (under 3, rare in the environments of before) the Medium stands all the same: it is the least.
+      if (!t && metric && side !== undefined) t = 'medium';
       if (!t) delete s.size;
       else s.size = t;
       if (t && RARE_SIZES.includes(t)) {
@@ -7051,6 +7065,23 @@ export class Kernel {
     if (!old || !xml) return sized;
     const same = (sizeOf(old.size)?.id ?? classOf(old.class)?.taglia) === size;
     return !same && old.class === 'structure' && shareableProgram(xml) ? sized : plain;
+  }
+
+  /**
+   * The common house a lot wears (ADR-0134), by its longer side (T718, ADR-0377): the Large from 7; under 7 the Medium structure from the metre
+   * (`MEDIUM_HOUSE`, an id of its own). A place of before keeps the house it wore while the library has no Medium one (nothing already sculpted
+   * changes by itself, no ghost where a house stands): the small building under 5, the Large on 5 and 6; never one of them sculpted anew (a
+   * house it lacks is asked Medium). The Medium, once the library has it, stands on every lot under 7, of before too, but on a lot narrower than
+   * 3 (`wide` false), which keeps the house of before if the library has it, else nothing of its own (the generic).
+   */
+  private commonHouseOf(house: string, side: number, metric: boolean, wide = true): string | undefined {
+    if (side >= LARGE_LOT) return commonHouseModel(house, 'structure');
+    const before = commonHouseModel(house, side >= SMALL_LOT ? 'structure' : 'building');
+    // A lot narrower than 3 holds no Medium (`holdsMedium`): it keeps the house of before where the library has it, never one sculpted anew.
+    if (!wide) return this.forms.info(before) ? before : undefined;
+    const medium = commonHouseModel(house, MEDIUM_HOUSE);
+    if (metric || this.forms.info(medium)) return medium;
+    return this.forms.info(before) ? before : medium;
   }
 
   /**
@@ -7152,21 +7183,27 @@ export class Kernel {
 
   /**
    * The visible boxes of the structures of a place's own lots (T676b, `overhangCells`): by the order `lotsOf` gives the lots their structures
-   * (the largest first), the box of the lot's class at the size the plan says (a common house, its class's own), a square around the lot's middle;
-   * a complex none (its massing is the block's). From the plan and the classes only, never from the library: the same place before and after
-   * its models come. The lot of a block is not one of the place's (its edge is kept clear by itself, `blockLayout`).
+   * (the largest first), the box of the lot's class at the size the plan says (a common house, its class's own; in a plan from the metre the
+   * Medium under 7, T718), a square around the lot's middle; a complex none (its massing is the block's). From the plan and the classes only,
+   * never from the library: the same place before and after its models come. The lot of a block is not one of the place's (its edge is kept
+   * clear by itself, `blockLayout`).
    */
   private structureBoxes(ch: Pick<Chunk, 'cx' | 'cy' | 'lots'>, plan: ChunkPlan): StructureBox[] {
     const wanted = (plan.structures ?? []).map(readStructure);
     const own = new Set<Lot>(ch.lots);
     const order = this.structureLots(ch, plan).map((b, i) => ({ b, i, area: (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1) })).sort((a, b) => b.area - a.area || a.i - b.i);
+    const metric = plan.metric === true;
     const out: StructureBox[] = [];
     order.forEach(({ b }, n) => {
       const req = wanted[n];
       if (!own.has(b) || req?.complex !== undefined) return;
-      const cls = classOf(Math.max(b.x1 - b.x0 + 1, b.y1 - b.y0 + 1) >= 5 ? 'structure' : 'building')!;
-      const [w, h] = tilesOf(cls, req?.size);
-      out.push({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, side: Math.max(w, h) });
+      const side = Math.max(b.x1 - b.x0 + 1, b.y1 - b.y0 + 1);
+      const wide = holdsMedium(b.x1 - b.x0 + 1, b.y1 - b.y0 + 1);
+      const [w, h] = tilesOf(classOf(lotClass(side, metric && wide))!, req?.size ?? lotSize(side, metric && wide));
+      // The common house of a lot under 7 of a place of before becomes the Medium once the library has it (`commonHouseOf`, T718): the larger
+      // of the two boxes, so the place is the same before and after.
+      const medium = !metric && wide && !req && side < LARGE_LOT ? Math.max(...tilesOf(classOf('structure')!, 'medium').slice(0, 2)) : 0;
+      out.push({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1, side: Math.max(w, h, medium) });
     });
     return out;
   }
@@ -7182,7 +7219,7 @@ export class Kernel {
     const order = this.structureLots(ch, plan).map((b, i) => ({ b, i, area: (b.x1 - b.x0 + 1) * (b.y1 - b.y0 + 1) })).sort((a, b) => b.area - a.area || a.i - b.i);
     order.forEach(({ b, i }, n) => {
       const req = wanted[n];
-      if (req?.cellar && hasCellar(Math.max(b.x1 - b.x0 + 1, b.y1 - b.y0 + 1) >= 5 ? 'structure' : 'building', req.size)) out.add(i);
+      if (req?.cellar && hasCellar(lotClass(Math.max(b.x1 - b.x0 + 1, b.y1 - b.y0 + 1), plan.metric === true && holdsMedium(b.x1 - b.x0 + 1, b.y1 - b.y0 + 1)), req.size)) out.add(i);
     });
     return out;
   }
@@ -7198,11 +7235,18 @@ export class Kernel {
     const shell = readPlanPromise(plan.promise);
     for (const [n, { b, i }] of order.entries()) {
       const w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1;
-      const classe = Math.max(w, h) >= 5 ? 'structure' : 'building';
+      const side = Math.max(w, h);
+      // A plan from the metre (T718, ADR-0377): every lot is a structure's, the Medium under 7; a plan of before keeps the classes it was laid
+      // with, and so does a lot narrower than 3, which holds no Medium (`holdsMedium`).
+      const wide = holdsMedium(w, h);
+      const metric = plan.metric === true && wide;
+      const classe = lotClass(side, metric);
       const req = wanted.shift();
       const shut = n === 0 && shell?.shut ? shell.id : undefined;
-      // A world whose common houses are not the seed's cottages has its own (ADR-0134), one per class of lot, however many lots.
+      // A world whose common houses are not the seed's cottages has its own (ADR-0134), one per kind of lot, however many lots.
       const house = req ? undefined : this.terrain?.manifest.commonHouse;
+      // The size of what stands on it: the plan's (fitted by `claimSizes`), else the lot's (the Medium of a common house under 7, T718).
+      const size = req?.size ?? (req ? undefined : lotSize(side, metric));
       for (const c of [...b.walls, ...b.floor, ...b.doors]) {
         // A tile changed after the layout (an edit of the plan: a building site, a spell) stays as it was changed (T407): before, a lot
         // laid again on a load made it ground.
@@ -7223,10 +7267,16 @@ export class Kernel {
       // A complex (T592) wears its massing's model, with the piece of the world's networks under the ground its block receives turned as it
       // looks (T613, undernet.ts); one the universe does not have any more, the generic structure (never one to sculpt).
       const origin = `${ch.key}#s${i}`;
-      const own = req?.complex !== undefined ? this.complexModelFor(req.complex, req.quarter, this.complexPiece(ch, plan, req.complex, yaw, origin)) : req ? this.structureModelFor(req.concept, req.size) : house ? commonHouseModel(house, classe) : undefined;
-      // What waits for its model is the ghost of its lot (T690, ADR-0366): the lot's footprint as the model looks, the height of its size's box.
+      const own = req?.complex !== undefined ? this.complexModelFor(req.complex, req.quarter, this.complexPiece(ch, plan, req.complex, yaw, origin)) : req ? this.structureModelFor(req.concept, req.size) : house ? this.commonHouseOf(house, side, metric, wide) : undefined;
+      // What waits for its model is the ghost of its lot (T690, ADR-0366): the lot's footprint as the model looks, the height of its size's box;
+      // a Medium structure its own box (T718), the one-room house of 4 × 4 × 4 the Sculptor will make, on a lot of 3 as on one of 6.
       const turned = Math.abs(Math.sin(yaw)) > 0.5;
-      const model = this.forms.resolve(own, classe, { tiles: [turned ? h : w, turned ? w : h, tilesOf(classOf(classe)!, req?.size)[2]] });
+      const box = tilesOf(classOf(classe)!, size);
+      const medium = classe === 'structure' && size === 'medium' && metric;
+      // What waits for nothing wears the generic house of its lot as before (the seed's cottage under 5, the half-timbered house from 5): the
+      // seed's houses are rewritten at the measure of the metre by TM4 (T719), not here.
+      const generic = side >= SMALL_LOT ? 'structure' : 'building';
+      const model = this.forms.resolve(own, own ? classe : generic, { tiles: medium ? box : [turned ? h : w, turned ? w : h, box[2]] });
       // A structure of the world worn again has the seed of its place (T495), once it wears its own model; the generic of before, its lot's.
       const form: FormComp = { model, seed: req?.seed !== undefined && model === own ? req.seed : this.forms.seedFor(model, origin), yaw, ...(own && own !== model ? { wanted: own, classe } : {}) };
       const done = this.savedForms.get(origin);
@@ -7237,7 +7287,7 @@ export class Kernel {
         x: ch.cx * S + (b.x0 + b.x1 + 1) / 2,
         y: ch.cy * S + (b.y0 + b.y1 + 1) / 2,
         form,
-        structure: { concept: req?.concept ?? house ?? (classe === 'structure' ? 'una casa' : 'una casetta'), class: classe, ...(req?.size ? { size: req.size } : {}), ...(own ? { model: own } : {}), ...(req?.role ? { role: req.role } : {}), ...(req?.unique ? { unique: true } : {}), ...(req?.cellar && hasCellar(classe, req.size) ? { cellar: cellarFor(req.size) } : {}), ...(req?.seed !== undefined ? { seed: req.seed } : {}), ...(shut ? { shut } : {}) },
+        structure: { concept: req?.concept ?? house ?? (classe === 'structure' && !medium ? 'una casa' : 'una casetta'), class: classe, ...(size ? { size } : {}), ...(own ? { model: own } : {}), ...(req?.role ? { role: req.role } : {}), ...(req?.unique ? { unique: true } : {}), ...(req?.cellar && hasCellar(classe, req.size) ? { cellar: cellarFor(req.size) } : {}), ...(req?.seed !== undefined ? { seed: req.seed } : {}), ...(shut ? { shut } : {}) },
       });
     }
     return { tiles: tiles.join(''), lots };
@@ -18410,7 +18460,8 @@ export class Kernel {
   private spawnPlannedHouse(ch: Chunk, h: PlannedHouse | undefined): void {
     if (!h || typeof h.origin !== 'string' || ![h.x, h.y].every(Number.isFinite) || this.ecs.query('structure', 'origin').some((e) => this.ecs.get(e, 'origin').key === h.origin)) return;
     const classe = typeof h.class === 'string' ? h.class : 'building';
-    const model = this.forms.resolve(typeof h.model === 'string' ? h.model : undefined, classe);
+    // The common house the families build since the metre (T718) waits as the ghost of a Medium, 4 × 4 × 4.
+    const model = this.forms.resolve(typeof h.model === 'string' ? h.model : undefined, classe, classe === 'structure' && h.size === 'medium' ? { size: 'medium' } : {});
     const form: FormComp = { model, seed: Number.isFinite(h.seed) ? h.seed : this.forms.seedFor(model, h.origin), yaw: Number.isFinite(h.yaw) ? h.yaw : 0, ...(h.model && h.model !== model ? { wanted: h.model, classe } : {}) };
     const done = this.savedForms.get(h.origin);
     if (done?.length) form.done = [...done];
@@ -18420,7 +18471,7 @@ export class Kernel {
       if (stratum) form.stratum = stratum;
     }
     const stadio = Number.isFinite(h.stage) ? Math.max(0, Math.min(1, h.stage)) : 1;
-    this.ecs.spawn({ pos: { x: h.x, y: h.y }, glyph: { ch: '⌂', color: this.terrain?.manifest.roof?.color ?? '#9a4632' }, body: { r: 0.5, solid: true }, form, structure: { concept: String(h.concept ?? 'una casetta').slice(0, 80), class: classe, ...(h.model ? { model: h.model } : {}), ...(stadio < 1 ? { stage: stadio } : {}) }, chunk: { key: ch.key }, origin: { key: h.origin } });
+    this.ecs.spawn({ pos: { x: h.x, y: h.y }, glyph: { ch: '⌂', color: this.terrain?.manifest.roof?.color ?? '#9a4632' }, body: { r: 0.5, solid: true }, form, structure: { concept: String(h.concept ?? 'una casetta').slice(0, 80), class: classe, ...(classe === 'structure' && h.size === 'medium' ? { size: 'medium' } : {}), ...(h.model ? { model: h.model } : {}), ...(stadio < 1 ? { stage: stadio } : {}) }, chunk: { key: ch.key }, origin: { key: h.origin } });
   }
 
   /**

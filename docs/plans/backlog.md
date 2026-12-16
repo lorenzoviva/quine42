@@ -8936,7 +8936,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: —
 - Esito: introdotta la soglia abitabile nel kernel (`HABITABLE = { floor: 9, side: 3 }`, `habitableFloor`, `habitableErrors`), applicata subito ai controlli dello Scultore per tutte le Grandi anche non abitazioni, aggiornate le colonne di `lab/scripts/edifici-piccoli.ts`, aggiunta la scala del mondo (1 casella ≈ 1 m) in `taglie.md`, la voce «Pavimento abitabile» nel glossario, ADR-0374 e `KERNEL_VERSION` `0.13.56` (commit `59774111`, typecheck e 439/439 file di test verdi; sicurezza: nessuna superficie nuova; nessun modello modificato).
 
-### T718 · Taglia minima TM2: la Media dal metro (4 × 4 × 4 a 16, contratto 0.14 e migrazione; assorbe T676a) — `da fare`
+### T718 · Taglia minima TM2: la Media dal metro (4 × 4 × 4 a 16, contratto 0.14 e migrazione; assorbe T676a) — `fatto` (`e49f6e01`)
 - Pipeline: claude · sforzo max · stima 7% · approvato · browser · priorità 2
 - Step: —
 - Contesto: `docs/design/taglia-minima-abitabile.md` §§ 5.2, 6, 7 (TM2, risposte 2 A, 7 A in `domande/T700.md`), assorbe `T676a` (`dossier T676a`). Si coordina con quanto integrato dopo il 6/12: `T685`/`T715` (ADR-0369, casa comune dei lotti piccoli), `T690` (ADR-0366, fantasma ciano), `T676b` (ADR-0371, copia gratuita e impronta visibile) e `T712` (ADR-0372, generici `structure` per `setting`). Dettagli: `docs/architettura/taglie.md`, `lotti.md`, `markovjunior-modelli.md`.
@@ -8945,6 +8945,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — una Media nuova offline accanto alla persona e a una Grande, e su una copia di `thalassa`/`sidera`: il fantasma e la casa comune alla nuova scala; screenshot.
 - Quando è fatto: verifica nel browser, test e typecheck verdi, ADR e documenti aggiornati; commit su `task/T718`; Sicurezza: scrivi l'esito.
 - Dipende da: T717
+- Esito: Media di 4 × 4 × 4 a 16, un piano e il tetto; piani nuovi col segno `metric` (ogni lotto di una struttura, la Media sotto 7, mezza casella sui lotti di 3, quelli più stretti come prima, mai sotto la Media); casa comune dei lotti sotto 7 = Media con id suo, anche per le imprese; i luoghi di prima tengono le loro case finché la Media non c'è; fantasma 4 × 4 × 4; controlli a ogni taglia sotto la Grande (un piano col tetto, porta, piano, soglia abitabile; T676a assorbito), prompt del Cartografo e del Capomastro; ambienti nuovi senza edifici più stretti di 4; contratto 0.14.0 con migrazione che tiene le Medie di prima a `vpt` 20 (provata anche su sidera); ADR-0377 e documenti; test nuovo più 18 adattati; suite (444 file) e typecheck verdi; commit e49f6e01. Manca: compositore e riuso offrono ancora le Medie di prima ai luoghi nuovi e `building` ha ancora porta e arredo (TM3), generici del seme (TM4), riscolture dei sei universi (TM6). Non provato: online, multigiocatore, e nel browser la regola dei lotti più stretti di 3, l'esclusione dei complessi e la colonia offline (arrivate dopo la build della verifica, coperte dai test). Sicurezza: nessuna superficie nuova.
 
 ### T719 · Taglia minima TM3: il validatore e le vie senza Scultore — `da fare`
 - Pipeline: neon · sforzo extra · stima 3.5% · approvato · priorità 2

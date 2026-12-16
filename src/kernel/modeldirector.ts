@@ -7,7 +7,7 @@ import type { Kernel } from './kernel';
 import { EXAMPLE_SCORE, procedural, requestSpecialty, sculpt, shareableProgram, STRUCTURE_SEEDS, type SculptorSpecialty, type SculptRequest, type SculptResult } from './agents/sculptor';
 import { extractPart, PART_TASK, PART_TRIES } from './agents/parts';
 import { WORLD_PARTS } from './worldparts';
-import { classOf, densityFor, growsByRules, guessClass, isVessel, RARE_SIZES, sizeOf, SIZE_TIERS, thingClass, TILE, type SizeTier } from '../mj/classes';
+import { classOf, densityFor, fromMetre, growsByRules, guessClass, isVessel, RARE_SIZES, sizeOf, SIZE_TIERS, thingClass, TILE, type SizeTier } from '../mj/classes';
 import { cellarOf, COMMON_HOUSE, GENERIC_SETTINGS, isGhostModel, isSettingGeneric, settingGenericId, type ModelInfo } from './forms';
 
 export { COMMON_HOUSE };
@@ -59,13 +59,14 @@ export function reuseQuestions(library: Array<{ id: string; name: string }>, cls
 /**
  * What a model's index entry says of its size (ADR-0092): the size, if not its class's own, and the coarser density
  * the large boxes run at (ADR-0049), so that the library runs it in the box it was sculpted in. A structure that grows by rules says
- * no density (T405): without one it is at `STRUCTURE_VPT` (`vptOf`), and a `vpt` would make it an entry of before (`entryBox`).
+ * no density (T405): without one it is at `STRUCTURE_VPT` (`vptOf`), and a `vpt` would make it an entry of before (`entryBox`); the Medium
+ * structure from the metre the same (T718, ADR-0377).
  */
 export function modelSize(req: Pick<SculptRequest, 'classe' | 'taglia'>): Pick<ModelInfo, 'size' | 'vpt'> {
   const cls = classOf(req.classe), t = sizeOf(req.taglia);
   if (!cls || !t || t.id === cls.taglia) return {};
   // A vessel too (T440): without a density it is at `VESSEL_VPT` (`vptOf`) at every size.
-  if (growsByRules(cls, t.id) || isVessel(cls)) return { size: t.id };
+  if (growsByRules(cls, t.id) || fromMetre(cls, t.id) || isVessel(cls)) return { size: t.id };
   const vpt = densityFor(cls, t.id);
   return { size: t.id, ...(vpt !== TILE ? { vpt } : {}) };
 }
@@ -87,8 +88,15 @@ export const GENERIC = new Set([
 /** The classes whose generic is a building of the seed (T656): what is missing of them is asked right after the common houses. */
 const BUILT_CLASSES = new Set(['structure', 'building', 'monument']);
 
-/** The model of a world's common houses (ADR-0134): another description, another model, so a new Genesis does not find the old one. */
-export const commonHouseModel = (house: string, classe: string) => `${COMMON_HOUSE}${classe}-${hex(hashStr(house))}`;
+/**
+ * The model of a world's common houses (ADR-0134): another description, another model, so a new Genesis does not find the old one. One per
+ * kind of lot: `structure` the Large of the lots of 7 and more, `medium` (`MEDIUM_HOUSE`, T718, ADR-0377) the Medium structure from the metre
+ * of the lots under 7, `building` the small house of the lots under 5 of before (the places of before keep it while the Medium is missing).
+ */
+export const commonHouseModel = (house: string, kind: string) => `${COMMON_HOUSE}${kind}-${hex(hashStr(house))}`;
+
+/** The kind of the common house of the lots under 7 (T718, ADR-0377): a Medium structure from the metre, with an id of its own. */
+export const MEDIUM_HOUSE = 'medium';
 
 // Here since T495: the structures of the world worn again find their entries by the same ids (reuse.ts).
 export { ownModelId, structureModel };

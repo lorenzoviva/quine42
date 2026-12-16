@@ -276,6 +276,9 @@ piano e il tetto in 4 caselle d'altezza. La scala di D&D resta per le creature e
 | **TM5** | **I complessi**: un edificio di un complesso ha a terra almeno 2 × 2 vani coperti (misurato nelle prove delle masse e nelle premesse); gli annessi più piccoli diventano tettoie che non si entrano; le masse che ne fanno: del seme (le insulae, il blocco e le ville di neapolis) e scritte dal Concilio per i quartieri (il podere sparso di aurora, il palazzo con le casette nel verde di neapolis, le officine nei vicoli di orichalcum), queste ultime da rifare con l'Architetto o da stringere nel kernel | `massing.ts`, `complex.ts`, `tools/bricks/` | TM1 | 3 % | sì |
 | **TM6** | **Le riparazioni dei sei universi** (assorbe T676e): l'ingrandimento per densità dove regge (gratis, uno script come `--ripara`), poi l'elenco delle riscolture coi costi e le voci di `config.json → generazione` nel formato di T709; niente spesa | `lab/scripts/taglia-minima.ts`, `tools/pipeline/config.json` | TM2, TM3, T709 | 1,5 % | no |
 
+Fatti: TM1 in T717 ([ADR-0374](../adr/0374-la-soglia-abitabile-nel-kernel.md)), TM2 in T718 ([ADR-0377](../adr/0377-la-media-dal-metro.md): la Media di 4 × 4 × 4 a 16, i lotti dal metro
+col segno `metric` dei piani nuovi, la casa comune Media con un id suo, i controlli a ogni taglia, contratto 0.14).
+
 **≈ 20 %** della settimana, tutti `claude` (TM2 a sforzo max). TM1 non cambia niente di ciò che si vede; TM2 è il passo che cambia il mondo e vuole
 il browser (una Media nuova offline accanto alla persona e a una Grande). TM5 può andare in parallelo con TM2 (file diversi).
 

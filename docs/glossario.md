@@ -1242,6 +1242,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «superficie minima», «area minima» (si dice «pavimento abitabile»; «pavimento dove si entra» è `enteredFloor` di ADR-0369)
 - **Fermo**: nessuno (la soglia e la misura stanno nel codice, non su disco).
 
+### Media dal metro
+- **Inglese**: `fromMetre`, `MEDIUM_TILES`, `MEDIUM_OVERHANG`, `MEDIUM_LOT`, `narrowLot`, `lotClass`, `lotSize`, `lotHolds`, `MEDIUM_HOUSE`, `mediumErrors`, `metric`
+- **Definizione**: la struttura di taglia Media come il monolocale di 4 × 4 × 4 caselle a 16 voxel per casella (64 voxel), un piano e il suo tetto, alla grana delle Grandi, non più la metà della Grande per la scala di D&D (2,5 caselle a 20, dove 9 caselle² di pavimento non entrano): capanno, casetta, bottega, la casa comune dei lotti sotto 7. Sta sui lotti da 3 × 3 a 6 × 6 dei piani dal metro (il segno `metric` del piano), sporgendo al più mezza casella su quelli di 3; gli ambienti nuovi non disegnano edifici più stretti di 4 × 4; lo Scultore la misura come un edificio in cui si entra (un piano solo col tetto, porta e piano, pavimento abitabile). Una voce Media di prima dice `vpt` 20 e tiene i suoi 2,5 (T700, T718, ADR-0377, contratto 0.14).
+- **Dove vive**: `src/mj/classes.ts`, `src/kernel/stamps.ts`, `src/kernel/kernel.ts`, `src/kernel/agents/sculptor.ts`, `src/kernel/migrations.ts`
+- **Da non usare**: «casetta» per la classe `building` (il paesaggio costruito che non si entra: pozzo, fontana, edicola, chiosco, forno, pompa), «Media di D&D» per un edificio
+- **Fermo**: il segno `metric` dei piani in `maps/`, l'id della casa comune Media (`casa-comune-medium-` e l'hash della descrizione), il `vpt` 20 delle voci di prima in `models/index.json`.
+
 ### Accento raro
 - **Inglese**: `accents`, `accentAllowed`, `ACCENT_SHARE`, `inStyle`, `critiqueOf`, `OFF_STYLE_SCORE`, `styleLine`
 - **Definizione**: un colore saturo che la guida di stile vuole su poche cose (un tetto su più, una bandiera, una lanterna), mai su ogni tetto o muro; la guida della Genesi lo dice nella riga «Accenti rari», accanto a «Edifici» (di che cosa sono fatti gli edifici dell'età e della terra). Un edificio può portarne uno su una parte solo se il suo concetto è fra uno su quattro (`accentAllowed`), e la richiesta glielo dice; l'Artista giudica lo stile prima della qualità, e un modello fuori stile (`inStyle` falso) ha al più 5 e torna allo Scultore (T688, ADR-0367).

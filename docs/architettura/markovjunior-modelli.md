@@ -153,7 +153,7 @@
   programma come la cosa posata. Il Figurinista «How the kernel moves a figure»: un arto è un pezzo delle lettere di una parte (a 26 vicini), i
   perni, il passo, le quattro zampe in coppie diagonali, la testa che dice il collo, le mani di `handsOf` (la destra a x piccola, niente
   `part="arm"` niente in mano). Il Capomastro «Building in one box»: decidere in grande e rifinire in piccolo, la scatola della classe
-  (ADR-0219; una casa di un lotto piccolo ne copre almeno 0,8 × 0,6 vista dall'alto, `SMALL_DWELLING`, controllata con il motivo `impronta:`, ADR-0289), la porta alla misura del corpo con `open` e `close`, il basamento, le finestre come segni, i tetti, i materiali, i monumenti. Il
+  (ADR-0219; una casa di un lotto piccolo ne copre almeno 0,8 × 0,6 vista dall'alto, `SMALL_DWELLING`, controllata con il motivo `impronta:`, ADR-0289), la struttura Media come il monolocale dal metro (4 × 4 × 4 caselle a 16, un piano e il tetto, almeno 3 × 3 caselle di pavimento dentro; la classe `building` è il paesaggio costruito; ADR-0377, misurata da `mediumErrors`), la porta alla misura del corpo (0,69 × 1,875 caselle) con `open` e `close` e la soglia a filo del pavimento, il basamento, le finestre come segni, i tetti, i materiali, i monumenti. Il
   Carrozziere «Building a hull»: lo scafo come massa svuotata, i buchi sopra la linea di galleggiamento perché uno nello strato sotto allaga
   lo scafo (`measureVessel`), l'orlo, alberi e vele, il ponte da un capo all'altro. Le ruote e gli assi, il portello e il ponte di una capsula
   aspettano che quei veicoli abbiano una classe e i loro controlli («un'astronave dello Scultore» di ADR-0234); le radici verso l'acqua no,

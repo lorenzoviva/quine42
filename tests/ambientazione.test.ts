@@ -26,10 +26,12 @@ const withConfig = (files: FileMap, patch: Record<string, unknown>): FileMap => 
 const loaded = (name: string) => prepareUniverse(leggiUniverso(`lab/banco/universi-cloud/${name}`).files, bundledFiles);
 
 describe('la migrazione 0.12 → 0.13 (T620)', () => {
-  it('è l’ultimo passo della catena, e questo kernel è del contratto 0.13; i piani restano come sono', () => {
-    expect(KERNEL_CONTRACT).toBe('0.13');
-    expect(MIGRATIONS.at(-1)).toMatchObject({ from: '0.12', to: '0.13' });
-    expect(MIGRATIONS.at(-1)?.migratePlan).toBeUndefined();
+  it('è un passo della catena, prima della Media dal metro (0.13 → 0.14, T718); i piani restano come sono', () => {
+    expect(KERNEL_CONTRACT).toBe('0.14');
+    const step = MIGRATIONS.find((m) => m.from === '0.12');
+    expect(step).toMatchObject({ from: '0.12', to: '0.13' });
+    expect(step?.migratePlan).toBeUndefined();
+    expect(MIGRATIONS.at(-1)).toMatchObject({ from: '0.13', to: '0.14' });
   });
 
   it('dice steampunk per orichalcum su disco, il cui tema italiano non è quello del seme: il kernel la riconosce, coi complessi accesi', async () => {
@@ -37,7 +39,8 @@ describe('la migrazione 0.12 → 0.13 (T620)', () => {
     expect(disk['prompts/theme.md']).toMatch(/^# Tema: Le Città del Vapore/);
     expect(themeOfText(disk['prompts/theme.md'])).toBeUndefined();
     const up = loaded('orichalcum');
-    expect(up.applied.at(-1)).toMatch(/^0\.12→0\.13:/);
+    expect(up.applied.at(-2)).toMatch(/^0\.12→0\.13:/);
+    expect(up.applied.at(-1)).toMatch(/^0\.13→0\.14:/);
     expect(json(up.files['universe.json'])).toMatchObject({ name: 'orichalcum', setting: 'steampunk', kernels: { from: KERNEL_CONTRACT } });
     expect(json(up.files['universe.json']).complexes).toBeUndefined();
     // Before T620 the kernel read it from the theme's text only: none.
