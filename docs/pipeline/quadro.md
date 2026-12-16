@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 16/12/2026, epoca 1097 (claude). Crediti: vedi `stato`.
+Aggiornato il 16/12/2026, epoca 1101 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -16,9 +16,9 @@ Aggiornato il 16/12/2026, epoca 1097 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** **`T721`** (TM5, ripreso dopo `T718`). Modalità **manuale** (autore, 15/12 23:17).
+- **In corso:** `T719` (neon), `T703`. **`T721` (TM5) finito** (browser ok) ma in conflitto → **`T748`** (claude, p1, approvato): merge a 0.14.1, ADR-0378. Modalità **automatica**.
 - **`T747`** (`claude`, p4, approvato): nomi delle acque nei fogli dopo la Genesi + prova browser del merge di `T746`.
-- **Taglia minima abitabile (`T700` → `T717`-`T722`):** **`T717` (TM1) e `T718` (TM2, `9793849e`, 0.14.0, ADR-0377) integrati**; `T721` (TM5) in corso. Seguono `T719` (TM3, `neon`), `T720` (TM4, `claude`), `T722` (TM6, `neon`, dopo `T720`; assorbe `T676e`), `T676d` dopo `T718`.
+- **Taglia minima abitabile (`T700` → `T717`-`T722`):** **`T717` (TM1) e `T718` (TM2, `9793849e`, 0.14.0, ADR-0377) integrati**; `T721` (TM5) da integrare via `T748`. Seguono `T719` (TM3, `neon`), `T720` (TM4, `claude`), `T722` (TM6, `neon`, dopo `T720`; assorbe `T676e`), `T676d` dopo `T718`.
 - **Catena delle scale (`T696` + `D/fuori-griglia` A → `T723`-`T744`):** Tappa 1 (`T723`-`T728`, C1 dopo `T721`), Tappa 2 (`T729` C7 pronto su `fable` con raggio ≥ 6 e contratto `field`; C8 `T730` dopo `T729`, `T702`, `T718`), Tappe 3-5 (`T734`-`T742`), tracciati organici `field` fuori città (**`T744`** C22 dopo `T730`, `T734`, `T737`), prova pagata finale (`T743` C21).
 - **Idrografia (`T698`, `T701`-`T708`):** `T701` (ADR-0370) e `T706` (ADR-0373) integrati; **`T702` integrato** (`a7e79a74`, via `T746`, ADR-0376, 0.13.57); pronti `T703`, `T704`; poi `T705`, `T708`; `T707` dopo `T730`.
 - **Altri pronti (`claude`, p30-p34):** `T710`, `T711`, `T713`, `T714`; `T729` p6 su `fable`.
@@ -38,5 +38,5 @@ Aggiornato il 16/12/2026, epoca 1097 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **1089 (neon):** finito **`T745`** (`hydrogen`, typecheck e 439/439 test verdi); integrati **`T745`** (`c7a8babf`) e **`T709`** (`8b468cdb`, ADR-0375), coda delle riparazioni del generatore ora attiva al reset 5h (23:00 CET).
 - **1092-1095 (claude):** `T702` finito (browser ok), conflitti → `T746` lanciato con `--rischio` al reset; integrati `T746` e `T702` (0.13.57); creato `T747`; lanciato `T718`.
+- **1100-1101 (claude):** ripresi `T721` e la modalità automatica, lanciato `T719`; `T721` finito, `integra` in conflitto → creato `T748`.
