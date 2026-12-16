@@ -20,6 +20,7 @@
 // `placeWater` says, and no other tile of the border is a river's.
 
 import { hash32 } from './rng';
+import { CURRENT } from './currents';
 import { STEP } from './network';
 import { crossingCentre, frameOf, frontAt, gateAlong, lakesAround, placeStrands, sideOfCell, valueNoise, type HydroSheet, type Side, type StrandNode, type WaterStrand } from './hydro';
 
@@ -61,8 +62,26 @@ export interface PlaceCourse {
    * beside the cells around) never lies under it, so the water of a lake has no land lower than it beside it, on either side of a border.
    */
   shore: Int16Array;
+  /**
+   * The current of each tile of a river or a delta (T705, ADR-0383; docs/design/idrografia.md § 6.2): where its water goes, x and y of the
+   * place, tiles a second (`riverCurrent`), two numbers a tile; nothing on a lake, a spring, a dry bed, the land.
+   */
+  current: Float32Array;
   /** How many tiles of water. */
   wet: number;
+}
+
+/**
+ * How fast a river runs (T705, ADR-0383; docs/design/idrografia.md § 6.2), tiles a second: from its discharge (its width is the logarithm
+ * of it, `riverWidth`) and from its slope (the levels its water drops along a link of two cells, a fall counted as the fastest rapids, a
+ * `STEP`), at most `CURRENT.hull`. A brook of the plain 0.31, a river four tiles wide 0.49, a great river down its rapids 1.4; who swims
+ * the kernel holds under `CURRENT.swimmer`, so one always swims out of it (rule 10).
+ */
+export const RIVER_CURRENT = { base: 0.25, width: 0.06, drop: 0.3 } as const;
+export function riverCurrent(width: number, drop: number): number {
+  const w = Number.isFinite(width) ? Math.max(1, width) : 1;
+  const d = Number.isFinite(drop) ? Math.max(0, Math.min(STEP, drop)) : 0;
+  return Math.min(CURRENT.hull, RIVER_CURRENT.base + RIVER_CURRENT.width * w + RIVER_CURRENT.drop * d);
 }
 
 /** Whether a kind of tile is water. */
@@ -92,7 +111,7 @@ const noCourse = (S: number): PlaceCourse => {
   return c;
 };
 
-const emptyCourse = (S: number): PlaceCourse => ({ size: S, kind: new Uint8Array(S * S), level: new Int16Array(S * S).fill(NO_LEVEL), depth: new Uint8Array(S * S), gorge: new Uint8Array(S * S), shore: new Int16Array(S * S).fill(NO_LEVEL), wet: 0 });
+const emptyCourse = (S: number): PlaceCourse => ({ size: S, kind: new Uint8Array(S * S), level: new Int16Array(S * S).fill(NO_LEVEL), depth: new Uint8Array(S * S), gorge: new Uint8Array(S * S), shore: new Int16Array(S * S).fill(NO_LEVEL), current: new Float32Array(2 * S * S), wet: 0 });
 
 /** How deep the bed of a river as wide as `width` tiles lies under its water (levels). */
 export const riverDepth = (width: number): number => Math.max(3, Math.min(RIVER_DEEP, 2 + Math.round(Number.isFinite(width) ? width : 1)));
@@ -113,6 +132,9 @@ interface Sample {
   level: number;
   width: number;
   gorge: boolean;
+  /** The current there (T705): the way of the line downstream, at the speed of its link. */
+  vx: number;
+  vy: number;
 }
 
 /**
@@ -127,7 +149,7 @@ export function placeCourse(input: CourseInput): PlaceCourse | undefined {
   const grid = lakesAround(sheet, cx, cy);
   if (!strands.length && !grid) return noCourse(S);
   const out = emptyCourse(S);
-  const { kind, level, depth, gorge, shore } = out;
+  const { kind, level, depth, gorge, shore, current } = out;
   const seed = sheet.seed;
   const ground = (c: number, r: number): number => {
     const g = input.ground(c, r);
@@ -216,17 +238,20 @@ export function placeCourse(input: CourseInput): PlaceCourse | undefined {
     return fr.side === 0 ? [[0.5, mid], [1.5, mid]] : fr.side === 1 ? [[S - 0.5, mid], [S - 1.5, mid]] : fr.side === 2 ? [[mid, 0.5], [mid, 1.5]] : [[mid, S - 0.5], [mid, S - 1.5]];
   };
   /** The tiles of a front on the border and the tiles just inside them: water (or a dry bed), each row at its level. */
-  const layFront = (fr: { side: Side; at: number; width: number }, what: number, onBorder: number, inside: number, deep: number, walls: boolean): void => {
+  const layFront = (fr: { side: Side; at: number; width: number }, what: number, onBorder: number, inside: number, deep: number, walls: boolean, speed: number, inward: boolean): void => {
+    // Across the side the water goes in, or out: straight, as the line enters and leaves a front.
+    const k0 = inward ? speed : -speed;
+    const vx = fr.side === 0 ? k0 : fr.side === 1 ? -k0 : 0, vy = fr.side === 2 ? k0 : fr.side === 3 ? -k0 : 0;
     for (let k = 0; k < fr.width; k++) {
       const a = fr.at + k;
       if (a < 0 || a >= S) continue;
       const tiles: Array<[number, number]> = fr.side === 0 ? [[0, a], [1, a]] : fr.side === 1 ? [[S - 1, a], [S - 2, a]] : fr.side === 2 ? [[a, 0], [a, 1]] : [[a, S - 1], [a, S - 2]];
-      put(tiles[0][0], tiles[0][1], what, onBorder, deep, walls);
-      put(tiles[1][0], tiles[1][1], what, inside, deep, walls);
+      put(tiles[0][0], tiles[0][1], what, onBorder, deep, walls, vx, vy);
+      put(tiles[1][0], tiles[1][1], what, inside, deep, walls, vx, vy);
     }
   };
   /** A tile takes a water: a lake keeps its own; of two rivers the lower keeps it; a dry bed lies only on the land. */
-  const put = (c: number, r: number, what: number, lv: number, deep: number, walls: boolean): void => {
+  const put = (c: number, r: number, what: number, lv: number, deep: number, walls: boolean, vx = 0, vy = 0): void => {
     const i = r * S + c;
     if (kind[i] === LAKE) return;
     if (what === DRY) {
@@ -241,6 +266,8 @@ export function placeCourse(input: CourseInput): PlaceCourse | undefined {
     level[i] = lv;
     depth[i] = Math.max(1, deep);
     gorge[i] = walls ? 1 : 0;
+    current[2 * i] = what === DRY ? 0 : vx;
+    current[2 * i + 1] = what === DRY ? 0 : vy;
   };
 
   // The cells of the place where a water joins another or leaves it (a confluence, the fork of a delta, the start of a dry bed): the
@@ -259,6 +286,8 @@ export function placeCourse(input: CourseInput): PlaceCourse | undefined {
     const m = nodes.length - 1;
     const centre = (v: StrandNode): [number, number] => [(v.x + 0.5) * cell, (v.y + 0.5) * cell];
     const deepOf = (v: StrandNode): number => riverDepth(v.width);
+    // The speed of the water along a link (T705): its width and the levels it drops to the next cell.
+    const speedOf = (li: number): number => (what === DRY ? 0 : riverCurrent(nodes[li].width, nodes[li].level - nodes[Math.min(m, li + 1)].level));
     if (m === 0) {
       // A water of one cell: a pool at its middle.
       if (!nodes[0].own) return;
@@ -273,7 +302,7 @@ export function placeCourse(input: CourseInput): PlaceCourse | undefined {
     // A strand that only touches the place from beyond a side it does not cross has nothing to draw here.
     if ((!nodes[0].own && !first) || (!nodes[m].own && !last)) return;
     // Where it leaves, the water keeps the level of its last cell to the side (every tile of that cell lies no lower than its water).
-    if (last) layFront(last, what, nodes[m - 1].level, nodes[m - 1].level, deepOf(nodes[m - 1]), nodes[m - 1].cut > STEP);
+    if (last) layFront(last, what, nodes[m - 1].level, nodes[m - 1].level, deepOf(nodes[m - 1]), nodes[m - 1].cut > STEP, speedOf(m - 1), false);
 
     // The knots of the line: the middle of the tiles inside a front, the middles of the cells; and the link each stretch between two is of.
     const knots: Array<{ x: number; y: number; node: number }> = [];
@@ -329,7 +358,8 @@ export function placeCourse(input: CourseInput): PlaceCourse | undefined {
         const ty = 0.5 * (p2[1] - p0[1] + 2 * (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t + 3 * (3 * p1[1] - p0[1] - 3 * p2[1] + p3[1]) * t2);
         const tl = Math.hypot(tx, ty);
         const nx = tl > 1e-6 ? -ty / tl : 0, ny = tl > 1e-6 ? tx / tl : 0;
-        samples.push({ x: Math.min(S - 1.001, Math.max(1, x + nx * off)), y: Math.min(S - 1.001, Math.max(1, y + ny * off)), link: li, level: a.level, width: a.width, gorge: a.cut > STEP });
+        const v = tl > 1e-6 ? speedOf(li) / tl : 0;
+        samples.push({ x: Math.min(S - 1.001, Math.max(1, x + nx * off)), y: Math.min(S - 1.001, Math.max(1, y + ny * off)), link: li, level: a.level, width: a.width, gorge: a.cut > STEP, vx: tx * v, vy: ty * v });
       }
     }
 
@@ -349,7 +379,7 @@ export function placeCourse(input: CourseInput): PlaceCourse | undefined {
       const edge: Sample[] = [];
       if (li === 0 && first) {
         const [on] = frontPoints(first);
-        edge.push({ x: on[0], y: on[1], link: 0, level: a.level, width: a.width, gorge: a.cut > STEP });
+        edge.push({ x: on[0], y: on[1], link: 0, level: a.level, width: a.width, gorge: a.cut > STEP, vx: 0, vy: 0 });
         mine.unshift(edge[0]);
       }
       const g = mine.map((sp) => ground(Math.floor(sp.x), Math.floor(sp.y)));
@@ -367,11 +397,11 @@ export function placeCourse(input: CourseInput): PlaceCourse | undefined {
       }
       if (edge.length) onBorder = edge[0].level;
     }
-    if (first) layFront(first, what, onBorder, samples[0].level, deepOf(nodes[0]), samples[0].gorge);
+    if (first) layFront(first, what, onBorder, samples[0].level, deepOf(nodes[0]), samples[0].gorge, speedOf(0), true);
 
     // The tiles: under every reading its own, joined to the one before by a side, and around it the tiles within half the width.
     let pc = -1, pr = -1;
-    const lay = (c: number, r: number, sp: Sample): void => put(c, r, what, sp.level, riverDepth(sp.width), sp.gorge);
+    const lay = (c: number, r: number, sp: Sample): void => put(c, r, what, sp.level, riverDepth(sp.width), sp.gorge, sp.vx, sp.vy);
     for (const sp of samples) {
       const c = Math.floor(sp.x), r = Math.floor(sp.y);
       // From the tile of the reading before to this one by their sides: corner to corner the water goes round by the lower of the two
@@ -417,7 +447,11 @@ export function placeCourse(input: CourseInput): PlaceCourse | undefined {
       run(st, st.nodes.slice(from), st.spring && from === 0);
     }
   let wet = 0;
-  for (let i = 0; i < S * S; i++) if (isWater(kind[i])) wet++;
+  for (let i = 0; i < S * S; i++) {
+    if (isWater(kind[i])) wet++;
+    // A lake and a spring are still (T705): only what runs has a current.
+    if (kind[i] !== RIVER && kind[i] !== DELTA) current[2 * i] = current[2 * i + 1] = 0;
+  }
   out.wet = wet;
   return out;
 }

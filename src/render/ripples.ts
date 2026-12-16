@@ -10,7 +10,7 @@ import type { Kernel } from '../kernel/kernel';
 import { FlowField } from '../kernel/automata';
 import { LEVEL } from '../kernel/relief';
 import {
-  composeMask, CURRENT_N, currentsInto, chunkMask, RIPPLE, RIPPLE_N, RippleSources, STEP_GLSL, windowCorner, wrapIndex, type ChunkMask,
+  composeMask, CURRENT_N, currentsInto, riverCurrentsInto, chunkMask, RIPPLE, RIPPLE_N, RippleSources, STEP_GLSL, windowCorner, wrapIndex, type ChunkMask,
 } from './ripplefield';
 
 /** A texture of bytes for the mask or the currents: `fill` everywhere, filtered as asked, wrapped around the window. */
@@ -222,9 +222,24 @@ export class Ripples {
     this.mask.needsUpdate = true;
   }
 
-  /** The currents of the world's water in the window, `RIPPLE.currentHz` times a second, and when the window moves; still in a mirror. */
+  /** The places the currents of the rivers were read for (T705): the window and its places, as the mask has them. */
+  private riverSig = '';
+
+  /**
+   * The currents of the world's water in the window, `RIPPLE.currentHz` times a second, and when the window moves; still in a mirror. Where
+   * the world's water is no automaton, the rivers of the hydrography (T705): a datum of their course, read when the window or its places change.
+   */
   private syncCurrents(k: Kernel, t: number, moved: boolean): void {
     const id = k.flowing() ? k.waterId() : undefined;
+    if (!id && k.hydroWorld() && !k.mirror) {
+      if (!moved && this.riverSig === this.maskSig) return;
+      this.riverSig = this.maskSig;
+      const was = this.moving;
+      this.moving = riverCurrentsInto(this.current.image.data as Uint8Array, this.corner!, (x, y) => k.currentAt(x, y));
+      if (this.moving || was) this.current.needsUpdate = true;
+      return;
+    }
+    this.riverSig = '';
     if (!id) {
       if (this.moving) {
         (this.current.image.data as Uint8Array).fill(128);
