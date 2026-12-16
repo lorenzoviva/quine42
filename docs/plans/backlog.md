@@ -9284,3 +9284,13 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: T749 (integrato: in `taglie.md` anche TM6)
 - Esito: merge di `task/T720` su `task/T750` (`5cf88537`): conflitti in `AGENTS.md` (voce delle taglie con ADR-0374, 0378, 0381 e annessi ADR-0380), `docs/architettura/taglie.md` (TM4 fra TM3 e TM5, con TM2 e TM6) e `docs/design/taglia-minima-abitabile.md` (TM4 nell'elenco dei passi) risolti tenendo entrambe le modifiche; ADR-0381 libero, invariato; kernel resta 0.14.3 (T720 non tocca `src/kernel/`); `AGENTS.md` a 61 409 byte. Suite 449/449 file (5479 test, 1 saltato) e typecheck verdi nei turni. Non provato: browser (già verificato in T720). Sicurezza: nessuna superficie nuova.
 
+
+### T751 · Il base dopo T713 e T708: kernel 0.14.7 e AGENTS.md sotto i 60 KB — `da fare`
+- Pipeline: claude · sforzo high · stima 2% · approvato · priorità 0
+- Step: —
+- Contesto: `T713` (ADR-0384) e `T708` (ADR-0385, rinumerato all'integrazione) sono entrati nel base `3d` entrambi con `KERNEL_VERSION` 0.14.6: due cambi del kernel, una sola salita di `Z`. `AGENTS.md` è a 61 448 byte, sopra `CORE_LIMITS.bytes` (61 440) di `tests/documenti.test.ts`: il base è rosso. Controllare anche che nel testo e nei commenti di T708 (`docs/architettura/idrografia.md`, `comandi.md`, codice, test) non resti «ADR-0384» per la rigenerazione dell'idrografia (ora ADR-0385). `dossier T708`, `dossier T713`.
+- Cosa fare: kernel a 0.14.7 in `src/kernel/version.ts` e `package.json` (e dove i test o i documenti di T708 dicono 0.14.6 per la rigenerazione); accorciare `AGENTS.md` sotto il tetto spostando il «come» nei dettagli (mai alzare il tetto); riferimenti ADR-0384 → ADR-0385 dove parlano della rigenerazione dell'idrografia.
+- Test: suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`), in particolare `tests/documenti.test.ts` e `tests/idrografia-rigenera.test.ts`.
+- Browser: no.
+- Quando è fatto: commit su `task/T751`; suite e typecheck verdi.
+- Dipende da: —
