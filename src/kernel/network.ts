@@ -1,7 +1,8 @@
 // The network of a place and its enclaves (T474, ADR-0250: the rule 10 of the steps, the row 1 of T459, docs/design/terreno-3d.md § 2).
 //
 // Two tiles beside each other are joined when a body walks from one to the other: both open (walked or swum) and their levels within a
-// step (`STEP`, half a tile), or both swum (the water joins the water, whatever lies under it). From the levels of a place, after its
+// step (`STEP`, half a tile), or both swum (the water joins the water, whatever lies under it; where the plan has the mark of the
+// hydrography only within the jump, `JUMP`: a fall is not swum up, T703, ADR-0379). From the levels of a place, after its
 // lots, the kernel keeps joined to its first gate what the world gives as reachable (the other gates, the doors of its lots, the edge of
 // a block's lot and of a landing, the start, its paths and piers): where a rise beyond a step parts one of them from the network, it
 // evens a **ramp**, the shortest way through the tiles it may move along which every step is within `STEP` (a path of a mountain, with no
@@ -94,7 +95,22 @@ export interface CutGround {
 export interface NetworkRules {
   roughness: Roughness;
   climb?: boolean;
+  /**
+   * The falls of the rivers (T703, ADR-0379): two swum tiles more than the jump apart (`JUMP`) are not joined. A fall is not swum up, and
+   * the network joins only what a body goes both ways between. What only a fall joins to it (the water joined it at any level before) is
+   * **behind the fall**: an enclave kept whatever the roughness, never ramped (no path nor ladder beside a fall, D3 of the author), reached
+   * climbing or with a means; its targets are not stranded. Only where the plan has the mark of the hydrography (`ChunkPlan.hydro`):
+   * before it, the water joins the water whatever its levels.
+   */
+  falls?: boolean;
 }
+
+/**
+ * Whether a body swimming from a tile at level `from` to the one beside it at level `to` is stopped by a fall (T703, ADR-0379): up beyond
+ * the jump (`JUMP`) always, down beyond it unless the water below is deep (`deep`): a fall is not swum up, and one jumps into it only where
+ * the water takes the fall. Within the jump the water goes both ways (the rapids).
+ */
+export const fallStops = (from: number, to: number, deep: boolean): boolean => to - from > JUMP || (from - to > JUMP && !deep);
 
 /** A part of a place that only a cliff parts from its network. */
 export interface Enclave {
@@ -106,6 +122,8 @@ export interface Enclave {
   means: Means;
   /** Kept because the roughness concedes it; false: the network wanted it and no ramp reaches it (stranded). */
   kept: boolean;
+  /** Behind a fall (T703, ADR-0379): only a fall of a river joined it to the network; kept, never ramped, reached climbing or with a means. */
+  fall?: true;
 }
 
 export interface Network {
@@ -115,7 +133,8 @@ export interface Network {
   reach: Uint8Array;
   /**
    * 1 on the open tiles a flood of the tiles alone (whatever their levels) joins to the start and the steps do not: what only a rise parts
-   * from the network (the enclaves, the scenery behind a cliff). None with the relief of today: what stands on the place stands where it stood.
+   * from the network (the enclaves, the scenery behind a cliff, what lies behind a fall, T703). None with the relief of today: what stands on
+   * the place stands where it stood.
    */
   apart: Uint8Array;
   /** Each ramp as found: from the tile it joins (a target, a tile of an enclave) to the tile of the network it reached. */
@@ -293,7 +312,19 @@ export function placeNetwork(g: PlaceGround, start: number, targets: readonly nu
   const dug = g.cut ? cutLevels({ size: S, levels: base, cut: g.cut, open, swum: g.swum, fixed: g.fixed }) : undefined;
   const lv = dug ? dug.levels : Int16Array.from(base);
   const cut = dug?.moved ?? {};
-  const joined = (a: number, b: number) => (g.swum(a) && g.swum(b)) || Math.abs(lv[a] - lv[b]) <= STEP;
+  // Two swum tiles join whatever their levels; with the falls of the rivers (T703) only within the jump, where the place has a fall.
+  let fall = false;
+  if (rules.falls)
+    for (let i = 0; i < N && !fall; i++) {
+      const c = i % S;
+      if (!g.swum(i)) continue;
+      if (c + 1 < S && g.swum(i + 1) && Math.abs(lv[i] - lv[i + 1]) > JUMP) fall = true;
+      if (i + S < N && g.swum(i + S) && Math.abs(lv[i] - lv[i + S]) > JUMP) fall = true;
+    }
+  const swumMost = fall ? JUMP : Infinity;
+  const joined = (a: number, b: number) => (g.swum(a) && g.swum(b) && Math.abs(lv[a] - lv[b]) <= swumMost) || Math.abs(lv[a] - lv[b]) <= STEP;
+  // What the network joins where the water joins at any level (T703): what of it the falls leave out lies behind them, never stranded.
+  const before = fall ? placeNetwork(g, start, targets, { ...rules, falls: false }) : undefined;
   const wanted = [...new Set(targets)].filter((t) => t >= 0 && t < N && open(t));
   const first = start >= 0 && start < N && open(start) ? start : wanted[0];
   /** The earth moved, the cut and the ramps: tile → levels from the levels given. */
@@ -314,8 +345,11 @@ export function placeNetwork(g: PlaceGround, start: number, targets: readonly nu
     return m;
   };
   const nb = [0, 0, 0, 0];
-  /** The open tiles joined to `from` on the steps (or, `flat`, whatever their levels), through tiles `allowed` says (all: the network). */
-  const flood = (from: readonly number[], allowed?: (i: number) => boolean, flat = false): Uint8Array => {
+  /**
+   * The open tiles joined to `from` on the steps (or, `flat`, whatever their levels), through tiles `allowed` says (all: the network); with
+   * `anyWater`, two swum tiles joined at any level, as before the falls of the rivers (T703).
+   */
+  const flood = (from: readonly number[], allowed?: (i: number) => boolean, flat = false, anyWater = false): Uint8Array => {
     const seen = new Uint8Array(N);
     const q: number[] = [];
     for (const f of from) if (open(f) && !seen[f]) (seen[f] = 1), q.push(f);
@@ -323,7 +357,8 @@ export function placeNetwork(g: PlaceGround, start: number, targets: readonly nu
       const i = q.pop()!;
       for (let m = near(i, nb), k = 0; k < m; k++) {
         const n = nb[k];
-        if (seen[n] || !open(n) || (allowed && !allowed(n)) || (!flat && !joined(i, n))) continue;
+        if (seen[n] || !open(n) || (allowed && !allowed(n))) continue;
+        if (!flat && !joined(i, n) && !(anyWater && g.swum(i) && g.swum(n))) continue;
         seen[n] = 1;
         q.push(n);
       }
@@ -335,6 +370,22 @@ export function placeNetwork(g: PlaceGround, start: number, targets: readonly nu
   let reach = flood([first]);
   const ramps: number[][] = [];
   const blocked = new Uint8Array(N);
+  const kept = new Uint8Array(N);
+  /** 1 on what lies behind a fall (T703). */
+  const behind = new Uint8Array(N);
+  /**
+   * Behind a fall (T703): what the water joins at any level to the network as it is now and the steps do not. It is kept apart as it is: no
+   * ramp goes there nor through it (no path beside a fall), and what of the world stands there is reached climbing or with a means, not
+   * stranded. Asked again as the network grows (a ramp may bring it to a river above a fall).
+   */
+  const markBehind = (): void => {
+    if (!fall) return;
+    const from: number[] = [];
+    for (let i = 0; i < N; i++) if (reach[i]) from.push(i);
+    const wet = flood(from, undefined, false, true);
+    for (let i = 0; i < N; i++) if (wet[i] && !reach[i] && !kept[i]) (kept[i] = 1), (blocked[i] = 1), (behind[i] = 1);
+  };
+  markBehind();
   /**
    * A ramp from `source` to the network: the shortest way through the open tiles not reached nor kept apart (the source's own part too,
    * whose rim it may cut). The tiles it may move are evened; a fixed tile on the way (the water, a lot, the border) is passed as it is, an
@@ -354,8 +405,10 @@ export function placeNetwork(g: PlaceGround, start: number, targets: readonly nu
     seen[source] = 1;
     anchor[source] = lv[source];
     free[source] = loose && !g.fixed(source) ? 1 : 0;
-    // Near enough to the last anchor for the steps since it: a step a step, or swum from swum (the water joins the water).
-    const within = (x: number, n: number) => free[x] === 1 || (since[x] === 0 && g.swum(x) && g.swum(n)) || Math.abs(lv[n] - anchor[x]) <= STEP * (since[x] + 1);
+    // Near enough to the last anchor for the steps since it: a step a step, or swum from swum (the water joins the water; with the falls
+    // of the rivers, T703, within the jump).
+    const within = (x: number, n: number) =>
+      free[x] === 1 || (since[x] === 0 && g.swum(x) && g.swum(n) && Math.abs(lv[n] - anchor[x]) <= swumMost) || Math.abs(lv[n] - anchor[x]) <= STEP * (since[x] + 1);
     for (let h = 0; h < q.length; h++) {
       const x = q[h];
       for (let m = near(x, nb), k = 0; k < m; k++) {
@@ -454,17 +507,28 @@ export function placeNetwork(g: PlaceGround, start: number, targets: readonly nu
     for (const s of order.slice(0, RAMP_SOURCES)) if (ramp(s)) return true;
     return false;
   };
+  /**
+   * A target no ramp joins to the network (T703): where the network the water joins at any level reaches it (`before`), only the falls part
+   * it from the network, and it lies behind them, with its own part (what the steps join to it, apart): kept as it is, not stranded.
+   */
+  const leftBehind = (t: number): boolean => {
+    if (!before?.reach[t]) return false;
+    const part = flood([t], (n) => !reach[n] && !kept[n]);
+    for (let i = 0; i < N; i++) if (part[i]) (kept[i] = 1), (blocked[i] = 1), (behind[i] = 1);
+    return true;
+  };
   const stranded: number[] = [];
   for (const t of wanted) {
-    if (reach[t] || !tiles[t]) continue;
-    if (ramps.length >= MAX_RAMPS || !ramp(t, true)) stranded.push(t);
+    // What lies behind a fall is not stranded (T703): it is reached climbing, or with a means.
+    if (reach[t] || !tiles[t] || kept[t]) continue;
+    if (ramps.length < MAX_RAMPS && ramp(t, true)) markBehind();
+    else if (!leftBehind(t)) stranded.push(t);
   }
   // The parts still apart, by their first tile: kept as the rules concede (and the quota), joined otherwise.
   const most = keptPass(rules.roughness, rules.climb);
   let walkedAll = 0;
   for (let i = 0; i < N; i++) if (g.walked(i)) walkedAll++;
   let room = Math.floor(ROUGHNESS_QUOTA[rules.roughness] * walkedAll);
-  const kept = new Uint8Array(N);
   const partOf = (i: number) => flood([i], (n) => !reach[n] && !kept[n]);
   const passOf = (part: Uint8Array) => {
     let pass = Infinity;
@@ -491,7 +555,7 @@ export function placeNetwork(g: PlaceGround, start: number, targets: readonly nu
       for (const c of cells) (kept[c] = 1), (blocked[c] = 1);
       continue;
     }
-    if (ramps.length < MAX_RAMPS) join(part, cells);
+    if (ramps.length < MAX_RAMPS && join(part, cells)) markBehind();
   }
   // Each ramp as the levels now are (T671): a later regrade (T475) may even again the tiles of a ramp laid before, keeping joined all it
   // reached; the ramp it crossed is then listed as the way the steps now walk from its first tile to its last (the shortest, through the
@@ -514,7 +578,7 @@ export function placeNetwork(g: PlaceGround, start: number, targets: readonly nu
     for (let j = 0; j < N; j++) if (part[j]) (done[j] = 1), cells.push(j), (walked += g.walked(j) ? 1 : 0);
     if (walked < ENCLAVE_TILES) continue;
     const pass = passOf(part);
-    enclaves.push({ cells, walked, pass, means: meansOf(pass), kept: cells.some((c) => kept[c]) });
+    enclaves.push({ cells, walked, pass, means: meansOf(pass), kept: cells.some((c) => kept[c]), ...(cells.some((c) => behind[c]) ? { fall: true as const } : {}) });
   }
   const moved = movedOf();
   const apart = tiles.map((v, i) => (v && !reach[i] ? 1 : 0));

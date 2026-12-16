@@ -27,7 +27,8 @@ import { themeHydro, themeOfText } from './themes';
 import { HYDRO_DIR, hydroPremisesOf, nameSheetWaters, parseSheet, sameHydro, sheetOfPlace, sheetPath, START_TILES, type HydroPremises, type HydroSheet } from './hydro';
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource } from './hydrosample';
 import { HydroSheets } from './hydroworld';
-import { courseRelief, DELTA, DRY, isWater, LAKE, LAND, leveeOf, NO_LEVEL, placeCourse, SPRING, type PlaceCourse } from './course';
+import { courseRelief, DEEP_WATER, DELTA, DRY, isWater, LAKE, LAND, leveeOf, NO_LEVEL, placeCourse, SPRING, type PlaceCourse } from './course';
+import { crossingCodes, footbridgeTerrain, FORD_DEPTH, fordTerrain, isCrossingTerrain, placeCrossings } from './crossings';
 import { GROUND_BAYS, underpassModelId, bandQuarterRule, complexBaseId, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
 import { UNDER_GUIDE_PATH, UNDER_TASK, writeUnder } from './agents/undermassing';
@@ -126,7 +127,7 @@ import { internalComponent, internalEvent, internalFields, internalName, interna
 import { ModuleStores } from './store';
 import { cameraCutAt, UNDER_STEP, undergroundAt, underwaterAt, type CameraLine, type Cut, type Underground } from './underground';
 import { bedStratum, dominantCellarStratum, draftStrata, programStrata, readStrata, sampleLotStrata, STRATA_DEPTH, strataDepthOf, strataPalette, stratumRow, summarizePlaceStrata, type LotStratum } from './strata';
-import { addMoved, CLIMB, placeNetwork, readRoughness, roughnessOf, STEP, steepOf, type Network, type PlaceGround } from './network';
+import { addMoved, CLIMB, fallStops, JUMP, placeNetwork, readRoughness, roughnessOf, STEP, steepOf, type Network, type PlaceGround } from './network';
 import { cutOf } from './cut';
 import { CLIMB_ACTION, CLIMB_LOAD, CLIMB_MIN_ENERGY, CLIMB_WORDS, climbable, climbDuration, climbLine, climbOf, climbPoint, fallPoint, LADDER_FATIGUE, LADDER_SEAT, LADDER_WORDS, ladderOf, ladderPoint, ladderSeated, ladderSide, ladderYaw, MANHOLE_WORDS, manholeWay, onFace, saneClimb, startClimb, type ClimbComp, type ClimbRefusal, type LadderSpec, type ManholeLine } from './climb';
 import { inReach, KERNEL_REACH, nearestCentre, nextPace, squareDistance, type Reach, type Walker } from './reach';
@@ -1757,8 +1758,9 @@ export class Kernel {
       for (let i = 0; i < n; i++) {
         // The wanderer's body (T438): in the water one swims, not in the deep one too loaded; never on the water as on ground.
         const stuck = !this.bodyFree(x, y, r, z);
-        if (stuck || this.bodyFree(x + dx / n, y, r, z)) x += dx / n;
-        if (stuck || this.bodyFree(x, y + dy / n, r, z)) y += dy / n;
+        // From where the body is (T703): a fall is not swum up, nor gone down into shallow water.
+        if (stuck || this.bodyFree(x + dx / n, y, r, z, { x, y })) x += dx / n;
+        if (stuck || this.bodyFree(x, y + dy / n, r, z, { x, y })) y += dy / n;
         if (!under) z = this.floorAt(x, y, z);
       }
       const pl = this.wandererComp();
@@ -2301,7 +2303,8 @@ export class Kernel {
 
 /**
    * The palette of the world: the generator's terrains, the missing tile, and in a world of the void (T445, ADR-0233) the void, the kernel's
-   * (`VOID_CODE`), whatever a terrain of the generator says of that code.
+   * (`VOID_CODE`), whatever a terrain of the generator says of that code. In a world born with its hydrography (T703, ADR-0379) the ford
+   * and the footbridge, the kernel's too, at the first codes of `CROSSING_CODES` its terrains leave free.
    */
   private paletteOf(tiles: Record<string, TerrainDef> | undefined): Record<string, TerrainDef> {
     // A terrain of before that says no cover takes the seed's its name says (T546, ADR-0275), among the covers the library has, unless the
@@ -2310,8 +2313,31 @@ export class Kernel {
     // A terrain of before whose name says a line (rails, a fence, a railing, a hedge, a pipe) is drawn as one with the seed's arm (T549,
     // ADR-0280), among the arms the library has: in memory only, as the cover.
     const own = withAlignByName(covered, (m) => this.isArmModel(m));
-    return { '?': VOID_TERRAIN, ...own, ...(this.config.nature.geography === 'void' ? { [VOID_CODE]: voidTerrain(languageOf(this.files)) } : {}) };
+    const language = languageOf(this.files);
+    const crossing = this.config.nature.hydro === true ? crossingCodes(own) : undefined;
+    return {
+      '?': VOID_TERRAIN,
+      ...own,
+      ...(this.config.nature.geography === 'void' ? { [VOID_CODE]: voidTerrain(language) } : {}),
+      ...(crossing ? { [crossing.ford]: fordTerrain(language), [crossing.footbridge]: footbridgeTerrain(language) } : {}),
+    };
   }
+
+  /** The codes of the ford and of the footbridge in the palette of this world (T703, `paletteOf`): none where its nature lacks the hydrography. */
+  private crossingCodesOf(): { ford: string; footbridge: string } | undefined {
+    if (this.crossingCache?.palette === this.palette) return this.crossingCache.codes;
+    let ford: string | undefined, footbridge: string | undefined;
+    // The kernel's come last in the palette: a terrain of the world that looks like one of them never takes its place.
+    for (const [code, t] of Object.entries(this.palette)) {
+      if (!isCrossingTerrain(t)) continue;
+      if (t.id === 'ford') ford = code;
+      else footbridge = code;
+    }
+    const codes = ford && footbridge ? { ford, footbridge } : undefined;
+    this.crossingCache = { palette: this.palette, codes };
+    return codes;
+  }
+  private crossingCache?: { palette: Record<string, TerrainDef>; codes?: { ford: string; footbridge: string } };
 
   /** Whether the library has a program of the class `arm` with this id (T549): an arm of a line. */
   isArmModel(model: string): boolean {
@@ -6737,6 +6763,8 @@ export class Kernel {
       if (!quiet) this.council.say('kernel', 'errore', `ambiente ${plan.layout} non eseguibile: ${(e as Error).message}`);
       result = layout(this.rows(ch.draft), this.palette, opts);
     }
+    // Its fords and footbridges (T703, ADR-0379): where its ways meet a brook, and where a water would divide the people who live there.
+    if (plan.hydro === true) result = this.crossed(ch, plan, result, block);
     let tiles = result.grid.join('');
     for (const [tile, code] of Object.entries(plan.edits ?? {})) {
       const i = Number(tile);
@@ -6750,6 +6778,45 @@ export class Kernel {
       tiles = codes.join('');
     }
     return { result, tiles, ...(block ? { block } : {}) };
+  }
+
+  /**
+   * The fords and footbridges of a place laid on its layout (T703, ADR-0379, `placeCrossings`): read on the ground as its network reads it
+   * (`aloneLevels`: its water at its level, its banks), the water the tiles of the hydrography one swims (never the sea's), a brook a river
+   * or a branch at most `FORD_WIDTH` tiles wide; the people of the place its houses, its block, the persons of its plan. The result with
+   * the tiles laid, in `piers` (nothing stands on them) and in `crossings`; the same result where there is nothing to lay.
+   */
+  private crossed(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: ChunkPlan, result: LayoutResult, block: BlockMark | undefined): LayoutResult {
+    const codes = this.crossingCodesOf();
+    const course = codes ? this.courseOf(ch.cx, ch.cy) : undefined;
+    if (!codes || !course?.wet) return result;
+    const S = this.config.chunkSize;
+    const tiles = result.grid.join('');
+    const pal = this.palette;
+    const lots: LotBox[] = [...(block ? [this.blockLotBox(block, ch)] : []), ...result.lots];
+    const ways = defaultCodes(pal, this.pathCode());
+    const isWay = (i: number) => tiles[i] === ways.road || tiles[i] === ways.pier;
+    const water = (i: number) => isWater(course.kind[i]) && crossingOf(pal[tiles[i]]) === 'swim' && ch.draft[i] !== SEA_DRAFT;
+    const ground = {
+      size: S,
+      levels: this.aloneLevels(ch, tiles, lots),
+      walked: (i: number) => pal[tiles[i]]?.solid === false,
+      water,
+      brook: (i: number) => water(i) && course.kind[i] !== LAKE && course.depth[i] <= FORD_DEPTH,
+      way: isWay,
+    };
+    // What the people reach: the start, the other gates, the doors, the edge of a lot, the ways inside the place (as the network joins them).
+    const targets = [...result.mustReach];
+    for (let r = 1; r < S - 1; r++) for (let c = 1; c < S - 1; c++) if (isWay(r * S + c) && !result.widened?.has(r * S + c)) targets.push(r * S + c);
+    const inhabited = result.lots.length > 0 || !!block || plan.objects.some((o) => !!this.modules.get(o.module)?.manifest.persona);
+    const got = placeCrossings(ground, { start: result.start, targets, inhabited });
+    if (!got.fords.length && !got.footbridges.length) return result;
+    const cells = [...tiles];
+    for (const i of got.fords) cells[i] = codes.ford;
+    for (const i of got.footbridges) cells[i] = codes.footbridge;
+    const grid = Array.from({ length: S }, (_, r) => cells.slice(r * S, (r + 1) * S).join(''));
+    const crossings = [...got.fords, ...got.footbridges].sort((a, b) => a - b);
+    return { ...result, grid, piers: new Set([...result.piers, ...crossings]), crossings };
   }
 
   /** What a tile of a lot becomes (ADR-0043): its draft if that is ground one walks on, else the path. */
@@ -6813,6 +6880,8 @@ export class Kernel {
     const rng = new Rng(hash32(this.config.seed, ch.cx, ch.cy, 991));
     const occupied = new Set<number>(result.gates);
     for (const b of result.lots) for (const d of b.doors) occupied.add(d);
+    // Nothing stands on a ford or a footbridge (T703).
+    for (const i of result.crossings ?? []) occupied.add(i);
     // The edge of the lot of a block stays clear (T370): the structure's doors open on it, whatever side they are on, and the ring goes round.
     const block = this.blockFor(ch, plan);
     if (block) for (const a of this.blockLayout(block, ch).apron) occupied.add(a);
@@ -6853,7 +6922,8 @@ export class Kernel {
         }
       }
     }
-    const freeTiles = new Set<number>([...reachable, ...enclave]);
+    // The fords and footbridges (T703) join the land they cross: what stands solid on the way to them cuts it, as on any way.
+    const freeTiles = new Set<number>([...reachable, ...enclave, ...(result.crossings ?? [])]);
     const piers = result.piers;
     let arts = articulationPoints(freeTiles, S);
     const pick = (where: Where, solid = false): number | undefined => {
@@ -8821,8 +8891,9 @@ export class Kernel {
     const r = Number(this.ecs.get(e, 'body')?.r) || BODY_R;
     const z = this.wandererPos().z;
     let { x, y } = c;
-    if (this.bodyFree(x + cur.vx * dt, y, r, z)) x += cur.vx * dt;
-    if (this.bodyFree(x, y + cur.vy * dt, r, z)) y += cur.vy * dt;
+    // Never over a fall it does not swim (T703): the current carries a body down a fall only into deep water.
+    if (this.bodyFree(x + cur.vx * dt, y, r, z, { x, y })) x += cur.vx * dt;
+    if (this.bodyFree(x, y + cur.vy * dt, r, z, { x, y })) y += cur.vy * dt;
     if (x !== c.x || y !== c.y) this.shiftWanderer(x - c.x, y - c.y);
   }
 
@@ -8950,15 +9021,7 @@ export class Kernel {
    */
   private networkOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: ChunkPlan, result: LayoutResult, tiles: string, lots: readonly LotBox[]): Network {
     const S = this.config.chunkSize;
-    const liquid = (code: string) => this.palette[code]?.layer === 'liquid';
-    const relief = this.relief;
-    const keepCliffs = relief.hasCliffs(ch.cx * S);
-    // The still water of the true relief lies as in the world (T687, ADR-0358): its surface is its body's, not this place's alone; and
-    // the water of the hydrography (T702), in the hills too.
-    const still = (_k: number, i: number) => this.stillAt(ch, i);
-    const field = worldLevels([{ cx: ch.cx, cy: ch.cy, tiles, draft: ch.draft }], S, liquid, (c, r) => relief.level(c, r), this.seaLevel, still, keepCliffs)[0];
-    const levels = chunkLevels(tiles, S, liquid, (c, r) => field[r * S + c], [...lots], keepCliffs, this.stillHeld(ch, tiles));
-    this.riseOn(ch, levels, tiles, lots);
+    const levels = this.aloneLevels(ch, tiles, lots);
     const ground: PlaceGround = { ...this.groundOfPlace(tiles, levels, lots, plan.swim === true), ...(plan.cuts === true ? { cut: (i: number) => cutOf(this.palette[tiles[i]], tiles[i]) } : {}) };
     const codes = defaultCodes(this.palette, this.pathCode());
     const ways: number[] = [];
@@ -8969,12 +9032,32 @@ export class Kernel {
         // The wide streets (T548) are no ways of their own: the network joins the roads as they were laid (`LayoutResult.widened` are not ways), and is the same.
         if ((tiles[i] === codes.road || tiles[i] === codes.pier) && !result.widened?.has(i)) ways.push(i);
       }
+    // The fords and the footbridges (T703) are ways too: the network joins their ends, as a door's.
+    for (const i of result.crossings ?? []) if (tiles[i] === result.grid[Math.floor(i / S)][i % S]) ways.push(i);
     // The start of the world (0, 0) is the corner of the four places around it.
     const corner = ch.cx === 0 && ch.cy === 0 ? 0 : ch.cx === -1 && ch.cy === 0 ? S - 1 : ch.cx === 0 && ch.cy === -1 ? (S - 1) * S : ch.cx === -1 && ch.cy === -1 ? S * S - 1 : -1;
     const targets = [...result.mustReach, ...ways, ...(corner >= 0 ? [corner] : [])];
     const roughness = readRoughness(plan.roughness) ?? roughnessOf(ground);
-    // Every world climbs (T477, R3): a mountainous place keeps the enclaves a climb reaches.
-    return placeNetwork(ground, result.start, targets, { roughness, climb: true });
+    // Every world climbs (T477, R3): a mountainous place keeps the enclaves a climb reaches. Where the plan has the mark of the hydrography
+    // (T703, ADR-0379) a fall is not swum up: what only a fall joins to the network is apart, as behind a cliff.
+    return placeNetwork(ground, result.start, targets, { roughness, climb: true, ...(plan.hydro === true ? { falls: true } : {}) });
+  }
+
+  /**
+   * The levels of a place as if alone (T474: its network's; T703: its crossings'), from its tiles and its lots: the field of the place alone
+   * (`worldLevels`), the still water of the true relief and the water of the hydrography at their surface (T687, T702: a body's, not this
+   * place's alone), its lots flat, no dig, the rise of the tests.
+   */
+  private aloneLevels(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, tiles: string, lots: readonly LotBox[]): Int16Array {
+    const S = this.config.chunkSize;
+    const liquid = (code: string) => this.palette[code]?.layer === 'liquid';
+    const relief = this.relief;
+    const keepCliffs = relief.hasCliffs(ch.cx * S);
+    const still = (_k: number, i: number) => this.stillAt(ch, i);
+    const field = worldLevels([{ cx: ch.cx, cy: ch.cy, tiles, draft: ch.draft }], S, liquid, (c, r) => relief.level(c, r), this.seaLevel, still, keepCliffs)[0];
+    const levels = chunkLevels(tiles, S, liquid, (c, r) => field[r * S + c], [...lots], keepCliffs, this.stillHeld(ch, tiles));
+    this.riseOn(ch, levels, tiles, lots);
+    return levels;
   }
 
   /** A place's tiles as the network reads them (T474): walked, swum where the plan swims (T438), fixed on the border, the lots and the water. */
@@ -9910,6 +9993,54 @@ export class Kernel {
     return Math.abs(this.levelAtTile(col, row) - this.levelAtTile(toCol, toRow)) > STEP;
   }
 
+  /**
+   * Whether the rules of the hydrography hold on a tile (T703, ADR-0379): in a world born with it (`nature.hydro`), on a place whose plan has
+   * its mark; a thin client has no plans, and its world's nature says it (a world born with the hydrography plans every place with the mark).
+   */
+  private hydroRules(col: number, row: number): boolean {
+    if (this.config.nature.hydro !== true) return false;
+    const plan = this.chunkAt(col, row)?.plan;
+    return !plan || plan.hydro === true;
+  }
+
+  /**
+   * Whether the water of a tile one swims is deep (T703, ADR-0379): its terrain says so (the sea), or its bed lies `DEEP_WATER` levels or
+   * more under its surface as the relief has it (a river four tiles wide, a lake away from its shore), the same for a thin client, which has
+   * the relief of the server. A reef never.
+   */
+  private deepWaterAt(col: number, row: number): boolean {
+    const t = this.palette[this.tileAt(col, row) ?? ''];
+    if (crossingOf(t) !== 'swim') return false;
+    const depth = terrainPhysics(t).depth;
+    if (depth !== 'shallow') return depth === 'deep';
+    return this.relief.level(col, row) - this.relief.bed(col, row) >= DEEP_WATER;
+  }
+
+  /**
+   * Whether a body swimming from the tile under `from` to the tile beside it under (x, y) (carpet space) is stopped by a fall (T703, ADR-0379,
+   * rule 10): both swum, where the rules of the hydrography hold, the second more than the jump over the first (a fall is not swum up) or
+   * more than the jump under it and not deep (one goes down a fall only into deep water). The middle of the body decides: its box may lean
+   * on the fall, its feet never cross it the wrong way. Not across more than a tile: a step, not a jump.
+   */
+  private fallStopsAt(from: { x: number; y: number }, x: number, y: number): boolean {
+    const fc = Math.floor(from.x), fr = Math.floor(from.y), tc = Math.floor(x), tr = Math.floor(y);
+    if ((fc === tc && fr === tr) || Math.abs(fc - tc) > 1 || Math.abs(fr - tr) > 1) return false;
+    const swum = (c: number, r: number) => crossingOf(this.palette[this.tileAt(c, r) ?? '']) === 'swim';
+    if (!swum(fc, fr) || !swum(tc, tr) || !this.hydroRules(fc, fr) || !this.hydroRules(tc, tr)) return false;
+    const a = this.levelAtTile(fc, fr), b = this.levelAtTile(tc, tr);
+    return fallStops(a, b, a - b > JUMP && this.deepWaterAt(tc, tr));
+  }
+
+  /**
+   * Whether a jump from feet at `h0` (tiles) into the water at (x, y) falls more than the jump into water that is not deep, where the rules
+   * of the hydrography hold (T703, ADR-0379): one throws oneself down a fall only where the water below takes it.
+   */
+  private shallowFall(h0: number, x: number, y: number): boolean {
+    const col = Math.floor(x), row = Math.floor(y);
+    if (!this.hydroRules(col, row)) return false;
+    return h0 / LEVEL - this.levelAtTile(col, row) > JUMP && !this.deepWaterAt(col, row);
+  }
+
   /** The level of a tile of the simulation (T474): its place's, the ramps evened; the relief's where no place is loaded. */
   private levelAtTile(col: number, row: number): number {
     const S = this.config.chunkSize;
@@ -9942,7 +10073,8 @@ export class Kernel {
   /**
    * A tile for the wanderer's body (T438, ADR-0224): what `freeTile` lets through, and the water one swims, but the deep one not for who is
    * too loaded to swim (`heavy`: then the shore stops them, and the world says why once in a while). Under the surface (`under`, T481) only
-   * the water: a diver comes up before stepping ashore.
+   * the water: a diver comes up before stepping ashore. Where the rules of the hydrography hold (T703, ADR-0379) the deep water is also
+   * the one whose bed lies deep (`deepWaterAt`): a big river, a lake away from its shore.
    */
   private bodyTile(col: number, row: number, heavy: boolean, under = false): boolean {
     const t = this.tileAt(col, row);
@@ -9951,7 +10083,7 @@ export class Kernel {
     if (def?.solid) {
       const p = terrainPhysics(def);
       if (p.cross !== 'swim') return false;
-      if (heavy && p.depth === 'deep') {
+      if (heavy && (p.depth === 'deep' || (p.depth === 'shallow' && this.hydroRules(col, row) && this.deepWaterAt(col, row)))) {
         this.loadStopped.add(this.wanderer().id);
         return false;
       }
@@ -9968,9 +10100,10 @@ export class Kernel {
 
   /**
    * Carpet-space collision of the wanderer acting (T438): as `free`, but they swim where the water is swum (NPCs and things do not); a rise of
-   * the ground a body does not walk stops them too (T474), but on a vehicle's deck, which carries them over what is under it.
+   * the ground a body does not walk stops them too (T474), but on a vehicle's deck, which carries them over what is under it. With `from`,
+   * where the body steps from (a step of the walk, the current): a fall stops it too (T703, ADR-0379, `fallStopsAt`).
    */
-  bodyFree(x: number, y: number, r: number, z?: number): boolean {
+  bodyFree(x: number, y: number, r: number, z?: number, from?: { x: number; y: number }): boolean {
     if (![x, y, r].every(Number.isFinite)) return false;
     const heavy = this.tooLoaded();
     const under = this.ecs.has(this.wandererEntity, 'dive');
@@ -9981,6 +10114,7 @@ export class Kernel {
       else if (!this.bodyTile(Math.floor(x + dx), Math.floor(y + dy), heavy, under)) return false;
     }
     if (!decked && this.acrossRise(x, y, r)) return false;
+    if (!decked && from && this.fallStopsAt(from, x, y)) return false;
     return !this.formBlocks(x, y, r, z);
   }
 
@@ -10010,6 +10144,8 @@ export class Kernel {
     }
     // A rise of the ground the body does not walk (T474): where the box is all in the simulation and on no deck.
     if (sim === 4 && !decked && this.acrossRise(x + ox, y + oy, r)) return false;
+    // A fall (T703, ADR-0379), from where the wanderer is: the walk of Lua asks a step at a time.
+    if (sim === 4 && !decked && this.fallStopsAt(this.wandererCarpet(), x + ox, y + oy)) return false;
     return !sim || !this.formBlocks(x + ox, y + oy, r, z);
   }
 
@@ -10146,7 +10282,7 @@ export class Kernel {
       const h = this.floorBelow(x, y, h0 + up);
       // A vehicle's deck is somewhere to land (T439), over the water too.
       if (this.free(x, y, r, h) || (this.deckAt(x, y, h) !== undefined && this.bodyFree(x, y, r, h))) land = { d, h };
-      else if (!wet && this.swimsAt(x, y) && this.bodyFree(x, y, r, h)) wet = { d, h, clear };
+      else if (!wet && this.swimsAt(x, y) && this.bodyFree(x, y, r, h) && !this.shallowFall(h0, x, y)) wet = { d, h, clear };
     }
     if (!land && wet) {
       land = { d: wet.d, h: wet.h };

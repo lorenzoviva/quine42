@@ -43,6 +43,11 @@ export interface LayoutResult {
   carved: number;
   /** The cells the wide streets changed (T548): the road widened, the sidewalk at its sides; not ways the network must join (`networkOf`). */
   widened?: ReadonlySet<number>;
+  /**
+   * The fords and the footbridges the kernel laid after the layout (T703, ADR-0379, `placeCrossings`): ways the network joins, nothing is
+   * put on them; in `piers` too. None where the plan lacks the mark of the hydrography.
+   */
+  crossings?: readonly number[];
   steps: number;
   /** The tile the connectivity starts from (T474): the first gate the lot of a block does not cover, or the land nearest the middle. */
   start: number;

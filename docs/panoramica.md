@@ -55,7 +55,7 @@ Per intero, con le eccezioni, in [`AGENTS.md`](../AGENTS.md#regole-inviolabili).
 - **8i** Chi paga si dice, non si ricava: lo risolve il kernel in un punto.
 - **8j** Un socket costa solo se dice chi è, un mondo vive solo finché c'è qualcuno.
 - **9** Le chiavi non arrivano mai al browser, ognuna ha il suo varco; il testo del viandante solo a chi non conserva niente.
-- **10** Ciò che sembra invalicabile lo è, ciò che sembra percorribile lo è: il gradino, la rete di ogni luogo, il nuoto, il vuoto, i veicoli.
+- **10** Ciò che sembra invalicabile lo è, ciò che sembra percorribile lo è: il gradino, la rete di ogni luogo, il nuoto e le cascate, i guadi, il vuoto, i veicoli.
 - **11** Solo testo, niente immagini generate: ogni aspetto è un programma.
 
 ## I sottosistemi
