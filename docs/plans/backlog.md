@@ -8960,7 +8960,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: T718
 - Esito: `HABITABLE` imposto in `Validator.validateFile`/`Kernel.addModel`/editor (`saveFile`, `publish`) e nelle carte (`handmadeProgramErrors`, `server/bring.ts → admitCard`) per ogni nuova `structure` (escluse parti; voci già su disco intatte); `ModelInfo.floor` misurato al seme 1 e scritto solo dal kernel (`measureStructureFloor`, `readFloor`, `isHabitable`, `ensureStructureFloors`/`ensureStructureFloorsAsync` non bloccante, 14 strutture del seme già misurate in `universe/models/index.json`); `structuresHeld`, `model.reuse` e `ModelDirector.free` escludono le voci sotto soglia per luoghi nuovi mentre i luoghi salvati le mantengono senza fantasmi nuovi; `building` senza porta né arredo (`furnishedClass` solo `structure`, rivisto ADR-0369); `KERNEL_VERSION` 0.14.1, ADR-0378 e documenti aggiornati; test dedicato `tests/taglia-minima-validatore.test.ts` + 6 adattati, suite intera (445 file, 5456 test) e typecheck verdi; commit `1cbfe3de` su `task/T719`. Manca: i passi successivi della catena (seme TM4, complessi TM5, riparazioni sei universi TM6). Non provato: partita online/browser (non richiesto). Sicurezza: nessuna superficie nuova, validazione rafforzata su `models/*.xml`, `models/index.json → floor` e carte (`vpt`/`base` solo server e limitati).
 
-### T720 · Taglia minima TM4: Casetta, Casa a graticcio e Fattoria del seme riscritte a mano alla soglia abitabile — `da fare`
+### T720 · Taglia minima TM4: Casetta, Casa a graticcio e Fattoria del seme riscritte a mano alla soglia abitabile — `fatto` (`10979a87`)
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 3
 - Step: —
 - Contesto: `docs/design/taglia-minima-abitabile.md` § 6 (TM4, risposta 5 A in `domande/T700.md`, domanda di `T675` e nota di `T712` ADR-0372 che aveva lasciato le case medievali del seme a questo task). Vale gratis per `aurora` e per ogni mondo dell'epoca del seme.
@@ -8969,6 +8969,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — su una copia di `aurora` (Piazza di Valmora) e sul seme: entrare in Casetta, Casa a graticcio e Fattoria accanto al viandante; screenshot prima e poi.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T720`; Sicurezza: scrivi l'esito.
 - Dipende da: T718
+- Esito: Casetta riscritta come monolocale Media dal metro (64 voxel a 16, `vpt: 16`, porta con `open`/`close`); Casa a graticcio (63 × 57-63 voxel) e Fattoria (casa 57-69 × 55, cancello di 15) sopra la soglia a ogni seme; `floor` dell'indice rimisurati; kernel invariato, gli universi le prendono dal seme; ADR-0381, documenti, test nuovo e 10 test o fixture adattati; suite (448 file), typecheck e build verdi. Non provato: online, multigiocatore; nel seme la porta aperta dalla console perché il menu non compariva. Sicurezza: nessuna superficie nuova.
 
 ### T721 · Taglia minima TM5: i complessi — edifici abitativi ≥ 2 × 2 vani, pochi annessi di 1 vano non abitativi, fusione di stanze o terrazze — `fatto` (`4278c092`)
 - Pipeline: claude · sforzo extra · stima 3.5% · approvato · browser · priorità 3
