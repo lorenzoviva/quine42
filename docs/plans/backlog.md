@@ -8969,7 +8969,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — su una copia di `aurora` (Piazza di Valmora) e sul seme: entrare in Casetta, Casa a graticcio e Fattoria accanto al viandante; screenshot prima e poi.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T720`; Sicurezza: scrivi l'esito.
 - Dipende da: T718
-- Esito: Casetta riscritta come monolocale Media dal metro (64 voxel a 16, `vpt: 16`, porta con `open`/`close`); Casa a graticcio (63 × 57-63 voxel) e Fattoria (casa 57-69 × 55, cancello di 15) sopra la soglia a ogni seme; `floor` dell'indice rimisurati; kernel invariato, gli universi le prendono dal seme; ADR-0381, documenti, test nuovo e 10 test o fixture adattati; suite (448 file), typecheck e build verdi. Non provato: online, multigiocatore; nel seme la porta aperta dalla console perché il menu non compariva. Sicurezza: nessuna superficie nuova.
+- Esito: Casetta riscritta come monolocale Media dal metro (64 voxel a 16, `vpt: 16`, porta con `open`/`close`); Casa a graticcio (63 × 57-63 voxel) e Fattoria (casa 57-69 × 55, cancello di 15) sopra la soglia a ogni seme; `floor` dell'indice rimisurati; kernel invariato, gli universi le prendono dal seme; ADR-0382, documenti, test nuovo e 10 test o fixture adattati; suite (448 file), typecheck e build verdi. Non provato: online, multigiocatore; nel seme la porta aperta dalla console perché il menu non compariva. Sicurezza: nessuna superficie nuova.
 
 ### T721 · Taglia minima TM5: i complessi — edifici abitativi ≥ 2 × 2 vani, pochi annessi di 1 vano non abitativi, fusione di stanze o terrazze — `fatto` (`4278c092`)
 - Pipeline: claude · sforzo extra · stima 3.5% · approvato · browser · priorità 3
