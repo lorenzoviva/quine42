@@ -3,12 +3,15 @@
 > Livello 3 — [Indice dei dettagli](../architettura-dettagli.md) · [Panoramica](../panoramica.md) · Nucleo: [`AGENTS.md`](../../AGENTS.md)
 
 Lo strato **2a** della catena delle scale, fra la carta del mondo e il terreno dei luoghi: lo studio è
-[`design/idrografia.md`](../design/idrografia.md) (T698), le decisioni in [ADR-0370](../adr/0370-il-foglio-idrografico.md) (I1, T701) e
-[ADR-0373](../adr/0373-la-genesi-dell-idrografia-e-i-nomi.md) (I6, T706). Nel codice: `src/kernel/hydro.ts` (le premesse, la cornice,
-l'inondazione, i laghi, la portata, i fiumi, i fronti, il foglio su disco, i nomi delle acque `nameSheetWaters`) e `src/kernel/hydrosample.ts`
-(il campione). Dalla Genesi di I6 ogni mondo con acqua fissa le sue premesse in `universe.json → hydro`, calcola il primo foglio
-`world/hydro/0_0_0.json` e nomina fiumi e laghi dalla riserva in atlante e grafo; la bozza e il rilievo dei luoghi restano quelli di prima
-fino a I2 (T702).
+[`design/idrografia.md`](../design/idrografia.md) (T698), le decisioni in [ADR-0370](../adr/0370-il-foglio-idrografico.md) (I1, T701),
+[ADR-0376](../adr/0376-il-corso-nel-luogo.md) (I2, T702) e [ADR-0373](../adr/0373-la-genesi-dell-idrografia-e-i-nomi.md) (I6, T706). Qui ci
+sono tre passi della catena I1-I8: **il foglio idrografico, puro** (T701: `src/kernel/hydro.ts`, le premesse, la cornice, l'inondazione, i
+laghi, la portata, i fiumi, i fronti, il foglio su disco, i nomi delle acque `nameSheetWaters`; `src/kernel/hydrosample.ts`, il campione),
+**il corso nel luogo** (T702: `src/kernel/course.ts`, il corso sulle caselle di un luogo, puro; `src/kernel/hydroworld.ts`, i fogli a mondo
+acceso; nel kernel la bozza, il rilievo, i livelli, il segno `hydro`) e **la Genesi e i nomi** (T706). **Un universo ha l'idrografia se la
+sua natura lo dice** (`universe.json → nature.hydro: true`, scritto dalla Genesi per ogni ambientazione, fisso come il resto della natura,
+con le premesse accanto in `universe.json → hydro`): la Genesi fa il primo foglio `world/hydro/0_0_0.json` e nomina fiumi e laghi dalla
+riserva in atlante e grafo; gli universi nati prima non lo dicono e non cambiano in niente, finché I4 non la dà anche a loro.
 
 - **Il foglio** (`SheetFrame`, `sheetFrame`, `sheetOfPlace`): 48 × 48 luoghi (`SHEET_PLACES`), il primo centrato sull'origine della sua
   fascia (i luoghi da −24 a 23); una **cella** è un terzo di luogo (`HYDRO_CELL`, 6 caselle; 3 nelle isole: `cellFor` prende il divisore del
@@ -101,19 +104,89 @@ fino a I2 (T702).
   temperati). La riserva dei nomi (`world/names.json`, `NAME_KINDS`) aggiunge `river` e `lake` (`drawHydroName`, `givenHydro`, `NAME_SALTS.river/lake`,
   protetti in `releaseNames`): alla Genesi `drawNames` chiede `COMMONS_RIVERS` (12) fiumi e `COMMONS_LAKES` (6) laghi, e l'arricchimento li
   ricarica quando scendono sotto `NAMES_LOW` (`WATERS_TARGET = 'waters'`, distanza `Infinity`, `library.names`). Alla Genesi, nei mondi con
-  acqua (`hydroSource(0)`), `Kernel.ensureHydroSheet(0, 0, 0)` scrive `world/hydro/0_0_0.json` e `nameSheetWaters` / `Kernel.nameHydroSheet`
+  acqua (`hydroSource(0)`), `Kernel.ensureHydroSheet(0, 0, 0)` fa con `HydroSheets` e scrive `world/hydro/0_0_0.json` e `nameSheetWaters` / `Kernel.nameHydroSheet`
   nomina i fiumi e i laghi più rilevanti dalla riserva in `world/atlas.json → waters` (`AtlasWater`, `watersAt`, `waterSummary`; esposti in
   `atlasShown` con `WATER_FIELDS`, in `AtlasPanel` e `hoverAt`; preservati da `masterRegion`/`withoutMasterRegion`). Nel grafo del mondo
   (`GRAPH_BUILD = 7`) sono nodi `river` e `lake` (`waterNodeId`) con archi `bagna` verso i luoghi pianificati, `in_regione`, `cita` dai fatti
   e riconosciuti da `worldNames`/`NAMED_NODES`. `directionsFrom`, `worldFacts(at)` (`acque`, `dintorni`), `focusOn` (nodi `river:`/`lake:`
   locali), `prompts/agents/narrator.md` («il fiume», «la sorgente») e `MockAiModels.reply` li danno al Narratore e a chi vive lungo il fiume.
-- **Che cosa non c'è ancora**: il corso casella per casella e i meandri, la valle e l'argine, la bozza e il rilievo dei luoghi nuovi, il
-  segno `hydro` nei piani (I2); la regola 10 coi fiumi (I3); il visto come un muro al primo avvio di un universo di prima (I4: qui ci sono
-  `blocked` e gli ingressi dei fiumi vecchi, non chi li calcola); la corrente (I5); le reti (I7); `--rigenera idrografia` (I8). Un lago largo
-  quanto `lakeArea` su un fondo del tutto piatto si prosciuga invece di restringersi.
+- **I tratti di un luogo** (`placeStrands`, `WaterStrand`, `StrandNode`; T702): l'indice di un foglio fa di ogni acqua una **catena** di
+  celle (un fiume con la cella del lago da cui esce o quella oltre il lato da cui entra, e quella in cui finisce: il mare, un lago, un
+  fiume, oltre il lato; un ramo di delta; un letto asciutto; lo sbocco di un lago in un'altra acqua) e dalle stesse catene escono i
+  fronti (`placeWater`) e i tratti: per ogni luogo, ogni serie di legami con un capo nel luogo, le celle in celle del luogo (una fuori,
+  dove il legame attraversa un lato). `lakesAround` dà i laghi delle celle del luogo e dell'anello di celle attorno.
+- **Il corso nel luogo** (`course.ts`: `placeCourse`, `PlaceCourse`; ADR-0376): di ogni casella che cosa è (`LAND`, `RIVER`, `LAKE`,
+  `DELTA`, `SPRING`, `DRY`), il pelo, quanto sta sotto il letto, se scorre in una gola, e nelle celle di un lago il livello del lago
+  (`shore`). Puro: il foglio, il luogo, i suoi varchi e il livello della sua terra (`ground`); **un luogo disegna da solo**, e ciò che lo
+  fa combaciare col vicino sta nel foglio (i fronti) e in tre regole del bordo: l'acqua di un fiume sta sull'orlo solo in un fronte;
+  l'acqua di un lago sta accanto a un'altra cella solo se è del lago; quindi la terra accanto a ogni acqua è del luogo. **La linea** passa
+  per i centri delle celle (Catmull-Rom; dentro un fronte entra diritta di una casella), coi **meandri** (`premises.meander`, al più
+  0,4 + 0,3 × la larghezza; un'onda di `MEANDER_CELLS` celle; spenti entro `MEANDER_FADE` caselle da un fronte, da una confluenza, da
+  un salto, da un lago); le caselle sotto la linea si toccano sempre **per un lato**, e attorno si prendono quelle entro mezza
+  **larghezza**. **Il pelo** lungo un legame è quello della prima cella e poi della seconda da dove la terra sotto la linea cade (i due
+  livelli che la approssimano meglio): **il salto sta sulle caselle del dirupo**; chi esce da un luogo tiene il suo livello fino al lato,
+  chi entra lo tiene finché la sua terra non cade, dall'orlo stesso. **I laghi**: le caselle delle celle sotto il livello (di un lago di
+  pianura tutte, meno una riva che ondeggia: `SHORE_WANDER`, `SHORE_WAVE`), unite dalla **spina** (il centro di ogni cella e i bracci
+  verso le celle del lago accanto), mai nella riga accanto a una cella che non è del lago. La **sorgente** è una pozza al centro della
+  prima cella, un **letto asciutto** è terra (sabbia) e non sta mai sull'acqua, la partenza della fascia resta sgombra (`clear`).
+- **Gli argini e la valle**: nel **rilievo vero** `courseRelief` posa il corso sul rilievo del generatore: il pelo e il letto
+  (`riverDepth`, la profondità del lago) sulle caselle d'acqua, tranne dove la terra è già del mare; la terra accanto all'acqua non le
+  sta mai sotto (l'argine) e dove stava oltre un gradino scende a un gradino sopra (la valle: una riva su cui uscire), tranne lungo una
+  gola; un fiume gelato è ghiaccio al suo pelo, terra. Nelle **colline** `leveeOf` dà di quanto la terra si alza: accanto all'acqua il
+  suo pelo, una casella più in là due livelli in meno, per `LEVEE_REACH` caselle, anche dall'acqua dei luoghi attorno; la valle la fa
+  `worldLevels`, come per ogni acqua. **Il letto non è mai un velo d'acqua** (nel rilievo vero si vede attraverso: a un livello solo
+  un lago era pietra bagnata): `riverDepth` dà tre livelli sotto un ruscello e uno in più per casella di larghezza, al più
+  `RIVER_DEEP`; un lago ha la profondità della sua conca, mai meno di `LAKE_SHORE` alla riva e un livello in più a casella verso il
+  largo (la distanza è delle celle: uguale dai due lati di un bordo), al più `LAKE_DEEP`; un lago di pianura scava al più un livello
+  oltre la profondità del foglio.
+- **I fogli a mondo acceso** (`hydroworld.ts`: `HydroSheets`; `Kernel.hydroReady`, `pumpHydro`, `sheetWritten`): un foglio si legge da
+  `world/hydro/` senza fidarsi (un file cambiato da un ritorno indietro si rilegge) o si fa e si scrive, e il kernel lo committa alla
+  prima pausa. `ensureChunk` non fa la bozza di un luogo finché non sono pronti il suo foglio e quelli dei luoghi attorno: **subito** se
+  nessun luogo è caricato, per il luogo sotto i piedi di un viandante e per la generazione differita (`planAhead`); altrimenti il foglio
+  si **campiona nelle pause**, una riga ogni `HYDRO_EVERY` tick, chiesto `HYDRO_AHEAD` luoghi prima del lato. Fatto un foglio il rilievo
+  dimentica i luoghi fatti senza (`Relief.forget`) e i luoghi caricati si livellano di nuovo. Uno specchio non ha fogli.
+- **Nel kernel** (`Kernel.hasHydro`, `courseOf`, `courseDraft`, `courseTiles`, `hillsWater`, `genLand`):
+  - **la bozza** (`genDraft`): il corso si disegna prima di chiedere la bozza al generatore (`drawDraft`, che tiene le ultime) e si posa
+    dopo, come le isole: acqua (`w`), ghiaccio dove i fiumi sono gelati (`n`), sabbia sul letto asciutto (`s`); il mare e l'acqua che
+    il generatore ha già disegnato tengono le loro caselle. Il generatore del seme legge `world.nature().hydro` e non disegna fiumi,
+    stagni né oasi, e chiede a `world.hydro_at` l'acqua di ogni casella;
+  - **il rilievo vero**: `genRelief` è `genLand` (il generatore, con le isole) più `courseRelief`; le caselle dell'idrografia
+    (`ChunkReliefData.flow`) hanno il loro pelo in `TrueRelief.still` e non entrano nelle masse d'acqua ferma, e né `mendPits` né
+    l'allineamento dei varchi le sposta. Il campione dei fogli legge `genLand`, mai l'acqua posata;
+  - **le colline**: `HydroHills` (`relief.ts`) avvolge le colline (anche quelle di un pianeta): dove `hillsWater` ha qualcosa da dire, il
+    pelo sulle caselle d'acqua (tranne il mare aperto della bozza), il letto sotto e la terra alzata dall'argine; `Relief.land` è la terra
+    sotto le acque, che l'idrografia stessa legge;
+  - **i livelli**: `stillAt` e `stillHeld` appuntano il pelo in `levelsOf`, `drawnLevels`, `networkOf` e nella miniatura in tutte e due
+    le nature (`Relief.still`); `Relief.course` dice se l'acqua di una casella è dell'idrografia;
+  - **il layout**: `LayoutOptions.water` (le caselle del corso, `courseTiles`) è fermo per il programma dell'ambiente; il bordo di un
+    lotto non lastrica l'acqua; `blockFree` non dà un blocco dove il foglio ha acqua;
+  - **il segno** `ChunkPlan.hydro`: lo scrivono `finishPlan` e i piani del kernel; un piano senza resta sulla sua bozza
+    (`draftOfBefore`, `draftBefore.hydro`), senza corso né caselle ferme. **La firma del mondo** (`worldSignature`, la chiave dei piani
+    registrati) prende una `h` dove la natura dice `hydro`: i luoghi che il mondo d'esempio ha pianificato sotto la schermata della
+    Genesi (coi modelli locali il titolo è lo stesso) non sono di questo mondo e si pianificano di nuovo, col segno;
+  - **il filo**: `chunkReliefOf` e `chunkBedOf` mandano i livelli dei luoghi che l'idrografia ha toccato anche nelle colline
+    (`ChunkView.relief`, `bed`); lo specchio li legge con `HydroHills` (`hillsSource`);
+  - **Lua**: `world.hydro_at(x, y)` → `{kind, level, frozen}` o `nil` (`Kernel.hydroInfoAt`): `river`, `lake`, `delta`, `spring`,
+    `dry`; una copia; niente in un mondo senza idrografia, fuori dai luoghi posati e per un piano di prima.
+- **Che cosa non c'è ancora**: la regola 10 coi fiumi (I3: due acque a livelli diversi si uniscono ancora a nuoto, niente guadi né
+  passerelle, l'acqua dei fiumi grandi è bassa come le altre); il visto come un muro al primo avvio di un universo di prima (I4: qui ci
+  sono `blocked` e gli ingressi dei fiumi vecchi, non chi li calcola; un luogo di prima in un mondo con l'idrografia ha la sua bozza, ma
+  il rilievo vero non sa ancora quali luoghi sono di prima: per questo `nature.hydro` vuol dire «nato con l'idrografia», e I4 non deve
+  scriverlo né ricavarlo); la corrente (I5); le reti (I7); `--rigenera idrografia` (I8). La
+  valle è un gradino solo, la riva di un lago di pianura è a scalini. Un lago largo quanto `lakeArea` su un fondo del tutto piatto si
+  prosciuga invece di restringersi. Solo il primo foglio, alla Genesi, nomina
+  le sue acque: i fogli dopo il primo non le nominano ancora. Il globo di un pianeta non mostra i fiumi. Il primo foglio ferma il mondo una volta (0,3 s nelle
+  colline, 3-4 s nel rilievo vero).
 - **Come si prova**: `tests/idrografia.test.ts` (mondi fatti apposta: premesse, conche, terre secche, muri, due fogli, fronti, il foglio
   letto senza fidarsi, il campione senza fidarsi di Lua), `tests/idrografia-colline.test.ts`, `-rilievo-vero`, `-arcipelago` (i criteri 14,
   15 e 17 su otto semi per natura, col generatore del seme; i controlli sono in `tests/idrografia-criteri.ts`, scritti fuori dal codice
-  che fa il foglio), `tests/idrografia-genesi.test.ts` (Genesi offline del Far West con letti asciutti e laghi salati, `keepHydro`, riserva e
-  arricchimento `names:waters`, atlante, grafo, e NPC lungo il fiume che dice nome e sorgente). La carta di un foglio: `npx vite-node lab/scripts/idrografia-foglio.ts -- --mondo collinare|vero|arcipelago
-  [--tema western] [--seme N] [--foglio i,j] [--foto lab/idrografia/foto]`.
+  che fa il foglio); `tests/idrografia-corso.test.ts` (il corso sulle caselle, su mondi fatti apposta: nessuno spezzone e nessun livello
+  che sale, i fronti, tre ordini, i salti sul dirupo, i laghi, le isole, i delta, i letti asciutti, due fogli, gli argini; i controlli in
+  `tests/idrografia-corso-criteri.ts`), `tests/idrografia-mondo-colline.test.ts` e `-rilievo.test.ts` (nel kernel: un universo nuovo
+  delle colline, un Far West, un arcipelago, tre ordini di caricamento, il foglio scritto e riletto, i programmi che non mangiano il
+  fiume, il criterio 16, una Genesi dopo il mondo d'esempio, `world.hydro_at`), `tests/idrografia-mondo-fogli.test.ts` (i fogli dopo
+  il primo nelle pause, chiesti prima del lato; lo specchio di un client sottile; un pianeta delle colline e uno gelato; gli aiuti in
+  `tests/idrografia-mondo.ts`); `tests/idrografia-genesi.test.ts` (Genesi offline del Far West con letti asciutti e laghi salati,
+  `keepHydro`, riserva e arricchimento `names:waters`, atlante, grafo, e NPC lungo il fiume che dice nome e sorgente). Nel browser: `lab/banco/idrografia-corso/` (le schermate e come rifarle). La carta di un foglio:
+  `npx vite-node lab/scripts/idrografia-foglio.ts -- --mondo collinare|vero|arcipelago [--tema western] [--seme N] [--foglio i,j]
+  [--foto lab/idrografia/foto]`.

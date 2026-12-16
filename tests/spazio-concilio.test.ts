@@ -215,7 +215,8 @@ describe('T437 physics primitives usable outside preset themes (T450)', () => {
     // Preset theme ignores custom nature fields from Physicist, while still allowing air:false on a non-base terrain!
     const k2 = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: models });
     expect(await k2.runGenesis(WORLD_THEMES[0].text)).toBe(true);
-    expect(k2.config.nature).toEqual(DEFAULT_NATURE);
+    // The world of today, with the hydrography every Genesis writes (T702).
+    expect(k2.config.nature).toEqual({ ...DEFAULT_NATURE, hydro: true });
     expect(k2.palette.x).toMatchObject({ name: 'mefite', air: false });
   }, 120_000);
 

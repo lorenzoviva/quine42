@@ -17,6 +17,7 @@ import { memoryStore } from '../src/kernel/repo';
 import { chunkLevels, laidStill, LEVEL, STILL_REACH, TrueRelief, worldLevels, type ChunkReliefData, type WaterChunk } from '../src/kernel/relief';
 import { STEP, type Network } from '../src/kernel/network';
 import { WORLD_THEMES } from '../src/kernel/themes';
+import { bornBefore } from './idrografia-mondo';
 
 /** A true relief of chunks of side `S` from a function of the world's tile: (surface, bed). */
 function reliefOf(S: number, at: (col: number, row: number) => [number, number]): TrueRelief {
@@ -115,8 +116,11 @@ describe('the ponds of thalassa (the archipelago of the seed 1337, offline)', ()
   it('have one surface across the places, the network of each place reads it as the feet, and no water steps on a border', async () => {
     const ai = new MockAiModels();
     ai.latency = 0;
-    const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai });
-    expect(await k.runGenesis(WORLD_THEMES.find((t) => t.id === 'pirates')!.text)).toBe(true);
+    const born = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai });
+    expect(await born.runGenesis(WORLD_THEMES.find((t) => t.id === 'pirates')!.text)).toBe(true);
+    // Thalassa was born before the hydrography (T702): its ponds are its generator's, the still water of the relief.
+    const k = await bornBefore(born);
+    expect(k.nature().hydro).toBeUndefined();
     expect(k.nature().relief).toBe('true');
     expect(k.nature().geography).toBe('archipelago');
     for (let cy = 0; cy <= 1; cy++) for (let cx = 0; cx <= 2; cx++) await k.planAhead(cx, cy);

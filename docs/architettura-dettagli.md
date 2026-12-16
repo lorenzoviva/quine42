@@ -48,7 +48,7 @@
 | <a id="pianeti"></a>[I pianeti e il viaggio](architettura/pianeti.md) | `src/kernel/planets.ts`, `src/render/planet.ts`, `src/kernel/relief.ts` |
 | <a id="rilievo"></a>[Il rilievo](architettura/rilievo.md) | `src/kernel/relief.ts`, `src/kernel/dive.ts` |
 | <a id="rete"></a>[La rete e le enclavi (la regola 10 dei gradini)](architettura/rete.md) | `src/kernel/network.ts`, `src/kernel/kernel.ts`, `src/kernel/npc/places.ts` |
-| <a id="idrografia"></a>[L'idrografia](architettura/idrografia.md) | `src/kernel/hydro.ts`, `src/kernel/hydrosample.ts`, `universe/modules/world.terrain/logic.lua`, `lab/scripts/idrografia-foglio.ts` |
+| <a id="idrografia"></a>[L'idrografia](architettura/idrografia.md) | `src/kernel/hydro.ts`, `src/kernel/hydrosample.ts`, `src/kernel/course.ts`, `src/kernel/hydroworld.ts`, `src/kernel/relief.ts`, `universe/modules/world.terrain/logic.lua`, `lab/scripts/idrografia-foglio.ts` |
 | <a id="acqua"></a>[L'acqua che scorre](architettura/acqua.md) | `src/kernel/water.ts`, `src/kernel/currents.ts`, `src/kernel/automata.ts`, `src/render/sea.ts`, `src/render/ripples.ts`, `src/render/ripplefield.ts` |
 | <a id="automi"></a>[Gli automi cellulari](architettura/automi.md) | `src/kernel/automata.ts`, `src/kernel/wind.ts`, `src/kernel/windborne.ts`, `src/kernel/agents/physicist.ts`, `src/kernel/nature.ts`, `src/render/smoke.ts`, `src/render/windborne.ts` |
 | <a id="lotti"></a>[Lotti e strutture, scale e piani](architettura/lotti.md) | `src/kernel/layout.ts`, `src/kernel/forms.ts` |

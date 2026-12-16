@@ -68,6 +68,11 @@ export interface LayoutOptions {
   /** Cells that must be walked and reached from the gates (the edge of the lot of a block, T370): path where they block, frozen for the program. */
   apron?: ReadonlySet<number>;
   /**
+   * The tiles of the hydrography (T702, ADR-0376: its rivers, its lakes, the beds of its dry rivers): frozen for the program, as the border
+   * is; an environment neither builds on a river nor turns it into a meadow. Only for the plans with the mark (`ChunkPlan.hydro`).
+   */
+  water?: ReadonlySet<number>;
+  /**
    * The voxels a tile of the structures the stamps cut their buildings for (T407, `StampCut`): STRUCTURE_VPT if not said, TILE for the
    * plans of before (`ChunkPlan.vpt` absent), whose places keep the stamps they were drawn with.
    */
@@ -243,7 +248,8 @@ export function layout(draft: string[], palette: Record<string, TerrainDef>, opt
   // A gate on the void is no gate (T445): the land does not go on there.
   const voided = (i: number) => isVoid(palette[draft[Math.floor(i / size)][i % size]]);
   for (const g of gateTiles) if (!walkable(g) && !reserved.has(g) && !swum(g) && !voided(g)) cells[Math.floor(g / size)][g % size] = opts.pathCode;
-  const apron = [...(opts.apron ?? [])].filter((i) => i >= 0 && i < size * size && !reserved.has(i));
+  // The edge of a lot is walked, but where the hydrography has its water (T702): a river is never paved, the edge goes round by the water.
+  const apron = [...(opts.apron ?? [])].filter((i) => i >= 0 && i < size * size && !reserved.has(i) && !(opts.water?.has(i) && swum(i)));
   for (const a of apron) if (!walkable(a)) cells[Math.floor(a / size)][a % size] = opts.pathCode;
   const gated = opts.stages ? cells.map((r) => r.join('')) : undefined;
 
@@ -255,7 +261,7 @@ export function layout(draft: string[], palette: Record<string, TerrainDef>, opt
     // The stamps keep off each other and off the buildings the rules drew (T407): one lot, one structure.
     const built = Object.entries(palette).filter(([, t]) => t.layer === 'wall' || t.layer === 'door' || t.indoor).map(([c]) => c).join('');
     const cut = { vpt: opts.vpt ?? STRUCTURE_VPT, built, claimed: new Set<number>(), piers, ground: stampGround(palette), ...(opts.levels ? { levels: opts.levels } : {}) };
-    const grid = { w: size, h: size, cells: cells.flat(), fixed: reserved.size || apron.length ? new Set([...border, ...reserved, ...apron]) : border, cut };
+    const grid = { w: size, h: size, cells: cells.flat(), fixed: reserved.size || apron.length || opts.water?.size ? new Set([...border, ...reserved, ...apron, ...(opts.water ?? [])]) : border, cut };
     steps = run(resolveStamps(opts.program, codes), grid, hash32(opts.seed, opts.cx, opts.cy, 77));
     for (let i = 0; i < size * size; i++) cells[Math.floor(i / size)][i % size] = palette[grid.cells[i]] ? grid.cells[i] : draft[Math.floor(i / size)][i % size];
     // The void is the kernel's (T445): a program neither builds on it nor opens it in the land.

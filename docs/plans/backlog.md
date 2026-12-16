@@ -9218,7 +9218,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: —
 - Esito: integrato `task/T709` (`14f85c12`) su `task/T745` con commit di merge `e416176a`, risolto `lab/scripts/edifici-piccoli.ts` tenendo le colonne di `T717` e il cancello `ADR-0143` di `T709`, aggiornato `AGENTS.md` a `ADR-0375` lasciando `T717` su `ADR-0374` e `KERNEL_VERSION` a `0.13.56`; typecheck verde e 439/439 file di test verdi (5402 passati, 1 saltato) tramite `node node_modules/vitest/vitest.mjs run` in `turno test` (`npm test` non parte in worktree perché aggancia `vitest` 2.1.4 fuori dal worktree con conflitto `minThreads`/`maxThreads`).
 
-### T746 · Integrare T702: i conflitti dopo T706, T709, T717 — `da fare`
+### T746 · Integrare T702: i conflitti dopo T706, T709, T717 — `fatto` (`6238ad56`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
 - Step: —
 - Contesto: `integra T702` (I2 dell'idrografia, `fatto`, browser verificato) si ferma su conflitti in `AGENTS.md`, `docs/architettura/idrografia.md`, `package.json`, `src/kernel/kernel.ts`, `src/kernel/version.ts`, `universe/universe.json`. Lo script ha già rinumerato l'ADR di `T702` a **0376** su `task/T702` (`9d17ed72`). Nel base nel frattempo: `T706` (ADR-0373, 0.13.55), `T717` (ADR-0374, 0.13.56), `T709` (ADR-0375).
@@ -9227,3 +9227,4 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no (T702 già verificato; se il merge in `kernel.ts` non è meccanico, una prova rapida di un mondo nuovo coi modelli locali con un fiume).
 - Quando è fatto: commit di merge su `task/T746`; suite e typecheck verdi.
 - Dipende da: —
+- Esito: merge di `task/T702` su `task/T746` (`6238ad56`): `ensureHydroSheet` di T706 fa il foglio con `HydroSheets` di T702 e poi nomina le acque; `chooseNature` scrive `nature.hydro: true` con le premesse `hydro`; versione 0.13.57 in `KERNEL_VERSION`, `package.json` e `universe.json`; `idrografia.md` fuso (I2 accanto a I6); riga dell'idrografia in `AGENTS.md` accorciata (61 429 byte su 61 440); suite 443/443 file e typecheck verdi coi turni; manca il nome delle acque nei fogli fatti dopo la Genesi (solo il primo foglio le nomina); la prova rapida nel browser non è fatta (la parte cambiata è coperta da `idrografia-genesi` e `idrografia-mondo-*`).
