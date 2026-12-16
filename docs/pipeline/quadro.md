@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 16/12/2026, epoca 1104 (claude). Crediti: vedi `stato`.
+Aggiornato il 16/12/2026, epoca 1105 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -16,7 +16,8 @@ Aggiornato il 16/12/2026, epoca 1104 (claude). Crediti: vedi `stato`.
 
 ## Pronti e priorità
 
-- **In corso:** `T720` (claude, TM4); `T722` (neon, TM6). Modalità **automatica**.
+- **In corso:** `T720` (claude, TM4). Modalità **automatica**.
+- **`T722` (TM6) fatto** (`db034551`), ma `integra` in conflitto (`taglie.md`, `taglia-minima.ts`, versione 0.14.2 già di T721) → **`T749`** (claude, p1, approvato), parte dopo T720 (un Claude alla volta).
 - **`T747`** (`claude`, p4, approvato): nomi delle acque nei fogli dopo la Genesi + prova browser del merge di `T746`.
 - **Taglia minima abitabile (`T700` → `T717`-`T722`):** **`T717` (TM1) e `T718` (TM2, `9793849e`, 0.14.0, ADR-0377) integrati**; **`T719` (TM3) integrato** (`0cbb57eb`, 0.14.1, ADR-0378); **`T721` (TM5) integrato** via `T748` (`dd2f8533`, 0.14.2, ADR-0380). Seguono `T720` (TM4, `claude`), `T722` (TM6, `neon`, dopo `T720`; assorbe `T676e`), `T676d` dopo `T718`.
 - **Catena delle scale (`T696` + `D/fuori-griglia` A → `T723`-`T744`):** Tappa 1 (`T723`-`T728`, C1 dopo `T721`), Tappa 2 (`T729` C7 pronto su `fable` con raggio ≥ 6 e contratto `field`; C8 `T730` dopo `T729`, `T702`, `T718`), Tappe 3-5 (`T734`-`T742`), tracciati organici `field` fuori città (**`T744`** C22 dopo `T730`, `T734`, `T737`), prova pagata finale (`T743` C21).
@@ -38,5 +39,5 @@ Aggiornato il 16/12/2026, epoca 1104 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **1103 (claude):** integrato `T703` (I3, regola 10 coi fiumi, ADR-0378→0379); `T748` va ad ADR-0380.
 - **1104 (claude):** integrati `T748` e `T721` (TM5, 0.14.2, ADR-0379→0380); C1 `T723` sbloccato.
+- **1105 (claude):** T722 finito, merge in conflitto → T749.

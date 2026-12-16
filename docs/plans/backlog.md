@@ -9254,3 +9254,14 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: commit di merge su `task/T748`; suite e typecheck verdi.
 - Dipende da: —
 - Esito: merge di `task/T721` su `task/T748` (`20512789`): ADR di T721 rinumerato a 0379 con tutti i rimandi (0378 resta a T719); versione 0.14.2 in `KERNEL_VERSION`, `package.json` e `universe.json`; `COMPLEX_VERSION` 11; `taglie.md` con TM2, TM3 e TM5; `AGENTS.md` a 61 433 byte su 61 440, con gli elenchi di ADR del Concilio e del suono scritti come intervalli e il titolo della voce delle strutture modulari accorciato (300 caratteri). Il codice si è fuso da solo: T721 non tocca la soglia di T719 né `furnishedClass`. Suite 446/446 file e typecheck verdi nei turni (vitest del progetto). Non provato: la prova nel browser dei complessi, non fatta perché il merge non cambia il comportamento di T721.
+
+### T749 · Integrare T722: i conflitti dopo T721/T748 — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
+- Step: —
+- Contesto: `integra T722` (TM6, `--ripara` di `lab/scripts/taglia-minima.ts`, `regenerate.ts`, voci del generatore; `fatto`, `db034551`) si ferma su conflitti in `docs/architettura/taglie.md` e `lab/scripts/taglia-minima.ts`. T722 è partito prima di T721: ha scritto **0.14.2** in `KERNEL_VERSION`, `package.json` e `universe.json`, ma 0.14.2 è già di T721 (via `T748`, ADR-0380). Nasce da T722: `dossier T722`, `traccia T722`; il merge simile: `dossier T748`.
+- Cosa fare: nel proprio worktree `git merge task/T722`; risolvere tenendo entrambe le modifiche (in `taglia-minima.ts` le misure di T721 e il `--ripara` di T722; in `taglie.md` TM2, TM3, TM5 e TM6); versione al primo `Z` libero sul base (oggi **0.14.3**; se `T720` è già integrato, quello dopo) uguale in `KERNEL_VERSION`, `package.json` e `universe.json`; controllare che le stime di riscultura di T722 in `tools/pipeline/config.json → generazione` restino coerenti con gli annessi e le fusioni di T721 (se T721 toglie edifici dall'elenco, ridurre le voci, senza nuove misure pagate); `AGENTS.md` entro 60 KB e i limiti di `tests/documenti.test.ts` (accorciare, non alzare il tetto).
+- Test: suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`), in particolare `tests/taglia-minima.test.ts`, `tests/pipeline-generatore.test.ts`, `tests/documenti.test.ts`.
+- Browser: no.
+- Quando è fatto: commit di merge su `task/T749`; suite e typecheck verdi.
+- Dipende da: —
+
