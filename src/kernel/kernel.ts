@@ -358,6 +358,21 @@ export interface OldExit {
   level: number;
 }
 
+/**
+ * What the regeneration of the hydrography did (T708, ADR-0384; `Kernel.regenerateHydro`), sheets by `band_i_j`: those made again and changed,
+ * those made again equal, those kept (a place with the mark lies on them or beside them, or a sheet kept takes rivers from them), those made
+ * where none was written; and the files that changed (`world/hydro/`, the atlas, the reserve of the names; `null` a file removed).
+ */
+export interface HydroRegeneration {
+  remade: string[];
+  same: string[];
+  kept: string[];
+  made: string[];
+  changes: Record<string, string | null>;
+  /** Why nothing was done, where nothing could be. */
+  reason?: string;
+}
+
 export interface LineState {
   line: RuneLine;
   src: string;
@@ -2940,6 +2955,125 @@ export class Kernel {
     }
     for (const ch of this.chunks.values()) if (ch.plan && ch.plan.hydro !== true) out.add(ch.key);
     return listed ? out : undefined;
+  }
+
+  /**
+   * The regeneration of the hydrography (T708, ADR-0384; `npm run genera -- <universo> --rigenera idrografia`, D1 D of T698): every sheet
+   * written that no place was laid from is made again with this kernel, and the sheets under the land planned so far (and the places around
+   * it) are made where none is written: a universe of before gets its hydrography before anyone opens it. A sheet is kept when a place with
+   * the mark `hydro` lies on it or on a place beside it (its banks read the sheets around: `hydroReady`), and when a sheet kept takes rivers
+   * from it (its fronts on that side were this sheet's): nothing laid changes (criterion 16). The seen land of a universe of before is a wall
+   * again (`prepareLateHydro`, `seenOn`). The atlas keeps the waters of the sheets made again equal; the names given stay given (`givenHydro`:
+   * a river made again with the same index takes the name it had). Nothing is committed: the files that changed are returned.
+   */
+  async regenerateHydro(): Promise<HydroRegeneration> {
+    const out: HydroRegeneration = { remade: [], same: [], kept: [], made: [], changes: {} };
+    const why = this.mirror || this.bench ? 'non è un mondo che posa i suoi luoghi' : this.readOnly() !== undefined ? 'si legge soltanto' : this.needsGenesis() ? 'aspetta la Genesi' : !this.terrain ? 'non ha un generatore del terreno' : undefined;
+    if (why) return { ...out, reason: why };
+    const S = this.config.chunkSize;
+    // A copy: the files of a kernel are its repository's working files, written in place.
+    const before = { ...this.files };
+    const tagOf = (path: string): string | undefined => {
+      const m = path.startsWith(HYDRO_DIR) ? /^(\d+_-?\d+_-?\d+)\.json$/.exec(path.slice(HYDRO_DIR.length)) : null;
+      return m ? m[1] : undefined;
+    };
+    const parts = (key: string): [number, number, number] => key.split('_').map(Number) as [number, number, number];
+    // The land planned so far: the sheets it lies on (and the places around it), those a place with the mark keeps.
+    const places = new Set(await this.plannedPlaces());
+    for (const ch of this.chunks.values()) if (ch.plan) places.add(ch.key);
+    const wanted = new Set<string>(), used = new Set<string>();
+    for (const key of places) {
+      const [cx, cy] = key.split(',').map(Number);
+      const band = this.bandOf(cx);
+      const lcx = band ? planetLocal(cx, band, S) : cx;
+      const plan = this.chunks.get(key)?.plan ?? (await this.chunkStore.load(this.recordKey({ cx, cy, key } as Chunk)).catch(() => undefined))?.plan;
+      for (const [dx, dy] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+        const [i, j] = sheetOfPlace(lcx + dx, cy + dy);
+        wanted.add(`${band}_${i}_${j}`);
+        if (plan?.hydro === true) used.add(`${band}_${i}_${j}`);
+      }
+    }
+    const written = new Map<string, HydroSheet | undefined>();
+    for (const path of Object.keys(before)) {
+      const key = tagOf(path);
+      if (key) written.set(key, parseSheet(before[path]));
+    }
+    // What is made again: what no place with the mark needs, unless a sheet kept takes its rivers.
+    const again = new Set([...written.keys()].filter((key) => !used.has(key)));
+    const STEP = [[-1, 0], [1, 0], [0, -1], [0, 1]] as const;
+    for (let changed = true; changed; ) {
+      changed = false;
+      for (const [key, sheet] of written) {
+        if (again.has(key) || !sheet) continue;
+        for (const w of sheet.inflows) {
+          if (w.side === undefined) continue;
+          const [band, i, j] = parts(key);
+          if (again.delete(`${band}_${i + STEP[w.side][0]}_${j + STEP[w.side][1]}`)) changed = true;
+        }
+      }
+    }
+    out.kept = [...written.keys()].filter((key) => !again.has(key)).sort();
+    // The sheets made again are taken out (their files, their waters in the atlas), and the world reads its sheets and its seen land again.
+    const oldWaters = this.atlasNow().waters ?? [];
+    const waterTag = (w: AtlasWater): string => w.sheet.split(':')[0];
+    if (again.size) {
+      const files = { ...this.files };
+      for (const key of again) {
+        const [band, i, j] = parts(key);
+        delete files[sheetPath(band, i, j)];
+        this.repo.write(sheetPath(band, i, j), null);
+      }
+      this.files = files;
+      const atlas = this.atlasNow();
+      if (atlas.waters?.some((w) => again.has(waterTag(w)))) {
+        const text = writeAtlas({ ...atlas, waters: atlas.waters.filter((w) => !again.has(waterTag(w))) });
+        this.repo.write(ATLAS_FILE, text);
+        this.files = { ...this.files, [ATLAS_FILE]: text };
+      }
+    }
+    this.hydroSheets = undefined;
+    this.relief.forget();
+    this.courses.clear();
+    this.hillsWaters.clear();
+    this.rawDrafts.clear();
+    this.wireCache.clear();
+    this.groundVersion++;
+    if (this.lateSeen) {
+      this.lateSeen = undefined;
+      await this.prepareLateHydro();
+    }
+    // Made in order, from the start of each band outward: a sheet takes the fronts of those already written beside it.
+    const order = [...new Set([...again, ...wanted])]
+      .filter((key) => !this.files[sheetPath(...parts(key))])
+      .sort((a, b) => {
+        const [ba, ia, ja] = parts(a), [bb, ib, jb] = parts(b);
+        return ba - bb || Math.abs(ia) + Math.abs(ja) - Math.abs(ib) - Math.abs(jb) || ia - ib || ja - jb;
+      });
+    for (const key of order) {
+      const [band, i, j] = parts(key);
+      if (!this.ensureHydroSheet(band, i, j)) continue;
+      const path = sheetPath(band, i, j);
+      if (!again.has(key)) out.made.push(key);
+      else if (this.files[path] === before[path]) out.same.push(key);
+      else out.remade.push(key);
+    }
+    // A sheet made again that is not made now (its band has no water to route any more) is gone; one made again equal keeps its waters as they were.
+    for (const key of again) if (!out.same.includes(key) && !out.remade.includes(key)) out.remade.push(key);
+    const keepOld = new Set([...written.keys()].filter((key) => !again.has(key) || out.same.includes(key)));
+    const now = this.atlasNow();
+    const waters = [...oldWaters.filter((w) => keepOld.has(waterTag(w))), ...(now.waters ?? []).filter((w) => !keepOld.has(waterTag(w)))];
+    const atlasText = writeAtlas({ ...now, waters });
+    if (atlasText !== this.files[ATLAS_FILE] && (waters.length || now.waters?.length)) {
+      this.repo.write(ATLAS_FILE, atlasText);
+      this.files = { ...this.files, [ATLAS_FILE]: atlasText };
+    }
+    for (const path of new Set([...Object.keys(before), ...Object.keys(this.files)])) {
+      if (!(tagOf(path) || path === ATLAS_FILE || path === NAMES_FILE)) continue;
+      if (before[path] !== this.files[path]) out.changes[path] = this.files[path] ?? null;
+    }
+    out.remade.sort();
+    out.same.sort();
+    return out;
   }
 
   /**

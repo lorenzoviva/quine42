@@ -30,10 +30,11 @@ import { structureStoreys } from './massing';
  * The modes of a regeneration: the models (`--rigenera modelli`, T411), the terrains (`--rigenera terreno`, T553, ADR-0296: the cover, the
  * wind and the arms of the lines by the Cartographer and the Landscaper, `terrainRepairSteps`), the library (`--rigenera libreria`, T669,
  * ADR-0354: what a universe of before lacks for the kernel to compose its world, `libraryRoundSteps`), and the item names (`--rigenera oggetti`,
- * ADR-0360: renames terrestrial library items of a non-Earth universe into its lexicon, `itemRenameSteps`).
+ * ADR-0360: renames terrestrial library items of a non-Earth universe into its lexicon, `itemRenameSteps`), and the hydrography (`--rigenera
+ * idrografia`, T708, ADR-0384: the sheets no place was laid from made again by the kernel, `Kernel.regenerateHydro`; no model is called).
  */
-export type RegenMode = 'modelli' | 'terreno' | 'libreria' | 'oggetti';
-export const REGEN_MODES: readonly RegenMode[] = ['modelli', 'terreno', 'libreria', 'oggetti'];
+export type RegenMode = 'modelli' | 'terreno' | 'libreria' | 'oggetti' | 'idrografia';
+export const REGEN_MODES: readonly RegenMode[] = ['modelli', 'terreno', 'libreria', 'oggetti', 'idrografia'];
 /** The name of a mode's progress beside the universes (`universes/.generation/<nome>.rigenera-modelli.json`). */
 export const regenKind = (mode: RegenMode): string => `rigenera-${mode}`;
 

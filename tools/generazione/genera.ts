@@ -50,6 +50,11 @@
 // `--generi <genere,…>` (T678): only the director's steps of these genres, without the four before (`rides`: the vehicles of the setting the
 // library lacks, ADR-0364); with `--giro <nome>` its own progress.
 //
+// The regeneration of the hydrography (T708, ADR-0384): `npm run genera -- <universo> --rigenera idrografia [--universi <cartella>]` makes again
+// with this kernel the sheets of `world/hydro/` no place was laid from, and the sheets under the land planned so far where none is written (a
+// universe of before gets its hydrography beyond what it saw before anyone opens it; `Kernel.regenerateHydro`): no model, no queue, no week,
+// one commit of the kernel; tag of before `prima-della-rigenerazione-idrografia`.
+//
 // Local only: it never runs on the production server (which does not have it) and never on a universe with a world lit.
 
 import { execFile } from 'node:child_process';
@@ -64,6 +69,9 @@ import { worldToken } from '../../server/access';
 import { Kernel } from '../../src/kernel/kernel';
 import { bundledFiles } from '../../src/kernel/bundle';
 import { memoryStore } from '../../src/kernel/repo';
+import { MockAiModels } from '../../src/kernel/ai/mock';
+import type { ChunkRecord, ChunkStore } from '../../src/kernel/chunks';
+import type { UniverseBackend } from '../../src/kernel/universes';
 import { readConfig } from '../../src/kernel/universe';
 import { UNIVERSE_NAME_RE } from '../../src/kernel/paths';
 import { checkKernelVersion } from '../../src/kernel/version';
@@ -398,6 +406,7 @@ function seedLayouts(): Record<string, { program?: MjNode }> {
 export async function regenerateUniverse(o: RegenerateOptions): Promise<DeferredOutcome> {
   const mode = o.mode ?? 'modelli';
   if (!REGEN_MODES.includes(mode)) return failed(`si rigenera: ${REGEN_MODES.join(', ')}, non ${String(mode)}`);
+  if (mode === 'idrografia') return regenerateHydrography(o);
   return withUniverse(o, async (client) => {
     const snap = await client.load();
     if (!snap.exists) return failed(`«${o.name}» non esiste: si rigenera un universo che c'è (per farne uno: npm run genera -- ${o.name})`);
@@ -438,11 +447,53 @@ export async function regenerateUniverse(o: RegenerateOptions): Promise<Deferred
   });
 }
 
+/**
+ * The regeneration of the hydrography (T708, ADR-0384): no model, no queue, no week. The universe opened through the store as for every
+ * regeneration (the lock of the generation, never with a world lit; a universe of another contract does not open), its tag of before (once),
+ * a kernel on its files with its plans read and never written and its maps listed (the land it planned: `Kernel.regenerateHydro` keeps
+ * every sheet a place with the mark was laid from, makes the others again and the missing ones under the land planned), one commit of the kernel.
+ */
+export async function regenerateHydrography(o: RegenerateOptions): Promise<DeferredOutcome> {
+  return withUniverse(o, async (client) => {
+    const snap = await client.load();
+    if (!snap.exists) return failed(`«${o.name}» non esiste: si rigenera un universo che c'è (per farne uno: npm run genera -- ${o.name})`);
+    const up = await prepared(o, client, snap, async () => {
+      const before = beforeTag('idrografia');
+      const tag = await tagUniverse(path.join(o.dir, o.name), before);
+      o.log?.(tag === 'made' ? `lo stato di prima resta nella storia dell'universo: tag ${before}` : tag === 'there' ? `tag ${before}: c'era già, resta dov'era` : `nessun commit da segnare con ${before}`);
+    });
+    if ('esito' in up) return up;
+    // The plans are read, never written: nothing of a place changes here (a place the kernel lays to make a sheet is not saved).
+    const chunks: ChunkStore = {
+      load: async (key) => (await client.getMap(key)) as ChunkRecord | undefined,
+      save: async () => undefined,
+      clear: async () => undefined,
+    };
+    const backend: UniverseBackend = { name: o.name, listMaps: () => client.listMaps(), commit: async () => null, checkout: async () => null, reset: async () => undefined };
+    const ai = new MockAiModels();
+    ai.latency = 0;
+    const kernel = await Kernel.boot({ files: up.files, store: memoryStore(), ai, chunks, backend, past: snap.log ?? [] });
+    const t0 = Date.now();
+    const r = await kernel.regenerateHydro();
+    if (r.reason) return failed(`«${o.name}» ${r.reason}: niente da rigenerare`);
+    const list = (keys: string[]) => (keys.length ? keys.join(', ') : 'nessuno');
+    o.log?.(`fogli tenuti (un luogo col segno vi è posato, o un foglio tenuto ne prende i fiumi): ${list(r.kept)}`);
+    o.log?.(`fogli rifatti diversi: ${list(r.remade)}; rifatti uguali: ${list(r.same)}; fatti dove non c'erano: ${list(r.made)} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+    const fatti = [...r.remade.map((k) => `rifatto:${k}`), ...r.made.map((k) => `fatto:${k}`)];
+    if (!Object.keys(r.changes).length) return { esito: 'finito', motivo: 'niente cambia: i fogli rifatti sono uguali', fatti };
+    const said = [r.remade.length ? `rifatti ${r.remade.join(', ')}` : '', r.made.length ? `nuovi ${r.made.join(', ')}` : ''].filter(Boolean).join('; ');
+    const head = await client.commit(r.changes, `idrografia rigenerata: ${said || 'i nomi delle acque'}`, 'kernel');
+    if (!head) return failed('i fogli non si scrivono: l’archivio non li prende');
+    return { esito: 'finito', fatti };
+  });
+}
+
 const USAGE = [
   'uso: npm run genera -- <universo> [--partita singola|multigiocatore] [--tema <id> | --testo "<testo>"] [--luoghi <n>] [--modelli <n>] [--brani <n>] [--libreria <n>] [--giro <nome>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>] [--porta <universo>[,<universo>…] [--voto <n>] [--porta-max <n>] [--prova]]',
   '     npm run genera -- <universo> --rigenera libreria [--libreria <n>] [--generi <genere,…>] [--giro <nome>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera oggetti [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera terreno [--modelli <n>] [--tetto <%>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
+  '     npm run genera -- <universo> --rigenera idrografia [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera modelli [--tipi <id,…>] [--classi <classe,…>] [--modelli <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--ambienti <id,…>] [--giro <nome>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
 ].join('\n');
 
@@ -486,6 +537,8 @@ export function parseArgs(argv: string[], cwd = process.cwd()): ({ rigenera?: un
     const o: { rigenera: RegenMode } & RegenerateOptions = { rigenera: mode as RegenMode, mode: mode as RegenMode, name, dir };
     for (const [k, v] of pairs) {
       if (k === '--rigenera') continue;
+      // The hydrography calls no model: only where the universes are.
+      if (mode === 'idrografia' && k !== '--universi') return `opzione sconosciuta con --rigenera idrografia: ${k} (solo --universi: non chiama modelli)`;
       const c = common(o, k, v);
       if (typeof c === 'string') return c;
       if (c === undefined) continue;
