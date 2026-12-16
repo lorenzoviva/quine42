@@ -1,4 +1,4 @@
-// T705 (ADR-0382): the current and the boats of the hydrography (I5, docs/design/idrografia.md § 6.2). In a world born with its rivers and
+// T705 (ADR-0383): the current and the boats of the hydrography (I5, docs/design/idrografia.md § 6.2). In a world born with its rivers and
 // no water automaton the current is the course's: downstream, from the river's width and slope, within `CURRENT`; who swims against it
 // goes slower than who swims with it, and is carried downstream when still; a boat of shallow draught on a river four tiles wide goes down
 // it, none floats on a brook. With a `flow` the springs of the automaton keep the level of the hydrography, its falls are shut and its

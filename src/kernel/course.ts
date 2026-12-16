@@ -63,7 +63,7 @@ export interface PlaceCourse {
    */
   shore: Int16Array;
   /**
-   * The current of each tile of a river or a delta (T705, ADR-0382; docs/design/idrografia.md § 6.2): where its water goes, x and y of the
+   * The current of each tile of a river or a delta (T705, ADR-0383; docs/design/idrografia.md § 6.2): where its water goes, x and y of the
    * place, tiles a second (`riverCurrent`), two numbers a tile; nothing on a lake, a spring, a dry bed, the land.
    */
   current: Float32Array;
@@ -72,7 +72,7 @@ export interface PlaceCourse {
 }
 
 /**
- * How fast a river runs (T705, ADR-0382; docs/design/idrografia.md § 6.2), tiles a second: from its discharge (its width is the logarithm
+ * How fast a river runs (T705, ADR-0383; docs/design/idrografia.md § 6.2), tiles a second: from its discharge (its width is the logarithm
  * of it, `riverWidth`) and from its slope (the levels its water drops along a link of two cells, a fall counted as the fastest rapids, a
  * `STEP`), at most `CURRENT.hull`. A brook of the plain 0.31, a river four tiles wide 0.49, a great river down its rapids 1.4; who swims
  * the kernel holds under `CURRENT.swimmer`, so one always swims out of it (rule 10).

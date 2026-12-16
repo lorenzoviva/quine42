@@ -6,7 +6,7 @@ Lo strato **2a** della catena delle scale, fra la carta del mondo e il terreno d
 [`design/idrografia.md`](../design/idrografia.md) (T698), le decisioni in [ADR-0370](../adr/0370-il-foglio-idrografico.md) (I1, T701),
 [ADR-0376](../adr/0376-il-corso-nel-luogo.md) (I2, T702), [ADR-0373](../adr/0373-la-genesi-dell-idrografia-e-i-nomi.md) (I6, T706),
 [ADR-0379](../adr/0379-la-regola-10-coi-fiumi.md) (I3, T703), [ADR-0381](../adr/0381-l-idrografia-oltre-il-visto.md) (I4, T704) e
-[ADR-0382](../adr/0382-la-corrente-e-le-barche-dei-fiumi.md) (I5, T705). Qui ci sono sei passi della catena I1-I8 (l'ultimo, **la corrente e
+[ADR-0383](../adr/0383-la-corrente-e-le-barche-dei-fiumi.md) (I5, T705). Qui ci sono sei passi della catena I1-I8 (l'ultimo, **la corrente e
 le barche**, in fondo): **il foglio idrografico, puro**
 (T701: `src/kernel/hydro.ts`, le premesse, la cornice, l'inondazione, i laghi, la portata, i fiumi, i fronti, il foglio su disco, i nomi
 delle acque `nameSheetWaters`; `src/kernel/hydrosample.ts`, il campione), **il corso nel luogo** (T702: `src/kernel/course.ts`, il corso
@@ -218,7 +218,7 @@ riserva in atlante e grafo. **Un universo nato prima** non lo dice e non lo dir�
   toccano il bordo del visto); nessuna si secca né resta senza fine; tutte e 98 incontrano il fiume nuovo sul bordo, allo stesso pelo o
   un livello sopra (16 volte), tranne una di `astra` che cade di 32 livelli (una cascata nel luogo nuovo: il rilievo vero lì scende). Il
   kernel apre un universo di prima in 1,2-2,8 s in tutto (il visto e le acque vecchie compresi); il foglio, scritto, non si rifà. Nel browser: `lab/banco/idrografia-visto/` (le copie di `neapolis` e `aurora`, l'acqua vecchia che continua nel fiume nuovo al bordo del visto).
-- **La corrente e le barche** (I5, T705, ADR-0382; § 6.2 dello studio): **senza automa la corrente è un dato del corso**
+- **La corrente e le barche** (I5, T705, ADR-0383; § 6.2 dello studio): **senza automa la corrente è un dato del corso**
   (`PlaceCourse.current`, due numeri a casella): su ogni casella di fiume e di delta la direzione della linea del fiume a valle (diritta nei
   fronti) e una velocità dalla portata e dalla pendenza (`riverCurrent`, `RIVER_CURRENT`: 0,25 + 0,06 × la larghezza + 0,3 × i livelli
   che scende fino alla cella dopo, una cascata contata come un `STEP`, al più `CURRENT.hull`); laghi, sorgenti e letti asciutti fermi.

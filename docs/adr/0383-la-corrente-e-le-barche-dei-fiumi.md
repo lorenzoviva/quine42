@@ -1,4 +1,4 @@
-# ADR-0382 — La corrente e le barche dei fiumi: la corrente è un dato del corso, l'automa la fa da sé, gli scafi bassi sui fiumi larghi
+# ADR-0383 — La corrente e le barche dei fiumi: la corrente è un dato del corso, l'automa la fa da sé, gli scafi bassi sui fiumi larghi
 
 Data: 2026-12-16 · Stato: accettato (task T705 del backlog, I5 dello studio [`idrografia.md`](../design/idrografia.md), § 6.2 e § 8) ·
 Completa: [ADR-0328](0328-l-acqua-che-scorre.md) (l'acqua del mondo come automa, le correnti, `CURRENT`),

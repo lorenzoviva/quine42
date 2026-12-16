@@ -506,7 +506,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Corrente
 - **Inglese**: `currentAt`, `currentHere`, `CurrentHere`, `CURRENT`, `currentTick`; dei fiumi `PlaceCourse.current`, `riverCurrent`, `RIVER_CURRENT`, `hydroCurrentAt`
-- **Definizione**: la velocità dell'acqua del mondo in un punto, dai tubi che attraversano la sua cella, in caselle al secondo (dove l'acqua è profonda almeno 0,05): porta chi nuota dove il kernel lo muove, al più 0,8 caselle al secondo (sotto il nuoto più lento: se ne esce sempre), e lo scafo non all'ancora al più 1,5, mai contro ciò che lo ferma. In molti porta gli scafi, che muove il server, non chi nuota (T483, ADR-0328). Dove l'acqua non è un automa, sui fiumi dell'idrografia è un dato del corso: a valle, dalla larghezza e dalla pendenza (T705, ADR-0382).
+- **Definizione**: la velocità dell'acqua del mondo in un punto, dai tubi che attraversano la sua cella, in caselle al secondo (dove l'acqua è profonda almeno 0,05): porta chi nuota dove il kernel lo muove, al più 0,8 caselle al secondo (sotto il nuoto più lento: se ne esce sempre), e lo scafo non all'ancora al più 1,5, mai contro ciò che lo ferma. In molti porta gli scafi, che muove il server, non chi nuota (T483, ADR-0328). Dove l'acqua non è un automa, sui fiumi dell'idrografia è un dato del corso: a valle, dalla larghezza e dalla pendenza (T705, ADR-0383).
 - **Dove vive**: `src/kernel/currents.ts`, `src/kernel/course.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «flusso» (è dei tubi, `fx0`…), «deriva» (è di ciò che il vento porta, `drift`)
 

@@ -166,7 +166,7 @@ export function currentsInto(out: Uint8Array, at: readonly [number, number], fie
 }
 
 /**
- * The currents of the rivers of the hydrography over the window (T705, ADR-0382), where the world's water is no automaton: of every tile
+ * The currents of the rivers of the hydrography over the window (T705, ADR-0383), where the world's water is no automaton: of every tile
  * what `current(x, y)` says at its middle (the kernel's `currentAt`: a datum of the course), on all its cells, in the same texture. How
  * many cells move.
  */

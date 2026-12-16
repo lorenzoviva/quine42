@@ -9028,7 +9028,7 @@ export class Kernel {
    * (`fallBetween`), bits of `SHUT`. The world's water does not cross them, as `water.ts` did not (`WaterWorld.joined`): measured, a
    * cascade the water crosses empties the brink of the place above by three levels and a half and floods the banks of the one below.
    * Inside a place, the cascade between two tiles of water (T687, ADR-0358: two bodies of the still water of the relief, at its cliff). In
-   * the hills, where the rules of the hydrography hold (T705, ADR-0382), the falls of its rivers: two tiles of water more than a step apart;
+   * the hills, where the rules of the hydrography hold (T705, ADR-0383), the falls of its rivers: two tiles of water more than a step apart;
    * its rapids, within a step, stay open (the water runs from one stretch to the next: the current is the automaton's).
    */
   private cascadeSides(col: number, row: number): number {
@@ -9163,7 +9163,7 @@ export class Kernel {
   }
 
   /**
-   * The current of a river of the hydrography at a point (T705, ADR-0382; docs/design/idrografia.md § 6.2), where the world's water is no
+   * The current of a river of the hydrography at a point (T705, ADR-0383; docs/design/idrografia.md § 6.2), where the world's water is no
    * automaton: the course's (`PlaceCourse.current`: the way of the river downstream, at a speed from its width and its slope), on a tile
    * one swims of a river or a delta of a place laid with the mark `hydro`, within `cap`. Not on a lake, a spring, a frozen river, a tile
    * the world made land, a place of before; not in a mirror (it has no sheets).
@@ -9196,7 +9196,7 @@ export class Kernel {
   }
 
   /**
-   * Whether a tile of a river of the hydrography is too shallow for a hull (T705, ADR-0382; § 6.2): a river four tiles wide or more
+   * Whether a tile of a river of the hydrography is too shallow for a hull (T705, ADR-0383; § 6.2): a river four tiles wide or more
    * (`DEEP_WIDTH`, its bed `DEEP_WATER` levels under its water) and a lake away from its shore carry the hulls of shallow draught; a brook,
    * a spring, the shore of a lake none. The deep hulls are the sea's: the waters of the hydrography are shallow to them already. The water
    * the generator drew (the sea where a river arrives) is what its terrain says.

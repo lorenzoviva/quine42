@@ -10,7 +10,7 @@
   (anche un veicolo che è qualcuno o si prende), `carries` dice se una casella regge lo scafo (l'acqua che si nuota, solo quella profonda per un
   `draught: deep`; ciò che si cammina per un carro; il vuoto solo, per una capsula). Sui fiumi dell'idrografia uno scafo basso galleggia solo
   dove il letto sta `DEEP_WATER` sotto il pelo (un fiume largo 4 o più), mai su un ruscello, e la corrente del fiume lo porta a valle
-  (`shallowRiverAt`, `hydroCurrentAt`, T705, ADR-0382). Lo stato è il componente `vehicle` (`heading` = lo `yaw` della forma, `speed`, `turn`,
+  (`shallowRiverAt`, `hydroCurrentAt`, T705, ADR-0383). Lo stato è il componente `vehicle` (`heading` = lo `yaw` della forma, `speed`, `turn`,
   `thrust`, `steer`, `power`, `anchored`, `helm`, `bumped`), scritto solo dal kernel e riparato a ogni lettura (`saneVehicle`).
 - **Il ponte** (`Kernel.deckAt`): i pavimenti della forma del veicolo (le `decks`, rifatte con i solidi in `rebuildSolids`) alla quota dei piedi,
   o, finché la forma non c'è o se il veicolo non è solido, il disco del suo corpo. **La linea di galleggiamento** è `waterline="N"` sulla radice
