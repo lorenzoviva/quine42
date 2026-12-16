@@ -10,7 +10,8 @@ import { memoryStore } from '../src/kernel/repo';
 import { INDOOR_R, type Kernel } from '../src/kernel/kernel';
 import { MODELS_INDEX, type FormComp } from '../src/kernel/forms';
 import { commonHouseModel } from '../src/kernel/modeldirector';
-import { MOCK_SMALL_HOUSE_PROGRAM } from '../src/kernel/ai/mockStructure';
+import { MOCK_COTTAGE_PROGRAM } from '../src/kernel/ai/mockStructure';
+import type { ChunkPlan } from '../src/kernel/agents/cartography';
 import { checkProgram, filesOf } from '../src/kernel/agents/sculptor';
 import { classOf } from '../src/mj/classes';
 import { bootComposing, withPlaces } from './world';
@@ -63,6 +64,19 @@ function capsuleWorld() {
   };
 }
 
+/**
+ * astra's places were planned before the metre (T718, ADR-0377): their plans have no mark of it, so their small lots keep the classes and the
+ * capsule they wore (a place composed now would ask the Medium common house).
+ */
+function ofBefore(k: Kernel): void {
+  const self = k as unknown as { finishPlan(ch: unknown, plan: ChunkPlan, keep?: boolean): void };
+  const finish = self.finishPlan.bind(k);
+  self.finishPlan = (ch, plan, keep) => {
+    finish(ch, plan, keep);
+    delete plan.metric;
+  };
+}
+
 async function settle(k: Kernel) {
   for (let i = 0; i < 120; i++) {
     k.tick(1 / 60);
@@ -84,7 +98,8 @@ describe('la casa comune di un lotto piccolo si entra (T685)', () => {
     const before = checkProgram(BEFORE, BUILDING, undefined, filesOf(BEFORE, LIB), { dwelling: true });
     expect(before.error).toMatch(/^taglia [^,]+, seme \d+: dentro: 0,\d caselle²|dentro: 0,\d caselle²/);
     expect(checkProgram(AFTER, BUILDING, undefined, filesOf(AFTER, LIB), { dwelling: true }).error).toBeUndefined();
-    expect(checkProgram(MOCK_SMALL_HOUSE_PROGRAM, BUILDING, undefined, {}, { dwelling: true }).error).toBeUndefined();
+    // The offline house of the class `building` (the small house of before; the Medium of T718 is `MOCK_SMALL_HOUSE_PROGRAM`).
+    expect(checkProgram(MOCK_COTTAGE_PROGRAM, BUILDING, undefined, {}, { dwelling: true }).error).toBeUndefined();
     // Not a dwelling (a well, a kiosk): no such check.
     expect(checkProgram(BEFORE, BUILDING, undefined, filesOf(BEFORE, LIB)).error ?? '').not.toMatch(/dentro:/);
   });
@@ -95,6 +110,7 @@ describe('la casa comune di un lotto piccolo si entra (T685)', () => {
       // What the plan puts inside its houses: a bed, as the bunks of astra's cabins.
       objects: [...plan.objects, { module: 'obj.bed', where: 'inside' }, { module: 'obj.bed', where: 'inside' }],
     }));
+    ofBefore(k);
     await settle(k);
     const kk = k as unknown as { interiorPoints(id: number): Array<{ x: number; y: number }>; rebuildSolids(): void };
     // A common house is a dwelling: the role's interior furnishes it (the class `building` too, ADR-0369).

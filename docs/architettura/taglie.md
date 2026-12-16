@@ -11,11 +11,11 @@
   **Enorme** (il castello «importante» di prima) per zona di 56 × 56 luoghi (`zoneOf`), una **Gargantuesca** per **reame** di 4 × 4 zone
   (`realmOf`), una per luogo, con il modello migliore dello Scultore, la struttura sul lotto di un blocco di più luoghi (ADR-0206, ADR-0208, `#lotti`); `claimSizes` le adatta al lotto e alla rarità (`rareAllowed`): giù fino a ciò che il lotto regge e, sul lotto che regge la Grande, su fino alla Grande una struttura chiesta più piccola, prima fra le taglie che il mondo ha (ADR-0289: una Media di 2,5 caselle su un lotto di 7 × 8 era una casetta giocattolo accanto alle case comuni Grandi),
   `stato.json → rari` (un `importanti` vecchio è `rari.enorme`).
-- **Gli edifici né casetta né Grande** (ADR-0334, `oddLot`, `SMALL_LOT` 5, `LARGE_LOT` 7 in `src/kernel/stamps.ts`): un edificio di un ambiente è
-  una casetta (al più 4 × 4 muri compresi) o regge una Grande a 16 (almeno 7 × 7); fra i due una struttura chiesta Media resta di 2,5
-  caselle accanto alle case comuni Grandi (il centro di neapolis rigenerato dal seme). `validateEnvironment` rifiuta i programmi nuovi che ne
-  disegnano, letti dalle regole (`oddBuildings`) e dagli abbozzi di prova; `lab/scripts/edifici-piccoli.ts` misura le strutture sul loro
-  lotto («piccola sul lotto», `--ripara` alla densità del lotto) ed elenca gli ambienti che ne hanno.
+- **Gli edifici né casetta né Grande** (ADR-0334, `oddLot`, `SMALL_LOT` 5, `LARGE_LOT` 7 in `src/kernel/stamps.ts`): nei luoghi di prima un
+  edificio di un ambiente era una casetta (al più 4 × 4 muri compresi) o reggeva una Grande a 16 (almeno 7 × 7); fra i due una struttura chiesta
+  Media restava di 2,5 caselle accanto alle case comuni Grandi (il centro di neapolis rigenerato dal seme). `lab/scripts/edifici-piccoli.ts`
+  misura le strutture sul loro lotto («piccola sul lotto», `--ripara` alla densità del lotto) ed elenca gli ambienti che ne hanno. Dalla Media
+  dal metro (ADR-0377) gli edifici di 5 e 6 reggono la Media, e `validateEnvironment` rifiuta invece gli edifici più stretti di 4 (`narrowLot`).
 - **Taglie di D&D**: sul lotto che regge la Grande una struttura chiesta più piccola sale alla Grande, `claimSizes`, ADR-0289
 - **La scala del mondo** (ADR-0374, T700, T717): **una casella è circa un metro** (1,1–1,2 m se la persona è alta 1,7 m): la persona è alta
   1,5 caselle (`person` in `src/mj/classes.ts`), la luce di un piano è 1,875 caselle (`PARTS.storey`), una porta 0,69 × 1,875 (`PARTS.door`).
@@ -30,4 +30,15 @@
   per lato, motivo `pavimento:`). I controlli dello Scultore (`agents/sculptor.ts`) la applicano subito a tutte le strutture dalla Grande in su,
   abitazioni e non abitazioni (cappelle, capanni, torri, magazzini); `lab/scripts/edifici-piccoli.ts` mostra in tabella anche le colonne
   «pavimento», «largo», «piani in miniatura» e «porta in miniatura»; la misura dell'intero studio è `lab/scripts/taglia-minima.ts`. I passi
-  successivi portano la Media dal metro (4 × 4 × 4 a 16, contratto 0.14), il validatore/compositore, il seme e i complessi.
+  successivi portano il validatore/compositore (TM3), il seme (TM4), i complessi (TM5) e le riparazioni dei sei universi (TM6).
+- **La Media dal metro** (ADR-0377, T718, contratto 0.14; risposte 2 A e 7 A di [`domande/T700.md`](../pipeline/domande/T700.md)): per gli
+  edifici sotto la Grande comanda il metro, non la scala di D&D. Una struttura di taglia Media è il monolocale di 4 × 4 × 4 caselle a 16 voxel
+  per casella (`MEDIUM_TILES`, `fromMetre` in `src/mj/classes.ts`: 64 voxel, la porta e il piano della Grande), un piano e il suo tetto; la
+  classe `building` resta il paesaggio costruito che non si entra (pozzo, fontana, edicola, chiosco, forno, pompa), nella sua scatola di 2,5.
+  Una voce Media nuova non dice `vpt` (16 da `vptOf`, la scatola dal metro da `entryBox`); una di prima dice i 20 a cui fu scolpita (la
+  migrazione 0.13 → 0.14) e tiene la scatola di D&D. Nei piani dal metro (`ChunkPlan.metric`) ogni lotto è di una struttura (`lotClass`), la
+  Media sotto 7 (`lotSize`), che sporge al più mezza casella sui lotti di 3 (`MEDIUM_OVERHANG`, `lotHolds`); `claimSizes` non scende sotto la
+  Media (una Piccola chiesta è Media) e alza alla Grande dove la Grande sta; gli ambienti nuovi non disegnano edifici più stretti di 4 × 4
+  (`MEDIUM_LOT`, `narrowLot`). I controlli dello Scultore misurano ogni struttura sotto la Grande come un edificio in cui si entra
+  (`mediumErrors`: un piano solo col tetto, porta e piano, soglia abitabile, stanze raggiunte, pavimento pieno dal fondo; T676a). Le case e i
+  lotti → [`lotti.md`](lotti.md#la-media-dal-metro).

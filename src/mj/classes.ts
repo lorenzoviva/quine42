@@ -40,7 +40,8 @@ export const CLASSES: AssetClass[] = [
   { id: 'animal', taglia: 'small', name: 'animale piccolo', tiles: [0.75, 1, 0.75], minHeight: 0.6, animation: 'walk', hint: 'cat, dog, fox, hen; the snout toward the front' },
   { id: 'beast', taglia: 'large', name: 'animale grande o mostro', tiles: [1.25, 2, 1.5], minHeight: 0.6, animation: 'walk', hint: 'wolf, horse, bear, troll' },
   { id: 'monument', taglia: 'medium', name: 'colonna, statua, portale', tiles: [1, 1, 3], minHeight: 0.6, hint: 'one tile at the base, tall' },
-  { id: 'building', taglia: 'medium', name: 'edificio piccolo', tiles: [2.5, 2.5, 2.5], minHeight: 0.6, hint: 'well, fountain, hut' },
+  // What nobody enters (T718, ADR-0377): the built landscape one walks round, never the house of a lot (that is a Medium structure).
+  { id: 'building', taglia: 'medium', name: 'edificio piccolo', tiles: [2.5, 2.5, 2.5], minHeight: 0.6, hint: 'well, fountain, kiosk, oven: nobody enters it' },
   { id: 'structure', taglia: 'large', name: 'struttura grande', tiles: [5, 5, 4], minHeight: 0.5, hint: 'house with a courtyard, mill, tower, temple: a single model over several tiles, that one enters' },
   { id: 'vessel', taglia: 'large', name: 'nave o barca', tiles: [2.5, 6, 4], minHeight: 0.3, hint: 'boat, ship, raft: the bow toward the front (large y), a hull under its waterline and a deck one walks on (see «Vessels»)' },
 ];
@@ -128,10 +129,34 @@ export function scaledTiles(c: AssetClass, taglia?: string): [number, number, nu
 }
 
 /**
+ * The Medium structure from the metre (T700, T718, ADR-0377): the one-room house, 4 × 4 × 4 tiles at `STRUCTURE_VPT` (64 voxels a side), one
+ * storey and its roof. The scale of D&D halves the Large for a Medium, 2.5 tiles at 20, where 9 tiles² of floor (`HABITABLE`) do not fit by
+ * geometry: for the buildings under the Large the metre decides (a tile is about a metre, a person 1.5 tiles), so a Medium is a hut, a
+ * cottage, a shop, the common house of a small lot, at the grain of the Large (the same door and storey in voxels). Inside walls of two voxels
+ * it has 3.75 tiles a side, 14 tiles² of floor; it stands on the lots from 3 × 3 to 6 × 6 (`MEDIUM_OVERHANG` on the narrow ones).
+ */
+export const MEDIUM_TILES: Readonly<[number, number, number]> = [4, 4, 4];
+
+/**
+ * Whether a class at a size is the Medium structure from the metre (T718, ADR-0377): the class `structure` at Medium. Its box is
+ * `MEDIUM_TILES` at `STRUCTURE_VPT`, not the scale of D&D; an entry that says its density (`vpt` 20, the migration 0.13 → 0.14) was sculpted
+ * before and keeps the box of D&D (`entryBox`, `scaledTiles`). Sculpted in one box by the mason (it does not grow by rules).
+ */
+export const fromMetre = (c: Pick<AssetClass, 'id'>, taglia?: string): boolean => c.id === 'structure' && sizeOf(taglia)?.id === 'medium';
+
+/**
+ * How far a Medium structure may jut out of its lot on each side (T718): half a tile, into the ring of free ground every building of an
+ * environment has around it, so the 4 tiles of a Medium stand on the lots of 3 (the huts of before, the houses of 3 × 4 of thalassa and aurora).
+ */
+export const MEDIUM_OVERHANG = 0.5;
+
+/**
  * The box in tiles of a class at a size (its own if none): the scale of D&D (`scaledTiles`). A structure that grows by rules is the
- * exception (T405): its box in voxels at TILE (`structureVoxels`) at `STRUCTURE_VPT`, so it is larger than the scale's by TILE/16.
+ * exception (T405): its box in voxels at TILE (`structureVoxels`) at `STRUCTURE_VPT`, so it is larger than the scale's by TILE/16; and the
+ * Medium structure (T718), the one-room house from the metre (`MEDIUM_TILES`).
  */
 export function tilesOf(c: AssetClass, taglia?: string): [number, number, number] {
+  if (fromMetre(c, taglia)) return [...MEDIUM_TILES];
   if (!growsByRules(c, taglia)) return scaledTiles(c, taglia);
   return structureVoxels(c, taglia).map((v) => v / STRUCTURE_VPT) as [number, number, number];
 }
@@ -171,10 +196,11 @@ export const groundJoined = (c: AssetClass, taglia?: string): boolean => growsBy
 
 /**
  * Voxels per tile a class runs at, at a size: `densityOf`, but a structure that grows by rules is at `STRUCTURE_VPT` at every size up to
- * STRUCTURE_SIDE (ADR-0179; 20 before T405).
+ * STRUCTURE_SIDE (ADR-0179; 20 before T405), and so the Medium structure from the metre (T718: the door and the storey of the Large in voxels).
  */
 export function densityFor(c: AssetClass, taglia?: string): number {
   if (isVessel(c)) return VESSEL_VPT;
+  if (fromMetre(c, taglia)) return STRUCTURE_VPT;
   const tiles = tilesOf(c, taglia);
   if (growsByRules(c, taglia)) return Math.min(STRUCTURE_VPT, Math.floor(STRUCTURE_SIDE / Math.max(...tiles)));
   return taglia ? densityOf(tiles) : TILE;

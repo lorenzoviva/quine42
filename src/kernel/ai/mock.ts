@@ -11,7 +11,7 @@ import { fallbackDeath } from '../gameSetup';
 import { italianName } from '../internalNames';
 import { symbolTokens } from '../../mj/symbols';
 import { boxOf, classOf, isDwelling, landmarkClassOf } from '../../mj/classes';
-import { MOCK_SMALL_HOUSE_PROGRAM } from './mockStructure';
+import { MOCK_COTTAGE_PROGRAM, MOCK_SMALL_HOUSE_PROGRAM } from './mockStructure';
 import { parseXml, type XmlElement } from '../../mj/xml';
 import { RESERVED_PART_SYMBOLS } from '../worldparts';
 import { mockVesselProgram } from './mockVessel';
@@ -261,8 +261,10 @@ export class MockAiModels implements AiModels, DecisionModels {
         // T333-T336 (a field leads a walker to its goal, the rule written in <in>/<out> children), which holds in every box but a procedural one.
         // A vessel (T440): a simple boat written for the box of its size (a vessel is not one program for every size).
         if (d.classe === 'vessel') return mockVesselProgram(boxOf(classOf('vessel')!, d.request?.taglia), String(d.request?.nome ?? 'Barca'));
-        // A house of a small lot (T572): it takes its box, which the library's cottage does not.
-        if (d.classe === 'building' && (d.request?.dwelling ?? isDwelling(String(d.request?.nome ?? '')))) return MOCK_SMALL_HOUSE_PROGRAM;
+        // A Medium structure (T718, ADR-0377): the one-room house from the metre, 4 × 4 × 4 tiles at 16, whatever it is called.
+        if (d.classe === 'structure' && d.request?.taglia === 'medium') return MOCK_SMALL_HOUSE_PROGRAM;
+        // A house of the class `building` (T572): it takes its box, which the library's cottage does not.
+        if (d.classe === 'building' && (d.request?.dwelling ?? isDwelling(String(d.request?.nome ?? '')))) return MOCK_COTTAGE_PROGRAM;
         const program = String(d.example ?? MOCK_FIELD_PROGRAM);
         // A thing worn (T290): a section for its zone, a layer of its main letter over the zone, as the prompt asks.
         return d.worn ? `${program.trimEnd()}\n${mockWorn(program, String(d.worn))}\n` : program;
@@ -568,7 +570,9 @@ export class MockAiModels implements AiModels, DecisionModels {
                   type: 'sequence',
                   children: [
                     { type: 'prl', rules: [{ in: 't', out: 'g', p: 0.7 }] },
-                    { type: 'one', rules: [{ in: '[gsn][gsn][gsn][gsn][gsn]/[gsn][gsn][gsn][gsn][gsn]/[gsn][gsn][gsn][gsn][gsn]/[gsn][gsn][gsn][gsn][gsn]/[gsn][gsn][gsn][gsn][gsn]', out: '*****/*aaa*/*afa*/*ada*/*****' }], steps: 2 },
+                    // Modules of 4 × 4 with their walls (T718, ADR-0377): the Medium structure, the one-room house, stands on each; narrower ones the
+                    // validator refuses (`narrowLot`).
+                    { type: 'one', rules: [{ in: '[gsn][gsn][gsn][gsn][gsn][gsn]/[gsn][gsn][gsn][gsn][gsn][gsn]/[gsn][gsn][gsn][gsn][gsn][gsn]/[gsn][gsn][gsn][gsn][gsn][gsn]/[gsn][gsn][gsn][gsn][gsn][gsn]/[gsn][gsn][gsn][gsn][gsn][gsn]', out: '******/*aaaa*/*affa*/*affa*/*aada*/******' }], steps: 2 },
                   ],
                 }),
               },

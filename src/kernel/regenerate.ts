@@ -13,7 +13,7 @@ import { repairProgram, type MjNode, type MjRule } from './mj';
 import type { DeferredStep } from './deferred';
 import type { TerrainDef } from './types';
 import { procedural, sculpt, STRUCTURE_SEEDS, type SculptorAiModels, type SculptRequest, type SculptResult } from './agents/sculptor';
-import { cellarFor, commonHouseModel, GENERIC, hasCellar, modelSize } from './modeldirector';
+import { cellarFor, commonHouseModel, GENERIC, hasCellar, MEDIUM_HOUSE, modelSize } from './modeldirector';
 import { cellarOf } from './forms';
 import { LARGE_LOT, SMALL_LOT } from './stamps';
 import { readStrata, sampleLotStrata, strataDepthOf, type LotStratum } from './strata';
@@ -134,7 +134,8 @@ export function wearersOf(k: Kernel, chunks: readonly PlannedChunk[]): Map<strin
     }
   }
   const house = k.commonHouse();
-  if (house) for (const classe of ['structure', 'building']) add(commonHouseModel(house, classe), { kind: 'house', name: house });
+  // The common houses of every kind of lot (T718: the Medium of the lots under 7 too), where the library has them.
+  if (house) for (const kind of ['structure', MEDIUM_HOUSE, 'building']) add(commonHouseModel(house, kind), { kind: 'house', name: house });
   return out;
 }
 

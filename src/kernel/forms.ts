@@ -11,7 +11,7 @@ import type { SoundPurpose } from '../mj/sound';
 import { areasOf, columnAreasOf, type AreaMap } from '../mj/areas';
 import type { HabitableFloor } from '../mj/check';
 export type { HabitableFloor };
-import { boxOf, classOf, CLASSES, growsByRules, isVessel, scaledTiles, STRUCTURE_VPT, tilesOf, VESSEL_VPT, voxelsOf, type AssetClass } from '../mj/classes';
+import { boxOf, classOf, CLASSES, fromMetre, growsByRules, isVessel, scaledTiles, STRUCTURE_VPT, tilesOf, VESSEL_VPT, voxelsOf, type AssetClass } from '../mj/classes';
 import { Mj3Error, type Grid3, type PaletteEntry, type Vec3 } from '../mj/engine';
 import { colorTable, floors, footprint, surfaces, type Levels, type VoxelGrid } from '../mj/mesh';
 import { compileMjx, mjxIncludes, rootVptOf, underOf, type MjxClip } from '../mj/model';
@@ -47,11 +47,12 @@ export const BODY_R = 0.22;
 export const COMMON_HOUSE = 'casa-comune-';
 
 /**
- * Whether an entry of a class and a size is a building one furnishes (T685, ADR-0369): a structure that grows by rules (T410), or a small
- * building one enters (the class `building`: the house of a small lot), wherever the kernel finds a room in it (`furnishForm`); never the
- * generic of the class (`model` its id), which stands in for a pump or a kiosk still to sculpt.
+ * Whether an entry of a class and a size is a building one furnishes (T685, ADR-0369): a structure that grows by rules (T410), the Medium
+ * structure from the metre (T718, ADR-0377: the one-room house, by its role or its own interior), or a small building one enters (the class
+ * `building`: the house of a small lot of before), wherever the kernel finds a room in it (`furnishForm`); never the generic of the class
+ * (`model` its id), which stands in for a pump or a kiosk still to sculpt.
  */
-export const furnishedClass = (cls: AssetClass, size: string | undefined, model: string): boolean => growsByRules(cls, size) || (cls.id === 'building' && model !== cls.id);
+export const furnishedClass = (cls: AssetClass, size: string | undefined, model: string): boolean => growsByRules(cls, size) || fromMetre(cls, size) || (cls.id === 'building' && model !== cls.id);
 /** The half-side of a person of the world whose module says no radius (`spawnModuleEntity`, 0,35), in tiles: what a complex's lanes let pass (T697). */
 export const PERSON_R = 0.35;
 /** How high a jump clears obstacles and lands (tiles). */
@@ -61,14 +62,15 @@ export const JUMP_FAR = 2.6;
 
 /**
  * The density a model's index entry asks for, if it is a sane one (the corona's buildings: 8); else 20, but a structure that grows by
- * rules is at `STRUCTURE_VPT` (T405, ADR-0209: the same voxels, shown a quarter larger), a vessel at `VESSEL_VPT` (T440).
+ * rules is at `STRUCTURE_VPT` (T405, ADR-0209: the same voxels, shown a quarter larger), and so the Medium structure from the metre (T718,
+ * ADR-0377: one of before says the 20 it was sculpted at), a vessel at `VESSEL_VPT` (T440).
  */
 export function vptOf(info: Pick<ModelInfo, 'class' | 'size' | 'vpt'> | undefined): number {
   const v = info?.vpt;
   if (typeof v === 'number' && Number.isInteger(v) && v >= 4 && v <= 40) return v;
   const cls = info && classOf(info.class);
   if (isVessel(cls)) return VESSEL_VPT;
-  return cls && growsByRules(cls, info.size) ? STRUCTURE_VPT : VPT;
+  return cls && (growsByRules(cls, info.size) || fromMetre(cls, info.size)) ? STRUCTURE_VPT : VPT;
 }
 
 /**
@@ -379,10 +381,12 @@ export const rootTag = (xml: string) => /<[a-z]+\b[^>]*>/i.exec(xml.replace(/<!-
  * (ADR-0179), so an entry sculpted before keeps the box it was sculpted in (`vpt` 16 at Huge, 120 voxels) and a new one has a larger
  * area at every larger size. An entry that says its density was sculpted before the lot of more places too (T370, ADR-0206): its area
  * is the scale of D&D (`scaledTiles`), a Gargantuan one 10 × 10 tiles and not the 25 of then. One that does not say it is at
- * `STRUCTURE_VPT` since T405 (ADR-0209): the box it had at 20 (100, 150, 500 voxels), larger in tiles.
+ * `STRUCTURE_VPT` since T405 (ADR-0209): the box it had at 20 (100, 150, 500 voxels), larger in tiles. The Medium structure the same since
+ * T718 (ADR-0377): one that says its density was sculpted at the scale of D&D (2.5 tiles at 20, the migration 0.13 → 0.14 writes it), one that
+ * does not is the one-room house from the metre (`MEDIUM_TILES` at 16, 64 voxels).
  */
 export function entryBox(cls: AssetClass, info: Pick<ModelInfo, 'size' | 'vpt'> | undefined): Vec3 {
-  if (!growsByRules(cls, info?.size)) return boxOf(cls, info?.size);
+  if (!growsByRules(cls, info?.size) && !fromMetre(cls, info?.size)) return boxOf(cls, info?.size);
   return voxelsOf(typeof info?.vpt === 'number' ? scaledTiles(cls, info.size) : tilesOf(cls, info?.size), vptOf({ class: cls.id, ...info }));
 }
 
@@ -1790,13 +1794,13 @@ export class Forms {
 
   /**
    * The role of a building one furnishes, as its entry says it (T661), or undefined: one without, or not a building one furnishes. A common
-   * house of a small lot (T685) is a dwelling where its entry says no role: what the Sculptor was asked for (`dwelling`).
+   * house of a small lot (T685; the Medium one since T718) is a dwelling where its entry says no role: what the Sculptor was asked for (`dwelling`).
    */
   roleOf(model: string): Role | undefined {
     const info = this.library[complexBaseId(model)];
     const cls = info && classOf(info.class);
     if (!info || !cls || !furnishedClass(cls, info.size, complexBaseId(model))) return undefined;
-    return readRole(info.role) ?? (cls.id === 'building' && model.startsWith(COMMON_HOUSE) ? 'dwelling' : undefined);
+    return readRole(info.role) ?? ((cls.id === 'building' || fromMetre(cls, info.size)) && model.startsWith(COMMON_HOUSE) ? 'dwelling' : undefined);
   }
 
   /**

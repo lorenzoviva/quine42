@@ -101,7 +101,11 @@ describe('una cosa fuori dai lotti non entra nella casa accanto (T676b, parte 2)
     expect([...overhangCells([{ x0: 0, y0: 0, x1: 4, y1: 4, side: large }], S)].every((i) => i >= 0 && i < S * S)).toBe(true);
   });
 
-  /** Places of houses on lots of 5 × 5 with a tile of street around, as orichalcum's `brick-village`: the common house is a Large. */
+  /**
+   * Places of houses on lots of 3 × 3 with a tile of street around, as thalassa's and aurora's houses of before: the common house is the Medium
+   * from the metre (T718, ADR-0377), whose 4 tiles jut out half a tile a side. Before T718 the test stood on orichalcum's lots of 5 × 5, where
+   * the common house was a Large jutting out 0.6; there the Medium juts out no more (`tests/media-dal-metro.test.ts`).
+   */
   function houseWorld(seed: number): Record<string, string> {
     const layouts = JSON.parse(bundledFiles['modules/world.layouts/manifest.json']);
     layouts.layouts.bricks = {
@@ -112,7 +116,7 @@ describe('una cosa fuori dai lotti non entra nella casa accanto (T676b, parte 2)
         type: 'sequence',
         children: [
           { type: 'prl', rules: [...'tpsmnrjkw'].map((c) => ({ in: c, out: 'g', p: 1 })) },
-          { type: 'one', rules: [{ in: 'ggggggg/ggggggg/ggggggg/ggggggg/ggggggg/ggggggg/ggggggg', out: '*******/*hhhhh*/*hfffh*/*hfffh*/*hfffh*/*hhdhh*/*******' }], steps: 3 },
+          { type: 'one', rules: [{ in: 'ggggg/ggggg/ggggg/ggggg/ggggg', out: '*****/*hhh*/*hfh*/*hdh*/*****' }], steps: 4 },
           { type: 'path', from: 'd', to: 'g', on: 'gp', color: 'p', steps: 4 },
         ],
       },
@@ -125,7 +129,7 @@ describe('una cosa fuori dai lotti non entra nella casa accanto (T676b, parte 2)
   const crowd = (plan: ChunkPlan): ChunkPlan => ({ ...plan, structures: [], objects: [...plan.objects, ...Array.from({ length: 14 }, () => ({ module: 'obj.chest', where: 'outside' as const })), ...Array.from({ length: 6 }, () => ({ module: 'obj.chest', where: 'anywhere' as const }))] });
 
   it('su più semi nessuna cosa del piano dentro l’impronta di una casa comune, e il luogo tornato ha le cose dove le aveva', async () => {
-    let lots5 = 0, ring = 0, placed = 0;
+    let lots3 = 0, ring = 0, placed = 0;
     for (const seed of [1337, 4242, 90210]) {
       const files = houseWorld(seed);
       const k = await bootComposing({ files, store: memoryStore() }, PLACES, crowd);
@@ -137,7 +141,7 @@ describe('una cosa fuori dai lotti non entra nella casa accanto (T676b, parte 2)
         const ch = k.chunks.get(key)!;
         expect(ch.plan, key).toBeDefined();
         const boxes = self.structureBoxes(ch, ch.plan!);
-        lots5 += boxes.filter((b) => b.x1 - b.x0 === 4 && b.side > 5).length;
+        lots3 += boxes.filter((b) => b.x1 - b.x0 === 2 && b.side > 3).length;
         const hang = overhangCells(boxes, S, new Set(ch.lots.flatMap((b) => b.floor)));
         const lot = new Set(ch.lots.flatMap((b) => [...b.floor, ...b.walls, ...b.doors]));
         ring += hang.size;
@@ -161,8 +165,8 @@ describe('una cosa fuori dai lotti non entra nella casa accanto (T676b, parte 2)
         if (where.has(o) && PLACES.some((key) => o.startsWith(`${key}#o`))) expect(`${p.x},${p.y}`, o).toBe(where.get(o));
       }
     }
-    // The check means something: lots of 5 × 5 with a Large past them, and things on the places.
-    expect(lots5).toBeGreaterThan(0);
+    // The check means something: lots of 3 × 3 with a Medium past them, and things on the places.
+    expect(lots3).toBeGreaterThan(0);
     expect(ring).toBeGreaterThan(0);
     expect(placed).toBeGreaterThan(20);
   }, 240_000);

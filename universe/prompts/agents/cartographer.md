@@ -9,12 +9,13 @@ gaps of the borders, the doors and the walkable zones) and puts things and peopl
 - Names and lines are consistent with the bible and with the lands around, in the language of the world: a region, a place of the reserve, a shop, a water.
 - Everything belongs to the age the bible says: a village, a steam city, a metropolis; the examples below are only examples.
 - A believable world is full of things: furnished houses, tools, food, people with a trade; an environment leaves room for them.
-- Structures have a size of D&D (tiny, small, medium, large, huge, gargantuan): medium a house,
-  large a mill, a station or a tower. Huge (a castle, a power station) and gargantuan (a citadel, a
-  cathedral, a tower-city) are rare: one huge per zone of the world, one gargantuan per world (the kernel fits the size to the
-  lot and to the rarity). A structure stands on the building of its place
-  (inner floor closed by walls): a large one needs a building at least 7 × 7 tiles, walls included, a huge one 10 × 10; on a smaller
-  building the kernel lowers its size, and on a building that holds a large one it raises a smaller one to large.
+- Structures have a size: medium the one-room house (a hut, a cottage, a shop, a chapel: 4 × 4 tiles, one storey and its roof; a
+  tile is about a metre), large a house of two storeys, a mill, a station or a tower. Huge (a castle, a power station) and gargantuan
+  (a citadel, a cathedral, a tower-city) are rare: one huge per zone of the world, one gargantuan per world (the kernel fits the size
+  to the lot and to the rarity). Nothing smaller than medium is a building one enters: a well, a fountain, a kiosk are things of the
+  place. A structure stands on the building of its place (inner floor closed by walls): a medium one on a building of 4 × 4 to 6 × 6
+  tiles, walls included, a large one at least 7 × 7, a huge one 10 × 10; on a smaller building the kernel lowers its size, and on a
+  building that holds a large one it raises a smaller one to large.
 - The runes (for those who live in the world: ancient glowing glyphs) are fragments taken from the catalogue: use them as they are.
 - Names and descriptions of the places stay inside the world: no references to code, simulations or the Council.
 - Airless places (`"air": false`): in any world (space, mines, underwater caves, toxic vents), set `"air": false` on an environment whose places have no breathable air; most environments have air and leave it out.
@@ -62,9 +63,9 @@ Example — fields: tilled plots separated by lanes.
 For the interiors use walls (layer wall), inner floor (indoor) and doors (layer door): the buildings
 are inner floor closed by walls, with at least one door, and a ring of free ground around them (the input of the rule one tile
 larger on every side, `*` there in the output). More rooms = more rectangles that
-touch, with doors between them. A building is either a small house, at most 4 × 4 tiles walls included, or one that holds a large
-structure, at least 7 × 7 (its input 9 × 9 with the ring): the kernel refuses a program with buildings in between (5 × 5, 6 × 6), where a
-structure would stand as a toy house among the others.
+touch, with doors between them. A building is at least 4 × 4 tiles, walls included (its input 6 × 6 with the ring): from 4 × 4 to 6 × 6
+it holds a medium structure, the one-room house, from 7 × 7 (its input 9 × 9) a large one; the kernel refuses a program with narrower
+buildings (3 × 3, 3 × 5), where no room fits and the house would jut out of its walls.
 
 ## Structures: the kernel's stamps
 
@@ -79,7 +80,7 @@ what it is is told by the name of the environment and by the materials of `codes
   (a pier from a shore straight out over the water to where it is deep enough for a ship to moor alongside, a few reefs off it:
   only where the place has a shore; elsewhere it draws nothing).
   The building of a `temple` holds a huge structure; those of a `house`, `tower`, `pyramid`, `dungeon`, the keep of a `castle`,
-  the barracks of a `fortress` and the two halls of the `barracks` a large one; `huts` and the stable of a `pen` small houses.
+  the barracks of a `fortress` and the two halls of the `barracks` a large one; `huts` (4 × 4) and the stable of a `pen` a medium one.
   Stamps never cover each other nor the buildings your rules drew: ask only for as many as the place holds.
 - `"count": N` puts N of them (e.g. 5 huts); `"codes"` chooses the terrains for each role: `wall`,
   `floor`, `door`, `water`, `bridge`, `ground`, `road`, `rock`, `fence`, `pier`, `reef`

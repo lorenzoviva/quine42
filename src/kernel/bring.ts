@@ -12,7 +12,7 @@ import { internalCardsIn, internalFields } from './internalNames';
 import { UNIVERSE_NAME_RE } from './paths';
 import type { CardChoice, FileMap } from './types';
 import { validWandererId } from './wandererIds';
-import { classOf, densityFor, densityOf, growsByRules, scaledTiles, sizeOf, TILE } from '../mj/classes';
+import { classOf, densityFor, densityOf, fromMetre, growsByRules, scaledTiles, sizeOf, TILE } from '../mj/classes';
 import { soundPrograms, SOUND_CLASS, type SoundPurpose } from '../mj/sound';
 import { isWorldPart } from './worldparts';
 
@@ -135,13 +135,16 @@ function sized(classe: string, size: unknown, own?: unknown, handmade = false): 
   const cls = classOf(classe), t = sizeOf(typeof size === 'string' ? size : undefined);
   if (!cls || !t || t.id === cls.taglia) return {};
   // A structure that grows by rules keeps the density it was sculpted at (ADR-0179): 16 at Huge before, TILE at every size after, and
-  // one that does not say it is at STRUCTURE_VPT (T405), which its entry does not write either (`vptOf`).
-  const kept = growsByRules(cls, t.id) && typeof own === 'number' && Number.isInteger(own) && own >= 4 && own <= TILE ? own : undefined;
+  // one that does not say it is at STRUCTURE_VPT (T405), which its entry does not write either (`vptOf`). The Medium structure the same
+  // (T718, ADR-0377): one of before says the 20 it was sculpted at, the one-room house from the metre says nothing.
+  const sixteen = growsByRules(cls, t.id) || fromMetre(cls, t.id);
+  const kept = sixteen && typeof own === 'number' && Number.isInteger(own) && own >= 4 && own <= TILE ? own : undefined;
   // A handmade card runs where it was tried, under MAX_SIDE (its ceilings, ADR-0161), at the scale of D&D (T370).
   const vpt = kept ?? (handmade ? densityOf(scaledTiles(cls, t.id)) : densityFor(cls, t.id));
-  // A Gargantuan structure that says its density is of before the lot of more places (T370): it keeps saying it, and its box.
-  const old = kept !== undefined && cls.id === 'structure' && t.id === 'gargantuan';
-  if (growsByRules(cls, t.id) && !handmade) return { size: t.id, ...(kept !== undefined ? { vpt: kept } : {}) };
+  // A Gargantuan structure that says its density is of before the lot of more places (T370): it keeps saying it, and its box; a handmade
+  // Medium structure says the density of D&D it was tried at, which its entry would not give it any more (T718).
+  const old = (kept !== undefined && cls.id === 'structure' && t.id === 'gargantuan') || (handmade && fromMetre(cls, t.id));
+  if (sixteen && !handmade) return { size: t.id, ...(kept !== undefined ? { vpt: kept } : {}) };
   return { size: t.id, ...(vpt !== TILE || old ? { vpt } : {}) };
 }
 

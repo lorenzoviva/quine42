@@ -10,7 +10,7 @@
 import type { Schema } from '../ai/models';
 import { MOCK_STRUCTURE_PROGRAM } from '../ai/mockStructure';
 import { analyse, closedRoomErrors, compositionOf, dwellingErrors, habitableErrors, partErrors, smallDwellingErrors, varietyError, type Composition } from '../../mj/check';
-import { boxOf, classOf, CLASSES, densityFor, DWELLING, groundJoined, growsByRules, HABITABLE, isDwelling, isFortified, isVessel, partVoxels, PARTS, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, SMALL_DWELLING, TILE, tilesOf, type AssetClass, type SizeTier } from '../../mj/classes';
+import { boxOf, classOf, CLASSES, densityFor, DWELLING, fromMetre, groundJoined, growsByRules, HABITABLE, isDwelling, isFortified, isVessel, partVoxels, PARTS, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, SMALL_DWELLING, TILE, tilesOf, type AssetClass, type SizeTier } from '../../mj/classes';
 import { Mj3Error, type PaletteEntry, type RunResult, type Vec3 } from '../../mj/engine';
 import { compileMjx, hasMapIn, mapsBackToBox, mjxIncludes, type MjxFiles, type MjxModel } from '../../mj/model';
 import { MJ_PALETTE } from '../../mj/palette';
@@ -241,11 +241,13 @@ export function critiqueOf(raw: Partial<Critique>): Critique {
 
 const classLine = (c: AssetClass) => {
   const b = boxOf(c);
-  return `  - ${c.id}: ${b.join('×')} voxels = ${c.tiles.join('×')} tiles, size ${c.taglia}${c.minHeight ? `, at least ${Math.round(c.minHeight * b[2])} tall` : ''}; ${c.hint}`;
+  // The structure's Medium (T718, ADR-0377): the one-room house from the metre, its own box and density, not the scale of D&D.
+  const medium = c.id === 'structure' ? ` (medium: ${boxOf(c, 'medium').join('×')} = ${tilesOf(c, 'medium').join('×')} tiles at ${densityFor(c, 'medium')}, one room)` : '';
+  return `  - ${c.id}: ${b.join('×')} voxels = ${tilesOf(c).join('×')} tiles, size ${c.taglia}${medium}${c.minHeight ? `, at least ${Math.round(c.minHeight * b[2])} tall` : ''}; ${c.hint}`;
 };
 
 /** The sizes of D&D (ADR-0092): how a class's box scales when an entity is of another size than its class's. */
-const sizesLine = () => `  Sizes (D&D): ${SIZE_TIERS.map((t) => `${t.id} ×${t.scala}`).join(' · ')} — the side against medium; a thing of another size has the box of its class scaled (the request says it)`;
+const sizesLine = () => `  Sizes (D&D): ${SIZE_TIERS.map((t) => `${t.id} ×${t.scala}`).join(' · ')} — the side against medium; a thing of another size has the box of its class scaled (the request says it), a medium structure the box of its line`;
 
 /**
  * The structures that grow by rules (T156, ADR-0160): the class `structure` from Large up, a box of 100 voxels a side or more.
@@ -968,6 +970,9 @@ function checkOnce(xml: string, cls: AssetClass, taglia: string | undefined, see
     if (opts.dwelling && cls.id === 'building' && !notes.length) notes.push(...smallDwellingErrors(a.bbox, box[0], box[1]));
     // And one enters it (T685, ADR-0369): through its door, on a covered floor of its own where a bed and something else stand.
     if (opts.dwelling && cls.id === 'building' && !notes.length) notes.push(...enteredErrors(result, model.program.palette, densityFor(cls, taglia), model.actions, seed));
+    // A structure under the Large is one a body enters and lives in, at every size (T676a, T718, ADR-0377): the Medium from the metre, one
+    // storey and its roof, its door and its storey at their least measures, the least habitable floor, on a floor of its own.
+    if (cls.id === 'structure' && !procedural(cls, taglia) && !notes.length) notes.push(...mediumErrors(result, model.program.palette, densityFor(cls, taglia), model.actions, seed));
     // What is worn (T290): its sections tried on the kernel's two bodies, as the validator and the world will.
     if (wornSections(xml).length) notes.push(...wornErrors(xml, { background: symbolName(model.background), palette: model.program.palette }));
     const cells = result.grid.X * result.grid.Y * result.grid.Z;
@@ -1040,6 +1045,7 @@ export function describe(req: SculptRequest, cls: AssetClass): string {
     procedural(cls, req.taglia) && dwellingOf(req) && DWELLING_LINE,
     procedural(cls, req.taglia) && req.storeys && storeysLine(req.storeys),
     cls.id === 'building' && dwellingOf(req) && smallDwellingLine(box),
+    fromMetre(cls, req.taglia) && mediumLine(cls, req.taglia),
     procedural(cls, req.taglia) && (fortifiedOf(req) ? FORTIFIED_LINE : UNFORTIFIED_LINE),
     styleLine(req, cls),
     cellarLine(req, cls),
@@ -1220,10 +1226,48 @@ const storeysLine = (s: { want?: number; max: number }): string =>
  * (`enteredFloor`) reached on foot from the front of its box, through the door the action `open` takes away. The barrel capsules of astra had
  * the hatch shut and the deck a voxel over the ground: no camera cut, nothing inside, the bunks of their places on the street.
  */
-export function enteredErrors(result: RunResult, palette: Record<string, PaletteEntry>, vpt: number, actions: MjxModel['actions'], seed: number): string[] {
+export function enteredErrors(result: RunResult, palette: Record<string, PaletteEntry>, vpt: number, actions: MjxModel['actions'], seed: number, who = 'una casa di un lotto piccolo'): string[] {
   const area = enteredFloor(walkIn(result.grid, palette, vpt, 0, actions, seed, { jumps: false }), palette, vpt);
   if (area >= SMALL_STOREY) return [];
-  return [`dentro: ${area.toFixed(1).replace('.', ',')} caselle² di pavimento coperto dove si entra, una casa di un lotto piccolo ne vuole almeno ${SMALL_STOREY}: la porta aperta (o tolta dall'azione open) con la soglia a filo del pavimento, il pavimento pieno fino al fondo della scatola, il tetto sopra`];
+  return [`dentro: ${area.toFixed(1).replace('.', ',')} caselle² di pavimento coperto dove si entra, ${who} ne vuole almeno ${SMALL_STOREY}: la porta aperta (o tolta dall'azione open) con la soglia a filo del pavimento, il pavimento pieno fino al fondo della scatola, il tetto sopra`];
+}
+
+/** The storeys a structure under the Large has (T718, ADR-0377): one, and its roof; its box holds no more. */
+export const MEDIUM_STOREYS = 1;
+
+/**
+ * Why a structure under the Large (the Medium from the metre, T718, ADR-0377, with the parts of T676a) is not one a body enters and lives in,
+ * or nothing: the storeys reached on foot from the door (`MEDIUM_STOREYS`, its roof over it: two storeys in the box of 4 tiles are the toy
+ * houses of the miniatures of T675), the door the action `open` takes away and the clear height of its storey at their least measures
+ * (`partErrors`), the least habitable floor (`habitableErrors`), every room of it reached from the door, and the floor of the model itself, solid
+ * from the bottom of the box (`enteredErrors`: where the world cuts the camera and puts what goes inside, never a deck over a gap).
+ */
+export function mediumErrors(result: RunResult, palette: Record<string, PaletteEntry>, vpt: number, actions: MjxModel['actions'], seed: number): string[] {
+  const walk = walkIn(result.grid, palette, vpt, 0, actions, seed);
+  const parts = habitablePartsOf(walk, vpt, partVoxels(vpt).storey.clear, 0);
+  const out: string[] = [];
+  if (!parts.storeys.length) out.push(`piani: nessuno raggiunto dalla porta (serve ${MEDIUM_STOREYS}, col suo tetto: la porta aperta sulla stanza, la soglia a filo del pavimento)`);
+  else if (parts.storeys.length > MEDIUM_STOREYS) out.push(`piani: ${parts.storeys.length} (una struttura Media ha un piano solo e il suo tetto: la scatola di ${Math.round(result.grid.Z / vpt)} caselle non ne tiene di più, e due piani lì dentro sono una casa in miniatura)`);
+  out.push(...partErrors(parts, vpt));
+  out.push(...habitableErrors(habitableFloor(walk, vpt, 0), vpt));
+  out.push(...closedRoomErrors(roomsReached(walk, vpt, 0).rooms));
+  if (!out.length) out.push(...enteredErrors(result, palette, vpt, actions, seed, 'un edificio in cui si entra'));
+  return out;
+}
+
+/**
+ * What the request of a Medium structure says (T718, ADR-0377): the one-room house from the metre at its density, one storey and its roof, and
+ * the measures the checks want (`mediumErrors`), in the box it is sculpted in.
+ */
+function mediumLine(cls: AssetClass, taglia?: string): string {
+  const vpt = densityFor(cls, taglia);
+  const p = partVoxels(vpt);
+  const [X, Y, Z] = boxOf(cls, taglia);
+  const body = Math.ceil((HABITABLE.side + 0.25) * vpt);
+  return [
+    `A one-room building from the metre: a tile is ${vpt} voxels (about a metre), a step ${Math.round(0.2 * vpt)}, a person ${Math.ceil(1.5 * vpt)} tall; the box is ${X} × ${Y} × ${Z} (${tilesOf(cls, taglia).join(' × ')} tiles). One storey and its roof: the box holds no more, and a second storey reached on foot (a loft, an upper floor) is refused.`,
+    `The door at the front (large y) at least ${p.door.width} × ${p.door.height}, its leaf a letter the action open takes away, its threshold level with the floor; the storey at least ${p.storey.clear} clear from the floor to its ceiling. On the ground storey, reached on foot from the door and under the roof, at least ${HABITABLE.floor} tiles² of walkable floor at least ${HABITABLE.side} tiles wide inside the walls (room for the wanderer, a bed, a table and a chest): the body of the building takes the box (at least about ${body} × ${body} voxels), walls of one or two voxels, the floor solid from the bottom of the box, every room reached from the door.`,
+  ].join('\n');
 }
 
 /** What a dwelling's request says of its floor (T413, ADR-0213): the same at every size, measured as the check does. */
@@ -1256,7 +1300,7 @@ const MEANINGS: Array<[RegExp, string]> = [
   [/^troppo basso/, 'the height of the top against the box of the class'],
   [/^impronta:/, 'the box of the visible voxels seen from above against the box of the class: a house of a small lot is drawn at the measure of its lot'],
   [/^casa:/, 'a dwelling: the covered floor of each storey where the centre of a body stands (half a body off every wall), cut into rooms where a passage is narrower than 0.4 tiles (a door in a wall cuts), in tiles² (a tile is 16 × 16 voxels)'],
-  [/^dentro:/, 'a house of a small lot one enters: the covered floor reached on foot from the front of the box through its door, on the floor of the model itself (solid from the bottom of the box, not a deck over a gap), in tiles²'],
+  [/^dentro:/, 'a building one enters (a house of a small lot, a Medium structure): the covered floor reached on foot from the front of the box through its door, on the floor of the model itself (solid from the bottom of the box, not a deck over a gap), in tiles²'],
   [/^cantina:/, 'the cellar under the ground: something there, every floor down there reached from the ground storey, a body going down to it on foot from the door'],
 ];
 

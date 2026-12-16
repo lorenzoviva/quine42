@@ -304,6 +304,31 @@
   non si posa (`homeless`: resta nel piano). Le capsule a botte di `astra` (il ponte a un voxel da terra, il portello chiuso, 2,5 caselle su un
   lotto di 4) le sistema `lab/scripts/capsule-astra.ts` (ponte a terra, portello aperto che «Chiudi il portello» chiude, `vpt` 14: 3,6
   caselle, ruolo `dwelling`); il programma prima e dopo e la cuccetta in `lab/banco/capsule/`, la prova `tests/capsula-abitabile.test.ts`.
+- <a id="la-media-dal-metro"></a>**La Media dal metro** (ADR-0377, T718, contratto 0.14, kernel 0.14.0; passo TM2 dello studio
+  [`taglia-minima-abitabile.md`](../design/taglia-minima-abitabile.md), assorbe T676a): una struttura Media è il monolocale di 4 × 4 × 4 caselle a
+  16 voxel per casella (→ [`taglie.md`](taglie.md)). **I lotti dei piani dal metro**: ogni piano che il kernel fa ha il segno `metric: true`
+  (`ChunkPlan.metric`, in `finishPlan` e nei piani del kernel); ogni suo lotto è di una struttura (`lotClass` in `stamps.ts`), quelli sotto
+  `LARGE_LOT` (7) reggono la Media (`lotSize`) anche sui lotti di 5 e 6, dove la casa comune Grande sbordava (ADR-0371), e sui lotti di 3 la
+  Media sporge al più mezza casella per lato nell'anello libero (`MEDIUM_OVERHANG`, `lotHolds`); un lotto più stretto di 3 (un coperto di 2 × 2
+  in un cantiere di un ambiente di prima) non regge la Media (`holdsMedium`) e resta come nei piani di prima. `claimSizes` non scende sotto la
+  Media (una struttura chiesta Piccola o Minuscola è Media, una che non dice la taglia è adattata come la Grande che sarebbe) e la alza alla
+  Grande sul lotto che la regge (ADR-0289); il compositore (`structuresHeld`) offre
+  le voci dalla Media in su; l'impronta visibile (`structureBoxes`) è quella della Media; la cantina resta a chi cresce a regole (`cellarLots`). I
+  timbri di un piano dal metro disegnano le capanne (`huts`) e la stalla del recinto (`pen`) di 4 × 4 (`StampCut.metric`, `LayoutOptions.metric`).
+  **La casa comune dei lotti sotto 7** è la Media, con un id suo (`commonHouseModel(casa, MEDIUM_HOUSE)` = `casa-comune-medium-<hash>`,
+  `Kernel.commonHouseOf`): il `ModelDirector` la chiede Media e abitazione, si arreda dal suo ruolo (`furnishedClass`, `Forms.roleOf`:
+  `dwelling`), lo Scenografo non la chiede (resta a chi cresce a regole); offline i modelli locali rispondono con la casa di 4 × 4
+  (`MOCK_SMALL_HOUSE_PROGRAM`: un corpo di 58 × 54 voxel, un piano di 30, più di 10 caselle² dalla porta; la casetta `building` di prima è
+  `MOCK_COTTAGE_PROGRAM`). Anche la casa comune che le famiglie costruiscono su terra libera (l'impresa `regola:casa`, 4 × 4) è la Media
+  (`PlannedHouse.size`, `housePhases(classe, taglia)`). **Il fantasma** di una Media è la sua scatola, 4 × 4 × 4 (`ghost-16-16-16`), su un
+  lotto di 3 come su uno di 6; ciò che non aspetta niente veste il generico del lotto di prima (la Casetta sotto 5, la Casa a graticcio da 5),
+  che TM4 rifà al metro. **I luoghi di prima** (un piano senza il segno) tengono le classi dei loro lotti (`building` sotto 5) e le case che
+  vestivano finché la libreria non ha la casa comune Media; una casa che manca si chiede Media, mai una miniatura nuova; quando la Media c'è la
+  vestono anche loro sotto 7. **Lo Scultore** misura ogni struttura sotto la Grande (`mediumErrors` in `agents/sculptor.ts`): un piano solo
+  raggiunto dalla porta col suo tetto (un soppalco è il secondo piano di una casa in miniatura: `piani: 2`), la porta di `open` e la luce del
+  piano (`partErrors`), la soglia abitabile (`habitableErrors`), le stanze raggiunte, il pavimento del modello pieno dal fondo (`enteredErrors`);
+  la richiesta (`mediumLine`) e la sezione del Capomastro (`universe/prompts/agents/sculptor/mason.md`) lo dicono. La prova
+  `tests/media-dal-metro.test.ts`.
 - **Gli interni, la parte del kernel** (ADR-0212, T409; il progetto in `docs/design/scenografo.md`): un edificio che cresce a regole cambia
   a ogni seme, e il suo interno lo scrive lo Scenografo sull'edificio fatto (i suoi task sono il § 10.2-10.3). Il kernel dà il pavimento,
   in `src/kernel/interior.ts`: il piano (`interiorPlan`) sullo strato dei piedi di ogni piano raggiunto (`walkIn`, `storeysOf`), il

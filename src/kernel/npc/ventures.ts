@@ -350,8 +350,9 @@ export function nextStep(v: Venture, nome: string, has: (item: string) => number
 }
 
 /** The phases of a house rebuilt or built new: the materials of the seed's trades (logs, nails), the stages of T245e. */
-export function housePhases(classe: string | undefined): VenturePhase[] {
-  const k = classe === 'structure' ? 1 : 0.6;
+export function housePhases(classe: string | undefined, size?: string): VenturePhase[] {
+  // A small house (the class `building` of before, the Medium structure from the metre, T718) takes three fifths of a Large's work.
+  const k = classe === 'structure' && size !== 'medium' ? 1 : 0.6;
   const n = (x: number) => Math.max(1, Math.round(x * k));
   return [
     { name: 'platea', materials: { 'item.ciocco': n(4) }, work: n(200), stage: 0.2 },

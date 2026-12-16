@@ -8,7 +8,7 @@ import type { ChunkPlan, PlannedHouse } from '../agents/cartography';
 import type { FormComp } from '../forms';
 import { italianName } from '../internalNames';
 import { countItem, removeItem, type Inventory } from '../inventory';
-import { commonHouseModel } from '../modeldirector';
+import { commonHouseModel, MEDIUM_HOUSE } from '../modeldirector';
 import { hash32, hashStr } from '../rng';
 import type { FileMap } from '../types';
 import { SOLO } from '../wandererIds';
@@ -151,7 +151,7 @@ export class Worksites {
       ...(ruin.class ? { class: ruin.class } : {}),
       ...(ruin.size ? { size: ruin.size } : {}),
       ...(form ? { model: form.wanted ?? form.model, seed: form.seed, yaw: form.yaw } : {}),
-      phases: housePhases(ruin.class),
+      phases: housePhases(ruin.class, ruin.size),
       roles: structuredClone(HOUSE_ROLES),
       brought: {},
       worked: 0,
@@ -238,7 +238,8 @@ export class Worksites {
         const area = this.freeArea(ch, 4);
         if (area) {
           const house = this.host.commonHouse();
-          const own = house ? commonHouseModel(house, 'building') : undefined;
+          // The common house of the families (T718, ADR-0377): the Medium structure from the metre, the one-room house of 4 × 4 on its free ground.
+          const own = house ? commonHouseModel(house, MEDIUM_HOUSE) : undefined;
           const model = own ?? this.host.forms.resolve(undefined, 'building');
           const origin = `${ch.key}#v${today}`;
           this.startVenture({
@@ -251,11 +252,12 @@ export class Worksites {
             area,
             origin: origin,
             concept: house ?? 'una casetta',
-            class: 'building',
+            class: 'structure',
+            size: 'medium',
             model: model,
             seed: this.host.forms.seedFor(model, origin),
             yaw: 0,
-            phases: housePhases('building'),
+            phases: housePhases('structure', 'medium'),
             roles: structuredClone(HOUSE_ROLES),
             brought: {},
             worked: 0,
@@ -405,7 +407,7 @@ export class Worksites {
       const at = list.findIndex((h) => h.origin === v.origin);
       const classe = v.class ?? 'building';
       const model = v.model ?? this.host.forms.resolve(undefined, classe);
-      const house: PlannedHouse = { origin: v.origin, x: v.spot.x, y: v.spot.y, model: model, seed: v.seed ?? this.host.forms.seedFor(model, v.origin), yaw: v.yaw ?? 0, class: classe, concept: v.concept ?? 'una casetta', stage: stage };
+      const house: PlannedHouse = { origin: v.origin, x: v.spot.x, y: v.spot.y, model: model, seed: v.seed ?? this.host.forms.seedFor(model, v.origin), yaw: v.yaw ?? 0, class: classe, ...(v.size === 'medium' ? { size: 'medium' as const } : {}), concept: v.concept ?? 'una casetta', stage: stage };
       if (at < 0 || list[at].stage !== stage) {
         if (at < 0) list.push(house);
         else list[at] = house;
