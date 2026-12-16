@@ -4,11 +4,13 @@
 
 Lo strato **2a** della catena delle scale, fra la carta del mondo e il terreno dei luoghi: lo studio è
 [`design/idrografia.md`](../design/idrografia.md) (T698), le decisioni in [ADR-0370](../adr/0370-il-foglio-idrografico.md) (I1, T701),
-[ADR-0376](../adr/0376-il-corso-nel-luogo.md) (I2, T702) e [ADR-0373](../adr/0373-la-genesi-dell-idrografia-e-i-nomi.md) (I6, T706). Qui ci
-sono tre passi della catena I1-I8: **il foglio idrografico, puro** (T701: `src/kernel/hydro.ts`, le premesse, la cornice, l'inondazione, i
-laghi, la portata, i fiumi, i fronti, il foglio su disco, i nomi delle acque `nameSheetWaters`; `src/kernel/hydrosample.ts`, il campione),
-**il corso nel luogo** (T702: `src/kernel/course.ts`, il corso sulle caselle di un luogo, puro; `src/kernel/hydroworld.ts`, i fogli a mondo
-acceso; nel kernel la bozza, il rilievo, i livelli, il segno `hydro`) e **la Genesi e i nomi** (T706). **Un universo ha l'idrografia se la
+[ADR-0376](../adr/0376-il-corso-nel-luogo.md) (I2, T702), [ADR-0373](../adr/0373-la-genesi-dell-idrografia-e-i-nomi.md) (I6, T706) e
+[ADR-0378](../adr/0378-la-regola-10-coi-fiumi.md) (I3, T703). Qui ci sono quattro passi della catena I1-I8: **il foglio idrografico, puro**
+(T701: `src/kernel/hydro.ts`, le premesse, la cornice, l'inondazione, i laghi, la portata, i fiumi, i fronti, il foglio su disco, i nomi
+delle acque `nameSheetWaters`; `src/kernel/hydrosample.ts`, il campione), **il corso nel luogo** (T702: `src/kernel/course.ts`, il corso
+sulle caselle di un luogo, puro; `src/kernel/hydroworld.ts`, i fogli a mondo acceso; nel kernel la bozza, il rilievo, i livelli, il segno
+`hydro`), **la Genesi e i nomi** (T706) e **la regola 10 coi fiumi** (T703: le cascate che non si risalgono, l'acqua profonda, i guadi e
+le passerelle; `src/kernel/crossings.ts`, il dettaglio in [`rete.md`](rete.md)). **Un universo ha l'idrografia se la
 sua natura lo dice** (`universe.json → nature.hydro: true`, scritto dalla Genesi per ogni ambientazione, fisso come il resto della natura,
 con le premesse accanto in `universe.json → hydro`): la Genesi fa il primo foglio `world/hydro/0_0_0.json` e nomina fiumi e laghi dalla
 riserva in atlante e grafo; gli universi nati prima non lo dicono e non cambiano in niente, finché I4 non la dà anche a loro.
@@ -168,11 +170,16 @@ riserva in atlante e grafo; gli universi nati prima non lo dicono e non cambiano
     (`ChunkView.relief`, `bed`); lo specchio li legge con `HydroHills` (`hillsSource`);
   - **Lua**: `world.hydro_at(x, y)` → `{kind, level, frozen}` o `nil` (`Kernel.hydroInfoAt`): `river`, `lake`, `delta`, `spring`,
     `dry`; una copia; niente in un mondo senza idrografia, fuori dai luoghi posati e per un piano di prima.
-- **Che cosa non c'è ancora**: la regola 10 coi fiumi (I3: due acque a livelli diversi si uniscono ancora a nuoto, niente guadi né
-  passerelle, l'acqua dei fiumi grandi è bassa come le altre); il visto come un muro al primo avvio di un universo di prima (I4: qui ci
+- **La regola 10 coi fiumi** (I3, T703, ADR-0378; per intero in [`rete.md`](rete.md)): nei piani col segno `hydro` una cascata oltre il
+  salto non si risale a nuoto e ci si butta solo nell'acqua profonda (`fallStops`; il letto a `DEEP_WATER` livelli, quello di un fiume largo
+  quattro caselle, dove chi porta troppo non entra); la rete non unisce una cascata, e ciò che solo lei univa resta dietro di lei, tenuto,
+  senza rampe (`Enclave.fall`); il kernel posa i **guadi** dove un sentiero incontra un ruscello e le **passerelle** dove un'acqua divide un
+  luogo abitato (`placeCrossings`), terreni suoi nella tavolozza dei mondi nati con l'idrografia; accanto a una cascata niente. Un client
+  sottile applica la regola dove la natura dice `hydro`: I4 dovrà dirgli quali luoghi hanno il segno, perché non scriverà `nature.hydro`.
+- **Che cosa non c'è ancora**: il visto come un muro al primo avvio di un universo di prima (I4: qui ci
   sono `blocked` e gli ingressi dei fiumi vecchi, non chi li calcola; un luogo di prima in un mondo con l'idrografia ha la sua bozza, ma
   il rilievo vero non sa ancora quali luoghi sono di prima: per questo `nature.hydro` vuol dire «nato con l'idrografia», e I4 non deve
-  scriverlo né ricavarlo); la corrente (I5); le reti (I7); `--rigenera idrografia` (I8). La
+  scriverlo né ricavarlo); la corrente e le barche (I5); i ponti e le reti (I7); `--rigenera idrografia` (I8). La
   valle è un gradino solo, la riva di un lago di pianura è a scalini. Un lago largo quanto `lakeArea` su un fondo del tutto piatto si
   prosciuga invece di restringersi. Solo il primo foglio, alla Genesi, nomina
   le sue acque: i fogli dopo il primo non le nominano ancora. Il globo di un pianeta non mostra i fiumi. Il primo foglio ferma il mondo una volta (0,3 s nelle
@@ -187,6 +194,7 @@ riserva in atlante e grafo; gli universi nati prima non lo dicono e non cambiano
   fiume, il criterio 16, una Genesi dopo il mondo d'esempio, `world.hydro_at`), `tests/idrografia-mondo-fogli.test.ts` (i fogli dopo
   il primo nelle pause, chiesti prima del lato; lo specchio di un client sottile; un pianeta delle colline e uno gelato; gli aiuti in
   `tests/idrografia-mondo.ts`); `tests/idrografia-genesi.test.ts` (Genesi offline del Far West con letti asciutti e laghi salati,
-  `keepHydro`, riserva e arricchimento `names:waters`, atlante, grafo, e NPC lungo il fiume che dice nome e sorgente). Nel browser: `lab/banco/idrografia-corso/` (le schermate e come rifarle). La carta di un foglio:
+  `keepHydro`, riserva e arricchimento `names:waters`, atlante, grafo, e NPC lungo il fiume che dice nome e sorgente);
+  `tests/idrografia-regola10.test.ts` e `tests/rete-cascate.test.ts` (la regola 10 coi fiumi, I3). Nel browser: `lab/banco/idrografia-corso/` (le schermate e come rifarle). La carta di un foglio:
   `npx vite-node lab/scripts/idrografia-foglio.ts -- --mondo collinare|vero|arcipelago [--tema western] [--seme N] [--foglio i,j]
   [--foto lab/idrografia/foto]`.

@@ -97,6 +97,14 @@ const emptyCourse = (S: number): PlaceCourse => ({ size: S, kind: new Uint8Array
 /** How deep the bed of a river as wide as `width` tiles lies under its water (levels). */
 export const riverDepth = (width: number): number => Math.max(3, Math.min(RIVER_DEEP, 2 + Math.round(Number.isFinite(width) ? width : 1)));
 
+/** A river this wide or wider is deep water (T703, ADR-0378; docs/design/idrografia.md § 5): a brook is shallow. */
+export const DEEP_WIDTH = 4;
+/**
+ * How deep a water is deep (levels, T703): the bed of a river `DEEP_WIDTH` tiles wide. Who carries too much does not go in (`SWIM_LOAD`),
+ * and one goes down a fall into it, never into a shallower one (the rule 10 with the rivers).
+ */
+export const DEEP_WATER = riverDepth(DEEP_WIDTH);
+
 interface Sample {
   x: number;
   y: number;
