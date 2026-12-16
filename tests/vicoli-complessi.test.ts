@@ -83,7 +83,15 @@ describe('il collaudo del complesso a piedi, coi vani aperti (T697)', () => {
       const m = mod(setting);
       if (!m.massings.some((x) => x.name === massing)) continue;
       const r = buildComplex(m, moduleFiles(files, m.dir), massing, 1);
-      expect(r.info.proof.openOut, setting).toEqual([]);
+      // T721: the lot of neapolis at seed 1 digs its sewers since its small palazzi joined the one beside; where a stair of the underground
+      // comes up in the ring (the railing round its flights) its bay is closed to a person, as at the seeds that dug them before (4, 5, 8):
+      // the only bays allowed.
+      const mouths = (r.info.under?.stairs ?? []).filter((s) => s.kind !== 'cellar').map((s) => s.at);
+      const closed = (r.info.proof.openOut ?? []).filter((t) => {
+        const [x, y] = t.split(' ')[0].split(',').map(Number);
+        return !mouths.some(([mx, my]) => Math.abs(mx - x) + Math.abs(my - y) <= 1);
+      });
+      expect(closed, setting).toEqual([]);
       expect(r.info.proof.groundOut, setting).toEqual([]);
     }
   });

@@ -152,7 +152,7 @@ site/                   sito web senza framework: landing col palco 3D, carte, s
 tests/  docs/           suite Vitest (incluse tests/sicurezza/) e documentazione a livelli (panoramica, dettagli, glossario, studi, guide, ADR, pipeline)
 ```
 
-## Il Concilio (ADR-0008, 0011, 0012, 0013, 0014, 0016, 0042)
+## Il Concilio (ADR-0008, 0011-0014, 0016, 0042)
 
 | Agente | Fa |
 |---|---|
@@ -195,11 +195,11 @@ Le righe per intero, con le funzioni, i file e i casi, e Registro, Luogo, Fucina
 - **MarkovJunior, modelli, cache delle forme**: programmi per tipo (`Forms.seedFor`, `instanceSeed`), simboli `#N`, semantica di mxgmn (`mj` dal contratto 0.11, `portProgram`, `StallWatch`, export), `infer`/`wfc`/`convchain`, `<pieces>`, `<worn>`, `meshMerged` (ADR-0287) → `markovjunior-modelli.md`
 - **Lo Scultore a specialità**: otto mestieri (`SculptorSpecialty`, ADR-0239), nucleo e sezioni, cache per parti, estrazione di parti del mondo (`model.part`, ADR-0243), esempi mxgmn (ADR-0281), guide provate dai test → `markovjunior-modelli.md`
 - **Mondo in 3D, bozze di prova, mappa, voxel luminosi**: `terrainworker.ts` (ADR-0242), grana (`grain.ts`), copertura (`cover.ts`), rientro, modelli allineati (`align.ts`), oggetti impugnati/portati/indossati (`held.ts`, `dressed.ts`), tocco e pannelli → `mondo3d.md`
-- **Il suono**: programmi `<sound>` in `models/sound-*.xml`, partitura → campioni con funzione pura, rendering nel worker client senza messaggi, analisi, Musicista nella casa dell'Artista (ADR-0123, 0125, 0126, 0127) → `suono.md`
+- **Il suono**: programmi `<sound>` in `models/sound-*.xml`, partitura → campioni con funzione pura, rendering nel worker client senza messaggi, analisi, Musicista nella casa dell'Artista (ADR-0123, 0125-0127) → `suono.md`
 - **L'assistente dell'editor**: `POST /api/assistant` solo con `laboratori`, il corpo rifatto da campi nominati, il prompt dello Scultore dal seme sul server, la chiave di OpenRouter di chi chiede (da soli sul PC anche quelle dell'autore), `zdr` (ADR-0322) → `assistente.md`
 - **Lotti e strutture, scale, piani**: strutture a regole (ADR-0183), blocchi di luoghi (ADR-0206, 0208), voxel a 16 (ADR-0209), interni dei complessi (ADR-0362), cantine (ADR-0368), case comuni abitabili (ADR-0369), `fitted.ts`, `soil="E"`, fantasma e generici (ADR-0366, 0371, 0372) → `lotti.md`
-- **Strutture modulari, set e complesso**: set `data`, masse, tipologie, ornamenti, quartieri, facce, collaudo, varianti, props, interni, torrino, sottosuolo, stazione, `setting` (ADR-0295, 0297, 0299, 0301-0302, 0304, 0306-0307, 0309-0310, 0313-0315, 0318-0319, 0326-0327) → `strutture-modulari.md`
-- **Le taglie**: scala D&D e metro (1 casella ≈ 1 m, Media 4×4×4, ADR-0377), rare per zona/reame, `claimSizes` (ADR-0289), `HABITABLE` (ADR-0374, 0378) → `taglie.md`
+- **Strutture modulari e complesso**: set `data`, masse, tipologie, ornamenti, quartieri, facce, collaudo, varianti, props, interni, torrino, sottosuolo, stazione, `setting` (ADR-0295, 0297, 0299, 0301-0302, 0304, 0306-0307, 0309-0310, 0313-0315, 0318-0319, 0326-0327, 0379) → `strutture-modulari.md`
+- **Le taglie**: scala D&D e metro (1 casella ≈ 1 m, Media 4×4×4, ADR-0377), rare per zona/reame, `claimSizes` (ADR-0289), `HABITABLE` (ADR-0374, 0378), annessi (ADR-0379) → `taglie.md`
 - **Sotterranei e strati**: cantine (`under="N"`, `part-cellar`, taglio in `underground.ts`) sotto tutta la casa e arredate (ADR-0368), strati come regole (ADR-0249, 0253), il sottosuolo dei complessi (ADR-0314), le reti e il passante (ADR-0316, 0319), le premesse (ADR-0317) → `sotterranei.md`
 - **Fisica e natura del mondo**: tetti (`nature.ts`), gravità (ADR-0226), nuoto (ADR-0225), arcipelago e porti (ADR-0229, 0230), vuoto/stelle/giorno (ADR-0233), aria/ossigeno (ADR-0238), Fisico a mondo acceso (`reshapePhysics`), spazio e primitive nel Concilio (ADR-0332) → `fisica.md`
 - **Il veicolo**: manifest `vehicle` (`water`/`land`/`void`), ponte e timone a rotta (ADR-0357), in molti (ADR-0232), navi `vessel` (ADR-0228), del Concilio e dell'ambientazione (ADR-0244, 0364), la sella (ADR-0300), capsule (`dockCapsules`), scafo e relitto (`wreck.ts`, ADR-0333) → `veicoli.md`

@@ -18,6 +18,10 @@ one.
   to it too.
 - **A building is entered and climbed**: a room on the ground toward a street, a yard or a garden; every storey above is reached by the
   stair core of the building (or by the stair inside its rooms, for two storeys at most); a terrace only where a stair leads.
+- **A building one lives in is at least 2 × 2 bays on the ground** (rooms, porticoes, its core: a bay is 2 × 2 tiles, a room one lives in
+  is 3 tiles wide). A building of one bay is an annex (a storeroom, a shed, a garage), never lived in and rare: at most one for every
+  three buildings one lives in, one at least. The game joins a smaller building to the one beside it and makes a terrace of what is left:
+  a massing that draws buildings it must throw away does not come in.
 - **Few outdoor stairs**: the houses are entered from the street and climbed inside; an outdoor stair only where you put it, its head
   against a room of the first storey.
 - **Two buildings never share a passage**: each has its own door and its own stair; side by side they share a wall only.

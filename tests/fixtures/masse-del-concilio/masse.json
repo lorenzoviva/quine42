@@ -1,0 +1,141 @@
+{
+  "podere-sparso": {
+    "universe": "aurora",
+    "setting": "aurora",
+    "spec": {
+      "name": "podere-sparso",
+      "concept": "Il podere: casa padronale alta tra gli orti, con casotti e fienili sparsi",
+      "ground": "lot",
+      "program": "massings/podere-sparso.xml",
+      "layers": 4,
+      "weight": 1,
+      "premises": {
+        "storeys": {
+          "min": 1,
+          "max": 3
+        },
+        "footprint": {
+          "min": 1,
+          "max": 9
+        },
+        "buildings": {
+          "min": 2,
+          "max": 4
+        },
+        "touching": {
+          "min": 0,
+          "max": 0
+        },
+        "green": {
+          "min": 0.6,
+          "max": 0.95
+        }
+      }
+    },
+    "typologies": [],
+    "quarters": [
+      {
+        "name": "borgo-dei-cavatori",
+        "concept": "il borgo dei cavatori, case grigie di pietra e porte dipinte",
+        "massings": {
+          "lot": 0.6,
+          "block": 0.35,
+          "podere-sparso": 0.05
+        },
+        "typologies": {
+          "pietra": 0.8,
+          "intonaco-rosa": 0.12,
+          "graticcio-ocra": 0.08
+        }
+      }
+    ]
+  },
+  "palazzo-e-casette-nel-verde": {
+    "universe": "neapolis",
+    "setting": "neapolis",
+    "spec": {
+      "name": "palazzo-e-casette-nel-verde",
+      "concept": "Isolato di periferia: una palazzina e le sue casette basse fra orti e cortili",
+      "ground": "lot",
+      "program": "massings/palazzo-e-casette-nel-verde.xml",
+      "layers": 6,
+      "weight": 1,
+      "premises": {
+        "storeys": {
+          "min": 1,
+          "max": 5
+        },
+        "footprint": {
+          "min": 2,
+          "max": 6
+        },
+        "buildings": {
+          "min": 2,
+          "max": 3
+        },
+        "touching": {
+          "min": 0,
+          "max": 0
+        }
+      }
+    },
+    "typologies": [],
+    "quarters": [
+      {
+        "name": "borgo-popolare",
+        "concept": "i condomini popolari del Borgo, coi cortili e le porte dipinte",
+        "massings": {
+          "lot": 0.45,
+          "block": 0.25,
+          "tower": 0.15,
+          "palazzo-e-casette-nel-verde": 0.15
+        },
+        "typologies": {
+          "popolare": 0.55,
+          "stecca": 0.2,
+          "palazzina-mattoni": 0.1,
+          "palazzina-gialla": 0.1,
+          "palazzina-ocra": 0.05,
+          "torre": 1,
+          "villetta": 1
+        }
+      }
+    ]
+  },
+  "officine-e-vicoli": {
+    "universe": "orichalcum",
+    "setting": "steampunk",
+    "spec": {
+      "name": "officine-e-vicoli",
+      "concept": "Il rione delle botteghe sui vicoli",
+      "ground": "lot",
+      "program": "massings/officine-e-vicoli.xml",
+      "layers": 5,
+      "weight": 1,
+      "premises": {
+        "storeys": {
+          "min": 2,
+          "max": 4
+        },
+        "footprint": {
+          "min": 5,
+          "max": 10
+        },
+        "buildings": {
+          "min": 2,
+          "max": 3
+        },
+        "touching": {
+          "min": 0,
+          "max": 0
+        },
+        "green": {
+          "min": 0,
+          "max": 0.5
+        }
+      }
+    },
+    "typologies": [],
+    "quarters": []
+  }
+}

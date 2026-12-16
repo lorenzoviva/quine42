@@ -1,0 +1,89 @@
+<!-- Massing "officine-e-vicoli" of the complexes of steampunk, written by the Architect at the Genesis (T594), the choice of the typologies the kernel's. -->
+<sequence values="ASUOYGHBFqQkKjJabcefglmnLMW#100#101#102#104#105#106#108#109#110#112#113#114#116#117#118" symmetry="(xy)">
+  <!-- choose the quarter: two or three buildings apart, separated by lanes; heights per building -->
+  <one steps="1">
+    <rule in="AAAAA/AAAAA/AAAAA/AAAAA/AAAAA UUUUU/UUUUU/UUUUU/UUUUU/UUUUU" out="aa***/aa*bb/aa*bb/aa*bb/***bb Mf***/mf*ee/ff*ee/ff*el/***eL"/>
+    <rule in="AAAAA/AAAAA/AAAAA/AAAAA/AAAAA UUUUU/UUUUU/UUUUU/UUUUU/UUUUU" out="aa***/aa*bb/aa*bb/aa*bb/***bb Wg***/ng*ee/gg*ee/gg*el/***eL"/>
+    <rule in="AAAAA/AAAAA/AAAAA/AAAAA/AAAAA UUUUU/UUUUU/UUUUU/UUUUU/UUUUU" out="aa***/aa*bb/aa*bb/aa*bb/***bb Le***/le*ff/ee*ff/ee*fm/***fM"/>
+    <rule in="AAAAA/AAAAA/AAAAA/AAAAA/AAAAA UUUUU/UUUUU/UUUUU/UUUUU/UUUUU" out="aaaaa/aaaaa/*****/*bbb*/*bbb* Lleee/eeeee/*****/*fff*/*fmM*"/>
+    <rule in="AAAAA/AAAAA/AAAAA/AAAAA/AAAAA UUUUU/UUUUU/UUUUU/UUUUU/UUUUU" out="aaaaa/aaaaa/*****/*bbb*/*bbb* Mmfff/fffff/*****/*ggg*/*gnW*"/>
+    <rule in="AAAAA/AAAAA/AAAAA/AAAAA/AAAAA UUUUU/UUUUU/UUUUU/UUUUU/UUUUU" out="aaaaa/aaaaa/*****/*bbb*/*bbb* Lleee/eeeee/*****/*ggg*/*gnW*"/>
+    <rule in="AAAAA/AAAAA/AAAAA/AAAAA/AAAAA UUUUU/UUUUU/UUUUU/UUUUU/UUUUU" out="aa*bb/aa*bb/aa*bb/*****/ccccc Mf*eL/mf*el/ff*ee/*****/Lleee"/>
+    <rule in="AAAAA/AAAAA/AAAAA/AAAAA/AAAAA UUUUU/UUUUU/UUUUU/UUUUU/UUUUU" out="aa*bb/aa*bb/aa*bb/*****/ccccc Le*gW/le*gn/ee*gg/*****/Mmfff"/>
+    <rule in="AAAAA/AAAAA/AAAAA/AAAAA/AAAAA UUUUU/UUUUU/UUUUU/UUUUU/UUUUU" out="aa*bb/aa*bb/aa*bb/*****/ccccc Wg*fM/ng*fm/gg*ff/*****/Lleee"/>
+  </one>
+  <!-- lift the building letters to the layer of the buildings -->
+  <all steps="6">
+    <rule in="A a" out="a A"/>
+    <rule in="A b" out="b A"/>
+    <rule in="A c" out="c A"/>
+  </all>
+  <!-- raise the columns: rooms, core segments, roof slab -->
+  <all steps="2">
+    <rule in="A A e" out="F B H"/>
+    <rule in="A A A f" out="F B B H"/>
+    <rule in="A A A A g" out="F B B B H"/>
+    <rule in="A A l" out="F j q"/>
+    <rule in="A A A m" out="F j k q"/>
+    <rule in="A A A A n" out="F j k k q"/>
+    <rule in="A A L" out="F J Q"/>
+    <rule in="A A A M" out="F J K Q"/>
+    <rule in="A A A A W" out="F J K K Q"/>
+  </all>
+  <!-- free ground: lanes and kitchen gardens, the ring is the street -->
+  <prl in="U" out="G" p="0.35" steps="1"/>
+  <prl in="U" out="Y" steps="1"/>
+  <prl in="O" out="S" steps="1"/>
+  <!-- the choice, once per building (the kernel's, T594) -->
+  <markov>
+    <color symbol="#100" value="808080"/>
+    <color symbol="#101" value="808080"/>
+    <color symbol="#102" value="808080"/>
+    <color symbol="#104" value="808080"/>
+    <color symbol="#105" value="808080"/>
+    <color symbol="#106" value="808080"/>
+    <color symbol="#108" value="808080"/>
+    <color symbol="#109" value="808080"/>
+    <color symbol="#110" value="808080"/>
+    <color symbol="#112" value="808080"/>
+    <color symbol="#113" value="808080"/>
+    <color symbol="#114" value="808080"/>
+    <color symbol="#116" value="808080"/>
+    <color symbol="#117" value="808080"/>
+    <color symbol="#118" value="808080"/>
+    <all>
+      <rule in="#100[a]" out="#100#100"/>
+      <rule in="#101[b]" out="#101#101"/>
+      <rule in="#102[c]" out="#102#102"/>
+      <rule in="#104[a]" out="#104#104"/>
+      <rule in="#105[b]" out="#105#105"/>
+      <rule in="#106[c]" out="#106#106"/>
+      <rule in="#108[a]" out="#108#108"/>
+      <rule in="#109[b]" out="#109#109"/>
+      <rule in="#110[c]" out="#110#110"/>
+      <rule in="#112[a]" out="#112#112"/>
+      <rule in="#113[b]" out="#113#113"/>
+      <rule in="#114[c]" out="#114#114"/>
+      <rule in="#116[a]" out="#116#116"/>
+      <rule in="#117[b]" out="#117#117"/>
+      <rule in="#118[c]" out="#118#118"/>
+    </all>
+    <one>
+      <rule in="[a]" out="#100" p="0.3"/>
+      <rule in="[b]" out="#101" p="0.3"/>
+      <rule in="[c]" out="#102" p="0.3"/>
+      <rule in="[a]" out="#104" p="0.2"/>
+      <rule in="[b]" out="#105" p="0.2"/>
+      <rule in="[c]" out="#106" p="0.2"/>
+      <rule in="[a]" out="#108" p="0.35"/>
+      <rule in="[b]" out="#109" p="0.35"/>
+      <rule in="[c]" out="#110" p="0.35"/>
+      <rule in="[a]" out="#112" p="0.1"/>
+      <rule in="[b]" out="#113" p="0.1"/>
+      <rule in="[c]" out="#114" p="0.1"/>
+      <rule in="[a]" out="#116" p="0.05"/>
+      <rule in="[b]" out="#117" p="0.05"/>
+      <rule in="[c]" out="#118" p="0.05"/>
+    </one>
+  </markov>
+</sequence>

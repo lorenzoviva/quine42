@@ -7,10 +7,9 @@
     <rule in="OOOOO/OUUUU/OUUUU/OUUUU/OUUUU" out="*****/*vvv*/*wvv*/*Wvv*/*****"/>
     <rule in="OOOOO/OUUUU/OUUUU/OUUUU/OUUUU" out="*****/*vvv*/*vvw*/*vvW*/*****"/>
   </one>
-  <!-- one or two annexes of one storey along the street, apart from the villa by the garden: the garage, the studio, the guests' -->
-  <one steps="2">
-    <rule in="[USOL][USOL][USOL][USOL][USOL]/[USOL]UUU[USOL]/[USOL][USOL][USOL][USOL][USOL]" out="*****/*ggg*/*****" p="1"/>
-    <rule in="[USOL][USOL][USOL][USOL]/[USOL]UU[USOL]/[USOL][USOL][USOL][USOL]" out="****/*gg*/****" p="1"/>
+  <!-- the annex of one bay and one storey, apart from the villa by the garden: the garage, the studio (T721: one, never lived in) -->
+  <one steps="1">
+    <rule in="[USOL][USOL][USOL]/[USOL]U[USOL]/[USOL][USOL][USOL]" out="***/*g*/***" p="1"/>
   </one>
   <prl>
     <rule in="A A A A v" out="v A A A v"/>
