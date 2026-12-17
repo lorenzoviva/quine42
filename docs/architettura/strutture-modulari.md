@@ -77,7 +77,8 @@
   edifici. **I mobili che una funzione deve avere** (T711, ADR-0388): le regole del kernel separano il tavolo dalla sedia (`furniture.ts`, le
   parole condivise), la cucina e la sala da pranzo hanno anche la sedia, e il numero di una regola è almeno quante cose diverse la libreria ha
   per la funzione; le regole dello Scenografo di un complesso si completano (`completeUseRules`): una regola della cucina, del soggiorno o della
-  sala da pranzo che non nomina un tavolo o una sedia prende il primo della libreria, dopo i suoi, e il suo numero cresce di uno per ognuno;
+  sala da pranzo che non nomina un tavolo o una sedia prende il primo della libreria, dopo i suoi, e il suo numero cresce di uno per ognuno,
+  e una di quelle funzioni senza una regola sua ha quella del kernel davanti alla prima regola senza funzione, se ha un tavolo o una sedia;
   senza un tal mobile restano quelle. I mobili nuovi li chiede il genere `furniture` del direttore della libreria (→ `concilio.md`). La misura: `lab/scripts/arredo-stanze.ts`. I test: `tests/arredo-complessi.test.ts`, `tests/arredo-alfabeto-pieno.test.ts`, `tests/arredo-porte.test.ts`,
   `tests/arredo-stanze.test.ts`.
 - **Nel mondo** (`src/kernel/kernel.ts`): `universe.json → complexes` (scritto dalla Genesi, `chooseNature`, per un tema con un set:

@@ -36,7 +36,10 @@ nominerebbero nemmeno dopo: la prima regola che corrisponde decide (`ruleFor`).
    E **le regole dello Scenografo di un complesso si completano** (`completeUseRules`, in `Forms.interiorBase`): una regola di una funzione
    che non nomina una cosa che `ESSENTIAL_FURNITURE` le chiede (il tavolo e la sedia della cucina, del soggiorno e della sala da pranzo; mai
    altro: una camera che lo Scenografo arreda con la sola credenza resta così) prende il primo mobile della libreria di quella cosa, dopo
-   i suoi, entro `INTERIOR_LIMITS`, e il suo numero cresce di uno per ognuno. Senza un tal mobile le regole restano quelle (la stessa forma, la stessa chiave): lo Scenografo non si richiama.
+   i suoi, entro `INTERIOR_LIMITS`, e il suo numero cresce di uno per ognuno. E una di quelle funzioni che lo Scenografo non nomina, le cui
+   stanze una sua regola senza funzione prenderebbe per prima (nel lotto del centro di `neapolis` la cucina col letto e l'armadio di «ogni
+   stanza»), ha la regola del kernel per lei davanti a quella, quando la regola del kernel ha un tavolo o una sedia. Senza un tal mobile le
+   regole restano quelle (la stessa forma, la stessa chiave): lo Scenografo non si richiama.
 5. Kernel 0.14.10 (l'arredo dei complessi cambia dove la libreria ha un tavolo o una sedia; il contratto no).
 
 ## Conseguenze

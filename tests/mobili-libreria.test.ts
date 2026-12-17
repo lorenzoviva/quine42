@@ -87,6 +87,24 @@ describe('i mobili che la libreria non ha (T711)', () => {
     for (const i of [0, 3, 4, 5]) expect(done[i]).toBe(rules[i]);
     expect(Object.keys(ESSENTIAL_FURNITURE)).toContain('kitchen');
   });
+
+  it('una funzione senza regola sua, che una regola generica prenderebbe prima, ha prima quella del kernel se ha il tavolo o la sedia', () => {
+    // The lot of neapolis's centre: no rule of the kitchen, and «every room» with the cupboard, the bed and the wardrobe before the kernel's.
+    const rules = [
+      { room: 'cellar' as const, furniture: ['barile'], count: 2 },
+      { use: 'living' as const, furniture: ['credenza'], count: 3 },
+      { room: 'room' as const, furniture: ['credenza', 'letto', 'obj-armadio-di-noce-a-foglie'], count: 2 },
+    ];
+    const before = complexSeedInterior(NEAPOLIS)!.rules;
+    expect(completeUseRules(rules, NEAPOLIS, before)).toEqual(rules);
+    const lib = [...NEAPOLIS, { id: 'obj-tavolo', name: 'Tavolo di castagno' }, { id: 'obj-sedia', name: 'Sedia impagliata' }];
+    const seed = complexSeedInterior(lib)!.rules;
+    const done = completeUseRules(rules, lib, seed);
+    expect(done.map((r) => r.use ?? r.room)).toEqual(['cellar', 'living', 'kitchen', 'dining-hall', 'room']);
+    expect(done[2].furniture).toEqual(['obj-forno-a-legna-della-bott', 'credenza', 'obj-tavolo', 'obj-sedia']);
+    // A bedroom keeps the Scenografo's «every room»: the kernel puts ahead only the functions of the table and the chairs.
+    expect(done.some((r) => r.use === 'bedroom')).toBe(false);
+  });
 });
 
 /** The local models as the generator's queue: not offline (the director asks only with models). */

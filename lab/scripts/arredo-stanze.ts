@@ -13,6 +13,7 @@ import { BAY } from '../../src/kernel/bricks';
 import { FormCache, Forms, InlineRunner, runForm } from '../../src/kernel/forms';
 import { interiorRooms, ruleFor } from '../../src/kernel/furnish';
 import { interiorPlan } from '../../src/kernel/interior';
+import { furnitureKind, isKind } from '../../src/kernel/furniture';
 import type { FileMap } from '../../src/kernel/types';
 
 const args = process.argv.slice(2).filter((a) => a !== '--');
@@ -56,6 +57,7 @@ for (const id of complexes) if (!worn.has(id)) worn.set(id, new Set([1, 2]));
 /** The functions a room is lived in: what it should hold. */
 const LIVED = new Set(['living', 'bedroom', 'kitchen', 'shop', 'hotel-room', 'tavern', 'bar', 'saloon', 'dining-hall']);
 const byUse = new Map<string, number[]>();
+const withKind = new Map<string, { table: number; chair: number }>();
 const lost = { past: 0, noRule: 0, empty: 0 };
 let pieces = 0, rooms = 0;
 for (const [id, seeds] of worn) {
@@ -80,10 +82,14 @@ for (const [id, seeds] of worn) {
     const roomOf = new Map<string, number>();
     all.forEach((r, n) => r.bays.forEach(([x, y, z]) => roomOf.set(`${x},${y},${z}`, n)));
     const count = new Array(all.length).fill(0);
+    const ids: string[][] = all.map(() => []);
     for (const it of f?.items ?? []) {
       const cx = (it.box[0] + it.box[3]) / 2, cy = (it.box[1] + it.box[4]) / 2;
       const n = roomOf.get(`${Math.floor(cx / BAY)},${Math.floor(cy / BAY)},${Math.floor((it.box[2] + 1 - base) / info.storey)}`);
-      if (n !== undefined) count[n]++;
+      if (n !== undefined) {
+        count[n]++;
+        ids[n].push(it.id);
+      }
     }
     // The buildings furnished: the first `COMPLEX_FURNISHING.buildings` with a room some rule takes.
     const any = interior.rules.some((r) => !r.use);
@@ -95,6 +101,11 @@ for (const [id, seeds] of worn) {
       rooms++;
       pieces += count[n];
       (byUse.get(r.use) ?? byUse.set(r.use, []).get(r.use)!).push(count[n]);
+      // A table and a chair (T711, `FURNITURE_KINDS`): the room has a piece of the kind.
+      const has = (key: string) => ids[n].some((x) => isKind(furnitureKind(key)!, { id: x, name: index[x]?.name ?? x }));
+      const w = withKind.get(r.use) ?? withKind.set(r.use, { table: 0, chair: 0 }).get(r.use)!;
+      if (has('table')) w.table++;
+      if (has('chair')) w.chair++;
       if (count[n]) return;
       if (!chosen.has(r.building)) lost.past++;
       else if (!interior.rules.some((x) => (!x.use || x.use === r.use) && x.room !== 'cellar')) lost.noRule++;
@@ -107,7 +118,8 @@ for (const [id, seeds] of worn) {
 console.log(`\nstanze abitate ${rooms}, mobili ${pieces} (${(pieces / Math.max(1, rooms)).toFixed(2)} a stanza)`);
 for (const [use, list] of [...byUse].sort()) {
   const zero = list.filter((n) => !n).length;
-  console.log(`  ${use.padEnd(11)} ${String(list.length).padStart(4)} stanze, ${(list.reduce((a, b) => a + b, 0) / list.length).toFixed(2)} a stanza, ${zero} vuote`);
+  const w = withKind.get(use);
+  console.log(`  ${use.padEnd(11)} ${String(list.length).padStart(4)} stanze, ${(list.reduce((a, b) => a + b, 0) / list.length).toFixed(2)} a stanza, ${zero} vuote, col tavolo ${w?.table ?? 0}, con la sedia ${w?.chair ?? 0}`);
 }
 console.log(`vuote: edificio oltre i ${COMPLEX_FURNISHING.buildings} arredati ${lost.past}, nessuna regola per la funzione ${lost.noRule}, regola e nessun mobile ${lost.empty}`);
 

@@ -96,72 +96,6 @@
       ]
     },
     {
-      "universo": "neapolis",
-      "rigenera": "libreria",
-      "tettoSettimana": 10,
-      "argomenti": [
-        "--generi",
-        "furniture",
-        "--giro",
-        "mobili"
-      ]
-    },
-    {
-      "universo": "aurora",
-      "rigenera": "libreria",
-      "tettoSettimana": 10,
-      "argomenti": [
-        "--generi",
-        "furniture",
-        "--giro",
-        "mobili"
-      ]
-    },
-    {
-      "universo": "orichalcum",
-      "rigenera": "libreria",
-      "tettoSettimana": 10,
-      "argomenti": [
-        "--generi",
-        "furniture",
-        "--giro",
-        "mobili"
-      ]
-    },
-    {
-      "universo": "astra",
-      "rigenera": "libreria",
-      "tettoSettimana": 10,
-      "argomenti": [
-        "--generi",
-        "furniture",
-        "--giro",
-        "mobili"
-      ]
-    },
-    {
-      "universo": "sidera",
-      "rigenera": "libreria",
-      "tettoSettimana": 10,
-      "argomenti": [
-        "--generi",
-        "furniture",
-        "--giro",
-        "mobili"
-      ]
-    },
-    {
-      "universo": "thalassa",
-      "rigenera": "libreria",
-      "tettoSettimana": 10,
-      "argomenti": [
-        "--generi",
-        "furniture",
-        "--giro",
-        "mobili"
-      ]
-    },
-    {
       "universo": "orichalcum",
       "ambientazione": "steampunk",
       "partita": "multigiocatore",
@@ -318,6 +252,72 @@
         "structure",
         "--giro",
         "voci-sole"
+      ]
+    },
+    {
+      "universo": "neapolis",
+      "rigenera": "libreria",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--generi",
+        "furniture",
+        "--giro",
+        "mobili"
+      ]
+    },
+    {
+      "universo": "aurora",
+      "rigenera": "libreria",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--generi",
+        "furniture",
+        "--giro",
+        "mobili"
+      ]
+    },
+    {
+      "universo": "orichalcum",
+      "rigenera": "libreria",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--generi",
+        "furniture",
+        "--giro",
+        "mobili"
+      ]
+    },
+    {
+      "universo": "astra",
+      "rigenera": "libreria",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--generi",
+        "furniture",
+        "--giro",
+        "mobili"
+      ]
+    },
+    {
+      "universo": "sidera",
+      "rigenera": "libreria",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--generi",
+        "furniture",
+        "--giro",
+        "mobili"
+      ]
+    },
+    {
+      "universo": "thalassa",
+      "rigenera": "libreria",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--generi",
+        "furniture",
+        "--giro",
+        "mobili"
       ]
     }
   ],

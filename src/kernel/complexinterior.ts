@@ -257,10 +257,26 @@ export const COMPLEX_SEED_AUTHOR = 'kernel';
  * cellar) that names no piece of a kind `ESSENTIAL_FURNITURE` says for it (the table and the chair of a kitchen and of a living room, the bed of a
  * bedroom) takes the library's first of that kind, after its own, within `INTERIOR_LIMITS.furniture`, and its count grows by one for each.
  * The Scenografo chose among what the library had then: what the library has since (the director's `furniture`) enters without asking it
- * again. A library without such a piece leaves the rules as they are (the same form, the same key).
+ * again. And a function none of its rules names, whose rooms a rule without a function would take first (a kitchen furnished with the
+ * cupboard, the bed and the wardrobe of «every room»), takes the kernel's rule for it (`seed`, `complexSeedInterior`) before that rule, when
+ * the kernel's has a piece of such a kind. A library without such a piece leaves the rules as they are (the same form, the same key).
  */
-export function completeUseRules(rules: readonly InteriorRule[], catalogue: readonly CataloguedPiece[]): InteriorRule[] {
+export function completeUseRules(rules: readonly InteriorRule[], catalogue: readonly CataloguedPiece[], seed: readonly InteriorRule[] = []): InteriorRule[] {
   const name = new Map(catalogue.map((p) => [p.id, p.name]));
+  const essentialIn = (rule: InteriorRule) =>
+    (ESSENTIAL_FURNITURE[rule.use!] ?? []).some((key) => {
+      const kind = furnitureKind(key);
+      return !!kind && rule.furniture.some((id) => isKind(kind, { id, name: name.get(id) ?? id }));
+    });
+  const named = new Set(rules.flatMap((r) => (r.use ? [r.use] : [])));
+  const ahead = seed.filter((r) => r.use && !named.has(r.use) && ESSENTIAL_FURNITURE[r.use] && essentialIn(r));
+  const generic = rules.findIndex((r) => !r.use && r.room !== 'cellar');
+  const own = completed(rules, catalogue, name);
+  return ahead.length && generic >= 0 ? [...own.slice(0, generic), ...ahead, ...own.slice(generic)] : own;
+}
+
+/** The rules of a function with what it must have (T711), each a new rule only where something was added. */
+function completed(rules: readonly InteriorRule[], catalogue: readonly CataloguedPiece[], name: ReadonlyMap<string, string>): InteriorRule[] {
   return rules.map((rule) => {
     const essential = rule.use && rule.room !== 'cellar' ? ESSENTIAL_FURNITURE[rule.use] ?? [] : [];
     let furniture = rule.furniture;

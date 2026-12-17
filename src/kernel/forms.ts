@@ -1941,7 +1941,7 @@ export class Forms {
       const below = cellar && !spec.rules.some((r) => r.room === 'cellar' && !r.stratum) ? [cellar] : [];
       // The Scenografo's rules of a complex take what a function must have from the library as it is now (T711, `completeUseRules`): the
       // table and the chairs of a kitchen it chose before the library had them.
-      const own = fallback.length && this.complexAt(model) ? completeUseRules(spec.rules, this.catalogue()) : spec.rules;
+      const own = fallback.length && this.complexAt(model) ? completeUseRules(spec.rules, this.catalogue(), fallback) : spec.rules;
       const rules = [...own, ...fallback, ...below];
       const furniture: Record<string, FormRequest> = {};
       for (const id of furnitureOf(rules)) {
