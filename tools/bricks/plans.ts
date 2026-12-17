@@ -1,4 +1,4 @@
-// The plans of the seed's complexes (T723, C1 of the chain of docs/design/catena-delle-scale.md § 4; ADR-0385): the kinds of unit and the
+// The plans of the seed's complexes (T723, C1 of the chain of docs/design/catena-delle-scale.md § 4; ADR-0386): the kinds of unit and the
 // programs of the storeys of the three settings, written here once and by `seme.ts` into the modules of the structural sets, beside the
 // massings and the typologies (`units`, `plans`, the `plan` of every typology; their programs in plans/<name>.xml). The kernel never imports
 // this file: it reads the module (src/kernel/complexplan.ts).

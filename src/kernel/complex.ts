@@ -366,7 +366,7 @@ export interface TypologySpec {
   stacks?: number;
   lantern?: boolean;
   /**
-   * The programs of its storeys (T723, C1 of docs/design/catena-delle-scale.md; ADR-0385), by the names of the module's `plans`: on the
+   * The programs of its storeys (T723, C1 of docs/design/catena-delle-scale.md; ADR-0386), by the names of the module's `plans`: on the
    * ground, above, on the top storey (absent, as above), each one or a few in order; they divide a storey into units of the module's kinds
    * of unit (complexplan.ts). Absent, or where none holds, the kernel's rule lays the storey out. Its shape is the plans' to check
    * (`planErrors`): one that does not hold leaves the building to the rule, never the module without its complexes.
@@ -663,7 +663,7 @@ export interface ComplexModule {
    */
   under?: BrickSetSpec;
   /**
-   * Its kinds of unit and the programs of its storeys (T723, ADR-0385; complexplan.ts), where they hold (`planErrors`): what the plans of
+   * Its kinds of unit and the programs of its storeys (T723, ADR-0386; complexplan.ts), where they hold (`planErrors`): what the plans of
    * its complexes are laid out with. Absent, or where they do not hold, the kernel's rule lays every storey out.
    */
   units?: UnitTypeSpec[];

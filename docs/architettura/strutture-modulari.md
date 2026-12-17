@@ -167,7 +167,7 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   annesso di un vano, la stazione un modulo di 2 × 2 o di un vano; le insulae e il blocco di T543 restano e il kernel ne fonde i bassi.
   Misure: `npx vite-node lab/scripts/taglia-minima.ts -- universes/<nome> --solo-complessi --semi 12` (prima e dopo in
   [`lab/banco/taglia-minima/complessi-t721.md`](../../lab/banco/taglia-minima/complessi-t721.md)); i test: `tests/annessi-complessi.test.ts`.
-- **La planimetria a programmi** (ADR-0385, T723, C1 della catena di [`catena-delle-scale.md`](../design/catena-delle-scale.md); la proposta
+- **La planimetria a programmi** (ADR-0386, T723, C1 della catena di [`catena-delle-scale.md`](../design/catena-delle-scale.md); la proposta
   di [`planimetria-complessi.md`](../design/planimetria-complessi.md) con le risposte dell'autore del 6/12 e del 15/12): **niente si tesse
   ancora**, `buildComplex` non la legge e nessun voxel cambia; la veste il passo seguente della catena.
   - **Il foglio** (`src/kernel/sheet.ts`), il tipo che gli strati della catena condividono: la griglia di lettere con l'anello di contesto

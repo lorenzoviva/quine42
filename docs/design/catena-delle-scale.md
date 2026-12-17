@@ -19,7 +19,7 @@ Niente codice del gioco: il codice nuovo sta solo in `lab/`. Nessun modello chia
 run 4 (`neapolis`, `orichalcum`, `sidera`, `aurora`, `thalassa`, `astra`, clonati nel worktree): gli originali non sono stati toccati.
 
 > **Che cosa è fatto.** La tappa **C1** (la planimetria nel kernel, a programmi) è fatta con `T723`
-> ([ADR-0385](../adr/0385-la-planimetria-nel-kernel-a-programmi.md), i dettagli in
+> ([ADR-0386](../adr/0386-la-planimetria-nel-kernel-a-programmi.md), i dettagli in
 > [`strutture-modulari.md`](../architettura/strutture-modulari.md), le misure in [`lab/catena/`](../../lab/catena/README.md)). Rispetto a ciò
 > che questo studio proponeva (§§ 3-4): come si abita un edificio lo dice il **tipo di unità** (`whole`, la casa intera), non un campo della
 > tipologia (`flats`/`house`); il programma del piano disegna anche le **parti comuni** (l'androne è un cammino dalla scala alla strada, il

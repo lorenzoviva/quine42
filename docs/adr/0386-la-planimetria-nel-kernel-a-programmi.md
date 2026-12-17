@@ -1,4 +1,4 @@
-# ADR-0385 — La planimetria nel kernel, a programmi: il foglio, il piano diviso in unità, l'unità divisa in stanze, i minimi del kernel
+# ADR-0386 — La planimetria nel kernel, a programmi: il foglio, il piano diviso in unità, l'unità divisa in stanze, i minimi del kernel
 
 Data: 2026-12-17 · Stato: accettato (task T723 del backlog, tappa C1 della catena delle scale) · Completa: ADR-0297 (il complesso nel gioco),
 ADR-0301 (le masse scritte dall'Architetto), ADR-0302 (i quartieri), ADR-0342 (l'IA scrive la libreria, il kernel compone il mondo), ADR-0365

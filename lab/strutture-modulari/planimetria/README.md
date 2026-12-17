@@ -8,7 +8,7 @@ box delle auto»; e dalla sua proposta: una **planimetria del piano**, e le port
 Qui ci sono le misure dei complessi di oggi e la prova della proposta, sui tre moduli del seme (`neapolis`, `aurora`, lo steampunk), senza
 chiamate ai modelli e senza toccare il gioco: i pezzi del kernel (la massa, il set, l'onda, i passi, il cammino) sono usati come sono.
 
-> **Dal T723 la planimetria è nel kernel** (`src/kernel/complexplan.ts`, `sheet.ts`, `planproof.ts`; ADR-0385), coi tipi di unità e i
+> **Dal T723 la planimetria è nel kernel** (`src/kernel/complexplan.ts`, `sheet.ts`, `planproof.ts`; ADR-0386), coi tipi di unità e i
 > programmi dei piani scritti nei moduli del seme: la misura è `lab/scripts/catena-piani.ts`. Qui resta la prova di T680 e di T696: `pianta.ts`
 > e `programmi.ts` sono la regola e i programmi da cui il kernel è partito (là non cambiano più), `tessuto.ts` e `porte.ts` (le stanze a
 > pareti, la tromba delle scale con le porte sui fianchi, il passo delle porte) sono ciò che manca ancora al gioco.

@@ -31,7 +31,7 @@ modello chiamato, niente scritto negli universi.
     riescono al primo seme, quanti dopo, quanti restano alla regola; le parti troppo piccole; il tempo.
   - `--tessuti 3 [--foto]`: tre semi di ogni massa di un lotto e uno di ogni blocco tessuti su quelle planimetrie con l'onda del kernel
     (`weave`), i passi e le porte di T680, e collaudati col cammino (`proveComplex`).
-- **`lab/scripts/catena-piani.ts`** (T723, ADR-0385): la planimetria **del kernel** (`src/kernel/complexplan.ts`, `planproof.ts`), coi tipi
+- **`lab/scripts/catena-piani.ts`** (T723, ADR-0386): la planimetria **del kernel** (`src/kernel/complexplan.ts`, `planproof.ts`), coi tipi
   di unità e i programmi dei piani scritti nei moduli del seme (`tools/bricks/plans.ts`). Niente voxel: la massa, la sua riparazione, la
   planimetria e la regola 10 sulla planimetria.
   - senza opzioni (`--semi 24`): su molti semi di ogni massa le abitazioni con cucina, bagno e camera, le unità con più o meno di una

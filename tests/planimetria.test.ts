@@ -1,4 +1,4 @@
-// The plan of the storeys of a complex in the kernel (T723, C1 of the chain of docs/design/catena-delle-scale.md; ADR-0385): the sheet
+// The plan of the storeys of a complex in the kernel (T723, C1 of the chain of docs/design/catena-delle-scale.md; ADR-0386): the sheet
 // (src/kernel/sheet.ts), the two layers as programs of the library with the kernel's guarantees (complexplan.ts), the proof (planproof.ts),
 // and the criteria of the study (§ 8.1) made tests:
 //

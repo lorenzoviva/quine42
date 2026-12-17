@@ -1,4 +1,4 @@
-// The sheet (T723, C1 of the chain of docs/design/catena-delle-scale.md §§ 2.3, 2.4, 3.2; ADR-0385): the one type the layers of the chain of
+// The sheet (T723, C1 of the chain of docs/design/catena-delle-scale.md §§ 2.3, 2.4, 3.2; ADR-0386): the one type the layers of the chain of
 // the scales share. At every scale the kernel does the same thing: it **prepares** a grid at the scale of the layer (a cell a bay, a cell a
 // place…) with the letters of what the layer above already decided and with the free cells, a **program of the library** rewrites it (the
 // engine of MarkovJunior, within ceilings of steps and of cells), the kernel **reads** it (the parts of one letter side by side), counts its

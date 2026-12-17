@@ -1507,14 +1507,14 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Foglio
 - **Inglese**: `Sheet`, `newSheet`, `runSheet`, `sheetParts`, `stepDown`, `drawOrder`, `SHEET_LIMITS`
-- **Definizione**: la griglia di lettere che il kernel prepara per un programma della libreria alla scala di uno strato della catena delle scale (una cella un vano, una cella un luogo…): le lettere di ciò che lo strato sopra ha già deciso, le celle libere, un anello di contesto attorno. Il programma la riscrive col seme, entro tetti di passi e di celle (mai l'orologio); il kernel la legge a parti di una lettera, ne conta i minimi e, dove il programma non regge, scende a scalini: il seme seguente, la voce seguente del pool, la sua regola (T723, ADR-0385). Oggi: il foglio del piano e quello dell'unità di una planimetria.
+- **Definizione**: la griglia di lettere che il kernel prepara per un programma della libreria alla scala di uno strato della catena delle scale (una cella un vano, una cella un luogo…): le lettere di ciò che lo strato sopra ha già deciso, le celle libere, un anello di contesto attorno. Il programma la riscrive col seme, entro tetti di passi e di celle (mai l'orologio); il kernel la legge a parti di una lettera, ne conta i minimi e, dove il programma non regge, scende a scalini: il seme seguente, la voce seguente del pool, la sua regola (T723, ADR-0386). Oggi: il foglio del piano e quello dell'unità di una planimetria.
 - **Dove vive**: `src/kernel/sheet.ts`, `src/kernel/complexplan.ts`
 - **Da non usare**: «griglia preparata» (è `preparedGround` della massa, che resta), «foglio» da solo per il foglio idrografico (ha la sua voce)
 - **Fermo**: nessuno (un foglio non si salva).
 
 ### Planimetria
 - **Inglese**: `ComplexPlan`, `planOf`, `checkPlan`, `complexPlan`, `PlanRoom`, `PlanDoor`, `DOOR_TYPES`, `PLAN_USES`
-- **Definizione**: che cosa c'è dentro gli edifici di un complesso, piano per piano, deciso prima dell'onda dalla massa, dalle tipologie, dalle voci del modulo e dal seme: le unità, le stanze di ogni unità con la funzione, una porta per unità e una per stanza col tipo (portone, porta di casa, fra due stanze, di bottega, di rimessa, di terrazzo, della scala), i lati di ogni vano, di chi è ogni terrazzo. La dispongono due programmi della libreria (del piano e del tipo di unità) e, dove non reggono, la regola del kernel; il kernel garantisce l'ingresso solo, i minimi e la regola 10 (`checkPlan`). Per ora è un dato: nessun voxel la veste (T723, ADR-0385).
+- **Definizione**: che cosa c'è dentro gli edifici di un complesso, piano per piano, deciso prima dell'onda dalla massa, dalle tipologie, dalle voci del modulo e dal seme: le unità, le stanze di ogni unità con la funzione, una porta per unità e una per stanza col tipo (portone, porta di casa, fra due stanze, di bottega, di rimessa, di terrazzo, della scala), i lati di ogni vano, di chi è ogni terrazzo. La dispongono due programmi della libreria (del piano e del tipo di unità) e, dove non reggono, la regola del kernel; il kernel garantisce l'ingresso solo, i minimi e la regola 10 (`checkPlan`). Per ora è un dato: nessun voxel la veste (T723, ADR-0386).
 - **Dove vive**: `src/kernel/complexplan.ts`, `src/kernel/planproof.ts`, `lab/scripts/catena-piani.ts`
 - **Da non usare**: «pianta» per il concetto (è la stampa a lettere del laboratorio), «piano del luogo» (è `ChunkPlan`), «layout»
 - **Fermo**: nessuno (la planimetria non si salva: si rifà uguale dal seme).
@@ -1528,7 +1528,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Tipo di unità
 - **Inglese**: `units`, `UnitTypeSpec`, `UnitType`, `unitsErrors`
-- **Definizione**: una voce del modulo del set (`units`) che dice come si dispone un'unità: ciò che il mondo la chiama, che cosa è (`unit`), il programma delle sue stanze sul foglio dell'unità (`plans/<nome>.xml`), la funzione delle stanze di ogni lettera, i suoi minimi. La nomina un programma del piano per una sua lettera. Nel seme: l'appartamento, la casa intera, la camera, la bottega, la rimessa (il box auto), il ripostiglio, l'androne, il ballatoio e quelli di ogni ambientazione (T723, ADR-0385).
+- **Definizione**: una voce del modulo del set (`units`) che dice come si dispone un'unità: ciò che il mondo la chiama, che cosa è (`unit`), il programma delle sue stanze sul foglio dell'unità (`plans/<nome>.xml`), la funzione delle stanze di ogni lettera, i suoi minimi. La nomina un programma del piano per una sua lettera. Nel seme: l'appartamento, la casa intera, la camera, la bottega, la rimessa (il box auto), il ripostiglio, l'androne, il ballatoio e quelli di ogni ambientazione (T723, ADR-0386).
 - **Dove vive**: `src/kernel/complexplan.ts`, `tools/bricks/plans.ts`, `universe/modules/bricks.neapolis/manifest.json`
 - **Da non usare**: «tipologia» (è dell'edificio), «specie di unità» per la voce (la specie è `unit`)
 - **Fermo**: `units[]` nel manifest del modulo e i suoi campi (`id`, `name`, `unit`, `program`, `letters`, `needs`, `bays`, `whole`, `tags`); i valori di `unit`.

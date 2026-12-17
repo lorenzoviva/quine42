@@ -1,5 +1,5 @@
 // The plan of a complex from its module, and the proof of what a module says of its plans (T723, C1 of the chain of
-// docs/design/catena-delle-scale.md §§ 2.4, 3.5; ADR-0385): the step of the chain for the two layers of complexplan.ts,
+// docs/design/catena-delle-scale.md §§ 2.4, 3.5; ADR-0386): the step of the chain for the two layers of complexplan.ts,
 // **prepare → run → read → check**, on the massings of the module.
 //
 // - `complexPlan`: the massing run at a seed (`runMassing`), mended so that every room has a way in (`mendWays`), laid out by the programs of

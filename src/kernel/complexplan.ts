@@ -1,4 +1,4 @@
-// The plan of the storeys of a complex (T723, C1 of the chain of docs/design/catena-delle-scale.md §§ 2-4; ADR-0385; the proposal of T680,
+// The plan of the storeys of a complex (T723, C1 of the chain of docs/design/catena-delle-scale.md §§ 2-4; ADR-0386; the proposal of T680,
 // docs/design/planimetria-complessi.md, with the author's answers of 6/12 and of 15/12): the two layers of the chain between the massing and
 // the walls, as programs of the library on sheets the kernel prepares (sheet.ts).
 //

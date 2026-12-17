@@ -1,4 +1,4 @@
-// T723 (C1 of the chain of docs/design/catena-delle-scale.md; ADR-0385): the plans of the seed's complexes as the kernel lays them out
+// T723 (C1 of the chain of docs/design/catena-delle-scale.md; ADR-0386): the plans of the seed's complexes as the kernel lays them out
 // (src/kernel/complexplan.ts, planproof.ts), measured on many seeds of every massing of the three settings. No calls to a model, no voxel:
 // the massing, its mending, the plan and rule 10 on the plan.
 //
