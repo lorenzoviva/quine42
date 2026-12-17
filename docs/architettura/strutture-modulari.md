@@ -95,7 +95,9 @@
   sottosuolo). In uno specchio un edificio finito arriva senza `structure` (solo lo stadio di uno in costruzione, T245e): lo si riconosce dal
   modello (`buildingForm`: un complesso, o la classe `structure`/`building`). I test: `tests/taglio-complessi.test.ts`.
 - **Ai client** (`src/session/files.ts`): `bricks`, `massings`, `typologies` del manifest e i programmi `bricks/`, `massings/` di un modulo col set
-  (`COMPLEX_FIELDS`, `COMPLEX_PROGRAM`); le premesse del modulo restano a casa. I test: `tests/complex.test.ts`.
+  (`COMPLEX_FIELDS`, `COMPLEX_PROGRAM`); delle premesse del modulo solo le quote dei piani (`PREMISE_FIELDS`, T754: la tessitura le legge, e senza un
+  client disegnerebbe complessi diversi dal server), le altre, `underPremises`, `units` e `plans` restano a casa, lette solo dalle prove (quando la
+  tessitura leggerà la planimetria, C2, i campi che legge andranno nominati). I test: `tests/complex.test.ts`, `tests/complessi-client.test.ts`.
 - **Le tipologie come dato** (ADR-0299, T593, M3): la tipologia dice anche la tromba delle scale vista da fuori (`stairwell`: `windows`, `strip` una
   feritoia vetrata a ogni piano che copre le aperture del nucleo, `blind`), lo zoccolo di tutto il pian terreno di mattoni (`plinth: brick`, i giunti
   a corsi di tre voxel sfalsati), se le sue stanze prendono il soppalco (`mezzanine`, `MassingView.allows` nelle maschere) e le funzioni delle sue
