@@ -1,4 +1,4 @@
-# ADR-0387 — I varchi dei complessi larghi quanto una persona, le bocche del sottosuolo non sono suolo
+# ADR-0388 — I varchi dei complessi larghi quanto una persona, le bocche del sottosuolo non sono suolo
 
 Data: 2026-12-17 · Stato: accettato (task T710 del backlog) · Completa: ADR-0295 (il set strutturale), ADR-0314 (il sottosuolo del complesso),
 ADR-0363 (il collaudo coi vani aperti)

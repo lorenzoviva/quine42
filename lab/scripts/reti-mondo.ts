@@ -490,7 +490,7 @@ function measureLanes(k: Kernel, shown: number): unknown {
       return n;
     };
     const row = { model: form.model, at: [Math.floor(pos.x), Math.floor(pos.y)], seed: info.seed, ms: Math.round(performance.now() - t0), bays: 0, mouths: 0, foot: 0, jump: 0, never: 0, proof: info.proof, props: info.props, problems: info.problems, under: info.under ? { bays: info.under.bays, seams: info.under.seams } : undefined, underProblem: info.underProblem, renounced: info.renounced, blocked: [] as string[] };
-    // The bays over the flights of a mouth of the underground (T710, ADR-0387): no ground, the stair's; said apart, never an open bay.
+    // The bays over the flights of a mouth of the underground (T710, ADR-0388): no ground, the stair's; said apart, never an open bay.
     const mouths = new Set((info.under?.stairs ?? []).filter((s) => s.kind !== 'cellar' && s.flights).map((s) => `${s.flights![0]},${s.flights![1]}`));
     for (const b of info.record.bays) {
       if (b.at[2] !== 0) continue;

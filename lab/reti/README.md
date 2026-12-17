@@ -82,7 +82,7 @@ I 16 vani chiusi sono dei tasselli e ci sono in ogni seme: in `orichalcum` una s
 liberi sopra il selciato), in `neapolis` gli archi dei portici più stretti di una persona (0,70 caselle) e tre cortili senza ingresso che la
 ricucitura non apre. Farli ripartire dal seme seguente portava i blocchi a 36-40 s, oltre `COMPLEX_TIME`.
 
-## I vani chiusi dai tasselli (T710, ADR-0387)
+## I vani chiusi dai tasselli (T710, ADR-0388)
 
 `lab/scripts/vani-chiusi.ts` rifà ogni complesso di un universo sul disco al suo seme e ad altri (`--semi 3`), dice i vani aperti che il
 collaudo trova chiusi a una persona del mondo coi tasselli attorno e le colonne di voxel sopra (`--mappa` i piedi attorno, `--intera` tutto il
@@ -108,4 +108,4 @@ ricerca a piedi con la collisione del mondo (`bodyFree`, `floorAt`, passi di 1/1
 (−8, 61). Prima il viandante (0,22) esce; una persona (0,35) esce solo coi centri allineati al voxel, coi centri a mezzo voxel (come il
 cammino del collaudo) resta nel cortile (989 punti); dopo esce in tutti e due i modi, e dal portico del lotto del centro (−29, 27) arriva
 fuori dal lotto. In `orichalcum` la bocca della strada di bordo del blocco (−14, −32) è la stessa prima e dopo: il viandante scende fino
-alle fogne (−1,1), una persona si ferma all'inizio delle rampe (vedi ADR-0387, conseguenze).
+alle fogne (−1,1), una persona si ferma all'inizio delle rampe (vedi ADR-0388, conseguenze).
