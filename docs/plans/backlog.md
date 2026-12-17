@@ -9306,3 +9306,23 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì, il luogo −5,−5 delle colline prima e dopo, schermate nel banco del task.
 - Quando è fatto: nessun luogo misurato diviso senza passaggio; commit su `task/T752`.
 - Dipende da: T751
+
+### T753 · Il base dopo T751 e T723: kernel 0.14.8 — `da fare`
+- Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
+- Step: —
+- Contesto: `T751` (correzione del base) e `T723` (C1, la planimetria a programmi, ADR-0386 rinumerato all'integrazione da ADR-0385) sono entrati nel base `3d` entrambi con `KERNEL_VERSION` 0.14.7: due cambi del kernel, una sola salita di `Z`. `dossier T723`.
+- Cosa fare: kernel a 0.14.8 in `src/kernel/version.ts`, `package.json` e `universe/universe.json`; in ADR-0386 la versione detta diventa 0.14.8; controllare che nel testo di T723 (`strutture-modulari.md`, `comandi.md`, glossario, studio, codice) non resti «ADR-0385» per la planimetria (ora ADR-0386; ADR-0385 è `--rigenera idrografia`).
+- Test: suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`), in particolare `tests/documenti.test.ts` e `tests/planimetria.test.ts`.
+- Browser: no.
+- Quando è fatto: commit su `task/T753`; suite e typecheck verdi.
+- Dipende da: —
+
+### T754 · In multigiocatore il client non riceve `premises` dei set: complessi diversi dal server — `da fare`
+- Pipeline: claude · sforzo high · stima 5% · approvato · priorità 15
+- Step: 44
+- Contesto: trovato da `T723` e non corretto: `COMPLEX_FIELDS` (`src/session/files.ts`) non nomina `premises` del modulo del set, quindi in un mondo di molti (es. `aurora`) il client tessera i complessi senza le quote dei piani (`premises.storeyShares`, ADR-0365) e li disegna diversi dal server. Letto nei file, non provato. Regola 8f: un campo esce solo se nominato. → `strutture-modulari.md`, `multigiocatore.md`.
+- Cosa fare: verificare con un test che il client e il server tesserano lo stesso complesso dallo stesso set; se differiscono, nominare in `COMPLEX_FIELDS` solo i campi di `premises` che servono al disegno (non quelli che non devono uscire), con test in `tests/` e controllo della suite di sicurezza; valutare anche `units`/`plans` di T723 per quando C2 li userà.
+- Test: test nuovo client contro server sullo stesso set; suite intera e typecheck coi turni.
+- Browser: sì se il test non basta: due schede su una copia di `aurora`, lo stesso complesso a schermo.
+- Quando è fatto: client e server danno gli stessi voxel del complesso; esito con «sicurezza: …»; commit su `task/T754`.
+- Dipende da: T753
