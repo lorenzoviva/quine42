@@ -9318,7 +9318,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: —
 - Esito: kernel 0.14.8 (`version.ts`, `package.json`, `universe/universe.json`), ADR-0386 aggiornato sulla versione; corretto in `AGENTS.md` (riga 201, indice delle strutture modulari) il rimando della planimetria da ADR-0385 ad ADR-0386; altrove nei testi di T723 i rimandi erano già giusti; suite intera (455 file, 5522 test, 1 saltato) e typecheck verdi coi turni; sicurezza: nessuna superficie nuova.
 
-### T754 · In multigiocatore il client non riceve `premises` dei set: complessi diversi dal server — `da fare`
+### T754 · In multigiocatore il client non riceve `premises` dei set: complessi diversi dal server — `fatto` (`f862e2a4`)
 - Pipeline: claude · sforzo high · stima 5% · approvato · priorità 15
 - Step: 44
 - Contesto: trovato da `T723` e non corretto: `COMPLEX_FIELDS` (`src/session/files.ts`) non nomina `premises` del modulo del set, quindi in un mondo di molti (es. `aurora`) il client tessera i complessi senza le quote dei piani (`premises.storeyShares`, ADR-0365) e li disegna diversi dal server. Letto nei file, non provato. Regola 8f: un campo esce solo se nominato. → `strutture-modulari.md`, `multigiocatore.md`.
@@ -9327,3 +9327,4 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì se il test non basta: due schede su una copia di `aurora`, lo stesso complesso a schermo.
 - Quando è fatto: client e server danno gli stessi voxel del complesso; esito con «sicurezza: …»; commit su `task/T754`.
 - Dipende da: T753
+- Esito: `PREMISE_FIELDS` in `src/session/files.ts`: ai client esce delle premesse del modulo del set solo `storeyShares` (letta dalla tessitura), mentre le altre premesse, `underPremises`, `units` e `plans` restano a casa (solo le prove; per C2 andranno nominati i campi e i programmi `plans/` che la tessitura leggerà, segnato in `strutture-modulari.md`); test nuovo `tests/complessi-client.test.ts` (fallisce senza la correzione: client e server danno voxel diversi sul lotto di aurora; con la correzione voxel e piani uguali ai semi 1 e 2, manifest del client valido); suite intera (456 file, 5524 test, 1 saltato) e typecheck verdi coi turni; nessun cambio al kernel, versione invariata; sicurezza: nessuna superficie nuova (un campo di solo aspetto aggiunto all'elenco di `playerFiles`, regola 8f rispettata, le premesse delle prove restano a casa).

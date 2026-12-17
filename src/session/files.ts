@@ -34,6 +34,12 @@ const MANIFEST_FIELDS = ['id', 'name', 'kind', 'version', 'description', 'order'
 // The set of the underground too (T612, ADR-0314: `under`, its programs in `under/`; the massings' programs of the underground are in
 // `massings/`): the client weaves the underground of the complexes it draws, and walks into it.
 const COMPLEX_FIELDS = ['bricks', 'massings', 'typologies', 'quarters', 'under'];
+/**
+ * What a client reads of the universe's premises of a module of complexes (T754): the shares of the storeys (`storeyShares`, ADR-0365), which
+ * the weaving reads (`storeySharesFor`): without them a client's complexes would not be the server's. The other premises are the bounds the
+ * Council's proofs measure, and `underPremises`, `units` and `plans` (ADR-0386) are read only by the proofs too: they stay home.
+ */
+const PREMISE_FIELDS = ['storeyShares'];
 const COMPLEX_PROGRAM = /^modules\/[^/]+\/(?:bricks|massings|under)\/[a-z0-9][a-z0-9-]{0,39}\.xml$/;
 /** What a client reads of a vehicle (T442): what it moves on and how fast; the client stands on its deck, carries it on and makes its menu with it. */
 const VEHICLE_FIELDS = ['medium', 'speed', 'accel', 'turn', 'draught'];
@@ -102,7 +108,13 @@ function manifestShown(m: Fields, logic: boolean): Fields {
     ['vehicle', m.vehicle === undefined ? undefined : only(m.vehicle, VEHICLE_FIELDS)],
     ['ladder', m.ladder === true ? true : m.ladder === undefined ? undefined : only(m.ladder, LADDER_FIELDS)],
   ];
-  return { ...only(m, MANIFEST_FIELDS), ...(own ? only(m, OWN_FIELDS) : {}), ...(m.kind === 'data' && m.bricks !== undefined ? only(m, COMPLEX_FIELDS) : {}), ...Object.fromEntries(parts.filter(([, v]) => v !== undefined)) };
+  return { ...only(m, MANIFEST_FIELDS), ...(own ? only(m, OWN_FIELDS) : {}), ...(m.kind === 'data' && m.bricks !== undefined ? complexShown(m) : {}), ...Object.fromEntries(parts.filter(([, v]) => v !== undefined)) };
+}
+
+/** What a client reads of a module of complexes: the named fields, and of the premises only those the weaving reads (none, nothing). */
+function complexShown(m: Fields): Fields {
+  const premises = only(m.premises, PREMISE_FIELDS);
+  return { ...only(m, COMPLEX_FIELDS), ...(Object.keys(premises).length ? { premises } : {}) };
 }
 
 /** The settings a client reads, with these fields of `ai` if any. A file that cannot be read says nothing. */
