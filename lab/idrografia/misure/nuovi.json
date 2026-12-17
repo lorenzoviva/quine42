@@ -180,14 +180,12 @@
     "withWater": 56,
     "crossedByRiver": 29,
     "partedBySwimming": 27,
-    "partedWithBuildingsOnTwoSides": 1,
-    "partedBuiltAt": [
-     [
-      -5,
-      -5
-     ]
-    ],
-    "partedWhereARiverRuns": 26
+    "partedWithBuildingsOnTwoSides": 0,
+    "partedBuiltAt": [],
+    "partedWhereARiverRuns": 26,
+    "inhabited": 10,
+    "inhabitedParted": [],
+    "emptyWithGatesParted": 30
    },
    "frontier": {
     "tiles": 209,
@@ -432,7 +430,10 @@
     "partedBySwimming": 18,
     "partedWithBuildingsOnTwoSides": 0,
     "partedBuiltAt": [],
-    "partedWhereARiverRuns": 10
+    "partedWhereARiverRuns": 10,
+    "inhabited": 16,
+    "inhabitedParted": [],
+    "emptyWithGatesParted": 16
    },
    "frontier": {
     "tiles": 213,
@@ -645,7 +646,10 @@
     "partedBySwimming": 2,
     "partedWithBuildingsOnTwoSides": 0,
     "partedBuiltAt": [],
-    "partedWhereARiverRuns": 2
+    "partedWhereARiverRuns": 2,
+    "inhabited": 0,
+    "inhabitedParted": [],
+    "emptyWithGatesParted": 2
    },
    "frontier": {
     "tiles": 788,

@@ -248,7 +248,9 @@ riserva in atlante e grafo. **Un universo nato prima** non lo dice e non lo dir�
   **Le misure** su un universo nuovo per natura (`lab/scripts/idrografia-nuovi.ts`: la generazione differita coi modelli locali,
   seme 1337, 121 luoghi; `idrografia.ts --oggi`, che nei luoghi col segno legge l'acqua dall'idrografia e dice dove va ogni pezzo di
   fiume): i numeri sono nel § 8.4 dello [studio](../design/idrografia.md#84-le-misure-degli-universi-nuovi-i8) e in
-  `lab/idrografia/misure/nuovi.txt`.
+  `lab/idrografia/misure/nuovi.txt`. Da T752 la misura conta come case solo lotti, porte e pavimenti (un muro a secco delle Rovine non è
+  una casa) e rifà il collaudo di `Kernel.crossed` su ogni luogo abitato: nessuno ha i varchi e le porte che i piedi non uniscono; un luogo
+  vuoto diviso resta unito a nuoto, come la regola 10 dice (`tests/idrografia-luogo-diviso.test.ts`, il luogo −5,−5 delle colline).
 - **Che cosa non c'è ancora**: i ponti e le reti (I7). Un foglio su cui un luogo è posato non si rifà più. La
   valle è un gradino solo, la riva di un lago di pianura è a scalini. Un lago largo quanto `lakeArea` su un fondo del tutto piatto si
   prosciuga invece di restringersi. Il globo di un pianeta non mostra i fiumi. Il primo foglio ferma il mondo una volta (0,3 s nelle
