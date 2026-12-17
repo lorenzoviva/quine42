@@ -309,8 +309,8 @@ export interface Ward {
   cy: number;
 }
 
-/** The point of a cell of the lattice: the cell's corner moved by the seed within the cell. */
-function wardPoint(seed: number, i: number, j: number): Ward {
+/** The point of a cell of the lattice: the cell's corner moved by the seed within the cell. The ward of that cell is around it (`wardOf`). */
+export function wardPoint(seed: number, i: number, j: number): Ward {
   const h = hash32(seed, i, j, WARD_SALTS.point);
   return { i, j, cx: i * WARD_SPACING + (h % WARD_SPACING), cy: j * WARD_SPACING + ((h >>> 8) % WARD_SPACING) };
 }

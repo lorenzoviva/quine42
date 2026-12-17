@@ -1,0 +1,1033 @@
+{
+ "far-west 1337": {
+  "seed": 1337,
+  "wards": 25,
+  "drowned": 3,
+  "kinds": {
+   "net.rail": {
+    "spans": 25,
+    "made": 6,
+    "why": {
+     "wet": 2,
+     "slope": 10,
+     "node": 6,
+     "water": 1
+    },
+    "tiles": 630,
+    "works": {
+     "level": 348,
+     "embankment": 105,
+     "cutting": 49,
+     "tunnel": 68,
+     "viaduct": 24,
+     "bridge": 36
+    },
+    "curves": 8,
+    "ends": 12,
+    "borders": 35
+   },
+   "net.road": {
+    "spans": 50,
+    "made": 21,
+    "why": {
+     "slope": 8,
+     "taken": 1,
+     "water": 3,
+     "node": 10,
+     "wet": 4,
+     "viaduct": 2,
+     "tunnel": 1
+    },
+    "tiles": 2340,
+    "works": {
+     "level": 1499,
+     "embankment": 352,
+     "cutting": 130,
+     "bridge": 144,
+     "viaduct": 135,
+     "tunnel": 80
+    },
+    "curves": 0,
+    "ends": 35,
+    "borders": 130
+   },
+   "net.street": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "slope": 167,
+     "tunnel": 5,
+     "isolated": 27,
+     "bridge": 24,
+     "viaduct": 4,
+     "water": 4
+    },
+    "tiles": 2592,
+    "works": {
+     "level": 1911,
+     "cutting": 154,
+     "embankment": 314,
+     "bridge": 213
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 144
+   },
+   "net.ring": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "isolated": 23
+    },
+    "tiles": 180,
+    "works": {
+     "level": 131,
+     "bridge": 14,
+     "embankment": 23,
+     "cutting": 12
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 10
+   },
+   "net.sewer": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "slope": 186,
+     "isolated": 34
+    },
+    "tiles": 3906,
+    "works": {
+     "buried": 3906
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 217
+   },
+   "net.tubes": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 6498,
+    "works": {
+     "aerial": 6498
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 361
+   }
+  },
+  "same": true,
+  "edges": {
+   "held": 17482,
+   "broken": 0
+  },
+  "unjoined": 0,
+  "unwalked": 0,
+  "places": 2338,
+  "cold": 42533.3282,
+  "warm": 469.247199999998
+ },
+ "far-west 2024": {
+  "seed": 2024,
+  "wards": 25,
+  "drowned": 8,
+  "kinds": {
+   "net.rail": {
+    "spans": 25,
+    "made": 4,
+    "why": {
+     "node": 9,
+     "slope": 5,
+     "water": 1,
+     "wet": 6
+    },
+    "tiles": 540,
+    "works": {
+     "level": 227,
+     "embankment": 85,
+     "viaduct": 97,
+     "bridge": 52,
+     "cutting": 50,
+     "tunnel": 29
+    },
+    "curves": 7,
+    "ends": 13,
+    "borders": 30
+   },
+   "net.road": {
+    "spans": 50,
+    "made": 14,
+    "why": {
+     "node": 23,
+     "taken": 1,
+     "slope": 5,
+     "water": 1,
+     "wet": 6
+    },
+    "tiles": 1710,
+    "works": {
+     "tunnel": 119,
+     "cutting": 244,
+     "level": 974,
+     "embankment": 198,
+     "viaduct": 53,
+     "bridge": 122
+    },
+    "curves": 0,
+    "ends": 32,
+    "borders": 95
+   },
+   "net.street": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "slope": 73,
+     "bridge": 23,
+     "isolated": 15,
+     "viaduct": 5,
+     "water": 4,
+     "tunnel": 1
+    },
+    "tiles": 1170,
+    "works": {
+     "bridge": 98,
+     "embankment": 142,
+     "level": 854,
+     "cutting": 76
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 65
+   },
+   "net.ring": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "isolated": 11
+    },
+    "tiles": 126,
+    "works": {
+     "embankment": 11,
+     "bridge": 64,
+     "level": 47,
+     "cutting": 4
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 7
+   },
+   "net.sewer": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "slope": 95,
+     "isolated": 28
+    },
+    "tiles": 1854,
+    "works": {
+     "buried": 1854
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 103
+   },
+   "net.tubes": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 5202,
+    "works": {
+     "aerial": 5202
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 289
+   }
+  },
+  "same": true,
+  "edges": {
+   "held": 11850,
+   "broken": 0
+  },
+  "unjoined": 0,
+  "unwalked": 0,
+  "places": 2406,
+  "cold": 43477.409700000004,
+  "warm": 424.81600000000617
+ },
+ "far-west 7": {
+  "seed": 7,
+  "wards": 25,
+  "drowned": 4,
+  "kinds": {
+   "net.rail": {
+    "spans": 20,
+    "made": 2,
+    "why": {
+     "wet": 4,
+     "node": 6,
+     "slope": 8
+    },
+    "tiles": 702,
+    "works": {
+     "level": 221,
+     "cutting": 75,
+     "embankment": 168,
+     "tunnel": 116,
+     "viaduct": 115,
+     "bridge": 7
+    },
+    "curves": 12,
+    "ends": 12,
+    "borders": 39
+   },
+   "net.road": {
+    "spans": 50,
+    "made": 20,
+    "why": {
+     "slope": 7,
+     "node": 13,
+     "water": 4,
+     "wet": 3,
+     "viaduct": 2,
+     "taken": 1
+    },
+    "tiles": 2394,
+    "works": {
+     "viaduct": 204,
+     "embankment": 341,
+     "level": 1448,
+     "bridge": 90,
+     "cutting": 158,
+     "tunnel": 153
+    },
+    "curves": 0,
+    "ends": 35,
+    "borders": 133
+   },
+   "net.street": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "slope": 128,
+     "viaduct": 2,
+     "water": 3,
+     "bridge": 17,
+     "isolated": 15,
+     "tunnel": 2
+    },
+    "tiles": 1188,
+    "works": {
+     "level": 819,
+     "embankment": 204,
+     "bridge": 72,
+     "cutting": 93
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 66
+   },
+   "net.ring": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "isolated": 6
+    },
+    "tiles": 162,
+    "works": {
+     "level": 96,
+     "embankment": 50,
+     "cutting": 13,
+     "bridge": 3
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 9
+   },
+   "net.sewer": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "slope": 160,
+     "isolated": 24
+    },
+    "tiles": 2142,
+    "works": {
+     "buried": 2142
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 119
+   },
+   "net.tubes": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 5274,
+    "works": {
+     "aerial": 5274
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 293
+   }
+  },
+  "same": true,
+  "edges": {
+   "held": 13200,
+   "broken": 0
+  },
+  "unjoined": 0,
+  "unwalked": 0,
+  "places": 2502,
+  "cold": 46170.20940000001,
+  "warm": 2589.0964999999997
+ },
+ "far-west 42": {
+  "seed": 42,
+  "wards": 25,
+  "drowned": 2,
+  "kinds": {
+   "net.rail": {
+    "spans": 30,
+    "made": 6,
+    "why": {
+     "water": 2,
+     "slope": 14,
+     "node": 6,
+     "junction": 1,
+     "wet": 1
+    },
+    "tiles": 900,
+    "works": {
+     "level": 229,
+     "embankment": 152,
+     "bridge": 36,
+     "cutting": 121,
+     "tunnel": 301,
+     "viaduct": 61
+    },
+    "curves": 10,
+    "ends": 13,
+    "borders": 50
+   },
+   "net.road": {
+    "spans": 50,
+    "made": 15,
+    "why": {
+     "taken": 4,
+     "water": 7,
+     "slope": 9,
+     "node": 8,
+     "wet": 2,
+     "viaduct": 5
+    },
+    "tiles": 2196,
+    "works": {
+     "level": 1224,
+     "embankment": 390,
+     "bridge": 124,
+     "cutting": 327,
+     "tunnel": 87,
+     "viaduct": 44
+    },
+    "curves": 0,
+    "ends": 45,
+    "borders": 122
+   },
+   "net.street": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "slope": 208,
+     "bridge": 7,
+     "isolated": 32,
+     "water": 6,
+     "tunnel": 5,
+     "viaduct": 3
+    },
+    "tiles": 1980,
+    "works": {
+     "level": 1460,
+     "embankment": 183,
+     "bridge": 103,
+     "cutting": 234
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 110
+   },
+   "net.ring": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "isolated": 20
+    },
+    "tiles": 126,
+    "works": {
+     "bridge": 5,
+     "level": 77,
+     "cutting": 12,
+     "embankment": 32
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 7
+   },
+   "net.sewer": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "slope": 241,
+     "isolated": 43
+    },
+    "tiles": 2556,
+    "works": {
+     "buried": 2556
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 142
+   },
+   "net.tubes": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 5850,
+    "works": {
+     "aerial": 5850
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 325
+   }
+  },
+  "same": true,
+  "edges": {
+   "held": 14930,
+   "broken": 0
+  },
+  "unjoined": 0,
+  "unwalked": 0,
+  "places": 2317,
+  "cold": 43561.6286,
+  "warm": 449.8006500000047
+ },
+ "far-west 99": {
+  "seed": 99,
+  "wards": 25,
+  "drowned": 4,
+  "kinds": {
+   "net.rail": {
+    "spans": 25,
+    "made": 6,
+    "why": {
+     "node": 7,
+     "junction": 4,
+     "water": 2,
+     "slope": 6
+    },
+    "tiles": 1152,
+    "works": {
+     "embankment": 226,
+     "level": 679,
+     "cutting": 89,
+     "viaduct": 55,
+     "bridge": 72,
+     "tunnel": 31
+    },
+    "curves": 21,
+    "ends": 17,
+    "borders": 64
+   },
+   "net.road": {
+    "spans": 50,
+    "made": 28,
+    "why": {
+     "node": 9,
+     "wet": 2,
+     "slope": 4,
+     "junction": 4,
+     "water": 2,
+     "viaduct": 1
+    },
+    "tiles": 3186,
+    "works": {
+     "embankment": 392,
+     "level": 2094,
+     "cutting": 237,
+     "viaduct": 33,
+     "bridge": 204,
+     "tunnel": 226
+    },
+    "curves": 0,
+    "ends": 34,
+    "borders": 177
+   },
+   "net.street": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "slope": 126,
+     "isolated": 18,
+     "tunnel": 3,
+     "bridge": 25,
+     "water": 1,
+     "viaduct": 2
+    },
+    "tiles": 3114,
+    "works": {
+     "embankment": 384,
+     "level": 2314,
+     "bridge": 228,
+     "cutting": 188
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 173
+   },
+   "net.ring": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "isolated": 5
+    },
+    "tiles": 108,
+    "works": {
+     "bridge": 64,
+     "level": 30,
+     "cutting": 3,
+     "embankment": 11
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 6
+   },
+   "net.sewer": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "slope": 147,
+     "isolated": 31
+    },
+    "tiles": 4626,
+    "works": {
+     "buried": 4626
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 257
+   },
+   "net.tubes": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 6030,
+    "works": {
+     "aerial": 6030
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 335
+   }
+  },
+  "same": true,
+  "edges": {
+   "held": 19278,
+   "broken": 0
+  },
+  "unjoined": 0,
+  "unwalked": 0,
+  "places": 2433,
+  "cold": 45165.6029,
+  "warm": 476.847849999991
+ },
+ "far-west 123456": {
+  "seed": 123456,
+  "wards": 25,
+  "drowned": 6,
+  "kinds": {
+   "net.rail": {
+    "spans": 20,
+    "made": 3,
+    "why": {
+     "wet": 4,
+     "node": 5,
+     "water": 1,
+     "slope": 5,
+     "junction": 2
+    },
+    "tiles": 360,
+    "works": {
+     "level": 35,
+     "embankment": 56,
+     "viaduct": 139,
+     "bridge": 34,
+     "cutting": 20,
+     "tunnel": 76
+    },
+    "curves": 4,
+    "ends": 7,
+    "borders": 20
+   },
+   "net.road": {
+    "spans": 50,
+    "made": 19,
+    "why": {
+     "slope": 1,
+     "node": 19,
+     "wet": 3,
+     "taken": 5,
+     "junction": 1,
+     "water": 1,
+     "viaduct": 1
+    },
+    "tiles": 1746,
+    "works": {
+     "level": 1187,
+     "embankment": 110,
+     "viaduct": 28,
+     "bridge": 78,
+     "cutting": 158,
+     "tunnel": 185
+    },
+    "curves": 0,
+    "ends": 29,
+    "borders": 97
+   },
+   "net.street": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "isolated": 7,
+     "slope": 104,
+     "bridge": 23,
+     "water": 2,
+     "tunnel": 2,
+     "viaduct": 2
+    },
+    "tiles": 2088,
+    "works": {
+     "level": 1521,
+     "cutting": 95,
+     "embankment": 268,
+     "bridge": 204
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 116
+   },
+   "net.ring": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "isolated": 5
+    },
+    "tiles": 72,
+    "works": {
+     "cutting": 21,
+     "level": 36,
+     "bridge": 1,
+     "embankment": 14
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 4
+   },
+   "net.sewer": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "isolated": 18,
+     "slope": 125
+    },
+    "tiles": 3222,
+    "works": {
+     "buried": 3222
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 179
+   },
+   "net.tubes": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 5292,
+    "works": {
+     "aerial": 5292
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 294
+   }
+  },
+  "same": true,
+  "edges": {
+   "held": 14189,
+   "broken": 0
+  },
+  "unjoined": 0,
+  "unwalked": 0,
+  "places": 2392,
+  "cold": 41916.00159999999,
+  "warm": 415.62049999999
+ },
+ "far-west 31415": {
+  "seed": 31415,
+  "wards": 25,
+  "drowned": 2,
+  "kinds": {
+   "net.rail": {
+    "spans": 25,
+    "made": 8,
+    "why": {
+     "node": 5,
+     "slope": 9,
+     "water": 2,
+     "wet": 1
+    },
+    "tiles": 1224,
+    "works": {
+     "level": 610,
+     "embankment": 222,
+     "cutting": 268,
+     "tunnel": 91,
+     "bridge": 33
+    },
+    "curves": 24,
+    "ends": 14,
+    "borders": 68
+   },
+   "net.road": {
+    "spans": 50,
+    "made": 26,
+    "why": {
+     "node": 9,
+     "wet": 4,
+     "water": 3,
+     "slope": 7,
+     "taken": 1
+    },
+    "tiles": 3114,
+    "works": {
+     "tunnel": 136,
+     "cutting": 307,
+     "level": 1866,
+     "embankment": 507,
+     "bridge": 184,
+     "viaduct": 114
+    },
+    "curves": 0,
+    "ends": 32,
+    "borders": 173
+   },
+   "net.street": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "isolated": 17,
+     "slope": 143,
+     "bridge": 22,
+     "water": 1,
+     "viaduct": 2,
+     "tunnel": 6
+    },
+    "tiles": 2556,
+    "works": {
+     "level": 1838,
+     "cutting": 202,
+     "embankment": 335,
+     "bridge": 181
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 142
+   },
+   "net.ring": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "isolated": 12
+    },
+    "tiles": 72,
+    "works": {
+     "embankment": 8,
+     "level": 44,
+     "cutting": 6,
+     "bridge": 14
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 4
+   },
+   "net.sewer": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "isolated": 37,
+     "slope": 169
+    },
+    "tiles": 3312,
+    "works": {
+     "buried": 3312
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 184
+   },
+   "net.tubes": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 6336,
+    "works": {
+     "aerial": 6336
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 352
+   }
+  },
+  "same": true,
+  "edges": {
+   "held": 17371,
+   "broken": 0
+  },
+  "unjoined": 0,
+  "unwalked": 0,
+  "places": 2420,
+  "cold": 46773.03620000003,
+  "warm": 461.7198999999964
+ },
+ "far-west 271828": {
+  "seed": 271828,
+  "wards": 25,
+  "drowned": 8,
+  "kinds": {
+   "net.rail": {
+    "spans": 25,
+    "made": 5,
+    "why": {
+     "node": 9,
+     "slope": 9,
+     "wet": 2
+    },
+    "tiles": 666,
+    "works": {
+     "level": 398,
+     "embankment": 99,
+     "bridge": 54,
+     "cutting": 84,
+     "tunnel": 5,
+     "viaduct": 26
+    },
+    "curves": 9,
+    "ends": 16,
+    "borders": 37
+   },
+   "net.road": {
+    "spans": 50,
+    "made": 13,
+    "why": {
+     "node": 20,
+     "slope": 7,
+     "wet": 3,
+     "taken": 3,
+     "water": 1,
+     "viaduct": 3
+    },
+    "tiles": 2088,
+    "works": {
+     "level": 1396,
+     "embankment": 234,
+     "bridge": 78,
+     "cutting": 235,
+     "viaduct": 90,
+     "tunnel": 55
+    },
+    "curves": 0,
+    "ends": 21,
+    "borders": 116
+   },
+   "net.street": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "slope": 83,
+     "isolated": 13,
+     "bridge": 10,
+     "water": 2,
+     "tunnel": 3,
+     "viaduct": 5
+    },
+    "tiles": 1602,
+    "works": {
+     "level": 1135,
+     "bridge": 133,
+     "embankment": 221,
+     "cutting": 113
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 89
+   },
+   "net.ring": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "isolated": 7
+    },
+    "tiles": 36,
+    "works": {
+     "bridge": 6,
+     "embankment": 10,
+     "level": 19,
+     "cutting": 1
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 2
+   },
+   "net.sewer": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "slope": 103,
+     "isolated": 17
+    },
+    "tiles": 2466,
+    "works": {
+     "buried": 2466
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 137
+   },
+   "net.tubes": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 5112,
+    "works": {
+     "aerial": 5112
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 284
+   }
+  },
+  "same": true,
+  "edges": {
+   "held": 12873,
+   "broken": 0
+  },
+  "unjoined": 0,
+  "unwalked": 0,
+  "places": 2381,
+  "cold": 45541.514800000004,
+  "warm": 1851.3191499999957
+ }
+}
