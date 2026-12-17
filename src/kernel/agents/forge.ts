@@ -49,6 +49,25 @@ export interface ForgeRequest {
   takeable?: boolean;
   /** What a vehicle of this world may move on (T487, `worldMedia`): the water and the land, the void only in a world of the void. */
   media?: VehicleMedium[];
+  /**
+   * A piece of furniture for the rooms the kernel asked for (T711, the director's `furniture`): its class, its role and its weight are the
+   * kernel's, it is never a vehicle and has no rule of appearance in the places (the rooms' rules put it, not the composer).
+   */
+  piece?: ForgePiece;
+}
+
+/** What the kernel decides of a piece of furniture it asks the Forge for (T711). */
+export interface ForgePiece {
+  class: string;
+  role: string;
+  weight: number;
+}
+
+/** A forged manifest as a piece of furniture for the rooms (T711): the kernel's class, role and weight, no vehicle, no rule of appearance. */
+export function pieceManifest(m: Manifest, piece: ForgePiece | undefined): Manifest {
+  if (!piece || m.kind !== 'entity') return m;
+  const { spawn: _spawn, vehicle: _vehicle, ...rest } = m;
+  return { ...rest, appearance: { ...m.appearance!, class: piece.class }, role: piece.role, weight: piece.weight };
 }
 
 /**
@@ -423,6 +442,7 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
         req.existingNames?.length ? `They exist already (no doubles, neither of name nor of role): ${req.existingNames.slice(0, 80).join(', ')}.` : '',
         'For an object: in "actions" 1-4 concrete things one can do with it (open, sit down, draw water, sleep, light, pray…), with "requires" if a tool is needed; if it is a piece of furniture that holds things, "container" with capacity and loot table (in Italian: cucina, cassa, bottega, comune, contadino); "takeable" true if a wanderer could lift it and set it down elsewhere (a cupboard, a chest, a stool), false if it is fixed or built in place (a well, an oven, a statue).',
         `For an object a wanderer rides and steers (a boat, a barge, a raft, a cart, a wagon, a sledge${(req.media ?? []).includes('void') ? ', a capsule' : ''}): "vehicle" says what it moves on, and it is really ridden: a deck one stands on, a helm one steers by. "vehicle": "none" for everything else, and for what only looks like one: then say it in the name (a wreck, a model, a boat hauled out for good).`,
+        req.piece ? `It is a piece of furniture one puts in a room of a house (class "${req.piece.class}", "vehicle": "none"): of this world's age, materials and craftsmen; its name begins with what it is.` : '',
         req.takeable !== undefined ? `Who asked for it decided: ${req.takeable ? 'a wanderer can lift it and set it down elsewhere ("takeable": true)' : 'it stays where it is built ("takeable": false)'}.` : '',
         'For an item list in "controls" at most two entries: "use" = effect on whoever uses it, or consumption (eat, drink, read, light); "action" = effect on what the wanderer has in front of them (cut, hit, open, dig).',
         'Do not create modules for elements of the terrain (paths, rivers, bridges, walls, meadows): those are the Cartographer\'s map. Create concrete things that stand on the terrain.',
@@ -541,7 +561,7 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
 
   // The kernel's validator has the last word; its errors go back to the Engineer.
   const id = moduleId(concept, req.existingIds);
-  let manifest = assembleManifest(id, concept, physics, code, req.paletteCodes, req.origin, req.media);
+  let manifest = pieceManifest(assembleManifest(id, concept, physics, code, req.paletteCodes, req.origin, req.media), req.piece);
   for (let round = 0; ; round++) {
     const missing = requiredHooks(concept).filter((h) => !new RegExp(`function\\s+M\\.${h}\\b|M\\.${h}\\s*=\\s*function`).test(code.logic));
     const errors = [...validate(manifest, code.logic), ...missing.map((h) => `manca la funzione M.${h}`)];
@@ -550,7 +570,7 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
     if (round >= 2) throw new ForgeRejected(`modulo non valido: ${errors.join('; ')}`, 'engineer');
     code = await askCode(concept, physics, errors.join('; '));
     c.say('engineer', 'corregge', 'logic.lua corretto');
-    manifest = assembleManifest(id, concept, physics, code, req.paletteCodes, req.origin, req.media);
+    manifest = pieceManifest(assembleManifest(id, concept, physics, code, req.paletteCodes, req.origin, req.media), req.piece);
   }
 
   return { id, manifest, logic: code.logic, concept, summary: `${concept.type === 'npc' ? 'Nuovo abitante' : concept.type === 'item' ? 'Nuovo strumento' : manifest.vehicle ? 'Nuovo mezzo' : 'Nuovo oggetto'} «${concept.name}» (${id})${manifest.takeable ? ', si può spostare' : ''}${manifest.vehicle ? `, si guida (${MEDIUM_SAID[manifest.vehicle.medium as VehicleMedium]})` : ''}` };

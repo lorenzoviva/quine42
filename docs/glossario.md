@@ -718,6 +718,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `parco veicoli`, `flotta` (un mondo non ha una flotta: ha i mezzi del suo tempo), `mezzi d'epoca`
 - **Fermo**: niente su disco né sul filo: le chiavi (`scooter`, `cart`…) solo nelle mancanze della libreria.
 
+### Mobili per funzione
+- **Inglese**: `FURNITURE_KINDS`, `FurnitureKind`, `wantedFurniture`, `furnitureLacking`, `ESSENTIAL_FURNITURE`, `FURNITURE_PIECE`, `ForgePiece`, `growFurniture`, `completeUseRules`, il genere `furniture` della libreria
+- **Definizione**: le cose che una stanza di una funzione chiede (il tavolo, la sedia, il letto, l'armadio, il fornello, la credenza; in un mondo di complessi anche il bancone e lo scaffale), lette nei nomi dei mobili della libreria. Quelle che la libreria non ha le chiede l'arricchimento: la Fucina forgia il mobile nel tempo del mondo, lo Scultore (il Mobiliere) il suo modello; le regole del kernel per funzione, e quelle dello Scenografo completate con ciò che una funzione deve avere, lo mettono nelle stanze appena c'è (T711, ADR-0388).
+- **Dove vive**: `src/kernel/furniture.ts`, `src/kernel/complexinterior.ts`, `src/kernel/library.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: `arredamento` per il genere (è ciò che le regole fanno), `mobilio`
+- **Fermo**: `role: "furniture"` nei manifest dei mobili forgiati; le chiavi (`table`, `chair`…) solo nelle mancanze della libreria e nei passi del generatore (`libreria:furniture:table`).
+
 ### Ormeggio
 - **Inglese**: `berths`, `atBerth`, `leaveBerth`, `placeVehicle`, `vehicleSpot`, `parkingGround`, `MAX_PARKED`, `parkedCount`
 - **Definizione**: il posto dove il piano di un luogo ha messo un veicolo (sull'acqua che lo porta, vicino a una riva; su terra parcheggiato lungo la strada contro il marciapiede, mai sopra un altro né dove taglia la via, T678). Finché nessuno lo muove il veicolo è del suo luogo: non si salva, se ne va col luogo e torna con lui; mosso, lascia l'ormeggio ed è di nessun luogo (T487, ADR-0244). I veicoli all'ormeggio hanno un tetto loro, `MAX_PARKED` (ADR-0364).

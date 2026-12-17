@@ -15,6 +15,7 @@ import { BAY, STOREY } from './bricks';
 import type { RoomUse } from './brickfabric';
 import { complexStoreyAt, furnishingRooms, roomUseAt, type ComplexInfo } from './complex';
 import { furnishable, furnishWithRulesSteps, interiorPieces, INTERIOR_LIMITS, nearestLetter, type InteriorData, type InteriorRule, type InteriorSpec, type RoomsOf } from './furnish';
+import { BED_WORDS, CHAIR_WORDS, CUPBOARD_WORDS, ESSENTIAL_FURNITURE, furnitureKind, isKind, SOFA_WORDS, STOVE_WORDS, TABLE_WORDS, WARDROBE_WORDS } from './furniture';
 import { interiorPlan, type Furnished } from './interior';
 import { drain, type Steps } from './steps';
 
@@ -208,11 +209,11 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
 const BARRELS = /\b(botte|botti|barile|barili|barrel|cask)\b/;
 
 const SEED_ROOMS: ReadonlyArray<{ use: RoomUse; words: readonly RegExp[]; count: number }> = [
-  { use: 'bedroom', words: [/\b(lett[oi]|bed|branda|giaciglio|culla)/, /\b(armad|wardrobe|cassettone|comò|cassapanca|baule|chest)/], count: 2 },
+  { use: 'bedroom', words: [BED_WORDS, WARDROBE_WORDS], count: 2 },
   { use: 'hotel-room', words: [/\b(lett[oi]|bed|branda)/, /\b(armad|wardrobe|cassettone|comò)/], count: 2 },
-  { use: 'kitchen', words: [/\b(forn[oi]|stove|oven|fornell|focolare|camino)/, /\b(credenz|madia|cupboard|dresser|dispensa)/, /\b(tavol|table)/], count: 3 },
-  { use: 'living', words: [/\b(credenz|madia|cupboard|dresser)/, /\b(divan|sofa|poltron|armchair)/, /\b(tavol|table|sedi[ae]|chair)/, /\b(armad|wardrobe)/], count: 3 },
-  { use: 'dining-hall', words: [/\b(tavol|table|pan(c|ch)[ae]|bench)/, /\b(credenz|madia|cupboard)/, /\b(banco|bancone|counter)\b/], count: 3 },
+  { use: 'kitchen', words: [STOVE_WORDS, CUPBOARD_WORDS, TABLE_WORDS, CHAIR_WORDS], count: 3 },
+  { use: 'living', words: [/\b(credenz|madia|cupboard|dresser)/, SOFA_WORDS, TABLE_WORDS, CHAIR_WORDS, /\b(armad|wardrobe)/], count: 3 },
+  { use: 'dining-hall', words: [/\b(tavol|table|desco|pan(c|ch)[ae]|bench)/, CHAIR_WORDS, /\b(credenz|madia|cupboard)/, /\b(banco|bancone|counter)\b/], count: 3 },
   { use: 'tavern', words: [/\b(bancone|banco|counter)\b/, BARRELS, /\b(tavol|table)/], count: 3 },
   { use: 'bar', words: [/\b(bancone|banco|counter)\b/, BARRELS, /\b(tavol|table)/], count: 2 },
   { use: 'saloon', words: [/\b(bancone|banco|counter)\b/, BARRELS, /\b(tavol|table)/], count: 3 },
@@ -241,10 +242,37 @@ export function complexSeedInterior(catalogue: readonly CataloguedPiece[]): Inte
     const byWord = room.words.map((w) => list.filter((p) => w.test(p.text)).map((p) => p.id));
     const furniture: string[] = [];
     for (let n = 0; byWord.some((ids) => n < ids.length); n++) for (const ids of byWord) if (n < ids.length && !furniture.includes(ids[n])) furniture.push(ids[n]);
-    if (furniture.length) rules.push({ use: room.use, furniture: furniture.slice(0, INTERIOR_LIMITS.furniture), count: room.count });
+    // One of each thing the function asks first (T711): a kitchen with its stove, cupboard, table and chair takes four, not three.
+    const kinds = byWord.filter((ids) => ids.length).length;
+    if (furniture.length) rules.push({ use: room.use, furniture: furniture.slice(0, INTERIOR_LIMITS.furniture), count: Math.min(INTERIOR_LIMITS.count, Math.max(room.count, kinds)) });
   }
   return rules.length ? { rules: rules.slice(0, INTERIOR_LIMITS.rules), author: COMPLEX_SEED_AUTHOR } : undefined;
 }
 
 /** Who the seed's interior of a complex says wrote it (T646): the kernel, never a model; the Scenografo replaces it. */
 export const COMPLEX_SEED_AUTHOR = 'kernel';
+
+/**
+ * The Scenografo's rules of a complex completed with what a function must have (T711, ADR-0388): a rule of a room's function (`use`, never the
+ * cellar) that names no piece of a kind `ESSENTIAL_FURNITURE` says for it (the table and the chair of a kitchen and of a living room, the bed of a
+ * bedroom) takes the library's first of that kind, after its own, within `INTERIOR_LIMITS.furniture`, and its count grows by one for each.
+ * The Scenografo chose among what the library had then: what the library has since (the director's `furniture`) enters without asking it
+ * again. A library without such a piece leaves the rules as they are (the same form, the same key).
+ */
+export function completeUseRules(rules: readonly InteriorRule[], catalogue: readonly CataloguedPiece[]): InteriorRule[] {
+  const name = new Map(catalogue.map((p) => [p.id, p.name]));
+  return rules.map((rule) => {
+    const essential = rule.use && rule.room !== 'cellar' ? ESSENTIAL_FURNITURE[rule.use] ?? [] : [];
+    let furniture = rule.furniture;
+    let count = rule.count;
+    for (const key of essential) {
+      const kind = furnitureKind(key);
+      if (!kind || furniture.length >= INTERIOR_LIMITS.furniture || furniture.some((id) => isKind(kind, { id, name: name.get(id) ?? id }))) continue;
+      const piece = catalogue.find((p) => isKind(kind, p));
+      if (!piece) continue;
+      furniture = [...furniture, piece.id];
+      count = Math.min(INTERIOR_LIMITS.count, count + 1);
+    }
+    return furniture === rule.furniture ? rule : { ...rule, furniture, count };
+  });
+}
