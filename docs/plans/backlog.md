@@ -9332,7 +9332,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: T753
 - Esito: `PREMISE_FIELDS` in `src/session/files.ts`: ai client esce delle premesse del modulo del set solo `storeyShares` (letta dalla tessitura), mentre le altre premesse, `underPremises`, `units` e `plans` restano a casa (solo le prove; per C2 andranno nominati i campi e i programmi `plans/` che la tessitura leggerà, segnato in `strutture-modulari.md`); test nuovo `tests/complessi-client.test.ts` (fallisce senza la correzione: client e server danno voxel diversi sul lotto di aurora; con la correzione voxel e piani uguali ai semi 1 e 2, manifest del client valido); suite intera (456 file, 5524 test, 1 saltato) e typecheck verdi coi turni; nessun cambio al kernel, versione invariata; sicurezza: nessuna superficie nuova (un campo di solo aspetto aggiunto all'elenco di `playerFiles`, regola 8f rispettata, le premesse delle prove restano a casa).
 
-### T755 · Kernel 0.14.10: T676d e T710 hanno preso tutti e due 0.14.9 — `da fare`
+### T755 · Kernel 0.14.10: T676d e T710 hanno preso tutti e due 0.14.9 — `fatto` (`48ebe6ef`)
 - Pipeline: claude · sforzo low · stima 2% · approvato · priorità 10
 - Step: 44
 - Contesto: `T676d` (ADR-0387, ripetizione nel compositore) e `T710` (ADR-0388, varchi a 14 voxel e `COMPLEX_VERSION` 12) sono stati integrati in parallelo e hanno portato entrambi il kernel a 0.14.9: due cambi diversi con lo stesso numero (ADR-0136). Nasce da T710: `dossier T710`.
@@ -9341,3 +9341,4 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: versione 0.14.10 ovunque uguale, test verdi; commit su `task/T755`.
 - Dipende da: —
+- Esito: kernel 0.14.10 in `version.ts`, `package.json`, `universe/universe.json` (`kernel`) e ADR-0388 con la sua riga nell'indice (0.14.9 resta a T676d/ADR-0387); nessun cambio di contratto né migrazione; typecheck verde; la suite intera ha dato 3 test falliti su 5544 per la versione di `universe.json`, che ho poi corretto: i tre file di test ora passano (69 test), la suite intera non l'ho rilanciata.
