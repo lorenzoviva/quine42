@@ -1,4 +1,4 @@
-# ADR-0387 — Le reti del mondo sui confini: il tipo di rete come modulo, il grafo puro, la sede di un confine, il profilo e le opere, le curve senza gomiti, l'appoggio `border` e `field`
+# ADR-0390 — Le reti del mondo sui confini: il tipo di rete come modulo, il grafo puro, la sede di un confine, il profilo e le opere, le curve senza gomiti, l'appoggio `border` e `field`
 
 Data: 2026-12-17 · Stato: accettato (task T729 del backlog, tappa C7 della catena delle scale) · Completa: ADR-0342 (l'IA scrive la
 libreria, il kernel compone il mondo), ADR-0345 (le contrade), ADR-0370 e ADR-0376 (il foglio idrografico e il corso nel luogo), ADR-0386 (il

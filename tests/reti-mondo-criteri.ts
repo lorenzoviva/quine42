@@ -1,4 +1,4 @@
-// T729 (ADR-0387): what the tests of the nets of the world share, and the maps of the laboratory with them (lab/scripts/reti-grafo.ts): the
+// T729 (ADR-0390): what the tests of the nets of the world share, and the maps of the laboratory with them (lab/scripts/reti-grafo.ts): the
 // kinds of net of reference (no universe has its own yet: who writes them comes with the Genesis of the nets), a district to stand in for the
 // layer that will say which wards are towns, and the criteria of the study (docs/design/reti-su-piu-blocchi.md § 10.1, point 2) checked from
 // outside the code that makes the seats: a world composed in more orders is the same world, every tile of a seat goes on beyond its border,

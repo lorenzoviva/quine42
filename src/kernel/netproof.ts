@@ -1,4 +1,4 @@
-// The proof of a kind of net (T729, C7 of the chain of docs/design/catena-delle-scale.md § 3.5; ADR-0387): whether a kind of net may come
+// The proof of a kind of net (T729, C7 of the chain of docs/design/catena-delle-scale.md § 3.5; ADR-0390): whether a kind of net may come
 // into its universe (rule 2). Its shape within the ceilings (`netErrors`), the program of its route as text, and then the kind **on the
 // ground**: its route traced on eight seeds and two reliefs (rolling hills with their waters, terraces with their cliffs: the kernel's own,
 // made of the seed alone, so the proof is the same on every machine and asks nothing of a world), every span and every border it lays

@@ -2725,7 +2725,7 @@ export class Kernel {
   }
 
   /**
-   * What the nets of the world read its ground through (T729, ADR-0387, `worldnet.ts`), on the home band: the level of a tile as the
+   * What the nets of the world read its ground through (T729, ADR-0390, `worldnet.ts`), on the home band: the level of a tile as the
    * relief has it (the surface of its water), and what the tile is in the draft of its place, with its waters laid: land, water (a seat
    * crosses it on a bridge), or where nothing is built (the void, what is neither walked nor swum). Pure functions of the world: neither
    * what is loaded nor the order of the questions enters an answer. Undefined where there is no ground to read (no generator, the bench, a

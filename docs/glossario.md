@@ -1088,7 +1088,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Rete del mondo
 - **Inglese**: `WorldNets`, `NetSource`, `netSource`, `netOrder`
-- **Definizione**: ciò che attraversa più luoghi (strade, rotaie, fogne, tubi), lo strato 3 della catena delle scale: **le reti stanno sui confini fra i luoghi, i lotti dentro i luoghi**. Un grafo deciso dal seme, dai tipi di rete e da ciò che la sorgente dice del suolo (il livello e l'acqua di una casella): nodi, tratte, linee, la sede di ogni confine. Puro: risponde uguale in ogni ordine di domande, e non scrive nessun luogo (T729, ADR-0387).
+- **Definizione**: ciò che attraversa più luoghi (strade, rotaie, fogne, tubi), lo strato 3 della catena delle scale: **le reti stanno sui confini fra i luoghi, i lotti dentro i luoghi**. Un grafo deciso dal seme, dai tipi di rete e da ciò che la sorgente dice del suolo (il livello e l'acqua di una casella): nodi, tratte, linee, la sede di ogni confine. Puro: risponde uguale in ogni ordine di domande, e non scrive nessun luogo (T729, ADR-0390).
 - **Dove vive**: `src/kernel/worldnet.ts`, `src/kernel/netseat.ts`, `src/kernel/netproof.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «rete» da sola (è la rete di un luogo, `Network`, la regola 10), «rete stradale», «grafo» da solo (è il grafo del mondo, `graph`), «demanio» fuori dai documenti di studio
 

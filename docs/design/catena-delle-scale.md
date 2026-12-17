@@ -29,7 +29,7 @@ run 4 (`neapolis`, `orichalcum`, `sidera`, `aurora`, `thalassa`, `astra`, clonat
 > tessuto; una parte alta troppo piccola è un ripostiglio dell'edificio (le abitazioni su due piani restano a C2).
 >
 > La tappa **C7** (il grafo, i confini e la primitiva di rete, puro) è fatta con `T729`
-> ([ADR-0387](../adr/0387-le-reti-del-mondo-sui-confini.md), i dettagli in [`reti-del-mondo.md`](../architettura/reti-del-mondo.md), le
+> ([ADR-0390](../adr/0390-le-reti-del-mondo-sui-confini.md), i dettagli in [`reti-del-mondo.md`](../architettura/reti-del-mondo.md), le
 > carte e le misure in [`lab/reti/`](../../lab/reti/README.md)). Rispetto a ciò che questo studio e quello di T679 proponevano (§ 6 qui,
 > §§ 5-6 lì): la sede nel codice è `seat` (`course` è già il corso dell'idrografia); il tracciato di una tratta non è solo «prima una fila
 > poi una colonna» ma anche ogni «Z» fra i due nodi, e una linea paga l'arrivo di traverso al nodo; le quote di due tratte che si incontrano

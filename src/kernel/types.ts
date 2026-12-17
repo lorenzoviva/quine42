@@ -460,7 +460,7 @@ export interface Manifest {
   /** The programs of the storeys (T723): each divides a storey of a building into units of `units`; a typology names them (`plan`). */
   plans?: import('./complexplan').StoreyPlanSpec[];
   /**
-   * A kind of net of the world (T729, ADR-0387; `src/kernel/worldnet.ts`), in a data module `net.<name>`: a road, a railway, a sewer, a
+   * A kind of net of the world (T729, ADR-0390; `src/kernel/worldnet.ts`), in a data module `net.<name>`: a road, a railway, a sewer, a
    * tube. Its level, its rank, its section with its strips, its slope, its radius, the works it builds, its route (one of the kernel's
    * three, or a program of the module in `routes/<name>.xml` on the sheet of the district), what it runs on (`support`).
    */

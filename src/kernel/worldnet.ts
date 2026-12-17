@@ -1,5 +1,5 @@
 // The networks of the world (T729, C7 of the chain of docs/design/catena-delle-scale.md §§ 6, 8.2; docs/design/reti-su-piu-blocchi.md
-// §§ 5-6; ADR-0387): the layer 3 of the chain of the scales, between the map of the world and its places. Roads, rails, sewers, tubes:
+// §§ 5-6; ADR-0390): the layer 3 of the chain of the scales, between the map of the world and its places. Roads, rails, sewers, tubes:
 // whatever crosses more than one place. Their principle is one: **the networks lie on the borders between the places, the lots inside the
 // places**. A border is the one thing two places agree on by construction, in whatever order they load.
 //

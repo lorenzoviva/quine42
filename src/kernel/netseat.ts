@@ -1,5 +1,5 @@
 // The seat of the nets on the tiles of a place (T729, C7 of the chain of docs/design/catena-delle-scale.md §§ 6.1, 6.5;
-// docs/design/reti-su-piu-blocchi.md § 5.4; ADR-0387): what the graph of the borders (`worldnet.ts`) and the courses of the field are on
+// docs/design/reti-su-piu-blocchi.md § 5.4; ADR-0390): what the graph of the borders (`worldnet.ts`) and the courses of the field are on
 // one place. A place asks for its four sides and its four corners and receives, whatever the net runs on (its **support**):
 //
 // - its **fronts**: where a seat meets each of its sides, the same for the two places of a side (a seat on the border lies along the whole

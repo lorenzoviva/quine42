@@ -5,7 +5,7 @@
 Lo strato **3** della catena delle scale, fra la carta del mondo e i suoi luoghi: ciò che attraversa più di un luogo (strade, rotaie,
 fogne, tubi). Gli studi sono [`design/reti-su-piu-blocchi.md`](../design/reti-su-piu-blocchi.md) (T679, §§ 5-6) e
 [`design/catena-delle-scale.md`](../design/catena-delle-scale.md) (T696, §§ 6, 8.2), la decisione
-[ADR-0387](../adr/0387-le-reti-del-mondo-sui-confini.md) (C7, T729). Qui c'è **il primo passo della tappa 2 della catena: il grafo, puro**.
+[ADR-0390](../adr/0390-le-reti-del-mondo-sui-confini.md) (C7, T729). Qui c'è **il primo passo della tappa 2 della catena: il grafo, puro**.
 Nessun luogo sa ancora delle reti e nessun universo ha i suoi tipi: chi posa le sedi nei luoghi (C8), chi scrive i tipi alla Genesi (C10),
 le opere come forme (C12), il sottosuolo (C13), i binari coi mezzi (C15) e i tracciati fuori griglia (C22) vengono dopo, su queste
 primitive.

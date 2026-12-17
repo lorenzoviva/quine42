@@ -249,7 +249,7 @@ riserva in atlante e grafo. **Un universo nato prima** non lo dice e non lo dir�
   seme 1337, 121 luoghi; `idrografia.ts --oggi`, che nei luoghi col segno legge l'acqua dall'idrografia e dice dove va ogni pezzo di
   fiume): i numeri sono nel § 8.4 dello [studio](../design/idrografia.md#84-le-misure-degli-universi-nuovi-i8) e in
   `lab/idrografia/misure/nuovi.txt`.
-- **Le reti del mondo leggono i fiumi come una rete del campo** (ADR-0387, [`reti-del-mondo.md`](reti-del-mondo.md)): `waterPart` dà i fronti
+- **Le reti del mondo leggono i fiumi come una rete del campo** (ADR-0390, [`reti-del-mondo.md`](reti-del-mondo.md)): `waterPart` dà i fronti
   d'acqua e i tratti di un luogo nel contratto di ogni rete (`NetFront`), `waterCrossings` i fronti che attraversano un confine, dove una
   sede passa su un ponte. È un dato del grafo: nessun luogo ha ancora una sede né un ponte.
 - **Che cosa non c'è ancora**: i ponti e le reti nei luoghi (C8, I7). Un foglio su cui un luogo è posato non si rifà più. La

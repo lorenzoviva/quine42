@@ -529,7 +529,7 @@ export class Validator {
       if (m.kind !== 'data') err('units e plans valgono solo in un modulo data');
       for (const e of planErrors(m)) err(e);
     }
-    // A kind of net of the world (T729, ADR-0387): only in a data module named `net.<name>`, its shape within the kernel's ceilings; what
+    // A kind of net of the world (T729, ADR-0390): only in a data module named `net.<name>`, its shape within the kernel's ceilings; what
     // its route does on the ground is the proof's (`proveNet`). The terrains its strips write are the palette's, where a strip says one.
     if (m.net !== undefined) {
       if (m.kind !== 'data') err('net vale solo in un modulo data');

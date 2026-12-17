@@ -1,4 +1,4 @@
-// T729 (ADR-0387), C7 of the chain of the scales: the nets of the world on the borders between its places, pure (src/kernel/worldnet.ts,
+// T729 (ADR-0390), C7 of the chain of the scales: the nets of the world on the borders between its places, pure (src/kernel/worldnet.ts,
 // netseat.ts, netproof.ts, districtsheet.ts). The kind of net as a module read without trusting it; the three routes of the kernel and the
 // route of a program on the sheet of the district; nodes, spans, lines; the seat of a border with the doubled sections; the curve of a
 // rail in a node; the profile within the slope and the works; the refusals; the two supports, with the hydrography read as a net of the

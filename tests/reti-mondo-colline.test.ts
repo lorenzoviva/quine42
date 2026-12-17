@@ -1,4 +1,4 @@
-// T729 (ADR-0387): the nets of the world on the rolling hills of the game, eight seeds (the criterion of docs/design/reti-su-piu-blocchi.md
+// T729 (ADR-0390): the nets of the world on the rolling hills of the game, eight seeds (the criterion of docs/design/reti-su-piu-blocchi.md
 // § 10.1, point 2, that lets the next task of the chain start): a world of nine by nine places composed in three orders is the same world,
 // every tile of a seat goes on beyond its border, a body walks every span from the node of a ward to the next, no railway turns at an
 // elbow. The ground is read through `Kernel.netSource`, as the game will read it; nothing of the universe changes. And on a world born with

@@ -1,4 +1,4 @@
-// T729 (ADR-0387): the nets of the world on the true relief of the frontier (the Far West: terraces, cliffs, massifs), eight seeds: the same
+// T729 (ADR-0390): the nets of the world on the true relief of the frontier (the Far West: terraces, cliffs, massifs), eight seeds: the same
 // criterion as on the hills (reti-mondo-colline.test.ts; docs/design/reti-su-piu-blocchi.md § 10.1, point 2). Here a span is refused more
 // often (the nodes of two wards on terraces too far apart for the slope of a railway), and what is refused is absent whole: never a seat
 // that ends against a cliff, never a step a body does not walk.

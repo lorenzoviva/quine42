@@ -1,4 +1,4 @@
-// T729 (ADR-0387): the graph of the nets of the world (src/kernel/worldnet.ts) on the reliefs the game has, offline, without calls, writing
+// T729 (ADR-0390): the graph of the nets of the world (src/kernel/worldnet.ts) on the reliefs the game has, offline, without calls, writing
 // nothing in any universe:
 //   npx vite-node lab/scripts/reti-grafo.ts -- colline|far-west|universes/<nome> [--semi 8] [--contrade 2] [--tipi net.rail,net.road]
 //                                               [--idro] [--foto <cartella>] [--json <file>] [--pixel 3]

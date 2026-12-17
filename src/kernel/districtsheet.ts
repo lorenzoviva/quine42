@@ -1,4 +1,4 @@
-// The sheet of a district (T729, C7 of the chain of docs/design/catena-delle-scale.md §§ 3.2, 6.3; ADR-0387): the sheet (`sheet.ts`) at
+// The sheet of a district (T729, C7 of the chain of docs/design/catena-delle-scale.md §§ 3.2, 6.3; ADR-0390): the sheet (`sheet.ts`) at
 // the scale of the places, on a **double mesh**. A cell is a place, between two cells lies the cell of their border, and where four places
 // meet the cell of their corner: so a program of the library can say something of a border (a net takes it) as well as of a place (what a
 // place of a town is: the layer of the district, which comes next), on one grid, with the same engine.

@@ -21,7 +21,7 @@ Niente codice del gioco, nessun modello chiamato, niente scritto negli universi.
   I nodi delle contrade (all'asciutto), le tratte lungo i confini fra i luoghi (il meno caro di due tracciati), il profilo con la pendenza di
   ogni tipo (sentiero, strada, ferrovia, canale), le opere casella per casella, le tratte rifiutate e perché, le contrade che restano unite.
 
-- **`lab/scripts/reti-grafo.ts`** (T729, ADR-0387): il grafo delle reti del mondo del kernel (`src/kernel/worldnet.ts`) sui rilievi del gioco.
+- **`lab/scripts/reti-grafo.ts`** (T729, ADR-0390): il grafo delle reti del mondo del kernel (`src/kernel/worldnet.ts`) sui rilievi del gioco.
   `npx vite-node lab/scripts/reti-grafo.ts -- colline|far-west|universes/<nome> [--semi 8] [--contrade 2] [--tipi …] [--idro] [--foto <cartella>] [--json <file>]`
   Il suolo letto da `Kernel.netSource`, i sei tipi di riferimento dei test (`tests/reti-mondo-criteri.ts`), le tratte fatte e rifiutate e
   perché, le caselle per opera, le curve, i capolinea, i criteri (tre ordini lo stesso mondo, le sedi che continuano oltre i bordi, un corpo
@@ -88,7 +88,7 @@ I 16 vani chiusi sono dei tasselli e ci sono in ogni seme: in `orichalcum` una s
 liberi sopra il selciato), in `neapolis` gli archi dei portici più stretti di una persona (0,70 caselle) e tre cortili senza ingresso che la
 ricucitura non apre. Farli ripartire dal seme seguente portava i blocchi a 36-40 s, oltre `COMPLEX_TIME`.
 
-## Il grafo nel kernel (T729, ADR-0387)
+## Il grafo nel kernel (T729, ADR-0390)
 
 La tappa C7 della catena delle scale ha portato il modello nel kernel, puro: nessun luogo ha ancora una sede. Il dettaglio è in
 [`docs/architettura/reti-del-mondo.md`](../../docs/architettura/reti-del-mondo.md).
