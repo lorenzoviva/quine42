@@ -258,7 +258,10 @@ export function planErrors(m: { massings?: unknown; typologies?: unknown; units?
   const plans = new Set(Array.isArray(m.plans) ? m.plans.flatMap((p) => (isObj(p) && typeof p.name === 'string' ? [p.name] : [])) : []);
   if (Array.isArray(m.typologies))
     for (const t of m.typologies) {
-      if (!isObj(t) || !isObj(t.plan)) continue;
+      if (!isObj(t) || t.plan === undefined) continue;
+      const shape = typologyPlanErrors(t.plan);
+      out.push(...shape.map((e) => `tipologia ${String(t.id)}: ${e}`));
+      if (shape.length || !isObj(t.plan)) continue;
       const unknown = Object.values(t.plan).flatMap(namesOf).filter((n) => !plans.has(n));
       if (unknown.length) out.push(`tipologia ${String(t.id)}: plan nomina programmi di piano che il modulo non ha: ${[...new Set(unknown)].slice(0, 4).join(', ')}`);
     }
@@ -922,8 +925,9 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
       const mine = new Set(comp);
       // The ground storey of a building with a stair: a common hall from the stair's door to the open ground (the shortest way of bays, the
       // street first), one a stair, unless the stair has its own street door, a hall already reaches it, or the building is one public hall
-      // (the stair is then inside it).
+      // (the stair is then inside it); a stair the hall of another shuts in joins that hall.
       const halls = new Set<number>();
+      const hallUnits: Laid[] = [];
       if (z === 0 && !hall)
         for (const landing of [...new Set(s.ways.filter((w) => mine.has(w.to)).map((w) => w.landing))]) {
           const ws = s.ways.filter((w) => w.landing === landing && mine.has(w.to) && !halls.has(w.to));
@@ -942,10 +946,17 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
             end = order.find((i) => [0, 1, 2, 3].some((d) => g.doorOn(i, d)?.cls === c)) ?? -1;
             if (end >= 0) break;
           }
-          if (end < 0) continue;
-          const path = [end];
+          // No way of its own to the open ground: the hall of another stair, where its bays meet one.
+          const joins = end < 0 ? order.find((i) => [0, 1, 2, 3].some((d) => halls.has(g.step(i, d)))) : undefined;
+          if (end < 0 && joins === undefined) continue;
+          const path = [end >= 0 ? end : joins!];
           while (path[path.length - 1] !== start) path.push(prev.get(path[path.length - 1])!);
-          laid.push({ kind: 'common', types: [], bays: path });
+          const host = joins === undefined ? undefined : hallUnits.find((u) => u.bays.some((i) => [0, 1, 2, 3].some((d) => g.step(i, d) === joins)));
+          if (host) host.bays.push(...path);
+          else {
+            hallUnits.push({ kind: 'common', types: [], bays: path });
+            laid.push(hallUnits[hallUnits.length - 1]);
+          }
           for (const i of path) halls.add(i);
         }
       const parts = halls.size ? components(g, comp.filter((i) => !halls.has(i))) : [comp];
@@ -1652,7 +1663,11 @@ export function checkPlan(p: ComplexPlan, m: ComplexMassing): PlanCheck {
   const seen = new Uint8Array(N);
   const stack: number[] = [];
   const letter = (i: number) => m.letter(i % X, Math.floor(i / X) % Y, Math.floor(i / plane));
-  for (let i = 0; i < plane; i++) if (OPEN_GROUND.has(letter(i))) (seen[i] = 1), stack.push(i);
+  for (let i = 0; i < plane; i++) {
+    if (OPEN_GROUND.has(letter(i))) (seen[i] = 1), stack.push(i);
+    // Out of the grid the ground is the street: a door of the ground storey on the edge of the grid opens on it.
+    else if (p.sides(i)?.some((s, d) => s.kind === 'door' && ((i % X) + DX[d] < 0 || (i % X) + DX[d] >= X || Math.floor(i / X) + DY[d] < 0 || Math.floor(i / X) + DY[d] >= Y))) (seen[i] = 1), stack.push(i);
+  }
   // The head of an outdoor stair is reached from its foot: the air over it leads to the door beside.
   const stairAir = (i: number) => letter(i) === 'Z' && i >= plane && letter(i - plane) === 'u';
   for (let i = plane; i < N; i++) if (stairAir(i)) (seen[i] = 1), stack.push(i);

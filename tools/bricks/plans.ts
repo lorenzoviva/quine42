@@ -161,17 +161,18 @@ const GALLERY = `<sequence values="${STOREY}gabcdfx" symmetry="(xy)">
 
 /**
  * The common hall of a ground storey: from every stair that has no street door of its own (`T` beside the street or the open ground is
- * served, `t`) the shortest way of bays to the street, or to a yard where no street is; the stair it reaches is served. A path is drawn
- * again as long as it finds a way, so each stands in a loop with the rule that marks its stair served: one hall a stair.
+ * served, `t`) the shortest way of bays to the street or to the hall of another stair, or to a yard where no street is; the stair it
+ * reaches is served. A path is drawn again as long as it finds a way, so each stands in a loop with the rule that marks its stair served:
+ * one hall a stair, or one for two where they meet.
  */
 const HALL = `<all><rule in="TS" out="tS"/><rule in="TO" out="tO"/></all>
   <markov>
     <all in="Th" out="th"/>
-    <path from="T" to="S" on="Ue" color="h" inertia="True"/>
+    <path from="T" to="Sh" on="Ue" color="h" inertia="True"/>
   </markov>
   <markov>
     <all in="Th" out="th"/>
-    <path from="T" to="O" on="Ue" color="h" inertia="True"/>
+    <path from="T" to="Oh" on="Ue" color="h" inertia="True"/>
   </markov>`;
 
 /**

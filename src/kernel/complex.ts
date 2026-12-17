@@ -44,7 +44,7 @@ import { groundOfForm, PERSON_R, walkIn, type Ground } from './forms';
 import { MAX_PLANETS } from './nature';
 import { PIECE_MARK, pieceCode, type UnderPiece } from './undernet';
 import { drain, type Steps } from './steps';
-import { planErrors, typologyPlanErrors, type StoreyPlanSpec, type TypologyPlan, type UnitTypeSpec } from './complexplan';
+import { planErrors, type StoreyPlanSpec, type TypologyPlan, type UnitTypeSpec } from './complexplan';
 import { UNDER_BASE, UNDER_LAYERS, underCodes, askWithin, exitOpen, fedFloors, joinUnder, ownExits, underNetsOf, preparedUnder, programLetters, readUnder, stackUnder, underCut, underInfo, underMasks, undoJoints, type UnderAsk, type UnderInfo, type UnderMassing } from './complexunder';
 
 // ---------------------------------------------------------------- the format: massings and typologies beside the set (D9)
@@ -368,7 +368,8 @@ export interface TypologySpec {
   /**
    * The programs of its storeys (T723, C1 of docs/design/catena-delle-scale.md; ADR-0385), by the names of the module's `plans`: on the
    * ground, above, on the top storey (absent, as above), each one or a few in order; they divide a storey into units of the module's kinds
-   * of unit (complexplan.ts). Absent, or where none holds, the kernel's rule lays the storey out.
+   * of unit (complexplan.ts). Absent, or where none holds, the kernel's rule lays the storey out. Its shape is the plans' to check
+   * (`planErrors`): one that does not hold leaves the building to the rule, never the module without its complexes.
    */
   plan?: TypologyPlan;
 }
@@ -481,7 +482,6 @@ export function typologiesErrors(raw: unknown): string[] {
     if (t.storeys !== undefined && premisesErrors({ storeys: t.storeys }, at).length) out.push(`${at}: storeys { min, max }, i piani degli edifici che veste, interi da 1 a ${PREMISE_RANGE.storeys.hi}`);
     if (t.stairwell !== undefined && !oneOf(STAIRWELLS, t.stairwell)) out.push(`${at}: stairwell uno tra ${STAIRWELLS.join(', ')}`);
     if (t.massings !== undefined && (!Array.isArray(t.massings) || t.massings.length > COMPLEX_LIMITS.massings || !t.massings.every((m) => typeof m === 'string' && NAME_RE.test(m)))) out.push(`${at}: massings, i nomi delle masse che veste (al più ${COMPLEX_LIMITS.massings})`);
-    if (t.plan !== undefined) for (const e of typologyPlanErrors(t.plan)) out.push(`${at}: ${e}`);
     if (t.rooms !== undefined) {
       const r = t.rooms;
       const list = (v: unknown) => v === undefined || (Array.isArray(v) && v.length >= 1 && v.length <= 8 && v.every((u) => oneOf(ROOM_USES, u)));

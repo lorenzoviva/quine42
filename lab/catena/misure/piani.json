@@ -41,7 +41,7 @@
    "first": 76,
    "why": {},
    "problems": [],
-   "ms": 424.34349999999904,
+   "ms": 420.19230000000243,
    "types": {
     "taverna": 1,
     "camera": 2,
@@ -95,7 +95,7 @@
    "first": 636,
    "why": {},
    "problems": [],
-   "ms": 1103.106700000002,
+   "ms": 1043.3911000000007,
    "types": {
     "casa": 228,
     "taverna": 30,
@@ -155,7 +155,7 @@
    "first": 314,
    "why": {},
    "problems": [],
-   "ms": 488.8719000000001,
+   "ms": 498.00789999999324,
    "types": {
     "trattoria": 20,
     "appartamento": 108,
@@ -215,7 +215,7 @@
    "first": 120,
    "why": {},
    "problems": [],
-   "ms": 144.63459999999395,
+   "ms": 153.47990000000027,
    "types": {
     "casa": 24,
     "ripostiglio": 12,
@@ -260,7 +260,7 @@
    "first": 797,
    "why": {},
    "problems": [],
-   "ms": 881.6605999999956,
+   "ms": 887.1241999999984,
    "types": {
     "appartamento": 561
    },
@@ -321,7 +321,7 @@
    "first": 1559,
    "why": {},
    "problems": [],
-   "ms": 1519.441000000008,
+   "ms": 1586.2384999999995,
    "types": {
     "appartamento": 632,
     "ballatoio": 132,
@@ -386,7 +386,7 @@
    "first": 317,
    "why": {},
    "problems": [],
-   "ms": 561.0096999999914,
+   "ms": 546.320199999991,
    "types": {
     "appartamento": 50,
     "bottega": 28,
@@ -446,7 +446,7 @@
    "first": 1312,
    "why": {},
    "problems": [],
-   "ms": 1710.4544999999962,
+   "ms": 1749.0392999999858,
    "types": {
     "appartamento": 58,
     "androne": 38,

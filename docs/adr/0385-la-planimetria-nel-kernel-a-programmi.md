@@ -69,10 +69,11 @@ kernel**, senza che un voxel cambi.
    - i **tipi delle porte** (`DOOR_TYPES`: `main` il portone, `front` la porta di casa, `inner`, `shop`, `garage`, `terrace`, `stair`), i
      lati di ogni vano (`sides`), di chi è ogni terrazzo.
 6. **Il ripiego a scalini**: il seme seguente (4), poi un ingresso dalla scala in meno, poi il programma seguente del pool, poi **la regola
-   del kernel** (`ruleStorey`, `ruleRooms`: quella di T680 portata qui, coi minimi: l'androne come via più corta dalla scala alla strada, la
-   sala dei locali, una bottega ogni due vani di fronte, le rimesse, i ripostigli, le abitazioni di almeno tre vani con cucina, bagno e
-   camera); se un edificio non regge coi programmi, tutto l'edificio passa alla regola; se nemmeno la regola regge (una massa non riparata), la
-   regola com'è, e la planimetria dice chi non ha una porta. Un mondo senza voci è più spoglio, mai rotto.
+   del kernel** (`ruleStorey`, `ruleRooms`: quella di T680 portata qui, coi minimi: l'androne come via più corta dalla scala alla strada, uno
+   per scala o uno per due dove la seconda è chiusa dal primo, la sala dei locali, una bottega ogni due vani di fronte, le rimesse, i
+   ripostigli, le abitazioni di almeno tre vani con cucina, bagno e camera); se un edificio non regge coi programmi, tutto l'edificio passa
+   alla regola; se nemmeno la regola regge (una massa non riparata), la regola com'è, e la planimetria dice chi non ha una porta. Un mondo
+   senza voci è più spoglio, mai rotto.
 7. **La massa riparata** (`mendWays`): una parte di un piano alto che nessuna porta della scala raggiunge (sta oltre le rampe) **scende a
    tetto** col tetto che aveva (è la regola che la massa di `neapolis` ha già per un vano solo, estesa a una parte); una parte a terra chiusa
    fra altri edifici **passa all'edificio** che incontra di più; una stanza dietro il portico del suo edificio ha la porta lì. È la lettura
@@ -111,6 +112,10 @@ kernel**, senza che un voxel cambi.
   `plans` e i programmi di `plans/`.
 - **Un universo che ha riscritto il manifest del suo set** (un quartiere del Concilio) prende dal seme i programmi di `plans/` ma non `units`,
   `plans` né `typologies[].plan`: le sue planimetrie le fa la regola del kernel finché chi veste la planimetria (C2) non li porta.
+- **Un client** riceve le tipologie col loro `plan` ma non `units`, `plans` né i file di `plans/` (non sono negli elenchi di
+  `src/session/files.ts`): lì i nomi non risolvono a niente. Per questo il validatore controlla le planimetrie solo dove il manifest dice
+  `units` o `plans`: un manifest senza vale com'è (chiederli sempre metteva in guasto i tre moduli nello specchio di un giocatore, e lo
+  hanno detto `tests/players.test.ts` e `tests/sicurezza/uscite.test.ts`).
 - **Che cosa non c'è ancora**: i voxel (le stanze a pareti, la tromba delle scale con le porte sui fianchi, le maschere dell'onda: C2), le
   aperture dal pool e le porte vere (C3, C4), l'arredo e la gente per unità con le funzioni nuove in `ROOM_USES` (C5), lo schema e la guida
   dell'Architetto, l'attico e i balconi (C6). Le abitazioni su due piani con la scala interna del set e i soppalchi non sono nella

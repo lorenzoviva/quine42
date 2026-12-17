@@ -184,7 +184,8 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
     `PLAN_USES`, i minimi `needs` e `bays`, `whole` la casa intera, `tags`), `plans` (`StoreyPlanSpec`: `name`, `concept`, `program`,
     `letters` → un tipo o più coi pesi, `bays`, `split` i vani da cui una parte tiene due unità o tre, `small` ciò che diventa una parte troppo
     piccola) e `typologies[].plan` (`{ ground, upper, top }`, i programmi dei piani per nome, uno o pochi in ordine); i programmi in
-    `plans/<nome>.xml`. `planErrors` nel validatore; voci che non reggono lasciano il modulo coi suoi complessi e i piani alla regola
+    `plans/<nome>.xml`. `planErrors` nel validatore, solo dove il manifest dice `units` o `plans` (quello che legge un client ha le tipologie
+    col loro `plan` e nient'altro, e vale com'è); voci che non reggono lasciano il modulo coi suoi complessi e i piani alla regola
     (`complexModules`). **Il pool si dice per nome**: una voce che il modulo guadagna dopo non sposta nessun sorteggio già fatto.
   - **Ciò che il kernel garantisce** qualunque sia il programma (`planOf`): un ingresso solo per unità, scelto per ciò che è (`settle`); nessuno
     passa dalla casa di un altro (aperto, parti comuni, sale dei locali e le loro scale sono di tutti; la scala di una casa intera è sua); i

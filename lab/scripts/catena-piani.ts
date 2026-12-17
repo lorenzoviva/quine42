@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { bundledFiles } from '../../src/kernel/bundle';
 import { complexModules, moduleFiles } from '../../src/kernel/complex';
-import type { ComplexPlan, PlanUse } from '../../src/kernel/complexplan';
+import { planText, type ComplexPlan, type PlanUse } from '../../src/kernel/complexplan';
 import { complexPlan } from '../../src/kernel/planproof';
 
 const args = process.argv.filter((a) => a !== '--').slice(2);
@@ -73,6 +73,7 @@ if (at('--pianta') >= 0) {
   const got = complexPlan(mod, moduleFiles(bundledFiles, mod.dir), massingName, Number(seedText ?? 1), { ...(quarter ? { quarter } : {}), ...(bare ? { lib: null } : {}) });
   console.log(`${setting}/${massingName} seme ${seedText ?? 1}${quarter ? ` (${quarter})` : ''}: ${got.buildings.map((b) => `${b.index} ${b.typology.id}${b.annex ? ' (annesso)' : ''}`).join('; ')}`);
   console.log(`  riparata: vani abbassati ${got.mended.lowered}, colonne passate al vicino ${got.mended.moved}${got.mended.problems.length ? `; ${got.mended.problems.join(' | ')}` : ''}`);
+  console.log(`  ${planText(got.plan)}`);
   printPlan(got.plan, got.massing.letter);
   console.log(`  regola 10: vani senza via ${got.check.unreached}, unità con due ingressi ${got.check.twoDoors}, senza porta ${got.check.noDoor}, senza le stanze di ciò che sono ${got.check.short}; ${got.ms.toFixed(1)} ms`);
   process.exit(0);

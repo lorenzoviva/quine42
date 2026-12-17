@@ -40,7 +40,7 @@
    "first": 0,
    "why": {},
    "problems": [],
-   "ms": 329.9096999999929,
+   "ms": 301.94800000000214,
    "types": {
     "(regola) hall": 1,
     "(regola) lodging": 2,
@@ -93,7 +93,7 @@
    "first": 0,
    "why": {},
    "problems": [],
-   "ms": 436.360200000001,
+   "ms": 391.0277999999962,
    "types": {
     "(regola) dwelling": 460,
     "(regola) hall": 30,
@@ -151,7 +151,7 @@
    "first": 0,
    "why": {},
    "problems": [],
-   "ms": 253.06380000000536,
+   "ms": 261.96389999999883,
    "types": {
     "(regola) hall": 20,
     "(regola) dwelling": 117,
@@ -208,7 +208,7 @@
    "first": 0,
    "why": {},
    "problems": [],
-   "ms": 74.42929999999615,
+   "ms": 70.90850000000864,
    "types": {
     "(regola) dwelling": 96,
     "(regola) storage": 18,
@@ -254,7 +254,7 @@
    "first": 0,
    "why": {},
    "problems": [],
-   "ms": 98.20449999999437,
+   "ms": 96.72190000000046,
    "types": {
     "(regola) dwelling": 576
    },
@@ -311,7 +311,7 @@
    "first": 0,
    "why": {},
    "problems": [],
-   "ms": 407.39300000000367,
+   "ms": 381.8578999999954,
    "types": {
     "(regola) dwelling": 585,
     "(regola) garage": 7,
@@ -374,7 +374,7 @@
    "first": 0,
    "why": {},
    "problems": [],
-   "ms": 349.9454999999998,
+   "ms": 319.52660000000105,
    "types": {
     "(regola) dwelling": 134,
     "(regola) shop": 46,
@@ -430,7 +430,7 @@
    "first": 0,
    "why": {},
    "problems": [],
-   "ms": 825.8429000000015,
+   "ms": 820.9444000000076,
    "types": {
     "(regola) dwelling": 425,
     "(regola) common": 38,

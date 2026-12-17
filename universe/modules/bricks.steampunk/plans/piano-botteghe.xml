@@ -5,11 +5,11 @@
   <all><rule in="TS" out="tS"/><rule in="TO" out="tO"/></all>
   <markov>
     <all in="Th" out="th"/>
-    <path from="T" to="S" on="Ue" color="h" inertia="True"/>
+    <path from="T" to="Sh" on="Ue" color="h" inertia="True"/>
   </markov>
   <markov>
     <all in="Th" out="th"/>
-    <path from="T" to="O" on="Ue" color="h" inertia="True"/>
+    <path from="T" to="Oh" on="Ue" color="h" inertia="True"/>
   </markov>
   <all><rule in="SS/uu" out="**/ss"/><rule in="SS/uu" out="**/rr"/><rule in="SS/uu" out="**/pp"/></all>
   <all><rule in="S/u" out="*/s"/><rule in="S/u" out="*/r"/><rule in="S/u" out="*/p"/></all>

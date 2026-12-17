@@ -522,6 +522,8 @@ export class Validator {
     // Its complexes (T592, ADR-0297): the massings and the typologies beside the set, the height of its storeys; the programs run where a complex is made.
     if (m.bricks !== undefined || m.massings !== undefined || m.typologies !== undefined || m.premises !== undefined || m.underPremises !== undefined) for (const e of complexErrors(m)) err(e);
     // The plans of its complexes (T723, ADR-0385): the kinds of unit and the programs of the storeys beside the massings; the programs run where a plan is proved (`provePlan`).
+    // Only where the manifest says them: what a client reads of a module has its typologies with their `plan` and neither `units` nor `plans`
+    // (they stay on the server, rule 8f), and there the names resolve to nothing: the kernel's rule.
     if (m.units !== undefined || m.plans !== undefined) {
       if (m.kind !== 'data') err('units e plans valgono solo in un modulo data');
       for (const e of planErrors(m)) err(e);

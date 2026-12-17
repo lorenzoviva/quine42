@@ -19,6 +19,7 @@ import { withChoice } from '../src/kernel/massing';
 import { PLAN_PROOF_SEEDS, complexPlan, planMeasureText, provePlan, type PlannedComplex } from '../src/kernel/planproof';
 import { SHEET_LIMITS, drawOrder, hint, letterAt, newSheet, put, runSheet, sheetParts, sheetProgramErrors, shortOf, stepDown } from '../src/kernel/sheet';
 import { Validator } from '../src/kernel/validator';
+import { playerFiles } from '../src/session/files';
 
 const modules = complexModules(bundledFiles);
 const mod = (setting: string): ComplexModule => modules.find((m) => m.setting === setting)!;
@@ -196,6 +197,27 @@ describe('il formato: i tipi di unità e i programmi dei piani (rule 2)', () => 
     expect(planErrors(manifest)[0]).toMatch(/plan nomina programmi di piano che il modulo non ha: q/);
     expect(planErrors({ ...manifest, typologies: [] }, { 'plans/x.xml': '<sequence values="AUEOSXNKWD"><all in="U" out="K"/></sequence>' })[0]).toMatch(/programma di piano p: manca/);
     expect(planErrors({ units: [flat] })[0]).toMatch(/accanto a massings/);
+    // A manifest with neither `units` nor `plans` holds as it is, whatever its typologies name: it is what a client reads of a module (the
+    // plans stay on the server, rule 8f) and what a universe that rewrote its manifest has; the kernel lays its storeys out by the rule.
+    const m = mod('aurora');
+    const stripped = JSON.parse(bundledFiles[`${m.dir}manifest.json`]);
+    delete stripped.units;
+    delete stripped.plans;
+    const validator = new Validator({ check: () => undefined } as never);
+    expect(validator.parseManifest(`${m.dir}manifest.json`, JSON.stringify(stripped)).errors).toEqual([]);
+    const read = complexModules({ ...bundledFiles, [`${m.dir}manifest.json`]: JSON.stringify(stripped) }).find((x) => x.setting === 'aurora')!;
+    expect(read.units).toBeUndefined();
+    expect(complexPlan(read, filesOf(m), 'lot', 2).plan.made.units.program).toBe(0);
+    // What leaves the server toward a player: the typologies with their `plan`, never the kinds of unit, the programs of the storeys nor
+    // their files; and the client's validator takes the three modules as they are.
+    const shown = playerFiles(bundledFiles);
+    for (const mm of modules) {
+      const manifest = JSON.parse(shown[`${mm.dir}manifest.json`]);
+      expect([manifest.units, manifest.plans], mm.setting).toEqual([undefined, undefined]);
+      expect(manifest.typologies.some((t: { plan?: unknown }) => t.plan !== undefined), mm.setting).toBe(true);
+      expect(Object.keys(shown).filter((p) => p.startsWith(`${mm.dir}plans/`)), mm.setting).toEqual([]);
+      expect(validator.parseManifest(`${mm.dir}manifest.json`, shown[`${mm.dir}manifest.json`]).errors, mm.setting).toEqual([]);
+    }
   });
 
   it('un modulo coi tipi di unità sbagliati tiene i suoi complessi, e li lascia alla regola del kernel', () => {
@@ -209,6 +231,14 @@ describe('il formato: i tipi di unità e i programmi dei piani (rule 2)', () => 
     const plan = complexPlan(got, filesOf(m), 'lot', 3);
     expect(unsound(plan)).toEqual([]);
     expect(plan.plan.made.units.program).toBe(0);
+    // The same where the `plan` of a typology has not the shape: the validator says it, the module stays, its storeys go to the rule.
+    const odd = JSON.parse(bundledFiles[`${m.dir}manifest.json`]);
+    odd.typologies[0].plan = { cellar: 'casa' };
+    expect(new Validator({ check: () => undefined } as never).parseManifest(`${m.dir}manifest.json`, JSON.stringify(odd)).errors.join(' | ')).toMatch(/cellar non è un piano/);
+    const kept = complexModules({ ...bundledFiles, [`${m.dir}manifest.json`]: JSON.stringify(odd) }).find((x) => x.setting === 'aurora')!;
+    expect(kept).toBeDefined();
+    expect(kept.units).toBeUndefined();
+    expect(unsound(complexPlan(kept, filesOf(m), 'lot', 3))).toEqual([]);
   });
 });
 
@@ -269,6 +299,34 @@ describe('la massa riparata: nessun vano senza via (mendWays)', () => {
     const plan = planOf(same.massing, same.buildings, 1);
     expect(checkPlan(plan, same.massing).noDoor).toBe(0);
     expect(plan.doors.some((d) => d.at.join(',') === '2,2,0' && d.d === 3)).toBe(true);
+  });
+
+  it('due scale e una sola via alla strada: l\'androne della seconda si unisce a quello della prima, con la regola e coi programmi', () => {
+    // Building `a` shut in by `b` but for one bay on a street; its two stairs open only on their flanks, toward the same row of rooms.
+    const two = massingOf(
+      [
+        ['HHHHHHH', 'HqQHQqH', 'HHHHHHH', 'HHHSHHH', 'SSSSSSS'],
+        ['FFFFFFF', 'FjJBJjF', 'FBBBBBF', 'FFF.FFF', '.......'],
+        ['.......', '.FFFFF.', '.FFFFF.', '.......', '.......'],
+      ],
+      ['bbbbbbb', 'baaaaab', 'baaaaab', 'bbb.bbb', '.......'],
+    );
+    const mended = mendWays(two.massing, two.buildings);
+    expect([mended.lowered, mended.moved, mended.problems]).toEqual([0, 0, []]);
+    const m = mod('neapolis');
+    for (const lib of [undefined, planLibrary(m, filesOf(m))]) {
+      const plan = planOf(mended.massing, mended.buildings, 1, lib);
+      const at = lib ? 'coi programmi' : 'con la regola';
+      expect(plan.problems, at).toEqual([]);
+      expect(checkPlan(plan, mended.massing), at).toEqual({ unreached: 0, twoDoors: 0, noDoor: 0, short: 0 });
+      // One hall for both stairs: the row of bays under them, its street door on the one bay that has a street.
+      const halls = plan.units.filter((u) => u.kind === 'common' && u.storey === 0 && u.building === 0);
+      expect(halls.map((u) => u.bays.length), at).toEqual([5]);
+      expect(plan.doors.filter((d) => d.type === 'main').map((d) => d.at.join(',')), at).toEqual(['3,2,0']);
+      expect(plan.doors.filter((d) => d.type === 'stair' && d.at[2] === 0).length, at).toBe(2);
+      // The homes above are reached from both stairs, nobody through another's.
+      expect(plan.units.filter((u) => u.kind === 'dwelling' && u.storey === 1).length, at).toBeGreaterThanOrEqual(1);
+    }
   });
 });
 
