@@ -53,3 +53,17 @@ libreria --generi structure`, le sei voci `voci-sole` di `tools/pipeline/config.
 
 Sono 37 voci per i ruoli a una voce e 30 per quelli senza; ognuna un concetto del Cartografo e un programma dello Scultore delle strutture
 (Grandi o Enormi: i lotti sotto 7 restano alla casa comune e alle Medie). I ruoli senza voci vengono prima, alla stessa distanza.
+
+## Nel browser
+
+Preview della build 0.14.9, offline, da soli; per ogni universo due cloni della copia della run 4 in `universes/` del worktree: `-prima` coi
+piani della run (ciò che l'autore ha visto), `-poi` senza `maps/`, che il kernel nuovo ricompone camminando dal centro (il tappeto fermo,
+spostato prima a metà strada e poi sul punto). Stessa inquadratura, camera allontanata (`view.godMode`, `zoomTo(95)`).
+
+- `browser/orichalcum-prima.jpg` e `-poi.jpg`, attorno a (-3,-4): prima nel 5 × 5 undici case di ringhiera (la colonna da -3,-2 a -3,-6 tutta
+  uguale, cinque di fila), poi sei, coi forni, i lavatoi e la bottega fra loro; nell'inquadratura il forno col camino e la bottega al posto di
+  due case uguali.
+- `browser/sidera-prima.jpg` e `-poi.jpg`, attorno a (0,-4): prima la vecchia rimessa dei tram in quattro luoghi (tre in colonna a 1,-3..-5),
+  poi in due; a destra il posto di guardia, in alto un altro edificio.
+
+Nella console nessun errore del gioco (solo due dell'estensione del browser).
