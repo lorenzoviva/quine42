@@ -1,0 +1,17 @@
+
+# orichalcum: tasselli presi dal seme all'apertura 46 (bricks.aurora, bricks.neapolis, bricks.steampunk)
+  complex-steampunk-block~usfm1@13 a (0, -36), seme chiesto 7550062, preso 1440845684, 5974 ms: vani aperti a terra 162, chiusi 0
+  complex-steampunk-block~usfm1@13 a (0, -36), seme chiesto 7651062, preso 268888791, 6337 ms: vani aperti a terra 162, chiusi 0
+  complex-steampunk-block~usfm1@13 a (0, -36), seme chiesto 7652062, preso 1851053015, 5730 ms: vani aperti a terra 171, chiusi 0
+  complex-steampunk-block.viali~usfm- a (-108, 18), seme chiesto 14099127, preso 2059399546, 5423 ms: vani aperti a terra 165, chiusi 0
+  complex-steampunk-block.viali~usfm- a (-108, 18), seme chiesto 14200127, preso 1221026006, 5491 ms: vani aperti a terra 156, chiusi 0
+  complex-steampunk-block.viali~usfm- a (-108, 18), seme chiesto 14201127, preso 1895434380, 5781 ms: vani aperti a terra 153, chiusi 0
+  complex-steampunk-lot~us0m- a (27, -27), seme chiesto 1406137, preso 2064383155, 941 ms: vani aperti a terra 35, chiusi 0
+  complex-steampunk-lot~us0m- a (27, -27), seme chiesto 1507137, preso 1530253618, 1342 ms: vani aperti a terra 32, chiusi 0
+  complex-steampunk-lot~us0m- a (27, -27), seme chiesto 1508137, preso 1357835638, 1409 ms: vani aperti a terra 32, chiusi 0
+  complex-steampunk-lot.viali~us5m- a (63, -9), seme chiesto 12312199, preso 507867631, 1664 ms: vani aperti a terra 32, chiusi 0
+  complex-steampunk-lot.viali~us5m- a (63, -9), seme chiesto 12413199, preso 113715736, 1331 ms: vani aperti a terra 35, chiusi 0
+  complex-steampunk-lot.viali~us5m- a (63, -9), seme chiesto 12414199, preso 1443265223, 1250 ms: vani aperti a terra 35, chiusi 0
+
+in tutto: 12 complessi tessuti, 1170 vani aperti a terra, chiusi per una persona del mondo 0
+per tassello: nessuno

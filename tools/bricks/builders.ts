@@ -100,7 +100,8 @@ function wall(b: Block, side: Side, kind: 'blind' | 'door' | 'portone'): void {
   const put = onSide(b, side);
   for (let z = 2; z < H; z++) for (let u = 0; u < C; u++) for (let v = 0; v < 2; v++) put(u, v, z, 'W');
   if (kind === 'blind') return;
-  const [u0, u1, top] = kind === 'portone' ? [9, 22, 28] : [10, 21, 27];
+  // A door as wide as the portone (T710): 14 voxels, so a person of the world (`PERSON_R`, 0,7 tiles) goes through; the portone is taller.
+  const [u0, u1, top] = kind === 'portone' ? [9, 22, 28] : [9, 22, 27];
   for (let z = 2; z < 2 + top; z++) for (let u = u0; u <= u1; u++) for (let v = 0; v < 2; v++) put(u, v, z, '.');
   for (let z = 2; z <= 2 + top; z++) for (const u of [u0 - 1, u1 + 1]) put(u, 0, z, 'N');
   for (let u = u0 - 1; u <= u1 + 1; u++) put(u, 0, 2 + top, 'N');
@@ -127,7 +128,8 @@ function railing(b: Block, side: Side): void {
 
 function corridorEnd(b: Block, side: Side): void {
   const put = onSide(b, side);
-  for (let z = 2; z < H; z++) for (let u = 0; u < C; u++) for (let v = 0; v < 2; v++) if (u < 10 || u > 21 || z >= 29) put(u, v, z, 'W');
+  // The opening of a corridor's end as wide as a door (T710: 14 voxels, a person of the world goes through).
+  for (let z = 2; z < H; z++) for (let u = 0; u < C; u++) for (let v = 0; v < 2; v++) if (u < 9 || u > 22 || z >= 29) put(u, v, z, 'W');
 }
 
 function room(walls: Partial<Record<Side, 'blind' | 'door' | 'portone'>>, extra?: (b: Block) => void): () => Block {
@@ -251,7 +253,8 @@ function garden(fenced: Side[], thing?: GroundThing): () => Block {
     const b = ground('g', thing)();
     for (const s of fenced) {
       const put = onSide(b, s);
-      for (let u = 0; u < C; u++) if (u < 10 || u > 21) for (let z = 1; z < 7; z++) put(u, 0, z, z === 6 || u % 4 === 0 ? 'f' : u % 2 ? '.' : 'f');
+      // The gate as wide as a door (T710).
+      for (let u = 0; u < C; u++) if (u < 9 || u > 22) for (let z = 1; z < 7; z++) put(u, 0, z, z === 6 || u % 4 === 0 ? 'f' : u % 2 ? '.' : 'f');
     }
     return b;
   };
@@ -311,9 +314,10 @@ function core(kind: 'ground' | 'storey' | 'turret' | 'top', lid = 'C'): () => Bl
     b.fill(0, 1, 30, 33, 12, 24, '.');
     b.fill(C - 2, C - 1, 30, 33, 12, 24, '.');
     b.fill(14, 17, L - 2, L - 1, 12, 24, '.');
-    b.fill(10, 21, 0, 1, 2, 28, '.');
-    for (const x of [9, 22]) b.fill(x, x, 0, 0, 2, 29, 'N');
-    b.fill(9, 22, 0, 0, 29, 29, 'N');
+    // The door of the landing as wide as a room's (T710: 14 voxels, a person of the world goes through).
+    b.fill(9, 22, 0, 1, 2, 28, '.');
+    for (const x of [8, 23]) b.fill(x, x, 0, 0, 2, 29, 'N');
+    b.fill(8, 23, 0, 0, 29, 29, 'N');
     b.fill(2, C - 3, 2, 13, 0, 1, 'k');
     if (kind !== 'ground') b.fill(17, C - 3, 14, 15, 0, 1, 'k'), b.fill(17, C - 3, 16, 17, 0, 0, 'k');
     if (kind === 'turret' || kind === 'top') {

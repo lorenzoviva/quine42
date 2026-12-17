@@ -9,7 +9,6 @@
   <box at="4 0 1" size="1 1 6" color="f"/>
   <box at="6 0 1" size="1 1 6" color="f"/>
   <box at="8 0 1" size="1 1 6" color="f"/>
-  <box at="22 0 1" size="1 1 6" color="f"/>
   <box at="24 0 1" size="1 1 6" color="f"/>
   <box at="26 0 1" size="1 1 6" color="f"/>
   <box at="28 0 1" size="1 1 6" color="f"/>
@@ -18,7 +17,6 @@
   <box at="31 4 1" size="1 1 6" color="f"/>
   <box at="31 6 1" size="1 1 6" color="f"/>
   <box at="31 8 1" size="1 1 6" color="f"/>
-  <box at="31 22 1" size="1 1 6" color="f"/>
   <box at="31 24 1" size="1 1 6" color="f"/>
   <box at="31 26 1" size="1 1 6" color="f"/>
   <box at="31 28 1" size="1 1 6" color="f"/>
@@ -27,7 +25,6 @@
   <box at="3 0 6" size="1 1 1" color="f"/>
   <box at="5 0 6" size="1 1 1" color="f"/>
   <box at="7 0 6" size="1 1 1" color="f"/>
-  <box at="9 0 6" size="1 1 1" color="f"/>
   <box at="23 0 6" size="1 1 1" color="f"/>
   <box at="25 0 6" size="1 1 1" color="f"/>
   <box at="27 0 6" size="1 1 1" color="f"/>
@@ -36,7 +33,6 @@
   <box at="31 3 6" size="1 1 1" color="f"/>
   <box at="31 5 6" size="1 1 1" color="f"/>
   <box at="31 7 6" size="1 1 1" color="f"/>
-  <box at="31 9 6" size="1 1 1" color="f"/>
   <box at="31 23 6" size="1 1 1" color="f"/>
   <box at="31 25 6" size="1 1 1" color="f"/>
   <box at="31 27 6" size="1 1 1" color="f"/>

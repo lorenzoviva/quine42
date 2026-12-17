@@ -23,7 +23,10 @@
   costruttori dalla quinta prova, `seme.ts` i programmi come scatole di una lettera, `npx vite-node --script tools/bricks/scrivi.ts [-- --check]`):
   la tromba delle scale di T543 in tutti, il soppalco (2 × 1 vani e due piani, il ballatoio di cemento, legno o ferro, la sua scala col piede e
   il pianerottolo), nello steampunk la scala d'emergenza di ferro scuro e, da T616, le stanze delle case strette, il terrazzino con la ringhiera
-  di ferro e il ponte ad arco di ferro battuto (sotto). `tests/bricks.test.ts` vuole il seme uguale ai costruttori.
+  di ferro e il ponte ad arco di ferro battuto (sotto). Ogni varco è largo 14 voxel, come il portone: la porta, il fondo del corridoio, la porta
+  del pianerottolo della tromba e il cancello del recinto, così una persona del mondo (`PERSON_R`) ci passa (T710, ADR-0388; prima 12, e un
+  cortile raggiunto solo da una porta era chiuso). `tests/bricks.test.ts` vuole il seme uguale ai costruttori, `tests/varchi-complessi.test.ts`
+  ogni passaggio largo quanto una persona. Gli universi prendono i programmi dei tasselli che non hanno cambiato dal seme col kernel (`upgradeFromSeed`).
 - **Le masse e le tipologie nel modulo** (ADR-0297, T592, M2): accanto a `bricks` il manifest ha `massings` (`MassingSpec`: nome, `concept` nella
   lingua del mondo, `ground` `lot` o `block`, `program` in `massings/<nome>.xml`, `layers`, `weight`, `flow: "ours"` solo per la massa di T543) e
   `typologies` (`TypologySpec`: `use` fra `BUILDING_USES`, la tavolozza in dodici parti, `window` fra `WINDOW_KINDS`, `pitch`, `sill`, `height`,
@@ -42,7 +45,8 @@
   programmi `roofXml`; una terrazza solo dove una scala arriva, D7 A), lo stiramento all'altezza dei piani (`stretchVoxels`, `complexStorey`: un
   blocco di cinque strati al più a 34), il collaudo del seme (`proveComplex`: `walkIn` a piedi sui voxel finali da fuori, ogni vano del grafo
   e ogni stanza dei pian terreni raggiunti, e col corpo di una persona del mondo, `PERSON_R`, ogni vano aperto del pian terreno, strada,
-  cortile, giardino, portico, `ComplexProof.openOut`, ADR-0363: tolgono i modelli accanto e scelgono fra i semi provati, mai un seme in
+  cortile, giardino, portico, `ComplexProof.openOut`, ADR-0363; non il vano sopra le rampe di una bocca del sottosuolo, che è della scala e lo
+  prova il cammino del sottosuolo, `mouthFlights`, ADR-0388: tolgono i modelli accanto e scelgono fra i semi provati, mai un seme in
   più; se il grafo o una stanza mancano il seme seguente, `nextComplexSeed`, per conto e mai per orologio, fino a otto, `COMPLEX_RETRIES`,
   dentro `COMPLEX_TIME`; un seme caduto per il tempo prima di quello preso fa il complesso `late`, una mezza forma che non si tiene; se nessuno
   si tesse la forma fallisce e il kernel scrive la mancanza della massa, `complexFailed`, T617, ADR-0309) e la distinta (`fabricRecord`) con la funzione

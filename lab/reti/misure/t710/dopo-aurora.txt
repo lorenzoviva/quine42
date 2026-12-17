@@ -1,0 +1,14 @@
+
+# aurora: tasselli presi dal seme all'apertura 46 (bricks.aurora, bricks.neapolis, bricks.steampunk)
+  complex-aurora-block~us0m- a (0, -36), seme chiesto 7550062, preso 1440845684, 10177 ms: vani aperti a terra 173, chiusi 0
+  complex-aurora-block~us0m- a (0, -36), seme chiesto 7651062, preso 268888791, 10498 ms: vani aperti a terra 156, chiusi 0
+  complex-aurora-block~us0m- a (0, -36), seme chiesto 7652062, preso 1851053015, 10606 ms: vani aperti a terra 161, chiusi 0
+  complex-aurora-block.borgo-dei-cavatori~us0m- a (0, 54), seme chiesto 10012468, preso 1128691292, 25790 ms: vani aperti a terra 155, chiusi 0
+  complex-aurora-block.borgo-dei-cavatori~us0m- a (0, 54), seme chiesto 10113468, preso 1161513075, 10284 ms: vani aperti a terra 152, chiusi 0
+  complex-aurora-block.borgo-dei-cavatori~us0m- a (0, 54), seme chiesto 10114468, preso 1997109452, 10613 ms: vani aperti a terra 143, chiusi 0
+  complex-aurora-lot~us0m- a (27, -27), seme chiesto 1406137, preso 2064383155, 1212 ms: vani aperti a terra 40, chiusi 0
+  complex-aurora-lot~us0m- a (27, -27), seme chiesto 1507137, preso 1530253618, 1195 ms: vani aperti a terra 40, chiusi 0
+  complex-aurora-lot~us0m- a (27, -27), seme chiesto 1508137, preso 1357835638, 1101 ms: vani aperti a terra 40, chiusi 0
+
+in tutto: 9 complessi tessuti, 1060 vani aperti a terra, chiusi per una persona del mondo 0
+per tassello: nessuno

@@ -1763,8 +1763,8 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
 // tile in a street or a lane, the stitching reaches the open bays of the ground, the proof walks on foot and with a person's body, the colours
 // of the underground counted before the passes, a letter its program leaves undecided the earth; 10 since T683: a cellar grows under all its
 // building (`spreadCellars`); 11 since T721: the buildings too small to live in joined to the one beside, annexes of one bay, terraces
-// (`smallBuildings`).
-export const COMPLEX_VERSION = 11;
+// (`smallBuildings`); 12 since T710: the bays over a mouth's flights are no open ground for the proof (the seed it keeps may change).
+export const COMPLEX_VERSION = 12;
 
 /** The rooms of an annex (T721): storerooms, on the ground and above. */
 export const ANNEX_ROOMS = { ground: ['storeroom'], upper: ['storeroom'] } as const satisfies { ground: readonly RoomUse[]; upper: readonly RoomUse[] };
@@ -1871,7 +1871,7 @@ export interface ComplexResult {
  * street: the world's cellar rule (`groundOfForm` with the base: every floor under the ground reached from the ground storey) and every bay of
  * the underground a body stands in reached by the body.
  */
-export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, grid: Grid3, palette: Record<string, PaletteEntry>, storey: number, under?: { fabric: Fabric; base: number; fed?: Array<[number, number, number]> }): ComplexProof {
+export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, grid: Grid3, palette: Record<string, PaletteEntry>, storey: number, under?: { fabric: Fabric; base: number; fed?: Array<[number, number, number]>; mouths?: ReadonlySet<number> }): ComplexProof {
   const t0 = performance.now();
   const g = { X: grid.X, Y: grid.Y, Z: grid.Z, cells: grid.cells, alphabet: grid.alphabet };
   const base = under?.base ?? 0;
@@ -1921,10 +1921,13 @@ export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, 
   }
   // Reached: a patch a body stands on (its own square); less is the rim of a neighbour's floor.
   for (let i = 0; i < X * Y; i++) byPerson[i] = feet[i] >= BODY * BODY ? 1 : 0;
+  // The bays over the flights of a mouth (T710) are no ground: the joints opened their slab over the stair that comes up (`joinUnder`), a
+  // railing round it; they are the stair's, which the walk of the underground proves (`under.missing`).
+  const mouths = under?.mouths;
   const openOut: string[] = [];
   for (let i = 0; i < X * Y; i++) {
     const p = f.set.patterns[f.at[i]];
-    if (openGround(p, i, X, Y) && !byPerson[i]) openOut.push(`${i % X},${Math.floor(i / X)},0 ${p.brick.name}`);
+    if (openGround(p, i, X, Y) && !byPerson[i] && !mouths?.has(i)) openOut.push(`${i % X},${Math.floor(i / X)},0 ${p.brick.name}`);
   }
   if (!u || !byWalkUnder) return { both, onlyGraph, onlyWalk, groundOut, openOut, ms: performance.now() - t0 };
   // Every bay of the underground a body stands in, reached from the street (the cellar rule first: without it nobody goes down).
@@ -2145,7 +2148,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       pause(yield);
       ta = performance.now();
       const fed = joint && under ? fedFloors(under.fabric, under.um) : [];
-      const proof = proveComplex(fab, massing, reached, grid, palette, storey, joint && under ? { fabric: under.fabric, base: UNDER_BASE, fed } : undefined);
+      const proof = proveComplex(fab, massing, reached, grid, palette, storey, joint && under ? { fabric: under.fabric, base: UNDER_BASE, fed, mouths: mouthFlights(under.um) } : undefined);
       // An underground the walk does not reach (or the world's cellar rule refuses) is taken away: the complex as it was woven, never worse.
       // The surface the walk measured with it holds without it: the joints only open what a body crosses (the mouths, the core's flights).
       if (joint && proof.under && (!proof.under.cellar || proof.under.missing.length)) {
@@ -2188,8 +2191,9 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       // A model of the library that closes a way the set's prop left open (T595, rule 10): the bays beside what the walk lost leave their
       // places empty (T645); if it is still lost, every bay does. Never a complex worse than without them.
       // An open bay of the ground a person does not reach (T697) does the same where a model stands in it or beside it; what the set itself
-      // closes (an outdoor stair low over a street, the arches of a portico narrower than a person) is said in the proof, never a seed more:
-      // a block's seed takes seconds, and the next ones close the same (every seed of `orichalcum`'s blocks).
+      // closes is said in the proof, never a seed more: a block's seed takes seconds, and the next ones close the same. (T710: what T697 found
+      // there were the doors narrower than a person, round a yard reached only through them, and the mouths of the underground counted as
+      // ground; the doors are as wide as a portone, and the bays over a mouth's flights are the stair's.)
       const openAt = (r: ComplexResult) => (r.info.proof.openOut ?? []).map((t) => t.split(' ')[0].split(',').map(Number));
       const modelBy = (r: ComplexResult) => openAt(r).some(([lx, ly]) => r.info.record.bays.some((b) => b.at[2] === 0 && Math.abs(b.at[0] - lx) <= 1 && Math.abs(b.at[1] - ly) <= 1 && b.props?.some((p) => p.model)));
       if (done.result.info.props?.dressed && (done.score > 0 || modelBy(done.result))) {
@@ -2379,6 +2383,11 @@ export function buildUnderpass(mod: ComplexModule, files: Record<string, string>
 /** The bays of the ground storey a mouth of an underground opens on (T612, `mouthAllowed`): they wear no variant of their brick. */
 function mouthBays(um: UnderMassing): Set<number> {
   return new Set(um.stairs.filter((s) => s.kind !== 'cellar').flatMap((s) => [s.landing[0] + s.landing[1] * um.X, s.flights[0] + s.flights[1] * um.X]));
+}
+
+/** The bays over the flights of the mouths (T710): no ground any more, the stair's (the proof of the open bays leaves them to the underground's). */
+function mouthFlights(um: UnderMassing): Set<number> {
+  return new Set(um.stairs.filter((s) => s.kind !== 'cellar').map((s) => s.flights[0] + s.flights[1] * um.X));
 }
 
 /**

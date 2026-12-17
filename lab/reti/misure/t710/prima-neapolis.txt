@@ -1,0 +1,73 @@
+# neapolis
+  complex-neapolis-lot.centro~usam- a (-27, 9), seme chiesto 11760472, preso 93419129, 2605 ms: vani aperti a terra 25, chiusi 0
+  complex-neapolis-lot.centro~usfm- a (-27, 27), seme chiesto 7799568, preso 2123782381, 2295 ms: vani aperti a terra 19, chiusi 3
+    3,3,0 cortile-laundry
+      in colonna: 0 cortile-laundry
+      colonna (16,16): :cortile 64-64 (base 64, piano 32)
+      colonna (8,8): :cortile 64-64, :filo dei panni stesi 65-65 (base 64, piano 32)
+      colonna (24,24): :cortile 64-64 (base 64, piano 32)
+      porta                   porta-angolo            angolo                  
+      corridoio-curva         cortile-laundry         portico-archi           
+      nucleo-terra            nucleo-terra            ingresso-angolo         
+    4,3,0 portico-archi
+      in colonna: 0 portico-archi, 1 scala-esterna, 2 scala-esterna
+      colonna (16,16): :strada 64-64, :pilastro 96-97, :tegole 98-99, :tegole 100-100, :tegole 101-101, :tegole 102-102, :tegole 103-103, :tegole 104-104, :tegole 105-105, :tegole 106-106, :tegole 107-107 (base 64, piano 32)
+      colonna (8,8): :strada 64-64, :pilastro 96-97, :tegole 98-99, :tegole 100-100, :tegole 101-101, :tegole 102-102, :tegole 103-103 (base 64, piano 32)
+      colonna (24,24): :strada 64-64, :pilastro 96-97, :tegole 98-99, :tegole 100-100, :tegole 101-101, :tegole 102-102, :tegole 103-103, :tegole 104-104, :tegole 105-105, :tegole 106-106, :tegole 107-107, :tegole 108-108, :tegole 109-109, :tegole 110-110, :tegole 111-111 (base 64, piano 32)
+      porta-angolo            angolo                  ingresso-angolo         
+      cortile-laundry         portico-archi           portico-archi           
+      nucleo-terra            ingresso-angolo         angolo                  
+    5,3,0 portico-archi
+      in colonna: 0 portico-archi, 1 tetto-angolo
+      colonna (16,16): :strada 64-64, :lastrico 96-97, :tegole 98-99, :tegole 100-100, :tegole 101-101, :tegole 102-102, :tegole 103-103, :tegole 104-104, :tegole 105-105 (base 64, piano 32)
+      colonna (8,8): :strada 64-64, :lastrico 96-97, :tegole 98-99, :tegole 100-100, :tegole 101-101, :tegole 102-102, :tegole 103-103, :tegole 104-104, :tegole 105-105, :tegole 106-106, :tegole 107-107, :tegole 108-108, :tegole 109-109 (base 64, piano 32)
+      colonna (24,24): :strada 64-64, :lastrico 96-97, :tegole 98-99, :tegole 100-100, :tegole 101-101 (base 64, piano 32)
+      angolo                  ingresso-angolo         cortile-tree            
+      portico-archi           portico-archi           scala-esterna           
+      ingresso-angolo         angolo                  scala-esterna           
+  complex-neapolis-lot.centro~usam- a (9, -63), seme chiesto 8293494, preso 232490676, 2779 ms: vani aperti a terra 27, chiusi 0
+  complex-neapolis-block~usfm0@13r a (0, 54), seme chiesto 10012468, preso 1128690292, 17551 ms: vani aperti a terra 107, chiusi 4
+    3,3,0 cortile-laundry
+      in colonna: 0 cortile-laundry
+      colonna (16,16): :cortile 64-64 (base 64, piano 32)
+      colonna (8,8): :cortile 64-64 (base 64, piano 32)
+      colonna (24,24): :cortile 64-64 (base 64, piano 32)
+      stanza                  corridoio               corridoio-fondo         
+      angolo                  cortile-laundry         cortile                 
+      porta-angolo            scala-esterna           scala-esterna           
+    4,3,0 cortile
+      in colonna: 0 cortile
+      colonna (16,16): :cortile 64-64 (base 64, piano 32)
+      colonna (8,8): :cortile 64-64 (base 64, piano 32)
+      colonna (24,24): :cortile 64-64 (base 64, piano 32)
+      corridoio               corridoio-fondo         nucleo-terra            
+      cortile-laundry         cortile                 nucleo-terra            
+      scala-esterna           scala-esterna           portico                 
+    0,9,0 cortile-well
+      in colonna: 0 cortile-well
+      colonna (16,16): :terra 0-31, :muro della scala 32-63, :ringhiera 64-72 (base 64, piano 32)
+      colonna (8,8): :terra 0-31, :gradino 32-33, :gradino 52-53 (base 64, piano 32)
+      colonna (24,24): :terra 0-31, :gradino 32-33, :gradino 48-49 (base 64, piano 32)
+      —                       cortile-laundry         ingresso-angolo         
+      —                       cortile-well            angolo                  
+      —                       cortile-laundry         corridoio-fondo         
+    3,14,0 strada
+      in colonna: 0 strada
+      colonna (16,16): :muro della scala 0-63, :ringhiera 64-72 (base 64, piano 32)
+      colonna (8,8): :gradino 0-5, :gradino 18-19, :gradino 48-49 (base 64, piano 32)
+      colonna (24,24): :gradino 0-15, :gradino 43-44 (base 64, piano 32)
+      angolo                  corridoio-curva         corridoio-porta         
+      cortile-laundry         strada                  cortile-well            
+      —                       —                       —                       
+  complex-neapolis-lot.borgo-popolare~us5m-f4 a (63, -9), seme chiesto 12312199, preso 507867631, 1306 ms: vani aperti a terra 21, chiusi 0
+  complex-neapolis-palazzo-e-casette-nel-verde.borgo-popolare~usfm- a (81, -9), seme chiesto 11503603, preso 818957092, 2863 ms: vani aperti a terra 42, chiusi 1
+    6,5,0 strada
+      in colonna: 0 strada
+      colonna (16,16): :terra 0-31, :muro della scala 32-63, :ringhiera 64-72 (base 64, piano 32)
+      colonna (8,8): :terra 0-31, :gradino 32-33, :gradino 52-53 (base 64, piano 32)
+      colonna (24,24): :terra 0-31, :gradino 32-33, :gradino 48-49 (base 64, piano 32)
+      cortile                 strada-lamp             —                       
+      strada                  strada                  —                       
+      strada-lamp             strada-bench            —                       
+in tutto: 6 complessi tessuti, 241 vani aperti a terra, chiusi per una persona del mondo 8
+per tassello: cortile-laundry 2, portico-archi 2, strada 2, cortile 1, cortile-well 1
