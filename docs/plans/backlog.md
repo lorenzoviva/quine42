@@ -9355,3 +9355,13 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: versione 0.14.11 ovunque uguale, test verdi; commit su `task/T756`.
 - Dipende da: —
 - Esito: kernel 0.14.11 in `version.ts`, `package.json`, `universe/universe.json` e nei documenti di T711 (ADR-0389 e la sua riga nell'indice, `concilio.md`, `lab/banco/mobili/README.md`, dove le misure di T711 fatte sulla build 0.14.10 ora risultano a 0.14.11); ADR-0388 resta a 0.14.10; nessun cambio di contratto né migrazione; suite intera (5549 passati, 1 saltato) e typecheck verdi.
+
+### T757 · Integrare T729: i conflitti dopo T676d, T710, T711, T713 — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
+- Step: —
+- Contesto: `integra T729` (C7 della catena delle scale, le reti del mondo sui confini, `fatto`, niente nel gioco) si ferma su conflitti in `docs/architettura/idrografia.md`, `lab/reti/README.md`, `package.json`, `src/kernel/version.ts`, `universe/universe.json`. Lo script ha già rinumerato l'ADR di `T729` a **0390** su `task/T729` (`41db5f8c`); T729 dichiarava il kernel 0.14.9, che nel base è di `T676d` (poi 0.14.10 `T710`, 0.14.11 `T711` via `T756`). Nel base nel frattempo anche `T713` (ADR-0384), `T714`.
+- Cosa fare: nel proprio worktree `git merge task/T729`; risolvere tenendo entrambe le modifiche (due aggiunte nello stesso punto restano entrambe); `KERNEL_VERSION`, `package.json` e `universe.json → kernel` a **0.14.12**; in ADR-0390 e nei documenti di T729 (`reti-del-mondo.md`, glossario, indici, `lab/reti/`) il numero dell'ADR 0390 (non 0387, che è di `T676d`) e il kernel 0.14.12; `AGENTS.md` dentro il tetto di 60 KB e le righe dentro i limiti di `tests/documenti.test.ts` (accorciare, non alzare il tetto).
+- Test: suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`), in particolare `tests/reti-mondo*.test.ts`, i test dell'idrografia e `tests/documenti.test.ts`.
+- Browser: no.
+- Quando è fatto: commit di merge su `task/T757`; suite e typecheck verdi.
+- Dipende da: —
