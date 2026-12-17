@@ -48,7 +48,8 @@
 // world (weights, names, nuclei, interiors, structures of a role). Tag of before `prima-del-giro-della-libreria` (put by hand before
 // `lab/scripts/pulisci-offline.ts --estranei` cleans the strangers), progress in universes/.generation/<universo>.rigenera-libreria.json.
 // `--generi <genere,…>` (T678): only the director's steps of these genres, without the four before (`rides`: the vehicles of the setting the
-// library lacks, ADR-0364); with `--giro <nome>` its own progress.
+// library lacks, ADR-0364; `furniture`, T711: the furniture the rooms of its functions need and its library lacks, the piece and its model,
+// ADR-0389, `--generi furniture --giro mobili`); with `--giro <nome>` its own progress.
 //
 // The regeneration of the hydrography (T708, ADR-0385): `npm run genera -- <universo> --rigenera idrografia [--universi <cartella>]` makes again
 // with this kernel the sheets of `world/hydro/` no place was laid from, and the sheets under the land planned so far where none is written (a

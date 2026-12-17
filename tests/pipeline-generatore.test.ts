@@ -541,6 +541,13 @@ describe('le riparazioni dal generatore: argomenti a elenco, libreria/oggetti, s
       'neapolis:rigenera-libreria-voci-sole',
       'astra:rigenera-libreria-voci-sole',
       'thalassa:rigenera-libreria-voci-sole',
+      // (T711, ADR-0389) 6× i mobili che le stanze chiedono per funzione e la libreria non ha: --generi furniture --giro mobili.
+      'neapolis:rigenera-libreria-mobili',
+      'aurora:rigenera-libreria-mobili',
+      'orichalcum:rigenera-libreria-mobili',
+      'astra:rigenera-libreria-mobili',
+      'sidera:rigenera-libreria-mobili',
+      'thalassa:rigenera-libreria-mobili',
     ]);
     // Nessuna chiave duplicata, nessuna voce invalida, ogni comando genera accettato da parseArgs.
     expect(new Set(list.map((u) => G.entryKey(u))).size).toBe(list.length);

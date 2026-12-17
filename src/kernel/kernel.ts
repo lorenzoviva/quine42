@@ -94,7 +94,7 @@ import { composePlace, REPEAT_RADIUS, type ComposeInput, type ComposeLaid, type 
 import { alikeNames, drawName, fitRegion, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
 import { DISTRIBUTIONS_MODULE, distributionsErrors, madeBiome, placeBiome, readBiomes, readDistributions, readRole, readWeight, ROLE_NOTE, ROLES, wardOf, type BiomeId, type Distributions, type Role } from './distributions';
 import { DEEP, WaterFlow, WET, type WaterChange } from './water';
-import { forge, ForgeRejected, judgeCombination, repairLogic, slug, type ForgeKind, type ForgeOrigin } from './agents/forge';
+import { forge, ForgeRejected, judgeCombination, repairLogic, slug, type ForgeKind, type ForgeOrigin, type ForgePiece } from './agents/forge';
 import { agentReply, examine, narrate, NARRATOR_PLAYS, liaisonReply, type Interpreter, type NpcReply, type Turn } from './agents/minds';
 import { planGenesis, type GenesisBrought } from './agents/genesis';
 import { broughtModels, CAST_CLASSES, readIndex, sameName, withCardChoice, type BringAnswer, type BringRef, type KinView } from './bring';
@@ -109,6 +109,7 @@ import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, L
 import { earthNameIssues, mergeWorldLexicon, readWorldLexicon, WORLD_LEXICON_FILE, worldOrigin, worldProperNames, writeWorldLexicon, type EarthNameIssue, type WorldWord } from './worldlexicon';
 import { CAST_FLOOR, COMMONS_TARGET, floorAt, ITEMS_FLOOR, REGION_CELL, THINGS_FLOOR, WATERS_TARGET, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
 import { ridesLacking, settingRides, type SettingRide } from './rides';
+import { FURNITURE_PIECE, furnitureKind, furnitureLacking, wantedFurniture } from './furniture';
 import { biblePlaceRole, namedAlready, freeInRegion, freeLand, graphNames, knownNames, largestLot, structureSlot, nextPromiseId, NOTABLE_MAX, PROMISE_SALTS, PROMISES_FILE, PROMISES_PER_HOUR, promiseEnvironment, promisesInHour, readPlanPromise, readPromises, readSeen, UNSEEN_NEAR, unseenHost, withSeen, worldNames, writePromises, type Declared, type KnownNames, type NamingFrame, type Notable, type PromiseEntry, type SeenParts } from './promises';
 import { LibraryDirector } from './librarydirector';
 import { markedPacks, useWords, usesOf, type DeclaredUse, type UseWorld } from './itemuse';
@@ -5762,6 +5763,8 @@ export class Kernel {
     const library = this.councilRides();
     const setting = this.settingRides();
     const commonsLive = free.some(([, l]) => settles(l));
+    const furnitureWanted = this.mirror ? [] : wantedFurniture(this.config.complexes === true);
+    const furnitureMissing = furnitureLacking(furnitureWanted, this.forms.catalogue());
     // A name of the commons that fits a planet's environment is never given (T713): the commons are the orbit's.
     const orbit = this.layoutsOfBand(0);
     const homeName = (n: { fits?: string }) => !n.fits || !this.content.layouts[n.fits] || !!orbit[n.fits];
@@ -5779,6 +5782,10 @@ export class Kernel {
       rides: library.length,
       ridesWanted: setting.length ? floorAt(setting.length, c.entities) : 0,
       ridesLacking: ridesLacking(setting, library),
+      // The furniture of the rooms by function (T711): the kinds the world's rooms need against the library's pieces.
+      furnitureKinds: furnitureWanted.length - furnitureMissing.length,
+      furnitureKindsWanted: furnitureWanted.length ? floorAt(furnitureWanted.length, c.entities) : 0,
+      furnitureLacking: furnitureMissing,
       ...(bands.length ? { bands } : {}),
       ...(hasWaters ? { riverNames, riverNamesWanted: COMMONS_RIVERS, lakeNames, lakeNamesWanted: COMMONS_LAKES } : {}),
       regions: regions.length,
@@ -5796,7 +5803,9 @@ export class Kernel {
   }
 
   /** Whether a rhythm of before may still be asked this session (T666): a kind, a pack, a session of the Council within their caps. */
-  rhythmLeft(genre: 'cast' | 'rides' | 'things' | 'items' | 'session'): boolean {
+  rhythmLeft(genre: 'cast' | 'rides' | 'furniture' | 'things' | 'items' | 'session'): boolean {
+    // A piece of furniture (T711) is a thing of the Forge and a model of the Sculptor: without the Sculptor it would enter no room.
+    if (genre === 'furniture') return this.forgesUsed < this.config.ai.maxForges && !this.councilAbsent('forge.concept', COMUNE) && !this.councilAbsent('model.sculpt', COMUNE) && this.sculpting.blocked() === undefined && !this.sculpting.working;
     if (genre === 'things' || genre === 'rides') return this.forgesUsed < this.config.ai.maxForges && !this.councilAbsent('forge.concept', COMUNE);
     if (genre === 'cast') return this.castUsed < (this.config.ai.maxCast ?? 3) && !this.councilAbsent('forge.concept', COMUNE);
     if (genre === 'items') return this.packsUsed < (this.config.ai.maxPacks ?? 4) && !this.growing && !this.councilAbsent('content.items', COMUNE);
@@ -5840,6 +5849,8 @@ export class Kernel {
         return this.growCast(undefined);
       case 'rides':
         return this.growRides(d.target);
+      case 'furniture':
+        return this.growFurniture(d.target);
       case 'things':
         return this.growThings();
       case 'items':
@@ -5915,6 +5926,29 @@ export class Kernel {
     this.council.say('cartographer', 'propone', `ai luoghi del mondo mancano i mezzi del suo tempo: ${ride.request}`, undefined, 'forge.concept');
     const r = await this.forgeModule(ride.request, 'cartografo', 'object', false, COMUNE);
     return r.ok && !!r.id && !!this.vehicleSpecFor(this.modules.get(r.id)?.manifest);
+  }
+
+  /**
+   * A kind of furniture the rooms of the world need and the library lacks (T711, ADR-0389): the Forge makes the piece from the kind's request,
+   * in the world's age (the Narrator), a piece of furniture for the rooms (class `furniture`, role `furniture`, no rule of appearance in the
+   * places), and the Sculptor its model at once (the Mobiliere): the kernel's rules by function and the completion of the Scenografo's put it
+   * in the rooms as soon as the library has it. Within the Forge's cap of the session; true only if a piece of furniture entered the library.
+   */
+  async growFurniture(key: string): Promise<boolean> {
+    if (this.forgesUsed >= this.config.ai.maxForges || this.generationHeld || this.paceHeld() || this.ai.name === 'offline') return false;
+    const kind = furnitureKind(key);
+    if (!kind) return false;
+    this.forgesUsed++;
+    this.council.say('scenographer', 'propone', `alle stanze del mondo manca un mobile: ${kind.request}`, undefined, 'forge.concept');
+    const r = await this.forgeModule(kind.request, 'cartografo', 'object', false, COMUNE, true, FURNITURE_PIECE);
+    const model = r.ok && r.id ? this.modules.get(r.id)?.manifest.appearance?.model : undefined;
+    if (!model) return false;
+    // Its model now (what the library already has costs nothing; else the Sculptor), not after the places as the models of the generation.
+    if (!this.forms.info(model)) {
+      const req = this.sculpting.missing(true).find((q) => q.id === model);
+      if (!req || !(this.sculpting.free(req) || (await this.sculpting.make(req)))) return false;
+    }
+    return this.forms.furniture().includes(model);
   }
 
   /** The names written in the world (T666): regions, waters, planets, people, the reserves; no new name may be like one of them. */
@@ -19821,7 +19855,7 @@ export class Kernel {
 
   /** Forges a module through the Council, then validates, commits and hot loads it; the Sculptor gives it a model. */
   /** `takeable` (T292): whether the thing can be taken and put down elsewhere, when who asks for it decided (the Cartographer). */
-  async forgeModule(prompt: string, origin: ForgeOrigin, kind?: ForgeKind, permissive = false, chi?: string, takeable?: boolean): Promise<{ ok: boolean; id?: string; summary: string }> {
+  async forgeModule(prompt: string, origin: ForgeOrigin, kind?: ForgeKind, permissive = false, chi?: string, takeable?: boolean, piece?: ForgePiece): Promise<{ ok: boolean; id?: string; summary: string }> {
     // The Genesis is the world's; what the wanderer who transcended asks is theirs, and they wrote it (T36).
     if (origin === 'genesi') chi = COMUNE;
     const autore = permissive ? this.wanderer().id : 'narrator';
@@ -19832,7 +19866,7 @@ export class Kernel {
     try {
       const r = await forge(
         this.council,
-        { prompt, origin, kind, chi, existingIds: ids, paletteCodes: Object.keys(this.palette).filter((c) => c !== '?' && !this.palette[c].solid), permissive, existingNames: [...this.modules.values()].filter((m) => m.manifest.kind === 'entity' || m.manifest.kind === 'item').map((m) => m.manifest.name), media: this.media(), ...(takeable !== undefined ? { takeable } : {}) },
+        { prompt, origin, kind, chi, existingIds: ids, paletteCodes: Object.keys(this.palette).filter((c) => c !== '?' && !this.palette[c].solid), permissive, existingNames: [...this.modules.values()].filter((m) => m.manifest.kind === 'entity' || m.manifest.kind === 'item').map((m) => m.manifest.name), media: this.media(), ...(takeable !== undefined ? { takeable } : {}), ...(piece ? { piece } : {}) },
         (m, logic) => this.validator.validateForged(m, logic, new Set(ids), { media: this.media() }),
       );
       // What a character carries: existing items by name, new ones defined by the Narrator.

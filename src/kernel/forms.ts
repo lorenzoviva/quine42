@@ -31,7 +31,7 @@ import { drain, type Steps } from './steps';
 import { buildComplexSteps, buildUnderpass, complexBaseId, complexBox, complexModelId, complexModules, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, readUnderpassId, THEME_SETTINGS, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec, type UnderpassInfo } from './complex';
 import { propModelId, propStandIn, wantedProps, type PropPiece } from './complexprops';
 import { BRICK_VPT, type BrickProp } from './bricks';
-import { COMPLEX_SEED_AUTHOR, complexSeedInterior, furnishComplexSteps } from './complexinterior';
+import { COMPLEX_SEED_AUTHOR, completeUseRules, complexSeedInterior, furnishComplexSteps } from './complexinterior';
 import { CELLAR_RULE, CELLAR_SEED_AUTHOR, cellarSeedRule, widenCellar } from './cellar';
 import { readRoleInteriors, roleAuthor } from './roleinteriors';
 import { readRole, type Role } from './distributions';
@@ -1888,7 +1888,12 @@ export class Forms {
   /** The kernel's interior of a complex without the Scenografo's (T646), from the library's furniture; undefined for any other model. */
   private seedInterior(model: string): InteriorSpec | undefined {
     if (!this.complexAt(model)) return undefined;
-    return complexSeedInterior(this.furniture().map((id) => ({ id, name: this.library[id]?.name ?? id })));
+    return complexSeedInterior(this.catalogue());
+  }
+
+  /** The furniture the library offers now with its names (`furniture`), as the kernel's rules read it. */
+  catalogue(): Array<{ id: string; name: string }> {
+    return this.furniture().map((id) => ({ id, name: this.library[id]?.name ?? id }));
   }
 
   /**
@@ -1934,7 +1939,10 @@ export class Forms {
       const fallback = spec.author !== COMPLEX_SEED_AUTHOR ? this.seedInterior(model)?.rules ?? [] : [];
       // The cellar (T683): a cellar no rule of the Scenografo names (or only by a stratum it is not dug into) takes the kernel's after them.
       const below = cellar && !spec.rules.some((r) => r.room === 'cellar' && !r.stratum) ? [cellar] : [];
-      const rules = [...spec.rules, ...fallback, ...below];
+      // The Scenografo's rules of a complex take what a function must have from the library as it is now (T711, `completeUseRules`): the
+      // table and the chairs of a kitchen it chose before the library had them.
+      const own = fallback.length && this.complexAt(model) ? completeUseRules(spec.rules, this.catalogue(), fallback) : spec.rules;
+      const rules = [...own, ...fallback, ...below];
       const furniture: Record<string, FormRequest> = {};
       for (const id of furnitureOf(rules)) {
         const q = this.request(id, 1, undefined, { bare: true });
