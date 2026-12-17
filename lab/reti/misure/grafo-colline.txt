@@ -1,0 +1,132 @@
+
+# colline, seme 1337: rilievo collinare, mare 2; 25 contrade (3 senza un nodo all'asciutto), 625 luoghi
+net.rail (la ferrovia; line ogni 2, ground): tratte 18 su 25; confini con la sede 120, caselle 2160: level 49,6 %, embankment 25,4 %, cutting 17,0 %, bridge 8,1 %; curve 30 (raggio 6); capolinea 16
+    rifiuti: una contrada senza un nodo all'asciutto 6; l'acqua più alta della sede accanto a un nodo 1
+net.road (la strada maestra; wards, ground): tratte 34 su 50; confini con la sede 236, caselle 4248: level 66,1 %, embankment 16,5 %, cutting 11,3 %, bridge 6,2 %; capolinea 23
+    rifiuti: una contrada senza un nodo all'asciutto 10; una curva o un nodo nell'acqua 5; l'acqua più alta della sede accanto a un nodo 1
+net.street (la via; grid, ground): confini con la sede 269, caselle 4842: level 65,6 %, embankment 17,8 %, cutting 8,9 %, bridge 7,7 %
+    rifiuti: un ponte più lungo di quanto la rete costruisce 32; l'acqua più alta della sede accanto a un nodo 11; un pezzo di pochi confini che non tocca nient’altro 7
+net.ring (la circonvallazione; program, ground): confini con la sede 23, caselle 414: level 71,3 %, embankment 11,6 %, cutting 4,8 %, bridge 12,3 %
+net.sewer (le fogne; grid, under): confini con la sede 426, caselle 7668: buried 100,0 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 1
+net.tubes (i tubi; program, above): confini con la sede 426, caselle 7668: aerial 100,0 %
+criteri: tre ordini lo stesso mondo; caselle di bordo con una sede 26638, che non continuano 0; tratte non camminate 0, non unite da un corpo 0
+costo: 2261 luoghi letti; a freddo 21,0 s (280 ms a tratta), col suolo già letto 519 ms (0,83 ms a luogo); candidati 1091, tronchi 5447, fogli 126
+    carta: lab/reti/grafo/colline-1337.png
+
+# colline, seme 2024: rilievo collinare, mare 1; 25 contrade (8 senza un nodo all'asciutto), 625 luoghi
+net.rail (la ferrovia; line ogni 2, ground): tratte 9 su 25; confini con la sede 54, caselle 972: level 49,7 %, embankment 28,2 %, cutting 18,9 %, bridge 3,2 %; curve 17 (raggio 6); capolinea 19
+    rifiuti: una contrada senza un nodo all'asciutto 9; l'acqua più alta della sede accanto a un nodo 4; una curva o un nodo nell'acqua 3
+net.road (la strada maestra; wards, ground): tratte 21 su 50; confini con la sede 130, caselle 2340: level 64,4 %, embankment 18,6 %, cutting 10,6 %, bridge 6,4 %; capolinea 37
+    rifiuti: una contrada senza un nodo all'asciutto 23; una curva o un nodo nell'acqua 6
+net.street (la via; grid, ground): confini con la sede 128, caselle 2304: level 58,5 %, embankment 20,5 %, cutting 10,3 %, bridge 10,7 %
+    rifiuti: un ponte più lungo di quanto la rete costruisce 29; l'acqua più alta della sede accanto a un nodo 14; un pezzo di pochi confini che non tocca nient’altro 3
+net.ring (la circonvallazione; program, ground): confini con la sede 11, caselle 198: level 47,5 %, embankment 10,6 %, cutting 6,6 %, bridge 35,4 %
+    rifiuti: un pezzo di pochi confini che non tocca nient’altro 2
+net.sewer (le fogne; grid, under): confini con la sede 220, caselle 3960: buried 100,0 %
+    rifiuti: un pezzo di pochi confini che non tocca nient’altro 4; i due nodi troppo distanti in quota per la pendenza 1
+net.tubes (i tubi; program, above): confini con la sede 345, caselle 6210: aerial 100,0 %
+criteri: tre ordini lo stesso mondo; caselle di bordo con una sede 16556, che non continuano 0; tratte non camminate 0, non unite da un corpo 0
+costo: 2291 luoghi letti; a freddo 20,9 s (278 ms a tratta), col suolo già letto 431 ms (0,69 ms a luogo); candidati 1086, tronchi 5281, fogli 127
+    carta: lab/reti/grafo/colline-2024.png
+
+# colline, seme 7: rilievo collinare, mare 2; 25 contrade (4 senza un nodo all'asciutto), 625 luoghi
+net.rail (la ferrovia; line ogni 2, ground): tratte 7 su 20; confini con la sede 107, caselle 1926: level 41,1 %, embankment 34,4 %, cutting 20,2 %, bridge 4,3 %; curve 28 (raggio 6); capolinea 17
+    rifiuti: una contrada senza un nodo all'asciutto 6; una curva o un nodo nell'acqua 3; i due nodi troppo distanti in quota per la pendenza 2; un incrocio con una tratta vicina che non regge 1; l'acqua più alta della sede accanto a un nodo 1
+net.road (la strada maestra; wards, ground): tratte 33 su 50; confini con la sede 223, caselle 4014: level 61,2 %, embankment 21,9 %, cutting 13,2 %, bridge 3,8 %; capolinea 24
+    rifiuti: una contrada senza un nodo all'asciutto 13; una curva o un nodo nell'acqua 3; l'acqua più alta della sede accanto a un nodo 1
+net.street (la via; grid, ground): confini con la sede 185, caselle 3330: level 59,5 %, embankment 19,6 %, cutting 12,8 %, bridge 8,1 %
+    rifiuti: un ponte più lungo di quanto la rete costruisce 21; l'acqua più alta della sede accanto a un nodo 8; un pezzo di pochi confini che non tocca nient’altro 1
+net.ring (la circonvallazione; program, ground): confini con la sede 12, caselle 216: level 75,0 %, embankment 10,2 %, cutting 7,9 %, bridge 6,9 %
+net.sewer (le fogne; grid, under): confini con la sede 297, caselle 5346: buried 100,0 %
+    rifiuti: un pezzo di pochi confini che non tocca nient’altro 2
+net.tubes (i tubi; program, above): confini con la sede 411, caselle 7398: aerial 100,0 %
+criteri: tre ordini lo stesso mondo; caselle di bordo con una sede 21993, che non continuano 0; tratte non camminate 0, non unite da un corpo 0
+costo: 2621 luoghi letti; a freddo 23,9 s (341 ms a tratta), col suolo già letto 451 ms (0,72 ms a luogo); candidati 1391, tronchi 5555, fogli 126
+    carta: lab/reti/grafo/colline-7.png
+
+# colline, seme 42: rilievo collinare, mare 3; 25 contrade (2 senza un nodo all'asciutto), 625 luoghi
+net.rail (la ferrovia; line ogni 2, ground): tratte 19 su 30; confini con la sede 110, caselle 1980: level 46,2 %, embankment 27,9 %, cutting 19,2 %, bridge 6,6 %; curve 25 (raggio 6); capolinea 17
+    rifiuti: una contrada senza un nodo all'asciutto 6; un incrocio con una tratta vicina che non regge 2; i due nodi troppo distanti in quota per la pendenza 1; una curva o un nodo nell'acqua 1; l'acqua più alta della sede accanto a un nodo 1
+net.road (la strada maestra; wards, ground): tratte 42 su 50; confini con la sede 274, caselle 4932: level 65,8 %, embankment 17,1 %, cutting 10,8 %, bridge 6,3 %; capolinea 17
+    rifiuti: una contrada senza un nodo all'asciutto 8
+net.street (la via; grid, ground): confini con la sede 280, caselle 5040: level 62,8 %, embankment 17,9 %, cutting 12,5 %, bridge 6,8 %
+    rifiuti: un ponte più lungo di quanto la rete costruisce 22; l'acqua più alta della sede accanto a un nodo 11; un pezzo di pochi confini che non tocca nient’altro 1
+net.ring (la circonvallazione; program, ground): confini con la sede 18, caselle 324: level 53,1 %, embankment 13,9 %, cutting 8,3 %, bridge 24,7 %
+    rifiuti: un pezzo di pochi confini che non tocca nient’altro 1
+net.sewer (le fogne; grid, under): confini con la sede 413, caselle 7434: buried 100,0 %
+    rifiuti: un pezzo di pochi confini che non tocca nient’altro 2
+net.tubes (i tubi; program, above): confini con la sede 441, caselle 7938: aerial 100,0 %
+criteri: tre ordini lo stesso mondo; caselle di bordo con una sede 27481, che non continuano 0; tratte non camminate 0, non unite da un corpo 0
+costo: 2346 luoghi letti; a freddo 22,1 s (276 ms a tratta), col suolo già letto 480 ms (0,77 ms a luogo); candidati 1135, tronchi 5444, fogli 126
+    carta: lab/reti/grafo/colline-42.png
+
+# colline, seme 99: rilievo collinare, mare 1; 25 contrade (4 senza un nodo all'asciutto), 625 luoghi
+net.rail (la ferrovia; line ogni 2, ground): tratte 11 su 25; confini con la sede 116, caselle 2088: level 49,9 %, embankment 27,2 %, cutting 18,2 %, bridge 4,8 %; curve 35 (raggio 6); capolinea 14
+    rifiuti: una contrada senza un nodo all'asciutto 7; un incrocio con una tratta vicina che non regge 5; l'acqua più alta della sede accanto a un nodo 1; un ponte più lungo di quanto la rete costruisce 1
+net.road (la strada maestra; wards, ground): tratte 36 su 50; confini con la sede 249, caselle 4482: level 65,6 %, embankment 18,0 %, cutting 10,8 %, bridge 5,6 %; capolinea 22
+    rifiuti: una contrada senza un nodo all'asciutto 9; una curva o un nodo nell'acqua 2; l'acqua più alta della sede accanto a un nodo 2; un ponte più lungo di quanto la rete costruisce 1
+net.street (la via; grid, ground): confini con la sede 275, caselle 4950: level 63,3 %, embankment 18,0 %, cutting 12,4 %, bridge 6,3 %
+    rifiuti: un ponte più lungo di quanto la rete costruisce 31; l'acqua più alta della sede accanto a un nodo 13
+net.ring (la circonvallazione; program, ground): confini con la sede 7, caselle 126: level 42,1 %, embankment 6,3 %, cutting 4,0 %, bridge 47,6 %
+net.sewer (le fogne; grid, under): confini con la sede 434, caselle 7812: buried 100,0 %
+net.tubes (i tubi; program, above): confini con la sede 423, caselle 7614: aerial 100,0 %
+criteri: tre ordini lo stesso mondo; caselle di bordo con una sede 26074, che non continuano 0; tratte non camminate 0, non unite da un corpo 0
+costo: 2458 luoghi letti; a freddo 22,8 s (304 ms a tratta), col suolo già letto 491 ms (0,79 ms a luogo); candidati 1262, tronchi 5781, fogli 127
+    carta: lab/reti/grafo/colline-99.png
+
+# colline, seme 123456: rilievo collinare, mare 1; 25 contrade (6 senza un nodo all'asciutto), 625 luoghi
+net.rail (la ferrovia; line ogni 2, ground): tratte 9 su 20; confini con la sede 88, caselle 1584: level 45,5 %, embankment 26,6 %, cutting 21,5 %, bridge 6,4 %; curve 29 (raggio 6); capolinea 15
+    rifiuti: una contrada senza un nodo all'asciutto 5; una curva o un nodo nell'acqua 3; un incrocio con una tratta vicina che non regge 2; i due nodi troppo distanti in quota per la pendenza 1
+net.road (la strada maestra; wards, ground): tratte 29 su 50; confini con la sede 174, caselle 3132: level 61,0 %, embankment 19,2 %, cutting 14,0 %, bridge 5,9 %; capolinea 24
+    rifiuti: una contrada senza un nodo all'asciutto 19; una curva o un nodo nell'acqua 2
+net.street (la via; grid, ground): confini con la sede 190, caselle 3420: level 58,1 %, embankment 21,6 %, cutting 12,1 %, bridge 8,2 %
+    rifiuti: un ponte più lungo di quanto la rete costruisce 26; l'acqua più alta della sede accanto a un nodo 15
+net.ring (la circonvallazione; program, ground): confini con la sede 4, caselle 72: level 54,2 %, embankment 23,6 %, cutting 4,2 %, bridge 18,1 %
+net.sewer (le fogne; grid, under): confini con la sede 312, caselle 5616: buried 100,0 %
+net.tubes (i tubi; program, above): confini con la sede 362, caselle 6516: aerial 100,0 %
+criteri: tre ordini lo stesso mondo; caselle di bordo con una sede 20129, che non continuano 0; tratte non camminate 0, non unite da un corpo 0
+costo: 2459 luoghi letti; a freddo 22,6 s (322 ms a tratta), col suolo già letto 440 ms (0,70 ms a luogo); candidati 1082, tronchi 5262, fogli 127
+    carta: lab/reti/grafo/colline-123456.png
+
+# colline, seme 31415: rilievo collinare, mare 2; 25 contrade (2 senza un nodo all'asciutto), 625 luoghi
+net.rail (la ferrovia; line ogni 2, ground): tratte 17 su 25; confini con la sede 136, caselle 2448: level 48,3 %, embankment 27,3 %, cutting 19,4 %, bridge 4,9 %; curve 46 (raggio 6); capolinea 11
+    rifiuti: una contrada senza un nodo all'asciutto 5; un incrocio con una tratta vicina che non regge 1; l'acqua più alta della sede accanto a un nodo 1; una curva o un nodo nell'acqua 1
+net.road (la strada maestra; wards, ground): tratte 40 su 50; confini con la sede 273, caselle 4914: level 61,9 %, embankment 19,4 %, cutting 12,4 %, bridge 6,2 %; capolinea 13
+    rifiuti: una contrada senza un nodo all'asciutto 9; una curva o un nodo nell'acqua 1
+net.street (la via; grid, ground): confini con la sede 227, caselle 4086: level 57,2 %, embankment 22,2 %, cutting 10,2 %, bridge 10,4 %
+    rifiuti: un ponte più lungo di quanto la rete costruisce 35; l'acqua più alta della sede accanto a un nodo 12
+net.ring (la circonvallazione; program, ground): confini con la sede 11, caselle 198: level 43,4 %, embankment 29,3 %, cutting 3,5 %, bridge 23,7 %
+net.sewer (le fogne; grid, under): confini con la sede 370, caselle 6660: buried 100,0 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 2
+net.tubes (i tubi; program, above): confini con la sede 425, caselle 7650: aerial 100,0 %
+criteri: tre ordini lo stesso mondo; caselle di bordo con una sede 25321, che non continuano 0; tratte non camminate 0, non unite da un corpo 0
+costo: 2617 luoghi letti; a freddo 23,9 s (319 ms a tratta), col suolo già letto 513 ms (0,82 ms a luogo); candidati 1480, tronchi 5909, fogli 126
+    carta: lab/reti/grafo/colline-31415.png
+
+# colline, seme 271828: rilievo collinare, mare 2; 25 contrade (9 senza un nodo all'asciutto), 625 luoghi
+net.rail (la ferrovia; line ogni 2, ground): tratte 10 su 25; confini con la sede 79, caselle 1422: level 55,2 %, embankment 23,6 %, cutting 15,6 %, bridge 5,6 %; curve 22 (raggio 6); capolinea 18
+    rifiuti: una contrada senza un nodo all'asciutto 10; un incrocio con una tratta vicina che non regge 2; i due nodi troppo distanti in quota per la pendenza 1; una curva o un nodo nell'acqua 1; l'acqua più alta della sede accanto a un nodo 1
+net.road (la strada maestra; wards, ground): tratte 26 su 50; confini con la sede 166, caselle 2988: level 68,7 %, embankment 16,6 %, cutting 9,2 %, bridge 5,5 %; capolinea 18
+    rifiuti: una contrada senza un nodo all'asciutto 22; una curva o un nodo nell'acqua 1; l'acqua più alta della sede accanto a un nodo 1
+net.street (la via; grid, ground): confini con la sede 163, caselle 2934: level 65,6 %, embankment 17,1 %, cutting 8,7 %, bridge 8,6 %
+    rifiuti: un ponte più lungo di quanto la rete costruisce 15; l'acqua più alta della sede accanto a un nodo 4
+net.ring (la circonvallazione; program, ground): confini con la sede 10, caselle 180: level 70,6 %, embankment 11,7 %, cutting 6,7 %, bridge 11,1 %
+net.sewer (le fogne; grid, under): confini con la sede 251, caselle 4518: buried 100,0 %
+net.tubes (i tubi; program, above): confini con la sede 347, caselle 6246: aerial 100,0 %
+criteri: tre ordini lo stesso mondo; caselle di bordo con una sede 18593, che non continuano 0; tratte non camminate 0, non unite da un corpo 0
+costo: 2499 luoghi letti; a freddo 23,4 s (312 ms a tratta), col suolo già letto 444 ms (0,71 ms a luogo); candidati 1244, tronchi 5512, fogli 126
+    carta: lab/reti/grafo/colline-271828.png
+
+# colline, 8 semi insieme
+net.rail (la ferrovia; line ogni 2, ground): tratte 100 su 195; confini con la sede 810, caselle 14580: level 47,9 %, embankment 27,6 %, cutting 18,8 %, bridge 5,6 %; curve 232 (raggio 6); capolinea 127
+    rifiuti: una contrada senza un nodo all'asciutto 54; un incrocio con una tratta vicina che non regge 13; una curva o un nodo nell'acqua 12; l'acqua più alta della sede accanto a un nodo 10; i due nodi troppo distanti in quota per la pendenza 5; un ponte più lungo di quanto la rete costruisce 1
+net.road (la strada maestra; wards, ground): tratte 261 su 400; confini con la sede 1725, caselle 31050: level 64,3 %, embankment 18,4 %, cutting 11,6 %, bridge 5,7 %; capolinea 178
+    rifiuti: una contrada senza un nodo all'asciutto 113; una curva o un nodo nell'acqua 20; l'acqua più alta della sede accanto a un nodo 5; un ponte più lungo di quanto la rete costruisce 1
+net.street (la via; grid, ground): confini con la sede 1717, caselle 30906: level 61,7 %, embankment 19,2 %, cutting 11,1 %, bridge 8,1 %
+    rifiuti: un ponte più lungo di quanto la rete costruisce 211; l'acqua più alta della sede accanto a un nodo 88; un pezzo di pochi confini che non tocca nient’altro 12
+net.sewer (le fogne; grid, under): confini con la sede 2723, caselle 49014: buried 100,0 %
+    rifiuti: un pezzo di pochi confini che non tocca nient’altro 8; i due nodi troppo distanti in quota per la pendenza 4
+net.ring (la circonvallazione; program, ground): confini con la sede 96, caselle 1728: level 59,5 %, embankment 13,9 %, cutting 6,0 %, bridge 20,6 %
+    rifiuti: un pezzo di pochi confini che non tocca nient’altro 3
+net.tubes (i tubi; program, above): confini con la sede 3180, caselle 57240: aerial 100,0 %

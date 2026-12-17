@@ -64,7 +64,7 @@ Ognuno ha un file in `docs/architettura/` (l'indice con i file sorgente è [`arc
 
 - **Il mondo**: [rune e magia](architettura/spazi-rune-magia.md) · [lessico](architettura/lessico.md) ·
   [geografia](architettura/geografia.md) · [rilievo](architettura/rilievo.md) · [rete e gradini](architettura/rete.md) ·
-  [acqua](architettura/acqua.md) · [idrografia](architettura/idrografia.md) · [automi](architettura/automi.md) · [fisica e natura](architettura/fisica.md) ·
+  [acqua](architettura/acqua.md) · [idrografia](architettura/idrografia.md) · [reti del mondo](architettura/reti-del-mondo.md) · [automi](architettura/automi.md) · [fisica e natura](architettura/fisica.md) ·
   [sotterranei](architettura/sotterranei.md) · [lotti e strutture](architettura/lotti.md) · [taglie](architettura/taglie.md) ·
   [strutture modulari](architettura/strutture-modulari.md) · [veicoli](architettura/veicoli.md) · [portato da](architettura/portato.md) · [pianeti](architettura/pianeti.md) ·
   [semi](architettura/semi.md) · [grafo del mondo](architettura/grafo.md)

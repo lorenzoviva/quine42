@@ -9356,7 +9356,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: —
 - Esito: kernel 0.14.11 in `version.ts`, `package.json`, `universe/universe.json` e nei documenti di T711 (ADR-0389 e la sua riga nell'indice, `concilio.md`, `lab/banco/mobili/README.md`, dove le misure di T711 fatte sulla build 0.14.10 ora risultano a 0.14.11); ADR-0388 resta a 0.14.10; nessun cambio di contratto né migrazione; suite intera (5549 passati, 1 saltato) e typecheck verdi.
 
-### T757 · Integrare T729: i conflitti dopo T676d, T710, T711, T713 — `da fare`
+### T757 · Integrare T729: i conflitti dopo T676d, T710, T711, T713 — `fatto` (`b0d02d86`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
 - Step: —
 - Contesto: `integra T729` (C7 della catena delle scale, le reti del mondo sui confini, `fatto`, niente nel gioco) si ferma su conflitti in `docs/architettura/idrografia.md`, `lab/reti/README.md`, `package.json`, `src/kernel/version.ts`, `universe/universe.json`. Lo script ha già rinumerato l'ADR di `T729` a **0390** su `task/T729` (`41db5f8c`); T729 dichiarava il kernel 0.14.9, che nel base è di `T676d` (poi 0.14.10 `T710`, 0.14.11 `T711` via `T756`). Nel base nel frattempo anche `T713` (ADR-0384), `T714`.
@@ -9365,3 +9365,4 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: commit di merge su `task/T757`; suite e typecheck verdi.
 - Dipende da: —
+- Esito: merge di `task/T729` (reti del mondo sui confini, ADR-0390) con i conflitti risolti tenendo entrambe le modifiche; kernel 0.14.12 in `version.ts`, `package.json`, `universe.json` e in ADR-0390 col suo indice; `AGENTS.md` a 61 343 byte, sotto il tetto; suite intera (463 file, 5604 test passati, 1 saltato) e typecheck verdi; nessun ADR-0387 da correggere nei documenti di T729; resta da controllare il numero dell'ADR di T710 in `lab/reti/README.md` (dice 0388, il dossier 0387); niente nel gioco, browser non richiesto.

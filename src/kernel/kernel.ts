@@ -26,6 +26,7 @@ import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AI
 import { themeHydro, themeOfText } from './themes';
 import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parseSheet, sameHydro, SHEET_PLACES, sheetFrame, sheetOfPlace, sheetPath, START_TILES, type HydroPremises, type HydroSheet, type Inflow, type Side } from './hydro';
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
+import { TILE_LAND, TILE_NONE, TILE_WATER, type NetSource } from './worldnet';
 import { HydroSheets } from './hydroworld';
 import { courseRelief, DEEP_WATER, DELTA, DRY, isWater, LAKE, LAND, leveeOf, NO_LEVEL, placeCourse, SPRING, type PlaceCourse } from './course';
 import { crossingCodes, footbridgeTerrain, FORD_DEPTH, fordTerrain, isCrossingTerrain, placeCrossings } from './crossings';
@@ -2721,6 +2722,43 @@ export class Kernel {
         : {}),
       ...(this.sandbox.has(id, 'sample_climate') ? { climateRow: (x0: number, y0: number, step: number, count: number) => row('sample_climate', 4057, x0, y0, step, count, parseClimateRow) } : {}),
       draft: (cx, cy) => this.drawDraft(first + cx, cy, {}),
+    };
+  }
+
+  /**
+   * What the nets of the world read its ground through (T729, ADR-0390, `worldnet.ts`), on the home band: the level of a tile as the
+   * relief has it (the surface of its water), and what the tile is in the draft of its place, with its waters laid: land, water (a seat
+   * crosses it on a bridge), or where nothing is built (the void, what is neither walked nor swum). Pure functions of the world: neither
+   * what is loaded nor the order of the questions enters an answer. Undefined where there is no ground to read (no generator, the bench, a
+   * mirror, whose world is the server's). It writes nothing and lays nothing: no place knows of the nets yet (who lays their seats comes next).
+   */
+  netSource(): NetSource | undefined {
+    if (!this.terrain || this.bench || this.mirror) return undefined;
+    const S = this.config.chunkSize;
+    const kinds = new Map<string, Uint8Array>();
+    const kindsOf = (cx: number, cy: number): Uint8Array => {
+      const key = `${cx},${cy}`;
+      let k = kinds.get(key);
+      if (!k) {
+        const draft = this.genDraft(cx, cy);
+        k = new Uint8Array(S * S);
+        for (let i = 0; i < S * S; i++) {
+          const t = this.palette[draft[i]];
+          k[i] = !t || isVoid(t) ? TILE_NONE : t.layer === 'liquid' ? (crossingOf(t) === 'swim' ? TILE_WATER : TILE_NONE) : TILE_LAND;
+        }
+        if (kinds.size >= 4096) kinds.clear();
+        kinds.set(key, k);
+      }
+      return k;
+    };
+    return {
+      place: S,
+      seaLevel: this.seaLevel,
+      level: (x, y) => Math.max(this.seaLevel, this.relief.level(x, y)),
+      kind: (x, y) => {
+        const cx = Math.floor(x / S), cy = Math.floor(y / S);
+        return kindsOf(cx, cy)[(y - cy * S) * S + (x - cx * S)];
+      },
     };
   }
 

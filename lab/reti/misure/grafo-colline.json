@@ -1,0 +1,921 @@
+{
+ "colline 1337": {
+  "seed": 1337,
+  "wards": 25,
+  "drowned": 3,
+  "kinds": {
+   "net.rail": {
+    "spans": 25,
+    "made": 18,
+    "why": {
+     "water": 1,
+     "node": 6
+    },
+    "tiles": 2160,
+    "works": {
+     "level": 1071,
+     "embankment": 548,
+     "cutting": 367,
+     "bridge": 174
+    },
+    "curves": 30,
+    "ends": 16,
+    "borders": 120
+   },
+   "net.road": {
+    "spans": 50,
+    "made": 34,
+    "why": {
+     "node": 10,
+     "water": 1,
+     "wet": 5
+    },
+    "tiles": 4248,
+    "works": {
+     "level": 2808,
+     "cutting": 478,
+     "embankment": 699,
+     "bridge": 263
+    },
+    "curves": 0,
+    "ends": 23,
+    "borders": 236
+   },
+   "net.street": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "bridge": 32,
+     "water": 11,
+     "isolated": 7
+    },
+    "tiles": 4842,
+    "works": {
+     "level": 3178,
+     "embankment": 863,
+     "cutting": 430,
+     "bridge": 371
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 269
+   },
+   "net.sewer": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "slope": 1
+    },
+    "tiles": 7668,
+    "works": {
+     "buried": 7668
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 426
+   },
+   "net.ring": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 414,
+    "works": {
+     "embankment": 48,
+     "level": 295,
+     "bridge": 51,
+     "cutting": 20
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 23
+   },
+   "net.tubes": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 7668,
+    "works": {
+     "aerial": 7668
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 426
+   }
+  },
+  "same": true,
+  "edges": {
+   "held": 26638,
+   "broken": 0
+  },
+  "unjoined": 0,
+  "unwalked": 0,
+  "places": 2261,
+  "cold": 20990.699399999998,
+  "warm": 519.3551000000007
+ },
+ "colline 2024": {
+  "seed": 2024,
+  "wards": 25,
+  "drowned": 8,
+  "kinds": {
+   "net.rail": {
+    "spans": 25,
+    "made": 9,
+    "why": {
+     "node": 9,
+     "water": 4,
+     "wet": 3
+    },
+    "tiles": 972,
+    "works": {
+     "cutting": 184,
+     "level": 483,
+     "embankment": 274,
+     "bridge": 31
+    },
+    "curves": 17,
+    "ends": 19,
+    "borders": 54
+   },
+   "net.road": {
+    "spans": 50,
+    "made": 21,
+    "why": {
+     "node": 23,
+     "wet": 6
+    },
+    "tiles": 2340,
+    "works": {
+     "level": 1508,
+     "cutting": 248,
+     "embankment": 435,
+     "bridge": 149
+    },
+    "curves": 0,
+    "ends": 37,
+    "borders": 130
+   },
+   "net.street": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "bridge": 29,
+     "water": 14,
+     "isolated": 3
+    },
+    "tiles": 2304,
+    "works": {
+     "level": 1347,
+     "cutting": 238,
+     "bridge": 247,
+     "embankment": 472
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 128
+   },
+   "net.ring": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "isolated": 2
+    },
+    "tiles": 198,
+    "works": {
+     "bridge": 70,
+     "level": 94,
+     "embankment": 21,
+     "cutting": 13
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 11
+   },
+   "net.sewer": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "isolated": 4,
+     "slope": 1
+    },
+    "tiles": 3960,
+    "works": {
+     "buried": 3960
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 220
+   },
+   "net.tubes": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 6210,
+    "works": {
+     "aerial": 6210
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 345
+   }
+  },
+  "same": true,
+  "edges": {
+   "held": 16556,
+   "broken": 0
+  },
+  "unjoined": 0,
+  "unwalked": 0,
+  "places": 2291,
+  "cold": 20867.816100000004,
+  "warm": 431.0234500000006
+ },
+ "colline 7": {
+  "seed": 7,
+  "wards": 25,
+  "drowned": 4,
+  "kinds": {
+   "net.rail": {
+    "spans": 20,
+    "made": 7,
+    "why": {
+     "node": 6,
+     "wet": 3,
+     "junction": 1,
+     "water": 1,
+     "slope": 2
+    },
+    "tiles": 1926,
+    "works": {
+     "embankment": 663,
+     "level": 791,
+     "bridge": 82,
+     "cutting": 390
+    },
+    "curves": 28,
+    "ends": 17,
+    "borders": 107
+   },
+   "net.road": {
+    "spans": 50,
+    "made": 33,
+    "why": {
+     "node": 13,
+     "wet": 3,
+     "water": 1
+    },
+    "tiles": 4014,
+    "works": {
+     "embankment": 879,
+     "level": 2455,
+     "bridge": 152,
+     "cutting": 528
+    },
+    "curves": 0,
+    "ends": 24,
+    "borders": 223
+   },
+   "net.street": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "bridge": 21,
+     "isolated": 1,
+     "water": 8
+    },
+    "tiles": 3330,
+    "works": {
+     "level": 1983,
+     "embankment": 653,
+     "cutting": 425,
+     "bridge": 269
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 185
+   },
+   "net.sewer": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "isolated": 2
+    },
+    "tiles": 5346,
+    "works": {
+     "buried": 5346
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 297
+   },
+   "net.ring": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 216,
+    "works": {
+     "level": 162,
+     "embankment": 22,
+     "cutting": 17,
+     "bridge": 15
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 12
+   },
+   "net.tubes": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 7398,
+    "works": {
+     "aerial": 7398
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 411
+   }
+  },
+  "same": true,
+  "edges": {
+   "held": 21993,
+   "broken": 0
+  },
+  "unjoined": 0,
+  "unwalked": 0,
+  "places": 2621,
+  "cold": 23852.472899999993,
+  "warm": 451.3859499999962
+ },
+ "colline 42": {
+  "seed": 42,
+  "wards": 25,
+  "drowned": 2,
+  "kinds": {
+   "net.rail": {
+    "spans": 30,
+    "made": 19,
+    "why": {
+     "node": 6,
+     "slope": 1,
+     "junction": 2,
+     "wet": 1,
+     "water": 1
+    },
+    "tiles": 1980,
+    "works": {
+     "level": 915,
+     "embankment": 553,
+     "cutting": 381,
+     "bridge": 131
+    },
+    "curves": 25,
+    "ends": 17,
+    "borders": 110
+   },
+   "net.road": {
+    "spans": 50,
+    "made": 42,
+    "why": {
+     "node": 8
+    },
+    "tiles": 4932,
+    "works": {
+     "level": 3246,
+     "embankment": 841,
+     "cutting": 535,
+     "bridge": 310
+    },
+    "curves": 0,
+    "ends": 17,
+    "borders": 274
+   },
+   "net.street": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "bridge": 22,
+     "water": 11,
+     "isolated": 1
+    },
+    "tiles": 5040,
+    "works": {
+     "level": 3165,
+     "cutting": 631,
+     "embankment": 901,
+     "bridge": 343
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 280
+   },
+   "net.ring": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "isolated": 1
+    },
+    "tiles": 324,
+    "works": {
+     "bridge": 80,
+     "level": 172,
+     "embankment": 45,
+     "cutting": 27
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 18
+   },
+   "net.sewer": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "isolated": 2
+    },
+    "tiles": 7434,
+    "works": {
+     "buried": 7434
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 413
+   },
+   "net.tubes": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 7938,
+    "works": {
+     "aerial": 7938
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 441
+   }
+  },
+  "same": true,
+  "edges": {
+   "held": 27481,
+   "broken": 0
+  },
+  "unjoined": 0,
+  "unwalked": 0,
+  "places": 2346,
+  "cold": 22088.6814,
+  "warm": 479.6412500000006
+ },
+ "colline 99": {
+  "seed": 99,
+  "wards": 25,
+  "drowned": 4,
+  "kinds": {
+   "net.rail": {
+    "spans": 25,
+    "made": 11,
+    "why": {
+     "node": 7,
+     "junction": 5,
+     "water": 1,
+     "bridge": 1
+    },
+    "tiles": 2088,
+    "works": {
+     "level": 1041,
+     "embankment": 567,
+     "bridge": 101,
+     "cutting": 379
+    },
+    "curves": 35,
+    "ends": 14,
+    "borders": 116
+   },
+   "net.road": {
+    "spans": 50,
+    "made": 36,
+    "why": {
+     "node": 9,
+     "wet": 2,
+     "water": 2,
+     "bridge": 1
+    },
+    "tiles": 4482,
+    "works": {
+     "level": 2938,
+     "embankment": 809,
+     "bridge": 249,
+     "cutting": 486
+    },
+    "curves": 0,
+    "ends": 22,
+    "borders": 249
+   },
+   "net.street": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "bridge": 31,
+     "water": 13
+    },
+    "tiles": 4950,
+    "works": {
+     "bridge": 313,
+     "level": 3133,
+     "cutting": 615,
+     "embankment": 889
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 275
+   },
+   "net.ring": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 126,
+    "works": {
+     "level": 53,
+     "embankment": 8,
+     "bridge": 60,
+     "cutting": 5
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 7
+   },
+   "net.sewer": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 7812,
+    "works": {
+     "buried": 7812
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 434
+   },
+   "net.tubes": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 7614,
+    "works": {
+     "aerial": 7614
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 423
+   }
+  },
+  "same": true,
+  "edges": {
+   "held": 26074,
+   "broken": 0
+  },
+  "unjoined": 0,
+  "unwalked": 0,
+  "places": 2458,
+  "cold": 22782.286999999982,
+  "warm": 490.93325000000186
+ },
+ "colline 123456": {
+  "seed": 123456,
+  "wards": 25,
+  "drowned": 6,
+  "kinds": {
+   "net.rail": {
+    "spans": 20,
+    "made": 9,
+    "why": {
+     "wet": 3,
+     "node": 5,
+     "slope": 1,
+     "junction": 2
+    },
+    "tiles": 1584,
+    "works": {
+     "cutting": 341,
+     "level": 721,
+     "embankment": 421,
+     "bridge": 101
+    },
+    "curves": 29,
+    "ends": 15,
+    "borders": 88
+   },
+   "net.road": {
+    "spans": 50,
+    "made": 29,
+    "why": {
+     "node": 19,
+     "wet": 2
+    },
+    "tiles": 3132,
+    "works": {
+     "cutting": 438,
+     "level": 1909,
+     "embankment": 600,
+     "bridge": 185
+    },
+    "curves": 0,
+    "ends": 24,
+    "borders": 174
+   },
+   "net.street": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "bridge": 26,
+     "water": 15
+    },
+    "tiles": 3420,
+    "works": {
+     "level": 1987,
+     "embankment": 738,
+     "bridge": 282,
+     "cutting": 413
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 190
+   },
+   "net.ring": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 72,
+    "works": {
+     "level": 39,
+     "embankment": 17,
+     "bridge": 13,
+     "cutting": 3
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 4
+   },
+   "net.sewer": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 5616,
+    "works": {
+     "buried": 5616
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 312
+   },
+   "net.tubes": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 6516,
+    "works": {
+     "aerial": 6516
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 362
+   }
+  },
+  "same": true,
+  "edges": {
+   "held": 20129,
+   "broken": 0
+  },
+  "unjoined": 0,
+  "unwalked": 0,
+  "places": 2459,
+  "cold": 22560.61069999999,
+  "warm": 440.4792999999918
+ },
+ "colline 31415": {
+  "seed": 31415,
+  "wards": 25,
+  "drowned": 2,
+  "kinds": {
+   "net.rail": {
+    "spans": 25,
+    "made": 17,
+    "why": {
+     "node": 5,
+     "junction": 1,
+     "water": 1,
+     "wet": 1
+    },
+    "tiles": 2448,
+    "works": {
+     "cutting": 475,
+     "bridge": 121,
+     "embankment": 669,
+     "level": 1183
+    },
+    "curves": 46,
+    "ends": 11,
+    "borders": 136
+   },
+   "net.road": {
+    "spans": 50,
+    "made": 40,
+    "why": {
+     "node": 9,
+     "wet": 1
+    },
+    "tiles": 4914,
+    "works": {
+     "level": 3041,
+     "embankment": 955,
+     "cutting": 611,
+     "bridge": 307
+    },
+    "curves": 0,
+    "ends": 13,
+    "borders": 273
+   },
+   "net.street": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "bridge": 35,
+     "water": 12
+    },
+    "tiles": 4086,
+    "works": {
+     "level": 2339,
+     "cutting": 417,
+     "embankment": 906,
+     "bridge": 424
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 227
+   },
+   "net.sewer": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "slope": 2
+    },
+    "tiles": 6660,
+    "works": {
+     "buried": 6660
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 370
+   },
+   "net.ring": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 198,
+    "works": {
+     "level": 86,
+     "embankment": 58,
+     "bridge": 47,
+     "cutting": 7
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 11
+   },
+   "net.tubes": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 7650,
+    "works": {
+     "aerial": 7650
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 425
+   }
+  },
+  "same": true,
+  "edges": {
+   "held": 25321,
+   "broken": 0
+  },
+  "unjoined": 0,
+  "unwalked": 0,
+  "places": 2617,
+  "cold": 23932.15459999998,
+  "warm": 513.224000000002
+ },
+ "colline 271828": {
+  "seed": 271828,
+  "wards": 25,
+  "drowned": 9,
+  "kinds": {
+   "net.rail": {
+    "spans": 25,
+    "made": 10,
+    "why": {
+     "node": 10,
+     "slope": 1,
+     "wet": 1,
+     "water": 1,
+     "junction": 2
+    },
+    "tiles": 1422,
+    "works": {
+     "level": 785,
+     "embankment": 335,
+     "bridge": 80,
+     "cutting": 222
+    },
+    "curves": 22,
+    "ends": 18,
+    "borders": 79
+   },
+   "net.road": {
+    "spans": 50,
+    "made": 26,
+    "why": {
+     "node": 22,
+     "wet": 1,
+     "water": 1
+    },
+    "tiles": 2988,
+    "works": {
+     "level": 2054,
+     "embankment": 495,
+     "bridge": 165,
+     "cutting": 274
+    },
+    "curves": 0,
+    "ends": 18,
+    "borders": 166
+   },
+   "net.street": {
+    "spans": 0,
+    "made": 0,
+    "why": {
+     "bridge": 15,
+     "water": 4
+    },
+    "tiles": 2934,
+    "works": {
+     "level": 1925,
+     "cutting": 254,
+     "embankment": 503,
+     "bridge": 252
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 163
+   },
+   "net.ring": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 180,
+    "works": {
+     "bridge": 20,
+     "embankment": 21,
+     "level": 127,
+     "cutting": 12
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 10
+   },
+   "net.sewer": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 4518,
+    "works": {
+     "buried": 4518
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 251
+   },
+   "net.tubes": {
+    "spans": 0,
+    "made": 0,
+    "why": {},
+    "tiles": 6246,
+    "works": {
+     "aerial": 6246
+    },
+    "curves": 0,
+    "ends": 0,
+    "borders": 347
+   }
+  },
+  "same": true,
+  "edges": {
+   "held": 18593,
+   "broken": 0
+  },
+  "unjoined": 0,
+  "unwalked": 0,
+  "places": 2499,
+  "cold": 23434.784000000014,
+  "warm": 444.11419999999634
+ }
+}

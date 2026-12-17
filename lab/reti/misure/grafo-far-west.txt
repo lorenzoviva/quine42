@@ -1,0 +1,141 @@
+
+# far-west, seme 1337: rilievo true, mare 0; 25 contrade (3 senza un nodo all'asciutto), 625 luoghi
+net.rail (la ferrovia; line ogni 2, ground): tratte 6 su 25; confini con la sede 35, caselle 630: level 55,2 %, embankment 16,7 %, cutting 7,8 %, bridge 5,7 %, viaduct 3,8 %, tunnel 10,8 %; curve 8 (raggio 6); capolinea 12
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 10; una contrada senza un nodo all'asciutto 6; una curva o un nodo nell'acqua 2; l'acqua più alta della sede accanto a un nodo 1
+net.road (la strada maestra; wards, ground): tratte 21 su 50; confini con la sede 130, caselle 2340: level 64,1 %, embankment 15,0 %, cutting 5,6 %, bridge 6,2 %, viaduct 5,8 %, tunnel 3,4 %; capolinea 35
+    rifiuti: una contrada senza un nodo all'asciutto 10; i due nodi troppo distanti in quota per la pendenza 8; una curva o un nodo nell'acqua 4; l'acqua più alta della sede accanto a un nodo 3; un viadotto più lungo di quanto la rete costruisce 2; il confine è di un'altra rete 1; una galleria più lunga di quanto la rete costruisce 1
+net.street (la via; grid, ground): confini con la sede 144, caselle 2592: level 73,7 %, embankment 12,1 %, cutting 5,9 %, bridge 8,2 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 167; un pezzo di pochi confini che non tocca nient’altro 27; un ponte più lungo di quanto la rete costruisce 24; una galleria più lunga di quanto la rete costruisce 5; un viadotto più lungo di quanto la rete costruisce 4; l'acqua più alta della sede accanto a un nodo 4
+net.ring (la circonvallazione; program, ground): confini con la sede 10, caselle 180: level 72,8 %, embankment 12,8 %, cutting 6,7 %, bridge 7,8 %
+    rifiuti: un pezzo di pochi confini che non tocca nient’altro 23
+net.sewer (le fogne; grid, under): confini con la sede 217, caselle 3906: buried 100,0 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 186; un pezzo di pochi confini che non tocca nient’altro 34
+net.tubes (i tubi; program, above): confini con la sede 361, caselle 6498: aerial 100,0 %
+criteri: tre ordini lo stesso mondo; caselle di bordo con una sede 17482, che non continuano 0; tratte non camminate 0, non unite da un corpo 0
+costo: 2338 luoghi letti; a freddo 42,5 s (567 ms a tratta), col suolo già letto 469 ms (0,75 ms a luogo); candidati 1093, tronchi 5526, fogli 127
+    carta: lab/reti/grafo/far-west-1337.png
+
+# far-west, seme 2024: rilievo true, mare 0; 25 contrade (8 senza un nodo all'asciutto), 625 luoghi
+net.rail (la ferrovia; line ogni 2, ground): tratte 4 su 25; confini con la sede 30, caselle 540: level 42,0 %, embankment 15,7 %, cutting 9,3 %, bridge 9,6 %, viaduct 18,0 %, tunnel 5,4 %; curve 7 (raggio 6); capolinea 13
+    rifiuti: una contrada senza un nodo all'asciutto 9; una curva o un nodo nell'acqua 6; i due nodi troppo distanti in quota per la pendenza 5; l'acqua più alta della sede accanto a un nodo 1
+net.road (la strada maestra; wards, ground): tratte 14 su 50; confini con la sede 95, caselle 1710: level 57,0 %, embankment 11,6 %, cutting 14,3 %, bridge 7,1 %, viaduct 3,1 %, tunnel 7,0 %; capolinea 32
+    rifiuti: una contrada senza un nodo all'asciutto 23; una curva o un nodo nell'acqua 6; i due nodi troppo distanti in quota per la pendenza 5; il confine è di un'altra rete 1; l'acqua più alta della sede accanto a un nodo 1
+net.street (la via; grid, ground): confini con la sede 65, caselle 1170: level 73,0 %, embankment 12,1 %, cutting 6,5 %, bridge 8,4 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 73; un ponte più lungo di quanto la rete costruisce 23; un pezzo di pochi confini che non tocca nient’altro 15; un viadotto più lungo di quanto la rete costruisce 5; l'acqua più alta della sede accanto a un nodo 4; una galleria più lunga di quanto la rete costruisce 1
+net.ring (la circonvallazione; program, ground): confini con la sede 7, caselle 126: level 37,3 %, embankment 8,7 %, cutting 3,2 %, bridge 50,8 %
+    rifiuti: un pezzo di pochi confini che non tocca nient’altro 11
+net.sewer (le fogne; grid, under): confini con la sede 103, caselle 1854: buried 100,0 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 95; un pezzo di pochi confini che non tocca nient’altro 28
+net.tubes (i tubi; program, above): confini con la sede 289, caselle 5202: aerial 100,0 %
+criteri: tre ordini lo stesso mondo; caselle di bordo con una sede 11850, che non continuano 0; tratte non camminate 0, non unite da un corpo 0
+costo: 2406 luoghi letti; a freddo 43,5 s (580 ms a tratta), col suolo già letto 425 ms (0,68 ms a luogo); candidati 1110, tronchi 5155, fogli 126
+    carta: lab/reti/grafo/far-west-2024.png
+
+# far-west, seme 7: rilievo true, mare 0; 25 contrade (4 senza un nodo all'asciutto), 625 luoghi
+net.rail (la ferrovia; line ogni 2, ground): tratte 2 su 20; confini con la sede 39, caselle 702: level 31,5 %, embankment 23,9 %, cutting 10,7 %, bridge 1,0 %, viaduct 16,4 %, tunnel 16,5 %; curve 12 (raggio 6); capolinea 12
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 8; una contrada senza un nodo all'asciutto 6; una curva o un nodo nell'acqua 4
+net.road (la strada maestra; wards, ground): tratte 20 su 50; confini con la sede 133, caselle 2394: level 60,5 %, embankment 14,2 %, cutting 6,6 %, bridge 3,8 %, viaduct 8,5 %, tunnel 6,4 %; capolinea 35
+    rifiuti: una contrada senza un nodo all'asciutto 13; i due nodi troppo distanti in quota per la pendenza 7; l'acqua più alta della sede accanto a un nodo 4; una curva o un nodo nell'acqua 3; un viadotto più lungo di quanto la rete costruisce 2; il confine è di un'altra rete 1
+net.street (la via; grid, ground): confini con la sede 66, caselle 1188: level 68,9 %, embankment 17,2 %, cutting 7,8 %, bridge 6,1 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 128; un ponte più lungo di quanto la rete costruisce 17; un pezzo di pochi confini che non tocca nient’altro 15; l'acqua più alta della sede accanto a un nodo 3; un viadotto più lungo di quanto la rete costruisce 2; una galleria più lunga di quanto la rete costruisce 2
+net.ring (la circonvallazione; program, ground): confini con la sede 9, caselle 162: level 59,3 %, embankment 30,9 %, cutting 8,0 %, bridge 1,9 %
+    rifiuti: un pezzo di pochi confini che non tocca nient’altro 6
+net.sewer (le fogne; grid, under): confini con la sede 119, caselle 2142: buried 100,0 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 160; un pezzo di pochi confini che non tocca nient’altro 24
+net.tubes (i tubi; program, above): confini con la sede 293, caselle 5274: aerial 100,0 %
+criteri: tre ordini lo stesso mondo; caselle di bordo con una sede 13200, che non continuano 0; tratte non camminate 0, non unite da un corpo 0
+costo: 2502 luoghi letti; a freddo 46,2 s (660 ms a tratta), col suolo già letto 2589 ms (4,14 ms a luogo); candidati 1287, tronchi 5346, fogli 126
+    carta: lab/reti/grafo/far-west-7.png
+
+# far-west, seme 42: rilievo true, mare 0; 25 contrade (2 senza un nodo all'asciutto), 625 luoghi
+net.rail (la ferrovia; line ogni 2, ground): tratte 6 su 30; confini con la sede 50, caselle 900: level 25,4 %, embankment 16,9 %, cutting 13,4 %, bridge 4,0 %, viaduct 6,8 %, tunnel 33,4 %; curve 10 (raggio 6); capolinea 13
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 14; una contrada senza un nodo all'asciutto 6; l'acqua più alta della sede accanto a un nodo 2; un incrocio con una tratta vicina che non regge 1; una curva o un nodo nell'acqua 1
+net.road (la strada maestra; wards, ground): tratte 15 su 50; confini con la sede 122, caselle 2196: level 55,7 %, embankment 17,8 %, cutting 14,9 %, bridge 5,6 %, viaduct 2,0 %, tunnel 4,0 %; capolinea 45
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 9; una contrada senza un nodo all'asciutto 8; l'acqua più alta della sede accanto a un nodo 7; un viadotto più lungo di quanto la rete costruisce 5; il confine è di un'altra rete 4; una curva o un nodo nell'acqua 2
+net.street (la via; grid, ground): confini con la sede 110, caselle 1980: level 73,7 %, embankment 9,2 %, cutting 11,8 %, bridge 5,2 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 208; un pezzo di pochi confini che non tocca nient’altro 32; un ponte più lungo di quanto la rete costruisce 7; l'acqua più alta della sede accanto a un nodo 6; una galleria più lunga di quanto la rete costruisce 5; un viadotto più lungo di quanto la rete costruisce 3
+net.ring (la circonvallazione; program, ground): confini con la sede 7, caselle 126: level 61,1 %, embankment 25,4 %, cutting 9,5 %, bridge 4,0 %
+    rifiuti: un pezzo di pochi confini che non tocca nient’altro 20
+net.sewer (le fogne; grid, under): confini con la sede 142, caselle 2556: buried 100,0 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 241; un pezzo di pochi confini che non tocca nient’altro 43
+net.tubes (i tubi; program, above): confini con la sede 325, caselle 5850: aerial 100,0 %
+criteri: tre ordini lo stesso mondo; caselle di bordo con una sede 14930, che non continuano 0; tratte non camminate 0, non unite da un corpo 0
+costo: 2317 luoghi letti; a freddo 43,6 s (545 ms a tratta), col suolo già letto 450 ms (0,72 ms a luogo); candidati 1122, tronchi 5607, fogli 126
+    carta: lab/reti/grafo/far-west-42.png
+
+# far-west, seme 99: rilievo true, mare 0; 25 contrade (4 senza un nodo all'asciutto), 625 luoghi
+net.rail (la ferrovia; line ogni 2, ground): tratte 6 su 25; confini con la sede 64, caselle 1152: level 58,9 %, embankment 19,6 %, cutting 7,7 %, bridge 6,3 %, viaduct 4,8 %, tunnel 2,7 %; curve 21 (raggio 6); capolinea 17
+    rifiuti: una contrada senza un nodo all'asciutto 7; i due nodi troppo distanti in quota per la pendenza 6; un incrocio con una tratta vicina che non regge 4; l'acqua più alta della sede accanto a un nodo 2
+net.road (la strada maestra; wards, ground): tratte 28 su 50; confini con la sede 177, caselle 3186: level 65,7 %, embankment 12,3 %, cutting 7,4 %, bridge 6,4 %, viaduct 1,0 %, tunnel 7,1 %; capolinea 34
+    rifiuti: una contrada senza un nodo all'asciutto 9; i due nodi troppo distanti in quota per la pendenza 4; un incrocio con una tratta vicina che non regge 4; una curva o un nodo nell'acqua 2; l'acqua più alta della sede accanto a un nodo 2; un viadotto più lungo di quanto la rete costruisce 1
+net.street (la via; grid, ground): confini con la sede 173, caselle 3114: level 74,3 %, embankment 12,3 %, cutting 6,0 %, bridge 7,3 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 126; un ponte più lungo di quanto la rete costruisce 25; un pezzo di pochi confini che non tocca nient’altro 18; una galleria più lunga di quanto la rete costruisce 3; un viadotto più lungo di quanto la rete costruisce 2; l'acqua più alta della sede accanto a un nodo 1
+net.ring (la circonvallazione; program, ground): confini con la sede 6, caselle 108: level 27,8 %, embankment 10,2 %, cutting 2,8 %, bridge 59,3 %
+    rifiuti: un pezzo di pochi confini che non tocca nient’altro 5
+net.sewer (le fogne; grid, under): confini con la sede 257, caselle 4626: buried 100,0 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 147; un pezzo di pochi confini che non tocca nient’altro 31
+net.tubes (i tubi; program, above): confini con la sede 335, caselle 6030: aerial 100,0 %
+criteri: tre ordini lo stesso mondo; caselle di bordo con una sede 19278, che non continuano 0; tratte non camminate 0, non unite da un corpo 0
+costo: 2433 luoghi letti; a freddo 45,2 s (602 ms a tratta), col suolo già letto 477 ms (0,76 ms a luogo); candidati 1276, tronchi 5793, fogli 126
+    carta: lab/reti/grafo/far-west-99.png
+
+# far-west, seme 123456: rilievo true, mare 0; 25 contrade (6 senza un nodo all'asciutto), 625 luoghi
+net.rail (la ferrovia; line ogni 2, ground): tratte 3 su 20; confini con la sede 20, caselle 360: level 9,7 %, embankment 15,6 %, cutting 5,6 %, bridge 9,4 %, viaduct 38,6 %, tunnel 21,1 %; curve 4 (raggio 6); capolinea 7
+    rifiuti: una contrada senza un nodo all'asciutto 5; i due nodi troppo distanti in quota per la pendenza 5; una curva o un nodo nell'acqua 4; un incrocio con una tratta vicina che non regge 2; l'acqua più alta della sede accanto a un nodo 1
+net.road (la strada maestra; wards, ground): tratte 19 su 50; confini con la sede 97, caselle 1746: level 68,0 %, embankment 6,3 %, cutting 9,0 %, bridge 4,5 %, viaduct 1,6 %, tunnel 10,6 %; capolinea 29
+    rifiuti: una contrada senza un nodo all'asciutto 19; il confine è di un'altra rete 5; una curva o un nodo nell'acqua 3; i due nodi troppo distanti in quota per la pendenza 1; un incrocio con una tratta vicina che non regge 1; l'acqua più alta della sede accanto a un nodo 1; un viadotto più lungo di quanto la rete costruisce 1
+net.street (la via; grid, ground): confini con la sede 116, caselle 2088: level 72,8 %, embankment 12,8 %, cutting 4,5 %, bridge 9,8 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 104; un ponte più lungo di quanto la rete costruisce 23; un pezzo di pochi confini che non tocca nient’altro 7; l'acqua più alta della sede accanto a un nodo 2; una galleria più lunga di quanto la rete costruisce 2; un viadotto più lungo di quanto la rete costruisce 2
+net.ring (la circonvallazione; program, ground): confini con la sede 4, caselle 72: level 50,0 %, embankment 19,4 %, cutting 29,2 %, bridge 1,4 %
+    rifiuti: un pezzo di pochi confini che non tocca nient’altro 5
+net.sewer (le fogne; grid, under): confini con la sede 179, caselle 3222: buried 100,0 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 125; un pezzo di pochi confini che non tocca nient’altro 18
+net.tubes (i tubi; program, above): confini con la sede 294, caselle 5292: aerial 100,0 %
+criteri: tre ordini lo stesso mondo; caselle di bordo con una sede 14189, che non continuano 0; tratte non camminate 0, non unite da un corpo 0
+costo: 2392 luoghi letti; a freddo 41,9 s (599 ms a tratta), col suolo già letto 416 ms (0,66 ms a luogo); candidati 1077, tronchi 5136, fogli 126
+    carta: lab/reti/grafo/far-west-123456.png
+
+# far-west, seme 31415: rilievo true, mare 0; 25 contrade (2 senza un nodo all'asciutto), 625 luoghi
+net.rail (la ferrovia; line ogni 2, ground): tratte 8 su 25; confini con la sede 68, caselle 1224: level 49,8 %, embankment 18,1 %, cutting 21,9 %, bridge 2,7 %, tunnel 7,4 %; curve 24 (raggio 6); capolinea 14
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 9; una contrada senza un nodo all'asciutto 5; l'acqua più alta della sede accanto a un nodo 2; una curva o un nodo nell'acqua 1
+net.road (la strada maestra; wards, ground): tratte 26 su 50; confini con la sede 173, caselle 3114: level 59,9 %, embankment 16,3 %, cutting 9,9 %, bridge 5,9 %, viaduct 3,7 %, tunnel 4,4 %; capolinea 32
+    rifiuti: una contrada senza un nodo all'asciutto 9; i due nodi troppo distanti in quota per la pendenza 7; una curva o un nodo nell'acqua 4; l'acqua più alta della sede accanto a un nodo 3; il confine è di un'altra rete 1
+net.street (la via; grid, ground): confini con la sede 142, caselle 2556: level 71,9 %, embankment 13,1 %, cutting 7,9 %, bridge 7,1 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 143; un ponte più lungo di quanto la rete costruisce 22; un pezzo di pochi confini che non tocca nient’altro 17; una galleria più lunga di quanto la rete costruisce 6; un viadotto più lungo di quanto la rete costruisce 2; l'acqua più alta della sede accanto a un nodo 1
+net.ring (la circonvallazione; program, ground): confini con la sede 4, caselle 72: level 61,1 %, embankment 11,1 %, cutting 8,3 %, bridge 19,4 %
+    rifiuti: un pezzo di pochi confini che non tocca nient’altro 12
+net.sewer (le fogne; grid, under): confini con la sede 184, caselle 3312: buried 100,0 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 169; un pezzo di pochi confini che non tocca nient’altro 37
+net.tubes (i tubi; program, above): confini con la sede 352, caselle 6336: aerial 100,0 %
+criteri: tre ordini lo stesso mondo; caselle di bordo con una sede 17371, che non continuano 0; tratte non camminate 0, non unite da un corpo 0
+costo: 2420 luoghi letti; a freddo 46,8 s (624 ms a tratta), col suolo già letto 462 ms (0,74 ms a luogo); candidati 1381, tronchi 5681, fogli 126
+    carta: lab/reti/grafo/far-west-31415.png
+
+# far-west, seme 271828: rilievo true, mare 0; 25 contrade (8 senza un nodo all'asciutto), 625 luoghi
+net.rail (la ferrovia; line ogni 2, ground): tratte 5 su 25; confini con la sede 37, caselle 666: level 59,8 %, embankment 14,9 %, cutting 12,6 %, bridge 8,1 %, viaduct 3,9 %, tunnel 0,8 %; curve 9 (raggio 6); capolinea 16
+    rifiuti: una contrada senza un nodo all'asciutto 9; i due nodi troppo distanti in quota per la pendenza 9; una curva o un nodo nell'acqua 2
+net.road (la strada maestra; wards, ground): tratte 13 su 50; confini con la sede 116, caselle 2088: level 66,9 %, embankment 11,2 %, cutting 11,3 %, bridge 3,7 %, viaduct 4,3 %, tunnel 2,6 %; capolinea 21
+    rifiuti: una contrada senza un nodo all'asciutto 20; i due nodi troppo distanti in quota per la pendenza 7; una curva o un nodo nell'acqua 3; il confine è di un'altra rete 3; un viadotto più lungo di quanto la rete costruisce 3; l'acqua più alta della sede accanto a un nodo 1
+net.street (la via; grid, ground): confini con la sede 89, caselle 1602: level 70,8 %, embankment 13,8 %, cutting 7,1 %, bridge 8,3 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 83; un pezzo di pochi confini che non tocca nient’altro 13; un ponte più lungo di quanto la rete costruisce 10; un viadotto più lungo di quanto la rete costruisce 5; una galleria più lunga di quanto la rete costruisce 3; l'acqua più alta della sede accanto a un nodo 2
+net.ring (la circonvallazione; program, ground): confini con la sede 2, caselle 36: level 52,8 %, embankment 27,8 %, cutting 2,8 %, bridge 16,7 %
+    rifiuti: un pezzo di pochi confini che non tocca nient’altro 7
+net.sewer (le fogne; grid, under): confini con la sede 137, caselle 2466: buried 100,0 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 103; un pezzo di pochi confini che non tocca nient’altro 17
+net.tubes (i tubi; program, above): confini con la sede 284, caselle 5112: aerial 100,0 %
+criteri: tre ordini lo stesso mondo; caselle di bordo con una sede 12873, che non continuano 0; tratte non camminate 0, non unite da un corpo 0
+costo: 2381 luoghi letti; a freddo 45,5 s (607 ms a tratta), col suolo già letto 1851 ms (2,96 ms a luogo); candidati 1255, tronchi 5461, fogli 126
+    carta: lab/reti/grafo/far-west-271828.png
+
+# far-west, 8 semi insieme
+net.rail (la ferrovia; line ogni 2, ground): tratte 40 su 195; confini con la sede 343, caselle 6174: level 44,5 %, embankment 18,0 %, cutting 12,2 %, bridge 5,2 %, viaduct 8,4 %, tunnel 11,6 %; curve 95 (raggio 6); capolinea 104
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 66; una contrada senza un nodo all'asciutto 53; una curva o un nodo nell'acqua 20; l'acqua più alta della sede accanto a un nodo 9; un incrocio con una tratta vicina che non regge 7
+net.road (la strada maestra; wards, ground): tratte 156 su 400; confini con la sede 1043, caselle 18774: level 62,3 %, embankment 13,4 %, cutting 9,6 %, bridge 5,5 %, viaduct 3,7 %, tunnel 5,5 %; capolinea 263
+    rifiuti: una contrada senza un nodo all'asciutto 111; i due nodi troppo distanti in quota per la pendenza 48; una curva o un nodo nell'acqua 27; l'acqua più alta della sede accanto a un nodo 22; il confine è di un'altra rete 16; un viadotto più lungo di quanto la rete costruisce 14; un incrocio con una tratta vicina che non regge 5; una galleria più lunga di quanto la rete costruisce 1
+net.street (la via; grid, ground): confini con la sede 905, caselle 16290: level 72,8 %, embankment 12,6 %, cutting 7,1 %, bridge 7,6 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 1032; un ponte più lungo di quanto la rete costruisce 151; un pezzo di pochi confini che non tocca nient’altro 144; una galleria più lunga di quanto la rete costruisce 27; un viadotto più lungo di quanto la rete costruisce 25; l'acqua più alta della sede accanto a un nodo 23
+net.ring (la circonvallazione; program, ground): confini con la sede 49, caselle 882: level 54,4 %, embankment 18,0 %, cutting 8,2 %, bridge 19,4 %
+    rifiuti: un pezzo di pochi confini che non tocca nient’altro 89
+net.sewer (le fogne; grid, under): confini con la sede 1338, caselle 24084: buried 100,0 %
+    rifiuti: i due nodi troppo distanti in quota per la pendenza 1226; un pezzo di pochi confini che non tocca nient’altro 232
+net.tubes (i tubi; program, above): confini con la sede 2533, caselle 45594: aerial 100,0 %

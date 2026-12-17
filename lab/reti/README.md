@@ -21,6 +21,12 @@ Niente codice del gioco, nessun modello chiamato, niente scritto negli universi.
   I nodi delle contrade (all'asciutto), le tratte lungo i confini fra i luoghi (il meno caro di due tracciati), il profilo con la pendenza di
   ogni tipo (sentiero, strada, ferrovia, canale), le opere casella per casella, le tratte rifiutate e perché, le contrade che restano unite.
 
+- **`lab/scripts/reti-grafo.ts`** (T729, ADR-0390): il grafo delle reti del mondo del kernel (`src/kernel/worldnet.ts`) sui rilievi del gioco.
+  `npx vite-node lab/scripts/reti-grafo.ts -- colline|far-west|universes/<nome> [--semi 8] [--contrade 2] [--tipi …] [--idro] [--foto <cartella>] [--json <file>]`
+  Il suolo letto da `Kernel.netSource`, i sei tipi di riferimento dei test (`tests/reti-mondo-criteri.ts`), le tratte fatte e rifiutate e
+  perché, le caselle per opera, le curve, i capolinea, i criteri (tre ordini lo stesso mondo, le sedi che continuano oltre i bordi, un corpo
+  da nodo a nodo) e il costo (i luoghi letti, il tempo a freddo e col suolo già letto).
+
 ## Come rifare le misure
 
 Gli universi misurati sono **copie** di quelli della run 4 (`.claude/worktrees/beta-run-4/universes/`, kernel 0.13.39), clonate nel worktree:
@@ -109,3 +115,34 @@ ricerca a piedi con la collisione del mondo (`bodyFree`, `floorAt`, passi di 1/1
 cammino del collaudo) resta nel cortile (989 punti); dopo esce in tutti e due i modi, e dal portico del lotto del centro (−29, 27) arriva
 fuori dal lotto. In `orichalcum` la bocca della strada di bordo del blocco (−14, −32) è la stessa prima e dopo: il viandante scende fino
 alle fogne (−1,1), una persona si ferma all'inizio delle rampe (vedi ADR-0388, conseguenze).
+
+## Il grafo nel kernel (T729, ADR-0390)
+
+La tappa C7 della catena delle scale ha portato il modello nel kernel, puro: nessun luogo ha ancora una sede. Il dettaglio è in
+[`docs/architettura/reti-del-mondo.md`](../../docs/architettura/reti-del-mondo.md).
+
+```bash
+npx vite-node lab/scripts/reti-grafo.ts -- colline --semi 8 --contrade 2 --foto lab/reti/grafo --json lab/reti/misure/grafo-colline.json > lab/reti/misure/grafo-colline.txt
+npx vite-node lab/scripts/reti-grafo.ts -- far-west --semi 8 --contrade 2 --foto lab/reti/grafo --json lab/reti/misure/grafo-far-west.json > lab/reti/misure/grafo-far-west.txt
+```
+
+In [`grafo/`](grafo/) le **carte** degli otto semi dei due rilievi (`colline-<seme>.png`, `far-west-<seme>.png`; 25 contrade, tre pixel a
+casella): il rilievo in verde e arancio, l'acqua in blu, il reticolo dei luoghi, le città di prova col suolo più caldo, i quadrati bianchi i
+nodi delle contrade. Le sedi sono disegnate per fascia (la carreggiata grigio scuro, il marciapiede chiaro, il binario bruno, la banchina
+sabbia, il ciglio verde) e tinte per opera (il terrapieno arancio, la trincea marrone, il ponte celeste, il viadotto viola, la galleria una
+casella su due in nero); le fogne un punto viola al centro della casella, i tubi un punto giallo; in rosso sottile le tratte rifiutate. Da
+guardare: **`grafo/colline-1337.png`** (le vie di tre città, la maestra fra i nodi, la ferrovia con le sue curve) e
+**`grafo/far-west-1337.png`** (le terrazze, le gallerie, le vie spezzate dai dirupi).
+
+In [`misure/`](misure/) `grafo-colline.txt` e `grafo-far-west.txt` (il testo intero, seme per seme e gli otto insieme) coi loro `.json`.
+
+| otto semi, 25 contrade a seme | colline | Far West (rilievo vero) |
+|---|---|---|
+| tre ordini lo stesso mondo · caselle di bordo che non continuano · tratte che un corpo non percorre | sì · 0 · 0 | sì · 0 · 0 |
+| maestra: tratte fatte fra le contrade col nodo · da sola (`--tipi net.road`, `misure/grafo-strada-sola.txt`) | 261 su 287 (91 %) · 262 (91 %) | 156 su 289 (54 %) · 164 (57 %) |
+| ferrovia: tratte fatte · curve (raggio 6) · gomiti | 100 su 141 (71 %) · 232 · 0 | 40 su 142 (28 %) · 95 · 0 |
+| viadotti e gallerie sulle caselle della maestra · della ferrovia | 0 · 0 | 9 % · 20 % |
+| luoghi letti · a freddo · col suolo già letto | 2 260-2 620 · 21-24 s · 0,4-0,5 s | 2 320-2 500 · 42-47 s · 0,4-0,5 s |
+
+Le misure del costo sono fatte a macchina condivisa (gli altri agenti della pipeline giravano): due corse del Far West hanno 1,9 e 2,6 s col
+suolo già letto.
