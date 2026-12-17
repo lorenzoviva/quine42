@@ -251,7 +251,10 @@ riserva in atlante e grafo. **Un universo nato prima** non lo dice e non lo dir�
   `lab/idrografia/misure/nuovi.txt`. Da T752 la misura conta come case solo lotti, porte e pavimenti (un muro a secco delle Rovine non è
   una casa) e rifà il collaudo di `Kernel.crossed` su ogni luogo abitato: nessuno ha i varchi e le porte che i piedi non uniscono; un luogo
   vuoto diviso resta unito a nuoto, come la regola 10 dice (`tests/idrografia-luogo-diviso.test.ts`, il luogo −5,−5 delle colline).
-- **Che cosa non c'è ancora**: i ponti e le reti (I7). Un foglio su cui un luogo è posato non si rifà più. La
+- **Le reti del mondo leggono i fiumi come una rete del campo** (ADR-0390, [`reti-del-mondo.md`](reti-del-mondo.md)): `waterPart` dà i fronti
+  d'acqua e i tratti di un luogo nel contratto di ogni rete (`NetFront`), `waterCrossings` i fronti che attraversano un confine, dove una
+  sede passa su un ponte. È un dato del grafo: nessun luogo ha ancora una sede né un ponte.
+- **Che cosa non c'è ancora**: i ponti e le reti nei luoghi (C8, I7). Un foglio su cui un luogo è posato non si rifà più. La
   valle è un gradino solo, la riva di un lago di pianura è a scalini. Un lago largo quanto `lakeArea` su un fondo del tutto piatto si
   prosciuga invece di restringersi. Il globo di un pianeta non mostra i fiumi. Il primo foglio ferma il mondo una volta (0,3 s nelle
   colline, 3-4 s nel rilievo vero).

@@ -459,6 +459,12 @@ export interface Manifest {
   units?: import('./complexplan').UnitTypeSpec[];
   /** The programs of the storeys (T723): each divides a storey of a building into units of `units`; a typology names them (`plan`). */
   plans?: import('./complexplan').StoreyPlanSpec[];
+  /**
+   * A kind of net of the world (T729, ADR-0390; `src/kernel/worldnet.ts`), in a data module `net.<name>`: a road, a railway, a sewer, a
+   * tube. Its level, its rank, its section with its strips, its slope, its radius, the works it builds, its route (one of the kernel's
+   * three, or a program of the module in `routes/<name>.xml` on the sheet of the district), what it runs on (`support`).
+   */
+  net?: import('./worldnet').NetSpec;
   /** An interface panel drawn by the kernel (slots, bars, texts, buttons); the module's Lua reacts. */
   ui?: UiPanel;
   /** Magic (data modules): runes by token, incantations by sequence of tokens. */

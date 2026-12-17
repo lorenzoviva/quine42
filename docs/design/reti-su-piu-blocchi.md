@@ -3,6 +3,9 @@
 > **Rivisto e unito** alla planimetria, dopo le risposte dell'autore del 6/12, in [`catena-delle-scale.md`](catena-delle-scale.md) (T696): lì le
 > strade larghe il doppio, la primitiva generica di rete, i tipi a mondo acceso, la terra già vista e la catena dei task rivista (§ 6-8). Questo
 > studio resta il riferimento per le misure, il perché dei fallimenti e il modello delle reti sui confini.
+>
+> **Il grafo è nel kernel** (R1, la tappa C7 della catena rivista: `T729`, [ADR-0390](../adr/0390-le-reti-del-mondo-sui-confini.md),
+> [`architettura/reti-del-mondo.md`](../architettura/reti-del-mondo.md)): puro, nessun luogo ha ancora una sede.
 
 Data: 2026-12-06 · Richiesta: l'autore, 5/12 sera e 6/12 ([`docs/userchats/to-do-2026-12-05.md`](../userchats/to-do-2026-12-05.md), «Dopo la
 pianificazione»): «per le strutture fisiche che si estendono su più blocchi, abbiamo già fallito sistematicamente ogni tentativo di implementazione

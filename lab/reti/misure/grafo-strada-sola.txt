@@ -1,0 +1,6 @@
+# colline, 8 semi insieme
+net.road (la strada maestra; wards, ground): tratte 262 su 400; confini con la sede 1761, caselle 31698: level 81,5 %, embankment 9,0 %, cutting 4,1 %, bridge 5,4 %; capolinea 179
+    rifiuti: una contrada senza un nodo all'asciutto 113; una curva o un nodo nell'acqua 20; un ponte più lungo di quanto la rete costruisce 3; l'acqua più alta della sede accanto a un nodo 2
+# far-west, 8 semi insieme
+net.road (la strada maestra; wards, ground): tratte 164 su 400; confini con la sede 1097, caselle 19746: level 67,4 %, embankment 9,6 %, cutting 8,4 %, bridge 5,3 %, viaduct 3,4 %, tunnel 5,9 %; capolinea 273
+    rifiuti: una contrada senza un nodo all'asciutto 111; i due nodi troppo distanti in quota per la pendenza 48; una curva o un nodo nell'acqua 28; l'acqua più alta della sede accanto a un nodo 23; un viadotto più lungo di quanto la rete costruisce 14; un incrocio con una tratta vicina che non regge 6; una galleria più lunga di quanto la rete costruisce 4; un ponte più lungo di quanto la rete costruisce 2

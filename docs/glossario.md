@@ -1099,6 +1099,104 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «migrazione» (il contratto non cambia), «rifare i fiumi» (i fogli tenuti restano)
 - **Fermo**: il tag `prima-della-rigenerazione-idrografia`.
 
+### Rete del mondo
+- **Inglese**: `WorldNets`, `NetSource`, `netSource`, `netOrder`
+- **Definizione**: ciò che attraversa più luoghi (strade, rotaie, fogne, tubi), lo strato 3 della catena delle scale: **le reti stanno sui confini fra i luoghi, i lotti dentro i luoghi**. Un grafo deciso dal seme, dai tipi di rete e da ciò che la sorgente dice del suolo (il livello e l'acqua di una casella): nodi, tratte, linee, la sede di ogni confine. Puro: risponde uguale in ogni ordine di domande, e non scrive nessun luogo (T729, ADR-0390).
+- **Dove vive**: `src/kernel/worldnet.ts`, `src/kernel/netseat.ts`, `src/kernel/netproof.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «rete» da sola (è la rete di un luogo, `Network`, la regola 10), «rete stradale», «grafo» da solo (è il grafo del mondo, `graph`), «demanio» fuori dai documenti di studio
+
+### Tipo di rete
+- **Inglese**: `NetType`, `NetSpec`, `netTypes`, `readNet`, `netErrors`, `NET_LIMITS`, `NET_PREFIX`, `NET_LEVELS`, `NET_OFFSETS`
+- **Definizione**: una rete di un universo come dato di un modulo `net.<nome>` (il campo `net` del manifest): il livello (`above` sopra il suolo, `ground`, `under`, `deep`), il rango (chi prende un confine per primo), la sezione, la pendenza, il raggio delle curve, le opere che costruisce, il tracciato, l'appoggio. Letto senza fidarsi, entro i tetti del kernel; uno scritto male resta fuori. Il kernel non sa che cos'è una strada: lo sa l'universo.
+- **Dove vive**: `src/kernel/worldnet.ts`, `src/kernel/validator.ts`, `src/kernel/types.ts`
+- **Da non usare**: «genere di rete», «classe» (è dei modelli), `kind` per il tipo (è del modulo)
+- **Fermo**: il campo `net` del manifest e i suoi campi (`support`, `level`, `rank`, `route`, `section`, `narrow`, `station`, `tiles`, `slope`, `radius`, `works`, `offset`, `every`, `density`, `shared`, `spots`, `supports`, `service`), l'id `net.<nome>`, la cartella `routes/`.
+
+### Confine
+- **Inglese**: `Border`, `borderKey`, `sideBorder`, `borderPlaces`, `borderCorners`
+- **Definizione**: il lato che due luoghi hanno in comune, da un angolo al successivo: lungo x fra il luogo sopra e quello che gli dà il nome, o lungo y fra quello a sinistra e quello che gli dà il nome (come i varchi nominano i loro lati). È l'unica cosa su cui due luoghi vicini sono d'accordo per costruzione: lì stanno le reti.
+- **Dove vive**: `src/kernel/worldnet.ts`
+- **Da non usare**: «bordo» (è l'anello di un luogo che il layout non scrive), «lato» per il confine (il lato è di un luogo: `NetSide`), «frontiera» (è l'ambientazione)
+
+### Nodo di una rete
+- **Inglese**: `NetNode`, `NodeArm`, `masterNode`
+- **Definizione**: un angolo di quattro luoghi a cui arriva una sede: ciò che vi arriva dai quattro lati, la sua quota, il quadrato che occupa a terra, le curve, le linee che vi finiscono. Il **nodo di una contrada** è l'angolo della sua cella più vicino al suo punto che sta all'asciutto: fra i nodi di due contrade vicine corrono le tratte.
+- **Dove vive**: `src/kernel/worldnet.ts`
+- **Da non usare**: «incrocio» per ogni nodo (può essere una curva o un capolinea), «nodo» da solo dove c'è il nodo guidato di MarkovJunior, «nodo maestro» nel codice (`masterNode` resta)
+
+### Tratta
+- **Inglese**: `NetSpan`, `spansIn`, `NET_WHY`, `NetWhy`, `refusedIn`
+- **Definizione**: la via di una rete dal nodo di una contrada a quello della contrada accanto, lungo i confini: **intera o assente**. Fra i tracciati possibili prende il meno caro che si può costruire; dove nessuno regge (i nodi troppo distanti in quota per la pendenza, un'opera più lunga di quanto il tipo costruisce, un confine di un'altra rete) non c'è, e dice perché: è un **rifiuto**, mai una strada che finisce contro un dirupo.
+- **Dove vive**: `src/kernel/worldnet.ts`
+- **Da non usare**: «tratto» (è dell'idrografia, `WaterStrand`), «arco», «segmento» (è il tassello di una scala), «spezzone» per una tratta (lo spezzone è ciò che non si posa, `NET_PIECE`)
+
+### Linea di una rete
+- **Inglese**: `lineOf`, `onLine`, `NET_SALTS`
+- **Definizione**: le tratte di uno stesso tipo lungo una fila o una colonna di contrade, una dopo l'altra. Le reti a linee (`route: 'line'`: la ferrovia, i tralicci) ne hanno una ogni tante file, la prima dal seme; dove una tratta manca la linea ha un **capolinea** al nodo prima e riprende dopo. Il nome di una linea verrà dalla riserva dei nomi.
+- **Dove vive**: `src/kernel/worldnet.ts`
+- **Da non usare**: «linea» per un terreno allineato (ADR-0280: lì si dice «terreno allineato»), «riga della linea» (è `lineBay`, della metropolitana di oggi), «percorso»
+
+### Sede
+- **Inglese**: `BorderSeat`, `seatsOn`, `PlaceSeat`, `placeSeat`, `SeatLayer`, `SeatPass`, `borderSign`, `NO_SEAT`
+- **Definizione**: la striscia di una rete su un confine, metà in ognuno dei due luoghi: la sua sezione e, casella per casella, la quota e l'opera. Una sede sola per confine a ogni livello; una rete che divide il confine con una di rango più alto ne prende il profilo, con la sezione scritta per le due. Sulle caselle di un luogo è la **sede del luogo**: le fasce lungo i lati, i quadrati dei nodi agli angoli, gli archi delle curve, e ciò che passa sopra o sotto un'altra sede.
+- **Dove vive**: `src/kernel/worldnet.ts`, `src/kernel/netseat.ts`
+- **Da non usare**: `course` (è il corso dell'idrografia: lo studio lo proponeva per la sede), «corsia», «carreggiata» per tutta la sede (è una sua fascia)
+
+### Fascia di una sede
+- **Inglese**: `Strip`, `STRIPS`, `StripKind`, `STRIP_TRAITS`, `stripsAcross`
+- **Definizione**: una parte della sezione di una sede, su un asse chiuso: carreggiata `roadway`, marciapiede `sidewalk`, binario `track`, banchina `platform`, ciglio `verge`, sosta `parking`, acqua `channel`, sentiero `path`, condotto `conduit`. Di ognuna il kernel sa se si cammina, se è un binario, se vi si posa l'arredo; il terreno che scrive è un codice della tavolozza dell'universo.
+- **Dove vive**: `src/kernel/worldnet.ts`
+- **Da non usare**: «fascia» da sola (è la fascia di un pianeta, `band`), «corsia», «striscia»
+
+### Sezione di una sede
+- **Inglese**: `SECTIONS`, `sectionWidth`, `symmetric`
+- **Definizione**: le fasce di una sede in ordine, da un lotto all'altro, larga un numero pari di caselle (metà per luogo). Il kernel ne sa alcune per nome, larghe il doppio di quelle del primo studio: la via 2 · 4 · 2, la via col tram, il viale, la strada maestra, la ferrovia e la sua stazione, il canale, il sentiero, e le strette. Una sezione che gira con un raggio è uguale dai due lati.
+- **Dove vive**: `src/kernel/worldnet.ts`
+- **Da non usare**: «sezione» da sola (è anche del prompt dello Scultore e di ciò che si indossa), «sagoma», «profilo» (è la quota lungo la tratta)
+
+### Profilo di una tratta
+- **Inglese**: `makeStretch`, `groundPin`, `crossPin`, `levelAt`
+- **Definizione**: la quota di una sede casella per casella: fra due **punti fermi** (i capi, le svolte, dove due reti si incontrano), il profilo più dolce entro la pendenza del tipo (il mezzo fra i due inviluppi del suolo a quella pendenza), in piano attorno a ogni punto fermo. È funzione del tronco e dei suoi due punti fermi: due tratte che dividono un tronco hanno lo stesso profilo.
+- **Dove vive**: `src/kernel/worldnet.ts`
+- **Da non usare**: «profilo» da solo (è come si presenta un viandante, `Profile`), «pendenza» per il profilo (la pendenza è il suo tetto, `slope`), «rampa» (è della rete di un luogo)
+
+### Opera
+- **Inglese**: `WORKS`, `GroundWork`, `workName`
+- **Definizione**: ciò che il profilo di una sede chiede al suolo su una casella: niente (`level`), un terrapieno (`embankment`) o una trincea (`cutting`) entro i livelli di terra che il tipo muove, un ponte (`bridge`) dove l'acqua sta dai due lati del confine, un viadotto (`viaduct`) o una galleria (`tunnel`) oltre; `aerial` e `buried` per ciò che non sta a terra. Un'opera più lunga di quanto il tipo costruisce è un rifiuto. Le forme che le vestono vengono dopo.
+- **Dove vive**: `src/kernel/worldnet.ts`
+- **Da non usare**: «lavoro» (è dei mestieri, `work`), «cantiere» (è l'opera a fasi di una tratta sulla terra vista, da fare), «struttura»
+
+### Curva di un nodo
+- **Inglese**: `NetCurve`
+- **Definizione**: l'arco con cui una rete col raggio (un binario, ciò che corre su linee: almeno 6 caselle) passa da un confine all'altro di un nodo: taglia l'angolo del luogo dentro la svolta, che lo riserva, e sta in piano alla quota del nodo. Un binario non gira mai a gomito: due confini ad angolo retto di una rete col raggio hanno sempre il loro arco.
+- **Dove vive**: `src/kernel/worldnet.ts`, `src/kernel/netseat.ts`
+- **Da non usare**: «gomito» (è ciò che non c'è), «raccordo», «svolta» per la curva (la svolta è del tracciato)
+
+### Tracciato
+- **Inglese**: `NET_ROUTES`, `NetRoute`, `routesBetween`, `ROUTE_SHEET`, `ROUTE_LETTER`, `routeProgramErrors`, `NET_DENSITIES`, `NetDensity`, `NET_PIECE`
+- **Definizione**: quali confini prende una rete. Tre li traccia il kernel: `wards` (fra i nodi delle contrade vicine: le maestre), `line` (su file e colonne di contrade tirate dal seme) e `grid` (i confini di un distretto abitato, ognuno o uno su due); oppure un **programma** della libreria sul foglio del distretto, che lascia la sua lettera sui confini che prende. Un pezzo di pochi confini che non tocca nient'altro non si posa.
+- **Dove vive**: `src/kernel/worldnet.ts`, `src/kernel/districtsheet.ts`
+- **Da non usare**: «percorso» (è la via di un corpo o di un file), «rotta» (è dei veicoli), «corso» (è dell'idrografia)
+
+### Foglio del distretto
+- **Inglese**: `districtSheet`, `districtCells`, `runDistrict`, `MeshCell`, `MeshKind`, `DISTRICT_MESH`, `districtOf`, `meshOf`
+- **Definizione**: il foglio alla scala dei luoghi, a **maglia doppia**: una cella un luogo, fra due celle il loro confine, agli incroci l'angolo. Copre una cella del reticolo delle contrade con un anello di un luogo di contesto; ogni confine del mondo è di un foglio solo (quello del luogo che gli dà il nome), così un programma decide solo i confini suoi e nessun foglio ne aspetta un altro.
+- **Dove vive**: `src/kernel/districtsheet.ts`, `src/kernel/worldnet.ts`
+- **Da non usare**: «foglio» da solo, «distretto» per il foglio (il distretto è lo strato che dirà che cosa è ogni luogo di una città, da fare), «griglia» per la maglia
+
+### Appoggio
+- **Inglese**: `NET_SUPPORTS`, `NetSupport`, `NetFront`, `FieldPart`, `FieldStrand`, `BorderCrossing`, `waterPart`, `waterCrossings`, `WATER_NET`
+- **Definizione**: su che cosa corre una rete: i **confini** (`border`, il grafo del kernel) o il **campo** (`field`, un corso tracciato casella per casella dal terreno: i fiumi dell'idrografia oggi, strade e ferrovie fuori città poi). Un luogo legge una sede allo stesso modo qualunque sia: i **fronti** sui suoi lati, uguali per i due luoghi di un lato, e le caselle dentro. L'idrografia si legge già così, e una sede sul confine passa un fronte d'acqua su un ponte.
+- **Dove vive**: `src/kernel/worldnet.ts`, `src/kernel/netseat.ts`
+- **Da non usare**: «appoggio» per ciò su cui sta una cosa posata (`support` di `placing.ts`), «supporto», «fronte» da solo per il fronte di una sede (è anche il lato di un lotto)
+- **Fermo**: `net.support` (`border`, `field`).
+
+### Prova di un tipo di rete
+- **Inglese**: `proveNet`, `proofSource`, `NetProof`, `NetMeasure`, `NET_PROOF_SEEDS`, `NET_PROOF_RELIEFS`, `netMeasureText`, `seatsIn`, `unwalked`
+- **Definizione**: se un tipo di rete può entrare nel suo universo (regola 2): la forma entro i tetti, il programma del tracciato come testo, e poi il tipo sul suolo, su otto semi e due rilievi del kernel fatti dal solo seme (colline con le loro acque, terrazze coi loro dirupi), ogni sede camminata. Ciò che non posa niente, un programma che non finisce, un gradino che non si cammina tornano a chi l'ha scritto col motivo e le misure.
+- **Dove vive**: `src/kernel/netproof.ts`
+- **Da non usare**: «collaudo» per la prova di un tipo (il collaudo è il cammino dentro una forma), «validazione»
+
 ### Terrazza
 - **Inglese**: `onTerrace`
 - **Definizione**: una superficie del rilievo vero in cui nessun lato fra caselle vicine supera il gradino (`STEP`) e il salto complessivo resta contenuto; nei mondi col rilievo vero timbri, regole edilizie e lotti di struttura si posano solo su una terrazza, mai a cavallo di un dirupo (T475, ADR-0256).
@@ -3693,6 +3791,11 @@ Stessa parola, concetti diversi: il problema che confonde di più, più dei sino
 | step / `step` | obiettivo dello sviluppo; il passo di un calcolo nel codice (`archive.ts`); una sessione del metodo di prima, negli ADR e nei commenti («step 8.2B») | «Step» è il primo, con il suo numero |
 | nucleo | `AGENTS.md`, il livello 2 della documentazione (ADR-0120, ADR-0266); la parte comune del prompt dello Scultore (ADR-0239) | «Nucleo» è il primo; il secondo «nucleo dello Scultore» |
 | letto | mobile dove ci si riposa (`mobile`); fondo sotto l'acqua (`Relief.bed`, `ChunkReliefData`) | il contesto («il letto del mare / del fiume») |
+| fascia | la striscia di luoghi di un pianeta (`band`); una parte della sezione di una sede (`Strip`) | «Fascia» è la prima; la seconda «fascia di una sede» |
+| profilo | come si presenta un viandante (`Profile`); la quota di una sede lungo una tratta (`makeStretch`) | «Profilo» è il primo; il secondo «profilo di una tratta» |
+| rete / `net` | la rete di un luogo, ciò che è unito sui gradini (`Network`, regola 10); le reti del mondo sui confini (`WorldNets`, `net.<nome>`); la rete di casa (`network` dei server) | «Rete» è la prima; la seconda «rete del mondo» |
+| appoggio / `support` | ciò su cui sta una cosa posata (`placing.ts`); su che cosa corre una rete (`net.support`: `border`, `field`) | il contesto; per le reti «l'appoggio di una rete» |
+| linea / `line` | le tratte di una rete su una fila di contrade (`lineOf`); le linee della metropolitana di oggi sotto i complessi (`lineAt`, `lineBay`); un terreno allineato (`align: 'line'`) | «linea di una rete», «riga della linea», «terreno allineato» |
 
 ## Le scelte fatte
 
