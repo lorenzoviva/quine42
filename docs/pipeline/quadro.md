@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 17/12/2026, epoca 1138 (claude). Crediti: vedi `stato`.
+Aggiornato il 17/12/2026, epoca 1139 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -20,9 +20,9 @@ Aggiornato il 17/12/2026, epoca 1138 (claude). Crediti: vedi `stato`.
 - **Taglia minima abitabile (`T700` → `T717`-`T722`):** **`T717` (TM1) e `T718` (TM2, `9793849e`, 0.14.0, ADR-0377) integrati**; **`T719` (TM3) integrato** (`0cbb57eb`, 0.14.1, ADR-0378); **`T721` (TM5) integrato** via `T748` (`dd2f8533`, 0.14.2, ADR-0380). **`T722` (TM6) integrato** via `T749` (`f3afcc14`, 0.14.3). **`T720` (TM4) integrato** via `T750` (ADR-0382). Chiusa (`T676d` integrato).
 - **Catena delle scale (`T696` + `D/fuori-griglia` A → `T723`-`T744`):** Tappa 1 (`T723`-`T728`, C1 dopo `T721`), Tappa 2 (`T729` C7 integrato via `T757`, ADR-0390; C8 `T730` ora sbloccato), Tappe 3-5 (`T734`-`T742`), tracciati organici `field` fuori città (**`T744`** C22 dopo `T730`, `T734`, `T737`), prova pagata finale (`T743` C21).
 - **Idrografia (`T698`, `T701`-`T708`):** `T701` (ADR-0370) e `T706` (ADR-0373) integrati; **`T702` integrato** (`a7e79a74`, via `T746`, ADR-0376, 0.13.57); **`T703` (I3) integrato** (`273bf4f1`, ADR-0379, 0.14.1 come T719); **`T704` (I4) integrato** (`46db26bb`, ADR-0381, 0.14.4); **`T705` (I5) integrato** (`5af13e90`, ADR-0383, 0.14.5); **`T708` integrato** (`53f0d0f6`, ADR-0385: `--rigenera idrografia`); `T707` dopo `T730`.
-- **In corso:** nessuno.
+- **In corso:** `T724` (C2, `fable`, lanciato con `--rischio` il 17/12 21:01 CET: sfora la finestra, riprende dopo il reset delle 01:00 CET).
 - **Da integrare:** nessuno.
-- **Pronti:** `T724` (C2, `fable` p7), `T730` (C8, sbloccato da `T729`).
+- **Pronti:** `T730` (C8, sbloccato da `T729`).
 - **Integrati di recente:** `T729` via `T757` (`f6eb6c38`, ADR-0390, 0.14.12: reti del mondo sui confini, `worldnet.ts`, niente nel gioco), `T714` (`ad2ca63a`, sottosuolo provato a piedi; proposte: viandante coperto nelle gallerie strette, luci del sottosuolo, arredo cripte), `T756` (`73e60c5e`, 0.14.11), `T711` (`d79eec4c`, ADR-0389: mobili per funzione e genere `furniture`; tavolo e sedia nelle cucine 0 → 3 su 11; browser verificato; sei voci del generatore non eseguite; non provati Narratore e Scultore veri), `T710` (`1967ddc8`, ADR-0388; resta: persone 0,35 non salgono rampe di trombe e sottosuolo, bocca larga quanto una strada di un vano), `T676d` (`e05eedaa`, 0.14.9), `T752` (`12fb7deb`), `T754` (premises.storeyShares ai client, test client=server; browser non necessario), `T753` (`7fb22676`, 0.14.8), `T723` (`f60d12f4`, ADR-0386), `T751` (`e02efeba`, 0.14.7), `T708` (`53f0d0f6`, ADR-0385), `T713` (`27097450`, ADR-0384, 0.14.6), `T747` (`187472b8`), `T705` (`5af13e90`, ADR-0383, 0.14.5), `T720` via `T750` (`39ee0821`, ADR-0382), `T704` (`46db26bb`, ADR-0381, 0.14.4), `T722` via `T749` (`f3afcc14`, 0.14.3), `T721` via `T748` (`dd2f8533`, 0.14.2, ADR-0380), `T703` (`273bf4f1`, ADR-0379), `T719` (`0cbb57eb`, 0.14.1), `T718` (`9793849e`, 0.14.0), `T702` (`a7e79a74`) via `T746` (`d88a5fbb`, 0.13.57), `T709` (`8b468cdb`, ADR-0375) via `T745` (`c7a8babf`), `T717` (`59774111`, 0.13.56, ADR-0374), `T706` (`3c87712d`, 0.13.55), `T712`/`T716` (`e8164ced`, 0.13.54), `T676b` (`5454598e`, 0.13.53).
 
 ## Attese dall'autore
