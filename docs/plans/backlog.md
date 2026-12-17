@@ -8451,7 +8451,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: —
 - Esito: rimosso il ripiego sul nome dell'universo in `complexModuleOf` (resta `setting`, poi il modulo del tema), offerti i quartieri dei complessi al Cartografo in Genesi e arricchimento solo con `complexes === true`, aggiornati chiamanti/UI/doc e versione del kernel a `0.13.52`, aggiunti test in `tests/ambientazione.test.ts`; i quartieri già scritti nelle distribuzioni di sidera, astra e thalassa restano innocui (`readDistributions` li tollera e `quarterFor` li usa solo a complessi accesi se il modulo ha quel quartiere); typecheck e suite intera (431 file, 5311 test) verdi nei turni; sicurezza: nessuna superficie nuova.
 
-### T676d · Un tetto alla ripetizione nel compositore — `da fare` (dipende da T700)
+### T676d · Un tetto alla ripetizione nel compositore — `fatto` (`49363c41`) (dipende da T700)
 - Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 28
 - Step: —
 - Contesto: T675 § 4: la ripetizione viene dalle voci poche per ruolo (in astra e neapolis ogni ruolo ha una voce sola): in orichalcum «una casa di ringhiera a tre piani», l'unica `dwelling`, in 18 luoghi composti nella run 4; in aurora la torre del mago in 7; in sidera la fontana pubblica coperta in 8, e le stamperie su ogni lotto piccolo perché le voci senza ruolo vanno nel gruppo `other` con peso 1 (`distributions.ts:289-296`); il torchio, mobile Grande «dentro», posato in un'altra casa o per strada quando nella sua struttura non sta (`kernel.ts:6748-6777`). Codice: `compose.ts`, `distributions.ts:277-302`, `kernel.ts:3290`. Dettagli: `docs/architettura/concilio.md` (la composizione, ADR-0352; il direttore della libreria, ADR-0350).
@@ -8462,6 +8462,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — una copia di orichalcum e una di sidera: le strade senza la stessa casa ripetuta; screenshot prima e poi.
 - Quando è fatto: verifica nel browser; commit su `task/T676d`; Sicurezza: scrivi l'esito.
 - Dipende da: T700, T718
+- Esito: peso dimezzato a ogni uso di una struttura entro 3 luoghi (usi dai piani scritti attorno, uguale online e offline), casa comune per i ruoli senza voce nel lotto (le voci senza ruolo non più su ogni lotto piccolo), cose larghe «dentro» solo in una Grande e solo nella loro struttura, direttore della libreria che chiede la seconda voce dei ruoli con una voce sola e sei voci `voci-sole` in `config.json → generazione` (niente speso, le lancerà il generatore acceso); kernel 0.14.9, ADR-0387, `tests/ripetizione.test.ts`, misura prima/poi in `lab/banco/ripetizione/` (casa di ringhiera di orichalcum da 24 a 11 luoghi, da 13 a 5 in un 7 × 7); suite verde dopo la correzione di due test, typecheck e build verdi; non provato online né in multigiocatore; le voci nuove sono Grandi o Enormi, i lotti sotto 7 restano alla casa comune; sicurezza: nessuna superficie nuova.
 
 ### T676e · Le riparazioni a pagamento dei sei universi: Medie in miniatura, strutture mancanti di orichalcum, ambienti coi lotti 5 × 5 — assorbito in T722 (TM6)
 - Step: —

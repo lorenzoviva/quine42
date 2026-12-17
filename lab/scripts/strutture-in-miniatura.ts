@@ -13,6 +13,10 @@
 // `--foto`: the flagged programs, the generics and the things drawn as buildings at the scale of the world (80 pixels a tile) beside the
 // generic person, front and right side, in PNG; `--anche` adds the models it names (a piece of furniture, a thing of the plans). `--punto`:
 // the lots and what stands within 8 tiles of a point of the world, its model or the generic that stands in for it, with its visible box.
+// `--componi <r>` (T676d): the places within `r` of the start composed anew by the kernel from the universe's library, nearest first, each saved
+// in memory before the next (as a wanderer walking out of the start makes them), never on the disk; then how often each structure repeats: in how
+// many places, the most around any place (within 3), the longest run along a row or a column, the lots left to the common house, the things
+// wider than a tile put inside. The same script over the kernel of before (`git archive` of a commit) gives the measure of before.
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -27,7 +31,8 @@ import { themeOfText } from '../../src/kernel/themes';
 import { classFit } from '../../src/mj/check';
 import { classOf, growsByRules, PARTS, partVoxels, tilesOf } from '../../src/mj/classes';
 import { cartoonRender, render, sheet, type Picture } from '../../src/mj/photo';
-import type { ChunkRecord, ChunkStore } from '../../src/kernel/chunks';
+import { MemoryChunks, type ChunkRecord, type ChunkStore } from '../../src/kernel/chunks';
+import { KERNEL_VERSION } from '../../src/kernel/version';
 import type { Grid3, PaletteEntry } from '../../src/mj/engine';
 import { png } from './png';
 
@@ -40,7 +45,8 @@ const R = Number(opt('--raggio') ?? 3);
 const TAG = opt('--tag');
 const PHOTOS = opt('--foto');
 const JSON_OUT = opt('--json');
-const dirs = args.filter((a, i) => !a.startsWith('--') && !['--raggio', '--tag', '--foto', '--json', '--anche', '--punto'].includes(args[i - 1]));
+const COMPOSE = opt('--componi') !== undefined ? Number(opt('--componi')) : undefined;
+const dirs = args.filter((a, i) => !a.startsWith('--') && !['--raggio', '--tag', '--foto', '--json', '--anche', '--punto', '--componi'].includes(args[i - 1]));
 const GENERICS = new Set(['structure', 'building']);
 /** A person stands 1.5 tiles tall (`person`, 1 × 0.75 × 1.5): a storey or a door lower than that is a miniature's. */
 const PERSON = 1.5;
@@ -103,6 +109,72 @@ function originOf(message: string, author: string, seedSame: boolean): Omit<Orig
 
 const report: Record<string, unknown> = {};
 
+/** The places of a square of radius `r` around the start, the nearest first (then the row, then the column). */
+function spiralOf(r: number): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  for (let cy = -r; cy <= r; cy++) for (let cx = -r; cx <= r; cx++) out.push([cx, cy]);
+  return out.sort((a, b) => Math.max(Math.abs(a[0]), Math.abs(a[1])) - Math.max(Math.abs(b[0]), Math.abs(b[1])) || a[1] - b[1] || a[0] - b[0]);
+}
+
+/** `--componi` (T676d): the places within `r` composed anew, nearest first, each saved in memory before the next; how often each structure repeats. */
+async function composedRepetition(name: string, files: Record<string, string>, r: number) {
+  const started = Date.now();
+  const chunks = new MemoryChunks();
+  const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels(), chunks });
+  const kk = k as unknown as { recordKey(ch: { cx: number; cy: number; key: string }): string; chunkKey(cx: number, cy: number): string };
+  const chosen = new Map<string, string>();
+  let wideInside = 0, wideOutOfRoom = 0, places = 0;
+  for (const [cx, cy] of spiralOf(r)) {
+    const plan = await k.composeAt(cx, cy);
+    if (!plan) continue;
+    places++;
+    await chunks.save(kk.recordKey({ cx, cy, key: kk.chunkKey(cx, cy) }), { plan });
+    const st = plan.structures?.find((x) => x.complex === undefined);
+    const complex = plan.structures?.some((x) => x.complex !== undefined);
+    chosen.set(`${cx},${cy}`, complex ? '(complesso)' : (st?.concept ?? '-'));
+    for (const o of plan.objects) {
+      if (o.where !== 'inside') continue;
+      const m = k.modules.get(o.module)?.manifest;
+      const info = m?.appearance?.model ? k.forms.info(m.appearance.model) : undefined;
+      const c = classOf(info?.class ?? m?.appearance?.class);
+      if (!c || GENERICS.has(c.id) || Math.max(...tilesOf(c, info?.size ?? m?.appearance?.size).slice(0, 2)) <= 1) continue;
+      wideInside++;
+      const size = st?.size;
+      if (!size || !['large', 'huge', 'gargantuan'].includes(size)) wideOutOfRoom++;
+    }
+  }
+  const counts = new Map<string, number>();
+  for (const c of chosen.values()) if (c !== '-' && c !== '(complesso)') counts.set(c, (counts.get(c) ?? 0) + 1);
+  const most = new Map<string, number>();
+  const run = new Map<string, number>();
+  for (const [key, c] of chosen) {
+    if (c === '-' || c === '(complesso)') continue;
+    const [cx, cy] = key.split(',').map(Number);
+    let n = 0;
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (chosen.get(`${cx + dx},${cy + dy}`) === c) n++;
+    most.set(c, Math.max(most.get(c) ?? 0, n));
+    for (const [dx, dy] of [[1, 0], [0, 1]]) {
+      let m = 1;
+      while (chosen.get(`${cx + dx * m},${cy + dy * m}`) === c) m++;
+      run.set(c, Math.max(run.get(c) ?? 0, m));
+    }
+  }
+  const none = [...chosen.values()].filter((c) => c === '-').length;
+  const complexes = [...chosen.values()].filter((c) => c === '(complesso)').length;
+  const top = [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+  console.log(`
+## ${name}: ${places} luoghi composti entro ${r} (kernel ${KERNEL_VERSION})
+`);
+  console.log(`Casa comune (nessuna voce): ${none}; complessi: ${complexes}; voci diverse: ${counts.size}; cose larghe dentro: ${wideInside} (${wideOutOfRoom} fuori da una Grande).
+`);
+  console.log('| voce | luoghi | il più attorno a un luogo (7 × 7) | fila più lunga |');
+  console.log('|---|---|---|---|');
+  for (const [c, n] of top.slice(0, 12)) console.log(`| «${c.slice(0, 70)}» | ${n} | ${most.get(c)} | ${run.get(c)} |`);
+  console.log(`
+(${Math.round((Date.now() - started) / 1000)} s)`);
+  return { kernel: KERNEL_VERSION, places, none, complexes, voices: counts.size, wideInside, wideOutOfRoom, top: top.map(([concept, n]) => ({ concept, places: n, most: most.get(concept), run: run.get(concept) })) };
+}
+
 for (const d of dirs) {
   const dir = path.resolve(d);
   const name = path.basename(dir);
@@ -112,6 +184,10 @@ for (const d of dirs) {
   const files: Record<string, string> = {};
   for (const p of tracked) if (!p.startsWith('maps/') && !p.startsWith('.')) files[p] = TAG ? git('show', `${TAG}:${p}`) : await fs.readFile(path.join(dir, p), 'utf8');
   const up = prepareUniverse(files, bundledFiles);
+  if (COMPOSE !== undefined) {
+    report[name] = await composedRepetition(name, up.files, COMPOSE);
+    continue;
+  }
   const plans = new Map<string, ChunkRecord>();
   const mapFile = (key: string) => path.join(dir, 'maps', `${key.replace(/[:,]/g, '_')}.json`);
   const store: ChunkStore = {

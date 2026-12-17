@@ -18,6 +18,7 @@ import {
   LIBRARY_GENRES,
   LIBRARY_NEAR,
   libraryDeficits,
+  LONE_LACK,
   MAX_REGIONS,
   NEW_CONTENTS_PER_HOUR,
   REGION_SPAN,
@@ -177,8 +178,11 @@ describe('il tetto orario', () => {
 class Online extends MockAiModels {
   readonly name = 'prova' as 'offline';
   calls: string[] = [];
+  /** The calls themselves (T676d: what the prompt says). */
+  seen: TextCall[] = [];
   async text(call: TextCall): Promise<string> {
     this.calls.push(call.task);
+    this.seen.push(call);
     return super.text(call);
   }
   count(prefix: string): number {
@@ -368,6 +372,13 @@ describe('i ruoli: gli interni e le strutture che una distribuzione chiede', () 
     const made = k.reusable().find((r) => r.role === role);
     expect(made).toBeDefined();
     expect(k.wholeStructure(made!)).toBe(true);
+    // One voice alone (T676d, ADR-0387): the role still lacks half of one, another kind, plainly different from it.
+    const again = k.enriching.deficits().find((x) => x.key === structure!.key);
+    expect(again?.lack).toBe(LONE_LACK);
+    expect(await k.enriching.make(again!)).toBe(true);
+    const asked = ai.seen.filter((c) => c.task === 'library.structure').at(-1);
+    expect(asked?.prompt).toContain(`one kind only, «${made!.concept}»`);
+    expect(k.reusable().filter((r) => r.role === role && k.wholeStructure(r))).toHaveLength(2);
     expect(k.enriching.deficits().some((x) => x.key === structure!.key)).toBe(false);
   }, 120_000);
 

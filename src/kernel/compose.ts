@@ -16,7 +16,7 @@
 import { pickWeighted } from './complexprops';
 import { hash32, Rng } from './rng';
 import type { ChunkPlan, PlacedObject, PlanStructure, Where } from './agents/cartography';
-import type { SizeTier } from '../mj/classes';
+import { sizeRank, type SizeTier } from '../mj/classes';
 import { drawVoice, NO_STRUCTURE, WARD_SALTS, type BiomeId, type PlaceWeights, type Role, type Ward } from './distributions';
 import type { VehicleMedium } from './vehicle';
 import { PLACE_RIDES } from './vehicleclaim';
@@ -51,6 +51,11 @@ export interface ComposeThing {
   /** Its role and weight (T661): read only where the place has a distribution. */
   role?: Role;
   weight?: number;
+  /**
+   * Wider than a tile (T676d: a Large piece of furniture, the press of sidera): where every code it stands on is inside a building, only in a
+   * place whose structure has rooms (`ROOMY_SIZE` or more); anywhere else it stays out of the plan, never in another house nor on the street.
+   */
+  wide?: boolean;
 }
 
 /** A structure of the library the largest lot of a place holds whole: its concept at the largest of its sizes the lot takes. */
@@ -99,6 +104,12 @@ export interface ComposeInput {
   /** The weights of the place (T661): its region's distribution, or the commons'; absent, the fallback ones (as L1). */
   weights?: PlaceWeights;
   /**
+   * The uses of each structure of the library in the places within `REPEAT_RADIUS` of this one (T676d, ADR-0387): by concept, the structures
+   * of the plans already written there (`Kernel.structureUses`). Each use halves the voice's weight (`repeatDamp`), never forbids it. Absent,
+   * none.
+   */
+  uses?: ReadonlyMap<string, number>;
+  /**
    * Outside the regions (T661, § 9.3): the weights of the free environments where the world has commons (absent, at par: the fallback of § 9.4,
    * T673), the ward of the place and the biome of its centre (absent on a planet), the biome of the place's own draft. The ward draws its
    * environment once among those that stand on its centre's biome; a place whose draft is of a biome that environment does not stand on draws its
@@ -135,6 +146,21 @@ export function ridesWanted(env: Pick<ComposeEnvironment, 'settles' | 'shore' | 
   const n = 1 + (env.street ? 1 : 0) + (centre ? 1 : 0) + (env.settles && draw < EXTRA_RIDE ? 1 : 0);
   return Math.min(PLACE_RIDES, n);
 }
+
+/**
+ * The places around a place whose structures lower a voice's weight (T676d, the author's B): within 3 places each way, the 48 around it. A
+ * village may have three farms alike, a city not ten blocks of flats in a row.
+ */
+export const REPEAT_RADIUS = 3;
+
+/** What each use of a voice nearby leaves of its weight (T676d): a half. */
+export const REPEAT_DECAY = 0.5;
+
+/** The factor of a voice used `uses` times nearby: `REPEAT_DECAY` to that power, 1 when unused. */
+export const repeatDamp = (uses: number | undefined): number => (uses && uses > 0 && Number.isFinite(uses) ? REPEAT_DECAY ** Math.floor(uses) : 1);
+
+/** The least size of a structure a wide thing goes inside (T676d): a Large one, that grows by rules and has rooms. */
+export const ROOMY_SIZE: SizeTier = 'large';
 
 /** The salts of the draws of a place (`hash32(seed, cx, cy, salt)`): each choice a draw of its own. */
 export const COMPOSE_SALTS = { environment: 6601, structure: 6602, things: 6603, runes: 6604, keep: 6605, roles: 6606, ride: 6607, shore: 6608 } as const;
@@ -207,12 +233,14 @@ export function composePlace(input: ComposeInput): ChunkPlan | undefined {
 
   // The structure of the largest lot: one the library holds whole at a size the lot takes, at par, or none (a common house).
   const candidates = [...laid.structures].sort((a, b) => (a.concept < b.concept ? -1 : a.concept > b.concept ? 1 : a.size < b.size ? -1 : a.size > b.size ? 1 : 0));
-  const options: Array<{ s?: ComposeStructure; weight: number }> = [{ weight: 1 }, ...candidates.map((s) => ({ s, weight: 1 }))];
+  // Each use of a voice in the places around halves its weight (T676d, ADR-0387): repeated less, never forbidden.
+  const damp = (s: ComposeStructure) => repeatDamp(input.uses?.get(s.concept));
+  const options: Array<{ s?: ComposeStructure; weight: number }> = [{ weight: 1 }, ...candidates.map((s) => ({ s, weight: damp(s) }))];
   const sw = input.weights?.structures;
   const chosen = !candidates.length
     ? undefined
     : sw
-      ? drawVoice(candidates.map((s) => ({ item: s, role: s.role, weight: s.weight ?? 1, keys: [s.concept] })), sw, input.weights?.entries, draw(COMPOSE_SALTS.structure), sw.get(NO_STRUCTURE) ?? 0)
+      ? drawVoice(candidates.map((s) => ({ item: s, role: s.role, weight: s.weight ?? 1, keys: [s.concept], ...(damp(s) < 1 ? { damp: damp(s) } : {}) })), sw, input.weights?.entries, draw(COMPOSE_SALTS.structure), sw.get(NO_STRUCTURE) ?? 0, true)
       : pickWeighted(options, draw(COMPOSE_SALTS.structure))?.s;
   const structures: PlanStructure[] = chosen ? [{ concept: chosen.concept, size: chosen.size, ...(chosen.cellar ? { cellar: true } : {}) }] : [];
 
@@ -220,12 +248,15 @@ export function composePlace(input: ComposeInput): ChunkPlan | undefined {
   const rng = new Rng(draw(COMPOSE_SALTS.things));
   let objects: PlacedObject[] = [];
   const voices: Array<{ item: PlacedObject; role?: Role; weight: number; keys: string[] }> = [];
+  // A wide thing goes inside only a structure with rooms (T676d): the press of sidera stood in another house or on the street.
+  const roomy = !!chosen && sizeRank(chosen.size) >= sizeRank(ROOMY_SIZE);
   for (const t of [...input.things].sort(byId)) {
     const on = [...new Set(t.tiles)].filter((c) => laid.codes.has(c));
     const chance = Number.isFinite(t.chance) ? Math.max(0, Math.min(1, t.chance)) : 0;
     const attempts = Number.isFinite(t.max) ? Math.max(0, Math.min(COMPOSE_LIMITS.attempts, Math.floor(t.max))) : 0;
     if (!on.length || chance <= 0) continue;
     const where = whereOf(on, input.indoor);
+    if (t.wide && where === 'inside' && !roomy) continue;
     for (let i = 0; i < attempts; i++) if (rng.chance(chance)) objects.push({ module: t.id, where });
     if (attempts > 0) voices.push({ item: { module: t.id, where }, role: t.role, weight: (t.weight ?? 1) * chance * attempts, keys: [t.id] });
   }

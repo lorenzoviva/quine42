@@ -90,7 +90,7 @@ import { blockGates, blockKey, blockLevel, blockPlaces, blockRecord, blockShapeF
 import { AGENTS, bibleHead, Council, CouncilAbsent, readBible, strangerModels, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
 import { COMMONS_LAKES, COMMONS_NAMES, COMMONS_RIVERS, designEnvironment, drawAtlas, drawDistributions, drawNames, drawRegion, drawStructureConcept, DISTRIBUTIONS_TASK, LIBRARY_REVIEW_TASK, reviewStructures, LIBRARY_NAMES_TASK, LIBRARY_REGION_TASK, LIBRARY_STRUCTURE_TASK, namesWanted, NAMES_TASK, weighLand, readStructure, type ChunkPlan, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
-import { composePlace, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
+import { composePlace, REPEAT_RADIUS, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
 import { alikeNames, drawName, fitRegion, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
 import { DISTRIBUTIONS_MODULE, distributionsErrors, madeBiome, placeBiome, readBiomes, readDistributions, readRole, readWeight, ROLE_NOTE, ROLES, wardOf, type BiomeId, type Distributions, type Role } from './distributions';
 import { DEEP, WaterFlow, WET, type WaterChange } from './water';
@@ -3906,6 +3906,7 @@ export class Kernel {
   private async compose(ch: Chunk, block?: Block): Promise<void> {
     const plan = await this.composedPlan(ch, true);
     if (!this.alive(ch)) {
+      if (this.placesComposing.get(ch.key) === plan) this.placesComposing.delete(ch.key);
       // Not saved: the names it took go back to the reserve (T662), and the people it took (T664).
       if (plan) {
         this.releaseNames(plan);
@@ -3922,7 +3923,9 @@ export class Kernel {
     if (block) plan.block = markOf(block);
     else await this.claimBlock(ch, plan);
     this.usePlace(plan);
-    await this.chunkStore.save(this.recordKey(ch), { plan });
+    await this.chunkStore.save(this.recordKey(ch), { plan }).finally(() => {
+      if (this.placesComposing.get(ch.key) === plan) this.placesComposing.delete(ch.key);
+    });
     this.council.say('kernel', 'info', `luogo ${ch.key}: «${plan.place.name}» (${this.content.layouts[plan.layout]?.name ?? plan.layout}) composto dalla libreria, senza chiamate`, 'cartographer', 'chunk.plan');
     if (this.alive(ch)) {
       this.applyPlan(ch, plan);
@@ -3938,15 +3941,57 @@ export class Kernel {
     // Measure any unmeasured reusable structures one at a time, yielding between slow ones so a multiplayer world keeps answering its host (ADR-0110).
     const ids = this.reusable().filter((r) => r.class === 'structure').flatMap((r) => r.entries.map((e) => e.id));
     if (this.unmeasuredStructures(ids).length) await this.ensureStructureFloorsAsync(ids);
-    const raw = this.composedRaw(ch);
+    // The plans written around it (T676d): read before, so from here to the plan nothing waits and no other composition comes in between.
+    const around = await this.plansAround(ch);
+    if (!this.alive(ch) && keep) return undefined;
+    const raw = this.composedRaw(ch, this.structureUses(ch, around));
     if (!raw) return undefined;
     // A structure promised here comes before every draw (T667, § 4.1 point 9): its name, its building, shut until it is written.
     const promised = this.structurePromiseAt(ch.cx, ch.cy);
     const plan = promised ? this.promisedPlan(ch, raw, promised) : raw;
     this.finishPlan(ch, plan, keep);
     if (plan.structures?.some((s) => s.complex !== undefined)) plan.structures = plan.structures.filter((s) => s.complex !== undefined);
-    if (promised) return promised.state === 'open' ? plan : this.promisedPeople(ch, plan, promised, keep);
-    return this.peopleComposed(ch, this.nameComposed(ch, plan, keep), keep);
+    const done = promised ? (promised.state === 'open' ? plan : this.promisedPeople(ch, plan, promised, keep)) : this.peopleComposed(ch, this.nameComposed(ch, plan, keep), keep);
+    // Until it is saved, the places composed after it count its structures as written (T676d).
+    if (keep) this.placesComposing.set(ch.key, done);
+    return done;
+  }
+
+  /** The plans composed and not saved yet (T676d), by the key of their place: the uses the compositions around them count. */
+  private placesComposing = new Map<string, ChunkPlan>();
+
+  /**
+   * The plans written in the places within `REPEAT_RADIUS` of one (T676d, ADR-0387), from the store: what `structureUses` counts, with what is
+   * loaded or being composed laid over them when it counts.
+   */
+  private async plansAround(ch: Pick<Chunk, 'cx' | 'cy'>): Promise<Map<string, ChunkPlan>> {
+    const out = new Map<string, ChunkPlan>();
+    const keys: Array<[number, number, string]> = [];
+    for (let dy = -REPEAT_RADIUS; dy <= REPEAT_RADIUS; dy++)
+      for (let dx = -REPEAT_RADIUS; dx <= REPEAT_RADIUS; dx++) if (dx || dy) keys.push([ch.cx + dx, ch.cy + dy, this.chunkKey(ch.cx + dx, ch.cy + dy)]);
+    const recs = await Promise.all(keys.map(([cx, cy, key]) => (this.placesComposing.has(key) ? undefined : this.chunkStore.load(this.recordKey({ cx, cy, key } as Chunk)).catch(() => undefined))));
+    keys.forEach(([, , key], i) => {
+      const plan = recs[i]?.plan;
+      if (plan) out.set(key, plan);
+    });
+    return out;
+  }
+
+  /**
+   * The uses of each structure in the places around one (T676d, ADR-0387; the author's B): by concept, every structure of the plans written
+   * within `REPEAT_RADIUS` (`around`, with the plans loaded and those being composed over it, read now: the same order of places gives the same
+   * world, online and offline), a complex's none (it is the place's, never a voice drawn). Each use halves the voice's weight in the composer.
+   */
+  private structureUses(ch: Pick<Chunk, 'cx' | 'cy'>, around: ReadonlyMap<string, ChunkPlan>): Map<string, number> {
+    const uses = new Map<string, number>();
+    for (let dy = -REPEAT_RADIUS; dy <= REPEAT_RADIUS; dy++)
+      for (let dx = -REPEAT_RADIUS; dx <= REPEAT_RADIUS; dx++) {
+        if (!dx && !dy) continue;
+        const key = this.chunkKey(ch.cx + dx, ch.cy + dy);
+        const plan = this.placesComposing.get(key) ?? this.chunks.get(key)?.plan ?? around.get(key);
+        for (const st of plan?.structures ?? []) if (st.complex === undefined && st.concept) uses.set(st.concept, (uses.get(st.concept) ?? 0) + 1);
+      }
+    return uses;
   }
 
   /** The reserve of the names of the world (T662, ADR-0346): `world/names.json`, read without trusting it, once for every set of files. */
@@ -4153,7 +4198,7 @@ export class Kernel {
    * rule of appearance (never a person: nobody is born of a place composed), the structures of the library its largest lot holds whole
    * (`laidFor`), the fragments of the world. Undefined when there is nothing to compose it with.
    */
-  private composedRaw(ch: Chunk): ChunkPlan | undefined {
+  private composedRaw(ch: Chunk, uses?: ReadonlyMap<string, number>): ChunkPlan | undefined {
     const { environments, region } = this.environmentsFor(ch);
     const catalog = this.catalog();
     // The vehicles that can move here (T678): whatever the world has of them, so the plan is the same on every kernel.
@@ -4165,7 +4210,7 @@ export class Kernel {
       const rule = m?.spawn;
       if (!m || m.persona || c.kind === 'vehicle' || !rule || !Array.isArray(rule.tiles)) return [];
       const role = readRole(m.role);
-      return [{ id: c.id, tiles: rule.tiles.filter((t): t is string => typeof t === 'string'), chance: Number(rule.chance), max: Number(rule.max), ...(role ? { role } : {}), weight: readWeight(m.weight) }];
+      return [{ id: c.id, tiles: rule.tiles.filter((t): t is string => typeof t === 'string'), chance: Number(rule.chance), max: Number(rule.max), ...(role ? { role } : {}), weight: readWeight(m.weight), ...(this.wideThing(m) ? { wide: true } : {}) }];
     });
     // A coast (T668; the harbours of ADR-0230): on an island of an archipelago, where the draft has the sea and the land both.
     const under = this.islandUnder(ch);
@@ -4195,6 +4240,7 @@ export class Kernel {
       fragments: this.manyPlayers() ? this.fragments.filter((f) => !carpetLine(f.line) && !lex(f.line).some((t) => BINDINGS.has(t))) : this.fragments,
       laid: (layout) => this.laidFor(ch, layout),
       ...this.placeWeights(ch, region),
+      ...(uses?.size ? { uses } : {}),
       // Outside the regions of the home world (band 0) a settlement needs people of the commons' reserve (T664, T672): without, countryside.
       ...(region || this.bandOf(ch.cx) > 0 ? {} : { peopled: reserveHas(readPeople(this.files).reserve, undefined, this.worldTitle(), this.inhabitantKinds()) }),
     });
@@ -4205,6 +4251,19 @@ export class Kernel {
       return undefined;
     }
     return verdict.plan;
+  }
+
+  /**
+   * Whether a thing is wider than a tile (T676d): the box of its model's class at its size, or of the class its appearance says; a structure or a
+   * building never (they are lots, not things inside). A wide thing goes inside only a structure that holds it.
+   */
+  private wideThing(m: Manifest): boolean {
+    const model = m.appearance?.model;
+    const info = model ? this.forms.info(model) : undefined;
+    const c = classOf(info?.class ?? m.appearance?.class);
+    if (!c || c.id === 'structure' || c.id === 'building') return false;
+    const [x, y] = tilesOf(c, info?.size ?? m.appearance?.size);
+    return Math.max(x, y) > 1;
   }
 
   /**
@@ -6500,7 +6559,8 @@ export class Kernel {
   }
 
   /**
-   * A structure of a role a distribution near a wanderer weighs and the library has none of (T666, § 3.5 point 2 and § 6.5): the Cartographer
+   * A structure of a role a distribution near a wanderer weighs and the library has none of, or one only (T666, § 3.5 point 2 and § 6.5; T676d:
+   * then another kind, plainly different from the one, `LONE_VOICE`): the Cartographer
    * writes its concept, a common name (`drawStructureConcept`), the kernel checks it (a text of the world, a kind the library does not have), the
    * Sculptor writes its program (the `ModelDirector`, within «Strutture nuove all'ora», its card the payer's), and the kernel puts on its entry the
    * role and whether it is unique. Whole for the composer when its role has an interior (the enrichment asks that before, `interiors`).
@@ -6520,9 +6580,12 @@ export class Kernel {
     let feedback = '';
     for (let attempt = 0; attempt < 2; attempt++) {
       const known = this.reusable().map((r) => r.concept);
+      // The one voice of the role, where it has one only (T676d): the new kind is another, plainly different.
+      const voices = this.reusable().filter((r) => r.role === role && !r.unique && this.wholeStructure(r));
+      const alone = voices.length === 1 ? voices[0].concept : undefined;
       let draft: Awaited<ReturnType<typeof drawStructureConcept>>;
       try {
-        draft = await drawStructureConcept(this.council, { role, note: ROLE_NOTE[role], known, sizes, lands, ...(feedback ? { feedback } : {}) }, { chi });
+        draft = await drawStructureConcept(this.council, { role, note: ROLE_NOTE[role], known, sizes, lands, ...(feedback ? { feedback } : {}), ...(alone ? { alone } : {}) }, { chi });
       } catch (e) {
         this.council.say('cartographer', 'errore', `${what}: ${(e as Error).message}`, undefined, LIBRARY_STRUCTURE_TASK);
         this.noteShortfall({ request: what, who: chi, agent: 'cartographer', task: LIBRARY_STRUCTURE_TASK, outcome: 'error', reason: (e as Error).message });
@@ -7540,6 +7603,10 @@ export class Kernel {
       // A thing the plan puts inside, in a place with no building to be inside of (T685), is not put down on the street: astra's station
       // places of a layout that lays no lot on its deck had their bunks on the floor. What stops a body only; the rest lies where it falls.
       if (this.homeless(ch.lots, plan.objects[index].where, m)) continue;
+      // A thing wider than a tile the plan puts inside (T676d: the press of sidera) stands only in its own structure, where it fits; never on the
+      // street, in another house nor beside it. The plans of before had it in every printing house, the composer by the road.
+      const wide = plan.objects[index].where === 'inside' && this.wideThing(m.manifest);
+      if (wide && sid === undefined) continue;
       // A shop's sign (T662): the name the kernel gave it from the reserve, read without a call.
       const text = plan.objects[index].sign;
       const spawn = (x: number, y: number) => {
@@ -7547,7 +7614,7 @@ export class Kernel {
         if (text) this.ecs.set(e, 'sign', { text } satisfies SignComp);
         return e;
       };
-      if (sid !== undefined) void this.placeInside(ch, sid, p, spawn, this.isSolidModule(m), (x, y) => !this.spotFailure(m.manifest, this.formFor(m.manifest, origin), x, y), plan.objects[index].where === 'under', this.formFor(m.manifest, origin));
+      if (sid !== undefined) void this.placeInside(ch, sid, p, spawn, this.isSolidModule(m), (x, y) => !this.spotFailure(m.manifest, this.formFor(m.manifest, origin), x, y), plan.objects[index].where === 'under', this.formFor(m.manifest, origin), wide);
       else {
         const eid = spawn(p.x, p.y);
         // Sunken/underwater object (T480): rests on the seabed below the water surface, never NPCs.
@@ -8207,8 +8274,9 @@ export class Kernel {
    * Puts something inside a structure, on its floor, when its form is ready (or where the plan said, if it never is). A solid thing with
    * no room in any structure of the place stands beside its own, outside the lots, where `beside` lets it (T407: the rule of putting down).
    * `under` (T417): in the structure's cellar, on its floor (`cellarPoints`), with its height; without room down there, inside as the rest.
+   * `own` (T676d, a thing wider than a tile): only on its own structure's floor, where it fits; without room there it is not put down.
    */
-  private async placeInside(ch: Chunk, sid: Id, fallback: { x: number; y: number }, spawn: (x: number, y: number) => Id | void, solid = false, beside?: (x: number, y: number) => boolean, under = false, thing?: FormComp): Promise<void> {
+  private async placeInside(ch: Chunk, sid: Id, fallback: { x: number; y: number }, spawn: (x: number, y: number) => Id | void, solid = false, beside?: (x: number, y: number) => boolean, under = false, thing?: FormComp, own = false): Promise<void> {
     const fc: FormComp | undefined = this.ecs.get(sid, 'form');
     // As long as its program runs (T281): in the browser a structure comes from a worker in tens of seconds, and what goes in
     // would otherwise go where the plan said, inside its walls.
@@ -8254,6 +8322,7 @@ export class Kernel {
       points.filter((q) => this.free(q.x, q.y, INDOOR_R) && near.every((t) => Math.hypot(t.x - q.x, t.y - q.y) > 0.9) && (!solid || doorPositions.every((dp) => Math.hypot(dp.x - q.x, dp.y - q.y) > DOOR_KEEP)) && (!solid || keepsWay(house, q)));
     const open = inside.filter((q) => this.free(q.x, q.y, INDOOR_R));
     let roomy = roomyOf(inside);
+    if (own && !roomy.length) return;
     // A solid thing with no room in its structure goes into another of the place that has some (T407), never where the plan said:
     // that tile may be inside the walls, or under the roof. So does any thing whose structure has no floor inside at all (T685: the bunks
     // of a house one does not enter lay on the street); one with a crowded floor stays in its own.

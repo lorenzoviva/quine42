@@ -1,0 +1,222 @@
+{
+ "orichalcum": {
+  "kernel": "0.14.9",
+  "places": 169,
+  "none": 126,
+  "complexes": 4,
+  "voices": 7,
+  "wideInside": 2,
+  "wideOutOfRoom": 0,
+  "top": [
+   {
+    "concept": "una casa di ringhiera a tre piani con il ballatoio sul cortile e la cantina del carbone",
+    "places": 11,
+    "most": 5,
+    "run": 3
+   },
+   {
+    "concept": "un forno di quartiere con la carbonaia in cantina",
+    "places": 7,
+    "most": 5,
+    "run": 1
+   },
+   {
+    "concept": "una bottega di mattoni col forno a legna e la cantina delle farine",
+    "places": 6,
+    "most": 3,
+    "run": 2
+   },
+   {
+    "concept": "un forno con la bocca di mattoni e la cantina della farina",
+    "places": 5,
+    "most": 3,
+    "run": 2
+   },
+   {
+    "concept": "un lavatoio coperto sull'argine, con le vasche di pietra e la tettoia di mattoni",
+    "places": 4,
+    "most": 2,
+    "run": 1
+   },
+   {
+    "concept": "un lavatoio coperto sulla riva, con le vasche di pietra e la tettoia di ferro",
+    "places": 4,
+    "most": 2,
+    "run": 1
+   },
+   {
+    "concept": "una caserma di mattoni con la torre d'avvistamento e la rimessa delle pompe a vapore",
+    "places": 2,
+    "most": 2,
+    "run": 2
+   }
+  ]
+ },
+ "sidera": {
+  "kernel": "0.14.9",
+  "places": 169,
+  "none": 132,
+  "complexes": 0,
+  "voices": 8,
+  "wideInside": 0,
+  "wideOutOfRoom": 0,
+  "top": [
+   {
+    "concept": "una casa-cisterna di mattoni con la terrazza e il serbatoio dell'acqua piovana sul tetto",
+    "places": 9,
+    "most": 5,
+    "run": 3
+   },
+   {
+    "concept": "un posto di guardia di compagnia in cemento, con la torretta del faro e la camerata delle guardie",
+    "places": 7,
+    "most": 5,
+    "run": 3
+   },
+   {
+    "concept": "una vecchia rimessa dei tram di mattoni rossi, con gli spogliatoi dei tranvieri e un deposito di ricambi",
+    "places": 7,
+    "most": 2,
+    "run": 1
+   },
+   {
+    "concept": "una fontana pubblica coperta sotto una tettoia di lamiera, con la bacheca degli avvisi di quartiere e l'orologio al neon",
+    "places": 6,
+    "most": 2,
+    "run": 1
+   },
+   {
+    "concept": "una stamperia di fogli di quartiere",
+    "places": 4,
+    "most": 2,
+    "run": 2
+   },
+   {
+    "concept": "una friggitoria di mattoni sul canale, con l'insegna al neon a forma di pesce",
+    "places": 2,
+    "most": 1,
+    "run": 1
+   },
+   {
+    "concept": "una pensione con stanze in affitto sopra una friggitoria",
+    "places": 1,
+    "most": 1,
+    "run": 1
+   },
+   {
+    "concept": "una stamperia di cortile, con il torchio a pianterreno e le stanze in affitto sopra",
+    "places": 1,
+    "most": 1,
+    "run": 1
+   }
+  ]
+ },
+ "aurora": {
+  "kernel": "0.14.9",
+  "places": 169,
+  "none": 124,
+  "complexes": 8,
+  "voices": 10,
+  "wideInside": 0,
+  "wideOutOfRoom": 0,
+  "top": [
+   {
+    "concept": "una torre del mago con il sotterraneo",
+    "places": 16,
+    "most": 5,
+    "run": 3
+   },
+   {
+    "concept": "una bottega del mercante di stoffe e granaglie, con il magazzino in cantina",
+    "places": 4,
+    "most": 2,
+    "run": 2
+   },
+   {
+    "concept": "una fucina del fabbro, con la carbonaia sotto terra",
+    "places": 4,
+    "most": 3,
+    "run": 1
+   },
+   {
+    "concept": "una fucina con la cantina",
+    "places": 3,
+    "most": 2,
+    "run": 1
+   },
+   {
+    "concept": "Santuario della Luna d'Argento",
+    "places": 2,
+    "most": 1,
+    "run": 1
+   },
+   {
+    "concept": "un fortino di confine",
+    "places": 2,
+    "most": 1,
+    "run": 1
+   },
+   {
+    "concept": "una casa del borgomastro, a due piani",
+    "places": 2,
+    "most": 1,
+    "run": 1
+   },
+   {
+    "concept": "una torre di guardia del passo, con la segreta",
+    "places": 2,
+    "most": 2,
+    "run": 1
+   },
+   {
+    "concept": "una locanda con la cantina delle botti",
+    "places": 1,
+    "most": 1,
+    "run": 1
+   },
+   {
+    "concept": "una residenza del borgomastro a due piani",
+    "places": 1,
+    "most": 1,
+    "run": 1
+   }
+  ]
+ },
+ "neapolis": {
+  "kernel": "0.14.9",
+  "places": 169,
+  "none": 163,
+  "complexes": 6,
+  "voices": 0,
+  "wideInside": 0,
+  "wideOutOfRoom": 0,
+  "top": []
+ },
+ "astra": {
+  "kernel": "0.14.9",
+  "places": 169,
+  "none": 169,
+  "complexes": 0,
+  "voices": 0,
+  "wideInside": 0,
+  "wideOutOfRoom": 0,
+  "top": []
+ },
+ "thalassa": {
+  "kernel": "0.14.9",
+  "places": 169,
+  "none": 168,
+  "complexes": 0,
+  "voices": 1,
+  "wideInside": 0,
+  "wideOutOfRoom": 0,
+  "top": [
+   {
+    "concept": "una casa di calcinaio con il magazzino dei sacchi di calce",
+    "places": 1,
+    "most": 1,
+    "run": 1
+   }
+  ]
+ }
+}
