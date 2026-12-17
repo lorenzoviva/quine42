@@ -9344,7 +9344,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: —
 - Esito: kernel 0.14.10 in `version.ts`, `package.json`, `universe/universe.json` (`kernel`) e ADR-0388 con la sua riga nell'indice (0.14.9 resta a T676d/ADR-0387); nessun cambio di contratto né migrazione; typecheck verde; la suite intera ha dato 3 test falliti su 5544 per la versione di `universe.json`, che ho poi corretto: i tre file di test ora passano (69 test), la suite intera non l'ho rilanciata.
 
-### T756 · Kernel 0.14.11: T711 ha preso 0.14.10, già di T710 — `da fare`
+### T756 · Kernel 0.14.11: T711 ha preso 0.14.10, già di T710 — `fatto` (`c5fd90ef`)
 - Pipeline: claude · sforzo low · stima 2% · approvato · priorità 10
 - Step: 44
 - Contesto: `T711` (ADR-0389, i mobili che mancano alla libreria: `furniture.ts`, genere `furniture`, regole del kernel per funzione) ha cambiato `src/kernel/` dichiarando il kernel 0.14.10, che dopo `T755` è già di `T710` (ADR-0388): due cambi con lo stesso numero (ADR-0136). Nasce da T711 e T755: `dossier T711`, `dossier T755`.
@@ -9353,3 +9353,4 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: versione 0.14.11 ovunque uguale, test verdi; commit su `task/T756`.
 - Dipende da: —
+- Esito: kernel 0.14.11 in `version.ts`, `package.json`, `universe/universe.json` e nei documenti di T711 (ADR-0389 e la sua riga nell'indice, `concilio.md`, `lab/banco/mobili/README.md`, dove le misure di T711 fatte sulla build 0.14.10 ora risultano a 0.14.11); ADR-0388 resta a 0.14.10; nessun cambio di contratto né migrazione; suite intera (5549 passati, 1 saltato) e typecheck verdi.
