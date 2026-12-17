@@ -168,6 +168,11 @@ export interface Deficit {
   lack: number;
 }
 
+/** A role with this many structures or fewer is enriched (T676d, the author's C): one voice alone repeats in every place of its land. */
+export const LONE_VOICE = 1;
+/** What a role with one voice lacks, 0-1 (T676d): less than a role with none, more than names or nuclei half there. */
+export const LONE_LACK = 0.75;
+
 /** The commons' target. */
 export const COMMONS_TARGET = 'commons';
 /** The waters' target (T706: river and lake names in the reserve). */
@@ -226,7 +231,12 @@ export function libraryDeficits(s: LibraryState, near: number = LIBRARY_NEAR): D
   const roleDistance = (role: Role) => Math.min(Infinity, ...s.lands.filter((l) => l.roles.includes(role)).map((l) => distances.get(l) ?? Infinity));
   if (s.furniture) for (const role of s.rolesUsed) if (!s.roleInteriors.includes(role)) add('interiors', role, roleDistance(role), 1, 1);
   const weighed = [...new Set(s.lands.filter((l) => (distances.get(l) ?? Infinity) <= near).flatMap((l) => l.roles))];
-  for (const role of weighed) if (!(s.structures[role] ?? 0)) add('structure', role, roleDistance(role), 1, 1);
+  // A role with no structure lacks one whole; a role with one only (T676d, ADR-0387: the composer would wear it in every place, and the ceiling on
+  // repetition leaves its lots to the common house) lacks half of one, after the first among the same distance and before the rest that lacks less.
+  for (const role of weighed) {
+    const n = s.structures[role] ?? 0;
+    if (n <= LONE_VOICE) add('structure', role, roleDistance(role), 1, n ? LONE_LACK : 1);
+  }
   if (s.kindsWanted > 0 && s.kinds < s.kindsWanted && s.lands.some((l) => l.settles && (distances.get(l) ?? Infinity) <= near)) add('cast', 'world', Infinity, 1, 1 - s.kinds / s.kindsWanted);
   for (const band of s.bands ?? []) add('quarter', `band:${band}`, 0, 1, 1);
   // The vehicles of the setting (T678): each one the library lacks while it has fewer than the setting wants, the most common first.

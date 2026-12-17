@@ -1348,7 +1348,9 @@ export class MockAiModels implements AiModels, DecisionModels {
     const words: Record<string, string> = { dwelling: 'una casa a due piani', shop: 'una bottega con la vetrina', craft: 'un laboratorio con la tettoia', inn: 'una locanda con la corte', worship: 'una cappella di pietra', civic: 'una loggia del consiglio', defense: 'una torre di guardia', farm: 'un fienile con la stalla', harbour: 'un capanno delle barche', storage: 'un magazzino col portone', ruin: 'un rudere di pietra', monument: 'una colonna votiva' };
     const known = new Set((d.known ?? []).map((k) => String(k).toLowerCase()));
     const base = words[String(d.role)] ?? 'un edificio di legno';
-    const concept = [base, `${base} sul canto della via`, `${base} col cortile`, `${base} vicino al pozzo`].find((c) => !known.has(c.toLowerCase())) ?? `${base} nuova`;
+    // Another kind never starts as one the world has (`reusableOf`: a name that starts as another of four words is the same structure, T676d).
+    const rest = base.replace(/^S+s/, '');
+    const concept = [base, `l'altra ${rest}`, `la terza ${rest}`, `la quarta ${rest}`].find((c) => !known.has(c.toLowerCase())) ?? `ancora ${rest}`;
     return { concept, look: `${concept}, muri chiari e tetto di coppi`, size: (d.sizes ?? [])[0] ?? 'large', unique: false, cellar: false };
   }
 

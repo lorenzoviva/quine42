@@ -187,6 +187,72 @@
         "--giro",
         "taglia-minima"
       ]
+    },
+    {
+      "universo": "orichalcum",
+      "rigenera": "libreria",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--generi",
+        "structure",
+        "--giro",
+        "voci-sole"
+      ]
+    },
+    {
+      "universo": "aurora",
+      "rigenera": "libreria",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--generi",
+        "structure",
+        "--giro",
+        "voci-sole"
+      ]
+    },
+    {
+      "universo": "sidera",
+      "rigenera": "libreria",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--generi",
+        "structure",
+        "--giro",
+        "voci-sole"
+      ]
+    },
+    {
+      "universo": "neapolis",
+      "rigenera": "libreria",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--generi",
+        "structure",
+        "--giro",
+        "voci-sole"
+      ]
+    },
+    {
+      "universo": "astra",
+      "rigenera": "libreria",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--generi",
+        "structure",
+        "--giro",
+        "voci-sole"
+      ]
+    },
+    {
+      "universo": "thalassa",
+      "rigenera": "libreria",
+      "tettoSettimana": 10,
+      "argomenti": [
+        "--generi",
+        "structure",
+        "--giro",
+        "voci-sole"
+      ]
     }
   ],
   "generatore": {

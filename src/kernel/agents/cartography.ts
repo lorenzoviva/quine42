@@ -829,7 +829,7 @@ export interface StructureConceptDraft {
  */
 export async function drawStructureConcept(
   c: Council,
-  input: { role: Role; note: string; known: string[]; sizes: SizeTier[]; lands: string[]; feedback?: string },
+  input: { role: Role; note: string; known: string[]; sizes: SizeTier[]; lands: string[]; feedback?: string; alone?: string },
   opts: { chi?: string } = {},
 ): Promise<StructureConceptDraft | undefined> {
   const schema: Schema = {
@@ -847,7 +847,7 @@ export async function drawStructureConcept(
     'cartographer',
     LIBRARY_STRUCTURE_TASK,
     [
-      `The places of ${input.lands.length ? input.lands.join(', ') : 'this world'} call for buildings of the role «${input.role}» (${input.note}), and the world has none yet. Write one kind of such building for the library: the kernel builds it again in many places, each with a seed of its own, and gives each one its proper name.`,
+      `The places of ${input.lands.length ? input.lands.join(', ') : 'this world'} call for buildings of the role «${input.role}» (${input.note}), and the world has ${input.alone ? `one kind only, «${input.alone}», the same in every place: write another kind of that role, plainly different from it` : 'none yet'}. Write one kind of such building for the library: the kernel builds it again in many places, each with a seed of its own, and gives each one its proper name.`,
       'Its concept is a common name (what kind of building it is), never a proper name: «a mill on the stream», not «the mill of Berto».',
       input.known.length ? `The structures the world has (write another kind): ${input.known.slice(0, 40).join('; ')}` : '',
       input.feedback && `YOUR ANSWER WAS INVALID, write another: ${input.feedback}`,
@@ -855,7 +855,7 @@ export async function drawStructureConcept(
       .filter(Boolean)
       .join('\n\n'),
     schema,
-    { data: { role: input.role, known: input.known, sizes: input.sizes, lands: input.lands }, temperature: 0.8, ...(opts.chi ? { chi: opts.chi } : {}) },
+    { data: { role: input.role, known: input.known, sizes: input.sizes, lands: input.lands, ...(input.alone ? { alone: input.alone } : {}) }, temperature: 0.8, ...(opts.chi ? { chi: opts.chi } : {}) },
   );
   if (!raw || typeof raw !== 'object') return undefined;
   const size = typeof raw.size === 'string' ? sizeOf(raw.size)?.id : undefined;

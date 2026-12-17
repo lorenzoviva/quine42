@@ -266,6 +266,11 @@ export interface Voice<T> {
   weight: number;
   /** The ids a distribution's `entries` know it by (a module's id, a structure's concept). */
   keys: readonly string[];
+  /**
+   * The factor of its repetition nearby (T676d, ADR-0387; `repeatDamp` in compose.ts), 0-1: its weight times it, as if the voice weighed that
+   * much less in the whole draw (its tag's share falls by what the factor takes from the tag's voices). Absent, 1.
+   */
+  damp?: number;
 }
 
 /**
@@ -273,8 +278,14 @@ export interface Voice<T> {
  * map does not name, are the tag `other`: its weight is the map's, or 0 where a named role has a voice, else 1), and `none` when `none` says
  * so; then a voice of that tag by its weight (times the factor `entries` gives it). Undefined is `none`, or nothing to draw. The tags in the
  * axis's order, the voices in the order given (the caller's, by id): the same draw on every machine.
+ *
+ * A voice's `damp` (T676d) lowers it in the whole draw: its tag's share times what the damped voices leave of the tag's weight, the voice of the
+ * tag by its damped weight; a role with one voice used nearby gives way to `none` and to the other roles, the world barer rather than repeated.
+ * `standIn` (T676d, the structures): where no role the map names has a voice in the draw, the weights of the roles it names go to `none`: the
+ * common house stands in for what the library has not for this lot, and a voice of no role (`other` at 1) is rare beside them, never on every
+ * small lot.
  */
-export function drawVoice<T>(voices: readonly Voice<T>[], tags: ReadonlyMap<string, number>, entries: ReadonlyMap<string, number> | undefined, h: number, none = 0): T | undefined {
+export function drawVoice<T>(voices: readonly Voice<T>[], tags: ReadonlyMap<string, number>, entries: ReadonlyMap<string, number> | undefined, h: number, none = 0, standIn = false): T | undefined {
   const weightOf = (v: Voice<T>) => {
     let w = Number.isFinite(v.weight) ? Math.max(0, v.weight) : 0;
     for (const k of v.keys) {
@@ -283,6 +294,7 @@ export function drawVoice<T>(voices: readonly Voice<T>[], tags: ReadonlyMap<stri
     }
     return w;
   };
+  const dampOf = (v: Voice<T>) => (v.damp === undefined ? 1 : Number.isFinite(v.damp) ? Math.max(0, Math.min(1, v.damp)) : 1);
   const groups = new Map<string, Voice<T>[]>();
   for (const v of voices) {
     if (!(weightOf(v) > 0)) continue;
@@ -290,15 +302,24 @@ export function drawVoice<T>(voices: readonly Voice<T>[], tags: ReadonlyMap<stri
     groups.set(tag, [...(groups.get(tag) ?? []), v]);
   }
   const named = [...groups.keys()].some((t) => t !== OTHER_ROLE && (tags.get(t) ?? 0) > 0);
+  // What the damped voices leave of a tag (1 where none is damped: the same draw as before T676d).
+  const left = (tag: string) => {
+    const list = groups.get(tag)!;
+    if (!list.some((v) => dampOf(v) < 1)) return 1;
+    const all = list.reduce((n, v) => n + weightOf(v), 0);
+    return all > 0 ? list.reduce((n, v) => n + weightOf(v) * dampOf(v), 0) / all : 0;
+  };
+  // The roles the map names that have no voice here, where none has one: the common house stands in for them (T676d).
+  const absent = standIn && !named ? [...tags].filter(([t, w]) => t !== OTHER_ROLE && t !== NO_STRUCTURE && w > 0 && !groups.has(t)).reduce((n, [, w]) => n + w, 0) : 0;
   const options: Array<{ tag?: string; weight: number }> = [
     ...[...ROLES, OTHER_ROLE]
       .filter((t) => groups.has(t))
-      .map((tag) => ({ tag, weight: tag === OTHER_ROLE ? (tags.get(OTHER_ROLE) ?? (named ? 0 : 1)) : (tags.get(tag) ?? 0) })),
-    { weight: Math.max(0, none) },
+      .map((tag) => ({ tag, weight: (tag === OTHER_ROLE ? (tags.get(OTHER_ROLE) ?? (named ? 0 : 1)) : (tags.get(tag) ?? 0)) * left(tag) })),
+    { weight: Math.max(0, none) + absent },
   ].filter((o) => o.weight > 0);
   const tag = pickWeighted(options, h)?.tag;
   if (!tag) return undefined;
-  return pickWeighted(groups.get(tag)!.map((v) => ({ v, weight: weightOf(v) })), hash32(h, 1))?.v.item;
+  return pickWeighted(groups.get(tag)!.map((v) => ({ v, weight: weightOf(v) * dampOf(v) })), hash32(h, 1))?.v.item;
 }
 
 /** A ward of the commons: its cell of the lattice, and its centre, the place whose draft says its biome. */

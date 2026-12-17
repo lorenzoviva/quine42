@@ -227,6 +227,12 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/distributions.ts`, `models/index.json`, `Manifest.weight`
 - **Da non usare**: «peso» da solo (è anche di un oggetto, `item.weight`)
 
+### Tetto alla ripetizione
+- **Inglese**: `repeatDamp`, `REPEAT_RADIUS`, `REPEAT_DECAY`, `ComposeInput.uses`, `Voice.damp`, `structureUses`
+- **Definizione**: il peso di una voce della libreria che cala con i suoi usi: ogni struttura uguale nei luoghi entro 3 (i 48 attorno, dai piani già scritti) ne dimezza il peso nel compositore, senza mai vietarla; un ruolo con una voce sola cede alla casa comune e agli altri ruoli. La cura vera sono le voci in più: il direttore della libreria arricchisce per primi i ruoli con una voce sola (`LONE_VOICE`; T676d, ADR-0387).
+- **Dove vive**: `src/kernel/compose.ts`, `src/kernel/distributions.ts`, `src/kernel/library.ts`
+- **Da non usare**: «divieto di ripetizione» (non vieta), «anti-ripetizione»
+
 ### Interni per ruolo
 - **Inglese**: `ROLE_INTERIORS_FILE`, `readRoleInteriors`, `designRoleInterior`, `designRoleInteriors`, `interiorOfRole`, `genesis.interiors`
 - **Definizione**: le regole dello Scenografo per ogni edificio di un ruolo (quali mobili della libreria in quale genere di stanza e a quale piano, mai per area), scritte una volta per ruolo che il mondo usa alla Genesi (al più otto) in `world/interiors.json`. Un tipo senza una scelta sua prende quella del suo ruolo; l'ordine è del tipo, del ruolo, del kernel per i complessi, nessuno (T663, ADR-0347).

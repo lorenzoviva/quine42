@@ -1,0 +1,82 @@
+
+## orichalcum: 169 luoghi composti entro 6 (kernel 0.14.8)
+
+Casa comune (nessuna voce): 122; complessi: 4; voci diverse: 7; cose larghe dentro: 3 (1 fuori da una Grande).
+
+| voce | luoghi | il più attorno a un luogo (7 × 7) | fila più lunga |
+|---|---|---|---|
+| «una casa di ringhiera a tre piani con il ballatoio sul cortile e la ca» | 24 | 13 | 5 |
+| «un forno di quartiere con la carbonaia in cantina» | 5 | 2 | 2 |
+| «una caserma di mattoni con la torre d'avvistamento e la rimessa delle » | 4 | 4 | 2 |
+| «un forno con la bocca di mattoni e la cantina della farina» | 3 | 2 | 2 |
+| «un lavatoio coperto sulla riva, con le vasche di pietra e la tettoia d» | 3 | 2 | 1 |
+| «un lavatoio coperto sull'argine, con le vasche di pietra e la tettoia » | 2 | 2 | 1 |
+| «una bottega di mattoni col forno a legna e la cantina delle farine» | 2 | 1 | 1 |
+
+(11 s)
+
+## sidera: 169 luoghi composti entro 6 (kernel 0.14.8)
+
+Casa comune (nessuna voce): 128; complessi: 0; voci diverse: 9; cose larghe dentro: 0 (0 fuori da una Grande).
+
+| voce | luoghi | il più attorno a un luogo (7 × 7) | fila più lunga |
+|---|---|---|---|
+| «una fontana pubblica coperta sotto una tettoia di lamiera, con la bach» | 11 | 7 | 1 |
+| «una casa-cisterna di mattoni con la terrazza e il serbatoio dell'acqua» | 10 | 7 | 3 |
+| «un posto di guardia di compagnia in cemento, con la torretta del faro » | 6 | 6 | 3 |
+| «una vecchia rimessa dei tram di mattoni rossi, con gli spogliatoi dei » | 6 | 4 | 3 |
+| «una friggitoria di mattoni sul canale, con l'insegna al neon a forma d» | 2 | 2 | 1 |
+| «una pensione con stanze in affitto sopra una friggitoria» | 2 | 2 | 1 |
+| «una stamperia di fogli di quartiere» | 2 | 2 | 2 |
+| «una stamperia di cortile, con il torchio a pianterreno e le stanze in » | 1 | 1 | 1 |
+| «una stamperia di fogli delle notizie, con la cantina della carta» | 1 | 1 | 1 |
+
+(8 s)
+
+## aurora: 169 luoghi composti entro 6 (kernel 0.14.8)
+
+Casa comune (nessuna voce): 122; complessi: 8; voci diverse: 9; cose larghe dentro: 0 (0 fuori da una Grande).
+
+| voce | luoghi | il più attorno a un luogo (7 × 7) | fila più lunga |
+|---|---|---|---|
+| «una torre del mago con il sotterraneo» | 20 | 8 | 3 |
+| «una fucina del fabbro, con la carbonaia sotto terra» | 7 | 5 | 2 |
+| «una bottega del mercante di stoffe e granaglie, con il magazzino in ca» | 4 | 3 | 1 |
+| «un fortino di confine» | 2 | 1 | 1 |
+| «una locanda con la cantina» | 2 | 1 | 1 |
+| «Santuario della Luna d'Argento» | 1 | 1 | 1 |
+| «una fucina con la cantina» | 1 | 1 | 1 |
+| «una residenza del borgomastro a due piani» | 1 | 1 | 1 |
+| «una torre di guardia del passo, con la segreta» | 1 | 1 | 1 |
+
+(8 s)
+
+## neapolis: 169 luoghi composti entro 6 (kernel 0.14.8)
+
+Casa comune (nessuna voce): 163; complessi: 6; voci diverse: 0; cose larghe dentro: 0 (0 fuori da una Grande).
+
+| voce | luoghi | il più attorno a un luogo (7 × 7) | fila più lunga |
+|---|---|---|---|
+
+(7 s)
+
+## astra: 169 luoghi composti entro 6 (kernel 0.14.8)
+
+Casa comune (nessuna voce): 169; complessi: 0; voci diverse: 0; cose larghe dentro: 0 (0 fuori da una Grande).
+
+| voce | luoghi | il più attorno a un luogo (7 × 7) | fila più lunga |
+|---|---|---|---|
+
+(8 s)
+
+## thalassa: 169 luoghi composti entro 6 (kernel 0.14.8)
+
+Casa comune (nessuna voce): 168; complessi: 0; voci diverse: 1; cose larghe dentro: 0 (0 fuori da una Grande).
+
+| voce | luoghi | il più attorno a un luogo (7 × 7) | fila più lunga |
+|---|---|---|---|
+| «una casa di calcinaio con il magazzino dei sacchi di calce» | 1 | 1 | 1 |
+
+(8 s)
+
+Una persona è alta 1.5 caselle; un piano vuole 1.88 caselle di soffitto, una porta 1.88 (ADR-0179).
