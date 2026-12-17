@@ -1945,6 +1945,10 @@
         "trim": "cdb88a",
         "roof": "3e4248",
         "glass": "e9b955"
+      },
+      "plan": {
+        "ground": "terra-botteghe",
+        "upper": "casa"
       }
     },
     {
@@ -1982,6 +1986,10 @@
         "trim": "efe4c8",
         "roof": "3a3e46",
         "glass": "e9b955"
+      },
+      "plan": {
+        "ground": "terra-botteghe",
+        "upper": "casa"
       }
     },
     {
@@ -2024,6 +2032,10 @@
         "trim": "9a7a44",
         "roof": "4a4e54",
         "glass": "e9b955"
+      },
+      "plan": {
+        "ground": "terra-officina",
+        "upper": "casa"
       }
     },
     {
@@ -2068,6 +2080,13 @@
         "trim": "2b2622",
         "roof": "3e4248",
         "glass": "e9b955"
+      },
+      "plan": {
+        "ground": "terra-albergo",
+        "upper": [
+          "piano-albergo",
+          "piano-camere"
+        ]
       }
     },
     {
@@ -2108,6 +2127,10 @@
         "trim": "e4d8b4",
         "roof": "b06a34",
         "glass": "e9b955"
+      },
+      "plan": {
+        "ground": "terra-palazzo",
+        "upper": "piano-appartamenti"
       }
     },
     {
@@ -2195,5 +2218,314 @@
       "sewer",
       "metro"
     ]
-  }
+  },
+  "units": [
+    {
+      "id": "appartamento",
+      "name": "un appartamento",
+      "unit": "dwelling",
+      "program": "plans/appartamento.xml",
+      "letters": {
+        "W": "bathroom",
+        "K": "kitchen",
+        "L": "living",
+        "D": "bedroom",
+        "d": "bedroom",
+        "C": "storeroom"
+      },
+      "needs": {
+        "kitchen": 1,
+        "bathroom": 1,
+        "bedroom": 1
+      },
+      "bays": {
+        "min": 3
+      },
+      "tags": [
+        "flats"
+      ]
+    },
+    {
+      "id": "casa",
+      "name": "una casa stretta su più piani",
+      "unit": "dwelling",
+      "program": "plans/casa.xml",
+      "letters": {
+        "W": "bathroom",
+        "K": "kitchen",
+        "L": "living",
+        "D": "bedroom",
+        "d": "bedroom",
+        "C": "storeroom",
+        "b": "bedroom"
+      },
+      "needs": {
+        "kitchen": 1,
+        "bathroom": 1,
+        "bedroom": 1
+      },
+      "bays": {
+        "min": 3
+      },
+      "whole": true,
+      "tags": [
+        "house"
+      ]
+    },
+    {
+      "id": "camera",
+      "name": "una camera dell’albergo",
+      "unit": "lodging",
+      "program": "plans/camera.xml",
+      "letters": {
+        "R": "hotel-room",
+        "W": "bathroom"
+      },
+      "needs": {
+        "hotel-room": 1
+      },
+      "tags": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "bottega",
+      "name": "una bottega con la vetrina",
+      "unit": "shop",
+      "program": "plans/bottega.xml",
+      "letters": {
+        "P": "shop",
+        "M": "storeroom"
+      },
+      "needs": {
+        "shop": 1
+      },
+      "tags": [
+        "shop"
+      ]
+    },
+    {
+      "id": "rimessa",
+      "name": "la rimessa della carrozza",
+      "unit": "garage",
+      "program": "plans/locale.xml",
+      "letters": {
+        "R": "garage"
+      },
+      "needs": {
+        "garage": 1
+      },
+      "bays": {
+        "max": 2
+      },
+      "tags": [
+        "garage"
+      ]
+    },
+    {
+      "id": "ripostiglio",
+      "name": "un deposito",
+      "unit": "storage",
+      "program": "plans/locale.xml",
+      "letters": {
+        "R": "storeroom"
+      },
+      "needs": {
+        "storeroom": 1
+      },
+      "tags": [
+        "storage"
+      ]
+    },
+    {
+      "id": "androne",
+      "name": "l’androne",
+      "unit": "common",
+      "program": "plans/locale.xml",
+      "letters": {
+        "R": "hall"
+      },
+      "tags": [
+        "hall"
+      ]
+    },
+    {
+      "id": "ballatoio",
+      "name": "il ballatoio",
+      "unit": "common",
+      "program": "plans/locale.xml",
+      "letters": {
+        "R": "hall"
+      },
+      "tags": [
+        "gallery"
+      ]
+    },
+    {
+      "id": "officina",
+      "name": "un’officina",
+      "unit": "shop",
+      "program": "plans/bottega.xml",
+      "letters": {
+        "P": "shop",
+        "M": "storeroom"
+      },
+      "needs": {
+        "shop": 1
+      },
+      "tags": [
+        "shop",
+        "workshop"
+      ]
+    },
+    {
+      "id": "sala",
+      "name": "la sala dell’albergo",
+      "unit": "hall",
+      "program": "plans/sala.xml",
+      "letters": {
+        "P": "tavern",
+        "K": "kitchen",
+        "M": "storeroom"
+      },
+      "needs": {
+        "tavern": 1
+      },
+      "tags": [
+        "public"
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "name": "terra-botteghe",
+      "concept": "un pian terreno di botteghe sotto le case",
+      "program": "plans/piano-botteghe.xml",
+      "letters": {
+        "h": "androne",
+        "s": {
+          "bottega": 0.75,
+          "officina": 0.25
+        },
+        "r": {
+          "bottega": 0.75,
+          "officina": 0.25
+        },
+        "p": {
+          "bottega": 0.75,
+          "officina": 0.25
+        },
+        "x": "casa"
+      },
+      "small": {
+        "rimessa": 0.35,
+        "ripostiglio": 0.65
+      }
+    },
+    {
+      "name": "terra-officina",
+      "concept": "il pian terreno di un’officina",
+      "program": "plans/piano-botteghe.xml",
+      "letters": {
+        "h": "androne",
+        "s": "officina",
+        "r": "officina",
+        "p": "officina",
+        "x": "casa"
+      },
+      "small": {
+        "rimessa": 0.35,
+        "ripostiglio": 0.65
+      }
+    },
+    {
+      "name": "casa",
+      "concept": "i piani di una casa stretta",
+      "program": "plans/piano-intero.xml",
+      "letters": {
+        "c": "casa"
+      },
+      "small": {
+        "ripostiglio": 1
+      }
+    },
+    {
+      "name": "terra-palazzo",
+      "concept": "il pian terreno di un palazzo, con l’androne",
+      "program": "plans/piano-terra.xml",
+      "letters": {
+        "h": "androne",
+        "a": "appartamento",
+        "b": "appartamento",
+        "c": "appartamento",
+        "x": "appartamento"
+      },
+      "split": [
+        6,
+        9
+      ],
+      "small": {
+        "rimessa": 0.35,
+        "ripostiglio": 0.65
+      }
+    },
+    {
+      "name": "piano-appartamenti",
+      "concept": "un piano di appartamenti",
+      "program": "plans/piano-appartamenti.xml",
+      "letters": {
+        "a": "appartamento",
+        "b": "appartamento",
+        "c": "appartamento",
+        "d": "appartamento",
+        "f": "appartamento",
+        "x": "appartamento"
+      },
+      "split": [
+        6,
+        9
+      ],
+      "small": {
+        "ripostiglio": 1
+      }
+    },
+    {
+      "name": "terra-albergo",
+      "concept": "il pian terreno di un albergo",
+      "program": "plans/piano-intero.xml",
+      "letters": {
+        "c": "sala"
+      }
+    },
+    {
+      "name": "piano-albergo",
+      "concept": "le camere di un albergo lungo il ballatoio",
+      "program": "plans/piano-ballatoio.xml",
+      "letters": {
+        "g": "ballatoio",
+        "a": "camera",
+        "b": "camera",
+        "c": "camera",
+        "d": "camera",
+        "f": "camera",
+        "x": "camera"
+      },
+      "bays": {
+        "min": 6
+      }
+    },
+    {
+      "name": "piano-camere",
+      "concept": "le camere di un albergo",
+      "program": "plans/piano-appartamenti.xml",
+      "letters": {
+        "a": "camera",
+        "b": "camera",
+        "c": "camera",
+        "d": "camera",
+        "f": "camera",
+        "x": "camera"
+      }
+    }
+  ]
 }

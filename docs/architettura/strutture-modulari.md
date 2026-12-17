@@ -167,6 +167,49 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   annesso di un vano, la stazione un modulo di 2 × 2 o di un vano; le insulae e il blocco di T543 restano e il kernel ne fonde i bassi.
   Misure: `npx vite-node lab/scripts/taglia-minima.ts -- universes/<nome> --solo-complessi --semi 12` (prima e dopo in
   [`lab/banco/taglia-minima/complessi-t721.md`](../../lab/banco/taglia-minima/complessi-t721.md)); i test: `tests/annessi-complessi.test.ts`.
+- **La planimetria a programmi** (ADR-0386, T723, C1 della catena di [`catena-delle-scale.md`](../design/catena-delle-scale.md); la proposta
+  di [`planimetria-complessi.md`](../design/planimetria-complessi.md) con le risposte dell'autore del 6/12 e del 15/12): **niente si tesse
+  ancora**, `buildComplex` non la legge e nessun voxel cambia; la veste il passo seguente della catena.
+  - **Il foglio** (`src/kernel/sheet.ts`), il tipo che gli strati della catena condividono: la griglia di lettere con l'anello di contesto
+    (`newSheet`, `put`, `hint`), l'esecuzione di un programma col seme (`runSheet`, il motore del gioco sotto la semantica del contratto,
+    fermato dai passi e mai dall'orologio, `SHEET_LIMITS`), la lettura a parti di una lettera (`sheetParts`), i minimi (`shortOf`), il ripiego
+    a scalini (`stepDown`), il sorteggio col sale (`drawOrder`), la forma di un programma (`sheetProgramErrors`).
+  - **I due strati** (`src/kernel/complexplan.ts`), una cella un vano. Il **programma del piano** sul foglio di un piano di un edificio
+    (`U` libero, `e` dove può stare la porta di un'unità dalla scala, `T` il pianerottolo, attorno `S` la strada o il vicolo del lotto, `O` il
+    terreno aperto o l'aria, `X` il cieco) lascia una lettera per vano: i vani di una lettera accanto sono un'**unità** del tipo che la voce
+    dice, parti comuni comprese. Il **programma del tipo di unità** sul foglio dell'unità (`U`, `E` il vano dietro la porta, attorno `O` `S`
+    `X` e `N` la scala o la parte comune; uno strato per piano di una casa intera) lascia una lettera per vano: i vani di una lettera accanto
+    su un piano sono una **stanza**.
+  - **Nel modulo**, accanto a `massings`: `units` (`UnitTypeSpec`: `id`, `name`, `unit` fra `UNIT_KINDS`, `program`, `letters` → funzione fra
+    `PLAN_USES`, i minimi `needs` e `bays`, `whole` la casa intera, `tags`), `plans` (`StoreyPlanSpec`: `name`, `concept`, `program`,
+    `letters` → un tipo o più coi pesi, `bays`, `split` i vani da cui una parte tiene due unità o tre, `small` ciò che diventa una parte troppo
+    piccola) e `typologies[].plan` (`{ ground, upper, top }`, i programmi dei piani per nome, uno o pochi in ordine); i programmi in
+    `plans/<nome>.xml`. `planErrors` nel validatore, solo dove il manifest dice `units` o `plans` (quello che legge un client ha le tipologie
+    col loro `plan` e nient'altro, e vale com'è); voci che non reggono lasciano il modulo coi suoi complessi e i piani alla regola
+    (`complexModules`). **Il pool si dice per nome**: una voce che il modulo guadagna dopo non sposta nessun sorteggio già fatto.
+  - **Ciò che il kernel garantisce** qualunque sia il programma (`planOf`): un ingresso solo per unità, scelto per ciò che è (`settle`); nessuno
+    passa dalla casa di un altro (aperto, parti comuni, sale dei locali e le loro scale sono di tutti; la scala di una casa intera è sua); i
+    minimi del kernel (`KIND_NEEDS`: un'abitazione una cucina, un bagno e una camera, quindi tre vani) e del tipo (`needsOf`, `leastBays`),
+    con l'unità troppo piccola unita alla vicina del suo tipo e la parte troppo piccola rimessa o ripostiglio; non si entra da un bagno, da un
+    ripostiglio né dai camerini (`roomsWrong`); una porta per stanza ad albero (`linkRooms`), in una casa intera anche per la sua scala; i
+    tipi delle porte (`DOOR_TYPES`), i lati di ogni vano (`sides`), i terrazzi col proprietario.
+  - **Il ripiego**: il seme seguente, un ingresso in meno, il programma seguente del pool, poi la regola del kernel (`ruleStorey`,
+    `ruleRooms`: quella di T680 coi minimi), per tutto l'edificio se l'edificio non regge; `PlanMade` dice chi ha fatto che cosa e perché.
+  - **La massa riparata** (`mendWays`): una parte di un piano alto oltre le rampe della scala scende a tetto, una parte a terra chiusa fra
+    altri edifici passa a quello che incontra di più, una stanza dietro il portico del suo edificio ha la porta lì. È la lettura della massa
+    che fa la planimetria; il tessuto usa ancora la massa com'era.
+  - **Regola 10 prima dei voxel** (`checkPlan`: vani senza via, unità con due ingressi o senza, senza le stanze di ciò che sono) e **la
+    prova di una voce** (`src/kernel/planproof.ts`: `complexPlan` il passo intero, `provePlan` sui fogli veri delle masse del modulo ai semi
+    di prova e su forme di prova del kernel).
+  - **Il seme** (`tools/bricks/plans.ts`): dodici programmi; per ambientazione l'appartamento, la casa intera, la camera, la bottega, la
+    rimessa (il box auto in `neapolis`), il ripostiglio, l'androne, il ballatoio, più il negozio di vestiti, i distributori e la trattoria
+    (`neapolis`), la taverna (`aurora`), l'officina e la sala dell'albergo (steampunk); i piani: terra con l'androne e i bassi, terra di
+    botteghe, appartamenti, ballatoio, piano intero. Misure: `npx vite-node lab/scripts/catena-piani.ts -- --semi 24` (in
+    [`lab/catena/misure/piani.txt`](../../lab/catena/misure/piani.txt)) e `-- --pianta <ambientazione> <massa> <seme> [quartiere]` per una
+    pianta a lettere; i test: `tests/planimetria.test.ts`.
+  - **Che cosa non fa**: le abitazioni su due piani con la scala interna e i soppalchi, le porte sui ponti, le finestre; un universo che ha
+    riscritto il manifest del suo set non prende `units` e `plans` dal seme e resta alla regola. `units`, `plans` e i programmi di `plans/`
+    **non escono dal server** (`src/session/files.ts` non li nomina, regola 8f): li porterà ai client chi veste la planimetria.
 - **I quartieri delle regioni e ciò che cresce** (ADR-0302, T595, M5): il **quartiere** è un dato del modulo (`quarters`, `QuarterSpec`: il
   nome, ciò che il mondo lo chiama, i pesi 0-1 delle masse e delle tipologie, le quote delle varianti dei vani; `quartersErrors` in
   `complexErrors`); scritto non cambia più. La prima volta che un luogo di una regione è un complesso (`askComplex`, ora asincrona) il

@@ -1906,6 +1906,10 @@
         "wall": "ece4d2",
         "trim": "4a3424",
         "roof": "b5562f"
+      },
+      "plan": {
+        "ground": "casa",
+        "upper": "casa"
       }
     },
     {
@@ -1942,6 +1946,10 @@
         "wall": "d9b778",
         "trim": "5a3a22",
         "roof": "5a5f66"
+      },
+      "plan": {
+        "ground": "casa",
+        "upper": "casa"
       }
     },
     {
@@ -1978,6 +1986,10 @@
         "wall": "a89a84",
         "trim": "c4b8a4",
         "roof": "b5562f"
+      },
+      "plan": {
+        "ground": "casa",
+        "upper": "casa"
       }
     },
     {
@@ -2024,6 +2036,13 @@
         "wall": "d6b2a2",
         "trim": "5a3a22",
         "roof": "b5562f"
+      },
+      "plan": {
+        "ground": "terra-locanda",
+        "upper": [
+          "piano-locanda",
+          "piano-camere"
+        ]
       }
     },
     {
@@ -2154,5 +2173,217 @@
     "cellars": {
       "min": 0.5
     }
-  }
+  },
+  "units": [
+    {
+      "id": "appartamento",
+      "name": "un alloggio",
+      "unit": "dwelling",
+      "program": "plans/appartamento.xml",
+      "letters": {
+        "W": "bathroom",
+        "K": "kitchen",
+        "L": "living",
+        "D": "bedroom",
+        "d": "bedroom",
+        "C": "storeroom"
+      },
+      "needs": {
+        "kitchen": 1,
+        "bathroom": 1,
+        "bedroom": 1
+      },
+      "bays": {
+        "min": 3
+      },
+      "tags": [
+        "flats"
+      ]
+    },
+    {
+      "id": "casa",
+      "name": "una casa",
+      "unit": "dwelling",
+      "program": "plans/casa.xml",
+      "letters": {
+        "W": "bathroom",
+        "K": "kitchen",
+        "L": "living",
+        "D": "bedroom",
+        "d": "bedroom",
+        "C": "storeroom",
+        "b": "bedroom"
+      },
+      "needs": {
+        "kitchen": 1,
+        "bathroom": 1,
+        "bedroom": 1
+      },
+      "bays": {
+        "min": 3
+      },
+      "whole": true,
+      "tags": [
+        "house"
+      ]
+    },
+    {
+      "id": "camera",
+      "name": "una camera della locanda",
+      "unit": "lodging",
+      "program": "plans/camera.xml",
+      "letters": {
+        "R": "hotel-room",
+        "W": "bathroom"
+      },
+      "needs": {
+        "hotel-room": 1
+      },
+      "tags": [
+        "rooms"
+      ]
+    },
+    {
+      "id": "bottega",
+      "name": "una bottega col banco",
+      "unit": "shop",
+      "program": "plans/bottega.xml",
+      "letters": {
+        "P": "shop",
+        "M": "storeroom"
+      },
+      "needs": {
+        "shop": 1
+      },
+      "tags": [
+        "shop"
+      ]
+    },
+    {
+      "id": "rimessa",
+      "name": "la rimessa del carro",
+      "unit": "garage",
+      "program": "plans/locale.xml",
+      "letters": {
+        "R": "garage"
+      },
+      "needs": {
+        "garage": 1
+      },
+      "bays": {
+        "max": 2
+      },
+      "tags": [
+        "garage"
+      ]
+    },
+    {
+      "id": "ripostiglio",
+      "name": "una legnaia",
+      "unit": "storage",
+      "program": "plans/locale.xml",
+      "letters": {
+        "R": "storeroom"
+      },
+      "needs": {
+        "storeroom": 1
+      },
+      "tags": [
+        "storage"
+      ]
+    },
+    {
+      "id": "androne",
+      "name": "l’andito",
+      "unit": "common",
+      "program": "plans/locale.xml",
+      "letters": {
+        "R": "hall"
+      },
+      "tags": [
+        "hall"
+      ]
+    },
+    {
+      "id": "ballatoio",
+      "name": "il ballatoio",
+      "unit": "common",
+      "program": "plans/locale.xml",
+      "letters": {
+        "R": "hall"
+      },
+      "tags": [
+        "gallery"
+      ]
+    },
+    {
+      "id": "taverna",
+      "name": "la sala della taverna",
+      "unit": "hall",
+      "program": "plans/sala.xml",
+      "letters": {
+        "P": "tavern",
+        "K": "kitchen",
+        "M": "storeroom"
+      },
+      "needs": {
+        "tavern": 1
+      },
+      "tags": [
+        "public"
+      ]
+    }
+  ],
+  "plans": [
+    {
+      "name": "casa",
+      "concept": "i piani di una casa",
+      "program": "plans/piano-intero.xml",
+      "letters": {
+        "c": "casa"
+      },
+      "small": {
+        "rimessa": 0.25,
+        "ripostiglio": 0.75
+      }
+    },
+    {
+      "name": "terra-locanda",
+      "concept": "il pian terreno di una locanda",
+      "program": "plans/piano-intero.xml",
+      "letters": {
+        "c": "taverna"
+      }
+    },
+    {
+      "name": "piano-locanda",
+      "concept": "le camere di una locanda lungo il ballatoio",
+      "program": "plans/piano-ballatoio.xml",
+      "letters": {
+        "g": "ballatoio",
+        "a": "camera",
+        "b": "camera",
+        "c": "camera",
+        "d": "camera",
+        "f": "camera",
+        "x": "camera"
+      },
+      "bays": {
+        "min": 6
+      }
+    },
+    {
+      "name": "piano-camere",
+      "concept": "le camere di una locanda",
+      "program": "plans/piano-appartamenti.xml",
+      "letters": {
+        "a": "camera",
+        "b": "camera",
+        "c": "camera",
+        "d": "camera",
+        "f": "camera",
+        "x": "camera"
+      }
+    }
+  ]
 }

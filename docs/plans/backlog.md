@@ -8998,7 +8998,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 
 ## Catena delle scale (`T696`, risposte autore 15/12/2026)
 
-### T723 · Catena C1: la planimetria nel kernel, a programmi (foglio, unità, minimi, pool del seme) — `da fare`
+### T723 · Catena C1: la planimetria nel kernel, a programmi (foglio, unità, minimi, pool del seme) — `fatto` (`9e3e0d82`)
 - Pipeline: fable · sforzo max · stima 6% · approvato · priorità 6
 - Step: —
 - Contesto: tappa 1 della catena delle scale (`dossier T696`, studio `docs/design/catena-delle-scale.md` §§ 2-4, § 8.2 riga C1; risposte autore del 15/12 in `domande/T696.md`: tutte A). Integrato con `T721` (TM5: annessi di 1 vano ammessi solo come box auto/ripostiglio/camerino e pochi, apertura muro interno per estendere stanze o terrazza esterna) e `T689` (`premises.storeyShares`). Nessun voxel cambia ancora.
@@ -9007,6 +9007,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: criteri 9, 10, 11 verdi, ADR e documenti aggiornati; commit su `task/T723`; Sicurezza: scrivi l'esito.
 - Dipende da: T721
+- Esito: planimetria nel kernel a programmi (`sheet.ts`, `complexplan.ts`, `planproof.ts`; `units`, `plans`, `typologies[].plan` nei tre moduli del seme, programmi in `plans/`, `tools/bricks/plans.ts`), ADR-0385, `KERNEL_VERSION` 0.14.7, `COMPLEX_VERSION` invariato (11), glossario, `AGENTS.md` (entro il tetto), `strutture-modulari.md`, `struttura.md`, `comandi.md`, studio e laboratorio aggiornati. Criteri 9, 10, 11 verdi in `tests/planimetria.test.ts`: su 24 semi di ogni massa 1 905 abitazioni su 1 905 con cucina, bagno e camera, un ingresso per unità, 0 vani senza via; con la sola regola lo stesso su 2 463; una voce nuova non cambia planimetrie né voxel. Suite intera (454 file, 5 517 test, 1 saltato, vitest del progetto nel turno) e typecheck verdi. Sicurezza: nessuna superficie nuova (i campi nuovi non escono dal server). Scelte: la riparazione delle masse (`mendWays`, 68 vani abbassati nelle insulae di `neapolis`) vale solo nella lettura della planimetria e non tocca il tessuto, la applica C2; la casa intera è del tipo di unità (`whole`). Manca: tutto ciò che veste (C2), abitazioni su due piani, soppalchi, porte sui ponti, finestre; `ROOM_USES` invariato; gli universi col manifest del set riscritto restano alla regola finché C2 non porta `units` e `plans`; le forme dei complessi in cache si rifanno uguali. Non provato: niente nel gioco né nel browser, nessun programma scritto dall'IA. Trovato e non corretto: in multigiocatore il client non riceve `premises` del modulo (`COMPLEX_FIELDS`), quindi in `aurora` tesserebbe i complessi senza le quote dei piani, diversi dal server (letto nei file, non provato in due schede).
 
 ### T724 · Catena C2: il set veste la planimetria (`COMPLEX_VERSION` 9, rientro sicuro) — `da fare`
 - Pipeline: fable · sforzo max · stima 10% · approvato · browser · priorità 7

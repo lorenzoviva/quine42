@@ -1,0 +1,469 @@
+{
+ "aurora": {
+  "lot": {
+   "plans": 24,
+   "units": {
+    "hall": 1,
+    "lodging": 2,
+    "common": 1,
+    "dwelling": 28
+   },
+   "rooms": {
+    "tavern": 1,
+    "hotel-room": 2,
+    "bathroom": 30,
+    "hall": 1,
+    "living": 28,
+    "bedroom": 87,
+    "kitchen": 28
+   },
+   "dwellings": 28,
+   "whole": 28,
+   "dwellingBays": 270,
+   "lodgings": 2,
+   "lodgingsBath": 2,
+   "shops": 0,
+   "shopsFitting": 0,
+   "unreached": 0,
+   "twoDoors": 0,
+   "noDoor": 0,
+   "short": 0,
+   "lowered": 0,
+   "moved": 0,
+   "bays": 284,
+   "storeys": {
+    "program": 44,
+    "rule": 0
+   },
+   "byProgram": 32,
+   "byRule": 0,
+   "runs": 76,
+   "first": 76,
+   "why": {},
+   "problems": [],
+   "ms": 420.19230000000243,
+   "types": {
+    "taverna": 1,
+    "camera": 2,
+    "ballatoio": 1,
+    "casa": 28
+   },
+   "sizes": {
+    "4": 8,
+    "6": 4,
+    "9+": 16
+   }
+  },
+  "block": {
+   "plans": 24,
+   "units": {
+    "dwelling": 228,
+    "hall": 30,
+    "lodging": 19,
+    "common": 10
+   },
+   "rooms": {
+    "living": 220,
+    "bedroom": 552,
+    "kitchen": 228,
+    "bathroom": 245,
+    "tavern": 30,
+    "hotel-room": 19,
+    "hall": 10
+   },
+   "dwellings": 228,
+   "whole": 228,
+   "dwellingBays": 1829,
+   "lodgings": 19,
+   "lodgingsBath": 17,
+   "shops": 0,
+   "shopsFitting": 0,
+   "unreached": 0,
+   "twoDoors": 0,
+   "noDoor": 0,
+   "short": 0,
+   "lowered": 0,
+   "moved": 0,
+   "bays": 2061,
+   "storeys": {
+    "program": 349,
+    "rule": 0
+   },
+   "byProgram": 287,
+   "byRule": 0,
+   "runs": 636,
+   "first": 636,
+   "why": {},
+   "problems": [],
+   "ms": 1043.3911000000007,
+   "types": {
+    "casa": 228,
+    "taverna": 30,
+    "camera": 19,
+    "ballatoio": 10
+   },
+   "sizes": {
+    "4": 97,
+    "6": 55,
+    "9+": 76
+   }
+  }
+ },
+ "neapolis": {
+  "lot": {
+   "plans": 24,
+   "units": {
+    "hall": 20,
+    "dwelling": 108,
+    "storage": 29,
+    "shop": 28,
+    "common": 15
+   },
+   "rooms": {
+    "dining-hall": 20,
+    "kitchen": 118,
+    "living": 76,
+    "bathroom": 108,
+    "bedroom": 248,
+    "storeroom": 29,
+    "vending": 4,
+    "shop": 24,
+    "fitting": 7,
+    "hall": 15
+   },
+   "dwellings": 108,
+   "whole": 108,
+   "dwellingBays": 566,
+   "lodgings": 0,
+   "lodgingsBath": 0,
+   "shops": 28,
+   "shopsFitting": 7,
+   "unreached": 0,
+   "twoDoors": 0,
+   "noDoor": 0,
+   "short": 0,
+   "lowered": 20,
+   "moved": 0,
+   "bays": 852,
+   "storeys": {
+    "program": 114,
+    "rule": 0
+   },
+   "byProgram": 200,
+   "byRule": 0,
+   "runs": 314,
+   "first": 314,
+   "why": {},
+   "problems": [],
+   "ms": 498.00789999999324,
+   "types": {
+    "trattoria": 20,
+    "appartamento": 108,
+    "ripostiglio": 29,
+    "distributori": 4,
+    "bottega": 17,
+    "negozio-vestiti": 7,
+    "ballatoio": 10,
+    "androne": 5
+   },
+   "sizes": {
+    "3": 18,
+    "4": 37,
+    "5": 15,
+    "6": 18,
+    "7": 5,
+    "8": 3,
+    "9+": 12
+   }
+  },
+  "villa": {
+   "plans": 24,
+   "units": {
+    "dwelling": 24,
+    "storage": 12,
+    "garage": 12
+   },
+   "rooms": {
+    "living": 22,
+    "bedroom": 109,
+    "bathroom": 24,
+    "kitchen": 24,
+    "storeroom": 12,
+    "garage": 12
+   },
+   "dwellings": 24,
+   "whole": 24,
+   "dwellingBays": 336,
+   "lodgings": 0,
+   "lodgingsBath": 0,
+   "shops": 0,
+   "shopsFitting": 0,
+   "unreached": 0,
+   "twoDoors": 0,
+   "noDoor": 0,
+   "short": 0,
+   "lowered": 0,
+   "moved": 0,
+   "bays": 360,
+   "storeys": {
+    "program": 72,
+    "rule": 0
+   },
+   "byProgram": 48,
+   "byRule": 0,
+   "runs": 120,
+   "first": 120,
+   "why": {},
+   "problems": [],
+   "ms": 153.47990000000027,
+   "types": {
+    "casa": 24,
+    "ripostiglio": 12,
+    "rimessa": 12
+   },
+   "sizes": {
+    "9+": 24
+   }
+  },
+  "tower": {
+   "plans": 24,
+   "units": {
+    "dwelling": 561
+   },
+   "rooms": {
+    "kitchen": 561,
+    "bedroom": 1345,
+    "bathroom": 561,
+    "living": 384
+   },
+   "dwellings": 561,
+   "whole": 561,
+   "dwellingBays": 3024,
+   "lodgings": 0,
+   "lodgingsBath": 0,
+   "shops": 0,
+   "shopsFitting": 0,
+   "unreached": 0,
+   "twoDoors": 0,
+   "noDoor": 0,
+   "short": 0,
+   "lowered": 0,
+   "moved": 0,
+   "bays": 3024,
+   "storeys": {
+    "program": 240,
+    "rule": 0
+   },
+   "byProgram": 561,
+   "byRule": 0,
+   "runs": 805,
+   "first": 797,
+   "why": {},
+   "problems": [],
+   "ms": 887.1241999999984,
+   "types": {
+    "appartamento": 561
+   },
+   "sizes": {
+    "3": 101,
+    "4": 141,
+    "5": 68,
+    "6": 93,
+    "7": 82,
+    "8": 24,
+    "9+": 52
+   }
+  },
+  "block": {
+   "plans": 24,
+   "units": {
+    "dwelling": 632,
+    "common": 145,
+    "garage": 14,
+    "storage": 119,
+    "shop": 135,
+    "hall": 56
+   },
+   "rooms": {
+    "living": 418,
+    "bedroom": 1785,
+    "bathroom": 632,
+    "kitchen": 663,
+    "hall": 145,
+    "garage": 14,
+    "storeroom": 126,
+    "shop": 126,
+    "fitting": 40,
+    "dining-hall": 56,
+    "vending": 9
+   },
+   "dwellings": 632,
+   "whole": 632,
+   "dwellingBays": 3911,
+   "lodgings": 0,
+   "lodgingsBath": 0,
+   "shops": 135,
+   "shopsFitting": 40,
+   "unreached": 0,
+   "twoDoors": 0,
+   "noDoor": 0,
+   "short": 0,
+   "lowered": 48,
+   "moved": 0,
+   "bays": 5797,
+   "storeys": {
+    "program": 467,
+    "rule": 0
+   },
+   "byProgram": 1101,
+   "byRule": 0,
+   "runs": 1578,
+   "first": 1559,
+   "why": {},
+   "problems": [],
+   "ms": 1586.2384999999995,
+   "types": {
+    "appartamento": 632,
+    "ballatoio": 132,
+    "rimessa": 14,
+    "ripostiglio": 119,
+    "bottega": 86,
+    "negozio-vestiti": 40,
+    "trattoria": 56,
+    "androne": 13,
+    "distributori": 9
+   },
+   "sizes": {
+    "3": 134,
+    "4": 112,
+    "5": 93,
+    "6": 89,
+    "7": 37,
+    "8": 57,
+    "9+": 110
+   }
+  }
+ },
+ "steampunk": {
+  "lot": {
+   "plans": 24,
+   "units": {
+    "dwelling": 85,
+    "shop": 47,
+    "hall": 5,
+    "lodging": 26
+   },
+   "rooms": {
+    "kitchen": 89,
+    "bedroom": 181,
+    "bathroom": 108,
+    "living": 51,
+    "shop": 47,
+    "tavern": 5,
+    "hotel-room": 26
+   },
+   "dwellings": 85,
+   "whole": 85,
+   "dwellingBays": 504,
+   "lodgings": 26,
+   "lodgingsBath": 23,
+   "shops": 47,
+   "shopsFitting": 0,
+   "unreached": 0,
+   "twoDoors": 0,
+   "noDoor": 0,
+   "short": 0,
+   "lowered": 0,
+   "moved": 0,
+   "bays": 716,
+   "storeys": {
+    "program": 155,
+    "rule": 0
+   },
+   "byProgram": 163,
+   "byRule": 0,
+   "runs": 319,
+   "first": 317,
+   "why": {},
+   "problems": [],
+   "ms": 546.320199999991,
+   "types": {
+    "appartamento": 50,
+    "bottega": 28,
+    "casa": 35,
+    "officina": 19,
+    "sala": 5,
+    "camera": 26
+   },
+   "sizes": {
+    "3": 18,
+    "4": 31,
+    "7": 14,
+    "8": 9,
+    "9+": 13
+   }
+  },
+  "block": {
+   "plans": 24,
+   "units": {
+    "dwelling": 239,
+    "common": 38,
+    "hall": 34,
+    "lodging": 139,
+    "shop": 192
+   },
+   "rooms": {
+    "living": 153,
+    "bedroom": 583,
+    "kitchen": 273,
+    "bathroom": 334,
+    "hall": 38,
+    "tavern": 34,
+    "hotel-room": 139,
+    "shop": 192
+   },
+   "dwellings": 239,
+   "whole": 239,
+   "dwellingBays": 1676,
+   "lodgings": 139,
+   "lodgingsBath": 95,
+   "shops": 192,
+   "shopsFitting": 0,
+   "unreached": 0,
+   "twoDoors": 0,
+   "noDoor": 0,
+   "short": 0,
+   "lowered": 0,
+   "moved": 0,
+   "bays": 2792,
+   "storeys": {
+    "program": 671,
+    "rule": 0
+   },
+   "byProgram": 642,
+   "byRule": 0,
+   "runs": 1314,
+   "first": 1312,
+   "why": {},
+   "problems": [],
+   "ms": 1749.0392999999858,
+   "types": {
+    "appartamento": 58,
+    "androne": 38,
+    "sala": 34,
+    "camera": 139,
+    "bottega": 115,
+    "casa": 181,
+    "officina": 77
+   },
+   "sizes": {
+    "3": 22,
+    "4": 87,
+    "6": 4,
+    "7": 10,
+    "8": 56,
+    "9+": 60
+   }
+  }
+ }
+}

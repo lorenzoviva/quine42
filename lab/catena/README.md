@@ -31,6 +31,16 @@ modello chiamato, niente scritto negli universi.
     riescono al primo seme, quanti dopo, quanti restano alla regola; le parti troppo piccole; il tempo.
   - `--tessuti 3 [--foto]`: tre semi di ogni massa di un lotto e uno di ogni blocco tessuti su quelle planimetrie con l'onda del kernel
     (`weave`), i passi e le porte di T680, e collaudati col cammino (`proveComplex`).
+- **`lab/scripts/catena-piani.ts`** (T723, ADR-0386): la planimetria **del kernel** (`src/kernel/complexplan.ts`, `planproof.ts`), coi tipi
+  di unità e i programmi dei piani scritti nei moduli del seme (`tools/bricks/plans.ts`). Niente voxel: la massa, la sua riparazione, la
+  planimetria e la regola 10 sulla planimetria.
+  - senza opzioni (`--semi 24`): su molti semi di ogni massa le abitazioni con cucina, bagno e camera, le unità con più o meno di una
+    porta, i vani senza via, ciò che i programmi hanno disposto e ciò che è rimasto alla regola del kernel (e perché), ciò che la riparazione
+    delle masse ha abbassato; `--senza-programmi` la sola regola del kernel.
+  - `--pianta <ambientazione> <massa> <seme> [quartiere]`: una planimetria piano per piano a lettere (a sinistra le unità, a destra le
+    stanze: `L` il soggiorno, `K` la cucina, `W` il bagno, `D` la camera, `m` il ripostiglio, `P` la bottega, `F` i camerini, `V` i
+    distributori, `T` la sala di un locale, `R` la camera in affitto, `h` l'androne o il ballatoio, `G` la rimessa; `#` il pianerottolo,
+    `=` le rampe), le porte per tipo, i terrazzi, la regola 10.
 
 ## Come rifare le misure
 
@@ -44,6 +54,8 @@ npx vite-node lab/scripts/catena-scale.ts -- --lotti universes/neapolis universe
 npx vite-node lab/scripts/catena-scale.ts -- --masse --semi 12 --tessuti 2 --json lab/catena/misure/masse.json
 npx vite-node lab/scripts/catena-unita.ts -- --semi 24 --json lab/catena/misure/unita.json
 npx vite-node lab/scripts/catena-unita.ts -- --tessuti 3 --foto --json lab/catena/misure/unita-tessuti.json
+npx vite-node lab/scripts/catena-piani.ts -- --semi 24 --json lab/catena/misure/piani.json > lab/catena/misure/piani.txt
+npx vite-node lab/scripts/catena-piani.ts -- --semi 24 --senza-programmi --json lab/catena/misure/piani-regola.json > lab/catena/misure/piani-regola.txt
 ```
 
 `--bordi` prende tre minuti a universo; `--masse` e `--tessuti` tessono complessi (un blocco 5-11 s). `astra` (il vuoto) non è misurato in
@@ -53,7 +65,8 @@ npx vite-node lab/scripts/catena-unita.ts -- --tessuti 3 --foto --json lab/caten
 
 In [`misure/`](misure/): `libreria.txt` e `.json` (i sei universi); `bordi-<universo>.txt` e `.json` (`neapolis`, `orichalcum`, `sidera`,
 `aurora`, `thalassa`); `lotti.txt` e `.json` (i quattro di terra); `masse.txt` e `.json`; `unita.txt` e `.json` (192 planimetrie);
-`unita-tessuti.txt` e `.json` (18 complessi).
+`unita-tessuti.txt` e `.json` (18 complessi); `piani.txt` e `.json` (T723: le 192 planimetrie del kernel coi programmi del seme) e
+`piani-regola.txt` e `.json` (le stesse con la sola regola del kernel).
 
 In [`foto/`](foto/): `bordi-<universo>.png` (tre pixel a casella: la terra vista con ciò che vi sta, in grigio scuro lotti e strutture, in
 grigio chiaro i vicoli di bordo dei complessi, in celeste l'acqua; ogni confine all'asciutto nel colore della sua larghezza libera: verde
@@ -79,3 +92,20 @@ su due la torre di `neapolis` e le schiere dello steampunk non entrano.
 
 Le unità (2 812 abitazioni con la regola di T680, 2 374 coi programmi): con cucina, bagno e camera il 9 % → il 100 %; unità riuscite al primo
 seme 2 871 su 2 876, piani 1 618 su 1 769, nessuno lasciato alla regola; un millisecondo a unità. Tessuti e camminati 18 complessi su 18.
+
+## La planimetria nel kernel (T723)
+
+Su 24 semi di ogni massa del seme (192 planimetrie, 15 886 vani di unità), coi programmi del seme e con la sola regola del kernel:
+
+| | coi programmi | con la sola regola |
+|---|---|---|
+| abitazioni con cucina, bagno e camera | 1 905 su 1 905 | 2 463 su 2 463 |
+| vani senza via · unità con due ingressi · senza porta | 0 · 0 · 0 | 0 · 0 · 0 |
+| piani e unità disposti dai programmi | 2 112 su 2 112 · 3 034 su 3 034 | — |
+| fogli riusciti al primo seme | 5 131 su 5 146 | — |
+| camere in affitto col bagno | 137 su 186 | 98 su 98 |
+| botteghe coi camerini | 47 su 402 | 0 su 430 |
+| vani abbassati dalla riparazione delle masse | 68 (le insulae di `neapolis`: 20 nel lotto, 48 nel blocco) | gli stessi |
+
+Le abitazioni sono meno coi programmi perché le case di `aurora`, le case strette dello steampunk e la villetta di `neapolis` sono
+**intere** (un'unità su tutti i piani); in `neapolis`, dove si vive a piani, sono di più (i piani larghi hanno il ballatoio).

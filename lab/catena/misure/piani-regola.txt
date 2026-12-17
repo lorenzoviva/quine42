@@ -1,0 +1,57 @@
+
+aurora/lot: 24 planimetrie, la sola regola del kernel
+  abitazioni 70 (3.9 vani l'una; per vani 3 28, 4 36, 6 4, 9+ 2), con cucina, bagno e camera 70 (100 %); camere in affitto 2, col bagno 2; botteghe 0, coi camerini 0
+  unità dwelling 70, hall 1, lodging 2; per tipo (regola) dwelling 70, (regola) hall 1, (regola) lodging 2
+  stanze bathroom 72, bedroom 71, hotel-room 5, kitchen 71, living 38, storeroom 1, tavern 1
+  regola 10: vani senza via 0, unità con due ingressi 0, senza porta 0, senza le stanze di ciò che sono 0; la massa riparata: vani abbassati 0 (0 %), colonne passate al vicino 0
+  piani dai programmi 0, dalla regola 44; unità dai programmi 0, dalla regola 73; esecuzioni 0, riuscite al primo seme 0; 12.6 ms a planimetria
+
+aurora/block: 24 planimetrie, la sola regola del kernel
+  abitazioni 460 (4.0 vani l'una; per vani 3 151, 4 248, 6 55, 9+ 6), con cucina, bagno e camera 460 (100 %); camere in affitto 20, col bagno 20; botteghe 0, coi camerini 0
+  unità dwelling 460, hall 30, lodging 20; per tipo (regola) dwelling 460, (regola) hall 30, (regola) lodging 20
+  stanze bathroom 480, bedroom 463, hotel-room 50, kitchen 490, living 254, storeroom 10, tavern 30
+  regola 10: vani senza via 0, unità con due ingressi 0, senza porta 0, senza le stanze di ciò che sono 0; la massa riparata: vani abbassati 0 (0 %), colonne passate al vicino 0
+  piani dai programmi 0, dalla regola 349; unità dai programmi 0, dalla regola 510; esecuzioni 0, riuscite al primo seme 0; 16.3 ms a planimetria
+
+neapolis/lot: 24 planimetrie, la sola regola del kernel
+  abitazioni 117 (5.4 vani l'una; per vani 3 24, 4 34, 5 12, 6 23, 7 4, 8 3, 9+ 17), con cucina, bagno e camera 117 (100 %); camere in affitto 0, col bagno 0; botteghe 31, coi camerini 0
+  unità common 6, dwelling 117, hall 20, shop 31, storage 14; per tipo (regola) common 6, (regola) dwelling 117, (regola) hall 20, (regola) shop 31, (regola) storage 14
+  stanze bathroom 117, bedroom 134, dining-hall 20, hall 6, kitchen 130, living 72, shop 31, storeroom 24
+  regola 10: vani senza via 0, unità con due ingressi 0, senza porta 0, senza le stanze di ciò che sono 0; la massa riparata: vani abbassati 20 (2.3 %), colonne passate al vicino 0
+  piani dai programmi 0, dalla regola 114; unità dai programmi 0, dalla regola 188; esecuzioni 0, riuscite al primo seme 0; 10.9 ms a planimetria
+
+neapolis/villa: 24 planimetrie, la sola regola del kernel
+  abitazioni 96 (3.5 vani l'una; per vani 3 48, 4 48), con cucina, bagno e camera 96 (100 %); camere in affitto 0, col bagno 0; botteghe 0, coi camerini 0
+  unità dwelling 96, garage 6, storage 18; per tipo (regola) dwelling 96, (regola) garage 6, (regola) storage 18
+  stanze bathroom 96, bedroom 96, garage 6, kitchen 96, living 48, storeroom 18
+  regola 10: vani senza via 0, unità con due ingressi 0, senza porta 0, senza le stanze di ciò che sono 0; la massa riparata: vani abbassati 0 (0 %), colonne passate al vicino 0
+  piani dai programmi 0, dalla regola 72; unità dai programmi 0, dalla regola 120; esecuzioni 0, riuscite al primo seme 0; 3.0 ms a planimetria
+
+neapolis/tower: 24 planimetrie, la sola regola del kernel
+  abitazioni 576 (5.3 vani l'una; per vani 3 54, 4 180, 5 54, 6 144, 7 144), con cucina, bagno e camera 576 (100 %); camere in affitto 0, col bagno 0; botteghe 0, coi camerini 0
+  unità dwelling 576; per tipo (regola) dwelling 576
+  stanze bathroom 576, bedroom 576, kitchen 576, living 378
+  regola 10: vani senza via 0, unità con due ingressi 0, senza porta 0, senza le stanze di ciò che sono 0; la massa riparata: vani abbassati 0 (0 %), colonne passate al vicino 0
+  piani dai programmi 0, dalla regola 240; unità dai programmi 0, dalla regola 576; esecuzioni 0, riuscite al primo seme 0; 4.0 ms a planimetria
+
+neapolis/block: 24 planimetrie, la sola regola del kernel
+  abitazioni 585 (8.3 vani l'una; per vani 3 48, 4 89, 5 69, 6 69, 7 59, 8 40, 9+ 211), con cucina, bagno e camera 585 (100 %); camere in affitto 0, col bagno 0; botteghe 159, coi camerini 0
+  unità common 16, dwelling 585, garage 7, hall 56, shop 159, storage 32; per tipo (regola) common 16, (regola) dwelling 585, (regola) garage 7, (regola) hall 56, (regola) shop 159, (regola) storage 32
+  stanze bathroom 585, bedroom 1093, dining-hall 56, garage 7, hall 16, kitchen 631, living 484, shop 159, storeroom 88
+  regola 10: vani senza via 0, unità con due ingressi 0, senza porta 0, senza le stanze di ciò che sono 0; la massa riparata: vani abbassati 48 (0.8 %), colonne passate al vicino 0
+  piani dai programmi 0, dalla regola 467; unità dai programmi 0, dalla regola 855; esecuzioni 0, riuscite al primo seme 0; 15.9 ms a planimetria
+
+steampunk/lot: 24 planimetrie, la sola regola del kernel
+  abitazioni 134 (3.8 vani l'una; per vani 3 32, 4 102), con cucina, bagno e camera 134 (100 %); camere in affitto 13, col bagno 13; botteghe 46, coi camerini 0
+  unità dwelling 134, hall 5, lodging 13, shop 46; per tipo (regola) dwelling 134, (regola) hall 5, (regola) lodging 13, (regola) shop 46
+  stanze bathroom 147, bedroom 134, hotel-room 39, kitchen 139, living 102, shop 46, storeroom 24, tavern 5
+  regola 10: vani senza via 0, unità con due ingressi 0, senza porta 0, senza le stanze di ciò che sono 0; la massa riparata: vani abbassati 0 (0 %), colonne passate al vicino 0
+  piani dai programmi 0, dalla regola 155; unità dai programmi 0, dalla regola 198; esecuzioni 0, riuscite al primo seme 0; 13.3 ms a planimetria
+
+steampunk/block: 24 planimetrie, la sola regola del kernel
+  abitazioni 425 (3.9 vani l'una; per vani 3 32, 4 389, 6 4), con cucina, bagno e camera 425 (100 %); camere in affitto 63, col bagno 63; botteghe 194, coi camerini 0
+  unità common 38, dwelling 425, hall 34, lodging 63, shop 194; per tipo (regola) common 38, (regola) dwelling 425, (regola) hall 34, (regola) lodging 63, (regola) shop 194
+  stanze bathroom 488, bedroom 425, hall 38, hotel-room 189, kitchen 459, living 389, shop 194, storeroom 134, tavern 34
+  regola 10: vani senza via 0, unità con due ingressi 0, senza porta 0, senza le stanze di ciò che sono 0; la massa riparata: vani abbassati 0 (0 %), colonne passate al vicino 0
+  piani dai programmi 0, dalla regola 671; unità dai programmi 0, dalla regola 754; esecuzioni 0, riuscite al primo seme 0; 34.2 ms a planimetria
+misure in lab/catena/misure/piani-regola.json
