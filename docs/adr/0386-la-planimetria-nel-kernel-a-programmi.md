@@ -93,7 +93,7 @@ kernel**, senza che un voxel cambi.
     di appartamenti, quello col ballatoio, il piano intero di una casa o di un locale). `neapolis` vive a piani; le case di `aurora`, le case
     strette dello steampunk e la villetta sono intere.
 11. **Niente si tesse ancora**: `buildComplex` non legge la planimetria, `COMPLEX_VERSION` resta 11, nessun formato del mondo cambia; i campi
-    nuovi non escono dal server (regola 8f: non sono negli elenchi di `src/session/files.ts`). `KERNEL_VERSION` sale di `Z` (0.14.7).
+    nuovi non escono dal server (regola 8f: non sono negli elenchi di `src/session/files.ts`). `KERNEL_VERSION` sale di `Z` (0.14.8).
 
 ## Conseguenze
 

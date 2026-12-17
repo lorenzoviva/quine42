@@ -9307,7 +9307,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: nessun luogo misurato diviso senza passaggio; commit su `task/T752`.
 - Dipende da: T751
 
-### T753 · Il base dopo T751 e T723: kernel 0.14.8 — `da fare`
+### T753 · Il base dopo T751 e T723: kernel 0.14.8 — `fatto` (`44bde94e`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
 - Step: —
 - Contesto: `T751` (correzione del base) e `T723` (C1, la planimetria a programmi, ADR-0386 rinumerato all'integrazione da ADR-0385) sono entrati nel base `3d` entrambi con `KERNEL_VERSION` 0.14.7: due cambi del kernel, una sola salita di `Z`. `dossier T723`.
@@ -9316,6 +9316,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: commit su `task/T753`; suite e typecheck verdi.
 - Dipende da: —
+- Esito: kernel 0.14.8 (`version.ts`, `package.json`, `universe/universe.json`), ADR-0386 aggiornato sulla versione; corretto in `AGENTS.md` (riga 201, indice delle strutture modulari) il rimando della planimetria da ADR-0385 ad ADR-0386; altrove nei testi di T723 i rimandi erano già giusti; suite intera (455 file, 5522 test, 1 saltato) e typecheck verdi coi turni; sicurezza: nessuna superficie nuova.
 
 ### T754 · In multigiocatore il client non riceve `premises` dei set: complessi diversi dal server — `da fare`
 - Pipeline: claude · sforzo high · stima 5% · approvato · priorità 15
