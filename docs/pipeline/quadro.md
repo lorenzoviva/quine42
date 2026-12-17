@@ -3,12 +3,12 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 17/12/2026, epoca 1141 (neon). Crediti: vedi `stato`.
+Aggiornato il 17/12/2026, epoca 1144 (neon). Crediti: vedi `stato`.
 
 ## Stato attuale
 
-- **Orchestratore su `neon`** (epoca 1141, subentrato perché `claude` è sceso sotto il 2 % sulla finestra delle 5 ore, reset 18/12 01:00 CET; modalità **manuale** dalle 14:08 CET). Settimana Claude all'87 % (reset 24/12 17:00 CET).
-- **Generatore (`claude`, abbonamento `api: false`):** acceso, fermo finché la finestra delle 5 ore è all'1 % (riparte dal 2 %, dopo le 01:00 CET; coda `T709` pronta).
+- **Orchestratore su `neon`** (epoca 1144, riavvio dopo `ferma --ora` alle 22:59 e 23:11 CET; `claude` fermo allo 0 % sulle 5 ore fino al 18/12 01:00 CET; modalità **manuale** dalle 14:08 CET). Settimana Claude all'86 % (Fable 74 %, reset 24/12 17:00 CET).
+- **Generatore (`claude`, abbonamento `api: false`):** acceso, fermo sul limite 5h di `claude` (riparte dopo le 01:00 CET; coda `T709` pronta).
 - **Catena di T659 (ADR-0342, il mondo dalla libreria): chiusa.** L1-L9 e L11 integrati (`T660`-`T669`, `T674`). `T713` integrato (`27097450`, ADR-0384, 0.14.6: fasce degli ambienti). Restano regioni già viste in acqua sul bordo.
 - **Step 44 (MJ, complessi e sottosuolo):** integrati A1, M, U (`T635`), `T640`-`T657`, `T697`, `T681`-`T683`, `T689`, `T712` (`e8164ced`, ADR-0372, 0.13.54), `T710` (`1967ddc8`, ADR-0388, varchi a 14 voxel). `T714` integrato (`ad2ca63a`, prova browser del sottosuolo: raggiungibile in 6 complessi su 7, kernel invariato). Step chiuso salvo le proposte di T714.
 - **Terreno 3D e acqua (step 45), Assistente editor (A1-A6), Spazio (S6):** chiusi (base verde salvo 2 rossi locali `forte-handmade`; S6 non provato su Gemini reale).
@@ -20,9 +20,9 @@ Aggiornato il 17/12/2026, epoca 1141 (neon). Crediti: vedi `stato`.
 - **Taglia minima abitabile (`T700` → `T717`-`T722`):** **`T717` (TM1) e `T718` (TM2, `9793849e`, 0.14.0, ADR-0377) integrati**; **`T719` (TM3) integrato** (`0cbb57eb`, 0.14.1, ADR-0378); **`T721` (TM5) integrato** via `T748` (`dd2f8533`, 0.14.2, ADR-0380). **`T722` (TM6) integrato** via `T749` (`f3afcc14`, 0.14.3). **`T720` (TM4) integrato** via `T750` (ADR-0382). Chiusa (`T676d` integrato).
 - **Catena delle scale (`T696` + `D/fuori-griglia` A → `T723`-`T744`):** Tappa 1 (`T723`-`T728`, C1 dopo `T721`), Tappa 2 (`T729` C7 integrato via `T757`, ADR-0390; C8 `T730` ora sbloccato), Tappe 3-5 (`T734`-`T742`), tracciati organici `field` fuori città (**`T744`** C22 dopo `T730`, `T734`, `T737`), prova pagata finale (`T743` C21).
 - **Idrografia (`T698`, `T701`-`T708`):** `T701` (ADR-0370) e `T706` (ADR-0373) integrati; **`T702` integrato** (`a7e79a74`, via `T746`, ADR-0376, 0.13.57); **`T703` (I3) integrato** (`273bf4f1`, ADR-0379, 0.14.1 come T719); **`T704` (I4) integrato** (`46db26bb`, ADR-0381, 0.14.4); **`T705` (I5) integrato** (`5af13e90`, ADR-0383, 0.14.5); **`T708` integrato** (`53f0d0f6`, ADR-0385: `--rigenera idrografia`); `T707` dopo `T730`.
-- **In corso:** `T724` (C2, `fable`, max; sospeso per limite 5h di `fable` alle 21:54 CET dopo 115 chiamate sui test; riprende automaticamente dopo le 01:01 CET del 18/12).
+- **In corso:** `T724` (C2, `fable`, max; fermo per limite 5h allo spegnimento dopo 115 chiamate sui test; riprende automaticamente dopo le 01:00 CET del 18/12).
 - **Da integrare:** nessuno.
-- **Pronti:** `T730` (C8, sbloccato da `T729`).
+- **Pronti:** `T730` (C8, `fable`, sbloccato da `T729`).
 - **Integrati di recente:** `T729` via `T757` (`f6eb6c38`, ADR-0390, 0.14.12: reti del mondo sui confini, `worldnet.ts`, niente nel gioco), `T714` (`ad2ca63a`, sottosuolo provato a piedi; proposte: viandante coperto nelle gallerie strette, luci del sottosuolo, arredo cripte), `T756` (`73e60c5e`, 0.14.11), `T711` (`d79eec4c`, ADR-0389: mobili per funzione e genere `furniture`; tavolo e sedia nelle cucine 0 → 3 su 11; browser verificato; sei voci del generatore non eseguite; non provati Narratore e Scultore veri), `T710` (`1967ddc8`, ADR-0388; resta: persone 0,35 non salgono rampe di trombe e sottosuolo, bocca larga quanto una strada di un vano), `T676d` (`e05eedaa`, 0.14.9), `T752` (`12fb7deb`), `T754` (premises.storeyShares ai client, test client=server; browser non necessario), `T753` (`7fb22676`, 0.14.8), `T723` (`f60d12f4`, ADR-0386), `T751` (`e02efeba`, 0.14.7), `T708` (`53f0d0f6`, ADR-0385), `T713` (`27097450`, ADR-0384, 0.14.6), `T747` (`187472b8`), `T705` (`5af13e90`, ADR-0383, 0.14.5), `T720` via `T750` (`39ee0821`, ADR-0382), `T704` (`46db26bb`, ADR-0381, 0.14.4), `T722` via `T749` (`f3afcc14`, 0.14.3), `T721` via `T748` (`dd2f8533`, 0.14.2, ADR-0380), `T703` (`273bf4f1`, ADR-0379), `T719` (`0cbb57eb`, 0.14.1), `T718` (`9793849e`, 0.14.0), `T702` (`a7e79a74`) via `T746` (`d88a5fbb`, 0.13.57), `T709` (`8b468cdb`, ADR-0375) via `T745` (`c7a8babf`), `T717` (`59774111`, 0.13.56, ADR-0374), `T706` (`3c87712d`, 0.13.55), `T712`/`T716` (`e8164ced`, 0.13.54), `T676b` (`5454598e`, 0.13.53).
 
 ## Attese dall'autore
@@ -39,5 +39,5 @@ Aggiornato il 17/12/2026, epoca 1141 (neon). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **1138-1139 (claude):** `T757` e `T729` integrati (`f6eb6c38`, 0.14.12); `T724` lanciato su `fable` con `--rischio`.
-- **1141 (neon):** subentrato per limite 5h di `claude` (< 2 %); `T724` sospeso sul limite 5h di `fable`, riprende dopo le 01:01 CET.
+- **1141 (neon):** subentrato per limite 5h di `claude` (< 2 %); `T724` sospeso sul limite 5h di `fable`.
+- **1144 (neon):** riavvio dopo gli spegnimenti (`ferma --ora` alle 22:59 e 23:11 CET); `T724` fermo sul limite 5h (riprende dopo le 01:00 CET), nulla da integrare.
