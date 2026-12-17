@@ -228,7 +228,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «peso» da solo (è anche di un oggetto, `item.weight`)
 
 ### Tetto alla ripetizione
-- **Inglese**: `repeatDamp`, `REPEAT_RADIUS`, `REPEAT_DECAY`, `ComposeInput.uses`, `Voice.damp`, `structureUses`
+- **Inglese**: `repeatDamp`, `REPEAT_RADIUS`, `REPEAT_DECAY`, `structureUses`, `plansAround`, `LONE_VOICE`
 - **Definizione**: il peso di una voce della libreria che cala con i suoi usi: ogni struttura uguale nei luoghi entro 3 (i 48 attorno, dai piani già scritti) ne dimezza il peso nel compositore, senza mai vietarla; un ruolo con una voce sola cede alla casa comune e agli altri ruoli. La cura vera sono le voci in più: il direttore della libreria arricchisce per primi i ruoli con una voce sola (`LONE_VOICE`; T676d, ADR-0387).
 - **Dove vive**: `src/kernel/compose.ts`, `src/kernel/distributions.ts`, `src/kernel/library.ts`
 - **Da non usare**: «divieto di ripetizione» (non vieta), «anti-ripetizione»

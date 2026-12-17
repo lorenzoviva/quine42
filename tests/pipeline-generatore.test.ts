@@ -534,6 +534,13 @@ describe('le riparazioni dal generatore: argomenti a elenco, libreria/oggetti, s
       'aurora:rigenera-modelli-taglia-minima',
       'sidera:rigenera-modelli-taglia-minima',
       'orichalcum:rigenera-modelli-taglia-minima',
+      // (T676d, ADR-0387) 6× la seconda voce dei ruoli che ne hanno una sola (e la prima di quelli senza): --generi structure --giro voci-sole.
+      'orichalcum:rigenera-libreria-voci-sole',
+      'aurora:rigenera-libreria-voci-sole',
+      'sidera:rigenera-libreria-voci-sole',
+      'neapolis:rigenera-libreria-voci-sole',
+      'astra:rigenera-libreria-voci-sole',
+      'thalassa:rigenera-libreria-voci-sole',
     ]);
     // Nessuna chiave duplicata, nessuna voce invalida, ogni comando genera accettato da parseArgs.
     expect(new Set(list.map((u) => G.entryKey(u))).size).toBe(list.length);
