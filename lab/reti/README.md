@@ -102,3 +102,10 @@ Le cause non erano quelle che T697 aveva scritto (la scala esterna, gli archi): 
 case e raggiunti solo da porte, fondi di corridoio o dalla porta della tromba larghi 12 voxel, dove il corpo di una persona (11,2 voxel) non
 passa sul cammino del kernel (ora 14, come il portone); gli altri tre di `neapolis` e i quattro di `orichalcum` erano il vano sopra le rampe di
 una scala delle fogne che sale sulla strada di bordo, aperto dai giunti con la ringhiera attorno: è della scala, ora fuori dal conto.
+
+Nel browser (copie della run 4, da soli, offline; preview col kernel 0.14.8 e poi col 0.14.9; foto in [`foto/t710/`](foto/t710/)): una
+ricerca a piedi con la collisione del mondo (`bodyFree`, `floorAt`, passi di 1/16 di casella) dal cortile chiuso del blocco di `neapolis`
+(−8, 61). Prima il viandante (0,22) esce; una persona (0,35) esce solo coi centri allineati al voxel, coi centri a mezzo voxel (come il
+cammino del collaudo) resta nel cortile (989 punti); dopo esce in tutti e due i modi, e dal portico del lotto del centro (−29, 27) arriva
+fuori dal lotto. In `orichalcum` la bocca della strada di bordo del blocco (−14, −32) è la stessa prima e dopo: il viandante scende fino
+alle fogne (−1,1), una persona si ferma all'inizio delle rampe (vedi ADR-0387, conseguenze).
