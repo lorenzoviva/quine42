@@ -8910,7 +8910,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: —
 - Esito: in un mondo coi pianeti un ambiente dice la sua fascia (`band`) e il kernel lo offre solo lì (ADR-0384, kernel 0.14.6); i dati di astra sono corretti in `step8.2A-lab3d` (commit `56636d0`, tag `prima-di-T713`): fasce dei 13 ambienti, terre comuni tolte (verranno ripesate sull'orbita), 8 nomi per i pianeti tolti; i 12 piani del Concilio al centro della stazione col `block-quarter` restano; la copia di beta-run-4 (0.13) non è toccata; non provato: il nuovo peso delle terre comuni con modelli veri e la Genesi di un mondo del vuoto con modelli veri; Sicurezza: nessuna superficie nuova (un campo di un modulo di dati letto senza fidarsi, niente sul filo né in Lua).
 
-### T714 · La prova nel browser del sottosuolo dei complessi: le cripte di aurora, le fogne steampunk, le reti fra i blocchi — `da fare`
+### T714 · La prova nel browser del sottosuolo dei complessi: le cripte di aurora, le fogne steampunk, le reti fra i blocchi — `fatto` (`53aa8a47`)
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 34
 - Step: 44
 - Contesto: lo step 44 (quadro) lascia aperta la prova a schermo del sottosuolo dei complessi: T612 (ADR-0310), T613 (le reti fra i blocchi, ADR-0316: «non provato: browser, aurora e steampunk»), T614 (il sottosuolo per universo, ADR-0317: cantine e cripte di aurora, premesse), T635 (la cucitura sotto l'anello fra due complessi vicini). T697 ha provato a schermo solo il sottosuolo del blocco di neapolis con la metropolitana. Dettagli: `docs/architettura/sotterranei.md`, `strutture-modulari.md`, `convalida-browser.md`.
@@ -8919,6 +8919,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — screenshot per universo.
 - Quando è fatto: le prove con screenshot nell'esito; commit su `task/T714`; versione del kernel se cambia il caso; Sicurezza: scrivi l'esito.
 - Dipende da: —
+- Esito: il sottosuolo dei complessi provato a piedi nel browser su copie di aurora, orichalcum e neapolis (kernel 0.14.11): tutte le celle sotterranee raggiungibili dalla strada in sei dei sette complessi provati, più una nicchia di 12 celle sotto una rampa nel secondo blocco di aurora; discesa e risalita di una cripta, dorsali delle fogne, metropolitana, i due passanti (neapolis e steampunk) attraversati sotto terra col passo del kernel; nessuna caduta oltre il gradino dove l'ho cercata; nessuna correzione del codice, kernel invariato; foto e misure in `lab/banco/sottosuolo-t714/`, una riga in `sotterranei.md`; proposte: il viandante coperto nelle gallerie strette (taglio dal lato della camera), le luci del sottosuolo, l'arredo delle cripte da misurare; non provato: le cadute sul lotto dei viali di orichalcum e sul passante steampunk, la salita dal tombino oltre l'offerta di `climbOffer`, due blocchi lungo una linea della metropolitana (nessuna coppia nelle copie), gli universi in multigiocatore; sicurezza: nessuna superficie nuova (nessun codice cambiato).
 
 ### T716 · Integrare T712: i conflitti col base dopo T676b — `fatto` (`051f5bdf`)
 - Pipeline: claude · sforzo high · stima 2% · approvato · priorità 1
