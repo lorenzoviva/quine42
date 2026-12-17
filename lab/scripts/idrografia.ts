@@ -20,6 +20,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Kernel, Chunk } from '../../src/kernel/kernel';
+import type { ChunkPlan } from '../../src/kernel/agents/cartography';
+import type { LayoutResult } from '../../src/kernel/layout';
 import { LEVEL, worldLevels } from '../../src/kernel/relief';
 import { STEP, JUMP } from '../../src/kernel/network';
 import { fallsOf, HYDRO_DIR, parseSheet, RIVER_ENDS, sheetErrors, type HydroSheet } from '../../src/kernel/hydro';
@@ -57,7 +59,7 @@ interface Area {
   origin: Uint8Array;
   /** Walked land (open, not water). */
   walk: Uint8Array;
-  /** A lot (a structure stands on it) or a wall, a floor of the plans. */
+  /** A lot (a structure stands on it) or a door, a floor of the plans: a wall alone is not (a dry-stone wall, the ruins of a layout; T752). */
   built: Uint8Array;
   /** A ford or a footbridge of the kernel (T703): walked, and the river goes on under it. */
   cross: Uint8Array;
@@ -68,7 +70,7 @@ interface Area {
   /** The level the feet have (the water's surface on water): the kernel's (`groundAt`); the relief's in a draft area. */
   level: Int16Array;
   /** The places of the area. */
-  places: Array<{ cx: number; cy: number; lots: number }>;
+  places: Array<{ cx: number; cy: number; lots: number; inhabited?: boolean; targets?: number[] }>;
   trueRelief: boolean;
 }
 
@@ -93,7 +95,9 @@ function seenAreas(k: Kernel, name: string): Area[] {
   // The ford and the footbridge (T703) are walked: the people pass the river there.
   const crossing = (c: string | undefined) => !!c && (k.palette[c]?.id === 'ford' || k.palette[c]?.id === 'footbridge');
   const walked = (c: string | undefined) => !!c && !k.palette[c]?.solid && (k.palette[c]?.layer !== 'liquid' || crossing(c)) && k.palette[c]?.cross !== 'none';
-  const builtCode = (c: string | undefined) => !!c && !crossing(c) && /wall|door|floor/.test(k.palette[c]?.layer ?? '');
+  // A house has a door or a floor; a wall without them is a wall (the dry-stone walls of the ruins at -5,-5 of the hills, T752).
+  const builtCode = (c: string | undefined) => !!c && !crossing(c) && /door|floor/.test(k.palette[c]?.layer ?? '');
+  const layout = k as unknown as { layoutOf(ch: Chunk, plan: ChunkPlan, pathCode: string, quiet: boolean): { result: LayoutResult }; pathCode(): string };
   const planned = [...k.chunks.values()].filter((ch) => ch.stage === 'planned');
   const bands = new Map<number, Chunk[]>();
   for (const ch of planned) bands.set(k.bandOf(ch.cx), [...(bands.get(k.bandOf(ch.cx)) ?? []), ch]);
@@ -106,7 +110,12 @@ function seenAreas(k: Kernel, name: string): Area[] {
       const o = originOf(k, ch.cx, ch.cy, ch.plan);
       const lotCells = new Set<number>();
       for (const l of [...ch.lots, ...(ch.blockLot ? [ch.blockLot] : [])]) for (let r = l.y0; r <= l.y1; r++) for (let c = l.x0; c <= l.x1; c++) if (r >= 0 && c >= 0 && r < S && c < S) lotCells.add(r * S + c);
-      a.places.push({ cx: ch.cx, cy: ch.cy, lots: ch.lots.length });
+      // The kernel's own test of a place (T703, `Kernel.crossed`): people live there (a house, a block, a person of its plan), and what
+      // its people reach (the start, the gates, the doors, the edge of a block's lot), from its layout as the kernel makes it.
+      const plan = ch.plan!;
+      const inhabited = ch.lots.length > 0 || !!ch.blockLot || plan.objects.some((ob) => !!k.modules.get(ob.module)?.manifest.persona);
+      const { result } = layout.layoutOf(ch, plan, layout.pathCode(), true);
+      a.places.push({ cx: ch.cx, cy: ch.cy, lots: ch.lots.length, inhabited, targets: [result.start, ...result.mustReach] });
       for (let i = 0; i < S * S; i++) {
         const col = ch.cx * S + (i % S), row = ch.cy * S + Math.floor(i / S);
         const t = idx(a, col, row);
@@ -438,16 +447,51 @@ function lakes(a: Area, draft: boolean) {
   return { bodies: n, tiles, sizes: stats(sizes), fromPrograms: programs, measured: under.length, inHollow, hollowShare: pct(inHollow, under.length), reliefUnder: stats(under), overRim: stats(over) };
 }
 
-/** The places a river crosses (its water on two sides of the place) and those whose walked land only swimming joins. */
+/**
+ * The places a river crosses (its water on two sides of the place) and those whose walked land only swimming joins; of those, the ones
+ * with buildings on two parts, and the kernel's own test (T752): a place people live in whose start, gates and doors the feet do not
+ * join (walked tiles, fords and footbridges, within a step), which must be none; an empty place may be parted (rule 10: one swims,
+ * the footbridges are for the places people live in, D4 of T698, ADR-0379).
+ */
 function cuts(a: Area) {
   const S = a.S;
   let crossed = 0, parted = 0, partedBuilt = 0, partedRiver = 0, withWater = 0;
   const partedBuiltAt: Array<[number, number]> = [];
+  const inhabitedParted: Array<[number, number]> = [];
+  let gatesParted = 0, inhabited = 0;
   for (const p of a.places) {
     const cells: number[] = [];
     for (let rr = 0; rr < S; rr++) for (let c = 0; c < S; c++) cells.push(idx(a, p.cx * S + c, p.cy * S + rr));
+    if (p.inhabited) inhabited++;
     if (!cells.some((t) => a.water[t])) continue;
     withWater++;
+    if (p.targets) {
+      // The parts on foot within a step, as the kernel's test reads them.
+      const foot = new Int32Array(S * S).fill(-1);
+      let n = 0;
+      for (let s = 0; s < S * S; s++) {
+        if (foot[s] >= 0 || !a.walk[cells[s]]) continue;
+        const comp = [s];
+        foot[s] = n;
+        for (let j = 0; j < comp.length; j++) {
+          const q = comp[j], c = q % S, rr = Math.floor(q / S);
+          for (const [dc, dr] of N4) {
+            const nc = c + dc, nr = rr + dr;
+            if (nc < 0 || nr < 0 || nc >= S || nr >= S) continue;
+            const u = nr * S + nc;
+            if (foot[u] >= 0 || !a.walk[cells[u]] || Math.abs(a.level[cells[u]] - a.level[cells[q]]) > STEP) continue;
+            foot[u] = n;
+            comp.push(u);
+          }
+        }
+        n++;
+      }
+      const reached = new Set(p.targets.filter((t) => t >= 0 && t < S * S && foot[t] >= 0).map((t) => foot[t]));
+      if (reached.size > 1) {
+        if (p.inhabited) inhabitedParted.push([p.cx, p.cy]);
+        else gatesParted++;
+      }
+    }
     // A river crosses the place: its line's water on two of its sides.
     const sides = new Set<number>();
     cells.forEach((t, i) => {
@@ -515,7 +559,7 @@ function cuts(a: Area) {
       if (cells.some((t) => a.water[t] && a.origin[t] === R)) partedRiver++;
     }
   }
-  return { places: a.places.length, withWater, crossedByRiver: crossed, partedBySwimming: parted, partedWithBuildingsOnTwoSides: partedBuilt, partedBuiltAt, partedWhereARiverRuns: partedRiver };
+  return { places: a.places.length, withWater, crossedByRiver: crossed, partedBySwimming: parted, partedWithBuildingsOnTwoSides: partedBuilt, partedBuiltAt, partedWhereARiverRuns: partedRiver, inhabited, inhabitedParted, emptyWithGatesParted: gatesParted };
 }
 
 /** The water at the edge of the seen: tiles of water on the border of a seen place whose neighbour across is not seen, in runs. */

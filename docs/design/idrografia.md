@@ -499,7 +499,8 @@ in [`lab/idrografia/misure/nuovi.txt`](../../lab/idrografia/misure/nuovi.txt), l
 | rilievo sotto un pezzo (livelli, mediana · massimo) · peli diversi in un pezzo · salti oltre il gradino | 0 · 0 · 1 · 0 | 0 · 17 · 4 · 2 (al più 8) | 1 · 18 · 4 · 0 | Ocra Bassa: 20 · 57 · 13 · 120 |
 | rive di fiume da cui si esce a nuoto (entro un gradino) · sotto il pelo | 100 % · 0 | 99,8 % · 0 | 84,7 % (12,9 % muro) · 0 | 57,4-100 % |
 | laghi nei luoghi visti · rive da cui si esce | 3 (644 caselle) · 100 % | 4 (2 069) · 100 % | 0 | stagni: 56,3-100 % |
-| luoghi con acqua · attraversati da un fiume · divisi dal nuoto · con case sulle due parti | 56 · 29 · 27 · 1 | 45 · 9 · 18 · **0** | 116 · 6 · 2 · **0** | case sulle due parti 0-12 |
+| luoghi con acqua · attraversati da un fiume · divisi dal nuoto · con case sulle due parti | 56 · 29 · 27 · **0** | 45 · 9 · 18 · **0** | 116 · 6 · 2 · **0** | case sulle due parti 0-12 |
+| luoghi abitati · coi varchi e le porte che i piedi non uniscono · vuoti coi varchi uniti solo a nuoto (T752) | 10 · **0** · 30 | 16 · **0** · 16 | 0 · 0 · 2 | |
 | **il foglio** 0_0_0: fiumi (sorgenti · da un lago) · delta · letti asciutti | 76 (69 · 7) · 3 · 0 | 42 (26 · 16) · 0 · 1 | 55 (55 · 0) · 0 · 0 | |
 | fino in fondo, affluenti compresi: mare · lago · lato del foglio · si seccano | **35** · 17 · 24 · 0 | **19** · 16 · 6 · 1 | **55** · 0 · 0 · 0 | |
 | livelli che salgono a valle · fiumi che non arrivano | **0** · **0** | **0** · **0** | **0** · **0** | |
@@ -508,10 +509,18 @@ in [`lab/idrografia/misure/nuovi.txt`](../../lab/idrografia/misure/nuovi.txt), l
 - **I numeri da battere sono battuti**: nessun pezzo senza sbocco, nessuno mangiato da un programma, nessun livello che sale, ogni fiume
   del foglio arriva da qualche parte; nell'arcipelago tutti al mare (erano zero). Nelle colline e nel Far West i fiumi visti dai 121 luoghi
   vanno ai laghi e oltre il visto: il mare del foglio (35 e 19 fiumi) sta più in là della spirale.
-- **Che cosa resta**: un luogo delle colline (−5,−5) è diviso da un fiume con case sulle due parti e nessun guado né passerella (sul bordo
-  del luogo, dove `placeCrossings` non posa); nell'arcipelago il 12,9 % delle rive di fiume è un muro (i ruscelli scendono le cupole
-  delle isole nel loro letto scavato) e l'acqua di un fiume sta fino a 15 livelli sopra il rilievo del continente (l'isola è posata sopra
-  di lui: `islandRelief`, non un argine).
+- **Il luogo delle colline diviso (−5,−5), guardato da T752**: non ha case. Le «case sulle due parti» della prima misura erano i muri a secco
+  (`layer: wall`) del suo layout, le Rovine: nessun lotto, nessuna persona nel piano. Nessuno ci vive, quindi il kernel non posa la passerella
+  (D4 A: le passerelle sono per i luoghi abitati, ADR-0379), e la regola 10 vale com'è: i suoi tre pezzi a piedi (il varco in alto oltre il
+  fiume, quello a destra fra il fiume, i muri e la macchia) li unisce il nuoto. Le persone fanno la loro giornata nel loro luogo
+  (`placeFor` legge il loro piano), quindi un luogo vuoto diviso non ferma nessuno. La misura ora conta come case solo i lotti, le porte e
+  i pavimenti, e fa il collaudo del kernel su ogni luogo abitato (la riga sopra: nessuno diviso); `tests/idrografia-luogo-diviso.test.ts`
+  tiene il luogo com'è. **I 12,9 % di muro nell'arcipelago** non sono lo stesso difetto: sono tutti in due luoghi delle Rovine accanto alla
+  partenza, (−1,0) e (−1,1), dove un fiume attraversa un crinale in una gola a livello 3 fra rive a 9-14. Il foglio delle isole ha celle di
+  3 caselle e ne legge il più basso di nove punti, quindi sul pendio ripido vede una valle (`gorgeCells` 0), e il corso scava il letto al
+  pelo nelle caselle più alte: una gola a scala di casella, che sembra e resta invalicabile; dal fiume si esce a est e verso la costa,
+  nessun pezzo resta isolato. L'acqua di un fiume sta fino a 15 livelli sopra il rilievo del continente (l'isola è posata sopra di lui:
+  `islandRelief`, non un argine).
 - **La rigenerazione** (`--rigenera idrografia`): su questi tre non cambia niente (il foglio ha i luoghi della Genesi); su una copia di
   `aurora` della run 4, mai aperta dal kernel nuovo, fa il primo foglio in 2 s col visto come muro (119 luoghi, 16 acque vecchie).
 

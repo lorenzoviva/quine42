@@ -9297,7 +9297,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: —
 - Esito: kernel 0.14.7 (`version.ts`, `package.json` e anche il seme `universe/universe.json`, senza il quale cadevano tre test), ADR-0385 aggiornato sulla versione; `AGENTS.md` da 61 448 a 61 169 byte accorciando i paragrafi di Hydrogen e Neon (i dettagli sono già in `docs/pipeline/modelli.md`), tetto invariato; nessun ADR-0384 da correggere, i rimandi alla rigenerazione dicono già ADR-0385; suite intera (454 file, 5500 test) e typecheck verdi coi turni; non toccati: `package-lock.json` fermo a 0.7.7 da prima e `quadro.md`, che è dell'orchestratore; sicurezza: nessuna superficie nuova.
 
-### T752 · Il fiume che divide un luogo delle colline senza guado né passerella (regola 10) — `da fare`
+### T752 · Il fiume che divide un luogo delle colline senza guado né passerella (regola 10) — `fatto` (`1d085f29`)
 - Pipeline: claude · sforzo high · stima 8% · approvato · priorità 20
 - Step: —
 - Contesto: le misure di `T708` (`lab/idrografia/misure/nuovi.txt`, `lab/scripts/idrografia-nuovi.ts`) trovano nell'universo nuovo delle colline il luogo −5,−5 diviso dal corso, con case sulle due parti e senza guado né passerella: contro la regola 10 (ogni luogo connesso a piedi o a nuoto salvo le enclavi; le persone passano su guadi e passerelle, ADR-0379). Anche muri sul 12,9 % delle rive nell'arcipelago: guardare se è lo stesso difetto o un aspetto voluto. → `idrografia.md`, `rete.md`; `dossier T708`, `dossier T703`.
@@ -9306,6 +9306,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì, il luogo −5,−5 delle colline prima e dopo, schermate nel banco del task.
 - Quando è fatto: nessun luogo misurato diviso senza passaggio; commit su `task/T752`.
 - Dipende da: T751
+- Esito: nessun errore nel kernel: il luogo −5,−5 delle colline sono «Rovine» senza case né persone (i muri a secco del layout scambiati per case), quindi niente passerella per D4/ADR-0379, e la regola 10 vale a nuoto; corretta la misura (`lab/scripts/idrografia.ts`: case solo lotti, porte e pavimenti; rifà il controllo del kernel su ogni luogo abitato) con le misure rifatte (abitati divisi 0 in colline/10, Far West/16, arcipelago/0); i muri del 12,9 % nell'arcipelago sono una gola a scala di casella in (−1,0) e (−1,1), non lo stesso difetto, documentata come aspetto; test nuovo `tests/idrografia-luogo-diviso.test.ts` sul luogo vero (non fallisce prima: il kernel era giusto); studio e `idrografia.md` aggiornati; suite intera (457 file) e typecheck verdi; non provato: nessun luogo abitato misurato sta su un fiume (colline 0 su 10, arcipelago 0 abitati), le passerelle dei borghi le copre `idrografia-regola10.test.ts`; resta all'autore se vuole un passaggio nei luoghi vuoti uniti solo a nuoto (30 nelle colline); sicurezza: nessuna superficie nuova.
 
 ### T753 · Il base dopo T751 e T723: kernel 0.14.8 — `fatto` (`44bde94e`)
 - Pipeline: claude · sforzo medium · stima 2% · approvato · priorità 0
