@@ -451,7 +451,7 @@ function measureLanes(k: Kernel, shown: number): unknown {
   const OPEN = ['street', 'lane', 'yard', 'garden', 'portico'] as const;
   type Open = (typeof OPEN)[number];
   const rows: unknown[] = [];
-  const sum = { bays: 0, foot: 0, jump: 0, never: 0, dressed: 0, none: 0, kept: 0, inWay: 0, nearCentre: 0, wayProps: 0, openOut: 0, under: 0, underLost: 0 };
+  const sum = { mouths: 0, bays: 0, foot: 0, jump: 0, never: 0, dressed: 0, none: 0, kept: 0, inWay: 0, nearCentre: 0, wayProps: 0, openOut: 0, under: 0, underLost: 0 };
   const by: Record<Open, { bays: number; foot: number; jump: number; never: number }> = { street: z(), lane: z(), yard: z(), garden: z(), portico: z() };
   function z() {
     return { bays: 0, foot: 0, jump: 0, never: 0 };
@@ -489,11 +489,18 @@ function measureLanes(k: Kernel, shown: number): unknown {
       for (let y = by0 * BAY; y < (by0 + 1) * BAY; y++) for (let x = bx * BAY; x < (bx + 1) * BAY; x++) n += cols[x + y * X]!;
       return n;
     };
-    const row = { model: form.model, at: [Math.floor(pos.x), Math.floor(pos.y)], seed: info.seed, ms: Math.round(performance.now() - t0), bays: 0, foot: 0, jump: 0, never: 0, proof: info.proof, props: info.props, problems: info.problems, under: info.under ? { bays: info.under.bays, seams: info.under.seams } : undefined, underProblem: info.underProblem, renounced: info.renounced, blocked: [] as string[] };
+    const row = { model: form.model, at: [Math.floor(pos.x), Math.floor(pos.y)], seed: info.seed, ms: Math.round(performance.now() - t0), bays: 0, mouths: 0, foot: 0, jump: 0, never: 0, proof: info.proof, props: info.props, problems: info.problems, under: info.under ? { bays: info.under.bays, seams: info.under.seams } : undefined, underProblem: info.underProblem, renounced: info.renounced, blocked: [] as string[] };
+    // The bays over the flights of a mouth of the underground (T710, ADR-0387): no ground, the stair's; said apart, never an open bay.
+    const mouths = new Set((info.under?.stairs ?? []).filter((s) => s.kind !== 'cellar' && s.flights).map((s) => `${s.flights![0]},${s.flights![1]}`));
     for (const b of info.record.bays) {
       if (b.at[2] !== 0) continue;
       const kind = OPEN.find((t) => b.tags.includes(t));
       if (!kind) continue;
+      if (mouths.has(`${b.at[0]},${b.at[1]}`)) {
+        sum.mouths++;
+        row.mouths++;
+        continue;
+      }
       const f = inBay(foot, b.at[0], b.at[1]), j = inBay(jump, b.at[0], b.at[1]);
       // Reached: a patch a body stands on (its own square); less is the rim of a neighbour's floor.
       const how = f >= BODY * BODY ? 'foot' : j >= BODY * BODY ? 'jump' : 'never';
@@ -530,10 +537,10 @@ function measureLanes(k: Kernel, shown: number): unknown {
     sum.none += info.props?.none ?? 0;
     sum.kept += info.props?.kept ?? 0;
     rows.push(row);
-    console.log(`  ${form.model} a (${row.at.join(', ')}), seme ${info.seed}, ${row.ms} ms: vani aperti a terra ${row.bays}, a piedi ${row.foot}, solo saltando ${row.jump}, mai ${row.never}; collaudo: ${info.proof.both} vani, solo il grafo ${info.proof.onlyGraph.length}, stanze a terra fuori ${info.proof.groundOut.length}${info.proof.openOut ? `, vani aperti chiusi ${info.proof.openOut.length}` : ''}${info.problems?.length ? `, problemi ${info.problems.length}` : ''}; props vestiti ${info.props?.dressed ?? 0}, vuoti ${info.props?.none ?? 0}, del set ${info.props?.kept ?? 0}; sottosuolo ${info.under ? `${Object.entries(info.under.bays).map(([n, c]) => `${n} ${c}`).join(' ')}, cuciture ${info.under.seams}` : (info.underProblem ?? 'nessuno')}${info.renounced?.length ? `, rinunce ${info.renounced.join(' ')}` : ''}`);
+    console.log(`  ${form.model} a (${row.at.join(', ')}), seme ${info.seed}, ${row.ms} ms: vani aperti a terra ${row.bays}, a piedi ${row.foot}, solo saltando ${row.jump}, mai ${row.never}${row.mouths ? `, sopra le rampe di una bocca ${row.mouths}` : ''}; collaudo: ${info.proof.both} vani, solo il grafo ${info.proof.onlyGraph.length}, stanze a terra fuori ${info.proof.groundOut.length}${info.proof.openOut ? `, vani aperti chiusi ${info.proof.openOut.length}` : ''}${info.problems?.length ? `, problemi ${info.problems.length}` : ''}; props vestiti ${info.props?.dressed ?? 0}, vuoti ${info.props?.none ?? 0}, del set ${info.props?.kept ?? 0}; sottosuolo ${info.under ? `${Object.entries(info.under.bays).map(([n, c]) => `${n} ${c}`).join(' ')}, cuciture ${info.under.seams}` : (info.underProblem ?? 'nessuno')}${info.renounced?.length ? `, rinunce ${info.renounced.join(' ')}` : ''}`);
     for (const line of row.blocked.slice(0, shown)) console.log(`      ${line}`);
   }
-  console.log(`in tutto: ${rows.length} complessi, ${sum.bays} vani aperti a terra: a piedi ${sum.foot} (${pct(sum.foot, sum.bays)}), solo saltando ${sum.jump} (${pct(sum.jump, sum.bays)}), mai ${sum.never} (${pct(sum.never, sum.bays)})`);
+  console.log(`in tutto: ${rows.length} complessi, ${sum.bays} vani aperti a terra: a piedi ${sum.foot} (${pct(sum.foot, sum.bays)}), solo saltando ${sum.jump} (${pct(sum.jump, sum.bays)}), mai ${sum.never} (${pct(sum.never, sum.bays)}); sopra le rampe di una bocca del sottosuolo, fuori dal conto, ${sum.mouths}`);
   console.log(`per tipo: ${OPEN.map((t) => `${t} ${by[t].bays} (a piedi ${by[t].foot}, saltando ${by[t].jump}, mai ${by[t].never})`).join('; ')}`);
   console.log(`props: vestiti con un modello ${sum.dressed}, posti lasciati vuoti ${sum.none}, rimasti del set ${sum.kept}; in un vano di strada o di vicolo ${sum.wayProps}, di cui al centro del vano (nessun lato con una casella libera) ${sum.inWay}, col mezzo a meno di un quarto del vano dal centro ${sum.nearCentre}`);
   console.log(`collaudo: vani aperti chiusi per una persona del mondo ${sum.openOut}; sottosuolo tenuto in ${sum.under} complessi, perso in ${sum.underLost}`);

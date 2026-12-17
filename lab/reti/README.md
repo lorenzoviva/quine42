@@ -81,3 +81,24 @@ un modello spinto contro un lato), conta i vani aperti chiusi del collaudo (`Com
 I 16 vani chiusi sono dei tasselli e ci sono in ogni seme: in `orichalcum` una scala esterna bassa sopra una strada del bordo (12 voxel
 liberi sopra il selciato), in `neapolis` gli archi dei portici più stretti di una persona (0,70 caselle) e tre cortili senza ingresso che la
 ricucitura non apre. Farli ripartire dal seme seguente portava i blocchi a 36-40 s, oltre `COMPLEX_TIME`.
+
+## I vani chiusi dai tasselli (T710, ADR-0387)
+
+`lab/scripts/vani-chiusi.ts` rifà ogni complesso di un universo sul disco al suo seme e ad altri (`--semi 3`), dice i vani aperti che il
+collaudo trova chiusi a una persona del mondo coi tasselli attorno e le colonne di voxel sopra (`--mappa` i piedi attorno, `--intera` tutto il
+complesso): `npx vite-node lab/scripts/vani-chiusi.ts -- universes/<nome>… [--semi 3] [--mappa] [--intera] [--solo <parte del modello>]`.
+
+In [`misure/t710/`](misure/t710/): `prima-<universo>.txt` col kernel 0.14.8 (un seme), `dopo-<universo>.txt` col kernel 0.14.9 (tre semi per
+complesso), `dopo-reti-mondo.txt` la parte D di `reti-mondo.ts` dopo, sulle stesse copie della run 4.
+
+| | prima (0.14.8) | dopo (0.14.9) |
+|---|---|---|
+| vani aperti chiusi a una persona, `neapolis` | 8 (6 complessi) | 0 (18 complessi: 6 a tre semi) |
+| vani aperti chiusi a una persona, `orichalcum` | 4 (4 complessi; 12 a tre semi) | 0 (12 complessi) |
+| vani aperti chiusi a una persona, `aurora` | 0 | 0 (9 complessi) |
+| il blocco di `neapolis` (0, 54) al seme del mondo | 4 chiusi su 107 (due cortili, due bocche) | 0; a piedi 105 su 105, e 2 sopra le rampe di una bocca |
+
+Le cause non erano quelle che T697 aveva scritto (la scala esterna, gli archi): in `neapolis` cinque vani erano cortili e portici chiusi fra le
+case e raggiunti solo da porte, fondi di corridoio o dalla porta della tromba larghi 12 voxel, dove il corpo di una persona (11,2 voxel) non
+passa sul cammino del kernel (ora 14, come il portone); gli altri tre di `neapolis` e i quattro di `orichalcum` erano il vano sopra le rampe di
+una scala delle fogne che sale sulla strada di bordo, aperto dai giunti con la ringhiera attorno: è della scala, ora fuori dal conto.

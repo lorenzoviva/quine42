@@ -1,0 +1,39 @@
+# orichalcum
+  complex-steampunk-block~usfm1@13 a (0, -36), seme chiesto 7550062, preso 1440845684, 5999 ms: vani aperti a terra 162, chiusi 2
+    0,9,0 strada-lamp
+      in colonna: 0 strada-lamp
+      colonna (16,16): :terra 0-31, :muro della scala 32-63, :ringhiera 64-73 (base 64, piano 34)
+      colonna (8,8): :terra 0-31, :gradino 32-33, :gradino 52-53 (base 64, piano 34)
+      colonna (24,24): :terra 0-31, :gradino 32-33, :gradino 48-49 (base 64, piano 34)
+      —                       strada                  corridoio-t             
+      —                       strada-lamp             nucleo-terra            
+      —                       strada                  nucleo-terra            
+    14,9,0 strada
+      in colonna: 0 strada
+      colonna (16,16): :muro della scala 0-63, :ringhiera 64-73 (base 64, piano 34)
+      colonna (8,8): :gradino 0-5, :gradino 18-19, :gradino 48-49 (base 64, piano 34)
+      colonna (24,24): :gradino 0-5, :gradino 22-23, :gradino 53-54 (base 64, piano 34)
+      strada                  strada                  —                       
+      cortile-well            strada                  —                       
+      cortile-laundry         strada                  —                       
+  complex-steampunk-block.viali~usfm- a (-108, 18), seme chiesto 14099127, preso 2059399546, 5575 ms: vani aperti a terra 165, chiusi 1
+    5,14,0 strada-lamp
+      in colonna: 0 strada-lamp
+      colonna (16,16): :terra 0-31, :muro della scala 32-63, :ringhiera 64-73 (base 64, piano 34)
+      colonna (8,8): :terra 0-31, :gradino 32-33, :gradino 48-49 (base 64, piano 34)
+      colonna (24,24): :terra 0-31, :gradino 32-33, :gradino 53-54 (base 64, piano 34)
+      cortile-laundry         cortile                 cortile-laundry         
+      strada-cart             strada-lamp             strada                  
+      —                       —                       —                       
+  complex-steampunk-lot~us0m- a (27, -27), seme chiesto 1406137, preso 2064383155, 985 ms: vani aperti a terra 35, chiusi 0
+  complex-steampunk-lot.viali~us5m- a (63, -9), seme chiesto 12312199, preso 507867631, 1673 ms: vani aperti a terra 32, chiusi 1
+    0,5,0 strada-lamp
+      in colonna: 0 strada-lamp
+      colonna (16,16): :terra 0-31, :muro della scala 32-63, :ringhiera 64-73 (base 64, piano 34)
+      colonna (8,8): :terra 0-31, :gradino 32-33, :gradino 52-53 (base 64, piano 34)
+      colonna (24,24): :terra 0-31, :gradino 32-33, :gradino 48-49 (base 64, piano 34)
+      —                       strada-lamp             strada                  
+      —                       strada-lamp             cortile                 
+      —                       strada                  strada-lamp             
+in tutto: 4 complessi tessuti, 394 vani aperti a terra, chiusi per una persona del mondo 4
+per tassello: strada-lamp 3, strada 1

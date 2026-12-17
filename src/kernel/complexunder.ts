@@ -936,7 +936,8 @@ export interface UnderInfo {
   layers: number;
   /** Bays by what they are. */
   bays: Record<string, number>;
-  stairs: Array<{ kind: UnderStair['kind']; at: [number, number] }>;
+  /** The stairs: the bay of the landing (`at`) and of the flights (T710: over a mouth's, the joints opened the ground). */
+  stairs: Array<{ kind: UnderStair['kind']; at: [number, number]; flights?: [number, number] }>;
   manholes: ManholeClimb[];
   /** The seams where a network reaches the edge of the block (T613: where the world's piece said; the stitches to the next block, U3b). */
   seams: number;
@@ -990,7 +991,7 @@ export function underInfo(um: UnderMassing, manholes: ManholeClimb[], fed: Array
     base: UNDER_BASE,
     layers: UNDER_LAYERS,
     bays,
-    stairs: um.stairs.map((s) => ({ kind: s.kind, at: s.landing })),
+    stairs: um.stairs.map((s) => ({ kind: s.kind, at: s.landing, flights: s.flights })),
     manholes,
     seams: um.exits.length,
     ...(edges.length ? { edges } : {}),
