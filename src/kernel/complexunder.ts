@@ -28,7 +28,8 @@ import { runOn, type Grid3 } from '../mj/engine';
 import { FORM_LIMITS } from '../mj/run';
 import { DX, DY } from '../mj/wfc';
 import { hash32 } from './rng';
-import { BAY, STOREY, UNDER_ROLES, rolesOf, walkable, type BrickSet, type Face, type Fabric, type Pattern } from './bricks';
+import { BAY, STOREY, UNDER_ROLES, faceKey, rolesOf, walkable, type BrickSet, type Face, type Fabric, type Pattern } from './bricks';
+import { downTwin } from './planfabric';
 import type { Masks } from './brickfabric';
 import type { ComplexMassing } from './complex';
 import type { FedSeam } from './undernet';
@@ -202,16 +203,18 @@ export function coresOf(m: ComplexMassing, f: Fabric): UnderCore[] {
       if (!up || !upF) continue;
       if (m.letter(fx, fy, 0) !== 'Q' || m.building(x, y) < 0 || m.building(fx, fy) !== m.building(x, y)) continue;
       const core = { landing: [x, y] as [number, number], flights: [fx, fy] as [number, number], t: p.t, building: m.building(x, y) };
-      if (up.brick.family === 'core' && upF.brick === up.brick && up.t === p.t) {
+      // The segment over it goes on down as it is where its doors are the ground's (a set's own segments: one door, before the landing).
+      const sameDoors = [0, 1, 2, 3].every((k) => (p.faces[k].k === 'L') === (up.faces[k].k === 'L') && (p.faces[k].k === 'L' || faceKey(p.faces[k]) === faceKey(up.faces[k])));
+      if (up.brick.family === 'core' && upF.brick === up.brick && up.t === p.t && sameDoors) {
         out.push(core);
         continue;
       }
-      // Under the top of its stair (T614: a house of two storeys; the top's shaft open below, in the core's turn, never the air): the set's
-      // segment of a storey, in the core's turn, if the set has one that goes on down (its shaft open below).
+      // Under the top of its stair (T614: a house of two storeys; the top's shaft open below, in the core's turn, never the air), or under a
+      // segment with other doors than the ground's (T724: the doors of every landing are its plan's): the set's segment of a storey, in the
+      // core's turn and with the ground's doors, if the set has one that goes on down (its shaft open below).
       if (!up.brick.shaft?.bottom || upF.brick !== up.brick || up.t !== p.t) continue;
-      const seg = P.find((q) => q.brick.family === 'core' && q.orig === '0,0,0' && q.t === p.t && q.brick.size[1] === 2 && q.brick.shaft?.bottom && rolesOf(q).includes('k'));
-      const segF = seg && P.find((q) => q.brick === seg.brick && q.t === p.t && q.orig === '0,1,0');
-      if (seg && segF) out.push({ ...core, segment: [seg.index, segF.index] });
+      const twin = downTwin(f.set, p);
+      if (twin) out.push({ ...core, segment: [twin[0].index, twin[1].index] });
     }
   return out;
 }

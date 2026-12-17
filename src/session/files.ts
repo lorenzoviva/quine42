@@ -33,14 +33,16 @@ const MANIFEST_FIELDS = ['id', 'name', 'kind', 'version', 'description', 'order'
  */
 // The set of the underground too (T612, ADR-0314: `under`, its programs in `under/`; the massings' programs of the underground are in
 // `massings/`): the client weaves the underground of the complexes it draws, and walks into it.
-const COMPLEX_FIELDS = ['bricks', 'massings', 'typologies', 'quarters', 'under'];
+// The kinds of unit and the programs of the storeys too (T724, ADR-0386: `units`, `plans`, their programs in `plans/`): the inside of every
+// building is its plan's, so a client that weaves a complex lays its plan out as the server does.
+const COMPLEX_FIELDS = ['bricks', 'massings', 'typologies', 'quarters', 'under', 'units', 'plans'];
 /**
  * What a client reads of the universe's premises of a module of complexes (T754): the shares of the storeys (`storeyShares`, ADR-0365), which
  * the weaving reads (`storeySharesFor`): without them a client's complexes would not be the server's. The other premises are the bounds the
- * Council's proofs measure, and `underPremises`, `units` and `plans` (ADR-0386) are read only by the proofs too: they stay home.
+ * Council's proofs measure, and `underPremises` is read only by the proofs too: they stay home.
  */
 const PREMISE_FIELDS = ['storeyShares'];
-const COMPLEX_PROGRAM = /^modules\/[^/]+\/(?:bricks|massings|under)\/[a-z0-9][a-z0-9-]{0,39}\.xml$/;
+const COMPLEX_PROGRAM = /^modules\/[^/]+\/(?:bricks|massings|under|plans)\/[a-z0-9][a-z0-9-]{0,39}\.xml$/;
 /** What a client reads of a vehicle (T442): what it moves on and how fast; the client stands on its deck, carries it on and makes its menu with it. */
 const VEHICLE_FIELDS = ['medium', 'speed', 'accel', 'turn', 'draught'];
 /** What a client reads of a rung ladder (T610, ADR-0305): how high it reaches; the client finds the face it leans on and makes its menu with it. */

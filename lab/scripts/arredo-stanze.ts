@@ -3,7 +3,7 @@
 // (`furnishComplex` with the entry's interior: the Scenografo's, or the kernel's by function); each room of the record with a function gets
 // the pieces whose foot stands in its bays. Then where the rooms without a piece are lost: the building past the ones furnished, no rule for
 // the function, a rule and no piece kept. The other buildings with an interior of the plans, furnished as `runForm` does: their pieces a room.
-//   npx vite-node lab/scripts/arredo-stanze.ts -- universes/<nome> [--semi 1,2,3] [--solo id,…] [--regole seme] [--case]
+//   npx vite-node lab/scripts/arredo-stanze.ts -- universes/<nome> [--semi 1,2,3] [--solo id,…] [--regole seme] [--case] [--prima]
 // `--regole seme`: the kernel's rules by function (`complexSeedInterior`) in place of the entry's. No calls, writes nothing in the universe.
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -26,6 +26,8 @@ const only = opt('--solo')?.split(',');
 const given = opt('--semi')?.split(',').map(Number);
 const seedRules = opt('--regole') === 'seme';
 const houses = args.includes('--case');
+// T724: `--prima` weaves the complexes as before the plan of their storeys (the wave decides the inside), to compare.
+const beforePlan = args.includes('--prima');
 
 async function readTree(root: string, sub: string, out: Record<string, string>): Promise<void> {
   for (const e of await fs.readdir(path.join(root, sub), { withFileTypes: true }).catch(() => [])) {
@@ -65,6 +67,7 @@ for (const [id, seeds] of worn) {
   for (const seed of given ?? [...seeds]) {
     const q = forms.request(id, seed);
     if (!q?.complex) continue;
+    if (beforePlan) q.complex = { ...q.complex, plan: false };
     const t0 = performance.now();
     const bare = runForm({ ...q, interior: undefined });
     const info = bare.complex as ComplexInfo;

@@ -44,7 +44,8 @@ import { groundOfForm, PERSON_R, walkIn, type Ground } from './forms';
 import { MAX_PLANETS } from './nature';
 import { PIECE_MARK, pieceCode, type UnderPiece } from './undernet';
 import { drain, type Steps } from './steps';
-import { planErrors, type StoreyPlanSpec, type TypologyPlan, type UnitTypeSpec } from './complexplan';
+import { mendWays, planErrors, planLibrary, planOf, type ComplexPlan, type DoorType, type PlanLibrary, type PlanUse, type StoreyPlanSpec, type TypologyPlan, type UnitKind, type UnitTypeSpec } from './complexplan';
+import { dressPlan, planKit } from './planfabric';
 import { UNDER_BASE, UNDER_LAYERS, underCodes, askWithin, exitOpen, fedFloors, joinUnder, ownExits, underNetsOf, preparedUnder, programLetters, readUnder, stackUnder, underCut, underInfo, underMasks, undoJoints, type UnderAsk, type UnderInfo, type UnderMassing } from './complexunder';
 
 // ---------------------------------------------------------------- the format: massings and typologies beside the set (D9)
@@ -1763,8 +1764,10 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
 // tile in a street or a lane, the stitching reaches the open bays of the ground, the proof walks on foot and with a person's body, the colours
 // of the underground counted before the passes, a letter its program leaves undecided the earth; 10 since T683: a cellar grows under all its
 // building (`spreadCellars`); 11 since T721: the buildings too small to live in joined to the one beside, annexes of one bay, terraces
-// (`smallBuildings`); 12 since T710: the bays over a mouth's flights are no open ground for the proof (the seed it keeps may change).
-export const COMPLEX_VERSION = 12;
+// (`smallBuildings`); 12 since T710: the bays over a mouth's flights are no open ground for the proof (the seed it keeps may change); 13 since
+// T724: the inside of every building is its plan's (complexplan.ts), dressed by the set (planfabric.ts): the rooms by their walls, the stair
+// cores with the doors the plan says, no corridor cells; the massing mended where it left rooms with no way in; every bay of every storey proved.
+export const COMPLEX_VERSION = 13;
 
 /** The rooms of an annex (T721): storerooms, on the ground and above. */
 export const ANNEX_ROOMS = { ground: ['storeroom'], upper: ['storeroom'] } as const satisfies { ground: readonly RoomUse[]; upper: readonly RoomUse[] };
@@ -1788,6 +1791,16 @@ export interface ComplexProof {
   onlyWalk: number;
   /** Bays of rooms and corridors of a ground storey nobody reaches (rule 10: every room on the ground is reached from a door). */
   groundOut: string[];
+  /**
+   * Bays of rooms of the storeys above the ground where the body does not arrive (T724): asked of a complex woven on its plan, where every
+   * bay of every unit has its way in (before, a bay sealed on a storey above passed the proof).
+   */
+  storeysOut?: string[];
+  /**
+   * Bays of rooms of any storey where a person of the world (`PERSON_R`) does not stand (T724), on a complex woven on its plan: who lives
+   * there walks home. Measured, not asked of the seed: the wanderer's body is the proof's.
+   */
+  personOut?: string[];
   /**
    * Open bays of the ground (streets, lanes, yards, gardens, porticoes) a person of the world (`PERSON_R`) does not reach on foot from outside
    * (T697, V1 of docs/design/reti-su-piu-blocchi.md): a lane that a cart closes, a yard with no way in.
@@ -1815,6 +1828,12 @@ export interface ComplexInfo {
   buildings: Array<{ typology: string; name: string; use: BuildingUse; storeys: number; box: [number, number, number, number]; annex?: true }>;
   /** The rooms with their function (`fabricRecord`), and the bays with their tags and props, boxes in the complex's voxels. */
   record: FabricRecord;
+  /**
+   * The plan of its storeys (T724, complexplan.ts), when the complex was woven on one: its units, their rooms, the doors with their type,
+   * whose every terrace is. Not saved: made again the same by every kernel, as the record. Absent, the wave decided the inside (a set that
+   * cannot dress a plan).
+   */
+  plan?: PlanInfo;
   /** The proof of the seed it was made at; `problems` if no seed passed (the best one is kept: rule 7, a complex never breaks the place). */
   proof: ComplexProof;
   problems?: string[];
@@ -1851,6 +1870,64 @@ export interface ComplexInfo {
   renounced?: string[];
 }
 
+/** A bay of a complex: its column and its storey. */
+export type BayAt = [number, number, number];
+
+/**
+ * The plan of a complex as its form says it (T724): plain data of `ComplexPlan`, the bays as columns and storeys. A unit: its building, its
+ * storeys, what it is, its kind of unit of the module and what the world calls it (absent where the kernel's rule laid it out), its bays, its
+ * rooms (places in `rooms`), the bay behind its door (the common parts have none). A room: its unit, its function (the plan's, `PLAN_USES`:
+ * the record's rooms say only those the furnishing knows), its bays. A door: the bay it is a door of, its side (0 +x, 1 +y, 2 -x, 3 -y), its
+ * type, the end of the side it stands at beside the landing of a stair. A terrace: `common`, a unit's, nobody's.
+ */
+export interface PlanInfo {
+  units: Array<{ building: number; storey: number; top: number; kind: UnitKind; type?: string; name?: string; bays: BayAt[]; rooms: number[]; entrance?: BayAt }>;
+  rooms: Array<{ unit: number; use: PlanUse; storey: number; bays: BayAt[] }>;
+  doors: Array<{ at: BayAt; d: number; type: DoorType; off?: 'lo' | 'hi'; building: number }>;
+  terraces: Array<{ building: number; layer: number; bays: BayAt[]; owner: 'common' | 'none' | number }>;
+  /** How many storeys and units a program of the library laid out, how many the kernel's rule. */
+  made: { storeys: { program: number; rule: number }; units: { program: number; rule: number } };
+  /** What the massing left with no way in and the kernel mended (`mendWays`): bays lowered to a roof, columns given to the building beside. */
+  mended?: { lowered: number; moved: number };
+  /** What the plan could not do (units nobody reaches, rooms without a door), if anything. */
+  problems?: string[];
+}
+
+/** The plan of a complex as plain data (`PlanInfo`). */
+export function planInfo(plan: ComplexPlan, mended?: { lowered: number; moved: number }): PlanInfo {
+  const plane = plan.X * plan.Y;
+  const pos = (i: number): BayAt => [i % plan.X, Math.floor(i / plan.X) % plan.Y, Math.floor(i / plane)];
+  return {
+    units: plan.units.map((u) => ({ building: u.building, storey: u.storey, top: u.top, kind: u.kind, ...(u.type ? { type: u.type } : {}), ...(u.name ? { name: u.name } : {}), bays: u.bays.map(pos), rooms: [...u.rooms], ...(u.entrance >= 0 ? { entrance: pos(u.entrance) } : {}) })),
+    rooms: plan.rooms.map((r) => ({ unit: r.unit, use: r.use, storey: r.storey, bays: r.bays.map(pos) })),
+    doors: plan.doors.map((d) => ({ at: [...d.at] as BayAt, d: d.d, type: d.type, ...(d.off ? { off: d.off } : {}), building: d.building })),
+    terraces: plan.terraces.map((t) => ({ building: t.building, layer: t.layer, bays: t.bays.map(pos), owner: t.owner })),
+    made: { storeys: { ...plan.made.storeys }, units: { ...plan.made.units } },
+    ...(mended && (mended.lowered || mended.moved) ? { mended: { lowered: mended.lowered, moved: mended.moved } } : {}),
+    ...(plan.problems.length ? { problems: plan.problems.slice(0, 8) } : {}),
+  };
+}
+
+/**
+ * The record of a complex woven on its plan (T724): its rooms are the plan's (the bays of a room open onto each other, a wall or a door
+ * between two rooms), so each takes its unit and its function from the plan: the function where the furnishing knows it (`ROOM_USES`; the
+ * common hall and the gallery are entrances, a passage nobody furnishes), none for what the plan alone says (a garage, the fitting rooms).
+ */
+function withPlan(r: FabricRecord, plan: ComplexPlan): FabricRecord {
+  const plane = plan.X * plan.Y;
+  const known = new Set<string>(ROOM_USES);
+  const rooms = r.rooms.map((room) => {
+    const [x, y, z] = room.bays[0];
+    const k = plan.roomOf[x + y * plan.X + z * plane];
+    const of = k >= 0 ? plan.rooms[k] : undefined;
+    if (!of) return room;
+    const use: RoomUse | undefined = of.use === 'hall' ? 'entrance' : known.has(of.use) ? (of.use as RoomUse) : undefined;
+    const { use: _was, ...rest } = room;
+    return { ...rest, ...(use ? { use } : {}), unit: of.unit };
+  });
+  return { ...r, rooms };
+}
+
 export interface ComplexResult {
   grid: Grid3;
   palette: Record<string, PaletteEntry>;
@@ -1871,7 +1948,7 @@ export interface ComplexResult {
  * street: the world's cellar rule (`groundOfForm` with the base: every floor under the ground reached from the ground storey) and every bay of
  * the underground a body stands in reached by the body.
  */
-export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, grid: Grid3, palette: Record<string, PaletteEntry>, storey: number, under?: { fabric: Fabric; base: number; fed?: Array<[number, number, number]>; mouths?: ReadonlySet<number> }): ComplexProof {
+export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, grid: Grid3, palette: Record<string, PaletteEntry>, storey: number, under?: { fabric: Fabric; base: number; fed?: Array<[number, number, number]>; mouths?: ReadonlySet<number> }, everyStorey = false): ComplexProof {
   const t0 = performance.now();
   const g = { X: grid.X, Y: grid.Y, Z: grid.Z, cells: grid.cells, alphabet: grid.alphabet };
   const base = under?.base ?? 0;
@@ -1898,7 +1975,7 @@ export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, 
   }
   const wanted = wantedBay(m);
   let both = 0, onlyWalk = 0;
-  const onlyGraph: string[] = [], groundOut: string[] = [];
+  const onlyGraph: string[] = [], groundOut: string[] = [], storeysOut: string[] = [];
   for (let i = 0; i < X * Y * Z; i++) {
     const p = f.set.patterns[f.at[i]];
     if (!walkable(p) || !wanted(p, i, X, Y)) continue;
@@ -1908,19 +1985,32 @@ export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, 
     else if (a) onlyGraph.push(`${x},${y},${z} ${p.brick.name}`);
     else if (b) onlyWalk++;
     if (z === 0 && !a && !b && (p.brick.family === 'room' || p.brick.family === 'corridor') && m.building(x, y) >= 0) groundOut.push(`${x},${y},0 ${p.brick.name}`);
+    // On its plan (T724) every bay of a room of every storey is walked: the graph alone is not a body.
+    if (everyStorey && z > 0 && !b && p.brick.family === 'room' && m.building(x, y) >= 0) storeysOut.push(`${x},${y},${z} ${p.brick.name}`);
   }
   // The open bays of the ground with a person's body (T697): from outside, on foot, on the ground storey.
   const person = walkIn(g, palette, BRICK_VPT, base, [], 1, { jumps: false, radius: PERSON_R, ground });
   const byPerson = new Uint8Array(X * Y);
   const BODY = Math.ceil(2 * PERSON_R * BRICK_VPT);
   const feet = new Uint16Array(X * Y);
+  // Storey by storey too (T724): where a person stands in the rooms above the ground.
+  const feetAt = everyStorey ? new Uint16Array(X * Y * Z) : undefined;
   for (const c of person.celle) {
-    if (c.z < base - 3 || c.z >= base + storey - BODY_H) continue;
     const bx = Math.floor(c.x / BAY), by = Math.floor(c.y / BAY);
-    if (bx >= 0 && by >= 0 && bx < X && by < Y) feet[bx + by * X]++;
+    if (bx < 0 || by < 0 || bx >= X || by >= Y) continue;
+    if (feetAt && c.z >= base - 3) feetAt[bx + by * X + Math.min(Z - 1, Math.max(0, Math.floor((c.z - base) / storey))) * X * Y]++;
+    if (c.z < base - 3 || c.z >= base + storey - BODY_H) continue;
+    feet[bx + by * X]++;
   }
   // Reached: a patch a body stands on (its own square); less is the rim of a neighbour's floor.
   for (let i = 0; i < X * Y; i++) byPerson[i] = feet[i] >= BODY * BODY ? 1 : 0;
+  const personOut: string[] = [];
+  if (feetAt)
+    for (let i = 0; i < X * Y * Z; i++) {
+      const p = f.set.patterns[f.at[i]];
+      if (p.brick.family === 'room' && walkable(p) && m.building(i % X, Math.floor(i / X) % Y) >= 0 && feetAt[i] < BODY * BODY) personOut.push(`${i % X},${Math.floor(i / X) % Y},${Math.floor(i / (X * Y))} ${p.brick.name}`);
+    }
+  const above = everyStorey ? { storeysOut, personOut } : {};
   // The bays over the flights of a mouth (T710) are no ground: the joints opened their slab over the stair that comes up (`joinUnder`), a
   // railing round it; they are the stair's, which the walk of the underground proves (`under.missing`).
   const mouths = under?.mouths;
@@ -1929,7 +2019,7 @@ export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, 
     const p = f.set.patterns[f.at[i]];
     if (openGround(p, i, X, Y) && !byPerson[i] && !mouths?.has(i)) openOut.push(`${i % X},${Math.floor(i / X)},0 ${p.brick.name}`);
   }
-  if (!u || !byWalkUnder) return { both, onlyGraph, onlyWalk, groundOut, openOut, ms: performance.now() - t0 };
+  if (!u || !byWalkUnder) return { both, onlyGraph, onlyWalk, groundOut, ...above, openOut, ms: performance.now() - t0 };
   // Every bay of the underground a body stands in, reached from the street (the cellar rule first: without it nobody goes down).
   const missing: string[] = [];
   let down = 0;
@@ -1939,7 +2029,7 @@ export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, 
     if (byWalkUnder[i]) down++;
     else missing.push(`${i % X},${Math.floor(i / X) % Y},${Math.floor(i / (X * Y)) - u.Z} ${p.brick.name}`);
   }
-  return { both, onlyGraph, onlyWalk, groundOut, openOut, under: { both: down, missing, cellar: !!ground.hole }, ms: performance.now() - t0 };
+  return { both, onlyGraph, onlyWalk, groundOut, ...above, openOut, under: { both: down, missing, cellar: !!ground.hole }, ms: performance.now() - t0 };
 }
 
 /**
@@ -1964,6 +2054,8 @@ export interface ComplexOptions {
   under?: boolean;
   explain?: boolean;
   net?: UnderAsk;
+  /** `false`: woven as before the plan (T724), the wave deciding the inside of the buildings: what a measure compares with. */
+  plan?: boolean;
 }
 
 /**
@@ -1986,6 +2078,9 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
   if (xml === undefined) throw new Error(`manca ${mod.dir}${m.program}`);
   if (xml.length > COMPLEX_LIMITS.program) throw new Error(`il programma della massa ${m.name} è troppo lungo`);
   const set = setOf(mod, files);
+  // What the set gives to dress a plan (T724), and the library of the plans of the module: a set that cannot is woven as before.
+  const kit = o.plan === false ? undefined : planKit(set);
+  const lib = kit ? libraryOf(mod, files) : undefined;
   const storey = complexStorey(mod, m);
   // Its underground (T612): the program of the massing and the module's set of it; never on a complex woven bare (the proof of a massing, of a
   // typology: what is under the ground is not theirs), nor where the joined grid would pass the world's largest form.
@@ -2025,36 +2120,50 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       why.push(`seme ${s}: ${(e as Error).message}`);
       continue;
     }
+    // The plan of its storeys (T724): the massing mended so that every room has a way in, then the units, the rooms and the doors of every
+    // storey of every building; what follows is woven on the massing as mended.
+    let plan: ComplexPlan | undefined;
+    let mended: { lowered: number; moved: number } | undefined;
+    if (kit) {
+      const got = mendWays(massing, buildings);
+      ({ massing, buildings } = got);
+      mended = { lowered: got.lowered, moved: got.moved };
+      plan = planOf(massing, buildings, s, lib);
+    }
     ms.massing = performance.now() - ta;
     ta = performance.now();
     // An annex (T721) never has the shop's doors: a storeroom, a shed.
     const view = { X: massing.X, Y: massing.Y, Z: massing.Z, letter: massing.letter, building: massing.building, shops: (b: number) => !buildings[b]?.annex && buildings[b]?.typology.ground === 'shops', allows: allowsOf(buildings) };
     let masks: Masks;
+    // The set the wave runs on: the module's, or on a plan the one that dresses it (the rooms by their walls, the cores with its doors).
+    let woven = set;
     try {
-      masks = cellMasks(set, view);
+      if (kit && plan) ({ set: woven, masks } = dressPlan(kit, view, plan));
+      else masks = cellMasks(set, view);
     } catch (e) {
       why.push(`seme ${s}: ${(e as Error).message}`);
       continue;
     }
     ms.masks = performance.now() - ta;
     ta = performance.now();
-    const w = weave(set, masks, massing.X, massing.Y, massing.Z, s, Math.min(20_000, left()));
+    const w = weave(woven, masks, massing.X, massing.Y, massing.Z, s, Math.min(20_000, left()));
     ms.wave = performance.now() - ta;
     if (!w.at) {
       if (w.why === 'fuori tempo') late = true;
       // The bays that contradict the wave, for who mends the massing (T618): only when asked, the world takes the next seed.
       let said = w.why ?? 'nessun tentativo';
       if (o.explain && w.why === CONTRADICTORY_START) {
-        const found = waveWhy(set, masks, view, { ms: Math.min(WAVE_WHY.ms, Math.max(0, until - performance.now())) });
+        const found = waveWhy(woven, masks, view, { ms: Math.min(WAVE_WHY.ms, Math.max(0, until - performance.now())) });
         if (found) said = `${said}: ${waveWhyText(found)}`;
       }
       why.push(`seme ${s}: l'onda non si chiude (${said})`);
       continue;
     }
     ta = performance.now();
-    const fabric: Fabric = { set, X: massing.X, Y: massing.Y, Z: massing.Z, at: w.at };
-    // The inner walls of the small buildings joined (T721): a passage inside where the set allows it, the room extended.
-    const walls = small.opened.length ? openWalls(fabric, masks, small.opened) : 0;
+    const fabric: Fabric = { set: woven, X: massing.X, Y: massing.Y, Z: massing.Z, at: w.at };
+    // The inner walls of the small buildings joined (T721): a passage inside where the set allows it, the room extended. On a plan the
+    // walls are the plan's: those of them it left open inside a room.
+    const walls = plan ? plannedOpen(plan, small.opened) : small.opened.length ? openWalls(fabric, masks, small.opened) : 0;
     const sources = fabricSources(fabric, massing);
     const wanted = wantedBay(massing);
     // The open bays of the ground too (T697): a yard with no way in gets one, as a room does.
@@ -2091,7 +2200,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       // mouth of the underground opens on (T612): they stay the plain bays the mouth was chosen on.
       const mouths = under ? mouthBays(under.um) : undefined;
       const may = mouths?.size ? (bay: number) => !mouths.has(bay) && (!only || only(bay)) : only;
-      const worn = wearVariants(set, fabric.at, s, quarter?.variants, may);
+      const worn = wearVariants(fabric.set, fabric.at, s, quarter?.variants, may);
       const fab: Fabric = { ...fabric, set: worn.set, at: worn.at };
       const voxels = assemble(fab.set, massing, buildings, fab.at);
       // The colours of the underground before what dresses the complex (T697): the props, the facades and the roofs take what is left.
@@ -2148,7 +2257,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       pause(yield);
       ta = performance.now();
       const fed = joint && under ? fedFloors(under.fabric, under.um) : [];
-      const proof = proveComplex(fab, massing, reached, grid, palette, storey, joint && under ? { fabric: under.fabric, base: UNDER_BASE, fed, mouths: mouthFlights(under.um) } : undefined);
+      const proof = proveComplex(fab, massing, reached, grid, palette, storey, joint && under ? { fabric: under.fabric, base: UNDER_BASE, fed, mouths: mouthFlights(under.um) } : undefined, !!plan);
       // An underground the walk does not reach (or the world's cellar rule refuses) is taken away: the complex as it was woven, never worse.
       // The surface the walk measured with it holds without it: the joints only open what a body crosses (the mouths, the core's flights).
       if (joint && proof.under && (!proof.under.cellar || proof.under.missing.length)) {
@@ -2159,9 +2268,11 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
         grid = stretchVoxels(voxels.grid, storey);
       }
       ms2.proof = performance.now() - ta;
-      const woven = scaledRecord(withDressed(fabricRecord(fab, massing.building, (b) => buildings[b]?.typology.use ?? 'dwelling', (b) => (buildings[b]?.annex ? ANNEX_ROOMS : buildings[b]?.typology.rooms)), fab, props), storey);
+      // The rooms and their functions: the plan's (T724), or what the wave made read by size.
+      const read = plan ? withPlan(fabricRecord(fab, massing.building), plan) : fabricRecord(fab, massing.building, (b) => buildings[b]?.typology.use ?? 'dwelling', (b) => (buildings[b]?.annex ? ANNEX_ROOMS : buildings[b]?.typology.rooms));
+      const made = scaledRecord(withDressed(read, fab, props), storey);
       // What stood on the bays of the mouths went with their slab (T612): the record says what is.
-      const open = joint && mouths?.size ? withoutMouths(woven, mouths, massing.X) : { record: woven, dressed: 0, kept: 0, none: 0 };
+      const open = joint && mouths?.size ? withoutMouths(made, mouths, massing.X) : { record: made, dressed: 0, kept: 0, none: 0 };
       const record = open.record;
       const info: ComplexInfo = {
         setting: mod.setting,
@@ -2174,6 +2285,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
         storey,
         buildings: buildings.map((b) => ({ typology: b.typology.id, name: b.typology.name, use: b.typology.use, storeys: b.storeys, box: [b.box.x0, b.box.y0, b.box.x1, b.box.y1], ...(b.annex ? { annex: true as const } : {}) })),
         record,
+        ...(plan ? { plan: planInfo(plan, mended) } : {}),
         proof,
         ...(joint && under ? { under: underInfo(under.um, joint.manholes, fed) } : {}),
         ...(lost ? { underProblem: lost } : {}),
@@ -2182,7 +2294,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       };
       ms2.total = performance.now() - t0;
       const result: ComplexResult = { grid, palette, info, ms: ms2, facades, roofs, roofKinds: plans.map((p) => p.kind), tries: w.tries, ...(coherence ? { coherence } : {}) };
-      return { result, score: proof.onlyGraph.length + 4 * proof.groundOut.length + (facades.failed + roofs.failed) * 0.5 };
+      return { result, score: proof.onlyGraph.length + 4 * proof.groundOut.length + 4 * (proof.storeysOut?.length ?? 0) + (facades.failed + roofs.failed) * 0.5 };
     };
     let done: { result: ComplexResult; score: number };
     pause(yield);
@@ -2197,7 +2309,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       const openAt = (r: ComplexResult) => (r.info.proof.openOut ?? []).map((t) => t.split(' ')[0].split(',').map(Number));
       const modelBy = (r: ComplexResult) => openAt(r).some(([lx, ly]) => r.info.record.bays.some((b) => b.at[2] === 0 && Math.abs(b.at[0] - lx) <= 1 && Math.abs(b.at[1] - ly) <= 1 && b.props?.some((p) => p.model)));
       if (done.result.info.props?.dressed && (done.score > 0 || modelBy(done.result))) {
-        const lost = [...done.result.info.proof.onlyGraph, ...done.result.info.proof.groundOut].map((t) => t.split(' ')[0].split(',').map(Number)).concat(openAt(done.result));
+        const lost = [...done.result.info.proof.onlyGraph, ...done.result.info.proof.groundOut, ...(done.result.info.proof.storeysOut ?? [])].map((t) => t.split(' ')[0].split(',').map(Number)).concat(openAt(done.result));
         const X = massing.X, Y = massing.Y;
         const far = (bay: number) => {
           const x = bay % X, y = Math.floor(bay / X) % Y;
@@ -2220,7 +2332,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       if (late) result.info.late = true;
       return result;
     }
-    why.push(`seme ${s}: ${[...proof.onlyGraph.map((b) => `solo il grafo ${b}`), ...proof.groundOut.map((b) => `stanza a terra fuori ${b}`), ...(proof.openOut ?? []).map((b) => `vano aperto chiuso ${b}`)].slice(0, 4).join('; ') || 'un passo non è finito'}`);
+    why.push(`seme ${s}: ${[...proof.onlyGraph.map((b) => `solo il grafo ${b}`), ...proof.groundOut.map((b) => `stanza a terra fuori ${b}`), ...(proof.storeysOut ?? []).map((b) => `stanza di un piano fuori ${b}`), ...(proof.openOut ?? []).map((b) => `vano aperto chiuso ${b}`)].slice(0, 4).join('; ') || 'un passo non è finito'}`);
     if (!best || better(done, { result: best, score: bestScore })) (best = result), (bestScore = score);
   }
   if (!best) throw new Error(`nessun seme regge il complesso ${mod.setting}/${m.name} (${tried} da ${seed}${late ? ', fuori tempo' : ''}): ${why.slice(0, 3).join(' | ')}`);
@@ -2232,6 +2344,27 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
 
 /** The milliseconds the underground of a seed may take to weave (its program and its waves): the complex's own steps come first. */
 export const UNDER_TIME = 4_000;
+
+/** The library of the plans of a module (T724), read once by the print of its files, as its set is. */
+const libraryCache = new Map<number, PlanLibrary | null>();
+function libraryOf(mod: ComplexModule, files: Record<string, string>): PlanLibrary | undefined {
+  if (!mod.units?.length) return undefined;
+  const key = hashStr(Object.keys(files).filter((p) => p.endsWith('manifest.json') || p.includes('/plans/')).map((p) => `${p}\n${files[p]}`).join('\n'));
+  let got = libraryCache.get(key);
+  if (got === undefined) {
+    got = planLibrary(mod, files) ?? null;
+    if (libraryCache.size > 8) libraryCache.delete(libraryCache.keys().next().value!);
+    libraryCache.set(key, got);
+  }
+  return got ?? undefined;
+}
+
+/** The inner walls of the small buildings joined (T721, `SmallRun.opened`) that the plan left open inside a room (T724): pairs of sides. */
+function plannedOpen(plan: ComplexPlan, opened: readonly number[]): number {
+  let n = 0;
+  for (const code of opened) if (plan.sides(Math.floor(code / 4))?.[code % 4]?.kind === 'open') n++;
+  return n >> 1;
+}
 
 /** The set of the underground of a module (T612), read once by the print of its files; undefined where it does not read (the complexes go on). */
 const underCache = new Map<number, BrickSet | null>();

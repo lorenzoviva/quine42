@@ -262,6 +262,8 @@ export interface ComplexRequest {
   net?: UnderPiece;
   /** Not a complex but an underpass between two (T635): the network and the bays, woven from the module's set of the underground. */
   underpass?: { net: 'sewer' | 'metro'; bays: number };
+  /** `false`: woven as before the plan of its storeys (T724), what a measure of the laboratory compares with; the world never says it. */
+  plan?: false;
 }
 
 /** How long a model's program may run, unless its entry in the index says otherwise. */
@@ -1167,7 +1169,7 @@ export function formKey(q: FormRequest): string {
     const text = JSON.stringify(Object.entries(q.complex.files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
     // The quarter and the props' models (T595) only where said: the key of every other complex stays what it was.
     const props = q.complex.props && Object.keys(q.complex.props).length ? Object.entries(q.complex.props).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, r]) => `${k}:${hashStr(formKey(r!))}`).join(',') : undefined;
-    const more = [...(q.complex.quarter ? [`quarter:${q.complex.quarter}`] : []), ...(props ? [`props:${props}`] : []), ...(q.complex.net ? [`net:${JSON.stringify(q.complex.net)}`] : []), ...(q.complex.underpass ? [`underpass:${q.complex.underpass.net}:${q.complex.underpass.bays}`] : [])];
+    const more = [...(q.complex.quarter ? [`quarter:${q.complex.quarter}`] : []), ...(props ? [`props:${props}`] : []), ...(q.complex.net ? [`net:${JSON.stringify(q.complex.net)}`] : []), ...(q.complex.underpass ? [`underpass:${q.complex.underpass.net}:${q.complex.underpass.bays}`] : []), ...(q.complex.plan === false ? ['plan:false'] : [])];
     return JSON.stringify(['complex', COMPLEX_VERSION, String(q.seed), q.complex.dir, q.complex.massing, hashStr(text), hashStr(`${text.length}|${text}`), text.length, ...more]) + q.xml;
   }
   const files = q.files && Object.keys(q.files).length ? JSON.stringify(Object.entries(q.files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : '';
@@ -1353,7 +1355,7 @@ function* complexFormSteps(q: FormRequest): Steps<RunForm> {
   }
   const props = complexProps(c.props);
   yield;
-  const r = yield* buildComplexSteps(mod, c.files, c.massing, q.seed, { deadline: Math.min(q.tempo ?? COMPLEX_TIME, COMPLEX_TIME), ...(c.quarter ? { quarter: c.quarter } : {}), ...(props ? { props } : {}), ...(c.net ? { net: c.net } : {}) });
+  const r = yield* buildComplexSteps(mod, c.files, c.massing, q.seed, { deadline: Math.min(q.tempo ?? COMPLEX_TIME, COMPLEX_TIME), ...(c.quarter ? { quarter: c.quarter } : {}), ...(props ? { props } : {}), ...(c.net ? { net: c.net } : {}), ...(c.plan === false ? { plan: false } : {}) });
   const out = { model: stubOf(), finished: !r.info.late, grid: { X: r.grid.X, Y: r.grid.Y, Z: r.grid.Z, cells: r.grid.cells, alphabet: r.grid.alphabet } as VoxelGrid, palette: r.palette, actions: [], animations: [], complex: r.info };
   yield;
   const furnished = q.interior ? yield* furnishComplexSteps(q.interior, out, q.vpt, r.info) : undefined;

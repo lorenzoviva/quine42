@@ -476,6 +476,8 @@ function cutCell(b: BrickVoxels, cx: number, cy: number, cz: number): BrickVoxel
 }
 
 const same = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i]);
+/** A face as a key: two faces with the same key meet the same faces. */
+export const faceKey = (f: Face): string => keyOf(f);
 const keyOf = (f: Face) => (f.k === 'P' ? `P${f.h}${f.io}${f.u0}-${f.u1}` : f.k === 'D' ? `D${f.h}${f.u0}-${f.u1}` : f.k === 'L' ? `L${f.label}` : f.k);
 
 /** The set as the solver reads it: patterns, weights, the propagator; and what the checks found. */
@@ -494,22 +496,13 @@ export interface BrickSet {
   variants: Map<string, Brick[]>;
 }
 
-/** The patterns of a set, its propagator (`src/mj/wfc.ts`'s), and the checks of the faces (study § 4.3, points 1-3). */
-export function brickSet(spec: BrickSetSpec, all: readonly Brick[]): BrickSet {
+/**
+ * The patterns of bricks (T724: what `brickSet` makes of every brick, and what dresses a plan makes of the bricks it composes): every bay of
+ * every brick in each of its symmetries that differs, with its faces read from the voxels; `faces` takes those of the bricks as written.
+ * Their `index` counts from `from`.
+ */
+export function patternsOf(spec: BrickSetSpec, bricks: readonly Brick[], from = 0, faces?: BrickSet['faces']): Pattern[] {
   const patterns: Pattern[] = [];
-  const faces: BrickSet['faces'] = [];
-  const problems: string[] = [];
-  // The variants (T595) are no patterns of the wave: a bay woven with their brick wears them after it.
-  const bricks = all.filter((b) => b.variantOf === undefined);
-  const variants = new Map<string, Brick[]>();
-  for (const v of all) {
-    if (v.variantOf === undefined) continue;
-    const base = bricks.find((b) => b.name === v.variantOf);
-    if (!base) continue;
-    const bad = variantProblems(base, v);
-    if (bad.length) problems.push(...bad);
-    else variants.set(base.name, [...(variants.get(base.name) ?? []), v]);
-  }
   for (const m of bricks) {
     const whole = m.voxels;
     const [sx, sy, sz] = m.size;
@@ -537,11 +530,38 @@ export function brickSet(spec: BrickSetSpec, all: readonly Brick[]): BrickSet {
             const shaft = (top: boolean): Face | undefined => ((top ? m.shaft?.top : m.shaft?.bottom) ? { k: 'L', label: `shaft:${spec.setting}:${half}#${t}` } : undefined);
             f.push(inside(cx, cy, cz + 1) ? { k: 'L', label: label(cx, cy, cz + 1) } : (shaft(true) ?? (m.covered ? { k: 'needs' } : { k: 'open' })));
             f.push(inside(cx, cy, cz - 1) ? { k: 'L', label: label(cx, cy, cz - 1) } : (shaft(false) ?? bottomFace(block)));
-            if (t === 0) faces.push({ brick: m.name, cell: orig, faces: f.map(faceText) });
-            patterns.push({ index: patterns.length, brick: m, t, cell: [cx, cy, cz], orig, faces: f, weight: m.weight, voxels: block });
+            if (t === 0) faces?.push({ brick: m.name, cell: orig, faces: f.map(faceText) });
+            patterns.push({ index: from + patterns.length, brick: m, t, cell: [cx, cy, cz], orig, faces: f, weight: m.weight, voxels: block });
           }
     }
   }
+  return patterns;
+}
+
+/** The patterns of a set, its propagator (`src/mj/wfc.ts`'s), and the checks of the faces (study § 4.3, points 1-3). */
+export function brickSet(spec: BrickSetSpec, all: readonly Brick[]): BrickSet {
+  const faces: BrickSet['faces'] = [];
+  const problems: string[] = [];
+  // The variants (T595) are no patterns of the wave: a bay woven with their brick wears them after it.
+  const bricks = all.filter((b) => b.variantOf === undefined);
+  const variants = new Map<string, Brick[]>();
+  for (const v of all) {
+    if (v.variantOf === undefined) continue;
+    const base = bricks.find((b) => b.name === v.variantOf);
+    if (!base) continue;
+    const bad = variantProblems(base, v);
+    if (bad.length) problems.push(...bad);
+    else variants.set(base.name, [...(variants.get(base.name) ?? []), v]);
+  }
+  return setOfPatterns(spec, bricks, patternsOf(spec, bricks, 0, faces), variants, faces, problems);
+}
+
+/**
+ * A set from its patterns (T724): the propagator of the wave among them (which faces meet, what stacks on what) and the checks of the faces.
+ * `brickSet` makes it of the patterns of all its bricks; what dresses a plan (planfabric.ts) of the set's own patterns it keeps and of those
+ * it composes, each `index` its place in the list, without the checks (`check` false: they are of a set as its module writes it).
+ */
+export function setOfPatterns(spec: BrickSetSpec, bricks: readonly Brick[], patterns: Pattern[], variants: Map<string, Brick[]> = new Map(), faces: BrickSet['faces'] = [], problems: string[] = [], check = true): BrickSet {
   const P = patterns.length;
   const propagator: number[][][] = [0, 1, 2, 3, 4, 5].map(() => Array.from({ length: P }, () => [] as number[]));
   const groups = (key: (p: Pattern) => string) => {
@@ -578,6 +598,9 @@ export function brickSet(spec: BrickSetSpec, all: readonly Brick[]): BrickSet {
   // Over the top layer of an underground is the surface, woven apart and joined by the kernel (T612): a stair of the underground whose shaft
   // goes on up needs no brick of its own set over it (T614: aurora's cellar stair, with no metro to pass a layer, has none).
   const under = layerOf(spec) === 'under';
+  const byBrick = new Map<string, Pattern[]>();
+  for (const p of patterns) byBrick.set(p.brick.name, [...(byBrick.get(p.brick.name) ?? []), p]);
+  if (!check) return { spec, alphabet: alphabetOf(spec), bricks: [...bricks], patterns, weights: patterns.map((p) => p.weight), propagator, faces, problems, byBrick, variants };
   for (const p of patterns)
     for (let d = 0; d < 6; d++) if (!propagator[d][p.index].length && !(under && d === 4 && p.brick.shaft?.top)) problems.push(`${p.brick.name} ${p.orig} simmetria ${p.t}: nessun vicino in direzione ${d}`);
   const closes = (q: Pattern, d: number) => [0, 1, 2, 3].every((e) => e === d || ['A', 'W', 'R'].includes(q.faces[e].k));
@@ -603,8 +626,6 @@ export function brickSet(spec: BrickSetSpec, all: readonly Brick[]): BrickSet {
     for (const c of [...(b.walk ?? []).flat(), ...(b.void ?? []), ...Object.keys(b.roles).filter((k) => k !== '*')]) if (!within(c)) problems.push(`${b.name}: il vano ${c} non è del tassello`);
     for (const p of b.props ?? []) if (!propBox(spec, b.voxels, p.letters)) problems.push(`${b.name}: il prop ${p.kind} (${p.letters}) non è nei voxel`);
   }
-  const byBrick = new Map<string, Pattern[]>();
-  for (const p of patterns) byBrick.set(p.brick.name, [...(byBrick.get(p.brick.name) ?? []), p]);
   return { spec, alphabet: alphabetOf(spec), bricks: [...bricks], patterns, weights: patterns.map((p) => p.weight), propagator, faces, problems, byBrick, variants };
 }
 

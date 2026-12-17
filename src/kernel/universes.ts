@@ -215,10 +215,41 @@ function mergeKeyed(mine: string, seed: string, aged = true): string | undefined
         changed = true;
       }
     }
+    if (mergePlans(m, s)) changed = true;
     return changed ? JSON.stringify(m, null, 2) + '\n' : mine;
   } catch {
     return undefined;
   }
+}
+
+/**
+ * The plans of the storeys of a module of complexes the universe rewrote (T724, ADR-0386: a massing of its Architect, a quarter of its
+ * Cartographer are in its manifest): the seed's kinds of unit (`units`, by id) and programs of the storeys (`plans`, by name) it lacks,
+ * and for every typology it has of the seed's ids that says no programs of its storeys (`plan`) the seed's. Never replacing what it has: a
+ * kind of unit, a program, a typology's choice of its own stay. Their files (`plans/`) come as every new file of the seed. Whether it changed.
+ */
+function mergePlans(m: Record<string, unknown>, s: Record<string, unknown>): boolean {
+  const isList = (v: unknown): v is Array<Record<string, unknown>> => Array.isArray(v) && v.every((e) => !!e && typeof e === 'object' && !Array.isArray(e));
+  if (!m.bricks || !s.bricks || !isList(m.typologies) || !isList(s.typologies) || !isList(s.units)) return false;
+  let changed = false;
+  for (const [field, key] of [['units', 'id'], ['plans', 'name']] as const) {
+    const from = s[field];
+    if (!isList(from)) continue;
+    if (m[field] !== undefined && !isList(m[field])) continue;
+    const own = (m[field] ?? []) as Array<Record<string, unknown>>;
+    const have = new Set(own.map((e) => e[key]));
+    const more = from.filter((e) => !have.has(e[key]));
+    if (!more.length) continue;
+    m[field] = [...own, ...more];
+    changed = true;
+  }
+  const said = new Map(s.typologies.filter((t) => t.plan !== undefined).map((t) => [t.id, t.plan]));
+  for (const t of m.typologies) {
+    if (t.plan !== undefined || !said.has(t.id)) continue;
+    t.plan = said.get(t.id);
+    changed = true;
+  }
+  return changed;
 }
 
 function upgradeModels(mine: string | undefined, seed: string | undefined): string | undefined {
