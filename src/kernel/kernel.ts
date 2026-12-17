@@ -5929,7 +5929,7 @@ export class Kernel {
   }
 
   /**
-   * A kind of furniture the rooms of the world need and the library lacks (T711, ADR-0388): the Forge makes the piece from the kind's request,
+   * A kind of furniture the rooms of the world need and the library lacks (T711, ADR-0389): the Forge makes the piece from the kind's request,
    * in the world's age (the Narrator), a piece of furniture for the rooms (class `furniture`, role `furniture`, no rule of appearance in the
    * places), and the Sculptor its model at once (the Mobiliere): the kernel's rules by function and the completion of the Scenografo's put it
    * in the rooms as soon as the library has it. Within the Forge's cap of the session; true only if a piece of furniture entered the library.

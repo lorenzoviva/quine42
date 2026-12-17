@@ -253,7 +253,7 @@ export function complexSeedInterior(catalogue: readonly CataloguedPiece[]): Inte
 export const COMPLEX_SEED_AUTHOR = 'kernel';
 
 /**
- * The Scenografo's rules of a complex completed with what a function must have (T711, ADR-0388): a rule of a room's function (`use`, never the
+ * The Scenografo's rules of a complex completed with what a function must have (T711, ADR-0389): a rule of a room's function (`use`, never the
  * cellar) that names no piece of a kind `ESSENTIAL_FURNITURE` says for it (the table and the chair of a kitchen and of a living room, the bed of a
  * bedroom) takes the library's first of that kind, after its own, within `INTERIOR_LIMITS.furniture`, and its count grows by one for each.
  * The Scenografo chose among what the library had then: what the library has since (the director's `furniture`) enters without asking it

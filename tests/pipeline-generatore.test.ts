@@ -541,7 +541,7 @@ describe('le riparazioni dal generatore: argomenti a elenco, libreria/oggetti, s
       'neapolis:rigenera-libreria-voci-sole',
       'astra:rigenera-libreria-voci-sole',
       'thalassa:rigenera-libreria-voci-sole',
-      // (T711, ADR-0388) 6× i mobili che le stanze chiedono per funzione e la libreria non ha: --generi furniture --giro mobili.
+      // (T711, ADR-0389) 6× i mobili che le stanze chiedono per funzione e la libreria non ha: --generi furniture --giro mobili.
       'neapolis:rigenera-libreria-mobili',
       'aurora:rigenera-libreria-mobili',
       'orichalcum:rigenera-libreria-mobili',

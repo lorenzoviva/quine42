@@ -1,4 +1,4 @@
-// The furniture of the rooms by their function (T711, ADR-0388): what a kitchen, a living room, a bedroom… need, as words of the pieces' ids
+// The furniture of the rooms by their function (T711, ADR-0389): what a kitchen, a living room, a bedroom… need, as words of the pieces' ids
 // and names (the seed's English and the Italian of today's universes), and which of them a library lacks. After T682 (ADR-0362) every room of a
 // complex is furnished by its function, but only with what the library has: neapolis had no table and no chair, so its kitchens had a stove
 // and a cupboard and its living rooms a bench of the street. Nothing added furniture to a library after its Genesis (`--rigenera modelli`

@@ -1,4 +1,4 @@
-# ADR-0388 — I mobili che mancano alla libreria: un genere del direttore, e le stanze che li prendono appena ci sono
+# ADR-0389 — I mobili che mancano alla libreria: un genere del direttore, e le stanze che li prendono appena ci sono
 
 Data: 2026-12-17 · Stato: accettato (task T711 del backlog) · Completa: ADR-0342 (la libreria e il compositore), ADR-0350 (l'arricchimento
 della libreria), ADR-0354 (il giro della libreria), ADR-0362 (le stanze dei complessi arredate tutte), ADR-0364 (il genere `rides`)
