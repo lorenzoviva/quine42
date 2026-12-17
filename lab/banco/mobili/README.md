@@ -2,7 +2,7 @@
 
 ## Le librerie delle sei copie della run 4 (prima)
 
-`npx vite-node lab/scripts/mobili-mancanti.ts -- <le sei copie di beta-run-4> --case`, kernel 0.14.10, senza chiamate:
+`npx vite-node lab/scripts/mobili-mancanti.ts -- <le sei copie di beta-run-4> --case`, kernel 0.14.11, senza chiamate:
 
 | universo | complessi | mobili offerti | cose che vuole | mancano |
 |---|---|---|---|---|
@@ -32,7 +32,7 @@ generica dello Scenografo nelle cucine dei lotti (prima nel lotto del centro la 
 
 ## Nel browser
 
-Preview della build 0.14.10, offline, da soli, il lotto del centro in (-27, 27):
+Preview della build 0.14.11, offline, da soli, il lotto del centro in (-27, 27):
 
 - `prima-cucina-lotto-centro.jpg`: la cucina con credenze, letti e armadi, nessun tavolo;
 - `poi-cucina-lotto-centro.jpg`: forno, credenze, «Tavolo» e «Sedia» (i nomi da `furnitureAt`), niente letti;
