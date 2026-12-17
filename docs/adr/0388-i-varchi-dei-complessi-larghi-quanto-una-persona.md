@@ -35,7 +35,7 @@ uno per uno (`lab/scripts/vani-chiusi.ts`, le colonne di voxel e la mappa dei pi
    all'apertura (`upgradeFromSeed`, l'impronta in `seed.json`): in `neapolis` e in `orichalcum`, sia le copie della run 4 sia quelli
    dell'autore, i 46 programmi arrivano così, senza un commit a mano (che, senza riscrivere `seed.json`, li farebbe sembrare cambiati
    dall'universo e fermerebbe gli aggiornamenti dopo). Il commit lo fa il mondo alla prima apertura («aggiornamento dal kernel: seme»).
-4. `COMPLEX_VERSION` 12 (il collaudo può tenere un altro seme), kernel 0.14.9: il contratto non cambia.
+4. `COMPLEX_VERSION` 12 (il collaudo può tenere un altro seme), kernel 0.14.10 (0.14.9 l'ha preso ADR-0387, T755): il contratto non cambia.
 
 ## Conseguenze
 
