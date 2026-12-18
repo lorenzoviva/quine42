@@ -28,6 +28,16 @@ run 4 (`neapolis`, `orichalcum`, `sidera`, `aurora`, `thalassa`, `astra`, clonat
 > della massa (`mendWays`: una parte alta oltre le rampe scende a tetto), non una riscrittura dei programmi del seme, e non tocca ancora il
 > tessuto; una parte alta troppo piccola è un ripostiglio dell'edificio (le abitazioni su due piani restano a C2).
 >
+> La tappa **C2** (il set veste la planimetria) è fatta con `T724` ([ADR-0391](../adr/0391-il-set-veste-la-planimetria.md), i dettagli in
+> [`strutture-modulari.md`](../architettura/strutture-modulari.md), le misure in [`lab/catena/misure/vesti.txt`](../../lab/catena/misure/vesti.txt)).
+> Rispetto a ciò che questo studio e quello di T680 proponevano (§ 4, § 7.4 qui; § 5 lì): le stanze a pareti le compone il kernel da **tre
+> tasselli del set trovati dalle facce** (il pavimento, il muro cieco, il muro con la porta), non da tre «pareti» dette a parte; del nucleo
+> il kernel compone anche la porta davanti **murata**, e allunga il pianerottolo sotto le porte dei fianchi perché una persona lo attraversi
+> (le porte sono larghe 14 voxel dal T710, il pianerottolo ne è profondo 12); le porte fra due stanze stanno **al capo del lato** (in mezzo
+> un vano di due caselle per due non tiene un mobile); una scala esterna senza porta in cima non c'è; il rientro sicuro non guarda una
+> revisione del luogo ma solo se il corpo è libero dov'era, e le persone non ne hanno bisogno (si posano a ogni caricamento sui pavimenti
+> di oggi). Non fatto: le abitazioni che prendono i vani sopra con la scala interna o col soppalco (restano le case intere).
+>
 > La tappa **C7** (il grafo, i confini e la primitiva di rete, puro) è fatta con `T729`
 > ([ADR-0390](../adr/0390-le-reti-del-mondo-sui-confini.md), i dettagli in [`reti-del-mondo.md`](../architettura/reti-del-mondo.md), le
 > carte e le misure in [`lab/reti/`](../../lab/reti/README.md)). Rispetto a ciò che questo studio e quello di T679 proponevano (§ 6 qui,

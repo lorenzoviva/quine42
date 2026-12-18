@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
-import { BAY, BRICK_VPT, STOREY, brickSet, patternsOf, setOfPatterns, sideFace, type Brick, type Face } from '../src/kernel/bricks';
+import { BAY, BRICK_VPT, STOREY, brickSet, patternsOf, setOfPatterns, type Brick, type Face } from '../src/kernel/bricks';
 import { walkBrick } from '../src/kernel/brickproof';
 import { ROOM_USES } from '../src/kernel/brickfabric';
 import { COMPLEX_VERSION, buildComplex, complexModules, complexSet, moduleFiles, type ComplexModule, type ComplexResult } from '../src/kernel/complex';
@@ -425,7 +425,7 @@ describe('il rientro sicuro (safereturn.ts)', () => {
     expect([inRight.how, inRight.at.x >= 4]).toEqual(['near', true]);
     // No free floor within reach: the first fallback where the body is free, in their order.
     const walled = world(['#########', '#########', '#########']);
-    const open = { free: (x: number, y: number) => x > 100, floorAt: () => 0 };
+    const open = { free: (x: number) => x > 100, floorAt: () => 0 };
     expect(safeReturn(walled, { x: 4.5, y: 1.5 }, { fallbacks: [{ x: 7, y: 1 }] }).how).toBe('nowhere');
     expect(safeReturn(open, { x: 4.5, y: 1.5 }, { fallbacks: [{ x: 50, y: 0 }, { x: 150, y: 0 }, { x: 200, y: 0 }] })).toEqual({ at: { x: 150, y: 0, z: 0 }, how: 'fallback' });
     // A body with no finite place is left as it is (rule 7).

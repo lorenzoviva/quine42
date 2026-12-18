@@ -1674,10 +1674,31 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Massa riparata
 - **Inglese**: `mendWays`, `Mended`
-- **Definizione**: la massa di un complesso come la legge la planimetria, con una via per ogni stanza: una parte di un piano alto che nessuna porta della scala raggiunge (sta oltre le rampe) scende a tetto col tetto che aveva; una parte a terra chiusa fra altri edifici passa all'edificio che incontra di più. I complessi si tessono ancora sulla massa com'era: la applica al tessuto chi veste la planimetria.
+- **Definizione**: la massa di un complesso come la legge la planimetria, con una via per ogni stanza: una parte di un piano alto che nessuna porta della scala raggiunge (sta oltre le rampe) scende a tetto col tetto che aveva; una parte a terra chiusa fra altri edifici passa all'edificio che incontra di più. Dal kernel 0.14.13 (ADR-0391) i complessi si tessono su questa massa: ciò che è sceso è un tetto o un terrazzo anche nei voxel.
 - **Dove vive**: `src/kernel/complexplan.ts`
 - **Da non usare**: «massa corretta», «massa ricucita» (la ricucitura è dell'onda)
 - **Fermo**: nessuno.
+
+### Stanza a pareti
+- **Inglese**: `planKit`, `PlanKit`, `roomPattern`, `roomVoxels`, `sidesKey`, `dressPlan`
+- **Definizione**: un vano di stanza detto dai suoi quattro lati (aperto dentro una stanza, muro, porta in mezzo al lato o a un suo capo), che il kernel compone dai tasselli del set per vestire una planimetria: il pavimento del set e su ogni lato il suo muro cieco o il suo muro con la porta, letti come strisce di voxel dai tre tasselli di stanza di un vano che il set ha (trovati dalle facce, mai dal nome). Un set dice tre stanze, non le decine che una planimetria può chiedere; i corridoi a celle non servono più. Il set di un complesso sono i motivi che l'onda decide ancora, le stanze a pareti e i nuclei che la sua planimetria chiede.
+- **Dove vive**: `src/kernel/planfabric.ts`, `src/kernel/brickfabric.ts` (`cellMasks` con `MaskPlan`), `lab/scripts/catena-vesti.ts`
+- **Da non usare**: «stanza composta» per il tassello del set, «cella» (era il vano di un corridoio di prima), «parete» per il lato (è `side`)
+- **Fermo**: nessuno (si compone a ogni forma: i voxel di un complesso cambiano con `COMPLEX_VERSION`).
+
+### Porte del nucleo
+- **Inglese**: `coreVariant`, `CORE_DOORS`, `downTwin`
+- **Definizione**: le porte del pianerottolo di un segmento della tromba delle scale come le dice la planimetria: quella davanti (del set) o murata, e una su ogni fianco, al capo del lato dove sta il pianerottolo. Il kernel le compone dal segmento del set (otto configurazioni), col pianerottolo profondo quanto la porta sotto le porte dei fianchi; sotto terra scende il segmento con le porte del pian terreno.
+- **Dove vive**: `src/kernel/planfabric.ts`, `src/kernel/complexunder.ts` (`coresOf`)
+- **Da non usare**: «variante del nucleo» accanto alle varianti dei vani (`variantOf`, che veste solo l'aspetto)
+- **Fermo**: nessuno.
+
+### Rientro sicuro
+- **Inglese**: `safeReturn`, `nearestFree`, `SafeWorld`, `SAFE_RETURN`, `Kernel.safeReturnWanderer`
+- **Definizione**: riportare un corpo sul libero più vicino quando il posto dov'era è cambiato mentre era via (un complesso rifatto sulla planimetria ha un muro lì): resta dov'è se è libero; se no va sul posto libero più vicino del suo piano; un viandante, se vicino non ce n'è, sulla casella più vicina della rete del suo luogo, poi dei luoghi accanto, l'origine in fondo. Vale per i viandanti, per le cose spostate da un viandante e per quelle posate sui mobili; le persone si posano a ogni caricamento sui pavimenti di oggi.
+- **Dove vive**: `src/kernel/safereturn.ts`, `src/kernel/kernel.ts` (`safeReturnWanderer`, `safeReturnThings`, `safeReturnIn`, `safeReturnAround`)
+- **Da non usare**: «rientro» da solo (è `inset`, l'aspetto della cima di un terreno), «teletrasporto», «respawn»
+- **Fermo**: nessuno (non scrive niente di suo: la posizione salvata è quella di sempre).
 
 ### Ambientazione del mondo
 - **Inglese**: `setting`, `setSetting`, `settingFor0_13`, `isSettingName`, `THEME_SETTINGS`

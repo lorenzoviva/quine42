@@ -615,7 +615,11 @@ export function* furnishWithRulesSteps(plan: InteriorPlan, rules: readonly Inter
   // The rooms a rule furnishes, with what each asks; then their pieces round by round (T682): first the rule's count in every room, then
   // the rounds a room with a function adds as it grows (`USE_ROUND`), so the rooms of the upper storeys have theirs before the caps of a
   // building are reached by the large rooms below. A room without a function has one round: its pieces in the order of before.
-  const jobs: Array<{ room: InteriorRoom; rule: InteriorRule; list: string[]; distinct: string[]; count: number; inRoom: Set<number>; box: [number, number, number, number] }> = [];
+  // A room with a function, and a cellar, take a piece a round (T724): on its plan a building of a complex has a room for every bay or
+  // two, and with the rule's count a round the caps of a building were reached by the rooms of its first storeys before those above had
+  // their first piece (a tower's top storeys stayed bare). One a round, every room has its bed before any has its wardrobe. A cellar's
+  // pieces come in the order of before (it is the last room of its building); a room without a function has its count in one round.
+  const jobs: Array<{ room: InteriorRoom; rule: InteriorRule; list: string[]; distinct: string[]; count: number; stride: number; inRoom: Set<number>; box: [number, number, number, number] }> = [];
   for (const room of interiorRooms(plan, undefined, stratum, of)) {
     const rule = ruleFor(rules, room);
     if (!rule) continue;
@@ -635,18 +639,18 @@ export function* furnishWithRulesSteps(plan: InteriorPlan, rules: readonly Inter
     const round = room.kind === 'cellar' ? CELLAR_ROUND : room.use ? USE_ROUND : undefined;
     const distinct = round ? [...new Set(list)] : [];
     const count = round ? rule.count * Math.max(1, Math.min(round.most, Math.round(room.tiles / round.tiles))) : rule.count;
-    jobs.push({ room, rule, list, distinct, count, inRoom: new Set(room.cells), box: [bx0, by0, bx1, by1] });
+    jobs.push({ room, rule, list, distinct, count, stride: round ? 1 : rule.count, inRoom: new Set(room.cells), box: [bx0, by0, bx1, by1] });
   }
-  const rounds = Math.max(0, ...jobs.map((j) => Math.ceil(j.count / j.rule.count)));
+  const rounds = Math.max(0, ...jobs.map((j) => Math.ceil(j.count / j.stride)));
   rounds: for (let round = 0; round < rounds; round++)
-  for (const { room, rule, list, distinct, count, inRoom, box } of jobs) {
+  for (const { room, list, distinct, count, stride, inRoom, box } of jobs) {
     if (tried >= FURNISH_CAPS.pieces || walks >= FURNISH_CAPS.guard) break rounds;
     const p: StoreyPlan = plan.storeys[room.at];
     const animals = p === plan.ground ? plan.animals : undefined;
     const all = room.cells.length;
     const [bx0, by0, bx1, by1] = box;
     const ceiling = ceilingOf(p);
-    for (let k = round * rule.count; k < Math.min(count, (round + 1) * rule.count) && tried < FURNISH_CAPS.pieces && walks < FURNISH_CAPS.guard; k++) {
+    for (let k = round * stride; k < Math.min(count, (round + 1) * stride) && tried < FURNISH_CAPS.pieces && walks < FURNISH_CAPS.guard; k++) {
       tried++;
       // The draws in the order of before (T410): the piece, then its turn.
       const drawn = list[rng.int(list.length)];

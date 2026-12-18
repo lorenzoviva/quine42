@@ -21,3 +21,17 @@
   Il master porta sempre la runa `concilio` (`COUNCIL_RUNE`, `councilStock`): pronunciata o incisa lo porta nella Sala del Concilio
   senza consumarsi, e `core.carpet` non lo tiene (`offCarpet`) finché non rientra nel cerchio. `R`: il rollback del repository è del
   master (ogni runa incisa torna a chi l'ha scritta); un giocatore riprende solo le sue rune (`takeBackRunes`).
+- **Il rientro sicuro** (ADR-0391, T724; lo studio [`catena-delle-scale.md`](../design/catena-delle-scale.md) § 7.4): la posizione salvata di un
+  viandante si ripristina com'è, e un luogo può essere cambiato mentre era via (un complesso rifatto sulla sua planimetria ha i muri
+  altrove). `src/kernel/safereturn.ts` è la primitiva, pura: un corpo che non è libero dov'è va sul posto libero più vicino **del suo piano**
+  (un pavimento entro `SAFE_RETURN.storey` dai piedi), a cerchi di un ottavo di casella fino a 4 caselle, nelle regioni date in ordine; poi
+  sul primo dei ripieghi dove è libero; se no resta (chi è dentro qualcosa può sempre camminarne fuori, come prima). Nel kernel
+  `Kernel.safeReturnWanderer(id)` lo chiede per un viandante con `bodyFree` e `floorAt`: i ripieghi sono le caselle della **rete del suo
+  luogo** (`Network.reach`, regola 10) dalla più vicina, poi quelle dei luoghi accanto, l'origine in fondo; il carpet lo porta lì e il suo
+  client riparte da lì (`wanderer:pushed`). Si chiede quando il luogo dov'è diventa pianificato (`safeReturnIn`) e quando la forma di una
+  struttura attorno a lui è pronta (`safeReturnAround`, da `formReady`): mai su uno specchio (decide il mondo), mai per chi è portato, a
+  bordo di un veicolo, in arrampicata o sott'acqua, mai in un luogo non ancora pianificato. Con la forma di una struttura tornano anche le
+  **cose** dentro il suo riquadro (`safeReturnThings`): ciò che un viandante ha spostato e posato (`moved`) esce da un muro sul pavimento
+  libero più vicino del suo vano e poi dei vani accanto; ciò che stava su un mobile che non c'è più (`placed`) scende sul pavimento
+  dov'era. Le persone di un luogo si posano a ogni caricamento sui pavimenti della forma di oggi (`placeInside`). I test:
+  `tests/vesti-planimetria.test.ts`.

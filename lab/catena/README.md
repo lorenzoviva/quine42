@@ -42,6 +42,13 @@ modello chiamato, niente scritto negli universi.
     distributori, `T` la sala di un locale, `R` la camera in affitto, `h` l'androne o il ballatoio, `G` la rimessa; `#` il pianerottolo,
     `=` le rampe), le porte per tipo, i terrazzi, la regola 10.
 
+- **`lab/scripts/catena-vesti.ts`** (T724, ADR-0391): i complessi del seme **tessuti sulle loro planimetrie** come li tesse il gioco
+  (`buildComplex`: la massa riparata, la planimetria, il set che la veste di `src/kernel/planfabric.ts`, l'onda, i passi, il collaudo su ogni
+  piano). Per ogni massa: quanti reggono al seme chiesto, ciò che trova il collaudo (i vani di stanza dove il corpo non arriva a terra e ai
+  piani, i vani che solo il grafo raggiunge, i vani aperti e le stanze dove una persona del mondo non arriva), le celle di corridoio, le
+  unità e le abitazioni con le loro stanze, le porte per tipo, il tempo; `--prima` gli stessi complessi come prima della planimetria
+  (l'onda decide il dentro), `--senza-sottosuolo` senza le cantine e le reti.
+
 ## Come rifare le misure
 
 Gli universi sono **copie** di quelli della run 4 (`.claude/worktrees/beta-run-4/universes/`), clonate nel worktree (`universes/` è fuori da git):
@@ -56,6 +63,8 @@ npx vite-node lab/scripts/catena-unita.ts -- --semi 24 --json lab/catena/misure/
 npx vite-node lab/scripts/catena-unita.ts -- --tessuti 3 --foto --json lab/catena/misure/unita-tessuti.json
 npx vite-node lab/scripts/catena-piani.ts -- --semi 24 --json lab/catena/misure/piani.json > lab/catena/misure/piani.txt
 npx vite-node lab/scripts/catena-piani.ts -- --semi 24 --senza-programmi --json lab/catena/misure/piani-regola.json > lab/catena/misure/piani-regola.txt
+npx vite-node lab/scripts/catena-vesti.ts -- --semi 8 --blocchi 3 --json lab/catena/misure/vesti.json > lab/catena/misure/vesti.txt
+npx vite-node lab/scripts/catena-vesti.ts -- --semi 8 --blocchi 3 --prima --json lab/catena/misure/vesti-prima.json > lab/catena/misure/vesti-prima.txt
 ```
 
 `--bordi` prende tre minuti a universo; `--masse` e `--tessuti` tessono complessi (un blocco 5-11 s). `astra` (il vuoto) non è misurato in

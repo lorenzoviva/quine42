@@ -105,8 +105,8 @@
   modello (`buildingForm`: un complesso, o la classe `structure`/`building`). I test: `tests/taglio-complessi.test.ts`.
 - **Ai client** (`src/session/files.ts`): `bricks`, `massings`, `typologies` del manifest e i programmi `bricks/`, `massings/` di un modulo col set
   (`COMPLEX_FIELDS`, `COMPLEX_PROGRAM`); delle premesse del modulo solo le quote dei piani (`PREMISE_FIELDS`, T754: la tessitura le legge, e senza un
-  client disegnerebbe complessi diversi dal server), le altre, `underPremises`, `units` e `plans` restano a casa, lette solo dalle prove (quando la
-  tessitura leggerà la planimetria, C2, i campi che legge andranno nominati). I test: `tests/complex.test.ts`, `tests/complessi-client.test.ts`.
+  client disegnerebbe complessi diversi dal server), le altre e `underPremises` restano a casa, lette solo dalle prove; dal T724 (ADR-0391)
+  escono anche `units`, `plans` e i programmi di `plans/`, che la tessitura legge. I test: `tests/complex.test.ts`, `tests/complessi-client.test.ts`.
 - **Le tipologie come dato** (ADR-0299, T593, M3): la tipologia dice anche la tromba delle scale vista da fuori (`stairwell`: `windows`, `strip` una
   feritoia vetrata a ogni piano che copre le aperture del nucleo, `blind`), lo zoccolo di tutto il pian terreno di mattoni (`plinth: brick`, i giunti
   a corsi di tre voxel sfalsati), se le sue stanze prendono il soppalco (`mezzanine`, `MassingView.allows` nelle maschere) e le funzioni delle sue
@@ -179,8 +179,8 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   Misure: `npx vite-node lab/scripts/taglia-minima.ts -- universes/<nome> --solo-complessi --semi 12` (prima e dopo in
   [`lab/banco/taglia-minima/complessi-t721.md`](../../lab/banco/taglia-minima/complessi-t721.md)); i test: `tests/annessi-complessi.test.ts`.
 - **La planimetria a programmi** (ADR-0386, T723, C1 della catena di [`catena-delle-scale.md`](../design/catena-delle-scale.md); la proposta
-  di [`planimetria-complessi.md`](../design/planimetria-complessi.md) con le risposte dell'autore del 6/12 e del 15/12): **niente si tesse
-  ancora**, `buildComplex` non la legge e nessun voxel cambia; la veste il passo seguente della catena.
+  di [`planimetria-complessi.md`](../design/planimetria-complessi.md) con le risposte dell'autore del 6/12 e del 15/12): che cosa c'è dentro
+  gli edifici, deciso prima dell'onda; dal T724 `buildComplex` la tesse (ADR-0391, la voce sotto).
   - **Il foglio** (`src/kernel/sheet.ts`), il tipo che gli strati della catena condividono: la griglia di lettere con l'anello di contesto
     (`newSheet`, `put`, `hint`), l'esecuzione di un programma col seme (`runSheet`, il motore del gioco sotto la semantica del contratto,
     fermato dai passi e mai dall'orologio, `SHEET_LIMITS`), la lettura a parti di una lettera (`sheetParts`), i minimi (`shortOf`), il ripiego
@@ -207,8 +207,8 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   - **Il ripiego**: il seme seguente, un ingresso in meno, il programma seguente del pool, poi la regola del kernel (`ruleStorey`,
     `ruleRooms`: quella di T680 coi minimi), per tutto l'edificio se l'edificio non regge; `PlanMade` dice chi ha fatto che cosa e perché.
   - **La massa riparata** (`mendWays`): una parte di un piano alto oltre le rampe della scala scende a tetto, una parte a terra chiusa fra
-    altri edifici passa a quello che incontra di più, una stanza dietro il portico del suo edificio ha la porta lì. È la lettura della massa
-    che fa la planimetria; il tessuto usa ancora la massa com'era.
+    altri edifici passa a quello che incontra di più, una stanza dietro il portico del suo edificio ha la porta lì. È la massa su cui il
+    complesso si tesse (ADR-0391): ciò che è sceso è un tetto o un terrazzo anche nei voxel.
   - **Regola 10 prima dei voxel** (`checkPlan`: vani senza via, unità con due ingressi o senza, senza le stanze di ciò che sono) e **la
     prova di una voce** (`src/kernel/planproof.ts`: `complexPlan` il passo intero, `provePlan` sui fogli veri delle masse del modulo ai semi
     di prova e su forme di prova del kernel).
@@ -218,9 +218,45 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
     botteghe, appartamenti, ballatoio, piano intero. Misure: `npx vite-node lab/scripts/catena-piani.ts -- --semi 24` (in
     [`lab/catena/misure/piani.txt`](../../lab/catena/misure/piani.txt)) e `-- --pianta <ambientazione> <massa> <seme> [quartiere]` per una
     pianta a lettere; i test: `tests/planimetria.test.ts`.
-  - **Che cosa non fa**: le abitazioni su due piani con la scala interna e i soppalchi, le porte sui ponti, le finestre; un universo che ha
-    riscritto il manifest del suo set non prende `units` e `plans` dal seme e resta alla regola. `units`, `plans` e i programmi di `plans/`
-    **non escono dal server** (`src/session/files.ts` non li nomina, regola 8f): li porterà ai client chi veste la planimetria.
+  - **Che cosa non fa**: le abitazioni che prendono i vani sopra con la scala interna o col soppalco del set (un'abitazione su più piani è
+    una casa intera, per la scala del suo edificio), le finestre dalla planimetria, l'aspetto delle porte per tipo.
+- **Il set veste la planimetria** (ADR-0391, T724, C2 della catena; lo studio di T680 § 5; l'autore il 6/12: la planimetria decide tutto il
+  dentro, e tutti i complessi la prendono): `src/kernel/planfabric.ts`.
+  - **Che cosa il set dà** (`planKit`, letto una volta a set): tre tasselli di stanza di un vano trovati **dalle facce**, mai dal nome (il
+    pavimento con quattro lati aperti, il muro cieco, il muro con la porta: `sala`, `stanza`, `porta` nei set del seme), letti come strisce
+    di voxel (lo spessore di un muro, le colonne della porta col telaio), e i nuclei delle scale di 1 × 2 vani con la porta davanti al
+    pianerottolo (`q`, `k`, `j`). Un set che non li ha non veste una planimetria: i suoi complessi si tessono come prima.
+  - **Le stanze a pareti** (`roomVoxels`, `roomPattern`): il vano che la planimetria chiede dai suoi quattro lati (`sidesKey`: `P` aperto
+    dentro una stanza, `W` muro, `D` porta in mezzo, `l` e `h` porta a un capo del lato), il pavimento e poi muri e porte, le porte dopo
+    ogni muro; le facce lette dai voxel come per ogni tassello (625 chiavi, provate tutte in `tests/vesti-planimetria.test.ts`).
+  - **I nuclei** (`coreVariant`, `CORE_DOORS`): la porta davanti murata col muro accanto, la porta portata su un fianco del pianerottolo
+    (al capo dove sta il pianerottolo, larga 14 voxel come quella del set); sotto le porte dei fianchi il pianerottolo è profondo quanto la
+    porta da un fianco all'altro (il pavimento al piede del pozzo, via il capo della spina, la ringhiera oltre la porta), così una persona
+    del mondo lo attraversa. `walkBrick` cammina ogni configurazione all'altezza dei piani del suo universo.
+  - **Il set e le maschere di un complesso** (`dressPlan`): i motivi del set che l'onda decide ancora (strade, cortili, giardini, portici,
+    tetti, ponti, scale esterne, torrino), un motivo per ogni chiave di stanza della planimetria, i nuclei che i suoi pianerottoli chiedono
+    nelle due mani (`patternsOf`, `setOfPatterns` di `bricks.ts`), nello stesso ordine su ogni macchina. `cellMasks` con `MaskPlan`: le
+    maschere dure di sempre e, su ogni vano deciso, il solo motivo coi suoi lati; l'onda non posa più da sé corridoi, stanze, scale interne,
+    soppalchi né scale esterne (`banned`). La ricucitura dentro gli edifici non ha più da fare.
+  - **Nel tessitore** (`buildComplexSteps`): massa → `mendWays` → `planOf` (la libreria del modulo, `libraryOf`) →
+    `withoutBlindStairs` → `dressPlan` → onda e passi di sempre; il giunto del sottosuolo posa il segmento che scende con le porte del
+    pian terreno (`downTwin`). La distinta ha le stanze e le funzioni della planimetria (`withPlan`, `rooms[].unit`; l'androne e il ballatoio
+    sono `entrance`, un box e i camerini senza funzione finché `ROOM_USES` non li ha), la forma porta la planimetria come dato
+    (`ComplexInfo.plan`, `PlanInfo`: unità, stanze, porte col tipo e il capo, terrazzi, ciò che è stato riparato). `COMPLEX_VERSION` 13.
+  - **Dove stanno le porte**: fra due vani di stanza al capo basso del lato (resta libero l'angolo lontano da tutte le porte: in un vano
+    di due caselle per due una porta in mezzo non lascia un muro per un mobile); di un pianerottolo dove sta il pianerottolo; sull'aperto
+    in mezzo. In cima a ogni scala esterna della massa una porta (del vano in fila con la scala: `terrace` dove non è l'ingresso
+    dell'unità, mai in un bagno), o la scala non c'è (`ComplexPlan.heads`).
+  - **Il collaudo su ogni piano** (`ComplexProof.storeysOut`): ogni vano di stanza di ogni piano camminato dal corpo del kernel, nel
+    punteggio del seme; `personOut` misura dove una persona del mondo non sta (non sale le rampe dei nuclei, larghe 13 voxel: è di C5).
+  - **Stanze più grandi**: nei programmi del seme la camera prende per prima il vano in più, poi il soggiorno, le altre camere a due
+    vani; la regola unisce due camere di un vano accanto. L'arredo dà a una stanza con una funzione un mobile a giro (`furnish.ts`), così
+    i tetti di un edificio non si fermano ai primi piani; in un vano solo entra un mobile dove le porte lasciano l'angolo.
+  - **Gli universi di prima**: `upgradeFromSeed` porta `units`, `plans` e i `plan` delle tipologie del seme a un manifest riscritto
+    (`mergePlans`), i file di `plans/` come ogni file nuovo; ai client escono `units`, `plans` e `plans/` (regola 8f).
+  - Misure: `npx vite-node lab/scripts/catena-vesti.ts -- --semi 8 --blocchi 3` (in
+    [`lab/catena/misure/vesti.txt`](../../lab/catena/misure/vesti.txt)); `--prima` gli stessi come prima. I test:
+    `tests/vesti-planimetria.test.ts`.
 - **I quartieri delle regioni e ciò che cresce** (ADR-0302, T595, M5): il **quartiere** è un dato del modulo (`quarters`, `QuarterSpec`: il
   nome, ciò che il mondo lo chiama, i pesi 0-1 delle masse e delle tipologie, le quote delle varianti dei vani; `quartersErrors` in
   `complexErrors`); scritto non cambia più. La prima volta che un luogo di una regione è un complesso (`askComplex`, ora asincrona) il

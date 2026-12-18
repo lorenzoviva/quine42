@@ -129,10 +129,13 @@ describe('gli edifici dei complessi in cui si entra hanno i mobili della loro fu
       else if (p.use === 'bedroom') expect(p.id).toBe('credenza');
       else expect(seed.find((x) => x.use === p.use)?.furniture, `${p.id} in ${p.use}`).toContain(p.id);
     }
-    // Its bedrooms are on many storeys: a piece on most of them (the crop of one bay around the tower did not reach its stairs).
+    // Its bedrooms are on many storeys: a piece on most of them (the crop of one bay around the tower did not reach its stairs). On its
+    // plan (T724) every bay of the tower is of a room with a function, three times the rooms of before: the most a building's furnishing
+    // tries (`FURNISH_CAPS`) is reached before its last storeys (the furniture by unit is C5's), so more than half of them, not all but one.
     const storeys = new Set(info.record.rooms.filter((x) => x.use === 'bedroom').map((x) => x.storey));
     const reached = new Set((r.furniture ?? []).map((it) => Math.floor((it.box[2] + 1 - (info.under?.base ?? 0)) / info.storey)));
     expect(storeys.size).toBeGreaterThan(3);
-    expect(reached.size).toBeGreaterThanOrEqual(storeys.size - 1);
+    expect(reached.size).toBeGreaterThan(storeys.size / 2);
+    expect(Math.max(...reached)).toBeGreaterThanOrEqual(4);
   }, 300_000);
 });

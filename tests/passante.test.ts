@@ -175,8 +175,10 @@ describe('nel mondo: il passante fra due lotti vicini, le cuciture alimentate, i
   it('due lotti su una dorsale: il mondo alimenta le cuciture che le scale dell’altro raggiungono, il passante sta, e il corpo passa da una forma all’altra', async () => {
     Kernel.COMPLEX_CHANCE = 1;
     Kernel.COMPLEX_BLOCKS = 0;
-    // Two places of the seed's world (1337) side by side on a backbone of the sewers (the row 21), both villages: two lots of neapolis.
-    const a = { x: 23, y: 21 }, b = { x: 24, y: 21 };
+    // Two places of the seed's world (1337) side by side on a backbone of the sewers (the row 39), both villages: two lots of neapolis at
+    // one level, each with a service stair of its own that reaches the seam toward the other (on their plans, T724: the mouths open where no
+    // door looks, and the doors are the plan's; before the plan the pair was 23,21 and 24,21).
+    const a = { x: 23, y: 39 }, b = { x: 24, y: 39 };
     const k = await bootComposing({ files: neapolis(), store: memoryStore(), chunks: new MemoryChunks() }, new Set([`${a.x},${a.y}`, `${b.x},${b.y}`]), asVillage);
     expect(lineAt(k.config.seed, 'sewer', 0, a.y)).toBe(true);
     await k.planAhead(a.x, a.y);
@@ -198,8 +200,9 @@ describe('nel mondo: il passante fra due lotti vicini, le cuciture alimentate, i
     expect(kk.fedOf.get(`${b.x},${b.y}#s0`)).toEqual({ sewer: [2] });
     for (const l of lots) expect(l.model).toMatch(/~us[0-9a-f]m-f[0-9a-f]$/);
     // The underpass under the ring between the two lots: one, of the sewers, its form woven.
-    expect([...kk.underpasses.keys()]).toEqual(['sewer:430,386']);
-    const uid = kk.underpasses.get('sewer:430,386')!;
+    const key = `sewer:${b.x * S - 2},${a.y * S + 8}`;
+    expect([...kk.underpasses.keys()]).toEqual([key]);
+    const uid = kk.underpasses.get(key)!;
     const uf = k.ecs.get(uid, 'form');
     expect(uf.model).toBe(underpassModelId('neapolis', 'sewer', 2));
     const form = await k.forms.settled(uf.model, uf.seed);
@@ -211,13 +214,13 @@ describe('nel mondo: il passante fra due lotti vicini, le cuciture alimentate, i
     const level = k.groundAt(a.x * S + 9, a.y * S + 9);
     const floorZ = level + (form!.result!.underpass!.fed![0][2] - UNDER_BASE) / 16;
     expect(floorZ).toBeLessThan(level - 1);
-    const y = 387;
-    for (let x = 428.5; x <= 435.5; x += 0.25) {
+    const y = a.y * S + 9;
+    for (let x = b.x * S - 3.5; x <= b.x * S + 3.5; x += 0.25) {
       expect(Math.abs(k.floorAt(x, y, floorZ + 0.05) - floorZ), `il pavimento in ${x}`).toBeLessThan(0.3);
       expect(k.free(x, y, 0.3, floorZ), `libero in ${x}`).toBe(true);
     }
     // On the ring over it, the ground: the slab at the lots' level, never a hole one falls in.
-    expect(Math.abs(k.floorAt(431.5, y) - level)).toBeLessThan(0.3);
+    expect(Math.abs(k.floorAt(b.x * S - 0.5, y) - level)).toBeLessThan(0.3);
   }, 300_000);
 });
 

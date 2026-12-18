@@ -11,7 +11,11 @@ chiamate ai modelli e senza toccare il gioco: i pezzi del kernel (la massa, il s
 > **Dal T723 la planimetria è nel kernel** (`src/kernel/complexplan.ts`, `sheet.ts`, `planproof.ts`; ADR-0386), coi tipi di unità e i
 > programmi dei piani scritti nei moduli del seme: la misura è `lab/scripts/catena-piani.ts`. Qui resta la prova di T680 e di T696: `pianta.ts`
 > e `programmi.ts` sono la regola e i programmi da cui il kernel è partito (là non cambiano più), `tessuto.ts` e `porte.ts` (le stanze a
-> pareti, la tromba delle scale con le porte sui fianchi, il passo delle porte) sono ciò che manca ancora al gioco.
+> pareti, la tromba delle scale con le porte sui fianchi, il passo delle porte) erano ciò che mancava al gioco.
+>
+> **Dal T724 il gioco tesse i complessi sulla planimetria** (`src/kernel/planfabric.ts`, ADR-0391): le stanze a pareti e i nuclei con le
+> porte della planimetria li compone il kernel dai tasselli del set; la misura è `lab/scripts/catena-vesti.ts`. Di qui resta da portare il
+> passo delle porte (`porte.ts`), che la catena fa con le aperture dal pool (C3).
 
 ```bash
 npx vite-node lab/scripts/planimetria-complessi.ts -- [--semi 8] [--blocchi 3] [--solo neapolis] [--foto] [--json lab/strutture-modulari/planimetria/misure.json]
