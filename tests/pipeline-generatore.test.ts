@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from '../tools/generazione/genera';
-import { BEFORE_TAG, enlargeByDensity } from '../lab/scripts/taglia-minima';
+import { BEFORE_TAG, enlargeByDensity, isDirectRun } from '../lab/scripts/taglia-minima';
 import { bundledFiles } from '../src/kernel/bundle';
 import { Kernel } from '../src/kernel/kernel';
 import { memoryStore } from '../src/kernel/repo';
@@ -657,6 +657,19 @@ describe('le riparazioni dal generatore: argomenti a elenco, libreria/oggetti, s
     expect(r2.fixes).toEqual([]);
     expect(git(repoDir, 'rev-parse', 'HEAD').trim()).toBe(headAfter);
     expect(git(repoDir, 'rev-parse', `refs/tags/${BEFORE_TAG}`).trim()).toBe(headBefore);
+  });
+
+  it('taglia-minima: la guardia isDirectRun scatta sotto vite-node (forma di REPAIR_SCRIPTS) e mai sotto Vitest (T758)', () => {
+    const cmd = G.directCommand(G.REPAIR_SCRIPTS['taglia-minima'], process.cwd());
+    // `vite-node` senza `--script` lascia `argv[1]` sul proprio entry (`cli.mjs` o `vite-node.mjs`) e toglie il file dello script.
+    expect(isDirectRun([cmd[0], cmd[1], 'universes/sidera'], {})).toBe(true);
+    expect(isDirectRun(['node', 'node_modules/vite-node/vite-node.mjs', 'universes/sidera'], {})).toBe(true);
+    expect(isDirectRun(['node', path.resolve('lab/scripts/taglia-minima.ts'), 'universes/sidera'], {})).toBe(true);
+    // Mai quando importato da Vitest o da un altro script.
+    expect(isDirectRun([cmd[0], cmd[1], 'universes/sidera'], { VITEST: 'true' })).toBe(false);
+    expect(isDirectRun(['node', 'node_modules/vitest/vitest.mjs'], {})).toBe(false);
+    expect(isDirectRun(['node', 'lab/scripts/edifici-piccoli.ts'], {})).toBe(false);
+    expect(isDirectRun(['node'], {})).toBe(false);
   });
 
   it('rigenerazione TM6: --tipi crea casa-comune-medium mancante e promuove struttura-*-medium legacy a structure Media 4×4×4', async () => {

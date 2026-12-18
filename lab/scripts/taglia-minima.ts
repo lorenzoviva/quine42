@@ -879,4 +879,15 @@ console.log(`\nSoglia: al piano terra, raggiunte a piedi dalla porta, almeno ${L
 process.exit(0);
 }
 
-if (process.argv[1] && /taglia-minima\.ts$/.test(process.argv[1])) void main();
+/**
+ * Whether this script is being run directly as a CLI (T758): `vite-node` without `--script` leaves `argv[1]` on `vite-node.mjs` / `cli.mjs`
+ * and strips the script path from `argv`, whereas `vite-node --script` puts this file in `argv[1]`. Never runs under Vitest.
+ */
+export function isDirectRun(argv: readonly string[] = process.argv, env: NodeJS.ProcessEnv = process.env): boolean {
+  if (env.VITEST) return false;
+  const entry = argv[1];
+  if (!entry) return false;
+  return /taglia-minima\.ts$/i.test(entry) || /(?:^|[\\/])vite-node(?:[\\/]|$|\.)/i.test(entry);
+}
+
+if (isDirectRun()) void main();
