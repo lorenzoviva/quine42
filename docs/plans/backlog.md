@@ -9368,7 +9368,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: —
 - Esito: merge di `task/T729` (reti del mondo sui confini, ADR-0390) con i conflitti risolti tenendo entrambe le modifiche; kernel 0.14.12 in `version.ts`, `package.json`, `universe.json` e in ADR-0390 col suo indice; `AGENTS.md` a 61 343 byte, sotto il tetto; suite intera (463 file, 5604 test passati, 1 saltato) e typecheck verdi; nessun ADR-0387 da correggere nei documenti di T729; resta da controllare il numero dell'ADR di T710 in `lab/reti/README.md` (dice 0388, il dossier 0387); niente nel gioco, browser non richiesto.
 
-### T758 · Lo script `taglia-minima` non parte sotto vite-node: il generatore esce senza esito — `da fare`
+### T758 · Lo script `taglia-minima` non parte sotto vite-node: il generatore esce senza esito — `fatto` (`ae95b1b6`)
 - Pipeline: neon · sforzo medium · stima 2% · approvato · priorità 1
 - Step: —
 - Contesto: il 18/12 alle 01:01-01:04 CET il generatore ha lanciato `script: taglia-minima` (T709, ADR-0375; T722) su thalassa, neapolis e sidera: tutti «uscito senza esito», log a 0 byte. Causa: in fondo a `lab/scripts/taglia-minima.ts` la guardia `if (process.argv[1] && /taglia-minima\.ts$/.test(process.argv[1])) void main();` non scatta mai, perché sotto `npx vite-node` `process.argv[1]` è `node_modules/vite-node/vite-node.mjs` (provato: l'argv è `[node, vite-node.mjs, ...argomenti]`). Lo script esce con 0 e non scrive nulla.
@@ -9377,3 +9377,4 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: `npx vite-node lab/scripts/taglia-minima.ts -- universes/sidera` (senza `--ripara`) stampa il rapporto; suite e typecheck verdi.
 - Dipende da: —
+- Esito: esportata e usata `isDirectRun` in `lab/scripts/taglia-minima.ts` per avviare `main()` anche sotto `vite-node` senza `--script` (e mai sotto Vitest); verificato `edifici-piccoli.ts` (senza guardia, già funzionante); aggiunto test in `tests/pipeline-generatore.test.ts`; verificati `npx vite-node lab/scripts/taglia-minima.ts -- --taratura`, typecheck e suite completa (463/463); non provato direttamente su `universes/sidera` perché `universes/` non è presente nel worktree.
