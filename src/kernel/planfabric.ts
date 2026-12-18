@@ -265,11 +265,20 @@ export function coreVariant(kit: PlanKit, core: KitCore, doors: CoreDoors): Bric
     // door its floor where the flights leave none (the foot of the well), and nothing standing in it (the end of the spine between the
     // flights, taller than a step). The flights start at the landing's level, so no tread goes.
     const s = depth - 1 - c0;
-    for (let y = c0 + 1 + s; y <= c1 - 1 + s; y++)
+    const last = c1 - 1 + s;
+    for (let y = c0 + 1 + s; y <= last; y++)
       for (let x = depth; x < C - depth; x++) {
         const fz = floorZ(x, y);
-        if (fz < level) for (let z = 0; z < level; z++) set(x, y, z, get(x, depth, z) || get(mid, depth, z));
-        else if (fz > level + FACE_STEP) for (let z = level; z < H; z++) set(x, y, z, 0);
+        if (fz < level) {
+          for (let z = 0; z < level; z++) set(x, y, z, get(x, depth, z) || get(mid, depth, z));
+          // What stood over the well's edge there (the railing at the top of a stair) stands past the door, where the well now begins.
+          for (let z = level; z < H; z++) {
+            const c = get(x, y, z);
+            if (!c) continue;
+            set(x, y, z, 0);
+            if (last + 1 < b.Y && !get(x, last + 1, z) && floorZ(x, last + 1) < level) set(x, last + 1, z, c);
+          }
+        } else if (fz > level + FACE_STEP) for (let z = level; z < H; z++) set(x, y, z, 0);
       }
   }
   if (doors[0] === 'W') {

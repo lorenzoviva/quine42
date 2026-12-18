@@ -38,10 +38,13 @@ const WORD_UP = `<all>
 /**
  * A flat (T696's, as it was measured): one bathroom on a dead end of the unit, never at its door; one bedroom, with a wall onto the open if
  * it can; the kitchen beside the door and the door's bay the living room, or the door's bay the kitchen where no bay is left beside it; a
- * closet on a blind dead end; the rest bedrooms (two letters, so two side by side are two rooms).
+ * closet on a blind dead end; the rest bedrooms. Since T724 (the plan is woven, and a room of one bay is two tiles by two with its walls:
+ * no bed stands in it, and little beside its doors) a flat with a bay to spare gives it to its bedroom first, then as a house does: the
+ * living room a bay larger where it can, the other bedrooms of two bays (three letters, so two side by side are often two rooms), a bay
+ * left alone a small one.
  */
-const FLAT = `<sequence values="${UNIT}WVeKLDdC" symmetry="(xy)">
-  ${unions('UEVeWKLDdC')}
+const FLAT = `<sequence values="${UNIT}WVeKLDdbC" symmetry="(xy)">
+  ${unions('UEVeWKLDdbC')}
   <one steps="1" in="*~*/~U?/*~*" out="***/*W*/***"/>
   ${WORD}
   <one steps="1" in="UU/U?" out="W*/**"/>
@@ -49,18 +52,20 @@ const FLAT = `<sequence values="${UNIT}WVeKLDdC" symmetry="(xy)">
   <all in="U" out="V"/>
   <all in="E" out="e"/>
   <one steps="1"><rule in="VO" out="D*"/><rule in="V" out="D"/></one>
+  <one steps="1" in="DV" out="DD"/>
   <one steps="1" in="eV" out="LK"/>
   <all in="e" out="K"/>
+  <one steps="1" in="LV" out="LL"/>
   <one steps="1" in="*X*/XV?/*X*" out="***/*C*/***"/>
+  <all><rule in="VV" out="dd"/><rule in="VV" out="bb"/></all>
   <all in="V" out="D"/>
-  <all in="DD" out="Dd"/>
 </sequence>`;
 
 /**
  * A whole house, a layer a storey: the flat's, with the word that runs from a storey to the other (one bathroom a house is enough) and the
  * bathroom never where the stair arrives (`!`: a dead end with no stair beside it); the kitchen and the living room at the street door,
- * the living room a bay larger where it can; the bedrooms wherever bays are left, mostly above, of two bays (three letters, so two side by
- * side are often two rooms), a bay left alone a small one.
+ * the living room a bay larger where it can; the bedrooms wherever bays are left, mostly above, of two bays (the first of them too, since
+ * T724: no bed stands in a bay alone; two letters more, so two side by side are often two rooms), a bay left alone a small one.
  */
 const HOUSE = `<sequence values="${UNIT}WVeKLDdbC" symmetry="(xy)">
   ${unions('UEVeWKLDdbC')}
@@ -73,11 +78,12 @@ const HOUSE = `<sequence values="${UNIT}WVeKLDdbC" symmetry="(xy)">
   <all in="U" out="V"/>
   <all in="E" out="e"/>
   <one steps="1"><rule in="VO" out="D*"/><rule in="V" out="D"/></one>
+  <one steps="1" in="DV" out="DD"/>
   <one steps="1" in="eV" out="LK"/>
   <all in="e" out="K"/>
   <one steps="1" in="LV" out="LL"/>
   <one steps="1" in="*X*/XV?/*X*" out="***/*C*/***"/>
-  <all><rule in="VV" out="dd"/><rule in="VV" out="bb"/><rule in="VV" out="DD"/></all>
+  <all><rule in="VV" out="dd"/><rule in="VV" out="bb"/></all>
   <all in="V" out="D"/>
 </sequence>`;
 
@@ -240,7 +246,7 @@ const DWELLING_NEEDS = { kitchen: 1, bathroom: 1, bedroom: 1 } as const;
 
 /** The kinds of unit every setting has: the homes, the room to let, the shop, the garage, the storeroom, the common parts. */
 const SHARED = {
-  appartamento: unit('appartamento', { neapolis: 'un appartamento', aurora: 'un alloggio', steampunk: 'un appartamento' }, { unit: 'dwelling', program: file('appartamento'), letters: DWELLING_LETTERS, needs: DWELLING_NEEDS, bays: { min: 3 }, tags: ['flats'] }),
+  appartamento: unit('appartamento', { neapolis: 'un appartamento', aurora: 'un alloggio', steampunk: 'un appartamento' }, { unit: 'dwelling', program: file('appartamento'), letters: { ...DWELLING_LETTERS, b: 'bedroom' }, needs: DWELLING_NEEDS, bays: { min: 3 }, tags: ['flats'] }),
   casa: unit('casa', { neapolis: 'una casa su più piani', aurora: 'una casa', steampunk: 'una casa stretta su più piani' }, { unit: 'dwelling', program: file('casa'), letters: { ...DWELLING_LETTERS, b: 'bedroom' }, needs: DWELLING_NEEDS, bays: { min: 3 }, whole: true, tags: ['house'] }),
   camera: unit('camera', { neapolis: 'una camera dell’ostello', aurora: 'una camera della locanda', steampunk: 'una camera dell’albergo' }, { unit: 'lodging', program: file('camera'), letters: { R: 'hotel-room', W: 'bathroom' }, needs: { 'hotel-room': 1 }, tags: ['rooms'] }),
   bottega: unit('bottega', { neapolis: 'un negozio con la vetrina', aurora: 'una bottega col banco', steampunk: 'una bottega con la vetrina' }, { unit: 'shop', program: file('bottega'), letters: { P: 'shop', M: 'storeroom' }, needs: { shop: 1 }, tags: ['shop'] }),

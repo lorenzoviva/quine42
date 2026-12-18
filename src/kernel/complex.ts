@@ -2129,6 +2129,8 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       ({ massing, buildings } = got);
       mended = { lowered: got.lowered, moved: got.moved };
       plan = planOf(massing, buildings, s, lib);
+      // An outdoor stair the plan gave no door at its head (its room there a bathroom, a storeroom) climbs to a blind wall: it is not there.
+      massing = withoutBlindStairs(massing, plan);
     }
     ms.massing = performance.now() - ta;
     ta = performance.now();
@@ -2357,6 +2359,40 @@ function libraryOf(mod: ComplexModule, files: Record<string, string>): PlanLibra
     libraryCache.set(key, got);
   }
   return got ?? undefined;
+}
+
+/**
+ * The massing without the outdoor stairs of the ground whose head the plan gave no door (T724, `ComplexPlan.heads`): the foot and the head
+ * become the open ground beside them (a yard, a street, a garden), the bays over them the air. Rule 10 in small: what looks like a way up
+ * leads somewhere. The massing given where every stair has its door.
+ */
+export function withoutBlindStairs(m: ComplexMassing, plan: ComplexPlan): ComplexMassing {
+  const blind = plan.heads.filter((h) => !h.door);
+  if (!blind.length) return m;
+  const { X, Y } = m;
+  const plane = X * Y;
+  const over = new Map<number, string>();
+  for (const h of blind) {
+    const x = h.bay % X, y = Math.floor(h.bay / X) % Y, z = Math.floor(h.bay / plane);
+    // Only a stair that stands on the ground: one from a terrace to another keeps its place.
+    if (z !== 1) continue;
+    const hx = x + DX[h.d], hy = y + DY[h.d], fx = hx + DX[h.d], fy = hy + DY[h.d];
+    // The open ground beside its foot, the commonest of it (a yard where the massing says none).
+    const count: Record<string, number> = {};
+    for (const [cx, cy] of [[hx, hy], [fx, fy]])
+      for (let d = 0; d < 4; d++) {
+        const L = m.letter(cx + DX[d], cy + DY[d], 0);
+        if (L === 'Y' || L === 'S' || L === 'G') count[L] = (count[L] ?? 0) + 1;
+      }
+    const ground = Object.keys(count).sort((a, b) => count[b] - count[a] || (a < b ? -1 : 1))[0] ?? 'Y';
+    for (const [cx, cy] of [[hx, hy], [fx, fy]]) {
+      if (cx < 0 || cy < 0 || cx >= X || cy >= Y) continue;
+      over.set(cx + cy * X, ground);
+      over.set(cx + cy * X + plane, 'A');
+    }
+  }
+  if (!over.size) return m;
+  return { ...m, letter: (x, y, z) => (x >= 0 && y >= 0 && z >= 0 && x < X && y < Y && z < m.Z ? (over.get(x + y * X + z * plane) ?? m.letter(x, y, z)) : m.letter(x, y, z)) };
 }
 
 /** The inner walls of the small buildings joined (T721, `SmallRun.opened`) that the plan left open inside a room (T724): pairs of sides. */

@@ -26,9 +26,9 @@ const modules = complexModules(bundledFiles);
 const mod = (setting: string): ComplexModule => modules.find((m) => m.setting === setting)!;
 
 /** What the wave of a massing says at a seed, woven as the proof weaves it (`explain`), the chain's prefix taken away. */
-function woven(trial: ComplexModule, files: Record<string, string>, name: string, seed: number): string {
+function woven(trial: ComplexModule, files: Record<string, string>, name: string, seed: number, plan = true): string {
   try {
-    buildComplex(trial, files, name, seed, { bare: true, retries: 0, explain: true });
+    buildComplex(trial, files, name, seed, { bare: true, retries: 0, explain: true, ...(plan ? {} : { plan: false }) });
     return '';
   } catch (e) {
     return (e as Error).message.replace(/^nessun seme regge [^:]*: /, '');
@@ -125,9 +125,12 @@ describe("il motivo quando l'onda di una massa non si chiude", () => {
     // Without the premise of T616 (two buildings at least on a lot): the wave says why, not the premises.
     const s: ComplexModule = { ...mod('steampunk'), premises: { ...mod('steampunk').premises, buildings: undefined } };
     const { trial, files, spec } = waveOf(s, ROWS, 4, 1);
-    const seeds = [1, 2, 3].map((seed) => woven(trial, files, spec.name, seed)).filter((e) => /^seme \d: l'onda non si chiude/.test(e));
+    // As before the plan (T724): the door of the landing is the set's own, before it, and there it gives on the air.
+    const seeds = [1, 2, 3].map((seed) => woven(trial, files, spec.name, seed, false)).filter((e) => /^seme \d: l'onda non si chiude/.test(e));
     expect(seeds.length).toBeGreaterThan(0);
     for (const e of seeds) expect(e).toMatch(/in \d,\d,1 `A` il tassello «aria» ha aria verso \d,\d,1 `[jk]`, dove il vicino ha porta a quota \d/);
+    // On its plan the kernel walls that door up, and the rows weave.
+    expect([1, 2, 3].map((seed) => woven(trial, files, spec.name, seed))).toEqual(['', '', '']);
   }, 120_000);
 
   it('il collaudo ferma le due masse prima dell’onda, col vano e la regola (T634): la porta del pianerottolo verso un altro edificio, sull’aria', () => {
