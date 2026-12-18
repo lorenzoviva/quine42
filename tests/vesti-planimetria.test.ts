@@ -394,6 +394,38 @@ describe('le planimetrie arrivano ai client e agli universi di prima', () => {
     expect(again.changes[path]).toBeUndefined();
     expect(Object.keys(again.changes).filter((p) => p.includes('/plans/'))).toEqual([]);
   });
+
+  it('un programma del seme che l’universo ha per nome prende le lettere che ha imparato, mai una che l’universo dice', () => {
+    const m = mod('neapolis');
+    const path = `${m.dir}manifest.json`;
+    const seedManifest = JSON.parse(bundledFiles[path]);
+    const ground = seedManifest.plans.find((p: { name: string }) => p.name === 'terra-palazzo');
+    // The homes on the street of a ground storey (T724): two letters more than the stair's homes.
+    expect(Object.keys(ground.letters)).toEqual(expect.arrayContaining(['a', 'b', 'c', 'd', 'f', 'x']));
+    // The universe: its manifest rewritten (a massing of its own), its entry of the ground storey as the seed had it before, one letter its own.
+    const mine = JSON.parse(bundledFiles[path]);
+    mine.massings.push({ ...mine.massings[0], name: 'palazzi-del-porto', concept: 'palazzi stretti sul porto' });
+    const own = mine.plans.find((p: { name: string }) => p.name === 'terra-palazzo');
+    const universeOf = (): FileMap => ({ ...bundledFiles, [path]: `${JSON.stringify(mine, null, 2)}\n`, 'seed.json': JSON.stringify(seedHashes(bundledFiles)) });
+    const groundOf = (files: FileMap) => JSON.parse(files[path]).plans.find((p: { name: string }) => p.name === 'terra-palazzo');
+    own.letters = { h: 'androne', a: 'appartamento', b: 'appartamento', c: 'ripostiglio', x: 'appartamento' };
+    expect(groundOf(upgradeFromSeed(universeOf(), bundledFiles).files).letters).toEqual({ h: 'androne', a: 'appartamento', b: 'appartamento', c: 'ripostiglio', x: 'appartamento', d: ground.letters.d, f: ground.letters.f });
+    // A program of its own under the same name (another file) keeps its letters.
+    own.program = 'plans/mio.xml';
+    own.letters = { h: 'androne', a: 'appartamento' };
+    expect(groundOf(upgradeFromSeed(universeOf(), bundledFiles).files).letters).toEqual({ h: 'androne', a: 'appartamento' });
+    // A lot whose ground storey has homes on the street (seed 5): with the entry of before its storey is left to the kernel's rule (a bay
+    // stays with a letter the entry does not say), with the letters the upgrade brings the program lays it out.
+    own.program = ground.program;
+    own.letters = { h: 'androne', a: 'appartamento', b: 'appartamento', c: 'appartamento', x: 'appartamento' };
+    const storeysByRule = (files: FileMap) => {
+      const read = complexModules(files).find((x) => x.setting === 'neapolis')!;
+      return buildComplex(read, moduleFiles(files, read.dir), 'lot', 5, { under: false }).info.plan?.made.storeys.rule;
+    };
+    const old = universeOf();
+    expect(storeysByRule(old)).toBeGreaterThan(0);
+    expect(storeysByRule(upgradeFromSeed(old, bundledFiles).files)).toBe(0);
+  }, 120_000);
 });
 
 // ---------------------------------------------------------------- the safe return

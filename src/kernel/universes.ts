@@ -226,7 +226,10 @@ function mergeKeyed(mine: string, seed: string, aged = true): string | undefined
  * The plans of the storeys of a module of complexes the universe rewrote (T724, ADR-0386: a massing of its Architect, a quarter of its
  * Cartographer are in its manifest): the seed's kinds of unit (`units`, by id) and programs of the storeys (`plans`, by name) it lacks,
  * and for every typology it has of the seed's ids that says no programs of its storeys (`plan`) the seed's. Never replacing what it has: a
- * kind of unit, a program, a typology's choice of its own stay. Their files (`plans/`) come as every new file of the seed. Whether it changed.
+ * kind of unit, a program, a typology's choice of its own stay. Their files (`plans/`) come as every new file of the seed. A program of the
+ * seed it has by name, with the seed's file, takes the letters the seed's entry has and its own lacks (the program of a ground storey learnt
+ * the homes on the street: its file is the seed's new one, and a bay left with a letter the entry does not say would send the storey to
+ * the kernel's rule); never a letter it says. Whether it changed.
  */
 function mergePlans(m: Record<string, unknown>, s: Record<string, unknown>): boolean {
   const isList = (v: unknown): v is Array<Record<string, unknown>> => Array.isArray(v) && v.every((e) => !!e && typeof e === 'object' && !Array.isArray(e));
@@ -242,6 +245,19 @@ function mergePlans(m: Record<string, unknown>, s: Record<string, unknown>): boo
     if (!more.length) continue;
     m[field] = [...own, ...more];
     changed = true;
+  }
+  const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+  if (isList(m.plans) && isList(s.plans)) {
+    const seeds = new Map(s.plans.map((p) => [p.name, p]));
+    for (const p of m.plans) {
+      const q = seeds.get(p.name);
+      if (!q || q.program !== p.program || !isRecord(p.letters) || !isRecord(q.letters)) continue;
+      for (const [letter, kind] of Object.entries(q.letters)) {
+        if (letter in p.letters) continue;
+        p.letters[letter] = kind;
+        changed = true;
+      }
+    }
   }
   const said = new Map(s.typologies.filter((t) => t.plan !== undefined).map((t) => [t.id, t.plan]));
   for (const t of m.typologies) {

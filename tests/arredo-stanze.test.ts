@@ -14,8 +14,8 @@ import { bundledFiles } from '../src/kernel/bundle';
 import { BAY } from '../src/kernel/bricks';
 import { complexModelId, complexStoreyAt, furnishingRooms, type ComplexInfo } from '../src/kernel/complex';
 import { complexSeedInterior, COMPLEX_FURNISHING } from '../src/kernel/complexinterior';
-import { Forms, InlineRunner, type FormResult } from '../src/kernel/forms';
-import type { InteriorRule } from '../src/kernel/furnish';
+import { Forms, InlineRunner, walkIn, type FormResult } from '../src/kernel/forms';
+import { BAY_KEEP, type InteriorRule } from '../src/kernel/furnish';
 import type { FabricRecord } from '../src/kernel/brickfabric';
 import type { FileMap } from '../src/kernel/types';
 
@@ -120,6 +120,52 @@ describe('le stanze dei complessi si arredano tutte (T682)', () => {
     // A room of four bays or more holds more than the rule's count of the seed (two or three).
     expect(big).toBeGreaterThan(3);
     expect(bigPieces / big).toBeGreaterThan(3);
+  }, 300_000);
+
+  // In the browser (T724) the far bay of a bedroom of three bays of aurora held four pieces, two tiles by two, and nobody stood in it any
+  // more: the proof of a complex walks the bare building. Of every bay of a room with a function a quarter of the places stays (`BAY_KEEP`).
+  it('i mobili non chiudono nessun vano: nel complesso arredato il corpo sta ancora in ogni vano di ogni stanza, a ogni piano', async () => {
+    expect(BAY_KEEP).toBeGreaterThan(0);
+    const forms = new Forms(new InlineRunner());
+    forms.load(bundledFiles);
+    const closed: string[] = [];
+    // A place to stand, not the rim of the bay beside: a patch of a quarter of a tile by a quarter (the places are the voxels where the
+    // middle of the body stands; a bay kept by `BAY_KEEP` has a hundred or more).
+    const PATCH = 16;
+    let bays = 0, pieces = 0, most = 0;
+    for (const [setting, massing, seed] of CASES) {
+      const f = await forms.settled(complexModelId(setting, massing), seed);
+      const r = f!.result!, info = r.complex as ComplexInfo;
+      expect(info.plan, `${setting} ${massing} ${seed}`).toBeDefined();
+      const base = info.under?.base ?? 0;
+      // Where the body stands in the furnished building, walked from the street as the proof walks the bare one: by bay and storey.
+      const stood = new Map<string, number>();
+      for (const c of walkIn(r.grid, r.palette, f!.vpt, base, [], 1, { jumps: false }).celle) {
+        if (c.z < base) continue;
+        const k = `${Math.floor(c.x / BAY)},${Math.floor(c.y / BAY)},${Math.floor((c.z - base) / info.storey)}`;
+        stood.set(k, (stood.get(k) ?? 0) + 1);
+      }
+      pieces += r.furniture?.length ?? 0;
+      // The pieces of every bay: none holds what four took in the browser.
+      const inBay = new Map<string, number>();
+      const storeyAt = complexStoreyAt(info);
+      for (const it of r.furniture ?? []) {
+        if (it.box[2] < base) continue;
+        const k = `${Math.floor((it.box[0] + it.box[3]) / 2 / BAY)},${Math.floor((it.box[1] + it.box[4]) / 2 / BAY)},${storeyAt(it.box[2])}`;
+        inBay.set(k, (inBay.get(k) ?? 0) + 1);
+      }
+      for (const room of info.plan!.rooms)
+        for (const b of room.bays) {
+          bays++;
+          most = Math.max(most, inBay.get(b.join()) ?? 0);
+          if ((stood.get(b.join()) ?? 0) < PATCH) closed.push(`${setting} ${massing} ${seed}: ${room.use} ${b.join()} (${inBay.get(b.join()) ?? 0} mobili)`);
+        }
+    }
+    expect(bays).toBeGreaterThan(150);
+    expect(pieces).toBeGreaterThan(100);
+    expect(closed).toEqual([]);
+    // A bay holds a piece or two, four small ones at most (without the rule a shop's bay of neapolis held four and nobody stood in it).
+    expect(most).toBeLessThanOrEqual(4);
   }, 300_000);
 
   it('le regole dello Scenografo per piano contano i piani del complesso; le stanze che non prendono hanno quelle del kernel', async () => {

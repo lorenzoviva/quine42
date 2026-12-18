@@ -190,7 +190,21 @@ export interface RoomsOf {
    * stands on, the landings of the stairs between two storeys too, and the rules the Scenografo wrote by storey matched other rooms.
    */
   storeyOf?: (z: number) => number;
+  /**
+   * The bay a column stands in (T724: a complex's, two tiles by two), a number a bay. Given, of every bay of a room with a function a part
+   * of the places where one stands is kept (`BAY_KEEP`).
+   */
+  bayOf?: (x: number, y: number) => number;
 }
+
+/**
+ * The part of the places of every bay of a room with a function that stays where one stands (T724). A room laid out by the plan of a
+ * complex is often of many bays, and its pieces gathered in its far bay, against its three walls and against one another, until no body
+ * stood there: four pieces in two tiles by two, the bedroom's end a store of beds nobody reached (half of the room was still free, and a
+ * bay with no place left is cut off for nothing). With a quarter of each bay kept, a bay holds a piece or two and the walk enters it: the
+ * places that stay are in one piece with the rest of the storey (`piecesOf`).
+ */
+export const BAY_KEEP = 0.25;
 
 /**
  * The rooms of a building's plan, storey by storey above the ground, the largest first (the bench's `arredaDati`, T303); then the cellar's
@@ -619,7 +633,9 @@ export function* furnishWithRulesSteps(plan: InteriorPlan, rules: readonly Inter
   // two, and with the rule's count a round the caps of a building were reached by the rooms of its first storeys before those above had
   // their first piece (a tower's top storeys stayed bare). One a round, every room has its bed before any has its wardrobe. A cellar's
   // pieces come in the order of before (it is the last room of its building); a room without a function has its count in one round.
-  const jobs: Array<{ room: InteriorRoom; rule: InteriorRule; list: string[]; distinct: string[]; count: number; stride: number; inRoom: Set<number>; box: [number, number, number, number] }> = [];
+  const jobs: Array<{ room: InteriorRoom; rule: InteriorRule; list: string[]; distinct: string[]; count: number; stride: number; inRoom: Set<number>; box: [number, number, number, number]; bays?: Map<number, { all: number; left: number }> }> = [];
+  /** The bay of a centre, where the building says its bays (a complex's). */
+  const bayAt = of.bayOf ? (i: number) => of.bayOf!(i % X, Math.floor(i / X)) : undefined;
   for (const room of interiorRooms(plan, undefined, stratum, of)) {
     const rule = ruleFor(rules, room);
     if (!rule) continue;
@@ -639,11 +655,21 @@ export function* furnishWithRulesSteps(plan: InteriorPlan, rules: readonly Inter
     const round = room.kind === 'cellar' ? CELLAR_ROUND : room.use ? USE_ROUND : undefined;
     const distinct = round ? [...new Set(list)] : [];
     const count = round ? rule.count * Math.max(1, Math.min(round.most, Math.round(room.tiles / round.tiles))) : rule.count;
-    jobs.push({ room, rule, list, distinct, count, stride: round ? 1 : rule.count, inRoom: new Set(room.cells), box: [bx0, by0, bx1, by1] });
+    // The places of every bay of a room with a function (T724, `BAY_KEEP`): how many it has, how many no piece has taken.
+    let bays: Map<number, { all: number; left: number }> | undefined;
+    if (bayAt && room.use && room.kind !== 'cellar') {
+      bays = new Map();
+      for (const i of room.cells) {
+        const b = bays.get(bayAt(i)) ?? bays.set(bayAt(i), { all: 0, left: 0 }).get(bayAt(i))!;
+        b.all++;
+        b.left++;
+      }
+    }
+    jobs.push({ room, rule, list, distinct, count, stride: round ? 1 : rule.count, inRoom: new Set(room.cells), box: [bx0, by0, bx1, by1], ...(bays ? { bays } : {}) });
   }
   const rounds = Math.max(0, ...jobs.map((j) => Math.ceil(j.count / j.stride)));
   rounds: for (let round = 0; round < rounds; round++)
-  for (const { room, list, distinct, count, stride, inRoom, box } of jobs) {
+  for (const { room, list, distinct, count, stride, inRoom, box, bays } of jobs) {
     if (tried >= FURNISH_CAPS.pieces || walks >= FURNISH_CAPS.guard) break rounds;
     const p: StoreyPlan = plan.storeys[room.at];
     const animals = p === plan.ground ? plan.animals : undefined;
@@ -729,6 +755,17 @@ export function* furnishWithRulesSteps(plan: InteriorPlan, rules: readonly Inter
             if (live.has(i)) gone.push(i);
           }
         if (inRoom.size - lost.length < 0.5 * all) continue;
+        // And of every bay of a room with a function a quarter (T724, `BAY_KEEP`): no bay is filled until nobody stands in it.
+        if (bays && bayAt) {
+          const taken = new Map<number, number>();
+          for (const i of lost) taken.set(bayAt(i), (taken.get(bayAt(i)) ?? 0) + 1);
+          let full = false;
+          for (const [b, n] of taken) {
+            const s = bays.get(b);
+            if (s && s.left - n < BAY_KEEP * s.all) full = true;
+          }
+          if (full) continue;
+        }
         // Before the guard, which walks the whole building (T409, tens of milliseconds): the storey's centres without these must stay in as
         // many pieces as before. It only takes away what the guard would weigh; what it lets through the guard still decides.
         if (piecesOf(live, X, gone) > (parts.get(p) ?? piecesOf(live, X))) {
@@ -774,7 +811,11 @@ export function* furnishWithRulesSteps(plan: InteriorPlan, rules: readonly Inter
         });
         kept.push(vox);
         items.push({ id: piece.id, room: room.kind, storey: room.storey, voxels: vox.length, box: boxOf(vox, X, Y), cells: vox });
-        for (const i of lost) inRoom.delete(i);
+        for (const i of lost) {
+          inRoom.delete(i);
+          const s = bays && bayAt ? bays.get(bayAt(i)) : undefined;
+          if (s) s.left--;
+        }
         for (const i of gone) live.delete(i);
         parts.set(p, piecesOf(live, X));
         placed++;

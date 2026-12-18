@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
 import { complexSeedInterior, COMPLEX_SEED_AUTHOR } from '../src/kernel/complexinterior';
-import { complexModelId, roomUseAt, type ComplexInfo } from '../src/kernel/complex';
+import { complexModelId, complexStoreyAt, roomUseAt, type ComplexInfo } from '../src/kernel/complex';
 import { Forms, InlineRunner, type FormResult } from '../src/kernel/forms';
 import { Kernel } from '../src/kernel/kernel';
 import { memoryStore } from '../src/kernel/repo';
@@ -26,15 +26,16 @@ const withInterior = (model: string, rules: InteriorRule[]): FileMap => {
 };
 
 /** Every piece placed, with the function of the room under its middle (`roomUseAt`, as the record says) and its building. */
-function placed(r: FormResult): Array<{ id: string; use: string | undefined; building: number; down: boolean }> {
+function placed(r: FormResult): Array<{ id: string; use: string | undefined; building: number; down: boolean; storey: number }> {
   const info = r.complex as ComplexInfo;
   const useAt = roomUseAt(info);
   const bay = 32;
   const buildingAt = new Map(info.record.bays.map((b) => [`${b.at[0]},${b.at[1]}`, b.building]));
+  const storeyAt = complexStoreyAt(info);
   return (r.furniture ?? []).map((it) => {
     const cx = (it.box[0] + it.box[3]) / 2, cy = (it.box[1] + it.box[4]) / 2;
     // In a cellar (T683, ADR-0368): under the ground, no function; the cellar's rule placed it.
-    return { id: it.id, use: useAt(cx, cy, it.box[2] + 1), building: buildingAt.get(`${Math.floor(cx / bay)},${Math.floor(cy / bay)}`) ?? -1, down: it.box[2] < (info.under?.base ?? 0) };
+    return { id: it.id, use: useAt(cx, cy, it.box[2] + 1), building: buildingAt.get(`${Math.floor(cx / bay)},${Math.floor(cy / bay)}`) ?? -1, down: it.box[2] < (info.under?.base ?? 0), storey: storeyAt(it.box[2]) };
   });
 }
 
@@ -100,6 +101,22 @@ describe('gli edifici dei complessi in cui si entra hanno i mobili della loro fu
     expect(wanted.size).toBeGreaterThan(2);
     expect(new Set(pieces.filter((p) => !p.down).map((p) => p.building))).toEqual(wanted);
     expect(r.grid.alphabet.length).toBeLessThanOrEqual(256);
+    // The buildings over a cellar (T724): each is the building of the bay of its cellar's stair, by the record (before, by the boxes: in a
+    // block the box of an L-shaped building holds its neighbours', every stair went to the first box, the cellars of the others became
+    // earth on their crops and the walk no longer climbed the flights over that well). Its cellar is furnished, and its storeys above
+    // the ground where it has rooms a rule takes.
+    const groundOf = new Map(info.record.bays.filter((b) => b.at[2] === 0).map((b) => [`${b.at[0]},${b.at[1]}`, b.building]));
+    const over = [...new Set((info.under?.stairs ?? []).filter((s) => s.kind === 'cellar').map((s) => groundOf.get(`${s.at[0]},${s.at[1]}`)))];
+    expect(over.length).toBeGreaterThan(0);
+    let withStoreys = 0;
+    for (const k of over) {
+      expect(k, 'la scala di una cantina sta in un edificio').toBeGreaterThanOrEqual(0);
+      expect(pieces.some((p) => p.down && p.building === k), `la cantina dell'edificio ${k}`).toBe(true);
+      if (!info.record.rooms.some((x) => x.building === k && x.storey > 0 && x.use && rules.some((y) => y.use === x.use))) continue;
+      withStoreys++;
+      expect(pieces.some((p) => !p.down && p.building === k && p.storey > 0), `i piani dell'edificio ${k}`).toBe(true);
+    }
+    expect(withStoreys).toBeGreaterThan(0);
     // One letter a look: the same piece in two buildings is one colour, and a colour the complex has is its letter.
     const look = (s: string) => JSON.stringify([r.palette[s]?.color, r.palette[s]?.glow ?? null, r.palette[s]?.alpha ?? null]);
     const own = r.grid.alphabet.filter((s) => s >= '' && s < '').map(look);

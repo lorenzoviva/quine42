@@ -75,7 +75,10 @@ npx vite-node lab/scripts/catena-vesti.ts -- --semi 8 --blocchi 3 --prima --json
 In [`misure/`](misure/): `libreria.txt` e `.json` (i sei universi); `bordi-<universo>.txt` e `.json` (`neapolis`, `orichalcum`, `sidera`,
 `aurora`, `thalassa`); `lotti.txt` e `.json` (i quattro di terra); `masse.txt` e `.json`; `unita.txt` e `.json` (192 planimetrie);
 `unita-tessuti.txt` e `.json` (18 complessi); `piani.txt` e `.json` (T723: le 192 planimetrie del kernel coi programmi del seme) e
-`piani-regola.txt` e `.json` (le stesse con la sola regola del kernel).
+`piani-regola.txt` e `.json` (le stesse con la sola regola del kernel); `vesti.txt` e `.json` (T724: 73 complessi tessuti sulla loro
+planimetria) e `vesti-prima.txt` e `.json` (gli stessi come prima, il dentro deciso dall'onda).
+
+In [`browser/`](browser/) (T724): gli aiuti della console per la prova a piedi (`console.js`) e le foto (`foto/`).
 
 In [`foto/`](foto/): `bordi-<universo>.png` (tre pixel a casella: la terra vista con ciò che vi sta, in grigio scuro lotti e strutture, in
 grigio chiaro i vicoli di bordo dei complessi, in celeste l'acqua; ogni confine all'asciutto nel colore della sua larghezza libera: verde
@@ -108,13 +111,94 @@ Su 24 semi di ogni massa del seme (192 planimetrie, 15 886 vani di unità), coi 
 
 | | coi programmi | con la sola regola |
 |---|---|---|
-| abitazioni con cucina, bagno e camera | 1 905 su 1 905 | 2 463 su 2 463 |
+| abitazioni con cucina, bagno e camera | 1 963 su 1 963 | 2 463 su 2 463 |
 | vani senza via · unità con due ingressi · senza porta | 0 · 0 · 0 | 0 · 0 · 0 |
-| piani e unità disposti dai programmi | 2 112 su 2 112 · 3 034 su 3 034 | — |
-| fogli riusciti al primo seme | 5 131 su 5 146 | — |
+| piani e unità disposti dai programmi | 2 112 su 2 112 · 3 092 su 3 092 | — |
+| fogli riusciti al primo seme | 5 187 su 5 318 | — |
 | camere in affitto col bagno | 137 su 186 | 98 su 98 |
 | botteghe coi camerini | 47 su 402 | 0 su 430 |
 | vani abbassati dalla riparazione delle masse | 68 (le insulae di `neapolis`: 20 nel lotto, 48 nel blocco) | gli stessi |
 
 Le abitazioni sono meno coi programmi perché le case di `aurora`, le case strette dello steampunk e la villetta di `neapolis` sono
 **intere** (un'unità su tutti i piani); in `neapolis`, dove si vive a piani, sono di più (i piani larghi hanno il ballatoio).
+
+I numeri della prima colonna sono quelli di oggi (T724): il pian terreno dei palazzi dà più abitazioni con la porta sulla strada (58 in più
+su 192 planimetrie), e una casa stretta dello steampunk dove una scala esterna arriverebbe in un bagno prova prima gli altri semi (i
+fogli riusciti al primo seme erano 5 131 su 5 146). `piani.txt` dice anche le taglie: l'appartamento più grande di un piano (16 vani,
+erano 25), la stanza più grande (6, erano 10), le stanze oltre i quattro vani.
+
+## Il set veste la planimetria (T724)
+
+I 73 complessi del seme (otto semi per massa, tre per blocco; `catena-vesti.ts`), tessuti come li tesse il gioco e, con `--prima`, come
+prima della planimetria:
+
+| | sulla planimetria | prima |
+|---|---|---|
+| tessuti al seme chiesto, senza problemi | 73 su 73 | 72 su 73 |
+| vani costruiti che sono celle di corridoio | 0 su 3 435 | 1 567 su 3 423 (46 %) |
+| stanze della distinta | 2 364 | 389 |
+| vani di stanza dove il corpo non arriva, a terra · ai piani | 0 · 0 | 0 · non provati |
+| abitazioni con cucina, bagno e camera, e un ingresso solo | 504 su 504 | — |
+| porte | 534 di casa, 1 616 fra le stanze, 135 delle scale, 101 di bottega, 89 di palazzo, 11 di rimessa, 10 di terrazzo | — |
+| tempo di un lotto · di un blocco, a macchina libera | 1,3-1,8 s · 6,5-8,6 s | — (misurati sotto carico) |
+
+Una persona del mondo (più larga del viandante) entra in ogni stanza a terra e non sale le rampe dei nuclei, larghe 13 voxel: 2 252 vani
+di stanza ai piani dove non arriva (`personOut`); è della tappa che mette la gente nelle abitazioni (C5).
+
+L'arredo delle tre copie della run 4 (`lab/scripts/arredo-stanze.ts -- universes/<nome>`, coi mobili di ogni universo): 14 complessi, 916
+vani di stanza, **nessuno dove il corpo non sta più coi mobili** (erano 3 in `aurora` prima di `BAY_KEEP`); 766 mobili in 406 stanze
+abitate (2,80 a stanza in `aurora`, 1,53 in `orichalcum`, 1,72 in `neapolis`); le stanze di un vano restano spesso vuote (107 con una
+regola e nessun mobile). L'arredo di un blocco prende 29-44 s, quello del blocco di `neapolis` 100 s.
+
+## La prova nel browser (T724)
+
+Claude in Chrome sulla preview della build del branch (kernel 0.14.13), il 18/12/2026, sulle copie della run 4 di `neapolis`, `aurora`
+e `orichalcum` (`.claude/worktrees/beta-run-4/universes/`, clonate in `universes/` del worktree; `?skip&offline&universo=<nome>`).
+
+- **Gli universi di prima**: al primo caricamento passano a 0.14.13 e prendono dal seme i tipi di unità, i programmi dei piani e i loro
+  file (`upgradeFromSeed`); i loro complessi si rifanno sulla planimetria, nessuno fuori tempo (`late`), nessun problema.
+- **A piedi, col corpo del kernel** ([`browser/console.js`](browser/console.js): una ricerca in ampiezza su `bodyFree` e `floorAt`, un
+  ottavo di casella, dalla strada, nel mondo com'è: terreno, mobili, oggetti). I vani di stanza della planimetria raggiunti, piano per piano:
+
+  | complesso | unità · abitazioni | terra | piano 1 | piano 2 | piano 3 | mobili |
+  |---|---|---|---|---|---|---|
+  | `neapolis`, blocco (0, 54) | 33 · 21 | 106 su 106 | 47 su 47 | 17 su 17 | 9 su 9 | 204 |
+  | `neapolis`, lotto (−27, 9) | 14 · 7 | 16 su 16 | 14 su 14 | 10 su 10 | 4 su 4 | 60 (64 dopo la correzione 3) |
+  | `aurora`, blocco del borgo (0, 54) | 14 · 7 | 66 su 66 | 28 su 28 | 7 su 7 | — | 146 |
+  | `aurora`, lotto (27, −27) | 1 · 1 | 7 su 7 | 7 su 7 | 7 su 7 | — | 27 |
+  | `orichalcum`, blocco (0, −36) | 34 · 8 | 39 su 39 | 39 su 39 | 31 su 31 | 12 su 12 | 116 |
+  | `orichalcum`, lotto (27, −27) | 4 · 2 | 8 su 8 | 8 su 8 | — | — | 21 |
+  | `orichalcum`, lotto dei viali (63, −9) | 12 · 6 | 11 su 11 | 11 su 11 | 11 su 11 | 7 su 7 | 19 |
+
+  Ogni abitazione ha cucina (o soggiorno), bagno e camera e una porta di casa sola; i terrazzi di qualcuno (comuni o di un'unità) sono
+  raggiunti tutti. Con la porta di casa chiusa (`T724.shut`) il cammino non mette piede in nessun vano dell'appartamento provato
+  (`neapolis`, lotto, piano 1): si entra da lì e basta.
+- **Ciò che la prova ha trovato, e che il task ha corretto** (ADR-0391, punti 15-19):
+  1. nel blocco di `neapolis` un appartamento di **24 vani** a terra con una camera di 14: il pian terreno di un palazzo ora dà più
+     abitazioni con la porta sulla strada (lo stesso blocco: 21 abitazioni invece di 18, la più grande di 9 vani);
+  2. in `aurora` **tre vani chiusi dai mobili** (quattro pezzi in due caselle per due in fondo a una camera di più vani): di ogni vano
+     resta un quarto dei posti (`BAY_KEEP`), e i tre vani ora si camminano;
+  3. nel blocco di `neapolis` i **piani alti spogli** (127 mobili, tutti a terra): le scale delle cantine andavano all'edificio
+     sbagliato; ora 204 mobili, 64 ai piani e 16 nelle cantine;
+  4. lo stesso blocco arredato supera i 120 s del cane da guardia dei worker (128 s nel browser a macchina libera): un complesso col suo
+     interno ha tre volte tanto.
+- **Il rientro sicuro**: i viandanti salvati delle tre copie stavano su posti liberi e non sono stati spostati. Messo e salvato dentro un
+  muro del blocco di `aurora` (7,06, 44,75), alla ricarica il viandante è stato portato sul pavimento libero più vicino (7,06, 44,63)
+  appena la forma è stata pronta (`wanderer:pushed`).
+- **Ciò che resta, visto a schermo**: un blocco grande arriva arredato due minuti dopo che ci si arriva, e fino ad allora non si vede;
+  le stanze di un vano (cucine, bagni, soggiorni) hanno spesso un mobile solo o nessuno; i box e i camerini sono vuoti (nessuna funzione
+  per l'arredo, C5); le case di `aurora` hanno molte camere (dieci in una casa di tre piani: il programma dà camere a ciò che avanza).
+
+Le foto ([`browser/foto/`](browser/foto/)); quelle degli interni di `aurora` (tranne l'ultima) e dei lotti sono di prima delle
+correzioni 2 e 3, che lì non cambiano ciò che si vede:
+
+- `neapolis-blocco-insieme.jpg`, `neapolis-blocco-bassi.jpg` (il pian terreno coi bassi), `neapolis-blocco-ballatoio-piano-1.jpg` (gli
+  appartamenti lungo il ballatoio), `neapolis-blocco-rimessa.jpg` (il box accanto alla scala), `neapolis-blocco-cantina.jpg`;
+- `neapolis-lotto-insieme.jpg`, `neapolis-lotto-piano-1.jpg` (tre appartamenti e le due scale), `neapolis-lotto-bottega.jpg`,
+  `neapolis-lotto-terrazzo.jpg` (il terrazzo comune sul tetto, col torrino);
+- `aurora-blocco-insieme.jpg`, `aurora-casa-terra.jpg`, `aurora-casa-piano-1.jpg`, `aurora-taverna-sala.jpg`,
+  `aurora-locanda-ballatoio.jpg` (le camere lungo il ballatoio), `aurora-camera-vano-in-fondo.jpg` (la camera di tre vani che i mobili
+  chiudevano);
+- `orichalcum-blocco-insieme.jpg`, `orichalcum-albergo-camere.jpg`, `orichalcum-viali-insieme.jpg` (la torre dell'orologio e
+  l'albergo), `orichalcum-torre-ultimo-piano.jpg`, `orichalcum-lotto-insieme.jpg`, `orichalcum-lotto-officina.jpg`,
+  `orichalcum-lotto-casa-piano-1.jpg` (le case sopra le botteghe).

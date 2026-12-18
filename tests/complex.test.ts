@@ -385,5 +385,7 @@ describe('le funzioni delle stanze allo Scenografo e all’arredo', () => {
     expect(changed).toBeGreaterThan(0);
     expect(builtRole('H')).toBe(true);
     expect(goes).toBeTypeOf('function');
-  }, 120_000);
+    // Since T724 the bedrooms of every storey of the block are furnished (the buildings over a cellar keep it on their crop, and the walk
+    // climbs their stairs): a minute and a half alone, more beside other tests.
+  }, 300_000);
 });

@@ -4,13 +4,15 @@
 // the pieces whose foot stands in its bays. Then where the rooms without a piece are lost: the building past the ones furnished, no rule for
 // the function, a rule and no piece kept. The other buildings with an interior of the plans, furnished as `runForm` does: their pieces a room.
 //   npx vite-node lab/scripts/arredo-stanze.ts -- universes/<nome> [--semi 1,2,3] [--solo id,…] [--regole seme] [--case] [--prima]
+// Since T724 also the bays of the rooms of the plan where the body no longer stands once the building is furnished (the walk of the
+// furnished grid from the street, as the proof walks the bare one: a patch of `PATCH` places), and the most pieces a bay holds.
 // `--regole seme`: the kernel's rules by function (`complexSeedInterior`) in place of the entry's. No calls, writes nothing in the universe.
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { complexModelId, furnishingRooms, type ComplexInfo } from '../../src/kernel/complex';
 import { complexSeedInterior, COMPLEX_FURNISHING, furnishComplex } from '../../src/kernel/complexinterior';
 import { BAY } from '../../src/kernel/bricks';
-import { FormCache, Forms, InlineRunner, runForm } from '../../src/kernel/forms';
+import { FormCache, Forms, InlineRunner, runForm, walkIn } from '../../src/kernel/forms';
 import { interiorRooms, ruleFor } from '../../src/kernel/furnish';
 import { interiorPlan } from '../../src/kernel/interior';
 import { furnitureKind, isKind } from '../../src/kernel/furniture';
@@ -62,6 +64,18 @@ const byUse = new Map<string, number[]>();
 const withKind = new Map<string, { table: number; chair: number }>();
 const lost = { past: 0, noRule: 0, empty: 0 };
 let pieces = 0, rooms = 0;
+/** A place to stand in a bay, not the rim of the bay beside: so many of the voxels where the middle of the body stands. */
+const PATCH = 16;
+const shut = { bays: 0, bare: 0, furnished: 0, most: 0, at: [] as string[] };
+const standing = (grid: Parameters<typeof walkIn>[0], palette: Parameters<typeof walkIn>[1], vpt: number, base: number, storey: number): Map<string, number> => {
+  const stood = new Map<string, number>();
+  for (const c of walkIn(grid, palette, vpt, base, [], 1, { jumps: false }).celle) {
+    if (c.z < base) continue;
+    const k = `${Math.floor(c.x / BAY)},${Math.floor(c.y / BAY)},${Math.floor((c.z - base) / storey)}`;
+    stood.set(k, (stood.get(k) ?? 0) + 1);
+  }
+  return stood;
+};
 for (const [id, seeds] of worn) {
   if (!id.startsWith('complex-') || (only && !only.includes(id))) continue;
   for (const seed of given ?? [...seeds]) {
@@ -114,6 +128,29 @@ for (const [id, seeds] of worn) {
       else if (!interior.rules.some((x) => (!x.use || x.use === r.use) && x.room !== 'cellar')) lost.noRule++;
       else lost.empty++;
     });
+    // The bays of the plan's rooms where the body stands bare and no longer furnished (T724).
+    if (info.plan && f) {
+      const before = standing(bare.grid, bare.palette, q.vpt, base, info.storey), after = standing(f.grid, f.palette, q.vpt, base, info.storey);
+      const inBay = new Map<string, number>();
+      for (const it of f.items ?? []) {
+        if (it.box[2] < base) continue;
+        const k = `${Math.floor((it.box[0] + it.box[3]) / 2 / BAY)},${Math.floor((it.box[1] + it.box[4]) / 2 / BAY)},${Math.floor((it.box[2] + 1 - base) / info.storey)}`;
+        inBay.set(k, (inBay.get(k) ?? 0) + 1);
+      }
+      let closed = 0;
+      for (const room of info.plan.rooms)
+        for (const b of room.bays) {
+          shut.bays++;
+          shut.most = Math.max(shut.most, inBay.get(b.join()) ?? 0);
+          if ((before.get(b.join()) ?? 0) < PATCH) shut.bare++;
+          else if ((after.get(b.join()) ?? 0) < PATCH) {
+            closed++;
+            shut.furnished++;
+            if (shut.at.length < 12) shut.at.push(`${id} ${seed}: ${room.use} ${b.join()} (${inBay.get(b.join()) ?? 0} mobili nel vano, stanza di ${room.bays.length})`);
+          }
+        }
+      line.push(`vani chiusi dai mobili ${closed};`);
+    }
     line.push(`${info.buildings.length} edifici (${chosen.size} arredati), ${all.filter((r) => r.use && LIVED.has(r.use)).length} stanze abitate (${info.record.rooms.filter((r) => r.use && LIVED.has(r.use)).length} del registro), ${f?.pieces ?? 0} mobili, scartati ${JSON.stringify(f?.refused ?? {})}`);
     console.log(`${id} ${seed}: ${line.join(' ')} (arredo ${ms} ms, in tutto ${Math.round(performance.now() - t0)} ms)`);
   }
@@ -125,6 +162,8 @@ for (const [use, list] of [...byUse].sort()) {
   console.log(`  ${use.padEnd(11)} ${String(list.length).padStart(4)} stanze, ${(list.reduce((a, b) => a + b, 0) / list.length).toFixed(2)} a stanza, ${zero} vuote, col tavolo ${w?.table ?? 0}, con la sedia ${w?.chair ?? 0}`);
 }
 console.log(`vuote: edificio oltre i ${COMPLEX_FURNISHING.buildings} arredati ${lost.past}, nessuna regola per la funzione ${lost.noRule}, regola e nessun mobile ${lost.empty}`);
+console.log(`vani di stanza delle planimetrie ${shut.bays}: dove il corpo non sta nemmeno senza mobili ${shut.bare}, dove non sta più coi mobili ${shut.furnished}; il vano più pieno ha ${shut.most} mobili`);
+for (const line of shut.at) console.log(`  ${line}`);
 
 if (houses) {
   console.log('\nle case arredate dallo Scenografo (fuori dai complessi):');

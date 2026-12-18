@@ -36,7 +36,10 @@ run 4 (`neapolis`, `orichalcum`, `sidera`, `aurora`, `thalassa`, `astra`, clonat
 > (le porte sono larghe 14 voxel dal T710, il pianerottolo ne è profondo 12); le porte fra due stanze stanno **al capo del lato** (in mezzo
 > un vano di due caselle per due non tiene un mobile); una scala esterna senza porta in cima non c'è; il rientro sicuro non guarda una
 > revisione del luogo ma solo se il corpo è libero dov'era, e le persone non ne hanno bisogno (si posano a ogni caricamento sui pavimenti
-> di oggi). Non fatto: le abitazioni che prendono i vani sopra con la scala interna o col soppalco (restano le case intere).
+> di oggi). Non fatto: le abitazioni che prendono i vani sopra con la scala interna o col soppalco (restano le case intere). Dalla prova
+> nel browser sono venute due correzioni che lo studio non prevedeva: il pian terreno di un palazzo dà **più abitazioni con la porta sulla
+> strada** (con una sola via dalla scala era un appartamento solo, 24 vani nel blocco di `neapolis`), e l'arredo tiene libero **un quarto
+> di ogni vano** di una stanza (i mobili di una stanza di più vani chiudevano il vano in fondo: il collaudo cammina l'edificio nudo).
 >
 > La tappa **C7** (il grafo, i confini e la primitiva di rete, puro) è fatta con `T729`
 > ([ADR-0390](../adr/0390-le-reti-del-mondo-sui-confini.md), i dettagli in [`reti-del-mondo.md`](../architettura/reti-del-mondo.md), le

@@ -252,8 +252,25 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   - **Stanze più grandi**: nei programmi del seme la camera prende per prima il vano in più, poi il soggiorno, le altre camere a due
     vani; la regola unisce due camere di un vano accanto. L'arredo dà a una stanza con una funzione un mobile a giro (`furnish.ts`), così
     i tetti di un edificio non si fermano ai primi piani; in un vano solo entra un mobile dove le porte lasciano l'angolo.
+  - **I bassi del pian terreno** (il programma `piano-terra`, `GROUND` di `tools/bricks/plans.ts`): un pian terreno con una sola via
+    dalla scala era un'abitazione sola, grande quanto la parte (24 vani nel blocco di `neapolis` visto nel browser, con una camera di
+    14). Le abitazioni della scala e dell'androne crescono tre giri di vani (`GROUND_RINGS`), poi altre due partono da un vano accanto
+    alla strada o al cortile e crescono i loro tre giri; ciò che avanza lo prendono tutte. Su 24 blocchi: nessun appartamento a terra
+    oltre 16 vani (erano 16), la stanza più grande 6 vani (erano 10).
+  - **I mobili non chiudono un vano** (`BAY_KEEP`, `RoomsOf.bayOf`): di ogni vano di una stanza con una funzione resta un quarto dei
+    posti dove si sta; prima i pezzi di una stanza di più vani si raccoglievano nel vano in fondo finché nessun corpo ci stava (tre vani
+    su 215 nei complessi di `aurora`, visti camminando nel browser). Il collaudo del complesso cammina l'edificio nudo: la prova è
+    dell'arredo (`tests/arredo-stanze.test.ts`), la misura `lab/scripts/arredo-stanze.ts` («vani chiusi dai mobili»).
+  - **Le cantine dell'edificio giusto** (`furnishComplexSteps`): la scala di una cantina è dell'edificio del suo vano nella distinta,
+    non del primo riquadro che la contiene (in un blocco il riquadro di un edificio a L contiene i vicini); la cantina resta sul ritaglio
+    del suo edificio anche senza una regola che la nomini. Prima il ritaglio la riempiva di terra, il cammino dell'arredo non saliva le
+    rampe sopra il pozzo e i piani alti restavano spogli (il blocco di `neapolis`: da 127 mobili tutti a terra a 204, 64 ai piani e 16
+    nelle cantine; `tests/arredo-complessi.test.ts`).
+  - **Il tempo dell'arredo** (`COMPLEX_WATCH`, `src/render/forms.ts`): un complesso col suo interno ha tre volte il tempo del cane da
+    guardia dei worker (360 s): l'arredo di un blocco è contato, non cronometrato, e prende uno o due minuti.
   - **Gli universi di prima**: `upgradeFromSeed` porta `units`, `plans` e i `plan` delle tipologie del seme a un manifest riscritto
-    (`mergePlans`), i file di `plans/` come ogni file nuovo; ai client escono `units`, `plans` e `plans/` (regola 8f).
+    (`mergePlans`), i file di `plans/` come ogni file nuovo, e a un programma del seme che l'universo ha già per nome le lettere che ha
+    imparato (i bassi del pian terreno), mai una che l'universo dice; ai client escono `units`, `plans` e `plans/` (regola 8f).
   - Misure: `npx vite-node lab/scripts/catena-vesti.ts -- --semi 8 --blocchi 3` (in
     [`lab/catena/misure/vesti.txt`](../../lab/catena/misure/vesti.txt)); `--prima` gli stessi come prima. I test:
     `tests/vesti-planimetria.test.ts`.

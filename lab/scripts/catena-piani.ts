@@ -87,7 +87,7 @@ for (const mod of mods) {
   for (const spec of mod.massings) {
     if (spec.body) continue;
     const quarters = mod.quarters.filter((q) => q.band === undefined && (q.massings[spec.name] ?? 0) > 0).map((q) => q.name);
-    const t = { plans: 0, units: {} as Record<string, number>, rooms: {} as Record<string, number>, dwellings: 0, whole: 0, dwellingBays: 0, lodgings: 0, lodgingsBath: 0, shops: 0, shopsFitting: 0, unreached: 0, twoDoors: 0, noDoor: 0, short: 0, lowered: 0, moved: 0, bays: 0, storeys: { program: 0, rule: 0 }, byProgram: 0, byRule: 0, runs: 0, first: 0, why: {} as Record<string, number>, problems: [] as string[], ms: 0, types: {} as Record<string, number>, sizes: {} as Record<string, number> };
+    const t = { plans: 0, units: {} as Record<string, number>, rooms: {} as Record<string, number>, dwellings: 0, whole: 0, dwellingBays: 0, lodgings: 0, lodgingsBath: 0, shops: 0, shopsFitting: 0, unreached: 0, twoDoors: 0, noDoor: 0, short: 0, lowered: 0, moved: 0, bays: 0, storeys: { program: 0, rule: 0 }, byProgram: 0, byRule: 0, runs: 0, first: 0, why: {} as Record<string, number>, problems: [] as string[], ms: 0, types: {} as Record<string, number>, sizes: {} as Record<string, number>, largestFlat: 0, largestRoom: 0, wideRooms: 0 };
     for (let s = 1; s <= n; s++) {
       let got: ReturnType<typeof complexPlan>;
       try {
@@ -120,8 +120,14 @@ for (const mod of mods) {
         if (u.kind === 'dwelling') {
           t.dwellings++;
           t.dwellingBays += u.bays.length;
-          const size = u.bays.length >= 9 ? '9+' : String(u.bays.length);
+          // By bays (T724: the large ones apart, a home of a storey and the rooms of more than four bays).
+          const size = u.bays.length >= 17 ? '17+' : u.bays.length >= 13 ? '13-16' : u.bays.length >= 9 ? '9-12' : String(u.bays.length);
           t.sizes[size] = (t.sizes[size] ?? 0) + 1;
+          if (u.top === u.storey) t.largestFlat = Math.max(t.largestFlat, u.bays.length);
+          for (const r of u.rooms) {
+            t.largestRoom = Math.max(t.largestRoom, plan.rooms[r].bays.length);
+            if (plan.rooms[r].bays.length > 4) t.wideRooms++;
+          }
           if (uses.includes('kitchen') && uses.includes('bathroom') && uses.includes('bedroom')) t.whole++;
         } else if (u.kind === 'lodging') {
           t.lodgings++;
@@ -135,7 +141,7 @@ for (const mod of mods) {
     }
     const list = (o: Record<string, number>) => Object.keys(o).sort().map((k) => `${k} ${o[k]}`).join(', ');
     console.log(`\n${mod.setting}/${spec.name}: ${t.plans} planimetrie${bare ? ', la sola regola del kernel' : ''}`);
-    console.log(`  abitazioni ${t.dwellings} (${(t.dwellingBays / Math.max(1, t.dwellings)).toFixed(1)} vani l'una; per vani ${list(t.sizes)}), con cucina, bagno e camera ${t.whole} (${pct(t.whole, t.dwellings)}); camere in affitto ${t.lodgings}, col bagno ${t.lodgingsBath}; botteghe ${t.shops}, coi camerini ${t.shopsFitting}`);
+    console.log(`  abitazioni ${t.dwellings} (${(t.dwellingBays / Math.max(1, t.dwellings)).toFixed(1)} vani l'una; per vani ${['3', '4', '5', '6', '7', '8', '9-12', '13-16', '17+'].filter((k) => t.sizes[k]).map((k) => `${k} ${t.sizes[k]}`).join(', ')}; l'appartamento più grande ${t.largestFlat}, la stanza più grande ${t.largestRoom}, stanze oltre 4 vani ${t.wideRooms}), con cucina, bagno e camera ${t.whole} (${pct(t.whole, t.dwellings)}); camere in affitto ${t.lodgings}, col bagno ${t.lodgingsBath}; botteghe ${t.shops}, coi camerini ${t.shopsFitting}`);
     console.log(`  unità ${list(t.units)}; per tipo ${list(t.types)}`);
     console.log(`  stanze ${list(t.rooms)}`);
     console.log(`  regola 10: vani senza via ${t.unreached}, unità con due ingressi ${t.twoDoors}, senza porta ${t.noDoor}, senza le stanze di ciò che sono ${t.short}; la massa riparata: vani abbassati ${t.lowered} (${pct(t.lowered, t.bays + t.lowered)}), colonne passate al vicino ${t.moved}`);

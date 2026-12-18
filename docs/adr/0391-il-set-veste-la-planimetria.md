@@ -68,6 +68,9 @@ edifici troppo piccoli (ADR-0380: annessi, vani fusi, terrazze), che questa tapp
 12. **Gli universi di prima** (`upgradeFromSeed`, `mergePlans`): un universo che ha riscritto il manifest del suo set (una massa del suo
     Architetto, un quartiere) prende dal seme i tipi di unità e i programmi che non ha (per id, per nome) e, per ogni tipologia del seme
     che non dice i suoi piani, i programmi del seme; mai al posto di ciò che ha. I file di `plans/` arrivano come ogni file nuovo del seme.
+    Un programma del seme che l'universo ha già per nome, con lo stesso file, prende le **lettere** che la voce del seme ha in più (il
+    programma del pian terreno ha imparato i bassi, punto 15: una casella rimasta con una lettera che la voce non dice manderebbe il piano
+    alla regola del kernel); mai una lettera che l'universo dice.
 13. **Il rientro sicuro** (`src/kernel/safereturn.ts`, pura): un corpo che non è libero dov'è va sul posto libero più vicino **del suo
     piano** (un pavimento entro un gradino dai piedi), a cerchi, prima nelle regioni date; poi sul primo dei ripieghi dove è libero.
     Nel kernel: un viandante (`Kernel.safeReturnWanderer`) va sul pavimento libero più vicino o, se non ce n'è, sulla casella più vicina
@@ -80,6 +83,32 @@ edifici troppo piccoli (ADR-0380: annessi, vani fusi, terrazze), che questa tapp
 14. **Il ripiego.** Un set che il kernel non sa leggere così (nessuna stanza di un vano col muro o con la porta, un nucleo di un'altra forma)
     non veste una planimetria: i suoi complessi si tessono come prima (`planKit` indefinito), più spogli e mai rotti. `plan: false`
     (`ComplexOptions`, `ComplexRequest`) tesse come prima per le misure del laboratorio; il mondo non lo dice mai.
+15. **Il pian terreno di un palazzo ha i bassi sulla strada** (il programma `piano-terra` del seme, `tools/bricks/plans.ts`; visto nel
+    browser: in un blocco di `neapolis` un appartamento di 24 vani a terra, con una camera di 14). Un pian terreno con una sola via dalla
+    scala era una sola abitazione, grande quanto la parte. Ora le abitazioni della scala e dell'androne crescono **tre giri** di vani e
+    non oltre; poi altre due partono su ciò che resta, ognuna da un vano accanto alla strada o al cortile (la sua porta è lì), e crescono
+    i loro tre giri; ciò che avanza lo prendono tutte. Su 24 blocchi di `neapolis`: gli appartamenti a terra oltre 16 vani da 16 a 0, la
+    stanza più grande da 10 vani a 6, l'appartamento più grande di un piano da 25 a 16; ogni piano resta dei programmi.
+16. **Di ogni vano di una stanza resta un quarto dei posti dove si sta** (`BAY_KEEP`, `src/kernel/furnish.ts`; `RoomsOf.bayOf`, che
+    l'arredo dei complessi dà). Visto nel browser in `aurora`: i mobili di una camera di tre vani si raccoglievano nel vano in fondo, contro
+    i suoi tre muri e l'uno contro l'altro (quattro pezzi in due caselle per due), finché nessun corpo ci stava più; metà della stanza
+    restava libera, e un vano senza più posti si chiude senza che la guardia lo conti. Il collaudo di un complesso cammina l'edificio
+    nudo: lo dice ora la prova dell'arredo (`tests/arredo-stanze.test.ts`: nel complesso arredato il corpo sta ancora in ogni vano di ogni
+    stanza). Nei tre complessi di `aurora`: i vani chiusi dai mobili da 3 a 0 su 215, i mobili da 256 a 252.
+17. **La versione di ciò che fa una forma** (`server/formsEngine.ts`, ADR-0108) conta anche `complexplan.ts`, `sheet.ts` e `planfabric.ts`:
+    un complesso si tesse sulla sua planimetria, e le forme tenute su disco dai mondi e dai test stanno sotto quella versione.
+18. **Le cantine sono dell'edificio che sta sopra la loro scala** (`furnishComplexSteps`, `src/kernel/complexinterior.ts`). L'arredo di un
+    complesso arreda un edificio alla volta su un ritaglio, col sottosuolo tolto tranne la cantina dell'edificio stesso. La scala di una
+    cantina andava all'edificio **il cui riquadro** la conteneva: in un blocco il riquadro di un edificio a L contiene i vicini, e ogni
+    scala finiva al primo. Sul ritaglio degli edifici giusti la cantina diventava terra, e il cammino dell'arredo non saliva più le rampe
+    sopra quel pozzo: i loro **piani alti restavano spogli** (visto nel browser nel blocco di `neapolis`: 127 mobili, tutti a terra). Prima
+    della planimetria ai piani si arrivava anche per le scale interne che l'onda posava, e il difetto si vedeva meno. Ora l'edificio di
+    una scala è quello del suo vano nella distinta, e la cantina resta sul ritaglio che una regola la nomini o no (`over`); si arreda
+    solo se una regola la nomina (`cellars`). Lo stesso blocco: 204 mobili, 124 a terra, 64 ai piani, 16 nelle cantine.
+19. **Un complesso col suo interno ha tre volte il tempo di un'altra forma** (`COMPLEX_WATCH`, `src/render/forms.ts`). L'arredo è
+    contato e mai cronometrato (gli stessi mobili su ogni macchina): quello di un blocco di una dozzina di edifici prende uno o due
+    minuti (il blocco di `neapolis`: 15 s tessuto, 104 s arredato). A 120 s il cane da guardia dei worker lo fermava, e il blocco
+    restava spoglio per tutta la visita.
 
 ## Conseguenze
 
@@ -90,10 +119,13 @@ edifici troppo piccoli (ADR-0380: annessi, vani fusi, terrazze), che questa tapp
 - **Regola 10**: la planimetria la controlla prima dei voxel (`checkPlan`), il collaudo sui voxel di ogni piano; le scale esterne non
   salgono più a un muro cieco; una persona del mondo entra in ogni stanza a terra. **Non sale le scale dei nuclei**: le rampe del set sono
   larghe 13 voxel e una persona ne vuole 14 (già così prima; lo dice `personOut`): è di chi mette la gente nelle abitazioni (C5).
-- **L'arredo** legge le stanze e le funzioni della planimetria senza cambiare. Una stanza di due vani o più si arreda come prima; in una
-  stanza di **un vano** entra un mobile solo dove le porte lasciano l'angolo (la guardia di ADR-0359 tiene la casella davanti a ogni
-  porta), e un edificio con molte stanze arriva ai tetti di `FURNISH_CAPS` prima dei suoi ultimi piani: i mobili per stanza scendono, quelli
-  per complesso restano. L'arredo per unità, le zone e la guardia dalle porte della planimetria sono di C5.
+- **L'arredo** legge le stanze e le funzioni della planimetria; cambia in due punti: un mobile a giro per le stanze con una funzione (i
+  tetti di `FURNISH_CAPS` non si fermano ai primi piani) e un quarto di ogni vano tenuto libero (il punto 16). In una stanza di **un
+  vano** entra un mobile solo dove le porte lasciano l'angolo (la guardia di ADR-0359 tiene la casella davanti a ogni porta): i mobili
+  per stanza scendono, quelli per complesso restano. L'arredo per unità, le zone e la guardia dalle porte della planimetria sono di C5.
+- **Il tempo di un blocco**: il blocco più grande del seme arriva arredato circa due minuti dopo che il viandante lo raggiunge (128 s nel
+  browser a macchina libera; 99 s quando i piani alti restavano spogli), e fino ad allora non si vede. Mostrarlo prima spoglio, o una
+  guardia dell'arredo meno cara di un cammino a pezzo, restano da fare.
 - **Regola 8f**: due campi e una cartella in più fra ciò che esce (`units`, `plans`, `plans/`), dati di aspetto come il set.
 - **I complessi già visti** cambiano dentro al primo caricamento (D6 A): fuori restano la massa, le tipologie, i tetti; i mobili si rifanno
   dalle regole; un mobile aperto che cambia posto perde ciò che conteneva (la sua origine è l'angolo della sua scatola).

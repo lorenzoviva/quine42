@@ -37,6 +37,13 @@ export const FORM_ENTRIES = 4096;
  * worker silent this long is stuck (a program that hangs it, a crash that said nothing). What it was doing fails, another worker takes its place.
  */
 export const FORM_WATCHDOG_MS = 120_000;
+/**
+ * How many times as long a worker has for a complex with its interior (T724): the furniture of a block of a dozen buildings is placed piece
+ * by piece, each a walk of the guard (counted, never timed: the same furniture on every machine), a minute or two on a fast machine (the
+ * block of neapolis with its three cellars: 15 s woven, 104 s furnished). At `FORM_WATCHDOG_MS` the worker was stopped and the block stayed
+ * bare for the whole visit.
+ */
+export const COMPLEX_WATCH = 3;
 /** Workers that may take the place of one that stopped, in the life of a page: a worker that cannot even start does not loop. */
 export const RESPAWNS = 8;
 
@@ -618,7 +625,9 @@ export class WorkerRunner implements FormRunner {
 
   /** A job (or a read) to a worker, which has `watchdogMs` to answer: a program stops itself well before (`MAX_FORM_TIME`), a worker that hangs does not. */
   private post(w: Worker, msg: FormJob | { id: number; read: MeshRead } | { id: number; dress: DressRequest }, transfer: Transferable[] = []): void {
-    const watchdog = setTimeout(() => this.lose(w, 'il worker non risponde'), this.watchdogMs);
+    // A complex with its interior has longer (`COMPLEX_WATCH`): it is the one job that takes minutes without being stuck.
+    const long = 'req' in msg && !!msg.req.complex && !!msg.req.interior;
+    const watchdog = setTimeout(() => this.lose(w, 'il worker non risponde'), this.watchdogMs * (long ? COMPLEX_WATCH : 1));
     (watchdog as { unref?: () => void }).unref?.();
     this.workers.set(w, { job: msg.id, watchdog });
     w.postMessage(msg, transfer);

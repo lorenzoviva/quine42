@@ -237,10 +237,11 @@ describe('the forms on disk of the tests', () => {
     fs.writeFileSync(path.join(d, 'src/kernel/rng.ts'), 'b');
     fs.writeFileSync(path.join(d, 'src/kernel/forms.ts'), 'c');
     fs.mkdirSync(path.join(d, 'src/session'), { recursive: true });
-    for (const f of ['src/kernel/furnish.ts', 'src/kernel/interior.ts', 'src/session/formsDisk.ts']) fs.writeFileSync(path.join(d, f), 'd');
+    for (const f of ['src/kernel/furnish.ts', 'src/kernel/interior.ts', 'src/session/formsDisk.ts', 'src/kernel/complexplan.ts', 'src/kernel/sheet.ts', 'src/kernel/planfabric.ts']) fs.writeFileSync(path.join(d, f), 'd');
     let last = engineVersion(d);
     // The furnishing and the way a result is written too (T431; written by src/session/formsDisk.ts since T658).
-    for (const f of ['src/mj/engine.ts', 'src/kernel/rng.ts', 'src/kernel/forms.ts', 'src/kernel/furnish.ts', 'src/kernel/interior.ts', 'src/session/formsDisk.ts']) {
+    // And what lays out and dresses the plan of a complex (T724): a complex is woven on its plan.
+    for (const f of ['src/mj/engine.ts', 'src/kernel/rng.ts', 'src/kernel/forms.ts', 'src/kernel/furnish.ts', 'src/kernel/interior.ts', 'src/session/formsDisk.ts', 'src/kernel/complexplan.ts', 'src/kernel/sheet.ts', 'src/kernel/planfabric.ts']) {
       fs.appendFileSync(path.join(d, f), '!');
       const v = engineVersion(d);
       expect(v).not.toBe(last);

@@ -1,6 +1,6 @@
 
 aurora/lot: 8 complessi
-  tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 1.2 s l'uno (il più lento 2.2 s)
+  tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 1.3 s l'uno (il più lento 2.3 s)
   la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 28 (seme 1: 5,1,1 stanza~WPDW | seme 1: 3,2,1 stanza~llWW | seme 1: 4,2,1 stanza~WPlh | seme 1: 5,2,1 stanza~WlWP | seme 1: 3,3,1 stanza~WWWl)
   vani costruiti 92, celle di corridoio 0 (0 %); stanze 64: bathroom 13, bedroom 25, entrance 1, hotel-room 2, kitchen 11, living 11, tavern 1
   unità common 1, dwelling 11, hall 1, lodging 2; abitazioni 11, con cucina, bagno e camera 11 (100 %); porte front 13, inner 46, shop 1, stair 8
@@ -8,7 +8,7 @@ aurora/lot: 8 complessi
   sottosuolo: scavato in 4 su 8
 
 aurora/block: 3 complessi
-  tessuti 3, al seme chiesto e senza problemi 3; tentativi dell'onda 3; 6.0 s l'uno (il più lento 6.3 s)
+  tessuti 3, al seme chiesto e senza problemi 3; tentativi dell'onda 3; 6.5 s l'uno (il più lento 6.8 s)
   la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 98 (seme 1: 1,3,1 stanza~PPWW | seme 1: 2,3,1 stanza~PPPW | seme 1: 3,3,1 stanza~WPPW | seme 1: 13,3,1 stanza~WPDW | seme 1: 1,4,1 stanza~PWWP)
   vani costruiti 270, celle di corridoio 0 (0 %); stanze 156: bathroom 26, bedroom 75, entrance 1, hotel-room 2, kitchen 24, living 23, tavern 5
   unità common 1, dwelling 24, hall 5, lodging 2; abitazioni 24, con cucina, bagno e camera 24 (100 %); porte front 26, inner 109, shop 5, stair 28
@@ -16,19 +16,19 @@ aurora/block: 3 complessi
   sottosuolo: scavato in 3 su 3
 
 aurora/station: 8 complessi
-  tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 1.0 s l'uno (il più lento 1.4 s)
+  tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 1.0 s l'uno (il più lento 1.3 s)
   la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 56 (seme 1: 3,1,1 stanza~WlWW | seme 1: 4,1,1 stanza~WlWW | seme 1: 3,2,1 stanza~lWhl | seme 1: 4,2,1 stanza~WWll | seme 1: 2,3,1 stanza~lWWD)
   vani costruiti 120, celle di corridoio 0 (0 %); stanze 120: (nessuna) 2, bathroom 32, bedroom 32, kitchen 32, living 16, storeroom 6
   unità dwelling 32, garage 2, storage 6; abitazioni 32, con cucina, bagno e camera 32 (100 %); porte front 32, garage 2, inner 86, main 8
   piani dai programmi 0, dalla regola 24; unità dai programmi 0, dalla regola 40; la massa riparata: vani abbassati 0, colonne passate 0
 
 neapolis/lot: 8 complessi
-  tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 1.7 s l'uno (il più lento 2.7 s)
+  tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 1.8 s l'uno (il più lento 2.5 s)
   la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 175 (seme 1: 4,3,1 stanza~lDWW | seme 1: 5,3,1 stanza~WPlW | seme 1: 3,4,1 stanza~lPWW | seme 1: 5,4,1 stanza~WlWP | seme 1: 3,5,1 stanza~WWWP)
-  vani costruiti 333, celle di corridoio 0 (0 %); stanze 218: (nessuna) 5, bathroom 43, bedroom 57, dining-hall 8, entrance 10, kitchen 48, living 25, shop 5, storeroom 17
-  unità common 10, dwelling 43, hall 8, shop 7, storage 17; abitazioni 43, con cucina, bagno e camera 43 (100 %); porte front 43, inner 150, main 7, shop 15, stair 12
-  piani dai programmi 40, dalla regola 0; unità dai programmi 85, dalla regola 0; la massa riparata: vani abbassati 0, colonne passate 0
-  sottosuolo: scavato in 7 su 8
+  vani costruiti 333, celle di corridoio 0 (0 %); stanze 222: (nessuna) 5, bathroom 45, bedroom 54, dining-hall 8, entrance 10, kitchen 50, living 27, shop 5, storeroom 18
+  unità common 10, dwelling 45, hall 8, shop 7, storage 17; abitazioni 45, con cucina, bagno e camera 45 (100 %); porte front 45, inner 152, main 7, shop 15, stair 12
+  piani dai programmi 40, dalla regola 0; unità dai programmi 87, dalla regola 0; la massa riparata: vani abbassati 0, colonne passate 0
+  sottosuolo: scavato in 8 su 8
 
 neapolis/villa: 8 complessi
   tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 0.9 s l'uno (il più lento 1.0 s)
@@ -39,7 +39,7 @@ neapolis/villa: 8 complessi
   sottosuolo: scavato in 8 su 8
 
 neapolis/tower: 8 complessi
-  tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 2.3 s l'uno (il più lento 2.7 s)
+  tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 2.4 s l'uno (il più lento 2.7 s)
   la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 1008 (seme 1: 1,1,1 stanza~WPWW | seme 1: 2,1,1 stanza~lWWW | seme 1: 3,1,1 stanza~PllW | seme 1: 4,1,1 stanza~WPPW | seme 1: 1,2,1 stanza~WlWP)
   vani costruiti 1008, celle di corridoio 0 (0 %); stanze 739: bathroom 193, bedroom 250, kitchen 193, living 103
   unità dwelling 193; abitazioni 193, con cucina, bagno e camera 193 (100 %); porte front 193, inner 546, main 8
@@ -47,11 +47,11 @@ neapolis/tower: 8 complessi
   sottosuolo: scavato in 8 su 8
 
 neapolis/block: 3 complessi
-  tessuti 3, al seme chiesto e senza problemi 3; tentativi dell'onda 3; 7.8 s l'uno (il più lento 8.0 s)
+  tessuti 3, al seme chiesto e senza problemi 3; tentativi dell'onda 3; 8.6 s l'uno (il più lento 8.9 s)
   la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 345 (seme 1: 1,1,1 stanza~WlWW | seme 1: 2,1,1 stanza~llWW | seme 1: 3,1,1 stanza~lPlW | seme 1: 4,1,1 stanza~lPlW | seme 1: 5,1,1 stanza~lPlW)
-  vani costruiti 654, celle di corridoio 0 (0 %); stanze 368: (nessuna) 13, bathroom 66, bedroom 115, dining-hall 7, entrance 17, kitchen 70, living 39, shop 25, storeroom 16
-  unità common 17, dwelling 66, garage 3, hall 7, shop 25, storage 16; abitazioni 66, con cucina, bagno e camera 66 (100 %); porte front 66, garage 3, inner 250, main 12, shop 32, stair 18
-  piani dai programmi 56, dalla regola 0; unità dai programmi 134, dalla regola 0; la massa riparata: vani abbassati 0, colonne passate 0
+  vani costruiti 654, celle di corridoio 0 (0 %); stanze 377: (nessuna) 13, bathroom 71, bedroom 113, dining-hall 7, entrance 17, kitchen 75, living 40, shop 25, storeroom 16
+  unità common 17, dwelling 71, garage 3, hall 7, shop 25, storage 16; abitazioni 71, con cucina, bagno e camera 71 (100 %); porte front 71, garage 3, inner 254, main 12, shop 32, stair 18
+  piani dai programmi 56, dalla regola 0; unità dai programmi 139, dalla regola 0; la massa riparata: vani abbassati 0, colonne passate 0
   sottosuolo: scavato in 3 su 3
 
 neapolis/station: 8 complessi
@@ -62,7 +62,7 @@ neapolis/station: 8 complessi
   piani dai programmi 0, dalla regola 24; unità dai programmi 0, dalla regola 40; la massa riparata: vani abbassati 0, colonne passate 0
 
 steampunk/lot: 8 complessi
-  tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 1.4 s l'uno (il più lento 2.6 s)
+  tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 1.5 s l'uno (il più lento 2.7 s)
   la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 140 (seme 1: 3,4,1 stanza~PWWW | seme 1: 4,4,1 stanza~lWPW | seme 1: 5,4,1 stanza~WllW | seme 1: 5,5,1 stanza~WWDl | seme 1: 5,1,2 stanza~WlDW)
   vani costruiti 232, celle di corridoio 0 (0 %); stanze 145: bathroom 26, bedroom 60, kitchen 26, living 12, shop 21
   unità dwelling 26, shop 21; abitazioni 26, con cucina, bagno e camera 26 (100 %); porte front 26, inner 82, main 16, shop 21, stair 16, terrace 5
@@ -70,7 +70,7 @@ steampunk/lot: 8 complessi
   sottosuolo: scavato in 7 su 8
 
 steampunk/block: 3 complessi
-  tessuti 3, al seme chiesto e senza problemi 3; tentativi dell'onda 3; 6.0 s l'uno (il più lento 6.6 s)
+  tessuti 3, al seme chiesto e senza problemi 3; tentativi dell'onda 3; 6.5 s l'uno (il più lento 7.2 s)
   la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 234 (seme 1: 2,1,1 stanza~lWWW | seme 1: 3,1,1 stanza~lWlW | seme 1: 4,1,1 stanza~WDlW | seme 1: 5,1,1 stanza~lWWW | seme 1: 6,1,1 stanza~WDlW)
   vani costruiti 374, celle di corridoio 0 (0 %); stanze 237: bathroom 49, bedroom 77, entrance 4, hotel-room 26, kitchen 36, living 18, shop 21, tavern 6
   unità common 4, dwelling 30, hall 6, lodging 26, shop 21; abitazioni 30, con cucina, bagno e camera 30 (100 %); porte front 56, inner 125, main 22, shop 27, stair 35, terrace 5
@@ -78,7 +78,7 @@ steampunk/block: 3 complessi
   sottosuolo: scavato in 3 su 3
 
 steampunk/station: 8 complessi
-  tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 0.9 s l'uno (il più lento 1.0 s)
+  tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 1.0 s l'uno (il più lento 1.0 s)
   la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 56 (seme 1: 3,1,1 stanza~WlWW | seme 1: 4,1,1 stanza~WlWW | seme 1: 3,2,1 stanza~lWhl | seme 1: 4,2,1 stanza~WWll | seme 1: 2,3,1 stanza~lWWD)
   vani costruiti 112, celle di corridoio 0 (0 %); stanze 112: bathroom 32, bedroom 32, kitchen 32, living 16
   unità dwelling 32; abitazioni 32, con cucina, bagno e camera 32 (100 %); porte front 32, inner 80, main 8
