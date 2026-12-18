@@ -40,7 +40,7 @@
    "first": 0,
    "why": {},
    "problems": [],
-   "ms": 301.94800000000214,
+   "ms": 337.1370000000006,
    "types": {
     "(regola) hall": 1,
     "(regola) lodging": 2,
@@ -50,8 +50,11 @@
     "3": 28,
     "4": 36,
     "6": 4,
-    "9+": 2
-   }
+    "9-12": 2
+   },
+   "largestFlat": 9,
+   "largestRoom": 3,
+   "wideRooms": 0
   },
   "block": {
    "plans": 24,
@@ -93,7 +96,7 @@
    "first": 0,
    "why": {},
    "problems": [],
-   "ms": 391.0277999999962,
+   "ms": 478.1947999999975,
    "types": {
     "(regola) dwelling": 460,
     "(regola) hall": 30,
@@ -103,8 +106,11 @@
     "3": 151,
     "4": 248,
     "6": 55,
-    "9+": 6
-   }
+    "9-12": 6
+   },
+   "largestFlat": 9,
+   "largestRoom": 3,
+   "wideRooms": 0
   }
  },
  "neapolis": {
@@ -151,7 +157,7 @@
    "first": 0,
    "why": {},
    "problems": [],
-   "ms": 261.96389999999883,
+   "ms": 255.9569000000065,
    "types": {
     "(regola) hall": 20,
     "(regola) dwelling": 117,
@@ -166,8 +172,12 @@
     "6": 23,
     "7": 4,
     "8": 3,
-    "9+": 17
-   }
+    "9-12": 16,
+    "13-16": 1
+   },
+   "largestFlat": 16,
+   "largestRoom": 4,
+   "wideRooms": 0
   },
   "villa": {
    "plans": 24,
@@ -208,7 +218,7 @@
    "first": 0,
    "why": {},
    "problems": [],
-   "ms": 70.90850000000864,
+   "ms": 72.06369999999697,
    "types": {
     "(regola) dwelling": 96,
     "(regola) storage": 18,
@@ -217,7 +227,10 @@
    "sizes": {
     "3": 48,
     "4": 48
-   }
+   },
+   "largestFlat": 4,
+   "largestRoom": 1,
+   "wideRooms": 0
   },
   "tower": {
    "plans": 24,
@@ -254,7 +267,7 @@
    "first": 0,
    "why": {},
    "problems": [],
-   "ms": 96.72190000000046,
+   "ms": 104.7677999999978,
    "types": {
     "(regola) dwelling": 576
    },
@@ -264,7 +277,10 @@
     "5": 54,
     "6": 144,
     "7": 144
-   }
+   },
+   "largestFlat": 7,
+   "largestRoom": 2,
+   "wideRooms": 0
   },
   "block": {
    "plans": 24,
@@ -311,7 +327,7 @@
    "first": 0,
    "why": {},
    "problems": [],
-   "ms": 381.8578999999954,
+   "ms": 414.7246000000014,
    "types": {
     "(regola) dwelling": 585,
     "(regola) garage": 7,
@@ -327,8 +343,13 @@
     "6": 69,
     "7": 59,
     "8": 40,
-    "9+": 211
-   }
+    "17+": 25,
+    "13-16": 87,
+    "9-12": 99
+   },
+   "largestFlat": 24,
+   "largestRoom": 4,
+   "wideRooms": 0
   }
  },
  "steampunk": {
@@ -374,7 +395,7 @@
    "first": 0,
    "why": {},
    "problems": [],
-   "ms": 319.52660000000105,
+   "ms": 369.3624000000018,
    "types": {
     "(regola) dwelling": 134,
     "(regola) shop": 46,
@@ -384,7 +405,10 @@
    "sizes": {
     "3": 32,
     "4": 102
-   }
+   },
+   "largestFlat": 4,
+   "largestRoom": 1,
+   "wideRooms": 0
   },
   "block": {
    "plans": 24,
@@ -398,11 +422,11 @@
    "rooms": {
     "kitchen": 459,
     "bedroom": 425,
-    "bathroom": 488,
+    "bathroom": 475,
     "hall": 38,
     "living": 389,
     "tavern": 34,
-    "hotel-room": 189,
+    "hotel-room": 202,
     "shop": 194,
     "storeroom": 134
    },
@@ -410,7 +434,7 @@
    "whole": 425,
    "dwellingBays": 1676,
    "lodgings": 63,
-   "lodgingsBath": 63,
+   "lodgingsBath": 50,
    "shops": 194,
    "shopsFitting": 0,
    "unreached": 0,
@@ -430,7 +454,7 @@
    "first": 0,
    "why": {},
    "problems": [],
-   "ms": 820.9444000000076,
+   "ms": 970.0201999999972,
    "types": {
     "(regola) dwelling": 425,
     "(regola) common": 38,
@@ -442,7 +466,10 @@
     "3": 32,
     "4": 389,
     "6": 4
-   }
+   },
+   "largestFlat": 6,
+   "largestRoom": 2,
+   "wideRooms": 0
   }
  }
 }

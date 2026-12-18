@@ -8,7 +8,7 @@
 //      kernel's rule lays the same massings out, plainer and never broken;
 //  11. an entry the module gains later changes nothing of what was composed: the same plans, the same voxels.
 //
-// Nothing is woven on the plan yet: the complexes of the game are the ones of before (the last test says so). Offline.
+// Since T724 the complexes are woven on their plans (tests/vesti-planimetria.test.ts): the last test of criterion 11 is on their voxels. Offline.
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -197,8 +197,8 @@ describe('il formato: i tipi di unità e i programmi dei piani (rule 2)', () => 
     expect(planErrors(manifest)[0]).toMatch(/plan nomina programmi di piano che il modulo non ha: q/);
     expect(planErrors({ ...manifest, typologies: [] }, { 'plans/x.xml': '<sequence values="AUEOSXNKWD"><all in="U" out="K"/></sequence>' })[0]).toMatch(/programma di piano p: manca/);
     expect(planErrors({ units: [flat] })[0]).toMatch(/accanto a massings/);
-    // A manifest with neither `units` nor `plans` holds as it is, whatever its typologies name: it is what a client reads of a module (the
-    // plans stay on the server, rule 8f) and what a universe that rewrote its manifest has; the kernel lays its storeys out by the rule.
+    // A manifest with neither `units` nor `plans` holds as it is, whatever its typologies name: it is what a universe that rewrote its
+    // manifest has until it takes the seed's (`upgradeFromSeed`, T724); the kernel lays its storeys out by the rule.
     const m = mod('aurora');
     const stripped = JSON.parse(bundledFiles[`${m.dir}manifest.json`]);
     delete stripped.units;
@@ -208,14 +208,15 @@ describe('il formato: i tipi di unità e i programmi dei piani (rule 2)', () => 
     const read = complexModules({ ...bundledFiles, [`${m.dir}manifest.json`]: JSON.stringify(stripped) }).find((x) => x.setting === 'aurora')!;
     expect(read.units).toBeUndefined();
     expect(complexPlan(read, filesOf(m), 'lot', 2).plan.made.units.program).toBe(0);
-    // What leaves the server toward a player: the typologies with their `plan`, never the kinds of unit, the programs of the storeys nor
-    // their files; and the client's validator takes the three modules as they are.
+    // What leaves the server toward a player (T724, rule 8f: named in src/session/files.ts): the typologies with their `plan`, the kinds of
+    // unit, the programs of the storeys and their files, as the set and the massings do: a client weaves the complexes it draws on their
+    // plans, as the server does; and the client's validator takes the three modules as they are.
     const shown = playerFiles(bundledFiles);
     for (const mm of modules) {
       const manifest = JSON.parse(shown[`${mm.dir}manifest.json`]);
-      expect([manifest.units, manifest.plans], mm.setting).toEqual([undefined, undefined]);
+      expect([manifest.units, manifest.plans], mm.setting).toEqual([JSON.parse(bundledFiles[`${mm.dir}manifest.json`]).units, JSON.parse(bundledFiles[`${mm.dir}manifest.json`]).plans]);
       expect(manifest.typologies.some((t: { plan?: unknown }) => t.plan !== undefined), mm.setting).toBe(true);
-      expect(Object.keys(shown).filter((p) => p.startsWith(`${mm.dir}plans/`)), mm.setting).toEqual([]);
+      expect(Object.keys(shown).filter((p) => p.startsWith(`${mm.dir}plans/`)).sort(), mm.setting).toEqual(Object.keys(bundledFiles).filter((p) => p.startsWith(`${mm.dir}plans/`)).sort());
       expect(validator.parseManifest(`${mm.dir}manifest.json`, shown[`${mm.dir}manifest.json`]).errors, mm.setting).toEqual([]);
     }
   });
@@ -526,13 +527,14 @@ describe('criterio 11: una voce nuova non cambia il composto', () => {
     expect(got.plan.units.some((u) => u.plan === 'piano-monolocali')).toBe(true);
   });
 
-  it('gli stessi voxel: un complesso tessuto è quello di prima, col modulo cresciuto e anche senza le planimetrie', { timeout: 300_000 }, () => {
+  it('gli stessi voxel: un complesso tessuto è quello di prima col modulo cresciuto; senza le planimetrie lo dispone la regola del kernel', { timeout: 300_000 }, () => {
     const m = mod('aurora');
     const base = buildComplex(m, filesOf(m), 'lot', 5, { quarter: 'borgo' });
     const files = grown('aurora');
     const more = complexModules(files).find((x) => x.setting === 'aurora')!;
     const again = buildComplex(more, moduleFiles(files, more.dir), 'lot', 5, { quarter: 'borgo' });
-    // T723 weaves nothing on the plan: the module of before the plans (no `units`, no `plans`, no `plan` in its typologies) makes the same complex.
+    // Since T724 the complex is woven on its plan: the module of before the plans (no `units`, no `plans`, no `plan` in its typologies) is laid
+    // out by the kernel's rule alone, plainer and never broken (criterion 10 on the voxels).
     const manifest = JSON.parse(bundledFiles[`${m.dir}manifest.json`]);
     delete manifest.units;
     delete manifest.plans;
@@ -541,12 +543,18 @@ describe('criterio 11: una voce nuova non cambia il composto', () => {
     const old = complexModules(bare).find((x) => x.setting === 'aurora')!;
     expect(old.units).toBeUndefined();
     const before = buildComplex(old, moduleFiles(bare, old.dir), 'lot', 5, { quarter: 'borgo' });
-    for (const other of [again, before]) {
-      expect(other.info.seed).toBe(base.info.seed);
-      expect([other.grid.X, other.grid.Y, other.grid.Z]).toEqual([base.grid.X, base.grid.Y, base.grid.Z]);
-      expect(Buffer.from(other.grid.cells).equals(Buffer.from(base.grid.cells))).toBe(true);
-      expect(other.info.record).toEqual(base.info.record);
-    }
+    expect(again.info.seed).toBe(base.info.seed);
+    expect([again.grid.X, again.grid.Y, again.grid.Z]).toEqual([base.grid.X, base.grid.Y, base.grid.Z]);
+    expect(Buffer.from(again.grid.cells).equals(Buffer.from(base.grid.cells))).toBe(true);
+    expect(again.info.record).toEqual(base.info.record);
+    expect(again.info.plan).toEqual(base.info.plan);
+    expect(base.info.plan!.made.units.program).toBeGreaterThan(0);
+    // The rule alone: every storey and every unit its own, the same massing, the proof of every storey clean.
+    expect(before.info.seed).toBe(base.info.seed);
+    expect(before.info.plan!.made).toEqual({ storeys: { program: 0, rule: before.info.plan!.made.storeys.rule }, units: { program: 0, rule: before.info.plan!.units.length } });
+    expect(before.info.buildings).toEqual(base.info.buildings);
+    expect([before.info.proof.groundOut, before.info.proof.storeysOut, before.info.proof.onlyGraph]).toEqual([[], [], []]);
+    for (const u of before.info.plan!.units.filter((x) => x.kind === 'dwelling')) expect(u.rooms.map((k) => before.info.plan!.rooms[k].use)).toEqual(expect.arrayContaining(['kitchen', 'bathroom', 'bedroom']));
   });
 });
 

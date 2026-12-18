@@ -118,6 +118,9 @@ export const KIND_NEEDS: Readonly<Record<UnitKind, Readonly<Partial<Record<PlanU
   storage: { storeroom: 1 },
 };
 
+/** Why a layout is put aside where an outdoor stair arrives in a room nobody goes through (T724). */
+const HEAD_ROOM = 'una scala esterna arriva in un bagno o in un ripostiglio';
+
 /** The rooms nobody goes through to reach another: a bathroom, a storeroom, the fitting rooms. */
 const DEAD: ReadonlySet<PlanUse> = new Set<PlanUse>(['bathroom', 'storeroom', 'fitting']);
 
@@ -437,8 +440,15 @@ function readStorey(g: Reading, b: ComplexBuilding, z: number): StoreyRead {
     const L = g.letter(i);
     if (ROOM.has(L)) {
       rooms.push(i);
-      // The head of an outdoor stair (the massing's: `u` under `Z` beside a room).
-      if (z > 0) for (let d = 0; d < 4; d++) if (g.beyond(i, d) === 'Z' && g.step(i, d) >= 0 && g.letter(g.step(i, d) - g.plane) === 'u') heads.push({ bay: i, d });
+      // The head of an outdoor stair (the massing's: `u` under `Z` beside a room), where the stair arrives: its top opens away from its
+      // foot (`x`), so the room is the one in line with it, never one on a flank of its landing (T724: a railing stands there).
+      if (z > 0)
+        for (let d = 0; d < 4; d++) {
+          const head = g.step(i, d);
+          if (head < 0 || g.letter(head) !== 'Z' || g.letter(head - g.plane) !== 'u') continue;
+          const foot = g.step(head, d);
+          if (foot >= 0 && g.letter(foot - g.plane) === 'x') heads.push({ bay: i, d });
+        }
       continue;
     }
     if (!(L in LANDING)) continue;
@@ -658,6 +668,11 @@ export interface ComplexPlan {
   roomOf: Int32Array;
   /** The four sides of a bay the plan decides (a bay of a room, the landing of a stair core); undefined where the wave is free. */
   sides: (i: number) => PlanSide[] | undefined;
+  /**
+   * The heads of the massing's outdoor stairs (T724): the bay of the room each arrives before and its side, and whether the plan gave it a
+   * door there. One with none climbs to a blind wall: who weaves the plan takes that stair away.
+   */
+  heads: Array<{ bay: number; d: number; door: boolean }>;
   /** What the plan could not do: units nobody reaches, rooms without a door. */
   problems: string[];
   made: PlanMade;
@@ -727,14 +742,23 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
   const doorAt = new Map<string, PlanDoor>();
   const landingSides = new Map<number, PlanSide[]>();
   const made: PlanMade = { storeys: { program: 0, rule: 0 }, units: { program: 0, rule: 0 }, runs: 0, first: 0, why: {} };
+  /** The bays where an outdoor stair of the massing arrives (T724): no bathroom nor storeroom of a home stands there, its door is there. */
+  const headBays = new Set<number>();
+  const headSides = new Set<string>();
+  const headList: ComplexPlan['heads'] = [];
   const noted = (why: string) => void (made.why[why] = (made.why[why] ?? 0) + 1);
 
-  const addDoor = (i: number, d: number, type: DoorType, off?: 'lo' | 'hi') => {
+  const addDoor = (i: number, d: number, type: DoorType, end?: 'lo' | 'hi') => {
     if (doorAt.has(`${i}|${d}`)) return;
+    const j = g.step(i, d);
+    // A door between two bays of rooms stands at the low end of its side (T724): a bay is two tiles by two with its walls, and a door in
+    // the middle of a side leaves no wall a piece of furniture stands against; with every door of a room toward the low end of its side
+    // the corner away from them all stays free, whatever doors the room has. A door of a landing stands where the landing is; one onto
+    // the open ground, a terrace, the head of a stair in the middle of its side, where the facade has it.
+    const off = end ?? (j >= 0 && unitOf[i] >= 0 && unitOf[j] >= 0 ? 'lo' : undefined);
     const door: PlanDoor = { at: g.pos(i), d, type, ...(off ? { off } : {}), building: g.building(i) };
     doors.push(door);
     doorAt.set(`${i}|${d}`, door);
-    const j = g.step(i, d);
     if (j >= 0) doorAt.set(`${j}|${(d + 2) % 4}`, door);
     for (const [bay, side] of [[i, d], [j, (d + 2) % 4]] as const) {
       const sides = landingSides.get(bay);
@@ -1263,6 +1287,8 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
   const besideUnit = (i: number, d: number, commons: ReadonlySet<number>, landings: ReadonlySet<number>): string => {
     const j = g.step(i, d);
     if (j >= 0 && (commons.has(j) || (landings.has(j) && g.building(j) === g.building(i)))) return 'N';
+    // Where an outdoor stair arrives (T724): a stair beside, as the core's is, so a program keeps the bathroom away from it.
+    if (headSides.has(`${i}|${d}`)) return 'N';
     const o = g.doorOn(i, d);
     if (o?.cls === 'S') return 'S';
     return g.blind(i, d) ? 'X' : 'O';
@@ -1286,7 +1312,7 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
    * the fitting rooms, and every room is reached from the room of the door without crossing one (from a storey to another by the unit's own
    * stair, which no such room leads to). Why not, or nothing.
    */
-  const roomsWrong = (u: Draft, list: readonly RoomDraft[], needs: Readonly<Partial<Record<PlanUse, number>>>, stairs: ReadonlyMap<number, Way[]>): string | undefined => {
+  const roomsWrong = (u: Draft, list: readonly RoomDraft[], needs: Readonly<Partial<Record<PlanUse, number>>>, stairs: ReadonlyMap<number, Way[]>, lenient = false): string | undefined => {
     const have: Record<string, number> = {};
     for (const r of list) have[r.use] = (have[r.use] ?? 0) + 1;
     const short = shortOf(have, needs);
@@ -1319,11 +1345,15 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
       }
     }
     if (reached.size < list.length) return 'una stanza si raggiunge solo attraverso un bagno o un ripostiglio';
+    // Where an outdoor stair arrives a door stands (T724): never a bathroom, a storeroom, the fitting rooms of a unit of more rooms. What
+    // a program is asked first, not what it must (`lenient`): where none of its seeds keeps to it, the stair that would climb to that
+    // wall is not there (`ComplexPlan.heads`), and the unit is still its program's.
+    if (!lenient && list.length > 1 && list.some((r) => DEAD.has(r.use) && r.bays.some((i) => headBays.has(i)))) return HEAD_ROOM;
     return undefined;
   };
 
   /** The rooms of a unit from the program of a kind of unit at a seed, or why not. */
-  const runUnit = (u: Draft, type: UnitType, k: number, commons: ReadonlySet<number>, landings: ReadonlySet<number>, stairs: ReadonlyMap<number, Way[]>): RoomDraft[] | string => {
+  const runUnit = (u: Draft, type: UnitType, k: number, commons: ReadonlySet<number>, landings: ReadonlySet<number>, stairs: ReadonlyMap<number, Way[]>, lenient = false): RoomDraft[] | string => {
     const sheet = unitSheet(u, commons, landings);
     const why = runSheet(sheet, type.xml, hash32(seed, 7103, Math.min(...u.bays), k));
     if (why) return why;
@@ -1334,7 +1364,7 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
       if (!use) return `una casella resta "${part.letter}"`;
       list.push({ use, bays: part.cells.map((c) => c.i) });
     }
-    return roomsWrong(u, list, needsOf(type), stairs) ?? list;
+    return roomsWrong(u, list, needsOf(type), stairs, lenient) ?? list;
   };
 
   /**
@@ -1404,7 +1434,7 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
     }
     if (lodging) {
       // A bathroom where the unit has a dead end to spare: its farthest room of one bay.
-      const last = list.length >= 2 && list[list.length - 1].length === 1 ? list.length - 1 : -1;
+      const last = list.length >= 2 && list[list.length - 1].length === 1 && !headBays.has(list[list.length - 1][0]) ? list.length - 1 : -1;
       return list.map((bays, k) => ({ use: k === last ? 'bathroom' : 'hotel-room', bays }));
     }
     // Three rooms at least where the home has the bays: a room of two bays is cut in two.
@@ -1418,7 +1448,10 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
     const uses = new Map<number[], PlanUse>();
     const farness = (bays: number[]) => Math.min(...bays.map((i) => rank.get(i)!));
     // The bathroom: the room farthest from the door (nobody goes through it), a small and a blind one before a large one with a window.
-    const bath = [...rest].sort((a, b) => a.length - b.length || Number(b.every(blindBay)) - Number(a.every(blindBay)) || farness(b) - farness(a)).find(roomsOk) ?? [...rest].sort((a, b) => farness(b) - farness(a))[0];
+    // Never where an outdoor stair arrives (T724), if another room may be it.
+    const headed = (r: number[]) => r.some((i) => headBays.has(i));
+    const bySize = [...rest].sort((a, b) => a.length - b.length || Number(b.every(blindBay)) - Number(a.every(blindBay)) || farness(b) - farness(a));
+    const bath = bySize.find((r) => roomsOk(r) && !headed(r)) ?? bySize.find(roomsOk) ?? [...rest].sort((a, b) => farness(b) - farness(a))[0];
     function roomsOk(room: number[]): boolean {
       // The room is a dead end: without it the rest of the home is still in one piece from the door.
       const others = new Set(order.filter((i) => !room.includes(i)));
@@ -1444,10 +1477,20 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
       if (kitchen) uses.set(kitchen, 'kitchen');
     }
     if (rest.length >= 5) {
-      const store = free().find((r) => r.length === 1 && r.every(blindBay) && roomsOk(r));
+      const store = free().find((r) => r.length === 1 && r.every(blindBay) && roomsOk(r) && !headed(r));
       if (store && free().length > 1) uses.set(store, 'storeroom');
     }
-    return [{ use: door, bays: first }, ...rest.map((bays) => ({ use: uses.get(bays) ?? ('bedroom' as PlanUse), bays }))];
+    const laid: RoomDraft[] = [{ use: door, bays: first }, ...rest.map((bays) => ({ use: uses.get(bays) ?? ('bedroom' as PlanUse), bays }))];
+    // A bedroom of one bay holds no bed (a bay is two tiles by two with its walls, T724): two of them side by side on a storey are one room.
+    for (let k = 0; k < laid.length; k++) {
+      if (laid[k].use !== 'bedroom' || laid[k].bays.length !== 1) continue;
+      const i = laid[k].bays[0];
+      const mate = laid.findIndex((r, at) => at > k && r.use === 'bedroom' && r.bays.length === 1 && [0, 1, 2, 3].some((d) => g.step(i, d) === r.bays[0]));
+      if (mate < 0) continue;
+      laid[k] = { use: 'bedroom', bays: [i, laid[mate].bays[0]] };
+      laid.splice(mate, 1);
+    }
+    return laid;
   };
 
   /**
@@ -1558,6 +1601,9 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
     }
     for (const o of mains) addDoor(o.i, o.d, o.type, o.off);
     const ways = reads.flatMap((s) => s.ways);
+    headBays.clear();
+    headSides.clear();
+    for (const s of reads) for (const h of s.heads) (headBays.add(h.bay), headSides.add(`${h.bay}|${h.d}`));
     const commons = new Set(drafts.filter((u) => u.kind === 'common').flatMap((u) => u.bays));
     const landings = new Set(reads.flatMap((s) => s.landings));
     const first = units.length;
@@ -1576,8 +1622,13 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
       let list: RoomDraft[] | undefined;
       if (fits.length && (u.door || u.kind === 'common')) {
         units[k].asked = fits.map((t) => t.id);
-        const got = stepDown(fits, SHEET_LIMITS.tries, (type, n) => runUnit(u, type, n, commons, landings, stairs));
+        let got = stepDown(fits, SHEET_LIMITS.tries, (type, n) => runUnit(u, type, n, commons, landings, stairs));
         made.runs += got.runs;
+        // Only the room where an outdoor stair arrives kept every seed from holding: the same programs without that wish.
+        if (!got.got && got.why.length && got.why.every((w) => w === HEAD_ROOM)) {
+          got = stepDown(fits, SHEET_LIMITS.tries, (type, n) => runUnit(u, type, n, commons, landings, stairs, true));
+          made.runs += got.runs;
+        }
         if (got.got) {
           list = got.got;
           if (got.at === 0 && got.why.length === 0) made.first++;
@@ -1595,6 +1646,20 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
       if (u.from && 'core' in u.from && stairs.has(u.from.core)) climbed.add(u.from.core);
       linkRooms(k, made0[0], orderOf(u, stairs), stairs, climbed);
     });
+    // The head of every outdoor stair has its door (T724: the massing put the stair against the house for it, and a stair that climbs to a
+    // blind wall leads nowhere): where it is not the door of its unit already, it is the door of that landing, as a terrace's is (a way
+    // out, never the unit's way in: rule 10's check counts it apart); onto a common part, a door of the building. Never through a
+    // bathroom, a storeroom, the fitting rooms.
+    for (const s of reads)
+      for (const h of s.heads) {
+        const k = unitOf[h.bay];
+        if (k >= 0 && !doorAt.has(`${h.bay}|${h.d}`)) {
+          // A unit of one room (a storeroom, a shed) has a back door there; a home never through its bathroom.
+          if (units[k].kind === 'common') addDoor(h.bay, h.d, 'main');
+          else if (roomOf[h.bay] >= 0 && (units[k].rooms.length === 1 || !DEAD.has(rooms[roomOf[h.bay]].use))) addDoor(h.bay, h.d, 'terrace');
+        }
+        headList.push({ bay: h.bay, d: h.d, door: doorAt.has(`${h.bay}|${h.d}`) });
+      }
   }
 
   // The terraces: whose they are. The turret of a stair core opens on the common one; a terrace beside a room of a home of the same building
@@ -1637,7 +1702,7 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
       return j >= 0 && roomOf[j] >= 0 && roomOf[j] === roomOf[i] ? { kind: 'open' } : { kind: 'wall' };
     });
   };
-  return { X, Y, Z, units, rooms, doors, terraces, unitOf, roomOf, sides, problems, made };
+  return { X, Y, Z, units, rooms, doors, terraces, unitOf, roomOf, sides, heads: headList, problems, made };
 }
 
 /** What rule 10 finds on a plan, before any voxel (`checkPlan`). */

@@ -362,12 +362,14 @@ describe('le funzioni delle stanze allo Scenografo e all’arredo', () => {
     const schema = interiorSchema(['letto'], [], uses);
     expect((schema.properties!.rules as { items: { properties: Record<string, { enum?: string[] }> } }).items.properties.use.enum).toEqual(uses);
     expect(describeBuilding({ name: 'quartiere', box: [r.grid.X, r.grid.Y, r.grid.Z], vpt: 16, seeds: [{ seed: 1, plan, of }] })).toMatch(new RegExp(`\\((${uses.join('|')})\\)`));
-    // The furnishing: a rule for the kitchens only places its pieces in the rooms the record says are kitchens.
+    // The furnishing: a rule for a function only places its pieces in the rooms the record says are of that function.
     const forms = new Forms(new InlineRunner());
     forms.load(files);
     const q = forms.request('credenza', 1, undefined, { bare: true })!;
     await forms.settled('credenza', 1);
-    const target = uses.includes('kitchen') ? 'kitchen' : uses[0];
+    // A bedroom: on its plan (T724) the kitchen of a small home is the room of its door, a bay with a door on every side, where nothing
+    // of a tile stands; a bedroom is entered by one door.
+    const target = uses.includes('bedroom') ? 'bedroom' : uses[0];
     const f = furnishComplex({ rules: [{ use: target as never, furniture: ['credenza'], count: 2 }], furniture: { credenza: { xml: q.xml, seed: q.seed, vpt: q.vpt, model: 'credenza', ...(q.size ? { size: q.size } : {}) } }, seed: 7, base: 0 }, { grid: { X: r.grid.X, Y: r.grid.Y, Z: r.grid.Z, cells: r.grid.cells, alphabet: r.grid.alphabet }, palette: r.palette }, 16, r.info);
     expect(f?.pieces ?? 0).toBeGreaterThan(0);
     for (const it of f!.items ?? []) {
@@ -383,5 +385,7 @@ describe('le funzioni delle stanze allo Scenografo e all’arredo', () => {
     expect(changed).toBeGreaterThan(0);
     expect(builtRole('H')).toBe(true);
     expect(goes).toBeTypeOf('function');
-  }, 120_000);
+    // Since T724 the bedrooms of every storey of the block are furnished (the buildings over a cellar keep it on their crop, and the walk
+    // climbs their stairs): a minute and a half alone, more beside other tests.
+  }, 300_000);
 });

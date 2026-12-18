@@ -2917,7 +2917,8 @@
         "L": "living",
         "D": "bedroom",
         "d": "bedroom",
-        "C": "storeroom"
+        "C": "storeroom",
+        "b": "bedroom"
       },
       "needs": {
         "kitchen": 1,
@@ -3116,6 +3117,8 @@
         "a": "appartamento",
         "b": "appartamento",
         "c": "appartamento",
+        "d": "appartamento",
+        "f": "appartamento",
         "x": "appartamento"
       },
       "split": [

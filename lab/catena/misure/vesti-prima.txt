@@ -1,0 +1,64 @@
+
+aurora/lot: 8 complessi, come prima della planimetria
+  tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 2.1 s l'uno (il più lento 3.7 s)
+  la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 0
+  vani costruiti 92, celle di corridoio 38 (41.3 %); stanze 12: bedroom 2, living 9, tavern 1
+  sottosuolo: scavato in 4 su 8
+
+aurora/block: 3 complessi, come prima della planimetria
+  tessuti 3, al seme chiesto e senza problemi 3; tentativi dell'onda 3; 8.9 s l'uno (il più lento 9.4 s)
+  la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 0
+  vani costruiti 270, celle di corridoio 98 (36.3 %); stanze 35: bedroom 9, hotel-room 1, living 21, tavern 4
+  sottosuolo: scavato in 3 su 3
+
+aurora/station: 8 complessi, come prima della planimetria
+  tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 1.6 s l'uno (il più lento 2.1 s)
+  la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 0
+  vani costruiti 120, celle di corridoio 50 (41.7 %); stanze 14: bedroom 6, living 8
+
+neapolis/lot: 8 complessi, come prima della planimetria
+  tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 2.4 s l'uno (il più lento 3.6 s)
+  la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 0
+  vani costruiti 333, celle di corridoio 197 (59.2 %); stanze 27: bedroom 12, dining-hall 2, living 11, shop 1, storeroom 1
+  sottosuolo: scavato in 8 su 8
+
+neapolis/villa: 8 complessi, come prima della planimetria
+  tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 1.4 s l'uno (il più lento 1.5 s)
+  la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 0
+  vani costruiti 120, celle di corridoio 42 (35 %); stanze 15: bedroom 7, living 8
+  sottosuolo: scavato in 8 su 8
+
+neapolis/tower: 8 complessi, come prima della planimetria
+  tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 3.8 s l'uno (il più lento 4.1 s)
+  la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 0
+  vani costruiti 1008, celle di corridoio 550 (54.6 %); stanze 78: bedroom 69, kitchen 1, living 8
+  sottosuolo: scavato in 8 su 8
+
+neapolis/block: 3 complessi, come prima della planimetria
+  tessuti 3, al seme chiesto e senza problemi 3; tentativi dell'onda 4; 11.4 s l'uno (il più lento 12.1 s)
+  la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 0
+  vani costruiti 654, celle di corridoio 313 (47.9 %); stanze 51: bathroom 1, bedroom 19, dining-hall 3, kitchen 6, living 17, shop 5
+  sottosuolo: scavato in 3 su 3
+
+neapolis/station: 8 complessi, come prima della planimetria
+  tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 1.7 s l'uno (il più lento 2.0 s)
+  la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 0
+  vani costruiti 120, celle di corridoio 48 (40 %); stanze 14: bedroom 6, living 8
+
+steampunk/lot: 8 complessi, come prima della planimetria
+  tessuti 8, al seme chiesto e senza problemi 7; tentativi dell'onda 8; 2.4 s l'uno (il più lento 3.7 s)
+  la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 0
+  vani costruiti 220, celle di corridoio 71 (32.3 %); stanze 47: bedroom 17, hotel-room 1, kitchen 1, living 14, shop 13, tavern 1
+  sottosuolo: scavato in 7 su 8
+
+steampunk/block: 3 complessi, come prima della planimetria
+  tessuti 3, al seme chiesto e senza problemi 3; tentativi dell'onda 3; 8.6 s l'uno (il più lento 8.9 s)
+  la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 0
+  vani costruiti 374, celle di corridoio 129 (34.5 %); stanze 76: bedroom 23, hotel-room 9, kitchen 2, living 17, shop 20, tavern 5
+  sottosuolo: scavato in 3 su 3
+
+steampunk/station: 8 complessi, come prima della planimetria
+  tessuti 8, al seme chiesto e senza problemi 8; tentativi dell'onda 8; 1.5 s l'uno (il più lento 1.8 s)
+  la prova: vani di stanza a terra dove il corpo non arriva 0, ai piani 0; solo il grafo 0; vani aperti dove una persona non arriva 0; vani di stanza dove una persona non arriva 0
+  vani costruiti 112, celle di corridoio 31 (27.7 %); stanze 20: bedroom 11, kitchen 1, living 8
+misure in lab/catena/misure/vesti-prima.json

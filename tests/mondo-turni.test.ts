@@ -19,7 +19,10 @@ import { MAX_PLACES, readPlaces } from '../src/kernel/wandererIds';
 const modules = complexModules(bundledFiles);
 const mod = (setting: string): ComplexModule => modules.find((m) => m.setting === setting)!;
 
-/** The workshops of orichalcum of complessi-semi.test.ts: the seed 2 weaves only at the sixth seed (5002), a complex of many seeds. */
+/**
+ * The workshops of orichalcum of complessi-semi.test.ts, as the wave alone weaves them (`plan: false`: on its plan, since T724, the complex
+ * weaves at the second seed): the seed 2 weaves only at the sixth seed (5002), a complex of many seeds.
+ */
 const WORKSHOPS = `<sequence values="ASUOGYHBFqQkKjJbcwWeE" symmetry="(xy)"><one steps="4"><rule in="[USO][USO][USO][USO]/[USO]UU[USO]/[USO]UU[USO]/[USO]UU[USO]/[USO][USO][USO][USO]" out="****/*cc*/*ec*/*Ec*/****"/><rule in="[USO][USO][USO][USO]/[USO]UU[USO]/[USO]UU[USO]/[USO]UU[USO]/[USO][USO][USO][USO]" out="****/*bb*/*bb*/*wW*/****"/><rule in="[USO][USO][USO][USO]/[USO]UU[USO]/[USO]UU[USO]/[USO][USO][USO][USO]" out="****/*bb*/*wW*/****"/></one><prl><rule in="A A A A b" out="b A A A b"/><rule in="A A A A w" out="b A A A w"/><rule in="A A A A W" out="b A A A W"/><rule in="A A A A c" out="c A A A c"/><rule in="A A A A e" out="c A A A e"/><rule in="A A A A E" out="c A A A E"/></prl><prl><rule in="A A b" out="F B H"/><rule in="A A w" out="F j q"/><rule in="A A W" out="F J Q"/><rule in="A A A c" out="F B B H"/><rule in="A A A e" out="F j k q"/><rule in="A A A E" out="F J K Q"/></prl><prl in="U" out="G" p="0.35" steps="1"/><prl in="U" out="Y"/><prl in="O" out="S"/></sequence>`;
 
 function workshops() {
@@ -41,15 +44,15 @@ function walk<T>(steps: Steps<T>, waited: number): { value: T; yields: number } 
 describe('il complesso a passi (T650)', () => {
   it('una resa prima di ogni seme e di ogni vestizione; lo stesso complesso di prima, e il tempo in cui il mondo ha girato non è suo', () => {
     const { mod: m, files } = workshops();
-    const once = buildComplex(m, files, 'officine', 2, { bare: true });
+    const once = buildComplex(m, files, 'officine', 2, { bare: true, plan: false });
     expect(once.info.seed).toBe(5002);
     // Every turn given to the world says a minute went by: the complex's 30 s would be over at the second seed if it were counted.
-    const { value, yields } = walk(buildComplexSteps(m, files, 'officine', 2, { bare: true }), 60_000);
+    const { value, yields } = walk(buildComplexSteps(m, files, 'officine', 2, { bare: true, plan: false }), 60_000);
     expect(yields).toBeGreaterThanOrEqual(6);
     expect(value.info.seed).toBe(5002);
     expect(value.info.late).toBeUndefined();
     expect(Buffer.from(value.grid.cells).equals(Buffer.from(once.grid.cells))).toBe(true);
-    expect(drain(buildComplexSteps(m, files, 'officine', 2, { bare: true })).info.seed).toBe(5002);
+    expect(drain(buildComplexSteps(m, files, 'officine', 2, { bare: true, plan: false })).info.seed).toBe(5002);
   }, 120_000);
 
   it('la forma di un complesso arredato si fa a passi e dà la stessa griglia di runForm; ogni altra forma in un passo solo', () => {

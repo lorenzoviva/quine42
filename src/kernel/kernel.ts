@@ -50,6 +50,7 @@ import { ATLAS_FILE, COMPASS, defaultAtlas, direction, directionsFrom, direction
 import { defaultCodes, holdsMedium, LARGE_LOT, lotClass, lotHolds, lotSize, SMALL_LOT, STAMP_SHAPES } from './stamps';
 import { repairProgram, stampShapes, writtenCodes, type MjNode } from './mj';
 import { upgradeFromSeed, type PastCommit, type UniverseBackend } from './universes';
+import { safeReturn, SAFE_RETURN, type SafeHow, type SafeWorld, type Standing } from './safereturn';
 import { dayPhase, declaredFor, drawNucleus, foreignNucleus, nucleiWanted, readRepertoire, RESERVE_WRITE, reserveErrors, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPlots, reserveHas, settleNucleus, unsettleNucleus, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Nucleus, type Plot, type RepertoireLine, type Species, type Venture } from './npc/model';
 import { Npc, type NpcHost } from './npc';
 import { buildGraph, GRAPH_FILE, graphHash, mergeChunks, chunksOf, readGraph, slug as nodeSlug, waterNodeId, type GraphChunk, type WorldGraph } from './graph';
@@ -7622,6 +7623,8 @@ export class Kernel {
     ch.tiles = tiles;
     ch.lots = result.lots;
     ch.stage = 'planned';
+    // The safe return (T724): who was saved standing in this place stands on what it is now.
+    this.safeReturnIn(ch);
     ch.version++;
     this.plannedCount++;
     // The ways found over it when it was not there went through what is there now (T299).
@@ -9751,6 +9754,15 @@ export class Kernel {
     ch.network = net;
     ch.ramps = Object.keys(net.moved).length ? net.moved : undefined;
     if (net.stranded.length && !this.mirror) this.council.say('kernel', 'info', `luogo ${ch.key}: ${net.stranded.length} caselle che il mondo dà per raggiungibili restano oltre un dirupo che nessuna rampa scavalca`, 'cartographer', 'chunk.plan');
+  }
+
+  /** A place is planned (T724): the wanderers standing in it go back safely (`safeReturnWanderer`), once its tiles are known. */
+  private safeReturnIn(ch: Chunk): void {
+    if (this.mirror) return;
+    for (const w of this.wanderersById.keys()) {
+      const c = this.wandererAt(w);
+      if (c && this.chunkAt(Math.floor(c.x), Math.floor(c.y)) === ch) this.safeReturnWanderer(w);
+    }
   }
 
   /** Where a solid entity's model stands (tiles): the ground under its middle, or, for a thing in a cellar, its height (T417). */
@@ -16504,6 +16516,8 @@ export class Kernel {
 
   /** A form is ready: a brought card's program that made nothing one sees is broken; a complex says where the world's networks renounce. */
   private formReady(f: Form): void {
+    // The safe return (T724): who and what stands where the walls of a structure now are.
+    if (f.result && this.forms.current(f)) this.safeReturnAround(f);
     if (f.result?.complex && this.forms.current(f)) this.networksRenounced(f);
     // A complex with its underground ready (T635): the underpasses to the next ones, the seams they feed.
     if (f.result?.complex?.under && this.forms.current(f)) this.knitUnderground();
@@ -16520,6 +16534,127 @@ export class Kernel {
     if (isComplexModel(f.model) && !f.furnished && this.forms.current(f)) this.complexFailed(f);
     if (this.broken.has(f.model) || !this.isBrought(f.model) || !this.forms.current(f)) return;
     this.cardBroke(f.model, 'fault', breakReason('fault', { seed: f.seed, error: f.error }));
+  }
+
+  // --- The safe return (T724, ADR-0391; the study of T696, docs/design/catena-delle-scale.md § 7.4) ---------------------------------------
+
+  /**
+   * The safe return of a wanderer (safereturn.ts): one whose body is not free where it stands — a complex woven again on its plan has a
+   * wall there, a place changed while they were away — goes to the nearest free floor of their storey; with none near, to the nearest tile
+   * of the network of their place (what rule 10 gives for reached), then of the places beside it, the origin last: never farther than
+   * their place, if it has a network. Only in a place already planned (one still to come says nothing of where a body stands), never who
+   * is carried, aboard a vehicle, climbing or under the water, never on a mirror (its world decides). Their client starts again from
+   * there (`wanderer:pushed`). How they went; undefined where nothing was asked.
+   */
+  safeReturnWanderer(id: string): SafeHow | undefined {
+    if (this.mirror || !this.wanderersById.has(id) || this.dying.has(id) || !this.inWorld(id)) return undefined;
+    return this.as(id, () => {
+      const me = this.wandererEntity;
+      if (this.ecs.has(me, 'carrier') || this.ecs.has(me, 'climb') || this.ecs.has(me, 'dive') || this.aboard() !== undefined) return undefined;
+      const c = this.wandererCarpet(), p = this.wandererPos();
+      const here = this.chunkAt(Math.floor(c.x), Math.floor(c.y));
+      if (!here || here.stage !== 'planned') return undefined;
+      const r = Number(this.ecs.get(me, 'body')?.r) || BODY_R;
+      this.rebuildSolids();
+      const world: SafeWorld = { free: (x, y, z) => this.bodyFree(x, y, r, z), floorAt: (x, y, z) => this.floorAt(x, y, z) };
+      const got = safeReturn(world, { x: c.x, y: c.y, z: p.z }, { fallbacks: this.networkPlaces(here, c.x, c.y) });
+      if (got.how === 'stays' || got.how === 'nowhere') return got.how;
+      this.shiftWanderer(got.at.x - c.x, got.at.y - c.y);
+      if (got.at.z !== undefined && Number.isFinite(got.at.z)) p.z = got.at.z;
+      this.bus.emit('wanderer:pushed', { id });
+      this.log('kernel', `rientro sicuro: ${id} da ${c.x.toFixed(2)},${c.y.toFixed(2)} a ${got.at.x.toFixed(2)},${got.at.y.toFixed(2)} (${got.how === 'near' ? 'il pavimento libero più vicino' : 'la rete del luogo'})`);
+      return got.how;
+    });
+  }
+
+  /**
+   * The places of the networks around a point, nearest first (T724): the tiles joined to the network of its place (rule 10: what the world
+   * gives for reached), then those of the places beside it, the origin last.
+   */
+  private networkPlaces(here: Chunk, x: number, y: number): Standing[] {
+    const S = this.config.chunkSize;
+    const tilesOf = (ch: Chunk): Array<Standing & { d: number }> => {
+      const reach = ch.stage === 'planned' ? ch.network?.reach : undefined;
+      const out: Array<Standing & { d: number }> = [];
+      if (!reach) return out;
+      for (let t = 0; t < S * S; t++) {
+        if (!reach[t]) continue;
+        const px = ch.cx * S + (t % S) + 0.5, py = ch.cy * S + Math.floor(t / S) + 0.5;
+        out.push({ x: px, y: py, d: Math.hypot(px - x, py - y) });
+      }
+      return out;
+    };
+    const order = (a: Standing & { d: number }, b: Standing & { d: number }) => a.d - b.d || a.y - b.y || a.x - b.x;
+    const beside = [...this.chunks.values()].filter((ch) => ch !== here && Math.abs(ch.cx - here.cx) <= 1 && Math.abs(ch.cy - here.cy) <= 1);
+    return [...tilesOf(here).sort(order), ...beside.flatMap(tilesOf).sort(order), { x: 0, y: 0 }];
+  }
+
+  /** Whether the voxels of one structure stop a box (carpet space, half-size r, the feet at z): `formBlocks` of that entity alone. */
+  private structureBlocks(sid: Id, x: number, y: number, r: number, z?: number): boolean {
+    return this.formsUnder(x, y, r).some(({ s, box }) => {
+      if (s.id !== sid) return false;
+      const at = this.levelIn(s, z);
+      return at <= this.topOf(s.levels) + stepOf(s.form.vpt) && at + Math.ceil(0.7 * s.form.vpt) > 0 && rampBlocks(s.form, s, ...box, at);
+    });
+  }
+
+  /**
+   * The safe return of the things of a structure whose form is ready (T724): what a wanderer moved and put down inside it (`moved`) and
+   * what lies on its furniture (`placed`) stood where the building was before. A thing now in a wall goes to the nearest free floor of
+   * its bay, then of the bays around, on its storey; a thing whose support went lies on the floor nearest to where it lay. How many went.
+   */
+  private safeReturnThings(sid: Id, reach: number): number {
+    const at = this.ecs.get(sid, 'pos');
+    if (!at) return 0;
+    const R = 0.2;
+    let went = 0;
+    for (const id of this.ecs.query('pos')) {
+      if (id === sid || this.ecs.has(id, 'player') || this.ecs.has(id, 'remote') || this.ecs.has(id, 'structure') || this.ecs.has(id, 'fitted')) continue;
+      const laid = this.ecs.get(id, 'placed');
+      const origin = this.ecs.get(id, 'origin')?.key;
+      if (!laid && !(typeof origin === 'string' && this.moved.has(origin))) continue;
+      const p = this.ecs.get(id, 'pos');
+      if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y) || Math.abs(p.x - at.x) > reach || Math.abs(p.y - at.y) > reach) continue;
+      const was: number | undefined = laid && Number.isFinite(laid.z) ? laid.z : typeof p.z === 'number' && Number.isFinite(p.z) ? p.z : undefined;
+      // What lay on a piece of furniture that is no longer there lies on the floor nearest to where it lay.
+      const z = was !== undefined ? this.floorAt(p.x, p.y, was) : undefined;
+      const hangs = was !== undefined && z !== undefined && Math.abs(z - was) > 0.3;
+      const world: SafeWorld = { free: (x, y, h) => !this.structureBlocks(sid, x, y, R, h), floorAt: (x, y, h) => this.floorAt(x, y, h) };
+      const got = safeReturn(world, { x: p.x, y: p.y, ...(z !== undefined ? { z } : {}) }, { regions: [{ reach: 1.5 }, { reach: SAFE_RETURN.near }] });
+      if (got.how === 'nowhere' || (got.how === 'stays' && !hangs)) continue;
+      p.x = got.at.x;
+      p.y = got.at.y;
+      const floor = got.how === 'stays' ? z : got.at.z;
+      if (floor !== undefined && Number.isFinite(floor)) {
+        if (laid) laid.z = floor;
+        if (laid || typeof p.z === 'number') p.z = floor;
+      }
+      went++;
+    }
+    if (went) this.rebuildSolids();
+    return went;
+  }
+
+  /**
+   * A structure's form is ready (T724): the wanderers and the things within its box go back safely (`safeReturnWanderer`,
+   * `safeReturnThings`). Only for what stands as a structure in the world (a complex, a building), never on a mirror.
+   */
+  private safeReturnAround(f: Form): void {
+    if (this.mirror || !f.result || !(isComplexModel(f.model) || this.forms.info(f.model)?.class === 'structure')) return;
+    const reach = f.reach + 1;
+    let any = false;
+    for (const sid of this.ecs.query('structure', 'form', 'pos')) {
+      const fc: FormComp = this.ecs.get(sid, 'form');
+      if (fc.model !== f.model || fc.seed !== f.seed) continue;
+      const at = this.ecs.get(sid, 'pos');
+      if (!any) this.rebuildSolids();
+      any = true;
+      this.safeReturnThings(sid, reach);
+      for (const w of this.wanderersById.keys()) {
+        const c = this.wandererAt(w);
+        if (c && Math.abs(c.x - at.x) <= reach && Math.abs(c.y - at.y) <= reach) this.safeReturnWanderer(w);
+      }
+    }
   }
 
   /**

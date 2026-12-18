@@ -38,10 +38,13 @@ const WORD_UP = `<all>
 /**
  * A flat (T696's, as it was measured): one bathroom on a dead end of the unit, never at its door; one bedroom, with a wall onto the open if
  * it can; the kitchen beside the door and the door's bay the living room, or the door's bay the kitchen where no bay is left beside it; a
- * closet on a blind dead end; the rest bedrooms (two letters, so two side by side are two rooms).
+ * closet on a blind dead end; the rest bedrooms. Since T724 (the plan is woven, and a room of one bay is two tiles by two with its walls:
+ * no bed stands in it, and little beside its doors) a flat with a bay to spare gives it to its bedroom first, then as a house does: the
+ * living room a bay larger where it can, the other bedrooms of two bays (three letters, so two side by side are often two rooms), a bay
+ * left alone a small one.
  */
-const FLAT = `<sequence values="${UNIT}WVeKLDdC" symmetry="(xy)">
-  ${unions('UEVeWKLDdC')}
+const FLAT = `<sequence values="${UNIT}WVeKLDdbC" symmetry="(xy)">
+  ${unions('UEVeWKLDdbC')}
   <one steps="1" in="*~*/~U?/*~*" out="***/*W*/***"/>
   ${WORD}
   <one steps="1" in="UU/U?" out="W*/**"/>
@@ -49,18 +52,20 @@ const FLAT = `<sequence values="${UNIT}WVeKLDdC" symmetry="(xy)">
   <all in="U" out="V"/>
   <all in="E" out="e"/>
   <one steps="1"><rule in="VO" out="D*"/><rule in="V" out="D"/></one>
+  <one steps="1" in="DV" out="DD"/>
   <one steps="1" in="eV" out="LK"/>
   <all in="e" out="K"/>
+  <one steps="1" in="LV" out="LL"/>
   <one steps="1" in="*X*/XV?/*X*" out="***/*C*/***"/>
+  <all><rule in="VV" out="dd"/><rule in="VV" out="bb"/></all>
   <all in="V" out="D"/>
-  <all in="DD" out="Dd"/>
 </sequence>`;
 
 /**
  * A whole house, a layer a storey: the flat's, with the word that runs from a storey to the other (one bathroom a house is enough) and the
  * bathroom never where the stair arrives (`!`: a dead end with no stair beside it); the kitchen and the living room at the street door,
- * the living room a bay larger where it can; the bedrooms wherever bays are left, mostly above, of two bays (three letters, so two side by
- * side are often two rooms), a bay left alone a small one.
+ * the living room a bay larger where it can; the bedrooms wherever bays are left, mostly above, of two bays (the first of them too, since
+ * T724: no bed stands in a bay alone; two letters more, so two side by side are often two rooms), a bay left alone a small one.
  */
 const HOUSE = `<sequence values="${UNIT}WVeKLDdbC" symmetry="(xy)">
   ${unions('UEVeWKLDdbC')}
@@ -73,11 +78,12 @@ const HOUSE = `<sequence values="${UNIT}WVeKLDdbC" symmetry="(xy)">
   <all in="U" out="V"/>
   <all in="E" out="e"/>
   <one steps="1"><rule in="VO" out="D*"/><rule in="V" out="D"/></one>
+  <one steps="1" in="DV" out="DD"/>
   <one steps="1" in="eV" out="LK"/>
   <all in="e" out="K"/>
   <one steps="1" in="LV" out="LL"/>
   <one steps="1" in="*X*/XV?/*X*" out="***/*C*/***"/>
-  <all><rule in="VV" out="dd"/><rule in="VV" out="bb"/><rule in="VV" out="DD"/></all>
+  <all><rule in="VV" out="dd"/><rule in="VV" out="bb"/></all>
   <all in="V" out="D"/>
 </sequence>`;
 
@@ -128,8 +134,8 @@ const ONE_ROOM = `<sequence values="${UNIT}R" symmetry="(xy)">
   <all in="E" out="R"/>
 </sequence>`;
 
-/** The letters of the units a storey may be cut in, and the rules by which each grows a ring of bays a turn, all together. */
-const grow = (letters: string, from = 'U') => `<all>${[...letters].map((u) => `<rule in="${u}${from}" out="${u}${u}"/>`).join('')}</all>`;
+/** The letters of the units a storey may be cut in, and the rules by which each grows a ring of bays a turn, all together (`rings`: that many turns and no more). */
+const grow = (letters: string, from = 'U', rings?: number) => `<all${rings ? ` steps="${rings}"` : ''}>${[...letters].map((u) => `<rule in="${u}${from}" out="${u}${u}"/>`).join('')}</all>`;
 const start = (letters: string) => [...letters].map((u) => `<one steps="1" in="e" out="${u}"/>`).join('\n  ');
 
 /**
@@ -175,16 +181,29 @@ const HALL = `<all><rule in="TS" out="tS"/><rule in="TO" out="tO"/></all>
     <path from="T" to="Oh" on="Ue" color="h" inertia="True"/>
   </markov>`;
 
+/** The rings of bays a home of a ground storey grows before another one starts on what is left (`GROUND`). */
+const GROUND_RINGS = 3;
+
+/** A home that opens on the street or on the yard: started on a bay still free beside one, grown its rings alone. */
+const streetHome = (letter: string) => `<one steps="1"><rule in="US" out="${letter}S"/><rule in="UO" out="${letter}O"/></one>
+  ${grow(letter, 'U', GROUND_RINGS)}`;
+
 /**
  * The ground storey of a building of flats: the common hall, then the homes that open on the stair and on the hall (every bay beside the
  * hall may hold a door), grown a ring of bays a turn; what no such door reaches opens on the street or on the yard, a unit a part.
+ * Since T724 (the plan is woven, and a ground storey with one way in from its stair was one home however large: 25 bays, a bedroom of 14)
+ * the homes of the stair grow three rings and no more, then two homes more start on what is left, each on a bay beside the street or the
+ * yard (the «bassi» of neapolis: their door is on the street) and grows its three rings; what is still free is taken by them all.
  */
-const GROUND = `<sequence values="${STOREY}thabcx" symmetry="(xy)">
+const GROUND = `<sequence values="${STOREY}thabcdfx" symmetry="(xy)">
   ${HALL}
   <all in="hU" out="he"/>
   ${start('abc')}
   <all in="e" out="U"/>
-  ${grow('abc')}
+  ${grow('abc', 'U', GROUND_RINGS)}
+  ${streetHome('d')}
+  ${streetHome('f')}
+  ${grow('abcdf')}
   <all in="U" out="x"/>
 </sequence>`;
 
@@ -240,7 +259,7 @@ const DWELLING_NEEDS = { kitchen: 1, bathroom: 1, bedroom: 1 } as const;
 
 /** The kinds of unit every setting has: the homes, the room to let, the shop, the garage, the storeroom, the common parts. */
 const SHARED = {
-  appartamento: unit('appartamento', { neapolis: 'un appartamento', aurora: 'un alloggio', steampunk: 'un appartamento' }, { unit: 'dwelling', program: file('appartamento'), letters: DWELLING_LETTERS, needs: DWELLING_NEEDS, bays: { min: 3 }, tags: ['flats'] }),
+  appartamento: unit('appartamento', { neapolis: 'un appartamento', aurora: 'un alloggio', steampunk: 'un appartamento' }, { unit: 'dwelling', program: file('appartamento'), letters: { ...DWELLING_LETTERS, b: 'bedroom' }, needs: DWELLING_NEEDS, bays: { min: 3 }, tags: ['flats'] }),
   casa: unit('casa', { neapolis: 'una casa su più piani', aurora: 'una casa', steampunk: 'una casa stretta su più piani' }, { unit: 'dwelling', program: file('casa'), letters: { ...DWELLING_LETTERS, b: 'bedroom' }, needs: DWELLING_NEEDS, bays: { min: 3 }, whole: true, tags: ['house'] }),
   camera: unit('camera', { neapolis: 'una camera dell’ostello', aurora: 'una camera della locanda', steampunk: 'una camera dell’albergo' }, { unit: 'lodging', program: file('camera'), letters: { R: 'hotel-room', W: 'bathroom' }, needs: { 'hotel-room': 1 }, tags: ['rooms'] }),
   bottega: unit('bottega', { neapolis: 'un negozio con la vetrina', aurora: 'una bottega col banco', steampunk: 'una bottega con la vetrina' }, { unit: 'shop', program: file('bottega'), letters: { P: 'shop', M: 'storeroom' }, needs: { shop: 1 }, tags: ['shop'] }),
@@ -285,7 +304,7 @@ const shops = (pool: string | Record<string, number>) => ({ s: pool, r: pool, p:
  */
 export const PLANS: Record<Setting, StoreyPlanSpec[]> = {
   neapolis: [
-    { name: 'terra-palazzo', concept: 'il pian terreno di un palazzo, con l’androne e i bassi', program: file('piano-terra'), letters: { h: 'androne', a: 'appartamento', b: 'appartamento', c: 'appartamento', x: 'appartamento' }, split: [6, 9], small: { rimessa: 0.6, ripostiglio: 0.4 } },
+    { name: 'terra-palazzo', concept: 'il pian terreno di un palazzo, con l’androne e i bassi', program: file('piano-terra'), letters: { h: 'androne', ...flats }, split: [6, 9], small: { rimessa: 0.6, ripostiglio: 0.4 } },
     { name: 'terra-botteghe', concept: 'un pian terreno di negozi', program: file('piano-botteghe'), letters: { h: 'androne', ...shops({ bottega: 0.6, 'negozio-vestiti': 0.3, distributori: 0.1 }), x: 'appartamento' }, small: { rimessa: 0.4, distributori: 0.3, ripostiglio: 0.3 } },
     { name: 'terra-trattoria', concept: 'il pian terreno di una trattoria', program: file('piano-intero'), letters: { c: 'trattoria' } },
     { name: 'piano-appartamenti', concept: 'un piano di appartamenti', program: file('piano-appartamenti'), letters: flats, split: [6, 9], small: { ripostiglio: 1 } },
@@ -302,7 +321,7 @@ export const PLANS: Record<Setting, StoreyPlanSpec[]> = {
     { name: 'terra-botteghe', concept: 'un pian terreno di botteghe sotto le case', program: file('piano-botteghe'), letters: { h: 'androne', ...shops({ bottega: 0.75, officina: 0.25 }), x: 'casa' }, small: { rimessa: 0.35, ripostiglio: 0.65 } },
     { name: 'terra-officina', concept: 'il pian terreno di un’officina', program: file('piano-botteghe'), letters: { h: 'androne', ...shops('officina'), x: 'casa' }, small: { rimessa: 0.35, ripostiglio: 0.65 } },
     { name: 'casa', concept: 'i piani di una casa stretta', program: file('piano-intero'), letters: { c: 'casa' }, small: { ripostiglio: 1 } },
-    { name: 'terra-palazzo', concept: 'il pian terreno di un palazzo, con l’androne', program: file('piano-terra'), letters: { h: 'androne', a: 'appartamento', b: 'appartamento', c: 'appartamento', x: 'appartamento' }, split: [6, 9], small: { rimessa: 0.35, ripostiglio: 0.65 } },
+    { name: 'terra-palazzo', concept: 'il pian terreno di un palazzo, con l’androne', program: file('piano-terra'), letters: { h: 'androne', ...flats }, split: [6, 9], small: { rimessa: 0.35, ripostiglio: 0.65 } },
     { name: 'piano-appartamenti', concept: 'un piano di appartamenti', program: file('piano-appartamenti'), letters: flats, split: [6, 9], small: { ripostiglio: 1 } },
     { name: 'terra-albergo', concept: 'il pian terreno di un albergo', program: file('piano-intero'), letters: { c: 'sala' } },
     { name: 'piano-albergo', concept: 'le camere di un albergo lungo il ballatoio', program: file('piano-ballatoio'), letters: { g: 'ballatoio', ...rooms }, bays: { min: 6 } },

@@ -1,0 +1,468 @@
+{
+ "aurora": {
+  "lot": {
+   "asked": 8,
+   "woven": 8,
+   "atSeed": 8,
+   "failed": [],
+   "problems": [],
+   "bays": 92,
+   "cells": 38,
+   "rooms": 12,
+   "units": {},
+   "uses": {
+    "tavern": 1,
+    "living": 9,
+    "bedroom": 2
+   },
+   "doors": {},
+   "dwellings": 0,
+   "whole": 0,
+   "groundOut": 0,
+   "storeysOut": 0,
+   "onlyGraph": 0,
+   "openOut": 0,
+   "personOut": 0,
+   "personAt": [],
+   "sealed": 0,
+   "lowered": 0,
+   "moved": 0,
+   "underDug": 4,
+   "underLost": [],
+   "ms": 16410.2256,
+   "most": 3662.6597,
+   "tries": 8,
+   "storeys": {
+    "program": 0,
+    "rule": 0
+   },
+   "unitsBy": {
+    "program": 0,
+    "rule": 0
+   }
+  },
+  "block": {
+   "asked": 3,
+   "woven": 3,
+   "atSeed": 3,
+   "failed": [],
+   "problems": [],
+   "bays": 270,
+   "cells": 98,
+   "rooms": 35,
+   "units": {},
+   "uses": {
+    "living": 21,
+    "tavern": 4,
+    "bedroom": 9,
+    "hotel-room": 1
+   },
+   "doors": {},
+   "dwellings": 0,
+   "whole": 0,
+   "groundOut": 0,
+   "storeysOut": 0,
+   "onlyGraph": 0,
+   "openOut": 0,
+   "personOut": 0,
+   "personAt": [],
+   "sealed": 0,
+   "lowered": 0,
+   "moved": 0,
+   "underDug": 3,
+   "underLost": [],
+   "ms": 26730.3021,
+   "most": 9421.890800000001,
+   "tries": 3,
+   "storeys": {
+    "program": 0,
+    "rule": 0
+   },
+   "unitsBy": {
+    "program": 0,
+    "rule": 0
+   }
+  },
+  "station": {
+   "asked": 8,
+   "woven": 8,
+   "atSeed": 8,
+   "failed": [],
+   "problems": [],
+   "bays": 120,
+   "cells": 50,
+   "rooms": 14,
+   "units": {},
+   "uses": {
+    "living": 8,
+    "bedroom": 6
+   },
+   "doors": {},
+   "dwellings": 0,
+   "whole": 0,
+   "groundOut": 0,
+   "storeysOut": 0,
+   "onlyGraph": 0,
+   "openOut": 0,
+   "personOut": 0,
+   "personAt": [],
+   "sealed": 0,
+   "lowered": 0,
+   "moved": 0,
+   "underDug": 0,
+   "underLost": [],
+   "ms": 12505.088400000008,
+   "most": 2088.1033000000025,
+   "tries": 8,
+   "storeys": {
+    "program": 0,
+    "rule": 0
+   },
+   "unitsBy": {
+    "program": 0,
+    "rule": 0
+   }
+  }
+ },
+ "neapolis": {
+  "lot": {
+   "asked": 8,
+   "woven": 8,
+   "atSeed": 8,
+   "failed": [],
+   "problems": [],
+   "bays": 333,
+   "cells": 197,
+   "rooms": 27,
+   "units": {},
+   "uses": {
+    "living": 11,
+    "shop": 1,
+    "storeroom": 1,
+    "dining-hall": 2,
+    "bedroom": 12
+   },
+   "doors": {},
+   "dwellings": 0,
+   "whole": 0,
+   "groundOut": 0,
+   "storeysOut": 0,
+   "onlyGraph": 0,
+   "openOut": 0,
+   "personOut": 0,
+   "personAt": [],
+   "sealed": 0,
+   "lowered": 0,
+   "moved": 0,
+   "underDug": 8,
+   "underLost": [],
+   "ms": 19484.11509999998,
+   "most": 3554.296399999992,
+   "tries": 8,
+   "storeys": {
+    "program": 0,
+    "rule": 0
+   },
+   "unitsBy": {
+    "program": 0,
+    "rule": 0
+   }
+  },
+  "villa": {
+   "asked": 8,
+   "woven": 8,
+   "atSeed": 8,
+   "failed": [],
+   "problems": [],
+   "bays": 120,
+   "cells": 42,
+   "rooms": 15,
+   "units": {},
+   "uses": {
+    "living": 8,
+    "bedroom": 7
+   },
+   "doors": {},
+   "dwellings": 0,
+   "whole": 0,
+   "groundOut": 0,
+   "storeysOut": 0,
+   "onlyGraph": 0,
+   "openOut": 0,
+   "personOut": 0,
+   "personAt": [],
+   "sealed": 0,
+   "lowered": 0,
+   "moved": 0,
+   "underDug": 8,
+   "underLost": [],
+   "ms": 11232.112399999998,
+   "most": 1542.6806999999972,
+   "tries": 8,
+   "storeys": {
+    "program": 0,
+    "rule": 0
+   },
+   "unitsBy": {
+    "program": 0,
+    "rule": 0
+   }
+  },
+  "tower": {
+   "asked": 8,
+   "woven": 8,
+   "atSeed": 8,
+   "failed": [],
+   "problems": [],
+   "bays": 1008,
+   "cells": 550,
+   "rooms": 78,
+   "units": {},
+   "uses": {
+    "living": 8,
+    "bedroom": 69,
+    "kitchen": 1
+   },
+   "doors": {},
+   "dwellings": 0,
+   "whole": 0,
+   "groundOut": 0,
+   "storeysOut": 0,
+   "onlyGraph": 0,
+   "openOut": 0,
+   "personOut": 0,
+   "personAt": [],
+   "sealed": 0,
+   "lowered": 0,
+   "moved": 0,
+   "underDug": 8,
+   "underLost": [],
+   "ms": 30450.68770000004,
+   "most": 4082.553,
+   "tries": 8,
+   "storeys": {
+    "program": 0,
+    "rule": 0
+   },
+   "unitsBy": {
+    "program": 0,
+    "rule": 0
+   }
+  },
+  "block": {
+   "asked": 3,
+   "woven": 3,
+   "atSeed": 3,
+   "failed": [],
+   "problems": [],
+   "bays": 654,
+   "cells": 313,
+   "rooms": 51,
+   "units": {},
+   "uses": {
+    "living": 17,
+    "kitchen": 6,
+    "dining-hall": 3,
+    "shop": 5,
+    "bedroom": 19,
+    "bathroom": 1
+   },
+   "doors": {},
+   "dwellings": 0,
+   "whole": 0,
+   "groundOut": 0,
+   "storeysOut": 0,
+   "onlyGraph": 0,
+   "openOut": 0,
+   "personOut": 0,
+   "personAt": [],
+   "sealed": 0,
+   "lowered": 0,
+   "moved": 0,
+   "underDug": 3,
+   "underLost": [],
+   "ms": 34153.74839999998,
+   "most": 12067.063200000004,
+   "tries": 4,
+   "storeys": {
+    "program": 0,
+    "rule": 0
+   },
+   "unitsBy": {
+    "program": 0,
+    "rule": 0
+   }
+  },
+  "station": {
+   "asked": 8,
+   "woven": 8,
+   "atSeed": 8,
+   "failed": [],
+   "problems": [],
+   "bays": 120,
+   "cells": 48,
+   "rooms": 14,
+   "units": {},
+   "uses": {
+    "living": 8,
+    "bedroom": 6
+   },
+   "doors": {},
+   "dwellings": 0,
+   "whole": 0,
+   "groundOut": 0,
+   "storeysOut": 0,
+   "onlyGraph": 0,
+   "openOut": 0,
+   "personOut": 0,
+   "personAt": [],
+   "sealed": 0,
+   "lowered": 0,
+   "moved": 0,
+   "underDug": 0,
+   "underLost": [],
+   "ms": 13342.914499999984,
+   "most": 1967.6442999999854,
+   "tries": 8,
+   "storeys": {
+    "program": 0,
+    "rule": 0
+   },
+   "unitsBy": {
+    "program": 0,
+    "rule": 0
+   }
+  }
+ },
+ "steampunk": {
+  "lot": {
+   "asked": 8,
+   "woven": 8,
+   "atSeed": 7,
+   "failed": [],
+   "problems": [],
+   "bays": 220,
+   "cells": 71,
+   "rooms": 47,
+   "units": {},
+   "uses": {
+    "living": 14,
+    "shop": 13,
+    "bedroom": 17,
+    "tavern": 1,
+    "kitchen": 1,
+    "hotel-room": 1
+   },
+   "doors": {},
+   "dwellings": 0,
+   "whole": 0,
+   "groundOut": 0,
+   "storeysOut": 0,
+   "onlyGraph": 0,
+   "openOut": 0,
+   "personOut": 0,
+   "personAt": [],
+   "sealed": 0,
+   "lowered": 0,
+   "moved": 0,
+   "underDug": 7,
+   "underLost": [],
+   "ms": 19114.204800000007,
+   "most": 3661.6633000000147,
+   "tries": 8,
+   "storeys": {
+    "program": 0,
+    "rule": 0
+   },
+   "unitsBy": {
+    "program": 0,
+    "rule": 0
+   }
+  },
+  "block": {
+   "asked": 3,
+   "woven": 3,
+   "atSeed": 3,
+   "failed": [],
+   "problems": [],
+   "bays": 374,
+   "cells": 129,
+   "rooms": 76,
+   "units": {},
+   "uses": {
+    "living": 17,
+    "kitchen": 2,
+    "tavern": 5,
+    "shop": 20,
+    "hotel-room": 9,
+    "bedroom": 23
+   },
+   "doors": {},
+   "dwellings": 0,
+   "whole": 0,
+   "groundOut": 0,
+   "storeysOut": 0,
+   "onlyGraph": 0,
+   "openOut": 0,
+   "personOut": 0,
+   "personAt": [],
+   "sealed": 0,
+   "lowered": 0,
+   "moved": 0,
+   "underDug": 3,
+   "underLost": [],
+   "ms": 25787.984999999986,
+   "most": 8879.152000000002,
+   "tries": 3,
+   "storeys": {
+    "program": 0,
+    "rule": 0
+   },
+   "unitsBy": {
+    "program": 0,
+    "rule": 0
+   }
+  },
+  "station": {
+   "asked": 8,
+   "woven": 8,
+   "atSeed": 8,
+   "failed": [],
+   "problems": [],
+   "bays": 112,
+   "cells": 31,
+   "rooms": 20,
+   "units": {},
+   "uses": {
+    "living": 8,
+    "bedroom": 11,
+    "kitchen": 1
+   },
+   "doors": {},
+   "dwellings": 0,
+   "whole": 0,
+   "groundOut": 0,
+   "storeysOut": 0,
+   "onlyGraph": 0,
+   "openOut": 0,
+   "personOut": 0,
+   "personAt": [],
+   "sealed": 0,
+   "lowered": 0,
+   "moved": 0,
+   "underDug": 0,
+   "underLost": [],
+   "ms": 12217.609399999958,
+   "most": 1772.1030999999784,
+   "tries": 8,
+   "storeys": {
+    "program": 0,
+    "rule": 0
+   },
+   "unitsBy": {
+    "program": 0,
+    "rule": 0
+   }
+  }
+ }
+}

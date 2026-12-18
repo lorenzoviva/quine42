@@ -14,8 +14,8 @@ import { bundledFiles } from '../src/kernel/bundle';
 import { BAY } from '../src/kernel/bricks';
 import { complexModelId, complexStoreyAt, furnishingRooms, type ComplexInfo } from '../src/kernel/complex';
 import { complexSeedInterior, COMPLEX_FURNISHING } from '../src/kernel/complexinterior';
-import { Forms, InlineRunner, type FormResult } from '../src/kernel/forms';
-import type { InteriorRule } from '../src/kernel/furnish';
+import { Forms, InlineRunner, walkIn, type FormResult } from '../src/kernel/forms';
+import { BAY_KEEP, type InteriorRule } from '../src/kernel/furnish';
 import type { FabricRecord } from '../src/kernel/brickfabric';
 import type { FileMap } from '../src/kernel/types';
 
@@ -93,7 +93,7 @@ describe('le stanze dei complessi si arredano tutte (T682)', () => {
   it('su molti semi una stanza abitata ha i mobili della sua funzione, di più se è grande', async () => {
     const forms = new Forms(new InlineRunner());
     forms.load(bundledFiles);
-    let rooms = 0, pieces = 0, bare = 0, big = 0, bigPieces = 0;
+    let rooms = 0, pieces = 0, bare = 0, big = 0, bigPieces = 0, wide = 0, widePieces = 0, wideBare = 0;
     for (const [setting, massing, seed] of CASES) {
       const f = await forms.settled(complexModelId(setting, massing), seed);
       expect(f?.furnished, `${setting} ${massing} ${seed}`).toBe(true);
@@ -104,15 +104,68 @@ describe('le stanze dei complessi si arredano tutte (T682)', () => {
         pieces += count[n];
         if (!count[n]) bare++;
         if (x.tiles >= 16) (big++, (bigPieces += count[n]));
+        if (x.tiles >= 8) (wide++, (widePieces += count[n]), count[n] || wideBare++);
       });
     }
     expect(rooms).toBeGreaterThan(20);
-    // Before T682 1.8 a room (two at most, the rule's count), now about 4.6.
-    expect(pieces / rooms).toBeGreaterThanOrEqual(3.5);
-    expect(bare / rooms).toBeLessThanOrEqual(0.15);
+    // On their plans (T724) the rooms are those of the homes: many of one bay (two tiles by two with its walls: a kitchen, a bathroom, the
+    // room of the door), where a piece stands only in the corner its doors leave (the doors at the low end of their sides); the furniture
+    // by unit and by zone is C5's. Before the plan a room of the record was several bays wide open (about 4.6 pieces a room, T682), and
+    // half the bays of a building were corridor cells with none.
+    expect(pieces / rooms).toBeGreaterThanOrEqual(1);
+    // A room of two bays or more is furnished as before: a piece and a half at least, hardly ever bare.
+    expect(wide).toBeGreaterThan(20);
+    expect(widePieces / wide).toBeGreaterThanOrEqual(1.5);
+    expect(wideBare / wide).toBeLessThanOrEqual(0.15);
     // A room of four bays or more holds more than the rule's count of the seed (two or three).
     expect(big).toBeGreaterThan(3);
     expect(bigPieces / big).toBeGreaterThan(3);
+  }, 300_000);
+
+  // In the browser (T724) the far bay of a bedroom of three bays of aurora held four pieces, two tiles by two, and nobody stood in it any
+  // more: the proof of a complex walks the bare building. Of every bay of a room with a function a quarter of the places stays (`BAY_KEEP`).
+  it('i mobili non chiudono nessun vano: nel complesso arredato il corpo sta ancora in ogni vano di ogni stanza, a ogni piano', async () => {
+    expect(BAY_KEEP).toBeGreaterThan(0);
+    const forms = new Forms(new InlineRunner());
+    forms.load(bundledFiles);
+    const closed: string[] = [];
+    // A place to stand, not the rim of the bay beside: a patch of a quarter of a tile by a quarter (the places are the voxels where the
+    // middle of the body stands; a bay kept by `BAY_KEEP` has a hundred or more).
+    const PATCH = 16;
+    let bays = 0, pieces = 0, most = 0;
+    for (const [setting, massing, seed] of CASES) {
+      const f = await forms.settled(complexModelId(setting, massing), seed);
+      const r = f!.result!, info = r.complex as ComplexInfo;
+      expect(info.plan, `${setting} ${massing} ${seed}`).toBeDefined();
+      const base = info.under?.base ?? 0;
+      // Where the body stands in the furnished building, walked from the street as the proof walks the bare one: by bay and storey.
+      const stood = new Map<string, number>();
+      for (const c of walkIn(r.grid, r.palette, f!.vpt, base, [], 1, { jumps: false }).celle) {
+        if (c.z < base) continue;
+        const k = `${Math.floor(c.x / BAY)},${Math.floor(c.y / BAY)},${Math.floor((c.z - base) / info.storey)}`;
+        stood.set(k, (stood.get(k) ?? 0) + 1);
+      }
+      pieces += r.furniture?.length ?? 0;
+      // The pieces of every bay: none holds what four took in the browser.
+      const inBay = new Map<string, number>();
+      const storeyAt = complexStoreyAt(info);
+      for (const it of r.furniture ?? []) {
+        if (it.box[2] < base) continue;
+        const k = `${Math.floor((it.box[0] + it.box[3]) / 2 / BAY)},${Math.floor((it.box[1] + it.box[4]) / 2 / BAY)},${storeyAt(it.box[2])}`;
+        inBay.set(k, (inBay.get(k) ?? 0) + 1);
+      }
+      for (const room of info.plan!.rooms)
+        for (const b of room.bays) {
+          bays++;
+          most = Math.max(most, inBay.get(b.join()) ?? 0);
+          if ((stood.get(b.join()) ?? 0) < PATCH) closed.push(`${setting} ${massing} ${seed}: ${room.use} ${b.join()} (${inBay.get(b.join()) ?? 0} mobili)`);
+        }
+    }
+    expect(bays).toBeGreaterThan(150);
+    expect(pieces).toBeGreaterThan(100);
+    expect(closed).toEqual([]);
+    // A bay holds a piece or two, four small ones at most (without the rule a shop's bay of neapolis held four and nobody stood in it).
+    expect(most).toBeLessThanOrEqual(4);
   }, 300_000);
 
   it('le regole dello Scenografo per piano contano i piani del complesso; le stanze che non prendono hanno quelle del kernel', async () => {
@@ -125,9 +178,10 @@ describe('le stanze dei complessi si arredano tutte (T682)', () => {
     expect(forms.ownInterior(model)?.author).toBe('prova');
     const f = await forms.settled(model, 1);
     const { info, pieces } = perRoom(f!.result!);
-    // Its bedrooms are on storeys 1, 2 and 3: the credenza only on the second, as the record counts it, the others have their beds.
+    // Its bedrooms are on the storeys 1, 2 and 3 (on its plan, T724, on the ground too where a home is there): the credenza only on the
+    // second, as the record counts it, the others have their beds.
     const bedrooms = info.record.rooms.map((x, n) => ({ ...x, n })).filter((x) => x.use === 'bedroom');
-    expect(new Set(bedrooms.map((x) => x.storey))).toEqual(new Set([1, 2, 3]));
+    expect([...new Set(bedrooms.map((x) => x.storey))].filter((s) => s >= 1).sort()).toEqual([1, 2, 3]);
     const inBedroom = pieces.filter((p) => p.room !== undefined && info.record.rooms[p.room].use === 'bedroom');
     expect(inBedroom.filter((p) => p.id === 'credenza').length).toBeGreaterThan(0);
     for (const p of inBedroom) expect(p.id, `piano ${p.storey}`).toBe(p.storey === 2 ? 'credenza' : 'letto');

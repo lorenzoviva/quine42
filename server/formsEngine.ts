@@ -9,8 +9,9 @@ import path from 'node:path';
 
 export function engineVersion(root = process.cwd()): string {
   const dir = path.join(root, 'src/mj');
-  // A complex (T592) is made by its builder, its two passes, its set and its interior; its underground and its props (T635: they were not said).
-  const kernel = ['rng.ts', 'forms.ts', 'furnish.ts', 'interior.ts', 'complex.ts', 'complexpasses.ts', 'complexinterior.ts', 'complexunder.ts', 'complexprops.ts', 'bricks.ts', 'brickfabric.ts'].map((f) => path.join(root, 'src/kernel', f));
+  // A complex (T592) is made by its builder, its two passes, its set and its interior; its underground and its props (T635: they were not said);
+  // the plan of its storeys, the sheets its programs run on and the set that dresses it (T724: the complex is woven on its plan).
+  const kernel = ['rng.ts', 'forms.ts', 'furnish.ts', 'interior.ts', 'complex.ts', 'complexpasses.ts', 'complexinterior.ts', 'complexunder.ts', 'complexprops.ts', 'bricks.ts', 'brickfabric.ts', 'complexplan.ts', 'sheet.ts', 'planfabric.ts'].map((f) => path.join(root, 'src/kernel', f));
   const sources = [...fs.readdirSync(dir).sort().map((f) => path.join(dir, f)), ...kernel, path.join(root, 'src/session/formsDisk.ts')];
   const hash = crypto.createHash('sha256');
   // A file that is not there (a root made by a test) adds its name only.

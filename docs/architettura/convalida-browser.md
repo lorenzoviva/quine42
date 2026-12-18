@@ -40,4 +40,10 @@ Il kernel è in console come `window.quine` (o `window.rune`) in singola e per i
   stringe, quindi la disposizione a 844 × 390 si guarda in un Chrome headless con `Emulation.setDeviceMetricsOverride` (`mobile: true`),
   `Emulation.setTouchEmulationEnabled` e tocchi veri (`Input.dispatchTouchEvent`), con l'aiuto di `tools/vesti/cdp.mjs`. Sul telefono vero:
   `npx vite preview --host --port <n> --strictPort` e, dal telefono sulla stessa rete, `http://<ip del computer>:<n>/?skip`.
+- **I complessi a piedi** (T724): gli aiuti di [`lab/catena/browser/console.js`](../../lab/catena/browser/console.js) leggono la planimetria
+  che la forma porta (`ComplexInfo.plan`) e camminano con `bodyFree` e `floorAt` dalla strada: i vani di stanza raggiunti piano per piano
+  (`T724.reach`), un appartamento con la porta di casa chiusa (`T724.shut`), i mobili per piano, l'entrata in una stanza per la foto
+  (`T724.enter`, `T724.look`). Si copiano in `dist/` e si caricano con un tag `<script src>` (la CSP vieta `eval`, non i file della
+  stessa origine). Il mondo posa i complessi ruotati (`form.yaw`): dai voxel al mondo con la trasformazione di `toLocal`. Un blocco
+  arriva arredato dopo un paio di minuti; un viandante salvato che muore di fame ferma il mondo («Sei morto»: i luoghi restano in bozza).
 - **Alla fine**: chiudi la scheda e ferma la preview.

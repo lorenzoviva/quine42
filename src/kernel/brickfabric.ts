@@ -43,6 +43,14 @@ function fenced(set: BrickSet, p: Pattern, d: number): boolean {
   return false;
 }
 
+/** What a plan says of the masks (T724, planfabric.ts). */
+export interface MaskPlan {
+  /** The patterns a bay the plan decides may hold (by their place in the set), or undefined where the wave is free. */
+  decided: (i: number, x: number, y: number, z: number) => Uint8Array | undefined;
+  /** What the wave may not place by itself on a bay of a letter. */
+  banned?: (p: Pattern, letter: string) => boolean;
+}
+
 export interface Masks {
   /** The patterns every bay may hold (x + y·X + z·X·Y): the array of its distinct mask. */
   at: Uint8Array[];
@@ -59,8 +67,12 @@ export interface Masks {
  * ground storey on the street, the door at the head of an outdoor stair — a garden's fence on the street and only there, and no brick of
  * more bays hanging out of the grid. A bay that cannot have the soft wishes (the doors) keeps the hard ones; one that nothing fits keeps
  * what its letter allows (the wave says no, and the seed is the next one). Throws if a letter of the massing has no brick in the set.
+ *
+ * With a plan (T724, planfabric.ts): a bay the plan decides holds only what `decided` says (the pattern whose sides are the plan's), and
+ * throws where the hard wishes leave none of it; the soft wishes are the plan's own (the doors of the shops, of the outdoor stairs), so no
+ * bay has them; and what the wave may not place by itself on a letter (`banned`) is left out of the free bays.
  */
-export function cellMasks(set: BrickSet, m: MassingView): Masks {
+export function cellMasks(set: BrickSet, m: MassingView, plan?: MaskPlan): Masks {
   const { X, Y, Z } = m;
   const P = set.patterns;
   const byRole = new Map<string, Uint8Array>();
@@ -94,16 +106,16 @@ export function cellMasks(set: BrickSet, m: MassingView): Masks {
             want.push((p) => !passage(p.faces[d]));
             counts.partyWalls++;
           }
-          if (b >= 0 && z === 0 && L === 'H' && nL === 'S' && m.shops?.(b)) {
+          if (!plan && b >= 0 && z === 0 && L === 'H' && nL === 'S' && m.shops?.(b)) {
             soft.push((p) => p.faces[d].k === 'D');
             counts.shopDoors++;
           }
-          if (b >= 0 && L === 'B' && nL === 'Z' && m.letter(nx, ny, z - 1) === 'u') {
+          if (!plan && b >= 0 && L === 'B' && nL === 'Z' && m.letter(nx, ny, z - 1) === 'u') {
             soft.push((p) => p.faces[d].k === 'D');
             counts.stairDoors++;
           }
         }
-        if (b >= 0 && m.allows) {
+        if (!plan && b >= 0 && m.allows) {
           const allows = m.allows;
           soft.push((p) => allows(b, p));
         }
@@ -127,7 +139,15 @@ export function cellMasks(set: BrickSet, m: MassingView): Masks {
           if (street.some(Boolean)) counts.fences++;
         }
         let mask = base;
-        if (want.length || soft.length) {
+        const said = plan?.decided(x + y * X + z * X * Y, x, y, z);
+        if (said) {
+          mask = Uint8Array.from(P, (p) => (said[p.index] && base[p.index] && want.every((w) => w(p)) ? 1 : 0));
+          if (!mask.some((v) => v)) throw new Error(`nessun tassello per "${L}" in ${x},${y},${z} come lo vuole la planimetria`);
+        } else if (plan?.banned) {
+          const banned = plan.banned;
+          want.push((p) => !banned(p, L));
+        }
+        if (!said && (want.length || soft.length)) {
           mask = Uint8Array.from(P, (p) => (base[p.index] && want.every((w) => w(p)) && soft.every((w) => w(p)) ? 1 : 0));
           if (!mask.some((v) => v)) mask = Uint8Array.from(P, (p) => (base[p.index] && want.every((w) => w(p)) ? 1 : 0));
           if (!mask.some((v) => v)) mask = base;
@@ -300,7 +320,8 @@ export interface BayRecord {
 
 export interface FabricRecord {
   bays: BayRecord[];
-  rooms: Array<{ building: number; storey: number; tiles: number; use?: RoomUse; bays: Array<[number, number, number]> }>;
+  /** Its rooms: `unit` the unit of the plan a room is of (T724, a place in `ComplexInfo.plan.units`), where the complex was woven on one. */
+  rooms: Array<{ building: number; storey: number; tiles: number; use?: RoomUse; bays: Array<[number, number, number]>; unit?: number }>;
 }
 
 /**

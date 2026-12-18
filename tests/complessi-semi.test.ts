@@ -43,9 +43,11 @@ describe('il collaudo di una massa su tre semi', () => {
     // Since T634 the proof says it before the wave, on the letters, with the seed: the landing whose door gives on the air.
     expect(p.errors[0]).toMatch(/^seme 1: il pianerottolo `j` in \d,\d,1 ha la porta solo sul lato opposto alla rampa `J`/);
     expect(p.errors.some((e) => /fragile|l'onda non si chiude/.test(e))).toBe(false);
-    // And the wave itself does not close at those seeds.
+    // And the wave itself, as before the plan (T724), does not close at those seeds: the door of the landing is the set's, on the air.
     const w = withMassing(s, fragile);
-    for (const seed of MASSING_WEAVE_SEEDS) expect(() => buildComplex(w.mod, w.files, fragile.spec.name, seed, { bare: true, retries: 0 })).toThrow(/l'onda non si chiude/);
+    for (const seed of MASSING_WEAVE_SEEDS) expect(() => buildComplex(w.mod, w.files, fragile.spec.name, seed, { bare: true, retries: 0, plan: false })).toThrow(/l'onda non si chiude/);
+    // On its plan the kernel walls that door up (the landing has no room before it), and the same seeds weave.
+    for (const seed of MASSING_WEAVE_SEEDS) expect(buildComplex(w.mod, w.files, fragile.spec.name, seed, { bare: true, retries: 0 }).info.seed).toBe(seed);
     // Its premises hold: it is the weave alone that sends it back.
     expect(proveMassing(s, moduleFiles(bundledFiles, s.dir), fragile.spec, fragile.xml).errors).toEqual([]);
     const sample = read(s, sampleMassing(), 'campione');
@@ -58,17 +60,19 @@ describe('il seme seguente nel mondo', () => {
     expect(COMPLEX_RETRIES).toBe(7);
     expect([0, 1, 2].map((k) => nextComplexSeed(2, k))).toEqual([2, 1002, 2002]);
     const { mod: m, files } = withMassing(mod('steampunk'), read(mod('steampunk'), WORKSHOPS, 'officine'));
+    // The chain is the same whoever decides the inside: here the wave of before the plan (T724), which the fragile massing does not close.
+    const old = { bare: true, plan: false } as const;
     // The seed 2 of the place weaves only five seeds later (with the four seeds of before it had no complex).
-    const a = buildComplex(m, files, 'officine', 2, { bare: true });
+    const a = buildComplex(m, files, 'officine', 2, old);
     expect(a.info.seed).toBe(5002);
     expect(a.info.late).toBeUndefined();
-    const b = buildComplex(m, files, 'officine', 2, { bare: true });
+    const b = buildComplex(m, files, 'officine', 2, old);
     expect(b.info.seed).toBe(a.info.seed);
     expect(Buffer.from(b.grid.cells).equals(Buffer.from(a.grid.cells))).toBe(true);
     // Its seed alone does not weave.
-    expect(() => buildComplex(m, files, 'officine', 2, { bare: true, retries: 0 })).toThrow(/nessun seme regge .*\(1 da 2\)/);
+    expect(() => buildComplex(m, files, 'officine', 2, { ...old, retries: 0 })).toThrow(/nessun seme regge .*\(1 da 2\)/);
     // A place none of whose eight seeds weaves: the form fails.
-    expect(() => buildComplex(m, files, 'officine', 7, { bare: true })).toThrow(/nessun seme regge .*\(8 da 7\)/);
+    expect(() => buildComplex(m, files, 'officine', 7, old)).toThrow(/nessun seme regge .*\(8 da 7\)/);
   }, 120_000);
 
   it('un complesso che non si tesse a nessun seme è una mancanza della massa, e il lotto resta', async () => {
@@ -78,6 +82,9 @@ describe('il seme seguente nel mondo', () => {
     manifest.massings.push(r.spec);
     // The workshops as they are written (T689): aurora's shares of the storeys would lower them, and lowered they weave at every seed.
     delete manifest.premises.storeyShares;
+    // A set that cannot dress a plan (T724: no room with one door and three open sides) is woven as before the plan, where the fragile
+    // massing does not close at every seed: on its plan the kernel walls up the door that gave on the air, and every seed weaves.
+    manifest.bricks.bricks = manifest.bricks.bricks.filter((b: { name: string }) => b.name !== 'porta');
     const cfg = JSON.parse(bundledFiles['universe.json']);
     const files: FileMap = {
       ...bundledFiles,

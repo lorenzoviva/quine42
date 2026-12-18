@@ -17,7 +17,7 @@ import { Kernel } from '../src/kernel/kernel';
 import { memoryStore, type KeyValueStore } from '../src/kernel/repo';
 import { readShortfalls, SHORTFALLS_FILE } from '../src/kernel/shortfalls';
 import type { FileMap } from '../src/kernel/types';
-import { MemoryFormStore, WorkerRunner } from '../src/render/forms';
+import { COMPLEX_WATCH, MemoryFormStore, WorkerRunner } from '../src/render/forms';
 import { SessionClient } from '../src/session/client';
 import { fakeLink, type ServerMsg } from '../src/session/protocol';
 import { SessionServer } from '../src/session/server';
@@ -596,6 +596,22 @@ describe('il WorkerRunner del browser (T296)', () => {
     await expect(stuck).rejects.toThrow(/il worker non risponde/);
     expect(p.made).toHaveLength(2);
     expect(runner.respawned).toBe(1);
+  });
+
+  it('un complesso col suo interno ha più tempo: il cane da guardia aspetta tre volte tanto (T724)', async () => {
+    const p = pool();
+    const runner = new WorkerRunner(1, new MemoryFormStore(), p.factory, undefined, undefined, 40);
+    const block: FormRequest = { xml: '', seed: 1, vpt: 16, model: 'complex-prova', complex: { dir: 'modules/x/', massing: 'block', files: {} }, interior: { rules: [], furniture: {}, seed: 1 } as unknown as FormRequest['interior'] };
+    let failed: Error | undefined;
+    const slow = runner.run(block);
+    slow.catch((e: Error) => (failed = e));
+    // Past the time of any other job the worker is still at it.
+    await new Promise((r) => setTimeout(r, 40 * 2));
+    expect(failed).toBeUndefined();
+    expect(COMPLEX_WATCH).toBe(3);
+    // And past its own it is stopped as any other.
+    await new Promise((r) => setTimeout(r, 40 * 2));
+    expect(failed?.message).toMatch(/il worker non risponde/);
   });
 
   it('i worker che si fermano a ripetizione finiscono: ciò che aspetta fallisce, nessun ciclo', async () => {

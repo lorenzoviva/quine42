@@ -23,10 +23,11 @@
   <all in="U" out="V"/>
   <all in="E" out="e"/>
   <one steps="1"><rule in="VO" out="D*"/><rule in="V" out="D"/></one>
+  <one steps="1" in="DV" out="DD"/>
   <one steps="1" in="eV" out="LK"/>
   <all in="e" out="K"/>
   <one steps="1" in="LV" out="LL"/>
   <one steps="1" in="*X*/XV?/*X*" out="***/*C*/***"/>
-  <all><rule in="VV" out="dd"/><rule in="VV" out="bb"/><rule in="VV" out="DD"/></all>
+  <all><rule in="VV" out="dd"/><rule in="VV" out="bb"/></all>
   <all in="V" out="D"/>
 </sequence>

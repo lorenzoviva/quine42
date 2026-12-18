@@ -1,57 +1,57 @@
 
 aurora/lot: 24 planimetrie
-  abitazioni 28 (9.6 vani l'una; per vani 4 8, 6 4, 9+ 16), con cucina, bagno e camera 28 (100 %); camere in affitto 2, col bagno 2; botteghe 0, coi camerini 0
+  abitazioni 28 (9.6 vani l'una; per vani 4 8, 6 4, 9-12 2, 13-16 14; l'appartamento più grande 9, la stanza più grande 4, stanze oltre 4 vani 0), con cucina, bagno e camera 28 (100 %); camere in affitto 2, col bagno 2; botteghe 0, coi camerini 0
   unità common 1, dwelling 28, hall 1, lodging 2; per tipo ballatoio 1, camera 2, casa 28, taverna 1
-  stanze bathroom 30, bedroom 87, hall 1, hotel-room 2, kitchen 28, living 28, tavern 1
+  stanze bathroom 30, bedroom 99, hall 1, hotel-room 2, kitchen 28, living 28, tavern 1
   regola 10: vani senza via 0, unità con due ingressi 0, senza porta 0, senza le stanze di ciò che sono 0; la massa riparata: vani abbassati 0 (0 %), colonne passate al vicino 0
-  piani dai programmi 44, dalla regola 0; unità dai programmi 32, dalla regola 0; esecuzioni 76, riuscite al primo seme 76; 17.5 ms a planimetria
+  piani dai programmi 44, dalla regola 0; unità dai programmi 32, dalla regola 0; esecuzioni 76, riuscite al primo seme 76; 17.9 ms a planimetria
 
 aurora/block: 24 planimetrie
-  abitazioni 228 (8.0 vani l'una; per vani 4 97, 6 55, 9+ 76), con cucina, bagno e camera 228 (100 %); camere in affitto 19, col bagno 17; botteghe 0, coi camerini 0
+  abitazioni 228 (8.0 vani l'una; per vani 4 97, 6 55, 9-12 6, 13-16 59, 17+ 11; l'appartamento più grande 9, la stanza più grande 6, stanze oltre 4 vani 9), con cucina, bagno e camera 228 (100 %); camere in affitto 19, col bagno 17; botteghe 0, coi camerini 0
   unità common 10, dwelling 228, hall 30, lodging 19; per tipo ballatoio 10, camera 19, casa 228, taverna 30
-  stanze bathroom 245, bedroom 552, hall 10, hotel-room 19, kitchen 228, living 220, tavern 30
+  stanze bathroom 245, bedroom 575, hall 10, hotel-room 19, kitchen 228, living 220, tavern 30
   regola 10: vani senza via 0, unità con due ingressi 0, senza porta 0, senza le stanze di ciò che sono 0; la massa riparata: vani abbassati 0 (0 %), colonne passate al vicino 0
-  piani dai programmi 349, dalla regola 0; unità dai programmi 287, dalla regola 0; esecuzioni 636, riuscite al primo seme 636; 43.5 ms a planimetria
+  piani dai programmi 349, dalla regola 0; unità dai programmi 287, dalla regola 0; esecuzioni 636, riuscite al primo seme 636; 48.2 ms a planimetria
 
 neapolis/lot: 24 planimetrie
-  abitazioni 108 (5.2 vani l'una; per vani 3 18, 4 37, 5 15, 6 18, 7 5, 8 3, 9+ 12), con cucina, bagno e camera 108 (100 %); camere in affitto 0, col bagno 0; botteghe 28, coi camerini 7
-  unità common 15, dwelling 108, hall 20, shop 28, storage 29; per tipo androne 5, appartamento 108, ballatoio 10, bottega 17, distributori 4, negozio-vestiti 7, ripostiglio 29, trattoria 20
-  stanze bathroom 108, bedroom 248, dining-hall 20, fitting 7, hall 15, kitchen 118, living 76, shop 24, storeroom 29, vending 4
+  abitazioni 113 (5.0 vani l'una; per vani 3 19, 4 38, 5 17, 6 22, 7 5, 8 5, 9-12 7; l'appartamento più grande 10, la stanza più grande 4, stanze oltre 4 vani 0), con cucina, bagno e camera 113 (100 %); camere in affitto 0, col bagno 0; botteghe 28, coi camerini 7
+  unità common 15, dwelling 113, hall 20, shop 28, storage 29; per tipo androne 5, appartamento 113, ballatoio 10, bottega 17, distributori 4, negozio-vestiti 7, ripostiglio 29, trattoria 20
+  stanze bathroom 113, bedroom 142, dining-hall 20, fitting 7, hall 15, kitchen 123, living 66, shop 24, storeroom 30, vending 4
   regola 10: vani senza via 0, unità con due ingressi 0, senza porta 0, senza le stanze di ciò che sono 0; la massa riparata: vani abbassati 20 (2.3 %), colonne passate al vicino 0
-  piani dai programmi 114, dalla regola 0; unità dai programmi 200, dalla regola 0; esecuzioni 314, riuscite al primo seme 314; 20.8 ms a planimetria
+  piani dai programmi 114, dalla regola 0; unità dai programmi 205, dalla regola 0; esecuzioni 319, riuscite al primo seme 319; 21.2 ms a planimetria
 
 neapolis/villa: 24 planimetrie
-  abitazioni 24 (14.0 vani l'una; per vani 9+ 24), con cucina, bagno e camera 24 (100 %); camere in affitto 0, col bagno 0; botteghe 0, coi camerini 0
+  abitazioni 24 (14.0 vani l'una; per vani 13-16 24; l'appartamento più grande 0, la stanza più grande 6, stanze oltre 4 vani 1), con cucina, bagno e camera 24 (100 %); camere in affitto 0, col bagno 0; botteghe 0, coi camerini 0
   unità dwelling 24, garage 12, storage 12; per tipo casa 24, rimessa 12, ripostiglio 12
-  stanze bathroom 24, bedroom 109, garage 12, kitchen 24, living 22, storeroom 12
+  stanze bathroom 24, bedroom 122, garage 12, kitchen 24, living 22, storeroom 12
   regola 10: vani senza via 0, unità con due ingressi 0, senza porta 0, senza le stanze di ciò che sono 0; la massa riparata: vani abbassati 0 (0 %), colonne passate al vicino 0
-  piani dai programmi 72, dalla regola 0; unità dai programmi 48, dalla regola 0; esecuzioni 120, riuscite al primo seme 120; 6.4 ms a planimetria
+  piani dai programmi 72, dalla regola 0; unità dai programmi 48, dalla regola 0; esecuzioni 120, riuscite al primo seme 120; 6.8 ms a planimetria
 
 neapolis/tower: 24 planimetrie
-  abitazioni 561 (5.4 vani l'una; per vani 3 101, 4 141, 5 68, 6 93, 7 82, 8 24, 9+ 52), con cucina, bagno e camera 561 (100 %); camere in affitto 0, col bagno 0; botteghe 0, coi camerini 0
+  abitazioni 561 (5.4 vani l'una; per vani 3 101, 4 141, 5 68, 6 93, 7 82, 8 24, 9-12 52; l'appartamento più grande 11, la stanza più grande 6, stanze oltre 4 vani 1), con cucina, bagno e camera 561 (100 %); camere in affitto 0, col bagno 0; botteghe 0, coi camerini 0
   unità dwelling 561; per tipo appartamento 561
-  stanze bathroom 561, bedroom 1345, kitchen 561, living 384
+  stanze bathroom 561, bedroom 761, kitchen 561, living 306
   regola 10: vani senza via 0, unità con due ingressi 0, senza porta 0, senza le stanze di ciò che sono 0; la massa riparata: vani abbassati 0 (0 %), colonne passate al vicino 0
-  piani dai programmi 240, dalla regola 0; unità dai programmi 561, dalla regola 0; esecuzioni 805, riuscite al primo seme 797; 37.0 ms a planimetria
+  piani dai programmi 240, dalla regola 0; unità dai programmi 561, dalla regola 0; esecuzioni 805, riuscite al primo seme 797; 37.1 ms a planimetria
 
 neapolis/block: 24 planimetrie
-  abitazioni 632 (6.2 vani l'una; per vani 3 134, 4 112, 5 93, 6 89, 7 37, 8 57, 9+ 110), con cucina, bagno e camera 632 (100 %); camere in affitto 0, col bagno 0; botteghe 135, coi camerini 40
-  unità common 145, dwelling 632, garage 14, hall 56, shop 135, storage 119; per tipo androne 13, appartamento 632, ballatoio 132, bottega 86, distributori 9, negozio-vestiti 40, rimessa 14, ripostiglio 119, trattoria 56
-  stanze bathroom 632, bedroom 1785, dining-hall 56, fitting 40, garage 14, hall 145, kitchen 663, living 418, shop 126, storeroom 126, vending 9
+  abitazioni 685 (5.7 vani l'una; per vani 3 138, 4 130, 5 108, 6 112, 7 45, 8 65, 9-12 75, 13-16 12; l'appartamento più grande 16, la stanza più grande 6, stanze oltre 4 vani 5), con cucina, bagno e camera 685 (100 %); camere in affitto 0, col bagno 0; botteghe 135, coi camerini 40
+  unità common 145, dwelling 685, garage 14, hall 56, shop 135, storage 119; per tipo androne 13, appartamento 685, ballatoio 132, bottega 86, distributori 9, negozio-vestiti 40, rimessa 14, ripostiglio 119, trattoria 56
+  stanze bathroom 685, bedroom 1043, dining-hall 56, fitting 40, garage 14, hall 145, kitchen 716, living 395, shop 126, storeroom 126, vending 9
   regola 10: vani senza via 0, unità con due ingressi 0, senza porta 0, senza le stanze di ciò che sono 0; la massa riparata: vani abbassati 48 (0.8 %), colonne passate al vicino 0
-  piani dai programmi 467, dalla regola 0; unità dai programmi 1101, dalla regola 0; esecuzioni 1578, riuscite al primo seme 1559; 66.1 ms a planimetria
+  piani dai programmi 467, dalla regola 0; unità dai programmi 1154, dalla regola 0; esecuzioni 1633, riuscite al primo seme 1610; 72.3 ms a planimetria
 
 steampunk/lot: 24 planimetrie
-  abitazioni 85 (5.9 vani l'una; per vani 3 18, 4 31, 7 14, 8 9, 9+ 13), con cucina, bagno e camera 85 (100 %); camere in affitto 26, col bagno 23; botteghe 47, coi camerini 0
+  abitazioni 85 (5.9 vani l'una; per vani 3 18, 4 31, 7 14, 8 9, 9-12 13; l'appartamento più grande 7, la stanza più grande 4, stanze oltre 4 vani 0), con cucina, bagno e camera 85 (100 %); camere in affitto 26, col bagno 23; botteghe 47, coi camerini 0
   unità dwelling 85, hall 5, lodging 26, shop 47; per tipo appartamento 50, bottega 28, camera 26, casa 35, officina 19, sala 5
-  stanze bathroom 108, bedroom 181, hotel-room 26, kitchen 89, living 51, shop 47, tavern 5
+  stanze bathroom 108, bedroom 157, hotel-room 26, kitchen 89, living 43, shop 47, tavern 5
   regola 10: vani senza via 0, unità con due ingressi 0, senza porta 0, senza le stanze di ciò che sono 0; la massa riparata: vani abbassati 0 (0 %), colonne passate al vicino 0
-  piani dai programmi 155, dalla regola 0; unità dai programmi 163, dalla regola 0; esecuzioni 319, riuscite al primo seme 317; 22.8 ms a planimetria
+  piani dai programmi 155, dalla regola 0; unità dai programmi 163, dalla regola 0; esecuzioni 351, riuscite al primo seme 317; 25.4 ms a planimetria
 
 steampunk/block: 24 planimetrie
-  abitazioni 239 (7.0 vani l'una; per vani 3 22, 4 87, 6 4, 7 10, 8 56, 9+ 60), con cucina, bagno e camera 239 (100 %); camere in affitto 139, col bagno 95; botteghe 192, coi camerini 0
+  abitazioni 239 (7.0 vani l'una; per vani 3 22, 4 87, 6 4, 7 10, 8 56, 9-12 60; l'appartamento più grande 7, la stanza più grande 4, stanze oltre 4 vani 0), con cucina, bagno e camera 239 (100 %); camere in affitto 139, col bagno 95; botteghe 192, coi camerini 0
   unità common 38, dwelling 239, hall 34, lodging 139, shop 192; per tipo androne 38, appartamento 58, bottega 115, camera 139, casa 181, officina 77, sala 34
-  stanze bathroom 334, bedroom 583, hall 38, hotel-room 139, kitchen 273, living 153, shop 192, tavern 34
+  stanze bathroom 334, bedroom 560, hall 38, hotel-room 139, kitchen 273, living 126, shop 192, tavern 34
   regola 10: vani senza via 0, unità con due ingressi 0, senza porta 0, senza le stanze di ciò che sono 0; la massa riparata: vani abbassati 0 (0 %), colonne passate al vicino 0
-  piani dai programmi 671, dalla regola 0; unità dai programmi 642, dalla regola 0; esecuzioni 1314, riuscite al primo seme 1312; 72.9 ms a planimetria
+  piani dai programmi 671, dalla regola 0; unità dai programmi 642, dalla regola 0; esecuzioni 1378, riuscite al primo seme 1312; 78.8 ms a planimetria
 misure in lab/catena/misure/piani.json
