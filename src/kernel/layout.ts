@@ -11,6 +11,9 @@
 // by a program; a place whose gates are all on the void is joined from its land nearest the middle.
 // A place of a block (T370, ADR-0206) has cells reserved for the lot of more places: the program does not write them, no path goes
 // through them, they are never reachable; its gates are the kernel's (those inside the block moved into the ring).
+// The seats of the nets of the world (T730, ADR-0392) are written before the program runs: their tiles are the kernel's (the program
+// does not write them, no lot takes them, the wide streets leave them), they are walked as any ground, and the gate of a side that
+// carries a seat is on it (`LayoutOptions.seat`).
 
 import { hash32 } from './rng';
 import { resolveStamps, run, type MjNode } from './mj';
@@ -103,6 +106,13 @@ export interface LayoutOptions {
    * the base ground with the sidewalk at their sides once the place is joined (`widenStreets`): only codes of the ground one walks change.
    */
   street?: { street?: unknown };
+  /**
+   * The seat of the nets of the world on the place (T730, ADR-0392, `seatGround`): the codes the kernel writes before the program runs,
+   * the tiles it holds (frozen for the program and for the wide streets, as the border is), those of them no path is carved through. Only
+   * for the plans with the mark (`ChunkPlan.nets`). `paved`, the code the rest of the place takes where it is a square (its ground one
+   * walks and what grows on it, never its water).
+   */
+  seat?: { codes: ReadonlyMap<number, string>; held: ReadonlySet<number>; closed: ReadonlySet<number>; paved?: string };
 }
 
 const DIRS: Array<[number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -252,6 +262,19 @@ export function layout(draft: string[], palette: Record<string, TerrainDef>, opt
   const gateTiles = opts.gates?.length === 4 ? opts.gates : gates(opts.cx, opts.cy, size, opts.seed);
   const reserved = opts.reserved ?? new Set<number>();
   const swim = opts.swim === true;
+  // The seats of the nets (T730): written first, never under the lot of a block nor on the void.
+  const seat = opts.seat;
+  if (seat) {
+    for (const [i, code] of seat.codes) if (i >= 0 && i < size * size && !reserved.has(i) && palette[code] && !isVoid(palette[cells[Math.floor(i / size)][i % size]])) cells[Math.floor(i / size)][i % size] = code;
+    // A square (T730): what is not a seat is paved, but its water and what no body crosses by its nature (a rock stays a rock).
+    if (seat.paved && palette[seat.paved])
+      for (let i = 0; i < size * size; i++) {
+        const t = palette[cells[Math.floor(i / size)][i % size]];
+        if (seat.held.has(i) || reserved.has(i) || border.has(i) || !t || isVoid(t) || t.layer === 'liquid' || t.layer === 'rock' || t.layer === 'wall') continue;
+        cells[Math.floor(i / size)][i % size] = seat.paved;
+      }
+  }
+  const held = seat?.held ?? new Set<number>();
   const walkable = (i: number) => palette[cells[Math.floor(i / size)][i % size]]?.solid === false && !reserved.has(i);
   // A gate on the water one swims stays water (T438): the place beyond is reached swimming.
   const swum = (i: number) => swim && crossingOf(palette[cells[Math.floor(i / size)][i % size]]) === 'swim';
@@ -271,7 +294,7 @@ export function layout(draft: string[], palette: Record<string, TerrainDef>, opt
     // The stamps keep off each other and off the buildings the rules drew (T407): one lot, one structure.
     const built = Object.entries(palette).filter(([, t]) => t.layer === 'wall' || t.layer === 'door' || t.indoor).map(([c]) => c).join('');
     const cut = { vpt: opts.vpt ?? STRUCTURE_VPT, built, claimed: new Set<number>(), piers, ground: stampGround(palette), ...(opts.levels ? { levels: opts.levels } : {}), ...(opts.metric ? { metric: true } : {}) };
-    const grid = { w: size, h: size, cells: cells.flat(), fixed: reserved.size || apron.length || opts.water?.size ? new Set([...border, ...reserved, ...apron, ...(opts.water ?? [])]) : border, cut };
+    const grid = { w: size, h: size, cells: cells.flat(), fixed: reserved.size || apron.length || opts.water?.size || held.size ? new Set([...border, ...reserved, ...apron, ...(opts.water ?? []), ...held]) : border, cut };
     steps = run(resolveStamps(opts.program, codes), grid, hash32(opts.seed, opts.cx, opts.cy, 77));
     for (let i = 0; i < size * size; i++) cells[Math.floor(i / size)][i % size] = palette[grid.cells[i]] ? grid.cells[i] : draft[Math.floor(i / size)][i % size];
     // The void is the kernel's (T445): a program neither builds on it nor opens it in the land.
@@ -293,6 +316,10 @@ export function layout(draft: string[], palette: Record<string, TerrainDef>, opt
   let reach = flood(rows(), size, palette, [start], reserved, swim);
   const frozen = new Set([...border].filter((b) => !gateTiles.includes(b)));
   for (const r of reserved) frozen.add(r);
+  // A seat is walked as any ground, but where nobody walks it (the water of a canal): no path is carved through that.
+  for (const c of seat?.closed ?? []) frozen.add(c);
+  // On the border a seat is a way through, as a gate is: the place beyond has the other half of it.
+  for (const h of held) if (!seat!.closed.has(h)) frozen.delete(h);
   const join = (from: number) => {
     const path = carvePath(cells, size, palette, from, reach, frozen, swim);
     if (!path) return;
@@ -321,7 +348,7 @@ export function layout(draft: string[], palette: Record<string, TerrainDef>, opt
 
   // The wide streets (T548): what is walked stays walked, so the reach is the same.
   const street = opts.street ? streetOf(palette, opts.pathCode, codes.ground, opts.street) : undefined;
-  const widened = street ? widenStreets(cells, size, street, gateTiles, reserved, opts.levels) : undefined;
+  const widened = street ? widenStreets(cells, size, street, gateTiles, held.size ? new Set([...reserved, ...held]) : reserved, opts.levels) : undefined;
 
   const grid = rows();
   const pierCodes = new Set([codes.pier, codes.bridge].filter((c) => c && c !== opts.pathCode));

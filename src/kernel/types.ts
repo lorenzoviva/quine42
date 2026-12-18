@@ -274,6 +274,13 @@ export interface EnvironmentDef {
    * planet whose surface it is. Offered to the places of that band only, its regions and its commons; absent, on every band.
    */
   band?: number;
+  /**
+   * How dense the grid of the streets is where it stands (T730, ADR-0392; `gridOf`, district.ts), in a world whose nets have a grid:
+   * `every` (a street on every border between its places: it is written for the block the streets leave, ten tiles by ten, and the
+   * validator tries it with the strip of the streets on its four sides), `sparse` (on one line of the lattice in two), `none` (a borgo:
+   * only the highroad that touches it). Absent: `sparse` where it is a settlement, none elsewhere. The quarter of a region says before it.
+   */
+  grid?: 'every' | 'sparse' | 'none';
 }
 
 /**

@@ -400,6 +400,11 @@ export interface QuarterSpec {
    * void with planets; only the places of that band draw it. Absent, a quarter of the world without planets.
    */
   band?: number;
+  /**
+   * How dense the grid of the streets is in a region of this quarter (T730, ADR-0392; `gridOf`, district.ts): `every` border, one line
+   * in two (`sparse`), `none`. Absent, what the environment of the region says.
+   */
+  grid?: 'every' | 'sparse' | 'none';
 }
 
 /** The roofs a typology may have (T597: the dome). */
@@ -592,6 +597,7 @@ export function quartersErrors(raw: unknown, massings: readonly string[], typolo
       if (!Object.values(w).some((v) => weightOk(v) && v > 0)) out.push(`${at}: ${field}, almeno uno con un peso`);
     }
     if (q.band !== undefined && !whole(q.band, 0, MAX_PLANETS)) out.push(`${at}: band, la fascia: 0 l'orbita, da 1 a ${MAX_PLANETS} un pianeta`);
+    if (q.grid !== undefined && q.grid !== 'every' && q.grid !== 'sparse' && q.grid !== 'none') out.push(`${at}: grid, quanto è fitta la griglia delle vie: uno tra every, sparse, none`);
     if (q.variants !== undefined) {
       const w = q.variants;
       if (!isObj(w) || Object.values(w).some((v) => !weightOk(v))) out.push(`${at}: variants, una quota da 0 a 1 per variante`);

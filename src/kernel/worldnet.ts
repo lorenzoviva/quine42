@@ -127,6 +127,13 @@ export const NET_OFFSETS: Readonly<Record<NetLevel, readonly [number, number, nu
 /** The salts of the draws of the nets. */
 export const NET_SALTS = { route: 7291, line: 7292, sparse: 7293, sheet: 7294 } as const;
 
+/**
+ * Which lines of the lattice of the places a sparse grid lays its streets on: those whose row (`axis` 0: the borders along x) or column
+ * (`axis` 1) is as even as this, from the seed; the same for the whole world, so the blocks between them are the same for whoever asks
+ * (`district.ts`).
+ */
+export const sparseOffset = (seed: number, axis: 0 | 1): number => hash32(seed | 0, axis, NET_SALTS.sparse) % 2;
+
 /** The letters the kernel prepares on the sheet of a district for the route of a net (`routeLetter`), and the letter a program leaves on the borders it takes if its entry says none. */
 export const ROUTE_SHEET = 'LHWbwsxonNt';
 export const ROUTE_LETTER = 'R';
@@ -537,6 +544,8 @@ export interface NetCurve {
   oy: number;
   /** The two sides of the node it joins: one of west (0) and east (1), one of north (2) and south (3). */
   arms: readonly [NetSide, NetSide];
+  /** The section of the net that turns, its own: what the arc is drawn with where the net leaves a seat it shares (the rails off a street). */
+  section?: readonly Strip[];
 }
 
 /** What reaches a node from one of its four sides. */
@@ -562,6 +571,18 @@ export interface NetNode {
   curves: NetCurve[];
   /** The lines that end here: a span of theirs arrives and the next is not there. */
   ends: string[];
+}
+
+/**
+ * What a place reads the nets through (`placeSeat`, netseat.ts): the seats of a border and the node of a corner. The graph answers it
+ * from the world (`WorldNets`); a plan that was written answers it from its own signature (`SignedNets`, netsign.ts), whatever the
+ * graph says now: what is written wins over what is computed.
+ */
+export interface NetsView {
+  /** Tiles a side of a place. */
+  readonly S: number;
+  seatsOn(b: Border): BorderSeat[];
+  node(x: number, y: number): NetNode | undefined;
 }
 
 // --- The graph -------------------------------------------------------------------------------------------------------------------
@@ -634,7 +655,7 @@ interface TypeState {
  * The nets of a world: the graph of its borders, asked border by border, node by node, span by span. Everything it answers is a function
  * of the seed, of the kinds and of the source; what it keeps between two questions is only what it already computed.
  */
-export class WorldNets {
+export class WorldNets implements NetsView {
   readonly seed: number;
   readonly S: number;
   readonly types: readonly NetType[];
@@ -1218,7 +1239,7 @@ export class WorldNets {
     if (said.includes('every') && st.type.density === 'every') return true;
     // One border in two: the lines of the lattice of an even place from the seed's, the same for the whole world.
     const k = b.axis === 0 ? b.y : b.x;
-    return ((k - (hash32(this.seed, b.axis, NET_SALTS.sparse) % 2)) & 1) === 0;
+    return ((k - sparseOffset(this.seed, b.axis)) & 1) === 0;
   }
 
   /**
@@ -1472,7 +1493,7 @@ export class WorldNets {
       const curve = (h: NetSide, v: NetSide) => {
         if (curves.some((c) => c.net === T.id && c.arms[0] === h && c.arms[1] === v)) return;
         const S = this.S, sx = h === 0 ? -1 : 1, sy = v === 2 ? -1 : 1;
-        curves.push({ net: T.id, radius: T.radius, cx: h === 0 ? x - 1 : x, cy: v === 2 ? y - 1 : y, ox: x * S + sx * T.radius, oy: y * S + sy * T.radius, arms: [h, v] });
+        curves.push({ net: T.id, radius: T.radius, cx: h === 0 ? x - 1 : x, cy: v === 2 ? y - 1 : y, ox: x * S + sx * T.radius, oy: y * S + sy * T.radius, arms: [h, v], section: T.section });
       };
       if (T.route === 'wards' || T.route === 'line') {
         const ci = Math.floor(x / WARD_SPACING), cj = Math.floor(y / WARD_SPACING);

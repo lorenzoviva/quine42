@@ -626,6 +626,10 @@ describe('l’appoggio: i confini e il campo, letti allo stesso modo', () => {
     // The two places of a side sign the same text for it.
     const east = placeSeat(nets, 1, 0);
     expect(seat.sign[1]).toBe(east.sign[0]);
-    expect(seat.sign[1]).toContain('net.street/ground/si2-ro4-si2');
+    expect(seat.sign[1]).toContain('net.street;');
+    expect(seat.sign[1]).toContain('sidewalk:2,roadway:4,sidewalk:2');
+    // And the node of the corner they share, whoever of the two writes it.
+    expect(seat.corners[1]).toBe(east.corners[0]);
+    expect(seat.corners[3]).toBe(east.corners[2]);
   });
 });

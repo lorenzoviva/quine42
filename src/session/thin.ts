@@ -30,6 +30,7 @@ import { readCarrierView, type CarrierView } from '../kernel/carrier';
 import { readRelief, SEA_DRAFT } from '../kernel/relief';
 import { readStrata } from '../kernel/strata';
 import { readMoved } from '../kernel/network';
+import { readPins } from '../kernel/netsign';
 import { CLIMB_ACTION } from '../kernel/climb';
 import { DIVE_ACTION, readDive, SURFACE_ACTION } from '../kernel/dive';
 import { readPace } from '../kernel/worldPace';
@@ -519,6 +520,11 @@ export class ThinClient {
         ...(() => {
           const ramps = readMoved(v.ramps, this.k.config.chunkSize);
           return ramps ? { ramps } : {};
+        })(),
+        // The levels of the seats of the nets (T730): the server's, read without trusting them; its ground lies there as the server's.
+        ...(() => {
+          const pins = readPins(v.pins, this.k.config.chunkSize);
+          return pins ? { pins } : {};
         })(),
         // The strata (T418): the server's when it sends them, else the ones already had; never what is not good.
         ...(() => {
