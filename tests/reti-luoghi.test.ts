@@ -80,6 +80,82 @@ describe('le sedi delle reti nei luoghi (T730)', () => {
     for (const [cx, cy] of places) expect(readPlanNets(k.chunks.get(`${cx},${cy}`)!.plan!.nets), `${cx},${cy}`).toBeDefined();
   }, 600_000);
 
+  it('Far West, rilievo vero: tre ordini lo stesso mondo con la ferrovia e la maestra, le sedi continuano, un corpo percorre ogni tratta; l’angolo di una curva è della sede, nessun lotto sopra una sede', async () => {
+    const seed = 1337;
+    const files = withNets(wateredFiles('true', seed, 'western'), ['net.rail', 'net.road']);
+    const R = 4;
+    const three = orders(-R, -R, R, R, seed);
+    const worlds: Kernel[] = [];
+    for (const order of three) {
+      const k = await boot(files);
+      await planAll(k, order);
+      worlds.push(k);
+    }
+    const places = three[0];
+    for (const [cx, cy] of places) {
+      const text = placeText(worlds[0], cx, cy);
+      expect(text, `${cx},${cy}`).not.toContain('non pianificato');
+      expect(placeDiff(text, placeText(worlds[1], cx, cy)), `${cx},${cy} al contrario`).toBe('');
+      expect(placeDiff(text, placeText(worlds[2], cx, cy)), `${cx},${cy} a caso`).toBe('');
+    }
+    const k = worlds[0];
+    expect(k.faults.list()).toEqual([]);
+    const seams = seamBreaks(k, places);
+    expect(seams.breaks).toEqual([]);
+    expect(seams.held).toBeGreaterThan(50);
+    const nets = netsOf(k);
+    const spans = nets.spansIn(-2, -2, 1, 1);
+    const walk = unwalkedSpans(k, nets, spans, places);
+    expect(walk.stopped).toEqual([]);
+    expect(walk.walked).toBeGreaterThan(0);
+    // Until the works are forms no seat is a viaduct nor a tunnel: earth moved and low bridges only.
+    const S = k.config.chunkSize;
+    let curved = 0, held = 0;
+    for (const [cx, cy] of places) {
+      const ch = k.chunks.get(`${cx},${cy}`) as Chunk;
+      const g = signedSeat(k, cx, cy)?.layers.ground;
+      if (!g || !ch.seat) continue;
+      for (const i of ch.seat.held) {
+        held++;
+        expect(['viaduct', 'tunnel']).not.toContain(WORKS[g.work[i]]);
+        if (g.node[i] === 2) curved++;
+        // No lot stands on a seat: the tiles of a seat, and the corner a curve cuts, are the kernel's before the environment is laid.
+        expect(ch.lots.some((l) => [...l.floor, ...l.walls, ...l.doors].includes(i)), `${cx},${cy} casella ${i}`).toBe(false);
+      }
+      expect(ch.seat.held.size).toBeLessThanOrEqual(S * S);
+    }
+    expect(held).toBeGreaterThan(200);
+    // The railway turns on its arcs here too: the tiles of a curve, and of the corner it cuts, are held as the rest of the seat is.
+    expect(curved).toBeGreaterThan(0);
+  }, 900_000);
+
+  it('colline, 13 × 13 luoghi con la ferrovia, la maestra e le vie: un corpo percorre ogni tratta da nodo a nodo, sui binari, sugli archi e sui ponti', async () => {
+    const seed = 42;
+    const { files, town } = await townWorld(seed);
+    const k = await boot(withNets(files, ['net.rail', 'net.road', 'net.street']));
+    const R = 6;
+    const places = square(0, 0, R);
+    await planAll(k, places);
+    expect(k.faults.list()).toEqual([]);
+    expect(seamBreaks(k, places).breaks).toEqual([]);
+    const nets = netsOf(k);
+    const spans = nets.spansIn(-3, -3, 2, 2);
+    const walk = unwalkedSpans(k, nets, spans, places);
+    expect(walk.stopped).toEqual([]);
+    expect(walk.walked).toBeGreaterThan(8);
+    // The arcs of the railway and the bridges of the three nets are among what was walked.
+    let curved = 0, bridges = 0;
+    for (const [cx, cy] of places) {
+      const ch = k.chunks.get(`${cx},${cy}`) as Chunk;
+      const g = signedSeat(k, cx, cy)?.layers.ground;
+      for (const i of ch.seat?.held ?? []) if (g?.node[i] === 2) curved++;
+      bridges += ch.seat?.bridges.length ?? 0;
+    }
+    expect(curved).toBeGreaterThan(20);
+    expect(bridges).toBeGreaterThan(10);
+    void town;
+  }, 900_000);
+
   it('una sede passa i fiumi dell’idrografia su ponti bassi, e la terra accanto alla sede piega verso di lei', async () => {
     const seed = 1337;
     const { files, town } = await townWorld(seed, 'every');

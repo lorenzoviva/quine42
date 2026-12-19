@@ -39,6 +39,12 @@ export interface BlockMark {
    * lot lies at their level, not at the relief's); absent, the relief's (`blockLevel`).
    */
   level?: number;
+  /**
+   * The sides and the corners of its lot that give on a seat of the nets (T730, ADR-0392; `openMask`), where the kernel said them when
+   * the block was taken: there the edge of a complex is the sidewalk of the street, and its form draws no street of its own. Bits 0-3 its
+   * sides (east, south, west, north), bits 4-7 its corners (south-east, south-west, north-west, north-east); absent, none.
+   */
+  open?: number;
 }
 
 /** A block of the world: its top-left place and the place whose plan has the structure (`anchor`, a chunk key). */
@@ -71,7 +77,7 @@ export function blockShapeFor(tiles: number, S: number): BlockShape | undefined 
 
 /** A block's mark as plans and the state keep it: the side and the lot only when they are not the default (the 2 × 2 blocks of T370 as they were). */
 export function markOf(b: BlockMark): BlockMark {
-  return { x: b.x, y: b.y, ...(b.side !== undefined && b.side !== BLOCK ? { side: b.side } : {}), ...(b.lot !== undefined && b.lot !== GARGANTUAN_LOT ? { lot: b.lot } : {}), ...(b.level !== undefined ? { level: b.level } : {}) };
+  return { x: b.x, y: b.y, ...(b.side !== undefined && b.side !== BLOCK ? { side: b.side } : {}), ...(b.lot !== undefined && b.lot !== GARGANTUAN_LOT ? { lot: b.lot } : {}), ...(b.level !== undefined ? { level: b.level } : {}), ...(b.open ? { open: b.open } : {}) };
 }
 
 /** A rectangle of tiles, inclusive: world tiles for `blockLot`, a place's cells for `lotIn` (which may go past the place). */
@@ -206,13 +212,14 @@ function wholeIn(v: unknown, lo: number, hi: number): number | undefined | null 
  */
 export function readBlockMark(v: unknown): BlockMark | undefined {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
-  const { x, y, side, lot, level } = v as Record<string, unknown>;
+  const { x, y, side, lot, level, open } = v as Record<string, unknown>;
   if (!Number.isSafeInteger(x) || !Number.isSafeInteger(y)) return undefined;
   const n = wholeIn(side, LEAST_BLOCK, MAX_BLOCK), l = wholeIn(lot, 1, 1000);
   if (n === null || l === null) return undefined;
   // Its level (T730): a whole number of levels within what a relief has, else none (the relief's).
   const lv = wholeIn(level, -256, 512) ?? undefined;
-  return markOf({ x: x as number, y: y as number, ...(n !== undefined ? { side: n } : {}), ...(l !== undefined ? { lot: l } : {}), ...(lv !== undefined ? { level: lv } : {}) });
+  const op = wholeIn(open, 1, 255) ?? undefined;
+  return markOf({ x: x as number, y: y as number, ...(n !== undefined ? { side: n } : {}), ...(l !== undefined ? { lot: l } : {}), ...(lv !== undefined ? { level: lv } : {}), ...(op !== undefined ? { open: op } : {}) });
 }
 
 /**

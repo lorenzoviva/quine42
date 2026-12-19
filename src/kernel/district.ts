@@ -26,9 +26,10 @@ export const DISTRICT_SALTS = { role: 7301, block: 7302, massing: 7303 } as cons
 
 /**
  * The shares of the places of a town with a grid that are a square and a park (the rest are blocks of houses), and of the cells of a
- * sparse grid that are a block of more places where the world weaves complexes. Proposals, to be measured in the game.
+ * sparse grid that are a block of more places where the world weaves complexes (a cell in three is drawn: about half of them have a
+ * line of the world across them, and are no block). Proposals, to be measured in the game.
  */
-export const DISTRICT_SHARES = { square: 1 / 16, park: 1 / 12, block: 1 / 4 } as const;
+export const DISTRICT_SHARES = { square: 1 / 16, park: 1 / 12, block: 1 / 3 } as const;
 
 /** The ways a square needs on its sides: a square at the end of one street is a yard. */
 export const SQUARE_WAYS = 2;

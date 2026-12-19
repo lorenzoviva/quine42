@@ -33,7 +33,7 @@ import { DISTRICT_SALTS, DISTRICT_SHARES, blockCell, blockDrawn, drawnRole, grid
 import { HydroSheets } from './hydroworld';
 import { courseRelief, DEEP_WATER, DELTA, DRY, isWater, LAKE, LAND, leveeOf, NO_LEVEL, placeCourse, SPRING, type PlaceCourse } from './course';
 import { crossingCodes, footbridgeTerrain, FORD_DEPTH, fordTerrain, isCrossingTerrain, placeCrossings } from './crossings';
-import { GROUND_BAYS, underpassModelId, bandQuarterRule, complexBaseId, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
+import { GROUND_BAYS, underpassModelId, bandQuarterRule, complexBaseId, openMask, turnMask, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
 import { UNDER_GUIDE_PATH, UNDER_TASK, writeUnder } from './agents/undermassing';
 import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, simpleName, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
@@ -91,7 +91,7 @@ import { Content, isCategory, normName, specOf } from './content';
 import { gates, layout, type Lot, type LayoutResult, articulationPoints } from './layout';
 import { PIECE_MARK, UNDER_NET_TASK, localSide, underPiece, underpassesBetween, type UnderPiece, type Underpass, type WorldFed } from './undernet';
 import { askWithin, underNetsOf } from './complexunder';
-import { blockGates, blockKey, blockLevel, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
+import { blockGates, blockKey, blockLevel, blockLot, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
 import { AGENTS, bibleHead, Council, CouncilAbsent, readBible, strangerModels, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
 import { COMMONS_LAKES, COMMONS_NAMES, COMMONS_RIVERS, designEnvironment, drawAtlas, drawDistributions, drawNames, drawRegion, drawStructureConcept, DISTRIBUTIONS_TASK, LIBRARY_REVIEW_TASK, reviewStructures, LIBRARY_NAMES_TASK, LIBRARY_REGION_TASK, LIBRARY_STRUCTURE_TASK, namesWanted, NAMES_TASK, weighLand, readStructure, type ChunkPlan, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
@@ -2970,7 +2970,10 @@ export class Kernel {
       },
       held: (b) => this.borderHeld(b),
     };
-    const nets = new WorldNets({ seed: this.config.seed, types: this.netKinds(), source });
+    // Until the works are forms of the world (a viaduct one walks under, a tunnel that does not open the ground: the next task of the
+    // chain) a seat is earth moved and low bridges only: a span that would ask for a viaduct or a tunnel is not there, and says so.
+    const types = this.netKinds().map((t) => (t.works.viaduct || t.works.tunnel ? { ...t, works: { ...t.works, viaduct: 0, tunnel: 0 } } : t));
+    const nets = new WorldNets({ seed: this.config.seed, types, source });
     this.netsState = { modules: this.modules, palette: this.palette, district, before: this.netsBefore, nets, warm: new Set() };
     return nets;
   }
@@ -5321,12 +5324,43 @@ export class Kernel {
    * The model a plan's complex wears (T592), if the universe's module has its massing, of its region's quarter (T595) if the module has it;
    * else none (the lot keeps the generic structure).
    */
-  private complexModelFor(massing: string, quarter?: string, piece?: UnderPiece): string | undefined {
+  private complexModelFor(massing: string, quarter?: string, piece?: UnderPiece, open?: number): string | undefined {
     const mod = this.complexModule();
     const m = mod?.massings.find((x) => x.name === massing);
-    // The piece only for a massing with an underground (T613): every other complex keeps the one model of before.
-    const id = mod && m ? complexModelId(mod.setting, massing, quarterOf(mod, quarter)?.name, m.under && mod.under ? piece : undefined) : undefined;
+    // The piece only for a massing with an underground (T613): every other complex keeps the one model of before. The sides of its lot
+    // that give on a seat of the nets (T730) where its block says them.
+    const id = mod && m ? complexModelId(mod.setting, massing, quarterOf(mod, quarter)?.name, m.under && mod.under ? piece : undefined, open) : undefined;
     return id && this.forms.info(id) ? id : undefined;
+  }
+
+  /**
+   * The sides of the lot of a complex that give on a seat of the nets (T730, ADR-0392), in the frame of its form turned by `yaw`: what
+   * its block says of them (`BlockMark.open`, written when the block was taken). None where it says none.
+   */
+  private complexOpen(ch: Pick<Chunk, 'cx' | 'cy'>, plan: ChunkPlan, yaw: number): number | undefined {
+    const open = this.blockFor(ch, plan)?.open;
+    // The sides of a mask are east, south, west, north, as the sides of the pieces of the underground (`localSide`).
+    return open ? turnMask(open, (side) => localSide(side, yaw)) || undefined : undefined;
+  }
+
+  /**
+   * The sides and the corners of the lot of a block that give on a seat of the nets (T730; `openMask`), from the seats of its places
+   * whose plans are given: a bay of the edge of its lot with a tile a seat holds is the street's.
+   */
+  private lotOpenBySeats(b: BlockMark, plans: ReadonlyMap<string, ChunkPlan>): number {
+    const S = this.config.chunkSize;
+    const lot = blockLot(b, S);
+    const seats = new Map<string, SeatGround | undefined>();
+    return openMask(lot.x1 - lot.x0 + 1, (x, y) => {
+      const col = lot.x0 + x, row = lot.y0 + y;
+      const cx = Math.floor(col / S), cy = Math.floor(row / S);
+      const key = this.chunkKey(cx, cy);
+      if (!seats.has(key)) {
+        const plan = plans.get(key);
+        seats.set(key, plan?.nets ? this.seatOf({ cx, cy, draft: this.chunks.get(key)?.draft ?? this.genDraft(cx, cy) }, plan) : undefined);
+      }
+      return !!seats.get(key)?.held.has((row - cy * S) * S + (col - cx * S));
+    });
   }
 
   /**
@@ -5600,7 +5634,8 @@ export class Kernel {
         if (saved.some(Boolean) || !this.alive(ch) || !this.blockFree(b, ch)) continue;
         // Beside the seats of the nets (T730) the lot lies at their level.
         const level = this.lotLevelBySeats(b, new Map([[ch.key, plan]]));
-        const block: Block = { ...markOf({ ...b, ...(level !== undefined ? { level } : {}) }), anchor: ch.key };
+        const open = this.lotOpenBySeats(b, new Map([[ch.key, plan]]));
+        const block: Block = { ...markOf({ ...b, ...(level !== undefined ? { level } : {}), ...(open ? { open } : {}) }), anchor: ch.key };
         this.blocks.set(blockKey(block), block);
         this.blockAnchors.set(blockKey(block), plan);
         plan.block = markOf(block);
@@ -5811,7 +5846,8 @@ export class Kernel {
       plans.set(key, ring);
     }
     const level = this.lotLevelBySeats(mark, plans);
-    if (level !== undefined) mark = markOf({ ...mark, level });
+    const open = this.lotOpenBySeats(mark, plans);
+    if (level !== undefined || open) mark = markOf({ ...mark, ...(level !== undefined ? { level } : {}), ...(open ? { open } : {}) });
     for (const pl of plans.values()) pl.block = mark;
     const block: Block = { ...mark, anchor: anchorKey };
     this.blocks.set(blockKey(block), block);
@@ -8710,7 +8746,7 @@ export class Kernel {
       // A complex (T592) wears its massing's model, with the piece of the world's networks under the ground its block receives turned as it
       // looks (T613, undernet.ts); one the universe does not have any more, the generic structure (never one to sculpt).
       const origin = `${ch.key}#s${i}`;
-      const own = req?.complex !== undefined ? this.complexModelFor(req.complex, req.quarter, this.complexPiece(ch, plan, req.complex, yaw, origin)) : req ? this.structureModelFor(req.concept, req.size) : house ? this.commonHouseOf(house, side, metric, wide) : undefined;
+      const own = req?.complex !== undefined ? this.complexModelFor(req.complex, req.quarter, this.complexPiece(ch, plan, req.complex, yaw, origin), this.complexOpen(ch, plan, yaw)) : req ? this.structureModelFor(req.concept, req.size) : house ? this.commonHouseOf(house, side, metric, wide) : undefined;
       // What waits for its model is the ghost of its lot (T690, ADR-0366): the lot's footprint as the model looks, the height of its size's box;
       // a Medium structure its own box (T718), the one-room house of 4 × 4 × 4 the Sculptor will make, on a lot of 3 as on one of 6.
       const turned = Math.abs(Math.sin(yaw)) > 0.5;
