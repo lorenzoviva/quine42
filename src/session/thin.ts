@@ -32,6 +32,7 @@ import { readStrata } from '../kernel/strata';
 import { readMoved } from '../kernel/network';
 import { CLIMB_ACTION } from '../kernel/climb';
 import { DIVE_ACTION, readDive, SURFACE_ACTION } from '../kernel/dive';
+import { DOOR_ACTION, readFlips, type DoorSpot } from '../kernel/doors';
 import { readPace } from '../kernel/worldPace';
 import type { Region, RegionAnswer, RegionRequest } from '../kernel/atlas';
 
@@ -626,9 +627,11 @@ export class ThinClient {
     // A card that does not work here is not drawn (T296): the generic of its class in its place, as the world does. The pieces of a
     // building's interior taken away (T514) as a list of keys, whatever came.
     if (t.form) {
-      const { out, ...form } = t.form;
+      const { out, doors, ...form } = t.form;
       const gone = outList(out);
-      parts.form = k.worn({ ...form, ...(gone ? { out: gone } : {}) });
+      // The doors of a complex not as the rule says (T726): keys that read, whatever came.
+      const flips = readFlips(doors);
+      parts.form = k.worn({ ...form, ...(gone ? { out: gone } : {}), ...(flips ? { doors: flips } : {}) });
     }
     // A piece of an interior (T514): what it is and where, numbers and short texts, or nothing.
     if ('fitted' in parts) {
@@ -1105,6 +1108,8 @@ export class ThinClient {
         if (!o.ok && option === `t:${DIVE_ACTION}`) k.ecs.remove(k.wandererEntity, 'dive');
         return;
       }
+      // A door of a complex (T726): turned here at once, as the server will; back as the server has it if it says no.
+      if (option === `t:${DOOR_ACTION}`) return this.door(k.doorNear(col, row));
       if (option.startsWith('t:')) await this.carry({ t: 'tile', col, row, action: option.slice(2) });
     };
     k.freeTileAction = async (col, row, text) => {
@@ -1127,6 +1132,21 @@ export class ThinClient {
     if (o.ok || !k.ecs.has(k.wandererEntity, 'climb')) return;
     k.ecs.remove(k.wandererEntity, 'climb');
     this.putMe(start.x, start.y);
+  }
+
+  /**
+   * A door of a complex opened or shut (T726): here at once (`turnDoorHere`, against the bodies this client sees), and asked of the server by
+   * the tile of the door; refused there, the complex goes back to what the server last said of it.
+   */
+  private async door(spot: DoorSpot | undefined): Promise<void> {
+    if (!spot) return;
+    const k = this.k;
+    const sid = this.server.get(spot.sid);
+    if (sid === undefined) return;
+    k.turnDoorHere(spot);
+    const r = await this.show(this.session.act({ t: 'tile', col: Math.floor(spot.x), row: Math.floor(spot.y), action: DOOR_ACTION }));
+    if (!r.ok) this.resync(sid);
+    else this.recheck.add(sid);
   }
 
   /** Something to do once the next state of the wanderer has come from the server (T477), if it comes within a second; else nothing. */
@@ -1192,6 +1212,9 @@ export class ThinClient {
     const deck = k.aboard();
     if (deck !== undefined && (target === undefined || target === deck || k.atHelm() === deck)) return k.openTileMenu(col + dx, row + dy, deck);
     if (target !== undefined && k.ecs.has(target, 'pickup')) return this.perform(target, 'raccogli');
+    // A door of a complex in front (T726), with nobody and nothing nearer: it opens or shuts at once, as alone.
+    const door = k.doorBefore(target);
+    if (door) return this.door(door);
     const at = target !== undefined ? k.ecs.get(target, 'pos') : { x: pc.x + dx, y: pc.y + dy };
     k.openTileMenu(Math.floor(at.x), Math.floor(at.y), target);
   }

@@ -102,6 +102,8 @@ export interface FormView {
   stratum?: string;
   /** The pieces of its interior taken away (T514, ADR-0272): their keys, which the client's form of the building draws without. */
   out?: string[];
+  /** The doors of a complex not as the rule says (T726, `FormComp.doors`): their keys, read by the client with `readFlips`. */
+  doors?: string[];
 }
 
 /**

@@ -97,10 +97,11 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
     // The leaves of the doors standing open (T725): lifted for the furnishing, which plans on the complex as it was before them (a leaf is
     // solid, and a piece leaned on it as on a wall: in a room of one bay two pieces and a leaf closed it to the body); put back after it.
     const lifted = liftLeaves(built.grid, info);
-    // Their columns, storey by storey: no piece stands there (`RoomsOf.leaf`).
+    // Their columns, storey by storey: no piece stands there (`RoomsOf.leaf`); with what each sweeps between shut and open (T726, `arc`): a
+    // door one shuts and opens moves through nothing.
     const leafAt = new Set<string>();
     for (const d of info.plan?.doors ?? []) {
-      const b = d.opening?.box, bz = d.opening?.into?.[2];
+      const b = d.opening?.arc ?? d.opening?.box, bz = d.opening?.into?.[2];
       if (b && bz !== undefined) for (let y = b[1]; y <= b[3]; y++) for (let x = b[0]; x <= b[2]; x++) leafAt.add(`${x},${y},${bz}`);
     }
     // The rooms of the record and the corridors of the storeys without one (T682): what is furnished, and by which function.

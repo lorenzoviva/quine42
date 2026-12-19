@@ -20,6 +20,7 @@ import { shownFitted } from '../kernel/fitted';
 import { shownWreck } from '../kernel/wreck';
 import { CLIMB_ACTION } from '../kernel/climb';
 import { DIVE_ACTION, DIVE_WORDS, diveGrain, SURFACE_ACTION } from '../kernel/dive';
+import { DOOR_ACTION, readFlips } from '../kernel/doors';
 import { offDeck } from '../kernel/vehicle';
 import { shownSpend } from '../kernel/ai/usage';
 import { ENTITY_PARTS, shownRune, type OnDeck, type ClientMsg, type FileChanges, type ItemOp, type Dialog, type FormView, type Me, type MyState, type Notice, type OtherView, type ChunkView, type ServerLink, type ServerMsg, type EntityView } from './protocol';
@@ -88,6 +89,12 @@ export const LIMITS = {
   moveRate: 4,
   moveBurst: 8,
   /**
+   * Opening and shutting a door of a complex (T726, ADR-0393): its collision is made again (a few milliseconds on a block), so at most this
+   * many a second, and how many may come at once. Nobody playing gets near it.
+   */
+  doorRate: 2,
+  doorBurst: 6,
+  /**
    * The master changing the pace of the world (T373, ADR-0188 §3) or declaring a region of the atlas (T375: a commit each): one every five seconds,
    * and how many may come at once, the two together.
    */
@@ -109,6 +116,8 @@ interface Pace {
   msgs: number;
   heavy: number;
   moves: number;
+  /** Doors opened and shut (T726). */
+  doors: number;
   /** Changes of the world's pace (T373): the master's alone. */
   paceChanges: number;
   refused: number;
@@ -138,6 +147,11 @@ const words = (v: unknown) => String(v ?? '').slice(0, LIMITS.text);
 /** What takes a thing of the world or puts something down (T292): `LIMITS.moveRate`. */
 function moves(msg: ClientMsg): boolean {
   return (msg.t === 'action' && msg.action === 'prendi') || (msg.t === 'tile' && msg.action === PUT_DOWN) || (msg.t === 'item' && msg.op === 'put_down');
+}
+
+/** What opens or shuts a door of a complex (T726): `LIMITS.doorRate`. */
+function turnsDoor(msg: ClientMsg): boolean {
+  return msg.t === 'tile' && msg.action === DOOR_ACTION;
 }
 
 function heavy(msg: ClientMsg): boolean {
@@ -635,7 +649,7 @@ export class SessionServer {
 
   private paceOf(id: string): Pace {
     let p = this.paces.get(id);
-    if (!p) this.paces.set(id, (p = { msgs: LIMITS.burst, heavy: LIMITS.heavyBurst, moves: LIMITS.moveBurst, paceChanges: LIMITS.paceBurst, refused: 0, running: 0, queue: [] }));
+    if (!p) this.paces.set(id, (p = { msgs: LIMITS.burst, heavy: LIMITS.heavyBurst, moves: LIMITS.moveBurst, doors: LIMITS.doorBurst, paceChanges: LIMITS.paceBurst, refused: 0, running: 0, queue: [] }));
     return p;
   }
 
@@ -661,6 +675,10 @@ export class SessionServer {
       if (p.moves < 1) return this.answer(c, seqOf(msg), { ok: false, reason: SLOW_DOWN });
       p.moves--;
     }
+    if (turnsDoor(msg)) {
+      if (p.doors < 1) return this.answer(c, seqOf(msg), { ok: false, reason: SLOW_DOWN });
+      p.doors--;
+    }
     if (msg.t === 'pace' || msg.t === 'region') {
       if (p.paceChanges < 1) return this.answer(c, seqOf(msg), { ok: false, reason: SLOW_DOWN });
       p.paceChanges--;
@@ -674,10 +692,11 @@ export class SessionServer {
       p.msgs = Math.min(LIMITS.burst, p.msgs + LIMITS.rate * dt);
       p.heavy = Math.min(LIMITS.heavyBurst, p.heavy + LIMITS.heavyRate * dt);
       p.moves = Math.min(LIMITS.moveBurst, p.moves + LIMITS.moveRate * dt);
+      p.doors = Math.min(LIMITS.doorBurst, p.doors + LIMITS.doorRate * dt);
       p.paceChanges = Math.min(LIMITS.paceBurst, p.paceChanges + LIMITS.paceRate * dt);
       p.refused = Math.max(0, p.refused - LIMITS.rate * dt);
       this.startWaiting(p);
-      if (!this.clients.has(id) && !p.running && p.msgs >= LIMITS.burst && p.heavy >= LIMITS.heavyBurst && p.moves >= LIMITS.moveBurst && p.paceChanges >= LIMITS.paceBurst) this.paces.delete(id);
+      if (!this.clients.has(id) && !p.running && p.msgs >= LIMITS.burst && p.heavy >= LIMITS.heavyBurst && p.moves >= LIMITS.moveBurst && p.doors >= LIMITS.doorBurst && p.paceChanges >= LIMITS.paceBurst) this.paces.delete(id);
     }
   }
 
@@ -815,6 +834,8 @@ export class SessionServer {
         // A dive (T481), and coming up: made on the server's world as the wanderer, where the server has them; the answer whether it was.
         if (msg.action === DIVE_ACTION) return this.answer(c, seq, this.act(c, () => k.dive()));
         if (msg.action === SURFACE_ACTION) return this.answer(c, seq, this.act(c, () => k.surface()));
+        // A door of a complex (T726): the one the wanderer reaches nearest to the tile, on the server's world; the answer whether it turned.
+        if (msg.action === DOOR_ACTION) return this.answer(c, seq, this.act(c, () => k.useDoorAt(msg.col, msg.row)));
         return this.later(c, seq, () => k.performMenu(`t:${msg.action}`, -1, msg.col, msg.row));
       }
       case 'action':
@@ -1365,6 +1386,6 @@ export class SessionServer {
 
   private formOf(id: number | undefined): FormView | undefined {
     const f = id !== undefined ? this.kernel.ecs.get(id, 'form') : undefined;
-    return f ? { model: f.model, seed: f.seed, ...(f.yaw ? { yaw: f.yaw } : {}), ...(f.tint ? { tint: f.tint } : {}), ...(f.done?.length ? { done: [...f.done] } : {}), ...(f.stratum ? { stratum: f.stratum } : {}), ...(f.out?.length ? { out: [...f.out] } : {}) } : undefined;
+    return f ? { model: f.model, seed: f.seed, ...(f.yaw ? { yaw: f.yaw } : {}), ...(f.tint ? { tint: f.tint } : {}), ...(f.done?.length ? { done: [...f.done] } : {}), ...(f.stratum ? { stratum: f.stratum } : {}), ...(f.out?.length ? { out: [...f.out] } : {}), ...(readFlips(f.doors) ? { doors: readFlips(f.doors)! } : {}) } : undefined;
   }
 }

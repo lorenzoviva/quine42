@@ -33,10 +33,10 @@ export class Places {
     }
     return this.probes > 0;
   };
-  /** `free`, counted against the tests of the tick. */
+  /** `free` for a way (every door open, T726: who walks there opens it), counted against the tests of the tick. */
   private probe(x: number, y: number, r: number, z?: number): boolean {
     this.probes--;
-    return this.host.free(x, y, r, z);
+    return this.host.freeAsWay(x, y, r, z);
   }
 
   /**
@@ -175,7 +175,7 @@ export class Places {
     // only where the body passes between the two middles, as `free` sees a walk: what stands on the edge, a rise of more than a step.
     // Who stands where the middle of their tile is not free (by a wall, against a bench) leaves it as the tiles allow: the steps are
     // tried from that middle, where they are not.
-    const startFree = this.host.free(from[0] + 0.5, from[1] + 0.5, body);
+    const startFree = this.host.freeAsWay(from[0] + 0.5, from[1] + 0.5, body);
     const now = this.host.ticks;
     const kind = String(body);
     const found = this.routes.seek(

@@ -1700,6 +1700,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «porta» per il modello (la porta è il vano della planimetria, `PlanDoor`), «serramento», «infisso»
 - **Fermo**: la classe `opening` e i valori dei tag (`OPENING_TYPES`, `OPENING_LIGHTS`, `OPENING_HOWS`, `OPENING_STUFF`), su disco in `models/index.json`.
 
+### Porta vera
+- **Inglese**: `DoorLeaf`, `doorOpen`, `withDoor`, `doorGround`, `DoorKeeper`, `freeAsWay`, `DOOR_ACTION`
+- **Definizione**: la porta di un complesso la cui anta si apre e si chiude: l'anta esce dalla griglia della forma, che la porta a parte nei suoi due stati (chiusa nel vano, aperta nella stanza); l'istanza tiene solo le porte che non stanno come dice la regola (chiuse le porte di casa, fra le stanze, delle terrazze e dei box; aperti di giorno portoni e botteghe, chiusi di notte; una porta dell'ora girata vale per la sua metà del giorno). La gira il viandante con `E`, la apre e la richiude dietro di sé una persona sulla sua via (anche la porta di una casa dello Scultore, con le sue azioni), la gira il portinaio all'alba e al tramonto; mai su chi sta dove l'anta va. La via delle persone le vede tutte aperte.
+- **Dove vive**: `src/kernel/doors.ts`, `src/kernel/kernel.ts` (`setComplexDoor`, `porterTick`, `doorsTick`, `useDoorAt`, `wayGroundOf`), `src/render/leaves.ts`, `src/session/server.ts` (`LIMITS.doorRate`)
+- **Da non usare**: «porta automatica», «serratura» (non c'è: si apre senza chiave), «stato della porta» per il vano della planimetria (`PlanDoor`)
+- **Fermo**: `state.json → doors` e `FormView.doors` (le chiavi `colonna,riga,piano,lato`, `@metà` del giorno per una porta dell'ora), l'azione `_door` di `tile`.
+
 ### Rientro sicuro
 - **Inglese**: `safeReturn`, `nearestFree`, `SafeWorld`, `SAFE_RETURN`, `safeReturnWanderer`
 - **Definizione**: riportare un corpo sul libero più vicino quando il posto dov'era è cambiato mentre era via (un complesso rifatto sulla planimetria ha un muro lì): resta dov'è se è libero; se no va sul posto libero più vicino del suo piano; un viandante, se vicino non ce n'è, sulla casella più vicina della rete del suo luogo, poi dei luoghi accanto, l'origine in fondo. Vale per i viandanti, per le cose spostate da un viandante e per quelle posate sui mobili; le persone si posano a ogni caricamento sui pavimenti di oggi.

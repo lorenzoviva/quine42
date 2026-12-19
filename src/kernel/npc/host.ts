@@ -119,6 +119,8 @@ export interface NpcHost {
   pathCode(): string;
   /** Whether a body of half-size r stands at a point (at the height z of its feet). */
   free(x: number, y: number, r: number, z?: number): boolean;
+  /** As `free`, for a way (T726): every door open, as who walks there opens what is shut on their way. */
+  freeAsWay(x: number, y: number, r: number, z?: number): boolean;
   floorAt(x: number, y: number, z?: number): number;
   /** Whether a solid model stands on a tile (else the tiles say it all). */
   formOn(col: number, row: number): boolean;

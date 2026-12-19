@@ -138,6 +138,7 @@ import { inReach, KERNEL_REACH, nearestCentre, nextPace, squareDistance, type Re
 import { NORMAL_PACE, PACE_NAME, paceGap, readPace, samePace, type PaceAnswer, type WorldPace } from './worldPace';
 import { blockShape, cellsOf, discCells, findSpot, itemShape, turnsBetween, type ItemShape, type PlacedRecord, type SpotFailure, type Support } from './placing';
 import { outList, overPiece, PIECE_SEED, PIECE_STORE, pieceFrame, pieceKeys, pieceLevels, pieceModule, pieceOrigin, storeNamed, type FittedComp, type PlacedPiece } from './fitted';
+import { DOOR_ACTION, DOOR_REACH, DOOR_STOREY, DOOR_TICKS, DOOR_USE, DoorKeeper, doorGround, doorOpen, doorPeriod, doorRuleOpen, doorWords, freshFlips, HOURLY_DOORS, isDayPeriod, leafRect, leafSweep, MODEL_DOOR, readFlips, withDoor, type DoorBox, type DoorFrame, type DoorPerson, type DoorSpot, type DoorWorld } from './doors';
 import { bandOfPlace, bandOfTile, destinations, natureOfBand, environmentBand, onBand, PAD_BOX, padTiles, planetCalled, planetDock, planetLocal, planetPlace, planetSeed, TRAVEL_JUMP, TRAVEL_SECONDS, TRAVEL_WORDS, type Transit } from './planets';
 import { MAX_WRECK_SLOTS, MAX_WRECKS, readWrecks, WRECK, WRECK_SHOWS, wreckHeight, wreckOrigin, type WreckComp, type WreckRecord } from './wreck';
 import { COUNCIL_ORIGINS, repairVehicleClaims, spotTiles, vehicleClassFor, vehicleSpot, vehicleWears, worldMedia, type SpotGround, type VehicleSpot } from './vehicleclaim';
@@ -707,7 +708,9 @@ export function placeRefusal(why: SpotFailure, name: string, what: string): stri
  */
 // Also known, so never kept as a field of tomorrow: the names they had until the contract 0.3 (T308a), and the balance of before the
 // ledger (`crediti`, ADR-0104).
-const STATE_FIELDS: ReadonlySet<string> = new Set(['consumed', 'containers', 'forms', 'rares', 'blocks', 'time', 'important', 'wanderer', 'placed', 'moved', 'vehicles', 'wrecks', ...italianFieldsOf('campi-stato')]);
+/** The most structures whose doors the save keeps turned from the rule (T726). */
+const MAX_SAVED_DOORS = 5000;
+const STATE_FIELDS: ReadonlySet<string> = new Set(['consumed', 'containers', 'forms', 'doors', 'rares', 'blocks', 'time', 'important', 'wanderer', 'placed', 'moved', 'vehicles', 'wrecks', ...italianFieldsOf('campi-stato')]);
 const WANDERER_FIELDS: ReadonlySet<string> = new Set(['name', 'profile', 'pos', 'inventory', 'needs', 'hand', 'states', 'slots', 'transcended', 'anonymous', 'credits', ...italianFieldsOf('campi-viandante')]);
 
 /** The fields of a saved JSON object that are not in `known`. */
@@ -885,6 +888,18 @@ export class Kernel {
   private cellars: SolidForm[] = [];
   /** Footprints of instances whose model was changed by an action (the door is open). */
   private instanceFeet = new Map<Id, Ground & { key: string; foot: Uint8Array }>();
+  /** The grounds of the complexes with their doors as they stand (T726, `groundOf`), and with every door open for the ways (`wayGroundOf`). */
+  private doorFeet = new Map<Id, { key: string; levels: Ground['levels']; ground: Ground & { foot: Uint8Array } }>();
+  private wayFeet = new Map<Id, { key: string; levels?: Ground['levels']; ground: Ground }>();
+  /** The doors of the complexes not as the rule says, by the stable origin of their structure (T726, `FormComp.doors`; saved with the game). */
+  private savedDoors = new Map<string, string[]>();
+  /** The half of the day each complex was last seen in (T726, `porterTick`), and the doors of the hour a body kept from turning. */
+  private doorPeriods = new Map<Id, number>();
+  private doorsWaiting = new Set<string>();
+  /** The doors the people opened and will shut behind them (T726, doors.ts). */
+  private readonly keeper = new DoorKeeper();
+  /** The places of the doors of every structure in the world (T726): where each stands, made again when the structure moves or changes. */
+  private doorPlaces = new Map<Id, { sig: string; spots: DoorSpot[] }>();
   /**
    * The brought cards that do not work in this world (T296, ADR-0172), by id: isolated (`Forms.isolate`), shown to the master until they are
    * taken away or their program changes. Not saved: a world that opens finds them again as it runs them; a mirror takes the world's too.
@@ -2208,8 +2223,59 @@ export class Kernel {
     return name;
   }
 
-  /** Where a solid entity blocks and what one stands on in it: its model's, or the changed ones of this instance. */
+  /**
+   * Where a solid entity blocks and what one stands on in it: its model's, or the changed ones of this instance; a complex's with its doors
+   * (T726, doors.ts), each leaf blocking the floor under it where it stands now, shut in its opening or open in its room.
+   */
   private groundOf(id: Id, fc: FormComp, f: Form): Ground & { foot: Uint8Array } {
+    const bare = this.bareGroundOf(id, fc, f);
+    const leaves = f.result?.doors;
+    const st = this.ecs.get(id, 'structure')?.stage;
+    if (!leaves?.length || (typeof st === 'number' && Number.isFinite(st) && st < 1)) return bare;
+    const period = this.doorPeriodOf(id);
+    // What the instance says, read without trusting it (a module of Lua may write its form, rule 7).
+    const said = readFlips(fc.doors);
+    const key = `${f.key}|${period}|${said?.join(',') ?? ''}`;
+    const c = this.doorFeet.get(id);
+    if (c?.key === key && c.levels === bare.levels) return c.ground;
+    const flips = new Set(said ?? []);
+    const ground = doorGround(bare, leaves, (k) => doorOpen(leaves[k], flips, period), f.result!.grid.X, f.vpt, f.base);
+    this.doorFeet.set(id, { key, levels: bare.levels, ground });
+    return ground;
+  }
+
+  /**
+   * What a body stands on in a solid entity for the ways of the people (T726): every door open, as who walks there opens what is shut on their
+   * way (`DoorKeeper`): a complex's leaves all open, the door of a house the Sculptor made open (its `open` action); anything else as it is.
+   */
+  private wayGroundOf(s: SolidForm): Ground {
+    const fc: FormComp | undefined = this.ecs.get(s.id, 'form');
+    const f = s.form;
+    const st = this.ecs.get(s.id, 'structure')?.stage;
+    if (!fc || !f.result || (typeof st === 'number' && Number.isFinite(st) && st < 1)) return s;
+    const leaves = f.result.doors;
+    const model = !leaves?.length && this.ecs.has(s.id, 'structure') ? this.modelDoorOf(f) : undefined;
+    if (!leaves?.length && !model) return s;
+    const bare = leaves?.length ? this.bareGroundOf(s.id, fc, f) : undefined;
+    const key = `${f.key}|${fc.done?.join(',') ?? ''}|${fc.out?.join(',') ?? ''}`;
+    const c = this.wayFeet.get(s.id);
+    if (c?.key === key && (!bare || c.levels === bare.levels)) return c.ground;
+    let ground: Ground;
+    if (bare && leaves) ground = doorGround(bare, leaves, () => true, f.result.grid.X, f.vpt, f.base);
+    else {
+      // The house as it is, with its door open: the instance's actions and then `open` (nothing, where it is open already).
+      const g = instanceGrid(this.forms, f, [...(fc.done ?? []), 'open'], fc.out);
+      const r = f.result;
+      const cellar = !!f.hole;
+      const made = cellar ? bodyGround(g, r.palette, f.vpt, f.base, holesOf(g, r.palette, f.base)) : bodyGround(g, r.palette, f.vpt, f.base);
+      ground = { floor: made.floor, block: made.block, levels: made.levels, ...(cellar && made.hole ? { hole: made.hole } : {}) };
+    }
+    this.wayFeet.set(s.id, { key, ...(bare ? { levels: bare.levels } : {}), ground });
+    return ground;
+  }
+
+  /** The ground of a solid entity without its doors: its model's, or the changed ones of this instance. */
+  private bareGroundOf(id: Id, fc: FormComp, f: Form): Ground & { foot: Uint8Array } {
     // A building that rises (T245e): what a body meets is the grid of its stage, without the site around it.
     const st = this.ecs.get(id, 'structure')?.stage;
     const staged = typeof st === 'number' && Number.isFinite(st) && st < 1;
@@ -2242,10 +2308,26 @@ export class Kernel {
     // stop who walks over it; nor one wholly over the head (T417: a chest on the floor over a cellar, for who walks in the cellar).
     const under = this.formsUnder(x, y, r);
     return under.some(({ s, box }) => {
+      // The ways of the people see every door open (T726): who walks there opens it.
+      const g = this.wayView ? this.wayGroundOf(s) : s;
       const at = this.levelIn(s, z);
       const beside = under.length > 1 ? (vx: number, vy: number) => this.floorBeside(s, vx, vy, z, under) : undefined;
-      return at <= this.topOf(s.levels) + stepOf(s.form.vpt) && at + Math.ceil(0.7 * s.form.vpt) > 0 && rampBlocks(s.form, s, ...box, at, beside);
+      return at <= this.topOf(g.levels) + stepOf(s.form.vpt) && at + Math.ceil(0.7 * s.form.vpt) > 0 && rampBlocks(s.form, g, ...box, at, beside);
     });
+  }
+
+  /** Whether `free` answers for the ways of the people (T726, `freeAsWay`): every door open. */
+  private wayView = false;
+
+  /** `free` as the ways of the people see the world (T726): every door open, of a complex and of a house the Sculptor made. */
+  freeAsWay(x: number, y: number, r: number, z?: number): boolean {
+    const was = this.wayView;
+    this.wayView = true;
+    try {
+      return this.free(x, y, r, z);
+    } finally {
+      this.wayView = was;
+    }
   }
 
   /**
@@ -8108,6 +8190,9 @@ export class Kernel {
       const form: FormComp = { model, seed: req?.seed !== undefined && model === own ? req.seed : this.forms.seedFor(model, origin), yaw, ...(own && own !== model ? { wanted: own, classe } : {}) };
       const done = this.savedForms.get(origin);
       if (done?.length) form.done = [...done];
+      // The doors of a complex as they were left (T726).
+      const doors = this.savedDoors.get(origin);
+      if (doors?.length) form.doors = [...doors];
       lots.push({
         index: i,
         origin,
@@ -12138,6 +12223,379 @@ export class Kernel {
     return best;
   }
 
+  // --- The real doors (T726, ADR-0393) ---------------------------------------------------------------
+
+  /** The half of the day for the doors of a structure (doors.ts `doorPeriod`): its world's day, a planet's own where it stands (`daylight`). */
+  private doorPeriodOf(id: Id): number {
+    const x = this.ecs.get(id, 'pos')?.x;
+    const nature = typeof x === 'number' && Number.isFinite(x) && this.config?.nature?.planets ? this.natureAt(x) : this.config?.nature;
+    return doorPeriod(this.time, clockDay(nature), stillLight(nature));
+  }
+
+  /** The door of each house the Sculptor made (T726), by its form: the box of the voxels its `open` action changes, or none. */
+  private modelDoors = new WeakMap<object, (DoorBox & { z0: number }) | null>();
+
+  /**
+   * The door of a house the Sculptor made (T726): where its `open` action changes the house, once per form: the box of the voxels it
+   * changes, which must be a door's (thinner than half a tile across, at most two tiles wide). Undefined for a model without one.
+   */
+  private modelDoorOf(f: Form): (DoorBox & { z0: number }) | undefined {
+    const r = f.result;
+    if (!r || !r.actions.some((a) => a.name === 'open')) return undefined;
+    let got = this.modelDoors.get(r);
+    if (got === undefined) {
+      const shut = instanceGrid(this.forms, f, []), open = instanceGrid(this.forms, f, ['open']);
+      const XY = shut.X * shut.Y;
+      let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -1, y1 = -1;
+      for (let i = 0; i < shut.cells.length; i++) {
+        if (shut.cells[i] === open.cells[i]) continue;
+        const x = i % shut.X, y = Math.floor(i / shut.X) % shut.Y, z = Math.floor(i / XY);
+        (x0 = Math.min(x0, x)), (y0 = Math.min(y0, y)), (z0 = Math.min(z0, z)), (x1 = Math.max(x1, x)), (y1 = Math.max(y1, y));
+      }
+      const thin = x1 >= 0 && Math.min(x1 - x0, y1 - y0) + 1 <= f.vpt / 2 && Math.max(x1 - x0, y1 - y0) + 1 <= 2 * f.vpt;
+      got = thin ? { x0, y0, x1, y1, z0 } : null;
+      this.modelDoors.set(r, got);
+    }
+    return got ?? undefined;
+  }
+
+  /** Whether the door of a house the Sculptor made stands open (T726): the last of its `open` and `close` done on the instance. */
+  private modelDoorOpen(fc: FormComp): boolean {
+    const done = fc.done ?? [];
+    for (let i = done.length - 1; i >= 0; i--) if (done[i] === 'open' || done[i] === 'close') return done[i] === 'open';
+    return false;
+  }
+
+  /** Where a door of a solid entity stands (T726): the middle of its box (voxels of its grid), along and across it, its floor (tiles). */
+  private doorFrameOf(s: SolidForm, box: DoorBox, floor: number): DoorFrame {
+    const g = s.form.result!.grid, vpt = s.form.vpt;
+    const lx = ((box.x0 + box.x1 + 1) / 2 - g.X / 2) / vpt, lz = ((box.y0 + box.y1 + 1) / 2 - g.Y / 2) / vpt;
+    const alongX = box.x1 - box.x0 >= box.y1 - box.y0;
+    const c = Math.cos(s.yaw), sn = Math.sin(s.yaw);
+    // The model's own x and its own y (`toLocal`) in carpet space.
+    const [ux, uy] = alongX ? [c, -sn] : [sn, c];
+    const [nx, ny] = alongX ? [sn, c] : [c, -sn];
+    const wide = (alongX ? box.x1 - box.x0 : box.y1 - box.y0) + 1, deep = (alongX ? box.y1 - box.y0 : box.x1 - box.x0) + 1;
+    return { x: s.x + lx * c + lz * sn, y: s.y - lx * sn + lz * c, ux, uy, nx, ny, half: wide / 2 / vpt, thick: deep / 2 / vpt, floor: this.standOf(s) + (floor - s.form.base) / vpt };
+  }
+
+  /** The doors of a solid entity where they stand now (T726): a complex's leaves, the door of a house the Sculptor made; each open or not. */
+  private doorSpotsOf(s: SolidForm): DoorSpot[] {
+    const fc: FormComp | undefined = this.ecs.get(s.id, 'form');
+    const r = s.form.result;
+    if (!fc || !r || s.vehicle) return [];
+    const sig = `${s.form.key}|${s.x}|${s.y}|${s.yaw}|${this.standOf(s)}`;
+    let p = this.doorPlaces.get(s.id);
+    if (!p || p.sig !== sig) {
+      const spots: DoorSpot[] = [];
+      if (r.doors?.length) for (const leaf of r.doors) spots.push({ ...this.doorFrameOf(s, leafRect(leaf.shut), leaf.floor), sid: s.id, key: leaf.key, open: false });
+      else if (this.ecs.has(s.id, 'structure') && (this.ecs.get(s.id, 'structure')?.stage ?? 1) >= 1 && !this.ecs.get(s.id, 'structure')?.shut) {
+        const d = this.modelDoorOf(s.form);
+        if (d) spots.push({ ...this.doorFrameOf(s, d, d.z0), sid: s.id, key: MODEL_DOOR, open: false });
+      }
+      this.doorPlaces.set(s.id, (p = { sig, spots }));
+    }
+    if (r.doors?.length) {
+      const period = this.doorPeriodOf(s.id);
+      const flips = new Set(readFlips(fc.doors) ?? []);
+      p.spots.forEach((sp, k) => (sp.open = doorOpen(r.doors![k], flips, period)));
+    } else if (p.spots.length) p.spots[0].open = this.modelDoorOpen(fc);
+    return p.spots;
+  }
+
+  /** The doors near a point on the storey of feet `z` high (T726): within reach of a body there. */
+  private doorsAround(x: number, y: number, z: number): DoorSpot[] {
+    const out: DoorSpot[] = [];
+    const seen = new Set<SolidForm>();
+    for (let row = Math.floor(y) - 1; row <= Math.floor(y) + 1; row++)
+      for (let col = Math.floor(x) - 1; col <= Math.floor(x) + 1; col++)
+        for (const s of this.solidForms.get(`${col},${row}`) ?? []) {
+          if (seen.has(s)) continue;
+          seen.add(s);
+          for (const sp of this.doorSpotsOf(s)) if (Math.abs(sp.floor - z) < DOOR_STOREY && Math.hypot(sp.x - x, sp.y - y) <= DOOR_REACH + sp.half + 0.5) out.push(sp);
+        }
+    return out;
+  }
+
+  /** A door as it is now (T726), by its structure and key; undefined if it is no longer there. */
+  private doorSpot(sid: Id, key: string): DoorSpot | undefined {
+    const s = this.solidOwners.get(sid);
+    return s && typeof s === 'object' ? this.doorSpotsOf(s).find((sp) => sp.key === key) : undefined;
+  }
+
+  /** The bodies near a point (T726): the wanderers, the people, the animals, what is solid and moves; where they are and how wide. */
+  private bodiesNear(x: number, y: number, reach: number): Array<{ id: Id; x: number; y: number; z: number; r: number }> {
+    const out: Array<{ id: Id; x: number; y: number; z: number; r: number }> = [];
+    const wanderers = new Set<Id>();
+    for (const w of this.wanderersById.keys()) {
+      const c = this.inWorld(w) ? this.wandererAt(w) : undefined;
+      if (!c) continue;
+      wanderers.add(c.entity);
+      if (Math.hypot(c.x - x, c.y - y) <= reach) out.push({ id: c.entity, x: c.x, y: c.y, z: this.as(w, () => this.feetNow()), r: Number(this.ecs.get(c.entity, 'body')?.r) || BODY_R });
+    }
+    for (const id of this.ecs.query('body', 'pos')) {
+      if (wanderers.has(id) || this.ecs.has(id, 'structure') || this.ecs.has(id, 'fitted') || this.ecs.has(id, 'pickup') || this.ecs.has(id, 'vehicle')) continue;
+      const b = this.ecs.get(id, 'body');
+      if (!b?.solid && !this.ecs.has(id, 'mind') && !this.ecs.has(id, 'remote')) continue;
+      const p = this.ecs.get(id, 'pos');
+      if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y) || Math.hypot(p.x - x, p.y - y) > reach) continue;
+      out.push({ id, x: p.x, y: p.y, z: Number.isFinite(p.z) ? p.z : this.groundAt(p.x, p.y), r: Number(b?.r) || 0.35 });
+    }
+    return out;
+  }
+
+  /** Whether a body stands over a box of a solid entity's grid (voxels), on the storey of `floor` (tiles). */
+  private bodyOver(s: SolidForm, body: { x: number; y: number; z: number; r: number }, box: DoorBox, floor: number): boolean {
+    if (Math.abs(body.z - floor) >= DOOR_STOREY) return false;
+    const g = s.form.result!.grid, vpt = s.form.vpt;
+    const [lx, lz] = toLocal(body.x - s.x, body.y - s.y, s.yaw);
+    const vx = lx * vpt + g.X / 2, vy = lz * vpt + g.Y / 2, rv = body.r * vpt;
+    return vx + rv > box.x0 && vx - rv < box.x1 + 1 && vy + rv > box.y0 && vy - rv < box.y1 + 1;
+  }
+
+  /**
+   * Whether a door may not turn now (T726): somebody stands where its leaf goes (who turns it too: no door shuts on oneself), or, but who
+   * turns it, in what the leaf sweeps between its two places.
+   */
+  private doorBlocked(s: SolidForm, sweep: DoorBox, target: DoorBox | undefined, floor: number, by?: Id): boolean {
+    const mid = this.doorFrameOf(s, sweep, 0);
+    for (const b of this.bodiesNear(mid.x, mid.y, mid.half + mid.thick + 2)) {
+      if (target && this.bodyOver(s, b, target, floor)) return true;
+      if (b.id !== by && this.bodyOver(s, b, sweep, floor)) return true;
+    }
+    return false;
+  }
+
+  /**
+   * A door of a complex set open or shut (T726) by `by` (a person, a wanderer; none, the rule's porter): refused where somebody stands in
+   * its way (`doorBlocked`); the instance's flips written, kept by origin for the save, the collision of the instance made again at once.
+   * True when the door is as asked.
+   */
+  private setComplexDoor(sid: Id, key: string, open: boolean, by?: Id): boolean {
+    const fc: FormComp | undefined = this.ecs.get(sid, 'form');
+    const s = this.solidOwners.get(sid);
+    if (!fc || !s || typeof s !== 'object') return false;
+    const leaves = s.form.result?.doors;
+    const leaf = leaves?.find((d) => d.key === key);
+    if (!leaf) return false;
+    const period = this.doorPeriodOf(sid);
+    const said = readFlips(fc.doors);
+    if (doorOpen(leaf, new Set(said ?? []), period) === open) return true;
+    const target = open ? leaf.open : leaf.shut;
+    if (this.doorBlocked(s, leafSweep(leaf), target && leafRect(target), this.standOf(s) + (leaf.floor - s.form.base) / s.form.vpt, by)) return false;
+    this.writeDoors(sid, fc, withDoor(said, leaf, open, period));
+    return true;
+  }
+
+  /** The flips of a complex written (T726): on its form, by its origin for the save, and its collision made again at once. */
+  private writeDoors(sid: Id, fc: FormComp, flips: string[] | undefined): void {
+    if (flips) fc.doors = flips;
+    else delete fc.doors;
+    const origin = this.ecs.get(sid, 'origin')?.key;
+    if (typeof origin === 'string') {
+      if (flips) this.savedDoors.set(origin, [...flips]);
+      else this.savedDoors.delete(origin);
+    }
+    const s = this.solidOwners.get(sid);
+    if (s && typeof s === 'object') Object.assign(s, this.groundOf(sid, fc, s.form));
+    this.bus.emit('door:changed', { id: sid });
+  }
+
+  /** The door of a house the Sculptor made set open or shut (T726): its own action, never shut on somebody in the doorway. */
+  private setModelDoor(sid: Id, open: boolean, by?: Id): boolean {
+    const fc: FormComp | undefined = this.ecs.get(sid, 'form');
+    const s = this.solidOwners.get(sid);
+    if (!fc || !s || typeof s !== 'object') return false;
+    if (this.modelDoorOpen(fc) === open) return true;
+    const d = this.modelDoorOf(s.form);
+    if (!d || (!open && this.doorBlocked(s, d, d, this.standOf(s) + (d.z0 - s.form.base) / s.form.vpt, by))) return false;
+    return this.doModelAction(sid, open ? 'open' : 'close');
+  }
+
+  /** A door of the world set open or shut (T726): a complex's leaf, or a sculpted house's own door. */
+  private setDoorOf(spot: DoorSpot, open: boolean, by?: Id): boolean {
+    return spot.key === MODEL_DOOR ? this.setModelDoor(spot.sid, open, by) : this.setComplexDoor(spot.sid, spot.key, open, by);
+  }
+
+  /** The people walking now, as the doors see them (T726): who has a mind, not a wanderer, not an animal, not carried. */
+  private doorPeople(): DoorPerson[] {
+    const out: DoorPerson[] = [];
+    for (const id of this.ecs.query('mind', 'pos')) {
+      if (this.ecs.has(id, 'player') || this.ecs.has(id, 'remote') || this.ecs.has(id, 'carrier')) continue;
+      const person = this.doorPerson(id);
+      if (person) out.push(person);
+    }
+    return out;
+  }
+
+  private doorPerson(id: Id): DoorPerson | undefined {
+    if (!this.ecs.alive.has(id) || !this.ecs.has(id, 'mind')) return undefined;
+    const p = this.ecs.get(id, 'pos');
+    if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y) || this.npc.speciesOf(this.ecs.get(id, 'module')?.id ?? '') === 'animal') return undefined;
+    const g = this.ecs.get(id, 'goal');
+    const goal = g && Number.isFinite(g.x) && Number.isFinite(g.y) ? { x: Number(g.x), y: Number(g.y) } : undefined;
+    return { id, x: p.x, y: p.y, z: Number.isFinite(p.z) ? p.z : this.groundAt(p.x, p.y), ...(goal ? { goal } : {}) };
+  }
+
+  /** What the keeper of the people's doors sees of the world (T726, `DoorKeeper`). */
+  private readonly doorWorld: DoorWorld = {
+    people: () => this.doorPeople(),
+    person: (id) => this.doorPerson(id),
+    doorsNear: (x, y, z) => this.doorsAround(x, y, z),
+    spot: (sid, key) => this.doorSpot(sid, key),
+    setDoor: (spot, open, by) => this.setDoorOf(spot, open, by),
+  };
+
+  /**
+   * The doors of the world at every tick (T726): the porter of the rule (`porterTick`) and, every few ticks, the people who open and shut the
+   * doors on their way (`DoorKeeper`). Before the solids are made: what changed is what a body meets in this tick.
+   */
+  private doorsTick(): void {
+    this.porterTick();
+    if (this.tickCount % DOOR_TICKS === 0) this.keeper.tick(this.doorWorld, this.time);
+    // The places and grounds of what is gone.
+    if (this.tickCount % 600 === 0)
+      for (const m of [this.doorPlaces, this.doorFeet, this.wayFeet, this.doorPeriods] as Array<Map<Id, unknown>>) for (const id of [...m.keys()]) if (!this.ecs.alive.has(id)) m.delete(id);
+  }
+
+  /**
+   * The porter of the rule (T726): when the half of the day turns for a complex, its doors of the hour go as the rule says (open at dawn,
+   * shut at dusk) and what someone turned in the half before goes back to the rule; but a door somebody stands in keeps its state, for this
+   * half, until its way is free (`doorsWaiting`, looked at once a second).
+   */
+  private porterTick(): void {
+    for (const sid of this.ecs.query('structure', 'form', 'pos')) {
+      const s = this.solidOwners.get(sid);
+      const leaves = s && typeof s === 'object' ? s.form.result?.doors : undefined;
+      if (!leaves?.length || !s || typeof s !== 'object') continue;
+      const p = this.doorPeriodOf(sid);
+      const last = this.doorPeriods.get(sid);
+      this.doorPeriods.set(sid, p);
+      if (last === undefined || last === p) continue;
+      const fc: FormComp = this.ecs.get(sid, 'form');
+      const said = readFlips(fc.doors);
+      const was = new Set(said ?? []);
+      let flips = freshFlips(said, p);
+      for (const leaf of leaves) {
+        if (!HOURLY_DOORS.has(leaf.type)) continue;
+        const before = doorOpen(leaf, was, last), after = doorOpen(leaf, new Set(flips ?? []), p);
+        if (before === after) continue;
+        const target = after ? leaf.open : leaf.shut;
+        if (!this.doorBlocked(s, leafSweep(leaf), target && leafRect(target), this.standOf(s) + (leaf.floor - s.form.base) / s.form.vpt)) continue;
+        flips = withDoor(flips, leaf, before, p);
+        this.doorsWaiting.add(`${sid}|${leaf.key}`);
+      }
+      if ((flips ?? []).join() !== (said ?? []).join() || (fc.doors !== undefined && !said)) this.writeDoors(sid, fc, flips);
+    }
+    if (this.tickCount % 60 !== 0 || !this.doorsWaiting.size) return;
+    for (const w of [...this.doorsWaiting]) {
+      const [id, key] = w.split('|');
+      const sid = Number(id);
+      const fc: FormComp | undefined = this.ecs.get(sid, 'form');
+      const leaf = fc && this.doorSpot(sid, key) ? (this.solidOwners.get(sid) as SolidForm).form.result?.doors?.find((d) => d.key === key) : undefined;
+      if (!fc || !leaf) {
+        this.doorsWaiting.delete(w);
+        continue;
+      }
+      const p = this.doorPeriodOf(sid);
+      // Turned since by somebody, or the half of the day gone: the rule and who turned it decide.
+      if (!readFlips(fc.doors)?.includes(`${key}@${p}`)) {
+        this.doorsWaiting.delete(w);
+        continue;
+      }
+      if (this.setComplexDoor(sid, key, doorRuleOpen(leaf.type, isDayPeriod(p)))) this.doorsWaiting.delete(w);
+    }
+  }
+
+  /**
+   * The door of a complex the wanderer acting faces (T726): one they reach from where they stand (`DOOR_USE`), on their storey, ahead of
+   * them or the one they stand in; the nearest. A house the Sculptor made has its door in its own menu.
+   */
+  doorInFront(): DoorSpot | undefined {
+    if (this.zone !== 'sim') return undefined;
+    const pc = this.wandererCarpet();
+    const [dx, dy] = this.facingDelta();
+    let best: DoorSpot | undefined, bestD = Infinity;
+    for (const sp of this.doorsAround(pc.x, pc.y, this.feetNow())) {
+      if (sp.key === MODEL_DOOR || !this.reachesDoor(sp, pc.x, pc.y)) continue;
+      const t = (pc.x - sp.x) * sp.nx + (pc.y - sp.y) * sp.ny;
+      if ((sp.x - pc.x) * dx + (sp.y - pc.y) * dy < -0.3 && Math.abs(t) > sp.thick + BODY_R) continue;
+      const d = Math.hypot(sp.x - pc.x, sp.y - pc.y);
+      if (d < bestD) (best = sp), (bestD = d);
+    }
+    return best;
+  }
+
+  /**
+   * The door of a complex E opens or shuts (T726): the one in front (`doorInFront`), unless what E would otherwise take is nearer than it (a
+   * person in the doorway: their menu, which has the door too); a structure and a piece of its interior behind the door never are.
+   */
+  doorBefore(target: Id | undefined): DoorSpot | undefined {
+    const door = this.doorInFront();
+    if (!door || target === undefined || this.ecs.has(target, 'structure') || this.ecs.has(target, 'fitted')) return door;
+    // What stands between the wanderer and the door, along where they face: who stands behind them or beside them does not count (seen in
+    // the browser: another wanderer side by side, ahead by a thousandth of a tile, took E from the door).
+    const pc = this.wandererCarpet(), at = this.ecs.get(target, 'pos');
+    const [dx, dy] = this.facingDelta();
+    const ahead = (x: number, y: number) => (x - pc.x) * dx + (y - pc.y) * dy;
+    const aside = (x: number, y: number) => Math.abs((x - pc.x) * dy - (y - pc.y) * dx);
+    const between = !!at && ahead(at.x, at.y) > DOOR_USE.between && ahead(at.x, at.y) < ahead(door.x, door.y) && aside(at.x, at.y) < DOOR_USE.aside;
+    return between ? undefined : door;
+  }
+
+  /** Whether a body at (x, y) reaches a door with its hands (T726): near its wall, beside its opening. */
+  private reachesDoor(sp: DoorSpot, x: number, y: number): boolean {
+    const t = (x - sp.x) * sp.nx + (y - sp.y) * sp.ny, u = (x - sp.x) * sp.ux + (y - sp.y) * sp.uy;
+    return Math.abs(t) <= DOOR_USE.reach && Math.abs(u) <= sp.half + DOOR_USE.beside;
+  }
+
+  /** The door of a complex the wanderer acting reaches, nearest to a tile (T726): the one a menu or a client's message names by its tile. */
+  doorNear(col: number, row: number): DoorSpot | undefined {
+    if (this.zone !== 'sim' || !Number.isInteger(col) || !Number.isInteger(row)) return undefined;
+    const pc = this.wandererCarpet();
+    const d = (sp: DoorSpot) => Math.hypot(sp.x - (col + 0.5), sp.y - (row + 0.5));
+    return this.doorsAround(pc.x, pc.y, this.feetNow())
+      .filter((sp) => sp.key !== MODEL_DOOR && this.reachesDoor(sp, pc.x, pc.y) && d(sp) <= DOOR_USE.tile)
+      .sort((a, b) => d(a) - d(b) || a.key.localeCompare(b.key))[0];
+  }
+
+  /** What the menu says of a door (T726): «Apri il portone», «Chiudi la porta di casa». */
+  doorLabel(sp: DoorSpot): string {
+    const leaf = (this.solidOwners.get(sp.sid) as SolidForm | undefined)?.form?.result?.doors?.find((d) => d.key === sp.key);
+    return `${sp.open ? 'Chiudi' : 'Apri'} ${leaf ? doorWords(leaf) : 'la porta'}`;
+  }
+
+  /** The wanderer acting opens or shuts a door of a complex (T726), saying why where somebody stands in its way. */
+  private useDoor(sp: DoorSpot): boolean {
+    if (this.setComplexDoor(sp.sid, sp.key, !sp.open, this.wandererEntity)) return true;
+    this.message(sp.open ? 'C’è qualcuno sulla soglia: la porta non si chiude.' : 'Qualcosa è d’intralcio: la porta non si apre.', 'warn');
+    return false;
+  }
+
+  /** The door of a complex nearest to a tile (a menu, a client's message, T726) opened or shut by the wanderer acting; false if none is in reach. */
+  useDoorAt(col: number, row: number): boolean {
+    const sp = this.doorNear(col, row);
+    if (!sp) return void this.message('Non arrivi a nessuna porta da qui.', 'warn'), false;
+    return this.useDoor(sp);
+  }
+
+  /** The doors of a complex as they stand now, for who draws them (T726): whether each is open, and a signature of that. */
+  doorsNow(id: Id): { sig: string; open: boolean[] } | undefined {
+    const fc: FormComp | undefined = this.ecs.get(id, 'form');
+    const f = fc && this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);
+    const leaves = f?.result?.doors;
+    if (!fc || !f || !leaves?.length) return undefined;
+    const period = this.doorPeriodOf(id);
+    const flips = new Set(readFlips(fc.doors) ?? []);
+    const open = leaves.map((l) => doorOpen(l, flips, period));
+    return { sig: `${f.key}|${open.map((o) => (o ? 1 : 0)).join('')}`, open };
+  }
+
+  /** A door of a complex turned on a thin client at once (T726): as the server will, if it agrees; the next update says what it did. */
+  turnDoorHere(sp: DoorSpot): boolean {
+    return this.setComplexDoor(sp.sid, sp.key, !sp.open, this.wandererEntity);
+  }
+
   /** A piece of furniture standing in the world as a support (T291): its own form's floors; `moves` when nothing would stay on it. */
   private furnitureSupport(id: Id): { support: Support; x: number; y: number; yaw: number; floor: number; base: number; vpt: number; reach: number } | 'moves' | undefined {
     const body = this.ecs.get(id, 'body');
@@ -14994,6 +15452,9 @@ export class Kernel {
       this.pickUpEntity(target);
       return;
     }
+    // A door of a complex in front (T726), with nobody and nothing nearer: it opens or shuts at once.
+    const door = this.doorBefore(target);
+    if (door) return void this.useDoor(door);
     // The menu of the tile in front, with what stands on it.
     this.openTileMenu(col, row, target);
   }
@@ -15010,6 +15471,9 @@ export class Kernel {
     const feet = this.feetNow();
     const on = entity ?? this.nearest(col + 0.5, row + 0.5, 0.75, undefined, [], feet) ?? this.pieceAt(col + 0.5, row + 0.5, feet) ?? this.builtAt(col + 0.5, row + 0.5, 0.5, feet);
     const options: ActionOption[] = [];
+    // A door of a complex the wanderer reaches there (T726): first, as E does.
+    const door = this.doorNear(col, row);
+    if (door) options.push({ id: `t:${DOOR_ACTION}`, label: this.doorLabel(door), enabled: true });
     if (on !== undefined) for (const o of this.actionsFor(on)) options.push({ ...o, id: `e:${o.id}`, label: o.id === 'altro' ? `Altro… (${this.nameOf(on)})` : o.label });
     // A thing of the world carried goes down here (T292); the kernel says why when it does not.
     const held = equippedItem(this.inventory());
@@ -15069,6 +15533,8 @@ export class Kernel {
     }
     // The dive (T481): of the body, wherever on the water the menu was opened.
     if (option === `t:${DIVE_ACTION}`) return void this.dive();
+    // A door of a complex (T726): the one the wanderer reaches nearest to the tile of the menu.
+    if (option === `t:${DOOR_ACTION}`) return void this.useDoorAt(col, row);
     if (option === `t:${SURFACE_ACTION}`) return void this.surface();
     if (option === `t:${PUT_DOWN}`) {
       const at = this.inventory().equipped;
@@ -19462,6 +19928,7 @@ export class Kernel {
       setTile: (col, row, code) => k.setTile(col, row, code),
       pathCode: () => k.pathCode(),
       free: (x, y, r, z) => k.free(x, y, r, z),
+      freeAsWay: (x, y, r, z) => k.freeAsWay(x, y, r, z),
       floorAt: (x, y, z) => k.floorAt(x, y, z),
       formOn: (col, row) => k.solidForms.has(`${col},${row}`),
       riseOnStep: (col, row, toCol, toRow) => k.riseOnStep(col, row, toCol, toRow),
@@ -20356,6 +20823,11 @@ export class Kernel {
       this.applyFiles({ ...this.repo.working });
       this.consumed.clear();
       this.savedContainers.clear();
+      // The doors of the world of before (T726).
+      this.savedDoors.clear();
+      this.keeper.clear();
+      this.doorPeriods.clear();
+      this.doorsWaiting.clear();
       for (const m of this.rari.values()) m.clear();
       this.blocks.clear();
       this.blockAnchors.clear();
@@ -20474,10 +20946,13 @@ export class Kernel {
     const moved = this.movedToSave();
     const vehicles = this.vehiclesToSave();
     const wrecks = this.wrecksToSave();
+    const doors = this.doorsToSave();
     const state = {
       consumed: [...this.consumed].slice(-5000),
       containers,
       forms: this.formsToSave(),
+      // The doors of the complexes not as the rule says (T726), by origin.
+      ...(Object.keys(doors).length ? { doors } : {}),
       rares: Object.fromEntries([...this.rari].map(([t, m]) => [t, Object.fromEntries(m)])),
       ...(this.blocks.size ? { blocks: this.blocksToSave() } : {}),
       time: Math.round(this.time),
@@ -20826,9 +21301,32 @@ export class Kernel {
     return true;
   }
 
-  /** What was done to the models of entities in the world, by origin. */
+  /**
+   * What was done to the models of entities in the world, by origin: the door of a house a person holds open to shut behind them (T726)
+   * saved shut, as it will be.
+   */
   private formsToSave(): Record<string, string[]> {
-    return Object.fromEntries([...this.savedForms].filter(([, d]) => d.length));
+    const out = Object.fromEntries([...this.savedForms].filter(([, d]) => d.length));
+    for (const { sid, key } of this.keeper.holding()) {
+      const origin = this.ecs.get(sid, 'origin')?.key;
+      if (key === MODEL_DOOR && typeof origin === 'string' && out[origin]) out[origin] = [...out[origin], 'close'].slice(-32);
+    }
+    return out;
+  }
+
+  /** The doors of the complexes not as the rule says, by origin (T726): without those a person holds open to shut behind them. */
+  private doorsToSave(): Record<string, string[]> {
+    const held = new Map<string, Set<string>>();
+    for (const { sid, key } of this.keeper.holding()) {
+      const origin = this.ecs.get(sid, 'origin')?.key;
+      if (key !== MODEL_DOOR && typeof origin === 'string') held.set(origin, (held.get(origin) ?? new Set()).add(key));
+    }
+    const out: Record<string, string[]> = {};
+    for (const [origin, flips] of [...this.savedDoors].slice(-MAX_SAVED_DOORS)) {
+      const keep = held.has(origin) ? flips.filter((f) => !held.get(origin)!.has(f.split('@')[0])) : flips;
+      if (keep.length) out[origin] = keep;
+    }
+    return out;
   }
 
   /** What lies on furniture (T291): enough to put it back where it was, turned as it was; the most recent if they are very many. */
@@ -20890,6 +21388,12 @@ export class Kernel {
     for (const k of st.consumed ?? []) this.consumed.add(String(k));
     for (const [k, c] of Object.entries(st.containers ?? {})) this.savedContainers.set(k, c as { inv: Inventory; filled: boolean });
     for (const [k, d] of Object.entries(st.forms ?? {})) if (Array.isArray(d)) this.savedForms.set(k, d.map(String));
+    // The doors of the complexes (T726): keys that read, by an origin of a reasonable length; at most `MAX_SAVED_DOORS` structures.
+    if (st.doors && typeof st.doors === 'object' && !Array.isArray(st.doors))
+      for (const [k, d] of Object.entries(st.doors).slice(0, MAX_SAVED_DOORS)) {
+        const flips = k.length <= 200 ? readFlips(d) : undefined;
+        if (flips) this.savedDoors.set(k, flips);
+      }
     this.restorePlaced(st.placed);
     // After the containers and the forms: a thing moved comes back with what its origin keeps (T292).
     this.restoreMoved(st.moved);
@@ -21155,6 +21659,8 @@ export class Kernel {
     const helmsmen = this.helmsmen();
     // Who is carried (T511) does not walk either: what carries them takes them.
     const riders = this.carriedWanderers();
+    // The doors (T726): the porter of the rule and the people on their way, before the solids are made.
+    this.doorsTick();
     this.rebuildSolids();
     for (const w of this.wanderersById.keys()) this.as(w, () => (this.wandererComp().load = totalWeight(this.inventory(), this.itemSpec) / this.carryCapacity()));
     this.syncRunes();

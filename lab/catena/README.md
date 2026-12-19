@@ -78,7 +78,10 @@ In [`misure/`](misure/): `libreria.txt` e `.json` (i sei universi); `bordi-<univ
 `piani-regola.txt` e `.json` (le stesse con la sola regola del kernel); `vesti.txt` e `.json` (T724: 73 complessi tessuti sulla loro
 planimetria) e `vesti-prima.txt` e `.json` (gli stessi come prima, il dentro deciso dall'onda).
 
-In [`browser/`](browser/) (T724): gli aiuti della console per la prova a piedi (`console.js`) e le foto (`foto/`).
+In [`browser/`](browser/) (T724): gli aiuti della console per la prova a piedi (`console.js`) e le foto (`foto/`). Di T725 `aperture.js` e
+`foto-t725/`; di T726 (le porte vere) `porte.js` (le porte di un complesso come il kernel le ha, il cammino a piedi e quello «a porte aperte»
+che preme E sulle porte chiuse che incontra, nello specchio di una partita in molti come da soli; si carica con un tag
+`<script src="/lab/catena/browser/porte.js">` dal server di sviluppo) e `foto-t726/`.
 
 In [`foto/`](foto/): `bordi-<universo>.png` (tre pixel a casella: la terra vista con ciò che vi sta, in grigio scuro lotti e strutture, in
 grigio chiaro i vicoli di bordo dei complessi, in celeste l'acqua; ogni confine all'asciutto nel colore della sua larghezza libera: verde
@@ -202,3 +205,20 @@ correzioni 2 e 3, che lì non cambiano ciò che si vede:
 - `orichalcum-blocco-insieme.jpg`, `orichalcum-albergo-camere.jpg`, `orichalcum-viali-insieme.jpg` (la torre dell'orologio e
   l'albergo), `orichalcum-torre-ultimo-piano.jpg`, `orichalcum-lotto-insieme.jpg`, `orichalcum-lotto-officina.jpg`,
   `orichalcum-lotto-casa-piano-1.jpg` (le case sopra le botteghe).
+
+## La prova nel browser delle porte vere (T726)
+
+Sul server di sviluppo, in due schede (`?skip&offline&universo=neapolis&viandante=me` e `&viandante=bruno`), su una copia di `neapolis` di
+`step8.2A-lab3d` (contratto 0.14, in molti) con le sei aperture del seme di `neapolis` copiate nella sua libreria (la sua era di prima di
+T725) e, solo in quella copia, un modulo di prova: un sistema di Lua (`prova.porte`) che fa andare e venire una persona (`prova.passante`:
+una mente, un corpo, `sys.wander` che la cammina) fra due stanze del pian terreno del lotto a `-2,0`, oltre la porta fra loro, chiusa per
+regola. Chi apre e chiude la porta è il kernel del server.
+
+- **Il portone, in due schede**: di notte chiuso; `E` del master lo apre (lo stato `4,5,0,1@7`, girato per quella metà della notte) e la
+  scheda di Bruno lo vede aperto; all'alba la regola lo apre, `E` del master lo chiude (`@8`) e Bruno lo vede chiuso; di notte `E` di Bruno
+  lo apre (`@9`) e lo vede aperto il master. Un caso visto qui e corretto: un altro viandante fianco a fianco, «davanti» di un millesimo di
+  casella, prendeva `E` al posto della porta (`doorBefore`: conta solo chi sta fra il viandante e la porta).
+- **La persona**: la porta si apre quando la persona è a circa 1,2 caselle e si richiude quando è passata di circa 0,8, nei due sensi; le
+  due schede vedono gli stessi aperti e chiusi. Una porta aperta da un viandante resta aperta: la persona richiude solo ciò che apre lei.
+- Le foto in [`browser/foto-t726/`](browser/foto-t726/): `molti-1…5` (il portone nelle due schede), `passante-1…3` (la persona nella stanza a
+  porta chiusa, sulla soglia a porta aperta, di nuovo di là a porta richiusa; di notte, col taglio sopra la testa del master).

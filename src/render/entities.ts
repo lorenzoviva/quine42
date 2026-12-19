@@ -12,7 +12,9 @@ import { Builder, WATER_Y } from './terrain';
 import { SWIM_SINK } from '../kernel/swim';
 import { insetOf } from '../kernel/inset';
 import { casts, clipped, MAT, rgbOf, solid } from './materials';
-import { geoOf, isSharedGeometry, modelObject, showFrame, type ModelGeo } from './models';
+import { geoOf, geometry, isSharedGeometry, modelMaterials, modelObject, showFrame, type ModelGeo } from './models';
+import { leavesMesh } from './leaves';
+import { isComplexModel } from '../kernel/complex';
 import type { Form, FormComp } from '../kernel/forms';
 import { overheadTurn, type Hand } from '../mj/hold';
 import { heldBy, heldSeedOf, hold, type Holding } from './held';
@@ -57,6 +59,8 @@ export interface EntityView {
   deck?: { id: Id; lx: number; ly: number };
   /** A thing the wind carries (T551): how its body has rolled, the height of its middle, how its own body stood, the way rolled (for the hop). */
   rolling?: { q: THREE.Quaternion; middle: number; base: THREE.Vector3; way: number };
+  /** The leaves of a complex's doors as they stand (T726): one mesh on its body, made again when a door turns. */
+  leaves?: { sig: string; mesh?: THREE.Mesh };
 }
 
 /** Bodies go up and down the steps of the relief (and of a house) in a moment, not at once; far jumps are at once. */
@@ -379,6 +383,8 @@ export class Entities {
           this.sea.hull(id, p.x, p.y, Number.isFinite(yaw) ? yaw : 0, v.root, v.body, dt, t, waterTop);
         }
         const cut = id === inside;
+        // The leaves of a complex's doors (T726), before the cut: a new mesh takes the material of its body.
+        this.leavesOf(id, v, cut);
         if (v.cut !== cut) {
           v.cut = cut;
           v.root.traverse((o) => {
@@ -425,9 +431,40 @@ export class Entities {
     this.sea.update(t, hulls, waterTop);
   }
 
+  /**
+   * The leaves of a complex's doors on its body (T726, leaves.ts): made again only when a door turns (`Kernel.doorsNow`), the old mesh let
+   * go; cut as the body is.
+   */
+  private leavesOf(id: Id, v: EntityView, cut: boolean): void {
+    const k = this.k;
+    // Only a complex has doors of its own (its form's model says so): nothing asked of the others at every frame.
+    const doors = v.owned || (!v.leaves && !isComplexModel(k.ecs.get(id, 'form')?.model)) ? undefined : k.doorsNow(id);
+    if (v.leaves?.sig === doors?.sig) return;
+    if (v.leaves?.mesh) {
+      v.leaves.mesh.removeFromParent();
+      v.leaves.mesh.geometry.dispose();
+    }
+    v.leaves = undefined;
+    const fc: FormComp | undefined = k.ecs.get(id, 'form');
+    const f = doors && fc ? k.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum) : undefined;
+    if (!doors || !f) return;
+    const m = leavesMesh(f, (n) => doors.open[n]);
+    let mesh: THREE.Mesh | undefined;
+    if (m) {
+      const geo = geometry(m);
+      const mat = modelMaterials(geo, MAT.world);
+      mesh = casts(new THREE.Mesh(geo, cut ? MAT.cut : mat), true);
+      mesh.userData.mat = mat;
+      mesh.userData.entity = id;
+      v.body.add(mesh);
+    }
+    v.leaves = { sig: doors.sig, ...(mesh ? { mesh } : {}) };
+  }
+
   private remove(id: Id): void {
     const v = this.views.get(id);
     if (!v) return;
+    if (v.leaves?.mesh) v.leaves.mesh.geometry.dispose();
     v.root.removeFromParent();
     // Models share their geometry among instances (models.ts keeps it); stand-ins own theirs, but not what they hold (T288).
     if (v.owned)
