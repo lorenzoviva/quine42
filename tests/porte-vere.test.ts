@@ -315,8 +315,16 @@ describe('nel mondo: un complesso con le sue porte', () => {
     expect(across((x, y) => kk.freeAsWay(x, y, 0.35, k.floorAt(x, y, sp.floor)))).toBe(true);
     const id = person(k, out, sp.floor);
     const seen: boolean[] = [];
+    // A save while they hold it open keeps it shut, as it will be once they are past.
+    let saved: unknown = 'niente';
+    const save = () => {
+      if (saved !== 'niente' || !spotsOf(k, sid)[index].open) return;
+      expect(k.saveState()).toBe(true);
+      saved = JSON.parse(k.repo.working['world/state.json']!).doors;
+    };
     // Home: the door opens as they reach it, they pass, it is shut behind them.
-    expect(walkTo(k, id, home, 6, () => seen.push(spotsOf(k, sid)[index].open))).toBe(true);
+    expect(walkTo(k, id, home, 6, () => (seen.push(spotsOf(k, sid)[index].open), save()))).toBe(true);
+    expect(saved).toBeUndefined();
     for (let t = 0; t < 30; t++) k.tick(DT);
     expect(seen.some(Boolean)).toBe(true);
     expect(spotsOf(k, sid)[index].open).toBe(false);

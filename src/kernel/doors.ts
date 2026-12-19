@@ -436,9 +436,14 @@ export const DOOR_WAIT = 30;
 export class DoorKeeper {
   private opened = new Map<string, { sid: number; key: string; by: number; since: number }>();
 
-  /** The doors the people opened and will shut, by `sid|key`. */
+  /** How many doors the people opened and will shut. */
   get held(): number {
     return this.opened.size;
+  }
+
+  /** The doors the people hold open now, to shut behind them: what a save leaves out (they pass, the door is shut). */
+  holding(): Array<{ sid: number; key: string }> {
+    return [...this.opened.values()].map((r) => ({ sid: r.sid, key: r.key }));
   }
 
   tick(w: DoorWorld, now: number): void {

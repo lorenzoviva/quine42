@@ -20943,12 +20943,13 @@ export class Kernel {
     const moved = this.movedToSave();
     const vehicles = this.vehiclesToSave();
     const wrecks = this.wrecksToSave();
+    const doors = this.doorsToSave();
     const state = {
       consumed: [...this.consumed].slice(-5000),
       containers,
       forms: this.formsToSave(),
       // The doors of the complexes not as the rule says (T726), by origin.
-      ...(this.savedDoors.size ? { doors: Object.fromEntries([...this.savedDoors].slice(-MAX_SAVED_DOORS)) } : {}),
+      ...(Object.keys(doors).length ? { doors } : {}),
       rares: Object.fromEntries([...this.rari].map(([t, m]) => [t, Object.fromEntries(m)])),
       ...(this.blocks.size ? { blocks: this.blocksToSave() } : {}),
       time: Math.round(this.time),
@@ -21297,9 +21298,32 @@ export class Kernel {
     return true;
   }
 
-  /** What was done to the models of entities in the world, by origin. */
+  /**
+   * What was done to the models of entities in the world, by origin: the door of a house a person holds open to shut behind them (T726)
+   * saved shut, as it will be.
+   */
   private formsToSave(): Record<string, string[]> {
-    return Object.fromEntries([...this.savedForms].filter(([, d]) => d.length));
+    const out = Object.fromEntries([...this.savedForms].filter(([, d]) => d.length));
+    for (const { sid, key } of this.keeper.holding()) {
+      const origin = this.ecs.get(sid, 'origin')?.key;
+      if (key === MODEL_DOOR && typeof origin === 'string' && out[origin]) out[origin] = [...out[origin], 'close'].slice(-32);
+    }
+    return out;
+  }
+
+  /** The doors of the complexes not as the rule says, by origin (T726): without those a person holds open to shut behind them. */
+  private doorsToSave(): Record<string, string[]> {
+    const held = new Map<string, Set<string>>();
+    for (const { sid, key } of this.keeper.holding()) {
+      const origin = this.ecs.get(sid, 'origin')?.key;
+      if (key !== MODEL_DOOR && typeof origin === 'string') held.set(origin, (held.get(origin) ?? new Set()).add(key));
+    }
+    const out: Record<string, string[]> = {};
+    for (const [origin, flips] of [...this.savedDoors].slice(-MAX_SAVED_DOORS)) {
+      const keep = held.has(origin) ? flips.filter((f) => !held.get(origin)!.has(f.split('@')[0])) : flips;
+      if (keep.length) out[origin] = keep;
+    }
+    return out;
   }
 
   /** What lies on furniture (T291): enough to put it back where it was, turned as it was; the most recent if they are very many. */
