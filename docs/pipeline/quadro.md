@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 19/12/2026, epoca 1175 (claude). Crediti: vedi `stato`.
+Aggiornato il 19/12/2026, epoca 1176 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -18,14 +18,13 @@ Aggiornato il 19/12/2026, epoca 1175 (claude). Crediti: vedi `stato`.
 - **Taglia minima abitabile (`T700` → `T717`-`T722`):** chiusa (`T717`-`T722` e `T676d` integrati).
 - **Catena delle scale (`T696` + `D/fuori-griglia` A → `T723`-`T744`):** Tappa 1 chiusa (`T723`-`T728` integrati), Tappa 2 (`T729` integrato, ADR-0390; `T730` C8 sospeso su limite **settimanale** di `fable`), Tappe 3-5 (`T734`-`T742`), `T744` C22 dopo `T730`, `T734`, `T737`, prova pagata finale (`T743` C21).
 - **Idrografia (`T698`, `T701`-`T708`):** `T701`-`T706` e `T708` integrati; resta `T707` dopo `T730`.
-- **In corso (sospeso):** **`T730`** (C8, `fable`, sforzo `max`, con grafo) — 4 commit già fatti (`ec534da5`..`73c5181c`; usa ADR-0392 e 0.14.14, già presi da `T725`/`T726` (ora 0393 e 0.14.15): **rinumerare all integrazione**), fermato **dentro la verifica finale nel browser** su `reti-citta` perché `week (Fable)` è **0 %** fino al **24/12 17:00 CET**. Blocca 10 task (`T707`, `T731`-`T735`, `T737`, `T742`-`T744`). Non occupa lo slot attivo mentre è sospeso.
+- **In corso:** **`T730`** (C8, sforzo `max`, con grafo) **ripreso su `claude` (Opus 5.5) il 19/12 23:13 CET** nella stessa conversazione (run spostato da `fable` a mano in `.pipeline/esecuzioni.json`, backup in `.pipeline/backup/`; backlog `assegna T730 claude 9 --sforzo max`). Era fermo nella verifica browser finale su `reti-citta`. 4 commit fatti (`ec534da5`..`73c5181c`); usa ADR-0392 e 0.14.14, già presi (ora siamo a 0395 e 0.14.17): **rinumerare all integrazione**. Sblocca 10 task (`T707`, `T731`-`T735`, `T737`, `T742`-`T744`).
 - **Da integrare:** nessuno.
-- **Pronti:** nessuno: tutto ciò che resta è bloccato da `T730` (o in attesa dell'autore). Pipeline ferma finché non si decide D/T730.
+- **Pronti:** nessuno finché `T730` non è integrato.
 - **Integrati di recente:** `T728` via `T759` (`e62157f6`, C6, planimetria dell Architetto, attico, balconi praticabili, ADR-0395, 0.14.17, `COMPLEX_VERSION` 17; browser verificato prima del merge), `T727` (`9d7e4943`, C5, arredo per unità e zone, famiglie nelle abitazioni, ADR-0394, 0.14.16; browser su neapolis; restano: persone che non salgono ai piani, saloni grandi vuoti, schema Scenografo senza `unit`/`zone`, multigiocatore), `T726` (`24b4e30a`, porte vere dei complessi, ADR-0393, 0.14.15, V-059 chiusa; browser in due schede su neapolis; fuori: serrature, animazione anta, `world.path` attraverso le porte, blocco di ~200 porte), `T725` (`69f4a1b5`, C3, ante dalla libreria, ADR-0392, 0.14.14; browser su neapolis e aurora; restano nudi portoni del pianerottolo e porte della scala comune), `T724` (C2, ADR-0391, 0.14.13; browser su 7 complessi; restano scale interne 2 piani, latenza 2 min blocchi, rientro cose e multigiocatore), `T758` (`4f0adfb7`, `taglia-minima` sotto vite-node), `T729` via `T757` (`f6eb6c38`, ADR-0390, 0.14.12), `T714` (`ad2ca63a`, browser sottosuolo), `T756` (`73e60c5e`, 0.14.11), `T711` (`d79eec4c`, ADR-0389), `T710` (`1967ddc8`, ADR-0388), `T676d` (`e05eedaa`, 0.14.9), `T752`, `T754`, `T723` (`f60d12f4`, ADR-0386), `T708` (`53f0d0f6`, ADR-0385), `T713` (`27097450`, ADR-0384, 0.14.6), `T705` (`5af13e90`, ADR-0383, 0.14.5).
 
 ## Attese dall'autore
 
-- **D/T730 (aperta 19/12, epoca 1165):** `fable` a 0 % settimana fino al 24/12 17:00 CET con `T730` fermo solo sulla verifica browser finale; chiesto se sbloccarlo su `claude` (Opus 5.5, 39 % settimana) via piccolo task di pipeline per spostare un run sospeso sulla stessa CLI (consiglio) o attendere il 24/12 avanzando su `T725`/`T727`.
 - **Aperte a lungo termine:** D3.4 (Fase VI), `T45f` (`domande/T45f.md`), V1-V12 di D35 prima del lancio.
 
 ## Regole attive
@@ -37,5 +36,5 @@ Aggiornato il 19/12/2026, epoca 1175 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **1174 (claude):** `T728` fatto (browser verificato); `integra` in conflitto con `T727`, creato `T759`.
 - **1175 (claude):** `T759` fatto; integrati `T759` e `T728` (0.14.17). Nessun pronto: tutto aspetta `T730` (D/T730).
+- **1176 (claude):** su richiesta dell autore `T730` spostato da `fable` a `claude` e ripreso (D/T730 chiusa).
