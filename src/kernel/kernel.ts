@@ -111,7 +111,9 @@ import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, L
 import { earthNameIssues, mergeWorldLexicon, readWorldLexicon, WORLD_LEXICON_FILE, worldOrigin, worldProperNames, writeWorldLexicon, type EarthNameIssue, type WorldWord } from './worldlexicon';
 import { CAST_FLOOR, COMMONS_TARGET, floorAt, ITEMS_FLOOR, REGION_CELL, THINGS_FLOOR, WATERS_TARGET, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
 import { ridesLacking, settingRides, type SettingRide } from './rides';
-import { FURNITURE_PIECE, furnitureKind, furnitureLacking, wantedFurniture } from './furniture';
+import { ROOM_USES } from './brickfabric';
+import { FURNITURE_PIECE, furnitureKind, furnitureLacking, usedFunctions, wantedFurniture } from './furniture';
+import { garageSpots, homeUnitOf, inUnit, wayHome } from './homes';
 import { OPENING_TYPES, OPENING_WORDS, openingModelId, openingPool, openingsLacking, type OpeningHow, type OpeningType } from './openings';
 import { biblePlaceRole, namedAlready, freeInRegion, freeLand, graphNames, knownNames, largestLot, structureSlot, nextPromiseId, NOTABLE_MAX, PROMISE_SALTS, PROMISES_FILE, PROMISES_PER_HOUR, promiseEnvironment, promisesInHour, readPlanPromise, readPromises, readSeen, UNSEEN_NEAR, unseenHost, withSeen, worldNames, writePromises, type Declared, type KnownNames, type NamingFrame, type Notable, type PromiseEntry, type SeenParts } from './promises';
 import { LibraryDirector } from './librarydirector';
@@ -5885,7 +5887,8 @@ export class Kernel {
     const library = this.councilRides();
     const setting = this.settingRides();
     const commonsLive = free.some(([, l]) => settles(l));
-    const furnitureWanted = this.mirror ? [] : wantedFurniture(this.config.complexes === true);
+    // A function the kinds of unit of its complexes use without furniture (T727): the bath, the sofa, the fitting booth, the vending machine.
+    const furnitureWanted = this.mirror ? [] : wantedFurniture(this.config.complexes === true, this.config.complexes === true ? usedFunctions(this.complexModule()?.units ?? [], ROOM_USES) : undefined);
     const furnitureMissing = furnitureLacking(furnitureWanted, this.forms.catalogue());
     // A name of the commons that fits a planet's environment is never given (T713): the commons are the orbit's.
     const orbit = this.layoutsOfBand(0);
@@ -8333,7 +8336,8 @@ export class Kernel {
    * stays from the cellar's stairwell: three quarters of a tile, more for a solid thing (T429).
    */
   /** `stairKeep` (T431, tiles): how far a middle stays from the first treads of a stair up; 0 (people, what does not stop a body) not at all. */
-  private interiorPoints(sid: Id, wellKeep = WELL_KEEP, stairKeep = 0): Array<{ x: number; y: number }> {
+  /** `only` (T727): the windows whose middle column (voxels of the form's grid) it lets, a home's bays. */
+  private interiorPoints(sid: Id, wellKeep = WELL_KEEP, stairKeep = 0, only?: (vx: number, vy: number) => boolean): Array<{ x: number; y: number }> {
     const fc: FormComp | undefined = this.ecs.get(sid, 'form');
     const f = fc && this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);
     const p = this.ecs.get(sid, 'pos');
@@ -8402,12 +8406,40 @@ export class Kernel {
       for (let vx = W; vx < X - W; vx += 4) {
         if (badIn(vx - W, vy - W, vx + W, vy + W)) continue;
         if (nearWell[vx + vy * X]) continue;
+        if (only && !only(vx, vy)) continue;
         // And what `free` asks besides: no two neighbouring floors more than a step apart, measured as it measures (at the ground).
         if (rampBlocks(f, ground, local(vx - W, X), local(vy - W, Y), local(vx + W, X), local(vy + W, Y), f.base)) continue;
         const lx = local(vx, X), lz = local(vy, Y);
         out.push({ x: p.x + lx * c + lz * s, y: p.y - lx * s + lz * c });
       }
     return out;
+  }
+
+  /**
+   * Where the household of a place lives in a complex (T727, C5): its dwelling of the plan (`homeUnitOf`, a dwelling of its own for each
+   * place of a block, by the place's order in it), entered from its own door. Points of its floor on the ground; for a home upstairs, the
+   * common hall of its building on the ground (`wayHome`), the way to its stair and its door (the people do not climb to the storeys yet). Undefined where
+   * the place is no complex's, its form is not ready or its plan has no dwelling with its door: the people go home as before.
+   */
+  homePoints(ch: Pick<Chunk, 'cx' | 'cy' | 'key'>): Array<{ x: number; y: number }> | undefined {
+    const b = this.blockOfPlace(ch.cx, ch.cy);
+    const anchor = b?.anchor ?? ch.key;
+    const side = b ? sideOf(b) : 1;
+    const slot = b ? (ch.cy - b.y) * side + (ch.cx - b.x) : 0;
+    for (const sid of this.ecs.query('structure', 'form', 'origin')) {
+      const o = this.ecs.get(sid, 'origin')?.key;
+      if (typeof o !== 'string' || !o.startsWith(`${anchor}#s`)) continue;
+      const fc: FormComp = this.ecs.get(sid, 'form');
+      const plan = this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum)?.result?.complex?.plan;
+      if (!plan) continue;
+      const unit = homeUnitOf(plan, slot);
+      if (unit === undefined) return undefined;
+      const u = plan.units[unit];
+      const hall = u.storey === 0 ? [] : wayHome(plan, unit);
+      const points = this.interiorPoints(sid, WELL_KEEP, 0, (vx, vy) => (u.storey === 0 ? inUnit(plan, unit, vx, vy, 0) : hall.some((k) => inUnit(plan, k, vx, vy, 0))));
+      return points.length ? points : undefined;
+    }
+    return undefined;
   }
 
   /**
@@ -12204,6 +12236,61 @@ export class Kernel {
         this.dropPiece(id);
         r.pieces.delete(key);
       }
+      // A complex ready (T727): its garages get the vehicle of the library the place can move.
+      if (want?.status === 'ready' && !(typeof stage === 'number' && stage < 1)) this.parkGarages(sid, want, building);
+    }
+  }
+
+  /**
+   * The vehicles in the garages of a complex (T727, C5; catena § 4.8): in each garage of its plan on the ground (`garageSpots`, the first
+   * `GARAGES_PARKED`) a land vehicle of the library whose body the garage holds (`Kernel.GARAGE_BODY`), drawn from the world's seed and the garage,
+   * in its middle with its bow toward its door, at its berth (`berths`): of its place until someone drives it away, like a place's vehicle
+   * (`placeVehicle`). Once a garage: its origin (`<building>#garage<unit>`) taken, consumed or moved, nothing more. A library without such a
+   * vehicle leaves the garages empty (a shortfall for the Carrozziere). A mirror never: its server parks.
+   */
+  private parkGarages(sid: Id, f: Form, building: string): void {
+    const plan = f.result?.complex?.plan;
+    if (this.mirror || !plan || !f.result) return;
+    const spots = garageSpots(plan);
+    if (!spots.length) return;
+    const p = this.ecs.get(sid, 'pos');
+    const fc: FormComp | undefined = this.ecs.get(sid, 'form');
+    const key: string | undefined = this.ecs.get(sid, 'chunk')?.key;
+    if (!p || !fc || !key || ![p.x, p.y, fc.yaw].every(Number.isFinite)) return;
+    const rides = [...this.modules.values()]
+      .filter((m) => m.manifest.id !== CAPSULE && this.vehicleSpecFor(m.manifest)?.medium === 'land' && (m.manifest.physics?.radius ?? 0.35) <= Kernel.GARAGE_BODY)
+      .sort((a, b) => (a.manifest.id < b.manifest.id ? -1 : 1));
+    if (!rides.length) return;
+    const g = f.result.grid;
+    const c = Math.cos(fc.yaw), s = Math.sin(fc.yaw);
+    for (const spot of spots) {
+      const origin = `${building}#garage${spot.unit}`;
+      if (this.consumed.has(origin) || this.moved.has(origin) || this.parkedCount() >= MAX_PARKED) continue;
+      if (this.ecs.query('origin').some((e) => this.ecs.get(e, 'origin').key === origin)) continue;
+      const m = rides[hash32(this.config.seed, hashStr(origin), 7270) % rides.length];
+      // The middle of the garage and the way out, from the complex's grid to the world (as `interiorPoints` turns its points).
+      const lx = (spot.x - g.X / 2) / f.vpt, lz = (spot.y - g.Y / 2) / f.vpt;
+      const x = p.x + lx * c + lz * s, y = p.y - lx * s + lz * c;
+      const ux = Math.cos(spot.heading), uy = Math.sin(spot.heading);
+      const heading = Math.atan2(ux * c + uy * s, -ux * s + uy * c);
+      this.parking = true;
+      let id: Id;
+      try {
+        id = this.spawnModuleEntity(m, x, y, key, origin);
+      } finally {
+        this.parking = false;
+      }
+      const v: VehicleState | undefined = this.ecs.get(id, 'vehicle');
+      if (!v) {
+        this.ecs.destroy(id);
+        continue;
+      }
+      v.heading = heading;
+      const vf: FormComp | undefined = this.ecs.get(id, 'form');
+      if (vf) vf.yaw = heading;
+      this.consumed.delete(origin);
+      this.berths.set(id, { key, origin, x, y, heading });
+      this.bus.emit('vehicle:placed', { id, place: key });
     }
   }
 
@@ -12817,6 +12904,8 @@ export class Kernel {
    * are not saved, come back with it), so a harbour has its barge without filling the vehicles a world keeps. Moved, they are of no place.
    */
   private berths = new Map<Id, { key: string; origin: string; x: number; y: number; heading: number }>();
+  /** The largest body (tiles, its radius) a garage of a complex holds (T727): a bay is two tiles a side. */
+  static readonly GARAGE_BODY = 0.9;
   /** The points of each hull (T439), by form. */
   private hulls = new WeakMap<Form, Float64Array>();
   /** When each wanderer was last pushed aside by a hull (T442): said again only after a while. */
@@ -19934,6 +20023,7 @@ export class Kernel {
       riseOnStep: (col, row, toCol, toRow) => k.riseOnStep(col, row, toCol, toRow),
       nearest: (x, y, r, tag) => k.nearest(x, y, r, tag),
       interiorPoints: (structure) => k.interiorPoints(structure),
+      homePoints: (place) => k.homePoints(place),
       // A place of the people is always one of the kernel's chunks: the port hands out no other.
       saveChunkSoon: (ch) => k.saveChunkSoon(ch as Chunk),
       spawnLot: (ch, origin, stage) => k.spawnLot(ch as Chunk, origin, stage),

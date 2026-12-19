@@ -1590,10 +1590,24 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Funzione di una stanza
 - **Inglese**: `RoomUse`, `ROOM_USES`, `assignRoomUses`, `FabricRoom`, `fabricRooms`, `BuildingUse`, `BUILDING_USES`, `roomUseAt`, `RoomsOf`, `roomUsesOf`, `furnishComplex`, `furnishingRooms`, `complexStoreyAt`, `USE_ROUND`, `BAY_KEEP`
-- **Definizione**: a che cosa serve una stanza di un complesso (le stanze: i vani di stanza dello stesso edificio i cui lati aperti si incontrano, mai attraverso una porta): in un'abitazione ingresso, soggiorno, camera, cucina, bagno, ripostiglio; in una bottega la bottega; in un edificio pubblico taverna, saloon, bar, sala del ristorante, cucina, stanza d'albergo, ripostiglio; il kernel la dà da ciò che l'edificio è (`BuildingUse`, della tipologia), dal piano, dalla grandezza e dalla porta da fuori, e lo Scenografo la legge nelle sue regole (`InteriorRule.use`, T591); dal T592 la richiesta dello Scenografo per un complesso dice la funzione di ogni stanza e lo schema la offre, e l'arredo del complesso, edificio per edificio, posa una regola solo nei vani della funzione che dice; dal T682 (ADR-0362) sui piani senza stanze del registro anche le celle di corridoio hanno una funzione per l'arredo (`furnishingRooms`), e il numero di una regola cresce con la stanza (`USE_ROUND`). Di ogni vano di una stanza con una funzione resta un quarto dei posti dove si sta (`BAY_KEEP`, ADR-0391): i mobili non chiudono il vano in fondo a una stanza di più vani.
+- **Definizione**: a che cosa serve una stanza di un complesso (le stanze: i vani di stanza dello stesso edificio i cui lati aperti si incontrano, mai attraverso una porta): in un'abitazione ingresso, soggiorno, camera, cucina, bagno, ripostiglio; in una bottega la bottega; in un edificio pubblico taverna, saloon, bar, sala del ristorante, cucina, stanza d'albergo, ripostiglio; il kernel la dà da ciò che l'edificio è (`BuildingUse`, della tipologia), dal piano, dalla grandezza e dalla porta da fuori, e lo Scenografo la legge nelle sue regole (`InteriorRule.use`, T591); dal T592 la richiesta dello Scenografo per un complesso dice la funzione di ogni stanza e lo schema la offre, e l'arredo del complesso, edificio per edificio, posa una regola solo nei vani della funzione che dice; dal T682 (ADR-0362) il numero di una regola cresce con la stanza (`USE_ROUND`; le celle di corridoio con una funzione sono tolte dal T727). Di ogni vano di una stanza con una funzione resta un quarto dei posti dove si sta (`BAY_KEEP`, ADR-0391): i mobili non chiudono il vano in fondo a una stanza di più vani. Dal T727 (ADR-0394) anche l'androne e il ballatoio (`hall`), il box (`garage`), i camerini (`fitting`) e i distributori (`vending`), le funzioni che dà la planimetria; una regola senza funzione non li prende mai (`NAMED_ONLY`).
 - **Dove vive**: `src/kernel/brickfabric.ts`, `src/kernel/furnish.ts`, `src/kernel/agents/scenographer.ts`, `src/kernel/complexinterior.ts`
 - **Da non usare**: «tipo di stanza» (è `RoomKind`: sala, stanza, piccola, cantina), «destinazione»
 - **Fermo**: i valori di `use` nelle regole dello Scenografo.
+
+### Zona di una stanza
+- **Inglese**: `ZONE_KINDS`, `ZoneKind`, `ZoneSpec`, `KIND_ZONES`, `zonesOf`, `planZones`, `zoneColumns`
+- **Definizione**: ciò che in una stanza di un complesso è più piccolo di un vano: i camerini (`fitting`), la cassa vicino alla porta (`till`), un distributore (`vending`), l'angolo cottura (`kitchenette`), lo sgabuzzino a muro (`closet`). È arredo, mai muri: una striscia di mezzo vano contro un muro di un vano della stanza, che il tipo di unità dice (`units[].zones`: quale, nella prima stanza di quale funzione, vicino alla porta o in fondo; senza, la cassa di una bottega) e che solo una regola che la nomina arreda (T727, ADR-0394).
+- **Dove vive**: `src/kernel/complexplan.ts`, `src/kernel/complexinterior.ts`, `src/kernel/furnish.ts`, `tools/bricks/plans.ts`
+- **Da non usare**: «area» (è l'area del terreno di un edificio scolpito, `InteriorRule.area`), «angolo» per il concetto
+- **Fermo**: `units[].zones` nel manifest del modulo (`zone`, `use`, `at`) e i valori di `zone`; `zone` e `unit` nelle regole d'arredo.
+
+### Casa di una famiglia in un complesso
+- **Inglese**: `homeUnits`, `homeUnitOf`, `frontDoorOf`, `wayHome`, `homePoints`
+- **Definizione**: l'unità della planimetria dove vive chi abita un luogo di un complesso: un'abitazione con un ingresso e una porta della planimetria su di esso (a terra prima; senza abitazioni una camera da affittare), una sua per ogni luogo di un blocco finché ce ne sono. Non si salva: si ricava dalla planimetria e dal luogo (T727, ADR-0394).
+- **Dove vive**: `src/kernel/homes.ts`, `src/kernel/kernel.ts` (`homePoints`), `src/kernel/npc/places.ts`
+- **Da non usare**: «alloggio» per il concetto (è un nome del mondo di un tipo di unità)
+- **Fermo**: nessuno.
 
 ### Regole del seme di un complesso
 - **Inglese**: `complexSeedInterior`, `COMPLEX_SEED_AUTHOR`, `ownInterior`, `CROP_MARGINS`
@@ -1649,7 +1663,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Definizione**: una voce del modulo del set (`units`) che dice come si dispone un'unità: ciò che il mondo la chiama, che cosa è (`unit`), il programma delle sue stanze sul foglio dell'unità (`plans/<nome>.xml`), la funzione delle stanze di ogni lettera, i suoi minimi. La nomina un programma del piano per una sua lettera. Nel seme: l'appartamento, la casa intera, la camera, la bottega, la rimessa (il box auto), il ripostiglio, l'androne, il ballatoio e quelli di ogni ambientazione (T723, ADR-0386).
 - **Dove vive**: `src/kernel/complexplan.ts`, `tools/bricks/plans.ts`, `universe/modules/bricks.neapolis/manifest.json`
 - **Da non usare**: «tipologia» (è dell'edificio), «specie di unità» per la voce (la specie è `unit`)
-- **Fermo**: `units[]` nel manifest del modulo e i suoi campi (`id`, `name`, `unit`, `program`, `letters`, `needs`, `bays`, `whole`, `tags`); i valori di `unit`.
+- **Fermo**: `units[]` nel manifest del modulo e i suoi campi (`id`, `name`, `unit`, `program`, `letters`, `needs`, `bays`, `whole`, `tags`, `zones`); i valori di `unit`.
 
 ### Casa intera
 - **Inglese**: `whole`

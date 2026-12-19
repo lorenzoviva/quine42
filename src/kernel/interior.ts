@@ -129,6 +129,12 @@ export interface InteriorBuilding {
    * own density (`checkOnce`); a bench reading the voxels of before at another one says it.
    */
   partsVpt?: number;
+  /**
+   * The doors of a storey as a plan says them (T727, C5: a complex's, `PlanInfo.doors`): the columns that stay free on the storey whose floor is
+   * at `z` (the door, its tile and the one in front of it on both sides, the leaf's sweep), or undefined where the plan says nothing (the
+   * cellar): there the doors are read on the voxels (`keepDoors`, T681).
+   */
+  doorsAt?: (z: number) => ReadonlyArray<number> | undefined;
 }
 
 /** A storey as the interior sees it. */
@@ -265,7 +271,12 @@ export function interiorPlan(b: InteriorBuilding): InteriorPlan {
   }
   // Every door of every storey (T681, rule 10): the door, its tile and the tile in front of it on both sides stay free. Before, only the
   // front door was kept and the guard's walk let a piece half across another door (a bed before the door of a bedroom with a second way in).
-  for (const p of storeys) keepDoors(p.centres, X, Y, vpt, r, (x, y) => mark(p.kept, x, y, p.z, 0), (x, y) => air(x, y, p.z));
+  // A plan's doors where the building has a plan (T727): what it says, not what the voxels look like.
+  for (const p of storeys) {
+    const said = b.doorsAt?.(p.z);
+    if (said) for (const i of said) mark(p.kept, i % X, Math.floor(i / X), p.z, 0);
+    else keepDoors(p.centres, X, Y, vpt, r, (x, y) => mark(p.kept, x, y, p.z, 0), (x, y) => air(x, y, p.z));
+  }
   // A small storey stays empty, and so do a small room and what belongs to no room (a cell too small to have a core, the neck of a
   // stair): a storey keeps the floor that makes it a storey.
   for (const p of storeys) {

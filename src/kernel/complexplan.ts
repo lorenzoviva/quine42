@@ -35,19 +35,45 @@ export const UNIT_KINDS = ['common', 'dwelling', 'lodging', 'shop', 'hall', 'gar
 export type UnitKind = (typeof UNIT_KINDS)[number];
 
 /**
- * What a room of the plan is for: the kernel's functions of a room (`ROOM_USES`) and what the plan adds: the common hall and the gallery
- * (`hall`), where a vehicle or a mount stands (`garage`), the fitting rooms of a clothes shop (`fitting`), the vending machines (`vending`).
- * They come into `ROOM_USES` with who furnishes the plan (C5): until then no record of a complex says them.
+ * What a room of the plan is for: the kernel's functions of a room (`ROOM_USES`), the common hall and the gallery (`hall`), where a vehicle or
+ * a mount stands (`garage`), the fitting rooms of a clothes shop (`fitting`), the vending machines (`vending`) among them since the furnishing
+ * reads them (T727, C5): one axis.
  */
-export const PLAN_USES = [...ROOM_USES, 'hall', 'garage', 'fitting', 'vending'] as const;
-export type PlanUse = RoomUse | 'hall' | 'garage' | 'fitting' | 'vending';
+export const PLAN_USES = ROOM_USES;
+export type PlanUse = RoomUse;
 
 /** The doors of a plan: the street door of a building, the door of a home, a door between two rooms, a shop's, a garage's, a terrace's, the stair's own. */
 export const DOOR_TYPES = ['main', 'front', 'inner', 'shop', 'garage', 'terrace', 'stair'] as const;
 export type DoorType = (typeof DOOR_TYPES)[number];
 
 /** The bounds of what a module says of its plans (rule 7). */
-export const PLAN_LIMITS = { units: 32, plans: 24, pool: 6, name: 200, concept: 80, need: 4, bays: 64, split: 4, tags: 6 } as const;
+export const PLAN_LIMITS = { units: 32, plans: 24, pool: 6, name: 200, concept: 80, need: 4, bays: 64, split: 4, tags: 6, zones: 4 } as const;
+
+/**
+ * What is smaller than a bay in a room (T727, C5; catena § 4.6): the fitting rooms (two or three booths with their curtain), the till by the
+ * door, a vending machine, the corner where one cooks in a living room, the closet in a wall. A zone is furniture, never walls: a strip of a
+ * bay against one of its walls, a tile deep, where the furnishing puts the pieces of the library that say that place.
+ */
+export const ZONE_KINDS = ['fitting', 'till', 'vending', 'kitchenette', 'closet'] as const;
+export type ZoneKind = (typeof ZONE_KINDS)[number];
+/** Where in its room a zone stands: by the door it is entered from, or at the far end. */
+export const ZONE_PLACES = ['door', 'back'] as const;
+export type ZonePlace = (typeof ZONE_PLACES)[number];
+
+/** A zone of a kind of unit (`UnitTypeSpec.zones`): which, in the first room of which function, where. */
+export interface ZoneSpec {
+  zone: ZoneKind;
+  use: RoomUse;
+  at?: ZonePlace;
+}
+
+/** The kernel's zones for what a unit is, where its kind says none (T727): a shop's till by its door. */
+export const KIND_ZONES: Readonly<Partial<Record<UnitKind, readonly ZoneSpec[]>>> = {
+  shop: [{ zone: 'till', use: 'shop', at: 'door' }],
+};
+
+/** The zones of a unit: its kind's own, or the kernel's for what it is. */
+export const zonesOf = (kind: UnitKind, t?: Pick<UnitTypeSpec, 'zones'>): readonly ZoneSpec[] => t?.zones ?? KIND_ZONES[kind] ?? [];
 
 /** The letters the kernel prepares on the sheet of a storey and on the sheet of a unit: a program decides none of them. */
 export const STOREY_SHEET = 'UeTSOX';
@@ -69,6 +95,8 @@ export interface UnitTypeSpec {
   bays?: { min?: number; max?: number };
   whole?: true;
   tags?: string[];
+  /** Its zones (T727): what is smaller than a bay in its rooms; absent, the kernel's for what it is (`KIND_ZONES`). */
+  zones?: ZoneSpec[];
 }
 
 /**
@@ -181,6 +209,16 @@ export function unitsErrors(raw: unknown): string[] {
     if (u.whole !== undefined && u.whole !== true) out.push(`${at}: whole, solo true (una casa intera)`);
     if (u.whole === true && u.unit !== 'dwelling') out.push(`${at}: whole vale per un'abitazione (unit dwelling)`);
     if (u.tags !== undefined && (!Array.isArray(u.tags) || u.tags.length > PLAN_LIMITS.tags || !u.tags.every((t) => typeof t === 'string' && NAME_RE.test(t)))) out.push(`${at}: tags, al più ${PLAN_LIMITS.tags} nomi semplici`);
+    if (u.zones !== undefined) {
+      if (!Array.isArray(u.zones) || u.zones.length > PLAN_LIMITS.zones) out.push(`${at}: zones, al più ${PLAN_LIMITS.zones} zone { zone, use, at }`);
+      else
+        for (const z of u.zones) {
+          if (!isObj(z) || Object.keys(z).some((k) => k !== 'zone' && k !== 'use' && k !== 'at')) out.push(`${at}: una zona è { zone, use, at }`);
+          else if (!(ZONE_KINDS as readonly unknown[]).includes(z.zone)) out.push(`${at}: zones, zone una tra ${ZONE_KINDS.join(', ')}`);
+          else if (!(ROOM_USES as readonly unknown[]).includes(z.use) || (uses.size && !uses.has(z.use as string))) out.push(`${at}: zones.${String(z.zone)}, use la funzione di una sua stanza`);
+          else if (z.at !== undefined && !(ZONE_PLACES as readonly unknown[]).includes(z.at)) out.push(`${at}: zones.${String(z.zone)}, at uno tra ${ZONE_PLACES.join(', ')}`);
+        }
+    }
   }
   return out;
 }
@@ -676,6 +714,76 @@ export interface ComplexPlan {
   /** What the plan could not do: units nobody reaches, rooms without a door. */
   problems: string[];
   made: PlanMade;
+}
+
+/** A zone of a plan (T727): its room, what it is, the bay it stands in and the wall it stands against (0 +x, 1 +y, 2 -x, 3 -y). */
+export interface PlanZone {
+  room: number;
+  zone: ZoneKind;
+  bay: number;
+  d: number;
+}
+
+/**
+ * The zones of a plan (T727, catena § 4.6): for every unit, those of its kind of unit (`zonesOf`), each in the first of its rooms of the
+ * zone's function: by the door (the bay of the room a door of the plan opens into, the first) or at the back (the bay of the room farthest
+ * from its doors, walking its bays), against a wall of that bay that is neither open onto the room's other bays nor a door's, the one
+ * opposite the door first. A room with no such wall has no zone. Pure: the same plan, the same zones.
+ */
+export function planZones(plan: Pick<ComplexPlan, 'X' | 'Y' | 'units' | 'rooms' | 'doors' | 'roomOf'>, lib?: Pick<PlanLibrary, 'units'>): PlanZone[] {
+  const plane = plan.X * plan.Y;
+  const step = (i: number, d: number): number => {
+    const x = i % plan.X, y = Math.floor(i / plan.X) % plan.Y;
+    const nx = x + DX[d], ny = y + DY[d];
+    return nx < 0 || ny < 0 || nx >= plan.X || ny >= plan.Y ? -1 : i + DX[d] + DY[d] * plan.X;
+  };
+  // The doors of every bay, by side: a door is on both bays it joins.
+  const doorSides = new Map<number, Set<number>>();
+  const addSide = (i: number, d: number) => (doorSides.get(i) ?? doorSides.set(i, new Set()).get(i)!).add(d);
+  for (const door of plan.doors) {
+    const i = door.at[0] + door.at[1] * plan.X + door.at[2] * plane;
+    addSide(i, door.d);
+    const j = step(i, door.d);
+    if (j >= 0) addSide(j, (door.d + 2) % 4);
+  }
+  const out: PlanZone[] = [];
+  plan.units.forEach((u) => {
+    const specs = zonesOf(u.kind, u.type ? lib?.units.get(u.type) : undefined);
+    const taken = new Set<string>();
+    for (const spec of specs) {
+      const k = u.rooms.find((r) => plan.rooms[r]?.use === spec.use);
+      if (k === undefined) continue;
+      const room = plan.rooms[k];
+      const own = new Set(room.bays);
+      const doorBays = room.bays.filter((b) => doorSides.has(b));
+      const from = doorBays.length ? doorBays : room.bays.slice(0, 1);
+      // The bays of the room by how far they are from its doors.
+      const dist = new Map<number, number>(from.map((b) => [b, 0]));
+      const queue = [...from];
+      for (let q = 0; q < queue.length; q++)
+        for (let d = 0; d < 4; d++) {
+          const j = step(queue[q], d);
+          if (j >= 0 && own.has(j) && !dist.has(j)) dist.set(j, dist.get(queue[q])! + 1), queue.push(j);
+        }
+      const order = spec.at === 'back' ? [...room.bays].sort((a, b) => (dist.get(b) ?? 0) - (dist.get(a) ?? 0) || a - b) : [...from, ...room.bays.filter((b) => !from.includes(b))];
+      let got: PlanZone | undefined;
+      for (const bay of order) {
+        const doors = doorSides.get(bay) ?? new Set<number>();
+        const opposite = [...doors].map((d) => (d + 2) % 4);
+        for (const d of [...opposite, 0, 1, 2, 3]) {
+          const j = step(bay, d);
+          if (doors.has(d) || (j >= 0 && own.has(j)) || taken.has(`${bay},${d}`)) continue;
+          got = { room: k, zone: spec.zone, bay, d };
+          break;
+        }
+        if (got) break;
+      }
+      if (!got) continue;
+      taken.add(`${got.bay},${got.d}`);
+      out.push(got);
+    }
+  });
+  return out;
 }
 
 /** How the kernel's rule lays a storey out where no program does (T680's premises, with the least bays of a dwelling). */

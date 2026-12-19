@@ -913,8 +913,8 @@ dipendono fra loro, tranne C14.
 | Task | Stato | Rapporto |
 |---|---|---|
 | `T697` (V1) | da fare | prima di C2: tocca il collaudo dei complessi, i props e il sottosuolo del blocco. La regola «una casella libera accanto a un modello» che scrive è la terza garanzia dei posti (C9) |
-| `T681` (un mobile non chiude una porta) | fatto | legge le porte dai voxel (`keepDoors`). C5 le prende dalla planimetria, C4 aggiunge l'arco dell'anta |
-| `T682` (più mobili nelle case dei complessi) | fatto | ha dato una funzione alle celle di corridoio dei piani senza stanze. Con C2 le celle non ci sono più: C5 toglie quel ripiego. I tavoli e le sedie che mancano a `neapolis` sono il genere nuovo del direttore (C5) |
+| `T681` (un mobile non chiude una porta) | fatto | legge le porte dai voxel (`keepDoors`). C5 le prende dalla planimetria (T727, ADR-0394), C4 aggiunge l'arco dell'anta |
+| `T682` (più mobili nelle case dei complessi) | fatto | ha dato una funzione alle celle di corridoio dei piani senza stanze. Con C2 le celle non ci sono più: C5 toglie quel ripiego (fatto, T727). I tavoli e le sedie che mancano a `neapolis` sono il genere nuovo del direttore (C5) |
 | `T683` (le cantine più grandi e arredate) | da fare | prima di C2, o subito dopo: tocca il nucleo che scende e l'arredo sotto terra. La cantina di un'abitazione diventa una stanza della sua unità in C5 |
 | `T676` (i modelli alla loro scala) | in coda | indipendente; prima di C21, che rimisura sugli universi nuovi |
 | `T698` (l'idrografia) | fatto (studio) | [`idrografia.md`](idrografia.md): la catena I1-I8; C7 lascia l'appoggio `field` a I1, C8 dopo I2 (i ponti sui fronti d'acqua), i canali (C19) partono dal pelo di un fiume con I7 |

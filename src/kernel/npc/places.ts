@@ -87,6 +87,11 @@ export class Places {
     }
     if (where === 'about') return undefined;
     if (where === 'home' || activity === 'sleep' || activity === 'pray' || (where === 'work' && /fabbr|forn|oste|locand|bottega|mercant|sart|panett|cuoc|tessit|speziale|scriv|mago|monac/i.test(identity.job ?? ''))) {
+      // In a complex (T727): the household of the place lives in its dwelling of the plan, entered from its own door.
+      if (where !== 'work') {
+        const home = this.host.homePoints(ch);
+        if (home?.length) return home[(identity.livesWith ? hh + 1 : h) % home.length];
+      }
       const bs = ch.lots.filter((b) => b.floor.some(free));
       if (bs.length) {
         // The lot of the work is the next one; home is the lot of whom they live with (the same as before when they live alone).

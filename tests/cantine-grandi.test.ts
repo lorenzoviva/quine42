@@ -143,7 +143,7 @@ describe('la regola della cantina del kernel (T683)', () => {
     expect(sr.at(-1)!.stratum).toBeUndefined();
     // A model with no cellar takes nothing of it.
     expect(bare.request('letto', 1)!.interior).toBeUndefined();
-    expect(FURNISHING).toBe(7);
+    expect(FURNISHING).toBe(8);
   });
 
   it('arredata: la cantina grande prende più pezzi, contro i muri, e regge ancora', async () => {
