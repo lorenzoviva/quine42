@@ -57,7 +57,16 @@ muratura attorno alle porte e le finestre per funzione (la vetrina, la finestrel
    `OPENING_SEEDS`), nella chiave della forma e nell'impronta dei complessi (`Forms`); `PlanInfo.doors[].opening` (la voce, il seme, come si
    apre, lo stipite, la stanza in cui si apre, o perché è nudo), `ComplexInfo.openings` (quante, quante nude, le voci). `COMPLEX_VERSION` 14;
    `openings.ts` nella versione delle forme (`server/formsEngine.ts`).
-8. **La mancanza «un'apertura senza voci»** (`openingsLacking`, il genere `openings` del direttore della libreria, `LIBRARY_TASKS.openings =
+8. **L'arredo e le ante** (`furnishComplexSteps`, `src/kernel/complexinterior.ts`). L'arredo di un complesso si pianifica sul complesso
+   **senza le ante** (`liftLeaves`: le colonne di ogni anta aperta, `OpeningRecord.box`, sopra la soletta del suo piano): un'anta è solida e
+   l'arredo vi appoggiava i mobili come a un muro; in una stanza di un vano due mobili e un'anta la chiudevano al corpo, e dove le ante
+   cambiavano l'ordine dei mobili le cucine del blocco restavano senza sedie. Poi le ante tornano dove nessun mobile ne ha preso un voxel
+   (`putLeavesBack`; altrimenti la porta resta nuda, `fit`, e la forma lo dice). Infine **la verifica sul complesso intero**
+   (`keepStanding`): l'arredo va edificio per edificio su ritagli, e la guardia di un ritaglio contava come raggiunti posti che il cammino
+   del complesso non raggiungeva (uno scaffale lungo chiudeva un vano di una bottega di `neapolis`). Il corpo cammina il complesso arredato;
+   un vano di stanza dove stava (un quadratino di posti, `standingPatch`) e non sta più perde prima le ante delle porte sue e accanto, poi i
+   suoi mobili; tre giri al più.
+9. **La mancanza «un'apertura senza voci»** (`openingsLacking`, il genere `openings` del direttore della libreria, `LIBRARY_TASKS.openings =
    model.sculpt`): un tipo del seme che il pool dell'ambientazione dei complessi non ha è chiesto allo Scultore (il Capomastro) con la riga
    della prima tipologia, sotto l'id del seme (`Kernel.growOpening`); i tag li scrive il kernel nella voce (`SculptRequest.opening`), mai lo
    Scultore, anche quando `model.reuse` veste un modello della libreria. I controlli della classe (`checkOpening`): a due semi l'anta vista
@@ -73,6 +82,8 @@ muratura attorno alle porte e le finestre per funzione (la vetrina, la finestrel
 - **La persona del mondo** (`personOut`, misurata e non chiesta al seme, ADR-0391): 22 vani in più su 37 complessi, nelle stanze di un vano
   con due porte allo stesso angolo, dove un'anta aperta lascia meno posti al centro di una persona. Ci arriva ancora; la gente nelle
   abitazioni è di C5, le porte che si chiudono di C4.
+- **L'arredo** resta quello di prima (gli stessi mobili sulla stessa griglia): nel blocco di `neapolis` 141 mobili con le ante e 139 senza;
+  qualche anta che un mobile occupa resta fuori (`fit`). Il blocco arredato costa due o tre cammini del complesso in più (pochi secondi).
 - **Il colore**: l'anta prende le persiane dell'edificio (la stessa lettera delle facciate), il vetro il suo; un blocco usa qualche colore in
   più (il ferro, l'ottone, il telaio di ogni voce), oltre le 255 lettere il più vicino come per le facciate.
 - **Regola 11**: un programma per tipo, le istanze semi; nessuna immagine.

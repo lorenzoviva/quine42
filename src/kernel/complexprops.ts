@@ -328,7 +328,7 @@ export const wayMouths = (faces: readonly Face[]): WayMouth[] => faces.flatMap((
  * Whether a square body of side `w` voxels goes in a bay (32 × 32 columns, `blocked` 1 where something stands at a man's height) from the
  * passage `a` to the passage `b`: at a passage the body stands against its side, within its run.
  */
-export function wayGoes(blocked: Uint8Array, a: WayMouth, b: WayMouth, w: number): boolean {
+function wayGoes(blocked: Uint8Array, a: WayMouth, b: WayMouth, w: number): boolean {
   const N = BAY - w + 1;
   if (N <= 0) return false;
   // The sums of the blocked columns, so a body's square is read at once.

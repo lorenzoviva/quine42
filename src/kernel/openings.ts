@@ -23,7 +23,7 @@
 
 import { hash32 } from './rng';
 import { BAY, BODY_H, STOREY, type Face, type Fabric } from './bricks';
-import { wayGoes, wayMouths, type WayMouth } from './complexprops';
+import { wayMouths, type WayMouth } from './complexprops';
 import type { FurniturePiece } from './furnish';
 import type { ComplexPlan, DoorType } from './complexplan';
 import type { TypologySpec } from './complex';
@@ -522,6 +522,8 @@ export interface OpeningRecord {
   hinge?: 'lo' | 'hi';
   /** The bay the leaf opens into (its column and storey): the door's own, or the room beyond it. */
   into?: [number, number, number];
+  /** The columns the leaf stands on open, in the complex's voxels (x0, y0, x1, y1; the stretch moves only the heights): kept by the furnishing. */
+  box?: [number, number, number, number];
   /**
    * A bare opening: `stair` the stair's own door onto a common part (the stair of everyone stays open), `pool` no voice of its type in the
    * pool, `fit` no voice holds in both states there, `gap` the voxels have no opening where the plan says one, `away` the complex's proof
@@ -644,8 +646,14 @@ export function dressOpenings(grid: OpeningsGrid, f: Fabric, plan: ComplexPlan, 
       return grid.code(`opening:${c.colour}`, c.name, c.colour);
     });
     if (codes.some((c) => c === undefined)) return bare('fit');
-    for (let i = 0; i < fit.open.at.length; i++) grid.cells[fit.open.at[i]] = codes[fit.open.colour[i] - 1]!;
-    run.doors.push({ model: voice.model, seed: n + 1, how: voice.tags.how, ...(fit.hinge ? { hinge: fit.hinge } : {}), into: [...into.bay] as [number, number, number] });
+    let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+    for (let i = 0; i < fit.open.at.length; i++) {
+      const at = fit.open.at[i];
+      grid.cells[at] = codes[fit.open.colour[i] - 1]!;
+      const x = at % grid.X, y = Math.floor((at % (grid.X * grid.Y)) / grid.X);
+      (x0 = Math.min(x0, x)), (y0 = Math.min(y0, y)), (x1 = Math.max(x1, x)), (y1 = Math.max(y1, y));
+    }
+    run.doors.push({ model: voice.model, seed: n + 1, how: voice.tags.how, ...(fit.hinge ? { hinge: fit.hinge } : {}), into: [...into.bay] as [number, number, number], ...(x1 >= 0 ? { box: [x0, y0, x1, y1] as [number, number, number, number] } : {}) });
     run.placed++;
     run.models[voice.model] = (run.models[voice.model] ?? 0) + 1;
   });

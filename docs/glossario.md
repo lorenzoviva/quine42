@@ -1696,7 +1696,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 ### Apertura
 - **Inglese**: `opening` (la classe), `OpeningTags`, `ModelInfo.opening`, `openingPool`, `drawOpening`, `fitOpening`, `dressOpenings`, `OpeningRecord`
 - **Definizione**: l'anta di una porta di un complesso, un modello della libreria della classe `opening` coi tag su assi chiusi (il tipo di porta, la luce che chiude, come si apre, di che cosa è fatta, l'ambientazione): la planimetria dice il tipo di ogni porta, il kernel tira dal pool una voce per tipo e per edificio, la porta alla misura del vano, la prova chiusa (riempie il vano) e aperta (sta nell'aria della stanza senza chiudere una via) e la disegna aperta; dove non regge resta il vano nudo. Il seme ne ha sei per ambientazione; un tipo senza voci lo scolpisce il Capomastro.
-- **Dove vive**: `src/kernel/openings.ts`, `src/kernel/complexpasses.ts` (la muratura e le finestre per funzione), `tools/bricks/aperture.ts`, `universe/models/opening-*.xml`, `lab/scripts/catena-aperture.ts`
+- **Dove vive**: `src/kernel/openings.ts`, `src/kernel/complexpasses.ts` (la muratura e le finestre per funzione), `tools/bricks/aperture.ts`, `universe/models/` (`opening-<ambientazione>-<tipo>.xml`), `lab/scripts/catena-aperture.ts`
 - **Da non usare**: «porta» per il modello (la porta è il vano della planimetria, `PlanDoor`), «serramento», «infisso»
 - **Fermo**: la classe `opening` e i valori dei tag (`OPENING_TYPES`, `OPENING_LIGHTS`, `OPENING_HOWS`, `OPENING_STUFF`), su disco in `models/index.json`.
 

@@ -45,7 +45,7 @@ export const CLASSES: AssetClass[] = [
   { id: 'structure', taglia: 'large', name: 'struttura grande', tiles: [5, 5, 4], minHeight: 0.5, hint: 'house with a courtyard, mill, tower, temple: a single model over several tiles, that one enters' },
   // The leaf of a door of the complexes (T725, ADR-0392): shut, filling its box across (x the opening's width, y its thickness, z its height);
   // the kernel brings it to every opening and turns it open. L the leaf (the building's colour), G glass, F its frame, K brass, R iron.
-  { id: 'opening', taglia: 'medium', name: 'porta, portone o serranda', tiles: [1, 0.2, 2], minHeight: 0.9, hint: 'the leaf of a door, shut, filling its box: x the width of the opening, y its thickness (one or two voxels), z its height; L the leaf, G glass, F its frame and its edges, K brass, R iron; the kernel opens it' },
+  { id: 'opening', taglia: 'medium', name: 'anta di una porta', tiles: [1, 0.2, 2], minHeight: 0.9, hint: 'a shut leaf filling its box' },
   { id: 'vessel', taglia: 'large', name: 'nave o barca', tiles: [2.5, 6, 4], minHeight: 0.3, hint: 'boat, ship, raft: the bow toward the front (large y), a hull under its waterline and a deck one walks on (see «Vessels»)' },
 ];
 
