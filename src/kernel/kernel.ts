@@ -29,7 +29,7 @@ import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type Sheet
 import { TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderPlaces, netTypes, type Border, type NetDensity, type NetSource, type NetType } from './worldnet';
 import { lotFronts, placeSeat, seatGround, type SeatCodes, type SeatGround } from './netseat';
 import { NETS_MARK, SignedNets, adopt, readPlanNets, signOf, type PlanNets } from './netsign';
-import { DISTRICT_SALTS, DISTRICT_SHARES, blockCell, blockDrawn, drawnRole, gridOf, type PlaceRole } from './district';
+import { DISTRICT_SALTS, DISTRICT_SHARES, blockCell, blockDrawn, drawnRole, gridOf, readGrid, type PlaceRole } from './district';
 import { HydroSheets } from './hydroworld';
 import { courseRelief, DEEP_WATER, DELTA, DRY, isWater, LAKE, LAND, leveeOf, NO_LEVEL, placeCourse, SPRING, type PlaceCourse } from './course';
 import { crossingCodes, footbridgeTerrain, FORD_DEPTH, fordTerrain, isCrossingTerrain, placeCrossings } from './crossings';
@@ -5037,7 +5037,7 @@ export class Kernel {
     // A place the district made a square or a park (T730) has no building.
     if (readPlanNets(plan.nets)?.role) return;
     const seed = this.config.seed;
-    const drawn = complexDrawn(seed, ch.cx, ch.cy, Kernel.COMPLEX_CHANCE, Kernel.COMPLEX_BLOCKS);
+    const drawn = complexDrawn(seed, ch.cx, ch.cy, this.complexShare(ch, plan), Kernel.COMPLEX_BLOCKS);
     if (!drawn) return;
     const first = (m: MassingSpec | undefined, quarter?: QuarterSpec) => {
       if (m) plan.structures = [{ concept: m.concept, complex: m.name, ...(quarter ? { quarter: quarter.name } : {}), seed: complexSeed(seed, ch.cx, ch.cy) }, ...(plan.structures ?? []).map(readStructure)];
@@ -5061,6 +5061,20 @@ export class Kernel {
     if (!mod) return;
     // In a world with nets (T730) a block of more places is the district's (`districtBlock`), never one place's draw.
     first((drawn.block && !plan.nets ? massingFor(mod, 'block', drawn.pick, quarter) : undefined) ?? massingFor(mod, 'lot', drawn.pick, quarter), quarter);
+  }
+
+  /**
+   * How often a new place with houses is a complex (T592: `COMPLEX_CHANCE`). In a town with a grid of streets (T730, ADR-0392) the
+   * district says it: every block of houses is one where the quarter of its region says a street on every border (a quarter of
+   * complexes: they fit the block the streets leave), and so is a block of houses whose environment lays no building there (a block of
+   * a town is never empty in a world that weaves complexes). Elsewhere, and in a world without nets, as before.
+   */
+  private complexShare(ch: Chunk, plan: ChunkPlan): number {
+    if (!plan.nets || !settles(this.content.layouts[plan.layout])) return Kernel.COMPLEX_CHANCE;
+    const density = this.districtAt(ch.cx, ch.cy);
+    if (density === 'none') return Kernel.COMPLEX_CHANCE;
+    if (density === 'every' && readGrid(this.quarterFor(ch)?.grid) === 'every') return 1;
+    return this.layoutOf(ch, plan, this.pathCode(), true).result.lots.length ? Kernel.COMPLEX_CHANCE : 1;
   }
 
   /**
@@ -5535,7 +5549,7 @@ export class Kernel {
    * of the master and in the same region of the atlas as `ch` (one environment for all), and the lot mostly on land (a quarter of water at
    * most, the sea included).
    */
-  private blockFree(b: BlockMark, ch: Chunk): boolean {
+  private blockFree(b: BlockMark, ch: Chunk, plan?: ChunkPlan): boolean {
     const S = this.config.chunkSize;
     const atlas = this.atlasNow();
     const regionOf = (cx: number, cy: number) => regionAt(atlas, cx, cy)?.id;
@@ -5554,7 +5568,10 @@ export class Kernel {
       const draft = there?.draft ?? this.genDraft(cx, cy);
       // No lot over the waters of the hydrography (T702): a river is never cut by a building, nor a lake built over.
       const course = this.courseOf(cx, cy);
+      // The tiles of the edge of the lot a seat of the nets holds (T730) are the street's: a river under its bridge is not under the lot.
+      const held = key === ch.key && plan ? this.seatOf(ch, plan)?.held : undefined;
       for (const i of reservedCells(b, S, cx, cy)) {
+        if (held?.has(i)) continue;
         tiles++;
         if (this.palette[draft[i]]?.layer === 'liquid') wet++;
         // No lot over the void (T445): nothing stands on it.
@@ -5627,11 +5644,11 @@ export class Kernel {
       const shape = complexShapeFor(groundTiles(m.ground), m.ground, S);
       if (!shape) continue;
       for (const b of blocksAround(ch.cx, ch.cy, shape)) {
-        if (reservedCells(b, S, ch.cx, ch.cy).size === S * S || !this.blockFree(b, ch)) continue;
+        if (reservedCells(b, S, ch.cx, ch.cy).size === S * S || !this.blockFree(b, ch, plan)) continue;
         const others = blockPlaces(b).filter(([cx, cy]) => cx !== ch.cx || cy !== ch.cy);
         const saved = await Promise.all(others.map(([cx, cy]) => this.chunkStore.load(this.recordKey({ cx, cy, key: this.chunkKey(cx, cy) } as Chunk)).catch(() => undefined)));
         // Checked again after the wait: another place may have been taken meanwhile.
-        if (saved.some(Boolean) || !this.alive(ch) || !this.blockFree(b, ch)) continue;
+        if (saved.some(Boolean) || !this.alive(ch) || !this.blockFree(b, ch, plan)) continue;
         // Beside the seats of the nets (T730) the lot lies at their level.
         const level = this.lotLevelBySeats(b, new Map([[ch.key, plan]]));
         const open = this.lotOpenBySeats(b, new Map([[ch.key, plan]]));
@@ -5753,7 +5770,11 @@ export class Kernel {
       for (const [px, py] of places) {
         const draft = this.genDraft(px, py);
         const course = this.courseOf(px, py);
+        // The tiles of the edge of the lot a seat holds are the street's (a river under its bridge is not under the lot).
+        const sign = this.signNets(px, py);
+        const held = sign ? this.seatOf({ cx: px, cy: py, draft }, { nets: { v: NETS_MARK, ...sign } })?.held : undefined;
         for (const i of reservedCells(mark, S, px, py)) {
+          if (held?.has(i)) continue;
           tiles++;
           if (this.palette[draft[i]]?.layer === 'liquid') wet++;
           if (isVoid(this.palette[draft[i]]) || (course && course.kind[i] !== LAND)) return undefined;
