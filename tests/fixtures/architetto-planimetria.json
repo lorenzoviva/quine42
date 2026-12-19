@@ -1,0 +1,228 @@
+[
+ {
+  "setting": "aurora",
+  "typology": "graticcio-bianco",
+  "model": "claude-opus-5-5",
+  "answer": {
+   "unit": {
+    "name": "casa-tessitore",
+    "concept": "casa del tessitore",
+    "kind": "dwelling",
+    "program": "<sequence values=\"AUEOSXNWVeKLDdbCP\" symmetry=\"(xy)\"><union symbol=\"~\" values=\"AOSXN\"/><union symbol=\"?\" values=\"UEVeWKLDdbCP\"/><one steps=\"1\" in=\"*~*/~U?/*~*\" out=\"***/*W*/***\"/><all><rule in=\"WU\" out=\"WV\"/><rule in=\"WE\" out=\"We\"/><rule in=\"VU\" out=\"VV\"/><rule in=\"VE\" out=\"Ve\"/><rule in=\"eU\" out=\"eV\"/></all><one steps=\"1\" in=\"UU/U?\" out=\"W*/**\"/><all><rule in=\"WU\" out=\"WV\"/><rule in=\"WE\" out=\"We\"/><rule in=\"VU\" out=\"VV\"/><rule in=\"VE\" out=\"Ve\"/><rule in=\"eU\" out=\"eV\"/></all><all in=\"U\" out=\"V\"/><all in=\"E\" out=\"e\"/><one steps=\"1\" in=\"eV\" out=\"PK\"/><all in=\"e\" out=\"P\"/><one steps=\"1\"><rule in=\"VO\" out=\"D*\"/><rule in=\"V\" out=\"D\"/></one><one steps=\"1\" in=\"DV\" out=\"DD\"/><one steps=\"1\" in=\"PV\" out=\"PL\"/><one steps=\"1\" in=\"*X*/XV?/*X*\" out=\"***/*C*/***\"/><all in=\"VV\" out=\"dd\"/><all in=\"V\" out=\"D\"/></sequence>",
+    "rooms": [
+     {
+      "letter": "P",
+      "use": "shop"
+     },
+     {
+      "letter": "K",
+      "use": "kitchen"
+     },
+     {
+      "letter": "L",
+      "use": "living"
+     },
+     {
+      "letter": "W",
+      "use": "bathroom"
+     },
+     {
+      "letter": "D",
+      "use": "bedroom"
+     },
+     {
+      "letter": "d",
+      "use": "bedroom"
+     },
+     {
+      "letter": "C",
+      "use": "storeroom"
+     }
+    ],
+    "needs": [
+     {
+      "use": "shop",
+      "rooms": 1
+     },
+     {
+      "use": "kitchen",
+      "rooms": 1
+     },
+     {
+      "use": "bathroom",
+      "rooms": 1
+     },
+     {
+      "use": "bedroom",
+      "rooms": 1
+     }
+    ],
+    "baysMin": 4
+   },
+   "storey": {
+    "name": "piani-tessitore",
+    "concept": "i piani della casa del tessitore",
+    "like": "casa",
+    "units": [
+     {
+      "letter": "c",
+      "unit": "new"
+     }
+    ]
+   },
+   "ground": "new",
+   "upper": "casa"
+  }
+ },
+ {
+  "setting": "steampunk",
+  "typology": "casa-mattoni",
+  "model": "claude-opus-5-5",
+  "answer": {
+   "unit": {
+    "name": "laboratorio-orologiaio",
+    "concept": "il laboratorio dell'orologiaio, col banco e la stanza degli ingranaggi",
+    "kind": "shop",
+    "program": "<sequence values=\"AUEOSXNPM\" symmetry=\"(xy)\"><union symbol=\"~\" values=\"AOSXN\"/><union symbol=\"?\" values=\"UEPM\"/><all in=\"E\" out=\"P\"/><one steps=\"1\" in=\"*~*/~U?/*~*\" out=\"***/*M*/***\"/><all in=\"PU\" out=\"*P\"/><all in=\"MU\" out=\"*M\"/><all in=\"U\" out=\"P\"/><all in=\"E\" out=\"P\"/></sequence>",
+    "rooms": [
+     {
+      "letter": "P",
+      "use": "shop"
+     },
+     {
+      "letter": "M",
+      "use": "storeroom"
+     }
+    ],
+    "needs": [
+     {
+      "use": "shop",
+      "rooms": 1
+     }
+    ],
+    "baysMin": 1
+   },
+   "storey": {
+    "name": "terra-orologiaio",
+    "concept": "il pian terreno col laboratorio dell'orologiaio",
+    "like": "terra-officina",
+    "units": [
+     {
+      "letter": "h",
+      "unit": "androne"
+     },
+     {
+      "letter": "s",
+      "unit": "new"
+     },
+     {
+      "letter": "r",
+      "unit": "new"
+     },
+     {
+      "letter": "p",
+      "unit": "new"
+     },
+     {
+      "letter": "x",
+      "unit": "casa"
+     }
+    ]
+   },
+   "ground": "new",
+   "upper": "casa"
+  }
+ },
+ {
+  "setting": "neapolis",
+  "typology": "palazzina-rosa",
+  "model": "claude-opus-5-5",
+  "answer": {
+   "unit": {
+    "name": "studio-medico",
+    "concept": "studio medico",
+    "kind": "dwelling",
+    "program": "<sequence values=\"AUEOSXNWVePKDLd\" symmetry=\"(xy)\"><union symbol=\"~\" values=\"AOSXN\"/><union symbol=\"?\" values=\"UEVeWPKDLd\"/><one steps=\"1\" in=\"*~*/~U?/*~*\" out=\"***/*W*/***\"/><all><rule in=\"WU\" out=\"WV\"/><rule in=\"WE\" out=\"We\"/><rule in=\"VU\" out=\"VV\"/><rule in=\"VE\" out=\"Ve\"/><rule in=\"eU\" out=\"eV\"/></all><one steps=\"1\" in=\"UU/U?\" out=\"W*/**\"/><all><rule in=\"WU\" out=\"WV\"/><rule in=\"WE\" out=\"We\"/><rule in=\"VU\" out=\"VV\"/><rule in=\"VE\" out=\"Ve\"/><rule in=\"eU\" out=\"eV\"/></all><all in=\"U\" out=\"V\"/><all in=\"E\" out=\"P\"/><all in=\"e\" out=\"P\"/><one steps=\"1\" in=\"V\" out=\"K\"/><one steps=\"1\"><rule in=\"VO\" out=\"D*\"/><rule in=\"V\" out=\"D\"/></one><one steps=\"1\" in=\"PV\" out=\"PL\"/><all in=\"DV\" out=\"Dd\"/><all in=\"V\" out=\"D\"/></sequence>",
+    "rooms": [
+     {
+      "letter": "W",
+      "use": "bathroom"
+     },
+     {
+      "letter": "P",
+      "use": "shop"
+     },
+     {
+      "letter": "K",
+      "use": "kitchen"
+     },
+     {
+      "letter": "D",
+      "use": "bedroom"
+     },
+     {
+      "letter": "d",
+      "use": "bedroom"
+     },
+     {
+      "letter": "L",
+      "use": "living"
+     }
+    ],
+    "needs": [
+     {
+      "use": "shop",
+      "rooms": 1
+     },
+     {
+      "use": "kitchen",
+      "rooms": 1
+     },
+     {
+      "use": "bathroom",
+      "rooms": 1
+     },
+     {
+      "use": "bedroom",
+      "rooms": 1
+     }
+    ],
+    "baysMin": 4
+   },
+   "storey": {
+    "name": "piano-studi",
+    "concept": "il piano degli studi medici",
+    "like": "piano-appartamenti",
+    "units": [
+     {
+      "letter": "a",
+      "unit": "new"
+     },
+     {
+      "letter": "b",
+      "unit": "new"
+     },
+     {
+      "letter": "c",
+      "unit": "new"
+     },
+     {
+      "letter": "d",
+      "unit": "new"
+     },
+     {
+      "letter": "f",
+      "unit": "new"
+     },
+     {
+      "letter": "x",
+      "unit": "appartamento"
+     }
+    ]
+   },
+   "ground": "terra-palazzo",
+   "upper": "new",
+   "top": "piano-appartamenti"
+  }
+ }
+]
