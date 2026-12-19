@@ -9394,3 +9394,13 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: commit di merge su `task/T759`; suite e typecheck verdi.
 - Dipende da: —
 - Esito: merge di `task/T728` su `task/T759` (`31be8a58`): conflitti in `complex.ts`, `strutture-modulari.md` e `aperture.test.ts` risolti tenendo le due modifiche (zone di T727 e balconi di T728 nei dati della planimetria, costruita col piano dei balconi e con la libreria); kernel 0.14.17 (`version.ts`, `package.json`, `universe.json`), `COMPLEX_VERSION` 17 col suo commento e il test; ADR-0395 col kernel e la versione nuovi; `AGENTS.md` con l'indice fino a 0395 ed entro i 60 KB; suite 471/471 (5693 test, 1 saltato) e typecheck verdi coi turni; nessuna nuova prova nel browser dopo il merge (non richiesta); sicurezza: nessuna superficie nuova.
+
+### T760 · Integrare T730: i conflitti dopo T725-T728 — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 1
+- Step: —
+- Contesto: `integra T730` (C8 della catena delle scale: la sede delle reti nei luoghi nuovi, il distretto, i fronti; `fatto`, browser verificato in due schede su `neapolis`; `traccia T730`, `dossier T730`) si ferma su conflitti in `AGENTS.md`, `package.json`, `src/kernel/forms.ts`, `src/kernel/version.ts`, `universe/universe.json`. Lo script ha già rinumerato l'ADR di T730 a **0396** su `task/T730` (`ac851093`); T730 dichiarava il kernel 0.14.14, ma nel base ci sono già 0.14.14-0.14.17 (`T725`-`T728`, ADR-0392-0395).
+- Cosa fare: nel proprio worktree `git merge task/T730`; risolvere tenendo entrambe le modifiche (due aggiunte nello stesso punto restano entrambe; in `forms.ts` le aggiunte di T730 accanto a quelle di T725-T728, con le versioni/semi delle forme che salgono se entrambi le avevano alzate); `KERNEL_VERSION`, `package.json` e `universe.json → kernel` a **0.14.18**; in ADR-0396 e nei documenti di T730 (`reti-del-mondo.md` e gli altri dettagli, glossario, indici, `AGENTS.md`) il numero 0396 (non 0392, che è di `T725`) e il kernel 0.14.18; `AGENTS.md` sotto il tetto di 60 KB e le righe dentro i limiti di `tests/documenti.test.ts` (accorciare, non alzare il tetto). Controllare che le migrazioni o le letture di `world/nets.json` e della firma `nets` del piano non si scontrino con quelle di 0.14.14-0.14.17.
+- Test: suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`), in particolare i 3 file di test nuovi di T730, i test delle reti del mondo, dei complessi, delle aperture e delle porte, e `tests/documenti.test.ts`.
+- Browser: no.
+- Quando è fatto: commit di merge su `task/T760`; suite e typecheck verdi.
+- Dipende da: —
