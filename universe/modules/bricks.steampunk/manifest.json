@@ -2181,7 +2181,8 @@
     },
     "buildings": {
       "min": 2
-    }
+    },
+    "attic": 0.25
   },
   "quarters": [
     {

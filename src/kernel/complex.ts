@@ -46,6 +46,7 @@ import { PIECE_MARK, pieceCode, type UnderPiece } from './undernet';
 import { drain, type Steps } from './steps';
 import { mendWays, planErrors, planLibrary, planOf, planZones, type ZoneKind, type ComplexPlan, type DoorType, type PlanLibrary, type PlanUse, type StoreyPlanSpec, type TypologyPlan, type UnitKind, type UnitTypeSpec } from './complexplan';
 import { dressPlan, planKit } from './planfabric';
+import { balconyClear, balconyDoors, balconyFloor, balconyPlaces, layBalconies, type BalconyPlace } from './balconies';
 import { dressOpenings, type OpeningPiece, type OpeningRecord, type OpeningsRun } from './openings';
 import type { LeafSides } from './doors';
 import { UNDER_BASE, UNDER_LAYERS, underCodes, askWithin, exitOpen, fedFloors, joinUnder, ownExits, underNetsOf, preparedUnder, programLetters, readUnder, stackUnder, underCut, underInfo, underMasks, undoJoints, type UnderAsk, type UnderInfo, type UnderMassing } from './complexunder';
@@ -143,6 +144,12 @@ export interface MassingPremises {
    * writes take theirs from it (`structureStoreys`, massing.ts). Absent, the buildings keep the storeys their massing gives.
    */
   storeyShares?: StoreyShares;
+  /**
+   * The share of the buildings whose top storey is set back (T728, C6 of docs/design/catena-delle-scale.md § 4.8; D7 B of T680): the
+   * attic, the last storey smaller than the one under it, with the home's terrace before it on the side of the street. A share 0-1, read
+   * by the kernel after the storeys (`setBackAttics` in `runMassing`): it never changes how many storeys a building has. Absent, none.
+   */
+  attic?: number;
 }
 
 /** The weights of the buildings by their storeys (T689): the storeys as a whole number «1»-«12», the weight 0-1. */
@@ -215,6 +222,16 @@ export function storeySharesFor(mod: Pick<ComplexModule, 'premises'>, m: Pick<Ma
   return normalShares(raw);
 }
 
+/**
+ * The share of the attics a massing of a module keeps (T728): its own, else the module's; a landmark only its own, a station none (as
+ * `storeySharesFor`). Undefined where none is said or it is 0.
+ */
+export function atticFor(mod: Pick<ComplexModule, 'premises'>, m: Pick<MassingSpec, 'premises' | 'landmark' | 'body'>): number | undefined {
+  if (m.body) return undefined;
+  const raw = m.premises?.attic ?? (m.landmark === true ? undefined : mod.premises?.attic);
+  return typeof raw === 'number' && Number.isFinite(raw) && raw > 0 && raw <= 1 ? raw : undefined;
+}
+
 /** Shares as weights summing to 1 by whole storeys, undefined if they do not hold (`storeySharesErrors`). */
 export function normalShares(raw: unknown): Record<number, number> | undefined {
   if (raw === undefined || storeySharesErrors(raw).length) return undefined;
@@ -242,9 +259,13 @@ export function premisesErrors(raw: unknown, at = 'premises'): string[] {
       out.push(...storeySharesErrors(v, `${at}.storeyShares`));
       continue;
     }
+    if (k === 'attic') {
+      if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 1) out.push(`${at}.attic: la quota degli edifici con l'attico, un numero da 0 a 1`);
+      continue;
+    }
     const r = PREMISE_RANGE[k as (typeof PREMISE_KEYS)[number]];
     if (!r) {
-      out.push(`${at}: ${k} non è una premessa (${PREMISE_KEYS.join(', ')}, storeyShares)`);
+      out.push(`${at}: ${k} non è una premessa (${PREMISE_KEYS.join(', ')}, storeyShares, attic)`);
       continue;
     }
     if (!isObj(v) || Object.keys(v).some((x) => x !== 'min' && x !== 'max') || (v.min === undefined && v.max === undefined)) {
@@ -900,7 +921,7 @@ export function quarterTypologies(mod: Pick<ComplexModule, 'typologies'>, m: Pic
  * Runs a massing at a seed (the engine, its program from the module): its letters and its buildings, the typology each drew; with a quarter
  * (T595) every building as one sees it is its own, with the typology the quarter draws for it (`quarterTypologies`). Throws why not.
  */
-export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed: number, deadline = 10_000, quarter?: Pick<QuarterSpec, 'typologies'>): { massing: ComplexMassing; buildings: ComplexBuilding[]; ms: number; small: SmallRun } {
+export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed: number, deadline = 10_000, quarter?: Pick<QuarterSpec, 'typologies'>): { massing: ComplexMassing; buildings: ComplexBuilding[]; ms: number; small: SmallRun; attics: number } {
   const t0 = performance.now();
   const grid = preparedGround(m.ground, m.layers);
   const semantics: Semantics = m.flow === 'ours' ? 'ours' : 'mj';
@@ -930,6 +951,10 @@ export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed
   // The universe's storeys (T689, ADR-0365): every building drawn from the shares of the premises, the taller lowered.
   const shares = storeySharesFor(mod, m);
   if (shares) storeysByShares(grid, Z, shares, seed, ownStoreys(mod, m, xml));
+  // The attics (T728): the top storey of a share of the buildings set back from the street, its terrace before it; after the storeys, which
+  // they never change.
+  const attic = atticFor(mod, m);
+  const attics = attic ? setBackAttics(grid, Z, attic, seed) : 0;
   // The layer of the buildings: a symbol a building, its typology the k of `#100 + 4k + h`.
   let bmap = new Int32Array(X * Y).fill(-1);
   const bySymbol = new Map<string, ComplexBuilding>();
@@ -970,7 +995,7 @@ export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed
   if (small.annexes.length) ({ buildings, bmap } = withAnnexes(buildings, small.annexes, X, Y));
   const map = bmap;
   const massing: ComplexMassing = { X, Y, Z, letter: letterAt, building: (x, y) => (x < 0 || y < 0 || x >= X || y >= Y ? -1 : map[x + y * X]) };
-  return { massing, buildings, ms: performance.now() - t0, small };
+  return { massing, buildings, ms: performance.now() - t0, small, attics };
 }
 
 /**
@@ -1036,7 +1061,7 @@ export function ownStoreys(mod: ComplexModule, m: MassingSpec, xml: string): Rec
   const known = ownStoreysCache.get(key);
   if (known) return known;
   const bare: ComplexModule = { ...mod, premises: undefined };
-  const own: MassingSpec = { ...m, premises: m.premises ? { ...m.premises, storeyShares: undefined } : undefined };
+  const own: MassingSpec = { ...m, premises: m.premises ? { ...m.premises, storeyShares: undefined, attic: undefined } : undefined };
   const count: Record<number, number> = {};
   let all = 0;
   for (const seed of SHARE_SEEDS) {
@@ -1175,6 +1200,142 @@ export function storeysByShares(grid: Grid3, Z: number, shares: Readonly<Record<
     }
   }
   return lowered;
+}
+
+// ---------------------------------------------------------------- the attics (T728, C6)
+
+/**
+ * What an attic keeps (T728): the storeys a building has at least (the attic over a whole storey), the room bays its storey keeps in every
+ * part of it (a home: a kitchen, a bathroom and a bedroom, a bay each).
+ */
+export const ATTIC = { storeys: 2, rooms: 3 } as const;
+
+/** The letters of a landing of a stair core and of its flights on a storey or at its top. */
+const LANDING = new Set([...'kj']);
+const FLIGHTS = new Set([...'KJ']);
+
+/**
+ * The attics of a massing just run (T728, C6 of docs/design/catena-delle-scale.md § 4.8; the author's D7 B of T680), on its grid, after the
+ * universe's storeys: every building as one sees it of `ATTIC.storeys` or more, whose storeys stand one on the other from the ground, draws
+ * from the share (from the seed and its first column, never the clock) whether its top storey is an attic. Then the rooms of its top storey
+ * that give onto the street on one side (the side with most of them: else a yard, a garden) become a terrace `R`, the air over them: the
+ * home of the top storey has the terrace before it, and the plan gives it its door (the French window of the pool, `terrace`). Never the
+ * room before a landing of the stair, one beside an outdoor stair, a bridge or the turret; and only where what stays of the top storey is in
+ * parts of `ATTIC.rooms` room bays at least, each beside a landing on a side away from its flights (so its door from the stair is there,
+ * and `mendWays` lowers nothing). How many storeys a building has never changes: the storeys' shares stay as they were drawn. How many attics.
+ */
+export function setBackAttics(grid: Grid3, Z: number, share: number, seed: number): number {
+  const { X, Y } = grid;
+  const plane = X * Y;
+  const name = (x: number, y: number, z: number) => {
+    if (x < 0 || y < 0 || z < 0 || x >= X || y >= Y || z > Z) return 'A';
+    const ch = symbolName(grid.alphabet[grid.cells[x + y * X + z * plane]]);
+    return ch === '.' ? 'A' : ch;
+  };
+  const terrace = grid.alphabet.indexOf('R');
+  const air = grid.alphabet.indexOf('A') >= 0 ? grid.alphabet.indexOf('A') : grid.alphabet.indexOf('.');
+  if (terrace < 0 || air < 0 || share <= 0) return 0;
+  const bySymbol = new Map<string, Array<{ x: number; y: number }>>();
+  for (let y = 0; y < Y; y++)
+    for (let x = 0; x < X; x++) {
+      const sym = name(x, y, Z);
+      if (!sym.startsWith('#') || Number(sym.slice(1)) < FIRST_BUILDING_SYMBOL) continue;
+      let list = bySymbol.get(sym);
+      if (!list) bySymbol.set(sym, (list = []));
+      list.push({ x, y });
+    }
+  const D4 = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
+  let made = 0;
+  for (const columns of bySymbol.values())
+    for (const part of apartColumns(columns)) {
+      const own = new Set(part.map((c) => c.x + c.y * X));
+      const height = new Map<number, number>();
+      let tall = 0, even = true;
+      for (const c of part) {
+        let n = 0;
+        while (n < Z && STOREY_LETTERS.has(name(c.x, c.y, n))) n++;
+        for (let z = n; z < Z; z++) if (STOREY_LETTERS.has(name(c.x, c.y, z))) even = false;
+        height.set(c.x + c.y * X, n);
+        tall = Math.max(tall, n);
+      }
+      if (!even || tall < ATTIC.storeys) continue;
+      const first = part.reduce((a, c) => (c.y < a.y || (c.y === a.y && c.x < a.x) ? c : a));
+      if (hash32(seed, 7281, first.x, first.y) / 2 ** 32 >= share) continue;
+      const t = tall - 1;
+      const top = part.filter((c) => height.get(c.x + c.y * X) === tall);
+      const rooms = top.filter((c) => name(c.x, c.y, t) === 'B' && 'RF'.includes(name(c.x, c.y, t + 1)));
+      // The landings of the top storey and the bay before each (in the line of the core, away from its flights): that room stays.
+      const landings: Array<{ x: number; y: number; flights: number }> = [];
+      const kept = new Set<number>();
+      for (const c of top) {
+        if (!LANDING.has(name(c.x, c.y, t))) continue;
+        const f = D4.findIndex(([dx, dy]) => own.has(c.x + dx + (c.y + dy) * X) && FLIGHTS.has(name(c.x + dx, c.y + dy, t)));
+        landings.push({ x: c.x, y: c.y, flights: f });
+        if (f >= 0) kept.add(c.x - D4[f][0] + (c.y - D4[f][1]) * X);
+      }
+      if (!landings.length) continue;
+      // What a room may not leave: an outdoor stair, a bridge or the turret beside it, at its storey or over it.
+      const tied = (c: { x: number; y: number }) => D4.some(([dx, dy]) => [t, t + 1].some((z) => 'zZNTV'.includes(name(c.x + dx, c.y + dy, z))));
+      // The side it is set back from: the one with most rooms onto the street (twice), else onto a yard or a garden, the air over it.
+      const facing = (c: { x: number; y: number }, d: number): number => {
+        const nx = c.x + D4[d][0], ny = c.y + D4[d][1];
+        if (own.has(nx + ny * X) || name(nx, ny, t) !== 'A') return 0;
+        for (let z = 1; z < t; z++) if (name(nx, ny, z) !== 'A') return 0;
+        const g = name(nx, ny, 0);
+        return g === 'S' ? 2 : g === 'Y' || g === 'G' ? 1 : 0;
+      };
+      let side = -1, best = 0;
+      for (let d = 0; d < 4; d++) {
+        const score = rooms.reduce((n, c) => n + facing(c, d), 0);
+        if (score > best) (best = score), (side = d);
+      }
+      if (side < 0) continue;
+      // What stays of the top storey must hold: parts of rooms beside a landing, away from its flights, of a home's bays at least.
+      const holds = (back: ReadonlySet<number>): boolean => {
+        const stays = rooms.filter((c) => !back.has(c.x + c.y * X));
+        if (stays.length < ATTIC.rooms) return false;
+        const left = new Set(stays.map((c) => c.x + c.y * X));
+        const seen = new Set<number>();
+        for (const c of stays) {
+          const k0 = c.x + c.y * X;
+          if (seen.has(k0)) continue;
+          const group: number[] = [k0];
+          seen.add(k0);
+          for (let i = 0; i < group.length; i++) {
+            const gx = group[i] % X, gy = Math.floor(group[i] / X);
+            for (const [dx, dy] of D4) {
+              const k = gx + dx + (gy + dy) * X;
+              if (left.has(k) && !seen.has(k)) seen.add(k), group.push(k);
+            }
+          }
+          const reached = group.some((k) =>
+            landings.some((l) => {
+              const dx = (k % X) - l.x, dy = Math.floor(k / X) - l.y;
+              if (Math.abs(dx) + Math.abs(dy) !== 1) return false;
+              return l.flights < 0 || D4[l.flights][0] !== dx || D4[l.flights][1] !== dy;
+            }),
+          );
+          if (group.length < ATTIC.rooms || !reached) return false;
+        }
+        return true;
+      };
+      // The rooms onto that side, the ends of the front first (the fewest rooms beside them), set back one by one while what stays holds.
+      const around = (c: { x: number; y: number }) => D4.filter(([dx, dy]) => rooms.some((r) => r.x === c.x + dx && r.y === c.y + dy)).length;
+      const front = rooms.filter((c) => facing(c, side) > 0 && !kept.has(c.x + c.y * X) && !tied(c)).sort((a, b) => around(a) - around(b) || a.y - b.y || a.x - b.x);
+      const back = new Set<number>();
+      for (const c of front) {
+        back.add(c.x + c.y * X);
+        if (!holds(back)) back.delete(c.x + c.y * X);
+      }
+      if (!back.size) continue;
+      for (const k of back) {
+        const x = k % X, y = Math.floor(k / X);
+        grid.cells[x + y * X + t * plane] = terrace;
+        for (let z = t + 1; z < Z; z++) grid.cells[x + y * X + z * plane] = air;
+      }
+      made++;
+    }
+  return made;
 }
 
 // ---------------------------------------------------------------- the buildings too small to live in (T721, TM5)
@@ -1773,8 +1934,10 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
 // functions on the sheet of the facades (no window on a garage or a storeroom, the small one of a bathroom, the shop window); 15 since T726: the
 // leaves leave the grid of the form, which carries them apart in both their states (`FormResult.doors`, doors.ts), and the furnishing keeps
 // free what a leaf sweeps between them (`OpeningRecord.arc`); 16 since T727: the record's rooms with every function of the plan (the hall, the
-// garage, the fitting rooms, the vending machines) and the plan's zones (`PlanInfo.zones`); the voxels as before.
-export const COMPLEX_VERSION = 16;
+// garage, the fitting rooms, the vending machines) and the plan's zones (`PlanInfo.zones`); the voxels as before; 17 since T728: the attics
+// (`setBackAttics`, the top storey set back with the home's terrace), the walkable balconies (balconies.ts: the door, the slab, the railing,
+// laid after the facades), a terrace's door from the first room of a home beside it that is no bathroom.
+export const COMPLEX_VERSION = 17;
 
 /** The rooms of an annex (T721): storerooms, on the ground and above. */
 export const ANNEX_ROOMS = { ground: ['storeroom'], upper: ['storeroom'] } as const satisfies { ground: readonly RoomUse[]; upper: readonly RoomUse[] };
@@ -1813,6 +1976,11 @@ export interface ComplexProof {
    * (T697, V1 of docs/design/reti-su-piu-blocchi.md): a lane that a cart closes, a yard with no way in.
    */
   openOut?: string[];
+  /**
+   * The walkable balconies (T728) the wanderer's body does not stand on from inside its home: a door that does not open on its slab, a
+   * railing that closes it. Laid ones only, on a complex woven on its plan.
+   */
+  balconiesOut?: string[];
   /**
    * The underground (T612), where the complex has one: the bays a body stands in that the walk reached from the street, those it did not, and
    * whether the world's cellar rule holds (every floor under the ground reached from the ground storey: without it nobody goes down).
@@ -1903,6 +2071,8 @@ export interface PlanInfo {
    * bay of its room against a wall (`d`), where the furnishing puts the pieces that say that place.
    */
   zones?: Array<{ room: number; zone: ZoneKind; bay: BayAt; d: number }>;
+  /** The walkable balconies (T728): the room's bay and its side (their doors are among `doors`, `terrace`), the building, the home. */
+  balconies?: Array<{ at: BayAt; d: number; building: number; unit: number }>;
   /** How many storeys and units a program of the library laid out, how many the kernel's rule. */
   made: { storeys: { program: number; rule: number }; units: { program: number; rule: number } };
   /** What the massing left with no way in and the kernel mended (`mendWays`): bays lowered to a roof, columns given to the building beside. */
@@ -1974,7 +2144,7 @@ export interface ComplexResult {
  * street: the world's cellar rule (`groundOfForm` with the base: every floor under the ground reached from the ground storey) and every bay of
  * the underground a body stands in reached by the body.
  */
-export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, grid: Grid3, palette: Record<string, PaletteEntry>, storey: number, under?: { fabric: Fabric; base: number; fed?: Array<[number, number, number]>; mouths?: ReadonlySet<number> }, everyStorey = false): ComplexProof {
+export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, grid: Grid3, palette: Record<string, PaletteEntry>, storey: number, under?: { fabric: Fabric; base: number; fed?: Array<[number, number, number]>; mouths?: ReadonlySet<number> }, everyStorey = false, balconies?: readonly BalconyPlace[]): ComplexProof {
   const t0 = performance.now();
   const g = { X: grid.X, Y: grid.Y, Z: grid.Z, cells: grid.cells, alphabet: grid.alphabet };
   const base = under?.base ?? 0;
@@ -2036,7 +2206,14 @@ export function proveComplex(f: Fabric, m: ComplexMassing, reached: Uint8Array, 
       const p = f.set.patterns[f.at[i]];
       if (p.brick.family === 'room' && walkable(p) && m.building(i % X, Math.floor(i / X) % Y) >= 0 && feetAt[i] < BODY * BODY) personOut.push(`${i % X},${Math.floor(i / X) % Y},${Math.floor(i / (X * Y))} ${p.brick.name}`);
     }
-  const above = everyStorey ? { storeysOut, personOut } : {};
+  // The walkable balconies (T728): the wanderer's feet on the slab inside its railing, at the floor of its storey.
+  const balconiesOut: string[] = [];
+  for (const p of balconies ?? []) {
+    const fl = balconyFloor(p, storey, base);
+    const on = walked.celle.some((c) => c.x >= fl.x0 && c.x <= fl.x1 && c.y >= fl.y0 && c.y <= fl.y1 && c.z >= fl.z - 3 && c.z <= fl.z + (storey >> 1));
+    if (!on) balconiesOut.push(`${p.at.join(',')} ${p.d}`);
+  }
+  const above = { ...(everyStorey ? { storeysOut, personOut } : {}), ...(balconies?.length ? { balconiesOut } : {}) };
   // The bays over the flights of a mouth (T710) are no ground: the joints opened their slab over the stair that comes up (`joinUnder`), a
   // railing round it; they are the stair's, which the walk of the underground proves (`under.missing`).
   const mouths = under?.mouths;
@@ -2163,6 +2340,8 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       // An outdoor stair the plan gave no door at its head (its room there a bathroom, a storeroom) climbs to a blind wall: it is not there.
       massing = withoutBlindStairs(massing, plan);
     }
+    // Where the walkable balconies may stand (T728): laid after the wave, where the guard finds their room free.
+    const places = kit && plan && !o.bare ? balconyPlaces(massing, buildings, plan, s) : [];
     ms.massing = performance.now() - ta;
     ta = performance.now();
     // An annex (T721) never has the shop's doors: a storeroom, a shed.
@@ -2258,14 +2437,29 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
         };
         props = dressProps(fab.set, fab, { X: voxels.grid.X, Y: voxels.grid.Y, cells: voxels.grid.cells, code }, o.props ?? {}, s, storey, only, tall);
       }
+      // The balconies whose room nothing of the ground rises into (T728): the guard, before the facades leave their walls without windows.
+      const balconies = places.filter((p) => balconyClear(voxels.grid, p));
+      /** The plan with the doors of the balconies laid (`terrace`): what the leaves of the pool and the record read. */
+      const withBalconies = (p: ComplexPlan): ComplexPlan => (balconies.length ? { ...p, doors: [...p.doors, ...balconyDoors(balconies)] } : p);
       ms2.voxels = performance.now() - ta;
       const plans = roofPlans(massing, buildings, fab, reached);
       if (!o.bare) {
         pause(yield);
         ta = performance.now();
         // The windows and the masonry of the doors by the plan (T725); a typology's measure is of its own facade, the rhythm it says.
-        facades = dressFacades(voxels, massing, buildings, fab, s, Math.min(20_000, left()), o.measure ? undefined : plan);
+        facades = dressFacades(voxels, massing, buildings, fab, s, Math.min(20_000, left()), o.measure ? undefined : plan, new Set(balconies.map((p) => `${p.at.join(',')},${p.d}`)));
         ms2.facades = performance.now() - ta;
+        // The walkable balconies (T728): the set's door through the wall, the slab, the railing.
+        if (kit && balconies.length) {
+          const tables = new Map<number, Uint16Array>();
+          const table = (b: number) => {
+            let t = tables.get(b);
+            if (!t) tables.set(b, (t = structureTable(fab.set, voxels.colours, buildings[b]?.typology)));
+            return t;
+          };
+          const slab = (b: number) => voxels.colours.near(`${buildings[b]?.typology.id}:facade:b`, 'balcone', buildings[b]?.typology.palette.trim ?? 'b0a89a');
+          layBalconies(voxels.grid, kit, balconies, { table, slab, rail: voxels.colours.near('shared:railing', 'ringhiera', '2a2a2a') });
+        }
         pause(yield);
         ta = performance.now();
         roofs = roofComplex(voxels, massing, plans, s, Math.min(10_000, left()));
@@ -2282,7 +2476,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
             return undefined;
           }
         };
-        openings = dressOpenings({ X: voxels.grid.X, Y: voxels.grid.Y, Z: voxels.grid.Z, cells: voxels.grid.cells, code: near }, fab, plan, buildings, o.openings, s, doors ? only : undefined);
+        openings = dressOpenings({ X: voxels.grid.X, Y: voxels.grid.Y, Z: voxels.grid.Z, cells: voxels.grid.cells, code: near }, fab, withBalconies(plan), buildings, o.openings, s, doors ? only : undefined);
       }
       const coherence = o.measure ? facadeCoherence(voxels.grid, voxels.colours.palette, massing.X, massing.Y, buildings, { from: o.measure === 'above' ? 1 : 0, core: (x, y, z) => CORE_ROLES.has(massing.letter(x, y, z)) }) : undefined;
       const palette = voxels.colours.palette;
@@ -2306,7 +2500,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       pause(yield);
       ta = performance.now();
       const fed = joint && under ? fedFloors(under.fabric, under.um) : [];
-      const proof = proveComplex(fab, massing, reached, grid, palette, storey, joint && under ? { fabric: under.fabric, base: UNDER_BASE, fed, mouths: mouthFlights(under.um) } : undefined, !!plan);
+      const proof = proveComplex(fab, massing, reached, grid, palette, storey, joint && under ? { fabric: under.fabric, base: UNDER_BASE, fed, mouths: mouthFlights(under.um) } : undefined, !!plan, o.bare ? undefined : balconies);
       // An underground the walk does not reach (or the world's cellar rule refuses) is taken away: the complex as it was woven, never worse.
       // The surface the walk measured with it holds without it: the joints only open what a body crosses (the mouths, the core's flights).
       if (joint && proof.under && (!proof.under.cellar || proof.under.missing.length)) {
@@ -2334,7 +2528,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
         storey,
         buildings: buildings.map((b) => ({ typology: b.typology.id, name: b.typology.name, use: b.typology.use, storeys: b.storeys, box: [b.box.x0, b.box.y0, b.box.x1, b.box.y1], ...(b.annex ? { annex: true as const } : {}) })),
         record,
-        ...(plan ? { plan: planInfo(plan, mended, openings, lib) } : {}),
+        ...(plan ? { plan: { ...planInfo(withBalconies(plan), mended, openings, lib), ...(balconies.length ? { balconies: balconies.map((p) => ({ at: [...p.at] as BayAt, d: p.d, building: p.building, unit: p.unit })) } : {}) } } : {}),
         ...(openings ? { openings: { placed: openings.placed, bare: openings.bare, models: openings.models } } : {}),
         proof,
         ...(joint && under ? { under: underInfo(under.um, joint.manholes, fed) } : {}),
@@ -2344,7 +2538,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       };
       ms2.total = performance.now() - t0;
       const result: ComplexResult = { grid, palette, info, ms: ms2, facades, roofs, roofKinds: plans.map((p) => p.kind), tries: w.tries, ...(coherence ? { coherence } : {}), ...(openings?.leaves.length ? { leaves: openings.leaves, pre: { X: voxels.grid.X, Y: voxels.grid.Y, Z: voxels.grid.Z } } : {}) };
-      return { result, score: proof.onlyGraph.length + 4 * proof.groundOut.length + 4 * (proof.storeysOut?.length ?? 0) + (facades.failed + roofs.failed) * 0.5 };
+      return { result, score: proof.onlyGraph.length + 4 * proof.groundOut.length + 4 * (proof.storeysOut?.length ?? 0) + (facades.failed + roofs.failed) * 0.5 + (proof.balconiesOut?.length ?? 0) };
     };
     let done: { result: ComplexResult; score: number };
     pause(yield);

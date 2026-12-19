@@ -15,6 +15,8 @@ import { walkBrick } from '../brickproof';
 import { propPlace, type PropPlace } from '../complexprops';
 import { hashStr } from '../rng';
 import type { Council } from './council';
+import { likeTypology, writePlan } from './plans';
+import type { StoreyPlanSpec, UnitTypeSpec } from '../complexplan';
 
 export const QUARTER_TASK = 'region.quarter';
 export const TYPOLOGY_FORMS_TASK = 'typology.forms';
@@ -368,12 +370,20 @@ export interface TypologyRequest {
   style: string;
   /** The model of the structures' Sculptor (the Architect). */
   model?: string;
+  /** The Architect's guide to the plans (`prompts/agents/sculptor/plan.md`, T728). */
+  planGuide?: string;
 }
 
-/** A typology written for a region, with the calls it took. */
+/**
+ * A typology written for a region, with the calls it took; the plan of its storeys (T728) with what it brings to the module: the kinds of
+ * unit and the programs of the storeys the Architect wrote for it, and their programs by their path in the module.
+ */
 export interface WrittenTypology {
   typology: TypologySpec;
   calls: number;
+  units: UnitTypeSpec[];
+  plans: StoreyPlanSpec[];
+  files: Record<string, string>;
 }
 
 /**
@@ -424,7 +434,10 @@ export async function writeTypology(c: Council, req: TypologyRequest): Promise<W
     }
     if (!problems.length) {
       c.say('sculptor', 'propone', `tipologia «${typology.name}» (${typology.id}) per la massa ${wish.massing}`, undefined, TYPOLOGY_FORMS_TASK);
-      return { typology, calls };
+      // The plan of its storeys (T728): the Architect's, proved; else the plan of the typology of the module most like it, which holds.
+      const planned = mod.units?.length && mod.plans?.length ? await writePlan(c, { mod, files: req.files, typology, look: wish.look, ...(req.planGuide ? { guide: req.planGuide } : {}), ...(req.model ? { model: req.model } : {}) }) : undefined;
+      const plan = planned?.plan ?? likeTypology(mod, typology)?.plan;
+      return { typology: { ...typology, ...(plan ? { plan } : {}) }, calls: calls + (planned?.calls ?? 0), units: planned?.units ?? [], plans: planned?.plans ?? [], files: planned?.files ?? {} };
     }
     const ofPalette = problems.filter(paletteReason), ofForms = problems.filter((e) => !paletteReason(e));
     c.say('kernel', 'scarta', `tipologia «${wish.name}»: ${problems.slice(0, 4).join('; ').slice(0, 300)}`, ofForms.length ? 'sculptor' : 'artist', ofForms.length ? TYPOLOGY_FORMS_TASK : TYPOLOGY_PALETTE_TASK);

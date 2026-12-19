@@ -426,3 +426,30 @@ export function downTwin(set: BrickSet, p: Pattern): [Pattern, Pattern] | undefi
   const flights = seg && set.patterns.find((q) => q.brick === seg.brick && q.t === p.t && q.orig === '0,1,0');
   return seg && flights ? [seg, flights] : undefined;
 }
+
+// ---------------------------------------------------------------- what a balcony takes of the kit (T728)
+
+/** A point of a bay from its place along a side and its depth from that side's outer face (0 +x, 1 +y, 2 -x, 3 -y). */
+export const sidePoint = at;
+
+/**
+ * The voxels of the set's door on a side of a bay, in the middle of the side as a room's (T728, the French window of a walkable balcony): the
+ * bay-local x, y, z and the set's code, frame included, through the wall's thickness.
+ */
+export function doorVoxels(kit: PlanKit, side: number): Array<[number, number, number, number]> {
+  const out: Array<[number, number, number, number]> = [];
+  for (let u = kit.cols[0]; u <= kit.cols[1]; u++)
+    for (let z = 0; z < H; z++)
+      for (let d = 0; d < kit.depth; d++) {
+        const [x, y] = at(side, u, d);
+        out.push([x, y, z, stripAt(kit.door, u, d, z)]);
+      }
+  return out;
+}
+
+/** The height of the floor of a room in the set (T728): the solid voxels of the kit's floor at the middle of its bay, from the bottom. */
+export function floorHeight(kit: PlanKit): number {
+  let f = 0;
+  while (f < H && kit.floor.voxels.get(C >> 1, C >> 1, f)) f++;
+  return f;
+}

@@ -1,0 +1,443 @@
+{
+ "offline": false,
+ "cap": 1,
+ "spent": 0.359,
+ "calls": [
+  {
+   "setting": "aurora",
+   "task": "typology.plan",
+   "model": "claude-opus-5-5",
+   "prompt": 12553,
+   "cached": 0,
+   "output": 1413,
+   "thoughts": 0,
+   "usd": 0.088762,
+   "ms": 14147
+  },
+  {
+   "setting": "aurora",
+   "task": "typology.plan",
+   "model": "claude-opus-5-5",
+   "prompt": 12879,
+   "cached": 10290,
+   "output": 1636,
+   "thoughts": 0,
+   "usd": 0.045134,
+   "ms": 14545
+  },
+  {
+   "setting": "neapolis",
+   "task": "typology.plan",
+   "model": "claude-opus-5-5",
+   "prompt": 13184,
+   "cached": 0,
+   "output": 1131,
+   "thoughts": 0,
+   "usd": 0.085784,
+   "ms": 12336
+  },
+  {
+   "setting": "neapolis",
+   "task": "typology.plan",
+   "model": "claude-opus-5-5",
+   "prompt": 13495,
+   "cached": 10428,
+   "output": 810,
+   "thoughts": 0,
+   "usd": 0.0305536,
+   "ms": 7912
+  },
+  {
+   "setting": "steampunk",
+   "task": "typology.plan",
+   "model": "claude-opus-5-5",
+   "prompt": 12939,
+   "cached": 0,
+   "output": 604,
+   "thoughts": 0,
+   "usd": 0.074304,
+   "ms": 7725
+  },
+  {
+   "setting": "steampunk",
+   "task": "typology.plan",
+   "model": "claude-opus-5-5",
+   "prompt": 13252,
+   "cached": 10468,
+   "output": 1063,
+   "thoughts": 0,
+   "usd": 0.034489599999999995,
+   "ms": 10566
+  }
+ ],
+ "results": [
+  {
+   "setting": "aurora",
+   "wish": {
+    "name": "casa del tessitore",
+    "use": "dwelling",
+    "massing": "lot",
+    "look": "una casa a graticcio dove a terra c’è il telaio del tessitore e la stanza dei filati, sopra le camere della famiglia"
+   },
+   "typology": {
+    "id": "casa-del-tessitore",
+    "name": "casa del tessitore",
+    "use": "dwelling",
+    "palette": {
+     "wall2": "8c8273",
+     "frame": "4a3424",
+     "shutter": "6b4a2e",
+     "roof2": "9c4527",
+     "terrace": "cbbfae",
+     "core": "ddd3bf",
+     "slab": "6b4a2e",
+     "accent": "4a3424",
+     "sign": "7a2e22",
+     "wall": "ece4d2",
+     "trim": "4a3424",
+     "roof": "b5562f"
+    },
+    "window": "small",
+    "pitch": 1,
+    "sill": 10,
+    "height": 10,
+    "width": 8,
+    "balconies": "none",
+    "courses": false,
+    "cornice": "eaves",
+    "plinth": "stone",
+    "ground": "dwelling",
+    "roof": "pitched",
+    "slope": 1,
+    "dormers": false,
+    "chimneys": 1,
+    "timber": true,
+    "texture": "smooth",
+    "signs": false,
+    "massings": [
+     "lot"
+    ],
+    "plan": {
+     "ground": [
+      "piani-tessitore",
+      "casa"
+     ],
+     "upper": "casa"
+    }
+   },
+   "units": [
+    {
+     "id": "casa-tessitore",
+     "name": "casa del tessitore",
+     "unit": "dwelling",
+     "program": "plans/casa-tessitore.xml",
+     "letters": {
+      "P": "shop",
+      "K": "kitchen",
+      "L": "living",
+      "W": "bathroom",
+      "D": "bedroom",
+      "d": "bedroom",
+      "C": "storeroom"
+     },
+     "needs": {
+      "shop": 1,
+      "kitchen": 1,
+      "bathroom": 1,
+      "bedroom": 1
+     },
+     "bays": {
+      "min": 4
+     },
+     "tags": [
+      "architect"
+     ]
+    }
+   ],
+   "plans": [
+    {
+     "name": "piani-tessitore",
+     "concept": "i piani della casa del tessitore",
+     "program": "plans/piano-intero.xml",
+     "letters": {
+      "c": "casa-tessitore"
+     },
+     "small": {
+      "rimessa": 0.25,
+      "ripostiglio": 0.75
+     }
+    }
+   ],
+   "files": {
+    "plans/casa-tessitore.xml": "<sequence values=\"AUEOSXNWVeKLDdbCP\" symmetry=\"(xy)\"><union symbol=\"~\" values=\"AOSXN\"/><union symbol=\"?\" values=\"UEVeWKLDdbCP\"/><one steps=\"1\" in=\"*~*/~U?/*~*\" out=\"***/*W*/***\"/><all><rule in=\"WU\" out=\"WV\"/><rule in=\"WE\" out=\"We\"/><rule in=\"VU\" out=\"VV\"/><rule in=\"VE\" out=\"Ve\"/><rule in=\"eU\" out=\"eV\"/></all><one steps=\"1\" in=\"UU/U?\" out=\"W*/**\"/><all><rule in=\"WU\" out=\"WV\"/><rule in=\"WE\" out=\"We\"/><rule in=\"VU\" out=\"VV\"/><rule in=\"VE\" out=\"Ve\"/><rule in=\"eU\" out=\"eV\"/></all><all in=\"U\" out=\"V\"/><all in=\"E\" out=\"e\"/><one steps=\"1\" in=\"eV\" out=\"PK\"/><all in=\"e\" out=\"P\"/><one steps=\"1\"><rule in=\"VO\" out=\"D*\"/><rule in=\"V\" out=\"D\"/></one><one steps=\"1\" in=\"DV\" out=\"DD\"/><one steps=\"1\" in=\"PV\" out=\"PL\"/><one steps=\"1\" in=\"*X*/XV?/*X*\" out=\"***/*C*/***\"/><all in=\"VV\" out=\"dd\"/><all in=\"V\" out=\"D\"/></sequence>"
+   },
+   "calls": 4,
+   "checks": [
+    {
+     "seed": 1,
+     "units": 1,
+     "typed": 0,
+     "check": {
+      "unreached": 0,
+      "twoDoors": 0,
+      "noDoor": 0,
+      "short": 0
+     }
+    },
+    {
+     "seed": 2,
+     "units": 1,
+     "typed": 0,
+     "check": {
+      "unreached": 0,
+      "twoDoors": 0,
+      "noDoor": 0,
+      "short": 0
+     }
+    },
+    {
+     "seed": 3,
+     "units": 1,
+     "typed": 0,
+     "check": {
+      "unreached": 0,
+      "twoDoors": 0,
+      "noDoor": 0,
+      "short": 0
+     }
+    }
+   ]
+  },
+  {
+   "setting": "neapolis",
+   "wish": {
+    "name": "palazzo con gli studi medici",
+    "use": "dwelling",
+    "massing": "lot",
+    "look": "un palazzo d’intonaco chiaro: a terra l’androne e i bassi, al primo piano gli studi dei medici con la sala d’attesa e l’ambulatorio, sopra le case"
+   },
+   "typology": {
+    "id": "palazzo-con-gli-studi-medici",
+    "name": "palazzo con gli studi medici",
+    "use": "dwelling",
+    "palette": {
+     "wall2": "b8948d",
+     "frame": "3a302a",
+     "shutter": "465a4c",
+     "roof2": "8c5642",
+     "terrace": "cbbfae",
+     "core": "b8948d",
+     "slab": "a89880",
+     "accent": "e8e4dc",
+     "sign": "7a2e22",
+     "wall": "c9a39c",
+     "trim": "e8e4dc",
+     "roof": "a0614a"
+    },
+    "window": "framed",
+    "pitch": 1,
+    "sill": 8,
+    "height": 14,
+    "width": 10,
+    "balconies": "all",
+    "courses": true,
+    "cornice": "cornice",
+    "plinth": "rusticated",
+    "ground": "dwelling",
+    "roof": "hipped",
+    "slope": 0.5,
+    "dormers": false,
+    "chimneys": 1,
+    "timber": false,
+    "texture": "smooth",
+    "signs": false,
+    "massings": [
+     "lot"
+    ],
+    "plan": {
+     "ground": "terra-palazzo",
+     "upper": [
+      "piano-ballatoio",
+      "piano-appartamenti"
+     ]
+    }
+   },
+   "units": [],
+   "plans": [],
+   "files": {},
+   "calls": 2,
+   "checks": [
+    {
+     "seed": 1,
+     "units": 13,
+     "typed": 0,
+     "check": {
+      "unreached": 0,
+      "twoDoors": 0,
+      "noDoor": 0,
+      "short": 0
+     }
+    },
+    {
+     "seed": 2,
+     "units": 6,
+     "typed": 0,
+     "check": {
+      "unreached": 0,
+      "twoDoors": 0,
+      "noDoor": 0,
+      "short": 0
+     }
+    },
+    {
+     "seed": 3,
+     "units": 7,
+     "typed": 0,
+     "check": {
+      "unreached": 0,
+      "twoDoors": 0,
+      "noDoor": 0,
+      "short": 0
+     }
+    }
+   ]
+  },
+  {
+   "setting": "steampunk",
+   "wish": {
+    "name": "casa dell’orologiaio",
+    "use": "dwelling",
+    "massing": "lot",
+    "look": "una casa stretta di mattoni col laboratorio dell’orologiaio a terra, il banco e la stanza degli ingranaggi, sopra la casa"
+   },
+   "typology": {
+    "id": "casa-dell-orologiaio",
+    "name": "casa dell’orologiaio",
+    "use": "dwelling",
+    "palette": {
+     "wall2": "8a6a50",
+     "frame": "c9a24a",
+     "shutter": "2f4a3a",
+     "roof2": "8a5028",
+     "terrace": "3a3430",
+     "core": "a89878",
+     "slab": "4e3e30",
+     "accent": "9a6a24",
+     "sign": "6a2420",
+     "wall": "b8a888",
+     "trim": "e4d8b4",
+     "roof": "b06a34",
+     "glass": "e9b955"
+    },
+    "window": "arched",
+    "pitch": 1,
+    "sill": 6,
+    "height": 18,
+    "width": 10,
+    "balconies": "none",
+    "courses": true,
+    "cornice": "cornice",
+    "plinth": "rusticated",
+    "ground": "dwelling",
+    "roof": "dome",
+    "slope": 1,
+    "dormers": false,
+    "chimneys": 0,
+    "timber": false,
+    "texture": "stone",
+    "signs": false,
+    "clock": true,
+    "gears": true,
+    "lantern": true,
+    "massings": [
+     "lot"
+    ],
+    "plan": {
+     "ground": [
+      "terra-orologiaio",
+      "terra-palazzo"
+     ],
+     "upper": "casa"
+    }
+   },
+   "units": [
+    {
+     "id": "laboratorio-orologiaio",
+     "name": "il laboratorio dell'orologiaio, col banco e la stanza degli ingranaggi",
+     "unit": "shop",
+     "program": "plans/laboratorio-orologiaio.xml",
+     "letters": {
+      "P": "shop",
+      "M": "storeroom"
+     },
+     "needs": {
+      "shop": 1
+     },
+     "bays": {
+      "min": 1
+     },
+     "tags": [
+      "architect"
+     ]
+    }
+   ],
+   "plans": [
+    {
+     "name": "terra-orologiaio",
+     "concept": "il pian terreno col laboratorio dell'orologiaio",
+     "program": "plans/piano-botteghe.xml",
+     "letters": {
+      "h": "androne",
+      "s": "laboratorio-orologiaio",
+      "r": "laboratorio-orologiaio",
+      "p": "laboratorio-orologiaio",
+      "x": "casa"
+     },
+     "small": {
+      "rimessa": 0.35,
+      "ripostiglio": 0.65
+     }
+    }
+   ],
+   "files": {
+    "plans/laboratorio-orologiaio.xml": "<sequence values=\"AUEOSXNPM\" symmetry=\"(xy)\"><union symbol=\"~\" values=\"AOSXN\"/><union symbol=\"?\" values=\"UEPM\"/><all in=\"E\" out=\"P\"/><one steps=\"1\" in=\"*~*/~U?/*~*\" out=\"***/*M*/***\"/><all in=\"PU\" out=\"*P\"/><all in=\"MU\" out=\"*M\"/><all in=\"U\" out=\"P\"/><all in=\"E\" out=\"P\"/></sequence>"
+   },
+   "calls": 4,
+   "checks": [
+    {
+     "seed": 1,
+     "units": 13,
+     "typed": 0,
+     "check": {
+      "unreached": 0,
+      "twoDoors": 0,
+      "noDoor": 0,
+      "short": 0
+     }
+    },
+    {
+     "seed": 2,
+     "units": 7,
+     "typed": 0,
+     "check": {
+      "unreached": 0,
+      "twoDoors": 0,
+      "noDoor": 0,
+      "short": 0
+     }
+    },
+    {
+     "seed": 3,
+     "units": 8,
+     "typed": 0,
+     "check": {
+      "unreached": 0,
+      "twoDoors": 0,
+      "noDoor": 0,
+      "short": 0
+     }
+    }
+   ]
+  }
+ ]
+}

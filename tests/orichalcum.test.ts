@@ -92,7 +92,7 @@ describe('il set dello steampunk (T616)', () => {
 
 describe('le schiere di orichalcum (T616)', () => {
   it('le premesse dell’autore: da due a quattro piani, almeno due edifici sul lotto; le case accostate in fila, mai due di una casa', () => {
-    expect(steam.premises).toEqual({ storeys: { min: 2, max: 4 }, footprint: { max: 16 }, buildings: { min: 2 } });
+    expect(steam.premises).toEqual({ storeys: { min: 2, max: 4 }, footprint: { max: 16 }, buildings: { min: 2 }, attic: 0.25 });
     // The station's hall alone, as neapolis's tower: a building on a lot of its own.
     expect(premisesFor(steam, steam.massings.find((m) => m.name === 'station')!).buildings).toBeUndefined();
     let touching = 0, n = 0;

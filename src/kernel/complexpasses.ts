@@ -370,9 +370,10 @@ export const SHOP_WINDOW_USES: ReadonlySet<PlanUse> = new Set(['shop', 'vending'
  * With its `plan` (T725, C3 of docs/design/catena-delle-scale.md § 5.2): the windows by the function of the room behind them (none on a
  * garage or a storeroom, the small one of a bathroom high on the axis, the shop window on the ground of a shop or a public hall) and the
  * masonry of the doors on the open by their type (the surround of a portone, the shop window grown either side of a shop's door, the box of a
- * garage's shutter, the plate of a home's door): what the leaves from the pool stand in (openings.ts).
+ * garage's shutter, the plate of a home's door): what the leaves from the pool stand in (openings.ts). `walkable` (T728): the sides of the
+ * bays (`x,y,z,d`) a walkable balcony opens from, left without windows.
  */
-export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: readonly ComplexBuilding[], f: Fabric, seed: number, deadline = 20_000, plan?: ComplexPlan): FacadeRun {
+export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: readonly ComplexBuilding[], f: Fabric, seed: number, deadline = 20_000, plan?: ComplexPlan, walkable?: ReadonlySet<string>): FacadeRun {
   const t0 = performance.now();
   const g = v.grid;
   const X = m.X, Y = m.Y;
@@ -557,6 +558,8 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
         rects.length = 0;
         rects.push({ u0: 4, u1: C - 5, z0: z0 + 6, z1: z0 + 25, ch: kind === 'twin' || kind === 'arched' || kind === 'small' || kind === 'porthole' ? 'r' : 'v' });
       }
+      // A walkable balcony's wall (T728): no window, its French window comes after the facade (balconies.ts).
+      if (walkable?.has(`${s.bx},${s.by},${s.z},${s.d}`)) rects.length = 0;
       for (const r of rects) {
         // Only on a wall whole around it (never over a door, a frame, the corner of the bay); a French window goes down to the storey line.
         // The stairwell's slit glazes the core's own openings it covers (T593): a hole inside it, never one of its border.

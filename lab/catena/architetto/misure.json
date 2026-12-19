@@ -1,0 +1,173 @@
+{
+ "offline": false,
+ "cap": 0.4,
+ "spent": 0.1232,
+ "calls": [
+  {
+   "setting": "neapolis",
+   "task": "typology.plan",
+   "model": "claude-opus-5-5",
+   "prompt": 13397,
+   "cached": 8353,
+   "output": 1735,
+   "thoughts": 0,
+   "usd": 0.0587556,
+   "ms": 15518
+  },
+  {
+   "setting": "neapolis",
+   "task": "typology.plan",
+   "model": "claude-opus-5-5",
+   "prompt": 13733,
+   "cached": 10562,
+   "output": 2483,
+   "thoughts": 0,
+   "usd": 0.0644564,
+   "ms": 23959
+  }
+ ],
+ "results": [
+  {
+   "setting": "neapolis",
+   "wish": {
+    "name": "palazzo con gli studi medici",
+    "use": "dwelling",
+    "massing": "lot",
+    "look": "un palazzo d’intonaco chiaro: a terra l’androne e i bassi, al primo piano gli studi dei medici con la sala d’attesa e l’ambulatorio, sopra le case"
+   },
+   "typology": {
+    "id": "palazzo-con-gli-studi-medici",
+    "name": "palazzo con gli studi medici",
+    "use": "dwelling",
+    "palette": {
+     "wall2": "b8948d",
+     "frame": "3a302a",
+     "shutter": "465a4c",
+     "roof2": "8c5642",
+     "terrace": "cbbfae",
+     "core": "b8948d",
+     "slab": "a89880",
+     "accent": "e8e4dc",
+     "sign": "7a2e22",
+     "wall": "c9a39c",
+     "trim": "e8e4dc",
+     "roof": "a0614a"
+    },
+    "window": "framed",
+    "pitch": 1,
+    "sill": 8,
+    "height": 14,
+    "width": 10,
+    "balconies": "all",
+    "courses": true,
+    "cornice": "cornice",
+    "plinth": "rusticated",
+    "ground": "dwelling",
+    "roof": "hipped",
+    "slope": 0.5,
+    "dormers": false,
+    "chimneys": 1,
+    "timber": false,
+    "texture": "smooth",
+    "signs": false,
+    "massings": [
+     "lot"
+    ],
+    "plan": {
+     "ground": "terra-palazzo",
+     "upper": [
+      "piano-studi",
+      "piano-ballatoio",
+      "piano-appartamenti"
+     ],
+     "top": "piano-appartamenti"
+    }
+   },
+   "units": [
+    {
+     "id": "studio-medico",
+     "name": "studio medico",
+     "unit": "dwelling",
+     "program": "plans/studio-medico.xml",
+     "letters": {
+      "W": "bathroom",
+      "P": "shop",
+      "K": "kitchen",
+      "D": "bedroom",
+      "d": "bedroom",
+      "L": "living"
+     },
+     "needs": {
+      "shop": 1,
+      "kitchen": 1,
+      "bathroom": 1,
+      "bedroom": 1
+     },
+     "bays": {
+      "min": 4
+     },
+     "tags": [
+      "architect"
+     ]
+    }
+   ],
+   "plans": [
+    {
+     "name": "piano-studi",
+     "concept": "il piano degli studi medici",
+     "program": "plans/piano-appartamenti.xml",
+     "letters": {
+      "a": "studio-medico",
+      "b": "studio-medico",
+      "c": "studio-medico",
+      "d": "studio-medico",
+      "f": "studio-medico",
+      "x": "appartamento"
+     },
+     "small": {
+      "ripostiglio": 1
+     }
+    }
+   ],
+   "files": {
+    "plans/studio-medico.xml": "<sequence values=\"AUEOSXNWVePKDLd\" symmetry=\"(xy)\"><union symbol=\"~\" values=\"AOSXN\"/><union symbol=\"?\" values=\"UEVeWPKDLd\"/><one steps=\"1\" in=\"*~*/~U?/*~*\" out=\"***/*W*/***\"/><all><rule in=\"WU\" out=\"WV\"/><rule in=\"WE\" out=\"We\"/><rule in=\"VU\" out=\"VV\"/><rule in=\"VE\" out=\"Ve\"/><rule in=\"eU\" out=\"eV\"/></all><one steps=\"1\" in=\"UU/U?\" out=\"W*/**\"/><all><rule in=\"WU\" out=\"WV\"/><rule in=\"WE\" out=\"We\"/><rule in=\"VU\" out=\"VV\"/><rule in=\"VE\" out=\"Ve\"/><rule in=\"eU\" out=\"eV\"/></all><all in=\"U\" out=\"V\"/><all in=\"E\" out=\"P\"/><all in=\"e\" out=\"P\"/><one steps=\"1\" in=\"V\" out=\"K\"/><one steps=\"1\"><rule in=\"VO\" out=\"D*\"/><rule in=\"V\" out=\"D\"/></one><one steps=\"1\" in=\"PV\" out=\"PL\"/><all in=\"DV\" out=\"Dd\"/><all in=\"V\" out=\"D\"/></sequence>"
+   },
+   "calls": 4,
+   "checks": [
+    {
+     "seed": 1,
+     "units": 13,
+     "typed": 0,
+     "check": {
+      "unreached": 0,
+      "twoDoors": 0,
+      "noDoor": 0,
+      "short": 0
+     }
+    },
+    {
+     "seed": 2,
+     "units": 6,
+     "typed": 0,
+     "check": {
+      "unreached": 0,
+      "twoDoors": 0,
+      "noDoor": 0,
+      "short": 0
+     }
+    },
+    {
+     "seed": 3,
+     "units": 7,
+     "typed": 0,
+     "check": {
+      "unreached": 0,
+      "twoDoors": 0,
+      "noDoor": 0,
+      "short": 0
+     }
+    }
+   ]
+  }
+ ]
+}

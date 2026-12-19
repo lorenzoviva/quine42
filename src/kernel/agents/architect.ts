@@ -96,8 +96,8 @@ export function readMassing(raw: unknown, mod: ComplexModule, taken: ReadonlySet
   } catch (e) {
     return { error: (e as Error).message };
   }
-  // The shares of the storeys stay the module's (T689): what the author changes there holds for this massing too.
-  const { storeyShares: _shares, ...premises } = premisesFor(mod, { premises: declared });
+  // The shares of the storeys stay the module's (T689), and so do the attics (T728): what the author changes there holds for this massing too.
+  const { storeyShares: _shares, attic: _attic, ...premises } = premisesFor(mod, { premises: declared });
   const spec: MassingSpec = { name, concept, ground: GROUND, program: `massings/${name}.xml`, layers: typeof a.layers === 'number' ? Math.round(a.layers) : NaN, weight: 1, ...(Object.keys(premises).length ? { premises } : {}) };
   return { spec, xml };
 }

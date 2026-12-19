@@ -47,7 +47,7 @@ export const CARD_MAKERS: Readonly<Record<string, readonly string[]>> = {
   'genesis.layouts': ['genesis.layouts', 'genesis.strata'],
   'cartographer.environment': ['cartographer.environment'],
   // T595: the quarter of a region and what it asked to grow (a typology, a massing) come into the module of the complexes in one commit.
-  'region.quarter': ['region.quarter', 'typology.forms', 'typology.palette', 'massing.write', 'set.brick'],
+  'region.quarter': ['region.quarter', 'typology.forms', 'typology.palette', 'typology.plan', 'massing.write', 'set.brick'],
   'forge.concept': ['forge.concept', 'forge.code', 'forge.physics', 'forge.review'],
   // T666: a structure of a role the enrichment asks for is a model of the library, its concept the Cartographer's call before the Sculptor's.
   'model.sculpt': ['model.sculpt', 'model.judge', 'library.structure'],

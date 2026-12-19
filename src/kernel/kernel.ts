@@ -34,6 +34,8 @@ import { GROUND_BAYS, underpassModelId, bandQuarterRule, complexBaseId, COMPLEX_
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
 import { UNDER_GUIDE_PATH, UNDER_TASK, writeUnder } from './agents/undermassing';
 import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, simpleName, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
+import { PLAN_GUIDE_PATH } from './agents/plans';
+import { planErrors, type StoreyPlanSpec, type UnitTypeSpec } from './complexplan';
 import { BAY, BRICK_LIMITS, type BrickSpec } from './bricks';
 import { Repo, memoryStore, type Commit, type KeyValueStore } from './repo';
 import { councilMayWrite } from './paths';
@@ -4872,8 +4874,11 @@ export class Kernel {
       }
       const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
       const bricks = man.bricks && typeof man.bricks === 'object' ? (man.bricks as Record<string, unknown>) : {};
-      const next = { ...man, ...(grown.bricks.length ? { bricks: { ...bricks, bricks: [...listOf(bricks.bricks), ...grown.bricks.map((b) => b.spec)] } } : {}), typologies: [...listOf(man.typologies), ...grown.typologies], massings: [...listOf(man.massings), ...grown.massings.map((m) => m.spec)], quarters: [...listOf(man.quarters), quarter] };
-      const errors = listOf(man.quarters).length >= COMPLEX_LIMITS.quarters ? [`al più ${COMPLEX_LIMITS.quarters} quartieri`] : complexErrors(next);
+      // The plans the Architect wrote for its typologies (T728): the kinds of unit and the programs of the storeys beside the module's.
+      const planned = grown.units.length || grown.plans.length ? { units: [...listOf(man.units), ...grown.units], plans: [...listOf(man.plans), ...grown.plans] } : {};
+      const next = { ...man, ...(grown.bricks.length ? { bricks: { ...bricks, bricks: [...listOf(bricks.bricks), ...grown.bricks.map((b) => b.spec)] } } : {}), typologies: [...listOf(man.typologies), ...grown.typologies], massings: [...listOf(man.massings), ...grown.massings.map((m) => m.spec)], quarters: [...listOf(man.quarters), quarter], ...planned };
+      const planFiles = Object.fromEntries(Object.entries(grown.planFiles).map(([p, xml]) => [mod.dir + p, xml]));
+      const errors = listOf(man.quarters).length >= COMPLEX_LIMITS.quarters ? [`al più ${COMPLEX_LIMITS.quarters} quartieri`] : [...complexErrors(next), ...planErrors(next, { ...moduleFiles(this.repo.working, mod.dir), ...planFiles }, mod.dir)];
       if (errors.length) {
         this.council.say('kernel', 'scarta', `quartiere «${quarter.concept}» di «${region.name}»: ${errors.slice(0, 3).join('; ')}`, 'cartographer', QUARTER_TASK);
         this.noteShortfall({ request: `il quartiere di «${region.name}»`, agent: 'cartographer', task: QUARTER_TASK, outcome: 'invalid', reason: errors.slice(0, 3).join('; ') });
@@ -4883,6 +4888,7 @@ export class Kernel {
       } else {
         for (const m of grown.massings) this.repo.write(`${mod.dir}${m.spec.program}`, `<!-- Massing "${m.spec.name}" of the complexes of ${mod.setting}, written by the Architect for the region «${region.name}» (T595), the choice of the typologies the kernel's. -->\n${m.xml}`);
         for (const b of grown.bricks) this.repo.write(`${mod.dir}${b.spec.program}`, `<!-- Brick "${b.spec.name}" of the structural set of ${mod.setting}, a variant of ${b.spec.variantOf} written by the Architect for the region «${region.name}» (T595). -->\n${b.xml}`);
+        for (const [p, xml] of Object.entries(planFiles)) this.repo.write(p, xml);
         this.repo.write(path, JSON.stringify(next, null, 2) + '\n');
         written = true;
       }
@@ -4904,9 +4910,12 @@ export class Kernel {
    * What a new quarter asked to grow (T595), within the new structures of the hour: the typology the region needs (into the quarter with its
    * weight) and the massing (likewise). What does not come is a shortfall; the quarter keeps what it had.
    */
-  private async growForQuarter(mod: ComplexModule, region: Region, choice: QuarterChoice): Promise<{ quarter: QuarterSpec; typologies: ComplexModule['typologies']; massings: Array<{ spec: MassingSpec; xml: string }>; bricks: Array<{ spec: BrickSpec; xml: string }> }> {
+  private async growForQuarter(mod: ComplexModule, region: Region, choice: QuarterChoice): Promise<{ quarter: QuarterSpec; typologies: ComplexModule['typologies']; massings: Array<{ spec: MassingSpec; xml: string }>; bricks: Array<{ spec: BrickSpec; xml: string }>; units: UnitTypeSpec[]; plans: StoreyPlanSpec[]; planFiles: Record<string, string> }> {
     const quarter: QuarterSpec = { ...choice.quarter, massings: { ...choice.quarter.massings }, typologies: { ...choice.quarter.typologies } };
     const typologies: ComplexModule['typologies'] = [];
+    const units: UnitTypeSpec[] = [];
+    const plans: StoreyPlanSpec[] = [];
+    const planFiles: Record<string, string> = {};
     const massings: Array<{ spec: MassingSpec; xml: string }> = [];
     const bricks: Array<{ spec: BrickSpec; xml: string }> = [];
     const files = moduleFiles(this.repo.working, mod.dir);
@@ -4914,9 +4923,12 @@ export class Kernel {
     if (choice.typology && mod.typologies.length < COMPLEX_LIMITS.typologies && this.newStructureAllowed()) {
       this.structureHour.note(this.time);
       try {
-        const t = await writeTypology(this.council, { mod, files, wish: choice.typology, style: this.repo.working['world/style.md'] ?? '', model: this.sculptors().structure });
+        const t = await writeTypology(this.council, { mod, files, wish: choice.typology, style: this.repo.working['world/style.md'] ?? '', model: this.sculptors().structure, planGuide: this.repo.working[PLAN_GUIDE_PATH] });
         if (t) {
           typologies.push(t.typology);
+          units.push(...t.units);
+          plans.push(...t.plans);
+          Object.assign(planFiles, t.files);
           quarter.typologies[t.typology.id] = choice.typology.weight;
         } else lacking(`la tipologia «${choice.typology.name}»`, TYPOLOGY_FORMS_TASK, 'due risposte che non reggono i controlli');
       } catch (e) {
@@ -4949,7 +4961,7 @@ export class Kernel {
         lacking(`il vano «${choice.brick.look}»`, BRICK_TASK, (e as Error).message);
       }
     }
-    return { quarter, typologies, massings, bricks };
+    return { quarter, typologies, massings, bricks, units, plans, planFiles };
   }
 
   /**

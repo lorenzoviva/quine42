@@ -9383,7 +9383,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: —
 - Esito: esportata e usata `isDirectRun` in `lab/scripts/taglia-minima.ts` per avviare `main()` anche sotto `vite-node` senza `--script` (e mai sotto Vitest); verificato `edifici-piccoli.ts` (senza guardia, già funzionante); aggiunto test in `tests/pipeline-generatore.test.ts`; verificati `npx vite-node lab/scripts/taglia-minima.ts -- --taratura`, typecheck e suite completa (463/463); non provato direttamente su `universes/sidera` perché `universes/` non è presente nel worktree.
 
-### T759 · Integrare T728: i conflitti dopo T727 — `da fare`
+### T759 · Integrare T728: i conflitti dopo T727 — `fatto` (`31be8a58`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
 - Step: —
 - Contesto: `integra T728` (C6 della catena delle scale: `typology.plan` dell'Architetto, l'attico come premessa, i balconi praticabili; `fatto`, browser verificato) si ferma su conflitti in `docs/architettura/strutture-modulari.md`, `src/kernel/complex.ts`, `tests/aperture.test.ts`. Lo script ha già rinumerato l'ADR di `T728` a **0395** su `task/T728` (`a9347ab2`); T728 dichiarava il kernel 0.14.16 e `COMPLEX_VERSION` 16, che nel base sono già di `T727` (ADR-0394, `9d7e4943`).
@@ -9392,3 +9392,4 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: commit di merge su `task/T759`; suite e typecheck verdi.
 - Dipende da: —
+- Esito: merge di `task/T728` su `task/T759` (`31be8a58`): conflitti in `complex.ts`, `strutture-modulari.md` e `aperture.test.ts` risolti tenendo le due modifiche (zone di T727 e balconi di T728 nei dati della planimetria, costruita col piano dei balconi e con la libreria); kernel 0.14.17 (`version.ts`, `package.json`, `universe.json`), `COMPLEX_VERSION` 17 col suo commento e il test; ADR-0395 col kernel e la versione nuovi; `AGENTS.md` con l'indice fino a 0395 ed entro i 60 KB; suite 471/471 (5693 test, 1 saltato) e typecheck verdi coi turni; nessuna nuova prova nel browser dopo il merge (non richiesta); sicurezza: nessuna superficie nuova.
