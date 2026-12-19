@@ -1617,14 +1617,14 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: gli id `complex-<ambientazione>-<massa>` dei modelli, `structures[].complex` dei piani, `universe.json → complexes`.
 
 ### Attico
-- **Inglese**: `attic` (`MassingPremises.attic`), `atticFor`, `setBackAttics`, `ATTIC`
+- **Inglese**: `attic` (le premesse delle masse), `atticFor`, `setBackAttics`, `ATTIC`
 - **Definizione**: l'ultimo piano di un edificio di un complesso arretrato dalla strada, più piccolo di quello sotto, col terrazzo della casa davanti e la sua portafinestra. È una premessa delle masse (la quota degli edifici che lo hanno, dell'autore per il modulo o di una massa): il kernel la applica dopo i piani dell'universo, senza mai cambiare quanti piani ha un edificio, e solo dove all'ultimo piano restano almeno tre vani di stanza accanto al pianerottolo (T728, ADR-0394).
 - **Dove vive**: `src/kernel/complex.ts`, `tools/bricks/massings.ts`
 - **Da non usare**: «sopraelevazione», «superattico» per il concetto
 - **Fermo**: `premises.attic` dei manifest dei set.
 
 ### Balcone praticabile
-- **Inglese**: `balcony`, `BalconyPlace`, `balconyPlaces`, `balconyClear`, `layBalconies`, `BALCONY`, `ComplexProof.balconiesOut`, `PlanInfo.balconies`
+- **Inglese**: `balcony`, `BalconyPlace`, `balconyPlaces`, `balconyClear`, `layBalconies`, `BALCONY`, `ComplexProof.balconiesOut`
 - **Definizione**: un solaio profondo una casella fuori dal muro di una stanza, con la ringhiera sui tre lati liberi e una porta `terrace` (la portafinestra del pool) nel muro; sta nei voxel dell'aria accanto, sopra la terra libera, e il kernel lo posa dopo l'onda e dopo le facciate, se niente della terra (un lampione, un albero) gli sale contro. Il collaudo ci cammina sopra. Diverso dal **balcone disegnato** della facciata (il solaio di quattro voxel sotto una portafinestra, `balconies` della tipologia), che resta sulle altre finestre (T728, ADR-0394).
 - **Dove vive**: `src/kernel/balconies.ts`, `src/kernel/complex.ts`, `src/kernel/complexpasses.ts`
 - **Da non usare**: «terrazzino» per il concetto (è il terrazzo dello steampunk), «loggia»
