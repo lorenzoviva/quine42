@@ -129,7 +129,7 @@ export function zoneColumns(info: Pick<ComplexInfo, 'plan'>, kinds: ReadonlySet<
 
 /**
  * The columns a complex's doors keep free (T727, C5: from its plan, `PlanInfo.doors`, in place of the reading of the voxels of T681), storey by
- * storey as `x + y·X` of its grid: on both bays a door joins, a tile deep from the wall (the door's tile and the one in front of it), the door's
+ * storey as `x + y·X` of its grid: on both bays a door joins, the wall, the tile in front of the door and a body beyond (`DOOR_DEEP`), the door's
  * width and a body each side, where the plan put it along the side (`off`); and what its leaf sweeps (`OpeningRecord.arc`, T726).
  */
 export function doorColumns(info: Pick<ComplexInfo, 'plan'>, X: number, Y: number): Map<number, Set<number>> {
@@ -140,9 +140,9 @@ export function doorColumns(info: Pick<ComplexInfo, 'plan'>, X: number, Y: numbe
     const put = (x: number, y: number) => x >= 0 && y >= 0 && x < X && y < Y && set.add(x + y * X);
     const want = door.off === 'lo' ? BAY * 0.25 : door.off === 'hi' ? BAY * 0.75 : (BAY - 1) / 2;
     const u0 = Math.floor(want - DOOR_HALF), u1 = Math.ceil(want + DOOR_HALF);
-    stripOf(door.at, door.d, BAY / 2, put, u0, u1);
+    stripOf(door.at, door.d, DOOR_DEEP, put, u0, u1);
     const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][door.d];
-    stripOf([door.at[0] + dx, door.at[1] + dy, z], (door.d + 2) % 4, BAY / 2, put, u0, u1);
+    stripOf([door.at[0] + dx, door.at[1] + dy, z], (door.d + 2) % 4, DOOR_DEEP, put, u0, u1);
     const a = door.opening?.arc ?? door.opening?.box;
     if (a) for (let y = a[1]; y <= a[3]; y++) for (let x = a[0]; x <= a[2]; x++) put(x, y);
   }
@@ -151,6 +151,11 @@ export function doorColumns(info: Pick<ComplexInfo, 'plan'>, X: number, Y: numbe
 
 /** Half the width a door of a plan keeps along its side, in voxels: the set's door (14 at the most, ADR-0388) and a body each side. */
 const DOOR_HALF = 11;
+/**
+ * How deep a door of a plan keeps each bay it joins, in voxels from the line between them: the wall's layers in the bay, the tile in front
+ * of the door and a body beyond it (what a body standing in that tile touches), as the reading of the voxels kept (`keepDoors`, T681).
+ */
+const DOOR_DEEP = BAY / 2 + 6;
 
 /**
  * The complex furnished as its interior says (`FormRequest.interior`), building by building with the functions of its rooms; undefined when

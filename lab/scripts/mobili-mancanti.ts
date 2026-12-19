@@ -3,7 +3,7 @@
 // (`wantedFurniture`) and those it lacks (`furnitureLacking`), and for every function of a room which of its kinds the library has no piece of.
 // With `--case` also the pieces the kernel's rules by function (`complexSeedInterior`) and the Scenografo's completed (`completeUseRules`) put
 // in a kitchen and a living room of each complex the index has.
-//   npx vite-node lab/scripts/mobili-mancanti.ts -- universes/neapolis [universes/aurora …] [--case] [--forgia]
+//   npx vite-node lab/scripts/mobili-mancanti.ts -- universes/neapolis [universes/aurora …] [--case] [--forgia [--chiavi sofa,fitting]]
 // With --forgia (only on a copy: it commits in it) the local models first write what the library lacks, as the generator would
 // (`--rigenera libreria --generi furniture`): the Forge the piece, the Sculptor its model; the files go into the copy in one commit, for the
 // offline test in the browser. Without it no calls, and nothing is written in the universes.
@@ -20,14 +20,17 @@ import { prepareUniverse } from '../../src/kernel/universes';
 import path from 'node:path';
 import { completeUseRules, complexSeedInterior } from '../../src/kernel/complexinterior';
 import { FormCache, Forms, InlineRunner } from '../../src/kernel/forms';
-import { FURNITURE_KINDS, furnitureLacking, isKind, wantedFurniture } from '../../src/kernel/furniture';
+import { FURNITURE_KINDS, furnitureLacking, isKind, usedFunctions, wantedFurniture } from '../../src/kernel/furniture';
+import { ROOM_USES } from '../../src/kernel/brickfabric';
 import type { InteriorRule } from '../../src/kernel/furnish';
 import type { FileMap } from '../../src/kernel/types';
 
 const args = process.argv.slice(2).filter((a) => a !== '--');
-const dirs = args.filter((a) => !a.startsWith('--')).map((d) => path.resolve(d));
+const dirs = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--chiavi').map((d) => path.resolve(d));
 const rules = args.includes('--case');
 const forge = args.includes('--forgia');
+const keysAt = process.argv.indexOf('--chiavi');
+const keys = keysAt > 0 ? (process.argv[keysAt + 1] ?? '').split(',').filter(Boolean) : [];
 
 /** The local models as the generator's queue (the director asks only with models), as those of the world (ADR-0222). */
 class Queue extends MockAiModels {
@@ -42,7 +45,9 @@ async function forgeInto(dir: string): Promise<void> {
   const k = await Kernel.boot({ files: prepareUniverse(files, bundledFiles).files, store: memoryStore(), ai: new Queue(), chunks: new MemoryChunks() });
   (k.ai as MockAiModels).world = readBible(k.files)?.title ?? '';
   const before = { ...k.repo.working };
-  for await (const step of libraryRoundSteps(k, { genres: ['furniture'] }, new Set())) console.log(`  ${step.id}: ${await step.run()}`);
+  // With --chiavi (T727) the kinds said, one by one, past the director's floor (`Kernel.growFurniture`): the bath, the sofa, the booth…
+  if (keys.length) for (const key of keys) console.log(`  furniture:${key}: ${await k.growFurniture(key)}`);
+  else for await (const step of libraryRoundSteps(k, { genres: ['furniture'] }, new Set())) console.log(`  ${step.id}: ${await step.run()}`);
   const after = k.repo.working;
   let n = 0;
   for (const f of Object.keys(after)) {
@@ -53,7 +58,7 @@ async function forgeInto(dir: string): Promise<void> {
   }
   if (n) {
     execFileSync('git', ['add', '-A'], { cwd: dir });
-    execFileSync('git', ['-c', 'user.name=Kernel', '-c', 'user.email=kernel@rune.local', 'commit', '-q', '-m', 'prova T711: i mobili che mancano, dalla Fucina e dallo Scultore dei modelli locali'], { cwd: dir });
+    execFileSync('git', ['-c', 'user.name=Kernel', '-c', 'user.email=kernel@rune.local', 'commit', '-q', '-m', 'prova T711/T727: i mobili che mancano, dalla Fucina e dallo Scultore dei modelli locali'], { cwd: dir });
   }
   console.log(`  ${n} file scritti nella copia${n ? ', un commit' : ''}`);
 }
@@ -77,7 +82,16 @@ for (const dir of dirs) {
   const forms = new Forms(new InlineRunner(new FormCache()));
   forms.load(files as FileMap);
   const catalogue = forms.catalogue();
-  const wanted = wantedFurniture(config.complexes === true);
+  // The functions the kinds of unit of its complexes use (T727): the bath, the sofa, the fitting booth, the vending machine where they do.
+  const units = Object.entries(files).filter(([f]) => /^modules\/[^/]+\/manifest\.json$/.test(f)).flatMap(([, t]) => {
+    try {
+      const u = (JSON.parse(t) as { units?: unknown }).units;
+      return Array.isArray(u) ? (u as Array<{ letters: Record<string, string>; zones?: Array<{ zone: string }> }>) : [];
+    } catch {
+      return [];
+    }
+  });
+  const wanted = wantedFurniture(config.complexes === true, config.complexes === true ? usedFunctions(units, ROOM_USES) : undefined);
   const lacking = furnitureLacking(wanted, catalogue);
   for (const key of lacking) total.set(key, (total.get(key) ?? 0) + 1);
   console.log(`\n${path.basename(dir)} (kernel ${config.kernel ?? '?'}${config.complexes ? ', complessi' : ''}): ${catalogue.length} mobili offerti, vuole ${wanted.length} cose, ne mancano ${lacking.length}: ${lacking.join(', ') || '-'}`);

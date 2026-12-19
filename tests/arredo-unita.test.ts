@@ -130,7 +130,7 @@ describe('l’arredo per unità, le zone e le famiglie nelle abitazioni (T727)',
     // Past the door along its wall, the kitchen keeps its floor.
     expect(at.has(8 + (BAY + 1) * 3 * BAY)).toBe(false);
     // Nothing kept in the middle of the bedroom, far from every door.
-    expect(at.has(2 * BAY + 16 + (BAY + 16) * 3 * BAY)).toBe(false);
+    expect(at.has(2 * BAY + 28 + (BAY + 28) * 3 * BAY)).toBe(false);
   });
 
   it('le funzioni di una stanza: le zone di una stanza sono stanze a sé, piccole, della stessa funzione e unità', () => {
