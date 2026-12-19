@@ -28,7 +28,7 @@ import { furnishForm, furnitureOf, furniturePiece, hasStratumRules, INTERIOR_LIM
 import type { PieceBox } from './interior';
 import { withoutPieces } from './fitted';
 import { drain, type Steps } from './steps';
-import { buildComplexSteps, buildUnderpass, complexBaseId, complexBox, complexModelId, complexModules, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, readUnderpassId, THEME_SETTINGS, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec, type UnderpassInfo } from './complex';
+import { buildComplexSteps, buildUnderpass, complexBaseId, complexBox, complexMarks, complexModelId, complexModules, openRing, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, readUnderpassId, THEME_SETTINGS, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec, type UnderpassInfo } from './complex';
 import { propModelId, propStandIn, wantedProps, type PropPiece } from './complexprops';
 import { OPENING_SEEDS, openingPool, type OpeningEntry, type OpeningPiece, type OpeningTags } from './openings';
 import { complexDoors, type DoorLeaf } from './doors';
@@ -38,6 +38,7 @@ import { CELLAR_RULE, CELLAR_SEED_AUTHOR, cellarSeedRule, widenCellar } from './
 import { readRoleInteriors, roleAuthor } from './roleinteriors';
 import { readRole, type Role } from './distributions';
 import { PIECE_MARK, readPieceCode, type UnderPiece } from './undernet';
+import { OPEN_MARK } from './complex';
 
 export const MODELS_DIR = 'models/';
 export const MODELS_INDEX = 'models/index.json';
@@ -281,6 +282,8 @@ export interface ComplexRequest {
    * as the props' models), the leaves of the doors of its plan.
    */
   openings?: Array<{ model: string; tags: OpeningTags; weight: number; requests: FormRequest[] }>;
+  /** The sides and the corners of its lot that give on a seat of the nets (T730, `openMask` in its own frame): its edge is not drawn there. */
+  open?: number;
 }
 
 /** How long a model's program may run, unless its entry in the index says otherwise. */
@@ -1193,7 +1196,7 @@ export function formKey(q: FormRequest): string {
     const props = q.complex.props && Object.keys(q.complex.props).length ? Object.entries(q.complex.props).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, r]) => `${k}:${hashStr(formKey(r!))}`).join(',') : undefined;
     // The openings' voices (T725), only where the form brings them: the key of a complex without them stays what it was.
     const openings = q.complex.openings?.length ? q.complex.openings.map((o) => `${o.model}:${o.tags.type}:${o.tags.light}:${o.tags.how}:${o.weight}:${o.requests.map((r) => hashStr(formKey(r))).join('/')}`).join(',') : undefined;
-    const more = [...(q.complex.quarter ? [`quarter:${q.complex.quarter}`] : []), ...(props ? [`props:${props}`] : []), ...(openings ? [`openings:${openings}`] : []), ...(q.complex.net ? [`net:${JSON.stringify(q.complex.net)}`] : []), ...(q.complex.underpass ? [`underpass:${q.complex.underpass.net}:${q.complex.underpass.bays}`] : []), ...(q.complex.plan === false ? ['plan:false'] : [])];
+    const more = [...(q.complex.quarter ? [`quarter:${q.complex.quarter}`] : []), ...(props ? [`props:${props}`] : []), ...(openings ? [`openings:${openings}`] : []), ...(q.complex.net ? [`net:${JSON.stringify(q.complex.net)}`] : []), ...(q.complex.underpass ? [`underpass:${q.complex.underpass.net}:${q.complex.underpass.bays}`] : []), ...(q.complex.plan === false ? ['plan:false'] : []), ...(q.complex.open ? [`open:${q.complex.open}`] : [])];
     return JSON.stringify(['complex', COMPLEX_VERSION, String(q.seed), q.complex.dir, q.complex.massing, hashStr(text), hashStr(`${text.length}|${text}`), text.length, ...more]) + q.xml;
   }
   const files = q.files && Object.keys(q.files).length ? JSON.stringify(Object.entries(q.files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : '';
@@ -1383,6 +1386,8 @@ function* complexFormSteps(q: FormRequest): Steps<RunForm> {
   const openings = complexOpenings(c.openings);
   yield;
   const r = yield* buildComplexSteps(mod, c.files, c.massing, q.seed, { deadline: Math.min(q.tempo ?? COMPLEX_TIME, COMPLEX_TIME), ...(c.quarter ? { quarter: c.quarter } : {}), ...(props ? { props } : {}), ...(openings.length ? { openings } : {}), ...(c.net ? { net: c.net } : {}), ...(c.plan === false ? { plan: false } : {}) });
+  // Where its lot gives on a seat of the nets (T730) the edge is the street's: the bays of its ring there are not drawn.
+  if (c.open) openRing(r.grid, c.open, r.info.under?.base ?? 0);
   const out = { model: stubOf(), finished: !r.info.late, grid: { X: r.grid.X, Y: r.grid.Y, Z: r.grid.Z, cells: r.grid.cells, alphabet: r.grid.alphabet } as VoxelGrid, palette: r.palette, actions: [], animations: [], complex: r.info };
   yield;
   const furnished = q.interior ? yield* furnishComplexSteps(q.interior, out, q.vpt, r.info) : undefined;
@@ -1436,6 +1441,8 @@ interface KnownComplex {
   net?: UnderPiece;
   /** The pool of the openings of its setting (T725): the voices of the library of the class `opening` with their tags. */
   openings: OpeningEntry[];
+  /** The sides of its lot that give on a seat of the nets (T730): the id says them after `OPEN_MARK`. */
+  open?: number;
 }
 
 /**
@@ -1625,13 +1632,14 @@ export class Forms {
   private complexAt(model: string): KnownComplex | undefined {
     const own = this.complexes.get(model);
     if (own) return own;
-    const cut = model.indexOf(PIECE_MARK);
-    if (cut < 0) return undefined;
+    if (model.indexOf(PIECE_MARK) < 0 && model.indexOf(OPEN_MARK) < 0) return undefined;
     let c = this.pieced.get(model);
     if (c === undefined) {
-      const base = this.complexes.get(model.slice(0, cut));
-      const net = readPieceCode(model.slice(cut + PIECE_MARK.length));
-      c = base && net ? { ...base, net, hash: hashStr(`${base.hash}|${model.slice(cut)}`) } : null;
+      // Its marks (T613, T730): the sides of its lot that give on a seat, the piece of the world's networks; anything else is no complex.
+      const marks = complexMarks(model);
+      const base = marks ? this.complexes.get(marks.base) : undefined;
+      const net = marks?.piece !== undefined ? readPieceCode(marks.piece) : undefined;
+      c = marks && base && (marks.piece === undefined || net) ? { ...base, ...(net ? { net } : {}), ...(marks.open ? { open: marks.open } : {}), hash: hashStr(`${base.hash}|${model.slice(marks.base.length)}`) } : null;
       if (this.pieced.size > 512) this.pieced.clear();
       this.pieced.set(model, c);
     }
@@ -1859,7 +1867,7 @@ export class Forms {
         const requests = this.usable(e.model) ? Array.from({ length: OPENING_SEEDS }, (_v, i) => this.request(e.model, i + 1, undefined, { bare: true })).filter((r): r is FormRequest => !!r) : [];
         return requests.length ? [{ model: e.model, tags: e.tags, weight: e.weight, requests }] : [];
       });
-      return { xml: c.files[c.mod.dir + c.massing.program] ?? '', seed: instanceSeed(seed), vpt: STRUCTURE_VPT, model, tempo: COMPLEX_TIME, complex: { dir: c.mod.dir, massing: c.massing.name, files: c.files, ...(c.quarter ? { quarter: c.quarter.name } : {}), ...(Object.keys(props).length ? { props } : {}), ...(openings.length ? { openings } : {}), ...(c.net ? { net: c.net } : {}) }, ...(interior ? { interior } : {}) };
+      return { xml: c.files[c.mod.dir + c.massing.program] ?? '', seed: instanceSeed(seed), vpt: STRUCTURE_VPT, model, tempo: COMPLEX_TIME, complex: { dir: c.mod.dir, massing: c.massing.name, files: c.files, ...(c.quarter ? { quarter: c.quarter.name } : {}), ...(Object.keys(props).length ? { props } : {}), ...(openings.length ? { openings } : {}), ...(c.net ? { net: c.net } : {}), ...(c.open ? { open: c.open } : {}) }, ...(interior ? { interior } : {}) };
     }
     const xml = this.files[`${MODELS_DIR}${model}.xml`];
     if (!xml) return undefined;

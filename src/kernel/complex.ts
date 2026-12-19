@@ -423,6 +423,11 @@ export interface QuarterSpec {
    * void with planets; only the places of that band draw it. Absent, a quarter of the world without planets.
    */
   band?: number;
+  /**
+   * How dense the grid of the streets is in a region of this quarter (T730, ADR-0396; `gridOf`, district.ts): `every` border, one line
+   * in two (`sparse`), `none`. Absent, what the environment of the region says.
+   */
+  grid?: 'every' | 'sparse' | 'none';
 }
 
 /** The roofs a typology may have (T597: the dome). */
@@ -615,6 +620,7 @@ export function quartersErrors(raw: unknown, massings: readonly string[], typolo
       if (!Object.values(w).some((v) => weightOk(v) && v > 0)) out.push(`${at}: ${field}, almeno uno con un peso`);
     }
     if (q.band !== undefined && !whole(q.band, 0, MAX_PLANETS)) out.push(`${at}: band, la fascia: 0 l'orbita, da 1 a ${MAX_PLANETS} un pianeta`);
+    if (q.grid !== undefined && q.grid !== 'every' && q.grid !== 'sparse' && q.grid !== 'none') out.push(`${at}: grid, quanto è fitta la griglia delle vie: uno tra every, sparse, none`);
     if (q.variants !== undefined) {
       const w = q.variants;
       if (!isObj(w) || Object.values(w).some((v) => !weightOk(v))) out.push(`${at}: variants, una quota da 0 a 1 per variante`);
@@ -776,11 +782,98 @@ export function complexModuleOf(files: FileMap, theme: string | undefined, said?
  * quarter of its region (T595) after a dot, which no simple name holds; with the piece of the world's networks under the ground it receives
  * (T613, undernet.ts) after `PIECE_MARK`, so two places with another piece wear two forms.
  */
-export const complexModelId = (setting: string, massing: string, quarter?: string, piece?: UnderPiece): string =>
-  `complex-${setting}-${massing}`.slice(0, 60) + (quarter ? `.${quarter}` : '') + (piece ? `${PIECE_MARK}${pieceCode(piece)}` : '');
+export const complexModelId = (setting: string, massing: string, quarter?: string, piece?: UnderPiece, open?: number): string =>
+  `complex-${setting}-${massing}`.slice(0, 60) + (quarter ? `.${quarter}` : '') + (open ? `${OPEN_MARK}${(open & 255).toString(16)}` : '') + (piece ? `${PIECE_MARK}${pieceCode(piece)}` : '');
 export const isComplexModel = (id: string | undefined): boolean => !!id && id.startsWith('complex-');
-/** The id of a complex's model without the piece of the world's networks (T613): its entry of the library, its interior, are of this one. */
-export const complexBaseId = (id: string): string => (isComplexModel(id) && id.includes(PIECE_MARK) ? id.slice(0, id.indexOf(PIECE_MARK)) : id);
+/**
+ * What follows, in the id of a complex's model, the sides of its lot that give on a seat of the nets of the world (T730, ADR-0396): the
+ * mask of `openMask` in the form's own frame, in hex; before the piece of the world's networks. Two lots that give on other streets wear
+ * two forms.
+ */
+export const OPEN_MARK = '~w';
+/** Where the marks of a complex's model start in its id (the open sides, the piece of the networks): -1 where it has none. */
+const marksAt = (id: string): number => {
+  const a = id.indexOf(OPEN_MARK), b = id.indexOf(PIECE_MARK);
+  return a < 0 ? b : b < 0 ? a : Math.min(a, b);
+};
+/** The id of a complex's model without its marks (T613, T730): its entry of the library, its interior, are of this one. */
+export const complexBaseId = (id: string): string => (isComplexModel(id) && marksAt(id) >= 0 ? id.slice(0, marksAt(id)) : id);
+/** The marks of a complex's model read from its id: the mask of its open sides and the code of its piece, each where it has one; undefined where what follows the id is neither. */
+export function complexMarks(id: string): { base: string; open?: number; piece?: string } | undefined {
+  const at = isComplexModel(id) ? marksAt(id) : -1;
+  if (at < 0) return { base: id };
+  const m = /^(?:~w([0-9a-f]{1,2}))?(?:~u(.+))?$/.exec(id.slice(at));
+  if (!m) return undefined;
+  const open = m[1] !== undefined ? parseInt(m[1], 16) : undefined;
+  return open === 0 ? undefined : { base: id.slice(0, at), ...(open !== undefined ? { open } : {}), ...(m[2] !== undefined ? { piece: m[2] } : {}) };
+}
+
+/**
+ * The mask of the sides and of the corners of a lot that give on a seat (T730): bits 0-3 its sides (east, south, west, north), bits 4-7
+ * its corners (south-east, south-west, north-west, north-east: the corner `c` lies between the side `c` and the next). `held(x, y)`,
+ * whether a tile of the lot (from its first, `tiles` a side) is held by a seat. A side gives on a seat where a bay of its edge between the
+ * corners has a tile of it; a corner where its own bay has.
+ */
+export function openMask(tiles: number, held: (x: number, y: number) => boolean): number {
+  const n = Math.floor(tiles / BAY_TILES);
+  const bay = (bx: number, by: number): boolean => {
+    for (let dy = 0; dy < BAY_TILES; dy++) for (let dx = 0; dx < BAY_TILES; dx++) if (held(bx * BAY_TILES + dx, by * BAY_TILES + dy)) return true;
+    return false;
+  };
+  let mask = 0;
+  for (let k = 1; k < n - 1; k++) {
+    if (bay(n - 1, k)) mask |= 1;
+    if (bay(k, n - 1)) mask |= 2;
+    if (bay(0, k)) mask |= 4;
+    if (bay(k, 0)) mask |= 8;
+  }
+  if (bay(n - 1, n - 1)) mask |= 16;
+  if (bay(0, n - 1)) mask |= 32;
+  if (bay(0, 0)) mask |= 64;
+  if (bay(n - 1, 0)) mask |= 128;
+  return mask;
+}
+/** Tiles a side of a bay of a complex. */
+const BAY_TILES = BAY / BRICK_VPT;
+
+/** A mask of open sides turned from the world's frame into the frame of a form: `side`, where a side of the world goes (`localSide`). */
+export function turnMask(mask: number, side: (world: number) => number): number {
+  let out = 0;
+  for (let w = 0; w < 4; w++) {
+    const l = side(w) & 3;
+    if (mask & (1 << w)) out |= 1 << l;
+    if (mask & (16 << w)) out |= 16 << l;
+  }
+  return out;
+}
+
+/**
+ * Takes away from the voxels of a complex the edge of its lot that gives on a seat (T730, ADR-0396; the study's § 6.1 of T696): the bays
+ * of its ring on the sides and at the corners of the mask (in the form's frame) are emptied from the ground up (`base`: the voxels of
+ * its underground stay); there the sidewalk of the street is the place's, and what the set put on its own street (a lamp, a bench) is
+ * not drawn. In place.
+ */
+export function openRing(grid: { X: number; Y: number; Z: number; cells: Uint8Array | Uint16Array }, mask: number, base = 0): void {
+  const n = Math.floor(grid.X / BAY);
+  if (!mask || n < 3 || grid.Y < n * BAY) return;
+  const clear = (bx: number, by: number) => {
+    for (let z = Math.max(0, base); z < grid.Z; z++)
+      for (let y = by * BAY; y < (by + 1) * BAY; y++) {
+        const row = (z * grid.Y + y) * grid.X;
+        grid.cells.fill(0, row + bx * BAY, row + (bx + 1) * BAY);
+      }
+  };
+  for (let k = 1; k < n - 1; k++) {
+    if (mask & 1) clear(n - 1, k);
+    if (mask & 2) clear(k, n - 1);
+    if (mask & 4) clear(0, k);
+    if (mask & 8) clear(k, 0);
+  }
+  if (mask & 16) clear(n - 1, n - 1);
+  if (mask & 32) clear(0, n - 1);
+  if (mask & 64) clear(0, 0);
+  if (mask & 128) clear(n - 1, 0);
+}
 
 /** The files a complex reads: its module's manifest and programs (what its form's key is made of, and what a worker receives). */
 export function moduleFiles(files: FileMap, dir: string): Record<string, string> {
