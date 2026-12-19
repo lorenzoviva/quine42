@@ -12533,11 +12533,14 @@ export class Kernel {
   doorBefore(target: Id | undefined): DoorSpot | undefined {
     const door = this.doorInFront();
     if (!door || target === undefined || this.ecs.has(target, 'structure') || this.ecs.has(target, 'fitted')) return door;
-    // What is ahead of the wanderer and nearer than the door, along where they face: who stands behind them or beside does not count.
+    // What stands between the wanderer and the door, along where they face: who stands behind them or beside them does not count (seen in
+    // the browser: another wanderer side by side, ahead by a thousandth of a tile, took E from the door).
     const pc = this.wandererCarpet(), at = this.ecs.get(target, 'pos');
     const [dx, dy] = this.facingDelta();
     const ahead = (x: number, y: number) => (x - pc.x) * dx + (y - pc.y) * dy;
-    return at && ahead(at.x, at.y) > 0 && ahead(at.x, at.y) < ahead(door.x, door.y) ? undefined : door;
+    const aside = (x: number, y: number) => Math.abs((x - pc.x) * dy - (y - pc.y) * dx);
+    const between = !!at && ahead(at.x, at.y) > DOOR_USE.between && ahead(at.x, at.y) < ahead(door.x, door.y) && aside(at.x, at.y) < DOOR_USE.aside;
+    return between ? undefined : door;
   }
 
   /** Whether a body at (x, y) reaches a door with its hands (T726): near its wall, beside its opening. */

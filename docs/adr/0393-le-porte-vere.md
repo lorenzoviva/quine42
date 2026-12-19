@@ -56,6 +56,12 @@ duecento porte; la porta di un complesso dev'essere un pezzo, come un mobile.
 - Una persona entra ed esce da casa sua a porte chiuse, in un complesso e in una casa dello Scultore; una porta aperta da un viandante la
   vede aperta l'altro, chiusa non la passa; a porte chiuse, aprendo le porte che si raggiungono da dove si è, si arriva dovunque si arrivava a
   porte aperte (`tests/porte-vere.test.ts`, `tests/porte-molti.test.ts`, `tests/sicurezza/porte.test.ts`).
+- **Nel browser**, in due schede di una partita in molti sul server di sviluppo (una copia di `neapolis` con le sei aperture del seme e un
+  modulo di prova che fa andare e venire una persona fra due stanze): il portone aperto e chiuso con `E` da un viandante si vede aperto e
+  chiuso nell'altra scheda, e la regola lo apre all'alba; la persona apre la porta chiusa fra le stanze a circa 1,2 caselle e la richiude
+  passata di circa 0,8, in tutte e due le schede. Ne è venuta una correzione: un altro viandante fianco a fianco, «davanti» di un millesimo di
+  casella, prendeva `E` al posto della porta (`doorBefore` conta solo chi sta fra il viandante e la porta, `DOOR_USE.between`, `aside`). Le
+  foto in [`lab/catena/browser/foto-t726/`](../../lab/catena/browser/foto-t726/), gli aiuti in `lab/catena/browser/porte.js`.
 - Un lotto di `neapolis` porta 41 ante, circa 60 kB di celle; la forma pesa nella cache delle forme anche per loro.
 - La prova del complesso e l'arredo restano quelli di ADR-0392 (le ante aperte nei voxel mentre si tesse e si arreda): cambia solo che
   alla fine escono dalla griglia; l'arco libero può spostare qualche mobile.

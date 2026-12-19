@@ -353,8 +353,11 @@ export const DOOR_ACTION = '_door';
 export const DOOR_STOREY = 0.6;
 /** Every how many ticks the people look at the doors on their way. */
 export const DOOR_TICKS = 6;
-/** How near a door a wanderer turns it (tiles): from its wall, beyond its jambs, and from the tile a menu or a client names. */
-export const DOOR_USE = { reach: 1.3, beside: 0.4, tile: 1.3 } as const;
+/**
+ * How near a door a wanderer turns it (tiles): from its wall, beyond its jambs, and from the tile a menu or a client names; what stands
+ * between them and the door (ahead of them by more than `between`, less than `aside` to the side) takes E instead (`Kernel.doorBefore`).
+ */
+export const DOOR_USE = { reach: 1.3, beside: 0.4, tile: 1.3, between: 0.2, aside: 0.6 } as const;
 
 /** A door where it stands (carpet space): its middle, along it and across it (unit vectors), half its width and its thickness, its floor (tiles). */
 export interface DoorFrame {
