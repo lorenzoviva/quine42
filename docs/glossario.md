@@ -1693,6 +1693,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «variante del nucleo» accanto alle varianti dei vani (`variantOf`, che veste solo l'aspetto)
 - **Fermo**: nessuno.
 
+### Apertura
+- **Inglese**: `opening` (la classe), `OpeningTags`, `ModelInfo.opening`, `openingPool`, `drawOpening`, `fitOpening`, `dressOpenings`, `OpeningRecord`
+- **Definizione**: l'anta di una porta di un complesso, un modello della libreria della classe `opening` coi tag su assi chiusi (il tipo di porta, la luce che chiude, come si apre, di che cosa è fatta, l'ambientazione): la planimetria dice il tipo di ogni porta, il kernel tira dal pool una voce per tipo e per edificio, la porta alla misura del vano, la prova chiusa (riempie il vano) e aperta (sta nell'aria della stanza senza chiudere una via) e la disegna aperta; dove non regge resta il vano nudo. Il seme ne ha sei per ambientazione; un tipo senza voci lo scolpisce il Capomastro.
+- **Dove vive**: `src/kernel/openings.ts`, `src/kernel/complexpasses.ts` (la muratura e le finestre per funzione), `tools/bricks/aperture.ts`, `universe/models/opening-*.xml`, `lab/scripts/catena-aperture.ts`
+- **Da non usare**: «porta» per il modello (la porta è il vano della planimetria, `PlanDoor`), «serramento», «infisso»
+- **Fermo**: la classe `opening` e i valori dei tag (`OPENING_TYPES`, `OPENING_LIGHTS`, `OPENING_HOWS`, `OPENING_STUFF`), su disco in `models/index.json`.
+
 ### Rientro sicuro
 - **Inglese**: `safeReturn`, `nearestFree`, `SafeWorld`, `SAFE_RETURN`, `safeReturnWanderer`
 - **Definizione**: riportare un corpo sul libero più vicino quando il posto dov'era è cambiato mentre era via (un complesso rifatto sulla planimetria ha un muro lì): resta dov'è se è libero; se no va sul posto libero più vicino del suo piano; un viandante, se vicino non ce n'è, sulla casella più vicina della rete del suo luogo, poi dei luoghi accanto, l'origine in fondo. Vale per i viandanti, per le cose spostate da un viandante e per quelle posate sui mobili; le persone si posano a ogni caricamento sui pavimenti di oggi.

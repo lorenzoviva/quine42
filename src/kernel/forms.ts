@@ -30,6 +30,7 @@ import { withoutPieces } from './fitted';
 import { drain, type Steps } from './steps';
 import { buildComplexSteps, buildUnderpass, complexBaseId, complexBox, complexModelId, complexModules, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, readUnderpassId, THEME_SETTINGS, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec, type UnderpassInfo } from './complex';
 import { propModelId, propStandIn, wantedProps, type PropPiece } from './complexprops';
+import { OPENING_SEEDS, openingPool, type OpeningEntry, type OpeningPiece, type OpeningTags } from './openings';
 import { BRICK_VPT, type BrickProp } from './bricks';
 import { COMPLEX_SEED_AUTHOR, completeUseRules, complexSeedInterior, furnishComplexSteps } from './complexinterior';
 import { CELLAR_RULE, CELLAR_SEED_AUTHOR, cellarSeedRule, widenCellar } from './cellar';
@@ -193,6 +194,11 @@ export interface ModelInfo {
    * (`structuresHeld`, `model.reuse`) without running the program again.
    */
   floor?: HabitableFloor;
+  /**
+   * An opening of the complexes (T725, ADR-0392, class `opening`): its tags on closed axes (the type, the light it closes, how it opens, what
+   * it is made of, its setting), the voice of the pool of the doors. Read without trusting it (`readOpening`, openings.ts).
+   */
+  opening?: OpeningTags;
 }
 
 /** What an entity's look is: which program, which seed, which way it faces, what has been done to it. */
@@ -264,6 +270,11 @@ export interface ComplexRequest {
   underpass?: { net: 'sewer' | 'metro'; bays: number };
   /** `false`: woven as before the plan of its storeys (T724), what a measure of the laboratory compares with; the world never says it. */
   plan?: false;
+  /**
+   * The pool of the openings of its setting (T725, openings.ts): every voice with its tags, its weight and the requests of its seeds (bare,
+   * as the props' models), the leaves of the doors of its plan.
+   */
+  openings?: Array<{ model: string; tags: OpeningTags; weight: number; requests: FormRequest[] }>;
 }
 
 /** How long a model's program may run, unless its entry in the index says otherwise. */
@@ -1169,7 +1180,9 @@ export function formKey(q: FormRequest): string {
     const text = JSON.stringify(Object.entries(q.complex.files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
     // The quarter and the props' models (T595) only where said: the key of every other complex stays what it was.
     const props = q.complex.props && Object.keys(q.complex.props).length ? Object.entries(q.complex.props).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, r]) => `${k}:${hashStr(formKey(r!))}`).join(',') : undefined;
-    const more = [...(q.complex.quarter ? [`quarter:${q.complex.quarter}`] : []), ...(props ? [`props:${props}`] : []), ...(q.complex.net ? [`net:${JSON.stringify(q.complex.net)}`] : []), ...(q.complex.underpass ? [`underpass:${q.complex.underpass.net}:${q.complex.underpass.bays}`] : []), ...(q.complex.plan === false ? ['plan:false'] : [])];
+    // The openings' voices (T725), only where the form brings them: the key of a complex without them stays what it was.
+    const openings = q.complex.openings?.length ? q.complex.openings.map((o) => `${o.model}:${o.tags.type}:${o.tags.light}:${o.tags.how}:${o.weight}:${o.requests.map((r) => hashStr(formKey(r))).join('/')}`).join(',') : undefined;
+    const more = [...(q.complex.quarter ? [`quarter:${q.complex.quarter}`] : []), ...(props ? [`props:${props}`] : []), ...(openings ? [`openings:${openings}`] : []), ...(q.complex.net ? [`net:${JSON.stringify(q.complex.net)}`] : []), ...(q.complex.underpass ? [`underpass:${q.complex.underpass.net}:${q.complex.underpass.bays}`] : []), ...(q.complex.plan === false ? ['plan:false'] : [])];
     return JSON.stringify(['complex', COMPLEX_VERSION, String(q.seed), q.complex.dir, q.complex.massing, hashStr(text), hashStr(`${text.length}|${text}`), text.length, ...more]) + q.xml;
   }
   const files = q.files && Object.keys(q.files).length ? JSON.stringify(Object.entries(q.files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : '';
@@ -1354,8 +1367,9 @@ function* complexFormSteps(q: FormRequest): Steps<RunForm> {
     return { model: stubOf(), finished: true, grid: { X: u.grid.X, Y: u.grid.Y, Z: u.grid.Z, cells: u.grid.cells, alphabet: u.grid.alphabet } as VoxelGrid, palette: u.palette, actions: [], animations: [], underpass: u.info };
   }
   const props = complexProps(c.props);
+  const openings = complexOpenings(c.openings);
   yield;
-  const r = yield* buildComplexSteps(mod, c.files, c.massing, q.seed, { deadline: Math.min(q.tempo ?? COMPLEX_TIME, COMPLEX_TIME), ...(c.quarter ? { quarter: c.quarter } : {}), ...(props ? { props } : {}), ...(c.net ? { net: c.net } : {}), ...(c.plan === false ? { plan: false } : {}) });
+  const r = yield* buildComplexSteps(mod, c.files, c.massing, q.seed, { deadline: Math.min(q.tempo ?? COMPLEX_TIME, COMPLEX_TIME), ...(c.quarter ? { quarter: c.quarter } : {}), ...(props ? { props } : {}), ...(openings.length ? { openings } : {}), ...(c.net ? { net: c.net } : {}), ...(c.plan === false ? { plan: false } : {}) });
   const out = { model: stubOf(), finished: !r.info.late, grid: { X: r.grid.X, Y: r.grid.Y, Z: r.grid.Z, cells: r.grid.cells, alphabet: r.grid.alphabet } as VoxelGrid, palette: r.palette, actions: [], animations: [], complex: r.info };
   yield;
   const furnished = q.interior ? yield* furnishComplexSteps(q.interior, out, q.vpt, r.info) : undefined;
@@ -1376,6 +1390,22 @@ function complexProps(reqs: ComplexRequest['props']): Partial<Record<BrickProp, 
   return Object.keys(out).length ? out : undefined;
 }
 
+/**
+ * The pieces of the openings of a complex (T725): every voice's seeds run as their requests say, at their own density (the kernel brings
+ * them to every opening); a voice whose seeds draw nothing is left out.
+ */
+export function complexOpenings(list: ComplexRequest['openings']): OpeningPiece[] {
+  const out: OpeningPiece[] = [];
+  for (const o of list ?? []) {
+    const pieces = o.requests.flatMap((q) => {
+      const piece = furniturePiece(o.model, q, q.vpt);
+      return piece ? [piece] : [];
+    });
+    if (pieces.length) out.push({ model: o.model, tags: o.tags, weight: o.weight, pieces });
+  }
+  return out;
+}
+
 /** A complex of the universe as the forms know it (T592): its module, its massing, the quarter of its region (T595), the files it reads, the print of them. */
 interface KnownComplex {
   mod: ComplexModule;
@@ -1387,6 +1417,8 @@ interface KnownComplex {
   props: Array<{ kind: BrickProp; model: string }>;
   /** The piece of the world's networks it receives (T613): the id says it after `PIECE_MARK`. */
   net?: UnderPiece;
+  /** The pool of the openings of its setting (T725): the voices of the library of the class `opening` with their tags. */
+  openings: OpeningEntry[];
 }
 
 /**
@@ -1557,11 +1589,14 @@ export class Forms {
         return { kind, model: has(own) ? own : (propStandIn(kind, this.library, has) ?? own) };
       });
       const worn = props.map((p) => `${p.model}:${this.files[`${MODELS_DIR}${p.model}.xml`] !== undefined ? this.hashOf(p.model) : '-'}`).join(',');
-      const h = hashStr(`${JSON.stringify(Object.entries(mf))}|${worn}`);
+      // The openings of its setting (T725): a voice sculpted later is another print, and the complexes are made again with it.
+      const openings = openingPool(this.library, has, mod.setting);
+      const doors = openings.length ? `|${openings.map((e) => `${e.model}:${this.hashOf(e.model)}:${JSON.stringify(e.tags)}:${e.weight}`).join(',')}` : '';
+      const h = hashStr(`${JSON.stringify(Object.entries(mf))}|${worn}${doors}`);
       for (const m of mod.massings) {
-        this.complexes.set(complexModelId(mod.setting, m.name), { mod, massing: m, files: mf, hash: hashStr(`${h}|${m.name}`), props });
+        this.complexes.set(complexModelId(mod.setting, m.name), { mod, massing: m, files: mf, hash: hashStr(`${h}|${m.name}`), props, openings });
         // One for every quarter of the module (T595): the same massing, the typologies drawn by the quarter's weights.
-        for (const q of mod.quarters) this.complexes.set(complexModelId(mod.setting, m.name, q.name), { mod, massing: m, quarter: q, files: mf, hash: hashStr(`${h}|${m.name}|${q.name}`), props });
+        for (const q of mod.quarters) this.complexes.set(complexModelId(mod.setting, m.name, q.name), { mod, massing: m, quarter: q, files: mf, hash: hashStr(`${h}|${m.name}|${q.name}`), props, openings });
       }
     }
   }
@@ -1802,7 +1837,12 @@ export class Forms {
         const r = this.usable(p.model) ? this.request(p.model, 1, undefined, { bare: true }) : undefined;
         if (r) props[p.kind] = r;
       }
-      return { xml: c.files[c.mod.dir + c.massing.program] ?? '', seed: instanceSeed(seed), vpt: STRUCTURE_VPT, model, tempo: COMPLEX_TIME, complex: { dir: c.mod.dir, massing: c.massing.name, files: c.files, ...(c.quarter ? { quarter: c.quarter.name } : {}), ...(Object.keys(props).length ? { props } : {}), ...(c.net ? { net: c.net } : {}) }, ...(interior ? { interior } : {}) };
+      // The openings of its setting (T725), each at its first seeds, bare.
+      const openings = c.openings.flatMap((e) => {
+        const requests = this.usable(e.model) ? Array.from({ length: OPENING_SEEDS }, (_v, i) => this.request(e.model, i + 1, undefined, { bare: true })).filter((r): r is FormRequest => !!r) : [];
+        return requests.length ? [{ model: e.model, tags: e.tags, weight: e.weight, requests }] : [];
+      });
+      return { xml: c.files[c.mod.dir + c.massing.program] ?? '', seed: instanceSeed(seed), vpt: STRUCTURE_VPT, model, tempo: COMPLEX_TIME, complex: { dir: c.mod.dir, massing: c.massing.name, files: c.files, ...(c.quarter ? { quarter: c.quarter.name } : {}), ...(Object.keys(props).length ? { props } : {}), ...(openings.length ? { openings } : {}), ...(c.net ? { net: c.net } : {}) }, ...(interior ? { interior } : {}) };
     }
     const xml = this.files[`${MODELS_DIR}${model}.xml`];
     if (!xml) return undefined;

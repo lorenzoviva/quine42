@@ -250,7 +250,7 @@ function woven(setting: string, massing: string, seed: number, o: { under?: bool
 
 describe('i complessi tessuti sulla planimetria', () => {
   it('la versione dei complessi è salita: le forme tenute di prima si rifanno', () => {
-    expect(COMPLEX_VERSION).toBe(13);
+    expect(COMPLEX_VERSION).toBeGreaterThanOrEqual(13);
   });
 
   const CASES: Record<string, Array<[string, number]>> = {

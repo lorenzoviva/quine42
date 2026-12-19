@@ -1,0 +1,61 @@
+aurora/lot: 4/4 tessuti, 37 porte, con l'anta 36 (97.3 %), prova uguale a senza 2/4, 1401 ms (senza 1025)
+  porte: {"front":6,"inner":26,"stair":4,"shop":1}
+  nude: {"stair:fit":1}
+  voci: {"opening-aurora-front":6,"opening-aurora-inner":29,"opening-aurora-shop":1}
+  prova diversa: seme 1: {"ground":0,"storeys":0,"graph":0,"open":0,"person":7} → {"ground":0,"storeys":0,"graph":0,"open":0,"person":8} (seme 1 → 1)
+  prova diversa: seme 4: {"ground":0,"storeys":0,"graph":0,"open":0,"person":0} → {"ground":0,"storeys":0,"graph":0,"open":0,"person":3} (seme 4 → 4)
+aurora/block: 1/1 tessuti, 60 porte, con l'anta 60 (100 %), prova uguale a senza 0/1, 6207 ms (senza 5762)
+  porte: {"front":9,"inner":39,"stair":11,"shop":1}
+  nude: {}
+  voci: {"opening-aurora-front":9,"opening-aurora-inner":50,"opening-aurora-shop":1}
+  prova diversa: seme 1: {"ground":0,"storeys":0,"graph":0,"open":0,"person":35} → {"ground":0,"storeys":0,"graph":0,"open":0,"person":37} (seme 1 → 1)
+aurora/station: 4/4 tessuti, 64 porte, con l'anta 60 (93.8 %), prova uguale a senza 2/4, 1000 ms (senza 929)
+  porte: {"main":4,"front":16,"inner":43,"garage":1}
+  nude: {"main:fit":4}
+  voci: {"opening-aurora-front":16,"opening-aurora-inner":43,"opening-aurora-garage":1}
+  prova diversa: seme 1: {"ground":0,"storeys":0,"graph":0,"open":0,"person":7} → {"ground":0,"storeys":0,"graph":0,"open":0,"person":8} (seme 1 → 1)
+  prova diversa: seme 3: {"ground":0,"storeys":0,"graph":0,"open":0,"person":7} → {"ground":0,"storeys":0,"graph":0,"open":0,"person":8} (seme 3 → 3)
+neapolis/lot: 4/4 tessuti, 90 porte, con l'anta 82 (91.1 %), prova uguale a senza 2/4, 1718 ms (senza 1513)
+  porte: {"shop":19,"inner":51,"main":4,"front":13,"stair":3}
+  nude: {"main:fit":4,"front:fit":1,"stair:stair":3}
+  voci: {"opening-neapolis-shop":19,"opening-neapolis-inner":51,"opening-neapolis-front":12}
+  prova diversa: seme 2: {"ground":0,"storeys":0,"graph":0,"open":0,"person":4} → {"ground":0,"storeys":0,"graph":0,"open":0,"person":5} (seme 2 → 2)
+  prova diversa: seme 4: {"ground":0,"storeys":0,"graph":0,"open":0,"person":44} → {"ground":0,"storeys":0,"graph":0,"open":0,"person":45} (seme 4 → 4)
+neapolis/villa: 4/4 tessuti, 42 porte, con l'anta 40 (95.2 %), prova uguale a senza 2/4, 893 ms (senza 841)
+  porte: {"front":4,"inner":28,"stair":9,"garage":1}
+  nude: {"front:fit":2}
+  voci: {"opening-neapolis-front":2,"opening-neapolis-inner":37,"opening-neapolis-garage":1}
+  prova diversa: seme 1: {"ground":0,"storeys":0,"graph":0,"open":0,"person":7} → {"ground":0,"storeys":0,"graph":0,"open":0,"person":8} (seme 1 → 1)
+  prova diversa: seme 2: {"ground":0,"storeys":0,"graph":0,"open":0,"person":7} → {"ground":0,"storeys":0,"graph":0,"open":0,"person":8} (seme 2 → 2)
+neapolis/tower: 4/4 tessuti, 367 porte, con l'anta 333 (90.7 %), prova uguale a senza 4/4, 2371 ms (senza 2210)
+  porte: {"main":4,"front":96,"inner":267}
+  nude: {"main:fit":4,"front:fit":30}
+  voci: {"opening-neapolis-inner":267,"opening-neapolis-front":66}
+neapolis/block: 1/1 tessuti, 146 porte, con l'anta 133 (91.1 %), prova uguale a senza 0/1, 8557 ms (senza 8646)
+  porte: {"main":4,"shop":17,"inner":94,"front":21,"stair":8,"garage":2}
+  nude: {"main:fit":4,"stair:stair":8,"front:fit":1}
+  voci: {"opening-neapolis-shop":17,"opening-neapolis-inner":94,"opening-neapolis-front":20,"opening-neapolis-garage":2}
+  prova diversa: seme 1: {"ground":0,"storeys":0,"graph":0,"open":0,"person":180} → {"ground":0,"storeys":0,"graph":0,"open":0,"person":182} (seme 1 → 1)
+neapolis/station: 4/4 tessuti, 64 porte, con l'anta 60 (93.8 %), prova uguale a senza 2/4, 1002 ms (senza 939)
+  porte: {"main":4,"front":16,"inner":43,"garage":1}
+  nude: {"main:fit":4}
+  voci: {"opening-neapolis-front":16,"opening-neapolis-inner":43,"opening-neapolis-garage":1}
+  prova diversa: seme 1: {"ground":0,"storeys":0,"graph":0,"open":0,"person":7} → {"ground":0,"storeys":0,"graph":0,"open":0,"person":8} (seme 1 → 1)
+  prova diversa: seme 3: {"ground":0,"storeys":0,"graph":0,"open":0,"person":7} → {"ground":0,"storeys":0,"graph":0,"open":0,"person":8} (seme 3 → 3)
+steampunk/lot: 4/4 tessuti, 109 porte, con l'anta 98 (89.9 %), prova uguale a senza 2/4, 1519 ms (senza 1322)
+  porte: {"main":4,"front":32,"inner":56,"terrace":3,"shop":7,"stair":7}
+  nude: {"main:fit":4,"stair:stair":7}
+  voci: {"opening-steampunk-front":32,"opening-steampunk-inner":56,"opening-steampunk-terrace":3,"opening-steampunk-shop":7}
+  prova diversa: seme 1: {"ground":0,"storeys":0,"graph":0,"open":0,"person":26} → {"ground":0,"storeys":0,"graph":0,"open":0,"person":28} (seme 1 → 1)
+  prova diversa: seme 3: {"ground":0,"storeys":0,"graph":0,"open":0,"person":18} → {"ground":0,"storeys":0,"graph":0,"open":0,"person":20} (seme 3 → 3)
+steampunk/block: 1/1 tessuti, 86 porte, con l'anta 76 (88.4 %), prova uguale a senza 1/1, 6587 ms (senza 6744)
+  porte: {"front":14,"inner":39,"stair":12,"main":10,"shop":10,"terrace":1}
+  nude: {"stair:stair":3,"main:fit":7}
+  voci: {"opening-steampunk-front":14,"opening-steampunk-inner":48,"opening-steampunk-main":3,"opening-steampunk-shop":10,"opening-steampunk-terrace":1}
+steampunk/station: 4/4 tessuti, 60 porte, con l'anta 56 (93.3 %), prova uguale a senza 2/4, 951 ms (senza 969)
+  porte: {"main":4,"front":16,"inner":40}
+  nude: {"main:fit":4}
+  voci: {"opening-steampunk-front":16,"opening-steampunk-inner":40}
+  prova diversa: seme 1: {"ground":0,"storeys":0,"graph":0,"open":0,"person":7} → {"ground":0,"storeys":0,"graph":0,"open":0,"person":8} (seme 1 → 1)
+  prova diversa: seme 3: {"ground":0,"storeys":0,"graph":0,"open":0,"person":7} → {"ground":0,"storeys":0,"graph":0,"open":0,"person":8} (seme 3 → 3)
+fine

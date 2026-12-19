@@ -1,0 +1,30 @@
+<!-- portafinestra a due ante (neapolis, terrace): an opening of the seed, written by tools/bricks/aperture.ts (T725, ADR-0392). The leaf shut,
+     filling its box across (x the width, y its two layers, z the height); L the leaf (the kernel gives it the building's colour),
+     G glass, F the frame, K brass, R iron. The seed picks the height of one more rail. -->
+<sequence values="BLFGKab" size="20 4 40" symmetry="()" name="portafinestra a due ante">
+  <color symbol="L" value="e8e4d8" name="anta"/>
+  <color symbol="F" value="f2efe6" name="telaio"/>
+  <color symbol="G" value="9fc4d8" name="vetro della porta"/>
+  <color symbol="K" value="c8a040" name="ottone"/>
+  <color symbol="a" hidden="True" name="dove può stare il traverso"/><color symbol="b" hidden="True" name="il traverso scelto"/>
+  <!-- The leaf: its whole box across, in its two layers; its frame and its details -->
+  <box at="9.5 1.5 0" size="20 2 40" color="L"/>
+  <box at="5 1.5 8" size="7 2 30" color="G"/>
+  <box at="14 1.5 8" size="7 2 30" color="G"/>
+  <box at="0.5 1.5 0" size="2 2 40" color="F"/>
+  <box at="18.5 1.5 0" size="2 2 40" color="F"/>
+  <box at="9.5 1.5 38" size="20 2 2" color="F"/>
+  <box at="9.5 1.5 0" size="20 2 2" color="F"/>
+  <box at="9.5 1.5 0" size="2 2 40" color="F"/>
+  <box at="9.5 1.5 8" size="18 2 1" color="F"/>
+  <box at="8 1.5 18" size="1 2 2" color="K"/>
+  <!-- The rail the seed places: a mark at every height it may stand, one kept, the others the leaf again -->
+  <box at="2 1 3" size="1 1 1" color="a" on="L"/>
+  <box at="2 1 5" size="1 1 1" color="a" on="L"/>
+  <one in="a" out="b" steps="1"/>
+  <all in="a" out="L"/>
+  <!-- The kept one grows across the leaf and into its second layer, then it is the rail -->
+  <all in="bL" out="bb"/>
+  <all in="b/L" out="b/b"/>
+  <all in="b" out="F"/>
+</sequence>

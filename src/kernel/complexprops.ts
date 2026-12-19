@@ -316,19 +316,19 @@ export const PASSAGE_PLACES: ReadonlySet<PropPlace> = new Set(['street', 'lane']
 const KERB = 3;
 
 /** A passage of a bay as the way reads it (t = 0): its side and its run along that side. */
-interface WayMouth {
+export interface WayMouth {
   d: number;
   u0: number;
   u1: number;
 }
 
-const wayMouths = (faces: readonly Face[]): WayMouth[] => faces.flatMap((f, d) => (f.k === 'P' || f.k === 'D' ? [{ d, u0: f.u0, u1: f.u1 }] : []));
+export const wayMouths = (faces: readonly Face[]): WayMouth[] => faces.flatMap((f, d) => (f.k === 'P' || f.k === 'D' ? [{ d, u0: f.u0, u1: f.u1 }] : []));
 
 /**
  * Whether a square body of side `w` voxels goes in a bay (32 × 32 columns, `blocked` 1 where something stands at a man's height) from the
  * passage `a` to the passage `b`: at a passage the body stands against its side, within its run.
  */
-function wayGoes(blocked: Uint8Array, a: WayMouth, b: WayMouth, w: number): boolean {
+export function wayGoes(blocked: Uint8Array, a: WayMouth, b: WayMouth, w: number): boolean {
   const N = BAY - w + 1;
   if (N <= 0) return false;
   // The sums of the blocked columns, so a body's square is read at once.

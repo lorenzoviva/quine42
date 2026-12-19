@@ -219,7 +219,7 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
     [`lab/catena/misure/piani.txt`](../../lab/catena/misure/piani.txt)) e `-- --pianta <ambientazione> <massa> <seme> [quartiere]` per una
     pianta a lettere; i test: `tests/planimetria.test.ts`.
   - **Che cosa non fa**: le abitazioni che prendono i vani sopra con la scala interna o col soppalco del set (un'abitazione su più piani è
-    una casa intera, per la scala del suo edificio), le finestre dalla planimetria, l'aspetto delle porte per tipo.
+    una casa intera, per la scala del suo edificio); le finestre e l'aspetto delle porte per tipo sono delle aperture (ADR-0392, sotto).
 - **Il set veste la planimetria** (ADR-0391, T724, C2 della catena; lo studio di T680 § 5; l'autore il 6/12: la planimetria decide tutto il
   dentro, e tutti i complessi la prendono): `src/kernel/planfabric.ts`.
   - **Che cosa il set dà** (`planKit`, letto una volta a set): tre tasselli di stanza di un vano trovati **dalle facce**, mai dal nome (il
@@ -274,6 +274,38 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   - Misure: `npx vite-node lab/scripts/catena-vesti.ts -- --semi 8 --blocchi 3` (in
     [`lab/catena/misure/vesti.txt`](../../lab/catena/misure/vesti.txt)); `--prima` gli stessi come prima. I test:
     `tests/vesti-planimetria.test.ts`.
+- **Le aperture dal pool della libreria** (ADR-0392, T725, C3 della catena; D3 C di T680: «estraiamo dal pool della libreria»):
+  `src/kernel/openings.ts`, il seme in `tools/bricks/aperture.ts`.
+  - **La classe `opening`** (`src/mj/classes.ts`, del Capomastro): l'anta chiusa che riempie la sua scatola di traverso (x la larghezza
+    del vano, y lo spessore, z l'altezza); L l'anta (prende le persiane dell'edificio, tranne fra due stanze), G il vetro (della tipologia),
+    F il telaio, K l'ottone, R il ferro. I tag nella voce di `models/index.json` (`ModelInfo.opening`, `readOpening`): `type` fra
+    `OPENING_TYPES` (i tipi della planimetria e `gate`), `light` 12, 14 o 20, `how` `swing`/`fold`/`roll`/`slide`, `stuff`, `setting`.
+    I controlli dello Scultore (`checkOpening`): a due semi l'anta vista davanti copre il 90 % della sua faccia, larga quanto la scatola.
+  - **Il seme**: sei per ambientazione (`opening-<ambientazione>-<tipo>`: portone, porta di casa, porta fra due stanze, porta della bottega,
+    serranda o in `aurora` le porte della rimessa, portafinestra), il seme sceglie l'altezza di un traverso; `tests/aperture.test.ts` vuole
+    il seme uguale al costruttore (`npx vite-node --script tools/bricks/aperture.ts [-- --check]`).
+  - **Il pool e il sorteggio** (`openingPool`, `drawOpening`): i modelli della classe coi tag dell'ambientazione o di nessuna; una voce per
+    edificio e tipo, della luce del vano, pesata dai muri della tipologia (`openingWeight`), a hash pesato (una voce nuova prende solo le
+    porte che vince); il seme della voce è dell'edificio (`OPENING_SEEDS`). La porta della scala su una parte comune resta nuda.
+  - **Il posto e la prova** (`gapOf`, `fitOpening`, `leafCost`): il vano misurato sui voxel (colonne libere per tutto il muro, pavimento,
+    architrave); chiusa l'anta riempie il 90 % del vano (`OPENING_FILL`), aperta sta nell'aria della stanza (la sua o quella oltre, la meno
+    cara) accanto allo stipite o contro il muro, mai nelle colonne del vano, sul grembiule di un'altra porta del vano (`apronOf`), nella
+    fascia di un lato aperto della stanza, né togliendo pavimento oltre il suo (ogni posto raggiunto da una persona resta raggiunto); sul
+    pianerottolo della tromba solo una serranda. Ciò che non regge resta il vano nudo col motivo (`OpeningRecord.bare`).
+  - **Nel tessitore** (`dressOpenings` dopo i tetti, `ComplexOptions.openings`): le ante disegnate **aperte** (lo stato vero è di C4);
+    la prova del complesso le cammina, e una via persa toglie le ante vicine come i props (`only`). Le forme portano il pool
+    (`ComplexRequest.openings`, nella chiave e nell'impronta), la forma dice ogni porta (`PlanInfo.doors[].opening`) e le quante
+    (`ComplexInfo.openings`). `COMPLEX_VERSION` 14.
+  - **La muratura e le finestre** (`dressFacades` con la planimetria): nessuna finestra su un box o un ripostiglio (`BLIND_USES`), la
+    finestrella del bagno alta sul suo asse, la vetrina a terra di una bottega o di una sala (`SHOP_WINDOW_USES`, l'arco largo nelle
+    ambientazioni medievali); attorno alle porte sull'aperto la cornice del portone, la vetrina ai lati della porta di una bottega, il
+    cassonetto del box, la targa di una casa. La prova di una tipologia misura la sua facciata senza la planimetria.
+  - **La mancanza «un'apertura senza voci»**: il genere `openings` del direttore della libreria (`openingsLacking`, `Kernel.growOpening`,
+    il compito `model.sculpt`): lo Scultore scrive il tipo che manca con la riga di una tipologia, i tag li mette il kernel
+    (`SculptRequest.opening`).
+  - Misure: `npx vite-node lab/scripts/catena-aperture.ts -- --semi 4 --blocchi 1` (in
+    [`lab/catena/misure/aperture.txt`](../../lab/catena/misure/aperture.txt)): 1034 porte su 1125 con l'anta, la prova del seme uguale a
+    senza. I test: `tests/aperture.test.ts`.
 - **I quartieri delle regioni e ciò che cresce** (ADR-0302, T595, M5): il **quartiere** è un dato del modulo (`quarters`, `QuarterSpec`: il
   nome, ciò che il mondo lo chiama, i pesi 0-1 delle masse e delle tipologie, le quote delle varianti dei vani; `quartersErrors` in
   `complexErrors`); scritto non cambia più. La prima volta che un luogo di una regione è un complesso (`askComplex`, ora asincrona) il

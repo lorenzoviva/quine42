@@ -46,6 +46,7 @@ import { PIECE_MARK, pieceCode, type UnderPiece } from './undernet';
 import { drain, type Steps } from './steps';
 import { mendWays, planErrors, planLibrary, planOf, type ComplexPlan, type DoorType, type PlanLibrary, type PlanUse, type StoreyPlanSpec, type TypologyPlan, type UnitKind, type UnitTypeSpec } from './complexplan';
 import { dressPlan, planKit } from './planfabric';
+import { dressOpenings, type OpeningPiece, type OpeningRecord, type OpeningsRun } from './openings';
 import { UNDER_BASE, UNDER_LAYERS, underCodes, askWithin, exitOpen, fedFloors, joinUnder, ownExits, underNetsOf, preparedUnder, programLetters, readUnder, stackUnder, underCut, underInfo, underMasks, undoJoints, type UnderAsk, type UnderInfo, type UnderMassing } from './complexunder';
 
 // ---------------------------------------------------------------- the format: massings and typologies beside the set (D9)
@@ -1766,8 +1767,10 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
 // building (`spreadCellars`); 11 since T721: the buildings too small to live in joined to the one beside, annexes of one bay, terraces
 // (`smallBuildings`); 12 since T710: the bays over a mouth's flights are no open ground for the proof (the seed it keeps may change); 13 since
 // T724: the inside of every building is its plan's (complexplan.ts), dressed by the set (planfabric.ts): the rooms by their walls, the stair
-// cores with the doors the plan says, no corridor cells; the massing mended where it left rooms with no way in; every bay of every storey proved.
-export const COMPLEX_VERSION = 13;
+// cores with the doors the plan says, no corridor cells; the massing mended where it left rooms with no way in; every bay of every storey proved;
+// 14 since T725: the leaves of the doors from the pool of the library (openings.ts), the masonry of the doors and the windows by the plan's
+// functions on the sheet of the facades (no window on a garage or a storeroom, the small one of a bathroom, the shop window).
+export const COMPLEX_VERSION = 14;
 
 /** The rooms of an annex (T721): storerooms, on the ground and above. */
 export const ANNEX_ROOMS = { ground: ['storeroom'], upper: ['storeroom'] } as const satisfies { ground: readonly RoomUse[]; upper: readonly RoomUse[] };
@@ -1840,6 +1843,11 @@ export interface ComplexInfo {
   /** The props of its bays (T595, T645): how many wear a model of the library, how many stayed the set's, how many places stayed empty. */
   props?: { dressed: number; kept: number; none: number };
   /**
+   * The leaves of its doors (T725, openings.ts), when the plan has doors and the form brought the pool: how many doors wear a voice of the
+   * library, how many stay a bare opening, the voices worn and how many doors each. Every door's own is in `plan.doors[].opening`.
+   */
+  openings?: { placed: number; bare: number; models: Record<string, number> };
+  /**
    * A seed before the one taken lost to the clock, not to its wave (T617): another machine may take another, so the form is half a one, never
    * kept (`finished` false, ADR-0108).
    */
@@ -1883,7 +1891,8 @@ export type BayAt = [number, number, number];
 export interface PlanInfo {
   units: Array<{ building: number; storey: number; top: number; kind: UnitKind; type?: string; name?: string; bays: BayAt[]; rooms: number[]; entrance?: BayAt }>;
   rooms: Array<{ unit: number; use: PlanUse; storey: number; bays: BayAt[] }>;
-  doors: Array<{ at: BayAt; d: number; type: DoorType; off?: 'lo' | 'hi'; building: number }>;
+  /** A door; `opening` (T725) the leaf it wears from the pool, or why it stays a bare opening, where the form brought the pool. */
+  doors: Array<{ at: BayAt; d: number; type: DoorType; off?: 'lo' | 'hi'; building: number; opening?: OpeningRecord }>;
   terraces: Array<{ building: number; layer: number; bays: BayAt[]; owner: 'common' | 'none' | number }>;
   /** How many storeys and units a program of the library laid out, how many the kernel's rule. */
   made: { storeys: { program: number; rule: number }; units: { program: number; rule: number } };
@@ -1894,13 +1903,13 @@ export interface PlanInfo {
 }
 
 /** The plan of a complex as plain data (`PlanInfo`). */
-export function planInfo(plan: ComplexPlan, mended?: { lowered: number; moved: number }): PlanInfo {
+export function planInfo(plan: ComplexPlan, mended?: { lowered: number; moved: number }, openings?: Pick<OpeningsRun, 'doors'>): PlanInfo {
   const plane = plan.X * plan.Y;
   const pos = (i: number): BayAt => [i % plan.X, Math.floor(i / plan.X) % plan.Y, Math.floor(i / plane)];
   return {
     units: plan.units.map((u) => ({ building: u.building, storey: u.storey, top: u.top, kind: u.kind, ...(u.type ? { type: u.type } : {}), ...(u.name ? { name: u.name } : {}), bays: u.bays.map(pos), rooms: [...u.rooms], ...(u.entrance >= 0 ? { entrance: pos(u.entrance) } : {}) })),
     rooms: plan.rooms.map((r) => ({ unit: r.unit, use: r.use, storey: r.storey, bays: r.bays.map(pos) })),
-    doors: plan.doors.map((d) => ({ at: [...d.at] as BayAt, d: d.d, type: d.type, ...(d.off ? { off: d.off } : {}), building: d.building })),
+    doors: plan.doors.map((d, k) => ({ at: [...d.at] as BayAt, d: d.d, type: d.type, ...(d.off ? { off: d.off } : {}), building: d.building, ...(openings?.doors[k] ? { opening: { ...openings.doors[k] } } : {}) })),
     terraces: plan.terraces.map((t) => ({ building: t.building, layer: t.layer, bays: t.bays.map(pos), owner: t.owner })),
     made: { storeys: { ...plan.made.storeys }, units: { ...plan.made.units } },
     ...(mended && (mended.lowered || mended.moved) ? { mended: { lowered: mended.lowered, moved: mended.moved } } : {}),
@@ -2056,6 +2065,11 @@ export interface ComplexOptions {
   net?: UnderAsk;
   /** `false`: woven as before the plan (T724), the wave deciding the inside of the buildings: what a measure compares with. */
   plan?: boolean;
+  /**
+   * The pool of the openings of its setting (T725, `openingPool` with their pieces): the leaves of the doors of its plan. Absent, the doors
+   * stay bare openings (a measure, a typology's proof, a test of the walk).
+   */
+  openings?: readonly OpeningPiece[];
 }
 
 /**
@@ -2230,12 +2244,26 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       if (!o.bare) {
         pause(yield);
         ta = performance.now();
-        facades = dressFacades(voxels, massing, buildings, fab, s, Math.min(20_000, left()));
+        // The windows and the masonry of the doors by the plan (T725); a typology's measure is of its own facade, the rhythm it says.
+        facades = dressFacades(voxels, massing, buildings, fab, s, Math.min(20_000, left()), o.measure ? undefined : plan);
         ms2.facades = performance.now() - ta;
         pause(yield);
         ta = performance.now();
         roofs = roofComplex(voxels, massing, plans, s, Math.min(10_000, left()));
         ms2.roofs = performance.now() - ta;
+      }
+      // The leaves of the doors from the pool (T725): open, beside their jambs; the proof walks them. Only where `only` lets a bay keep its
+      // models: a way the proof found closed near them takes them away, as it does the props.
+      let openings: OpeningsRun | undefined;
+      if (!o.bare && plan && o.openings?.length) {
+        const near = (key: string, name: string, colour: string) => {
+          try {
+            return voxels.colours.near(key, name, colour);
+          } catch {
+            return undefined;
+          }
+        };
+        openings = dressOpenings({ X: voxels.grid.X, Y: voxels.grid.Y, Z: voxels.grid.Z, cells: voxels.grid.cells, code: near }, fab, plan, buildings, o.openings, s, only);
       }
       const coherence = o.measure ? facadeCoherence(voxels.grid, voxels.colours.palette, massing.X, massing.Y, buildings, { from: o.measure === 'above' ? 1 : 0, core: (x, y, z) => CORE_ROLES.has(massing.letter(x, y, z)) }) : undefined;
       const palette = voxels.colours.palette;
@@ -2287,7 +2315,8 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
         storey,
         buildings: buildings.map((b) => ({ typology: b.typology.id, name: b.typology.name, use: b.typology.use, storeys: b.storeys, box: [b.box.x0, b.box.y0, b.box.x1, b.box.y1], ...(b.annex ? { annex: true as const } : {}) })),
         record,
-        ...(plan ? { plan: planInfo(plan, mended) } : {}),
+        ...(plan ? { plan: planInfo(plan, mended, openings) } : {}),
+        ...(openings ? { openings: { placed: openings.placed, bare: openings.bare, models: openings.models } } : {}),
         proof,
         ...(joint && under ? { under: underInfo(under.um, joint.manholes, fed) } : {}),
         ...(lost ? { underProblem: lost } : {}),
@@ -2310,7 +2339,9 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
       // ground; the doors are as wide as a portone, and the bays over a mouth's flights are the stair's.)
       const openAt = (r: ComplexResult) => (r.info.proof.openOut ?? []).map((t) => t.split(' ')[0].split(',').map(Number));
       const modelBy = (r: ComplexResult) => openAt(r).some(([lx, ly]) => r.info.record.bays.some((b) => b.at[2] === 0 && Math.abs(b.at[0] - lx) <= 1 && Math.abs(b.at[1] - ly) <= 1 && b.props?.some((p) => p.model)));
-      if (done.result.info.props?.dressed && (done.score > 0 || modelBy(done.result))) {
+      // The leaves of the doors (T725) the same: a way a leaf closes takes away the leaves near it, then all of them.
+      const worn = (r: ComplexResult) => (r.info.props?.dressed ?? 0) + (r.info.openings?.placed ?? 0) > 0;
+      if (worn(done.result) && (done.score > 0 || (!!done.result.info.props?.dressed && modelBy(done.result)))) {
         const lost = [...done.result.info.proof.onlyGraph, ...done.result.info.proof.groundOut, ...(done.result.info.proof.storeysOut ?? [])].map((t) => t.split(' ')[0].split(',').map(Number)).concat(openAt(done.result));
         const X = massing.X, Y = massing.Y;
         const far = (bay: number) => {
