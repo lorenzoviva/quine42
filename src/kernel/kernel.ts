@@ -339,7 +339,7 @@ export interface Chunk {
   /** Its network (T474): what is joined to its first gate on the steps, its enclaves, its roughness; derived with its plan, never saved. */
   network?: Network;
   /**
-   * The levels of the seats of the nets on it (T730, ADR-0392): tile → level, the profile of each seat; its ground lies there whatever the
+   * The levels of the seats of the nets on it (T730, ADR-0396): tile → level, the profile of each seat; its ground lies there whatever the
    * relief (`chunkLevels`). Derived from the mark of its plan when it is laid out (`ChunkPlan.nets`), the server's in a thin client
    * (`ChunkView.pins`).
    */
@@ -2758,7 +2758,7 @@ export class Kernel {
     };
   }
 
-  // --- The nets of the world in its places (T730, ADR-0392; `worldnet.ts`, `netseat.ts`, `netsign.ts`, `district.ts`) ---------------
+  // --- The nets of the world in its places (T730, ADR-0396; `worldnet.ts`, `netseat.ts`, `netsign.ts`, `district.ts`) ---------------
 
   /** What each tile of the places read so far is to a net (`TILE_LAND`, `TILE_WATER`, `TILE_NONE`), by place: read once, in the pauses where it can be (`pumpNets`). */
   private netGround = new Map<string, Uint8Array>();
@@ -2904,7 +2904,7 @@ export class Kernel {
   }
 
   /**
-   * How dense the grid of the streets is at a place (T730, ADR-0392; `gridOf`): what the quarter of its region says, else the environment
+   * How dense the grid of the streets is at a place (T730, ADR-0396; `gridOf`): what the quarter of its region says, else the environment
    * it is destined to; `none` where that is no settlement, on a planet, in a region the master holds. A function of the map of the world
    * (its atlas, its wards, its library) and of the seed, never of what is loaded: what the nets are told of it (`NetSource.district`).
    */
@@ -2979,7 +2979,7 @@ export class Kernel {
   }
 
   /**
-   * The texts of the nets a new plan signs (T730, ADR-0392; `PlanNets`): what the graph lays on the four sides and at the four corners
+   * The texts of the nets a new plan signs (T730, ADR-0396; `PlanNets`): what the graph lays on the four sides and at the four corners
    * of the place now, and of the places already written around it what they signed of the side and of the corners they share (`adopt`:
    * what is written wins over what is computed, a seam is never broken). `around`, the plans written around it, read before; `more`, those
    * being written with it (the places of a block). Undefined in a world without nets, and off its home band.
@@ -3018,7 +3018,7 @@ export class Kernel {
   private seatCodesRead?: { palette: Kernel['palette']; codes: SeatCodes };
 
   /**
-   * The seat of the nets on a place as its plan signs it (T730, ADR-0392; `seatGround`): from the texts of its mark alone
+   * The seat of the nets on a place as its plan signs it (T730, ADR-0396; `seatGround`): from the texts of its mark alone
    * (`SignedNets`), never from the graph, so a place laid again is the place that was seen. `sign`, the texts of a plan not made yet (a
    * place being composed). Undefined where the plan has no mark, or nothing of a seat lies on the place.
    */
@@ -4232,7 +4232,7 @@ export class Kernel {
       if (this.alive(ch)) this.applyPlan(ch, plan);
       return;
     }
-    // A block of the district (T730, ADR-0392): a cell of two by two places the seed drew is planned whole, from its first place, whoever
+    // A block of the district (T730, ADR-0396): a cell of two by two places the seed drew is planned whole, from its first place, whoever
     // of its places is asked first: never by who plans first.
     if (!block) {
       const cell = await this.districtBlock(ch);
@@ -5064,7 +5064,7 @@ export class Kernel {
   }
 
   /**
-   * How often a new place with houses is a complex (T592: `COMPLEX_CHANCE`). In a town with a grid of streets (T730, ADR-0392) the
+   * How often a new place with houses is a complex (T592: `COMPLEX_CHANCE`). In a town with a grid of streets (T730, ADR-0396) the
    * district says it: every block of houses is one where the quarter of its region says a street on every border (a quarter of
    * complexes: they fit the block the streets leave), and so is a block of houses whose environment lays no building there (a block of
    * a town is never empty in a world that weaves complexes). Elsewhere, and in a world without nets, as before.
@@ -5348,7 +5348,7 @@ export class Kernel {
   }
 
   /**
-   * The sides of the lot of a complex that give on a seat of the nets (T730, ADR-0392), in the frame of its form turned by `yaw`: what
+   * The sides of the lot of a complex that give on a seat of the nets (T730, ADR-0396), in the frame of its form turned by `yaw`: what
    * its block says of them (`BlockMark.open`, written when the block was taken). None where it says none.
    */
   private complexOpen(ch: Pick<Chunk, 'cx' | 'cy'>, plan: ChunkPlan, yaw: number): number | undefined {
@@ -5733,7 +5733,7 @@ export class Kernel {
   private cellsRead?: { district: object; before: ReadonlySet<string> | undefined; cells: Map<string, BlockMark | null> };
 
   /**
-   * The block of the district a place is in (T730, ADR-0392; `blockCell`, `blockDrawn`), where the seed draws one on its cell of two by
+   * The block of the district a place is in (T730, ADR-0396; `blockCell`, `blockDrawn`), where the seed draws one on its cell of two by
    * two places between the lines of a sparse grid, in a world that weaves complexes: every place of the cell in a town of one region (or
    * of none), far enough from the start, of nobody's (no region of the master, no promise, not planned before the nets); no seat of the
    * nets on the borders between them; its lot on land (a quarter of water at most, no river under it, no void); its first place a block
@@ -5826,7 +5826,7 @@ export class Kernel {
   }
 
   /**
-   * The four plans of a block of the district (T730, ADR-0392), written together whoever of its places was asked: its first place (the
+   * The four plans of a block of the district (T730, ADR-0396), written together whoever of its places was asked: its first place (the
    * top-left one) composed as every place is, with the complex of the block first among its structures (`askComplex`); the other three
    * the kernel's own (`blockPlan`); each signed with the nets of its place, the lot at the level of the seats around it. Where the first
    * place cannot be composed with the complex the cell is no block, and the place asked is composed alone.
@@ -8035,7 +8035,7 @@ export class Kernel {
       : {};
     // The course of its waters (T702): no program of an environment writes on it.
     const water = plan.hydro === true ? this.courseTiles(ch.cx, ch.cy) : undefined;
-    // The seats of the nets (T730, ADR-0392): their tiles written before the program and frozen for it, the gate of a side that carries a
+    // The seats of the nets (T730, ADR-0396): their tiles written before the program and frozen for it, the gate of a side that carries a
     // seat on it, the lot of a block without the tiles a seat holds (the edge of a complex that gives on a street is its sidewalk). Where
     // the district made the place a square or a park no program of its environment runs.
     const seat = this.seatOf(ch, plan);

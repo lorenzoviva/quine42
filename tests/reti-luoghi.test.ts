@@ -1,4 +1,4 @@
-// T730 (ADR-0392, C8 of the chain of docs/design/catena-delle-scale.md § 8.2): the seats of the nets of the world in its places. A
+// T730 (ADR-0396, C8 of the chain of docs/design/catena-delle-scale.md § 8.2): the seats of the nets of the world in its places. A
 // universe born with kinds of net of its own (those of reference of T729, as its modules), its places planned by the kernel:
 //   - planned in three orders it is the same world: the same tiles, the same levels, the same marks (criterion 2 of T679 § 10.1);
 //   - every tile of a seat goes on beyond the border of its place, at the same level; a body walks every span from node to node;

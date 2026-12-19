@@ -1,4 +1,4 @@
-// The district (T730, C8 of the chain of docs/design/catena-delle-scale.md §§ 2.1, 3.2, 6.1, 6.3; ADR-0392): the layer 4 of the chain of
+// The district (T730, C8 of the chain of docs/design/catena-delle-scale.md §§ 2.1, 3.2, 6.1, 6.3; ADR-0396): the layer 4 of the chain of
 // the scales, between the nets of the world (`worldnet.ts`) and its places. It says three things, each a function of what lies above it
 // (the map of the world, its nets) and of the seed, never of what is loaded:
 //

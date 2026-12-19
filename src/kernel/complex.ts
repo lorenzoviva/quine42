@@ -401,7 +401,7 @@ export interface QuarterSpec {
    */
   band?: number;
   /**
-   * How dense the grid of the streets is in a region of this quarter (T730, ADR-0392; `gridOf`, district.ts): `every` border, one line
+   * How dense the grid of the streets is in a region of this quarter (T730, ADR-0396; `gridOf`, district.ts): `every` border, one line
    * in two (`sparse`), `none`. Absent, what the environment of the region says.
    */
   grid?: 'every' | 'sparse' | 'none';
@@ -763,7 +763,7 @@ export const complexModelId = (setting: string, massing: string, quarter?: strin
   `complex-${setting}-${massing}`.slice(0, 60) + (quarter ? `.${quarter}` : '') + (open ? `${OPEN_MARK}${(open & 255).toString(16)}` : '') + (piece ? `${PIECE_MARK}${pieceCode(piece)}` : '');
 export const isComplexModel = (id: string | undefined): boolean => !!id && id.startsWith('complex-');
 /**
- * What follows, in the id of a complex's model, the sides of its lot that give on a seat of the nets of the world (T730, ADR-0392): the
+ * What follows, in the id of a complex's model, the sides of its lot that give on a seat of the nets of the world (T730, ADR-0396): the
  * mask of `openMask` in the form's own frame, in hex; before the piece of the world's networks. Two lots that give on other streets wear
  * two forms.
  */
@@ -825,7 +825,7 @@ export function turnMask(mask: number, side: (world: number) => number): number 
 }
 
 /**
- * Takes away from the voxels of a complex the edge of its lot that gives on a seat (T730, ADR-0392; the study's § 6.1 of T696): the bays
+ * Takes away from the voxels of a complex the edge of its lot that gives on a seat (T730, ADR-0396; the study's § 6.1 of T696): the bays
  * of its ring on the sides and at the corners of the mask (in the form's frame) are emptied from the ground up (`base`: the voxels of
  * its underground stay); there the sidewalk of the street is the place's, and what the set put on its own street (a lamp, a bench) is
  * not drawn. In place.

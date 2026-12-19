@@ -1,4 +1,4 @@
-# ADR-0392 — La sede delle reti nei luoghi nuovi: la firma `nets` nel piano, la quota dal profilo, i ponti bassi, il distretto (densità, ruoli, blocchi), il bordo dei complessi, i fronti
+# ADR-0396 — La sede delle reti nei luoghi nuovi: la firma `nets` nel piano, la quota dal profilo, i ponti bassi, il distretto (densità, ruoli, blocchi), il bordo dei complessi, i fronti
 
 Data: 2026-12-19 · Stato: accettato (task T730 del backlog, tappa C8 della catena delle scale) · Completa: ADR-0390 (le reti del mondo sui
 confini, il grafo puro), ADR-0376 (il corso dell'idrografia nel luogo), ADR-0377 (la Media dal metro), ADR-0297 e ADR-0302 (i complessi e i

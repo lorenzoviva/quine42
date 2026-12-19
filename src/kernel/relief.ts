@@ -1038,7 +1038,7 @@ export interface LotBox {
  * relief and meets the next chunk as before. With `keepCliffs` (T475, ADR-0256, true relief) each lot lies flat within its own terrace
  * without bending to the border, only same-terrace ring tiles join it, and surrounding cliffs stay intact. Only the chunk's own tiles count, as for water.
  * The water `held` (T687, ADR-0358: the still water of the true relief) keeps the level `level` gives it.
- * The tiles `pinned` (T730, ADR-0392: the seats of the nets of the world) lie at the level it gives, as fixed as a lot's and before the
+ * The tiles `pinned` (T730, ADR-0396: the seats of the nets of the world) lie at the level it gives, as fixed as a lot's and before the
  * lots (a lot that overlaps one leaves it its level), on the border too (the place beyond has the same seat): the land beside them bends
  * towards them as towards a lot; with `keepCliffs` it stays, and what parts them is a flank.
  */

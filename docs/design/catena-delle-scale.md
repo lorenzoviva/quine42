@@ -53,7 +53,7 @@ run 4 (`neapolis`, `orichalcum`, `sidera`, `aurora`, `thalassa`, `astra`, clonat
 > universi e le primitive per Lua sono di C10.
 >
 > La tappa **C8** (la sede nei luoghi nuovi, il distretto e i fronti) è fatta con `T730`
-> ([ADR-0392](../adr/0392-la-sede-nei-luoghi-il-distretto-e-i-fronti.md), i dettagli in [`reti-del-mondo.md`](../architettura/reti-del-mondo.md)).
+> ([ADR-0396](../adr/0396-la-sede-nei-luoghi-il-distretto-e-i-fronti.md), i dettagli in [`reti-del-mondo.md`](../architettura/reti-del-mondo.md)).
 > Rispetto a ciò che questo studio e quello di T679 proponevano (§§ 2.3, 3.2, 3.6, 6.1 qui; § 5.4 lì): la **firma** non è un riassunto dei
 > quattro lati ma tutto ciò che serve a rifare il luogo (i testi dei lati e dei nodi), e **un luogo scritto si posa dalla sua firma, mai
 > dal grafo** (il grafo costa da 200 a 380 bozze a freddo: chi riapre un mondo non lo paga); chi compone accanto a un luogo scritto ne

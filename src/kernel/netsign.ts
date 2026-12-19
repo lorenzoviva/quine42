@@ -1,5 +1,5 @@
 // The signature of the nets on a place (T730, C8 of the chain of docs/design/catena-delle-scale.md §§ 2.3 point 8, 3.6;
-// docs/design/reti-su-piu-blocchi.md § 5.4 point 4; ADR-0392): what a plan writes of the seats of its four sides and of the nodes of its
+// docs/design/reti-su-piu-blocchi.md § 5.4 point 4; ADR-0396): what a plan writes of the seats of its four sides and of the nodes of its
 // four corners, as texts. **What is written wins over what is computed**:
 //
 // - a place laid again (a reload, a new session, a thin client's server) reads its seat from its own plan (`SignedNets`), never from the

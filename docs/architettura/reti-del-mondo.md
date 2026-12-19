@@ -6,7 +6,7 @@ Lo strato **3** della catena delle scale, fra la carta del mondo e i suoi luoghi
 fogne, tubi). Gli studi sono [`design/reti-su-piu-blocchi.md`](../design/reti-su-piu-blocchi.md) (T679, §§ 5-6) e
 [`design/catena-delle-scale.md`](../design/catena-delle-scale.md) (T696, §§ 6, 8.2), la decisione
 [ADR-0390](../adr/0390-le-reti-del-mondo-sui-confini.md) (C7, T729) per il grafo e
-[ADR-0392](../adr/0392-la-sede-nei-luoghi-il-distretto-e-i-fronti.md) (C8, T730) per **la sede nei luoghi e il distretto**, lo strato 4.
+[ADR-0396](../adr/0396-la-sede-nei-luoghi-il-distretto-e-i-fronti.md) (C8, T730) per **la sede nei luoghi e il distretto**, lo strato 4.
 Nessun universo ha ancora i suoi tipi di rete (li scrive la Genesi delle reti, C10): finché non ne ha, niente cambia. Le opere come forme
 (C12), il sottosuolo (C13), i binari coi mezzi (C15) e i tracciati fuori griglia (C22) vengono dopo, su queste primitive.
 

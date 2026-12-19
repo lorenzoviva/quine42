@@ -167,7 +167,7 @@ export interface ChunkPlan {
    */
   metric?: boolean;
   /**
-   * The mark of the nets of the world (T730, ADR-0392; `netsign.ts`): written by the kernel on every plan it makes in a world that has
+   * The mark of the nets of the world (T730, ADR-0396; `netsign.ts`): written by the kernel on every plan it makes in a world that has
    * kinds of net (on its home band), the texts of the seats of its four sides and of the nodes of its four corners as the place was laid
    * with them, and what the district made of the place (`role`). The place is laid again from these, whatever the graph of the nets says
    * since; the places composed beside it take from them the side and the corners they share. Absent, a plan of before the nets: no seat

@@ -78,7 +78,7 @@ export interface ChunkView {
   /** Its ramps (T474, ADR-0250): the earth the server moved, tile → levels, so the client's ground is the server's; none today. */
   ramps?: Record<string, number>;
   /**
-   * The levels of the seats of the nets on it (T730, ADR-0392): tile → level, where the server's plan lays a seat (a street, its bridge);
+   * The levels of the seats of the nets on it (T730, ADR-0396): tile → level, where the server's plan lays a seat (a street, its bridge);
    * the client's ground lies there as the server's does. Its tiles come with the others.
    */
   pins?: Record<string, number>;

@@ -1,6 +1,6 @@
 # La sede delle reti nei luoghi nel browser (T730, C8 della catena delle scale)
 
-Data: 2026-12-19 · kernel 0.14.14 · Decisione: [ADR-0392](../../../docs/adr/0392-la-sede-nei-luoghi-il-distretto-e-i-fronti.md) ·
+Data: 2026-12-19 · kernel 0.14.14 · Decisione: [ADR-0396](../../../docs/adr/0396-la-sede-nei-luoghi-il-distretto-e-i-fronti.md) ·
 Dettagli: [`docs/architettura/reti-del-mondo.md`](../../../docs/architettura/reti-del-mondo.md) · Studio:
 [`docs/design/catena-delle-scale.md`](../../../docs/design/catena-delle-scale.md) §§ 6.1, 8.2
 

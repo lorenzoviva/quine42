@@ -1,4 +1,4 @@
-// T730 (ADR-0392): the seats of the nets in the places of a universe on the disk, without opening it in a browser and without writing
+// T730 (ADR-0396): the seats of the nets in the places of a universe on the disk, without opening it in a browser and without writing
 // anything in it. Its tracked files as the browser takes them (`prepareUniverse`: the migrations, then the seed), a kernel on the local
 // models with its plans kept in memory, and a square of places around a point planned as the deferred generation plans them
 // (`planAhead`): the map of what each place is (a block of houses, a complex, a block of the district, a square, a park, land) with the

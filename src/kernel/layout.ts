@@ -11,7 +11,7 @@
 // by a program; a place whose gates are all on the void is joined from its land nearest the middle.
 // A place of a block (T370, ADR-0206) has cells reserved for the lot of more places: the program does not write them, no path goes
 // through them, they are never reachable; its gates are the kernel's (those inside the block moved into the ring).
-// The seats of the nets of the world (T730, ADR-0392) are written before the program runs: their tiles are the kernel's (the program
+// The seats of the nets of the world (T730, ADR-0396) are written before the program runs: their tiles are the kernel's (the program
 // does not write them, no lot takes them, the wide streets leave them), they are walked as any ground, and the gate of a side that
 // carries a seat is on it (`LayoutOptions.seat`).
 
@@ -107,7 +107,7 @@ export interface LayoutOptions {
    */
   street?: { street?: unknown };
   /**
-   * The seat of the nets of the world on the place (T730, ADR-0392, `seatGround`): the codes the kernel writes before the program runs,
+   * The seat of the nets of the world on the place (T730, ADR-0396, `seatGround`): the codes the kernel writes before the program runs,
    * the tiles it holds (frozen for the program and for the wide streets, as the border is), those of them no path is carved through. Only
    * for the plans with the mark (`ChunkPlan.nets`). `paved`, the code the rest of the place takes where it is a square (its ground one
    * walks and what grows on it, never its water).

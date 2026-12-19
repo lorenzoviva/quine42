@@ -785,7 +785,7 @@ export class Validator {
     // laid out as a new plan is (from the metre: the huts and the stable of a pen of 4 × 4).
     const odd = new Set<string>(oddBuildings(def.program, palette));
     let lots = 0, stripLots = 0;
-    // The strip of the streets among its drafts of trial (T730, ADR-0392), for an environment that says how dense its grid is: laid as
+    // The strip of the streets among its drafts of trial (T730, ADR-0396), for an environment that says how dense its grid is: laid as
     // the kernel lays the seat of a street before its program runs (four tiles deep, walked, frozen), on its four sides where it says a
     // street on every border, on two where one line in two. Its buildings hold the Medium there too.
     const density = readGrid((def as { grid?: unknown }).grid);

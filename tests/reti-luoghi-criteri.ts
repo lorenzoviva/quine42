@@ -1,4 +1,4 @@
-// T730 (ADR-0392): what the tests of the nets in the places share: a universe with kinds of net of its own (the kinds of reference
+// T730 (ADR-0396): what the tests of the nets in the places share: a universe with kinds of net of its own (the kinds of reference
 // of T729 written as its modules: no universe has its own until the Genesis of the nets), a town in its atlas, and the criteria of the
 // study (docs/design/catena-delle-scale.md § 8.2, row C8; docs/design/reti-su-piu-blocchi.md § 10.1) checked on the world the kernel
 // laid, from outside the code that lays it: the same world in whatever order its places are planned, every tile of a seat goes on

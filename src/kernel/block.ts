@@ -35,12 +35,12 @@ export interface BlockMark {
   /** Tiles a side of its lot (T404): `GARGANTUAN_LOT` if it does not say. */
   lot?: number;
   /**
-   * The level its lot lies flat at, where the kernel said it when the block was taken (T730, ADR-0392: beside the seats of the nets the
+   * The level its lot lies flat at, where the kernel said it when the block was taken (T730, ADR-0396: beside the seats of the nets the
    * lot lies at their level, not at the relief's); absent, the relief's (`blockLevel`).
    */
   level?: number;
   /**
-   * The sides and the corners of its lot that give on a seat of the nets (T730, ADR-0392; `openMask`), where the kernel said them when
+   * The sides and the corners of its lot that give on a seat of the nets (T730, ADR-0396; `openMask`), where the kernel said them when
    * the block was taken: there the edge of a complex is the sidewalk of the street, and its form draws no street of its own. Bits 0-3 its
    * sides (east, south, west, north), bits 4-7 its corners (south-east, south-west, north-west, north-east); absent, none.
    */

@@ -1,4 +1,4 @@
-// T730 (ADR-0392, C8 of the chain of docs/design/catena-delle-scale.md §§ 2.1, 3.2, 6.1): the district, the signature of the nets, the
+// T730 (ADR-0396, C8 of the chain of docs/design/catena-delle-scale.md §§ 2.1, 3.2, 6.1): the district, the signature of the nets, the
 // edge of the complexes. Pure first: how dense the grid of a town is, what each of its places is, where its blocks are; a signature read
 // back is the seat that was signed; a text that is not one reads as nothing; the edge of a complex that gives on a street is not drawn.
 // Then in a world that weaves complexes: a block of more places is the district's, the same whoever of its places is planned first,
