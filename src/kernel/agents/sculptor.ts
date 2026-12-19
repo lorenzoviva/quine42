@@ -31,6 +31,7 @@ import { isTileset, WORLD_NODE_LIMITS, worldNodeErrors } from '../validator';
 import { wornErrors, wornSections, type WornZone } from '../../mj/worn';
 import { isWorldPart, partContract, WORLD_PARTS, worldPartsIn } from '../worldparts';
 import type { LotStratum } from '../strata';
+import { OPENING_FILL, type OpeningTags } from '../openings';
 import { hash32, hashStr, instanceSeed } from '../rng';
 import type { Council } from './council';
 
@@ -169,6 +170,8 @@ export interface SculptRequest {
    * drawn from the universe's shares, and the most the universe builds; the checks want no more than `max` reached on foot.
    */
   storeys?: { want?: number; max: number };
+  /** An opening of the complexes (T725, ADR-0392): its tags, the kernel's (the type, the light, how it opens, the setting), written in its entry. */
+  opening?: OpeningTags;
 }
 
 /** Whether a structure asked for is a dwelling (T413, ADR-0213): the request says it, or its concept (`isDwelling`). */
@@ -292,7 +295,7 @@ export const SPECIALTY_CLASSES: Readonly<Record<SculptorSpecialty, readonly stri
   joiner: ['furniture', 'object'],
   tailor: ['object'],
   figurist: ['person', 'animal', 'beast'],
-  mason: ['building', 'monument', 'structure'],
+  mason: ['building', 'monument', 'structure', 'opening'],
   architect: ['structure'],
   coachbuilder: ['vessel'],
   actions: [],
@@ -314,6 +317,7 @@ const CLASS_SPECIALTY: Readonly<Record<string, SculptorSpecialty>> = {
   building: 'mason',
   monument: 'mason',
   structure: 'mason',
+  opening: 'mason',
   vessel: 'coachbuilder',
 };
 
@@ -747,6 +751,8 @@ export function checkProgram(xml: string, cls: AssetClass, taglia?: string, file
   if (cls.id === 'cover') return checkCover(xml, cls, files);
   // An arm of a line (T549): every seed the world turns, from the middle to the edge, the edge the same at every seed and both ways.
   if (cls.id === 'arm') return checkArm(xml, cls, files);
+  // An opening of the complexes (T725): its leaf shut fills its face at every seed the complexes bring.
+  if (cls.id === 'opening') return checkOpening(xml, cls, files);
   if (!procedural(cls, taglia)) {
     const c = checkOnce(xml, cls, taglia, 1, files, opts);
     if (c.error || !mustVary(cls)) return c;
@@ -880,6 +886,33 @@ function armFace(g: RunResult['grid'], palette: Record<string, PaletteEntry>, y:
   const out = new Set<number>();
   for (let z = 0; z < g.Z; z++) for (let x = 0; x < g.X; x++) if (drawn[g.cells[x + y * g.X + z * g.X * g.Y]!]) out.add(x + z * g.X);
   return out;
+}
+
+/** The seeds an opening is checked at (T725): those the complexes bring (`OPENING_SEEDS`). */
+export const OPENING_CHECK = { seeds: 2 } as const;
+
+/**
+ * The checks of an opening (T725, ADR-0392): `checkOnce` at every seed of `OPENING_CHECK.seeds`, and at each the leaf shut seen from its front
+ * (x and z, through its thickness) fills `OPENING_FILL` of the face its voxels span: the kernel brings it to every opening, and a leaf with
+ * holes would let a body through. The first seed's result, or the first error with the seed it fell at.
+ */
+function checkOpening(xml: string, cls: AssetClass, files: MjxFiles): Checked {
+  let first: Checked | undefined;
+  for (let seed = 1; seed <= OPENING_CHECK.seeds; seed++) {
+    const c = checkOnce(xml, cls, undefined, seed, files);
+    const at = (error: string): Checked => ({ ...c, failedAt: { taglia: cls.taglia, seed }, error: seed > 1 ? `seme ${seed}: ${error}` : error });
+    if (c.error) return at(c.error);
+    const g = c.result!.grid, pal = c.model!.program.palette;
+    const face = new Set<number>();
+    for (let y = 0; y < g.Y; y++) for (const i of armFace(g, pal, y)) face.add(i);
+    let x0 = g.X, x1 = -1, z0 = g.Z, z1 = -1;
+    for (const i of face) (x0 = Math.min(x0, i % g.X)), (x1 = Math.max(x1, i % g.X)), (z0 = Math.min(z0, Math.floor(i / g.X))), (z1 = Math.max(z1, Math.floor(i / g.X)));
+    const span = (x1 - x0 + 1) * (z1 - z0 + 1);
+    if (x1 < 0 || face.size < OPENING_FILL * span) return at(`apertura: l'anta chiusa copre ${Math.round((100 * face.size) / Math.max(1, span))} % della sua faccia vista davanti (almeno ${Math.round(100 * OPENING_FILL)} %): il kernel la porta in ogni vano, e un corpo passerebbe dai buchi`);
+    if (x1 - x0 + 1 < g.X * 0.8) return at(`apertura: l'anta è larga ${x1 - x0 + 1} voxel su ${g.X}: deve riempire la scatola da un lato all'altro (x è la larghezza del vano)`);
+    first ??= c;
+  }
+  return first!;
 }
 
 /**
@@ -1050,6 +1083,7 @@ export function describe(req: SculptRequest, cls: AssetClass): string {
     isVessel(cls) && vesselLine(cls, req.taglia),
     cls.id === 'cover' && COVER_LINE,
     cls.id === 'arm' && ARM_LINE,
+    cls.id === 'opening' && OPENING_LINE,
   ]
     .filter(Boolean)
     .join('\n');
@@ -1082,6 +1116,9 @@ function styleLine(req: SculptRequest, cls: AssetClass): string | undefined {
     : "This one wears none of the guide's rare accents (the saturated colours it calls rare, or accents): its walls, roof, doors and shutters take its common colours.";
   return `Style: the style guide holds for this building as for every other of the world, so that they look of one place: walls, roof, doors and windows of the materials it names for this age and land (shutters, a dark opening, glass only where the age has it; few and small windows where the land is hot), never those of another age or of a modern town. ${accent}`;
 }
+
+/** What an opening's request says (T725, ADR-0392): what the kernel does with it and checks. */
+const OPENING_LINE = `An opening: the leaf of a door shut, filling its box from side to side (x the width of the opening, y its thickness, one or two voxels, z its height). The kernel brings it to every opening of its type and turns it open: L the leaf (it takes the colour of the building), G glass, F the frame and the edges, K brass, R iron. Seen from the front it covers ${Math.round(OPENING_FILL * 100)} % of its face at least, at ${OPENING_CHECK.seeds} seeds; the seed picks a detail.`;
 
 /** What an arm's request says (T549, ADR-0280): the numbers the kernel checks; the section says how. */
 const ARM_LINE = `An arm: from the middle of a tile (y=0) to its edge (y=Y-1, the front); the kernel turns one toward every neighbour of the same terrain. It runs with ${ARM_CHECK.seeds} seeds: the face at y=Y-1 the same at every seed and the same from x and from X-1-x, at most ${ARM_CHECK.triangles} triangles.`;

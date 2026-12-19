@@ -224,7 +224,10 @@ describe('una forma del gioco', () => {
     expect(formKey(q)).not.toBe(formKey(forms.request(id, 4)!));
     // Furnished by the kernel's rules (T646): its key holds the interior; the bare one is the complex's alone.
     expect(q.interior).toBeDefined();
-    expect(formKey(forms.request(id, 3, undefined, { bare: true })!).length).toBeLessThan(q.xml.length + 400);
+    // The voices of the openings of its setting (T725) are in its key too, a short print each.
+    const bareQ = forms.request(id, 3, undefined, { bare: true })!;
+    expect(bareQ.complex!.openings?.length).toBe(6);
+    expect(formKey(bareQ).length).toBeLessThan(q.xml.length + 400 + 100 * bareQ.complex!.openings!.length);
     // Another program of the set is another key.
     const changed: FileMap = { ...files, 'modules/bricks.aurora/bricks/porta.xml': files['modules/bricks.aurora/bricks/porta.xml'].replace('name="porta"', 'name="porta" ') };
     const other = new Forms(new InlineRunner());

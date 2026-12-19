@@ -77,6 +77,8 @@ export class LibraryDirector {
         return this.k.promiseAskable(d.target);
       case 'structure':
         return this.k.structureAskable();
+      case 'openings':
+        return this.k.openingAskable();
       case 'cast':
       case 'rides':
       case 'furniture':

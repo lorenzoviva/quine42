@@ -9024,7 +9024,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: T723
 - Esito: il set veste la planimetria (ADR-0391, kernel 0.14.13, `COMPLEX_VERSION` 13) con collaudo su ogni piano e rientro sicuro, più quattro correzioni nate dalla prova (bassi sulla strada, mobili che non chiudono i vani, cantine all'edificio giusto, più tempo all'arredo); suite, typecheck e build verdi; mancano le abitazioni su due piani con scala interna e resta la latenza di due minuti dei blocchi; non provati il rientro sicuro delle cose e il multigiocatore nel browser.
 
-### T725 · Catena C3: le aperture dal pool della libreria (`opening`, sei per ambientazione) — `da fare`
+### T725 · Catena C3: le aperture dal pool della libreria (`opening`, sei per ambientazione) — `fatto` (`b8d746ec`)
 - Pipeline: claude · sforzo extra · stima 6% · approvato · browser · priorità 8
 - Step: —
 - Contesto: `docs/design/catena-delle-scale.md` §§ 5.1-5.2, 8.2 riga C3 (D3 C di T680).
@@ -9033,6 +9033,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — un complesso di `neapolis` e uno di `aurora`: portoni, porte di casa, vetrine, serrande, finestre; screenshot.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T725`; Sicurezza: scrivi l'esito.
 - Dipende da: T724
+- Esito: le porte dei complessi prendono l'anta dalla libreria (classe `opening`, sei del seme per ambientazione, scelta per edificio e tipologia, prova chiusa e aperta, disegnata aperta), con muratura, finestre dalla planimetria e il genere «un'apertura senza voci» (ADR-0392, kernel 0.14.14, `COMPLEX_VERSION` 14); l'arredo si pianifica senza ante con la guardia che le vede, più una verifica finale sul complesso arredato; 91,9 % delle porte con l'anta e prova del seme invariata; suite, typecheck e build verdi; restano nudi i portoni sul pianerottolo e le porte della scala comune; `personOut` sale di 22 vani; la Genesi dello Scultore per un'apertura mancante non è provata con un modello vero.
 
 ### T726 · Catena C4: le porte vere che si aprono (viandanti, NPC, multigiocatore) — `da fare`
 - Pipeline: claude · sforzo max · stima 7% · approvato · browser · priorità 9

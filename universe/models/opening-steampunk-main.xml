@@ -1,0 +1,40 @@
+<!-- portone con le borchie di ottone (steampunk, main): an opening of the seed, written by tools/bricks/aperture.ts (T725, ADR-0392). The leaf shut,
+     filling its box across (x the width, y its two layers, z the height); L the leaf (the kernel gives it the building's colour),
+     G glass, F the frame, K brass, R iron. The seed picks the height of one more rail. -->
+<sequence values="BLFGKRab" size="20 4 40" symmetry="()" name="portone con le borchie di ottone">
+  <color symbol="L" value="3e2a1c" name="anta"/>
+  <color symbol="F" value="2a1c12" name="telaio"/>
+  <color symbol="G" value="e8c070" name="vetro della porta"/>
+  <color symbol="K" value="c8a040" name="ottone"/>
+  <color symbol="R" value="2a2a2a" name="ferro"/>
+  <color symbol="a" hidden="True" name="dove può stare il traverso"/><color symbol="b" hidden="True" name="il traverso scelto"/>
+  <!-- The leaf: its whole box across, in its two layers; its frame and its details -->
+  <box at="9.5 1.5 0" size="20 2 40" color="L"/>
+  <box at="0 1.5 0" size="1 2 40" color="F"/>
+  <box at="19 1.5 0" size="1 2 40" color="F"/>
+  <box at="9.5 1.5 39" size="20 2 1" color="F"/>
+  <box at="9.5 1.5 0" size="20 2 1" color="F"/>
+  <box at="9.5 1.5 32" size="18 2 6" color="G"/>
+  <box at="9.5 1.5 31" size="18 2 1" color="F"/>
+  <box at="5 1.5 32" size="1 2 6" color="F"/>
+  <box at="14 1.5 32" size="1 2 6" color="F"/>
+  <box at="9.5 1.5 0" size="2 2 40" color="F"/>
+  <box at="9.5 1.5 10" size="18 2 1" color="R"/>
+  <box at="6.5 1.5 17" size="2 2 2" color="K"/>
+  <box at="12.5 1.5 17" size="2 2 2" color="K"/>
+  <box at="2 1.5 5" size="1 2 1" color="K"/>
+  <box at="2 1.5 15" size="1 2 1" color="K"/>
+  <box at="2 1.5 25" size="1 2 1" color="K"/>
+  <box at="17 1.5 5" size="1 2 1" color="K"/>
+  <box at="17 1.5 15" size="1 2 1" color="K"/>
+  <box at="17 1.5 25" size="1 2 1" color="K"/>
+  <!-- The rail the seed places: a mark at every height it may stand, one kept, the others the leaf again -->
+  <box at="1 1 21" size="1 1 1" color="a" on="L"/>
+  <box at="1 1 24" size="1 1 1" color="a" on="L"/>
+  <one in="a" out="b" steps="1"/>
+  <all in="a" out="L"/>
+  <!-- The kept one grows across the leaf and into its second layer, then it is the rail -->
+  <all in="bL" out="bb"/>
+  <all in="b/L" out="b/b"/>
+  <all in="b" out="R"/>
+</sequence>

@@ -16,7 +16,7 @@ import type { Role } from './distributions';
  * world's setting (T678), a piece of furniture a room of a function needs (T711), a thing of the catalogue (T668: no place asks the Forge for
  * one any more), the items, a session of the Council.
  */
-export const LIBRARY_GENRES = ['promise', 'region', 'distribution', 'quarter', 'names', 'people', 'interiors', 'structure', 'cast', 'rides', 'furniture', 'things', 'items', 'session'] as const;
+export const LIBRARY_GENRES = ['promise', 'region', 'distribution', 'quarter', 'names', 'people', 'interiors', 'structure', 'cast', 'rides', 'furniture', 'openings', 'things', 'items', 'session'] as const;
 export type LibraryGenre = (typeof LIBRARY_GENRES)[number];
 
 /**
@@ -34,6 +34,7 @@ export const LIBRARY_TASKS: Readonly<Record<Exclude<LibraryGenre, 'promise'>, st
   cast: 'forge.concept',
   rides: 'forge.concept',
   furniture: 'forge.concept',
+  openings: 'model.sculpt',
   things: 'forge.concept',
   items: 'content.items',
   session: 'council.session',
@@ -150,6 +151,11 @@ export interface LibraryState {
   furnitureKinds?: number;
   furnitureKindsWanted?: number;
   furnitureLacking?: readonly string[];
+  /**
+   * The openings the doors of the world's complexes want and the pool has no voice of (T725, `openingsLacking`): their keys
+   * `<setting>:<type>`, in the order of the seed's types; absent, a world with no complexes or nothing lacking.
+   */
+  openingsLacking?: readonly string[];
   /** The planets a wanderer stands on whose towns have no quarter yet (T668): their bands. */
   bands?: readonly number[];
   /** Free river and lake names in the reserve, and how many the world wants (T706; absent or 0: none asked). */
@@ -254,6 +260,8 @@ export function libraryDeficits(s: LibraryState, near: number = LIBRARY_NEAR): D
   // The furniture of the rooms by function (T711): each kind the library lacks while it has fewer than the world wants, the most needed first.
   const pieces = s.furnitureKinds ?? 0, piecesWanted = s.furnitureKindsWanted ?? 0;
   if (piecesWanted > 0 && pieces < piecesWanted) (s.furnitureLacking ?? []).forEach((key, i) => add('furniture', key, Infinity, 1, 1 - pieces / piecesWanted - i / 1000));
+  // An opening without voices (T725, ADR-0392): a type of door of the world's complexes the pool has no model of, the Sculptor asked for it.
+  (s.openingsLacking ?? []).forEach((key, i) => add('openings', key, Infinity, 1, 1 - i / 1000));
   const things = s.things ?? 0, thingsWanted = s.thingsWanted ?? 0;
   if (thingsWanted > 0 && things < thingsWanted) add('things', 'world', Infinity, 1, 1 - things / thingsWanted);
   if (s.itemsWanted > 0 && s.items < s.itemsWanted) add('items', 'world', Infinity, 1, 1 - s.items / s.itemsWanted);

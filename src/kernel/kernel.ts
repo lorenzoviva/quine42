@@ -112,6 +112,7 @@ import { earthNameIssues, mergeWorldLexicon, readWorldLexicon, WORLD_LEXICON_FIL
 import { CAST_FLOOR, COMMONS_TARGET, floorAt, ITEMS_FLOOR, REGION_CELL, THINGS_FLOOR, WATERS_TARGET, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
 import { ridesLacking, settingRides, type SettingRide } from './rides';
 import { FURNITURE_PIECE, furnitureKind, furnitureLacking, wantedFurniture } from './furniture';
+import { OPENING_TYPES, OPENING_WORDS, openingModelId, openingPool, openingsLacking, type OpeningHow, type OpeningType } from './openings';
 import { biblePlaceRole, namedAlready, freeInRegion, freeLand, graphNames, knownNames, largestLot, structureSlot, nextPromiseId, NOTABLE_MAX, PROMISE_SALTS, PROMISES_FILE, PROMISES_PER_HOUR, promiseEnvironment, promisesInHour, readPlanPromise, readPromises, readSeen, UNSEEN_NEAR, unseenHost, withSeen, worldNames, writePromises, type Declared, type KnownNames, type NamingFrame, type Notable, type PromiseEntry, type SeenParts } from './promises';
 import { LibraryDirector } from './librarydirector';
 import { markedPacks, useWords, usesOf, type DeclaredUse, type UseWorld } from './itemuse';
@@ -5825,6 +5826,7 @@ export class Kernel {
       furnitureKinds: furnitureWanted.length - furnitureMissing.length,
       furnitureKindsWanted: furnitureWanted.length ? floorAt(furnitureWanted.length, c.entities) : 0,
       furnitureLacking: furnitureMissing,
+      ...(this.lackingOpenings().length ? { openingsLacking: this.lackingOpenings() } : {}),
       ...(bands.length ? { bands } : {}),
       ...(hasWaters ? { riverNames, riverNamesWanted: COMMONS_RIVERS, lakeNames, lakeNamesWanted: COMMONS_LAKES } : {}),
       regions: regions.length,
@@ -5890,6 +5892,8 @@ export class Kernel {
         return this.growRides(d.target);
       case 'furniture':
         return this.growFurniture(d.target);
+      case 'openings':
+        return this.growOpening(d.target);
       case 'things':
         return this.growThings();
       case 'items':
@@ -5973,6 +5977,41 @@ export class Kernel {
    * places), and the Sculptor its model at once (the Mobiliere): the kernel's rules by function and the completion of the Scenografo's put it
    * in the rooms as soon as the library has it. Within the Forge's cap of the session; true only if a piece of furniture entered the library.
    */
+  /**
+   * The openings the doors of the world's complexes want and the pool has none of (T725, ADR-0392): `<setting>:<type>` of the setting of its
+   * complexes, the seed's types; none in a mirror, a world without complexes or where the pool has them all.
+   */
+  lackingOpenings(): string[] {
+    const mod = this.mirror || this.config.complexes !== true ? undefined : this.complexModule();
+    if (!mod) return [];
+    const has = (id: string) => this.files[`models/${id}.xml`] !== undefined;
+    return openingsLacking(openingPool(this.forms.models(), has, mod.setting)).map((t) => `${mod.setting}:${t}`);
+  }
+
+  /** Whether an opening may be asked now (T725): the Sculptor there for the world, idle and within its session. */
+  openingAskable(): boolean {
+    return !this.councilAbsent('model.sculpt', COMUNE) && this.sculpting.blocked() === undefined && !this.sculpting.working;
+  }
+
+  /**
+   * An opening without voices (T725, ADR-0392; § 5.1 of docs/design/catena-delle-scale.md): the Sculptor (the mason) writes the type of door
+   * for the setting, with the line of the first typology of its complexes, under the seed's id; its tags are the kernel's, never the
+   * Sculptor's. True if the pool has it now. It enters the complexes whose form is made after (look only: the walk is the plan's).
+   */
+  async growOpening(key: string): Promise<boolean> {
+    const [setting, kind] = key.split(':');
+    const type = OPENING_TYPES.find((t) => t === kind) as OpeningType | undefined;
+    const mod = this.complexModule();
+    if (!type || !mod || mod.setting !== setting || this.ai.name === 'offline') return false;
+    const how: OpeningHow = type === 'garage' ? 'roll' : type === 'main' || type === 'terrace' || type === 'gate' ? 'fold' : 'swing';
+    const t = mod.typologies[0];
+    const words = OPENING_WORDS[type];
+    const req = { id: openingModelId(setting, type), nome: `${words.name}${t ? ` (${t.name})` : ''}`, aspetto: `${words.look}${t ? `, of ${t.name}` : ''}`, classe: 'opening', opening: { type, light: 14, how, stuff: [], setting } };
+    this.council.say('sculptor', 'propone', `ai complessi del mondo manca una porta: ${words.name}`, undefined, 'model.sculpt');
+    if (!(this.sculpting.free(req) || (await this.sculpting.make(req)))) return false;
+    return !this.lackingOpenings().includes(key);
+  }
+
   async growFurniture(key: string): Promise<boolean> {
     if (this.forgesUsed >= this.config.ai.maxForges || this.generationHeld || this.paceHeld() || this.ai.name === 'offline') return false;
     const kind = furnitureKind(key);

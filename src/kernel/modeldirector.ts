@@ -365,7 +365,7 @@ export class ModelDirector {
     const s = chosen && options.some((o) => o.id === chosen) ? this.wearable(req, chosen) : undefined;
     if (!s) return false;
     const { brought: _b, advice: _a, problems: _p, ...info } = s.info;
-    if (!k.addModel(req.id, s.xml, { ...info, name: req.nome }, `scultore: ${req.nome}, come «${s.info.name ?? chosen}» (${chosen}) della libreria`, REUSED)) return false;
+    if (!k.addModel(req.id, s.xml, { ...info, name: req.nome, ...(req.opening ? { opening: req.opening } : {}) }, `scultore: ${req.nome}, come «${s.info.name ?? chosen}» (${chosen}) della libreria`, REUSED)) return false;
     this.reusedCount++;
     k.council.say('sculptor', 'info', `«${req.nome}» veste «${s.info.name ?? chosen}» della libreria: niente da scolpire`, undefined, 'model.reuse');
     return true;
@@ -456,7 +456,7 @@ export class ModelDirector {
         return false;
       }
       // Its cellar (T417): the one the program holds, which the entry says, so the library runs it under the ground.
-      const added = this.k.addModel(req.id, r.xml, { class: req.classe, ...modelSize(req), name: req.nome, author: r.model, ...(cls && procedural(cls, req.taglia) ? { seeds: STRUCTURE_SEEDS } : {}), ...(r.score !== undefined ? { score: r.score } : {}), ...(req.tinta ? { tint: 'C' } : {}), ...(r.cellar ? { cellar: r.cellar } : {}) }, `scultore: ${req.nome}`, SCULPTED);
+      const added = this.k.addModel(req.id, r.xml, { class: req.classe, ...modelSize(req), name: req.nome, author: r.model, ...(cls && procedural(cls, req.taglia) ? { seeds: STRUCTURE_SEEDS } : {}), ...(r.score !== undefined ? { score: r.score } : {}), ...(req.tinta ? { tint: 'C' } : {}), ...(r.cellar ? { cellar: r.cellar } : {}), ...(req.opening ? { opening: req.opening } : {}) }, `scultore: ${req.nome}`, SCULPTED);
       if (!added) this.lacking(req, 'invalid', this.k.lastDiscard('sculptor', 'model.sculpt'));
       // A good model of a trade that lacks its parts may give one (T472): while the cache still keeps the trade's prefix.
       else await this.part(req, r);

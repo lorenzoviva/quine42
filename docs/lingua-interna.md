@@ -299,6 +299,7 @@ posto di un pannello sul filo).
 | `nave` | `vessel` |
 | `copertura` | `cover` |
 | `braccio` | `arm` |
+| `apertura` | `opening` |
 
 <a id="animazioni"></a>
 ### Animazioni delle classi (`animazioni`)

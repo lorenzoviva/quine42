@@ -1251,5 +1251,268 @@
   "name": "Modulo a botte",
   "author": "procedurale, a mano (Claude Code, T712)",
   "vpt": 16
+ },
+ "opening-neapolis-main": {
+  "class": "opening",
+  "name": "portone di legno a due ante",
+  "author": "procedurale, a mano (Claude Code, T725)",
+  "opening": {
+   "type": "main",
+   "light": 14,
+   "how": "fold",
+   "stuff": [
+    "wood"
+   ],
+   "setting": "neapolis"
+  }
+ },
+ "opening-neapolis-front": {
+  "class": "opening",
+  "name": "porta di casa blindata",
+  "author": "procedurale, a mano (Claude Code, T725)",
+  "opening": {
+   "type": "front",
+   "light": 14,
+   "how": "swing",
+   "stuff": [
+    "wood",
+    "steel"
+   ],
+   "setting": "neapolis"
+  }
+ },
+ "opening-neapolis-inner": {
+  "class": "opening",
+  "name": "porta di legno chiaro",
+  "author": "procedurale, a mano (Claude Code, T725)",
+  "opening": {
+   "type": "inner",
+   "light": 14,
+   "how": "swing",
+   "stuff": [
+    "wood"
+   ],
+   "setting": "neapolis"
+  }
+ },
+ "opening-neapolis-shop": {
+  "class": "opening",
+  "name": "porta a vetri della bottega",
+  "author": "procedurale, a mano (Claude Code, T725)",
+  "opening": {
+   "type": "shop",
+   "light": 14,
+   "how": "swing",
+   "stuff": [
+    "glass",
+    "steel"
+   ],
+   "setting": "neapolis"
+  }
+ },
+ "opening-neapolis-garage": {
+  "class": "opening",
+  "name": "serranda di lamiera",
+  "author": "procedurale, a mano (Claude Code, T725)",
+  "opening": {
+   "type": "garage",
+   "light": 14,
+   "how": "roll",
+   "stuff": [
+    "steel"
+   ],
+   "setting": "neapolis"
+  }
+ },
+ "opening-neapolis-terrace": {
+  "class": "opening",
+  "name": "portafinestra a due ante",
+  "author": "procedurale, a mano (Claude Code, T725)",
+  "opening": {
+   "type": "terrace",
+   "light": 14,
+   "how": "fold",
+   "stuff": [
+    "glass",
+    "wood"
+   ],
+   "setting": "neapolis"
+  }
+ },
+ "opening-aurora-main": {
+  "class": "opening",
+  "name": "portone di quercia chiodato",
+  "author": "procedurale, a mano (Claude Code, T725)",
+  "opening": {
+   "type": "main",
+   "light": 14,
+   "how": "fold",
+   "stuff": [
+    "wood",
+    "iron"
+   ],
+   "setting": "aurora"
+  }
+ },
+ "opening-aurora-front": {
+  "class": "opening",
+  "name": "porta di assi con le bandelle",
+  "author": "procedurale, a mano (Claude Code, T725)",
+  "opening": {
+   "type": "front",
+   "light": 14,
+   "how": "swing",
+   "stuff": [
+    "wood",
+    "iron"
+   ],
+   "setting": "aurora"
+  }
+ },
+ "opening-aurora-inner": {
+  "class": "opening",
+  "name": "porta di assi chiare",
+  "author": "procedurale, a mano (Claude Code, T725)",
+  "opening": {
+   "type": "inner",
+   "light": 14,
+   "how": "swing",
+   "stuff": [
+    "wood"
+   ],
+   "setting": "aurora"
+  }
+ },
+ "opening-aurora-shop": {
+  "class": "opening",
+  "name": "porta della bottega coi vetri piombati",
+  "author": "procedurale, a mano (Claude Code, T725)",
+  "opening": {
+   "type": "shop",
+   "light": 14,
+   "how": "swing",
+   "stuff": [
+    "wood",
+    "glass"
+   ],
+   "setting": "aurora"
+  }
+ },
+ "opening-aurora-garage": {
+  "class": "opening",
+  "name": "porte della rimessa",
+  "author": "procedurale, a mano (Claude Code, T725)",
+  "opening": {
+   "type": "garage",
+   "light": 14,
+   "how": "fold",
+   "stuff": [
+    "wood",
+    "iron"
+   ],
+   "setting": "aurora"
+  }
+ },
+ "opening-aurora-terrace": {
+  "class": "opening",
+  "name": "portafinestra a piccoli vetri",
+  "author": "procedurale, a mano (Claude Code, T725)",
+  "opening": {
+   "type": "terrace",
+   "light": 14,
+   "how": "fold",
+   "stuff": [
+    "wood",
+    "glass"
+   ],
+   "setting": "aurora"
+  }
+ },
+ "opening-steampunk-main": {
+  "class": "opening",
+  "name": "portone con le borchie di ottone",
+  "author": "procedurale, a mano (Claude Code, T725)",
+  "opening": {
+   "type": "main",
+   "light": 14,
+   "how": "fold",
+   "stuff": [
+    "wood",
+    "iron"
+   ],
+   "setting": "steampunk"
+  }
+ },
+ "opening-steampunk-front": {
+  "class": "opening",
+  "name": "porta col batacchio di ottone",
+  "author": "procedurale, a mano (Claude Code, T725)",
+  "opening": {
+   "type": "front",
+   "light": 14,
+   "how": "swing",
+   "stuff": [
+    "wood"
+   ],
+   "setting": "steampunk"
+  }
+ },
+ "opening-steampunk-inner": {
+  "class": "opening",
+  "name": "porta di noce",
+  "author": "procedurale, a mano (Claude Code, T725)",
+  "opening": {
+   "type": "inner",
+   "light": 14,
+   "how": "swing",
+   "stuff": [
+    "wood"
+   ],
+   "setting": "steampunk"
+  }
+ },
+ "opening-steampunk-shop": {
+  "class": "opening",
+  "name": "porta a vetri con le sbarre di ottone",
+  "author": "procedurale, a mano (Claude Code, T725)",
+  "opening": {
+   "type": "shop",
+   "light": 14,
+   "how": "swing",
+   "stuff": [
+    "glass",
+    "iron"
+   ],
+   "setting": "steampunk"
+  }
+ },
+ "opening-steampunk-garage": {
+  "class": "opening",
+  "name": "saracinesca di ferro",
+  "author": "procedurale, a mano (Claude Code, T725)",
+  "opening": {
+   "type": "garage",
+   "light": 14,
+   "how": "roll",
+   "stuff": [
+    "iron"
+   ],
+   "setting": "steampunk"
+  }
+ },
+ "opening-steampunk-terrace": {
+  "class": "opening",
+  "name": "portafinestra coi telai di ghisa",
+  "author": "procedurale, a mano (Claude Code, T725)",
+  "opening": {
+   "type": "terrace",
+   "light": 14,
+   "how": "fold",
+   "stuff": [
+    "glass",
+    "iron"
+   ],
+   "setting": "steampunk"
+  }
  }
 }

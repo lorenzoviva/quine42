@@ -28,6 +28,7 @@ import { hash32 } from './rng';
 import { BAY, STOREY, type Fabric } from './bricks';
 import { builtRole } from './brickfabric';
 import type { ComplexBuilding, ComplexMassing, ComplexVoxels, TypologySpec } from './complex';
+import type { ComplexPlan, DoorType, PlanUse } from './complexplan';
 
 const C = BAY, H = STOREY;
 const DXs = [1, 0, -1, 0], DYs = [0, 1, 0, -1];
@@ -358,11 +359,20 @@ function layPipes(s: FacadeSheet, nb: number, exposed: ReadonlySet<string>, top:
   }
 }
 
+/** The functions of a room no window gives onto the open (T725): a garage, a storeroom. */
+export const BLIND_USES: ReadonlySet<PlanUse> = new Set(['garage', 'storeroom']);
+/** The functions of a room on the ground whose walls on the open are a shop window (T725): a shop, a public hall. */
+export const SHOP_WINDOW_USES: ReadonlySet<PlanUse> = new Set(['shop', 'vending', 'bar', 'tavern', 'saloon', 'dining-hall']);
+
 /**
  * Dresses the facades of a complex in place: lays out every facade of every building as its typology says, runs the program of the
  * facades on a sheet with all of them, puts them back in the buildings' palettes. `deadline` the milliseconds the program may run.
+ * With its `plan` (T725, C3 of docs/design/catena-delle-scale.md § 5.2): the windows by the function of the room behind them (none on a
+ * garage or a storeroom, the small one of a bathroom high on the axis, the shop window on the ground of a shop or a public hall) and the
+ * masonry of the doors on the open by their type (the surround of a portone, the shop window grown either side of a shop's door, the box of a
+ * garage's shutter, the plate of a home's door): what the leaves from the pool stand in (openings.ts).
  */
-export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: readonly ComplexBuilding[], f: Fabric, seed: number, deadline = 20_000): FacadeRun {
+export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: readonly ComplexBuilding[], f: Fabric, seed: number, deadline = 20_000, plan?: ComplexPlan): FacadeRun {
   const t0 = performance.now();
   const g = v.grid;
   const X = m.X, Y = m.Y;
@@ -438,6 +448,14 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
   const solidAt = (gx: number, gy: number, gz: number) => gx < 0 || gy < 0 || gz < 0 || gx >= g.X || gy >= g.Y || gz >= g.Z || g.cells[gx + gy * g.X + gz * g.X * g.Y] !== 0;
   let windows = 0, balconies = 0;
   const ornaments = { clocks: 0, gears: 0, pipes: 0 };
+  // The plan's doors on the open, by the bay they are of and their side (T725), and what the room behind every bay is.
+  const doorOn = new Map<string, DoorType>();
+  if (plan) for (const d of plan.doors) doorOn.set(`${d.at[0]},${d.at[1]},${d.at[2]},${d.d}`, d.type);
+  const useAt = (bx: number, by: number, z: number): PlanUse | undefined => {
+    if (!plan) return undefined;
+    const r = plan.roomOf[bx + by * X + z * X * Y];
+    return r >= 0 ? plan.rooms[r]?.use : undefined;
+  };
   for (const { fc, x: sx, y: sy } of place) {
     const a = fc.b.typology;
     const wl = wallLetter(a);
@@ -524,6 +542,21 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
             rects.push({ u0: ax + 1, u1: ax + 5, z0: zs, z1: ze, ch });
           } else rects.push({ u0: ax - Math.floor(w / 2), u1: ax + Math.ceil(w / 2) - 1, z0: zs, z1: ze, ch });
         }
+      // By the plan (T725): no window on a garage or a storeroom; a bathroom's small one, high on its axis; on the ground of a shop or of a
+      // public hall the shop window, wide (the medieval kinds an arch, the others the great glass).
+      const use = s.core ? undefined : useAt(s.bx, s.by, s.z);
+      if (use && BLIND_USES.has(use)) rects.length = 0;
+      else if (use === 'bathroom')
+        for (const [n, r] of rects.entries()) {
+          if (r.slit) continue;
+          const w = Math.max(3, Math.round((r.u1 - r.u0 + 1) / 2)), mid = Math.floor((r.u0 + r.u1 + 1) / 2);
+          const top = r.ch === 'c' ? z0 + a.sill + a.height - 1 : r.z1;
+          rects[n] = { u0: mid - Math.floor(w / 2), u1: mid - Math.floor(w / 2) + w - 1, z0: top - Math.max(4, Math.floor(a.height / 2)) + 1, z1: top, ch: r.ch === 'c' ? (kind === 'framed' ? 'b' : 'a') : r.ch };
+        }
+      else if (ground && use && SHOP_WINDOW_USES.has(use) && !doorOn.has(`${s.bx},${s.by},${s.z},${s.d}`)) {
+        rects.length = 0;
+        rects.push({ u0: 4, u1: C - 5, z0: z0 + 6, z1: z0 + 25, ch: kind === 'twin' || kind === 'arched' || kind === 'small' || kind === 'porthole' ? 'r' : 'v' });
+      }
       for (const r of rects) {
         // Only on a wall whole around it (never over a door, a frame, the corner of the bay); a French window goes down to the storey line.
         // The stairwell's slit glazes the core's own openings it covers (T593): a hole inside it, never one of its border.
@@ -558,6 +591,36 @@ export function dressFacades(v: ComplexVoxels, m: ComplexMassing, buildings: rea
             balconies++;
             for (let vv = FACADE_OUT - 4; vv < FACADE_OUT; vv++) for (let u = r.u0 - 2; u <= r.u1 + 2; u++) for (const z of [z0, z0 + 1]) put(sx + k * C + u, sy + vv, z, 'B');
           }
+        }
+      }
+      // The masonry of a door on the open by its type (T725), on the wall around its opening: the surround of a portone (the cornice's
+      // rows, a voxel out), the shop window grown either side of a shop's door, the box of a garage's shutter over it, a home's plate.
+      const type = doorOn.get(`${s.bx},${s.by},${s.z},${s.d}`);
+      if (type) {
+        let u0 = -1, u1 = -1;
+        for (let u = 0; u < C; u++) if (get(sx + k * C + u, sy + FACADE_OUT, z0 + 10) === 'D') (u0 < 0 && (u0 = u)), (u1 = u);
+        let top = z0 + 10;
+        while (u0 >= 0 && top + 1 < z0 + H && get(sx + k * C + ((u0 + u1) >> 1), sy + FACADE_OUT, top + 1) === 'D') top++;
+        const mark = (u: number, z: number, ch: string) => {
+          if (u >= 0 && u < C && wallAt(u, z)) put(sx + k * C + u, sy + FACADE_OUT, z, ch);
+        };
+        if (u0 >= 0 && type === 'main') {
+          for (let z = z0 + 2; z <= Math.min(z0 + H - 1, top + 3); z++) for (const u of [u0 - 3, u0 - 2, u1 + 2, u1 + 3]) mark(u, z, 'K');
+          for (const z of [top + 2, top + 3]) if (z < z0 + H) for (let u = u0 - 3; u <= u1 + 3; u++) mark(u, z, 'K');
+        } else if (u0 >= 0 && type === 'garage') {
+          for (let z = top + 2; z < Math.min(z0 + H, top + 5); z++) for (let u = u0 - 2; u <= u1 + 2; u++) mark(u, z, 'K');
+        } else if (u0 >= 0 && type === 'front') {
+          for (let z = z0 + 15; z <= z0 + 17; z++) for (let u = u1 + 3; u <= u1 + 5; u++) mark(u, z, 'S');
+        } else if (u0 >= 0 && type === 'shop') {
+          const ch = kind === 'twin' || kind === 'arched' || kind === 'small' || kind === 'porthole' ? 'r' : 'v';
+          for (const [a0, a1] of [[2, u0 - 3], [u1 + 3, C - 3]])
+            if (a1 - a0 + 1 >= 3) {
+              let whole = true;
+              for (let z = z0 + 5; z <= z0 + 25 && whole; z++) for (let u = a0 - 1; u <= a1 + 1 && whole; u++) whole = wallAt(u, z);
+              if (!whole) continue;
+              windows++;
+              for (let z = z0 + 6; z <= z0 + 24; z++) for (let u = a0; u <= a1; u++) put(sx + k * C + u, sy + FACADE_OUT, z, ch);
+            }
         }
       }
       // The plinth of the ground storey, on the wall the windows and the doors left (it never takes their place).
