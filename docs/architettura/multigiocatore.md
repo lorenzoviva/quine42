@@ -145,3 +145,10 @@
   e l'hub delle sessioni mostra «SU INVITO» gli universi privati al master e agli ospiti, gli unici a cui l'elenco li dice.
 - **Riepilogo multigiocatore, messaggi, impugnati, indossati e vento**: kernel sul server, client sottile, luoghi nuovi, file del giocatore, ramo del master, god mode, il salto e l'arrampicata fatti dal server (il messaggio `jump`, `tile` con `_climb`: lo specchio li prevede, il server li rifà sul suo mondo, porta il corpo e non prende passi finché non atterra, ADR-0252, V-047), doni, PvP, profilo, morte; i `campo` dei pannelli in `MyState.fields` (a elenco, regola 8f) e i tasti di ogni viandante (`keys`, `world.wanderers()`, `input.held(azione, id)`, ADR-0139); i messaggi e i loro campi in inglese dal contratto 0.5 (`join`, `step`, `welcome`, `update`, `result`…, ADR-0163); ciò che un altro viandante impugna (`OtherView.held`, a elenco, ADR-0167) e indossa (`OtherView.worn`, zona → id, e l'operazione `wear`, ADR-0180); ciò che un individuo indossa (`EntityView.worn`, zona → id, il componente `worn` dello specchio, ADR-0181); di una cosa del mondo portata esce solo il seme del suo aspetto (`shownInventory`, `OtherView.heldSeed`, ADR-0168); degli automi esce solo il vento grossolano (`update.wind`, `WindView`, al più due volte al secondo del mondo, ADR-0255, V-049)
 - **L'universo privato**: ospiti e inviti in `universes/.campaign/`, la rotta `guests` del master, l'invito nel frammento del link usato con `redeem` prima di leggere l'universo, `admit`, a un estraneo non esiste, la console «Ospiti e inviti», ADR-0194
+
+## Le sedi delle reti sul filo (T730, ADR-0392)
+
+Un luogo con le sedi delle reti arriva al client sottile com'è sul server: i terreni delle sedi sono fra le sue caselle (`ChunkView.tiles`) e
+le loro quote in `ChunkView.pins` (casella → livello, lette senza fidarsi con `readPins`: indici del luogo, livelli entro ciò che una sede
+può avere). Il client non calcola niente: né il grafo né il distretto girano su uno specchio (`Kernel.netsWorld` è falso), e la firma del
+piano (`nets`) non esce dal server. Dettagli in [`reti-del-mondo.md`](reti-del-mondo.md#la-sede-nei-luoghi).

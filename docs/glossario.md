@@ -1182,7 +1182,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Inglese**: `districtSheet`, `districtCells`, `runDistrict`, `MeshCell`, `MeshKind`, `DISTRICT_MESH`, `districtOf`, `meshOf`
 - **Definizione**: il foglio alla scala dei luoghi, a **maglia doppia**: una cella un luogo, fra due celle il loro confine, agli incroci l'angolo. Copre una cella del reticolo delle contrade con un anello di un luogo di contesto; ogni confine del mondo è di un foglio solo (quello del luogo che gli dà il nome), così un programma decide solo i confini suoi e nessun foglio ne aspetta un altro.
 - **Dove vive**: `src/kernel/districtsheet.ts`, `src/kernel/worldnet.ts`
-- **Da non usare**: «foglio» da solo, «distretto» per il foglio (il distretto è lo strato che dirà che cosa è ogni luogo di una città, da fare), «griglia» per la maglia
+- **Da non usare**: «foglio» da solo, «distretto» per il foglio (il distretto è lo strato che dice che cosa è ogni luogo di una città), «griglia» per la maglia
 
 ### Appoggio
 - **Inglese**: `NET_SUPPORTS`, `NetSupport`, `NetFront`, `FieldPart`, `FieldStrand`, `BorderCrossing`, `waterPart`, `waterCrossings`, `WATER_NET`
@@ -1196,6 +1196,78 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Definizione**: se un tipo di rete può entrare nel suo universo (regola 2): la forma entro i tetti, il programma del tracciato come testo, e poi il tipo sul suolo, su otto semi e due rilievi del kernel fatti dal solo seme (colline con le loro acque, terrazze coi loro dirupi), ogni sede camminata. Ciò che non posa niente, un programma che non finisce, un gradino che non si cammina tornano a chi l'ha scritto col motivo e le misure.
 - **Dove vive**: `src/kernel/netproof.ts`
 - **Da non usare**: «collaudo» per la prova di un tipo (il collaudo è il cammino dentro una forma), «validazione»
+
+### Firma delle reti
+- **Inglese**: `PlanNets`, `SignedNets`, `NetsView`, `signOf`, `adopt`, `readPlanNets`, `borderText`, `nodeText`, `NETS_MARK`, `SIGN_LIMITS`, `SIGN_NEAR`
+- **Definizione**: ciò che il piano di un luogo scrive delle reti (`nets`): i testi delle sedi dei suoi quattro lati e dei nodi dei suoi quattro angoli, e il ruolo che il distretto gli ha dato. **Ciò che è scritto vince sul calcolo**: un luogo si posa dalla sua firma, mai dal grafo (riaperto con altri tipi di rete o con nessuno è il luogo che è stato visto, e non costa una lettura del suolo), e chi compone accanto a un luogo scritto ne prende il lato e gli angoli che dividono, così una cucitura non si spezza. Un testo è uguale per chiunque lo scriva; uno che non regge si legge come niente (T730, ADR-0392).
+- **Dove vive**: `src/kernel/netsign.ts`, `src/kernel/agents/cartography.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «segno» per la firma (il segno è che il piano la porta: `nets`), «firma» da sola (è anche del mondo, `worldSignature`, e di un pianeta), «impronta»
+- **Fermo**: il campo `nets` del piano (`v`, `sides`, `corners`, `role`) e la forma dei suoi testi.
+
+### Sede sulle caselle
+- **Inglese**: `SeatGround`, `seatGround`, `SeatCodes`, `seatOf`, `seatCodes`
+- **Definizione**: ciò che la sede delle reti è sulla griglia di un luogo, prima che giri il programma del suo ambiente: i terreni che il kernel scrive (quello che dice il tipo di rete per la fascia, o quello del mondo: la carreggiata col codice dei sentieri, il marciapiede col marciapiede della tavolozza, il ponte col terreno ponte), le caselle che tiene (ferme per il programma, nessun lotto le prende, niente vi si posa, nessuna rampa le muove), la quota di ognuna, il varco a metà di ogni lato che porta una sede.
+- **Dove vive**: `src/kernel/netseat.ts`, `src/kernel/layout.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «fascia» per le caselle tenute (la fascia è una parte della sezione), «strada» per la sede (una sede è anche un binario o un canale), «riservate» (sono le caselle sotto il lotto di un blocco, `reserved`)
+
+### Quota appuntata
+- **Inglese**: `pins`, `readPins`
+- **Definizione**: la quota di una casella di sede, quella del profilo della sua tratta: assoluta, uguale nei due luoghi di un confine, sul bordo come dentro. Il suolo del luogo sta lì qualunque sia il rilievo, e la terra accanto piega verso di lei come attorno a un lotto. Ai client sottili arriva col luogo.
+- **Dove vive**: `src/kernel/relief.ts`, `src/kernel/netsign.ts`, `src/kernel/kernel.ts`, `src/session/protocol.ts`
+- **Da non usare**: «terra mossa» per le quote di una sede (la terra mossa è delle rampe, `ramps`, ed è relativa), «punto fermo» (è del profilo nel grafo, `Pin`)
+- **Fermo**: `ChunkView.pins` sul filo.
+
+### Distretto
+- **Inglese**: `districtAt`, `gridOf`, `readGrid`, `gridErrors`, `destinedEnvironment`
+- **Definizione**: lo strato 4 della catena delle scale, fra le reti del mondo e i luoghi: dice quanto è fitta la griglia delle vie di una città (un dato dell'ambiente a cui i suoi luoghi sono destinati, o del quartiere della regione), che cosa è ogni suo luogo e dove stanno i blocchi di più luoghi. È della carta del mondo (l'atlante, le contrade, la libreria) e del seme, mai di ciò che è caricato.
+- **Dove vive**: `src/kernel/district.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «quartiere» (sono i pesi dei complessi di una regione, `quarter`), «contrada» (è la cella dell'atlante, `ward`), «zona»
+- **Fermo**: il campo `grid` di un ambiente e di un quartiere (`every`, `sparse`, `none`).
+
+### Ruolo di un luogo
+- **Inglese**: `PlaceRole`, `PLACE_ROLES`, `drawnRole`, `placeRole`, `SQUARE_WAYS`
+- **Definizione**: che cosa è un luogo di una città con la griglia: un **isolato** di case (`block`, ciò che fa il suo ambiente; un complesso è un isolato che il kernel tesse intero), una **piazza** (`square`: dove si incontrano almeno due vie, lastricata, senza edifici) o un **parco** (`park`: la terra com'è). Un luogo che nessuna via tocca non è mai abitato. Lo tira il seme e lo scrive la firma delle reti.
+- **Dove vive**: `src/kernel/district.ts`, `src/kernel/netsign.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «ruolo» da solo (è ciò che fa una struttura o una cosa, `role` su un asse chiuso), «tipo di luogo», «isolato» per un blocco di più luoghi
+- **Fermo**: `nets.role` nel piano (`square`, `park`; assente, un isolato).
+
+### Blocco del distretto
+- **Inglese**: `blockCell`, `blockDrawn`, `districtBlock`, `composeBlock`, `blockCellOf`, `DISTRICT_SHARES`, `DISTRICT_SALTS`
+- **Definizione**: un blocco di 2 × 2 luoghi deciso dal distretto: una cella fra le linee della griglia rada, tirata dal seme, mai a cavallo di un confine che porta una sede, sulla terra, di una regione sola. I suoi quattro piani si scrivono insieme dal suo primo luogo, chiunque dei quattro sia chiesto per primo: in un mondo con le reti un complesso non prende più il blocco perché ha pianificato per primo.
+- **Dove vive**: `src/kernel/district.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «cella» da sola (è di un foglio, di un automa, di un corridoio), «isolato» (è il ruolo di un luogo), «superblocco»
+
+### Bordo aperto di un complesso
+- **Inglese**: `openMask`, `openRing`, `turnMask`, `OPEN_MARK`, `complexMarks`, `lotOpenBySeats`, `lotLevelBySeats`
+- **Definizione**: i lati e gli angoli del lotto di un complesso che danno su una sede: lì i vani del suo anello non si disegnano, perché c'è il marciapiede della sede, e il lotto sta alla quota delle sedi su cui dà. Il segno del blocco li tiene (`open`, `level`) e l'id della forma li dice, girati come guarda.
+- **Dove vive**: `src/kernel/complex.ts`, `src/kernel/block.ts`, `src/kernel/forms.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «anello» per il bordo aperto (l'anello è ciò che la massa fa strada, `RING`), «fronte» (è di un lotto qualunque)
+- **Fermo**: `block.level` e `block.open` nel piano, `~w` nell'id della forma di un complesso.
+
+### Fronte di un lotto
+- **Inglese**: `lotFronts`, `lotFrontsOf`, `FRONT_REACH`
+- **Definizione**: un lato di un lotto che dà su una sede (una casella di via entro tre caselle, dritto fuori dal lato): ciò che un edificio riceve come «la strada», dove staranno il portone, le vetrine, il passo carraio.
+- **Dove vive**: `src/kernel/netseat.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «fronte» da solo (è anche il fronte di una sede su un lato, `NetFront`, e un fronte d'acqua), «facciata» (è dei voxel di un edificio)
+
+### Luoghi di prima delle reti
+- **Inglese**: `netsBefore`, `prepareNets`, `NETS_FILE`, `borderHeld`
+- **Definizione**: i luoghi che un universo aveva già pianificato quando ha ricevuto i suoi tipi di rete: restano com'erano, sui loro confini non si posa nessuna sede, e le linee del mondo girano o si fermano prima. L'elenco si scrive una volta, la prima volta che un kernel trova tipi di rete nell'universo, legato al mondo della sua bibbia.
+- **Dove vive**: `src/kernel/kernel.ts`
+- **Da non usare**: «terra vista» per l'elenco (la terra vista è ciò che un viandante ha visto, e le reti vi entreranno coi cantieri), «luoghi vecchi»
+- **Fermo**: `world/nets.json` (`world`, `before`).
+
+### Fascia di prova
+- **Inglese**: `TRIAL_STRIP`
+- **Definizione**: la fascia delle vie fra le bozze di prova di un ambiente che dice quanto è fitta la sua griglia: quattro caselle ferme dai lati che avranno una via (i quattro per `every`, due per `sparse`), posate come il kernel posa una sede. I suoi edifici reggono la Media anche lì, e un ambiente scritto per l'isolato deve lasciarvi un edificio.
+- **Dove vive**: `src/kernel/validator.ts`
+- **Da non usare**: «fascia» da sola, «margine», «bordo» (è l'anello che il layout non scrive)
+
+### Reti nelle pause
+- **Inglese**: `pumpNets`, `netsWarm`, `NET_WAIT`, `NET_EVERY`, `NET_READS`, `NET_AHEAD`, `netGroundOf`
+- **Definizione**: come il mondo legge il suolo delle reti senza fermarsi: chiede al grafo i luoghi davanti ai viandanti con un tetto di bozze lette per tick; la lettura che ne vuole di più si ferma e riprende alla pausa dopo con ciò che ha letto. Un luogo aspetta le sue reti come aspetta i fogli dell'idrografia; quello sotto i piedi di un viandante, e chi genera a mondo spento, leggono subito.
+- **Dove vive**: `src/kernel/kernel.ts`
+- **Da non usare**: «precarica», «cache» per ciò che è letto (il suolo letto resta finché il mondo è quello)
 
 ### Terrazza
 - **Inglese**: `onTerrace`

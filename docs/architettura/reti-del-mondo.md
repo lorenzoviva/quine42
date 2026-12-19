@@ -5,10 +5,10 @@
 Lo strato **3** della catena delle scale, fra la carta del mondo e i suoi luoghi: ciò che attraversa più di un luogo (strade, rotaie,
 fogne, tubi). Gli studi sono [`design/reti-su-piu-blocchi.md`](../design/reti-su-piu-blocchi.md) (T679, §§ 5-6) e
 [`design/catena-delle-scale.md`](../design/catena-delle-scale.md) (T696, §§ 6, 8.2), la decisione
-[ADR-0390](../adr/0390-le-reti-del-mondo-sui-confini.md) (C7, T729). Qui c'è **il primo passo della tappa 2 della catena: il grafo, puro**.
-Nessun luogo sa ancora delle reti e nessun universo ha i suoi tipi: chi posa le sedi nei luoghi (C8), chi scrive i tipi alla Genesi (C10),
-le opere come forme (C12), il sottosuolo (C13), i binari coi mezzi (C15) e i tracciati fuori griglia (C22) vengono dopo, su queste
-primitive.
+[ADR-0390](../adr/0390-le-reti-del-mondo-sui-confini.md) (C7, T729) per il grafo e
+[ADR-0392](../adr/0392-la-sede-nei-luoghi-il-distretto-e-i-fronti.md) (C8, T730) per **la sede nei luoghi e il distretto**, lo strato 4.
+Nessun universo ha ancora i suoi tipi di rete (li scrive la Genesi delle reti, C10): finché non ne ha, niente cambia. Le opere come forme
+(C12), il sottosuolo (C13), i binari coi mezzi (C15) e i tracciati fuori griglia (C22) vengono dopo, su queste primitive.
 
 Il principio: **le reti stanno sui confini fra i luoghi, i lotti dentro i luoghi.** Un confine è l'unica cosa su cui due luoghi vicini sono
 d'accordo per costruzione, in qualunque ordine si carichino.
@@ -17,10 +17,14 @@ d'accordo per costruzione, in qualunque ordine si carichino.
 |---|---|
 | `src/kernel/worldnet.ts` | i tipi di rete letti senza fidarsi (`netErrors`, `readNet`, `netTypes`, `NET_LIMITS`), le sezioni (`SECTIONS`), la sorgente del suolo (`NetSource`), il grafo (`WorldNets`): nodi, tratte, linee, la sede di un confine, il profilo, le opere, i rifiuti |
 | `src/kernel/districtsheet.ts` | il foglio del distretto, a maglia doppia: dove un programma della libreria segna i confini che prende |
-| `src/kernel/netseat.ts` | la sede su un luogo (`placeSeat`): fronti, caselle per livello, quadrati dei nodi, archi delle curve; l'idrografia letta come rete del campo (`waterPart`, `waterCrossings`) |
+| `src/kernel/netseat.ts` | la sede su un luogo (`placeSeat`): fronti, caselle per livello, quadrati dei nodi, archi delle curve; la sede sulla griglia del luogo (`seatGround`), i fronti dei lotti (`lotFronts`); l'idrografia letta come rete del campo (`waterPart`, `waterCrossings`) |
+| `src/kernel/netsign.ts` | la firma delle reti in un piano (`PlanNets`): i testi dei lati e dei nodi, un luogo riletto dalla sua firma (`SignedNets`), ciò che si prende dai luoghi scritti accanto (`adopt`) |
+| `src/kernel/district.ts` | il distretto, puro: la densità della griglia (`gridOf`), il ruolo di un luogo (`drawnRole`), le celle dei blocchi (`blockCell`, `blockDrawn`) |
 | `src/kernel/netproof.ts` | la prova di un tipo di rete (`proveNet`), i due rilievi di prova (`proofSource`) |
-| `src/kernel/kernel.ts` | `Kernel.netSource()`: come il grafo legge il suolo di un mondo (non scrive niente) |
-| `tests/reti-mondo*.test.ts`, `tests/reti-mondo-criteri.ts` | i criteri di continuità e d'ordine, i tipi di riferimento |
+| `src/kernel/layout.ts`, `src/kernel/relief.ts` | la sede scritta prima del programma dell'ambiente (`LayoutOptions.seat`), le quote appuntate (`chunkLevels`, `pinned`) |
+| `src/kernel/kernel.ts` | `netSource()` (il suolo), `worldNets()` (il grafo del mondo), `districtAt()`, `signNets()` e `seatOf()` (la firma e la sede di un luogo), `pumpNets()` (il suolo nelle pause), `districtBlock()` e `composeBlock()` (i blocchi), `prepareNets()` (i luoghi di prima) |
+| `tests/reti-mondo*.test.ts`, `tests/reti-mondo-criteri.ts` | i criteri di continuità e d'ordine sul grafo, i tipi di riferimento |
+| `tests/reti-luoghi.test.ts`, `tests/reti-distretto.test.ts`, `tests/reti-luoghi-criteri.ts` | gli stessi criteri sul mondo che il kernel posa, il distretto, la firma, il bordo dei complessi |
 | `lab/scripts/reti-grafo.ts`, [`lab/reti/`](../../lab/reti/README.md) | le carte del grafo e le misure sugli otto semi dei due rilievi |
 
 ## Il tipo di rete
@@ -79,7 +83,8 @@ uguale dai due lati (`symmetric`): l'interno di una curva è prima un luogo, poi
 - **`line`**: come `wards`, solo sulle file e sulle colonne di contrade che portano una linea (`onLine`).
 - **`grid`**: i confini di un **distretto** abitato. La sorgente dice per ogni luogo la densità (`NetSource.district`: `every`, `sparse`,
   niente); un confine è voluto se uno dei suoi due luoghi è abitato: ogni confine con `every`, una linea del reticolo su due con `sparse`
-  (la stessa parità in tutto il mondo, dal seme). Che cosa è un distretto lo dirà lo strato dopo (C8): qui è un dato d'ingresso.
+  (la stessa parità in tutto il mondo, dal seme: `sparseOffset`). Che cosa è un distretto lo dice lo strato dopo ([Il distretto](#il-distretto)):
+  per il grafo è un dato d'ingresso.
 - **Un programma** (`route: { program }`): un programma MarkovJunior della libreria sul **foglio del distretto**
   (`districtsheet.ts`), a **maglia doppia**: una cella un luogo, fra due celle il loro confine, agli incroci l'angolo. Un foglio copre una
   cella del reticolo delle contrade (4 × 4 luoghi) con un anello di un luogo di contesto (13 × 13 celle). **Ogni confine del mondo è di un
@@ -140,10 +145,11 @@ nodo senza binario e il binario prende l'arco da solo, con la sua sezione.
 
 ## La sede su un luogo
 
-`placeSeat(nets, cx, cy, campi?)` è ciò che un luogo riceve (C8 lo scriverà prima che giri il programma dell'ambiente): per ogni livello
-(`layers.above | ground | under | deep`) le caselle tenute, ognuna con la rete, la fascia, la quota, l'opera e se è di un nodo (1) o di una
-curva (2); i **fronti** dei suoi quattro lati; i quattro nodi; e il **testo di ogni lato** (`sign`, `borderSign`), uguale per i due luoghi
-del lato: ciò che un piano firmerà.
+`placeSeat(nets, cx, cy, campi?)` è ciò che un luogo riceve: per ogni livello (`layers.above | ground | under | deep`) le caselle
+tenute, ognuna con la rete, la fascia, il terreno che la fascia scrive, la quota, l'opera e se è di un nodo (1) o di una curva (2); i
+**fronti** dei suoi quattro lati; i quattro nodi; e i **testi** dei quattro lati (`sign`) e dei quattro angoli (`corners`), uguali per
+chiunque li scriva: ciò che un piano firma. `nets` è il grafo (`WorldNets`) o la firma di un luogo scritto (`SignedNets`): tutti e due
+rispondono le sedi di un confine e il nodo di un angolo (`NetsView`).
 
 - Lungo un lato la sede prende `half` caselle di profondità per tutte le 18 caselle, tranne nei quadrati dei nodi ai due capi.
 - Il **quadrato di un nodo** è largo quanto la sede più larga che vi arriva; ogni casella prende la fascia della sede che vi passa che è
@@ -194,9 +200,10 @@ contrade, 625 luoghi chiesti):
 
 Una bozza costa circa 10 ms a luogo (il generatore in Lua), il rilievo vero altri 10 la prima volta. Per sapere che cosa porta un confine
 il grafo traccia le tratte delle contrade attorno, e per ognuna quelle che la possono incontrare: la finestra letta è larga qualche
-contrada oltre ciò che si chiede. **Chi posa le sedi nei luoghi (C8) deve leggere il suolo nelle pause, o scriverlo**, come l'idrografia fa
-coi suoi fogli; in un mondo con l'idrografia l'acqua di un confine si può avere dai fronti e dal mare del clima (`sample_climate`) senza
-fare le bozze.
+contrada oltre ciò che si chiede. Per questo il kernel **legge il suolo nelle pause** e scrive nel piano di ogni luogo ciò che ha posato ([La sede nei
+luoghi](#la-sede-nei-luoghi)): un luogo già scritto non rilegge niente. Misurato nel gioco (colline, il grafo chiesto luogo per luogo):
+il primo luogo di un mondo legge a freddo 209 bozze con due tipi di rete (3,5 s) e 383 con tre (7,7 s), fino a 11-17 luoghi di distanza
+lungo le tratte; i seguenti da 0 a 55 (da 20 a 660 ms).
 
 ## La prova di un tipo (regola 2)
 
@@ -208,7 +215,128 @@ non posa una sede in nessuno dei sedici mondi, un programma che non finisce su u
 rifiutata qua e là non lo è: la misura (`NetMeasure`, `netMeasureText`) dice quanto spesso e perché. Il validatore dei manifest controlla
 la forma; la prova la chiama chi scrive i tipi (C10).
 
+## La sede nei luoghi
+
+In un mondo che ha tipi di rete ogni luogo nuovo nasce con le sue sedi: il kernel le scrive **prima** che giri il programma dell'ambiente.
+
+### La firma nel piano
+
+Ogni piano che il kernel fa (composto, di un blocco, riempitivo, mare aperto) porta il segno `nets` (`PlanNets`, `netsign.ts`):
+
+| Campo | Che cosa |
+|---|---|
+| `v` | la versione del segno (`NETS_MARK`) |
+| `sides` | i testi dei quattro lati (ovest, est, nord, sud): le sedi di ogni confine, una a livello, ognuna intera (rete, chi la divide, sezione coi terreni, quote e opere delle 18 caselle); vuoto dove non c'è niente |
+| `corners` | i testi dei quattro angoli (nord-ovest, nord-est, sud-ovest, sud-est): il nodo (quota, quadrato, curve con la loro sezione, capolinea) e di ogni braccio le caselle accanto al nodo (`SIGN_NEAR`, quante ne tocca il quadrato) |
+| `role` | il ruolo che il distretto ha dato al luogo (`square`, `park`; assente: un isolato) |
+
+- **Un testo è di un confine o di un angolo, non di un luogo**: i due luoghi di un lato firmano lo stesso testo, i quattro di un angolo lo
+  stesso nodo.
+- **Un luogo si posa dalla sua firma, mai dal grafo** (`Kernel.seatOf` → `SignedNets` → `placeSeat` → `seatGround`): riaperto con altri
+  tipi di rete, un atlante cresciuto o nessuna rete è il luogo che è stato visto. Non costa niente: il suolo non si rilegge.
+- **Chi compone accanto a un luogo scritto ne prende ciò che dividono** (`adopt`, `Kernel.signNets`): il lato dal luogo di fronte, ogni
+  angolo dal primo luogo scritto attorno (prima quelli che dividono un lato). Di un luogo di prima delle reti, niente. Così una cucitura
+  non si spezza, qualunque cosa dica il grafo adesso; dove la carta è cambiata fra un luogo e l'altro una via può finire in un nodo.
+- La firma si legge **senza fidarsi** (`readPlanNets`, `readBorderText`, `readNodeText`, entro `SIGN_LIMITS`): un testo che non regge si
+  legge come niente, e il luogo ha una sede in meno.
+
+### Le caselle
+
+`seatGround(sede, bozza, tavolozza, codici)` dice che cosa la sede di superficie è sulla griglia del luogo, e `layout()` lo scrive
+(`LayoutOptions.seat`) prima del programma:
+
+- **i terreni**: una fascia che si cammina scrive il terreno che dice il suo tipo (`net.tiles`, `Strip.tile`: un codice della tavolozza
+  che sia suolo aperto, mai un pavimento) o quello del mondo (`Kernel.seatCodes`): carreggiata, sosta, binario e sentiero il codice dei
+  sentieri; marciapiede e banchina il marciapiede della tavolozza se c'è (`sidewalkOf`); il ciglio tiene il suolo che trova se si
+  cammina. Dove l'opera è un ponte, il **terreno ponte** del mondo. L'acqua di un canale dove la bozza non ne ha. Mai sul vuoto;
+- **ferme**: le caselle tenute sono ferme per il programma come il bordo (anche l'angolo che una curva taglia), nessun lotto le prende,
+  le strade larghe (ADR-0271) non le allargano, niente vi si posa (`placementsOf`), nessuna rampa né scavo le muove (`networkOf`); un
+  sentiero scavato le attraversa dove si camminano;
+- **il varco**: su un lato che porta una sede è a metà lato, sulla sede, uguale per i due luoghi; sugli altri resta quello di sempre;
+- un luogo **piazza** è lastricato per intero (tranne l'acqua e la roccia), un **parco** resta com'è: in tutti e due il programma
+  dell'ambiente non gira.
+
+### La quota e i ponti
+
+- Ogni casella tenuta sta alla quota del profilo (`Chunk.pins`, casella → livello): **appuntata**, assoluta, la stessa nei due luoghi di un
+  confine. `chunkLevels(…, pinned)` la mette prima dei lotti, sul bordo come dentro; la terra accanto piega verso di lei due livelli a
+  casella come attorno a un lotto, e un lotto vicino si adatta. Col rilievo vero i dirupi restano: ciò che separa è un fianco (C12).
+- **Un ponte è basso**: il terreno ponte alla quota del profilo, mai sotto il pelo dell'acqua che passa. Il suolo che le reti leggono ha
+  già i fiumi dell'idrografia: prima di leggere un luogo il kernel fa i fogli da cui si posa (`hydroReady`).
+- **Viadotti e gallerie non si posano ancora**: `worldNets` dà al grafo i tipi senza quelle opere, quindi una tratta che le chiederebbe
+  non c'è (e dice `viaduct` o `tunnel`). Mai una diga di terra.
+- Ai client sottili le quote arrivano col luogo (`ChunkView.pins`, `readPins`); i terreni con le altre caselle.
+
+### Il suolo nelle pause, i luoghi di prima
+
+- **Leggere il suolo costa** (sotto, [La sorgente del suolo](#la-sorgente-del-suolo-il-costo)). Il kernel tiene letto ciò che ha letto
+  (`netGroundOf`) e legge avanti **nelle pause** (`pumpNets`): ogni `NET_EVERY` tick chiede al grafo il luogo voluto più vicino a un
+  viandante (quelli entro `NET_AHEAD` luoghi da lui), con al più `NET_READS` bozze nuove; la lettura che ne vuole di più si ferma
+  (`NET_WAIT`) e riprende alla pausa dopo con ciò che ha già letto (il grafo tiene solo risultati interi). Un luogo in bozza aspetta le
+  sue reti (`netsWarm`) come aspetta i fogli dell'idrografia; quello sotto i piedi di un viandante, e chi genera a mondo spento
+  (`planAhead`), leggono subito.
+- **I luoghi di prima** (`world/nets.json`, `prepareNets`): la prima volta che un kernel trova tipi di rete in un universo scrive
+  l'elenco dei luoghi che aveva già un piano, col mondo della sua bibbia. Su di loro e sui loro confini non si posa niente
+  (`NetSource.held`): le linee girano o si fermano al nodo prima. In un universo nato coi suoi tipi l'elenco è vuoto.
+
+## Il distretto
+
+Lo strato 4 (`district.ts`, `Kernel.districtAt`): riceve la carta del mondo e le reti, consegna ai luoghi la densità, il ruolo e i blocchi.
+
+- **La densità della griglia** è un dato (`grid`): dell'ambiente (`layouts[].grid`) o del quartiere della regione (`quarters[].grid`,
+  che vince). `every`: una via a ogni confine (per i complessi, che ci stanno esatti, e per gli ambienti scritti per l'isolato di
+  10 × 10 che le vie lasciano); `sparse`: una linea su due (isolati di 2 × 2 luoghi); `none`: nessuna griglia (il borgo: solo la maestra
+  che lo tocca). Un abitato (`settles`) che non dice niente è `sparse`; ciò che non è un abitato `none`.
+- **A che cosa è destinato un luogo**: all'ambiente della sua regione dell'atlante; fuori dalle regioni a quello della sua contrada,
+  tirato una volta dal bioma del suo centro come lo tira il compositore (`wardEnvironment`, la stessa funzione). Non all'ambiente che il
+  luogo avrà (uno di un altro bioma tira il suo): il distretto è della carta, non del luogo.
+- **Il ruolo** (`drawnRole`, scritto in `nets.role`), solo per un abitato in una città con la griglia: un luogo che nessuna via tocca è un
+  **parco** (mai case senza una via: «in città ogni luogo abitato tocca una via»); degli altri il seme tira le **piazze** (un sedicesimo,
+  dove si incontrano almeno due vie) e i parchi (un dodicesimo); il resto sono isolati. La partenza del mondo è sempre un isolato.
+- **I blocchi** (`blockCell`, `blockDrawn`, `Kernel.blockCellOf`): in un mondo che tesse complessi, una cella di 2 × 2 luoghi fra le
+  linee della griglia rada, una su tre dal seme, è un blocco se tutti e quattro i luoghi sono in città, della stessa regione, lontani dalla
+  partenza, di nessuno (né del master, né di una promessa, né di prima delle reti), **nessun confine fra loro porta una sede** (di nessun
+  livello), il lotto sta sulla terra e il suo primo luogo è un isolato di un abitato. I quattro piani si scrivono insieme
+  (`composeBlock`): il primo luogo (in alto a sinistra) composto come ogni luogo, col complesso del blocco per primo, gli altri tre del
+  kernel. Chiunque dei quattro sia chiesto per primo il risultato è lo stesso; se un luogo della cella è già scritto, la cella non è un
+  blocco. Una struttura Gargantuesca non prende un blocco attraverso una sede (`blockFree`).
+
+## I complessi e i fronti
+
+- **Il bordo che dà su una sede è il marciapiede** (lo studio § 6.1): dove un vano dell'anello del lotto ha una casella di sede, il lato
+  (o l'angolo) è aperto (`openMask`: 4 bit i lati, 4 gli angoli). Il lotto riservato lascia quelle caselle alla sede; la forma non
+  disegna i vani dell'anello lì (`openRing`) e porta i lati aperti nell'id, girati come guarda (`~w` e due cifre: `OPEN_MARK`). La massa
+  non cambia: gli edifici stanno nei dieci per dieci di mezzo, che è ciò che una via su quattro lati lascia.
+- **Il lotto sta alla quota delle sedi** su cui dà (`BlockMark.level`: la mediana delle loro caselle), scritta nel segno del blocco con
+  i lati aperti (`BlockMark.open`) quando il blocco è preso: vale per tutti i suoi luoghi e si rilegge dal piano.
+- **I fronti dei lotti** (`lotFronts`, `Kernel.lotFrontsOf`): i lati di ogni lotto che hanno una casella di via entro `FRONT_REACH` (3)
+  caselle. Sono dati; li useranno le botteghe sul fronte, i passi carrai, le stazioni.
+
+## Il validatore degli ambienti
+
+`validateEnvironment` controlla `grid` e, per un ambiente che lo dice, lo prova anche con la **fascia delle vie** fra le bozze di prova
+(`TRIAL_STRIP`, 4 caselle ferme e camminate, come una sede): sui quattro lati per `every`, a ovest e a nord per `sparse`. Gli edifici
+reggono la Media anche lì (nessuno più stretto di 4 × 4, ADR-0377); un ambiente `every` che con la fascia non lascia nessun edificio
+torna a chi l'ha scritto: non è scritto per l'isolato. Anche `quarters[].grid` è controllato (`quartersErrors`).
+
 ## Che cosa garantiscono i test
+
+`tests/reti-luoghi.test.ts` e `tests/reti-distretto.test.ts`, sul mondo che il kernel posa (un universo coi tipi di riferimento come suoi
+moduli, nato con l'idrografia):
+
+- **tre ordini di caricamento, lo stesso mondo**: colline (due semi, una città di borghi) e Far West (rilievo vero, ferrovia e maestra):
+  bozza, caselle, quote, firme, lotti, blocchi uguali luogo per luogo;
+- **ogni casella di sede continua oltre il bordo**, alla stessa quota e con lo stesso terreno (nei nodi entro un gradino);
+- **un corpo percorre ogni tratta** da nodo a nodo sulle caselle posate (13 × 13 luoghi con ferrovia, maestra e vie: sui binari, sugli
+  archi, sui ponti);
+- **in città ogni luogo abitato tocca una via**; nessun lotto sopra una sede; nessun viadotto né galleria;
+- **i ponti bassi** sui fiumi dell'idrografia: il terreno ponte, mai sotto il pelo; la terra accanto alla sede entro due livelli;
+- **ciò che è scritto vince**: un universo riaperto senza i suoi tipi di rete posa gli stessi luoghi; un luogo composto accanto a uno
+  scritto ne prende il lato e gli angoli, anche quando la firma dice altro dal grafo;
+- **un universo senza tipi di rete è com'era**; i luoghi pianificati prima restano uguali e tengono i loro confini;
+- **i blocchi del distretto** in un mondo che tesse complessi: uguali in tre ordini, i quattro piani con lo stesso segno, nessuna sede
+  dentro, il bordo aperto nell'id della forma; e puri: la densità, i ruoli, le celle, la firma andata e ritorno su tre livelli di reti con
+  le curve, i testi che non reggono, `openMask` e `openRing`, il validatore con la fascia.
 
 `tests/reti-mondo.test.ts` (puro, sui due rilievi di prova), `tests/reti-mondo-colline.test.ts` e `tests/reti-mondo-far-west.test.ts` (sul
 rilievo del gioco letto da `Kernel.netSource`), otto semi ciascuno:
@@ -254,14 +382,24 @@ si divide. Dove ne divide la sede prende il profilo della ferrovia, più dolce d
 ferrovia ne fa meno della prova (95-100 % e 50-75 %): qui ogni nodo e ogni curva sono in piano per sei caselle da ogni parte, una svolta
 non sta nell'acqua, e dove due tratte si incontrano hanno la stessa quota: sono i vincoli che fanno della linea una cosa che si può
 posare. Nel Far West le vie di una città su un terreno a
-terrazze si spezzano sui dirupi: che cosa è un distretto, e dove, lo deciderà C8.
+terrazze si spezzano sui dirupi; nel gioco, finché viadotti e gallerie non sono forme, vi si posano solo le tratte di terra mossa e di ponti bassi.
 
 Le carte sono in [`lab/reti/grafo/`](../../lab/reti/grafo/), le uscite intere in `lab/reti/misure/grafo-*.txt` (`grafo-strada-sola.txt`: la maestra da sola).
 
 ## Che cosa non c'è ancora
 
-- **Nessun luogo ha una sede**: il layout, il segno e la firma nel piano, la quota come terra mossa, i ponti bassi, i fronti dei lotti, il
-  distretto che dice che cosa è ogni luogo (C8). I blocchi non sanno ancora delle linee.
+- **Nessun universo ha tipi di rete**: il seme non ne ha, quindi nessun mondo ha ancora una sede (le prove usano i tipi di riferimento
+  scritti come moduli di un universo di prova).
+- **Il Cartografo non dice ancora `grid`**: il campo è letto e controllato, ma lo schema e la guida della Genesi degli ambienti lo
+  avranno con la Genesi delle reti (C10), che sa se il mondo ha una griglia.
+- **Niente sta sulla sede**: i posti, l'arredo, la segnaletica, la sosta coi mezzi (C9); gli oggetti dell'anello di un complesso che dà
+  su una sede oggi spariscono coi suoi vani.
+- **Le porte dei lotti non guardano il fronte**: i fronti sono calcolati, ma le case di un ambiente tengono la porta dove la disegna il
+  loro programma.
+- **Un distretto a programma** (che cosa è ogni luogo deciso da un programma sul foglio del distretto) e gli impianti (C20): oggi i ruoli
+  e i blocchi li tira il seme con quote fisse (`DISTRICT_SHARES`).
+- **I fianchi**: accanto a una sede su un terrapieno o in trincea la terra piega nei colli e resta un gradino sul bordo del luogo; col
+  rilievo vero è un dirupo (C12). Un ponte basso interrompe l'acqua sotto di sé: una barca non ci passa (C12).
 - **I tipi degli universi** (`genesis.nets`, i tipi del seme per ambientazione, a mondo acceso, `--rigenera reti`) e le primitive per Lua
   (`world.border`, `world.net_*`): C10. La terra vista coi cantieri: C11 (`held` e `narrow` sono già nel contratto).
 - **Le opere come forme** (il viadotto, la galleria con lo scavo coperto, il ponte alto) e i numeri del Far West che ne dipendono: C12.
@@ -274,4 +412,4 @@ Le carte sono in [`lab/reti/grafo/`](../../lab/reti/grafo/), le uscite intere in
 - **I tracciati fuori griglia** (`field`) per strade maestre e ferrovie fuori città: C22. Le linee di oggi vanno da nodo a nodo lungo i
   confini, quindi svoltano (sugli archi) a ogni contrada.
 - **Il profilo migliore**: il mezzo fra i due inviluppi è dolce ma non è quello che muove meno terra; una sede che corre lungo una riva
-  ha metà della sezione sull'acqua (un terrapieno, che C8 dovrà posare).
+  ha metà della sezione sull'acqua (nel luogo è terra: le caselle della sede sull'acqua, fuori da un ponte, prendono il terreno della loro fascia).

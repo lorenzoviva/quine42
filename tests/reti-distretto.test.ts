@@ -9,7 +9,6 @@ import { bundledFiles } from '../src/kernel/bundle';
 import { memoryStore } from '../src/kernel/repo';
 import { MemoryChunks } from '../src/kernel/chunks';
 import { MockAiModels } from '../src/kernel/ai/mock';
-import { Validator } from '../src/kernel/validator';
 import { InlineRunner, type FormRequest, type FormResult, type FormRunner } from '../src/kernel/forms';
 import { blockPlaces, readBlockMark } from '../src/kernel/block';
 import { OPEN_MARK, complexBaseId, complexMarks, complexModelId, openMask, openRing, quartersErrors, turnMask } from '../src/kernel/complex';
@@ -247,7 +246,7 @@ describe('il bordo di un complesso che dà su una sede (puro)', () => {
 describe('il validatore degli ambienti e la fascia delle vie (T730)', () => {
   it('grid è uno dei tre; un ambiente che lo dice è provato con la fascia delle vie fra le sue bozze, e i suoi edifici reggono la Media anche lì', async () => {
     const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels() });
-    const v = new Validator();
+    const v = k.validator;
     const village = k.content.layouts.village;
     const drafts = (k as unknown as { sampleDrafts(): string[][] }).sampleDrafts();
     expect(v.validateEnvironment('village', village, k.palette, drafts)).toEqual([]);
