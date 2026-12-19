@@ -1,6 +1,6 @@
 # La prova pagata di C6: l'Architetto scrive la planimetria di una tipologia (T728)
 
-`npx vite-node lab/scripts/catena-architetto-prova.ts -- --tetto 1` (ADR-0394): l'Architetto (Opus 5.5, via diretta ad Anthropic, pensiero
+`npx vite-node lab/scripts/catena-architetto-prova.ts -- --tetto 1` (ADR-0395): l'Architetto (Opus 5.5, via diretta ad Anthropic, pensiero
 `low`) scrive la planimetria (`typology.plan`) di una tipologia che una regione chiede, in ognuna delle tre ambientazioni del seme; le forme e
 la tavolozza vengono dai modelli locali (gratis), il kernel prova ogni voce nuova con `provePlan` e rimanda una volta col motivo.
 

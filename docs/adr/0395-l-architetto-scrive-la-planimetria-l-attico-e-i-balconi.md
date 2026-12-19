@@ -1,4 +1,4 @@
-# ADR-0394 — L'Architetto scrive la planimetria di una tipologia; l'attico come premessa delle masse; i balconi praticabili
+# ADR-0395 — L'Architetto scrive la planimetria di una tipologia; l'attico come premessa delle masse; i balconi praticabili
 
 Data: 2026-12-19 · Stato: accettato (task T728 del backlog, tappa C6 della catena delle scale) · Completa: ADR-0386 (la planimetria nel kernel,
 a programmi), ADR-0391 (il set veste la planimetria), ADR-0392 (le aperture dal pool), ADR-0302 (le tipologie che crescono col mondo), ADR-0365

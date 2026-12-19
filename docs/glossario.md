@@ -1618,21 +1618,21 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Attico
 - **Inglese**: `attic` (le premesse delle masse), `atticFor`, `setBackAttics`, `ATTIC`
-- **Definizione**: l'ultimo piano di un edificio di un complesso arretrato dalla strada, più piccolo di quello sotto, col terrazzo della casa davanti e la sua portafinestra. È una premessa delle masse (la quota degli edifici che lo hanno, dell'autore per il modulo o di una massa): il kernel la applica dopo i piani dell'universo, senza mai cambiare quanti piani ha un edificio, e solo dove all'ultimo piano restano almeno tre vani di stanza accanto al pianerottolo (T728, ADR-0394).
+- **Definizione**: l'ultimo piano di un edificio di un complesso arretrato dalla strada, più piccolo di quello sotto, col terrazzo della casa davanti e la sua portafinestra. È una premessa delle masse (la quota degli edifici che lo hanno, dell'autore per il modulo o di una massa): il kernel la applica dopo i piani dell'universo, senza mai cambiare quanti piani ha un edificio, e solo dove all'ultimo piano restano almeno tre vani di stanza accanto al pianerottolo (T728, ADR-0395).
 - **Dove vive**: `src/kernel/complex.ts`, `tools/bricks/massings.ts`
 - **Da non usare**: «sopraelevazione», «superattico» per il concetto
 - **Fermo**: `premises.attic` dei manifest dei set.
 
 ### Balcone praticabile
 - **Inglese**: `balcony`, `BalconyPlace`, `balconyPlaces`, `balconyClear`, `layBalconies`, `BALCONY`, `ComplexProof.balconiesOut`
-- **Definizione**: un solaio profondo una casella fuori dal muro di una stanza, con la ringhiera sui tre lati liberi e una porta `terrace` (la portafinestra del pool) nel muro; sta nei voxel dell'aria accanto, sopra la terra libera, e il kernel lo posa dopo l'onda e dopo le facciate, se niente della terra (un lampione, un albero) gli sale contro. Il collaudo ci cammina sopra. Diverso dal **balcone disegnato** della facciata (il solaio di quattro voxel sotto una portafinestra, `balconies` della tipologia), che resta sulle altre finestre (T728, ADR-0394).
+- **Definizione**: un solaio profondo una casella fuori dal muro di una stanza, con la ringhiera sui tre lati liberi e una porta `terrace` (la portafinestra del pool) nel muro; sta nei voxel dell'aria accanto, sopra la terra libera, e il kernel lo posa dopo l'onda e dopo le facciate, se niente della terra (un lampione, un albero) gli sale contro. Il collaudo ci cammina sopra. Diverso dal **balcone disegnato** della facciata (il solaio di quattro voxel sotto una portafinestra, `balconies` della tipologia), che resta sulle altre finestre (T728, ADR-0395).
 - **Dove vive**: `src/kernel/balconies.ts`, `src/kernel/complex.ts`, `src/kernel/complexpasses.ts`
 - **Da non usare**: «terrazzino» per il concetto (è il terrazzo dello steampunk), «loggia»
 - **Fermo**: nessuno (sta nella forma, rifatta dal seme; non si salva).
 
 ### Planimetria dell'Architetto
 - **Inglese**: `typology.plan` (`PLAN_TASK`), `writePlan`, `readPlan`, `provePlanned`, `samplePlan`, `withFallbacks`, `likeTypology`
-- **Definizione**: la planimetria di una tipologia che una regione chiede, scritta dall'Architetto: i programmi dei suoi piani per nome fra quelli del modulo e, se il genere di edificio lo vuole, un tipo di unità suo col programma delle stanze e i minimi e un programma di piano che lo tiene (`like` un piano del modulo, o suo). Il kernel la prova con `provePlan` e la rimanda una volta col motivo; senza, la tipologia prende la planimetria della più simile (T728, ADR-0394).
+- **Definizione**: la planimetria di una tipologia che una regione chiede, scritta dall'Architetto: i programmi dei suoi piani per nome fra quelli del modulo e, se il genere di edificio lo vuole, un tipo di unità suo col programma delle stanze e i minimi e un programma di piano che lo tiene (`like` un piano del modulo, o suo). Il kernel la prova con `provePlan` e la rimanda una volta col motivo; senza, la tipologia prende la planimetria della più simile (T728, ADR-0395).
 - **Dove vive**: `src/kernel/agents/plans.ts`, `src/kernel/agents/quarters.ts`, `universe/prompts/agents/sculptor/plan.md`
 - **Da non usare**: «pianta» per il concetto
 - **Fermo**: i nomi dei tipi di unità e dei programmi di piano scritti (una voce scritta non si riscrive, ADR-0386).

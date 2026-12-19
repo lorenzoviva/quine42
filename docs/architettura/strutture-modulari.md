@@ -332,7 +332,7 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   - **A schermo**: `Kernel.doorsNow` e `leavesMesh` (una mesh di tutte le ante come stanno, sul corpo del complesso, rifatta quando una porta
     gira; `EntityView.leaves`).
   - I test: `tests/porte-vere.test.ts`, `tests/porte-molti.test.ts`, `tests/sicurezza/porte.test.ts` (V-059).
-- **L'Architetto e la planimetria, l'attico, i balconi praticabili** (ADR-0394, T728, C6 della catena; D7 B e C di T680).
+- **L'Architetto e la planimetria, l'attico, i balconi praticabili** (ADR-0395, T728, C6 della catena; D7 B e C di T680).
   - **La planimetria di una tipologia** (`src/kernel/agents/plans.ts`, compito `typology.plan`, l'Architetto): in `writeTypology`, dopo le
     forme e la tavolozza, i programmi dei piani per nome (`ground`, `upper`, `top`) e, se serve, un tipo di unità suo (programma, lettere →
     funzioni, `needs`, `bays`, `whole`) con un programma di piano che lo tiene (suo, o `like` un piano del modulo con le lettere delle case

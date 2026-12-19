@@ -1,4 +1,4 @@
-// C6 of the chain of the scales (T728, docs/design/catena-delle-scale.md §§ 4.8, 8.2; ADR-0394): the Architect writes the plan of a
+// C6 of the chain of the scales (T728, docs/design/catena-delle-scale.md §§ 4.8, 8.2; ADR-0395): the Architect writes the plan of a
 // typology (src/kernel/agents/plans.ts), the attic in the massings of the seed (`setBackAttics`, `premises.attic`) and the walkable balconies
 // (src/kernel/balconies.ts). What the task asks:
 //
