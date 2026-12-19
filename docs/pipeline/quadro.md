@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 19/12/2026, epoca 1168 (claude). Crediti: vedi `stato`.
+Aggiornato il 19/12/2026, epoca 1172 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -11,17 +11,17 @@ Aggiornato il 19/12/2026, epoca 1168 (claude). Crediti: vedi `stato`.
 - **Generatore (`claude`, abbonamento `api: false`):** acceso ma senza lavoro: giri `voci-sole` e `mobili` chiusi su tutti gli universi (19/12); `sidera` e `orichalcum` (modelli-mancanti) a tetto fino al 24/12.
 - **Catena di T659 (ADR-0342, il mondo dalla libreria): chiusa.** L1-L9, L11 e `T713` integrati. Restano regioni già viste in acqua sul bordo.
 - **Step 44 (MJ, complessi e sottosuolo), Terreno 3D e acqua (step 45), Assistente editor (A1-A6), Spazio (S6):** chiusi (base verde salvo 2 rossi locali `forte-handmade`; S6 non provato su Gemini reale).
-- **Piattaforma e pipeline:** `T648` (ADR-0331), `T692` (ADR-0356, `limiti.conto.claude: 1`), `T693` (`.pipeline/PIANO.md`) attivi; graphify fino al 22/12 (`T642`). Kernel attuale: **0.14.14** (`T725`, ADR-0392).
+- **Piattaforma e pipeline:** `T648` (ADR-0331), `T692` (ADR-0356, `limiti.conto.claude: 1`), `T693` (`.pipeline/PIANO.md`) attivi; graphify fino al 22/12 (`T642`). Kernel attuale: **0.14.15** (`T726`, ADR-0393).
 
 ## Pronti e priorità
 
 - **Taglia minima abitabile (`T700` → `T717`-`T722`):** chiusa (`T717`-`T722` e `T676d` integrati).
-- **Catena delle scale (`T696` + `D/fuori-griglia` A → `T723`-`T744`):** Tappa 1 (`T723`-`T725` integrati; `T727` C5 pronto), Tappa 2 (`T729` C7 integrato via `T757`, ADR-0390; `T730` C8 sospeso su limite **settimanale** di `fable`), Tappe 3-5 (`T734`-`T742`), tracciati organici `field` fuori città (**`T744`** C22 dopo `T730`, `T734`, `T737`), prova pagata finale (`T743` C21).
+- **Catena delle scale (`T696` + `D/fuori-griglia` A → `T723`-`T744`):** Tappa 1 (`T723`-`T726` integrati; `T727` C5 e `T728` pronti), Tappa 2 (`T729` C7 integrato via `T757`, ADR-0390; `T730` C8 sospeso su limite **settimanale** di `fable`), Tappe 3-5 (`T734`-`T742`), tracciati organici `field` fuori città (**`T744`** C22 dopo `T730`, `T734`, `T737`), prova pagata finale (`T743` C21).
 - **Idrografia (`T698`, `T701`-`T708`):** `T701`-`T706` e `T708` integrati; resta `T707` dopo `T730`.
-- **In corso (sospeso):** **`T730`** (C8, `fable`, sforzo `max`, con grafo) — 4 commit già fatti (`ec534da5`..`73c5181c`; usa ADR-0392 e 0.14.14, già presi da `T725`: **rinumerare all integrazione**), fermato **dentro la verifica finale nel browser** su `reti-citta` perché `week (Fable)` è **0 %** fino al **24/12 17:00 CET**. Blocca 10 task (`T707`, `T731`-`T735`, `T737`, `T742`-`T744`). Non occupa lo slot attivo mentre è sospeso.
+- **In corso (sospeso):** **`T730`** (C8, `fable`, sforzo `max`, con grafo) — 4 commit già fatti (`ec534da5`..`73c5181c`; usa ADR-0392 e 0.14.14, già presi da `T725`/`T726` (ora 0393 e 0.14.15): **rinumerare all integrazione**), fermato **dentro la verifica finale nel browser** su `reti-citta` perché `week (Fable)` è **0 %** fino al **24/12 17:00 CET**. Blocca 10 task (`T707`, `T731`-`T735`, `T737`, `T742`-`T744`). Non occupa lo slot attivo mentre è sospeso.
 - **Da integrare:** nessuno.
-- **Pronti:** `T727` (C5, `claude`, `high`, 5 %, p9), `T726`, `T728`; in attesa del reset 5h di `claude` (**19/12 12:00 CET**), risposto `aspetta`.
-- **Integrati di recente:** `T725` (`69f4a1b5`, C3, ante dalla libreria, ADR-0392, 0.14.14; browser su neapolis e aurora; restano nudi portoni del pianerottolo e porte della scala comune), `T724` (C2, ADR-0391, 0.14.13; browser su 7 complessi; restano scale interne 2 piani, latenza 2 min blocchi, rientro cose e multigiocatore), `T758` (`4f0adfb7`, `taglia-minima` sotto vite-node), `T729` via `T757` (`f6eb6c38`, ADR-0390, 0.14.12), `T714` (`ad2ca63a`, browser sottosuolo), `T756` (`73e60c5e`, 0.14.11), `T711` (`d79eec4c`, ADR-0389), `T710` (`1967ddc8`, ADR-0388), `T676d` (`e05eedaa`, 0.14.9), `T752`, `T754`, `T723` (`f60d12f4`, ADR-0386), `T708` (`53f0d0f6`, ADR-0385), `T713` (`27097450`, ADR-0384, 0.14.6), `T705` (`5af13e90`, ADR-0383, 0.14.5).
+- **Pronti:** `T727` (C5, `claude`, `high`, p9), `T728`; in automatica partono quando la finestra 5h li regge (reset **19/12 17:00 CET**).
+- **Integrati di recente:** `T726` (`24b4e30a`, porte vere dei complessi, ADR-0393, 0.14.15, V-059 chiusa; browser in due schede su neapolis; fuori: serrature, animazione anta, `world.path` attraverso le porte, blocco di ~200 porte), `T725` (`69f4a1b5`, C3, ante dalla libreria, ADR-0392, 0.14.14; browser su neapolis e aurora; restano nudi portoni del pianerottolo e porte della scala comune), `T724` (C2, ADR-0391, 0.14.13; browser su 7 complessi; restano scale interne 2 piani, latenza 2 min blocchi, rientro cose e multigiocatore), `T758` (`4f0adfb7`, `taglia-minima` sotto vite-node), `T729` via `T757` (`f6eb6c38`, ADR-0390, 0.14.12), `T714` (`ad2ca63a`, browser sottosuolo), `T756` (`73e60c5e`, 0.14.11), `T711` (`d79eec4c`, ADR-0389), `T710` (`1967ddc8`, ADR-0388), `T676d` (`e05eedaa`, 0.14.9), `T752`, `T754`, `T723` (`f60d12f4`, ADR-0386), `T708` (`53f0d0f6`, ADR-0385), `T713` (`27097450`, ADR-0384, 0.14.6), `T705` (`5af13e90`, ADR-0383, 0.14.5).
 
 ## Attese dall'autore
 
