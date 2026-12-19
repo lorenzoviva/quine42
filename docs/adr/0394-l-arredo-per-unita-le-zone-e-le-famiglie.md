@@ -64,7 +64,7 @@ del direttore per «una funzione usata senza mobili».
 - Su una libreria con una vasca, un divano, un camerino e un registratore, i complessi di `neapolis` hanno la vasca nei bagni, il divano
   nei saloni, il camerino nei camerini, il registratore nella cassa delle botteghe (`tests/arredo-unita.test.ts`).
 - Le porte della planimetria tengono libero quanto la lettura dei voxel di ADR-0358 (il muro, la casella davanti e un corpo, 20 voxel dal
-  confine dei vani): in una stanza di un vano sta un mobile di una casella, non una credenza. Nella copia di `neapolis` arricchita offline il
+  confine dei vani, 26 nel mezzo della porta per chi sta una casella oltre): in una stanza di un vano sta un mobile di una casella, non una credenza. Nella copia di `neapolis` arricchita offline il
   blocco ha la vasca in 19 bagni su 21 e il divano in 5 saloni su 12 (i saloni sono spesso la stanza della porta di casa).
 - Le persone di un'abitazione al piano di sopra aspettano nell'androne: salire ai piani è un passo a parte (le vie a caselle attraverso le
   scale dei complessi).

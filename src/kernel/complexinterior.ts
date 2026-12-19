@@ -140,9 +140,12 @@ export function doorColumns(info: Pick<ComplexInfo, 'plan'>, X: number, Y: numbe
     const put = (x: number, y: number) => x >= 0 && y >= 0 && x < X && y < Y && set.add(x + y * X);
     const want = door.off === 'lo' ? BAY * 0.25 : door.off === 'hi' ? BAY * 0.75 : (BAY - 1) / 2;
     const u0 = Math.floor(want - DOOR_HALF), u1 = Math.ceil(want + DOOR_HALF);
-    stripOf(door.at, door.d, DOOR_DEEP, put, u0, u1);
     const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][door.d];
-    stripOf([door.at[0] + dx, door.at[1] + dy, z], (door.d + 2) % 4, DOOR_DEEP, put, u0, u1);
+    // The door's width and a body each side, a tile and the wall deep; in its middle, a body wide, a body deeper: who stands a tile past it.
+    for (const [deep, a0, a1] of [[DOOR_DEEP, u0, u1], [DOOR_DEEP + DOOR_BODY, Math.floor(want - DOOR_BODY - 1), Math.ceil(want + DOOR_BODY + 1)]]) {
+      stripOf(door.at, door.d, deep, put, a0, a1);
+      stripOf([door.at[0] + dx, door.at[1] + dy, z], (door.d + 2) % 4, deep, put, a0, a1);
+    }
     const a = door.opening?.arc ?? door.opening?.box;
     if (a) for (let y = a[1]; y <= a[3]; y++) for (let x = a[0]; x <= a[2]; x++) put(x, y);
   }
@@ -156,6 +159,8 @@ const DOOR_HALF = 11;
  * of the door and a body beyond it (what a body standing in that tile touches), as the reading of the voxels kept (`keepDoors`, T681).
  */
 const DOOR_DEEP = BAY / 2 + 4;
+/** A body's half width in voxels (`BODY_R` at 16 a tile): how much deeper the middle of a door is kept, for who stands a tile past it. */
+const DOOR_BODY = 6;
 
 /**
  * The complex furnished as its interior says (`FormRequest.interior`), building by building with the functions of its rooms; undefined when

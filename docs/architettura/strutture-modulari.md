@@ -340,8 +340,8 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
     dei tipi di unità (`units[].zones`, `ZoneSpec`; senza, `KIND_ZONES`: la cassa di una bottega) le posa `planZones` (`PlanInfo.zones`: la
     stanza, il vano, il muro); nell'arredo sono strisce di mezzo vano (`zoneColumns`, `RoomsOf.zoneOf`), stanze piccole a sé arredate solo da
     una regola che le nomina. Nel seme: la cassa di botteghe, negozi di vestiti, officine e sale, lo sgabuzzino della camera.
-  - **Le porte tenute libere** sono quelle della planimetria (`doorColumns` → `InteriorBuilding.doorsAt`): sui due vani della porta, una
-    casella dal muro, larghe la porta e un corpo, più l'arco dell'anta; la lettura dei voxel (`keepDoors`) resta senza planimetria e in cantina.
+  - **Le porte tenute libere** sono quelle della planimetria (`doorColumns` → `InteriorBuilding.doorsAt`): sui due vani della porta, il muro,
+    la casella davanti e un corpo (20 voxel, 26 nel mezzo della porta), larghe la porta e un corpo, più l'arco dell'anta; la lettura dei voxel (`keepDoors`) resta senza planimetria e in cantina.
   - **Le regole del kernel** (`complexSeedInterior`): bagno, camerini, distributori e zone coi pezzi della libreria che le dicono (`BATH_WORDS`,
     `FITTING_WORDS`, `VENDING_WORDS`, `TILL_WORDS`), il divano per primo nel salone; davanti a «ogni stanza» dello Scenografo
     (`ESSENTIAL_FURNITURE`, `completeUseRules`). I pezzi che mancano li chiede il direttore (`bath`, `sofa`, `fitting`, `vending`, solo dove i

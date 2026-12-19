@@ -201,17 +201,17 @@ describe('l’arredo per unità, le zone e le famiglie nelle abitazioni (T727)',
     const files: Record<string, string> = { ...bundledFiles };
     const index = JSON.parse(files['models/index.json']);
     for (const [id, name] of [['vasca', 'Vasca da bagno'], ['divano', 'Divano'], ['camerino', 'Camerino con la tenda'], ['registratore', 'Registratore di cassa']]) {
-      // A basin and a booth are a tile (a barrel's size); a sofa and a till as a cupboard.
-      files[`models/${id}.xml`] = id === 'vasca' || id === 'camerino' ? files['models/barile.xml'] : files['models/credenza.xml'];
+      // A basin, a booth and a small sofa are a tile (a barrel's size: a room of one bay with its doors kept holds no more); a till as a cupboard.
+      files[`models/${id}.xml`] = id === 'registratore' ? files['models/credenza.xml'] : files['models/barile.xml'];
       index[id] = { ...index.credenza, name, author: 'test' };
     }
     files['models/index.json'] = JSON.stringify(index);
     const forms = new Forms(new InlineRunner());
     forms.load(files);
     const byUse: Record<string, Record<string, number>> = {};
-    let cellarUnits = 0;
-    for (const seed of [2, 3]) {
-      const f = await forms.settled(complexModelId('neapolis', 'lot'), seed);
+    let cellarUnits = 0, garages = 0;
+    for (const [massing, seed] of [['lot', 2], ['lot', 3], ['villa', 1]] as const) {
+      const f = await forms.settled(complexModelId('neapolis', massing), seed);
       const r = f!.result!, info = r.complex as ComplexInfo;
       expect(info.plan, `seme ${seed}`).toBeDefined();
       const storeyAt = complexStoreyAt(info);
@@ -229,7 +229,10 @@ describe('l’arredo per unità, le zone e le famiglie nelle abitazioni (T727)',
       expect(new Set(slots).size).toBe(slots.length);
       for (const u of slots) expect(frontDoorOf(info.plan!, u!)).toBeDefined();
       cellarUnits += planUnits(info).cellar.size;
+      garages += garageSpots(info.plan!).length;
     }
+    // The villa's garage: a place for a vehicle on the ground, toward its door.
+    expect(garages).toBeGreaterThanOrEqual(1);
     expect(byUse.bathroom?.vasca ?? 0).toBeGreaterThanOrEqual(1);
     expect(byUse.living?.divano ?? 0).toBeGreaterThanOrEqual(1);
     expect(byUse.fitting?.camerino ?? 0).toBeGreaterThanOrEqual(1);
