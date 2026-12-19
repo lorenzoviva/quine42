@@ -9382,3 +9382,13 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: `npx vite-node lab/scripts/taglia-minima.ts -- universes/sidera` (senza `--ripara`) stampa il rapporto; suite e typecheck verdi.
 - Dipende da: —
 - Esito: esportata e usata `isDirectRun` in `lab/scripts/taglia-minima.ts` per avviare `main()` anche sotto `vite-node` senza `--script` (e mai sotto Vitest); verificato `edifici-piccoli.ts` (senza guardia, già funzionante); aggiunto test in `tests/pipeline-generatore.test.ts`; verificati `npx vite-node lab/scripts/taglia-minima.ts -- --taratura`, typecheck e suite completa (463/463); non provato direttamente su `universes/sidera` perché `universes/` non è presente nel worktree.
+
+### T759 · Integrare T728: i conflitti dopo T727 — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
+- Step: —
+- Contesto: `integra T728` (C6 della catena delle scale: `typology.plan` dell'Architetto, l'attico come premessa, i balconi praticabili; `fatto`, browser verificato) si ferma su conflitti in `docs/architettura/strutture-modulari.md`, `src/kernel/complex.ts`, `tests/aperture.test.ts`. Lo script ha già rinumerato l'ADR di `T728` a **0395** su `task/T728` (`a9347ab2`); T728 dichiarava il kernel 0.14.16 e `COMPLEX_VERSION` 16, che nel base sono già di `T727` (ADR-0394, `9d7e4943`).
+- Cosa fare: nel proprio worktree `git merge task/T728`; risolvere tenendo entrambe le modifiche (due aggiunte nello stesso punto restano entrambe); `KERNEL_VERSION`, `package.json` e `universe.json → kernel` a **0.14.17**, `COMPLEX_VERSION` a **17** (con i test che la nominano); in ADR-0395 e nei documenti di T728 (`strutture-modulari.md`, glossario, indici, `AGENTS.md`) il numero 0395 (non 0394, che è di `T727`) e il kernel 0.14.17; `AGENTS.md` sotto il tetto di 60 KB e le righe dentro i limiti di `tests/documenti.test.ts` (accorciare, non alzare il tetto).
+- Test: suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`), in particolare `tests/aperture.test.ts`, i test dei complessi, dei balconi, delle planimetrie e `tests/documenti.test.ts`.
+- Browser: no.
+- Quando è fatto: commit di merge su `task/T759`; suite e typecheck verdi.
+- Dipende da: —
