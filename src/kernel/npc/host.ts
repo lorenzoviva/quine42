@@ -130,6 +130,8 @@ export interface NpcHost {
   nearest(x: number, y: number, r: number, tag?: string): Id | undefined;
   /** Where one stands inside a structure, on its floor. */
   interiorPoints(structure: Id): Array<{ x: number; y: number }>;
+  /** Where the household of a place lives in a complex (T727): its dwelling of the plan; undefined where the place is no complex's. */
+  homePoints(place: NpcPlace): Array<{ x: number; y: number }> | undefined;
   /** A plan changed: saved soon. */
   saveChunkSoon(ch: NpcPlace): void;
   /** The structure of a lot of a loaded place, laid again at a stage (1: whole). */

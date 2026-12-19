@@ -25,6 +25,11 @@ export interface FurnitureKind {
   request: string;
   /** Whether a world without complexes wants it too (the rooms of a home). */
   home: boolean;
+  /**
+   * Whether it is wanted only where the world uses a function it is for (T727, C5: «a function used without furniture»): the bathroom, the
+   * living room, the fitting rooms and the vending machines of the kinds of unit of a world of complexes (`usedFunctions`).
+   */
+  used?: true;
 }
 
 /** The words of each kind (T646, T682; T711 split the table from the chair and gave the chair its own). */
@@ -37,8 +42,16 @@ export const CHAIR_WORDS = /\b(sedi[ae]|chairs?|sgabell|stools?|seggiol)/;
 export const SOFA_WORDS = /\b(divan|sofa|poltron|armchair)/;
 export const COUNTER_WORDS = /\b(bancone|banco|counter)\b/;
 export const SHELF_WORDS = /\b(scaffal|shelf|rastrellier|rack)/;
+/** The bathroom's (T727): the tub, the basin, the washstand, the privy, as an age has them. */
+export const BATH_WORDS = /\b(vasc[ah]|tinozz|lavab|catin|bidet|gabinett|latrin|toilet|bathtub|tub\b|washstand|basin|doccia|shower|bagnarol)/;
+/** The fitting rooms' (T727): the booth with its curtain, the screen. */
+export const FITTING_WORDS = /\b(camerin|paravent|spogliatoi|fitting|changing|cabin[ae] (di )?prova)/;
+/** The vending machines' (T727). */
+export const VENDING_WORDS = /\b(distributor[ei]|vending|macchinett)/;
+/** The till's (T727): the register on its counter. */
+export const TILL_WORDS = /\b(registrator|cassa registratrice|register|till|cash)/;
 
-const kind = (key: string, words: RegExp, uses: readonly RoomUse[], home: boolean, request: string): FurnitureKind => ({ key, words, uses, home, request });
+const kind = (key: string, words: RegExp, uses: readonly RoomUse[], home: boolean, request: string, used?: true): FurnitureKind => ({ key, words, uses, home, request, ...(used ? { used } : {}) });
 
 /**
  * The kinds the director of the library asks for, the most needed first: the table and the chairs (a kitchen and a living room without them
@@ -54,6 +67,11 @@ export const FURNITURE_KINDS: readonly FurnitureKind[] = [
   kind('cupboard', CUPBOARD_WORDS, ['kitchen', 'living', 'dining-hall'], true, 'credenza delle cucine di questo mondo, come la fanno il suo tempo e i suoi artigiani, in cui si tengono i piatti e le provviste: un mobile da mettere in una stanza'),
   kind('counter', COUNTER_WORDS, ['shop', 'tavern', 'bar', 'saloon', 'dining-hall'], false, 'bancone delle botteghe e delle osterie di questo mondo, come lo ha il suo tempo, dietro cui sta chi serve: un mobile da mettere in una sala'),
   kind('shelf', SHELF_WORDS, ['shop', 'storeroom'], false, 'scaffale delle botteghe e dei magazzini di questo mondo, come lo ha il suo tempo, su cui si mette in fila la merce: un mobile da mettere contro un muro'),
+  // A function used without furniture (T727, C5): asked only where the kinds of unit of the world have rooms of that function.
+  kind('bath', BATH_WORDS, ['bathroom'], false, 'vasca o tinozza del bagno delle case di questo mondo, come la ha il suo tempo, in cui ci si lava: un mobile da mettere in un bagno', true),
+  kind('sofa', SOFA_WORDS, ['living'], false, 'divano del salotto delle case di questo mondo, come lo fanno il suo tempo e i suoi artigiani, su cui la famiglia siede la sera: un mobile da mettere in una stanza', true),
+  kind('fitting', FITTING_WORDS, ['fitting'], false, 'camerino con la tenda delle botteghe di vestiti di questo mondo, come lo ha il suo tempo, in cui si provano i panni: un mobile da mettere contro un muro', true),
+  kind('vending', VENDING_WORDS, ['vending'], false, 'distributore automatico di questo mondo, come lo ha il suo tempo, da cui si prende da mangiare e da bere: un mobile da mettere contro un muro', true),
 ];
 
 /**
@@ -62,8 +80,13 @@ export const FURNITURE_KINDS: readonly FurnitureKind[] = [
  */
 export const ESSENTIAL_FURNITURE: Readonly<Partial<Record<RoomUse, readonly string[]>>> = {
   kitchen: ['table', 'chair'],
-  living: ['table', 'chair'],
+  living: ['table', 'chair', 'sofa'],
   'dining-hall': ['table', 'chair'],
+  // The functions the plan gives since T727, which no Scenografo named before: the kernel's rule for them before a rule of «every room»;
+  // the sofa of a living room (T727, a kind `used`: first in the rule, a living room of one bay holds one piece).
+  bathroom: ['bath'],
+  fitting: ['fitting'],
+  vending: ['vending'],
 };
 
 /** A kind by its key. */
@@ -81,9 +104,27 @@ export const pieceText = (p: FurniturePiece): string => `${p.id.replace(/[-_]/g,
 /** Whether a piece of the library is of a kind. */
 export const isKind = (k: Pick<FurnitureKind, 'words'>, p: FurniturePiece): boolean => !p.id.startsWith('part-') && k.words.test(pieceText(p));
 
-/** The kinds a world wants (T711): the rooms of a home in every world, those of shops, taverns and storerooms in a world of complexes. */
-export function wantedFurniture(complexes: boolean): FurnitureKind[] {
-  return FURNITURE_KINDS.filter((k) => complexes || k.home);
+/**
+ * The kinds a world wants (T711): the rooms of a home in every world, those of shops, taverns and storerooms in a world of complexes; and
+ * (T727) those of a function the world uses (`used`, `usedFunctions`): the bath where its homes have bathrooms, the fitting booth where a shop
+ * has fitting rooms.
+ */
+export function wantedFurniture(complexes: boolean, used?: ReadonlySet<RoomUse>): FurnitureKind[] {
+  return FURNITURE_KINDS.filter((k) => (complexes || k.home) && (!k.used || (!!used && k.uses.some((u) => used.has(u)))));
+}
+
+/**
+ * The functions of a room the kinds of unit of a world's complexes use (T727): their letters' and their zones' that are functions too (the
+ * fitting rooms, the vending machines).
+ */
+export function usedFunctions(units: ReadonlyArray<{ letters: Readonly<Record<string, string>>; zones?: ReadonlyArray<{ zone: string }> }>, uses: readonly string[]): Set<RoomUse> {
+  const out = new Set<RoomUse>();
+  const known = new Set(uses);
+  for (const u of units) {
+    for (const use of Object.values(u.letters)) if (known.has(use)) out.add(use as RoomUse);
+    for (const z of u.zones ?? []) if (known.has(z.zone)) out.add(z.zone as RoomUse);
+  }
+  return out;
 }
 
 /** The keys of the wanted kinds the library lacks (T711), in the order they are asked: no piece of the library is named so. */

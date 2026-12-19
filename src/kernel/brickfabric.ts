@@ -173,8 +173,12 @@ export function cellMasks(set: BrickSet, m: MassingView, plan?: MaskPlan): Masks
 export const BUILDING_USES = ['dwelling', 'shop', 'tavern', 'saloon', 'bar', 'restaurant', 'inn'] as const;
 export type BuildingUse = (typeof BUILDING_USES)[number];
 
-/** The function of a room (the author's list of 29/11, and the shop of neapolis's ground storeys). */
-export const ROOM_USES = ['entrance', 'living', 'bedroom', 'kitchen', 'bathroom', 'storeroom', 'shop', 'tavern', 'saloon', 'bar', 'dining-hall', 'hotel-room'] as const;
+/**
+ * The function of a room (the author's list of 29/11, and the shop of neapolis's ground storeys); and, since the furnishing reads the plan
+ * (T727, C5), what the plan of a complex says besides: the common hall and the gallery (`hall`), where a vehicle or a mount stands
+ * (`garage`), the fitting rooms of a clothes shop (`fitting`), the vending machines (`vending`).
+ */
+export const ROOM_USES = ['entrance', 'living', 'bedroom', 'kitchen', 'bathroom', 'storeroom', 'shop', 'tavern', 'saloon', 'bar', 'dining-hall', 'hotel-room', 'hall', 'garage', 'fitting', 'vending'] as const;
 export type RoomUse = (typeof ROOM_USES)[number];
 
 /** The functions of a building's rooms a typology says (T593, `TypologySpec.rooms`): on the ground and above, the largest room first. */

@@ -37,14 +37,14 @@ import { hash32, hashStr, Rng } from './rng';
 import type { FileMap } from './types';
 import { BAY, BODY_H, BRICK_VPT, MASSING_ROLES, STOREY, brickSetErrors, goes, reachedBays, rolesOf, sidesMeet, stacks, stretchVoxels, structuralSet, transform, underSetErrors, walkable, type Brick, type BrickProp, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
 import { dressProps, PROP_TALL, type PropPiece, type PropsRun } from './complexprops';
-import { assignRoomUses, BUILDING_USES, ROOM_USES, builtRole, cellMasks, fabricRecord, type BuildingUse, type FabricRecord, type FabricRoom, type Masks, type RoomUse } from './brickfabric';
+import { BUILDING_USES, ROOM_USES, builtRole, cellMasks, fabricRecord, type BuildingUse, type FabricRecord, type Masks, type RoomUse } from './brickfabric';
 import { dressFacades, roofComplex, roofPlans, type FacadeRun, type RoofKind, type RoofRun } from './complexpasses';
 import { facadeCoherence, type Coherence } from './coherence';
 import { groundOfForm, PERSON_R, walkIn, type Ground } from './forms';
 import { MAX_PLANETS } from './nature';
 import { PIECE_MARK, pieceCode, type UnderPiece } from './undernet';
 import { drain, type Steps } from './steps';
-import { mendWays, planErrors, planLibrary, planOf, type ComplexPlan, type DoorType, type PlanLibrary, type PlanUse, type StoreyPlanSpec, type TypologyPlan, type UnitKind, type UnitTypeSpec } from './complexplan';
+import { mendWays, planErrors, planLibrary, planOf, planZones, type ZoneKind, type ComplexPlan, type DoorType, type PlanLibrary, type PlanUse, type StoreyPlanSpec, type TypologyPlan, type UnitKind, type UnitTypeSpec } from './complexplan';
 import { dressPlan, planKit } from './planfabric';
 import { dressOpenings, type OpeningPiece, type OpeningRecord, type OpeningsRun } from './openings';
 import type { LeafSides } from './doors';
@@ -1772,8 +1772,9 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
 // 14 since T725: the leaves of the doors from the pool of the library (openings.ts), the masonry of the doors and the windows by the plan's
 // functions on the sheet of the facades (no window on a garage or a storeroom, the small one of a bathroom, the shop window); 15 since T726: the
 // leaves leave the grid of the form, which carries them apart in both their states (`FormResult.doors`, doors.ts), and the furnishing keeps
-// free what a leaf sweeps between them (`OpeningRecord.arc`).
-export const COMPLEX_VERSION = 15;
+// free what a leaf sweeps between them (`OpeningRecord.arc`); 16 since T727: the record's rooms with every function of the plan (the hall, the
+// garage, the fitting rooms, the vending machines) and the plan's zones (`PlanInfo.zones`); the voxels as before.
+export const COMPLEX_VERSION = 16;
 
 /** The rooms of an annex (T721): storerooms, on the ground and above. */
 export const ANNEX_ROOMS = { ground: ['storeroom'], upper: ['storeroom'] } as const satisfies { ground: readonly RoomUse[]; upper: readonly RoomUse[] };
@@ -1897,6 +1898,11 @@ export interface PlanInfo {
   /** A door; `opening` (T725) the leaf it wears from the pool, or why it stays a bare opening, where the form brought the pool. */
   doors: Array<{ at: BayAt; d: number; type: DoorType; off?: 'lo' | 'hi'; building: number; opening?: OpeningRecord }>;
   terraces: Array<{ building: number; layer: number; bays: BayAt[]; owner: 'common' | 'none' | number }>;
+  /**
+   * The zones of its rooms (T727, `planZones`): what is smaller than a bay (the till, the fitting rooms, a vending machine…), each a strip of a
+   * bay of its room against a wall (`d`), where the furnishing puts the pieces that say that place.
+   */
+  zones?: Array<{ room: number; zone: ZoneKind; bay: BayAt; d: number }>;
   /** How many storeys and units a program of the library laid out, how many the kernel's rule. */
   made: { storeys: { program: number; rule: number }; units: { program: number; rule: number } };
   /** What the massing left with no way in and the kernel mended (`mendWays`): bays lowered to a roof, columns given to the building beside. */
@@ -1906,10 +1912,12 @@ export interface PlanInfo {
 }
 
 /** The plan of a complex as plain data (`PlanInfo`). */
-export function planInfo(plan: ComplexPlan, mended?: { lowered: number; moved: number }, openings?: Pick<OpeningsRun, 'doors'>): PlanInfo {
+export function planInfo(plan: ComplexPlan, mended?: { lowered: number; moved: number }, openings?: Pick<OpeningsRun, 'doors'>, lib?: Pick<PlanLibrary, 'units'>): PlanInfo {
   const plane = plan.X * plan.Y;
   const pos = (i: number): BayAt => [i % plan.X, Math.floor(i / plan.X) % plan.Y, Math.floor(i / plane)];
+  const zones = planZones(plan, lib);
   return {
+    ...(zones.length ? { zones: zones.map((z) => ({ room: z.room, zone: z.zone, bay: pos(z.bay), d: z.d })) } : {}),
     units: plan.units.map((u) => ({ building: u.building, storey: u.storey, top: u.top, kind: u.kind, ...(u.type ? { type: u.type } : {}), ...(u.name ? { name: u.name } : {}), bays: u.bays.map(pos), rooms: [...u.rooms], ...(u.entrance >= 0 ? { entrance: pos(u.entrance) } : {}) })),
     rooms: plan.rooms.map((r) => ({ unit: r.unit, use: r.use, storey: r.storey, bays: r.bays.map(pos) })),
     doors: plan.doors.map((d, k) => ({ at: [...d.at] as BayAt, d: d.d, type: d.type, ...(d.off ? { off: d.off } : {}), building: d.building, ...(openings?.doors[k] ? { opening: { ...openings.doors[k] } } : {}) })),
@@ -1922,8 +1930,8 @@ export function planInfo(plan: ComplexPlan, mended?: { lowered: number; moved: n
 
 /**
  * The record of a complex woven on its plan (T724): its rooms are the plan's (the bays of a room open onto each other, a wall or a door
- * between two rooms), so each takes its unit and its function from the plan: the function where the furnishing knows it (`ROOM_USES`; the
- * common hall and the gallery are entrances, a passage nobody furnishes), none for what the plan alone says (a garage, the fitting rooms).
+ * between two rooms), so each takes its unit and its function from the plan. Every function of the plan since T727 (C5): the common hall,
+ * the garage, the fitting rooms and the vending machines too (before, the hall was an entrance and the others had none).
  */
 function withPlan(r: FabricRecord, plan: ComplexPlan): FabricRecord {
   const plane = plan.X * plan.Y;
@@ -1933,7 +1941,7 @@ function withPlan(r: FabricRecord, plan: ComplexPlan): FabricRecord {
     const k = plan.roomOf[x + y * plan.X + z * plane];
     const of = k >= 0 ? plan.rooms[k] : undefined;
     if (!of) return room;
-    const use: RoomUse | undefined = of.use === 'hall' ? 'entrance' : known.has(of.use) ? (of.use as RoomUse) : undefined;
+    const use: RoomUse | undefined = known.has(of.use) ? of.use : undefined;
     const { use: _was, ...rest } = room;
     return { ...rest, ...(use ? { use } : {}), unit: of.unit };
   });
@@ -2326,7 +2334,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
         storey,
         buildings: buildings.map((b) => ({ typology: b.typology.id, name: b.typology.name, use: b.typology.use, storeys: b.storeys, box: [b.box.x0, b.box.y0, b.box.x1, b.box.y1], ...(b.annex ? { annex: true as const } : {}) })),
         record,
-        ...(plan ? { plan: planInfo(plan, mended, openings) } : {}),
+        ...(plan ? { plan: planInfo(plan, mended, openings, lib) } : {}),
         ...(openings ? { openings: { placed: openings.placed, bare: openings.bare, models: openings.models } } : {}),
         proof,
         ...(joint && under ? { under: underInfo(under.um, joint.manholes, fed) } : {}),
@@ -2782,40 +2790,12 @@ function scaledRecord(r: FabricRecord, storey: number): FabricRecord {
 }
 
 /**
- * The rooms a complex is furnished by (T682): the record's, and on every storey of a building where the record has no room, its corridor bays,
- * one room each, with the functions the building would give rooms there (`assignRoomUses`, its storeys counted with the record's rooms). A
- * corridor of a set is a whole bay walled about with its doors (2 × 2 tiles, as a room's), and a building of a narrow lot is often woven of
- * corridors alone: before, its storeys had no function and no piece. Where a storey has rooms its corridors stay passages. Without the
- * buildings (an old record), the record's rooms alone.
+ * The rooms a complex is furnished by: its record's. Until T727 (C5) also, on every storey of a building where the record had no room, its
+ * corridor bays (T682, a function each): since the set wears the plan (T724, ADR-0391) no storey is woven of corridors alone, and a
+ * record's rooms are the plan's.
  */
-export function furnishingRooms(info: Pick<ComplexInfo, 'record'> & Partial<Pick<ComplexInfo, 'buildings'>>): FabricRecord['rooms'] {
-  const rooms = info.record.rooms;
-  const buildings = info.buildings;
-  if (!buildings?.length) return rooms;
-  const lived = new Set(rooms.map((r) => `${r.building},${r.storey}`));
-  const extra = new Map<number, FabricRoom[]>();
-  for (const b of info.record.bays) {
-    const k = b.building;
-    if (k === undefined || k < 0 || k >= buildings.length || b.room !== undefined || !b.tags.includes('corridor') || b.at[2] < 0) continue;
-    if (lived.has(`${k},${b.at[2]}`)) continue;
-    const list = extra.get(k) ?? extra.set(k, []).get(k)!;
-    // The bay's place as the woven grid counts it, for the order of the rooms of a size (the first bay first): its coordinates as a number.
-    list.push({ building: k, storey: b.at[2], bays: [b.at[0] + b.at[1] * 4096 + b.at[2] * 4096 * 4096], tiles: 4, entrance: b.tags.includes('door') || b.tags.includes('entrance') });
-  }
-  if (!extra.size) return rooms;
-  const out: FabricRecord['rooms'] = [...rooms];
-  for (const [k, list] of [...extra].sort((a, b) => a[0] - b[0])) {
-    // The building's rooms of the record count its storeys (the ground, the first a dwelling lives on); their functions stay the record's.
-    const own: FabricRoom[] = rooms.filter((r) => r.building === k).map((r) => ({ building: k, storey: r.storey, bays: [-1], tiles: r.tiles, entrance: false }));
-    assignRoomUses([...own, ...list], buildings[k].use);
-    // An annex (T721): never lived in, a storeroom on every storey.
-    if (buildings[k].annex) for (const r of list) r.use = 'storeroom';
-    for (const r of list) {
-      const i = r.bays[0];
-      out.push({ building: k, storey: r.storey, tiles: r.tiles, ...(r.use ? { use: r.use } : {}), bays: [[i % 4096, Math.floor(i / 4096) % 4096, Math.floor(i / (4096 * 4096))]] });
-    }
-  }
-  return out;
+export function furnishingRooms(info: Pick<ComplexInfo, 'record'>): FabricRecord['rooms'] {
+  return info.record.rooms;
 }
 
 /** The storey of a complex a floor at height `z` of its grid is on (T682): from the ground, 0 its ground storey, as its record counts them. */

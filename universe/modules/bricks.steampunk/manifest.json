@@ -2287,6 +2287,13 @@
       },
       "tags": [
         "rooms"
+      ],
+      "zones": [
+        {
+          "zone": "closet",
+          "use": "hotel-room",
+          "at": "back"
+        }
       ]
     },
     {
@@ -2303,6 +2310,13 @@
       },
       "tags": [
         "shop"
+      ],
+      "zones": [
+        {
+          "zone": "till",
+          "use": "shop",
+          "at": "door"
+        }
       ]
     },
     {
@@ -2377,6 +2391,13 @@
       "tags": [
         "shop",
         "workshop"
+      ],
+      "zones": [
+        {
+          "zone": "till",
+          "use": "shop",
+          "at": "door"
+        }
       ]
     },
     {
@@ -2394,6 +2415,13 @@
       },
       "tags": [
         "public"
+      ],
+      "zones": [
+        {
+          "zone": "till",
+          "use": "tavern",
+          "at": "door"
+        }
       ]
     }
   ],

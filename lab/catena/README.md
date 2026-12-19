@@ -222,3 +222,18 @@ regola. Chi apre e chiude la porta è il kernel del server.
   due schede vedono gli stessi aperti e chiusi. Una porta aperta da un viandante resta aperta: la persona richiude solo ciò che apre lei.
 - Le foto in [`browser/foto-t726/`](browser/foto-t726/): `molti-1…5` (il portone nelle due schede), `passante-1…3` (la persona nella stanza a
   porta chiusa, sulla soglia a porta aperta, di nuovo di là a porta richiusa; di notte, col taglio sopra la testa del master).
+
+## La prova di T727 (C5: l'arredo per unità, le zone, le famiglie, il box)
+
+- Su una copia di `neapolis` della run 4 (kernel 0.13.39, portata a 0.14.16 all'apertura) arricchita offline: `npx vite-node
+  lab/scripts/mobili-mancanti.ts -- universes/neapolis --forgia` (tavolo, sedia, vasca dal direttore della libreria coi modelli locali), poi
+  `--forgia --chiavi sofa,fitting,vending` (divano, camerino, distributore oltre il tetto della manopola). Gli aiuti: `browser/console.js`
+  (T724) e `browser/arredo.js` (`window.T727`: `rooms`, `find`, `homes`, `garages`), copiati in `dist/` e caricati con un `<script src>`.
+- Il blocco di `0,2` (21 bagni, 12 saloni, 2 camerini, un box): vasca in 19 bagni, divano in 5 saloni, il camerino nei 2 camerini, lo
+  slittino della libreria nel box (`0,2#s0#garage6`, la prua verso la serranda); i due lotti di `-2,0` e `-2,1`: vasca in 5 bagni su 5 e 7 su 7.
+  Prima della correzione del completamento i bagni del blocco avevano le ante di prova (`part-leaf`) che lo Scenografo della run ci aveva messo.
+- Tullio Zanardi, del luogo `-2,1`: `placeFor('home')` del kernel nel browser cade nel suo appartamento della planimetria (unità 0,
+  `appartamento`, con soggiorno, camere, cucina e bagno); per la foto messo lì dalla console (la sua giornata non lo portava a casa nei pochi
+  secondi della prova).
+- Le foto in [`browser/foto-t727/`](browser/foto-t727/): `1` un bagno del blocco con la vasca, `2` Tullio nel suo appartamento e il viandante
+  nella cucina col tavolo e la sedia, `3` i camerini del negozio di vestiti, `4` il box con lo slittino, `5` un salone col divano.

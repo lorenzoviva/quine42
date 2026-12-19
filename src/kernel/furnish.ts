@@ -27,6 +27,7 @@ import { hashStr, Rng } from './rng';
 import { sameStratum } from './strata';
 import { drain, type Steps } from './steps';
 import { ROOM_USES, type RoomUse } from './brickfabric';
+import { UNIT_KINDS, ZONE_KINDS, type UnitKind, type ZoneKind } from './complexplan';
 
 /**
  * The kinds of room a rule may name (T303): the largest of its storey, another of `ROOM_LEAST` tiles² or more, the others; and the cellar,
@@ -41,7 +42,7 @@ export const ROOM_LEAST = 1.5;
  * The most a choice of the Scenografo says, whatever it says (rule 7: a hand-edited index, an answer out of its schema): rules, ids in a
  * rule, pieces a room asks for, storeys, the length of an area's name; and the furniture the catalogue offers.
  */
-export const INTERIOR_LIMITS = { rules: 16, furniture: 8, count: 6, storey: 8, area: 40, catalogue: 32 } as const;
+export const INTERIOR_LIMITS = { rules: 24, furniture: 8, count: 6, storey: 8, area: 40, catalogue: 32 } as const;
 
 /**
  * A rule of the Scenografo (T303, `lab/banco/scenografo/prompt-dati.md`): which rooms (a field left out matches all, the cellar only when
@@ -63,6 +64,16 @@ export interface InteriorRule {
    * rooms of a complex, `fabricRecord`); left out, any. A room whose function is not known matches only the rules that do not name one.
    */
   use?: RoomUse;
+  /**
+   * What the unit the room is of is (T727, C5: a dwelling, rooms to let, a shop…), where the complex's plan says it; left out, any. The bathroom
+   * of a home and the one of a hostel's room are two rules. The cellar of a home is a room of its unit.
+   */
+  unit?: UnitKind;
+  /**
+   * A zone of the room (T727, catena § 4.6: the fitting rooms, the till, a vending machine, the corner where one cooks, the closet): a rule that
+   * names one furnishes only that strip of its room, and a zone is furnished only by a rule that names it (else it is its room's floor).
+   */
+  zone?: ZoneKind;
   /** Ids of furniture of the library; for each piece one of them at random (an id said twice is chosen twice as often). */
   furniture: string[];
   count: number;
@@ -122,7 +133,10 @@ export function readRules(raw: unknown, known: (id: string) => boolean, knownStr
     if (!room && storey === undefined && validStratum) room = 'cellar';
     const stratum = room === 'cellar' ? validStratum : undefined;
     const use = typeof o.use === 'string' && (ROOM_USES as readonly string[]).includes(o.use) ? (o.use as RoomUse) : undefined;
-    rules.push({ ...(storey !== undefined ? { storey } : {}), ...(area ? { area } : {}), ...(room ? { room } : {}), ...(stratum ? { stratum } : {}), ...(use ? { use } : {}), furniture, count });
+    const unit = typeof o.unit === 'string' && (UNIT_KINDS as readonly string[]).includes(o.unit) ? (o.unit as UnitKind) : undefined;
+    // A zone is a strip of a room over the ground: never of the cellar.
+    const zone = room !== 'cellar' && typeof o.zone === 'string' && (ZONE_KINDS as readonly string[]).includes(o.zone) ? (o.zone as ZoneKind) : undefined;
+    rules.push({ ...(storey !== undefined ? { storey } : {}), ...(area ? { area } : {}), ...(room ? { room } : {}), ...(stratum ? { stratum } : {}), ...(use ? { use } : {}), ...(unit ? { unit } : {}), ...(zone ? { zone } : {}), furniture, count });
   }
   return { rules, unknown: [...unknown] };
 }
@@ -146,9 +160,10 @@ export const furnitureOf = (rules: readonly InteriorRule[]): string[] => [...new
  * storeys without rooms are furnished by function, a floor of more functions is as many rooms, a room's count grows with it (`USE_ROUND`);
  * 6 (T683): the cellar as large as the house (`widenCellar`), its count grows with it (`CELLAR_ROUND`), one of each piece first, and the
  * kernel's cellar rule after the Scenografo's (`cellarSeedRule`); a complex's cellars are furnished too; 7 (T725): the columns of the leaves
- * of a complex's doors kept (`RoomsOf.leaf`).
+ * of a complex's doors kept (`RoomsOf.leaf`); 8 (T727): a complex's rules by unit and by zone, its doors kept from its plan (`doorsAt`), its
+ * hall, garages, fitting rooms and vending machines rooms with their function, no corridor taken for a room.
  */
-export const FURNISHING = 7;
+export const FURNISHING = 8;
 
 /** What an interior is for the key of its form (`interiorKey`): the rules, the base, each piece by the key of its program, the furnishing's number. */
 export function interiorText(i: InteriorData): string {
@@ -174,6 +189,10 @@ export interface InteriorRoom {
   stratum?: string;
   /** Its function, where the building's record says it (T591). */
   use?: RoomUse;
+  /** What its unit is (T727), where the complex's plan says it: the cellar too, a room of the unit whose stair goes down to it. */
+  unit?: UnitKind;
+  /** The zone it is (T727): a strip of a room the plan gives a zone, furnished apart. */
+  zone?: ZoneKind;
   /** Its body centres, `x + y·X`, on `plan.storeys[at]`. */
   cells: number[];
   at: number;
@@ -201,6 +220,13 @@ export interface RoomsOf {
    * the leaves lifted): kept, so no piece stands on it.
    */
   leaf?: (x: number, y: number, z: number) => boolean;
+  /** What the unit a voxel stands in is (T727, the complex's plan); on the cellar's floor, its unit's. */
+  unitOf?: (x: number, y: number, z: number) => UnitKind | undefined;
+  /**
+   * The zone a voxel stands in (T727, `PlanInfo.zones`), only of the kinds some rule names: a room's centres in it are a room of their own,
+   * of the room's function, unit and storey, `small`.
+   */
+  zoneOf?: (x: number, y: number, z: number) => ZoneKind | undefined;
 }
 
 /**
@@ -241,9 +267,11 @@ export function interiorRooms(plan: InteriorPlan, areas: AreaMap = areasOf(plan.
       const area = [...count.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0];
       const kind: RoomKind = p.cellar ? 'cellar' : n === 0 ? 'hall' : tiles >= ROOM_LEAST ? 'room' : 'small';
       const base = { storey: p.cellar ? -1 : of.storeyOf ? of.storeyOf(p.z) : storey, ...(area ? { area } : {}), ...(p.cellar && stratum ? { stratum } : {}), at };
-      // The cellar (T683, a complex's under its building) has no function: it is one room, of its own kind.
+      // What its unit is (T727): of most of its centres.
+      const unit = of.unitOf ? most(cells.map((i) => of.unitOf!(i % X, Math.floor(i / X), p.z))) : undefined;
+      // The cellar (T683, a complex's under its building) has no function: it is one room, of its own kind (of its unit, T727).
       if (!of.useOf || p.cellar) {
-        out.push({ ...base, kind, tiles, cells });
+        out.push({ ...base, kind, tiles, cells, ...(unit ? { unit } : {}) });
         return;
       }
       // A floor that runs through rooms of more functions (a doorway wide enough not to cut it, T682) is as many rooms, one a function,
@@ -256,9 +284,18 @@ export function interiorRooms(plan: InteriorPlan, areas: AreaMap = areasOf(plan.
       }
       [...byUse.entries()]
         .sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1))
-        .forEach(([use, own], k) => {
+        .forEach(([use, all], k) => {
+          // The zones of the room (T727): their centres a room of their own, small, after it; the room keeps the rest.
+          const zones = new Map<ZoneKind, number[]>();
+          const own = of.zoneOf ? all.filter((i) => {
+            const z = of.zoneOf!(i % X, Math.floor(i / X), p.z);
+            if (z) (zones.get(z) ?? zones.set(z, []).get(z)!).push(i);
+            return !z;
+          }) : all;
+          const u = of.unitOf ? most(all.map((i) => of.unitOf!(i % X, Math.floor(i / X), p.z))) ?? unit : unit;
           const t = own.length / (vpt * vpt);
-          out.push({ ...base, kind: k === 0 ? kind : p.cellar ? 'cellar' : t >= ROOM_LEAST ? 'room' : 'small', tiles: t, use, cells: own });
+          if (own.length) out.push({ ...base, kind: k === 0 ? kind : p.cellar ? 'cellar' : t >= ROOM_LEAST ? 'room' : 'small', tiles: t, use, cells: own, ...(u ? { unit: u } : {}) });
+          for (const [zone, cs] of [...zones].sort((a, b) => (a[0] < b[0] ? -1 : 1))) out.push({ ...base, kind: 'small', tiles: cs.length / (vpt * vpt), use, zone, cells: cs, ...(u ? { unit: u } : {}) });
         });
     });
     if (!p.cellar) storey++;
@@ -267,16 +304,31 @@ export function interiorRooms(plan: InteriorPlan, areas: AreaMap = areasOf(plan.
 }
 
 /**
+ * The functions a rule that names none never takes (T727): the common hall (a passage), the garage (the vehicle's place), the fitting rooms
+ * and the vending machines, which the plan gives since C5 and a rule of «every room» written before would fill with beds.
+ */
+export const NAMED_ONLY: ReadonlySet<RoomUse> = new Set<RoomUse>(['hall', 'garage', 'fitting', 'vending']);
+
+/** The value most of a list says (the first of two as many), undefined for none. */
+function most<T extends string>(list: ReadonlyArray<T | undefined>): T | undefined {
+  const n = new Map<T, number>();
+  for (const v of list) if (v) n.set(v, (n.get(v) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0];
+}
+
+/**
  * The first rule that matches a room, or undefined (the room stays empty). The cellar only by a rule that names it (T419): the rules of
  * before, written when the cellar stayed empty, do not spill into it. A rule that names a `stratum` (T479) matches only a cellar dug into
  * that stratum; a cellar rule without `stratum` matches any cellar stratum as a fallback.
  */
-export const ruleFor = (rules: readonly InteriorRule[], r: Pick<InteriorRoom, 'storey' | 'kind' | 'area' | 'stratum' | 'use'>): InteriorRule | undefined =>
+export const ruleFor = (rules: readonly InteriorRule[], r: Pick<InteriorRoom, 'storey' | 'kind' | 'area' | 'stratum' | 'use' | 'unit' | 'zone'>): InteriorRule | undefined =>
   rules.find(
     (x) =>
       (x.storey === undefined || x.storey === r.storey) &&
       (!x.area || x.area === r.area) &&
-      (!x.use || x.use === r.use) &&
+      (x.use ? x.use === r.use : !r.use || !NAMED_ONLY.has(r.use)) &&
+      (!x.unit || x.unit === r.unit) &&
+      (x.zone ? x.zone === r.zone : !r.zone) &&
       (x.room ? x.room === r.kind : r.kind !== 'cellar') &&
       (!x.stratum || (r.kind === 'cellar' && sameStratum(x.stratum, r.stratum))),
   );
@@ -673,7 +725,7 @@ export function* furnishWithRulesSteps(plan: InteriorPlan, rules: readonly Inter
     const count = round ? rule.count * Math.max(1, Math.min(round.most, Math.round(room.tiles / round.tiles))) : rule.count;
     // The places of every bay of a room with a function (T724, `BAY_KEEP`): how many it has, how many no piece has taken.
     let bays: Map<number, { all: number; left: number }> | undefined;
-    if (bayAt && room.use && room.kind !== 'cellar') {
+    if (bayAt && room.use && room.kind !== 'cellar' && !room.zone) {
       bays = new Map();
       for (const i of room.cells) {
         const b = bays.get(bayAt(i)) ?? bays.set(bayAt(i), { all: 0, left: 0 }).get(bayAt(i))!;
@@ -757,6 +809,8 @@ export function* furnishWithRulesSteps(plan: InteriorPlan, rules: readonly Inter
             const i = x0 + x + (y0 + y) * X;
             // A room with a function (T592): the piece stands all in the bays of that function, never across into the corridor beside it.
             if (!p.free[i] || solidAt(i + p.z * XY) || animals?.[i] || (room.use && of.useOf && of.useOf(i % X, Math.floor(i / X), p.z) !== room.use)) ok = false;
+            // A zone (T727): its pieces all in its strip, and the room's never in it.
+            else if (of.zoneOf && of.zoneOf(i % X, Math.floor(i / X), p.z) !== room.zone) ok = false;
             for (const j of [i - STRIDE, i + STRIDE, i - STRIDE * X, i + STRIDE * X]) if (j >= 0 && j < XY && solidAt(j + p.z * XY) && !p.free[j] && !p.kept[j]) wall = true;
           }
         if (!ok || !wall) continue;
@@ -770,7 +824,8 @@ export function* furnishWithRulesSteps(plan: InteriorPlan, rules: readonly Inter
             if (inRoom.has(i)) lost.push(i);
             if (live.has(i)) gone.push(i);
           }
-        if (inRoom.size - lost.length < 0.5 * all) continue;
+        // A zone is furniture against a wall (T727): its room around it is where one stands.
+        if (!room.zone && inRoom.size - lost.length < 0.5 * all) continue;
         // And of every bay of a room with a function a quarter (T724, `BAY_KEEP`): no bay is filled until nobody stands in it.
         if (bays && bayAt) {
           const taken = new Map<number, number>();

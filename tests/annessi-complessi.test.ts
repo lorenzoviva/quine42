@@ -164,9 +164,8 @@ describe('gli edifici troppo piccoli per viverci (T721)', () => {
       expect(sheds.length, c.label).toBe(r.info.small!.annexes);
       const rooms = furnishingRooms(r.info).filter((x) => sheds.includes(x.building));
       if (sheds.length) expect(rooms.length, `${c.label}: l'annesso ha la sua stanza`).toBeGreaterThan(0);
-      // On its plan (T724) an annex is a storeroom or, on a street, a garage (the plan's own function: the record's rooms say only what the
-      // furnishing knows); never lived in.
-      for (const room of rooms) expect([undefined, 'storeroom'], `${c.label}: la stanza di un annesso`).toContain(room.use);
+      // On its plan (T724) an annex is a storeroom or, on a street, a garage (the record says it since T727); never lived in.
+      for (const room of rooms) expect([undefined, 'storeroom', 'garage'], `${c.label}: la stanza di un annesso`).toContain(room.use);
       const units = r.info.plan!.units.filter((u) => sheds.includes(u.building));
       if (sheds.length) expect(units.length, `${c.label}: l'annesso ha la sua unità`).toBeGreaterThan(0);
       for (const u of units) expect(['storage', 'garage'], `${c.label}: l'unità di un annesso`).toContain(u.kind);

@@ -54,32 +54,13 @@ describe('le stanze dei complessi si arredano tutte (T682)', () => {
     expect(of('kitchen')?.count).toBe(3);
   });
 
-  it('i corridoi di un piano senza stanze prendono le funzioni che l’edificio darebbe lì; dove il piano ha stanze restano passaggi', () => {
+  it('il ripiego dei corridoi di T682 non c’è più (T727): si arredano solo le stanze del record, che sono quelle della planimetria', () => {
     const bay = (x: number, y: number, z: number, building: number, tags: string[], room?: number) => ({ at: [x, y, z] as [number, number, number], brick: tags[0], cell: 'a', t: 0, tags, building, ...(room !== undefined ? { room } : {}) });
     const record: FabricRecord = {
-      bays: [
-        // A dwelling with its living room on the ground, a corridor beside it, and an upper storey of three corridor bays.
-        bay(0, 0, 0, 0, ['room'], 0), bay(1, 0, 0, 0, ['corridor']),
-        bay(0, 0, 1, 0, ['corridor']), bay(1, 0, 1, 0, ['corridor']), bay(2, 0, 1, 0, ['corridor']),
-        // A dwelling of corridors alone, one storey: its door bay is the entrance.
-        bay(4, 0, 0, 1, ['corridor', 'door']), bay(5, 0, 0, 1, ['corridor']), bay(6, 0, 0, 1, ['corridor']), bay(7, 0, 0, 1, ['corridor']),
-        // A street is no building's.
-        bay(3, 0, 0, -1, ['street']),
-      ],
+      bays: [bay(0, 0, 0, 0, ['room'], 0), bay(1, 0, 0, 0, ['corridor']), bay(0, 0, 1, 0, ['corridor']), bay(1, 0, 1, 0, ['corridor'])],
       rooms: [{ building: 0, storey: 0, tiles: 4, use: 'living', bays: [[0, 0, 0]] }],
     };
-    const buildings = [0, 1].map(() => ({ typology: 't', name: 't', use: 'dwelling' as const, storeys: 2, box: [0, 0, 0, 0] as [number, number, number, number] }));
-    const rooms = furnishingRooms({ record, buildings });
-    expect(rooms[0]).toEqual(record.rooms[0]);
-    const at = (x: number, z: number) => rooms.find((r) => r.bays.some((b) => b[0] === x && b[2] === z));
-    // The corridor beside the living room stays a passage.
-    expect(at(1, 0)).toBeUndefined();
-    // Above: bedrooms, the last of three a bathroom.
-    expect([0, 1, 2].map((x) => at(x, 1)?.use)).toEqual(['bedroom', 'bedroom', 'bathroom']);
-    expect(at(0, 1)?.building).toBe(0);
-    // The house of corridors: the entrance, then the rooms of a single storey's dwelling.
-    expect([4, 5, 6, 7].map((x) => at(x, 0)?.use)).toEqual(['entrance', 'living', 'bedroom', 'kitchen']);
-    // Without the buildings (an old record): the record's rooms alone.
+    // A storey of corridors alone no longer takes functions: the record's rooms, the same object.
     expect(furnishingRooms({ record })).toBe(record.rooms);
     expect(COMPLEX_FURNISHING.buildings).toBeGreaterThanOrEqual(11);
   });

@@ -332,6 +332,24 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   - **A schermo**: `Kernel.doorsNow` e `leavesMesh` (una mesh di tutte le ante come stanno, sul corpo del complesso, rifatta quando una porta
     gira; `EntityView.leaves`).
   - I test: `tests/porte-vere.test.ts`, `tests/porte-molti.test.ts`, `tests/sicurezza/porte.test.ts` (V-059).
+- **L'arredo per unità, le zone e le famiglie** (ADR-0394, T727, C5 della catena; §§ 4.6, 4.8 dello studio): `complexinterior.ts`,
+  `furnish.ts`, `homes.ts`, `furniture.ts`.
+  - **Le funzioni della planimetria** nel record (`withPlan`): anche `hall`, `garage`, `fitting`, `vending` in `ROOM_USES`; una regola senza
+    funzione non le prende (`NAMED_ONLY`). Il ripiego delle celle di corridoio (ADR-0362) è tolto: `furnishingRooms` sono le stanze del record.
+  - **Per unità e per zona**: `InteriorRule.unit` (`UnitKind`, da `planUnits`: la cantina è della sua unità) e `InteriorRule.zone`. Le **zone**
+    dei tipi di unità (`units[].zones`, `ZoneSpec`; senza, `KIND_ZONES`: la cassa di una bottega) le posa `planZones` (`PlanInfo.zones`: la
+    stanza, il vano, il muro); nell'arredo sono strisce di mezzo vano (`zoneColumns`, `RoomsOf.zoneOf`), stanze piccole a sé arredate solo da
+    una regola che le nomina. Nel seme: la cassa di botteghe, negozi di vestiti, officine e sale, lo sgabuzzino della camera.
+  - **Le porte tenute libere** sono quelle della planimetria (`doorColumns` → `InteriorBuilding.doorsAt`): sui due vani della porta, il muro,
+    la casella davanti e un corpo (20 voxel, 26 nel mezzo della porta), larghe la porta e un corpo, più l'arco dell'anta; la lettura dei voxel (`keepDoors`) resta senza planimetria e in cantina.
+  - **Le regole del kernel** (`complexSeedInterior`): bagno, camerini, distributori e zone coi pezzi della libreria che le dicono (`BATH_WORDS`,
+    `FITTING_WORDS`, `VENDING_WORDS`, `TILL_WORDS`), il divano per primo nel salone; davanti a «ogni stanza» dello Scenografo
+    (`ESSENTIAL_FURNITURE`, `completeUseRules`). I pezzi che mancano li chiede il direttore (`bath`, `sofa`, `fitting`, `vending`, solo dove i
+    tipi di unità usano la funzione: `usedFunctions`). `FURNISHING` 8, `COMPLEX_VERSION` 16.
+  - **Le famiglie** (`homeUnits`, `homeUnitOf`, `Kernel.homePoints`, `Places.placeFor`): chi abita il luogo vive in una casa della planimetria
+    con la sua porta, una per luogo del blocco; di sopra aspetta nell'androne o nella sala (`wayHome`). **Il mezzo nel box** (`garageSpots`,
+    `Kernel.parkGarages` da `syncFitted`): un mezzo di terra della libreria che ci sta, al suo ormeggio, una volta per box.
+  - I test: `tests/arredo-unita.test.ts`, `tests/arredo-unita-mondo.test.ts`.
 - **I quartieri delle regioni e ciò che cresce** (ADR-0302, T595, M5): il **quartiere** è un dato del modulo (`quarters`, `QuarterSpec`: il
   nome, ciò che il mondo lo chiama, i pesi 0-1 delle masse e delle tipologie, le quote delle varianti dei vani; `quartersErrors` in
   `complexErrors`); scritto non cambia più. La prima volta che un luogo di una regione è un complesso (`askComplex`, ora asincrona) il

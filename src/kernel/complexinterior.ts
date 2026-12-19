@@ -13,9 +13,10 @@ import type { VoxelGrid } from '../mj/mesh';
 import { hash32 } from './rng';
 import { BAY, STOREY } from './bricks';
 import type { RoomUse } from './brickfabric';
-import { complexStoreyAt, furnishingRooms, roomUseAt, type ComplexInfo } from './complex';
+import { complexStoreyAt, furnishingRooms, roomUseAt, type BayAt, type ComplexInfo } from './complex';
+import type { UnitKind, ZoneKind } from './complexplan';
 import { furnishable, furnishWithRulesSteps, interiorPieces, INTERIOR_LIMITS, nearestLetter, type InteriorData, type InteriorRule, type InteriorSpec, type RoomsOf } from './furnish';
-import { BED_WORDS, CHAIR_WORDS, CUPBOARD_WORDS, ESSENTIAL_FURNITURE, furnitureKind, isKind, SOFA_WORDS, STOVE_WORDS, TABLE_WORDS, WARDROBE_WORDS } from './furniture';
+import { BATH_WORDS, BED_WORDS, CHAIR_WORDS, COUNTER_WORDS, CUPBOARD_WORDS, ESSENTIAL_FURNITURE, FITTING_WORDS, furnitureKind, isKind, SHELF_WORDS, SOFA_WORDS, STOVE_WORDS, TABLE_WORDS, TILL_WORDS, VENDING_WORDS, WARDROBE_WORDS } from './furniture';
 import { InteriorGuard, interiorPlan, type Furnished } from './interior';
 import { drain, type Steps } from './steps';
 import { walkIn } from './forms';
@@ -77,6 +78,91 @@ function underOf(g: VoxelGrid, base: number, mine: (x: number, y: number) => boo
 }
 
 /**
+ * What the unit of every bay of a complex is (T727, C5), from its plan: `x,y,storey` → its kind; and, building by building, the kind of the
+ * unit its cellar is a room of: the one whose bay on the ground the cellar's stair goes down from (a home's cellar, a shop's store), the
+ * building's first unit on the ground where that bay is no unit's (the common hall). Empty without a plan.
+ */
+export function planUnits(info: Pick<ComplexInfo, 'plan' | 'record' | 'under'>): { at: Map<string, UnitKind>; cellar: Map<number, UnitKind> } {
+  const at = new Map<string, UnitKind>();
+  const cellar = new Map<number, UnitKind>();
+  const plan = info.plan;
+  if (!plan) return { at, cellar };
+  const unitOf = new Map<string, number>();
+  plan.units.forEach((u, k) => {
+    for (const b of u.bays) {
+      at.set(b.join(), u.kind);
+      unitOf.set(b.join(), k);
+    }
+  });
+  const buildingAt = new Map<string, number>();
+  for (const r of info.record.bays) if (r.building !== undefined && r.building >= 0 && r.at[2] === 0) buildingAt.set(`${r.at[0]},${r.at[1]}`, r.building);
+  for (const s of info.under?.stairs ?? []) {
+    if (s.kind !== 'cellar') continue;
+    const b = buildingAt.get(`${s.at[0]},${s.at[1]}`);
+    if (b === undefined || cellar.has(b)) continue;
+    const k = unitOf.get(`${s.at[0]},${s.at[1]},0`);
+    const own = k !== undefined && plan.units[k].kind !== 'common' ? plan.units[k] : plan.units.find((u) => u.building === b && u.storey === 0 && u.kind !== 'common');
+    if (own) cellar.set(b, own.kind);
+  }
+  return { at, cellar };
+}
+
+/** The columns of a strip of a bay against its side `d` (0 +x, 1 +y, 2 -x, 3 -y), `depth` voxels deep, as `x,y` of the complex's grid. */
+function stripOf(bay: Readonly<BayAt>, d: number, depth: number, put: (x: number, y: number) => void, u0 = 0, u1 = BAY - 1): void {
+  const x0 = bay[0] * BAY, y0 = bay[1] * BAY;
+  for (let t = 0; t < depth; t++)
+    for (let u = Math.max(0, u0); u <= Math.min(BAY - 1, u1); u++) {
+      const [lx, ly] = d === 0 ? [BAY - 1 - t, u] : d === 2 ? [t, u] : d === 1 ? [u, BAY - 1 - t] : [u, t];
+      put(x0 + lx, y0 + ly);
+    }
+}
+
+/**
+ * The zones of a complex's plan as columns (T727): `x,y,storey` → the zone, only of the kinds in `kinds` (those some rule names: a zone no
+ * rule furnishes is its room's floor). A strip half a bay deep (a tile) against the zone's wall, the bay's width.
+ */
+export function zoneColumns(info: Pick<ComplexInfo, 'plan'>, kinds: ReadonlySet<ZoneKind>): Map<string, ZoneKind> {
+  const out = new Map<string, ZoneKind>();
+  for (const z of info.plan?.zones ?? []) if (kinds.has(z.zone)) stripOf(z.bay, z.d, BAY / 2, (x, y) => out.set(`${x},${y},${z.bay[2]}`, z.zone));
+  return out;
+}
+
+/**
+ * The columns a complex's doors keep free (T727, C5: from its plan, `PlanInfo.doors`, in place of the reading of the voxels of T681), storey by
+ * storey as `x + y·X` of its grid: on both bays a door joins, the wall, the tile in front of the door and a body beyond (`DOOR_DEEP`), the door's
+ * width and a body each side, where the plan put it along the side (`off`); and what its leaf sweeps (`OpeningRecord.arc`, T726).
+ */
+export function doorColumns(info: Pick<ComplexInfo, 'plan'>, X: number, Y: number): Map<number, Set<number>> {
+  const out = new Map<number, Set<number>>();
+  for (const door of info.plan?.doors ?? []) {
+    const z = door.at[2];
+    const set = out.get(z) ?? out.set(z, new Set()).get(z)!;
+    const put = (x: number, y: number) => x >= 0 && y >= 0 && x < X && y < Y && set.add(x + y * X);
+    const want = door.off === 'lo' ? BAY * 0.25 : door.off === 'hi' ? BAY * 0.75 : (BAY - 1) / 2;
+    const u0 = Math.floor(want - DOOR_HALF), u1 = Math.ceil(want + DOOR_HALF);
+    const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][door.d];
+    // The door's width and a body each side, a tile and the wall deep; in its middle, a body wide, a body deeper: who stands a tile past it.
+    for (const [deep, a0, a1] of [[DOOR_DEEP, u0, u1], [DOOR_DEEP + DOOR_BODY, Math.floor(want - DOOR_BODY - 1), Math.ceil(want + DOOR_BODY + 1)]]) {
+      stripOf(door.at, door.d, deep, put, a0, a1);
+      stripOf([door.at[0] + dx, door.at[1] + dy, z], (door.d + 2) % 4, deep, put, a0, a1);
+    }
+    const a = door.opening?.arc ?? door.opening?.box;
+    if (a) for (let y = a[1]; y <= a[3]; y++) for (let x = a[0]; x <= a[2]; x++) put(x, y);
+  }
+  return out;
+}
+
+/** Half the width a door of a plan keeps along its side, in voxels: the set's door (14 at the most, ADR-0388) and a body each side. */
+const DOOR_HALF = 11;
+/**
+ * How deep a door of a plan keeps each bay it joins, in voxels from the line between them: the wall's layers in the bay, the tile in front
+ * of the door and a body beyond it (what a body standing in that tile touches), as the reading of the voxels kept (`keepDoors`, T681).
+ */
+const DOOR_DEEP = BAY / 2 + 4;
+/** A body's half width in voxels (`BODY_R` at 16 a tile): how much deeper the middle of a door is kept, for who stands a tile past it. */
+const DOOR_BODY = 6;
+
+/**
  * The complex furnished as its interior says (`FormRequest.interior`), building by building with the functions of its rooms; undefined when
  * nothing could be placed or something threw: the complex stays as it was woven (rule 7: an interior never breaks a building).
  */
@@ -104,8 +190,13 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
       const b = d.opening?.arc ?? d.opening?.box, bz = d.opening?.into?.[2];
       if (b && bz !== undefined) for (let y = b[1]; y <= b[3]; y++) for (let x = b[0]; x <= b[2]; x++) leafAt.add(`${x},${y},${bz}`);
     }
-    // The rooms of the record and the corridors of the storeys without one (T682): what is furnished, and by which function.
+    // The rooms of the record (the plan's): what is furnished, and by which function.
     const furnished = furnishingRooms(info);
+    // The units and the zones of the plan (T727): what the rules by unit and by zone read; the doors it keeps free.
+    const units = planUnits(info);
+    const zoneKinds = new Set(i.rules.flatMap((r) => (r.zone ? [r.zone] : [])));
+    const zones = zoneColumns(info, zoneKinds);
+    const zoneUses = new Set((info.plan?.zones ?? []).filter((z) => zoneKinds.has(z.zone)).flatMap((z) => (info.plan!.rooms[z.room]?.use ? [info.plan!.rooms[z.room].use] : [])));
     const g0 = lifted.grid;
     const cells = new Uint8Array(g0.cells);
     const alphabet = [...g0.alphabet];
@@ -126,8 +217,8 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
     let placed = 0;
     const own = new Set<string>();
     // The buildings with a room a rule may take: one with its function (a rule that names none takes any room with a function).
-    const any = i.rules.some((r) => !r.use);
-    const wanted = new Set(i.rules.flatMap((r) => (r.use ? [r.use] : [])));
+    const any = i.rules.some((r) => !r.use && !r.zone);
+    const wanted = new Set<RoomUse>([...i.rules.flatMap((r) => (r.use ? [r.use] : [])), ...zoneUses]);
     // The buildings over a cellar (T683): the bay of the landing of every cellar's stair, of its building by the bays of the record. Before
     // T724 by the boxes of the buildings: in a block the box of an L-shaped building holds its neighbours', and every stair went to the first
     // box; the cellars of the buildings they were under became earth on their crops, the walk no longer climbed the flights over that
@@ -144,6 +235,7 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
     const below = i.rules.filter((r) => r.room === 'cellar');
     /** A plain colour of the complex, for the earth made solid under a cellar on the crop the guard walks. */
     const solid = nearestLetter(undefined, g0.alphabet, built.palette) ?? 1;
+    const doorsOf = info.plan ? doorColumns(info, g0.X, g0.Y) : undefined;
     for (const { b, k } of chosen) {
       own.clear();
       for (const r of info.record.bays) if (r.building === k) own.add(`${r.at[0]},${r.at[1]}`);
@@ -161,10 +253,25 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
         // The crop with its leaves (T725), what the guard walks: a piece that closes a way with a leaf is refused.
         const withLeaves = lifted.leaves.length ? crop(built.grid, cx0, cy0, cx1, cy1) : undefined;
         if (withLeaves && base) underOf(withLeaves, base, over.has(k) ? (x, y) => own.has(`${Math.floor((x + cx0) / BAY)},${Math.floor((y + cy0) / BAY)}`) : () => false, solid);
-        const plan = interiorPlan({ grid: part, palette: built.palette, vpt, base, actions: [], seed: i.seed });
+        // The doors of the plan on the crop (T727): the storey's columns, in the crop's.
+        const W0 = cx1 - cx0;
+        const doorsAt = doorsOf
+          ? (z: number) => {
+              if (z < base) return undefined;
+              const list: number[] = [];
+              for (const c of doorsOf.get(storeyAt(z)) ?? []) {
+                const x = (c % g0.X) - cx0, y = Math.floor(c / g0.X) - cy0;
+                if (x >= 0 && y >= 0 && x < W0 && y < cy1 - cy0) list.push(x + y * W0);
+              }
+              return list;
+            }
+          : undefined;
+        const plan = interiorPlan({ grid: part, palette: built.palette, vpt, base, actions: [], seed: i.seed, ...(doorsAt ? { doorsAt } : {}) });
         yield;
         if (!furnishable(plan)) continue;
-        const of: RoomsOf = { useOf: (x, y, z) => useAt(x + cx0, y + cy0, z), storeyOf: storeyAt, keep: (x, y) => own.has(`${Math.floor((x + cx0) / BAY)},${Math.floor((y + cy0) / BAY)}`), bayOf: (x, y) => Math.floor((x + cx0) / BAY) + 4096 * Math.floor((y + cy0) / BAY), ...(leafAt.size ? { leaf: (x: number, y: number, z: number) => leafAt.has(`${x + cx0},${y + cy0},${storeyAt(z)}`) } : {}) };
+        const bayKey = (x: number, y: number) => `${Math.floor((x + cx0) / BAY)},${Math.floor((y + cy0) / BAY)}`;
+        const unitOf = (x: number, y: number, z: number): UnitKind | undefined => (z < base ? units.cellar.get(k) : units.at.get(`${bayKey(x, y)},${storeyAt(z)}`));
+        const of: RoomsOf = { useOf: (x, y, z) => useAt(x + cx0, y + cy0, z), storeyOf: storeyAt, keep: (x, y) => own.has(bayKey(x, y)), bayOf: (x, y) => Math.floor((x + cx0) / BAY) + 4096 * Math.floor((y + cy0) / BAY), ...(leafAt.size ? { leaf: (x: number, y: number, z: number) => leafAt.has(`${x + cx0},${y + cy0},${storeyAt(z)}`) } : {}), ...(info.plan ? { unitOf } : {}), ...(zones.size ? { zoneOf: (x: number, y: number, z: number) => (z < base ? undefined : zones.get(`${x + cx0},${y + cy0},${storeyAt(z)}`)) } : {}) };
         // The bays the walk reaches, storey by storey; a room is reached when one of its bays is.
         const bays = new Set<string>();
         const W = cx1 - cx0;
@@ -380,13 +487,31 @@ const SEED_ROOMS: ReadonlyArray<{ use: RoomUse; words: readonly RegExp[]; count:
   { use: 'bedroom', words: [BED_WORDS, WARDROBE_WORDS], count: 2 },
   { use: 'hotel-room', words: [/\b(lett[oi]|bed|branda)/, /\b(armad|wardrobe|cassettone|comò)/], count: 2 },
   { use: 'kitchen', words: [STOVE_WORDS, CUPBOARD_WORDS, TABLE_WORDS, CHAIR_WORDS], count: 3 },
-  { use: 'living', words: [/\b(credenz|madia|cupboard|dresser)/, SOFA_WORDS, TABLE_WORDS, CHAIR_WORDS, /\b(armad|wardrobe)/], count: 3 },
+  // The living room's sofa first (T727): a living room of one bay holds one piece, and a cupboard alone was no living room.
+  { use: 'living', words: [SOFA_WORDS, /\b(credenz|madia|cupboard|dresser)/, TABLE_WORDS, CHAIR_WORDS, /\b(armad|wardrobe)/], count: 3 },
   { use: 'dining-hall', words: [/\b(tavol|table|desco|pan(c|ch)[ae]|bench)/, CHAIR_WORDS, /\b(credenz|madia|cupboard)/, /\b(banco|bancone|counter)\b/], count: 3 },
   { use: 'tavern', words: [/\b(bancone|banco|counter)\b/, BARRELS, /\b(tavol|table)/], count: 3 },
   { use: 'bar', words: [/\b(bancone|banco|counter)\b/, BARRELS, /\b(tavol|table)/], count: 2 },
   { use: 'saloon', words: [/\b(bancone|banco|counter)\b/, BARRELS, /\b(tavol|table)/], count: 3 },
   { use: 'shop', words: [/\b(bancone|banco|counter)\b/, /\b(bancarell|stall|vetrin|scaffal|shelf)/, /\b(cassa|crate)\b/], count: 2 },
   { use: 'storeroom', words: [BARRELS, /\b(cassa|casse|crate|furniture)\b/, /\b(scaffal|shelf|rastrellier|rack)/], count: 3 },
+  // The functions the plan gives since T727 (C5): the bathroom, the fitting rooms, the vending machines. The garage stays free for its
+  // vehicle, the common hall is a passage.
+  { use: 'bathroom', words: [BATH_WORDS], count: 1 },
+  { use: 'fitting', words: [FITTING_WORDS], count: 2 },
+  { use: 'vending', words: [VENDING_WORDS, SHELF_WORDS], count: 2 },
+];
+
+/**
+ * The furniture of each zone (T727, catena § 4.6): the fitting booths, the till's counter and register, a vending machine, the stove and the
+ * cupboard of a corner where one cooks, the wardrobe or the shelf of a closet. A zone of any room (the rule names no function).
+ */
+const SEED_ZONES: ReadonlyArray<{ zone: ZoneKind; words: readonly RegExp[]; count: number }> = [
+  { zone: 'fitting', words: [FITTING_WORDS], count: 2 },
+  { zone: 'till', words: [TILL_WORDS, COUNTER_WORDS], count: 1 },
+  { zone: 'vending', words: [VENDING_WORDS], count: 1 },
+  { zone: 'kitchenette', words: [STOVE_WORDS, CUPBOARD_WORDS], count: 2 },
+  { zone: 'closet', words: [WARDROBE_WORDS, SHELF_WORDS], count: 1 },
 ];
 
 /** A piece of the library the seed's rules may name: its id and its name in the world's language. */
@@ -413,6 +538,13 @@ export function complexSeedInterior(catalogue: readonly CataloguedPiece[]): Inte
     // One of each thing the function asks first (T711): a kitchen with its stove, cupboard, table and chair takes four, not three.
     const kinds = byWord.filter((ids) => ids.length).length;
     if (furniture.length) rules.push({ use: room.use, furniture: furniture.slice(0, INTERIOR_LIMITS.furniture), count: Math.min(INTERIOR_LIMITS.count, Math.max(room.count, kinds)) });
+  }
+  // The zones (T727): the first piece of each of their words first, as the rooms'.
+  for (const z of SEED_ZONES) {
+    const byWord = z.words.map((w) => list.filter((p) => w.test(p.text)).map((p) => p.id));
+    const furniture: string[] = [];
+    for (let n = 0; byWord.some((ids) => n < ids.length); n++) for (const ids of byWord) if (n < ids.length && !furniture.includes(ids[n])) furniture.push(ids[n]);
+    if (furniture.length) rules.push({ zone: z.zone, furniture: furniture.slice(0, INTERIOR_LIMITS.furniture), count: z.count });
   }
   return rules.length ? { rules: rules.slice(0, INTERIOR_LIMITS.rules), author: COMPLEX_SEED_AUTHOR } : undefined;
 }
@@ -443,18 +575,24 @@ export function completeUseRules(rules: readonly InteriorRule[], catalogue: read
   return ahead.length && generic >= 0 ? [...own.slice(0, generic), ...ahead, ...own.slice(generic)] : own;
 }
 
-/** The rules of a function with what it must have (T711), each a new rule only where something was added. */
+/**
+ * The rules of a function with what it must have (T711), each a new rule only where something was added. A part of a model (`part-*`) a rule
+ * names is no thing for a room (T727: the Scenografo of the run 4 put the lids of a test cupboard in every bathroom of neapolis's block): it
+ * goes where the rule names something else. The piece of a function the plan gives since T727 (the bath, the booth, the vending machine,
+ * `FurnitureKind.used`) comes first: in a room of one bay one piece stands, and it is that one; the table and the chair after the rule's own.
+ */
 function completed(rules: readonly InteriorRule[], catalogue: readonly CataloguedPiece[], name: ReadonlyMap<string, string>): InteriorRule[] {
   return rules.map((rule) => {
     const essential = rule.use && rule.room !== 'cellar' ? ESSENTIAL_FURNITURE[rule.use] ?? [] : [];
-    let furniture = rule.furniture;
+    const things = rule.furniture.filter((id) => !id.startsWith('part-'));
+    let furniture = things.length && things.length < rule.furniture.length ? things : rule.furniture;
     let count = rule.count;
     for (const key of essential) {
       const kind = furnitureKind(key);
       if (!kind || furniture.length >= INTERIOR_LIMITS.furniture || furniture.some((id) => isKind(kind, { id, name: name.get(id) ?? id }))) continue;
       const piece = catalogue.find((p) => isKind(kind, p));
       if (!piece) continue;
-      furniture = [...furniture, piece.id];
+      furniture = kind.used ? [piece.id, ...furniture] : [...furniture, piece.id];
       count = Math.min(INTERIOR_LIMITS.count, count + 1);
     }
     return furniture === rule.furniture ? rule : { ...rule, furniture, count };

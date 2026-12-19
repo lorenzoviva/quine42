@@ -254,6 +254,9 @@ const unit = (id: string, name: Words, rest: Omit<UnitTypeSpec, 'id' | 'name'>):
   steampunk: { id, name: name.steampunk, ...rest },
 });
 
+/** The till of a shop by its door (T727, C5: the zones of the kinds of unit). */
+const TILL = { zone: 'till', use: 'shop', at: 'door' } as const;
+
 const DWELLING_LETTERS = { W: 'bathroom', K: 'kitchen', L: 'living', D: 'bedroom', d: 'bedroom', C: 'storeroom' } as const;
 const DWELLING_NEEDS = { kitchen: 1, bathroom: 1, bedroom: 1 } as const;
 
@@ -261,8 +264,8 @@ const DWELLING_NEEDS = { kitchen: 1, bathroom: 1, bedroom: 1 } as const;
 const SHARED = {
   appartamento: unit('appartamento', { neapolis: 'un appartamento', aurora: 'un alloggio', steampunk: 'un appartamento' }, { unit: 'dwelling', program: file('appartamento'), letters: { ...DWELLING_LETTERS, b: 'bedroom' }, needs: DWELLING_NEEDS, bays: { min: 3 }, tags: ['flats'] }),
   casa: unit('casa', { neapolis: 'una casa su più piani', aurora: 'una casa', steampunk: 'una casa stretta su più piani' }, { unit: 'dwelling', program: file('casa'), letters: { ...DWELLING_LETTERS, b: 'bedroom' }, needs: DWELLING_NEEDS, bays: { min: 3 }, whole: true, tags: ['house'] }),
-  camera: unit('camera', { neapolis: 'una camera dell’ostello', aurora: 'una camera della locanda', steampunk: 'una camera dell’albergo' }, { unit: 'lodging', program: file('camera'), letters: { R: 'hotel-room', W: 'bathroom' }, needs: { 'hotel-room': 1 }, tags: ['rooms'] }),
-  bottega: unit('bottega', { neapolis: 'un negozio con la vetrina', aurora: 'una bottega col banco', steampunk: 'una bottega con la vetrina' }, { unit: 'shop', program: file('bottega'), letters: { P: 'shop', M: 'storeroom' }, needs: { shop: 1 }, tags: ['shop'] }),
+  camera: unit('camera', { neapolis: 'una camera dell’ostello', aurora: 'una camera della locanda', steampunk: 'una camera dell’albergo' }, { unit: 'lodging', program: file('camera'), letters: { R: 'hotel-room', W: 'bathroom' }, needs: { 'hotel-room': 1 }, tags: ['rooms'], zones: [{ zone: 'closet', use: 'hotel-room', at: 'back' }] }),
+  bottega: unit('bottega', { neapolis: 'un negozio con la vetrina', aurora: 'una bottega col banco', steampunk: 'una bottega con la vetrina' }, { unit: 'shop', program: file('bottega'), letters: { P: 'shop', M: 'storeroom' }, needs: { shop: 1 }, tags: ['shop'], zones: [TILL] }),
   rimessa: unit('rimessa', { neapolis: 'un box auto', aurora: 'la rimessa del carro', steampunk: 'la rimessa della carrozza' }, { unit: 'garage', program: file('locale'), letters: { R: 'garage' }, needs: { garage: 1 }, bays: { max: 2 }, tags: ['garage'] }),
   ripostiglio: unit('ripostiglio', { neapolis: 'un ripostiglio', aurora: 'una legnaia', steampunk: 'un deposito' }, { unit: 'storage', program: file('locale'), letters: { R: 'storeroom' }, needs: { storeroom: 1 }, tags: ['storage'] }),
   androne: unit('androne', { neapolis: 'l’androne', aurora: 'l’andito', steampunk: 'l’androne' }, { unit: 'common', program: file('locale'), letters: { R: 'hall' }, tags: ['hall'] }),
@@ -272,7 +275,7 @@ const SHARED = {
 const shared = (setting: Setting): UnitTypeSpec[] => Object.values(SHARED).map((u) => u[setting]);
 
 /** The public hall of a setting: what one sits in, its kitchen, its storeroom. */
-const publicHall = (id: string, name: string, room: 'tavern' | 'dining-hall' | 'saloon' | 'bar'): UnitTypeSpec => ({ id, name, unit: 'hall', program: file('sala'), letters: { P: room, K: 'kitchen', M: 'storeroom' }, needs: { [room]: 1 }, tags: ['public'] });
+const publicHall = (id: string, name: string, room: 'tavern' | 'dining-hall' | 'saloon' | 'bar'): UnitTypeSpec => ({ id, name, unit: 'hall', program: file('sala'), letters: { P: room, K: 'kitchen', M: 'storeroom' }, needs: { [room]: 1 }, tags: ['public'], zones: [{ zone: 'till', use: room, at: 'door' }] });
 
 /**
  * The kinds of unit of every setting (the author's of 6/12: on the ground of neapolis the garages, the shops with their windows, the vending
@@ -281,14 +284,14 @@ const publicHall = (id: string, name: string, room: 'tavern' | 'dining-hall' | '
 export const UNITS: Record<Setting, UnitTypeSpec[]> = {
   neapolis: [
     ...shared('neapolis'),
-    { id: 'negozio-vestiti', name: 'un negozio di vestiti', unit: 'shop', program: file('negozio-vestiti'), letters: { P: 'shop', F: 'fitting', M: 'storeroom' }, needs: { shop: 1, fitting: 1 }, bays: { min: 2 }, tags: ['shop', 'clothes'] },
+    { id: 'negozio-vestiti', name: 'un negozio di vestiti', unit: 'shop', program: file('negozio-vestiti'), letters: { P: 'shop', F: 'fitting', M: 'storeroom' }, needs: { shop: 1, fitting: 1 }, bays: { min: 2 }, tags: ['shop', 'clothes'], zones: [TILL] },
     { id: 'distributori', name: 'lo spazio dei distributori automatici', unit: 'shop', program: file('locale'), letters: { R: 'vending' }, needs: { vending: 1 }, bays: { max: 2 }, tags: ['shop', 'vending'] },
     publicHall('trattoria', 'una trattoria', 'dining-hall'),
   ],
   aurora: [...shared('aurora'), publicHall('taverna', 'la sala della taverna', 'tavern')],
   steampunk: [
     ...shared('steampunk'),
-    { id: 'officina', name: 'un’officina', unit: 'shop', program: file('bottega'), letters: { P: 'shop', M: 'storeroom' }, needs: { shop: 1 }, tags: ['shop', 'workshop'] },
+    { id: 'officina', name: 'un’officina', unit: 'shop', program: file('bottega'), letters: { P: 'shop', M: 'storeroom' }, needs: { shop: 1 }, tags: ['shop', 'workshop'], zones: [TILL] },
     publicHall('sala', 'la sala dell’albergo', 'tavern'),
   ],
 };
