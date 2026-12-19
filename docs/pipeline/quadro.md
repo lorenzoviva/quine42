@@ -16,7 +16,7 @@ Aggiornato il 19/12/2026, epoca 1176 (claude). Crediti: vedi `stato`.
 ## Pronti e priorità
 
 - **Taglia minima abitabile (`T700` → `T717`-`T722`):** chiusa (`T717`-`T722` e `T676d` integrati).
-- **Catena delle scale (`T696` + `D/fuori-griglia` A → `T723`-`T744`):** Tappa 1 chiusa (`T723`-`T728` integrati), Tappa 2 (`T729` integrato, ADR-0390; `T730` C8 sospeso su limite **settimanale** di `fable`), Tappe 3-5 (`T734`-`T742`), `T744` C22 dopo `T730`, `T734`, `T737`, prova pagata finale (`T743` C21).
+- **Catena delle scale (`T696` + `D/fuori-griglia` A → `T723`-`T744`):** Tappa 1 chiusa (`T723`-`T728` integrati), Tappa 2 (`T729` integrato, ADR-0390; `T730` C8 in corso su `claude`), Tappe 3-5 (`T734`-`T742`), `T744` C22 dopo `T730`, `T734`, `T737`, prova pagata finale (`T743` C21).
 - **Idrografia (`T698`, `T701`-`T708`):** `T701`-`T706` e `T708` integrati; resta `T707` dopo `T730`.
 - **In corso:** **`T730`** (C8, sforzo `max`, con grafo) **ripreso su `claude` (Opus 5.5) il 19/12 23:13 CET** nella stessa conversazione (run spostato da `fable` a mano in `.pipeline/esecuzioni.json`, backup in `.pipeline/backup/`; backlog `assegna T730 claude 9 --sforzo max`). Era fermo nella verifica browser finale su `reti-citta`. 4 commit fatti (`ec534da5`..`73c5181c`); usa ADR-0392 e 0.14.14, già presi (ora siamo a 0395 e 0.14.17): **rinumerare all integrazione**. Sblocca 10 task (`T707`, `T731`-`T735`, `T737`, `T742`-`T744`).
 - **Da integrare:** nessuno.
