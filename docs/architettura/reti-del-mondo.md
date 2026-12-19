@@ -248,7 +248,9 @@ Ogni piano che il kernel fa (composto, di un blocco, riempitivo, mare aperto) po
 - **i terreni**: una fascia che si cammina scrive il terreno che dice il suo tipo (`net.tiles`, `Strip.tile`: un codice della tavolozza
   che sia suolo aperto, mai un pavimento) o quello del mondo (`Kernel.seatCodes`): carreggiata, sosta, binario e sentiero il codice dei
   sentieri; marciapiede e banchina il marciapiede della tavolozza se c'è (`sidewalkOf`); il ciglio tiene il suolo che trova se si
-  cammina. Dove l'opera è un ponte, il **terreno ponte** del mondo. L'acqua di un canale dove la bozza non ne ha. Mai sul vuoto;
+  cammina. Dove l'opera è un ponte, e dove una fascia che si cammina passa **sopra l'acqua della bozza** (un fiume che corre lungo il
+  confine, dentro la fascia), il **terreno ponte** del mondo: la via passa sul fiume, non lo copre d'asfalto. L'acqua di un canale dove la
+  bozza non ne ha. Mai sul vuoto;
 - **ferme**: le caselle tenute sono ferme per il programma come il bordo (anche l'angolo che una curva taglia), nessun lotto le prende,
   le strade larghe (ADR-0271) non le allargano, niente vi si posa (`placementsOf`), nessuna rampa né scavo le muove (`networkOf`); un
   sentiero scavato le attraversa dove si camminano;
@@ -262,7 +264,9 @@ Ogni piano che il kernel fa (composto, di un blocco, riempitivo, mare aperto) po
   confine. `chunkLevels(…, pinned)` la mette prima dei lotti, sul bordo come dentro; la terra accanto piega verso di lei due livelli a
   casella come attorno a un lotto, e un lotto vicino si adatta. Col rilievo vero i dirupi restano: ciò che separa è un fianco (C12).
 - **Un ponte è basso**: il terreno ponte alla quota del profilo, mai sotto il pelo dell'acqua che passa. Il suolo che le reti leggono ha
-  già i fiumi dell'idrografia: prima di leggere un luogo il kernel fa i fogli da cui si posa (`hydroReady`).
+  già i fiumi dell'idrografia: prima di leggere un luogo il kernel fa i fogli da cui si posa (`hydroReady`). Un ponte comincia dove
+  comincia l'acqua sotto la via: sopra un fiume che corre dentro la fascia di un luogo solo, la sua metà della via è di tavole e l'altra
+  d'asfalto, alla stessa quota.
 - **Viadotti e gallerie non si posano ancora**: `worldNets` dà al grafo i tipi senza quelle opere, quindi una tratta che le chiederebbe
   non c'è (e dice `viaduct` o `tunnel`). Mai una diga di terra.
 - Ai client sottili le quote arrivano col luogo (`ChunkView.pins`, `readPins`); i terreni con le altre caselle.
@@ -385,6 +389,10 @@ posare. Nel Far West le vie di una città su un terreno a
 terrazze si spezzano sui dirupi; nel gioco, finché viadotti e gallerie non sono forme, vi si posano solo le tratte di terra mossa e di ponti bassi.
 
 Le carte sono in [`lab/reti/grafo/`](../../lab/reti/grafo/), le uscite intere in `lab/reti/misure/grafo-*.txt` (`grafo-strada-sola.txt`: la maestra da sola).
+
+**Le sedi nei luoghi** si misurano su un universo sul disco con `lab/scripts/reti-luoghi.ts`, e la prova nel browser (due schede in
+multigiocatore su una copia di `neapolis` coi tipi scritti a mano, le schermate per il punto di controllo dell'autore) è in
+[`lab/banco/reti-luoghi/`](../../lab/banco/reti-luoghi/README.md).
 
 ## Che cosa non c'è ancora
 

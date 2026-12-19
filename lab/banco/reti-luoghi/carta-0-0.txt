@@ -1,0 +1,19 @@
+reti-citta, seme 1337: tipi di rete net.maestra (wards), net.via (grid); migrazioni nessuna
+169 luoghi attorno a 0,0 in 13666 ms (il più lento 3866 ms); guasti 0
+      -6 -5 -4 -3 -2 -1  0  1  2  3  4  5  6
+  -6  .1 .1 .2 .2 C4 _4 _2 _1 p0 .0 .0 .0 .0 
+  -5  .0 .0 .1 .2 C4 C4 C4 _4 _3 .2 .1 .1 .0 
+  -4  .0 .0 .1 .2 C4 C4 C4 C4 _4 _4 _4 .3 .1 
+  -3  .1 .1 .2 .3 C4 C4 C4 _4 _4 _4 _4 .2 .1 
+  -2  .2 C4 C4 C4 q4 C4 C4 q4 _4 _4 _4 C3 .2 
+  -1  .1 _4 C4 C4 q4 H4 .3 _3 _3 C3 p3 C3 .3 
+   0  .2 C4 C4 C4 C4 q4 .2 _3 p3 C3 q4 q4 .2 
+   1  .2 C4 C4 C4 _4 _4 .1 _2 C2 p2 p3 _3 .1 
+   2  .1 _4 _4 _4 C4 C4 .1 C2 C2 q2 C3 _3 .1 
+   3  .1 .2 .2 .1 .1 .1 .0 .1 .1 .1 .2 .2 .0 
+   4  .2 .2 .1 .0 .0 .0 .0 .0 .0 .0 .2 .1 .0 
+   5  .1 .2 .1 .0 .0 .0 .0 .0 .0 .1 .2 .0 .0 
+   6  .0 .1 .2 .1 .1 .1 .1 .1 .1 .2 .1 .0 .0 
+B blocco del distretto · C complesso di un lotto · q piazza · p parco · H case in città · h case fuori · _ luogo di città senza edifici · . il resto; la cifra: i lati con una via
+caselle di sede 20195, di ponte 1796; bordi tenuti 3455, che non continuano 0; tratte 72 su 98, percorse intere 9, ferme 0
+lotti 1, complessi di un lotto 35, blocchi del distretto 0, piazze 7, parchi 5; luoghi abitati in città 36, senza una via 0

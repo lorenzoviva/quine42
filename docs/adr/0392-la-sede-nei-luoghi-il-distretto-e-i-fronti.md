@@ -44,8 +44,10 @@ luogo a freddo vuole da 200 a 380 bozze del generatore, 3-8 secondi): non può p
    i due luoghi di un confine hanno la stessa quota per costruzione. La terra accanto piega verso la sede come attorno a un lotto (due
    livelli a casella); i lotti si adattano alle sedi, non il contrario. Col rilievo vero i dirupi restano e ciò che separa è un fianco.
    Ai client sottili le quote arrivano col luogo (`ChunkView.pins`, lette senza fidarsi con `readPins`).
-4. **I ponti bassi.** Dove il profilo chiede un ponte (l'acqua della bozza, i fiumi dell'idrografia posati) le caselle delle fasce che
-   si camminano sono il **terreno ponte** del mondo, mai sotto il pelo dell'acqua che passano; il kernel fa prima i fogli dell'idrografia
+4. **I ponti bassi.** Dove il profilo chiede un ponte (l'acqua della bozza, i fiumi dell'idrografia posati), e dove una fascia che si
+   cammina passa sopra l'acqua della bozza (un fiume che corre lungo il confine, dentro la fascia: senza, l'asfalto lo copriva e il fiume
+   spariva per un luogo; trovato nella prova nel browser), le caselle delle fasce che si camminano sono il **terreno ponte** del mondo, mai
+   sotto il pelo dell'acqua che passano; il kernel fa prima i fogli dell'idrografia
    da cui un luogo si posa (`hydroReady`), così il suolo che le reti leggono ha già i suoi fiumi. Finché le opere non sono forme (C12) una
    tratta che chiederebbe un **viadotto o una galleria non c'è** (il ripiego «solo terra e ponti bassi» dello studio): mai una diga di
    terra alta dieci livelli.

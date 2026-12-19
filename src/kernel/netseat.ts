@@ -401,7 +401,8 @@ const openGround = (t: TerrainDef | undefined): boolean => !!t && t.solid === fa
 /**
  * The seat of a place on its grid (`SeatGround`): `draft` the codes of the place row by row (its waters laid). A strip one walks is
  * written with the terrain its kind of net says (a code of the palette that is ground one walks outdoors), else with the world's own for
- * the strip; on a bridge with the deck of the world's bridges, whatever the strip; a verge keeps the ground it finds where one walks it.
+ * the strip; on a bridge with the deck of the world's bridges, whatever the strip, and so over the water of the draft (a river along the
+ * border, inside the strip: a deck over it, never asphalt); a verge keeps the ground it finds where one walks it.
  * The water of a canal is written where the draft has none. Never on the void. Undefined where no seat of the ground holds a tile.
  */
 export function seatGround(seat: PlaceSeat, draft: string, palette: Readonly<Record<string, TerrainDef>>, own: SeatCodes): SeatGround | undefined {
@@ -423,7 +424,9 @@ export function seatGround(seat: PlaceSeat, draft: string, palette: Readonly<Rec
       out.closed.add(i);
       if (here?.layer !== 'liquid') code = said && palette[said]?.layer === 'liquid' ? said : own.water;
     } else if (!traits.walk) out.closed.add(i);
-    else if (WORKS[layer.work[i]] === 'bridge') {
+    // A low bridge where the profile crosses a water, and wherever a strip one walks lies over the water of the draft (a river that runs
+    // along the border, inside the strip): the street passes over it on a deck, never paving it over.
+    else if (WORKS[layer.work[i]] === 'bridge' || here?.layer === 'liquid') {
       out.bridges.push(i);
       code = own.bridge;
     } else if (said && openGround(palette[said])) code = said;

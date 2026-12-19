@@ -8,6 +8,7 @@ import type { Chunk, Kernel } from '../src/kernel/kernel';
 import { LEVEL } from '../src/kernel/relief';
 import { STEP } from '../src/kernel/network';
 import { placeBiome } from '../src/kernel/distributions';
+import { defaultCodes } from '../src/kernel/stamps';
 import { placeSeat, type PlaceSeat } from '../src/kernel/netseat';
 import { SignedNets, readPlanNets } from '../src/kernel/netsign';
 import { STRIPS, STRIP_TRAITS, type NetSpan, type WorldNets } from '../src/kernel/worldnet';
@@ -121,7 +122,8 @@ export function signedSeat(k: Kernel, cx: number, cy: number): PlaceSeat | undef
 /**
  * The tiles of the seats on the borders between the planned places given that do not go on beyond their border (criterion 2): a tile a
  * seat holds on the last row or column of a place faces a tile a seat holds in the place beside it; outside the squares of the nodes the
- * same terrain at the same level, in them within a step. How many tiles of border are held, and the first that break.
+ * same terrain at the same level (but a bridge, which begins where the water under the street does: on one side of a border), in them
+ * within a step. How many tiles of border are held, and the first that break.
  */
 export function seamBreaks(k: Kernel, places: ReadonlyArray<readonly [number, number]>): { held: number; breaks: string[] } {
   const S = k.config.chunkSize;
@@ -129,6 +131,7 @@ export function seamBreaks(k: Kernel, places: ReadonlyArray<readonly [number, nu
   const breaks: string[] = [];
   let held = 0;
   const level = (x: number, y: number) => Math.round(k.groundAt(x + 0.5, y + 0.5) / LEVEL);
+  const deck = defaultCodes(k.palette, k.palette.p ? 'p' : 'g').bridge;
   for (const [cx, cy] of places)
     for (const [dx, dy] of [[1, 0], [0, 1]] as const) {
       if (!at.has(`${cx + dx},${cy + dy}`)) continue;
@@ -145,7 +148,7 @@ export function seamBreaks(k: Kernel, places: ReadonlyArray<readonly [number, nu
         let bad: string | undefined;
         if (ha !== hb) bad = curve ? undefined : 'la sede finisce sul bordo';
         else if (Math.abs(level(ax, ay) - level(bx, by)) > (node ? STEP : 0)) bad = `quote ${level(ax, ay)} e ${level(bx, by)}`;
-        else if (!node && a.tiles[i] !== b.tiles[j]) bad = `terreni ${a.tiles[i]} e ${b.tiles[j]}`;
+        else if (!node && a.tiles[i] !== b.tiles[j] && a.tiles[i] !== deck && b.tiles[j] !== deck) bad = `terreni ${a.tiles[i]} e ${b.tiles[j]}`;
         if (bad && breaks.length < 8) breaks.push(`${cx},${cy} → ${cx + dx},${cy + dy} casella ${t}: ${bad}`);
       }
     }

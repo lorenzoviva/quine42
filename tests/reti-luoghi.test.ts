@@ -170,10 +170,11 @@ describe('le sedi delle reti nei luoghi (T730)', () => {
       const g = signedSeat(k, cx, cy)?.layers.ground;
       for (const i of ch.seat?.bridges ?? []) {
         bridges++;
-        // A bridge is its deck: walked, never water, never under the water it crosses.
+        // A bridge is its deck: walked, never water, never under the water it crosses; where the profile crosses a water, or over the water
+        // of the draft (a river that runs inside the strip of a street: never paved over).
         expect(ch.tiles[i]).toBe(bridge);
         expect(k.palette[ch.tiles[i]].solid).toBe(false);
-        expect(WORKS[g!.work[i]]).toBe('bridge');
+        expect(WORKS[g!.work[i]] === 'bridge' || k.palette[ch.draft[i]]?.layer === 'liquid', `${cx},${cy} casella ${i}`).toBe(true);
         const x = cx * S + (i % S), y = cy * S + Math.floor(i / S);
         const water = k.hydroInfoAt(x, y);
         if (water && water.kind !== 'dry') {
