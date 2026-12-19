@@ -570,18 +570,24 @@ export function completeUseRules(rules: readonly InteriorRule[], catalogue: read
   return ahead.length && generic >= 0 ? [...own.slice(0, generic), ...ahead, ...own.slice(generic)] : own;
 }
 
-/** The rules of a function with what it must have (T711), each a new rule only where something was added. */
+/**
+ * The rules of a function with what it must have (T711), each a new rule only where something was added. A part of a model (`part-*`) a rule
+ * names is no thing for a room (T727: the Scenografo of the run 4 put the lids of a test cupboard in every bathroom of neapolis's block): it
+ * goes where the rule names something else. The piece of a function the plan gives since T727 (the bath, the booth, the vending machine,
+ * `FurnitureKind.used`) comes first: in a room of one bay one piece stands, and it is that one; the table and the chair after the rule's own.
+ */
 function completed(rules: readonly InteriorRule[], catalogue: readonly CataloguedPiece[], name: ReadonlyMap<string, string>): InteriorRule[] {
   return rules.map((rule) => {
     const essential = rule.use && rule.room !== 'cellar' ? ESSENTIAL_FURNITURE[rule.use] ?? [] : [];
-    let furniture = rule.furniture;
+    const things = rule.furniture.filter((id) => !id.startsWith('part-'));
+    let furniture = things.length && things.length < rule.furniture.length ? things : rule.furniture;
     let count = rule.count;
     for (const key of essential) {
       const kind = furnitureKind(key);
       if (!kind || furniture.length >= INTERIOR_LIMITS.furniture || furniture.some((id) => isKind(kind, { id, name: name.get(id) ?? id }))) continue;
       const piece = catalogue.find((p) => isKind(kind, p));
       if (!piece) continue;
-      furniture = [...furniture, piece.id];
+      furniture = kind.used ? [piece.id, ...furniture] : [...furniture, piece.id];
       count = Math.min(INTERIOR_LIMITS.count, count + 1);
     }
     return furniture === rule.furniture ? rule : { ...rule, furniture, count };

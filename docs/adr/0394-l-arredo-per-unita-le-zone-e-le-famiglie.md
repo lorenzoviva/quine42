@@ -41,8 +41,9 @@ del direttore per «una funzione usata senza mobili».
 6. **Le regole del kernel per le funzioni nuove** (`complexSeedInterior`): il bagno coi pezzi da bagno (`BATH_WORDS`), i camerini
    (`FITTING_WORDS`), i distributori (`VENDING_WORDS`), le zone coi loro pezzi (la cassa col registratore e il banco, l'angolo cottura col
    fornello e la credenza, lo sgabuzzino con l'armadio o lo scaffale), il divano per primo nel salone (un salone di un vano tiene un mobile
-   solo). `ESSENTIAL_FURNITURE` vale anche per bagno, camerini e distributori: la regola del kernel passa davanti a «ogni stanza» dello
-   Scenografo. Senza quei pezzi nella libreria il bagno resta com'era, e la chiave della forma non cambia.
+   solo). `ESSENTIAL_FURNITURE` vale anche per bagno, camerini e distributori (e il divano del salone): la regola del kernel passa davanti a «ogni
+   stanza» dello Scenografo, e nelle sue regole di quelle funzioni il mobile della libreria viene **per primo** (in una stanza di un vano ne
+   sta uno); le parti di un modello (`part-*`) che una sua regola nomina non si posano (la run 4 aveva le ante di prova nei bagni). Senza quei pezzi nella libreria il bagno resta com'era, e la chiave della forma non cambia.
 7. **Il genere «una funzione usata senza mobili»** (T711 esteso, non duplicato): i tipi `bath`, `sofa`, `fitting`, `vending` di
    `FURNITURE_KINDS` sono chiesti dal direttore della libreria (genere `furniture`) solo dove i tipi di unità dei complessi del mondo usano
    quella funzione (`FurnitureKind.used`, `usedFunctions` dalle lettere e dalle zone dei tipi di unità).
@@ -62,8 +63,9 @@ del direttore per «una funzione usata senza mobili».
 
 - Su una libreria con una vasca, un divano, un camerino e un registratore, i complessi di `neapolis` hanno la vasca nei bagni, il divano
   nei saloni, il camerino nei camerini, il registratore nella cassa delle botteghe (`tests/arredo-unita.test.ts`).
-- Un bagno di un vano con due porte resta spesso senza mobile: la guardia tiene libere le porte e un quarto del vano (ADR-0391). Sono le
-  zone, non i tasselli, la via per ciò che è più piccolo.
+- Le porte della planimetria tengono libero quanto la lettura dei voxel di ADR-0358 (il muro, la casella davanti e un corpo, 20 voxel dal
+  confine dei vani): in una stanza di un vano sta un mobile di una casella, non una credenza. Nella copia di `neapolis` arricchita offline il
+  blocco ha la vasca in 19 bagni su 21 e il divano in 5 saloni su 12 (i saloni sono spesso la stanza della porta di casa).
 - Le persone di un'abitazione al piano di sopra aspettano nell'androne: salire ai piani è un passo a parte (le vie a caselle attraverso le
   scale dei complessi).
 - Lo Scenografo non conosce ancora `unit` e `zone` nel suo schema: le sue regole valgono come prima, le zone le arreda il kernel.

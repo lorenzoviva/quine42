@@ -80,9 +80,10 @@ export const FURNITURE_KINDS: readonly FurnitureKind[] = [
  */
 export const ESSENTIAL_FURNITURE: Readonly<Partial<Record<RoomUse, readonly string[]>>> = {
   kitchen: ['table', 'chair'],
-  living: ['table', 'chair'],
+  living: ['table', 'chair', 'sofa'],
   'dining-hall': ['table', 'chair'],
-  // The functions the plan gives since T727, which no Scenografo named before: the kernel's rule for them before a rule of «every room».
+  // The functions the plan gives since T727, which no Scenografo named before: the kernel's rule for them before a rule of «every room»;
+  // the sofa of a living room (T727, a kind `used`: first in the rule, a living room of one bay holds one piece).
   bathroom: ['bath'],
   fitting: ['fitting'],
   vending: ['vending'],

@@ -163,6 +163,10 @@ describe('l’arredo per unità, le zone e le famiglie nelle abitazioni (T727)',
     const rules: InteriorRule[] = [{ use: 'bedroom', furniture: ['letto'], count: 2 }, { room: 'room', furniture: ['credenza', 'letto'], count: 2 }];
     const done = completeUseRules(rules, lib, spec.rules);
     expect(done.findIndex((r) => r.use === 'bathroom')).toBeLessThan(done.findIndex((r) => r.room === 'room' && !r.use));
+    // A rule of the Scenografo with a part of a model in the bathroom (the run 4's block of neapolis): the part goes, the bath comes first.
+    const [bath, living] = completeUseRules([{ use: 'bathroom', furniture: ['part-leaf', 'credenza'], count: 1 }, { use: 'living', furniture: ['credenza'], count: 3 }], lib);
+    expect(bath).toEqual({ use: 'bathroom', furniture: ['vasca', 'credenza'], count: 2 });
+    expect(living.furniture[0]).toBe('divano');
   });
 
   it('il direttore della libreria chiede i mobili di una funzione usata senza mobili', () => {
