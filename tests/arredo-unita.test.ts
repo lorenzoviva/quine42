@@ -197,7 +197,8 @@ describe('l’arredo per unità, le zone e le famiglie nelle abitazioni (T727)',
     const files: Record<string, string> = { ...bundledFiles };
     const index = JSON.parse(files['models/index.json']);
     for (const [id, name] of [['vasca', 'Vasca da bagno'], ['divano', 'Divano'], ['camerino', 'Camerino con la tenda'], ['registratore', 'Registratore di cassa']]) {
-      files[`models/${id}.xml`] = files['models/credenza.xml'];
+      // A basin and a booth are a tile (a barrel's size); a sofa and a till as a cupboard.
+      files[`models/${id}.xml`] = id === 'vasca' || id === 'camerino' ? files['models/barile.xml'] : files['models/credenza.xml'];
       index[id] = { ...index.credenza, name, author: 'test' };
     }
     files['models/index.json'] = JSON.stringify(index);

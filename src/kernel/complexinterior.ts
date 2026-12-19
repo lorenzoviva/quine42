@@ -155,7 +155,7 @@ const DOOR_HALF = 11;
  * How deep a door of a plan keeps each bay it joins, in voxels from the line between them: the wall's layers in the bay, the tile in front
  * of the door and a body beyond it (what a body standing in that tile touches), as the reading of the voxels kept (`keepDoors`, T681).
  */
-const DOOR_DEEP = BAY / 2 + 6;
+const DOOR_DEEP = BAY / 2 + 4;
 
 /**
  * The complex furnished as its interior says (`FormRequest.interior`), building by building with the functions of its rooms; undefined when
