@@ -2207,7 +2207,9 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
     ms.under = performance.now() - ta;
     // The voxels, the props, the two passes, the stretch and the proof of the seed; `only` the bays whose props may wear a model (T595). In steps
     // (T656): the facades, the roofs and the proof each in a turn of the world's own, which a block of steampunk held 5 to 14 s in one go.
-    const dressed = function* (only?: (bay: number) => boolean): Steps<{ result: ComplexResult; score: number }> {
+    // `doors`: whether `only` holds for the leaves of the doors too (T725): only where the seed lost a way, never for an open bay a person
+    // does not reach (a cart in a yard took away the leaves of the rooms beside it).
+    const dressed = function* (only?: (bay: number) => boolean, doors = true): Steps<{ result: ComplexResult; score: number }> {
       let ta = performance.now();
       const ms2 = { ...ms };
       let facades: FacadeRun = { facades: 0, cells: 0, sheet: { X: 0, Y: 0, Z: 0 }, ms: 0, windows: 0, balconies: 0, failed: 0, ornaments: { clocks: 0, gears: 0, pipes: 0 } };
@@ -2263,7 +2265,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
             return undefined;
           }
         };
-        openings = dressOpenings({ X: voxels.grid.X, Y: voxels.grid.Y, Z: voxels.grid.Z, cells: voxels.grid.cells, code: near }, fab, plan, buildings, o.openings, s, only);
+        openings = dressOpenings({ X: voxels.grid.X, Y: voxels.grid.Y, Z: voxels.grid.Z, cells: voxels.grid.cells, code: near }, fab, plan, buildings, o.openings, s, doors ? only : undefined);
       }
       const coherence = o.measure ? facadeCoherence(voxels.grid, voxels.colours.palette, massing.X, massing.Y, buildings, { from: o.measure === 'above' ? 1 : 0, core: (x, y, z) => CORE_ROLES.has(massing.letter(x, y, z)) }) : undefined;
       const palette = voxels.colours.palette;
@@ -2348,9 +2350,13 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
           const x = bay % X, y = Math.floor(bay / X) % Y;
           return !lost.some(([lx, ly]) => Math.abs(lx - x) <= 1 && Math.abs(ly - y) <= 1);
         };
-        for (const only of done.score > 0 ? [far, () => false] : [far]) {
+        // The props near what was lost first (where there are), then the leaves of the doors with them (T725: seen in the browser, a complex
+        // over its underground lost a way and the leaves of a dozen doors went with the props that closed it), then everything.
+        const near = (only: (bay: number) => boolean, doors: boolean): [(bay: number) => boolean, boolean] => [only, doors];
+        const tries = done.score > 0 ? [...(done.result.info.props?.dressed ? [near(far, false)] : []), near(far, true), near(() => false, true)] : [near(far, false)];
+        for (const [only, doors] of tries) {
           pause(yield);
-          const again = yield* dressed(only);
+          const again = yield* dressed(only, doors);
           if (better(again, done)) done = again;
           if (done.score === 0 && !openOf(done)) break;
         }

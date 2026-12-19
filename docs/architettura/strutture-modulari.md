@@ -296,10 +296,11 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
     la prova del complesso le cammina, e una via persa toglie le ante vicine come i props (`only`). Le forme portano il pool
     (`ComplexRequest.openings`, nella chiave e nell'impronta), la forma dice ogni porta (`PlanInfo.doors[].opening`) e le quante
     (`ComplexInfo.openings`). `COMPLEX_VERSION` 14.
-  - **L'arredo e le ante** (`furnishComplexSteps`): l'arredo si pianifica senza le ante (`liftLeaves`, che erano un muro a cui appoggiare i
-    mobili), le ante tornano dove nessun mobile le occupa (`putLeavesBack`, altrimenti `fit`), e il corpo cammina il complesso arredato
-    (`keepStanding`): un vano di stanza dove stava e non sta più perde le ante vicine, poi i suoi mobili (la guardia per ritaglio non lo
-    vedeva: uno scaffale chiudeva un vano di una bottega di `neapolis`).
+  - **L'arredo e le ante** (`furnishComplexSteps`): l'arredo si pianifica senza le ante (`liftLeaves`: le stanze e le porte come prima,
+    nessuna anta fa da muro), con le loro colonne libere dai mobili (`RoomsOf.leaf`) e la guardia che cammina il ritaglio con le ante (un
+    mobile che con un'anta chiude una via non entra); poi le ante tornano (`putLeavesBack`) e il corpo cammina il complesso arredato
+    (`keepStanding`): un vano di stanza dove stava e non sta più perde i suoi mobili, poi le ante sue e accanto (la guardia per ritaglio
+    non vedeva tutto: uno scaffale chiudeva un vano di una bottega di `neapolis`).
   - **La muratura e le finestre** (`dressFacades` con la planimetria): nessuna finestra su un box o un ripostiglio (`BLIND_USES`), la
     finestrella del bagno alta sul suo asse, la vetrina a terra di una bottega o di una sala (`SHOP_WINDOW_USES`, l'arco largo nelle
     ambientazioni medievali); attorno alle porte sull'aperto la cornice del portone, la vetrina ai lati della porta di una bottega, il

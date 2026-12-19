@@ -145,9 +145,10 @@ export const furnitureOf = (rules: readonly InteriorRule[]): string[] => [...new
  * 4 (T681): every door kept with the tile in front of it (`keepDoors`), the pieces stand elsewhere; 5 (T682): a complex's corridors on the
  * storeys without rooms are furnished by function, a floor of more functions is as many rooms, a room's count grows with it (`USE_ROUND`);
  * 6 (T683): the cellar as large as the house (`widenCellar`), its count grows with it (`CELLAR_ROUND`), one of each piece first, and the
- * kernel's cellar rule after the Scenografo's (`cellarSeedRule`); a complex's cellars are furnished too.
+ * kernel's cellar rule after the Scenografo's (`cellarSeedRule`); a complex's cellars are furnished too; 7 (T725): the columns of the leaves
+ * of a complex's doors kept (`RoomsOf.leaf`).
  */
-export const FURNISHING = 6;
+export const FURNISHING = 7;
 
 /** What an interior is for the key of its form (`interiorKey`): the rules, the base, each piece by the key of its program, the furnishing's number. */
 export function interiorText(i: InteriorData): string {
@@ -195,6 +196,11 @@ export interface RoomsOf {
    * of the places where one stands is kept (`BAY_KEEP`).
    */
   bayOf?: (x: number, y: number) => number;
+  /**
+   * Whether a column at a storey's floor (`z`) is where a leaf of a door stands open (T725, openings.ts; the complex's furnishing plans with
+   * the leaves lifted): kept, so no piece stands on it.
+   */
+  leaf?: (x: number, y: number, z: number) => boolean;
 }
 
 /**
@@ -583,6 +589,16 @@ export function* furnishWithRulesSteps(plan: InteriorPlan, rules: readonly Inter
   const voxels = new Set<number>();
   let placed = 0;
   const r = Math.ceil(BODY_R * vpt);
+  // The columns of the leaves of a complex's doors (T725): kept, no piece stands on one.
+  if (of.leaf)
+    for (const p of plan.storeys) {
+      if (p.cellar) continue;
+      for (let i = 0; i < XY; i++)
+        if (of.leaf(i % X, Math.floor(i / X), p.z)) {
+          p.kept[i] = 1;
+          p.free[i] = 0;
+        }
+    }
   const rng = new Rng(hashStr(`interior|${seed}`));
   const solidAt = (i: number) => cells[i] !== 0 || open[i] !== 0;
   const step = stepOf(vpt);

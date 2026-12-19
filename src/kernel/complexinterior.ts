@@ -16,7 +16,7 @@ import type { RoomUse } from './brickfabric';
 import { complexStoreyAt, furnishingRooms, roomUseAt, type ComplexInfo } from './complex';
 import { furnishable, furnishWithRulesSteps, interiorPieces, INTERIOR_LIMITS, nearestLetter, type InteriorData, type InteriorRule, type InteriorSpec, type RoomsOf } from './furnish';
 import { BED_WORDS, CHAIR_WORDS, CUPBOARD_WORDS, ESSENTIAL_FURNITURE, furnitureKind, isKind, SOFA_WORDS, STOVE_WORDS, TABLE_WORDS, WARDROBE_WORDS } from './furniture';
-import { interiorPlan, type Furnished } from './interior';
+import { InteriorGuard, interiorPlan, type Furnished } from './interior';
 import { drain, type Steps } from './steps';
 import { walkIn } from './forms';
 
@@ -97,6 +97,12 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
     // The leaves of the doors standing open (T725): lifted for the furnishing, which plans on the complex as it was before them (a leaf is
     // solid, and a piece leaned on it as on a wall: in a room of one bay two pieces and a leaf closed it to the body); put back after it.
     const lifted = liftLeaves(built.grid, info);
+    // Their columns, storey by storey: no piece stands there (`RoomsOf.leaf`).
+    const leafAt = new Set<string>();
+    for (const d of info.plan?.doors ?? []) {
+      const b = d.opening?.box, bz = d.opening?.into?.[2];
+      if (b && bz !== undefined) for (let y = b[1]; y <= b[3]; y++) for (let x = b[0]; x <= b[2]; x++) leafAt.add(`${x},${y},${bz}`);
+    }
     // The rooms of the record and the corridors of the storeys without one (T682): what is furnished, and by which function.
     const furnished = furnishingRooms(info);
     const g0 = lifted.grid;
@@ -142,7 +148,7 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
       for (const r of info.record.bays) if (r.building === k) own.add(`${r.at[0]},${r.at[1]}`);
       // The rooms of the building a rule may take, by their bays: the crop must reach them (T646).
       const rooms = furnished.filter((r) => r.building === k && r.use && (any || wanted.has(r.use)));
-      let best: { plan: ReturnType<typeof interiorPlan>; x0: number; y0: number; x1: number; y1: number; of: RoomsOf; reached: number } | undefined;
+      let best: { plan: ReturnType<typeof interiorPlan>; x0: number; y0: number; x1: number; y1: number; of: RoomsOf; reached: number; leaves?: VoxelGrid } | undefined;
       for (const m of CROP_MARGINS) {
         const cx0 = Math.max(0, (b.box[0] - m) * BAY), cy0 = Math.max(0, (b.box[1] - m) * BAY);
         const cx1 = Math.min(g0.X, (b.box[2] + 1 + m) * BAY), cy1 = Math.min(g0.Y, (b.box[3] + 1 + m) * BAY);
@@ -151,10 +157,13 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
         // the building's own, the layer under the street of its bays, with the earth under it solid; the rest of the underground on the crop is
         // the earth of the place (the sewers and the metro have their stairs elsewhere: the world's cellar rule would not hold there).
         if (base) underOf(part, base, over.has(k) ? (x, y) => own.has(`${Math.floor((x + cx0) / BAY)},${Math.floor((y + cy0) / BAY)}`) : () => false, solid);
+        // The crop with its leaves (T725), what the guard walks: a piece that closes a way with a leaf is refused.
+        const withLeaves = lifted.leaves.length ? crop(built.grid, cx0, cy0, cx1, cy1) : undefined;
+        if (withLeaves && base) underOf(withLeaves, base, over.has(k) ? (x, y) => own.has(`${Math.floor((x + cx0) / BAY)},${Math.floor((y + cy0) / BAY)}`) : () => false, solid);
         const plan = interiorPlan({ grid: part, palette: built.palette, vpt, base, actions: [], seed: i.seed });
         yield;
         if (!furnishable(plan)) continue;
-        const of: RoomsOf = { useOf: (x, y, z) => useAt(x + cx0, y + cy0, z), storeyOf: storeyAt, keep: (x, y) => own.has(`${Math.floor((x + cx0) / BAY)},${Math.floor((y + cy0) / BAY)}`), bayOf: (x, y) => Math.floor((x + cx0) / BAY) + 4096 * Math.floor((y + cy0) / BAY) };
+        const of: RoomsOf = { useOf: (x, y, z) => useAt(x + cx0, y + cy0, z), storeyOf: storeyAt, keep: (x, y) => own.has(`${Math.floor((x + cx0) / BAY)},${Math.floor((y + cy0) / BAY)}`), bayOf: (x, y) => Math.floor((x + cx0) / BAY) + 4096 * Math.floor((y + cy0) / BAY), ...(leafAt.size ? { leaf: (x: number, y: number, z: number) => leafAt.has(`${x + cx0},${y + cy0},${storeyAt(z)}`) } : {}) };
         // The bays the walk reaches, storey by storey; a room is reached when one of its bays is.
         const bays = new Set<string>();
         const W = cx1 - cx0;
@@ -164,7 +173,7 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
           for (const c of p.centres) bays.add(`${Math.floor(((c % W) + cx0) / BAY)},${Math.floor((Math.floor(c / W) + cy0) / BAY)},${bz}`);
         }
         const reached = rooms.filter((r) => r.bays.some(([x, y, z]) => bays.has(`${x},${y},${z}`))).length;
-        if (!best || reached > best.reached) best = { plan, x0: cx0, y0: cy0, x1: cx1, y1: cy1, of, reached };
+        if (!best || reached > best.reached) best = { plan, x0: cx0, y0: cy0, x1: cx1, y1: cy1, of, reached, ...(withLeaves ? { leaves: withLeaves } : {}) };
         // A building whose way in passes farther than the bay around it (the tower's stairs, reached across its lot) is walked on a wider crop.
         if (reached >= rooms.length || (cx0 === 0 && cy0 === 0 && cx1 === g0.X && cy1 === g0.Y)) break;
       }
@@ -172,7 +181,9 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
       const { plan, x0, y0, x1, y1, of } = best;
       // The rooms over the ground first, as before (T682); then the cellar (T683), on its own (the caps of a building, `FURNISH_CAPS`, are
       // taken by the rooms above in a building of many), on the building as furnished, with the cellar's rules only.
-      let f = yield* furnishWithRulesSteps(plan, above, pieces, hash32(i.seed, k, 5921), undefined, i.stratum, of);
+      // The plan is the building's without the leaves (its rooms and its doors as before them); the guard walks it with them.
+      const guard = best.leaves ? new InteriorGuard({ ...plan, walked: { ...plan.walked, g: { ...plan.walked.g, cells: best.leaves.cells } } }) : undefined;
+      let f = yield* furnishWithRulesSteps(plan, above, pieces, hash32(i.seed, k, 5921), guard, i.stratum, of);
       yield;
       if (cellars.has(k) && below.length) {
         const down = f.pieces ? interiorPlan({ grid: f.grid, palette: f.palette, vpt, base, actions: [], seed: i.seed }) : plan;
@@ -298,10 +309,10 @@ function putLeavesBack(lifted: Lifted, cells: Uint8Array, voxels: ReadonlySet<nu
 }
 
 /**
- * What a furnished complex gives back where the body stood in a bay of a room on the complex as woven and no longer does (T725): first the
- * leaves of the doors of that bay and of the bays beside it (put back over the pieces, a leaf and a piece could close a room between them:
- * the door stays a bare opening), then, if it is still closed, its pieces (their voxels back to `restore`, the woven grid without the leaves,
- * out of `voxels` and `items`); walked again after each round, `KEEP_ROUNDS` at most.
+ * What a furnished complex gives back where the body stood in a bay of a room on the complex as woven and no longer does (T725): first its
+ * pieces (their voxels back to `restore`, the woven grid without the leaves, out of `voxels` and `items`), then, if it is still closed, the
+ * leaves of the doors of that bay, then of the bays beside it (a leaf and a piece could close a room between them: the door stays a bare
+ * opening), then the pieces again; walked again after each round, `KEEP_ROUNDS` at most.
  */
 function* keepStanding(info: ComplexInfo, bare: VoxelGrid, barePalette: Record<string, PaletteEntry>, g: VoxelGrid, palette: Record<string, PaletteEntry>, voxels: Set<number>, items: NonNullable<Furnished['items']>, vpt: number, base: number, restore: Uint8Array, lifted: Lifted): Steps<void> {
   const rooms = new Set<string>();
@@ -313,21 +324,27 @@ function* keepStanding(info: ComplexInfo, bare: VoxelGrid, barePalette: Record<s
     const now = standing(g, palette, vpt, base, info.storey);
     const closed = new Set([...rooms].filter((k) => (was.get(k) ?? 0) >= patch && (now.get(k) ?? 0) < patch));
     if (!closed.size) return;
-    // The leaves near a closed bay go first.
+    // Its pieces go first (where the furniture moved, a piece closed the way into a home the guard of its crop saw open), then the leaves of
+    // the closed bay, then those of the bays beside it, then the pieces again.
+    if (round % 3 === 0) {
+      dropPieces(closed);
+      continue;
+    }
+    const reach = round === 1 ? 0 : 1;
     const near = (b: readonly number[]) => [...closed].some((k) => {
       const [x, y, z] = k.split(',').map(Number);
-      return z === b[2] && Math.abs(x - b[0]) <= 1 && Math.abs(y - b[1]) <= 1;
+      return z === b[2] && Math.abs(x - b[0]) <= reach && Math.abs(y - b[1]) <= reach;
     });
-    let leaves = 0;
     for (const l of lifted.leaves) {
       const d = info.plan?.doors[l.door];
       if (!l.at.length || !d?.opening?.into || !(near(d.opening.into) || near(d.at))) continue;
       for (const i of l.at) if (!voxels.has(i)) g.cells[i] = 0;
       l.at.length = 0;
       leafOut(info, l.door);
-      leaves++;
     }
-    if (leaves) continue;
+  }
+  /** The pieces of the bays given taken away. */
+  function dropPieces(closed: ReadonlySet<string>): void {
     const XY = g.X * g.Y;
     const storeyOf = (z: number) => Math.floor((z - base) / info.storey);
     for (let n = items.length - 1; n >= 0; n--) {
@@ -348,7 +365,7 @@ function* keepStanding(info: ComplexInfo, bare: VoxelGrid, barePalette: Record<s
 }
 
 /** The rounds of `keepStanding`: a walk of the whole complex each. */
-const KEEP_ROUNDS = 3;
+const KEEP_ROUNDS = 5;
 
 /**
  * The furniture of each function of a room, when the Scenografo has not furnished a complex yet (T646): words of the pieces' ids and names
