@@ -82,6 +82,12 @@ sotto, col terrazzo della casa e la sua portafinestra) e i **balconi praticabili
   hanno un ultimo piano abbastanza largo da arretrare.
 - **I balconi** stanno sulle tipologie che li dicono (in `neapolis` la palazzina rosa, di tufo, la stecca…; lo steampunk l'albergo):
   camminati tutti nei lotti di prova (`tests/architetto-planimetria.test.ts`). I balconi disegnati della facciata restano sulle altre finestre.
+  Sui lotti di 12 semi coi pezzi del pool: 29 balconi in `neapolis` e 37 nello steampunk, tutti camminati; la portafinestra del pool c'è in
+  20 e in 14: dove l'anta piegata non sta accanto agli stipiti (`fit`, come per tante porte di casa e i portoni in C3) la porta resta il vano
+  nudo del set.
+- **Nel browser** (la preview, un lotto di `neapolis` posato dalla console, gli aiuti di `lab/catena/browser/attico.js`): il viandante esce
+  dalla stanza dell'attico sul terrazzo e dalla stessa stanza sul balcone, col passo del kernel (`stepWanderer`) sul cammino che la sua
+  collisione trova; le foto in `lab/catena/browser/foto-t728/`.
 - **Un universo** con un manifest del set che il seme non ha riscritto prende l'attico dal seme; uno che l'ha riscritto (un quartiere del
   Concilio) no, finché il suo master o la sua Genesi non lo dicono: l'attico è una premessa dell'autore.
 - **Sicurezza**: nessuna superficie nuova. I programmi dell'Architetto girano sul motore dentro i tetti del foglio (`SHEET_LIMITS`) e passano
