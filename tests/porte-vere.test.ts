@@ -366,6 +366,18 @@ describe('nel mondo: un complesso con le sue porte', () => {
     await k.interact();
     expect(spotsOf(k, sid)[index].open).toBe(true);
     expect(k.ecs.get(sid, 'form').doors).toBeUndefined();
+    // Somebody beside the wanderer (seen in the browser: another wanderer side by side) leaves E to the door; somebody between them and the
+    // door takes it (their menu, which names the door too).
+    const lateral = { x: -sp.ny, y: sp.nx };
+    const beside = person(k, { x: at.x + lateral.x * 0.65, y: at.y + lateral.y * 0.6501 }, sp.floor);
+    k.tick(DT);
+    expect(k.doorBefore(beside)?.key).toBe(sp.key);
+    k.ecs.destroy(beside);
+    const between = person(k, { x: at.x - sp.nx * side * 0.45, y: at.y - sp.ny * side * 0.45 }, sp.floor);
+    k.tick(DT);
+    expect(k.doorBefore(between)).toBeUndefined();
+    k.ecs.destroy(between);
+    k.tick(DT);
     // Somebody in the doorway: it does not shut on them, and the world says why.
     const said: string[] = [];
     k.bus.on('ui:message', (m: { text: string }) => said.push(m.text));
