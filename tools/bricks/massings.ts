@@ -665,11 +665,13 @@ function stationOf(setting: Setting, T: ToolTypology[]): ToolMassing {
  * the module keeps, the seed's and the Architect's: aurora never more than three storeys, small houses never stuck together, gardens around
  * them; neapolis up to the tower of ten storeys; the steampunk in between, two to four storeys, workshops apart by a lane or a yard.
  * aurora's buildings mostly of one or two storeys, rarely of three (T689, the author's of 6/12: the shares the kernel draws them from).
+ * The attics (T728, D7 B of T680): the top storey set back from the street with the home's terrace, on a third of the palazzi of neapolis
+ * and a quarter of the houses of the steampunk; none in aurora's borgo.
  */
 export const PREMISES: Record<Setting, MassingPremises> = {
   aurora: { storeys: { max: 3 }, footprint: { max: 12 }, touching: { max: 0 }, green: { min: 0.5 }, storeyShares: { 1: 0.45, 2: 0.5, 3: 0.05 } },
-  neapolis: { storeys: { max: 10 }, buildings: { min: 2 } },
-  steampunk: { storeys: { min: 2, max: 4 }, footprint: { max: 16 }, buildings: { min: 2 } },
+  neapolis: { storeys: { max: 10 }, buildings: { min: 2 }, attic: 0.35 },
+  steampunk: { storeys: { min: 2, max: 4 }, footprint: { max: 16 }, buildings: { min: 2 }, attic: 0.25 },
 };
 
 /**

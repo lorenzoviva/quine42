@@ -946,14 +946,16 @@ Entrano nel glossario col task che li crea. Quelli di T679 (§ 11) e di T680 (§
 
 - **Nel gioco e nel browser**: niente. Tutto ciò che è misurato qui è offline, nel laboratorio.
 - **I programmi scritti dall'IA**: i sei della prova sono scritti a mano. Che l'Architetto ne scriva di buoni, e a che costo, lo dice la
-  prova pagata di C6.
+  prova pagata di C6 (T728, ADR-0394: tre tipologie su tre al secondo tentativo, 0,55 $ su Opus 5.5; il primo tentativo non reggeva mai, e
+  il motivo del kernel è bastato).
 - **Il programma del piano oltre le abitazioni**: provato per dividere un piano in abitazioni. L'androne, il ballatoio, le botteghe sul
   fronte e i box restano nella prova quelli della regola di T680; come lettere di un programma non sono stati provati.
 - **Il livello pieno** (§ 3.7), coi muri e le porte scritti dal programma su un foglio a maglia doppia: non provato.
 - **Le zone e i mobili che mancano**: nessun arredo è stato posato sulle planimetrie dei programmi.
 - **Le aperture come modelli**: nessuna anta è stata posata in un vano; la prova nei due stati è solo descritta.
 - **Le porte vere**: niente. Che le persone aprano le porte tocca le loro vie, che oggi vanno solo sulla rete di un luogo.
-- **Le case intere, l'attico, i balconi**: non provati; i balconi praticabili chiedono un pavimento fuori dalla griglia dei vani.
+- **Le case intere, l'attico, i balconi**: non provati; i balconi praticabili chiedono un pavimento fuori dalla griglia dei vani (T728,
+  ADR-0394: l'attico come premessa delle masse applicata dal kernel dopo i piani, i balconi posati dopo l'onda e camminati dal collaudo).
 - **La sede in un luogo**: come in T679. La misura dei lotti usa la fascia come oggi l'orlo di un blocco (caselle ferme che diventano via):
   dice quanti lotti restano, non com'è il luogo.
 - **Il distretto**: nessun programma di distretto è stato scritto né eseguito; la densità della griglia è misurata coi programmi degli

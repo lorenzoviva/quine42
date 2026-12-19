@@ -170,6 +170,9 @@ export function premisesFor(mod: Pick<ComplexModule, 'premises'>, m: Pick<Massin
   // The shares of the storeys (T689): the massing's own, else the module's; a landmark only its own (as `storeySharesFor`).
   const shares = m.premises?.storeyShares ?? (m.landmark === true ? undefined : mod.premises?.storeyShares);
   if (shares) out.storeyShares = shares;
+  // The attics (T728): likewise.
+  const attic = m.premises?.attic ?? (m.landmark === true ? undefined : mod.premises?.attic);
+  if (attic !== undefined) out.attic = attic;
   return out;
 }
 
@@ -488,6 +491,7 @@ export const premisesText = (p: MassingPremises): string => {
   const shares = normalShares(p.storeyShares);
   const out = PREMISE_KEYS.flatMap((k) => (p[k] ? [`${PREMISE_WORDS[k]} ${boundText(p[k]!)}`] : []));
   if (shares) out.push(`gli edifici per piani: ${sharesText(shares)} (ogni edificio tira i suoi piani e il kernel abbassa i più alti: scrivili di quei piani o più alti)`);
+  if (typeof p.attic === 'number' && p.attic > 0) out.push(`l'attico su ${Math.round(p.attic * 100)} % degli edifici di due piani o più (il kernel arretra dalla strada l'ultimo piano e ne fa il terrazzo della casa: lascia a quel piano tre vani di stanza accanto al pianerottolo)`);
   return out.join('; ') || 'nessuna';
 };
 

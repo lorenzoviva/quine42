@@ -332,6 +332,30 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   - **A schermo**: `Kernel.doorsNow` e `leavesMesh` (una mesh di tutte le ante come stanno, sul corpo del complesso, rifatta quando una porta
     gira; `EntityView.leaves`).
   - I test: `tests/porte-vere.test.ts`, `tests/porte-molti.test.ts`, `tests/sicurezza/porte.test.ts` (V-059).
+- **L'Architetto e la planimetria, l'attico, i balconi praticabili** (ADR-0394, T728, C6 della catena; D7 B e C di T680).
+  - **La planimetria di una tipologia** (`src/kernel/agents/plans.ts`, compito `typology.plan`, l'Architetto): in `writeTypology`, dopo le
+    forme e la tavolozza, i programmi dei piani per nome (`ground`, `upper`, `top`) e, se serve, un tipo di unità suo (programma, lettere →
+    funzioni, `needs`, `bays`, `whole`) con un programma di piano che lo tiene (suo, o `like` un piano del modulo con le lettere delle case
+    date al tipo nuovo); `new` sui livelli che lo prendono. `readPlan`, `provePlanned` (`provePlan` del tipo nei pool della sua specie e sulle
+    forme di prova, del piano coi livelli, `planErrors` della tipologia), un ritorno col motivo; il piano nuovo in testa ai livelli e dietro i
+    programmi della tipologia più simile (`withFallbacks`); se non regge, la planimetria della più simile (`likeTypology`). La guida
+    `prompts/agents/sculptor/plan.md` (i due fogli, «il kernel conta, il programma dispone», dove sta un'unità per ciò che è, la voce che
+    corre); i modelli locali il campione (`samplePlan`). `growForQuarter` scrive `units`, `plans` e i programmi in `plans/`. La prova pagata:
+    `npx vite-node lab/scripts/catena-architetto-prova.ts -- [--offline] [--tetto 1] [--solo neapolis]` (in
+    [`lab/catena/architetto/`](../../lab/catena/architetto/README.md)).
+  - **L'attico** (`premises.attic`, la quota 0-1; `atticFor`; `setBackAttics` in `runMassing`, dopo i piani dell'universo): un edificio di due
+    piani o più tira dal seme se ha l'attico; le stanze dell'ultimo piano sul fronte della strada (o di un cortile, di un giardino) diventano
+    terrazzo `R`, dalle punte, finché ciò che resta ha parti di tre vani (`ATTIC`) accanto a un pianerottolo dal lato lontano dalle rampe; mai
+    la stanza davanti a un pianerottolo, accanto a una scala esterna, a un ponte o al torrino. I piani di un edificio non cambiano. Il
+    terrazzo ha la portafinestra (`terrace`) dalla prima stanza della casa che non è un bagno, un ripostiglio né i camerini. Il seme:
+    `neapolis` 0,35 (non la torre), lo steampunk 0,25.
+  - **I balconi praticabili** (`src/kernel/balconies.ts`): un solaio di una casella fuori dal muro (`BALCONY`), la ringhiera sui tre lati
+    liberi, la porta `terrace`. `balconyPlaces` dalla planimetria (i piani dei `balconies` della tipologia, una casa per piano, una stanza da
+    cui si esce, un muro sull'aria sopra la terra libera, la stessa colonna da un piano all'altro); `balconyClear` dopo i props e prima delle
+    facciate (niente della terra sale al solaio); `dressFacades(…, walkable)` lascia quel muro senza finestre; `layBalconies` dopo le facciate
+    (la porta del set, `doorVoxels`; il solaio a filo del pavimento, `floorHeight`; la ringhiera). Le porte nella planimetria della forma
+    (`PlanInfo.doors`, `PlanInfo.balconies`), le ante dal pool; il collaudo ci cammina (`ComplexProof.balconiesOut`, nel punteggio del seme).
+    `COMPLEX_VERSION` 16. I test: `tests/architetto-planimetria.test.ts`.
 - **I quartieri delle regioni e ciò che cresce** (ADR-0302, T595, M5): il **quartiere** è un dato del modulo (`quarters`, `QuarterSpec`: il
   nome, ciò che il mondo lo chiama, i pesi 0-1 delle masse e delle tipologie, le quote delle varianti dei vani; `quartersErrors` in
   `complexErrors`); scritto non cambia più. La prima volta che un luogo di una regione è un complesso (`askComplex`, ora asincrona) il

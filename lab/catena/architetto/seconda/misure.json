@@ -1,0 +1,125 @@
+{
+ "offline": false,
+ "cap": 0.5,
+ "spent": 0.0696,
+ "calls": [
+  {
+   "setting": "neapolis",
+   "task": "typology.plan",
+   "model": "claude-opus-5-5",
+   "prompt": 13215,
+   "cached": 10428,
+   "output": 1131,
+   "thoughts": 0,
+   "usd": 0.0358536,
+   "ms": 10188
+  },
+  {
+   "setting": "neapolis",
+   "task": "typology.plan",
+   "model": "claude-opus-5-5",
+   "prompt": 13574,
+   "cached": 10428,
+   "output": 954,
+   "thoughts": 0,
+   "usd": 0.0337496,
+   "ms": 8772
+  }
+ ],
+ "results": [
+  {
+   "setting": "neapolis",
+   "wish": {
+    "name": "palazzo con gli studi medici",
+    "use": "dwelling",
+    "massing": "lot",
+    "look": "un palazzo d’intonaco chiaro: a terra l’androne e i bassi, al primo piano gli studi dei medici con la sala d’attesa e l’ambulatorio, sopra le case"
+   },
+   "typology": {
+    "id": "palazzo-con-gli-studi-medici",
+    "name": "palazzo con gli studi medici",
+    "use": "dwelling",
+    "palette": {
+     "wall2": "b8948d",
+     "frame": "3a302a",
+     "shutter": "465a4c",
+     "roof2": "8c5642",
+     "terrace": "cbbfae",
+     "core": "b8948d",
+     "slab": "a89880",
+     "accent": "e8e4dc",
+     "sign": "7a2e22",
+     "wall": "c9a39c",
+     "trim": "e8e4dc",
+     "roof": "a0614a"
+    },
+    "window": "framed",
+    "pitch": 1,
+    "sill": 8,
+    "height": 14,
+    "width": 10,
+    "balconies": "all",
+    "courses": true,
+    "cornice": "cornice",
+    "plinth": "rusticated",
+    "ground": "dwelling",
+    "roof": "hipped",
+    "slope": 0.5,
+    "dormers": false,
+    "chimneys": 1,
+    "timber": false,
+    "texture": "smooth",
+    "signs": false,
+    "massings": [
+     "lot"
+    ],
+    "plan": {
+     "ground": "terra-palazzo",
+     "upper": [
+      "piano-ballatoio",
+      "piano-appartamenti"
+     ]
+    }
+   },
+   "units": [],
+   "plans": [],
+   "files": {},
+   "calls": 2,
+   "checks": [
+    {
+     "seed": 1,
+     "units": 13,
+     "typed": 0,
+     "check": {
+      "unreached": 0,
+      "twoDoors": 0,
+      "noDoor": 0,
+      "short": 0
+     }
+    },
+    {
+     "seed": 2,
+     "units": 6,
+     "typed": 0,
+     "check": {
+      "unreached": 0,
+      "twoDoors": 0,
+      "noDoor": 0,
+      "short": 0
+     }
+    },
+    {
+     "seed": 3,
+     "units": 7,
+     "typed": 0,
+     "check": {
+      "unreached": 0,
+      "twoDoors": 0,
+      "noDoor": 0,
+      "short": 0
+     }
+    }
+   ]
+  }
+ ]
+}

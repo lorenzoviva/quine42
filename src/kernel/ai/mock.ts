@@ -378,6 +378,9 @@ export class MockAiModels implements AiModels, DecisionModels {
       case 'typology.palette':
         // Its palette (T595): offline that of the same typology, which reads on its walls.
         return d.palette ?? {};
+      case 'typology.plan':
+        // The plan of its storeys (T728): offline the sample, a kind of unit like the module's and the storeys that hold it, which hold.
+        return d.sample ?? {};
       case 'set.brick':
         // A variant of a bay (T595): offline the bay as it is, which keeps its faces and is walked across.
         return { name: 'variante', note: 'un vano come gli altri', program: typeof d.example === 'string' ? d.example : '', props: Array.isArray(d.props) ? d.props : [] };

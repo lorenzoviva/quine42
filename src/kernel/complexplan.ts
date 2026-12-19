@@ -1682,7 +1682,9 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
           const j = g.step(i, d);
           if (j < 0 || g.building(j) !== b.index) continue;
           if (g.letter(j) === 'T') owner = 'common';
-          else if (owner === 'none' && unitOf[j] >= 0 && (units[unitOf[j]].kind === 'dwelling' || units[unitOf[j]].kind === 'lodging') && !door) door = { i: j, d: (d + 2) % 4 };
+          // The first room of a home beside it that is no bathroom, storeroom nor fitting room (T728: an attic's terrace was left roofed
+          // where its first neighbour was the bathroom and the bedroom beside it would have had the door).
+          else if (owner === 'none' && unitOf[j] >= 0 && (units[unitOf[j]].kind === 'dwelling' || units[unitOf[j]].kind === 'lodging') && !door && roomOf[j] >= 0 && !DEAD.has(rooms[roomOf[j]].use)) door = { i: j, d: (d + 2) % 4 };
         }
       if (owner === 'none' && door && roomOf[door.i] >= 0 && !DEAD.has(rooms[roomOf[door.i]].use)) {
         owner = unitOf[door.i];
