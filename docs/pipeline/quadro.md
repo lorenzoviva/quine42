@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 19/12/2026, epoca 1173 (claude). Crediti: vedi `stato`.
+Aggiornato il 19/12/2026, epoca 1174 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -16,11 +16,11 @@ Aggiornato il 19/12/2026, epoca 1173 (claude). Crediti: vedi `stato`.
 ## Pronti e priorità
 
 - **Taglia minima abitabile (`T700` → `T717`-`T722`):** chiusa (`T717`-`T722` e `T676d` integrati).
-- **Catena delle scale (`T696` + `D/fuori-griglia` A → `T723`-`T744`):** Tappa 1 (`T723`-`T727` integrati; `T728` C6 in corso), Tappa 2 (`T729` C7 integrato via `T757`, ADR-0390; `T730` C8 sospeso su limite **settimanale** di `fable`), Tappe 3-5 (`T734`-`T742`), tracciati organici `field` fuori città (**`T744`** C22 dopo `T730`, `T734`, `T737`), prova pagata finale (`T743` C21).
+- **Catena delle scale (`T696` + `D/fuori-griglia` A → `T723`-`T744`):** Tappa 1 (`T723`-`T727` integrati; `T728` C6 fatto, in integrazione via `T759`), Tappa 2 (`T729` C7 integrato via `T757`, ADR-0390; `T730` C8 sospeso su limite **settimanale** di `fable`), Tappe 3-5 (`T734`-`T742`), tracciati organici `field` fuori città (**`T744`** C22 dopo `T730`, `T734`, `T737`), prova pagata finale (`T743` C21).
 - **Idrografia (`T698`, `T701`-`T708`):** `T701`-`T706` e `T708` integrati; resta `T707` dopo `T730`.
 - **In corso (sospeso):** **`T730`** (C8, `fable`, sforzo `max`, con grafo) — 4 commit già fatti (`ec534da5`..`73c5181c`; usa ADR-0392 e 0.14.14, già presi da `T725`/`T726` (ora 0393 e 0.14.15): **rinumerare all integrazione**), fermato **dentro la verifica finale nel browser** su `reti-citta` perché `week (Fable)` è **0 %** fino al **24/12 17:00 CET**. Blocca 10 task (`T707`, `T731`-`T735`, `T737`, `T742`-`T744`). Non occupa lo slot attivo mentre è sospeso.
-- **Da integrare:** nessuno.
-- **Pronti:** nessuno; `T728` (C6) in corso su `claude` (5h 81 %, reset **19/12 22:00 CET**).
+- **Da integrare:** **`T728`** (C6, planimetria dell Architetto, attico, balconi; browser verificato): conflitti con `T727` in `strutture-modulari.md`, `complex.ts`, `tests/aperture.test.ts`; ADR già rinumerato a 0395; **`T759`** (claude, 3 %) li risolve con kernel 0.14.17 e `COMPLEX_VERSION` 17, poi `integra T759` e `integra T728`.
+- **Pronti:** `T759` (parte da sé in automatica); `claude` 5h 53 % usato, reset **19/12 22:00 CET**, settimana 22 %.
 - **Integrati di recente:** `T727` (`9d7e4943`, C5, arredo per unità e zone, famiglie nelle abitazioni, ADR-0394, 0.14.16; browser su neapolis; restano: persone che non salgono ai piani, saloni grandi vuoti, schema Scenografo senza `unit`/`zone`, multigiocatore), `T726` (`24b4e30a`, porte vere dei complessi, ADR-0393, 0.14.15, V-059 chiusa; browser in due schede su neapolis; fuori: serrature, animazione anta, `world.path` attraverso le porte, blocco di ~200 porte), `T725` (`69f4a1b5`, C3, ante dalla libreria, ADR-0392, 0.14.14; browser su neapolis e aurora; restano nudi portoni del pianerottolo e porte della scala comune), `T724` (C2, ADR-0391, 0.14.13; browser su 7 complessi; restano scale interne 2 piani, latenza 2 min blocchi, rientro cose e multigiocatore), `T758` (`4f0adfb7`, `taglia-minima` sotto vite-node), `T729` via `T757` (`f6eb6c38`, ADR-0390, 0.14.12), `T714` (`ad2ca63a`, browser sottosuolo), `T756` (`73e60c5e`, 0.14.11), `T711` (`d79eec4c`, ADR-0389), `T710` (`1967ddc8`, ADR-0388), `T676d` (`e05eedaa`, 0.14.9), `T752`, `T754`, `T723` (`f60d12f4`, ADR-0386), `T708` (`53f0d0f6`, ADR-0385), `T713` (`27097450`, ADR-0384, 0.14.6), `T705` (`5af13e90`, ADR-0383, 0.14.5).
 
 ## Attese dall'autore
@@ -37,5 +37,5 @@ Aggiornato il 19/12/2026, epoca 1173 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **1165 (neon):** subentrato per `claude` < 2 % 5h (`neapolis` fermato a 9/10 %, reset 5h **19/12 07:00 CET**); `T730` fermato dentro la verifica browser per esaurimento **settimanale** di `fable` (0 % fino al **24/12 17:00 CET**); chiesta decisione all'autore su come chiudere `T730` su `claude`.
-- **1167-1168 (claude):** lanciato `T725` con `--rischio`, integrato; generatore ha chiuso `voci-sole` e `mobili`; lancio successivo: `aspetta` fino al reset 5h.
+- **1173 (claude):** integrato `T727` (ADR-0394, 0.14.16); lanciato `T728`.
+- **1174 (claude):** `T728` fatto (browser verificato); `integra` in conflitto con `T727`, creato `T759` per risolverlo.
