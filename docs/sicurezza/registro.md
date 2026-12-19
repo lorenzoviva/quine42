@@ -661,6 +661,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/forme.test.ts`, `tests/sicurezza/mondo.test.ts`, `tests/forme-processo.test.ts`
 - Esito: chiusa da T658 (ADR-0340), 03/12/2026, branch `task/T658`: le contromisure nascono col processo. Resta, accettato: un processo delle forme compromesso può riempire la sua cartella oltre il tetto fino al prossimo avvio (come un mondo il suo archivio dei saldi), e far leggere al suo mondo forme sbagliate ma intere (solo l'aspetto e la collisione di quel mondo).
 
+### V-059 · Le porte vere in molti: chi apre e chiude una porta di un complesso, ciò che esce del suo stato
+- Gravità: bassa
+- Stato: `chiusa`
+- Superficie: il messaggio `tile` con l'azione `_door` (`DOOR_ACTION` in `src/kernel/doors.ts`), `LIMITS.doorRate`/`doorBurst` e `turnsDoor` in `src/session/server.ts`, `Kernel.useDoorAt`, `doorNear`, `doorInFront`, `doorBefore`, `setComplexDoor`, `doorBlocked` e il portinaio (`porterTick`) in `src/kernel/kernel.ts`; il campo `doors` di una forma (`FormComp.doors`, che un modulo di Lua può scrivere col componente `form`), `state.json → doors`, `FormView.doors` (`formOf`) letto da `ThinClient.look`; le ante di una forma su disco (`FormResult.doors`, `readDoorLeaves` in `decodeForm`)
+- Proprietà violata: un viandante gira solo una porta che il suo corpo raggiunge sul server (regola 10: ciò che sembra una porta chiusa ferma, in molti come da soli), mai una lontana né una che nomina; girare porte non porta il mondo a lavorare oltre il ritmo (regola 8e: ogni porta rifà la collisione di un complesso); a un client esce dello stato solo un elenco nominato (regola 8f); ciò che un modulo, un salvataggio o un file di forme scrive nelle porte non ferma il kernel (regola 7)
+- Prova: test (T726)
+- Contromisura: il client dice solo la casella della porta; il server controlla la portata della casella (`tileOutOfReach`) e il kernel cerca, come il viandante sul server, la porta di un complesso che il suo corpo raggiunge vicino a quella casella (`doorNear`: dal muro e oltre gli stipiti entro `DOOR_USE`, sul suo piano); una porta non si gira dove un corpo sta dove l'anta va, né, tranne chi la gira, in ciò che spazza (`doorBlocked`). Al più `LIMITS.doorRate` porte al secondo per viandante (`doorBurst` insieme), oltre il mondo non è chiesto. Lo stato è un elenco di chiavi che si leggono (`readFlips`: la forma, al più `MAX_DOOR_FLIPS`, ordinate, senza doppioni), letto così ovunque lo si prenda (il kernel da `FormComp.doors` a ogni uso, il salvataggio al più `MAX_SAVED_DOORS` strutture con l'origine di al più 200 caratteri, lo specchio dal filo), e solo quello esce (`formOf`); le ante di una forma su disco si leggono entro la sua griglia (`readDoorLeaves`: scatole intere, base64, al più `LEAF_VOXELS` voxel), una forma con ante che non si leggono non si legge. Il portinaio e le persone girano le porte solo sul server; uno specchio gira la sua per mostrarla subito e torna a quella del server se il server dice di no
+- Task: T726
+- Test: `tests/sicurezza/porte.test.ts`, `tests/porte-molti.test.ts`, `tests/porte-vere.test.ts`
+- Esito: chiusa da T726 (ADR-0393), 19/12/2026, branch `task/T726`: le contromisure nascono con le porte vere. Non provato su una rete vera (i collegamenti finti dei test); ciò che un modulo di Lua apre o chiude scrivendo le porte di una forma è dentro il gioco, come il resto del mondo.
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -725,6 +736,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-056 | — | — | `affondare.test.ts` | lo scafo e il relitto si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/affondare.test.ts |
 | V-057 | — | — | `modelli-compatibili.test.ts` | il kit non ha un endpoint compatibile: l'indirizzo, il corpo, il costo e la chiave si provano con endpoint finti, tests/sicurezza/modelli-compatibili.test.ts; il banco di T369 passa per OpenRouter |
 | V-058 | — | — | `forme.test.ts`, `mondo.test.ts` | il processo delle forme si prova coi permessi veri di Node sul programma dei mondi costruito (tests/sicurezza/mondo.test.ts) e col programma finto per l'inoltro (tests/sicurezza/forme.test.ts) |
+| V-059 | — | — | `porte.test.ts` | le porte vere in molti si provano sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/porte.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 

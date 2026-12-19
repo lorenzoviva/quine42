@@ -10,6 +10,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { FormBacking, FormResult, MadeGround } from '../kernel/forms';
+import { readDoorLeaves } from '../kernel/doors';
 
 /** At most this many bytes of forms per universe on disk (T658): the least used go first. A centre of complexes takes some hundreds of MB. */
 export const FORMS_ON_DISK = 1024 * 1024 * 1024;
@@ -29,7 +30,7 @@ export function encodeForm(r: FormResult): Buffer {
   const { X, Y, Z, alphabet } = r.grid;
   const parts = r.ground ? groundArrays(r.ground) : undefined;
   const ground = r.ground && parts ? { vpt: r.ground.vpt, base: r.ground.base, sizes: Object.fromEntries(GROUND_PARTS.map((p) => [p, parts[p]?.byteLength ?? -1])) } : undefined;
-  const head = Buffer.from(JSON.stringify({ X, Y, Z, alphabet, palette: r.palette, actions: r.actions, animations: r.animations, ...(r.furniture ? { furniture: r.furniture } : {}), ...(r.complex ? { complex: r.complex } : {}), ...(r.underpass ? { underpass: r.underpass } : {}), ...(ground ? { ground } : {}) }));
+  const head = Buffer.from(JSON.stringify({ X, Y, Z, alphabet, palette: r.palette, actions: r.actions, animations: r.animations, ...(r.furniture ? { furniture: r.furniture } : {}), ...(r.complex ? { complex: r.complex } : {}), ...(r.underpass ? { underpass: r.underpass } : {}), ...(r.doors ? { doors: r.doors } : {}), ...(ground ? { ground } : {}) }));
   const size = Buffer.alloc(4);
   size.writeUInt32LE(head.length);
   const tail = parts ? GROUND_PARTS.flatMap((p) => (parts[p] ? [Buffer.from(parts[p]!.buffer, parts[p]!.byteOffset, parts[p]!.byteLength)] : [])) : [];
@@ -42,7 +43,7 @@ export function decodeForm(b: Buffer): FormResult | undefined {
   const end = 4 + b.readUInt32LE(0);
   if (end > b.length) return undefined;
   try {
-    const { X, Y, Z, alphabet, palette, actions, animations, furniture, complex, underpass, ground } = JSON.parse(b.toString('utf8', 4, end));
+    const { X, Y, Z, alphabet, palette, actions, animations, furniture, complex, underpass, doors, ground } = JSON.parse(b.toString('utf8', 4, end));
     const side = (n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= MAX_SIDE;
     if (!side(X) || !side(Y) || !side(Z)) return undefined;
     if (!Array.isArray(alphabet) || !alphabet.every((s) => typeof s === 'string') || !palette || typeof palette !== 'object' || !Array.isArray(actions) || !Array.isArray(animations)) return undefined;
@@ -50,8 +51,11 @@ export function decodeForm(b: Buffer): FormResult | undefined {
     const made = ground ? readGround(b, cellsEnd, ground, X * Y) : undefined;
     if (ground && !made) return undefined;
     if ((made?.end ?? cellsEnd) !== b.length) return undefined;
+    // The real doors of a complex (T726): what reads, within the grid; a form that says doors that do not read is not read.
+    const leaves = doors === undefined ? undefined : readDoorLeaves(doors, X, Y, Z);
+    if (doors !== undefined && !leaves) return undefined;
     // A copy: the buffer of a small file may be shared with others in node's pool.
-    return { grid: { X, Y, Z, alphabet, cells: new Uint8Array(b.subarray(end, cellsEnd)) }, palette, actions, animations, ...(furniture ? { furniture } : {}), ...(complex ? { complex } : {}), ...(underpass ? { underpass } : {}), ...(made ? { ground: made.ground } : {}) };
+    return { grid: { X, Y, Z, alphabet, cells: new Uint8Array(b.subarray(end, cellsEnd)) }, palette, actions, animations, ...(furniture ? { furniture } : {}), ...(complex ? { complex } : {}), ...(underpass ? { underpass } : {}), ...(leaves ? { doors: leaves } : {}), ...(made ? { ground: made.ground } : {}) };
   } catch {
     return undefined;
   }

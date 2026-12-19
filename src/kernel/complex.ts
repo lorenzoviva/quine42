@@ -47,6 +47,7 @@ import { drain, type Steps } from './steps';
 import { mendWays, planErrors, planLibrary, planOf, type ComplexPlan, type DoorType, type PlanLibrary, type PlanUse, type StoreyPlanSpec, type TypologyPlan, type UnitKind, type UnitTypeSpec } from './complexplan';
 import { dressPlan, planKit } from './planfabric';
 import { dressOpenings, type OpeningPiece, type OpeningRecord, type OpeningsRun } from './openings';
+import type { LeafSides } from './doors';
 import { UNDER_BASE, UNDER_LAYERS, underCodes, askWithin, exitOpen, fedFloors, joinUnder, ownExits, underNetsOf, preparedUnder, programLetters, readUnder, stackUnder, underCut, underInfo, underMasks, undoJoints, type UnderAsk, type UnderInfo, type UnderMassing } from './complexunder';
 
 // ---------------------------------------------------------------- the format: massings and typologies beside the set (D9)
@@ -1769,8 +1770,10 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
 // T724: the inside of every building is its plan's (complexplan.ts), dressed by the set (planfabric.ts): the rooms by their walls, the stair
 // cores with the doors the plan says, no corridor cells; the massing mended where it left rooms with no way in; every bay of every storey proved;
 // 14 since T725: the leaves of the doors from the pool of the library (openings.ts), the masonry of the doors and the windows by the plan's
-// functions on the sheet of the facades (no window on a garage or a storeroom, the small one of a bathroom, the shop window).
-export const COMPLEX_VERSION = 14;
+// functions on the sheet of the facades (no window on a garage or a storeroom, the small one of a bathroom, the shop window); 15 since T726: the
+// leaves leave the grid of the form, which carries them apart in both their states (`FormResult.doors`, doors.ts), and the furnishing keeps
+// free what a leaf sweeps between them (`OpeningRecord.arc`).
+export const COMPLEX_VERSION = 15;
 
 /** The rooms of an annex (T721): storerooms, on the ground and above. */
 export const ANNEX_ROOMS = { ground: ['storeroom'], upper: ['storeroom'] } as const satisfies { ground: readonly RoomUse[]; upper: readonly RoomUse[] };
@@ -1949,6 +1952,12 @@ export interface ComplexResult {
   tries: number;
   /** The coherence of its facades, measured before the stretch (T593), when asked (`measure`). */
   coherence?: Coherence;
+  /**
+   * The leaves of its doors in both their states (T726, openings.ts), on the grid before the stretch (`pre`): what its form takes out of the
+   * grid as its real doors (`complexDoors`, doors.ts). Never in `info`: a form carries the doors themselves.
+   */
+  leaves?: LeafSides[];
+  pre?: { X: number; Y: number; Z: number };
 }
 
 /**
@@ -2326,7 +2335,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
         ...(renounced.length ? { renounced } : {}),
       };
       ms2.total = performance.now() - t0;
-      const result: ComplexResult = { grid, palette, info, ms: ms2, facades, roofs, roofKinds: plans.map((p) => p.kind), tries: w.tries, ...(coherence ? { coherence } : {}) };
+      const result: ComplexResult = { grid, palette, info, ms: ms2, facades, roofs, roofKinds: plans.map((p) => p.kind), tries: w.tries, ...(coherence ? { coherence } : {}), ...(openings?.leaves.length ? { leaves: openings.leaves, pre: { X: voxels.grid.X, Y: voxels.grid.Y, Z: voxels.grid.Z } } : {}) };
       return { result, score: proof.onlyGraph.length + 4 * proof.groundOut.length + 4 * (proof.storeysOut?.length ?? 0) + (facades.failed + roofs.failed) * 0.5 };
     };
     let done: { result: ComplexResult; score: number };

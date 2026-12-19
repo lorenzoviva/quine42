@@ -31,6 +31,7 @@ import { drain, type Steps } from './steps';
 import { buildComplexSteps, buildUnderpass, complexBaseId, complexBox, complexModelId, complexModules, COMPLEX_TIME, COMPLEX_VERSION, moduleFiles, readUnderpassId, THEME_SETTINGS, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec, type UnderpassInfo } from './complex';
 import { propModelId, propStandIn, wantedProps, type PropPiece } from './complexprops';
 import { OPENING_SEEDS, openingPool, type OpeningEntry, type OpeningPiece, type OpeningTags } from './openings';
+import { complexDoors, type DoorLeaf } from './doors';
 import { BRICK_VPT, type BrickProp } from './bricks';
 import { COMPLEX_SEED_AUTHOR, completeUseRules, complexSeedInterior, furnishComplexSteps } from './complexinterior';
 import { CELLAR_RULE, CELLAR_SEED_AUTHOR, cellarSeedRule, widenCellar } from './cellar';
@@ -224,6 +225,11 @@ export interface FormComp {
    * their voxels (`instanceGrid`), as an open door is its form's with the door's action done; the kernel writes it from `consumed`.
    */
   out?: string[];
+  /**
+   * The doors of a complex not as the rule says (T726, doors.ts: shut the homes and the rooms, open by day the portoni and the shops), by
+   * key, a door of the hour stamped with its half of the day (`withDoor`); read with `readFlips`. Only the kernel writes it; saved by origin.
+   */
+  doors?: string[];
 }
 
 export interface FormRequest {
@@ -300,6 +306,11 @@ export interface FormResult {
   complex?: ComplexInfo;
   /** An underpass between two complexes (T635): its network, its bays, its underground with the floors of its two ends. */
   underpass?: UnderpassInfo;
+  /**
+   * The real doors of a complex (T726, doors.ts): every leaf out of the grid, in its two states, with the floor it stands on and the rule it
+   * follows. The instance says which are open (`FormComp.doors`); the grid has none of them.
+   */
+  doors?: DoorLeaf[];
   /**
    * What a body stands on in a complex, made where the complex was made (T658: the thread of forms of a world's process, `complexGround`): a
    * block's ground is 0.6 s of work the world's own thread does not do. Taken as it is only for the density and the base the kernel reads it
@@ -1234,6 +1245,7 @@ function sealed(r: FormResult): FormResult {
     ...(r.furniture ? { furniture: Object.freeze(r.furniture.map((p) => Object.freeze({ id: p.id, box: Object.freeze([...p.box]) as PieceBox, ...(p.cells ? { cells: Object.freeze([...p.cells]) as number[] } : {}) }))) as FormResult['furniture'] } : {}),
     ...(r.complex ? { complex: Object.freeze(r.complex) } : {}),
     ...(r.underpass ? { underpass: Object.freeze(r.underpass) } : {}),
+    ...(r.doors ? { doors: Object.freeze(r.doors.map((d) => Object.freeze({ ...d, shut: Object.freeze({ ...d.shut }), ...(d.open ? { open: Object.freeze({ ...d.open }) } : {}) }))) as DoorLeaf[] } : {}),
   });
 }
 
@@ -1276,8 +1288,9 @@ export class FormCache {
 
   private keep(key: string, result: FormResult): FormResult {
     const kept = sealed(result);
-    // Characters take at most two bytes; the rest of a result (palette, names) is small, a kilobyte at most for what is seen.
-    const weight = kept.grid.cells.length + 2 * key.length + 1024;
+    // Characters take at most two bytes; the rest of a result (palette, names) is small, a kilobyte at most for what is seen. The leaves of a
+    // complex's doors (T726) are texts of some hundreds of kilobytes for a block.
+    const weight = kept.grid.cells.length + 2 * key.length + 1024 + (kept.doors ?? []).reduce((n, d) => n + 2 * (d.shut.cells.length + (d.open?.cells.length ?? 0)) + 64, 0);
     const old = this.entries.get(key);
     if (old) this.bytes -= old.weight;
     this.entries.delete(key);
@@ -1373,7 +1386,11 @@ function* complexFormSteps(q: FormRequest): Steps<RunForm> {
   const out = { model: stubOf(), finished: !r.info.late, grid: { X: r.grid.X, Y: r.grid.Y, Z: r.grid.Z, cells: r.grid.cells, alphabet: r.grid.alphabet } as VoxelGrid, palette: r.palette, actions: [], animations: [], complex: r.info };
   yield;
   const furnished = q.interior ? yield* furnishComplexSteps(q.interior, out, q.vpt, r.info) : undefined;
-  return furnished ? { ...out, grid: furnished.grid, palette: furnished.palette, furniture: (furnished.items ?? []).map((p) => ({ id: p.id, box: p.box, ...(p.cells ? { cells: p.cells } : {}) })) } : out;
+  const made: RunForm = furnished ? { ...out, grid: furnished.grid, palette: furnished.palette, furniture: (furnished.items ?? []).map((p) => ({ id: p.id, box: p.box, ...(p.cells ? { cells: p.cells } : {}) })) } : out;
+  // The real doors (T726): every leaf that is still its door's (the furnishing may have left some bare) leaves the grid, and the form carries
+  // it apart in its two states; the instance says which are open.
+  const doors = r.leaves?.length && r.pre && r.info.plan ? complexDoors(made.grid, r.pre, r.info.plan.doors, r.leaves, r.info.storey, r.info.under?.base ?? 0) : [];
+  return doors.length ? { ...made, doors } : made;
 }
 
 /**

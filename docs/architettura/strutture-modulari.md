@@ -311,6 +311,27 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
   - Misure: `npx vite-node lab/scripts/catena-aperture.ts -- --semi 4 --blocchi 1` (in
     [`lab/catena/misure/aperture.txt`](../../lab/catena/misure/aperture.txt)): 1034 porte su 1125 con l'anta, la prova del seme uguale a
     senza. I test: `tests/aperture.test.ts`.
+- **Le porte vere** (ADR-0393, T726, C4 della catena; D3 A di T696: «chiuse casa e stanze, aperti di giorno portoni e botteghe, senza
+  chiave»): `src/kernel/doors.ts`, il resto in `src/kernel/kernel.ts` (sezione «The real doors»), `src/render/leaves.ts`.
+  - **L'anta fuori dalla griglia** (`complexDoors`): il tessitore tiene le ante nei due stati (`OpeningsRun.leaves`, `ComplexResult.leaves`
+    sulla griglia prima dello stiramento); la forma, dopo l'arredo, toglie dalla griglia ogni anta ancora della sua porta e la porta a parte
+    (`FormResult.doors`: `DoorLeaf` con la chiave `doorKey`, il tipo, come si apre, il pavimento, le scatole chiusa e aperta con le celle in
+    base64). Su disco e dal processo delle forme `readDoorLeaves`. `COMPLEX_VERSION` 15.
+  - **Lo stato** (`FormComp.doors`, letto sempre con `readFlips`): le porte che non stanno come la regola (`doorRuleOpen`, `HOURLY_DOORS`,
+    `doorPeriod` dalla luce di `Kernel.daylight`); una porta dell'ora girata col segno della sua metà del giorno (`withDoor`, `freshFlips`).
+    Salvato per origine (`state.json → doors`, `savedDoors`), rimesso coi lotti (`lotsOf`).
+  - **La collisione** (`groundOf` → `doorGround`): il suolo della forma senza ante e ogni anta che blocca il pavimento del suo piano dove sta
+    ora; rifatta quando una porta gira (`writeDoors` aggiorna anche il solido dell'istanza). **Le vie delle persone** (`freeAsWay`,
+    `wayGroundOf`, usato da `Places.probe`) vedono ogni porta aperta, anche quella di una casa dello Scultore (`modelDoorOf`: le voci che la
+    sua azione `open` cambia).
+  - **Chi gira le porte**: il viandante con `E` (`doorInFront`, `doorBefore`, `useDoor`; nel menu della casella `t:_door` con `doorLabel`),
+    le persone (`DoorKeeper` in `doorsTick`: `goesThrough` per aprire entro `DOOR_REACH`, `pastDoor` per richiudere dietro di sé), il
+    portinaio (`porterTick`, `doorsWaiting`); mai su un corpo dove l'anta va, né, tranne chi la gira, in ciò che spazza (`doorBlocked`,
+    `bodiesNear`). In molti → `multigiocatore.md`.
+  - **L'arredo**: tiene libero anche ciò che l'anta spazza (`OpeningRecord.arc`, in `furnishComplexSteps`), oltre all'anta aperta.
+  - **A schermo**: `Kernel.doorsNow` e `leavesMesh` (una mesh di tutte le ante come stanno, sul corpo del complesso, rifatta quando una porta
+    gira; `EntityView.leaves`).
+  - I test: `tests/porte-vere.test.ts`, `tests/porte-molti.test.ts`, `tests/sicurezza/porte.test.ts` (V-059).
 - **I quartieri delle regioni e ciò che cresce** (ADR-0302, T595, M5): il **quartiere** è un dato del modulo (`quarters`, `QuarterSpec`: il
   nome, ciò che il mondo lo chiama, i pesi 0-1 delle masse e delle tipologie, le quote delle varianti dei vani; `quartersErrors` in
   `complexErrors`); scritto non cambia più. La prima volta che un luogo di una regione è un complesso (`askComplex`, ora asincrona) il

@@ -41,6 +41,14 @@ run 4 (`neapolis`, `orichalcum`, `sidera`, `aurora`, `thalassa`, `astra`, clonat
 > strada** (con una sola via dalla scala era un appartamento solo, 24 vani nel blocco di `neapolis`), e l'arredo tiene libero **un quarto
 > di ogni vano** di una stanza (i mobili di una stanza di più vani chiudevano il vano in fondo: il collaudo cammina l'edificio nudo).
 >
+> Le tappe **C3** e **C4** (le aperture dal pool, le porte vere) sono fatte con `T725` e `T726`
+> ([ADR-0392](../adr/0392-le-aperture-dal-pool-della-libreria.md), [ADR-0393](../adr/0393-le-porte-vere.md), i dettagli in
+> [`strutture-modulari.md`](../architettura/strutture-modulari.md)). Rispetto al § 5.3: lo stato sull'istanza non è l'elenco delle porte
+> aperte ma degli **scarti dalla regola** (un complesso mai toccato non scrive niente; una porta dell'ora girata vale per la sua metà del
+> giorno); l'anta non è un'entità ma esce dalla griglia della forma, che la porta nei due stati; la via delle persone vede **ogni porta
+> aperta** (non un passo che costa), e chi la cammina apre e richiude; il collaudo nei due stati è quello di C3 più la prova che a porte
+> chiuse, aprendo ciò che si raggiunge, si arriva dovunque; l'arredo tiene libero il riquadro dei due posti dell'anta.
+>
 > La tappa **C7** (il grafo, i confini e la primitiva di rete, puro) è fatta con `T729`
 > ([ADR-0390](../adr/0390-le-reti-del-mondo-sui-confini.md), i dettagli in [`reti-del-mondo.md`](../architettura/reti-del-mondo.md), le
 > carte e le misure in [`lab/reti/`](../../lab/reti/README.md)). Rispetto a ciò che questo studio e quello di T679 proponevano (§ 6 qui,

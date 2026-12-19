@@ -27,6 +27,7 @@ import { wayMouths, type WayMouth } from './complexprops';
 import type { FurniturePiece } from './furnish';
 import type { ComplexPlan, DoorType } from './complexplan';
 import type { TypologySpec } from './complex';
+import type { LeafSides } from './doors';
 
 const C = BAY;
 
@@ -525,6 +526,11 @@ export interface OpeningRecord {
   /** The columns the leaf stands on open, in the complex's voxels (x0, y0, x1, y1; the stretch moves only the heights): kept by the furnishing. */
   box?: [number, number, number, number];
   /**
+   * The columns the leaf sweeps between shut and open (T726, the arc of a leaf on its hinge, the path of one that slides), with its two places:
+   * their box in the complex's voxels (x0, y0, x1, y1). Kept by the furnishing too, so that a door one may shut and open moves through nothing.
+   */
+  arc?: [number, number, number, number];
+  /**
    * A bare opening: `stair` the stair's own door onto a common part (the stair of everyone stays open), `pool` no voice of its type in the
    * pool, `fit` no voice holds in both states there, `gap` the voxels have no opening where the plan says one, `away` the complex's proof
    * found a way a leaf closes near it (complex.ts).
@@ -535,6 +541,8 @@ export interface OpeningRecord {
 /** What the openings of a complex did. */
 export interface OpeningsRun {
   doors: OpeningRecord[];
+  /** The leaves placed, in both their states (T726): what the form takes out of the grid as the complex's real doors (doors.ts). */
+  leaves: LeafSides[];
   placed: number;
   bare: number;
   /** The voices worn, by model, and how many doors each. */
@@ -557,7 +565,7 @@ const LEAF_LETTER = 'L', GLASS_LETTER = 'G';
  * common part bare. `only`: the bays a leaf may stand in (the complex's proof found a way a leaf closes near the others).
  */
 export function dressOpenings(grid: OpeningsGrid, f: Fabric, plan: ComplexPlan, buildings: ReadonlyArray<{ typology: Pick<TypologySpec, 'id' | 'texture' | 'palette'> }>, pool: readonly OpeningPiece[], seed: number, only?: (bay: number) => boolean): OpeningsRun {
-  const run: OpeningsRun = { doors: [], placed: 0, bare: 0, models: {} };
+  const run: OpeningsRun = { doors: [], leaves: [], placed: 0, bare: 0, models: {} };
   const { X, Y, Z } = f;
   const plane = X * Y;
   const family = (x: number, y: number, z: number) => (x < 0 || y < 0 || z < 0 || x >= X || y >= Y || z >= Z ? 'air' : f.set.patterns[f.at[x + y * X + z * plane]].brick.family);
@@ -653,7 +661,15 @@ export function dressOpenings(grid: OpeningsGrid, f: Fabric, plan: ComplexPlan, 
       const x = at % grid.X, y = Math.floor((at % (grid.X * grid.Y)) / grid.X);
       (x0 = Math.min(x0, x)), (y0 = Math.min(y0, y)), (x1 = Math.max(x1, x)), (y1 = Math.max(y1, y));
     }
-    run.doors.push({ model: voice.model, seed: n + 1, how: voice.tags.how, ...(fit.hinge ? { hinge: fit.hinge } : {}), into: [...into.bay] as [number, number, number], ...(x1 >= 0 ? { box: [x0, y0, x1, y1] as [number, number, number, number] } : {}) });
+    // What the leaf sweeps (T726): the box of its two places, the arc of a leaf on its hinge in front of the opening.
+    let a0 = x0, b0 = y0, a1 = x1, b1 = y1;
+    for (let i = 0; i < fit.shut.at.length; i++) {
+      const at = fit.shut.at[i];
+      const x = at % grid.X, y = Math.floor((at % (grid.X * grid.Y)) / grid.X);
+      (a0 = Math.min(a0, x)), (b0 = Math.min(b0, y)), (a1 = Math.max(a1, x)), (b1 = Math.max(b1, y));
+    }
+    run.doors.push({ model: voice.model, seed: n + 1, how: voice.tags.how, ...(fit.hinge ? { hinge: fit.hinge } : {}), into: [...into.bay] as [number, number, number], ...(x1 >= 0 ? { box: [x0, y0, x1, y1] as [number, number, number, number] } : {}), ...(a1 >= 0 ? { arc: [a0, b0, a1, b1] as [number, number, number, number] } : {}) });
+    run.leaves.push({ door: k, shut: { at: fit.shut.at, colour: fit.shut.colour }, open: { at: fit.open.at, colour: fit.open.colour }, codes: codes as number[] });
     run.placed++;
     run.models[voice.model] = (run.models[voice.model] ?? 0) + 1;
   });

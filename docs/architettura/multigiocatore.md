@@ -89,6 +89,11 @@
   viola, con «Segui» nel pannello) e nell'atlante. `segui {id}` fa mandare al master ciò che è attorno al giocatore (`Client.watch`);
   `kernel.follow`, `watching`, `watched()`: il renderer (`Renderer.offset()`) mette il giocatore al centro, nasconde corona e viandante
   del master, che resta nello studio; Esc o «Torna» sull'insegna (`#watch`, `master.ts`) la lasciano.
+- **Le porte vere, tra molti** (ADR-0393, T726, V-059): il client dice solo la casella della porta (`tile` con `_door`, `DOOR_ACTION`);
+  il server cerca la porta di un complesso che il viandante raggiunge lì (`useDoorAt`, `doorNear`) e la gira sul suo mondo, mai su un corpo
+  dove l'anta va; al più `LIMITS.doorRate` (2) al secondo e 6 di fila. Lo stato esce con la forma (`FormView.doors`, solo chiavi che si
+  leggono, `readFlips`); lo specchio gira la porta subito (`turnDoorHere`) e torna a quella del server se il server dice di no; il portinaio
+  e le persone girano le porte solo sul server.
 - **I mobili che si spostano, tra molti** (ADR-0168, T292): la presa viaggia in `action` (`prendi`), la posa in `tile` (`_posa`) o in
   `item` (`put_down`; il client sottile manda F così), con il raggio del server e nei messaggi che ci sono, al più `LIMITS.moveRate` (4) al
   secondo e 8 di fila (ogni posa rifà le vie attorno: qualche millisecondo). Due che prendono la stessa
