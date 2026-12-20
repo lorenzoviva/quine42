@@ -128,6 +128,42 @@ const PUBLIC_HALL = `<sequence values="${UNIT}PKM" symmetry="(xy)">
   <all in="U" out="P"/>
 </sequence>`;
 
+/**
+ * The marker that a kitchen is there runs through the unit, by side (the food court's, as `WORD` does for a bathroom): the next try is made
+ * only where the one before found no place.
+ */
+const KITCHEN_WORD = `<all><rule in="KU" out="KV"/><rule in="KE" out="Ke"/><rule in="VU" out="VV"/><rule in="VE" out="Ve"/><rule in="eU" out="eV"/></all>`;
+
+/**
+ * The food court of a shopping centre (T742): the kitchen always, on a dead end that no common part touches if the unit has one, else on a
+ * bay that no common part touches, else on any bay but the door's; a storeroom on a blind dead end; the rest the hall of the tables (the
+ * door's bay one of them).
+ */
+const FOOD_COURT = `<sequence values="${UNIT}PKMVe" symmetry="(xy)">
+  <union symbol="!" values="AOSX"/><union symbol="?" values="UEPKMVe"/><union symbol="$" values="AOSXUEPKMVe"/>
+  <one steps="1" in="*!*/!U?/*!*" out="***/*K*/***"/>
+  ${KITCHEN_WORD}
+  <one steps="1" in="*$*/$U$/*$*" out="***/*K*/***"/>
+  ${KITCHEN_WORD}
+  <one steps="1" in="U" out="K"/>
+  <all in="V" out="U"/>
+  <all in="e" out="E"/>
+  <one steps="1" in="*X*/XU?/*X*" out="***/*M*/***"/>
+  <all in="E" out="P"/>
+  <all in="U" out="P"/>
+</sequence>`;
+
+/**
+ * The toilets of a shopping centre (T742): the door's bay the entrance, two bathrooms beside it (one where the unit has room for one only),
+ * then the entrance and the bathrooms grow over what is left: every bathroom opens on the entrance, nobody enters through one.
+ */
+const TOILETS = `<sequence values="${UNIT}IWV" symmetry="(xy)">
+  <all in="E" out="I"/>
+  <one steps="1" in="IU" out="IW"/>
+  <one steps="1" in="IU" out="IV"/>
+  <all><rule in="IU" out="II"/><rule in="WU" out="WW"/><rule in="VU" out="VV"/></all>
+</sequence>`;
+
 /** One room, whatever the unit is: a garage, a storeroom, the common hall, the gallery, the place of the vending machines. */
 const ONE_ROOM = `<sequence values="${UNIT}R" symmetry="(xy)">
   <all in="U" out="R"/>
@@ -221,6 +257,43 @@ const GROUND_SHOPS = `<sequence values="${STOREY}thsrpx" symmetry="(xy)">
   <all in="u" out="x"/>
 </sequence>`;
 
+/**
+ * The covered gallery of a shopping centre (T742, the precincts of docs/design/catena-delle-scale.md § 4.7): the bay before the door of the
+ * landing (the one in line with the landing and its flights, `e/T/X`), then the bays beside it across the line of the core, then straight on
+ * to the facades on both sides; the other bays before the landing are free again. A common part from end to end of the storey.
+ */
+const GALLERY_LINE = `<one steps="1" in="e/T/X" out="g/T/X"/>
+  <all in="Ug/*T" out="gg/**"/>
+  <all in="ggU" out="ggg"/>
+  <all in="e" out="U"/>`;
+
+/** The shops along a gallery (T742): two bays of front on it each (three letters drawn), a bay left alone a shop of its own, grown into the back; what no shop reaches `x`. */
+const GALLERY_SHOPS = `<all><rule in="gg/UU" out="**/ss"/><rule in="gg/UU" out="**/rr"/><rule in="gg/UU" out="**/pp"/></all>
+  <all><rule in="g/U" out="*/s"/><rule in="g/U" out="*/r"/><rule in="g/U" out="*/p"/></all>
+  ${grow('srp')}
+  <all in="U" out="x"/>`;
+
+/**
+ * The ground storey of a shopping centre (T742): the gallery across it from end to end (its street door at an end, the stair's on it), then
+ * on it the food court, two bays of front and three deep (as far as the storey goes), the toilets, two by two bays, and the shops along the
+ * rest of it.
+ */
+const GALLERY_GROUND = `<sequence values="${STOREY}gfwsrpx" symmetry="(xy)">
+  ${GALLERY_LINE}
+  <one steps="1" in="gg/UU" out="**/ff"/>
+  <all in="g/f/U" out="*/*/f"/>
+  <all in="g/f/f/U" out="*/*/*/f"/>
+  <one steps="1" in="gg/UU" out="**/ww"/>
+  <all in="g/w/U" out="*/*/w"/>
+  ${GALLERY_SHOPS}
+</sequence>`;
+
+/** A storey of a shopping centre above the ground (T742): the gallery from the landing across it from end to end, the shops along it. */
+const GALLERY_UPPER = `<sequence values="${STOREY}gsrpx" symmetry="(xy)">
+  ${GALLERY_LINE}
+  ${GALLERY_SHOPS}
+</sequence>`;
+
 /** A storey that is one unit: a whole house, the public hall of a tavern. */
 const WHOLE = `<sequence values="${STOREY}c" symmetry="(xy)">
   <all in="U" out="c"/>
@@ -241,6 +314,10 @@ export const PLAN_PROGRAMS: Readonly<Record<string, string>> = {
   'piano-terra': GROUND,
   'piano-botteghe': GROUND_SHOPS,
   'piano-intero': WHOLE,
+  'sala-ristoro': FOOD_COURT,
+  bagni: TOILETS,
+  'terra-galleria': GALLERY_GROUND,
+  'piano-galleria': GALLERY_UPPER,
 };
 
 const file = (name: keyof typeof PLAN_PROGRAMS & string) => `plans/${name}.xml`;
@@ -278,6 +355,19 @@ const shared = (setting: Setting): UnitTypeSpec[] => Object.values(SHARED).map((
 const publicHall = (id: string, name: string, room: 'tavern' | 'dining-hall' | 'saloon' | 'bar'): UnitTypeSpec => ({ id, name, unit: 'hall', program: file('sala'), letters: { P: room, K: 'kitchen', M: 'storeroom' }, needs: { [room]: 1 }, tags: ['public'], zones: [{ zone: 'till', use: room, at: 'door' }] });
 
 /**
+ * The kinds of unit of neapolis's shopping centre (T742, the precincts): the gallery, a common part of one room; the shops of the gallery and
+ * its clothes shop with the fitting rooms (the seed's programs of the shop and of the clothes shop), the food court with its kitchen, the
+ * toilets; all but the gallery open on it where they touch it (`opens`), before the street.
+ */
+const MALL: UnitTypeSpec[] = [
+  { id: 'galleria', name: 'la galleria coperta del centro commerciale', unit: 'common', program: file('locale'), letters: { R: 'hall' }, tags: ['gallery', 'mall'] },
+  { id: 'negozio-galleria', name: 'un negozio della galleria', unit: 'shop', program: file('bottega'), letters: { P: 'shop', M: 'storeroom' }, needs: { shop: 1 }, tags: ['shop', 'mall'], zones: [TILL], opens: 'common' },
+  { id: 'negozio-vestiti-galleria', name: 'un negozio di abbigliamento della galleria', unit: 'shop', program: file('negozio-vestiti'), letters: { P: 'shop', F: 'fitting', M: 'storeroom' }, needs: { shop: 1, fitting: 1 }, bays: { min: 2 }, tags: ['shop', 'clothes', 'mall'], zones: [TILL], opens: 'common' },
+  { id: 'sala-ristoro', name: 'la sala ristoro coi tavoli e la cucina', unit: 'hall', program: file('sala-ristoro'), letters: { P: 'dining-hall', K: 'kitchen', M: 'storeroom' }, needs: { 'dining-hall': 1, kitchen: 1 }, bays: { min: 3 }, tags: ['public', 'mall'], zones: [{ zone: 'till', use: 'dining-hall', at: 'door' }], opens: 'common' },
+  { id: 'bagni', name: 'i bagni del centro commerciale', unit: 'shop', program: file('bagni'), letters: { I: 'entrance', W: 'bathroom', V: 'bathroom' }, needs: { entrance: 1, bathroom: 1 }, bays: { min: 2, max: 4 }, tags: ['toilets', 'mall'], opens: 'common' },
+];
+
+/**
  * The kinds of unit of every setting (the author's of 6/12: on the ground of neapolis the garages, the shops with their windows, the vending
  * machines; a clothes shop with its fitting rooms; in aurora the shop with its counter, the cart shed; in the steampunk the workshop).
  */
@@ -287,6 +377,7 @@ export const UNITS: Record<Setting, UnitTypeSpec[]> = {
     { id: 'negozio-vestiti', name: 'un negozio di vestiti', unit: 'shop', program: file('negozio-vestiti'), letters: { P: 'shop', F: 'fitting', M: 'storeroom' }, needs: { shop: 1, fitting: 1 }, bays: { min: 2 }, tags: ['shop', 'clothes'], zones: [TILL] },
     { id: 'distributori', name: 'lo spazio dei distributori automatici', unit: 'shop', program: file('locale'), letters: { R: 'vending' }, needs: { vending: 1 }, bays: { max: 2 }, tags: ['shop', 'vending'] },
     publicHall('trattoria', 'una trattoria', 'dining-hall'),
+    ...MALL,
   ],
   aurora: [...shared('aurora'), publicHall('taverna', 'la sala della taverna', 'tavern')],
   steampunk: [
@@ -299,6 +390,8 @@ export const UNITS: Record<Setting, UnitTypeSpec[]> = {
 const flats = { a: 'appartamento', b: 'appartamento', c: 'appartamento', d: 'appartamento', f: 'appartamento', x: 'appartamento' };
 const rooms = { a: 'camera', b: 'camera', c: 'camera', d: 'camera', f: 'camera', x: 'camera' };
 const shops = (pool: string | Record<string, number>) => ({ s: pool, r: pool, p: pool });
+/** The shops of a gallery (T742): most with the counter, some of clothes with the fitting rooms. */
+const MALL_SHOPS = { 'negozio-galleria': 0.7, 'negozio-vestiti-galleria': 0.3 };
 
 /**
  * The programs of the storeys of every setting: neapolis lives by storeys, its «bassi» and its shops on the ground, a gallery on its large
@@ -313,6 +406,9 @@ export const PLANS: Record<Setting, StoreyPlanSpec[]> = {
     { name: 'piano-appartamenti', concept: 'un piano di appartamenti', program: file('piano-appartamenti'), letters: flats, split: [6, 9], small: { ripostiglio: 1 } },
     { name: 'piano-ballatoio', concept: 'un piano di appartamenti lungo un ballatoio', program: file('piano-ballatoio'), letters: { g: 'ballatoio', ...flats }, bays: { min: 12 }, small: { ripostiglio: 1 } },
     { name: 'villetta', concept: 'i piani di una villetta', program: file('piano-intero'), letters: { c: 'casa' }, small: { rimessa: 0.6, ripostiglio: 0.4 } },
+    // The shopping centre (T742): only on a storey as large as its building's (the gallery from end to end wants it).
+    { name: 'terra-galleria', concept: 'il pian terreno di un centro commerciale, con la galleria', program: file('terra-galleria'), letters: { g: 'galleria', f: 'sala-ristoro', w: 'bagni', ...shops(MALL_SHOPS), x: 'negozio-galleria' }, bays: { min: 60 }, small: { 'negozio-galleria': 1 } },
+    { name: 'piano-galleria', concept: 'un piano di negozi lungo la galleria', program: file('piano-galleria'), letters: { g: 'galleria', ...shops(MALL_SHOPS), x: 'negozio-galleria' }, bays: { min: 60 }, small: { 'negozio-galleria': 1 } },
   ],
   aurora: [
     { name: 'casa', concept: 'i piani di una casa', program: file('piano-intero'), letters: { c: 'casa' }, small: { rimessa: 0.25, ripostiglio: 0.75 } },
@@ -351,6 +447,7 @@ export const TYPOLOGY_PLANS: Record<Setting, Record<string, TypologyPlan>> = {
     stecca: palazzo,
     villetta: { ground: 'villetta', upper: 'villetta' },
     torre: { ground: 'terra-palazzo', upper: 'piano-appartamenti' },
+    'centro-commerciale': { ground: 'terra-galleria', upper: 'piano-galleria' },
   },
   aurora: {
     'graticcio-bianco': { ground: 'casa', upper: 'casa' },

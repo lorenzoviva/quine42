@@ -1,0 +1,382 @@
+<!--
+The stables of the hippodrome (T742), written by hand: 14 × 4 tiles at 16 voxels a tile (224 × 64), the walls at two tiles, the ridge at
+2.9. Its front is large y, the side the kernel turns toward the lot's front (yaw 0 looks to large y): there the doorway in the middle,
+sixteen voxels wide and thirty high, its leaves open against the wall, and three stall doors on each side, their lower leaves shut (what
+looks shut is shut, rule 10), the upper open. One walks in on the floor of the passage to the aisle along the back wall, and from the aisle
+into the six stalls: straw, a heap of it, a manger. Over everything the loft, its hay seen through the door of the dormer; a gable roof of
+slate; a weathervane. The same at every seed.
+-->
+<sequence values="BSPWwOoRrKnyhitaQq" size="224 64 60" symmetry="(xy)">
+  <color symbol="S" value="8a8478" name="zoccolo di pietra"/>
+  <color symbol="P" value="5a3e26" name="travi e pali"/>
+  <color symbol="W" value="8e6c46" name="tavole"/>
+  <color symbol="w" value="6e5234" name="coprigiunti"/>
+  <color symbol="O" value="4f6b3a" name="porte verdi"/>
+  <color symbol="o" value="3e2a1c" name="telai e traverse"/>
+  <color symbol="R" value="66707a" name="lastre di ardesia"/>
+  <color symbol="r" value="545c66" name="ardesia in ombra"/>
+  <color symbol="K" value="3c4248" name="colmo"/>
+  <color symbol="n" value="8f7250" name="assito"/>
+  <color symbol="y" value="d8c070" name="paglia"/>
+  <color symbol="h" value="c4a850" name="fieno"/>
+  <color symbol="i" value="3a3a3e" name="ferro"/>
+  <color symbol="t" value="7d766c" name="abbeveratoio di pietra"/>
+  <color symbol="a" value="5a8aa8" name="acqua"/>
+  <color symbol="Q" value="7a3e1e" name="selle"/>
+  <color symbol="q" value="a89060" name="fune"/>
+
+  <!-- The walls: boards on a stone plinth, battens over the joints, posts and plates of the frame. -->
+  <box at="111.5 3.5 0" size="220 2 32" color="W"/>
+  <box at="111.5 57.5 0" size="220 2 32" color="W"/>
+  <box at="2.5 30.5 0" size="2 56 32" color="W"/>
+  <box at="220.5 30.5 0" size="2 56 32" color="W"/>
+  <box at="111.5 30.5 0" size="220 56 4" color="S" on="W"/>
+  <box at="7 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="7 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="13 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="13 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="19 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="19 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="25 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="25 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="31 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="31 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="37 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="37 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="43 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="43 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="49 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="49 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="55 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="55 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="61 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="61 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="67 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="67 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="73 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="73 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="79 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="79 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="85 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="85 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="91 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="91 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="97 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="97 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="103 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="103 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="109 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="109 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="115 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="115 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="121 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="121 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="127 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="127 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="133 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="133 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="139 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="139 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="145 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="145 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="151 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="151 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="157 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="157 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="163 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="163 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="169 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="169 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="175 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="175 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="181 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="181 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="187 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="187 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="193 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="193 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="199 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="199 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="205 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="205 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="211 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="211 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="217 58 4" size="1 1 26" color="w" on="W"/>
+  <box at="217 3 4" size="1 1 26" color="w" on="W"/>
+  <box at="2 8 4" size="1 1 26" color="w" on="W"/>
+  <box at="221 8 4" size="1 1 26" color="w" on="W"/>
+  <box at="2 14 4" size="1 1 26" color="w" on="W"/>
+  <box at="221 14 4" size="1 1 26" color="w" on="W"/>
+  <box at="2 20 4" size="1 1 26" color="w" on="W"/>
+  <box at="221 20 4" size="1 1 26" color="w" on="W"/>
+  <box at="2 26 4" size="1 1 26" color="w" on="W"/>
+  <box at="221 26 4" size="1 1 26" color="w" on="W"/>
+  <box at="2 32 4" size="1 1 26" color="w" on="W"/>
+  <box at="221 32 4" size="1 1 26" color="w" on="W"/>
+  <box at="2 38 4" size="1 1 26" color="w" on="W"/>
+  <box at="221 38 4" size="1 1 26" color="w" on="W"/>
+  <box at="2 44 4" size="1 1 26" color="w" on="W"/>
+  <box at="221 44 4" size="1 1 26" color="w" on="W"/>
+  <box at="2 50 4" size="1 1 26" color="w" on="W"/>
+  <box at="221 50 4" size="1 1 26" color="w" on="W"/>
+  <box at="3 58 4" size="3 3 28" color="P"/>
+  <box at="3 3 4" size="3 3 26" color="P"/>
+  <box at="36.5 58 4" size="2 3 28" color="P"/>
+  <box at="36.5 3 4" size="2 3 26" color="P"/>
+  <box at="70.5 58 4" size="2 3 28" color="P"/>
+  <box at="70.5 3 4" size="2 3 26" color="P"/>
+  <box at="102.5 58 4" size="2 3 28" color="P"/>
+  <box at="102.5 3 4" size="2 3 26" color="P"/>
+  <box at="120.5 58 4" size="2 3 28" color="P"/>
+  <box at="120.5 3 4" size="2 3 26" color="P"/>
+  <box at="152.5 58 4" size="2 3 28" color="P"/>
+  <box at="152.5 3 4" size="2 3 26" color="P"/>
+  <box at="186.5 58 4" size="2 3 28" color="P"/>
+  <box at="186.5 3 4" size="2 3 26" color="P"/>
+  <box at="220 58 4" size="3 3 28" color="P"/>
+  <box at="220 3 4" size="3 3 26" color="P"/>
+  <box at="111.5 58 30" size="220 3 2" color="P"/>
+  <box at="111.5 3.5 30" size="220 2 2" color="P"/>
+
+  <!-- The doorway in the middle of the front, sixteen voxels wide and thirty high: its two leaves open flat against the wall. -->
+  <box at="111.5 57.5 1" size="16 2 30" color="B"/>
+  <box at="111.5 57.5 0" size="16 2 1" color="n"/>
+  <box at="97.5 59 1" size="8 1 29" color="O"/>
+  <box at="97.5 59 4" size="8 1 1" color="o"/>
+  <box at="97.5 59 15" size="8 1 1" color="o"/>
+  <box at="97.5 59 26" size="8 1 1" color="o"/>
+  <box at="99.5 59 4" size="4 1 1" color="i"/>
+  <box at="99.5 59 26" size="4 1 1" color="i"/>
+  <line at="94 59 5" to="101 59 14" r="0" color="o" on="O"/>
+  <line at="94 59 16" to="101 59 25" r="0" color="o" on="O"/>
+  <box at="125.5 59 1" size="8 1 29" color="O"/>
+  <box at="125.5 59 4" size="8 1 1" color="o"/>
+  <box at="125.5 59 15" size="8 1 1" color="o"/>
+  <box at="125.5 59 26" size="8 1 1" color="o"/>
+  <box at="123.5 59 4" size="4 1 1" color="i"/>
+  <box at="123.5 59 26" size="4 1 1" color="i"/>
+  <line at="129 59 5" to="122 59 14" r="0" color="o" on="O"/>
+  <line at="129 59 16" to="122 59 25" r="0" color="o" on="O"/>
+
+  <!-- A stall door for every stall: the lower leaf shut, the upper open on the dark of the stall, a frame, a brace, two hinges. -->
+  <box at="19.5 57.5 16" size="14 2 10" color="B"/>
+  <box at="19.5 57.5 1" size="14 2 15" color="O"/>
+  <box at="12 57.5 1" size="1 2 26" color="o"/>
+  <box at="27 57.5 1" size="1 2 26" color="o"/>
+  <box at="19.5 57.5 26" size="16 2 1" color="o"/>
+  <box at="19.5 58 3" size="14 1 1" color="o" on="O"/>
+  <box at="19.5 58 13" size="14 1 1" color="o" on="O"/>
+  <line at="13 58 4" to="26 58 12" r="0" color="o" on="O"/>
+  <box at="14.5 58 3" size="4 1 1" color="i" on="o"/>
+  <box at="14.5 58 13" size="4 1 1" color="i" on="o"/>
+  <box at="53.5 57.5 16" size="14 2 10" color="B"/>
+  <box at="53.5 57.5 1" size="14 2 15" color="O"/>
+  <box at="46 57.5 1" size="1 2 26" color="o"/>
+  <box at="61 57.5 1" size="1 2 26" color="o"/>
+  <box at="53.5 57.5 26" size="16 2 1" color="o"/>
+  <box at="53.5 58 3" size="14 1 1" color="o" on="O"/>
+  <box at="53.5 58 13" size="14 1 1" color="o" on="O"/>
+  <line at="47 58 4" to="60 58 12" r="0" color="o" on="O"/>
+  <box at="48.5 58 3" size="4 1 1" color="i" on="o"/>
+  <box at="48.5 58 13" size="4 1 1" color="i" on="o"/>
+  <box at="86.5 57.5 16" size="14 2 10" color="B"/>
+  <box at="86.5 57.5 1" size="14 2 15" color="O"/>
+  <box at="79 57.5 1" size="1 2 26" color="o"/>
+  <box at="94 57.5 1" size="1 2 26" color="o"/>
+  <box at="86.5 57.5 26" size="16 2 1" color="o"/>
+  <box at="86.5 58 3" size="14 1 1" color="o" on="O"/>
+  <box at="86.5 58 13" size="14 1 1" color="o" on="O"/>
+  <line at="80 58 4" to="93 58 12" r="0" color="o" on="O"/>
+  <box at="81.5 58 3" size="4 1 1" color="i" on="o"/>
+  <box at="81.5 58 13" size="4 1 1" color="i" on="o"/>
+  <box at="136.5 57.5 16" size="14 2 10" color="B"/>
+  <box at="136.5 57.5 1" size="14 2 15" color="O"/>
+  <box at="129 57.5 1" size="1 2 26" color="o"/>
+  <box at="144 57.5 1" size="1 2 26" color="o"/>
+  <box at="136.5 57.5 26" size="16 2 1" color="o"/>
+  <box at="136.5 58 3" size="14 1 1" color="o" on="O"/>
+  <box at="136.5 58 13" size="14 1 1" color="o" on="O"/>
+  <line at="130 58 4" to="143 58 12" r="0" color="o" on="O"/>
+  <box at="141.5 58 3" size="4 1 1" color="i" on="o"/>
+  <box at="141.5 58 13" size="4 1 1" color="i" on="o"/>
+  <box at="169.5 57.5 16" size="14 2 10" color="B"/>
+  <box at="169.5 57.5 1" size="14 2 15" color="O"/>
+  <box at="162 57.5 1" size="1 2 26" color="o"/>
+  <box at="177 57.5 1" size="1 2 26" color="o"/>
+  <box at="169.5 57.5 26" size="16 2 1" color="o"/>
+  <box at="169.5 58 3" size="14 1 1" color="o" on="O"/>
+  <box at="169.5 58 13" size="14 1 1" color="o" on="O"/>
+  <line at="163 58 4" to="176 58 12" r="0" color="o" on="O"/>
+  <box at="174.5 58 3" size="4 1 1" color="i" on="o"/>
+  <box at="174.5 58 13" size="4 1 1" color="i" on="o"/>
+  <box at="203.5 57.5 16" size="14 2 10" color="B"/>
+  <box at="203.5 57.5 1" size="14 2 15" color="O"/>
+  <box at="196 57.5 1" size="1 2 26" color="o"/>
+  <box at="211 57.5 1" size="1 2 26" color="o"/>
+  <box at="203.5 57.5 26" size="16 2 1" color="o"/>
+  <box at="203.5 58 3" size="14 1 1" color="o" on="O"/>
+  <box at="203.5 58 13" size="14 1 1" color="o" on="O"/>
+  <line at="197 58 4" to="210 58 12" r="0" color="o" on="O"/>
+  <box at="208.5 58 3" size="4 1 1" color="i" on="o"/>
+  <box at="208.5 58 13" size="4 1 1" color="i" on="o"/>
+
+  <!-- Inside: the floor of the aisle and of the passage, straw in the stalls, the partitions with their rails and the posts of the loft. -->
+  <box at="111.5 30.5 0" size="216 52 1" color="n"/>
+  <box at="19.5 38.5 0" size="32 36 1" color="y"/>
+  <box at="53.5 38.5 0" size="32 36 1" color="y"/>
+  <box at="86.5 38.5 0" size="30 36 1" color="y"/>
+  <box at="136.5 38.5 0" size="30 36 1" color="y"/>
+  <box at="169.5 38.5 0" size="32 36 1" color="y"/>
+  <box at="203.5 38.5 0" size="32 36 1" color="y"/>
+  <box at="36.5 38.5 1" size="2 36 17" color="W"/>
+  <box at="36.5 38.5 18" size="2 36 1" color="P"/>
+  <box at="36.5 21.5 1" size="2 2 31" color="P"/>
+  <box at="70.5 38.5 1" size="2 36 17" color="W"/>
+  <box at="70.5 38.5 18" size="2 36 1" color="P"/>
+  <box at="70.5 21.5 1" size="2 2 31" color="P"/>
+  <box at="102.5 38.5 1" size="2 36 17" color="W"/>
+  <box at="102.5 38.5 18" size="2 36 1" color="P"/>
+  <box at="102.5 21.5 1" size="2 2 31" color="P"/>
+  <box at="120.5 38.5 1" size="2 36 17" color="W"/>
+  <box at="120.5 38.5 18" size="2 36 1" color="P"/>
+  <box at="120.5 21.5 1" size="2 2 31" color="P"/>
+  <box at="152.5 38.5 1" size="2 36 17" color="W"/>
+  <box at="152.5 38.5 18" size="2 36 1" color="P"/>
+  <box at="152.5 21.5 1" size="2 2 31" color="P"/>
+  <box at="186.5 38.5 1" size="2 36 17" color="W"/>
+  <box at="186.5 38.5 18" size="2 36 1" color="P"/>
+  <box at="186.5 21.5 1" size="2 2 31" color="P"/>
+
+  <!-- In every stall a heap of straw and a manger with hay against the front wall. -->
+  <ellipsoid at="12 27 1" size="11 7 3" color="y"/>
+  <box at="30.5 54 9" size="6 5 4" color="P"/>
+  <box at="30.5 54 12" size="4 3 1" color="h"/>
+  <ellipsoid at="46 27 1" size="11 7 3" color="y"/>
+  <box at="64.5 54 9" size="6 5 4" color="P"/>
+  <box at="64.5 54 12" size="4 3 1" color="h"/>
+  <ellipsoid at="80 27 1" size="11 7 3" color="y"/>
+  <box at="96.5 54 9" size="6 5 4" color="P"/>
+  <box at="96.5 54 12" size="4 3 1" color="h"/>
+  <ellipsoid at="143 27 1" size="11 7 3" color="y"/>
+  <box at="126.5 54 9" size="6 5 4" color="P"/>
+  <box at="126.5 54 12" size="4 3 1" color="h"/>
+  <ellipsoid at="177 27 1" size="11 7 3" color="y"/>
+  <box at="158.5 54 9" size="6 5 4" color="P"/>
+  <box at="158.5 54 12" size="4 3 1" color="h"/>
+  <ellipsoid at="211 27 1" size="11 7 3" color="y"/>
+  <box at="192.5 54 9" size="6 5 4" color="P"/>
+  <box at="192.5 54 12" size="4 3 1" color="h"/>
+
+  <!-- Along the back wall two water troughs and the saddles on their pegs, over the head of whoever walks the aisle. -->
+  <box at="72.5 7.5 0" size="22 4 6" color="t"/>
+  <box at="72.5 7.5 4" size="20 2 2" color="a"/>
+  <box at="150.5 7.5 0" size="22 4 6" color="t"/>
+  <box at="150.5 7.5 4" size="20 2 2" color="a"/>
+  <box at="30 5.5 14" size="1 2 1" color="P"/>
+  <box at="30 6.5 15" size="5 4 3" color="Q"/>
+  <box at="60 5.5 14" size="1 2 1" color="P"/>
+  <box at="60 6.5 15" size="5 4 3" color="Q"/>
+  <box at="163 5.5 14" size="1 2 1" color="P"/>
+  <box at="163 6.5 15" size="5 4 3" color="Q"/>
+  <box at="193 5.5 14" size="1 2 1" color="P"/>
+  <box at="193 6.5 15" size="5 4 3" color="Q"/>
+
+  <!-- The loft over the whole stable, its floor on the walls at two tiles. -->
+  <box at="111.5 30.5 32" size="216 52 1" color="n"/>
+
+  <!-- The roof: a gable along the stable, its eaves over the walls, slates in courses, the ridge on top. -->
+  <box at="111.5 61 30" size="222 3 1" color="R"/>
+  <box at="111.5 2 30" size="222 3 1" color="R"/>
+  <box at="111.5 59 31" size="222 3 1" color="r"/>
+  <box at="111.5 4 31" size="222 3 1" color="r"/>
+  <box at="111.5 57 32" size="222 3 1" color="R"/>
+  <box at="111.5 6 32" size="222 3 1" color="R"/>
+  <box at="2.5 31.5 32" size="2 48 1" color="W"/>
+  <box at="220.5 31.5 32" size="2 48 1" color="W"/>
+  <box at="111.5 55 33" size="222 3 1" color="r"/>
+  <box at="111.5 8 33" size="222 3 1" color="r"/>
+  <box at="2.5 31.5 33" size="2 44 1" color="W"/>
+  <box at="220.5 31.5 33" size="2 44 1" color="W"/>
+  <box at="111.5 53 34" size="222 3 1" color="R"/>
+  <box at="111.5 10 34" size="222 3 1" color="R"/>
+  <box at="2.5 31.5 34" size="2 40 1" color="W"/>
+  <box at="220.5 31.5 34" size="2 40 1" color="W"/>
+  <box at="111.5 51 35" size="222 3 1" color="r"/>
+  <box at="111.5 12 35" size="222 3 1" color="r"/>
+  <box at="2.5 31.5 35" size="2 36 1" color="W"/>
+  <box at="220.5 31.5 35" size="2 36 1" color="W"/>
+  <box at="111.5 49 36" size="222 3 1" color="R"/>
+  <box at="111.5 14 36" size="222 3 1" color="R"/>
+  <box at="2.5 31.5 36" size="2 32 1" color="W"/>
+  <box at="220.5 31.5 36" size="2 32 1" color="W"/>
+  <box at="111.5 47 37" size="222 3 1" color="r"/>
+  <box at="111.5 16 37" size="222 3 1" color="r"/>
+  <box at="2.5 31.5 37" size="2 28 1" color="W"/>
+  <box at="220.5 31.5 37" size="2 28 1" color="W"/>
+  <box at="111.5 45 38" size="222 3 1" color="R"/>
+  <box at="111.5 18 38" size="222 3 1" color="R"/>
+  <box at="2.5 31.5 38" size="2 24 1" color="W"/>
+  <box at="220.5 31.5 38" size="2 24 1" color="W"/>
+  <box at="111.5 43 39" size="222 3 1" color="r"/>
+  <box at="111.5 20 39" size="222 3 1" color="r"/>
+  <box at="2.5 31.5 39" size="2 20 1" color="W"/>
+  <box at="220.5 31.5 39" size="2 20 1" color="W"/>
+  <box at="111.5 41 40" size="222 3 1" color="R"/>
+  <box at="111.5 22 40" size="222 3 1" color="R"/>
+  <box at="2.5 31.5 40" size="2 16 1" color="W"/>
+  <box at="220.5 31.5 40" size="2 16 1" color="W"/>
+  <box at="111.5 39 41" size="222 3 1" color="r"/>
+  <box at="111.5 24 41" size="222 3 1" color="r"/>
+  <box at="2.5 31.5 41" size="2 12 1" color="W"/>
+  <box at="220.5 31.5 41" size="2 12 1" color="W"/>
+  <box at="111.5 37 42" size="222 3 1" color="R"/>
+  <box at="111.5 26 42" size="222 3 1" color="R"/>
+  <box at="2.5 31.5 42" size="2 8 1" color="W"/>
+  <box at="220.5 31.5 42" size="2 8 1" color="W"/>
+  <box at="111.5 35 43" size="222 3 1" color="r"/>
+  <box at="111.5 28 43" size="222 3 1" color="r"/>
+  <box at="2.5 31.5 43" size="2 4 1" color="W"/>
+  <box at="220.5 31.5 43" size="2 4 1" color="W"/>
+  <box at="111.5 33 44" size="222 3 1" color="R"/>
+  <box at="111.5 30 44" size="222 3 1" color="R"/>
+  <box at="111.5 31 45" size="222 3 1" color="r"/>
+  <box at="111.5 32 45" size="222 3 1" color="r"/>
+  <box at="111.5 31.5 46" size="222 4 1" color="K"/>
+
+  <!-- The dormer of the hay door over the doorway, its little gable roof, the beam of the hoist with its rope. -->
+  <box at="111.5 51 32" size="20 15 8" color="W"/>
+  <box at="102 57.5 32" size="1 2 8" color="P"/>
+  <box at="121 57.5 32" size="1 2 8" color="P"/>
+  <box at="111.5 55 33" size="12 7 7" color="B"/>
+  <box at="105 58 32" size="1 1 9" color="o"/>
+  <box at="118 58 32" size="1 1 9" color="o"/>
+  <box at="111.5 51.5 33" size="12 4 6" color="h"/>
+  <box at="111.5 53 34" size="12 1 1" color="y" on="h"/>
+  <box at="111.5 53 37" size="12 1 1" color="y" on="h"/>
+  <box at="111.5 53 33" size="2 1 6" color="y" on="h"/>
+  <box at="111.5 50 40" size="24 17 1" color="R"/>
+  <box at="111.5 58 40" size="18 1 1" color="W" on="Rr"/>
+  <box at="111.5 50 41" size="20 17 1" color="r"/>
+  <box at="111.5 58 41" size="14 1 1" color="W" on="Rr"/>
+  <box at="111.5 50 42" size="16 17 1" color="R"/>
+  <box at="111.5 58 42" size="10 1 1" color="W" on="Rr"/>
+  <box at="111.5 50 43" size="12 17 1" color="r"/>
+  <box at="111.5 58 43" size="6 1 1" color="W" on="Rr"/>
+  <box at="111.5 50 44" size="8 17 1" color="R"/>
+  <box at="111.5 58 44" size="2 1 1" color="W" on="Rr"/>
+  <box at="111.5 50 45" size="4 17 1" color="r"/>
+  <box at="111.5 56.5 42" size="2 10 2" color="P"/>
+  <box at="111.5 60.5 40" size="2 2 2" color="o"/>
+  <box at="111.5 60.5 34" size="2 2 6" color="q"/>
+  <box at="111.5 60.5 33" size="2 2 1" color="i"/>
+
+  <!-- A weathervane on the ridge: a horse running, in iron. -->
+  <box at="111.5 31.5 47" size="2 2 7" color="i"/>
+  <box at="111 31 54" size="7 1 2" color="i"/>
+  <box at="114.5 31 56" size="2 1 1" color="i"/>
+  <box at="115.5 31 57" size="2 1 1" color="i"/>
+  <box at="109 31 52" size="1 1 2" color="i"/>
+  <box at="113 31 52" size="1 1 2" color="i"/>
+  <box at="107 31 55" size="1 1 1" color="i"/>
+  <box at="106 31 54" size="1 1 1" color="i"/>
+</sequence>

@@ -43,6 +43,8 @@ export interface NetFront {
 export interface FieldStrand {
   net: string;
   strip: StripKind;
+  /** The terrain its strip writes (a code of the universe's palette; T742, the sand of a precinct's track): absent, the kernel's own for the strip. */
+  tile?: string;
   points: Array<{ x: number; y: number; level: number; width: number }>;
 }
 
@@ -211,6 +213,7 @@ export function placeSeat(nets: NetsView, cx: number, cy: number, fields: readon
           ground.net[i] = n;
           ground.strip[i] = strip;
           ground.level[i] = level;
+          if (strand.tile) ground.tile[i] = strand.tile.codePointAt(0) ?? 0;
         }
     }
     for (const f of part.fronts) {
@@ -221,6 +224,7 @@ export function placeSeat(nets: NetsView, cx: number, cy: number, fields: readon
         ground.net[i] = indexOf(f.net);
         ground.strip[i] = STRIPS.indexOf(strand?.strip ?? 'channel') + 1;
         ground.level[i] = f.level;
+        if (strand?.tile) ground.tile[i] = strand.tile.codePointAt(0) ?? 0;
       }
     }
   }

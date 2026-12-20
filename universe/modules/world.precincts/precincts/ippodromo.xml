@@ -1,0 +1,16 @@
+<!-- The hippodrome of aurora (T742, ADR-0402): its program on the sheet of a precinct of 3 × 3 places (src/kernel/precinct.ts: P a place,
+     B a border between two of its places, C a corner where four meet, E its edge, X outside). The infield is the place in the middle; the
+     track runs through the eight places around it and across the borders between them (R), a ring the kernel lays with the section of the
+     voice and turns on a curve in the corner places; the grandstand stands on the straight south of the infield, the stables on the one north. -->
+<sequence values="APBCEXTIGSR" symmetry="()">
+  <!-- the infield: the place every side of which is a border between two places of the precinct -->
+  <one in="*B*/BPB/*B*" out="***/*I*/***"/>
+  <!-- the track: every other place -->
+  <all in="P" out="T"/>
+  <!-- the grandstand on the straight south of the infield, the stables on the straight north of it -->
+  <one in="I/B/T" out="*/*/G"/>
+  <one in="T/B/I" out="S/*/*"/>
+  <!-- the track crosses every border between two of its places -->
+  <union symbol="~" values="TGS"/>
+  <all in="~B~" out="*R*" symmetry="(xy)"/>
+</sequence>

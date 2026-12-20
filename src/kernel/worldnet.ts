@@ -296,13 +296,14 @@ export function stripsAcross(s: readonly Strip[]): StripKind[] {
   return out;
 }
 
-function sectionOf(raw: unknown): readonly Strip[] | undefined {
+/** A section read: one of `SECTIONS` by name, or its strips as written (unchecked: `sectionErrors` says what is wrong). */
+export function sectionOf(raw: unknown): readonly Strip[] | undefined {
   if (typeof raw === 'string') return Object.prototype.hasOwnProperty.call(SECTIONS, raw) ? SECTIONS[raw] : undefined;
   return Array.isArray(raw) ? (raw as Strip[]) : undefined;
 }
 
 /** Why a section is written badly. */
-function sectionErrors(raw: unknown, at: string, palette?: ReadonlySet<string>): string[] {
+export function sectionErrors(raw: unknown, at: string, palette?: ReadonlySet<string>): string[] {
   if (typeof raw === 'string') return Object.prototype.hasOwnProperty.call(SECTIONS, raw) ? [] : [`${at}: una sezione per nome (${Object.keys(SECTIONS).join(', ')}) o le sue fasce`];
   if (!Array.isArray(raw) || !raw.length || raw.length > NET_LIMITS.strips) return [`${at}: una sezione per nome o da 1 a ${NET_LIMITS.strips} fasce { strip, width }`];
   const out: string[] = [];

@@ -479,6 +479,12 @@ export interface Manifest {
   net?: import('./worldnet').NetSpec;
   /** The author's premises for the nets of every setting (T732, ADR-0398): setting → levels, routes, strips, how many kinds, the seed's kinds. */
   netPremises?: Record<string, import('./netgenesis').NetPremises>;
+  /**
+   * The precincts of the library (T742, ADR-0402; `src/kernel/precinct.ts`), in a data module: the large and special buildings of a setting,
+   * each its footprint in places, its program on the sheet of its places (`precincts/<name>.xml`), its parts, its inner seat, its premises,
+   * its service.
+   */
+  precincts?: import('./precinct').PrecinctSpec[];
   /** An interface panel drawn by the kernel (slots, bars, texts, buttons); the module's Lua reacts. */
   ui?: UiPanel;
   /** Magic (data modules): runes by token, incantations by sequence of tokens. */

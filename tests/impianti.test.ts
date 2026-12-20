@@ -1,0 +1,373 @@
+// T742 (ADR-0402, C20 of the chain of docs/design/catena-delle-scale.md § 4.7): the precincts. A voice of the library with its footprint in
+// places, its program on the sheet of its places, its inner seat laid with the primitive of the nets, its lots with their roles, its
+// premises and its service:
+//   - the seed's two voices hold (the validator, the proof of their program), and a voice written badly is sent back with its reasons;
+//   - in an aurora the hippodrome is laid on the free land as a promise (a region of its own on the atlas, the registry), its nine places
+//     composed together from whichever is asked, the same plans in any order; its track is a ring of sand flat at one level, continuous
+//     across the borders of its places, and a body walks a whole round of it (rule 10); the grandstand and the stables on their lots;
+//   - in a neapolis the shopping centre takes the region of the atlas that says it, its block of 2 × 2 places with the complex of the gallery
+//     and the yard where one parks;
+//   - what runs on a seat (the horses) is where the time of the world says, on the seat.
+import { describe, expect, it } from 'vitest';
+import { bundledFiles } from '../src/kernel/bundle';
+import { Kernel, type Chunk } from '../src/kernel/kernel';
+import { memoryStore } from '../src/kernel/repo';
+import { MemoryChunks } from '../src/kernel/chunks';
+import { MockAiModels } from '../src/kernel/ai/mock';
+import { Validator } from '../src/kernel/validator';
+import { PRECINCTS_FILE, footprintIn, lotOf, pathLength, pointAt, precinctErrors, precinctPlaces, provePrecinct, readBound, readPlanPrecinct, readPrecincts, regionSays, ringPath, runPrecinct, seatArms, servicePoints } from '../src/kernel/precinct';
+import { readAtlas } from '../src/kernel/atlas';
+import type { FileMap } from '../src/kernel/types';
+
+const S = 18;
+
+/** The seed as a universe of a setting: what the Genesis writes (`setting`, `complexes`), no model asked. */
+function worldOf(setting: string, more: FileMap = {}): FileMap {
+  const cfg = JSON.parse(bundledFiles['universe.json']);
+  return { ...bundledFiles, 'universe.json': JSON.stringify({ ...cfg, setting, complexes: true, ai: { ...cfg.ai, maxModels: 0 } }, null, 2) + '\n', ...more };
+}
+
+const boot = (files: FileMap, chunks = new MemoryChunks()) => Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels(), chunks });
+
+const seedVoices = () => readPrecincts(bundledFiles);
+const sideOf = (m: string) => (m === 'galleria' ? 2 : undefined);
+
+describe('la voce degli impianti (T742)', () => {
+  it('le due voci del seme reggono al validatore e alla prova del loro programma', () => {
+    const v = new Validator({ check: () => undefined } as never);
+    expect(v.parseManifest('modules/world.precincts/manifest.json', bundledFiles['modules/world.precincts/manifest.json']).errors).toEqual([]);
+    const voices = seedVoices();
+    expect(voices.map((x) => x.id).sort()).toEqual(['centro-commerciale', 'ippodromo']);
+    for (const voice of voices) expect(provePrecinct(voice, sideOf), voice.id).toEqual([]);
+  });
+
+  it('una voce scritta male torna coi suoi motivi', () => {
+    expect(precinctErrors([])).not.toEqual([]);
+    const bad = precinctErrors([{ id: 'x', name: '', place: 'X', concept: 'c', footprint: [5, 1], program: 'altro/x.xml', places: { P: { part: 'boh' } }, service: { module: 'npc.x', count: 99, speed: 1 } }]);
+    expect(bad.join(' ')).toMatch(/name/);
+    expect(bad.join(' ')).toMatch(/footprint/);
+    expect(bad.join(' ')).toMatch(/program/);
+    expect(bad.join(' ')).toMatch(/places\.P/);
+    expect(bad.join(' ')).toMatch(/service\.count/);
+    expect(bad.join(' ')).toMatch(/sede/);
+    // A lot that says neither the model nor the role, a seat that does not read the same from either side.
+    const lot = precinctErrors([{ id: 'y', name: 'y', place: 'Y', concept: 'c', footprint: [1, 1], program: 'precincts/y.xml', places: { L: { part: 'lot', concept: 'qualcosa' } }, seat: { letters: 'L', section: [{ strip: 'path', width: 2 }, { strip: 'verge', width: 2 }] } }]);
+    expect(lot.join(' ')).toMatch(/modello o il ruolo/);
+    expect(lot.join(' ')).toMatch(/uguale dai due lati/);
+  });
+
+  it("il programma dell'ippodromo: la pista ad anello per gli otto luoghi attorno al prato, la tribuna a sud e le scuderie a nord", () => {
+    const voice = seedVoices().find((v) => v.id === 'ippodromo')!;
+    const r = runPrecinct(voice, 4242, [7, -3], sideOf);
+    if ('why' in r) throw new Error(r.why);
+    const letters = precinctPlaces(r).map((p) => p.letter).join('');
+    expect(letters).toBe('TSTTITTGT');
+    // Every place of the ring on two arms; the middle on none.
+    for (const p of precinctPlaces(r)) expect(seatArms(r, voice, p.i, p.j).filter(Boolean).length).toBe(p.letter === 'I' ? 0 : 2);
+    const path = ringPath(r, voice, S, [7, -3]);
+    expect(path[0]).toEqual(path[path.length - 1]);
+    // A round: the four straights through the middles of the places, the four curves of half a place.
+    expect(pathLength(path)).toBeCloseTo(4 * 18 + 2 * Math.PI * 9, 0);
+    expect(pathLength(path)).toBeGreaterThanOrEqual(voice.premises!.length!);
+  });
+
+  it('una regione che dice il centro commerciale lo prende, il suo impianto sta nella regione', () => {
+    const voice = seedVoices().find((v) => v.id === 'centro-commerciale')!;
+    expect(regionSays({ name: 'Centro Commerciale Il Girasole' }, voice)).toBe(true);
+    expect(regionSays({ name: 'Borgo Fornaci' }, voice)).toBe(false);
+    const o = footprintIn({ center: [10, -6], radius: 1 }, voice)!;
+    expect(o).toEqual([10, -7]);
+    expect(footprintIn({ center: [10, -6], radius: 0 }, voice)).toBeUndefined();
+  });
+
+  it('il lotto che la pista lascia sta dalla parte di fuori e guarda la pista', () => {
+    const held = new Set<number>();
+    // A straight along the middle of the place (rows 6-11), as the track of the grandstand's place.
+    for (let r = 6; r <= 11; r++) for (let c = 0; c < S; c++) held.add(r * S + c);
+    const south = lotOf(S, held, [0, 1])!;
+    expect(south.y0).toBeGreaterThan(11);
+    expect(south.facing).toBe(3);
+    const north = lotOf(S, held, [0, -1])!;
+    expect(north.y1).toBeLessThan(6);
+    expect(north.facing).toBe(1);
+  });
+
+  it('chi corre sulla pista è dove dice il tempo del mondo, sulla pista', () => {
+    const voice = seedVoices().find((v) => v.id === 'ippodromo')!;
+    const r = runPrecinct(voice, 4242, [0, 0], sideOf);
+    if ('why' in r) throw new Error(r.why);
+    const path = ringPath(r, voice, S, [0, 0]);
+    const o = { count: 4, speed: 5, every: 120, laps: 2, seed: 9 };
+    const a = servicePoints(path, o, 12.5), b = servicePoints(path, o, 12.5);
+    expect(a).toEqual(b);
+    expect(a.every((p) => p.running)).toBe(true);
+    // On the seat: within its half width of the centre line.
+    for (const p of a) {
+      let d = Infinity;
+      for (let s = 0; s < pathLength(path); s += 0.25) {
+        const q = pointAt(path, s);
+        d = Math.min(d, Math.hypot(q.x - p.x, q.y - p.y));
+      }
+      expect(d).toBeLessThan(2);
+    }
+    // Between two races they stand at the start.
+    const rest = servicePoints(path, o, 119);
+    expect(rest.every((p) => !p.running)).toBe(true);
+  });
+});
+
+/** The places of a bound precinct. */
+const placesOf = (b: { x: number; y: number; w: number; h: number }) => {
+  const out: Array<[number, number]> = [];
+  for (let j = 0; j < b.h; j++) for (let i = 0; i < b.w; i++) out.push([b.x + i, b.y + j]);
+  return out;
+};
+
+describe("l'ippodromo di aurora nel mondo (T742)", () => {
+  it('si posa sulla terra libera come una promessa, i nove luoghi insieme, gli stessi piani in ogni ordine', async () => {
+    const k = await boot(worldOf('aurora'));
+    expect(await k.planAhead(0, 0)).toBe('nuovo');
+    const bound = readBound(k.files);
+    expect(bound.map((b) => b.id)).toEqual(['ippodromo']);
+    const hip = bound[0];
+    expect([hip.w, hip.h]).toEqual([3, 3]);
+    // Its region reserved on the atlas, beyond the start.
+    const region = readAtlas(k.files).regions.find((r) => r.id === hip.region)!;
+    expect(region.name).toBe('L’Ippodromo');
+    expect(Math.max(Math.abs(hip.x + 1), Math.abs(hip.y + 1))).toBeGreaterThan(1);
+    expect(k.files[PRECINCTS_FILE]).toBeDefined();
+    // A place of it asked: all nine written, each with its mark.
+    const places = placesOf(hip);
+    expect(await k.planAhead(places[4][0], places[4][1])).toBe('nuovo');
+    for (const [cx, cy] of places) expect(await k.planAhead(cx, cy)).not.toBe('no');
+    const marks = places.map(([cx, cy]) => readPlanPrecinct((k.chunks.get(`${cx},${cy}`) as Chunk).plan!.precinct, S)!);
+    expect(marks.map((m) => m.part).join('')).toBe('TSTTITTGT');
+    expect(marks.every((m) => m.id === 'ippodromo' && m.at[0] === hip.x && m.at[1] === hip.y)).toBe(true);
+    // The grandstand and the stables on their lots, turned toward the track.
+    const grand = (k.chunks.get(`${places[7][0]},${places[7][1]}`) as Chunk).plan!;
+    expect(grand.structures?.[0]).toMatchObject({ model: 'impianto-tribuna', role: 'civic' });
+    expect(readPlanPrecinct(grand.precinct, S)!.turn).toBe(2);
+    const stables = (k.chunks.get(`${places[1][0]},${places[1][1]}`) as Chunk).plan!;
+    expect(stables.structures?.[0]).toMatchObject({ model: 'impianto-scuderia', role: 'farm' });
+    expect(readPlanPrecinct(stables.precinct, S)!.turn).toBe(0);
+
+    // In another order, from another corner, the same plans.
+    const k2 = await boot(worldOf('aurora'));
+    expect(await k2.planAhead(0, 0)).toBe('nuovo');
+    expect(readBound(k2.files)).toEqual(bound);
+    for (const [cx, cy] of [...places].reverse()) await k2.planAhead(cx, cy);
+    for (const [cx, cy] of places) expect((k2.chunks.get(`${cx},${cy}`) as Chunk).plan!.precinct).toEqual((k.chunks.get(`${cx},${cy}`) as Chunk).plan!.precinct);
+  }, 120_000);
+
+  it('la pista: sabbia piana, continua oltre i confini dei luoghi, e un corpo ne fa il giro intero (regola 10)', async () => {
+    const k = await boot(worldOf('aurora'));
+    await k.planAhead(0, 0);
+    const hip = readBound(k.files)[0];
+    for (const [cx, cy] of placesOf(hip)) await k.planAhead(cx, cy);
+    const voice = k.precinctVoices().find((v) => v.id === 'ippodromo')!;
+    const path = k.precinctPath(hip, voice);
+    expect(path.length).toBeGreaterThan(10);
+    const tileAt = (x: number, y: number) => {
+      const cx = Math.floor(x / S), cy = Math.floor(y / S);
+      const ch = k.chunks.get(`${cx},${cy}`) as Chunk;
+      const i = (Math.floor(y) - cy * S) * S + (Math.floor(x) - cx * S);
+      return { ch, i, code: ch.tiles[i], pin: ch.pins?.[i] };
+    };
+    // On the centre line every tile is the sand of the track, held by its seat, at one level.
+    const levels = new Set<number>();
+    const L = pathLength(path);
+    for (let s = 0; s < L; s += 0.5) {
+      const p = pointAt(path, s);
+      const t = tileAt(p.x, p.y);
+      expect(t.code, `${p.x.toFixed(1)},${p.y.toFixed(1)}`).toBe('s');
+      expect(t.ch.seat?.held.has(t.i)).toBe(true);
+      if (t.pin !== undefined) levels.add(t.pin);
+    }
+    expect(levels.size).toBe(1);
+    // A round on foot: the wanderer walks the centre line with the kernel's collision, and comes back where it started.
+    const me = k.wanderer().id;
+    const start = pointAt(path, 0);
+    const c = k.carpet()!;
+    c.active = false;
+    const pos = k.wandererPos();
+    Object.assign(c, { ox: start.x - pos.x, oy: start.y - pos.y });
+    let walked = 0;
+    let at = { x: start.x, y: start.y };
+    for (let s = 0.5; s <= L + 1e-6; s += 0.5) {
+      const goal = pointAt(path, s);
+      for (let n = 0; n < 6 && Math.hypot(goal.x - at.x, goal.y - at.y) > 0.05; n++) at = k.stepWanderer(me, goal, 0.25) ?? at;
+      expect(Math.hypot(goal.x - at.x, goal.y - at.y), `fermo a ${at.x.toFixed(2)},${at.y.toFixed(2)} verso ${goal.x.toFixed(2)},${goal.y.toFixed(2)}`).toBeLessThan(0.1);
+      walked += 0.5;
+    }
+    expect(walked).toBeGreaterThanOrEqual(Math.floor(L * 2) / 2);
+    expect(Math.hypot(at.x - start.x, at.y - start.y)).toBeLessThan(0.6);
+  }, 120_000);
+
+  it('dalla pista si arriva al prato in mezzo e al fronte della tribuna e delle scuderie (regola 10)', async () => {
+    const k = await boot(worldOf('aurora'));
+    await k.planAhead(0, 0);
+    const hip = readBound(k.files)[0];
+    const places = placesOf(hip);
+    for (const [cx, cy] of places) await k.planAhead(cx, cy);
+    const voice = k.precinctVoices().find((v) => v.id === 'ippodromo')!;
+    const start = pointAt(k.precinctPath(hip, voice), 0);
+    // A breadth-first walk over the tiles of the precinct with the body of a person, from the track.
+    const x0 = hip.x * S, y0 = hip.y * S, W = hip.w * S, H = hip.h * S;
+    const seen = new Uint8Array(W * H);
+    const sx = Math.floor(start.x) - x0, sy = Math.floor(start.y) - y0;
+    const queue: Array<[number, number, number]> = [[sx, sy, k.floorAt(start.x, start.y)]];
+    seen[sy * W + sx] = 1;
+    while (queue.length) {
+      const [x, y, z] = queue.shift()!;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen[ny * W + nx]) continue;
+        const wx = x0 + nx + 0.5, wy = y0 + ny + 0.5;
+        const nz = k.floorAt(wx, wy, z);
+        if (!k.bodyFree(wx, wy, 0.3, nz, { x: x0 + x + 0.5, y: y0 + y + 0.5 })) continue;
+        seen[ny * W + nx] = 1;
+        queue.push([nx, ny, nz]);
+      }
+    }
+    const reached = (wx: number, wy: number) => seen[(Math.floor(wy) - y0) * W + (Math.floor(wx) - x0)] === 1;
+    // The middle of the infield.
+    expect(reached(x0 + W / 2, y0 + H / 2)).toBe(true);
+    // The front of each lot: the row of tiles before it, toward the track.
+    for (const k0 of [1, 7]) {
+      const [cx, cy] = places[k0];
+      const m = readPlanPrecinct((k.chunks.get(`${cx},${cy}`) as Chunk).plan!.precinct, S)!;
+      const [lx0, ly0, lx1, ly1] = m.lot!;
+      const frontRow = m.turn === 2 ? ly0 - 1 : ly1 + 1;
+      const mid = Math.floor((lx0 + lx1) / 2);
+      expect(reached(cx * S + mid + 0.5, cy * S + frontRow + 0.5), `il fronte del lotto di ${cx},${cy}`).toBe(true);
+    }
+    // Every gate of the outer border of the precinct that the draft leaves walkable is reached from the track: the hippodrome is joined to the world.
+    let gates = 0;
+    for (const [cx, cy] of places) {
+      const ch = k.chunks.get(`${cx},${cy}`) as Chunk;
+      if (ch.seat?.gates) for (const g of ch.seat.gates) if (g !== undefined) (gates++, expect(reached(cx * S + (g % S) + 0.5, cy * S + Math.floor(g / S) + 0.5)).toBe(true));
+    }
+    expect(gates).toBeGreaterThanOrEqual(16);
+  }, 120_000);
+
+  it('i cavalli corrono sulla pista mentre un luogo dell’ippodromo è caricato', async () => {
+    const k = await boot(worldOf('aurora'));
+    await k.planAhead(0, 0);
+    const hip = readBound(k.files)[0];
+    for (const [cx, cy] of placesOf(hip)) await k.planAhead(cx, cy);
+    const voice = k.precinctVoices().find((v) => v.id === 'ippodromo')!;
+    if (!k.modules.get(voice.service!.module)) return;
+    (k as unknown as { serviceTick(): void }).serviceTick();
+    const horses = k.ecs.query('service');
+    expect(horses).toHaveLength(voice.service!.count);
+    for (const e of horses) expect(k.ecs.get(e, 'module').id).toBe('npc.cavallo');
+  }, 120_000);
+});
+
+describe('il centro commerciale di neapolis nel mondo (T742)', () => {
+  it('prende la regione che lo dice: il blocco del complesso della galleria e il piazzale della sosta', async () => {
+    const files = worldOf('neapolis');
+    // On dry land of the seed's world (its draft at 10,-7 is a lake): the region, as neapolis has it, a little nearer.
+    const atlas = { regions: [{ id: 'galleria-commerciale-9', name: 'Centro Commerciale Il Girasole', description: 'una galleria di negozi', environment: 'village', center: [7, -3], radius: 1 }] };
+    const k = await boot({ ...files, 'world/atlas.json': JSON.stringify(atlas, null, 1) + '\n' });
+    expect(await k.planAhead(0, 0)).toBe('nuovo');
+    const bound = readBound(k.files);
+    const mall = bound.find((b) => b.id === 'centro-commerciale');
+    expect(mall).toMatchObject({ x: 7, y: -4, w: 2, h: 3, region: 'galleria-commerciale-9' });
+    // No region of its own: the one that says it.
+    expect(readAtlas(k.files).regions.filter((r) => r.id.startsWith('precinct-'))).toEqual([]);
+    const massing = k.complexModule()?.massings.find((m) => m.name === 'galleria');
+    for (const [cx, cy] of placesOf(mall!)) await k.planAhead(cx, cy);
+    const plan = (cx: number, cy: number) => (k.chunks.get(`${cx},${cy}`) as Chunk).plan!;
+    expect(readPlanPrecinct(plan(7, -2).precinct, S)!.yard).toBeDefined();
+    expect(readPlanPrecinct(plan(8, -2).precinct, S)!.yard).toBeDefined();
+    if (!massing) return;
+    // The complex of the gallery on the block of the four places at the north: its first place has it.
+    expect(plan(7, -4).structures?.[0]).toMatchObject({ complex: 'galleria' });
+    for (const [cx, cy] of [[7, -4], [8, -4], [7, -3], [8, -3]]) expect(plan(cx, cy).block).toMatchObject({ x: 7, y: -4, lot: 30 });
+  }, 120_000);
+});
+
+describe('il centro commerciale a piedi dal piazzale della sosta (T742, regola 10)', () => {
+  it('dal piazzale si entra nella galleria del Girasole e in tre suoi negozi', async () => {
+    const files = worldOf('neapolis');
+    const atlas = { regions: [{ id: 'galleria-commerciale-9', name: 'Centro Commerciale Il Girasole', description: 'una galleria di negozi', environment: 'village', center: [7, -3], radius: 1 }] };
+    const k = await boot({ ...files, 'world/atlas.json': JSON.stringify(atlas, null, 1) + '\n' });
+    if (!k.complexModule()?.massings.find((m) => m.name === 'galleria')) return;
+    await k.planAhead(0, 0);
+    const mall = readBound(k.files).find((b) => b.id === 'centro-commerciale')!;
+    for (const [cx, cy] of placesOf(mall)) await k.planAhead(cx, cy);
+    const sid = k.ecs.query('structure', 'form').find((id) => String(k.ecs.get(id, 'form').model).startsWith('complex-neapolis-galleria'))!;
+    expect(sid).toBeDefined();
+    const fc = k.ecs.get(sid, 'form');
+    const f = (await k.forms.settled(fc.model, fc.seed, fc.tint, 600_000))!;
+    expect(f.status).toBe('ready');
+    const info = f.result!.complex as { plan: { units: Array<{ storey: number; kind: string; type?: string; bays: Array<[number, number, number]> }> } };
+    const g = f.result!.grid;
+    const p = k.ecs.get(sid, 'pos');
+    const c = Math.cos(fc.yaw), s = Math.sin(fc.yaw);
+    // The unit of the ground storey under a point of the world (the complex's grid turned as it stands), or none.
+    const bayUnit = new Map<string, number>();
+    info.plan.units.forEach((u, n) => u.storey === 0 && u.bays.forEach((b) => b[2] === 0 && bayUnit.set(`${b[0]},${b[1]}`, n)));
+    const unitAt = (x: number, y: number) => {
+      const dx = x - p.x, dy = y - p.y;
+      const lx = dx * c - dy * s, lz = dx * s + dy * c;
+      const vx = Math.floor(lx * f.vpt + g.X / 2), vy = Math.floor(lz * f.vpt + g.Y / 2);
+      return bayUnit.get(`${Math.floor(vx / 32)},${Math.floor(vy / 32)}`);
+    };
+    // A walk of a person's body from the middle of the yard, an eighth of a tile at a step (a door is 14 voxels wide: a body of a person passes
+    // it only near its middle), over the precinct, until the gallery and three shops are reached.
+    const Q = 8, x0 = mall.x * S, y0 = mall.y * S, W = mall.w * S * Q, H = mall.h * S * Q;
+    const seen = new Uint8Array(W * H);
+    const start = { x: (mall.x + 1) * S, y: (mall.y + 2) * S + S / 2 };
+    const sx = Math.floor((start.x - x0) * Q), sy = Math.floor((start.y - y0) * Q);
+    const queue: Array<[number, number, number]> = [[sx, sy, k.floorAt(start.x, start.y)]];
+    seen[sy * W + sx] = 1;
+    const reached = new Set<number>();
+    const units = info.plan.units;
+    const isGallery = (n: number) => units[n].kind === 'common' && units[n].type === 'galleria';
+    const isShop = (n: number) => units[n].kind === 'shop' && /^negozio/.test(units[n].type ?? '');
+    const done = () => [...reached].some(isGallery) && [...reached].filter(isShop).length >= 3;
+    for (let h = 0; h < queue.length && !done(); h++) {
+      const [x, y, z] = queue[h];
+      const wx = x0 + (x + 0.5) / Q, wy = y0 + (y + 0.5) / Q;
+      const u = unitAt(wx, wy);
+      if (u !== undefined) reached.add(u);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H || seen[ny * W + nx]) continue;
+        const ax = x0 + (nx + 0.5) / Q, ay = y0 + (ny + 0.5) / Q;
+        const nz = k.floorAt(ax, ay, z);
+        if (Math.abs(nz - z) > 0.6 || !k.bodyFree(ax, ay, 0.35, nz, { x: wx, y: wy })) continue;
+        seen[ny * W + nx] = 1;
+        queue.push([nx, ny, nz]);
+      }
+    }
+    const gallery = [...reached].filter(isGallery);
+    const shops = [...reached].filter(isShop);
+    expect(gallery.length, 'la galleria').toBeGreaterThan(0);
+    expect(shops.length, 'i negozi').toBeGreaterThanOrEqual(3);
+  }, 600_000);
+});
+
+describe('un universo di prima riceve il centro commerciale dal seme (T742)', () => {
+  it('le masse di peso 0 che gli mancano e le tipologie che le vestono; le sue masse e i suoi sorteggi restano', async () => {
+    const { prepareUniverse } = await import('../src/kernel/universes');
+    const path = 'modules/bricks.neapolis/manifest.json';
+    const seed = JSON.parse(bundledFiles[path]);
+    if (!seed.massings.some((m: { name: string }) => m.name === 'galleria')) return;
+    // A module the universe rewrote (an Architect's massing), from before the precincts: no galleria, no typology of the shopping centre.
+    const old = { ...seed, massings: [...seed.massings.filter((m: { name: string; weight?: number }) => m.weight !== 0), { ...seed.massings[0], name: 'una-sua', weight: 1 }], typologies: seed.typologies.filter((t: { id: string }) => t.id !== 'centro-commerciale') };
+    const cfg = JSON.parse(bundledFiles['universe.json']);
+    const files: FileMap = { ...bundledFiles, 'universe.json': JSON.stringify({ ...cfg, setting: 'neapolis' }), [path]: JSON.stringify(old, null, 2) + '\n', 'seed.json': JSON.stringify({ [path]: 'qualcosa' }) };
+    const got = JSON.parse(prepareUniverse(files, bundledFiles).files[path]);
+    const names = got.massings.map((m: { name: string }) => m.name);
+    expect(names).toContain('galleria');
+    expect(names).toContain('una-sua');
+    // Its own come first, in their order: the draws of before do not move (the new massing weighs 0).
+    expect(names.slice(0, old.massings.length)).toEqual(old.massings.map((m: { name: string }) => m.name));
+    expect(got.massings.find((m: { name: string }) => m.name === 'galleria').weight).toBe(0);
+    expect(got.typologies.map((t: { id: string }) => t.id)).toContain('centro-commerciale');
+    expect(got.typologies.slice(0, old.typologies.length).map((t: { id: string }) => t.id)).toEqual(old.typologies.map((t: { id: string }) => t.id));
+  });
+});

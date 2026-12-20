@@ -97,6 +97,11 @@ export interface UnitTypeSpec {
   tags?: string[];
   /** Its zones (T727): what is smaller than a bay in its rooms; absent, the kernel's for what it is (`KIND_ZONES`). */
   zones?: ZoneSpec[];
+  /**
+   * Where its door is first (T742, the precincts): `common`, on a common part where the unit touches one (a shop of a gallery opens on the
+   * gallery), before the open ground; elsewhere as what it is. Absent, as what it is (a shop on the street first).
+   */
+  opens?: 'common';
 }
 
 /**
@@ -208,6 +213,9 @@ export function unitsErrors(raw: unknown): string[] {
     }
     if (u.whole !== undefined && u.whole !== true) out.push(`${at}: whole, solo true (una casa intera)`);
     if (u.whole === true && u.unit !== 'dwelling') out.push(`${at}: whole vale per un'abitazione (unit dwelling)`);
+    // T742: the door on a common part first; a common part has no door of its own, a garage opens only on a street.
+    if (u.opens !== undefined && u.opens !== 'common') out.push(`${at}: opens, solo "common" (la porta su una parte comune)`);
+    else if (u.opens === 'common' && (u.unit === 'common' || u.unit === 'garage')) out.push(`${at}: opens vale per un'unità con la porta sua, mai una parte comune né una rimessa`);
     if (u.tags !== undefined && (!Array.isArray(u.tags) || u.tags.length > PLAN_LIMITS.tags || !u.tags.every((t) => typeof t === 'string' && NAME_RE.test(t)))) out.push(`${at}: tags, al più ${PLAN_LIMITS.tags} nomi semplici`);
     if (u.zones !== undefined) {
       if (!Array.isArray(u.zones) || u.zones.length > PLAN_LIMITS.zones) out.push(`${at}: zones, al più ${PLAN_LIMITS.zones} zone { zone, use, at }`);
@@ -1201,6 +1209,9 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
         const o = s.z === 0 ? outside(u.bays, prefer) : undefined;
         return o ? { door: { ...o, type }, entrance: o.i, open: true } : undefined;
       };
+      // T742: a kind that opens on the common parts (a shop of a gallery) has its door there where it touches one, before the open ground.
+      const first = u.types[0]?.opens === 'common' ? viaCommon(u.kind === 'dwelling' || u.kind === 'lodging' ? 'front' : u.kind === 'shop' || u.kind === 'hall' ? 'shop' : 'inner') : undefined;
+      if (first) return first;
       // A whole house has its door on the open ground where it stands on it: its stair is its own, behind that door.
       if (u.kind === 'dwelling' && u.types[0]?.whole) return viaOpen('front', 'SYGP') ?? viaWay('front') ?? viaCommon('front') ?? viaHead('front');
       if (u.kind === 'dwelling' || u.kind === 'lodging') return viaWay('front') ?? viaCommon('front') ?? viaHead('front') ?? viaOpen('front', 'SYGP');

@@ -6,7 +6,8 @@
 // - `neapolis`: T543's insulae («perfect, it stays», the author), with the copy of every palazzo into the layer of the buildings and the
 //   choice at the end (under the flow of before, as T543 measured it), the palazzi of one storey split in «bassi» (D6 A), two palazzi of
 //   different heights at least on every lot (T615); on lots of their own the brutalist villa with its annexes and the tower of ten storeys
-//   (D4 A: a tower on the lot of one place, beside the blocks; the only massing with one building, T615).
+//   (D4 A: a tower on the lot of one place, beside the blocks; the only massing with one building, T615); on a block the shopping centre
+//   with its covered gallery (T742, a precinct: never drawn for a place, its typology by id).
 // - `aurora` (medieval): never more than three storeys, small houses never stuck together, apart by a lane or a garden; pitched roofs.
 // - `steampunk` (orichalcum; T616, ADR-0318: the Victorian London): fronts of narrow houses on the streets, two bays wide, touching in a
 //   row, two to four storeys of heights that differ from house to house, the corner tower with its dome at the end of a row (one a complex),
@@ -415,6 +416,38 @@ export function villaXml(draw: Draw, storeys: number): string {
 </sequence>`;
 }
 
+/**
+ * The shopping centre of neapolis (T742, the precincts of docs/design/catena-delle-scale.md § 4.7): one building on the lot of a block, 11 × 7
+ * bays over the middle of it and across its cross of streets, two storeys under one low hipped roof (no terrace: the props of a terrace, the
+ * laundry, the antennas, are a home's); the stair core inside, in the middle of a long side, its landing's door on the middle row, where the
+ * plan draws the covered gallery from one end of the building to the other (`terra-galleria`, `piano-galleria`); what is left of the cross
+ * of streets leads to the two ends of the gallery, the rest of the block is the street where one parks. The window of its one rule is the
+ * prepared ground around the crossing (a full row and a full column of street), so it stands there and only there, along x or along y.
+ */
+export function galleriaXml(draw: Draw): string {
+  const choice = choiceXml(draw, ['m']);
+  const W = 11, D = 7, mid = 5, row = 3;
+  const ground = [...Array(D)].map((_v, r) => [...Array(W)].map((_w, c) => (r === row || c === mid ? 'S' : 'U')).join(''));
+  const footprint = [...Array(D)].map((_v, r) => [...Array(W)].map((_w, c) => (c === mid && r === row - 2 ? 'W' : c === mid && r === row - 1 ? 'w' : 'm')).join(''));
+  return `<sequence values="ASUOHBFqQjJmwW${choice.symbols}" symmetry="(xy)">
+  <!-- the building over the crossing of the block's streets: its rooms, the landing of its core (w) before the middle row, the flights (W) -->
+  <one in="${ground.join('/')}" out="${footprint.join('/')}" steps="1"/>
+  <prl>
+    ${copyRules({ m: 'm', w: 'm', W: 'm' }, 3)}
+  </prl>
+  <!-- up: two storeys of rooms under the slab of the roof, the core to its top -->
+  <prl>
+    <rule in="${col(['m', 'A', 'A'])}" out="${col(['H', 'B', 'F'])}"/>
+    <rule in="${col(['w', 'A', 'A'])}" out="${col(['q', 'j', 'F'])}"/>
+    <rule in="${col(['W', 'A', 'A'])}" out="${col(['Q', 'J', 'F'])}"/>
+  </prl>
+  <!-- the rest of the block, the ring with it, is the street where one parks -->
+  <prl in="U" out="S"/>
+  <prl in="O" out="S"/>
+  ${choice.xml}
+</sequence>`;
+}
+
 /** The tower of neapolis (brutalist, D4 A): 4 × 4 bays and `floors` storeys on pilotis, the core up to the turret, the roof a terrace. */
 export function towerXml(draw: Draw, floors: number): string {
   const choice = choiceXml(draw, ['t']);
@@ -524,6 +557,8 @@ export interface ToolTypology {
   lantern?: boolean;
   /** The storeys of the buildings it dresses (T689): a quarter draws it only for those. */
   storeys?: { min?: number; max?: number };
+  /** The massings whose buildings it dresses besides those whose program draws it (T595); the precinct's typology says its massing (T742). */
+  massings?: string[];
 }
 
 type RoomFunction = 'entrance' | 'living' | 'bedroom' | 'kitchen' | 'bathroom' | 'storeroom' | 'shop' | 'tavern' | 'saloon' | 'bar' | 'dining-hall' | 'hotel-room';
@@ -611,7 +646,24 @@ const STATION: Record<Setting, ToolTypology[]> = {
   ],
 };
 
-export const TYPOLOGIES: Record<Setting, ToolTypology[]> = { neapolis: [...NEAPOLIS, ...STATION.neapolis], aurora: [...AURORA, ...STATION.aurora], steampunk: [...STEAMPUNK, ...STATION.steampunk] };
+/**
+ * The typologies of the precincts (T742, docs/design/catena-delle-scale.md § 4.7), last of all (so no program of before moves its indices),
+ * each worn by its massing by id (`MassingSpec.typology`): neapolis's shopping centre of the nineties, light stone panels and much glass,
+ * the band of petrol-blue metal under the cornice, the red signs of its shops, the low roof of grey sheet metal.
+ */
+const PRECINCT_TYPOLOGIES: Record<Setting, ToolTypology[]> = {
+  neapolis: [
+    { ...BASE, id: 'centro-commerciale', name: 'centro commerciale degli anni Novanta: pannelli di pietra chiara, grandi vetrate, la fascia di metallo color petrolio, le insegne rosse, il tetto basso di lamiera grigia', use: 'shop', window: 'glazing', width: 22, height: 20, sill: 5, cornice: 'plain', plinth: 'stone', ground: 'shops', signs: true, roof: 'hipped', slope: 0.5, chimneys: 0, texture: 'stone', stairwell: 'strip', mezzanine: false, massings: ['galleria'], palette: P({ wall: 'd6d0c4', wall2: '8c8a86', trim: '2e6e7a', roof: '8a8a86', roof2: '7e7e7a', frame: '3a3e42', shutter: '3a3e42', terrace: 'b4b0a8', core: 'ccc6ba', slab: '9a968e', accent: '2e6e7a', sign: 'c0392b', glass: '4a7f94' }) },
+  ],
+  aurora: [],
+  steampunk: [],
+};
+
+export const TYPOLOGIES: Record<Setting, ToolTypology[]> = {
+  neapolis: [...NEAPOLIS, ...STATION.neapolis, ...PRECINCT_TYPOLOGIES.neapolis],
+  aurora: [...AURORA, ...STATION.aurora, ...PRECINCT_TYPOLOGIES.aurora],
+  steampunk: [...STEAMPUNK, ...STATION.steampunk, ...PRECINCT_TYPOLOGIES.steampunk],
+};
 
 /**
  * The colours of the structure outside any building, by setting (T568's `OUTSIDE`): the ground (streets, yards, lanes, gardens, fences)
@@ -649,6 +701,8 @@ export interface ToolMassing {
   landmark?: true;
   /** The file of the program of its underground in the module (T612, undermassing.ts: `under-block`, `under-lot`), if it has one. */
   under?: string;
+  /** The typology all its buildings wear, by id (T742: a precinct's, whatever index its choice holds in a universe's list). */
+  typology?: string;
 }
 
 /** The station of a setting (T597): its hall and, where the setting lets a building be of one storey, the modules of its hull. */
@@ -698,6 +752,8 @@ export function massingsOf(setting: Setting): ToolMassing[] {
       { name: 'tower', concept: 'una torre di cemento', ground: 'lot', layers: 11, weight: 1, file: 'tower', xml: towerXml(draw(T, { torre: 1 }), 10), premises: { buildings: { max: 1 }, storeys: { min: 8 } }, landmark: true, under: 'under-lot' },
       { name: 'block', concept: 'un quartiere di palazzine', ground: 'block', layers: 5, weight: 1, flow: 'ours', file: 'insulae', xml: insulae, premises: { storeys: { max: 4 }, touching: { min: 0.5 } }, under: 'under-block' },
       stationOf(setting, T),
+      // The shopping centre (T742, a precinct): never drawn for a place (weight 0), the precinct asks it; one building, its typology by id.
+      { name: 'galleria', concept: 'un centro commerciale con la galleria coperta', ground: 'block', layers: 3, weight: 0, file: 'galleria', xml: galleriaXml(draw(T, { 'centro-commerciale': 1 })), premises: { buildings: { max: 1 }, storeys: { min: 2, max: 2 } }, landmark: true, typology: 'centro-commerciale' },
     ];
   }
   if (setting === 'aurora') {

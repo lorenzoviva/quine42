@@ -374,6 +374,22 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
     (la porta del set, `doorVoxels`; il solaio a filo del pavimento, `floorHeight`; la ringhiera). Le porte nella planimetria della forma
     (`PlanInfo.doors`, `PlanInfo.balconies`), le ante dal pool; il collaudo ci cammina (`ComplexProof.balconiesOut`, nel punteggio del seme).
     `COMPLEX_VERSION` 17. I test: `tests/architetto-planimetria.test.ts`.
+- **Il centro commerciale degli impianti** (ADR-0402, T742, C20 della catena; → [`impianti.md`](impianti.md)): un complesso del set di
+  `neapolis` su un blocco di 2 × 2 luoghi, che un impianto chiede per massa e nessun sorteggio prende.
+  - **La massa `galleria`** (`ground: 'block'`, `weight: 0`: `massingFor` non la tira mai; `landmark`, un edificio solo; due piani e il
+    tetto basso), la sua **tipologia per id** (`MassingSpec.typology`: `runMassing` veste ogni edificio della massa con quella tipologia
+    del modulo, qualunque indice dica il simbolo `#100 + 4k + h` della scelta, e né il quartiere né i piani dell'universo ne tirano
+    un'altra; `complexErrors` vuole un id del modulo): l'indice di una tipologia si sposta dove la lista di un universo non è quella del seme.
+  - **La tipologia `centro-commerciale`** (`use: 'shop'`, `ground: 'shops'`, le vetrate, la pietra chiara, la fascia di metallo, le
+    insegne; `massings: ['galleria']`) coi piani `terra-galleria` (la galleria `g` dalla strada alla scala, i negozi lungo di lei, la
+    sala ristoro, i bagni) e `piano-galleria` (la galleria dal pianerottolo, i negozi).
+  - **I tipi di unità** `galleria` (parte comune, `hall`), `negozio-galleria`, `negozio-vestiti-galleria` (coi camerini), `sala-ristoro`
+    (`dining-hall` e la cucina), `bagni` (l'antibagno e i bagni dietro: non si entra da un bagno); i negozi, la sala e i bagni dicono
+    **`opens: 'common'`** (`UnitTypeSpec.opens`, `unitsErrors`): in `settle` la loro porta è su una parte comune dove la toccano, prima
+    della strada (un negozio della galleria apre sulla galleria, la sua vetrina verso di lei); mai una parte comune né una rimessa.
+  - Un universo di prima col modulo riscritto riceve la massa e la tipologia dal seme (`mergePlans`: le masse di peso 0 che gli mancano
+    con le tipologie che le vestono da sole), i programmi e i tipi di unità come ogni voce nuova. I test: `tests/impianti-galleria.test.ts`
+    (si entra a piedi nella galleria e in tre negozi).
 - **I quartieri delle regioni e ciò che cresce** (ADR-0302, T595, M5): il **quartiere** è un dato del modulo (`quarters`, `QuarterSpec`: il
   nome, ciò che il mondo lo chiama, i pesi 0-1 delle masse e delle tipologie, le quote delle varianti dei vani; `quartersErrors` in
   `complexErrors`); scritto non cambia più. La prima volta che un luogo di una regione è un complesso (`askComplex`, ora asincrona) il

@@ -1,0 +1,8 @@
+<!-- "plans/bagni.xml" of the plans of the complexes of neapolis (T723, ADR-0386): a MarkovJunior program on a sheet the kernel prepares
+     (src/kernel/complexplan.ts: the sheet of a storey, the sheet of a unit; a cell a bay); written by tools/bricks/plans.ts. -->
+<sequence values="AUEOSXNIWV" symmetry="(xy)">
+  <all in="E" out="I"/>
+  <one steps="1" in="IU" out="IW"/>
+  <one steps="1" in="IU" out="IV"/>
+  <all><rule in="IU" out="II"/><rule in="WU" out="WW"/><rule in="VU" out="VV"/></all>
+</sequence>
