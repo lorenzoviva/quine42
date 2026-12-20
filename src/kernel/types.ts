@@ -472,6 +472,8 @@ export interface Manifest {
    * three, or a program of the module in `routes/<name>.xml` on the sheet of the district), what it runs on (`support`).
    */
   net?: import('./worldnet').NetSpec;
+  /** The author's premises for the nets of every setting (T732, ADR-0398): setting → levels, routes, strips, how many kinds, the seed's kinds. */
+  netPremises?: Record<string, import('./netgenesis').NetPremises>;
   /** An interface panel drawn by the kernel (slots, bars, texts, buttons); the module's Lua reacts. */
   ui?: UiPanel;
   /** Magic (data modules): runes by token, incantations by sequence of tokens. */

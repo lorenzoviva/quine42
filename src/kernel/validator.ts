@@ -51,6 +51,7 @@ import { brickSetErrors, underSetErrors } from './bricks';
 import { complexErrors } from './complex';
 import { planErrors } from './complexplan';
 import { NET_PREFIX, netErrors } from './worldnet';
+import { netPremisesFieldErrors } from './netgenesis';
 import { biomeErrors, distributionsErrors, voiceErrors } from './distributions';
 import { cutErrors } from './cut';
 import { alignErrors } from './align';
@@ -377,7 +378,7 @@ const HEX_RE = /^#[0-9a-f]{6}$/i;
 /** The Lua API (prelude.lua): generated code may only call these. */
 export const LUA_API: Record<string, string[]> = {
   ecs: ['each', 'get', 'set', 'spawn', 'destroy', 'first'],
-  world: ['free', 'free_real', 'tile', 'speed_at', 'spawn', 'player', 'player_pos', 'nearest', 'has_tag', 'break_entity', 'say', 'speak', 'set_tile', 'open', 'make_container', 'store_get', 'store_set', 'wanderers', 'path', 'find_tile', 'act', 'venture', 'venture_bring', 'nature', 'vehicle', 'vehicle_set', 'vehicle_of', 'vehicle_damage', 'carry', 'release', 'carrier', 'carrying', 'region_at', 'air_at', 'stratum_at', 'hydro_at', 'cover_at', 'uncover', 'field', 'field_add', 'wind', 'islands'],
+  world: ['free', 'free_real', 'tile', 'speed_at', 'spawn', 'player', 'player_pos', 'nearest', 'has_tag', 'break_entity', 'say', 'speak', 'set_tile', 'open', 'make_container', 'store_get', 'store_set', 'wanderers', 'path', 'find_tile', 'act', 'venture', 'venture_bring', 'nature', 'vehicle', 'vehicle_set', 'vehicle_of', 'vehicle_damage', 'carry', 'release', 'carrier', 'carrying', 'region_at', 'air_at', 'stratum_at', 'hydro_at', 'cover_at', 'uncover', 'border', 'net_at', 'net_near', 'net_route', 'net_spots', 'net_ask', 'net_ride', 'field', 'field_add', 'wind', 'islands'],
   inventory: ['add', 'remove', 'count', 'equipped'],
   input: ['held'],
   bus: ['emit'],
@@ -539,6 +540,11 @@ export class Validator {
       if (m.kind !== 'data') err('net vale solo in un modulo data');
       if (typeof m.id !== 'string' || !m.id.startsWith(NET_PREFIX)) err(`il modulo di una rete si chiama ${NET_PREFIX}<nome>`);
       for (const e of netErrors(m.net)) err(e);
+    }
+    // The author's premises for the nets of every setting (T732, ADR-0398): only in a data module, the seed's kinds within their own premises.
+    if (m.netPremises !== undefined) {
+      if (m.kind !== 'data') err('netPremises vale solo in un modulo data');
+      for (const e of netPremisesFieldErrors(m.netPremises)) err(e);
     }
     // Only a thing of the world is taken (T292): not someone, not an item (it is one already), not what the world is made of.
     if (m.takeable === true && (m.kind !== 'entity' || m.persona !== undefined)) err('takeable vale solo per le cose del mondo (kind entity, senza persona)');

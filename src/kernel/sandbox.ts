@@ -71,6 +71,20 @@ export interface Host {
    */
   cover_at(x: number, y: number): unknown;
   /**
+   * The nets for Lua (T732, ADR-0398; netlua.ts), read only and copies of the loaded places, within the ceilings (`NET_LUA`): a border
+   * between two places (`{x, y, axis, size, decided, held, free, seats}`), the nets at a tile, the nearest tile of a net, the way along a net,
+   * the spots around. Undefined (or an empty list) where nothing is known.
+   */
+  net_border(x: unknown, y: unknown, axis: unknown): unknown;
+  net_at(x: unknown, y: unknown): unknown;
+  net_near(net: unknown, x: unknown, y: unknown, r: unknown): unknown;
+  net_route(net: unknown, x0: unknown, y0: unknown, x1: unknown, y1: unknown): unknown;
+  net_spots(x: unknown, y: unknown, r: unknown, spot?: unknown): unknown;
+  /** Asks a span of a kind between two nodes (T732): `{id}` of the ask the kernel keeps, or `{why}`; checked and counted in the contents of the hour. */
+  net_ask(net: unknown, from: unknown, to: unknown): unknown;
+  /** Carries a body along a way of the nets (T732, as «carried by», ADR-0298): the kernel checks it and carries; who rides may always get off. */
+  net_ride(who: unknown, via: unknown): boolean;
+  /**
    * An instance of cover becomes a thing of the world (T545, ADR-0269): of the tile at (x, y), the one said (`model` and `n`) or the
    * nearest to the point, as the module `module` (an entity), put by the kernel at its point with its look and written in its place's
    * plan. The new thing's id, or undefined (none there, not a thing, too many in the place, on a mirror).
@@ -476,6 +490,13 @@ function emptyHost(): Host {
     stratum_at: () => undefined,
     hydro_at: () => undefined,
     cover_at: () => [],
+    net_border: () => undefined,
+    net_at: () => [],
+    net_near: () => undefined,
+    net_route: () => undefined,
+    net_spots: () => [],
+    net_ask: () => ({ why: 'il modulo non è ancora approvato' }),
+    net_ride: () => false,
     uncover: () => undefined,
     field: () => undefined,
     wind: () => undefined,

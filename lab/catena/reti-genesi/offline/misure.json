@@ -1,0 +1,237 @@
+{
+ "offline": true,
+ "cap": 1,
+ "spent": 0,
+ "calls": [],
+ "results": [
+  {
+   "setting": "aurora",
+   "theme": "medievale",
+   "genesis": {
+    "nets": [
+     {
+      "id": "net.road",
+      "name": "la strada maestra",
+      "net": {
+       "rank": 2,
+       "route": "wards",
+       "section": [
+        {
+         "strip": "verge",
+         "width": 1
+        },
+        {
+         "strip": "roadway",
+         "width": 2
+        },
+        {
+         "strip": "verge",
+         "width": 1
+        }
+       ],
+       "slope": 0.5,
+       "works": {
+        "bridge": 12
+       }
+      }
+     },
+     {
+      "id": "net.riverside",
+      "name": "la riva",
+      "net": {
+       "rank": 4,
+       "route": "bank",
+       "section": "footpath",
+       "slope": 0.5,
+       "support": "field",
+       "along": "settled",
+       "spots": [
+        {
+         "spot": "mill",
+         "name": "bank.mill"
+        },
+        {
+         "spot": "wash",
+         "name": "bank.wash"
+        }
+       ]
+      }
+     }
+    ],
+    "calls": 1,
+    "refused": []
+   },
+   "streets": {
+    "nets": [],
+    "calls": 2,
+    "refused": []
+   }
+  },
+  {
+   "setting": "steampunk",
+   "theme": "steampunk",
+   "genesis": {
+    "nets": [
+     {
+      "id": "net.rail",
+      "name": "la strada ferrata",
+      "net": {
+       "rank": 1,
+       "route": "line",
+       "section": "railway",
+       "slope": 0.125,
+       "station": "station",
+       "radius": 6,
+       "every": 2,
+       "works": {
+        "bridge": 36,
+        "viaduct": 54,
+        "tunnel": 108
+       }
+      }
+     },
+     {
+      "id": "net.road",
+      "name": "la strada maestra",
+      "net": {
+       "rank": 2,
+       "route": "wards",
+       "section": "highroad",
+       "slope": 0.5,
+       "works": {
+        "bridge": 18
+       }
+      }
+     },
+     {
+      "id": "net.street",
+      "name": "la via",
+      "net": {
+       "rank": 3,
+       "route": "grid",
+       "section": "street",
+       "slope": 0.5,
+       "works": {
+        "bridge": 8
+       }
+      }
+     }
+    ],
+    "calls": 1,
+    "refused": []
+   },
+   "streets": {
+    "nets": [
+     {
+      "id": "net.street",
+      "name": "la via",
+      "net": {
+       "rank": 3,
+       "route": "grid",
+       "section": "street",
+       "slope": 0.5,
+       "works": {
+        "bridge": 8
+       }
+      }
+     }
+    ],
+    "calls": 1,
+    "refused": []
+   }
+  },
+  {
+   "setting": "neapolis",
+   "theme": "moderno",
+   "genesis": {
+    "nets": [
+     {
+      "id": "net.rail",
+      "name": "la ferrovia",
+      "net": {
+       "rank": 1,
+       "route": "line",
+       "section": "railway",
+       "slope": 0.125,
+       "station": "station",
+       "radius": 6,
+       "every": 2,
+       "works": {
+        "bridge": 36,
+        "viaduct": 54,
+        "tunnel": 108
+       }
+      }
+     },
+     {
+      "id": "net.road",
+      "name": "la strada provinciale",
+      "net": {
+       "rank": 2,
+       "route": "wards",
+       "section": "highroad",
+       "slope": 0.5,
+       "works": {
+        "bridge": 18,
+        "viaduct": 18,
+        "tunnel": 36
+       }
+      }
+     },
+     {
+      "id": "net.street",
+      "name": "la via",
+      "net": {
+       "rank": 3,
+       "route": "grid",
+       "section": "street",
+       "slope": 0.5,
+       "works": {
+        "bridge": 8
+       }
+      }
+     },
+     {
+      "id": "net.riverside",
+      "name": "il lungofiume",
+      "net": {
+       "rank": 4,
+       "route": "bank",
+       "section": "footpath",
+       "slope": 0.5,
+       "support": "field",
+       "along": "settled",
+       "spots": [
+        {
+         "spot": "jetty",
+         "name": "bank.jetty"
+        }
+       ]
+      }
+     }
+    ],
+    "calls": 1,
+    "refused": []
+   },
+   "streets": {
+    "nets": [
+     {
+      "id": "net.street",
+      "name": "la via",
+      "net": {
+       "rank": 3,
+       "route": "grid",
+       "section": "street",
+       "slope": 0.5,
+       "works": {
+        "bridge": 8
+       }
+      }
+     }
+    ],
+    "calls": 1,
+    "refused": []
+   }
+  }
+ ]
+}

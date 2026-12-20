@@ -809,4 +809,5 @@ export const UNCOVERED = {
   'V-057': "il kit non ha un endpoint compatibile: l'indirizzo, il corpo, il costo e la chiave si provano con endpoint finti, tests/sicurezza/modelli-compatibili.test.ts",
   'V-058': "il processo delle forme si prova coi permessi veri di Node sul programma dei mondi costruito (tests/sicurezza/mondo.test.ts) e col programma finto per l'inoltro (tests/sicurezza/forme.test.ts)",
   'V-059': 'le porte vere in molti si provano sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/porte.test.ts',
+  'V-060': 'le primitive delle reti per Lua si provano sul kernel e sulle funzioni pure: tests/sicurezza/reti-lua.test.ts',
 };

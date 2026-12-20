@@ -1197,6 +1197,32 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/netproof.ts`
 - **Da non usare**: «collaudo» per la prova di un tipo (il collaudo è il cammino dentro una forma), «validazione»
 
+### Premesse delle reti
+- **Inglese**: `netPremises`, `NetPremises`, `netPremisesOf`, `netPremisesErrors`, `DEFAULT_NET_PREMISES`, `SeedNet`, `NET_PREMISES_MODULE`
+- **Definizione**: ciò che l'autore fissa per le reti di un'ambientazione, nel modulo dati del seme `world.nets`: i livelli, i tracciati e le fasce che le sue reti possono avere, quanti tipi al più, e i **tipi del seme** dell'ambientazione (ciò che scrivono i modelli locali e ciò che resta dove i tipi del Concilio non reggono). Un tipo fuori dalle premesse torna a chi l'ha scritto col motivo; un mondo senza premesse sue ha quelle del kernel e nessun tipo del seme (T732, ADR-0398).
+- **Dove vive**: `src/kernel/netgenesis.ts`, `universe/modules/world.nets/manifest.json`
+- **Da non usare**: «regole delle reti» (le regole sono del mondo), «limiti» (i tetti sono del kernel, `NET_LIMITS`)
+- **Fermo**: il modulo `world.nets`, il campo `netPremises` e i suoi campi (`types`, `levels`, `routes`, `strips`, `seed`)
+
+### Genesi delle reti
+- **Inglese**: `genesis.nets`, `library.net`, `net.design`, `writeNets`, `judgeNet`, `assembleNet`, `addNetKind`, `regenerateNets`, `netRegenSteps`
+- **Definizione**: il Cartografo scrive i tipi di rete di un mondo entro le sue premesse: alla Genesi i primi, a mondo acceso uno che una terra abitata vicina chiede (il genere `nets` della libreria) o che il master chiede al Referente, e con `--rigenera reti` quelli di un universo di prima. Il kernel assembla il modulo, lo giudica e lo prova sul suolo; un tipo scritto non cambia, uno nuovo si aggiunge e vale per i luoghi nuovi (T732, ADR-0398).
+- **Dove vive**: `src/kernel/agents/nets.ts`, `Kernel.genesisNets`, `Kernel.addNetKind`
+- **Da non usare**: «rete generata» (ogni rete è posata dal kernel dai suoi tipi)
+
+### Tratta chiesta
+- **Inglese**: `world.net_ask`, `NetAsk`, `askErrors`, `readAsks`, `netAsks`
+- **Definizione**: una tratta di un tipo di rete del mondo fra due nodi che un modulo di Lua chiede mentre il mondo gira: il kernel la controlla (un tipo dei confini, due nodi entro 16 luoghi, mai due volte, al più quattro all'ora per modulo, dentro i contenuti nuovi dell'ora) e la tiene in `world/nets.json → asks`; tracciarla e posarla sulla terra vista è delle reti sulla terra vista (C11) (T732, ADR-0398).
+- **Dove vive**: `src/kernel/netlua.ts`, `Kernel.netAsk`
+- **Da non usare**: «tratta posata» (la tiene soltanto, finché C11 non la posa), «richiesta di strada»
+- **Fermo**: `world/nets.json → asks` (`id` `ask-N`, `net`, `from`, `to`, `by`, `at`)
+
+### Viaggio lungo una rete
+- **Inglese**: `world.net_ride`, `netRide`, `rideTick`, `readPoints`, `routeOn`, `NET_LUA`
+- **Definizione**: un corpo portato dal kernel lungo una via delle reti (i punti che `world.net_route` dà, ogni passo entro il gradino), come «portato da» lungo una spezzata invece che fermo su un ponte: a sei caselle al secondo, dove il corpo può stare; un viandante solo per una sua azione in molti; chi viaggia scende sempre (si allontana dalla via, o `world.release`) e il viaggio finisce dove un luogo si scarica. Il bus dice `net:arrived` (T732, ADR-0398).
+- **Dove vive**: `src/kernel/netlua.ts`, `Kernel.netRide`
+- **Da non usare**: «teletrasporto», «treno» (il mezzo su rotaia è un altro, C15)
+
 ### Firma delle reti
 - **Inglese**: `PlanNets`, `SignedNets`, `NetsView`, `signOf`, `adopt`, `readPlanNets`, `borderText`, `nodeText`, `NETS_MARK`, `SIGN_LIMITS`, `SIGN_NEAR`
 - **Definizione**: ciò che il piano di un luogo scrive delle reti (`nets`): i testi delle sedi dei suoi quattro lati e dei nodi dei suoi quattro angoli, e il ruolo che il distretto gli ha dato. **Ciò che è scritto vince sul calcolo**: un luogo si posa dalla sua firma, mai dal grafo (riaperto con altri tipi di rete o con nessuno è il luogo che è stato visto, e non costa una lettura del suolo), e chi compone accanto a un luogo scritto ne prende il lato e gli angoli che dividono, così una cucitura non si spezza. Un testo è uguale per chiunque lo scriva; uno che non regge si legge come niente (T730, ADR-0396).

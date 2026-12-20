@@ -9101,7 +9101,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: verifica nel browser con misure frame, test e typecheck verdi; commit su `task/T731`; Sicurezza: scrivi l'esito.
 - Dipende da: T730
 
-### T732 · Catena C10: la Genesi delle reti, i tipi a mondo acceso e le primitive Lua — `da fare`
+### T732 · Catena C10: la Genesi delle reti, i tipi a mondo acceso e le primitive Lua — `fatto` (`a369ee49`)
 - Pipeline: claude · sforzo high · stima 5% · approvato · priorità 9
 - Step: —
 - Contesto: `docs/design/catena-delle-scale.md` §§ 6.3-6.4, 8.2 riga C10 (D3 B e D5 di T679). Prevede una prova pagata entro **1 $** (spesa riportata nell'esito).
@@ -9110,6 +9110,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: test verdi, prova pagata entro 1 $ (se eseguita, esito e costo), ADR; commit su `task/T732`; Sicurezza: scrivi l'esito.
 - Dipende da: T730
+- Esito: la Genesi delle reti entro le premesse per ambientazione (modulo del seme `world.nets` con i tipi di aurora, neapolis e steampunk; `genesis.nets` col giudizio e la prova sul terreno, i tipi del seme dove nessuno regge), il genere `nets` del direttore (`library.net`) e l'incarico `net` del Referente solo per il master (`net.design`), `--rigenera reti`, tre righe del censimento; le primitive Lua `world.border`/`net_at`/`net_near`/`net_route`/`net_spots`/`net_ask`/`net_ride` dietro Host coi tetti `NET_LUA`; ADR-0398, V-060 chiusa, kernel 0.14.20; criterio 11 provato; prova pagata eseguita, 0,10 $ in due corse (alla seconda ogni tipo entra alla prima risposta); suite intera 477 file / 5740 test e typecheck verdi nei turni; commit a369ee49. Rispetto al previsto: `net_ask` registra la tratta in `world/nets.json → asks` e non la posa (tracciarla e posarla sulla terra vista è di C11); i nomi dei posti della riva li genera il kernel (`bank.<posto>`). Non provato: il viaggio in multigiocatore su una rete vera, il viaggio dentro il ciclo completo del mondo (il test esegue `rideTick` direttamente). Sicurezza: V-060 (superficie nuova di Lua: letture in copia entro i tetti, tratte chieste entro il ritmo, file che non esce ai client, viaggio di un giocatore solo per una sua azione).
 
 ### T733 · Catena C11: le reti sulla terra già vista (scala senza demolizioni, cantieri, rientro sicuro) — `da fare`
 - Pipeline: fable · sforzo max · stima 8% · approvato · browser · priorità 10

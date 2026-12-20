@@ -43,7 +43,7 @@ export interface CardStamp {
  * of a task not here (a chat, a guard, a review, a session of the Council) makes no card: its dollars are the world's, not a card's.
  */
 export const CARD_MAKERS: Readonly<Record<string, readonly string[]>> = {
-  'genesis.cast': ['genesis.atlas', 'genesis.distributions', 'genesis.names', 'genesis.interiors', 'genesis.people', 'genesis.bible', 'genesis.cast', 'genesis.physics', 'genesis.review', 'genesis.style', 'genesis.terrain', 'genesis.cover', 'genesis.massing', 'genesis.under'],
+  'genesis.cast': ['genesis.atlas', 'genesis.distributions', 'genesis.names', 'genesis.interiors', 'genesis.people', 'genesis.bible', 'genesis.cast', 'genesis.physics', 'genesis.review', 'genesis.style', 'genesis.terrain', 'genesis.cover', 'genesis.massing', 'genesis.under', 'genesis.nets'],
   'genesis.layouts': ['genesis.layouts', 'genesis.strata'],
   'cartographer.environment': ['cartographer.environment'],
   // T595: the quarter of a region and what it asked to grow (a typology, a massing) come into the module of the complexes in one commit.
@@ -54,6 +54,9 @@ export const CARD_MAKERS: Readonly<Record<string, readonly string[]>> = {
   // T666 (ADR-0350, the author's answer 4 A of T659): a region the enrichment draws with its weights, a family of the reserve.
   'library.region': ['library.region'],
   'library.people': ['library.people'],
+  // T732 (ADR-0398): a kind of net the library or the master asks for is a module of the Council, its card the payer's.
+  'library.net': ['library.net'],
+  'net.design': ['net.design'],
   'model.reuse': ['model.reuse'],
   'model.part': ['model.part'],
   'sound.compose': ['sound.compose'],
