@@ -4,7 +4,7 @@
 // programs they ran, how long each took, how much of the window they were busy. In headless Chrome on the real GPU (a tab of Claude in
 // Chrome runs at about 1 Hz: `docs/architettura-dettagli.md#convalida-browser`). With a preview already serving the build:
 //
-//   node lab/scripts/misura-frame.mjs <port> [--secondi 8] [--chrome <chrome.exe>] [--json out.json] [--modello <file.xml> --scatola 400,400,160]
+//   node lab/scripts/misura-frame.mjs <port> [--secondi 8] [--chrome <chrome.exe>] [--json out.json] [--modello <file.xml> --scatola 400,400,160] [--universo <nome> --punto x,y]
 //   node lab/scripts/misura-frame.mjs <port> --blocco <file.xml> [--vpt 10] [--luogo 20,24] [--json out.json]
 //
 // `--modello` (T356): after the cold load, the program of that file is put in the library at that box (as a structure at 20 voxels a tile,
@@ -351,6 +351,10 @@ const SCENES = {
   'luogo pieno, tappeto fermo': `(() => { const k = window.quine; k.carpet().active = false; })()`,
   corona: `(() => { const k = window.quine; k.carpet().active = false; const d = k.corona.building('persone').door; Object.assign(k.wandererPos(), { x: d.x, y: d.y }); })()`,
 };
+// `--punto x,y` (T731): one scene more, the wanderer at that point of the world with the carpet still (a street with its spots).
+const POINT = process.argv.includes('--punto') ? process.argv[process.argv.indexOf('--punto') + 1].split(',').map(Number) : undefined;
+if (POINT?.length === 2 && POINT.every(Number.isFinite))
+  SCENES[`al punto ${POINT.join(',')}, tappeto fermo`] = `(() => { const k = window.quine; const c = k.carpet(); c.active = false; Object.assign(k.wandererPos(), { x: 0, y: 0 }); Object.assign(c, { ox: ${POINT[0]}, oy: ${POINT[1]} }); })()`;
 /**
  * Water that flows: in a planned place, the bed of a body of water dug deeper where it meets the land (`kernel.dig`, as a spade or a spell),
  * and the land beside it dug too: the water around runs into the hollow. Land is never dug below the sea, so the bed is what moves it.

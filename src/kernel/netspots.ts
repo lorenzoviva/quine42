@@ -1,0 +1,313 @@
+// The spots of the nets on the sidewalks (T731, C9 of the chain of docs/design/catena-delle-scale.md §§ 6.2, 8.2; docs/design/reti-su-piu-blocchi.md
+// § 5.6; ADR-0399): where the kernel puts the furniture of a street, the signs with the names of its streets and lines, the vehicles of its
+// parking lane. A spot is a point of a seat: it is born of the geometry, along a strip at a fixed step with an offset from the seed, at the
+// corners of a node; what stands on it is a thing of the library made for it, drawn by the seed, nothing always among the choices.
+//
+// With two tiles of sidewalk the rule is simple: **the tile towards the carriageway is the furniture's, the one towards the wall is of who
+// walks**. The three guarantees are the kernel's, never of who writes the universe:
+//
+// - a spot is never on the carriageway, the rail, a bridge, nor before a door, a gate, the mouth of a lane or a driveway (`fronting`);
+// - on the sidewalk a way a body and a half wide stays free (`SPOT_FREE`): only the kerb tile of a sidewalk of two takes a thing, and only a
+//   thing that leaves that much (`SPOT_RADIUS`), leaning on the kerb; a sidewalk of one tile takes nothing;
+// - every thing put has its origin, as the things of a plan (the kernel's `#k` origins): taken or broken, it stays taken or broken.
+//
+// Pure: a function of the seat of the place, its doors, the rules of its kinds of net and the seed. The rhythm along a strip is counted on
+// the coordinate of the world, so a row of lamps goes on beyond the border of a place, and the two sidewalks of a street are offset by half.
+
+import { hash32, hashStr } from './rng';
+import { FRONT_REACH, type BankSpot, type SeatGround } from './netseat';
+import { NET_LIMITS, STRIPS, type SpotPlace, type SpotRule, type StripKind } from './worldnet';
+
+/** How wide the way a spot leaves free on a sidewalk is, in tiles: a body and a half of a person of the world (`PERSON_R` 0.35 of forms.ts). */
+export const SPOT_FREE = 1.05;
+
+/** The widest a thing on the kerb tile of a sidewalk of two may be (its radius, in tiles): what leaves `SPOT_FREE` beside it. */
+export const SPOT_RADIUS = (2 - SPOT_FREE) / 2;
+
+/** The radius of the body of a model of the library put on a spot without a module (a lamp of the setting): a post. */
+export const SPOT_PROP_R = 0.25;
+
+/** What the kernel writes on a thing of a spot that is no module's (a model of the library): its name, for who looks at it. */
+export interface SpotComp {
+  name: string;
+}
+
+/** Every how many tiles a rule that says none puts a spot along its strip. */
+export const SPOT_EVERY = 6;
+
+/** The share of the spots where nothing stands (ADR-0327: «niente» is always among the choices). */
+export const SPOT_NOTHING = 0.2;
+
+/** The salts of the draws of the spots. */
+export const SPOT_SALTS = { rhythm: 7311, pick: 7312, nothing: 7313, name: 7314 } as const;
+
+/**
+ * The rules of the spots of a kind of net that says none (the kernel helps without limiting, § 3.7): the signs with the names of the streets
+ * at the corners of the nodes, a lamp and something of the library along the kerb, the vehicles in the parking lane, the sign of the line
+ * beside a rail. A rule finds a spot only where the section has its strip: a highroad has no corners of sidewalk, a street no parking lane.
+ */
+export const DEFAULT_SPOTS: readonly SpotRule[] = [
+  { spot: 'corner', name: 'road.sign' },
+  { spot: 'kerb', name: 'road.lamp', every: 8 },
+  { spot: 'kerb', name: 'road.furniture', every: 11 },
+  { spot: 'parking', name: 'road.parking', every: 4 },
+  { spot: 'trackside', name: 'line.sign', every: 18 },
+  { spot: 'platform', name: 'line.sign', every: 18 },
+];
+
+/** What a spot asks for, from its place and its name: a sign with the name of a street, one with the name of a line, a vehicle, a thing. */
+export type SpotWhat = 'road' | 'line' | 'vehicle' | 'thing';
+
+export function spotWhat(place: SpotPlace, name: string): SpotWhat {
+  if (place === 'parking' || /\.parking$/.test(name)) return 'vehicle';
+  if (/\.sign$/.test(name)) return /^line\./.test(name) ? 'line' : 'road';
+  return 'thing';
+}
+
+/** A spot of a seat on a place. */
+export interface SeatSpot {
+  /** Its tile (row × size + column). */
+  tile: number;
+  /** The net whose seat it is on, the rule (its name) and the place of the rule. */
+  net: string;
+  name: string;
+  place: SpotPlace;
+  /** Towards the carriageway, the rail or the roadway beside it: where a thing on it leans (both at a corner). */
+  dx: number;
+  dy: number;
+  /** The sides of the place whose borders carry the streets it stands by (west, east, north, south: 0-3): one, two at a corner. */
+  sides: number[];
+}
+
+/** What the spots of a place are read from. */
+export interface SpotsInput {
+  size: number;
+  cx: number;
+  cy: number;
+  seed: number;
+  ground: Pick<SeatGround, 'held' | 'closed' | 'strips' | 'nodes' | 'net' | 'nets' | 'bridges'>;
+  /** The rules of the spots of a net (its kind's, or `DEFAULT_SPOTS` where it says none or is not known any more). */
+  rules: (net: string) => readonly SpotRule[];
+  /** The tiles nothing stands before: the doors of its lots, its gates, its fords, the mouths of its lanes on the seat, the driveways. */
+  doors: Iterable<number>;
+}
+
+/** The strips over which a thing leans from a sidewalk: what is not walked along by who goes on foot. */
+const CARRIAGE: ReadonlySet<StripKind> = new Set(['roadway', 'track', 'parking', 'channel']);
+
+const DIRS: ReadonlyArray<readonly [number, number]> = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+
+/** The side of a place a direction points to (west, east, north, south). */
+const sideOf = (dx: number, dy: number): number => (dx < 0 ? 0 : dx > 0 ? 1 : dy < 0 ? 2 : 3);
+
+/**
+ * The tiles of a seat before the doors given (the first guarantee): from each door straight out on the four sides, past at most
+ * `FRONT_REACH` tiles of the place, the whole seat it meets and the tiles beside it, up to where the seat ends. A door on the seat (a gate)
+ * clears itself too.
+ */
+export function fronting(size: number, held: ReadonlySet<number>, doors: Iterable<number>): Set<number> {
+  const S = size;
+  const out = new Set<number>();
+  const add = (c: number, r: number) => {
+    if (c >= 0 && r >= 0 && c < S && r < S && held.has(r * S + c)) out.add(r * S + c);
+  };
+  for (const d of doors) {
+    if (!Number.isInteger(d) || d < 0 || d >= S * S) continue;
+    const c0 = d % S, r0 = Math.floor(d / S);
+    add(c0, r0);
+    for (const [dx, dy] of DIRS) {
+      let before = 0, entered = false;
+      for (let k = 1; k <= FRONT_REACH + 2 * NET_LIMITS.half + 1; k++) {
+        const c = c0 + dx * k, r = r0 + dy * k;
+        if (c < 0 || r < 0 || c >= S || r >= S) break;
+        if (held.has(r * S + c)) {
+          entered = true;
+          add(c, r);
+          add(c + dy, r + dx);
+          add(c - dy, r - dx);
+        } else if (entered || ++before > FRONT_REACH) break;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * The spots of the seats on a place (`SeatSpot`), in the order of their tiles: on the kerb tile of a sidewalk (or a platform) of two, at the
+ * inner corner of the sidewalk of a node, on a verge, on the parking lane; each the first rule of its net that takes it, at the rule's step on
+ * the coordinate of the world (the opposite sidewalk half a step on). Never on a bridge, never before a door, never where a body could not
+ * pass beside: a sidewalk of one tile takes none.
+ */
+export function seatSpots(input: SpotsInput): SeatSpot[] {
+  const { size: S, cx, cy, seed, ground } = input;
+  const stripAt = (c: number, r: number): StripKind | undefined => {
+    if (c < 0 || r < 0 || c >= S || r >= S) return undefined;
+    const i = r * S + c;
+    return ground.held.has(i) && ground.strips[i] ? STRIPS[ground.strips[i] - 1] : undefined;
+  };
+  const clear = fronting(S, ground.held, input.doors);
+  const bridges = new Set(ground.bridges);
+  const out: SeatSpot[] = [];
+  const ruled = new Map<string, readonly SpotRule[]>();
+  for (let i = 0; i < S * S; i++) {
+    if (!ground.held.has(i) || ground.closed.has(i) || clear.has(i) || bridges.has(i) || !ground.net[i]) continue;
+    const strip = stripAt(i % S, Math.floor(i / S));
+    if (!strip) continue;
+    const c = i % S, r = Math.floor(i / S);
+    const toward = DIRS.filter(([dx, dy]) => {
+      const k = stripAt(c + dx, r + dy);
+      return k !== undefined && CARRIAGE.has(k);
+    });
+    let place: SpotPlace | undefined;
+    let dx = 0, dy = 0;
+    const sides: number[] = [];
+    const node = ground.nodes[i] !== 0;
+    if (strip === 'sidewalk' || strip === 'platform') {
+      if (node) {
+        // The inner corner of the sidewalk of a node: the carriageway on two sides at a right angle.
+        const h = toward.find(([x]) => x !== 0), v = toward.find(([, y]) => y !== 0);
+        if (h && v && strip === 'sidewalk') {
+          place = 'corner';
+          [dx, dy] = [h[0], v[1]];
+          sides.push(sideOf(h[0], 0), sideOf(0, v[1]));
+        }
+      } else if (toward.length === 1) {
+        // The kerb tile of a sidewalk of two: the tile behind it is of the same strip, free for who walks.
+        const [x, y] = toward[0];
+        const behind = stripAt(c - x, r - y);
+        if (behind === strip && !ground.closed.has((r - y) * S + c - x)) {
+          place = strip === 'platform' ? 'platform' : 'kerb';
+          [dx, dy] = [x, y];
+          sides.push(sideOf(x, y));
+        }
+      }
+    } else if (strip === 'verge' && !node && toward.length === 1) {
+      const [x, y] = toward[0];
+      place = stripAt(c + x, r + y) === 'track' ? 'trackside' : 'verge';
+      [dx, dy] = [x, y];
+      sides.push(sideOf(x, y));
+    } else if (strip === 'parking' && !node) {
+      // The parking lane: along the roadway beside it.
+      const road = DIRS.find(([x, y]) => stripAt(c + x, r + y) === 'roadway');
+      if (road) {
+        place = 'parking';
+        [dx, dy] = road;
+        sides.push(sideOf(road[0], road[1]));
+      }
+    }
+    if (!place) continue;
+    const net = ground.nets[ground.net[i] - 1];
+    if (net === undefined) continue;
+    let rules = ruled.get(net);
+    if (!rules) ruled.set(net, (rules = input.rules(net)));
+    // The coordinate of the world along the strip, and which of the two sides of the street it is (half a step between them).
+    const along = dy !== 0 && dx === 0 ? cx * S + c : dx !== 0 && dy === 0 ? cy * S + r : 0;
+    const far = dx + dy > 0 ? 1 : 0;
+    for (const rule of rules) {
+      if (!placeTakes(rule.spot, place)) continue;
+      if (place !== 'corner') {
+        const every = rule.every ?? SPOT_EVERY;
+        const off = hash32(seed | 0, hashStr(net), hashStr(rule.name), SPOT_SALTS.rhythm) % every;
+        if ((((along + off + far * (every >> 1)) % every) + every) % every !== 0) continue;
+      }
+      out.push({ tile: i, net, name: rule.name, place, dx, dy, sides });
+      break;
+    }
+  }
+  return out;
+}
+
+/**
+ * The spots of the bank of a place as spots of its seats (T761, unifying T707 and T731): of each `BankSpot` the seat kept (`SeatGround.spots`,
+ * `bankSpots`), a spot leaning towards the water it faces, with the guarantees of the sidewalks: never on a bridge nor before a door, and only
+ * where the tile behind it (away from the water) is of the seat and walked, so a thing of `SPOT_RADIUS` leaves `SPOT_FREE` to who walks the
+ * bank. No street gives it a name (`sides` empty).
+ */
+export function bankSeatSpots(input: { size: number; ground: Pick<SeatGround, 'held' | 'closed' | 'bridges' | 'spots'>; doors: Iterable<number> }): SeatSpot[] {
+  const { size: S, ground } = input;
+  if (!ground.spots?.length) return [];
+  const clear = fronting(S, ground.held, input.doors);
+  const bridges = new Set(ground.bridges);
+  const out: SeatSpot[] = [];
+  for (const b of ground.spots as readonly BankSpot[]) {
+    const dir = DIRS[b.facing];
+    if (!dir || !Number.isInteger(b.i) || b.i < 0 || b.i >= S * S) continue;
+    const [dx, dy] = dir;
+    const c = b.i % S, r = Math.floor(b.i / S), bc = c - dx, br = r - dy;
+    if (!ground.held.has(b.i) || ground.closed.has(b.i) || clear.has(b.i) || bridges.has(b.i)) continue;
+    if (bc < 0 || br < 0 || bc >= S || br >= S || !ground.held.has(br * S + bc) || ground.closed.has(br * S + bc)) continue;
+    out.push({ tile: b.i, net: b.net, name: b.name, place: b.spot, dx, dy, sides: [] });
+  }
+  return out;
+}
+
+/** Whether a rule of a place takes a spot of another: the sidewalk is the kerb of a sidewalk of two (its other tile is never furnished). */
+function placeTakes(rule: SpotPlace, spot: SpotPlace): boolean {
+  return rule === spot || (rule === 'sidewalk' && spot === 'kerb');
+}
+
+/**
+ * Where a thing of radius `r` stands on its spot, in tiles of the place: the middle of the tile, leaning towards the carriageway as far as the
+ * kerb lets it (never beyond its tile), so the way behind it is as wide as it can be. And its turn: along the street (a quarter at a corner).
+ */
+export function spotPoint(s: Pick<SeatSpot, 'tile' | 'dx' | 'dy'>, size: number, r: number): { x: number; y: number; yaw: number } {
+  const lean = Math.max(0, Math.min(0.5, 0.5 - Math.max(0, r) - 0.02));
+  const x = (s.tile % size) + 0.5 + s.dx * lean, y = Math.floor(s.tile / size) + 0.5 + s.dy * lean;
+  const yaw = s.dx !== 0 && s.dy !== 0 ? -Math.PI / 4 : s.dx !== 0 ? -Math.PI / 2 : 0;
+  return { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000, yaw };
+}
+
+/**
+ * The free way a thing of radius `r` on its spot leaves on a sidewalk of two, in tiles: what the second guarantee holds above `SPOT_FREE`.
+ * At a corner the way goes round it on the two tiles behind.
+ */
+export const spotFree = (r: number): number => 2 - 2 * Math.max(0, r);
+
+/** A thing a plan put on a spot (`ChunkPlan.spots`): of a module of the library, or of a model of it (a lamp of the setting), where it stands. */
+export interface PlanSpot {
+  /** The tile of its spot, and its point in tiles of the place (leaning on the kerb). */
+  tile: number;
+  x: number;
+  y: number;
+  yaw: number;
+  /** The name of its spot (`road.lamp`). */
+  name: string;
+  module?: string;
+  model?: string;
+  /** What is written on it: the name of a street or of a line, from the reserve. */
+  sign?: string;
+}
+
+/** The most spots a plan keeps. */
+export const MAX_PLAN_SPOTS = 96;
+
+const SPOT_NAME_RE = /^[a-z][a-z0-9-]{0,19}(\.[a-z][a-z0-9-]{0,19}){0,2}$/;
+const ID_RE = /^[\w.-]{1,80}$/u;
+
+/** The spots of a plan read without trusting them (a plan is a file of the universe): what does not hold is left out. */
+export function readPlanSpots(raw: unknown, size: number): PlanSpot[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const out: PlanSpot[] = [];
+  for (const s of raw.slice(0, MAX_PLAN_SPOTS)) {
+    if (!s || typeof s !== 'object') continue;
+    const o = s as Record<string, unknown>;
+    const tile = o.tile, x = o.x, y = o.y;
+    if (typeof tile !== 'number' || !Number.isInteger(tile) || tile < 0 || tile >= size * size) continue;
+    if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x - ((tile % size) + 0.5)) > 0.5 || Math.abs(y - (Math.floor(tile / size) + 0.5)) > 0.5) continue;
+    if (typeof o.name !== 'string' || !SPOT_NAME_RE.test(o.name)) continue;
+    const module = typeof o.module === 'string' && ID_RE.test(o.module) ? o.module : undefined;
+    const model = typeof o.model === 'string' && ID_RE.test(o.model) ? o.model : undefined;
+    if (!module && !model) continue;
+    const yaw = typeof o.yaw === 'number' && Number.isFinite(o.yaw) ? Math.max(-Math.PI, Math.min(Math.PI, o.yaw)) : 0;
+    const sign = typeof o.sign === 'string' ? o.sign.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 100) : undefined;
+    out.push({ tile, x, y, yaw, name: o.name, ...(module ? { module } : { model: model! }), ...(sign ? { sign } : {}) });
+  }
+  return out;
+}
+
+/** Why the spots a thing of the library says it is made for are written badly (the validator's, rule 2). */
+export function spotNamesErrors(raw: unknown, kind?: string): string[] {
+  if (!Array.isArray(raw) || !raw.length || raw.length > 4 || raw.some((s) => typeof s !== 'string' || !SPOT_NAME_RE.test(s))) return ['spot: da 1 a 4 nomi di posti delle reti (road.lamp, road.hydrant, line.sign)'];
+  if (kind !== undefined && kind !== 'entity') return ['spot vale solo per le cose che stanno nel mondo (kind entity)'];
+  return [];
+}

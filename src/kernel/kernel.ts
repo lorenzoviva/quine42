@@ -26,8 +26,10 @@ import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AI
 import { themeHydro, themeOfText } from './themes';
 import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parseSheet, sameHydro, SHEET_PLACES, sheetFrame, sheetOfPlace, sheetPath, START_TILES, type HydroPremises, type HydroSheet, type Inflow, type Side } from './hydro';
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
-import { BANK_SPOTS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderPlaces, netTypes, type Border, type NetDensity, type NetSource, type NetType, workName } from './worldnet';
-import { bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
+import { BANK_SPOTS, NET_LIMITS, STRIPS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderPlaces, netTypes, type Border, type NetDensity, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
+import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
+import { bankSeatSpots, DEFAULT_SPOTS, MAX_PLAN_SPOTS, readPlanSpots, seatSpots, SPOT_NOTHING, SPOT_PROP_R, SPOT_RADIUS, SPOT_SALTS, spotPoint, spotWhat, type PlanSpot, type SeatSpot, type SpotComp } from './netspots';
+import { pickWeighted, PROP_CLASS, propModelId } from './complexprops';
 import { NETS_MARK, SignedNets, adopt, bankKey, bankText, readBankText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
 import { DISTRICT_SALTS, DISTRICT_SHARES, blockCell, blockDrawn, drawnRole, gridOf, readGrid, type PlaceRole } from './district';
 import { HydroSheets } from './hydroworld';
@@ -42,7 +44,7 @@ import { NET_LUA, askErrors, nearestOn, readAsks, readCorner, readPoints, routeO
 import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, simpleName, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
 import { PLAN_GUIDE_PATH } from './agents/plans';
 import { planErrors, type StoreyPlanSpec, type UnitTypeSpec } from './complexplan';
-import { BAY, BRICK_LIMITS, type BrickSpec } from './bricks';
+import { BAY, BRICK_LIMITS, type BrickProp, type BrickSpec } from './bricks';
 import { Repo, memoryStore, type Commit, type KeyValueStore } from './repo';
 import { councilMayWrite } from './paths';
 import { Corona, campusModel, coronaNearby, coronaShown, tileNear, FOCUSED_RULES, folderOf, TABLETS_MAX, type CoronaTile, type Exhibit, type ShowcaseSource, type StudioItem } from './corona';
@@ -101,7 +103,7 @@ import { AGENTS, bibleHead, Council, CouncilAbsent, readBible, strangerModels, w
 import { COMMONS_LAKES, COMMONS_NAMES, COMMONS_RIVERS, designEnvironment, drawAtlas, drawDistributions, drawNames, drawRegion, drawStructureConcept, DISTRIBUTIONS_TASK, LIBRARY_REVIEW_TASK, reviewStructures, LIBRARY_NAMES_TASK, LIBRARY_REGION_TASK, LIBRARY_STRUCTURE_TASK, namesWanted, NAMES_TASK, weighLand, readStructure, type ChunkPlan, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
 import { composePlace, drawnEnvironments, wardEnvironment, REPEAT_RADIUS, type ComposeEnvironment, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
-import { alikeNames, drawName, fitRegion, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
+import { alikeNames, drawHydroName, drawName, fitRegion, givenNet, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
 import { DISTRIBUTIONS_MODULE, distributionsErrors, madeBiome, placeBiome, readBiomes, readDistributions, readRole, readWeight, ROLE_NOTE, ROLES, wardOf, type BiomeId, type Distributions, type Role } from './distributions';
 import { DEEP, WaterFlow, WET, type WaterChange } from './water';
 import { forge, ForgeRejected, judgeCombination, repairLogic, slug, type ForgeKind, type ForgeOrigin, type ForgePiece } from './agents/forge';
@@ -3220,6 +3222,289 @@ export class Kernel {
     return ground;
   }
   private seats = new WeakMap<object, { draft: string; palette: Kernel['palette']; ground: SeatGround | undefined }>();
+
+  // --- The spots of the seats (T731, ADR-0399; netspots.ts) ---------------------------------------------------------------------------
+
+  /** The rules of the spots of a net of this world: its kind's, or the kernel's (`DEFAULT_SPOTS`) where it says none or is not known any more. */
+  private spotRules(net: string): readonly SpotRule[] {
+    const kind = this.netKinds().find((k) => k.id === net);
+    return kind?.spots.length ? kind.spots : DEFAULT_SPOTS;
+  }
+
+  /** The radius of a thing of a module as it stands on a spot: its body's (`physics.radius`, 0.4 where it says none). */
+  private spotRadius(m: Manifest): number {
+    const r = Number(m.physics?.radius);
+    return Number.isFinite(r) && r > 0 ? r : 0.4;
+  }
+
+  /**
+   * Whether a thing of a module stands on the kerb tile of a sidewalk of two (the second guarantee): an entity that stays where it is put (no
+   * person, no vehicle), no wider than a tile, with a body that leaves `SPOT_FREE` beside it.
+   */
+  private spotFits(m: Manifest | undefined): m is Manifest {
+    return !!m && m.kind === 'entity' && !m.persona && !this.vehicleSpecFor(m) && !this.wideThing(m) && this.spotRadius(m) <= SPOT_RADIUS && !ladderOf(m);
+  }
+
+  /** The modules of the world made for a spot (`Manifest.spot`), in the order of their ids, with their weights. */
+  private madeFor(name: string, fits: (m: Manifest) => boolean): Array<{ id: string; weight: number }> {
+    return [...this.modules.values()]
+      .map((e) => e.manifest)
+      .filter((m) => Array.isArray(m.spot) && m.spot.includes(name) && fits(m))
+      .map((m) => ({ id: m.id, weight: readWeight(m.weight) }))
+      .sort((a, b) => (a.id < b.id ? -1 : 1));
+  }
+
+  /**
+   * The model of the library a spot of a thing falls back to where no module is made for it (T731): the prop of the setting of the same
+   * kind as the last word of its name (`road.lamp` → `prop-<setting>-lamp`, ADR-0327), if the library has it and it is no wider than a tile.
+   */
+  private spotProp(name: string): string | undefined {
+    const kind = name.split('.').pop() as BrickProp;
+    const setting = this.complexModule()?.setting;
+    if (!setting || !PROP_CLASS[kind]) return undefined;
+    const id = propModelId(setting, kind);
+    const info = this.forms.info(id);
+    if (!info) return undefined;
+    const c = classOf(info.class ?? PROP_CLASS[kind]);
+    if (!c) return undefined;
+    const [x, y] = tilesOf(c, info.size);
+    return Math.max(x, y) <= 1 ? id : undefined;
+  }
+
+  /**
+   * The name of a street or of a line (T731): the one the reserve gave it already (`at` its key), else a free one drawn by the seed and kept
+   * there, so every place along it reads the same. A street is a line of the lattice of a net in the region of the place that names its border
+   * (outside the regions, in its ward); a line of a rail is the line of the lattice of its net. Its region's names first, then the commons'
+   * (a line, any free one). None where the reserve has nothing: the sign is not put.
+   */
+  private netName(kind: 'road' | 'line', net: string, b: Border): string | undefined {
+    const entries = this.nameReserve();
+    if (!entries.length) return undefined;
+    const coord = `${b.axis ? 'x' : 'y'}${b.axis ? b.x : b.y}`;
+    const found = regionAt(this.atlasNow(), b.x, b.y);
+    const region = found && !found.master ? found.id : undefined;
+    const ward = wardOf(this.config.seed, b.x, b.y);
+    const key = kind === 'road' ? `road:${net}:${coord}:${region ?? `w${ward.i}.${ward.j}`}` : `line:${net}:${coord}`;
+    const given = givenNet(entries, key);
+    if (given) return given;
+    const h = hash32(this.config.seed, hashStr(key), NAME_SALTS[kind]);
+    const drawn = kind === 'road' ? (drawName(entries, { kind, ...(region ? { region } : {}), fits: [net] }, h) ?? (region ? drawName(entries, { kind, fits: [net] }, h) : undefined)) : drawHydroName(entries, kind, region, h);
+    if (!drawn) return undefined;
+    this.keepNames([{ name: drawn.name, at: key }]);
+    return drawn.name;
+  }
+
+  /**
+   * The things on the spots of a place's seats (T731, ADR-0399; `seatSpots`), the first time the place is laid with a seat: on each spot,
+   * by the seed, nothing (a share always), or what its name asks for — the signs with the names of the streets (and of the lines) at the
+   * corners, from the reserve, on the seed's sign; a vehicle of the library in the parking lane; a thing of the library made for it, else the
+   * prop of the setting of its kind (the lamps), else, for the furniture, a thing whose rule of appearance says the sidewalk. Never before a
+   * door of its lots, a gate, a ford, a way of the place that comes out on the seat.
+   */
+  private composeSpots(ch: Chunk, result: LayoutResult, seat: SeatGround): PlanSpot[] {
+    const S = this.config.chunkSize, seed = this.config.seed;
+    const tiles = ch.tiles;
+    const ways = defaultCodes(this.palette, this.pathCode());
+    const doors = new Set<number>([...result.gates, ...result.lots.flatMap((b) => b.doors), ...(result.crossings ?? [])]);
+    // The ways of the place that come out on the seat (the mouths of its lanes), and its doors drawn on the ground.
+    for (let i = 0; i < S * S; i++) {
+      if (seat.held.has(i)) continue;
+      const code = tiles[i];
+      if (code !== ways.road && code !== this.pathCode() && this.palette[code]?.layer !== 'door') continue;
+      const c = i % S, r = Math.floor(i / S);
+      if ([[c - 1, r], [c + 1, r], [c, r - 1], [c, r + 1]].some(([x, y]) => x >= 0 && y >= 0 && x < S && y < S && seat.held.has(y * S + x))) doors.add(i);
+    }
+    // The codes its sidewalks are written with (its kind's, or the world's).
+    const sidewalk = new Set<string>();
+    for (const i of seat.held) if (STRIPS[seat.strips[i] - 1] === 'sidewalk') sidewalk.add(tiles[i]);
+    const things = [...this.modules.values()]
+      .map((e) => e.manifest)
+      // Never a thing one reads: a sign without a name is no furniture.
+      .filter((m) => this.spotFits(m) && m.interaction?.type !== 'read' && Array.isArray(m.spawn?.tiles) && m.spawn!.tiles.some((t) => sidewalk.has(t)))
+      .map((m) => ({ id: m.id, weight: readWeight(m.weight) }))
+      .sort((a, b) => (a.id < b.id ? -1 : 1));
+    const land = this.ridesFor(ch).filter((r) => r.medium === 'land');
+    const sideNet = (side: number): string | undefined => {
+      for (let k = 0; k < S; k++) {
+        const i = side === 0 ? k * S : side === 1 ? k * S + S - 1 : side === 2 ? k : (S - 1) * S + k;
+        if (seat.held.has(i) && !seat.nodes[i] && seat.net[i]) return seat.nets[seat.net[i] - 1];
+      }
+      return undefined;
+    };
+    const borderOf = (side: number): Border => (side === 0 ? { x: ch.cx, y: ch.cy, axis: 1 } : side === 1 ? { x: ch.cx + 1, y: ch.cy, axis: 1 } : side === 2 ? { x: ch.cx, y: ch.cy, axis: 0 } : { x: ch.cx, y: ch.cy + 1, axis: 0 });
+    const out: PlanSpot[] = [];
+    // The spots of the bank first (T707, T761: a mill, a washhouse, a jetty, one of a kind a place at most), then those of the sidewalks; a
+    // thing on a spot of the bank keeps the spots of the sidewalks off its tile and the four beside it, so the way of who walks the bank stays free.
+    const put = (s: SeatSpot): void => {
+      const wx = ch.cx * S + (s.tile % S), wy = ch.cy * S + Math.floor(s.tile / S);
+      if (hash32(seed, wx, wy, SPOT_SALTS.nothing) / 4294967296 < SPOT_NOTHING) return;
+      const h = hash32(seed, wx, wy, SPOT_SALTS.pick);
+      const what = spotWhat(s.place, s.name);
+      if (what === 'road' || what === 'line') {
+        const said = [...new Set(s.sides.map((side) => this.netName(what, s.sides.length > 1 ? (sideNet(side) ?? s.net) : s.net, borderOf(side))).filter((n): n is string => !!n))];
+        const made = this.madeFor(s.name, (m) => this.spotFits(m) && m.interaction?.type === 'read');
+        const module = pickWeighted(made, h)?.id ?? this.signModule();
+        const m = module ? this.modules.get(module)?.manifest : undefined;
+        if (!said.length || !m || !this.spotFits(m)) return;
+        out.push({ ...spotPoint(s, S, this.spotRadius(m)), tile: s.tile, name: s.name, module: m.id, sign: said.join(' · ') });
+      } else if (what === 'vehicle') {
+        const made = this.madeFor(s.name, (m) => this.vehicleSpecFor(m)?.medium === 'land');
+        const pool = made.length ? made : land.map((r) => ({ id: r.id, weight: readWeight(this.modules.get(r.id)?.manifest.weight) }));
+        const module = pickWeighted(pool, h)?.id;
+        if (module) out.push({ ...spotPoint(s, S, 0.5), tile: s.tile, name: s.name, module });
+      } else {
+        const made = this.madeFor(s.name, (m) => this.spotFits(m));
+        const prop = made.length ? undefined : this.spotProp(s.name);
+        // The furniture with no name of a kind: the things of the library whose rule of appearance says the sidewalk.
+        const pool = made.length ? made : prop ? [] : s.name.endsWith('.furniture') ? things : [];
+        const module = pickWeighted(pool, h)?.id;
+        const m = module ? this.modules.get(module)?.manifest : undefined;
+        if (m) out.push({ ...spotPoint(s, S, this.spotRadius(m)), tile: s.tile, name: s.name, module: m.id });
+        else if (prop) out.push({ ...spotPoint(s, S, SPOT_PROP_R), tile: s.tile, name: s.name, model: prop });
+      }
+    };
+    const near = new Set<number>();
+    for (const s of bankSeatSpots({ size: S, ground: seat, doors })) {
+      if (out.length >= MAX_PLAN_SPOTS) break;
+      const had = out.length;
+      put(s);
+      if (out.length > had) for (const t of [s.tile, s.tile - 1, s.tile + 1, s.tile - S, s.tile + S]) near.add(t);
+    }
+    for (const s of seatSpots({ size: S, cx: ch.cx, cy: ch.cy, seed, ground: seat, rules: (n) => this.spotRules(n), doors })) {
+      if (out.length >= MAX_PLAN_SPOTS) break;
+      if (!near.has(s.tile)) put(s);
+    }
+    return out;
+  }
+
+  /** The doors of the complexes that give on the seats (T731, `complexFronts`): by form, the tiles of each place cleared and lowered. */
+  private fronted = new Map<string, Array<{ place: string; clear: number[]; drive: number[] }>>();
+
+  /** The street doors of a complex (T731): a building's, a home's on the street, a shop's, a garage's; never one between rooms or on a terrace. */
+  private static readonly STREET_DOORS: ReadonlySet<string> = new Set(['main', 'front', 'shop', 'garage', 'gate']);
+
+  /**
+   * The street doors of the ground floor of a complex on the seats around it (T731, the first guarantee; the driveways of the plan of
+   * T724): straight out of each, the seat it meets — nothing stands on its spots (what stood there goes, not taken) — and before a garage
+   * the kerb is lowered: the tiles of the sidewalk are the roadway's, a driveway. Derived from the form whenever it is ready (the form is
+   * the seed's: the same at every load), never saved; never on a mirror.
+   */
+  private complexFronts(f: Form): void {
+    if (this.mirror || !f.result?.doors?.length) return;
+    const S = this.config.chunkSize;
+    const found: Array<{ place: string; clear: number[]; drive: number[] }> = [];
+    let rebuilt = false;
+    for (const sid of this.ecs.query('structure', 'form', 'pos')) {
+      const fc: FormComp = this.ecs.get(sid, 'form');
+      if (fc.model !== f.model || fc.seed !== f.seed) continue;
+      if (!rebuilt) (this.rebuildSolids(), (rebuilt = true));
+      const s = this.solidOwners.get(sid);
+      if (!s || typeof s === 'string') continue;
+      const by = new Map<string, { clear: Set<number>; drive: Set<number> }>();
+      for (const leaf of f.result.doors) {
+        if (!Kernel.STREET_DOORS.has(leaf.type)) continue;
+        const fr = this.doorFrameOf(s, leafRect(leaf.shut), leaf.floor);
+        if (fr.floor - this.standOf(s) > 1) continue;
+        // Out of the door, on either side of its wall: the first tile of a seat within reach, then the seat across while it lasts.
+        for (const sign of [1, -1]) {
+          let hit: { key: string; tiles: number[] } | undefined;
+          for (let k = fr.thick + 0.25; k <= fr.thick + FRONT_REACH + 0.5 && !hit; k += 0.25) {
+            const x = fr.x + fr.nx * k * sign, y = fr.y + fr.ny * k * sign;
+            const ch = this.chunkAt(x, y);
+            const i = ch?.seat ? (Math.floor(y) - ch.cy * S) * S + (Math.floor(x) - ch.cx * S) : -1;
+            if (!ch?.seat || !ch.seat.held.has(i)) continue;
+            const tiles: number[] = [];
+            for (let w = -fr.half; w <= fr.half + 1e-6; w += 0.5)
+              for (let d = 0; d <= 2 * NET_LIMITS.half; d += 0.5) {
+                const px = x + fr.nx * d * sign + fr.ux * w, py = y + fr.ny * d * sign + fr.uy * w;
+                if (Math.floor(px / S) !== ch.cx || Math.floor(py / S) !== ch.cy) continue;
+                const t = (Math.floor(py) - ch.cy * S) * S + (Math.floor(px) - ch.cx * S);
+                if (ch.seat.held.has(t)) tiles.push(t);
+              }
+            hit = { key: ch.key, tiles };
+          }
+          if (!hit) continue;
+          const rec = by.get(hit.key) ?? { clear: new Set<number>(), drive: new Set<number>() };
+          by.set(hit.key, rec);
+          const ch = this.chunks.get(hit.key)!;
+          for (const t of hit.tiles) {
+            rec.clear.add(t);
+            if (leaf.type === 'garage' && STRIPS[ch.seat!.strips[t] - 1] === 'sidewalk') rec.drive.add(t);
+          }
+        }
+      }
+      for (const [place, rec] of by) found.push({ place, clear: [...rec.clear], drive: [...rec.drive] });
+    }
+    if (!found.length) return;
+    this.fronted.set(`${f.model}|${f.seed}`, found);
+    for (const key of new Set(found.map((x) => x.place))) {
+      const ch = this.chunks.get(key);
+      if (ch?.stage === 'planned') this.applyFronts(ch);
+    }
+  }
+
+  /** What the doors of the complexes say of a place laid (T731, `complexFronts`): the spots before them empty, the driveways lowered. */
+  private applyFronts(ch: Chunk): void {
+    const S = this.config.chunkSize;
+    const clear = new Set<number>(), drive = new Set<number>();
+    for (const list of this.fronted.values()) for (const x of list) if (x.place === ch.key) (x.clear.forEach((t) => clear.add(t)), x.drive.forEach((t) => drive.add(t)));
+    if (!clear.size) return;
+    for (const id of this.ecs.query('origin', 'pos')) {
+      const o = this.ecs.get(id, 'origin').key;
+      if (typeof o !== 'string' || !o.startsWith(`${ch.key}#k`) || this.ecs.has(id, 'vehicle')) continue;
+      const p = this.ecs.get(id, 'pos');
+      if (clear.has((Math.floor(p.y) - ch.cy * S) * S + (Math.floor(p.x) - ch.cx * S))) this.ecs.destroy(id);
+    }
+    const road = this.seatCodes().road;
+    const cells = [...ch.tiles];
+    let changed = false;
+    for (const t of drive)
+      if (cells[t] !== road && this.palette[road]) {
+        cells[t] = road;
+        changed = true;
+      }
+    if (changed) {
+      ch.tiles = cells.join('');
+      ch.version++;
+    }
+  }
+
+  /**
+   * The things on the spots of a place laid (T731): composed and written in its plan the first time it is laid with a seat (and saved), then
+   * put as its plan says, each with its origin (`#k<n>`): taken or broken, it does not come back. A vehicle at its berth in the parking lane.
+   */
+  private placeSpots(ch: Chunk, plan: ChunkPlan, result: LayoutResult): void {
+    const S = this.config.chunkSize;
+    if (this.mirror) return;
+    if (plan.spots === undefined) {
+      if (!ch.seat) return;
+      plan.spots = this.composeSpots(ch, result, ch.seat);
+      void this.chunkStore.save(this.recordKey(ch), { plan }).catch(() => undefined);
+    }
+    const spots = readPlanSpots(plan.spots, S) ?? [];
+    spots.forEach((s, i) => {
+      const origin = `${ch.key}#k${i}`;
+      if (this.consumed.has(origin)) return;
+      const x = ch.cx * S + s.x, y = ch.cy * S + s.y;
+      if (s.module) {
+        const m = this.modules.get(s.module);
+        if (!m || this.uniqueTaken(m)) return;
+        const ride = this.vehicleSpecFor(m.manifest);
+        if (ride) {
+          this.placeVehicle(ch, m, ride, origin, s.tile);
+          return;
+        }
+        if (!this.spotFits(m.manifest)) return;
+        const e = this.spawnModuleEntity(m, x, y, ch.key, origin);
+        if (s.sign) this.ecs.set(e, 'sign', { text: s.sign } satisfies SignComp);
+        const fc: FormComp | undefined = this.ecs.get(e, 'form');
+        if (fc) fc.yaw = s.yaw;
+      } else if (s.model && this.forms.info(s.model)) {
+        const name = this.forms.info(s.model)?.name ?? s.name;
+        this.ecs.spawn({ pos: { x, y }, glyph: { ch: '¦', color: '#9a9a9a' }, body: { r: SPOT_PROP_R, solid: true }, form: { model: s.model, seed: 1, yaw: s.yaw } satisfies FormComp, origin: { key: origin }, chunk: { key: ch.key }, spot: { name } satisfies SpotComp });
+      }
+    });
+  }
 
   /**
    * What the district makes of a place whose environment is `layout` (T730; `drawnRole`): a block of houses, a square, a park. Only a
@@ -8816,6 +9101,9 @@ export class Kernel {
     }
     // The instances of cover that became things of the world (T545, ADR-0269): at their point, with their look.
     for (const u of readUncovered(plan.uncovered, S)) this.spawnUncovered(ch, u);
+    // The things on the spots of its seats (T731): the furniture of the sidewalks, the signs of the streets, the parking lane.
+    this.placeSpots(ch, plan, result);
+    this.applyFronts(ch);
     const unknown = place.ground.filter((g) => !g.item && this.kept(`${ch.key}#g${g.index}`, coef.entities)).map((g) => plan.ground[g.index]);
     this.runesDirty = true;
     if (away !== undefined) this.npc.onReturn(ch.key, away);
@@ -16098,7 +16386,11 @@ export class Kernel {
     return routeOn(x0 as number, y0 as number, x1 as number, y1 as number, this.netWayAt(net));
   }
 
-  /** `world.net_spots(x, y, r, spot)`: the spots of the seats of the loaded places within `r` (at most `NET_LUA.spots`), copies. */
+  /**
+   * `world.net_spots(x, y, r, spot)`: the spots of the seats of the loaded places within `r` (at most `NET_LUA.spots`), copies: those of
+   * the bank (T707), and the spots of the sidewalks where the plan put a thing (T731, `ChunkPlan.spots`; T762), with the place of the rule
+   * of their net and the side they lean towards.
+   */
   private netSpotsSeen(x: unknown, y: unknown, r: unknown, spot: unknown): unknown {
     if (typeof x !== 'number' || typeof y !== 'number' || typeof r !== 'number' || ![x, y, r].every(Number.isFinite)) return [];
     if (spot !== undefined && typeof spot !== 'string') return [];
@@ -16107,10 +16399,23 @@ export class Kernel {
     for (let cy = Math.floor((y - R) / S); cy <= Math.floor((y + R) / S); cy++)
       for (let cx = Math.floor((x - R) / S); cx <= Math.floor((x + R) / S); cx++) {
         const ch = this.chunks.get(this.chunkKey(cx, cy));
-        for (const s of (ch?.plan ? this.seatOf(ch, ch.plan)?.spots : undefined) ?? []) {
-          const sx = cx * S + (s.i % S), sy = cy * S + Math.floor(s.i / S);
-          if (Math.max(Math.abs(sx - x), Math.abs(sy - y)) > R || (spot && s.spot !== spot && s.name !== spot)) continue;
-          out.push({ x: sx, y: sy, spot: s.spot, name: s.name, net: s.net, facing: s.facing });
+        const seat = ch?.plan ? this.seatOf(ch, ch.plan) : undefined;
+        if (!ch?.plan || !seat) continue;
+        const add = (i: number, place: string, name: string, net: string, facing: number): void => {
+          const sx = cx * S + (i % S), sy = cy * S + Math.floor(i / S);
+          if (Math.max(Math.abs(sx - x), Math.abs(sy - y)) > R || (spot && place !== spot && name !== spot)) return;
+          out.push({ x: sx, y: sy, spot: place, name, net, facing });
+        };
+        const bank = new Set<number>();
+        for (const s of seat.spots ?? []) (bank.add(s.i), add(s.i, s.spot, s.name, s.net, s.facing));
+        for (const p of readPlanSpots(ch.plan.spots, S) ?? []) {
+          if (bank.has(p.tile) || !seat.held.has(p.tile) || !seat.net[p.tile]) continue;
+          const net = seat.nets[seat.net[p.tile] - 1];
+          const place = net ? this.spotRules(net).find((rule) => rule.name === p.name)?.spot : undefined;
+          if (!net || !place) continue;
+          // The side it leans towards (west, east, north, south), from where it stands on its tile.
+          const dx = p.x - ((p.tile % S) + 0.5), dy = p.y - (Math.floor(p.tile / S) + 0.5);
+          add(p.tile, place, p.name, net, Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 0 : 1) : dy < 0 ? 2 : 3);
         }
       }
     return out;
@@ -18347,6 +18652,8 @@ export class Kernel {
     if (f.result?.complex && this.forms.current(f)) this.networksRenounced(f);
     // A complex with its underground ready (T635): the underpasses to the next ones, the seams they feed.
     if (f.result?.complex?.under && this.forms.current(f)) this.knitUnderground();
+    // The street doors of a complex on the sidewalks around it (T731): nothing before them, the driveways of its garages.
+    if (f.result?.doors?.length && this.forms.current(f)) this.complexFronts(f);
     if (!f.result || this.broken.has(f.model) || !this.isBrought(f.model) || !this.forms.current(f)) return;
     if (!anyVisible(f.result.grid, f.result.palette)) this.cardBroke(f.model, 'empty', breakReason('empty', { seed: f.seed }));
   }
@@ -21831,7 +22138,7 @@ export class Kernel {
       const fam = identity?.family?.length ? ` ${identity.family.map((f) => `${f.bond[0].toUpperCase()}${f.bond.slice(1)} di ${f.name}`).join(', ')}.` : '';
       const sign: SignComp | undefined = this.ecs.get(eid, 'sign');
       if (sign?.text && !identity) return { kind: 'entity', name: m?.name ?? '???', description: `«${sign.text}»`, extra };
-      return { kind: 'entity', name: identity?.name ?? m?.name ?? this.ecs.get(eid, 'fitted')?.name ?? '???', description: identity ? `${identity.job ? identity.job[0].toUpperCase() + identity.job.slice(1) : m?.name}.${fam} ${identity.look}` : (m?.description ?? ''), extra };
+      return { kind: 'entity', name: identity?.name ?? m?.name ?? this.ecs.get(eid, 'fitted')?.name ?? (this.ecs.get(eid, 'spot') as SpotComp | undefined)?.name ?? '???', description: identity ? `${identity.job ? identity.job[0].toUpperCase() + identity.job.slice(1) : m?.name}.${fam} ${identity.look}` : (m?.description ?? ''), extra };
     };
     for (const eid of this.ecs.query('pos', 'glyph')) {
       if (eid === this.wandererEntity) continue;
