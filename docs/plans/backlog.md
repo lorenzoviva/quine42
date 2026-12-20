@@ -8834,7 +8834,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: T701
 - Esito: premesse idrografiche scritte e fissate alla Genesi in `universe.json → hydro` (`keepHydro`, `HYDRO_DRY` tarato con letti asciutti e laghi salati sul Far West), generi `river`/`lake` nella riserva e nell'arricchimento `names:waters`, primo foglio `world/hydro/0_0_0.json` e acque nominate in `world/atlas.json` e `world/graph.json` (`GRAPH_BUILD = 7`, nodi `river`/`lake`, arco `bagna`), parole del Narratore («il fiume», «la sorgente») e NPC che nominano il fiume del luogo (`tests/idrografia-genesi.test.ts`, ADR-0373, kernel `0.13.55`); sicurezza: nessuna superficie nuova (`UNIVERSE_FIELDS` e `WATER_FIELDS` in `src/session/files.ts` espongono solo geografia pubblica, verificato con `tests/sicurezza` 749/749); nessuna chiamata IA pagata e nessuna verifica browser richiesta.
 
-### T707 · Idrografia I7: i fiumi e le reti — `da fare`
+### T707 · Idrografia I7: i fiumi e le reti — `fatto` (`07dac3fb`)
 - Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 5
 - Step: —
 - Contesto: `docs/design/idrografia.md` § 6.1 e § 8 (I7); con D5 A i ponti bassi li fa C8 della catena delle scale (`T730`, nato dopo `T702`), i canali sono C19 (`T741`).
@@ -8843,6 +8843,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì.
 - Quando è fatto: commit su `task/T707`.
 - Dipende da: T702, T730
+- Esito: I7 dell'idrografia (ADR-0397, kernel 0.14.19): i ponti sui fronti misurati (737 e 585 caselle di fiume sotto una via in un universo nuovo delle colline e del Far West, tutte su un ponte: C8 non ne lascia senza, nessuno aggiunto); la riva come sede di una rete del campo (`route: 'bank'`, `along: settled|all`, `bankPart`, la firma `banks` nel piano, i fronti uguali dai due luoghi, senza quota sua); i posti della riva (`mill`, `wash`, `jetty` in `SPOT_PLACES`, `bankSpots`, `SeatGround.spots`: solo dati); la presa dei canali (`isWaterNet`: una rete d'acqua è piana al pelo della prima acqua che incontra, vi entra in piano, `dry` dove non ne incontra; il test del canale di T729 adattato). Test: `tests/reti-fiumi.test.ts` (8); suite intera nel turno 5719 passati, 1 timeout in `tests/quarters.test.ts` (complessi, sotto carico per browser e typecheck in parallelo; da solo 18/18 verde, non riprovato in una suite intera); typecheck verde nel turno. Manca: le cose sui posti (C9), la riva dei laghi, darsena, chiuse, ponti alti e il nodo dove la via trova il canale d'acqua (C19/T741, C12), il sentiero della riva oltre il gradino col rilievo vero (I3). Non provato: multigiocatore e Far West nel browser. Sicurezza: nessuna superficie nuova (`nets.banks` letto senza fidarsi con `readBankText`, niente di nuovo sul filo). Nota: `AGENTS.md` sta a 6 byte dal tetto.
 
 ### T708 · Idrografia I8: le misure e la rigenerazione — `fatto` (`56963a14`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 5

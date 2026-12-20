@@ -509,10 +509,12 @@ describe('la prova di un tipo di rete (regola 2)', () => {
     // A program that never ends does not hold on any sheet.
     const endless = proveNet('net.x', 'x', spec({ route: { program: 'routes/a.xml' } }), { xml: '<sequence values="ALHWbwsxonNtR"><markov><one in="b" out="R"/><one in="R" out="b"/></markov></sequence>', seeds: [1], reliefs: ['hills'] });
     expect(endless.errors.join()).toMatch(/non regge su 25 fogli di distretto su 25/);
-    // A canal between the nodes of two wards: level, and no bridge: refused nearly everywhere, and the measure says why.
+    // A canal between the nodes of two wards: level at the surface of the water it meets (T707, its intake), and no bridge: refused nearly
+    // everywhere (no water on its way, or its stretch not level), and the measure says why.
     const canal = proveNet('net.canale', 'canale', spec({ section: 'canal', slope: 0, works: { bridge: 0 } }), { seeds: [1, 2] });
     expect(canal.measure.spans).toBeGreaterThan(50);
-    expect(canal.measure.refused.slope).toBeGreaterThan(canal.measure.made);
+    expect((canal.measure.refused.dry ?? 0) + (canal.measure.refused.slope ?? 0)).toBeGreaterThan(canal.measure.made);
+    expect(canal.measure.refused.dry).toBeGreaterThan(0);
     // What runs on the field is only read here: who traces it comes with its own task.
     const river = proveNet('net.fiume', 'fiume', { support: 'field', rank: 0, section: 'canal', slope: 0.5 });
     expect(river.errors).toEqual([]);

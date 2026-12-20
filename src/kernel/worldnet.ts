@@ -51,7 +51,16 @@ export type NetSupport = (typeof NET_SUPPORTS)[number];
 
 /** The routes the kernel traces by itself; `program` is a program of the library on the sheet of the district. */
 export const NET_ROUTES = ['wards', 'grid', 'line'] as const;
-export type NetRoute = (typeof NET_ROUTES)[number] | 'program';
+/**
+ * The routes of a net of the field (T707, docs/design/idrografia.md § 6.1): `bank` runs along the rivers of the hydrography, on their two
+ * banks (the riverside walk, the towpath): its tiles are the kernel's, beside the water (`bankPart`, netseat.ts).
+ */
+export const FIELD_ROUTES = ['bank'] as const;
+export type NetRoute = (typeof NET_ROUTES)[number] | 'program' | (typeof FIELD_ROUTES)[number];
+
+/** Where a net along the rivers runs (`NetSpec.along`): in the places of a settlement only (the riverside walk of a town), or wherever a river runs (the towpath). */
+export const NET_ALONG = ['settled', 'all'] as const;
+export type NetAlong = (typeof NET_ALONG)[number];
 
 /** How dense the grid of a district is: every border, one in two, none (the district says it; a kind of net the densest it lays). */
 export const NET_DENSITIES = ['every', 'sparse', 'none'] as const;
@@ -105,8 +114,15 @@ export const SECTIONS: Readonly<Record<string, readonly Strip[]>> = {
   tube: [{ strip: 'conduit', width: 2 }],
 };
 
-/** Where the furniture of a seat goes (the spots, the study's § 5.6 of T679): a closed axis. */
-export const SPOT_PLACES = ['kerb', 'sidewalk', 'corner', 'verge', 'platform', 'trackside', 'wall', 'pole'] as const;
+/**
+ * Where the furniture of a seat goes (the spots, the study's § 5.6 of T679): a closed axis. The last three are the spots of the bank
+ * (T707, docs/design/idrografia.md § 6.1), on a net along the rivers: the mill where the river falls, the washhouse on its slow water, the
+ * jetty where it is wide enough for a boat (`bankSpots`, netseat.ts).
+ */
+export const SPOT_PLACES = ['kerb', 'sidewalk', 'corner', 'verge', 'platform', 'trackside', 'wall', 'pole', 'mill', 'wash', 'jetty'] as const;
+/** The spots of the bank: where a net along the rivers puts them. */
+export const BANK_SPOTS = ['mill', 'wash', 'jetty'] as const;
+export type BankSpotPlace = (typeof BANK_SPOTS)[number];
 export type SpotPlace = (typeof SPOT_PLACES)[number];
 
 /** What the profile of a seat asks of the ground on a tile. */
@@ -156,7 +172,9 @@ export interface NetSpec {
   /** Who takes a border first: 0 before 9; at par, the order of the ids. */
   rank: number;
   /** One of the kernel's three, or a program of the module on the sheet of the district (`routes/<name>.xml`; `letter`: what it leaves on the borders it takes). */
-  route?: (typeof NET_ROUTES)[number] | { program: string; letter?: string };
+  route?: (typeof NET_ROUTES)[number] | (typeof FIELD_ROUTES)[number] | { program: string; letter?: string };
+  /** A net along the rivers (`route: 'bank'`): in the places of a settlement only (`settled`, if it says none) or wherever a river runs (`all`). */
+  along?: NetAlong;
   /** Its section: one of `SECTIONS` by name, or its strips from one lot to the other. */
   section: string | Strip[];
   /** Where it only finds room for less (C11), and beside the node of a ward along a line (the platforms). */
@@ -193,6 +211,8 @@ export interface NetType {
   level: NetLevel;
   rank: number;
   route: NetRoute;
+  /** Of a net along the rivers: where it runs. */
+  along: NetAlong;
   /** The program of its route (`route: 'program'`) and the letter it leaves. */
   program?: { path: string; letter: string; xml: string };
   section: readonly Strip[];
@@ -220,6 +240,14 @@ const SPOT_RE = /^[a-z][a-z0-9-]{0,19}(\.[a-z][a-z0-9-]{0,19}){0,2}$/;
 
 /** The tiles a section is wide. */
 export const sectionWidth = (s: readonly Strip[]): number => s.reduce((n, x) => n + x.width, 0);
+
+/**
+ * Whether a kind of net is of water (a canal: a strip of its section is water). T707 (docs/design/idrografia.md § 6.3): it is level, and
+ * it takes the surface of the water it meets first along its route (a river, a lake, the sea: its intake), where every other net crosses
+ * that water on a bridge; a span of it that meets no water is not there (`dry`). The rest of the canal (its dock where the land rises,
+ * the locks between two surfaces, the high bridges over it) is the chain's C19.
+ */
+export const isWaterNet = (t: Pick<NetType, 'section'>): boolean => t.section.some((s) => STRIP_TRAITS[s.strip].water);
 
 /** Whether a section reads the same from either lot (what turns on a radius must: the inside of a curve is one lot, then the other). */
 export const symmetric = (s: readonly Strip[]): boolean => s.every((x, i) => x.strip === s[s.length - 1 - i].strip && x.width === s[s.length - 1 - i].width);
@@ -274,7 +302,11 @@ export function netErrors(raw: unknown, ctx: NetContext = {}): string[] {
   if (program) {
     if (typeof route.program !== 'string' || !PROGRAM_RE.test(route.program)) out.push('net.route.program: il file del programma nella cartella del modulo, routes/<nome>.xml');
     if (route.letter !== undefined && (typeof route.letter !== 'string' || !/^[A-Za-z]$/.test(route.letter) || ROUTE_SHEET.includes(route.letter))) out.push(`net.route.letter: una lettera sola, che non sia fra quelle che prepara il kernel (${ROUTE_SHEET})`);
-  } else if (route === undefined ? support !== 'field' : !(NET_ROUTES as readonly unknown[]).includes(route)) out.push(`net.route: uno tra ${NET_ROUTES.join(', ')}, o { program } (un programma sul foglio del distretto)`);
+  } else if (support === 'field') {
+    if (route !== undefined && !(FIELD_ROUTES as readonly unknown[]).includes(route)) out.push(`net.route: una rete del campo ne dice uno tra ${FIELD_ROUTES.join(', ')} (lungo i fiumi), o nessuno`);
+  } else if (!(NET_ROUTES as readonly unknown[]).includes(route)) out.push(`net.route: uno tra ${NET_ROUTES.join(', ')}, o { program } (un programma sul foglio del distretto)`);
+  if (raw.along !== undefined && (route !== 'bank' || !(NET_ALONG as readonly unknown[]).includes(raw.along))) out.push(`net.along: solo per una rete lungo i fiumi (route: bank), uno tra ${NET_ALONG.join(', ')}`);
+  if (program && support === 'field') out.push('net.route: una rete del campo non ha un programma sul foglio del distretto');
   out.push(...sectionErrors(raw.section, 'net.section', ctx.palette));
   for (const k of ['narrow', 'station'] as const) if (raw[k] !== undefined) out.push(...sectionErrors(raw[k], `net.${k}`, ctx.palette));
   if (raw.tiles !== undefined) {
@@ -288,6 +320,8 @@ export function netErrors(raw: unknown, ctx: NetContext = {}): string[] {
   if (typeof raw.slope !== 'number' || !Number.isFinite(raw.slope) || raw.slope < 0 || raw.slope > NET_LIMITS.slope) out.push(`net.slope: la pendenza massima in livelli a casella, da 0 a ${NET_LIMITS.slope} (una strada 0.5, una ferrovia 0.125)`);
   const section = sectionOf(raw.section);
   const rails = !!section && Array.isArray(section) && section.some((s) => isObj(s) && s.strip === 'track');
+  if (route === 'bank' && Array.isArray(section) && section.some((s) => isObj(s) && (s.strip === 'channel' || s.strip === 'conduit' || s.strip === 'track'))) out.push('net.section: una rete lungo i fiumi è una via a terra accanto all’acqua: niente acqua, condotte né binari');
+  if (route === 'bank' && level !== 'ground') out.push('net.level: una rete lungo i fiumi sta a terra');
   const fast = rails || route === 'line';
   if (raw.radius !== undefined && (!isInt(raw.radius) || raw.radius < 0 || raw.radius > NET_LIMITS.radius)) out.push(`net.radius: il raggio delle curve in caselle, un intero da 0 a ${NET_LIMITS.radius}`);
   else if (fast && raw.radius !== undefined && (raw.radius as number) < NET_LIMITS.rail) out.push(`net.radius: un binario e ciò che corre su linee non girano a gomito: almeno ${NET_LIMITS.rail} caselle`);
@@ -328,6 +362,7 @@ export function netErrors(raw: unknown, ctx: NetContext = {}): string[] {
         if (!isObj(s) || !(SPOT_PLACES as readonly unknown[]).includes(s.spot)) out.push(`net.spots[${k}]: spot uno tra ${SPOT_PLACES.join(', ')}`);
         else if (typeof s.name !== 'string' || !SPOT_RE.test(s.name)) out.push(`net.spots[${k}]: name, il nome del posto (road.hydrant)`);
         else if (s.every !== undefined && (!isInt(s.every) || s.every < 2 || s.every > 36)) out.push(`net.spots[${k}]: every, ogni quante caselle, un intero da 2 a 36`);
+        else if ((BANK_SPOTS as readonly unknown[]).includes(s.spot) !== (route === 'bank')) out.push(`net.spots[${k}]: ${BANK_SPOTS.join(', ')} sono i posti della riva, solo e soli per una rete lungo i fiumi (route: bank)`);
       });
   }
   if (raw.supports !== undefined && (!isObj(raw.supports) || !isInt(raw.supports.every) || raw.supports.every < 2 || raw.supports.every > 18 || (raw.supports.strip !== undefined && !(STRIPS as readonly unknown[]).includes(raw.supports.strip)))) out.push('net.supports: { every, strip }: un sostegno ogni quante caselle (da 2 a 18) e su quale fascia');
@@ -345,6 +380,8 @@ export function readNet(id: string, name: string, raw: unknown, xml?: string): N
   const level = r.level ?? 'ground';
   const section = sectionOf(r.section)!;
   const route: NetRoute = isObj(r.route) ? 'program' : (r.route ?? 'wards');
+  // A net of water (a canal) is level: one surface along a stretch (ADR-0358), whatever slope it says (T707).
+  const water = section.some((s) => STRIP_TRAITS[s.strip].water);
   const fast = section.some((s) => s.strip === 'track') || route === 'line';
   const withTiles = (s: readonly Strip[]): Strip[] => s.map((x) => ({ strip: x.strip, width: x.width, ...((x.tile ?? r.tiles?.[x.strip]) !== undefined ? { tile: x.tile ?? r.tiles![x.strip]! } : {}) }));
   let program: NetType['program'];
@@ -362,12 +399,13 @@ export function readNet(id: string, name: string, raw: unknown, xml?: string): N
     level,
     rank: r.rank,
     route,
+    along: r.along ?? 'settled',
     ...(program ? { program } : {}),
     section: withTiles(section),
     half: sectionWidth(section) / 2,
     ...(r.narrow !== undefined ? { narrow: withTiles(sectionOf(r.narrow)!) } : {}),
     ...(r.station !== undefined ? { station: withTiles(sectionOf(r.station)!) } : {}),
-    slope: r.slope,
+    slope: water ? 0 : r.slope,
     radius: r.radius ?? (fast ? NET_LIMITS.rail : 0),
     works: { earth: r.works?.earth ?? NET_LIMITS.earth, bridge: r.works?.bridge ?? 18, viaduct: r.works?.viaduct ?? 0, tunnel: r.works?.tunnel ?? 0 },
     offset: r.offset ?? NET_OFFSETS[level][2],
@@ -485,6 +523,7 @@ export const NET_WHY = {
   taken: "il confine è di un'altra rete",
   held: 'il confine è già del mondo',
   water: "l'acqua più alta della sede accanto a un nodo",
+  dry: "un canale che non incontra un'acqua da cui prendere il pelo",
   wet: "una curva o un nodo nell'acqua",
   junction: 'un incrocio con una tratta vicina che non regge',
   isolated: 'un pezzo di pochi confini che non tocca nient’altro',
@@ -805,6 +844,8 @@ export class WorldNets implements NetsView {
       kind.set(bg.kind, c * S);
     }
     const surface = T.level === 'ground';
+    // A net of water lies on a water at the water's own surface (its intake, T707): what it takes the level of, not what it bridges.
+    const wet = surface && isWaterNet(T) ? 0 : 1;
     for (let i = 0; i < N; i++) if (kind[i] === TILE_NONE) return { cost: 0, why: 'void' };
     const s = T.slope, pa = Math.min(a.pad, N), pb = Math.min(b.pad, N - pa), M = N - pa - pb;
     if (Math.abs(a.level - b.level) > s * (M + 1) + 1e-9) return { cost: 0, why: 'slope' };
@@ -816,7 +857,7 @@ export class WorldNets implements NetsView {
       const h = new Float64Array(M), lower = new Float64Array(M), upper = new Float64Array(M), hard = new Float64Array(M).fill(-Infinity);
       for (let i = 0; i < M; i++) {
         const t = pa + i;
-        lower[i] = upper[i] = h[i] = (surface && kind[t] === TILE_WATER ? g[t] + 1 : g[t]) + T.offset;
+        lower[i] = upper[i] = h[i] = (surface && kind[t] === TILE_WATER ? g[t] + wet : g[t]) + T.offset;
         if (surface && kind[t] === TILE_WATER) hard[i] = g[t];
       }
       for (let i = 1; i < M; i++) (lower[i] = Math.min(lower[i], lower[i - 1] + s)), (upper[i] = Math.max(upper[i], upper[i - 1] - s)), (hard[i] = Math.max(hard[i], hard[i - 1] - s));
@@ -840,7 +881,8 @@ export class WorldNets implements NetsView {
       }
       if (kind[i] === TILE_WATER) {
         if (levels[i] < g[i]) return { cost: 0, why: 'water' };
-        works[i] = W_BRIDGE;
+        // A canal at the surface of the water it meets joins it (its intake); over a lower water it crosses on a bridge of its own.
+        works[i] = !wet && levels[i] === g[i] ? W_LEVEL : W_BRIDGE;
       } else {
         const e = levels[i] - g[i];
         works[i] = e === 0 ? W_LEVEL : e > T.works.earth ? W_VIADUCT : e < -T.works.earth ? W_TUNNEL : e > 0 ? W_BANK : W_CUT;
@@ -1061,11 +1103,41 @@ export class WorldNets implements NetsView {
       adopted.push(taken);
     }
     const forwardAt = (k: number) => corners[k + 1][0] > corners[k][0] || corners[k + 1][1] > corners[k][1];
+    // A net of water (T707) lies at the surface of the first water it meets along its route, from its first node: its intake. All its
+    // pins are there; one that meets no water is not built.
+    let waterLevel: number | undefined;
+    if (surface && isWaterNet(T)) {
+      let intake: number | undefined;
+      for (let k = 0; k <= n && intake === undefined; k++) {
+        const cg = this.cornerGround(corners[k][0], corners[k][1]);
+        if (cg.none) return fail('void');
+        if (cg.wet) intake = cg.water;
+        else if (k < n) {
+          const g = this.ground(borderBetween(corners[k], corners[k + 1]));
+          const fw = forwardAt(k);
+          for (let u = 0; u < S && intake === undefined; u++) {
+            const t = fw ? u : S - 1 - u;
+            if (g.kind[t] === TILE_WATER) intake = g.level[t];
+          }
+        }
+      }
+      if (intake === undefined) return fail('dry');
+      // It shares no seat: a border of a net before it is that net's.
+      if (adopted.some(Boolean)) return fail('taken');
+      waterLevel = intake;
+    }
     const pins: Array<Pin | undefined> = [];
     for (let k = 0; k <= n; k++) {
       const [x, y] = corners[k];
       const cg = this.cornerGround(x, y);
       if (cg.none) return fail('void');
+      if (waterLevel !== undefined) {
+        // Its nodes and its turns at its intake's surface; where it meets a span of its own at another surface, the two do not join (a lock is C19's).
+        const met = extra?.(x, y);
+        if (met !== undefined && met !== waterLevel) return fail('junction');
+        pins.push(vertex.has(k) || met !== undefined ? { level: waterLevel, pad: st.pad } : undefined);
+        continue;
+      }
       if (surface && cg.wet && vertex.has(k)) return fail('wet');
       // Where it meets a kind before it on the ground, that kind's level (the same for whoever of this kind passes there): the ends of a
       // border shared are such corners. Else its ends at the ground's level, and where it meets a span of its kind the level agreed.

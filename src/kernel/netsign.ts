@@ -35,6 +35,43 @@ export interface PlanNets {
   sides: [string, string, string, string];
   corners: [string, string, string, string];
   role?: PlaceRole;
+  /**
+   * The nets along the rivers laid on the place (T707, `BankSign`), as texts (`bankText`): which net, its strips, the sides it shares
+   * with the places across them, its spots. None: no such net (a place of before them, a place no such net reaches).
+   */
+  banks?: string[];
+}
+
+/** A net along the rivers as a plan signs it: its id, its section (the strips of a bank are its first half), the sides (west, east, north, south) where it goes on into the place across, the spots of the bank it names. */
+export interface BankSign {
+  net: string;
+  section: Strip[];
+  sides: [boolean, boolean, boolean, boolean];
+  spots: Array<{ spot: string; name: string }>;
+}
+
+const SPOT_NAME_RE = /^[a-z][a-z0-9-]{0,19}(\.[a-z][a-z0-9-]{0,19}){0,2}$/;
+
+/** A net along the rivers as a text: `net;section;sides;spot=name,…` (the sides a mask, west the first bit). */
+export const bankText = (b: BankSign): string => [b.net, sectionText(b.section), b.sides.reduce((m, on, k) => m | (on ? 1 << k : 0), 0), b.spots.map((x) => `${x.spot}=${x.name}`).join(',')].join(';');
+
+/** The part of a bank's text both places of a side agree on: the net and its strips. */
+export const bankKey = (b: Pick<BankSign, 'net' | 'section'>): string => `${b.net};${sectionText(b.section)}`;
+
+/** A net along the rivers read from its text without trusting it (rule 7): undefined where it does not read. */
+export function readBankText(text: unknown): BankSign | undefined {
+  if (typeof text !== 'string' || text.length > SIGN_LIMITS.text) return undefined;
+  const f = text.split(';');
+  if (f.length !== 4) return undefined;
+  const section = readSection(f[1]);
+  const mask = int(f[2]);
+  if (!ID_RE.test(f[0]) || !section || mask === undefined || mask < 0 || mask > 15) return undefined;
+  const spots: BankSign['spots'] = [];
+  for (const part of f[3] ? f[3].split(',').slice(0, NET_LIMITS.spots) : []) {
+    const [spot, name] = part.split('=');
+    if (spot && name && /^[a-z]{1,12}$/.test(spot) && SPOT_NAME_RE.test(name)) spots.push({ spot, name });
+  }
+  return { net: f[0], section, sides: [0, 1, 2, 3].map((k) => (mask & (1 << k)) !== 0) as BankSign['sides'], spots };
 }
 
 const ID_RE = /^net\.[a-z0-9][a-z0-9-]{0,39}$/;
@@ -211,11 +248,12 @@ export const emptySign = (n: Pick<PlanNets, 'sides' | 'corners'>): boolean => n.
 /** The mark of the nets of a plan read without trusting it (rule 7): four texts and four texts within the ceilings, a role of the axis; else none. */
 export function readPlanNets(raw: unknown): PlanNets | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
-  const r = raw as { v?: unknown; sides?: unknown; corners?: unknown; role?: unknown };
+  const r = raw as { v?: unknown; sides?: unknown; corners?: unknown; role?: unknown; banks?: unknown };
   const four = (v: unknown): v is [string, string, string, string] => Array.isArray(v) && v.length === 4 && v.every((t) => typeof t === 'string' && t.length <= SIGN_LIMITS.text);
   if (!isInt(r.v) || r.v < 1 || !four(r.sides) || !four(r.corners)) return undefined;
   const role = (PLACE_ROLES as readonly unknown[]).includes(r.role) ? (r.role as PlaceRole) : undefined;
-  return { v: r.v, sides: [...r.sides], corners: [...r.corners], ...(role && role !== 'block' ? { role } : {}) };
+  const banks = Array.isArray(r.banks) ? r.banks.slice(0, NET_LIMITS.types).filter((t): t is string => readBankText(t) !== undefined) : [];
+  return { v: r.v, sides: [...r.sides], corners: [...r.corners], ...(role && role !== 'block' ? { role } : {}), ...(banks.length ? { banks } : {}) };
 }
 
 /**
