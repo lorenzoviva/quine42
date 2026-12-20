@@ -75,6 +75,18 @@ run 4 (`neapolis`, `orichalcum`, `sidera`, `aurora`, `thalassa`, `astra`, clonat
 > chiederebbe non c'è; i **luoghi di prima delle reti** stanno in un elenco dell'universo e tengono i loro confini (la terra vista coi
 > cantieri è C11). Non fatto: il Cartografo che dice `grid` e scrive ambienti per l'isolato (va con la Genesi delle reti, C10: qui c'è la
 > fascia fra le bozze di prova che lo controlla), le porte dei lotti girate verso il fronte (i fronti sono calcolati).
+>
+> La tappa **C12** (le opere) è fatta con `T734` ([ADR-0400](../adr/0400-le-opere-delle-reti-viadotti-gallerie-ponti-alti-fianchi.md), i
+> dettagli in [`reti-del-mondo.md`](../architettura/reti-del-mondo.md#le-opere), la prova nel browser in
+> [`lab/banco/opere/`](../../lab/banco/opere/README.md)). Rispetto a ciò che questo studio e quello di T679 proponevano (§§ 7.2, 8.2 qui;
+> §§ 6.2, 9.1, 9.4 lì): le opere non sono forme tessute dal set dell'universo ma **dati del luogo** (l'impalcato, lo scavo coperto, le pile)
+> che il kernel ricava dalla firma, su cui un corpo sta al pavimento più vicino ai piedi, e che il terreno del luogo disegna coi colori della
+> tavolozza; **il ponte alto** è un'opera sua (`high`) dove un'acqua lunga quattro caselle si passa due caselle sopra il pelo, se la
+> pendenza lo lascia (le rampe sono viadotti); dove la terra non copre la volta di uno scavo o arriva alla soletta di un impalcato la sede
+> sta sulla terra (sul fianco di un colle la fascia va oltre il confine da cui il profilo legge il suolo); una corsa breve di terra mossa fra
+> due corse della stessa opera ne fa parte; **la quarta via** è un'opzione del grafo (sotto prima, poi sopra, mai sulla terra) che accende
+> chi posa le reti sulla terra vista con le revisioni dei piani (C11). La prova nel browser ha trovato il tick che riportava a terra chi
+> stava su un'opera (corretto). Non fatto: le opere vestite dal set, le persone sugli impalcati e negli scavi, i posti `wall`.
 
 ## In breve
 

@@ -25,13 +25,16 @@ import {
   CHUNK_MARGIN,
   chunkArrays,
   grainLook,
+  MASONRY,
   MeshBuilder,
+  NO_LEVEL,
   sideQuad,
   SLEEPER,
   STEEL,
   terrainLook,
   terrainTops,
   TRUNK,
+  VAULT,
   type ChunkArrays,
   type ChunkInput,
   type CoverArrays,
@@ -40,7 +43,9 @@ import {
   type GroundReads,
   type MeshArrays,
   type TerrainLook,
+  type WorksReads,
 } from './terrainmesh';
+import { LEVEL } from '../kernel/network';
 
 // The numbers of the ground's mesh live with its arrays (terrainmesh.ts, T486); here as they were.
 export { VOID_SLAB, WALL_H, WATER_Y } from './terrainmesh';
@@ -195,6 +200,26 @@ function holesAround(k: Kernel, ch: Chunk): Map<string, TileHole> {
   return holes;
 }
 
+/** Whether a place or one of the four beside it has a seat of the nets (T734): then its mesh reads the works and the flanks. */
+function worksNear(k: Kernel, ch: Chunk): boolean {
+  for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const o = k.chunks.get(`${ch.cx + dx},${ch.cy + dy}`);
+    if (o?.works || o?.pins) return true;
+  }
+  return false;
+}
+
+/** The works of the nets as the mesh reads them of the kernel (T734, `Kernel.worksAt`). */
+function kernelWorks(k: Kernel): WorksReads {
+  return {
+    deck: (x, z) => k.worksAt(x, z)?.deck,
+    bore: (x, z) => k.worksAt(x, z)?.bore,
+    pillar: (x, z) => !!k.worksAt(x, z)?.pillar,
+    top: (x, z) => k.worksAt(x, z)?.top,
+    seat: (x, z) => !!k.worksAt(x, z)?.seat,
+  };
+}
+
 /** The reads of a place's mesh from the kernel, on the page; and the forms of the terrains it found ready, for its instances. */
 function kernelSource(k: Kernel, ch: Chunk): ChunkSource & { forms: Map<string, TileForms | undefined> } {
   const holes = holesAround(k, ch);
@@ -231,6 +256,7 @@ function kernelSource(k: Kernel, ch: Chunk): ChunkSource & { forms: Map<string, 
     },
     rgb: (color) => rgbOf(color),
     grain: (code) => grainLook(k.palette[code], (c) => rgbOf(c)),
+    ...(worksNear(k, ch) ? { works: kernelWorks(k) } : {}),
     ...(hasBed
       ? {
           hasBed: true,
@@ -261,7 +287,7 @@ export function chunkInput(k: Kernel, ch: Chunk): ChunkInput {
   const strataRows = hasBed ? new Uint8Array(w * w) : undefined;
   const strataHex = hasBed ? new Array<string[]>(w * w) : undefined;
   const palette: ChunkInput['palette'] = [];
-  const rgb: ChunkInput['rgb'] = { '': rgbOf(undefined), [BANK]: rgbOf(BANK), [TRUNK]: rgbOf(TRUNK), [STEEL]: rgbOf(STEEL), [SLEEPER]: rgbOf(SLEEPER) };
+  const rgb: ChunkInput['rgb'] = { '': rgbOf(undefined), [BANK]: rgbOf(BANK), [TRUNK]: rgbOf(TRUNK), [STEEL]: rgbOf(STEEL), [SLEEPER]: rgbOf(SLEEPER), [MASONRY]: rgbOf(MASONRY), [VAULT]: rgbOf(VAULT) };
   if (hasBed) rgb[CUT_EARTH] = rgbOf(CUT_EARTH);
   const ready: string[] = [];
   const tileSeeds: Array<[string, number]> = [];
@@ -320,8 +346,25 @@ export function chunkInput(k: Kernel, ch: Chunk): ChunkInput {
   }
   const coverSeeds = [...covered].flatMap((m): Array<[string, number]> => (coverForms(k, m) ? [[m, k.forms.seedsOf(m)]] : []));
   const uncovered = covered.size ? [...k.uncoveredIn(ch)] : [];
+  // The works of the nets in the window (T734): the decks, the bores, the pillars, the seats on the ground.
+  let works: ChunkInput['works'];
+  if (worksNear(k, ch)) {
+    works = { deck: new Int16Array(w * w).fill(NO_LEVEL), bore: new Int16Array(w * w).fill(NO_LEVEL), pillar: new Uint8Array(w * w), seat: new Uint8Array(w * w), top: new Array<string>(w * w).fill('') };
+    for (let r = 0; r < w; r++)
+      for (let c = 0; c < w; c++) {
+        const at = k.worksAt(x0 + c, z0 + r);
+        if (!at) continue;
+        const i = r * w + c;
+        if (at.deck !== undefined) works.deck[i] = at.deck;
+        if (at.bore !== undefined) works.bore[i] = at.bore;
+        if (at.pillar) works.pillar[i] = 1;
+        if (at.seat) works.seat[i] = 1;
+        if (at.top) works.top[i] = at.top;
+      }
+  }
   return {
     S, cx: ch.cx, cy: ch.cy, tiles: ch.tiles, cells: HOLE_CELLS, palette, rgb, x0, z0, w, codes, ground, holes, ready,
+    ...(works ? { works } : {}),
     ...(tileSeeds.length ? { tileSeeds } : {}),
     ...(covered.size ? { coverSeeds, bare: k.coverMask(ch), ...(uncovered.length ? { uncovered } : {}) } : {}),
     ...(hasBed ? { hasBed: true, clear, bed, bedTop, strataRows, strataHex } : {}),
@@ -466,7 +509,11 @@ export function buildCut(k: Kernel, u: Cut, towards: Towards): THREE.Mesh | unde
       const ch = k.chunks.get(key);
       byChunk.set(key, (m = ch ? k.holesIn(ch) : new Map<number, TileHole>()));
     }
-    return m.get((z - cy * S) * S + (x - cx * S));
+    const hole = m.get((z - cy * S) * S + (x - cx * S));
+    if (hole) return hole;
+    // A bore (T734) is covered, but the cut of who stands in it opens it down to its floor, as a cellar's hole.
+    const bore = k.worksAt(x, z)?.bore;
+    return bore !== undefined ? { depth: Math.max(0, k.groundAt(x, z) - bore * LEVEL) } : undefined;
   };
   const tops = terrainTops(kernelReads(k), holeAt, N);
   // Under the water (T481) the column of a tile of clear water is its bed: the surface over the head is the shaders' to cut, not a cap.

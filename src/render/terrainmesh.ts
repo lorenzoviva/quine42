@@ -12,6 +12,8 @@ import { insetOf } from '../kernel/inset';
 import { ARM_LENGTH, armYaw, isLine, lineArms, lineLook, SIDES, type LineKind } from '../kernel/align';
 import { FoamStrips, phaseAttribute, waveAttribute, type FoamArrays } from './seawave';
 import { WATERLINE } from '../kernel/swim';
+import { LEVEL, STEP } from '../kernel/network';
+import { BORE_CLEAR, DECK_THICK, PARAPET_LEVELS } from '../kernel/seatworks';
 
 export const WALL_H = 1.6;
 /** The water drawn under the level of its tiles (the swimmer sinks under it, T438): the kernel's `WATERLINE` (T481). */
@@ -257,7 +259,31 @@ export interface ChunkSource extends GroundReads {
   strataRowsAt?(x: number, z: number): number;
   /** Lit RGB of stratum row `row` (0-based from ground down) at (x, z). */
   stratumRgbAt?(x: number, z: number, row: number): readonly number[];
+  /** The works of the nets (T734), at a tile of the place or of the window around it; none where no seat is near. */
+  works?: WorksReads;
 }
+
+/** The works of the nets as the mesh reads them (T734, ADR-0400, `Kernel.worksAt`), at a tile of the place or of the window around it. */
+export interface WorksReads {
+  /** The level of a deck's walkway, of a bore's floor (levels: a quarter of a tile). */
+  deck(x: number, z: number): number | undefined;
+  bore(x: number, z: number): number | undefined;
+  pillar(x: number, z: number): boolean;
+  /** The code the walkway of a deck or the floor of a bore is paved with. */
+  top(x: number, z: number): string | undefined;
+  /** Whether the tile is of a seat on the ground: where it lies more than a step off the land beside it, the side is a retaining wall. */
+  seat(x: number, z: number): boolean;
+}
+
+/** The colours of the works (T734): the stone of the retaining walls, of the pillars, of the parapets, of the portals; the walls and the vault of a bore. */
+export const MASONRY = '#8e867b';
+export const VAULT = '#5f574f';
+/** The part of the stone of the works for the ink: one thing, whatever terrain it stands on. */
+const MASONRY_PART = 127;
+/** How thick a parapet is, a pillar wide, a portal's frame deep (tiles). */
+const PARAPET_T = 0.12;
+const PILLAR_W = 0.6;
+const FRAME_T = 0.16;
 
 /** How far over the relief a tile's top is drawn: the water lower, a floor a little higher, the ground by its inset (T548, only how it looks). */
 export const groundY = (t: TerrainLook | undefined) => (t?.layer === 'liquid' ? WATER_Y : t?.layer === 'floor' ? 0.02 : t?.layer === 'ground' ? (t.inset ?? 0) : 0);
@@ -540,6 +566,29 @@ export function chunkArrays(src: ChunkSource): ChunkArrays {
   };
   // A terrain is a part (its code), so the ink follows where one meets another and never the tiles of one.
   const terrainPart = new Map(src.codes.map((code, i) => [code, 1 + (i % (SIDE_PART - 1))]));
+  // The flanks and the portals (T734, ADR-0400): a side between a tile of a seat on the ground and one that is not, more than a step high,
+  // is a retaining wall (rule 10: it looks like a wall, and no body walks it); a bore's side toward the seat it opens on is its portal, the
+  // headwall over its vault and the opening under it.
+  const works = src.works;
+  const masonry = lit(MASONRY);
+  const worksSide = (x: number, z: number, nx: number, nz: number, dx: number, dz: number, p: number, a: number, b: number, y: number, ny: number): boolean => {
+    if (!works) return false;
+    const bore = works.bore(x, z);
+    if (bore !== undefined && works.seat(nx, nz) && Math.abs(src.groundAt(nx, nz) - bore * LEVEL) <= STEP * LEVEL + 1e-6) {
+      const vault = (bore + BORE_CLEAR) * LEVEL;
+      const part = ground.fixedPart;
+      ground.fixedPart = MASONRY_PART;
+      if (y > vault) side(dx, dz, p, a, b, y, Math.max(ny, vault), masonry);
+      ground.fixedPart = part;
+      return true;
+    }
+    if (works.seat(x, z) === works.seat(nx, nz) || y - ny <= STEP * LEVEL + 1e-6) return false;
+    const part = ground.fixedPart;
+    ground.fixedPart = MASONRY_PART;
+    side(dx, dz, p, a, b, y, ny, masonry);
+    ground.fixedPart = part;
+    return true;
+  };
   /** How many seeds a terrain's model has, once all of them are ready (0 while they are not): asked once a code. */
   const seedsOfTile = (code: string): number => {
     let seeds = ready.get(code);
@@ -647,6 +696,7 @@ export function chunkArrays(src: ChunkSource): ChunkArrays {
           }
           const ny = edge ? y - VOID_SLAB : top(nx, nz);
           if (ny >= y) continue;
+          if (!edge && worksSide(x, z, nx, nz, dx, dz, dx === 1 ? x + 1 : dx === -1 ? x : dz === 1 ? z + 1 : z, dx ? z : x, dx ? z + 1 : x + 1, y, ny)) continue;
           side(dx, dz, dx === 1 ? x + 1 : dx === -1 ? x : dz === 1 ? z + 1 : z, dx ? z : x, dx ? z + 1 : x + 1, y, ny, earth);
           continue;
         }
@@ -679,11 +729,13 @@ export function chunkArrays(src: ChunkSource): ChunkArrays {
         } else {
           const earth = edge ? base.map((v) => v * 0.5) : n?.layer === 'liquid' && t?.layer !== 'liquid' ? lit(BANK) : base.map((v) => v * 0.72);
           if (!edge && (holed?.cover || holeAt(nx, nz)?.cover)) subSides(x, z, dx, dz, earth);
-          else side(dx, dz, p, a, b, myTop, ny, earth);
+          else if (edge || !worksSide(x, z, nx, nz, dx, dz, p, a, b, myTop, ny)) side(dx, dz, p, a, b, myTop, ny, earth);
         }
       }
       // What grows on it (T545): never over a cellar, on a lot, a path or under a solid thing (`bare`), nor what became a thing of the world.
-      const kinds = !holed ? kindsOf(code) : undefined;
+      // Nothing grows under a deck (T734): its slab stands over the head.
+      const decked = works?.deck(x, z) !== undefined;
+      const kinds = !holed && !decked ? kindsOf(code) : undefined;
       if (kinds && !src.bare?.(r * S + c)) {
         onTile.length = 0;
         for (const i of coverOnTile(kinds, x, z, seedsOf, onTile)) {
@@ -719,13 +771,15 @@ export function chunkArrays(src: ChunkSource): ChunkArrays {
         }
         case 'vegetation':
           // Nothing grows over a cellar (T415): the hole is the cellar's.
-          if (!holed && !place(code, x, y, z, h, 2)) standInTree(solid, x, y, z, h, lit(t.color), lit(TRUNK));
+          if (!holed && !decked && !place(code, x, y, z, h, 2)) standInTree(solid, x, y, z, h, lit(t.color), lit(TRUNK));
           break;
         case 'rock':
-          if (!holed && !place(code, x, y, z, h, 1)) standInRock(solid, x, y, z, h, lit(t.color));
+          if (!holed && !decked && !place(code, x, y, z, h, 1)) standInRock(solid, x, y, z, h, lit(t.color));
           break;
       }
     }
+  // The works of the nets (T734): the decks with their parapets and pillars, the bores with their floor, walls, vault and portals.
+  if (works) drawWorks(works, solid, src, X0, Z0, S, (code) => terrainPart.get(code) ?? 0, lit);
   // Everything of the place relative to its corner (T449): the group stands there, in double precision.
   const origin = [X0, Z0] as const;
   const out: ChunkArrays = { ground: ground.arrays(origin), instances };
@@ -741,6 +795,95 @@ export function chunkArrays(src: ChunkSource): ChunkArrays {
   }
   if (!foam.empty) out.foam = foam.arrays(origin);
   return out;
+}
+
+/**
+ * The works of the nets on a place (T734, ADR-0400, `seatworks.ts`), into the mesh of its solid things: a deck's walkway in the terrain it is
+ * paved with, its slab, its parapets along the edges that are not of its seat, its pillars down to the ground; a bore's floor, its walls where
+ * it meets the earth, its vault, and the frame of its portals where it opens on the seat on the ground. Under the ground a bore is in the
+ * earth's column: only the cut of who stands in it opens it (render/terrain.ts, `buildCut`).
+ */
+function drawWorks(works: WorksReads, b: MeshBuilder, src: ChunkSource, X0: number, Z0: number, S: number, partOf: (code: string) => number, lit: (c: string | undefined, k?: number) => number[]): void {
+  const stone = lit(MASONRY), dark = lit(MASONRY, 0.78), vault = lit(VAULT);
+  const near = STEP * LEVEL + 1e-6;
+  const edgeOf = (x: number, z: number, dx: number, dz: number) => ({ p: dx === 1 ? x + 1 : dx === -1 ? x : dz === 1 ? z + 1 : z, a: dx ? z : x, e: dx ? z + 1 : x + 1 });
+  /** A thin box along an edge of a tile, inside it (`inward`) or outside it, from y0 to y1, `t` deep. */
+  const edgeBox = (x: number, z: number, dx: number, dz: number, y0: number, y1: number, t: number, rgb: number[], inward = true, from = 0, to = 1) => {
+    const d0 = inward ? -t : 0, d1 = inward ? 0 : t;
+    if (dx === 1) b.box(x + 1 + d0, y0, z + from, x + 1 + d1, y1, z + to, rgb);
+    else if (dx === -1) b.box(x - d1, y0, z + from, x - d0, y1, z + to, rgb);
+    else if (dz === 1) b.box(x + from, y0, z + 1 + d0, x + to, y1, z + 1 + d1, rgb);
+    else b.box(x + from, y0, z - d1, x + to, y1, z - d0, rgb);
+  };
+  for (let r = 0; r < S; r++)
+    for (let c = 0; c < S; c++) {
+      const x = X0 + c, z = Z0 + r;
+      const deck = works.deck(x, z), bore = works.bore(x, z);
+      const code = works.top(x, z) ?? '';
+      const pave = lit(src.terrain(code)?.color ?? MASONRY, 0.96 + (hash32(x, z, 79) % 7) / 100);
+      if (deck !== undefined) {
+        const yTop = deck * LEVEL, yBot = yTop - DECK_THICK * LEVEL;
+        b.fixedPart = partOf(code);
+        b.quad([x, yTop, z], [x, yTop, z + 1], [x + 1, yTop, z + 1], [x + 1, yTop, z], [0, 1, 0], pave);
+        b.fixedPart = MASONRY_PART;
+        b.quad([x, yBot, z], [x + 1, yBot, z], [x + 1, yBot, z + 1], [x, yBot, z + 1], [0, -1, 0], dark, true);
+        for (const [dx, dz] of SIDES) {
+          const nx = x + dx, nz = z + dz;
+          const { p, a, e } = edgeOf(x, z, dx, dz);
+          const nd = works.deck(nx, nz);
+          if (nd !== undefined && Math.abs(nd - deck) <= STEP) {
+            // Two decks side by side: the faces of this slab beyond the other's.
+            const nTop = nd * LEVEL, nBot = nTop - DECK_THICK * LEVEL;
+            if (nTop < yTop) sideQuad(b, dx, dz, p, a, e, yTop, Math.max(nTop, yBot), stone);
+            if (nBot > yBot) sideQuad(b, dx, dz, p, a, e, Math.min(nBot, yTop), yBot, dark);
+            continue;
+          }
+          const g = src.groundAt(nx, nz);
+          if (works.seat(nx, nz) && Math.abs(g - yTop) <= near) {
+            // Its end on the seat on the ground: the slab where the ground there lies lower.
+            if (g < yTop) sideQuad(b, dx, dz, p, a, e, yTop, Math.max(g, yBot), stone);
+            continue;
+          }
+          // Its edge: the slab, and the parapet over it.
+          sideQuad(b, dx, dz, p, a, e, yTop, yBot, stone);
+          edgeBox(x, z, dx, dz, yTop, yTop + PARAPET_LEVELS * LEVEL, PARAPET_T, stone);
+        }
+        if (works.pillar(x, z)) {
+          const g = src.groundAt(x, z);
+          const m = (1 - PILLAR_W) / 2;
+          if (yBot > g) b.box(x + m, g, z + m, x + 1 - m, yBot, z + 1 - m, stone);
+        }
+      }
+      if (bore !== undefined) {
+        const yF = bore * LEVEL, yC = (bore + BORE_CLEAR) * LEVEL;
+        b.fixedPart = partOf(code);
+        b.quad([x, yF, z], [x, yF, z + 1], [x + 1, yF, z + 1], [x + 1, yF, z], [0, 1, 0], pave);
+        b.fixedPart = MASONRY_PART;
+        b.quad([x, yC, z], [x + 1, yC, z], [x + 1, yC, z + 1], [x, yC, z + 1], [0, -1, 0], vault, true);
+        for (const [dx, dz] of SIDES) {
+          const nx = x + dx, nz = z + dz;
+          const { p, a, e } = edgeOf(x, z, dx, dz);
+          const nb = works.bore(nx, nz);
+          if (nb !== undefined && Math.abs(nb - bore) <= STEP) {
+            // Two tiles of a bore: the step of the floor and of the vault, faced towards the one beyond.
+            if (nb * LEVEL < yF) sideQuad(b, dx, dz, p, a, e, yF, nb * LEVEL, pave.map((v) => v * 0.8));
+            if ((nb + BORE_CLEAR) * LEVEL > yC) sideQuad(b, dx, dz, p, a, e, (nb + BORE_CLEAR) * LEVEL, yC, vault);
+            continue;
+          }
+          const g = src.groundAt(nx, nz);
+          if (works.seat(nx, nz) && Math.abs(g - yF) <= near) {
+            // A portal: the lintel over the opening, a post where the opening ends.
+            edgeBox(x, z, dx, dz, yC, yC + 0.3, FRAME_T, stone, false);
+            const along: Array<[number, number, number, number]> = dx ? [[0, -1, 0, FRAME_T], [0, 1, 1 - FRAME_T, 1]] : [[-1, 0, 0, FRAME_T], [1, 0, 1 - FRAME_T, 1]];
+            for (const [ax, az, from, to] of along) if (works.bore(x + ax, z + az) === undefined) edgeBox(x, z, dx, dz, yF, yC, FRAME_T, stone, false, from, to);
+            continue;
+          }
+          // The wall of the bore, faced inwards.
+          sideQuad(b, -dx, -dz, p, a, e, yC, yF, vault);
+        }
+      }
+    }
+  b.fixedPart = undefined;
 }
 
 // --- In a worker ------------------------------------------------------------------------------------------------------------------------
@@ -786,7 +929,15 @@ export interface ChunkInput {
   bedTop?: string[];
   strataRows?: Uint8Array;
   strataHex?: string[][];
+  /**
+   * The works of the nets in the window (T734): per tile the level of a deck's walkway and of a bore's floor (`NO_LEVEL`: none), a pillar,
+   * whether it is of a seat on the ground, the code they are paved with ('' none). Omitted where no seat is in the window.
+   */
+  works?: { deck: Int16Array; bore: Int16Array; pillar: Uint8Array; seat: Uint8Array; top: string[] };
 }
+
+/** The level of a tile no deck or no bore is on, in `ChunkInput.works`. */
+export const NO_LEVEL = -32768;
 
 /**
  * The reads of a place's mesh from its copy. Off the window it says nothing it was not given: no tile and a ground of NaN, which a test
@@ -835,6 +986,32 @@ export function inputSource(input: ChunkInput): ChunkSource {
           coverSeeds: (model: string) => coverSeeds.get(model) ?? 0,
           ...(bare ? { bare: (i: number) => bare[i] === 1 } : {}),
           ...(input.uncovered?.length ? { uncovered: new Set(input.uncovered) } : {}),
+        }
+      : {}),
+    ...(input.works
+      ? {
+          works: ((w): WorksReads => ({
+            deck: (x, z) => {
+              const i = at(x, z);
+              return i < 0 || w.deck[i] === NO_LEVEL ? undefined : w.deck[i];
+            },
+            bore: (x, z) => {
+              const i = at(x, z);
+              return i < 0 || w.bore[i] === NO_LEVEL ? undefined : w.bore[i];
+            },
+            pillar: (x, z) => {
+              const i = at(x, z);
+              return i >= 0 && w.pillar[i] === 1;
+            },
+            top: (x, z) => {
+              const i = at(x, z);
+              return i < 0 ? undefined : w.top[i] || undefined;
+            },
+            seat: (x, z) => {
+              const i = at(x, z);
+              return i >= 0 && w.seat[i] === 1;
+            },
+          }))(input.works),
         }
       : {}),
     ...(input.hasBed

@@ -14,7 +14,8 @@
 import { placeStrands, placeWater, type HydroSheet } from './hydro';
 import { STEP } from './network';
 import { hash32 } from './rng';
-import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, WORKS, sideBorder, type BankSpotPlace, type Strip, type Border, type BorderCrossing, type BorderSeat, type NetCurve, type NetLevel, type NetNode, type NetSide, type NetsView, type NodeArm, type StripKind } from './worldnet';
+import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, WORKS, sideBorder, workApart, workBore, workDeck, type BankSpotPlace, type Strip, type Border, type BorderCrossing, type BorderSeat, type NetCurve, type NetLevel, type NetNode, type NetSide, type NetsView, type NodeArm, type StripKind } from './worldnet';
+import { BORE_CLEAR, DECK_THICK, NO_WORK, PILLAR_EVERY, emptyWorks, type PlaceWorks } from './seatworks';
 import { borderText, nodeText } from './netsign';
 import { crossingOf, isVoid } from './nature';
 import type { TerrainDef } from './types';
@@ -69,6 +70,11 @@ export interface SeatLayer {
    * the seat that lies on the ground, and the other is here.
    */
   passes: SeatPass[];
+  /**
+   * 1 where a pillar of a deck stands (T734): on the outer row of a seat on a viaduct, every `PILLAR_EVERY` tiles of the world along its
+   * border (the same for the two places of the border), never on the water.
+   */
+  pillar: Uint8Array;
 }
 
 /** A seat that passes over or under a tile another seat holds. */
@@ -122,7 +128,7 @@ function cellsAcross(section: BorderSeat['section']): Cell[] {
   return out;
 }
 
-const emptyLayer = (S: number): SeatLayer => ({ net: new Uint8Array(S * S), strip: new Uint8Array(S * S), level: new Int16Array(S * S).fill(NO_SEAT), work: new Uint8Array(S * S), node: new Uint8Array(S * S), tile: new Uint32Array(S * S), passes: [] });
+const emptyLayer = (S: number): SeatLayer => ({ net: new Uint8Array(S * S), strip: new Uint8Array(S * S), level: new Int16Array(S * S).fill(NO_SEAT), work: new Uint8Array(S * S), node: new Uint8Array(S * S), tile: new Uint32Array(S * S), passes: [], pillar: new Uint8Array(S * S) });
 
 /** What a border carries, as a text: the same for the two places it parts (`borderText`: its seats, each whole). */
 export function borderSign(nets: NetsView, b: Border): string {
@@ -223,7 +229,7 @@ export function placeSeat(nets: NetsView, cx: number, cy: number, fields: readon
      * Two seats on one tile more than a step apart are on two floors (a tunnel under a street, a viaduct over a road): the tile is of the
      * one that lies on the ground (not on a viaduct nor in a tunnel; of two alike, the higher), and the other passes (`SeatPass`).
      */
-    const off = (work: number) => WORKS[work] === 'viaduct' || WORKS[work] === 'tunnel';
+    const off = workApart;
     const twoFloors = (a: { level: number }, b: { level: number }) => Math.abs(a.level - b.level) > STEP;
     const holds = (a: { level: number; work: number }, b: { level: number; work: number }) => (off(a.work) !== off(b.work) ? !off(a.work) : a.level >= b.level);
     const set = (lx: number, ly: number, net: string, cell: Cell, lv: number, work: number, node = 0) => {
@@ -275,12 +281,16 @@ export function placeSeat(nets: NetsView, cx: number, cy: number, fields: readon
       const lo = t0?.whole ? Math.max(t0.curve.radius, seat.half) : squareHalf(q0), hi = S - (t1?.whole ? Math.max(t1.curve.radius, seat.half) : squareHalf(q1));
       const bare0 = t0 && !t0.whole ? acrossAt(q0, seat) : undefined, bare1 = t1 && !t1.whole ? acrossAt(q1, seat) : undefined;
       fronts.push({ net: seat.net, ...(seat.also ? { also: seat.also } : {}), side, at: 0, width: S, level: seat.levels[0], along: true, depth: seat.half });
+      // The pillars of a viaduct (T734): on its outer row, every `PILLAR_EVERY` tiles of the world along the border.
+      const along0 = side < 2 ? cy * S : cx * S;
       for (let t = lo; t < hi; t++) {
         // Within the radius of a node where its rails turn off, the seat is drawn without them.
         const strips = bare0 && t < t0!.curve.radius ? bare0 : bare1 && t >= S - t1!.curve.radius ? bare1 : across;
+        const pillar = WORKS[seat.works[t]] === 'viaduct' && (((along0 + t) % PILLAR_EVERY) + PILLAR_EVERY) % PILLAR_EVERY === 0;
         for (let k = 0; k < seat.half; k++) {
           const lx = side === 0 ? k : side === 1 ? S - 1 - k : t, ly = side === 2 ? k : side === 3 ? S - 1 - k : t;
           set(lx, ly, seat.net, strips[beyond ? seat.half + k : seat.half - 1 - k], seat.levels[t], seat.works[t]);
+          if (pillar && k === seat.half - 1) layer.pillar[ly * S + lx] = 1;
         }
       }
     });
@@ -415,6 +425,12 @@ export interface SeatGround {
   nodes: Uint8Array;
   net: Uint8Array;
   nets: readonly string[];
+  /**
+   * The works of its seats that do not lie on the ground (T734, `seatworks.ts`): the decks of the viaducts and of the high bridges, the
+   * bores of the tunnels, the pillars. Their tiles are held, but the ground under a deck and over a bore is the place's own: no pin, no
+   * code of a strip, no spot. Undefined where it has none.
+   */
+  works?: PlaceWorks;
 }
 
 /** Whether a terrain is ground a body walks outdoors: what a strip one walks may be written with (never a floor a lot would be made of). */
@@ -426,12 +442,33 @@ const openGround = (t: TerrainDef | undefined): boolean => !!t && t.solid === fa
  * the strip; on a bridge with the deck of the world's bridges, whatever the strip, and so over the water of the draft (a river along the
  * border, inside the strip: a deck over it, never asphalt); a verge keeps the ground it finds where one walks it.
  * The water of a canal is written where the draft has none. Never on the void. Undefined where no seat of the ground holds a tile.
+ * `relief`, the level of the ground of a tile before any seat (T734): where the land does not cover the vault of a bore, or reaches the slab of
+ * a deck, the seat lies on it as on the ground (a cutting open to the sky on the flank of a hill, an embankment where the slope meets the deck),
+ * at the same level; without it the works are as the profile says.
  */
-export function seatGround(seat: PlaceSeat, draft: string, palette: Readonly<Record<string, TerrainDef>>, own: SeatCodes): SeatGround | undefined {
+export function seatGround(seat: PlaceSeat, draft: string, palette: Readonly<Record<string, TerrainDef>>, own: SeatCodes, relief?: (i: number) => number): SeatGround | undefined {
   const layer = seat.layers.ground;
   if (!layer || !seat.held) return undefined;
   const S = seat.size;
   const out: SeatGround = { codes: new Map(), held: new Set(), closed: new Set(), pins: {}, gates: [undefined, undefined, undefined, undefined], fronts: [false, false, false, false], ways: 0, bridges: [], strips: new Uint8Array(S * S), nodes: new Uint8Array(S * S), net: new Uint8Array(S * S), nets: seat.nets };
+  // The works (T734): a deck or a bore where the seat that holds the tile is one, or where one passes over or under the seat on the ground.
+  let works = undefined as PlaceWorks | undefined;
+  /** The terrain a strip paves with: the one its kind of net says (ground one walks outdoors), else the world's own for the strip. */
+  const paved = (strip: StripKind, said: string | undefined): string => (said && openGround(palette[said]) ? said : strip === 'sidewalk' || strip === 'platform' ? (own.sidewalk ?? own.road) : own.road);
+  const work = (i: number, w: number, level: number, strip: StripKind, said: string | undefined, pillar: boolean) => {
+    works ??= emptyWorks(S);
+    if (workDeck(w)) {
+      if (works.deck[i] === NO_WORK) works.decks++;
+      works.deck[i] = level;
+      // A pillar stands on the land, never in the water a boat sails.
+      if (pillar && WORKS[w] === 'viaduct' && palette[draft[i]]?.layer !== 'liquid') works.pillar[i] = 1;
+    } else {
+      if (works.bore[i] === NO_WORK) works.bores++;
+      works.bore[i] = level;
+    }
+    works.top[i] = paved(strip, said).codePointAt(0) ?? 0;
+  };
+  for (const p of layer.passes) if (workDeck(p.work) || workBore(p.work)) if (layer.net[p.i] && !isVoid(palette[draft[p.i]])) work(p.i, p.work, p.level, p.strip, undefined, false);
   for (let i = 0; i < S * S; i++) {
     if (!layer.net[i]) continue;
     const here = palette[draft[i]];
@@ -440,6 +477,16 @@ export function seatGround(seat: PlaceSeat, draft: string, palette: Readonly<Rec
     const traits = STRIP_TRAITS[strip];
     const said = layer.tile[i] ? String.fromCodePoint(layer.tile[i]) : undefined;
     out.held.add(i);
+    // A deck or a bore holds the tile (T734): the ground under it, or over it, stays the place's own; where the land does not cover the vault, or
+    // reaches the slab, the seat lies on it (below, as a tile of the ground).
+    if (workApart(layer.work[i]) && layer.level[i] !== NO_SEAT) {
+      const g = relief?.(i), lv = layer.level[i];
+      const open = g !== undefined && Number.isFinite(g) && here?.layer !== 'liquid' && (workBore(layer.work[i]) ? g < lv + BORE_CLEAR + 1 : g >= lv - DECK_THICK);
+      if (!open) {
+        work(i, layer.work[i], lv, strip, said, !!layer.pillar[i]);
+        continue;
+      }
+    }
     // A net along the rivers has no level of its own: its tiles lie on the ground as it is (T707).
     if (layer.level[i] !== NO_SEAT) out.pins[i] = layer.level[i];
     out.strips[i] = layer.strip[i];
@@ -461,15 +508,18 @@ export function seatGround(seat: PlaceSeat, draft: string, palette: Readonly<Rec
     else code = own.road;
     if (code !== undefined && code !== draft[i] && palette[code]) out.codes.set(i, code);
   }
-  // The gate of a side that carries a seat: its middle tile, the same for the two places of the side.
+  // The gate of a side that carries a seat: its middle tile, the same for the two places of the side. Not on a deck nor over a bore (T734):
+  // the place meets its neighbour on the ground, where the seat lies on it.
   const mid = S >> 1;
+  const onGround = (i: number) => out.held.has(i) && !layer.node[i] && layer.level[i] !== NO_SEAT && !workApart(layer.work[i]);
   ([mid * S, mid * S + S - 1, mid, (S - 1) * S + mid] as const).forEach((g, side) => {
-    if (!out.held.has(g) || layer.node[g] || layer.level[g] === NO_SEAT) return;
+    if (!onGround(g)) return;
     out.gates[side] = g;
     const step = side === 0 ? 1 : side === 1 ? -1 : side === 2 ? S : -S;
-    for (let k = 0, i = g; k < NET_LIMITS.half && out.held.has(i) && !layer.node[i] && layer.level[i] !== NO_SEAT; k++, i += step) if (!out.closed.has(i)) out.fronts[side] = true;
+    for (let k = 0, i = g; k < NET_LIMITS.half && onGround(i); k++, i += step) if (!out.closed.has(i)) out.fronts[side] = true;
   });
   out.ways = out.fronts.filter(Boolean).length;
+  if (works) out.works = works;
   return out;
 }
 

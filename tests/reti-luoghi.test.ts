@@ -14,6 +14,7 @@ import { LEVEL } from '../src/kernel/relief';
 import { defaultCodes } from '../src/kernel/stamps';
 import { readPlanNets } from '../src/kernel/netsign';
 import { WORKS } from '../src/kernel/worldnet';
+import { NO_WORK } from '../src/kernel/seatworks';
 import { wateredFiles } from './idrografia-mondo';
 import { netsOf, orders, placeDiff, placeText, planAll, seamBreaks, signedSeat, townSite, unwalkedSpans, withGrid, withNets, withTown } from './reti-luoghi-criteri';
 
@@ -108,7 +109,8 @@ describe('le sedi delle reti nei luoghi (T730)', () => {
     const walk = unwalkedSpans(k, nets, spans, places);
     expect(walk.stopped).toEqual([]);
     expect(walk.walked).toBeGreaterThan(0);
-    // Until the works are forms no seat is a viaduct nor a tunnel: earth moved and low bridges only.
+    // The works are of the world (T734): a seat off the ground is a deck or a bore of the place, or lies on the land where the land does not
+    // cover it (pinned at its level).
     const S = k.config.chunkSize;
     let curved = 0, held = 0;
     for (const [cx, cy] of places) {
@@ -117,7 +119,9 @@ describe('le sedi delle reti nei luoghi (T730)', () => {
       if (!g || !ch.seat) continue;
       for (const i of ch.seat.held) {
         held++;
-        expect(['viaduct', 'tunnel']).not.toContain(WORKS[g.work[i]]);
+        const w = WORKS[g.work[i]];
+        if (w === 'viaduct' || w === 'high') expect((!!ch.works && ch.works.deck[i] !== NO_WORK) || ch.pins?.[i] !== undefined, `${cx},${cy} casella ${i}`).toBe(true);
+        if (w === 'tunnel') expect((!!ch.works && ch.works.bore[i] !== NO_WORK) || ch.pins?.[i] !== undefined, `${cx},${cy} casella ${i}`).toBe(true);
         if (g.node[i] === 2) curved++;
         // No lot stands on a seat: the tiles of a seat, and the corner a curve cuts, are the kernel's before the environment is laid.
         expect(ch.lots.some((l) => [...l.floor, ...l.walls, ...l.doors].includes(i)), `${cx},${cy} casella ${i}`).toBe(false);

@@ -28,6 +28,7 @@ import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parse
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
 import { BANK_SPOTS, NET_LIMITS, STRIPS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderPlaces, netTypes, type Border, type NetDensity, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
 import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
+import { NO_WORK, deckTooLow, hasWork, pinnedLevels, workFloor, type PlaceWorks } from './seatworks';
 import { bankSeatSpots, DEFAULT_SPOTS, MAX_PLAN_SPOTS, readPlanSpots, seatSpots, SPOT_NOTHING, SPOT_PROP_R, SPOT_RADIUS, SPOT_SALTS, spotPoint, spotWhat, type PlanSpot, type SeatSpot, type SpotComp } from './netspots';
 import { pickWeighted, PROP_CLASS, propModelId } from './complexprops';
 import { NETS_MARK, SignedNets, adopt, bankKey, bankText, readBankText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
@@ -141,7 +142,7 @@ import { checkKernelVersion, KERNEL_VERSION, stampKernel } from './version';
 import { migratePlanRecord, migrateUniverse } from './migrations';
 import { internalComponent, internalEvent, internalFields, internalName, internalSculptors, internalValues, italianName, italianValues as italianFieldsOf } from './internalNames';
 import { ModuleStores } from './store';
-import { cameraCutAt, UNDER_STEP, undergroundAt, underwaterAt, type CameraLine, type Cut, type Underground } from './underground';
+import { CAMERA_AIM, CUT_ABOVE, cameraCutAt, hiddenFromCamera, UNDER_STEP, undergroundAt, underwaterAt, type CameraLine, type Cut, type Underground } from './underground';
 import { bedStratum, dominantCellarStratum, draftStrata, programStrata, readStrata, sampleLotStrata, STRATA_DEPTH, strataDepthOf, strataPalette, stratumRow, summarizePlaceStrata, type LotStratum } from './strata';
 import { addMoved, CLIMB, fallStops, JUMP, placeNetwork, readRoughness, roughnessOf, STEP, steepOf, type Network, type PlaceGround } from './network';
 import { cutOf } from './cut';
@@ -357,6 +358,12 @@ export interface Chunk {
   pins?: Record<string, number>;
   /** The seat of the nets on its grid (T730, `seatGround`): the tiles the kernel holds, its gates, its fronts; derived with its plan, never saved. */
   seat?: SeatGround;
+  /**
+   * The works of the seats on it (T734, ADR-0400, `seatworks.ts`): the decks of the viaducts and of the high bridges, the bores of the tunnels,
+   * the pillars; where a body stands at its height (`workFloor`). Derived from the mark of its plan when it is laid out, the server's in a thin
+   * client (`ChunkView.works`).
+   */
+  works?: PlaceWorks;
   /** In a thin client of a true-relief world (T475): base relief levels as the server computed them (`ChunkView.relief`). */
   relief?: Int16Array;
   /** In a thin client of a true-relief world (T480): seabed levels as the server computed them (`ChunkView.bed`). */
@@ -843,7 +850,7 @@ export class Kernel {
   /** Solid entities with a model, by the cells their footprint reaches (they block by their voxels). */
   private reliefCache?: { key: string; xml: string; genSrc: string; planets: WorldNature['planets']; relief: Relief };
   /** The level of every tile, per chunk (flat water, flat lots), while its tiles, lots and the world's levels stay the same. */
-  private levelCache = new WeakMap<Chunk, { tiles: string; lots: Lot[]; block?: LotBox; field: Int16Array; ramps?: Record<string, number>; pins?: Record<string, number>; rise?: Rise; levels: Int16Array; steep: boolean }>();
+  private levelCache = new WeakMap<Chunk, { tiles: string; lots: Lot[]; block?: LotBox; field: Int16Array; ramps?: Record<string, number>; pins?: Record<string, number>; works?: PlaceWorks; rise?: Rise; levels: Int16Array; steep: boolean }>();
   /** The levels of the loaded world before the lots (T51a), while its places, their tiles, the relief and the sea stay the same. */
   private worldField?: { relief: Relief; sea: number; ground: number; flowing: boolean; tiles: Map<Chunk, string>; levels: Map<Chunk, Int16Array>; drawn?: Map<Chunk, Int16Array> };
   /** Bumped when the ground is dug or the water flows (T51b): the world's levels are made again. */
@@ -3071,10 +3078,9 @@ export class Kernel {
       },
       held: (b) => this.borderHeld(b),
     };
-    // Until the works are forms of the world (a viaduct one walks under, a tunnel that does not open the ground: the next task of the
-    // chain) a seat is earth moved and low bridges only: a span that would ask for a viaduct or a tunnel is not there, and says so.
-    const types = this.netKinds().map((t) => (t.works.viaduct || t.works.tunnel ? { ...t, works: { ...t.works, viaduct: 0, tunnel: 0 } } : t));
-    const nets = new WorldNets({ seed: this.config.seed, types, source });
+    // The works are of the world (T734, ADR-0400): a viaduct one walks on and under, a tunnel that does not open the ground, a high bridge a
+    // boat passes under (`seatworks.ts`). The fourth way of the ladder over the land already seen is who lays a net there (C11).
+    const nets = new WorldNets({ seed: this.config.seed, types: this.netKinds(), source });
     this.netsState = { modules: this.modules, palette: this.palette, district, before: this.netsBefore, nets, warm: new Set() };
     return nets;
   }
@@ -3205,7 +3211,9 @@ export class Kernel {
     const read = readPlanNets(mark);
     const S = this.config.chunkSize;
     const banks = read ? this.banksOf(ch, read) : [];
-    const ground = read ? seatGround(placeSeat(new SignedNets(S, ch.cx, ch.cy, read), ch.cx, ch.cy, [], banks.map((b) => b.part)), ch.draft, this.palette, this.seatCodes()) : undefined;
+    // The ground before any seat (T734): where it does not cover a bore, or reaches a deck, the seat lies on it.
+    const relief = (i: number) => Math.max(this.seaLevel, this.relief.level(ch.cx * S + (i % S), ch.cy * S + Math.floor(i / S)));
+    const ground = read ? seatGround(placeSeat(new SignedNets(S, ch.cx, ch.cy, read), ch.cx, ch.cy, [], banks.map((b) => b.part)), ch.draft, this.palette, this.seatCodes(), relief) : undefined;
     if (ground && banks.length) {
       // The spots of the bank (T707): where a mill, a washhouse, a jetty stand, on the tiles of the bank the seat kept.
       const course = this.courseOf(ch.cx, ch.cy)!;
@@ -8766,7 +8774,7 @@ export class Kernel {
     const water = (i: number) => isWater(course.kind[i]) && crossingOf(pal[tiles[i]]) === 'swim' && ch.draft[i] !== SEA_DRAFT;
     const ground = {
       size: S,
-      levels: this.aloneLevels(ch, tiles, lots, this.seatOf(ch, plan)?.pins),
+      levels: this.aloneLevels(ch, tiles, lots, this.seatOf(ch, plan)),
       walked: (i: number) => pal[tiles[i]]?.solid === false,
       water,
       brook: (i: number) => water(i) && course.kind[i] !== LAKE && course.depth[i] <= FORD_DEPTH,
@@ -9003,6 +9011,8 @@ export class Kernel {
     // The seats of the nets on it (T730): the tiles the kernel holds, the level of each.
     ch.seat = this.seatOf(ch, plan);
     ch.pins = ch.seat && Object.keys(ch.seat.pins).length ? ch.seat.pins : undefined;
+    // The works of its seats (T734): the decks, the bores, the pillars.
+    ch.works = ch.seat?.works;
     const placeStrata = summarizePlaceStrata(this.strataOf(ch), this.strata);
     this.graphChunks.set(ch.key, { cx: ch.cx, cy: ch.cy, nome: plan.place.name, descrizione: plan.place.description, ambiente: plan.layout, cose: plan.objects.map((o) => o.module), a_terra: plan.ground, strutture: plan.structures?.map((x) => x.concept), ...(placeStrata.length ? { strata: placeStrata } : {}) });
     this.graphChunksVersion++;
@@ -9549,8 +9559,8 @@ export class Kernel {
     const still = (_k: number, i: number) => this.stillAt(ch, i);
     const field = worldLevels([{ ...ch, tiles }], S, liquid, (c, r) => relief.level(c, r), this.seaLevel, still, keepCliffs)[0];
     const height = (c: number, r: number) => field[r * S + c];
-    const pins = this.seatOf(ch, plan)?.pins;
-    const levels = chunkLevels(tiles, S, liquid, height, lotBoxes, keepCliffs, this.stillHeld(ch, tiles), pins ? (i) => pins[i] : undefined);
+    const seat = this.seatOf(ch, plan);
+    const levels = chunkLevels(tiles, S, liquid, height, lotBoxes, keepCliffs, this.stillHeld(ch, tiles), pinnedLevels(seat?.pins, seat?.works, height));
     this.riseOn(ch, levels, tiles, lotBoxes);
     addMoved(levels, net.moved);
     const local = (tile: number) => ({ x: (tile % S) + 0.5, y: Math.floor(tile / S) + 0.5 });
@@ -11048,16 +11058,16 @@ export class Kernel {
     const S = this.config.chunkSize;
     const field = this.levelsOf(ch);
     let l = this.levelCache.get(ch);
-    if (l?.tiles !== ch.tiles || l.lots !== ch.lots || l.field !== field || l.block !== ch.blockLot || l.ramps !== ch.ramps || l.pins !== ch.pins || l.rise !== this.rise) {
+    if (l?.tiles !== ch.tiles || l.lots !== ch.lots || l.field !== field || l.block !== ch.blockLot || l.ramps !== ch.ramps || l.pins !== ch.pins || l.works !== ch.works || l.rise !== this.rise) {
       const lots = ch.blockLot ? [ch.blockLot, ...ch.lots] : ch.lots;
       const liquid = (code: string) => this.palette[code]?.layer === 'liquid';
-      const pins = ch.pins;
-      // The seats of the nets (T730) lie at the level of their profile, the same in the two places of a border.
-      const levels = chunkLevels(ch.tiles, S, liquid, (c, r) => field[r * S + c], lots, this.relief.hasCliffs(ch.cx * S), this.stillHeld(ch, ch.tiles), pins ? (i) => pins[i] : undefined);
+      // The seats of the nets (T730) lie at the level of their profile, the same in the two places of a border; the ground under a deck and
+      // over a bore (T734) at the relief's, as it is.
+      const levels = chunkLevels(ch.tiles, S, liquid, (c, r) => field[r * S + c], lots, this.relief.hasCliffs(ch.cx * S), this.stillHeld(ch, ch.tiles), pinnedLevels(ch.pins, ch.works, (c, r) => field[r * S + c]));
       this.riseOn(ch, levels, ch.tiles, lots);
       // The earth of the ramps and of the cut (T550), never on the water: a ditch the water filled lies at its surface.
       addMoved(levels, ch.ramps, (i) => !liquid(ch.tiles[i]));
-      l = { tiles: ch.tiles, lots: ch.lots, block: ch.blockLot, field, ramps: ch.ramps, pins: ch.pins, rise: this.rise, levels, steep: steepOf(levels, S, (i) => liquid(ch.tiles[i])) };
+      l = { tiles: ch.tiles, lots: ch.lots, block: ch.blockLot, field, ramps: ch.ramps, pins: ch.pins, works: ch.works, rise: this.rise, levels, steep: steepOf(levels, S, (i) => liquid(ch.tiles[i])) };
       this.levelCache.set(ch, l);
     }
     return l;
@@ -11117,7 +11127,7 @@ export class Kernel {
   private networkOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: ChunkPlan, result: LayoutResult, tiles: string, lots: readonly LotBox[]): Network {
     const S = this.config.chunkSize;
     const seat = this.seatOf(ch, plan);
-    const levels = this.aloneLevels(ch, tiles, lots, seat?.pins);
+    const levels = this.aloneLevels(ch, tiles, lots, seat);
     const ground: PlaceGround = { ...this.groundOfPlace(tiles, levels, lots, plan.swim === true, seat?.held), ...(plan.cuts === true ? { cut: (i: number) => (seat?.held.has(i) ? 0 : cutOf(this.palette[tiles[i]], tiles[i])) } : {}) };
     const codes = defaultCodes(this.palette, this.pathCode());
     const ways: number[] = [];
@@ -11145,14 +11155,14 @@ export class Kernel {
    * (`worldLevels`), the still water of the true relief and the water of the hydrography at their surface (T687, T702: a body's, not this
    * place's alone), its lots flat, no dig, the rise of the tests.
    */
-  private aloneLevels(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, tiles: string, lots: readonly LotBox[], pins?: Record<string, number>): Int16Array {
+  private aloneLevels(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, tiles: string, lots: readonly LotBox[], seat?: Pick<SeatGround, 'pins' | 'works'>): Int16Array {
     const S = this.config.chunkSize;
     const liquid = (code: string) => this.palette[code]?.layer === 'liquid';
     const relief = this.relief;
     const keepCliffs = relief.hasCliffs(ch.cx * S);
     const still = (_k: number, i: number) => this.stillAt(ch, i);
     const field = worldLevels([{ cx: ch.cx, cy: ch.cy, tiles, draft: ch.draft }], S, liquid, (c, r) => relief.level(c, r), this.seaLevel, still, keepCliffs)[0];
-    const levels = chunkLevels(tiles, S, liquid, (c, r) => field[r * S + c], [...lots], keepCliffs, this.stillHeld(ch, tiles), pins ? (i) => pins[i] : undefined);
+    const levels = chunkLevels(tiles, S, liquid, (c, r) => field[r * S + c], [...lots], keepCliffs, this.stillHeld(ch, tiles), pinnedLevels(seat?.pins, seat?.works, (c, r) => field[r * S + c]));
     this.riseOn(ch, levels, tiles, lots);
     return levels;
   }
@@ -11233,7 +11243,82 @@ export class Kernel {
     // Over a cellar with no floor under the feet (T612: from a terrain lower than the edge of a complex onto a column dug under its lane, the
     // feet in its slab) the nearest floor over them, as the ground is elsewhere: never no floor at all (rule 7).
     if (cellar && h === -Infinity) return Number.isFinite(above) ? above : this.groundAt(x, y);
-    return cellar ? h : Math.max(h, this.groundAt(x, y));
+    return cellar ? h : Math.max(h, this.worksGround(x, y, z));
+  }
+
+  /**
+   * The ground a body stands on at a point of the simulation, its feet `z` high (T734, ADR-0400): the terrain's (`groundAt`), or where the
+   * place has a deck or a bore there the floor nearest the feet (`workFloor`): who walks a viaduct stays on it and who walks under it on the
+   * ground, who walks a tunnel in it and who walks over it on the hill. Without the feet, the ground storey: the terrain.
+   */
+  private worksGround(x: number, y: number, z?: number): number {
+    const g = this.groundAt(x, y);
+    if (z === undefined || !Number.isFinite(z)) return g;
+    const col = Math.floor(x), row = Math.floor(y);
+    const ch = this.chunkAt(col, row);
+    if (!ch?.works) return g;
+    const S = this.config.chunkSize;
+    const f = workFloor(ch.works, (row - ch.cy * S) * S + (col - ch.cx * S), g / LEVEL, z / LEVEL);
+    return f.on === 'ground' ? g : f.level * LEVEL;
+  }
+
+  /** Whether a point of the simulation is over a deck or a bore of the nets (T734): there a body has a height of its own. */
+  private worksUnder(x: number, y: number): boolean {
+    const col = Math.floor(x), row = Math.floor(y);
+    const ch = this.chunkAt(col, row);
+    const w = ch?.works;
+    if (!w) return false;
+    const S = this.config.chunkSize;
+    const i = (row - ch.cy * S) * S + (col - ch.cx * S);
+    return w.deck[i] !== NO_WORK || w.bore[i] !== NO_WORK;
+  }
+
+  /**
+   * What the works of the nets say of a box (carpet space, half-size r) whose feet are `z` high (T734, ADR-0400, rule 10): undefined where no
+   * tile under it has a work (the world as before). Else each of its tiles stands on the floor nearest the feet (`workFloor`): those on a deck
+   * or in a bore are `lifted` (what is on their ground, a rock, the water, does not stop the box: the caller does not ask their tiles), and the
+   * box is `blocked` where two of its tiles beside each other stand more than a step apart (not both swum), where a tile on the ground has a
+   * pillar or a deck lower than a body over the feet, and where a deck or a bore meets a tile that is not of it nor of the seat on the ground
+   * (its parapet, its wall: a deck and a bore are entered and left only along their seat).
+   */
+  private worksBox(x: number, y: number, r: number, z: number | undefined): { lifted: Set<string>; blocked: boolean } | undefined {
+    if (![x, y, r].every(Number.isFinite)) return undefined;
+    const c0 = Math.floor(x - r), c1 = Math.floor(x + r), r0 = Math.floor(y - r), r1 = Math.floor(y + r);
+    const S = this.config.chunkSize;
+    let any = false;
+    const cells: Array<{ col: number; row: number; ch?: Chunk; i: number }> = [];
+    for (let row = r0; row <= r1; row++)
+      for (let col = c0; col <= c1; col++) {
+        const ch = this.chunkAt(col, row);
+        const i = ch ? (row - ch.cy * S) * S + (col - ch.cx * S) : -1;
+        if (ch?.works && hasWork(ch.works, i)) any = true;
+        cells.push({ col, row, ch, i });
+      }
+    if (!any) return undefined;
+    const lifted = new Set<string>();
+    const w = c1 - c0 + 1;
+    const ground = cells.map((c) => this.levelAtTile(c.col, c.row));
+    // The feet: said, or on the ground of the tile under the middle (the ground storey).
+    const feet = z !== undefined && Number.isFinite(z) ? z / LEVEL : this.levelAtTile(Math.floor(x), Math.floor(y));
+    const floors = cells.map((c, k) => workFloor(c.ch?.works, c.i, ground[k], feet));
+    const seatOnGround = (k: number) => cells[k].ch?.pins?.[cells[k].i] !== undefined && floors[k].on === 'ground';
+    const swum = (k: number) => crossingOf(this.palette[this.tileAt(cells[k].col, cells[k].row) ?? '']) === 'swim';
+    let blocked = false;
+    cells.forEach((c, k) => {
+      const f = floors[k];
+      if (f.on !== 'ground') lifted.add(`${c.col},${c.row}`);
+      // On the ground: a pillar is a wall, and so is a deck whose slab is under the head.
+      else if (c.ch?.works && (c.ch.works.pillar[c.i] || deckTooLow(c.ch.works, c.i, f.level))) blocked = true;
+    });
+    for (let k = 0; k < cells.length && !blocked; k++)
+      for (const o of [k % w < w - 1 ? k + 1 : -1, k + w < cells.length ? k + w : -1]) {
+        if (o < 0) continue;
+        const a = floors[k], b = floors[o];
+        if (Math.abs(a.level - b.level) > STEP && !(swum(k) && swum(o))) blocked = true;
+        // A deck or a bore meets the ground only where the seat lies on it.
+        else if (a.on !== b.on && (a.on === 'ground' ? !seatOnGround(k) : b.on === 'ground' ? !seatOnGround(o) : true)) blocked = true;
+      }
+    return { lifted, blocked };
   }
 
   /**
@@ -11263,7 +11348,24 @@ export class Kernel {
   cameraCut(line: CameraLine, at?: { x: number; y: number; z?: number }): Cut | undefined {
     if (!at && this.zone !== 'sim') return undefined;
     const p = at ?? { ...this.wandererCarpet(), z: this.wandererPos().z };
-    return cameraCutAt(p.x, p.y, this.floorAt(p.x, p.y, p.z), (x, y) => this.groundAt(x + 0.5, y + 0.5), line);
+    const floor = this.floorAt(p.x, p.y, p.z);
+    return cameraCutAt(p.x, p.y, floor, (x, y) => this.groundAt(x + 0.5, y + 0.5), line) ?? this.deckCut(p.x, p.y, floor, line);
+  }
+
+  /**
+   * Under a deck (T734, ADR-0400): who stands under the walkway of a viaduct or of a high bridge, on its tile or in front of the camera within
+   * the reach of its line, has the disc cut at the head on the camera's side, as the cut towards the camera does: a deck hides nobody.
+   */
+  private deckCut(x: number, y: number, floor: number, line: CameraLine): Cut | undefined {
+    if (![x, y, floor].every(Number.isFinite)) return undefined;
+    const tile = { x: Math.floor(x), y: Math.floor(y) };
+    const mid = floor + CAMERA_AIM;
+    // A deck over the feet, never the one stood on.
+    const over = (cx: number, cy: number) => {
+      const d = this.worksAt(cx, cy)?.deck;
+      return d !== undefined && d * LEVEL > floor + UNDER_STEP ? d * LEVEL : -Infinity;
+    };
+    return over(tile.x, tile.y) > mid || hiddenFromCamera(over, tile, mid, line) ? { cut: floor + CUT_ABOVE, tile, around: false } : undefined;
   }
 
   /**
@@ -11347,6 +11449,23 @@ export class Kernel {
     return out;
   }
 
+  /**
+   * The works of the nets at a tile of the simulation (T734, ADR-0400), for who draws them (render/terrainmesh.ts): the level of a deck's
+   * walkway and of a bore's floor, a pillar, the code they are paved with, and whether the tile is of a seat on the ground (where it lies more
+   * than a step off the land beside it, the side is a retaining wall). Undefined where its place has no seat on it.
+   */
+  worksAt(col: number, row: number): { deck?: number; bore?: number; pillar: boolean; top?: string; seat: boolean } | undefined {
+    const ch = this.chunkAt(col, row);
+    if (!ch || (!ch.works && !ch.pins)) return undefined;
+    const S = this.config.chunkSize;
+    const i = (row - ch.cy * S) * S + (col - ch.cx * S);
+    const w = ch.works;
+    const deck = w && w.deck[i] !== NO_WORK ? w.deck[i] : undefined, bore = w && w.bore[i] !== NO_WORK ? w.bore[i] : undefined;
+    const seat = ch.pins?.[i] !== undefined;
+    if (deck === undefined && bore === undefined && !seat) return undefined;
+    return { ...(deck !== undefined ? { deck } : {}), ...(bore !== undefined ? { bore } : {}), pillar: !!w?.pillar[i], ...(w?.top[i] ? { top: String.fromCodePoint(w.top[i]) } : {}), seat };
+  }
+
   /** Where a cellar's hole is, tile by tile (T415): kept while the model, its place and its hole stay (the renderer asks every frame). */
   private holeCovers = new WeakMap<Uint8Array, { at: string; cover: Map<string, Uint8Array | true> }>();
   private coverOf(s: SolidForm): Map<string, Uint8Array | true> {
@@ -11361,6 +11480,13 @@ export class Kernel {
   /** The highest floor (tiles) at a point of the simulation no higher than `top`: where a jump that clears it lands (T70). */
   private floorBelow(x: number, y: number, top: number): number {
     let h = this.groundAt(x, y);
+    // The deck of a viaduct or of a high bridge (T734): a jump that clears it lands on it.
+    const wch = this.chunkAt(Math.floor(x), Math.floor(y));
+    if (wch?.works) {
+      const S = this.config.chunkSize;
+      const d = wch.works.deck[(Math.floor(y) - wch.cy * S) * S + (Math.floor(x) - wch.cx * S)];
+      if (d !== NO_WORK && d * LEVEL <= top) h = Math.max(h, d * LEVEL);
+    }
     for (const s of this.solidForms.get(`${Math.floor(x)},${Math.floor(y)}`) ?? []) {
       const [lx, lz] = toLocal(x - s.x, y - s.y, s.yaw);
       const g = s.form.result!.grid;
@@ -12073,8 +12199,15 @@ export class Kernel {
     // Under the ground (T635: the feet more than a step under the terrain, in the hole of a form: an underpass under the ring) what stands on
     // the tiles over it, a thicket, a wall of tiles, does not stop a body: the voxels of the form do.
     const under = z !== undefined && Number.isFinite(z) && z < this.groundAt(x, y) - UNDER_STEP;
-    if (!under) for (const [dx, dy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) if (!this.freeTile(Math.floor(x + dx), Math.floor(y + dy))) return false;
-    if (this.acrossRise(x, y, r)) return false;
+    // The works of the nets (T734): on a deck or in a bore the tiles under do not count; the floors of the box are compared there.
+    const works = this.worksBox(x, y, r, z);
+    if (works?.blocked) return false;
+    if (!under)
+      for (const [dx, dy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) {
+        const col = Math.floor(x + dx), row = Math.floor(y + dy);
+        if (!works?.lifted.has(`${col},${row}`) && !this.freeTile(col, row)) return false;
+      }
+    if (!works && this.acrossRise(x, y, r)) return false;
     return !this.formBlocks(x, y, r, z);
   }
 
@@ -12169,7 +12302,7 @@ export class Kernel {
    */
   private quickLevels(ch: Chunk): { levels: Int16Array; steep: boolean } {
     const l = this.levelCache.get(ch);
-    if (l && l.tiles === ch.tiles && l.lots === ch.lots && l.block === ch.blockLot && l.ramps === ch.ramps && l.pins === ch.pins && l.rise === this.rise) return l;
+    if (l && l.tiles === ch.tiles && l.lots === ch.lots && l.block === ch.blockLot && l.ramps === ch.ramps && l.pins === ch.pins && l.works === ch.works && l.rise === this.rise) return l;
     return this.placeLevels(ch);
   }
 
@@ -12220,12 +12353,16 @@ export class Kernel {
     const heavy = this.tooLoaded();
     const under = this.ecs.has(this.wandererEntity, 'dive');
     let decked = false;
+    // The works of the nets (T734): on the deck of a viaduct or of a high bridge, in a tunnel, what is under does not count.
+    const works = under ? undefined : this.worksBox(x, y, r, z);
+    if (works?.blocked) return false;
     // On a vehicle's deck (T439) the water under it does not count: the hull carries the body.
     for (const [dx, dy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) {
       if (!under && this.deckAt(x + dx, y + dy, z, DECK_STEP) !== undefined) decked = true;
+      else if (works?.lifted.has(`${Math.floor(x + dx)},${Math.floor(y + dy)}`)) decked = true;
       else if (!this.bodyTile(Math.floor(x + dx), Math.floor(y + dy), heavy, under)) return false;
     }
-    if (!decked && this.acrossRise(x, y, r)) return false;
+    if (!decked && !works && this.acrossRise(x, y, r)) return false;
     if (!decked && from && this.fallStopsAt(from, x, y)) return false;
     return !this.formBlocks(x, y, r, z);
   }
@@ -12241,6 +12378,8 @@ export class Kernel {
     let heavy: boolean | undefined;
     // Under the surface (T481): only the water, never a deck over it.
     const under = this.ecs.has(this.wandererEntity, 'dive');
+    // The works of the nets (T734): on a deck or in a bore what is under does not count.
+    const works = under ? undefined : this.worksBox(x + ox, y + oy, r, z);
     for (const [dx, dy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) {
       const px = x + dx;
       const py = y + dy;
@@ -12252,10 +12391,12 @@ export class Kernel {
       }
       sim++;
       if (!under && this.deckAt(px + ox, py + oy, z, DECK_STEP) !== undefined) decked = true;
+      else if (works?.lifted.has(`${Math.floor(px + ox)},${Math.floor(py + oy)}`)) decked = true;
       else if (!this.bodyTile(Math.floor(px + ox), Math.floor(py + oy), (heavy ??= this.tooLoaded()), under)) return false;
     }
+    if (sim === 4 && works?.blocked) return false;
     // A rise of the ground the body does not walk (T474): where the box is all in the simulation and on no deck.
-    if (sim === 4 && !decked && this.acrossRise(x + ox, y + oy, r)) return false;
+    if (sim === 4 && !decked && !works && this.acrossRise(x + ox, y + oy, r)) return false;
     // A fall (T703, ADR-0379), from where the wanderer is: the walk of Lua asks a step at a time.
     if (sim === 4 && !decked && this.fallStopsAt(this.wandererCarpet(), x + ox, y + oy)) return false;
     return !sim || !this.formBlocks(x + ox, y + oy, r, z);
@@ -12299,7 +12440,10 @@ export class Kernel {
    * water and entities no higher than JUMP_UP above it can, walls and rocks of the terrain and taller models cannot.
    */
   private airFree(x: number, y: number, r: number, base: number): boolean {
+    const works = this.worksBox(x, y, r, base);
     for (const [dx, dy] of [[-r, -r], [r, -r], [-r, r], [r, r]]) {
+      // Over a deck or in a bore (T734) the ground under does not stop a jump.
+      if (works?.lifted.has(`${Math.floor(x + dx)},${Math.floor(y + dy)}`)) continue;
       const t = this.tileAt(Math.floor(x + dx), Math.floor(y + dy));
       const def = t ? this.palette[t] : undefined;
       if (!t || (def?.solid && def.layer !== 'liquid')) return false;
@@ -23496,8 +23640,9 @@ export class Kernel {
    * there is only the ground: no height is kept (the tick stays cheap).
    */
   private settleHeights(): void {
+    // On a deck or in a bore of the nets (T734) the height is kept too: who walks a viaduct or a tunnel stays on it, or in it.
     const settle = (p: { x: number; y: number; z?: number }, x: number, y: number) => {
-      if (!this.solidForms.has(`${Math.floor(x)},${Math.floor(y)}`)) delete p.z;
+      if (!this.solidForms.has(`${Math.floor(x)},${Math.floor(y)}`) && !this.worksUnder(x, y)) delete p.z;
       else p.z = this.floorAt(x, y, Number.isFinite(p.z) ? p.z : undefined);
     };
     const wanderers = new Set<Id>();
