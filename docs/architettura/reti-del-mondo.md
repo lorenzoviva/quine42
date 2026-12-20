@@ -430,7 +430,8 @@ Le carte sono in [`lab/reti/grafo/`](../../lab/reti/grafo/), le uscite intere in
 
 **Le sedi nei luoghi** si misurano su un universo sul disco con `lab/scripts/reti-luoghi.ts`, e la prova nel browser (due schede in
 multigiocatore su una copia di `neapolis` coi tipi scritti a mano, le schermate per il punto di controllo dell'autore) è in
-[`lab/banco/reti-luoghi/`](../../lab/banco/reti-luoghi/README.md).
+[`lab/banco/reti-luoghi/`](../../lab/banco/reti-luoghi/README.md). La riva, i suoi posti e la presa dei canali nel browser (un universo delle colline coi tipi scritti a mano,
+[`prepara.ts`](../../lab/banco/reti-fiumi/prepara.ts)) sono in [`lab/banco/reti-fiumi/`](../../lab/banco/reti-fiumi/README.md).
 
 ## Che cosa non c'è ancora
 

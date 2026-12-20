@@ -77,7 +77,7 @@ describe('le caselle della riva su un luogo, i posti della riva', () => {
     for (let r = 0; r < S; r++)
       for (let c = 0; c < S; c++) {
         const i = r * S + c;
-        const want = (c === 5 || c === 6 || c === 10 || c === 11) && (r !== 0 || true) && (r !== S - 1 || true);
+        const want = (c === 5 || c === 6 || c === 10 || c === 11);
         expect(p.tiles.has(i), `${c},${r}`).toBe(want);
         if (want) expect(p.tiles.get(i)!.strip).toBe('path');
       }
@@ -90,7 +90,7 @@ describe('le caselle della riva su un luogo, i posti della riva', () => {
 
   it('i fronti decidono il bordo: due luoghi di un lato posano la riva sulle stesse caselle, comunque giri il fiume dentro', () => {
     // A river across the east side of one place, straight; and across the west side of the next, turning south at once.
-    const a = part(mask((c, r) => r >= 8 && r < 11));
+    const a = part(mask((_c, r) => r >= 8 && r < 11));
     const b = part(mask((c, r) => (r >= 8 && r < 11 && c < 6) || (c >= 3 && c < 6 && r >= 8)));
     let faced = 0;
     for (let r = 0; r < S; r++) {
