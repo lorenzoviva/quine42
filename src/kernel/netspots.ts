@@ -1,5 +1,5 @@
 // The spots of the nets on the sidewalks (T731, C9 of the chain of docs/design/catena-delle-scale.md §§ 6.2, 8.2; docs/design/reti-su-piu-blocchi.md
-// § 5.6; ADR-0397): where the kernel puts the furniture of a street, the signs with the names of its streets and lines, the vehicles of its
+// § 5.6; ADR-0398): where the kernel puts the furniture of a street, the signs with the names of its streets and lines, the vehicles of its
 // parking lane. A spot is a point of a seat: it is born of the geometry, along a strip at a fixed step with an offset from the seed, at the
 // corners of a node; what stands on it is a thing of the library made for it, drawn by the seed, nothing always among the choices.
 //

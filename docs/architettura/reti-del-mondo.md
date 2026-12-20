@@ -7,7 +7,7 @@ fogne, tubi). Gli studi sono [`design/reti-su-piu-blocchi.md`](../design/reti-su
 [`design/catena-delle-scale.md`](../design/catena-delle-scale.md) (T696, §§ 6, 8.2), la decisione
 [ADR-0390](../adr/0390-le-reti-del-mondo-sui-confini.md) (C7, T729) per il grafo e
 [ADR-0396](../adr/0396-la-sede-nei-luoghi-il-distretto-e-i-fronti.md) (C8, T730) per **la sede nei luoghi e il distretto**, lo strato 4,
-[ADR-0397](../adr/0397-i-posti-la-segnaletica-e-la-sosta-sui-marciapiedi.md) (C9, T731) per **i posti, la segnaletica e la sosta**.
+[ADR-0398](../adr/0398-i-posti-la-segnaletica-e-la-sosta-sui-marciapiedi.md) (C9, T731) per **i posti, la segnaletica e la sosta**.
 Nessun universo ha ancora i suoi tipi di rete (li scrive la Genesi delle reti, C10): finché non ne ha, niente cambia. Le opere come forme
 (C12), il sottosuolo (C13), i binari coi mezzi (C15) e i tracciati fuori griglia (C22) vengono dopo, su queste primitive.
 
@@ -322,7 +322,7 @@ Lo strato 4 (`district.ts`, `Kernel.districtAt`): riceve la carta del mondo e le
 
 ## I posti, la segnaletica, la sosta
 
-Lo strato 5 sopra la sede (C9, [ADR-0397](../adr/0397-i-posti-la-segnaletica-e-la-sosta-sui-marciapiedi.md), `netspots.ts`): dove stanno
+Lo strato 5 sopra la sede (C9, [ADR-0398](../adr/0398-i-posti-la-segnaletica-e-la-sosta-sui-marciapiedi.md), `netspots.ts`): dove stanno
 l'arredo delle vie, i cartelli coi nomi, i mezzi in sosta. **La casella del marciapiede verso la carreggiata è dell'arredo, quella verso il
 muro di chi cammina.**
 

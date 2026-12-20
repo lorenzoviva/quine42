@@ -3124,7 +3124,7 @@ export class Kernel {
   }
   private seats = new WeakMap<object, { draft: string; palette: Kernel['palette']; ground: SeatGround | undefined }>();
 
-  // --- The spots of the seats (T731, ADR-0397; netspots.ts) ---------------------------------------------------------------------------
+  // --- The spots of the seats (T731, ADR-0398; netspots.ts) ---------------------------------------------------------------------------
 
   /** The rules of the spots of a net of this world: its kind's, or the kernel's (`DEFAULT_SPOTS`) where it says none or is not known any more. */
   private spotRules(net: string): readonly SpotRule[] {
@@ -3196,7 +3196,7 @@ export class Kernel {
   }
 
   /**
-   * The things on the spots of a place's seats (T731, ADR-0397; `seatSpots`), the first time the place is laid with a seat: on each spot,
+   * The things on the spots of a place's seats (T731, ADR-0398; `seatSpots`), the first time the place is laid with a seat: on each spot,
    * by the seed, nothing (a share always), or what its name asks for — the signs with the names of the streets (and of the lines) at the
    * corners, from the reserve, on the seed's sign; a vehicle of the library in the parking lane; a thing of the library made for it, else the
    * prop of the setting of its kind (the lamps), else, for the furniture, a thing whose rule of appearance says the sidewalk. Never before a

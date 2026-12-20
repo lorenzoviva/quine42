@@ -1252,14 +1252,14 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Posto di una sede
 - **Inglese**: `SpotRule`, `SPOT_PLACES`, `seatSpots`, `SeatSpot`, `PlanSpot`, `ChunkPlan.spots`, `DEFAULT_SPOTS`, `placeSpots`, `composeSpots`, `Manifest.spot`
-- **Definizione**: un punto della sede dove il kernel posa una cosa della libreria: il bordo di un marciapiede di due caselle verso la carreggiata (mai quello verso il muro), l'angolo interno del marciapiede di un nodo, il ciglio, la sosta. Nasce dalla geometria a passo fisso sulla coordinata del mondo; vi sta, col seme, niente o ciò che il suo nome chiede (il cartello con il nome della via, un mezzo, una cosa fatta per quel posto, il prop dell'ambientazione); tre garanzie del kernel: mai in carreggiata né davanti a una porta, un corpo e mezzo libero, l'origine `#k` (T731, ADR-0397).
+- **Definizione**: un punto della sede dove il kernel posa una cosa della libreria: il bordo di un marciapiede di due caselle verso la carreggiata (mai quello verso il muro), l'angolo interno del marciapiede di un nodo, il ciglio, la sosta. Nasce dalla geometria a passo fisso sulla coordinata del mondo; vi sta, col seme, niente o ciò che il suo nome chiede (il cartello con il nome della via, un mezzo, una cosa fatta per quel posto, il prop dell'ambientazione); tre garanzie del kernel: mai in carreggiata né davanti a una porta, un corpo e mezzo libero, l'origine `#k` (T731, ADR-0398).
 - **Dove vive**: `src/kernel/netspots.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «slot» (è di un pannello o di un indumento), «posizione», «props» per i posti (i props sono dei tasselli di un complesso)
 - **Fermo**: `spots` nel piano e nel tipo di rete, `spot` nel manifest, i nomi dei posti (`road.lamp`, `road.sign`, `line.sign`, `road.parking`).
 
 ### Passo carraio
 - **Inglese**: `complexFronts`, `applyFronts`, `STREET_DOORS`
-- **Definizione**: davanti alla porta di un box di un complesso il marciapiede della sede prende il terreno della carreggiata (il cordolo abbassato) e nessun posto vi tiene una cosa; davanti alle altre porte di strada del pian terreno la sede resta solo sgombra. Ricavato dalla forma del complesso quando è pronta, mai salvato (T731, ADR-0397).
+- **Definizione**: davanti alla porta di un box di un complesso il marciapiede della sede prende il terreno della carreggiata (il cordolo abbassato) e nessun posto vi tiene una cosa; davanti alle altre porte di strada del pian terreno la sede resta solo sgombra. Ricavato dalla forma del complesso quando è pronta, mai salvato (T731, ADR-0398).
 - **Dove vive**: `src/kernel/kernel.ts`
 - **Da non usare**: «rampa» (è della rete dei gradini), «accesso»
 

@@ -1,4 +1,4 @@
-// T731 (ADR-0397): prepares a universe for the proof of the spots of the nets in the browser. On a clone of `neapolis` it first makes the
+// T731 (ADR-0398): prepares a universe for the proof of the spots of the nets in the browser. On a clone of `neapolis` it first makes the
 // new world of T730 (lab/banco/reti-luoghi/prepara.mjs: the same library, no places, the hydrography, the highroad and the streets of the
 // towns written by hand); then the highroad becomes an avenue (two parking lanes, where the vehicles of the library stand) and the reserve
 // of the names receives the streets of the towns and a line, written by hand as the Cartographer writes them at a Genesis (no universe has
