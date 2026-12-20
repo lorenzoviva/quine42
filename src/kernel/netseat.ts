@@ -13,7 +13,8 @@
 
 import { placeStrands, placeWater, type HydroSheet } from './hydro';
 import { STEP } from './network';
-import { NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, WORKS, sideBorder, type Border, type BorderCrossing, type BorderSeat, type NetCurve, type NetLevel, type NetNode, type NetSide, type NetsView, type NodeArm, type StripKind } from './worldnet';
+import { hash32 } from './rng';
+import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, WORKS, sideBorder, type BankSpotPlace, type Strip, type Border, type BorderCrossing, type BorderSeat, type NetCurve, type NetLevel, type NetNode, type NetSide, type NetsView, type NodeArm, type StripKind } from './worldnet';
 import { borderText, nodeText } from './netsign';
 import { crossingOf, isVoid } from './nature';
 import type { TerrainDef } from './types';
@@ -141,7 +142,7 @@ function withoutRails(across: readonly Cell[]): Cell[] {
  * The seat of the nets on a place (the header). `fields`, what the nets of the field are on it (the waters of the hydrography,
  * `waterPart`): laid first, so a seat of the borders that crosses one lies over it (its bridge).
  */
-export function placeSeat(nets: NetsView, cx: number, cy: number, fields: readonly FieldPart[] = []): PlaceSeat {
+export function placeSeat(nets: NetsView, cx: number, cy: number, fields: readonly FieldPart[] = [], banks: readonly BankPart[] = []): PlaceSeat {
   const S = nets.S;
   const names: string[] = [];
   const indexOf = (net: string): number => {
@@ -157,6 +158,17 @@ export function placeSeat(nets: NetsView, cx: number, cy: number, fields: readon
   const sides = ([0, 1, 2, 3] as const).map((side) => nets.seatsOn(sideBorder(cx, cy, side)));
   /** The corners at the first and at the last tile of each side: west and east run north to south, north and south west to east. */
   const ends: ReadonlyArray<readonly [number, number]> = [[0, 2], [1, 3], [0, 1], [2, 3]];
+
+  // The nets along the rivers (T707): their tiles beside the water, at no level of their own (they lie on the ground as it is).
+  for (const bank of banks) {
+    const ground = layerOf('ground'), n = indexOf(bank.net);
+    for (const [i, cell] of bank.tiles) {
+      if (!Number.isInteger(i) || i < 0 || i >= S * S) continue;
+      ground.net[i] = n;
+      ground.strip[i] = STRIPS.indexOf(cell.strip) + 1;
+      ground.tile[i] = cell.tile?.codePointAt(0) ?? 0;
+    }
+  }
 
   // The courses of the field: the strands inside, the fronts on the border.
   for (const part of fields) {
@@ -393,6 +405,8 @@ export interface SeatGround {
   ways: number;
   /** The tiles of its bridges. */
   bridges: number[];
+  /** The spots of the bank on it (T707, `bankSpots`): where a mill, a washhouse, a jetty stand by a river. */
+  spots?: BankSpot[];
 }
 
 /** Whether a terrain is ground a body walks outdoors: what a strip one walks may be written with (never a floor a lot would be made of). */
@@ -418,7 +432,8 @@ export function seatGround(seat: PlaceSeat, draft: string, palette: Readonly<Rec
     const traits = STRIP_TRAITS[strip];
     const said = layer.tile[i] ? String.fromCodePoint(layer.tile[i]) : undefined;
     out.held.add(i);
-    out.pins[i] = layer.level[i];
+    // A net along the rivers has no level of its own: its tiles lie on the ground as it is (T707).
+    if (layer.level[i] !== NO_SEAT) out.pins[i] = layer.level[i];
     let code: string | undefined;
     if (traits.water) {
       out.closed.add(i);
@@ -438,10 +453,10 @@ export function seatGround(seat: PlaceSeat, draft: string, palette: Readonly<Rec
   // The gate of a side that carries a seat: its middle tile, the same for the two places of the side.
   const mid = S >> 1;
   ([mid * S, mid * S + S - 1, mid, (S - 1) * S + mid] as const).forEach((g, side) => {
-    if (!out.held.has(g) || layer.node[g]) return;
+    if (!out.held.has(g) || layer.node[g] || layer.level[g] === NO_SEAT) return;
     out.gates[side] = g;
     const step = side === 0 ? 1 : side === 1 ? -1 : side === 2 ? S : -S;
-    for (let k = 0, i = g; k < NET_LIMITS.half && out.held.has(i) && !layer.node[i]; k++, i += step) if (!out.closed.has(i)) out.fronts[side] = true;
+    for (let k = 0, i = g; k < NET_LIMITS.half && out.held.has(i) && !layer.node[i] && layer.level[i] !== NO_SEAT; k++, i += step) if (!out.closed.has(i)) out.fronts[side] = true;
   });
   out.ways = out.fronts.filter(Boolean).length;
   return out;
@@ -467,6 +482,179 @@ export function lotFronts(ground: Pick<SeatGround, 'held' | 'closed'> | undefine
       if (way(c, lot.y0 - d)) out[2] = true;
       if (way(c, lot.y1 + d)) out[3] = true;
     }
+  }
+  return out;
+}
+
+// --- The nets along the rivers (T707, docs/design/idrografia.md § 6.1) --------------------------------------------------------------
+
+/** A tile of a seat that is not on a border: its strip, and the terrain the strip writes (a code of the palette; none: the world's own). */
+export interface SeatCell {
+  strip: StripKind;
+  tile?: string;
+}
+
+/** A net along the rivers on a place (`route: 'bank'`): the tiles it holds beside the water, each the strip it is. */
+export interface BankPart {
+  net: string;
+  tiles: ReadonlyMap<number, SeatCell>;
+}
+
+/**
+ * The strips of a net along the rivers on a bank, from the water outward: the first half of its section (the sidewalk of a street by the
+ * water, its roadway beyond; a footpath's path), as many tiles as a border seat lays in one place.
+ */
+export function bankAcross(section: readonly Strip[]): SeatCell[] {
+  const all: SeatCell[] = [];
+  for (const x of section) for (let k = 0; k < x.width; k++) all.push({ strip: x.strip, ...(x.tile !== undefined ? { tile: x.tile } : {}) });
+  return all.slice(0, all.length >> 1);
+}
+
+/** The tile of a side's row at a step along it (west and east from north to south, north and south from west to east). */
+const sideTile = (S: number, side: NetSide, k: number): number => (side === 0 ? k * S : side === 1 ? k * S + S - 1 : side === 2 ? k : (S - 1) * S + k);
+
+/** The runs of a side's row that are water of a river: where the rivers cross it (the fronts of the hydrography, the same from either place). */
+export function riverRuns(S: number, river: ArrayLike<number>, side: NetSide): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  for (let k = 0; k < S; ) {
+    if (!river[sideTile(S, side, k)]) {
+      k++;
+      continue;
+    }
+    let j = k;
+    while (j < S && river[sideTile(S, side, j)]) j++;
+    out.push([k, j]);
+    k = j;
+  }
+  return out;
+}
+
+/**
+ * A net along the rivers on a place (the header; the study's § 6.1: «the bank is a possible seat»): on the two banks of every river of
+ * the place, the tiles as far from its water as the strips of a bank (`bankAcross`; the distance of a king's move, so the walk does not
+ * break where the river turns), each the strip at its distance. **The fronts decide the border, the inside is filled**: on the row of a
+ * side a tile is of the bank only beside a river that crosses the side (`riverRuns`: what the place across the side has as well), at its
+ * distance along the side, and only on the sides the place shares the net with (`sides`: the place across it lays it too). Never on water,
+ * never on what is not ground one walks (`open`), never on the four corner tiles. `river`: 1 where the course of the place is the water of a
+ * river (a delta, a spring; not a lake, not the sea); `wet`: 1 on any water.
+ */
+export function bankPart(o: { net: string; S: number; river: ArrayLike<number>; wet: ArrayLike<number>; open: (i: number) => boolean; across: readonly SeatCell[]; sides: readonly [boolean, boolean, boolean, boolean] }): BankPart {
+  const { S, river, across } = o;
+  const half = across.length;
+  const tiles = new Map<number, SeatCell>();
+  if (!half) return { net: o.net, tiles };
+  // The distance of every tile from the water of a river, a king's move a step, as far as a bank reaches.
+  const dist = new Uint8Array(S * S).fill(255);
+  let edge: number[] = [];
+  for (let i = 0; i < S * S; i++) if (river[i]) (dist[i] = 0), edge.push(i);
+  for (let d = 1; d <= half && edge.length; d++) {
+    const next: number[] = [];
+    for (const i of edge) {
+      const c = i % S, r = (i - c) / S;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const nc = c + dx, nr = r + dy;
+          if (nc < 0 || nr < 0 || nc >= S || nr >= S) continue;
+          const n = nr * S + nc;
+          if (dist[n] !== 255) continue;
+          dist[n] = d;
+          next.push(n);
+        }
+    }
+    edge = next;
+  }
+  const runs = ([0, 1, 2, 3] as const).map((side) => riverRuns(S, river, side));
+  for (let i = 0; i < S * S; i++) {
+    if (river[i] || o.wet[i] || dist[i] === 255 || dist[i] === 0 || !o.open(i)) continue;
+    const c = i % S, r = (i - c) / S;
+    const sides: NetSide[] = [];
+    if (c === 0) sides.push(0);
+    if (c === S - 1) sides.push(1);
+    if (r === 0) sides.push(2);
+    if (r === S - 1) sides.push(3);
+    if (sides.length > 1) continue;
+    let at = dist[i];
+    if (sides.length === 1) {
+      // On a side: beside a river that crosses it, at the distance along the side, if the place across lays the net too.
+      const side = sides[0], k = side < 2 ? r : c;
+      at = 0;
+      if (o.sides[side])
+        for (const [a, b] of runs[side]) {
+          const d = k < a ? a - k : k >= b ? k - b + 1 : 0;
+          if (d >= 1 && d <= half && (!at || d < at)) at = d;
+        }
+      if (!at) continue;
+    }
+    tiles.set(i, across[at - 1]);
+  }
+  return { net: o.net, tiles };
+}
+
+/** A spot of the bank on a place (T707): where it stands (a tile of the bank by the water), the water it faces and on which side of the tile, the name its kind of net gives it. */
+export interface BankSpot {
+  spot: BankSpotPlace;
+  name: string;
+  net: string;
+  /** The tile of the bank it stands on, and the tile of water it faces. */
+  i: number;
+  water: number;
+  /** The side of its tile the water is on (west, east, north, south). */
+  facing: NetSide;
+}
+
+/** How wide a river is, at least, for a jetty: a boat of a shallow draught sails it (docs/design/idrografia.md § 6.2). */
+export const JETTY_WIDTH = 4;
+
+/** How fast a river runs, at least, for a mill where it does not fall (tiles a second, `riverCurrent`: a river four tiles wide of the plain runs 0.49). */
+export const MILL_CURRENT = 0.45;
+
+/** The salt of the draw of the spots of the bank. */
+export const BANK_SALT = 7311;
+
+/**
+ * The spots of the bank on a place (the header; the study's § 6.1: «the places of the bank, the mill, the washhouse, the jetty, are places
+ * of the seat»): of each kind the net names (`rules`), one at most a place, on a tile of the bank right by the water of a river: the
+ * **mill** where the river falls (a tile of water beside it at another level: a rapid, a fall) or runs fast (`MILL_CURRENT`), the **jetty** where it is at least
+ * `JETTY_WIDTH` tiles wide straight out of the tile, the **washhouse** on still and slow water in a settlement (`settled`). Of the tiles that may
+ * have one the seed draws it (`hash32` of the world's tile), never two on a tile. `level`, the level of each tile of water; `current`, its
+ * current (two numbers a tile, `PlaceCourse.current`). Data: who puts
+ * there what stands on them comes with the spots of the seats (C9).
+ */
+export function bankSpots(o: { seed: number; cx: number; cy: number; S: number; bank: BankPart; river: ArrayLike<number>; level: ArrayLike<number>; current?: ArrayLike<number>; rules: ReadonlyArray<{ spot: string; name: string }>; settled: boolean }): BankSpot[] {
+  const { S, river, level } = o;
+  const out: BankSpot[] = [];
+  const used = new Set<number>();
+  const steps: ReadonlyArray<readonly [number, number, NetSide]> = [[-1, 0, 0], [1, 0, 1], [0, -1, 2], [0, 1, 3]];
+  const isRiver = (c: number, r: number) => c >= 0 && r >= 0 && c < S && r < S && !!river[r * S + c];
+  for (const spot of BANK_SPOTS) {
+    const rule = o.rules.find((x) => x.spot === spot);
+    if (!rule || (spot === 'wash' && !o.settled)) continue;
+    let best: BankSpot | undefined, bestHash = Infinity;
+    for (const i of o.bank.tiles.keys()) {
+      if (used.has(i)) continue;
+      const c = i % S, r = (i - c) / S;
+      for (const [dx, dy, facing] of steps) {
+        if (!isRiver(c + dx, r + dy)) continue;
+        const w = (r + dy) * S + c + dx, lw = level[w];
+        let fits: boolean;
+        if (spot === 'jetty') {
+          let n = 0;
+          while (isRiver(c + dx * (n + 1), r + dy * (n + 1))) n++;
+          fits = n >= JETTY_WIDTH;
+        } else {
+          // Around the water it faces: another level (the river falls there) or none (still water).
+          let falls = false;
+          for (let ey = -1; ey <= 1; ey++) for (let ex = -1; ex <= 1; ex++) if (isRiver(c + dx + ex, r + dy + ey) && level[(r + dy + ey) * S + c + dx + ex] !== lw) falls = true;
+          const fast = !!o.current && Math.hypot(o.current[2 * w] || 0, o.current[2 * w + 1] || 0) >= MILL_CURRENT;
+          fits = spot === 'mill' ? falls || fast : !falls && !fast;
+        }
+        if (!fits) continue;
+        const h = hash32(o.seed, o.cx * S + c, o.cy * S + r, BANK_SALT + BANK_SPOTS.indexOf(spot));
+        if (h < bestHash) (bestHash = h), (best = { spot, name: rule.name, net: o.bank.net, i, water: w, facing });
+        break;
+      }
+    }
+    if (best) (out.push(best), used.add(best.i));
   }
   return out;
 }

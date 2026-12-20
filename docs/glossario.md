@@ -1210,6 +1210,26 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/netseat.ts`, `src/kernel/layout.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «fascia» per le caselle tenute (la fascia è una parte della sezione), «strada» per la sede (una sede è anche un binario o un canale), «riservate» (sono le caselle sotto il lotto di un blocco, `reserved`)
 
+### Riva (sede)
+- **Inglese**: `FIELD_ROUTES` (`bank`), `NET_ALONG`, `NetAlong`, `bankPart`, `bankAcross`, `riverRuns`, `BankPart`, `SeatCell`, `BankSign`, `bankText`, `readBankText`, `bankKey`, `bankRuns`, `banksOf`
+- **Definizione**: una rete del campo che corre lungo i fiumi dell'idrografia (`route: 'bank'`): il **lungofiume** degli abitati (`along: 'settled'`) o l'**alzaia** di ogni fiume (`along: 'all'`). Sulle due rive le caselle fino alla metà della sua sezione, dall'acqua verso fuori; sul bordo solo accanto ai tratti dove un fiume attraversa il lato, e solo dove anche il luogo di fronte la posa. Sta sul suolo com'è, senza quota sua. Il piano la firma (`banks`) coi lati dove continua (T707, ADR-0397).
+- **Dove vive**: `src/kernel/netseat.ts`, `src/kernel/netsign.ts`, `src/kernel/worldnet.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «riva» per la casella di terra accanto all'acqua che il kernel alza (è l'argine, `leveeOf`), «sponda», «banchina» (è la fascia di una stazione o di un canale, `platform`)
+- **Fermo**: `net.route: "bank"`, `net.along` (`settled`, `all`), `nets.banks` nel piano e la forma dei suoi testi.
+
+### Posti della riva
+- **Inglese**: `BANK_SPOTS` (`mill`, `wash`, `jetty`), `BankSpotPlace`, `BankSpot`, `bankSpots`, `JETTY_WIDTH`, `MILL_CURRENT`, `BANK_SALT`
+- **Definizione**: i posti di una rete lungo i fiumi, che il suo tipo nomina fra i suoi `spots`: il **mulino** dove il fiume cade o corre forte, il **lavatoio** sull'acqua ferma e lenta di un abitato, il **pontile** dove il fiume è largo quanto una barca chiede; uno per luogo al più, su una casella della riva accanto all'acqua, tirati dal seme. Sono dati: le cose che vi stanno arrivano coi posti delle sedi (T707, ADR-0397).
+- **Dove vive**: `src/kernel/netseat.ts`, `src/kernel/worldnet.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «molo» per il pontile (il molo è dei porti), «approdo», «posto» da solo
+- **Fermo**: `net.spots[].spot` (`mill`, `wash`, `jetty`).
+
+### Presa di un canale
+- **Inglese**: `isWaterNet`
+- **Definizione**: il punto dove un canale prende il suo pelo: la prima acqua (un fiume, un lago, il mare) che il suo tracciato incontra dal primo nodo. Una rete d'acqua è piana e sta tutta a quel pelo; sull'acqua a quel livello vi entra in piano, sopra un'acqua più bassa ha il suo ponte; una tratta che non incontra acqua non c'è (`dry`) (T707, ADR-0397).
+- **Dove vive**: `src/kernel/worldnet.ts`
+- **Da non usare**: «sorgente» (è dove nasce un fiume), «chiusa» (è fra due tratti di canale a peli diversi, C19), «foce»
+
 ### Quota appuntata
 - **Inglese**: `pins`, `readPins`
 - **Definizione**: la quota di una casella di sede, quella del profilo della sua tratta: assoluta, uguale nei due luoghi di un confine, sul bordo come dentro. Il suolo del luogo sta lì qualunque sia il rilievo, e la terra accanto piega verso di lei come attorno a un lotto. Ai client sottili arriva col luogo.

@@ -6,7 +6,8 @@ Lo strato **3** della catena delle scale, fra la carta del mondo e i suoi luoghi
 fogne, tubi). Gli studi sono [`design/reti-su-piu-blocchi.md`](../design/reti-su-piu-blocchi.md) (T679, §§ 5-6) e
 [`design/catena-delle-scale.md`](../design/catena-delle-scale.md) (T696, §§ 6, 8.2), la decisione
 [ADR-0390](../adr/0390-le-reti-del-mondo-sui-confini.md) (C7, T729) per il grafo e
-[ADR-0396](../adr/0396-la-sede-nei-luoghi-il-distretto-e-i-fronti.md) (C8, T730) per **la sede nei luoghi e il distretto**, lo strato 4.
+[ADR-0396](../adr/0396-la-sede-nei-luoghi-il-distretto-e-i-fronti.md) (C8, T730) per **la sede nei luoghi e il distretto**, lo strato 4,
+[ADR-0397](../adr/0397-i-fiumi-e-le-reti-la-riva-i-suoi-posti-la-presa-dei-canali.md) (I7, T707) per **i fiumi e le reti**: la riva, i suoi posti, la presa dei canali.
 Nessun universo ha ancora i suoi tipi di rete (li scrive la Genesi delle reti, C10): finché non ne ha, niente cambia. Le opere come forme
 (C12), il sottosuolo (C13), i binari coi mezzi (C15) e i tracciati fuori griglia (C22) vengono dopo, su queste primitive.
 
@@ -17,14 +18,15 @@ d'accordo per costruzione, in qualunque ordine si carichino.
 |---|---|
 | `src/kernel/worldnet.ts` | i tipi di rete letti senza fidarsi (`netErrors`, `readNet`, `netTypes`, `NET_LIMITS`), le sezioni (`SECTIONS`), la sorgente del suolo (`NetSource`), il grafo (`WorldNets`): nodi, tratte, linee, la sede di un confine, il profilo, le opere, i rifiuti |
 | `src/kernel/districtsheet.ts` | il foglio del distretto, a maglia doppia: dove un programma della libreria segna i confini che prende |
-| `src/kernel/netseat.ts` | la sede su un luogo (`placeSeat`): fronti, caselle per livello, quadrati dei nodi, archi delle curve; la sede sulla griglia del luogo (`seatGround`), i fronti dei lotti (`lotFronts`); l'idrografia letta come rete del campo (`waterPart`, `waterCrossings`) |
-| `src/kernel/netsign.ts` | la firma delle reti in un piano (`PlanNets`): i testi dei lati e dei nodi, un luogo riletto dalla sua firma (`SignedNets`), ciò che si prende dai luoghi scritti accanto (`adopt`) |
+| `src/kernel/netseat.ts` | la sede su un luogo (`placeSeat`): fronti, caselle per livello, quadrati dei nodi, archi delle curve; la sede sulla griglia del luogo (`seatGround`), i fronti dei lotti (`lotFronts`); la riva (`bankPart`, `riverRuns`, `bankAcross`) e i suoi posti (`bankSpots`); l'idrografia letta come rete del campo (`waterPart`, `waterCrossings`) |
+| `src/kernel/netsign.ts` | la firma delle reti in un piano (`PlanNets`): i testi dei lati e dei nodi, un luogo riletto dalla sua firma (`SignedNets`), ciò che si prende dai luoghi scritti accanto (`adopt`), le reti lungo i fiumi (`banks`, `bankText`, `readBankText`) |
 | `src/kernel/district.ts` | il distretto, puro: la densità della griglia (`gridOf`), il ruolo di un luogo (`drawnRole`), le celle dei blocchi (`blockCell`, `blockDrawn`) |
 | `src/kernel/netproof.ts` | la prova di un tipo di rete (`proveNet`), i due rilievi di prova (`proofSource`) |
 | `src/kernel/layout.ts`, `src/kernel/relief.ts` | la sede scritta prima del programma dell'ambiente (`LayoutOptions.seat`), le quote appuntate (`chunkLevels`, `pinned`) |
 | `src/kernel/kernel.ts` | `netSource()` (il suolo), `worldNets()` (il grafo del mondo), `districtAt()`, `signNets()` e `seatOf()` (la firma e la sede di un luogo), `pumpNets()` (il suolo nelle pause), `districtBlock()` e `composeBlock()` (i blocchi), `prepareNets()` (i luoghi di prima) |
 | `tests/reti-mondo*.test.ts`, `tests/reti-mondo-criteri.ts` | i criteri di continuità e d'ordine sul grafo, i tipi di riferimento |
 | `tests/reti-luoghi.test.ts`, `tests/reti-distretto.test.ts`, `tests/reti-luoghi-criteri.ts` | gli stessi criteri sul mondo che il kernel posa, il distretto, la firma, il bordo dei complessi |
+| `tests/reti-fiumi.test.ts` | i fiumi e le reti: la riva, i suoi posti, la presa dei canali, i ponti sui fiumi di un universo nuovo |
 | `lab/scripts/reti-grafo.ts`, [`lab/reti/`](../../lab/reti/README.md) | le carte del grafo e le misure sugli otto semi dei due rilievi |
 
 ## Il tipo di rete
@@ -39,17 +41,18 @@ Un modulo dati dell'universo che si chiama `net.<nome>`, col campo `net` nel man
 | `support` | l'appoggio: `border` (i confini, il predefinito) o `field` (il campo: un corso tracciato casella per casella) | `NET_SUPPORTS` |
 | `level` | dove sta: `above`, `ground` (predefinito), `under`, `deep`; una sede sola per confine a ogni livello | `NET_LEVELS` |
 | `rank` | chi prende un confine per primo: 0 prima di 9 | 0-9 |
-| `route` | il tracciato: `wards`, `line`, `grid`, o `{ program: "routes/<nome>.xml", letter }` | `NET_ROUTES` |
+| `route` | il tracciato: `wards`, `line`, `grid`, o `{ program: "routes/<nome>.xml", letter }`; per una rete del campo `bank` (lungo i fiumi) o nessuno | `NET_ROUTES`, `FIELD_ROUTES` |
+| `along` | una rete lungo i fiumi: negli abitati (`settled`, il predefinito: il lungofiume) o lungo ogni fiume (`all`: l'alzaia) | `NET_ALONG` |
 | `section` (`narrow`, `station`) | la sezione: un nome di `SECTIONS` o le fasce `{ strip, width, tile }`; larga un numero pari di caselle, al più 12 | `STRIPS`, `NET_LIMITS.half` |
 | `tiles` | il terreno che ogni fascia scrive (codici della tavolozza), dove una fascia non dice il suo | — |
-| `slope` | la pendenza massima, in livelli a casella (un livello è un quarto di casella): una strada 0,5, una ferrovia 0,125 | 0-1 |
+| `slope` | la pendenza massima, in livelli a casella (un livello è un quarto di casella): una strada 0,5, una ferrovia 0,125; una rete d'acqua (un canale) 0, qualunque cosa dica | 0-1 |
 | `radius` | il raggio delle curve in caselle: 0 gira nel nodo; **un binario e ciò che corre su linee almeno 6** (anche se non lo dicono) | 0-8 |
 | `works` | i livelli di terra che muove (`earth`, al più 4) e la più lunga opera che costruisce, in caselle (`bridge` 18 se non lo dice, `viaduct` e `tunnel` 0: mai) | `NET_LIMITS` |
 | `offset` | i livelli dal suolo di una rete che non sta a terra (sopra 4…24, sotto −8…−2, profonda −24…−8) | `NET_OFFSETS` |
 | `every` | `line`: una linea ogni quante file e colonne di contrade (2 se non lo dice) | 1-8 |
 | `density` | `grid`, programma: il più fitto che posa (`every`, `sparse`), qualunque cosa dica il distretto | — |
 | `shared` | la sezione di un confine che divide con una rete di rango più alto (per id): la via col tram | al più 4 |
-| `spots`, `supports`, `service` | i posti dell'arredo, i sostegni di una rete aerea, il servizio a orario: letti e limitati qui, usati dai task dopo | — |
+| `spots`, `supports`, `service` | i posti dell'arredo, i sostegni di una rete aerea, il servizio a orario: letti e limitati qui, usati dai task dopo; i posti della riva (`mill`, `wash`, `jetty`) solo e soli di una rete lungo i fiumi | — |
 
 Le **sezioni per nome** (`SECTIONS`, lo studio § 6.1: le strade larghe il doppio, come ha chiesto l'autore): `street` 2 · 4 · 2 (marciapiede,
 carreggiata, marciapiede), `tramway` 2 · 1 · 2 · 1 · 2, `avenue` 2 · 1 · 6 · 1 · 2, `highroad` 1 · 4 · 1, `footpath` 2, `railway` 1 · 2 · 1,
@@ -176,7 +179,8 @@ fuori città (C22). Il contratto è lo stesso per i due, ed è quello che l'idro
 `waterCrossings(foglio, confine)` dà a `WorldNets` (`crossings`) i fronti che attraversano un confine: **una sede sul confine li passa su
 un ponte, lì e solo lì** (anche se la sorgente del suolo non li vede). Nel gioco `Kernel.netSource()` legge la bozza di ogni luogo con le
 sue acque già posate, quindi i fiumi dell'idrografia sono acqua come le altre: il foglio va fatto prima (`ensureHydroSheet`). Un tipo
-`field` passa il validatore e la prova (solo la forma) e non ha sedi nel grafo: chi lo traccia arriva col suo task.
+`field` passa il validatore e la prova (solo la forma) e non ha sedi nel grafo: la riva (`route: 'bank'`) la posa il luogo dal corso
+dei suoi fiumi ([I fiumi e le reti](#i-fiumi-e-le-reti)); le strade fuori griglia arrivano con C22.
 
 ## La sorgente del suolo, il costo
 
@@ -323,6 +327,33 @@ Lo strato 4 (`district.ts`, `Kernel.districtAt`): riceve la carta del mondo e le
 reggono la Media anche lì (nessuno più stretto di 4 × 4, ADR-0377); un ambiente `every` che con la fascia non lascia nessun edificio
 torna a chi l'ha scritto: non è scritto per l'isolato. Anche `quarters[].grid` è controllato (`quartersErrors`).
 
+## I fiumi e le reti
+
+Lo studio dell'idrografia (§ 6.1 e § 6.3, la riga I7; ADR-0397): il fiume è una rete del campo di rango più alto di ogni strada, la
+riva è una sede possibile, i posti della riva sono posti della sede, un canale parte da un'acqua al suo pelo.
+
+- **I ponti sui fronti** li fa la sede di C8 ([La quota e i ponti](#la-quota-e-i-ponti)): misurati in un universo nuovo delle colline e
+  del Far West (81 luoghi attorno a una città, la maestra e le vie), 737 e 585 caselle di fiume sotto una sede, tutte su un ponte.
+- **La riva** (`route: 'bank'`, `along`): sulle due rive di ogni fiume del luogo (il corso dell'idrografia: fiumi, delta e sorgenti,
+  non i laghi), le caselle fino alla distanza della metà della sezione (`bankAcross`: dall'acqua verso fuori, il marciapiede di una via
+  prima della carreggiata), alla distanza del re, così la riva non si spezza dove il fiume gira (`bankPart`). **I fronti decidono il
+  bordo**: sulla riga di un lato una casella è della riva solo accanto ai tratti dove un fiume attraversa il lato (`riverRuns`, gli stessi
+  dai due luoghi) e solo sui lati dove anche il luogo di fronte la posa; mai sull'acqua, sul vuoto, su un muro, sugli angoli. Sgombra
+  cespugli e sassi come una via; **non ha una quota sua** (sta sul suolo com'è: nessun punto fermo né varco), è tenuta come una sede, e
+  dove passa una sede dei confini la casella è di quella.
+- **La firma** (`PlanNets.banks`): un luogo dove la rete corre (sulla fascia di casa, posato sull'idrografia, di un abitato per
+  `settled`: `Kernel.bankRuns`) firma la rete, la sezione, i posti e i **lati dove continua** (verso un luogo scritto solo se ha la
+  stessa rete con la stessa sezione, verso uno non scritto se la rete vi corre). Il luogo si posa dalla firma col suo corso
+  (`Kernel.banksOf`): riaperto senza i tipi di rete è lo stesso.
+- **I posti della riva** (`bankSpots`, `SeatGround.spots`): i tre che il tipo nomina (`spots` con `mill`, `wash`, `jetty`), uno per
+  luogo al più, su una casella della riva accanto a un fiume, tirati dal seme: il **mulino** dove il fiume cade o corre forte
+  (`MILL_CURRENT`), il **pontile** dove è largo almeno `JETTY_WIDTH` caselle davanti, il **lavatoio** sull'acqua ferma e lenta di un
+  abitato. Sono dati (la casella, l'acqua che guarda, il lato): le cose della libreria che vi stanno arrivano coi posti delle sedi (C9).
+- **La presa dei canali** (`isWaterNet`): una rete con una fascia d'acqua è piana e sta **al pelo della prima acqua che incontra** lungo
+  il tracciato, dal suo primo nodo; sull'acqua a quel pelo vi entra in piano (opera `level`: le due acque si toccano allo stesso livello),
+  sopra un'acqua più bassa ha il suo ponte, un'acqua più alta la ferma; una tratta senz'acqua non c'è (`dry`), due a peli diversi non si
+  uniscono (`junction`), un canale non divide una sede. La darsena dove il terreno sale, le chiuse e i ponti alti sono di C19.
+
 ## Che cosa garantiscono i test
 
 `tests/reti-luoghi.test.ts` e `tests/reti-distretto.test.ts`, sul mondo che il kernel posa (un universo coi tipi di riferimento come suoi
@@ -356,7 +387,14 @@ rilievo del gioco letto da `Kernel.netSource`), otto semi ciascuno:
   luogo dentro la svolta;
 - la griglia solo dove il distretto la dice, l'anello e l'albero dei programmi, una sede sola per confine a ogni livello, la condivisione;
 - l'idrografia come rete del campo: i fronti uguali dai due luoghi, il ponte sui fronti, in un mondo nato con l'idrografia;
+- un canale da nodo a nodo: rifiutato quasi ovunque (nessun'acqua da cui partire, o un tratto che non sta in piano), e la misura dice perché;
 - **nessun universo cambia**: il seme non ha tipi di rete, e dopo aver letto un mondo i suoi file sono com'erano.
+
+`tests/reti-fiumi.test.ts` (ADR-0397): il tipo lungo i fiumi letto senza fidarsi e la sua firma; la riva di un fiume dritto, di uno che
+gira e di una scala, i fronti uguali dai due luoghi; i posti; la presa su un rilievo di prova (il canale al pelo per tutta la tratta, la
+maestra sul ponte); in un universo nuovo delle colline, con l'alzaia, il canale e le vie, tre ordini lo stesso mondo, la riva che continua
+oltre i bordi, i posti sull'acqua, ogni fiume sotto una via su un ponte e un corpo che percorre la maestra, il canale al pelo del fiume;
+ciò che è scritto vince, e un mondo nato prima dell'idrografia non firma la riva.
 
 ## Le misure
 
@@ -406,6 +444,9 @@ multigiocatore su una copia di `neapolis` coi tipi scritti a mano, le schermate 
   loro programma.
 - **Un distretto a programma** (che cosa è ogni luogo deciso da un programma sul foglio del distretto) e gli impianti (C20): oggi i ruoli
   e i blocchi li tira il seme con quote fisse (`DISTRICT_SHARES`).
+- **Dopo i fiumi** (ADR-0397): le cose sui posti della riva (C9); la riva dei laghi; il canale intero, con la darsena, le chiuse, i
+  ponti alti sopra e la via che oggi nel nodo lo trova d'acqua (C19, C12); il sentiero della riva dove il fiume cade oltre il gradino (I3:
+  la riva sta sul suolo com'è e ne ha il salto).
 - **I fianchi**: accanto a una sede su un terrapieno o in trincea la terra piega nei colli e resta un gradino sul bordo del luogo; col
   rilievo vero è un dirupo (C12). Un ponte basso interrompe l'acqua sotto di sé: una barca non ci passa (C12).
 - **I tipi degli universi** (`genesis.nets`, i tipi del seme per ambientazione, a mondo acceso, `--rigenera reti`) e le primitive per Lua

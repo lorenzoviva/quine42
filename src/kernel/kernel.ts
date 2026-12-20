@@ -26,12 +26,12 @@ import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AI
 import { themeHydro, themeOfText } from './themes';
 import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parseSheet, sameHydro, SHEET_PLACES, sheetFrame, sheetOfPlace, sheetPath, START_TILES, type HydroPremises, type HydroSheet, type Inflow, type Side } from './hydro';
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
-import { TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderPlaces, netTypes, type Border, type NetDensity, type NetSource, type NetType } from './worldnet';
-import { lotFronts, placeSeat, seatGround, type SeatCodes, type SeatGround } from './netseat';
-import { NETS_MARK, SignedNets, adopt, readPlanNets, signOf, type PlanNets } from './netsign';
+import { BANK_SPOTS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderPlaces, netTypes, type Border, type NetDensity, type NetSource, type NetType } from './worldnet';
+import { bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type SeatCodes, type SeatGround } from './netseat';
+import { NETS_MARK, SignedNets, adopt, bankKey, bankText, readBankText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
 import { DISTRICT_SALTS, DISTRICT_SHARES, blockCell, blockDrawn, drawnRole, gridOf, readGrid, type PlaceRole } from './district';
 import { HydroSheets } from './hydroworld';
-import { courseRelief, DEEP_WATER, DELTA, DRY, isWater, LAKE, LAND, leveeOf, NO_LEVEL, placeCourse, SPRING, type PlaceCourse } from './course';
+import { courseRelief, DEEP_WATER, DELTA, DRY, isWater, LAKE, LAND, leveeOf, NO_LEVEL, placeCourse, RIVER, SPRING, type PlaceCourse } from './course';
 import { crossingCodes, footbridgeTerrain, FORD_DEPTH, fordTerrain, isCrossingTerrain, placeCrossings } from './crossings';
 import { GROUND_BAYS, underpassModelId, bandQuarterRule, complexBaseId, openMask, turnMask, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
@@ -3071,17 +3071,91 @@ export class Kernel {
    * what is written wins over what is computed, a seam is never broken). `around`, the plans written around it, read before; `more`, those
    * being written with it (the places of a block). Undefined in a world without nets, and off its home band.
    */
-  private signNets(cx: number, cy: number, around?: ReadonlyMap<string, ChunkPlan>, more?: ReadonlyMap<string, ChunkPlan>): Pick<PlanNets, 'sides' | 'corners'> | undefined {
+  private signNets(cx: number, cy: number, around?: ReadonlyMap<string, ChunkPlan>, more?: ReadonlyMap<string, ChunkPlan>): Pick<PlanNets, 'sides' | 'corners' | 'banks'> | undefined {
     if (this.bandOf(cx) !== 0) return undefined;
     const nets = this.worldNets();
     if (!nets) return undefined;
     const fresh = signOf(nets, cx, cy);
-    return adopt(fresh, (dx, dy) => {
+    const written = (dx: number, dy: number): PlanNets | null | undefined => {
       const key = this.chunkKey(cx + dx, cy + dy);
       const plan = more?.get(key) ?? this.placesComposing.get(key) ?? this.chunks.get(key)?.plan ?? around?.get(key);
       if (!plan) return this.netsBefore?.has(key) ? null : undefined;
       return readPlanNets(plan.nets) ?? null;
-    });
+    };
+    const sign = adopt(fresh, written);
+    const banks = this.signBanks(cx, cy, written);
+    return banks.length ? { ...sign, banks } : sign;
+  }
+
+  // --- The nets along the rivers (T707, ADR-0397; docs/design/idrografia.md § 6.1) ------------------------------------------------
+
+  /** The kinds of net of this world that run along its rivers (`route: 'bank'`). */
+  private bankKinds(): NetType[] {
+    return this.netKinds().filter((t) => t.support === 'field' && t.route === 'bank');
+  }
+
+  /** Whether a place is of a settlement, as the district has it (the environment it is destined to settles). */
+  private settledAt(cx: number, cy: number): boolean {
+    const env = this.destinedEnvironment(cx, cy);
+    return !!env && settles(this.content.layouts[env]);
+  }
+
+  /**
+   * Whether a net along the rivers runs at a place: a place of the home band laid on the waters of the hydrography (never one of before
+   * it), and of a settlement where the net runs only there (`along: 'settled'`). A function of the map of the world, never of what is loaded.
+   */
+  private bankRuns(t: NetType, cx: number, cy: number): boolean {
+    if (this.bandOf(cx) !== 0 || !this.hasHydro(0) || this.ofBefore(cx, cy)) return false;
+    return t.along === 'all' || this.settledAt(cx, cy);
+  }
+
+  /**
+   * The nets along the rivers a new plan signs (T707, `BankSign`): of each that runs at the place, its strips, its spots, and the sides
+   * where it goes on into the place across: a place written already only if it laid the same net with the same strips, one not written
+   * if the net runs there too (it will find this one written, and agree). What is written wins: a place laid again lays what it signed.
+   */
+  private signBanks(cx: number, cy: number, written: (dx: number, dy: number) => PlanNets | null | undefined): string[] {
+    const out: string[] = [];
+    for (const t of this.bankKinds()) {
+      if (!this.bankRuns(t, cx, cy)) continue;
+      const key = bankKey({ net: t.id, section: [...t.section] });
+      const sides = ([[-1, 0], [1, 0], [0, -1], [0, 1]] as const).map(([dx, dy]) => {
+        const w = written(dx, dy);
+        if (w === null) return false;
+        if (w) return (w.banks ?? []).some((b) => {
+          const r = readBankText(b);
+          return !!r && bankKey(r) === key;
+        });
+        return this.bankRuns(t, cx + dx, cy + dy);
+      }) as BankSign['sides'];
+      const spots = t.spots.filter((x) => (BANK_SPOTS as readonly string[]).includes(x.spot)).map((x) => ({ spot: x.spot, name: x.name }));
+      out.push(bankText({ net: t.id, section: [...t.section], sides, spots }));
+    }
+    return out;
+  }
+
+  /**
+   * The nets along the rivers of a plan's mark on its place (T707, `bankPart`): from the texts it signed and the course of the place's
+   * waters (the rivers the hydrography laid there). None where the mark has none, or the place has no course.
+   */
+  private banksOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, mark: PlanNets): Array<{ part: BankPart; sign: BankSign }> {
+    const signs = (mark.banks ?? []).map(readBankText).filter((b): b is BankSign => !!b);
+    if (!signs.length) return [];
+    const course = this.courseOf(ch.cx, ch.cy);
+    const S = this.config.chunkSize;
+    if (!course || course.size !== S || ch.draft.length !== S * S) return [];
+    const river = new Uint8Array(S * S), wet = new Uint8Array(S * S);
+    for (let i = 0; i < S * S; i++) {
+      const k = course.kind[i];
+      if (k === RIVER || k === DELTA || k === SPRING) river[i] = 1;
+      if (isWater(k) || this.palette[ch.draft[i]]?.layer === 'liquid') wet[i] = 1;
+    }
+    // Where a seat of a border would lie too: never the void, the water, a wall (the bank clears the bushes and the rocks of its way, as a street does).
+    const open = (i: number) => {
+      const t = this.palette[ch.draft[i]];
+      return !!t && !isVoid(t) && t.layer !== 'liquid' && t.layer !== 'wall' && t.layer !== 'door';
+    };
+    return signs.map((sign) => ({ sign, part: bankPart({ net: sign.net, S, river, wet, open, across: bankAcross(sign.section), sides: sign.sides }) }));
   }
 
   /** The mark of the nets a plan of the kernel's own takes (a place of a block, a filler, the open sea): signed now, with the plans around it read from the store. */
@@ -3116,7 +3190,20 @@ export class Kernel {
     if (hit && hit.draft === ch.draft && hit.palette === this.palette) return hit.ground;
     const read = readPlanNets(mark);
     const S = this.config.chunkSize;
-    const ground = read ? seatGround(placeSeat(new SignedNets(S, ch.cx, ch.cy, read), ch.cx, ch.cy), ch.draft, this.palette, this.seatCodes()) : undefined;
+    const banks = read ? this.banksOf(ch, read) : [];
+    const ground = read ? seatGround(placeSeat(new SignedNets(S, ch.cx, ch.cy, read), ch.cx, ch.cy, [], banks.map((b) => b.part)), ch.draft, this.palette, this.seatCodes()) : undefined;
+    if (ground && banks.length) {
+      // The spots of the bank (T707): where a mill, a washhouse, a jetty stand, on the tiles of the bank the seat kept.
+      const course = this.courseOf(ch.cx, ch.cy)!;
+      const river = new Uint8Array(S * S);
+      for (let i = 0; i < S * S; i++) if (course.kind[i] === RIVER || course.kind[i] === DELTA || course.kind[i] === SPRING) river[i] = 1;
+      const settled = this.settledAt(ch.cx, ch.cy);
+      const spots = banks.flatMap(({ part, sign }) => {
+        const kept = new Map([...part.tiles].filter(([i]) => ground.held.has(i) && ground.pins[i] === undefined));
+        return bankSpots({ seed: this.config.seed, cx: ch.cx, cy: ch.cy, S, bank: { net: part.net, tiles: kept }, river, level: course.level, current: course.current, rules: sign.spots, settled });
+      });
+      if (spots.length) ground.spots = spots;
+    }
     this.seats.set(mark, { draft: ch.draft, palette: this.palette, ground });
     return ground;
   }

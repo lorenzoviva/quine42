@@ -253,8 +253,10 @@ riserva in atlante e grafo. **Un universo nato prima** non lo dice e non lo dir�
   vuoto diviso resta unito a nuoto, come la regola 10 dice (`tests/idrografia-luogo-diviso.test.ts`, il luogo −5,−5 delle colline).
 - **Le reti del mondo leggono i fiumi come una rete del campo** (ADR-0390, [`reti-del-mondo.md`](reti-del-mondo.md)): `waterPart` dà i fronti
   d'acqua e i tratti di un luogo nel contratto di ogni rete (`NetFront`), `waterCrossings` i fronti che attraversano un confine, dove una
-  sede passa su un ponte. È un dato del grafo: nessun luogo ha ancora una sede né un ponte.
-- **Che cosa non c'è ancora**: i ponti e le reti nei luoghi (C8, I7). Un foglio su cui un luogo è posato non si rifà più. La
+  sede passa su un ponte. Nei luoghi le sedi passano i fiumi sui ponti bassi (C8, ADR-0396), e i fiumi hanno le loro reti (I7, ADR-0397):
+  la **riva** come sede di una rete del campo (`route: 'bank'`, il lungofiume e l'alzaia), i **posti della riva** (il mulino, il
+  lavatoio, il pontile) e la **presa dei canali** al pelo della prima acqua che incontrano: [`reti-del-mondo.md`](reti-del-mondo.md#i-fiumi-e-le-reti).
+- **Che cosa non c'è ancora**: un foglio su cui un luogo è posato non si rifà più. La
   valle è un gradino solo, la riva di un lago di pianura è a scalini. Un lago largo quanto `lakeArea` su un fondo del tutto piatto si
   prosciuga invece di restringersi. Il globo di un pianeta non mostra i fiumi. Il primo foglio ferma il mondo una volta (0,3 s nelle
   colline, 3-4 s nel rilievo vero).
