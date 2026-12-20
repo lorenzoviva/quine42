@@ -175,6 +175,12 @@ export interface ChunkPlan {
    */
   nets?: import('../netsign').PlanNets;
   /**
+   * The things on the spots of its seats (T731, ADR-0398; netspots.ts): the furniture of its sidewalks, the signs with the names of its
+   * streets, the vehicles of its parking lane, written by the kernel the first time the place is laid with a seat and read without trusting
+   * them; each has its origin (`#k<n>`). Absent where the place has no seat or was laid before; empty, a seat with nothing on it.
+   */
+  spots?: import('../netspots').PlanSpot[];
+  /**
    * How rough the place is for the rule 10 of the steps (T474, ADR-0250): written by the kernel when the plan is made in a region of the master
    * that says it (`Region.roughness`); absent, the roughness its relief measures. A region changed later does not move the places it had.
    */
@@ -552,10 +558,13 @@ export const COMMONS_NAMES = 10;
 export const COMMONS_RIVERS = 12;
 export const COMMONS_LAKES = 6;
 
-/** How many names of each kind a region asks (§ 5: a name for every place it has, a few complexes, signs and waters), the commons a few more. */
+/**
+ * How many names of each kind a region asks (§ 5: a name for every place it has, a few complexes, signs and waters), the commons a few more;
+ * the streets of its towns a third of its places, a line (T731: the signs of the nets).
+ */
 export function namesWanted(radius: number): Record<NameKind, number> {
   const places = (2 * Math.max(1, Math.min(3, Math.round(radius) || 1)) + 1) ** 2;
-  return { place: Math.max(4, Math.min(16, Math.round(places / 2))), complex: 2, shop: 4, water: 1, island: 0, river: 1, lake: 1 };
+  return { place: Math.max(4, Math.min(16, Math.round(places / 2))), complex: 2, shop: 4, water: 1, island: 0, river: 1, lake: 1, road: Math.max(3, Math.min(10, Math.round(places / 3))), line: 1 };
 }
 
 /**

@@ -980,7 +980,10 @@ export class MockAiModels implements AiModels, DecisionModels {
           names.push({ name: `Palazzo ${tails[n++ % tails.length]}`, kind: 'complex', region: r.name, fits: r.environment });
           for (const role of ['shop', 'inn']) names.push({ name: next(shops, signs), kind: 'shop', region: r.name, fits: role });
           names.push({ name: next(waters, tails), kind: 'water', region: r.name, fits: r.environment });
+          // T731: the streets of its towns, on the signs at their corners.
+          if (kinds.includes('road')) for (let i = 0; i < 3; i++) names.push({ name: next(['Via', 'Corso', 'Vicolo'], tails), kind: 'road', region: r.name });
         }
+        if (kinds.includes('line')) names.push({ name: `Linea ${tails[n++ % tails.length]}`, kind: 'line', region: 'commons' });
         for (const e of envs.slice(0, 4)) names.push({ name: next(heads, tails), kind: 'place', region: 'commons', fits: e.id });
         names.push({ name: next(waters, tails), kind: 'water', region: 'commons' });
         for (const e of names) taken.add(e.name.toLowerCase());
