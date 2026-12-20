@@ -1,0 +1,26 @@
+{
+  "id": "npc.cavallo",
+  "name": "Cavallo",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "esempio",
+  "description": "Un cavallo da corsa delle scuderie dell’ippodromo: all’ora delle corse gira la pista di sabbia, poi torna alla paglia.",
+  "context": "la pista di sabbia dell’ippodromo e le sue scuderie",
+  "tags": [
+    "cavallo",
+    "ippodromo"
+  ],
+  "appearance": {
+    "model": "cavallo",
+    "class": "animal",
+    "size": "large",
+    "glyph": "h",
+    "color": "#8f4a24",
+    "look": "un cavallo da corsa baio, snello e lucido, criniera e coda nere, una lista bianca sul muso e una gualdrappa colorata sul dorso"
+  },
+  "physics": {
+    "solid": false,
+    "radius": 0.45,
+    "speed": 5
+  }
+}

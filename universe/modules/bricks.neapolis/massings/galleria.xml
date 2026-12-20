@@ -1,0 +1,30 @@
+<!-- Massing "galleria" of the complexes of neapolis (T592, from the fifth trial T568): a MarkovJunior program on the grid of bays the kernel
+     prepares (src/kernel/complex.ts, preparedGround), with the layer of the buildings on top and the choice of every building's typology;
+     written by tools/bricks/massings.ts. -->
+<sequence values="ASUOHBFqQjJmwW#148" symmetry="(xy)">
+  <!-- the building over the crossing of the block's streets: its rooms, the landing of its core (w) before the middle row, the flights (W) -->
+  <one in="UUUUUSUUUUU/UUUUUSUUUUU/UUUUUSUUUUU/SSSSSSSSSSS/UUUUUSUUUUU/UUUUUSUUUUU/UUUUUSUUUUU" out="mmmmmmmmmmm/mmmmmWmmmmm/mmmmmwmmmmm/mmmmmmmmmmm/mmmmmmmmmmm/mmmmmmmmmmm/mmmmmmmmmmm" steps="1"/>
+  <prl>
+    <rule in="A A A m" out="m A A m"/>
+    <rule in="A A A w" out="m A A w"/>
+    <rule in="A A A W" out="m A A W"/>
+  </prl>
+  <!-- up: two storeys of rooms under the slab of the roof, the core to its top -->
+  <prl>
+    <rule in="A A m" out="F B H"/>
+    <rule in="A A w" out="F j q"/>
+    <rule in="A A W" out="F J Q"/>
+  </prl>
+  <!-- the rest of the block, the ring with it, is the street where one parks -->
+  <prl in="U" out="S"/>
+  <prl in="O" out="S"/>
+  <markov>
+    <color symbol="#148" value="808080"/>
+    <all>
+      <rule in="#148[m]" out="#148#148"/>
+    </all>
+    <one>
+      <rule in="[m]" out="#148" p="1"/>
+    </one>
+  </markov>
+</sequence>

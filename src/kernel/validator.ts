@@ -53,6 +53,7 @@ import { complexErrors } from './complex';
 import { planErrors } from './complexplan';
 import { NET_PREFIX, netErrors } from './worldnet';
 import { netPremisesFieldErrors } from './netgenesis';
+import { precinctErrors } from './precinct';
 import { biomeErrors, distributionsErrors, voiceErrors } from './distributions';
 import { cutErrors } from './cut';
 import { alignErrors } from './align';
@@ -548,6 +549,11 @@ export class Validator {
     if (m.netPremises !== undefined) {
       if (m.kind !== 'data') err('netPremises vale solo in un modulo data');
       for (const e of netPremisesFieldErrors(m.netPremises)) err(e);
+    }
+    // The precincts of the library (T742, ADR-0402): only in a data module, the shape of every voice; what its program does on its sheet is the proof's (`provePrecinct`).
+    if (m.precincts !== undefined) {
+      if (m.kind !== 'data') err('precincts vale solo in un modulo data');
+      for (const e of precinctErrors(m.precincts)) err(e);
     }
     // Only a thing of the world is taken (T292): not someone, not an item (it is one already), not what the world is made of.
     if (m.takeable === true && (m.kind !== 'entity' || m.persona !== undefined)) err('takeable vale solo per le cose del mondo (kind entity, senza persona)');

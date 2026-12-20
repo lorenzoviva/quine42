@@ -208,6 +208,12 @@ export interface ChunkPlan {
    * completion of the unseen never touches them. Written only by the kernel.
    */
   seenParts?: import('../promises').SeenParts;
+  /**
+   * The precinct this place is one of (T742, ADR-0402; `precinct.ts`): which, its top-left place, the letter its program left on the place,
+   * the courses of its inner seat on it, its lot with the level and the turn of what stands on it, the code of its yard. Written only by the
+   * kernel when the precinct is composed, all its places together; the place is laid again from it.
+   */
+  precinct?: import('../precinct').PlanPrecinct;
 }
 
 /**
@@ -237,6 +243,11 @@ export interface PlanStructure {
    */
   role?: Role;
   unique?: boolean;
+  /**
+   * The model of the library it wears by its id (T742, ADR-0402): written by the kernel for the lot of a precinct (the grandstand of a
+   * hippodrome), where the library has it; absent, or not in the library, the model its concept names.
+   */
+  model?: string;
 }
 
 export const WHERE: Where[] = ['inside', 'outside', 'anywhere', 'under', 'enclave', 'underwater'];
@@ -261,7 +272,9 @@ export function readStructure(s: any): PlanStructure {
   const quarter = complex && typeof s?.quarter === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(s.quarter) ? s.quarter : undefined;
   // Its role and whether it is unique (T663): a role of the axis, true only if said true.
   const role = readRole(s?.role);
-  return { concept: String(s?.concept ?? s?.concetto ?? '').trim(), ...(size ? { size } : {}), ...(s?.cellar === true ? { cellar: true } : {}), ...(seed !== undefined ? { seed } : {}), ...(complex ? { complex } : {}), ...(quarter ? { quarter } : {}), ...(role ? { role } : {}), ...(s?.unique === true ? { unique: true } : {}) };
+  // The model of a precinct's lot (T742): a simple id of the library.
+  const model = typeof s?.model === 'string' && /^[a-z0-9][a-z0-9-]{0,40}$/.test(s.model) ? s.model : undefined;
+  return { concept: String(s?.concept ?? s?.concetto ?? '').trim(), ...(size ? { size } : {}), ...(s?.cellar === true ? { cellar: true } : {}), ...(seed !== undefined ? { seed } : {}), ...(complex ? { complex } : {}), ...(quarter ? { quarter } : {}), ...(role ? { role } : {}), ...(s?.unique === true ? { unique: true } : {}), ...(model ? { model } : {}) };
 }
 
 /** The types of an environment (T310b, `tipi-ambiente`), as the Cartographer's schemas list them. */

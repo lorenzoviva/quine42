@@ -1,0 +1,51 @@
+{
+  "id": "world.precincts",
+  "name": "Gli impianti del seme",
+  "kind": "data",
+  "version": "0.1.0",
+  "origin": "seme",
+  "description": "The seed's precincts (T742, ADR-0402): the large and special buildings of a setting, each a piece of a district with a program of its own on the sheet of its places, an inner seat laid with the primitive of the nets, lots with their roles dressed by the library. The shopping centre of neapolis (its region of the atlas says it) and the hippodrome of aurora (on the free land, as a promise).",
+  "precincts": [
+    {
+      "id": "centro-commerciale",
+      "name": "il centro commerciale",
+      "place": "Il Centro Commerciale",
+      "concept": "un centro commerciale: la galleria coperta coi negozi, la sala dei tavoli e i bagni, e fuori il piazzale della sosta",
+      "setting": "neapolis",
+      "names": ["centro commerciale", "galleria commerciale"],
+      "footprint": [2, 3],
+      "program": "precincts/centro-commerciale.xml",
+      "places": {
+        "M": { "part": "complex", "massing": "galleria" },
+        "Q": { "part": "yard", "tile": "a", "rides": 3 }
+      },
+      "environments": ["galleria-commerciale", "quartiere-condomini", "brick_village", "village"],
+      "tags": ["shop"]
+    },
+    {
+      "id": "ippodromo",
+      "name": "l’ippodromo",
+      "place": "L’Ippodromo",
+      "concept": "un ippodromo: la pista di sabbia ad anello, i cavalli che vi corrono a ore fisse, la tribuna lungo il rettilineo e le scuderie",
+      "setting": "aurora",
+      "names": ["ippodromo", "galoppatoio", "corse dei cavalli"],
+      "footprint": [3, 3],
+      "program": "precincts/ippodromo.xml",
+      "places": {
+        "T": { "part": "yard", "tile": "g" },
+        "I": { "part": "yard", "tile": "g" },
+        "G": { "part": "lot", "model": "impianto-tribuna", "role": "civic", "concept": "la tribuna dell’ippodromo", "tile": "g" },
+        "S": { "part": "lot", "model": "impianto-scuderia", "role": "farm", "concept": "le scuderie dell’ippodromo", "tile": "g" }
+      },
+      "seat": {
+        "letters": "TGSR",
+        "section": [{ "strip": "verge", "width": 1 }, { "strip": "path", "width": 4, "tile": "s" }, { "strip": "verge", "width": 1 }],
+        "radius": 9
+      },
+      "premises": { "ring": true, "length": 54, "lots": 2 },
+      "service": { "module": "npc.cavallo", "count": 4, "speed": 5, "every": 120, "laps": 2 },
+      "environments": ["stables", "fields", "village"],
+      "tags": ["civic"]
+    }
+  ]
+}

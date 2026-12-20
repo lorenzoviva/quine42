@@ -1,0 +1,11 @@
+<!-- The shopping centre of neapolis (T742, ADR-0402): its program on the sheet of a precinct of 2 × 3 places (src/kernel/precinct.ts: P a
+     place, B a border between two of its places, C a corner where four meet, E its edge, X outside). The complex of the gallery takes the block
+     of 2 × 2 places at the north of the footprint (M: its places, the borders and the corner between them); the places left are the yard where
+     one parks (Q), across the border between them. -->
+<sequence values="APBCEXMQ" symmetry="()">
+  <!-- the shopping centre: the block of two by two places along the north edge -->
+  <one in="EEE/PBP/BCB/PBP" out="***/MMM/MMM/MMM"/>
+  <!-- the yard: the places left, and the borders between two of them -->
+  <all in="P" out="Q"/>
+  <all in="QBQ" out="*Q*" symmetry="(xy)"/>
+</sequence>

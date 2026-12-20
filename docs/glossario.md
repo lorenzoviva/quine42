@@ -1331,6 +1331,26 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/district.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «cella» da sola (è di un foglio, di un automa, di un corridoio), «isolato» (è il ruolo di un luogo), «superblocco»
 
+### Impianto
+- **Inglese**: `precinct`, `PrecinctSpec`, `PrecinctVoice`, `readPrecincts`, `precinctErrors`, `provePrecinct`, `PrecinctBound`, `bindPrecincts`, `composePrecinct`, `precinctPlans`, `PlanPrecinct`
+- **Definizione**: un edificio grande o speciale di un mondo (il centro commerciale, l'ippodromo), né un blocco né una rete: una voce della libreria con la sua impronta in luoghi, il suo programma sul foglio dei suoi luoghi, le parti di ogni luogo (un complesso, un lotto coi ruoli, un piazzale, la terra com'è), la sua sede interna, le premesse e il servizio. Si posa come una promessa, nella regione dell'atlante che lo dice o sulla terra libera, e tutti i suoi luoghi si compongono insieme, ognuno col segno che lo posa di nuovo (T742, ADR-0402).
+- **Dove vive**: `src/kernel/precinct.ts`, `src/kernel/kernel.ts`, `universe/modules/world.precincts/`
+- **Da non usare**: «complesso» (è un pezzo di un impianto, non l'impianto), «distretto» (è lo strato), «blocco», «struttura» per l'impianto
+- **Fermo**: `precincts` nel manifest, `world/precincts.json`, `precinct` nel piano.
+
+### Sede interna di un impianto
+- **Inglese**: `PrecinctSeatSpec`, `seatArms`, `seatLines`, `seatField`, `ringPath`, `markField`, `sectionRings`, `FieldStrand` (col suo `tile`)
+- **Definizione**: la sede che un impianto ha dentro di sé (la pista di un ippodromo): passa per il mezzo dei luoghi che il suo programma le dà e attraversa i confini fra loro, gira su un arco dove gira, piana alla quota dell'impianto, con la sezione di fasce della voce; si posa coi corsi del campo delle reti, sotto le sedi dei confini del luogo (T742).
+- **Dove vive**: `src/kernel/precinct.ts`, `src/kernel/netseat.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «sede» da sola (è delle reti, sui confini), «percorso», «strada» per la pista
+- **Fermo**: `precinct.strands` e `precinct.fronts` nel piano, le reti `precinct.<id>.<anello>` di un luogo.
+
+### Servizio di un impianto
+- **Inglese**: `PrecinctService`, `serviceTick`, `servicePoints`, `precinctPath`, il componente `service`
+- **Definizione**: ciò che corre sulla sede interna di un impianto a ore fisse (i cavalli di un ippodromo): dove sta ognuno è una funzione del tempo del mondo, una corsa di tanti giri ogni tanti secondi e poi fermi alla partenza; cose del luogo che il kernel mette e toglie, che nessuno monta (T742).
+- **Dove vive**: `src/kernel/precinct.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «linea» (è una tratta delle reti), «corsa» per il servizio intero (la corsa è una delle sue)
+
 ### Bordo aperto di un complesso
 - **Inglese**: `openMask`, `openRing`, `turnMask`, `OPEN_MARK`, `complexMarks`, `lotOpenBySeats`, `lotLevelBySeats`
 - **Definizione**: i lati e gli angoli del lotto di un complesso che danno su una sede: lì i vani del suo anello non si disegnano, perché c'è il marciapiede della sede, e il lotto sta alla quota delle sedi su cui dà. Il segno del blocco li tiene (`open`, `level`) e l'id della forma li dice, girati come guarda.

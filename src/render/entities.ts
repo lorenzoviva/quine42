@@ -277,7 +277,8 @@ export class Entities {
     const k = this.k;
     const gl = k.ecs.get(id, 'glyph') ?? { color: '#aaa' };
     const p = k.ecs.get(id, 'pos');
-    const figure = k.ecs.has(id, 'mind') || k.ecs.has(id, 'wander') || k.ecs.has(id, 'identity');
+    // A runner of a precinct's service (T742: the horses of a hippodrome) is a figure too: its legs move as it runs.
+    const figure = k.ecs.has(id, 'mind') || k.ecs.has(id, 'wander') || k.ecs.has(id, 'identity') || k.ecs.has(id, 'service');
     const item = k.ecs.has(id, 'pickup');
     const fc: FormComp | undefined = k.ecs.get(id, 'form');
     const f = fc && k.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);

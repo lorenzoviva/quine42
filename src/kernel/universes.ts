@@ -265,6 +265,28 @@ function mergePlans(m: Record<string, unknown>, s: Record<string, unknown>): boo
     t.plan = said.get(t.id);
     changed = true;
   }
+  // The massings of the precincts (T742, ADR-0402): a massing of the seed the universe lacks that no ordinary draw takes (its weight 0: a
+  // precinct names it, `massingFor` never draws it), with the typologies of the seed that dress it alone (`typology`, or `massings` naming
+  // only such massings): so a universe of before weaves the shopping centre of its region, and no place it composes draws otherwise. Never
+  // replacing what it has; a massing of weight above 0 never comes this way (the universe's draws stay its own).
+  if (isList(m.massings) && isList(s.massings)) {
+    const names = new Set(m.massings.map((x) => x.name));
+    const more = s.massings.filter((x) => !names.has(x.name) && x.weight === 0);
+    if (more.length) {
+      const ids = new Set(m.typologies.map((t) => t.id));
+      const fresh = new Set(more.map((x) => x.name));
+      const own = new Set(more.map((x) => x.typology).filter((t): t is string => typeof t === 'string'));
+      const dresses = (t: Record<string, unknown>) => own.has(t.id as string) || (Array.isArray(t.massings) && t.massings.length > 0 && t.massings.every((n) => fresh.has(n as string)));
+      const typologies = s.typologies.filter((t) => !ids.has(t.id) && dresses(t));
+      // A massing whose typology the universe has not and the seed brings not stays out: it would weave nothing it names.
+      const held = more.filter((x) => typeof x.typology !== 'string' || ids.has(x.typology) || typologies.some((t) => t.id === x.typology));
+      if (held.length) {
+        m.massings = [...m.massings, ...held];
+        m.typologies = [...m.typologies, ...typologies];
+        changed = true;
+      }
+    }
+  }
   return changed;
 }
 

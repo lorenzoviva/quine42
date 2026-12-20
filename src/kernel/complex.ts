@@ -113,6 +113,12 @@ export interface MassingSpec {
    * module's set of the underground (`under`). Absent, nothing under the ground.
    */
   under?: string;
+  /**
+   * The typology every building of it wears (T742, the precincts: neapolis's shopping centre), an id of the module's `typologies`, whatever
+   * index the choice of its program holds (`#100 + 4k + h`: k moves where a universe's list of typologies is not the seed's); no quarter
+   * draws another. Only the seed's modules say it, as `landmark`.
+   */
+  typology?: string;
 }
 
 /** The bodies of the void a massing may be for (T597): the station. */
@@ -472,6 +478,7 @@ export function massingsErrors(raw: unknown): string[] {
       else if (m.under === m.program) out.push(`${at}: under è un programma suo, non quello della massa`);
       if (m.body !== undefined) out.push(`${at}: una stazione del vuoto non ha sottosuolo`);
     }
+    if (m.typology !== undefined && (typeof m.typology !== 'string' || !NAME_RE.test(m.typology))) out.push(`${at}: typology, l'id della tipologia che vestono tutti i suoi edifici`);
   }
   return out;
 }
@@ -648,6 +655,9 @@ export function complexErrors(m: { bricks?: unknown; massings?: unknown; typolog
   if (Array.isArray(m.typologies) && Array.isArray(m.massings)) {
     const known = new Set(m.massings.flatMap((x) => (isObj(x) && typeof x.name === 'string' ? [x.name] : [])));
     for (const t of m.typologies) if (isObj(t) && Array.isArray(t.massings) && t.massings.some((x) => typeof x === 'string' && !known.has(x))) out.push(`tipologia ${String(t.id)}: massings che il modulo non ha`);
+    // The typology a massing's buildings all wear (T742) is the module's.
+    const ids = new Set(m.typologies.flatMap((t) => (isObj(t) && typeof t.id === 'string' ? [t.id] : [])));
+    for (const x of m.massings) if (isObj(x) && typeof x.typology === 'string' && !ids.has(x.typology)) out.push(`massa ${String(x.name)}: typology ${x.typology}, una tipologia che il modulo non ha`);
   }
   if (m.premises !== undefined) {
     if (m.massings === undefined) out.push('premises sta accanto a massings: le premesse delle masse del modulo');
@@ -1053,6 +1063,8 @@ export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed
   const bySymbol = new Map<string, ComplexBuilding>();
   let buildings: ComplexBuilding[] = [];
   const drew = new Map<ComplexBuilding, { k: number; h: number }>();
+  // T742: a massing that says its typology (a precinct's) dresses every building with it by id, whatever k its choice holds.
+  const own = m.typology !== undefined ? mod.typologies.find((t) => t.id === m.typology) : undefined;
   const topOf = (x: number, y: number) => {
     let top = 0;
     for (let z = 0; z < Z; z++) if (builtRole(letterAt(x, y, z))) top = z;
@@ -1064,10 +1076,10 @@ export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed
       const name = symbolName(ch);
       const n = name.startsWith('#') ? Number(name.slice(1)) - FIRST_BUILDING_SYMBOL : -1;
       const k = n >= 0 ? Math.floor(n / 4) : -1;
-      if (k < 0 || k >= mod.typologies.length) continue;
+      if (k < 0 || (!own && k >= mod.typologies.length)) continue;
       let b = bySymbol.get(ch);
       if (!b) {
-        b = { index: buildings.length, typology: mod.typologies[k], columns: [], storeys: 0, box: { x0: x, y0: y, x1: x, y1: y } };
+        b = { index: buildings.length, typology: own ?? mod.typologies[k], columns: [], storeys: 0, box: { x0: x, y0: y, x1: x, y1: y } };
         bySymbol.set(ch, b);
         buildings.push(b);
         drew.set(b, { k, h: n % 4 });
@@ -1083,8 +1095,11 @@ export function runMassing(mod: ComplexModule, m: MassingSpec, xml: string, seed
     for (let z = 0; z < Z; z++) if (STOREY_LETTERS.has(letterAt(x, y, z))) n++;
     return n;
   };
-  if (quarter) ({ buildings, bmap } = quarterBuildings(mod, m, xml, quarter, buildings, drew, X, Y, seed, storeysAt));
-  else refitStoreys(mod, m, xml, buildings, drew, seed, storeysAt);
+  // The massing's own typology (T742) is kept: neither the quarter nor the storeys draw another.
+  if (!own) {
+    if (quarter) ({ buildings, bmap } = quarterBuildings(mod, m, xml, quarter, buildings, drew, X, Y, seed, storeysAt));
+    else refitStoreys(mod, m, xml, buildings, drew, seed, storeysAt);
+  }
   if (small.annexes.length) ({ buildings, bmap } = withAnnexes(buildings, small.annexes, X, Y));
   const map = bmap;
   const massing: ComplexMassing = { X, Y, Z, letter: letterAt, building: (x, y) => (x < 0 || y < 0 || x >= X || y >= Y ? -1 : map[x + y * X]) };

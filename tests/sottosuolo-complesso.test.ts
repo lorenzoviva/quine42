@@ -50,7 +50,7 @@ function surface(massing: string, seed: number): { m: ComplexMassing; f: Fabric 
 
 describe('il formato: il programma del sottosuolo di una massa (T612)', () => {
   it('le masse di neapolis hanno il loro, scritto dai costruttori; la stazione del vuoto no', () => {
-    expect(Object.fromEntries(mod.massings.map((m) => [m.name, m.under ?? null]))).toEqual({ lot: 'massings/under-lot.xml', villa: 'massings/under-lot.xml', tower: 'massings/under-lot.xml', block: 'massings/under-block.xml', station: null });
+    expect(Object.fromEntries(mod.massings.map((m) => [m.name, m.under ?? null]))).toEqual({ lot: 'massings/under-lot.xml', villa: 'massings/under-lot.xml', tower: 'massings/under-lot.xml', block: 'massings/under-block.xml', station: null, galleria: null });
     expect(mod.under?.layer).toBe('under');
     const seed = seedFiles();
     expect(files[`${mod.dir}massings/under-block.xml`]).toBe(seed[`${mod.dir}massings/under-block.xml`]);

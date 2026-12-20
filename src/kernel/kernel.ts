@@ -32,6 +32,7 @@ import { NO_WORK, deckTooLow, hasWork, pinnedLevels, workFloor, type PlaceWorks 
 import { bankSeatSpots, DEFAULT_SPOTS, MAX_PLAN_SPOTS, readPlanSpots, seatSpots, SPOT_NOTHING, SPOT_PROP_R, SPOT_RADIUS, SPOT_SALTS, spotPoint, spotWhat, type PlanSpot, type SeatSpot, type SpotComp } from './netspots';
 import { pickWeighted, PROP_CLASS, propModelId } from './complexprops';
 import { NETS_MARK, SignedNets, adopt, bankKey, bankText, readBankText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
+import { FACING_TURN, NO_SIGN, PRECINCT_MARK, PRECINCT_NET, PRECINCT_SALTS, PRECINCTS_FILE, SERVICE_TINTS, sectionRings, footprintsIn, frontText, inBound, innerCleared, lotCells, lotOf, markField, pathLength, pointAt, precinctPlaces, readBound, readPlanPrecinct, readPrecincts, regionSays, ringPath, runPrecinct, seatField, servicePoints, strandText, writeBound, type PlanPrecinct, type PrecinctBound, type PrecinctRead, type PrecinctVoice } from './precinct';
 import { DISTRICT_SALTS, DISTRICT_SHARES, blockCell, blockDrawn, drawnRole, gridOf, readGrid, type PlaceRole } from './district';
 import { HydroSheets } from './hydroworld';
 import { courseRelief, DEEP_WATER, DELTA, DRY, isWater, LAKE, LAND, leveeOf, NO_LEVEL, placeCourse, RIVER, SPRING, type PlaceCourse } from './course';
@@ -154,7 +155,7 @@ import { outList, overPiece, PIECE_SEED, PIECE_STORE, pieceFrame, pieceKeys, pie
 import { DOOR_ACTION, DOOR_REACH, DOOR_STOREY, DOOR_TICKS, DOOR_USE, DoorKeeper, doorGround, doorOpen, doorPeriod, doorRuleOpen, doorWords, freshFlips, HOURLY_DOORS, isDayPeriod, leafRect, leafSweep, MODEL_DOOR, readFlips, withDoor, type DoorBox, type DoorFrame, type DoorPerson, type DoorSpot, type DoorWorld } from './doors';
 import { bandOfPlace, bandOfTile, destinations, natureOfBand, environmentBand, onBand, PAD_BOX, padTiles, planetCalled, planetDock, planetLocal, planetPlace, planetSeed, TRAVEL_JUMP, TRAVEL_SECONDS, TRAVEL_WORDS, type Transit } from './planets';
 import { MAX_WRECK_SLOTS, MAX_WRECKS, readWrecks, WRECK, WRECK_SHOWS, wreckHeight, wreckOrigin, type WreckComp, type WreckRecord } from './wreck';
-import { COUNCIL_ORIGINS, repairVehicleClaims, spotTiles, vehicleClassFor, vehicleSpot, vehicleWears, worldMedia, type SpotGround, type VehicleSpot } from './vehicleclaim';
+import { COUNCIL_ORIGINS, PLACE_RIDES, repairVehicleClaims, spotTiles, vehicleClassFor, vehicleSpot, vehicleWears, worldMedia, type SpotGround, type VehicleSpot } from './vehicleclaim';
 import { isRoad, readStreet, sidewalkOf, STREET_WIDTH } from './streets';
 import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, HULL, hullAfter, hullPace, helmOrders, hullPoints, LEAVE_REACH, MAX_PARKED, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, readVehicles, saneVehicle, toWorld, turnBetween, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
 import { askedOffset, CARRY_LIFT, CARRY_STEP, CARRY_WORDS, carriedAt, carrierChain, headingOfFacing, heightUnder, HOLD_REACH, leaveWords, MAX_CARRIED, MAX_CHAIN, MAX_LEAP, offsetOf, saneCarrier, type Carrier, type CarrierPose, type CarrierView } from './carrier';
@@ -3203,17 +3204,21 @@ export class Kernel {
    * (`SignedNets`), never from the graph, so a place laid again is the place that was seen. `sign`, the texts of a plan not made yet (a
    * place being composed). Undefined where the plan has no mark, or nothing of a seat lies on the place.
    */
-  private seatOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: Pick<ChunkPlan, 'nets'>): SeatGround | undefined {
+  private seatOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: Pick<ChunkPlan, 'nets' | 'precinct'>): SeatGround | undefined {
     const mark = plan.nets;
-    if (!mark || this.bandOf(ch.cx) !== 0) return undefined;
-    const hit = this.seats.get(mark);
-    if (hit && hit.draft === ch.draft && hit.palette === this.palette) return hit.ground;
-    const read = readPlanNets(mark);
     const S = this.config.chunkSize;
+    // The inner seat of a precinct (T742, ADR-0402): its courses, laid as the courses of the field under the seats of the place's borders.
+    const field = plan.precinct ? markField(readPlanPrecinct(plan.precinct, S) ?? { v: 0, id: '', at: [0, 0], part: '' }, S) : undefined;
+    const key: object | undefined = mark ?? (field ? plan.precinct : undefined);
+    if (!key || this.bandOf(ch.cx) !== 0) return undefined;
+    const hit = this.seats.get(key);
+    if (hit && hit.draft === ch.draft && hit.palette === this.palette) return hit.ground;
+    const read = mark ? readPlanNets(mark) : undefined;
+    const sign = read ?? (field ? NO_SIGN : undefined);
     const banks = read ? this.banksOf(ch, read) : [];
     // The ground before any seat (T734): where it does not cover a bore, or reaches a deck, the seat lies on it.
     const relief = (i: number) => Math.max(this.seaLevel, this.relief.level(ch.cx * S + (i % S), ch.cy * S + Math.floor(i / S)));
-    const ground = read ? seatGround(placeSeat(new SignedNets(S, ch.cx, ch.cy, read), ch.cx, ch.cy, [], banks.map((b) => b.part)), ch.draft, this.palette, this.seatCodes(), relief) : undefined;
+    const ground = sign ? seatGround(placeSeat(new SignedNets(S, ch.cx, ch.cy, sign), ch.cx, ch.cy, field ? [field] : [], banks.map((b) => b.part)), ch.draft, this.palette, this.seatCodes(), relief) : undefined;
     if (ground && banks.length) {
       // The spots of the bank (T707): where a mill, a washhouse, a jetty stand, on the tiles of the bank the seat kept.
       const course = this.courseOf(ch.cx, ch.cy)!;
@@ -3226,7 +3231,7 @@ export class Kernel {
       });
       if (spots.length) ground.spots = spots;
     }
-    this.seats.set(mark, { draft: ch.draft, palette: this.palette, ground });
+    this.seats.set(key, { draft: ch.draft, palette: this.palette, ground });
     return ground;
   }
   private seats = new WeakMap<object, { draft: string; palette: Kernel['palette']; ground: SeatGround | undefined }>();
@@ -3235,6 +3240,8 @@ export class Kernel {
 
   /** The rules of the spots of a net of this world: its kind's, or the kernel's (`DEFAULT_SPOTS`) where it says none or is not known any more. */
   private spotRules(net: string): readonly SpotRule[] {
+    // The inner seat of a precinct (T742): a track, nothing of a street stands on it.
+    if (net.startsWith(PRECINCT_NET)) return [];
     const kind = this.netKinds().find((k) => k.id === net);
     return kind?.spots.length ? kind.spots : DEFAULT_SPOTS;
   }
@@ -4648,6 +4655,8 @@ export class Kernel {
    * sea, the void), else the place composed from the library (T668, ADR-0352: one way only, never a call).
    */
   private async develop(ch: Chunk): Promise<void> {
+    // The precincts of the world laid on its map (T742), once a session, before the first place of it is laid: so who arrives knows where they are.
+    if (!this.mirror && this.precinctVoices().length) await this.preparePrecincts();
     const rec = await this.chunkStore.load(this.recordKey(ch));
     if (!this.alive(ch)) return;
     // A plan whose environment is gone belongs to another world (a Genesis under the same title, ADR-0134): planned again.
@@ -4713,6 +4722,11 @@ export class Kernel {
     }
     // A block of the district (T730, ADR-0396): a cell of two by two places the seed drew is planned whole, from its first place, whoever
     // of its places is asked first: never by who plans first.
+    // A precinct (T742, ADR-0402): all its places composed together by its program, from whichever is asked first; before the district.
+    if (!block) {
+      const precinct = await this.precinctOf(ch);
+      if (precinct) return this.composePrecinct(ch, precinct);
+    }
     if (!block) {
       const cell = await this.districtBlock(ch);
       if (cell) return this.composeBlock(ch, cell);
@@ -6199,6 +6213,8 @@ export class Kernel {
     for (const [cx, cy] of blockPlaces(b)) {
       if (cx === 0 && cy === 0) return false;
       if (this.blockOfPlace(cx, cy)) return false;
+      // A precinct's place is its precinct's (T742).
+      if (this.precinctAt(cx, cy)) return false;
       const key = this.chunkKey(cx, cy);
       const there = this.chunks.get(key);
       if (key !== ch.key) {
@@ -6397,7 +6413,7 @@ export class Kernel {
       const region = regionAt(atlas, bx, by)?.id;
       for (const [px, py] of places) {
         if ((px === 0 && py === 0) || !this.complexFar({ cx: px, cy: py }) || this.masterRegionOf({ cx: px, cy: py }) || regionAt(atlas, px, py)?.id !== region) return undefined;
-        if (this.districtAt(px, py) === 'none' || this.netsBefore?.has(this.chunkKey(px, py)) || this.structurePromiseAt(px, py) || this.blockOfPlace(px, py)) return undefined;
+        if (this.districtAt(px, py) === 'none' || this.netsBefore?.has(this.chunkKey(px, py)) || this.structurePromiseAt(px, py) || this.blockOfPlace(px, py) || this.precinctAt(px, py)) return undefined;
       }
       const quarter = this.quarterFor({ cx: bx, cy: by });
       if (!quarter && this.quarterBand(bx) !== undefined) return undefined;
@@ -6525,6 +6541,441 @@ export class Kernel {
       this.applyPlan(ch, plans.get(ch.key)!);
       if (own) this.keepPromise(plan);
     }
+  }
+
+  // --- The precincts (T742, C20 of the chain of the scales; ADR-0402; precinct.ts) -----------------------------------------------------
+
+  /**
+   * The precincts of this world (T742): the voices of the library for the setting its universe says (`universe.json → setting`, written by
+   * the Genesis for a theme with a set; never guessed from the theme: the seed's world, and every world of before that says none, lays
+   * none), read once for every set of files. A voice of no setting is every such world's.
+   */
+  precinctVoices(): PrecinctVoice[] {
+    const setting = this.config.setting;
+    if (!setting) return [];
+    if (this.precinctsRead?.files !== this.files || this.precinctsRead.setting !== setting) this.precinctsRead = { files: this.files, setting, voices: readPrecincts(this.files).filter((v) => !v.setting || v.setting === setting) };
+    return this.precinctsRead.voices;
+  }
+  private precinctsRead?: { files: FileMap; setting: string | undefined; voices: PrecinctVoice[] };
+
+  /** The precincts bound in this world (`world/precincts.json`, written only by the kernel), read once for every text of it. */
+  precinctsBound(): PrecinctBound[] {
+    const text = this.files[PRECINCTS_FILE];
+    if (!this.boundRead || this.boundRead.text !== text) this.boundRead = { text, list: readBound(this.files) };
+    return this.boundRead.list;
+  }
+  private boundRead?: { text: string | undefined; list: PrecinctBound[] };
+
+  /** The precinct a place of the home band is one of (T742), with its voice; none where its voice is gone (its places composed keep their plans). */
+  precinctAt(cx: number, cy: number): { bound: PrecinctBound; voice: PrecinctVoice } | undefined {
+    if (this.bandOf(cx) !== 0) return undefined;
+    const bound = this.precinctsBound().find((b) => inBound(b, cx, cy));
+    const voice = bound && this.precinctVoices().find((v) => v.id === bound.id);
+    return bound && voice ? { bound, voice } : undefined;
+  }
+
+  /** The precinct a place being planned is one of, once the precincts are bound (`bindPrecincts`); none where it was not laid in this session. */
+  private async precinctOf(ch: Pick<Chunk, 'cx' | 'cy'>): Promise<{ bound: PrecinctBound; voice: PrecinctVoice } | undefined> {
+    if (this.mirror) return undefined;
+    await this.preparePrecincts();
+    const at = this.precinctAt(ch.cx, ch.cy);
+    return at && !this.precinctRefused.has(at.bound.id) ? at : undefined;
+  }
+
+  /** The precincts bound once a session, before the first place is composed with them (`bindPrecincts`). */
+  async preparePrecincts(): Promise<void> {
+    this.precinctsBinding ??= this.bindPrecincts().catch((e) => this.log('kernel', `impianti: ${(e as Error).message}`));
+    await this.precinctsBinding;
+  }
+  private precinctsBinding?: Promise<void>;
+  /** The precincts not laid in this session (their program did not hold, a place of theirs was written already): their places are composed as any. */
+  private precinctRefused = new Set<string>();
+  /** The precincts being composed, by id: a place of one asked meanwhile waits for it. */
+  private precinctsComposing = new Map<string, Promise<void>>();
+
+  /** How far the relief may rise over the footprint of a precinct, in levels (T742): its seat and its lots lie flat (the premise «in piano»). */
+  static PRECINCT_RISE = 12;
+
+  /**
+   * Whether the places of a footprint are land a precinct stands on (T742, rule 10): on the home band, never the start, a quarter of water or
+   * rock at most over all of it (the sea, a cliff, a mountain; a lot is ground over its water, a yard is paved round it), no void, and the
+   * relief over all of it within `PRECINCT_RISE` levels (it lies flat).
+   */
+  private precinctLand(x: number, y: number, w: number, h: number): boolean {
+    const S = this.config.chunkSize;
+    let bad = 0, all = 0;
+    for (let j = 0; j < h; j++)
+      for (let i = 0; i < w; i++) {
+        const cx = x + i, cy = y + j;
+        if (this.bandOf(cx) !== 0 || (cx === 0 && cy === 0)) return false;
+        const draft = this.genDraft(cx, cy);
+        for (const c of draft) {
+          const t = this.palette[c];
+          if (isVoid(t)) return false;
+          if (t?.layer === 'liquid' || t?.layer === 'rock') bad++;
+        }
+        all += draft.length;
+      }
+    if (bad * 4 > all) return false;
+    let lo = Infinity, hi = -Infinity;
+    for (let r = y * S; r < (y + h) * S; r += 3)
+      for (let c = x * S; c < (x + w) * S; c += 3) {
+        const lv = Math.max(this.seaLevel, this.relief.level(c, r));
+        lo = Math.min(lo, lv);
+        hi = Math.max(hi, lv);
+      }
+    return hi - lo <= Kernel.PRECINCT_RISE;
+  }
+
+  /**
+   * Whether the seat of a precinct laid from `(x, y)` stays on dry land (T742): its centre line and its edges over no water nor rock of the
+   * draft (a pond the track crossed would be a bridge in the sand, a crag a cut). A voice without a ring is dry.
+   */
+  private precinctDry(v: PrecinctVoice, x: number, y: number): boolean {
+    if (!v.seat || !v.section) return true;
+    const read = runPrecinct(v, this.config.seed, [x, y], (m) => this.massingSide(m));
+    if ('why' in read) return false;
+    const S = this.config.chunkSize;
+    const path = ringPath(read, v, S, [x, y]);
+    const half = v.section.reduce((n, st) => n + st.width, 0) / 2 - 0.5;
+    const drafts = new Map<string, string>();
+    const wet = (wx: number, wy: number): boolean => {
+      const cx = Math.floor(wx / S), cy = Math.floor(wy / S);
+      const key = `${cx},${cy}`;
+      let d = drafts.get(key);
+      if (d === undefined) drafts.set(key, (d = this.genDraft(cx, cy)));
+      const t = this.palette[d[(Math.floor(wy) - cy * S) * S + (Math.floor(wx) - cx * S)]];
+      return t?.layer === 'liquid' || t?.layer === 'rock' || isVoid(t);
+    };
+    const L = pathLength(path);
+    for (let s = 0; s < L; s += 1) {
+      const p = pointAt(path, s);
+      const nx = -Math.sin(p.heading), ny = Math.cos(p.heading);
+      for (const o of [-half, 0, half]) if (wet(p.x + nx * o, p.y + ny * o)) return false;
+    }
+    return true;
+  }
+
+  /** The environment the places of a precinct are of (T742): its region's where the world has it, else the first of its voice's, else a settlement's, else the first. */
+  private precinctEnvironment(v: PrecinctVoice, region?: Region): string {
+    const has = (id: string | undefined): id is string => !!id && !!this.content.layouts[id];
+    if (region && has(region.environment)) return region.environment;
+    const said = (v.environments ?? []).find(has);
+    if (said) return said;
+    const ids = Object.keys(this.content.layouts).sort();
+    return ids.find((id) => settles(this.content.layouts[id])) ?? ids[0] ?? 'village';
+  }
+
+  /**
+   * The precincts laid on the map (T742, ADR-0402; as the promises of ADR-0351), once a session, before the first place is composed: every
+   * voice of the world's setting not bound yet goes into a region of the atlas that says it (`regionSays`: nobody's, its footprint about the
+   * region's centre never seen — no place of it planned nor loaded — and on land), else onto the free land beyond the explored (`freeLand`,
+   * on land), with a region of its own reserved on the atlas. Written in `world/precincts.json` (and the atlas), committed by the kernel.
+   * Not on a mirror, in a universe read only or of another world, nor where the places with a plan cannot be listed (made again at the next
+   * opening).
+   */
+  private async bindPrecincts(): Promise<void> {
+    if (this.mirror || this.readOnly() !== undefined || this.foreignUniverse()) return;
+    const bound = this.precinctsBound();
+    const fresh = this.precinctVoices().filter((v) => !bound.some((b) => b.id === v.id));
+    if (!fresh.length) return;
+    const stored = await this.storedPlaces();
+    if (!stored) return;
+    const explored = new Set(stored);
+    for (const ch of this.chunks.values()) if (ch.stage === 'planned' || ch.developing) explored.add(ch.key);
+    const atlas = readAtlas(this.files);
+    const list = [...bound];
+    const said: string[] = [];
+    let mapped = false;
+    for (const v of fresh) {
+      const [w, h] = v.footprint;
+      const free = (x: number, y: number): boolean => {
+        for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (explored.has(`${x + i},${y + j}`) || list.some((b) => inBound(b, x + i, y + j)) || this.masterRegionOf({ cx: x + i, cy: y + j })) return false;
+        return this.precinctLand(x, y, w, h) && this.precinctDry(v, x, y);
+      };
+      let at: [number, number] | undefined;
+      let region: Region | undefined;
+      for (const r of atlas.regions) {
+        if (r.master || r.island || !regionSays(r, v)) continue;
+        const o = footprintsIn(r, v).find(([fx, fy]) => free(fx, fy));
+        if (o) {
+          at = o;
+          region = r;
+          break;
+        }
+      }
+      if (!at) {
+        const radius = Math.ceil((Math.max(w, h) - 1) / 2);
+        const corner = (c: number, n: number) => c - Math.floor((n - 1) / 2);
+        const center = freeLand({ atlas, from: [0, 0], seed: this.config.seed, name: v.id, radius, explored, land: (cx: number, cy: number) => free(corner(cx, w), corner(cy, h)) });
+        if (!center) {
+          this.log('kernel', `impianti: «${v.name}» non trova terra libera, aspetta`);
+          continue;
+        }
+        at = [corner(center[0], w), corner(center[1], h)];
+        region = { id: `precinct-${v.id}`, name: v.place, description: v.concept.slice(0, 300), environment: this.precinctEnvironment(v), center, radius };
+        atlas.regions.push(region);
+        mapped = true;
+      }
+      list.push({ id: v.id, x: at[0], y: at[1], w, h, region: region!.id });
+      said.push(`«${v.name}» su ${at[0]},${at[1]} (${w} × ${h} luoghi, «${region!.name}»)`);
+    }
+    if (list.length === bound.length) return;
+    const text = writeBound(list);
+    this.repo.write(PRECINCTS_FILE, text);
+    const more: FileMap = { [PRECINCTS_FILE]: text };
+    if (mapped) {
+      const atlasText = writeAtlas(atlas);
+      this.repo.write(ATLAS_FILE, atlasText);
+      more[ATLAS_FILE] = atlasText;
+    }
+    this.files = { ...this.files, ...more };
+    this.repo.commit(`impianti: ${said.join('; ')}`, 'kernel');
+    for (const line of said) this.log('kernel', `impianti: ${line}`);
+  }
+
+  /** The side in places of a massing of the world's module of complexes (1 the lot of a place, 2 a block), or none. */
+  private massingSide(name: string): number | undefined {
+    const m = this.complexModule()?.massings.find((x) => x.name === name);
+    return m ? complexShapeFor(groundTiles(m.ground), m.ground, this.config.chunkSize)?.side : undefined;
+  }
+
+  /** The program of a precinct read on its sheet (T742): pure, from the world's seed and its place. */
+  precinctRead(at: { bound: PrecinctBound; voice: PrecinctVoice }): PrecinctRead | { why: string } {
+    return runPrecinct(at.voice, this.config.seed, [at.bound.x, at.bound.y], (m) => this.massingSide(m));
+  }
+
+  /** The level the seat and the lots of a precinct lie flat at (T742): the median of the relief over its footprint, never under the sea. */
+  private precinctLevel(b: Pick<PrecinctBound, 'x' | 'y' | 'w' | 'h'>): number {
+    const S = this.config.chunkSize;
+    const levels: number[] = [];
+    for (let r = b.y * S; r < (b.y + b.h) * S; r += 2) for (let c = b.x * S; c < (b.x + b.w) * S; c += 2) levels.push(Math.max(this.seaLevel, this.relief.level(c, r)));
+    levels.sort((a, z) => a - z);
+    return levels.length ? levels[levels.length >> 1] : this.seaLevel;
+  }
+
+  /** The code a yard of a precinct is paved with (T742): the one its voice says where it is ground one walks outdoors, else the world's road. */
+  private yardCode(tile: string | undefined): string {
+    const t = tile ? this.palette[tile] : undefined;
+    return tile && t && t.solid === false && !t.indoor && t.layer !== 'door' && t.layer !== 'wall' && t.layer !== 'liquid' ? tile : this.seatCodes().road;
+  }
+
+  /** The lot of a place of a precinct (T742), flat at the precinct's level: what `chunkLevels`, the network and the thin clients read as the place's lot. */
+  private precinctLotBox(ch: Pick<Chunk, 'cx' | 'cy'>, plan: ChunkPlan): LotBox | undefined {
+    if (!plan.structures?.length) return undefined;
+    const S = this.config.chunkSize;
+    const mark = readPlanPrecinct(plan.precinct, S);
+    if (!mark?.lot) return undefined;
+    const [x0, y0, x1, y1] = mark.lot;
+    return { x0, y0, x1, y1, level: mark.level ?? this.precinctLevel({ x: ch.cx, y: ch.cy, w: 1, h: 1 }) };
+  }
+
+  /** A precinct composed from one of its places (T742): one at a time a precinct; a place of it asked meanwhile finds its plan written. */
+  private async composePrecinct(ch: Chunk, at: { bound: PrecinctBound; voice: PrecinctVoice }): Promise<void> {
+    const key = at.bound.id;
+    const running = this.precinctsComposing.get(key);
+    if (running) {
+      await running.catch(() => undefined);
+      return this.alive(ch) && ch.stage === 'draft' ? this.develop(ch) : undefined;
+    }
+    const work = this.composePrecinctNow(ch, at);
+    this.precinctsComposing.set(key, work);
+    try {
+      await work;
+    } finally {
+      this.precinctsComposing.delete(key);
+    }
+  }
+
+  /**
+   * The plans of all the places of a precinct (T742, ADR-0402), written together whichever was asked (`precinctPlans`), saved, the place asked
+   * laid. Where its program does not hold, or a place of it is written already, the precinct is not laid in this session and the place asked
+   * is composed alone.
+   */
+  private async composePrecinctNow(ch: Chunk, at: { bound: PrecinctBound; voice: PrecinctVoice }): Promise<void> {
+    const { bound, voice } = at;
+    const places: Array<[number, number]> = [];
+    for (let j = 0; j < bound.h; j++) for (let i = 0; i < bound.w; i++) places.push([bound.x + i, bound.y + j]);
+    const others = places.filter(([cx, cy]) => cx !== ch.cx || cy !== ch.cy);
+    const saved = await Promise.all(others.map(([cx, cy]) => this.chunkStore.load(this.recordKey({ cx, cy, key: this.chunkKey(cx, cy) } as Chunk)).catch(() => undefined)));
+    const written = saved.some(Boolean) || others.some(([cx, cy]) => this.chunks.get(this.chunkKey(cx, cy))?.stage === 'planned');
+    const plans = written ? undefined : await this.precinctPlans(at);
+    if (!plans) {
+      this.precinctRefused.add(bound.id);
+      this.council.say('kernel', 'info', `«${voice.name}» non si posa in questa sessione (${written ? 'un suo luogo è già scritto' : 'il suo programma non regge'}): i suoi luoghi si compongono come gli altri`, 'cartographer', 'chunk.plan');
+      return this.alive(ch) ? this.compose(ch) : undefined;
+    }
+    for (const plan of plans.values()) {
+      const mark = readBlockMark(plan.block);
+      if (!mark) continue;
+      const block: Block = { ...mark, anchor: this.chunkKey(mark.x, mark.y) };
+      this.blocks.set(blockKey(block), block);
+      const anchor = plans.get(block.anchor);
+      if (anchor) this.blockAnchors.set(blockKey(block), anchor);
+    }
+    await Promise.all(places.map(([cx, cy]) => this.chunkStore.save(this.recordKey({ cx, cy, key: this.chunkKey(cx, cy) } as Chunk), { plan: plans.get(this.chunkKey(cx, cy))! }).catch(() => undefined)));
+    this.council.say('kernel', 'info', `«${voice.name}»: ${bound.w} × ${bound.h} luoghi da ${bound.x},${bound.y}, composti insieme dal suo programma`, 'cartographer', 'chunk.plan');
+    for (const [cx, cy] of places) {
+      const there = this.chunks.get(this.chunkKey(cx, cy));
+      if (there) there.held = false;
+    }
+    if (this.alive(ch)) this.applyPlan(ch, plans.get(ch.key)!);
+  }
+
+  /**
+   * The plans of the places of a precinct (T742, ADR-0402; pure but for the files it reads): its program on its sheet (`runPrecinct`), every
+   * place a part of the voice — the courses of its inner seat flat at the precinct's level (`seatField`), the lot the seat leaves (`lotOf`)
+   * with the model of the library its voice says (else a structure of its role, else nothing: the ghost of its lot), the yard paved, a complex
+   * on the block of its places (its first place has it, as a block of the district) — each signed with the nets of its outer sides (the
+   * borders inside are the precinct's). Undefined where its program does not hold.
+   */
+  async precinctPlans(at: { bound: PrecinctBound; voice: PrecinctVoice }): Promise<Map<string, ChunkPlan> | undefined> {
+    const S = this.config.chunkSize, seed = this.config.seed;
+    const { bound, voice } = at;
+    const read = this.precinctRead(at);
+    if ('why' in read) return undefined;
+    await this.prepareNets();
+    const region = this.atlasNow().regions.find((r) => r.id === bound.region);
+    const layout = this.precinctEnvironment(voice, region);
+    const name = (region?.name ?? voice.place).slice(0, 60);
+    const level = this.precinctLevel(bound);
+    const plans = new Map<string, ChunkPlan>();
+    const keyOf = (i: number, j: number) => this.chunkKey(bound.x + i, bound.y + j);
+    for (const { i, j, letter } of precinctPlaces(read)) {
+      const part = voice.places[letter];
+      const cx = bound.x + i, cy = bound.y + j;
+      const inner = (i > 0 ? 1 : 0) | (i < bound.w - 1 ? 2 : 0) | (j > 0 ? 4 : 0) | (j < bound.h - 1 ? 8 : 0);
+      const mark: PlanPrecinct = { v: PRECINCT_MARK, id: voice.id, at: [bound.x, bound.y], part: letter, ...(inner ? { inner } : {}) };
+      const field = seatField(read, voice, i, j, S, level);
+      if (field) Object.assign(mark, { strands: field.strands.map(strandText), fronts: field.fronts.map(frontText), level });
+      const plan: ChunkPlan = { place: { name, description: voice.concept.slice(0, 300) }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.hydroWorld() ? { hydro: true } : {}), streets: true, cuts: true, metric: true, strataDepth: STRATA_DEPTH };
+      // A yard paved whole, and the rest of a lot's place where its voice says its terrain.
+      if (part.part === 'yard' || (part.part === 'lot' && part.tile)) mark.yard = this.yardCode(part.tile);
+      // The vehicles parked on a yard (the parking of a shopping centre): of the world's that move on its land, each by its weight, a different
+      // one each until every one is there, as a place where people live has them (T678); parked by the kernel as theirs.
+      if (part.part === 'yard' && part.rides) {
+        const draft0 = this.chunks.get(this.chunkKey(cx, cy))?.draft ?? this.genDraft(cx, cy);
+        const pool = this.ridesFor({ cx, cy, draft: draft0 }).filter((r) => r.medium === 'land').sort((a, b) => (a.id < b.id ? -1 : 1)).map((r) => ({ id: r.id, weight: readWeight(this.modules.get(r.id)?.manifest.weight) }));
+        let left = pool;
+        for (let n = 0; n < Math.min(part.rides, PLACE_RIDES) && pool.length; n++) {
+          const ride = pickWeighted(left.length ? left : pool, hash32(seed, cx, cy, PRECINCT_SALTS.rides, n));
+          if (!ride) break;
+          plan.objects.push({ module: ride.id, where: 'outside' });
+          left = left.filter((o) => o !== ride);
+        }
+      }
+      if (part.part === 'lot') {
+        const net = field ? placeSeat(new SignedNets(S, cx, cy, NO_SIGN), cx, cy, [field]).layers.ground?.net : undefined;
+        const held = new Set<number>();
+        if (net) for (let k = 0; k < S * S; k++) if (net[k]) held.add(k);
+        const lot = lotOf(S, held, [Math.sign(i - (bound.w - 1) / 2), Math.sign(j - (bound.h - 1) / 2)]);
+        if (lot) {
+          Object.assign(mark, { lot: [lot.x0, lot.y0, lot.x1, lot.y1], turn: FACING_TURN[lot.facing], level });
+          plan.structures = [{ concept: part.concept ?? voice.name, ...(part.role ? { role: part.role } : {}), ...(part.model ? { model: part.model } : {}) }];
+        }
+      }
+      plan.precinct = mark;
+      const draft = this.chunks.get(this.chunkKey(cx, cy))?.draft ?? this.genDraft(cx, cy);
+      this.withStrata({ cx, cy, key: this.chunkKey(cx, cy), draft, tiles: draft, version: 0, stage: 'draft', lots: [] } as unknown as Chunk, plan);
+      plans.set(keyOf(i, j), plan);
+    }
+    // The complexes: on the block of their places, their first place with the complex of the massing (as a block of the district).
+    const done = new Set<string>();
+    const marks: BlockMark[] = [];
+    for (const { i, j, letter } of precinctPlaces(read)) {
+      const part = voice.places[letter];
+      if (part.part !== 'complex' || done.has(keyOf(i, j))) continue;
+      const m = this.complexModule()?.massings.find((x) => x.name === part.massing);
+      const shape = m ? complexShapeFor(groundTiles(m.ground), m.ground, S) : undefined;
+      if (!m || !shape) continue;
+      const mark = markOf({ x: bound.x + i, y: bound.y + j, ...shape });
+      for (const [px, py] of blockPlaces(mark)) done.add(this.chunkKey(px, py));
+      plans.get(keyOf(i, j))!.structures = [{ concept: m.concept, complex: m.name, seed: complexSeed(seed, bound.x + i, bound.y + j) }];
+      marks.push(mark);
+    }
+    // The nets of its outer sides (T730): the borders and the corners inside are the precinct's.
+    for (const { i, j } of precinctPlaces(read)) {
+      const plan = plans.get(keyOf(i, j))!;
+      await this.signPlan({ cx: bound.x + i, cy: bound.y + j }, plan, plans);
+      if (plan.nets) plan.nets = innerCleared(plan.nets, i, j, bound.w, bound.h);
+    }
+    // The lot of each complex at the level of the seats around it (T730), on every place of its block.
+    for (let mark of marks) {
+      const level = this.lotLevelBySeats(mark, plans);
+      const open = this.lotOpenBySeats(mark, plans);
+      if (level !== undefined || open) mark = markOf({ ...mark, ...(level !== undefined ? { level } : {}), ...(open ? { open } : {}) });
+      for (const [px, py] of blockPlaces(mark)) {
+        const pl = plans.get(this.chunkKey(px, py));
+        if (pl) pl.block = mark;
+      }
+    }
+    return plans;
+  }
+
+  /** The closed path of the seat of a bound precinct in the world's tiles (T742): what its service runs on, read once for every set of files. */
+  precinctPath(bound: PrecinctBound, voice: PrecinctVoice): Array<{ x: number; y: number }> {
+    const key = `${bound.id}|${bound.x},${bound.y}`;
+    const hit = this.pathsRead.get(key);
+    if (hit?.files === this.files) return hit.path;
+    const read = this.precinctRead({ bound, voice });
+    const path = 'why' in read ? [] : ringPath(read, voice, this.config.chunkSize, [bound.x, bound.y]);
+    this.pathsRead.set(key, { files: this.files, path });
+    return path;
+  }
+  private pathsRead = new Map<string, { files: FileMap; path: Array<{ x: number; y: number }> }>();
+
+  /**
+   * What runs on the seats of the precincts (T742, ADR-0402): the runners of a voice's service (the horses of a hippodrome), while a place of
+   * the precinct laid with it is loaded; where each is, and where it looks, a function of the time of the world (`servicePoints`: a race at
+   * fixed hours, then they stand at the start), the same on every machine. Things of the place they run through, put by the kernel and taken
+   * away with it; nobody rides them (a race is not stolen).
+   */
+  private serviceTick(): void {
+    const all = this.precinctsBound();
+    const running = this.ecs.query('service');
+    if (!all.length && !running.length) return;
+    const S = this.config.chunkSize;
+    for (const bound of all) {
+      const voice = this.precinctVoices().find((v) => v.id === bound.id);
+      const svc = voice?.service;
+      const mine = running.filter((e) => this.ecs.get(e, 'service')?.precinct === bound.id);
+      let host: Chunk | undefined;
+      if (voice && svc)
+        for (let j = 0; j < bound.h && !host; j++)
+          for (let i = 0; i < bound.w && !host; i++) {
+            const ch = this.chunks.get(this.chunkKey(bound.x + i, bound.y + j));
+            if (ch?.stage === 'planned' && readPlanPrecinct(ch.plan?.precinct, S)?.id === voice.id) host = ch;
+          }
+      const m = svc ? this.modules.get(svc.module) : undefined;
+      const path = host && voice ? this.precinctPath(bound, voice) : [];
+      if (!host || !m || !svc || path.length < 2) {
+        for (const e of mine) this.ecs.destroy(e);
+        continue;
+      }
+      // They run on the innermost strip of the seat (the sand of a track), each in its lane.
+      const width = voice!.section ? sectionRings(voice!.section).at(-1)?.width : undefined;
+      const pts = servicePoints(path, { count: svc.count, speed: svc.speed, every: svc.every, laps: svc.laps, seed: hash32(this.config.seed, bound.x, bound.y), ...(width ? { width } : {}) }, this.time);
+      pts.forEach((pt, k) => {
+        let e = mine.find((x) => this.ecs.get(x, 'service')?.k === k);
+        if (e === undefined) {
+          // Its origin is the precinct's first place's, whichever place hosts it: the same runner at every load.
+          e = this.spawnModuleEntity(m, pt.x, pt.y, host!.key, `${this.chunkKey(bound.x, bound.y)}#r${k}`);
+          this.ecs.set(e, 'service', { precinct: bound.id, k });
+          // Each its colour where its model has a tint (the saddle cloth of a horse).
+          const fc0 = this.ecs.get(e, 'form') as FormComp | undefined;
+          if (fc0 && this.forms.info(fc0.model)?.tint) fc0.tint = SERVICE_TINTS[k % SERVICE_TINTS.length];
+          for (const c of ['wander', 'goal', 'mind']) if (this.ecs.has(e, c)) this.ecs.remove(e, c);
+        }
+        const pos = this.ecs.get(e, 'pos') as { x: number; y: number };
+        pos.x = pt.x;
+        pos.y = pt.y;
+        const form = this.ecs.get(e, 'form') as FormComp | undefined;
+        if (form) form.yaw = pt.yaw;
+        this.ecs.set(e, 'activity', { kind: pt.running ? 'run' : 'stand', still: !pt.running });
+      });
+    }
+    // A runner of a precinct that is no longer bound goes.
+    for (const e of running) if (!all.some((b) => b.id === this.ecs.get(e, 'service')?.precinct)) this.ecs.destroy(e);
   }
 
   /** The atlas of the world's files, read once for every text it has (the pump asks of it at every tick, T375). */
@@ -8731,7 +9182,19 @@ export class Kernel {
       if (blockAt) netAt.reserved = new Set([...blockAt.reserved].filter((i) => !seat.held.has(i)));
     }
     if (role === 'park' || role === 'square') program = undefined;
-    const opts = { cx: ch.cx, cy: ch.cy, seed: this.config.seed, pathCode, stages: quiet, vpt: plan.vpt === STRUCTURE_VPT ? STRUCTURE_VPT : TILE, swim: plan.swim === true, ...(plan.metric === true ? { metric: true } : {}), ...(plan.streets === true ? { street: this.content.layouts[plan.layout] ?? {} } : {}), ...voidAt, ...(blockAt ?? {}), ...apron, ...trueLv, ...(water ? { water } : {}), ...netAt };
+    // A place of a precinct (T742, ADR-0402) is laid by its precinct: no program of its environment runs; a yard is paved whole (as a square),
+    // the lot its seat leaves is reserved for what stands on it, with its edge walked (as the lot of a block).
+    const precinct = plan.precinct ? readPlanPrecinct(plan.precinct, S) : undefined;
+    let lotAt: { reserved: Set<number>; apron: Set<number> } | undefined;
+    if (precinct) {
+      program = undefined;
+      if (precinct.yard) netAt.seat = { ...(netAt.seat ?? { codes: new Map<number, string>(), held: new Set<number>(), closed: new Set<number>() }), paved: precinct.yard };
+      if (precinct.lot && !blockAt && plan.structures?.length) {
+        lotAt = lotCells(precinct.lot, S);
+        if (docked.length) for (const i of docked) lotAt.apron.add(i);
+      }
+    }
+    const opts = { cx: ch.cx, cy: ch.cy, seed: this.config.seed, pathCode, stages: quiet, vpt: plan.vpt === STRUCTURE_VPT ? STRUCTURE_VPT : TILE, swim: plan.swim === true, ...(plan.metric === true ? { metric: true } : {}), ...(plan.streets === true ? { street: this.content.layouts[plan.layout] ?? {} } : {}), ...voidAt, ...(blockAt ?? {}), ...apron, ...(lotAt ?? {}), ...trueLv, ...(water ? { water } : {}), ...netAt };
     try {
       result = layout(this.rows(ch.draft), this.palette, { ...opts, program });
     } catch (e) {
@@ -8746,8 +9209,25 @@ export class Kernel {
       // Never on the void nor the void (T445): it is the kernel's.
       if (Number.isInteger(i) && i >= 0 && i < S * S && this.palette[code] && !isVoid(this.palette[code]) && !isVoid(this.palette[tiles[i]])) tiles = tiles.slice(0, i) + code + tiles.slice(i + 1);
     }
-    // The lot of the block is ground, as every lot (ADR-0043): its structure is the wall.
-    if (block) {
+    // The yard of a precinct's place is paved on its borders inside the precinct too (T742): both places of such a border are the precinct's
+    // (the edge of the precinct stays as the draft, the world's).
+    if (precinct?.yard && precinct.inner && this.palette[precinct.yard]) {
+      const cells = [...tiles];
+      const on = (bit: number) => (precinct.inner! & bit) !== 0;
+      const sides: Array<[number, (k: number) => number, number, number]> = [[1, (k) => k * S, 4, 8], [2, (k) => k * S + S - 1, 4, 8], [4, (k) => k, 1, 2], [8, (k) => (S - 1) * S + k, 1, 2]];
+      for (const [bit, at, first, last] of sides) {
+        if (!on(bit)) continue;
+        for (let k = on(first) ? 0 : 1; k <= (on(last) ? S - 1 : S - 2); k++) {
+          const i = at(k);
+          const t = this.palette[cells[i]];
+          if (!t || seat?.held.has(i) || opts.reserved?.has(i) || isVoid(t) || t.layer === 'liquid' || t.layer === 'rock' || t.layer === 'wall' || t.layer === 'door') continue;
+          cells[i] = precinct.yard;
+        }
+      }
+      tiles = cells.join('');
+    }
+    // The lot of the block is ground, as every lot (ADR-0043): its structure is the wall. So is the lot of a precinct's place (T742).
+    if (block || lotAt) {
       const codes = [...tiles];
       for (const i of opts.reserved!) codes[i] = this.lotGround(ch.draft[i], pathCode);
       tiles = codes.join('');
@@ -8768,7 +9248,8 @@ export class Kernel {
     const S = this.config.chunkSize;
     const tiles = result.grid.join('');
     const pal = this.palette;
-    const lots: LotBox[] = [...(block ? [this.blockLotBox(block, ch)] : []), ...result.lots];
+    const own = block ? undefined : this.precinctLotBox(ch, plan);
+    const lots: LotBox[] = [...(block ? [this.blockLotBox(block, ch)] : own ? [own] : []), ...result.lots];
     const ways = defaultCodes(pal, this.pathCode());
     const isWay = (i: number) => tiles[i] === ways.road || tiles[i] === ways.pier;
     const water = (i: number) => isWater(course.kind[i]) && crossingOf(pal[tiles[i]]) === 'swim' && ch.draft[i] !== SEA_DRAFT;
@@ -9007,7 +9488,7 @@ export class Kernel {
     ch.strata = readStrata(plan.strata, S, this.strata, strataDepthOf(plan));
     // A place of a block (T370): the world knows its block from its plan too, and its ground lies flat on the lot.
     if (block) this.knowBlock(block, ch, plan);
-    ch.blockLot = block ? this.blockLotBox(block, ch) : undefined;
+    ch.blockLot = block ? this.blockLotBox(block, ch) : this.precinctLotBox(ch, plan);
     // The seats of the nets on it (T730): the tiles the kernel holds, the level of each.
     ch.seat = this.seatOf(ch, plan);
     ch.pins = ch.seat && Object.keys(ch.seat.pins).length ? ch.seat.pins : undefined;
@@ -9349,6 +9830,9 @@ export class Kernel {
    */
   private structureLots(ch: Pick<Chunk, 'cx' | 'cy' | 'lots'>, plan: ChunkPlan): Lot[] {
     const block = this.blockFor(ch, plan);
+    // The lot of a place of a precinct (T742): after the place's own (it has none: no program of an environment lays it out).
+    const own = !block && plan.structures?.length ? readPlanPrecinct(plan.precinct, this.config.chunkSize)?.lot : undefined;
+    if (own) return [...ch.lots, { x0: own[0], y0: own[1], x1: own[2], y1: own[3], floor: [], walls: [], doors: [] }];
     if (!block || !Kernel.asksBlock(plan)) return ch.lots;
     const anchor = this.blocks.get(blockKey(block))?.anchor;
     if (anchor && anchor !== this.chunkKey(ch.cx, ch.cy)) return ch.lots;
@@ -9420,6 +9904,8 @@ export class Kernel {
     const edited = (c: number) => !!plan.edits && Object.hasOwn(plan.edits, String(c));
     // The shell of a promise (T667): the building of the largest lot stands shut, its door barred, until the promise is written.
     const shell = readPlanPromise(plan.promise);
+    // The turn of what stands on the lot of a precinct's place (T742): its front toward the seat.
+    const faced = readPlanPrecinct(plan.precinct, S)?.turn;
     for (const [n, { b, i }] of order.entries()) {
       const w = b.x1 - b.x0 + 1, h = b.y1 - b.y0 + 1;
       const side = Math.max(w, h);
@@ -9444,7 +9930,7 @@ export class Kernel {
       // The front of the model looks towards the door; the path goes on from the door into the lot. The lot of a block has no door of
       // tiles (T370): the structure looks one of four ways, by the place's hash, and the ring around it is walked on every side.
       const door = b.doors[0];
-      let yaw = door === undefined && i >= ch.lots.length ? (hash32(this.config.seed, ch.cx, ch.cy, 707) % 4) * (Math.PI / 2) - Math.PI : 0;
+      let yaw = faced !== undefined && i >= ch.lots.length ? faced * (Math.PI / 2) : door === undefined && i >= ch.lots.length ? (hash32(this.config.seed, ch.cx, ch.cy, 707) % 4) * (Math.PI / 2) - Math.PI : 0;
       if (door !== undefined) {
         const dc = door % S, dr = Math.floor(door / S);
         const [dx, dy] = dr === b.y1 ? [0, -1] : dr === b.y0 ? [0, 1] : dc === b.x0 ? [1, 0] : [-1, 0];
@@ -9454,7 +9940,8 @@ export class Kernel {
       // A complex (T592) wears its massing's model, with the piece of the world's networks under the ground its block receives turned as it
       // looks (T613, undernet.ts); one the universe does not have any more, the generic structure (never one to sculpt).
       const origin = `${ch.key}#s${i}`;
-      const own = req?.complex !== undefined ? this.complexModelFor(req.complex, req.quarter, this.complexPiece(ch, plan, req.complex, yaw, origin), this.complexOpen(ch, plan, yaw)) : req ? this.structureModelFor(req.concept, req.size) : house ? this.commonHouseOf(house, side, metric, wide) : undefined;
+      // A model the plan names by its id (T742: the lot of a precinct) where the library has it, else the one its concept names.
+      const own = req?.complex !== undefined ? this.complexModelFor(req.complex, req.quarter, this.complexPiece(ch, plan, req.complex, yaw, origin), this.complexOpen(ch, plan, yaw)) : req ? (req.model && this.forms.info(req.model) ? req.model : this.structureModelFor(req.concept, req.size)) : house ? this.commonHouseOf(house, side, metric, wide) : undefined;
       // What waits for its model is the ghost of its lot (T690, ADR-0366): the lot's footprint as the model looks, the height of its size's box;
       // a Medium structure its own box (T718), the one-room house of 4 × 4 × 4 the Sculptor will make, on a lot of 3 as on one of 6.
       const turned = Math.abs(Math.sin(yaw)) > 0.5;
@@ -9548,7 +10035,8 @@ export class Kernel {
     const { tiles, lots } = this.lotsOf({ ...ch, tiles: laid, lots: result.lots }, plan, pathCode);
     const boxes = this.structureLots({ ...ch, lots: result.lots }, plan);
     // The lot of a block lies at the block's level (T370).
-    const lotBoxes = block ? [this.blockLotBox(block, ch), ...result.lots] : result.lots;
+    const ownLot = block ? undefined : this.precinctLotBox(ch, plan);
+    const lotBoxes = block ? [this.blockLotBox(block, ch), ...result.lots] : ownLot ? [ownLot, ...result.lots] : result.lots;
     // Its network of the steps (T474), as the world's: the same things where they are, the same ramps.
     const net = this.networkOf(ch, plan, result, tiles, lotBoxes);
     const place = this.placementsOf(ch, plan, result, net);
@@ -23489,6 +23977,8 @@ export class Kernel {
     // What is carried (T511) goes with who carries it, once everything else has moved; and who rides a net (T732) along it.
     this.carryTick();
     this.rideTick(dt);
+    // What runs on the seats of the precincts (T742): the horses of a hippodrome, at the hours of the world.
+    this.serviceTick();
     this.keepGods();
     this.syncRunes();
     this.sanitize();

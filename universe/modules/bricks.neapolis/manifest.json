@@ -2316,6 +2316,25 @@
       "layers": 5,
       "weight": 1,
       "body": "station"
+    },
+    {
+      "name": "galleria",
+      "concept": "un centro commerciale con la galleria coperta",
+      "ground": "block",
+      "program": "massings/galleria.xml",
+      "layers": 3,
+      "weight": 0,
+      "premises": {
+        "buildings": {
+          "max": 1
+        },
+        "storeys": {
+          "min": 2,
+          "max": 2
+        }
+      },
+      "landmark": true,
+      "typology": "centro-commerciale"
     }
   ],
   "typologies": [
@@ -2833,6 +2852,52 @@
         "trim": "c87a34",
         "roof": "8a8c90"
       }
+    },
+    {
+      "pitch": 1,
+      "sill": 5,
+      "height": 20,
+      "width": 22,
+      "balconies": "none",
+      "courses": true,
+      "cornice": "plain",
+      "plinth": "stone",
+      "ground": "shops",
+      "roof": "hipped",
+      "slope": 0.5,
+      "dormers": false,
+      "chimneys": 0,
+      "timber": false,
+      "texture": "stone",
+      "signs": true,
+      "id": "centro-commerciale",
+      "name": "centro commerciale degli anni Novanta: pannelli di pietra chiara, grandi vetrate, la fascia di metallo color petrolio, le insegne rosse, il tetto basso di lamiera grigia",
+      "use": "shop",
+      "window": "glazing",
+      "stairwell": "strip",
+      "mezzanine": false,
+      "massings": [
+        "galleria"
+      ],
+      "palette": {
+        "wall2": "8c8a86",
+        "frame": "3a3e42",
+        "shutter": "3a3e42",
+        "roof2": "7e7e7a",
+        "terrace": "b4b0a8",
+        "core": "ccc6ba",
+        "slab": "9a968e",
+        "accent": "2e6e7a",
+        "sign": "c0392b",
+        "wall": "d6d0c4",
+        "trim": "2e6e7a",
+        "roof": "8a8a86",
+        "glass": "4a7f94"
+      },
+      "plan": {
+        "ground": "terra-galleria",
+        "upper": "piano-galleria"
+      }
     }
   ],
   "premises": {
@@ -3134,6 +3199,129 @@
           "at": "door"
         }
       ]
+    },
+    {
+      "id": "galleria",
+      "name": "la galleria coperta del centro commerciale",
+      "unit": "common",
+      "program": "plans/locale.xml",
+      "letters": {
+        "R": "hall"
+      },
+      "tags": [
+        "gallery",
+        "mall"
+      ]
+    },
+    {
+      "id": "negozio-galleria",
+      "name": "un negozio della galleria",
+      "unit": "shop",
+      "program": "plans/bottega.xml",
+      "letters": {
+        "P": "shop",
+        "M": "storeroom"
+      },
+      "needs": {
+        "shop": 1
+      },
+      "tags": [
+        "shop",
+        "mall"
+      ],
+      "zones": [
+        {
+          "zone": "till",
+          "use": "shop",
+          "at": "door"
+        }
+      ],
+      "opens": "common"
+    },
+    {
+      "id": "negozio-vestiti-galleria",
+      "name": "un negozio di abbigliamento della galleria",
+      "unit": "shop",
+      "program": "plans/negozio-vestiti.xml",
+      "letters": {
+        "P": "shop",
+        "F": "fitting",
+        "M": "storeroom"
+      },
+      "needs": {
+        "shop": 1,
+        "fitting": 1
+      },
+      "bays": {
+        "min": 2
+      },
+      "tags": [
+        "shop",
+        "clothes",
+        "mall"
+      ],
+      "zones": [
+        {
+          "zone": "till",
+          "use": "shop",
+          "at": "door"
+        }
+      ],
+      "opens": "common"
+    },
+    {
+      "id": "sala-ristoro",
+      "name": "la sala ristoro coi tavoli e la cucina",
+      "unit": "hall",
+      "program": "plans/sala-ristoro.xml",
+      "letters": {
+        "P": "dining-hall",
+        "K": "kitchen",
+        "M": "storeroom"
+      },
+      "needs": {
+        "dining-hall": 1,
+        "kitchen": 1
+      },
+      "bays": {
+        "min": 3
+      },
+      "tags": [
+        "public",
+        "mall"
+      ],
+      "zones": [
+        {
+          "zone": "till",
+          "use": "dining-hall",
+          "at": "door"
+        }
+      ],
+      "opens": "common"
+    },
+    {
+      "id": "bagni",
+      "name": "i bagni del centro commerciale",
+      "unit": "shop",
+      "program": "plans/bagni.xml",
+      "letters": {
+        "I": "entrance",
+        "W": "bathroom",
+        "V": "bathroom"
+      },
+      "needs": {
+        "entrance": 1,
+        "bathroom": 1
+      },
+      "bays": {
+        "min": 2,
+        "max": 4
+      },
+      "tags": [
+        "toilets",
+        "mall"
+      ],
+      "opens": "common"
     }
   ],
   "plans": [
@@ -3246,6 +3434,62 @@
       "small": {
         "rimessa": 0.6,
         "ripostiglio": 0.4
+      }
+    },
+    {
+      "name": "terra-galleria",
+      "concept": "il pian terreno di un centro commerciale, con la galleria",
+      "program": "plans/terra-galleria.xml",
+      "letters": {
+        "g": "galleria",
+        "f": "sala-ristoro",
+        "w": "bagni",
+        "s": {
+          "negozio-galleria": 0.7,
+          "negozio-vestiti-galleria": 0.3
+        },
+        "r": {
+          "negozio-galleria": 0.7,
+          "negozio-vestiti-galleria": 0.3
+        },
+        "p": {
+          "negozio-galleria": 0.7,
+          "negozio-vestiti-galleria": 0.3
+        },
+        "x": "negozio-galleria"
+      },
+      "bays": {
+        "min": 60
+      },
+      "small": {
+        "negozio-galleria": 1
+      }
+    },
+    {
+      "name": "piano-galleria",
+      "concept": "un piano di negozi lungo la galleria",
+      "program": "plans/piano-galleria.xml",
+      "letters": {
+        "g": "galleria",
+        "s": {
+          "negozio-galleria": 0.7,
+          "negozio-vestiti-galleria": 0.3
+        },
+        "r": {
+          "negozio-galleria": 0.7,
+          "negozio-vestiti-galleria": 0.3
+        },
+        "p": {
+          "negozio-galleria": 0.7,
+          "negozio-vestiti-galleria": 0.3
+        },
+        "x": "negozio-galleria"
+      },
+      "bays": {
+        "min": 60
+      },
+      "small": {
+        "negozio-galleria": 1
       }
     }
   ]

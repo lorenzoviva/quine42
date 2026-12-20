@@ -87,6 +87,15 @@ run 4 (`neapolis`, `orichalcum`, `sidera`, `aurora`, `thalassa`, `astra`, clonat
 > due corse della stessa opera ne fa parte; **la quarta via** è un'opzione del grafo (sotto prima, poi sopra, mai sulla terra) che accende
 > chi posa le reti sulla terra vista con le revisioni dei piani (C11). La prova nel browser ha trovato il tick che riportava a terra chi
 > stava su un'opera (corretto). Non fatto: le opere vestite dal set, le persone sugli impalcati e negli scavi, i posti `wall`.
+>
+> La tappa **C20** (gli impianti) è fatta con `T742` ([ADR-0402](../adr/0402-gli-impianti-centro-commerciale-e-ippodromo.md), i dettagli in
+> [`impianti.md`](../architettura/impianti.md)). Rispetto al § 4.7: la **sede interna** non sta sui confini ma passa per il mezzo dei luoghi
+> che il programma le dà e attraversa i confini fra loro (sui confini, attorno al luogo di mezzo di un 3 × 3, la pista sarebbe stata un cerchio
+> di diciotto caselle), e si posa coi **corsi del campo** delle reti (`FieldStrand`), la stessa primitiva dei fiumi; le **tribune e le
+> scuderie** sono modelli della libreria su un lotto che la pista lascia (`impianto-tribuna`, `impianto-scuderia`), non un tipo di unità di
+> un complesso (un complesso vuole un blocco col lotto quadrato in mezzo, e lì passa la pista); l'impianto vale solo dove l'universo dice la
+> sua ambientazione (il mondo del seme non cambia); il centro commerciale è 2 × 3 luoghi, il complesso della galleria sul blocco a nord e il
+> piazzale della sosta a sud. Non fatto: il Concilio che scrive un impianto, l'aeroporto, la gente nei negozi.
 
 ## In breve
 

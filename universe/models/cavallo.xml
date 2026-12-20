@@ -1,0 +1,96 @@
+<!--
+Bay racehorse of the hippodrome (T742), written by hand in the voxel shapes of the cat: class animal at the size Large (D&D's horse),
+40 × 55 × 40 voxels at 20 a tile, so it stands a head taller than a person (the withers at 1.5 tiles, the ears at 1.9). Snout toward large y,
+tail at small y. The kernel's rig moves the parts: four legs apart from each other (they swing in diagonal pairs), the head, the tail.
+A bay coat with the black points (mane, tail, legs below the knee and the hock), a white blaze, a saddle cloth with a gold edge: the cloth
+is the entry's tint letter (Q), so whoever puts the horses on the track may give each its colour. The seed chooses the white socks of the
+hind legs (none, one or two).
+-->
+<sequence values="BITMEOFYNAUVXZKHWQG" size="40 55 40" symmetry="(xy)" name="Cavallo baio">
+  <color symbol="I" value="8f4a24" name="manto baio"/>
+  <color symbol="T" value="8f4a24" name="testa baia" part="head"/>
+  <color symbol="M" value="4a2c1e" name="muso scuro" part="head"/>
+  <color symbol="E" value="1c1410" name="occhi e narici" part="head"/>
+  <color symbol="O" value="2a1c16" name="punte delle orecchie" part="head"/>
+  <color symbol="F" value="241a16" name="ciuffo" part="head"/>
+  <color symbol="Y" value="efe6d6" name="lista bianca" part="head"/>
+  <color symbol="N" value="241a16" name="criniera"/>
+  <color symbol="A" value="241a16" name="coda" part="tail"/>
+  <color symbol="U" value="8f4a24" name="braccio anteriore destro" part="leg"/>
+  <color symbol="V" value="8f4a24" name="braccio anteriore sinistro" part="leg"/>
+  <color symbol="X" value="8f4a24" name="garretto posteriore destro" part="leg"/>
+  <color symbol="Z" value="8f4a24" name="garretto posteriore sinistro" part="leg"/>
+  <color symbol="K" value="2a201a" name="stinchi neri" part="leg"/>
+  <color symbol="H" value="4a4440" name="zoccoli" part="leg"/>
+  <color symbol="W" value="efe6d6" name="balzane" part="leg"/>
+  <color symbol="Q" value="b0302a" name="gualdrappa"/>
+  <color symbol="G" value="d8b040" name="bordo dorato"/>
+
+  <!-- The body: the barrel, the deep girth behind the forelegs, the breast, the hindquarters, the withers; the belly rises to the flank. -->
+  <ellipsoid at="20 24 16" size="12 28 11" color="I"/>
+  <ellipsoid at="20 35 14" size="12 12 14" color="I"/>
+  <ellipsoid at="20 39 16" size="10 6 12" color="I"/>
+  <ellipsoid at="20 14 16" size="13 12 13" color="I"/>
+  <ellipsoid at="20 34 24" size="7 8 7" color="I"/>
+
+  <!-- The neck rising forward from the withers, thick at its base; the mane along its crest, from the withers to the poll. -->
+  <line at="20 36 23" to="20 41 29" r="3" color="I"/>
+  <line at="20 41 29" to="20 45 33.5" r="2.5" color="I"/>
+  <line at="20 33 28.5" to="20 44 34.5" r="1.5" color="N" on="I"/>
+  <line at="20 34 30" to="20 44 36" r="0.5" color="N"/>
+
+  <!-- The head, long and sloping down to the nose: the forehead and the face, the round cheek, the jaw to the chin. -->
+  <line at="20 45.5 34" to="20 51 28.5" r="2" color="T"/>
+  <ellipsoid at="20 45.5 28" size="6 6 7" color="T"/>
+  <line at="20 46 29" to="20 51 26" r="1.5" color="T"/>
+  <box at="20 52.5 24" size="7 2 5" color="M" on="T"/>
+  <box at="20 51 24" size="7 3 1" color="M" on="T"/>
+  <!-- Eyes on the sides, nostrils on the front of the nose. -->
+  <box at="18 46 33" size="1 2 1" color="E" on="T"/>
+  <box at="22 46 33" size="1 2 1" color="E" on="T"/>
+  <box at="19 53 27" size="1 2 2" color="E" on="M"/>
+  <box at="21 53 27" size="1 2 2" color="E" on="M"/>
+  <!-- The ears pricked up, dark at the tips; the forelock between them, over the forehead. -->
+  <box at="18.5 45 36" size="2 1 2" color="T"/>
+  <box at="21.5 45 36" size="2 1 2" color="T"/>
+  <box at="18 45 38" size="1 1 1" color="O"/>
+  <box at="22 45 38" size="1 1 1" color="O"/>
+  <box at="20 46.5 35" size="3 2 2" color="F"/>
+  <!-- The blaze, down the face to the nose. -->
+  <line at="20 47.5 35" to="20 52.5 30" r="0.5" color="Y" on="T"/>
+
+  <!-- Front legs (small x is the horse's right): hoof, black cannon and knee, bay forearm up into the chest. -->
+  <box at="16 38 0" size="3 3 2" color="H"/>
+  <box at="16.5 38.5 2" size="2 2 7" color="K"/>
+  <box at="16 38 9" size="3 3 3" color="K"/>
+  <box at="16 38 12" size="3 3 5" color="U"/>
+  <box at="24 38 0" size="3 3 2" color="H"/>
+  <box at="23.5 38.5 2" size="2 2 7" color="K"/>
+  <box at="24 38 9" size="3 3 3" color="K"/>
+  <box at="24 38 12" size="3 3 5" color="V"/>
+  <!-- Hind legs: hoof, black cannon and hock, the gaskin slanting back up into the hindquarters; the white socks over the hooves. -->
+  <box at="16 15 0" size="3 3 2" color="H"/>
+  <box at="16.5 15.5 2" size="2 2 7" color="K"/>
+  <box at="16.5 15.5 2" size="2 2 3" color="W"/>
+  <box at="16 15 9" size="3 3 3" color="K"/>
+  <box at="16 14 12" size="3 3 5" color="X"/>
+  <box at="24 15 0" size="3 3 2" color="H"/>
+  <box at="23.5 15.5 2" size="2 2 7" color="K"/>
+  <box at="23.5 15.5 2" size="2 2 3" color="W"/>
+  <box at="24 15 9" size="3 3 3" color="K"/>
+  <box at="24 14 12" size="3 3 5" color="Z"/>
+
+  <!-- The tail: a thick dock from the croup, then the hair falling down. -->
+  <line at="20 9 27" to="20 6 26" r="1.5" color="A"/>
+  <line at="20 6 26" to="20 4 20" r="1.5" color="A"/>
+  <line at="20 4 20" to="20 4 13" r="1" color="A"/>
+
+  <!-- The saddle cloth over the back and down the flanks, edged in gold. -->
+  <box at="20 26.5 21" size="15 10 9" color="Q" on="I"/>
+  <box at="20 26.5 21" size="15 10 1" color="G" on="Q"/>
+  <box at="20 22 21" size="15 1 9" color="G" on="Q"/>
+  <box at="20 31 21" size="15 1 9" color="G" on="Q"/>
+
+  <!-- The seed: each white sock stays or turns black, on its own. -->
+  <prl in="WW/WW WW/WW WW/WW" out="KK/KK KK/KK KK/KK" p="0.5" steps="1" symmetry="()"/>
+</sequence>

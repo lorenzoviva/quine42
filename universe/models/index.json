@@ -25,6 +25,13 @@
   "name": "Lupo",
   "author": "procedurale, a mano (Claude Cloud, T270)"
  },
+ "cavallo": {
+  "class": "animal",
+  "size": "large",
+  "name": "Cavallo",
+  "author": "a mano (T742, l'ippodromo)",
+  "tint": "Q"
+ },
  "tree": {
   "class": "tree",
   "name": "Pino",
@@ -164,6 +171,26 @@
   "floor": {
    "floor": 10.9140625,
    "side": 3.1875
+  }
+ },
+ "impianto-tribuna": {
+  "class": "structure",
+  "role": "civic",
+  "name": "La tribuna dell’ippodromo",
+  "author": "a mano (T742, l'ippodromo)",
+  "floor": {
+   "floor": 12.1875,
+   "side": 1.125
+  }
+ },
+ "impianto-scuderia": {
+  "class": "structure",
+  "role": "farm",
+  "name": "Le scuderie dell’ippodromo",
+  "author": "a mano (T742, l'ippodromo)",
+  "floor": {
+   "floor": 40.828125,
+   "side": 3.25
   }
  },
  "corona-magia": {
