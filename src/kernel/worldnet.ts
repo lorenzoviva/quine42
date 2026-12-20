@@ -117,9 +117,10 @@ export const SECTIONS: Readonly<Record<string, readonly Strip[]>> = {
 /**
  * Where the furniture of a seat goes (the spots, the study's § 5.6 of T679): a closed axis. `parking` is the parking lane (T731); the last
  * three are the spots of the bank (T707, docs/design/idrografia.md § 6.1), on a net along the rivers: the mill where the river falls, the
- * washhouse on its slow water, the jetty where it is wide enough for a boat (`bankSpots`, netseat.ts).
+ * washhouse on its slow water, the jetty where it is wide enough for a boat (`bankSpots`, netseat.ts). `bollard` (T741): the kerb of the quay of
+ * a canal, by its water, where a boat makes fast.
  */
-export const SPOT_PLACES = ['kerb', 'sidewalk', 'corner', 'verge', 'platform', 'trackside', 'wall', 'pole', 'parking', 'mill', 'wash', 'jetty'] as const;
+export const SPOT_PLACES = ['kerb', 'sidewalk', 'corner', 'verge', 'platform', 'trackside', 'wall', 'pole', 'parking', 'mill', 'wash', 'jetty', 'bollard'] as const;
 /** The spots of the bank: where a net along the rivers puts them. */
 export const BANK_SPOTS = ['mill', 'wash', 'jetty'] as const;
 export type BankSpotPlace = (typeof BANK_SPOTS)[number];
@@ -153,6 +154,18 @@ export const HIGH_CLEAR = 8;
  * between two viaducts is the viaduct going on, a cutting between two tunnels the tunnel; never a comb of decks and heaps of earth.
  */
 export const WORK_MERGE = 3;
+
+/**
+ * The canals (T741, C19 of docs/design/catena-delle-scale.md § 8.2; docs/design/reti-su-piu-blocchi.md § 6.4; ADR-0401). A canal is level at
+ * the surface of the water it starts from; where the land rises more than it digs (a cut deeper than `works.earth`, and no tunnel), it ends
+ * at the corner before: its **basin** (`BASIN_HALF` tiles each way around the corner, the water `BASIN_WATER` each way, the quays around it).
+ * A net of the ground that crosses a canal at a node passes over it on a **high bridge** (`HIGH_CLEAR` over its water, the whole seat of the
+ * canal, or the whole basin, under its deck), if it builds viaducts; else on the ground at the canal's level, as before.
+ */
+export const BASIN_HALF = 6;
+export const BASIN_WATER = 4;
+/** Levels the quays of a canal stand over its water: a quarter of a tile, within a step (rule 10: who swims climbs out, who is aboard steps off). */
+export const QUAY_RISE = 1;
 
 /**
  * The kernel's ceilings on a kind of net (rule 7): how many kinds a universe has, the rank, tiles a side of the widest section (twelve in
@@ -268,7 +281,7 @@ export const sectionWidth = (s: readonly Strip[]): number => s.reduce((n, x) => 
 /**
  * Whether a kind of net is of water (a canal: a strip of its section is water). T707 (docs/design/idrografia.md § 6.3): it is level, and
  * it takes the surface of the water it meets first along its route (a river, a lake, the sea: its intake), where every other net crosses
- * that water on a bridge; a span of it that meets no water is not there (`dry`). The rest of the canal (its dock where the land rises,
+ * that water on a bridge; a span of it that meets no water is not there (`dry`). The rest of the canal (its basin where the land rises,
  * the locks between two surfaces, the high bridges over it) is the chain's C19.
  */
 export const isWaterNet = (t: Pick<NetType, 'section'>): boolean => t.section.some((s) => STRIP_TRAITS[s.strip].water);
@@ -548,6 +561,7 @@ export const NET_WHY = {
   held: 'il confine è già del mondo',
   water: "l'acqua più alta della sede accanto a un nodo",
   dry: "un canale che non incontra un'acqua da cui prendere il pelo",
+  basin: 'un canale che il terreno alza oltre lo scavo prima di un confine intero',
   wet: "una curva o un nodo nell'acqua",
   junction: 'un incrocio con una tratta vicina che non regge',
   isolated: 'un pezzo di pochi confini che non tocca nient’altro',
@@ -662,6 +676,8 @@ export const NET_PIECE = 6;
 interface Pin {
   level: number;
   pad: number;
+  /** Tiles from the pin that pass over a canal on a high bridge (T741): its seat, or its basin, under the deck. */
+  high?: number;
 }
 
 /** A stretch of a line between two pins: its tiles from the first corner to the last. */
@@ -711,7 +727,14 @@ interface TypeState {
   seats: Map<string, Laid | null>;
   probes: Map<string, Laid | NetWhy>;
   sheets: Map<string, ReadonlySet<string> | NetWhy>;
-  touches: Map<string, { level: number; separated: boolean } | null>;
+  touches: Map<string, Touch | null>;
+}
+
+/** What a kind is at a corner, for a kind after it (`touch`): its level, whether it passes over or under, how many of its borders reach it. */
+interface Touch {
+  level: number;
+  separated: boolean;
+  arms: number;
 }
 
 /**
@@ -857,7 +880,7 @@ export class WorldNets implements NetsView {
    * A function of the kind, of the stretch and of its two pins alone: whoever shares it has the same.
    */
   private stretch(st: TypeState, axis: 0 | 1, line: number, from: number, to: number, a: Pin, b: Pin): Stretch {
-    const key = `${st.index}|${axis}|${line}|${from}|${to}|${a.level}|${a.pad}|${b.level}|${b.pad}`;
+    const key = `${st.index}|${axis}|${line}|${from}|${to}|${a.level}|${a.pad}|${a.high ?? 0}|${b.level}|${b.pad}|${b.high ?? 0}`;
     const hit = this.stretches.get(key);
     if (hit) return hit;
     this.counted.stretches++;
@@ -929,7 +952,10 @@ export class WorldNets implements NetsView {
     const z = new Float64Array(N);
     z.fill(a.level, 0, pa);
     z.fill(b.level, N - pb);
-    const bound = (t: number) => (mode && held[t]) || (high && sail[t]);
+    // The tiles over a canal at either end (T741): its high bridge, at the level of the pin there.
+    const overA = Math.min(a.high ?? 0, N), overB = Math.min(b.high ?? 0, N);
+    const canal = (t: number) => t < overA || t >= N - overB;
+    const bound = (t: number) => (mode && held[t]) || (high && sail[t]) || canal(t);
     if (M > 0) {
       // What the seat would lie on: the ground, a level over a water, as far off it as a net that is not on the ground lies.
       const h = new Float64Array(M), lower = new Float64Array(M), upper = new Float64Array(M), hard = new Float64Array(M).fill(-Infinity), roof = new Float64Array(M).fill(Infinity);
@@ -942,6 +968,8 @@ export class WorldNets implements NetsView {
         // The held land (T734): never on it; under it (a tunnel), or over it (a viaduct; a high bridge over its water).
         if (mode === 'under' && held[t]) roof[i] = g[t] - earth - 1;
         if (mode === 'over' && held[t]) hard[i] = Math.max(hard[i], kind[t] === TILE_WATER ? g[t] + HIGH_CLEAR : g[t] + earth + 1);
+        if (t < overA) hard[i] = Math.max(hard[i], a.level);
+        if (t >= N - overB) hard[i] = Math.max(hard[i], b.level);
       }
       for (let i = 1; i < M; i++) (lower[i] = Math.min(lower[i], lower[i - 1] + s)), (upper[i] = Math.max(upper[i], upper[i - 1] - s)), (hard[i] = Math.max(hard[i], hard[i - 1] - s)), (roof[i] = Math.min(roof[i], roof[i - 1] + s));
       for (let i = M - 2; i >= 0; i--) (lower[i] = Math.min(lower[i], lower[i + 1] + s)), (upper[i] = Math.max(upper[i], upper[i + 1] - s)), (hard[i] = Math.max(hard[i], hard[i + 1] - s)), (roof[i] = Math.min(roof[i], roof[i + 1] + s));
@@ -960,6 +988,11 @@ export class WorldNets implements NetsView {
     for (let i = 0; i < N; i++) {
       if (!surface) {
         works[i] = T.level === 'above' ? W_AERIAL : W_BURIED;
+        continue;
+      }
+      // Over a canal (T741): its high bridge, whatever lies under it.
+      if (canal(i)) {
+        works[i] = W_HIGH;
         continue;
       }
       if (kind[i] === TILE_WATER) {
@@ -1045,17 +1078,20 @@ export class WorldNets implements NetsView {
    * first tile after the corner), and whether it passes over or under (on a viaduct, in a tunnel): then whoever crosses it does not take
    * its level.
    */
-  private touch(st: TypeState, x: number, y: number): { level: number; separated: boolean } | undefined {
+  private touch(st: TypeState, x: number, y: number): Touch | undefined {
     const key = cornerKey(x, y);
     const hit = st.touches.get(key);
     if (hit !== undefined) return hit ?? undefined;
-    let out: { level: number; separated: boolean } | undefined;
+    let out: Touch | undefined;
     for (const arm of this.armsOf(x, y)) {
       const laid = this.laidOn(st, arm.border);
       if (!laid) continue;
       const apart = workApart(laid.works[arm.t]);
-      if (!out) out = { level: laid.levels[arm.t], separated: apart };
-      else if (!apart) out.separated = false;
+      if (!out) out = { level: laid.levels[arm.t], separated: apart, arms: 1 };
+      else {
+        out.arms++;
+        if (!apart) out.separated = false;
+      }
     }
     if (st.touches.size >= 65536) st.touches.clear();
     st.touches.set(key, out ?? null);
@@ -1066,9 +1102,19 @@ export class WorldNets implements NetsView {
   private crossPin(st: TypeState, x: number, y: number): Pin | undefined {
     for (const h of st.before) {
       const t = this.touch(h, x, y);
-      if (t && !t.separated) return { level: t.level, pad: Math.max(st.pad, h.pad) };
+      if (!t || t.separated) continue;
+      // Over a canal on a high bridge (T741): its seat under the deck, or its basin where it ends there. A kind that builds no viaduct (the
+      // ramps of a high bridge are viaducts) meets it on the ground, at its level.
+      if (this.overCanal(st, h)) return { level: t.level + HIGH_CLEAR, pad: Math.max(st.pad, h.pad), high: t.arms === 1 ? BASIN_HALF : Math.ceil(h.type.half) };
+      return { level: t.level, pad: Math.max(st.pad, h.pad) };
     }
     return undefined;
+  }
+
+  /** Whether a kind passes over a canal before it on a high bridge (T741): a kind of the ground, not of water, that builds viaducts. */
+  private overCanal(st: TypeState, h: TypeState): boolean {
+    const T = st.type;
+    return h.type.level === 'ground' && isWaterNet(h.type) && T.level === 'ground' && !isWaterNet(T) && T.works.viaduct > 0;
   }
 
   /** The seat a kind before this one has on a border, and whether another already shares it: one seat a level, two nets on it at most. */
@@ -1181,13 +1227,26 @@ export class WorldNets implements NetsView {
    */
   private evaluate(st: TypeState, vertices: readonly Corner[], line: string, d: 0 | 1, extra?: (x: number, y: number) => number | undefined): Evaluation {
     const T = st.type;
-    const { corners, turns } = this.cornersOf(vertices);
-    const n = corners.length - 1;
-    const fail = (why: NetWhy): Evaluation => ({ ok: false, why, corners, turns });
-    this.counted.candidates++;
-    const vertex = new Set<number>([0, n, ...turns]);
+    const whole = this.cornersOf(vertices);
+    let { corners, turns } = whole;
     const surface = T.level === 'ground';
     const S = this.S;
+    this.counted.candidates++;
+    // A canal (T741) reaches from its intake as far as the land lets it dig, each way: its route ends there, in a basin.
+    let waterLevel: number | undefined, dropped = 0;
+    if (surface && isWaterNet(T)) {
+      const reach = this.canalReach(T, corners);
+      if (typeof reach === 'string') return { ok: false, why: reach, corners, turns };
+      waterLevel = reach.level;
+      dropped = corners.length - 1 - (reach.hi - reach.lo);
+      if (dropped) {
+        turns = turns.filter((k) => k > reach.lo && k < reach.hi).map((k) => k - reach.lo);
+        corners = corners.slice(reach.lo, reach.hi + 1);
+      }
+    }
+    const n = corners.length - 1;
+    const fail = (why: NetWhy): Evaluation => ({ ok: false, why, corners, turns });
+    const vertex = new Set<number>([0, n, ...turns]);
     // The borders: each its own, or a kind's before it that it shares.
     const adopted: Array<{ by: TypeState; laid: Laid } | undefined> = [];
     for (let k = 0; k < n; k++) {
@@ -1199,29 +1258,9 @@ export class WorldNets implements NetsView {
       adopted.push(taken);
     }
     const forwardAt = (k: number) => corners[k + 1][0] > corners[k][0] || corners[k + 1][1] > corners[k][1];
-    // A net of water (T707) lies at the surface of the first water it meets along its route, from its first node: its intake. All its
-    // pins are there; one that meets no water is not built.
-    let waterLevel: number | undefined;
-    if (surface && isWaterNet(T)) {
-      let intake: number | undefined;
-      for (let k = 0; k <= n && intake === undefined; k++) {
-        const cg = this.cornerGround(corners[k][0], corners[k][1]);
-        if (cg.none) return fail('void');
-        if (cg.wet) intake = cg.water;
-        else if (k < n) {
-          const g = this.ground(borderBetween(corners[k], corners[k + 1]));
-          const fw = forwardAt(k);
-          for (let u = 0; u < S && intake === undefined; u++) {
-            const t = fw ? u : S - 1 - u;
-            if (g.kind[t] === TILE_WATER) intake = g.level[t];
-          }
-        }
-      }
-      if (intake === undefined) return fail('dry');
-      // It shares no seat: a border of a net before it is that net's.
-      if (adopted.some(Boolean)) return fail('taken');
-      waterLevel = intake;
-    }
+    // A net of water (T707) lies at the surface of the first water it meets along its route, from its first node: its intake (`canalReach`).
+    // It shares no seat: a border of a net before it is that net's.
+    if (waterLevel !== undefined && adopted.some(Boolean)) return fail('taken');
     const pins: Array<Pin | undefined> = [];
     for (let k = 0; k <= n; k++) {
       const [x, y] = corners[k];
@@ -1264,7 +1303,8 @@ export class WorldNets implements NetsView {
     const laid = new Map<string, Laid>();
     const pinned = new Set<string>();
     pins.forEach((p, k) => p && pinned.add(cornerKey(corners[k][0], corners[k][1])));
-    let cost = 0;
+    // A border a canal does not reach costs as much as one it digs all along (T741): of two routes, the one that goes further.
+    let cost = dropped * S;
     for (let p = 0; p < n; ) {
       let q = p + 1;
       while (!pins[q]) q++;
@@ -1301,6 +1341,67 @@ export class WorldNets implements NetsView {
       if (!along(corners[n - 1], corners[n])) cost += NODE_TURN_COST;
     }
     return { ok: true, corners, turns, shapes, laid, pins: pinned, agreed, cost };
+  }
+
+  /**
+   * How far a canal reaches along a route (T741; its intake, T707): the surface of the first water it meets from its first corner, and the
+   * corners it lies between: from the intake each way as far as the land lets it dig (a border where it would cut deeper than its kind digs,
+   * or lie higher over the land than it builds, or meet a higher water, ends it at the corner before: its basin), never ending in the water
+   * but at its intake. `dry` where it meets no water, `basin` where nothing of it is left but the intake.
+   */
+  private canalReach(T: NetType, corners: readonly Corner[]): { level: number; lo: number; hi: number } | NetWhy {
+    const S = this.S, n = corners.length - 1;
+    const forwardAt = (k: number) => corners[k + 1][0] > corners[k][0] || corners[k + 1][1] > corners[k][1];
+    // The intake: a wet corner (`at`), or a border with water on it (`inside`).
+    let level: number | undefined, at = -1, inside = -1;
+    for (let k = 0; k <= n && level === undefined; k++) {
+      const cg = this.cornerGround(corners[k][0], corners[k][1]);
+      if (cg.none) return 'void';
+      if (cg.wet) (level = cg.water), (at = k);
+      else if (k < n) {
+        const g = this.ground(borderBetween(corners[k], corners[k + 1]));
+        const fw = forwardAt(k);
+        for (let u = 0; u < S && level === undefined; u++) {
+          const t = fw ? u : S - 1 - u;
+          if (g.kind[t] === TILE_WATER) (level = g.level[t]), (inside = k);
+        }
+      }
+    }
+    if (level === undefined) return 'dry';
+    const water = level;
+    // A border the canal cannot lie on: the land over it deeper than it digs, or under it lower than it builds, a higher water.
+    const stops = (k: number): boolean => {
+      const g = this.ground(borderBetween(corners[k], corners[k + 1]));
+      for (let t = 0; t < S; t++) {
+        if (g.kind[t] === TILE_WATER) {
+          if (g.level[t] > water) return true;
+          continue;
+        }
+        const e = water - g.level[t];
+        if ((e < -T.works.earth && T.works.tunnel <= 0) || (e > T.works.earth && T.works.viaduct <= 0)) return true;
+      }
+      return false;
+    };
+    // The intake's own border, or corner, is always of the canal; from there each way.
+    const first = inside >= 0 ? inside : at, last = inside >= 0 ? inside + 1 : at;
+    if (inside >= 0 && stops(inside)) return 'basin';
+    let lo = 0, hi = n;
+    for (let k = last; k < n; k++)
+      if (stops(k)) {
+        hi = k;
+        break;
+      }
+    for (let k = first - 1; k >= 0; k--)
+      if (stops(k)) {
+        lo = k + 1;
+        break;
+      }
+    // Never an end in the water (but at the intake): a basin is on the land.
+    const wet = (k: number) => this.cornerGround(corners[k][0], corners[k][1]).wet;
+    while (hi > last && wet(hi)) hi--;
+    while (lo < first && wet(lo)) lo++;
+    if (hi <= lo) return 'basin';
+    return { level: water, lo, hi };
   }
 
   /**

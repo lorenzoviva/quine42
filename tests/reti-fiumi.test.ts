@@ -16,6 +16,7 @@ import { LEVEL } from '../src/kernel/relief';
 import { defaultCodes } from '../src/kernel/stamps';
 import { bankAcross, bankPart, bankSpots, riverRuns, JETTY_WIDTH, type BankPart } from '../src/kernel/netseat';
 import { bankText, readBankText, readPlanNets } from '../src/kernel/netsign';
+import { hasWork } from '../src/kernel/seatworks';
 import { STRIPS, TILE_LAND, TILE_WATER, WORKS, WorldNets, netErrors, readNet, type Border, type NetSource } from '../src/kernel/worldnet';
 import { referenceTypes } from './reti-mondo-criteri';
 import { wateredFiles } from './idrografia-mondo';
@@ -244,7 +245,8 @@ describe('i fiumi e le reti in un universo nuovo (T707)', () => {
       const ch = worldsAt(k, cx, cy);
       expect(readPlanNets(ch.plan?.nets)?.banks?.length, `${cx},${cy}`).toBe(1);
       const seat = ch.seat;
-      const unpinned = [...(seat?.held ?? [])].filter((i) => seat!.pins[i] === undefined);
+      // The towpath has no level of its own; a deck (the ramps of a high bridge over a canal, T741) has none either, and is no towpath.
+      const unpinned = [...(seat?.held ?? [])].filter((i) => seat!.pins[i] === undefined && !hasWork(seat!.works, i));
       for (const i of unpinned) {
         walk++;
         const c = i % S, r = (i - c) / S, x = cx * S + c, y = cy * S + r;
@@ -262,7 +264,7 @@ describe('i fiumi e le reti in un universo nuovo (T707)', () => {
         if (!there?.seat && !seat) continue;
         for (let t = 1; t < S - 1; t++) {
           const i = dx ? t * S + S - 1 : (S - 1) * S + t, j = dx ? t * S : t;
-          const a = !!seat?.held.has(i) && seat.pins[i] === undefined, b = !!there?.seat?.held.has(j) && there.seat.pins[j] === undefined;
+          const a = !!seat?.held.has(i) && seat.pins[i] === undefined && !hasWork(seat.works, i), b = !!there?.seat?.held.has(j) && there.seat.pins[j] === undefined && !hasWork(there.seat.works, j);
           if (!a && !b) continue;
           if (!there) continue;
           faced++;

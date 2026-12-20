@@ -14,7 +14,7 @@
 import { placeStrands, placeWater, type HydroSheet } from './hydro';
 import { STEP } from './network';
 import { hash32 } from './rng';
-import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, WORKS, sideBorder, workApart, workBore, workDeck, type BankSpotPlace, type Strip, type Border, type BorderCrossing, type BorderSeat, type NetCurve, type NetLevel, type NetNode, type NetSide, type NetsView, type NodeArm, type StripKind } from './worldnet';
+import { BANK_SPOTS, BASIN_HALF, BASIN_WATER, QUAY_RISE, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, WORKS, sideBorder, workApart, workBore, workDeck, type BankSpotPlace, type Strip, type Border, type BorderCrossing, type BorderSeat, type NetCurve, type NetLevel, type NetNode, type NetSide, type NetsView, type NodeArm, type StripKind } from './worldnet';
 import { BORE_CLEAR, DECK_THICK, NO_WORK, PILLAR_EVERY, emptyWorks, type PlaceWorks } from './seatworks';
 import { borderText, nodeText } from './netsign';
 import { crossingOf, isVoid } from './nature';
@@ -134,6 +134,12 @@ const emptyLayer = (S: number): SeatLayer => ({ net: new Uint8Array(S * S), stri
 export function borderSign(nets: NetsView, b: Border): string {
   return borderText(nets.seatsOn(b));
 }
+
+/** Whether a seat is of water (a canal, T741): a strip of its section is water. */
+const waterSeat = (seat: Pick<BorderSeat, 'section'>): boolean => seat.section.some((s) => STRIP_TRAITS[s.strip].water);
+
+/** Levels a strip of a seat stands over the seat's level (T741): the quays of a canal over its water, within a step; nothing else. */
+const rise = (seat: Pick<BorderSeat, 'section'>, strip: StripKind): number => (STRIP_TRAITS[strip].walk && waterSeat(seat) ? QUAY_RISE : 0);
 
 /** The strips across a section with its rails taken away: each tile of rail becomes what lies beside the rails (the roadway of a street with the tram). */
 function withoutRails(across: readonly Cell[]): Cell[] {
@@ -260,9 +266,18 @@ export function placeSeat(nets: NetsView, cx: number, cy: number, fields: readon
       }
       return undefined;
     };
-    /** The seats that reach the square of a node: all but those that turn whole on their arc. Its half is the widest of them. */
+    /**
+     * The basin of a node (T741): the canal that ends there, one border of it reaching the node and no curve of it. Its square is the basin's,
+     * `BASIN_HALF` tiles each way: its water `BASIN_WATER` each way around the corner, its quays around the water.
+     */
+    const basinOf = (q: number): NodeArm | undefined => {
+      if (level !== 'ground' || !nodes[q]) return undefined;
+      const water = armsOf(q).filter((a) => waterSeat(a.seat));
+      return water.find((a) => water.filter((b) => b.seat.net === a.seat.net).length === 1 && !nodes[q]!.curves.some((c) => c.net === a.seat.net));
+    };
+    /** The seats that reach the square of a node: all but those that turn whole on their arc. Its half is the widest of them, or the basin's. */
     const inSquare = (q: number): NodeArm[] => armsOf(q).filter((a) => !turnOf(q, a.seat)?.whole);
-    const squareHalf = (q: number): number => inSquare(q).reduce((n, a) => Math.max(n, a.seat.half), 0);
+    const squareHalf = (q: number): number => inSquare(q).reduce((n, a) => Math.max(n, a.seat.half), basinOf(q) ? BASIN_HALF : 0);
     /** The strips across a seat beside a node: without its rails where they turn off on their arc and the seat goes on. */
     const acrossAt = (q: number, seat: BorderSeat): Cell[] => {
       const turn = turnOf(q, seat);
@@ -289,7 +304,8 @@ export function placeSeat(nets: NetsView, cx: number, cy: number, fields: readon
         const pillar = WORKS[seat.works[t]] === 'viaduct' && (((along0 + t) % PILLAR_EVERY) + PILLAR_EVERY) % PILLAR_EVERY === 0;
         for (let k = 0; k < seat.half; k++) {
           const lx = side === 0 ? k : side === 1 ? S - 1 - k : t, ly = side === 2 ? k : side === 3 ? S - 1 - k : t;
-          set(lx, ly, seat.net, strips[beyond ? seat.half + k : seat.half - 1 - k], seat.levels[t], seat.works[t]);
+          const cell = strips[beyond ? seat.half + k : seat.half - 1 - k];
+          set(lx, ly, seat.net, cell, seat.levels[t] + rise(seat, cell.strip), seat.works[t]);
           if (pillar && k === seat.half - 1) layer.pillar[ly * S + lx] = 1;
         }
       }
@@ -299,9 +315,14 @@ export function placeSeat(nets: NetsView, cx: number, cy: number, fields: readon
     for (let q = 0; q < 4; q++) {
       const node = nodes[q];
       if (!node) continue;
-      const arms = inSquare(q);
+      const basin = basinOf(q);
+      const arms = inSquare(q).filter((a) => a !== basin);
       const h = squareHalf(q);
       if (!h) continue;
+      // The basin's water and its quays: the canal's own strips.
+      const basinCells = basin ? cellsAcross(basin.seat.section) : [];
+      const basinWater = basinCells.find((c) => STRIP_TRAITS[c.strip].water), basinQuay = basinCells.find((c) => STRIP_TRAITS[c.strip].walk) ?? { strip: 'platform' as const };
+      const basinAt = basin ? (basin.side === 1 || basin.side === 3 ? 0 : S - 1) : 0;
       const arm = (side: NetSide) => arms.find((a) => a.side === side);
       for (let v = 0; v < h; v++)
         for (let u = 0; u < h; u++) {
@@ -317,15 +338,28 @@ export function placeSeat(nets: NetsView, cx: number, cy: number, fields: readon
             // Of its own border the tile at that distance from the corner; of the border beyond the corner, the tile beside it.
             const first = a.side === 1 || a.side === 3;
             const t = own ? (first ? along : S + along) : first ? 0 : S - 1;
-            return { net: a.seat.net, strip: strips[k].strip, ...(strips[k].tile !== undefined ? { tile: strips[k].tile } : {}), level: a.seat.levels[t], work: a.seat.works[t] };
+            return { net: a.seat.net, strip: strips[k].strip, ...(strips[k].tile !== undefined ? { tile: strips[k].tile } : {}), level: a.seat.levels[t] + rise(a.seat, strips[k].strip), work: a.seat.works[t] };
           };
           const hOwn = arm(ox < 0 ? 0 : 1), vOwn = arm(oy < 0 ? 2 : 3);
           const byRow = offer(hOwn ?? arm(ox < 0 ? 1 : 0), !!hOwn, oy, ox), byColumn = offer(vOwn ?? arm(oy < 0 ? 3 : 2), !!vOwn, ox, oy);
           // Of two on one floor, the one that is more of a way through; of two on two floors, the one on the ground, and the other passes.
           const apart = !!byRow && !!byColumn && twoFloors(byRow, byColumn);
-          const best = byRow && byColumn ? (apart ? (holds(byRow, byColumn) ? byRow : byColumn) : STRIP_TRAITS[byColumn.strip].through > STRIP_TRAITS[byRow.strip].through ? byColumn : byRow) : (byRow ?? byColumn);
+          let best = byRow && byColumn ? (apart ? (holds(byRow, byColumn) ? byRow : byColumn) : STRIP_TRAITS[byColumn.strip].through > STRIP_TRAITS[byRow.strip].through ? byColumn : byRow) : (byRow ?? byColumn);
           const other = best === byRow ? byColumn : byRow;
           if (best && other && apart) layer.passes.push({ i: ly * S + lx, net: other.net, strip: other.strip, level: other.level, work: other.work });
+          // The basin (T741): its water or its quay; a seat on another floor passes (the high bridge over it), on its floor the strip more of a way.
+          if (basin) {
+            const wet = Math.max(Math.abs(ox + 0.5), Math.abs(oy + 0.5)) < BASIN_WATER && basinWater;
+            const cell: Cell = wet ? basinWater : basinQuay;
+            const d: Offer = { net: basin.seat.net, strip: cell.strip, ...(cell.tile !== undefined ? { tile: cell.tile } : {}), level: basin.seat.levels[basinAt] + rise(basin.seat, cell.strip), work: basin.seat.works[basinAt] };
+            if (!best) best = d;
+            else if (twoFloors(best, d)) {
+              const keep = holds(best, d) ? best : d;
+              const pass = keep === d ? best : d;
+              layer.passes.push({ i: ly * S + lx, net: pass.net, strip: pass.strip, level: pass.level, work: pass.work });
+              best = keep;
+            } else if (STRIP_TRAITS[d.strip].through >= STRIP_TRAITS[best.strip].through) best = d;
+          }
           if (best) set(lx, ly, best.net, best, best.level, best.work, 1);
           else if (node.level !== undefined && level === 'ground') set(lx, ly, arms[0].seat.net, { strip: 'verge' }, node.level, 0, 1);
         }
@@ -359,12 +393,12 @@ export function placeSeat(nets: NetsView, cx: number, cy: number, fields: readon
             const held = layer.net[i] ? { net: names[layer.net[i] - 1], strip: STRIPS[layer.strip[i] - 1], level: layer.level[i], work: layer.work[i] } : undefined;
             if (d >= R - half && d < R + half) {
               const cell = across[Math.min(across.length - 1, Math.floor(d - (R - half)))];
-              const arc = { level: lv, work };
+              const arc = { level: lv + rise(seat, cell.strip), work };
               // On another floor than what holds the tile, one of the two passes; on its floor the strip that is more of a way through takes it.
               if (held && twoFloors(held, arc)) {
-                if (holds(held, arc)) layer.passes.push({ i, net, strip: cell.strip, level: lv, work });
-                else (layer.passes.push({ i, ...held }), set(lx, ly, net, cell, lv, work, 2));
-              } else if (!held || STRIP_TRAITS[cell.strip].through > STRIP_TRAITS[held.strip].through) set(lx, ly, net, cell, lv, work, 2);
+                if (holds(held, arc)) layer.passes.push({ i, net, strip: cell.strip, level: arc.level, work });
+                else (layer.passes.push({ i, ...held }), set(lx, ly, net, cell, arc.level, work, 2));
+              } else if (!held || STRIP_TRAITS[cell.strip].through > STRIP_TRAITS[held.strip].through) set(lx, ly, net, cell, arc.level, work, 2);
             } else if (d >= R + half && U > 0 && V > 0 && !held) set(lx, ly, net, { strip: 'verge' }, lv, work, 2);
           }
       }
