@@ -9420,7 +9420,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: commit di merge su `task/T761`; suite e typecheck verdi.
 - Dipende da: —
 
-### T762 · Integrare T761 dopo T732 — `da fare`
+### T762 · Integrare T761 dopo T732 — `fatto` (`487d93c8`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
 - Step: —
 - Contesto: `T761` (merge di `T731` dopo `T707`, `fatto`, `e37b303e`, `00d68b1f`) è partito da `ed30198f`, prima che nel base entrasse **`T732`** (`299182d2`: Genesi delle reti, `library.net`, primitive Lua `world.net_*`, **ADR-0398**, **kernel 0.14.20**, V-060). `integra T761` si ferma su conflitti in `AGENTS.md`, `docs/architettura/reti-del-mondo.md`, `src/kernel/kernel.ts`. Lo script ha già rinumerato l'ADR di T761/T731 a **0399** (`00d68b1f`), ma il kernel dichiarato (0.14.20) è già di T732.
@@ -9429,4 +9429,5 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: commit di merge su `task/T762`; suite e typecheck verdi.
 - Dipende da: —
+- Esito: merge di T761 (T731 dopo T707) su T732 nel commit `487d93c8`: conflitti in `AGENTS.md`, `reti-del-mondo.md` e negli import di `kernel.ts` risolti tenendo entrambi i lati; kernel 0.14.21 (`version.ts`, `package.json`, `universe.json`), ADR-0399, la sua riga nell'indice e il README del banco `reti-posti` a 0.14.21, ADR-0398 resta di T732; `AGENTS.md` a 61 353 byte (87 sotto il tetto). Oltre al previsto: `world.net_spots` dà anche i posti del marciapiede dove il piano ha messo una cosa, non più solo quelli della riva; aggiornati il prompt dell'Ingegnere, un punto di ADR-0399 e una verifica in `reti-posti`. Suite intera nel turno: 478 file, 5747 test passati, 1 saltato; typecheck verde. Non provato: `net_spots` dentro un modulo Lua vero di un universo con le reti (il test chiama la primitiva direttamente) e nel browser, che il task non chiede. Sicurezza: nessuna superficie nuova (`net_spots` legge in copia il piano già riletto senza fidarsi, entro lo stesso raggio `NET_LUA.spots`).
 

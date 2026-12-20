@@ -115,11 +115,11 @@ export const SECTIONS: Readonly<Record<string, readonly Strip[]>> = {
 };
 
 /**
- * Where the furniture of a seat goes (the spots, the study's § 5.6 of T679): a closed axis. The last three are the spots of the bank
- * (T707, docs/design/idrografia.md § 6.1), on a net along the rivers: the mill where the river falls, the washhouse on its slow water, the
- * jetty where it is wide enough for a boat (`bankSpots`, netseat.ts).
+ * Where the furniture of a seat goes (the spots, the study's § 5.6 of T679): a closed axis. `parking` is the parking lane (T731); the last
+ * three are the spots of the bank (T707, docs/design/idrografia.md § 6.1), on a net along the rivers: the mill where the river falls, the
+ * washhouse on its slow water, the jetty where it is wide enough for a boat (`bankSpots`, netseat.ts).
  */
-export const SPOT_PLACES = ['kerb', 'sidewalk', 'corner', 'verge', 'platform', 'trackside', 'wall', 'pole', 'mill', 'wash', 'jetty'] as const;
+export const SPOT_PLACES = ['kerb', 'sidewalk', 'corner', 'verge', 'platform', 'trackside', 'wall', 'pole', 'parking', 'mill', 'wash', 'jetty'] as const;
 /** The spots of the bank: where a net along the rivers puts them. */
 export const BANK_SPOTS = ['mill', 'wash', 'jetty'] as const;
 export type BankSpotPlace = (typeof BANK_SPOTS)[number];

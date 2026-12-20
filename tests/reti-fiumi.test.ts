@@ -203,6 +203,8 @@ async function riverWorld(seed: number): Promise<{ files: Record<string, string>
     ...mod('net.alzaia', "l'alzaia", bank({ along: 'all', spots: SPOTS })),
     // The canal before the highroad: after it and the streets of the town it would find hardly a border free.
     ...mod('net.canale', 'il canale', { ...CANAL, rank: 1 }),
+    // A thing made for the spots of the bank (T761): it stands on them as on the spots of the sidewalks.
+    'modules/object.bitta/manifest.json': JSON.stringify({ id: 'object.bitta', name: 'bitta', kind: 'entity', version: '0.1.0', description: 'bitta', appearance: { glyph: 'b', color: '#666666', look: 'una bitta di pietra' }, physics: { solid: true, radius: 0.3 }, spot: ['river.mill', 'river.wash', 'river.jetty'] }, null, 2) + '\n',
   };
   return { files, town };
 }
@@ -236,7 +238,7 @@ describe('i fiumi e le reti in un universo nuovo (T707)', () => {
       const h = k.hydroInfoAt(x, y);
       return !!h && (h.kind === 'river' || h.kind === 'delta' || h.kind === 'spring');
     };
-    let walk = 0, faced = 0, spotCount = 0, crossed = 0, joins = 0;
+    let walk = 0, faced = 0, spotCount = 0, crossed = 0, joins = 0, banked = 0;
     const kinds = new Set<string>();
     for (const [cx, cy] of places) {
       const ch = worldsAt(k, cx, cy);
@@ -273,6 +275,19 @@ describe('i fiumi e le reti in un universo nuovo (T707)', () => {
         expect(unpinned).toContain(s.i);
         expect(river(cx * S + (s.water % S), cy * S + Math.floor(s.water / S))).toBe(true);
       }
+      // The things on the spots of the bank are in the plan with the others (T761), on a spot of the bank, leaning towards its water, and
+      // no spot of a sidewalk on its tile or beside it.
+      const planned = ch.plan?.spots ?? [];
+      for (const p of planned.filter((x) => x.name.startsWith('river.'))) {
+        banked++;
+        const b = (seat?.spots ?? []).find((x) => x.i === p.tile);
+        expect(b, `${cx},${cy} ${p.tile}`).toBeDefined();
+        expect(p.name).toBe(b!.name);
+        expect(p.module).toBe('object.bitta');
+        const [wx, wy] = [b!.water % S, Math.floor(b!.water / S)];
+        expect(Math.hypot(p.x - (wx + 0.5), p.y - (wy + 0.5))).toBeLessThan(1);
+        for (const q of planned) if (q !== p) expect(Math.abs((q.tile % S) - (p.tile % S)) + Math.abs(Math.floor(q.tile / S) - Math.floor(p.tile / S))).toBeGreaterThan(1);
+      }
       // A river under a way is crossed on a bridge, at or over its water.
       for (const i of seat?.bridges ?? []) {
         const x = cx * S + (i % S), y = cy * S + Math.floor(i / S);
@@ -296,6 +311,7 @@ describe('i fiumi e le reti in un universo nuovo (T707)', () => {
     expect(faced).toBeGreaterThan(4);
     expect(spotCount).toBeGreaterThan(3);
     expect(kinds.size).toBeGreaterThan(1);
+    expect(banked).toBeGreaterThan(0);
     expect(crossed).toBeGreaterThan(10);
     expect(joins).toBeGreaterThan(10);
     // A body walks every span of the highroad among the places laid, on its bridges.

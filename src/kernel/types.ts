@@ -408,6 +408,11 @@ export interface Manifest {
    */
   role?: string;
   weight?: number;
+  /**
+   * The spots of the nets it is made for (T731, ADR-0399; `SpotRule.name` of worldnet.ts, `road.lamp`, `road.hydrant`): the kernel puts it on
+   * the furniture's spots of a street with that name, drawn by its `weight` among the things made for them, nothing always among them.
+   */
+  spot?: string[];
   /** Item module ids this entity leaves behind when destroyed by an item action. */
   drops?: string[];
   /** Who generated it: genesi | agente | cartografo | combinazione | disco. */
