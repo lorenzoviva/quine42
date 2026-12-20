@@ -6,7 +6,8 @@ Lo strato **3** della catena delle scale, fra la carta del mondo e i suoi luoghi
 fogne, tubi). Gli studi sono [`design/reti-su-piu-blocchi.md`](../design/reti-su-piu-blocchi.md) (T679, §§ 5-6) e
 [`design/catena-delle-scale.md`](../design/catena-delle-scale.md) (T696, §§ 6, 8.2), la decisione
 [ADR-0390](../adr/0390-le-reti-del-mondo-sui-confini.md) (C7, T729) per il grafo e
-[ADR-0396](../adr/0396-la-sede-nei-luoghi-il-distretto-e-i-fronti.md) (C8, T730) per **la sede nei luoghi e il distretto**, lo strato 4.
+[ADR-0396](../adr/0396-la-sede-nei-luoghi-il-distretto-e-i-fronti.md) (C8, T730) per **la sede nei luoghi e il distretto**, lo strato 4,
+[ADR-0397](../adr/0397-i-posti-la-segnaletica-e-la-sosta-sui-marciapiedi.md) (C9, T731) per **i posti, la segnaletica e la sosta**.
 Nessun universo ha ancora i suoi tipi di rete (li scrive la Genesi delle reti, C10): finché non ne ha, niente cambia. Le opere come forme
 (C12), il sottosuolo (C13), i binari coi mezzi (C15) e i tracciati fuori griglia (C22) vengono dopo, su queste primitive.
 
@@ -20,11 +21,13 @@ d'accordo per costruzione, in qualunque ordine si carichino.
 | `src/kernel/netseat.ts` | la sede su un luogo (`placeSeat`): fronti, caselle per livello, quadrati dei nodi, archi delle curve; la sede sulla griglia del luogo (`seatGround`), i fronti dei lotti (`lotFronts`); l'idrografia letta come rete del campo (`waterPart`, `waterCrossings`) |
 | `src/kernel/netsign.ts` | la firma delle reti in un piano (`PlanNets`): i testi dei lati e dei nodi, un luogo riletto dalla sua firma (`SignedNets`), ciò che si prende dai luoghi scritti accanto (`adopt`) |
 | `src/kernel/district.ts` | il distretto, puro: la densità della griglia (`gridOf`), il ruolo di un luogo (`drawnRole`), le celle dei blocchi (`blockCell`, `blockDrawn`) |
+| `src/kernel/netspots.ts` | i posti delle sedi (`seatSpots`, `fronting`, `spotPoint`, `DEFAULT_SPOTS`), ciò che un piano vi ha messo (`PlanSpot`, `readPlanSpots`), le garanzie (`SPOT_FREE`, `SPOT_RADIUS`) |
 | `src/kernel/netproof.ts` | la prova di un tipo di rete (`proveNet`), i due rilievi di prova (`proofSource`) |
 | `src/kernel/layout.ts`, `src/kernel/relief.ts` | la sede scritta prima del programma dell'ambiente (`LayoutOptions.seat`), le quote appuntate (`chunkLevels`, `pinned`) |
-| `src/kernel/kernel.ts` | `netSource()` (il suolo), `worldNets()` (il grafo del mondo), `districtAt()`, `signNets()` e `seatOf()` (la firma e la sede di un luogo), `pumpNets()` (il suolo nelle pause), `districtBlock()` e `composeBlock()` (i blocchi), `prepareNets()` (i luoghi di prima) |
+| `src/kernel/kernel.ts` | `netSource()` (il suolo), `worldNets()` (il grafo del mondo), `districtAt()`, `signNets()` e `seatOf()` (la firma e la sede di un luogo), `pumpNets()` (il suolo nelle pause), `districtBlock()` e `composeBlock()` (i blocchi), `prepareNets()` (i luoghi di prima), `placeSpots()` e `composeSpots()` (i posti), `netName()` (i nomi delle vie e delle linee), `complexFronts()` (le porte dei complessi e i passi carrai) |
 | `tests/reti-mondo*.test.ts`, `tests/reti-mondo-criteri.ts` | i criteri di continuità e d'ordine sul grafo, i tipi di riferimento |
 | `tests/reti-luoghi.test.ts`, `tests/reti-distretto.test.ts`, `tests/reti-luoghi-criteri.ts` | gli stessi criteri sul mondo che il kernel posa, il distretto, la firma, il bordo dei complessi |
+| `tests/reti-posti.test.ts` | i posti: niente in carreggiata, il marciapiede sempre percorso, la via libera, i cartelli letti senza chiamate, due ordini gli stessi posti |
 | `lab/scripts/reti-grafo.ts`, [`lab/reti/`](../../lab/reti/README.md) | le carte del grafo e le misure sugli otto semi dei due rilievi |
 
 ## Il tipo di rete
@@ -49,7 +52,8 @@ Un modulo dati dell'universo che si chiama `net.<nome>`, col campo `net` nel man
 | `every` | `line`: una linea ogni quante file e colonne di contrade (2 se non lo dice) | 1-8 |
 | `density` | `grid`, programma: il più fitto che posa (`every`, `sparse`), qualunque cosa dica il distretto | — |
 | `shared` | la sezione di un confine che divide con una rete di rango più alto (per id): la via col tram | al più 4 |
-| `spots`, `supports`, `service` | i posti dell'arredo, i sostegni di una rete aerea, il servizio a orario: letti e limitati qui, usati dai task dopo | — |
+| `spots` | le regole dei posti dell'arredo: `{ spot, name, every }` (dove, sull'asse chiuso `SPOT_PLACES`; il nome del posto; ogni quante caselle); un tipo che non ne dice ha quelle del kernel ([I posti](#i-posti-la-segnaletica-la-sosta)) | `NET_LIMITS.spots` |
+| `supports`, `service` | i sostegni di una rete aerea, il servizio a orario: letti e limitati qui, usati dai task dopo | — |
 
 Le **sezioni per nome** (`SECTIONS`, lo studio § 6.1: le strade larghe il doppio, come ha chiesto l'autore): `street` 2 · 4 · 2 (marciapiede,
 carreggiata, marciapiede), `tramway` 2 · 1 · 2 · 1 · 2, `avenue` 2 · 1 · 6 · 1 · 2, `highroad` 1 · 4 · 1, `footpath` 2, `railway` 1 · 2 · 1,
@@ -316,6 +320,43 @@ Lo strato 4 (`district.ts`, `Kernel.districtAt`): riceve la carta del mondo e le
 - **I fronti dei lotti** (`lotFronts`, `Kernel.lotFrontsOf`): i lati di ogni lotto che hanno una casella di via entro `FRONT_REACH` (3)
   caselle. Sono dati; li useranno le botteghe sul fronte, i passi carrai, le stazioni.
 
+## I posti, la segnaletica, la sosta
+
+Lo strato 5 sopra la sede (C9, [ADR-0397](../adr/0397-i-posti-la-segnaletica-e-la-sosta-sui-marciapiedi.md), `netspots.ts`): dove stanno
+l'arredo delle vie, i cartelli coi nomi, i mezzi in sosta. **La casella del marciapiede verso la carreggiata è dell'arredo, quella verso il
+muro di chi cammina.**
+
+- **I posti nascono dalla geometria** (`seatSpots`, puro, sulla sede del luogo: `SeatGround` dice di ogni casella la fascia, il nodo e la
+  rete). `kerb` (`platform`): la casella di un marciapiede (di una banchina) con la carreggiata, il binario o la sosta da un lato e il
+  marciapiede dietro, solo dove è largo due; `corner`: la casella interna del marciapiede nel quadrato di un nodo, con la carreggiata su due
+  lati; `verge` e `trackside`: il ciglio accanto alla carreggiata e al binario; `parking`: la sosta. Lungo una fascia un posto ogni
+  `every` caselle **sulla coordinata del mondo**, lo scarto dal seme, il marciapiede di fronte a mezzo passo: una fila di lampioni
+  continua oltre il bordo. Ogni posto è della prima regola della sua rete che lo vuole; un tipo senza `spots` ha `DEFAULT_SPOTS` (il
+  cartello negli angoli, il lampione ogni 8, l'arredo ogni 11, i mezzi ogni 4 nella sosta, il cartello della linea ogni 18).
+- **Le tre garanzie**: mai in carreggiata, sul binario, su un ponte, né **davanti** a una porta di un lotto, a un varco, a un guado, a una
+  via del luogo che sbuca sulla sede (`fronting`: dritto fuori da ognuno, entro `FRONT_REACH`, la sede sgombra per tutta la profondità e
+  le caselle accanto); **un corpo e mezzo libero** (`SPOT_FREE`, 1,05 caselle): sul bordo solo cose di una casella, che stanno dove le
+  posano, col corpo al più `SPOT_RADIUS` (0,475), appoggiate al cordolo (`spotPoint`), la casella dietro sempre vuota, e niente su un
+  marciapiede di una casella; **l'origine** `<luogo>#k<n>`: presa o rotta, resta presa o rotta.
+- **Ciò che vi sta è scritto nel piano** (`ChunkPlan.spots`, `PlanSpot`): la prima volta che il kernel posa il luogo con una sede
+  (`placeSpots` in `applyPlan`, qualunque via abbia fatto il piano) e poi riletto senza fidarsi (`readPlanSpots`). Su un posto, col seme:
+  niente per un quinto (`SPOT_NOTHING`, ADR-0327), altrimenti ciò che il suo nome chiede (`spotWhat`):
+  - `*.sign`: un cartello (una cosa che si legge fatta per il posto, se no `object.sign` del seme) col **nome della via** (`road.sign`)
+    o della **linea** (`line.sign`), scritto come un'insegna: «Leggi» lo dice senza chiamate. A un angolo i nomi delle due vie, «A · B».
+    Senza un nome nella riserva il cartello non c'è;
+  - `parking`: un mezzo di terra fatto per il posto, se no uno dei mezzi di terra del Concilio che il luogo regge (`ridesFor`), al suo
+    ormeggio nella sosta (`placeVehicle`);
+  - le cose: un modulo fatto per il posto (`Manifest.spot`, da 1 a 4 nomi di posti, il suo `weight`), se no il **prop
+    dell'ambientazione** del genere del nome (`road.lamp` → `prop-<ambientazione>-lamp`, se sta in una casella: una cosa del kernel col
+    modello e un corpo di palo, `SpotComp` col suo nome), se no, per `*.furniture`, una cosa la cui regola di comparsa dice il marciapiede.
+- **I nomi delle vie e delle linee** (`netName`): due generi della riserva, `road` e `line`. Una via è una linea del reticolo di una
+  rete nella regione del luogo che dà il nome al confine (fuori dalle regioni, nella sua contrada: `road:<rete>:<x|y><n>:<regione>`); una
+  linea `line:<rete>:<x|y><n>`. Il primo luogo che la posa tira un nome libero (della regione, poi dei comuni) e lo segna lì: lungo la via
+  ogni cartello dice lo stesso nome.
+- **Le porte dei complessi e i passi carrai** (`complexFronts`, `applyFronts`): quando la forma di un complesso è pronta, dritto fuori
+  da ogni porta di strada del pian terreno la sede incontrata resta sgombra (le cose dei posti lì se ne vanno, non prese) e davanti a un
+  box il marciapiede prende il terreno della carreggiata (il cordolo abbassato). Ricavato dalla forma ogni volta, mai salvato.
+
 ## Il validatore degli ambienti
 
 `validateEnvironment` controlla `grid` e, per un ambiente che lo dice, lo prova anche con la **fascia delle vie** fra le bozze di prova
@@ -394,14 +435,19 @@ Le carte sono in [`lab/reti/grafo/`](../../lab/reti/grafo/), le uscite intere in
 multigiocatore su una copia di `neapolis` coi tipi scritti a mano, le schermate per il punto di controllo dell'autore) è in
 [`lab/banco/reti-luoghi/`](../../lab/banco/reti-luoghi/README.md).
 
+**I posti** si misurano con `lab/scripts/reti-posti.ts` (quante cose, di che genere, nessuna fuori dal marciapiede), e la prova nel
+browser (un `neapolis` nuovo col viale e le vie nella riserva, le schermate, i frame con `misura-frame.mjs --punto`) è in
+[`lab/banco/reti-posti/`](../../lab/banco/reti-posti/README.md).
+
 ## Che cosa non c'è ancora
 
 - **Nessun universo ha tipi di rete**: il seme non ne ha, quindi nessun mondo ha ancora una sede (le prove usano i tipi di riferimento
   scritti come moduli di un universo di prova).
 - **Il Cartografo non dice ancora `grid`**: il campo è letto e controllato, ma lo schema e la guida della Genesi degli ambienti lo
   avranno con la Genesi delle reti (C10), che sa se il mondo ha una griglia.
-- **Niente sta sulla sede**: i posti, l'arredo, la segnaletica, la sosta coi mezzi (C9); gli oggetti dell'anello di un complesso che dà
-  su una sede oggi spariscono coi suoi vani.
+- **I posti**: le regole scritte dalla Genesi delle reti (C10); i posti `wall` e `pole` (C12, C18), le fermate (C15-C17); gli oggetti
+  dell'anello di un complesso che dà su una sede spariscono ancora coi suoi vani (non sono posti); i lampioni non fanno luce; una via lunga
+  cambia nome al confine di una regione (o di una contrada fuori dalle regioni).
 - **Le porte dei lotti non guardano il fronte**: i fronti sono calcolati, ma le case di un ambiente tengono la porta dove la disegna il
   loro programma.
 - **Un distretto a programma** (che cosa è ogni luogo deciso da un programma sul foglio del distretto) e gli impianti (C20): oggi i ruoli

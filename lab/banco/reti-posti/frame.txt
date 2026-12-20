@@ -1,0 +1,280 @@
+# ANGLE (NVIDIA, NVIDIA GeForce RTX 2070 (0x00001F07) Direct3D11 vs_5_0 ps_5_0, D3D11) — 1904×985 — 12 core logici — timer query sì — navigator.gpu sì
+kernel pronto dopo 4.1 s; metodi avvolti: tutti 
+
+## avvio, fino al kernel pronto (4.1 s) — 6.2 s, 1 fps (senza vsync), 3 tick/s
+frame JS   mediana  178.40 ms · media  314.49 · p95  936.00
+  tick       10.04 ms per tick (p95 17.92)
+  disegno   107.60 ms per frame (mediana 38.40, p95 587.30)
+  resto     183.05 ms per frame (HUD, suono, input)
+GPU        mediana    8.27 ms · media  183.26 · p95  569.89 (7 frame)
+draw call  51 · triangoli 2k
+per tick:
+     7.59 ms  kernel: Lua (sistemi, hook)
+     2.56 ms  kernel: resto del tick
+     0.16 ms  kernel: solidi
+     0.12 ms  kernel: rune
+     0.09 ms  kernel: syncRunes
+     0.07 ms  kernel: luoghi (updateChunks)
+     0.06 ms  kernel: sviluppo dei luoghi
+     0.01 ms  kernel: società (npc.tick)
+     0.01 ms  kernel: corrente (chi nuota)
+     0.01 ms  kernel: altezze
+     0.01 ms  kernel: acqua
+     0.00 ms  kernel: studio (archive)
+     0.00 ms  kernel: automi
+     0.00 ms  kernel: deriva (ciò che il vento porta)
+per frame:
+    88.18 ms  disegno: passate three.js (bloom.render) (p99 568.50, il frame peggiore 568.50, 4 frame oltre 4 ms)
+    10.01 ms  disegno: luoghi (mesh del terreno) (p99 27.10, il frame peggiore 27.10, 4 frame oltre 4 ms)
+     4.14 ms  disegno: rune (p99 32.80, il frame peggiore 32.80, 1 frame oltre 4 ms)
+     2.30 ms  disegno: onde (campo sulla GPU) (p99 12.00, il frame peggiore 12.00, 2 frame oltre 4 ms)
+     1.10 ms  disegno: entità (p99 3.50, il frame peggiore 3.50, 0 frame oltre 4 ms)
+     0.20 ms  disegno: resto di render
+     0.16 ms  disegno: corona
+     0.14 ms  disegno: testi 2D
+     0.04 ms  disegno: viandante
+     0.02 ms  disegno: luci
+     0.01 ms  disegno: carico dell anello
+     0.00 ms  disegno: ciò che il vento porta
+terreno    6 mesh di luoghi nel worker del terreno · mediana 602.4 ms, p95 1354.6, max 1354.6 (dall'invio alla risposta)
+worker     5 attivi · 10 lavori (4 programmi) · un programma mediana 2945 ms, p95 2962, max 2962 · occupati 51 % · in corso alla fine 5
+i più lenti: corona-concilio 2962 ms · corona-nucleo 2945 ms · corona-universo 2932 ms · corona-mondo 2906 ms
+long task  12 · 2879 ms in tutto · il più lungo 939 ms · il frame più lungo 936 ms · senza frame al più 942 ms
+
+## caricamento a freddo (fino a 83 s dopo il kernel) — 84.8 s, 77 fps (senza vsync), 58 tick/s
+frame JS   mediana   10.30 ms · media   12.20 · p95   24.20
+  tick        5.66 ms per tick (p95 12.10)
+  disegno     7.90 ms per frame (mediana 6.50, p95 14.30)
+  resto       0.05 ms per frame (HUD, suono, input)
+GPU        mediana    4.21 ms · media    4.76 · p95    8.90 (6547 frame)
+draw call  211 · triangoli 543k
+per tick:
+     2.97 ms  kernel: Lua (sistemi, hook)
+     1.46 ms  kernel: solidi
+     0.62 ms  kernel: altezze
+     0.34 ms  kernel: resto del tick
+     0.21 ms  kernel: rune
+     0.05 ms  kernel: luoghi (updateChunks)
+     0.02 ms  kernel: sviluppo dei luoghi
+     0.01 ms  kernel: società (npc.tick)
+     0.00 ms  kernel: corrente (chi nuota)
+     0.00 ms  kernel: studio (archive)
+     0.00 ms  kernel: deriva (ciò che il vento porta)
+     0.00 ms  kernel: syncRunes
+     0.00 ms  kernel: acqua
+     0.00 ms  kernel: automi
+per frame:
+     2.72 ms  disegno: luoghi (mesh del terreno) (p99 10.70, il frame peggiore 33.50, 1877 frame oltre 4 ms)
+     2.31 ms  disegno: passate three.js (bloom.render) (p99 4.30, il frame peggiore 148.00, 97 frame oltre 4 ms)
+     2.08 ms  disegno: entità (p99 3.80, il frame peggiore 333.90, 39 frame oltre 4 ms)
+     0.31 ms  disegno: testi 2D (p99 0.70, il frame peggiore 2.10, 0 frame oltre 4 ms)
+     0.12 ms  disegno: corona (p99 0.30, il frame peggiore 16.40, 11 frame oltre 4 ms)
+     0.11 ms  disegno: resto di render (p99 0.50, il frame peggiore 1.80, 0 frame oltre 4 ms)
+     0.11 ms  disegno: onde (campo sulla GPU) (p99 1.90, il frame peggiore 3.70, 0 frame oltre 4 ms)
+     0.09 ms  disegno: rune (p99 0.20, il frame peggiore 19.40, 1 frame oltre 4 ms)
+     0.03 ms  disegno: viandante (p99 0.10, il frame peggiore 1.60, 0 frame oltre 4 ms)
+     0.00 ms  disegno: ciò che il vento porta
+     0.00 ms  disegno: luci
+     0.00 ms  disegno: carico dell anello
+terreno    184 mesh di luoghi nel worker del terreno · mediana 8.5 ms, p95 154.5, max 343.7 (dall'invio alla risposta)
+worker     5 attivi · 420 lavori (236 programmi) · un programma mediana 36 ms, p95 938, max 35330 · occupati 52 % · in corso alla fine 0
+i più lenti: complex-neapolis-lot.centro~wff~us0m- 35330 ms · complex-neapolis-lot.centro~wff~usam- 35200 ms · complex-neapolis-lot.centro~wff~us5m- 28798 ms · complex-neapolis-lot.centro~wff~usam- 22495 ms · complex-neapolis-lot.centro~wff~us0m- 20954 ms · complex-neapolis-lot.borgo-popolare~wb3~usfm- 19051 ms · complex-neapolis-lot.centro~wff~us0m- 17493 ms · complex-neapolis-lot.centro~wff~usam- 13925 ms
+long task  39 · 4371 ms in tutto · il più lungo 361 ms · il frame più lungo 361 ms · senza frame al più 362 ms
+
+## luogo pieno, tappeto fermo — 8.0 s, 46 fps (senza vsync), 60 tick/s
+frame JS   mediana   20.30 ms · media   21.18 · p95   26.20
+  tick        5.32 ms per tick (p95 6.80)
+  disegno    14.24 ms per frame (mediana 14.00, p95 15.90)
+  resto       0.04 ms per frame (HUD, suono, input)
+GPU        mediana    5.16 ms · media    5.79 · p95   10.45 (372 frame)
+draw call  212 · triangoli 720k
+per tick:
+     2.35 ms  kernel: Lua (sistemi, hook)
+     1.77 ms  kernel: solidi
+     0.67 ms  kernel: altezze
+     0.23 ms  kernel: rune
+     0.22 ms  kernel: resto del tick
+     0.04 ms  kernel: luoghi (updateChunks)
+     0.01 ms  kernel: sviluppo dei luoghi
+     0.01 ms  kernel: società (npc.tick)
+     0.00 ms  kernel: deriva (ciò che il vento porta)
+     0.00 ms  kernel: corrente (chi nuota)
+     0.00 ms  kernel: studio (archive)
+     0.00 ms  kernel: acqua
+     0.00 ms  kernel: syncRunes
+     0.00 ms  kernel: automi
+per frame:
+     9.16 ms  disegno: luoghi (mesh del terreno) (p99 12.20, il frame peggiore 12.70, 372 frame oltre 4 ms)
+     2.15 ms  disegno: passate three.js (bloom.render) (p99 3.70, il frame peggiore 5.80, 1 frame oltre 4 ms)
+     2.06 ms  disegno: entità (p99 3.30, il frame peggiore 3.70, 0 frame oltre 4 ms)
+     0.48 ms  disegno: testi 2D (p99 1.00, il frame peggiore 1.60, 0 frame oltre 4 ms)
+     0.10 ms  disegno: corona
+     0.09 ms  disegno: resto di render
+     0.09 ms  disegno: onde (campo sulla GPU)
+     0.09 ms  disegno: rune
+     0.02 ms  disegno: viandante
+     0.00 ms  disegno: luci
+     0.00 ms  disegno: carico dell anello
+     0.00 ms  disegno: ciò che il vento porta
+worker     0 attivi · 0 lavori (0 programmi) · un programma mediana 0 ms, p95 0, max 0 · occupati 0 % · in corso alla fine 0
+long task  0 · 0 ms in tutto · il più lungo 0 ms · il frame più lungo 29 ms · senza frame al più 29 ms
+
+## corona — 8.1 s, 18 fps (senza vsync), 55 tick/s
+frame JS   mediana   50.60 ms · media   52.85 · p95   72.50
+  tick        8.26 ms per tick (p95 10.63)
+  disegno    27.73 ms per frame (mediana 25.20, p95 35.40)
+  resto       0.06 ms per frame (HUD, suono, input)
+GPU        mediana   12.01 ms · media   12.03 · p95   15.65 (147 frame)
+draw call  199 · triangoli 1716k
+per tick:
+     3.56 ms  kernel: Lua (sistemi, hook)
+     2.85 ms  kernel: solidi
+     1.19 ms  kernel: altezze
+     0.30 ms  kernel: resto del tick
+     0.29 ms  kernel: rune
+     0.06 ms  kernel: luoghi (updateChunks)
+     0.01 ms  kernel: sviluppo dei luoghi
+     0.01 ms  kernel: società (npc.tick)
+     0.00 ms  kernel: studio (archive)
+     0.00 ms  kernel: deriva (ciò che il vento porta)
+     0.00 ms  kernel: corrente (chi nuota)
+     0.00 ms  kernel: syncRunes
+     0.00 ms  kernel: acqua
+     0.00 ms  kernel: automi
+per frame:
+    18.63 ms  disegno: luoghi (mesh del terreno) (p99 32.00, il frame peggiore 50.80, 147 frame oltre 4 ms)
+     3.83 ms  disegno: entità (p99 6.40, il frame peggiore 118.20, 11 frame oltre 4 ms)
+     3.63 ms  disegno: passate three.js (bloom.render) (p99 7.50, il frame peggiore 8.70, 40 frame oltre 4 ms)
+     0.69 ms  disegno: corona (p99 0.50, il frame peggiore 59.90, 1 frame oltre 4 ms)
+     0.47 ms  disegno: testi 2D (p99 0.90, il frame peggiore 3.60, 0 frame oltre 4 ms)
+     0.21 ms  disegno: onde (campo sulla GPU) (p99 1.90, il frame peggiore 2.10, 0 frame oltre 4 ms)
+     0.13 ms  disegno: rune
+     0.12 ms  disegno: resto di render
+     0.02 ms  disegno: viandante
+     0.00 ms  disegno: luci
+     0.00 ms  disegno: ciò che il vento porta
+terreno    8 mesh di luoghi nel worker del terreno · mediana 17.6 ms, p95 197.5, max 197.5 (dall'invio alla risposta)
+worker     2 attivi · 9 lavori (1 programmi) · un programma mediana 27205 ms, p95 27205, max 27205 · occupati 29 % · in corso alla fine 4
+i più lenti: complex-neapolis-lot.centro~wff~us5m-f1 27205 ms
+long task  82 · 5182 ms in tutto · il più lungo 265 ms · il frame più lungo 263 ms · senza frame al più 266 ms
+
+## al punto -28,-40, tappeto fermo — 8.0 s, 22 fps (senza vsync), 59 tick/s
+frame JS   mediana   42.50 ms · media   44.65 · p95   60.10
+  tick        8.00 ms per tick (p95 10.47)
+  disegno    23.41 ms per frame (mediana 21.30, p95 30.80)
+  resto       0.08 ms per frame (HUD, suono, input)
+GPU        mediana    9.66 ms · media    9.13 · p95   16.74 (178 frame)
+draw call  157 · triangoli 1199k
+per tick:
+     3.85 ms  kernel: Lua (sistemi, hook)
+     2.38 ms  kernel: solidi
+     1.10 ms  kernel: altezze
+     0.30 ms  kernel: resto del tick
+     0.26 ms  kernel: rune
+     0.07 ms  kernel: luoghi (updateChunks)
+     0.02 ms  kernel: sviluppo dei luoghi
+     0.01 ms  kernel: società (npc.tick)
+     0.01 ms  kernel: corrente (chi nuota)
+     0.00 ms  kernel: studio (archive)
+     0.00 ms  kernel: deriva (ciò che il vento porta)
+     0.00 ms  kernel: syncRunes
+     0.00 ms  kernel: acqua
+     0.00 ms  kernel: automi
+per frame:
+    15.68 ms  disegno: luoghi (mesh del terreno) (p99 25.20, il frame peggiore 27.80, 178 frame oltre 4 ms)
+     3.95 ms  disegno: entità (p99 5.90, il frame peggiore 165.40, 18 frame oltre 4 ms)
+     2.40 ms  disegno: passate three.js (bloom.render) (p99 5.00, il frame peggiore 5.00, 7 frame oltre 4 ms)
+     0.74 ms  disegno: testi 2D (p99 1.10, il frame peggiore 1.20, 0 frame oltre 4 ms)
+     0.18 ms  disegno: onde (campo sulla GPU) (p99 1.90, il frame peggiore 2.00, 0 frame oltre 4 ms)
+     0.18 ms  disegno: resto di render (p99 1.40, il frame peggiore 1.80, 0 frame oltre 4 ms)
+     0.13 ms  disegno: corona (p99 0.20, il frame peggiore 2.00, 0 frame oltre 4 ms)
+     0.12 ms  disegno: rune
+     0.03 ms  disegno: viandante
+     0.00 ms  disegno: ciò che il vento porta
+     0.00 ms  disegno: carico dell anello
+     0.00 ms  disegno: luci
+terreno    5 mesh di luoghi nel worker del terreno · mediana 16.4 ms, p95 17.3, max 17.3 (dall'invio alla risposta)
+worker     1 attivi · 5 lavori (0 programmi) · un programma mediana 0 ms, p95 0, max 0 · occupati 1 % · in corso alla fine 4
+long task  37 · 2249 ms in tutto · il più lungo 223 ms · il frame più lungo 223 ms · senza frame al più 224 ms
+
+## acqua che scorre (scavo di 18 caselle in -1,-1, in moto per 100 ms) — 14.9 s, 18 fps (senza vsync), 54 tick/s
+frame JS   mediana   48.60 ms · media   52.71 · p95   73.50
+  tick        8.97 ms per tick (p95 11.33)
+  disegno    25.78 ms per frame (mediana 22.80, p95 33.00)
+  resto       0.06 ms per frame (HUD, suono, input)
+GPU        mediana    9.81 ms · media   11.99 · p95   24.41 (269 frame)
+draw call  157 · triangoli 1199k
+per tick:
+     4.34 ms  kernel: Lua (sistemi, hook)
+     2.70 ms  kernel: solidi
+     1.18 ms  kernel: altezze
+     0.41 ms  kernel: resto del tick
+     0.27 ms  kernel: rune
+     0.07 ms  kernel: luoghi (updateChunks)
+     0.01 ms  kernel: sviluppo dei luoghi
+     0.01 ms  kernel: corrente (chi nuota)
+     0.01 ms  kernel: società (npc.tick)
+     0.00 ms  kernel: studio (archive)
+     0.00 ms  kernel: acqua
+     0.00 ms  kernel: deriva (ciò che il vento porta)
+     0.00 ms  kernel: syncRunes
+     0.00 ms  kernel: automi
+per frame:
+    17.11 ms  disegno: luoghi (mesh del terreno) (p99 26.30, il frame peggiore 27.70, 270 frame oltre 4 ms)
+     4.68 ms  disegno: entità (p99 105.80, il frame peggiore 245.70, 20 frame oltre 4 ms)
+     2.46 ms  disegno: passate three.js (bloom.render) (p99 5.00, il frame peggiore 6.10, 6 frame oltre 4 ms)
+     0.78 ms  disegno: testi 2D (p99 1.40, il frame peggiore 2.20, 0 frame oltre 4 ms)
+     0.28 ms  disegno: onde (campo sulla GPU) (p99 2.10, il frame peggiore 2.80, 0 frame oltre 4 ms)
+     0.20 ms  disegno: resto di render (p99 1.30, il frame peggiore 1.60, 0 frame oltre 4 ms)
+     0.13 ms  disegno: rune (p99 0.30, il frame peggiore 1.50, 0 frame oltre 4 ms)
+     0.11 ms  disegno: corona
+     0.03 ms  disegno: viandante
+     0.00 ms  disegno: luci
+     0.00 ms  disegno: ciò che il vento porta
+     0.00 ms  disegno: carico dell anello
+terreno    29 mesh di luoghi nel worker del terreno · mediana 14.9 ms, p95 261.6, max 598.4 (dall'invio alla risposta)
+worker     5 attivi · 33 lavori (4 programmi) · un programma mediana 22372 ms, p95 28308, max 28308 · occupati 38 % · in corso alla fine 4
+i più lenti: complex-neapolis-lot.centro~wff~usam- 28308 ms · complex-neapolis-lot.centro~wff~usfm- 22372 ms · complex-neapolis-lot.centro~wff~us0m- 19219 ms · complex-neapolis-lot.centro~wff~us0m- 15706 ms
+long task  126 · 8436 ms in tutto · il più lungo 318 ms · il frame più lungo 318 ms · senza frame al più 319 ms
+
+## arrivo tre luoghi più in là (16 s) — 16.0 s, 24 fps (senza vsync), 52 tick/s
+frame JS   mediana   33.40 ms · media   37.80 · p95   54.10
+  tick        9.45 ms per tick (p95 11.27)
+  disegno    17.22 ms per frame (mediana 15.50, p95 24.00)
+  resto       0.05 ms per frame (HUD, suono, input)
+GPU        mediana    9.10 ms · media    9.84 · p95   21.54 (382 frame)
+draw call  175 · triangoli 670k
+per tick:
+     3.92 ms  kernel: Lua (sistemi, hook)
+     3.23 ms  kernel: solidi
+     1.50 ms  kernel: altezze
+     0.35 ms  kernel: resto del tick
+     0.29 ms  kernel: rune
+     0.18 ms  kernel: luoghi (updateChunks)
+     0.02 ms  kernel: sviluppo dei luoghi
+     0.01 ms  kernel: società (npc.tick)
+     0.01 ms  kernel: corrente (chi nuota)
+     0.01 ms  kernel: syncRunes
+     0.00 ms  kernel: studio (archive)
+     0.00 ms  kernel: acqua
+     0.00 ms  kernel: deriva (ciò che il vento porta)
+     0.00 ms  kernel: automi
+per frame:
+     8.00 ms  disegno: luoghi (mesh del terreno) (p99 16.50, il frame peggiore 17.50, 382 frame oltre 4 ms)
+     4.88 ms  disegno: entità (p99 29.30, il frame peggiore 123.00, 126 frame oltre 4 ms)
+     2.74 ms  disegno: passate three.js (bloom.render) (p99 5.00, il frame peggiore 6.90, 20 frame oltre 4 ms)
+     0.75 ms  disegno: testi 2D (p99 1.20, il frame peggiore 2.40, 0 frame oltre 4 ms)
+     0.36 ms  disegno: onde (campo sulla GPU) (p99 2.60, il frame peggiore 3.60, 0 frame oltre 4 ms)
+     0.18 ms  disegno: resto di render (p99 0.80, il frame peggiore 2.10, 0 frame oltre 4 ms)
+     0.15 ms  disegno: rune (p99 0.30, il frame peggiore 1.10, 0 frame oltre 4 ms)
+     0.11 ms  disegno: corona
+     0.03 ms  disegno: viandante
+     0.00 ms  disegno: ciò che il vento porta (p99 0.10, il frame peggiore 1.10, 0 frame oltre 4 ms)
+     0.00 ms  disegno: luci
+     0.00 ms  disegno: carico dell anello
+terreno    67 mesh di luoghi nel worker del terreno · mediana 15.0 ms, p95 165.0, max 741.9 (dall'invio alla risposta)
+worker     5 attivi · 71 lavori (4 programmi) · un programma mediana 20444 ms, p95 26427, max 26427 · occupati 66 % · in corso alla fine 4
+i più lenti: complex-neapolis-lot.centro~wff~usfm-f8 26427 ms · complex-neapolis-lot.centro~wff~usfm-f6 20444 ms · complex-neapolis-lot.centro~wff~usam-f2 20383 ms · complex-neapolis-lot.centro~wff~usam-f2 16530 ms
+long task  55 · 4530 ms in tutto · il più lungo 275 ms · il frame più lungo 275 ms · senza frame al più 333 ms
+
+(l'arrivo si è assestato 54 s dopo la finestra)

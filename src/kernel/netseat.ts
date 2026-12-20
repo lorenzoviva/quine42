@@ -393,6 +393,14 @@ export interface SeatGround {
   ways: number;
   /** The tiles of its bridges. */
   bridges: number[];
+  /**
+   * Of every tile a seat holds: its strip (its index in `STRIPS` plus one; 0 none), 1 on the square of a node and 2 on a curve, its net (its
+   * index in `nets` plus one): what the spots of the furniture are read from (T731, netspots.ts).
+   */
+  strips: Uint8Array;
+  nodes: Uint8Array;
+  net: Uint8Array;
+  nets: readonly string[];
 }
 
 /** Whether a terrain is ground a body walks outdoors: what a strip one walks may be written with (never a floor a lot would be made of). */
@@ -409,7 +417,7 @@ export function seatGround(seat: PlaceSeat, draft: string, palette: Readonly<Rec
   const layer = seat.layers.ground;
   if (!layer || !seat.held) return undefined;
   const S = seat.size;
-  const out: SeatGround = { codes: new Map(), held: new Set(), closed: new Set(), pins: {}, gates: [undefined, undefined, undefined, undefined], fronts: [false, false, false, false], ways: 0, bridges: [] };
+  const out: SeatGround = { codes: new Map(), held: new Set(), closed: new Set(), pins: {}, gates: [undefined, undefined, undefined, undefined], fronts: [false, false, false, false], ways: 0, bridges: [], strips: new Uint8Array(S * S), nodes: new Uint8Array(S * S), net: new Uint8Array(S * S), nets: seat.nets };
   for (let i = 0; i < S * S; i++) {
     if (!layer.net[i]) continue;
     const here = palette[draft[i]];
@@ -419,6 +427,9 @@ export function seatGround(seat: PlaceSeat, draft: string, palette: Readonly<Rec
     const said = layer.tile[i] ? String.fromCodePoint(layer.tile[i]) : undefined;
     out.held.add(i);
     out.pins[i] = layer.level[i];
+    out.strips[i] = layer.strip[i];
+    out.nodes[i] = layer.node[i];
+    out.net[i] = layer.net[i];
     let code: string | undefined;
     if (traits.water) {
       out.closed.add(i);

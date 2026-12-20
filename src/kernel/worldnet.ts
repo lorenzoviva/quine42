@@ -106,7 +106,7 @@ export const SECTIONS: Readonly<Record<string, readonly Strip[]>> = {
 };
 
 /** Where the furniture of a seat goes (the spots, the study's § 5.6 of T679): a closed axis. */
-export const SPOT_PLACES = ['kerb', 'sidewalk', 'corner', 'verge', 'platform', 'trackside', 'wall', 'pole'] as const;
+export const SPOT_PLACES = ['kerb', 'sidewalk', 'corner', 'verge', 'platform', 'trackside', 'wall', 'pole', 'parking'] as const;
 export type SpotPlace = (typeof SPOT_PLACES)[number];
 
 /** What the profile of a seat asks of the ground on a tile. */

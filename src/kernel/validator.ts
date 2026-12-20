@@ -3,6 +3,7 @@
 // validated against: the player is allowed to break the game.
 
 import { NAMES_FILE, namesFileErrors } from './names';
+import { spotNamesErrors } from './netspots';
 import { PLACE_KEY, ROLE_INTERIORS_FILE, roleInteriorsFileErrors } from './roleinteriors';
 import { earthNameIssues, WORLD_LEXICON_FILE, worldLexiconFileErrors, type EarthCheckContext, type EarthNameIssue } from './worldlexicon';
 
@@ -509,6 +510,8 @@ export class Validator {
       for (const e of voiceErrors(m)) err(e);
       if (m.kind !== 'entity' && m.kind !== 'item') err('role e weight valgono solo per le cose del mondo (kind entity o item)');
     }
+    // The spots of the nets it is made for (T731, ADR-0397): only a thing that stands, a list of names of spots.
+    if (m.spot !== undefined) for (const e of spotNamesErrors(m.spot, m.kind)) err(e);
     // The distributions of the weights and the commons (T661): only in a data module; what the world names in them the kernel checks where it knows it.
     if (m.distributions !== undefined || m.commons !== undefined) {
       if (m.kind !== 'data') err('distributions e commons valgono solo in un modulo data');
