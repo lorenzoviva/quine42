@@ -8,7 +8,7 @@ fogne, tubi). Gli studi sono [`design/reti-su-piu-blocchi.md`](../design/reti-su
 [ADR-0390](../adr/0390-le-reti-del-mondo-sui-confini.md) (C7, T729) per il grafo e
 [ADR-0396](../adr/0396-la-sede-nei-luoghi-il-distretto-e-i-fronti.md) (C8, T730) per **la sede nei luoghi e il distretto**, lo strato 4,
 [ADR-0397](../adr/0397-i-fiumi-e-le-reti-la-riva-i-suoi-posti-la-presa-dei-canali.md) (I7, T707) per **i fiumi e le reti**: la riva, i suoi posti, la presa dei canali.
-Nessun universo ha ancora i suoi tipi di rete (li scrive la Genesi delle reti, C10): finché non ne ha, niente cambia. Le opere come forme
+[ADR-0398](../adr/0398-la-genesi-delle-reti-i-tipi-a-mondo-acceso-e-le-primitive-lua.md) (C10, T732) per **la Genesi delle reti, i tipi a mondo acceso e le primitive per Lua**. Un universo di prima non ha tipi di rete finché non li riceve (`--rigenera reti`, il master): finché non ne ha, niente cambia. Le opere come forme
 (C12), il sottosuolo (C13), i binari coi mezzi (C15) e i tracciati fuori griglia (C22) vengono dopo, su queste primitive.
 
 Il principio: **le reti stanno sui confini fra i luoghi, i lotti dentro i luoghi.** Un confine è l'unica cosa su cui due luoghi vicini sono
@@ -26,6 +26,9 @@ d'accordo per costruzione, in qualunque ordine si carichino.
 | `src/kernel/kernel.ts` | `netSource()` (il suolo), `worldNets()` (il grafo del mondo), `districtAt()`, `signNets()` e `seatOf()` (la firma e la sede di un luogo), `pumpNets()` (il suolo nelle pause), `districtBlock()` e `composeBlock()` (i blocchi), `prepareNets()` (i luoghi di prima) |
 | `tests/reti-mondo*.test.ts`, `tests/reti-mondo-criteri.ts` | i criteri di continuità e d'ordine sul grafo, i tipi di riferimento |
 | `tests/reti-luoghi.test.ts`, `tests/reti-distretto.test.ts`, `tests/reti-luoghi-criteri.ts` | gli stessi criteri sul mondo che il kernel posa, il distretto, la firma, il bordo dei complessi |
+| `src/kernel/netgenesis.ts`, `src/kernel/agents/nets.ts` | le premesse per ambientazione (`netPremisesOf`, il modulo del seme `world.nets`), la risposta del Concilio fatta modulo (`assembleNet`), il giudizio e la prova (`judgeNet`), `writeNets` per la Genesi, la libreria e il Referente |
+| `src/kernel/netlua.ts` | le primitive per Lua: le caselle di una sede (`seatTiles`), il punto più vicino (`nearestOn`), la via lungo la rete (`routeOn`), i punti di un viaggio (`readPoints`), le tratte chieste (`askErrors`, `readAsks`), i tetti (`NET_LUA`) |
+| `tests/reti-genesi.test.ts`, `tests/reti-lua.test.ts`, `tests/sicurezza/reti-lua.test.ts` | le premesse e i tipi del seme provati, la Genesi offline, il direttore, il Referente, il criterio 11; le primitive contro gli input che non reggono (V-060) |
 | `tests/reti-fiumi.test.ts` | i fiumi e le reti: la riva, i suoi posti, la presa dei canali, i ponti sui fiumi di un universo nuovo |
 | `lab/scripts/reti-grafo.ts`, [`lab/reti/`](../../lab/reti/README.md) | le carte del grafo e le misure sugli otto semi dei due rilievi |
 
@@ -34,7 +37,7 @@ d'accordo per costruzione, in qualunque ordine si carichino.
 Un modulo dati dell'universo che si chiama `net.<nome>`, col campo `net` nel manifest (`NetSpec`); il validatore ne controlla la forma
 (`netErrors`, regola 2) e `netTypes(files)` li legge nell'ordine in cui prendono i confini (`netOrder`: il rango, a parità l'id), al più
 `NET_LIMITS.types` (16). Uno scritto male, o il cui programma manca o non compila, resta fuori: il mondo ha una rete in meno, mai una rotta.
-**Il seme non ne ha**: i tipi delle ambientazioni li scrive C10.
+**Il seme non ne ha**: ha le premesse delle tre ambientazioni coi loro tipi, che la Genesi scrive ([La Genesi delle reti](#la-genesi-delle-reti-e-i-tipi-a-mondo-acceso)).
 
 | Campo | Che cosa dice | Entro |
 |---|---|---|
@@ -353,6 +356,52 @@ riva è una sede possibile, i posti della riva sono posti della sede, un canale 
   il tracciato, dal suo primo nodo; sull'acqua a quel pelo vi entra in piano (opera `level`: le due acque si toccano allo stesso livello),
   sopra un'acqua più bassa ha il suo ponte, un'acqua più alta la ferma; una tratta senz'acqua non c'è (`dry`), due a peli diversi non si
   uniscono (`junction`), un canale non divide una sede. La darsena dove il terreno sale, le chiuse e i ponti alti sono di C19.
+
+## La Genesi delle reti e i tipi a mondo acceso
+
+ADR-0398 (lo studio §§ 6.3-6.4, D3 B di T679): i tipi di rete di un mondo sono un **elenco che cresce**. Uno scritto non cambia; uno nuovo si
+aggiunge e vale per i luoghi composti da lì in poi.
+
+- **Le premesse per ambientazione** (`netPremises` del modulo del seme `world.nets`, `netPremisesOf`): i livelli, i tracciati (`wards`,
+  `grid`, `line`, `bank`, `program`) e le fasce ammessi, quanti tipi al più, i **tipi del seme**. `aurora`: a terra, niente binari, linee
+  né condotte (la strada maestra 1 · 2 · 1, la riva); `neapolis`: la ferrovia, la provinciale, la via doppia, il lungofiume; `steampunk`: la
+  strada ferrata, la maestra, la via. L'ambientazione è quella che dice l'universo, o quella del suo modulo dei complessi; un mondo senza
+  premesse sue ha quelle del kernel (`DEFAULT_NET_PREMISES`, a terra e sotto, sei tipi) e nessun tipo del seme.
+- **Il Cartografo li scrive** (`writeNets`): campi piatti (la chiave inglese, il nome nella lingua del mondo, il rango, il livello, il
+  tracciato, la sezione per nome, la pendenza, il raggio, `every`, `density`, i ponti, i posti della riva per nome di posto); il kernel
+  assembla il modulo (`assembleNet`: i posti della riva si chiamano `bank.<posto>`), lo giudica (`judgeNet`: `netErrors` con la tavolozza
+  e le reti del mondo, le premesse, un nome che non rompe la quarta parete, un id che il mondo non ha, il tracciato chiesto) e lo prova
+  (`proveNet`); ciò che non regge torna una volta col motivo. I modelli locali rispondono i tipi del seme.
+- **La Genesi** (`genesis.nets`, dopo l'idrografia): al più quattro tipi, in un mondo con le premesse sue e fuori dal vuoto; dove nessuno
+  regge, i tipi del seme, con la mancanza scritta.
+- **A mondo acceso** (`Kernel.addNetKind`, un commit del Concilio): il genere `nets` del direttore della libreria (`library.net`, la
+  manopola dei luoghi e i contenuti dell'ora: una terra abitata vicina chiede `wards` se il mondo non ha una strada maestra a terra,
+  `grid` se il suo distretto ha la griglia e il mondo non ha vie), e l'incarico `net` del Referente (`net.design`, la manopola dello
+  studio, **solo il master** in molti).
+- **`npm run genera -- <u> --rigenera reti`** (`netRegenSteps`, `Kernel.regenerateNets`): lo stesso su un universo di prima, sulla coda;
+  i luoghi pianificati prima restano (`world/nets.json`).
+- **Criterio 11** (`tests/reti-lua.test.ts`): un universo con la sola maestra, nove luoghi composti; le vie entrano nella libreria; i nove
+  luoghi riaperti sono uguali casella per casella, i luoghi nuovi attorno hanno le vie, e un lato verso un luogo di prima porta ciò che
+  quel luogo ha firmato.
+- **La prova pagata** (`lab/scripts/reti-genesi-prova.ts`, Sonnet 5.5 per la via diretta): le tre ambientazioni e le vie chieste dalla
+  libreria, 0,10 $ in due corse; alla prima i nomi dei posti della riva scritti come nomi del mondo (ora li fa il kernel), alla seconda ogni
+  tipo entra alla prima risposta (`lab/catena/reti-genesi/misure.json`).
+
+## Le primitive per Lua
+
+Il livello 3 dello studio (§ 6.3), dietro `Host` (regola 1), letture copie **dei soli luoghi caricati**, entro i tetti `NET_LUA` (regola 7):
+
+| API | Che cosa |
+|---|---|
+| `world.border(x, y, asse)` | il confine come lo firmano i suoi luoghi (`x`, `y` in luoghi; asse 0 sopra il luogo, 1 a ovest): `{x, y, axis, size, decided, held, free, seats}`, ogni sede con la rete, il nome, il livello, la sezione, le quote e le opere delle sue caselle; `free` la parte delle caselle che si camminano dove i due luoghi sono caricati |
+| `world.net_at(x, y)` | le reti della casella su ogni livello (`seatTiles`): la rete, il nome, la fascia, la quota, l'opera, il nodo, il livello, se si cammina |
+| `world.net_near(net, x, y, r)` | la casella più vicina di quella rete che si cammina a terra, entro `r` (al più 24) |
+| `world.net_route(net, x0, y0, x1, y1)` | la via lungo la rete fra due sue caselle, per i quattro lati, ogni passo entro il gradino (`routeOn`: al più 8192 caselle visitate, lunga al più 512) |
+| `world.net_spots(x, y, r, posto)` | i posti delle sedi attorno (oggi quelli della riva; quelli del marciapiede con C9) |
+| `world.net_ask(net, da, a)` | una **tratta chiesta** fra due nodi `{x, y}`: l'id, o `nil` e il perché; tenuta in `world/nets.json → asks` (che non esce ai client), tracciata e posata da C11 |
+| `world.net_ride(chi, via)` | il **viaggio lungo una rete**: il kernel porta il corpo sui punti della via, dove può stare; `net:arrived` alla fine; chi viaggia scende sempre |
+
+La superficie è V-060 nel [registro](../sicurezza/registro.md) (`tests/sicurezza/reti-lua.test.ts`).
 
 ## Che cosa garantiscono i test
 

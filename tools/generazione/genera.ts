@@ -88,7 +88,7 @@ import { terrainRepairSteps } from '../../src/kernel/terrainrepair';
 import { libraryRoundSteps } from '../../src/kernel/libraryround';
 import { LIBRARY_GENRES, type LibraryGenre } from '../../src/kernel/library';
 import { itemRenameSteps } from '../../src/kernel/itemrename';
-import { beforeTag, REGEN_CLASSES, REGEN_EFFORT, REGEN_MODEL, REGEN_MODES, regenerationSteps, regenKind, type RegenMode } from '../../src/kernel/regenerate';
+import { beforeTag, REGEN_CLASSES, REGEN_EFFORT, REGEN_MODEL, REGEN_MODES, netRegenSteps, regenerationSteps, regenKind, type RegenMode } from '../../src/kernel/regenerate';
 import { serverPath } from '../../server/folders';
 import { AnthropicGate, anthropicSettings } from '../../server/anthropicProxy';
 import { AnthropicAiModels, ANTHROPIC_MODELS, EFFORTS, isClaude, type Effort } from '../../src/kernel/ai/anthropic';
@@ -443,7 +443,7 @@ export async function regenerateUniverse(o: RegenerateOptions): Promise<Deferred
       luoghi: 0,
       interrupted: o.interrupted,
       log: o.log,
-      steps: (k, done) => mode === 'libreria' ? libraryRoundSteps(k, { ...(o.libreria !== undefined ? { max: o.libreria } : {}), ...(o.generi ? { genres: o.generi } : {}), log: o.log }, done) : mode === 'terreno' ? terrainRepairSteps(k, { ...(o.modelli !== undefined ? { max: o.modelli } : {}), log: o.log }, done) : mode === 'oggetti' ? itemRenameSteps(k, { log: o.log }, done) : regenerationSteps(k, { ...(o.classi ? { classes: o.classi } : {}), ...(o.tipi ? { only: o.tipi } : {}), ...(o.modelli !== undefined ? { max: o.modelli } : {}), ...(o.ambienti ? { environments: o.ambienti } : {}), model, seedLayouts: layouts, log: o.log }, done),
+      steps: (k, done) => mode === 'libreria' ? libraryRoundSteps(k, { ...(o.libreria !== undefined ? { max: o.libreria } : {}), ...(o.generi ? { genres: o.generi } : {}), log: o.log }, done) : mode === 'terreno' ? terrainRepairSteps(k, { ...(o.modelli !== undefined ? { max: o.modelli } : {}), log: o.log }, done) : mode === 'oggetti' ? itemRenameSteps(k, { log: o.log }, done) : mode === 'reti' ? netRegenSteps(k, { log: o.log }, done) : regenerationSteps(k, { ...(o.classi ? { classes: o.classi } : {}), ...(o.tipi ? { only: o.tipi } : {}), ...(o.modelli !== undefined ? { max: o.modelli } : {}), ...(o.ambienti ? { environments: o.ambienti } : {}), model, seedLayouts: layouts, log: o.log }, done),
     });
   });
 }
@@ -495,6 +495,7 @@ const USAGE = [
   '     npm run genera -- <universo> --rigenera oggetti [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera terreno [--modelli <n>] [--tetto <%>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera idrografia [--universi <cartella>]',
+  '     npm run genera -- <universo> --rigenera reti [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
   '     npm run genera -- <universo> --rigenera modelli [--tipi <id,…>] [--classi <classe,…>] [--modelli <n>] [--tetto <%>] [--modello <id>] [--sforzo <livello>] [--ambienti <id,…>] [--giro <nome>] [--via diretta|coda] [--env <file>] [--universi <cartella>]',
 ].join('\n');
 

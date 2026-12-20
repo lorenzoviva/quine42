@@ -31,10 +31,26 @@ import { structureStoreys } from './massing';
  * wind and the arms of the lines by the Cartographer and the Landscaper, `terrainRepairSteps`), the library (`--rigenera libreria`, T669,
  * ADR-0354: what a universe of before lacks for the kernel to compose its world, `libraryRoundSteps`), and the item names (`--rigenera oggetti`,
  * ADR-0360: renames terrestrial library items of a non-Earth universe into its lexicon, `itemRenameSteps`), and the hydrography (`--rigenera
- * idrografia`, T708, ADR-0385: the sheets no place was laid from made again by the kernel, `Kernel.regenerateHydro`; no model is called).
+ * idrografia`, T708, ADR-0385: the sheets no place was laid from made again by the kernel, `Kernel.regenerateHydro`; no model is called), and
+ * the kinds of net (`--rigenera reti`, T732, ADR-0398: the Cartographer writes them as at the Genesis, within the premises of the setting,
+ * `netRegenSteps`; the nets are born in the places composed after).
  */
-export type RegenMode = 'modelli' | 'terreno' | 'libreria' | 'oggetti' | 'idrografia';
-export const REGEN_MODES: readonly RegenMode[] = ['modelli', 'terreno', 'libreria', 'oggetti', 'idrografia'];
+export type RegenMode = 'modelli' | 'terreno' | 'libreria' | 'oggetti' | 'idrografia' | 'reti';
+export const REGEN_MODES: readonly RegenMode[] = ['modelli', 'terreno', 'libreria', 'oggetti', 'idrografia', 'reti'];
+
+/** The step of `--rigenera reti` (T732, ADR-0398): the kinds of net of a universe of before, once (`Kernel.regenerateNets`). */
+export async function* netRegenSteps(k: Kernel, o: { log?: (line: string) => void }, done: Set<string>): AsyncGenerator<DeferredStep> {
+  const id = 'reti:genesi';
+  if (done.has(id)) return;
+  yield {
+    id,
+    run: async () => {
+      const r = await k.regenerateNets();
+      o.log?.(r.written.length ? `reti del mondo: ${r.written.join(', ')}` : `reti del mondo: nessuna (${r.reason ?? 'nessun tipo regge le premesse o la prova'})`);
+      return true;
+    },
+  };
+}
 /** The name of a mode's progress beside the universes (`universes/.generation/<nome>.rigenera-modelli.json`). */
 export const regenKind = (mode: RegenMode): string => `rigenera-${mode}`;
 

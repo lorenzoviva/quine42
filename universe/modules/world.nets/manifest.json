@@ -1,0 +1,43 @@
+{
+  "id": "world.nets",
+  "name": "Le premesse delle reti",
+  "kind": "data",
+  "version": "0.1.0",
+  "origin": "seme",
+  "description": "The author's premises for the kinds of net of every setting (T732, ADR-0398): levels, routes and strips allowed, how many kinds at most, and the seed's kinds of the setting the Genesis writes when the Council's do not hold.",
+  "netPremises": {
+    "aurora": {
+      "types": 4,
+      "levels": ["ground"],
+      "routes": ["wards", "grid", "bank", "program"],
+      "strips": ["roadway", "verge", "path", "sidewalk", "parking", "platform"],
+      "seed": [
+        { "id": "net.road", "name": "la strada maestra", "net": { "rank": 2, "route": "wards", "section": [{ "strip": "verge", "width": 1 }, { "strip": "roadway", "width": 2 }, { "strip": "verge", "width": 1 }], "slope": 0.5, "works": { "bridge": 12 } } },
+        { "id": "net.riverside", "name": "la riva", "net": { "rank": 4, "support": "field", "route": "bank", "along": "settled", "section": "footpath", "slope": 0.5, "spots": [{ "spot": "mill", "name": "bank.mill" }, { "spot": "wash", "name": "bank.wash" }] } }
+      ]
+    },
+    "neapolis": {
+      "types": 8,
+      "levels": ["ground", "under", "above"],
+      "routes": ["wards", "grid", "line", "bank", "program"],
+      "strips": ["roadway", "sidewalk", "track", "platform", "verge", "parking", "channel", "path", "conduit"],
+      "seed": [
+        { "id": "net.rail", "name": "la ferrovia", "net": { "rank": 1, "route": "line", "section": "railway", "station": "station", "slope": 0.125, "radius": 6, "every": 2, "works": { "bridge": 36, "viaduct": 54, "tunnel": 108 } } },
+        { "id": "net.road", "name": "la strada provinciale", "net": { "rank": 2, "route": "wards", "section": "highroad", "slope": 0.5, "works": { "bridge": 18, "viaduct": 18, "tunnel": 36 } } },
+        { "id": "net.street", "name": "la via", "net": { "rank": 3, "route": "grid", "section": "street", "slope": 0.5, "works": { "bridge": 8 } } },
+        { "id": "net.riverside", "name": "il lungofiume", "net": { "rank": 4, "support": "field", "route": "bank", "along": "settled", "section": "footpath", "slope": 0.5, "spots": [{ "spot": "jetty", "name": "bank.jetty" }] } }
+      ]
+    },
+    "steampunk": {
+      "types": 8,
+      "levels": ["ground", "under", "above"],
+      "routes": ["wards", "grid", "line", "bank", "program"],
+      "strips": ["roadway", "sidewalk", "track", "platform", "verge", "parking", "channel", "path", "conduit"],
+      "seed": [
+        { "id": "net.rail", "name": "la strada ferrata", "net": { "rank": 1, "route": "line", "section": "railway", "station": "station", "slope": 0.125, "radius": 6, "every": 2, "works": { "bridge": 36, "viaduct": 54, "tunnel": 108 } } },
+        { "id": "net.road", "name": "la strada maestra", "net": { "rank": 2, "route": "wards", "section": "highroad", "slope": 0.5, "works": { "bridge": 18 } } },
+        { "id": "net.street", "name": "la via", "net": { "rank": 3, "route": "grid", "section": "street", "slope": 0.5, "works": { "bridge": 8 } } }
+      ]
+    }
+  }
+}

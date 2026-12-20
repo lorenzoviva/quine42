@@ -26,8 +26,8 @@ import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AI
 import { themeHydro, themeOfText } from './themes';
 import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parseSheet, sameHydro, SHEET_PLACES, sheetFrame, sheetOfPlace, sheetPath, START_TILES, type HydroPremises, type HydroSheet, type Inflow, type Side } from './hydro';
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
-import { BANK_SPOTS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderPlaces, netTypes, type Border, type NetDensity, type NetSource, type NetType } from './worldnet';
-import { bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type SeatCodes, type SeatGround } from './netseat';
+import { BANK_SPOTS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderPlaces, netTypes, type Border, type NetDensity, type NetSource, type NetType, workName } from './worldnet';
+import { bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
 import { NETS_MARK, SignedNets, adopt, bankKey, bankText, readBankText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
 import { DISTRICT_SALTS, DISTRICT_SHARES, blockCell, blockDrawn, drawnRole, gridOf, readGrid, type PlaceRole } from './district';
 import { HydroSheets } from './hydroworld';
@@ -36,6 +36,9 @@ import { crossingCodes, footbridgeTerrain, FORD_DEPTH, fordTerrain, isCrossingTe
 import { GROUND_BAYS, underpassModelId, bandQuarterRule, complexBaseId, openMask, turnMask, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
 import { UNDER_GUIDE_PATH, UNDER_TASK, writeUnder } from './agents/undermassing';
+import { LIBRARY_NET_TASK, NET_DESIGN_TASK, NETS_GENESIS_TASK, roomFor, writeNets, type NetsTask } from './agents/nets';
+import { ASKED_ROUTES, netModuleFiles, netPremisesOf, type NetPremises, type SeedNet } from './netgenesis';
+import { NET_LUA, askErrors, nearestOn, readAsks, readCorner, readPoints, routeOn, seatTiles, type NetAsk, type WayAt } from './netlua';
 import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, simpleName, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
 import { PLAN_GUIDE_PATH } from './agents/plans';
 import { planErrors, type StoreyPlanSpec, type UnitTypeSpec } from './complexplan';
@@ -114,7 +117,7 @@ import { cleanPanel, designMechanic } from './agents/mechanics';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
 import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, PEOPLE_TASK, renameItems, writeRepertoires, type Identity, type Pack } from './agents/content';
 import { earthNameIssues, mergeWorldLexicon, readWorldLexicon, WORLD_LEXICON_FILE, worldOrigin, worldProperNames, writeWorldLexicon, type EarthNameIssue, type WorldWord } from './worldlexicon';
-import { CAST_FLOOR, COMMONS_TARGET, floorAt, ITEMS_FLOOR, REGION_CELL, THINGS_FLOOR, WATERS_TARGET, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
+import { CAST_FLOOR, COMMONS_TARGET, CONTENT_HOUR, floorAt, ITEMS_FLOOR, landDistance, REGION_CELL, THINGS_FLOOR, WATERS_TARGET, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
 import { ridesLacking, settingRides, type SettingRide } from './rides';
 import { ROOM_USES } from './brickfabric';
 import { FURNITURE_PIECE, furnitureKind, furnitureLacking, usedFunctions, wantedFurniture } from './furniture';
@@ -1315,6 +1318,14 @@ export class Kernel {
       // The cover of the terrains (T545, ADR-0269): the instances of a tile (copies), and one of them made a thing of the world.
       cover_at: (x, y) => this.coverSeen(x, y),
       uncover: (x, y, module, model, n) => this.uncover(x, y, module, model === undefined ? undefined : { model, n }),
+      // The nets (T732, ADR-0398): reads of the loaded places (copies), an ask of a span, a ride along a net.
+      net_border: (x, y, axis) => this.netBorderSeen(x, y, axis),
+      net_at: (x, y) => this.netAtSeen(x, y),
+      net_near: (net, x, y, r) => this.netNearSeen(net, x, y, r),
+      net_route: (net, x0, y0, x1, y1) => this.netRouteSeen(net, x0, y0, x1, y1),
+      net_spots: (x, y, r, spot) => this.netSpotsSeen(x, y, r, spot),
+      net_ask: (net, from, to) => this.netAsk(net, from, to),
+      net_ride: (who, via) => this.netRide(who, via),
       // Cellular automata fields (T482, ADR-0254, V-048): read a sample copy or add a bounded source/sink.
       field: (id, x, y) => this.automatonField(id, x, y),
       field_add: (id, x, y, amount, amountY) => this.fieldAdd(id, x, y, amount, amountY),
@@ -1329,7 +1340,7 @@ export class Kernel {
       vehicle_damage: (id, amount) => this.damageVehicle(id, amount),
       // Carried by (T511, ADR-0298): asked of the kernel, never written; the kernel carries and lets go.
       carry: (id, by, lx, ly, lz, yaw, leave) => this.carryAsked(id, by, lx, ly, lz, yaw, leave),
-      release: (id) => !this.mirror && typeof id === 'number' && this.release(id, 'lua'),
+      release: (id) => !this.mirror && typeof id === 'number' && (this.release(id, 'lua') || this.endRide(id)),
       carrier: (id) => this.carrierSeenByLua(id),
       carrying: (id) => (typeof id === 'number' && Number.isInteger(id) ? this.carriedBy(id) : []),
       time: () => this.time,
@@ -2937,7 +2948,8 @@ export class Kernel {
     this.netsState = undefined;
     // Where the places with a plan cannot be listed the list is not written: it is made again at the next opening.
     if (!stored || this.readOnly() !== undefined || this.foreignUniverse()) return;
-    const written = JSON.stringify({ world, before: [...before].sort() }) + '\n';
+    const asks = this.netAsks();
+    const written = JSON.stringify({ world, before: [...before].sort(), ...(asks.length ? { asks } : {}) }) + '\n';
     this.repo.write(Kernel.NETS_FILE, written);
     this.files = { ...this.files, [Kernel.NETS_FILE]: written };
     if (before.size) this.log('kernel', `reti: ${before.size} luoghi pianificati prima delle reti restano com'erano, le sedi nascono oltre`);
@@ -5518,6 +5530,157 @@ export class Kernel {
     }
   }
 
+
+  // --- The kinds of net of the world (T732, C10 of the chain; ADR-0398) ------------------------------------------------------------
+
+  /** The setting of the world's nets: the one its universe says, else its module of complexes' (its theme's); none for a world of its own. */
+  netsSetting(): string | undefined {
+    return this.config.setting ?? this.complexModule()?.setting;
+  }
+
+  /** The author's premises for the nets of this world (`netPremisesOf`): its setting's in the seed's module `world.nets`, else the kernel's. */
+  netPremises(): NetPremises & { own: boolean } {
+    return netPremisesOf(this.files, this.netsSetting());
+  }
+
+  /** The kinds of net the world has (every module `net.<name>` that reads, of the borders and of the field): what a new one is told of. */
+  private netsHave(): Array<{ id: string; name: string }> {
+    return this.netKinds().map((t) => ({ id: t.id, name: t.name }));
+  }
+
+  /**
+   * Writes kinds of net as modules of the universe (rule 5: the kernel's manifests): validated (rule 2) one by one, what the validator refuses
+   * left out; the files applied at once. Only kinds the world does not have: a kind written does not change (D3 B). The ids written.
+   */
+  private writeNetModules(list: readonly SeedNet[], origin: string, task: string): string[] {
+    const written: string[] = [];
+    for (const n of list) {
+      if (this.repo.working[`modules/${n.id}/manifest.json`] !== undefined) continue;
+      const files = netModuleFiles(n, origin);
+      const errors = Object.entries(files).flatMap(([path, text]) => (path.endsWith('manifest.json') ? this.validator.validateFile(path, text) : []));
+      if (errors.length) {
+        this.council.say('kernel', 'scarta', `rete ${n.id}: ${errors.slice(0, 3).join('; ')}`, 'cartographer', task);
+        continue;
+      }
+      for (const [path, text] of Object.entries(files)) this.repo.write(path, text);
+      written.push(n.id);
+    }
+    if (written.length) this.applyFiles({ ...this.repo.working });
+    return written;
+  }
+
+  /** What the Council is told of the world for its nets: the bible's head, else the theme. */
+  private netsWorldText(): string {
+    return bibleHead(readBible(this.repo.working)) || (this.repo.working[this.config.theme] ?? '');
+  }
+
+  /** What a kind of net is checked against that the world names: the codes of its palette, the ids of its nets. */
+  private netsContext(extra: readonly string[] = []): { palette: ReadonlySet<string>; nets: ReadonlySet<string> } {
+    return { palette: new Set(Object.keys(this.palette ?? {})), nets: new Set([...this.netKinds().map((t) => t.id), ...extra]) };
+  }
+
+  /**
+   * The kinds of net of a world being born (T732, ADR-0398; `genesis.nets`): the Cartographer writes them within the premises of its setting
+   * (`writeNets`: assembled, checked and proved on the ground, sent back once); where none holds, the seed's kinds of the setting come in its
+   * place (they are proved by the suite), noted. Never in a world with no premises of its own: its nets are asked for later (the Referente).
+   */
+  private async genesisNets(): Promise<string[]> {
+    const premises = this.netPremises();
+    const lacking = (outcome: 'invalid' | 'error', reason: string) => this.noteShortfall({ request: 'le reti del mondo', agent: 'cartographer', task: NETS_GENESIS_TASK, outcome, reason });
+    let list: SeedNet[] = [];
+    try {
+      const r = await writeNets(this.council, { task: NETS_GENESIS_TASK, premises, have: this.netsHave(), ctx: this.netsContext(), world: this.netsWorldText(), words: wordsOf(this.repo.working) });
+      list = r.nets;
+      if (!list.length) lacking('invalid', r.refused[0] ?? 'nessun tipo di rete regge le premesse o la prova');
+    } catch (e) {
+      this.council.say('kernel', 'errore', `le reti del mondo: ${(e as Error).message}`, undefined, NETS_GENESIS_TASK);
+      lacking('error', (e as Error).message);
+    }
+    const origin = list.length ? 'genesi' : 'seme';
+    if (!list.length) list = premises.seed.slice(0, roomFor({ task: NETS_GENESIS_TASK, premises, have: this.netsHave() })).map((s) => ({ ...s }));
+    const written = this.writeNetModules(list, origin, NETS_GENESIS_TASK);
+    if (written.length) this.council.say('cartographer', 'propone', `reti del mondo: ${written.map((id) => this.netKinds().find((t) => t.id === id)?.name ?? id).join(', ')}${origin === 'seme' ? " (quelle dell'ambientazione)" : ''}`, undefined, NETS_GENESIS_TASK);
+    return written;
+  }
+
+  /**
+   * A kind of net added with the world on (T732, ADR-0398; D3 B): the director of the library's (`library.net`, a route a land asks for) or the
+   * master's through the Referente (`net.design`). The Cartographer writes one within the premises, the kernel proves it and writes its module
+   * with one commit of the Council: the places composed from then on are laid with it, those written keep what they signed (`ChunkPlan.nets`),
+   * those planned before the nets stay as they were (`world/nets.json`). What does not come is a shortfall.
+   */
+  async addNetKind(task: Exclude<NetsTask, typeof NETS_GENESIS_TASK>, wish: string, route?: string, chi: string = this.payerNow()): Promise<{ ok: true; id: string; text: string } | { ok: false; reason: string }> {
+    const lacking = (outcome: 'refusal' | 'invalid' | 'error', reason: string) => {
+      this.noteShortfall({ request: `una rete: ${wish.slice(0, 120)}`, who: chi, agent: 'cartographer', task, outcome, reason });
+      return { ok: false as const, reason };
+    };
+    if (this.mirror) return { ok: false, reason: 'solo il mondo scrive le sue reti' };
+    if (this.readOnly() !== undefined) return { ok: false, reason: 'questo universo si legge soltanto' };
+    if (this.manyPlayers() && task === NET_DESIGN_TASK && !this.isMaster()) return { ok: false, reason: 'solo chi guida il mondo traccia le sue reti' };
+    if (this.config.nature.geography === 'void') return lacking('refusal', 'nel vuoto non corrono reti fra i luoghi');
+    const premises = this.netPremises();
+    const have = this.netsHave();
+    if (roomFor({ task, premises, have }) <= 0) return lacking('refusal', `il mondo ha già i tipi di rete che le sue premesse ammettono (${premises.types})`);
+    let list: SeedNet[];
+    try {
+      list = (await writeNets(this.council, { task, premises, have, ctx: this.netsContext(), world: this.netsWorldText(), wish, ...(route ? { route } : {}), words: wordsOf(this.repo.working), chi })).nets;
+    } catch (e) {
+      if (e instanceof CouncilAbsent) return { ok: false, reason: 'il Concilio non c’è' };
+      this.council.say('kernel', 'errore', `una rete: ${(e as Error).message}`, undefined, task);
+      return lacking('error', (e as Error).message);
+    }
+    if (!list.length) return lacking('invalid', this.lastDiscard('cartographer', task) || 'due risposte che non reggono le premesse o la prova');
+    const written = this.writeNetModules(list.slice(0, 1), task === NET_DESIGN_TASK ? 'agente' : 'cartografo', task);
+    if (!written.length) return lacking('invalid', 'il validatore non la prende');
+    const net = list[0];
+    const c = this.commitContent(`cartografo: la rete «${net.name}» (${net.id})`, task, 'cartographer', chi);
+    this.council.say('kernel', 'approva', `rete «${net.name}» nella libreria del mondo, per i luoghi nuovi (commit ${c.id})`, undefined, task);
+    return { ok: true, id: net.id, text: `Nasce «${net.name}»: correrà nei luoghi che il mondo compone d'ora in poi.` };
+  }
+
+  /**
+   * The kinds of net a land near a wanderer asks for and the world lacks (T732; `LibraryState.netsLacking`): `wards` where a settled land is
+   * and the world has no high road of the ground, `grid` where a settled region's district has streets and the world has none; only in a
+   * world with the premises of its setting, which allow the route, and room for a kind more.
+   */
+  private netsLacking(lands: readonly LandState[], cells: ReadonlyArray<[number, number]>): Array<{ route: string; distance: number }> {
+    if (this.mirror || !this.terrain || this.bench || this.config.nature.geography === 'void') return [];
+    const premises = this.netPremises();
+    if (!premises.own || roomFor({ task: LIBRARY_NET_TASK, premises, have: this.netsHave() }) <= 0) return [];
+    const kinds = this.netKinds().filter((t) => t.support === 'border' && t.level === 'ground');
+    const regions = lands.filter((l) => l.center);
+    const inside = (p: readonly [number, number]) => regions.some((r) => Math.max(Math.abs(p[0] - r.center![0]), Math.abs(p[1] - r.center![1])) <= (r.radius ?? 0));
+    const out: Array<{ route: string; distance: number }> = [];
+    for (const route of ASKED_ROUTES) {
+      if (!premises.routes.includes(route) || kinds.some((t) => t.route === route)) continue;
+      const asking = lands.filter((l) => l.settles && (route === 'wards' || (l.center && this.districtAt(l.center[0], l.center[1]) !== 'none')));
+      const distance = Math.min(Infinity, ...asking.map((l) => landDistance(l, cells, inside)));
+      if (Number.isFinite(distance)) out.push({ route, distance });
+    }
+    return out;
+  }
+
+  /** A kind of net a land asks for (T732, the genre `nets` of the library): the Cartographer writes it for the places to come. */
+  private async enrichNets(route: string): Promise<boolean> {
+    if (!(ASKED_ROUTES as readonly string[]).includes(route)) return false;
+    const wish = route === 'wards' ? 'the high road that joins the towns of the world, from ward to ward' : 'the streets of the towns, on the borders of their districts';
+    return (await this.addNetKind(LIBRARY_NET_TASK, wish, route, COMUNE)).ok;
+  }
+
+  /**
+   * The kinds of net of a universe of before (T732; `npm run genera -- <u> --rigenera reti`): as at its Genesis, within the premises of its
+   * setting, one commit of the Council. The places planned before stay as they were (`world/nets.json`): the nets are born in the new ones.
+   * The ids written; none in a world whose setting has no premises, in the void, or one that has its kinds already.
+   */
+  async regenerateNets(): Promise<{ written: string[]; reason?: string }> {
+    if (this.config.nature.geography === 'void') return { written: [], reason: 'nel vuoto non corrono reti fra i luoghi' };
+    if (!this.netPremises().own) return { written: [], reason: `l'ambientazione ${this.netsSetting() ?? '(nessuna)'} non ha le premesse delle reti` };
+    if (roomFor({ task: NETS_GENESIS_TASK, premises: this.netPremises(), have: this.netsHave() }) <= 0) return { written: [], reason: 'il mondo ha già i suoi tipi di rete' };
+    const written = await this.genesisNets();
+    if (written.length) this.commitContent(`cartografo: le reti del mondo (${written.join(', ')})`, NETS_GENESIS_TASK, 'cartographer', COMUNE);
+    return { written };
+  }
+
   /**
    * The model a plan's complex wears (T592), if the universe's module has its massing, of its region's quarter (T595) if the module has it;
    * else none (the lot keeps the generic structure).
@@ -6704,6 +6867,7 @@ export class Kernel {
       furnitureKindsWanted: furnitureWanted.length ? floorAt(furnitureWanted.length, c.entities) : 0,
       furnitureLacking: furnitureMissing,
       ...(this.lackingOpenings().length ? { openingsLacking: this.lackingOpenings() } : {}),
+      ...((nl) => (nl.length ? { netsLacking: nl } : {}))(this.netsLacking(lands, cells)),
       ...(bands.length ? { bands } : {}),
       ...(hasWaters ? { riverNames, riverNamesWanted: COMMONS_RIVERS, lakeNames, lakeNamesWanted: COMMONS_LAKES } : {}),
       regions: regions.length,
@@ -6771,6 +6935,8 @@ export class Kernel {
         return this.growFurniture(d.target);
       case 'openings':
         return this.growOpening(d.target);
+      case 'nets':
+        return this.enrichNets(d.target);
       case 'things':
         return this.growThings();
       case 'items':
@@ -15874,6 +16040,252 @@ export class Kernel {
     }
   }
 
+
+  // --- The nets for Lua (T732, C10 of the chain § 6.3, level 3; ADR-0398) ------------------------------------------------------------
+
+  /** The seat of a loaded place as its plan signed it (`placeSeat` of its `SignedNets`, with the banks of its rivers), once a mark. */
+  private placeSeatOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft' | 'plan'>): PlaceSeat | undefined {
+    const mark = ch.plan?.nets;
+    if (!mark || this.bandOf(ch.cx) !== 0) return undefined;
+    const hit = this.placeSeats.get(mark);
+    if (hit && hit.draft === ch.draft) return hit.seat;
+    const read = readPlanNets(mark);
+    const seat = read ? placeSeat(new SignedNets(this.config.chunkSize, ch.cx, ch.cy, read), ch.cx, ch.cy, [], this.banksOf(ch, read).map((b) => b.part)) : undefined;
+    this.placeSeats.set(mark, { draft: ch.draft, seat });
+    return seat;
+  }
+  private placeSeats = new WeakMap<object, { draft: string; seat: PlaceSeat | undefined }>();
+
+  /** The loaded place of a tile and the tile's index in it, or undefined. */
+  private netTileOf(x: number, y: number): { ch: Chunk; i: number } | undefined {
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;
+    const ch = this.chunkAt(x, y);
+    if (!ch?.plan) return undefined;
+    const S = this.config.chunkSize;
+    return { ch, i: (Math.floor(y) - ch.cy * S) * S + (Math.floor(x) - ch.cx * S) };
+  }
+
+  /** What a way along a net reads (`WayAt`): the level of a tile where `net` (any, if none) lies on the ground and a body walks it. */
+  private netWayAt(net?: string): WayAt {
+    return (x, y) => {
+      const t = this.netTileOf(x, y);
+      const seat = t && this.placeSeatOf(t.ch);
+      const l = seat?.layers.ground;
+      if (!seat || !l || !l.net[t.i]) return undefined;
+      const tile = seatTiles(seat, t.i).find((s) => s.layer === 'ground' && s.walk && (!net || s.net === net));
+      return tile?.level;
+    };
+  }
+
+  /** `world.net_at(x, y)`: the nets at a tile of a loaded place, copies (`seatTiles`); an empty list elsewhere. */
+  private netAtSeen(x: unknown, y: unknown): unknown {
+    if (typeof x !== 'number' || typeof y !== 'number') return [];
+    const t = this.netTileOf(x, y);
+    const seat = t && this.placeSeatOf(t.ch);
+    return seat ? seatTiles(seat, t.i).map((s) => ({ ...s, name: this.netKinds().find((k) => k.id === s.net)?.name ?? s.net })) : [];
+  }
+
+  /** `world.net_near(net, x, y, r)`: the nearest tile of a net one walks on the ground, within `r` (at most `NET_LUA.near`), of the loaded places. */
+  private netNearSeen(net: unknown, x: unknown, y: unknown, r: unknown): unknown {
+    if (typeof net !== 'string' || typeof x !== 'number' || typeof y !== 'number' || typeof r !== 'number' || !Number.isFinite(r) || !Number.isFinite(x) || !Number.isFinite(y)) return undefined;
+    const p = nearestOn(x, y, r, this.netWayAt(net));
+    return p ? { ...p } : undefined;
+  }
+
+  /** `world.net_route(net, x0, y0, x1, y1)`: the way along a net between two of its tiles (`routeOn`), points `{x, y}`; undefined where there is none. */
+  private netRouteSeen(net: unknown, x0: unknown, y0: unknown, x1: unknown, y1: unknown): unknown {
+    if (typeof net !== 'string' || ![x0, y0, x1, y1].every((v) => typeof v === 'number' && Number.isFinite(v))) return undefined;
+    return routeOn(x0 as number, y0 as number, x1 as number, y1 as number, this.netWayAt(net));
+  }
+
+  /** `world.net_spots(x, y, r, spot)`: the spots of the seats of the loaded places within `r` (at most `NET_LUA.spots`), copies. */
+  private netSpotsSeen(x: unknown, y: unknown, r: unknown, spot: unknown): unknown {
+    if (typeof x !== 'number' || typeof y !== 'number' || typeof r !== 'number' || ![x, y, r].every(Number.isFinite)) return [];
+    if (spot !== undefined && typeof spot !== 'string') return [];
+    const S = this.config.chunkSize, R = Math.max(0, Math.min(NET_LUA.spots, r));
+    const out: Array<{ x: number; y: number; spot: string; name: string; net: string; facing: number }> = [];
+    for (let cy = Math.floor((y - R) / S); cy <= Math.floor((y + R) / S); cy++)
+      for (let cx = Math.floor((x - R) / S); cx <= Math.floor((x + R) / S); cx++) {
+        const ch = this.chunks.get(this.chunkKey(cx, cy));
+        for (const s of (ch?.plan ? this.seatOf(ch, ch.plan)?.spots : undefined) ?? []) {
+          const sx = cx * S + (s.i % S), sy = cy * S + Math.floor(s.i / S);
+          if (Math.max(Math.abs(sx - x), Math.abs(sy - y)) > R || (spot && s.spot !== spot && s.name !== spot)) continue;
+          out.push({ x: sx, y: sy, spot: s.spot, name: s.name, net: s.net, facing: s.facing });
+        }
+      }
+    return out;
+  }
+
+  /**
+   * `world.border(x, y, axis)`: a border as a copy (`axis` 0 along x above the place (x, y), 1 along y at its west): what its places signed
+   * of it (`seats`: the net, its name, its level, its section, its levels and works tile by tile), whether it is decided (a place of it is
+   * written with the nets), held (a place of it planned before them), how free it is (the share of its tiles that are land one walks, where
+   * its two places are loaded). Undefined off the loaded places.
+   */
+  private netBorderSeen(x: unknown, y: unknown, axis: unknown): unknown {
+    if (typeof x !== 'number' || typeof y !== 'number' || !Number.isInteger(x) || !Number.isInteger(y) || (axis !== 0 && axis !== 1) || Math.abs(x) > 1e6 || Math.abs(y) > 1e6) return undefined;
+    const b: Border = { x, y, axis };
+    const S = this.config.chunkSize;
+    const places = borderPlaces(b).map(([cx, cy]) => this.chunks.get(this.chunkKey(cx, cy)));
+    if (!places.some((ch) => ch?.plan)) return undefined;
+    const signed = places.find((ch) => ch?.plan?.nets);
+    const read = signed?.plan?.nets ? readPlanNets(signed.plan.nets) : undefined;
+    const seats = read && signed ? new SignedNets(S, signed.cx, signed.cy, read).seatsOn(b) : [];
+    const held = this.borderHeld(b) || (this.netsWorld() && places.some((ch) => ch?.plan && !ch.plan.nets));
+    let free: number | undefined;
+    if (places.every((ch) => ch?.plan)) {
+      let n = 0;
+      for (let t = 0; t < S; t++) {
+        const [ax, ay, bx, by] = axis === 0 ? [x * S + t, y * S - 1, x * S + t, y * S] : [x * S - 1, y * S + t, x * S, y * S + t];
+        const walk = (c: number, r: number) => {
+          const def = this.palette?.[this.tileAt(c, r) ?? ''];
+          return !!def && !def.solid && def.layer !== 'liquid';
+        };
+        if (walk(ax, ay) && walk(bx, by)) n++;
+      }
+      free = n / S;
+    }
+    return {
+      x,
+      y,
+      axis,
+      size: S,
+      decided: !!read,
+      held,
+      ...(free !== undefined ? { free } : {}),
+      seats: seats.map((s) => ({ net: s.net, name: this.netKinds().find((k) => k.id === s.net)?.name ?? s.net, ...(s.also ? { also: s.also } : {}), level: s.level, section: s.section.map((x) => ({ strip: x.strip, width: x.width })), levels: [...s.levels], works: [...s.works].map((w) => workName(w)) })),
+    };
+  }
+
+  /** The spans asked by the modules of the world (`world/nets.json → asks`), read without trusting the file. */
+  netAsks(): NetAsk[] {
+    const text = this.files[Kernel.NETS_FILE];
+    if (!text) return [];
+    try {
+      return readAsks((JSON.parse(text) as { asks?: unknown }).asks);
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * `world.net_ask(net, from, to)`: a module asks a span of a kind of the world between two nodes (T732, ADR-0398). The kernel checks it
+   * (`askErrors`; at most `NET_LUA.hourly` asks of a module in an hour of the world, and the contents of the hour of the library, rule 8e)
+   * and keeps it in `world/nets.json → asks`, answering its id: tracing it with the constraints of its kind and laying it on the land with
+   * the scale of the seen land is the next task of the chain (C11). `{why}` when not; a mirror and a universe read only ask nothing.
+   */
+  private netAsk(net: unknown, from: unknown, to: unknown): { id: string } | { why: string } {
+    if (this.mirror) return { why: 'solo il mondo traccia le sue reti' };
+    if (this.readOnly() !== undefined || this.foreignUniverse()) return { why: 'questo universo si legge soltanto' };
+    if (typeof net !== 'string' || !/^net\.[a-z0-9-]{1,40}$/.test(net)) return { why: 'il nome di un tipo di rete del mondo (net.<nome>)' };
+    const asks = this.netAsks();
+    const why = askErrors(this.netKinds().find((k) => k.id === net), readCorner(from), readCorner(to), asks, net);
+    if (why) return { why };
+    const by = this.luaModule ?? 'kernel';
+    if (asks.filter((a) => a.by === by && this.time - a.at < CONTENT_HOUR).length >= NET_LUA.hourly) return { why: `al più ${NET_LUA.hourly} tratte chieste in un'ora del mondo` };
+    if (this.enriching.overHour()) return { why: 'i contenuti nuovi di quest’ora del mondo sono finiti' };
+    this.enriching.hour.note(this.time);
+    const n = asks.reduce((m, a) => Math.max(m, Number(a.id.slice(4)) || 0), 0) + 1;
+    const ask: NetAsk = { id: `ask-${n}`, net, from: readCorner(from)!, to: readCorner(to)!, by, at: this.time };
+    let raw: Record<string, unknown> = {};
+    try {
+      raw = JSON.parse(this.files[Kernel.NETS_FILE] ?? '{}') as Record<string, unknown>;
+    } catch {
+      raw = {};
+    }
+    const text = JSON.stringify({ ...raw, asks: [...asks, ask] }) + '\n';
+    this.repo.write(Kernel.NETS_FILE, text);
+    this.files = { ...this.files, [Kernel.NETS_FILE]: text };
+    this.log('kernel', `reti: ${by} chiede una tratta di ${net} da ${ask.from.join(',')} a ${ask.to.join(',')} (${ask.id})`);
+    return { id: ask.id };
+  }
+
+  /** The bodies riding a way of the nets (T732): the points left, where the ride put them last, how far along the current step. */
+  private rides = new Map<Id, { path: Array<[number, number]>; k: number; at: { x: number; y: number } }>();
+
+  /**
+   * `world.net_ride(who, via)`: `who` is carried along a way of the nets (T732, ADR-0398; as «carried by», ADR-0298, along a line instead of
+   * standing on a deck). The kernel checks it: a body in the world, not carried nor jumping, climbing, diving; a wanderer only by their own
+   * doing in a game of many; the points (`readPoints`) each a tile of a net one walks on the ground of a loaded place, every step within the
+   * step (rule 10), the first beside the body; at most `NET_LUA.riders` at once. Who rides may always get off: walking away from the way,
+   * or `world.release`. False when not; a mirror never: the server carries.
+   */
+  private netRide(who: unknown, via: unknown): boolean {
+    if (this.mirror || typeof who !== 'number' || !Number.isInteger(who) || !this.ecs.alive.has(who)) return false;
+    if (!this.rides.has(who) && this.rides.size >= NET_LUA.riders) return false;
+    if (NOT_CARRIED.some((c) => this.ecs.has(who, c)) || this.ecs.has(who, 'carrier') || this.ecs.has(who, 'jump') || this.ecs.has(who, 'climb') || this.ecs.has(who, 'dive')) return false;
+    const w = this.wandererOf(who);
+    if (w !== undefined && ((this.manyPlayers() && !(this.acting > 0 && this.wanderer().id === w)) || !this.inWorld(w) || this.dying.has(w))) return false;
+    const path = readPoints(via);
+    const pose = this.carrierPose(who);
+    if (!path || !pose) return false;
+    const way = this.netWayAt();
+    let last: number | undefined;
+    for (const [x, y] of path) {
+      const l = way(x, y);
+      if (l === undefined || (last !== undefined && Math.abs(l - last) > STEP)) return false;
+      last = l;
+    }
+    if (Math.hypot(path[0][0] + 0.5 - pose.x, path[0][1] + 0.5 - pose.y) > NET_LUA.off + 0.75) return false;
+    this.rides.set(who, { path, k: 0, at: { x: pose.x, y: pose.y } });
+    return true;
+  }
+
+  /** A ride ends (T732): the body stays where it is. False if it was not riding. */
+  private endRide(id: Id, arrived = false): boolean {
+    if (!this.rides.delete(id)) return false;
+    this.bus.emit(arrived ? 'net:arrived' : 'net:left', { id });
+    return true;
+  }
+
+  /**
+   * Who rides a way of the nets goes along it (T732): `NET_LUA.speed` tiles a second, point by point, where its body may be (`carriedWay`,
+   * rule 10) and the way still a net (a place unloaded, a seat gone: the ride ends there). Who walked away from the way got off.
+   */
+  private rideTick(dt: number): void {
+    if (!this.rides.size || this.mirror || !(dt > 0)) return;
+    const way = this.netWayAt();
+    for (const [id, r] of [...this.rides]) {
+      const pose = this.carrierPose(id);
+      if (!pose || Math.hypot(pose.x - r.at.x, pose.y - r.at.y) > NET_LUA.off || this.ecs.has(id, 'carrier')) {
+        this.endRide(id);
+        continue;
+      }
+      let left = NET_LUA.speed * dt;
+      let here = { x: pose.x, y: pose.y, z: pose.z, heading: pose.heading };
+      let stop = false;
+      while (left > 1e-6 && r.k < r.path.length) {
+        const [tx, ty] = r.path[r.k];
+        if (way(tx, ty) === undefined) {
+          stop = true;
+          break;
+        }
+        const gx = tx + 0.5, gy = ty + 0.5;
+        const d = Math.hypot(gx - here.x, gy - here.y);
+        // A point where the body already is (the first, beside it): nothing to carry.
+        if (d < 0.05) {
+          r.k++;
+          continue;
+        }
+        const s = d <= left ? 1 : left / d;
+        const nx = here.x + (gx - here.x) * s, ny = here.y + (gy - here.y) * s;
+        const to = { x: nx, y: ny, z: this.groundAt(nx, ny), heading: d > 1e-6 ? Math.atan2(gx - here.x, gy - here.y) : here.heading };
+        if (!this.carriedWay(id, here, to, new Set([id]))) {
+          stop = true;
+          break;
+        }
+        this.moveCarried(id, to);
+        here = to;
+        left -= Math.min(d, left);
+        if (s >= 1) r.k++;
+      }
+      const now = this.carrierPose(id);
+      if (now) r.at = { x: now.x, y: now.y };
+      if (stop) this.endRide(id);
+      else if (r.k >= r.path.length) this.endRide(id, true);
+    }
+  }
+
   /** What Lua asks (T511, `world.carry`): ids, the point within the kernel's limits (or nothing), the words to get off; false when not. */
   private carryAsked(id: unknown, by: unknown, lx: unknown, ly: unknown, lz: unknown, yaw: unknown, leave: unknown): boolean {
     if (typeof id !== 'number' || typeof by !== 'number' || !Number.isInteger(id) || !Number.isInteger(by)) return false;
@@ -18335,7 +18747,7 @@ export class Kernel {
       return { say: r.say, forged: `Il Concilio rifiuta: ${r.refusal}` };
     }
     const req = r.request ?? text;
-    this.council.say('liaison', 'info', `il viandante chiede: «${text}» → ${r.task}`, r.task === 'environment' || r.task === 'cover' ? 'cartographer' : r.task === 'resculpt' ? 'artist' : r.task === 'music' ? 'musician' : r.task === 'rule' ? 'arbiter' : r.task === 'physics' || r.task === 'automaton' ? 'physicist' : r.task === 'none' ? undefined : 'narrator', 'referente.coordinate');
+    this.council.say('liaison', 'info', `il viandante chiede: «${text}» → ${r.task}`, r.task === 'environment' || r.task === 'cover' || r.task === 'net' ? 'cartographer' : r.task === 'resculpt' ? 'artist' : r.task === 'music' ? 'musician' : r.task === 'rule' ? 'arbiter' : r.task === 'physics' || r.task === 'automaton' ? 'physicist' : r.task === 'none' ? undefined : 'narrator', 'referente.coordinate');
     switch (r.task) {
       case 'item':
       case 'thing': {
@@ -18381,6 +18793,12 @@ export class Kernel {
         // The cover of a terrain with the world on (T545, ADR-0269): the Cartographer chooses among the covers the library has.
         const made = await this.coverTerrain(req, chi);
         if (!made.ok) return { say: r.say, forged: `Il Cartografo non lo fa: ${made.reason}` };
+        return { say: r.say, forged: made.text };
+      }
+      case 'net': {
+        // A kind of net the master asks for (T732, ADR-0398): only who leads the world traces its nets (rule 8b); the Cartographer writes it for the places to come.
+        const made = await this.addNetKind(NET_DESIGN_TASK, req, undefined, chi);
+        if (!made.ok) return { say: r.say, forged: `Il Cartografo non la traccia: ${made.reason}` };
         return { say: r.say, forged: made.text };
       }
       case 'automaton': {
@@ -21779,6 +22197,11 @@ export class Kernel {
           this.council.say('cartographer', 'propone', `idrografia: ${sheet.rivers.length} fiumi (${rivers} con nome${dry ? `, ${dry} letti asciutti` : ''}), ${sheet.lakes.length} laghi (${lakes} con nome${salt ? `, ${salt} salati` : ''})`, undefined, NAMES_TASK);
         }
       }
+      // The kinds of net of the world (T732, ADR-0398): the Cartographer's within the premises of its setting, the seed's where they do not hold.
+      if (this.netPremises().own && this.config.nature.geography !== 'void') {
+        onProgress?.('Il Cartografo traccia le strade e le reti del mondo');
+        await this.genesisNets();
+      }
       let done = 0;
       const queue = [...plan.cast];
       const worker = async () => {
@@ -22612,8 +23035,9 @@ export class Kernel {
         this.climbTick(dt);
         this.diveTick(dt);
       });
-    // What is carried (T511) goes with who carries it, once everything else has moved.
+    // What is carried (T511) goes with who carries it, once everything else has moved; and who rides a net (T732) along it.
     this.carryTick();
+    this.rideTick(dt);
     this.keepGods();
     this.syncRunes();
     this.sanitize();

@@ -840,6 +840,41 @@ local function make_api()
       if type(x) ~= "number" or type(y) ~= "number" then return {} end
       return host.cover_at(x, y)
     end,
+    -- The nets (T732, ADR-0398): reads of the loaded places (copies), an ask of a span, a ride along a net; the kernel checks everything.
+    border = function(x, y, axis)
+      if type(x) ~= "number" or type(y) ~= "number" or (axis ~= 0 and axis ~= 1) then return nil end
+      return host.net_border(x, y, axis)
+    end,
+    net_at = function(x, y)
+      if type(x) ~= "number" or type(y) ~= "number" then return {} end
+      return host.net_at(x, y)
+    end,
+    net_near = function(net, x, y, r)
+      if type(net) ~= "string" or type(x) ~= "number" or type(y) ~= "number" then return nil end
+      if r ~= nil and type(r) ~= "number" then return nil end
+      return host.net_near(net, x, y, r or 8)
+    end,
+    net_route = function(net, x0, y0, x1, y1)
+      if type(net) ~= "string" or type(x0) ~= "number" or type(y0) ~= "number" or type(x1) ~= "number" or type(y1) ~= "number" then return nil end
+      return host.net_route(net, x0, y0, x1, y1)
+    end,
+    net_spots = function(x, y, r, spot)
+      if type(x) ~= "number" or type(y) ~= "number" then return {} end
+      if r ~= nil and type(r) ~= "number" then return {} end
+      if spot ~= nil and type(spot) ~= "string" then return {} end
+      return host.net_spots(x, y, r or 8, spot)
+    end,
+    net_ask = function(net, from, to)
+      if type(net) ~= "string" then return nil, "net" end
+      if (type(from) ~= "table" and type(from) ~= "userdata") or (type(to) ~= "table" and type(to) ~= "userdata") then return nil, "from, to" end
+      local r = host.net_ask(net, from, to)
+      if r and r.id then return r.id end
+      return nil, r and r.why
+    end,
+    net_ride = function(who, via)
+      if type(who) ~= "number" or (type(via) ~= "table" and type(via) ~= "userdata") then return false end
+      return host.net_ride(who, via)
+    end,
     uncover = function(x, y, module, model, n)
       if type(x) ~= "number" or type(y) ~= "number" or type(module) ~= "string" then return nil end
       if model ~= nil and type(model) ~= "string" then return nil end

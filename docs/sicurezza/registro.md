@@ -672,6 +672,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/porte.test.ts`, `tests/porte-molti.test.ts`, `tests/porte-vere.test.ts`
 - Esito: chiusa da T726 (ADR-0393), 19/12/2026, branch `task/T726`: le contromisure nascono con le porte vere. Non provato su una rete vera (i collegamenti finti dei test); ciò che un modulo di Lua apre o chiude scrivendo le porte di una forma è dentro il gioco, come il resto del mondo.
 
+### V-060 · Le primitive delle reti per Lua: ciò che un modulo legge, chiede e fa viaggiare lungo una rete
+- Gravità: bassa
+- Stato: `chiusa`
+- Superficie: le API di Lua `world.border`, `world.net_at`, `world.net_near`, `world.net_route`, `world.net_spots`, `world.net_ask`, `world.net_ride` (`Host` in `src/kernel/sandbox.ts`, `prelude.lua`, `LUA_API`), le loro funzioni in `src/kernel/kernel.ts` (`netBorderSeen`, `netAtSeen`, `netNearSeen`, `netRouteSeen`, `netSpotsSeen`, `netAsk`, `netRide`, `rideTick`) e in `src/kernel/netlua.ts`; `world/nets.json → asks`
+- Proprietà violata: ciò che un modulo legge delle reti è una copia dei luoghi caricati e non costa più dei tetti del kernel (regola 7); ciò che chiede non porta il mondo oltre il suo ritmo (regola 8e) e resta in un file che non esce a un client (regola 8f); un viandante non è portato dove non vuole andare (come «portato da», regola 10)
+- Prova: test (T732)
+- Contromisura: ogni input letto guardando il tipo, i numeri finiti, gli interi entro un milione di luoghi; le letture sono copie dei soli luoghi caricati, le ricerche entro `NET_LUA` (raggio 24, visite 8192, via lunga al più 512, punti di un viaggio 512); una tratta chiesta solo di un tipo del mondo che corre sui confini, fra due nodi distinti entro 16 luoghi, mai due volte, al più `NET_LUA.hourly` all'ora per modulo e dentro i contenuti nuovi dell'ora (`enriching.hour`), al più `NET_LUA.asks` nel mondo, letta senza fidarsi (`readAsks`); `world/nets.json` non è fra i file nominati per i client. Un viaggio solo su caselle di una rete che si camminano a terra, passo per passo entro il gradino, il corpo dove può stare (`carriedWay`), al più `NET_LUA.riders` alla volta; un viandante solo per una sua azione in una partita di molti, mai in salto, arrampicata, immersione o portato; chi viaggia scende sempre (si allontana dalla via o `world.release`); in uno specchio niente: viaggia il server
+- Task: T732
+- Test: `tests/sicurezza/reti-lua.test.ts`, `tests/reti-lua.test.ts`
+- Esito: chiusa da T732 (ADR-0398), 20/12/2026, branch `task/T732`: le contromisure nascono con le primitive. Non provato in molti su una rete vera (il controllo del viandante è provato sul kernel); una tratta chiesta si tiene soltanto: tracciarla e posarla sulla terra vista è C11.
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -737,6 +748,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-057 | — | — | `modelli-compatibili.test.ts` | il kit non ha un endpoint compatibile: l'indirizzo, il corpo, il costo e la chiave si provano con endpoint finti, tests/sicurezza/modelli-compatibili.test.ts; il banco di T369 passa per OpenRouter |
 | V-058 | — | — | `forme.test.ts`, `mondo.test.ts` | il processo delle forme si prova coi permessi veri di Node sul programma dei mondi costruito (tests/sicurezza/mondo.test.ts) e col programma finto per l'inoltro (tests/sicurezza/forme.test.ts) |
 | V-059 | — | — | `porte.test.ts` | le porte vere in molti si provano sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/porte.test.ts |
+| V-060 | — | — | `reti-lua.test.ts` | le primitive delle reti per Lua si provano sul kernel e sulle funzioni pure: tests/sicurezza/reti-lua.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 

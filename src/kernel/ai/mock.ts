@@ -398,6 +398,15 @@ export class MockAiModels implements AiModels, DecisionModels {
           premises: { storeysMax: 2, touchingMax: 0 },
         };
       }
+      case 'genesis.nets':
+      case 'library.net':
+      case 'net.design': {
+        // The kinds of net (T732, ADR-0398): offline the seed's of the setting (`sample`), the route asked first, as many as there is room for.
+        const sample: Array<{ route?: unknown }> = Array.isArray(d.sample) ? d.sample : [];
+        const room = typeof d.room === 'number' ? d.room : sample.length;
+        const picked = typeof d.route === 'string' ? sample.filter((x) => x.route === d.route) : sample;
+        return { nets: picked.slice(0, Math.max(0, room)) };
+      }
       case 'genesis.under':
         // The underground of the Genesis's massing (T614): offline the sample, the networks the universe's premises allow, as the seed digs them.
         return { program: typeof d.sample === 'string' ? d.sample : '', note: 'le cantine sotto le case' };
@@ -794,6 +803,8 @@ export class MockAiModels implements AiModels, DecisionModels {
         if (/\bcredit[io]\b/i.test(t)) return { reply: 'I crediti non passano dal Concilio.', task: 'none' };
         // The cover of a terrain (T545): what grows or lies on it; before the places («sottobosco» has a «bosco» in it).
         if (/\b(copertura|ciuff[oi]|sassolin[io]|arbust[oi]|sottobosco|spighe|muschio)\b/i.test(t)) return { reply: 'Lo dico al Cartografo.', task: 'cover', request: t };
+        // A kind of net (T732): a road, a railway, the streets of the towns, a riverside walk that crosses the places.
+        if (/\b(ferrovi[ae]|strada ferrata|binari|strade maestre|strada maestra|rete di strade|lungofiume|alzaia|vie della città|una rete)\b/i.test(t)) return { reply: 'Lo porto al Cartografo.', task: 'net', request: t };
         // Cellular automata (T482): physical or discrete fields moving across loaded places.
         if (/\bautoma\b|campo di (vento|fumo|calore|fuoco|acqua|lava|muffa)|vento che soffia|fumo che si spande|flusso d'acqua/i.test(t)) return { reply: 'Lo porto al Fisico.', task: 'automaton', request: t };
         // The physics with the world on (T452, T450): how bodies go over a terrain, its air, or the weight of every body.
