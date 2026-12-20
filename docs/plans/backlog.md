@@ -9409,7 +9409,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: —
 - Esito: merge di T730 su `task/T760` con i conflitti risolti tenendo entrambe le parti (in `forms.ts` le aperture di T725 accanto ai lati del lotto sulla strada di T730; in `AGENTS.md` l'attico e `grid`), kernel 0.14.18 in `version.ts`, `package.json` e `universe.json`, ADR-0396 e i suoi documenti col numero e la versione giusti, `AGENTS.md` sotto i 60 KB; typecheck e suite intera verdi nei turni (473 file, 5712 test, 1 saltato); non provato: la convivenza nel browser fra il bordo aperto verso la strada e le porte vere dei complessi (solo test).
 
-### T761 · Integrare T731: i conflitti dopo T707 — `da fare`
+### T761 · Integrare T731: i conflitti dopo T707 — `fatto` (`00d68b1f`)
 - Pipeline: claude · sforzo high · stima 4% · approvato · priorità 1
 - Step: —
 - Contesto: `integra T731` (C9 della catena delle scale: i posti delle sedi, segnaletica e sosta sui marciapiedi; `fatto`, browser verificato su `neapolis`; `traccia T731`, `dossier T731`) si ferma su conflitti in `AGENTS.md`, `docs/architettura/reti-del-mondo.md`, `src/kernel/kernel.ts`, `src/kernel/netseat.ts`, `src/kernel/worldnet.ts`. Lo script ha già rinumerato l'ADR di T731 a **0398** su `task/T731` (`edff8c53`); T731 dichiarava il kernel 0.14.19, che nel base è già di `T707` (ADR-0397, i fiumi e le reti, la riva come sede, i posti della riva).
@@ -9419,6 +9419,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: commit di merge su `task/T761`; suite e typecheck verdi.
 - Dipende da: —
+- Esito: merge di T731 dopo T707 (`e37b303e`). I posti della riva di T707 diventano posti delle sedi (`bankSeatSpots`) con le garanzie di T731, finiscono per primi in `ChunkPlan.spots` e tengono lontani i posti del marciapiede. `SPOT_PLACES` con `parking` e i tre della riva, `SeatGround` con i campi di entrambi, kernel 0.14.20, ADR-0398 col punto della riva, `AGENTS.md` a 38 byte sotto il tetto. Test nuovi in `reti-posti` (puro) e `reti-fiumi` (le cose sulla riva nel piano). Suite intera nel turno: 475 file, 5727 test passati, 1 saltato; typecheck verde. Non provato: nel browser (il task non la chiede) e in un universo vero con moduli fatti per i posti della riva. Sicurezza: nessuna superficie nuova (il piano è riletto senza fidarsi come prima, niente sul filo).
 
 ### T762 · Integrare T761 dopo T732 — `fatto` (`487d93c8`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
