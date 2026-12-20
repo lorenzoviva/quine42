@@ -44,7 +44,7 @@ export const SPOT_SALTS = { rhythm: 7311, pick: 7312, nothing: 7313, name: 7314 
 /**
  * The rules of the spots of a kind of net that says none (the kernel helps without limiting, § 3.7): the signs with the names of the streets
  * at the corners of the nodes, a lamp and something of the library along the kerb, the vehicles in the parking lane, the sign of the line
- * beside a rail. A rule finds a spot only where the section has its strip: a highroad has no corners of sidewalk, a street no parking lane.
+ * beside a rail, the bollards on the quays of a canal (T741). A rule finds a spot only where the section has its strip: a highroad has no corners of sidewalk, a street no parking lane.
  */
 export const DEFAULT_SPOTS: readonly SpotRule[] = [
   { spot: 'corner', name: 'road.sign' },
@@ -53,6 +53,7 @@ export const DEFAULT_SPOTS: readonly SpotRule[] = [
   { spot: 'parking', name: 'road.parking', every: 4 },
   { spot: 'trackside', name: 'line.sign', every: 18 },
   { spot: 'platform', name: 'line.sign', every: 18 },
+  { spot: 'bollard', name: 'canal.bollard', every: 6 },
 ];
 
 /** What a spot asks for, from its place and its name: a sign with the name of a street, one with the name of a line, a vehicle, a thing. */
@@ -176,7 +177,8 @@ export function seatSpots(input: SpotsInput): SeatSpot[] {
         const [x, y] = toward[0];
         const behind = stripAt(c - x, r - y);
         if (behind === strip && !ground.closed.has((r - y) * S + c - x)) {
-          place = strip === 'platform' ? 'platform' : 'kerb';
+          // The quay of a canal (T741): its bollard, where a boat makes fast by the water.
+          place = strip !== 'platform' ? 'kerb' : stripAt(c + x, r + y) === 'channel' ? 'bollard' : 'platform';
           [dx, dy] = [x, y];
           sides.push(sideOf(x, y));
         }

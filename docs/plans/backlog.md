@@ -9194,7 +9194,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T740`; Sicurezza: scrivi l'esito.
 - Dipende da: T731, T733
 
-### T741 · Catena C19: i canali navigabili — `da fare`
+### T741 · Catena C19: i canali navigabili — `fatto` (`319239e7`)
 - Pipeline: claude · sforzo high · stima 5% · approvato · browser · priorità 16
 - Step: —
 - Contesto: `docs/design/catena-delle-scale.md` §§ 6.5, 8.2 riga C19; `reti-su-piu-blocchi.md` § 6.4. Si coordina con `T707` (I7, canali dal pelo di un fiume) e usa i ponti alti di `T734`.
@@ -9203,6 +9203,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — navigare un canale con una barca sotto due ponti e scendere sulla banchina; screenshot.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T741`; Sicurezza: scrivi l'esito.
 - Dipende da: T734
+- Esito: i canali (ADR-0401, kernel 0.14.23): il canale arriva dalla presa nei due versi finché il terreno lo lascia in piano e finisce nell'angolo prima in una darsena (acqua 8 × 8, banchina attorno, ricavata dai bracci del nodo); una via che costruisce viadotti lo passa in un nodo su un ponte alto (8 livelli sopra l'acqua, sopra tutta la sede o la darsena, rampe a viadotto), senza viadotti a terra come prima; banchine un livello sopra l'acqua (regola 10); il posto `bollard` («bitta», perché «ormeggio» nel glossario sono i `berths`) con `canal.bollard` ogni 6 caselle; `tests/reti-canali.test.ts` (rilievo di prova; colline seme 1337: barca sotto due ponti alti, fuori bordo sulla banchina, a nuoto su per la banchina); il test di T707 non conta come alzaia le caselle degli impalcati; suite intera 479/480 file, 5757 test, il solo timeout di `quarters.test.ts` sotto carico (build e browser in contemporanea) passa da solo (18/18); typecheck verde nel turno; commit 319239e7. Manca: chiuse fra due peli; un canale di rango più basso delle vie passa sotto senza opera; una via che finisce nel nodo della darsena resta sull'impalcato; nessuno usa le bitte da sé. Non provato: due schede in multigiocatore, la darsena vista bene dall'alto. Sicurezza: nessuna superficie nuova.
 
 ### T742 · Catena C20: gli impianti (edifici grandi e speciali: centro commerciale di `neapolis`, ippodromo di `aurora`) — `da fare`
 - Pipeline: claude · sforzo max · stima 7% · approvato · browser · priorità 17

@@ -1179,10 +1179,28 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «tunnel» in italiano, «buca» (è di una cantina: lo scavo coperto non apre il terreno), «sottopasso» (è il passante fra due complessi, ADR-0321)
 
 ### Ponte alto
-- **Inglese**: `high` (in `WORKS`), `HIGH_RUN`, `HIGH_CLEAR`
-- **Definizione**: l'opera di una sede sopra un'acqua che una barca naviga (almeno quattro caselle lungo la sede): l'impalcato almeno otto livelli (due caselle) sopra il pelo, l'acqua lasciata sotto; dove la pendenza del tipo non lo lascia salire, il ponte basso di prima (T734, ADR-0400).
+- **Inglese**: `high` (in `WORKS`), `HIGH_RUN`, `HIGH_CLEAR`, `overCanal`
+- **Definizione**: l'opera di una sede sopra un'acqua che una barca naviga (almeno quattro caselle lungo la sede): l'impalcato almeno otto livelli (due caselle) sopra il pelo, l'acqua lasciata sotto; dove la pendenza del tipo non lo lascia salire, il ponte basso di prima (T734, ADR-0400). Anche dove una via che costruisce viadotti incrocia un canale in un nodo: sopra tutta la sede del canale, o tutta la sua darsena (T741, ADR-0401).
 - **Dove vive**: `src/kernel/worldnet.ts`
 - **Da non usare**: «viadotto» per il ponte alto (il viadotto passa sopra la terra), «ponte levatoio»
+
+### Darsena di un canale
+- **Inglese**: `basinOf`, `BASIN_HALF`, `BASIN_WATER`, `canalReach`, `basin` (il rifiuto)
+- **Definizione**: dove un canale finisce (in un nodo dove arriva un solo suo confine, e nessuna sua curva) il quadrato del nodo: l'acqua quattro caselle per parte attorno all'angolo, la banchina di due attorno. Un canale finisce nell'angolo prima del confine dove il terreno sale oltre ciò che il suo tipo scava, o nel nodo della sua contrada (T741, ADR-0401).
+- **Dove vive**: `src/kernel/netseat.ts`, `src/kernel/worldnet.ts`
+- **Da non usare**: «porto» (è l'ambiente e il timbro su una riva), «bacino» (è dell'idrografia: le acque che scendono a un mare), `dock` (`dockOf` è l'approdo della capsula)
+
+### Banchina di un canale
+- **Inglese**: `platform` (la fascia), `QUAY_RISE`
+- **Definizione**: le fasce che si camminano di una sede d'acqua, un livello sopra l'acqua (un quarto di casella, dentro il gradino): chi nuota nel canale vi risale, chi scende dalla barca vi mette piede (regola 10). La sede nel grafo resta alla quota dell'acqua; il livello in più lo scrive la sede del luogo (T741, ADR-0401).
+- **Dove vive**: `src/kernel/netseat.ts`
+- **Da non usare**: «molo» (è la fila di caselle che il timbro del porto stende sull'acqua), «riva» (è la sede lungo un fiume)
+
+### Bitta
+- **Inglese**: `bollard` (in `SPOT_PLACES`), `canal.bollard`
+- **Definizione**: il posto di una sede sul bordo di una banchina di due caselle verso l'acqua di un canale, dove una barca si lega; fra le regole del kernel una ogni sei caselle. Vi sta ciò che la libreria fa per quel nome, come sugli altri posti (T741, ADR-0401).
+- **Dove vive**: `src/kernel/netspots.ts`, `src/kernel/worldnet.ts`
+- **Da non usare**: «ormeggio» (è il posto dove il piano mette un veicolo, `berths`), «attracco» (è della capsula)
 
 ### Fianco di una sede
 - **Inglese**: `MASONRY` (il disegno)

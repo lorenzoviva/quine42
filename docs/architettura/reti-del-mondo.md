@@ -11,7 +11,9 @@ fogne, tubi). Gli studi sono [`design/reti-su-piu-blocchi.md`](../design/reti-su
 [ADR-0398](../adr/0398-la-genesi-delle-reti-i-tipi-a-mondo-acceso-e-le-primitive-lua.md) (C10, T732) per **la Genesi delle reti, i tipi a mondo acceso e le primitive per Lua**,
 [ADR-0399](../adr/0399-i-posti-la-segnaletica-e-la-sosta-sui-marciapiedi.md) (C9, T731) per **i posti, la segnaletica e la sosta**,
 [ADR-0400](../adr/0400-le-opere-delle-reti-viadotti-gallerie-ponti-alti-fianchi.md) (C12, T734) per **le opere**: il viadotto, la galleria
-con lo scavo coperto, il ponte alto, i fianchi, la quarta via della scala.
+con lo scavo coperto, il ponte alto, i fianchi, la quarta via della scala,
+[ADR-0401](../adr/0401-i-canali-la-darsena-i-ponti-alti-nei-nodi-le-banchine.md) (C19, T741) per **i canali**: fin dove arriva un canale, la
+darsena, i ponti alti nei nodi, le banchine, le bitte.
 Un universo di prima non ha tipi di rete finché non li riceve (`--rigenera reti`, il master): finché non ne ha, niente cambia. Il
 sottosuolo (C13), i binari coi mezzi (C15) e i tracciati fuori griglia (C22) vengono dopo, su queste primitive.
 
@@ -38,9 +40,11 @@ d'accordo per costruzione, in qualunque ordine si carichino.
 | `tests/reti-genesi.test.ts`, `tests/reti-lua.test.ts`, `tests/sicurezza/reti-lua.test.ts` | le premesse e i tipi del seme provati, la Genesi offline, il direttore, il Referente, il criterio 11; le primitive contro gli input che non reggono (V-060) |
 | `tests/reti-fiumi.test.ts` | i fiumi e le reti: la riva, i suoi posti, la presa dei canali, i ponti sui fiumi di un universo nuovo |
 | `tests/reti-posti.test.ts` | i posti: niente in carreggiata, il marciapiede sempre percorso, la via libera, i cartelli letti senza chiamate, due ordini gli stessi posti |
+| `tests/reti-canali.test.ts` | i canali: troncati dove il terreno sale, i ponti alti nei nodi, la darsena, le banchine, le bitte; una barca sotto due ponti in un mondo delle colline, la discesa in banchina, la risalita a nuoto |
 | `tests/reti-opere.test.ts` | le opere: il ponte alto in una gola, la quarta via, il filo; sul Far West ogni galleria e ogni viadotto percorsi, i parapetti e le pareti, sotto gli impalcati, sopra gli scavi, il nuoto sotto il ponte alto, due ordini, i numeri del § 6.3 |
 | `lab/scripts/reti-grafo.ts`, [`lab/reti/`](../../lab/reti/README.md) | le carte del grafo e le misure sugli otto semi dei due rilievi |
 | `lab/scripts/reti-opere.ts`, [`lab/banco/opere/`](../../lab/banco/opere/README.md) | i numeri del § 6.3 sul grafo del gioco, l'universo della prova nel browser e le sue schermate |
+| [`lab/banco/canali/`](../../lab/banco/canali/README.md) | l'universo della prova dei canali nel browser (la barca sotto i due ponti, la banchina) e le sue schermate |
 
 ## Il tipo di rete
 
@@ -453,6 +457,27 @@ riva è una sede possibile, i posti della riva sono posti della sede, un canale 
   sopra un'acqua più bassa ha il suo ponte, un'acqua più alta la ferma; una tratta senz'acqua non c'è (`dry`), due a peli diversi non si
   uniscono (`junction`), un canale non divide una sede. La darsena dove il terreno sale, le chiuse e i ponti alti sono di C19.
 
+## I canali
+
+ADR-0401 (lo studio di T679 § 6.4; quello delle scale §§ 6.1, 6.5, la riga C19): una sede `canal` (banchina 2 · acqua 4 · banchina 2) di un
+tipo di rango più alto delle vie che la incrociano.
+
+- **Fin dove arriva** (`canalReach`): dalla presa di ADR-0397, nei due versi lungo il tracciato, finché il terreno lascia il canale in piano:
+  un confine dove scaverebbe più di `works.earth` (senza gallerie), o starebbe sopra la terra più di quanto il tipo costruisce, o troverebbe
+  un'acqua più alta, lo ferma nell'angolo prima. Un capo non sta nell'acqua (tranne la presa); senza un confine intero, niente (`basin`).
+  Un confine non raggiunto costa come uno scavato tutto (`dropped`): fra i tracciati vince quello che va più lontano.
+- **La darsena** (`BASIN_HALF`, `BASIN_WATER`; `basinOf` in `placeSeat`): in un nodo dove arriva un solo confine del canale e nessuna sua
+  curva il quadrato del nodo è largo `BASIN_HALF` (6) per parte: l'acqua 4 per parte attorno all'angolo, la banchina attorno. Si legge dai
+  bracci del nodo, quindi anche da un luogo riletto dalla sua firma.
+- **Il ponte alto nel nodo** (`overCanal`, `Pin.high`): una rete a terra che costruisce viadotti e incontra il canale in un angolo vi ha il
+  punto fermo `HIGH_CLEAR` sopra l'acqua, e le caselle sopra la sede del canale (la sua metà) o sopra la darsena sono `high` qualunque sia
+  la terra; le rampe sono viadotti e terrapieni. Nel quadrato il canale tiene la casella, la via passa (`SeatPass`, l'impalcato). Senza
+  viadotti, la via resta a terra alla quota del canale, come prima.
+- **Le banchine** (`QUAY_RISE`): le fasce che si camminano di una sede d'acqua stanno un livello sopra l'acqua, nelle fasce, nei quadrati, negli
+  archi e nella darsena: chi nuota risale, chi scende dalla barca vi mette piede (regola 10).
+- **Le bitte** (`bollard`): il bordo di una banchina di due caselle verso l'acqua del canale, `canal.bollard` ogni 6 caselle fra le regole del
+  kernel; un posto come gli altri.
+
 ## La Genesi delle reti e i tipi a mondo acceso
 
 ADR-0398 (lo studio §§ 6.3-6.4, D3 B di T679): i tipi di rete di un mondo sono un **elenco che cresce**. Uno scritto non cambia; uno nuovo si
@@ -609,9 +634,10 @@ browser (un `neapolis` nuovo col viale e le vie nella riserva, le schermate, i f
   loro programma.
 - **Un distretto a programma** (che cosa è ogni luogo deciso da un programma sul foglio del distretto) e gli impianti (C20): oggi i ruoli
   e i blocchi li tira il seme con quote fisse (`DISTRICT_SHARES`).
-- **Dopo i fiumi** (ADR-0397): la riva dei laghi; il canale intero, con la darsena, le chiuse, i
-  ponti alti sopra e la via che oggi nel nodo lo trova d'acqua (C19); il sentiero della riva dove il fiume cade oltre il gradino (I3:
+- **Dopo i fiumi** (ADR-0397): la riva dei laghi; il sentiero della riva dove il fiume cade oltre il gradino (I3:
   la riva sta sul suolo com'è e ne ha il salto).
+- **Dopo i canali** (ADR-0401): le chiuse fra due peli (`junction` resta un rifiuto); un canale di rango più basso di una via (la via tiene il
+  nodo e il canale vi passa sotto senza opera); una via che finisce nel nodo della darsena resta sull'impalcato; nessuno si lega alle bitte da sé.
 - **Dopo le opere** (ADR-0400): le opere tessute dal set dell'universo (oggi le disegna il kernel coi colori della tavolozza); le persone sugli
   impalcati e negli scavi (la rete del luogo vede il terreno); una cosa posata su un impalcato cade a terra; un ponte basso resta dove la via
   non può salire, e lì una barca non passa; la quarta via posata sulla terra vista (C11).
