@@ -1,6 +1,6 @@
 # I posti delle sedi nel browser (T731, C9 della catena delle scale)
 
-Data: 2026-12-20 · kernel 0.14.20 (0.14.19 nel branch del task) · Decisione: [ADR-0398](../../../docs/adr/0398-i-posti-la-segnaletica-e-la-sosta-sui-marciapiedi.md) ·
+Data: 2026-12-20 · kernel 0.14.20 (0.14.19 nel branch del task) · Decisione: [ADR-0399](../../../docs/adr/0399-i-posti-la-segnaletica-e-la-sosta-sui-marciapiedi.md) ·
 Dettagli: [`docs/architettura/reti-del-mondo.md`](../../../docs/architettura/reti-del-mondo.md#i-posti-la-segnaletica-la-sosta)
 
 Il «Fatto quando» di T731 chiede un `neapolis` nuovo nel browser con le cabine, i lampioni, i cartelli, i passi carrai e la sosta, i

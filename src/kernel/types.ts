@@ -409,7 +409,7 @@ export interface Manifest {
   role?: string;
   weight?: number;
   /**
-   * The spots of the nets it is made for (T731, ADR-0398; `SpotRule.name` of worldnet.ts, `road.lamp`, `road.hydrant`): the kernel puts it on
+   * The spots of the nets it is made for (T731, ADR-0399; `SpotRule.name` of worldnet.ts, `road.lamp`, `road.hydrant`): the kernel puts it on
    * the furniture's spots of a street with that name, drawn by its `weight` among the things made for them, nothing always among them.
    */
   spot?: string[];

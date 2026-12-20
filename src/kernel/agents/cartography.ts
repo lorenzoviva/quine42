@@ -175,7 +175,7 @@ export interface ChunkPlan {
    */
   nets?: import('../netsign').PlanNets;
   /**
-   * The things on the spots of its seats (T731, ADR-0398; netspots.ts): the furniture of its sidewalks, the signs with the names of its
+   * The things on the spots of its seats (T731, ADR-0399; netspots.ts): the furniture of its sidewalks, the signs with the names of its
    * streets, the vehicles of its parking lane, written by the kernel the first time the place is laid with a seat and read without trusting
    * them; each has its origin (`#k<n>`). Absent where the place has no seat or was laid before; empty, a seat with nothing on it.
    */

@@ -1,4 +1,4 @@
-// T731 (ADR-0398, C9 of the chain of docs/design/catena-delle-scale.md § 8.2): the spots of the seats of the nets. On the kerb tile of a
+// T731 (ADR-0399, C9 of the chain of docs/design/catena-delle-scale.md § 8.2): the spots of the seats of the nets. On the kerb tile of a
 // sidewalk of two the furniture, at the inner corners of the nodes the signs with the names of the streets from the reserve, in the parking
 // lane the vehicles; the three guarantees of the kernel: never on the carriageway nor before a door, a body and a half free on the sidewalk,
 // every thing with its origin. In a town of a universe born with its kinds of net:

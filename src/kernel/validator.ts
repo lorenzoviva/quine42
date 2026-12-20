@@ -510,7 +510,7 @@ export class Validator {
       for (const e of voiceErrors(m)) err(e);
       if (m.kind !== 'entity' && m.kind !== 'item') err('role e weight valgono solo per le cose del mondo (kind entity o item)');
     }
-    // The spots of the nets it is made for (T731, ADR-0398): only a thing that stands, a list of names of spots.
+    // The spots of the nets it is made for (T731, ADR-0399): only a thing that stands, a list of names of spots.
     if (m.spot !== undefined) for (const e of spotNamesErrors(m.spot, m.kind)) err(e);
     // The distributions of the weights and the commons (T661): only in a data module; what the world names in them the kernel checks where it knows it.
     if (m.distributions !== undefined || m.commons !== undefined) {

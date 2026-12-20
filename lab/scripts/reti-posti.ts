@@ -1,4 +1,4 @@
-// T731 (ADR-0398): the spots of the seats of the nets in the places of a universe on the disk, without opening it in a browser and
+// T731 (ADR-0399): the spots of the seats of the nets in the places of a universe on the disk, without opening it in a browser and
 // without writing anything in it. Its tracked files as the browser takes them, a kernel on the local models with its plans in memory, a
 // square of places around a point planned as the deferred generation plans them: how many spots each place has and what stands on them
 // (the lamps, the signs and their names, the things of the library, the vehicles), and the guarantees checked on the world laid: nothing on

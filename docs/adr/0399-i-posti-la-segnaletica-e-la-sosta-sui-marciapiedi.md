@@ -1,4 +1,4 @@
-# ADR-0398 — I posti delle sedi: l'arredo sul bordo del marciapiede, i cartelli coi nomi delle vie e delle linee, la sosta, i passi carrai
+# ADR-0399 — I posti delle sedi: l'arredo sul bordo del marciapiede, i cartelli coi nomi delle vie e delle linee, la sosta, i passi carrai
 
 Data: 2026-12-20 · Stato: accettato (task T731 del backlog, tappa C9 della catena delle scale) · Completa: ADR-0390 (le reti sui confini,
 `SpotRule`), ADR-0396 (la sede nei luoghi), ADR-0346 (la riserva dei nomi), ADR-0327 (i props a posteriori: «niente» fra le scelte),

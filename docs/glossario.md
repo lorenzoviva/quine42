@@ -1219,7 +1219,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Posti della riva
 - **Inglese**: `BANK_SPOTS` (`mill`, `wash`, `jetty`), `BankSpotPlace`, `BankSpot`, `bankSpots`, `JETTY_WIDTH`, `MILL_CURRENT`, `BANK_SALT`
-- **Definizione**: i posti di una rete lungo i fiumi, che il suo tipo nomina fra i suoi `spots`: il **mulino** dove il fiume cade o corre forte, il **lavatoio** sull'acqua ferma e lenta di un abitato, il **pontile** dove il fiume è largo quanto una barca chiede; uno per luogo al più, su una casella della riva accanto all'acqua, tirati dal seme. Sono anche posti delle sedi: le cose che vi stanno le mette il kernel come sugli altri posti, appoggiate verso l'acqua (T707, ADR-0397; T761, ADR-0398).
+- **Definizione**: i posti di una rete lungo i fiumi, che il suo tipo nomina fra i suoi `spots`: il **mulino** dove il fiume cade o corre forte, il **lavatoio** sull'acqua ferma e lenta di un abitato, il **pontile** dove il fiume è largo quanto una barca chiede; uno per luogo al più, su una casella della riva accanto all'acqua, tirati dal seme. Sono anche posti delle sedi: le cose che vi stanno le mette il kernel come sugli altri posti, appoggiate verso l'acqua (T707, ADR-0397; T761, ADR-0399).
 - **Dove vive**: `src/kernel/netseat.ts`, `src/kernel/worldnet.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «molo» per il pontile (il molo è dei porti), «approdo», «posto» da solo
 - **Fermo**: `net.spots[].spot` (`mill`, `wash`, `jetty`).
@@ -1272,14 +1272,14 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Posto di una sede
 - **Inglese**: `SpotRule`, `SPOT_PLACES`, `seatSpots`, `SeatSpot`, `PlanSpot`, `ChunkPlan.spots`, `DEFAULT_SPOTS`, `placeSpots`, `composeSpots`, `Manifest.spot`
-- **Definizione**: un punto della sede dove il kernel posa una cosa della libreria: il bordo di un marciapiede di due caselle verso la carreggiata (mai quello verso il muro), l'angolo interno del marciapiede di un nodo, il ciglio, la sosta. Nasce dalla geometria a passo fisso sulla coordinata del mondo; vi sta, col seme, niente o ciò che il suo nome chiede (il cartello con il nome della via, un mezzo, una cosa fatta per quel posto, il prop dell'ambientazione); tre garanzie del kernel: mai in carreggiata né davanti a una porta, un corpo e mezzo libero, l'origine `#k` (T731, ADR-0398).
+- **Definizione**: un punto della sede dove il kernel posa una cosa della libreria: il bordo di un marciapiede di due caselle verso la carreggiata (mai quello verso il muro), l'angolo interno del marciapiede di un nodo, il ciglio, la sosta. Nasce dalla geometria a passo fisso sulla coordinata del mondo; vi sta, col seme, niente o ciò che il suo nome chiede (il cartello con il nome della via, un mezzo, una cosa fatta per quel posto, il prop dell'ambientazione); tre garanzie del kernel: mai in carreggiata né davanti a una porta, un corpo e mezzo libero, l'origine `#k` (T731, ADR-0399).
 - **Dove vive**: `src/kernel/netspots.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «slot» (è di un pannello o di un indumento), «posizione», «props» per i posti (i props sono dei tasselli di un complesso)
 - **Fermo**: `spots` nel piano e nel tipo di rete, `spot` nel manifest, i nomi dei posti (`road.lamp`, `road.sign`, `line.sign`, `road.parking`).
 
 ### Passo carraio
 - **Inglese**: `complexFronts`, `applyFronts`, `STREET_DOORS`
-- **Definizione**: davanti alla porta di un box di un complesso il marciapiede della sede prende il terreno della carreggiata (il cordolo abbassato) e nessun posto vi tiene una cosa; davanti alle altre porte di strada del pian terreno la sede resta solo sgombra. Ricavato dalla forma del complesso quando è pronta, mai salvato (T731, ADR-0398).
+- **Definizione**: davanti alla porta di un box di un complesso il marciapiede della sede prende il terreno della carreggiata (il cordolo abbassato) e nessun posto vi tiene una cosa; davanti alle altre porte di strada del pian terreno la sede resta solo sgombra. Ricavato dalla forma del complesso quando è pronta, mai salvato (T731, ADR-0399).
 - **Dove vive**: `src/kernel/kernel.ts`
 - **Da non usare**: «rampa» (è della rete dei gradini), «accesso»
 
