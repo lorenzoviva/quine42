@@ -26,11 +26,14 @@ import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AI
 import { themeHydro, themeOfText } from './themes';
 import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parseSheet, sameHydro, SHEET_PLACES, sheetFrame, sheetOfPlace, sheetPath, START_TILES, type HydroPremises, type HydroSheet, type Inflow, type Side } from './hydro';
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
-import { TILE_LAND, TILE_NONE, TILE_WATER, type NetSource } from './worldnet';
+import { TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderPlaces, netTypes, type Border, type NetDensity, type NetSource, type NetType } from './worldnet';
+import { lotFronts, placeSeat, seatGround, type SeatCodes, type SeatGround } from './netseat';
+import { NETS_MARK, SignedNets, adopt, readPlanNets, signOf, type PlanNets } from './netsign';
+import { DISTRICT_SALTS, DISTRICT_SHARES, blockCell, blockDrawn, drawnRole, gridOf, readGrid, type PlaceRole } from './district';
 import { HydroSheets } from './hydroworld';
 import { courseRelief, DEEP_WATER, DELTA, DRY, isWater, LAKE, LAND, leveeOf, NO_LEVEL, placeCourse, SPRING, type PlaceCourse } from './course';
 import { crossingCodes, footbridgeTerrain, FORD_DEPTH, fordTerrain, isCrossingTerrain, placeCrossings } from './crossings';
-import { GROUND_BAYS, underpassModelId, bandQuarterRule, complexBaseId, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
+import { GROUND_BAYS, underpassModelId, bandQuarterRule, complexBaseId, openMask, turnMask, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
 import { UNDER_GUIDE_PATH, UNDER_TASK, writeUnder } from './agents/undermassing';
 import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, simpleName, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
@@ -90,11 +93,11 @@ import { Content, isCategory, normName, specOf } from './content';
 import { gates, layout, type Lot, type LayoutResult, articulationPoints } from './layout';
 import { PIECE_MARK, UNDER_NET_TASK, localSide, underPiece, underpassesBetween, type UnderPiece, type Underpass, type WorldFed } from './undernet';
 import { askWithin, underNetsOf } from './complexunder';
-import { blockGates, blockKey, blockLevel, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
+import { blockGates, blockKey, blockLevel, blockLot, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
 import { AGENTS, bibleHead, Council, CouncilAbsent, readBible, strangerModels, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
 import { COMMONS_LAKES, COMMONS_NAMES, COMMONS_RIVERS, designEnvironment, drawAtlas, drawDistributions, drawNames, drawRegion, drawStructureConcept, DISTRIBUTIONS_TASK, LIBRARY_REVIEW_TASK, reviewStructures, LIBRARY_NAMES_TASK, LIBRARY_REGION_TASK, LIBRARY_STRUCTURE_TASK, namesWanted, NAMES_TASK, weighLand, readStructure, type ChunkPlan, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
-import { composePlace, REPEAT_RADIUS, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
+import { composePlace, drawnEnvironments, wardEnvironment, REPEAT_RADIUS, type ComposeEnvironment, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
 import { alikeNames, drawName, fitRegion, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
 import { DISTRIBUTIONS_MODULE, distributionsErrors, madeBiome, placeBiome, readBiomes, readDistributions, readRole, readWeight, ROLE_NOTE, ROLES, wardOf, type BiomeId, type Distributions, type Role } from './distributions';
 import { DEEP, WaterFlow, WET, type WaterChange } from './water';
@@ -341,6 +344,14 @@ export interface Chunk {
   ramps?: Record<string, number>;
   /** Its network (T474): what is joined to its first gate on the steps, its enclaves, its roughness; derived with its plan, never saved. */
   network?: Network;
+  /**
+   * The levels of the seats of the nets on it (T730, ADR-0396): tile → level, the profile of each seat; its ground lies there whatever the
+   * relief (`chunkLevels`). Derived from the mark of its plan when it is laid out (`ChunkPlan.nets`), the server's in a thin client
+   * (`ChunkView.pins`).
+   */
+  pins?: Record<string, number>;
+  /** The seat of the nets on its grid (T730, `seatGround`): the tiles the kernel holds, its gates, its fronts; derived with its plan, never saved. */
+  seat?: SeatGround;
   /** In a thin client of a true-relief world (T475): base relief levels as the server computed them (`ChunkView.relief`). */
   relief?: Int16Array;
   /** In a thin client of a true-relief world (T480): seabed levels as the server computed them (`ChunkView.bed`). */
@@ -827,7 +838,7 @@ export class Kernel {
   /** Solid entities with a model, by the cells their footprint reaches (they block by their voxels). */
   private reliefCache?: { key: string; xml: string; genSrc: string; planets: WorldNature['planets']; relief: Relief };
   /** The level of every tile, per chunk (flat water, flat lots), while its tiles, lots and the world's levels stay the same. */
-  private levelCache = new WeakMap<Chunk, { tiles: string; lots: Lot[]; block?: LotBox; field: Int16Array; ramps?: Record<string, number>; rise?: Rise; levels: Int16Array; steep: boolean }>();
+  private levelCache = new WeakMap<Chunk, { tiles: string; lots: Lot[]; block?: LotBox; field: Int16Array; ramps?: Record<string, number>; pins?: Record<string, number>; rise?: Rise; levels: Int16Array; steep: boolean }>();
   /** The levels of the loaded world before the lots (T51a), while its places, their tiles, the relief and the sea stay the same. */
   private worldField?: { relief: Relief; sea: number; ground: number; flowing: boolean; tiles: Map<Chunk, string>; levels: Map<Chunk, Int16Array>; drawn?: Map<Chunk, Int16Array> };
   /** Bumped when the ground is dug or the water flows (T51b): the world's levels are made again. */
@@ -2823,32 +2834,376 @@ export class Kernel {
   netSource(): NetSource | undefined {
     if (!this.terrain || this.bench || this.mirror) return undefined;
     const S = this.config.chunkSize;
-    const kinds = new Map<string, Uint8Array>();
-    const kindsOf = (cx: number, cy: number): Uint8Array => {
-      const key = `${cx},${cy}`;
-      let k = kinds.get(key);
-      if (!k) {
-        const draft = this.genDraft(cx, cy);
-        k = new Uint8Array(S * S);
-        for (let i = 0; i < S * S; i++) {
-          const t = this.palette[draft[i]];
-          k[i] = !t || isVoid(t) ? TILE_NONE : t.layer === 'liquid' ? (crossingOf(t) === 'swim' ? TILE_WATER : TILE_NONE) : TILE_LAND;
-        }
-        if (kinds.size >= 4096) kinds.clear();
-        kinds.set(key, k);
-      }
-      return k;
-    };
     return {
       place: S,
       seaLevel: this.seaLevel,
       level: (x, y) => Math.max(this.seaLevel, this.relief.level(x, y)),
       kind: (x, y) => {
         const cx = Math.floor(x / S), cy = Math.floor(y / S);
-        return kindsOf(cx, cy)[(y - cy * S) * S + (x - cx * S)];
+        return this.netGroundOf(cx, cy)[(y - cy * S) * S + (x - cx * S)];
       },
     };
   }
+
+  // --- The nets of the world in its places (T730, ADR-0396; `worldnet.ts`, `netseat.ts`, `netsign.ts`, `district.ts`) ---------------
+
+  /** What each tile of the places read so far is to a net (`TILE_LAND`, `TILE_WATER`, `TILE_NONE`), by place: read once, in the pauses where it can be (`pumpNets`). */
+  private netGround = new Map<string, Uint8Array>();
+  private netGroundFor?: { palette: Kernel['palette']; modules: Kernel['modules'] };
+
+  /** What the tiles of a place are to a net (`netSource`): from its draft as a new place has it, its waters laid. */
+  private netGroundOf(cx: number, cy: number): Uint8Array {
+    if (this.netGroundFor?.palette !== this.palette || this.netGroundFor.modules !== this.modules) {
+      this.netGround.clear();
+      this.netGroundFor = { palette: this.palette, modules: this.modules };
+    }
+    const key = `${cx},${cy}`;
+    let k = this.netGround.get(key);
+    if (!k) {
+      // In a pause of the world (`pumpNets`) only so many places are read: the rest at the next one.
+      if (this.netBudget && this.netBudget.left-- <= 0) throw Kernel.NET_WAIT;
+      const S = this.config.chunkSize;
+      const draft = this.genDraft(cx, cy);
+      k = new Uint8Array(S * S);
+      for (let i = 0; i < S * S; i++) {
+        const t = this.palette[draft[i]];
+        k[i] = !t || isVoid(t) ? TILE_NONE : t.layer === 'liquid' ? (crossingOf(t) === 'swim' ? TILE_WATER : TILE_NONE) : TILE_LAND;
+      }
+      if (this.netGround.size >= Kernel.NET_GROUND) this.netGround.clear();
+      this.netGround.set(key, k);
+    }
+    return k;
+  }
+  /** The places whose ground the nets keep read, at most. */
+  static NET_GROUND = 8192;
+  /** While the nets are read in a pause of the world (`pumpNets`): how many places of ground may still be read in it. */
+  private netBudget?: { left: number };
+  /** What stops a reading of the nets in a pause where the ground it needs is not read yet: the reading is taken up again at the next pause. */
+  private static readonly NET_WAIT = new Error('il suolo delle reti si legge nelle pause');
+
+  /** The kinds of net of this world (`netTypes`: its modules `net.<name>`), read once for every set of modules. */
+  netKinds(): readonly NetType[] {
+    if (this.netKindsRead?.modules !== this.modules) this.netKindsRead = { modules: this.modules, types: netTypes(this.files) };
+    return this.netKindsRead.types;
+  }
+  private netKindsRead?: { modules: Kernel['modules']; types: NetType[] };
+
+  /**
+   * Whether this world lays the seats of its nets in its places (T730): it has kinds of net and a ground to read. Never a thin client (its
+   * world is the server's: the tiles and the levels of the seats come with its places) nor the bench. On the home band only.
+   */
+  netsWorld(): boolean {
+    return !this.mirror && !this.bench && !!this.terrain && this.netKinds().length > 0;
+  }
+
+  /** The file of the universe that says which of its places were planned before it had nets (`prepareNets`). */
+  static readonly NETS_FILE = 'world/nets.json';
+
+  /**
+   * The places of this world planned before it had nets (T730; the seen land of T679 § 9.6): no seat is laid on them nor on the borders
+   * they have (`NetSource.held`), and the lines of the world go round them or end before them. Fixed once (`prepareNets`): written in the
+   * universe the first time a kernel finds kinds of net in it. Undefined until it is known.
+   */
+  private netsBefore?: ReadonlySet<string>;
+
+  /**
+   * Reads, or makes once, the list of the places planned before the nets (`NETS_FILE`): none in a universe born with its kinds of net;
+   * in one that receives them later, every place it has a plan of at that moment. Before any place is composed with the nets
+   * (`develop`), so no plan with the mark is ever taken for one of before. The list is of one world (`worldSignature`): after a Genesis
+   * the places of the world that stood under the same title are not this world's, and the list is made again. A universe read only keeps
+   * it in memory and writes nothing.
+   */
+  private async prepareNets(): Promise<void> {
+    if (this.netsBefore !== undefined || !this.netsWorld()) return;
+    const text = this.files[Kernel.NETS_FILE];
+    const world = this.worldSignature();
+    if (text !== undefined) {
+      let said: { world?: unknown; before?: unknown } | undefined;
+      try {
+        said = JSON.parse(text) as { world?: unknown; before?: unknown };
+      } catch {
+        said = undefined;
+      }
+      if (said && typeof said === 'object' && said.world === world && Array.isArray(said.before)) {
+        this.netsBefore = new Set(said.before.filter((k): k is string => typeof k === 'string' && /^-?\d{1,7},-?\d{1,7}$/.test(k)).slice(0, 100_000));
+        return;
+      }
+    }
+    const stored = await this.storedPlaces();
+    if (this.netsBefore !== undefined) return;
+    const before = new Set(stored ?? []);
+    for (const ch of this.chunks.values()) if (ch.plan && !ch.plan.nets) before.add(ch.key);
+    this.netsBefore = before;
+    this.netsState = undefined;
+    // Where the places with a plan cannot be listed the list is not written: it is made again at the next opening.
+    if (!stored || this.readOnly() !== undefined || this.foreignUniverse()) return;
+    const written = JSON.stringify({ world, before: [...before].sort() }) + '\n';
+    this.repo.write(Kernel.NETS_FILE, written);
+    this.files = { ...this.files, [Kernel.NETS_FILE]: written };
+    if (before.size) this.log('kernel', `reti: ${before.size} luoghi pianificati prima delle reti restano com'erano, le sedi nascono oltre`);
+  }
+
+  /** Whether a border is of a place planned before the nets (`netsBefore`): no seat is laid on it. */
+  private borderHeld(b: Border): boolean {
+    const before = this.netsBefore;
+    if (!before?.size) return false;
+    const [p, q] = borderPlaces(b);
+    return before.has(this.chunkKey(p[0], p[1])) || before.has(this.chunkKey(q[0], q[1]));
+  }
+
+  /** Whether the reserve of the individuals has people for the land outside the regions (T664): what the composer is told (`ComposeInput.peopled`). */
+  private commonsPeopled(): boolean {
+    if (!this.peopledRead || this.peopledRead.files !== this.files['world/people.json'] || this.peopledRead.modules !== this.modules) this.peopledRead = { files: this.files['world/people.json'], modules: this.modules, peopled: reserveHas(readPeople(this.files).reserve, undefined, this.worldTitle(), this.inhabitantKinds()) };
+    return this.peopledRead.peopled;
+  }
+  private peopledRead?: { files: string | undefined; modules: Kernel['modules']; peopled: boolean };
+
+  /** What the district of the places asked so far is, while the map of the world stays the same (its modules, its atlas, whether its commons have people). */
+  private districtState(): NonNullable<Kernel['districtRead']> {
+    const atlas = this.files[ATLAS_FILE], peopled = this.commonsPeopled();
+    const d = this.districtRead;
+    if (d && d.modules === this.modules && d.atlas === atlas && d.peopled === peopled && d.palette === this.palette) return d;
+    return (this.districtRead = { modules: this.modules, atlas, peopled, palette: this.palette, places: new Map(), wards: new Map() });
+  }
+  private districtRead?: { modules: Kernel['modules']; atlas: string | undefined; peopled: boolean; palette: Kernel['palette']; places: Map<string, NetDensity>; wards: Map<string, string | null> };
+
+  /**
+   * The environment a place is destined to, for the district (T730): its region's of the atlas where the world has it; outside the
+   * regions its ward's, drawn once from the biome of the ward's centre as the composer draws it (`wardEnvironment`). What the place itself
+   * will be is its plan's (a place of a ward whose own draft is of another biome draws its own): a district is of the map, not of a place.
+   */
+  private destinedEnvironment(cx: number, cy: number): string | undefined {
+    const region = cx === 0 && cy === 0 ? undefined : regionAt(this.atlasNow(), cx, cy);
+    if (region && this.content.layouts[region.environment]) return regionKind(region) === 'held' ? undefined : region.environment;
+    const c = this.districtState();
+    const ward = wardOf(this.config.seed, cx, cy);
+    const key = `${ward.i},${ward.j}`;
+    let env = c.wards.get(key);
+    if (env === undefined) {
+      const free = this.freeEnvironments(0).map((l) => this.composeEnvironment(l));
+      const d = this.distributions();
+      const wardBiome = this.wardBiomeOf(ward);
+      const { environments } = drawnEnvironments({ environments: free, peopled: this.commonsPeopled() });
+      env = wardEnvironment(this.config.seed, { ...(d.commons ? { environments: d.commons.environments } : {}), ward, wardBiome, biome: wardBiome }, environments)?.id ?? null;
+      c.wards.set(key, env);
+    }
+    return env ?? undefined;
+  }
+
+  /**
+   * How dense the grid of the streets is at a place (T730, ADR-0396; `gridOf`): what the quarter of its region says, else the environment
+   * it is destined to; `none` where that is no settlement, on a planet, in a region the master holds. A function of the map of the world
+   * (its atlas, its wards, its library) and of the seed, never of what is loaded: what the nets are told of it (`NetSource.district`).
+   */
+  districtAt(cx: number, cy: number): NetDensity {
+    if (!Number.isInteger(cx) || !Number.isInteger(cy) || this.bandOf(cx) !== 0) return 'none';
+    const c = this.districtState();
+    const key = `${cx},${cy}`;
+    let d = c.places.get(key);
+    if (d === undefined) {
+      const env = this.destinedEnvironment(cx, cy);
+      const l = env ? this.content.layouts[env] : undefined;
+      d = l ? gridOf({ environment: l, settles: settles(l), quarter: this.quarterFor({ cx, cy }) }) : 'none';
+      if (c.places.size >= 16384) c.places.clear();
+      c.places.set(key, d);
+    }
+    return d;
+  }
+
+  /** The graph of the nets of this world, while what it is made of stays the same (`worldNets`). */
+  private netsState?: { modules: Kernel['modules']; palette: Kernel['palette']; district: object; before: ReadonlySet<string> | undefined; nets: WorldNets; warm: Set<string> };
+
+  /** What the nets keep of the world is forgotten (T730): its ground is another (the hydrography made again, the seen land read), or its places are gone. */
+  private netsForget(): void {
+    this.netsState = undefined;
+    this.netGround.clear();
+    this.netWant.clear();
+  }
+
+  /**
+   * The graph of the nets of this world (T730; `WorldNets`), on its home band: its kinds of net, its ground as a new place has it
+   * (`netSource`; the sheets of the hydrography a place is laid from are made before its ground is read, so its rivers are on it), the
+   * district of every place (`districtAt`), the borders of the places planned before the nets (`borderHeld`). Made again when the map of
+   * the world changes (its modules, its atlas, the people of its commons): what is written stays written (`ChunkPlan.nets`), and only the
+   * places composed from then on read the new one. Undefined in a world without nets.
+   */
+  private worldNets(): WorldNets | undefined {
+    if (!this.netsWorld()) return undefined;
+    const district = this.districtState();
+    const s = this.netsState;
+    if (s && s.modules === this.modules && s.palette === this.palette && s.district === district && s.before === this.netsBefore) return s.nets;
+    const base = this.netSource();
+    if (!base) return undefined;
+    const S = this.config.chunkSize;
+    const settled = new Set<number>();
+    const settle = (x: number, y: number): void => {
+      const cx = Math.floor(x / S), cy = Math.floor(y / S);
+      const key = (cx + 32768) * 65536 + (cy + 32768);
+      if (settled.has(key)) return;
+      // The sheets its waters come from, and those of the places beside it (their waters raise its banks): made at once where they are
+      // not; in a pause of the world asked for, and the reading waits for them.
+      if (!this.hydroReady(cx, cy, !this.netBudget)) throw Kernel.NET_WAIT;
+      if (settled.size >= 65536) settled.clear();
+      settled.add(key);
+    };
+    const source: NetSource = {
+      place: S,
+      seaLevel: base.seaLevel,
+      level: (x, y) => (settle(x, y), base.level(x, y)),
+      kind: (x, y) => (settle(x, y), base.kind(x, y)),
+      district: (cx, cy) => {
+        const d = this.districtAt(cx, cy);
+        return d === 'none' ? undefined : d;
+      },
+      held: (b) => this.borderHeld(b),
+    };
+    // Until the works are forms of the world (a viaduct one walks under, a tunnel that does not open the ground: the next task of the
+    // chain) a seat is earth moved and low bridges only: a span that would ask for a viaduct or a tunnel is not there, and says so.
+    const types = this.netKinds().map((t) => (t.works.viaduct || t.works.tunnel ? { ...t, works: { ...t.works, viaduct: 0, tunnel: 0 } } : t));
+    const nets = new WorldNets({ seed: this.config.seed, types, source });
+    this.netsState = { modules: this.modules, palette: this.palette, district, before: this.netsBefore, nets, warm: new Set() };
+    return nets;
+  }
+
+  /**
+   * The texts of the nets a new plan signs (T730, ADR-0396; `PlanNets`): what the graph lays on the four sides and at the four corners
+   * of the place now, and of the places already written around it what they signed of the side and of the corners they share (`adopt`:
+   * what is written wins over what is computed, a seam is never broken). `around`, the plans written around it, read before; `more`, those
+   * being written with it (the places of a block). Undefined in a world without nets, and off its home band.
+   */
+  private signNets(cx: number, cy: number, around?: ReadonlyMap<string, ChunkPlan>, more?: ReadonlyMap<string, ChunkPlan>): Pick<PlanNets, 'sides' | 'corners'> | undefined {
+    if (this.bandOf(cx) !== 0) return undefined;
+    const nets = this.worldNets();
+    if (!nets) return undefined;
+    const fresh = signOf(nets, cx, cy);
+    return adopt(fresh, (dx, dy) => {
+      const key = this.chunkKey(cx + dx, cy + dy);
+      const plan = more?.get(key) ?? this.placesComposing.get(key) ?? this.chunks.get(key)?.plan ?? around?.get(key);
+      if (!plan) return this.netsBefore?.has(key) ? null : undefined;
+      return readPlanNets(plan.nets) ?? null;
+    });
+  }
+
+  /** The mark of the nets a plan of the kernel's own takes (a place of a block, a filler, the open sea): signed now, with the plans around it read from the store. */
+  private async netsMark(cx: number, cy: number, more?: ReadonlyMap<string, ChunkPlan>): Promise<PlanNets | undefined> {
+    if (!this.netsWorld() || this.bandOf(cx) !== 0) return undefined;
+    await this.prepareNets();
+    const sign = this.signNets(cx, cy, await this.plansAround({ cx, cy }, 1), more);
+    return sign ? { v: NETS_MARK, ...sign } : undefined;
+  }
+
+  /** The codes of this world the strips of a seat write where their kind of net says none (`SeatCodes`), while its palette stays the same. */
+  private seatCodes(): SeatCodes {
+    if (this.seatCodesRead?.palette !== this.palette) {
+      const road = this.pathCode();
+      const codes = defaultCodes(this.palette, road);
+      const sidewalk = sidewalkOf(this.palette, road);
+      this.seatCodesRead = { palette: this.palette, codes: { road, ...(sidewalk ? { sidewalk } : {}), ground: codes.ground, bridge: codes.bridge, water: codes.water } };
+    }
+    return this.seatCodesRead.codes;
+  }
+  private seatCodesRead?: { palette: Kernel['palette']; codes: SeatCodes };
+
+  /**
+   * The seat of the nets on a place as its plan signs it (T730, ADR-0396; `seatGround`): from the texts of its mark alone
+   * (`SignedNets`), never from the graph, so a place laid again is the place that was seen. `sign`, the texts of a plan not made yet (a
+   * place being composed). Undefined where the plan has no mark, or nothing of a seat lies on the place.
+   */
+  private seatOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: Pick<ChunkPlan, 'nets'>): SeatGround | undefined {
+    const mark = plan.nets;
+    if (!mark || this.bandOf(ch.cx) !== 0) return undefined;
+    const hit = this.seats.get(mark);
+    if (hit && hit.draft === ch.draft && hit.palette === this.palette) return hit.ground;
+    const read = readPlanNets(mark);
+    const S = this.config.chunkSize;
+    const ground = read ? seatGround(placeSeat(new SignedNets(S, ch.cx, ch.cy, read), ch.cx, ch.cy), ch.draft, this.palette, this.seatCodes()) : undefined;
+    this.seats.set(mark, { draft: ch.draft, palette: this.palette, ground });
+    return ground;
+  }
+  private seats = new WeakMap<object, { draft: string; palette: Kernel['palette']; ground: SeatGround | undefined }>();
+
+  /**
+   * What the district makes of a place whose environment is `layout` (T730; `drawnRole`): a block of houses, a square, a park. Only a
+   * settlement of a town with a grid is drawn: any other place is what its environment makes of it.
+   */
+  private placeRole(cx: number, cy: number, layout: string, seat: SeatGround | undefined): PlaceRole {
+    if (!settles(this.content.layouts[layout])) return 'block';
+    return drawnRole(this.config.seed, cx, cy, { density: this.districtAt(cx, cy), ways: seat?.ways ?? 0, start: cx === 0 && cy === 0 });
+  }
+
+  /** The sides of the lots of a planned place that give on a seat (T730; `lotFronts`): west, east, north, south of each lot, in the order of its lots. */
+  lotFrontsOf(cx: number, cy: number): Array<[boolean, boolean, boolean, boolean]> {
+    const ch = this.chunks.get(this.chunkKey(cx, cy));
+    if (!ch || ch.stage !== 'planned') return [];
+    const S = this.config.chunkSize;
+    return ch.lots.map((l) => lotFronts(ch.seat, S, l));
+  }
+
+  /** The places whose nets are wanted read ahead (`pumpNets`). */
+  private netWant = new Set<string>();
+  /** A reading of the nets taken up every so many ticks, in the pauses of the world, and the places of ground it may read each time. */
+  static NET_EVERY = 2;
+  static NET_READS = 1;
+
+  /**
+   * Whether the nets of a place are read (T730): what the graph lays on its sides and at its corners was asked already, so composing it
+   * reads no ground. What is not is asked for, and read in the pauses of the world (`pumpNets`).
+   */
+  private netsWarm(cx: number, cy: number): boolean {
+    if (!this.netsWorld() || this.bandOf(cx) !== 0) return true;
+    const key = this.chunkKey(cx, cy);
+    if (this.netsState?.warm.has(key)) return true;
+    this.netWant.add(key);
+    return false;
+  }
+
+  /**
+   * The nets in the pauses of the world (T730): the places a wanderer is walking toward are asked for ahead, and the graph is asked what
+   * it lays on the nearest of them every `NET_EVERY` ticks, reading `NET_READS` places of ground at most each time (a draft is some
+   * milliseconds of the generator; the sheets of the hydrography are made in their own pauses): where it needs more the reading stops,
+   * and is taken up again at the next pause with what it read. So a place is composed with its seats without the world standing still;
+   * only the place under a wanderer's feet, and who generates with nobody in the world, reads at once.
+   */
+  private pumpNets(): void {
+    if (!this.netsWorld()) return;
+    const S = this.config.chunkSize;
+    if (this.tickCount % 30 === 0)
+      for (const w of this.walkersNow) {
+        const cx = Math.floor(w.x / S), cy = Math.floor(w.y / S);
+        for (let dy = -Kernel.NET_AHEAD; dy <= Kernel.NET_AHEAD; dy++) for (let dx = -Kernel.NET_AHEAD; dx <= Kernel.NET_AHEAD; dx++) this.netsWarm(cx + dx, cy + dy);
+      }
+    if (!this.netWant.size || this.tickCount % Kernel.NET_EVERY) return;
+    const nets = this.worldNets();
+    const warm = this.netsState?.warm;
+    if (!nets || !warm) return;
+    let best: string | undefined, bd = Infinity;
+    for (const key of this.netWant) {
+      const [cx, cy] = key.split(',').map(Number);
+      if (warm.has(key) || this.chunks.get(key)?.stage === 'planned') {
+        this.netWant.delete(key);
+        continue;
+      }
+      const d = this.walkersNow.length ? nearestCentre(this.walkersNow, cx, cy, S) : Math.hypot(cx, cy);
+      if (d < bd) [best, bd] = [key, d];
+    }
+    if (best === undefined) return;
+    const [cx, cy] = best.split(',').map(Number);
+    this.netBudget = { left: Kernel.NET_READS };
+    try {
+      signOf(nets, cx, cy);
+      // A block of the district there is asked with it: its places are read together.
+      this.blockCellOf(cx, cy);
+      if (warm.size >= 16384) warm.clear();
+      warm.add(best);
+      this.netWant.delete(best);
+    } catch (e) {
+      if (e !== Kernel.NET_WAIT) throw e;
+    } finally {
+      this.netBudget = undefined;
+    }
+  }
+  /** How far from a wanderer the ground of the nets is asked for ahead, in places. */
+  static NET_AHEAD = 3;
 
   /** The premises of the waters of a band (T701, T706): on band 0 what the Genesis fixed (`universe.json → hydro`), else from nature and theme. */
   hydroPremises(band = 0): HydroPremises {
@@ -3054,11 +3409,20 @@ export class Kernel {
     this.rawDrafts.clear();
     this.courses.clear();
     this.hillsWaters.clear();
+    this.netsForget();
     this.log('kernel', `idrografia oltre il visto: ${places.size} luoghi visti, ${[...exits.values()].reduce((s, e) => s + e.length, 0)} acque vecchie che ne escono`);
   }
 
   /** The places of this world with a plan (T704), world keys `cx,cy`: from the maps of the universe or the keys of the store; undefined where neither says. */
   private async plannedPlaces(): Promise<Set<string> | undefined> {
+    const out = await this.storedPlaces();
+    if (!out) return undefined;
+    for (const ch of this.chunks.values()) if (ch.plan && ch.plan.hydro !== true) out.add(ch.key);
+    return out;
+  }
+
+  /** The places of this world the universe has a plan of (T704, T730), world keys `cx,cy`: from its maps or the keys of the store; undefined where neither says. */
+  private async storedPlaces(): Promise<Set<string> | undefined> {
     const prefix = this.recordKey({ cx: 0, cy: 0, key: '' } as Chunk).replace(/[:,]/g, '_');
     const out = new Set<string>();
     let listed = false;
@@ -3080,7 +3444,6 @@ export class Kernel {
       listed = true;
       for (const key of keys) add(key.replace(/[:,]/g, '_'));
     }
-    for (const ch of this.chunks.values()) if (ch.plan && ch.plan.hydro !== true) out.add(ch.key);
     return listed ? out : undefined;
   }
 
@@ -3164,6 +3527,7 @@ export class Kernel {
     this.hillsWaters.clear();
     this.rawDrafts.clear();
     this.wireCache.clear();
+    this.netsForget();
     this.groundVersion++;
     if (this.lateSeen) {
       this.lateSeen = undefined;
@@ -3683,7 +4047,10 @@ export class Kernel {
     const dist = (c: Chunk) => nearestCentre(walkers, c.cx, c.cy, S);
     drafts.sort((a, b) => dist(a) - dist(b));
     const feet = drafts.find((c) => walkers.some((w) => squareDistance(w.x, w.y, c.cx, c.cy, S) === 0));
-    const picked = this.developers < Kernel.DEVELOPERS ? drafts.slice(0, Kernel.DEVELOPERS - this.developers) : feet ? [feet] : [];
+    // A place is composed with the seats of its nets (T730): until the ground they read around it is read (in the pauses, `pumpNets`) it
+    // waits, but the one under a wanderer's feet, which waits for nothing.
+    const ready = this.netsWorld() ? drafts.filter((c) => c === feet || this.netsWarm(c.cx, c.cy)) : drafts;
+    const picked = this.developers < Kernel.DEVELOPERS ? ready.slice(0, Kernel.DEVELOPERS - this.developers) : feet ? [feet] : [];
     for (const ch of picked) {
       ch.developing = true;
       this.developers++;
@@ -3913,6 +4280,8 @@ export class Kernel {
       if (anchor) {
         ch.held = false;
         const plan = this.withStrata(ch, this.blockPlan(block, anchor));
+        await this.signPlan(ch, plan);
+        if (!this.alive(ch)) return;
         await this.chunkStore.save(this.recordKey(ch), { plan });
         if (this.alive(ch)) this.applyPlan(ch, plan);
         return;
@@ -3930,6 +4299,8 @@ export class Kernel {
     if (kind === 'filler' && this.content.layouts[region!.environment]) {
       ch.held = false;
       const plan = this.withStrata(ch, this.fillerPlan(region!));
+      await this.signPlan(ch, plan);
+      if (!this.alive(ch)) return;
       await this.chunkStore.save(this.recordKey(ch), { plan });
       this.council.say('kernel', 'info', `luogo ${ch.key}: riempitivo «${region!.name}» (${this.content.layouts[plan.layout]?.name ?? plan.layout}), senza chiamate`, 'cartographer', 'chunk.plan');
       if (this.alive(ch)) this.applyPlan(ch, plan);
@@ -3941,9 +4312,18 @@ export class Kernel {
     if (this.openSea(ch.draft) || this.allVoid(ch.draft)) {
       ch.held = false;
       const plan = this.withStrata(ch, this.seaPlan(this.allVoid(ch.draft)));
+      // A bridge of the nets may cross it (T730): its plan is signed as every other.
+      await this.signPlan(ch, plan);
+      if (!this.alive(ch)) return;
       await this.chunkStore.save(this.recordKey(ch), { plan });
       if (this.alive(ch)) this.applyPlan(ch, plan);
       return;
+    }
+    // A block of the district (T730, ADR-0396): a cell of two by two places the seed drew is planned whole, from its first place, whoever
+    // of its places is asked first: never by who plans first.
+    if (!block) {
+      const cell = await this.districtBlock(ch);
+      if (cell) return this.composeBlock(ch, cell);
     }
     // One way only (T668, ADR-0352): every new place is composed by the kernel from the library, with the Council and without, in Valmora too.
     // Without a call, so outside the reach, the quota of a minute, the pace and the budget: every place loaded is composed, none stays a draft
@@ -4064,17 +4444,21 @@ export class Kernel {
    * The plan the kernel composes for a place (T660): the composer's (`composedRaw`) with what every new plan has (`finishPlan`, never a call).
    * A complex drawn there is the place: the structure the composer chose for its largest lot stood where the complex's lot is now.
    */
-  private async composedPlan(ch: Chunk, keep = false): Promise<ChunkPlan | undefined> {
+  private async composedPlan(ch: Chunk, keep = false, unloaded = false): Promise<ChunkPlan | undefined> {
     // Measure any unmeasured reusable structures one at a time, yielding between slow ones so a multiplayer world keeps answering its host (ADR-0110).
     const ids = this.reusable().filter((r) => r.class === 'structure').flatMap((r) => r.entries.map((e) => e.id));
     if (this.unmeasuredStructures(ids).length) await this.ensureStructureFloorsAsync(ids);
+    // The places planned before the nets (T730): known before the first place is composed with them.
+    await this.prepareNets();
     // The plans written around it (T676d): read before, so from here to the plan nothing waits and no other composition comes in between.
     const around = await this.plansAround(ch);
-    if (!this.alive(ch) && keep) return undefined;
-    const raw = this.composedRaw(ch, this.structureUses(ch, around));
-    if (!raw) return undefined;
+    if (!unloaded && !this.alive(ch) && keep) return undefined;
     // A structure promised here comes before every draw (T667, § 4.1 point 9): its name, its building, shut until it is written.
     const promised = this.structurePromiseAt(ch.cx, ch.cy);
+    // The seats of the nets on its sides (T730): signed before the place is composed, for its environment is laid with them.
+    const sign = this.signNets(ch.cx, ch.cy, around);
+    const raw = this.composedRaw(ch, this.structureUses(ch, around), sign && { v: NETS_MARK, ...sign }, !!promised);
+    if (!raw) return undefined;
     const plan = promised ? this.promisedPlan(ch, raw, promised) : raw;
     this.finishPlan(ch, plan, keep);
     if (plan.structures?.some((s) => s.complex !== undefined)) plan.structures = plan.structures.filter((s) => s.complex !== undefined);
@@ -4091,11 +4475,11 @@ export class Kernel {
    * The plans written in the places within `REPEAT_RADIUS` of one (T676d, ADR-0387), from the store: what `structureUses` counts, with what is
    * loaded or being composed laid over them when it counts.
    */
-  private async plansAround(ch: Pick<Chunk, 'cx' | 'cy'>): Promise<Map<string, ChunkPlan>> {
+  private async plansAround(ch: Pick<Chunk, 'cx' | 'cy'>, radius: number = REPEAT_RADIUS): Promise<Map<string, ChunkPlan>> {
     const out = new Map<string, ChunkPlan>();
     const keys: Array<[number, number, string]> = [];
-    for (let dy = -REPEAT_RADIUS; dy <= REPEAT_RADIUS; dy++)
-      for (let dx = -REPEAT_RADIUS; dx <= REPEAT_RADIUS; dx++) if (dx || dy) keys.push([ch.cx + dx, ch.cy + dy, this.chunkKey(ch.cx + dx, ch.cy + dy)]);
+    for (let dy = -radius; dy <= radius; dy++)
+      for (let dx = -radius; dx <= radius; dx++) if (dx || dy) keys.push([ch.cx + dx, ch.cy + dy, this.chunkKey(ch.cx + dx, ch.cy + dy)]);
     const recs = await Promise.all(keys.map(([cx, cy, key]) => (this.placesComposing.has(key) ? undefined : this.chunkStore.load(this.recordKey({ cx, cy, key } as Chunk)).catch(() => undefined))));
     keys.forEach(([, , key], i) => {
       const plan = recs[i]?.plan;
@@ -4325,8 +4709,15 @@ export class Kernel {
    * rule of appearance (never a person: nobody is born of a place composed), the structures of the library its largest lot holds whole
    * (`laidFor`), the fragments of the world. Undefined when there is nothing to compose it with.
    */
-  private composedRaw(ch: Chunk, uses?: ReadonlyMap<string, number>): ChunkPlan | undefined {
+  private composedRaw(ch: Chunk, uses?: ReadonlyMap<string, number>, sign?: PlanNets, promised = false): ChunkPlan | undefined {
     const { environments, region } = this.environmentsFor(ch);
+    // The mark of its nets (T730) for an environment: the texts signed, and what the district makes of the place with it (a place a promise
+    // is bound to keeps its building: always a block of houses).
+    const markFor = (layout: string): PlanNets | undefined => {
+      if (!sign) return undefined;
+      const role = promised ? 'block' : this.placeRole(ch.cx, ch.cy, layout, this.seatOf(ch, { nets: sign }));
+      return role === 'block' ? sign : { ...sign, role };
+    };
     const catalog = this.catalog();
     // The vehicles that can move here (T678): whatever the world has of them, so the plan is the same on every kernel.
     const offered = this.ridesFor(ch);
@@ -4355,17 +4746,12 @@ export class Kernel {
       rides: offered.map((r) => ({ id: r.id, weight: readWeight(this.modules.get(r.id)?.manifest.weight), medium: r.medium })),
       ...((ch.cx === 0 && ch.cy === 0) || (region && region.center[0] === ch.cx && region.center[1] === ch.cy) ? { centre: true } : {}),
       ...(region ? { region: { name: region.name, description: region.description ?? '' } } : {}),
-      environments: environments.map((l) => {
-        // An environment that says no biome stands on the one it makes (T673, `madeBiomes`): the desert on the sand, never beside a park.
-        const biomes = readBiomes(this.content.layouts[l.id]?.biome) ?? this.madeBiomes(l.id);
-        const program = this.content.layouts[l.id]?.program;
-        return { id: l.id, name: l.name, description: l.description, settles: settles(this.content.layouts[l.id]), ...(biomes ? { biomes } : {}), ...(program && stampShapes(program).has('harbour') ? { shore: true } : {}), ...(this.wideStreets(l.id) ? { street: true } : {}) };
-      }),
+      environments: environments.map((l) => this.composeEnvironment(l)),
       things,
       indoor: new Set(Object.keys(this.palette).filter((code) => this.palette[code]?.indoor)),
       // In a game of many no line that touches the carpet or carries one of its bindings (T37): a lone `speed` is half of `speed = speed`.
       fragments: this.manyPlayers() ? this.fragments.filter((f) => !carpetLine(f.line) && !lex(f.line).some((t) => BINDINGS.has(t))) : this.fragments,
-      laid: (layout) => this.laidFor(ch, layout),
+      laid: (layout) => this.laidFor(ch, layout, markFor(layout)),
       ...this.placeWeights(ch, region),
       ...(uses?.size ? { uses } : {}),
       // Outside the regions of the home world (band 0) a settlement needs people of the commons' reserve (T664, T672): without, countryside.
@@ -4377,7 +4763,8 @@ export class Kernel {
       this.council.say('kernel', 'scarta', `luogo ${ch.key}: il piano composto non passa: ${verdict.errors.join('; ')}`, 'cartographer', 'chunk.plan');
       return undefined;
     }
-    return verdict.plan;
+    const mark = markFor(verdict.plan.layout);
+    return mark ? { ...verdict.plan, nets: mark } : verdict.plan;
   }
 
   /**
@@ -4428,15 +4815,20 @@ export class Kernel {
     const biome = placeBiome(ch.draft, this.palette);
     if (this.bandOf(ch.cx) > 0) return { commons: { biome } };
     const ward = wardOf(this.config.seed, ch.cx, ch.cy);
+    const wardBiome = this.wardBiomeOf(ward);
+    if (!d.commons) return { commons: { ward, wardBiome, biome } };
+    return { weights: d.commons.weights, commons: { environments: d.commons.environments, ward, wardBiome, biome } };
+  }
+
+  /** The biome of the centre of a ward (T661): of the generator's draft there, never a loaded place's (planned under the climates of before, T510): the same on every order. */
+  private wardBiomeOf(ward: { i: number; j: number; cx: number; cy: number }): BiomeId {
     const key = `${ward.i},${ward.j}`;
     let wardBiome = this.wardBiomes.get(key);
     if (!wardBiome) {
-      // Always the generator's draft of the centre, never a loaded place's (planned under the climates of before, T510): the same on every order.
       wardBiome = placeBiome(this.genDraft(ward.cx, ward.cy), this.palette);
       this.wardBiomes.set(key, wardBiome);
     }
-    if (!d.commons) return { commons: { ward, wardBiome, biome } };
-    return { weights: d.commons.weights, commons: { environments: d.commons.environments, ward, wardBiome, biome } };
+    return wardBiome;
   }
 
   /**
@@ -4471,8 +4863,8 @@ export class Kernel {
    * What an environment lays out on a place (T660), as the plan will be laid: the codes its program leaves, and the structures of the library
    * the largest lot holds whole (`structuresHeld`).
    */
-  private laidFor(ch: Chunk, layout: string): ComposeLaid {
-    const probe: ChunkPlan = { place: { name: '', description: '' }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, metric: true };
+  private laidFor(ch: Chunk, layout: string, nets?: PlanNets): ComposeLaid {
+    const probe: ChunkPlan = { place: { name: '', description: '' }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, metric: true, ...(nets ? { nets } : {}) };
     const { result } = this.layoutOf(ch, probe, this.pathCode());
     const codes = new Set<string>();
     for (const row of result.grid) for (const c of row) codes.add(c);
@@ -4718,10 +5110,21 @@ export class Kernel {
   private askComplex(ch: Chunk, plan: ChunkPlan): void {
     if (plan.structures?.some((s) => s.complex !== undefined || s.quarter !== undefined)) plan.structures = plan.structures.map((s) => readStructure({ ...s, complex: undefined, quarter: undefined }));
     if (this.mirror || this.config.complexes !== true) return;
+    // The first place of a block of the district (T730): the complex of the block, its massing drawn by the cell.
+    const cell = this.districtAsks.get(ch.key);
+    if (cell) {
+      const mod = this.complexModule();
+      const quarter = this.quarterFor(ch);
+      const m = mod && massingFor(mod, 'block', hash32(this.config.seed, cell.x, cell.y, DISTRICT_SALTS.massing), quarter);
+      if (m) plan.structures = [{ concept: m.concept, complex: m.name, ...(quarter ? { quarter: quarter.name } : {}), seed: complexSeed(this.config.seed, ch.cx, ch.cy) }, ...(plan.structures ?? []).map(readStructure)];
+      return;
+    }
     // A place a promise is bound to (T667) keeps the building said: never a complex.
     if (!this.complexModule() || !this.complexFar(ch) || this.masterRegionOf(ch) || Kernel.asksGargantuan(plan) || plan.promise) return;
+    // A place the district made a square or a park (T730) has no building.
+    if (readPlanNets(plan.nets)?.role) return;
     const seed = this.config.seed;
-    const drawn = complexDrawn(seed, ch.cx, ch.cy, Kernel.COMPLEX_CHANCE, Kernel.COMPLEX_BLOCKS);
+    const drawn = complexDrawn(seed, ch.cx, ch.cy, this.complexShare(ch, plan), Kernel.COMPLEX_BLOCKS);
     if (!drawn) return;
     const first = (m: MassingSpec | undefined, quarter?: QuarterSpec) => {
       if (m) plan.structures = [{ concept: m.concept, complex: m.name, ...(quarter ? { quarter: quarter.name } : {}), seed: complexSeed(seed, ch.cx, ch.cy) }, ...(plan.structures ?? []).map(readStructure)];
@@ -4743,7 +5146,22 @@ export class Kernel {
     // The module as the quarter left it (it may have grown).
     const mod = this.complexModule();
     if (!mod) return;
-    first((drawn.block ? massingFor(mod, 'block', drawn.pick, quarter) : undefined) ?? massingFor(mod, 'lot', drawn.pick, quarter), quarter);
+    // In a world with nets (T730) a block of more places is the district's (`districtBlock`), never one place's draw.
+    first((drawn.block && !plan.nets ? massingFor(mod, 'block', drawn.pick, quarter) : undefined) ?? massingFor(mod, 'lot', drawn.pick, quarter), quarter);
+  }
+
+  /**
+   * How often a new place with houses is a complex (T592: `COMPLEX_CHANCE`). In a town with a grid of streets (T730, ADR-0396) the
+   * district says it: every block of houses is one where the quarter of its region says a street on every border (a quarter of
+   * complexes: they fit the block the streets leave), and so is a block of houses whose environment lays no building there (a block of
+   * a town is never empty in a world that weaves complexes). Elsewhere, and in a world without nets, as before.
+   */
+  private complexShare(ch: Chunk, plan: ChunkPlan): number {
+    if (!plan.nets || !settles(this.content.layouts[plan.layout])) return Kernel.COMPLEX_CHANCE;
+    const density = this.districtAt(ch.cx, ch.cy);
+    if (density === 'none') return Kernel.COMPLEX_CHANCE;
+    if (density === 'every' && readGrid(this.quarterFor(ch)?.grid) === 'every') return 1;
+    return this.layoutOf(ch, plan, this.pathCode(), true).result.lots.length ? Kernel.COMPLEX_CHANCE : 1;
   }
 
   /**
@@ -5017,12 +5435,43 @@ export class Kernel {
    * The model a plan's complex wears (T592), if the universe's module has its massing, of its region's quarter (T595) if the module has it;
    * else none (the lot keeps the generic structure).
    */
-  private complexModelFor(massing: string, quarter?: string, piece?: UnderPiece): string | undefined {
+  private complexModelFor(massing: string, quarter?: string, piece?: UnderPiece, open?: number): string | undefined {
     const mod = this.complexModule();
     const m = mod?.massings.find((x) => x.name === massing);
-    // The piece only for a massing with an underground (T613): every other complex keeps the one model of before.
-    const id = mod && m ? complexModelId(mod.setting, massing, quarterOf(mod, quarter)?.name, m.under && mod.under ? piece : undefined) : undefined;
+    // The piece only for a massing with an underground (T613): every other complex keeps the one model of before. The sides of its lot
+    // that give on a seat of the nets (T730) where its block says them.
+    const id = mod && m ? complexModelId(mod.setting, massing, quarterOf(mod, quarter)?.name, m.under && mod.under ? piece : undefined, open) : undefined;
     return id && this.forms.info(id) ? id : undefined;
+  }
+
+  /**
+   * The sides of the lot of a complex that give on a seat of the nets (T730, ADR-0396), in the frame of its form turned by `yaw`: what
+   * its block says of them (`BlockMark.open`, written when the block was taken). None where it says none.
+   */
+  private complexOpen(ch: Pick<Chunk, 'cx' | 'cy'>, plan: ChunkPlan, yaw: number): number | undefined {
+    const open = this.blockFor(ch, plan)?.open;
+    // The sides of a mask are east, south, west, north, as the sides of the pieces of the underground (`localSide`).
+    return open ? turnMask(open, (side) => localSide(side, yaw)) || undefined : undefined;
+  }
+
+  /**
+   * The sides and the corners of the lot of a block that give on a seat of the nets (T730; `openMask`), from the seats of its places
+   * whose plans are given: a bay of the edge of its lot with a tile a seat holds is the street's.
+   */
+  private lotOpenBySeats(b: BlockMark, plans: ReadonlyMap<string, ChunkPlan>): number {
+    const S = this.config.chunkSize;
+    const lot = blockLot(b, S);
+    const seats = new Map<string, SeatGround | undefined>();
+    return openMask(lot.x1 - lot.x0 + 1, (x, y) => {
+      const col = lot.x0 + x, row = lot.y0 + y;
+      const cx = Math.floor(col / S), cy = Math.floor(row / S);
+      const key = this.chunkKey(cx, cy);
+      if (!seats.has(key)) {
+        const plan = plans.get(key);
+        seats.set(key, plan?.nets ? this.seatOf({ cx, cy, draft: this.chunks.get(key)?.draft ?? this.genDraft(cx, cy) }, plan) : undefined);
+      }
+      return !!seats.get(key)?.held.has((row - cy * S) * S + (col - cx * S));
+    });
   }
 
   /**
@@ -5197,10 +5646,12 @@ export class Kernel {
    * of the master and in the same region of the atlas as `ch` (one environment for all), and the lot mostly on land (a quarter of water at
    * most, the sea included).
    */
-  private blockFree(b: BlockMark, ch: Chunk): boolean {
+  private blockFree(b: BlockMark, ch: Chunk, plan?: ChunkPlan): boolean {
     const S = this.config.chunkSize;
     const atlas = this.atlasNow();
     const regionOf = (cx: number, cy: number) => regionAt(atlas, cx, cy)?.id;
+    // Never across a border that carries a seat of the nets (T730): a line does not pass through a lot.
+    if (this.blockCrossesNets(b)) return false;
     let wet = 0, tiles = 0;
     for (const [cx, cy] of blockPlaces(b)) {
       if (cx === 0 && cy === 0) return false;
@@ -5214,7 +5665,10 @@ export class Kernel {
       const draft = there?.draft ?? this.genDraft(cx, cy);
       // No lot over the waters of the hydrography (T702): a river is never cut by a building, nor a lake built over.
       const course = this.courseOf(cx, cy);
+      // The tiles of the edge of the lot a seat of the nets holds (T730) are the street's: a river under its bridge is not under the lot.
+      const held = key === ch.key && plan ? this.seatOf(ch, plan)?.held : undefined;
       for (const i of reservedCells(b, S, cx, cy)) {
+        if (held?.has(i)) continue;
         tiles++;
         if (this.palette[draft[i]]?.layer === 'liquid') wet++;
         // No lot over the void (T445): nothing stands on it.
@@ -5263,7 +5717,7 @@ export class Kernel {
         if (there) there.held = false;
       }
       this.council.say('kernel', 'info', `luogo ${ch.key}: «${plan.structures[0].concept}» prende il lotto di ${sideOf(b)} × ${sideOf(b)} luoghi da ${b.x},${b.y}`, 'cartographer', 'chunk.plan');
-      await Promise.all(others.map(([cx, cy]) => this.chunkStore.save(this.recordKey({ cx, cy, key: this.chunkKey(cx, cy) } as Chunk), { plan: this.blockPlan(b, plan) }).catch(() => undefined)));
+      await this.saveRing(plan, others);
       return;
     }
   }
@@ -5287,26 +5741,247 @@ export class Kernel {
       const shape = complexShapeFor(groundTiles(m.ground), m.ground, S);
       if (!shape) continue;
       for (const b of blocksAround(ch.cx, ch.cy, shape)) {
-        if (reservedCells(b, S, ch.cx, ch.cy).size === S * S || !this.blockFree(b, ch)) continue;
+        if (reservedCells(b, S, ch.cx, ch.cy).size === S * S || !this.blockFree(b, ch, plan)) continue;
         const others = blockPlaces(b).filter(([cx, cy]) => cx !== ch.cx || cy !== ch.cy);
         const saved = await Promise.all(others.map(([cx, cy]) => this.chunkStore.load(this.recordKey({ cx, cy, key: this.chunkKey(cx, cy) } as Chunk)).catch(() => undefined)));
         // Checked again after the wait: another place may have been taken meanwhile.
-        if (saved.some(Boolean) || !this.alive(ch) || !this.blockFree(b, ch)) continue;
-        const block: Block = { ...markOf(b), anchor: ch.key };
+        if (saved.some(Boolean) || !this.alive(ch) || !this.blockFree(b, ch, plan)) continue;
+        // Beside the seats of the nets (T730) the lot lies at their level.
+        const level = this.lotLevelBySeats(b, new Map([[ch.key, plan]]));
+        const open = this.lotOpenBySeats(b, new Map([[ch.key, plan]]));
+        const block: Block = { ...markOf({ ...b, ...(level !== undefined ? { level } : {}), ...(open ? { open } : {}) }), anchor: ch.key };
         this.blocks.set(blockKey(block), block);
         this.blockAnchors.set(blockKey(block), plan);
-        plan.block = markOf(b);
+        plan.block = markOf(block);
         plan.structures = [{ ...asked, concept: m.concept, complex: m.name }, ...all.filter((_, i) => i !== at)];
         for (const [cx, cy] of others) {
           const there = this.chunks.get(this.chunkKey(cx, cy));
           if (there) there.held = false;
         }
         this.council.say('kernel', 'info', `luogo ${ch.key}: «${m.concept}», un complesso, prende il lotto di ${sideOf(b)} × ${sideOf(b)} luoghi da ${b.x},${b.y}`, 'cartographer', 'chunk.plan');
-        await Promise.all(others.map(([cx, cy]) => this.chunkStore.save(this.recordKey({ cx, cy, key: this.chunkKey(cx, cy) } as Chunk), { plan: this.blockPlan(b, plan) }).catch(() => undefined)));
+        await this.saveRing(plan, others);
         return;
       }
     }
     plan.structures = all.filter((_, i) => i !== at);
+  }
+
+  /** The plans of the other places of a block (T370), the kernel's own, saved when the block is taken: each signed with the nets of its place (T730). */
+  private async saveRing(plan: ChunkPlan, others: ReadonlyArray<[number, number]>): Promise<void> {
+    const mark = readBlockMark(plan.block);
+    if (!mark) return;
+    const more = new Map<string, ChunkPlan>();
+    for (const [cx, cy] of others) {
+      const ring = this.blockPlan(mark, plan);
+      await this.signPlan({ cx, cy }, ring, more);
+      more.set(this.chunkKey(cx, cy), ring);
+    }
+    await Promise.all(others.map(([cx, cy]) => this.chunkStore.save(this.recordKey({ cx, cy, key: this.chunkKey(cx, cy) } as Chunk), { plan: more.get(this.chunkKey(cx, cy))! }).catch(() => undefined)));
+  }
+
+  /** Signs a plan of the kernel's own with the nets of its place (T730, `ChunkPlan.nets`), where the world has nets. */
+  private async signPlan(at: Pick<Chunk, 'cx' | 'cy'>, plan: ChunkPlan, more?: ReadonlyMap<string, ChunkPlan>): Promise<void> {
+    const mark = await this.netsMark(at.cx, at.cy, more);
+    if (mark) plan.nets = mark;
+  }
+
+  /** Whether a border between two places of a block carries a seat of the nets (T730), on any level: a line never passes through a lot. A block of one place has none. */
+  private blockCrossesNets(b: BlockMark): boolean {
+    const n = sideOf(b);
+    const nets = n > 1 ? this.worldNets() : undefined;
+    if (!nets) return false;
+    for (let d = 1; d < n; d++)
+      for (let k = 0; k < n; k++) if (nets.seatsOn({ x: b.x + d, y: b.y + k, axis: 1 }).length || nets.seatsOn({ x: b.x + k, y: b.y + d, axis: 0 }).length) return true;
+    return false;
+  }
+
+  /**
+   * The level the lot of a block lies at beside the seats of the nets (T730): the median of the levels of the tiles of the seats on the
+   * lot and along its edge, in the places of the block whose plans are given (the sidewalk a complex gives on is at the level of its
+   * street, and its floors with it). Undefined where no seat touches the lot: the relief's (`blockLevel`).
+   */
+  private lotLevelBySeats(b: BlockMark, plans: ReadonlyMap<string, ChunkPlan>): number | undefined {
+    const S = this.config.chunkSize;
+    const levels: number[] = [];
+    for (const [cx, cy] of blockPlaces(b)) {
+      const key = this.chunkKey(cx, cy);
+      const plan = plans.get(key);
+      if (!plan?.nets) continue;
+      const seat = this.seatOf({ cx, cy, draft: this.chunks.get(key)?.draft ?? this.genDraft(cx, cy) }, plan);
+      if (!seat) continue;
+      const l = lotIn(b, S, cx, cy);
+      for (const [tile, level] of Object.entries(seat.pins)) {
+        const i = Number(tile), c = i % S, r = (i - c) / S;
+        if (c >= l.x0 - 1 && c <= l.x1 + 1 && r >= l.y0 - 1 && r <= l.y1 + 1) levels.push(level);
+      }
+    }
+    if (!levels.length) return undefined;
+    levels.sort((a, z) => a - z);
+    return levels[levels.length >> 1];
+  }
+
+  /** The first places of the blocks of the district being composed (T730), by their key: `askComplex` gives each the complex of its block. */
+  private districtAsks = new Map<string, BlockMark>();
+  /** The blocks of the district being composed, by their key: a place of one asked meanwhile waits for it. */
+  private blocksComposing = new Map<string, Promise<void>>();
+  /** The cells of the district a block could not be composed on (nothing to compose its first place with): asked no more in this session. */
+  private blockRefused = new Set<string>();
+  /** What the cells of the district asked so far are, while the map of the world stays the same. */
+  private cellsRead?: { district: object; before: ReadonlySet<string> | undefined; cells: Map<string, BlockMark | null> };
+
+  /**
+   * The block of the district a place is in (T730, ADR-0396; `blockCell`, `blockDrawn`), where the seed draws one on its cell of two by
+   * two places between the lines of a sparse grid, in a world that weaves complexes: every place of the cell in a town of one region (or
+   * of none), far enough from the start, of nobody's (no region of the master, no promise, not planned before the nets); no seat of the
+   * nets on the borders between them; its lot on land (a quarter of water at most, no river under it, no void); its first place a block
+   * of houses of a settlement, and the module has a massing for a block there. A function of the map of the world and of the seed: the same
+   * for whoever of its places asks, in whatever order.
+   */
+  private blockCellOf(cx: number, cy: number): BlockMark | undefined {
+    if (!this.netsWorld() || this.config.complexes !== true || this.bandOf(cx) !== 0 || this.config.nature.geography === 'void') return undefined;
+    const district = this.districtState();
+    if (this.cellsRead?.district !== district || this.cellsRead.before !== this.netsBefore) this.cellsRead = { district, before: this.netsBefore, cells: new Map() };
+    const seed = this.config.seed, S = this.config.chunkSize;
+    const [bx, by] = blockCell(seed, cx, cy);
+    const key = `${bx},${by}`;
+    const hit = this.cellsRead.cells.get(key);
+    if (hit !== undefined) return hit ?? undefined;
+    const made = ((): BlockMark | undefined => {
+      const mod = this.complexModule();
+      if (!mod || this.blockRefused.has(key) || !blockDrawn(seed, bx, by, DISTRICT_SHARES.block)) return undefined;
+      const places: Array<[number, number]> = [[bx, by], [bx + 1, by], [bx, by + 1], [bx + 1, by + 1]];
+      const atlas = this.atlasNow();
+      const region = regionAt(atlas, bx, by)?.id;
+      for (const [px, py] of places) {
+        if ((px === 0 && py === 0) || !this.complexFar({ cx: px, cy: py }) || this.masterRegionOf({ cx: px, cy: py }) || regionAt(atlas, px, py)?.id !== region) return undefined;
+        if (this.districtAt(px, py) === 'none' || this.netsBefore?.has(this.chunkKey(px, py)) || this.structurePromiseAt(px, py) || this.blockOfPlace(px, py)) return undefined;
+      }
+      const quarter = this.quarterFor({ cx: bx, cy: by });
+      if (!quarter && this.quarterBand(bx) !== undefined) return undefined;
+      const m = massingFor(mod, 'block', hash32(seed, bx, by, DISTRICT_SALTS.massing), quarter);
+      const shape = m && m.ground === 'block' ? complexShapeFor(groundTiles(m.ground), m.ground, S) : undefined;
+      if (!shape) return undefined;
+      const mark = markOf({ x: bx, y: by, ...shape });
+      if (this.blockCrossesNets(mark)) return undefined;
+      let wet = 0, tiles = 0;
+      for (const [px, py] of places) {
+        const draft = this.genDraft(px, py);
+        const course = this.courseOf(px, py);
+        // The tiles of the edge of the lot a seat holds are the street's (a river under its bridge is not under the lot).
+        const sign = this.signNets(px, py);
+        const held = sign ? this.seatOf({ cx: px, cy: py, draft }, { nets: { v: NETS_MARK, ...sign } })?.held : undefined;
+        for (const i of reservedCells(mark, S, px, py)) {
+          if (held?.has(i)) continue;
+          tiles++;
+          if (this.palette[draft[i]]?.layer === 'liquid') wet++;
+          if (isVoid(this.palette[draft[i]]) || (course && course.kind[i] !== LAND)) return undefined;
+        }
+      }
+      if (!tiles || wet * 4 > tiles) return undefined;
+      // Its first place as the kernel would compose it alone: a block of houses of a settlement.
+      const draft = this.genDraft(bx, by);
+      const sign = this.signNets(bx, by);
+      const first = this.composedRaw({ cx: bx, cy: by, key: this.chunkKey(bx, by), draft, tiles: draft, version: 0, stage: 'draft', lots: [] }, undefined, sign && { v: NETS_MARK, ...sign });
+      if (!first || !settles(this.content.layouts[first.layout]) || readPlanNets(first.nets)?.role) return undefined;
+      return mark;
+    })();
+    if (this.cellsRead.cells.size >= 4096) this.cellsRead.cells.clear();
+    this.cellsRead.cells.set(key, made ?? null);
+    return made;
+  }
+
+  /**
+   * The block of the district a place being planned is in (`blockCellOf`), where none of its other places is planned already: what is
+   * written wins (a place of the cell planned when the map of the world said otherwise keeps the cell from being a block).
+   */
+  private async districtBlock(ch: Chunk): Promise<BlockMark | undefined> {
+    await this.prepareNets();
+    const cell = this.blockCellOf(ch.cx, ch.cy);
+    if (!cell) return undefined;
+    if (this.blocksComposing.has(blockKey(cell))) return cell;
+    const others = blockPlaces(cell).filter(([cx, cy]) => cx !== ch.cx || cy !== ch.cy);
+    if (others.some(([cx, cy]) => this.chunks.get(this.chunkKey(cx, cy))?.stage === 'planned')) return undefined;
+    const saved = await Promise.all(others.map(([cx, cy]) => this.chunkStore.load(this.recordKey({ cx, cy, key: this.chunkKey(cx, cy) } as Chunk)).catch(() => undefined)));
+    return saved.some(Boolean) || !this.alive(ch) ? undefined : cell;
+  }
+
+  /** A block of the district planned from one of its places (T730): one at a time a block; a place of it asked meanwhile finds its plan written. */
+  private async composeBlock(ch: Chunk, cell: BlockMark): Promise<void> {
+    const key = blockKey(cell);
+    const running = this.blocksComposing.get(key);
+    if (running) {
+      await running.catch(() => undefined);
+      return this.alive(ch) && ch.stage === 'draft' ? this.develop(ch) : undefined;
+    }
+    const work = this.composeBlockNow(ch, cell);
+    this.blocksComposing.set(key, work);
+    try {
+      await work;
+    } finally {
+      this.blocksComposing.delete(key);
+    }
+  }
+
+  /**
+   * The four plans of a block of the district (T730, ADR-0396), written together whoever of its places was asked: its first place (the
+   * top-left one) composed as every place is, with the complex of the block first among its structures (`askComplex`); the other three
+   * the kernel's own (`blockPlan`); each signed with the nets of its place, the lot at the level of the seats around it. Where the first
+   * place cannot be composed with the complex the cell is no block, and the place asked is composed alone.
+   */
+  private async composeBlockNow(ch: Chunk, cell: BlockMark): Promise<void> {
+    const anchorKey = this.chunkKey(cell.x, cell.y);
+    const own = ch.key === anchorKey;
+    const draft = own ? ch.draft : (this.chunks.get(anchorKey)?.draft ?? this.genDraft(cell.x, cell.y));
+    const anchor: Chunk = own ? ch : { cx: cell.x, cy: cell.y, key: anchorKey, draft, tiles: draft, version: 0, stage: 'draft', lots: [] };
+    this.districtAsks.set(anchorKey, cell);
+    let plan: ChunkPlan | undefined;
+    try {
+      plan = await this.composedPlan(anchor, true, true);
+    } finally {
+      this.districtAsks.delete(anchorKey);
+    }
+    const drop = () => {
+      if (this.placesComposing.get(anchorKey) === plan) this.placesComposing.delete(anchorKey);
+      if (plan) (this.releaseNames(plan), this.releasePeople(plan));
+    };
+    const first = plan?.structures?.[0];
+    const m = first?.complex !== undefined ? this.complexModule()?.massings.find((x) => x.name === first.complex) : undefined;
+    const shape = m?.ground === 'block' ? complexShapeFor(groundTiles(m.ground), m.ground, this.config.chunkSize) : undefined;
+    if (!plan || !shape || !this.alive(ch)) {
+      drop();
+      this.blockRefused.add(blockKey(cell));
+      this.cellsRead = undefined;
+      return this.alive(ch) ? this.compose(ch) : undefined;
+    }
+    const places = blockPlaces(cell);
+    const plans = new Map<string, ChunkPlan>([[anchorKey, plan]]);
+    let mark = markOf({ x: cell.x, y: cell.y, ...shape });
+    for (const [cx, cy] of places) {
+      const key = this.chunkKey(cx, cy);
+      if (key === anchorKey) continue;
+      const ring = this.blockPlan(mark, plan);
+      await this.signPlan({ cx, cy }, ring, plans);
+      plans.set(key, ring);
+    }
+    const level = this.lotLevelBySeats(mark, plans);
+    const open = this.lotOpenBySeats(mark, plans);
+    if (level !== undefined || open) mark = markOf({ ...mark, ...(level !== undefined ? { level } : {}), ...(open ? { open } : {}) });
+    for (const pl of plans.values()) pl.block = mark;
+    const block: Block = { ...mark, anchor: anchorKey };
+    this.blocks.set(blockKey(block), block);
+    this.blockAnchors.set(blockKey(block), plan);
+    this.usePlace(plan);
+    await Promise.all(places.map(([cx, cy]) => this.chunkStore.save(this.recordKey({ cx, cy, key: this.chunkKey(cx, cy) } as Chunk), { plan: plans.get(this.chunkKey(cx, cy))! }).catch(() => undefined)));
+    if (this.placesComposing.get(anchorKey) === plan) this.placesComposing.delete(anchorKey);
+    this.council.say('kernel', 'info', `luogo ${anchorKey}: «${m!.concept}», un complesso, prende il blocco del distretto di ${sideOf(mark)} × ${sideOf(mark)} luoghi da ${cell.x},${cell.y}`, 'cartographer', 'chunk.plan');
+    for (const [cx, cy] of places) {
+      const there = this.chunks.get(this.chunkKey(cx, cy));
+      if (there) there.held = false;
+    }
+    if (this.alive(ch)) {
+      this.applyPlan(ch, plans.get(ch.key)!);
+      if (own) this.keepPromise(plan);
+    }
   }
 
   /** The atlas of the world's files, read once for every text it has (the pump asks of it at every tick, T375). */
@@ -5471,18 +6146,36 @@ export class Kernel {
    */
   private environmentsFor(ch: Chunk): { environments: Array<{ id: string; name: string; description: string; environment: string }>; region?: Region } {
     const band = this.bandOf(ch.cx);
+    const all = this.fitEnvironments(band);
+    const region = ch.cx === 0 && ch.cy === 0 ? undefined : regionAt(this.atlasNow(), ch.cx, ch.cy);
+    if (region && all.some((l) => l.id === region.environment)) return { environments: all.filter((l) => l.id === region.environment), region };
+    return { environments: this.freeEnvironments(band) };
+  }
+
+  /** The environments of a band its climate admits (T713, T510): only those of the band, without those that write a climate the world does not admit, unless nothing else is left. */
+  private fitEnvironments(band: number): Array<{ id: string; name: string; description: string; environment: string }> {
     // Only those of its band (T713): never a planet's surface on the station, nor a station's on a planet.
     const every = Object.entries(this.layoutsOfBand(band)).map(([id, l]) => ({ id, name: l.name, description: l.description, environment: l.environment }));
     const fit = every.filter((l) => !this.offClimateWrites(this.content.layouts[l.id]?.program, band).length);
-    const all = fit.length ? fit : every;
-    const atlas = this.atlasNow();
-    const region = ch.cx === 0 && ch.cy === 0 ? undefined : regionAt(atlas, ch.cx, ch.cy);
-    if (region && all.some((l) => l.id === region.environment)) return { environments: all.filter((l) => l.id === region.environment), region };
+    return fit.length ? fit : every;
+  }
+
+  /** The environments a place outside the regions is offered (`environmentsFor`): those of its band no region of the Cartographer's has taken. */
+  private freeEnvironments(band: number): Array<{ id: string; name: string; description: string; environment: string }> {
+    const all = this.fitEnvironments(band);
     // The master's regions do not take their environment away from the rest of the world (T375): nor the islands' (T441): only the Cartographer's regions are regional.
     // Nor a region reserved for a promise (T667): its environment is the one of its kind, not taken from the rest of the world.
-    const regional = new Set(atlas.regions.filter((r) => !r.master && r.island === undefined && r.promise === undefined).map((r) => r.environment));
+    const regional = new Set(this.atlasNow().regions.filter((r) => !r.master && r.island === undefined && r.promise === undefined).map((r) => r.environment));
     const free = all.filter((l) => !regional.has(l.id));
-    return { environments: free.length ? free : all };
+    return free.length ? free : all;
+  }
+
+  /** An environment as the composer reads it (`ComposeEnvironment`): whether it is a settlement, the biomes it stands on, whether it is of a shore, whether its streets are wide. */
+  private composeEnvironment(l: { id: string; name: string; description: string }): ComposeEnvironment {
+    // An environment that says no biome stands on the one it makes (T673, `madeBiomes`): the desert on the sand, never beside a park.
+    const biomes = readBiomes(this.content.layouts[l.id]?.biome) ?? this.madeBiomes(l.id);
+    const program = this.content.layouts[l.id]?.program;
+    return { id: l.id, name: l.name, description: l.description, settles: settles(this.content.layouts[l.id]), ...(biomes ? { biomes } : {}), ...(program && stampShapes(program).has('harbour') ? { shore: true } : {}), ...(this.wideStreets(l.id) ? { street: true } : {}) };
   }
 
   /**
@@ -7138,7 +7831,7 @@ export class Kernel {
    */
   private promisedPlan(ch: Chunk, plan: ChunkPlan, p: PromiseEntry): ChunkPlan {
     const role = p.role ?? 'dwelling';
-    const held = this.laidFor(ch, plan.layout).structures.filter((s) => s.role === role).sort((a, b) => (a.concept < b.concept ? -1 : a.concept > b.concept ? 1 : 0));
+    const held = this.laidFor(ch, plan.layout, plan.nets).structures.filter((s) => s.role === role).sort((a, b) => (a.concept < b.concept ? -1 : a.concept > b.concept ? 1 : 0));
     const pick = held.length ? held[hash32(this.config.seed, ch.cx, ch.cy, PROMISE_SALTS.structure) % held.length] : undefined;
     const { unnamed: _, ...rest } = plan;
     return {
@@ -7478,7 +8171,21 @@ export class Kernel {
       : {};
     // The course of its waters (T702): no program of an environment writes on it.
     const water = plan.hydro === true ? this.courseTiles(ch.cx, ch.cy) : undefined;
-    const opts = { cx: ch.cx, cy: ch.cy, seed: this.config.seed, pathCode, stages: quiet, vpt: plan.vpt === STRUCTURE_VPT ? STRUCTURE_VPT : TILE, swim: plan.swim === true, ...(plan.metric === true ? { metric: true } : {}), ...(plan.streets === true ? { street: this.content.layouts[plan.layout] ?? {} } : {}), ...voidAt, ...(blockAt ?? {}), ...apron, ...trueLv, ...(water ? { water } : {}) };
+    // The seats of the nets (T730, ADR-0396): their tiles written before the program and frozen for it, the gate of a side that carries a
+    // seat on it, the lot of a block without the tiles a seat holds (the edge of a complex that gives on a street is its sidewalk). Where
+    // the district made the place a square or a park no program of its environment runs.
+    const seat = this.seatOf(ch, plan);
+    const role = plan.nets ? readPlanNets(plan.nets)?.role : undefined;
+    const netAt: { gates?: number[]; reserved?: Set<number>; seat?: NonNullable<Parameters<typeof layout>[2]['seat']> } = {};
+    if (seat) {
+      const said = blockAt?.gates ?? ('gates' in voidAt ? voidAt.gates : undefined) ?? gates(ch.cx, ch.cy, S, this.config.seed);
+      if (seat.gates.some((g) => g !== undefined)) netAt.gates = said.map((g, i) => seat.gates[i] ?? g);
+      const codes = this.seatCodes();
+      netAt.seat = { codes: seat.codes, held: seat.held, closed: seat.closed, ...(role === 'square' ? { paved: codes.sidewalk ?? codes.road } : {}) };
+      if (blockAt) netAt.reserved = new Set([...blockAt.reserved].filter((i) => !seat.held.has(i)));
+    }
+    if (role === 'park' || role === 'square') program = undefined;
+    const opts = { cx: ch.cx, cy: ch.cy, seed: this.config.seed, pathCode, stages: quiet, vpt: plan.vpt === STRUCTURE_VPT ? STRUCTURE_VPT : TILE, swim: plan.swim === true, ...(plan.metric === true ? { metric: true } : {}), ...(plan.streets === true ? { street: this.content.layouts[plan.layout] ?? {} } : {}), ...voidAt, ...(blockAt ?? {}), ...apron, ...trueLv, ...(water ? { water } : {}), ...netAt };
     try {
       result = layout(this.rows(ch.draft), this.palette, { ...opts, program });
     } catch (e) {
@@ -7521,7 +8228,7 @@ export class Kernel {
     const water = (i: number) => isWater(course.kind[i]) && crossingOf(pal[tiles[i]]) === 'swim' && ch.draft[i] !== SEA_DRAFT;
     const ground = {
       size: S,
-      levels: this.aloneLevels(ch, tiles, lots),
+      levels: this.aloneLevels(ch, tiles, lots, this.seatOf(ch, plan)?.pins),
       walked: (i: number) => pal[tiles[i]]?.solid === false,
       water,
       brook: (i: number) => water(i) && course.kind[i] !== LAKE && course.depth[i] <= FORD_DEPTH,
@@ -7572,7 +8279,7 @@ export class Kernel {
       level = { relief: this.relief, sea: this.seaLevel, level: blockLevel(b, S, (c, r) => this.relief.level(c, r), this.seaLevel, keepCliffs) };
       this.blockLevels.set(key, level);
     }
-    return { ...lotIn(b, S, ch.cx, ch.cy), level: level.level };
+    return { ...lotIn(b, S, ch.cx, ch.cy), level: b.level ?? level.level };
   }
   private blockLevels = new Map<string, { relief: Relief; sea: number; level: number }>();
 
@@ -7597,13 +8304,15 @@ export class Kernel {
    * With the network of the steps (T474, ADR-0250) reachable is what it joins: nothing the world gives as reachable stands in an enclave,
    * and what the Cartographer puts `enclave` stands in one the roughness kept (none: anywhere). With the relief of today the two are the same.
    */
-  private placementsOf(ch: Pick<Chunk, 'cx' | 'cy' | 'key'>, plan: ChunkPlan, result: LayoutResult, net?: Network): Placements {
+  private placementsOf(ch: Pick<Chunk, 'cx' | 'cy' | 'key' | 'draft'>, plan: ChunkPlan, result: LayoutResult, net?: Network): Placements {
     const S = this.config.chunkSize;
     const rng = new Rng(hash32(this.config.seed, ch.cx, ch.cy, 991));
     const occupied = new Set<number>(result.gates);
     for (const b of result.lots) for (const d of b.doors) occupied.add(d);
     // Nothing stands on a ford or a footbridge (T703).
     for (const i of result.crossings ?? []) occupied.add(i);
+    // Nor on a seat of the nets (T730): what stands on a street is put on its spots, by who comes next.
+    for (const i of this.seatOf(ch, plan)?.held ?? []) occupied.add(i);
     // The edge of the lot of a block stays clear (T370): the structure's doors open on it, whatever side they are on, and the ring goes round.
     const block = this.blockFor(ch, plan);
     if (block) for (const a of this.blockLayout(block, ch).apron) occupied.add(a);
@@ -7753,6 +8462,9 @@ export class Kernel {
     // A place of a block (T370): the world knows its block from its plan too, and its ground lies flat on the lot.
     if (block) this.knowBlock(block, ch, plan);
     ch.blockLot = block ? this.blockLotBox(block, ch) : undefined;
+    // The seats of the nets on it (T730): the tiles the kernel holds, the level of each.
+    ch.seat = this.seatOf(ch, plan);
+    ch.pins = ch.seat && Object.keys(ch.seat.pins).length ? ch.seat.pins : undefined;
     const placeStrata = summarizePlaceStrata(this.strataOf(ch), this.strata);
     this.graphChunks.set(ch.key, { cx: ch.cx, cy: ch.cy, nome: plan.place.name, descrizione: plan.place.description, ambiente: plan.layout, cose: plan.objects.map((o) => o.module), a_terra: plan.ground, strutture: plan.structures?.map((x) => x.concept), ...(placeStrata.length ? { strata: placeStrata } : {}) });
     this.graphChunksVersion++;
@@ -8191,7 +8903,7 @@ export class Kernel {
       // A complex (T592) wears its massing's model, with the piece of the world's networks under the ground its block receives turned as it
       // looks (T613, undernet.ts); one the universe does not have any more, the generic structure (never one to sculpt).
       const origin = `${ch.key}#s${i}`;
-      const own = req?.complex !== undefined ? this.complexModelFor(req.complex, req.quarter, this.complexPiece(ch, plan, req.complex, yaw, origin)) : req ? this.structureModelFor(req.concept, req.size) : house ? this.commonHouseOf(house, side, metric, wide) : undefined;
+      const own = req?.complex !== undefined ? this.complexModelFor(req.complex, req.quarter, this.complexPiece(ch, plan, req.complex, yaw, origin), this.complexOpen(ch, plan, yaw)) : req ? this.structureModelFor(req.concept, req.size) : house ? this.commonHouseOf(house, side, metric, wide) : undefined;
       // What waits for its model is the ghost of its lot (T690, ADR-0366): the lot's footprint as the model looks, the height of its size's box;
       // a Medium structure its own box (T718), the one-room house of 4 × 4 × 4 the Sculptor will make, on a lot of 3 as on one of 6.
       const turned = Math.abs(Math.sin(yaw)) > 0.5;
@@ -8296,7 +9008,8 @@ export class Kernel {
     const still = (_k: number, i: number) => this.stillAt(ch, i);
     const field = worldLevels([{ ...ch, tiles }], S, liquid, (c, r) => relief.level(c, r), this.seaLevel, still, keepCliffs)[0];
     const height = (c: number, r: number) => field[r * S + c];
-    const levels = chunkLevels(tiles, S, liquid, height, lotBoxes, keepCliffs, this.stillHeld(ch, tiles));
+    const pins = this.seatOf(ch, plan)?.pins;
+    const levels = chunkLevels(tiles, S, liquid, height, lotBoxes, keepCliffs, this.stillHeld(ch, tiles), pins ? (i) => pins[i] : undefined);
     this.riseOn(ch, levels, tiles, lotBoxes);
     addMoved(levels, net.moved);
     const local = (tile: number) => ({ x: (tile % S) + 0.5, y: Math.floor(tile / S) + 0.5 });
@@ -9794,14 +10507,16 @@ export class Kernel {
     const S = this.config.chunkSize;
     const field = this.levelsOf(ch);
     let l = this.levelCache.get(ch);
-    if (l?.tiles !== ch.tiles || l.lots !== ch.lots || l.field !== field || l.block !== ch.blockLot || l.ramps !== ch.ramps || l.rise !== this.rise) {
+    if (l?.tiles !== ch.tiles || l.lots !== ch.lots || l.field !== field || l.block !== ch.blockLot || l.ramps !== ch.ramps || l.pins !== ch.pins || l.rise !== this.rise) {
       const lots = ch.blockLot ? [ch.blockLot, ...ch.lots] : ch.lots;
       const liquid = (code: string) => this.palette[code]?.layer === 'liquid';
-      const levels = chunkLevels(ch.tiles, S, liquid, (c, r) => field[r * S + c], lots, this.relief.hasCliffs(ch.cx * S), this.stillHeld(ch, ch.tiles));
+      const pins = ch.pins;
+      // The seats of the nets (T730) lie at the level of their profile, the same in the two places of a border.
+      const levels = chunkLevels(ch.tiles, S, liquid, (c, r) => field[r * S + c], lots, this.relief.hasCliffs(ch.cx * S), this.stillHeld(ch, ch.tiles), pins ? (i) => pins[i] : undefined);
       this.riseOn(ch, levels, ch.tiles, lots);
       // The earth of the ramps and of the cut (T550), never on the water: a ditch the water filled lies at its surface.
       addMoved(levels, ch.ramps, (i) => !liquid(ch.tiles[i]));
-      l = { tiles: ch.tiles, lots: ch.lots, block: ch.blockLot, field, ramps: ch.ramps, rise: this.rise, levels, steep: steepOf(levels, S, (i) => liquid(ch.tiles[i])) };
+      l = { tiles: ch.tiles, lots: ch.lots, block: ch.blockLot, field, ramps: ch.ramps, pins: ch.pins, rise: this.rise, levels, steep: steepOf(levels, S, (i) => liquid(ch.tiles[i])) };
       this.levelCache.set(ch, l);
     }
     return l;
@@ -9860,8 +10575,9 @@ export class Kernel {
    */
   private networkOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: ChunkPlan, result: LayoutResult, tiles: string, lots: readonly LotBox[]): Network {
     const S = this.config.chunkSize;
-    const levels = this.aloneLevels(ch, tiles, lots);
-    const ground: PlaceGround = { ...this.groundOfPlace(tiles, levels, lots, plan.swim === true), ...(plan.cuts === true ? { cut: (i: number) => cutOf(this.palette[tiles[i]], tiles[i]) } : {}) };
+    const seat = this.seatOf(ch, plan);
+    const levels = this.aloneLevels(ch, tiles, lots, seat?.pins);
+    const ground: PlaceGround = { ...this.groundOfPlace(tiles, levels, lots, plan.swim === true, seat?.held), ...(plan.cuts === true ? { cut: (i: number) => (seat?.held.has(i) ? 0 : cutOf(this.palette[tiles[i]], tiles[i])) } : {}) };
     const codes = defaultCodes(this.palette, this.pathCode());
     const ways: number[] = [];
     // Border gates are already in `result.mustReach`; only interior road/pier tiles are added here so a draft road touching a border cliff is not an immovable non-gate target.
@@ -9869,7 +10585,8 @@ export class Kernel {
       for (let c = 1; c < S - 1; c++) {
         const i = r * S + c;
         // The wide streets (T548) are no ways of their own: the network joins the roads as they were laid (`LayoutResult.widened` are not ways), and is the same.
-        if ((tiles[i] === codes.road || tiles[i] === codes.pier) && !result.widened?.has(i)) ways.push(i);
+        // Nor the seats of the nets (T730): the gate of a side that carries one is on it, and the seat is walked whole.
+        if ((tiles[i] === codes.road || tiles[i] === codes.pier) && !result.widened?.has(i) && !seat?.held.has(i)) ways.push(i);
       }
     // The fords and the footbridges (T703) are ways too: the network joins their ends, as a door's.
     for (const i of result.crossings ?? []) if (tiles[i] === result.grid[Math.floor(i / S)][i % S]) ways.push(i);
@@ -9887,20 +10604,20 @@ export class Kernel {
    * (`worldLevels`), the still water of the true relief and the water of the hydrography at their surface (T687, T702: a body's, not this
    * place's alone), its lots flat, no dig, the rise of the tests.
    */
-  private aloneLevels(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, tiles: string, lots: readonly LotBox[]): Int16Array {
+  private aloneLevels(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, tiles: string, lots: readonly LotBox[], pins?: Record<string, number>): Int16Array {
     const S = this.config.chunkSize;
     const liquid = (code: string) => this.palette[code]?.layer === 'liquid';
     const relief = this.relief;
     const keepCliffs = relief.hasCliffs(ch.cx * S);
     const still = (_k: number, i: number) => this.stillAt(ch, i);
     const field = worldLevels([{ cx: ch.cx, cy: ch.cy, tiles, draft: ch.draft }], S, liquid, (c, r) => relief.level(c, r), this.seaLevel, still, keepCliffs)[0];
-    const levels = chunkLevels(tiles, S, liquid, (c, r) => field[r * S + c], [...lots], keepCliffs, this.stillHeld(ch, tiles));
+    const levels = chunkLevels(tiles, S, liquid, (c, r) => field[r * S + c], [...lots], keepCliffs, this.stillHeld(ch, tiles), pins ? (i) => pins[i] : undefined);
     this.riseOn(ch, levels, tiles, lots);
     return levels;
   }
 
   /** A place's tiles as the network reads them (T474): walked, swum where the plan swims (T438), fixed on the border, the lots and the water. */
-  private groundOfPlace(tiles: string, levels: ArrayLike<number>, lots: readonly LotBox[], swim: boolean): PlaceGround {
+  private groundOfPlace(tiles: string, levels: ArrayLike<number>, lots: readonly LotBox[], swim: boolean, held?: ReadonlySet<number>): PlaceGround {
     const S = this.config.chunkSize;
     const lot = new Uint8Array(S * S);
     for (const b of lots) for (let r = Math.max(0, b.y0); r <= Math.min(S - 1, b.y1); r++) for (let c = Math.max(0, b.x0); c <= Math.min(S - 1, b.x1); c++) lot[r * S + c] = 1;
@@ -9912,7 +10629,8 @@ export class Kernel {
       swum: (i) => swim && crossingOf(def(i)) === 'swim',
       fixed: (i) => {
         const c = i % S, r = (i - c) / S;
-        return c === 0 || r === 0 || c === S - 1 || r === S - 1 || lot[i] === 1 || def(i)?.layer === 'liquid';
+        // The seats of the nets (T730) lie at the level of their profile: no ramp moves them.
+        return c === 0 || r === 0 || c === S - 1 || r === S - 1 || lot[i] === 1 || def(i)?.layer === 'liquid' || !!held?.has(i);
       },
     };
   }
@@ -10310,6 +11028,9 @@ export class Kernel {
   private clearChunks(): void {
     for (const ch of [...this.chunks.values()]) this.unloadChunk(ch);
     this.wardBiomes.clear();
+    this.netsForget();
+    this.districtRead = undefined;
+    this.netsBefore = undefined;
   }
 
   /** Loads the chunks needed to draw the visible area of every wanderer (T38); unloads the far ones. */
@@ -10907,7 +11628,7 @@ export class Kernel {
    */
   private quickLevels(ch: Chunk): { levels: Int16Array; steep: boolean } {
     const l = this.levelCache.get(ch);
-    if (l && l.tiles === ch.tiles && l.lots === ch.lots && l.block === ch.blockLot && l.ramps === ch.ramps && l.rise === this.rise) return l;
+    if (l && l.tiles === ch.tiles && l.lots === ch.lots && l.block === ch.blockLot && l.ramps === ch.ramps && l.pins === ch.pins && l.rise === this.rise) return l;
     return this.placeLevels(ch);
   }
 
@@ -21739,6 +22460,7 @@ export class Kernel {
     }
     // The sheets of the hydrography (T702): made ahead of the wanderers, in the pauses.
     this.pumpHydro();
+    this.pumpNets();
     this.updateChunks();
     // The furniture of the interiors (T514): its things where the buildings' forms have it, before the solids are made.
     this.syncFitted();

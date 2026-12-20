@@ -13,7 +13,10 @@
 
 import { placeStrands, placeWater, type HydroSheet } from './hydro';
 import { STEP } from './network';
-import { NET_LEVELS, STRIPS, STRIP_TRAITS, WORKS, sideBorder, stripsAcross, type Border, type BorderCrossing, type BorderSeat, type NetCurve, type NetLevel, type NetNode, type NetSide, type NodeArm, type StripKind, type WorldNets } from './worldnet';
+import { NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, WORKS, sideBorder, type Border, type BorderCrossing, type BorderSeat, type NetCurve, type NetLevel, type NetNode, type NetSide, type NetsView, type NodeArm, type StripKind } from './worldnet';
+import { borderText, nodeText } from './netsign';
+import { crossingOf, isVoid } from './nature';
+import type { TerrainDef } from './types';
 
 /** The level of a tile no net holds. */
 export const NO_SEAT = -32768;
@@ -58,6 +61,8 @@ export interface SeatLayer {
   work: Uint8Array;
   /** 1 on the square of a node, 2 on the arc of a curve and on the corner it cuts. */
   node: Uint8Array;
+  /** The terrain the strip of the tile writes (the code point of a code of the universe's palette; 0: the kernel's own for the strip). */
+  tile: Uint32Array;
   /**
    * Where a second seat passes a tile another holds, over it or under it (a tunnel under a street, a viaduct over a road): the tile is of
    * the seat that lies on the ground, and the other is here.
@@ -86,8 +91,10 @@ export interface PlaceSeat {
   fronts: NetFront[];
   /** The nodes at its corners: north-west, north-east, south-west, south-east. */
   nodes: [NetNode | undefined, NetNode | undefined, NetNode | undefined, NetNode | undefined];
-  /** What its four sides carry, each as a text that is the same for the two places of the side (west, east, north, south): what a plan signs. */
+  /** What its four sides carry, each as a text that is the same for the two places of the side (west, east, north, south): what a plan signs (`borderText`, netsign.ts). */
   sign: [string, string, string, string];
+  /** The nodes at its four corners as texts, each the same for the four places of the corner (`nodeText`): what a plan signs with its sides. */
+  corners: [string, string, string, string];
   /** The tiles held on the ground. */
   held: number;
 }
@@ -96,33 +103,37 @@ export interface PlaceSeat {
 interface Offer {
   net: string;
   strip: StripKind;
+  tile?: string;
   level: number;
   work: number;
 }
 
-const emptyLayer = (S: number): SeatLayer => ({ net: new Uint8Array(S * S), strip: new Uint8Array(S * S), level: new Int16Array(S * S).fill(NO_SEAT), work: new Uint8Array(S * S), node: new Uint8Array(S * S), passes: [] });
+/** A tile across a section: its strip and the terrain the strip writes. */
+interface Cell {
+  strip: StripKind;
+  tile?: string;
+}
 
-/** A section as a short text: the first letters of its strips and their widths, the terrain each writes. */
-const sectionText = (seat: BorderSeat): string => seat.section.map((s) => `${s.strip.slice(0, 2)}${s.width}${s.tile ?? ''}`).join('-');
+/** The tiles across a section, from the first lot to the other. */
+function cellsAcross(section: BorderSeat['section']): Cell[] {
+  const out: Cell[] = [];
+  for (const x of section) for (let k = 0; k < x.width; k++) out.push({ strip: x.strip, ...(x.tile !== undefined ? { tile: x.tile } : {}) });
+  return out;
+}
 
-/** What a border carries, as a text: the same for the two places it parts. */
-export function borderSign(nets: WorldNets, b: Border): string {
-  const end = (x: number, y: number) => {
-    const n = nets.node(x, y);
-    return n ? `${n.level ?? ''}:${n.half}:${n.curves.map((c) => `${c.net}~${c.radius}~${c.cx},${c.cy}`).join(' ')}` : '';
-  };
-  const seats = nets.seatsOn(b);
-  if (!seats.length) return '';
-  const [x1, y1] = b.axis === 0 ? [b.x + 1, b.y] : [b.x, b.y + 1];
-  return `${seats.map((s) => `${s.net}${s.also ? `+${s.also}` : ''}/${s.level}/${sectionText(s)}/${Array.from(s.levels).join(',')}/${Array.from(s.works).join('')}`).join('|')}@${end(b.x, b.y)}@${end(x1, y1)}`;
+const emptyLayer = (S: number): SeatLayer => ({ net: new Uint8Array(S * S), strip: new Uint8Array(S * S), level: new Int16Array(S * S).fill(NO_SEAT), work: new Uint8Array(S * S), node: new Uint8Array(S * S), tile: new Uint32Array(S * S), passes: [] });
+
+/** What a border carries, as a text: the same for the two places it parts (`borderText`: its seats, each whole). */
+export function borderSign(nets: NetsView, b: Border): string {
+  return borderText(nets.seatsOn(b));
 }
 
 /** The strips across a section with its rails taken away: each tile of rail becomes what lies beside the rails (the roadway of a street with the tram). */
-function withoutRails(across: readonly StripKind[]): StripKind[] {
-  return across.map((strip, k) => {
-    if (!STRIP_TRAITS[strip].rail) return strip;
-    for (let d = 1; d < across.length; d++) for (const o of [k - d, k + d]) if (o >= 0 && o < across.length && !STRIP_TRAITS[across[o]].rail) return across[o];
-    return 'verge';
+function withoutRails(across: readonly Cell[]): Cell[] {
+  return across.map((cell, k) => {
+    if (!STRIP_TRAITS[cell.strip].rail) return cell;
+    for (let d = 1; d < across.length; d++) for (const o of [k - d, k + d]) if (o >= 0 && o < across.length && !STRIP_TRAITS[across[o].strip].rail) return across[o];
+    return { strip: 'verge' as const };
   });
 }
 
@@ -130,7 +141,7 @@ function withoutRails(across: readonly StripKind[]): StripKind[] {
  * The seat of the nets on a place (the header). `fields`, what the nets of the field are on it (the waters of the hydrography,
  * `waterPart`): laid first, so a seat of the borders that crosses one lies over it (its bridge).
  */
-export function placeSeat(nets: WorldNets, cx: number, cy: number, fields: readonly FieldPart[] = []): PlaceSeat {
+export function placeSeat(nets: NetsView, cx: number, cy: number, fields: readonly FieldPart[] = []): PlaceSeat {
   const S = nets.S;
   const names: string[] = [];
   const indexOf = (net: string): number => {
@@ -203,13 +214,14 @@ export function placeSeat(nets: WorldNets, cx: number, cy: number, fields: reado
     const off = (work: number) => WORKS[work] === 'viaduct' || WORKS[work] === 'tunnel';
     const twoFloors = (a: { level: number }, b: { level: number }) => Math.abs(a.level - b.level) > STEP;
     const holds = (a: { level: number; work: number }, b: { level: number; work: number }) => (off(a.work) !== off(b.work) ? !off(a.work) : a.level >= b.level);
-    const set = (lx: number, ly: number, net: string, strip: StripKind, lv: number, work: number, node = 0) => {
+    const set = (lx: number, ly: number, net: string, cell: Cell, lv: number, work: number, node = 0) => {
       const i = ly * S + lx;
       layer.net[i] = indexOf(net);
-      layer.strip[i] = STRIPS.indexOf(strip) + 1;
+      layer.strip[i] = STRIPS.indexOf(cell.strip) + 1;
       layer.level[i] = lv;
       layer.work[i] = work;
       layer.node[i] = node;
+      layer.tile[i] = cell.tile?.codePointAt(0) ?? 0;
     };
     /**
      * Where a net of a seat only turns at a node (a curve of its, and of its own nothing but the two borders the curve joins): its curve,
@@ -234,16 +246,16 @@ export function placeSeat(nets: WorldNets, cx: number, cy: number, fields: reado
     const inSquare = (q: number): NodeArm[] => armsOf(q).filter((a) => !turnOf(q, a.seat)?.whole);
     const squareHalf = (q: number): number => inSquare(q).reduce((n, a) => Math.max(n, a.seat.half), 0);
     /** The strips across a seat beside a node: without its rails where they turn off on their arc and the seat goes on. */
-    const acrossAt = (q: number, seat: BorderSeat): StripKind[] => {
+    const acrossAt = (q: number, seat: BorderSeat): Cell[] => {
       const turn = turnOf(q, seat);
-      return turn && !turn.whole ? withoutRails(stripsAcross(seat.section)) : stripsAcross(seat.section);
+      return turn && !turn.whole ? withoutRails(cellsAcross(seat.section)) : cellsAcross(seat.section);
     };
 
     // The strips along the sides, between the squares of the nodes at their two ends.
     seats.forEach((seat, s) => {
       if (!seat) return;
       const side = s as NetSide;
-      const across = stripsAcross(seat.section);
+      const across = cellsAcross(seat.section);
       // The place lies beyond the border (south, east of it) where the border is its north or its west side.
       const beyond = side === 0 || side === 2;
       const [q0, q1] = ends[side];
@@ -283,7 +295,7 @@ export function placeSeat(nets: WorldNets, cx: number, cy: number, fields: reado
             // Of its own border the tile at that distance from the corner; of the border beyond the corner, the tile beside it.
             const first = a.side === 1 || a.side === 3;
             const t = own ? (first ? along : S + along) : first ? 0 : S - 1;
-            return { net: a.seat.net, strip: strips[k], level: a.seat.levels[t], work: a.seat.works[t] };
+            return { net: a.seat.net, strip: strips[k].strip, ...(strips[k].tile !== undefined ? { tile: strips[k].tile } : {}), level: a.seat.levels[t], work: a.seat.works[t] };
           };
           const hOwn = arm(ox < 0 ? 0 : 1), vOwn = arm(oy < 0 ? 2 : 3);
           const byRow = offer(hOwn ?? arm(ox < 0 ? 1 : 0), !!hOwn, oy, ox), byColumn = offer(vOwn ?? arm(oy < 0 ? 3 : 2), !!vOwn, ox, oy);
@@ -292,8 +304,8 @@ export function placeSeat(nets: WorldNets, cx: number, cy: number, fields: reado
           const best = byRow && byColumn ? (apart ? (holds(byRow, byColumn) ? byRow : byColumn) : STRIP_TRAITS[byColumn.strip].through > STRIP_TRAITS[byRow.strip].through ? byColumn : byRow) : (byRow ?? byColumn);
           const other = best === byRow ? byColumn : byRow;
           if (best && other && apart) layer.passes.push({ i: ly * S + lx, net: other.net, strip: other.strip, level: other.level, work: other.work });
-          if (best) set(lx, ly, best.net, best.strip, best.level, best.work, 1);
-          else if (node.level !== undefined && level === 'ground') set(lx, ly, arms[0].seat.net, 'verge', node.level, 0, 1);
+          if (best) set(lx, ly, best.net, best, best.level, best.work, 1);
+          else if (node.level !== undefined && level === 'ground') set(lx, ly, arms[0].seat.net, { strip: 'verge' }, node.level, 0, 1);
         }
     }
 
@@ -307,8 +319,8 @@ export function placeSeat(nets: WorldNets, cx: number, cy: number, fields: reado
         if (!arm) continue;
         const seat = arm.seat;
         const own = !!seat.also && !turnOf(q, seat)?.whole;
-        const section = own ? (nets.types.find((t) => t.id === c.net)?.section ?? seat.section) : seat.section;
-        const across = stripsAcross(section);
+        const section = own ? (c.section ?? seat.section) : seat.section;
+        const across = cellsAcross(section);
         const R = c.radius, half = across.length / 2;
         const [nx, ny] = corners[q];
         const beside = arm.side === 1 || arm.side === 3 ? 0 : S - 1;
@@ -324,24 +336,139 @@ export function placeSeat(nets: WorldNets, cx: number, cy: number, fields: reado
             const i = ly * S + lx;
             const held = layer.net[i] ? { net: names[layer.net[i] - 1], strip: STRIPS[layer.strip[i] - 1], level: layer.level[i], work: layer.work[i] } : undefined;
             if (d >= R - half && d < R + half) {
-              const strip = across[Math.min(across.length - 1, Math.floor(d - (R - half)))];
+              const cell = across[Math.min(across.length - 1, Math.floor(d - (R - half)))];
               const arc = { level: lv, work };
               // On another floor than what holds the tile, one of the two passes; on its floor the strip that is more of a way through takes it.
               if (held && twoFloors(held, arc)) {
-                if (holds(held, arc)) layer.passes.push({ i, net, strip, level: lv, work });
-                else (layer.passes.push({ i, ...held }), set(lx, ly, net, strip, lv, work, 2));
-              } else if (!held || STRIP_TRAITS[strip].through > STRIP_TRAITS[held.strip].through) set(lx, ly, net, strip, lv, work, 2);
-            } else if (d >= R + half && U > 0 && V > 0 && !held) set(lx, ly, net, 'verge', lv, work, 2);
+                if (holds(held, arc)) layer.passes.push({ i, net, strip: cell.strip, level: lv, work });
+                else (layer.passes.push({ i, ...held }), set(lx, ly, net, cell, lv, work, 2));
+              } else if (!held || STRIP_TRAITS[cell.strip].through > STRIP_TRAITS[held.strip].through) set(lx, ly, net, cell, lv, work, 2);
+            } else if (d >= R + half && U > 0 && V > 0 && !held) set(lx, ly, net, { strip: 'verge' }, lv, work, 2);
           }
       }
     }
   }
 
-  const sign = ([0, 1, 2, 3] as const).map((side) => borderSign(nets, sideBorder(cx, cy, side))) as PlaceSeat['sign'];
+  const sign = sides.map((list) => borderText(list)) as PlaceSeat['sign'];
+  const cornerTexts = nodes.map((n) => nodeText(n, S)) as PlaceSeat['corners'];
   let held = 0;
   const ground = layers.ground;
   if (ground) for (let i = 0; i < S * S; i++) if (ground.net[i]) held++;
-  return { cx, cy, size: S, nets: names, layers, fronts, nodes, sign, held };
+  return { cx, cy, size: S, nets: names, layers, fronts, nodes, sign, corners: cornerTexts, held };
+}
+
+// --- The seat on the grid of a place (T730, C8) --------------------------------------------------------------------------------------
+
+/** The codes of the world the strips of a seat write where their kind of net says none of its own (`Kernel.seatCodes`). */
+export interface SeatCodes {
+  /** The roadway, the parking, a path, the rails: the code the layout digs its paths with. */
+  road: string;
+  /** The sidewalk and the platform: the world's sidewalk where it has one, else the road's. */
+  sidewalk?: string;
+  /** The verge where the draft is not ground one walks: the base ground. */
+  ground: string;
+  /** The deck of a bridge. */
+  bridge: string;
+  /** The water of a canal. */
+  water: string;
+}
+
+/**
+ * What the seat of a place is on its grid, before the program of its environment runs (the study's § 5.4 of T679: the tiles of a seat
+ * are the kernel's): the codes it writes, the tiles it holds, the level of each, the gates of the sides that carry a seat.
+ */
+export interface SeatGround {
+  /** The code the kernel writes on a tile a seat holds, where it is not the draft's own. */
+  codes: Map<number, string>;
+  /** Every tile a seat of the ground holds: the program does not write them, no lot takes them, nothing is put on them, no ramp moves them. */
+  held: Set<number>;
+  /** Those of them nobody walks (the water of a canal, a conduit): no path is carved through them. */
+  closed: Set<number>;
+  /** The level each of them lies at, tile → level: the profile of its seat (`Chunk.pins`). */
+  pins: Record<string, number>;
+  /** The gate of each side (west, east, north, south) that carries a seat: the tile at its middle; undefined where the side carries none. */
+  gates: [number | undefined, number | undefined, number | undefined, number | undefined];
+  /** The sides that carry a way a body walks, and how many they are. */
+  fronts: [boolean, boolean, boolean, boolean];
+  ways: number;
+  /** The tiles of its bridges. */
+  bridges: number[];
+}
+
+/** Whether a terrain is ground a body walks outdoors: what a strip one walks may be written with (never a floor a lot would be made of). */
+const openGround = (t: TerrainDef | undefined): boolean => !!t && t.solid === false && !t.indoor && t.layer !== 'door' && t.layer !== 'wall' && crossingOf(t) === 'walk';
+
+/**
+ * The seat of a place on its grid (`SeatGround`): `draft` the codes of the place row by row (its waters laid). A strip one walks is
+ * written with the terrain its kind of net says (a code of the palette that is ground one walks outdoors), else with the world's own for
+ * the strip; on a bridge with the deck of the world's bridges, whatever the strip, and so over the water of the draft (a river along the
+ * border, inside the strip: a deck over it, never asphalt); a verge keeps the ground it finds where one walks it.
+ * The water of a canal is written where the draft has none. Never on the void. Undefined where no seat of the ground holds a tile.
+ */
+export function seatGround(seat: PlaceSeat, draft: string, palette: Readonly<Record<string, TerrainDef>>, own: SeatCodes): SeatGround | undefined {
+  const layer = seat.layers.ground;
+  if (!layer || !seat.held) return undefined;
+  const S = seat.size;
+  const out: SeatGround = { codes: new Map(), held: new Set(), closed: new Set(), pins: {}, gates: [undefined, undefined, undefined, undefined], fronts: [false, false, false, false], ways: 0, bridges: [] };
+  for (let i = 0; i < S * S; i++) {
+    if (!layer.net[i]) continue;
+    const here = palette[draft[i]];
+    if (isVoid(here)) continue;
+    const strip = STRIPS[layer.strip[i] - 1];
+    const traits = STRIP_TRAITS[strip];
+    const said = layer.tile[i] ? String.fromCodePoint(layer.tile[i]) : undefined;
+    out.held.add(i);
+    out.pins[i] = layer.level[i];
+    let code: string | undefined;
+    if (traits.water) {
+      out.closed.add(i);
+      if (here?.layer !== 'liquid') code = said && palette[said]?.layer === 'liquid' ? said : own.water;
+    } else if (!traits.walk) out.closed.add(i);
+    // A low bridge where the profile crosses a water, and wherever a strip one walks lies over the water of the draft (a river that runs
+    // along the border, inside the strip): the street passes over it on a deck, never paving it over.
+    else if (WORKS[layer.work[i]] === 'bridge' || here?.layer === 'liquid') {
+      out.bridges.push(i);
+      code = own.bridge;
+    } else if (said && openGround(palette[said])) code = said;
+    else if (strip === 'sidewalk' || strip === 'platform') code = own.sidewalk ?? own.road;
+    else if (strip === 'verge') code = openGround(here) ? undefined : own.ground;
+    else code = own.road;
+    if (code !== undefined && code !== draft[i] && palette[code]) out.codes.set(i, code);
+  }
+  // The gate of a side that carries a seat: its middle tile, the same for the two places of the side.
+  const mid = S >> 1;
+  ([mid * S, mid * S + S - 1, mid, (S - 1) * S + mid] as const).forEach((g, side) => {
+    if (!out.held.has(g) || layer.node[g]) return;
+    out.gates[side] = g;
+    const step = side === 0 ? 1 : side === 1 ? -1 : side === 2 ? S : -S;
+    for (let k = 0, i = g; k < NET_LIMITS.half && out.held.has(i) && !layer.node[i]; k++, i += step) if (!out.closed.has(i)) out.fronts[side] = true;
+  });
+  out.ways = out.fronts.filter(Boolean).length;
+  return out;
+}
+
+/** How far from a side of a lot a seat may lie for the side to give on it, in tiles: a strip of garden, the edge of a block. */
+export const FRONT_REACH = 3;
+
+/**
+ * The sides of a lot (west, east, north, south) that give on a seat (the study's § 7.1 of T679: the fronts): straight out of the side,
+ * within `FRONT_REACH` tiles, a tile of a way a body walks. What the building of the lot receives as «the street».
+ */
+export function lotFronts(ground: Pick<SeatGround, 'held' | 'closed'> | undefined, S: number, lot: { x0: number; y0: number; x1: number; y1: number }): [boolean, boolean, boolean, boolean] {
+  const out: [boolean, boolean, boolean, boolean] = [false, false, false, false];
+  if (!ground) return out;
+  const way = (c: number, r: number) => c >= 0 && r >= 0 && c < S && r < S && ground.held.has(r * S + c) && !ground.closed.has(r * S + c);
+  for (let d = 1; d <= FRONT_REACH; d++) {
+    for (let r = Math.max(0, lot.y0); r <= Math.min(S - 1, lot.y1); r++) {
+      if (way(lot.x0 - d, r)) out[0] = true;
+      if (way(lot.x1 + d, r)) out[1] = true;
+    }
+    for (let c = Math.max(0, lot.x0); c <= Math.min(S - 1, lot.x1); c++) {
+      if (way(c, lot.y0 - d)) out[2] = true;
+      if (way(c, lot.y1 + d)) out[3] = true;
+    }
+  }
+  return out;
 }
 
 // --- The hydrography as a net of the field (hydro.ts) -----------------------------------------------------------------------------------

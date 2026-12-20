@@ -1038,8 +1038,11 @@ export interface LotBox {
  * relief and meets the next chunk as before. With `keepCliffs` (T475, ADR-0256, true relief) each lot lies flat within its own terrace
  * without bending to the border, only same-terrace ring tiles join it, and surrounding cliffs stay intact. Only the chunk's own tiles count, as for water.
  * The water `held` (T687, ADR-0358: the still water of the true relief) keeps the level `level` gives it.
+ * The tiles `pinned` (T730, ADR-0396: the seats of the nets of the world) lie at the level it gives, as fixed as a lot's and before the
+ * lots (a lot that overlaps one leaves it its level), on the border too (the place beyond has the same seat): the land beside them bends
+ * towards them as towards a lot; with `keepCliffs` it stays, and what parts them is a flank.
  */
-export function chunkLevels(tiles: string, size: number, liquid: (code: string) => boolean, level: (c: number, r: number) => number, lots: LotBox[], keepCliffs = false, held?: (i: number) => boolean): Int16Array {
+export function chunkLevels(tiles: string, size: number, liquid: (code: string) => boolean, level: (c: number, r: number) => number, lots: LotBox[], keepCliffs = false, held?: (i: number) => boolean, pinned?: (i: number) => number | undefined): Int16Array {
   const S = size;
   const out = waterLevels(tiles, S, liquid, level, held);
   const wet = (i: number) => liquid(tiles[i]);
@@ -1051,6 +1054,15 @@ export function chunkLevels(tiles: string, size: number, liquid: (code: string) 
     out[i] = level(c, r);
     if (c === 0 || r === 0 || c === S - 1 || r === S - 1) fixed[i] = 1;
   }
+  let pins = false;
+  if (pinned)
+    for (let i = 0; i < S * S; i++) {
+      const p = wet(i) ? undefined : pinned(i);
+      if (p === undefined || !Number.isFinite(p)) continue;
+      out[i] = Math.round(p);
+      fixed[i] = 2;
+      pins = true;
+    }
   const order = lots.map((l, i) => ({ l, i, area: (l.x1 - l.x0 + 1) * (l.y1 - l.y0 + 1) })).sort((a, b) => Number(b.l.level !== undefined) - Number(a.l.level !== undefined) || b.area - a.area || a.i - b.i);
   if (keepCliffs) {
     const flats = new Map<LotBox, number>();
@@ -1136,7 +1148,7 @@ export function chunkLevels(tiles: string, size: number, liquid: (code: string) 
         const [lo, hi] = reach(c, r, c, r);
         fixed[i] = flat >= lo && flat <= hi ? 2 : 3;
       }
-  if (!order.length) return out;
+  if (!order.length && !pins) return out;
   // The free land between: each tile within two levels of its neighbours on land, until it settles.
   for (let pass = 0, changed = true; changed && pass < 4 * S; pass++) {
     changed = false;

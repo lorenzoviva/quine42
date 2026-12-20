@@ -182,6 +182,36 @@ function whereOf(codes: readonly string[], indoor: ReadonlySet<string>): Where {
   return inside === codes.length ? 'inside' : inside === 0 ? 'outside' : 'anywhere';
 }
 
+const stands = (e: ComposeEnvironment, b: BiomeId) => !e.biomes || e.biomes.includes(b);
+
+/** The environments that stand on a biome, each with its weight in the commons (at par where the world has none), those of no weight left out. */
+function biomePool(environments: readonly ComposeEnvironment[], c: NonNullable<ComposeInput['commons']>, b: BiomeId): Array<{ e: ComposeEnvironment; weight: number }> {
+  return environments.filter((e) => stands(e, b)).map((e) => ({ e, weight: c.environments ? (c.environments.get(e.id) ?? 0) : 1 })).filter((o) => o.weight > 0);
+}
+
+/**
+ * The environment of a ward (T661, § 9.3): drawn once, from the biome of its centre, among the environments a place outside the regions
+ * is drawn among (`drawnEnvironments`) by the commons' weights. What the composer gives every place of the ward whose own draft is of a
+ * biome it stands on, and what the district reads to say whether the ward is a town (T730, `Kernel.districtAt`). Undefined on a planet
+ * (no ward), and where no environment stands there.
+ */
+export function wardEnvironment(seed: number, commons: NonNullable<ComposeInput['commons']>, environments: readonly ComposeEnvironment[]): ComposeEnvironment | undefined {
+  return commons.ward && commons.wardBiome ? pickWeighted(biomePool(environments, commons, commons.wardBiome), hash32(seed, commons.ward.i, commons.ward.j, WARD_SALTS.environment))?.e : undefined;
+}
+
+/**
+ * The environments a place is drawn among, of those it is offered (the head of `composePlace`): in the order of their ids; outside the
+ * regions without the settlements where the reserve has no people for them (T664), unless the world has nothing else; without those of a
+ * shore, which a coast draws apart, unless the world has nothing else.
+ */
+export function drawnEnvironments(input: Pick<ComposeInput, 'environments' | 'peopled' | 'region' | 'start'>): { peopled: ComposeEnvironment[]; environments: ComposeEnvironment[] } {
+  const all = [...input.environments].filter((e) => e.id).sort(byId);
+  const open = input.peopled === false && !input.region && !input.start ? all.filter((e) => !e.settles) : all;
+  const peopled = open.length ? open : all;
+  const dry = peopled.filter((e) => !e.shore);
+  return { peopled, environments: dry.length ? dry : peopled };
+}
+
 /**
  * The environment of a place: at the start a settlement where there is one; outside the regions (T661) the ward's (drawn once from the biome of
  * its centre by the commons' weights, or at par where the world has none, T673), or, where the place's draft is of a biome it does not stand on,
@@ -190,11 +220,9 @@ function whereOf(codes: readonly string[], indoor: ReadonlySet<string>): Where {
 function chooseEnvironment(input: ComposeInput, environments: readonly ComposeEnvironment[], draw: (salt: number) => number): ComposeEnvironment | undefined {
   const c = input.commons;
   if (c && !input.start) {
-    const stands = (e: ComposeEnvironment, b: BiomeId) => !e.biomes || e.biomes.includes(b);
-    const pool = (b: BiomeId) => environments.filter((e) => stands(e, b)).map((e) => ({ e, weight: c.environments ? (c.environments.get(e.id) ?? 0) : 1 })).filter((o) => o.weight > 0);
-    const ward = c.ward && c.wardBiome ? pickWeighted(pool(c.wardBiome), hash32(input.seed, c.ward.i, c.ward.j, WARD_SALTS.environment))?.e : undefined;
+    const ward = wardEnvironment(input.seed, c, environments);
     if (ward && stands(ward, c.biome)) return ward;
-    const own = pickWeighted(pool(c.biome), draw(COMPOSE_SALTS.environment))?.e;
+    const own = pickWeighted(biomePool(environments, c, c.biome), draw(COMPOSE_SALTS.environment))?.e;
     if (own) return own;
   }
   const settled = environments.filter((e) => e.settles);
@@ -211,16 +239,12 @@ function chooseEnvironment(input: ComposeInput, environments: readonly ComposeEn
 export function composePlace(input: ComposeInput): ChunkPlan | undefined {
   const { seed, cx, cy } = input;
   const draw = (salt: number) => hash32(seed, cx, cy, salt);
-  const all = [...input.environments].filter((e) => e.id).sort(byId);
   // Outside the regions a settlement needs people of the reserve (T664): without, the land is countryside, where the world has some.
-  const open = input.peopled === false && !input.region && !input.start ? all.filter((e) => !e.settles) : all;
-  const peopled = open.length ? open : all;
+  const { peopled, environments } = drawnEnvironments(input);
   // An environment of a shore (a harbour) only where the place has a coast, and there now and then one of them, at par; never at the start. In a
   // region the environment is the region's, whatever it is.
-  const dry = peopled.filter((e) => !e.shore);
   const shores = input.coast && !input.start && !input.region ? peopled.filter((e) => e.shore) : [];
   const onShore = shores.length && draw(COMPOSE_SALTS.shore) / 4294967296 < SHORE_CHANCE ? pickWeighted(shores.map((e) => ({ e, weight: 1 })), hash32(draw(COMPOSE_SALTS.shore), 1))?.e : undefined;
-  const environments = dry.length ? dry : peopled;
   const environment = onShore ?? chooseEnvironment(input, environments, draw);
   if (!environment) return undefined;
   const region = input.region?.name.trim() ? input.region : undefined;

@@ -56,6 +56,7 @@ import { cutErrors } from './cut';
 import { alignErrors } from './align';
 import { driftErrors, windborneErrors } from './windborne';
 import { streetErrors } from './streets';
+import { gridErrors, readGrid } from './district';
 import { vehicleSpecErrors, type VehicleMedium } from './vehicle';
 import { ladderErrors } from './climb';
 import { PLACE_RIDES, vehicleClaimErrors } from './vehicleclaim';
@@ -443,6 +444,9 @@ export interface PlanVerdict {
   dropped: string[];
 }
 
+/** How deep the strip of a street is in the drafts of trial of an environment (T730): half a street of the nets, `SECTIONS.street`. */
+export const TRIAL_STRIP = 4;
+
 export class Validator {
   /** The time a model of the library may run (its `tempo` in the index), set by the kernel. */
   modelTime: (id: string) => number | undefined = () => undefined;
@@ -764,6 +768,9 @@ export class Validator {
     const biome = biomeErrors((def as { biome?: unknown }).biome).map((e) => `${id}: ${e}`);
     if (biome.length) return biome;
     // The band it stands on (T713): the orbit or a planet, a whole number.
+    // How dense the grid of its streets is (T730): one of the three.
+    const grid = gridErrors(id, (def as { grid?: unknown }).grid);
+    if (grid.length) return grid;
     const band = (def as { band?: unknown }).band;
     if (band !== undefined && !(typeof band === 'number' && Number.isInteger(band) && band >= 0 && band <= MAX_PLANETS)) return [`${id}: band, la fascia dei suoi luoghi: 0 l'orbita, da 1 a ${MAX_PLANETS} un pianeta`];
     try {
@@ -777,6 +784,18 @@ export class Validator {
     // The buildings its rules draw (T651, T718), and below those the drafts of trial show (a stamp's, a rule's that `oddBuildings` cannot read),
     // laid out as a new plan is (from the metre: the huts and the stable of a pen of 4 × 4).
     const odd = new Set<string>(oddBuildings(def.program, palette));
+    let lots = 0, stripLots = 0;
+    // The strip of the streets among its drafts of trial (T730, ADR-0396), for an environment that says how dense its grid is: laid as
+    // the kernel lays the seat of a street before its program runs (four tiles deep, walked, frozen), on its four sides where it says a
+    // street on every border, on two where one line in two. Its buildings hold the Medium there too.
+    const density = readGrid((def as { grid?: unknown }).grid);
+    const sides = density === 'every' ? [true, true, true, true] : density === 'sparse' ? [true, false, true, false] : undefined;
+    const strip = (size: number): { codes: Map<number, string>; held: Set<number>; closed: Set<number> } => {
+      const held = new Set<number>();
+      for (let r = 0; r < size; r++)
+        for (let c = 0; c < size; c++) if ((sides![0] && c < TRIAL_STRIP) || (sides![1] && c >= size - TRIAL_STRIP) || (sides![2] && r < TRIAL_STRIP) || (sides![3] && r >= size - TRIAL_STRIP)) held.add(r * size + c);
+      return { codes: new Map([...held].map((i) => [i, 'p'])), held, closed: new Set() };
+    };
     drafts.forEach((draft, i) => {
       try {
         const r = layout(draft, palette, { cx: 100 + i, cy: -100, seed: 1, program: def.program, pathCode: 'p', swim: true, metric: true });
@@ -792,6 +811,16 @@ export class Validator {
           const w = l.x1 - l.x0 + 1, h = l.y1 - l.y0 + 1;
           if (narrowLot(w, h)) odd.add(`${w}×${h}`);
         }
+        lots += r.lots.length;
+        if (sides && palette.p) {
+          const laid = layout(draft, palette, { cx: 100 + i, cy: -100, seed: 1, program: def.program, pathCode: 'p', swim: true, metric: true, seat: strip(draft.length) });
+          if (laid.steps >= 4000) errors.push(`${id}: non termina (troppi passi) con la fascia delle vie: usa "steps"`);
+          for (const l of laid.lots) {
+            const w = l.x1 - l.x0 + 1, h = l.y1 - l.y0 + 1;
+            if (narrowLot(w, h)) odd.add(`${w}×${h}`);
+          }
+          stripLots += laid.lots.length;
+        }
       } catch (e) {
         errors.push(`${id}: ${e instanceof MjError ? e.message : (e as Error).message}`);
       }
@@ -800,6 +829,8 @@ export class Validator {
       errors.push(
         `${id}: edifici di ${[...odd].join(', ')} caselle: un edificio è largo almeno ${MEDIUM_LOT} × ${MEDIUM_LOT} muri compresi (con l'anello di terreno libero attorno l'input è di ${MEDIUM_LOT + 2} × ${MEDIUM_LOT + 2}): da ${MEDIUM_LOT} × ${MEDIUM_LOT} a ${LARGE_LOT - 1} × ${LARGE_LOT - 1} regge una struttura Media, il monolocale di ${MEDIUM_LOT} × ${MEDIUM_LOT} caselle, da ${LARGE_LOT} × ${LARGE_LOT} una Grande; in uno più stretto non sta una stanza di ${HABITABLE.floor} caselle² e la casa ne sporge`,
       );
+    // An environment that says a street on every border is written for the block the streets leave: its buildings stand inside it.
+    if (density === 'every' && lots > 0 && !stripLots) errors.push(`${id}: grid "every" ma con la via sui quattro lati non resta nessun edificio: è per gli ambienti scritti per l'isolato di ${18 - 2 * TRIAL_STRIP} × ${18 - 2 * TRIAL_STRIP} caselle che le vie lasciano (le prime ${TRIAL_STRIP} caselle da ogni lato sono della via); altrimenti "sparse" (una via ogni due confini) o "none"`);
     // The program of its strata (T478, ADR-0249), if it has one: run on the same drafts as the world runs it.
     if (def.strata !== undefined) for (const e of strataProgramErrors(def.strata, drafts, palette, strata)) errors.push(`${id}: strati: ${e}`);
     return [...new Set(errors)];

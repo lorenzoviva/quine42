@@ -9395,7 +9395,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: —
 - Esito: merge di `task/T728` su `task/T759` (`31be8a58`): conflitti in `complex.ts`, `strutture-modulari.md` e `aperture.test.ts` risolti tenendo le due modifiche (zone di T727 e balconi di T728 nei dati della planimetria, costruita col piano dei balconi e con la libreria); kernel 0.14.17 (`version.ts`, `package.json`, `universe.json`), `COMPLEX_VERSION` 17 col suo commento e il test; ADR-0395 col kernel e la versione nuovi; `AGENTS.md` con l'indice fino a 0395 ed entro i 60 KB; suite 471/471 (5693 test, 1 saltato) e typecheck verdi coi turni; nessuna nuova prova nel browser dopo il merge (non richiesta); sicurezza: nessuna superficie nuova.
 
-### T760 · Integrare T730: i conflitti dopo T725-T728 — `da fare`
+### T760 · Integrare T730: i conflitti dopo T725-T728 — `fatto` (`2f4225de`)
 - Pipeline: claude · sforzo high · stima 4% · approvato · priorità 1
 - Step: —
 - Contesto: `integra T730` (C8 della catena delle scale: la sede delle reti nei luoghi nuovi, il distretto, i fronti; `fatto`, browser verificato in due schede su `neapolis`; `traccia T730`, `dossier T730`) si ferma su conflitti in `AGENTS.md`, `package.json`, `src/kernel/forms.ts`, `src/kernel/version.ts`, `universe/universe.json`. Lo script ha già rinumerato l'ADR di T730 a **0396** su `task/T730` (`ac851093`); T730 dichiarava il kernel 0.14.14, ma nel base ci sono già 0.14.14-0.14.17 (`T725`-`T728`, ADR-0392-0395).
@@ -9404,3 +9404,4 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: commit di merge su `task/T760`; suite e typecheck verdi.
 - Dipende da: —
+- Esito: merge di T730 su `task/T760` con i conflitti risolti tenendo entrambe le parti (in `forms.ts` le aperture di T725 accanto ai lati del lotto sulla strada di T730; in `AGENTS.md` l'attico e `grid`), kernel 0.14.18 in `version.ts`, `package.json` e `universe.json`, ADR-0396 e i suoi documenti col numero e la versione giusti, `AGENTS.md` sotto i 60 KB; typecheck e suite intera verdi nei turni (473 file, 5712 test, 1 saltato); non provato: la convivenza nel browser fra il bordo aperto verso la strada e le porte vere dei complessi (solo test).

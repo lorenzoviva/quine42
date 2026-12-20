@@ -1278,6 +1278,7 @@ export class SessionServer {
         ...(ch.plan?.water && Object.keys(ch.plan.water).length ? { water: { ...ch.plan.water } } : {}),
         ...(newStrata ? { strata: [...strata] } : {}),
         ...(ch.ramps ? { ramps: { ...ch.ramps } } : {}),
+        ...(ch.pins ? { pins: { ...ch.pins } } : {}),
         ...(newRelief ? { relief: [...relief!] } : {}),
         ...(newBed ? { bed: [...bed!] } : {}),
         ...(ch.plan?.uncovered?.length ? { uncovered: readUncovered(ch.plan.uncovered, k.config.chunkSize).map((u) => uncoveredKey(u.tile, u.model, u.n)) } : {}),

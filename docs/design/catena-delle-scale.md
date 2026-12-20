@@ -59,6 +59,22 @@ run 4 (`neapolis`, `orichalcum`, `sidera`, `aurora`, `thalassa`, `astra`, clonat
 > del reticolo delle contrade e ogni confine è di un foglio solo; l'appoggio `field` ha già il suo contratto (i fronti e i tratti
 > dell'idrografia, letti come una rete del campo) e aspetta chi lo traccia (C22). Il distretto resta un dato d'ingresso (C8), i tipi degli
 > universi e le primitive per Lua sono di C10.
+>
+> La tappa **C8** (la sede nei luoghi nuovi, il distretto e i fronti) è fatta con `T730`
+> ([ADR-0396](../adr/0396-la-sede-nei-luoghi-il-distretto-e-i-fronti.md), i dettagli in [`reti-del-mondo.md`](../architettura/reti-del-mondo.md)).
+> Rispetto a ciò che questo studio e quello di T679 proponevano (§§ 2.3, 3.2, 3.6, 6.1 qui; § 5.4 lì): la **firma** non è un riassunto dei
+> quattro lati ma tutto ciò che serve a rifare il luogo (i testi dei lati e dei nodi), e **un luogo scritto si posa dalla sua firma, mai
+> dal grafo** (il grafo costa da 200 a 380 bozze a freddo: chi riapre un mondo non lo paga); chi compone accanto a un luogo scritto ne
+> prende il lato e gli angoli; la **quota** non è terra mossa come le rampe ma una quota appuntata, assoluta (il campo su cui la terra
+> mossa si somma cambia con l'acqua dei luoghi caricati attorno); il **suolo si legge nelle pause** chiedendo al grafo i luoghi davanti
+> ai viandanti con un tetto di letture per tick; il **distretto** non è ancora un programma: la densità è un dato dell'ambiente o del
+> quartiere (`grid`), i ruoli (isolato, piazza, parco) e i blocchi li tira il seme con quote fisse, e un luogo di città che nessuna via
+> tocca non è mai abitato; un **blocco** è una cella fra le linee della griglia rada, e circa metà delle celle di una città di prova
+> hanno una maestra dentro (non sono blocchi: per questo una su tre è tirata); il **bordo di un complesso** che dà su una sede non si
+> disegna e il suo lotto sta alla quota delle sedi; **viadotti e gallerie** non si posano finché non sono forme (C12): una tratta che li
+> chiederebbe non c'è; i **luoghi di prima delle reti** stanno in un elenco dell'universo e tengono i loro confini (la terra vista coi
+> cantieri è C11). Non fatto: il Cartografo che dice `grid` e scrive ambienti per l'isolato (va con la Genesi delle reti, C10: qui c'è la
+> fascia fra le bozze di prova che lo controlla), le porte dei lotti girate verso il fronte (i fronti sono calcolati).
 
 ## In breve
 
