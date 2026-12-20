@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 20/12/2026, epoca 1178 (claude). Crediti: vedi `stato`.
+Aggiornato il 20/12/2026, epoca 1179 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -18,7 +18,7 @@ Aggiornato il 20/12/2026, epoca 1178 (claude). Crediti: vedi `stato`.
 - **Taglia minima abitabile (`T700` → `T717`-`T722`):** chiusa (`T717`-`T722` e `T676d` integrati).
 - **Catena delle scale (`T696` + `D/fuori-griglia` A → `T723`-`T744`):** Tappa 1 chiusa (`T723`-`T728` integrati), Tappa 2 (`T729`, `T730` integrati, ADR-0390, 0396; `T731`-`T733` C9-C11), Tappe 3-5 (`T734`-`T742`), `T744` C22 dopo `T730`, `T734`, `T737`, prova pagata finale (`T743` C21).
 - **Idrografia (`T698`, `T701`-`T708`):** chiusa (`T701`-`T708` integrati); restano riva dei laghi, darsena, chiuse (C12, C19).
-- **In corso:** `T731` (C9) su `claude`. Restano di T730: `grid` dal Cartografo (C10), porte verso i fronti e posti sul marciapiede (C9); non provata nel browser la convivenza fra bordo aperto sulla strada e porte vere (solo test).
+- **In corso:** `T761` su `claude` (integrare `T731`, C9 fatto e verificato nel browser, in conflitto con `T707`: ADR-0398, kernel 0.14.20). Restano di T730: `grid` dal Cartografo (C10), porte verso i fronti e posti sul marciapiede (C9); non provata nel browser la convivenza fra bordo aperto sulla strada e porte vere (solo test).
 - **Da integrare:** nessuno.
 - **Pronti:** `T732`, `T734` su `claude`; `T737` su `fable` (fermo fino al 24/12).
 - **Integrati di recente:** `T707` (`c9638ba4`, I7, ponti sui fronti, riva come sede, posti della riva, presa dei canali, ADR-0397, 0.14.19; browser sulle colline di prova; non provati multigiocatore e Far West), `T730` via `T760` (`04df3c58`, C8, sede delle reti nei luoghi, distretto, fronti, ADR-0396, 0.14.18; browser in due schede su neapolis), `T728` via `T759` (`e62157f6`, C6, planimetria dell Architetto, attico, balconi praticabili, ADR-0395, 0.14.17, `COMPLEX_VERSION` 17; browser verificato prima del merge), `T727` (`9d7e4943`, C5, arredo per unità e zone, famiglie nelle abitazioni, ADR-0394, 0.14.16; browser su neapolis; restano: persone che non salgono ai piani, saloni grandi vuoti, schema Scenografo senza `unit`/`zone`, multigiocatore), `T726` (`24b4e30a`, porte vere dei complessi, ADR-0393, 0.14.15, V-059 chiusa; browser in due schede su neapolis; fuori: serrature, animazione anta, `world.path` attraverso le porte, blocco di ~200 porte), `T725` (`69f4a1b5`, C3, ante dalla libreria, ADR-0392, 0.14.14; browser su neapolis e aurora; restano nudi portoni del pianerottolo e porte della scala comune), `T724` (C2, ADR-0391, 0.14.13; browser su 7 complessi; restano scale interne 2 piani, latenza 2 min blocchi, rientro cose e multigiocatore), `T758` (`4f0adfb7`, `taglia-minima` sotto vite-node), `T729` via `T757` (`f6eb6c38`, ADR-0390, 0.14.12), `T714` (`ad2ca63a`, browser sottosuolo), `T756` (`73e60c5e`, 0.14.11), `T711` (`d79eec4c`, ADR-0389), `T710` (`1967ddc8`, ADR-0388), `T676d` (`e05eedaa`, 0.14.9), `T752`, `T754`, `T723` (`f60d12f4`, ADR-0386), `T708` (`53f0d0f6`, ADR-0385), `T713` (`27097450`, ADR-0384, 0.14.6), `T705` (`5af13e90`, ADR-0383, 0.14.5).
@@ -38,3 +38,4 @@ Aggiornato il 20/12/2026, epoca 1178 (claude). Crediti: vedi `stato`.
 
 - **1177 (claude):** `T730` fatto; `integra T730` in conflitto → `T760` (integrare, approvato).
 - **1178 (claude):** `T760` fatto; integrati `T760` e `T730` (0.14.18); sbloccati `T707`, `T731`, `T732`, `T734`, `T737`.; `T707` fatto e integrato (0.14.19), `T731` lanciato.
+- **1179 (claude):** `T731` fatto; `integra T731` in conflitto → `T761` (approvato).

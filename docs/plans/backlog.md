@@ -9407,3 +9407,13 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: commit di merge su `task/T760`; suite e typecheck verdi.
 - Dipende da: —
 - Esito: merge di T730 su `task/T760` con i conflitti risolti tenendo entrambe le parti (in `forms.ts` le aperture di T725 accanto ai lati del lotto sulla strada di T730; in `AGENTS.md` l'attico e `grid`), kernel 0.14.18 in `version.ts`, `package.json` e `universe.json`, ADR-0396 e i suoi documenti col numero e la versione giusti, `AGENTS.md` sotto i 60 KB; typecheck e suite intera verdi nei turni (473 file, 5712 test, 1 saltato); non provato: la convivenza nel browser fra il bordo aperto verso la strada e le porte vere dei complessi (solo test).
+
+### T761 · Integrare T731: i conflitti dopo T707 — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 1
+- Step: —
+- Contesto: `integra T731` (C9 della catena delle scale: i posti delle sedi, segnaletica e sosta sui marciapiedi; `fatto`, browser verificato su `neapolis`; `traccia T731`, `dossier T731`) si ferma su conflitti in `AGENTS.md`, `docs/architettura/reti-del-mondo.md`, `src/kernel/kernel.ts`, `src/kernel/netseat.ts`, `src/kernel/worldnet.ts`. Lo script ha già rinumerato l'ADR di T731 a **0398** su `task/T731` (`edff8c53`); T731 dichiarava il kernel 0.14.19, che nel base è già di `T707` (ADR-0397, i fiumi e le reti, la riva come sede, i posti della riva).
+- Cosa fare: nel proprio worktree `git merge task/T731`; risolvere tenendo entrambe le modifiche (in `netseat.ts`, `worldnet.ts` e `kernel.ts` la riva come sede e i posti della riva di T707 accanto ai posti delle sedi di T731: se entrambi hanno introdotto un concetto di «posto», unificarlo senza perdere i casi dell'uno o dell'altro, e `ChunkPlan.spots` deve contenere anche i posti della riva se T707 li scriveva altrove); `KERNEL_VERSION`, `package.json` e `universe.json → kernel` a **0.14.20**; in ADR-0398 e nei documenti di T731 (`reti-del-mondo.md`, glossario, indici, `AGENTS.md`) il numero 0398 e il kernel 0.14.20; `AGENTS.md` sotto il tetto di 60 KB (oggi a pochi byte: spostare il «come» nei dettagli, non alzare il tetto) e le righe dentro i limiti di `tests/documenti.test.ts`.
+- Test: suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`), in particolare `tests/reti-posti.test.ts`, i test di T707 (fiumi e reti), delle reti del mondo e dei complessi, e `tests/documenti.test.ts`.
+- Browser: no.
+- Quando è fatto: commit di merge su `task/T761`; suite e typecheck verdi.
+- Dipende da: —
