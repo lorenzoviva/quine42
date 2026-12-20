@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 20/12/2026, epoca 1180 (claude). Crediti: vedi `stato`.
+Aggiornato il 20/12/2026, epoca 1181 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -18,9 +18,9 @@ Aggiornato il 20/12/2026, epoca 1180 (claude). Crediti: vedi `stato`.
 - **Taglia minima abitabile (`T700` → `T717`-`T722`):** chiusa (`T717`-`T722` e `T676d` integrati).
 - **Catena delle scale (`T696` + `D/fuori-griglia` A → `T723`-`T744`):** Tappa 1 chiusa (`T723`-`T728` integrati), Tappa 2 (`T729`, `T730` integrati, ADR-0390, 0396; `T731`-`T733` C9-C11), Tappe 3-5 (`T734`-`T742`), `T744` C22 dopo `T730`, `T734`, `T737`, prova pagata finale (`T743` C21).
 - **Idrografia (`T698`, `T701`-`T708`):** chiusa (`T701`-`T708` integrati); restano riva dei laghi, darsena, chiuse (C12, C19).
-- **In corso:** nessuno. **Prossimo:** `T761` (integrare `T731`, C9, ora anche dopo `T732`: ADR **0399**, kernel **0.14.21**). Restano di T730: `grid` dal Cartografo (C10), porte verso i fronti e posti sul marciapiede (C9).
-- **Da integrare:** `T731` (via `T761`).
-- **Pronti:** `T761`, `T734` su `claude`; `T737` su `fable` (fermo fino al 24/12).
+- **In corso:** nessuno. **Prossimo:** `T762` (integrare `T761` dopo `T732`: ADR **0399**, kernel **0.14.21**). `T761` fatto (`e37b303e`: posti della riva = posti delle sedi) ma partito prima di T732, conflitti in `AGENTS.md`, `reti-del-mondo.md`, `kernel.ts`. Restano di T730: `grid` dal Cartografo (C10), porte verso i fronti (C9).
+- **Da integrare:** `T731` e `T761` (via `T762`).
+- **Pronti:** `T762`, `T734` su `claude`; `T737` su `fable` (fermo fino al 24/12).
 - **Integrati di recente:** `T732` (`299182d2`, C10 parziale: Genesi delle reti per ambientazione, `library.net`, incarico `net` del Referente, `--rigenera reti`, primitive Lua `world.net_*`, ADR-0398, 0.14.20, V-060 chiusa; `net_ask` registra e non posa (C11); non provati viaggio in molti e nel ciclo completo), `T707` (`c9638ba4`, I7, ponti sui fronti, riva come sede, posti della riva, presa dei canali, ADR-0397, 0.14.19; browser sulle colline di prova; non provati multigiocatore e Far West), `T730` via `T760` (`04df3c58`, C8, sede delle reti nei luoghi, distretto, fronti, ADR-0396, 0.14.18; browser in due schede su neapolis), `T728` via `T759` (`e62157f6`, C6, planimetria dell Architetto, attico, balconi praticabili, ADR-0395, 0.14.17, `COMPLEX_VERSION` 17; browser verificato prima del merge), `T727` (`9d7e4943`, C5, arredo per unità e zone, famiglie nelle abitazioni, ADR-0394, 0.14.16; browser su neapolis; restano: persone che non salgono ai piani, saloni grandi vuoti, schema Scenografo senza `unit`/`zone`, multigiocatore), `T726` (`24b4e30a`, porte vere dei complessi, ADR-0393, 0.14.15, V-059 chiusa; browser in due schede su neapolis; fuori: serrature, animazione anta, `world.path` attraverso le porte, blocco di ~200 porte), `T725` (`69f4a1b5`, C3, ante dalla libreria, ADR-0392, 0.14.14; browser su neapolis e aurora; restano nudi portoni del pianerottolo e porte della scala comune), `T724` (C2, ADR-0391, 0.14.13; browser su 7 complessi; restano scale interne 2 piani, latenza 2 min blocchi, rientro cose e multigiocatore), `T758` (`4f0adfb7`, `taglia-minima` sotto vite-node), `T729` via `T757` (`f6eb6c38`, ADR-0390, 0.14.12), `T714` (`ad2ca63a`, browser sottosuolo), `T756` (`73e60c5e`, 0.14.11), `T711` (`d79eec4c`, ADR-0389), `T710` (`1967ddc8`, ADR-0388), `T676d` (`e05eedaa`, 0.14.9), `T752`, `T754`, `T723` (`f60d12f4`, ADR-0386), `T708` (`53f0d0f6`, ADR-0385), `T713` (`27097450`, ADR-0384, 0.14.6), `T705` (`5af13e90`, ADR-0383, 0.14.5).
 
 ## Attese dall'autore
@@ -36,5 +36,5 @@ Aggiornato il 20/12/2026, epoca 1180 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **1179 (claude):** `T731` fatto; `integra T731` in conflitto → `T761` (approvato).
 - **1180 (claude):** `T732` fatto e integrato (0.14.20, ADR-0398); `T761` aggiornato (ADR 0399, 0.14.21).
+- **1181 (claude):** `T761` fatto; `integra T761` in conflitto con T732 → `T762` (approvato).

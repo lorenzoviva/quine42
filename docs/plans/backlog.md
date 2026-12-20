@@ -9419,3 +9419,14 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: commit di merge su `task/T761`; suite e typecheck verdi.
 - Dipende da: —
+
+### T762 · Integrare T761 dopo T732 — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 1
+- Step: —
+- Contesto: `T761` (merge di `T731` dopo `T707`, `fatto`, `e37b303e`, `00d68b1f`) è partito da `ed30198f`, prima che nel base entrasse **`T732`** (`299182d2`: Genesi delle reti, `library.net`, primitive Lua `world.net_*`, **ADR-0398**, **kernel 0.14.20**, V-060). `integra T761` si ferma su conflitti in `AGENTS.md`, `docs/architettura/reti-del-mondo.md`, `src/kernel/kernel.ts`. Lo script ha già rinumerato l'ADR di T761/T731 a **0399** (`00d68b1f`), ma il kernel dichiarato (0.14.20) è già di T732.
+- Cosa fare: nel proprio worktree `git merge task/T761`; risolvere tenendo entrambe le modifiche (posti delle sedi e della riva di T731/T707 accanto a Genesi delle reti e primitive Lua di T732); `KERNEL_VERSION`, `package.json` e `universe.json → kernel` a **0.14.21**; ADR-0399 e i documenti di T731 (`reti-del-mondo.md`, glossario, indici, `AGENTS.md`) col numero 0399 e il kernel 0.14.21, ADR-0398 resta quello di T732; `AGENTS.md` sotto il tetto di 60 KB (spostare il «come» nei dettagli, mai alzare il tetto) e le righe entro `tests/documenti.test.ts`.
+- Test: suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`), in particolare `tests/reti-posti.test.ts`, `reti-fiumi`, i test di T732 (Genesi delle reti, primitive Lua, sicurezza V-060) e `tests/documenti.test.ts`.
+- Browser: no.
+- Quando è fatto: commit di merge su `task/T762`; suite e typecheck verdi.
+- Dipende da: —
+
