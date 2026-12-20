@@ -26,6 +26,7 @@ import { shownSpend } from '../kernel/ai/usage';
 import { ENTITY_PARTS, shownRune, type OnDeck, type ClientMsg, type FileChanges, type ItemOp, type Dialog, type FormView, type Me, type MyState, type Notice, type OtherView, type ChunkView, type ServerLink, type ServerMsg, type EntityView } from './protocol';
 import { WIND_VIEW } from '../kernel/wind';
 import { readUncovered, uncoveredKey } from '../kernel/cover';
+import { worksView } from '../kernel/seatworks';
 
 export interface SessionOptions {
   /** Updates per second to every client. */
@@ -1279,6 +1280,11 @@ export class SessionServer {
         ...(newStrata ? { strata: [...strata] } : {}),
         ...(ch.ramps ? { ramps: { ...ch.ramps } } : {}),
         ...(ch.pins ? { pins: { ...ch.pins } } : {}),
+        ...(() => {
+          // The works of its seats (T734): the decks, the bores, the pillars, as the server's plan lays them.
+          const works = worksView(ch.works);
+          return works ? { works } : {};
+        })(),
         ...(newRelief ? { relief: [...relief!] } : {}),
         ...(newBed ? { bed: [...bed!] } : {}),
         ...(ch.plan?.uncovered?.length ? { uncovered: readUncovered(ch.plan.uncovered, k.config.chunkSize).map((u) => uncoveredKey(u.tile, u.model, u.n)) } : {}),

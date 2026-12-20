@@ -9,9 +9,11 @@ fogne, tubi). Gli studi sono [`design/reti-su-piu-blocchi.md`](../design/reti-su
 [ADR-0396](../adr/0396-la-sede-nei-luoghi-il-distretto-e-i-fronti.md) (C8, T730) per **la sede nei luoghi e il distretto**, lo strato 4,
 [ADR-0397](../adr/0397-i-fiumi-e-le-reti-la-riva-i-suoi-posti-la-presa-dei-canali.md) (I7, T707) per **i fiumi e le reti**: la riva, i suoi posti, la presa dei canali,
 [ADR-0398](../adr/0398-la-genesi-delle-reti-i-tipi-a-mondo-acceso-e-le-primitive-lua.md) (C10, T732) per **la Genesi delle reti, i tipi a mondo acceso e le primitive per Lua**,
-[ADR-0399](../adr/0399-i-posti-la-segnaletica-e-la-sosta-sui-marciapiedi.md) (C9, T731) per **i posti, la segnaletica e la sosta**.
-Un universo di prima non ha tipi di rete finché non li riceve (`--rigenera reti`, il master): finché non ne ha, niente cambia. Le opere come forme
-(C12), il sottosuolo (C13), i binari coi mezzi (C15) e i tracciati fuori griglia (C22) vengono dopo, su queste primitive.
+[ADR-0399](../adr/0399-i-posti-la-segnaletica-e-la-sosta-sui-marciapiedi.md) (C9, T731) per **i posti, la segnaletica e la sosta**,
+[ADR-0400](../adr/0400-le-opere-delle-reti-viadotti-gallerie-ponti-alti-fianchi.md) (C12, T734) per **le opere**: il viadotto, la galleria
+con lo scavo coperto, il ponte alto, i fianchi, la quarta via della scala.
+Un universo di prima non ha tipi di rete finché non li riceve (`--rigenera reti`, il master): finché non ne ha, niente cambia. Il
+sottosuolo (C13), i binari coi mezzi (C15) e i tracciati fuori griglia (C22) vengono dopo, su queste primitive.
 
 Il principio: **le reti stanno sui confini fra i luoghi, i lotti dentro i luoghi.** Un confine è l'unica cosa su cui due luoghi vicini sono
 d'accordo per costruzione, in qualunque ordine si carichino.
@@ -25,6 +27,8 @@ d'accordo per costruzione, in qualunque ordine si carichino.
 | `src/kernel/district.ts` | il distretto, puro: la densità della griglia (`gridOf`), il ruolo di un luogo (`drawnRole`), le celle dei blocchi (`blockCell`, `blockDrawn`) |
 | `src/kernel/netspots.ts` | i posti delle sedi (`seatSpots`, `fronting`, `spotPoint`, `DEFAULT_SPOTS`) e quelli della riva fra loro (`bankSeatSpots`), ciò che un piano vi ha messo (`PlanSpot`, `readPlanSpots`), le garanzie (`SPOT_FREE`, `SPOT_RADIUS`) |
 | `src/kernel/netproof.ts` | la prova di un tipo di rete (`proveNet`), i due rilievi di prova (`proofSource`) |
+| `src/kernel/seatworks.ts` | le opere su un luogo (`PlaceWorks`: impalcati, scavi, pile), dove sta un corpo (`workFloor`, `deckTooLow`), la terra intatta (`pinnedLevels`), il filo (`worksView`, `readWorks`) |
+| `src/render/terrainmesh.ts` (`drawWorks`), `src/render/terrain.ts` | il disegno delle opere e dei fianchi nel terreno del luogo, lo scavo aperto nel taglio di chi ci sta |
 | `src/kernel/layout.ts`, `src/kernel/relief.ts` | la sede scritta prima del programma dell'ambiente (`LayoutOptions.seat`), le quote appuntate (`chunkLevels`, `pinned`) |
 | `src/kernel/kernel.ts` | `netSource()` (il suolo), `worldNets()` (il grafo del mondo), `districtAt()`, `signNets()` e `seatOf()` (la firma e la sede di un luogo), `pumpNets()` (il suolo nelle pause), `districtBlock()` e `composeBlock()` (i blocchi), `prepareNets()` (i luoghi di prima), `placeSpots()` e `composeSpots()` (i posti), `netName()` (i nomi delle vie e delle linee), `complexFronts()` (le porte dei complessi e i passi carrai) |
 | `tests/reti-mondo*.test.ts`, `tests/reti-mondo-criteri.ts` | i criteri di continuità e d'ordine sul grafo, i tipi di riferimento |
@@ -34,7 +38,9 @@ d'accordo per costruzione, in qualunque ordine si carichino.
 | `tests/reti-genesi.test.ts`, `tests/reti-lua.test.ts`, `tests/sicurezza/reti-lua.test.ts` | le premesse e i tipi del seme provati, la Genesi offline, il direttore, il Referente, il criterio 11; le primitive contro gli input che non reggono (V-060) |
 | `tests/reti-fiumi.test.ts` | i fiumi e le reti: la riva, i suoi posti, la presa dei canali, i ponti sui fiumi di un universo nuovo |
 | `tests/reti-posti.test.ts` | i posti: niente in carreggiata, il marciapiede sempre percorso, la via libera, i cartelli letti senza chiamate, due ordini gli stessi posti |
+| `tests/reti-opere.test.ts` | le opere: il ponte alto in una gola, la quarta via, il filo; sul Far West ogni galleria e ogni viadotto percorsi, i parapetti e le pareti, sotto gli impalcati, sopra gli scavi, il nuoto sotto il ponte alto, due ordini, i numeri del § 6.3 |
 | `lab/scripts/reti-grafo.ts`, [`lab/reti/`](../../lab/reti/README.md) | le carte del grafo e le misure sugli otto semi dei due rilievi |
+| `lab/scripts/reti-opere.ts`, [`lab/banco/opere/`](../../lab/banco/opere/README.md) | i numeri del § 6.3 sul grafo del gioco, l'universo della prova nel browser e le sue schermate |
 
 ## Il tipo di rete
 
@@ -122,9 +128,15 @@ La quota di una sede è intera, in livelli, casella per casella lungo il confine
 - Il **suolo** di un confine è la media delle due caselle ai suoi lati. Un'acqua dai due lati si attraversa (un ponte, un livello sopra il
   pelo); un'acqua da un lato solo è una riva lungo cui la sede corre (la quota della terra, un livello sopra l'acqua almeno).
 - Le **opere** (`WORKS`, `BorderSeat.works`): la sede alla quota del suolo `level`; fino a `works.earth` livelli sopra o sotto
-  `embankment` o `cutting`; oltre `viaduct` o `tunnel`; sull'acqua `bridge`; `aerial` e `buried` per ciò che non sta a terra. Un'opera più
-  lunga di quanto il tipo costruisce, due punti fermi troppo distanti in quota per la pendenza, un'acqua più alta della sede: il tronco non
-  si costruisce, e il tracciato che lo voleva nemmeno.
+  `embankment` o `cutting`; oltre `viaduct` o `tunnel`; sull'acqua `bridge`, o `high` (il ponte alto, T734) dove passa `HIGH_CLEAR` (8)
+  livelli sopra il pelo; `aerial` e `buried` per ciò che non sta a terra. Un'opera più lunga di quanto il tipo costruisce (un ponte alto
+  conta coi ponti), due punti fermi troppo distanti in quota per la pendenza, un'acqua più alta della sede: il tronco non si costruisce, e il
+  tracciato che lo voleva nemmeno.
+- **Il ponte alto** (T734): una corsa d'acqua di almeno `HIGH_RUN` (4) caselle lungo un tronco è un'acqua che una barca naviga; il tronco
+  la prova prima a `HIGH_CLEAR` livelli sopra il pelo, poi, se la pendenza non lo lascia salire, bassa come prima. Le rampe di un ponte
+  alto sono viadotti: un tipo che non ne costruisce resta basso.
+- **Niente pettini** (T734, `WORK_MERGE`): una corsa di al più tre caselle di terra mossa fra due corse della stessa opera ne fa parte
+  (il terrapieno fra due viadotti è il viadotto, la trincea fra due gallerie la galleria).
 - Una **svolta** che nessun altro attraversa prende una quota sua: quella del suolo lì, portata entro ciò che la pendenza le lascia dai
   punti fermi accanto.
 
@@ -279,8 +291,8 @@ Ogni piano che il kernel fa (composto, di un blocco, riempitivo, mare aperto) po
   già i fiumi dell'idrografia: prima di leggere un luogo il kernel fa i fogli da cui si posa (`hydroReady`). Un ponte comincia dove
   comincia l'acqua sotto la via: sopra un fiume che corre dentro la fascia di un luogo solo, la sua metà della via è di tavole e l'altra
   d'asfalto, alla stessa quota.
-- **Viadotti e gallerie non si posano ancora**: `worldNets` dà al grafo i tipi senza quelle opere, quindi una tratta che le chiederebbe
-  non c'è (e dice `viaduct` o `tunnel`). Mai una diga di terra.
+- **Viadotti, gallerie e ponti alti** si posano come opere ([Le opere](#le-opere)): la terra sotto un impalcato e sopra uno scavo non si
+  appunta alla quota della sede. Mai una diga di terra né una trincea a cielo aperto dove il colle copre la galleria.
 - Ai client sottili le quote arrivano col luogo (`ChunkView.pins`, `readPins`); i terreni con le altre caselle.
 
 ### Il suolo nelle pause, i luoghi di prima
@@ -294,6 +306,41 @@ Ogni piano che il kernel fa (composto, di un blocco, riempitivo, mare aperto) po
 - **I luoghi di prima** (`world/nets.json`, `prepareNets`): la prima volta che un kernel trova tipi di rete in un universo scrive
   l'elenco dei luoghi che aveva già un piano, col mondo della sua bibbia. Su di loro e sui loro confini non si posa niente
   (`NetSource.held`): le linee girano o si fermano al nodo prima. In un universo nato coi suoi tipi l'elenco è vuoto.
+
+## Le opere
+
+Lo studio di T679 (§§ 6.2, 9.1, 9.4) e la riga C12 della catena (ADR-0400, `seatworks.ts`): dove il profilo di una sede non sta sulla terra,
+la sede è un'opera del mondo. Il luogo la ricava dalla sua firma (`seatGround`, `SeatGround.works`, `Chunk.works`), mai salvata.
+
+- **L'impalcato** (`deck`): le caselle di un viadotto e di un ponte alto, alla quota del profilo. Sotto, la terra o l'acqua del luogo com'è
+  (appuntata alla quota del rilievo da `pinnedLevels`: non si piega verso la sede accanto), senza il codice della fascia, senza posti né
+  varco. **Le pile** (`pillar`): sulla riga di fuori della sede, ogni `PILLAR_EVERY` (6) caselle del mondo lungo il confine, mai nell'acqua.
+- **Lo scavo coperto** (`bore`): le caselle di una galleria, il pavimento alla quota del profilo, `BORE_CLEAR` (5) livelli alla volta. Il
+  terreno sopra resta (appuntato alla quota del rilievo) e si cammina come prima. Si apre solo ai **portali**, dove incontra la sede a terra
+  (la trincea).
+- **Dove la terra non copre**: dove il rilievo di una casella non copre la volta di uno scavo con un livello di terra, o arriva alla soletta di
+  un impalcato, la sede sta sulla terra alla quota del profilo (una trincea aperta sul fianco del colle, un terrapieno): il profilo legge il
+  suolo sul confine, la fascia arriva più in là.
+- **Dove sta un corpo** (`workFloor`): sul pavimento più vicino ai piedi fra il terreno, l'impalcato e lo scavo della casella, mai uno più
+  di un gradino sopra di essi, un'opera prima del terreno a parità; sotto un impalcato che non lascia `BODY_LEVELS` sotto la soletta
+  (`DECK_THICK`) chi ne raggiunge il piano sta sopra. `floorAt` (il terreno è `worksGround`), `free`, `bodyFree`, `freeReal`, `airFree` e
+  il salto (`floorBelow`) chiedono `worksBox`: su un impalcato o in uno scavo il terreno sotto non conta; due pavimenti vicini oltre il
+  gradino sono un dirupo; una pila e un impalcato troppo basso sono un muro sul terreno; **un impalcato o uno scavo si entra e si lascia solo
+  lungo la sua sede**, da una casella della sede a terra entro un gradino: gli altri lati sono il parapetto e la parete. Il tick tiene
+  l'altezza dei piedi su un impalcato e in uno scavo (`settleHeights`, `worksUnder`).
+- **Ai client sottili** le opere vanno col luogo (`ChunkView.works`, `WorksView`: le caselle d'impalcato e di scavo con la quota, le pile,
+  il terreno del piano), lette senza fidarsi (`readWorks`).
+- **Come si vedono** (`drawWorks` nel terreno del luogo, `Kernel.worksAt`): il piano dell'impalcato nel terreno della sua fascia, la
+  soletta, il parapetto (`PARAPET_LEVELS`) sui lati che non sono della sede, le pile fino al terreno; lo scavo col pavimento, le pareti dove
+  incontra la terra, la volta, e ai portali l'architrave e i piedritti, il fronte di pietra sopra la volta e l'apertura sotto. **I fianchi**:
+  un lato fra una casella della sede a terra e una che non lo è, più alto di un gradino, è un muro di sostegno di pietra (`MASONRY`): non
+  sembra percorribile e non lo è (regola 10). Sotto un impalcato non cresce copertura. Chi sta in uno scavo ha il taglio del sotterraneo, e
+  nel taglio lo scavo si apre come la buca di una cantina (`buildCut`); chi sta sotto un impalcato ha il taglio verso la camera
+  (`deckCut`).
+- **La quarta via della scala** (`WorldNets` con `over`, lo studio di T696 § 7.2): un confine che il mondo tiene (`NetSource.held`) si
+  passa sotto (prima: una galleria, niente in superficie) o sopra (un viadotto, un ponte alto), mai sulla terra; solo un tipo a terra che
+  costruisce viadotti o gallerie, e lo dice il profilo (`profileOf`: le caselle tenute legate sotto o sopra la terra mossa). Spenta nel
+  mondo di oggi: la accende chi posa le reti sulla terra vista (C11), che sola scrive le revisioni dei piani dei luoghi di prima.
 
 ## Il distretto
 
@@ -462,7 +509,7 @@ moduli, nato con l'idrografia):
 - **ogni casella di sede continua oltre il bordo**, alla stessa quota e con lo stesso terreno (nei nodi entro un gradino);
 - **un corpo percorre ogni tratta** da nodo a nodo sulle caselle posate (13 × 13 luoghi con ferrovia, maestra e vie: sui binari, sugli
   archi, sui ponti);
-- **in città ogni luogo abitato tocca una via**; nessun lotto sopra una sede; nessun viadotto né galleria;
+- **in città ogni luogo abitato tocca una via**; nessun lotto sopra una sede; un'opera è un impalcato o uno scavo del luogo, o la sede sulla terra;
 - **i ponti bassi** sui fiumi dell'idrografia: il terreno ponte, mai sotto il pelo; la terra accanto alla sede entro due livelli;
 - **ciò che è scritto vince**: un universo riaperto senza i suoi tipi di rete posa gli stessi luoghi; un luogo composto accanto a uno
   scritto ne prende il lato e gli angoli, anche quando la firma dice altro dal grafo;
@@ -487,6 +534,13 @@ rilievo del gioco letto da `Kernel.netSource`), otto semi ciascuno:
 - l'idrografia come rete del campo: i fronti uguali dai due luoghi, il ponte sui fronti, in un mondo nato con l'idrografia;
 - un canale da nodo a nodo: rifiutato quasi ovunque (nessun'acqua da cui partire, o un tratto che non sta in piano), e la misura dice perché;
 - **nessun universo cambia**: il seme non ha tipi di rete, e dopo aver letto un mondo i suoi file sono com'erano.
+
+`tests/reti-opere.test.ts` (ADR-0400): nel grafo il ponte alto in una gola (l'impalcato due caselle sopra il pelo, niente oltre la
+lunghezza del tipo) e la quarta via (sotto un confine tenuto una galleria; spenta, o senza opere, niente); le opere sul filo e dove sta un
+corpo; sul Far West del seme 1337 le opere posate (la terra sopra gli scavi e sotto gli impalcati è del rilievo, le pile ogni sei caselle
+del mondo), le sedi che continuano oltre i bordi e ogni tratta percorsa coi due piani, **un corpo che percorre ogni galleria e ogni
+viadotto** coi piedi sulla quota della sede, anche col tick, **mai da un'opera a una casella fuori dalla sede**, sotto gli impalcati dove la
+soletta lo lascia, sopra gli scavi sul colle, **a nuoto sotto il ponte alto**; due ordini di caricamento le stesse opere; i numeri del § 6.3.
 
 `tests/reti-fiumi.test.ts` (ADR-0397): il tipo lungo i fiumi letto senza fidarsi e la sua firma; la riva di un fiume dritto, di uno che
 gira e di una scala, i fronti uguali dai due luoghi; i posti; la presa su un rilievo di prova (il canale al pelo per tutta la tratta, la
@@ -522,9 +576,16 @@ si divide. Dove ne divide la sede prende il profilo della ferrovia, più dolce d
 ferrovia ne fa meno della prova (95-100 % e 50-75 %): qui ogni nodo e ogni curva sono in piano per sei caselle da ogni parte, una svolta
 non sta nell'acqua, e dove due tratte si incontrano hanno la stessa quota: sono i vincoli che fanno della linea una cosa che si può
 posare. Nel Far West le vie di una città su un terreno a
-terrazze si spezzano sui dirupi; nel gioco, finché viadotti e gallerie non sono forme, vi si posano solo le tratte di terra mossa e di ponti bassi.
+terrazze si spezzano sui dirupi; nel gioco, con le opere del mondo (T734, [Le opere](#le-opere)), vi si posano anche i viadotti, le gallerie e i ponti alti.
 
 Le carte sono in [`lab/reti/grafo/`](../../lab/reti/grafo/), le uscite intere in `lab/reti/misure/grafo-*.txt` (`grafo-strada-sola.txt`: la maestra da sola).
+
+**Le opere nel gioco** (T734, `npx vite-node lab/scripts/reti-opere.ts -- far-west --semi 1337,2024,7`: il grafo del gioco, la ferrovia e
+la maestra di riferimento, le contrade col nodo entro otto luoghi dalla partenza come nello studio): la maestra fa 12 tratte su 23, 9 su
+12 e 6 su 15, al suolo il 50-82 %, terra mossa il 15-30 %, viadotti fino al 5,7 %, gallerie fino al 14,3 %; la ferrovia 3 su 12, 2 su 7 e
+0 su 6 (gallerie il 16-20 %). Nei colli, dove un fiume largo incontra una via che può salire, i ponti alti (sei e nove caselle nei semi
+42 e 1337). La prova nel browser (l'universo del Far West del seme 1337 coi due tipi, [`prepara.ts`](../../lab/banco/opere/prepara.ts):
+il portale e l'interno di una galleria, l'impalcato, il passaggio sotto, il ponte alto a nuoto) è in [`lab/banco/opere/`](../../lab/banco/opere/README.md).
 
 **Le sedi nei luoghi** si misurano su un universo sul disco con `lab/scripts/reti-luoghi.ts`, e la prova nel browser (due schede in
 multigiocatore su una copia di `neapolis` coi tipi scritti a mano, le schermate per il punto di controllo dell'autore) è in
@@ -541,7 +602,7 @@ browser (un `neapolis` nuovo col viale e le vie nella riserva, le schermate, i f
   scritti come moduli di un universo di prova).
 - **Il Cartografo non dice ancora `grid`**: il campo è letto e controllato, ma lo schema e la guida della Genesi degli ambienti lo
   avranno con la Genesi delle reti (C10), che sa se il mondo ha una griglia.
-- **I posti**: le regole scritte dalla Genesi delle reti (C10); i posti `wall` e `pole` (C12, C18), le fermate (C15-C17); gli oggetti
+- **I posti**: le regole scritte dalla Genesi delle reti (C10); i posti `wall` (sul muro di una galleria: le opere ci sono, i loro posti no) e `pole` (C18), le fermate (C15-C17); gli oggetti
   dell'anello di un complesso che dà su una sede spariscono ancora coi suoi vani (non sono posti); i lampioni non fanno luce; una via lunga
   cambia nome al confine di una regione (o di una contrada fuori dalle regioni).
 - **Le porte dei lotti non guardano il fronte**: i fronti sono calcolati, ma le case di un ambiente tengono la porta dove la disegna il
@@ -549,14 +610,13 @@ browser (un `neapolis` nuovo col viale e le vie nella riserva, le schermate, i f
 - **Un distretto a programma** (che cosa è ogni luogo deciso da un programma sul foglio del distretto) e gli impianti (C20): oggi i ruoli
   e i blocchi li tira il seme con quote fisse (`DISTRICT_SHARES`).
 - **Dopo i fiumi** (ADR-0397): la riva dei laghi; il canale intero, con la darsena, le chiuse, i
-  ponti alti sopra e la via che oggi nel nodo lo trova d'acqua (C19, C12); il sentiero della riva dove il fiume cade oltre il gradino (I3:
+  ponti alti sopra e la via che oggi nel nodo lo trova d'acqua (C19); il sentiero della riva dove il fiume cade oltre il gradino (I3:
   la riva sta sul suolo com'è e ne ha il salto).
-- **I fianchi**: accanto a una sede su un terrapieno o in trincea la terra piega nei colli e resta un gradino sul bordo del luogo; col
-  rilievo vero è un dirupo (C12). Un ponte basso interrompe l'acqua sotto di sé: una barca non ci passa (C12).
+- **Dopo le opere** (ADR-0400): le opere tessute dal set dell'universo (oggi le disegna il kernel coi colori della tavolozza); le persone sugli
+  impalcati e negli scavi (la rete del luogo vede il terreno); una cosa posata su un impalcato cade a terra; un ponte basso resta dove la via
+  non può salire, e lì una barca non passa; la quarta via posata sulla terra vista (C11).
 - **I tipi degli universi** (`genesis.nets`, i tipi del seme per ambientazione, a mondo acceso, `--rigenera reti`) e le primitive per Lua
   (`world.border`, `world.net_*`): C10. La terra vista coi cantieri: C11 (`held` e `narrow` sono già nel contratto).
-- **Le opere come forme** (il viadotto, la galleria con lo scavo coperto, il ponte alto) e i numeri del Far West che ne dipendono: C12.
-  Qui un'opera è solo ciò che il profilo chiede al suolo.
 - **Sopra e sotto**: le reti `above`, `under` e `deep` hanno il tracciato, la quota a un passo fisso dal suolo e le loro caselle; i
   sostegni, i tombini, le stazioni sotto i nodi, la pendenza «sempre in discesa» delle fogne sono di C13 e C18.
 - **I binari coi mezzi**: il percorso lungo il binario, gli scambi dove un nodo ha più di due bracci, il mezzo `rail`, le stazioni vere

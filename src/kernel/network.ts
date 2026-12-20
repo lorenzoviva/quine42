@@ -18,6 +18,9 @@
 // the relief of today no two tiles beside each other are more than a step apart (ADR-0048: measured on 328 places, none in 165 395
 // pairs), so the network is the flood of before and nothing moves: the rule is inert until a relief keeps its cliffs (T459, R1).
 
+/** Height of a level, in tiles (relief.ts re-exports it: here, so what draws in a worker reads it without the relief, T734). */
+export const LEVEL = 0.25;
+
 /** Levels a body walks up or down between two tiles beside each other (a level is a quarter of a tile: half a tile). */
 export const STEP = 2;
 /** Levels the earth's jump clears (`JUMP_UP`, 1.05 tiles): an enclave whose pass is within it is reached by jumping. */

@@ -16,6 +16,7 @@ import type { VehicleView } from '../kernel/vehicle';
 import type { CarrierView } from '../kernel/carrier';
 import type { SpendView } from '../kernel/ai/usage';
 import type { WindView } from '../kernel/wind';
+import type { WorksView } from '../kernel/seatworks';
 
 /** A tick of the server's world and its hour. */
 export interface Clock {
@@ -82,6 +83,11 @@ export interface ChunkView {
    * the client's ground lies there as the server's does. Its tiles come with the others.
    */
   pins?: Record<string, number>;
+  /**
+   * The works of the seats on it (T734, ADR-0400, `WorksView` of seatworks.ts): the decks of the viaducts and of the high bridges, the bores
+   * of the tunnels, the pillars, tile by tile, where the server's plan lays them; the client's body stands on them as the server's does.
+   */
+  works?: WorksView;
   /** Base relief levels of a place in a true-relief world (T475, ADR-0256): S×S whole levels, sent when the client has not had them yet. */
   relief?: number[];
   /** Seabed levels of a place in a true-relief world (T480, ADR-0259): S×S whole levels, sent when the client has not had them yet. */

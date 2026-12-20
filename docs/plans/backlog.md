@@ -9123,7 +9123,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: verifica nel browser su due schede, test e typecheck verdi; commit su `task/T733`; Sicurezza: scrivi l'esito.
 - Dipende da: T730, T732
 
-### T734 · Catena C12: le opere (terrapieni, trincee, viadotti, gallerie coperte, ponti alti) — `da fare`
+### T734 · Catena C12: le opere (terrapieni, trincee, viadotti, gallerie coperte, ponti alti) — `fatto` (`9d236115`)
 - Pipeline: claude · sforzo max · stima 7% · approvato · browser · priorità 12
 - Step: —
 - Contesto: tappa 3 della catena delle scale (`docs/design/catena-delle-scale.md` § 8.2 riga C12; `reti-su-piu-blocchi.md` §§ 6.2-6.3). Aggiunge la quarta via della scala (sopra o sotto).
@@ -9132,6 +9132,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — mondo con rilievo vero (Far West): attraversare una galleria, un viadotto e passare sotto un ponte alto; screenshot.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T734`; Sicurezza: scrivi l'esito.
 - Dipende da: T730
+- Esito: le opere delle reti sono cose del mondo: viadotti e gallerie posati, il ponte alto (`high`, due caselle sopra un'acqua di almeno 4, se la pendenza lo lascia, se no il ponte basso), niente pettini (`WORK_MERGE`); sul luogo impalcati con pile e gallerie col terreno sopra intatto (dove la terra non copre, la sede sta sulla terra), fisica a due piani (`workFloor`/`worksBox`: un'opera si entra e si lascia solo lungo la sede, pile e impalcati bassi sono muri, salto e tick corretti), `ChunkView.works` ai client sottili, disegno nel terreno (impalcato, parapetti, pile, galleria, portali, fianchi di pietra, galleria aperta nel taglio, taglio sotto l'impalcato), quarta via della scala come opzione del grafo (`over`, spenta fino a C11); ADR-0400, kernel 0.14.22, `tests/reti-opere.test.ts` e un caso nel worker del terreno; suite intera 479 file / 5754 test e typecheck verdi nei turni; commit 9d236115. Rispetto al previsto: le opere sono dati del luogo disegnati dal terreno, non forme del set; il browser ha trovato il tick che riportava a terra chi stava su un'opera (corretto). Manca: il set che veste le opere, le persone su impalcati e gallerie, i posti `wall`, la quarta via posata sulla terra vista (C11). Non provato: una barca vera sotto il ponte alto (si è nuotato sotto; lo scafo non urta l'impalcato), due schede in multigiocatore. Sicurezza: nessuna superficie nuova (dal server ai client solo `ChunkView.works`, letto senza fidarsi con `readWorks`).
 
 ### T735 · Catena C13: il sottosuolo lungo i confini (fogne, metropolitana, stazioni, allacci) — `da fare`
 - Pipeline: fable · sforzo max · stima 8% · approvato · browser · priorità 12

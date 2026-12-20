@@ -17,6 +17,9 @@ import { formMeshes } from '../src/render/formmeshes';
 import { buildChunk, chunkInput, chunkSig, chunkView, Builder } from '../src/render/terrain';
 import { answerChunk, CHUNK_MARGIN, chunkArrays, inputSource, MeshBuilder, type ChunkAnswer, type ChunkInput } from '../src/render/terrainmesh';
 import { ChunkMesher } from '../src/render/chunkmesher';
+import { MemoryChunks } from '../src/kernel/chunks';
+import { wateredFiles } from './idrografia-mondo';
+import { planAll, withNets } from './reti-luoghi-criteri';
 
 const digest = (a: ArrayBufferView) => createHash('sha256').update(new Uint8Array(a.buffer, a.byteOffset, a.byteLength)).digest('hex');
 
@@ -198,6 +201,32 @@ describe('the mesh of the places in a worker (T486)', () => {
     expect(Math.max(...reads.map(([x]) => x))).toBe(x0 + w - 1);
     expect(reads.some(([x, z]) => x === x0 + w - 1 && z === z0 + w - 1)).toBe(true);
   }, 30_000);
+
+  it('is the page’s byte for byte where the nets have their works (T734): the decks, the pillars, the bores, the portals, the flanks', async () => {
+    // The Far West of the seed 1337 with the railway and the highroad of reference: the tunnel of the railway along x = −144 and its portal.
+    const k = await Kernel.boot({ files: withNets(wateredFiles('true', 1337, 'western'), ['net.rail', 'net.road']), store: memoryStore(), ai: new MockAiModels(), chunks: new MemoryChunks() });
+    const places: Array<[number, number]> = [];
+    for (let y = -6; y <= -4; y++) for (let x = -9; x <= -7; x++) places.push([x, y]);
+    await planAll(k, places);
+    let works = 0;
+    for (const [x, y] of places) {
+      const ch = k.chunks.get(`${x},${y}`) as Chunk;
+      if (ch.works) works += ch.works.bores + ch.works.decks;
+      same(k, ch, 'con le opere');
+    }
+    expect(works).toBeGreaterThan(20);
+    // The works are drawn: the place of the portal has more of its meshes than without them.
+    const portal = k.chunks.get('-8,-5') as Chunk;
+    const solid = (c: Chunk) => buildChunk(k, c).group.children.reduce((n, o) => n + (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh) ? (o.geometry.attributes.position?.count ?? 0) : 0), 0);
+    const withWorks = solid(portal);
+    const kept = portal.works;
+    portal.works = undefined;
+    try {
+      expect(withWorks).toBeGreaterThan(solid(portal));
+    } finally {
+      portal.works = kept;
+    }
+  }, 600_000);
 
   it('makes the same arrays as the builder the other meshes use (`Builder` is `MeshBuilder` with its geometry)', () => {
     const a = new Builder(), b = new MeshBuilder();

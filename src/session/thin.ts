@@ -31,6 +31,7 @@ import { readRelief, SEA_DRAFT } from '../kernel/relief';
 import { readStrata } from '../kernel/strata';
 import { readMoved } from '../kernel/network';
 import { readPins } from '../kernel/netsign';
+import { readWorks } from '../kernel/seatworks';
 import { CLIMB_ACTION } from '../kernel/climb';
 import { DIVE_ACTION, readDive, SURFACE_ACTION } from '../kernel/dive';
 import { DOOR_ACTION, readFlips, type DoorSpot } from '../kernel/doors';
@@ -526,6 +527,11 @@ export class ThinClient {
         ...(() => {
           const pins = readPins(v.pins, this.k.config.chunkSize);
           return pins ? { pins } : {};
+        })(),
+        // The works of the seats (T734): the server's decks, bores and pillars, read without trusting them; its body stands on them as the server's.
+        ...(() => {
+          const works = readWorks(v.works, this.k.config.chunkSize);
+          return works ? { works } : {};
         })(),
         // The strata (T418): the server's when it sends them, else the ones already had; never what is not good.
         ...(() => {

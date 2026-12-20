@@ -1162,9 +1162,39 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Opera
 - **Inglese**: `WORKS`, `GroundWork`, `workName`
-- **Definizione**: ciò che il profilo di una sede chiede al suolo su una casella: niente (`level`), un terrapieno (`embankment`) o una trincea (`cutting`) entro i livelli di terra che il tipo muove, un ponte (`bridge`) dove l'acqua sta dai due lati del confine, un viadotto (`viaduct`) o una galleria (`tunnel`) oltre; `aerial` e `buried` per ciò che non sta a terra. Un'opera più lunga di quanto il tipo costruisce è un rifiuto. Le forme che le vestono vengono dopo.
-- **Dove vive**: `src/kernel/worldnet.ts`
+- **Definizione**: ciò che il profilo di una sede chiede al suolo su una casella: niente (`level`), un terrapieno (`embankment`) o una trincea (`cutting`) entro i livelli di terra che il tipo muove, un ponte (`bridge`) dove l'acqua sta dai due lati del confine, un ponte alto (`high`) sopra un'acqua che una barca naviga, un viadotto (`viaduct`) o una galleria (`tunnel`) oltre; `aerial` e `buried` per ciò che non sta a terra. Un'opera più lunga di quanto il tipo costruisce è un rifiuto. Sul luogo il viadotto e il ponte alto sono un **impalcato**, la galleria uno **scavo coperto** (T734, ADR-0400).
+- **Dove vive**: `src/kernel/worldnet.ts`, `src/kernel/seatworks.ts`
 - **Da non usare**: «lavoro» (è dei mestieri, `work`), «cantiere» (è l'opera a fasi di una tratta sulla terra vista, da fare), «struttura»
+
+### Impalcato
+- **Inglese**: `deck`, `workDeck`, `PlaceWorks`
+- **Definizione**: il piano di un viadotto o di un ponte alto su un luogo, alla quota del profilo della sede: si cammina, e sotto resta la terra (o l'acqua) del luogo com'è, dove la soletta lascia passare un corpo. Le sue **pile** stanno sulla riga di fuori della sede ogni sei caselle del mondo, mai nell'acqua; i suoi lati che non sono della sede sono il **parapetto**: un impalcato si entra e si lascia solo lungo la sua sede (T734, ADR-0400).
+- **Dove vive**: `src/kernel/seatworks.ts`, `src/kernel/netseat.ts`, `src/render/terrainmesh.ts`
+- **Da non usare**: «ponte» per il piano (il ponte è l'opera, e un ponte basso è il terreno ponte steso sull'acqua), «deck» di un veicolo (è il ponte di una nave, `Deck` di kernel.ts), «soletta» per tutto l'impalcato (è il suo spessore)
+
+### Scavo coperto
+- **Inglese**: `bore`, `workBore`
+- **Definizione**: la galleria su un luogo: il pavimento alla quota del profilo della sede, la volta cinque livelli sopra, il terreno sopra intatto e camminato come prima. Si apre solo ai **portali**, dove incontra la sede a terra (la trincea): lì il fronte di pietra sopra la volta, l'apertura sotto. Dove la terra non ne copre la volta la sede sta sulla terra, una trincea aperta di lato (T734, ADR-0400).
+- **Dove vive**: `src/kernel/seatworks.ts`, `src/kernel/netseat.ts`, `src/render/terrainmesh.ts`
+- **Da non usare**: «tunnel» in italiano, «buca» (è di una cantina: lo scavo coperto non apre il terreno), «sottopasso» (è il passante fra due complessi, ADR-0321)
+
+### Ponte alto
+- **Inglese**: `high` (in `WORKS`), `HIGH_RUN`, `HIGH_CLEAR`
+- **Definizione**: l'opera di una sede sopra un'acqua che una barca naviga (almeno quattro caselle lungo la sede): l'impalcato almeno otto livelli (due caselle) sopra il pelo, l'acqua lasciata sotto; dove la pendenza del tipo non lo lascia salire, il ponte basso di prima (T734, ADR-0400).
+- **Dove vive**: `src/kernel/worldnet.ts`
+- **Da non usare**: «viadotto» per il ponte alto (il viadotto passa sopra la terra), «ponte levatoio»
+
+### Fianco di una sede
+- **Inglese**: `MASONRY` (il disegno)
+- **Definizione**: il lato di una sede a terra (un terrapieno, una trincea) verso la terra accanto quando è più alto di un gradino: un muro di sostegno, che non si cammina (regola 10) e si vede di pietra (T734, ADR-0400).
+- **Dove vive**: `src/render/terrainmesh.ts`
+- **Da non usare**: «scarpata» (è la terra che piega, nei colli), «argine» (è del fiume, `course.ts`)
+
+### Quarta via della scala
+- **Inglese**: `over` (di `WorldNets`), `overHeld`
+- **Definizione**: come una rete passa un confine che il mondo tiene (la terra già vista): sotto, in galleria (prima: niente in superficie), o sopra, su un viadotto o un ponte alto, mai sulla terra; solo un tipo a terra che costruisce viadotti o gallerie. La quarta delle cinque vie della scala (posare, stringere, girare, sopra o sotto, capolinea), spenta finché non la accende chi posa le reti sulla terra vista (T734, ADR-0400).
+- **Dove vive**: `src/kernel/worldnet.ts`
+- **Da non usare**: «demolire» (è fuori dalla scala, e solo del master)
 
 ### Curva di un nodo
 - **Inglese**: `NetCurve`

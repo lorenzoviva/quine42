@@ -15,7 +15,7 @@ import { DISTRICT_MESH, districtCells, districtOf, districtSheet, meshOf, runDis
 import { letterAt } from '../src/kernel/sheet';
 import { NET_PROOF_RELIEFS, NET_PROOF_SEEDS, netMeasureText, proofSource, proveNet, seatsIn, unwalked } from '../src/kernel/netproof';
 import { NO_SEAT, WATER_NET, placeSeat, waterCrossings, waterPart } from '../src/kernel/netseat';
-import { NET_LIMITS, NET_WHY, ROUTE_SHEET, SECTIONS, STRIPS, TILE_LAND, TILE_WATER, WORKS, WorldNets, borderKey, netErrors, netTypes, readNet, routeProgramErrors, sectionWidth, sideBorder, stripsAcross, symmetric, type Border, type NetSource } from '../src/kernel/worldnet';
+import { HIGH_CLEAR, NET_LIMITS, NET_WHY, ROUTE_SHEET, SECTIONS, STRIPS, TILE_LAND, TILE_WATER, WORKS, WorldNets, borderKey, netErrors, netTypes, readNet, routeProgramErrors, sectionWidth, sideBorder, stripsAcross, symmetric, type Border, type NetSource } from '../src/kernel/worldnet';
 import { madeUp } from './idrografia-criteri';
 import { REFERENCE, RING_PROGRAM, TREE_PROGRAM, edgeBreaks, referenceTypes, seatText, seatsOf, threeOrders, unjoined } from './reti-mondo-criteri';
 
@@ -226,13 +226,19 @@ describe.each(NET_PROOF_RELIEFS)('il mondo di prova «%s», otto semi: continuit
           const lv = seat.levels[t], work = WORKS[seat.works[t]];
           if (t) expect(Math.abs(lv - seat.levels[t - 1]), `${type.id} ${borderKey(seat.border)} casella ${t}`).toBeLessThanOrEqual(1);
           for (let u = t + 1; u < nets.S; u++) if (Math.abs(seat.levels[u] - lv) > type.slope * (u - t) + 1) throw new Error(`${type.id} ${borderKey(seat.border)}: da ${t} a ${u} sale di ${Math.abs(seat.levels[u] - lv)} livelli, oltre la pendenza`);
-          if (ground[t].both) (expect(work).toBe('bridge'), expect(lv).toBeGreaterThanOrEqual(ground[t].water));
-          else {
-            expect(work).not.toBe('bridge');
+          // Over a water a bridge: a high one (T734) two tiles over it at least, the water left under it.
+          if (ground[t].both) {
+            expect(['bridge', 'high']).toContain(work);
+            expect(lv).toBeGreaterThanOrEqual(work === 'high' ? ground[t].water + HIGH_CLEAR : ground[t].water);
+          } else {
+            expect(['bridge', 'high']).not.toContain(work);
             // A shore the seat runs along: the land's level, a level over the water at least.
             const g = Number.isFinite(ground[t].water) ? Math.max(landBeside(source, seat.border, t), ground[t].water + 1) : ground[t].land;
             const e = lv - g;
-            expect(work, `${type.id} ${borderKey(seat.border)} casella ${t}: sede ${lv}, suolo ${g}`).toBe(e === 0 ? 'level' : e > type.works.earth ? 'viaduct' : e < -type.works.earth ? 'tunnel' : e > 0 ? 'embankment' : 'cutting');
+            const asked = e === 0 ? 'level' : e > type.works.earth ? 'viaduct' : e < -type.works.earth ? 'tunnel' : e > 0 ? 'embankment' : 'cutting';
+            // A short run of earth between two viaducts is the viaduct, between two tunnels the tunnel (T734, `WORK_MERGE`).
+            const merged = asked === 'embankment' ? 'viaduct' : asked === 'cutting' ? 'tunnel' : asked;
+            expect([asked, merged], `${type.id} ${borderKey(seat.border)} casella ${t}: sede ${lv}, suolo ${g}`).toContain(work);
           }
         }
       }

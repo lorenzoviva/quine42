@@ -18,6 +18,7 @@
 import { compileMjx } from '../mj/model';
 import { runMjx } from '../mj/run';
 import { hash32 } from './rng';
+import { LEVEL } from './network';
 
 export const RELIEF_PATH = 'world/rilievo.xml';
 
@@ -37,8 +38,8 @@ export function flatRelief(): Relief {
   return new Relief(0, null);
 }
 
-/** Height of a level, in tiles. */
-export const LEVEL = 0.25;
+/** Height of a level, in tiles (network.ts, where the steps are: a worker reads it without the relief, T734). */
+export { LEVEL };
 /** Highest level above the sea the kernel reads from `generate_relief` (T475, ADR-0256: 16 tiles). */
 export const RELIEF_PEAK = 64;
 /** Deepest level below the sea the kernel reads from `generate_relief` (T475, ADR-0256: 8 tiles). */

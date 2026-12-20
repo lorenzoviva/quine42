@@ -125,10 +125,34 @@ export const BANK_SPOTS = ['mill', 'wash', 'jetty'] as const;
 export type BankSpotPlace = (typeof BANK_SPOTS)[number];
 export type SpotPlace = (typeof SPOT_PLACES)[number];
 
-/** What the profile of a seat asks of the ground on a tile. */
-export const WORKS = ['level', 'embankment', 'cutting', 'bridge', 'viaduct', 'tunnel', 'aerial', 'buried'] as const;
+/**
+ * What the profile of a seat asks of the ground on a tile. `high` (T734, C12): a high bridge, the deck over a water a boat sails, the water
+ * left under it (a low `bridge` lays its deck on the water and a boat stops there).
+ */
+export const WORKS = ['level', 'embankment', 'cutting', 'bridge', 'viaduct', 'tunnel', 'aerial', 'buried', 'high'] as const;
 export type GroundWork = (typeof WORKS)[number];
-const W_LEVEL = 0, W_BANK = 1, W_CUT = 2, W_BRIDGE = 3, W_VIADUCT = 4, W_TUNNEL = 5, W_AERIAL = 6, W_BURIED = 7;
+const W_LEVEL = 0, W_BANK = 1, W_CUT = 2, W_BRIDGE = 3, W_VIADUCT = 4, W_TUNNEL = 5, W_AERIAL = 6, W_BURIED = 7, W_HIGH = 8;
+
+/** Whether a work leaves the ground under it as it is (T734): a viaduct and a high bridge pass over it, a tunnel under it. Two seats one of which is such a work do not meet. */
+export const workApart = (w: number): boolean => w === W_VIADUCT || w === W_TUNNEL || w === W_HIGH;
+/** Whether a work is a deck over what stays (T734): a viaduct over the land, a high bridge over the water. */
+export const workDeck = (w: number): boolean => w === W_VIADUCT || w === W_HIGH;
+/** Whether a work is a tunnel (T734): the covered dig, the ground over it intact. */
+export const workBore = (w: number): boolean => w === W_TUNNEL;
+
+/**
+ * The high bridges (T734, C12; docs/design/reti-su-piu-blocchi.md § 6.2): a run of water at least `HIGH_RUN` tiles long along a seat is
+ * a water a boat sails (as wide as a jetty wants it, `JETTY_WIDTH` in netseat.ts), and a seat that can crosses it `HIGH_CLEAR` levels over
+ * its surface at least (two tiles: a boat and who stands on it pass under the deck); where its slope does not leave it the room, a low bridge
+ * as before.
+ */
+export const HIGH_RUN = 4;
+export const HIGH_CLEAR = 8;
+/**
+ * The longest run of earth moved between two runs of one work off the ground that is of that work (T734): an embankment of a few tiles
+ * between two viaducts is the viaduct going on, a cutting between two tunnels the tunnel; never a comb of decks and heaps of earth.
+ */
+export const WORK_MERGE = 3;
 
 /**
  * The kernel's ceilings on a kind of net (rule 7): how many kinds a universe has, the rank, tiles a side of the widest section (twelve in
@@ -705,18 +729,26 @@ export class WorldNets implements NetsView {
   private masters = new Map<string, Corner | null>();
   private stretches = new Map<string, Stretch>();
   private crossings?: (b: Border) => readonly BorderCrossing[];
+  /**
+   * The fourth way of the ladder (T734, C12; docs/design/catena-delle-scale.md § 7.2): a border the world holds (`NetSource.held`) is crossed
+   * by a kind of the ground that builds viaducts or tunnels, under it (a tunnel: nothing on the ground) or over it (a viaduct, a high bridge:
+   * only its pillars on the ground), never on it. Off, as the world of today lays it: who lays a net on the land already seen (C11) asks it.
+   */
+  private over: boolean;
   /** Spans and borders evaluated so far: what a measure asks. */
   readonly counted = { candidates: 0, stretches: 0, sheets: 0 };
 
   /**
    * `types` the kinds of the world (`netTypes`), in any order; `crossings`, where the courses of the field cross a border (the water
-   * fronts of the hydrography): a seat crosses a water there on a bridge, whatever the source says of those tiles.
+   * fronts of the hydrography): a seat crosses a water there on a bridge, whatever the source says of those tiles; `over`, the fourth
+   * way of the ladder over and under the held borders (T734).
    */
-  constructor(o: { seed: number; types: readonly NetType[]; source: NetSource; crossings?: (b: Border) => readonly BorderCrossing[] }) {
+  constructor(o: { seed: number; types: readonly NetType[]; source: NetSource; crossings?: (b: Border) => readonly BorderCrossing[]; over?: boolean }) {
     this.seed = o.seed | 0;
     this.source = o.source;
     this.S = o.source.place;
     this.crossings = o.crossings;
+    this.over = o.over === true;
     this.types = [...o.types].sort(netOrder).slice(0, NET_LIMITS.types);
     this.types.forEach((type, index) => {
       if (type.support !== 'border') return;
@@ -837,11 +869,15 @@ export class WorldNets implements NetsView {
 
   private makeStretch(T: NetType, axis: 0 | 1, line: number, from: number, to: number, a: Pin, b: Pin): Stretch {
     const S = this.S, n = to - from, N = n * S;
-    const g = new Int16Array(N), kind = new Uint8Array(N);
+    const g = new Int16Array(N), kind = new Uint8Array(N), held = new Uint8Array(N);
+    const over = this.overHeld(T);
     for (let c = 0; c < n; c++) {
-      const bg = this.ground(axis === 0 ? { x: from + c, y: line, axis: 0 } : { x: line, y: from + c, axis: 1 });
+      const border: Border = axis === 0 ? { x: from + c, y: line, axis: 0 } : { x: line, y: from + c, axis: 1 };
+      const bg = this.ground(border);
       g.set(bg.level, c * S);
       kind.set(bg.kind, c * S);
+      // The fourth way of the ladder (T734): a border the world holds is crossed only over it or under it.
+      if (over && this.source.held?.(border)) held.fill(1, c * S, (c + 1) * S);
     }
     const surface = T.level === 'ground';
     // A net of water lies on a water at the water's own surface (its intake, T707): what it takes the level of, not what it bridges.
@@ -849,29 +885,76 @@ export class WorldNets implements NetsView {
     for (let i = 0; i < N; i++) if (kind[i] === TILE_NONE) return { cost: 0, why: 'void' };
     const s = T.slope, pa = Math.min(a.pad, N), pb = Math.min(b.pad, N - pa), M = N - pa - pb;
     if (Math.abs(a.level - b.level) > s * (M + 1) + 1e-9) return { cost: 0, why: 'slope' };
+    // The waters a boat sails (T734): a run of water `HIGH_RUN` tiles long at least, for a seat of the ground that is not of water.
+    const sail = new Uint8Array(N);
+    if (surface && wet)
+      for (let i = 0; i < N; ) {
+        if (kind[i] !== TILE_WATER) {
+          i++;
+          continue;
+        }
+        let j = i;
+        while (j < N && kind[j] === TILE_WATER) j++;
+        if (j - i >= HIGH_RUN && i >= pa && j <= N - pb) sail.fill(1, i, j);
+        i = j;
+      }
+    const anyHeld = held.includes(1), anySail = sail.includes(1);
+    // The tries, from the most bound to the least: on held land under it (nothing on the ground) and then over it; over a water a boat sails
+    // high and then low. What the last says is why the stretch is not built.
+    let why: NetWhy = 'slope';
+    for (const mode of anyHeld ? (['under', 'over'] as const) : ([undefined] as const))
+      for (const high of anySail ? [true, false] : [false]) {
+        const got = this.profileOf(T, g, kind, held, sail, mode, high, a, b, pa, pb, wet);
+        if (got.levels) return got;
+        why = got.why ?? 'slope';
+      }
+    return { cost: 0, why };
+  }
+
+  /** Whether a kind takes the fourth way of the ladder (T734): over or under a border the world holds, on the ground, where it builds viaducts or tunnels. */
+  private overHeld(T: NetType): boolean {
+    return this.over && T.level === 'ground' && !isWaterNet(T) && (T.works.viaduct > 0 || T.works.tunnel > 0);
+  }
+
+  /**
+   * A profile of a stretch (`makeStretch`), as one of its tries says: `mode` how it crosses the held land (`under` more than the earth it
+   * moves under the ground: a tunnel; `over` more than that over it: a viaduct), `high` whether it clears the waters a boat sails by
+   * `HIGH_CLEAR` levels. The tiles a try binds keep their bound (no rounding takes it away); a try whose bounds the pins or the slope do not
+   * leave, or whose works are longer than the kind builds, is not built.
+   */
+  private profileOf(T: NetType, g: Int16Array, kind: Uint8Array, held: Uint8Array, sail: Uint8Array, mode: 'under' | 'over' | undefined, high: boolean, a: Pin, b: Pin, pa: number, pb: number, wet: number): Stretch {
+    const N = g.length, M = N - pa - pb, s = T.slope;
+    const surface = T.level === 'ground';
+    const earth = T.works.earth;
     const z = new Float64Array(N);
     z.fill(a.level, 0, pa);
     z.fill(b.level, N - pb);
+    const bound = (t: number) => (mode && held[t]) || (high && sail[t]);
     if (M > 0) {
       // What the seat would lie on: the ground, a level over a water, as far off it as a net that is not on the ground lies.
-      const h = new Float64Array(M), lower = new Float64Array(M), upper = new Float64Array(M), hard = new Float64Array(M).fill(-Infinity);
+      const h = new Float64Array(M), lower = new Float64Array(M), upper = new Float64Array(M), hard = new Float64Array(M).fill(-Infinity), roof = new Float64Array(M).fill(Infinity);
       for (let i = 0; i < M; i++) {
         const t = pa + i;
         lower[i] = upper[i] = h[i] = (surface && kind[t] === TILE_WATER ? g[t] + wet : g[t]) + T.offset;
         if (surface && kind[t] === TILE_WATER) hard[i] = g[t];
+        // A boat's water: the deck two tiles over it (T734).
+        if (high && sail[t]) hard[i] = g[t] + HIGH_CLEAR;
+        // The held land (T734): never on it; under it (a tunnel), or over it (a viaduct; a high bridge over its water).
+        if (mode === 'under' && held[t]) roof[i] = g[t] - earth - 1;
+        if (mode === 'over' && held[t]) hard[i] = Math.max(hard[i], kind[t] === TILE_WATER ? g[t] + HIGH_CLEAR : g[t] + earth + 1);
       }
-      for (let i = 1; i < M; i++) (lower[i] = Math.min(lower[i], lower[i - 1] + s)), (upper[i] = Math.max(upper[i], upper[i - 1] - s)), (hard[i] = Math.max(hard[i], hard[i - 1] - s));
-      for (let i = M - 2; i >= 0; i--) (lower[i] = Math.min(lower[i], lower[i + 1] + s)), (upper[i] = Math.max(upper[i], upper[i + 1] - s)), (hard[i] = Math.max(hard[i], hard[i + 1] - s));
+      for (let i = 1; i < M; i++) (lower[i] = Math.min(lower[i], lower[i - 1] + s)), (upper[i] = Math.max(upper[i], upper[i - 1] - s)), (hard[i] = Math.max(hard[i], hard[i - 1] - s)), (roof[i] = Math.min(roof[i], roof[i - 1] + s));
+      for (let i = M - 2; i >= 0; i--) (lower[i] = Math.min(lower[i], lower[i + 1] + s)), (upper[i] = Math.max(upper[i], upper[i + 1] - s)), (hard[i] = Math.max(hard[i], hard[i + 1] - s)), (roof[i] = Math.min(roof[i], roof[i + 1] + s));
       for (let i = 0; i < M; i++) {
         const top = Math.min(a.level + s * (i + 1), b.level + s * (M - i)), bottom = Math.max(a.level - s * (i + 1), b.level - s * (M - i));
         // Never under a water it crosses, as far as the pins leave it.
-        z[pa + i] = Math.min(top, Math.max(bottom, (lower[i] + upper[i]) / 2, hard[i]));
+        z[pa + i] = Math.min(top, roof[i], Math.max(bottom, (lower[i] + upper[i]) / 2, hard[i]));
       }
     }
     const levels = new Int16Array(N);
     for (let i = 0; i < N; i++) levels[i] = Math.round(z[i]);
-    // A tile alone a level off its two neighbours is the rounding's, not the ground's: it takes theirs.
-    for (let i = pa + 1; i < N - pb - 1; i++) if (levels[i - 1] === levels[i + 1] && levels[i] !== levels[i - 1] && Math.abs(z[i] - levels[i - 1]) <= 0.75 && !(surface && kind[i] === TILE_WATER && levels[i - 1] < g[i])) levels[i] = levels[i - 1];
+    // A tile alone a level off its two neighbours is the rounding's, not the ground's: it takes theirs (not where a try binds it).
+    for (let i = pa + 1; i < N - pb - 1; i++) if (!bound(i) && levels[i - 1] === levels[i + 1] && levels[i] !== levels[i - 1] && Math.abs(z[i] - levels[i - 1]) <= 0.75 && !(surface && kind[i] === TILE_WATER && levels[i - 1] < g[i])) levels[i] = levels[i - 1];
     const works = new Uint8Array(N);
     let cost = 0;
     for (let i = 0; i < N; i++) {
@@ -881,20 +964,33 @@ export class WorldNets implements NetsView {
       }
       if (kind[i] === TILE_WATER) {
         if (levels[i] < g[i]) return { cost: 0, why: 'water' };
-        // A canal at the surface of the water it meets joins it (its intake); over a lower water it crosses on a bridge of its own.
-        works[i] = !wet && levels[i] === g[i] ? W_LEVEL : W_BRIDGE;
+        // A canal at the surface of the water it meets joins it (its intake); over a lower water it crosses on a bridge of its own; over a
+        // water a boat sails, two tiles over it, on a high bridge (T734).
+        works[i] = !wet && levels[i] === g[i] ? W_LEVEL : wet && levels[i] >= g[i] + HIGH_CLEAR ? W_HIGH : W_BRIDGE;
+        if (high && sail[i] && works[i] !== W_HIGH) return { cost: 0, why: 'bridge' };
       } else {
         const e = levels[i] - g[i];
         works[i] = e === 0 ? W_LEVEL : e > T.works.earth ? W_VIADUCT : e < -T.works.earth ? W_TUNNEL : e > 0 ? W_BANK : W_CUT;
       }
-      cost += works[i] === W_LEVEL ? 0 : works[i] === W_BANK || works[i] === W_CUT ? 1 : 4;
+      // On the held land only what leaves it as it is (T734): a tunnel under it, a viaduct or a high bridge over it.
+      if (mode && held[i] && !(mode === 'under' ? works[i] === W_TUNNEL : works[i] === W_VIADUCT || works[i] === W_HIGH)) return { cost: 0, why: 'held' };
     }
-    // The runs of each work against the longest the kind builds.
+    // A short run of earth between two runs of a work off the ground is of that work (T734): the embankment between two viaducts, the
+    // cutting between two tunnels.
+    if (surface)
+      for (let i = 0; i < N; ) {
+        let j = i;
+        while (j < N && works[j] === works[i]) j++;
+        if (i > 0 && j < N && j - i <= WORK_MERGE && works[i - 1] === works[j] && ((works[i] === W_BANK && works[j] === W_VIADUCT) || (works[i] === W_CUT && works[j] === W_TUNNEL))) works.fill(works[j], i, j);
+        i = j;
+      }
+    for (let i = 0; i < N; i++) cost += works[i] === W_LEVEL ? 0 : works[i] === W_BANK || works[i] === W_CUT ? 1 : 4;
+    // The runs of each work against the longest the kind builds: a high bridge is a bridge as long.
     for (let i = 0; i < N; ) {
       let j = i;
       while (j < N && works[j] === works[i]) j++;
       const w = works[i], run = j - i;
-      if (w === W_BRIDGE && run > T.works.bridge) return { cost: 0, why: 'bridge' };
+      if ((w === W_BRIDGE || w === W_HIGH) && run > T.works.bridge) return { cost: 0, why: 'bridge' };
       if (w === W_VIADUCT && run > T.works.viaduct) return { cost: 0, why: 'viaduct' };
       if (w === W_TUNNEL && run > T.works.tunnel) return { cost: 0, why: 'tunnel' };
       i = j;
@@ -957,8 +1053,7 @@ export class WorldNets implements NetsView {
     for (const arm of this.armsOf(x, y)) {
       const laid = this.laidOn(st, arm.border);
       if (!laid) continue;
-      const w = laid.works[arm.t];
-      const apart = w === W_VIADUCT || w === W_TUNNEL;
+      const apart = workApart(laid.works[arm.t]);
       if (!out) out = { level: laid.levels[arm.t], separated: apart };
       else if (!apart) out.separated = false;
     }
@@ -994,7 +1089,7 @@ export class WorldNets implements NetsView {
    * ground, and whoever of the kind passes there takes the same level, `crossPin`).
    */
   private shares(st: TypeState, taken: { by: TypeState; laid: Laid; shared: boolean }): boolean {
-    return st.type.shared.has(taken.by.type.id) && !taken.shared && !taken.laid.works.some((w) => w === W_VIADUCT || w === W_TUNNEL) && this.within(taken.laid.levels, st.type.slope);
+    return st.type.shared.has(taken.by.type.id) && !taken.shared && !taken.laid.works.some(workApart) && this.within(taken.laid.levels, st.type.slope);
   }
 
   /** The pin of a corner on the ground: the ground's level there (a level over a water), as far off it as the kind lies. */
@@ -1097,7 +1192,8 @@ export class WorldNets implements NetsView {
     const adopted: Array<{ by: TypeState; laid: Laid } | undefined> = [];
     for (let k = 0; k < n; k++) {
       const b = borderBetween(corners[k], corners[k + 1]);
-      if (this.source.held?.(b)) return fail('held');
+      // A border the world holds: never, but by the fourth way of the ladder (T734), over it or under it (the profile of its stretch).
+      if (this.source.held?.(b) && !this.overHeld(T)) return fail('held');
       const taken = this.takenBy(st, b);
       if (taken && !this.shares(st, taken)) return fail('taken');
       adopted.push(taken);
@@ -1327,7 +1423,7 @@ export class WorldNets implements NetsView {
     const [c0, c1] = borderCorners(b);
     let out: Laid | NetWhy;
     const taken = this.takenBy(st, b);
-    if (this.source.held?.(b)) out = 'held';
+    if (this.source.held?.(b) && !this.overHeld(T)) out = 'held';
     else if (taken) out = this.shares(st, taken) ? { levels: taken.laid.levels, works: taken.laid.works, pinned: [true, true], adopted: taken.by.type.id, line } : 'taken';
     else if (this.cornerGround(c0[0], c0[1]).none || this.cornerGround(c1[0], c1[1]).none) out = 'void';
     else {
@@ -1552,8 +1648,9 @@ export class WorldNets implements NetsView {
     if (!arms.length) return undefined;
     const ground = arms.filter((a) => a.seat.level === 'ground');
     const tileOf = (a: NodeArm) => (a.side === 1 || a.side === 3 ? 0 : this.S - 1);
-    // Its level is of the seat of the highest rank that reaches it on the ground itself: one that passes over it or under it (a viaduct, a tunnel) is not at the node.
-    const apart = (a: NodeArm) => a.seat.works[tileOf(a)] === W_VIADUCT || a.seat.works[tileOf(a)] === W_TUNNEL;
+    // Its level is of the seat of the highest rank that reaches it on the ground itself: one that passes over it or under it (a viaduct, a
+    // tunnel, a high bridge) is not at the node.
+    const apart = (a: NodeArm) => workApart(a.seat.works[tileOf(a)]);
     const order = (a: NodeArm) => (apart(a) ? this.types.length : 0) + this.types.findIndex((t) => t.id === a.seat.net);
     const first = ground.slice().sort((p, q) => order(p) - order(q))[0];
     const curves: NetCurve[] = [];

@@ -12,6 +12,7 @@ import { defaultCodes } from '../src/kernel/stamps';
 import { placeSeat, type PlaceSeat } from '../src/kernel/netseat';
 import { SignedNets, readPlanNets } from '../src/kernel/netsign';
 import { STRIPS, STRIP_TRAITS, type NetSpan, type WorldNets } from '../src/kernel/worldnet';
+import { NO_WORK, worksView } from '../src/kernel/seatworks';
 import { REFERENCE } from './reti-mondo-criteri';
 
 type Files = Record<string, string>;
@@ -79,7 +80,37 @@ export async function planAll(k: Kernel, order: ReadonlyArray<readonly [number, 
 }
 
 /** What a place's text is made of, in its order (`placeText`). */
-const PLACE_PARTS = ['draft', 'tiles', 'levels', 'nets', 'layout', 'lots', 'block', 'pins'] as const;
+const PLACE_PARTS = ['draft', 'tiles', 'levels', 'nets', 'layout', 'lots', 'block', 'pins', 'works'] as const;
+
+/**
+ * The level a body stands at on a tile of a seat (T734): the walkway of its deck, the floor of its bore, or its ground (a seat on the ground
+ * lies at the level of its profile there). In levels, rounded.
+ */
+export function seatLevel(k: Kernel, x: number, y: number): number {
+  const S = k.config.chunkSize;
+  const ch = k.chunks.get(`${Math.floor(x / S)},${Math.floor(y / S)}`) as Chunk | undefined;
+  const i = ch ? (y - ch.cy * S) * S + (x - ch.cx * S) : -1;
+  const w = ch?.works;
+  if (w && w.deck[i] !== NO_WORK) return w.deck[i];
+  if (w && w.bore[i] !== NO_WORK) return w.bore[i];
+  return Math.round(k.groundAt(x + 0.5, y + 0.5) / LEVEL);
+}
+
+/** The floors of a tile of a seat (T734): its deck's walkway, its bore's floor, its ground where a seat lies on it (or no work is there). */
+export function seatFloors(k: Kernel, x: number, y: number): number[] {
+  const S = k.config.chunkSize;
+  const ch = k.chunks.get(`${Math.floor(x / S)},${Math.floor(y / S)}`) as Chunk | undefined;
+  const i = ch ? (y - ch.cy * S) * S + (x - ch.cx * S) : -1;
+  const w = ch?.works;
+  const out: number[] = [];
+  if (w && w.deck[i] !== NO_WORK) out.push(w.deck[i]);
+  if (w && w.bore[i] !== NO_WORK) out.push(w.bore[i]);
+  if (!out.length || ch?.pins?.[i] !== undefined) out.push(Math.round(k.groundAt(x + 0.5, y + 0.5) / LEVEL));
+  return out;
+}
+
+/** Whether a tile of a place is of a deck or of a bore (T734): its terrain is the place's own, not the seat's. */
+const ofWork = (ch: Chunk, i: number): boolean => !!ch.works && (ch.works.deck[i] !== NO_WORK || ch.works.bore[i] !== NO_WORK);
 
 /** Which parts of two places' texts differ, and where the first of them does: empty where the two are the same place. */
 export function placeDiff(a: string, b: string): string {
@@ -110,7 +141,7 @@ export function placeText(k: Kernel, cx: number, cy: number, withLevels = true):
   if (!ch || ch.stage !== 'planned') return `${cx},${cy}: non pianificato`;
   const levels: number[] = [];
   if (withLevels) for (let r = 0; r < S; r++) for (let c = 0; c < S; c++) levels.push(Math.round(k.groundAt(cx * S + c + 0.5, cy * S + r + 0.5) / LEVEL));
-  return JSON.stringify([ch.draft, ch.tiles, levels, ch.plan?.nets ?? null, ch.plan?.layout, ch.lots.map((l) => [l.x0, l.y0, l.x1, l.y1]), ch.plan?.block ?? null, ch.pins ?? null]);
+  return JSON.stringify([ch.draft, ch.tiles, levels, ch.plan?.nets ?? null, ch.plan?.layout, ch.lots.map((l) => [l.x0, l.y0, l.x1, l.y1]), ch.plan?.block ?? null, ch.pins ?? null, worksView(ch.works) ?? null]);
 }
 
 /** The seat of a planned place read again from the mark of its plan, as the kernel reads it: undefined where it has none. */
@@ -130,7 +161,8 @@ export function seamBreaks(k: Kernel, places: ReadonlyArray<readonly [number, nu
   const at = new Set(places.map(([x, y]) => `${x},${y}`));
   const breaks: string[] = [];
   let held = 0;
-  const level = (x: number, y: number) => Math.round(k.groundAt(x + 0.5, y + 0.5) / LEVEL);
+  // The level a body stands at on the seat: its deck's, its bore's (T734), its ground's.
+  const level = (x: number, y: number) => seatLevel(k, x, y);
   const deck = defaultCodes(k.palette, k.palette.p ? 'p' : 'g').bridge;
   for (const [cx, cy] of places)
     for (const [dx, dy] of [[1, 0], [0, 1]] as const) {
@@ -148,7 +180,8 @@ export function seamBreaks(k: Kernel, places: ReadonlyArray<readonly [number, nu
         let bad: string | undefined;
         if (ha !== hb) bad = curve ? undefined : 'la sede finisce sul bordo';
         else if (Math.abs(level(ax, ay) - level(bx, by)) > (node ? STEP : 0)) bad = `quote ${level(ax, ay)} e ${level(bx, by)}`;
-        else if (!node && a.tiles[i] !== b.tiles[j] && a.tiles[i] !== deck && b.tiles[j] !== deck) bad = `terreni ${a.tiles[i]} e ${b.tiles[j]}`;
+        // A deck or a bore keeps the place's ground (T734), and where the land does not cover it the seat lies on it: the level says.
+        else if (!node && !ofWork(a, i) && !ofWork(b, j) && a.tiles[i] !== b.tiles[j] && a.tiles[i] !== deck && b.tiles[j] !== deck) bad = `terreni ${a.tiles[i]} e ${b.tiles[j]}`;
         if (bad && breaks.length < 8) breaks.push(`${cx},${cy} → ${cx + dx},${cy + dy} casella ${t}: ${bad}`);
       }
     }
@@ -164,17 +197,18 @@ export function unwalkedSpans(k: Kernel, nets: WorldNets, spans: readonly NetSpa
   const S = k.config.chunkSize;
   const at = new Set(places.map(([x, y]) => `${x},${y}`));
   const seats = new Map<string, PlaceSeat | undefined>();
-  const walk = (x: number, y: number): number | undefined => {
+  const walk = (x: number, y: number): number[] | undefined => {
     const cx = Math.floor(x / S), cy = Math.floor(y / S);
     const key = `${cx},${cy}`;
     const ch = k.chunks.get(key) as Chunk | undefined;
     const i = (y - cy * S) * S + (x - cx * S);
-    if (!ch?.seat?.held.has(i) || ch.seat.closed.has(i) || k.palette[ch.tiles[i]]?.solid !== false) return undefined;
+    // A deck or a bore (T734) is walked whatever its ground is.
+    if (!ch?.seat?.held.has(i) || ch.seat.closed.has(i) || (!ofWork(ch, i) && k.palette[ch.tiles[i]]?.solid !== false)) return undefined;
     if (!seats.has(key)) seats.set(key, signedSeat(k, cx, cy));
     const g = seats.get(key)?.layers.ground;
     // Only what a body walks of a seat: its strips say.
     if (g && g.strip[i] && !STRIP_TRAITS[STRIPS[g.strip[i] - 1]].walk) return undefined;
-    return Math.round(k.groundAt(x + 0.5, y + 0.5) / LEVEL);
+    return seatFloors(k, x, y);
   };
   const stopped: string[] = [];
   let walked = 0;
@@ -188,22 +222,25 @@ export function unwalkedSpans(k: Kernel, nets: WorldNets, spans: readonly NetSpa
       stopped.push(`${span.id}: il nodo di partenza ${ax},${ay} non si cammina`);
       continue;
     }
-    const seen = new Set<string>([`${ax * S},${ay * S}`]);
-    const queue: Array<[number, number, number]> = [[ax * S, ay * S, start]];
+    // A tile and the floor it is stood on: a deck over a street is two (T734).
+    const seen = new Set<string>(start.map((lv) => `${ax * S},${ay * S},${lv}`));
+    const queue: Array<[number, number, number]> = start.map((lv): [number, number, number] => [ax * S, ay * S, lv]);
+    const tiles = new Set<string>([`${ax * S},${ay * S}`]);
     let arrived = false;
     for (let q = 0; q < queue.length && !arrived; q++) {
       const [x, y, lv] = queue[q];
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-        const key = `${x + dx},${y + dy}`;
-        if (seen.has(key)) continue;
-        const there = walk(x + dx, y + dy);
-        if (there === undefined || Math.abs(there - lv) > STEP) continue;
-        seen.add(key);
-        if (x + dx === bx * S && y + dy === by * S) arrived = true;
-        queue.push([x + dx, y + dy, there]);
+        for (const there of walk(x + dx, y + dy) ?? []) {
+          const key = `${x + dx},${y + dy},${there}`;
+          if (seen.has(key) || Math.abs(there - lv) > STEP) continue;
+          seen.add(key);
+          tiles.add(`${x + dx},${y + dy}`);
+          if (x + dx === bx * S && y + dy === by * S) arrived = true;
+          queue.push([x + dx, y + dy, there]);
+        }
       }
     }
-    if (!arrived) stopped.push(`${span.id}: da ${ax},${ay} un corpo non arriva a ${bx},${by} (${seen.size} caselle camminate)`);
+    if (!arrived) stopped.push(`${span.id}: da ${ax},${ay} un corpo non arriva a ${bx},${by} (${tiles.size} caselle camminate)`);
   }
   return { walked, stopped };
 }
