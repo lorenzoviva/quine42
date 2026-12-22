@@ -13,7 +13,9 @@ fogne, tubi). Gli studi sono [`design/reti-su-piu-blocchi.md`](../design/reti-su
 [ADR-0400](../adr/0400-le-opere-delle-reti-viadotti-gallerie-ponti-alti-fianchi.md) (C12, T734) per **le opere**: il viadotto, la galleria
 con lo scavo coperto, il ponte alto, i fianchi, la quarta via della scala,
 [ADR-0401](../adr/0401-i-canali-la-darsena-i-ponti-alti-nei-nodi-le-banchine.md) (C19, T741) per **i canali**: fin dove arriva un canale, la
-darsena, i ponti alti nei nodi, le banchine, le bitte.
+darsena, i ponti alti nei nodi, le banchine, le bitte,
+[ADR-0403](../adr/0403-le-reti-sulla-terra-gia-vista-la-scala-i-cantieri-il-rientro-sicuro.md) (C11, T733) per **la terra già vista**: il
+rilievo, la scala senza demolizioni, i cantieri, il rientro sicuro.
 Un universo di prima non ha tipi di rete finché non li riceve (`--rigenera reti`, il master): finché non ne ha, niente cambia. Il
 sottosuolo (C13), i binari coi mezzi (C15) e i tracciati fuori griglia (C22) vengono dopo, su queste primitive.
 
@@ -30,6 +32,7 @@ d'accordo per costruzione, in qualunque ordine si carichino.
 | `src/kernel/netspots.ts` | i posti delle sedi (`seatSpots`, `fronting`, `spotPoint`, `DEFAULT_SPOTS`) e quelli della riva fra loro (`bankSeatSpots`), ciò che un piano vi ha messo (`PlanSpot`, `readPlanSpots`), le garanzie (`SPOT_FREE`, `SPOT_RADIUS`) |
 | `src/kernel/netproof.ts` | la prova di un tipo di rete (`proveNet`), i due rilievi di prova (`proofSource`) |
 | `src/kernel/seatworks.ts` | le opere su un luogo (`PlaceWorks`: impalcati, scavi, pile), dove sta un corpo (`workFloor`, `deckTooLow`), la terra intatta (`pinnedLevels`), il filo (`worksView`, `readWorks`) |
+| `src/kernel/netsite.ts` | la terra già vista: il rilievo del suolo libero (`landOf`, `openLand`, `touchedTiles`, `landText`, `readLand`), la stanza di un confine e di un angolo (`borderRoom`, `cornerRooms`), la revisione di un piano (`PlanWorks`, `addPart`, `readPlanWorks`, `stageAt`), il cantiere sulle caselle (`sitePlace`, `siteStages`: fasi, transenne, varchi), il filo (`siteView`, `readSite`), il registro (`readSites`) |
 | `src/render/terrainmesh.ts` (`drawWorks`), `src/render/terrain.ts` | il disegno delle opere e dei fianchi nel terreno del luogo, lo scavo aperto nel taglio di chi ci sta |
 | `src/kernel/layout.ts`, `src/kernel/relief.ts` | la sede scritta prima del programma dell'ambiente (`LayoutOptions.seat`), le quote appuntate (`chunkLevels`, `pinned`) |
 | `src/kernel/kernel.ts` | `netSource()` (il suolo), `worldNets()` (il grafo del mondo), `districtAt()`, `signNets()` e `seatOf()` (la firma e la sede di un luogo), `pumpNets()` (il suolo nelle pause), `districtBlock()` e `composeBlock()` (i blocchi), `prepareNets()` (i luoghi di prima), `placeSpots()` e `composeSpots()` (i posti), `netName()` (i nomi delle vie e delle linee), `complexFronts()` (le porte dei complessi e i passi carrai) |
@@ -41,6 +44,8 @@ d'accordo per costruzione, in qualunque ordine si carichino.
 | `tests/reti-fiumi.test.ts` | i fiumi e le reti: la riva, i suoi posti, la presa dei canali, i ponti sui fiumi di un universo nuovo |
 | `tests/reti-posti.test.ts` | i posti: niente in carreggiata, il marciapiede sempre percorso, la via libera, i cartelli letti senza chiamate, due ordini gli stessi posti |
 | `tests/reti-canali.test.ts` | i canali: troncati dove il terreno sale, i ponti alti nei nodi, la darsena, le banchine, le bitte; una barca sotto due ponti in un mondo delle colline, la discesa in banchina, la risalita a nuoto |
+| `tests/reti-terra-vista.test.ts`, `tests/reti-cantieri.test.ts` | la terra già vista: il rilievo, la scala nel grafo (posata, stretta, per un giro, capolinea), la revisione, le fasi e le transenne; nel mondo una città vista prima delle reti fase per fase senza che niente di costruito cambi, l'attesa in molti, il rientro sicuro, il criterio 13 |
+| `lab/scripts/reti-terra-vista.ts`, [`lab/banco/terra-vista/`](../../lab/banco/terra-vista/README.md) | la scala e i cantieri misurati su un universo del disco (una copia di `sidera`), l'universo della prova a due schede e le sue schermate |
 | `tests/reti-opere.test.ts` | le opere: il ponte alto in una gola, la quarta via, il filo; sul Far West ogni galleria e ogni viadotto percorsi, i parapetti e le pareti, sotto gli impalcati, sopra gli scavi, il nuoto sotto il ponte alto, due ordini, i numeri del § 6.3 |
 | `lab/scripts/reti-grafo.ts`, [`lab/reti/`](../../lab/reti/README.md) | le carte del grafo e le misure sugli otto semi dei due rilievi |
 | `lab/scripts/reti-opere.ts`, [`lab/banco/opere/`](../../lab/banco/opere/README.md) | i numeri del § 6.3 sul grafo del gioco, l'universo della prova nel browser e le sue schermate |
@@ -60,7 +65,7 @@ Un modulo dati dell'universo che si chiama `net.<nome>`, col campo `net` nel man
 | `rank` | chi prende un confine per primo: 0 prima di 9 | 0-9 |
 | `route` | il tracciato: `wards`, `line`, `grid`, o `{ program: "routes/<nome>.xml", letter }`; per una rete del campo `bank` (lungo i fiumi) o nessuno | `NET_ROUTES`, `FIELD_ROUTES` |
 | `along` | una rete lungo i fiumi: negli abitati (`settled`, il predefinito: il lungofiume) o lungo ogni fiume (`all`: l'alzaia) | `NET_ALONG` |
-| `section` (`narrow`, `station`) | la sezione: un nome di `SECTIONS` o le fasce `{ strip, width, tile }`; larga un numero pari di caselle, al più 12 | `STRIPS`, `NET_LIMITS.half` |
+| `section` (`narrow`, `station`) | la sezione: un nome di `SECTIONS` o le fasce `{ strip, width, tile }`; larga un numero pari di caselle, al più 12; `narrow` è la sezione stretta sulla terra già vista (chi non la dice ha le sue fasce dimezzate, `narrowOf`) | `STRIPS`, `NET_LIMITS.half` |
 | `tiles` | il terreno che ogni fascia scrive (codici della tavolozza), dove una fascia non dice il suo | — |
 | `slope` | la pendenza massima, in livelli a casella (un livello è un quarto di casella): una strada 0,5, una ferrovia 0,125; una rete d'acqua (un canale) 0, qualunque cosa dica | 0-1 |
 | `radius` | il raggio delle curve in caselle: 0 gira nel nodo; **un binario e ciò che corre su linee almeno 6** (anche se non lo dicono) | 0-8 |
@@ -133,7 +138,8 @@ La quota di una sede è intera, in livelli, casella per casella lungo il confine
   pelo); un'acqua da un lato solo è una riva lungo cui la sede corre (la quota della terra, un livello sopra l'acqua almeno).
 - Le **opere** (`WORKS`, `BorderSeat.works`): la sede alla quota del suolo `level`; fino a `works.earth` livelli sopra o sotto
   `embankment` o `cutting`; oltre `viaduct` o `tunnel`; sull'acqua `bridge`, o `high` (il ponte alto, T734) dove passa `HIGH_CLEAR` (8)
-  livelli sopra il pelo; `aerial` e `buried` per ciò che non sta a terra. Un'opera più lunga di quanto il tipo costruisce (un ponte alto
+  livelli sopra il pelo; `aerial` e `buried` per ciò che non sta a terra; `laid` (T733) sulla terra già vista: la sede sul suolo com'è,
+  senza terra mossa né quota sua ([La terra vista e i cantieri](#la-terra-vista-e-i-cantieri)). Un'opera più lunga di quanto il tipo costruisce (un ponte alto
   conta coi ponti), due punti fermi troppo distanti in quota per la pendenza, un'acqua più alta della sede: il tronco non si costruisce, e il
   tracciato che lo voleva nemmeno.
 - **Il ponte alto** (T734): una corsa d'acqua di almeno `HIGH_RUN` (4) caselle lungo un tronco è un'acqua che una barca naviga; il tronco
@@ -308,8 +314,9 @@ Ogni piano che il kernel fa (composto, di un blocco, riempitivo, mare aperto) po
   sue reti (`netsWarm`) come aspetta i fogli dell'idrografia; quello sotto i piedi di un viandante, e chi genera a mondo spento
   (`planAhead`), leggono subito.
 - **I luoghi di prima** (`world/nets.json`, `prepareNets`): la prima volta che un kernel trova tipi di rete in un universo scrive
-  l'elenco dei luoghi che aveva già un piano, col mondo della sua bibbia. Su di loro e sui loro confini non si posa niente
-  (`NetSource.held`): le linee girano o si fermano al nodo prima. In un universo nato coi suoi tipi l'elenco è vuoto.
+  l'elenco dei luoghi che aveva già un piano, col mondo della sua bibbia, e il **rilievo** del loro suolo libero (`land`, T733). Sui
+  loro confini la rete entra con la scala e coi cantieri ([La terra vista e i cantieri](#la-terra-vista-e-i-cantieri)); un luogo di
+  prima senza rilievo tiene i suoi confini interi (`NetSource.held`) come prima. In un universo nato coi suoi tipi l'elenco è vuoto.
 
 ## Le opere
 
@@ -343,8 +350,54 @@ la sede è un'opera del mondo. Il luogo la ricava dalla sua firma (`seatGround`,
   (`deckCut`).
 - **La quarta via della scala** (`WorldNets` con `over`, lo studio di T696 § 7.2): un confine che il mondo tiene (`NetSource.held`) si
   passa sotto (prima: una galleria, niente in superficie) o sopra (un viadotto, un ponte alto), mai sulla terra; solo un tipo a terra che
-  costruisce viadotti o gallerie, e lo dice il profilo (`profileOf`: le caselle tenute legate sotto o sopra la terra mossa). Spenta nel
-  mondo di oggi: la accende chi posa le reti sulla terra vista (C11), che sola scrive le revisioni dei piani dei luoghi di prima.
+  costruisce viadotti o gallerie, e lo dice il profilo (`profileOf`: le caselle tenute legate sotto o sopra la terra mossa). **Resta
+  spenta** anche con la terra vista (ADR-0403): uno scavo sotto un luogo già visto appunterebbe il terreno sopra (`pinnedLevels`) e
+  muoverebbe i suoi lotti; vuole prima i lotti fissati alla quota che hanno.
+
+## La terra vista e i cantieri
+
+ADR-0403 (lo studio § 7; la risposta D1 A dell'autore: la scala coi cantieri, **senza demolire mai**). Un universo che riceve i suoi tipi
+di rete dopo che i suoi luoghi sono stati visti non li riscrive: dove una sede trova posto sulla terra vista vi entra con un **cantiere**.
+
+- **Il rilievo** (`Kernel.landSurvey`, `landOf`; `world/nets.json → land`, una casella un bit, scritto una volta con l'elenco dei luoghi
+  di prima): è **libero** il suolo aperto che si cammina e ciò che vi cresce. **Tenuto**, come un muro: i muri, i pavimenti, le porte, la
+  roccia, i lotti, la scatola di ogni struttura, i moli e i guadi, un dirupo, e **ciò che un viandante ha cambiato**: ogni modifica dopo
+  il layout (`edits`, `digs`, l'acqua scorsa, la copertura fatta cosa: `touchedTiles`), una casa di un'impresa, una cosa spostata e
+  posata (`moved`), un veicolo. Il piano non dice chi ha scritto una modifica: contano tutte. Un'acqua che si nuota è libera dove il
+  suolo della casella non sta sotto il pelo (nei colli: lì un ponte basso resta al pelo che l'acqua aveva).
+- **La stanza** (`NetSource.room`, `NetSource.corner`; `borderRoom`, `cornerRooms`): di un confine, le caselle libere di traverso sul
+  lato più stretto, il minimo lungo le sue 18 (fino a 6); di un angolo, il quadrato libero di ognuno dei quattro luoghi attorno (fino a 8).
+- **La scala** (nel grafo, `chosenOf`, `evaluate`, `probe`): per ogni tratta **posare** (la metà della sezione sta nella stanza di ogni
+  confine, il quadrato dei nodi nei loro angoli); **stringere** (la sezione stretta del tipo, per tutta la tratta: `BorderSeat.narrowed`,
+  `NetSpan.narrowed`); **girare** (i tracciati fino a `DETOUR_PLACES`, 3 luoghi, oltre il rettangolo dei due nodi: `NetSpan.detour`);
+  altrimenti il **capolinea** (`held`: la linea finisce al nodo prima). Un confine della griglia è una tratta a sé: intero, stretto o
+  niente. La sezione stretta è solo per la terra vista: un tracciato che non la tocca è intero o non c'è.
+- **Sul suolo com'è** (`laid`): su un confine della terra vista la sede non muove terra e non ha quota sua; le sue caselle non si
+  appuntano, e nei luoghi rivisti nemmeno i ponti (`worksSeat`): **nessun lotto si muove**. Dove la terra vista comincia o finisce lungo
+  un tracciato c'è un punto fermo alla quota del suolo. Sulla terra vista non si divide una sede e non si scava un canale.
+- **La revisione** (`ChunkPlan.works`, `PlanWorks`): i testi dei lati e degli angoli che i cantieri posano sul luogo (come `nets`), e di
+  ogni cantiere (`SitePart`) i lati e gli angoli suoi, l'inizio e la fase raggiunta lì; `at`, quando le caselle sono cambiate l'ultima
+  volta. **Il luogo non si ricompone**: il programma dell'ambiente gira senza la sede; le caselle del cantiere stanno sopra il layout e
+  sotto ciò che è stato scritto dopo (`layoutOf`, `siteOf`), solo dove il rilievo le dà libere e niente vi è stato scritto da allora.
+  Un ponte basso si posa solo se non muove nessun livello fuori dal cantiere (provato sul luogo da solo); se no l'acqua resta.
+- **Il cantiere** (`worksUnit`, `startWorks`, `world/nets.json → works`): una tratta intera (`WorldNets.spanOn`) o un confine della
+  griglia; i piani di tutti i luoghi visti che tocca prendono la revisione **insieme, in un commit** (regola 6). Lo decide il mondo,
+  nelle pause (`pumpWorks`: un luogo visto alla volta, il più vicino a un viandante, leggendo il suolo come `pumpNets`), o chi posa un
+  mondo senza nessuno (`decideWorks`); mai un client, mai col ritmo del mondo in pausa.
+- **Le fasi** (`SITE_STAGES`, `stageAt`: un giorno del mondo l'una; `sitePlace`): **le transenne** (le caselle del cantiere che danno
+  sul resto del luogo, tranne dove passava una via del luogo, davanti a una porta, nell'acqua e ogni `SITE_GAP`, 6, caselle del mondo:
+  i varchi di due luoghi si corrispondono); **il fondo** (ciò che cresce diventa terra nuda); **la sede** (i terreni delle fasce, i ponti
+  bassi); **l'arredo** (le transenne se ne vanno, i posti si arredano come in un luogo nato con la via, `furnishSite`). Le transenne sono
+  un muro a terra (`Chunk.site`, nei solidi del kernel), disegnate dal terreno (`drawWorks`), ai client con `ChunkView.site`; se
+  staccassero qualcosa dalla rete del luogo non si posano (`fenceSite`, regola 10). Un luogo lasciato torna alla fase del suo giorno
+  (`catchUpWorks`).
+- **In molti** (`advanceWorks`, `wandererOnSite`): la fase di un luogo aspetta finché un viandante sta sulla sua fascia.
+- **Le cose sulla fascia** (`clearSite`, `offSite`): le cose solide del piano vanno sulla casella della rete più vicina fuori dalla
+  fascia; mai ciò che un viandante ha spostato.
+- **Il rientro sicuro** ([`partita-viandanti.md`](partita-viandanti.md)): chi era stato salvato su una fascia prima della revisione
+  rientra sulla rete del luogo, fuori dai cantieri.
+- **Accanto alla terra vista**: un luogo nuovo firma ciò che la scala posa sul confine che divide con un luogo di prima (o ciò che il
+  cantiere di quello ha già scritto: `signNets`), e la via continua oltre il bordo.
 
 ## Il distretto
 
@@ -567,6 +620,14 @@ del mondo), le sedi che continuano oltre i bordi e ogni tratta percorsa coi due 
 viadotto** coi piedi sulla quota della sede, anche col tick, **mai da un'opera a una casella fuori dalla sede**, sotto gli impalcati dove la
 soletta lo lascia, sopra gli scavi sul colle, **a nuoto sotto il ponte alto**; due ordini di caricamento le stesse opere; i numeri del § 6.3.
 
+`tests/reti-terra-vista.test.ts` e `tests/reti-cantieri.test.ts` (ADR-0403): il rilievo andata e ritorno, la stanza di lati, angoli e
+confini, la sezione stretta, ciò che un viandante ha cambiato, la revisione letta senza fidarsi; nel grafo la sede posata sul suolo com'è
+senza quote appuntate, la tratta stretta da nodo a nodo, il giro oltre il rettangolo dei nodi e il capolinea, il quadrato dei nodi; le
+fasi e le transenne coi varchi; nel mondo, una città vista prima delle reti: il rilievo scritto, i cantieri fase per fase senza che
+cambino lotti, strutture, livelli e caselle tenute, la rete di ogni luogo mai staccata, le vie che continuano oltre i bordi, lo stesso
+mondo riaperto; la fase che aspetta chi sta sulla fascia; il rientro sulla rete fuori dal cantiere; il **criterio 13** (uno scavo, una
+modifica e una cosa posata sulla fascia restano com'erano, e su quel lato nessuna sede).
+
 `tests/reti-fiumi.test.ts` (ADR-0397): il tipo lungo i fiumi letto senza fidarsi e la sua firma; la riva di un fiume dritto, di uno che
 gira e di una scala, i fronti uguali dai due luoghi; i posti; la presa su un rilievo di prova (il canale al pelo per tutta la tratta, la
 maestra sul ponte); in un universo nuovo delle colline, con l'alzaia, il canale e le vie, tre ordini lo stesso mondo, la riva che continua
@@ -621,6 +682,14 @@ multigiocatore su una copia di `neapolis` coi tipi scritti a mano, le schermate 
 browser (un `neapolis` nuovo col viale e le vie nella riserva, le schermate, i frame con `misura-frame.mjs --punto`) è in
 [`lab/banco/reti-posti/`](../../lab/banco/reti-posti/README.md).
 
+**La terra già vista** (T733, `npx vite-node lab/scripts/reti-terra-vista.ts -- universes/<nome>`, su una copia di `sidera` della run 4
+coi due tipi scritti a mano da [`prepara.mjs`](../../lab/banco/terra-vista/prepara.mjs); l'universo non si scrive): 107 luoghi di prima,
+75 strutture; suolo libero l'86 %; lati per stanza libera da 0 a 6: 77 · 64 · 37 · 33 · 27 · 16 · 174; **19 cantieri** (11 tratte della
+maestra, 8 confini di via), 15 con la sezione stretta e 1 per un giro, 66 luoghi rivisti; 1888 caselle di via, 704 di bordo che
+continuano fra due luoghi di prima; **nessuna struttura toccata, nessun livello né casella cambiati fuori dalle fasce, nessun luogo
+staccato**; il rilievo con l'apertura in 60-70 s, le decisioni in 20 s. La prova a due schede è in
+[`lab/banco/terra-vista/`](../../lab/banco/terra-vista/README.md).
+
 ## Che cosa non c'è ancora
 
 - **Nessun universo ha tipi di rete**: il seme non ne ha, quindi nessun mondo ha ancora una sede (le prove usano i tipi di riferimento
@@ -640,9 +709,13 @@ browser (un `neapolis` nuovo col viale e le vie nella riserva, le schermate, i f
   nodo e il canale vi passa sotto senza opera); una via che finisce nel nodo della darsena resta sull'impalcato; nessuno si lega alle bitte da sé.
 - **Dopo le opere** (ADR-0400): le opere tessute dal set dell'universo (oggi le disegna il kernel coi colori della tavolozza); le persone sugli
   impalcati e negli scavi (la rete del luogo vede il terreno); una cosa posata su un impalcato cade a terra; un ponte basso resta dove la via
-  non può salire, e lì una barca non passa; la quarta via posata sulla terra vista (C11).
+  non può salire, e lì una barca non passa; la quarta via sulla terra vista resta spenta (ADR-0403).
 - **I tipi degli universi** (`genesis.nets`, i tipi del seme per ambientazione, a mondo acceso, `--rigenera reti`) e le primitive per Lua
-  (`world.border`, `world.net_*`): C10. La terra vista coi cantieri: C11 (`held` e `narrow` sono già nel contratto).
+  (`world.border`, `world.net_*`): C10.
+- **Dopo la terra vista** (ADR-0403): solo la terra vista **prima delle reti** (un tipo aggiunto dopo non entra nei luoghi nati con le
+  reti di allora); le tratte chieste da Lua (`world.net_ask`) restano tenute e non tracciate; un ponte basso sulla terra vista ferma
+  le barche; le transenne le disegna il kernel (non sono un modello della libreria); i posti di un luogo rivisto si arredano quando tutti
+  i suoi cantieri sono finiti; nessuna demolizione, nemmeno del master (D1 B non è scelta).
 - **Sopra e sotto**: le reti `above`, `under` e `deep` hanno il tracciato, la quota a un passo fisso dal suolo e le loro caselle; i
   sostegni, i tombini, le stazioni sotto i nodi, la pendenza «sempre in discesa» delle fogne sono di C13 e C18.
 - **I binari coi mezzi**: il percorso lungo il binario, gli scambi dove un nodo ha più di due bracci, il mezzo `rail`, le stazioni vere

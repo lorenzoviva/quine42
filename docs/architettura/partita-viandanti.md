@@ -35,3 +35,8 @@
   libero più vicino del suo vano e poi dei vani accanto; ciò che stava su un mobile che non c'è più (`placed`) scende sul pavimento
   dov'era. Le persone di un luogo si posano a ogni caricamento sui pavimenti della forma di oggi (`placeInside`). I test:
   `tests/vesti-planimetria.test.ts`.
+- **Il rientro su un luogo rivisto da un cantiere** (ADR-0403, [`reti-del-mondo.md`](reti-del-mondo.md#la-terra-vista-e-i-cantieri)): il
+  salvataggio di un viandante dice quando (`WandererState.at`, i secondi del mondo). Chi torna in un luogo la cui revisione
+  (`ChunkPlan.works.at`) è più nuova, e non sta sulla rete del luogo fuori dai cantieri, va sulla casella della rete più vicina fuori dai
+  cantieri (`revisedSince`, `onNetwork`): si chiede quando il luogo è posato con la sua rete, e all'ingresso se è già posato (un altro
+  viandante è lì). Un salvataggio di prima (senza `at`) vale come più vecchio di ogni revisione. I test: `tests/reti-cantieri.test.ts`.

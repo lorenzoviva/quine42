@@ -26,12 +26,13 @@ import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AI
 import { themeHydro, themeOfText } from './themes';
 import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parseSheet, sameHydro, SHEET_PLACES, sheetFrame, sheetOfPlace, sheetPath, START_TILES, type HydroPremises, type HydroSheet, type Inflow, type Side } from './hydro';
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
-import { BANK_SPOTS, NET_LIMITS, STRIPS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderPlaces, netTypes, type Border, type NetDensity, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
+import { BANK_SPOTS, NET_LIMITS, STRIPS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, netTypes, sideBorder, workLaid, type Border, type NetDensity, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
 import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
 import { NO_WORK, deckTooLow, hasWork, pinnedLevels, workFloor, type PlaceWorks } from './seatworks';
 import { bankSeatSpots, DEFAULT_SPOTS, MAX_PLAN_SPOTS, readPlanSpots, seatSpots, SPOT_NOTHING, SPOT_PROP_R, SPOT_RADIUS, SPOT_SALTS, spotPoint, spotWhat, type PlanSpot, type SeatSpot, type SpotComp } from './netspots';
 import { pickWeighted, PROP_CLASS, propModelId } from './complexprops';
-import { NETS_MARK, SignedNets, adopt, bankKey, bankText, readBankText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
+import { NETS_MARK, SignedNets, adopt, bankKey, bankText, borderText, nodeText, readBankText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
+import { NO_SITE, SITE_DONE, addPart, borderRoom, cornerRooms, landOf, landText, openLand, readLand, readPlanWorks, readSites, sitePlace, stageAt, touchedTiles, worksDone, type PlaceSite, type PlanWorks, type SiteRecord } from './netsite';
 import { FACING_TURN, NO_SIGN, PRECINCT_MARK, PRECINCT_NET, PRECINCT_SALTS, PRECINCTS_FILE, SERVICE_TINTS, sectionRings, footprintsIn, frontText, inBound, innerCleared, lotCells, lotOf, markField, pathLength, pointAt, precinctPlaces, readBound, readPlanPrecinct, readPrecincts, regionSays, ringPath, runPrecinct, seatField, servicePoints, strandText, writeBound, type PlanPrecinct, type PrecinctBound, type PrecinctRead, type PrecinctVoice } from './precinct';
 import { DISTRICT_SALTS, DISTRICT_SHARES, blockCell, blockDrawn, drawnRole, gridOf, readGrid, type PlaceRole } from './district';
 import { HydroSheets } from './hydroworld';
@@ -365,6 +366,12 @@ export interface Chunk {
    * client (`ChunkView.works`).
    */
   works?: PlaceWorks;
+  /**
+   * The works sites of the nets on it (T733, ADR-0403, `netsite.ts`): the stage of the works on each tile of their strips, the fences that
+   * stand while they last (a wall on the ground). Derived from the revision of its plan when it is laid out (`ChunkPlan.works`), the server's
+   * fences in a thin client (`ChunkView.site`).
+   */
+  site?: PlaceSite;
   /** In a thin client of a true-relief world (T475): base relief levels as the server computed them (`ChunkView.relief`). */
   relief?: Int16Array;
   /** In a thin client of a true-relief world (T480): seabed levels as the server computed them (`ChunkView.bed`). */
@@ -1672,8 +1679,16 @@ export class Kernel {
     if (saved?.profile) this.setProfile(id, nome ? { ...saved.profile, nome } : saved.profile);
     else this.dressWanderer(id);
     if (saved) this.as(id, () => this.applyWandererState(saved));
+    // When they were saved (T733): a place revised since takes them back on its network, once, when they stand in it again (now, if it
+    // is laid already: another wanderer is there).
+    if (saved && Number.isFinite(saved.pos?.x)) {
+      this.savedAt.set(id, typeof saved.at === 'number' && Number.isFinite(saved.at) ? saved.at : -Infinity);
+      if (!this.mirror) this.safeReturnWanderer(id);
+    }
     return entity;
   }
+  /** The second of the world each wanderer who came back was saved at, until the place they stand in is laid and says whether it was revised since. */
+  private savedAt = new Map<string, number>();
 
   /**
    * A wanderer's look (T39, T44a): the seed and the cloak of their profile, or, for those who chose none, a seed and a
@@ -2934,43 +2949,186 @@ export class Kernel {
    * the places of the world that stood under the same title are not this world's, and the list is made again. A universe read only keeps
    * it in memory and writes nothing.
    */
-  private async prepareNets(): Promise<void> {
-    if (this.netsBefore !== undefined || !this.netsWorld()) return;
+  private prepareNets(): Promise<void> {
+    if (this.netsBefore !== undefined || !this.netsWorld()) return Promise.resolve();
+    // One making at a time: who asks while the land is surveyed waits for the same answer.
+    return (this.netsPreparing ??= this.makeNetsBefore().finally(() => (this.netsPreparing = undefined)));
+  }
+  private netsPreparing?: Promise<void>;
+
+  /**
+   * The land of the places planned before the nets (T733, ADR-0403; `landOf`, netsite.ts): of each, the tiles a seat may be laid on, as it
+   * was surveyed when the universe received its nets (`NETS_FILE → land`). The graph of the nets reads the room of its borders from it
+   * (`NetSource.room`), and its ladder lays there what fits; a place of before without a survey holds its borders whole, as before.
+   */
+  private netsLand?: Map<string, Uint8Array>;
+  /** The places of before a survey is made of, at most: a universe with more keeps them held. */
+  static NETS_SURVEY = 4096;
+
+  /**
+   * The list of the places planned before the nets and the survey of their land as the universe has them written (`NETS_FILE`), read at
+   * once: the list alone where a kernel of before the survey wrote it (its land is surveyed by `makeNetsBefore`). Whether the file says both.
+   */
+  private readNetsBefore(): { before?: Set<string>; whole: boolean } {
     const text = this.files[Kernel.NETS_FILE];
-    const world = this.worldSignature();
-    if (text !== undefined) {
-      let said: { world?: unknown; before?: unknown } | undefined;
-      try {
-        said = JSON.parse(text) as { world?: unknown; before?: unknown };
-      } catch {
-        said = undefined;
-      }
-      if (said && typeof said === 'object' && said.world === world && Array.isArray(said.before)) {
-        this.netsBefore = new Set(said.before.filter((k): k is string => typeof k === 'string' && /^-?\d{1,7},-?\d{1,7}$/.test(k)).slice(0, 100_000));
-        return;
-      }
+    if (text === undefined) return { whole: false };
+    const S = this.config.chunkSize;
+    const placeKey = (k: unknown): k is string => typeof k === 'string' && /^-?\d{1,7},-?\d{1,7}$/.test(k);
+    let said: { world?: unknown; before?: unknown; land?: unknown } | undefined;
+    try {
+      said = JSON.parse(text) as { world?: unknown; before?: unknown; land?: unknown };
+    } catch {
+      said = undefined;
     }
-    const stored = await this.storedPlaces();
-    if (this.netsBefore !== undefined) return;
-    const before = new Set(stored ?? []);
-    for (const ch of this.chunks.values()) if (ch.plan && !ch.plan.nets) before.add(ch.key);
+    if (!said || typeof said !== 'object' || said.world !== this.worldSignature() || !Array.isArray(said.before)) return { whole: false };
+    const before = new Set(said.before.filter(placeKey).slice(0, 100_000));
+    const land = new Map<string, Uint8Array>();
+    if (said.land && typeof said.land === 'object' && !Array.isArray(said.land))
+      for (const [k, v] of Object.entries(said.land as Record<string, unknown>)) {
+        const free = placeKey(k) && before.has(k) ? readLand(v, S) : undefined;
+        if (free) land.set(k, free);
+      }
+    if (said.land === undefined && before.size) return { before, whole: false };
     this.netsBefore = before;
-    this.netsState = undefined;
-    // Where the places with a plan cannot be listed the list is not written: it is made again at the next opening.
-    if (!stored || this.readOnly() !== undefined || this.foreignUniverse()) return;
-    const asks = this.netAsks();
-    const written = JSON.stringify({ world, before: [...before].sort(), ...(asks.length ? { asks } : {}) }) + '\n';
-    this.repo.write(Kernel.NETS_FILE, written);
-    this.files = { ...this.files, [Kernel.NETS_FILE]: written };
-    if (before.size) this.log('kernel', `reti: ${before.size} luoghi pianificati prima delle reti restano com'erano, le sedi nascono oltre`);
+    this.netsLand = land;
+    return { before, whole: true };
   }
 
-  /** Whether a border is of a place planned before the nets (`netsBefore`): no seat is laid on it. */
+  /**
+   * The survey of a place of before the nets, for who lays it now (`siteOf`): the universe's, read from its file at once where this
+   * kernel has not asked for its nets yet (a universe opened again, a place of before laid first): a works site writes only what the
+   * survey found free.
+   */
+  private surveyOf(key: string): Uint8Array | undefined {
+    if (this.netsBefore === undefined && !this.netsPreparing && this.netsWorld()) this.readNetsBefore();
+    return this.netsLand?.get(key);
+  }
+
+  /** The list of the places planned before the nets and the survey of their land (`prepareNets`): read from the universe, or made once and written. */
+  private async makeNetsBefore(): Promise<void> {
+    const world = this.worldSignature();
+    const read = this.readNetsBefore();
+    if (read.whole) return;
+    // A list written by a kernel of before the survey (no `land`): its land is surveyed now, once.
+    let before = read.before;
+    let listed = true;
+    if (!before) {
+      const stored = await this.storedPlaces();
+      if (this.netsBefore !== undefined) return;
+      before = new Set(stored ?? []);
+      for (const ch of this.chunks.values()) if (ch.plan && !ch.plan.nets) before.add(ch.key);
+      listed = !!stored;
+    }
+    const land = await this.surveyLand(before);
+    if (this.netsBefore !== undefined) return;
+    this.netsBefore = before;
+    this.netsLand = land;
+    this.netsState = undefined;
+    // Where the places with a plan cannot be listed the list is not written: it is made again at the next opening.
+    if (!listed || this.readOnly() !== undefined || this.foreignUniverse()) return;
+    this.writeNetsFile({ world, before: [...before].sort(), land: Object.fromEntries([...land].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, free]) => [k, landText(free)])) });
+    if (before.size) this.log('kernel', `reti: ${before.size} luoghi pianificati prima delle reti, ${land.size} col loro suolo rilevato: le sedi vi si posano dove c'è posto, coi cantieri`);
+  }
+
+  /** Writes fields of the file of the nets (`NETS_FILE`), keeping the others it has (the spans asked, the works sites). */
+  private writeNetsFile(fields: Record<string, unknown>): void {
+    let raw: Record<string, unknown> = {};
+    try {
+      const said: unknown = JSON.parse(this.files[Kernel.NETS_FILE] ?? '{}');
+      if (said && typeof said === 'object' && !Array.isArray(said)) raw = said as Record<string, unknown>;
+    } catch {
+      raw = {};
+    }
+    const written = JSON.stringify({ ...raw, ...fields }) + '\n';
+    this.repo.write(Kernel.NETS_FILE, written);
+    this.files = { ...this.files, [Kernel.NETS_FILE]: written };
+  }
+
+  /**
+   * The survey of the land of the places planned before the nets (T733): each laid out from its plan as it stands (never loaded, nothing
+   * of it changed), and what it leaves free written down. A place whose plan is not read keeps all its tiles.
+   */
+  private async surveyLand(before: ReadonlySet<string>): Promise<Map<string, Uint8Array>> {
+    const out = new Map<string, Uint8Array>();
+    if (!before.size || before.size > Kernel.NETS_SURVEY) return out;
+    const keys = [...before].sort();
+    for (let at = 0; at < keys.length; at += 16) {
+      const batch = keys.slice(at, at + 16).map((key) => key.split(',').map(Number) as [number, number]);
+      const plans = await Promise.all(batch.map(async ([cx, cy]) => {
+        const key = this.chunkKey(cx, cy);
+        return this.chunks.get(key)?.plan ?? (await this.chunkStore.load(this.recordKey({ cx, cy, key } as Chunk)).catch(() => undefined))?.plan;
+      }));
+      batch.forEach(([cx, cy], k) => {
+        const plan = plans[k];
+        if (!plan || this.bandOf(cx) !== 0) return;
+        try {
+          out.set(this.chunkKey(cx, cy), this.landSurvey(cx, cy, plan));
+        } catch {
+          // A plan that is not laid out leaves nothing free: its borders stay held.
+        }
+      });
+    }
+    return out;
+  }
+
+  /**
+   * What a place already planned leaves free for a seat (T733; `landOf`): its tiles as its plan lays them (before any works site), never
+   * its lots, the boxes of its structures, the lot of its block, its piers and its fords, nor what a wanderer changed (`touchedTiles`) or
+   * put down there (a thing moved, a house of a venture, a vehicle).
+   */
+  landSurvey(cx: number, cy: number, plan: ChunkPlan): Uint8Array {
+    const S = this.config.chunkSize;
+    const key = this.chunkKey(cx, cy);
+    const ch = { cx, cy, key, draft: this.chunks.get(key)?.draft ?? this.genDraft(cx, cy, plan) };
+    const bare: ChunkPlan = { ...plan };
+    delete bare.works;
+    const { result, tiles, block } = this.layoutOf(ch, bare, this.pathCode(), true);
+    const held = new Uint8Array(S * S);
+    const box = (x0: number, y0: number, x1: number, y1: number): void => {
+      for (let r = Math.max(0, Math.floor(y0)); r <= Math.min(S - 1, Math.floor(y1)); r++) for (let c = Math.max(0, Math.floor(x0)); c <= Math.min(S - 1, Math.floor(x1)); c++) held[r * S + c] = 1;
+    };
+    for (const l of result.lots) box(l.x0, l.y0, l.x1, l.y1);
+    const lot = block ? this.blockLotBox(block, ch) : this.precinctLotBox(ch, bare);
+    if (lot) box(lot.x0, lot.y0, lot.x1, lot.y1);
+    for (const i of overhangCells(this.structureBoxes({ ...ch, lots: result.lots }, bare), S)) held[i] = 1;
+    for (const i of result.piers) held[i] = 1;
+    for (const i of result.crossings ?? []) held[i] = 1;
+    for (const i of touchedTiles(bare, S)) held[i] = 1;
+    // What stands on it by a wanderer's doing: a house a venture built, a thing moved and put down, a vehicle left.
+    const around = (x: number, y: number, r: number): void => box(x - cx * S - r, y - cy * S - r, x - cx * S + r, y - cy * S + r);
+    for (const h of bare.houses ?? []) if (Number.isFinite(h?.x) && Number.isFinite(h?.y)) around(h.x, h.y, 4);
+    for (const m of this.moved.values()) if (Number.isFinite(m.x) && Number.isFinite(m.y)) around(m.x, m.y, 1);
+    for (const id of this.ecs.query('vehicle', 'pos')) {
+      const p = this.ecs.get(id, 'pos');
+      if (Number.isFinite(p?.x) && Number.isFinite(p?.y)) around(p.x, p.y, 2);
+    }
+    // The ground of the place as it stands (alone: its own water and banks, its lots flat). A cliff is no land for a street: two open tiles
+    // more than a step apart are both held (rule 10: what looks walkable is). A water is crossed on a low bridge only where the ground of
+    // its tile is not under its surface (so it is in a world of hills, where the water lies on the relief; a still water of the true
+    // relief, a river of the hydrography, lie over their bed, and a deck laid there would sink to it): a tile built over a water sits
+    // within a step of it. Whether the bridges of a place move a level of it is proved when they are laid (`siteOf`).
+    const levels = this.aloneLevels(ch, tiles, lot ? [lot, ...result.lots] : result.lots);
+    const open = (i: number) => held[i] === 0 && openLand(this.palette[tiles[i]]);
+    for (let i = 0; i < S * S; i++) {
+      if (!open(i)) continue;
+      const c = i % S;
+      for (const n of [c < S - 1 ? i + 1 : -1, i + S < S * S ? i + S : -1]) if (n >= 0 && open(n) && Math.abs(levels[i] - levels[n]) > STEP) held[i] = held[n] = 1;
+    }
+    const relief = this.relief, sea = this.seaLevel;
+    const bridged = (i: number): boolean => crossingOf(this.palette[tiles[i]]) === 'swim' && Math.max(sea, relief.level(cx * S + (i % S), cy * S + Math.floor(i / S))) >= levels[i];
+    return landOf(tiles, S, this.palette, (i) => held[i] === 1, bridged);
+  }
+
+  /** The survey of a place planned before the nets, if it has one (`netsLand`). */
+  private landAt = (cx: number, cy: number): Uint8Array | undefined => this.netsLand?.get(this.chunkKey(cx, cy));
+
+  /** Whether a border is of a place planned before the nets whose land was not surveyed (`netsBefore`, `netsLand`): no seat is laid on it. */
   private borderHeld(b: Border): boolean {
     const before = this.netsBefore;
     if (!before?.size) return false;
     const [p, q] = borderPlaces(b);
-    return before.has(this.chunkKey(p[0], p[1])) || before.has(this.chunkKey(q[0], q[1]));
+    const held = (cx: number, cy: number) => before.has(this.chunkKey(cx, cy)) && !this.netsLand?.has(this.chunkKey(cx, cy));
+    return held(p[0], p[1]) || held(q[0], q[1]);
   }
 
   /** Whether the reserve of the individuals has people for the land outside the regions (T664): what the composer is told (`ComposeInput.peopled`). */
@@ -3078,11 +3236,32 @@ export class Kernel {
         return d === 'none' ? undefined : d;
       },
       held: (b) => this.borderHeld(b),
+      // The land already seen (T733, ADR-0403): the room its survey leaves on a border and at a corner; the ladder of the graph lays there
+      // what fits (whole, narrow, round), on the ground as it is.
+      ...(this.netsLand?.size
+        ? {
+            room: (b: Border) => {
+              const key = `${b.axis}:${b.x},${b.y}`;
+              let r = rooms.get(key);
+              if (r === undefined) rooms.set(key, (r = borderRoom(b, S, this.landAt) ?? null));
+              return r ?? undefined;
+            },
+            corner: (x: number, y: number) => {
+              const key = `${x},${y}`;
+              let c = corners.get(key);
+              if (c === undefined) corners.set(key, (c = cornerRooms(x, y, S, this.landAt) ?? null));
+              return c ?? undefined;
+            },
+          }
+        : {}),
     };
+    const rooms = new Map<string, number | null>(), corners = new Map<string, [number, number, number, number] | null>();
     // The works are of the world (T734, ADR-0400): a viaduct one walks on and under, a tunnel that does not open the ground, a high bridge a
-    // boat passes under (`seatworks.ts`). The fourth way of the ladder over the land already seen is who lays a net there (C11).
-    const nets = new WorldNets({ seed: this.config.seed, types: this.netKinds(), source });
+    // boat passes under (`seatworks.ts`). The fourth way of the ladder (over or under the land already seen) stays off: a bore under a
+    // place already seen would pin the ground over it, and its lots with it.
+    const nets = new WorldNets({ seed: this.config.seed, types: this.netKinds(), source, detour: true });
     this.netsState = { modules: this.modules, palette: this.palette, district, before: this.netsBefore, nets, warm: new Set() };
+    this.worksAsked.clear();
     return nets;
   }
 
@@ -3097,11 +3276,21 @@ export class Kernel {
     const nets = this.worldNets();
     if (!nets) return undefined;
     const fresh = signOf(nets, cx, cy);
-    const written = (dx: number, dy: number): PlanNets | null | undefined => {
+    const written = (dx: number, dy: number): Pick<PlanNets, 'sides' | 'corners' | 'banks'> | null | undefined => {
       const key = this.chunkKey(cx + dx, cy + dy);
       const plan = more?.get(key) ?? this.placesComposing.get(key) ?? this.chunks.get(key)?.plan ?? around?.get(key);
+      const mark = plan ? readPlanNets(plan.nets) : undefined;
+      if (mark) return mark;
+      // A place of before the nets whose land was surveyed (T733): what its works sites wrote of the side and of the corners it shares;
+      // where they wrote nothing yet, what the graph lays there now (its ladder will lay the same when their turn comes).
+      if (this.netsLand?.has(key)) {
+        const works = readPlanWorks(plan?.works);
+        if (!works) return undefined;
+        const theirs = signOf(nets, cx + dx, cy + dy);
+        return { sides: works.sides.map((t, k) => t || theirs.sides[k]) as PlanNets['sides'], corners: works.corners.map((t, k) => t || theirs.corners[k]) as PlanNets['corners'] };
+      }
       if (!plan) return this.netsBefore?.has(key) ? null : undefined;
-      return readPlanNets(plan.nets) ?? null;
+      return null;
     };
     const sign = adopt(fresh, written);
     const banks = this.signBanks(cx, cy, written);
@@ -3135,7 +3324,7 @@ export class Kernel {
    * where it goes on into the place across: a place written already only if it laid the same net with the same strips, one not written
    * if the net runs there too (it will find this one written, and agree). What is written wins: a place laid again lays what it signed.
    */
-  private signBanks(cx: number, cy: number, written: (dx: number, dy: number) => PlanNets | null | undefined): string[] {
+  private signBanks(cx: number, cy: number, written: (dx: number, dy: number) => Pick<PlanNets, 'sides' | 'corners' | 'banks'> | null | undefined): string[] {
     const out: string[] = [];
     for (const t of this.bankKinds()) {
       if (!this.bankRuns(t, cx, cy)) continue;
@@ -9148,7 +9337,7 @@ export class Kernel {
    * A plan laid out on its draft (deterministic): the environment's program, the guaranteed paths, the lots,
    * the Cartographer's edits. `quiet` for the model of places (T26): a program that fails there is not news.
    */
-  private layoutOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: ChunkPlan, pathCode: string, quiet = false, program: MjNode | undefined = this.content.layouts[plan.layout]?.program): { result: LayoutResult; tiles: string; block?: BlockMark } {
+  private layoutOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: ChunkPlan, pathCode: string, quiet = false, program: MjNode | undefined = this.content.layouts[plan.layout]?.program): { result: LayoutResult; tiles: string; block?: BlockMark; site?: PlaceSite } {
     const S = this.config.chunkSize;
     let result: LayoutResult;
     // A place of a block (T370): the lot's cells reserved, the gates inside the block in the ring, the edge of the lot walked (`blockLayout`).
@@ -9204,6 +9393,14 @@ export class Kernel {
     // Its fords and footbridges (T703, ADR-0379): where its ways meet a brook, and where a water would divide the people who live there.
     if (plan.hydro === true) result = this.crossed(ch, plan, result, block);
     let tiles = result.grid.join('');
+    // The works sites of the nets on a place already seen (T733, ADR-0403): the tiles of their strips as far as each site has come, over the
+    // layout (which ran as ever: the place is not composed again) and under what was written after it (a wanderer's change wins).
+    const site = plan.works ? this.siteOf(ch, plan, result, tiles) : undefined;
+    if (site?.codes.size) {
+      const cells = [...tiles];
+      for (const [i, code] of site.codes) if (this.palette[code] && !opts.reserved?.has(i)) cells[i] = code;
+      tiles = cells.join('');
+    }
     for (const [tile, code] of Object.entries(plan.edits ?? {})) {
       const i = Number(tile);
       // Never on the void nor the void (T445): it is the kernel's.
@@ -9232,8 +9429,403 @@ export class Kernel {
       for (const i of opts.reserved!) codes[i] = this.lotGround(ch.draft[i], pathCode);
       tiles = codes.join('');
     }
-    return { result, tiles, ...(block ? { block } : {}) };
+    return { result, tiles, ...(block ? { block } : {}), ...(site ? { site } : {}) };
   }
+
+  // --- The works sites of the nets on the land already seen (T733, ADR-0403; `netsite.ts`) --------------------------------------------
+
+  /** The seat a revision lays on a place (`PlanWorks`): from its texts alone, on the tiles of the place as its layout left them. */
+  private worksSeat(ch: Pick<Chunk, 'cx' | 'cy'>, works: PlanWorks, tiles: string): SeatGround | undefined {
+    const S = this.config.chunkSize;
+    const seat = seatGround(placeSeat(new SignedNets(S, ch.cx, ch.cy, works), ch.cx, ch.cy), tiles, this.palette, this.seatCodes());
+    // No level of a place already seen is the works' to move: its strips lie on the ground as it is, its low bridges at the surface the
+    // water under them had (a tile built over a water keeps its level).
+    if (seat) seat.pins = {};
+    return seat;
+  }
+
+  /**
+   * The works sites of a plan on the tiles of its place (`sitePlace`): the stage of each tile of their strips, the code it shows, the
+   * fences. A tile is the works' only where the survey found it free and nothing was written on it since (a wanderer's dig, an edit, a
+   * water that flowed): never a wall, a lot, a water; the fences leave a gap on every way of the place and by every door.
+   */
+  private siteOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: ChunkPlan, result: LayoutResult, tiles: string): PlaceSite | undefined {
+    const works = readPlanWorks(plan.works);
+    if (!works || this.bandOf(ch.cx) !== 0) return undefined;
+    const S = this.config.chunkSize;
+    const seat = this.worksSeat(ch, works, tiles);
+    if (!seat) return undefined;
+    const land = this.surveyOf(this.chunkKey(ch.cx, ch.cy));
+    const touched = touchedTiles(plan, S);
+    const ways = defaultCodes(this.palette, this.pathCode());
+    const sidewalk = this.seatCodes().sidewalk;
+    const gates = new Set(result.gates);
+    const wet = (i: number) => this.palette[tiles[i]]?.layer === 'liquid';
+    const free = (i: number) => (land ? land[i] === 1 : openLand(this.palette[tiles[i]])) && !touched.has(i);
+    // Its low bridges are laid only if they move no level of the place off the works (nothing built ever moves): the ground of the place
+    // alone with every tile of the works as it will be, against the ground it has. Where a level would move, the works leave the water.
+    let bridges = false;
+    for (const i of seat.held) if (wet(i) && free(i) && seat.codes.has(i)) bridges = true;
+    if (bridges) {
+      const lot = this.blockFor(ch, plan);
+      const own = lot ? this.blockLotBox(lot, ch) : this.precinctLotBox(ch, plan);
+      const lots = own ? [own, ...result.lots] : result.lots;
+      const cells = [...tiles];
+      for (const i of seat.held) if (free(i) && seat.codes.has(i)) cells[i] = seat.codes.get(i)!;
+      const was = this.aloneLevels(ch, tiles, lots), will = this.aloneLevels(ch, cells.join(''), lots);
+      for (let i = 0; i < S * S && bridges; i++) if (was[i] !== will[i] && !(seat.held.has(i) && free(i))) bridges = false;
+    }
+    return sitePlace({
+      size: S,
+      cx: ch.cx,
+      cy: ch.cy,
+      works,
+      seat,
+      tiles,
+      bed: this.seatCodes().ground,
+      open: (i) => free(i) && (bridges || !wet(i)),
+      // No fence stands on a way of the place, nor in a water (who swims there passes).
+      way: (i) => tiles[i] === ways.road || tiles[i] === ways.pier || (!!sidewalk && tiles[i] === sidewalk) || gates.has(i) || this.palette[tiles[i]]?.layer === 'liquid',
+      door: (i) => this.palette[tiles[i]]?.layer === 'door',
+      grown: (i) => this.palette[tiles[i]]?.solid === true,
+    });
+  }
+
+  /** The works sites of this world (`NETS_FILE → works`), read without trusting the file. */
+  netSites(): SiteRecord[] {
+    const text = this.files[Kernel.NETS_FILE];
+    if (!text) return [];
+    try {
+      return readSites((JSON.parse(text) as { works?: unknown }).works);
+    } catch {
+      return [];
+    }
+  }
+
+  /** The seen places whose works were asked of the graph already, while the graph stays the same (`pumpWorks`). */
+  private worksAsked = new Set<string>();
+  /** A works site is being written: its plans are saved together, one site at a time. */
+  private worksBusy = false;
+
+  /**
+   * A works site as the graph lays it (T733): the whole span of a kind that runs between two nodes of the wards (`WorldNets.spanOn`), or
+   * the one border of a grid; of each place of the land already seen it touches, the texts of the sides and of the corners that are its.
+   */
+  private worksUnit(nets: WorldNets, net: string, b: Border): { id: string; net: string; narrowed: boolean; detour: boolean; places: Map<string, { cx: number; cy: number; sides: Array<[NetSide, string]>; corners: Array<[number, string]> }> } {
+    const S = this.config.chunkSize;
+    const span = nets.spanOn(net, b);
+    const route = span?.made && span.corners ? span.corners : borderCorners(b);
+    const borders: Border[] = [];
+    for (let k = 0; k + 1 < route.length; k++) {
+      const [x0, y0] = route[k], [x1, y1] = route[k + 1];
+      borders.push(y0 === y1 ? { x: Math.min(x0, x1), y: y0, axis: 0 } : { x: x0, y: Math.min(y0, y1), axis: 1 });
+    }
+    const places = new Map<string, { cx: number; cy: number; sides: Array<[NetSide, string]>; corners: Array<[number, string]> }>();
+    const at = (cx: number, cy: number) => {
+      const key = this.chunkKey(cx, cy);
+      if (!this.netsLand?.has(key)) return undefined;
+      let p = places.get(key);
+      if (!p) places.set(key, (p = { cx, cy, sides: [], corners: [] }));
+      return p;
+    };
+    let narrowed = false;
+    for (const o of borders) {
+      const seats = nets.seatsOn(o);
+      if (seats.some((s) => s.net === net && s.narrowed)) narrowed = true;
+      const text = borderText(seats);
+      const [p, q] = borderPlaces(o);
+      // The place before the border meets it with its south or its east side, the place that names it with its north or its west.
+      at(p[0], p[1])?.sides.push([o.axis === 0 ? 3 : 1, text]);
+      at(q[0], q[1])?.sides.push([o.axis === 0 ? 2 : 0, text]);
+    }
+    for (const [x, y] of route) {
+      const text = nodeText(nets.node(x, y), S);
+      // Each of the four places around the corner has it as one of its own: its south-east, south-west, north-east, north-west.
+      at(x - 1, y - 1)?.corners.push([3, text]);
+      at(x, y - 1)?.corners.push([2, text]);
+      at(x - 1, y)?.corners.push([1, text]);
+      at(x, y)?.corners.push([0, text]);
+    }
+    return { id: span?.made ? span.id : `${net}:${b.axis}:${b.x},${b.y}`, net, narrowed, detour: !!span?.detour, places };
+  }
+
+  /**
+   * The works sites the graph lays on a place of the land already seen that its revision has not yet (T733): of every side of it that
+   * carries a seat laid on the ground as it is, and of every node at its corners such a seat reaches, the site of that seat whole.
+   */
+  private worksUnitsAt(cx: number, cy: number, plan: ChunkPlan | undefined): Array<ReturnType<Kernel['worksUnit']>> {
+    const nets = this.worldNets();
+    if (!nets || !this.netsLand?.has(this.chunkKey(cx, cy))) return [];
+    const works = readPlanWorks(plan?.works);
+    const known = new Set(this.netSites().map((s) => s.id));
+    const out = new Map<string, ReturnType<Kernel['worksUnit']>>();
+    const want = (net: string, b: Border): void => {
+      const unit = this.worksUnit(nets, net, b);
+      if (!known.has(unit.id) && !out.has(unit.id)) out.set(unit.id, unit);
+    };
+    for (const side of [0, 1, 2, 3] as const) {
+      if (works?.sides[side]) continue;
+      const b = sideBorder(cx, cy, side);
+      for (const seat of nets.seatsOn(b)) if (seat.level === 'ground' && seat.works.some(workLaid)) want(seat.net, b);
+    }
+    ([[cx, cy], [cx + 1, cy], [cx, cy + 1], [cx + 1, cy + 1]] as const).forEach(([x, y], q) => {
+      if (works?.corners[q]) return;
+      for (const arm of nets.node(x, y)?.arms ?? []) if (arm.seat.level === 'ground' && arm.seat.works.some(workLaid)) want(arm.seat.net, arm.seat.border);
+    });
+    return [...out.values()];
+  }
+
+  /**
+   * A works site begins (T733, ADR-0403): the plan of every place of the land already seen it touches takes its revision, **all together**
+   * (rule 6: one commit for the whole span, so `R` goes back to before all of it), and the world keeps the site (`NETS_FILE → works`).
+   * Nothing changes on the ground yet: the fences come when nobody stands on the strip (`advanceWorks`).
+   */
+  private async startWorks(units: Array<ReturnType<Kernel['worksUnit']>>): Promise<number> {
+    if (this.mirror || this.readOnly() !== undefined || this.foreignUniverse()) return 0;
+    let started = 0;
+    for (const unit of units) {
+      if (!unit.places.size || this.netSites().some((s) => s.id === unit.id)) continue;
+      const start = this.time;
+      const list = [...unit.places.values()];
+      const plans = await Promise.all(list.map(async (p) => {
+        const key = this.chunkKey(p.cx, p.cy);
+        return this.chunks.get(key)?.plan ?? (await this.chunkStore.load(this.recordKey({ cx: p.cx, cy: p.cy, key } as Chunk)).catch(() => undefined))?.plan;
+      }));
+      const revised: Array<{ cx: number; cy: number; key: string; plan: ChunkPlan }> = [];
+      list.forEach((p, k) => {
+        const plan = plans[k];
+        if (!plan) return;
+        const next = addPart(readPlanWorks(plan.works), { id: unit.id, start, sides: p.sides, corners: p.corners }, start);
+        if (!next.parts.some((x) => x.id === unit.id)) return;
+        plan.works = next;
+        revised.push({ cx: p.cx, cy: p.cy, key: this.chunkKey(p.cx, p.cy), plan });
+      });
+      if (!revised.length) continue;
+      await Promise.all(revised.map((r) => this.chunkStore.save(this.recordKey({ cx: r.cx, cy: r.cy, key: r.key } as Chunk), { plan: r.plan }).catch(() => undefined)));
+      const record: SiteRecord = { id: unit.id, net: unit.net, start, places: revised.map((r) => r.key).sort(), ...(unit.narrowed ? { narrowed: true as const } : {}), ...(unit.detour ? { detour: true as const } : {}) };
+      this.writeNetsFile({ works: [...this.netSites(), record] });
+      const name = this.netKinds().find((k) => k.id === unit.net)?.name ?? unit.net;
+      this.repo.commit(`reti: cantiere di «${name}» su ${revised.length} luoghi già visti (${unit.id})`, 'kernel');
+      this.log('kernel', `reti: comincia il cantiere di «${name}» (${unit.id}) su ${revised.length} luoghi già visti${unit.narrowed ? ', con la sezione stretta' : ''}${unit.detour ? ', per un giro' : ''}`);
+      for (const r of revised) {
+        const ch = this.chunks.get(r.key);
+        if (ch?.stage === 'planned' && ch.plan === r.plan) this.relayWorks(ch);
+      }
+      started++;
+    }
+    return started;
+  }
+
+  /**
+   * The works sites of a place of the land already seen decided now (T733): what the graph lays on it that its revision has not, each
+   * site begun whole. For who lays a world with nobody in it, and the tests; with a world running the pauses do it (`pumpWorks`).
+   * How many sites began.
+   */
+  async decideWorks(cx: number, cy: number): Promise<number> {
+    if (this.mirror || !this.netsWorld()) return 0;
+    await this.prepareNets();
+    const key = this.chunkKey(cx, cy);
+    if (!this.netsLand?.has(key)) return 0;
+    const plan = this.chunks.get(key)?.plan ?? (await this.chunkStore.load(this.recordKey({ cx, cy, key } as Chunk)).catch(() => undefined))?.plan;
+    if (!plan) return 0;
+    this.worksAsked.add(key);
+    return this.startWorks(this.worksUnitsAt(cx, cy, plan));
+  }
+
+  /**
+   * The works sites of a plan about to be laid are as far as the clock of the world took them while nobody looked (T733; as a venture's
+   * building, ADR-0149): every part at the stage of its day. Not on a mirror, nor while the master holds the pace; the plan is saved with
+   * the place.
+   */
+  private catchUpWorks(plan: ChunkPlan): void {
+    if (this.mirror || !plan.works || this.paceHeld()) return;
+    const works = readPlanWorks(plan.works);
+    if (!works || worksDone(works)) return;
+    const day = this.daySeconds();
+    let moved = false;
+    for (const p of works.parts) {
+      const due = stageAt(p.start, this.time, day);
+      if (due > p.stage) (p.stage = due), (moved = true);
+    }
+    if (!moved) return;
+    works.at = this.time;
+    plan.works = works;
+  }
+
+  /** Whether a wanderer stands on a tile of the works of a place that are not done: no stage goes on under their feet. */
+  private wandererOnSite(ch: Chunk): boolean {
+    const site = ch.site;
+    if (!site) return false;
+    const S = this.config.chunkSize;
+    for (const w of this.wanderersById.keys()) {
+      const c = this.inWorld(w) ? this.wandererAt(w) : undefined;
+      if (!c) continue;
+      for (const [dx, dy] of [[0, 0], [-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]] as const) {
+        const col = Math.floor(c.x + dx), row = Math.floor(c.y + dy);
+        if (Math.floor(col / S) !== ch.cx || Math.floor(row / S) !== ch.cy) continue;
+        const st = site.stage[(row - ch.cy * S) * S + (col - ch.cx * S)];
+        if (st !== NO_SITE && st < SITE_DONE) return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * The works sites of a loaded place go on (T733): each to the stage the clock of the world gives it (`stageAt`: a day a stage), but
+   * only while no wanderer stands on its strip (the stage waits: the tiles of a place never change under someone's feet). The plan is
+   * saved and the place laid again as far as its tiles go. Whether a stage went on.
+   */
+  private advanceWorks(ch: Chunk): boolean {
+    const plan = ch.plan;
+    const works = plan ? readPlanWorks(plan.works) : undefined;
+    if (!plan || !works || worksDone(works)) return false;
+    const day = this.daySeconds();
+    const due = works.parts.filter((p) => p.stage < stageAt(p.start, this.time, day));
+    if (!due.length || this.wandererOnSite(ch)) return false;
+    for (const p of due) p.stage = stageAt(p.start, this.time, day);
+    works.at = this.time;
+    plan.works = works;
+    this.saveChunkSoon(ch);
+    this.relayWorks(ch);
+    return true;
+  }
+
+  /**
+   * A place laid again as far as its works sites changed it (T733): the codes of their stage written on its tiles (never on what was
+   * written after the layout), its fences with the gaps that keep it joined (`fenceSite`), its things out of the strip, its spots once
+   * the works are done. Nothing else of the place is made again: its structures, its people and its things stay where they are.
+   */
+  private relayWorks(ch: Chunk): void {
+    const plan = ch.plan;
+    if (!plan || ch.stage !== 'planned') return;
+    const { result, tiles, site } = this.layoutOf(ch, plan, this.pathCode(), true);
+    if (site) {
+      // Every tile of the works as the place laid anew would have it (the code of its stage, or its own; what was written after the layout
+      // over it): the place opened again is the same place.
+      const cells = [...ch.tiles];
+      for (let i = 0; i < cells.length; i++) if (site.stage[i] !== NO_SITE && this.palette[tiles[i]]) cells[i] = tiles[i];
+      ch.tiles = cells.join('');
+    }
+    this.fenceSite(ch, plan, result, site);
+    ch.version++;
+    this.npc.forgetWays();
+    this.clearSite(ch);
+    // Done: its spots are furnished, once.
+    if (this.furnishSite(ch, plan) && plan.spots === undefined) this.placeSpots(ch, plan, result);
+    this.rebuildSolids();
+    this.safeReturnIn(ch);
+    this.bus.emit('chunk:works', { key: ch.key });
+  }
+
+  /**
+   * The fences of a place's works sites and its network (T733): the network of the place with its fences as walls; if anything the place
+   * joined without them is parted by them, no fence stands (nobody is ever closed in: rule 10).
+   */
+  private fenceSite(ch: Chunk, plan: ChunkPlan, result: LayoutResult, site: PlaceSite | undefined): void {
+    const lots = ch.blockLot ? [ch.blockLot, ...ch.lots] : ch.lots;
+    let net = this.networkOf(ch, plan, result, ch.tiles, lots);
+    if (site?.fence.includes(1)) {
+      const fenced = this.networkOf(ch, plan, result, ch.tiles, lots, site.fence);
+      let parted = false;
+      for (let i = 0; i < net.reach.length && !parted; i++) if (net.reach[i] && !fenced.reach[i] && !site.fence[i]) parted = true;
+      if (parted) site.fence.fill(0);
+      else net = fenced;
+    }
+    ch.site = site;
+    this.knowNetwork(ch, net);
+  }
+
+  /**
+   * The things of a place's plan that stand on its works sites go out of the strip (T733; the first way of the ladder: «le cose solide
+   * nella fascia vanno nei posti del marciapiede nuovo»): what stops a body and is nobody, to the nearest tile of the place's network off
+   * the works. Never what a wanderer moved or put down: that held its tile when the land was surveyed.
+   */
+  private clearSite(ch: Chunk): void {
+    const site = ch.site;
+    if (!site || this.mirror) return;
+    const S = this.config.chunkSize;
+    for (const id of this.ecs.query('chunk', 'pos', 'module', 'origin')) {
+      if (this.ecs.get(id, 'chunk').key !== ch.key) continue;
+      const origin: string = this.ecs.get(id, 'origin').key;
+      const m = this.modules.get(this.ecs.get(id, 'module').id);
+      if (!origin.startsWith(`${ch.key}#o`) || this.moved.has(origin) || !this.isSolidModule(m) || m?.manifest.persona || this.ecs.has(id, 'vehicle') || this.ecs.has(id, 'structure')) continue;
+      const p = this.ecs.get(id, 'pos');
+      const tile = (Math.floor(p.y) - ch.cy * S) * S + (Math.floor(p.x) - ch.cx * S);
+      const to = this.offSite(ch, site, tile);
+      if (to !== undefined && to !== tile) Object.assign(p, { x: ch.cx * S + (to % S) + 0.5, y: ch.cy * S + Math.floor(to / S) + 0.5 });
+    }
+  }
+
+  /** The nearest tile of a place's network off its works sites, for a thing that stood on them (`clearSite`): the tile itself where it is off them. */
+  private offSite(ch: Pick<Chunk, 'network' | 'tiles'>, site: PlaceSite, tile: number, taken?: ReadonlySet<number>): number | undefined {
+    const S = this.config.chunkSize;
+    if (!(tile >= 0 && tile < S * S) || site.stage[tile] === NO_SITE || site.stage[tile] < 1) return tile;
+    const c0 = tile % S, r0 = Math.floor(tile / S);
+    for (let d = 1; d < S; d++)
+      for (let r = r0 - d; r <= r0 + d; r++)
+        for (let c = c0 - d; c <= c0 + d; c++) {
+          if (Math.max(Math.abs(c - c0), Math.abs(r - r0)) !== d || c < 1 || r < 1 || c >= S - 1 || r >= S - 1) continue;
+          const i = r * S + c;
+          if (site.stage[i] === NO_SITE && ch.network?.reach[i] && this.palette[ch.tiles[i]]?.solid === false && this.palette[ch.tiles[i]]?.layer !== 'door' && !taken?.has(i)) return i;
+        }
+    return undefined;
+  }
+
+  /**
+   * The seat of a place whose works sites are done (T733): the works' (a place of before the nets has no other), so the furniture of its
+   * sidewalks comes as in a place born with its streets (`placeSpots`, written in its plan once), and its streets answer who asks of the
+   * nets. Whether the place has it.
+   */
+  private furnishSite(ch: Chunk, plan: ChunkPlan): boolean {
+    const works = readPlanWorks(plan.works);
+    if (!works || !worksDone(works) || plan.nets || this.mirror) return false;
+    const bare: ChunkPlan = { ...plan };
+    delete bare.works;
+    const { tiles } = this.layoutOf(ch, bare, this.pathCode(), true);
+    ch.seat = this.worksSeat(ch, works, tiles);
+    return !!ch.seat;
+  }
+
+  /**
+   * The works sites in the pauses of the world (T733): the stages of the loaded places go on by the clock; and one seen place not asked
+   * yet, the nearest to a wanderer, is asked of the graph (reading its ground a little at a time, as `pumpNets` does): what the ladder
+   * lays there begins its works site. Never on a mirror (the world decides), never while the master holds the world's pace.
+   */
+  private pumpWorks(): void {
+    if (this.mirror || !this.netsWorld() || this.paceHeld()) return;
+    // A universe that has just received its nets, with nobody composing a new place yet: its places of before are listed and surveyed now.
+    if (this.netsBefore === undefined) {
+      if (this.tickCount % Kernel.WORKS_EVERY === 0) void this.prepareNets().catch(() => undefined);
+      return;
+    }
+    if (!this.netsLand?.size) return;
+    if (this.tickCount % Kernel.WORKS_EVERY === 0) for (const ch of this.chunks.values()) if (ch.stage === 'planned' && ch.plan?.works) this.advanceWorks(ch);
+    if (this.worksBusy || this.netWant.size || this.tickCount % Kernel.NET_EVERY !== 1 || this.readOnly() !== undefined) return;
+    const S = this.config.chunkSize;
+    let best: Chunk | undefined, bd = Infinity;
+    for (const ch of this.chunks.values()) {
+      if (ch.stage !== 'planned' || this.worksAsked.has(ch.key) || !this.netsLand.has(ch.key)) continue;
+      const d = this.walkersNow.length ? nearestCentre(this.walkersNow, ch.cx, ch.cy, S) : Math.hypot(ch.cx, ch.cy);
+      if (d < bd) [best, bd] = [ch, d];
+    }
+    if (!best) return;
+    let units: Array<ReturnType<Kernel['worksUnit']>> | undefined;
+    this.netBudget = { left: Kernel.NET_READS };
+    try {
+      units = this.worksUnitsAt(best.cx, best.cy, best.plan);
+    } catch (e) {
+      if (e !== Kernel.NET_WAIT) throw e;
+    } finally {
+      this.netBudget = undefined;
+    }
+    if (!units) return;
+    this.worksAsked.add(best.key);
+    if (!units.length) return;
+    this.worksBusy = true;
+    void this.startWorks(units).catch(() => 0).finally(() => (this.worksBusy = false));
+  }
+  /** Every how many ticks the stages of the works sites are looked at. */
+  static WORKS_EVERY = 30;
 
   /**
    * The fords and footbridges of a place laid on its layout (T703, ADR-0379, `placeCrossings`): read on the ground as its network reads it
@@ -9481,9 +10073,12 @@ export class Kernel {
     // The individuals the master declared for this place come in as characters of its plan (T376).
     this.settleDeclared(ch, plan);
     const pathCode = this.pathCode();
-    const { result, tiles, block } = this.layoutOf(ch, plan, pathCode);
+    // The works sites of a place already seen (T733): come back to where nobody looked, they are as far as the clock of the world took them.
+    this.catchUpWorks(plan);
+    const { result, tiles, block, site } = this.layoutOf(ch, plan, pathCode);
     ch.plan = plan;
     ch.place = plan.place;
+    ch.site = site;
     // Its strata (T418): the plan's, or, where it has none that are good, made again as it says (`strataOf`): a plan of before the draft's.
     ch.strata = readStrata(plan.strata, S, this.strata, strataDepthOf(plan));
     // A place of a block (T370): the world knows its block from its plan too, and its ground lies flat on the lot.
@@ -9513,8 +10108,11 @@ export class Kernel {
     const structures = this.settleLots(ch, plan, pathCode);
     // The underpasses to the complexes around (T635): a new one, or one that went, changes them.
     if (this.underpasses.size || this.fedOf.size || structures.length) this.knitUnderground();
-    // Its network of the steps (T474): what the world gives as reachable joined to its first gate, its ramps, its enclaves.
-    this.knowNetwork(ch, this.networkOf(ch, plan, result, ch.tiles, ch.blockLot ? [ch.blockLot, ...ch.lots] : ch.lots));
+    // Its network of the steps (T474): what the world gives as reachable joined to its first gate, its ramps, its enclaves; with the fences
+    // of its works sites as walls where they part nothing (T733).
+    this.fenceSite(ch, plan, result, site);
+    // Who was saved standing on a strip the works sites changed since goes back on the network of the place, now that it is known.
+    if (plan.works) this.safeReturnIn(ch);
     // The water flows into its ditches (T550); where the world's water is an automaton (T483) the place is bound again from its plan, and
     // the ditches fill as it steps.
     if (this.flowing()) {
@@ -9533,9 +10131,16 @@ export class Kernel {
 
     const coef = this.coefficients();
     const loadedOf = (id: string) => this.ecs.query('module').filter((e) => this.ecs.get(e, 'module').id === id).length;
-    for (const { index, tile, side } of place.objects) {
+    // What stands on a works site goes out of its strip (T733): the nearest tile of the network off the works, one thing a tile.
+    const offWorks = new Set<number>(place.objects.map((o) => o.tile).filter((t): t is number => t !== undefined));
+    for (const { index, tile: laid, side } of place.objects) {
       const m = this.modules.get(plan.objects[index].module);
       const origin = `${ch.key}#o${index}`;
+      let tile = laid;
+      if (ch.site && tile !== undefined && !side && this.isSolidModule(m) && !m?.manifest.persona && !this.vehicleSpecFor(m!.manifest)) {
+        tile = this.offSite(ch, ch.site, tile, offWorks) ?? tile;
+        offWorks.add(tile);
+      }
       if (!m || tile === undefined || this.consumed.has(origin) || this.uniqueTaken(m)) continue;
       // Someone the master declared (T376) is there whatever the variety and the knob of the people say.
       const declared = !!plan.objects[index].individual;
@@ -9593,6 +10198,7 @@ export class Kernel {
     // The instances of cover that became things of the world (T545, ADR-0269): at their point, with their look.
     for (const u of readUncovered(plan.uncovered, S)) this.spawnUncovered(ch, u);
     // The things on the spots of its seats (T731): the furniture of the sidewalks, the signs of the streets, the parking lane.
+    this.furnishSite(ch, plan);
     this.placeSpots(ch, plan, result);
     this.applyFronts(ch);
     const unknown = place.ground.filter((g) => !g.item && this.kept(`${ch.key}#g${g.index}`, coef.entities)).map((g) => plan.ground[g.index]);
@@ -11612,11 +12218,13 @@ export class Kernel {
    * First the cut of the layout where the plan has the mark (T550, ADR-0284, `ChunkPlan.cuts`): the tiles whose terrain digs go down within the
    * step, and their earth goes with the ramps'.
    */
-  private networkOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: ChunkPlan, result: LayoutResult, tiles: string, lots: readonly LotBox[]): Network {
+  private networkOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: ChunkPlan, result: LayoutResult, tiles: string, lots: readonly LotBox[], fence?: ArrayLike<number>): Network {
     const S = this.config.chunkSize;
     const seat = this.seatOf(ch, plan);
     const levels = this.aloneLevels(ch, tiles, lots, seat);
-    const ground: PlaceGround = { ...this.groundOfPlace(tiles, levels, lots, plan.swim === true, seat?.held), ...(plan.cuts === true ? { cut: (i: number) => (seat?.held.has(i) ? 0 : cutOf(this.palette[tiles[i]], tiles[i])) } : {}) };
+    const open = this.groundOfPlace(tiles, levels, lots, plan.swim === true, seat?.held);
+    // The fences of a works site (T733) are walls while they stand: nobody walks a tile of them.
+    const ground: PlaceGround = { ...open, ...(fence ? { walked: (i: number) => !fence[i] && open.walked(i) } : {}), ...(plan.cuts === true ? { cut: (i: number) => (seat?.held.has(i) ? 0 : cutOf(this.palette[tiles[i]], tiles[i])) } : {}) };
     const codes = defaultCodes(this.palette, this.pathCode());
     const ways: number[] = [];
     // Border gates are already in `result.mustReach`; only interior road/pier tiles are added here so a draft road touching a border cliff is not an immovable non-gate target.
@@ -11942,16 +12550,18 @@ export class Kernel {
    * walkway and of a bore's floor, a pillar, the code they are paved with, and whether the tile is of a seat on the ground (where it lies more
    * than a step off the land beside it, the side is a retaining wall). Undefined where its place has no seat on it.
    */
-  worksAt(col: number, row: number): { deck?: number; bore?: number; pillar: boolean; top?: string; seat: boolean } | undefined {
+  worksAt(col: number, row: number): { deck?: number; bore?: number; pillar: boolean; top?: string; seat: boolean; fence?: true } | undefined {
     const ch = this.chunkAt(col, row);
-    if (!ch || (!ch.works && !ch.pins)) return undefined;
+    if (!ch || (!ch.works && !ch.pins && !ch.site)) return undefined;
     const S = this.config.chunkSize;
     const i = (row - ch.cy * S) * S + (col - ch.cx * S);
     const w = ch.works;
     const deck = w && w.deck[i] !== NO_WORK ? w.deck[i] : undefined, bore = w && w.bore[i] !== NO_WORK ? w.bore[i] : undefined;
     const seat = ch.pins?.[i] !== undefined;
-    if (deck === undefined && bore === undefined && !seat) return undefined;
-    return { ...(deck !== undefined ? { deck } : {}), ...(bore !== undefined ? { bore } : {}), pillar: !!w?.pillar[i], ...(w?.top[i] ? { top: String.fromCodePoint(w.top[i]) } : {}), seat };
+    // A fence of a works site (T733): drawn on the ground of its tile while the works last.
+    const fence = ch.site?.fence[i] === 1;
+    if (deck === undefined && bore === undefined && !seat && !fence) return undefined;
+    return { ...(deck !== undefined ? { deck } : {}), ...(bore !== undefined ? { bore } : {}), pillar: !!w?.pillar[i], ...(w?.top[i] ? { top: String.fromCodePoint(w.top[i]) } : {}), seat, ...(fence ? { fence: true as const } : {}) };
   }
 
   /** Where a cellar's hole is, tile by tile (T415): kept while the model, its place and its hole stay (the renderer asks every frame). */
@@ -16965,11 +17575,13 @@ export class Kernel {
 
   /** The seat of a loaded place as its plan signed it (`placeSeat` of its `SignedNets`, with the banks of its rivers), once a mark. */
   private placeSeatOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft' | 'plan'>): PlaceSeat | undefined {
-    const mark = ch.plan?.nets;
+    // A place of before the nets whose works sites are done (T733) has the seat they laid: its revision is its mark.
+    const works = ch.plan?.nets ? undefined : readPlanWorks(ch.plan?.works);
+    const mark: object | undefined = ch.plan?.nets ?? (works && worksDone(works) ? ch.plan?.works : undefined);
     if (!mark || this.bandOf(ch.cx) !== 0) return undefined;
     const hit = this.placeSeats.get(mark);
     if (hit && hit.draft === ch.draft) return hit.seat;
-    const read = readPlanNets(mark);
+    const read = works ? { v: NETS_MARK, sides: works.sides, corners: works.corners } : readPlanNets(mark);
     const seat = read ? placeSeat(new SignedNets(this.config.chunkSize, ch.cx, ch.cy, read), ch.cx, ch.cy, [], this.banksOf(ch, read).map((b) => b.part)) : undefined;
     this.placeSeats.set(mark, { draft: ch.draft, seat });
     return seat;
@@ -17031,7 +17643,7 @@ export class Kernel {
     for (let cy = Math.floor((y - R) / S); cy <= Math.floor((y + R) / S); cy++)
       for (let cx = Math.floor((x - R) / S); cx <= Math.floor((x + R) / S); cx++) {
         const ch = this.chunks.get(this.chunkKey(cx, cy));
-        const seat = ch?.plan ? this.seatOf(ch, ch.plan) : undefined;
+        const seat = ch?.plan ? (this.seatOf(ch, ch.plan) ?? ch.seat) : undefined;
         if (!ch?.plan || !seat) continue;
         const add = (i: number, place: string, name: string, net: string, facing: number): void => {
           const sx = cx * S + (i % S), sy = cy * S + Math.floor(i / S);
@@ -19319,10 +19931,25 @@ export class Kernel {
       const c = this.wandererCarpet(), p = this.wandererPos();
       const here = this.chunkAt(Math.floor(c.x), Math.floor(c.y));
       if (!here || here.stage !== 'planned') return undefined;
+      // A place revised by a works site says where its network is once it is laid whole (T733): asked again then (`applyPlan`).
+      if (!here.network && this.revisedSince(here, id)) return undefined;
       const r = Number(this.ecs.get(me, 'body')?.r) || BODY_R;
       this.rebuildSolids();
       const world: SafeWorld = { free: (x, y, z) => this.bodyFree(x, y, r, z), floorAt: (x, y, z) => this.floorAt(x, y, z) };
-      const got = safeReturn(world, { x: c.x, y: c.y, z: p.z }, { fallbacks: this.networkPlaces(here, c.x, c.y) });
+      // A place revised while they were away (T733, the study's § 7.4): a works site of a net changed its tiles after they were saved.
+      // They stand on the network of the place (what rule 10 gives for reached), off the works: where they are if that is so, else the
+      // nearest such tile. Asked once: who is in the world while a stage goes on is never on its strip.
+      const revised = this.revisedSince(here, id);
+      this.savedAt.delete(id);
+      let got: { at: Standing; how: SafeHow } | undefined;
+      if (revised && !(this.onNetwork(here, c.x, c.y) && world.free(c.x, c.y, p.z))) {
+        const to = this.networkPlaces(here, c.x, c.y).find((f) => {
+          const floor = this.floorAt(f.x, f.y, f.z);
+          return Number.isFinite(floor) && this.onNetwork(this.chunkAt(Math.floor(f.x), Math.floor(f.y)), f.x, f.y) && world.free(f.x, f.y, floor);
+        });
+        if (to) got = { at: { x: to.x, y: to.y, z: this.floorAt(to.x, to.y, to.z) }, how: 'fallback' };
+      }
+      got ??= safeReturn(world, { x: c.x, y: c.y, z: p.z }, { fallbacks: this.networkPlaces(here, c.x, c.y) });
       if (got.how === 'stays' || got.how === 'nowhere') return got.how;
       this.shiftWanderer(got.at.x - c.x, got.at.y - c.y);
       if (got.at.z !== undefined && Number.isFinite(got.at.z)) p.z = got.at.z;
@@ -19330,6 +19957,22 @@ export class Kernel {
       this.log('kernel', `rientro sicuro: ${id} da ${c.x.toFixed(2)},${c.y.toFixed(2)} a ${got.at.x.toFixed(2)},${got.at.y.toFixed(2)} (${got.how === 'near' ? 'il pavimento libero più vicino' : 'la rete del luogo'})`);
       return got.how;
     });
+  }
+
+  /** Whether the works sites of a place changed its tiles after a wanderer was saved (T733): its revision is newer than their save. */
+  private revisedSince(here: Chunk, id: string): boolean {
+    const at = this.savedAt.get(id);
+    const works = at === undefined ? undefined : readPlanWorks(here.plan?.works);
+    return !!works && works.at > at!;
+  }
+
+  /** Whether a point is on the network of its place (rule 10: joined to its gates on the steps) and off its works sites (T733). */
+  private onNetwork(ch: Chunk | undefined, x: number, y: number): boolean {
+    if (!ch || ch.stage !== 'planned') return false;
+    const S = this.config.chunkSize;
+    const i = (Math.floor(y) - ch.cy * S) * S + (Math.floor(x) - ch.cx * S);
+    const st = ch.site?.stage[i];
+    return !!ch.network?.reach[i] && !ch.site?.fence[i] && (st === undefined || st === NO_SITE || st >= SITE_DONE || st < 1);
   }
 
   /**
@@ -23315,6 +23958,7 @@ export class Kernel {
       slots: this.slots(),
       ...(w.id === SOLO ? { transcended: this.exitedOnce } : {}),
       ...(entry?.anonymous ? { anonymous: true } : {}),
+      at: Math.round(this.time * 100) / 100,
     };
   }
 
@@ -23654,6 +24298,8 @@ export class Kernel {
       if (v.name && w.id !== SOLO) w.name = String(v.name).slice(0, 40);
       if (v.profile && !this.mirror) this.setProfile(w.id, v.profile);
       this.as(w.id, () => this.applyWandererState(v));
+      // When they were saved (T733): the place they stand in, once laid, says whether its works sites revised it since.
+      if (Number.isFinite(v.pos?.x)) this.savedAt.set(w.id, typeof v.at === 'number' && Number.isFinite(v.at) ? v.at : -Infinity);
       if (w.id === SOLO && v.transcended) this.exitedOnce = true;
     }
     if (!st) return;
@@ -23910,6 +24556,7 @@ export class Kernel {
     // The sheets of the hydrography (T702): made ahead of the wanderers, in the pauses.
     this.pumpHydro();
     this.pumpNets();
+    this.pumpWorks();
     this.updateChunks();
     // The furniture of the interiors (T514): its things where the buildings' forms have it, before the solids are made.
     this.syncFitted();
@@ -24047,6 +24694,12 @@ export class Kernel {
     this.solidOwners.clear();
     this.tileOwners.clear();
     this.cellars = [];
+    // The fences of the works sites (T733): a wall on the ground while the works last, on the server and on its mirrors.
+    for (const ch of this.chunks.values()) {
+      if (!ch.site) continue;
+      const S = this.config.chunkSize, f = ch.site.fence;
+      for (let i = 0; i < f.length; i++) if (f[i]) this.solidTiles.add(`${ch.cx * S + (i % S)},${ch.cy * S + Math.floor(i / S)}`);
+    }
     const decks = new Map<Id, SolidForm>();
     for (const id of this.ecs.query('body', 'pos')) {
       if (id === this.wandererEntity) continue;

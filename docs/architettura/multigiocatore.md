@@ -157,3 +157,10 @@ Un luogo con le sedi delle reti arriva al client sottile com'è sul server: i te
 le loro quote in `ChunkView.pins` (casella → livello, lette senza fidarsi con `readPins`: indici del luogo, livelli entro ciò che una sede
 può avere). Il client non calcola niente: né il grafo né il distretto girano su uno specchio (`Kernel.netsWorld` è falso), e la firma del
 piano (`nets`) non esce dal server. Dettagli in [`reti-del-mondo.md`](reti-del-mondo.md#la-sede-nei-luoghi).
+
+**I cantieri sulla terra vista** (T733, ADR-0403): li decide e li fa avanzare il mondo (`pumpWorks`, mai uno specchio); al client arrivano le
+caselle del luogo com'è a quella fase e le **transenne** in `ChunkView.site` (le caselle dove ne sta una, lette senza fidarsi con
+`readSite`: indici del luogo, al più tutte), un muro a terra per il suo corpo come per quello del server. La revisione del piano (`works`),
+il rilievo e il registro dei cantieri (`world/nets.json`) non escono dal server. La fase di un luogo aspetta finché un viandante sta sulla
+sua fascia, e chi rientra su un luogo rivisto dopo il suo salvataggio va sulla rete del luogo
+([`reti-del-mondo.md`](reti-del-mondo.md#la-terra-vista-e-i-cantieri)).

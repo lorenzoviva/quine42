@@ -246,7 +246,7 @@ describe('le sedi delle reti nei luoghi (T730)', () => {
     expect(beside.corners[2]).toBe('');
   }, 600_000);
 
-  it('un universo senza tipi di rete è com’era, e un luogo pianificato prima delle reti tiene i suoi confini', async () => {
+  it('un universo senza tipi di rete è com’era, e un luogo pianificato prima delle reti resta com’era: sui suoi confini solo sedi posate sul suolo com’è (T733)', async () => {
     const seed = 1337;
     const store = new MemoryChunks();
     const plain = await boot(wateredFiles('hills', seed), store);
@@ -273,10 +273,20 @@ describe('le sedi delle reti nei luoghi (T730)', () => {
       const ch = k.chunks.get(`${cx},${cy}`) as Chunk;
       if (places.some(([px, py]) => px === cx && py === cy)) continue;
       expect(ch.plan?.nets, `${cx},${cy}`).toBeDefined();
-      // A side toward a place of before carries nothing.
+      // A side toward a place of before carries nothing, or what the ladder of the land already seen lays there (T733, ADR-0403): a
+      // seat on the ground as it is (`laid`), which moves no earth; its works site will lay the other half in the place of before.
       const mark = readPlanNets(ch.plan!.nets)!;
+      const signed = signedSeat(k, cx, cy);
       ([[-1, 0], [1, 0], [0, -1], [0, 1]] as const).forEach(([dx, dy], side) => {
-        if (places.some(([px, py]) => px === cx + dx && py === cy + dy)) expect(mark.sides[side], `${cx},${cy} lato ${side}`).toBe('');
+        if (!places.some(([px, py]) => px === cx + dx && py === cy + dy) || !mark.sides[side]) return;
+        const front = signed?.fronts.filter((f) => f.side === side && f.along) ?? [];
+        expect(front.length, `${cx},${cy} lato ${side}`).toBeGreaterThan(0);
+        const depth = Math.max(...front.map((f) => f.depth ?? 0));
+        const ground = signed!.layers.ground!;
+        for (let t = depth; t < S - depth; t++) {
+          const i = side === 0 ? t * S : side === 1 ? t * S + S - 1 : side === 2 ? t : (S - 1) * S + t;
+          if (ground.net[i]) expect(WORKS[ground.work[i]], `${cx},${cy} lato ${side} casella ${t}`).toBe('laid');
+        }
       });
       for (const i of ch.seat?.held ?? []) expect(i >= 0 && i < S * S).toBe(true);
     }

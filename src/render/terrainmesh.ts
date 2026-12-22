@@ -273,7 +273,18 @@ export interface WorksReads {
   top(x: number, z: number): string | undefined;
   /** Whether the tile is of a seat on the ground: where it lies more than a step off the land beside it, the side is a retaining wall. */
   seat(x: number, z: number): boolean;
+  /** Whether a fence of a works site stands on the tile (T733, ADR-0403): a barrier drawn on its ground while the works last. */
+  fence?(x: number, z: number): boolean;
 }
+
+/** The colours of a fence of a works site (T733): its boards in two colours, its posts. */
+export const FENCE_RED = '#c8452f';
+export const FENCE_WHITE = '#efe9da';
+export const FENCE_POST = '#6d665c';
+/** How high a fence stands over its ground, how thick its boards are, how wide its posts (tiles). */
+const FENCE_H = 0.8;
+const FENCE_T = 0.1;
+const FENCE_POST_W = 0.12;
 
 /** The colours of the works (T734): the stone of the retaining walls, of the pillars, of the parapets, of the portals; the walls and the vault of a bore. */
 export const MASONRY = '#8e867b';
@@ -815,9 +826,27 @@ function drawWorks(works: WorksReads, b: MeshBuilder, src: ChunkSource, X0: numb
     else if (dz === 1) b.box(x + from, y0, z + 1 + d0, x + to, y1, z + 1 + d1, rgb);
     else b.box(x + from, y0, z - d1, x + to, y1, z - d0, rgb);
   };
+  const red = lit(FENCE_RED), white = lit(FENCE_WHITE), post = lit(FENCE_POST);
   for (let r = 0; r < S; r++)
     for (let c = 0; c < S; c++) {
       const x = X0 + c, z = Z0 + r;
+      // A fence of a works site (T733): two posts and a striped board across the tile, along the line of the fences beside it.
+      if (works.fence?.(x, z)) {
+        const g = src.groundAt(x, z);
+        b.fixedPart = MASONRY_PART;
+        const alongZ = (works.fence(x, z - 1) || works.fence(x, z + 1)) && !(works.fence(x - 1, z) || works.fence(x + 1, z));
+        const m = 0.5 - FENCE_T / 2, y0 = g + 0.3, y1 = g + FENCE_H - 0.08;
+        for (let k = 0; k < 4; k++) {
+          const rgb = (k + ((x + z) & 1)) % 2 ? white : red;
+          if (alongZ) b.box(x + m, y0, z + k / 4, x + m + FENCE_T, y1, z + (k + 1) / 4, rgb);
+          else b.box(x + k / 4, y0, z + m, x + (k + 1) / 4, y1, z + m + FENCE_T, rgb);
+        }
+        const p = (1 - FENCE_POST_W) / 2;
+        for (const e of [0.04, 0.96 - FENCE_POST_W]) {
+          if (alongZ) b.box(x + p, g, z + e, x + p + FENCE_POST_W, g + FENCE_H, z + e + FENCE_POST_W, post);
+          else b.box(x + e, g, z + p, x + e + FENCE_POST_W, g + FENCE_H, z + p + FENCE_POST_W, post);
+        }
+      }
       const deck = works.deck(x, z), bore = works.bore(x, z);
       const code = works.top(x, z) ?? '';
       const pave = lit(src.terrain(code)?.color ?? MASONRY, 0.96 + (hash32(x, z, 79) % 7) / 100);
@@ -933,7 +962,7 @@ export interface ChunkInput {
    * The works of the nets in the window (T734): per tile the level of a deck's walkway and of a bore's floor (`NO_LEVEL`: none), a pillar,
    * whether it is of a seat on the ground, the code they are paved with ('' none). Omitted where no seat is in the window.
    */
-  works?: { deck: Int16Array; bore: Int16Array; pillar: Uint8Array; seat: Uint8Array; top: string[] };
+  works?: { deck: Int16Array; bore: Int16Array; pillar: Uint8Array; seat: Uint8Array; top: string[]; fence?: Uint8Array };
 }
 
 /** The level of a tile no deck or no bore is on, in `ChunkInput.works`. */
@@ -1010,6 +1039,10 @@ export function inputSource(input: ChunkInput): ChunkSource {
             seat: (x, z) => {
               const i = at(x, z);
               return i >= 0 && w.seat[i] === 1;
+            },
+            fence: (x, z) => {
+              const i = at(x, z);
+              return i >= 0 && w.fence?.[i] === 1;
             },
           }))(input.works),
         }

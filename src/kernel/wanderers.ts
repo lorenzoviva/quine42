@@ -169,6 +169,8 @@ export interface WandererState {
   /** Credit balance in USD (T45a), written only by the server. */
   /** Whether the wanderer is anonymous (T44b, T45a): has no credits and plays with local models. */
   anonymous?: boolean;
+  /** The second of the world they were saved at (T733): a place revised since (a works site of a net) takes them back safely on its network. */
+  at?: number;
 }
 
 export const PLAYERS_DIR = 'world/players/';

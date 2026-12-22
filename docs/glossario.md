@@ -1164,7 +1164,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Inglese**: `WORKS`, `GroundWork`, `workName`
 - **Definizione**: ciò che il profilo di una sede chiede al suolo su una casella: niente (`level`), un terrapieno (`embankment`) o una trincea (`cutting`) entro i livelli di terra che il tipo muove, un ponte (`bridge`) dove l'acqua sta dai due lati del confine, un ponte alto (`high`) sopra un'acqua che una barca naviga, un viadotto (`viaduct`) o una galleria (`tunnel`) oltre; `aerial` e `buried` per ciò che non sta a terra. Un'opera più lunga di quanto il tipo costruisce è un rifiuto. Sul luogo il viadotto e il ponte alto sono un **impalcato**, la galleria uno **scavo coperto** (T734, ADR-0400).
 - **Dove vive**: `src/kernel/worldnet.ts`, `src/kernel/seatworks.ts`
-- **Da non usare**: «lavoro» (è dei mestieri, `work`), «cantiere» (è l'opera a fasi di una tratta sulla terra vista, da fare), «struttura»
+- **Da non usare**: «lavoro» (è dei mestieri, `work`), «cantiere» (è l'opera a fasi di una tratta sulla terra vista, `PlanWorks`), «struttura»
 
 ### Impalcato
 - **Inglese**: `deck`, `workDeck`, `PlaceWorks`
@@ -1210,7 +1210,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Quarta via della scala
 - **Inglese**: `over` (di `WorldNets`), `overHeld`
-- **Definizione**: come una rete passa un confine che il mondo tiene (la terra già vista): sotto, in galleria (prima: niente in superficie), o sopra, su un viadotto o un ponte alto, mai sulla terra; solo un tipo a terra che costruisce viadotti o gallerie. La quarta delle cinque vie della scala (posare, stringere, girare, sopra o sotto, capolinea), spenta finché non la accende chi posa le reti sulla terra vista (T734, ADR-0400).
+- **Definizione**: come una rete passa un confine che il mondo tiene (la terra già vista): sotto, in galleria (prima: niente in superficie), o sopra, su un viadotto o un ponte alto, mai sulla terra; solo un tipo a terra che costruisce viadotti o gallerie. La quarta delle cinque vie della scala (posare, stringere, girare, sopra o sotto, capolinea): resta spenta anche con la terra vista, perché uno scavo sotto un luogo già visto ne appunterebbe il terreno (T734, ADR-0400; T733, ADR-0403).
 - **Dove vive**: `src/kernel/worldnet.ts`
 - **Da non usare**: «demolire» (è fuori dalla scala, e solo del master)
 
@@ -1258,11 +1258,50 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/agents/nets.ts`, `Kernel.genesisNets`, `Kernel.addNetKind`
 - **Da non usare**: «rete generata» (ogni rete è posata dal kernel dai suoi tipi)
 
+### Terra già vista
+- **Inglese**: `netsBefore`, `netsLand`, `landOf`, `landSurvey`
+- **Definizione**: i luoghi che un universo aveva pianificato prima di avere tipi di rete, e il **rilievo** del loro suolo: per ogni casella, se una sede vi si può posare. È libero il suolo aperto che si cammina e ciò che vi cresce, e un'acqua che si nuota dove il suolo non sta sotto il pelo; è tenuto, come un muro, tutto il resto: muri, pavimenti, roccia, lotti, scatole delle strutture, moli e guadi, un dirupo, e ciò che un viandante ha cambiato o posato. Rilevato una volta, scritto, mai ricalcolato (T733, ADR-0403).
+- **Dove vive**: `src/kernel/netsite.ts`, `Kernel.prepareNets`
+- **Da non usare**: «terra esplorata» (è ciò che un viandante ha percorso), «luoghi vecchi», «suolo occupato» per il tenuto
+- **Fermo**: `world/nets.json → before` (le chiavi `cx,cy`), `land` (chiave → una cifra esadecimale ogni quattro caselle, riga per riga)
+
+### Stanza di un confine
+- **Inglese**: `NetSource.room`, `NetSource.corner`, `borderRoom`, `cornerRooms`, `sideRoom`, `cornerRoom`
+- **Definizione**: quanto posto la terra già vista lascia a una sede: di un confine, le caselle libere di traverso sul suo lato più stretto, il minimo lungo le sue caselle (fino a 6); di un angolo, il quadrato libero di ognuno dei quattro luoghi attorno (fino a 8). Una sede vi sta se la sua metà entra nella stanza e il quadrato dei suoi nodi negli angoli (T733, ADR-0403).
+- **Dove vive**: `src/kernel/netsite.ts`, `src/kernel/worldnet.ts`
+- **Da non usare**: «larghezza libera» nel codice (è la misura dello studio, sui due lati insieme), «spazio» (è il vuoto fra le stelle), «stanza» da sola dove c'è la stanza di un edificio (`room` di `complexplan.ts`)
+
+### Scala della terra vista
+- **Inglese**: `narrowOf`, `DETOUR_PLACES`, `narrowed`, `detour`
+- **Definizione**: ciò che il grafo prova in ordine per una tratta che tocca la terra già vista: **posare** (la sezione intera), **stringere** (la sezione stretta del tipo: quella che dice, o le sue fasce dimezzate senza cigli né sosta; per tutta la tratta), **girare** (un tracciato fino a tre luoghi oltre il rettangolo dei suoi due nodi), altrimenti il **capolinea** (la tratta non c'è, e la linea finisce al nodo prima). Mai una demolizione. La quarta via (sopra o sotto) è una voce a sé (T733, ADR-0403).
+- **Dove vive**: `src/kernel/worldnet.ts`
+- **Da non usare**: «strettoia» nel codice (`narrowed`), «deviazione» (`detour`), «demolire» (non è una via della scala)
+
+### Sede posata
+- **Inglese**: `laid` (di `WORKS`), `workLaid`
+- **Definizione**: una sede su un confine della terra già vista: sta sul suolo com'è, senza terra mossa e senza una quota sua; le sue caselle non si appuntano, così niente di costruito accanto si muove. Sopra un'acqua è un ponte basso al pelo che l'acqua aveva (T733, ADR-0403).
+- **Dove vive**: `src/kernel/worldnet.ts`, `src/kernel/netseat.ts`
+- **Da non usare**: «in piano» (è `level`: la sede alla quota del suolo del suo profilo), «posata» per ogni sede di un luogo
+- **Fermo**: il valore `laid` (9) nei testi delle firme e delle revisioni
+
+### Cantiere di una rete
+- **Inglese**: `ChunkPlan.works`, `PlanWorks`, `SitePart`, `PlaceSite`, `sitePlace`, `startWorks`, `advanceWorks`
+- **Definizione**: l'impresa del mondo che posa una tratta di una rete sulla terra già vista, a fasi di un giorno del mondo: le transenne, il fondo, la sede, l'arredo. È di una tratta intera (o di un confine della griglia); i piani di tutti i luoghi che tocca prendono la **revisione** insieme, in un commit. Il luogo non si ricompone: cambiano solo le caselle libere della fascia. In molti la fase aspetta chi sta sulla fascia (T733, ADR-0403).
+- **Dove vive**: `src/kernel/netsite.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «impresa» (è delle persone, `Venture`), «opera» (è ciò che il profilo chiede al suolo, `WORKS`), `worksite` (è il pannello delle imprese), «lavori in corso»
+- **Fermo**: `ChunkPlan.works` (`v`, `sides`, `corners`, `parts` con `id`, `start`, `stage`, `sides`, `corners`, e `at`), `world/nets.json → works` (`id`, `net`, `start`, `places`, `narrowed`, `detour`), le fasi `fence`, `bed`, `seat`, `furnish`
+
+### Transenna
+- **Inglese**: `fence` (di `PlaceSite`), `ChunkView.site`, `SITE_GAP`
+- **Definizione**: la recinzione di un cantiere di una rete finché dura: sulle caselle della fascia che danno sul resto del luogo, coi **varchi** dove passava una via del luogo, davanti alle porte, nell'acqua e ogni sei caselle del mondo. Un muro a terra, disegnato dal terreno; se staccasse qualcosa dalla rete del luogo non si posa (T733, ADR-0403).
+- **Dove vive**: `src/kernel/netsite.ts`, `src/render/terrainmesh.ts`
+- **Da non usare**: «steccato» e «recinto» (sono terreni e timbri degli ambienti, `fence` di `StampCodes`), «barriera», «parapetto» (è di un impalcato)
+
 ### Tratta chiesta
 - **Inglese**: `world.net_ask`, `NetAsk`, `askErrors`, `readAsks`, `netAsks`
 - **Definizione**: una tratta di un tipo di rete del mondo fra due nodi che un modulo di Lua chiede mentre il mondo gira: il kernel la controlla (un tipo dei confini, due nodi entro 16 luoghi, mai due volte, al più quattro all'ora per modulo, dentro i contenuti nuovi dell'ora) e la tiene in `world/nets.json → asks`; tracciarla e posarla sulla terra vista è delle reti sulla terra vista (C11) (T732, ADR-0398).
 - **Dove vive**: `src/kernel/netlua.ts`, `Kernel.netAsk`
-- **Da non usare**: «tratta posata» (la tiene soltanto, finché C11 non la posa), «richiesta di strada»
+- **Da non usare**: «tratta posata» (la tiene soltanto: non è ancora tracciata), «richiesta di strada»
 - **Fermo**: `world/nets.json → asks` (`id` `ask-N`, `net`, `from`, `to`, `by`, `at`)
 
 ### Viaggio lungo una rete
