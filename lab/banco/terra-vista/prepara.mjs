@@ -3,7 +3,9 @@
 // written by hand, as a universe of before receives its nets: the highroad between the wards and the streets of the towns. Nothing is
 // asked of a model. The universe is a git repository of its own: the changes are committed there.
 //
-//   node lab/banco/terra-vista/prepara.mjs <cartella dell'universo> [--partita multiplayer|single]
+//   node lab/banco/terra-vista/prepara.mjs <cartella dell'universo> [--partita multiplayer|single] [--giorno <secondi>]
+//
+// `--giorno`: how long a day of this world lasts (120-3600 s; a stage of a works site lasts a day): a short one for a proof in the browser.
 //
 // The folder is changed in place: run it on a clone, never on a universe one wants to keep.
 import { execFileSync } from 'node:child_process';
@@ -18,6 +20,7 @@ if (!dir || !existsSync(path.join(dir, 'universe.json'))) {
 }
 const opt = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);
 const mode = opt('--partita');
+const day = opt('--giorno') !== undefined ? Number(opt('--giorno')) : undefined;
 const read = (p) => JSON.parse(readFileSync(path.join(dir, p), 'utf8'));
 const write = (p, v) => {
   mkdirSync(path.dirname(path.join(dir, p)), { recursive: true });
@@ -28,6 +31,7 @@ const write = (p, v) => {
 // places stay: they are the seen land.
 const cfg = read('universe.json');
 if (mode === 'multiplayer' || mode === 'single') cfg.game = { ...cfg.game, mode };
+if (day !== undefined && Number.isFinite(day) && day >= 120 && day <= 3600) cfg.nature = { ...cfg.nature, day };
 write('universe.json', cfg);
 // What a kernel of before wrote of its nets, if anything: the list and the survey are made again by the kernel of today.
 rmSync(path.join(dir, 'world/nets.json'), { force: true });
@@ -44,4 +48,4 @@ try {
 } catch (e) {
   console.error(String(e.stderr ?? e).trim());
 }
-console.log(`universo ${path.basename(path.resolve(dir))} («${cfg.name}»): partita ${cfg.game?.mode}, i luoghi restano; tipi di rete: net.maestra (fra le contrade), net.via (la griglia delle città)`);
+console.log(`universo ${path.basename(path.resolve(dir))} («${cfg.name}»): partita ${cfg.game?.mode}, un giorno di ${cfg.nature?.day ?? 600} s, i luoghi restano; tipi di rete: net.maestra (fra le contrade), net.via (la griglia delle città)`);
