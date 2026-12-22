@@ -3102,7 +3102,21 @@ export class Kernel {
       const p = this.ecs.get(id, 'pos');
       if (Number.isFinite(p?.x) && Number.isFinite(p?.y)) around(p.x, p.y, 2);
     }
-    return landOf(tiles, S, this.palette, (i) => held[i] === 1);
+    // The ground of the place as it stands (alone: its own water and banks, its lots flat). A cliff is no land for a street: two open tiles
+    // more than a step apart are both held (rule 10: what looks walkable is). A water is crossed on a low bridge only where the ground of
+    // its tile is not under its surface (so it is in a world of hills, where the water lies on the relief; a still water of the true
+    // relief, a river of the hydrography, lie over their bed, and a deck laid there would sink to it): a tile built over a water sits
+    // within a step of it. Whether the bridges of a place move a level of it is proved when they are laid (`siteOf`).
+    const levels = this.aloneLevels(ch, tiles, lot ? [lot, ...result.lots] : result.lots);
+    const open = (i: number) => held[i] === 0 && openLand(this.palette[tiles[i]]);
+    for (let i = 0; i < S * S; i++) {
+      if (!open(i)) continue;
+      const c = i % S;
+      for (const n of [c < S - 1 ? i + 1 : -1, i + S < S * S ? i + S : -1]) if (n >= 0 && open(n) && Math.abs(levels[i] - levels[n]) > STEP) held[i] = held[n] = 1;
+    }
+    const relief = this.relief, sea = this.seaLevel;
+    const bridged = (i: number): boolean => crossingOf(this.palette[tiles[i]]) === 'swim' && Math.max(sea, relief.level(cx * S + (i % S), cy * S + Math.floor(i / S))) >= levels[i];
+    return landOf(tiles, S, this.palette, (i) => held[i] === 1, bridged);
   }
 
   /** The survey of a place planned before the nets, if it has one (`netsLand`). */
@@ -9423,7 +9437,11 @@ export class Kernel {
   /** The seat a revision lays on a place (`PlanWorks`): from its texts alone, on the tiles of the place as its layout left them. */
   private worksSeat(ch: Pick<Chunk, 'cx' | 'cy'>, works: PlanWorks, tiles: string): SeatGround | undefined {
     const S = this.config.chunkSize;
-    return seatGround(placeSeat(new SignedNets(S, ch.cx, ch.cy, works), ch.cx, ch.cy), tiles, this.palette, this.seatCodes());
+    const seat = seatGround(placeSeat(new SignedNets(S, ch.cx, ch.cy, works), ch.cx, ch.cy), tiles, this.palette, this.seatCodes());
+    // No level of a place already seen is the works' to move: its strips lie on the ground as it is, its low bridges at the surface the
+    // water under them had (a tile built over a water keeps its level).
+    if (seat) seat.pins = {};
+    return seat;
   }
 
   /**
@@ -9431,7 +9449,7 @@ export class Kernel {
    * fences. A tile is the works' only where the survey found it free and nothing was written on it since (a wanderer's dig, an edit, a
    * water that flowed): never a wall, a lot, a water; the fences leave a gap on every way of the place and by every door.
    */
-  private siteOf(ch: Pick<Chunk, 'cx' | 'cy'>, plan: ChunkPlan, result: LayoutResult, tiles: string): PlaceSite | undefined {
+  private siteOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: ChunkPlan, result: LayoutResult, tiles: string): PlaceSite | undefined {
     const works = readPlanWorks(plan.works);
     if (!works || this.bandOf(ch.cx) !== 0) return undefined;
     const S = this.config.chunkSize;
@@ -9442,6 +9460,21 @@ export class Kernel {
     const ways = defaultCodes(this.palette, this.pathCode());
     const sidewalk = this.seatCodes().sidewalk;
     const gates = new Set(result.gates);
+    const wet = (i: number) => this.palette[tiles[i]]?.layer === 'liquid';
+    const free = (i: number) => (land ? land[i] === 1 : openLand(this.palette[tiles[i]])) && !touched.has(i);
+    // Its low bridges are laid only if they move no level of the place off the works (nothing built ever moves): the ground of the place
+    // alone with every tile of the works as it will be, against the ground it has. Where a level would move, the works leave the water.
+    let bridges = false;
+    for (const i of seat.held) if (wet(i) && free(i) && seat.codes.has(i)) bridges = true;
+    if (bridges) {
+      const lot = this.blockFor(ch, plan);
+      const own = lot ? this.blockLotBox(lot, ch) : this.precinctLotBox(ch, plan);
+      const lots = own ? [own, ...result.lots] : result.lots;
+      const cells = [...tiles];
+      for (const i of seat.held) if (free(i) && seat.codes.has(i)) cells[i] = seat.codes.get(i)!;
+      const was = this.aloneLevels(ch, tiles, lots), will = this.aloneLevels(ch, cells.join(''), lots);
+      for (let i = 0; i < S * S && bridges; i++) if (was[i] !== will[i] && !(seat.held.has(i) && free(i))) bridges = false;
+    }
     return sitePlace({
       size: S,
       cx: ch.cx,
@@ -9450,8 +9483,9 @@ export class Kernel {
       seat,
       tiles,
       bed: this.seatCodes().ground,
-      open: (i) => (land ? land[i] === 1 : openLand(this.palette[tiles[i]])) && !touched.has(i),
-      way: (i) => tiles[i] === ways.road || tiles[i] === ways.pier || (!!sidewalk && tiles[i] === sidewalk) || gates.has(i),
+      open: (i) => free(i) && (bridges || !wet(i)),
+      // No fence stands on a way of the place, nor in a water (who swims there passes).
+      way: (i) => tiles[i] === ways.road || tiles[i] === ways.pier || (!!sidewalk && tiles[i] === sidewalk) || gates.has(i) || this.palette[tiles[i]]?.layer === 'liquid',
       door: (i) => this.palette[tiles[i]]?.layer === 'door',
       grown: (i) => this.palette[tiles[i]]?.solid === true,
     });

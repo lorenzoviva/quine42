@@ -44,11 +44,12 @@ export function openLand(t: TerrainDef | undefined): boolean {
 /**
  * The land of a seen place (the header): 1 on every tile a seat may be laid on, 0 where the place holds it. `tiles` its codes as it is laid
  * (row by row); `held`, what the kernel knows beyond the terrain: its lots, the boxes of its structures, its fords and piers, what a
- * wanderer changed or put down.
+ * wanderer changed or put down; `bridged`, a water a seat crosses on a low bridge (one a body swims, whose surface is the level its tile
+ * keeps once something is built over it: so the bridge moves no level of the place).
  */
-export function landOf(tiles: string, S: number, palette: Readonly<Record<string, TerrainDef>>, held: (i: number) => boolean): Uint8Array {
+export function landOf(tiles: string, S: number, palette: Readonly<Record<string, TerrainDef>>, held: (i: number) => boolean, bridged?: (i: number) => boolean): Uint8Array {
   const out = new Uint8Array(S * S);
-  for (let i = 0; i < S * S; i++) if (openLand(palette[tiles[i]]) && !held(i)) out[i] = 1;
+  for (let i = 0; i < S * S; i++) if (!held(i) && (openLand(palette[tiles[i]]) || (palette[tiles[i]]?.layer === 'liquid' && !!bridged?.(i)))) out[i] = 1;
   return out;
 }
 

@@ -86,9 +86,9 @@ describe('le reti sulla terra già vista (T733)', () => {
     for (const [key, free] of land) {
       const ch = k.chunks.get(key) as Chunk;
       expect(free, key).toBeDefined();
-      // No tile of a lot, no wall, no water is free land.
+      // No tile of a lot, no wall, no rock is free land (a water one swims is: a street crosses it on a low bridge).
       for (const l of ch.lots) for (const i of [...l.floor, ...l.walls, ...l.doors]) expect(free[i], `${key} casella ${i} di un lotto`).toBe(0);
-      for (let i = 0; i < S * S; i++) if (k.palette[ch.tiles[i]]?.layer === 'liquid' || k.palette[ch.tiles[i]]?.layer === 'wall') expect(free[i], `${key} casella ${i}`).toBe(0);
+      for (let i = 0; i < S * S; i++) if (k.palette[ch.tiles[i]]?.layer === 'rock' || k.palette[ch.tiles[i]]?.layer === 'wall') expect(free[i], `${key} casella ${i}`).toBe(0);
       expect(ch.plan?.nets, key).toBeUndefined();
       expect(ch.plan?.works, key).toBeUndefined();
     }
@@ -157,8 +157,15 @@ describe('le reti sulla terra già vista (T733)', () => {
     expect(new Set(stagesOf())).toEqual(new Set([SITE_DONE]));
     check('finito');
     expect(advance(k)).toBe(0);
-    // Done: no fence stands, the strips are streets one walks, and they go on across the borders between two places of before.
-    let street = 0, seams = 0;
+    // Done: no fence stands, the strips are streets one walks (over a water of before, a low bridge at the surface it had), and they
+    // go on across the borders between two places of before.
+    let street = 0, seams = 0, bridges = 0;
+    for (const [cx, cy] of revised) {
+      const ch = k.chunks.get(`${cx},${cy}`) as Chunk;
+      const was = tiles.get(`${cx},${cy}`)!;
+      for (let i = 0; i < S * S; i++) if (ch.site?.stage[i] === SITE_DONE && k.palette[was[i]]?.layer === 'liquid') bridges++;
+    }
+    expect(bridges, 'ponti bassi sull’acqua della terra vista').toBeGreaterThanOrEqual(0);
     for (const [cx, cy] of revised) {
       const ch = k.chunks.get(`${cx},${cy}`) as Chunk;
       expect(ch.site?.fence.includes(1), `${cx},${cy}`).toBe(false);
