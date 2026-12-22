@@ -1297,6 +1297,26 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/netsite.ts`, `src/render/terrainmesh.ts`
 - **Da non usare**: «steccato» e «recinto» (sono terreni e timbri degli ambienti, `fence` di `StampCodes`), «barriera», «parapetto» (è di un impalcato)
 
+### Galleria sotto il suolo
+- **Inglese**: `gallery` (in `WORKS`), `workGallery`, `isBuried`, `BURIED_COVER`, `PlaceUnder` (`upper`, `lower`), `UNDER_KINDS`, `placeUnder`, `underOf`
+- **Definizione**: una rete sotto il suolo (`under`, `deep`) abbastanza profonda per un corpo (sei livelli almeno: la volta di cinque e uno di terra), scavata sotto la sede del suo confine dove la sua fascia si cammina: le fogne sotto le vie, la metropolitana sotto le fogne. Sul luogo sono **scavi coperti** su due strati (sopra e sotto), ricavati dalla firma del piano; il terreno sopra resta intatto. Misura la sua profondità da ciò che ha sopra (la via, il letto di un'acqua, la galleria dello strato di sopra). Una rete più vicina al suolo resta `buried`: un tubo, che non si scava (T735, ADR-0404).
+- **Dove vive**: `src/kernel/worldnet.ts`, `src/kernel/netunder.ts`, `src/kernel/seatworks.ts`, `src/render/terrainmesh.ts`
+- **Da non usare**: «tunnel»; «galleria» da sola dove serve distinguere (la galleria di una rete a terra è l'opera `tunnel`, il suo scavo `bore`); «condotto» (è la fascia `conduit`, che non si cammina e non si scava); «dorsale» e «linea del mondo» (sono le reti per file di luoghi di ADR-0316, dei complessi già visti)
+- **Fermo**: il valore `gallery` (10) nei testi delle firme; `nets.v` 2 nei piani che scavano (`UNDER_MARK`); `ChunkView.under` (`a`, `b`, `p`, `o`, `m`)
+
+### Bocca di una stazione
+- **Inglese**: `mouths`, `pits` (di `PlaceUnder`), `stair`, `link` (in `UNDER_KINDS`), `MOUTH_STEPS`, `PLATFORM_RISE`
+- **Definizione**: la scala che dalla strada scende alla banchina di una stazione sotto il suolo (la sede di una linea accanto al nodo di una contrada, dove la sezione ha le banchine): le prime due caselle sono **pozzi** a cielo aperto, il terreno stesso posato più in basso sulla fila del marciapiede verso la carreggiata; poi scavi sotto il marciapiede, un gradino a casella. Dove una fogna corre sopra la linea un **passaggio** la unisce alla scala alla sua quota. In due dei quattro luoghi attorno al nodo, su una diagonale dal seme; davanti non si posa niente (T735, ADR-0404).
+- **Dove vive**: `src/kernel/netunder.ts`, `src/kernel/seatworks.ts` (`pinnedLevels`), `src/render/terrainmesh.ts`
+- **Da non usare**: «uscita» (è la porta di un luogo), «ingresso della metro», «botola»; «pozzo» per una scala a pioli (quella è di un tombino); la **bocca** di una scala di un complesso (`mouthAllowed`, ADR-0314) è la stessa parola per la stessa cosa dentro una forma
+
+### Allaccio
+- **Inglese**: `spur` (in `UNDER_KINDS`), `Spur`, `spurOf`, `withSpurs`, `laySpurs`, `borderPiece`, `BlockMark.under`
+- **Definizione**: gli scavi che uniscono la cucitura della fogna di un complesso alla galleria sotto la via accanto al suo lotto: le caselle fra i due, alla quota del pavimento della cucitura. Il pezzo del complesso ha le cuciture sui lati accanto a cui corre una galleria, ognuna **alimentata** dalla linea (che è sempre raggiunta: ha i suoi tombini e le scale delle sue stazioni). Posato quando la forma è pronta, mai salvato; dove la galleria sta oltre un gradino dalla cucitura non c'è (T735, ADR-0404).
+- **Dove vive**: `src/kernel/netunder.ts`, `src/kernel/undernet.ts`, `src/kernel/block.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «passante» (unisce due complessi sotto l'anello, ADR-0321: nei luoghi che scavano non serve più), «raccordo», «derivazione»
+- **Fermo**: `block.under` nel piano (i lati, una maschera da 1 a 15)
+
 ### Tratta chiesta
 - **Inglese**: `world.net_ask`, `NetAsk`, `askErrors`, `readAsks`, `netAsks`
 - **Definizione**: una tratta di un tipo di rete del mondo fra due nodi che un modulo di Lua chiede mentre il mondo gira: il kernel la controlla (un tipo dei confini, due nodi entro 16 luoghi, mai due volte, al più quattro all'ora per modulo, dentro i contenuti nuovi dell'ora) e la tiene in `world/nets.json → asks`; tracciarla e posarla sulla terra vista è delle reti sulla terra vista (C11) (T732, ADR-0398).
@@ -1715,8 +1735,8 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Tombino
 - **Inglese**: `ManholeClimb`, `ManholeLine`, `manholeWay`, `MANHOLE_WORDS`, `manholesAround`
-- **Definizione**: un vano di fogna con i pioli d'una scala sotto un coperchio di ferro nella strada: la scala a pioli di T610 portata sui voxel di una forma. Il kernel legge la sua arrampicata dalla forma del complesso (la faccia dei pioli, il camminamento ai piedi, la strada in cima) e la offre come mezzo del luogo, dalla strada sopra il coperchio («Apri il tombino e scendi») e dal camminamento ai suoi piedi («Sali la scala e apri il tombino»); l'arrampicata apre il coperchio (T612, ADR-0314).
-- **Dove vive**: `src/kernel/climb.ts`, `src/kernel/kernel.ts`, `src/kernel/complexunder.ts`
+- **Definizione**: un vano di fogna con i pioli d'una scala sotto un coperchio di ferro nella strada: la scala a pioli di T610 portata sui voxel di una forma. Il kernel legge la sua arrampicata dalla forma del complesso (la faccia dei pioli, il camminamento ai piedi, la strada in cima) e la offre come mezzo del luogo, dalla strada sopra il coperchio («Apri il tombino e scendi») e dal camminamento ai suoi piedi («Sali la scala e apri il tombino»); l'arrampicata apre il coperchio (T612, ADR-0314). Lungo le vie i tombini delle gallerie sotto il suolo sono **posti** (`spot: 'manhole'`, `PlaceUnder.manholes`): il coperchio è del terreno, la scala va dal camminamento della galleria alla strada, e si usa allo stesso modo (T735, ADR-0404).
+- **Dove vive**: `src/kernel/climb.ts`, `src/kernel/kernel.ts`, `src/kernel/complexunder.ts`, `src/kernel/netunder.ts`
 - **Da non usare**: «botola», «chiusino» per il passaggio (il chiusino è il solo coperchio)
 
 ### Cucitura del sottosuolo

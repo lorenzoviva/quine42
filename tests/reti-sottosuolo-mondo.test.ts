@@ -12,7 +12,6 @@ import { Kernel, type Chunk } from '../src/kernel/kernel';
 import { memoryStore } from '../src/kernel/repo';
 import { MemoryChunks } from '../src/kernel/chunks';
 import { MockAiModels } from '../src/kernel/ai/mock';
-import { InlineRunner, type FormRequest, type FormResult, type FormRunner } from '../src/kernel/forms';
 import { SOLO } from '../src/kernel/wandererIds';
 import { LEVEL } from '../src/kernel/relief';
 import { STEP } from '../src/kernel/network';
@@ -25,6 +24,11 @@ import { UNDER_KINDS, readUnder, underView } from '../src/kernel/netunder';
 import { STRIPS, STRIP_TRAITS, workGallery } from '../src/kernel/worldnet';
 import { wateredFiles } from './idrografia-mondo';
 import { orders, planAll, townSite, withGrid, withTown } from './reti-luoghi-criteri';
+import { NoComplexes, OnDemand, chunkOf, floorsAt, kindAt, standAt, walkWay, wayUnder } from './reti-sottosuolo-criteri';
+import { SessionServer } from '../src/session/server';
+import { SessionClient } from '../src/session/client';
+import { ThinClient } from '../src/session/thin';
+import { FEET_LIMIT, fakeLink, readFeet } from '../src/session/protocol';
 
 const S = 18;
 
@@ -41,31 +45,6 @@ function withKinds(files: Record<string, string>): Record<string, string> {
   return out;
 }
 
-/** The forms of a world but its complexes, which are never woven. */
-class NoComplexes implements FormRunner {
-  private inline = new InlineRunner();
-  run(q: FormRequest): Promise<FormResult> {
-    return q.complex ? new Promise<FormResult>(() => undefined) : this.inline.run(q);
-  }
-}
-
-/** The forms of a world whose complexes are woven only when a test asks for them (a lot takes its time): the others wait. */
-class OnDemand implements FormRunner {
-  private inline = new InlineRunner();
-  private held: Array<{ q: FormRequest; go: () => void }> = [];
-  run(q: FormRequest): Promise<FormResult> {
-    if (!q.complex) return this.inline.run(q);
-    return new Promise<FormResult>((resolve, reject) => this.held.push({ q, go: () => this.inline.run(q).then(resolve, reject) }));
-  }
-  /** Weaves the complexes that wait with this model and this seed of the engine: how many. */
-  release(model: string, seed: number | undefined): number {
-    const mine = this.held.filter((h) => h.q.model === model && (seed === undefined || h.q.seed === seed));
-    this.held = this.held.filter((h) => !mine.includes(h));
-    for (const h of mine) h.go();
-    return mine.length;
-  }
-}
-
 /** A universe of the hills with a town of `r` places each way around the best site near the start, its grid a street at every border. */
 async function townFiles(seed: number, r: number, complexes: boolean): Promise<{ files: Record<string, string>; town: [number, number] }> {
   const base = wateredFiles('hills', seed);
@@ -74,80 +53,6 @@ async function townFiles(seed: number, r: number, complexes: boolean): Promise<{
   let files = withKinds({ ...base, 'universe.json': JSON.stringify({ ...cfg, ...(complexes ? { complexes: true } : {}), setting: 'neapolis', ai: { ...cfg.ai, maxModels: 0 } }, null, 2) + '\n' });
   files = withGrid(withTown(files, town, r), 'village', 'every');
   return { files, town };
-}
-
-const chunkOf = (k: Kernel, cx: number, cy: number) => k.chunks.get(`${cx},${cy}`) as Chunk | undefined;
-
-/** The floors of a tile of the world a body stands on under the ground or at a mouth: its bores, its pit; with `ground`, its ground too. */
-function floorsAt(k: Kernel, x: number, y: number, ground = false): number[] {
-  const ch = chunkOf(k, Math.floor(x / S), Math.floor(y / S));
-  const u = ch?.under;
-  const i = ch ? (y - ch.cy * S) * S + (x - ch.cx * S) : -1;
-  const out: number[] = [];
-  if (u && u.upper[i] !== NO_WORK) out.push(u.upper[i]);
-  if (u && u.lower[i] !== NO_WORK) out.push(u.lower[i]);
-  if (u && u.pits[i] !== undefined) out.push(u.pits[i]);
-  else if (ground && ch) out.push(Math.round(k.groundAt(x + 0.5, y + 0.5) / LEVEL));
-  return out;
-}
-
-/** The way under the ground from a tile and a floor to the first tile `goal` says, tile by tile within a step: the tiles and the floors, or undefined. */
-function wayUnder(k: Kernel, from: [number, number, number], goal: (x: number, y: number, floor: number) => boolean, limit = 6000): Array<[number, number, number]> | undefined {
-  const key = (p: readonly number[]) => p.join(',');
-  const prev = new Map<string, [number, number, number] | null>([[key(from), null]]);
-  const queue: Array<[number, number, number]> = [from];
-  for (let q = 0; q < queue.length && q < limit; q++) {
-    const at = queue[q];
-    if (goal(...at)) {
-      const path: Array<[number, number, number]> = [];
-      for (let p: [number, number, number] | null = at; p; p = prev.get(key(p)) ?? null) path.push(p);
-      return path.reverse();
-    }
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
-      for (const f of floorsAt(k, at[0] + dx, at[1] + dy)) {
-        const next: [number, number, number] = [at[0] + dx, at[1] + dy, f];
-        if (Math.abs(f - at[2]) > STEP || prev.has(key(next))) continue;
-        prev.set(key(next), at);
-        queue.push(next);
-      }
-  }
-  return undefined;
-}
-
-/** Puts the wanderer at a point of the carpet, its feet at a height (tiles). */
-function standAt(k: Kernel, x: number, y: number, z: number) {
-  const p = k.wandererPos();
-  Object.assign(k.carpet()!, { ox: x - p.x, oy: y - p.y });
-  p.z = k.floorAt(x, y, z);
-}
-
-/** Walks the wanderer along a way, tile by tile, as the server walks a client's steps: where it stops, and how far its feet were from the floors. */
-function walkWay(k: Kernel, way: ReadonlyArray<readonly [number, number, number]>): { stopped?: string; off: number } {
-  const [x0, y0, f0] = way[0];
-  standAt(k, x0 + 0.5, y0 + 0.5, f0 * LEVEL);
-  let off = 0;
-  for (const [x, y, f] of way.slice(1)) {
-    for (let n = 0; n < 40; n++) {
-      const c = k.wandererCarpet();
-      if (Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) < 0.05) break;
-      k.stepWanderer(SOLO, { x: x + 0.5, y: y + 0.5 }, 0.1);
-    }
-    const c = k.wandererCarpet();
-    if (Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) > 0.3) return { stopped: `fermo a ${c.x.toFixed(2)},${c.y.toFixed(2)} (piedi ${((k.wandererPos().z ?? 0) / LEVEL).toFixed(1)}) prima di ${x},${y} a quota ${f}`, off };
-    off = Math.max(off, Math.abs((k.wandererPos().z ?? 0) / LEVEL - f));
-  }
-  return { off };
-}
-
-/** The kind of the bore of a tile at a floor. */
-function kindAt(k: Kernel, x: number, y: number, floor: number): string | undefined {
-  const ch = chunkOf(k, Math.floor(x / S), Math.floor(y / S));
-  const u = ch?.under;
-  if (!ch || !u) return undefined;
-  const i = (y - ch.cy * S) * S + (x - ch.cx * S);
-  if (u.upper[i] === floor) return UNDER_KINDS[u.upperKind[i] - 1];
-  if (u.lower[i] === floor) return UNDER_KINDS[u.lowerKind[i] - 1];
-  return u.pits[i] === floor ? 'pit' : undefined;
 }
 
 describe('le reti sotto il suolo nei luoghi di una città (T735)', () => {
@@ -410,4 +315,77 @@ describe('l’allaccio dei complessi alla fogna sotto la via (T735)', () => {
     expect(Math.hypot(there.x - over.x, there.y - over.y)).toBeLessThan(0.3);
     expect(k.underground()).toBeUndefined();
   }, 1_800_000);
+});
+
+describe('in molti, chi sta sotto il suolo si vede alla sua quota (T735)', () => {
+  it('il server dice l’altezza dei piedi di chi non sta sul suolo della sua casella; lo specchio lo tiene sul pavimento della galleria, e in strada quando risale', async () => {
+    const seed = 42;
+    const { files, town } = await townFiles(seed, 2, false);
+    const cfg = JSON.parse(files['universe.json']);
+    const many = { ...files, 'universe.json': JSON.stringify({ ...cfg, game: { mode: 'multiplayer', death: 3 } }, null, 2) + '\n' };
+    const k = await Kernel.boot({ files: many, store: memoryStore(), ai: new MockAiModels(), chunks: new MemoryChunks(), forms: new NoComplexes() });
+    const server = new SessionServer(k);
+    const link = (id: string, name: string) => {
+      const { server: s, client: c } = fakeLink();
+      server.connect(s);
+      return new SessionClient(c, { id, name });
+    };
+    const anna = link('anna', 'Anna');
+    await anna.ready;
+    const bruno = link('bruno', 'Bruno');
+    await bruno.ready;
+    const mirror = await Kernel.boot({ files: anna.files, store: memoryStore(), ai: new MockAiModels(), mirror: true });
+    const thin = new ThinClient(mirror, anna);
+    const frames = (n: number) => {
+      for (let i = 0; i < n; i++) {
+        mirror.tick(1 / 60);
+        thin.frame(1 / 60);
+        server.tick(1 / 60);
+      }
+    };
+    // The places around the middle of the town, and a tile of its sewer.
+    const [order] = orders(town[0] - 1, town[1] - 1, town[0] + 1, town[1] + 1, seed);
+    await planAll(k, order);
+    const ch = chunkOf(k, town[0], town[1])!;
+    const u = ch.under!;
+    let at: [number, number, number] | undefined;
+    for (let i = 0; i < S * S && !at; i++) if (UNDER_KINDS[u.upperKind[i] - 1] === 'gallery' && !u.manholes.includes(i) && i % S > 3 && i % S < S - 4) at = [ch.cx * S + (i % S), ch.cy * S + Math.floor(i / S), u.upper[i]];
+    expect(at, 'una casella di fogna nel luogo della città').toBeDefined();
+    const [x, y, f] = at!;
+    const street = k.groundAt(x + 0.5, y + 0.5);
+    expect(street - f * LEVEL).toBeGreaterThan(1);
+    // Bruno in the sewer (on the server alone), Anna in the street two tiles away, on her thin client.
+    k.as('bruno', () => standAt(k, x + 0.5, y + 0.5, f * LEVEL));
+    k.as('anna', () => standAt(k, x + 2.5, y + 0.5, k.groundAt(x + 2.5, y + 0.5)));
+    mirror.carpet()!.active = false;
+    const seen = () => {
+      for (const e of mirror.ecs.query('remote', 'pos')) if (mirror.ecs.get(e, 'remote')?.id === 'bruno') return mirror.ecs.get(e, 'pos') as { x: number; y: number; z?: number };
+      return undefined;
+    };
+    const told = () => {
+      const clients = (server as unknown as { clients: Map<string, { id: string; others: Map<string, string> }> }).clients;
+      const text = [...clients.values()].find((c) => c.id === 'anna')?.others.get('bruno');
+      return text ? (JSON.parse(text) as { x: number; y: number; z?: number }) : undefined;
+    };
+    for (let i = 0; i < 60 && (seen()?.z === undefined || !chunkOf(mirror, town[0], town[1])?.under); i++) {
+      frames(3);
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    expect(k.as('bruno', () => k.wandererPos().z)).toBeCloseTo(f * LEVEL, 6);
+    // On the wire: where he is and how high his feet are, in sixteenths of a tile; nothing else of him is new.
+    expect(told()).toMatchObject({ z: f * LEVEL });
+    // In the mirror: on the floor of the gallery the place came with, under the street he would be drawn on without it.
+    expect(chunkOf(mirror, town[0], town[1])?.under?.upper[(y - ch.cy * S) * S + (x - ch.cx * S)]).toBe(f);
+    expect(seen()?.z).toBeCloseTo(f * LEVEL, 6);
+    frames(30);
+    expect(seen()?.z).toBeCloseTo(f * LEVEL, 6);
+    // Back in the street: no height on the wire, and the mirror has him on the ground again.
+    k.as('bruno', () => standAt(k, x + 0.5, y + 0.5, street));
+    frames(30);
+    expect(k.as('bruno', () => k.wandererPos().z ?? street)).toBeCloseTo(street, 6);
+    expect(told()?.z).toBeUndefined();
+    expect(seen()?.z ?? street).toBeCloseTo(street, 6);
+    // What a client believes of a height: a number within the heights of a world.
+    expect([readFeet(-1.25), readFeet(0), readFeet(FEET_LIMIT + 1), readFeet(NaN), readFeet('3'), readFeet(null), readFeet({})]).toEqual([-1.25, 0, undefined, undefined, undefined, undefined, undefined]);
+  }, 600_000);
 });

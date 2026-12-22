@@ -88,6 +88,23 @@ run 4 (`neapolis`, `orichalcum`, `sidera`, `aurora`, `thalassa`, `astra`, clonat
 > chi posa le reti sulla terra vista con le revisioni dei piani (C11). La prova nel browser ha trovato il tick che riportava a terra chi
 > stava su un'opera (corretto). Non fatto: le opere vestite dal set, le persone sugli impalcati e negli scavi, i posti `wall`.
 >
+> La tappa **C13** (il sottosuolo lungo i confini) è fatta con `T735`
+> ([ADR-0404](../adr/0404-il-sottosuolo-lungo-i-confini-fogne-metropolitana-stazioni-allacci.md), i dettagli in
+> [`reti-del-mondo.md`](../architettura/reti-del-mondo.md#il-sottosuolo-lungo-i-confini), la prova su due schede in
+> [`lab/banco/sottosuolo-confini/`](../../lab/banco/sottosuolo-confini/README.md)). Rispetto a ciò che questo studio e quello di T679
+> proponevano (§ 8.2 qui; §§ 3.2, 5.5, 7.4, 7.5 lì): le gallerie non sono forme del set ma **scavi coperti del kernel** su due strati
+> per casella, ricavati dalla firma del piano come le opere; una rete sotto il suolo **misura la profondità da ciò che ha sopra** (la via,
+> il letto di un'acqua, la galleria dello strato di sopra); le stazioni hanno una **bocca** (due pozzi a cielo aperto e la scala sotto il
+> marciapiede, in due dei quattro luoghi attorno al nodo); i tombini sono posti delle vie; il pezzo di un complesso viene dai suoi
+> **confini** (le cuciture sui lati accanto a una galleria, tutte alimentate) e l'**allaccio** si posa quando la forma è pronta; il
+> passante di ADR-0321 nei luoghi che scavano non serve più. Misurato su un `neapolis` nuovo: scavata nel **100 %** dei luoghi che
+> attraversa (49 su 49 le fogne, 31 su 31 la metropolitana; lo studio misurava il 3-8 %), dieci complessi su dieci con la cucitura, da un
+> complesso a una banchina a tre luoghi in 80 caselle. La suite e la prova hanno trovato due difetti, corretti: una linea dal tracciato
+> cercato che interrogava strada maestra e ferrovia a ogni confine provato (il doppio del suolo letto: ora misura da sola, e dove una
+> loro trincea o un loro tunnel la taglia la galleria cede), e gli altri viandanti disegnati in strada quando stavano sotto il suolo
+> (`OtherView.z`). Non fatto: il vestito del set, le fogne sempre in discesa, le persone e i treni nelle gallerie (C15-C16), i nomi
+> delle stazioni, l'allaccio delle cantine delle case, il sottosuolo sotto la terra già vista.
+>
 > La tappa **C20** (gli impianti) è fatta con `T742` ([ADR-0402](../adr/0402-gli-impianti-centro-commerciale-e-ippodromo.md), i dettagli in
 > [`impianti.md`](../architettura/impianti.md)). Rispetto al § 4.7: la **sede interna** non sta sui confini ma passa per il mezzo dei luoghi
 > che il programma le dà e attraversa i confini fra loro (sui confini, attorno al luogo di mezzo di un 3 × 3, la pista sarebbe stata un cerchio

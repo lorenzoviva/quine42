@@ -215,6 +215,11 @@ export interface OtherView extends OnDeck {
   carrier?: CarrierView;
   /** Under the water (T481): how far under the swimming feet they dive (tiles, in steps of a level), as the server has them; the mirror draws them there. */
   dive?: number;
+  /**
+   * Where their feet are when they do not stand on the ground of their tile (T735): in a gallery under the street, in a cellar, on a
+   * storey, on a deck; in tiles, in steps of a sixteenth. The mirror keeps them on the floor nearest to it (`readFeet`). Absent on the ground.
+   */
+  z?: number;
   form?: FormView;
   /** What they are saying, while they say it. */
   text?: string;
@@ -227,6 +232,13 @@ export interface OtherView extends OnDeck {
   /** What they wear (T290, ADR-0180): zone → the thing's id, which the client's files dress their body with. Nothing else of what they carry. */
   worn?: Partial<Record<WornZone, string>>;
 }
+
+/** The height of the feet of another wanderer read from the wire (T735): a number within the heights of a world, else nothing (they stand on the ground). */
+export function readFeet(v: unknown): number | undefined {
+  return typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= FEET_LIMIT ? v : undefined;
+}
+/** Tiles over or under the level of the sea a body may stand at, at most: what a client believes of a height that comes on the wire. */
+export const FEET_LIMIT = 256;
 
 export type ClientMsg =
   /**

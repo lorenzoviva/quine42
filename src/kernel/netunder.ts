@@ -23,7 +23,7 @@ import { CLIMB, STEP } from './network';
 import { hash32, hashStr } from './rng';
 import { BORE_CLEAR, NO_WORK, UNDER_KINDS, type UnderAt, type UnderKind } from './seatworks';
 import { NO_SEAT, type PlaceSeat, type SeatGround, type SeatLayer } from './netseat';
-import { PLATFORM_RISE, STRIPS, STRIP_TRAITS, sideBorder, workGallery, type BorderSeat, type NetSide, type NetsView, type SpotRule, type StripKind } from './worldnet';
+import { PLATFORM_RISE, STRIPS, STRIP_TRAITS, sideBorder, workDeck, workGallery, type BorderSeat, type NetSide, type NetsView, type SpotRule, type StripKind } from './worldnet';
 
 export { PLATFORM_RISE };
 
@@ -148,6 +148,16 @@ export function placeUnder(o: UnderInput): PlaceUnder | undefined {
       put(slot, i, layer.level[i] + (strip === 'platform' ? PLATFORM_RISE : 0), strip === 'track' ? 'track' : strip === 'platform' ? 'platform' : 'gallery');
     }
   }
+
+  // A seat of the ground that digs across a gallery (a deep cutting, the bore of a tunnel) keeps its place: the gallery gives way there. A
+  // line whose route is searched measures its depth without asking the kinds of the ground searched like it (`TypeState.alone`), so the
+  // two may meet; under a street its sewer and its railway never do (they measure from the street). Over a deck the ground is the relief.
+  const above = seat.layers.ground;
+  if (above)
+    for (let i = 0; i < S * S; i++) {
+      if (!above.net[i] || above.level[i] === NO_SEAT || workDeck(above.work[i])) continue;
+      for (const slot of ['upper', 'lower'] as const) if (out[slot][i] !== NO_WORK && above.level[i] - out[slot][i] < UNDER_COVER) clear(slot, i);
+    }
 
   // Two bores of one tile are two rooms: where the upper one would stand in the vault of the lower one, the lower one alone.
   for (let i = 0; i < S * S; i++) if (out.upper[i] !== NO_WORK && out.lower[i] !== NO_WORK && out.upper[i] - out.lower[i] < UNDER_COVER) clear('upper', i);

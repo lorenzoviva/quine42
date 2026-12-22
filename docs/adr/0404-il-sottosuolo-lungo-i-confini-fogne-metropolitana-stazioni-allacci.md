@@ -38,7 +38,13 @@ galleria a caselle sotto un terreno che resta intatto.
    sopra la metropolitana), lungo il suo confine e, per quanto arriva il quadrato dei suoi nodi, sotto quelle dei confini che la
    incrociano; dove ha le banchine la copertura conta il loro rialzo (`PLATFORM_RISE`). I tipi a terra non leggono mai uno sotto il
    suolo, e quelli `under` mai uno `deep`: nessuno aspetta l'altro. **Niente si scava sotto la terra già vista**: una linea sotto il suolo
-   finisce al confine prima.
+   finisce al confine prima. Un tipo sotto il suolo dal **tracciato cercato** (`line`, `wards`) **misura da solo** (`TypeState.alone`):
+   dal suolo, dai letti e dai tipi di un distretto (`grid`, un programma: le vie), mai da un tipo dal tracciato cercato come lui (la
+   strada maestra, la ferrovia). Chiederlo a ogni confine di ogni tracciato provato faceva tracciare le loro tratte tutt'attorno:
+   **783** luoghi di suolo letti invece di 398 per comporre i sedici luoghi attorno a chi arriva in un mondo `moderno`, e 1168 tick
+   invece di 236 (il suolo delle reti si legge un luogo ogni due tick, ADR-0396); misurando da solo sono 400 luoghi e 146 tick. Dove
+   una sede di superficie scava sopra una galleria (una trincea profonda, lo scavo di un tunnel) **la galleria cede** su quel luogo
+   (`placeUnder`): un tratto murato, mai due scavi nella stessa colonna.
 4. **Le gallerie di un luogo** (`src/kernel/netunder.ts`, `PlaceUnder`, da `Kernel.underOf` come la sede da `seatOf`): due strati di
    scavi per casella, **sopra** (le fogne, le scale, i passaggi, gli allacci) e **sotto** (i binari e le banchine), ognuno col suo
    pavimento e che cosa è (`UNDER_KINDS`). Il terreno sopra resta e si cammina come prima (appuntato alla quota del rilievo, mai sotto la
@@ -67,7 +73,11 @@ galleria a caselle sotto un terreno che resta intatto.
    disegna (ADR-0396), ma sopra una colonna scavata resta il suo voxel più basso: chi cammina il marciapiede sopra la cucitura cammina
    su quella soletta, non cade nella fogna e non trova un muro.
 9. **Ai client sottili** le gallerie vanno col luogo (`ChunkView.under`, `UnderView`), lette senza fidarsi (`readUnder`); i pozzi
-   delle bocche stanno fra le quote del luogo.
+   delle bocche stanno fra le quote del luogo. **Chi sta sotto il suolo si vede alla sua quota**: di un altro viandante il filo portava
+   solo `x` e `y`, e lo specchio lo disegnava in strada sopra la galleria (la prova su due schede lo ha mostrato); ora il server dice
+   anche l'altezza dei suoi piedi quando non stanno sul suolo della loro casella (`OtherView.z`, a sedicesimi di casella: in una
+   galleria, in una cantina, a un piano, su un impalcato), lo specchio la legge senza fidarsi (`readFeet`, entro `FEET_LIMIT`) e lo
+   tiene sul pavimento più vicino; quando il server non la dice più torna sul suolo.
 10. **Come si vedono** (`drawUnder` nel terreno del luogo, coi colori del kernel): il camminamento e la cunetta di una fogna, le
     traversine e la rotaia di una galleria, la banchina con la riga gialla verso il binario, le pedate di una scala, le pareti dove la
     casella accanto non ha un pavimento entro un gradino, la volta; il parapetto attorno a un pozzo, l'architrave dove la scala entra
@@ -88,7 +98,14 @@ galleria a caselle sotto un terreno che resta intatto.
 - **Regola 10**: una galleria si raggiunge dalle sue bocche e dai suoi tombini, e una stazione dalla sua scala: i test lo percorrono.
 - **Misure** (`tests/reti-sottosuolo-mondo.test.ts`, una città di 5 × 5 luoghi nelle colline del seme 42): la linea scavata in **tutti**
   i luoghi che attraversa (lo studio misurava il 3-8 %), ogni casella di bordo che continua nel luogo accanto, due ordini di caricamento
-  le stesse gallerie.
-- **Non fatto**: il vestito del set dell'universo (gli scavi li disegna il kernel); la pendenza «sempre in discesa» delle fogne; le
+  le stesse gallerie. Su un `neapolis` nuovo dal disco (`lab/scripts/reti-sottosuolo.ts`, 49 luoghi attorno a una città): le fogne
+  scavate in 49 luoghi su 49, la metropolitana in 31 su 31, 150 tombini, dieci complessi su dieci con la cucitura accanto a una galleria,
+  da un complesso a una banchina a tre luoghi in 80 caselle per sei luoghi.
+- **La prova su due schede** ([`lab/banco/sottosuolo-confini/`](../../lab/banco/sottosuolo-confini/README.md)): il master scende dal
+  tombino di un complesso, passa l'allaccio, percorre la fogna per tre luoghi e arriva alla banchina; l'ospite scende da un tombino
+  della via e lo raggiunge; le due schede hanno gli stessi scavi e ognuno vede l'altro alla sua quota.
+- **Non fatto**: il vestito del set dell'universo (gli scavi li disegna il kernel); una linea dal tracciato cercato sotto una trincea
+  profonda o un tunnel di superficie (lì la galleria cede: un tratto murato, non un passaggio più in basso); la pendenza «sempre in
+  discesa» delle fogne; le
   persone nelle gallerie (la rete di un luogo vede il terreno); i treni (C15-C16) e i nomi delle stazioni; le luci; l'allaccio delle
   cantine delle case; il sottosuolo sotto la terra già vista; le miniere e i dungeon (C14).

@@ -32,9 +32,10 @@ const types = (only?: readonly string[]): NetType[] =>
 const plain = (level: (x: number, y: number) => number = () => 8, district: NetDensity | undefined = 'every'): NetSource => ({ place: S, seaLevel: 0, level, kind: () => TILE_LAND, district: () => district });
 
 /** The nets under a place of a graph, as a plan that signs it would dig them: read back from its signature. */
-function underAt(nets: WorldNets, cx: number, cy: number, source: NetSource, seed: number, blocked?: (i: number) => boolean): { under: PlaceUnder | undefined; seat: PlaceSeat } {
+function underAt(nets: WorldNets, cx: number, cy: number, source: NetSource, seed: number, blocked?: (i: number) => boolean, change?: (seat: PlaceSeat) => void): { under: PlaceUnder | undefined; seat: PlaceSeat } {
   const signed = new SignedNets(S, cx, cy, signOf(nets, cx, cy));
   const seat = placeSeat(signed, cx, cy);
+  change?.(seat);
   const ground = seat.layers.ground;
   // The seat on the ground as a place has it: the tiles it holds, their strips, their levels.
   const held = new Set<number>(), pins: Record<string, number> = {};
@@ -392,5 +393,52 @@ describe('le linee e le stazioni su più contrade (T735)', () => {
       }
     }
     expect(places).toBeGreaterThanOrEqual(2 * WARD_SPACING - 2);
+  });
+
+  it('una linea dal tracciato cercato misura da sola: non chiede dove passano la strada maestra e la ferrovia; dove una loro sede scava sopra di lei lo scavo cede', () => {
+    // The ground read, place by place, by who asks the spans of the underground railway: the same with a highroad in the world and without.
+    const ROAD = readNet('net.road', 'la strada maestra', { rank: 2, route: 'wards', section: 'highroad', slope: 0.5, works: { bridge: 18, viaduct: 18, tunnel: 36 } })!;
+    const hills = (x: number, y: number) => 8 + Math.round(3 * Math.sin(x / 9) + 3 * Math.cos(y / 11));
+    const reading = () => {
+      const read = new Set<string>();
+      const src: NetSource = { ...plain(hills, undefined), level: (x, y) => (read.add(`${Math.floor(x / S)},${Math.floor(y / S)}`), hills(x, y)) };
+      return { read, src };
+    };
+    const routes = (nets: WorldNets) => {
+      const out: string[] = [];
+      for (let j = -1; j <= 1; j++)
+        for (let i = -1; i <= 1; i++)
+          for (const d of [0, 1] as const) {
+            const s = nets.span('net.metro', i, j, d);
+            if (s) out.push(`${i},${j},${d}:${s.made ? s.corners!.map((c) => c.join(',')).join(';') : s.why}`);
+          }
+      return out;
+    };
+    const alone = reading(), beside = reading();
+    const lines = routes(new WorldNets({ seed: 5, types: types(['net.metro']), source: alone.src }));
+    expect(routes(new WorldNets({ seed: 5, types: [...types(['net.metro']), ROAD], source: beside.src }))).toEqual(lines);
+    expect(lines.some((l) => !l.endsWith('node') && l.includes(';'))).toBe(true);
+    expect([...beside.read].sort()).toEqual([...alone.read].sort());
+
+    // On a place: a seat of the ground laid lower than the cover of the gallery under it (the cutting of a highroad, the bore of its tunnel).
+    const src = plain();
+    const nets = new WorldNets({ seed: 3, types: types(), source: src });
+    const m = nets.masterNode(0, 0)!;
+    const whole = underAt(nets, m[0], m[1], src, 3).under!;
+    const low: number[] = [];
+    const cut = underAt(nets, m[0], m[1], src, 3, undefined, (seat) => {
+      const ground = seat.layers.ground!;
+      for (let i = 0; i < S * S && low.length < 6; i++)
+        if (ground.net[i] && whole.lower[i] !== NO_WORK && whole.upper[i] === NO_WORK && whole.pits[i] === undefined) {
+          ground.level[i] = whole.lower[i] + UNDER_COVER - 1;
+          low.push(i);
+        }
+    }).under!;
+    expect(low.length).toBe(6);
+    for (const i of low) expect([whole.lower[i] !== NO_WORK, cut.lower[i]]).toEqual([true, NO_WORK]);
+    // The rest of the place is as it was.
+    let same = 0;
+    for (let i = 0; i < S * S; i++) if (!low.includes(i) && whole.lower[i] !== NO_WORK && cut.lower[i] === whole.lower[i]) same++;
+    expect(same).toBeGreaterThan(S);
   });
 });

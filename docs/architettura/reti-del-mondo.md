@@ -15,9 +15,11 @@ con lo scavo coperto, il ponte alto, i fianchi, la quarta via della scala,
 [ADR-0401](../adr/0401-i-canali-la-darsena-i-ponti-alti-nei-nodi-le-banchine.md) (C19, T741) per **i canali**: fin dove arriva un canale, la
 darsena, i ponti alti nei nodi, le banchine, le bitte,
 [ADR-0403](../adr/0403-le-reti-sulla-terra-gia-vista-la-scala-i-cantieri-il-rientro-sicuro.md) (C11, T733) per **la terra già vista**: il
-rilievo, la scala senza demolizioni, i cantieri, il rientro sicuro.
-Un universo di prima non ha tipi di rete finché non li riceve (`--rigenera reti`, il master): finché non ne ha, niente cambia. Il
-sottosuolo (C13), i binari coi mezzi (C15) e i tracciati fuori griglia (C22) vengono dopo, su queste primitive.
+rilievo, la scala senza demolizioni, i cantieri, il rientro sicuro,
+[ADR-0404](../adr/0404-il-sottosuolo-lungo-i-confini-fogne-metropolitana-stazioni-allacci.md) (C13, T735) per **il sottosuolo lungo i
+confini**: le fogne e la metropolitana sotto le sedi, le stazioni sotto i nodi, i tombini, l'allaccio dei complessi.
+Un universo di prima non ha tipi di rete finché non li riceve (`--rigenera reti`, il master): finché non ne ha, niente cambia. I
+binari coi mezzi (C15) e i tracciati fuori griglia (C22) vengono dopo, su queste primitive.
 
 Il principio: **le reti stanno sui confini fra i luoghi, i lotti dentro i luoghi.** Un confine è l'unica cosa su cui due luoghi vicini sono
 d'accordo per costruzione, in qualunque ordine si carichino.
@@ -33,7 +35,8 @@ d'accordo per costruzione, in qualunque ordine si carichino.
 | `src/kernel/netproof.ts` | la prova di un tipo di rete (`proveNet`), i due rilievi di prova (`proofSource`) |
 | `src/kernel/seatworks.ts` | le opere su un luogo (`PlaceWorks`: impalcati, scavi, pile), dove sta un corpo (`workFloor`, `deckTooLow`), la terra intatta (`pinnedLevels`), il filo (`worksView`, `readWorks`) |
 | `src/kernel/netsite.ts` | la terra già vista: il rilievo del suolo libero (`landOf`, `openLand`, `touchedTiles`, `landText`, `readLand`), la stanza di un confine e di un angolo (`borderRoom`, `cornerRooms`), la revisione di un piano (`PlanWorks`, `addPart`, `readPlanWorks`, `stageAt`), il cantiere sulle caselle (`sitePlace`, `siteStages`: fasi, transenne, varchi), il filo (`siteView`, `readSite`), il registro (`readSites`) |
-| `src/render/terrainmesh.ts` (`drawWorks`), `src/render/terrain.ts` | il disegno delle opere e dei fianchi nel terreno del luogo, lo scavo aperto nel taglio di chi ci sta |
+| `src/kernel/netunder.ts` | le reti sotto il suolo su un luogo (`placeUnder`, `PlaceUnder`): gli scavi dei due strati, le bocche delle stazioni coi pozzi, i passaggi, i tombini; l'allaccio dei complessi (`spurOf`, `withSpurs`); ciò che resta ai lotti (`underKept`); il filo (`underView`, `readUnder`) |
+| `src/render/terrainmesh.ts` (`drawWorks`, `drawUnder`), `src/render/terrain.ts` | il disegno delle opere e dei fianchi nel terreno del luogo, lo scavo aperto nel taglio di chi ci sta; le gallerie sotto il suolo, i parapetti delle bocche, i tombini |
 | `src/kernel/layout.ts`, `src/kernel/relief.ts` | la sede scritta prima del programma dell'ambiente (`LayoutOptions.seat`), le quote appuntate (`chunkLevels`, `pinned`) |
 | `src/kernel/kernel.ts` | `netSource()` (il suolo), `worldNets()` (il grafo del mondo), `districtAt()`, `signNets()` e `seatOf()` (la firma e la sede di un luogo), `pumpNets()` (il suolo nelle pause), `districtBlock()` e `composeBlock()` (i blocchi), `prepareNets()` (i luoghi di prima), `placeSpots()` e `composeSpots()` (i posti), `netName()` (i nomi delle vie e delle linee), `complexFronts()` (le porte dei complessi e i passi carrai) |
 | `tests/reti-mondo*.test.ts`, `tests/reti-mondo-criteri.ts` | i criteri di continuità e d'ordine sul grafo, i tipi di riferimento |
@@ -46,6 +49,8 @@ d'accordo per costruzione, in qualunque ordine si carichino.
 | `tests/reti-canali.test.ts` | i canali: troncati dove il terreno sale, i ponti alti nei nodi, la darsena, le banchine, le bitte; una barca sotto due ponti in un mondo delle colline, la discesa in banchina, la risalita a nuoto |
 | `tests/reti-terra-vista.test.ts`, `tests/reti-cantieri.test.ts` | la terra già vista: il rilievo, la scala nel grafo (posata, stretta, per un giro, capolinea), la revisione, le fasi e le transenne; nel mondo una città vista prima delle reti fase per fase senza che niente di costruito cambi, l'attesa in molti, il rientro sicuro, il criterio 13 |
 | `lab/scripts/reti-terra-vista.ts`, [`lab/banco/terra-vista/`](../../lab/banco/terra-vista/README.md) | la scala e i cantieri misurati su un universo del disco (una copia di `sidera`), l'universo della prova a due schede e le sue schermate |
+| `tests/reti-sottosuolo-confini.test.ts`, `tests/reti-sottosuolo-mondo.test.ts` | il sottosuolo lungo i confini: la fogna a una quota sotto la via, le gallerie che continuano oltre i bordi, le stazioni con la bocca e il passaggio, i tombini, l'allaccio, il filo; nel mondo la linea scavata in ogni luogo che attraversa, due ordini le stesse gallerie, un corpo da un tombino a una stazione e in strada, da sotto un complesso a una stazione a tre luoghi |
+| [`lab/banco/sottosuolo-confini/`](../../lab/banco/sottosuolo-confini/README.md) | l'universo della prova a due schede (un `neapolis` nuovo con le fogne e la metropolitana) e le sue schermate |
 | `tests/reti-opere.test.ts` | le opere: il ponte alto in una gola, la quarta via, il filo; sul Far West ogni galleria e ogni viadotto percorsi, i parapetti e le pareti, sotto gli impalcati, sopra gli scavi, il nuoto sotto il ponte alto, due ordini, i numeri del § 6.3 |
 | `lab/scripts/reti-grafo.ts`, [`lab/reti/`](../../lab/reti/README.md) | le carte del grafo e le misure sugli otto semi dei due rilievi |
 | `lab/scripts/reti-opere.ts`, [`lab/banco/opere/`](../../lab/banco/opere/README.md) | i numeri del § 6.3 sul grafo del gioco, l'universo della prova nel browser e le sue schermate |
@@ -70,16 +75,17 @@ Un modulo dati dell'universo che si chiama `net.<nome>`, col campo `net` nel man
 | `slope` | la pendenza massima, in livelli a casella (un livello è un quarto di casella): una strada 0,5, una ferrovia 0,125; una rete d'acqua (un canale) 0, qualunque cosa dica | 0-1 |
 | `radius` | il raggio delle curve in caselle: 0 gira nel nodo; **un binario e ciò che corre su linee almeno 6** (anche se non lo dicono) | 0-8 |
 | `works` | i livelli di terra che muove (`earth`, al più 4) e la più lunga opera che costruisce, in caselle (`bridge` 18 se non lo dice, `viaduct` e `tunnel` 0: mai) | `NET_LIMITS` |
-| `offset` | i livelli dal suolo di una rete che non sta a terra (sopra 4…24, sotto −8…−2, profonda −24…−8) | `NET_OFFSETS` |
+| `offset` | i livelli dal suolo di una rete che non sta a terra (sopra 4…24, sotto −8…−2, profonda −24…−8); da −6 in giù una rete sotto il suolo è una **galleria** che si scava ([Il sottosuolo](#il-sottosuolo-lungo-i-confini)) | `NET_OFFSETS`, `BURIED_COVER` |
 | `every` | `line`: una linea ogni quante file e colonne di contrade (2 se non lo dice) | 1-8 |
 | `density` | `grid`, programma: il più fitto che posa (`every`, `sparse`), qualunque cosa dica il distretto | — |
 | `shared` | la sezione di un confine che divide con una rete di rango più alto (per id): la via col tram | al più 4 |
-| `spots` | le regole dei posti dell'arredo: `{ spot, name, every }` (dove, sull'asse chiuso `SPOT_PLACES`; il nome del posto; ogni quante caselle); un tipo che non ne dice ha quelle del kernel ([I posti](#i-posti-la-segnaletica-la-sosta)); i posti della riva (`mill`, `wash`, `jetty`) solo e soli di una rete lungo i fiumi | `NET_LIMITS.spots` |
+| `spots` | le regole dei posti dell'arredo: `{ spot, name, every }` (dove, sull'asse chiuso `SPOT_PLACES`; il nome del posto; ogni quante caselle); un tipo che non ne dice ha quelle del kernel ([I posti](#i-posti-la-segnaletica-la-sosta)); i posti della riva (`mill`, `wash`, `jetty`) solo e soli di una rete lungo i fiumi; `manhole` (i tombini) solo di una rete sotto il suolo | `NET_LIMITS.spots` |
 | `supports`, `service` | i sostegni di una rete aerea, il servizio a orario: letti e limitati qui, usati dai task dopo | — |
 
 Le **sezioni per nome** (`SECTIONS`, lo studio § 6.1: le strade larghe il doppio, come ha chiesto l'autore): `street` 2 · 4 · 2 (marciapiede,
 carreggiata, marciapiede), `tramway` 2 · 1 · 2 · 1 · 2, `avenue` 2 · 1 · 6 · 1 · 2, `highroad` 1 · 4 · 1, `footpath` 2, `railway` 1 · 2 · 1,
-`station` 2 · 2 · 2, `canal` 2 · 4 · 2, le strette `lane` 1 · 2 · 1 e `cartway` 2, e `tube` 2 per ciò che non sta a terra. Le **fasce** sono
+`station` 2 · 2 · 2, `canal` 2 · 4 · 2, le strette `lane` 1 · 2 · 1 e `cartway` 2, `tube` 2 per ciò che non sta a terra, e sotto il
+suolo `sewer` (un camminamento di 2) e `subway` (un binario di 2). Le **fasce** sono
 un asse chiuso (`STRIPS`: `roadway`, `sidewalk`, `track`, `platform`, `verge`, `parking`, `channel`, `path`, `conduit`): di ognuna il kernel
 sa se si cammina, se è un binario, se vi si posa l'arredo, se è acqua, e quanto è «di passaggio» (`STRIP_TRAITS.through`: in un nodo la
 fascia più di passaggio prende la casella: il binario prima della carreggiata prima del marciapiede). Una sezione che gira con un raggio è
@@ -138,7 +144,7 @@ La quota di una sede è intera, in livelli, casella per casella lungo il confine
   pelo); un'acqua da un lato solo è una riva lungo cui la sede corre (la quota della terra, un livello sopra l'acqua almeno).
 - Le **opere** (`WORKS`, `BorderSeat.works`): la sede alla quota del suolo `level`; fino a `works.earth` livelli sopra o sotto
   `embankment` o `cutting`; oltre `viaduct` o `tunnel`; sull'acqua `bridge`, o `high` (il ponte alto, T734) dove passa `HIGH_CLEAR` (8)
-  livelli sopra il pelo; `aerial` e `buried` per ciò che non sta a terra; `laid` (T733) sulla terra già vista: la sede sul suolo com'è,
+  livelli sopra il pelo; `aerial` e `buried` per ciò che non sta a terra, `gallery` (T735) per una rete sotto il suolo abbastanza profonda per un corpo; `laid` (T733) sulla terra già vista: la sede sul suolo com'è,
   senza terra mossa né quota sua ([La terra vista e i cantieri](#la-terra-vista-e-i-cantieri)). Un'opera più lunga di quanto il tipo costruisce (un ponte alto
   conta coi ponti), due punti fermi troppo distanti in quota per la pendenza, un'acqua più alta della sede: il tronco non si costruisce, e il
   tracciato che lo voleva nemmeno.
@@ -399,6 +405,57 @@ di rete dopo che i suoi luoghi sono stati visti non li riscrive: dove una sede t
 - **Accanto alla terra vista**: un luogo nuovo firma ciò che la scala posa sul confine che divide con un luogo di prima (o ciò che il
   cantiere di quello ha già scritto: `signNets`), e la via continua oltre il bordo.
 
+## Il sottosuolo lungo i confini
+
+ADR-0404 (lo studio di T679 §§ 3.2, 5.5, 7.4, 7.5; la riga C13 della catena): le fogne e la metropolitana fuori dai complessi, sotto le
+sedi. **Le gallerie sono scavi coperti del kernel** (come quelli delle opere), ricavati dalla firma del piano: mai una forma che può
+mancare, mai qualcosa deciso a mondo acceso.
+
+- **Nel grafo** (`worldnet.ts`): una rete `under` o `deep` con `offset` ≤ −`BURIED_COVER` (6: la volta di cinque livelli e uno di
+  terra) è una **galleria** (`gallery`, l'undicesimo valore di `WORKS`); più vicina al suolo resta `buried`, un tubo che non si scava.
+  Misura la sua profondità **da ciò che ha sopra** (`surfaceOn`, `surfaceAt`): la sede di superficie del confine (una fogna corre a una
+  quota sotto la via, casella per casella), il pavimento di una galleria di un tipo a terra, il letto di un'acqua (`NetSource.bed`),
+  altrimenti il suolo; e il suo profilo non si avvicina mai a ciò che ha sopra più della sua copertura (`cap`). Una rete `deep` passa
+  anche sotto le gallerie dello strato `under` (`galleryOn`), lungo il suo confine e sotto quelle dei confini che incrocia fin dove
+  arriva il quadrato dei suoi nodi (`crossingGallery`); con le banchine conta il loro rialzo (`PLATFORM_RISE`). I tipi a terra non
+  leggono mai uno sotto il suolo, quelli `under` mai uno `deep`. **Niente si scava sotto la terra già vista.** Un tipo sotto il suolo dal
+  **tracciato cercato** (`line`, `wards`) **misura da solo** (`TypeState.alone`): dal suolo, dai letti e dai tipi di un distretto (le
+  vie), mai da una strada maestra o da una ferrovia, le cui tratte andrebbero tracciate attorno a ogni confine di ogni tracciato che
+  prova (il doppio del suolo letto per comporre un luogo); dove una loro trincea profonda o un loro tunnel scava sopra una galleria, sul
+  luogo **la galleria cede** (`placeUnder`).
+- **Su un luogo** (`netunder.ts`, `Kernel.underOf`, `Chunk.under`; solo per un piano col segno `nets.v` ≥ `UNDER_MARK`, 2): due
+  strati di scavi per casella, **sopra** (`upper`: le fogne, le scale, i passaggi, gli allacci) e **sotto** (`lower`: i binari e le
+  banchine), ognuno col suo pavimento e che cosa è (`UNDER_KINDS`: `gallery`, `track`, `platform`, `stair`, `link`, `spur`). Si
+  scava ogni casella di una galleria la cui fascia si cammina; mai sotto il lotto di un blocco né sotto il vuoto. Il terreno sopra resta
+  (`pinnedLevels`: alla quota del rilievo, mai sotto la copertura), nessun edificio vi sorge (`LayoutOptions.kept`), nessuno scava nella
+  volta (`Kernel.dig`).
+- **La stazione**: la sede di una linea accanto al nodo di una contrada, dove la sezione ha le banchine (un livello sopra i binari).
+  La **bocca** sta in due dei quattro luoghi attorno al nodo (una diagonale, dal seme): due **pozzi** a cielo aperto (`pits`: il terreno
+  stesso posato un gradino e due sotto la strada, sulla fila del marciapiede verso la carreggiata, mai in carreggiata né su un ponte),
+  poi la scala sotto il marciapiede, un gradino a casella, fino alla banchina (i gradini bassi prendono il posto della banchina sotto di
+  loro). Dove una fogna corre sopra la linea un **passaggio** (`link`) la unisce alla scala alla sua quota. Dove due linee si
+  incrociano i binari si incrociano nel quadrato e le banchine stanno negli angoli: lo scambio. Davanti a una bocca non si posa niente.
+- **I tombini** (`spot: 'manhole'`, `sewer.manhole` ogni 9 caselle fra le regole del kernel): sopra una galleria dello strato di sopra,
+  al passo della regola sulla coordinata del mondo, sulla fila del luogo che dà il nome al confine, mai in un nodo né su un ponte. Si
+  scendono e si salgono come quelli dei complessi (`Kernel.manholesAround`, `climbOffer`); `world.net_spots` li dice.
+- **Dove sta un corpo**: `workFloor` con gli scavi del luogo (il pavimento più vicino ai piedi, mai uno più di un gradino sopra);
+  `worksBox`: due pavimenti vicini oltre il gradino sono una parete, uno scavo incontra il terreno solo in un pozzo; il salto atterra
+  sul pavimento da cui parte (`floorBelow`); il tick tiene l'altezza dei piedi (`worksUnder`).
+- **L'allaccio dei complessi** (`borderPiece`, `BlockMark.under`, `Kernel.laySpurs`, `spurOf`): in un piano che scava il pezzo di un
+  complesso ha le cuciture della fogna sui lati accanto a cui corre una galleria, **ognuna alimentata** (la linea è sempre raggiunta, dai
+  tombini e dalle scale delle stazioni), e niente metropolitana. Quando la forma è pronta il kernel posa le caselle fra il lotto e la
+  galleria alla quota del pavimento della cucitura (mai salvate; oltre un gradino niente allaccio, detto una volta). Il passo fra i voxel
+  della forma e gli scavi: `floorBeside` (il pavimento dello scavo accanto a una colonna della forma) e `dugForm` in `worksBox`. Sopra
+  la cucitura resta la soletta del vicolo (`openRing`). `knitUnderground` (i passanti di ADR-0321) non tocca questi complessi.
+- **Ai client sottili**: `ChunkView.under` (`UnderView`), letto senza fidarsi (`readUnder`). Di un altro viandante il server dice anche
+  l'altezza dei piedi quando non sta sul suolo della sua casella (`OtherView.z`, a sedicesimi; `readFeet` entro `FEET_LIMIT`): lo specchio
+  lo tiene sul pavimento più vicino (in galleria, in cantina, a un piano, su un impalcato) e lo riporta sul suolo quando non la dice più.
+- **Come si vedono** (`drawUnder`): il camminamento e la cunetta, le traversine e la rotaia, la banchina con la riga verso il binario,
+  le pedate, le pareti, la volta, il parapetto dei pozzi, l'architrave, il coperchio e i pioli di un tombino; il taglio di chi sta sotto
+  il suolo apre lo scavo in cui sta (`Kernel.boreAt`).
+- **I tipi del seme** (`world.nets`): `neapolis` le fogne e la metropolitana, lo steampunk le fogne e la sotterranea
+  (`under`/`grid`/`sewer`/−7 e `deep`/`line`/`subway` con `station`/−14); la Genesi chiede fino a sei tipi.
+
 ## Il distretto
 
 Lo strato 4 (`district.ts`, `Kernel.districtAt`): riceve la carta del mondo e le reti, consegna ai luoghi la densità, il ruolo e i blocchi.
@@ -628,6 +685,16 @@ cambino lotti, strutture, livelli e caselle tenute, la rete di ogni luogo mai st
 mondo riaperto; la fase che aspetta chi sta sulla fascia; il rientro sulla rete fuori dal cantiere; il **criterio 13** (uno scavo, una
 modifica e una cosa posata sulla fascia restano com'erano, e su quel lato nessuna sede).
 
+`tests/reti-sottosuolo-confini.test.ts` e `tests/reti-sottosuolo-mondo.test.ts` (ADR-0404): nel grafo la fogna sette livelli sotto la
+via che segue su un suolo che sale, un tubo troppo vicino al suolo che resta un tubo, niente sotto la terra vista; su un luogo le
+gallerie dei due strati che continuano oltre i bordi (il bordo di una curva e la fine di una banchina a parte), la stazione con le due
+caselle a cielo aperto, la scala, il passaggio dalla fogna e il cammino dalla strada ai binari, i tombini a un ritmo solo per tutto il
+mondo, niente sotto il lotto di un blocco, l'allaccio, il filo andata e ritorno e ciò che non regge; nel mondo (una città di 5 × 5 luoghi
+nelle colline): **la linea scavata in ogni luogo che attraversa**, due ordini di caricamento le stesse gallerie, la strada sopra com'era,
+un corpo che scende da un tombino, percorre la fogna, arriva alla banchina di una stazione per il passaggio e la scala e risale in
+strada dalla bocca, mai fuori da una galleria se non dove si apre; e **da sotto un complesso** (il pezzo dai confini, alimentato, il suo
+allaccio) **a una stazione a tre luoghi**, con la soletta sopra la cucitura camminata dalla strada.
+
 `tests/reti-fiumi.test.ts` (ADR-0397): il tipo lungo i fiumi letto senza fidarsi e la sua firma; la riva di un fiume dritto, di uno che
 gira e di una scala, i fronti uguali dai due luoghi; i posti; la presa su un rilievo di prova (il canale al pelo per tutta la tratta, la
 maestra sul ponte); in un universo nuovo delle colline, con l'alzaia, il canale e le vie, tre ordini lo stesso mondo, la riva che continua
@@ -716,8 +783,11 @@ staccato**; il rilievo con l'apertura in 60-70 s, le decisioni in 20 s. La prova
   reti di allora); le tratte chieste da Lua (`world.net_ask`) restano tenute e non tracciate; un ponte basso sulla terra vista ferma
   le barche; le transenne le disegna il kernel (non sono un modello della libreria); i posti di un luogo rivisto si arredano quando tutti
   i suoi cantieri sono finiti; nessuna demolizione, nemmeno del master (D1 B non è scelta).
-- **Sopra e sotto**: le reti `above`, `under` e `deep` hanno il tracciato, la quota a un passo fisso dal suolo e le loro caselle; i
-  sostegni, i tombini, le stazioni sotto i nodi, la pendenza «sempre in discesa» delle fogne sono di C13 e C18.
+- **Sopra**: le reti `above` hanno il tracciato, la quota a un passo fisso dal suolo e le loro caselle; i sostegni sono di C18.
+- **Dopo il sottosuolo** (ADR-0404): gli scavi li disegna il kernel coi suoi colori (il set dell'universo li vestirà); la pendenza
+  «sempre in discesa» delle fogne; le persone nelle gallerie (la rete del luogo vede il terreno); i treni e i nomi delle stazioni
+  (C15-C17); le luci; l'allaccio delle cantine delle case; niente sotto la terra già vista; una stazione le cui bocche non trovano posto
+  (acqua, un lotto, un ponte) si raggiunge solo dalle gallerie; miniere e dungeon (C14).
 - **I binari coi mezzi**: il percorso lungo il binario, gli scambi dove un nodo ha più di due bracci, il mezzo `rail`, le stazioni vere
   (C15-C17). Qui un nodo ferroviario con tre o quattro bracci ha i binari diritti che si incrociano e gli archi delle sole tratte che
   svoltano.

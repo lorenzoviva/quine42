@@ -229,6 +229,8 @@ const seqOf = (msg: unknown): number => {
 /** The first files of a list, for a commit's message. */
 const listOf = (paths: string[]) => paths.slice(0, 6).join(', ') + (paths.length > 6 ? '…' : '');
 const round = (v: number) => Math.round(v * 1000) / 1000;
+/** How far from the ground of their tile the feet of a wanderer are before their height goes to who sees them (T735, `OtherView.z`): the slab of a lane is the ground. */
+const FEET_SLACK = 0.1;
 /** An index from the wire: an integer, or -1 (which no slot is). */
 const int = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) ? v : -1);
 
@@ -1350,7 +1352,10 @@ export class SessionServer {
       const carrier = k.carrierSeen(o.entity);
       // Under the water (T481): how deep, in levels, so that a dive goes out a few times a second, not at every tick.
       const dive = diveGrain(k.diveDepthOf(o.entity));
-      const v: OtherView = { id: w.id, name: w.name, x: round(o.x), y: round(o.y), ...this.deckOf(o.entity), ...(carrier ? { carrier } : {}), ...(dive > 0 ? { dive } : {}), facing: o.facing, ...(form ? { form } : {}), ...(b ? { text: b.text } : {}), ...(intro ? { introduction: intro } : {}), ...(held ? { held } : {}), ...(heldSeed !== undefined ? { heldSeed } : {}), ...(dressed ? { worn } : {}) };
+      // Off the ground of their tile (T735): in a gallery under the street, in a cellar, on a storey. Who is carried or dives is where that says.
+      const feet = Number(k.ecs.get(o.entity, 'pos')?.z);
+      const z = !carrier && !(dive > 0) && Number.isFinite(feet) && Math.abs(feet - k.groundAt(o.x, o.y)) > FEET_SLACK ? Math.round(feet * 16) / 16 : undefined;
+      const v: OtherView = { id: w.id, name: w.name, x: round(o.x), y: round(o.y), ...this.deckOf(o.entity), ...(carrier ? { carrier } : {}), ...(dive > 0 ? { dive } : {}), ...(z !== undefined ? { z } : {}), facing: o.facing, ...(form ? { form } : {}), ...(b ? { text: b.text } : {}), ...(intro ? { introduction: intro } : {}), ...(held ? { held } : {}), ...(heldSeed !== undefined ? { heldSeed } : {}), ...(dressed ? { worn } : {}) };
       const key = JSON.stringify(v);
       if (c.others.get(w.id) !== key) others.push(v);
       c.others.set(w.id, key);
