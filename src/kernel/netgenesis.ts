@@ -154,6 +154,9 @@ export interface NetAnswer {
   viaduct?: unknown;
   tunnel?: unknown;
   spots?: unknown;
+  /** A net off the ground (T740): its levels from the ground; over it, every how many tiles a mast. */
+  offset?: unknown;
+  supports?: unknown;
   note?: unknown;
 }
 
@@ -178,6 +181,9 @@ export function assembleNet(a: NetAnswer): SeedNet | undefined {
   if (a.route === 'bank' && a.along !== undefined && a.along !== '') net.along = a.along;
   if (a.station !== undefined && a.station !== '') net.station = a.station;
   for (const k of ['radius', 'every'] as const) if (typeof a[k] === 'number' && (a[k] as number) > 0) net[k] = a[k];
+  // Off the ground (T740): how far from it; over it, its masts.
+  if (net.level !== undefined && typeof a.offset === 'number' && a.offset !== 0) net.offset = a.offset;
+  if (net.level === 'above' && typeof a.supports === 'number' && a.supports > 0) net.supports = { every: a.supports };
   if (a.density === 'every' || a.density === 'sparse') net.density = a.density;
   const works: Record<string, unknown> = {};
   for (const k of ['bridge', 'viaduct', 'tunnel'] as const) if (typeof a[k] === 'number') works[k] = a[k];
@@ -209,6 +215,8 @@ export function seedAnswer(s: SeedNet): NetAnswer {
     ...(works.viaduct !== undefined ? { viaduct: works.viaduct } : {}),
     ...(works.tunnel !== undefined ? { tunnel: works.tunnel } : {}),
     ...(Array.isArray(n.spots) && n.spots.length ? { spots: n.spots.map((x) => (x && typeof x === 'object' ? (x as { spot?: unknown }).spot : x)) } : {}),
+    ...(n.offset !== undefined ? { offset: n.offset } : {}),
+    ...(isObj(n.supports) && n.supports.every !== undefined ? { supports: n.supports.every } : {}),
   };
 }
 

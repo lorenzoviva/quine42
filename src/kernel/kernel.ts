@@ -26,13 +26,13 @@ import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AI
 import { themeHydro, themeOfText } from './themes';
 import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parseSheet, sameHydro, SHEET_PLACES, sheetFrame, sheetOfPlace, sheetPath, START_TILES, type HydroPremises, type HydroSheet, type Inflow, type Side } from './hydro';
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
-import { BANK_SPOTS, NET_LIMITS, STRIPS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, netTypes, sideBorder, workLaid, type Border, type NetDensity, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
+import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, netTypes, sideBorder, workLaid, type Border, type NetDensity, type NetLevel, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
 import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
-import { NO_WORK, deckTooLow, hasWork, pinnedLevels, workFloor, type PlaceWorks } from './seatworks';
+import { NO_WORK, deckTooLow, hasWork, pinnedLevels, spanTooLow, workFloor, type PlaceWorks } from './seatworks';
 import { bankSeatSpots, DEFAULT_SPOTS, MAX_PLAN_SPOTS, readPlanSpots, seatSpots, SPOT_NOTHING, SPOT_PROP_R, SPOT_RADIUS, SPOT_SALTS, spotPoint, spotWhat, type PlanSpot, type SeatSpot, type SpotComp } from './netspots';
 import { pickWeighted, PROP_CLASS, propModelId } from './complexprops';
 import { NETS_MARK, SignedNets, adopt, bankKey, bankText, borderText, nodeText, readBankText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
-import { NO_SITE, SITE_DONE, addPart, borderRoom, cornerRooms, landOf, landText, openLand, readLand, readPlanWorks, readSites, sitePlace, stageAt, touchedTiles, worksDone, type PlaceSite, type PlanWorks, type SiteRecord } from './netsite';
+import { NO_SITE, SITE_DONE, addPart, borderRoom, cornerRooms, landOf, landText, openLand, readLand, readPlanWorks, readSites, siteAerial, sitePlace, siteSeat, stageAt, touchedTiles, worksDone, type PlaceSite, type PlanWorks, type SiteRecord } from './netsite';
 import { FACING_TURN, NO_SIGN, PRECINCT_MARK, PRECINCT_NET, PRECINCT_SALTS, PRECINCTS_FILE, SERVICE_TINTS, sectionRings, footprintsIn, frontText, inBound, innerCleared, lotCells, lotOf, markField, pathLength, pointAt, precinctPlaces, readBound, readPlanPrecinct, readPrecincts, regionSays, ringPath, runPrecinct, seatField, servicePoints, strandText, writeBound, type PlanPrecinct, type PrecinctBound, type PrecinctRead, type PrecinctVoice } from './precinct';
 import { DISTRICT_SALTS, DISTRICT_SHARES, blockCell, blockDrawn, drawnRole, gridOf, readGrid, type PlaceRole } from './district';
 import { HydroSheets } from './hydroworld';
@@ -3382,7 +3382,9 @@ export class Kernel {
       const road = this.pathCode();
       const codes = defaultCodes(this.palette, road);
       const sidewalk = sidewalkOf(this.palette, road);
-      this.seatCodesRead = { palette: this.palette, codes: { road, ...(sidewalk ? { sidewalk } : {}), ground: codes.ground, bridge: codes.bridge, water: codes.water } };
+      // The masts of a net over the ground (T740): every as many tiles as its kind says.
+      const supports = (net: string) => this.netKinds().find((k) => k.id === net)?.supports?.every;
+      this.seatCodesRead = { palette: this.palette, codes: { road, ...(sidewalk ? { sidewalk } : {}), ground: codes.ground, bridge: codes.bridge, water: codes.water, supports } };
     }
     return this.seatCodesRead.codes;
   }
@@ -3407,7 +3409,7 @@ export class Kernel {
     const banks = read ? this.banksOf(ch, read) : [];
     // The ground before any seat (T734): where it does not cover a bore, or reaches a deck, the seat lies on it.
     const relief = (i: number) => Math.max(this.seaLevel, this.relief.level(ch.cx * S + (i % S), ch.cy * S + Math.floor(i / S)));
-    const ground = sign ? seatGround(placeSeat(new SignedNets(S, ch.cx, ch.cy, sign), ch.cx, ch.cy, field ? [field] : [], banks.map((b) => b.part)), ch.draft, this.palette, this.seatCodes(), relief) : undefined;
+    const ground = sign ? seatGround(placeSeat(new SignedNets(S, ch.cx, ch.cy, sign), ch.cx, ch.cy, field ? [field] : [], banks.map((b) => b.part)), ch.draft, this.palette, this.seatCodes(), relief, gates(ch.cx, ch.cy, S, this.config.seed)) : undefined;
     if (ground && banks.length) {
       // The spots of the bank (T707): where a mill, a washhouse, a jetty stand, on the tiles of the bank the seat kept.
       const course = this.courseOf(ch.cx, ch.cy)!;
@@ -3574,7 +3576,14 @@ export class Kernel {
       put(s);
       if (out.length > had) for (const t of [s.tile, s.tile - 1, s.tile + 1, s.tile - S, s.tile + S]) near.add(t);
     }
-    for (const s of seatSpots({ size: S, cx: ch.cx, cy: ch.cy, seed, ground: seat, rules: (n) => this.spotRules(n), doors })) {
+    // The foot of a mast (T740): open ground of the place a thing stands on, never in a lot.
+    const lotted = new Set<number>();
+    for (const b of ch.blockLot ? [ch.blockLot, ...result.lots] : result.lots) for (let r = Math.max(0, b.y0); r <= Math.min(S - 1, b.y1); r++) for (let c = Math.max(0, b.x0); c <= Math.min(S - 1, b.x1); c++) lotted.add(r * S + c);
+    const open = (i: number) => {
+      const t = this.palette[tiles[i]];
+      return !!t && !t.solid && !t.indoor && t.layer !== 'liquid' && t.layer !== 'door' && !isVoid(t) && !lotted.has(i);
+    };
+    for (const s of seatSpots({ size: S, cx: ch.cx, cy: ch.cy, seed, ground: seat, rules: (n) => this.spotRules(n), doors, open })) {
       if (out.length >= MAX_PLAN_SPOTS) break;
       if (!near.has(s.tile)) put(s);
     }
@@ -9437,7 +9446,7 @@ export class Kernel {
   /** The seat a revision lays on a place (`PlanWorks`): from its texts alone, on the tiles of the place as its layout left them. */
   private worksSeat(ch: Pick<Chunk, 'cx' | 'cy'>, works: PlanWorks, tiles: string): SeatGround | undefined {
     const S = this.config.chunkSize;
-    const seat = seatGround(placeSeat(new SignedNets(S, ch.cx, ch.cy, works), ch.cx, ch.cy), tiles, this.palette, this.seatCodes());
+    const seat = seatGround(placeSeat(new SignedNets(S, ch.cx, ch.cy, works), ch.cx, ch.cy), tiles, this.palette, this.seatCodes(), undefined, gates(ch.cx, ch.cy, S, this.config.seed));
     // No level of a place already seen is the works' to move: its strips lie on the ground as it is, its low bridges at the surface the
     // water under them had (a tile built over a water keeps its level).
     if (seat) seat.pins = {};
@@ -9475,12 +9484,13 @@ export class Kernel {
       const was = this.aloneLevels(ch, tiles, lots), will = this.aloneLevels(ch, cells.join(''), lots);
       for (let i = 0; i < S * S && bridges; i++) if (was[i] !== will[i] && !(seat.held.has(i) && free(i))) bridges = false;
     }
-    return sitePlace({
+    // A net over the ground asks of the land only its masts (T740): its spans are no tile of the works.
+    const site = sitePlace({
       size: S,
       cx: ch.cx,
       cy: ch.cy,
       works,
-      seat,
+      seat: siteSeat(seat),
       tiles,
       bed: this.seatCodes().ground,
       open: (i) => free(i) && (bridges || !wet(i)),
@@ -9489,6 +9499,10 @@ export class Kernel {
       door: (i) => this.palette[tiles[i]]?.layer === 'door',
       grown: (i) => this.palette[tiles[i]]?.solid === true,
     });
+    // The spans and the masts of the nets over the ground at their stage (T740).
+    const aerial = siteAerial(works, seat, site, S);
+    if (aerial) site.works = aerial;
+    return site;
   }
 
   /** The works sites of this world (`NETS_FILE → works`), read without trusting the file. */
@@ -9566,11 +9580,12 @@ export class Kernel {
     for (const side of [0, 1, 2, 3] as const) {
       if (works?.sides[side]) continue;
       const b = sideBorder(cx, cy, side);
-      for (const seat of nets.seatsOn(b)) if (seat.level === 'ground' && seat.works.some(workLaid)) want(seat.net, b);
+      // A seat laid on the ground as it is, and a net over the ground (T740: it asks of the land only its masts).
+      for (const seat of nets.seatsOn(b)) if ((seat.level === 'ground' && seat.works.some(workLaid)) || seat.level === 'above') want(seat.net, b);
     }
     ([[cx, cy], [cx + 1, cy], [cx, cy + 1], [cx + 1, cy + 1]] as const).forEach(([x, y], q) => {
       if (works?.corners[q]) return;
-      for (const arm of nets.node(x, y)?.arms ?? []) if (arm.seat.level === 'ground' && arm.seat.works.some(workLaid)) want(arm.seat.net, arm.seat.border);
+      for (const arm of nets.node(x, y)?.arms ?? []) if ((arm.seat.level === 'ground' && arm.seat.works.some(workLaid)) || arm.seat.level === 'above') want(arm.seat.net, arm.seat.border);
     });
     return [...out.values()];
   }
@@ -9699,6 +9714,8 @@ export class Kernel {
     const plan = ch.plan;
     if (!plan || ch.stage !== 'planned') return;
     const { result, tiles, site } = this.layoutOf(ch, plan, this.pathCode(), true);
+    // The spans and the masts of the nets over the ground at their stage (T740).
+    if (!plan.nets) ch.works = site?.works;
     if (site) {
       // Every tile of the works as the place laid anew would have it (the code of its stage, or its own; what was written after the layout
       // over it): the place opened again is the same place.
@@ -9782,7 +9799,10 @@ export class Kernel {
     const bare: ChunkPlan = { ...plan };
     delete bare.works;
     const { tiles } = this.layoutOf(ch, bare, this.pathCode(), true);
-    ch.seat = this.worksSeat(ch, works, tiles);
+    const seat = this.worksSeat(ch, works, tiles);
+    // Of the nets over the ground only the masts that stand (T740): those whose tile the survey found free.
+    if (seat) seat.works = ch.works;
+    ch.seat = seat;
     return !!ch.seat;
   }
 
@@ -10087,8 +10107,8 @@ export class Kernel {
     // The seats of the nets on it (T730): the tiles the kernel holds, the level of each.
     ch.seat = this.seatOf(ch, plan);
     ch.pins = ch.seat && Object.keys(ch.seat.pins).length ? ch.seat.pins : undefined;
-    // The works of its seats (T734): the decks, the bores, the pillars.
-    ch.works = ch.seat?.works;
+    // The works of its seats (T734): the decks, the bores, the pillars; of a place already seen, the spans and the masts of its works sites (T740).
+    ch.works = ch.seat?.works ?? site?.works;
     const placeStrata = summarizePlaceStrata(this.strataOf(ch), this.strata);
     this.graphChunks.set(ch.key, { cx: ch.cx, cy: ch.cy, nome: plan.place.name, descrizione: plan.place.description, ambiente: plan.layout, cose: plan.objects.map((o) => o.module), a_terra: plan.ground, strutture: plan.structures?.map((x) => x.concept), ...(placeStrata.length ? { strata: placeStrata } : {}) });
     this.graphChunksVersion++;
@@ -12223,8 +12243,9 @@ export class Kernel {
     const seat = this.seatOf(ch, plan);
     const levels = this.aloneLevels(ch, tiles, lots, seat);
     const open = this.groundOfPlace(tiles, levels, lots, plan.swim === true, seat?.held);
-    // The fences of a works site (T733) are walls while they stand: nobody walks a tile of them.
-    const ground: PlaceGround = { ...open, ...(fence ? { walked: (i: number) => !fence[i] && open.walked(i) } : {}), ...(plan.cuts === true ? { cut: (i: number) => (seat?.held.has(i) ? 0 : cutOf(this.palette[tiles[i]], tiles[i])) } : {}) };
+    // The fences of a works site (T733) are walls while they stand: nobody walks a tile of them; nor a mast of a span (T740).
+    const masts = seat?.works?.masts ? seat.works.mast : undefined;
+    const ground: PlaceGround = { ...open, ...(fence || masts ? { walked: (i: number) => !fence?.[i] && (!masts || masts[i] === NO_WORK) && open.walked(i) } : {}), ...(plan.cuts === true ? { cut: (i: number) => (seat?.held.has(i) ? 0 : cutOf(this.palette[tiles[i]], tiles[i])) } : {}) };
     const codes = defaultCodes(this.palette, this.pathCode());
     const ways: number[] = [];
     // Border gates are already in `result.mustReach`; only interior road/pier tiles are added here so a draft road touching a border cliff is not an immovable non-gate target.
@@ -12403,8 +12424,8 @@ export class Kernel {
     cells.forEach((c, k) => {
       const f = floors[k];
       if (f.on !== 'ground') lifted.add(`${c.col},${c.row}`);
-      // On the ground: a pillar is a wall, and so is a deck whose slab is under the head.
-      else if (c.ch?.works && (c.ch.works.pillar[c.i] || deckTooLow(c.ch.works, c.i, f.level))) blocked = true;
+      // On the ground: a pillar is a wall, and so is a deck whose slab is under the head; a mast of a span, a span under the head (T740).
+      else if (c.ch?.works && (c.ch.works.pillar[c.i] || c.ch.works.mast[c.i] !== NO_WORK || deckTooLow(c.ch.works, c.i, f.level) || spanTooLow(c.ch.works, c.i, f.level))) blocked = true;
     });
     for (let k = 0; k < cells.length && !blocked; k++)
       for (const o of [k % w < w - 1 ? k + 1 : -1, k + w < cells.length ? k + w : -1]) {
@@ -12550,7 +12571,7 @@ export class Kernel {
    * walkway and of a bore's floor, a pillar, the code they are paved with, and whether the tile is of a seat on the ground (where it lies more
    * than a step off the land beside it, the side is a retaining wall). Undefined where its place has no seat on it.
    */
-  worksAt(col: number, row: number): { deck?: number; bore?: number; pillar: boolean; top?: string; seat: boolean; fence?: true } | undefined {
+  worksAt(col: number, row: number): { deck?: number; bore?: number; pillar: boolean; top?: string; seat: boolean; fence?: true; span?: number; mast?: number } | undefined {
     const ch = this.chunkAt(col, row);
     if (!ch || (!ch.works && !ch.pins && !ch.site)) return undefined;
     const S = this.config.chunkSize;
@@ -12560,8 +12581,10 @@ export class Kernel {
     const seat = ch.pins?.[i] !== undefined;
     // A fence of a works site (T733): drawn on the ground of its tile while the works last.
     const fence = ch.site?.fence[i] === 1;
-    if (deck === undefined && bore === undefined && !seat && !fence) return undefined;
-    return { ...(deck !== undefined ? { deck } : {}), ...(bore !== undefined ? { bore } : {}), pillar: !!w?.pillar[i], ...(w?.top[i] ? { top: String.fromCodePoint(w.top[i]) } : {}), seat, ...(fence ? { fence: true as const } : {}) };
+    // A span of a net over the ground and a mast (T740): the level of the span's underside, the level a mast carries it at.
+    const span = w && w.span[i] !== NO_WORK ? w.span[i] : undefined, mast = w && w.mast[i] !== NO_WORK ? w.mast[i] : undefined;
+    if (deck === undefined && bore === undefined && !seat && !fence && span === undefined && mast === undefined) return undefined;
+    return { ...(deck !== undefined ? { deck } : {}), ...(bore !== undefined ? { bore } : {}), pillar: !!w?.pillar[i], ...(w?.top[i] ? { top: String.fromCodePoint(w.top[i]) } : {}), seat, ...(fence ? { fence: true as const } : {}), ...(span !== undefined ? { span } : {}), ...(mast !== undefined ? { mast } : {}) };
   }
 
   /** Where a cellar's hole is, tile by tile (T415): kept while the model, its place and its hole stay (the renderer asks every frame). */
@@ -17597,16 +17620,24 @@ export class Kernel {
     return { ch, i: (Math.floor(y) - ch.cy * S) * S + (Math.floor(x) - ch.cx * S) };
   }
 
-  /** What a way along a net reads (`WayAt`): the level of a tile where `net` (any, if none) lies on the ground and a body walks it. */
-  private netWayAt(net?: string): WayAt {
+  /**
+   * What a way along a net reads (`WayAt`): the level of a tile where `net` (any, if none) lies on the ground and a body walks it. A net that
+   * does not lie on the ground (T740: a tube on its masts, a pipe under the street) is a way on its own level, whatever its strip: a body is
+   * carried in it, it does not walk it. `layer`, the level of the nets read (a ride's); without it, a named net on its own and any other on the ground.
+   */
+  private netWayAt(net?: string, layer?: NetLevel): WayAt {
     return (x, y) => {
       const t = this.netTileOf(x, y);
       const seat = t && this.placeSeatOf(t.ch);
-      const l = seat?.layers.ground;
-      if (!seat || !l || !l.net[t.i]) return undefined;
-      const tile = seatTiles(seat, t.i).find((s) => s.layer === 'ground' && s.walk && (!net || s.net === net));
+      if (!seat) return undefined;
+      const tile = seatTiles(seat, t.i).find((s) => (!net || s.net === net) && (layer ? s.layer === layer : true) && (s.layer === 'ground' ? s.walk : !!net || !!layer) && (s.layer !== 'above' || this.spanStands(t!.ch, t!.i)));
       return tile?.level;
     };
+  }
+
+  /** Whether the span of a net over the ground stands at a tile of a loaded place (T740): on the land already seen, once its works site laid it. */
+  private spanStands(ch: Chunk, i: number): boolean {
+    return !!ch.works && ch.works.span[i] !== NO_WORK;
   }
 
   /** `world.net_at(x, y)`: the nets at a tile of a loaded place, copies (`seatTiles`); an empty list elsewhere. */
@@ -17750,7 +17781,7 @@ export class Kernel {
   }
 
   /** The bodies riding a way of the nets (T732): the points left, where the ride put them last, how far along the current step. */
-  private rides = new Map<Id, { path: Array<[number, number]>; k: number; at: { x: number; y: number } }>();
+  private rides = new Map<Id, { path: Array<[number, number]>; k: number; at: { x: number; y: number }; layer: NetLevel }>();
 
   /**
    * `world.net_ride(who, via)`: `who` is carried along a way of the nets (T732, ADR-0398; as «carried by», ADR-0298, along a line instead of
@@ -17768,23 +17799,53 @@ export class Kernel {
     const path = readPoints(via);
     const pose = this.carrierPose(who);
     if (!path || !pose) return false;
-    const way = this.netWayAt();
-    let last: number | undefined;
-    for (const [x, y] of path) {
-      const l = way(x, y);
-      if (l === undefined || (last !== undefined && Math.abs(l - last) > STEP)) return false;
-      last = l;
-    }
-    if (Math.hypot(path[0][0] + 0.5 - pose.x, path[0][1] + 0.5 - pose.y) > NET_LUA.off + 0.75) return false;
-    this.rides.set(who, { path, k: 0, at: { x: pose.x, y: pose.y } });
+    // The level of the nets the way is on (T740): the ground first, then over it and under it; every point on it, every step within the step.
+    const along = (layer: NetLevel): boolean => {
+      const way = this.netWayAt(undefined, layer);
+      let last: number | undefined;
+      for (const [x, y] of path) {
+        const l = way(x, y);
+        if (l === undefined || (last !== undefined && Math.abs(l - last) > STEP)) return false;
+        last = l;
+      }
+      return true;
+    };
+    const layer = NET_LEVELS.find(along);
+    if (!layer) return false;
+    // A way off the ground is entered by its mouth (T740): the first point within reach of the lift of a mast, the kerb of the widest section.
+    if (Math.hypot(path[0][0] + 0.5 - pose.x, path[0][1] + 0.5 - pose.y) > NET_LUA.off + 0.75 + (layer === 'ground' ? 0 : NET_LUA.lift)) return false;
+    this.rides.set(who, { path, k: 0, at: { x: pose.x, y: pose.y }, layer });
     return true;
   }
 
   /** A ride ends (T732): the body stays where it is. False if it was not riding. */
   private endRide(id: Id, arrived = false): boolean {
-    if (!this.rides.delete(id)) return false;
+    const r = this.rides.get(id);
+    if (!r || !this.rides.delete(id)) return false;
+    // Off the ground (T740): who leaves the way is set down on the ground beside it, where a body stands (rule 10: who rides always gets off).
+    if (r.layer !== 'ground') this.setDown(id);
     this.bus.emit(arrived ? 'net:arrived' : 'net:left', { id });
     return true;
+  }
+
+  /**
+   * A body carried off the ground is set down (T740): on the ground of the nearest tile, ring by ring up to three tiles, where a body of its
+   * kind stands (`carriedFits`); where none, on the ground under it.
+   */
+  private setDown(id: Id): void {
+    const pose = this.carrierPose(id);
+    if (!pose) return;
+    const group = new Set([id]);
+    const cx = Math.floor(pose.x), cy = Math.floor(pose.y);
+    for (let d = 0; d <= 3; d++)
+      for (let y = cy - d; y <= cy + d; y++)
+        for (let x = cx - d; x <= cx + d; x++) {
+          if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== d) continue;
+          const px = d ? x + 0.5 : pose.x, py = d ? y + 0.5 : pose.y;
+          const at = { x: px, y: py, z: this.groundAt(px, py), heading: pose.heading };
+          if (this.withoutSolids(group, () => this.carriedFits(id, at, group))) return this.moveCarried(id, at);
+        }
+    this.moveCarried(id, { ...pose, z: this.groundAt(pose.x, pose.y) });
   }
 
   /**
@@ -17793,8 +17854,10 @@ export class Kernel {
    */
   private rideTick(dt: number): void {
     if (!this.rides.size || this.mirror || !(dt > 0)) return;
-    const way = this.netWayAt();
     for (const [id, r] of [...this.rides]) {
+      const way = this.netWayAt(undefined, r.layer);
+      // Off the ground (T740) the body is in the net: lifted to its level, carried where nothing on the ground stops it.
+      const off = r.layer !== 'ground';
       const pose = this.carrierPose(id);
       if (!pose || Math.hypot(pose.x - r.at.x, pose.y - r.at.y) > NET_LUA.off || this.ecs.has(id, 'carrier')) {
         this.endRide(id);
@@ -17818,8 +17881,8 @@ export class Kernel {
         }
         const s = d <= left ? 1 : left / d;
         const nx = here.x + (gx - here.x) * s, ny = here.y + (gy - here.y) * s;
-        const to = { x: nx, y: ny, z: this.groundAt(nx, ny), heading: d > 1e-6 ? Math.atan2(gx - here.x, gy - here.y) : here.heading };
-        if (!this.carriedWay(id, here, to, new Set([id]))) {
+        const to = { x: nx, y: ny, z: off ? way(tx, ty)! * LEVEL : this.groundAt(nx, ny), heading: d > 1e-6 ? Math.atan2(gx - here.x, gy - here.y) : here.heading };
+        if (!off && !this.carriedWay(id, here, to, new Set([id]))) {
           stop = true;
           break;
         }

@@ -16,6 +16,7 @@
 
 import { hash32, hashStr } from './rng';
 import { FRONT_REACH, type BankSpot, type SeatGround } from './netseat';
+import { NO_WORK } from './seatworks';
 import { NET_LIMITS, STRIPS, type SpotPlace, type SpotRule, type StripKind } from './worldnet';
 
 /** How wide the way a spot leaves free on a sidewalk is, in tiles: a body and a half of a person of the world (`PERSON_R` 0.35 of forms.ts). */
@@ -86,11 +87,13 @@ export interface SpotsInput {
   cx: number;
   cy: number;
   seed: number;
-  ground: Pick<SeatGround, 'held' | 'closed' | 'strips' | 'nodes' | 'net' | 'nets' | 'bridges'>;
+  ground: Pick<SeatGround, 'held' | 'closed' | 'strips' | 'nodes' | 'net' | 'nets' | 'bridges' | 'works' | 'aerial'>;
   /** The rules of the spots of a net (its kind's, or `DEFAULT_SPOTS` where it says none or is not known any more). */
   rules: (net: string) => readonly SpotRule[];
   /** The tiles nothing stands before: the doors of its lots, its gates, its fords, the mouths of its lanes on the seat, the driveways. */
   doors: Iterable<number>;
+  /** Whether a tile off the seats is open ground a thing may stand on (T740: the foot of a mast on the land of the place); none: never. */
+  open?: (i: number) => boolean;
 }
 
 /** The strips over which a thing leans from a sidewalk: what is not walked along by who goes on foot. */
@@ -213,6 +216,50 @@ export function seatSpots(input: SpotsInput): SeatSpot[] {
         if ((((along + off + far * (every >> 1)) % every) + every) % every !== 0) continue;
       }
       out.push({ tile: i, net, name: rule.name, place, dx, dy, sides });
+      break;
+    }
+  }
+  return [...out, ...poleSpots(input, clear, bridges)];
+}
+
+/**
+ * The spots at the foot of the masts of the nets over the ground (T740, `pole`): the mouth of a tube, the box of a line. Beside a mast along
+ * the border it stands by (the tile before it, then the one after), on the kerb where a seat on the ground holds it (a strip one furnishes,
+ * never before a door) or on open ground of the place (`open`), leaning on the mast. Of the masts of a net, the first of every `every` tiles
+ * of the world (the rule's, `SPOT_EVERY` where it says none), from an offset of the seed: the same on the two sides of the border.
+ */
+function poleSpots(input: SpotsInput, clear: ReadonlySet<number>, bridges: ReadonlySet<number>): SeatSpot[] {
+  const { size: S, cx, cy, seed, ground } = input;
+  const w = ground.works, aerial = ground.aerial;
+  if (!w?.masts || !aerial) return [];
+  const out: SeatSpot[] = [];
+  const taken = new Set<number>();
+  const free = (c: number, r: number): boolean => {
+    if (c < 0 || r < 0 || c >= S || r >= S) return false;
+    const i = r * S + c;
+    if (taken.has(i) || clear.has(i) || bridges.has(i) || ground.closed.has(i)) return false;
+    if (ground.held.has(i)) return !!ground.strips[i] && !ground.nodes[i] && STRIPS[ground.strips[i] - 1] !== undefined && ['sidewalk', 'platform', 'verge'].includes(STRIPS[ground.strips[i] - 1]);
+    return !!input.open?.(i);
+  };
+  for (let i = 0; i < S * S; i++) {
+    if (w.mast[i] === NO_WORK || !aerial.net[i]) continue;
+    const net = ground.nets[aerial.net[i] - 1];
+    if (net === undefined) continue;
+    const rule = input.rules(net).find((r) => r.spot === 'pole');
+    if (!rule) continue;
+    const c = i % S, r = Math.floor(i / S);
+    // The border it stands by: the nearest; along it the coordinate of the world.
+    const ew = Math.min(c, S - 1 - c) <= Math.min(r, S - 1 - r);
+    const along = ew ? cy * S + r : cx * S + c;
+    const every = Math.max(1, rule.every ?? SPOT_EVERY), step = Math.max(1, aerial.every[net] ?? 1);
+    const off = hash32(seed | 0, hashStr(net), hashStr(rule.name), SPOT_SALTS.rhythm) % every;
+    if (Math.floor((along + off) / every) === Math.floor((along - step + off) / every)) continue;
+    for (const d of [-1, 1]) {
+      const [tc, tr] = ew ? [c, r + d] : [c + d, r];
+      if (!free(tc, tr)) continue;
+      const tile = tr * S + tc;
+      taken.add(tile);
+      out.push({ tile, net, name: rule.name, place: 'pole', dx: ew ? 0 : -d, dy: ew ? -d : 0, sides: [] });
       break;
     }
   }

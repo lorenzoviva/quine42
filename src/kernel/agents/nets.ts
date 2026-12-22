@@ -37,6 +37,8 @@ const NET_ITEM: Schema = {
     density: { type: 'STRING', enum: ['every', 'sparse'], description: 'only for grid: the densest it lays' },
     bridge: { type: 'INTEGER', description: 'the longest bridge it builds, in tiles (0 never)' },
     spots: { type: 'ARRAY', description: 'only for bank: the spots its things stand on (mill where the river falls, wash on slow water, jetty where it is wide)', items: { type: 'STRING', enum: [...BANK_SPOTS] } },
+    offset: { type: 'INTEGER', description: 'only off the ground: levels from the ground (above 4-24: a line on its pylons 16, a tube 12; under -8 to -2)' },
+    supports: { type: 'INTEGER', description: 'only above: a mast every so many tiles (2-18)' },
     note: { type: 'STRING', description: 'what it is in the world, in a line, in its language' },
   },
   required: ['key', 'name', 'rank', 'route', 'section', 'slope'],
@@ -59,6 +61,8 @@ bridges. You say what the world has, as its people know it, within the premises 
 - section: the strips from one lot to the other, by name: ${Object.entries(SECTIONS).map(([k, v]) => `\`${k}\` (${v.map((s) => `${s.strip} ${s.width}`).join(' · ')})`).join(', ')}.
 - rank: who takes a border first, 0 before 9; two kinds never the same border on the same level.
 - slope: levels a tile (a level a quarter of a tile): a road 0.5, a railway 0.125. A rail turns on curves of radius 6 at least.
+- level: \`ground\` the most; \`above\` what runs on masts over the ground (a power line, the pipes of a works, a tube that carries people),
+  section \`tube\`, with its \`offset\` and \`supports\`: people walk under it; \`under\` what runs under the streets.
 - Never what the world's age does not have; never a name that tells of the game.`;
 
 export interface NetsRequest {

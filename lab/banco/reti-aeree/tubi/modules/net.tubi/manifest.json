@@ -1,0 +1,17 @@
+{
+  "id": "net.tubi",
+  "name": "i tubi pneumatici",
+  "kind": "data",
+  "version": "0.1.0",
+  "description": "I tubi pneumatici che portano le persone fra le vie della città: sospesi a tre caselle da terra sui loro sostegni, con una bocca ogni tanto ai piedi di un sostegno.",
+  "net": {
+    "rank": 6,
+    "level": "above",
+    "route": "grid",
+    "section": "tube",
+    "slope": 1,
+    "offset": 12,
+    "supports": { "every": 6 },
+    "spots": [{ "spot": "pole", "name": "tubi.bocca", "every": 12 }]
+  }
+}

@@ -28,6 +28,7 @@
 
 import { hash32, hashStr } from './rng';
 import { STEP } from './network';
+import { AERIAL_CLEAR } from './seatworks';
 import { WARD_SPACING, wardPoint } from './distributions';
 import { sheetProgramErrors } from './sheet';
 import { DISTRICT_PLACES, districtOf, districtSheet, runDistrict, type MeshCell } from './districtsheet';
@@ -1046,6 +1047,8 @@ export class WorldNets implements NetsView {
         const t = pa + i;
         lower[i] = upper[i] = h[i] = (surface && kind[t] === TILE_WATER ? g[t] + wet : g[t]) + T.offset;
         if (surface && kind[t] === TILE_WATER) hard[i] = g[t];
+        // A net over the ground (T740): never lower than a body under it, its slab and a little air (`AERIAL_CLEAR`).
+        if (T.level === 'above') hard[i] = g[t] + AERIAL_CLEAR;
         // A boat's water: the deck two tiles over it (T734).
         if (high && sail[t]) hard[i] = g[t] + HIGH_CLEAR;
         // The held land (T734): never on it; under it (a tunnel), or over it (a viaduct; a high bridge over its water).
@@ -1070,6 +1073,8 @@ export class WorldNets implements NetsView {
     let cost = 0;
     for (let i = 0; i < N; i++) {
       if (!surface) {
+        // A span the pins hold lower than a body under it is not built (T740, rule 10: what looks walked under is).
+        if (T.level === 'above' && levels[i] < g[i] + AERIAL_CLEAR) return { cost: 0, why: 'slope' };
         works[i] = T.level === 'above' ? W_AERIAL : W_BURIED;
         continue;
       }

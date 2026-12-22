@@ -8,16 +8,17 @@
 // step: rule 10), the points a ride is given (`readPoints`), why an ask does not come in (`askErrors`). The kernel gives the accessors.
 
 import { STEP } from './network';
-import { NET_LEVELS, STRIPS, STRIP_TRAITS, WORKS, type GroundWork, type NetLevel, type NetType, type StripKind } from './worldnet';
+import { NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, WORKS, type GroundWork, type NetLevel, type NetType, type StripKind } from './worldnet';
 import type { PlaceSeat } from './netseat';
 
 /**
  * The ceilings of the primitives (rule 7): how far `net_near` and `net_spots` look (tiles), how many tiles `net_route` visits and how long a
  * way it gives, how far apart the two nodes of an ask are (places), how many asks a world keeps, how many points a ride follows, how fast a
  * body is carried along a net (tiles a second), how far from the way a rider may be before the ride lets them go (tiles), how many bodies
- * ride at once, how many asks a module makes in an hour of the world.
+ * ride at once, how many asks a module makes in an hour of the world; how far from a way off the ground its first point may be (T740: the
+ * lift of its mouth, the kerb of the widest section).
  */
-export const NET_LUA = { near: 24, visits: 8192, route: 512, spots: 24, reach: 16, asks: 64, points: 512, speed: 6, off: 1.5, riders: 32, hourly: 4 } as const;
+export const NET_LUA = { near: 24, visits: 8192, route: 512, spots: 24, reach: 16, asks: 64, points: 512, speed: 6, off: 1.5, riders: 32, hourly: 4, lift: NET_LIMITS.half } as const;
 
 /** A tile of a net as Lua reads it (`world.net_at`). */
 export interface NetTile {

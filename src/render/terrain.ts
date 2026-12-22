@@ -221,6 +221,8 @@ function kernelWorks(k: Kernel): WorksReads {
     top: (x, z) => k.worksAt(x, z)?.top,
     seat: (x, z) => !!k.worksAt(x, z)?.seat,
     fence: (x, z) => !!k.worksAt(x, z)?.fence,
+    span: (x, z) => k.worksAt(x, z)?.span,
+    mast: (x, z) => k.worksAt(x, z)?.mast,
   };
 }
 
@@ -365,6 +367,9 @@ export function chunkInput(k: Kernel, ch: Chunk): ChunkInput {
         if (at.seat) works.seat[i] = 1;
         if (at.top) works.top[i] = at.top;
         if (at.fence) (works.fence ??= new Uint8Array(w * w))[i] = 1;
+        // The spans and the masts of a net over the ground (T740).
+        if (at.span !== undefined) (works.span ??= new Int16Array(w * w).fill(NO_LEVEL))[i] = at.span;
+        if (at.mast !== undefined) (works.mast ??= new Int16Array(w * w).fill(NO_LEVEL))[i] = at.mast;
       }
   }
   return {

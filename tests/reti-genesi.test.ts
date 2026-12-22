@@ -60,7 +60,7 @@ describe('le premesse delle reti per ambientazione (T732)', () => {
     expect(aurora.strips).not.toContain('track');
     expect(aurora.routes).not.toContain('line');
     expect(aurora.levels).toEqual(['ground']);
-    expect(netPremisesOf(bundledFiles, 'neapolis').seed.map((n) => n.id)).toEqual(['net.rail', 'net.road', 'net.street', 'net.riverside']);
+    expect(netPremisesOf(bundledFiles, 'neapolis').seed.map((n) => n.id)).toEqual(['net.rail', 'net.road', 'net.street', 'net.riverside', 'net.power']);
     // A world of its own: the kernel's premises, no kind of the seed.
     expect(netPremisesOf(bundledFiles, 'astra')).toMatchObject({ own: false, seed: [] });
     expect(netPremisesOf(bundledFiles, undefined).types).toBe(DEFAULT_NET_PREMISES.types);
