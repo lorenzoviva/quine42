@@ -27,6 +27,7 @@ import { ENTITY_PARTS, shownRune, type OnDeck, type ClientMsg, type FileChanges,
 import { WIND_VIEW } from '../kernel/wind';
 import { readUncovered, uncoveredKey } from '../kernel/cover';
 import { worksView } from '../kernel/seatworks';
+import { siteView } from '../kernel/netsite';
 
 export interface SessionOptions {
   /** Updates per second to every client. */
@@ -1284,6 +1285,11 @@ export class SessionServer {
           // The works of its seats (T734): the decks, the bores, the pillars, as the server's plan lays them.
           const works = worksView(ch.works);
           return works ? { works } : {};
+        })(),
+        ...(() => {
+          // The fences of its works sites (T733): where one stands while the works last.
+          const site = siteView(ch.site);
+          return site ? { site } : {};
         })(),
         ...(newRelief ? { relief: [...relief!] } : {}),
         ...(newBed ? { bed: [...bed!] } : {}),

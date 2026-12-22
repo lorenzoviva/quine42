@@ -214,6 +214,12 @@ export interface ChunkPlan {
    * kernel when the precinct is composed, all its places together; the place is laid again from it.
    */
   precinct?: import('../precinct').PlanPrecinct;
+  /**
+   * The revision of the works sites of the nets (T733, ADR-0403; `netsite.ts`): on a place seen before its world had nets, the seats a works
+   * site lays on its sides and the nodes at its corners (texts, as `nets` has them), and of each site its stage. The place is not composed
+   * again: only the free tiles of the strip change, stage by stage. Written only by the kernel, all the places of a span together.
+   */
+  works?: import('../netsite').PlanWorks;
 }
 
 /**

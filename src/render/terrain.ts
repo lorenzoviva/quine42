@@ -204,7 +204,7 @@ function holesAround(k: Kernel, ch: Chunk): Map<string, TileHole> {
 function worksNear(k: Kernel, ch: Chunk): boolean {
   for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const o = k.chunks.get(`${ch.cx + dx},${ch.cy + dy}`);
-    if (o?.works || o?.pins) return true;
+    if (o?.works || o?.pins || o?.site) return true;
   }
   return false;
 }
@@ -217,6 +217,7 @@ function kernelWorks(k: Kernel): WorksReads {
     pillar: (x, z) => !!k.worksAt(x, z)?.pillar,
     top: (x, z) => k.worksAt(x, z)?.top,
     seat: (x, z) => !!k.worksAt(x, z)?.seat,
+    fence: (x, z) => !!k.worksAt(x, z)?.fence,
   };
 }
 
@@ -360,6 +361,7 @@ export function chunkInput(k: Kernel, ch: Chunk): ChunkInput {
         if (at.pillar) works.pillar[i] = 1;
         if (at.seat) works.seat[i] = 1;
         if (at.top) works.top[i] = at.top;
+        if (at.fence) (works.fence ??= new Uint8Array(w * w))[i] = 1;
       }
   }
   return {

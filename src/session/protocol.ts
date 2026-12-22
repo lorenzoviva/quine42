@@ -88,6 +88,11 @@ export interface ChunkView {
    * of the tunnels, the pillars, tile by tile, where the server's plan lays them; the client's body stands on them as the server's does.
    */
   works?: WorksView;
+  /**
+   * The fences of the works sites of the nets on it (T733, ADR-0403, `siteView` of netsite.ts): the tiles where one stands while the
+   * works last, a wall on the ground for the client's body as for the server's. Its tiles come with the others.
+   */
+  site?: number[];
   /** Base relief levels of a place in a true-relief world (T475, ADR-0256): S×S whole levels, sent when the client has not had them yet. */
   relief?: number[];
   /** Seabed levels of a place in a true-relief world (T480, ADR-0259): S×S whole levels, sent when the client has not had them yet. */

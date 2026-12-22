@@ -14,7 +14,7 @@
 import { placeStrands, placeWater, type HydroSheet } from './hydro';
 import { STEP } from './network';
 import { hash32 } from './rng';
-import { BANK_SPOTS, BASIN_HALF, BASIN_WATER, QUAY_RISE, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, WORKS, sideBorder, workApart, workBore, workDeck, type BankSpotPlace, type Strip, type Border, type BorderCrossing, type BorderSeat, type NetCurve, type NetLevel, type NetNode, type NetSide, type NetsView, type NodeArm, type StripKind } from './worldnet';
+import { BANK_SPOTS, BASIN_HALF, BASIN_WATER, QUAY_RISE, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, WORKS, sideBorder, workApart, workBore, workDeck, workLaid, type BankSpotPlace, type Strip, type Border, type BorderCrossing, type BorderSeat, type NetCurve, type NetLevel, type NetNode, type NetSide, type NetsView, type NodeArm, type StripKind } from './worldnet';
 import { BORE_CLEAR, DECK_THICK, NO_WORK, PILLAR_EVERY, emptyWorks, type PlaceWorks } from './seatworks';
 import { borderText, nodeText } from './netsign';
 import { crossingOf, isVoid } from './nature';
@@ -525,8 +525,9 @@ export function seatGround(seat: PlaceSeat, draft: string, palette: Readonly<Rec
         continue;
       }
     }
-    // A net along the rivers has no level of its own: its tiles lie on the ground as it is (T707).
-    if (layer.level[i] !== NO_SEAT) out.pins[i] = layer.level[i];
+    // A net along the rivers has no level of its own: its tiles lie on the ground as it is (T707). Nor has a seat laid on the land already
+    // seen (T733, `laid`): no earth is moved there, so nothing built beside it moves; but over a water, where it is its low bridge.
+    if (layer.level[i] !== NO_SEAT && !(workLaid(layer.work[i]) && here?.layer !== 'liquid')) out.pins[i] = layer.level[i];
     out.strips[i] = layer.strip[i];
     out.nodes[i] = layer.node[i];
     out.net[i] = layer.net[i];

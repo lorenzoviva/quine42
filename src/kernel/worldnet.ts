@@ -130,9 +130,15 @@ export type SpotPlace = (typeof SPOT_PLACES)[number];
  * What the profile of a seat asks of the ground on a tile. `high` (T734, C12): a high bridge, the deck over a water a boat sails, the water
  * left under it (a low `bridge` lays its deck on the water and a boat stops there).
  */
-export const WORKS = ['level', 'embankment', 'cutting', 'bridge', 'viaduct', 'tunnel', 'aerial', 'buried', 'high'] as const;
+export const WORKS = ['level', 'embankment', 'cutting', 'bridge', 'viaduct', 'tunnel', 'aerial', 'buried', 'high', 'laid'] as const;
 export type GroundWork = (typeof WORKS)[number];
-const W_LEVEL = 0, W_BANK = 1, W_CUT = 2, W_BRIDGE = 3, W_VIADUCT = 4, W_TUNNEL = 5, W_AERIAL = 6, W_BURIED = 7, W_HIGH = 8;
+const W_LEVEL = 0, W_BANK = 1, W_CUT = 2, W_BRIDGE = 3, W_VIADUCT = 4, W_TUNNEL = 5, W_AERIAL = 6, W_BURIED = 7, W_HIGH = 8, W_LAID = 9;
+
+/**
+ * Whether a seat lies on the ground as it is on a tile (`laid`; T733, C11 of docs/design/catena-delle-scale.md § 7): on a border of the land
+ * already seen no earth is moved and no level is the seat's own, so nothing built beside it moves. Its tiles are not pinned (`seatGround`).
+ */
+export const workLaid = (w: number): boolean => w === W_LAID;
 
 /** Whether a work leaves the ground under it as it is (T734): a viaduct and a high bridge pass over it, a tunnel under it. Two seats one of which is such a work do not meet. */
 export const workApart = (w: number): boolean => w === W_VIADUCT || w === W_TUNNEL || w === W_HIGH;
@@ -531,6 +537,39 @@ export interface NetSource {
   district?(cx: number, cy: number): NetDensity | undefined;
   /** A border the world already holds (the seen land, the lot of a block): no seat is laid on it. */
   held?(b: Border): boolean;
+  /**
+   * The room a border of the land already seen leaves a seat (T733, C11; the ladder of docs/design/catena-delle-scale.md § 7.2): the free
+   * tiles across it on its tighter side, the fewest over its tiles, up to `NET_LIMITS.half`. A seat lies there only if its half fits (whole,
+   * or narrowed), on the ground as it is (`laid`). Undefined where neither of its places was seen: the seat is written before the place.
+   */
+  room?(b: Border): number | undefined;
+  /**
+   * The free square each of the four places around a corner leaves at it (north-west, north-east, south-west, south-east), in tiles a side
+   * (T733): the square of a node, the corner a curve cuts. Undefined where none of them was seen.
+   */
+  corner?(x: number, y: number): readonly [number, number, number, number] | undefined;
+}
+
+/** The places a span of the land already seen may go round by, beyond the rectangle of its two nodes each way (T733; the study's § 7.1: a turn within three places). */
+export const DETOUR_PLACES = 3;
+
+/**
+ * The narrow section of a kind of net (T733, the second way of the ladder): the one it says (`NetSpec.narrow`); else, for a way of roadway,
+ * sidewalks, verges and parking alone, its strips halved without the verges and the parking (a street 2 · 4 · 2 the lane 1 · 2 · 1, a highroad
+ * 1 · 4 · 1 the cartway 2), an even number of tiles; none for what cannot be narrower (rails, water, a conduit, a section of two tiles).
+ */
+export function narrowOf(t: Pick<NetType, 'section' | 'narrow'>): readonly Strip[] | undefined {
+  const full = sectionWidth(t.section);
+  if (t.narrow) return sectionWidth(t.narrow) < full ? t.narrow : undefined;
+  if (full <= 2 || t.section.some((s) => !['roadway', 'sidewalk', 'verge', 'parking'].includes(s.strip))) return undefined;
+  const out: Strip[] = t.section.filter((s) => s.strip === 'roadway' || s.strip === 'sidewalk').map((s) => ({ ...s, width: Math.max(1, s.width >> 1) }));
+  if (!out.length) return undefined;
+  // An even width: the widest strip gives a tile (or takes one, where it is the only one).
+  if (sectionWidth(out) % 2) {
+    const widest = out.reduce((b, s) => (s.width > b.width ? s : b), out[0]);
+    widest.width += widest.width > 1 ? -1 : 1;
+  }
+  return sectionWidth(out) < full && symmetric(out) ? out : undefined;
 }
 
 /** Where a course of the field crosses a border (the water fronts of the hydrography, `hydro.ts`): tiles along it from its first, its level. */
@@ -589,6 +628,8 @@ export interface BorderSeat {
   pinned: readonly [boolean, boolean];
   /** Beside the node of a ward along a line: the section is the station's. */
   station?: true;
+  /** On the land already seen, where the whole section found no room (T733): the section is the narrow one of its kind (`narrowOf`). */
+  narrowed?: true;
 }
 
 /** A span: from the node of a ward to the next, along the borders; whole or absent. */
@@ -608,6 +649,9 @@ export interface NetSpan {
   corners?: Corner[];
   turns?: number[];
   cost?: number;
+  /** On the land already seen (T733, the ladder): laid with the narrow section of its kind all along, and by a way round beyond the rectangle of its two nodes. */
+  narrowed?: true;
+  detour?: true;
 }
 
 /** A curve of a net with a radius: the arc that joins two borders of a node, cutting the corner of the place inside the turn. */
@@ -697,6 +741,8 @@ interface Laid {
   /** The net before it whose seat it shares. */
   adopted?: string;
   line: string;
+  /** Laid with the narrow section of its kind (T733): the land already seen left no room for the whole one. */
+  narrow?: true;
 }
 
 /** A route as it was evaluated. */
@@ -712,6 +758,9 @@ interface Evaluated {
   pins: Set<string>;
   agreed: Set<string>;
   cost: number;
+  /** How it was laid on the land already seen (T733): narrowed all along, by a way round. */
+  narrow?: true;
+  detour?: true;
 }
 type Evaluation = Evaluated | { ok: false; why: NetWhy; corners: Corner[]; turns: number[] };
 
@@ -759,6 +808,11 @@ export class WorldNets implements NetsView {
    * only its pillars on the ground), never on it. Off, as the world of today lays it: who lays a net on the land already seen (C11) asks it.
    */
   private over: boolean;
+  /**
+   * How far beyond the rectangle of its two nodes a span of the land already seen may go round, in places (T733, the third way of the
+   * ladder): `DETOUR_PLACES` where the world asks it (`detour`) and its source knows the room of its seen land, else none.
+   */
+  private reach: number;
   /** Spans and borders evaluated so far: what a measure asks. */
   readonly counted = { candidates: 0, stretches: 0, sheets: 0 };
 
@@ -767,12 +821,13 @@ export class WorldNets implements NetsView {
    * fronts of the hydrography): a seat crosses a water there on a bridge, whatever the source says of those tiles; `over`, the fourth
    * way of the ladder over and under the held borders (T734).
    */
-  constructor(o: { seed: number; types: readonly NetType[]; source: NetSource; crossings?: (b: Border) => readonly BorderCrossing[]; over?: boolean }) {
+  constructor(o: { seed: number; types: readonly NetType[]; source: NetSource; crossings?: (b: Border) => readonly BorderCrossing[]; over?: boolean; detour?: boolean }) {
     this.seed = o.seed | 0;
     this.source = o.source;
     this.S = o.source.place;
     this.crossings = o.crossings;
     this.over = o.over === true;
+    this.reach = o.detour === true && !!o.source.room ? DETOUR_PLACES : 0;
     this.types = [...o.types].sort(netOrder).slice(0, NET_LIMITS.types);
     this.types.forEach((type, index) => {
       if (type.support !== 'border') return;
@@ -783,6 +838,33 @@ export class WorldNets implements NetsView {
 
   private state(net: string): TypeState | undefined {
     return this.states.find((s) => s.type.id === net);
+  }
+
+  // --- The land already seen (T733, C11: the ladder of docs/design/catena-delle-scale.md § 7.2) ---------------------------------------
+
+  /** Whether a border is of the land already seen: its source knows the room it leaves. */
+  private seen(b: Border): boolean {
+    return this.source.room?.(b) !== undefined;
+  }
+
+  /** Whether a seat of `half` tiles a side finds its room on a border: always on the land nobody saw. */
+  private fits(b: Border, half: number): boolean {
+    const r = this.source.room?.(b);
+    return r === undefined || r >= half;
+  }
+
+  /** Whether the four places around a corner leave the square of a node (`half` tiles a side each), and the place a curve cuts (`q`) its radius. */
+  private cornerFits(x: number, y: number, half: number, q?: number, radius = 0): boolean {
+    const c = this.source.corner?.(x, y);
+    if (!c) return true;
+    return Math.min(c[0], c[1], c[2], c[3]) >= half && (q === undefined || c[q] >= radius);
+  }
+
+  /** A border of the land already seen as a seat lies on it: on the ground as it is (`laid`), at no level of its own. */
+  private laidAsIs(b: Border, line: string, narrow: boolean): Laid | 'void' {
+    const g = this.ground(b);
+    if (g.kind.includes(TILE_NONE)) return 'void';
+    return { levels: g.level, works: new Uint8Array(this.S).fill(W_LAID), pinned: [true, true], line, ...(narrow ? { narrow: true as const } : {}) };
   }
 
   // --- The ground --------------------------------------------------------------------------------------------------------------
@@ -1046,8 +1128,9 @@ export class WorldNets implements NetsView {
     } else {
       // The spans that may pass on it: those of the cells of its two corners and of the ones before them.
       const ci = Math.floor(b.x / WARD_SPACING), cj = Math.floor(b.y / WARD_SPACING);
-      search: for (let j = cj - 1; j <= cj; j++)
-        for (let i = ci - 1; i <= ci; i++)
+      const [back, fore] = this.cellsAround();
+      search: for (let j = cj - back; j <= cj + fore; j++)
+        for (let i = ci - back; i <= ci + fore; i++)
           for (const d of [0, 1] as const) {
             if (!this.wantsSpan(st, i, j, d) || !this.between(i, j, d, b.x, b.y, b.axis === 0 ? b.x + 1 : b.x, b.axis === 0 ? b.y : b.y + 1)) continue;
             const f = this.finalOf(st, i, j, d);
@@ -1136,7 +1219,8 @@ export class WorldNets implements NetsView {
    * ground, and whoever of the kind passes there takes the same level, `crossPin`).
    */
   private shares(st: TypeState, taken: { by: TypeState; laid: Laid; shared: boolean }): boolean {
-    return st.type.shared.has(taken.by.type.id) && !taken.shared && !taken.laid.works.some(workApart) && this.within(taken.laid.levels, st.type.slope);
+    // On the land already seen a seat is not shared (T733): the section written for the two may be wider than the room it found.
+    return st.type.shared.has(taken.by.type.id) && !taken.shared && !taken.laid.narrow && !taken.laid.works.some((w) => workApart(w) || workLaid(w)) && this.within(taken.laid.levels, st.type.slope);
   }
 
   /** The pin of a corner on the ground: the ground's level there (a level over a water), as far off it as the kind lies. */
@@ -1158,7 +1242,14 @@ export class WorldNets implements NetsView {
    */
   private between(i: number, j: number, d: 0 | 1, x0: number, y0: number, x1: number, y1: number): boolean {
     const a = this.masterNode(i, j), b = this.masterNode(i + (d === 0 ? 1 : 0), j + (d === 1 ? 1 : 0));
-    return !!a && !!b && x1 >= Math.min(a[0], b[0]) && x0 <= Math.max(a[0], b[0]) && y1 >= Math.min(a[1], b[1]) && y0 <= Math.max(a[1], b[1]);
+    // Where a span may go round on the land already seen (T733), as far beyond its rectangle as it may go.
+    const R = this.reach;
+    return !!a && !!b && x1 >= Math.min(a[0], b[0]) - R && x0 <= Math.max(a[0], b[0]) + R && y1 >= Math.min(a[1], b[1]) - R && y0 <= Math.max(a[1], b[1]) + R;
+  }
+
+  /** The cells of the wards' lattice before and after a corner's own whose spans may pass by it: one before, and with the ways round (T733) one more each way. */
+  private cellsAround(): readonly [number, number] {
+    return this.reach ? [2, 1] : [1, 0];
   }
 
   /** Whether a kind has a span from the ward (i, j) to the one east (d 0) or south (d 1) of it. */
@@ -1185,7 +1276,7 @@ export class WorldNets implements NetsView {
    * The routes a span may take between its two nodes, each by its vertices (its ends and its turns): along a row of borders, across on a
    * column, along a row again, for every column between the two; and the same the other way round. Never wider than the two nodes.
    */
-  private routesBetween(a: Corner, b: Corner): Corner[][] {
+  private routesBetween(a: Corner, b: Corner, margin = 0): Corner[][] {
     const out: Corner[][] = [];
     const seen = new Set<string>();
     const add = (pts: Corner[]) => {
@@ -1200,8 +1291,8 @@ export class WorldNets implements NetsView {
       if (!seen.has(key)) (seen.add(key), out.push(v));
     };
     const [ax, ay] = a, [bx, by] = b;
-    for (let m = Math.min(ax, bx); m <= Math.max(ax, bx); m++) add([a, [m, ay], [m, by], b]);
-    for (let n = Math.min(ay, by); n <= Math.max(ay, by); n++) add([a, [ax, n], [bx, n], b]);
+    for (let m = Math.min(ax, bx) - margin; m <= Math.max(ax, bx) + margin; m++) add([a, [m, ay], [m, by], b]);
+    for (let n = Math.min(ay, by) - margin; n <= Math.max(ay, by) + margin; n++) add([a, [ax, n], [bx, n], b]);
     return out;
   }
 
@@ -1226,13 +1317,17 @@ export class WorldNets implements NetsView {
    * of its own kind), the borders it shares with a kind before it, the profile of every stretch between two pins. Not built where a
    * stretch is not, where a border is another's or the world's, where a turn lies in the water.
    */
-  private evaluate(st: TypeState, vertices: readonly Corner[], line: string, d: 0 | 1, extra?: (x: number, y: number) => number | undefined): Evaluation {
+  private evaluate(st: TypeState, vertices: readonly Corner[], line: string, d: 0 | 1, extra?: (x: number, y: number) => number | undefined, narrow = false): Evaluation {
     const T = st.type;
     const whole = this.cornersOf(vertices);
     let { corners, turns } = whole;
     const surface = T.level === 'ground';
     const S = this.S;
     this.counted.candidates++;
+    // The section it lies with (T733): its own, or its narrow one all along where the land already seen leaves no room for the whole.
+    const lean = narrow ? narrowOf(T) : undefined;
+    if (narrow && !lean) return { ok: false, why: 'held', corners, turns };
+    const half = lean ? sectionWidth(lean) / 2 : T.half;
     // A canal (T741) reaches from its intake as far as the land lets it dig, each way: its route ends there, in a basin.
     let waterLevel: number | undefined, dropped = 0;
     if (surface && isWaterNet(T)) {
@@ -1250,14 +1345,37 @@ export class WorldNets implements NetsView {
     const vertex = new Set<number>([0, n, ...turns]);
     // The borders: each its own, or a kind's before it that it shares.
     const adopted: Array<{ by: TypeState; laid: Laid } | undefined> = [];
+    // Those of the land already seen (T733): a seat of the ground lies there only where its half finds room, on the ground as it is.
+    const seenAt: boolean[] = [];
     for (let k = 0; k < n; k++) {
       const b = borderBetween(corners[k], corners[k + 1]);
       // A border the world holds: never, but by the fourth way of the ladder (T734), over it or under it (the profile of its stretch).
       if (this.source.held?.(b) && !this.overHeld(T)) return fail('held');
+      const seen = surface && this.seen(b);
+      seenAt.push(seen);
+      // No canal is dug through the land already seen; a seat finds its room there, or the route is not this one.
+      if (seen && (isWaterNet(T) || !this.fits(b, half))) return fail('held');
       const taken = this.takenBy(st, b);
-      if (taken && !this.shares(st, taken)) return fail('taken');
+      if (taken && (seen || narrow || !this.shares(st, taken))) return fail('taken');
       adopted.push(taken);
     }
+    // A narrow section is for the land already seen alone: a route that touches none of it is laid whole or not at all.
+    if (narrow && !seenAt.includes(true)) return fail('held');
+    // The squares of its nodes and the corners its curves cut, where the places around were seen.
+    if (surface && this.source.corner)
+      for (let k = 0; k <= n; k++) {
+        const [x, y] = corners[k];
+        const turn = turns.includes(k);
+        let q: number | undefined;
+        if (turn && T.radius > 0) {
+          const sides = [corners[k - 1], corners[k + 1]].map(([px, py]) => (py === y ? (px < x ? 0 : 1) : py < y ? 2 : 3));
+          const h = sides.find((s) => s < 2)!, v = sides.find((s) => s >= 2)!;
+          q = (h === 0 ? 0 : 1) + (v === 2 ? 0 : 2);
+        }
+        // The ends of what turns on a radius may meet another of its spans at a right angle: their arc wants its radius too.
+        const need = T.radius > 0 && (k === 0 || k === n) ? Math.max(half, T.radius) : half;
+        if (!this.cornerFits(x, y, need, q, T.radius)) return fail('held');
+      }
     const forwardAt = (k: number) => corners[k + 1][0] > corners[k][0] || corners[k + 1][1] > corners[k][1];
     // A net of water (T707) lies at the surface of the first water it meets along its route, from its first node: its intake (`canalReach`).
     // It shares no seat: a border of a net before it is that net's.
@@ -1283,7 +1401,8 @@ export class WorldNets implements NetsView {
       if (cross) pins.push(cross);
       else if (after) pins.push({ level: after.laid.levels[forwardAt(k) ? 0 : S - 1], pad: Math.max(st.pad, after.by.pad) });
       else if (before) pins.push({ level: before.laid.levels[forwardAt(k - 1) ? S - 1 : 0], pad: Math.max(st.pad, before.by.pad) });
-      else pins.push(k === 0 || k === n ? this.groundPin(st, x, y) : met !== undefined ? { level: met, pad: st.pad } : undefined);
+      // Where the land already seen begins or ends along the route (T733) the seat is level at the ground's: a stretch is all seen, or all new.
+      else pins.push(k === 0 || k === n || (k > 0 && k < n && seenAt[k - 1] !== seenAt[k]) ? this.groundPin(st, x, y) : met !== undefined ? { level: met, pad: st.pad } : undefined);
     }
     // Those are the pins others agree on (the ends, where it meets a net before it or a span of its kind): at a level that is the corner's.
     const agreed = new Set<string>();
@@ -1292,6 +1411,11 @@ export class WorldNets implements NetsView {
     // leaves it from the pin before it and from the next one agreed.
     for (const k of turns) {
       if (pins[k]) continue;
+      // A turn inside the land already seen (T733) lies on the ground as it is, whatever the slope leaves it: nothing of a profile there.
+      if (seenAt[k - 1] && seenAt[k]) {
+        pins[k] = this.groundPin(st, corners[k][0], corners[k][1]);
+        continue;
+      }
       let p = k - 1, q = k + 1;
       while (!pins[p]) p--;
       while (!pins[q]) q++;
@@ -1316,6 +1440,17 @@ export class WorldNets implements NetsView {
         p = q;
         continue;
       }
+      // A stretch of the land already seen (T733): on the ground as it is, no earth moved, nothing of a profile.
+      if (seenAt[p]) {
+        for (let c = p; c < q; c++) {
+          const b = borderBetween(corners[c], corners[c + 1]);
+          const got = this.laidAsIs(b, line, !!lean);
+          if (got === 'void') return fail('void');
+          laid.set(borderKey(b), got);
+        }
+        p = q;
+        continue;
+      }
       // A stretch is of one line of the lattice, and runs the way its coordinate grows.
       const axis = first.axis;
       const lineAt = axis === 0 ? corners[p][1] : corners[p][0];
@@ -1328,7 +1463,7 @@ export class WorldNets implements NetsView {
       for (let c = lo; c < Math.max(c0, c1); c++) {
         const b: Border = axis === 0 ? { x: c, y: lineAt, axis: 0 } : { x: lineAt, y: c, axis: 1 };
         const at = (c - lo) * S;
-        laid.set(borderKey(b), { levels: got.levels.subarray(at, at + S), works: got.works.subarray(at, at + S), pinned: [c === lo, c + 1 === Math.max(c0, c1)], line });
+        laid.set(borderKey(b), { levels: got.levels.subarray(at, at + S), works: got.works.subarray(at, at + S), pinned: [c === lo, c + 1 === Math.max(c0, c1)], line, ...(lean ? { narrow: true as const } : {}) });
       }
       p = q;
     }
@@ -1341,7 +1476,7 @@ export class WorldNets implements NetsView {
       if (!along(corners[0], corners[1])) cost += NODE_TURN_COST;
       if (!along(corners[n - 1], corners[n])) cost += NODE_TURN_COST;
     }
-    return { ok: true, corners, turns, shapes, laid, pins: pinned, agreed, cost };
+    return { ok: true, corners, turns, shapes, laid, pins: pinned, agreed, cost, ...(lean ? { narrow: true as const } : {}) };
   }
 
   /**
@@ -1418,8 +1553,24 @@ export class WorldNets implements NetsView {
     if (!a || !b) out = { ok: false, why: 'node' };
     else {
       const line = this.lineOf(st, i, j, d);
-      const tries = this.routesBetween(a, b).map((v, k) => ({ e: this.evaluate(st, v, line, d), tie: hash32(this.seed, i, j, d * 31 + k, st.salt ^ NET_SALTS.route) }));
-      const built = tries.filter((t): t is { e: Evaluated; tie: number } => t.e.ok).sort((p, q) => p.e.cost - q.e.cost || p.tie - q.tie)[0];
+      const direct = this.routesBetween(a, b);
+      const tried = (routes: Corner[][], narrow: boolean, salt: number) => routes.map((v, k) => ({ e: this.evaluate(st, v, line, d, undefined, narrow), tie: hash32(this.seed, i, j, d * 31 + k + salt, st.salt ^ NET_SALTS.route) }));
+      const best = (list: Array<{ e: Evaluation; tie: number }>) => list.filter((t): t is { e: Evaluated; tie: number } => t.e.ok).sort((p, q) => p.e.cost - q.e.cost || p.tie - q.tie)[0];
+      const tries = tried(direct, false, 0);
+      let built = best(tries);
+      // The ladder of the land already seen (T733; docs/design/catena-delle-scale.md § 7.2), where the world's room stopped every route: the
+      // narrow section of the kind on the same routes, then a way round within a few places, whole and then narrow; else the line ends at the
+      // node before (its terminus). A span is whole or absent: what narrows or goes round does it from node to node.
+      if (!built && this.source.room && tries.some((t) => !t.e.ok && t.e.why === 'held')) {
+        const lean = !!narrowOf(st.type);
+        if (lean) built = best(tried(direct, true, 4096));
+        if (!built && this.reach) {
+          const known = new Set(direct.map((v) => v.map((c) => c.join(',')).join(';')));
+          const round = this.routesBetween(a, b, this.reach).filter((v) => !known.has(v.map((c) => c.join(',')).join(';')));
+          built = best(tried(round, false, 8192)) ?? (lean ? best(tried(round, true, 12288)) : undefined);
+          if (built) built = { e: { ...built.e, detour: true }, tie: built.tie };
+        }
+      }
       if (built) out = built.e;
       else {
         const whys = new Map<NetWhy, number>();
@@ -1470,8 +1621,9 @@ export class WorldNets implements NetsView {
         if (!own.agreed.has(ck)) meet.set(ck, { shape: own.shapes[k], first: [j, i, d], level: this.levelAt(own, k), pin: false });
       });
       const free = [...own.corners.filter(([x, y]) => meet.has(cornerKey(x, y)))];
-      for (let nj = j - 1; nj <= j + 1; nj++)
-        for (let ni = i - 1; ni <= i + 1; ni++)
+      const near = this.reach ? 2 : 1;
+      for (let nj = j - near; nj <= j + near; nj++)
+        for (let ni = i - near; ni <= i + near; ni++)
           for (const nd of [0, 1] as const) {
             // Only a span whose rectangle holds one of those corners may meet the route there: the others are not even traced.
             if ((ni === i && nj === j && nd === d) || !this.wantsSpan(st, ni, nj, nd) || !free.some(([x, y]) => this.between(ni, nj, nd, x, y, x, y))) continue;
@@ -1490,8 +1642,8 @@ export class WorldNets implements NetsView {
         const again = this.evaluate(st, vertices, this.lineOf(st, i, j, d), d, (x, y) => {
           const m = meet.get(cornerKey(x, y));
           return m?.pin ? m.level : undefined;
-        });
-        out = again.ok ? again : { ok: false, why: 'junction', corners: own.corners, turns: own.turns };
+        }, !!own.narrow);
+        out = again.ok ? { ...again, ...(own.detour ? { detour: true as const } : {}) } : { ok: false, why: 'junction', corners: own.corners, turns: own.turns };
       }
     }
     if (st.final.size >= 4096) st.final.clear();
@@ -1525,10 +1677,17 @@ export class WorldNets implements NetsView {
     const [c0, c1] = borderCorners(b);
     let out: Laid | NetWhy;
     const taken = this.takenBy(st, b);
+    const seen = T.level === 'ground' && this.seen(b);
     if (this.source.held?.(b) && !this.overHeld(T)) out = 'held';
-    else if (taken) out = this.shares(st, taken) ? { levels: taken.laid.levels, works: taken.laid.works, pinned: [true, true], adopted: taken.by.type.id, line } : 'taken';
+    else if (taken) out = !seen && this.shares(st, taken) ? { levels: taken.laid.levels, works: taken.laid.works, pinned: [true, true], adopted: taken.by.type.id, line } : 'taken';
     else if (this.cornerGround(c0[0], c0[1]).none || this.cornerGround(c1[0], c1[1]).none) out = 'void';
-    else {
+    else if (seen) {
+      // On the land already seen (T733): the whole section where it finds its room on the border and at its two corners, else the narrow
+      // one of the kind, on the ground as it is; else the border is the world's. A border is a span of its own: nothing goes round.
+      const lean = narrowOf(T);
+      const room = (half: number) => this.fits(b, half) && this.cornerFits(c0[0], c0[1], half) && this.cornerFits(c1[0], c1[1], half);
+      out = isWaterNet(T) || T.radius > 0 ? 'held' : room(T.half) ? this.laidAsIs(b, line, false) : lean && room(sectionWidth(lean) / 2) ? this.laidAsIs(b, line, true) : 'held';
+    } else {
       const pa = this.crossPin(st, c0[0], c0[1]) ?? this.groundPin(st, c0[0], c0[1]), pb = this.crossPin(st, c1[0], c1[1]) ?? this.groundPin(st, c1[0], c1[1]);
       const got = b.axis === 0 ? this.stretch(st, 0, b.y, b.x, b.x + 1, pa, pb) : this.stretch(st, 1, b.x, b.y, b.y + 1, pa, pb);
       out = got.levels && got.works ? { levels: got.levels, works: got.works, pinned: [true, true], line } : (got.why ?? 'slope');
@@ -1640,8 +1799,10 @@ export class WorldNets implements NetsView {
       }
       // Beside the node of a ward the section of a span is the station's, where the kind has one: the platforms.
       const station = !!T.station && (T.route === 'wards' || T.route === 'line') && borderCorners(b).some(([x, y]) => this.isMaster(x, y));
-      const section = station ? T.station! : T.section;
-      out.push({ net: T.id, level: T.level, line: laid.line, border: { x: b.x, y: b.y, axis: b.axis }, section, half: sectionWidth(section) / 2, levels: laid.levels, works: laid.works, pinned: [laid.pinned[0], laid.pinned[1]], ...(station ? { station: true as const } : {}) });
+      // Narrowed all along where the land already seen left no room for the whole section (T733): never a station there.
+      const lean = laid.narrow ? narrowOf(T) : undefined;
+      const section = lean ?? (station ? T.station! : T.section);
+      out.push({ net: T.id, level: T.level, line: laid.line, border: { x: b.x, y: b.y, axis: b.axis }, section, half: sectionWidth(section) / 2, levels: laid.levels, works: laid.works, pinned: [laid.pinned[0], laid.pinned[1]], ...(station && !lean ? { station: true as const } : {}), ...(lean ? { narrowed: true as const } : {}) });
     }
     return out;
   }
@@ -1664,7 +1825,29 @@ export class WorldNets implements NetsView {
       made: f.ok,
       ...(f.ok ? { cost: f.cost } : { why: f.why }),
       ...(f.corners ? { corners: f.corners, turns: f.turns ?? [] } : {}),
+      ...(f.ok && f.narrow ? { narrowed: true as const } : {}),
+      ...(f.ok && f.detour ? { detour: true as const } : {}),
     };
+  }
+
+  /**
+   * The span of a kind (`wards`, `line`) that lays a border (T733): what a works site of the land already seen is the site of, whole. Undefined
+   * where the border is not of a span (a grid's, a program's: there a border is a span of its own), or carries nothing of the kind.
+   */
+  spanOn(net: string, b: Border): NetSpan | undefined {
+    const st = this.state(net);
+    if (!st || (st.type.route !== 'wards' && st.type.route !== 'line')) return undefined;
+    const key = borderKey(b);
+    const ci = Math.floor(b.x / WARD_SPACING), cj = Math.floor(b.y / WARD_SPACING);
+    const [back, fore] = this.cellsAround();
+    for (let j = cj - back; j <= cj + fore; j++)
+      for (let i = ci - back; i <= ci + fore; i++)
+        for (const d of [0, 1] as const) {
+          if (!this.wantsSpan(st, i, j, d) || !this.between(i, j, d, b.x, b.y, b.axis === 0 ? b.x + 1 : b.x, b.axis === 0 ? b.y : b.y + 1)) continue;
+          const f = this.finalOf(st, i, j, d);
+          if (f.ok && f.laid.has(key)) return this.span(net, i, j, d);
+        }
+    return undefined;
   }
 
   /**
@@ -1768,8 +1951,9 @@ export class WorldNets implements NetsView {
       };
       if (T.route === 'wards' || T.route === 'line') {
         const ci = Math.floor(x / WARD_SPACING), cj = Math.floor(y / WARD_SPACING);
-        for (let j = cj - 1; j <= cj; j++)
-          for (let i = ci - 1; i <= ci; i++)
+        const [back, fore] = this.cellsAround();
+        for (let j = cj - back; j <= cj + fore; j++)
+          for (let i = ci - back; i <= ci + fore; i++)
             for (const d of [0, 1] as const) {
               if (!this.wantsSpan(st, i, j, d) || !this.between(i, j, d, x, y, x, y)) continue;
               const f = this.finalOf(st, i, j, d);
