@@ -60,9 +60,9 @@ bridges. You say what the world has, as its people know it, within the premises 
 - section: the strips from one lot to the other, by name: ${Object.entries(SECTIONS).map(([k, v]) => `\`${k}\` (${v.map((s) => `${s.strip} ${s.width}`).join(' · ')})`).join(', ')}.
 - rank: who takes a border first, 0 before 9; two kinds never the same border on the same level.
 - slope: levels a tile (a level a quarter of a tile): a road 0.5, a railway 0.125. A rail turns on curves of radius 6 at least.
-- level: `ground` if you say none. Under the ground, where the premises allow it: `under` the galleries right under the streets (the
-  sewers of a town: route `grid`, section `sewer`, offset -7, the slope of its streets), `deep` what runs under them (an underground
-  railway: route `line`, section `subway`, station `station`, offset -14). The kernel digs them, gives them manholes, stairs to the
+- level: \`ground\` if you say none. Under the ground, where the premises allow it: \`under\` the galleries right under the streets (the
+  sewers of a town: route \`grid\`, section \`sewer\`, offset -7, the slope of its streets), \`deep\` what runs under them (an underground
+  railway: route \`line\`, section \`subway\`, station \`station\`, offset -14). The kernel digs them, gives them manholes, stairs to the
   street at their stations, and joins to them the cellars of the great buildings beside them.
 - Never what the world's age does not have; never a name that tells of the game.`;
 

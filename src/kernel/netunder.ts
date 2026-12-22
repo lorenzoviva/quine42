@@ -23,14 +23,14 @@ import { CLIMB, STEP } from './network';
 import { hash32, hashStr } from './rng';
 import { BORE_CLEAR, NO_WORK } from './seatworks';
 import { NO_SEAT, type PlaceSeat, type SeatGround, type SeatLayer } from './netseat';
-import { STRIPS, STRIP_TRAITS, sideBorder, workGallery, type BorderSeat, type NetSide, type NetsView, type SpotRule, type StripKind } from './worldnet';
+import { PLATFORM_RISE, STRIPS, STRIP_TRAITS, sideBorder, workGallery, type BorderSeat, type NetSide, type NetsView, type SpotRule, type StripKind } from './worldnet';
+
+export { PLATFORM_RISE };
 
 /** What a bore under the ground is: its index plus one in the arrays of a place (0 none). */
 export const UNDER_KINDS = ['gallery', 'track', 'platform', 'stair', 'link', 'spur'] as const;
 export type UnderKind = (typeof UNDER_KINDS)[number];
 
-/** Levels the platform of a station stands over its track: a body steps up and down (rule 10), a train will not. */
-export const PLATFORM_RISE = 1;
 /** Levels of earth over the vault of a bore, at least: with the vault, what a bore keeps under the ground (`BURIED_COVER`). */
 export const UNDER_COVER = BORE_CLEAR + 1;
 /** The salts of the draws under the ground. */
@@ -160,6 +160,9 @@ export function placeUnder(o: UnderInput): PlaceUnder | undefined {
       put(slot, i, layer.level[i] + (strip === 'platform' ? PLATFORM_RISE : 0), strip === 'track' ? 'track' : strip === 'platform' ? 'platform' : 'gallery');
     }
   }
+
+  // Two bores of one tile are two rooms: where the upper one would stand in the vault of the lower one, the lower one alone.
+  for (let i = 0; i < S * S; i++) if (out.upper[i] !== NO_WORK && out.lower[i] !== NO_WORK && out.upper[i] - out.lower[i] < UNDER_COVER) clear('upper', i);
 
   const bridges = new Set(o.ground?.bridges ?? []);
   const heldStrip = (i: number): StripKind | undefined => (o.ground?.held.has(i) && o.ground.strips[i] ? STRIPS[o.ground.strips[i] - 1] : undefined);
