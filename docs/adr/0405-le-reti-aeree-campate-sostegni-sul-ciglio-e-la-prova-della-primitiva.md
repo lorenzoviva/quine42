@@ -1,4 +1,4 @@
-# ADR-0404 — Le reti aeree: le campate, i sostegni sul ciglio, e la prova della primitiva coi tubi pneumatici
+# ADR-0405 — Le reti aeree: le campate, i sostegni sul ciglio, e la prova della primitiva coi tubi pneumatici
 
 Data: 2026-12-23 · Stato: accettato (task T740 del backlog, tappa C18 della catena delle scale) · Completa: ADR-0390 (le reti sui confini:
 il livello `above`), ADR-0396 (la sede nei luoghi), ADR-0398 (le primitive per Lua), ADR-0399 (i posti), ADR-0400 (le opere: gli

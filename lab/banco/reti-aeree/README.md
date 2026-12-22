@@ -1,7 +1,7 @@
 # Le reti aeree e la prova della primitiva (T740, C18 della catena delle scale)
 
 Data: 2026-12-23 · kernel 0.14.26 · Decisione:
-[ADR-0404](../../../docs/adr/0404-le-reti-aeree-campate-sostegni-sul-ciglio-e-la-prova-della-primitiva.md) · Dettagli:
+[ADR-0405](../../../docs/adr/0405-le-reti-aeree-campate-sostegni-sul-ciglio-e-la-prova-della-primitiva.md) · Dettagli:
 [`docs/architettura/reti-del-mondo.md`](../../../docs/architettura/reti-del-mondo.md#le-reti-aeree) · Studio:
 [`docs/design/catena-delle-scale.md`](../../../docs/design/catena-delle-scale.md) §§ 6.3, 8.2
 

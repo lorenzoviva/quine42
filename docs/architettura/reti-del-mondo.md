@@ -16,7 +16,7 @@ con lo scavo coperto, il ponte alto, i fianchi, la quarta via della scala,
 darsena, i ponti alti nei nodi, le banchine, le bitte,
 [ADR-0403](../adr/0403-le-reti-sulla-terra-gia-vista-la-scala-i-cantieri-il-rientro-sicuro.md) (C11, T733) per **la terra già vista**: il
 rilievo, la scala senza demolizioni, i cantieri, il rientro sicuro,
-[ADR-0404](../adr/0404-le-reti-aeree-campate-sostegni-sul-ciglio-e-la-prova-della-primitiva.md) (C18, T740) per **le reti aeree**: le
+[ADR-0405](../adr/0405-le-reti-aeree-campate-sostegni-sul-ciglio-e-la-prova-della-primitiva.md) (C18, T740) per **le reti aeree**: le
 campate, i sostegni sul ciglio, i posti ai loro piedi, il viaggio dentro una rete che non sta a terra, i tubi pneumatici come prova della primitiva.
 Un universo di prima non ha tipi di rete finché non li riceve (`--rigenera reti`, il master): finché non ne ha, niente cambia. Il
 sottosuolo (C13), i binari coi mezzi (C15) e i tracciati fuori griglia (C22) vengono dopo, su queste primitive.
@@ -406,7 +406,7 @@ di rete dopo che i suoi luoghi sono stati visti non li riscrive: dove una sede t
 
 ## Le reti aeree
 
-Il livello `above` (T740, [ADR-0404](../adr/0404-le-reti-aeree-campate-sostegni-sul-ciglio-e-la-prova-della-primitiva.md)): ciò che corre
+Il livello `above` (T740, [ADR-0405](../adr/0405-le-reti-aeree-campate-sostegni-sul-ciglio-e-la-prova-della-primitiva.md)): ciò che corre
 sopra le teste sui suoi sostegni (un elettrodotto, i tubi di una fabbrica, i tubi che portano le persone).
 
 - **La campata** (`PlaceWorks.span`): ogni casella della sede `above` alla quota del suo profilo; il grafo la tiene almeno
@@ -751,7 +751,7 @@ staccato**; il rilievo con l'apertura in 60-70 s, le decisioni in 20 s. La prova
   i suoi cantieri sono finiti; nessuna demolizione, nemmeno del master (D1 B non è scelta).
 - **Sotto**: le reti `under` e `deep` hanno il tracciato, la quota a un passo fisso dal suolo e le loro caselle; i tombini, le stazioni
   sotto i nodi, la pendenza «sempre in discesa» delle fogne sono di C13.
-- **Dopo le reti aeree** (ADR-0404): nessun sostegno nei nodi (la campata attraversa il quadrato del nodo); i sostegni tessuti dal set
+- **Dopo le reti aeree** (ADR-0405): nessun sostegno nei nodi (la campata attraversa il quadrato del nodo); i sostegni tessuti dal set
   dell'universo (li disegna il kernel); la rete di un luogo visto non sa dei sostegni (li sa la collisione); i varchi dei blocchi non sono fra
   quelli che un sostegno evita; un viaggio si ferma dove un luogo non è caricato.
 - **I binari coi mezzi**: il percorso lungo il binario, gli scambi dove un nodo ha più di due bracci, il mezzo `rail`, le stazioni vere
