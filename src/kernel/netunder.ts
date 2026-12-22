@@ -21,15 +21,13 @@
 
 import { CLIMB, STEP } from './network';
 import { hash32, hashStr } from './rng';
-import { BORE_CLEAR, NO_WORK } from './seatworks';
+import { BORE_CLEAR, NO_WORK, UNDER_KINDS, type UnderAt, type UnderKind } from './seatworks';
 import { NO_SEAT, type PlaceSeat, type SeatGround, type SeatLayer } from './netseat';
 import { PLATFORM_RISE, STRIPS, STRIP_TRAITS, sideBorder, workGallery, type BorderSeat, type NetSide, type NetsView, type SpotRule, type StripKind } from './worldnet';
 
 export { PLATFORM_RISE };
 
-/** What a bore under the ground is: its index plus one in the arrays of a place (0 none). */
-export const UNDER_KINDS = ['gallery', 'track', 'platform', 'stair', 'link', 'spur'] as const;
-export type UnderKind = (typeof UNDER_KINDS)[number];
+export { UNDER_KINDS, type UnderAt, type UnderKind };
 
 /** Levels of earth over the vault of a bore, at least: with the vault, what a bore keeps under the ground (`BURIED_COVER`). */
 export const UNDER_COVER = BORE_CLEAR + 1;
@@ -76,16 +74,6 @@ export function boreUnder(u: PlaceUnder | undefined, i: number, top: number): { 
   if (u.upper[i] !== NO_WORK && u.upper[i] < top) return { level: u.upper[i], kind: UNDER_KINDS[u.upperKind[i] - 1] ?? 'gallery' };
   if (u.lower[i] !== NO_WORK && u.lower[i] < top) return { level: u.lower[i], kind: UNDER_KINDS[u.lowerKind[i] - 1] ?? 'gallery' };
   return undefined;
-}
-
-/** The nets under the ground at a tile, for who draws them (`Kernel.worksAt`): the floors of its bores (levels) and what they are, the level of its pit, its manhole. */
-export interface UnderAt {
-  upper?: number;
-  upperKind?: UnderKind;
-  lower?: number;
-  lowerKind?: UnderKind;
-  pit?: number;
-  manhole?: true;
 }
 
 /** How many tiles of a place have a bore. */

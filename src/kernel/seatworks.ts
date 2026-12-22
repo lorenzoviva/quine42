@@ -32,6 +32,23 @@ export const BODY_LEVELS = 3;
 /** Levels the parapet of a deck rises over its walkway: drawn; a body does not go over it (it does not leave a deck but along its seat). */
 export const PARAPET_LEVELS = 2;
 
+/**
+ * What a bore of a net under the ground is (T735, netunder.ts): its index plus one in the arrays of a place (0 none). Here, with what the
+ * mesh of a place reads of it (`UnderAt`), so the worker that draws it imports nothing more.
+ */
+export const UNDER_KINDS = ['gallery', 'track', 'platform', 'stair', 'link', 'spur'] as const;
+export type UnderKind = (typeof UNDER_KINDS)[number];
+
+/** The nets under the ground at a tile, for who draws them (`Kernel.worksAt`): the floors of its bores (levels) and what they are, the level of its pit, its manhole. */
+export interface UnderAt {
+  upper?: number;
+  upperKind?: UnderKind;
+  lower?: number;
+  lowerKind?: UnderKind;
+  pit?: number;
+  manhole?: true;
+}
+
 /** The works on a place: per tile, row by row. */
 export interface PlaceWorks {
   size: number;

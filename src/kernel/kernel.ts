@@ -28,7 +28,7 @@ import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parse
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
 import { BANK_SPOTS, NET_LIMITS, STRIPS, STRIP_TRAITS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, netTypes, sideBorder, workGallery, workLaid, type Border, type NetDensity, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
 import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
-import { NO_WORK, deckTooLow, hasWork, pinnedLevels, workFloor, type PlaceWorks } from './seatworks';
+import { BORE_CLEAR, NO_WORK, deckTooLow, hasWork, pinnedLevels, workFloor, type PlaceWorks } from './seatworks';
 import { SPUR_REACH, UNDER_KINDS, boreUnder, hasBore, placeUnder, spurOf, underKept, withSpurs, type PlaceUnder, type Spur, type UnderAt } from './netunder';
 import { bankSeatSpots, DEFAULT_SPOTS, MAX_PLAN_SPOTS, readPlanSpots, seatSpots, SPOT_NOTHING, SPOT_PROP_R, SPOT_RADIUS, SPOT_SALTS, spotPoint, spotWhat, type PlanSpot, type SeatSpot, type SpotComp } from './netspots';
 import { pickWeighted, PROP_CLASS, propModelId } from './complexprops';
@@ -11631,6 +11631,12 @@ export class Kernel {
     const { ch, tile } = at;
     const plan = ch.plan!;
     const c = Math.floor(col), r = Math.floor(row);
+    // Over a gallery of the nets under the ground (T735) the earth keeps its cover: nobody digs into its vault; the pit of a mouth stays as it is.
+    if (ch.under) {
+      if (ch.under.pits[tile] !== undefined) return false;
+      const bore = Math.max(ch.under.upper[tile], ch.under.lower[tile]);
+      if (bore !== NO_WORK && d < 0 && this.levelAtTile(c, r) + d < bore + BORE_CLEAR + 1) return false;
+    }
     // The flow takes the tile as it is before the dig: its bed moves by what the ground moves. Where the world's water is an automaton
     // (T483) the dig goes into it: the bed of the tile's cells moves, their water stays on it.
     const id = this.flowing() ? this.waterId() : undefined;
@@ -17915,12 +17921,18 @@ export class Kernel {
       for (let cx = Math.floor((x - R) / S); cx <= Math.floor((x + R) / S); cx++) {
         const ch = this.chunks.get(this.chunkKey(cx, cy));
         const seat = ch?.plan ? (this.seatOf(ch, ch.plan) ?? ch.seat) : undefined;
-        if (!ch?.plan || !seat) continue;
         const add = (i: number, place: string, name: string, net: string, facing: number): void => {
           const sx = cx * S + (i % S), sy = cy * S + Math.floor(i / S);
           if (Math.max(Math.abs(sx - x), Math.abs(sy - y)) > R || (spot && place !== spot && name !== spot)) return;
           out.push({ x: sx, y: sy, spot: place, name, net, facing });
         };
+        // The manholes of the galleries under its ground (T735): spots of the street over them, of the net of the layer under it.
+        if (ch?.under?.manholes.length) {
+          const net = this.netKinds().find((t) => t.level === 'under')?.id ?? '';
+          const name = this.spotRules(net).find((rule) => rule.spot === 'manhole')?.name ?? 'sewer.manhole';
+          for (const i of ch.under.manholes) add(i, 'manhole', name, net, 0);
+        }
+        if (!ch?.plan || !seat) continue;
         const bank = new Set<number>();
         for (const s of seat.spots ?? []) (bank.add(s.i), add(s.i, s.spot, s.name, s.net, s.facing));
         for (const p of readPlanSpots(ch.plan.spots, S) ?? []) {

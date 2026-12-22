@@ -37,6 +37,7 @@ import {
   terrainLook,
   terrainTops,
   TRUNK,
+  UNDER_COLOURS,
   VAULT,
   type ChunkArrays,
   type ChunkInput,
@@ -49,6 +50,7 @@ import {
   type WorksReads,
 } from './terrainmesh';
 import { LEVEL } from '../kernel/network';
+import { UNDER_KINDS } from '../kernel/seatworks';
 
 // The numbers of the ground's mesh live with its arrays (terrainmesh.ts, T486); here as they were.
 export { VOID_SLAB, WALL_H, WATER_Y } from './terrainmesh';
@@ -207,7 +209,7 @@ function holesAround(k: Kernel, ch: Chunk): Map<string, TileHole> {
 function worksNear(k: Kernel, ch: Chunk): boolean {
   for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const o = k.chunks.get(`${ch.cx + dx},${ch.cy + dy}`);
-    if (o?.works || o?.pins || o?.site) return true;
+    if (o?.works || o?.pins || o?.site || o?.under) return true;
   }
   return false;
 }
@@ -221,6 +223,7 @@ function kernelWorks(k: Kernel): WorksReads {
     top: (x, z) => k.worksAt(x, z)?.top,
     seat: (x, z) => !!k.worksAt(x, z)?.seat,
     fence: (x, z) => !!k.worksAt(x, z)?.fence,
+    under: (x, z) => k.worksAt(x, z)?.under,
   };
 }
 
@@ -292,6 +295,8 @@ export function chunkInput(k: Kernel, ch: Chunk): ChunkInput {
   const strataHex = hasBed ? new Array<string[]>(w * w) : undefined;
   const palette: ChunkInput['palette'] = [];
   const rgb: ChunkInput['rgb'] = { '': rgbOf(undefined), [BANK]: rgbOf(BANK), [TRUNK]: rgbOf(TRUNK), [STEEL]: rgbOf(STEEL), [SLEEPER]: rgbOf(SLEEPER), [MASONRY]: rgbOf(MASONRY), [VAULT]: rgbOf(VAULT), [FENCE_RED]: rgbOf(FENCE_RED), [FENCE_WHITE]: rgbOf(FENCE_WHITE), [FENCE_POST]: rgbOf(FENCE_POST) };
+  // The colours of the nets under the ground (T735), lit as the others.
+  for (const c of UNDER_COLOURS) rgb[c] = rgbOf(c);
   if (hasBed) rgb[CUT_EARTH] = rgbOf(CUT_EARTH);
   const ready: string[] = [];
   const tileSeeds: Array<[string, number]> = [];
@@ -365,6 +370,14 @@ export function chunkInput(k: Kernel, ch: Chunk): ChunkInput {
         if (at.seat) works.seat[i] = 1;
         if (at.top) works.top[i] = at.top;
         if (at.fence) (works.fence ??= new Uint8Array(w * w))[i] = 1;
+        // The nets under the ground (T735): the bores, the pit, the manhole of the tile.
+        if (at.under) {
+          const u = (works.under ??= { upper: new Int16Array(w * w).fill(NO_LEVEL), lower: new Int16Array(w * w).fill(NO_LEVEL), pit: new Int16Array(w * w).fill(NO_LEVEL), upperKind: new Uint8Array(w * w), lowerKind: new Uint8Array(w * w), manhole: new Uint8Array(w * w) });
+          if (at.under.upper !== undefined) ((u.upper[i] = at.under.upper), (u.upperKind[i] = UNDER_KINDS.indexOf(at.under.upperKind ?? 'gallery') + 1));
+          if (at.under.lower !== undefined) ((u.lower[i] = at.under.lower), (u.lowerKind[i] = UNDER_KINDS.indexOf(at.under.lowerKind ?? 'gallery') + 1));
+          if (at.under.pit !== undefined) u.pit[i] = at.under.pit;
+          if (at.under.manhole) u.manhole[i] = 1;
+        }
       }
   }
   return {
@@ -518,7 +531,11 @@ export function buildCut(k: Kernel, u: Cut, towards: Towards): THREE.Mesh | unde
     if (hole) return hole;
     // A bore (T734) is covered, but the cut of who stands in it opens it down to its floor, as a cellar's hole.
     const bore = k.worksAt(x, z)?.bore;
-    return bore !== undefined ? { depth: Math.max(0, k.groundAt(x, z) - bore * LEVEL) } : undefined;
+    if (bore !== undefined) return { depth: Math.max(0, k.groundAt(x, z) - bore * LEVEL) };
+    // A bore of the nets under the ground (T735): the one whose floor lies under the cut (the sewer for who stands in it, the tunnel under
+    // it for who stands there), opened as a tunnel is.
+    const under = k.boreAt(x, z, u.cut);
+    return under !== undefined ? { depth: Math.max(0, k.groundAt(x, z) - under * LEVEL) } : undefined;
   };
   const tops = terrainTops(kernelReads(k), holeAt, N);
   // Under the water (T481) the column of a tile of clear water is its bed: the surface over the head is the shaders' to cut, not a cap.

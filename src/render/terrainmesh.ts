@@ -13,7 +13,7 @@ import { ARM_LENGTH, armYaw, isLine, lineArms, lineLook, SIDES, type LineKind } 
 import { FoamStrips, phaseAttribute, waveAttribute, type FoamArrays } from './seawave';
 import { WATERLINE } from '../kernel/swim';
 import { LEVEL, STEP } from '../kernel/network';
-import { BORE_CLEAR, DECK_THICK, PARAPET_LEVELS } from '../kernel/seatworks';
+import { BORE_CLEAR, DECK_THICK, PARAPET_LEVELS, UNDER_KINDS, type UnderAt, type UnderKind } from '../kernel/seatworks';
 
 export const WALL_H = 1.6;
 /** The water drawn under the level of its tiles (the swimmer sinks under it, T438): the kernel's `WATERLINE` (T481). */
@@ -275,7 +275,39 @@ export interface WorksReads {
   seat(x: number, z: number): boolean;
   /** Whether a fence of a works site stands on the tile (T733, ADR-0403): a barrier drawn on its ground while the works last. */
   fence?(x: number, z: number): boolean;
+  /** The nets under the ground at the tile (T735, ADR-0404, netunder.ts): the floors of its bores and what they are, its pit, its manhole. */
+  under?(x: number, z: number): UnderAt | undefined;
 }
+
+/**
+ * The colours of the nets under the ground (T735): the floor and the walls of a gallery of the sewers, its gutter; the bed and the walls of a
+ * tunnel of the underground railway; the floor of a platform, the line along its edge, the walls of a station; the iron of a manhole's cover.
+ * The kernel's own, as the stone of the works: a set of the universe will dress them.
+ */
+export const SEWER_FLOOR = '#6f665b';
+export const SEWER_WALL = '#7b5646';
+export const SEWER_WATER = '#4c6a4b';
+export const TUNNEL_BED = '#4b4743';
+export const TUNNEL_WALL = '#6a6661';
+export const PLATFORM_FLOOR = '#b7b0a2';
+export const PLATFORM_EDGE = '#d6b33c';
+export const STATION_WALL = '#9d968a';
+export const COVER_IRON = '#3a3937';
+/** The stone of the steps of a stair under the ground: the masonry's (`MASONRY`). */
+const STAIR_STONE = '#8e867b';
+/** The colours the mesh of a place uses for the nets under its ground: what a worker is given lit (`ChunkInput.rgb`). */
+export const UNDER_COLOURS = [SEWER_FLOOR, SEWER_WALL, SEWER_WATER, TUNNEL_BED, TUNNEL_WALL, PLATFORM_FLOOR, PLATFORM_EDGE, STATION_WALL, COVER_IRON] as const;
+/** The floor and the walls of each kind of bore. */
+const UNDER_LOOK: Readonly<Record<UnderKind, { floor: string; wall: string }>> = {
+  gallery: { floor: SEWER_FLOOR, wall: SEWER_WALL },
+  link: { floor: SEWER_FLOOR, wall: SEWER_WALL },
+  spur: { floor: SEWER_FLOOR, wall: SEWER_WALL },
+  stair: { floor: STAIR_STONE, wall: STATION_WALL },
+  track: { floor: TUNNEL_BED, wall: TUNNEL_WALL },
+  platform: { floor: PLATFORM_FLOOR, wall: STATION_WALL },
+};
+/** The part of the nets under the ground for the ink: one thing, as the stone of the works. */
+const UNDER_PART = 126;
 
 /** The colours of a fence of a works site (T733): its boards in two colours, its posts. */
 export const FENCE_RED = '#c8452f';
@@ -584,6 +616,18 @@ export function chunkArrays(src: ChunkSource): ChunkArrays {
   const masonry = lit(MASONRY);
   const worksSide = (x: number, z: number, nx: number, nz: number, dx: number, dz: number, p: number, a: number, b: number, y: number, ny: number): boolean => {
     if (!works) return false;
+    // A stair under the ground opens on the pit of its mouth (T735): the headwall over its vault, the opening under it.
+    const pit = works.under?.(nx, nz)?.pit;
+    const un = pit !== undefined ? works.under?.(x, z) : undefined;
+    const open = un ? [un.upper, un.lower].find((f) => f !== undefined && Math.abs(f - pit!) <= STEP) : undefined;
+    if (open !== undefined) {
+      const vault = (open + BORE_CLEAR) * LEVEL;
+      const part = ground.fixedPart;
+      ground.fixedPart = MASONRY_PART;
+      if (y > vault) side(dx, dz, p, a, b, y, Math.max(ny, vault), masonry);
+      ground.fixedPart = part;
+      return true;
+    }
     const bore = works.bore(x, z);
     if (bore !== undefined && works.seat(nx, nz) && Math.abs(src.groundAt(nx, nz) - bore * LEVEL) <= STEP * LEVEL + 1e-6) {
       const vault = (bore + BORE_CLEAR) * LEVEL;
@@ -847,6 +891,8 @@ function drawWorks(works: WorksReads, b: MeshBuilder, src: ChunkSource, X0: numb
           else b.box(x + e, g, z + p, x + e + FENCE_POST_W, g + FENCE_H, z + p + FENCE_POST_W, post);
         }
       }
+      const under = works.under?.(x, z);
+      if (under) drawUnder(works, under, b, src, x, z, lit, stone, edgeBox);
       const deck = works.deck(x, z), bore = works.bore(x, z);
       const code = works.top(x, z) ?? '';
       const pave = lit(src.terrain(code)?.color ?? MASONRY, 0.96 + (hash32(x, z, 79) % 7) / 100);
@@ -915,6 +961,131 @@ function drawWorks(works: WorksReads, b: MeshBuilder, src: ChunkSource, X0: numb
   b.fixedPart = undefined;
 }
 
+/**
+ * The nets under the ground at a tile (T735, ADR-0404, `netunder.ts`), into the mesh of the solid things of its place: of each of its bores
+ * the floor in the colour of what it is (the gutter of a sewer, the sleepers and the rail of a tunnel, the line at the edge of a platform, the
+ * two treads of a step of a stair), the walls where the tile beside it has no floor within a step, the vault; where it opens on the pit of a
+ * mouth, the lintel over the opening. Of a pit, the parapet at the level of the street on the sides one does not step over. Of a manhole,
+ * the cover in the street and the rungs down to the floor of its gallery. Under the ground all of it is in the earth's column: only the
+ * cut of who stands in it opens it (render/terrain.ts, `buildCut`).
+ */
+function drawUnder(
+  works: WorksReads,
+  u: UnderAt,
+  b: MeshBuilder,
+  src: ChunkSource,
+  x: number,
+  z: number,
+  lit: (c: string | undefined, k?: number) => number[],
+  stone: number[],
+  edgeBox: (x: number, z: number, dx: number, dz: number, y0: number, y1: number, t: number, rgb: number[], inward?: boolean, from?: number, to?: number) => void,
+): void {
+  const near = STEP * LEVEL + 1e-6;
+  const at = (nx: number, nz: number) => works.under?.(nx, nz);
+  /** The floors of a tile a body in a bore beside it may step on (tiles): its bores, its pit. */
+  const floorsOf = (n: UnderAt | undefined): number[] => (n ? [n.upper, n.lower, n.pit].filter((v): v is number => v !== undefined).map((v) => v * LEVEL) : []);
+  const kindOf = (n: UnderAt | undefined, yF: number): UnderKind | 'pit' | undefined => (!n ? undefined : n.upper !== undefined && Math.abs(n.upper * LEVEL - yF) <= near ? n.upperKind : n.lower !== undefined && Math.abs(n.lower * LEVEL - yF) <= near ? n.lowerKind : n.pit !== undefined && Math.abs(n.pit * LEVEL - yF) <= near ? 'pit' : undefined);
+  const shade = 0.96 + (hash32(x, z, 83) % 7) / 100;
+  const steel = lit(STEEL), wood = lit(SLEEPER);
+  b.fixedPart = UNDER_PART;
+  const bore = (level: number, kind: UnderKind) => {
+    const yF = level * LEVEL, yC = (level + BORE_CLEAR) * LEVEL;
+    const look = UNDER_LOOK[kind];
+    const floor = lit(look.floor, shade), wall = lit(look.wall), vault = lit(look.wall, 0.68);
+    // What lies beside it on each side: a floor within a step (open), or the earth (a wall).
+    const sides = SIDES.map(([dx, dz]) => {
+      const n = at(x + dx, z + dz);
+      const f = floorsOf(n).filter((v) => Math.abs(v - yF) <= near).sort((p, q) => Math.abs(p - yF) - Math.abs(q - yF))[0];
+      return { dx, dz, n, f, kind: f === undefined ? undefined : kindOf(n, f) };
+    });
+    if (kind === 'stair') {
+      // Two treads: the half toward the step above at its floor, the half toward the step below a level lower.
+      const down = sides.find((s) => s.f !== undefined && s.f < yF - 1e-6);
+      if (!down) b.box(x, yF - 0.5, z, x + 1, yF, z + 1, floor);
+      else {
+        const [hx, hz] = [down.dx, down.dz];
+        const hi: [number, number, number, number] = [hx > 0 ? x : hx < 0 ? x + 0.5 : x, hz > 0 ? z : hz < 0 ? z + 0.5 : z, hx > 0 ? x + 0.5 : hx < 0 ? x + 1 : x + 1, hz > 0 ? z + 0.5 : hz < 0 ? z + 1 : z + 1];
+        const lo: [number, number, number, number] = [hx > 0 ? x + 0.5 : x, hz > 0 ? z + 0.5 : z, hx < 0 ? x + 0.5 : x + 1, hz < 0 ? z + 0.5 : z + 1];
+        b.box(hi[0], yF - 0.5, hi[1], hi[2], yF, hi[3], floor);
+        b.box(lo[0], yF - 0.5, lo[1], lo[2], yF - LEVEL, lo[3], floor);
+      }
+    } else b.quad([x, yF, z], [x, yF, z + 1], [x + 1, yF, z + 1], [x + 1, yF, z], [0, 1, 0], floor);
+    b.quad([x, yC, z], [x + 1, yC, z], [x + 1, yC, z + 1], [x, yC, z + 1], [0, -1, 0], vault, true);
+    for (const s of sides) {
+      const { dx, dz } = s;
+      const p = dx === 1 ? x + 1 : dx === -1 ? x : dz === 1 ? z + 1 : z, a = dx ? z : x, e = dx ? z + 1 : x + 1;
+      if (s.f === undefined) {
+        sideQuad(b, -dx, -dz, p, a, e, yC, yF, wall);
+        continue;
+      }
+      // Open: the riser where the floor beyond lies lower; the lintel where it opens on a pit; the face of a higher vault beyond.
+      if (s.f < yF - 1e-6 && kind !== 'stair') sideQuad(b, dx, dz, p, a, e, yF, s.f, floor.map((v) => v * 0.8));
+      if (s.kind === 'pit') edgeBox(x, z, dx, dz, yC, yC + 0.25, FRAME_T, stone, false);
+      else if (s.f + BORE_CLEAR * LEVEL > yC + 1e-6) sideQuad(b, dx, dz, p, a, e, s.f + BORE_CLEAR * LEVEL, yC, vault);
+    }
+    const lifted = yF + 0.012;
+    if (kind === 'gallery' || kind === 'link' || kind === 'spur') {
+      // The gutter: along the side where the gallery goes on across (its other half), not where it runs on.
+      const water = lit(SEWER_WATER);
+      const wet = (k: number) => sides[k].f !== undefined && sides[k].kind !== 'pit' && sides[k].kind !== 'stair' && sides[k].kind !== 'platform' && sides[k].kind !== 'track';
+      SIDES.forEach(([dx, dz], k) => {
+        const o = SIDES.findIndex(([ox, oz]) => ox === -dx && oz === -dz);
+        if (!wet(k) || wet(o)) return;
+        const w = 0.3;
+        const [x0, x1] = dx > 0 ? [x + 1 - w, x + 1] : dx < 0 ? [x, x + w] : [x, x + 1], [z0, z1] = dz > 0 ? [z + 1 - w, z + 1] : dz < 0 ? [z, z + w] : [z, z + 1];
+        b.quad([x0, lifted, z0], [x0, lifted, z1], [x1, lifted, z1], [x1, lifted, z0], [0, 1, 0], water);
+      });
+    }
+    if (kind === 'track') {
+      // A rail through the middle of the tile and two sleepers across it, the way the track runs (both ways where two lines cross).
+      const is = (k: number) => sides[k].kind === 'track';
+      const [e0, s0, w0, n0] = [SIDES.findIndex(([dx]) => dx === 1), SIDES.findIndex(([, dz]) => dz === 1), SIDES.findIndex(([dx]) => dx === -1), SIDES.findIndex(([, dz]) => dz === -1)];
+      const bothX = is(e0) && is(w0), bothZ = is(s0) && is(n0);
+      const runX = bothX || ((is(e0) || is(w0)) && !bothZ), runZ = bothZ || ((is(s0) || is(n0)) && !bothX);
+      if (runX) {
+        for (const o of [0.15, 0.65]) b.box(x + o, yF, z, x + o + 0.18, yF + 0.04, z + 1, wood);
+        b.box(x, yF + 0.04, z + 0.46, x + 1, yF + 0.1, z + 0.54, steel);
+      }
+      if (runZ) {
+        for (const o of [0.15, 0.65]) b.box(x, yF, z + o, x + 1, yF + 0.04, z + o + 0.18, wood);
+        b.box(x + 0.46, yF + 0.04, z, x + 0.54, yF + 0.1, z + 1, steel);
+      }
+    }
+    if (kind === 'platform') {
+      // The line along the edge, where the track lies beside it.
+      const line = lit(PLATFORM_EDGE);
+      SIDES.forEach(([dx, dz], k) => {
+        if (sides[k].kind !== 'track') return;
+        const w = 0.14;
+        const [x0, x1] = dx > 0 ? [x + 1 - w, x + 1] : dx < 0 ? [x, x + w] : [x, x + 1], [z0, z1] = dz > 0 ? [z + 1 - w, z + 1] : dz < 0 ? [z, z + w] : [z, z + 1];
+        b.quad([x0, lifted, z0], [x0, lifted, z1], [x1, lifted, z1], [x1, lifted, z0], [0, 1, 0], line);
+      });
+    }
+  };
+  if (u.upper !== undefined) bore(u.upper, u.upperKind ?? 'gallery');
+  if (u.lower !== undefined) bore(u.lower, u.lowerKind ?? 'gallery');
+  const top = src.groundAt(x, z);
+  if (u.pit !== undefined) {
+    // The parapet round the pit, at the level of the street: on the sides one does not step over, never where the stair goes on.
+    const yP = u.pit * LEVEL;
+    for (const [dx, dz] of SIDES) {
+      const n = at(x + dx, z + dz);
+      const g = src.groundAt(x + dx, z + dz);
+      if (n?.pit !== undefined || !Number.isFinite(g) || g - yP <= near) continue;
+      edgeBox(x, z, dx, dz, g, g + 0.55, 0.08, stone, false);
+    }
+  }
+  if (u.manhole && u.upper !== undefined && Number.isFinite(top)) {
+    // The cover in the street, and the rungs from the floor of the gallery up to it.
+    const iron = lit(COVER_IRON), rung = lit(STEEL);
+    b.box(x + 0.2, top, z + 0.2, x + 0.8, top + 0.03, z + 0.8, iron);
+    b.box(x + 0.27, top + 0.03, z + 0.27, x + 0.73, top + 0.045, z + 0.73, lit(COVER_IRON, 1.35));
+    const yF = u.upper * LEVEL;
+    for (const o of [0.3, 0.66]) b.box(x + o, yF, z + 0.47, x + o + 0.04, top, z + 0.53, rung);
+    for (let y = yF + 0.2; y < top - 0.05; y += 0.25) b.box(x + 0.3, y, z + 0.47, x + 0.7, y + 0.04, z + 0.53, rung);
+  }
+}
+
 // --- In a worker ------------------------------------------------------------------------------------------------------------------------
 
 /**
@@ -962,7 +1133,20 @@ export interface ChunkInput {
    * The works of the nets in the window (T734): per tile the level of a deck's walkway and of a bore's floor (`NO_LEVEL`: none), a pillar,
    * whether it is of a seat on the ground, the code they are paved with ('' none). Omitted where no seat is in the window.
    */
-  works?: { deck: Int16Array; bore: Int16Array; pillar: Uint8Array; seat: Uint8Array; top: string[]; fence?: Uint8Array };
+  works?: { deck: Int16Array; bore: Int16Array; pillar: Uint8Array; seat: Uint8Array; top: string[]; fence?: Uint8Array; under?: UnderInput };
+}
+
+/**
+ * The nets under the ground in the window of a place (T735), per tile: the floors of the upper and of the lower bore and of the pit
+ * (`NO_LEVEL`: none), what each bore is (its index in `UNDER_KINDS` plus one), where a manhole is.
+ */
+export interface UnderInput {
+  upper: Int16Array;
+  lower: Int16Array;
+  pit: Int16Array;
+  upperKind: Uint8Array;
+  lowerKind: Uint8Array;
+  manhole: Uint8Array;
 }
 
 /** The level of a tile no deck or no bore is on, in `ChunkInput.works`. */
@@ -1044,6 +1228,20 @@ export function inputSource(input: ChunkInput): ChunkSource {
               const i = at(x, z);
               return i >= 0 && w.fence?.[i] === 1;
             },
+            ...(w.under
+              ? {
+                  under: (x: number, z: number): UnderAt | undefined => {
+                    const i = at(x, z), n = w.under!;
+                    if (i < 0 || (n.upper[i] === NO_LEVEL && n.lower[i] === NO_LEVEL && n.pit[i] === NO_LEVEL)) return undefined;
+                    return {
+                      ...(n.upper[i] !== NO_LEVEL ? { upper: n.upper[i], upperKind: UNDER_KINDS[n.upperKind[i] - 1] ?? 'gallery' } : {}),
+                      ...(n.lower[i] !== NO_LEVEL ? { lower: n.lower[i], lowerKind: UNDER_KINDS[n.lowerKind[i] - 1] ?? 'gallery' } : {}),
+                      ...(n.pit[i] !== NO_LEVEL ? { pit: n.pit[i] } : {}),
+                      ...(n.manhole[i] ? { manhole: true as const } : {}),
+                    };
+                  },
+                }
+              : {}),
           }))(input.works),
         }
       : {}),

@@ -21,11 +21,10 @@ import { PIECE_MARK, readPieceCode } from '../src/kernel/undernet';
 import { placeSeat } from '../src/kernel/netseat';
 import { SignedNets, UNDER_MARK, readPlanNets } from '../src/kernel/netsign';
 import { NO_WORK } from '../src/kernel/seatworks';
-import { UNDER_KINDS, readUnder, underView, type PlaceUnder } from '../src/kernel/netunder';
+import { UNDER_KINDS, readUnder, underView } from '../src/kernel/netunder';
 import { STRIPS, STRIP_TRAITS, workGallery } from '../src/kernel/worldnet';
 import { wateredFiles } from './idrografia-mondo';
 import { orders, planAll, townSite, withGrid, withTown } from './reti-luoghi-criteri';
-import { composing } from './world';
 
 const S = 18;
 
@@ -47,6 +46,23 @@ class NoComplexes implements FormRunner {
   private inline = new InlineRunner();
   run(q: FormRequest): Promise<FormResult> {
     return q.complex ? new Promise<FormResult>(() => undefined) : this.inline.run(q);
+  }
+}
+
+/** The forms of a world whose complexes are woven only when a test asks for them (a lot takes its time): the others wait. */
+class OnDemand implements FormRunner {
+  private inline = new InlineRunner();
+  private held: Array<{ q: FormRequest; go: () => void }> = [];
+  run(q: FormRequest): Promise<FormResult> {
+    if (!q.complex) return this.inline.run(q);
+    return new Promise<FormResult>((resolve, reject) => this.held.push({ q, go: () => this.inline.run(q).then(resolve, reject) }));
+  }
+  /** Weaves the complexes that wait with this model and this seed of the engine: how many. */
+  release(model: string, seed: number | undefined): number {
+    const mine = this.held.filter((h) => h.q.model === model && (seed === undefined || h.q.seed === seed));
+    this.held = this.held.filter((h) => !mine.includes(h));
+    for (const h of mine) h.go();
+    return mine.length;
   }
 }
 
@@ -298,9 +314,8 @@ describe('l’allaccio dei complessi alla fogna sotto la via (T735)', () => {
     Kernel.COMPLEX_BLOCKS = 0;
     const seed = 42, R = 3;
     const { files, town } = await townFiles(seed, 2, true);
-    const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels(), chunks: new MemoryChunks() });
-    // Every place of the town a village (the seed's settlement): its complex takes the lot of its place.
-    composing(k, undefined, (plan) => ({ ...plan, layout: 'village' }));
+    const runner = new OnDemand();
+    const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels(), chunks: new MemoryChunks(), forms: runner });
     const [order] = orders(town[0] - R, town[1] - R, town[0] + R, town[1] + R, seed);
     await planAll(k, order);
     k.carpet()!.active = false;
@@ -331,7 +346,11 @@ describe('l’allaccio dei complessi alla fogna sotto la via (T735)', () => {
     for (const l of beside) {
       if (found || woven >= 6) break;
       const fc = k.ecs.get(l.id, 'form');
-      const f = await k.forms.settled(String(fc.wanted ?? fc.model), fc.seed);
+      const model = String(fc.wanted ?? fc.model);
+      // Asked for (the world asks for the forms it shows), then woven: this one alone.
+      k.forms.get(model, fc.seed);
+      runner.release(model, k.forms.request(model, fc.seed)?.seed);
+      const f = await k.forms.settled(model, fc.seed);
       woven++;
       if (f?.status !== 'ready' || !f.result?.complex?.under?.edges?.length) continue;
       await new Promise((r) => setTimeout(r, 20));
@@ -341,7 +360,9 @@ describe('l’allaccio dei complessi alla fogna sotto la via (T735)', () => {
       const spur: Array<[number, number, number]> = [];
       for (let i = 0; i < S * S; i++) if (ch.under && UNDER_KINDS[ch.under.upperKind[i] - 1] === 'spur') spur.push([l.cx * S + (i % S), l.cy * S + Math.floor(i / S), ch.under.upper[i]]);
       if (!spur.length) continue;
-      const way = wayUnder(k, spur[0], (x, y, f2) => kindAt(k, x, y, f2) === 'platform', 20000);
+      // A platform of a station three places away at least (the criterion of the task), reached under the ground all the way.
+      const far = (x: number, y: number) => Math.max(Math.abs(Math.floor(x / S) - l.cx), Math.abs(Math.floor(y / S) - l.cy)) >= 3;
+      const way = wayUnder(k, spur[0], (x, y, f2) => kindAt(k, x, y, f2) === 'platform' && far(x, y), 40000);
       if (way) found = { lot: l, way };
     }
     expect(found, `nessun complesso con l'allaccio e una via fino a una banchina (${woven} tessuti di ${beside.length})`).toBeDefined();
@@ -365,13 +386,28 @@ describe('l’allaccio dei complessi alla fogna sotto la via (T735)', () => {
     expect(Math.hypot(at.x - sx - 0.5, at.y - sy - 0.5), `dalla fogna del complesso all'allaccio: fermo a ${at.x.toFixed(2)},${at.y.toFixed(2)}`).toBeLessThan(0.3);
     const walked = walkWay(k, way);
     expect(walked.stopped).toBeUndefined();
-    // The station is three places away, or more, along the way.
+    // The station is three places away, or more; the way to it goes under the ground through as many places at least.
     const places = new Set(way.map(([x, y]) => `${Math.floor(x / S)},${Math.floor(y / S)}`));
     const [ex, ey] = way[way.length - 1];
-    expect(Math.max(Math.abs(Math.floor(ex / S) - lot.cx), Math.abs(Math.floor(ey / S) - lot.cy)) + places.size).toBeGreaterThanOrEqual(3);
+    expect(Math.max(Math.abs(Math.floor(ex / S) - lot.cx), Math.abs(Math.floor(ey / S) - lot.cy))).toBeGreaterThanOrEqual(3);
+    expect(places.size).toBeGreaterThanOrEqual(4);
+    expect(way.length).toBeGreaterThan(2 * S);
+    expect(new Set(way.map(([x, y, f]) => kindAt(k, x, y, f))).has('spur')).toBe(true);
     // On the street over the spur and over the seam of the complex one walks as ever.
     const g = k.groundAt(sx + 0.5, sy + 0.5);
     expect(k.floorAt(sx + 0.5, sy + 0.5, g)).toBeCloseTo(g, 6);
     expect(k.free(sx + 0.5, sy + 0.5, 0.22, g)).toBe(true);
+    // And on the sidewalk over the seam itself (the edge of the lot is the street's): on the slab of the lane, never in the sewer under it.
+    const over = { x: sx + 0.5 + inward[0], y: sy + 0.5 + inward[1] };
+    const gs = k.groundAt(over.x, over.y);
+    const on = k.floorAt(over.x, over.y, gs);
+    // Within a step of the street: the lot lies at the level of the streets around it, the slab a voxel over it.
+    expect(Math.abs(on - gs), `sopra la cucitura: il pavimento a ${on.toFixed(2)}, la strada a ${gs.toFixed(2)}`).toBeLessThanOrEqual(STEP * LEVEL + 0.1);
+    expect(k.free(over.x, over.y, 0.22, on)).toBe(true);
+    standAt(k, sx + 0.5, sy + 0.5, g);
+    for (let n = 0; n < 30; n++) k.stepWanderer(SOLO, over, 0.1);
+    const there = k.wandererCarpet();
+    expect(Math.hypot(there.x - over.x, there.y - over.y)).toBeLessThan(0.3);
+    expect(k.underground()).toBeUndefined();
   }, 1_800_000);
 });
