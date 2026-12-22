@@ -879,6 +879,8 @@ dei confini, la 1 e la 2 insieme l'87-98 %, e la 3 non lascia nessuna tratta chi
 vista: qui diventa l'ultimo scalino. La demolizione resta uno strumento del master. Il task che lo fa è uno, dopo la sede nei luoghi nuovi e
 i tipi a mondo acceso; le vie 4 arrivano con le opere.
 
+**Fatto** (T733, [ADR-0403](../adr/0403-le-reti-sulla-terra-gia-vista-la-scala-i-cantieri-il-rientro-sicuro.md)): il rilievo della terra vista scritto una volta, la scala nel grafo (posare, stringere, girare, capolinea), la sede posata sul suolo com'è, la revisione `works` nel piano e il cantiere a fasi, il rientro sicuro. Su una copia di `sidera`: 19 cantieri (15 stretti, 1 per un giro), 66 luoghi rivisti su 107, 75 strutture e nessuna toccata ([`lab/banco/terra-vista/`](../../lab/banco/terra-vista/README.md)). La quarta via resta spenta: uno scavo sotto un luogo visto ne appunterebbe il terreno.
+
 ## 8. La catena di task rivista
 
 ### 8.1 I criteri

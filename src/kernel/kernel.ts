@@ -9710,7 +9710,8 @@ export class Kernel {
     ch.version++;
     this.npc.forgetWays();
     this.clearSite(ch);
-    this.furnishSite(ch, plan, result);
+    // Done: its spots are furnished, once.
+    if (this.furnishSite(ch, plan) && plan.spots === undefined) this.placeSpots(ch, plan, result);
     this.rebuildSolids();
     this.safeReturnIn(ch);
     this.bus.emit('chunk:works', { key: ch.key });
@@ -9771,18 +9772,18 @@ export class Kernel {
   }
 
   /**
-   * The spots of a place whose works sites are done (T733): its seat is the works' (a place of before the nets has no other), and the
-   * furniture of its sidewalks comes as in a place born with its streets (`placeSpots`), written in its plan once.
+   * The seat of a place whose works sites are done (T733): the works' (a place of before the nets has no other), so the furniture of its
+   * sidewalks comes as in a place born with its streets (`placeSpots`, written in its plan once), and its streets answer who asks of the
+   * nets. Whether the place has it.
    */
-  private furnishSite(ch: Chunk, plan: ChunkPlan, result: LayoutResult): void {
+  private furnishSite(ch: Chunk, plan: ChunkPlan): boolean {
     const works = readPlanWorks(plan.works);
-    if (!works || !worksDone(works) || plan.nets || this.mirror) return;
+    if (!works || !worksDone(works) || plan.nets || this.mirror) return false;
     const bare: ChunkPlan = { ...plan };
     delete bare.works;
     const { tiles } = this.layoutOf(ch, bare, this.pathCode(), true);
     ch.seat = this.worksSeat(ch, works, tiles);
-    if (!ch.seat || plan.spots !== undefined) return;
-    this.placeSpots(ch, plan, result);
+    return !!ch.seat;
   }
 
   /**
@@ -10197,7 +10198,7 @@ export class Kernel {
     // The instances of cover that became things of the world (T545, ADR-0269): at their point, with their look.
     for (const u of readUncovered(plan.uncovered, S)) this.spawnUncovered(ch, u);
     // The things on the spots of its seats (T731): the furniture of the sidewalks, the signs of the streets, the parking lane.
-    this.furnishSite(ch, plan, result);
+    this.furnishSite(ch, plan);
     this.placeSpots(ch, plan, result);
     this.applyFronts(ch);
     const unknown = place.ground.filter((g) => !g.item && this.kept(`${ch.key}#g${g.index}`, coef.entities)).map((g) => plan.ground[g.index]);

@@ -190,6 +190,16 @@ describe('le reti sulla terra già vista (T733)', () => {
     }
     expect(street).toBeGreaterThan(40);
     expect(seams).toBeGreaterThan(0);
+    // No solid thing of a plan stands on a street: what stood on a strip went to the network beside it.
+    for (const id of k.ecs.query('chunk', 'pos', 'module', 'origin')) {
+      const ch = k.chunks.get(k.ecs.get(id, 'chunk').key) as Chunk | undefined;
+      const origin = String(k.ecs.get(id, 'origin').key);
+      const m = k.modules.get(k.ecs.get(id, 'module').id);
+      if (!ch?.site || !origin.startsWith(`${ch.key}#o`) || !k.isSolidModule(m) || m?.manifest.persona || k.ecs.has(id, 'vehicle')) continue;
+      const p = k.ecs.get(id, 'pos');
+      const i = (Math.floor(p.y) - ch.cy * S) * S + (Math.floor(p.x) - ch.cx * S);
+      expect(ch.site.stage[i], `${origin} sulla via`).toBe(NO_SITE);
+    }
     // What is written wins: the universe opened again lays the same places, with their streets.
     const again = await boot({ ...k.repo.working }, store);
     await planAll(again, places);
