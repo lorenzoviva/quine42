@@ -224,9 +224,9 @@ export function seatSpots(input: SpotsInput): SeatSpot[] {
 
 /**
  * The spots at the foot of the masts of the nets over the ground (T740, `pole`): the mouth of a tube, the box of a line. Beside a mast along
- * the border it stands by (the tile before it, then the one after), on the kerb where a seat on the ground holds it (a strip one furnishes,
+ * the border it stands by (the tile before it, then the one after), on the side of the place the border names (its west or north side), on the kerb where a seat on the ground holds it (a strip one furnishes,
  * never before a door) or on open ground of the place (`open`), leaning on the mast. Of the masts of a net, the first of every `every` tiles
- * of the world (the rule's, `SPOT_EVERY` where it says none), from an offset of the seed: the same on the two sides of the border.
+ * of the world (the rule's, `SPOT_EVERY` where it says none), from an offset of the seed.
  */
 function poleSpots(input: SpotsInput, clear: ReadonlySet<number>, bridges: ReadonlySet<number>): SeatSpot[] {
   const { size: S, cx, cy, seed, ground } = input;
@@ -248,8 +248,10 @@ function poleSpots(input: SpotsInput, clear: ReadonlySet<number>, bridges: Reado
     const rule = input.rules(net).find((r) => r.spot === 'pole');
     if (!rule) continue;
     const c = i % S, r = Math.floor(i / S);
-    // The border it stands by: the nearest; along it the coordinate of the world.
+    // The border it stands by: the nearest; along it the coordinate of the world. A spot on one side of it only, that of the place the
+    // border names (its west or its north side): a gantry has one foot that takes a thing, not two facing each other across the way.
     const ew = Math.min(c, S - 1 - c) <= Math.min(r, S - 1 - r);
+    if (ew ? c > S - 1 - c : r > S - 1 - r) continue;
     const along = ew ? cy * S + r : cx * S + c;
     const every = Math.max(1, rule.every ?? SPOT_EVERY), step = Math.max(1, aerial.every[net] ?? 1);
     const off = hash32(seed | 0, hashStr(net), hashStr(rule.name), SPOT_SALTS.rhythm) % every;

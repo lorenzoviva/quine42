@@ -12,6 +12,6 @@
     "slope": 1,
     "offset": 12,
     "supports": { "every": 6 },
-    "spots": [{ "spot": "pole", "name": "tubi.bocca", "every": 12 }]
+    "spots": [{ "spot": "pole", "name": "tubi.bocca", "every": 6 }]
   }
 }

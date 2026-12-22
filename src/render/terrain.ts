@@ -25,6 +25,7 @@ import {
   CHUNK_MARGIN,
   chunkArrays,
   grainLook,
+  IRON,
   MASONRY,
   FENCE_POST,
   FENCE_RED,
@@ -293,7 +294,7 @@ export function chunkInput(k: Kernel, ch: Chunk): ChunkInput {
   const strataRows = hasBed ? new Uint8Array(w * w) : undefined;
   const strataHex = hasBed ? new Array<string[]>(w * w) : undefined;
   const palette: ChunkInput['palette'] = [];
-  const rgb: ChunkInput['rgb'] = { '': rgbOf(undefined), [BANK]: rgbOf(BANK), [TRUNK]: rgbOf(TRUNK), [STEEL]: rgbOf(STEEL), [SLEEPER]: rgbOf(SLEEPER), [MASONRY]: rgbOf(MASONRY), [VAULT]: rgbOf(VAULT), [FENCE_RED]: rgbOf(FENCE_RED), [FENCE_WHITE]: rgbOf(FENCE_WHITE), [FENCE_POST]: rgbOf(FENCE_POST) };
+  const rgb: ChunkInput['rgb'] = { '': rgbOf(undefined), [BANK]: rgbOf(BANK), [TRUNK]: rgbOf(TRUNK), [STEEL]: rgbOf(STEEL), [SLEEPER]: rgbOf(SLEEPER), [MASONRY]: rgbOf(MASONRY), [VAULT]: rgbOf(VAULT), [FENCE_RED]: rgbOf(FENCE_RED), [FENCE_WHITE]: rgbOf(FENCE_WHITE), [FENCE_POST]: rgbOf(FENCE_POST), [IRON]: rgbOf(IRON) };
   if (hasBed) rgb[CUT_EARTH] = rgbOf(CUT_EARTH);
   const ready: string[] = [];
   const tileSeeds: Array<[string, number]> = [];

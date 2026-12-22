@@ -68,6 +68,20 @@ function tileBeside(b: Border, cx: number, cy: number, t: number, k: number, S: 
 }
 
 describe('le reti aeree (T740)', () => {
+  it('il filo: campate e sostegni letti senza fidarsi, andata e ritorno; un corpo passa sotto una campata alta, non sotto una bassa', async () => {
+    const { readWorks, worksView, spanTooLow, hasWork } = await import('../src/kernel/seatworks');
+    const S = 18;
+    const w = readWorks({ s: { '5': 60, '6': 61 }, m: { '23': 60 }, t: { '5': 'q' } }, S)!;
+    expect([w.spans, w.masts, w.decks, w.bores]).toEqual([2, 1, 0, 0]);
+    expect(String.fromCodePoint(w.top[5])).toBe('q');
+    expect(readWorks(worksView(w), S)).toEqual(w);
+    for (const junk of [{ s: { '-1': 3 } }, { s: { '1.5': 2 } }, { s: { '400': 1 } }, { s: { '3': 99999 } }, { m: { '3': '7' } }, { m: [3] }]) expect(readWorks(junk, S)).toBeUndefined();
+    // Under a span over the head nothing stops a body; one the ground rose under stops it; a tile of a span or a mast is a work a body meets.
+    expect(spanTooLow(w, 5, 60 - AERIAL_CLEAR)).toBe(false);
+    expect(spanTooLow(w, 5, 59)).toBe(true);
+    expect([hasWork(w, 5), hasWork(w, 23), hasWork(w, 0)]).toEqual([true, true, false]);
+  });
+
   it('una linea di tralicci su otto luoghi: le campate sopra un corpo, i sostegni ogni nove caselle sui due lati del confine, muri a terra', async () => {
     const seed = 1337;
     const k = await boot(withPower(wateredFiles('hills', seed)));
