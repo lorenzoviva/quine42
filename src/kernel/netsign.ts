@@ -23,7 +23,14 @@ export const SIGN_NEAR = NET_LIMITS.half;
 export const SIGN_LIMITS = { text: 6000, seats: NET_LEVELS.length, curves: 8, arms: 4 * NET_LEVELS.length, ends: 8, level: [-256, 512] as const } as const;
 
 /** The version of the mark a plan carries (`PlanNets.v`). */
-export const NETS_MARK = 1;
+export const NETS_MARK = 2;
+
+/**
+ * The mark from which a plan digs the galleries of its nets under the ground and gives its complexes the seams of the sewers of its
+ * borders (T735, ADR-0404; `netunder.ts`): a plan signed before keeps what it had (nothing dug along its borders, the lines of
+ * `undernet.ts` under its complexes).
+ */
+export const UNDER_MARK = 2;
 
 /**
  * The mark of the nets in a plan (`ChunkPlan.nets`): the texts of its four sides (west, east, north, south: the seats of each border) and

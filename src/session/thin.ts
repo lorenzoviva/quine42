@@ -32,6 +32,7 @@ import { readStrata } from '../kernel/strata';
 import { readMoved } from '../kernel/network';
 import { readPins } from '../kernel/netsign';
 import { readWorks } from '../kernel/seatworks';
+import { readUnder } from '../kernel/netunder';
 import { readSite } from '../kernel/netsite';
 import { CLIMB_ACTION } from '../kernel/climb';
 import { DIVE_ACTION, readDive, SURFACE_ACTION } from '../kernel/dive';
@@ -533,6 +534,11 @@ export class ThinClient {
         ...(() => {
           const works = readWorks(v.works, this.k.config.chunkSize);
           return works ? { works } : {};
+        })(),
+        // The nets under the ground (T735): the server's bores, pits and manholes, read without trusting them; its body walks them as the server's.
+        ...(() => {
+          const under = readUnder(v.under, this.k.config.chunkSize);
+          return under ? { under } : {};
         })(),
         // The fences of the works sites (T733): the server's, read without trusting them; a wall on the ground for its body as for the server's.
         ...(() => {

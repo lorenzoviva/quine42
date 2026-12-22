@@ -17,6 +17,7 @@ import type { CarrierView } from '../kernel/carrier';
 import type { SpendView } from '../kernel/ai/usage';
 import type { WindView } from '../kernel/wind';
 import type { WorksView } from '../kernel/seatworks';
+import type { UnderView } from '../kernel/netunder';
 
 /** A tick of the server's world and its hour. */
 export interface Clock {
@@ -88,6 +89,11 @@ export interface ChunkView {
    * of the tunnels, the pillars, tile by tile, where the server's plan lays them; the client's body stands on them as the server's does.
    */
   works?: WorksView;
+  /**
+   * The nets under its ground (T735, ADR-0404, `UnderView` of netunder.ts): the bores of its galleries, the pits of its mouths, its
+   * manholes, the spurs of its complexes, tile by tile, as the server lays them; the client's body walks them as the server's does.
+   */
+  under?: UnderView;
   /**
    * The fences of the works sites of the nets on it (T733, ADR-0403, `siteView` of netsite.ts): the tiles where one stands while the
    * works last, a wall on the ground for the client's body as for the server's. Its tiles come with the others.

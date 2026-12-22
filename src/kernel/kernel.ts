@@ -26,12 +26,13 @@ import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AI
 import { themeHydro, themeOfText } from './themes';
 import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parseSheet, sameHydro, SHEET_PLACES, sheetFrame, sheetOfPlace, sheetPath, START_TILES, type HydroPremises, type HydroSheet, type Inflow, type Side } from './hydro';
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
-import { BANK_SPOTS, NET_LIMITS, STRIPS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, netTypes, sideBorder, workLaid, type Border, type NetDensity, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
+import { BANK_SPOTS, NET_LIMITS, STRIPS, STRIP_TRAITS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, netTypes, sideBorder, workGallery, workLaid, type Border, type NetDensity, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
 import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
 import { NO_WORK, deckTooLow, hasWork, pinnedLevels, workFloor, type PlaceWorks } from './seatworks';
+import { SPUR_REACH, UNDER_KINDS, boreUnder, hasBore, placeUnder, spurOf, underKept, withSpurs, type PlaceUnder, type Spur, type UnderAt } from './netunder';
 import { bankSeatSpots, DEFAULT_SPOTS, MAX_PLAN_SPOTS, readPlanSpots, seatSpots, SPOT_NOTHING, SPOT_PROP_R, SPOT_RADIUS, SPOT_SALTS, spotPoint, spotWhat, type PlanSpot, type SeatSpot, type SpotComp } from './netspots';
 import { pickWeighted, PROP_CLASS, propModelId } from './complexprops';
-import { NETS_MARK, SignedNets, adopt, bankKey, bankText, borderText, nodeText, readBankText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
+import { NETS_MARK, UNDER_MARK, SignedNets, adopt, bankKey, bankText, borderText, nodeText, readBankText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
 import { NO_SITE, SITE_DONE, addPart, borderRoom, cornerRooms, landOf, landText, openLand, readLand, readPlanWorks, readSites, sitePlace, stageAt, touchedTiles, worksDone, type PlaceSite, type PlanWorks, type SiteRecord } from './netsite';
 import { FACING_TURN, NO_SIGN, PRECINCT_MARK, PRECINCT_NET, PRECINCT_SALTS, PRECINCTS_FILE, SERVICE_TINTS, sectionRings, footprintsIn, frontText, inBound, innerCleared, lotCells, lotOf, markField, pathLength, pointAt, precinctPlaces, readBound, readPlanPrecinct, readPrecincts, regionSays, ringPath, runPrecinct, seatField, servicePoints, strandText, writeBound, type PlanPrecinct, type PrecinctBound, type PrecinctRead, type PrecinctVoice } from './precinct';
 import { DISTRICT_SALTS, DISTRICT_SHARES, blockCell, blockDrawn, drawnRole, gridOf, readGrid, type PlaceRole } from './district';
@@ -99,7 +100,7 @@ import { isWorldPart, partsInUse, partUsers, WORLD_PART_RE, WORLD_PARTS, type Co
 import { cellarOf, cellarVoxels, entryBox, measureStructureFloor, MODELS_INDEX, readFloor, vptOf, withRoot, type HabitableFloor, type ModelInfo } from './forms';
 import { Content, isCategory, normName, specOf } from './content';
 import { gates, layout, type Lot, type LayoutResult, articulationPoints } from './layout';
-import { PIECE_MARK, UNDER_NET_TASK, localSide, underPiece, underpassesBetween, type UnderPiece, type Underpass, type WorldFed } from './undernet';
+import { BAY_TILES, PIECE_MARK, UNDER_NET_TASK, borderPiece, localSide, underPiece, underpassesBetween, type UnderPiece, type Underpass, type WorldFed } from './undernet';
 import { askWithin, underNetsOf } from './complexunder';
 import { blockGates, blockKey, blockLevel, blockLot, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
 import { AGENTS, bibleHead, Council, CouncilAbsent, readBible, strangerModels, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
@@ -366,6 +367,15 @@ export interface Chunk {
    * client (`ChunkView.works`).
    */
   works?: PlaceWorks;
+  /**
+   * The nets under its ground (T735, ADR-0404, `netunder.ts`): the bores of its galleries (the sewers, the underground railway), the pits
+   * of the mouths of its stations, its manholes, and the spurs of its complexes once their forms are ready. Derived from the mark of its plan
+   * when it is laid out (`underPlan`: without the spurs), the server's in a thin client (`ChunkView.under`).
+   */
+  under?: PlaceUnder;
+  underPlan?: PlaceUnder;
+  /** The spurs laid on it (T735, `laySpurs`), as a text: what its nets under the ground were made with over its plan's. */
+  spurs?: string;
   /**
    * The works sites of the nets on it (T733, ADR-0403, `netsite.ts`): the stage of the works on each tile of their strips, the fences that
    * stand while they last (a wall on the ground). Derived from the revision of its plan when it is laid out (`ChunkPlan.works`), the server's
@@ -858,7 +868,7 @@ export class Kernel {
   /** Solid entities with a model, by the cells their footprint reaches (they block by their voxels). */
   private reliefCache?: { key: string; xml: string; genSrc: string; planets: WorldNature['planets']; relief: Relief };
   /** The level of every tile, per chunk (flat water, flat lots), while its tiles, lots and the world's levels stay the same. */
-  private levelCache = new WeakMap<Chunk, { tiles: string; lots: Lot[]; block?: LotBox; field: Int16Array; ramps?: Record<string, number>; pins?: Record<string, number>; works?: PlaceWorks; rise?: Rise; levels: Int16Array; steep: boolean }>();
+  private levelCache = new WeakMap<Chunk, { tiles: string; lots: Lot[]; block?: LotBox; field: Int16Array; ramps?: Record<string, number>; pins?: Record<string, number>; works?: PlaceWorks; under?: PlaceUnder; rise?: Rise; levels: Int16Array; steep: boolean }>();
   /** The levels of the loaded world before the lots (T51a), while its places, their tiles, the relief and the sea stay the same. */
   private worldField?: { relief: Relief; sea: number; ground: number; flowing: boolean; tiles: Map<Chunk, string>; levels: Map<Chunk, Int16Array>; drawn?: Map<Chunk, Int16Array> };
   /** Bumped when the ground is dug or the water flows (T51b): the world's levels are made again. */
@@ -2362,7 +2372,7 @@ export class Kernel {
       // The ways of the people see every door open (T726): who walks there opens it.
       const g = this.wayView ? this.wayGroundOf(s) : s;
       const at = this.levelIn(s, z);
-      const beside = under.length > 1 ? (vx: number, vy: number) => this.floorBeside(s, vx, vy, z, under) : undefined;
+      const beside = under.length > 1 || this.boresNear(x, y, r) ? (vx: number, vy: number) => this.floorBeside(s, vx, vy, z, under) : undefined;
       return at <= this.topOf(g.levels) + stepOf(s.form.vpt) && at + Math.ceil(0.7 * s.form.vpt) > 0 && rampBlocks(s.form, g, ...box, at, beside);
     });
   }
@@ -2401,7 +2411,28 @@ export class Kernel {
       const f = o.levels.z[levelAt(o.levels, i, this.levelIn(o, z))];
       return (this.standOf(o) + (f - o.form.base) / o.form.vpt - this.standOf(s)) * s.form.vpt + s.form.base;
     }
+    // A bore of the nets under the ground (T735): the spur that joins the seam of a complex to the gallery under the street.
+    if (z !== undefined && Number.isFinite(z)) {
+      const col = Math.floor(wx), row = Math.floor(wy);
+      const ch = this.chunkAt(col, row);
+      if (ch?.under) {
+        const S = this.config.chunkSize;
+        const fl = workFloor(undefined, (row - ch.cy * S) * S + (col - ch.cx * S), this.levelAtTile(col, row), z / LEVEL, ch.under);
+        if (fl.on === 'under') return (fl.level * LEVEL - this.standOf(s)) * s.form.vpt + s.form.base;
+      }
+    }
     return undefined;
+  }
+
+  /** Whether a box (carpet space, half-size r) lies on a tile with a bore of the nets under the ground, or beside one (T735). */
+  private boresNear(x: number, y: number, r: number): boolean {
+    const S = this.config.chunkSize;
+    for (let row = Math.floor(y - r) - 1; row <= Math.floor(y + r) + 1; row++)
+      for (let col = Math.floor(x - r) - 1; col <= Math.floor(x + r) + 1; col++) {
+        const ch = this.chunkAt(col, row);
+        if (ch?.under && hasBore(ch.under, (row - ch.cy * S) * S + (col - ch.cx * S))) return true;
+      }
+    return false;
   }
 
   /** The highest floor of a model (voxels up its grid), its top: kept per form's floors, which change only with the form (T417). */
@@ -2878,6 +2909,8 @@ export class Kernel {
         const cx = Math.floor(x / S), cy = Math.floor(y / S);
         return this.netGroundOf(cx, cy)[(y - cy * S) * S + (x - cx * S)];
       },
+      // The bed of its waters (T735): a gallery under the ground passes under it.
+      bed: (x, y) => this.relief.bed(x, y),
     };
   }
 
@@ -3236,6 +3269,7 @@ export class Kernel {
         return d === 'none' ? undefined : d;
       },
       held: (b) => this.borderHeld(b),
+      ...(base.bed ? { bed: (x: number, y: number) => base.bed!(x, y) } : {}),
       // The land already seen (T733, ADR-0403): the room its survey leaves on a border and at a corner; the ladder of the graph lays there
       // what fits (whole, narrow, round), on the ground as it is.
       ...(this.netsLand?.size
@@ -3425,6 +3459,56 @@ export class Kernel {
   }
   private seats = new WeakMap<object, { draft: string; palette: Kernel['palette']; ground: SeatGround | undefined }>();
 
+  /**
+   * The nets under the ground of a place as its plan signs them (T735, ADR-0404; `placeUnder`): from the texts of its mark alone, as its
+   * seat is (`seatOf`), for a plan whose mark digs them (`UNDER_MARK`): the bores of its galleries, the mouths of its stations, its
+   * manholes. Nothing under the lot of its block (the underground of a complex is its own), nothing under the void. Without the spurs of
+   * its complexes, which come with their forms (`laySpurs`). Undefined where nothing is dug.
+   */
+  private underOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: ChunkPlan): PlaceUnder | undefined {
+    const mark = plan.nets;
+    if (!mark || this.bandOf(ch.cx) !== 0) return undefined;
+    const kinds = this.netKinds();
+    const block = this.blockFor(ch, plan);
+    const lotKey = `${block ? `${blockKey(block)}:${sideOf(block)}:${block.lot ?? ''}` : ''}|${plan.precinct ? JSON.stringify(plan.precinct) : ''}`;
+    const hit = this.unders.get(mark);
+    if (hit && hit.draft === ch.draft && hit.palette === this.palette && hit.kinds === kinds && hit.block === lotKey) return hit.under;
+    const read = readPlanNets(mark);
+    let under: PlaceUnder | undefined;
+    if (read && read.v >= UNDER_MARK) {
+      const S = this.config.chunkSize;
+      const nets = new SignedNets(S, ch.cx, ch.cy, read);
+      const seat = placeSeat(nets, ch.cx, ch.cy);
+      if (seat.layers.under || seat.layers.deep) {
+        const lot = block ? reservedCells(block, S, ch.cx, ch.cy) : undefined;
+        // The lot of a place of a precinct (T742) is its structure's too.
+        const own = !block && plan.precinct ? readPlanPrecinct(plan.precinct, S)?.lot : undefined;
+        const yard = own ? lotCells(own, S).reserved : undefined;
+        under = placeUnder({
+          nets,
+          seat,
+          ground: this.seatOf(ch, plan),
+          seed: this.config.seed,
+          relief: (i) => Math.max(this.seaLevel, this.relief.level(ch.cx * S + (i % S), ch.cy * S + Math.floor(i / S))),
+          kind: (i) => {
+            const t = this.palette[ch.draft[i]];
+            return !t || isVoid(t) || lot?.has(i) || yard?.has(i) ? 'none' : t.layer === 'liquid' ? 'water' : 'land';
+          },
+          rules: (net) => this.spotRules(net),
+        });
+      }
+    }
+    this.unders.set(mark, { draft: ch.draft, palette: this.palette, kinds, block: lotKey, under });
+    return under;
+  }
+  private unders = new WeakMap<object, { draft: string; palette: Kernel['palette']; kinds: readonly NetType[]; block: string; under: PlaceUnder | undefined }>();
+
+  /** What the levels of a place pin, as its plan has them (`pinnedLevels`): the levels of its seats, their works, its nets under the ground. */
+  private pinsOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: ChunkPlan): { pins?: SeatGround['pins']; works?: PlaceWorks; under?: PlaceUnder } {
+    const seat = this.seatOf(ch, plan);
+    return { pins: seat?.pins, works: seat?.works, under: this.underOf(ch, plan) };
+  }
+
   // --- The spots of the seats (T731, ADR-0399; netspots.ts) ---------------------------------------------------------------------------
 
   /** The rules of the spots of a net of this world: its kind's, or the kernel's (`DEFAULT_SPOTS`) where it says none or is not known any more. */
@@ -3509,7 +3593,8 @@ export class Kernel {
     const S = this.config.chunkSize, seed = this.config.seed;
     const tiles = ch.tiles;
     const ways = defaultCodes(this.palette, this.pathCode());
-    const doors = new Set<number>([...result.gates, ...result.lots.flatMap((b) => b.doors), ...(result.crossings ?? [])]);
+    // Nothing stands before the mouth of a stair of the nets under the ground (T735), as before a door.
+    const doors = new Set<number>([...result.gates, ...result.lots.flatMap((b) => b.doors), ...(result.crossings ?? []), ...(ch.under?.mouths ?? [])]);
     // The ways of the place that come out on the seat (the mouths of its lanes), and its doors drawn on the ground.
     for (let i = 0; i < S * S; i++) {
       if (seat.held.has(i)) continue;
@@ -6230,9 +6315,121 @@ export class Kernel {
     const m = mod?.massings.find((x) => x.name === massing);
     if (!m) return undefined;
     const mark = this.blockFor(ch, plan) ?? { x: ch.cx, y: ch.cy, side: 1 };
+    // Where the nets of the world run under the ground along the borders (T735, ADR-0404: a plan whose mark digs them), the seams of its
+    // sewer are on the sides beside which a gallery runs under the street (`BlockMark.under`), each fed by the line; no metro: the
+    // stations are the world's.
+    if (this.digsUnder(plan)) return askWithin(borderPiece(mark.under ?? 0, yaw), underNetsOf(mod?.under));
     // Within the networks the universe's set of the underground has (T614): aurora's cellars receive no sewer, no metro. The row of the
     // metro's line fixed for the line and the seams the next blocks feed (T635): the kernel's, from the underpasses.
     return askWithin(underPiece(this.config.seed, mark, m.ground, yaw, this.config.chunkSize, origin !== undefined ? this.fedOf.get(origin) : undefined), underNetsOf(mod?.under));
+  }
+
+  /** Whether a plan digs the galleries of its nets under the ground (T735): its mark is of `UNDER_MARK` at least. */
+  private digsUnder(plan: Pick<ChunkPlan, 'nets'> | undefined): boolean {
+    const v = (plan?.nets as { v?: unknown } | undefined)?.v;
+    return typeof v === 'number' && v >= UNDER_MARK;
+  }
+
+  /**
+   * The sides of the lot of a block beside which a gallery of a sewer of the borders runs under the street (T735, ADR-0404;
+   * `BlockMark.under`: bit 0 east, 1 south, 2 west, 3 north), from the marks of the plans of its places given: straight out of the bay
+   * of its seam (the middle of the side), within the reach of a spur, a tile of a gallery of the upper layer whose strip is walked.
+   */
+  private lotUnderBySeats(b: BlockMark, plans: ReadonlyMap<string, ChunkPlan>): number {
+    const S = this.config.chunkSize;
+    const lot = blockLot(b, S);
+    const mid = Math.floor(Math.floor((lot.x1 - lot.x0 + 1) / BAY_TILES) / 2) * BAY_TILES;
+    const layers = new Map<string, PlaceSeat['layers']['under'] | null>();
+    const sewerAt = (col: number, row: number): boolean => {
+      const cx = Math.floor(col / S), cy = Math.floor(row / S);
+      const key = this.chunkKey(cx, cy);
+      if (!layers.has(key)) {
+        const plan = plans.get(key);
+        const mark = this.digsUnder(plan) ? readPlanNets(plan!.nets) : undefined;
+        layers.set(key, mark ? (placeSeat(new SignedNets(S, cx, cy, mark), cx, cy).layers.under ?? null) : null);
+      }
+      const l = layers.get(key);
+      const i = (row - cy * S) * S + (col - cx * S);
+      return !!l && !!l.net[i] && workGallery(l.work[i]) && !!STRIP_TRAITS[STRIPS[l.strip[i] - 1]]?.walk;
+    };
+    const from: ReadonlyArray<readonly [number, number, number, number]> = [[lot.x1 + 1, lot.y0 + mid, 1, 0], [lot.x0 + mid, lot.y1 + 1, 0, 1], [lot.x0 - 1, lot.y0 + mid, -1, 0], [lot.x0 + mid, lot.y0 - 1, 0, -1]];
+    let mask = 0;
+    from.forEach(([x, y, dx, dy], d) => {
+      for (let k = 0; k < SPUR_REACH; k++)
+        if (sewerAt(x + dx * k, y + dy * k)) {
+          mask |= 1 << d;
+          break;
+        }
+    });
+    return mask;
+  }
+
+  /** The complexes whose seam met no gallery (T735, `laySpurs`): said once each. */
+  private spurMissed = new Set<string>();
+
+  /**
+   * The spurs of the complexes («l'allaccio», T735, ADR-0404; `spurOf`): where the form of a complex whose plan digs the nets under the
+   * ground is ready, from every seam of its sewer (`UnderInfo.edges`: the sides its block says, each fed by the line) straight out of its
+   * lot to the gallery under the street: the tiles between them are bores at the level of the seam's floor, and a body walks from the
+   * underground of the complex into the sewer of the world. Laid over the nets its place reads from its plan (`Chunk.underPlan`), again
+   * whenever a form is ready or a place is laid; never saved (the form is the seed's: the same spur at every load). Where the gallery is
+   * more than a step off the seam, or something is in the way, no spur: the kernel says it once. On the server and alone, never on a mirror.
+   */
+  private laySpurs(): void {
+    if (this.mirror) return;
+    const S = this.config.chunkSize;
+    const want = new Map<string, Spur[]>();
+    let rebuilt = false;
+    for (const id of this.ecs.query('structure', 'form', 'origin', 'chunk', 'pos')) {
+      const fc: FormComp = this.ecs.get(id, 'form');
+      if (!fc.model.includes(PIECE_MARK)) continue;
+      const home = this.chunks.get(this.ecs.get(id, 'chunk').key);
+      if (!home?.plan || !this.digsUnder(home.plan)) continue;
+      const f = this.forms.get(fc.model, fc.seed, fc.tint, fc.stratum);
+      const info = f?.status === 'ready' && this.forms.current(f) ? f.result?.complex?.under : undefined;
+      if (!info?.edges?.length) continue;
+      if (!rebuilt) (this.rebuildSolids(), (rebuilt = true));
+      const solid = this.solidOwners.get(id);
+      if (!solid || typeof solid === 'string' || !solid.hole) continue;
+      const bay = BAY_TILES * solid.form.vpt;
+      for (const e of info.edges) {
+        if (e.net !== 'sewer') continue;
+        const [bx, by] = e.at;
+        // The floor of the seam: the walkway of its bay, where the line comes in (`fedFloors`), the most common of its heights.
+        const heights = (info.fed ?? []).filter(([vx, vy]) => vx >= bx * bay && vx < (bx + 1) * bay && vy >= by * bay && vy < (by + 1) * bay).map(([, , vz]) => vz);
+        if (!heights.length) continue;
+        const counts = new Map<number, number>();
+        for (const h of heights) counts.set(h, (counts.get(h) ?? 0) + 1);
+        const vz = [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+        const level = Math.round(this.formHeight(solid, vz) / LEVEL);
+        // The two tiles just out of the lot at the seam, and the way out, in the world: across the outer face of the bay on that side.
+        const dir = ([[1, 0], [0, 1], [-1, 0], [0, -1]] as const)[e.side & 3];
+        const vpt = solid.form.vpt, half = vpt / 2;
+        const edge = dir[0] > 0 ? (bx + 1) * bay : dir[0] < 0 ? bx * bay : dir[1] > 0 ? (by + 1) * bay : by * bay;
+        const at = (across: number, k: number) => (dir[0] ? this.formPoint(solid, edge + dir[0] * across, by * bay + half + k * vpt) : this.formPoint(solid, bx * bay + half + k * vpt, edge + dir[1] * across));
+        const pts = [at(half, 0), at(half, 1)];
+        const inside = at(-half, 0);
+        const dx = Math.round(pts[0].x - inside.x), dy = Math.round(pts[0].y - inside.y);
+        const place = this.chunkAt(pts[0].x, pts[0].y);
+        const key = `${this.ecs.get(id, 'origin').key}:${e.side}`;
+        const from = place ? pts.map((q): [number, number] => [Math.floor(q.x) - place.cx * S, Math.floor(q.y) - place.cy * S]) : [];
+        const spur = place?.underPlan && Math.abs(dx) + Math.abs(dy) === 1 ? spurOf(place.underPlan, from, dx, dy, level) : undefined;
+        if (spur && place) want.set(place.key, [...(want.get(place.key) ?? []), spur]);
+        else if (place?.stage === 'planned' && !this.spurMissed.has(key)) {
+          this.spurMissed.add(key);
+          this.council.say('kernel', 'info', `luogo ${home.key}: la fogna di un complesso non incontra la galleria sotto la via accanto (a ${Math.floor(pts[0].x)},${Math.floor(pts[0].y)}, quota ${level}): nessun allaccio da quel lato`, 'cartographer', 'chunk.plan');
+        }
+      }
+    }
+    for (const ch of this.chunks.values()) {
+      if (!ch.underPlan) continue;
+      const spurs = want.get(ch.key) ?? [];
+      const text = spurs.map((x) => `${x.level}:${x.tiles.join(',')}`).sort().join('|');
+      if ((ch.spurs ?? '') === text) continue;
+      ch.spurs = text || undefined;
+      ch.under = withSpurs(ch.underPlan, spurs);
+      ch.version++;
+    }
   }
 
   /**
@@ -6269,7 +6466,8 @@ export class Kernel {
       const fc: FormComp = this.ecs.get(id, 'form');
       const known = fc.model.includes(PIECE_MARK) ? this.forms.complexOf(fc.model) : undefined;
       const ch = known ? this.chunks.get(this.ecs.get(id, 'chunk').key) : undefined;
-      if (!known || !ch?.plan) continue;
+      // Where the lines are those of the borders (T735) a complex is joined by its spur, not by an underpass to the next one.
+      if (!known || !ch?.plan || this.digsUnder(ch.plan)) continue;
       const mark = this.blockFor(ch, ch.plan) ?? { x: ch.cx, y: ch.cy, side: 1 };
       const f = this.forms.get(fc.model, fc.seed, fc.tint, fc.stratum);
       const ready = f?.status === 'ready' && this.forms.current(f);
@@ -6497,7 +6695,9 @@ export class Kernel {
         // Beside the seats of the nets (T730) the lot lies at their level.
         const level = this.lotLevelBySeats(b, new Map([[ch.key, plan]]));
         const open = this.lotOpenBySeats(b, new Map([[ch.key, plan]]));
-        const block: Block = { ...markOf({ ...b, ...(level !== undefined ? { level } : {}), ...(open ? { open } : {}) }), anchor: ch.key };
+        // The sides of its lot a sewer of the borders runs beside (T735): the seams of its underground.
+        const sewers = this.lotUnderBySeats(b, new Map([[ch.key, plan]]));
+        const block: Block = { ...markOf({ ...b, ...(level !== undefined ? { level } : {}), ...(open ? { open } : {}), ...(sewers ? { under: sewers } : {}) }), anchor: ch.key };
         this.blocks.set(blockKey(block), block);
         this.blockAnchors.set(blockKey(block), plan);
         plan.block = markOf(block);
@@ -6713,7 +6913,8 @@ export class Kernel {
     }
     const level = this.lotLevelBySeats(mark, plans);
     const open = this.lotOpenBySeats(mark, plans);
-    if (level !== undefined || open) mark = markOf({ ...mark, ...(level !== undefined ? { level } : {}), ...(open ? { open } : {}) });
+    const sewers = this.lotUnderBySeats(mark, plans);
+    if (level !== undefined || open || sewers) mark = markOf({ ...mark, ...(level !== undefined ? { level } : {}), ...(open ? { open } : {}), ...(sewers ? { under: sewers } : {}) });
     for (const pl of plans.values()) pl.block = mark;
     const block: Block = { ...mark, anchor: anchorKey };
     this.blocks.set(blockKey(block), block);
@@ -7092,7 +7293,8 @@ export class Kernel {
     for (let mark of marks) {
       const level = this.lotLevelBySeats(mark, plans);
       const open = this.lotOpenBySeats(mark, plans);
-      if (level !== undefined || open) mark = markOf({ ...mark, ...(level !== undefined ? { level } : {}), ...(open ? { open } : {}) });
+      const sewers = this.lotUnderBySeats(mark, plans);
+      if (level !== undefined || open || sewers) mark = markOf({ ...mark, ...(level !== undefined ? { level } : {}), ...(open ? { open } : {}), ...(sewers ? { under: sewers } : {}) });
       for (const [px, py] of blockPlaces(mark)) {
         const pl = plans.get(this.chunkKey(px, py));
         if (pl) pl.block = mark;
@@ -9383,7 +9585,9 @@ export class Kernel {
         if (docked.length) for (const i of docked) lotAt.apron.add(i);
       }
     }
-    const opts = { cx: ch.cx, cy: ch.cy, seed: this.config.seed, pathCode, stages: quiet, vpt: plan.vpt === STRUCTURE_VPT ? STRUCTURE_VPT : TILE, swim: plan.swim === true, ...(plan.metric === true ? { metric: true } : {}), ...(plan.streets === true ? { street: this.content.layouts[plan.layout] ?? {} } : {}), ...voidAt, ...(blockAt ?? {}), ...apron, ...(lotAt ?? {}), ...trueLv, ...(water ? { water } : {}), ...netAt };
+    // The nets under its ground (T735): no building stands over a gallery nor on the mouth of a stair.
+    const kept = underKept(this.underOf(ch, plan));
+    const opts = { cx: ch.cx, cy: ch.cy, seed: this.config.seed, pathCode, stages: quiet, vpt: plan.vpt === STRUCTURE_VPT ? STRUCTURE_VPT : TILE, swim: plan.swim === true, ...(plan.metric === true ? { metric: true } : {}), ...(plan.streets === true ? { street: this.content.layouts[plan.layout] ?? {} } : {}), ...voidAt, ...(blockAt ?? {}), ...apron, ...(lotAt ?? {}), ...trueLv, ...(water ? { water } : {}), ...netAt, ...(kept.size ? { kept } : {}) };
     try {
       result = layout(this.rows(ch.draft), this.palette, { ...opts, program });
     } catch (e) {
@@ -9847,7 +10051,7 @@ export class Kernel {
     const water = (i: number) => isWater(course.kind[i]) && crossingOf(pal[tiles[i]]) === 'swim' && ch.draft[i] !== SEA_DRAFT;
     const ground = {
       size: S,
-      levels: this.aloneLevels(ch, tiles, lots, this.seatOf(ch, plan)),
+      levels: this.aloneLevels(ch, tiles, lots, this.pinsOf(ch, plan)),
       walked: (i: number) => pal[tiles[i]]?.solid === false,
       water,
       brook: (i: number) => water(i) && course.kind[i] !== LAKE && course.depth[i] <= FORD_DEPTH,
@@ -9932,6 +10136,8 @@ export class Kernel {
     for (const i of result.crossings ?? []) occupied.add(i);
     // Nor on a seat of the nets (T730): what stands on a street is put on its spots, by who comes next.
     for (const i of this.seatOf(ch, plan)?.held ?? []) occupied.add(i);
+    // Nor on the mouth of a stair of the nets under the ground, nor before it (T735).
+    for (const i of this.underOf(ch, plan)?.mouths ?? []) occupied.add(i);
     // The edge of the lot of a block stays clear (T370): the structure's doors open on it, whatever side they are on, and the ring goes round.
     const block = this.blockFor(ch, plan);
     if (block) for (const a of this.blockLayout(block, ch).apron) occupied.add(a);
@@ -10089,6 +10295,10 @@ export class Kernel {
     ch.pins = ch.seat && Object.keys(ch.seat.pins).length ? ch.seat.pins : undefined;
     // The works of its seats (T734): the decks, the bores, the pillars.
     ch.works = ch.seat?.works;
+    // The nets under its ground (T735): the bores of its galleries, the mouths, the manholes; the spurs of its complexes come with their forms.
+    ch.underPlan = this.underOf(ch, plan);
+    ch.under = ch.underPlan;
+    ch.spurs = undefined;
     const placeStrata = summarizePlaceStrata(this.strataOf(ch), this.strata);
     this.graphChunks.set(ch.key, { cx: ch.cx, cy: ch.cy, nome: plan.place.name, descrizione: plan.place.description, ambiente: plan.layout, cose: plan.objects.map((o) => o.module), a_terra: plan.ground, strutture: plan.structures?.map((x) => x.concept), ...(placeStrata.length ? { strata: placeStrata } : {}) });
     this.graphChunksVersion++;
@@ -10108,6 +10318,8 @@ export class Kernel {
     const structures = this.settleLots(ch, plan, pathCode);
     // The underpasses to the complexes around (T635): a new one, or one that went, changes them.
     if (this.underpasses.size || this.fedOf.size || structures.length) this.knitUnderground();
+    // The spurs of the complexes to the galleries under its streets (T735): of its own, and of the blocks beside it whose seam is here.
+    if (ch.underPlan) this.laySpurs();
     // Its network of the steps (T474): what the world gives as reachable joined to its first gate, its ramps, its enclaves; with the fences
     // of its works sites as walls where they part nothing (T733).
     this.fenceSite(ch, plan, result, site);
@@ -10654,7 +10866,7 @@ export class Kernel {
     const field = worldLevels([{ ...ch, tiles }], S, liquid, (c, r) => relief.level(c, r), this.seaLevel, still, keepCliffs)[0];
     const height = (c: number, r: number) => field[r * S + c];
     const seat = this.seatOf(ch, plan);
-    const levels = chunkLevels(tiles, S, liquid, height, lotBoxes, keepCliffs, this.stillHeld(ch, tiles), pinnedLevels(seat?.pins, seat?.works, height));
+    const levels = chunkLevels(tiles, S, liquid, height, lotBoxes, keepCliffs, this.stillHeld(ch, tiles), pinnedLevels(seat?.pins, seat?.works, height, this.underOf(ch, plan), (i) => liquid(tiles[i])));
     this.riseOn(ch, levels, tiles, lotBoxes);
     addMoved(levels, net.moved);
     const local = (tile: number) => ({ x: (tile % S) + 0.5, y: Math.floor(tile / S) + 0.5 });
@@ -12152,16 +12364,16 @@ export class Kernel {
     const S = this.config.chunkSize;
     const field = this.levelsOf(ch);
     let l = this.levelCache.get(ch);
-    if (l?.tiles !== ch.tiles || l.lots !== ch.lots || l.field !== field || l.block !== ch.blockLot || l.ramps !== ch.ramps || l.pins !== ch.pins || l.works !== ch.works || l.rise !== this.rise) {
+    if (l?.tiles !== ch.tiles || l.lots !== ch.lots || l.field !== field || l.block !== ch.blockLot || l.ramps !== ch.ramps || l.pins !== ch.pins || l.works !== ch.works || l.under !== ch.under || l.rise !== this.rise) {
       const lots = ch.blockLot ? [ch.blockLot, ...ch.lots] : ch.lots;
       const liquid = (code: string) => this.palette[code]?.layer === 'liquid';
       // The seats of the nets (T730) lie at the level of their profile, the same in the two places of a border; the ground under a deck and
       // over a bore (T734) at the relief's, as it is.
-      const levels = chunkLevels(ch.tiles, S, liquid, (c, r) => field[r * S + c], lots, this.relief.hasCliffs(ch.cx * S), this.stillHeld(ch, ch.tiles), pinnedLevels(ch.pins, ch.works, (c, r) => field[r * S + c]));
+      const levels = chunkLevels(ch.tiles, S, liquid, (c, r) => field[r * S + c], lots, this.relief.hasCliffs(ch.cx * S), this.stillHeld(ch, ch.tiles), pinnedLevels(ch.pins, ch.works, (c, r) => field[r * S + c], ch.under, (i) => liquid(ch.tiles[i])));
       this.riseOn(ch, levels, ch.tiles, lots);
       // The earth of the ramps and of the cut (T550), never on the water: a ditch the water filled lies at its surface.
       addMoved(levels, ch.ramps, (i) => !liquid(ch.tiles[i]));
-      l = { tiles: ch.tiles, lots: ch.lots, block: ch.blockLot, field, ramps: ch.ramps, pins: ch.pins, works: ch.works, rise: this.rise, levels, steep: steepOf(levels, S, (i) => liquid(ch.tiles[i])) };
+      l = { tiles: ch.tiles, lots: ch.lots, block: ch.blockLot, field, ramps: ch.ramps, pins: ch.pins, works: ch.works, under: ch.under, rise: this.rise, levels, steep: steepOf(levels, S, (i) => liquid(ch.tiles[i])) };
       this.levelCache.set(ch, l);
     }
     return l;
@@ -12221,8 +12433,11 @@ export class Kernel {
   private networkOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: ChunkPlan, result: LayoutResult, tiles: string, lots: readonly LotBox[], fence?: ArrayLike<number>): Network {
     const S = this.config.chunkSize;
     const seat = this.seatOf(ch, plan);
-    const levels = this.aloneLevels(ch, tiles, lots, seat);
-    const open = this.groundOfPlace(tiles, levels, lots, plan.swim === true, seat?.held);
+    const under = this.underOf(ch, plan);
+    const levels = this.aloneLevels(ch, tiles, lots, { pins: seat?.pins, works: seat?.works, under });
+    // The ground over the nets under it (T735) is fixed as a seat's is: no ramp moves the cover of a gallery nor the pit of a mouth.
+    const fixed = under ? new Set([...(seat?.held ?? []), ...underKept(under)]) : seat?.held;
+    const open = this.groundOfPlace(tiles, levels, lots, plan.swim === true, fixed);
     // The fences of a works site (T733) are walls while they stand: nobody walks a tile of them.
     const ground: PlaceGround = { ...open, ...(fence ? { walked: (i: number) => !fence[i] && open.walked(i) } : {}), ...(plan.cuts === true ? { cut: (i: number) => (seat?.held.has(i) ? 0 : cutOf(this.palette[tiles[i]], tiles[i])) } : {}) };
     const codes = defaultCodes(this.palette, this.pathCode());
@@ -12251,14 +12466,14 @@ export class Kernel {
    * (`worldLevels`), the still water of the true relief and the water of the hydrography at their surface (T687, T702: a body's, not this
    * place's alone), its lots flat, no dig, the rise of the tests.
    */
-  private aloneLevels(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, tiles: string, lots: readonly LotBox[], seat?: Pick<SeatGround, 'pins' | 'works'>): Int16Array {
+  private aloneLevels(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, tiles: string, lots: readonly LotBox[], seat?: { pins?: SeatGround['pins']; works?: PlaceWorks; under?: PlaceUnder }): Int16Array {
     const S = this.config.chunkSize;
     const liquid = (code: string) => this.palette[code]?.layer === 'liquid';
     const relief = this.relief;
     const keepCliffs = relief.hasCliffs(ch.cx * S);
     const still = (_k: number, i: number) => this.stillAt(ch, i);
     const field = worldLevels([{ cx: ch.cx, cy: ch.cy, tiles, draft: ch.draft }], S, liquid, (c, r) => relief.level(c, r), this.seaLevel, still, keepCliffs)[0];
-    const levels = chunkLevels(tiles, S, liquid, (c, r) => field[r * S + c], [...lots], keepCliffs, this.stillHeld(ch, tiles), pinnedLevels(seat?.pins, seat?.works, (c, r) => field[r * S + c]));
+    const levels = chunkLevels(tiles, S, liquid, (c, r) => field[r * S + c], [...lots], keepCliffs, this.stillHeld(ch, tiles), pinnedLevels(seat?.pins, seat?.works, (c, r) => field[r * S + c], seat?.under, (i) => liquid(tiles[i])));
     this.riseOn(ch, levels, tiles, lots);
     return levels;
   }
@@ -12352,9 +12567,9 @@ export class Kernel {
     if (z === undefined || !Number.isFinite(z)) return g;
     const col = Math.floor(x), row = Math.floor(y);
     const ch = this.chunkAt(col, row);
-    if (!ch?.works) return g;
+    if (!ch?.works && !ch?.under) return g;
     const S = this.config.chunkSize;
-    const f = workFloor(ch.works, (row - ch.cy * S) * S + (col - ch.cx * S), g / LEVEL, z / LEVEL);
+    const f = workFloor(ch.works, (row - ch.cy * S) * S + (col - ch.cx * S), g / LEVEL, z / LEVEL, ch.under);
     return f.on === 'ground' ? g : f.level * LEVEL;
   }
 
@@ -12363,10 +12578,10 @@ export class Kernel {
     const col = Math.floor(x), row = Math.floor(y);
     const ch = this.chunkAt(col, row);
     const w = ch?.works;
-    if (!w) return false;
+    if (!ch || (!w && !ch.under)) return false;
     const S = this.config.chunkSize;
     const i = (row - ch.cy * S) * S + (col - ch.cx * S);
-    return w.deck[i] !== NO_WORK || w.bore[i] !== NO_WORK;
+    return (!!w && (w.deck[i] !== NO_WORK || w.bore[i] !== NO_WORK)) || hasBore(ch.under, i);
   }
 
   /**
@@ -12387,7 +12602,7 @@ export class Kernel {
       for (let col = c0; col <= c1; col++) {
         const ch = this.chunkAt(col, row);
         const i = ch ? (row - ch.cy * S) * S + (col - ch.cx * S) : -1;
-        if (ch?.works && hasWork(ch.works, i)) any = true;
+        if ((ch?.works && hasWork(ch.works, i)) || hasBore(ch?.under, i)) any = true;
         cells.push({ col, row, ch, i });
       }
     if (!any) return undefined;
@@ -12396,8 +12611,14 @@ export class Kernel {
     const ground = cells.map((c) => this.levelAtTile(c.col, c.row));
     // The feet: said, or on the ground of the tile under the middle (the ground storey).
     const feet = z !== undefined && Number.isFinite(z) ? z / LEVEL : this.levelAtTile(Math.floor(x), Math.floor(y));
-    const floors = cells.map((c, k) => workFloor(c.ch?.works, c.i, ground[k], feet));
-    const seatOnGround = (k: number) => cells[k].ch?.pins?.[cells[k].i] !== undefined && floors[k].on === 'ground';
+    const floors: Array<{ level: number; on: 'ground' | 'deck' | 'bore' | 'under' | 'form' }> = cells.map((c, k) => workFloor(c.ch?.works, c.i, ground[k], feet, c.ch?.under));
+    // A tile of the underground of a complex beside a bore (T735: the seam of its sewer and its spur): where the feet are under the ground of
+    // the tile and a form has its columns dug there, the voxels of the form say what stops the body (`formBlocks`), not the tiles.
+    floors.forEach((f, k) => {
+      if (f.on === 'ground' && ground[k] - feet > STEP && this.dugForm(cells[k].col, cells[k].row)) floors[k] = { level: feet, on: 'form' };
+    });
+    // A pit of a mouth (T735) is the ground itself laid lower: a bore meets the ground there, as a tunnel meets its seat at its portal.
+    const seatOnGround = (k: number) => floors[k].on === 'ground' && (cells[k].ch?.pins?.[cells[k].i] !== undefined || cells[k].ch?.under?.pits[cells[k].i] !== undefined);
     const swum = (k: number) => crossingOf(this.palette[this.tileAt(cells[k].col, cells[k].row) ?? '']) === 'swim';
     let blocked = false;
     cells.forEach((c, k) => {
@@ -12410,11 +12631,18 @@ export class Kernel {
       for (const o of [k % w < w - 1 ? k + 1 : -1, k + w < cells.length ? k + w : -1]) {
         if (o < 0) continue;
         const a = floors[k], b = floors[o];
+        if (a.on === 'form' || b.on === 'form') continue;
         if (Math.abs(a.level - b.level) > STEP && !(swum(k) && swum(o))) blocked = true;
         // A deck or a bore meets the ground only where the seat lies on it.
         else if (a.on !== b.on && (a.on === 'ground' ? !seatOnGround(k) : b.on === 'ground' ? !seatOnGround(o) : true)) blocked = true;
       }
     return { lifted, blocked };
+  }
+
+  /** Whether a solid form has columns dug under the ground on a tile (the cellar of a model, the underground of a complex): its voxels are what a body meets there. */
+  private dugForm(col: number, row: number): boolean {
+    for (const s of this.solidForms.get(`${col},${row}`) ?? []) if (s.hole) return true;
+    return false;
   }
 
   /**
@@ -12550,18 +12778,42 @@ export class Kernel {
    * walkway and of a bore's floor, a pillar, the code they are paved with, and whether the tile is of a seat on the ground (where it lies more
    * than a step off the land beside it, the side is a retaining wall). Undefined where its place has no seat on it.
    */
-  worksAt(col: number, row: number): { deck?: number; bore?: number; pillar: boolean; top?: string; seat: boolean; fence?: true } | undefined {
+  worksAt(col: number, row: number): { deck?: number; bore?: number; pillar: boolean; top?: string; seat: boolean; fence?: true; under?: UnderAt } | undefined {
     const ch = this.chunkAt(col, row);
-    if (!ch || (!ch.works && !ch.pins && !ch.site)) return undefined;
+    if (!ch || (!ch.works && !ch.pins && !ch.site && !ch.under)) return undefined;
     const S = this.config.chunkSize;
     const i = (row - ch.cy * S) * S + (col - ch.cx * S);
     const w = ch.works;
     const deck = w && w.deck[i] !== NO_WORK ? w.deck[i] : undefined, bore = w && w.bore[i] !== NO_WORK ? w.bore[i] : undefined;
-    const seat = ch.pins?.[i] !== undefined;
+    // The pit of a mouth (T735) is no tile of a seat on the ground: its sides are the walls of the stairwell.
+    const pit = ch.under?.pits[i];
+    const seat = ch.pins?.[i] !== undefined && pit === undefined;
     // A fence of a works site (T733): drawn on the ground of its tile while the works last.
     const fence = ch.site?.fence[i] === 1;
-    if (deck === undefined && bore === undefined && !seat && !fence) return undefined;
-    return { ...(deck !== undefined ? { deck } : {}), ...(bore !== undefined ? { bore } : {}), pillar: !!w?.pillar[i], ...(w?.top[i] ? { top: String.fromCodePoint(w.top[i]) } : {}), seat, ...(fence ? { fence: true as const } : {}) };
+    // The nets under the ground (T735): the bores of the tile, its pit, its manhole.
+    const u = ch.under;
+    const under: UnderAt | undefined =
+      u && (hasBore(u, i) || pit !== undefined)
+        ? {
+            ...(u.upper[i] !== NO_WORK ? { upper: u.upper[i], upperKind: UNDER_KINDS[u.upperKind[i] - 1] ?? 'gallery' } : {}),
+            ...(u.lower[i] !== NO_WORK ? { lower: u.lower[i], lowerKind: UNDER_KINDS[u.lowerKind[i] - 1] ?? 'gallery' } : {}),
+            ...(pit !== undefined ? { pit } : {}),
+            ...(u.manholes.includes(i) ? { manhole: true as const } : {}),
+          }
+        : undefined;
+    if (deck === undefined && bore === undefined && !seat && !fence && !under) return undefined;
+    return { ...(deck !== undefined ? { deck } : {}), ...(bore !== undefined ? { bore } : {}), pillar: !!w?.pillar[i], ...(w?.top[i] ? { top: String.fromCodePoint(w.top[i]) } : {}), seat, ...(fence ? { fence: true as const } : {}), ...(under ? { under } : {}) };
+  }
+
+  /**
+   * The bore of the nets under the ground a tile shows to who stands at a height (T735, tiles): the highest of its bores whose floor lies
+   * under it, in levels. What the cut of who stands under the ground opens (render/terrain.ts, `buildCut`).
+   */
+  boreAt(col: number, row: number, top: number): number | undefined {
+    const ch = this.chunkAt(col, row);
+    if (!ch?.under) return undefined;
+    const S = this.config.chunkSize;
+    return boreUnder(ch.under, (row - ch.cy * S) * S + (col - ch.cx * S), top / LEVEL)?.level;
   }
 
   /** Where a cellar's hole is, tile by tile (T415): kept while the model, its place and its hole stay (the renderer asks every frame). */
@@ -12580,10 +12832,17 @@ export class Kernel {
     let h = this.groundAt(x, y);
     // The deck of a viaduct or of a high bridge (T734): a jump that clears it lands on it.
     const wch = this.chunkAt(Math.floor(x), Math.floor(y));
-    if (wch?.works) {
+    if (wch?.works || wch?.under) {
       const S = this.config.chunkSize;
-      const d = wch.works.deck[(Math.floor(y) - wch.cy * S) * S + (Math.floor(x) - wch.cx * S)];
+      const i = (Math.floor(y) - wch.cy * S) * S + (Math.floor(x) - wch.cx * S);
+      const d = wch.works ? wch.works.deck[i] : NO_WORK;
       if (d !== NO_WORK && d * LEVEL <= top) h = Math.max(h, d * LEVEL);
+      // Under the ground (T735: in a tunnel, in a gallery) a jump lands on the floor it started from, never on the ground over the vault.
+      if (h > top) {
+        const b = wch.works ? wch.works.bore[i] : NO_WORK;
+        const floors = [b, wch.under ? wch.under.upper[i] : NO_WORK, wch.under ? wch.under.lower[i] : NO_WORK].filter((f) => f !== NO_WORK && f * LEVEL <= top);
+        if (floors.length) h = Math.max(...floors) * LEVEL;
+      }
     }
     for (const s of this.solidForms.get(`${Math.floor(x)},${Math.floor(y)}`) ?? []) {
       const [lx, lz] = toLocal(x - s.x, y - s.y, s.yaw);
@@ -13400,7 +13659,7 @@ export class Kernel {
    */
   private quickLevels(ch: Chunk): { levels: Int16Array; steep: boolean } {
     const l = this.levelCache.get(ch);
-    if (l && l.tiles === ch.tiles && l.lots === ch.lots && l.block === ch.blockLot && l.ramps === ch.ramps && l.pins === ch.pins && l.works === ch.works && l.rise === this.rise) return l;
+    if (l && l.tiles === ch.tiles && l.lots === ch.lots && l.block === ch.blockLot && l.ramps === ch.ramps && l.pins === ch.pins && l.works === ch.works && l.under === ch.under && l.rise === this.rise) return l;
     return this.placeLevels(ch);
   }
 
@@ -13970,6 +14229,18 @@ export class Kernel {
             out.push({ id: s.id, face: pt(m.face), out: pt(m.out), down: pt(m.down), foot: this.formHeight(s, m.foot), top: this.formHeight(s, m.top) });
           }
         }
+    // The manholes of the galleries under the streets (T735, ADR-0404): the rungs in the middle of the tile, from the floor of the gallery
+    // to the cover in the ground over it. No entity: the cover is the ground's.
+    const S = this.config.chunkSize;
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const col = Math.floor(x) + dx, row = Math.floor(y) + dy;
+        const ch = this.chunkAt(col, row);
+        const i = ch ? (row - ch.cy * S) * S + (col - ch.cx * S) : -1;
+        if (!ch?.under || !ch.under.manholes.includes(i) || ch.under.upper[i] === NO_WORK) continue;
+        const at = { x: col + 0.5, y: row + 0.5 };
+        out.push({ id: -1, face: at, out: at, down: at, foot: ch.under.upper[i] * LEVEL, top: this.groundAt(at.x, at.y) });
+      }
     return out;
   }
 
@@ -19896,6 +20167,8 @@ export class Kernel {
     if (f.result?.complex && this.forms.current(f)) this.networksRenounced(f);
     // A complex with its underground ready (T635): the underpasses to the next ones, the seams they feed.
     if (f.result?.complex?.under && this.forms.current(f)) this.knitUnderground();
+    // Its spurs to the galleries under the streets beside it (T735).
+    if (f.result?.complex?.under && this.forms.current(f)) this.laySpurs();
     // The street doors of a complex on the sidewalks around it (T731): nothing before them, the driveways of its garages.
     if (f.result?.doors?.length && this.forms.current(f)) this.complexFronts(f);
     if (!f.result || this.broken.has(f.model) || !this.isBrought(f.model) || !this.forms.current(f)) return;
