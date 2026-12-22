@@ -861,16 +861,22 @@ export function turnMask(mask: number, side: (world: number) => number): number 
  * Takes away from the voxels of a complex the edge of its lot that gives on a seat (T730, ADR-0396; the study's § 6.1 of T696): the bays
  * of its ring on the sides and at the corners of the mask (in the form's frame) are emptied from the ground up (`base`: the voxels of
  * its underground stay); there the sidewalk of the street is the place's, and what the set put on its own street (a lamp, a bench) is
- * not drawn. In place.
+ * not drawn. Over a column dug under the ground (the seam of its sewer, T735) the slab of the lane stays (its lowest voxel): the hole of
+ * the form is there, and who walks the sidewalk over it walks on that slab, never into the sewer. In place.
  */
 export function openRing(grid: { X: number; Y: number; Z: number; cells: Uint8Array | Uint16Array }, mask: number, base = 0): void {
   const n = Math.floor(grid.X / BAY);
   if (!mask || n < 3 || grid.Y < n * BAY) return;
+  const XY = grid.X * grid.Y;
   const clear = (bx: number, by: number) => {
-    for (let z = Math.max(0, base); z < grid.Z; z++)
-      for (let y = by * BAY; y < (by + 1) * BAY; y++) {
-        const row = (z * grid.Y + y) * grid.X;
-        grid.cells.fill(0, row + bx * BAY, row + (bx + 1) * BAY);
+    const from = Math.max(0, base);
+    for (let y = by * BAY; y < (by + 1) * BAY; y++)
+      for (let x = bx * BAY; x < (bx + 1) * BAY; x++) {
+        const i = y * grid.X + x;
+        // The slab over what is dug under it stays.
+        let dug = false;
+        for (let z = 0; z < from && !dug; z++) dug = grid.cells[i + z * XY] !== 0;
+        for (let z = from + (dug ? 1 : 0); z < grid.Z; z++) grid.cells[i + z * XY] = 0;
       }
   };
   for (let k = 1; k < n - 1; k++) {
@@ -2044,8 +2050,9 @@ export function assemble(set: BrickSet, m: ComplexMassing, buildings: readonly C
 // free what a leaf sweeps between them (`OpeningRecord.arc`); 16 since T727: the record's rooms with every function of the plan (the hall, the
 // garage, the fitting rooms, the vending machines) and the plan's zones (`PlanInfo.zones`); the voxels as before; 17 since T728: the attics
 // (`setBackAttics`, the top storey set back with the home's terrace), the walkable balconies (balconies.ts: the door, the slab, the railing,
-// laid after the facades), a terrace's door from the first room of a home beside it that is no bathroom.
-export const COMPLEX_VERSION = 17;
+// laid after the facades), a terrace's door from the first room of a home beside it that is no bathroom; 18 since T735: where the edge of its
+// lot gives on a street the slab of its lane stays over a column dug under it (`openRing`: the seam of its sewer, fed by the line of the border).
+export const COMPLEX_VERSION = 18;
 
 /** The rooms of an annex (T721): storerooms, on the ground and above. */
 export const ANNEX_ROOMS = { ground: ['storeroom'], upper: ['storeroom'] } as const satisfies { ground: readonly RoomUse[]; upper: readonly RoomUse[] };

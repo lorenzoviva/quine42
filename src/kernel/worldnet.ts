@@ -28,6 +28,7 @@
 
 import { hash32, hashStr } from './rng';
 import { STEP } from './network';
+import { BORE_CLEAR } from './seatworks';
 import { WARD_SPACING, wardPoint } from './distributions';
 import { sheetProgramErrors } from './sheet';
 import { DISTRICT_PLACES, districtOf, districtSheet, runDistrict, type MeshCell } from './districtsheet';
@@ -112,15 +113,19 @@ export const SECTIONS: Readonly<Record<string, readonly Strip[]>> = {
   cartway: [{ strip: 'roadway', width: 2 }],
   // What is not on the ground: a tube on its supports, a pipe under the street.
   tube: [{ strip: 'conduit', width: 2 }],
+  // Under the ground, walked (T735): the gallery of a sewer, the tunnel of an underground railway (its stations have `station`).
+  sewer: [{ strip: 'path', width: 2 }],
+  subway: [{ strip: 'track', width: 2 }],
 };
 
 /**
  * Where the furniture of a seat goes (the spots, the study's § 5.6 of T679): a closed axis. `parking` is the parking lane (T731); the last
  * three are the spots of the bank (T707, docs/design/idrografia.md § 6.1), on a net along the rivers: the mill where the river falls, the
  * washhouse on its slow water, the jetty where it is wide enough for a boat (`bankSpots`, netseat.ts). `bollard` (T741): the kerb of the quay of
- * a canal, by its water, where a boat makes fast.
+ * a canal, by its water, where a boat makes fast. `manhole` (T735): the tile of the ground over a gallery of a net under it, where its cover
+ * lies and its rungs go down (`netunder.ts`).
  */
-export const SPOT_PLACES = ['kerb', 'sidewalk', 'corner', 'verge', 'platform', 'trackside', 'wall', 'pole', 'parking', 'mill', 'wash', 'jetty', 'bollard'] as const;
+export const SPOT_PLACES = ['kerb', 'sidewalk', 'corner', 'verge', 'platform', 'trackside', 'wall', 'pole', 'parking', 'mill', 'wash', 'jetty', 'bollard', 'manhole'] as const;
 /** The spots of the bank: where a net along the rivers puts them. */
 export const BANK_SPOTS = ['mill', 'wash', 'jetty'] as const;
 export type BankSpotPlace = (typeof BANK_SPOTS)[number];
@@ -128,11 +133,15 @@ export type SpotPlace = (typeof SPOT_PLACES)[number];
 
 /**
  * What the profile of a seat asks of the ground on a tile. `high` (T734, C12): a high bridge, the deck over a water a boat sails, the water
- * left under it (a low `bridge` lays its deck on the water and a boat stops there).
+ * left under it (a low `bridge` lays its deck on the water and a boat stops there). `gallery` (T735, C13): a net under the ground deep
+ * enough for a body, dug where its strips are walked (`netunder.ts`); `buried` is what lies too near the ground for one (a pipe).
  */
-export const WORKS = ['level', 'embankment', 'cutting', 'bridge', 'viaduct', 'tunnel', 'aerial', 'buried', 'high', 'laid'] as const;
+export const WORKS = ['level', 'embankment', 'cutting', 'bridge', 'viaduct', 'tunnel', 'aerial', 'buried', 'high', 'laid', 'gallery'] as const;
 export type GroundWork = (typeof WORKS)[number];
-const W_LEVEL = 0, W_BANK = 1, W_CUT = 2, W_BRIDGE = 3, W_VIADUCT = 4, W_TUNNEL = 5, W_AERIAL = 6, W_BURIED = 7, W_HIGH = 8, W_LAID = 9;
+const W_LEVEL = 0, W_BANK = 1, W_CUT = 2, W_BRIDGE = 3, W_VIADUCT = 4, W_TUNNEL = 5, W_AERIAL = 6, W_BURIED = 7, W_HIGH = 8, W_LAID = 9, W_GALLERY = 10;
+
+/** Whether a work is a gallery under the ground (T735): a place digs it where the strip of the tile is walked. */
+export const workGallery = (w: number): boolean => w === W_GALLERY;
 
 /**
  * Whether a seat lies on the ground as it is on a tile (`laid`; T733, C11 of docs/design/catena-delle-scale.md § 7): on a border of the land
@@ -407,6 +416,7 @@ export function netErrors(raw: unknown, ctx: NetContext = {}): string[] {
         else if (typeof s.name !== 'string' || !SPOT_RE.test(s.name)) out.push(`net.spots[${k}]: name, il nome del posto (road.hydrant)`);
         else if (s.every !== undefined && (!isInt(s.every) || s.every < 2 || s.every > 36)) out.push(`net.spots[${k}]: every, ogni quante caselle, un intero da 2 a 36`);
         else if ((BANK_SPOTS as readonly unknown[]).includes(s.spot) !== (route === 'bank')) out.push(`net.spots[${k}]: ${BANK_SPOTS.join(', ')} sono i posti della riva, solo e soli per una rete lungo i fiumi (route: bank)`);
+        else if (s.spot === 'manhole' && level !== 'under' && level !== 'deep') out.push(`net.spots[${k}]: manhole è il tombino di una rete sotto il suolo (level under o deep)`);
       });
   }
   if (raw.supports !== undefined && (!isObj(raw.supports) || !isInt(raw.supports.every) || raw.supports.every < 2 || raw.supports.every > 18 || (raw.supports.strip !== undefined && !(STRIPS as readonly unknown[]).includes(raw.supports.strip)))) out.push('net.supports: { every, strip }: un sostegno ogni quante caselle (da 2 a 18) e su quale fascia');
@@ -548,7 +558,27 @@ export interface NetSource {
    * (T733): the square of a node, the corner a curve cuts. Undefined where none of them was seen.
    */
   corner?(x: number, y: number): readonly [number, number, number, number] | undefined;
+  /**
+   * The level of the bed of a tile of water (T735): what a net under the ground measures its depth from where a water is deep, so its
+   * galleries pass under the bed and never through the water. Absent, the surface of the water.
+   */
+  bed?(x: number, y: number): number;
 }
+
+/** Whether a kind of net lies under the ground (T735): under the street, or deep. Its galleries are dug where its strips are walked (`netunder.ts`). */
+export const isBuried = (t: Pick<NetType, 'level'>): boolean => t.level === 'under' || t.level === 'deep';
+
+/** Whether the route of a kind is searched between the nodes of two wards (`wards`, `line`): where it lies is known only by tracing its spans around. */
+const isSearched = (t: Pick<NetType, 'route'>): boolean => t.route === 'wards' || t.route === 'line';
+
+/**
+ * The earth a gallery under the ground keeps over its vault, in levels, with the vault (T735): a kind as deep as this at least (`offset`)
+ * is dug as a gallery a body walks; its profile never comes nearer the ground than this.
+ */
+export const BURIED_COVER = BORE_CLEAR + 1;
+
+/** Levels the platform of a station under the ground stands over its track (T735): a body steps up and down, and its vault is as much higher. */
+export const PLATFORM_RISE = 1;
 
 /** The places a span of the land already seen may go round by, beyond the rectangle of its two nodes each way (T733; the study's § 7.1: a turn within three places). */
 export const DETOUR_PLACES = 3;
@@ -770,6 +800,18 @@ interface TypeState {
   salt: number;
   /** Tiles a pin is level each way along a seat: its half, its radius. */
   pad: number;
+  /** Tiles a side of its widest section (its station's): as far as the square of a node of it reaches along the borders that cross it. */
+  wide: number;
+  /** What a gallery of it keeps under what lies over it (T735): its cover, and the rise of its platforms where it has them. */
+  cover: number;
+  /**
+   * A kind under the ground whose route is searched between the nodes of two wards (T735): it measures its depth from the ground, from
+   * the beds of the waters and from the kinds of a district (`grid`, a program) alone, never from a kind whose route is searched too.
+   * Asking where such a kind lies reads the ground of its spans around, and a line would ask it at every border of every route it
+   * tries: twice the ground read to compose a place. Where one of them digs across it (a deep cutting, a tunnel) its bore gives way on
+   * the place (`placeUnder`).
+   */
+  alone: boolean;
   /** The kinds before it on its level. */
   before: TypeState[];
   chosen: Map<string, Evaluation | { ok: false; why: NetWhy; corners?: undefined }>;
@@ -801,6 +843,7 @@ export class WorldNets implements NetsView {
   private cornerGrounds = new Map<string, { level: number; wet: boolean; none: boolean; water: number }>();
   private masters = new Map<string, Corner | null>();
   private stretches = new Map<string, Stretch>();
+  private surfaces = new Map<string, Int16Array>();
   private crossings?: (b: Border) => readonly BorderCrossing[];
   /**
    * The fourth way of the ladder (T734, C12; docs/design/catena-delle-scale.md § 7.2): a border the world holds (`NetSource.held`) is crossed
@@ -832,7 +875,7 @@ export class WorldNets implements NetsView {
     this.types.forEach((type, index) => {
       if (type.support !== 'border') return;
       const before = this.states.filter((s) => s.type.level === type.level);
-      this.states.push({ type, index, salt: hashStr(type.id), pad: Math.max(type.half, type.radius, 1), before, chosen: new Map(), final: new Map(), seats: new Map(), probes: new Map(), sheets: new Map(), touches: new Map() });
+      this.states.push({ type, index, salt: hashStr(type.id), pad: Math.max(type.half, type.radius, 1), wide: Math.max(type.half, type.station ? sectionWidth(type.station) / 2 : 0, 1), cover: BURIED_COVER + ([...type.section, ...(type.station ?? [])].some((x) => x.strip === 'platform') ? PLATFORM_RISE : 0), alone: isBuried(type) && isSearched(type), before, chosen: new Map(), final: new Map(), seats: new Map(), probes: new Map(), sheets: new Map(), touches: new Map() });
     });
   }
 
@@ -967,21 +1010,39 @@ export class WorldNets implements NetsView {
     const hit = this.stretches.get(key);
     if (hit) return hit;
     this.counted.stretches++;
-    const out = this.makeStretch(st.type, axis, line, from, to, a, b);
+    const out = this.makeStretch(st, axis, line, from, to, a, b);
     if (this.stretches.size >= 32768) this.stretches.clear();
     this.stretches.set(key, out);
     return out;
   }
 
-  private makeStretch(T: NetType, axis: 0 | 1, line: number, from: number, to: number, a: Pin, b: Pin): Stretch {
+  private makeStretch(st: TypeState, axis: 0 | 1, line: number, from: number, to: number, a: Pin, b: Pin): Stretch {
+    const T = st.type;
     const S = this.S, n = to - from, N = n * S;
     const g = new Int16Array(N), kind = new Uint8Array(N), held = new Uint8Array(N);
+    // What a gallery under the ground keeps its vault under (T735): the street it follows, and a gallery of the layer over it.
+    const deep = isBuried(T) && T.offset <= -BURIED_COVER;
+    const cap = deep ? new Float64Array(N).fill(Infinity) : undefined;
     const over = this.overHeld(T);
     for (let c = 0; c < n; c++) {
       const border: Border = axis === 0 ? { x: from + c, y: line, axis: 0 } : { x: line, y: from + c, axis: 1 };
       const bg = this.ground(border);
-      g.set(bg.level, c * S);
+      // A net under the ground measures its depth from what lies over it (T735): the street it runs under, else the ground.
+      g.set(isBuried(T) ? this.surfaceOn(border, st.alone) : bg.level, c * S);
       kind.set(bg.kind, c * S);
+      if (cap) {
+        const above = T.level === 'deep' ? this.galleryOn(border, st.alone) : undefined;
+        for (let t = 0; t < S; t++) cap[c * S + t] = Math.min(g[c * S + t], above ? above[t] : Infinity) - st.cover;
+        // The square of its nodes reaches along the borders that cross it: under their galleries too, at both its corners.
+        if (T.level === 'deep') {
+          const [c0, c1] = borderCorners(border);
+          const near = [this.crossingGallery(st, c0[0], c0[1], axis), this.crossingGallery(st, c1[0], c1[1], axis)];
+          for (let k = 0; k < Math.min(st.wide, S); k++) {
+            cap[c * S + k] = Math.min(cap[c * S + k], near[0] - st.cover);
+            cap[c * S + S - 1 - k] = Math.min(cap[c * S + S - 1 - k], near[1] - st.cover);
+          }
+        }
+      }
       // The fourth way of the ladder (T734): a border the world holds is crossed only over it or under it.
       if (over && this.source.held?.(border)) held.fill(1, c * S, (c + 1) * S);
     }
@@ -1010,7 +1071,7 @@ export class WorldNets implements NetsView {
     let why: NetWhy = 'slope';
     for (const mode of anyHeld ? (['under', 'over'] as const) : ([undefined] as const))
       for (const high of anySail ? [true, false] : [false]) {
-        const got = this.profileOf(T, g, kind, held, sail, mode, high, a, b, pa, pb, wet);
+        const got = this.profileOf(T, g, kind, held, sail, mode, high, a, b, pa, pb, wet, cap);
         if (got.levels) return got;
         why = got.why ?? 'slope';
       }
@@ -1028,9 +1089,11 @@ export class WorldNets implements NetsView {
    * `HIGH_CLEAR` levels. The tiles a try binds keep their bound (no rounding takes it away); a try whose bounds the pins or the slope do not
    * leave, or whose works are longer than the kind builds, is not built.
    */
-  private profileOf(T: NetType, g: Int16Array, kind: Uint8Array, held: Uint8Array, sail: Uint8Array, mode: 'under' | 'over' | undefined, high: boolean, a: Pin, b: Pin, pa: number, pb: number, wet: number): Stretch {
+  private profileOf(T: NetType, g: Int16Array, kind: Uint8Array, held: Uint8Array, sail: Uint8Array, mode: 'under' | 'over' | undefined, high: boolean, a: Pin, b: Pin, pa: number, pb: number, wet: number, cap?: Float64Array): Stretch {
     const N = g.length, M = N - pa - pb, s = T.slope;
     const surface = T.level === 'ground';
+    // A kind under the ground deep enough for a gallery (T735): its profile never comes nearer what lies over it than its cover (`cap`).
+    const deep = !!cap;
     const earth = T.works.earth;
     const z = new Float64Array(N);
     z.fill(a.level, 0, pa);
@@ -1053,6 +1116,8 @@ export class WorldNets implements NetsView {
         if (mode === 'over' && held[t]) hard[i] = Math.max(hard[i], kind[t] === TILE_WATER ? g[t] + HIGH_CLEAR : g[t] + earth + 1);
         if (t < overA) hard[i] = Math.max(hard[i], a.level);
         if (t >= N - overB) hard[i] = Math.max(hard[i], b.level);
+        // A gallery under the ground (T735) keeps its vault and a level of earth under what lies over it.
+        if (cap) roof[i] = cap[t];
       }
       for (let i = 1; i < M; i++) (lower[i] = Math.min(lower[i], lower[i - 1] + s)), (upper[i] = Math.max(upper[i], upper[i - 1] - s)), (hard[i] = Math.max(hard[i], hard[i - 1] - s)), (roof[i] = Math.min(roof[i], roof[i - 1] + s));
       for (let i = M - 2; i >= 0; i--) (lower[i] = Math.min(lower[i], lower[i + 1] + s)), (upper[i] = Math.max(upper[i], upper[i + 1] - s)), (hard[i] = Math.max(hard[i], hard[i + 1] - s)), (roof[i] = Math.min(roof[i], roof[i + 1] + s));
@@ -1068,9 +1133,11 @@ export class WorldNets implements NetsView {
     for (let i = pa + 1; i < N - pb - 1; i++) if (!bound(i) && levels[i - 1] === levels[i + 1] && levels[i] !== levels[i - 1] && Math.abs(z[i] - levels[i - 1]) <= 0.75 && !(surface && kind[i] === TILE_WATER && levels[i - 1] < g[i])) levels[i] = levels[i - 1];
     const works = new Uint8Array(N);
     let cost = 0;
+    // Where its cover and its pins leave a gallery no profile a body walks (a cliff over a node), the stretch is not dug.
+    if (deep) for (let i = 1; i < N; i++) if (Math.abs(levels[i] - levels[i - 1]) > STEP) return { cost: 0, why: 'slope' };
     for (let i = 0; i < N; i++) {
       if (!surface) {
-        works[i] = T.level === 'above' ? W_AERIAL : W_BURIED;
+        works[i] = T.level === 'above' ? W_AERIAL : deep ? W_GALLERY : W_BURIED;
         continue;
       }
       // Over a canal (T741): its high bridge, whatever lies under it.
@@ -1225,7 +1292,102 @@ export class WorldNets implements NetsView {
 
   /** The pin of a corner on the ground: the ground's level there (a level over a water), as far off it as the kind lies. */
   private groundPin(st: TypeState, x: number, y: number): Pin {
-    return { level: this.cornerGround(x, y).level + st.type.offset, pad: st.pad };
+    const T = st.type;
+    if (!isBuried(T)) return { level: this.cornerGround(x, y).level + T.offset, pad: st.pad };
+    let level = this.surfaceAt(x, y, st.alone) + T.offset;
+    // A gallery (T735) is level at its pin as far as its pad and the square of its node reach: under what lies over it on its four arms
+    // there (the street, the bed of a water, the gallery of the layer over it), by its cover.
+    if (T.offset <= -BURIED_COVER) {
+      const reach = Math.min(this.S, Math.max(st.pad, st.wide));
+      for (const arm of this.armsOf(x, y)) {
+        const over = this.surfaceOn(arm.border, st.alone);
+        const gallery = T.level === 'deep' ? this.galleryOn(arm.border, st.alone) : undefined;
+        for (let k = 0; k < reach; k++) {
+          const t = arm.t === 0 ? k : this.S - 1 - k;
+          level = Math.min(level, Math.min(over[t], gallery ? gallery[t] : Infinity) - st.cover);
+        }
+      }
+    }
+    return { level, pad: st.pad };
+  }
+
+  /**
+   * The lowest floor of the galleries of the layer under the street on the borders that cross a line of a deep kind at a corner (T735),
+   * within the reach of the square of its node; +∞ where none is. `axis`, the way the line runs: the two other arms of the corner.
+   */
+  private crossingGallery(st: TypeState, x: number, y: number, axis: 0 | 1): number {
+    let low = Infinity;
+    for (const arm of this.armsOf(x, y)) {
+      if (arm.border.axis === axis) continue;
+      const gallery = this.galleryOn(arm.border, st.alone);
+      if (!gallery) continue;
+      for (let k = 0; k < Math.min(st.wide, this.S); k++) low = Math.min(low, gallery[arm.t === 0 ? k : this.S - 1 - k]);
+    }
+    return low;
+  }
+
+  /**
+   * What a net under the ground measures its depth from along a border (T735): tile by tile the level of the seat that lies there on the
+   * ground (a street: its sewer runs under it at one depth; a tunnel: under its floor), else the ground's; under a water never over its
+   * bed. A function of the kinds of the ground and of the source alone: no kind under the ground enters it, so the kinds of the ground
+   * never wait for one. `alone`, for a kind whose route is searched (`TypeState.alone`): the kinds of the ground whose routes are searched
+   * too are not asked.
+   */
+  private surfaceOn(b: Border, alone: boolean): Int16Array {
+    const key = alone ? `~${borderKey(b)}` : borderKey(b);
+    let s = this.surfaces.get(key);
+    if (s) return s;
+    const S = this.S, g = this.ground(b);
+    s = Int16Array.from(g.level);
+    for (const st of this.states) {
+      if (st.type.level !== 'ground' || (alone && isSearched(st.type))) continue;
+      const laid = this.laidOn(st, b);
+      if (!laid) continue;
+      // Over a deck the ground is what lies over a gallery; under a bore, the bore's floor.
+      for (let t = 0; t < S; t++) if (!workDeck(laid.works[t])) s[t] = workBore(laid.works[t]) ? Math.min(s[t], laid.levels[t]) : laid.levels[t];
+      break;
+    }
+    const bed = this.source.bed;
+    if (bed)
+      for (let t = 0; t < S; t++) {
+        if (g.kind[t] !== TILE_WATER) continue;
+        const [ax, ay, bx, by] = b.axis === 0 ? [b.x * S + t, b.y * S - 1, b.x * S + t, b.y * S] : [b.x * S - 1, b.y * S + t, b.x * S, b.y * S + t];
+        const low = Math.min(bed(ax, ay), bed(bx, by));
+        if (Number.isFinite(low)) s[t] = Math.min(s[t], Math.round(low));
+      }
+    if (this.surfaces.size >= 16384) this.surfaces.clear();
+    this.surfaces.set(key, s);
+    return s;
+  }
+
+  /**
+   * The floor of the gallery of the layer right under the street along a border (T735), tile by tile, where a kind of that layer digs one
+   * (`gallery`); +∞ where none does. What a deep gallery keeps its vault under: the sewer passes over the underground railway. The kinds of
+   * the layer under the street never read a deep one, so neither waits for the other.
+   */
+  private galleryOn(b: Border, alone: boolean): Float64Array | undefined {
+    let out: Float64Array | undefined;
+    for (const st of this.states) {
+      if (st.type.level !== 'under' || (alone && isSearched(st.type))) continue;
+      const laid = this.laidOn(st, b);
+      if (!laid) continue;
+      for (let t = 0; t < this.S; t++) {
+        if (laid.works[t] !== W_GALLERY) continue;
+        out ??= new Float64Array(this.S).fill(Infinity);
+        out[t] = Math.min(out[t], laid.levels[t]);
+      }
+    }
+    return out;
+  }
+
+  /** What a net under the ground measures its depth from at a corner (T735): the level of the net of the ground that passes there on it (the first by rank), else the ground's. */
+  private surfaceAt(x: number, y: number, alone: boolean): number {
+    for (const st of this.states) {
+      if (st.type.level !== 'ground' || (alone && isSearched(st.type))) continue;
+      const t = this.touch(st, x, y);
+      if (t && !t.separated) return t.level;
+    }
+    return this.cornerGround(x, y).level;
   }
 
   /** Whether the profile of a seat stays within a slope: what shares a border takes the seat that is there, if it can run on it. */
@@ -1351,6 +1513,8 @@ export class WorldNets implements NetsView {
       const b = borderBetween(corners[k], corners[k + 1]);
       // A border the world holds: never, but by the fourth way of the ladder (T734), over it or under it (the profile of its stretch).
       if (this.source.held?.(b) && !this.overHeld(T)) return fail('held');
+      // Nothing is dug under the land already seen (T735): a line under the ground ends before it.
+      if (isBuried(T) && this.seen(b)) return fail('held');
       const seen = surface && this.seen(b);
       seenAt.push(seen);
       // No canal is dug through the land already seen; a seat finds its room there, or the route is not this one.
@@ -1678,7 +1842,7 @@ export class WorldNets implements NetsView {
     let out: Laid | NetWhy;
     const taken = this.takenBy(st, b);
     const seen = T.level === 'ground' && this.seen(b);
-    if (this.source.held?.(b) && !this.overHeld(T)) out = 'held';
+    if ((this.source.held?.(b) && !this.overHeld(T)) || (isBuried(T) && this.seen(b))) out = 'held';
     else if (taken) out = !seen && this.shares(st, taken) ? { levels: taken.laid.levels, works: taken.laid.works, pinned: [true, true], adopted: taken.by.type.id, line } : 'taken';
     else if (this.cornerGround(c0[0], c0[1]).none || this.cornerGround(c1[0], c1[1]).none) out = 'void';
     else if (seen) {

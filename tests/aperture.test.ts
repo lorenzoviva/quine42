@@ -239,7 +239,7 @@ describe('le porte di un complesso dal pool', () => {
     expect(r.info.plan!.doors.every((d) => !d.opening)).toBe(true);
     const q = forms.request(complexModelId('neapolis', 'lot'), 1)!;
     expect(q.complex!.openings!.map((o) => o.model).sort()).toEqual(SEED_OPENING_TYPES.map((t) => openingModelId('neapolis', t)).sort());
-    expect(COMPLEX_VERSION).toBe(17);
+    expect(COMPLEX_VERSION).toBe(18);
   });
 });
 

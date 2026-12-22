@@ -126,6 +126,11 @@
   su una cosa del fondo passa da `acrossTheSurface` in `outOfReach`. Chi si immerge cammina intanto, i passi controllati come in superficie (non è
   «portato»). Agli altri va solo quanto è sotto (`OtherView.dive`, a livelli, `readDive`) e lo specchio li disegna lì; il bisogno `oxygen` che il
   server toglie a immersione finita lo specchio lo toglie anche lui.
+- **Chi non sta sul suolo si vede alla sua quota** (ADR-0404): di un altro viandante il server dice anche l'altezza dei piedi quando
+  non stanno sul suolo della sua casella (`OtherView.z`, a sedicesimi di casella, oltre `FEET_SLACK`: in una galleria sotto la via, in una
+  cantina, a un piano, su un impalcato; mai per chi è portato o si immerge, che hanno il loro campo). Lo specchio la legge senza fidarsi
+  (`readFeet`: un numero entro `FEET_LIMIT`), la mette nei piedi di quel viandante, che `settleHeights` tiene sul pavimento più vicino, e
+  lo riporta sul suolo quando il server non la dice più. Prima lo specchio lo disegnava in strada, sopra la galleria in cui camminava.
 - **L'universo privato** (ADR-0194, T366; ADR-0188 punto 2): gli ospiti e gli inviti di un universo di molti stanno fuori dall'universo,
   `universes/.campaign/<nome>.json` (`CampaignArchive` in `server/campaign.ts`: `private`, `guests` per id, `invites` per impronta SHA-256 del
   token), scritto intero sotto un lucchetto fra processi (`server/lockedFile.ts`); un file illeggibile vale privato e senza ospiti; un universo

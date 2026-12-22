@@ -54,6 +54,8 @@ export const DEFAULT_SPOTS: readonly SpotRule[] = [
   { spot: 'trackside', name: 'line.sign', every: 18 },
   { spot: 'platform', name: 'line.sign', every: 18 },
   { spot: 'bollard', name: 'canal.bollard', every: 6 },
+  // The manholes of a gallery under the ground (T735, netunder.ts): a cover in the street over it, its rungs down to it.
+  { spot: 'manhole', name: 'sewer.manhole', every: 9 },
 ];
 
 /** What a spot asks for, from its place and its name: a sign with the name of a street, one with the name of a line, a vehicle, a thing. */

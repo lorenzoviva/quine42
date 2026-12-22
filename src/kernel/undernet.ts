@@ -168,6 +168,17 @@ export function underPiece(seed: number, mark: BlockMark, ground: 'lot' | 'block
 }
 
 /**
+ * The piece a complex receives where the sewers of the world run along the borders (T735, C13; ADR-0404; netunder.ts): its seams on the
+ * sides of its lot beside which a gallery runs under the street (`sides`: a mask of the world's sides, bit 0 east, 1 south, 2 west, 3
+ * north), every one of them fed (the line has its manholes and the stairs of its stations: it is always reached, whatever is loaded),
+ * turned into the frame of its form. No metro: the stations are the world's, under the nodes.
+ */
+export function borderPiece(sides: number, yaw: number): UnderPiece {
+  const local = [0, 1, 2, 3].filter((d) => sides & (1 << d)).map((d) => localSide(d, yaw)).sort((a, b) => a - b);
+  return { sewer: local, ...(local.length ? { fed: { sewer: [...local] } } : {}) };
+}
+
+/**
  * An underpass (T635, U3b): the voxels under the ring between the lots of two complexes side by side that join a network's seams, a bay wide
  * and as long as the ring. From the first complex (`a`) toward the second, east (side 0) or south (side 1), in world tiles.
  */

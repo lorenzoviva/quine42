@@ -113,6 +113,11 @@ export interface LayoutOptions {
    * walks and what grows on it, never its water).
    */
   seat?: { codes: ReadonlyMap<number, string>; held: ReadonlySet<number>; closed: ReadonlySet<number>; paved?: string };
+  /**
+   * The tiles over the galleries of the nets under the ground and at the mouths of their stairs (T735, ADR-0404, `underKept`): frozen for
+   * the program as the border is, so no building stands over a gallery nor on a mouth. Only for the plans whose mark digs them.
+   */
+  kept?: ReadonlySet<number>;
 }
 
 const DIRS: Array<[number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -294,7 +299,7 @@ export function layout(draft: string[], palette: Record<string, TerrainDef>, opt
     // The stamps keep off each other and off the buildings the rules drew (T407): one lot, one structure.
     const built = Object.entries(palette).filter(([, t]) => t.layer === 'wall' || t.layer === 'door' || t.indoor).map(([c]) => c).join('');
     const cut = { vpt: opts.vpt ?? STRUCTURE_VPT, built, claimed: new Set<number>(), piers, ground: stampGround(palette), ...(opts.levels ? { levels: opts.levels } : {}), ...(opts.metric ? { metric: true } : {}) };
-    const grid = { w: size, h: size, cells: cells.flat(), fixed: reserved.size || apron.length || opts.water?.size || held.size ? new Set([...border, ...reserved, ...apron, ...(opts.water ?? []), ...held]) : border, cut };
+    const grid = { w: size, h: size, cells: cells.flat(), fixed: reserved.size || apron.length || opts.water?.size || held.size || opts.kept?.size ? new Set([...border, ...reserved, ...apron, ...(opts.water ?? []), ...held, ...(opts.kept ?? [])]) : border, cut };
     steps = run(resolveStamps(opts.program, codes), grid, hash32(opts.seed, opts.cx, opts.cy, 77));
     for (let i = 0; i < size * size; i++) cells[Math.floor(i / size)][i % size] = palette[grid.cells[i]] ? grid.cells[i] : draft[Math.floor(i / size)][i % size];
     // The void is the kernel's (T445): a program neither builds on it nor opens it in the land.

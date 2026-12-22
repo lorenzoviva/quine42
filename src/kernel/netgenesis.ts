@@ -149,6 +149,8 @@ export interface NetAnswer {
   slope?: unknown;
   radius?: unknown;
   every?: unknown;
+  /** The levels off the ground of a net that is not on it (T735): a gallery under the street a body walks is 7 under it, a railway under that 14. */
+  offset?: unknown;
   density?: unknown;
   bridge?: unknown;
   viaduct?: unknown;
@@ -178,6 +180,8 @@ export function assembleNet(a: NetAnswer): SeedNet | undefined {
   if (a.route === 'bank' && a.along !== undefined && a.along !== '') net.along = a.along;
   if (a.station !== undefined && a.station !== '') net.station = a.station;
   for (const k of ['radius', 'every'] as const) if (typeof a[k] === 'number' && (a[k] as number) > 0) net[k] = a[k];
+  // The depth of a net off the ground (T735): said only where it is not on it (the validator bounds it by its level).
+  if (net.level !== undefined && typeof a.offset === 'number' && a.offset !== 0) net.offset = a.offset;
   if (a.density === 'every' || a.density === 'sparse') net.density = a.density;
   const works: Record<string, unknown> = {};
   for (const k of ['bridge', 'viaduct', 'tunnel'] as const) if (typeof a[k] === 'number') works[k] = a[k];
@@ -204,6 +208,7 @@ export function seedAnswer(s: SeedNet): NetAnswer {
     slope: n.slope,
     ...(n.radius !== undefined ? { radius: n.radius } : {}),
     ...(n.every !== undefined ? { every: n.every } : {}),
+    ...(n.offset !== undefined ? { offset: n.offset } : {}),
     ...(n.density !== undefined ? { density: n.density } : {}),
     ...(works.bridge !== undefined ? { bridge: works.bridge } : {}),
     ...(works.viaduct !== undefined ? { viaduct: works.viaduct } : {}),

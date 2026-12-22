@@ -22,7 +22,7 @@ import { takeFromSlot } from '../kernel/inventory';
 import { readUncoveredKeys } from '../kernel/cover';
 import { readWorn } from '../kernel/wearing';
 import { isThing } from '../kernel/moving';
-import { ENTITY_PARTS, isMove, readRune, type OnDeck } from './protocol';
+import { ENTITY_PARTS, isMove, readFeet, readRune, type OnDeck } from './protocol';
 import { readWreckView } from '../kernel/wreck';
 import { outList, readFitted } from '../kernel/fitted';
 import { coast, offDeck, onDeck, readVehicleView, turnBetween, type VehiclePose, type VehicleView } from '../kernel/vehicle';
@@ -32,6 +32,7 @@ import { readStrata } from '../kernel/strata';
 import { readMoved } from '../kernel/network';
 import { readPins } from '../kernel/netsign';
 import { readWorks } from '../kernel/seatworks';
+import { readUnder } from '../kernel/netunder';
 import { readSite } from '../kernel/netsite';
 import { CLIMB_ACTION } from '../kernel/climb';
 import { DIVE_ACTION, readDive, SURFACE_ACTION } from '../kernel/dive';
@@ -79,6 +80,8 @@ export class ThinClient {
   private local = new Map<number, Id>();
   private server = new Map<Id, number>();
   private others = new Map<string, Id>();
+  /** The other wanderers the server says stand off the ground of their tile (T735, `OtherView.z`): put back on it once it says no height. */
+  private raised = new Set<Id>();
   /** Where each mirrored entity is going (the server's last word). */
   private targets = new Map<Id, { x: number; y: number }>();
   /** The vehicles (T442), by their entity here: the server's last word of each (where, heading, way, turn) and when it came. */
@@ -324,6 +327,7 @@ export class ThinClient {
             this.k.ecs.destroy(e);
             this.onDecks.delete(e);
             this.hooks.delete(e);
+            this.raised.delete(e);
           }
           this.others.delete(id);
         }
@@ -373,6 +377,7 @@ export class ThinClient {
     this.local.clear();
     this.server.clear();
     this.others.clear();
+    this.raised.clear();
     this.targets.clear();
     this.ships.clear();
     this.onDecks.clear();
@@ -533,6 +538,11 @@ export class ThinClient {
         ...(() => {
           const works = readWorks(v.works, this.k.config.chunkSize);
           return works ? { works } : {};
+        })(),
+        // The nets under the ground (T735): the server's bores, pits and manholes, read without trusting them; its body walks them as the server's.
+        ...(() => {
+          const under = readUnder(v.under, this.k.config.chunkSize);
+          return under ? { under } : {};
         })(),
         // The fences of the works sites (T733): the server's, read without trusting them; a wall on the ground for its body as for the server's.
         ...(() => {
@@ -709,6 +719,14 @@ export class ThinClient {
     }
     // On a vehicle's deck (T442) at their point of it, where the deck is here: they do not tremble on it.
     this.place(id, o, fresh);
+    // Off the ground of their tile (T735): the floor nearest to the height the server says (`settleHeights` keeps them on it); back on
+    // the ground once it says none. Who never left the ground keeps what the mirror has of them.
+    const feet = readFeet(o.z);
+    const at = k.ecs.get(id, 'pos');
+    if (at && feet !== undefined) {
+      at.z = feet;
+      this.raised.add(id);
+    } else if (at && this.raised.delete(id)) delete at.z;
     // What they wield (T288): the renderer puts it in their hand; a string or nothing, whatever came.
     // What they hold (T288), and the seed of its look when it is a thing of the world they carry (T292): numbers and a text only.
     const held = typeof o.held === 'string' && o.held ? o.held.slice(0, 120) : undefined;

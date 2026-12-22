@@ -17,8 +17,8 @@ export const LIBRARY_NET_TASK = 'library.net';
 export const NET_DESIGN_TASK = 'net.design';
 export type NetsTask = typeof NETS_GENESIS_TASK | typeof LIBRARY_NET_TASK | typeof NET_DESIGN_TASK;
 
-/** How many kinds the Genesis asks for at most (the premises may say fewer). */
-export const GENESIS_NETS = 4;
+/** How many kinds the Genesis asks for at most (the premises may say fewer): with the sewers and the railway under the ground of a town (T735). */
+export const GENESIS_NETS = 6;
 
 const NET_ITEM: Schema = {
   type: 'OBJECT',
@@ -34,6 +34,7 @@ const NET_ITEM: Schema = {
     slope: { type: 'NUMBER', description: 'the steepest it goes, levels a tile: a road 0.5, a railway 0.125' },
     radius: { type: 'INTEGER', description: 'the radius of its curves in tiles: rails and lines at least 6' },
     every: { type: 'INTEGER', description: 'only for a line: a line every so many rows of wards (1-8)' },
+    offset: { type: 'INTEGER', description: 'only under the ground: levels from the ground (a level a quarter of a tile), negative: -7 a sewer one walks under the street, -14 a railway under it' },
     density: { type: 'STRING', enum: ['every', 'sparse'], description: 'only for grid: the densest it lays' },
     bridge: { type: 'INTEGER', description: 'the longest bridge it builds, in tiles (0 never)' },
     spots: { type: 'ARRAY', description: 'only for bank: the spots its things stand on (mill where the river falls, wash on slow water, jetty where it is wide)', items: { type: 'STRING', enum: [...BANK_SPOTS] } },
@@ -59,6 +60,10 @@ bridges. You say what the world has, as its people know it, within the premises 
 - section: the strips from one lot to the other, by name: ${Object.entries(SECTIONS).map(([k, v]) => `\`${k}\` (${v.map((s) => `${s.strip} ${s.width}`).join(' · ')})`).join(', ')}.
 - rank: who takes a border first, 0 before 9; two kinds never the same border on the same level.
 - slope: levels a tile (a level a quarter of a tile): a road 0.5, a railway 0.125. A rail turns on curves of radius 6 at least.
+- level: \`ground\` if you say none. Under the ground, where the premises allow it: \`under\` the galleries right under the streets (the
+  sewers of a town: route \`grid\`, section \`sewer\`, offset -7, the slope of its streets), \`deep\` what runs under them (an underground
+  railway: route \`line\`, section \`subway\`, station \`station\`, offset -14). The kernel digs them, gives them manholes, stairs to the
+  street at their stations, and joins to them the cellars of the great buildings beside them.
 - Never what the world's age does not have; never a name that tells of the game.`;
 
 export interface NetsRequest {

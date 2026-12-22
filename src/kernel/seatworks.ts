@@ -16,6 +16,7 @@
 // more than a step off the land beside it) are not data: the terrain draws them from the pins (render/terrainmesh.ts).
 
 import { STEP } from './network';
+import type { PlaceUnder } from './netunder';
 
 /** The level of a tile no deck, or no bore, is on (as `NO_SEAT`, netseat.ts). */
 export const NO_WORK = -32768;
@@ -30,6 +31,23 @@ export const DECK_THICK = 1;
 export const BODY_LEVELS = 3;
 /** Levels the parapet of a deck rises over its walkway: drawn; a body does not go over it (it does not leave a deck but along its seat). */
 export const PARAPET_LEVELS = 2;
+
+/**
+ * What a bore of a net under the ground is (T735, netunder.ts): its index plus one in the arrays of a place (0 none). Here, with what the
+ * mesh of a place reads of it (`UnderAt`), so the worker that draws it imports nothing more.
+ */
+export const UNDER_KINDS = ['gallery', 'track', 'platform', 'stair', 'link', 'spur'] as const;
+export type UnderKind = (typeof UNDER_KINDS)[number];
+
+/** The nets under the ground at a tile, for who draws them (`Kernel.worksAt`): the floors of its bores (levels) and what they are, the level of its pit, its manhole. */
+export interface UnderAt {
+  upper?: number;
+  upperKind?: UnderKind;
+  lower?: number;
+  lowerKind?: UnderKind;
+  pit?: number;
+  manhole?: true;
+}
 
 /** The works on a place: per tile, row by row. */
 export interface PlaceWorks {
@@ -58,14 +76,24 @@ export const hasWork = (w: PlaceWorks | undefined, i: number): boolean => !!w &&
 /**
  * What the levels of a place pin (`chunkLevels`, relief.ts): the seats on the ground at the level of their profile (T730, `pins`), and the
  * ground under a deck and over a bore (T734) at the level of the relief there (`level`): kept as it is, never bent towards the seat beside
- * it (the terrain over a tunnel intact, the land under a viaduct the land). Undefined where the place has neither.
+ * it (the terrain over a tunnel intact, the land under a viaduct the land). With the nets under the ground (`under`, T735, netunder.ts): the
+ * pits of their mouths at the level of their steps, and the ground over their bores as the relief has it, never under their cover.
+ * Undefined where the place has none of these.
  */
-export function pinnedLevels(pins: Readonly<Record<string, number>> | undefined, works: PlaceWorks | undefined, level: (c: number, r: number) => number): ((i: number) => number | undefined) | undefined {
-  if (!pins && !works) return undefined;
+export function pinnedLevels(pins: Readonly<Record<string, number>> | undefined, works: PlaceWorks | undefined, level: (c: number, r: number) => number, under?: PlaceUnder, wet?: (i: number) => boolean): ((i: number) => number | undefined) | undefined {
+  if (!pins && !works && !under) return undefined;
   return (i) => {
+    // The pits of the mouths of the nets under the ground (T735): the ground itself laid lower, whatever seat holds the tile.
+    const pit = under?.pits[i];
+    if (pit !== undefined) return pit;
     const p = pins?.[i];
     if (p !== undefined) return p;
     if (works && (works.deck[i] !== NO_WORK || works.bore[i] !== NO_WORK)) return level(i % works.size, Math.floor(i / works.size));
+    // The ground over a bore under it (T735) that no seat pins: as the relief has it, never under the cover of the bore; not a water.
+    if (under) {
+      const f = Math.max(under.upper[i], under.lower[i]);
+      if (f !== NO_WORK && !wet?.(i)) return Math.max(level(i % under.size, Math.floor(i / under.size)), f + BORE_CLEAR + 1);
+    }
     return undefined;
   };
 }
@@ -73,23 +101,27 @@ export function pinnedLevels(pins: Readonly<Record<string, number>> | undefined,
 /** What a body stands on at a tile: the level of the floor, and which. */
 export interface WorkFloor {
   level: number;
-  on: 'ground' | 'deck' | 'bore';
+  /** `under` (T735): a bore of a net under the ground (netunder.ts), the upper or the lower one of its tile. */
+  on: 'ground' | 'deck' | 'bore' | 'under';
 }
 
 /**
  * The floor a body whose feet are `feet` levels high stands on at a tile (T734): of the ground of the tile (`ground`), its deck and its bore,
  * the nearest to the feet of those no more than a step over them (a work before the ground at par); the ground where there is none, or no
  * feet are said (the ground storey). Under a deck that does not clear a body there is no room: who reaches its walkway is on it. So who walks
- * a deck stays on it, who walks under it stays on the ground, who walks a bore stays in it and who walks over it on the ground.
+ * a deck stays on it, who walks under it stays on the ground, who walks a bore stays in it and who walks over it on the ground. `under`,
+ * the nets under the ground of the place (T735): their bores are floors as a tunnel's is.
  */
-export function workFloor(w: PlaceWorks | undefined, i: number, ground: number, feet?: number): WorkFloor {
+export function workFloor(w: PlaceWorks | undefined, i: number, ground: number, feet?: number, under?: PlaceUnder): WorkFloor {
   const ground0: WorkFloor = { level: ground, on: 'ground' };
-  if (!w || feet === undefined || !Number.isFinite(feet)) return ground0;
-  const d = w.deck[i], b = w.bore[i];
-  if (d === NO_WORK && b === NO_WORK) return ground0;
+  if ((!w && !under) || feet === undefined || !Number.isFinite(feet)) return ground0;
+  const d = w ? w.deck[i] : NO_WORK, b = w ? w.bore[i] : NO_WORK;
+  // The bores of the nets under the ground (T735): two floors more a tile may have, each as a tunnel's.
+  const up = under ? under.upper[i] : NO_WORK, lo = under ? under.lower[i] : NO_WORK;
+  if (d === NO_WORK && b === NO_WORK && up === NO_WORK && lo === NO_WORK) return ground0;
   const low = d !== NO_WORK && d - feet <= STEP && d - DECK_THICK - ground < BODY_LEVELS;
   let best = ground0, gap = ground - feet > STEP || low ? Infinity : Math.abs(ground - feet);
-  for (const [lv, on] of [[d, 'deck'], [b, 'bore']] as const) {
+  for (const [lv, on] of [[d, 'deck'], [b, 'bore'], [up, 'under'], [lo, 'under']] as const) {
     if (lv === NO_WORK || lv - feet > STEP) continue;
     const g = Math.abs(lv - feet);
     if (g <= gap) (gap = g), (best = { level: lv, on });
