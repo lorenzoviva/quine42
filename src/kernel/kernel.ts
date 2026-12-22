@@ -2965,36 +2965,52 @@ export class Kernel {
   /** The places of before a survey is made of, at most: a universe with more keeps them held. */
   static NETS_SURVEY = 4096;
 
-  /** The list of the places planned before the nets and the survey of their land (`prepareNets`): read from the universe, or made once and written. */
-  private async makeNetsBefore(): Promise<void> {
+  /**
+   * The list of the places planned before the nets and the survey of their land as the universe has them written (`NETS_FILE`), read at
+   * once: the list alone where a kernel of before the survey wrote it (its land is surveyed by `makeNetsBefore`). Whether the file says both.
+   */
+  private readNetsBefore(): { before?: Set<string>; whole: boolean } {
     const text = this.files[Kernel.NETS_FILE];
-    const world = this.worldSignature();
+    if (text === undefined) return { whole: false };
     const S = this.config.chunkSize;
     const placeKey = (k: unknown): k is string => typeof k === 'string' && /^-?\d{1,7},-?\d{1,7}$/.test(k);
-    let before: Set<string> | undefined;
-    if (text !== undefined) {
-      let said: { world?: unknown; before?: unknown; land?: unknown } | undefined;
-      try {
-        said = JSON.parse(text) as { world?: unknown; before?: unknown; land?: unknown };
-      } catch {
-        said = undefined;
-      }
-      if (said && typeof said === 'object' && said.world === world && Array.isArray(said.before)) {
-        before = new Set(said.before.filter(placeKey).slice(0, 100_000));
-        const land = new Map<string, Uint8Array>();
-        if (said.land && typeof said.land === 'object' && !Array.isArray(said.land))
-          for (const [k, v] of Object.entries(said.land as Record<string, unknown>)) {
-            const free = placeKey(k) && before.has(k) ? readLand(v, S) : undefined;
-            if (free) land.set(k, free);
-          }
-        // A list written by a kernel of before the survey (no `land`): its land is surveyed now, once.
-        if (said.land !== undefined || !before.size) {
-          this.netsBefore = before;
-          this.netsLand = land;
-          return;
-        }
-      }
+    let said: { world?: unknown; before?: unknown; land?: unknown } | undefined;
+    try {
+      said = JSON.parse(text) as { world?: unknown; before?: unknown; land?: unknown };
+    } catch {
+      said = undefined;
     }
+    if (!said || typeof said !== 'object' || said.world !== this.worldSignature() || !Array.isArray(said.before)) return { whole: false };
+    const before = new Set(said.before.filter(placeKey).slice(0, 100_000));
+    const land = new Map<string, Uint8Array>();
+    if (said.land && typeof said.land === 'object' && !Array.isArray(said.land))
+      for (const [k, v] of Object.entries(said.land as Record<string, unknown>)) {
+        const free = placeKey(k) && before.has(k) ? readLand(v, S) : undefined;
+        if (free) land.set(k, free);
+      }
+    if (said.land === undefined && before.size) return { before, whole: false };
+    this.netsBefore = before;
+    this.netsLand = land;
+    return { before, whole: true };
+  }
+
+  /**
+   * The survey of a place of before the nets, for who lays it now (`siteOf`): the universe's, read from its file at once where this
+   * kernel has not asked for its nets yet (a universe opened again, a place of before laid first): a works site writes only what the
+   * survey found free.
+   */
+  private surveyOf(key: string): Uint8Array | undefined {
+    if (this.netsBefore === undefined && !this.netsPreparing && this.netsWorld()) this.readNetsBefore();
+    return this.netsLand?.get(key);
+  }
+
+  /** The list of the places planned before the nets and the survey of their land (`prepareNets`): read from the universe, or made once and written. */
+  private async makeNetsBefore(): Promise<void> {
+    const world = this.worldSignature();
+    const read = this.readNetsBefore();
+    if (read.whole) return;
+    // A list written by a kernel of before the survey (no `land`): its land is surveyed now, once.
+    let before = read.before;
     let listed = true;
     if (!before) {
       const stored = await this.storedPlaces();
@@ -9421,7 +9437,7 @@ export class Kernel {
     const S = this.config.chunkSize;
     const seat = this.worksSeat(ch, works, tiles);
     if (!seat) return undefined;
-    const land = this.netsLand?.get(this.chunkKey(ch.cx, ch.cy));
+    const land = this.surveyOf(this.chunkKey(ch.cx, ch.cy));
     const touched = touchedTiles(plan, S);
     const ways = defaultCodes(this.palette, this.pathCode());
     const sidewalk = this.seatCodes().sidewalk;
@@ -9437,6 +9453,7 @@ export class Kernel {
       open: (i) => (land ? land[i] === 1 : openLand(this.palette[tiles[i]])) && !touched.has(i),
       way: (i) => tiles[i] === ways.road || tiles[i] === ways.pier || (!!sidewalk && tiles[i] === sidewalk) || gates.has(i),
       door: (i) => this.palette[tiles[i]]?.layer === 'door',
+      grown: (i) => this.palette[tiles[i]]?.solid === true,
     });
   }
 
@@ -9647,10 +9664,12 @@ export class Kernel {
   private relayWorks(ch: Chunk): void {
     const plan = ch.plan;
     if (!plan || ch.stage !== 'planned') return;
-    const { result, site } = this.layoutOf(ch, plan, this.pathCode(), true);
+    const { result, tiles, site } = this.layoutOf(ch, plan, this.pathCode(), true);
     if (site) {
+      // Every tile of the works as the place laid anew would have it (the code of its stage, or its own; what was written after the layout
+      // over it): the place opened again is the same place.
       const cells = [...ch.tiles];
-      for (const [i, code] of site.codes) if (plan.edits?.[String(i)] === undefined && this.palette[code] && openLand(this.palette[cells[i]])) cells[i] = code;
+      for (let i = 0; i < cells.length; i++) if (site.stage[i] !== NO_SITE && this.palette[tiles[i]]) cells[i] = tiles[i];
       ch.tiles = cells.join('');
     }
     this.fenceSite(ch, plan, result, site);
@@ -9738,7 +9757,13 @@ export class Kernel {
    * lays there begins its works site. Never on a mirror (the world decides), never while the master holds the world's pace.
    */
   private pumpWorks(): void {
-    if (this.mirror || !this.netsLand?.size || !this.netsWorld() || this.paceHeld()) return;
+    if (this.mirror || !this.netsWorld() || this.paceHeld()) return;
+    // A universe that has just received its nets, with nobody composing a new place yet: its places of before are listed and surveyed now.
+    if (this.netsBefore === undefined) {
+      if (this.tickCount % Kernel.WORKS_EVERY === 0) void this.prepareNets().catch(() => undefined);
+      return;
+    }
+    if (!this.netsLand?.size) return;
     if (this.tickCount % Kernel.WORKS_EVERY === 0) for (const ch of this.chunks.values()) if (ch.stage === 'planned' && ch.plan?.works) this.advanceWorks(ch);
     if (this.worksBusy || this.netWant.size || this.tickCount % Kernel.NET_EVERY !== 1 || this.readOnly() !== undefined) return;
     const S = this.config.chunkSize;
@@ -10051,6 +10076,8 @@ export class Kernel {
     // Its network of the steps (T474): what the world gives as reachable joined to its first gate, its ramps, its enclaves; with the fences
     // of its works sites as walls where they part nothing (T733).
     this.fenceSite(ch, plan, result, site);
+    // Who was saved standing on a strip the works sites changed since goes back on the network of the place, now that it is known.
+    if (plan.works) this.safeReturnIn(ch);
     // The water flows into its ditches (T550); where the world's water is an automaton (T483) the place is bound again from its plan, and
     // the ditches fill as it steps.
     if (this.flowing()) {
@@ -19869,6 +19896,8 @@ export class Kernel {
       const c = this.wandererCarpet(), p = this.wandererPos();
       const here = this.chunkAt(Math.floor(c.x), Math.floor(c.y));
       if (!here || here.stage !== 'planned') return undefined;
+      // A place revised by a works site says where its network is once it is laid whole (T733): asked again then (`applyPlan`).
+      if (!here.network && this.revisedSince(here, id)) return undefined;
       const r = Number(this.ecs.get(me, 'body')?.r) || BODY_R;
       this.rebuildSolids();
       const world: SafeWorld = { free: (x, y, z) => this.bodyFree(x, y, r, z), floorAt: (x, y, z) => this.floorAt(x, y, z) };
@@ -19877,14 +19906,15 @@ export class Kernel {
       // nearest such tile. Asked once: who is in the world while a stage goes on is never on its strip.
       const revised = this.revisedSince(here, id);
       this.savedAt.delete(id);
-      let got = safeReturn(world, { x: c.x, y: c.y, z: p.z }, { fallbacks: this.networkPlaces(here, c.x, c.y) });
-      if (revised && got.how === 'stays' && !this.onNetwork(here, c.x, c.y)) {
+      let got: { at: Standing; how: SafeHow } | undefined;
+      if (revised && !(this.onNetwork(here, c.x, c.y) && world.free(c.x, c.y, p.z))) {
         const to = this.networkPlaces(here, c.x, c.y).find((f) => {
           const floor = this.floorAt(f.x, f.y, f.z);
           return Number.isFinite(floor) && this.onNetwork(this.chunkAt(Math.floor(f.x), Math.floor(f.y)), f.x, f.y) && world.free(f.x, f.y, floor);
         });
         if (to) got = { at: { x: to.x, y: to.y, z: this.floorAt(to.x, to.y, to.z) }, how: 'fallback' };
       }
+      got ??= safeReturn(world, { x: c.x, y: c.y, z: p.z }, { fallbacks: this.networkPlaces(here, c.x, c.y) });
       if (got.how === 'stays' || got.how === 'nowhere') return got.how;
       this.shiftWanderer(got.at.x - c.x, got.at.y - c.y);
       if (got.at.z !== undefined && Number.isFinite(got.at.z)) p.z = got.at.z;

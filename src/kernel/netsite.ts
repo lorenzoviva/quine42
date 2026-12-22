@@ -272,9 +272,10 @@ export function siteStages(works: PlanWorks, seat: Pick<SeatGround, 'held' | 'no
  * The works sites on the tiles of a place (`PlaceSite`). `seat`, the seat the revision lays (from its texts, on the tiles of the place as
  * they were laid); `open(i)`, whether the works may write the tile (land as the survey found it: never a wall, a lot, a water, a tile a
  * wanderer changed since); `way(i)`, a way of the place before the works (a path, a street of its own): the fence leaves a gap there;
- * `door(i)`, a door. `bed`, the code of the bare ground of the bed. Where the place is `(cx, cy)`: the gaps are counted along the world.
+ * `door(i)`, a door. `bed`, the code of the bare ground of the bed, laid where something grows (`grown(i)`: a tree, a bush; a ground one
+ * walks already, a path of the place, stays as it is until its strip is laid). Where the place is `(cx, cy)`: the gaps are counted along the world.
  */
-export function sitePlace(o: { size: number; cx: number; cy: number; works: PlanWorks; seat: Pick<SeatGround, 'held' | 'nodes' | 'codes' | 'closed'>; open: (i: number) => boolean; way: (i: number) => boolean; door: (i: number) => boolean; bed: string; tiles: string }): PlaceSite {
+export function sitePlace(o: { size: number; cx: number; cy: number; works: PlanWorks; seat: Pick<SeatGround, 'held' | 'nodes' | 'codes' | 'closed'>; open: (i: number) => boolean; way: (i: number) => boolean; door: (i: number) => boolean; grown: (i: number) => boolean; bed: string; tiles: string }): PlaceSite {
   const S = o.size;
   const stage = siteStages(o.works, o.seat, S);
   const fence = new Uint8Array(S * S), codes = new Map<number, string>();
@@ -287,7 +288,7 @@ export function sitePlace(o: { size: number; cx: number; cy: number; works: Plan
     }
     const st = stage[i];
     // The bed (2): the bare ground; the seat (3) and after: the terrain of its strip.
-    const code = st >= 3 ? o.seat.codes.get(i) : st === 2 && !o.seat.closed.has(i) ? o.bed : undefined;
+    const code = st >= 3 ? o.seat.codes.get(i) : st === 2 && !o.seat.closed.has(i) && o.grown(i) ? o.bed : undefined;
     if (code !== undefined && code !== o.tiles[i]) codes.set(i, code);
     if (working(i)) open++;
   }

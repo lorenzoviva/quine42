@@ -229,7 +229,7 @@ describe('la scala nel grafo delle reti (T733)', () => {
 describe('il cantiere sulle caselle di un luogo (T733)', () => {
   const palette = { g: { name: 'prato', color: '#0', solid: false, layer: 'ground' }, p: { name: 'via', color: '#0', solid: false, layer: 'ground' }, k: { name: 'marciapiede', color: '#0', solid: false, layer: 'ground' } } as unknown as Record<string, TerrainDef>;
   /** A place with a street laid on its west side by a works site at a stage: its revision, its seat, its site. */
-  function site(stage: number, o: { way?: (i: number) => boolean; open?: (i: number) => boolean } = {}) {
+  function site(stage: number, o: { way?: (i: number) => boolean; open?: (i: number) => boolean; grown?: (i: number) => boolean } = {}) {
     const seed = 5;
     const types = referenceTypes(['net.street']);
     const b: Border = { x: 0, y: 0, axis: 1 };
@@ -240,7 +240,7 @@ describe('il cantiere sulle caselle di un luogo (T733)', () => {
     works.parts[0].stage = stage;
     const tiles = 'g'.repeat(S * S);
     const seat = seatGround(placeSeat(new SignedNets(S, 0, 0, works), 0, 0), tiles, palette, { road: 'p', sidewalk: 'k', ground: 'g', bridge: 'p', water: 'g' })!;
-    return { b, works, seat, site: sitePlace({ size: S, cx: 0, cy: 0, works, seat, tiles, bed: 'g', open: o.open ?? (() => true), way: o.way ?? (() => false), door: () => false }) };
+    return { b, works, seat, site: sitePlace({ size: S, cx: 0, cy: 0, works, seat, tiles, bed: 'b', open: o.open ?? (() => true), way: o.way ?? (() => false), door: () => false, grown: o.grown ?? (() => false) }) };
   }
 
   it('le fasi: deciso niente cambia; le transenne chiudono la fascia coi varchi; il fondo, poi la sede coi suoi terreni; finito, le transenne se ne vanno', () => {
@@ -264,7 +264,11 @@ describe('il cantiere sulle caselle di un luogo (T733)', () => {
     for (let r = 6; r < S - 6; r++) if (r % SITE_GAP === SITE_GAP >> 1) expect(fenced.site.fence[r * S + 3]).toBe(0);
     // No tile of the strip farther than three tiles from a gap.
     for (let r = 6; r < S - 6; r++) expect([r - 3, r - 2, r - 1, r, r + 1, r + 2, r + 3].some((o) => o >= 0 && o < S && !fenced.site.fence[o * S + 3])).toBe(true);
-    // The bed: the bare ground; the seat: the terrains of its strips (the sidewalk by the houses, the roadway by the border).
+    // The bed: the bare ground where something grew, the rest as it was; the seat: the terrains of its strips (the sidewalk by the
+    // houses, the roadway by the border).
+    const bed = site(2, { grown: (i) => i === 8 * S + 1 });
+    expect([...bed.site.codes]).toEqual([[8 * S + 1, 'b']]);
+    expect(bed.site.fence.includes(1)).toBe(true);
     const seated = site(3);
     expect(seated.site.fence.includes(1)).toBe(true);
     expect(seated.site.codes.get(8 * S + 0)).toBe('p');
