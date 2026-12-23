@@ -694,6 +694,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/binario.test.ts`, `tests/binario.test.ts`, `tests/tram-molti.test.ts`
 - Esito: chiusa da T737 (ADR-0410), 23/12/2026, branch `task/T737`: le contromisure nascono con i binari. Uno scambio girato da un viandante accanto vale per tutti (è il mondo: chi guida un tram trova lo scambio come qualcuno l'ha lasciato, e la sua rotta lo rigira); non c'è `pvp` che lo vieti.
 
+### V-062 · I treni e le corse di linea: la coda sul filo, agganciare, ciò che nessuno guida
+- Gravità: bassa
+- Stato: `chiusa`
+- Superficie: `carrier.trail` (`EntityView`, `world/state.json → vehicles[].trail`, `world.carry(id, by, { trail })`), `vehicle.run` sul filo (`VehicleView`), le azioni `couple` e `uncouple` del messaggio `action` (`Kernel.coupleNear`, `uncouple`), le corse (`Kernel.runsTick`, `src/kernel/trains.ts`), `net.service` nei tipi di rete
+- Proprietà violata: ciò che arriva dal filo, da un salvataggio o dal Concilio si legge senza fidarsi e non costa più dei tetti del kernel (regole 2, 7); un viandante non toglie dalle mani di un altro ciò che guida né cambia il mondo da lontano (regola 8b); Lua non sposta un veicolo (regola 1); una corsa di linea non si ruba (D6 A)
+- Prova: test (T738)
+- Contromisura: `saneTrail` accetta solo un numero fra 0,5 e 12 caselle nei due versi, e un `trail` che non lo è non fa un portato; `vehicle.run` è una di due parole, e solo per un veicolo su rotaia; un salvataggio che dice un cerchio si rompe dove si chiude, al più `MAX_CHAIN` carrozze e `MAX_CARRIED` portati. Agganciare passa dalla portata delle azioni del server (`outOfReach`), vuole due veicoli fermi e vicini sullo stesso binario e non prende mai un veicolo ai cui comandi c'è un altro; sganciare solo da fermi; uno specchio non lo fa da sé. Una corsa rifiuta il timone (anche del master), il freno, `world.vehicle_set`, `world.carry`, i colpi e l'effetto `destroy`, le azioni del modello; dove sta lo dice l'ora. Il servizio è entro `NET_LIMITS.cars` e 30 secondi almeno, le carrozze nel mondo al più `MAX_RUN_CARS`; le linee si leggono nelle pause, un luogo di suolo alla volta
+- Task: T738
+- Test: `tests/sicurezza/treno.test.ts`, `tests/treno.test.ts`, `tests/treno-molti.test.ts`
+- Esito: chiusa da T738 (ADR-0411), 23/12/2026, branch `task/T738`: le contromisure nascono coi treni. Una carrozza ferma che nessuno guida la può agganciare chiunque le stia accanto, e chi lascia un treno sul binario di una linea ferma la corsa finché non torna indietro: è il mondo, non c'è `pvp` che lo vieti.
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -761,6 +772,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-059 | — | — | `porte.test.ts` | le porte vere in molti si provano sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/porte.test.ts |
 | V-060 | — | — | `reti-lua.test.ts` | le primitive delle reti per Lua si provano sul kernel e sulle funzioni pure: tests/sicurezza/reti-lua.test.ts |
 | V-061 | — | — | `binario.test.ts` | i binari sul filo e gli scambi girati dai client si provano sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/binario.test.ts |
+| V-062 | — | — | `treno.test.ts` | i treni e le corse di linea si provano sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/treno.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 

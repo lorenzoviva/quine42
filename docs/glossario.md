@@ -1252,6 +1252,33 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `tram`, `treno` (per la primitiva: sono ciò che il Concilio ne fa), «mezzo su rotaia» per il campo (il campo è `medium: rail`)
 - **Fermo**: `medium: "rail"` nei manifest.
 
+### Coda di un treno
+- **Inglese**: `trail` (in `carrier`), `saneTrail`, `trainOf`, `inTrain`, `TrackIndex.tail`, `trailHere`, `COUPLING`, `couple`, `uncouple`
+- **Definizione**: come una **carrozza** sta dietro quella che segue: non in un punto rigido ma a una distanza lungo il binario, ognuna sulle rotaie sotto di lei, così il treno si piega in curva e nessuna si stacca. La prima (la **motrice**, chi la guida) le muove tutte; si agganciano e si sganciano da ferme, e il salvataggio le tiene agganciate (T738, ADR-0411).
+- **Dove vive**: `src/kernel/carrier.ts`, `src/kernel/track.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «vagone» per il campo, «rimorchio», «convoglio»
+- **Fermo**: `trail` in `carrier`, in `world.carry` e in `world/state.json → vehicles`, le azioni `couple` e `uncouple`.
+
+### Servizio di una linea
+- **Inglese**: `net.service`, `LineService`, `lineService`, `servedLines`, `Timetable`, `timetable`, `runs` e `cars` (la risposta del Cartografo)
+- **Definizione**: che cosa corre sui binari di un tipo di rete, di quante carrozze, ogni quanti secondi e quanto si ferma; il suo **orario** è la tavola di un giro, da cui dove sta la corsa a ogni ora (T738, ADR-0411). Solo su binari a terra fra le contrade; senza un mezzo su rotaia i binari restano vuoti.
+- **Dove vive**: `src/kernel/worldnet.ts`, `src/kernel/trains.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «servizio» da solo (c'è anche quello di un impianto), «frequenza»
+- **Fermo**: `service` in `net` (`vehicle`, `coach`, `cars`, `every`, `stop`).
+
+### Corsa di linea
+- **Inglese**: `run`, `LineRun`, `runsTick`, `runAt`, `runsSeen`, `RunDoors` (`open`, `shut`), `TRAIN_WORDS`
+- **Definizione**: il treno che il kernel fa andare su una percorrenza: dove sta è una funzione dell'ora del mondo; è nel mondo solo dove c'è il luogo sotto di lui, si ferma alle fermate coi cancelletti aperti, e nessuno lo guida, lo frena o lo rompe. Ciò che ingombra il binario lo fa tardare (T738, ADR-0411).
+- **Dove vive**: `src/kernel/trains.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «tram», «treno» per la corsa (il treno sono le sue carrozze), «viaggio» (è fra i pianeti)
+- **Fermo**: `run` in `vehicle`, sul filo e in `world.vehicle(id)`.
+
+### Percorrenza
+- **Inglese**: `Stretch`, `stretchOf`, `spanServed`, `spansServed`, `lineWay`, `LineWay`, `TrackPath`
+- **Definizione**: le tratte di fila di una linea che una corsa serve, avanti e indietro, e la loro via lungo il binario con le **fermate** accanto ai nodi delle contrade. Due percorrenze non dividono mai una casella di binario, tranne dove due linee si incrociano (T738, ADR-0411).
+- **Dove vive**: `src/kernel/trains.ts`, `src/kernel/track.ts`
+- **Da non usare**: «tratta» (è fra due nodi), «linea» (è tutta la fila), «tragitto»
+
 ### Tracciato
 - **Inglese**: `NET_ROUTES`, `NetRoute`, `routesBetween`, `ROUTE_SHEET`, `ROUTE_LETTER`, `routeProgramErrors`, `NET_DENSITIES`, `NetDensity`, `NET_PIECE`
 - **Definizione**: quali confini prende una rete. Tre li traccia il kernel: `wards` (fra i nodi delle contrade vicine: le maestre), `line` (su file e colonne di contrade tirate dal seme) e `grid` (i confini di un distretto abitato, ognuno o uno su due); oppure un **programma** della libreria sul foglio del distretto, che lascia la sua lettera sui confini che prende. Un pezzo di pochi confini che non tocca nient'altro non si posa.

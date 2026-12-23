@@ -9168,7 +9168,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: T730
 - Esito: binario come percorso 1D con archi di raggio ≥ 6 nei nodi e scambi a uno stato (rotta, a mano, `steer` di Lua), mezzo `rail` da soli e in molti con lo specchio lungo il binario, rotaie e segnali disegnati, sblocco in `vehicleclaim.ts`, ADR-0408, kernel 0.14.30; suite intera (493 file, 5850 passati, 1 saltato), typecheck e build verdi; sicurezza: aggiunta V-061 con la sua suite; corretto lo scambio che restava girato nel salvataggio; manca: treni sotto terra, vagoni e orari (C16), mezzi che nascono da sé sui binari (C16/C17), doppi binari, beccheggio; non provato: viadotto, due mezzi sullo stesso binario, mezzo su rotaia scritto dal Concilio vero, tocco.
 
-### T738 · Catena C16: il treno di più carrozze e il servizio a orario — `da fare`
+### T738 · Catena C16: il treno di più carrozze e il servizio a orario — `fatto` (`43956d56`)
 - Pipeline: claude · sforzo extra · stima 6% · approvato · browser · priorità 15
 - Step: —
 - Contesto: `docs/design/catena-delle-scale.md` §§ 6.5, 8.2 riga C16 (D6 A di T679: treni a orario e guidabili da fermi o propri; una corsa di linea non si ruba). Si appoggia alla primitiva «portato da» (`T511`, ADR-0298) e al binario di `T737`.
@@ -9177,6 +9177,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — prendere un treno/tram a tre vagoni in curva da una fermata all'altra; screenshot.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T738`; Sicurezza: scrivi l'esito.
 - Dipende da: T737
+- Esito: coda di carrozze lungo il binario (`carrier.trail`: aggancio e sgancio dal menu e da Lua, salvata), servizio a orario dei tipi di rete (`net.service`: percorrenze a spola, fermate ai nodi, cancelletti, ritardo e recupero), corse di linea non guidabili né frenabili né rompibili, veicoli fermi o propri guidabili; ADR-0411, kernel 0.14.31; suite intera (498 file, 5872 passati, 1 saltato), typecheck e build verdi; sicurezza: aggiunta V-062 con la sua suite; manca: un veicolo su rotaia nella libreria degli universi veri (le ferrovie nuove di `neapolis` e `steampunk` hanno il servizio ma nessun treno finché l'arricchimento non lo chiede, con una classe lunga come una carrozza), treni sotto il suolo, binari doppi, tabellone e treni in deposito (C17), persone del mondo a bordo o che si scansano, gancio disegnato; non provato: corsa in galleria o su viadotto, servizio scritto dal Concilio vero, tocco, in molti nel browser (solo nei test con due client).
 
 ### T739 · Catena C17: le stazioni e le banchine sui binari — `da fare`
 - Pipeline: claude · sforzo high · stima 5% · approvato · browser · priorità 15

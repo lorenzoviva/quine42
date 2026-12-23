@@ -294,14 +294,15 @@ export class ThinClient {
     const hold = (id: Id, h: CarrierView | undefined) => {
       const by = h ? here(h.by) : undefined;
       if (!h || by === undefined || by === id || !k.ecs.alive.has(by)) return k.ecs.remove(id, 'carrier');
-      k.ecs.set(id, 'carrier', { by, lx: h.lx, ly: h.ly, lz: h.lz, yaw: h.yaw, ...(h.leave ? { leave: h.leave } : {}) });
+      k.ecs.set(id, 'carrier', { by, lx: h.lx, ly: h.ly, lz: h.lz, yaw: h.yaw, ...(h.leave ? { leave: h.leave } : {}), ...(h.trail !== undefined ? { trail: h.trail } : {}) });
     };
     for (const [id, h] of this.hooks) {
       if (!k.ecs.alive.has(id)) this.hooks.delete(id);
       else hold(id, h);
     }
     hold(k.wandererEntity, this.myHook);
-    k.showCarried();
+    // A car of a train (T738) along the track behind the one it follows; where the server last had it says the branch it took.
+    k.showCarried((id) => this.ships.get(id)?.pose);
   }
 
   // --- What the server says ----------------------------------------------------------------------
@@ -639,7 +640,7 @@ export class ThinClient {
     const heading = known && Number.isFinite(was?.heading) ? was.heading : v.heading;
     // Another's helm is never this mirror's wanderer, whose id (`me`) may be the server's id of the master: it is marked as another's.
     const helm = v.helm === undefined ? undefined : v.helm === this.session.id ? k.wanderer().id : `${OTHERS_HELM}${v.helm}`;
-    k.ecs.set(id, 'vehicle', { heading, speed: v.speed, turn: v.turn, thrust: 0, steer: 0, power: 1, anchored: v.anchored, ...(helm !== undefined ? { helm } : {}), ...(v.transit ? { transit: { ...v.transit } } : {}) });
+    k.ecs.set(id, 'vehicle', { heading, speed: v.speed, turn: v.turn, thrust: 0, steer: 0, power: 1, anchored: v.anchored, ...(helm !== undefined ? { helm } : {}), ...(v.run ? { run: v.run } : {}), ...(v.transit ? { transit: { ...v.transit } } : {}) });
     const form = k.ecs.get(id, 'form');
     if (form) form.yaw = heading;
     this.ships.set(id, { pose: { x: t.x, y: t.y, heading: v.heading }, speed: v.speed, turn: v.turn, at: this.clock });

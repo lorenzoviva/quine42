@@ -140,6 +140,17 @@ run 4 (`neapolis`, `orichalcum`, `sidera`, `aurora`, `thalassa`, `astra`, clonat
 > rigido affonderebbe nella casella davanti); lo specchio non conosce il percorso «dalle caselle» ma dai pezzi che il server manda col
 > luogo, e a uno scambio **non sceglie mai**: prende il ramo su cui il server aveva già il veicolo. Non fatto: i treni sotto il suolo, i
 > binari doppi, i veicoli che nascono sui binari da sé (C16, C17).
+>
+> La tappa **C16** (il treno e il servizio) è fatta con `T738`
+> ([ADR-0411](../adr/0411-il-treno-di-piu-carrozze-e-il-servizio-a-orario.md), i dettagli in
+> [`reti-del-mondo.md`](../architettura/reti-del-mondo.md#i-treni-e-le-corse-di-linea), la prova in
+> [`lab/banco/treno/`](../../lab/banco/treno/README.md)). Rispetto a ciò che questo studio e quello di T679 proponevano (§ 6.5 qui; § 8 lì): la
+> coda è il campo `trail` di `carrier`, come detto, ma la muove il primo del treno e non chi porta; una corsa non percorre la linea da un capo
+> all'altro (una linea non ha capi, e il binario è uno solo): la linea è divisa in **percorrenze**, ognuna col suo treno che fa la spola, e
+> due non dividono mai una casella di binario; una corsa ha un orologio suo, perché ciò che ingombra il binario la fa tardare; le porte sono le
+> azioni `open` e `close` del modello, come per le case. Non fatto: **un mezzo su rotaia nella libreria** di un universo vero (senza, le ferrovie
+> nuove hanno il servizio e nessun treno: va chiesto all'arricchimento, con una classe lunga come una carrozza), i treni sotto il suolo, il
+> tabellone delle partenze (C17), le persone del mondo a bordo.
 
 ## In breve
 

@@ -187,7 +187,7 @@ export const QUAY_RISE = 1;
  * all), strips, the slope (levels a tile), the radius of a curve and the least one of a rail, the levels of earth a seat moves before it
  * is a viaduct or a tunnel, the longest works (tiles), rows of wards between two lines, levels off the ground, sections shared, spots.
  */
-export const NET_LIMITS = { types: 16, rank: 9, half: 6, strips: 9, slope: 1, radius: 8, rail: 6, earth: 4, bridge: 108, viaduct: 108, tunnel: 216, every: 8, offset: 24, shared: 4, spots: 12, text: 40 } as const;
+export const NET_LIMITS = { types: 16, rank: 9, half: 6, strips: 9, slope: 1, radius: 8, rail: 6, earth: 4, bridge: 108, viaduct: 108, tunnel: 216, every: 8, offset: 24, shared: 4, spots: 12, text: 40, cars: 8 } as const;
 
 /** The levels off the ground a net of each level may say, and the one it has if it says none. */
 export const NET_OFFSETS: Readonly<Record<NetLevel, readonly [number, number, number]>> = { above: [4, NET_LIMITS.offset, 12], ground: [0, 0, 0], under: [-8, -2, -4], deep: [-NET_LIMITS.offset, -8, -12] };
@@ -248,10 +248,13 @@ export interface NetSpec {
   density?: 'every' | 'sparse';
   /** The section of a border it shares with a net before it (by the id of that net's module): the tram in the street. */
   shared?: Record<string, string | Strip[]>;
-  /** What comes with the tasks after: the spots of its furniture, the supports of a net over the ground, its service. Read and bounded here. */
+  /**
+   * The spots of its furniture, the supports of a net over the ground; the service of a line of rails on the ground (T738, ADR-0411; `trains.ts`):
+   * the module of its first car and of the others, how many, one every so many seconds, the seconds it stands at a stop.
+   */
   spots?: SpotRule[];
   supports?: { every: number; strip?: StripKind };
-  service?: { vehicle?: string; every: number; stop?: number };
+  service?: { vehicle?: string; coach?: string; cars?: number; every: number; stop?: number };
 }
 
 /** A kind of net as the kernel reads it: every field said, within the ceilings. */
@@ -281,7 +284,7 @@ export interface NetType {
   shared: ReadonlyMap<string, readonly Strip[]>;
   spots: readonly SpotRule[];
   supports?: { every: number; strip?: StripKind };
-  service?: { vehicle?: string; every: number; stop?: number };
+  service?: { vehicle?: string; coach?: string; cars?: number; every: number; stop?: number };
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -423,7 +426,14 @@ export function netErrors(raw: unknown, ctx: NetContext = {}): string[] {
       });
   }
   if (raw.supports !== undefined && (!isObj(raw.supports) || !isInt(raw.supports.every) || raw.supports.every < 2 || raw.supports.every > 18 || (raw.supports.strip !== undefined && !(STRIPS as readonly unknown[]).includes(raw.supports.strip)))) out.push('net.supports: { every, strip }: un sostegno ogni quante caselle (da 2 a 18) e su quale fascia');
-  if (raw.service !== undefined && (!isObj(raw.service) || !isInt(raw.service.every) || raw.service.every < 30 || raw.service.every > 86_400 || (raw.service.stop !== undefined && (!isInt(raw.service.stop) || raw.service.stop < 0 || raw.service.stop > 600)) || (raw.service.vehicle !== undefined && (typeof raw.service.vehicle !== 'string' || !raw.service.vehicle || raw.service.vehicle.length > NET_LIMITS.text)))) out.push('net.service: { vehicle, every, stop }: il modulo del mezzo, una corsa ogni quanti secondi (da 30 a 86400), quanti ne ferma (da 0 a 600)');
+  if (raw.service !== undefined) {
+    const s = raw.service;
+    const module = (v: unknown): boolean => v === undefined || (typeof v === 'string' && !!v && v.length <= NET_LIMITS.text);
+    if (!isObj(s) || !isInt(s.every) || s.every < 30 || s.every > 86_400 || (s.stop !== undefined && (!isInt(s.stop) || s.stop < 0 || s.stop > 600)) || (s.cars !== undefined && (!isInt(s.cars) || s.cars < 1 || s.cars > NET_LIMITS.cars)) || !module(s.vehicle) || !module(s.coach))
+      out.push(`net.service: { vehicle, coach, cars, every, stop }: il modulo della prima carrozza e quello delle altre, quante (da 1 a ${NET_LIMITS.cars}), una corsa ogni quanti secondi (da 30 a 86400), quanti ne ferma (da 0 a 600)`);
+    // What runs at its hours runs on rails of the ground, from node to node (T738): elsewhere a service would say a thing that is not there.
+    if (!rails || level !== 'ground' || program || (route !== 'line' && route !== 'wards')) out.push('net.service: un servizio corre su binari a terra fra le contrade: una sezione con un binario, level ground, route line o wards');
+  }
   return out;
 }
 

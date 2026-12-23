@@ -131,9 +131,10 @@ export interface Host {
    * Carries `id` by `by` (T511, ADR-0298): at a point of its frame (`lx`, `ly` tiles from its middle, +y where it faces, within `CARRY_REACH`;
    * `lz` over its feet, within `CARRY_LIFT`; `yaw` its turn), each nil for where `id` is now; `leave` the words to get off a wanderer is given.
    * The kernel checks it all (no circle, no chain beyond `MAX_CHAIN`, a wanderer only by their own doing in a multiplayer game, the place a body
-   * may be): false when not. Never where it goes after: the kernel carries.
+   * may be): false when not. Never where it goes after: the kernel carries. `trail` (T738, ADR-0411): a vehicle on rails after another along
+   * their track, so many tiles behind it (negative: ahead), or `true` where it stands; the rest of the point does not count.
    */
-  carry(id: unknown, by: unknown, lx?: unknown, ly?: unknown, lz?: unknown, yaw?: unknown, leave?: unknown): boolean;
+  carry(id: unknown, by: unknown, lx?: unknown, ly?: unknown, lz?: unknown, yaw?: unknown, leave?: unknown, trail?: unknown): boolean;
   /** Lets go of what `id` is carried by (T511): it stays where it is; false if nothing carried it. */
   release(id: unknown): boolean;
   /** What carries `id` (T511): a copy `{by, lx, ly, lz, yaw, leave}`, or undefined. */

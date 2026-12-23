@@ -1,0 +1,23 @@
+<!-- A carriage of the train of the tests (T738): the open car of `motrice-prova.xml` without its controls, a bench along each end, its two gates in the middle of its flanks (`open`, `close`); the bow toward +y. -->
+<sequence values="BFSRPDd" size="24 64 14" name="Carrozza di prova">
+  <color symbol="F" value="7a5632" name="pianale"/>
+  <color symbol="S" value="2f6b4a" name="sponda"/>
+  <color symbol="R" value="2f3136" name="telaio"/>
+  <color symbol="P" value="b98a54" name="panca"/>
+  <color symbol="D" value="e8c33c" name="cancelletto"/>
+  <color symbol="d" hidden="True" name="varco"/>
+  <box at="12 32 0" size="22 62 2" color="R"/>
+  <box at="12 32 2" size="22 62 2" color="F"/>
+  <box at="1 14 4" size="2 24 4" color="S"/>
+  <box at="1 50 4" size="2 24 4" color="S"/>
+  <box at="23 14 4" size="2 24 4" color="S"/>
+  <box at="23 50 4" size="2 24 4" color="S"/>
+  <box at="12 1 4" size="22 2 4" color="S"/>
+  <box at="12 63 4" size="22 2 4" color="S"/>
+  <box at="12 5 4" size="18 5 5" color="P"/>
+  <box at="12 58 4" size="18 5 5" color="P"/>
+  <box at="1 32 4" size="2 12 4" color="D"/>
+  <box at="23 32 4" size="2 12 4" color="D"/>
+  <action name="open" label="Apri i cancelletti"><all in="D" out="d"/></action>
+  <action name="close" label="Chiudi i cancelletti"><all in="d" out="D"/></action>
+</sequence>

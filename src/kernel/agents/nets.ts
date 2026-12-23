@@ -39,6 +39,8 @@ const NET_ITEM: Schema = {
     bridge: { type: 'INTEGER', description: 'the longest bridge it builds, in tiles (0 never)' },
     spots: { type: 'ARRAY', description: 'only for bank: the spots its things stand on (mill where the river falls, wash on slow water, jetty where it is wide)', items: { type: 'STRING', enum: [...BANK_SPOTS] } },
     supports: { type: 'INTEGER', description: 'only above: a mast every so many tiles (2-18)' },
+    runs: { type: 'INTEGER', description: 'only for rails on the ground with route line or wards: a train passes every so many seconds of the world (120-900), stopping at every node of a ward; none said, no trains' },
+    cars: { type: 'INTEGER', description: 'with runs: how many cars its train has (1 a tram, 3-5 a train, at most 8)' },
     note: { type: 'STRING', description: 'what it is in the world, in a line, in its language' },
   },
   required: ['key', 'name', 'rank', 'route', 'section', 'slope'],
@@ -61,6 +63,8 @@ bridges. You say what the world has, as its people know it, within the premises 
 - section: the strips from one lot to the other, by name: ${Object.entries(SECTIONS).map(([k, v]) => `\`${k}\` (${v.map((s) => `${s.strip} ${s.width}`).join(' · ')})`).join(', ')}.
 - rank: who takes a border first, 0 before 9; two kinds never the same border on the same level.
 - slope: levels a tile (a level a quarter of a tile): a road 0.5, a railway 0.125. A rail turns on curves of radius 6 at least.
+- trains: a line of rails on the ground may say how often one passes (\`runs\`, seconds of the world: a tram 180, a country railway 480) and of
+  how many \`cars\`; the kernel runs them by the hour of the world, stop by stop, with the vehicle on rails the world has.
 - level: \`ground\` if you say none. Over the ground: \`above\` what runs on masts over it (a power line, the pipes of a works, a tube that
   carries people), section \`tube\`, with its \`offset\` and \`supports\`: people walk under it. Under the ground, where the premises allow it:
   \`under\` the galleries right under the streets (the sewers of a town: route \`grid\`, section \`sewer\`, offset -7, the slope of its

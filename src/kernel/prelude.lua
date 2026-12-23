@@ -915,7 +915,8 @@ local function make_api()
       -- A table, or a copy the kernel gave (`world.carrier` of another): its fields are read one by one.
       if t ~= nil and type(t) ~= "table" and type(t) ~= "userdata" then return false end
       t = t or {}
-      return host.carry(id, by, t.lx, t.ly, t.lz, t.yaw, t.leave)
+      -- `trail` (T738, ADR-0411): a car of a train, so many tiles behind `by` along the track (true: coupled where it stands).
+      return host.carry(id, by, t.lx, t.ly, t.lz, t.yaw, t.leave, t.trail)
     end,
     release = function(id)
       if type(id) ~= "number" then return false end
