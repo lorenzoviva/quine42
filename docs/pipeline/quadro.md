@@ -19,7 +19,7 @@ Aggiornato il 23/12/2026, epoca 1220 (claude). Crediti: vedi `stato`.
 - **Catena delle scale (`T696` + `D/fuori-griglia` A → `T723`-`T744`):** Tappa 1 chiusa (`T723`-`T728` integrati), Tappa 2 chiusa (`T729`-`T733` integrati, ADR-0390, 0396, 0398, 0399, 0403), Tappe 3-5 (`T734`, `T735`, `T741`, `T742` integrati, ADR-0400..0402, 0404; `T740` via `T763`, ADR-0405; `T736` integrato, ADR-0406; `T737` integrato, ADR-0410; `T738` integrato, ADR-0411; `T739` integrato, ADR-0412; `T744` integrato, ADR-0413; resta la prova `T743` C21, approvata, dopo `T770`).
 - **Idrografia (`T698`, `T701`-`T708`):** chiusa (`T701`-`T708` integrati); restano riva dei laghi e chiuse (C19); darsena fatta da `T741`.
 - **Prima nel seme, poi nel kernel (step 46):** norma ADR-0415, studio `docs/design/confine-kernel-universo.md`. **D/T768 chiusa (autore 23/12: tutto in Fase I) → catena `T771`-`T793`, tutta approvata, circa il 93 % di una settimana.** Minimo per la 1.0.0: `T771`-`T777`. `T771` (Contratto) sblocca quasi tutto; `T778` e `T779` aspettano `T743`; `T788` prende la forma dal banco di `T787` (dirlo all'autore prima del lancio). Su `neon`, in parallelo a Claude: `T776`, `T779`, `T793`; `fable`: `T771`, `T786`, `T788`. Spese API ammesse: `T787` 5 $, `T786` 1 $.
-- **In corso:** `T771` su `fable` (lanciato il 23/12 alle 21:25 con `--rischio`; ripreso da solo dopo il limite, alle 23:12 scrive i test del Contratto) e `T794` su `neon` (suite in corso). `T770` è pronto e aspetta D/due-Claude, o la fine di `T771`.
+- **In corso:** `T771` su `fable` (lanciato il 23/12 alle 21:25 con `--rischio`; ripreso da solo dopo il limite, alle 23:12 scrive i test del Contratto) e `T794` su `neon` (suite in corso). `T770` su `claude`, lanciato il 23/12 sera con `--rischio` accanto a `T771` (autore: A).
 - **`T794`** (pipeline: un task fermo sul limite con un comando in sottofondo riprende al reset): fuori dal conto Claude. Dopo l'integrazione `riavvia --dopo`.
 - **Riavvio fatto** (23/12 19:59 CET, avvio a mano): il codice di `T765`, `T766` e `T769` è attivo; da ora basta `riavvia --dopo [Txx]`.
 - **Ordine approvato dall'autore (23/12, D/dopo-T744 chiusa):** `T767` (integrato) → `T770` (un treno nella libreria dei mondi coi binari: Genesi e arricchimento lo chiedono) → `T743` (Genesi nuove di `neapolis`, `orichalcum`, `aurora` in copia; **solo abbonamento, `--via coda`, mai le API, tetto 10 % della settimana per universo**). Poi la catena dello step 46 per priorità (19-41). Dopo `T743` si dà la libreria coi treni agli universi veri: da chiedere all'autore, oggi non hanno reti.
@@ -27,17 +27,16 @@ Aggiornato il 23/12/2026, epoca 1220 (claude). Crediti: vedi `stato`.
 
 ## Attese dall'autore
 
-- **D/due-Claude** (23/12): due Claude insieme fino al 24/12 17:00 CET, con `T770` subito (A, consiglio), solo per `T770` (B) o no (C). Fino alla risposta vale il posto unico.
 - **Aperte a lungo termine:** D3.4 (Fase VI), `T45f` (`domande/T45f.md`), V1-V12 di D35 prima del lancio.
 
 ## Regole attive
 
 - **Promozione Anthropic fino al 03/01/2027:** consumo settimanale e di sessione (5h) su `claude`/`fable`/`sonnet`/`haiku` **raddoppiato** (ogni task pesa ~metà rispetto alla scala Max 5x); `limiti.conto.claude: 1` e `moltiplicatoreStima: 1` restano invariati salvo istruzione dell'autore.
 - **Generazione:** sull'abbonamento (`api: false`); ordine `orichalcum` → `sidera` → `aurora` → `astra` → `thalassa` (T185); riparazioni via `T709` (ADR-0375) attive al reset 5h.
-- **Tetti e modelli:** tetti fissi (3 Claude, 2 `agy` con `neon` a 2); **un solo Claude alla volta** (`limiti.conto.claude: 1`, salvo `p0`); finestra 5h protetta dallo script; nessun ripiego; `neon` fuori prova per programmazione e kernel senza browser (fuori sicurezza, studi architettura, MJ); `hydrogen`/`orchestrator` in prova senza browser.
+- **Tetti e modelli:** tetti fissi (3 Claude, 2 `agy` con `neon` a 2); **due Claude insieme fino al 24/12 17:00 CET** (autore, D/due-Claude A: il secondo si lancia con `lancia Txx --rischio`, `config.json` non cambia), **poi di nuovo uno solo** (`limiti.conto.claude: 1`, salvo `p0`); finestra 5h protetta dallo script; nessun ripiego; `neon` fuori prova per programmazione e kernel senza browser (fuori sicurezza, studi architettura, MJ); `hydrogen`/`orchestrator` in prova senza browser.
 - **Qualità e disciplina:** sforzo alto; domande per intero in chat con raccomandazione; finestra 5h sempre con ora del reset; mai `git commit -a` nel base.
 
 ## Ultime 2 epoche
 
 - **1219 (claude):** `T771` fermo sul limite; D/limite chiusa, `T794` lanciato.
-- **1220 (claude):** `T767` integrato; chiesta D/due-Claude.
+- **1220 (claude):** `T767` integrato; D/due-Claude chiusa (A), `T770` lanciato.

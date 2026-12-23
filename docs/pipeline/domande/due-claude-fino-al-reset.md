@@ -1,6 +1,6 @@
 # D/due-Claude — Due task di Claude insieme fino al reset della settimana?
 
-Stato: aperta (23/12/2026, orchestratore)
+Stato: chiusa (23/12/2026, autore: A)
 
 Contesto: `T767` è integrato e `T770` (il treno nella libreria) è pronto, ma `T771` tiene il posto unico del conto (`limiti.conto.claude: 1`). L'eccezione
 del 23/12 valeva solo per il lancio di `T771`. La settimana è al 57 % e si azzera il 24/12 alle 17:00 CET. Dalle stime (3 % della settimana ≈ 36 % di una
