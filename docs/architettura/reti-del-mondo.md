@@ -21,7 +21,9 @@ confini**: le fogne e la metropolitana sotto le sedi, le stazioni sotto i nodi, 
 [ADR-0405](../adr/0405-le-reti-aeree-campate-sostegni-sul-ciglio-e-la-prova-della-primitiva.md) (C18, T740) per **le reti aeree**: le
 campate, i sostegni sul ciglio, i posti ai loro piedi, il viaggio dentro una rete che non sta a terra, i tubi pneumatici come prova della primitiva;
 [ADR-0410](../adr/0410-il-binario-a-curve-ampie-e-il-mezzo-su-rotaia.md) (C15, T737) per **i binari**: il percorso a una dimensione, le curve
-dei nodi a tre e quattro bracci, gli scambi, il veicolo su rotaia.
+dei nodi a tre e quattro bracci, gli scambi, il veicolo su rotaia;
+[ADR-0411](../adr/0411-il-treno-di-piu-carrozze-e-il-servizio-a-orario.md) (C16, T738) per **i treni e le corse**: la coda lungo il binario, il
+servizio di una linea come funzione dell'ora.
 Un universo di prima non ha tipi di rete finché non li riceve (`--rigenera reti`, il master): finché non ne ha, niente cambia. I
 tracciati fuori griglia (C22) vengono dopo, su queste primitive.
 
@@ -49,6 +51,8 @@ d'accordo per costruzione, in qualunque ordine si carichino.
 | `src/kernel/netseat.ts` (`aerialWorks`), `src/kernel/seatworks.ts` (`span`, `mast`, `AERIAL_CLEAR`) | le reti aeree sul luogo: le campate e i sostegni sul ciglio (T740) |
 | `src/kernel/track.ts` | i binari come percorso (T737): i pezzi (`TrackPiece`: `straightPiece`, `arcPiece`, `pointAt`, `project`), i pezzi di un luogo (`placeTrack`, `centredTrack`), l'indice (`TrackIndex`: `locate`, `move`, `leads`, `branchTo`, `switchAt`), il filo (`trackView`, `readTrack`), gli scambi salvati (`readSwitches`) |
 | `tests/binario.test.ts`, `tests/tram.test.ts`, `tests/tram-molti.test.ts`, `tests/tram-criteri.ts`, `tests/sicurezza/binario.test.ts` | i binari: il percorso puro sui due rilievi di prova (nessun gomito, tangente continua, i pezzi sulle rotaie posate, ogni tratta un percorso, gli scambi, il filo); un tram su una linea di più di sei luoghi con la curva ampia e lo scambio, da soli e in molti; lo scambio a mano, il disegno, il salvataggio; V-061 |
+| `src/kernel/trains.ts` | i treni e il servizio (T738), puro: il servizio di un tipo di rete (`lineService`), l'orario (`timetable`, `runAt`, `nextAt`, `turnedBack`, `lateness`), le percorrenze (`stretchOf`, `spanServed`, `stretchesOn`) e la loro via con le fermate (`lineWay`), i tetti e le parole (`TRAIN_WORDS`) |
+| `tests/treno.test.ts`, `tests/corsa.test.ts`, `tests/treno-molti.test.ts`, `tests/treno-criteri.ts`, `tests/sicurezza/treno.test.ts`, [`lab/banco/treno/`](../../lab/banco/treno/README.md) | i treni e le corse: la curva con tre carrozze, da una fermata all'altra, l'ostacolo, in molti, ciò che un client non può (V-062), la prova nel browser |
 | `src/kernel/netlua.ts` | le primitive per Lua: le caselle di una sede (`seatTiles`), il punto più vicino (`nearestOn`), la via lungo la rete (`routeOn`), i punti di un viaggio (`readPoints`), le tratte chieste (`askErrors`, `readAsks`), i tetti (`NET_LUA`) |
 | `tests/reti-genesi.test.ts`, `tests/reti-lua.test.ts`, `tests/sicurezza/reti-lua.test.ts` | le premesse e i tipi del seme provati, la Genesi offline, il direttore, il Referente, il criterio 11; le primitive contro gli input che non reggono (V-060) |
 | `tests/reti-fiumi.test.ts` | i fiumi e le reti: la riva, i suoi posti, la presa dei canali, i ponti sui fiumi di un universo nuovo |
@@ -89,7 +93,8 @@ Un modulo dati dell'universo che si chiama `net.<nome>`, col campo `net` nel man
 | `density` | `grid`, programma: il più fitto che posa (`every`, `sparse`), qualunque cosa dica il distretto | — |
 | `shared` | la sezione di un confine che divide con una rete di rango più alto (per id): la via col tram | al più 4 |
 | `spots` | le regole dei posti dell'arredo: `{ spot, name, every }` (dove, sull'asse chiuso `SPOT_PLACES`; il nome del posto; ogni quante caselle); un tipo che non ne dice ha quelle del kernel ([I posti](#i-posti-la-segnaletica-la-sosta)); i posti della riva (`mill`, `wash`, `jetty`) solo e soli di una rete lungo i fiumi; `manhole` (i tombini) solo di una rete sotto il suolo | `NET_LIMITS.spots` |
-| `supports`, `service` | i sostegni di una rete aerea, il servizio a orario: letti e limitati qui, usati dai task dopo | — |
+| `supports` | i sostegni di una rete aerea: uno ogni quante caselle, su quale fascia | 2-18 |
+| `service` | il servizio di una linea ([I treni e le corse](#i-treni-e-le-corse-di-linea)), solo per binari a terra con `route` `line` o `wards`: `vehicle` (il modulo della prima carrozza; senza, uno su rotaia della libreria), `coach` (quello delle altre; senza, il primo), `cars` (3), `every` (una corsa ogni quanti secondi, per verso), `stop` (12, i secondi a una fermata, almeno 5) | `cars` 1-8, `every` 30-86400, `stop` 0-600 |
 
 Le **sezioni per nome** (`SECTIONS`, lo studio § 6.1: le strade larghe il doppio, come ha chiesto l'autore): `street` 2 · 4 · 2 (marciapiede,
 carreggiata, marciapiede), `tramway` 2 · 1 · 2 · 1 · 2, `avenue` 2 · 1 · 6 · 1 · 2, `highroad` 1 · 4 · 1, `footpath` 2, `railway` 1 · 2 · 1,
@@ -536,8 +541,47 @@ ADR-0410 (lo studio di T679 § 8; la riga C15 della catena; **la decisione dell'
   pianale (`standOnDeck`).
 - **Come si vede** (`drawTrack`, `Kernel.trackIn`): traversine e rotaie lungo ogni pezzo; a uno scambio le rotaie dei rami a cui non è
   girato sono aperte sulla prima casella, e accanto il segnale con la tavola nella direzione in cui porta.
-- **Che cosa non c'è ancora**: i treni sotto il suolo, i vagoni in coda e le corse a orario (C16), le stazioni e i veicoli che nascono
-  sui binari da sé (C17), i binari doppi.
+- **Che cosa non c'è ancora**: i treni sotto il suolo, le stazioni (C17), i binari doppi.
+
+## I treni e le corse di linea
+
+ADR-0411 (lo studio di T679 § 8; la riga C16 della catena; D6 A: a orario, guidabili da fermi o propri, **una corsa di linea non si ruba**).
+
+- **La coda** (`carrier.trail`, `TrackIndex.tail`, `Kernel.trainOf`): una carrozza sta tante caselle **lungo il binario** dietro quella che
+  segue (davanti, se negativo), sulle rotaie sotto di lei; `yaw` dice solo se guarda dall'altra parte. Chi guida la prima le muove tutte in un
+  passo (`driveRail`): se per una il binario finisce o lo scafo non ci sta, si fermano tutte. A uno scambio ogni carrozza prende **il ramo su
+  cui sta già** (`branchTo`), qualunque cosa ne sia stato dello scambio dopo; la prima del treno a incontrarlo (a marcia indietro l'ultima
+  carrozza) lo sceglie con la rotta.
+- **Agganciare** (`couplingOf`, `couple`): «Aggancia la carrozza» fra due veicoli su rotaia fermi, sullo stesso binario, i capi a non più di
+  `COUPLE_REACH` oltre il varco di un treno (`COUPLING`, mezza casella: sulla curva più stretta gli spigoli interni non si toccano); chi non
+  segue nessuno segue l'altro, mai uno ai cui comandi c'è qualcun altro. «Sgancia la carrozza» solo da ferma. Al più `MAX_CHAIN` (8) dietro la
+  prima. Il salvataggio tiene il treno (`vehicles[].trail`). Per Lua `world.carry(id, by, { trail = true | caselle })`.
+- **Il servizio** (`net.service`, `lineService`, `Kernel.servedLines`): i moduli delle carrozze (quello che manca lo tira il seme fra i mezzi su
+  rotaia della libreria; se non ce n'è, **i binari restano vuoti**), quante, ogni quanto. La lunghezza di una carrozza è quella del suo modello
+  (`Forms.modelTiles`), che la forma sia pronta o no.
+- **Le percorrenze** (`stretchOf`): le tratte di una linea a gruppi di `spansServed` (quante un treno ne fa, andata e ritorno, in `every`
+  secondi, al più sei), da un punto tirato dal seme; di un gruppo, quelle servite di fila. Ogni percorrenza ha **un treno suo che fa la
+  spola**: il binario è uno solo. `spanServed`: di due tratte che dividono un confine ne serve una (le righe prima delle colonne). Due treni
+  si trovano solo dove due linee si incrociano, e lì uno aspetta l'altro.
+- **La via e le fermate** (`lineWay`, `TrackPath`): i pezzi del binario lungo le tratte, coi loro archi; il mezzo del treno si ferma accanto a ogni
+  nodo di contrada, sulle banchine, fuori dall'incrocio e dagli archi (dopo il nodo, al capolinea prima); due fermate a meno di
+  `SERVICE_LIMITS.leg` caselle sono una.
+- **L'orario** (`timetable`, `runAt`): da ferma a ferma accelera, corre e frena come il suo mezzo; `stop` secondi a ogni fermata; al capolinea
+  torna indietro, e se il giro è più corto di `every` vi passa il resto. Dov'è a un'ora è una funzione dell'ora: uguale chiunque guardi e
+  dopo ogni riapertura.
+- **Nel mondo** (`runsTick`, `pumpLines`, `bringCar`): la via si legge dal grafo nelle pause, dopo ciò che i luoghi stessi aspettano; una
+  carrozza c'è finché il luogo sotto di lei è nel mondo, entra dov'è attesa ed esce con lui; chi è a bordo la tiene, e il treno aspetta il
+  luogo dopo. Non sono di un luogo, non si salvano, al più `MAX_RUN_CARS` (48). Gli scambi sulla sua via girano per lei (`setPoints`).
+- **Il ritardo** (`LineRun.clock`, `pace`): ciò che sta sul binario la fa frenare (`clearAt`: guarda quanto le serve per fermarsi) e la ferma;
+  il viandante che vi sta in mezzo è spinto da parte. Poi recupera (`RUN_HASTE`), e dopo `RUN_PATIENCE` (20 s) torna indietro. Un salto dell'ora la
+  rimette al suo posto.
+- **Salire, scendere, i cancelletti** (`vehicle.run`: `open`, `shut`; `setRunDoors`): da ferma. Un modello con le azioni `open` e `close` li
+  apre e li chiude davvero (`form.done`), e il varco chiuso ferma chi cammina; un pianale senza cancelletti resta aperto.
+- **Non si ruba**: `takeHelm`, `setAnchor`, `askVehicle`, `damageVehicle`, `carry` la rifiutano; il menu dice perché.
+- **In molti**: `carrier.trail` e `vehicle.run` sul filo; lo specchio mette le carrozze agganciate dietro la prima come la ha lui
+  (`trailHere`); quelle di una corsa vanno avanti ognuna sulle sue rotaie (`railFollow`).
+- **Che cosa non c'è ancora**: un mezzo su rotaia nella libreria di un universo vero (l'arricchimento non lo chiede), i treni sotto il suolo,
+  il tabellone delle partenze e i treni in deposito (C17), le persone del mondo a bordo, il gancio disegnato.
 
 ## Il distretto
 
@@ -682,7 +726,8 @@ aggiunge e vale per i luoghi composti da lì in poi.
   strada ferrata, la maestra, la via. L'ambientazione è quella che dice l'universo, o quella del suo modulo dei complessi; un mondo senza
   premesse sue ha quelle del kernel (`DEFAULT_NET_PREMISES`, a terra e sotto, sei tipi) e nessun tipo del seme.
 - **Il Cartografo li scrive** (`writeNets`): campi piatti (la chiave inglese, il nome nella lingua del mondo, il rango, il livello, il
-  tracciato, la sezione per nome, la pendenza, il raggio, `every`, `density`, i ponti, i posti della riva per nome di posto); il kernel
+  tracciato, la sezione per nome, la pendenza, il raggio, `every`, `density`, i ponti, i posti della riva per nome di posto, e di una
+  linea di binari ogni quanto passa un treno e di quante carrozze: `runs`, `cars` → `net.service`); il kernel
   assembla il modulo (`assembleNet`: i posti della riva si chiamano `bank.<posto>`), lo giudica (`judgeNet`: `netErrors` con la tavolozza
   e le reti del mondo, le premesse, un nome che non rompe la quarta parete, un id che il mondo non ha, il tracciato chiesto) e lo prova
   (`proveNet`); ciò che non regge torna una volta col motivo. I modelli locali rispondono i tipi del seme.
@@ -760,6 +805,12 @@ stessi pezzi, e il filo si rilegge uguale; nel mondo un tram percorre più di se
 radiante a passo, mai di colpo) e lo scambio che la rotta gira, il viandante a bordo; in molti ogni specchio lo tiene sul binario a ogni
 fotogramma e chi viaggia sul pianale non riceve correzioni; sul Far West entra nello scavo coperto della ferrovia alla quota del binario.
 La prova su due schede e le sue schermate: [`lab/banco/binario/`](../../lab/banco/binario/README.md).
+
+`tests/treno.test.ts`, `tests/corsa.test.ts`, `tests/treno-molti.test.ts` (ADR-0411): una motrice con tre carrozze percorre la curva di raggio sei
+avanti e indietro, ogni carrozza sulle rotaie e alla sua distanza a ogni passo; sul grafo di un mondo nessuna casella di binario è di due
+percorrenze (fuori dagli incroci) e le fermate stanno accanto ai nodi; una corsa arriva alla sua ora, si sale a una fermata e si scende
+all'altra dopo la curva, a ogni passo dov'è l'ora; un ostacolo la fa frenare, aspettare, tornare indietro e recuperare; in molti un treno è
+intero in ogni specchio e chi vi sta sopra non riceve correzioni. Il browser: [`lab/banco/treno/`](../../lab/banco/treno/README.md).
 
 `tests/reti-opere.test.ts` (ADR-0400): nel grafo il ponte alto in una gola (l'impalcato due caselle sopra il pelo, niente oltre la
 lunghezza del tipo) e la quarta via (sotto un confine tenuto una galleria; spenta, o senza opere, niente); le opere sul filo e dove sta un
@@ -881,9 +932,7 @@ staccato**; il rilievo con l'apertura in 60-70 s, le decisioni in 20 s. La prova
 - **Dopo le reti aeree** (ADR-0405): nessun sostegno nei nodi (la campata attraversa il quadrato del nodo); i sostegni tessuti dal set
   dell'universo (li disegna il kernel); la rete di un luogo visto non sa dei sostegni (li sa la collisione); i varchi dei blocchi non sono fra
   quelli che un sostegno evita; un viaggio si ferma dove un luogo non è caricato.
-- **I binari coi mezzi**: il percorso lungo il binario, gli scambi dove un nodo ha più di due bracci, il mezzo `rail`, le stazioni vere
-  (C15-C17). Qui un nodo ferroviario con tre o quattro bracci ha i binari diritti che si incrociano e gli archi delle sole tratte che
-  svoltano.
+- **Le stazioni vere** (C17): la struttura sul lotto accanto alle banchine, i fronti, il tabellone.
 - **I tracciati fuori griglia** (`field`) per strade maestre e ferrovie fuori città: C22. Le linee di oggi vanno da nodo a nodo lungo i
   confini, quindi svoltano (sugli archi) a ogni contrada.
 - **Il profilo migliore**: il mezzo fra i due inviluppi è dolce ma non è quello che muove meno terra; una sede che corre lungo una riva
