@@ -141,7 +141,7 @@ const FILES = {
   'planets.ts': ['M', 'i pianeti'],
   'planfabric.ts': ['M', 'il set veste la planimetria'],
   'planproof.ts': ['P', 'la prova delle planimetrie'],
-  'precinct.ts': [{ M: 795, D: 48 }, 'gli impianti; il servizio (i corridori, le tinte) è dominio', r],
+  'precinct.ts': [{ M: 795, D: 48 }, 'gli impianti; il servizio (i corridori, le tinte) è dominio'],
   'prelude.lua': ['P', 'il preludio: limiti e API di Lua', r],
   'promises.ts': ['C', 'le promesse dei testi del Concilio'],
   'reach.ts': ['C', 'il raggio di ciò che costa'],
@@ -178,7 +178,7 @@ const FILES = {
   'underground.ts': ['M', 'vedere sotto terra'],
   'undernet.ts': ['M', 'le reti sotterranee del mondo'],
   'universe.ts': ['P', 'la scoperta dei moduli'],
-  'universes.ts': ['P', 'i due repository e il seme', r],
+  'universes.ts': ['P', 'i due repository e il seme'],
   'validator.ts': ['P', 'il validatore'],
   'vehicle.ts': ['P', 'il veicolo: regola 10'],
   'vehicleclaim.ts': ['D', 'vocabolario: le parole che dicono un veicolo'],
@@ -235,6 +235,8 @@ const FILES = {
   'npc/worksites.ts': ['D', 'i cantieri al lavoro'],
 };
 for (const f of fs.readdirSync(path.join(KERNEL, 'agents'))) FILES[`agents/${f}`] = ['C', 'un agente del Concilio'];
+// The 23 files of npc/ were read whole, one by one, for the study (its § 6.4).
+for (const f of Object.keys(FILES)) if (f.startsWith('npc/')) FILES[f][2] = true;
 
 // kernel.ts: the members of the class Kernel by their names, the first pattern that holds. What no pattern holds is `?` (said apart).
 /** @type {Array<[RegExp, Class, string]>} */

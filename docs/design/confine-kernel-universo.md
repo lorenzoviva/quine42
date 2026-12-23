@@ -57,8 +57,12 @@ copiati senza `.git` in `lab/out/confine/universi/` (fuori da git) dalle copie d
 censimento di `src/kernel/npc/` file per file e i fatti sul codice attorno alle primitive vengono da due letture intere del codice, con la
 riga per ogni affermazione; ne ho ricontrollato a campione i punti su cui poggia una decisione.
 
-**Limiti.** Le classi del censimento le ho date a mano: 9 file li ho letti per intero, gli altri dall'intestazione e dal nome, e `kernel.ts`
-dai nomi dei suoi 1 591 membri: è una stima, da correggere riga per riga nella tabella dello script. I tempi sono di una macchina che intanto
+**Le fotografie del 23/12/2026**, per chi non vuole rilanciare gli script: [ogni file di `src/kernel/` con la sua classe](confine/censimento.md)
+e [la matrice intera del Contratto](confine/matrice.md).
+
+**Limiti.** Le classi del censimento le ho date a mano: 29 file sono stati letti per intero (8 da me, i 23 di `npc/` nella lettura dedicata),
+186 sono classificati dall'intestazione e dal nome, e `kernel.ts` dai nomi dei suoi 1 591 membri: è una stima, da correggere riga per riga
+nella tabella dello script. I tempi sono di una macchina che intanto
 faceva girare altri task della pipeline: contano i rapporti. Le copie sono di un kernel di tre settimane fa: le primitive nate dopo (le reti
 per Lua) non potevano esserci nel loro codice. Niente è stato provato nel browser, niente con modelli a pagamento.
 
@@ -81,9 +85,9 @@ il suo mondo). Nel seme ha tre forme, in quest'ordine di preferenza:
 
 1. **dati**: un modulo `data` col suo schema nel validatore. Non costa niente a tick: il motore che li legge resta TypeScript.
 2. **programma**: MarkovJunior, per ciò che ha una forma (modelli, layout, piani, fogli).
-3. **Lua**: per ciò che decide. A eventi o a ritmo lento; mai per casella, e per entità a ogni tick solo sotto la soglia del § 1.4.
+3. **Lua**: per ciò che decide. A eventi o a ritmo lento; mai per casella, e per entità a ogni tick solo sotto la soglia del § 1.5.
 
-K3 ha una soglia misurata, non un'opinione: un attraversamento dell'Host costa 4-14 µs (§ 1.4), quindi un sistema Lua che ne fa più di
+K3 ha una soglia misurata, non un'opinione: un attraversamento dell'Host costa 4-14 µs (§ 1.5), quindi un sistema Lua che ne fa più di
 **duecento a tick** si mangia oltre il 10 % di un tick da 16,7 ms. Sopra, è del kernel; sotto, del seme.
 
 K5 ha una prova: una primitiva che il seme non usa non è collaudata da nessuno. Delle 65 funzioni di oggi il seme ne usa 35.
@@ -101,7 +105,7 @@ K5 ha una prova: una primitiva che il seme non usa non è collaudata da nessuno.
 | Fame, sete, energia (`sys.needs`) | seme, Lua | già lì; del kernel resta ciò che è regola 10 (annegare, il respiro: `swim.ts`, `air.ts`) |
 | Inventario, contenitori, ricette, usi degli oggetti | kernel, primitive | K5: meccanismi generali esposti a Lua, i contenuti sono dati |
 | Il servizio degli impianti (`serviceTick`, i cavalli) | seme su una primitiva | il kernel dà «un corpo corre lungo un tracciato» (c'è: `world.net_ride`); quando, quanti e di che colore lo dice un modulo |
-| Il calendario delle vite, i bivi, le imprese | motore nel kernel, tabelle e decisioni nel seme | K1 (chi paga le chiamate), K2 (i validatori), K3 (§ 6.3); le costanti e le scelte sono dominio |
+| Il calendario delle vite, i bivi, le imprese | motore nel kernel, tabelle e decisioni nel seme | K1 (chi paga le chiamate), K2 (i validatori), K3 (§ 1.5); le costanti e le scelte sono dominio (§ 6.4) |
 | Facciate e tetti per ambientazione (`complexpasses.ts`) | kernel | K3, e decisione dell'autore (D2 A di T568); i parametri nei dati |
 | Il pathfinding (`npc/route.ts`) | kernel | K3: 4 000 nodi a tick |
 | I timbri | forme nel seme, posa nel kernel | § 6.2: K4 per le generazioni di prima |
@@ -131,7 +135,9 @@ Il dominio, in tre famiglie:
 `kernel.ts` da solo è il 23 % del kernel: 26 901 righe, 1 591 membri. Dai nomi dei membri: 13 376 righe di pavimento, 8 669 di motori (e di
 ciò che nessuna regola ha riconosciuto), 4 118 di Concilio, 480 di studio, 258 di dominio.
 
-**Che cosa dice.** Il baricentro non è il dominio in senso stretto: è il 45 % di motori, che il criterio lascia dov'è (K3), e il 17 % di
+**Che cosa dice.** «Dominio» qui vuol dire «parla di un dominio», non «si può spostare»: della gente del mondo la lettura file per file
+(§ 6.4) dice che escono circa 450 righe di tabelle e le decisioni, mentre validatori, formati e ciò che parla col Concilio restano nel kernel
+per K1, K2 e K3. Il baricentro non è il dominio in senso stretto: è il 45 % di motori, che il criterio lascia dov'è (K3), e il 17 % di
 Concilio. Spostare la Fascia 1 e la parte spostabile della Fascia 2 toglie dal kernel qualche migliaio di righe, non decine. Il guadagno vero
 del principio è un altro: da qui in poi ogni funzionalità nuova **nasce** come dati, programma o Lua, e il kernel cresce solo di primitive.
 
@@ -189,7 +195,7 @@ Tre fatti:
 - **Il budget di una chiamata è un tetto vero.** Le coppie del calendario delle vite stanno nei 2 milioni di istruzioni fino a 200 adulti; a
   250 la chiamata è un guasto. Il registro tiene gli ultimi 200 individui (`society.ts:895`): il calendario in Lua nascerebbe già al tetto.
 
-Ne vengono tre regole per ogni primitiva nuova (§ 5.1): una chiamata fa molto lavoro; un modulo è chiamato quando succede qualcosa, non
+Ne vengono tre regole per ogni primitiva nuova (§ 4): una chiamata fa molto lavoro; un modulo è chiamato quando succede qualcosa, non
 interroga a ogni tick; ciò che il kernel dà a Lua per essere letto più volte arriva come **tabella piana**, una copia, non come vista.
 
 ### 1.6 Il seme negli universi già nati (attrito a)
@@ -292,8 +298,8 @@ una VM vera col preludio vero (`pairs` sulle tabelle), quindi è ciò che un mod
 automi, della copertura, `world.wanderers`, `inventory.count`, `ui.slot`. Dodici non le ha mai chiamate nessuno: le sette delle reti,
 `world.field`, `world.field_add`, `world.cover_at`, `world.uncover`, `ecs.first`. Il codice del Concilio è fatto di oggetti che parlano e
 di inventari: su 148 moduli, 100 definiscono funzioni d'aiuto loro (511 funzioni, 348 nomi diversi), e le più ripetute dicono che cosa manca:
-`now` (32 file), `day_len` e `day_length` (10) ricostruiscono l'ora del giorno da `time` e da `world.nature().day`, perché **una primitiva
-per il giorno non c'è**; poi `state` (30), `find_item` (15), `pick` (9), `clamp` (7).
+`now` (32 file), `day_len` e `day_length` (10) ricostruiscono l'ora del giorno da `time` e da `world.nature().day` (34 moduli in tutto),
+perché **una primitiva per il giorno non c'è**; poi `state` (30), `find_item` (15), `pick` (9), `clamp` (7).
 
 ### 2.3 La forma proposta
 
@@ -478,7 +484,7 @@ Per ognuna: la firma, che cosa si salva, in molti, i tetti, la sicurezza, il cos
   quel viandante e che l'elemento esista nel manifest (oggi non controlla nemmeno l'id del bottone).
 - **Tetti**: 24 elementi per pannello (per tutti i pannelli, non solo quelli della Fucina); 4 KB di campi per viandante ad aggiornamento; il
   testo e i tasti al ritmo dei mobili (4 al secondo e 10 al secondo), non ai 60 del resto.
-- **Sicurezza**: il testo libero va a Lua, mai a un modello: se un modulo lo passa a `council.ask` valgono le regole di `R` (§ 5.9). Sul
+- **Sicurezza**: il testo libero va a Lua, mai a un modello: se un modulo lo passa a `council.ask` valgono le regole di `R` (§ 5.10). Sul
   client il testo si mette come testo, mai come HTML (`ui/inventory.ts` oggi non usa `innerHTML`), i colori sono `#rrggbb` validati. 8e, 8f.
 - **Costo**: i campi si calcolano solo per chi ha un pannello aperto.
 - **Versione**: `Z`; il protocollo cresce (client e server sono della stessa build).
@@ -527,7 +533,7 @@ Per ognuna: la firma, che cosa si salva, in molti, i tetti, la sicurezza, il cos
 ### 5.8 `A`: ambiente
 
 - **Letture.** `world.day()` → `{ day =, phase =, seconds =, length = }`; `world.daylight(x, y)` → 0-1. Sono le due cose che il codice del
-  Concilio ricostruisce a mano in 42 moduli su 148, e che servono alla Fascia 2.
+  Concilio ricostruisce a mano in 34 moduli su 148, e che servono alla Fascia 2.
 - **Richieste.** `world.ambient_set(key, value, { x =, y =, seconds = })`, con `key` in un elenco chiuso: `tint` (un colore sulla scena,
   forza al più 0,5), `fog` (0-1), `sky` (`clear`, `overcast`, `storm`, `dusk`), `precip` (`none`, `rain`, `snow`, `ash`, `dust` con
   un'intensità: disegnata con le particelle che il vento porta), `ground` (la tinta di un terreno: la neve sul prato **senza scrivere una
@@ -617,7 +623,7 @@ La più delicata: è l'unica che spende soldi senza che un viandante abbia scrit
 ### 5.12 Le librerie `lib.*`
 
 - **Che cosa c'è da condividere, misurato**: nei 148 moduli scritti dal Concilio, 100 hanno funzioni d'aiuto loro. Le più ripetute sono l'ora
-  del giorno (42 file: è la primitiva `A`, non una libreria), l'accesso allo stato (30), `find_item` (15), `pick` (9), `clamp` (7). Il seme
+  del giorno (34 file: è la primitiva `A`, non una libreria), l'accesso allo stato (30), `find_item` (15), `pick` (9), `clamp` (7). Il seme
   definisce `clamp` in tre moduli. È poco: una libreria non cambierebbe il codice di oggi. Cambia quello di domani: **un pacchetto di più
   moduli** (`Y`) che condivide un motore, le regole di un gioco di carte per tre tavoli, senza copiarlo tre volte.
 - **Sì, in due parti.**
@@ -646,7 +652,7 @@ più chiesta dal codice che c'è), `L` con `F`, `U`, `I` con `N`, `X`, `O`, `R`.
 |---|---|---|---|
 | Che cosa ha | 7 temi: il testo, la natura, le premesse delle acque; `TIMELESS_LAYOUTS`; `seedAged`, `themeOfText` | i mezzi dei 7 temi con la richiesta per la Fucina e **21 espressioni regolari**; le soglie | 12 generi di mobile con la richiesta e **13 espressioni regolari**; i mobili essenziali per funzione |
 | Chi lo importa in `src/` | `genesis.ts`, `forms.ts`, `kernel.ts`, `reuse.ts`, `rides.ts`, `universe.ts`, `universes.ts`, `worldlexicon.ts`, **`src/ui/genesis.ts`** | `genesis.ts`, `kernel.ts` | `complexinterior.ts`, `kernel.ts` |
-| Fuori da `src/` | `tools/generazione/genera.ts`, 13 script, 29 test | 1 script, 1 test | 2 script, 2 test |
+| Fuori da `src/` | `tools/generazione/genera.ts`, 15 script del laboratorio, 30 file di test | 1 script, 1 test | 2 script, 2 test |
 
 - **Prima che un universo esista.** La schermata della Genesi, `npm run genera` e `upgradeFromSeed` leggono i temi senza un universo, o per
   decidere di che età è. Quindi i temi diventano un modulo dati del seme (`world.settings`) **letto dal seme impacchettato**: le funzioni di
@@ -905,41 +911,41 @@ proposta**: i task si scrivono dopo le risposte.
 
 ### 9.1 Subito, accanto alla chiusura della catena delle scale
 
-| | Task | Stima | Sforzo | Dipende da | Prove |
-|---|---|---:|---|---|---|
-| K1 | **Il Contratto vivente**: il registro (`contract.ts`), `LUA_API` e il riferimento dell'Ingegnere generati, `CENSUS` con `forma` e `writes` controllati al commit, `docs/architettura/contratto.md` generato, `tests/contratto.test.ts` con le eccezioni, i 14 scollamenti chiusi, «Manifest» e «API Lua» fuori dal nucleo | 6 % | fable, max | le risposte 6 e 8 | il test; la suite; sicurezza (validatore, 8f) |
-| K2 | **Il seme che non segue più**: `seedDrift`, il rapporto, «riprendi dal seme» nello studio, nessun modulo di base con `origin: esempio`, il guasto `seed:<modulo>` | 2,5 % | claude, high | — | test su sei copie; browser leggero (lo studio) |
+| | Task | Stima | Provider, sforzo | Dipende da | Prove | Browser |
+|---|---|---:|---|---|---|---|
+| K1 | **Il Contratto vivente**: il registro (`contract.ts`), `LUA_API` e il riferimento dell'Ingegnere generati, `CENSUS` con `forma` e `writes` controllati al commit, `docs/architettura/contratto.md` generato, `tests/contratto.test.ts` con le eccezioni, i 14 scollamenti chiusi, «Manifest» e «API Lua» fuori dal nucleo | 6 % | fable, max | le risposte 6 e 8 | le dieci regole del § 2.4; un commit fuori dai `writes` del suo compito rifiutato (`tests/sicurezza/`, 8f) | no |
+| K2 | **Il seme che non segue più**: `seedDrift`, il rapporto, «riprendi dal seme» nello studio, nessun modulo di base con `origin: esempio`, il guasto `seed:<modulo>` | 2,5 % | claude, high | — | l'elenco sulle sei copie; un modulo di base tolto dà il guasto col suo nome | sì, leggero (lo studio) |
 
 ### 9.2 Tappa A
 
-| | Task | Stima | Dipende da | Browser |
-|---|---|---:|---|---|
-| A1 | `E`: eventi in ascolto, la tabella piana all'andata, `world.say` fuori da un'azione | 4,5 % | K1 | no |
-| A2 | `A`: il giorno, la luce, l'ambiente per regione | 4 % | A1 | sì |
-| A3 | `L` e `F`: cose posate che durano, azioni di forma, il rientro sicuro dopo una forma che cambia | 4,5 % | K1 | sì, leggero |
-| A4 | Le mancanze di primitive: l'esito `gap`, il validatore che le scrive, il rapporto | 2 % | K1 | no |
-| A5 | Il livello dell'Ingegnere in lobby, col consumo dichiarato | 2,5 % | la risposta 7 | sì, la lobby |
-| A6 | I cataloghi nei dati: temi, mezzi, mobili, liste di parole al posto delle espressioni | 4 % | K1, `T743` | sì, la Genesi |
-| A7 | I timbri nei dati: dieci forme, tre generazioni, il validatore, la regola degli ambienti | 3,5 % | K1, `T743` | no |
-| A8 | Il servizio degli impianti in un modulo del seme (il pilota) | 4 % | A1, A2 | sì, l'ippodromo |
-| A9 | `U`: pannelli ricchi | 6 % | A1 | sì, anche in due schede |
-| A10 | `I` e `N`: tasti, mira, linea di vista | 4,5 % | A1 | sì, in due schede |
-| A11 | `X`: effetti e suoni | 4 % | A1 | sì (il suono lo ascolta l'autore) |
-| A12 | `O`: luoghi, registri per campi, cronaca, il caso, le manopole | 4,5 % | A1 | no |
-| A13 | `R`: `council.ask`, i biglietti, la manopola `scripts`, i tetti | 6 % (3,5 % col solo `choose`) | A1, A12, la risposta 3 | no; una prova a pagamento da 1 $ |
-| A14 | `Y` e l'Ingegnere a turni: il banco a pagamento, il pacchetto, il banco su un luogo pianificato, il ciclo | 8,5 % | K1, A4, A5 | sì, leggero; una prova a pagamento da 5 $ |
-| A15 | `lib.*`: le funzioni nel preludio e il tipo `library` | 2,5 % | A14 | no |
-| | | **65 %** | | |
+| | Task | Stima | Provider, sforzo | Dipende da | Prove | Browser |
+|---|---|---:|---|---|---|---|
+| A1 | `E`: eventi in ascolto, la tabella piana all'andata, `world.say` fuori da un'azione | 4,5 % | claude, max | K1 | la consegna al tick dopo; un ciclo fra due moduli e un'inondazione fermati dai tetti (`tests/sicurezza/`); «leggi e fazioni» di T183 senza contare a ogni tick | no |
+| A2 | `A`: il giorno, la luce, l'ambiente per regione | 4 % | claude, extra | A1 | `world.day` uguale al giorno del kernel; una voce che scade; niente nella corona | sì |
+| A3 | `L` e `F`: cose posate che durano, azioni di forma, il rientro sicuro dopo una forma che cambia | 4,5 % | claude, extra | K1 | il mobile dello scenario «posa» di T183 dura a una riapertura; una forma cambiata da Lua dura; nessun corpo murato | sì, leggero |
+| A4 | Le mancanze di primitive: l'esito `gap`, il validatore che le scrive, il rapporto | 2 % | claude, high | K1 | un modulo generato che chiama `world.place` lascia la sua voce; il rapporto la raggruppa | no |
+| A5 | Il livello dell'Ingegnere in lobby, col consumo dichiarato | 2,5 % | claude, high | la risposta 7 | il livello fermo a partita in corso (8b-bis); la stima in lobby | sì, la lobby |
+| A6 | I cataloghi nei dati: temi, mezzi, mobili, liste di parole al posto delle espressioni | 4 % | claude, extra | K1, `T743` | le liste danno le risposte di oggi sulle librerie delle sei copie; la Genesi senza un universo | sì, la Genesi |
+| A7 | I timbri nei dati: dieci forme, tre generazioni, il validatore, la regola degli ambienti | 3,5 % | claude, extra | K1, `T743` | le caselle di ogni luogo con un timbro nelle sei copie, prima e dopo | no |
+| A8 | Il servizio degli impianti in un modulo del seme (il pilota) | 4 % | claude, high | A1, A2 | il servizio di `tests/impianti.test.ts` verde sul modulo | sì, l'ippodromo |
+| A9 | `U`: pannelli ricchi | 6 % | claude, max | A1 | un terminale e una scacchiera di prova; un'operazione su un pannello non aperto o su un elemento che non c'è rifiutata (`tests/sicurezza/`) | sì, anche in due schede |
+| A10 | `I` e `N`: tasti, mira, linea di vista | 4,5 % | claude, extra | A1 | il fucile di T183 mira oltre le quattro direzioni e non spara attraverso un muro; F senza bersaglio in molti | sì, in due schede |
+| A11 | `X`: effetti e suoni | 4 % | claude, high | A1 | i tetti e la frequenza dei lampi; un suono solo da un programma validato | sì (il suono lo ascolta l'autore) |
+| A12 | `O`: luoghi, registri per campi, cronaca, il caso, le manopole | 4,5 % | claude, extra | A1 | gli elenchi dei campi (`tests/sicurezza/`); le stesse letture con i luoghi caricati o no; `hash_str` uguale a `hashStr` su nomi con accenti | no |
+| A13 | `R`: `council.ask`, i biglietti, la manopola `scripts`, i tetti | 6 % (3,5 % col solo `choose`) | fable, max | A1, A12, la risposta 3 | chi paga oltre l'`await`, il salto solo, la manopola a 0, i tetti (`tests/sicurezza/`); una prova a pagamento da 1 $ | no |
+| A14 | `Y` e l'Ingegnere a turni: il banco a pagamento, il pacchetto, il banco su un luogo pianificato, il ciclo | 8,5 % | fable, max | K1, A4, A5 | il banco a pagamento da 5 $; i tetti di turni e di dollari; i percorsi che si leggono; i `writes` del pacchetto (`tests/sicurezza/`) | sì, leggero |
+| A15 | `lib.*`: le funzioni nel preludio e il tipo `library` | 2,5 % | claude, high | A14 | una libreria non raggiunge l'Host e non si scrive (`tests/sicurezza/`) | no |
+| | | **65 %** | | | | |
 
 ### 9.3 Tappa B
 
-| | Task | Stima | Dipende da |
-|---|---|---:|---|
-| B1 | Le tabelle della gente nei dati (`world.society`), con le registrazioni sulle sei copie | 6 % | K1 |
-| B2 | Gli abiti e la via del seme dei bivi in Lua | 4 % | A1, A12, B1 |
-| B3 | Il calendario e le regole delle imprese come politica a eventi | 5 % | A12, A13, B1 |
-| B4 | Ciò che resta, scritto: `societa.md`, il test dell'architettura di `npc/` che guarda anche i componenti condivisi con Lua | 1 % | B3 |
-| | | **16 %** | |
+| | Task | Stima | Provider, sforzo | Dipende da | Prove | Browser |
+|---|---|---:|---|---|---|---|
+| B1 | Le tabelle della gente nei dati (`world.society`), con le registrazioni sulle sei copie | 6 % | claude, extra | K1 | 90 giorni di calendario, le imprese nate dalle regole, i bivi del seme: uguali a prima sulle sei copie | no |
+| B2 | Gli abiti e la via del seme dei bivi in Lua | 4 % | claude, high | A1, A12, B1 | gli stessi abiti e le stesse scelte di prima (`vestire-individui`, `bivi-npc`, le registrazioni) | sì, leggero |
+| B3 | Il calendario e le regole delle imprese come politica a eventi | 5 % | claude, extra | A12, A13, B1 | `vite-lunghe`, `imprese`, `stadi` verdi; senza il modulo vale la scelta del kernel | no |
+| B4 | Ciò che resta, scritto: `societa.md`, il test dell'architettura di `npc/` che guarda anche i componenti condivisi con Lua | 1 % | claude, high | B3 | il test | no |
+| | | **16 %** | | | | |
 
 B1 non aspetta `O` né `R`: può partire nella Tappa A.
 
@@ -951,8 +957,10 @@ B1 non aspetta `O` né `R`: può partire nella Tappa A.
 - **`T769`** (la riga `CONFINE:`): accanto, già in corso. K1 gli dà i nomi da mettere dopo «esposto:».
 - **La closed beta.** Il server di beta (`T45f`) parte «quando il resto è finito». Tutto ciò che è qui è aggiuntivo: ciò che non entra prima
   del tag `1.0.0` entra dopo come `1.0.z`, senza toccare gli universi dei tester.
-- **Di quanto si allunga la Fase I.** La catena intera è l'89,5 % di una settimana di crediti. Al ritmo della catena delle scale (il 135 % in
-  17 giorni, con altre catene accanto e un Claude alla volta) sono **due o tre settimane di calendario**.
+- **Di quanto si allunga la Fase I.** La catena intera è l'89,5 % di una settimana di crediti. Al ritmo della catena delle scale (il 135 % dal
+  15 al 23 dicembre, coi limiti raddoppiati della promozione e `neon` accanto a Claude) sarebbe **una settimana abbondante**. Ma la
+  promozione finisce il 3 gennaio, e dieci di questi task vogliono il browser, cioè Claude, uno alla volta: coi limiti normali sono **due o
+  tre settimane di calendario**.
 - **Il minimo per la 1.0.0**: K1, K2, A1, A2, A3, A4, A5: il **26 %**, circa una settimana. Dà il Contratto, gli eventi, il giorno e
   l'ambiente, le cose che durano, le mancanze, il livello dell'Ingegnere. L'ordine delle tabelle è questo apposta: chi taglia, taglia dopo A5.
 
@@ -987,7 +995,8 @@ test in `tests/sicurezza/` e, dove serve, una voce nel registro delle vulnerabil
 
 ## 12. Che cosa non è provato
 
-- Le classi del censimento sono date a mano, e per 207 file su 216 dall'intestazione.
+- Le classi del censimento sono date a mano, e per 186 file su 216 dall'intestazione e dal nome; `kernel.ts` dai nomi dei suoi membri, e ciò
+  che nessuna regola riconosce finisce fra i motori.
 - I tempi di Lua sono di una macchina carica; i rapporti reggono, i microsecondi no. La tabella piana all'andata, da cui dipendono i costi
   delle primitive nuove, **non è misurata**: è la prima cosa di A1.
 - Che `world.net_route` legga i corsi di un impianto (il pilota, § 6.3) non l'ho verificato.
