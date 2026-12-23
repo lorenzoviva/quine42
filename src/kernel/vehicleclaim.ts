@@ -7,6 +7,7 @@
 
 import { BOARD_REACH, DRAUGHTS, VEHICLE_LIMITS, VEHICLE_MEDIA, type Draught, type VehicleMedium } from './vehicle';
 import type { FileMap, Manifest } from './types';
+import { hasRails, netTypes } from './worldnet';
 
 /** The origins of what the Council made (a forged module says one): the repair touches only these, never a module written by hand. */
 export const COUNCIL_ORIGINS: ReadonlySet<string> = new Set(['genesi', 'agente', 'cartografo', 'combinazione']);
@@ -18,14 +19,16 @@ const LEAD = String.raw`(?:(?:l['’]|un['’])\s*|(?:la|il|lo|una|un|uno|le|i|g
 
 /**
  * The nouns that say a vehicle, by what it moves on, in Italian (the head of a name: «Chiatta a vapore della darsena», «Vecchio carro del
- * fieno»): what the kernel can make move. Not what runs on rails (a tram, a mine cart, a train: the kernel has no rails) nor what flies (an
- * airship): those stay things. The other languages are T239's.
+ * fieno»): what the kernel can make move. What runs on rails (a tram, a train, the cart of a mine: `rail`, T737, ADR-0408) only in a world
+ * that has rails (`worldMedia`), as a capsule only in a world of the void; what flies (an airship) stays a thing. The other languages are T239's.
  */
 const IT_HEADS: Record<VehicleMedium, string> = {
   water: 'barca|barche|barchetta|barchette|barcone|barconi|barcaccia|chiatta|chiatte|chiattone|chiattoni|zattera|zattere|canoa|canoe|piroga|piroghe|kayak|gondola|gondole|battello|battelli|traghetto|traghetti|piroscafo|piroscafi|vaporetto|vaporetti|nave|navi|veliero|velieri|scialuppa|scialuppe|peschereccio|pescherecci|gozzo|gozzi|brigantino|brigantini|galeone|galeoni|caravella|caravelle|vascello|vascelli|goletta|golette|feluca|feluche|giunca|giunche|catamarano|catamarani|motoscafo|motoscafi|rimorchiatore|rimorchiatori|sandolo|sandoli|imbarcazione|imbarcazioni|natante|natanti|drakkar',
   // What rolls on its own wheels with an engine or pedals (T512: the «motorino» of `neapolis`): a rider in the saddle steers it.
   land: 'carro|carri|carretto|carretti|carretta|carrette|carrozza|carrozze|calesse|calessi|diligenza|diligenze|biroccio|birocci|barroccio|barrocci|slitta|slitte|biga|bighe|cocchio|cocchi|landò|risciò|motorino|motorini|scooter|ciclomotore|ciclomotori|moto|motocicletta|motociclette|motocarro|motocarri|motocarrozzetta|bicicletta|biciclette|bici|triciclo|tricicli|monopattino|monopattini|automobile|automobili|auto|utilitaria|utilitarie|furgone|furgoni|furgoncino|furgoncini|camion|camioncino|camioncini|taxi|jeep|fuoristrada|rover|trattore|trattori|velocipede|velocipedi',
   void: 'capsula|capsule|navetta|navette|astronave|astronavi',
+  // What runs on the rails of the nets (T737): its track carries it and turns it.
+  rail: String.raw`tram|tramvai|treno|treni|trenino|trenini|locomotiva|locomotive|locomotore|locomotori|vagone|vagoni|vagoncino|vagoncini|vaporiera|vaporiere|littorina|littorine|automotrice|automotrici|elettromotrice|elettromotrici|draisina|draisine|funicolare|funicolari|carrello\s+(?:da\s+miniera|minerario)|carrelli\s+(?:da\s+miniera|minerari)`,
 };
 
 /** The same in English (a model may slip into it), anywhere in the first words of a name: «Steam barge», «Old fishing boat». */
@@ -33,6 +36,7 @@ const EN_WORDS: Record<VehicleMedium, string> = {
   water: 'boats?|barges?|rafts?|canoes?|kayaks?|gondolas?|ferry|ferries|steamboats?|steamers?|ships?|sailboats?|rowboats?|dinghy|dinghies|skiffs?|punts?|sloops?|schooners?|galleons?|brigs?|brigantines?|caravels?|longships?|catamarans?|tugboats?|lifeboats?|riverboats?|houseboats?|keelboats?',
   land: 'carts?|wagons?|waggons?|carriages?|stagecoach(?:es)?|buggy|buggies|chariots?|sleds?|sledges?|sleighs?|oxcarts?|handcarts?|scooters?|mopeds?|motorbikes?|motorcycles?|bikes?|bicycles?|tricycles?|(?<!(?:rail|cable|tram|mine|street)\\s)cars?|automobiles?|trucks?|vans?|jeeps?|taxis?|taxicabs?|tractors?|rickshaws?|rovers?|velocipedes?',
   void: 'capsules?|shuttles?|spaceships?|starships?|landers?',
+  rail: String.raw`trams?|tramcars?|streetcars?|trolleys?|trolley\s+cars?|trains?|locomotives?|railcars?|rail\s+cars?|railbus(?:es)?|handcars?|draisines?|minecarts?|mine\s+carts?|funiculars?|cable\s+cars?`,
 };
 
 /**
@@ -67,9 +71,19 @@ export function vehicleMediumIn(name: string, tags: readonly unknown[] = [], med
   return undefined;
 }
 
-/** The media of a world (T487): the water and the land always (a barge where no water is has no place to come into), the void only in a world of the void. */
-export function worldMedia(geography: unknown): VehicleMedium[] {
-  return geography === 'void' ? ['water', 'land', 'void'] : ['water', 'land'];
+/**
+ * The media of a world (T487): the water and the land always (a barge where no water is has no place to come into), the void only in a world
+ * of the void, the rails only in a world whose nets lay rails (T737, `rails`: a tram in a world without a track would be a thing that looks
+ * like a vehicle and never moves). The rails first: where a world has them, «mine cart» is what runs on them, not a cart of the road.
+ */
+export function worldMedia(geography: unknown, rails = false): VehicleMedium[] {
+  const out: VehicleMedium[] = geography === 'void' ? ['water', 'land', 'void'] : ['water', 'land'];
+  return rails ? ['rail', ...out] : out;
+}
+
+/** Whether the files of a universe lay rails (T737): a kind of net of its (`net.<name>`) whose own section has a track. */
+export function laysRails(files: Readonly<Record<string, string>>): boolean {
+  return netTypes(files).some((t) => t.support === 'border' && hasRails(t));
 }
 
 /** A manifest that presents itself as a vehicle (T487): the medium it promises; a thing of the world (not someone, nor a thing one takes). */
@@ -85,6 +99,8 @@ export const MEDIUM_DEFAULTS: Readonly<Record<VehicleMedium, { speed: number; ac
   water: { speed: 2.5, accel: 0.8, turn: 0.6 },
   land: { speed: 3, accel: 1.5, turn: 0.9 },
   void: { speed: 6, accel: 2, turn: 1.2 },
+  // A tram (T737): as fast as a cart at a trot, slow to gather way; its track turns it.
+  rail: { speed: 4, accel: 1, turn: 2 },
 };
 
 /**
@@ -174,7 +190,7 @@ export function vehicleClaimErrors(m: Manifest, media?: readonly VehicleMedium[]
   return [`«${m.name}» si presenta come un mezzo che si guida (${MEDIUM_WORDS[medium]}) ma non ha vehicle: un mezzo che non si guida inganna come un muro che si attraversa. Dagli vehicle { medium: "${medium}" }, o fanne ciò che è davvero (un relitto, un modellino, una cosa ormeggiata per sempre) e dillo nel nome`];
 }
 
-const MEDIUM_WORDS: Record<VehicleMedium, string> = { water: "sull'acqua", land: 'su terra', void: 'nel vuoto' };
+const MEDIUM_WORDS: Record<VehicleMedium, string> = { water: "sull'acqua", land: 'su terra', void: 'nel vuoto', rail: 'su rotaia' };
 
 // --- The repair of the universes made before --------------------------------------------------------------------------------------
 
@@ -211,7 +227,7 @@ export function repairVehicleClaims(files: FileMap): { changes: Record<string, s
     geography = undefined;
   }
   const benchOf = (typeof name === 'string' && Object.hasOwn(BENCH_RIDES, name) ? BENCH_RIDES[name] : undefined) ?? {};
-  const media = worldMedia(geography);
+  const media = worldMedia(geography, laysRails(files));
   for (const path of Object.keys(files).sort()) {
     if (!/^modules\/[^/]+\/manifest\.json$/.test(path)) continue;
     let m: Record<string, any>;

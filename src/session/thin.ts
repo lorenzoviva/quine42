@@ -259,6 +259,8 @@ export class ThinClient {
         const g = Math.min(1, dt * SETTLE);
         next = { x: next.x + ex * g, y: next.y + ey * g, heading: next.heading + eh * g };
       }
+      // On rails (T737): carried on along its track, as this mirror has it from its places, never off it.
+      next = k.railSnap(id, next) ?? next;
       if (next.x !== now.x || next.y !== now.y || next.heading !== now.heading) k.carryMirrored(id, next);
     }
     const f = Math.min(1, dt * FOLLOW);
@@ -549,6 +551,7 @@ export class ThinClient {
           const site = readSite(v.site, this.k.config.chunkSize);
           return site ? { site } : {};
         })(),
+        // The tracks of the rails (T737) come after, read without trusting them, with the states of their switches (`takeTrack`).
         // The strata (T418): the server's when it sends them, else the ones already had; never what is not good.
         ...(() => {
           const strata = readStrata(v.strata, this.k.config.chunkSize, this.k.strata) ?? prev?.strata;
@@ -564,6 +567,10 @@ export class ThinClient {
         // The mark of the hydrography (T704): only `true` counts.
         ...(v.hydro === true ? { hydro: true as const } : {}),
       });
+      // The tracks of its rails (T737): the server's, read without trusting them, with the states of their switches.
+      const now = this.k.chunks.get(v.key)!;
+      now.track = prev?.track;
+      this.k.takeTrack(now, v.track);
     }
   }
 

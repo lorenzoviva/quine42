@@ -14,8 +14,11 @@ import { MAX_PLANETS } from './nature';
 
 // --- What a manifest says ----------------------------------------------------------------------------------------------------------
 
-/** What a hull moves on: the water one swims, the ground one walks, the void between the lands of a world of the void (T448). */
-export const VEHICLE_MEDIA = ['water', 'land', 'void'] as const;
+/**
+ * What a hull moves on: the water one swims, the ground one walks, the void between the lands of a world of the void (T448), the rails of
+ * the nets of the world (T737, ADR-0408: `rail`, along their track and nowhere else, `track.ts`).
+ */
+export const VEHICLE_MEDIA = ['water', 'land', 'void', 'rail'] as const;
 export type VehicleMedium = (typeof VEHICLE_MEDIA)[number];
 
 /** How deep a hull goes: a shallow one floats on every water, a deep one only on the deep water (the sea). */
@@ -100,7 +103,8 @@ export function vehicleSpecOf(said: unknown): VehicleSpec | undefined {
     medium: v.medium,
     speed: within(finite(v.speed) ? v.speed : 3, VEHICLE_LIMITS.speed),
     accel: within(finite(v.accel) ? v.accel : 1.5, VEHICLE_LIMITS.accel),
-    turn: within(finite(v.turn) ? v.turn : 0.8, VEHICLE_LIMITS.turn),
+    // On rails the track turns it (T737): as fast as the kernel lets a bow turn, so what its mirror is told of its turn is whole.
+    turn: v.medium === 'rail' ? VEHICLE_LIMITS.turn[1] : within(finite(v.turn) ? v.turn : 0.8, VEHICLE_LIMITS.turn),
     draught: isDraught(v.draught) ? v.draught : 'shallow',
     air: v.air === true || (v.air !== false && v.medium === 'void'),
     sail: v.medium === 'water' && finite(v.sail) ? within(v.sail, [0, 1]) : 0,
@@ -128,10 +132,11 @@ export function vehicleSpecErrors(said: unknown): string[] {
 
 /**
  * Whether a tile carries a hull: on the water what one swims (the deep only, for a deep hull; never a reef, where a hull runs aground,
- * T443), on land what one walks, in the void the void alone (T448: a capsule never flies over a land, it docks at its edge).
+ * T443), on land what one walks, in the void the void alone (T448: a capsule never flies over a land, it docks at its edge). On rails no
+ * tile does (T737): its track carries it, whatever lies under the track (`Kernel.driveRail`).
  */
 export function carries(spec: Pick<VehicleSpec, 'medium' | 'draught'>, t: TerrainDef | undefined): boolean {
-  if (!t) return false;
+  if (!t || spec.medium === 'rail') return false;
   if (spec.medium === 'void') return isVoid(t);
   const cross = crossingOf(t);
   if (spec.medium === 'land') return cross === 'walk';
@@ -290,6 +295,39 @@ export function helmOrders(held: (action: string) => boolean, v: Pick<VehicleSta
   const back = v.bumped && was ? was > 0 && side > HELM_EASE : going && side > HELM_KEEP ? going < 0 : side > HELM_BEHIND;
   const along = Math.cos(off);
   return { thrust: back ? Math.min(along, -HELM_TURN_WAY) : Math.max(along, HELM_TURN_WAY), steer: within(off / HELM_EASE, [-1, 1]) };
+}
+
+/** Under this share of a course along the track (its cosine) the course lies across it (T737): the track does not go that way where the vehicle stands. */
+export const RAIL_ACROSS = 0.3;
+/** How far along its track a helmsman's course looks for a way the track leads (T737), in tiles: the arc of a curve, the branch of a switch. */
+export const RAIL_LOOK = 14;
+/** How much of a course a way the track leads must be (its cosine) to be the way the helmsman means (T737). */
+export const RAIL_LEADS = 0.7;
+
+/**
+ * What the helmsman's keys ask of a vehicle on rails (T737, ADR-0408): where to go, as on every vehicle (ADR-0357), but a track goes two
+ * ways only. The keys say a direction of the world; along the track (`bow`: where its bow points on it) it goes ahead or astern, whichever is
+ * that way. Where the course lies across the track, the way the track leads a little on (`leads`: ahead and astern, by every branch of the
+ * switches there: a curve that begins, a branch that turns off), else the way it goes already: a curve is ridden through without changing
+ * keys. `course`: the direction asked (a unit), which chooses the branch at a switch met from its other side. No key, no order.
+ */
+export function railOrders(held: (action: string) => boolean, bow: number, v: Pick<VehicleState, 'speed'>, leads?: (ahead: boolean) => ReadonlyArray<readonly [number, number]>): { thrust: number; course?: readonly [number, number] } {
+  const wx = (held('right') ? 1 : 0) - (held('left') ? 1 : 0);
+  const wy = (held('down') ? 1 : 0) - (held('up') ? 1 : 0);
+  if (!wx && !wy) return { thrust: 0 };
+  const n = Math.hypot(wx, wy);
+  const course: readonly [number, number] = [wx / n, wy / n];
+  const h = finite(bow) ? bow : 0;
+  const along = course[0] * Math.sin(h) + course[1] * Math.cos(h);
+  if (Math.abs(along) >= RAIL_ACROSS) return { thrust: Math.sign(along), course };
+  let best = RAIL_LEADS, sense = 0;
+  for (const ahead of [true, false])
+    for (const [lx, ly] of leads?.(ahead) ?? []) {
+      const d = course[0] * lx + course[1] * ly;
+      if (d > best) (best = d), (sense = ahead ? 1 : -1);
+    }
+  if (sense) return { thrust: sense, course };
+  return { thrust: finite(v.speed) && Math.abs(v.speed) > 1e-6 ? Math.sign(v.speed) : 0, course };
 }
 
 /** The facing of a body that looks where the bow points (the quarter nearest to the heading). */
@@ -468,7 +506,7 @@ export const LEAVE_REACH = 3;
 export const BOARD_REACH = 2.5;
 
 /** What the menu and the world say of a vehicle, by what it moves on: a helm and an anchor on the water, the reins and a brake on land. */
-export const VEHICLE_WORDS: Record<VehicleMedium, { hit: string; sank: string; spared: string; take: string; leave: string; anchor: string; weigh: string; over: string; board: string; took: string; left: string; seized: string; anchored: string; weighed: string; bumped: string; aground: string; taken: string; aboard: string; far: string; went: string; noRoom: string; pushed: string; boarded: string; noDeck: string }> = {
+export const VEHICLE_WORDS: Record<VehicleMedium, { hit: string; end?: string; sank: string; spared: string; take: string; leave: string; anchor: string; weigh: string; over: string; board: string; took: string; left: string; seized: string; anchored: string; weighed: string; bumped: string; aground: string; taken: string; aboard: string; far: string; went: string; noRoom: string; pushed: string; boarded: string; noDeck: string }> = {
   water: {
     hit: 'Lo scafo è colpito e scricchiola.',
     sank: 'Lo scafo cede: la barca affonda.',
@@ -548,4 +586,45 @@ export const VEHICLE_WORDS: Record<VehicleMedium, { hit: string; sank: string; s
     boarded: 'Entri nella capsula.',
     noDeck: 'Non c’è posto nella capsula.',
   },
+  // The rails (T737): the controls of a tram, its brake; where its track ends it stops.
+  rail: {
+    hit: 'La carrozza è colpita e geme.',
+    sank: 'La carrozza si sfascia sui binari.',
+    spared: 'Qualcuno è a bordo: la carrozza non si tocca.',
+    take: 'Mettiti ai comandi',
+    leave: 'Lascia i comandi',
+    anchor: 'Tira il freno',
+    weigh: 'Togli il freno',
+    over: 'Scendi',
+    took: 'Ti metti ai comandi.',
+    left: 'Lasci i comandi.',
+    seized: 'Qualcuno prende i comandi al posto tuo.',
+    anchored: 'Tiri il freno.',
+    weighed: 'Togli il freno.',
+    bumped: 'Le ruote urtano qualcosa e si fermano.',
+    aground: 'Le ruote urtano qualcosa e si fermano.',
+    end: 'Il binario finisce qui.',
+    taken: 'Ai comandi c’è già qualcuno.',
+    aboard: 'Devi essere a bordo.',
+    far: 'I comandi sono più in là.',
+    went: 'Scendi.',
+    noRoom: 'Non c’è spazio per scendere qui.',
+    pushed: 'La carrozza ti spinge da parte.',
+    board: 'Sali',
+    boarded: 'Sali a bordo.',
+    noDeck: 'Non c’è posto per salire.',
+  },
 };
+
+/**
+ * What the world says of a switch of the rails (T737): its menu, by the way each branch leads (`SWITCH_WAYS`: straight on, or toward a side
+ * of the world), what is said when it turns and when it does not.
+ */
+export const SWITCH_WORDS = {
+  turn: (way: string) => `Gira lo scambio ${way}`,
+  turned: (way: string) => `Giri lo scambio: ora porta ${way}.`,
+  busy: 'Lo scambio è occupato: qualcosa ci sta sopra.',
+  far: 'Lo scambio è più in là.',
+  straight: 'dritto',
+  ways: { north: 'verso nord', south: 'verso sud', west: 'verso ovest', east: 'verso est' },
+} as const;
