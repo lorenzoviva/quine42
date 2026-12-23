@@ -9186,7 +9186,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T739`; Sicurezza: scrivi l'esito.
 - Dipende da: T731, T737
 
-### T740 · Catena C18: le reti aeree e la prova della primitiva (tralicci, tubi di `orichalcum`, tubi pneumatici di `sidera`) — `da fare`
+### T740 · Catena C18: le reti aeree e la prova della primitiva (tralicci, tubi di `orichalcum`, tubi pneumatici di `sidera`) — `fatto` (`b553bd22`)
 - Pipeline: claude · sforzo high · stima 5% · approvato · browser · priorità 16
 - Step: —
 - Contesto: tappa 5 della catena delle scale (`docs/design/catena-delle-scale.md` §§ 6.3, 8.2 riga C18). Prova sul campo la richiesta D5 dell'autore: i **tubi pneumatici di `sidera`** scritti come puro modulo dell'universo usando solo i tre livelli della primitiva di rete, senza codice speciale nel kernel.
@@ -9195,6 +9195,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — tralicci/tubi sospesi e viaggio nei tubi pneumatici su una copia di `sidera`; screenshot.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T740`; Sicurezza: scrivi l'esito.
 - Dipende da: T731, T733
+- Esito: reti aeree: campate almeno 4 livelli sopra il suolo, sostegni sul ciglio ogni `supports.every` caselle sui due lati del confine (muri a terra), sul filo `s`/`m`, sulla terra vista solo i sostegni (fase 2) e poi i tubi (fase 3), posti `pole` ai piedi su un lato solo, `net_near`/`net_route`/`net_ride` su reti non a terra con discesa a terra alla fine, elettrodotto (`neapolis`) e tubi d'oricalco (`steampunk`) nel seme col Cartografo che scrive `offset`/`supports`, i tubi pneumatici di `sidera` come modulo dell'universo senza codice del kernel; ADR-0404, kernel 0.14.26, `tests/reti-aeree.test.ts`, `lab/scripts/reti-aeree.ts`, `lab/banco/reti-aeree/`; suite intera 5791 passati e 3 rossi (due documenti corretti, un timeout di `quarters` passato da solo), poi rilanciati solo i file toccati, verdi; typecheck verde; corretto nel browser il colore del ferro mancante (scena nera). Manca: sostegni nei nodi, sostegni tessuti dal set, rete del luogo visto che sa dei sostegni, varchi dei blocchi, pannello «dove» della bocca, viaggi oltre i luoghi caricati. Non provati: multigiocatore nel browser, elettrodotto disegnato. Sicurezza: nessuna superficie nuova (sul filo solo `s` e `m` dentro `ChunkView.works`, letti con `readWorks` e provati con dati malformati; nessuna API Lua nuova).
 
 ### T741 · Catena C19: i canali navigabili — `fatto` (`319239e7`)
 - Pipeline: claude · sforzo high · stima 5% · approvato · browser · priorità 16
