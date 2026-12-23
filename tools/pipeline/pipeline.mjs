@@ -154,7 +154,7 @@ export function normalizeEffort(value) {
   return clean;
 }
 
-/** The display name of a provider's model (so `claude` reads as Opus 5.5 in `stato`, `indice` and `assegna`). */
+/** The display name of a provider's model (so `claude` reads as Opus 5.6 in `stato`, `indice` and `assegna`). */
 export function modelOf(provider, config = CONFIG) {
   const conf = config?.providers?.[provider] ?? CONFIG.providers?.[provider];
   const args = conf?.args ?? [];

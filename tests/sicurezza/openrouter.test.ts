@@ -191,15 +191,17 @@ describe('V-040 il varco di OpenRouter: le chiavi dei giocatori', () => {
     expect(payersIn(undefined)).toEqual([]);
   });
 
-  it('V-040 i modelli più cari dell’elenco (Opus 5.5, Fable 5.1: T397, T398) hanno un tetto ai token che il varco riscrive: una chiamata costa al più quanto si sa', () => {
+  it('V-040 i modelli più cari dell’elenco (Opus 5.5 e 5.6, Fable 5.1: T397, T398, T764) hanno un tetto ai token che il varco riscrive: una chiamata costa al più quanto si sa', () => {
     const msg = [{ role: 'user', content: 'x' }];
-    for (const model of ['anthropic/claude-opus-5.5', 'anthropic/claude-fable-5.1']) {
+    for (const model of ['anthropic/claude-opus-5.5', 'anthropic/claude-opus-5.6', 'anthropic/claude-fable-5.1']) {
       for (const max_tokens of [undefined, 128_000, 1e9, -1, 1.5, 'tutti']) {
         const ok = chatRequest(JSON.stringify({ model, messages: msg, ...(max_tokens === undefined ? {} : { max_tokens }) }));
         expect('body' in ok && JSON.parse(ok.body).max_tokens, `${model} ${max_tokens}`).toBe(32_000);
       }
     }
     // Un altro Fable, un alias, il lotto a metà prezzo: fuori dall'elenco.
+    // Opus 5.6 (T764) entra col suo id esatto: lo snapshot datato, il lotto, un'altra versione e l'alias che si sposta restano fuori.
+    for (const model of ['anthropic/claude-opus-5.6-20261221', 'anthropic/claude-opus-5.6:batch', 'anthropic/claude-opus-5.7', '~anthropic/claude-opus-latest', 'claude-opus-5-6']) expect(chatRequest(JSON.stringify({ model, messages: msg })), model).toMatchObject({ status: 403 });
     for (const model of ['anthropic/claude-fable-5.2', '~anthropic/claude-fable-latest', 'anthropic/claude-fable-5.1:batch']) expect(chatRequest(JSON.stringify({ model, messages: msg })), model).toMatchObject({ status: 403 });
   });
 

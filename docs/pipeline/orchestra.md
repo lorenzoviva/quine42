@@ -24,7 +24,7 @@ e ciò che rispondi l'autore lo legge nel terminale. Lo stesso processo esegue i
 
 | Comando | Cosa fa |
 |---|---|
-| `stato`, `indice` | le code e i contatori; una riga per task, col modello per nome (`claude` è Opus 5.5) e lo sforzo |
+| `stato`, `indice` | le code e i contatori; una riga per task, col modello per nome (`claude` è Opus 5.6) e lo sforzo |
 | `dossier Txx` | tutto di un task: blocco, esecuzione, commit, file, ADR, task collegati (anche per file in comune) |
 | `traccia Txx` | il riepilogo dell'agente che l'ha eseguito; mentre lavora: la sua conversazione, il consumo, le ultime azioni |
 | `traccia orchestratore` | le tue epoche: provider, turni, token, costo, la conversazione in corso |

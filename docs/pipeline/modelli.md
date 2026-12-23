@@ -48,6 +48,7 @@
 | Modello | CLI e ID modello | Data rilascio | Finestra / Output max | Prezzo di listino API (USD / 1M token) | Contatore su cui pesa | Rapporto 5h / settimana | Browser (`--chrome`) | Stato nella nostra pipeline e fonte |
 |---|---|---|---|---|---|---|---|---|
 | **Claude Fable 5.1** | `claude`: `claude-fable-5-1` (alias `fable`)<br>`agy`: *non offerto* | 01/09/2026 | 1M / 128k | Input **$10,00** · Output **$50,00** · Cache read **$0,25** (ridotto del 75 % da $1,00 al lancio) | `claude /usage`: `Current week (Fable)` + `Current week (all models)` + `Current session` (5h) | `8` in `config.json` (su `week (Fable)`: 7,86 in T157, 4,37 in T181; sul comune: 4,86 su 3 run senza reset) | Sì | **Provato (3 run)**: [Anthropic Fable & Mythos 5.1](https://www.anthropic.com/claude-fable-and-mythos-5-1) (01/09/2026); `tools/pipeline/config.json`; `docs/pipeline/consumi.jsonl` |
+| **Claude Opus 5.6** (via `claude`) | `claude`: `claude-opus-5-6` (sforzo `low`..`max`; il provider `claude` dal 23/12/2026)<br>`agy`: *non offerto* (1.6.2) | 21/12/2026 | 1M / 128k | Input **$4,00** · Output **$20,00** · Cache read **$0,20** · Cache write **$5,00** (un'ora $8,00) | `claude /usage`: `Current week (all models)` + `Current session` (5h) | `12` in `config.json`, **ereditato da Opus 5.5, da rimisurare** | Sì | **Il provider `claude`** (T764, ADR-0407): CLI 2.1.332 verificata (1.7); [annuncio](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6) |
 | **Claude Opus 5.5** (via `claude`) | `claude`: `claude-opus-5-5` (alias `opus`, sforzo `low`..`max`; default di `claude -p`) | 22/09/2026 | 1M / 128k | Input **$4,00** · Output **$20,00** · Cache read **$0,20** · Cache write **$5,00** | `claude /usage`: `Current week (all models)` + `Current session` (5h) | `12` in `config.json` su Max 5x (media osservata `8,33` su 114 run Max 5x senza reset, `5,40` su 29 run pre-Max 5x) | Sì | **Provato (171 run + banco MJ)**: [Anthropic Claude Opus 5.5](https://www.anthropic.com/claude-opus-5-5) (22/09/2026); `tools/pipeline/config.json`; `docs/pipeline/consumi.jsonl` |
 | **Claude Sonnet 5.5** (via `claude`) | `claude`: `claude-sonnet-5-5` (alias `sonnet`, sforzo `low`..`max`) | 28/09/2026 | 1M / 128k | Input **$2,00** · Output **$10,00** · Cache read **$0,10** (dimezzato da $0,20 il 07/10/2026) · Cache write **$2,50** | `claude /usage`: `Current week (all models)` + `Current session` (5h) | `non misurato` (stesso contatore di Opus, metà prezzo API) | Sì | **Mai provato da noi (0 run)**: [Anthropic Claude Sonnet 5.5](https://www.anthropic.com/claude-sonnet-5-5) (28/09/2026) e [Haiku 5.5](https://www.anthropic.com/claude-haiku-5-5) (07/10/2026) |
 | **Claude Haiku 5.5** (via `claude`) | `claude`: `claude-haiku-5-5` (alias `haiku`, sforzo `low`..`max`)<br>`agy`: *non offerto* | 07/10/2026 | 1M / 128k | $\le$ 100k token: Input **$0,10** · Output **$0,50** · Cache read **$0,01** · Cache write **$0,125**<br>$>$ 100k token: Input **$0,50** · Output **$2,50** · Cache read **$0,05** · Cache write **$0,625** | `claude /usage`: `Current week (all models)` + `Current session` (5h) | `non misurato` (stesso contatore di Opus, 1/40 del prezzo API $\le$ 100k) | Sì | **Mai provato da noi (0 run)**: [Anthropic Claude Haiku 5.5](https://www.anthropic.com/claude-haiku-5-5) (07/10/2026) |
@@ -145,6 +146,32 @@ Il rapporto intero è [`lab/banco/taglie/modelli/neon.md`](../../lab/banco/tagli
 - **Come Scultore Architetto** (dalla CLI `agy`, `-low`): 10 strutture su 12, voti 6-9, nessuna fattoria fortificata, nessuna chiamata oltre
   i 120 s del gioco, 0,70 $ per riuscita alla sola richiesta all'API (Argon 0,74 $ dall'1/12); i programmi cambiano poco col seme. Tre giri
   hanno preso 26 punti delle 5 ore e 7 della settimana di `Gemini Models`.
+
+### 1.7 Opus 5.6: l'annuncio e la verifica sulla CLI (T764, 23/12/2026)
+
+**L'annuncio** ([«Introducing Claude Opus 5.6 and Claude Sonnet 5.6»](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6), 21/12/2026;
+[pagina del modello](https://platform.claude.com/docs/en/models/opus-5-6/overview), letta il 23/12):
+
+- id `claude-opus-5-6` (nessuno snapshot datato), contesto **1M**, uscita **128k**, ragionamento adattivo sempre acceso (sforzo predefinito
+  `medium`); listino **uguale a Opus 5.5**: ingresso 4 $/M, uscita 20 $/M, cache letta 0,20, scritta 5,00 (5 minuti) e 8,00 (un'ora), lotto a metà;
+  la modalità veloce 8 / 40.
+- Opus 5.5 resta disponibile; una richiesta fermata dal classificatore di Opus 5.6 la serve Opus 5.5. L'API chiede la conservazione di 30 giorni.
+- Su OpenRouter c'è già: `anthropic/claude-opus-5.6` (endpoint `anthropic/claude-opus-5.6-20261221`), quattro endpoint al listino, nessuno prende
+  la temperatura.
+- Non dice: il peso sui contatori dell'abbonamento, la latenza, un confronto misurabile con Opus 5.5 sui nostri task.
+
+**La verifica** (CLI di Claude **2.1.332**, `agy` **1.6.2**):
+
+- `claude --model claude-opus-5-6 --effort low -p "Rispondi soltanto con la parola: ok" --output-format stream-json --verbose --tools ""`: l'evento
+  `init` dice `claude-opus-5-6`, la risposta pure (`ok`, 1,4 s), `contextWindow` 1 000 000, `maxOutputTokens` 128 000; nel flusso una riga
+  `[claude-code:unrecognized_model]` (la CLI non ha ancora il modello nella sua tabella, ma lo lancia).
+- `claude -p /usage` prima e 20 s dopo: sessione **20 → 21 %**, settimana (tutti i modelli) **16 → 17 %**, Fable 25 % fermo. Non attribuibile:
+  altri task giravano sulla stessa CLI. Il contatore è quello comune di Opus 5.5, come dice `/usage` (nessun gruppo nuovo).
+- `agy models`: solo `claude-opus-5-5-low|medium|high`. **`agy-opus` resta su Opus 5.5.**
+
+**Cosa è cambiato** (ADR-0407): il provider `claude` lancia `claude-opus-5-6` (`modello` «Opus 5.6»), stessi contatori, conto, tetti,
+rapporto 5 ore / settimana (12, da rimisurare) e posto nell'ordine dell'orchestratore. Da misurare: i punti di un task vero di Opus 5.6
+contro quelli di Opus 5.5 (`consumi.jsonl`), la prova di qualità su un task chiuso.
 
 ---
 
@@ -324,6 +351,7 @@ Decisione dell'autore del 05/11: **la qualità conta più del tempo: tanti task 
 - Tutti a tetto 1, nessuno orchestrabile, in prova; Opus resta il predefinito. `gpt-oss-120b-medium` non entra.
 - **Con T360** (ADR-0187): `hydrogen` (`gemini-4-hydrogen-high`, `livelli` `low, medium, high, xhigh`) su `^Gemini Models$`, con il conto di `gemini` (`stessoContoDi`), `ratioSessioneSettimana` **3,3, provvisorio**: è quello del contatore; `orchestrator` (`gemini-pro-orchestrator-g1-pro`, senza `livelli`) su `^(Gemini Models|Gemini 4 Argon)$`, con il conto di `argon`, `ratioSessioneSettimana` **1, provvisorio**. Entrambi nei `disponibili` di Pro e Ultra, `limiti.modello` 1 (`limiti.provider.agy` resta 1), `browser: false`, `orchestrabile: false`; in `orchestra.ordine` l'Orchestrator prima di Argon e Hydrogen prima di Gemini, così contano solo se l'autore li spunta nella pagina web; `orchestra.finestra` 200 000 per entrambi, prudente: la finestra di contesto di Hydrogen non è pubblicata. Ogni provider `agy` dice i suoi `livelli`.
 - **Con T465** (ADR-0237) e **T576** (uscita dalla prova, D/T516): `neon` (`gemini-4-neon-high`, `livelli` `low, medium, high, xhigh`) su `^Gemini Models$` (misurato, 1.4), con il conto di `gemini` (e quindi di `hydrogen`), `moltiplicatoreStima` **1,25** sul provider (vince sul 2,5 del piano Pro in `scaledEstimate`; 1,1 misurato in T516) e `ratioSessioneSettimana` **3,5** (misurato in T516; prima 3,3 provvisorio). Nei `disponibili` di Pro e Ultra, fuori dalla prova per la programmazione e il kernel senza browser con `limiti.modello.neon` e `limiti.provider.agy` a **2** (portati dall'orchestratore in D/T516), `browser: false` (controlli visivi a schermo delegati a Opus), `orchestrabile: true` come spuntato dall'autore; in `orchestra.ordine` dopo l'Orchestrator (Argon) e prima di Argon, `orchestra.finestra` 1 000 000 (l'annuncio dice 1M). L'Orchestrator (Neon) non entra.
+- **Con T764** (ADR-0407): `claude` passa a `claude-opus-5-6` (`modello` «Opus 5.6»), il resto invariato; `agy-opus` resta `claude-opus-5-5-high`.
 
 ### 4.6 Argon sul piano Pro (T305)
 
