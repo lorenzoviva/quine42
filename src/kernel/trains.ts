@@ -42,6 +42,8 @@ export const SERVICE_SALTS = { stretch: 7301, hour: 7302, vehicle: 7303 } as con
 /** How fast a run held up on its way gathers pace again (its clock, per second), and how much faster than its timetable one that is late goes. */
 export const RUN_PICKUP = 0.7;
 export const RUN_HASTE = 1.2;
+/** The slowest a run goes toward what it sees on its track (a share of its timetable): it draws near and stands before it, never stops dead. */
+export const RUN_CREEP = 0.15;
 /** How long a run waits before what stands on its track (seconds): then it goes back the way it came, and serves the stops it can reach. */
 export const RUN_PATIENCE = 20;
 

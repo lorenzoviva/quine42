@@ -300,7 +300,16 @@ describe('una corsa di linea nel mondo (T738)', () => {
     await beside(way.stops[0] + 12, 3);
     const events: string[] = [];
     for (const e of ['run:held', 'run:back']) k.bus.on(e, () => events.push(e));
-    for (let n = 0; n < 4000 && !events.includes('run:held'); n++) await settle(1);
+    // It slows as it draws near: never from its whole way to nothing in a step.
+    let brusque = 0, was = 0;
+    for (let n = 0; n < 4000 && !events.includes('run:held'); n++)
+      await settle(1, () => {
+        const id = run().cars[0];
+        const v = id === undefined ? 0 : (k.ecs.get(id, 'vehicle').speed as number);
+        if (was > 0) brusque = Math.max(brusque, was - v);
+        was = v;
+      });
+    expect(brusque).toBeLessThan(0.7);
     expect(events).toEqual(['run:held']);
     const cars = run().cars as number[];
     const nose = k.ecs.get(cars[0], 'pos');

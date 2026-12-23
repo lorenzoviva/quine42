@@ -28,7 +28,7 @@ import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parse
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
 import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, hasRails, netTypes, sideBorder, workGallery, workLaid, type Border, type NetDensity, type NetLevel, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
 import { NO_LEVEL as NO_TRACK_LEVEL, RAIL_APART, RAIL_BESIDE, SWITCH_ACTION, SWITCH_BUSY, SWITCH_COURSE, SWITCH_HAND, SWITCH_REACH, TRACK_LIMITS, TrackIndex, headingOf, placeTrack, pointAt as trackPoint, readSwitches, readTrack, type PlaceTrack, type RailAt, type TrackPiece, type TrackSwitch } from './track';
-import { COUPLE_REACH, COUPLING, lateness, lineService, lineWay, MAX_RUN_CARS, nextAt, phaseOf, RUN_HASTE, RUN_PATIENCE, RUN_PICKUP, runAt, SERVICE_SALTS, spansServed, stretchesOn, stretchKey, timetable, TRAIN_WORDS, turnedBack, type LineService, type LineWay, type RunNow, type Stretch, type Timetable } from './trains';
+import { COUPLE_REACH, COUPLING, lateness, lineService, lineWay, MAX_RUN_CARS, nextAt, phaseOf, RUN_CREEP, RUN_HASTE, RUN_PATIENCE, RUN_PICKUP, runAt, SERVICE_SALTS, spansServed, stretchesOn, stretchKey, timetable, TRAIN_WORDS, turnedBack, type LineService, type LineWay, type RunNow, type Stretch, type Timetable } from './trains';
 import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
 import { BORE_CLEAR, NO_WORK, deckTooLow, hasWork, pinnedLevels, spanTooLow, workFloor, type PlaceWorks, type UnderKind } from './seatworks';
 import { SPUR_REACH, UNDER_KINDS, boreUnder, boresAt, hasBore, placeUnder, spurOf, underKept, withDelve, withSpurs, type PlaceUnder, type Spur, type UnderAt } from './netunder';
@@ -273,6 +273,8 @@ interface LineRun {
   pace: number;
   held: number;
   cars: Array<Id | undefined>;
+  /** Something stands on its track within the way it needs to stop. */
+  slow?: boolean;
   /** When a car that found its place taken is tried again; the hour of the world at the last tick. */
   retry: number;
   seen: number;
@@ -18208,7 +18210,7 @@ export class Kernel {
     else {
       const late = lateness(tt, this.time - dt, run.clock);
       const want = late > 1e-6 ? RUN_HASTE : late < -1e-6 ? 1 / RUN_HASTE : 1;
-      run.pace = Math.min(want, run.pace + RUN_PICKUP * dt);
+      run.pace = run.slow ? Math.max(Math.min(run.pace, RUN_CREEP), run.pace - (tt.accel / tt.speed) * dt) : Math.min(want, run.pace + RUN_PICKUP * dt);
       const step = run.clock + run.pace * dt, after = lateness(tt, this.time, step);
       // On time again where it catches it up (or the hour catches it).
       if (Math.sign(after) === Math.sign(late) && Math.abs(after) > 1e-6) next = step;
@@ -18248,8 +18250,12 @@ export class Kernel {
       for (const c of moves) c.things = this.thingsAboard(c.id, { x: c.p.x, y: c.p.y, heading: c.v.heading });
       // The first of them the way it goes: the others go where it was.
       const first = now.way > 0 ? moves[0] : moves[moves.length - 1];
-      hold = !this.hullFits(first.id, first.spec, first.to, new Set<Id>(cars.flatMap((c) => [c.id, ...c.things])));
-    }
+      const ignore = new Set<Id>(cars.flatMap((c) => [c.id, ...c.things]));
+      hold = !this.hullFits(first.id, first.spec, first.to, ignore);
+      // What stands on its track within the way it needs to stop (where the world is there to look at): it slows, and draws near.
+      const v = now.speed * run.pace;
+      run.slow = !hold && Math.abs(v) > tt.speed * RUN_CREEP && !this.clearAt(first, path, now.s + offsets[run.cars.indexOf(first.id)] + now.way * ((v * v) / (2 * tt.accel) + 0.5), ignore);
+    } else run.slow = false;
     const say = (text: string, tone: 'info' | 'warn' = 'info') => {
       for (const c of cars) for (const w of c.aboard) this.tell(w, text, tone);
     };
@@ -18293,6 +18299,20 @@ export class Kernel {
     // The cars that are not in the world while their place is: they come in where they are due.
     if (this.time >= run.retry) run.cars.forEach((id, k) => id === undefined && here[k] && this.bringCar(run, k, spots[k], now));
     return out;
+  }
+
+  /** Whether the hull of a car fits at a place farther along its way (T738), on the floor its track has there; true where the world is not there to say. */
+  private clearAt(c: { id: Id; spec: VehicleSpec }, path: LineWay['path'], s: number, ignore: ReadonlySet<Id>): boolean {
+    const to = path.pose(s);
+    if (this.chunkAt(Math.floor(to.x), Math.floor(to.y))?.stage !== 'planned' || !this.tileAt(Math.floor(to.x) - 2, Math.floor(to.y) - 2) || !this.tileAt(Math.floor(to.x) + 2, Math.floor(to.y) + 2)) return true;
+    const was = this.railOn.get(c.id);
+    this.railOn.set(c.id, path.at(s));
+    try {
+      return this.hullFits(c.id, c.spec, to, ignore);
+    } finally {
+      if (was) this.railOn.set(c.id, was);
+      else this.railOn.delete(c.id);
+    }
   }
 
   /** The switches at the ends of the piece a car of a run is on turn to its way (T738): the branch of each that is of it. */
@@ -18361,7 +18381,7 @@ export class Kernel {
   runsSeen(): Array<{ key: string; now: RunNow; late: number; cycle: number; cars: Array<Id | undefined>; stops: Array<{ x: number; y: number; wait: number; way: 1 | -1 }> }> {
     return [...this.runs.values()].map((r) => ({
       key: r.key,
-      now: runAt(r.plan.tt, r.clock),
+      now: ((n) => ({ ...n, speed: n.speed * r.pace }))(runAt(r.plan.tt, r.clock)),
       late: lateness(r.plan.tt, this.time, r.clock),
       cycle: r.plan.tt.cycle,
       cars: [...r.cars],
