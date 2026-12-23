@@ -9843,3 +9843,21 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: test e typecheck verdi, i numeri di prima e dopo nell'esito; commit su `task/T793`.
 - Dipende da: T791, T792
+
+### T794 · Pipeline: un task che prende il limite mentre aspetta un comando in sottofondo riprende al reset — `da fare`
+- Pipeline: neon · sforzo high · stima 2% · approvato · priorità 2
+- Step: —
+- Riavvio: sì
+- Confine: infrastruttura
+- Contesto: `T771` il 23/12/2026 → proposta dell'orchestratore → l'autore: A (`docs/pipeline/domande/limite-in-sottofondo.md`). Con `claude -p` un turno può finire su «You've hit your 5-hour limit · resets 10pm (Europe/Rome)» mentre un comando in sottofondo (la suite, in coda per il turno dei test) è ancora vivo: la CLI non esce, aspetta il comando. `finish` (`tools/pipeline/pipeline.mjs`) riconosce il limite con `cliSaid` e `usageLimit` solo quando il processo esce, quindi il task resta `in corso`, nessuno sa del limite e al reset nessuno lo sveglia: `T771` si è fermato alle 21:39, il reset era alle 22:00 e la suite è partita alle 22:05, per circa 37 minuti.
+- Cosa fare:
+  (1) **Riconoscere il limite nella conversazione:** a ogni controllo di `esegui`, per ogni task `in corso` della CLI di Claude, leggere la coda del suo `.jsonl` (`conversationFiles`; solo la coda, il file arriva a molti MB). È fermo sul limite se l'ultima voce `assistant` è quella scritta dalla CLI (`model: "<synthetic>"`), il suo testo passa `usageLimit` e dopo non c'è altro lavoro del modello. Mai dal testo scritto dal modello o da un risultato di uno strumento (T423). L'ora del reset si calcola dal `timestamp` di quella voce, non da adesso: letta dopo le 22, «resets 10pm» darebbe domani.
+  (2) **Dirlo:** una riga nel diario, una volta sola, e in `stato` («Txx: fermo sul limite, riprende dopo le …»). Il task tiene il suo posto e resta `in corso`.
+  (3) **Riprenderlo al reset:** passato il reset più un margine di 2-3 minuti, se nel frattempo il modello non ha ripreso da solo, fermare l'albero del processo (`killTree`) e rilanciare con `--resume` nella stessa conversazione, **senza passare dalla coda**: il posto e il conto restano suoi anche se il conto è pieno (`T771` era sopra `limiti.conto.claude: 1` con `--rischio`). Se allora i crediti sono ancora a zero o il provider è fermo, aspettare. `finish` del processo fermato non deve segnare il task `finito`, `fallito` né `interrotto`. Il prompt della ripresa dice che il comando in sottofondo e i sottoagenti di prima sono stati fermati e vanno rilanciati se servono.
+  (4) **Il turno:** il turno (`turno test|browser|typecheck|build`) tenuto o atteso dal processo fermato si libera; verificarlo, anche su Windows coi processi figli.
+  Vale anche per un task ripreso dopo un riavvio di `orchestra` (il processo non è più figlio di chi controlla).
+  Documenti: `docs/pipeline/README.md` (accanto alla ripresa dopo un limite), `docs/pipeline/orchestra.md` se cambia ciò che l'orchestratore vede, un ADR breve. **Non toccare `AGENTS.md`** (è a 155 byte dal tetto).
+- Test: `tests/pipeline.test.ts`: limite in coda con processo vivo; ora del reset dal `timestamp`; frase uguale scritta dal modello o in un risultato, ignorata; modello che ha già ripreso, non toccato; prima del reset niente; al reset una sola ripresa, col conto pieno; crediti ancora a zero, aspetta; turno liberato. Una prova con un processo vero usa e getta (CLI finta che resta viva con un figlio), in una cartella di stato propria. Suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`).
+- Tetti di spesa: nessuna chiamata pagata; mai toccare la pipeline viva, i suoi processi né la sua `.pipeline/`.
+- Browser: no.
+- Quando è fatto: test e typecheck verdi; l'esito dice in quanto tempo dal reset riparte un task e che cosa si perde; commit su `task/T794`.
