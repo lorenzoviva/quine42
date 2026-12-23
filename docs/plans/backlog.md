@@ -9182,7 +9182,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 ### T739 · Catena C17: le stazioni e le banchine sui binari — `da fare`
 - Pipeline: claude · sforzo high · stima 5% · approvato · browser · priorità 15
 - Step: —
-- Contesto: `docs/design/catena-delle-scale.md` § 8.2 riga C17. Risolve definitivamente le stazioni e fermate posate lontano dai binari (misura di `T679` § 3.3).
+- Contesto: `docs/design/catena-delle-scale.md` § 8.2 riga C17. Risolve definitivamente le stazioni e fermate posate lontano dai binari (misura di `T679` § 3.3). Parte da ciò che `T738` ha fatto e lasciato (`dossier T738`, ADR-0411): le corse a orario fermano ai nodi e aprono i cancelletti; mancano il tabellone delle corse e i treni in deposito.
 - Cosa fare: lotti e fronti di stazione vincolati a una fascia `binario`, banchine a quota porta del mezzo, posti di fermata/pensilina/tabellone (`platform`), collegamento alla rete pedonale (regola 10). `KERNEL_VERSION` sale di `Z`.
 - Test: nessuna stazione lontana da un binario; ogni stazione ha la sua banchina raggiunta a piedi dalla strada e dal treno; suite intera e typecheck coi turni.
 - Browser: sì — arrivare a una stazione, salire sulla banchina e prendere il treno; screenshot.
