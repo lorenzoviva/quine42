@@ -278,12 +278,12 @@ export function departures(tt: Timetable, stop: number, hour: number): Departure
 export const BOARD_WORDS = {
   none: 'Nessuna corsa segnata.',
   later: 'Le corse di oggi non sono ancora segnate.',
-  now: 'è ferma alla banchina',
+  now: 'è ferma ora',
   soon: 'in arrivo',
   minute: 'fra un minuto',
   minutes: (n: number) => `fra ${n} minuti`,
   toward: ['verso est', 'verso ovest', 'verso sud', 'verso nord'] as const,
-  beyond: 'dalla banchina di là dall’incrocio',
+  beyond: 'a un’altra banchina',
 } as const;
 
 /** How long until a run comes, as a board says it. */

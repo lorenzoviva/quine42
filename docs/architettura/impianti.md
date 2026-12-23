@@ -74,6 +74,8 @@ Il codice è in `src/kernel/precinct.ts` (puro) e in `src/kernel/kernel.ts` (il 
   commerciale»). I modelli del seme `impianto-tribuna` (civic), `impianto-scuderia` (farm) e `cavallo`; la massa, la tipologia, i piani e i
   tipi di unità della galleria sono in `bricks.neapolis` (→ `strutture-modulari.md`). Un universo di prima col modulo dei complessi
   riscritto riceve dal seme le masse di peso 0 che gli mancano con le tipologie che le vestono da sole (`mergePlans` in `universes.ts`).
+- **La stazione** (T739, ADR-0412): un impianto di un luogo solo senza voce né registro, il segno `precinct` con `id: 'station'` (`STATION_ID`), il lotto dietro la
+  banchina di una fermata; il modello del seme `impianto-stazione` → `reti-del-mondo.md`.
 - **I test**: `tests/impianti.test.ts` (la voce e la prova, il programma dell'ippodromo, il lotto, il servizio; l'ippodromo nel mondo:
   il legame sulla terra libera, i nove luoghi insieme in ogni ordine, la pista di sabbia piana e continua e un giro intero a piedi col corpo
   del kernel, il prato e i fronti dei lotti raggiunti dalla pista; il centro commerciale nella regione che lo dice), `tests/impianti-galleria.test.ts`

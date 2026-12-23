@@ -3740,7 +3740,7 @@ export class Kernel {
     const stop = readPlanPrecinct(plan.precinct, S);
     if (stop?.id === STATION_ID && stop.lot) {
       const [x0, y0, x1, y1] = stop.lot, mx = (x0 + x1) >> 1, my = (y0 + y1) >> 1;
-      for (let d = -2; d <= 2; d++) onto.add(stop.turn === 0 ? y1 * S + mx + d : stop.turn === 1 ? (my + d) * S + x1 : stop.turn === 2 ? y0 * S + mx + d : (my + d) * S + x0);
+      onto.add(stop.turn === 0 ? y1 * S + mx : stop.turn === 1 ? my * S + x1 : stop.turn === 2 ? y0 * S + mx : my * S + x0);
     }
     // The codes its sidewalks are written with (its kind's, or the world's).
     const sidewalk = new Set<string>();
@@ -18543,9 +18543,9 @@ export class Kernel {
     }));
   }
 
-  /** How far the board of a stop looks for its runs (T739, tiles): the platforms on both sides of its node; and within how many the stop is its own platform's. */
+  /** How far the board of a stop looks for its runs (T739, tiles): the platforms on every side of its node; and how far off the track, and along it, the stop of its own platform is. */
   static readonly BOARD_REACH = 40;
-  static readonly BOARD_OWN = 14;
+  static readonly BOARD_OWN = [3.5, 14] as const;
 
   /**
    * What is written on the board of a stop (T739, `boardText`): the name of its line, and of every run that stops around it the next time it
@@ -18559,9 +18559,12 @@ export class Kernel {
       // Which way its line runs (`stretchKey`): east and west, or south and north.
       const south = r.key.split(':')[1] === '1' ? 2 : 0;
       r.plan.way.stops.forEach((s, k) => {
-        const at = r.plan.way.path.pose(s), d = Math.hypot(at.x - p.x, at.y - p.y);
-        if (d > Kernel.BOARD_REACH) return;
-        for (const x of departures(r.plan.tt, k, r.clock)) rows.push({ toward: south + (x.way > 0 ? 0 : 1), wait: x.wait, ...(d > Kernel.BOARD_OWN ? { beyond: true } : {}) });
+        const at = r.plan.way.path.pose(s), dx = p.x - at.x, dy = p.y - at.y;
+        if (Math.hypot(dx, dy) > Kernel.BOARD_REACH) return;
+        // Its own platform: beside the track where the train stands, not on another arm of the node.
+        const [off, along] = Kernel.BOARD_OWN;
+        const own = Math.abs(dx * Math.cos(at.heading) - dy * Math.sin(at.heading)) <= off && Math.abs(dx * Math.sin(at.heading) + dy * Math.cos(at.heading)) <= along;
+        for (const x of departures(r.plan.tt, k, r.clock)) rows.push({ toward: south + (x.way > 0 ? 0 : 1), wait: x.wait, ...(own ? {} : { beyond: true }) });
       });
     }
     // Its line not read yet (`pumpLines`): nobody says there is no run.
