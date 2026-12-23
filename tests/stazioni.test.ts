@@ -315,7 +315,7 @@ describe('le stazioni nel mondo (T739)', () => {
     k.pumpLines(true);
     await settle(2);
     const said: string[] = [];
-    k.bus.on('ui:message', (m: { text: string }) => said.push(m.text));
+    k.bus.on('ui:dialog', (m: { text: string }) => said.push(m.text));
     const boards = k.ecs.query('timetable', 'pos');
     expect(boards.length).toBeGreaterThan(2);
     const stop = k.runsSeen().flatMap((r) => r.stops.map((s, n) => ({ ...s, n, key: r.key }))).find((s) => Math.hypot(s.x - 18, s.y) < 20)!;
@@ -323,15 +323,15 @@ describe('le stazioni nel mondo (T739)', () => {
     const p = k.ecs.get(near, 'pos');
     await standAt(p.x, p.y + (p.y < 0 ? 1 : -1));
     expect(k.actionsFor(near).find((o) => o.id === 'leggi')).toMatchObject({ enabled: true });
-    const calls = (k.ai as MockAiModels).usage?.calls;
     const wait = departures(inside.runs.get(stop.key)!.plan.tt, stop.n, inside.time);
     inside.time += wait[0].wait - 10;
     await settle(2);
+    const calls = k.ai.usage.text;
     await k.perform(near, 'leggi');
+    expect(k.ai.usage.text).toBe(calls);
     expect(said.join('\n') + k.stopBoard(near)).toMatch(/[Vv]erso (est|ovest|nord|sud): in arrivo/);
     for (let n = 0; n < 1200 && !k.runsSeen().find((r) => r.key === stop.key)!.now.standing; n++) await settle(1);
     expect(k.stopBoard(near)).toContain(BOARD_WORDS.now);
-    expect((k.ai as MockAiModels).usage?.calls).toEqual(calls);
     // The train at the platform: the floor of a car is within a step of it, and one gets on from there.
     const cars = k.runsSeen().find((r) => r.key === stop.key)!.cars.filter((c): c is number => c !== undefined);
     for (const id of k.ecs.query('vehicle', 'form')) await k.forms.wait(k.ecs.get(id, 'form').model, k.ecs.get(id, 'form').seed, k.ecs.get(id, 'form').tint);
