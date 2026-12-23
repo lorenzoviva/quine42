@@ -4688,3 +4688,4 @@
 - [2026-12-23T18:45:33.821Z] pipeline spenta (ferma --ora, Ctrl+C): interrotti T767, riprendono al riavvio
 - [2026-12-23T18:59:15.786Z] T767: interrotto allo spegnimento, riprende la sua conversazione
 - [2026-12-23T18:59:22.445Z] riprendo T767 su claude (Opus 5.6, sforzo extra) in H:\projects\rune\.claude\worktrees\t767
+- [2026-12-23T19:23:43.096Z] orchestratore: epoca 1215 su claude (contesto a 43 % della finestra)
