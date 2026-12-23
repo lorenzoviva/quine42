@@ -79,6 +79,10 @@ describe('V-050 il varco di Anthropic', () => {
 
   it('V-050 il corpo si rifà campo per campo: modelli a elenco (Fable solo se detto), niente strumenti, server, velocità, livelli né metadati; il tetto dei token riscritto; sempre a flusso', async () => {
     expect(messagesRequest(call({ model: 'claude-3-opus-latest' }))).toMatchObject({ status: 403 });
+    // Opus 5.6 (T764): l'id esatto passa col tetto riscritto; l'alias, un'altra versione e un id datato no.
+    const opus56 = messagesRequest(call({ model: 'claude-opus-5-6', max_tokens: 999_999 }));
+    expect('body' in opus56 && opus56.body).toMatchObject({ model: 'claude-opus-5-6', max_tokens: 32_000 });
+    for (const model of ['claude-opus-latest', 'opus', 'claude-opus-5-7', 'claude-opus-5-6-20261221', 'anthropic/claude-opus-5.6']) expect(messagesRequest(call({ model })), model).toMatchObject({ status: 403 });
     expect(messagesRequest(call({ model: 'claude-fable-5-1' }))).toMatchObject({ status: 403 });
     expect(messagesRequest(call({ model: 'claude-fable-5-1' }), true)).toMatchObject({ model: 'claude-fable-5-1' });
     const r = messagesRequest(call({ max_tokens: 999_999, tools: [{ name: 'bash' }], mcp_servers: [{ url: 'x' }], speed: 'fast', service_tier: 'priority', metadata: { user_id: 'x' }, thinking: { type: 'enabled' }, temperature: 1, stream: false, output_config: { effort: 'low', format: { type: 'json_schema', schema: { type: 'object' } }, task_budget: { total: 1 } } }));

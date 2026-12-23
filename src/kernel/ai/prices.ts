@@ -47,6 +47,9 @@ export const PRICES: Record<string, Price> = {
   // Opus 5.5 through OpenRouter (anthropic/claude-opus-5.5, T397, D57), read on OPUS_PRICES_READ_ON: the same as Anthropic's list
   // (ANTHROPIC_PRICES). A prompt written to the cache costs 5,00 (for an hour 8,00): not here, the calls say what they cost.
   'claude-opus-5-5': { input: 4.0, output: 20.0, cached: 0.2, note: 'OpenRouter, 16/11/2026; scrittura in cache 5,00' },
+  // Opus 5.6 (T764, out on 21/12/2026), read on OPUS_5_6_PRICES_READ_ON on Anthropic's model page and on OpenRouter (anthropic/claude-opus-5.6,
+  // four endpoints at the list price): the same as Opus 5.5. Beside it, never a default yet: no paid bench of the Sculptor has measured it.
+  'claude-opus-5-6': { input: 4.0, output: 20.0, cached: 0.2, note: 'Anthropic e OpenRouter, 23/12/2026; scrittura in cache 5,00' },
   // Fable 5.1 through OpenRouter (anthropic/claude-fable-5.1, T398): the structures' Sculptor of the tier `max`, read on FABLE_PRICES_READ_ON,
   // the same as Anthropic's list; a prompt written to the cache 12,50 (for an hour 20,00), one regional endpoint 10 % more.
   'claude-fable-5-1': { input: 10.0, output: 50.0, cached: 0.25, note: 'OpenRouter, 17/11/2026; scrittura in cache 12,50' },
@@ -64,6 +67,9 @@ export const SONNET_HAIKU_PRICES_READ_ON = '2026-11-30';
 
 /** When the price of Opus 5.5 was read on OpenRouter (T397): its endpoints at the list price (a few regional ones ask 10 % more). */
 export const OPUS_PRICES_READ_ON = '2026-11-16';
+
+/** When the price of Opus 5.6 was read (T764): https://platform.claude.com/docs/en/models/opus-5-6/overview and OpenRouter's endpoints. */
+export const OPUS_5_6_PRICES_READ_ON = '2026-12-23';
 
 /** When the price of Fable 5.1 was read on OpenRouter (T398). */
 export const FABLE_PRICES_READ_ON = '2026-11-17';
@@ -164,7 +170,7 @@ export const usd = (v: number | undefined) => (v === undefined ? 'n.d.' : v < 0.
 /**
  * Anthropic's API list (T391, read on ANTHROPIC_PRICES_READ_ON): what a call of the Sculptor answered on Claude's subscription would cost if the game
  * paid the API. `write` is a prompt token written to the 5-minute cache (1.25 × input); one written for an hour costs 2 × input. Not in `priceOf`,
- * but for Opus 5.5, which the game calls through OpenRouter from T397 (`PRICES`, the same numbers); a usage log of the CLI says its dollars (`CallRecord.usd`, `anthropicCost`).
+ * but for Opus 5.5 and 5.6, which the game calls through OpenRouter from T397 and T764 (`PRICES`, the same numbers); a usage log of the CLI says its dollars (`CallRecord.usd`, `anthropicCost`).
  */
 export const ANTHROPIC_PRICES_READ_ON = '2026-11-28';
 export const ANTHROPIC_PRICES: Record<string, Price & { write: number }> = {
@@ -173,6 +179,8 @@ export const ANTHROPIC_PRICES: Record<string, Price & { write: number }> = {
   'claude-sonnet-5-5': { input: 2.0, output: 10.0, cached: 0.1, write: 2.5 },
   'claude-haiku-5-5': { input: 0.1, output: 0.5, cached: 0.01, write: 0.125 },
   'claude-opus-5-5': { input: 4.0, output: 20.0, cached: 0.2, write: 5.0 },
+  // Opus 5.6 (T764, OPUS_5_6_PRICES_READ_ON): the same list as 5.5, an hour's write 8,00 (2 × input, as `anthropicCost` counts it).
+  'claude-opus-5-6': { input: 4.0, output: 20.0, cached: 0.2, write: 5.0 },
   'claude-fable-5-1': { input: 10.0, output: 50.0, cached: 0.25, write: 12.5 },
   'claude-fable-5-2': { input: 8.0, output: 40.0, cached: 0.2, write: 10.0 },
 };

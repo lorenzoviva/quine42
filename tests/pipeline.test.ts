@@ -372,7 +372,7 @@ describe('Fable (ADR-0115)', () => {
 
   it('i modelli sono scritti, il tetto è 1', () => {
     expect(config.providers.fable.args).toContain('fable');
-    expect(config.providers.claude.args).toContain('claude-opus-5-5');
+    expect(config.providers.claude.args).toContain('claude-opus-5-6');
     expect(config.limiti.modello.fable).toBe(1);
     expect(config.limiti.provider.claude).toBe(3);
   });
@@ -2432,7 +2432,7 @@ describe('i modelli di Claude distinti e lo sforzo (T255)', () => {
   });
 
   it('il modello si dice per nome: claude è Opus', () => {
-    expect(S().modelOf('claude')).toBe('Opus 5.5');
+    expect(S().modelOf('claude')).toBe('Opus 5.6');
     expect(S().modelOf('sonnet')).toBe('Sonnet 5.5');
     expect(S().modelOf('agy-opus')).toBe('Opus 5.5 (agy)');
     // Senza `modello`: l'id di --model, poi il provider.
@@ -2492,7 +2492,7 @@ describe('i modelli di Claude distinti e lo sforzo (T255)', () => {
     const backlog = () => fs.readFileSync(path.join(repo, 'docs', 'plans', 'backlog.md'), 'utf8');
     // Mai uno sforzo: il predefinito dell'autore.
     expect(config.sforzoPredefinito).toBe('high');
-    expect(S().assignTask('T1', { provider: 'claude', stima: 3 }, { repo })).toMatchObject({ sforzo: 'high', modello: 'Opus 5.5' });
+    expect(S().assignTask('T1', { provider: 'claude', stima: 3 }, { repo })).toMatchObject({ sforzo: 'high', modello: 'Opus 5.6' });
     expect(backlog()).toContain('- Pipeline: claude · sforzo high · stima 3% · priorità 100');
     // Chiesto: vale. Non chiesto: resta quello di prima, anche cambiando provider.
     S().assignTask('T1', { provider: 'claude', stima: 3, sforzo: 'extra' }, { repo });
@@ -2575,8 +2575,8 @@ describe('i modelli di Claude distinti e lo sforzo (T255)', () => {
     S().writePlan(q, { claude: { residuo: 50 } }, { stateDir, config });
     const text = fs.readFileSync(path.join(stateDir, 'PIANO.md'), 'utf8');
     expect(text).toContain('**T2** Due — sonnet (Sonnet 5.5), sforzo max, 2 %');
-    expect(text).toContain('**T1** Uno — claude (Opus 5.5), 3 %');
-    expect(text).toContain('**claude** (Opus 5.5)');
+    expect(text).toContain('**T1** Uno — claude (Opus 5.6), 3 %');
+    expect(text).toContain('**claude** (Opus 5.6)');
   });
 
   it('la pagina web offre ogni provider col suo modello e lo sforzo, e /api/assegna lo scrive', async () => {
@@ -2584,7 +2584,7 @@ describe('i modelli di Claude distinti e lo sforzo (T255)', () => {
     const W = (await import(/* @vite-ignore */ url)) as { renderHtml(): string; handleApi(m: string, p: string, b: unknown, o: unknown): { status: number; data: any } };
     const html = W.renderHtml();
     for (const p of NUOVI) expect(html).toContain(`<option value="${p}">`);
-    expect(html).toContain('<option value="claude">claude (Opus 5.5)</option>');
+    expect(html).toContain('<option value="claude">claude (Opus 5.6)</option>');
     expect(html).toContain('id="modal-sforzo"');
     expect(html).toContain('<option value="extra">extra</option>');
     const repo = sandbox();
@@ -3025,7 +3025,7 @@ describe('la modalità manuale dei lanci (T641)', () => {
     expect(q.testo).toMatch(/^decidi il lancio \(modalità manuale\): posti liberi su claude; in automatico partirebbe T701/);
     expect(q.testo).toContain('`lancia Txx`');
     expect(q.testo).toContain('`aspetta`');
-    expect(q.testo).toMatch(/claude \(Opus 5\.5\): 1 posto libero · 5 ore: avanzo 30 %, reset 2026-12-01T13:00Z · settimana: avanzo 59 %, reset 2026-12-04T08:00Z/);
+    expect(q.testo).toMatch(/claude \(Opus 5\.6\): 1 posto libero · 5 ore: avanzo 30 %, reset 2026-12-01T13:00Z · settimana: avanzo 59 %, reset 2026-12-04T08:00Z/);
     expect(q.testo).toMatch(/★ T701 · Il primo pronto \(p1, stima 1 %, costo 5 ore 12 %\): partirebbe in automatico/);
     expect(q.testo).toMatch(/- T702 · Il secondo, grande \(p2, stima 4 %, costo 5 ore 48 %\): sfora la finestra delle 5 ore: costo 48 %, avanzo 30 %, reset 2026-12-01T13:00Z: solo con --rischio/);
     // Gemini ha il suo tetto pieno: nessun posto, e i suoi pronti non si lanciano nemmeno col rischio.
@@ -3613,7 +3613,7 @@ describe('tetto per conto della sessione delle 5 ore (T692, ADR-0356)', () => {
       const planFile = path.join(dir, 'PIANO.md');
       A().writePlan(empty, budget, { stateDir: dir, plan: planFile, config: c });
       const text = fs.readFileSync(planFile, 'utf8');
-      expect(text).toContain('**claude** (Opus 5.5): settimana 80 %, 5 ore 80 %; tetto 3 (conto claude: 1)');
+      expect(text).toContain('**claude** (Opus 5.6): settimana 80 %, 5 ore 80 %; tetto 3 (conto claude: 1)');
       expect(text).toContain('**fable** (Fable 5.2): settimana 80 %, 5 ore 80 %; tetto 1 (conto claude: 1)');
       expect(text).toContain('**neon** (Gemini 4 Neon): settimana 80 %, 5 ore 80 %; tetto 2, slot 2');
       const W = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/web.mjs')).href)) as {

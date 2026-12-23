@@ -3,7 +3,7 @@
 // `/v1/messages`, behind a base (`/api/anthropic` in the browser of who plays alone on this machine, `anthropic:` over a world's channel, the
 // gate's own `direct()` in a command of this machine).
 //
-// The ids are fixed and on a list (ANTHROPIC_MODELS): Opus 5.5, Sonnet 5.5, Haiku 5.5, and Fable only where who hosts said so (the gate refuses it
+// The ids are fixed and on a list (ANTHROPIC_MODELS): Opus 5.5 and 5.6 (T764, beside it, never a default), Sonnet 5.5, Haiku 5.5, and Fable only where who hosts said so (the gate refuses it
 // otherwise). A call for a model of Google's is answered by the Claude of its rank (`claudeFor`: Flash-Lite → Haiku, Flash → Sonnet, the rest
 // → Opus), so a world with only Anthropic's key has a whole Council; behind `ClaudeRoutedAiModels` only the calls for Claude come here.
 // The Council's schema goes as structured output (`output_config.format`, a JSON Schema with `additionalProperties: false` on every object);
@@ -23,6 +23,8 @@ import type { AiRoute } from '../agents/sculptor';
 
 /** When the ids, the parameters and the prices below were read (the claude-api reference of 03/11/2026, the API version below). */
 export const ANTHROPIC_READ_ON = '2026-11-28';
+/** When Opus 5.6's id and parameters were read (T764): https://platform.claude.com/docs/en/models/opus-5-6/overview. */
+export const OPUS_5_6_DIRECT_READ_ON = '2026-12-23';
 /** Anthropic's API, for the gate and the lab's scripts; the game goes through the gate. */
 export const ANTHROPIC_API = 'https://api.anthropic.com';
 /** The version of the API every call asks (`anthropic-version`): no sampling parameter, which this adapter never sends. */
@@ -38,6 +40,10 @@ export interface AnthropicModel {
 /** The models of the direct route: exact ids, never an alias. */
 export const ANTHROPIC_MODELS: Readonly<Record<string, AnthropicModel>> = {
   'claude-opus-5-5': { maxTokens: 32_000 },
+  // Out on 21/12/2026 (T764, read on OPUS_5_6_DIRECT_READ_ON): the same price and window as 5.5 (1M, 128k out), the same ceiling here. Anthropic
+  // may answer with 5.5 a request its classifier stops (the announcement): the same price. An organisation without the 30 days of retention
+  // the model asks (and not eligible to zero retention) gets a 400: an error as any other, the local models answer (rule 7).
+  'claude-opus-5-6': { maxTokens: 32_000 },
   'claude-sonnet-5-5': { maxTokens: 32_000 },
   'claude-haiku-5-5': { maxTokens: 16_000 },
   // The structures' Sculptor of the tier `max` (T398) and its successor, cheaper: only where who hosts allows Fable.

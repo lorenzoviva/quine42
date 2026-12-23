@@ -99,6 +99,12 @@
   `anthropic/claude-sonnet-5.5` (`-20260928`) e `anthropic/claude-haiku-5.5` (`-20261007`), letti il 30/11 (`SONNET_HAIKU_READ_ON`), come Opus: senza
   temperatura, `cacheSystem`, `max_tokens` 32 000; prezzi quelli di Anthropic (`SONNET_HAIKU_PRICES_READ_ON`). Per l'assistente dell'editor MJ
   (`docs/design/assistente-editor.md`): il varco li ammette, la lobby no (non sono in `pricedAiModels`). La ritenzione zero solo su Vertex e Bedrock.
+- **Opus 5.6 accanto a Opus 5.5** (ADR-0407, T764, kernel 0.14.29): `claude-opus-5-6` (uscito il 21/12/2026, letto il 23/12) è nei due listini
+  (`PRICES`, `ANTHROPIC_PRICES`: 4 / 20 / 0,20, scrittura 5,00, `OPUS_5_6_PRICES_READ_ON`), in `ANTHROPIC_MODELS` (via diretta, `OPUS_5_6_DIRECT_READ_ON`)
+  e in `OPENROUTER_MODELS` (`anthropic/claude-opus-5.6`, snapshot `-20261221`, senza temperatura, `cacheSystem`, `max_tokens` 32 000, `OPUS_5_6_READ_ON`),
+  quindi i varchi e la coda degli abbonamenti (`CLI_MODELS`) lo prendono col solo id esatto. **Nessun predefinito cambia**: lo Scultore delle strutture,
+  il livello `strong`, `claudeFor`, `REGEN_MODEL` e l'assistente restano su Opus 5.5 finché un banco pagato non dice altro; l'assistente chiede la
+  ritenzione zero, non verificata per la 5.6. Una richiesta che il classificatore di Anthropic ferma la serve Opus 5.5, allo stesso prezzo.
 - **Opus 5.5, Scultore delle strutture su OpenRouter** (ADR-0205, T397, kernel 0.7.14; D57): `OPENROUTER_MODELS['claude-opus-5-5']` è
   `anthropic/claude-opus-5.5` (versione `-20260921`, letta il 16/11, `OPUS_READ_ON`), senza temperatura (nessun endpoint la prende), con le istruzioni di
   sistema in una parte di testo con `cache_control: { type: 'ephemeral' }` (`cacheSystem`: nessun endpoint di Anthropic ha la cache implicita; i blocchi e

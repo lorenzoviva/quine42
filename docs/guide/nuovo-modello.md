@@ -234,7 +234,7 @@ Un blocco `describe` per il modello, come quello di T465 (`Gemini 4 Neon nella p
 
 - [ ] `docs/pipeline/modelli.md`: l'annuncio e le micro-prove (una sezione 1.x col giorno), la prova di qualità, la riga nella tabella dei
   tipi di task (2), dove provarlo (4.2), lo sforzo (4.4), cosa è entrato in `config.json` (4.5).
-- [ ] `docs/pipeline/pianifica.md` e `docs/pipeline/orchestra.md`: quando sceglierlo e quando no, rispetto ai vicini. Opus 5.5 (`claude`)
+- [ ] `docs/pipeline/pianifica.md` e `docs/pipeline/orchestra.md`: quando sceglierlo e quando no, rispetto ai vicini. Opus 5.6 (`claude`)
   resta il predefinito; architettura, kernel, sicurezza e MarkovJunior non vanno su un provider in prova.
 - [ ] `docs/pipeline/README.md` (l'elenco dei provider), un ADR (la forma di ADR-0187 e ADR-0237: contesto con ciò che è verificato,
   decisione, conseguenze con ciò che non è misurato), la riga dei modelli della pipeline in `AGENTS.md`.
