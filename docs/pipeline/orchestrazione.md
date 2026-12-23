@@ -4627,3 +4627,4 @@
 - [2026-12-23T04:02:33.531Z] lancio T765 su claude (Opus 5.6, sforzo high) in H:\projects\rune\.claude\worktrees\t765 — lancia
 - [2026-12-23T04:02:55.163Z] orchestratore: epoca 1203 su claude (contesto a 53 % della finestra)
 - [2026-12-23T04:04:35.287Z] nota: graphify spento dall'autore (grafo.spento in config.json): nessun task nuovo avrà il grafo
+- [2026-12-23T04:08:29.993Z] nota: l'autore vuole graphify tolto del tutto: cancellati H:/projects/rune-graphify e graphify-out del base, pianificato T766 (hydrogen) dopo T765

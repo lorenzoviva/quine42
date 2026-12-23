@@ -9482,3 +9482,18 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Riavvio: sì
 - Quando è fatto: commit su `task/T765` con codice, test, documenti, ADR; l'esito dice cosa ora vale senza riavvio e cosa no.
 - Dipende da: T764
+
+### T766 · Via graphify dalla pipeline e dai documenti — `da fare`
+- Pipeline: hydrogen · sforzo high · stima 2% · approvato · priorità 1
+- Step: —
+- Contesto: l'autore, 23/12/2026 in chat: «spegniamo il grafo», poi «togliamo tutto, non inquiniamo il contesto». La prova (T642, ADR-0325, studio T583) è finita: 44 task con il grafo e 46 senza, −6 % $/punto, +32 % min/punto, 0 falliti. L'ambiente in `H:/projects/rune-graphify` e il `graphify-out/` del base li ha già tolti l'orchestratore. **Il grafo del mondo del gioco è un'altra cosa e non si tocca** (`src/kernel/graph.ts`, `world/graph`, ADR-0045 per la sua parte, `docs/architettura/grafo.md`): se ne tolgono solo le menzioni di graphify.
+- Cosa fare:
+  (1) **Codice:** via `tools/pipeline/grafo.mjs`, `tools/pipeline/graphifyignore`, la voce `grafo` di `config.json` e della copia dei test, e in `pipeline.mjs` il comando `grafo`, il paragrafo in `.pipeline-task.md`, il sorteggio, la preparazione e i campi nuovi `grafo`/`grafoNota` in `consumi.jsonl`; i loro casi in `tests/pipeline.test.ts`. Le righe già scritte in `consumi.jsonl` restano come sono e si leggono ancora; `daCapo` resta se serve ad altro.
+  (2) **Documenti vivi:** via le menzioni da `AGENTS.md` (il paragrafo Graphify dei comandi), `docs/architettura/comandi.md`, `docs/architettura/grafo.md`, `docs/pipeline/README.md`, `docs/pipeline/orchestra.md` (la riga `grafo` della tabella), `docs/glossario.md`, `docs/design/documentazione.md`, e da `lab/scripts/lingua-interna.ts`, `src/kernel/graph.ts` e `tests/graph.test.ts` se parlano di graphify (solo commenti: nessun cambio di comportamento). Le righe di `.gitignore` e `.dockerignore` si tolgono.
+  (3) **Storia:** `docs/design/graphify.md` e `docs/pipeline/prove/T583/` in `docs/archivio/`, coi link aggiornati. Gli ADR non si riscrivono: un ADR breve nuovo dice la fine, coi numeri qui sopra, e supera ADR-0325 (solo la riga di stato di ADR-0325 e l'indice cambiano).
+- Test: `tests/pipeline.test.ts`, `tests/documenti.test.ts`, `tests/graph.test.ts`; suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`). `git grep -il graphify` alla fine dà solo ADR, archivio, diario, backlog, domande, to-do datati, quadro, `consumi.jsonl`.
+- Tetti di spesa: nessuna chiamata pagata.
+- Browser: no
+- Riavvio: sì (insieme a quello di T765)
+- Quando è fatto: commit su `task/T766`; l'esito dice i file tolti e ciò che resta con la parola graphify.
+- Dipende da: T765
