@@ -35,6 +35,8 @@ e ciò che rispondi l'autore lo legge nel terminale. Lo stesso processo esegue i
 | `interrompi Txx…` / `interrompi --tutti`, `riprendi Txx…` | ferma un task in corso (tiene la sua conversazione) e lo rimette in coda; già integrato o senza worktree riparte da capo |
 | `sospendi <provider> [fino a <data>]`, `riattiva <provider>` | non dà nuovi task a un provider per un po' (o fino a una data), per far completare un altro o risparmiare; `stato` lo mostra (T96) |
 | `ferma --ora` / `ferma --dopo` | spegne la pipeline e questo processo (ADR-0090): `--ora` interrompe i task in corso tenendo la conversazione (riprendono al riavvio), `--dopo` non lancia nulla e aspetta che finiscano. Lo dai solo quando l'autore te lo chiede («chiudi ora e spegni», «aspetta che finiscano e spegni»); il processo aspetta la fine del tuo turno: rispondi in una riga |
+| `riavvia --dopo [Txx]`, `riavvia --annulla` | riavvia questo processo col codice nuovo della pipeline (ADR-0408): niente lanci nuovi (tranne `Txx` e ciò da cui dipende), aspetta i task in corso e, se lo dai, che `Txx` sia integrato; poi un processo nuovo prende il posto di questo sulla stessa porta e ti apre un'epoca che lo dice. Il generatore continua |
+| `sforzo [low|medium|high|xhigh|max]` | il tuo sforzo dal prossimo turno (`orchestra.sforzo`, `high` se manca): lo cambi solo se l'autore lo chiede; lui ha il selettore della pagina e `/sforzo` |
 | `generatore [spegni|accendi]` | la generazione differita fuori dai posti dei task (ADR-0177, T88; ADR-0285, T569: non conta nel tetto della CLI e non cede ai task pronti, senza la condizione dell'avanzo): senza argomenti cosa genera, quanto ha speso e perché aspetta; `spegni` quando l'autore vuole quei crediti o lo chiede («ferma il generatore»), `accendi` solo se te lo chiede lui. Non lo accendi né cambi `generazione` e i suoi tetti da solo |
 | `modalita`, `modalita manuale\|automatica [--dopo Txx \| --alle <ora o data>]` | la modalità dei lanci (ADR-0324, T641): senza argomenti com'è; la cambi **solo quando l'autore lo chiede**, subito, alla fine di un task o a un'ora (`--alle 14:30`, `--alle 2026-12-02 09:00`) |
 | `lancia Txx [--rischio]` | lo fa partire subito (anche in automatica): dipendenze, approvazione, nessun ripiego, i tetti di `limiti` e il browser restano invalicabili; senza `--rischio` è rifiutato coi motivi se sfora la finestra delle 5 ore o la settimana (anche slot pieni, soglia, provider fermo), con `--rischio` parte e il diario scrive il rischio preso |
@@ -44,6 +46,15 @@ e ciò che rispondi l'autore lo legge nel terminale. Lo stesso processo esegue i
 | `nota "testo"` | una riga nel diario (`orchestrazione.md`) |
 
 `esegui` gira già nel processo: un task approvato e pronto parte al controllo successivo (al più un minuto), se c'è posto.
+
+**Quando dare `riavvia`** (ADR-0408): `config.json` si rilegge a ogni controllo e a ogni tuo turno, quindi **un modello nuovo, i suoi `args`, lo sforzo, i
+limiti, i piani e la lista del generatore non vogliono un riavvio**: valgono dal prossimo lancio e dal prossimo turno, e i task in corso (anche ripresi)
+restano col loro modello. Se il file è rotto (un merge a metà) resta la configurazione di prima e il diario dice perché: fallo correggere. Il
+riavvio serve solo per il **codice** della pipeline (`pipeline.mjs`, `orchestra.mjs`, `web.mjs`, `rete.mjs`, `generatore.mjs`…). Un task che lo tocca ha nel blocco la
+riga `- Riavvio: sì` (la scrivi quando lo pianifichi), e `integra` te lo ricorda: dopo averlo integrato dai `riavvia --dopo`; se devi ancora
+integrarlo e vuoi deciderlo adesso, `riavvia --dopo Txx`. Finché aspetta `Txx` non parte altro: se `Txx` finisce `fallito` o `in attesa`, o non è
+approvato, sbloccalo o dai `riavvia --annulla` (`stato` dice che cosa aspetta). In manuale `Txx` lo lanci tu. Se il codice nuovo non si avvia resta il
+processo di prima e ti arriva «errore nel riavvio»: diventa un task con priorità 0. Non serve chiedere all'autore: nessun task si interrompe.
 
 **In manuale ogni lancio è una tua decisione** (ADR-0324): `esegui` non lancia task nuovi (le riprese sì: il loro lancio è già deciso). A ogni
 posto libero con un task pronto ti arriva **una** domanda, «decidi il lancio»: i pronti per provider, ★ quelli che partirebbero in automatico,
@@ -133,6 +144,6 @@ eventi e i messaggi stanno su disco finché non hai risposto: nessuno si perde. 
 SSL, pagina HTML del modem o 5xx/overloaded (ADR-0331), la conversazione resta intatta, eventi e messaggi restano su disco e il
 processo ritenta dopo una sonda HTTPS leggera, a intervalli crescenti fino a ogni 30 minuti senza limite di tentativi (con una
 sola riga nel diario alla caduta e una al ritorno, che non svegliano l'orchestratore).
-Dopo uno spegnimento (`ferma`, Ctrl+C) l'epoca nuova ha in `avvio.md` la sezione «Lo spegnimento di prima»: cosa era in corso, cosa
+Dopo uno spegnimento (`ferma`, Ctrl+C) o un riavvio (`riavvia`, «Il riavvio della pipeline») l'epoca nuova ha in `avvio.md` la sezione «Lo spegnimento di prima»: cosa era in corso, cosa
 è stato interrotto (riprende da solo), cosa è finito nell'attesa o mentre era spenta, con gli esiti. Aggiorna il quadro con questi
 fatti e di' all'autore, in poche righe, cosa riprende e cosa è da integrare.

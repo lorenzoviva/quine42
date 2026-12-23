@@ -216,8 +216,8 @@ Prima gratis, poi pagato, sempre con un tetto scritto e il registro delle chiama
   abbonamenti usa i modelli di `CLI_MODELS` (parte A.2), non quelli di `config.json`.
 - [ ] **La copia fissa dei test**: `tests/fixtures/pipeline-config.json` (T424) è la configurazione su cui girano i test, così le scelte
   dell'autore in `config.json` non li rompono: il provider nuovo va **anche lì**, con gli stessi campi.
-- [ ] Il processo dell'orchestratore legge `config.json` (tranne piani e `orchestrabile`) solo all'avvio: il provider c'è dal riavvio, e
-  l'esito lo dice.
+- [ ] Niente riavvio: `config.json` si rilegge a ogni controllo e a ogni turno (ADR-0408), il provider c'è dal prossimo lancio dopo l'integrazione.
+  Se il file non regge (`configError`) resta quello di prima e il diario lo dice.
 
 ### B.3 I test (`tests/pipeline.test.ts`)
 

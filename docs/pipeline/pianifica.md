@@ -15,6 +15,7 @@ Sei l'agente che pianifica, nel worktree del branch base (`3d`). Non esegui task
    to-do), riscrivi il task con la decisione e portalo a `da fare`; altrimenti lascialo.
 3. **Stima e assegna.** Per ogni task `da fare` senza riga `- Pipeline:` scrivi, sotto il titolo:
    `- Pipeline: <provider> · sforzo <livello> · stima <n>% · [approvato ·] priorità <n>`.
+   Un task che cambia gli script della pipeline (`tools/pipeline/*.mjs`) ha anche la riga `- Riavvio: sì` (ADR-0408): `integra` ricorda di dare `riavvia --dopo`. Per il solo `config.json` non serve.
    - **Il modello e lo sforzo si scelgono da [`modelli.md`](modelli.md)** (ADR-0146): per il tipo di task, la sua sezione 4.2 dice cosa è provato e cosa no.
    - **Lo sforzo** (`low|medium|high|extra|xhigh|max`; `extra` e `xhigh` sono lo stesso livello). Decisione dell'autore del 05/11: **la qualità conta più del tempo: tanti task `high`, una parte `extra`, `max` qua e là.** `medium` e `low` non sono il predefinito.
      - `max`: architettura, kernel, creazione di programmi MarkovJunior, universi, task complessi dove la qualità è nettamente superiore;
