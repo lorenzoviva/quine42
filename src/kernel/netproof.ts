@@ -11,7 +11,7 @@ import { hash32 } from './rng';
 import { valueNoise } from './hydro';
 import { STEP } from './network';
 import { wardOf } from './distributions';
-import { NET_WHY, TILE_LAND, TILE_WATER, WORKS, WorldNets, netErrors, readNet, routeProgramErrors, type Border, type BorderSeat, type NetContext, type NetDensity, type NetSource, type NetType, type NetWhy } from './worldnet';
+import { NET_WHY, TILE_LAND, TILE_WATER, WORKS, WorldNets, netErrors, onBorders, readNet, routeProgramErrors, type Border, type BorderSeat, type NetContext, type NetDensity, type NetSource, type NetType, type NetWhy } from './worldnet';
 
 /** The seeds a kind of net is proved on, and the two reliefs of each. */
 export const NET_PROOF_SEEDS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
@@ -59,6 +59,9 @@ export interface NetMeasure {
   /** The sheets of the districts its program was run on, and those it did not hold on. */
   sheets: number;
   unheld: number;
+  /** Of a kind off the grid (T744): the spans that left the borders on a way of the field, and the tiles of their ways. */
+  ways: number;
+  wayTiles: number;
 }
 
 export interface NetProof {
@@ -106,7 +109,7 @@ export function unwalked(nets: WorldNets, seats: readonly BorderSeat[]): string[
  * route where it has one (not yet among the files), `ctx` what the world has that it names. The errors (at most eight) and the measure.
  */
 export function proveNet(id: string, name: string, raw: unknown, o: { xml?: string; ctx?: NetContext; seeds?: readonly number[]; reliefs?: readonly ProofRelief[] } = {}): NetProof {
-  const measure: NetMeasure = { worlds: 0, spans: 0, made: 0, borders: 0, works: {}, refused: {}, sheets: 0, unheld: 0 };
+  const measure: NetMeasure = { worlds: 0, spans: 0, made: 0, borders: 0, works: {}, refused: {}, sheets: 0, unheld: 0, ways: 0, wayTiles: 0 };
   const errors = netErrors(raw, o.ctx);
   if (!/^net\.[a-z0-9][a-z0-9-]{0,39}$/.test(id)) errors.push('il modulo di una rete si chiama net.<nome> (minuscole, cifre, trattini)');
   const route = raw && typeof raw === 'object' ? (raw as { route?: unknown }).route : undefined;
@@ -115,8 +118,9 @@ export function proveNet(id: string, name: string, raw: unknown, o: { xml?: stri
   if (errors.length) return { errors: errors.slice(0, 8), measure };
   const type = readNet(id, name, raw, o.xml);
   if (!type) return { errors: ['la rete non si legge'], measure };
-  // What runs on the field is traced by who knows the ground tile by tile: here only its shape is proved.
-  if (type.support !== 'border') return { errors, measure, type };
+  // What runs along the rivers is laid by the place from its waters: here only its shape is proved. What leaves the borders out of
+  // town (T744) is traced by the graph, and proved on the ground as a kind of the borders is, with its ways.
+  if (!onBorders(type)) return { errors, measure, type };
   const W = NET_PROOF_WARDS;
   const broken: string[] = [];
   for (const seed of o.seeds ?? NET_PROOF_SEEDS)
@@ -133,6 +137,21 @@ export function proveNet(id: string, name: string, raw: unknown, o: { xml?: stri
         measure.made++;
         const stop = nets.walk(span);
         if (stop && broken.length < 3) broken.push(`seme ${seed}, ${relief}, la tratta ${span.id}: ${stop}`);
+        if (span.field) {
+          measure.ways++;
+          measure.wayTiles += span.field.levels.length;
+        }
+      }
+      // The tiles of its ways by what their profile asks of the ground, with those of its borders.
+      if (type.offGrid) {
+        const seen = new Set<string>();
+        for (let y = -W * 4 - 1; y <= (W + 1) * 4; y++)
+          for (let x = -W * 4 - 1; x <= (W + 1) * 4; x++)
+            for (const piece of nets.waysNear(x, y)) {
+              if (seen.has(piece.id)) continue;
+              seen.add(piece.id);
+              for (const w of piece.works) measure.works[WORKS[w]] = (measure.works[WORKS[w]] ?? 0) + 1;
+            }
       }
       const x0 = -W * 4, x1 = (W + 1) * 4 - 1;
       const seats = seatsIn(nets, type.id, x0, x0, x1, x1);
@@ -147,7 +166,7 @@ export function proveNet(id: string, name: string, raw: unknown, o: { xml?: stri
     }
   errors.push(...broken);
   if (measure.unheld) errors.push(`il programma del tracciato non regge su ${measure.unheld} fogli di distretto su ${measure.sheets} (entro i suoi semi): deve finire su tutti`);
-  if (!measure.borders) {
+  if (!measure.borders && !measure.ways) {
     const why = Object.entries(measure.refused).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([w, n]) => `${n}× ${NET_WHY[w as NetWhy] ?? w}`).join('; ');
     errors.push(`non posa una sede in nessuno dei ${measure.worlds} mondi di prova${why ? `: ${why}` : program ? ': il programma non prende nessun confine' : ''}`);
   }
@@ -158,5 +177,5 @@ export function proveNet(id: string, name: string, raw: unknown, o: { xml?: stri
 export const netMeasureText = (m: NetMeasure): string => {
   const works = Object.entries(m.works).sort((a, b) => b[1] - a[1]).map(([w, n]) => `${w} ${n}`).join(', ');
   const refused = Object.entries(m.refused).sort((a, b) => b[1] - a[1]).map(([w, n]) => `${w} ${n}`).join(', ');
-  return `${m.worlds} mondi di prova: tratte ${m.made} su ${m.spans}, confini con la sede ${m.borders}${works ? ` (caselle: ${works})` : ''}${refused ? `; rifiuti: ${refused}` : ''}${m.sheets ? `; fogli di distretto ${m.sheets - m.unheld} su ${m.sheets}` : ''}`;
+  return `${m.worlds} mondi di prova: tratte ${m.made} su ${m.spans}${m.ways ? ` (${m.ways} fuori griglia, ${m.wayTiles} caselle di via)` : ''}, confini con la sede ${m.borders}${works ? ` (caselle: ${works})` : ''}${refused ? `; rifiuti: ${refused}` : ''}${m.sheets ? `; fogli di distretto ${m.sheets - m.unheld} su ${m.sheets}` : ''}`;
 };

@@ -44,9 +44,11 @@ describe('la rete lungo i fiumi: un tipo del campo letto senza fidarsi', () => {
     const t = readNet('net.lungofiume', 'il lungofiume', bank())!;
     expect(t).toMatchObject({ support: 'field', route: 'bank', along: 'settled' });
     expect(readNet('net.alzaia', "l'alzaia", bank({ along: 'all' }))!.along).toBe('all');
-    // A border net never runs along the rivers, a net of the field has no other route of the kernel nor a program.
+    // A border net never runs along the rivers; a net of the field runs along them, or between the wards off the grid (T744: `wards`,
+    // `line`), never on the grid of a district nor on a program.
     expect(netErrors({ ...bank(), support: 'border' }).join()).toContain('net.route');
-    expect(netErrors(bank({ route: 'wards' })).join()).toContain('net.route');
+    expect(netErrors(bank({ route: 'grid' })).join()).toContain('net.route');
+    expect(netErrors(bank({ route: 'wards' }))).toEqual([]);
     expect(netErrors(bank({ route: { program: 'routes/x.xml' } })).join()).toContain('programma');
     expect(netErrors({ rank: 2, route: 'wards', section: 'highroad', slope: 0.5, along: 'all' }).join()).toContain('net.along');
     expect(netErrors(bank({ along: 'sempre' })).join()).toContain('net.along');

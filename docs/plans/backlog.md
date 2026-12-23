@@ -9233,7 +9233,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: rapporto, misure prima/dopo, costi e screenshot committati su `task/T743`; Sicurezza: scrivi l'esito.
 - Dipende da: T723, T724, T725, T726, T727, T728, T729, T730, T731, T732, T733, T734, T735, T736, T737, T738, T739, T740, T741, T742, T744, T722, T676d
 
-### T744 · Catena C22: tracciati fuori griglia (`field`) per strade maestre e ferrovie fuori città — `da fare`
+### T744 · Catena C22: tracciati fuori griglia (`field`) per strade maestre e ferrovie fuori città — `fatto` (`c1636ead`)
 - Pipeline: fable · sforzo max · stima 7% · approvato · browser · priorità 16
 - Step: —
 - Contesto: decisione `D/fuori-griglia` (autore 15/12, **A**, `docs/pipeline/domande/fuori-griglia.md`), nata dalla revisione di `T696` (`docs/design/reti-su-piu-blocchi.md` §§ 5.1, 5.3, 6.1; `docs/design/catena-delle-scale.md` §§ 6.3, 6.5). In città la griglia dei confini (`border`) resta la regola; fuori città (regioni rurali, valli, montagne, coste) le strade maestre e le linee ferroviarie devono poter abbandonare la griglia ortogonale usando l'appoggio `field` predisposto da `T729` (C7) sullo stesso foglio di rilievo di `T701` (`src/kernel/hydro.ts`), con diagonali e curve ampie (raggio ≥ 6 caselle per rotaie e linee veloci) che seguono la topografia.
@@ -9242,6 +9242,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì, e **due schede** in multigiocatore — mondo collinare/montano: strada maestra che segue una valle/costa e treno/tram che percorre un tratto ferroviario diagonale/curvo `field` fuori città raccordandosi alla stazione in città; screenshot.
 - Quando è fatto: verifica nel browser su due schede, test e typecheck verdi, ADR; commit su `task/T744`; Sicurezza: scrivi l'esito.
 - Dipende da: T730, T734, T737
+- Esito: le vie del campo (ADR-0413, kernel 0.14.33): tracciato fuori griglia nel grafo, pezzi firmati e incisi nei luoghi, binari liberi e corse di linea lungo le vie, tipi del seme e `proveNet` aggiornati, corretto `carryAboard` (chi stava accanto alla sponda restava a terra sulle curve della via); suite intera 507 file su 508 verdi, il test rosso dell'idrografia adattato (il ponte di una sede sul corso di un fiume) e rieseguito da solo, suite non rilanciata dopo; typecheck e build verdi; sicurezza: V-063 aggiunta e chiusa con `tests/sicurezza/fuori-griglia.test.ts`, nessun messaggio nuovo dei client, nessun nome nuovo per Lua, `src/session/` non toccato; manca: vie sulla terra già vista, incroci fuori dai nodi, arredo lungo le vie; non corretto: in molti chi sta in piedi viene spostato sul pianale a otto caselle dalla banchina e ai deviatoi (visto sui confini, causa del secondo salto non trovata, non confrontato col codice di prima: serve un task); non provato nel browser: un universo coi tipi scritti dalla Genesi, una via su viadotto o in galleria, la maestra a piedi in molti.
 
 ### T745 · Integrare T709: il conflitto in `lab/scripts/edifici-piccoli.ts` dopo T717 — `fatto` (`e416176a`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1

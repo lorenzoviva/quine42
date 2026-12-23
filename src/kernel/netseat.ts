@@ -18,10 +18,14 @@ import { BANK_SPOTS, PLATFORM_RISE, BASIN_HALF, BASIN_WATER, QUAY_RISE, NET_LEVE
 import { BORE_CLEAR, DECK_THICK, NO_WORK, PILLAR_EVERY, emptyWorks, type PlaceWorks } from './seatworks';
 import { borderText, nodeText } from './netsign';
 import { crossingOf, isVoid } from './nature';
+import { wayRaster } from './fieldway';
 import type { TerrainDef } from './types';
 
 /** The level of a tile no net holds. */
 export const NO_SEAT = -32768;
+
+/** What `SeatLayer.node` says of a tile of a way of the field (T744): neither along a border, nor of a node, nor of the arc of one. */
+export const WAY_NODE = 3;
 
 /** Where a seat meets a side of a place: the same for the two places of the side (as a water front of the hydrography, for any net). */
 export interface NetFront {
@@ -63,7 +67,7 @@ export interface SeatLayer {
   /** The level of the seat (`NO_SEAT` where none), and what it asks of the ground (an index of `WORKS`). */
   level: Int16Array;
   work: Uint8Array;
-  /** 1 on the square of a node, 2 on the arc of a curve and on the corner it cuts. */
+  /** 1 on the square of a node, 2 on the arc of a curve and on the corner it cuts, 3 (`WAY_NODE`) on a way of the field. */
   node: Uint8Array;
   /** The terrain the strip of the tile writes (the code point of a code of the universe's palette; 0: the kernel's own for the strip). */
   tile: Uint32Array;
@@ -232,6 +236,58 @@ export function placeSeat(nets: NetsView, cx: number, cy: number, fields: readon
         if (strand?.tile) ground.tile[i] = strand.tile.codePointAt(0) ?? 0;
       }
     }
+  }
+
+  // The ways of the field (T744, `fieldway.ts`): every tile whose middle lies within half the section of a line is of its way, its strip
+  // by its distance from the line, its level and its work the profile's where the line passes nearest. Laid before the seats of the
+  // borders: at the corner a way leaves them by, the square of the node is the node's.
+  // (In the order of their names: what the place answers is the same from the graph and from the mark of its plan.)
+  const ways = [...(nets.waysNear?.(cx, cy) ?? [])].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  if (ways.length) {
+    const ground = layerOf('ground');
+    const raster = wayRaster(ways, cx * S, cy * S, S);
+    const cells = new Map<string, Cell[]>();
+    for (let i = 0; i < S * S; i++) {
+      const t = raster[i];
+      if (!t) continue;
+      const w = ways[t.piece];
+      let across = cells.get(w.id);
+      if (!across) cells.set(w.id, (across = cellsAcross(w.section)));
+      const out = Math.min(Math.max(0, Math.ceil(w.half) - 1), Math.floor(t.d));
+      const cell = across[Math.min(across.length - 1, Math.floor(w.half) + out)];
+      const o = Math.min(w.levels.length - 1, Math.max(0, Math.floor(t.s)));
+      ground.net[i] = indexOf(w.net);
+      ground.strip[i] = STRIPS.indexOf(cell.strip) + 1;
+      ground.level[i] = w.levels[o];
+      ground.work[i] = w.works[o];
+      ground.node[i] = WAY_NODE;
+      ground.tile[i] = cell.tile?.codePointAt(0) ?? 0;
+      // The pillars of a viaduct: on its outer tiles, every `PILLAR_EVERY` tiles along its way.
+      if (WORKS[w.works[o]] === 'viaduct' && out === Math.ceil(w.half) - 1 && Math.floor(w.at + t.s) % PILLAR_EVERY === 0) ground.pillar[i] = 1;
+    }
+    // Its fronts: where a way crosses a side of the place (a cut of its line: the same point for the two places of the side).
+    // (Two pieces meet at a cut, the one that ends there and the one that begins: the level of the front is the lower of theirs, whichever
+    // of the two the place has first.)
+    const seen = new Map<string, NetFront>();
+    for (const w of ways)
+      for (const [x, y, level] of [[w.x0, w.y0, w.levels[0]], [w.x1, w.y1, w.levels[w.levels.length - 1]]] as const) {
+        const lx = x - cx * S, ly = y - cy * S;
+        const on: Array<[NetSide, number]> = [];
+        if (ly > 0 && ly < S && (lx === 0 || lx === S)) on.push([lx === 0 ? 0 : 1, ly]);
+        if (lx > 0 && lx < S && (ly === 0 || ly === S)) on.push([ly === 0 ? 2 : 3, lx]);
+        for (const [side, at] of on) {
+          const first = Math.max(0, Math.min(S - 1, Math.round(at - w.half)));
+          const key = `${w.net}|${side}|${first}`;
+          const had = seen.get(key);
+          if (had) {
+            had.level = Math.min(had.level, level);
+            continue;
+          }
+          const front: NetFront = { net: w.net, side, at: first, width: Math.min(S - first, 2 * w.half), level, along: false };
+          seen.set(key, front);
+          fronts.push(front);
+        }
+      }
   }
 
   for (const level of NET_LEVELS) {

@@ -15,6 +15,7 @@
 
 import { NET_LEVELS, NET_LIMITS, STRIPS, WORKS, sectionWidth, sideBorder, type Border, type BorderSeat, type NetCurve, type NetNode, type NetSide, type NetsView, type NodeArm, type Strip, type StripKind } from './worldnet';
 import { PLACE_ROLES, type PlaceRole } from './district';
+import { WAY_LIMITS, WAY_Q, WAY_REACH, curveReach, geomOf, wayId, type WayCurve, type WayJoint, type WayPiece } from './fieldway';
 
 /** The tiles of an arm beside a node its text keeps: the widest half a section has, as far as the square of a node reaches. */
 export const SIGN_NEAR = NET_LIMITS.half;
@@ -49,6 +50,11 @@ export interface PlanNets {
    * with the places across them, its spots. None: no such net (a place of before them, a place no such net reaches).
    */
   banks?: string[];
+  /**
+   * The pieces of the ways of the field the place carves (T744, `WayPiece`), as texts (`wayText`), in the order of their names: those that
+   * come within `WAY_REACH` tiles of its square. None: no way passes near (a place of before them, a town).
+   */
+  fields?: string[];
 }
 
 /** A net along the rivers as a plan signs it: its id, its section (the strips of a bank are its first half), the sides (west, east, north, south) where it goes on into the place across, the spots of the bank it names. */
@@ -126,6 +132,86 @@ function readSection(text: string | undefined): Strip[] | undefined {
   }
   const width = sectionWidth(out);
   return out.length <= NET_LIMITS.strips && width >= 2 && width <= 2 * NET_LIMITS.half && width % 2 === 0 ? out : undefined;
+}
+
+// --- The ways of the field (T744, fieldway.ts) -------------------------------------------------------------------------------------
+
+const SPAN_RE = /^-?\d{1,6},-?\d{1,6},[01]$/;
+const bigInt = (t: string | undefined): number | undefined => (t !== undefined && /^-?\d{1,10}$/.test(t) ? Number(t) : undefined);
+
+/**
+ * A piece of a way as a text: `net;line;span;section;geometry;at;ends;levels;works`. The geometry is its two points (and, of an arc, its
+ * centre and the way it turns) in the fixed point of the ways (`WAY_Q` a tile): whoever reads it has the same line.
+ */
+export function wayText(p: WayPiece): string {
+  const n = (v: number) => Math.round(v * WAY_Q);
+  const geom = [n(p.x0), n(p.y0), n(p.x1), n(p.y1), ...(p.arc ? [n(p.arc.ox), n(p.arc.oy), p.arc.turn > 0 ? 1 : 0] : [])].join(',');
+  return [p.net, p.line, p.span, sectionText(p.section), geom, n(p.at), `${p.ends[0]}${p.ends[1]}`, runs(p.levels), runs(p.works)].join(';');
+}
+
+/**
+ * A piece of a way read from its text without trusting it (rule 7), for a place (`cx`, `cy`, `S` tiles a side): a straight or an arc within
+ * two places of it, no longer than a piece is, an arc of a radius a way may have and no more than a quarter of a circle, a level and a
+ * work for each of its tiles. Undefined where it does not read.
+ */
+export function readWayText(text: unknown, S: number, cx: number, cy: number): WayPiece | undefined {
+  if (typeof text !== 'string' || text.length > SIGN_LIMITS.text) return undefined;
+  const f = text.split(';');
+  if (f.length !== 9) return undefined;
+  const [net, line, span, sectionT, geomT, atT, endsT, levelsT, worksT] = f;
+  const section = readSection(sectionT);
+  const g = geomT.split(',').map(bigInt);
+  const at = bigInt(atT);
+  if (!ID_RE.test(net) || !LINE_RE.test(line) || !SPAN_RE.test(span) || !section || (g.length !== 4 && g.length !== 7) || g.some((v) => v === undefined) || at === undefined || at < 0 || !/^[012][012]$/.test(endsT)) return undefined;
+  const [x0, y0, x1, y1, ox, oy, turn] = (g as number[]).map((v, k) => (k < 6 ? v / WAY_Q : v));
+  const near = (x: number, y: number) => Math.abs(x - (cx + 0.5) * S) <= 3 * S && Math.abs(y - (cy + 0.5) * S) <= 3 * S;
+  if (!near(x0, y0) || !near(x1, y1)) return undefined;
+  const curve: WayCurve = { x0, y0, x1, y1, ...(g.length === 7 ? { arc: { ox, oy, turn: turn === 1 ? (1 as const) : (-1 as const) } } : {}) };
+  if (curve.arc) {
+    const r0 = Math.hypot(x0 - ox, y0 - oy), r1 = Math.hypot(x1 - ox, y1 - oy);
+    if ((turn !== 0 && turn !== 1) || !near(ox, oy) || Math.abs(r0 - r1) > 0.25 || r0 < WAY_LIMITS.radius[0] || r0 > WAY_LIMITS.radius[1]) return undefined;
+  }
+  const geom = geomOf(curve);
+  if (!(geom.len >= 1 / 64) || geom.len > WAY_LIMITS.len || (curve.arc && Math.abs(geom.da) > Math.PI / 2 + 0.01)) return undefined;
+  const count = Math.max(1, Math.ceil(geom.len - 1e-9));
+  const levels = readRuns(levelsT, count, SIGN_LIMITS.level[0], SIGN_LIMITS.level[1]), works = readRuns(worksT, count, 0, WORKS.length - 1);
+  if (!levels || !works) return undefined;
+  return { ...curve, id: wayId(curve), net, line, span, section, half: sectionWidth(section) / 2, at: at / WAY_Q, len: geom.len, levels, works, ends: [Number(endsT[0]) as WayJoint, Number(endsT[1]) as WayJoint] };
+}
+
+/** The pieces of a signature in the order of their names: the same list whoever signs it, from whatever it was put together. */
+const byName = (list: readonly string[], S: number, cx: number, cy: number): string[] => {
+  const named = list.map((t) => ({ t, id: readWayText(t, S, cx, cy)?.id })).filter((e): e is { t: string; id: string } => e.id !== undefined);
+  return [...new Map(named.map((e) => [e.id, e.t])).entries()].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map((e) => e[1]).slice(0, WAY_LIMITS.pieces);
+};
+
+/**
+ * The pieces of the ways of the field a place composed now signs (T744), with what the places written around it signed (`written`, as
+ * `adopt`): a piece of its own that comes near a place written, and that place did not sign, is left out (the way ends before the land
+ * that was seen without it); a piece a place written signed that comes near this one is taken, whatever the graph says now. What is
+ * written wins over what is computed: the tiles of a way meet on the side of two places because both carve the same pieces.
+ */
+export function adoptWays(fresh: readonly string[], written: (dx: number, dy: number) => Pick<PlanNets, 'fields'> | null | undefined, S: number, cx: number, cy: number): string[] {
+  let mine = fresh.map((t) => ({ t, p: readWayText(t, S, cx, cy) })).filter((e): e is { t: string; p: WayPiece } => !!e.p);
+  const taken: string[] = [];
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue;
+      const w = written(dx, dy);
+      if (w === undefined) continue;
+      const theirs = new Map<string, string>();
+      for (const t of w?.fields ?? []) {
+        // Read as that place reads it; a piece of it near this one is read here again when the signature is.
+        const p = readWayText(t, S, cx + dx, cy + dy);
+        if (p) theirs.set(p.id, t);
+      }
+      mine = mine.filter((e) => theirs.has(e.p.id) || curveReach(e.p, (cx + dx) * S, (cy + dy) * S, S) >= WAY_REACH);
+      for (const [, t] of theirs) {
+        const p = readWayText(t, S, cx, cy);
+        if (p && curveReach(p, cx * S, cy * S, S) < WAY_REACH) taken.push(t);
+      }
+    }
+  return byName([...mine.map((e) => e.t), ...taken], S, cx, cy);
 }
 
 /** A seat as a text: `count` of its tiles from `from`, going `step` (the whole border, or the tiles beside a node from the node outward). */
@@ -244,25 +330,29 @@ export function readPins(v: unknown, size: number): Record<string, number> | und
 export const placeCorners = (cx: number, cy: number): Array<[number, number]> => [[cx, cy], [cx + 1, cy], [cx, cy + 1], [cx + 1, cy + 1]];
 
 /** The texts of a place as its nets are now (`nets`: the graph of the world): its four sides and its four corners. */
-export function signOf(nets: NetsView, cx: number, cy: number): Pick<PlanNets, 'sides' | 'corners'> {
+export function signOf(nets: NetsView, cx: number, cy: number): Pick<PlanNets, 'sides' | 'corners' | 'fields'> {
+  const fields = byName((nets.waysNear?.(cx, cy) ?? []).map(wayText), nets.S, cx, cy);
   return {
     sides: ([0, 1, 2, 3] as const).map((side) => borderText(nets.seatsOn(sideBorder(cx, cy, side)))) as PlanNets['sides'],
     corners: placeCorners(cx, cy).map(([x, y]) => nodeText(nets.node(x, y), nets.S)) as PlanNets['corners'],
+    ...(fields.length ? { fields } : {}),
   };
 }
 
-/** Whether a signature holds nothing: no seat on a side, no node at a corner. */
-export const emptySign = (n: Pick<PlanNets, 'sides' | 'corners'>): boolean => n.sides.every((s) => !s) && n.corners.every((c) => !c);
+/** Whether a signature holds nothing: no seat on a side, no node at a corner, no way of the field near. */
+export const emptySign = (n: Pick<PlanNets, 'sides' | 'corners' | 'fields'>): boolean => n.sides.every((s) => !s) && n.corners.every((c) => !c) && !n.fields?.length;
 
 /** The mark of the nets of a plan read without trusting it (rule 7): four texts and four texts within the ceilings, a role of the axis; else none. */
 export function readPlanNets(raw: unknown): PlanNets | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
-  const r = raw as { v?: unknown; sides?: unknown; corners?: unknown; role?: unknown; banks?: unknown };
+  const r = raw as { v?: unknown; sides?: unknown; corners?: unknown; role?: unknown; banks?: unknown; fields?: unknown };
   const four = (v: unknown): v is [string, string, string, string] => Array.isArray(v) && v.length === 4 && v.every((t) => typeof t === 'string' && t.length <= SIGN_LIMITS.text);
   if (!isInt(r.v) || r.v < 1 || !four(r.sides) || !four(r.corners)) return undefined;
   const role = (PLACE_ROLES as readonly unknown[]).includes(r.role) ? (r.role as PlaceRole) : undefined;
   const banks = Array.isArray(r.banks) ? r.banks.slice(0, NET_LIMITS.types).filter((t): t is string => readBankText(t) !== undefined) : [];
-  return { v: r.v, sides: [...r.sides], corners: [...r.corners], ...(role && role !== 'block' ? { role } : {}), ...(banks.length ? { banks } : {}) };
+  // The pieces of the ways of the field (T744): texts within the ceilings; each is read, without trusting it, by the place that carves it.
+  const fields = Array.isArray(r.fields) ? r.fields.slice(0, WAY_LIMITS.pieces).filter((t): t is string => typeof t === 'string' && t.length <= SIGN_LIMITS.text) : [];
+  return { v: r.v, sides: [...r.sides], corners: [...r.corners], ...(role && role !== 'block' ? { role } : {}), ...(banks.length ? { banks } : {}), ...(fields.length ? { fields } : {}) };
 }
 
 /**
@@ -274,17 +364,30 @@ export class SignedNets implements NetsView {
   readonly flat?: boolean;
   private sides: BorderSeat[][];
   private nodes: Array<NetNode | undefined>;
+  private ways: WayPiece[];
   private cx: number;
   private cy: number;
 
   /** `sign.v`, the mark of the plan it was signed with (none: as one signed now). */
-  constructor(S: number, cx: number, cy: number, sign: Pick<PlanNets, 'sides' | 'corners'> & { v?: number }) {
+  constructor(S: number, cx: number, cy: number, sign: Pick<PlanNets, 'sides' | 'corners' | 'fields'> & { v?: number }) {
     this.S = S;
     if (sign.v !== undefined && sign.v < PLATFORM_MARK) this.flat = true;
     this.cx = cx;
     this.cy = cy;
     this.sides = ([0, 1, 2, 3] as const).map((side) => readBorderText(sign.sides[side], sideBorder(cx, cy, side), S));
     this.nodes = placeCorners(cx, cy).map(([x, y], q) => readNodeText(sign.corners[q], x, y, S));
+    // Each piece once, whatever the text says twice.
+    const ways = new Map<string, WayPiece>();
+    for (const t of (sign.fields ?? []).slice(0, WAY_LIMITS.pieces)) {
+      const w = readWayText(t, S, cx, cy);
+      if (w && !ways.has(w.id)) ways.set(w.id, w);
+    }
+    this.ways = [...ways.values()];
+  }
+
+  /** The pieces of the ways of the field the place signed (T744): its own, and nothing of any other place. */
+  waysNear(cx: number, cy: number): WayPiece[] {
+    return cx === this.cx && cy === this.cy ? this.ways : [];
   }
 
   seatsOn(b: Border): BorderSeat[] {
@@ -307,7 +410,7 @@ export class SignedNets implements NetsView {
  * nothing on its sides; undefined: not written). A side is the one of the place across it; a corner the one of the first place written
  * around it (those that share a side with the place first): they agree, each having taken it from the one before.
  */
-export function adopt(fresh: Pick<PlanNets, 'sides' | 'corners'>, written: (dx: number, dy: number) => Pick<PlanNets, 'sides' | 'corners'> | null | undefined): Pick<PlanNets, 'sides' | 'corners'> {
+export function adopt<T extends Pick<PlanNets, 'sides' | 'corners'>>(fresh: T, written: (dx: number, dy: number) => Pick<PlanNets, 'sides' | 'corners'> | null | undefined): Pick<PlanNets, 'sides' | 'corners'> {
   const sides = [...fresh.sides] as PlanNets['sides'], corners = [...fresh.corners] as PlanNets['corners'];
   // West, east, north, south: the place across each side, and the side of it that is the same border.
   const across: ReadonlyArray<readonly [number, number, number]> = [[-1, 0, 1], [1, 0, 0], [0, -1, 3], [0, 1, 2]];

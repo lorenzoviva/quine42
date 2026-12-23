@@ -19,6 +19,7 @@
 // states of the switches as a save keeps them (`readSwitches`). Who moves a vehicle on it is the kernel (`Kernel.driveRail`).
 
 import { NET_LEVELS, STRIP_TRAITS, sideBorder, stripsAcross, workLaid, type BorderSeat, type NetLevel, type NetNode, type NetSide, type NetsView, type Strip } from './worldnet';
+import { WAY_LIMITS, WAY_Q, geomOf, wayId, type WayCurve, type WayJoint } from './fieldway';
 
 /** The level of a tile of track that has none of its own: a seat laid on the land already seen lies on the ground as it is (`laid`). */
 export const NO_LEVEL = -32768;
@@ -47,12 +48,19 @@ export interface TrackPiece {
   fromSide: 0 | 1;
   to: string;
   toSide: 0 | 1;
+  /**
+   * A piece of a way of the field (T744, `fieldway.ts`): a straight along any of the eight headings, or an arc of less than a quarter of a
+   * circle, its points in the fixed point of the ways; its levels one a tile along it.
+   */
+  free?: true;
 }
 
-/** The tracks of a place: the pieces along its four sides and at its four corners. */
+/** The tracks of a place: the pieces along its four sides and at its four corners, and those of the ways of the field that pass near it. */
 export interface PlaceTrack {
   size: number;
   pieces: TrackPiece[];
+  /** The spans whose ways of the field lay rails near the place (T744): the net and its span (`i,j,d`), for who looks for the runs of their lines. */
+  spans?: Array<{ net: string; span: string }>;
 }
 
 /** Where something is on the track: the piece, how far along it, whether its bow points the way the piece runs. */
@@ -123,6 +131,35 @@ export function arcPiece(layer: NetLevel, hx: number, hy: number, vx: number, vy
   // The way it leaves its first point (along x) and the way it reaches its last (along y): each vertex has it on the side it lies on.
   const leaveX = -turn * Math.sin(a0), reachY = turn * Math.cos(a1);
   return { id: `a${L}:${hx},${hy}:${vx},${vy}`, layer, x0: hx, y0: hy, x1: vx, y1: vy, arc: { ox, oy, r, a0, da }, len: (r * Math.PI) / 2, levels: [level], from: vertexKey(L, hx, hy, 0), fromSide: leaveX > 0 ? 1 : 0, to: vertexKey(L, vx, vy, 1), toSide: reachY > 0 ? 0 : 1 };
+}
+
+/** The side of a vertex of the field a piece lies on: by the way it leaves the vertex (never across the line the two sides are told by, for the eight headings). */
+const freeSide = (ax: number, ay: number): 0 | 1 => (ax + ay * 0.31831 > 0 ? 1 : 0);
+
+/**
+ * A piece of track along a piece of a way of the field (T744): a straight between any two points, or an arc, its two ends each a point of
+ * the way (a vertex of the field, named by the point) or the corner where the way leaves or joins a track along a border (the vertex of
+ * that track: the piece goes on from it). `levels`: one a tile along it. Undefined where the curve is no line.
+ */
+export function wayTrack(layer: NetLevel, c: WayCurve, levels: readonly number[], ends: readonly [WayJoint, WayJoint]): TrackPiece | undefined {
+  const L = NET_LEVELS.indexOf(layer);
+  const g = geomOf(c);
+  if (L < 0 || ![c.x0, c.y0, c.x1, c.y1].every(Number.isFinite) || !(g.len >= 1 / 64) || !levels.length || !levels.every(isInt)) return undefined;
+  const n = (v: number) => Math.round(v * WAY_Q);
+  const turn = Math.sign(g.da);
+  // The way the piece runs at its first point and at its last.
+  const t0: readonly [number, number] = c.arc ? [-turn * Math.sin(g.a0), turn * Math.cos(g.a0)] : [(c.x1 - c.x0) / g.len, (c.y1 - c.y0) / g.len];
+  const t1: readonly [number, number] = c.arc ? [-turn * Math.sin(g.a0 + g.da), turn * Math.cos(g.a0 + g.da)] : t0;
+  const vertex = (joint: WayJoint, x: number, y: number, ax: number, ay: number): { key: string; side: 0 | 1 } | undefined => {
+    if (!joint) return { key: `w${L}:${n(x)},${n(y)}`, side: freeSide(ax, ay) };
+    // Where it joins a track along a border: that track's own vertex, and the side of it the way leaves by.
+    if (!isInt(x) || !isInt(y)) return undefined;
+    const along = joint === 1 ? ax : ay;
+    return { key: vertexKey(L, x, y, joint === 1 ? 0 : 1), side: along > 0 ? 1 : 0 };
+  };
+  const from = vertex(ends[0], c.x0, c.y0, t0[0], t0[1]), to = vertex(ends[1], c.x1, c.y1, -t1[0], -t1[1]);
+  if (!from || !to) return undefined;
+  return { id: `f${L}:${wayId(c).slice(1)}`, layer, x0: c.x0, y0: c.y0, x1: c.x1, y1: c.y1, ...(c.arc ? { arc: { ox: c.arc.ox, oy: c.arc.oy, r: g.r, a0: g.a0, da: g.da } } : {}), len: g.len, levels: [...levels], from: from.key, fromSide: from.side, to: to.key, toSide: to.side, free: true };
 }
 
 /** A point of a piece, `s` tiles from its first: where it is, the way the piece runs there (a unit), the level of the track. */
@@ -208,6 +245,14 @@ export function placeTrack(nets: NetsView, cx: number, cy: number): PlaceTrack |
   const nodes = corners.map(([x, y]) => nets.node(x, y));
   /** The corners at the first and at the last tile of each side (west, east, north, south), and the side of each node the border is. */
   const ends: ReadonlyArray<readonly [number, number, NetSide, NetSide]> = [[0, 2, 3, 2], [1, 3, 3, 2], [0, 1, 1, 0], [2, 3, 1, 0]];
+  // The ways of the field near the place whose section carries a rail at its middle (T744), and the corners where one leaves or joins a
+  // track along a border: the side of the corner the way lies on.
+  const ways = (nets.waysNear?.(cx, cy) ?? []).filter((w) => centredTrack(w.section));
+  const joined = new Set<string>();
+  for (const w of ways) {
+    if (w.ends[0]) joined.add(`${w.x0},${w.y0}:${w.ends[0] === 1 ? (w.x1 > w.x0 ? 1 : 0) : w.y1 > w.y0 ? 3 : 2}`);
+    if (w.ends[1]) joined.add(`${w.x1},${w.y1}:${w.ends[1] === 1 ? (w.x0 > w.x1 ? 1 : 0) : w.y0 > w.y1 ? 3 : 2}`);
+  }
   for (const layer of NET_LEVELS) {
     const rails = nodes.map((n) => nodeRails(n, layer));
     rails.forEach((r, q) => {
@@ -218,7 +263,8 @@ export function placeTrack(nets: NetsView, cx: number, cy: number): PlaceTrack |
         // Where its arcs leave it, from the farthest to the nearest, then the corner where the track goes on beyond it.
         const stops = [...new Set(r.curves.filter((c) => c.h === side || c.v === side).map((c) => c.r))].sort((a, b) => b - a);
         if (!stops.length) continue;
-        if (r.arms.has((side ^ 1) as NetSide)) stops.push(0);
+        // (A way of the field that leaves the corner the other way is where the track goes on, too.)
+        if (r.arms.has((side ^ 1) as NetSide) || (layer === 'ground' && joined.has(`${px},${py}:${side ^ 1}`))) stops.push(0);
         for (let k = 0; k + 1 < stops.length; k++) {
           const far = stops[k], near = stops[k + 1];
           const levels: number[] = [];
@@ -248,7 +294,13 @@ export function placeTrack(nets: NetsView, cx: number, cy: number): PlaceTrack |
       add(straightPiece(layer, ax * S + along[0] * d0, ay * S + along[1] * d0, bx * S - along[0] * d1, by * S - along[1] * d1, levels));
     }
   }
-  return pieces.size ? { size: S, pieces: [...pieces.values()] } : undefined;
+  // The ways of the field near the place (T744) whose section carries a rail at its middle: their track is their line.
+  const spans = new Map<string, { net: string; span: string }>();
+  for (const w of ways) {
+    add(wayTrack('ground', w, w.levels.map((lv, k) => (workLaid(w.works[k]) ? NO_LEVEL : lv)), w.ends));
+    spans.set(`${w.net}|${w.span}`, { net: w.net, span: w.span });
+  }
+  return pieces.size ? { size: S, pieces: [...pieces.values()], ...(spans.size ? { spans: [...spans.values()] } : {}) } : undefined;
 }
 
 // --- The wire: what a thin client gets of the tracks of a place ---------------------------------------------------------------------
@@ -293,7 +345,11 @@ function readLevels(text: unknown, count: number): number[] | undefined {
 export function trackView(track: PlaceTrack | undefined, cx: number, cy: number, states?: ReadonlyMap<string, number>): TrackView | undefined {
   if (!track?.pieces.length) return undefined;
   const X = cx * track.size, Y = cy * track.size;
+  const q = (v: number) => Math.round(v * WAY_Q);
+  const joint = (key: string): number => (key.startsWith('w') ? 0 : (readVertex(key)?.axis ?? 0) + 1);
   const p = track.pieces.map((t) => {
+    // A piece of a way of the field (T744): `w`, its points in the fixed point of the ways, what its two ends are, and of an arc its centre and its turn.
+    if (t.free) return ['w', NET_LEVELS.indexOf(t.layer), q(t.x0 - X), q(t.y0 - Y), q(t.x1 - X), q(t.y1 - Y), runs(t.levels), joint(t.from) + 3 * joint(t.to), ...(t.arc ? [q(t.arc.ox - X), q(t.arc.oy - Y), t.arc.da > 0 ? 1 : 0] : [])];
     const head: Array<number | string> = [NET_LEVELS.indexOf(t.layer), t.x0 - X, t.y0 - Y, t.x1 - X, t.y1 - Y, runs(t.levels)];
     return t.arc ? [...head, t.arc.ox - X, t.arc.oy - Y] : head;
   });
@@ -326,6 +382,12 @@ export function readTrack(raw: unknown, S: number, cx: number, cy: number): { tr
   const near = (n: unknown): n is number => isInt(n) && n >= -S && n <= 2 * S;
   const pieces = new Map<string, TrackPiece>();
   for (const e of v.p.slice(0, TRACK_LIMITS.pieces * 2)) {
+    if (Array.isArray(e) && e[0] === 'w') {
+      const piece = readWayPiece(e, S, X, Y);
+      if (piece && !pieces.has(piece.id)) pieces.set(piece.id, piece);
+      if (pieces.size >= TRACK_LIMITS.pieces) break;
+      continue;
+    }
     if (!Array.isArray(e) || (e.length !== 6 && e.length !== 8)) continue;
     const [L, x0, y0, x1, y1, text, ox, oy] = e as unknown[];
     const layer = isInt(L) ? NET_LEVELS[L] : undefined;
@@ -354,6 +416,29 @@ export function readTrack(raw: unknown, S: number, cx: number, cy: number): { tr
     if (vertices.has(key)) states.push([key, state]);
   }
   return { track: { size: S, pieces: [...pieces.values()] }, states };
+}
+
+/**
+ * A piece of a way of the field as the wire says it (`trackView`), read without trusting it (rule 7): points within reach of the place, a
+ * straight no longer than a piece is or an arc of a radius a way may have and no more than a quarter of a circle, levels within range.
+ */
+function readWayPiece(e: readonly unknown[], S: number, X: number, Y: number): TrackPiece | undefined {
+  if (e.length !== 8 && e.length !== 11) return undefined;
+  const [, L, x0, y0, x1, y1, text, ends, ox, oy, turn] = e;
+  const layer = isInt(L) ? NET_LEVELS[L] : undefined;
+  const near = (n: unknown, far = 1): n is number => isInt(n) && n >= -far * S * WAY_Q && n <= (far + 1) * S * WAY_Q;
+  if (!layer || !near(x0) || !near(y0) || !near(x1) || !near(y1) || !isInt(ends) || ends < 0 || ends > 8) return undefined;
+  const c: WayCurve = { x0: X + x0 / WAY_Q, y0: Y + y0 / WAY_Q, x1: X + x1 / WAY_Q, y1: Y + y1 / WAY_Q };
+  if (e.length === 11) {
+    if (!near(ox, 3) || !near(oy, 3) || (turn !== 0 && turn !== 1)) return undefined;
+    c.arc = { ox: X + ox / WAY_Q, oy: Y + oy / WAY_Q, turn: turn === 1 ? 1 : -1 };
+    const r0 = Math.hypot(c.x0 - c.arc.ox, c.y0 - c.arc.oy), r1 = Math.hypot(c.x1 - c.arc.ox, c.y1 - c.arc.oy);
+    if (Math.abs(r0 - r1) > 0.25 || r0 < WAY_LIMITS.radius[0] || r0 > WAY_LIMITS.radius[1]) return undefined;
+  }
+  const g = geomOf(c);
+  if (!(g.len >= 1 / 64) || g.len > WAY_LIMITS.len || (c.arc && Math.abs(g.da) > Math.PI / 2 + 0.01)) return undefined;
+  const lv = readLevels(text, Math.max(1, Math.ceil(g.len - 1e-9)));
+  return lv ? wayTrack(layer, c, lv, [(ends % 3) as WayJoint, Math.floor(ends / 3) as WayJoint]) : undefined;
 }
 
 /**

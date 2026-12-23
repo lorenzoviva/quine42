@@ -23,16 +23,20 @@ campate, i sostegni sul ciglio, i posti ai loro piedi, il viaggio dentro una ret
 [ADR-0410](../adr/0410-il-binario-a-curve-ampie-e-il-mezzo-su-rotaia.md) (C15, T737) per **i binari**: il percorso a una dimensione, le curve
 dei nodi a tre e quattro bracci, gli scambi, il veicolo su rotaia;
 [ADR-0411](../adr/0411-il-treno-di-piu-carrozze-e-il-servizio-a-orario.md) (C16, T738) per **i treni e le corse**: la coda lungo il binario, il
-servizio di una linea come funzione dell'ora.
-Un universo di prima non ha tipi di rete finché non li riceve (`--rigenera reti`, il master): finché non ne ha, niente cambia. I
-tracciati fuori griglia (C22) vengono dopo, su queste primitive.
+servizio di una linea come funzione dell'ora;
+[ADR-0412](../adr/0412-le-stazioni-e-le-banchine-sui-binari.md) (C17, T739) per **le stazioni**;
+[ADR-0413](../adr/0413-le-vie-del-campo-i-tracciati-fuori-griglia.md) (C22, T744) per **le vie del campo**: fuori città le maestre e le
+ferrovie lasciano i confini su rettilinei e archi ampi.
+Un universo di prima non ha tipi di rete finché non li riceve (`--rigenera reti`, il master): finché non ne ha, niente cambia.
 
 Il principio: **le reti stanno sui confini fra i luoghi, i lotti dentro i luoghi.** Un confine è l'unica cosa su cui due luoghi vicini sono
-d'accordo per costruzione, in qualunque ordine si carichino.
+d'accordo per costruzione, in qualunque ordine si carichino. Fuori città una maestra o una ferrovia può lasciarli: allora ciò su cui i
+luoghi sono d'accordo è il **pezzo** della sua linea ([Le vie del campo](#le-vie-del-campo)).
 
 | File | Che cosa |
 |---|---|
 | `src/kernel/worldnet.ts` | i tipi di rete letti senza fidarsi (`netErrors`, `readNet`, `netTypes`, `NET_LIMITS`), le sezioni (`SECTIONS`), la sorgente del suolo (`NetSource`), il grafo (`WorldNets`): nodi, tratte, linee, la sede di un confine, il profilo, le opere, i rifiuti |
+| `src/kernel/fieldway.ts` | le vie del campo (T744), puro: la linea a rettilinei e archi (`WayCurve`, `geomOf`, `curvePoint`, `curveProject`), la ricerca sul reticolo (`traceWay`, `WayField`, `shutWideWater`), il taglio sui lati dei luoghi (`cutWay`, `WayPiece`, `wayId`), l'incisione (`wayRaster`), i tetti (`WAY_LIMITS`, `WAY_REACH`) |
 | `src/kernel/districtsheet.ts` | il foglio del distretto, a maglia doppia: dove un programma della libreria segna i confini che prende |
 | `src/kernel/netseat.ts` | la sede su un luogo (`placeSeat`): fronti, caselle per livello, quadrati dei nodi, archi delle curve; la sede sulla griglia del luogo (`seatGround`), i fronti dei lotti (`lotFronts`); la riva (`bankPart`, `riverRuns`, `bankAcross`) e i suoi posti (`bankSpots`); l'idrografia letta come rete del campo (`waterPart`, `waterCrossings`) |
 | `src/kernel/netsign.ts` | la firma delle reti in un piano (`PlanNets`): i testi dei lati e dei nodi, un luogo riletto dalla sua firma (`SignedNets`), ciò che si prende dai luoghi scritti accanto (`adopt`), le reti lungo i fiumi (`banks`, `bankText`, `readBankText`) |
@@ -67,6 +71,8 @@ d'accordo per costruzione, in qualunque ordine si carichino.
 | `lab/scripts/reti-aeree.ts`, [`lab/banco/reti-aeree/`](../../lab/banco/reti-aeree/README.md) | le reti aeree misurate su una copia di `sidera` coi tubi pneumatici (il modulo in `tubi/`, `prepara.mjs`), i viaggi, le schermate |
 | `tests/reti-opere.test.ts` | le opere: il ponte alto in una gola, la quarta via, il filo; sul Far West ogni galleria e ogni viadotto percorsi, i parapetti e le pareti, sotto gli impalcati, sopra gli scavi, il nuoto sotto il ponte alto, due ordini, i numeri del § 6.3 |
 | `lab/scripts/reti-grafo.ts`, [`lab/reti/`](../../lab/reti/README.md) | le carte del grafo e le misure sugli otto semi dei due rilievi |
+| `tests/fuori-griglia*.test.ts`, `tests/fuori-griglia-criteri.ts`, `tests/fuori-griglia-mondo.ts`, `tests/fuori-griglia-corsa-criteri.ts`, `tests/sicurezza/fuori-griglia.test.ts` | le vie del campo: i criteri sul grafo dei rilievi di prova e del gioco (otto semi: colline, Far West, costa), sul mondo che il kernel posa, la forma, il tram e il viandante a piedi, la corsa di linea da soli e in molti; V-063 |
+| `lab/scripts/reti-campo.ts`, [`lab/banco/fuori-griglia/`](../../lab/banco/fuori-griglia/README.md) | le vie misurate e disegnate sui rilievi; l'universo della prova a due schede (`prepara.mjs`), le vie e le corse di un universo sul disco (`vie.ts`, `corsa.ts`), le schermate |
 | `lab/scripts/reti-opere.ts`, [`lab/banco/opere/`](../../lab/banco/opere/README.md) | i numeri del § 6.3 sul grafo del gioco, l'universo della prova nel browser e le sue schermate |
 | [`lab/banco/canali/`](../../lab/banco/canali/README.md) | l'universo della prova dei canali nel browser (la barca sotto i due ponti, la banchina) e le sue schermate |
 
@@ -79,10 +85,10 @@ Un modulo dati dell'universo che si chiama `net.<nome>`, col campo `net` nel man
 
 | Campo | Che cosa dice | Entro |
 |---|---|---|
-| `support` | l'appoggio: `border` (i confini, il predefinito) o `field` (il campo: un corso tracciato casella per casella) | `NET_SUPPORTS` |
+| `support` | l'appoggio: `border` (i confini, il predefinito) o `field` (il campo: una riva lungo i fiumi, o un tipo **fuori griglia** che fuori città lascia i confini) | `NET_SUPPORTS` |
 | `level` | dove sta: `above`, `ground` (predefinito), `under`, `deep`; una sede sola per confine a ogni livello | `NET_LEVELS` |
 | `rank` | chi prende un confine per primo: 0 prima di 9 | 0-9 |
-| `route` | il tracciato: `wards`, `line`, `grid`, o `{ program: "routes/<nome>.xml", letter }`; per una rete del campo `bank` (lungo i fiumi) o nessuno | `NET_ROUTES`, `FIELD_ROUTES` |
+| `route` | il tracciato: `wards`, `line`, `grid`, o `{ program: "routes/<nome>.xml", letter }`; per una rete del campo `bank` (lungo i fiumi), `wards` o `line` (fuori griglia: a terra, sezione uguale dai due lati, niente acqua né condotte), o nessuno | `NET_ROUTES`, `FIELD_ROUTES`, `OFF_GRID_ROUTES` |
 | `along` | una rete lungo i fiumi: negli abitati (`settled`, il predefinito: il lungofiume) o lungo ogni fiume (`all`: l'alzaia) | `NET_ALONG` |
 | `section` (`narrow`, `station`) | la sezione: un nome di `SECTIONS` o le fasce `{ strip, width, tile }`; larga un numero pari di caselle, al più 12; `narrow` è la sezione stretta sulla terra già vista (chi non la dice ha le sue fasce dimezzate, `narrowOf`) | `STRIPS`, `NET_LIMITS.half` |
 | `tiles` | il terreno che ogni fascia scrive (codici della tavolozza), dove una fascia non dice il suo | — |
@@ -218,8 +224,8 @@ rispondono le sedi di un confine e il nodo di un angolo (`NetsView`).
 ## L'appoggio: i confini e il campo
 
 Il tipo dice su che cosa corre (`support`). Coi **confini** è il grafo di questo file. Col **campo** il tracciato lo dà chi conosce il
-terreno casella per casella: oggi l'idrografia coi suoi fiumi ([`idrografia.md`](idrografia.md)), poi le strade maestre e le ferrovie
-fuori città (C22). Il contratto è lo stesso per i due, ed è quello che l'idrografia ha già:
+terreno casella per casella: l'idrografia coi suoi fiumi ([`idrografia.md`](idrografia.md)) e, fuori città, le strade maestre e le
+ferrovie fuori griglia ([Le vie del campo](#le-vie-del-campo)). Il contratto dell'idrografia è questo:
 
 - i **fronti** (`NetFront`, la forma di `WaterFront`): dove una sede incontra un lato di un luogo (`side`, `at`, `width`, `level`), uguali
   per i due luoghi del lato. Una sede sul confine sta **lungo** il lato (`along`, per tutta la sua lunghezza, `depth` caselle nel luogo);
@@ -231,9 +237,10 @@ fuori città (C22). Il contratto è lo stesso per i due, ed è quello che l'idro
 `waterPart(foglio, cx, cy)` legge così l'idrografia di un foglio (i fronti d'acqua e i tratti, senza i letti asciutti), e
 `waterCrossings(foglio, confine)` dà a `WorldNets` (`crossings`) i fronti che attraversano un confine: **una sede sul confine li passa su
 un ponte, lì e solo lì** (anche se la sorgente del suolo non li vede). Nel gioco `Kernel.netSource()` legge la bozza di ogni luogo con le
-sue acque già posate, quindi i fiumi dell'idrografia sono acqua come le altre: il foglio va fatto prima (`ensureHydroSheet`). Un tipo
-`field` passa il validatore e la prova (solo la forma) e non ha sedi nel grafo: la riva (`route: 'bank'`) la posa il luogo dal corso
-dei suoi fiumi ([I fiumi e le reti](#i-fiumi-e-le-reti)); le strade fuori griglia arrivano con C22.
+sue acque già posate, quindi i fiumi dell'idrografia sono acqua come le altre: il foglio va fatto prima (`ensureHydroSheet`). Una riva
+(`route: 'bank'`) passa il validatore e la prova (solo la forma) e non ha sedi nel grafo: la posa il luogo dal corso dei suoi fiumi
+([I fiumi e le reti](#i-fiumi-e-le-reti)). Un tipo fuori griglia (`route` `wards` o `line`) è nel grafo come gli altri, e la sua prova è
+sul suolo.
 
 ## La sorgente del suolo, il costo
 
@@ -608,6 +615,93 @@ linea su rotaia passa per il nodo di una contrada c'è una **fermata**; **nessun
 - **Che cosa non c'è ancora**: i treni in deposito, i binari doppi, l'arredo delle stazioni sotto il suolo, la pensilina di un tram in strada, chi
   aspetta.
 
+## Le vie del campo
+
+La riga C22 della catena e la decisione `D/fuori-griglia` dell'autore ([ADR-0413](../adr/0413-le-vie-del-campo-i-tracciati-fuori-griglia.md),
+`fieldway.ts`, `worldnet.ts`): in città la griglia dei confini resta la regola; **fuori città** una strada maestra o una ferrovia lascia i
+confini e corre sul campo, su rettilinei in otto direzioni e curve ampie che seguono il terreno. Lo fa un tipo **fuori griglia**:
+`support: "field"` con `route` `wards` o `line` (`NetType.offGrid`; `onBorders(t)` è falso solo per una riva). Sta a terra, ha la sezione
+uguale dai due lati, non porta acqua né condotte. Il Concilio lo dice con `offGrid: true` (`NetAnswer`, `assembleNet`); nel seme lo sono
+la ferrovia di `neapolis` e dello steampunk e la maestra delle tre ambientazioni.
+
+**Una tratta è confini, una via, confini** (`offChosen`, `offJoin`; `NetSpan.field`: `gap`, l'indice dell'angolo da cui parte la via fra i
+suoi `corners`, `len`, `places`, `points`, `levels`):
+
+- lascia il nodo lungo un confine e resta sui confini finché il confine davanti **non è aperto**: è di un distretto, o di un luogo che il
+  mondo tiene com'è (`placeOpen`, `borderOpen`; `NetSource.open`, che nel gioco è la terra vista prima delle reti). Dal primo angolo con
+  terra aperta davanti parte la via (`launches`); arriva all'angolo dove cominciano i confini del suo ultimo nodo;
+- **una ferrovia tiene almeno un confine accanto a ogni nodo**: le banchine, le fermate e le stazioni stanno sulla griglia
+  ([Le stazioni](#le-stazioni)); **una strada**, che gira nel nodo e non ha fermate, comincia la via al nodo stesso (`fromNode`,
+  `atNode`: un tracciato di un angolo solo) e può uscire di lato di un confine dove il suo braccio è di un'altra rete;
+- dove fra i due nodi non c'è terra aperta, o nessuna via si costruisce, la tratta è sui confini come prima; i contatori di
+  `WorldNets.ways` (`room`, `launch`, `borders`, `line`, `profile`, `made`) dicono perché le tratte di un mondo restano sulla griglia.
+
+**La via** è una linea del mondo, non un insieme di caselle (`WayCurve`): rettilinei e archi di cerchio, ognuno tangente al successivo.
+`traceWay` la cerca con un A* su un reticolo a celle di 3 caselle (`WAY_CELL`; un luogo ne è 6 × 6), fra le otto direzioni mai all'indietro:
+
+| Mossa | Che cosa | Costo |
+|---|---|---|
+| rettilineo | una cella avanti, lungo un asse o in diagonale | la lunghezza |
+| arco ampio | un ottavo di cerchio di raggio 12 (`WAY_RADIUS`) | la lunghezza |
+| arco stretto | un ottavo di cerchio di raggio 6 (`WAY_TIGHT`), solo dove il raggio del tipo lo ammette | la lunghezza e 3 |
+
+Oltre alla lunghezza costa ciò che il suolo sale oltre la pendenza del tipo (3 a livello), l'acqua che attraversa (4 a casella: un ponte)
+e passare vicino a un luogo che non è aperto. **Non passa** per un luogo non aperto (con mezza sezione e una casella di margine), per le
+sedi e le vie delle reti prima di lei, per un'acqua più larga del ponte che il tipo costruisce (`shutWideWater`), fuori dalla sua fascia. Ai
+due capi corre dritta per almeno 6 caselle lungo il confine che lascia e che raggiunge (`WAY_LEAD`): **il raccordo con la griglia è un rettilineo**.
+Una ricerca apre al più `WAY_LIMITS.opened` celle; dove non trova niente la tratta resta sui confini o manca, e dice perché.
+
+**Due vie non si incontrano mai fuori da un nodo**, in qualunque ordine le si chieda:
+
+1. una tratta verso est sta fra le file delle sue contrade, una verso sud fra le sue colonne (la fascia: le file spostate di mezzo luogo,
+   strette di mezza sezione e due caselle): due che corrono nello stesso verso non dividono una casella;
+2. i tipi nel loro ordine: chi viene dopo vede le sedi e le vie di chi c'è già e ne sta fuori (`waysBy`), e trova **preso** un confine su
+   cui giace una via (`takenBy`, `waysOver`);
+3. fra le tratte di uno stesso tipo **quelle verso est vengono prima**: una tratta verso sud vede ciò che le quattro tratte est ai suoi
+   due nodi prendono **da sole** (`kinOf`: la loro via coi suoi confini, o il loro tracciato sui confini) e lo evita. Le tratte est non
+   aspettano nessuno, quelle sud non aspettano la forma finale di nessuno (come `chosenOf` e `finalOf` sui confini).
+
+**Il profilo** (`wayProfile`): i due angoli della via sono punti fermi suoi, in piano per il loro quadrato, alla quota del suolo portata
+entro ciò che la pendenza lascia dal punto fermo accanto lungo i confini e dall'altro capo lungo la via; dove un'altra rete passa
+all'angolo, alla sua quota. Fra loro il profilo più dolce entro la pendenza (`profileOf`, come un tronco) sul suolo letto sotto la linea
+per tutta la sezione: un'acqua sotto il mezzo è un ponte (alto, dove passa una barca e la pendenza lascia salire), una accanto è una riva;
+terrapieni, trincee, viadotti e gallerie come sui confini, entro ciò che il tipo costruisce. I tratti di confine prima e dopo la via sono
+tronchi come tutti gli altri (`stretch`).
+
+**Il pezzo** (`cutWay`, `WayPiece`): la linea si taglia dove attraversa i lati dei luoghi, e un pezzo sta in un luogo solo, o lungo il
+lato di due. È una funzione della sua geometria in punto fisso a 1/256 di casella (`WAY_Q`; il suo id, `wayId`, sono i suoi numeri), e porta
+la rete, la linea, la tratta, la sezione, la distanza dal principio della via, le quote e le opere casella per casella, e che cosa sono i suoi
+due capi (`WayJoint`: un altro pezzo, un confine, un nodo). **Un pezzo è ciò su cui due luoghi sono d'accordo.**
+
+- **La firma**: un luogo firma i pezzi che passano entro 7 caselle dal suo quadrato (`WAY_REACH`, `waysNear`, `PlanNets.fields`: un testo
+  a pezzo, `wayText`, in ordine di id) e **si posa da quelli** (`SignedNets.waysNear`), letti senza fidarsi (`readWayText`: entro
+  `WAY_LIMITS.pieces` e `SIGN_LIMITS.text`, un pezzo di un altro posto del mondo è niente, uno doppio vale una volta);
+- **ciò che è scritto vince** (`adoptWays`): chi compone accanto a un luogo scritto prende i pezzi che quello ha firmato e che gli
+  arrivano vicino, e lascia i suoi che quello non ha firmato. Dove la carta è cambiata fra i due una via può finire al lato;
+- **l'incisione** (`wayRaster`, in `placeSeat` prima delle sedi dei confini): è della via ogni casella il cui centro sta entro mezza
+  sezione dalla linea; la fascia dalla distanza dalla linea, la quota e l'opera dal punto della linea più vicino; nella sede è una casella
+  di via (`WAY_NODE` in `SeatLayer.node`). I quadrati dei nodi vincono sulla via; i fronti dei lati che attraversa stanno nei punti di
+  taglio, alla quota più bassa dei due pezzi che vi si toccano. Le caselle sono tenute come quelle di ogni sede: ferme per il programma
+  dell'ambiente, appuntate alla quota, coi loro impalcati e scavi; **nessun lotto le prende** (i lotti radi della campagna restano accanto
+  alla fascia) e niente vi si posa: lungo una via non c'è arredo (`seatSpots` la salta).
+
+**Il binario** ([I binari](#i-binari-e-il-veicolo-su-rotaia)): un pezzo di via di una rete su rotaia è un pezzo di binario **libero**
+(`wayTrack`, `TrackPiece.free`, id `f<livello>:…`): un rettilineo di qualunque direzione o un arco, coi vertici nel punto dove due pezzi si
+toccano (`w<livello>:x,y`, senza scambi) e, agli angoli dove la via lascia e raggiunge i confini, il vertice del reticolo; dove una via
+entra in un nodo a più bracci un mozzicone la unisce al suo scambio. Ai client va col luogo (`['w', livello, i due punti, quote, capi, e
+di un arco il centro e il verso]` in `ChunkView.track`, in punto fisso), letto senza fidarsi (`readTrack`: entro un luogo dal suo, un
+rettilineo non più lungo di un pezzo, un arco di un raggio che una via può avere e di un quarto di cerchio al più). Il disegno non mette
+il bordo di banchina lungo un pezzo libero. **Le corse** ([I treni](#i-treni-e-le-corse-di-linea)) percorrono le vie (`lineWay` passa per
+`NetSpan.field.points`) e si fermano sul primo confine di ogni tratta; il kernel legge le linee anche dai pezzi liberi dei luoghi caricati
+(`PlaceTrack.spans`, `pumpLines`, `stretchOfSpan`).
+
+**Chi sta su un pianale non è fermato dal pianale** (`carryAboard`, per ogni veicolo): ciò che può lasciare a terra chi viaggia è il
+mondo dove il pianale arriva, mai il veicolo sotto i suoi piedi. La scatola di un corpo girata con una carrozza è più larga nel
+riferimento della carrozza (`formsUnder`): su una diagonale di una via chi stava accanto alla sponda restava a terra.
+
+Per Lua niente di nuovo: `world.net_ask` accetta una tratta di un tipo fuori griglia; `world.net_at`, `net_near` e `net_route` leggono le
+caselle tenute dei luoghi caricati, di una via come di una sede.
+
 ## Il distretto
 
 Lo strato 4 (`district.ts`, `Kernel.districtAt`): riceve la carta del mondo e le reti, consegna ai luoghi la densità, il ruolo e i blocchi.
@@ -843,6 +937,21 @@ lontana da una banchina**, al più un edificio per fermata, ogni banchina con pe
 senza binari nessuna; **un corpo a piedi** dalla città per la sala alla banchina e ai binari, e sul treno dalla banchina alla quota del pianale;
 il tabellone che dice la corsa in arrivo; un luogo visto prima com'era; la stazione promessa.
 
+`tests/fuori-griglia.test.ts` (puro, sui rilievi di prova: colline, terrazze, costa), `tests/fuori-griglia-colline.test.ts`,
+`tests/fuori-griglia-far-west.test.ts` e `tests/fuori-griglia-costa.test.ts` (sul rilievo del gioco), otto semi ciascuno (ADR-0413): **tre
+ordini lo stesso mondo**; **ogni luogo incide la stessa linea**, casella per casella, dai soli pezzi che firma (contro la linea intera), e
+sul lato fra due luoghi le caselle di una via si guardano entro un gradino; **un corpo percorre ogni tratta** da nodo a nodo; **nessun
+gomito** (ogni arco di una ferrovia ha raggio 6 almeno, ogni pezzo è tangente al successivo); il binario di ogni tratta è un percorso solo;
+**il raccordo**: dove la via lascia e raggiunge i confini parte dritta lungo il confine, alla quota del suo punto fermo. `tests/fuori-griglia-luoghi.test.ts`,
+sul mondo che il kernel posa: tre ordini, le caselle tenute e appuntate alla quota del profilo, **nessun lotto sulla fascia**, la strada
+che parte dal nodo e la ferrovia da un confine; **un tram percorre l'intera tratta** fuori griglia per gli archi e i rettilinei di sbieco
+(la prua gira meno di due centesimi di radiante a passo) e un viandante la rifà a piedi; il filo si rilegge uguale; la via di una linea con
+le fermate sui confini. `tests/fuori-griglia-corsa.test.ts` e `tests/fuori-griglia-molti.test.ts`: **una corsa di linea da una fermata
+all'altra lungo la via**, da soli e da due client, chi viaggia **accanto alla sponda** della carrozza fermo sul suo pianale a ogni passo
+(senza la decisione 9 di ADR-0413 restava a terra alla prima curva), ogni specchio col treno sulla via e senza correzioni.
+`tests/fuori-griglia-forma.test.ts`: la forma del tipo, i tipi del seme, `assembleNet`, la prova, la ricerca, il taglio, l'incisione, la
+firma andata e ritorno e ciò che non regge, `adoptWays`, i pezzi liberi.
+
 `tests/reti-opere.test.ts` (ADR-0400): nel grafo il ponte alto in una gola (l'impalcato due caselle sopra il pelo, niente oltre la
 lunghezza del tipo) e la quarta via (sotto un confine tenuto una galleria; spenta, o senza opere, niente); le opere sul filo e dove sta un
 corpo; sul Far West del seme 1337 le opere posate (la terra sopra gli scavi e sotto gli impalcati è del rilievo, le pile ogni sei caselle
@@ -913,6 +1022,14 @@ la maestra di riferimento, le contrade col nodo entro otto luoghi dalla partenza
 42 e 1337). La prova nel browser (l'universo del Far West del seme 1337 coi due tipi, [`prepara.ts`](../../lab/banco/opere/prepara.ts):
 il portale e l'interno di una galleria, l'impalcato, il passaggio sotto, il ponte alto a nuoto) è in [`lab/banco/opere/`](../../lab/banco/opere/README.md).
 
+**Le vie del campo** (T744, `npx vite-node lab/scripts/reti-campo.ts -- colline|far-west|costa|prova-colline|prova-terrazze|prova-costa
+--semi 8 [--foto <cartella>]`; la ferrovia e la maestra di riferimento fuori griglia, le vie di città sulla griglia): sugli otto semi dei
+rilievi di prova lasciano i confini 245 tratte su 533 fatte nelle colline (266 pezzi d'arco, 151 rettilinei di sbieco), 280 su 529 sulle
+terrazze, 159 su 354 sulla costa; sul rilievo del gioco 60 su 167 nelle colline, 60 su 117 nel Far West (53 caselle di linea su viadotto,
+50 in galleria), 4 su 10 nell'arcipelago. In tutti: nessun criterio rotto. Le tratte fatte sono quante coi confini soli o di più (colline,
+seme 1: la ferrovia 27 su 30 e la maestra 20 su 50 in tutti e due i modi). Il banco, con l'universo della prova a due schede e le sue
+schermate, è in [`lab/banco/fuori-griglia/`](../../lab/banco/fuori-griglia/README.md).
+
 **Le sedi nei luoghi** si misurano su un universo sul disco con `lab/scripts/reti-luoghi.ts`, e la prova nel browser (due schede in
 multigiocatore su una copia di `neapolis` coi tipi scritti a mano, le schermate per il punto di controllo dell'autore) è in
 [`lab/banco/reti-luoghi/`](../../lab/banco/reti-luoghi/README.md). La riva, i suoi posti e la presa dei canali nel browser (un universo delle colline coi tipi scritti a mano,
@@ -963,7 +1080,12 @@ staccato**; il rilievo con l'apertura in 60-70 s, le decisioni in 20 s. La prova
 - **Dopo le reti aeree** (ADR-0405): nessun sostegno nei nodi (la campata attraversa il quadrato del nodo); i sostegni tessuti dal set
   dell'universo (li disegna il kernel); la rete di un luogo visto non sa dei sostegni (li sa la collisione); i varchi dei blocchi non sono fra
   quelli che un sostegno evita; un viaggio si ferma dove un luogo non è caricato.
-- **I tracciati fuori griglia** (`field`) per strade maestre e ferrovie fuori città: C22. Le linee di oggi vanno da nodo a nodo lungo i
-  confini, quindi svoltano (sugli archi) a ogni contrada.
 - **Il profilo migliore**: il mezzo fra i due inviluppi è dolce ma non è quello che muove meno terra; una sede che corre lungo una riva
   ha metà della sezione sull'acqua (nel luogo è terra: le caselle della sede sull'acqua, fuori da un ponte, prendono il terreno della loro fascia).
+- **Dopo le vie del campo** (ADR-0413): una via non entra nella terra vista prima delle reti (lì la tratta resta sui confini, con la
+  scala e i cantieri), e un tipo aggiunto dopo non entra nei luoghi già scritti; nessun posto né arredo lungo una via (né cartelli né
+  lampioni fuori città); una via non si divide con un'altra rete; solo otto direzioni e archi di un ottavo di cerchio; nessun incrocio fra
+  due vie fuori da un nodo (né passaggi a livello né bivi in campagna); le stazioni e le fermate solo sui confini; le reti sopra e sotto il
+  suolo restano sui confini; il Cartografo non sceglie dove passa una via (la traccia il kernel dal suolo). In molti, col ritardo vero
+  fra server e client, chi viaggia in piedi può trovarsi spostato sul pianale (resta a bordo): a otto caselle da dove ha camminato l'ultima
+  volta (`ThinClient.carried`) e ai deviatoi dei nodi; visto nella prova a due schede sui pezzi dei confini, mai sulle vie, e non corretto qui.

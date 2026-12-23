@@ -233,8 +233,20 @@ describe('una Genesi dopo che il mondo d’esempio è stato esplorato', () => {
       expect(await k.planAhead(cx, cy), `il luogo ${cx},${cy}`).toBe('nuovo');
       const ch = k.chunks.get(`${cx},${cy}`)!;
       expect(ch.plan!.hydro).toBe(true);
+      // Every tile of the course is water, or lies under the bridge of a net of this world that crosses the river there (T744: the high road
+      // of the Genesis leaves the borders out of town, and may cross it inside a place): held by its seat, walked, never under the water.
       let water = 0;
-      for (let i = 0; i < S * S; i++) if (k.relief.course(cx * S + (i % S), cy * S + Math.floor(i / S))) (water++, expect(liquid(k, ch.tiles[i])).toBe(true));
+      for (let i = 0; i < S * S; i++) {
+        const x = cx * S + (i % S), y = cy * S + Math.floor(i / S);
+        if (!k.relief.course(x, y)) continue;
+        if (liquid(k, ch.tiles[i])) {
+          water++;
+          continue;
+        }
+        expect(ch.seat?.held.has(i), `il luogo ${cx},${cy}, la casella ${i} del corso senz'acqua`).toBe(true);
+        expect(k.palette[ch.tiles[i]]?.solid, `il luogo ${cx},${cy}, la casella ${i}`).toBe(false);
+        expect(Math.round(k.groundAt(x + 0.5, y + 0.5) / LEVEL), `il luogo ${cx},${cy}, la casella ${i}`).toBeGreaterThanOrEqual(k.relief.level(x, y));
+      }
       expect(water, `l'acqua del foglio nel luogo ${cx},${cy}`).toBeGreaterThan(0);
     }
   }, 240_000);

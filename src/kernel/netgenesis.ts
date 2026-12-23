@@ -143,6 +143,8 @@ export interface NetAnswer {
   rank?: unknown;
   level?: unknown;
   route?: unknown;
+  /** A kind between the wards (`wards`, `line`) on the ground that leaves the borders out of town (T744): its ways follow the land. */
+  offGrid?: unknown;
   along?: unknown;
   section?: unknown;
   station?: unknown;
@@ -181,6 +183,8 @@ export function assembleNet(a: NetAnswer): SeedNet | undefined {
   if (!id || !name) return undefined;
   const net: Record<string, unknown> = { rank: a.rank, route: a.route ?? 'wards', section: a.section, slope: a.slope };
   if (a.route === 'bank') net.support = 'field';
+  // Off the grid out of town (T744): only what runs between the wards on the ground; the validator says the rest.
+  if (a.offGrid === true && (a.route === 'wards' || a.route === 'line') && (a.level === undefined || a.level === 'ground' || a.level === '')) net.support = 'field';
   if (a.level !== undefined && a.level !== 'ground' && a.level !== '') net.level = a.level;
   if (a.route === 'bank' && a.along !== undefined && a.along !== '') net.along = a.along;
   if (a.station !== undefined && a.station !== '') net.station = a.station;
@@ -210,6 +214,7 @@ export function seedAnswer(s: SeedNet): NetAnswer {
     rank: n.rank,
     ...(n.level !== undefined ? { level: n.level } : {}),
     route: n.route,
+    ...(n.support === 'field' && (n.route === 'wards' || n.route === 'line') ? { offGrid: true } : {}),
     ...(n.along !== undefined ? { along: n.along } : {}),
     section: n.section,
     ...(n.station !== undefined ? { station: n.station } : {}),

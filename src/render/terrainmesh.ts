@@ -889,7 +889,7 @@ export function chunkArrays(src: ChunkSource): ChunkArrays {
  * one it is set to, the way that one leads and whether it is the straight.
  */
 export interface TrackDraw {
-  pieces: Array<{ id: string; x0: number; y0: number; x1: number; y1: number; len: number; levels: number[]; arc?: { ox: number; oy: number; r: number; a0: number; da: number } }>;
+  pieces: Array<{ id: string; x0: number; y0: number; x1: number; y1: number; len: number; levels: number[]; arc?: { ox: number; oy: number; r: number; a0: number; da: number }; free?: true }>;
   switches: Array<{ x: number; y: number; set: string; branches: string[]; lead: [number, number]; straight: boolean }>;
 }
 
@@ -966,7 +966,8 @@ function drawTrack(track: TrackDraw, b: MeshBuilder, src: ChunkSource, X0: numbe
   // The edge of a platform (T739): along a straight whose tile beside the rails stands a level over them (`PLATFORM_RISE`), a line of yellow
   // on its rim. Drawn by the place the tile lies in.
   for (const p of track.pieces) {
-    if (p.arc) continue;
+    // No platform beside an arc, nor along a way of the field (T744): the stops of a line are on the borders beside the nodes.
+    if (p.arc || p.free) continue;
     const n = Math.max(1, Math.round(p.len));
     for (let i = 0; i < n; i++) {
       const m = at(p, i + 0.5);

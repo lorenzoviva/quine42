@@ -417,5 +417,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0410](0410-il-binario-a-curve-ampie-e-il-mezzo-su-rotaia.md) | Il binario a curve ampie e il mezzo su rotaia: il percorso a una dimensione, le curve dei nodi a tre e quattro bracci, gli scambi, il mezzo `rail` da soli e in molti | accettato |
 | [0411](0411-il-treno-di-piu-carrozze-e-il-servizio-a-orario.md) | Il treno di più carrozze e il servizio a orario: la coda lungo il binario (`carrier.trail`), la corsa come funzione dell'ora del mondo, i mezzi fermi o propri che si guidano e le corse che non si rubano | accettato |
 | [0412](0412-le-stazioni-e-le-banchine-sui-binari.md) | Le stazioni e le banchine sui binari: la banchina alla quota del pianale, l'edificio dietro di lei e mai altrove, la pensilina, il tabellone delle corse, la stazione promessa che aspetta la sua fermata | accettato |
+| [0413](0413-le-vie-del-campo-i-tracciati-fuori-griglia.md) | Le vie del campo: fuori città le strade maestre e le ferrovie lasciano i confini su rettilinei in otto direzioni e archi ampi, a pezzi che ogni luogo firma e incide; i binari liberi; chi sta su un pianale non è fermato dal pianale | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).
