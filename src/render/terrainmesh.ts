@@ -277,6 +277,10 @@ export interface WorksReads {
   fence?(x: number, z: number): boolean;
   /** The nets under the ground at the tile (T735, ADR-0404, netunder.ts): the floors of its bores and what they are, its pit, its manhole. */
   under?(x: number, z: number): UnderAt | undefined;
+  /** The level of the underside of a span of a net over the ground (T740): a tube, a line on its pylons. */
+  span?(x: number, z: number): number | undefined;
+  /** The level a mast carries its span at (T740): a post from the ground. */
+  mast?(x: number, z: number): number | undefined;
 }
 
 /**
@@ -323,6 +327,14 @@ export const MASONRY = '#8e867b';
 export const VAULT = '#5f574f';
 /** The part of the stone of the works for the ink: one thing, whatever terrain it stands on. */
 const MASONRY_PART = 127;
+/** The colour of the spans and of the masts of a net over the ground that says no terrain of its own (T740): painted iron. */
+export const IRON = '#59606b';
+/** How tall and how wide a span is drawn, how wide a mast, how thick its arm (tiles; T740). */
+const SPAN_H = 0.32;
+const SPAN_W = 0.62;
+const MAST_W = 0.28;
+const ARM_T = 0.16;
+
 /** How thick a parapet is, a pillar wide, a portal's frame deep (tiles). */
 const PARAPET_T = 0.12;
 const PILLAR_W = 0.6;
@@ -893,6 +905,39 @@ function drawWorks(works: WorksReads, b: MeshBuilder, src: ChunkSource, X0: numb
       }
       const under = works.under?.(x, z);
       if (under) drawUnder(works, under, b, src, x, z, lit, stone, edgeBox);
+      // A span of a net over the ground (T740): a tube along the tile, joined to the spans beside it; a mast: a post with its arm to the span.
+      const span = works.span?.(x, z), mast = works.mast?.(x, z);
+      if (span !== undefined || mast !== undefined) {
+        const iron = lit(src.terrain(works.top(x, z) ?? '')?.color ?? IRON, 0.96 + (hash32(x, z, 83) % 5) / 100);
+        b.fixedPart = MASONRY_PART;
+        if (span !== undefined) {
+          const y0 = span * LEVEL, y1 = y0 + SPAN_H, m = (1 - SPAN_W) / 2;
+          b.box(x + m, y0, z + m, x + 1 - m, y1, z + 1 - m, iron);
+          for (const [dx, dz] of SIDES) {
+            const o = works.span?.(x + dx, z + dz);
+            if (o === undefined || Math.abs(o - span) > STEP) continue;
+            // Half the way to the span beside it, at the lower of the two: the joints meet at the edge.
+            const lo = Math.min(o, span) * LEVEL;
+            if (dx) b.box(dx > 0 ? x + 1 - m : x, lo, z + m, dx > 0 ? x + 1 : x + m, lo + SPAN_H, z + 1 - m, iron);
+            else b.box(x + m, lo, dz > 0 ? z + 1 - m : z, x + 1 - m, lo + SPAN_H, dz > 0 ? z + 1 : z + m, iron);
+          }
+        }
+        if (mast !== undefined) {
+          const g = src.groundAt(x, z), top = mast * LEVEL + SPAN_H, m = (1 - MAST_W) / 2;
+          if (top > g) b.box(x + m, g, z + m, x + 1 - m, top, z + 1 - m, iron);
+          // Its arm, to the nearest span in a straight line (the kerb is a few tiles off the border the span runs on).
+          if (span === undefined)
+            for (const [dx, dz] of SIDES) {
+              let d = 1;
+              while (d <= 8 && works.span?.(x + dx * d, z + dz * d) === undefined) d++;
+              if (d > 8) continue;
+              const y0 = mast * LEVEL + SPAN_H - ARM_T, y1 = mast * LEVEL + SPAN_H;
+              if (dx) b.box(dx > 0 ? x + 0.5 : x + 0.5 - d, y0, z + 0.5 - ARM_T / 2, dx > 0 ? x + 0.5 + d : x + 0.5, y1, z + 0.5 + ARM_T / 2, iron);
+              else b.box(x + 0.5 - ARM_T / 2, y0, dz > 0 ? z + 0.5 : z + 0.5 - d, x + 0.5 + ARM_T / 2, y1, dz > 0 ? z + 0.5 + d : z + 0.5, iron);
+              break;
+            }
+        }
+      }
       const deck = works.deck(x, z), bore = works.bore(x, z);
       const code = works.top(x, z) ?? '';
       const pave = lit(src.terrain(code)?.color ?? MASONRY, 0.96 + (hash32(x, z, 79) % 7) / 100);
@@ -1133,7 +1178,7 @@ export interface ChunkInput {
    * The works of the nets in the window (T734): per tile the level of a deck's walkway and of a bore's floor (`NO_LEVEL`: none), a pillar,
    * whether it is of a seat on the ground, the code they are paved with ('' none). Omitted where no seat is in the window.
    */
-  works?: { deck: Int16Array; bore: Int16Array; pillar: Uint8Array; seat: Uint8Array; top: string[]; fence?: Uint8Array; under?: UnderInput };
+  works?: { deck: Int16Array; bore: Int16Array; pillar: Uint8Array; seat: Uint8Array; top: string[]; fence?: Uint8Array; span?: Int16Array; mast?: Int16Array; under?: UnderInput };
 }
 
 /**
@@ -1242,6 +1287,14 @@ export function inputSource(input: ChunkInput): ChunkSource {
                   },
                 }
               : {}),
+            span: (x, z) => {
+              const i = at(x, z);
+              return i < 0 || !w.span || w.span[i] === NO_LEVEL ? undefined : w.span[i];
+            },
+            mast: (x, z) => {
+              const i = at(x, z);
+              return i < 0 || !w.mast || w.mast[i] === NO_LEVEL ? undefined : w.mast[i];
+            },
           }))(input.works),
         }
       : {}),

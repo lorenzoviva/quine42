@@ -1178,6 +1178,18 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/seatworks.ts`, `src/kernel/netseat.ts`, `src/render/terrainmesh.ts`
 - **Da non usare**: «tunnel» in italiano, «buca» (è di una cantina: lo scavo coperto non apre il terreno), «sottopasso» (è il passante fra due complessi, ADR-0321)
 
+### Campata
+- **Inglese**: `span`, `spanTooLow`, `AERIAL_CLEAR`
+- **Definizione**: la sede di una rete aerea (`above`: un tubo, la linea di un elettrodotto) su una casella di un luogo, alla quota del suo profilo, almeno quattro livelli sopra il suolo: nessuno ci sta sopra e chi passa sotto non è fermato da niente (regola 10). Le sue caselle non hanno lotti; chi è portato lungo la rete (`world.net_ride`) ci viaggia dentro e scende a terra all'arrivo (T740, ADR-0405).
+- **Dove vive**: `src/kernel/seatworks.ts`, `src/kernel/netseat.ts`, `src/render/terrainmesh.ts`
+- **Da non usare**: «impalcato» (si cammina), «cavo» per la sede (è ciò che una linea porta), «tubo» per la campata di un tipo qualunque (il tubo è di un modulo dell'universo)
+
+### Sostegno
+- **Inglese**: `mast`, `aerialWorks`, `supports` (il campo del tipo), `pole` (il posto ai suoi piedi)
+- **Definizione**: il palo che porta una campata: sul **ciglio** (la prima casella dal confine che la sede a terra lascia: niente, o il marciapiede, mai la carreggiata, un binario, un nodo, un varco), ogni `supports.every` caselle del mondo, sui due lati del confine (il traliccio a due gambe). A terra è un muro. Sulla terra vista è l'unica casella che una rete aerea chiede, e sale alla fase del fondo; ai suoi piedi il posto `pole` (T740, ADR-0405).
+- **Dove vive**: `src/kernel/netseat.ts` (`aerialWorks`), `src/kernel/netsite.ts` (`siteAerial`), `src/kernel/netspots.ts` (`poleSpots`)
+- **Da non usare**: «pila» (è di un impalcato), «palo» per il posto (`pole` è il posto ai piedi, non il sostegno), «traliccio» per uno solo dei due (il traliccio sono le due gambe e il braccio)
+
 ### Ponte alto
 - **Inglese**: `high` (in `WORKS`), `HIGH_RUN`, `HIGH_CLEAR`, `overCanal`
 - **Definizione**: l'opera di una sede sopra un'acqua che una barca naviga (almeno quattro caselle lungo la sede): l'impalcato almeno otto livelli (due caselle) sopra il pelo, l'acqua lasciata sotto; dove la pendenza del tipo non lo lascia salire, il ponte basso di prima (T734, ADR-0400). Anche dove una via che costruisce viadotti incrocia un canale in un nodo: sopra tutta la sede del canale, o tutta la sua darsena (T741, ADR-0401).

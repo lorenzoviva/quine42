@@ -24,6 +24,7 @@ import { isVoid, crossingOf } from './nature';
 import { NET_LIMITS, borderPlaces, type Border, type NetSide } from './worldnet';
 import { SIGN_LIMITS } from './netsign';
 import type { SeatGround } from './netseat';
+import { NO_WORK, emptyWorks, type PlaceWorks } from './seatworks';
 import type { TerrainDef } from './types';
 
 /** How deep from a side a survey measures the room of a seat (the widest half a section has), and how wide the square of a corner (the largest radius). */
@@ -242,6 +243,8 @@ export interface PlaceSite {
   open: number;
   /** The code each tile of the works shows at its stage, where it is not the place's own. */
   codes: Map<number, string>;
+  /** The spans and the masts of the nets over the ground at their stage (T740, `siteAerial`): undefined where none stands yet. */
+  works?: PlaceWorks;
 }
 
 /**
@@ -357,4 +360,43 @@ export function readSites(raw: unknown, max = 4096): SiteRecord[] {
     if (!out.some((o) => o.id === id)) out.push({ id, net, start, places: keys, ...(narrowed === true ? { narrowed: true as const } : {}), ...(detour === true ? { detour: true as const } : {}) });
   }
   return out;
+}
+
+// --- The nets over the ground on the land already seen (T740) ----------------------------------------------------------------------
+
+/**
+ * The seat a works site lays on the tiles of a seen place without its spans (T740): a net over the ground asks of the land only the tiles of
+ * its masts (docs/design/catena-delle-scale.md § 6.3, point 5), so the tiles under a span are never fenced, cleared nor paved. A tile of a
+ * span that a seat on the ground holds too stays the ground's.
+ */
+export function siteSeat<T extends Pick<SeatGround, 'held' | 'strips' | 'works'>>(seat: T): T {
+  const w = seat.works;
+  if (!w?.spans) return seat;
+  const held = new Set<number>();
+  for (const i of seat.held) if (w.span[i] === NO_WORK || seat.strips[i] || w.mast[i] !== NO_WORK) held.add(i);
+  return { ...seat, held };
+}
+
+/**
+ * The spans and the masts of a seen place at the stage of its works sites (T740): a mast where the survey found its tile free and nothing
+ * was written on it since (the site kept it: `PlaceSite.stage`), from the bed (2): the masts rise first; a span from the seat (3) of the
+ * works of its side. A mast whose tile is not free is not built (the span is longer there); nothing of a wanderer is touched (criterion 13).
+ */
+export function siteAerial(works: PlanWorks, seat: Pick<SeatGround, 'held' | 'nodes' | 'works'>, site: Pick<PlaceSite, 'stage'>, S: number): PlaceWorks | undefined {
+  const w = seat.works;
+  if (!w || (!w.spans && !w.masts)) return undefined;
+  const spans = new Set<number>();
+  for (let i = 0; i < S * S; i++) if (w.span[i] !== NO_WORK) spans.add(i);
+  const stageOfSpan = siteStages(works, { held: spans, nodes: seat.nodes }, S);
+  const out = emptyWorks(S);
+  for (let i = 0; i < S * S; i++) {
+    const m = site.stage[i];
+    if (w.mast[i] !== NO_WORK && m !== NO_SITE && m >= 2) (out.mast[i] = w.mast[i]), out.masts++;
+    if (w.span[i] !== NO_WORK && stageOfSpan[i] !== NO_SITE && stageOfSpan[i] >= 3) {
+      out.span[i] = w.span[i];
+      out.top[i] = w.top[i];
+      out.spans++;
+    }
+  }
+  return out.spans || out.masts ? out : undefined;
 }

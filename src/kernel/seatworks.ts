@@ -8,6 +8,10 @@
 // - A **bore** (`bore`): the tiles of a tunnel, the covered dig. Its floor at the level of the profile, `BORE_CLEAR` levels to its vault; the
 //   ground over it intact, walked as before. It opens only at its two ends, the **portals**, where it meets the seat on the ground (a
 //   cutting): the terrain's face there is drawn open (render/terrainmesh.ts).
+// - A **span** (`span`, T740): the tiles of a seat over the ground (`above`: a tube, a line on its pylons), at the level of its underside.
+//   Nobody stands on it and nothing on the ground stops who passes under it: the graph keeps it `AERIAL_CLEAR` levels over the ground at
+//   least, so a body walks under it (rule 10). Its **masts** (`mast`) stand on the ground on the kerb of the border it runs along, every few
+//   tiles of the world (the kind's `supports.every`): a wall on the ground, its top at the level of the span it carries.
 // - A deck or a bore is entered and left **only along its seat**: from a tile of the seat that lies on the ground, within a step. Its other
 //   sides are its parapets and its walls (rule 10: what looks like a wall is one).
 //
@@ -49,6 +53,9 @@ export interface UnderAt {
   manhole?: true;
 }
 
+/** Levels a span stands over the ground at least (T740): a body under it, its slab and a little air (`BODY_LEVELS` + `DECK_THICK`). */
+export const AERIAL_CLEAR = 4;
+
 /** The works on a place: per tile, row by row. */
 export interface PlaceWorks {
   size: number;
@@ -63,15 +70,25 @@ export interface PlaceWorks {
   /** How many tiles have a deck, and a bore. */
   decks: number;
   bores: number;
+  /** The level of the underside of a span over the ground (`NO_WORK`: none; T740). */
+  span: Int16Array;
+  /** Where a mast of a span stands: the level of the span its top carries (`NO_WORK`: none). A wall on the ground. */
+  mast: Int16Array;
+  /** How many tiles have a span, and a mast. */
+  spans: number;
+  masts: number;
 }
 
 /** No works on a place of `S` tiles a side. */
 export function emptyWorks(S: number): PlaceWorks {
-  return { size: S, deck: new Int16Array(S * S).fill(NO_WORK), bore: new Int16Array(S * S).fill(NO_WORK), pillar: new Uint8Array(S * S), top: new Uint32Array(S * S), decks: 0, bores: 0 };
+  return { size: S, deck: new Int16Array(S * S).fill(NO_WORK), bore: new Int16Array(S * S).fill(NO_WORK), pillar: new Uint8Array(S * S), top: new Uint32Array(S * S), decks: 0, bores: 0, span: new Int16Array(S * S).fill(NO_WORK), mast: new Int16Array(S * S).fill(NO_WORK), spans: 0, masts: 0 };
 }
 
-/** Whether a tile has a work: a deck, a bore or a pillar. */
-export const hasWork = (w: PlaceWorks | undefined, i: number): boolean => !!w && (w.deck[i] !== NO_WORK || w.bore[i] !== NO_WORK || w.pillar[i] === 1);
+/** Whether a tile has a work a body meets: a deck, a bore, a pillar, a mast, a span (T740: who passes under it, where it hangs too low). */
+export const hasWork = (w: PlaceWorks | undefined, i: number): boolean => !!w && (w.deck[i] !== NO_WORK || w.bore[i] !== NO_WORK || w.pillar[i] === 1 || w.mast[i] !== NO_WORK || w.span[i] !== NO_WORK);
+
+/** Whether a span hangs too low over the feet of who passes under it (T740): never where the graph laid it, but the ground of a place may rise. */
+export const spanTooLow = (w: PlaceWorks | undefined, i: number, feet: number): boolean => !!w && w.span[i] !== NO_WORK && w.span[i] - feet < BODY_LEVELS;
 
 /**
  * What the levels of a place pin (`chunkLevels`, relief.ts): the seats on the ground at the level of their profile (T730, `pins`), and the
@@ -140,21 +157,27 @@ export interface WorksView {
   b?: Record<string, number>;
   /** The tiles of the pillars. */
   p?: number[];
-  /** tile → the code its deck or its bore is paved with. */
+  /** tile → the code its deck or its bore is paved with (T740: and its span). */
   t?: Record<string, string>;
+  /** tile → the level of the underside of a span (T740). */
+  s?: Record<string, number>;
+  /** tile → the level a mast carries its span at (T740). */
+  m?: Record<string, number>;
 }
 
 /** The works of a place for the wire: undefined where it has none. */
 export function worksView(w: PlaceWorks | undefined): WorksView | undefined {
-  if (!w || (!w.decks && !w.bores)) return undefined;
-  const d: Record<string, number> = {}, b: Record<string, number> = {}, t: Record<string, string> = {}, p: number[] = [];
+  if (!w || (!w.decks && !w.bores && !w.spans && !w.masts)) return undefined;
+  const d: Record<string, number> = {}, b: Record<string, number> = {}, t: Record<string, string> = {}, p: number[] = [], sp: Record<string, number> = {}, m: Record<string, number> = {};
   for (let i = 0; i < w.size * w.size; i++) {
     if (w.deck[i] !== NO_WORK) d[i] = w.deck[i];
     if (w.bore[i] !== NO_WORK) b[i] = w.bore[i];
+    if (w.span[i] !== NO_WORK) sp[i] = w.span[i];
+    if (w.mast[i] !== NO_WORK) m[i] = w.mast[i];
     if (w.pillar[i]) p.push(i);
-    if (w.top[i] && (w.deck[i] !== NO_WORK || w.bore[i] !== NO_WORK)) t[i] = String.fromCodePoint(w.top[i]);
+    if (w.top[i] && (w.deck[i] !== NO_WORK || w.bore[i] !== NO_WORK || w.span[i] !== NO_WORK)) t[i] = String.fromCodePoint(w.top[i]);
   }
-  return { ...(w.decks ? { d } : {}), ...(w.bores ? { b } : {}), ...(p.length ? { p } : {}), ...(Object.keys(t).length ? { t } : {}) };
+  return { ...(w.decks ? { d } : {}), ...(w.bores ? { b } : {}), ...(p.length ? { p } : {}), ...(Object.keys(t).length ? { t } : {}), ...(w.spans ? { s: sp } : {}), ...(w.masts ? { m } : {}) };
 }
 
 /** The levels a work may be at on the wire: what the signature of a seat reads (`SIGN_LIMITS.level`, netsign.ts) and no more. */
@@ -185,11 +208,13 @@ export function readWorks(raw: unknown, S: number): PlaceWorks | undefined {
   };
   w.decks = levels(v.d, w.deck);
   w.bores = levels(v.b, w.bore);
+  w.spans = levels(v.s, w.span);
+  w.masts = levels(v.m, w.mast);
   if (Array.isArray(v.p)) for (const i of v.p) if (Number.isInteger(i) && i >= 0 && i < S * S && w.deck[i] !== NO_WORK) w.pillar[i] = 1;
   if (v.t && typeof v.t === 'object' && !Array.isArray(v.t))
     for (const [k, code] of Object.entries(v.t as Record<string, unknown>)) {
       const i = tileOf(k);
       if (i !== undefined && typeof code === 'string' && [...code].length === 1) w.top[i] = code.codePointAt(0) ?? 0;
     }
-  return w.decks || w.bores ? w : undefined;
+  return w.decks || w.bores || w.spans || w.masts ? w : undefined;
 }

@@ -1,0 +1,18 @@
+{
+  "id": "tubi.bocca",
+  "name": "Bocca pneumatica",
+  "kind": "entity",
+  "version": "0.1.0",
+  "description": "Uno sportello d'ottone ai piedi di un sostegno dei tubi: chi entra è spinto dall'aria fino a un'altra bocca.",
+  "tags": ["tubi", "viaggio"],
+  "context": "ai piedi dei sostegni dei tubi pneumatici, lungo le vie",
+  "logic": "logic.lua",
+  "appearance": {
+    "glyph": "◘",
+    "color": "#c9a45c",
+    "look": "uno sportello rotondo d'ottone su un piedistallo, con una leva"
+  },
+  "physics": { "solid": false, "radius": 0.3 },
+  "spot": ["tubi.bocca"],
+  "actions": [{ "id": "entra", "label": "Entra nel tubo" }]
+}
