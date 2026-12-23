@@ -1,0 +1,7 @@
+# D/dopo-T744 — Che cosa si fa a catena delle scale chiusa
+
+Stato: aperta (23/12/2026)
+
+1. **Il salto sul pianale in molti (`T767`).** A (consiglio): sì, subito, prima della prova pagata. B: dopo `T743`. C: non ora.
+2. **Un treno nella libreria degli universi veri.** Le ferrovie nuove hanno orario e stazioni, ma nessun treno finché l'arricchimento non ne chiede uno. A (consiglio): sì, un task prima di `T743`, così la prova su `neapolis` lo misura. B: no, si aspetta l'arricchimento.
+3. **La prova su universi nuovi (`T743`).** Genesi e giro del generatore per `neapolis`, `orichalcum` e `aurora`, in copie di prova. A (consiglio): sì, dopo 1 e 2. B: subito, senza aspettarli. C: non ora.
