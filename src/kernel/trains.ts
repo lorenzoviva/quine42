@@ -18,7 +18,7 @@
 import { hash32 } from './rng';
 import { WARD_SPACING } from './distributions';
 import { centredTrack, tracksOf, type TrackPath } from './track';
-import { NET_LIMITS, borderCorners, hasRails, type Border, type Corner, type NetType, type NetsView } from './worldnet';
+import { NET_LIMITS, borderCorners, hasRails, onBorders, type Border, type Corner, type NetType, type NetsView } from './worldnet';
 
 // --- The limits ------------------------------------------------------------------------------------------------------------------------
 
@@ -64,8 +64,8 @@ export interface LineService {
 }
 
 /** Whether a kind of net may have a service: rails on the ground, astride their border, between the nodes of the wards. */
-export const mayServe = (t: Pick<NetType, 'support' | 'level' | 'route' | 'section'>): boolean =>
-  t.support === 'border' && t.level === 'ground' && (t.route === 'line' || t.route === 'wards') && hasRails(t) && centredTrack(t.section);
+export const mayServe = (t: Pick<NetType, 'support' | 'offGrid' | 'level' | 'route' | 'section'>): boolean =>
+  onBorders(t) && t.level === 'ground' && (t.route === 'line' || t.route === 'wards') && hasRails(t) && centredTrack(t.section);
 
 /** The service of a kind of net, every field said and within the limits; undefined where it has none, or runs on no rails of the ground. */
 export function lineService(t: NetType): LineService | undefined {
@@ -237,7 +237,7 @@ export function turnedBack(tt: Timetable, clock: number): number {
 /** What of the graph of the nets a stretch is made from (`WorldNets`): its spans and its tracks. */
 export interface LineNets extends NetsView {
   masterNode(i: number, j: number): Corner | undefined;
-  span(net: string, i: number, j: number, d: 0 | 1): { made: boolean; corners?: Corner[] } | undefined;
+  span(net: string, i: number, j: number, d: 0 | 1): { made: boolean; corners?: Corner[]; field?: { gap: number; places: Corner[]; points: Array<{ x: number; y: number; heading: number }> } } | undefined;
 }
 
 /** A stretch of a line: its kind, the way it runs (0 east, 1 south), its row or column of wards, its first and last span. */
@@ -263,7 +263,7 @@ const spanAt = (nets: LineNets, net: string, d: 0 | 1, k: number, o: number) => 
 
 const sameCorner = (a: Corner, b: Corner): boolean => a[0] === b[0] && a[1] === b[1];
 
-/** The borders of a route, each by its two corners. */
+/** The borders of a route, each by its two corners (between the two corners of the gap of a span off the grid, T744, its way: no border of any other span). */
 const bordersOf = (corners: readonly Corner[]): string[] => corners.slice(1).map((c, k) => [corners[k], c].map((p) => p.join(',')).sort().join(';'));
 
 /**
@@ -338,30 +338,41 @@ export function lineWay(nets: LineNets, s: Stretch, long: number, radius: number
   const S = nets.S;
   const corners: Corner[] = [];
   const heads: number[] = [];
+  // The points of the way one after the other, each on the track with the heading of who runs it: the middle of every border of the route
+  // (always on its straight: an arc takes at most eight of its eighteen tiles from either end), and along a way of the field (T744) the
+  // middle of each of its pieces. `firsts`: for each span, the point on its first border, beside its node.
+  const mids: Array<{ x: number; y: number; heading: number }> = [];
+  const firsts: number[] = [];
+  const places = new Map<string, readonly [number, number]>();
   for (let o = s.from; o <= s.to; o++) {
     const span = spanAt(nets, s.net, s.d, s.k, o);
     if (!span?.made || !span.corners || span.corners.length < 2) return undefined;
+    heads.push(corners.length ? corners.length - 1 : 0);
+    firsts.push(mids.length);
+    span.corners.forEach(([x1, y1], k) => {
+      if (!k) return;
+      const [x0, y0] = span.corners![k - 1];
+      if (span.field && k - 1 === span.field.gap) {
+        mids.push(...span.field.points);
+        for (const [px, py] of span.field.places) places.set(`${px},${py}`, [px, py]);
+      } else mids.push({ x: ((x0 + x1) / 2) * S, y: ((y0 + y1) / 2) * S, heading: Math.atan2(x1 - x0, y1 - y0) });
+    });
     if (corners.length) corners.pop();
-    heads.push(corners.length);
     corners.push(...span.corners);
+    // A span whose first border, or whose last, is its way (a way that starts at its node) has no straight to stop on.
+    if (span.field && (span.field.gap === 0 || span.field.gap === span.corners.length - 2)) return undefined;
   }
-  const places = new Map<string, readonly [number, number]>();
   for (const [x, y] of corners) for (const [px, py] of [[x - 1, y - 1], [x, y - 1], [x - 1, y], [x, y]] as const) places.set(`${px},${py}`, [px, py]);
   const index = tracksOf(nets, places.values());
-  // The middle of every border of the route: always on its straight (an arc takes at most eight of its eighteen tiles from either end).
-  const mids = corners.slice(1).map(([x1, y1], k) => {
-    const [x0, y0] = corners[k];
-    return { x: ((x0 + x1) / 2) * S, y: ((y0 + y1) / 2) * S, heading: Math.atan2(x1 - x0, y1 - y0) };
-  });
   const path = index.through(mids);
   if (!path) return undefined;
   const at = (k: number): number | undefined => path.near(mids[k].x, mids[k].y, mids[k].heading);
   const half = long / 2, clear = Math.max(10, radius + 0.5 + half);
   const nodes: Array<{ s: number; node: Corner }> = [];
-  for (const h of heads) {
-    const m = at(h);
+  for (let h = 0; h < heads.length; h++) {
+    const m = at(firsts[h]);
     if (m === undefined) return undefined;
-    nodes.push({ s: m - S / 2 + clear, node: corners[h] });
+    nodes.push({ s: m - S / 2 + clear, node: corners[heads[h]] });
   }
   const end = at(mids.length - 1);
   if (end === undefined) return undefined;

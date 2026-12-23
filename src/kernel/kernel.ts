@@ -26,9 +26,9 @@ import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AI
 import { themeHydro, themeOfText } from './themes';
 import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parseSheet, sameHydro, SHEET_PLACES, sheetFrame, sheetOfPlace, sheetPath, START_TILES, type HydroPremises, type HydroSheet, type Inflow, type Side } from './hydro';
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
-import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, hasRails, netTypes, sideBorder, workGallery, workLaid, type Border, type NetDensity, type NetLevel, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
+import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, hasRails, netTypes, onBorders, sideBorder, workGallery, workLaid, type Border, type NetDensity, type NetLevel, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
 import { NO_LEVEL as NO_TRACK_LEVEL, RAIL_APART, RAIL_BESIDE, SWITCH_ACTION, SWITCH_BUSY, SWITCH_COURSE, SWITCH_HAND, SWITCH_REACH, TRACK_LIMITS, TrackIndex, headingOf, placeTrack, pointAt as trackPoint, readSwitches, readTrack, type PlaceTrack, type RailAt, type TrackPiece, type TrackSwitch } from './track';
-import { COUPLE_REACH, COUPLING, lateness, lineService, lineWay, MAX_RUN_CARS, nextAt, phaseOf, RUN_CREEP, RUN_HASTE, RUN_PATIENCE, RUN_PICKUP, runAt, SERVICE_SALTS, spansServed, stretchesOn, stretchKey, timetable, TRAIN_WORDS, turnedBack, type LineService, type LineWay, type RunNow, type Stretch, type Timetable } from './trains';
+import { COUPLE_REACH, COUPLING, lateness, lineService, lineWay, MAX_RUN_CARS, nextAt, phaseOf, RUN_CREEP, RUN_HASTE, RUN_PATIENCE, RUN_PICKUP, runAt, SERVICE_SALTS, spansServed, stretchesOn, stretchKey, stretchOf, timetable, TRAIN_WORDS, turnedBack, type LineService, type LineWay, type RunNow, type Stretch, type Timetable } from './trains';
 import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
 import { BORE_CLEAR, NO_WORK, deckTooLow, hasWork, pinnedLevels, spanTooLow, workFloor, type PlaceWorks, type UnderKind } from './seatworks';
 import { SPUR_REACH, UNDER_KINDS, boreUnder, boresAt, hasBore, placeUnder, spurOf, underKept, withDelve, withSpurs, type PlaceUnder, type Spur, type UnderAt } from './netunder';
@@ -36,7 +36,7 @@ import { DELVES_FILE, composeDelve, delveOn, inDelve, readDelves, readDelvesBoun
 import { BOARD_MODULE, BOARD_SPOT, BOARD_WORDS, boardText, departures, platformLevel, platformSpot, railStop, SHELTER_MODULE, SHELTER_SPOT, SHELTER_TILES, STATION_ID, STATION_MODEL, STATION_SALT, stationLot, stationRivals, stationSpots, stopSides, towardRails, type BoardRow, type StationLot, type StationRival, type StopSide } from './stations';
 import { bankSeatSpots, DEFAULT_SPOTS, MAX_PLAN_SPOTS, readPlanSpots, seatSpots, SPOT_NOTHING, SPOT_PROP_R, SPOT_RADIUS, SPOT_SALTS, spotPoint, spotWhat, type PlanSpot, type SeatSpot, type SpotComp } from './netspots';
 import { pickWeighted, PROP_CLASS, propModelId } from './complexprops';
-import { NETS_MARK, UNDER_MARK, SignedNets, adopt, bankKey, bankText, borderText, nodeText, readBankText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
+import { NETS_MARK, UNDER_MARK, SignedNets, adopt, adoptWays, bankKey, bankText, borderText, nodeText, readBankText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
 import { NO_SITE, SITE_DONE, addPart, borderRoom, cornerRooms, landOf, landText, openLand, readLand, readPlanWorks, readSites, siteAerial, sitePlace, siteSeat, stageAt, touchedTiles, worksDone, type PlaceSite, type PlanWorks, type SiteRecord } from './netsite';
 import { FACING_TURN, NO_SIGN, PRECINCT_MARK, PRECINCT_NET, PRECINCT_SALTS, PRECINCTS_FILE, SERVICE_TINTS, sectionRings, footprintsIn, frontText, inBound, innerCleared, lotCells, lotOf, markField, pathLength, pointAt, precinctPlaces, readBound, readPlanPrecinct, readPrecincts, regionSays, ringPath, runPrecinct, seatField, servicePoints, strandText, writeBound, type PlanPrecinct, type PrecinctBound, type PrecinctRead, type PrecinctVoice } from './precinct';
 import { DISTRICT_SALTS, DISTRICT_SHARES, blockCell, blockDrawn, drawnRole, gridOf, readGrid, type PlaceRole } from './district';
@@ -3349,6 +3349,8 @@ export class Kernel {
         return d === 'none' ? undefined : d;
       },
       held: (b) => this.borderHeld(b),
+      // A way of the field (T744) never crosses a place planned before the nets: its seats come with the ladder and its works sites.
+      open: (cx, cy) => !this.netsBefore?.has(this.chunkKey(cx, cy)),
       ...(base.bed ? { bed: (x: number, y: number) => base.bed!(x, y) } : {}),
       // The land already seen (T733, ADR-0403): the room its survey leaves on a border and at a corner; the ladder of the graph lays there
       // what fits (whole, narrow, round), on the ground as it is.
@@ -3385,12 +3387,12 @@ export class Kernel {
    * what is written wins over what is computed, a seam is never broken). `around`, the plans written around it, read before; `more`, those
    * being written with it (the places of a block). Undefined in a world without nets, and off its home band.
    */
-  private signNets(cx: number, cy: number, around?: ReadonlyMap<string, ChunkPlan>, more?: ReadonlyMap<string, ChunkPlan>): Pick<PlanNets, 'sides' | 'corners' | 'banks'> | undefined {
+  private signNets(cx: number, cy: number, around?: ReadonlyMap<string, ChunkPlan>, more?: ReadonlyMap<string, ChunkPlan>): Pick<PlanNets, 'sides' | 'corners' | 'banks' | 'fields'> | undefined {
     if (this.bandOf(cx) !== 0) return undefined;
     const nets = this.worldNets();
     if (!nets) return undefined;
     const fresh = signOf(nets, cx, cy);
-    const written = (dx: number, dy: number): Pick<PlanNets, 'sides' | 'corners' | 'banks'> | null | undefined => {
+    const written = (dx: number, dy: number): Pick<PlanNets, 'sides' | 'corners' | 'banks' | 'fields'> | null | undefined => {
       const key = this.chunkKey(cx + dx, cy + dy);
       const plan = more?.get(key) ?? this.placesComposing.get(key) ?? this.chunks.get(key)?.plan ?? around?.get(key);
       const mark = plan ? readPlanNets(plan.nets) : undefined;
@@ -3407,8 +3409,10 @@ export class Kernel {
       return null;
     };
     const sign = adopt(fresh, written);
+    // The ways of the field (T744): the pieces near the place, with what the places written around it signed of them.
+    const fields = adoptWays(fresh.fields ?? [], written, this.config.chunkSize, cx, cy);
     const banks = this.signBanks(cx, cy, written);
-    return banks.length ? { ...sign, banks } : sign;
+    return { ...sign, ...(fields.length ? { fields } : {}), ...(banks.length ? { banks } : {}) };
   }
 
   // --- The nets along the rivers (T707, ADR-0397; docs/design/idrografia.md § 6.1) ------------------------------------------------
@@ -3438,7 +3442,7 @@ export class Kernel {
    * where it goes on into the place across: a place written already only if it laid the same net with the same strips, one not written
    * if the net runs there too (it will find this one written, and agree). What is written wins: a place laid again lays what it signed.
    */
-  private signBanks(cx: number, cy: number, written: (dx: number, dy: number) => Pick<PlanNets, 'sides' | 'corners' | 'banks'> | null | undefined): string[] {
+  private signBanks(cx: number, cy: number, written: (dx: number, dy: number) => Pick<PlanNets, 'banks'> | null | undefined): string[] {
     const out: string[] = [];
     for (const t of this.bankKinds()) {
       if (!this.bankRuns(t, cx, cy)) continue;
@@ -6483,7 +6487,7 @@ export class Kernel {
     if (this.mirror || !this.terrain || this.bench || this.config.nature.geography === 'void') return [];
     const premises = this.netPremises();
     if (!premises.own || roomFor({ task: LIBRARY_NET_TASK, premises, have: this.netsHave() }) <= 0) return [];
-    const kinds = this.netKinds().filter((t) => t.support === 'border' && t.level === 'ground');
+    const kinds = this.netKinds().filter((t) => onBorders(t) && t.level === 'ground');
     const regions = lands.filter((l) => l.center);
     const inside = (p: readonly [number, number]) => regions.some((r) => Math.max(Math.abs(p[0] - r.center![0]), Math.abs(p[1] - r.center![1])) <= (r.radius ?? 0));
     const out: Array<{ route: string; distance: number }> = [];
@@ -10194,6 +10198,8 @@ export class Kernel {
     const route = span?.made && span.corners ? span.corners : borderCorners(b);
     const borders: Border[] = [];
     for (let k = 0; k + 1 < route.length; k++) {
+      // Between the two corners of its gap a span off the grid runs on its way of the field (T744): no border, and never on the land already seen.
+      if (span?.field && k === span.field.gap) continue;
       const [x0, y0] = route[k], [x1, y1] = route[k + 1];
       borders.push(y0 === y1 ? { x: Math.min(x0, x1), y: y0, axis: 0 } : { x: x0, y: Math.min(y0, y1), axis: 1 });
     }
@@ -17802,7 +17808,7 @@ export class Kernel {
 
   /** Whether the nets of this world lay rails (T737): then what its name says runs on them is a vehicle (`worldMedia`). */
   private laysRails(): boolean {
-    return this.netKinds().some((t) => t.support === 'border' && hasRails(t));
+    return this.netKinds().some((t) => onBorders(t) && hasRails(t));
   }
 
   /**
@@ -18181,7 +18187,7 @@ export class Kernel {
   /** What of the lines was read of the graph of the nets as it is now (T738): the stretches of every border asked, the plan of each. */
   private linesRead?: { nets: WorldNets; served: readonly ServedLine[]; borders: Map<string, string[]>; plans: Map<string, LinePlan | undefined> };
   /** The borders of the places in the world whose stretches are not read yet (T738), read in the pauses (`pumpLines`). */
-  private lineWant = new Map<string, { net: string; b: Border }>();
+  private lineWant = new Map<string, { net: string; b?: Border; span?: string }>();
   private servedRead?: { modules: Kernel['modules']; forms: number; served: readonly ServedLine[] };
 
   /** The cars of the runs in the world now (T738). */
@@ -18266,6 +18272,14 @@ export class Kernel {
             if (!got) this.lineWant.set(key, { net: service.net, b });
             else for (const s of got) (near.add(s), this.runs.has(s) || this.takeRun(s, read.plans.get(s)!));
           }
+        // The ways of the field that lay rails near the place (T744): the stretch of each of their spans.
+        for (const w of ch.track.spans ?? []) {
+          if (!served.some((l) => l.service.net === w.net)) continue;
+          const key = `${w.net}|~${w.span}`;
+          const got = read.borders.get(key);
+          if (!got) this.lineWant.set(key, { net: w.net, span: w.span });
+          else for (const s of got) (near.add(s), this.runs.has(s) || this.takeRun(s, read.plans.get(s)!));
+        }
       }
       // Its line is not near any more: its cars went with their places. While something is still to be read, whoever is here stays.
       if (!this.lineWant.size) for (const key of [...this.runs.keys()]) if (!near.has(key)) this.dropRun(key);
@@ -18277,7 +18291,7 @@ export class Kernel {
       const line = served.find((l) => l.service.net === want.net)!;
       if (!whole) this.netBudget = { left: Kernel.NET_READS };
       try {
-        const on = stretchesOn(nets, want.net, want.b, line.n, this.config.seed);
+        const on = want.b ? stretchesOn(nets, want.net, want.b, line.n, this.config.seed) : this.stretchOfSpan(nets, want.net, want.span, line.n);
         for (const s of on) if (!read.plans.has(stretchKey(s))) read.plans.set(stretchKey(s), this.planLine(nets, line, s));
         const keys = on.map(stretchKey).filter((k) => read.plans.get(k));
         read.borders.set(key, keys);
@@ -18290,6 +18304,15 @@ export class Kernel {
       }
       if (!whole) return;
     }
+  }
+
+  /** The stretch a span off the grid is of (T744): `span` as its pieces say it, `i,j,d`. None where it does not read, or the span is not run. */
+  private stretchOfSpan(nets: WorldNets, net: string, span: string | undefined, n: number): Stretch[] {
+    const m = /^(-?\d{1,6}),(-?\d{1,6}),([01])$/.exec(span ?? '');
+    if (!m) return [];
+    const i = Number(m[1]), j = Number(m[2]), d = Number(m[3]) as 0 | 1;
+    const s = stretchOf(nets, net, d, d === 0 ? j : i, d === 0 ? i : j, n, this.config.seed);
+    return s ? [s] : [];
   }
 
   /** The plan of a stretch (T738): its way along the track and its timetable; undefined where its track is not whole or too short. */

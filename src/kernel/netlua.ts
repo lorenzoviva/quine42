@@ -164,9 +164,9 @@ export function readCorner(raw: unknown): [number, number] | undefined {
  * Why an ask of a span does not come in (the kernel's check, rule 2), or undefined: a kind of the world that runs on the borders, two nodes
  * apart and within `NET_LUA.reach` places of each other, the same ask not kept already, room among the asks of the world.
  */
-export function askErrors(kind: Pick<NetType, 'support'> | undefined, from: [number, number] | undefined, to: [number, number] | undefined, asks: readonly NetAsk[], net: string): string | undefined {
+export function askErrors(kind: Pick<NetType, 'support' | 'offGrid'> | undefined, from: [number, number] | undefined, to: [number, number] | undefined, asks: readonly NetAsk[], net: string): string | undefined {
   if (!kind) return 'nessun tipo di rete del mondo con questo nome';
-  if (kind.support !== 'border') return 'una rete del campo non corre sui confini';
+  if (kind.support !== 'border' && !kind.offGrid) return 'una rete del campo non corre sui confini';
   if (!from || !to) return 'due nodi {x, y}, interi, in luoghi';
   if (from[0] === to[0] && from[1] === to[1]) return 'i due nodi sono lo stesso';
   if (Math.max(Math.abs(from[0] - to[0]), Math.abs(from[1] - to[1])) > NET_LUA.reach) return `i due nodi distano più di ${NET_LUA.reach} luoghi`;

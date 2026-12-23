@@ -7,7 +7,7 @@
 
 import { BOARD_REACH, DRAUGHTS, VEHICLE_LIMITS, VEHICLE_MEDIA, type Draught, type VehicleMedium } from './vehicle';
 import type { FileMap, Manifest } from './types';
-import { hasRails, netTypes } from './worldnet';
+import { hasRails, netTypes, onBorders } from './worldnet';
 
 /** The origins of what the Council made (a forged module says one): the repair touches only these, never a module written by hand. */
 export const COUNCIL_ORIGINS: ReadonlySet<string> = new Set(['genesi', 'agente', 'cartografo', 'combinazione']);
@@ -83,7 +83,7 @@ export function worldMedia(geography: unknown, rails = false): VehicleMedium[] {
 
 /** Whether the files of a universe lay rails (T737): a kind of net of its (`net.<name>`) whose own section has a track. */
 export function laysRails(files: Readonly<Record<string, string>>): boolean {
-  return netTypes(files).some((t) => t.support === 'border' && hasRails(t));
+  return netTypes(files).some((t) => onBorders(t) && hasRails(t));
 }
 
 /** A manifest that presents itself as a vehicle (T487): the medium it promises; a thing of the world (not someone, nor a thing one takes). */

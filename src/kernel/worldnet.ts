@@ -32,6 +32,7 @@ import { AERIAL_CLEAR, BORE_CLEAR } from './seatworks';
 import { WARD_SPACING, wardPoint } from './distributions';
 import { sheetProgramErrors } from './sheet';
 import { DISTRICT_PLACES, districtOf, districtSheet, runDistrict, type MeshCell } from './districtsheet';
+import { WAY_CELL, WAY_LAND, WAY_REACH, WAY_SHUT, WAY_WATER, curvePoint, curveReach, cutWay, geomOf, shutWideWater, traceWay, wayId, type WayCurve, type WayField, type WayPiece } from './fieldway';
 
 // --- The closed axes and the ceilings ----------------------------------------------------------------------------------------------
 
@@ -57,6 +58,12 @@ export const NET_ROUTES = ['wards', 'grid', 'line'] as const;
  * banks (the riverside walk, the towpath): its tiles are the kernel's, beside the water (`bankPart`, netseat.ts).
  */
 export const FIELD_ROUTES = ['bank'] as const;
+/**
+ * The routes of a kind of the field the graph traces (T744, ADR-0413; the author's `D/fuori-griglia`): between the nodes of the wards, as
+ * a kind of the borders does, but **off the grid out of town**: on the borders in town and around its nodes, on a way of the field
+ * (`fieldway.ts`) where the land is open.
+ */
+export const OFF_GRID_ROUTES = ['wards', 'line'] as const;
 export type NetRoute = (typeof NET_ROUTES)[number] | 'program' | (typeof FIELD_ROUTES)[number];
 
 /** Where a net along the rivers runs (`NetSpec.along`): in the places of a settlement only (the riverside walk of a town), or wherever a river runs (the towpath). */
@@ -285,7 +292,12 @@ export interface NetType {
   spots: readonly SpotRule[];
   supports?: { every: number; strip?: StripKind };
   service?: { vehicle?: string; coach?: string; cars?: number; every: number; stop?: number };
+  /** A kind of the field the graph traces (T744, `OFF_GRID_ROUTES`): its spans leave the borders out of town. */
+  offGrid?: true;
 }
+
+/** Whether the graph of the borders traces a kind: one of the borders, or one of the field that leaves them only out of town (T744). */
+export const onBorders = (t: Pick<NetType, 'support' | 'offGrid'>): boolean => t.support === 'border' || t.offGrid === true;
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
@@ -365,7 +377,7 @@ export function netErrors(raw: unknown, ctx: NetContext = {}): string[] {
     if (typeof route.program !== 'string' || !PROGRAM_RE.test(route.program)) out.push('net.route.program: il file del programma nella cartella del modulo, routes/<nome>.xml');
     if (route.letter !== undefined && (typeof route.letter !== 'string' || !/^[A-Za-z]$/.test(route.letter) || ROUTE_SHEET.includes(route.letter))) out.push(`net.route.letter: una lettera sola, che non sia fra quelle che prepara il kernel (${ROUTE_SHEET})`);
   } else if (support === 'field') {
-    if (route !== undefined && !(FIELD_ROUTES as readonly unknown[]).includes(route)) out.push(`net.route: una rete del campo ne dice uno tra ${FIELD_ROUTES.join(', ')} (lungo i fiumi), o nessuno`);
+    if (route !== undefined && !(FIELD_ROUTES as readonly unknown[]).includes(route) && !(OFF_GRID_ROUTES as readonly unknown[]).includes(route)) out.push(`net.route: una rete del campo ne dice uno tra ${FIELD_ROUTES.join(', ')} (lungo i fiumi), ${OFF_GRID_ROUTES.join(', ')} (fuori griglia fuori città), o nessuno`);
   } else if (!(NET_ROUTES as readonly unknown[]).includes(route)) out.push(`net.route: uno tra ${NET_ROUTES.join(', ')}, o { program } (un programma sul foglio del distretto)`);
   if (raw.along !== undefined && (route !== 'bank' || !(NET_ALONG as readonly unknown[]).includes(raw.along))) out.push(`net.along: solo per una rete lungo i fiumi (route: bank), uno tra ${NET_ALONG.join(', ')}`);
   if (program && support === 'field') out.push('net.route: una rete del campo non ha un programma sul foglio del distretto');
@@ -384,6 +396,11 @@ export function netErrors(raw: unknown, ctx: NetContext = {}): string[] {
   const rails = !!section && Array.isArray(section) && section.some((s) => isObj(s) && s.strip === 'track');
   if (route === 'bank' && Array.isArray(section) && section.some((s) => isObj(s) && (s.strip === 'channel' || s.strip === 'conduit' || s.strip === 'track'))) out.push('net.section: una rete lungo i fiumi è una via a terra accanto all’acqua: niente acqua, condotte né binari');
   if (route === 'bank' && level !== 'ground') out.push('net.level: una rete lungo i fiumi sta a terra');
+  // Off the grid (T744): a road or a railway of the ground, its section the same from either side (a way of the field turns both ways).
+  const off = support === 'field' && (OFF_GRID_ROUTES as readonly unknown[]).includes(route);
+  if (off && level !== 'ground') out.push('net.level: una rete fuori griglia sta a terra');
+  if (off && Array.isArray(section) && section.some((s) => isObj(s) && (s.strip === 'channel' || s.strip === 'conduit'))) out.push('net.section: una rete fuori griglia è una via o un binario a terra: niente acqua né condotte');
+  if (off && section && !sectionErrors(raw.section, '').length && !symmetric(section)) out.push('net.section: una rete fuori griglia ha la sezione uguale dai due lati (una via del campo gira da una parte e dall’altra)');
   const fast = rails || route === 'line';
   if (raw.radius !== undefined && (!isInt(raw.radius) || raw.radius < 0 || raw.radius > NET_LIMITS.radius)) out.push(`net.radius: il raggio delle curve in caselle, un intero da 0 a ${NET_LIMITS.radius}`);
   else if (fast && raw.radius !== undefined && (raw.radius as number) < NET_LIMITS.rail) out.push(`net.radius: un binario e ciò che corre su linee non girano a gomito: almeno ${NET_LIMITS.rail} caselle`);
@@ -487,6 +504,7 @@ export function readNet(id: string, name: string, raw: unknown, xml?: string): N
     spots: r.spots ?? [],
     ...(r.supports ? { supports: r.supports } : {}),
     ...(r.service ? { service: r.service } : {}),
+    ...(r.support === 'field' && (r.route === 'wards' || r.route === 'line') ? { offGrid: true as const } : {}),
   };
 }
 
@@ -581,6 +599,11 @@ export interface NetSource {
    * galleries pass under the bed and never through the water. Absent, the surface of the water.
    */
   bed?(x: number, y: number): number;
+  /**
+   * Whether a way of the field may cross a place (T744): false for one the world already holds as it is (a place planned before the nets,
+   * whose seats come with the ladder and its works sites). A place of a district is never crossed, whatever this says. Absent: every place is open.
+   */
+  open?(cx: number, cy: number): boolean;
 }
 
 /** Whether a kind of net lies under the ground (T735): under the street, or deep. Its galleries are dug where its strips are walked (`netunder.ts`). */
@@ -700,6 +723,11 @@ export interface NetSpan {
   /** On the land already seen (T733, the ladder): laid with the narrow section of its kind all along, and by a way round beyond the rectangle of its two nodes. */
   narrowed?: true;
   detour?: true;
+  /**
+   * Off the grid (T744): between the corner `gap` of its route and the next it runs on its way of the field: how long that is (tiles), the
+   * places it comes near, and points of it one after the other with the heading of who goes along it (the middle of every piece).
+   */
+  field?: { gap: number; len: number; places: Corner[]; points: Array<{ x: number; y: number; heading: number }>; levels: number[] };
 }
 
 /** A curve of a net with a radius: the arc that joins two borders of a node, cutting the corner of the place inside the turn. */
@@ -755,6 +783,8 @@ export interface NetsView {
   node(x: number, y: number): NetNode | undefined;
   /** Whether the platforms beside its rails lie flat at their level (T739): a plan signed before `PLATFORM_MARK`, the land already seen. */
   readonly flat?: boolean;
+  /** The pieces of the ways of the field near a place (T744, `fieldway.ts`): those that come within `WAY_REACH` tiles of its square. */
+  waysNear?(cx: number, cy: number): WayPiece[];
 }
 
 // --- The graph -------------------------------------------------------------------------------------------------------------------
@@ -795,6 +825,26 @@ interface Laid {
   narrow?: true;
 }
 
+/** What a border a way of the field lies across reads as laid (T744): nothing of a seat, and never read: such a border is not shared. */
+const NO_LAID: Laid = { levels: new Int16Array(0), works: new Uint8Array(0), pinned: [false, false], line: '' };
+
+/** Tiles a way of the field goes straight for from the corner it leaves the borders at, at least: out of the square of the node there. */
+const WAY_LEAD = 6;
+
+/** What a tile of its way costs a span beyond what its profile asks of the ground (T744): of two ways, the shorter. */
+const WAY_LENGTH_COST = 0.1;
+
+/**
+ * The end of a route a span off the grid leaves the borders by, or joins them at (T744): what `evaluate` is asked, and what it answers.
+ * That end takes no pin of its own: the corner `from` is the pin nearest it (itself, where it has one after all: another meets it there), and
+ * the borders between the two are not laid: their profile is one with the way's.
+ */
+interface OpenEnd {
+  end: 'first' | 'last';
+  from: number;
+  pin?: Pin;
+}
+
 /** A route as it was evaluated. */
 interface Evaluated {
   ok: true;
@@ -811,6 +861,12 @@ interface Evaluated {
   /** How it was laid on the land already seen (T733): narrowed all along, by a way round. */
   narrow?: true;
   detour?: true;
+  /**
+   * Off the grid (T744): between the corner `gap` of its route and the next the span leaves the borders and runs on its way of the field.
+   * Its corners are then those of the borders it leaves its first node by and of those it reaches its last by.
+   */
+  way?: LaidWay;
+  gap?: number;
 }
 type Evaluation = Evaluated | { ok: false; why: NetWhy; corners: Corner[]; turns: number[] };
 
@@ -840,6 +896,25 @@ interface TypeState {
   probes: Map<string, Laid | NetWhy>;
   sheets: Map<string, ReadonlySet<string> | NetWhy>;
   touches: Map<string, Touch | null>;
+  /** Of a kind off the grid (T744): the lines of its ways found so far, by their two ends and their span. */
+  lines: Map<string, WayCurve[] | null>;
+}
+
+/**
+ * A way of the field as a span laid it (T744, `fieldway.ts`): the corner it leaves the borders at and the one it joins them at, its pieces
+ * (cut on the sides of the places, each with its levels and its works), how long it is, and what it was traced from (to trace its profile
+ * again where the pins of its two ends change).
+ */
+interface LaidWay {
+  from: Corner;
+  to: Corner;
+  d: 0 | 1;
+  curves: WayCurve[];
+  pieces: WayPiece[];
+  len: number;
+  cost: number;
+  launch: Corner[];
+  landing: Corner[];
 }
 
 /** What a kind is at a corner, for a kind after it (`touch`): its level, whether it passes over or under, how many of its borders reach it. */
@@ -878,6 +953,11 @@ export class WorldNets implements NetsView {
   private reach: number;
   /** Spans and borders evaluated so far: what a measure asks. */
   readonly counted = { candidates: 0, stretches: 0, sheets: 0 };
+  /**
+   * Why the spans of the kinds off the grid evaluated so far left the borders, or did not (T744): no room between their two nodes, no corner with
+   * open land ahead, a border of theirs that cannot be built, no line for their way, a profile the ground does not leave it; and those that did.
+   */
+  readonly ways = { room: 0, launch: 0, borders: 0, line: 0, profile: 0, made: 0 };
 
   /**
    * `types` the kinds of the world (`netTypes`), in any order; `crossings`, where the courses of the field cross a border (the water
@@ -893,9 +973,9 @@ export class WorldNets implements NetsView {
     this.reach = o.detour === true && !!o.source.room ? DETOUR_PLACES : 0;
     this.types = [...o.types].sort(netOrder).slice(0, NET_LIMITS.types);
     this.types.forEach((type, index) => {
-      if (type.support !== 'border') return;
+      if (!onBorders(type)) return;
       const before = this.states.filter((s) => s.type.level === type.level);
-      this.states.push({ type, index, salt: hashStr(type.id), pad: Math.max(type.half, type.radius, 1), wide: Math.max(type.half, type.station ? sectionWidth(type.station) / 2 : 0, 1), cover: BURIED_COVER + ([...type.section, ...(type.station ?? [])].some((x) => x.strip === 'platform') ? PLATFORM_RISE : 0), alone: isBuried(type) && isSearched(type), before, chosen: new Map(), final: new Map(), seats: new Map(), probes: new Map(), sheets: new Map(), touches: new Map() });
+      this.states.push({ type, index, salt: hashStr(type.id), pad: Math.max(type.half, type.radius, 1), wide: Math.max(type.half, type.station ? sectionWidth(type.station) / 2 : 0, 1), cover: BURIED_COVER + ([...type.section, ...(type.station ?? [])].some((x) => x.strip === 'platform') ? PLATFORM_RISE : 0), alone: isBuried(type) && isSearched(type), before, chosen: new Map(), final: new Map(), seats: new Map(), probes: new Map(), sheets: new Map(), touches: new Map(), lines: new Map() });
     });
   }
 
@@ -1223,7 +1303,7 @@ export class WorldNets implements NetsView {
       search: for (let j = cj - back; j <= cj + fore; j++)
         for (let i = ci - back; i <= ci + fore; i++)
           for (const d of [0, 1] as const) {
-            if (!this.wantsSpan(st, i, j, d) || !this.between(i, j, d, b.x, b.y, b.axis === 0 ? b.x + 1 : b.x, b.axis === 0 ? b.y : b.y + 1)) continue;
+            if (!this.wantsSpan(st, i, j, d) || !this.between(i, j, d, b.x, b.y, b.axis === 0 ? b.x + 1 : b.x, b.axis === 0 ? b.y : b.y + 1, st.type.offGrid ? 1 : 0)) continue;
             const f = this.finalOf(st, i, j, d);
             const got = f.ok ? f.laid.get(key) : undefined;
             if (got) {
@@ -1297,7 +1377,11 @@ export class WorldNets implements NetsView {
     let out: { by: TypeState; laid: Laid; shared: boolean } | undefined;
     for (const h of st.before) {
       const laid = this.laidOn(h, b);
-      if (!laid) continue;
+      if (!laid) {
+        // A way of the field of a kind before it lies across the border, or along it (T744): the border is that kind's, and is not shared.
+        if (h.type.offGrid && this.waysOver(this.waysBy(h, b), b, st.type.half)) out = { by: out?.by ?? h, laid: out?.laid ?? NO_LAID, shared: true };
+        continue;
+      }
       if (!out) out = { by: h, laid, shared: false };
       else out.shared = true;
     }
@@ -1426,10 +1510,11 @@ export class WorldNets implements NetsView {
    * Whether a rectangle of corners (inclusive) touches the one between the two nodes of a span: a route never leaves it, so a span is
    * asked only of what lies there. False where one of its wards has no node.
    */
-  private between(i: number, j: number, d: 0 | 1, x0: number, y0: number, x1: number, y1: number): boolean {
+  private between(i: number, j: number, d: 0 | 1, x0: number, y0: number, x1: number, y1: number, more = 0): boolean {
     const a = this.masterNode(i, j), b = this.masterNode(i + (d === 0 ? 1 : 0), j + (d === 1 ? 1 : 0));
-    // Where a span may go round on the land already seen (T733), as far beyond its rectangle as it may go.
-    const R = this.reach;
+    // Where a span may go round on the land already seen (T733), as far beyond its rectangle as it may go; a kind off the grid (T744) may
+    // leave a node by the border beside its own (`more`).
+    const R = Math.max(this.reach, more);
     return !!a && !!b && x1 >= Math.min(a[0], b[0]) - R && x0 <= Math.max(a[0], b[0]) + R && y1 >= Math.min(a[1], b[1]) - R && y0 <= Math.max(a[1], b[1]) + R;
   }
 
@@ -1503,7 +1588,7 @@ export class WorldNets implements NetsView {
    * of its own kind), the borders it shares with a kind before it, the profile of every stretch between two pins. Not built where a
    * stretch is not, where a border is another's or the world's, where a turn lies in the water.
    */
-  private evaluate(st: TypeState, vertices: readonly Corner[], line: string, d: 0 | 1, extra?: (x: number, y: number) => number | undefined, narrow = false): Evaluation {
+  private evaluate(st: TypeState, vertices: readonly Corner[], line: string, d: 0 | 1, extra?: (x: number, y: number) => number | undefined, narrow = false, kin?: (b: Border) => boolean, open?: OpenEnd): Evaluation {
     const T = st.type;
     const whole = this.cornersOf(vertices);
     let { corners, turns } = whole;
@@ -1537,6 +1622,8 @@ export class WorldNets implements NetsView {
       const b = borderBetween(corners[k], corners[k + 1]);
       // A border the world holds: never, but by the fourth way of the ladder (T734), over it or under it (the profile of its stretch).
       if (this.source.held?.(b) && !this.overHeld(T)) return fail('held');
+      // A way of the field of a span of its own kind that comes first lies across it (T744).
+      if (kin?.(b)) return fail('taken');
       // Nothing is dug under the land already seen (T735): a line under the ground ends before it.
       if (isBuried(T) && this.seen(b)) return fail('held');
       const seen = surface && this.seen(b);
@@ -1580,7 +1667,8 @@ export class WorldNets implements NetsView {
         pins.push(vertex.has(k) || met !== undefined ? { level: waterLevel, pad: st.pad } : undefined);
         continue;
       }
-      if (surface && cg.wet && vertex.has(k)) return fail('wet');
+      // (The end a span off the grid leaves the borders by is no node, T744: its way goes on, on a bridge where there is water.)
+      if (surface && cg.wet && vertex.has(k) && !(open && k === (open.end === 'last' ? n : 0))) return fail('wet');
       // Where it meets a kind before it on the ground, that kind's level (the same for whoever of this kind passes there): the ends of a
       // border shared are such corners. Else its ends at the ground's level, and where it meets a span of its kind the level agreed.
       const after = k < n ? adopted[k] : undefined, before = k > 0 ? adopted[k - 1] : undefined;
@@ -1590,7 +1678,8 @@ export class WorldNets implements NetsView {
       else if (after) pins.push({ level: after.laid.levels[forwardAt(k) ? 0 : S - 1], pad: Math.max(st.pad, after.by.pad) });
       else if (before) pins.push({ level: before.laid.levels[forwardAt(k - 1) ? S - 1 : 0], pad: Math.max(st.pad, before.by.pad) });
       // Where the land already seen begins or ends along the route (T733) the seat is level at the ground's: a stretch is all seen, or all new.
-      else pins.push(k === 0 || k === n || (k > 0 && k < n && seenAt[k - 1] !== seenAt[k]) ? this.groundPin(st, x, y) : met !== undefined ? { level: met, pad: st.pad } : undefined);
+      // The end a span off the grid leaves the borders by (T744) is no pin of its own: its profile goes on along its way.
+      else pins.push(((k === 0 || k === n) && !(open && k === (open.end === 'last' ? n : 0) && !seenAt[open.end === 'last' ? n - 1 : 0])) || (k > 0 && k < n && seenAt[k - 1] !== seenAt[k]) ? this.groundPin(st, x, y) : met !== undefined ? { level: met, pad: st.pad } : undefined);
     }
     // Those are the pins others agree on (the ends, where it meets a net before it or a span of its kind): at a level that is the corner's.
     const agreed = new Set<string>();
@@ -1605,11 +1694,13 @@ export class WorldNets implements NetsView {
         continue;
       }
       let p = k - 1, q = k + 1;
-      while (!pins[p]) p--;
-      while (!pins[q]) q++;
+      while (p >= 0 && !pins[p]) p--;
+      while (q <= n && !pins[q]) q++;
       const own = this.groundPin(st, corners[k][0], corners[k][1]);
       const reach = (o: number) => T.slope * (Math.abs(k - o) * S - pins[o]!.pad - own.pad + 1);
-      const lo = Math.ceil(Math.max(pins[p]!.level - reach(p), pins[q]!.level - reach(q)) - 1e-9), hi = Math.floor(Math.min(pins[p]!.level + reach(p), pins[q]!.level + reach(q)) + 1e-9);
+      // The pins on either side of it: one alone, toward the end a span off the grid leaves the borders by.
+      const sides = [p, q].filter((o) => o >= 0 && o <= n);
+      const lo = Math.ceil(Math.max(...sides.map((o) => pins[o]!.level - reach(o))) - 1e-9), hi = Math.floor(Math.min(...sides.map((o) => pins[o]!.level + reach(o))) + 1e-9);
       if (lo > hi) return fail('slope');
       pins[k] = { level: Math.min(hi, Math.max(lo, own.level)), pad: own.pad };
     }
@@ -1618,7 +1709,13 @@ export class WorldNets implements NetsView {
     pins.forEach((p, k) => p && pinned.add(cornerKey(corners[k][0], corners[k][1])));
     // A border a canal does not reach costs as much as one it digs all along (T741): of two routes, the one that goes further.
     let cost = dropped * S;
-    for (let p = 0; p < n; ) {
+    // Toward an end with no pin of its own (T744) the last stretch is not laid here: it is one with the way of the field beyond it.
+    let begin = 0;
+    while (begin < n && !pins[begin]) begin++;
+    let end = n;
+    while (end > 0 && !pins[end]) end--;
+    if (open) (open.from = open.end === 'last' ? end : begin), (open.pin = pins[open.from]);
+    for (let p = begin; p < end; ) {
       let q = p + 1;
       while (!pins[q]) q++;
       const first = borderBetween(corners[p], corners[p + 1]);
@@ -1738,11 +1835,15 @@ export class WorldNets implements NetsView {
     if (hit) return hit;
     const a = this.masterNode(i, j), b = this.masterNode(i + (d === 0 ? 1 : 0), j + (d === 1 ? 1 : 0));
     let out: Evaluation | { ok: false; why: NetWhy; corners?: undefined };
+    // Off the grid (T744): out of town the span leaves the borders, where a way of the field can be traced; else the borders, as ever.
+    const off = a && b && st.type.offGrid ? this.offChosen(st, i, j, d, a, b) : undefined;
     if (!a || !b) out = { ok: false, why: 'node' };
+    else if (off) out = off;
     else {
       const line = this.lineOf(st, i, j, d);
       const direct = this.routesBetween(a, b);
-      const tried = (routes: Corner[][], narrow: boolean, salt: number) => routes.map((v, k) => ({ e: this.evaluate(st, v, line, d, undefined, narrow), tie: hash32(this.seed, i, j, d * 31 + k + salt, st.salt ^ NET_SALTS.route) }));
+      const kin = this.kinOf(st, i, j, d)?.blocks;
+      const tried = (routes: Corner[][], narrow: boolean, salt: number) => routes.map((v, k) => ({ e: this.evaluate(st, v, line, d, undefined, narrow, kin), tie: hash32(this.seed, i, j, d * 31 + k + salt, st.salt ^ NET_SALTS.route) }));
       const best = (list: Array<{ e: Evaluation; tie: number }>) => list.filter((t): t is { e: Evaluated; tie: number } => t.e.ok).sort((p, q) => p.e.cost - q.e.cost || p.tie - q.tie)[0];
       const tries = tried(direct, false, 0);
       let built = best(tries);
@@ -1752,7 +1853,8 @@ export class WorldNets implements NetsView {
       if (!built && this.source.room && tries.some((t) => !t.e.ok && t.e.why === 'held')) {
         const lean = !!narrowOf(st.type);
         if (lean) built = best(tried(direct, true, 4096));
-        if (!built && this.reach) {
+        // A kind off the grid keeps to the rows of its own wards (T744): no way round beyond them.
+        if (!built && this.reach && !st.type.offGrid) {
           const known = new Set(direct.map((v) => v.map((c) => c.join(',')).join(';')));
           const round = this.routesBetween(a, b, this.reach).filter((v) => !known.has(v.map((c) => c.join(',')).join(';')));
           built = best(tried(round, false, 8192)) ?? (lean ? best(tried(round, true, 12288)) : undefined);
@@ -1778,13 +1880,19 @@ export class WorldNets implements NetsView {
     const [x, y] = e.corners[k];
     let best = Infinity, level = 0;
     for (const o of [k - 1, k + 1]) {
-      if (o < 0 || o >= e.corners.length) continue;
+      // Between the two corners of its gap a span off the grid has no border (T744).
+      if (o < 0 || o >= e.corners.length || (e.gap !== undefined && Math.min(k, o) === e.gap)) continue;
       const b = borderBetween(e.corners[k], e.corners[o]);
       const laid = e.laid.get(borderKey(b));
       if (!laid) continue;
       const first = b.x === x && b.y === y;
       const rank = first ? (b.axis === 0 ? 0 : 1) : b.axis === 0 ? 2 : 3;
       if (rank < best) (best = rank), (level = laid.levels[first ? 0 : this.S - 1]);
+    }
+    // No border of it beside the corner: its way of the field begins there, or ends (T744).
+    if (best === Infinity && e.way && e.gap !== undefined) {
+      const piece = e.way.pieces[k <= e.gap ? 0 : e.way.pieces.length - 1];
+      return piece.levels[k <= e.gap ? 0 : piece.levels.length - 1];
     }
     return level;
   }
@@ -1814,7 +1922,7 @@ export class WorldNets implements NetsView {
         for (let ni = i - near; ni <= i + near; ni++)
           for (const nd of [0, 1] as const) {
             // Only a span whose rectangle holds one of those corners may meet the route there: the others are not even traced.
-            if ((ni === i && nj === j && nd === d) || !this.wantsSpan(st, ni, nj, nd) || !free.some(([x, y]) => this.between(ni, nj, nd, x, y, x, y))) continue;
+            if ((ni === i && nj === j && nd === d) || !this.wantsSpan(st, ni, nj, nd) || !free.some(([x, y]) => this.between(ni, nj, nd, x, y, x, y, st.type.offGrid ? 1 : 0))) continue;
             const other = this.chosenOf(st, ni, nj, nd);
             if (!other.ok) continue;
             other.corners.forEach((c, k) => {
@@ -1827,16 +1935,506 @@ export class WorldNets implements NetsView {
           }
       if ([...meet.values()].some((m) => m.pin)) {
         const vertices = [own.corners[0], ...own.turns.map((k) => own.corners[k]), own.corners[own.corners.length - 1]];
-        const again = this.evaluate(st, vertices, this.lineOf(st, i, j, d), d, (x, y) => {
+        const met = (x: number, y: number) => {
           const m = meet.get(cornerKey(x, y));
           return m?.pin ? m.level : undefined;
-        }, !!own.narrow);
+        };
+        // A span off the grid (T744): its borders with their pins, and the profile of its way again between the levels they leave its two ends.
+        const again = own.way ? (this.offJoin(st, i, j, d, own.way.launch, own.way.landing, met) ?? { ok: false as const, why: 'junction' as const, corners: own.corners, turns: own.turns }) : this.evaluate(st, vertices, this.lineOf(st, i, j, d), d, met, !!own.narrow, this.kinOf(st, i, j, d)?.blocks);
         out = again.ok ? { ...again, ...(own.detour ? { detour: true as const } : {}) } : { ok: false, why: 'junction', corners: own.corners, turns: own.turns };
       }
     }
     if (st.final.size >= 4096) st.final.clear();
     st.final.set(key, out);
     return out;
+  }
+
+  // --- The ways of the field (T744, ADR-0413; `fieldway.ts`) -----------------------------------------------------------------------
+  //
+  // A span of a kind off the grid leaves its first node by a border, as ever, and goes on along the borders while they are of a town (or
+  // of what the world holds); from the first corner with open land ahead it runs on a **way of the field** to the corner where the borders
+  // of its last node begin. How two ways never meet where no node is:
+  // - a span east keeps to the rows of its own wards, one south to its columns: two that run the same way never share a tile;
+  // - a kind sees what the kinds before it laid, their seats and their ways, and keeps off them; a span south sees what the spans east of
+  //   its own kind take at its two nodes, alone (`kinOf`), and keeps off that: the spans east come first, and wait for nobody;
+  // - what comes after finds the borders a way lies across taken (`takenBy`).
+
+  /** Tiles a side of the cell a way is looked for on: a divisor of the side of a place (a sixth of a place of 18); 0 where there is none. */
+  private wayCell(): number {
+    for (const c of [WAY_CELL, 4, 5, 6]) if (this.S % c === 0) return c;
+    return 0;
+  }
+
+  /** Whether a place is open to a way of the field: of no district, and not held by the world as it is. */
+  private placeOpen(cx: number, cy: number): boolean {
+    return this.source.district?.(cx, cy) === undefined && this.source.open?.(cx, cy) !== false;
+  }
+
+  /** Whether a border lies in the open: both its places do. */
+  private borderOpen(b: Border): boolean {
+    const [p, q] = borderPlaces(b);
+    return this.placeOpen(p[0], p[1]) && this.placeOpen(q[0], q[1]);
+  }
+
+  /**
+   * Where a span off the grid may leave the borders from a node (`sign` 1: the way it runs) or join them toward it (-1), each as the
+   * corners of the borders between the node and that corner: straight along its way (the first), or by one border aside and then along
+   * it (where its own arm is another kind's). Along its way it goes on while the border ahead is not in the open, `limit` borders at most.
+   * A route keeps to the rows (the columns) of its own wards. What turns in the node and has no platforms (a road) leaves the borders at the
+   * node itself where the land ahead is open: its way begins there (a route of one corner).
+   */
+  private launches(st: TypeState, i: number, j: number, d: 0 | 1, node: Corner, sign: 1 | -1, limit: number): Corner[][] {
+    const out: Corner[][] = [];
+    const e: Corner = d === 0 ? [sign, 0] : [0, sign], s: Corner = d === 0 ? [0, 1] : [1, 0];
+    const band = (d === 0 ? j : i) * WARD_SPACING;
+    // Aside only what turns in the node (a road): an arc a border from the node wants the two at one level, and a rail finds them so too seldom.
+    for (const side of st.type.radius > 0 ? [0] : [0, 1, -1]) {
+      const start: Corner = [node[0] + s[0] * side, node[1] + s[1] * side];
+      const across = d === 0 ? start[1] : start[0];
+      if (side && (across < band || across >= band + WARD_SPACING)) continue;
+      const at = (n: number): Corner => [start[0] + e[0] * n, start[1] + e[1] * n];
+      let k = !side && this.fromNode(st) ? 0 : 1;
+      while (k <= limit && !this.borderOpen(borderBetween(at(k), at(k + 1)))) k++;
+      if (k > limit) continue;
+      out.push(side ? [node, start, at(k)] : k ? [node, at(k)] : [node]);
+    }
+    return out;
+  }
+
+  /** Whether the ways of a kind may begin at the node of a ward itself: what turns in the node and stops at no platform (a road, not a rail). */
+  private fromNode(st: TypeState): boolean {
+    return st.type.radius === 0 && !st.type.station && !hasRails(st.type);
+  }
+
+  /**
+   * What the spans east of its own kind take at the two nodes of a span south, each alone (their claim: a way of the field with its
+   * borders, or a route along the borders): what comes first. `blocks`: whether a way of theirs lies across a border.
+   */
+  private kinOf(st: TypeState, i: number, j: number, d: 0 | 1): { claims: Evaluated[]; blocks: (b: Border) => boolean } | undefined {
+    if (d === 0 || !st.type.offGrid) return undefined;
+    const claims: Evaluated[] = [];
+    for (const [ni, nj] of [[i - 1, j], [i, j], [i - 1, j + 1], [i, j + 1]] as const) {
+      if (!this.wantsSpan(st, ni, nj, 0)) continue;
+      const c = this.chosenOf(st, ni, nj, 0);
+      if (c.ok) claims.push(c);
+    }
+    const ways = claims.map((c) => c.way).filter((w): w is LaidWay => !!w);
+    // What turns on a radius does not share the borders a span east leaves its node by, or reaches it by, either: a pin where the two part
+    // would want that one border level from end to end.
+    const own = st.type.radius > 0 ? claims.filter((c) => c.way) : [];
+    return { claims, blocks: (b) => this.waysOver(ways, b, st.type.half) || own.some((c) => c.laid.has(borderKey(b))) };
+  }
+
+  /**
+   * Whether a way lies across the strip a seat `half` tiles a side would hold on a border, or along it: a point of its line nearer the
+   * strip than half its own section. At the corner a way leaves the borders by, or joins them at, the square of the node is the node's:
+   * a seat may reach it there from the side.
+   */
+  private waysOver(ways: readonly LaidWay[], b: Border, half: number): boolean {
+    const S = this.S;
+    const [c0, c1] = borderCorners(b);
+    for (const w of ways) {
+      const hw = w.pieces[0]?.half ?? 0;
+      const own = (c: Corner) => (c[0] === w.from[0] && c[1] === w.from[1]) || (c[0] === w.to[0] && c[1] === w.to[1]);
+      const m = Math.max(half, hw);
+      const lo = own(c0) ? m : 0, hi = S - (own(c1) ? m : 0);
+      const reach = half + hw + 1;
+      for (const p of w.pieces) {
+        const g = geomOf(p);
+        const pad = reach + (p.arc ? g.r * 0.08 + 1 : 0);
+        const bx0 = b.x * S, by0 = b.y * S, bx1 = bx0 + (b.axis === 0 ? S : 0), by1 = by0 + (b.axis === 1 ? S : 0);
+        if (Math.max(p.x0, p.x1) < bx0 - pad || Math.min(p.x0, p.x1) > bx1 + pad || Math.max(p.y0, p.y1) < by0 - pad || Math.min(p.y0, p.y1) > by1 + pad) continue;
+        const n = Math.max(1, Math.ceil(g.len * 2));
+        for (let k = 0; k <= n; k++) {
+          const at = curvePoint(p, g, (k * g.len) / n);
+          const along = b.axis === 0 ? at.x - bx0 : at.y - by0, across = b.axis === 0 ? at.y - by0 : at.x - bx0;
+          if (Math.hypot(Math.max(lo - along, 0, along - hi), Math.max(Math.abs(across) - half, 0)) < hw) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  /** The spans of a kind off the grid whose way may come near a rectangle of places (inclusive): those of the wards around it. */
+  private spansAround(st: TypeState, x0: number, y0: number, x1: number, y1: number): Array<[number, number, 0 | 1]> {
+    const out: Array<[number, number, 0 | 1]> = [];
+    const i0 = Math.floor((x0 - 1) / WARD_SPACING) - 1, i1 = Math.floor((x1 + 1) / WARD_SPACING), j0 = Math.floor((y0 - 1) / WARD_SPACING) - 1, j1 = Math.floor((y1 + 1) / WARD_SPACING);
+    for (let j = j0; j <= j1; j++)
+      for (let i = i0; i <= i1; i++)
+        for (const d of [0, 1] as const) {
+          if (!this.wantsSpan(st, i, j, d)) continue;
+          const a = this.masterNode(i, j), b = this.masterNode(i + (d === 0 ? 1 : 0), j + (d === 1 ? 1 : 0));
+          if (!a || !b) continue;
+          // A way lies between its two nodes along its way, and among the rows (the columns) of its wards across it, half a place beyond.
+          const lo = (d === 0 ? j : i) * WARD_SPACING - 1, hi = lo + WARD_SPACING + 1;
+          const [al0, al1, ac0, ac1] = d === 0 ? [x0, x1, y0, y1] : [y0, y1, x0, x1];
+          const from = d === 0 ? a[0] : a[1], to = d === 0 ? b[0] : b[1];
+          if (al1 + 1 < from || al0 - 1 > to || ac1 < lo || ac0 > hi) continue;
+          out.push([i, j, d]);
+        }
+    return out;
+  }
+
+  /** The ways of a kind off the grid, as its spans lay them, that may come near a border. */
+  private waysBy(st: TypeState, b: Border): LaidWay[] {
+    const key = `${st.index}|${borderKey(b)}`;
+    const hit = this.waysNearBorder.get(key);
+    if (hit) return hit;
+    const [p, q] = borderPlaces(b);
+    const out: LaidWay[] = [];
+    for (const [i, j, d] of this.spansAround(st, p[0], p[1], q[0], q[1])) {
+      const f = this.finalOf(st, i, j, d);
+      if (f.ok && f.way) out.push(f.way);
+    }
+    if (this.waysNearBorder.size >= 65536) this.waysNearBorder.clear();
+    this.waysNearBorder.set(key, out);
+    return out;
+  }
+  private waysNearBorder = new Map<string, LaidWay[]>();
+  private waysNearPlace = new Map<string, WayPiece[]>();
+
+  /**
+   * The pieces of the ways of the field near a place (`NetsView`): of every kind off the grid, in the order of the kinds, those of its
+   * spans that come within `WAY_REACH` tiles of the square of the place. What the place carves into its tiles, and signs.
+   */
+  waysNear(cx: number, cy: number): WayPiece[] {
+    const key = cornerKey(cx, cy);
+    const hit = this.waysNearPlace.get(key);
+    if (hit) return hit;
+    const S = this.S;
+    const out: WayPiece[] = [];
+    for (const st of this.states) {
+      if (!st.type.offGrid) continue;
+      for (const [i, j, d] of this.spansAround(st, cx, cy, cx, cy)) {
+        const f = this.finalOf(st, i, j, d);
+        if (!f.ok || !f.way) continue;
+        for (const p of f.way.pieces) if (curveReach(p, cx * S, cy * S, S) < WAY_REACH) out.push(p);
+      }
+    }
+    if (this.waysNearPlace.size >= 16384) this.waysNearPlace.clear();
+    this.waysNearPlace.set(key, out);
+    return out;
+  }
+
+  /**
+   * The span of a kind off the grid as it leaves the borders (the header): of the corners it may leave them at from its first node and
+   * of those it may join them at toward its last, the two with the cheapest whole (its borders, its way and what the profile of the way
+   * asks of the ground); undefined where none can be built, or the two nodes leave no room for a way (a town from node to node).
+   */
+  private offChosen(st: TypeState, i: number, j: number, d: 0 | 1, a: Corner, b: Corner): Evaluated | undefined {
+    if (!this.wayCell()) return undefined;
+    const along = (c: Corner) => (d === 0 ? c[0] : c[1]);
+    const room = along(b) - along(a);
+    if (room < (this.fromNode(st) ? 1 : 3)) return void this.ways.room++, undefined;
+    const outs = this.launches(st, i, j, d, a, 1, room - 1), ins = this.launches(st, i, j, d, b, -1, room - 1).map((v) => [...v].reverse());
+    let best: Evaluated | undefined;
+    const why = { borders: 0, line: 0, profile: 0 };
+    for (const launch of outs)
+      for (const landing of ins) {
+        if (along(landing[0]) - along(launch[launch.length - 1]) < 1) continue;
+        const got = this.offJoin(st, i, j, d, launch, landing, undefined, why);
+        if (got && (!best || got.cost < best.cost - 1e-9)) best = got;
+      }
+    if (best) this.ways.made++;
+    else if (why.profile) this.ways.profile++;
+    else if (why.line) this.ways.line++;
+    else if (why.borders) this.ways.borders++;
+    else this.ways.launch++;
+    return best;
+  }
+
+  /**
+   * A span off the grid by the borders it leaves its first node by (`launch`) and those it reaches its last by (`landing`): each evaluated as
+   * a route of the borders, the way of the field between the two (`wayLine`), its profile between the pins of its two corners.
+   * `extra`, the levels agreed where its borders meet a span of its own kind (`finalOf`). Undefined where a part of it cannot be built.
+   */
+  private offJoin(st: TypeState, i: number, j: number, d: 0 | 1, launch: Corner[], landing: Corner[], extra?: (x: number, y: number) => number | undefined, why?: { borders: number; line: number; profile: number }): Evaluated | undefined {
+    const line = this.lineOf(st, i, j, d);
+    const kin = this.kinOf(st, i, j, d);
+    const C = launch[launch.length - 1], D = landing[0];
+    const e: Corner = d === 0 ? [1, 0] : [0, 1];
+    // The borders its way leaves and reaches along are its own: no seat of a kind before it, none of a span of its kind that comes first.
+    for (const ahead of [borderBetween(C, [C[0] + e[0], C[1] + e[1]]), borderBetween([D[0] - e[0], D[1] - e[1]], D)]) {
+      if (this.takenBy(st, ahead) || this.source.held?.(ahead) || kin?.claims.some((c) => c.laid.has(borderKey(ahead)))) return void (why && why.borders++), undefined;
+    }
+    const openA: OpenEnd = { end: 'last', from: 0 }, openB: OpenEnd = { end: 'first', from: 0 };
+    const pre = launch.length > 1 ? this.evaluate(st, launch, line, d, extra, false, kin?.blocks, openA) : this.atNode(st, C, openA);
+    if (!pre.ok) return void (why && why.borders++), undefined;
+    const suf = landing.length > 1 ? this.evaluate(st, landing, line, d, extra, false, kin?.blocks, openB) : this.atNode(st, D, openB);
+    if (!suf.ok) return void (why && why.borders++), undefined;
+    if (!openA.pin || !openB.pin) return void (why && why.borders++), undefined;
+    const curves = this.wayLine(st, i, j, d, C, D, kin?.claims ?? []);
+    if (!curves) return void (why && why.line++), undefined;
+    const S = this.S, T = st.type;
+    const tail = pre.corners.slice(openA.from), head = suf.corners.slice(0, openB.from + 1);
+    const L = curves.reduce((n, c) => n + geomOf(c).len, 0);
+    // The two corners of its way are pins of its own, as a turn is: level for its pad (the square of the node there is level, and what
+    // crosses it takes one level), at the ground's there brought within what the slope leaves it from the pin beside it along the borders,
+    // and from each other along the way. Where another meets it at the corner, the level is that one's already.
+    const own = (corner: Corner, pin: Pin, borders: number): [number, number, number] | undefined => {
+      if (!borders) return [pin.level, pin.level, pin.level];
+      const g = this.groundPin(st, corner[0], corner[1]);
+      const reach = T.slope * (borders * S - pin.pad - g.pad + 1);
+      const lo = Math.ceil(pin.level - reach - 1e-9), hi = Math.floor(pin.level + reach + 1e-9);
+      return lo > hi ? undefined : [lo, hi, Math.min(hi, Math.max(lo, g.level))];
+    };
+    const ca = own(C, openA.pin, tail.length - 1), cb = own(D, openB.pin, head.length - 1);
+    if (!ca || !cb) return void (why && why.profile++), undefined;
+    let a = ca[2], b = cb[2];
+    const across = Math.floor(T.slope * (Math.max(2, Math.round(L)) - 2 * st.pad + 1) + 1e-9);
+    if (a - b > across) {
+      a = Math.max(ca[0], b + across);
+      if (a - b > across) b = Math.min(cb[1], a - across);
+    } else if (b - a > across) {
+      b = Math.max(cb[0], a + across);
+      if (b - a > across) a = Math.min(ca[1], b - across);
+    }
+    if (Math.abs(a - b) > across) return void (why && why.profile++), undefined;
+    const pinC: Pin = tail.length > 1 ? { level: a, pad: st.pad } : openA.pin, pinD: Pin = head.length > 1 ? { level: b, pad: st.pad } : openB.pin;
+    const laid = new Map([...pre.laid, ...suf.laid]);
+    let cost = pre.cost + suf.cost;
+    // The borders between the pin before its way and the corner it leaves them at, and from the corner it joins them at to the pin after:
+    // each a stretch of a line of the lattice, as every other (whoever shares it has the same).
+    for (const [list, from, to] of [[tail, openA.pin, pinC], [head, pinD, openB.pin]] as const) {
+      if (list.length < 2) continue;
+      const lineAt = d === 0 ? list[0][1] : list[0][0];
+      const c0 = d === 0 ? list[0][0] : list[0][1], c1 = d === 0 ? list[list.length - 1][0] : list[list.length - 1][1];
+      if (c1 <= c0) return void (why && why.borders++), undefined;
+      const run = this.stretch(st, d, lineAt, c0, c1, from, to);
+      if (!run.levels || !run.works) return void (why && why.profile++), undefined;
+      cost += run.cost;
+      for (let c = c0; c < c1; c++) {
+        const border: Border = d === 0 ? { x: c, y: lineAt, axis: 0 } : { x: lineAt, y: c, axis: 1 };
+        laid.set(borderKey(border), { levels: run.levels.subarray((c - c0) * S, (c - c0 + 1) * S), works: run.works.subarray((c - c0) * S, (c - c0 + 1) * S), pinned: [c === c0, c + 1 === c1], line });
+      }
+    }
+    const got = this.wayProfile(st, curves, pinC, pinD);
+    if (!got.levels || !got.works) return void (why && why.profile++), undefined;
+    const pieces = this.wayPieces(st, `${i},${j},${d}`, line, d, curves, got.levels, got.works);
+    const len = pieces.reduce((n, p) => n + p.len, 0);
+    const base = pre.corners.length;
+    return {
+      ok: true,
+      corners: [...pre.corners, ...suf.corners],
+      turns: [...pre.turns, ...suf.turns.map((k) => k + base)],
+      shapes: pre.shapes + suf.shapes,
+      laid,
+      pins: new Set([...pre.pins, ...suf.pins, cornerKey(C[0], C[1]), cornerKey(D[0], D[1])]),
+      agreed: new Set([...pre.agreed, ...suf.agreed]),
+      cost: cost + got.cost + WAY_LENGTH_COST * len,
+      way: { from: C, to: D, d, curves, pieces, len, cost: got.cost, launch, landing },
+      gap: base - 1,
+    };
+  }
+
+  /**
+   * A route of one corner: the node of a ward a way of the field begins at, or ends at, with no border between them. Its pin is the
+   * node's (the level of a kind before it that passes there on the ground, else the ground's): what every span of the kind agrees on.
+   */
+  private atNode(st: TypeState, node: Corner, open: OpenEnd): Evaluation {
+    const cg = this.cornerGround(node[0], node[1]);
+    if (cg.none || cg.wet) return { ok: false, why: cg.none ? 'void' : 'wet', corners: [node], turns: [] };
+    open.from = 0;
+    open.pin = this.crossPin(st, node[0], node[1]) ?? this.groundPin(st, node[0], node[1]);
+    const key = cornerKey(node[0], node[1]);
+    return { ok: true, corners: [node], turns: [], shapes: 'x', laid: new Map(), pins: new Set([key]), agreed: new Set([key]), cost: 0 };
+  }
+
+  /**
+   * The line of the way of a span between the corner it leaves the borders at and the one it joins them at (`traceWay`): looked for among the
+   * rows (the columns) of its wards, half a place beyond them and a little short of that, and between its two corners along its way; never through a place that
+   * is not open, nor nearer than its own half and a tile the seats and the ways of the kinds before it, and of the spans of its own kind
+   * that come first (`kin`). Cut on the sides of the places. Undefined where there is none.
+   */
+  private wayLine(st: TypeState, i: number, j: number, d: 0 | 1, C: Corner, D: Corner, kin: readonly Evaluated[]): WayCurve[] | undefined {
+    const key = `${i},${j},${d}|${C[0]},${C[1]}|${D[0]},${D[1]}`;
+    const hit = st.lines.get(key);
+    if (hit !== undefined) return hit ?? undefined;
+    const S = this.S, T = st.type, g = this.wayCell(), src = this.source;
+    const half = T.half, clear = Math.ceil(half) + 2;
+    const band = (d === 0 ? j : i) * WARD_SPACING * S - (S >> 1);
+    // The field in tiles of the world: along its way from one corner to the other, across it the rows of its wards.
+    const a0 = (d === 0 ? C[0] : C[1]) * S, a1 = (d === 0 ? D[0] : D[1]) * S;
+    const c0 = band + clear, c1 = band + WARD_SPACING * S - clear;
+    const [x0, y0, w, h] = d === 0 ? [a0, c0, a1 - a0, c1 - c0] : [c0, a0, c1 - c0, a1 - a0];
+    let out: WayCurve[] | undefined;
+    if (w > 0 && h > 0) {
+      const f: WayField = { x0, y0, w, h, level: new Int16Array(w * h), kind: new Uint8Array(w * h), cost: new Uint8Array(w * h) };
+      for (let r = 0; r < h; r++)
+        for (let c = 0; c < w; c++) {
+          const k = src.kind(x0 + c, y0 + r);
+          f.kind[r * w + c] = k === TILE_LAND ? WAY_LAND : k === TILE_WATER ? WAY_WATER : WAY_SHUT;
+          f.level[r * w + c] = Math.max(src.seaLevel, src.level(x0 + c, y0 + r));
+        }
+      const base = Uint8Array.from(f.kind);
+      /** Shuts the tiles within `r` of a rectangle of the world (tiles, its far sides not of it); within `soft` more, they cost. */
+      const shut = (rx0: number, ry0: number, rx1: number, ry1: number, r: number, soft = 0) => {
+        const far = r + soft;
+        for (let y = Math.max(y0, Math.floor(ry0 - far)); y < Math.min(y0 + h, Math.ceil(ry1 + far)); y++)
+          for (let x = Math.max(x0, Math.floor(rx0 - far)); x < Math.min(x0 + w, Math.ceil(rx1 + far)); x++) {
+            const dist = Math.hypot(Math.max(rx0 - (x + 0.5), 0, x + 0.5 - rx1), Math.max(ry0 - (y + 0.5), 0, y + 0.5 - ry1));
+            const at = (y - y0) * w + (x - x0);
+            if (dist < r) f.kind[at] = WAY_SHUT;
+            else if (dist < far) f.cost[at] = Math.max(f.cost[at], 12);
+          }
+      };
+      /** Shuts the tiles nearer than `r` the line of a way. */
+      const shutWay = (way: LaidWay, r: number) => {
+        for (const p of way.pieces) {
+          const geom = geomOf(p), n = Math.max(1, Math.ceil(geom.len));
+          for (let k = 0; k <= n; k++) {
+            const at = curvePoint(p, geom, (k * geom.len) / n);
+            shut(at.x, at.y, at.x, at.y, r);
+          }
+        }
+      };
+      const px0 = Math.floor(x0 / S) - 1, py0 = Math.floor(y0 / S) - 1, px1 = Math.floor((x0 + w - 1) / S) + 1, py1 = Math.floor((y0 + h - 1) / S) + 1;
+      // The places that are not open: a town, what the world holds. A way keeps its half and a tile off them, and pays to pass near.
+      for (let py = py0; py <= py1; py++) for (let px = px0; px <= px1; px++) if (!this.placeOpen(px, py)) shut(px * S, py * S, (px + 1) * S, (py + 1) * S, half + 1, 4);
+      // The seats and the ways of the kinds before it; the widest of them says how far its way goes straight from its corners.
+      let wide = 0;
+      for (const hb of st.before) {
+        if (hb.type.level !== 'ground') continue;
+        let any = false;
+        for (let py = py0; py <= py1 + 1; py++)
+          for (let px = px0; px <= px1 + 1; px++)
+            for (const axis of [0, 1] as const) {
+              const b: Border = { x: px, y: py, axis };
+              if (!this.laidOn(hb, b)) continue;
+              any = true;
+              shut(px * S, py * S, px * S + (axis === 0 ? S : 0), py * S + (axis === 1 ? S : 0), hb.wide + half + 1);
+            }
+        if (hb.type.offGrid)
+          for (const [wi, wj, wd] of this.spansAround(hb, px0, py0, px1, py1)) {
+            const fin = this.finalOf(hb, wi, wj, wd);
+            if (!fin.ok || !fin.way) continue;
+            any = true;
+            shutWay(fin.way, hb.type.half + half + 1);
+          }
+        if (any) wide = Math.max(wide, hb.wide);
+      }
+      // What the spans east of its own kind take at its nodes (a span south): their borders and their ways.
+      for (const claim of kin) {
+        wide = Math.max(wide, st.wide);
+        for (const bk of claim.laid.keys()) {
+          const m = /^([01]):(-?\d+),(-?\d+)$/.exec(bk);
+          if (!m) continue;
+          const axis = Number(m[1]), bx = Number(m[2]), by = Number(m[3]);
+          shut(bx * S, by * S, bx * S + (axis === 0 ? S : 0), by * S + (axis === 1 ? S : 0), st.wide + half + 1);
+        }
+        if (claim.way) shutWay(claim.way, 2 * half + 1);
+      }
+      // The first and the last cells of its way run straight along the borders it leaves and joins, as far as what reaches its corners
+      // from the side is wide: those tiles are its own, whatever stands beside them (but what is no ground at all).
+      const lead = Math.max(Math.ceil(WAY_LEAD / g), Math.ceil((wide + half + 1) / g));
+      const along = lead * g;
+      for (const [corner, from] of [[C, 0], [D, -along]] as const)
+        for (let t = 0; t < along; t++)
+          for (const side of [-1, 0]) {
+            const x = d === 0 ? corner[0] * S + from + t : corner[0] * S + side, y = d === 0 ? corner[1] * S + side : corner[1] * S + from + t;
+            if (x < x0 || y < y0 || x >= x0 + w || y >= y0 + h) continue;
+            const at = (y - y0) * w + (x - x0);
+            f.kind[at] = base[at];
+            f.cost[at] = 0;
+          }
+      shutWideWater(f, T.works.bridge / 2);
+      const curves = traceWay({ from: { x: C[0] * S, y: C[1] * S, h: d === 0 ? 0 : 2 }, to: { x: D[0] * S, y: D[1] * S, h: d === 0 ? 0 : 2 }, cell: g, lead, headings: d === 0 ? 0b11000111 : 0b00011111, slope: T.slope, radius: T.radius }, f);
+      if (curves) out = cutWay(curves, S);
+    }
+    if (st.lines.size >= 4096) st.lines.clear();
+    st.lines.set(key, out ?? null);
+    return out;
+  }
+
+  /**
+   * The profile of a way (as `stretch`, along a line that is not a border): the ground under its line tile by tile (across its section:
+   * a water under its middle is crossed on a bridge, one beside it is a bank the seat stands a level over; where a tile of its section is
+   * no ground, the way is not built), level for its pad at either end at the level of its pin there, and between them the smoothest
+   * profile within the slope of its kind, with the works it asks for.
+   */
+  private wayProfile(st: TypeState, curves: readonly WayCurve[], a: Pin, b: Pin): Stretch {
+    const T = st.type, src = this.source;
+    const geoms = curves.map(geomOf);
+    const L = geoms.reduce((n, g) => n + g.len, 0);
+    const N = Math.max(2, Math.round(L));
+    const key = `w|${st.index}|${wayId(curves[0])}|${wayId(curves[curves.length - 1])}|${curves.length}|${N}|${a.level}|${a.pad}|${a.high ?? 0}|${b.level}|${b.pad}|${b.high ?? 0}`;
+    const hit = this.stretches.get(key);
+    if (hit) return hit;
+    this.counted.stretches++;
+    const g = new Int16Array(N), kind = new Uint8Array(N), held = new Uint8Array(N), sail = new Uint8Array(N);
+    let k = 0, before = 0;
+    const offsets: number[] = [0];
+    for (let o = 1; o < T.half; o++) offsets.push(o, -o);
+    if (T.half >= 1) offsets.push(T.half - 0.5, 0.5 - T.half);
+    let out: Stretch | undefined;
+    for (let n = 0; n < N && !out; n++) {
+      const s = ((n + 0.5) * L) / N;
+      while (k + 1 < curves.length && s > before + geoms[k].len) before += geoms[k++].len;
+      const p = curvePoint(curves[k], geoms[k], s - before);
+      let land = 0, water = -Infinity, wet = false;
+      for (let at = 0; at < offsets.length; at++) {
+        const o = offsets[at];
+        const x = Math.floor(p.x - p.ty * o), y = Math.floor(p.y + p.tx * o);
+        const what = src.kind(x, y), lv = Math.max(src.seaLevel, src.level(x, y));
+        if (what !== TILE_LAND && what !== TILE_WATER) out = { cost: 0, why: 'void' };
+        if (what === TILE_WATER) water = Math.max(water, lv);
+        if (at === 0) (land = lv), (wet = what === TILE_WATER);
+      }
+      kind[n] = wet ? TILE_WATER : TILE_LAND;
+      g[n] = wet ? water : Number.isFinite(water) ? Math.max(land, water + 1) : land;
+    }
+    if (!out) {
+      const pa = Math.min(a.pad, N), pb = Math.min(b.pad, N - pa);
+      if (Math.abs(a.level - b.level) > T.slope * (N - pa - pb + 1) + 1e-9) out = { cost: 0, why: 'slope' };
+      else {
+        // The waters a boat sails (T734): over them high, where the slope leaves the room, then low.
+        for (let i = 0; i < N; ) {
+          if (kind[i] !== TILE_WATER) {
+            i++;
+            continue;
+          }
+          let e = i;
+          while (e < N && kind[e] === TILE_WATER) e++;
+          if (e - i >= HIGH_RUN && i >= pa && e <= N - pb) sail.fill(1, i, e);
+          i = e;
+        }
+        let why: NetWhy = 'slope';
+        for (const high of sail.includes(1) ? [true, false] : [false]) {
+          const got = this.profileOf(T, g, kind, held, sail, undefined, high, a, b, pa, pb, 1);
+          if (got.levels) {
+            out = got;
+            break;
+          }
+          why = got.why ?? 'slope';
+        }
+        out ??= { cost: 0, why };
+      }
+    }
+    if (this.stretches.size >= 32768) this.stretches.clear();
+    this.stretches.set(key, out);
+    return out;
+  }
+
+  /** The pieces of a way with the levels and the works of its profile: each its own tiles, from its first point. */
+  private wayPieces(st: TypeState, span: string, line: string, d: 0 | 1, curves: readonly WayCurve[], levels: Int16Array, works: Uint8Array): WayPiece[] {
+    const T = st.type;
+    const geoms = curves.map(geomOf);
+    const L = geoms.reduce((n, g) => n + g.len, 0), N = levels.length;
+    const joint = d === 0 ? 1 : 2;
+    let at = 0;
+    return curves.map((c, k) => {
+      const len = geoms[k].len;
+      const n = Math.max(1, Math.ceil(len - 1e-9));
+      const lv: number[] = [], wk: number[] = [];
+      for (let t = 0; t < n; t++) {
+        const o = Math.min(N - 1, Math.max(0, Math.floor(((at + Math.min(len - 1e-6, t + 0.5)) * N) / L)));
+        lv.push(levels[o]);
+        wk.push(works[o]);
+      }
+      const piece: WayPiece = { ...c, ...(c.arc ? { arc: { ...c.arc } } : {}), id: wayId(c), net: T.id, line, span, section: T.section, half: T.half, at, len, levels: lv, works: wk, ends: [k === 0 ? joint : 0, k === curves.length - 1 ? joint : 0] };
+      at += len;
+      return piece;
+    });
   }
 
   // --- The borders of a district (`grid`, a program) -------------------------------------------------------------------------------
@@ -2015,7 +2613,28 @@ export class WorldNets implements NetsView {
       ...(f.corners ? { corners: f.corners, turns: f.turns ?? [] } : {}),
       ...(f.ok && f.narrow ? { narrowed: true as const } : {}),
       ...(f.ok && f.detour ? { detour: true as const } : {}),
+      ...(f.ok && f.way && f.gap !== undefined ? { field: this.fieldOf(f.way, f.gap) } : {}),
     };
+  }
+
+  /** What a span says of its way of the field (`NetSpan.field`). */
+  private fieldOf(way: LaidWay, gap: number): NonNullable<NetSpan['field']> {
+    const S = this.S;
+    const places = new Map<string, Corner>();
+    const points: Array<{ x: number; y: number; heading: number }> = [];
+    const levels: number[] = [];
+    for (const p of way.pieces) {
+      const g = geomOf(p);
+      const m = curvePoint(p, g, g.len / 2);
+      points.push({ x: m.x, y: m.y, heading: Math.atan2(m.tx, m.ty) });
+      // The place its middle lies in, and the one across a side it runs along.
+      for (const o of [-0.25, 0.25]) {
+        const c: Corner = [Math.floor((m.x - m.ty * o) / S), Math.floor((m.y + m.tx * o) / S)];
+        places.set(cornerKey(c[0], c[1]), c);
+      }
+      levels.push(...p.levels);
+    }
+    return { gap, len: way.len, places: [...places.values()], points, levels };
   }
 
   /**
@@ -2031,7 +2650,7 @@ export class WorldNets implements NetsView {
     for (let j = cj - back; j <= cj + fore; j++)
       for (let i = ci - back; i <= ci + fore; i++)
         for (const d of [0, 1] as const) {
-          if (!this.wantsSpan(st, i, j, d) || !this.between(i, j, d, b.x, b.y, b.axis === 0 ? b.x + 1 : b.x, b.axis === 0 ? b.y : b.y + 1)) continue;
+          if (!this.wantsSpan(st, i, j, d) || !this.between(i, j, d, b.x, b.y, b.axis === 0 ? b.x + 1 : b.x, b.axis === 0 ? b.y : b.y + 1, st.type.offGrid ? 1 : 0)) continue;
           const f = this.finalOf(st, i, j, d);
           if (f.ok && f.laid.has(key)) return this.span(net, i, j, d);
         }
@@ -2143,7 +2762,7 @@ export class WorldNets implements NetsView {
         for (let j = cj - back; j <= cj + fore; j++)
           for (let i = ci - back; i <= ci + fore; i++)
             for (const d of [0, 1] as const) {
-              if (!this.wantsSpan(st, i, j, d) || !this.between(i, j, d, x, y, x, y)) continue;
+              if (!this.wantsSpan(st, i, j, d) || !this.between(i, j, d, x, y, x, y, T.offGrid ? 1 : 0)) continue;
               const f = this.finalOf(st, i, j, d);
               if (!f.ok) continue;
               // The turns of its spans here: an arc from the side it comes by to the side it leaves by.
@@ -2198,6 +2817,14 @@ export class WorldNets implements NetsView {
     if (!span.made || !span.corners) return 'la tratta non c’è';
     let last: number | undefined;
     for (let k = 0; k + 1 < span.corners.length; k++) {
+      // Off the grid (T744): between the two corners of its gap, along its way.
+      if (span.field && k === span.field.gap) {
+        for (const lv of span.field.levels) {
+          if (last !== undefined && Math.abs(lv - last) > STEP) return `un gradino di ${Math.abs(lv - last)} livelli lungo la via del campo`;
+          last = lv;
+        }
+        continue;
+      }
       const b = borderBetween(span.corners[k], span.corners[k + 1]);
       const seat = this.seatsOn(b).find((s) => s.net === span.net || s.also === span.net);
       if (!seat) return `nessuna sede sul confine ${borderKey(b)}`;

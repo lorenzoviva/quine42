@@ -28,6 +28,7 @@ const NET_ITEM: Schema = {
     rank: { type: 'INTEGER', description: '0-9: who takes a border first (the railway before the high road before the street)' },
     level: { type: 'STRING', enum: [...NET_LEVELS] },
     route: { type: 'STRING', enum: ['wards', 'grid', 'line', 'bank'] },
+    offGrid: { type: 'BOOLEAN', description: 'only for wards and line on the ground: out of town it leaves the borders of the places and follows the land on wide curves (a high road, a railway between the towns); in town it stays on the grid' },
     along: { type: 'STRING', enum: ['settled', 'all'], description: 'only for bank: in the towns, or along every river' },
     section: { type: 'STRING', enum: Object.keys(SECTIONS) },
     station: { type: 'STRING', enum: Object.keys(SECTIONS), description: 'only for a line: the section beside a node of a ward (the platforms)' },
@@ -60,6 +61,9 @@ bridges. You say what the world has, as its people know it, within the premises 
 - route: \`wards\` a road from every ward to the next (the high roads), \`grid\` the streets of the towns (where the town says it has
   them), \`line\` lines along rows of wards (railways), \`bank\` along the rivers (a riverside walk, a towpath: on the ground, no water,
   no rails).
+- offGrid: what runs between the wards on the ground (\`wards\`, \`line\`) may leave the borders out of town: say \`offGrid\` true and its
+  way follows the land between two towns, along the valleys and the shores, on straights and wide curves, and comes back to the borders
+  where a town begins (a high road in the country, a railway between two cities). In town it is always on the grid.
 - section: the strips from one lot to the other, by name: ${Object.entries(SECTIONS).map(([k, v]) => `\`${k}\` (${v.map((s) => `${s.strip} ${s.width}`).join(' · ')})`).join(', ')}.
 - rank: who takes a border first, 0 before 9; two kinds never the same border on the same level.
 - slope: levels a tile (a level a quarter of a tile): a road 0.5, a railway 0.125. A rail turns on curves of radius 6 at least.
