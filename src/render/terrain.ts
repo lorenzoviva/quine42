@@ -267,6 +267,7 @@ function kernelSource(k: Kernel, ch: Chunk): ChunkSource & { forms: Map<string, 
     rgb: (color) => rgbOf(color),
     grain: (code) => grainLook(k.palette[code], (c) => rgbOf(c)),
     ...(worksNear(k, ch) ? { works: kernelWorks(k) } : {}),
+    ...((track) => (track ? { track } : {}))(k.trackIn(ch)),
     ...(hasBed
       ? {
           hasBed: true,
@@ -397,6 +398,7 @@ export function chunkInput(k: Kernel, ch: Chunk): ChunkInput {
   return {
     S, cx: ch.cx, cy: ch.cy, tiles: ch.tiles, cells: HOLE_CELLS, palette, rgb, x0, z0, w, codes, ground, holes, ready,
     ...(works ? { works } : {}),
+    ...((track) => (track ? { track } : {}))(k.trackIn(ch)),
     ...(tileSeeds.length ? { tileSeeds } : {}),
     ...(covered.size ? { coverSeeds, bare: k.coverMask(ch), ...(uncovered.length ? { uncovered } : {}) } : {}),
     ...(hasBed ? { hasBed: true, clear, bed, bedTop, strataRows, strataHex } : {}),

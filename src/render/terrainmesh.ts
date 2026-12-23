@@ -261,6 +261,8 @@ export interface ChunkSource extends GroundReads {
   stratumRgbAt?(x: number, z: number, row: number): readonly number[];
   /** The works of the nets (T734), at a tile of the place or of the window around it; none where no seat is near. */
   works?: WorksReads;
+  /** The rails of the place (T737): the pieces of its track on the ground and its switches; none where it has no rails. */
+  track?: TrackDraw;
 }
 
 /** The works of the nets as the mesh reads them (T734, ADR-0400, `Kernel.worksAt`), at a tile of the place or of the window around it. */
@@ -862,6 +864,8 @@ export function chunkArrays(src: ChunkSource): ChunkArrays {
     }
   // The works of the nets (T734): the decks with their parapets and pillars, the bores with their floor, walls, vault and portals.
   if (works) drawWorks(works, solid, src, X0, Z0, S, (code) => terrainPart.get(code) ?? 0, lit);
+  // The rails of its track (T737): sleepers, rails, the blades and the stands of its switches.
+  if (src.track) drawTrack(src.track, solid, src, X0, Z0, S, lit);
   // Everything of the place relative to its corner (T449): the group stands there, in double precision.
   const origin = [X0, Z0] as const;
   const out: ChunkArrays = { ground: ground.arrays(origin), instances };
@@ -877,6 +881,104 @@ export function chunkArrays(src: ChunkSource): ChunkArrays {
   }
   if (!foam.empty) out.foam = foam.arrays(origin);
   return out;
+}
+
+/**
+ * The rails of a place as its mesh draws them (T737, ADR-0408; `Kernel.trackIn`): the pieces of its track on the ground (the straights
+ * along its sides, the arcs at its corners: `TrackPiece` of kernel/track.ts, plain data) and its switches, each with its branches and the
+ * one it is set to, the way that one leads and whether it is the straight.
+ */
+export interface TrackDraw {
+  pieces: Array<{ id: string; x0: number; y0: number; x1: number; y1: number; len: number; levels: number[]; arc?: { ox: number; oy: number; r: number; a0: number; da: number } }>;
+  switches: Array<{ x: number; y: number; set: string; branches: string[]; lead: [number, number]; straight: boolean }>;
+}
+
+/** Half the gauge of the rails drawn (tiles): a track is two tiles wide, its rails well inside it. */
+const RAIL_GAUGE = 0.42;
+/** Tiles between two sleepers, and along which a rail is one straight box. */
+const SLEEPER_EVERY = 0.5;
+/** Tiles from a switch along a branch it is not set to where its rails are open: the gap of the blades. */
+const BLADE_GAP = 1.1;
+
+/**
+ * The rails of a place (T737, ADR-0408), into the mesh of its solid things: along every piece of its track a sleeper every half tile and
+ * the two rails over them, on the straights and round the arcs (a quarter of a circle: never an elbow); at a switch the rails of the
+ * branches it is not set to are open on their first tile (its blades lie the other way), and beside it its stand: a post with a board
+ * that points the way the switch leads, white for the straight and yellow for a branch that turns off. Every half tile of a piece is drawn
+ * by the place its middle lies in (a track runs on the border of two places, an arc through four): once, whoever has the piece. On a deck
+ * the rails lie on its walkway; in a bore they are in the earth's column, and nothing is drawn.
+ */
+function drawTrack(track: TrackDraw, b: MeshBuilder, src: ChunkSource, X0: number, Z0: number, S: number, lit: (c: string | undefined, k?: number) => number[]): void {
+  const steel = lit(STEEL), wood = lit(SLEEPER), iron = lit(IRON), white = lit(FENCE_WHITE), yellow = lit(PLATFORM_EDGE);
+  const mine = (x: number, z: number) => x >= X0 && z >= Z0 && x < X0 + S && z < Z0 + S;
+  type Piece = TrackDraw['pieces'][number];
+  const at = (p: Piece, s: number): { x: number; z: number; tx: number; tz: number; level: number } => {
+    const u = Math.min(p.len, Math.max(0, s));
+    const level = p.levels.length === 1 ? p.levels[0]! : p.levels[Math.min(p.levels.length - 1, Math.floor(u))]!;
+    if (!p.arc) {
+      const tx = (p.x1 - p.x0) / p.len, tz = (p.y1 - p.y0) / p.len;
+      return { x: p.x0 + tx * u, z: p.y0 + tz * u, tx, tz, level };
+    }
+    const a = p.arc.a0 + (p.arc.da * u) / p.len, turn = Math.sign(p.arc.da);
+    return { x: p.arc.ox + p.arc.r * Math.cos(a), z: p.arc.oy + p.arc.r * Math.sin(a), tx: -turn * Math.sin(a), tz: turn * Math.cos(a), level };
+  };
+  /** The height the rails lie at over a point of a piece: on the ground of its tile, on the walkway of a deck; undefined in a bore. */
+  const lie = (x: number, z: number, level: number): number | undefined => {
+    const cx = Math.floor(x), cz = Math.floor(z);
+    const code = src.tileAt(cx, cz);
+    if (code === undefined) return undefined;
+    const g = src.groundAt(cx, cz) + groundY(src.terrain(code));
+    if (level === NO_LEVEL || Math.abs(level * LEVEL - g) <= STEP * LEVEL) return g;
+    return src.works?.bore(cx, cz) !== undefined && level * LEVEL < g ? undefined : level * LEVEL;
+  };
+  /** A flat bar from a point to another, `w` wide, from y0 to y1: its top and its two long flanks. */
+  const bar = (ax: number, az: number, bx: number, bz: number, w: number, y0: number, y1: number, rgb: number[]) => {
+    const dx = bx - ax, dz = bz - az, n = Math.hypot(dx, dz);
+    if (n < 1e-9) return;
+    const px = (-dz / n) * (w / 2), pz = (dx / n) * (w / 2);
+    b.quad([ax - px, y1, az - pz], [ax + px, y1, az + pz], [bx + px, y1, bz + pz], [bx - px, y1, bz - pz], [0, 1, 0], rgb.map((v) => v * 1.08));
+    b.quad([ax + px, y0, az + pz], [bx + px, y0, bz + pz], [bx + px, y1, bz + pz], [ax + px, y1, az + pz], [px, 0, pz], rgb, true);
+    b.quad([bx - px, y0, bz - pz], [ax - px, y0, az - pz], [ax - px, y1, az - pz], [bx - px, y1, bz - pz], [-px, 0, -pz], rgb.map((v) => v * 0.9), true);
+  };
+  // The branches a switch is not set to, each with where the switch is: their rails are open beside it.
+  const open = new Map<string, Array<[number, number]>>();
+  for (const sw of track.switches) for (const id of sw.branches) if (id !== sw.set) (open.get(id) ?? open.set(id, []).get(id)!).push([sw.x, sw.y]);
+  b.fixedPart = UNDER_PART;
+  for (const p of track.pieces) {
+    const n = Math.max(1, Math.round(p.len / SLEEPER_EVERY));
+    const gaps = open.get(p.id);
+    for (let i = 0; i < n; i++) {
+      const s0 = (i * p.len) / n, s1 = ((i + 1) * p.len) / n;
+      const m = at(p, (s0 + s1) / 2);
+      if (!mine(m.x, m.z)) continue;
+      const y = lie(m.x, m.z, m.level);
+      if (y === undefined) continue;
+      const nx = -m.tz, nz = m.tx;
+      // The sleeper across the track, then the two rails over it, from one end of the stretch to the other.
+      bar(m.x - nx * 0.62, m.z - nz * 0.62, m.x + nx * 0.62, m.z + nz * 0.62, 0.2, y, y + 0.035, wood);
+      if (gaps?.some(([gx, gz]) => Math.hypot(m.x - gx, m.z - gz) < BLADE_GAP)) continue;
+      const a0 = at(p, s0), a1 = at(p, s1);
+      for (const hand of [-RAIL_GAUGE, RAIL_GAUGE]) bar(a0.x - a0.tz * hand, a0.z + a0.tx * hand, a1.x - a1.tz * hand, a1.z + a1.tx * hand, 0.09, y + 0.035, y + 0.09, steel);
+    }
+  }
+  // The stand of every switch: on the side its first arc does not turn to, a post and its board along the way the switch leads.
+  for (const sw of track.switches) {
+    const stem = track.pieces.find((p) => !p.arc && ((p.x0 === sw.x && p.y0 === sw.y) || (p.x1 === sw.x && p.y1 === sw.y)));
+    const alongX = stem ? stem.y0 === stem.y1 : true;
+    const arc = sw.branches.map((id) => track.pieces.find((p) => p.id === id)).find((p) => p?.arc);
+    const toArc = arc?.arc ? (alongX ? Math.sign(arc.arc.oy - sw.y) : Math.sign(arc.arc.ox - sw.x)) : -1;
+    const px = alongX ? sw.x : sw.x - toArc * 1.4, pz = alongX ? sw.y - toArc * 1.4 : sw.y;
+    if (!mine(px, pz)) continue;
+    const code = src.tileAt(Math.floor(px), Math.floor(pz));
+    if (code === undefined) continue;
+    const y = src.groundAt(Math.floor(px), Math.floor(pz)) + groundY(src.terrain(code));
+    b.box(px - 0.07, y, pz - 0.07, px + 0.07, y + 0.75, pz + 0.07, iron);
+    const [lx, lz] = sw.lead;
+    const rgb = sw.straight ? white : yellow;
+    if (Math.abs(lx) >= Math.abs(lz)) b.box(px + (lx > 0 ? 0 : -0.5), y + 0.55, pz - 0.04, px + (lx > 0 ? 0.5 : 0), y + 0.75, pz + 0.04, rgb);
+    else b.box(px - 0.04, y + 0.55, pz + (lz > 0 ? 0 : -0.5), px + 0.04, y + 0.75, pz + (lz > 0 ? 0.5 : 0), rgb);
+  }
+  b.fixedPart = undefined;
 }
 
 /**
@@ -1241,6 +1343,8 @@ export interface ChunkInput {
    * whether it is of a seat on the ground, the code they are paved with ('' none). Omitted where no seat is in the window.
    */
   works?: { deck: Int16Array; bore: Int16Array; pillar: Uint8Array; seat: Uint8Array; top: string[]; fence?: Uint8Array; span?: Int16Array; mast?: Int16Array; under?: UnderInput };
+  /** The rails of the place (T737, `TrackDraw`): copied as they are. Omitted where it has none. */
+  track?: TrackDraw;
 }
 
 /**
@@ -1311,6 +1415,7 @@ export function inputSource(input: ChunkInput): ChunkSource {
           ...(input.uncovered?.length ? { uncovered: new Set(input.uncovered) } : {}),
         }
       : {}),
+    ...(input.track ? { track: input.track } : {}),
     ...(input.works
       ? {
           works: ((w): WorksReads => ({

@@ -17838,18 +17838,21 @@ export class Kernel {
    * The tracks of a place for who draws them (T737): its pieces on the ground, and of the switches at their vertices the branches each
    * has and the one it is set to. Undefined where the place has no rails on the ground.
    */
-  trackIn(ch: Chunk): { pieces: TrackPiece[]; switches: Array<{ x: number; y: number; set: string; branches: string[] }> } | undefined {
+  trackIn(ch: Chunk): { pieces: TrackPiece[]; switches: Array<{ x: number; y: number; set: string; branches: string[]; lead: [number, number]; straight: boolean }> } | undefined {
     const pieces = ch.track?.pieces.filter((p) => p.layer === 'ground');
     if (!pieces?.length) return undefined;
     const index = this.rails();
     const seen = new Set<string>();
-    const switches: Array<{ x: number; y: number; set: string; branches: string[] }> = [];
+    const switches: Array<{ x: number; y: number; set: string; branches: string[]; lead: [number, number]; straight: boolean }> = [];
     for (const p of pieces)
       for (const key of [p.from, p.to]) {
         if (seen.has(key)) continue;
         seen.add(key);
         const sw = index.switchAt(key);
-        if (sw) switches.push({ x: sw.x, y: sw.y, set: sw.branches[this.switchState(sw)].id, branches: sw.branches.map((b) => b.id) });
+        if (!sw || sw.layer !== 'ground') continue;
+        const state = this.switchState(sw);
+        const [lx, ly] = index.lead(sw, state);
+        switches.push({ x: sw.x, y: sw.y, set: sw.branches[state].id, branches: sw.branches.map((b) => b.id), lead: [Math.round(lx), Math.round(ly)], straight: !sw.branches[state].arc });
       }
     return { pieces, switches };
   }

@@ -19,9 +19,11 @@ rilievo, la scala senza demolizioni, i cantieri, il rientro sicuro,
 [ADR-0404](../adr/0404-il-sottosuolo-lungo-i-confini-fogne-metropolitana-stazioni-allacci.md) (C13, T735) per **il sottosuolo lungo i
 confini**: le fogne e la metropolitana sotto le sedi, le stazioni sotto i nodi, i tombini, l'allaccio dei complessi;
 [ADR-0405](../adr/0405-le-reti-aeree-campate-sostegni-sul-ciglio-e-la-prova-della-primitiva.md) (C18, T740) per **le reti aeree**: le
-campate, i sostegni sul ciglio, i posti ai loro piedi, il viaggio dentro una rete che non sta a terra, i tubi pneumatici come prova della primitiva.
+campate, i sostegni sul ciglio, i posti ai loro piedi, il viaggio dentro una rete che non sta a terra, i tubi pneumatici come prova della primitiva;
+[ADR-0408](../adr/0408-il-binario-a-curve-ampie-e-il-mezzo-su-rotaia.md) (C15, T737) per **i binari**: il percorso a una dimensione, le curve
+dei nodi a tre e quattro bracci, gli scambi, il veicolo su rotaia.
 Un universo di prima non ha tipi di rete finché non li riceve (`--rigenera reti`, il master): finché non ne ha, niente cambia. I
-binari coi mezzi (C15) e i tracciati fuori griglia (C22) vengono dopo, su queste primitive.
+tracciati fuori griglia (C22) vengono dopo, su queste primitive.
 
 Il principio: **le reti stanno sui confini fra i luoghi, i lotti dentro i luoghi.** Un confine è l'unica cosa su cui due luoghi vicini sono
 d'accordo per costruzione, in qualunque ordine si carichino.
@@ -45,6 +47,8 @@ d'accordo per costruzione, in qualunque ordine si carichino.
 | `tests/reti-luoghi.test.ts`, `tests/reti-distretto.test.ts`, `tests/reti-luoghi-criteri.ts` | gli stessi criteri sul mondo che il kernel posa, il distretto, la firma, il bordo dei complessi |
 | `src/kernel/netgenesis.ts`, `src/kernel/agents/nets.ts` | le premesse per ambientazione (`netPremisesOf`, il modulo del seme `world.nets`), la risposta del Concilio fatta modulo (`assembleNet`), il giudizio e la prova (`judgeNet`), `writeNets` per la Genesi, la libreria e il Referente |
 | `src/kernel/netseat.ts` (`aerialWorks`), `src/kernel/seatworks.ts` (`span`, `mast`, `AERIAL_CLEAR`) | le reti aeree sul luogo: le campate e i sostegni sul ciglio (T740) |
+| `src/kernel/track.ts` | i binari come percorso (T737): i pezzi (`TrackPiece`: `straightPiece`, `arcPiece`, `pointAt`, `project`), i pezzi di un luogo (`placeTrack`, `centredTrack`), l'indice (`TrackIndex`: `locate`, `move`, `leads`, `branchTo`, `switchAt`), il filo (`trackView`, `readTrack`), gli scambi salvati (`readSwitches`) |
+| `tests/binario.test.ts`, `tests/tram.test.ts`, `tests/tram-molti.test.ts`, `tests/tram-criteri.ts`, `tests/sicurezza/binario.test.ts` | i binari: il percorso puro sui due rilievi di prova (nessun gomito, tangente continua, i pezzi sulle rotaie posate, ogni tratta un percorso, gli scambi, il filo); un tram su una linea di più di sei luoghi con la curva ampia e lo scambio, da soli e in molti; lo scambio a mano, il disegno, il salvataggio; V-061 |
 | `src/kernel/netlua.ts` | le primitive per Lua: le caselle di una sede (`seatTiles`), il punto più vicino (`nearestOn`), la via lungo la rete (`routeOn`), i punti di un viaggio (`readPoints`), le tratte chieste (`askErrors`, `readAsks`), i tetti (`NET_LUA`) |
 | `tests/reti-genesi.test.ts`, `tests/reti-lua.test.ts`, `tests/sicurezza/reti-lua.test.ts` | le premesse e i tipi del seme provati, la Genesi offline, il direttore, il Referente, il criterio 11; le primitive contro gli input che non reggono (V-060) |
 | `tests/reti-fiumi.test.ts` | i fiumi e le reti: la riva, i suoi posti, la presa dei canali, i ponti sui fiumi di un universo nuovo |
@@ -185,7 +189,9 @@ suoi confini ad angolo retto si incontrano senza altro di suo (l'angolo di una g
 un raggio dall'angolo lungo i due confini), i due lati del nodo che unisce. Il nodo è un punto fermo e la curva è in piano. Sul luogo
 (`placeSeat`) l'arco sono le fasce della sezione fra due cerchi attorno al centro; i tre luoghi fuori dalla svolta non perdono niente oltre
 le loro fasce, quello dentro riserva il suo angolo. Dove il binario gira e la strada che ne divide la sede prosegue, la strada arriva al
-nodo senza binario e il binario prende l'arco da solo, con la sua sezione.
+nodo senza binario e il binario prende l'arco da solo, con la sua sezione. **Dove tre o quattro confini di una rete di binari a terra si
+incontrano** (T737, ADR-0408) ogni coppia ad angolo retto ha il suo arco: ciò che corre sul binario passa da una linea all'altra, e dove un
+arco lascia il binario che prosegue c'è uno scambio ([I binari](#i-binari-e-il-veicolo-su-rotaia)).
 
 ## La sede su un luogo
 
@@ -490,6 +496,49 @@ sopra le teste sui suoi sostegni (un elettrodotto, i tubi di una fabbrica, i tub
   ([`lab/banco/reti-aeree/tubi/`](../../lab/banco/reti-aeree/tubi/)): il tipo `net.tubi` e la bocca `tubi.bocca` col suo Lua (`net_near`,
   `net_route`, `net_ride`); nessun file del kernel li nomina (`tests/reti-aeree.test.ts`).
 
+## I binari e il veicolo su rotaia
+
+ADR-0408 (lo studio di T679 § 8; la riga C15 della catena; **la decisione dell'autore del 15/12: nessuna curva a gomito**): il binario è un
+**percorso a una dimensione** e il mezzo `rail` vi scorre. Il veicolo in sé (ponte, timone, menu, in molti) è in [`veicoli.md`](veicoli.md).
+
+- **Il percorso** (`track.ts`, puro): una sede col binario **a cavallo del confine** (`centredTrack`: `railway`, `tramway`, `station`,
+  `subway`) ha il binario sulla linea del confine. Un **pezzo** (`TrackPiece`) è un rettilineo lungo un confine o un **arco** (un quarto
+  di cerchio del raggio della rete, sei caselle almeno, tangente ai due confini che unisce); sta fra due **vertici**: un punto di un
+  rettilineo (l'angolo di quattro luoghi, o dove un arco è tangente a un confine) con la direzione del binario, e **due lati**: chi arriva
+  da un pezzo su un lato prosegue su uno dell'altro. Tutto di un vertice si legge dalla geometria dei pezzi (`straightPiece`,
+  `arcPiece`): la tangente è continua per costruzione. La quota è quella della sede, casella per casella (`NO_LEVEL` dove la sede sta sul
+  suolo com'è).
+- **I pezzi di un luogo** (`placeTrack`, `Kernel.trackOf`, `Chunk.track`): dalla firma del suo piano, come la sede. I rettilinei dei
+  suoi quattro lati fra i nodi ai loro capi; a ogni angolo i tratti dei bracci dentro il nodo (dal punto di tangenza dell'arco più largo
+  all'angolo, dove il binario prosegue oltre) e gli archi delle curve. Due luoghi di un confine, quattro di un angolo, ricavano gli stessi
+  pezzi: l'indice (`TrackIndex`, `Kernel.rails`) ne tiene uno. Di un luogo di prima delle reti, a cantieri finiti.
+- **Le curve dei nodi a tre e quattro bracci** (`WorldNets.node`, `hasRails`): dove tre o quattro confini di una rete di binari **a
+  terra** si incontrano, ogni coppia ad angolo retto ha il suo arco, come già due confini soli: da ogni braccio si va dritto, a sinistra o
+  a destra. Sulla terra vista solo dove l'angolo lascia il raggio. Sotto il suolo no.
+- **Lo scambio** (`TrackSwitch`): un vertice con più pezzi su un lato (un arco lascia un binario che prosegue). Il suo **stato** è il
+  ramo a cui è girato (il rettilineo per primo); chi arriva dall'altro lato lo prende, chi arriva da un ramo passa comunque. Gli scambi
+  girati stanno in `world/state.json → switches` (`readSwitches`, al più `TRACK_LIMITS.switches`).
+- **Il moto** (`Kernel.driveRail`): dove sta sul binario (`railOn`: un pezzo e quanto lungo esso; ritrovato da dove sta,
+  `TrackIndex.locate`), l'abbrivio di ogni veicolo, il passo attraverso i vertici (`TrackIndex.move`), la prua lungo la tangente. Nessuna
+  casella lo porta (`carries`): lo porta il binario, su un ponte, un impalcato, in uno scavo coperto. Lo fermano la fine del binario, ciò
+  che è solido, un altro scafo; fuori dai binari non si muove.
+- **I tasti e gli scambi** (`railOrders`, `pickBranch`): lungo il binario la direzione dei tasti è avanti o indietro; di traverso, la via
+  che il binario prende entro `RAIL_LOOK` caselle (`TrackIndex.leads`), o quella che il veicolo ha già. A uno scambio la rotta di chi
+  guida sceglie il ramo **e lo scambio gira**; senza una rotta che decida vale lo stato. Per Lua `steer` di `world.vehicle_set` sceglie
+  il ramo (sopra zero a sinistra della marcia, sotto a destra). **A mano**: «Gira lo scambio …» nel menu della casella (`_switch`,
+  `Kernel.throwSwitchAt`), da accanto (`SWITCH_HAND`), mai sotto un veicolo (`SWITCH_BUSY`).
+- **L'altezza** (`railHeight`, `VehicleMove.lift`): il veicolo sta al livello più alto del binario sotto la sua lunghezza, e chi sta sul
+  pianale sale e scende con lui; su un impalcato e in uno scavo alla quota del binario, e ciò che sta sull'altro piano non lo ferma
+  (`railApart`).
+- **In molti**: `ChunkView.track` (`TrackView`, `readTrack`: i pezzi in caselle dal primo del luogo, gli scambi girati); lo specchio
+  porta avanti il veicolo lungo il binario (`Kernel.railFollow`) e a uno scambio prende il ramo su cui il server lo aveva già all'ultima
+  parola, mai uno scelto da sé; lo scambio a mano è una `tile` al ritmo delle porte; una correzione su un pianale mette i piedi sul
+  pianale (`standOnDeck`).
+- **Come si vede** (`drawTrack`, `Kernel.trackIn`): traversine e rotaie lungo ogni pezzo; a uno scambio le rotaie dei rami a cui non è
+  girato sono aperte sulla prima casella, e accanto il segnale con la tavola nella direzione in cui porta.
+- **Che cosa non c'è ancora**: i treni sotto il suolo, i vagoni in coda e le corse a orario (C16), le stazioni e i veicoli che nascono
+  sui binari da sé (C17), i binari doppi.
+
 ## Il distretto
 
 Lo strato 4 (`district.ts`, `Kernel.districtAt`): riceve la carta del mondo e le reti, consegna ai luoghi la densità, il ruolo e i blocchi.
@@ -703,6 +752,13 @@ rilievo del gioco letto da `Kernel.netSource`), otto semi ciascuno:
 - l'idrografia come rete del campo: i fronti uguali dai due luoghi, il ponte sui fronti, in un mondo nato con l'idrografia;
 - un canale da nodo a nodo: rifiutato quasi ovunque (nessun'acqua da cui partire, o un tratto che non sta in piano), e la misura dice perché;
 - **nessun universo cambia**: il seme non ha tipi di rete, e dopo aver letto un mondo i suoi file sono com'erano.
+
+`tests/binario.test.ts`, `tests/tram.test.ts`, `tests/tram-molti.test.ts` (ADR-0408): ogni pezzo di binario è un rettilineo o un quarto di
+cerchio di raggio sei almeno e sta sulle rotaie che i luoghi posano; a ogni vertice la tangente è continua; ogni tratta fatta della ferrovia
+è un percorso solo da nodo a nodo; nei nodi a tre e quattro bracci gli scambi coi loro due o tre rami; un luogo riletto dalla firma ha gli
+stessi pezzi, e il filo si rilegge uguale; nel mondo un tram percorre più di sei luoghi per la curva ampia (la prua gira un centesimo di
+radiante a passo, mai di colpo) e lo scambio che la rotta gira, il viandante a bordo; in molti ogni specchio lo tiene sul binario a ogni
+fotogramma e chi viaggia sul pianale non riceve correzioni.
 
 `tests/reti-opere.test.ts` (ADR-0400): nel grafo il ponte alto in una gola (l'impalcato due caselle sopra il pelo, niente oltre la
 lunghezza del tipo) e la quarta via (sotto un confine tenuto una galleria; spenta, o senza opere, niente); le opere sul filo e dove sta un

@@ -5,11 +5,17 @@
 // there, by its own pieces from the plans of its places.
 import { readFileSync } from 'node:fs';
 import { bundledFiles } from '../src/kernel/bundle';
-import type { Kernel } from '../src/kernel/kernel';
+import { Kernel } from '../src/kernel/kernel';
+import { MemoryChunks } from '../src/kernel/chunks';
+import { MockAiModels } from '../src/kernel/ai/mock';
+import { memoryStore } from '../src/kernel/repo';
+import { SessionServer } from '../src/session/server';
+import type { ThinClient } from '../src/session/thin';
+import { DT, ask, thin } from './fleet';
 import { centredTrack, tracksOf, type RailAt, type TrackIndex, type TrackSwitch } from '../src/kernel/track';
 import type { WorldNets } from '../src/kernel/worldnet';
 import { wateredFiles } from './idrografia-mondo';
-import { netsOf, withNets } from './reti-luoghi-criteri';
+import { netsOf, planAll, withNets } from './reti-luoghi-criteri';
 
 export const TRAM_XML = readFileSync(new URL('./fixtures/tram-prova.xml', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 export const TRAM = 'veicolo.tram';
@@ -113,3 +119,70 @@ export function findRide(nets: WorldNets, before = 46, after = 46, reach = 14): 
 
 /** The ride of a kernel's world (`findRide` on its graph). */
 export const rideOf = (k: Kernel, before?: number, after?: number): Ride | undefined => findRide(netsOf(k), before, after);
+
+// --- In a multiplayer game: the server, two clients, the tram ---------------------------------------------------------------------
+
+/** The frames of the world and of its clients, the places loaded as they go. */
+export async function run(server: SessionServer, clients: ThinClient[], frames: number, each?: () => void) {
+  for (let i = 0; i < frames; i++) {
+    for (const c of clients) {
+      c.k.tick(DT);
+      c.frame(DT);
+    }
+    server.tick(DT);
+    if (i % 10 === 0) await new Promise((r) => setTimeout(r, 0));
+    each?.();
+  }
+}
+
+/** A world born with the railway in a multiplayer game, the places of a ride planned, the tram at its start; Anna and Bruno each from a client of their own, aboard. */
+export async function tramFleet() {
+  const base = railFiles(42);
+  const cfg = JSON.parse(base['universe.json']);
+  const files = { ...base, 'universe.json': JSON.stringify({ ...cfg, game: { mode: 'multiplayer', death: 3 } }, null, 2) };
+  const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels(), chunks: new MemoryChunks() });
+  const ride = rideOf(k, 30, 30);
+  if (!ride) throw new Error('nessuna corsa sul grafo');
+  await planAll(k, ride.places);
+  k.carpet()!.active = false;
+  const server = new SessionServer(k);
+  const anna = await thin(server, 'anna', 'Anna');
+  const bruno = await thin(server, 'bruno', 'Bruno');
+  const all = [anna, bruno];
+  /** Puts a wanderer somewhere in the world (their carpet under them), as the world would: their client is told. */
+  const put = async (id: string, x: number, y: number) => {
+    k.as(id, () => {
+      const p = k.wandererPos();
+      delete p.z;
+      Object.assign(k.carpet()!, { ox: x - p.x, oy: y - p.y });
+    });
+    k.tick(DT);
+    k.bus.emit('wanderer:pushed', { id });
+    await run(server, all, 6);
+  };
+  const first = ride.points[0];
+  await put('anna', first.x + 0.5, first.y + 2.5);
+  await put('bruno', first.x - 0.5, first.y + 2.5);
+  for (let i = 0; i < 40 && ride.places.some(([cx, cy]) => Math.hypot(cx * 18 + 9 - first.x, cy * 18 + 9 - first.y) < 30 && k.chunks.get(`${cx},${cy}`)?.stage !== 'planned'); i++) await run(server, all, 10);
+  const tram = k.spawnModuleEntity(k.modules.get(TRAM)!, first.x, first.y);
+  k.ecs.get(tram, 'vehicle').heading = first.heading;
+  const fc = k.ecs.get(tram, 'form');
+  fc.yaw = first.heading;
+  await k.forms.wait(fc.model, fc.seed, fc.tint);
+  await run(server, all, 12);
+  const tramIn = (c: ThinClient) => c.k.ecs.query('vehicle')[0];
+  for (const t of all) {
+    const f = t.k.ecs.get(tramIn(t), 'form');
+    await t.k.forms.wait(f.model, f.seed, f.tint);
+  }
+  await run(server, all, 4);
+  /** A wanderer beside the tram climbs aboard from the menu of their own client («Sali»). */
+  const board = async (c: ThinClient, id: string, side: number) => {
+    const pose = k.vehiclePose(tram)!;
+    await put(id, pose.x + Math.cos(pose.heading) * side, pose.y - Math.sin(pose.heading) * side);
+    await ask(server, all, c.k.perform(tramIn(c), 'board') as Promise<void>);
+    await run(server, all, 6);
+  };
+  return { k, server, anna, bruno, all, ride, tram, tramIn, put, board };
+}
+

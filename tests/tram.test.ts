@@ -15,6 +15,8 @@ import { carries, RAIL_ACROSS, railOrders, toWorld, turnBetween, VEHICLE_LIMITS,
 import { laysRails, repairVehicleClaims, vehicleClaimErrors, vehicleFor, vehicleMediumIn, worldMedia } from '../src/kernel/vehicleclaim';
 import type { Action } from '../src/kernel/input';
 import type { Manifest, TerrainDef } from '../src/kernel/types';
+import { chunkInput } from '../src/render/terrain';
+import { chunkArrays, inputSource } from '../src/render/terrainmesh';
 import { planAll, withNets } from './reti-luoghi-criteri';
 import { TRAM, keyOf, railFiles, rideOf, type Ride } from './tram-criteri';
 
@@ -246,6 +248,24 @@ describe('un tram sul binario, da soli (T737)', () => {
     expect(option()!.label).toBe(sw.branches.length === 2 ? 'Gira lo scambio dritto' : option()!.label);
     for (let n = stateOf(); n < sw.branches.length; n++) expect(k.throwSwitchAt(col, row)).toBe(true);
     expect(stateOf()).toBe(0);
+    // The rails are drawn in the terrain of the places (their mesh as the worker makes it, from the copy of what it reads): sleepers and
+    // rails where the place has its track, and another mesh when a switch turns (its blades, the board of its stand).
+    const place = [...k.chunks.values()].find((c) => c.track && Math.floor((sw.x + 0.5) / 18) === c.cx && Math.floor((sw.y + 0.5) / 18) === c.cy)!;
+    const drawn = () => chunkArrays(inputSource(structuredClone(chunkInput(k, place)))).solid?.position ?? new Float32Array(0);
+    const straight = drawn();
+    const kept = place.track;
+    place.track = undefined;
+    const bare = drawn().length;
+    place.track = kept;
+    expect(straight.length - bare).toBeGreaterThan(2000);
+    expect([...straight].some(Number.isNaN)).toBe(false);
+    expect(k.trackIn(place)!.switches.find((s) => s.x === sw.x && s.y === sw.y)).toMatchObject({ set: sw.branches[0].id, straight: true });
+    expect(k.throwSwitchAt(col, row)).toBe(true);
+    const turned = drawn();
+    expect(k.trackIn(place)!.switches.find((s) => s.x === sw.x && s.y === sw.y)).toMatchObject({ set: sw.branches[1].id, straight: false });
+    expect(Buffer.from(turned.buffer).equals(Buffer.from(straight.buffer))).toBe(false);
+    for (let n = stateOf(); n < sw.branches.length; n++) expect(k.throwSwitchAt(col, row)).toBe(true);
+    expect(Buffer.from(drawn().buffer).equals(Buffer.from(straight.buffer))).toBe(true);
     // No switch near: nothing to turn; too far from it: said.
     expect(k.throwSwitchAt(col + 40, row + 40)).toBe(false);
     expect(k.tileMenu(col + 40, row + 40).options.some((o) => o.id === `t:${SWITCH_ACTION}`)).toBe(false);

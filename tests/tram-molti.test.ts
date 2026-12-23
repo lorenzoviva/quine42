@@ -4,81 +4,12 @@
 // the server, her course turns the switch of the junction and the tram takes the wide arc; Bruno rides on its floor and is carried in his
 // mirror without trembling. A switch turned is turned for everyone: the mirrors draw it so, and Bruno turns it by hand from his client.
 import { describe, expect, it } from 'vitest';
-import { Kernel } from '../src/kernel/kernel';
-import { MemoryChunks } from '../src/kernel/chunks';
-import { MockAiModels } from '../src/kernel/ai/mock';
-import { memoryStore } from '../src/kernel/repo';
+import type { Kernel } from '../src/kernel/kernel';
 import { SWITCH_ACTION, readTrack, trackView } from '../src/kernel/track';
 import { onDeck, turnBetween } from '../src/kernel/vehicle';
-import { SessionServer } from '../src/session/server';
 import type { ThinClient } from '../src/session/thin';
-import { DT, ask, thin } from './fleet';
-import { planAll } from './reti-luoghi-criteri';
-import { TRAM, keyOf, railFiles, rideOf } from './tram-criteri';
-
-/** The frames of the world and of its clients, the places loaded as they go. */
-async function run(server: SessionServer, clients: ThinClient[], frames: number, each?: () => void) {
-  for (let i = 0; i < frames; i++) {
-    for (const c of clients) {
-      c.k.tick(DT);
-      c.frame(DT);
-    }
-    server.tick(DT);
-    if (i % 10 === 0) await new Promise((r) => setTimeout(r, 0));
-    each?.();
-  }
-}
-
-/** A world born with the railway in a multiplayer game, the places of a ride planned, the tram at its start; Anna and Bruno each from a client of their own, aboard. */
-async function tramFleet() {
-  const base = railFiles(42);
-  const cfg = JSON.parse(base['universe.json']);
-  const files = { ...base, 'universe.json': JSON.stringify({ ...cfg, game: { mode: 'multiplayer', death: 3 } }, null, 2) };
-  const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels(), chunks: new MemoryChunks() });
-  const ride = rideOf(k, 30, 30);
-  if (!ride) throw new Error('nessuna corsa sul grafo');
-  await planAll(k, ride.places);
-  k.carpet()!.active = false;
-  const server = new SessionServer(k);
-  const anna = await thin(server, 'anna', 'Anna');
-  const bruno = await thin(server, 'bruno', 'Bruno');
-  const all = [anna, bruno];
-  /** Puts a wanderer somewhere in the world (their carpet under them), as the world would: their client is told. */
-  const put = async (id: string, x: number, y: number) => {
-    k.as(id, () => {
-      const p = k.wandererPos();
-      delete p.z;
-      Object.assign(k.carpet()!, { ox: x - p.x, oy: y - p.y });
-    });
-    k.tick(DT);
-    k.bus.emit('wanderer:pushed', { id });
-    await run(server, all, 6);
-  };
-  const first = ride.points[0];
-  await put('anna', first.x + 0.5, first.y + 2.5);
-  await put('bruno', first.x - 0.5, first.y + 2.5);
-  for (let i = 0; i < 40 && ride.places.some(([cx, cy]) => Math.hypot(cx * 18 + 9 - first.x, cy * 18 + 9 - first.y) < 30 && k.chunks.get(`${cx},${cy}`)?.stage !== 'planned'); i++) await run(server, all, 10);
-  const tram = k.spawnModuleEntity(k.modules.get(TRAM)!, first.x, first.y);
-  k.ecs.get(tram, 'vehicle').heading = first.heading;
-  const fc = k.ecs.get(tram, 'form');
-  fc.yaw = first.heading;
-  await k.forms.wait(fc.model, fc.seed, fc.tint);
-  await run(server, all, 12);
-  const tramIn = (c: ThinClient) => c.k.ecs.query('vehicle')[0];
-  for (const t of all) {
-    const f = t.k.ecs.get(tramIn(t), 'form');
-    await t.k.forms.wait(f.model, f.seed, f.tint);
-  }
-  await run(server, all, 4);
-  /** A wanderer beside the tram climbs aboard from the menu of their own client («Sali»). */
-  const board = async (c: ThinClient, id: string, side: number) => {
-    const pose = k.vehiclePose(tram)!;
-    await put(id, pose.x + Math.cos(pose.heading) * side, pose.y - Math.sin(pose.heading) * side);
-    await ask(server, all, c.k.perform(tramIn(c), 'board') as Promise<void>);
-    await run(server, all, 6);
-  };
-  return { k, server, anna, bruno, all, ride, tram, tramIn, put, board };
-}
+import { DT, ask } from './fleet';
+import { keyOf, run, tramFleet } from './tram-criteri';
 
 describe('un tram sul binario, in molti (T737)', () => {
   it('i binari di ogni luogo arrivano ai client col luogo, e ciò che il filo porta si legge senza fidarsi', async () => {
