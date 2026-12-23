@@ -15,7 +15,7 @@
 // the coordinate of the world, so a row of lamps goes on beyond the border of a place, and the two sidewalks of a street are offset by half.
 
 import { hash32, hashStr } from './rng';
-import { FRONT_REACH, type BankSpot, type SeatGround } from './netseat';
+import { FRONT_REACH, WAY_NODE, type BankSpot, type SeatGround } from './netseat';
 import { NO_WORK } from './seatworks';
 import { NET_LIMITS, STRIPS, type SpotPlace, type SpotRule, type StripKind } from './worldnet';
 
@@ -162,6 +162,8 @@ export function seatSpots(input: SpotsInput): SeatSpot[] {
   const ruled = new Map<string, readonly SpotRule[]>();
   for (let i = 0; i < S * S; i++) {
     if (!ground.held.has(i) || ground.closed.has(i) || clear.has(i) || bridges.has(i) || !ground.net[i]) continue;
+    // Nothing stands on a way of the field (T744): its strips run askew of the tiles, and a kerb there is no row of them.
+    if (ground.nodes[i] === WAY_NODE) continue;
     const strip = stripAt(i % S, Math.floor(i / S));
     if (!strip) continue;
     const c = i % S, r = Math.floor(i / S);

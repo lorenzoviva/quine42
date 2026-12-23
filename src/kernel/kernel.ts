@@ -16962,8 +16962,12 @@ export class Kernel {
     return [{ id, from, to, aboard, things }];
   }
 
-  /** Who is on a vehicle that moved goes with it (T439): to the same place of its deck, if a body may stand there; else it stays (and falls in). */
+  /**
+   * Who is on a vehicle that moved goes with it (T439): to the same place of its deck, if a body may stand there; else it stays (and falls
+   * in). What may stop them is the world the deck came to (a wall, a rise, a work of the nets), never the vehicle under their feet (T744).
+   */
   private carryAboard(m: VehicleMove): void {
+    const own = new Set<Id>([m.id]);
     for (const w of m.aboard)
       this.as(w, () => {
         // Who is carried by something (T511) goes with it, not with the deck under them.
@@ -16973,7 +16977,9 @@ export class Kernel {
         const r = Number(this.ecs.get(this.wandererEntity, 'body')?.r) || BODY_R;
         // On rails (T737): up or down with its deck, where its track climbs a level.
         if (m.lift && typeof p.z === 'number' && Number.isFinite(p.z)) p.z += m.lift;
-        if (!this.bodyFree(x, y, r, p.z)) return;
+        // The deck that carries them is no wall to them (T744): they stand where they stood on it, and a box turned with it is a little
+        // larger in its frame (`formsUnder`), which on a way askew of the lattice would leave behind whoever stands near its side.
+        if (!this.withoutSolids(own, () => this.bodyFree(x, y, r, p.z))) return;
         this.shiftWanderer(x - c.x, y - c.y);
         // A jump on the deck goes with it too.
         const j: JumpComp | undefined = this.ecs.get(this.wandererEntity, 'jump');
