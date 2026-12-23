@@ -1,0 +1,35 @@
+{
+  "universe": "sidera-tubi",
+  "places": 107,
+  "sites": 51,
+  "byNet": {
+    "net.maestra": 11,
+    "net.tubi": 32,
+    "net.via": 8
+  },
+  "revised": 80,
+  "aerial": {
+    "masts": 89,
+    "spans": 1108,
+    "low": 0,
+    "unfree": 0
+  },
+  "mouths": 9,
+  "rides": [
+    {
+      "from": "-86,-17",
+      "to": "-61,-18",
+      "tiles": 26,
+      "high": 14,
+      "nearest": 1
+    },
+    {
+      "from": "-80,-17",
+      "to": "-61,-18",
+      "tiles": 20,
+      "high": 14,
+      "nearest": 1
+    }
+  ],
+  "problems": []
+}

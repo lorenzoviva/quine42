@@ -56,14 +56,14 @@ describe('le premesse delle reti per ambientazione (T732)', () => {
       expect(p.seed.length).toBeLessThanOrEqual(p.types);
     }
     // No rail in the medieval setting; rails, streets and a riverside walk in the modern one, and under its streets the sewers and
-    // the underground railway (T735, ADR-0404).
+    // the underground railway (T735, ADR-0404), over them a power line (T740, ADR-0405).
     const aurora = netPremisesOf(bundledFiles, 'aurora');
     expect(aurora.strips).not.toContain('track');
     expect(aurora.routes).not.toContain('line');
     expect(aurora.levels).toEqual(['ground']);
     const neapolis = netPremisesOf(bundledFiles, 'neapolis');
-    expect(neapolis.seed.map((n) => n.id)).toEqual(['net.rail', 'net.road', 'net.street', 'net.riverside', 'net.sewer', 'net.metro']);
-    expect(neapolis.levels).toEqual(expect.arrayContaining(['under', 'deep']));
+    expect(neapolis.seed.map((n) => n.id)).toEqual(['net.rail', 'net.road', 'net.street', 'net.riverside', 'net.sewer', 'net.metro', 'net.power']);
+    expect(neapolis.levels).toEqual(expect.arrayContaining(['under', 'deep', 'above']));
     expect(neapolis.seed.filter((n) => n.net.level === 'under' || n.net.level === 'deep').map((n) => [n.id, n.net.section, n.net.offset])).toEqual([['net.sewer', 'sewer', -7], ['net.metro', 'subway', -14]]);
     // A world of its own: the kernel's premises, no kind of the seed.
     expect(netPremisesOf(bundledFiles, 'astra')).toMatchObject({ own: false, seed: [] });

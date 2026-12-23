@@ -25,6 +25,7 @@ import {
   CHUNK_MARGIN,
   chunkArrays,
   grainLook,
+  IRON,
   MASONRY,
   FENCE_POST,
   FENCE_RED,
@@ -224,6 +225,8 @@ function kernelWorks(k: Kernel): WorksReads {
     seat: (x, z) => !!k.worksAt(x, z)?.seat,
     fence: (x, z) => !!k.worksAt(x, z)?.fence,
     under: (x, z) => k.worksAt(x, z)?.under,
+    span: (x, z) => k.worksAt(x, z)?.span,
+    mast: (x, z) => k.worksAt(x, z)?.mast,
   };
 }
 
@@ -294,7 +297,7 @@ export function chunkInput(k: Kernel, ch: Chunk): ChunkInput {
   const strataRows = hasBed ? new Uint8Array(w * w) : undefined;
   const strataHex = hasBed ? new Array<string[]>(w * w) : undefined;
   const palette: ChunkInput['palette'] = [];
-  const rgb: ChunkInput['rgb'] = { '': rgbOf(undefined), [BANK]: rgbOf(BANK), [TRUNK]: rgbOf(TRUNK), [STEEL]: rgbOf(STEEL), [SLEEPER]: rgbOf(SLEEPER), [MASONRY]: rgbOf(MASONRY), [VAULT]: rgbOf(VAULT), [FENCE_RED]: rgbOf(FENCE_RED), [FENCE_WHITE]: rgbOf(FENCE_WHITE), [FENCE_POST]: rgbOf(FENCE_POST) };
+  const rgb: ChunkInput['rgb'] = { '': rgbOf(undefined), [BANK]: rgbOf(BANK), [TRUNK]: rgbOf(TRUNK), [STEEL]: rgbOf(STEEL), [SLEEPER]: rgbOf(SLEEPER), [MASONRY]: rgbOf(MASONRY), [VAULT]: rgbOf(VAULT), [FENCE_RED]: rgbOf(FENCE_RED), [FENCE_WHITE]: rgbOf(FENCE_WHITE), [FENCE_POST]: rgbOf(FENCE_POST), [IRON]: rgbOf(IRON) };
   // The colours of the nets under the ground (T735), lit as the others.
   for (const c of UNDER_COLOURS) rgb[c] = rgbOf(c);
   if (hasBed) rgb[CUT_EARTH] = rgbOf(CUT_EARTH);
@@ -378,6 +381,9 @@ export function chunkInput(k: Kernel, ch: Chunk): ChunkInput {
           if (at.under.pit !== undefined) u.pit[i] = at.under.pit;
           if (at.under.manhole) u.manhole[i] = 1;
         }
+        // The spans and the masts of a net over the ground (T740).
+        if (at.span !== undefined) (works.span ??= new Int16Array(w * w).fill(NO_LEVEL))[i] = at.span;
+        if (at.mast !== undefined) (works.mast ??= new Int16Array(w * w).fill(NO_LEVEL))[i] = at.mast;
       }
   }
   return {

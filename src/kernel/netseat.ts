@@ -431,6 +431,11 @@ export interface SeatCodes {
   bridge: string;
   /** The water of a canal. */
   water: string;
+  /**
+   * Every how many tiles of the world a net over the ground stands a mast (T740, its kind's `supports.every`): undefined for a kind not known
+   * any more, which keeps `PILLAR_EVERY`.
+   */
+  supports?: (net: string) => number | undefined;
 }
 
 /**
@@ -465,10 +470,15 @@ export interface SeatGround {
   nets: readonly string[];
   /**
    * The works of its seats that do not lie on the ground (T734, `seatworks.ts`): the decks of the viaducts and of the high bridges, the
-   * bores of the tunnels, the pillars. Their tiles are held, but the ground under a deck and over a bore is the place's own: no pin, no
-   * code of a strip, no spot. Undefined where it has none.
+   * bores of the tunnels, the pillars; the spans of the nets over the ground and their masts (T740). Their tiles are held, but the ground under
+   * a deck, over a bore, under a span is the place's own: no pin, no code of a strip, no spot. Undefined where it has none.
    */
   works?: PlaceWorks;
+  /**
+   * The nets over the ground on it (T740): of every tile of a span or of a mast, its net (its index in `nets` plus one), and every how many
+   * tiles of the world each of them stands its masts. What the spots of the masts (`pole`) are read from.
+   */
+  aerial?: { net: Uint8Array; every: Readonly<Record<string, number>> };
 }
 
 /** Whether a terrain is ground a body walks outdoors: what a strip one walks may be written with (never a floor a lot would be made of). */
@@ -484,9 +494,10 @@ const openGround = (t: TerrainDef | undefined): boolean => !!t && t.solid === fa
  * a deck, the seat lies on it as on the ground (a cutting open to the sky on the flank of a hill, an embankment where the slope meets the deck),
  * at the same level; without it the works are as the profile says.
  */
-export function seatGround(seat: PlaceSeat, draft: string, palette: Readonly<Record<string, TerrainDef>>, own: SeatCodes, relief?: (i: number) => number): SeatGround | undefined {
-  const layer = seat.layers.ground;
-  if (!layer || !seat.held) return undefined;
+export function seatGround(seat: PlaceSeat, draft: string, palette: Readonly<Record<string, TerrainDef>>, own: SeatCodes, relief?: (i: number) => number, gates?: readonly number[]): SeatGround | undefined {
+  const ground0 = seat.layers.ground, above = seat.layers.above;
+  const layer = ground0 && seat.held ? ground0 : undefined;
+  if (!layer && !above?.net.some(Boolean)) return undefined;
   const S = seat.size;
   const out: SeatGround = { codes: new Map(), held: new Set(), closed: new Set(), pins: {}, gates: [undefined, undefined, undefined, undefined], fronts: [false, false, false, false], ways: 0, bridges: [], strips: new Uint8Array(S * S), nodes: new Uint8Array(S * S), net: new Uint8Array(S * S), nets: seat.nets };
   // The works (T734): a deck or a bore where the seat that holds the tile is one, or where one passes over or under the seat on the ground.
@@ -506,8 +517,8 @@ export function seatGround(seat: PlaceSeat, draft: string, palette: Readonly<Rec
     }
     works.top[i] = paved(strip, said).codePointAt(0) ?? 0;
   };
-  for (const p of layer.passes) if (workDeck(p.work) || workBore(p.work)) if (layer.net[p.i] && !isVoid(palette[draft[p.i]])) work(p.i, p.work, p.level, p.strip, undefined, false);
-  for (let i = 0; i < S * S; i++) {
+  if (layer) for (const p of layer.passes) if (workDeck(p.work) || workBore(p.work)) if (layer.net[p.i] && !isVoid(palette[draft[p.i]])) work(p.i, p.work, p.level, p.strip, undefined, false);
+  for (let i = 0; i < S * S && layer; i++) {
     if (!layer.net[i]) continue;
     const here = palette[draft[i]];
     if (isVoid(here)) continue;
@@ -549,8 +560,9 @@ export function seatGround(seat: PlaceSeat, draft: string, palette: Readonly<Rec
   }
   // The gate of a side that carries a seat: its middle tile, the same for the two places of the side. Not on a deck nor over a bore (T734):
   // the place meets its neighbour on the ground, where the seat lies on it.
+  if (above) works = aerialWorks(out, above, seat, draft, palette, own, works, new Set(gates ?? []));
   const mid = S >> 1;
-  const onGround = (i: number) => out.held.has(i) && !layer.node[i] && layer.level[i] !== NO_SEAT && !workApart(layer.work[i]);
+  const onGround = (i: number) => !!layer && out.held.has(i) && !layer.node[i] && layer.level[i] !== NO_SEAT && !workApart(layer.work[i]) && !out.closed.has(i);
   ([mid * S, mid * S + S - 1, mid, (S - 1) * S + mid] as const).forEach((g, side) => {
     if (!onGround(g)) return;
     out.gates[side] = g;
@@ -559,7 +571,74 @@ export function seatGround(seat: PlaceSeat, draft: string, palette: Readonly<Rec
   });
   out.ways = out.fronts.filter(Boolean).length;
   if (works) out.works = works;
-  return out;
+  return out.held.size ? out : undefined;
+}
+
+/**
+ * The spans and the masts of the nets over the ground on a place (T740, the level `above` of docs/design/catena-delle-scale.md § 6.3): every
+ * tile of such a seat is a span at the level of its profile (the graph keeps it `AERIAL_CLEAR` over the ground: a body walks under it); its
+ * masts stand along the border it runs on, every `supports.every` tiles of the world (the same for the two places of the border: a mast on
+ * each side, a gantry), each on the **kerb**: the first tile from the border that the seat on the ground leaves (nothing, or a strip one
+ * furnishes: never a roadway, a rail, a node), never on the void nor in the water, never at a gate of the place (`gates`: the way in stays
+ * open). A mast is a wall: held and closed (no lot, no path, no
+ * spot on it); a span is held and closed too (no lot under it, the program does not write it), but nothing stops who passes under it.
+ */
+function aerialWorks(out: SeatGround, above: SeatLayer, seat: PlaceSeat, draft: string, palette: Readonly<Record<string, TerrainDef>>, own: SeatCodes, had: PlaceWorks | undefined, gates: ReadonlySet<number>): PlaceWorks | undefined {
+  const S = seat.size, ground = seat.layers.ground;
+  let works = had;
+  const net = new Uint8Array(S * S), every: Record<string, number> = {};
+  const everyOf = (n: number): number => {
+    const name = seat.nets[n - 1];
+    const e = own.supports?.(name);
+    return (every[name] = Number.isInteger(e) && e! >= 2 && e! <= S ? e! : PILLAR_EVERY);
+  };
+  const dry = (i: number) => {
+    const t = palette[draft[i]];
+    return !!t && !isVoid(t) && t.layer !== 'liquid';
+  };
+  for (let i = 0; i < S * S; i++) {
+    if (!above.net[i] || above.level[i] === NO_SEAT || isVoid(palette[draft[i]])) continue;
+    works ??= emptyWorks(S);
+    if (works.span[i] === NO_WORK) works.spans++;
+    works.span[i] = above.level[i];
+    if (above.tile[i]) works.top[i] = above.tile[i];
+    net[i] = above.net[i];
+    everyOf(above.net[i]);
+    // Nothing grows through it: the trees under a span are cleared to the base ground (a place laid anew; the land already seen keeps them).
+    if (palette[draft[i]]?.layer === 'vegetation' && palette[own.ground] && !out.codes.has(i)) out.codes.set(i, own.ground);
+    out.held.add(i);
+    out.closed.add(i);
+  }
+  if (!works) return had;
+  // The masts: from each tile of a span on the border, at the world's step, inwards to the kerb.
+  const sides: Array<[NetSide, (t: number, k: number) => number, number]> = [
+    [0, (t, k) => t * S + k, seat.cy * S],
+    [1, (t, k) => t * S + S - 1 - k, seat.cy * S],
+    [2, (t, k) => k * S + t, seat.cx * S],
+    [3, (t, k) => (S - 1 - k) * S + t, seat.cx * S],
+  ];
+  for (const [, at, from] of sides)
+    for (let t = 0; t < S; t++) {
+      const i0 = at(t, 0);
+      // Never on a gate of the place, nor behind it: the way in stays open (rule 10).
+      if (!net[i0] || above.node[i0] || gates.has(i0)) continue;
+      const e = every[seat.nets[net[i0] - 1]] ?? PILLAR_EVERY;
+      if ((((from + t) % e) + e) % e !== 0) continue;
+      for (let k = 0; k <= NET_LIMITS.half; k++) {
+        const i = at(t, k);
+        const g = ground?.net[i] ? STRIPS[ground.strip[i] - 1] : undefined;
+        if (!dry(i) || (g && (!STRIP_TRAITS[g].furnish || ground!.node[i])) || works.mast[i] !== NO_WORK || works.deck[i] !== NO_WORK) continue;
+        works.mast[i] = above.level[i0];
+        works.masts++;
+        net[i] = net[i0];
+        if (palette[draft[i]]?.layer === 'vegetation' && palette[own.ground] && !out.codes.has(i)) out.codes.set(i, own.ground);
+        out.held.add(i);
+        out.closed.add(i);
+        break;
+      }
+    }
+  out.aerial = { net, every };
+  return works;
 }
 
 /** How far from a side of a lot a seat may lie for the side to give on it, in tiles: a strip of garden, the edge of a block. */

@@ -17,7 +17,9 @@ darsena, i ponti alti nei nodi, le banchine, le bitte,
 [ADR-0403](../adr/0403-le-reti-sulla-terra-gia-vista-la-scala-i-cantieri-il-rientro-sicuro.md) (C11, T733) per **la terra già vista**: il
 rilievo, la scala senza demolizioni, i cantieri, il rientro sicuro,
 [ADR-0404](../adr/0404-il-sottosuolo-lungo-i-confini-fogne-metropolitana-stazioni-allacci.md) (C13, T735) per **il sottosuolo lungo i
-confini**: le fogne e la metropolitana sotto le sedi, le stazioni sotto i nodi, i tombini, l'allaccio dei complessi.
+confini**: le fogne e la metropolitana sotto le sedi, le stazioni sotto i nodi, i tombini, l'allaccio dei complessi;
+[ADR-0405](../adr/0405-le-reti-aeree-campate-sostegni-sul-ciglio-e-la-prova-della-primitiva.md) (C18, T740) per **le reti aeree**: le
+campate, i sostegni sul ciglio, i posti ai loro piedi, il viaggio dentro una rete che non sta a terra, i tubi pneumatici come prova della primitiva.
 Un universo di prima non ha tipi di rete finché non li riceve (`--rigenera reti`, il master): finché non ne ha, niente cambia. I
 binari coi mezzi (C15) e i tracciati fuori griglia (C22) vengono dopo, su queste primitive.
 
@@ -42,6 +44,7 @@ d'accordo per costruzione, in qualunque ordine si carichino.
 | `tests/reti-mondo*.test.ts`, `tests/reti-mondo-criteri.ts` | i criteri di continuità e d'ordine sul grafo, i tipi di riferimento |
 | `tests/reti-luoghi.test.ts`, `tests/reti-distretto.test.ts`, `tests/reti-luoghi-criteri.ts` | gli stessi criteri sul mondo che il kernel posa, il distretto, la firma, il bordo dei complessi |
 | `src/kernel/netgenesis.ts`, `src/kernel/agents/nets.ts` | le premesse per ambientazione (`netPremisesOf`, il modulo del seme `world.nets`), la risposta del Concilio fatta modulo (`assembleNet`), il giudizio e la prova (`judgeNet`), `writeNets` per la Genesi, la libreria e il Referente |
+| `src/kernel/netseat.ts` (`aerialWorks`), `src/kernel/seatworks.ts` (`span`, `mast`, `AERIAL_CLEAR`) | le reti aeree sul luogo: le campate e i sostegni sul ciglio (T740) |
 | `src/kernel/netlua.ts` | le primitive per Lua: le caselle di una sede (`seatTiles`), il punto più vicino (`nearestOn`), la via lungo la rete (`routeOn`), i punti di un viaggio (`readPoints`), le tratte chieste (`askErrors`, `readAsks`), i tetti (`NET_LUA`) |
 | `tests/reti-genesi.test.ts`, `tests/reti-lua.test.ts`, `tests/sicurezza/reti-lua.test.ts` | le premesse e i tipi del seme provati, la Genesi offline, il direttore, il Referente, il criterio 11; le primitive contro gli input che non reggono (V-060) |
 | `tests/reti-fiumi.test.ts` | i fiumi e le reti: la riva, i suoi posti, la presa dei canali, i ponti sui fiumi di un universo nuovo |
@@ -51,6 +54,8 @@ d'accordo per costruzione, in qualunque ordine si carichino.
 | `lab/scripts/reti-terra-vista.ts`, [`lab/banco/terra-vista/`](../../lab/banco/terra-vista/README.md) | la scala e i cantieri misurati su un universo del disco (una copia di `sidera`), l'universo della prova a due schede e le sue schermate |
 | `tests/reti-sottosuolo-confini.test.ts`, `tests/reti-sottosuolo-mondo.test.ts` | il sottosuolo lungo i confini: la fogna a una quota sotto la via, le gallerie che continuano oltre i bordi, le stazioni con la bocca e il passaggio, i tombini, l'allaccio, il filo; nel mondo la linea scavata in ogni luogo che attraversa, due ordini le stesse gallerie, un corpo da un tombino a una stazione e in strada, da sotto un complesso a una stazione a tre luoghi |
 | [`lab/banco/sottosuolo-confini/`](../../lab/banco/sottosuolo-confini/README.md) | l'universo della prova a due schede (un `neapolis` nuovo con le fogne e la metropolitana) e le sue schermate |
+| `tests/reti-aeree.test.ts` | le reti aeree: l'elettrodotto su otto luoghi (le campate sopra un corpo, i tralicci ogni nove caselle, muri a terra, il filo); i tubi pneumatici, un modulo dell'universo, su una città vista prima delle reti: i sostegni al fondo, i tubi alla sede, niente di costruito cambia, le bocche, un viaggio da una bocca a un'altra; nessun file del kernel nomina i tubi |
+| `lab/scripts/reti-aeree.ts`, [`lab/banco/reti-aeree/`](../../lab/banco/reti-aeree/README.md) | le reti aeree misurate su una copia di `sidera` coi tubi pneumatici (il modulo in `tubi/`, `prepara.mjs`), i viaggi, le schermate |
 | `tests/reti-opere.test.ts` | le opere: il ponte alto in una gola, la quarta via, il filo; sul Far West ogni galleria e ogni viadotto percorsi, i parapetti e le pareti, sotto gli impalcati, sopra gli scavi, il nuoto sotto il ponte alto, due ordini, i numeri del § 6.3 |
 | `lab/scripts/reti-grafo.ts`, [`lab/reti/`](../../lab/reti/README.md) | le carte del grafo e le misure sugli otto semi dei due rilievi |
 | `lab/scripts/reti-opere.ts`, [`lab/banco/opere/`](../../lab/banco/opere/README.md) | i numeri del § 6.3 sul grafo del gioco, l'universo della prova nel browser e le sue schermate |
@@ -456,6 +461,34 @@ mancare, mai qualcosa deciso a mondo acceso.
 - **I tipi del seme** (`world.nets`): `neapolis` le fogne e la metropolitana, lo steampunk le fogne e la sotterranea
   (`under`/`grid`/`sewer`/−7 e `deep`/`line`/`subway` con `station`/−14); la Genesi chiede fino a sei tipi.
 
+## Le reti aeree
+
+Il livello `above` (T740, [ADR-0405](../adr/0405-le-reti-aeree-campate-sostegni-sul-ciglio-e-la-prova-della-primitiva.md)): ciò che corre
+sopra le teste sui suoi sostegni (un elettrodotto, i tubi di una fabbrica, i tubi che portano le persone).
+
+- **La campata** (`PlaceWorks.span`): ogni casella della sede `above` alla quota del suo profilo; il grafo la tiene almeno
+  `AERIAL_CLEAR` (4) livelli sopra il suolo, e un tronco più basso non si costruisce. Nessuno ci sta sopra, niente a terra ferma chi passa
+  sotto (regola 10; dove il suolo salisse sotto la testa è un muro: `spanTooLow`). Le sue caselle sono tenute e chiuse: nessun lotto
+  sotto; nei luoghi nuovi ciò che vi cresce diventa suolo di base.
+- **Il sostegno** (`PlaceWorks.mast`, `aerialWorks`): lungo il confine ogni `supports.every` caselle del mondo (`PILLAR_EVERY` se il tipo
+  non lo dice), **sui due lati** (un traliccio a due gambe), sul **ciglio**: la prima casella dal confine che la sede a terra lascia (niente,
+  o una fascia che si arreda), mai la carreggiata, un binario, un nodo, il vuoto, l'acqua, un varco. Un muro a terra, fuori dalla rete del
+  luogo; il disegno lo fa palo col braccio verso la campata (`drawWorks`, il ferro `IRON` o il terreno della fascia).
+- **Sul filo**: `ChunkView.works` porta `s` (le campate) e `m` (i sostegni), letti senza fidarsi (`readWorks`).
+- **Sulla terra vista** (`siteSeat`, `siteAerial`): la scala decide anche le sedi `above`, ma il cantiere chiede solo i sostegni: niente
+  transenne né fondo sotto le campate; un sostegno sta dove il rilievo ha trovato la terra libera e sale al **fondo** (fase 2), le campate
+  alla **sede** (fase 3). Un sostegno che non trova la sua casella non c'è.
+- **I posti ai piedi** (`pole`, `poleSpots`): la regola del tipo `{ spot: 'pole', name, every }`; la casella accanto al sostegno lungo il
+  confine, solo dal lato del luogo che dà il nome al confine (ovest o nord: una cosa per traliccio), sul ciglio o sul suolo aperto fuori
+  dai lotti, mai davanti a una porta; vi sta il modulo fatto per quel posto (`Manifest.spot`).
+- **Viaggiare dentro**: `world.net_near` e `world.net_route` su una rete che non sta a terra leggono le sue caselle al suo livello;
+  `world.net_ride` porta il corpo alla quota della via e lo posa a terra quando finisce ([Le primitive per Lua](#le-primitive-per-lua)).
+- **I tipi del seme**: l'elettrodotto di `neapolis` (`net.power`: `line` ogni tre file, sedici livelli, un traliccio ogni nove caselle) e
+  i tubi d'oricalco di `steampunk` (`net.pipes`: `grid`, dodici livelli, un sostegno ogni sei), entrambi di rango 7, dopo le fogne e la metropolitana.
+- **La prova della primitiva**: i tubi pneumatici di `sidera` sono un modulo dell'universo
+  ([`lab/banco/reti-aeree/tubi/`](../../lab/banco/reti-aeree/tubi/)): il tipo `net.tubi` e la bocca `tubi.bocca` col suo Lua (`net_near`,
+  `net_route`, `net_ride`); nessun file del kernel li nomina (`tests/reti-aeree.test.ts`).
+
 ## Il distretto
 
 Lo strato 4 (`district.ts`, `Kernel.districtAt`): riceve la carta del mondo e le reti, consegna ai luoghi la densità, il ruolo e i blocchi.
@@ -626,11 +659,11 @@ Il livello 3 dello studio (§ 6.3), dietro `Host` (regola 1), letture copie **de
 |---|---|
 | `world.border(x, y, asse)` | il confine come lo firmano i suoi luoghi (`x`, `y` in luoghi; asse 0 sopra il luogo, 1 a ovest): `{x, y, axis, size, decided, held, free, seats}`, ogni sede con la rete, il nome, il livello, la sezione, le quote e le opere delle sue caselle; `free` la parte delle caselle che si camminano dove i due luoghi sono caricati |
 | `world.net_at(x, y)` | le reti della casella su ogni livello (`seatTiles`): la rete, il nome, la fascia, la quota, l'opera, il nodo, il livello, se si cammina |
-| `world.net_near(net, x, y, r)` | la casella più vicina di quella rete che si cammina a terra, entro `r` (al più 24) |
-| `world.net_route(net, x0, y0, x1, y1)` | la via lungo la rete fra due sue caselle, per i quattro lati, ogni passo entro il gradino (`routeOn`: al più 8192 caselle visitate, lunga al più 512) |
+| `world.net_near(net, x, y, r)` | la casella più vicina di quella rete che si cammina a terra, entro `r` (al più 24); di una rete che non sta a terra (T740), la casella più vicina della sua sede, al suo livello |
+| `world.net_route(net, x0, y0, x1, y1)` | la via lungo la rete fra due sue caselle, per i quattro lati, ogni passo entro il gradino (`routeOn`: al più 8192 caselle visitate, lunga al più 512); di una rete aerea solo sulle campate che stanno |
 | `world.net_spots(x, y, r, posto)` | i posti delle sedi attorno: quelli della riva e quelli del marciapiede dove il piano ha messo una cosa (ADR-0399) |
 | `world.net_ask(net, da, a)` | una **tratta chiesta** fra due nodi `{x, y}`: l'id, o `nil` e il perché; tenuta in `world/nets.json → asks` (che non esce ai client), tracciata e posata da C11 |
-| `world.net_ride(chi, via)` | il **viaggio lungo una rete**: il kernel porta il corpo sui punti della via, dove può stare; `net:arrived` alla fine; chi viaggia scende sempre |
+| `world.net_ride(chi, via)` | il **viaggio lungo una rete**: il kernel porta il corpo sui punti della via, dove può stare; `net:arrived` alla fine; chi viaggia scende sempre. Su una via che non sta a terra (T740) il primo punto entro il braccio di una bocca (`NET_LUA.lift`), il corpo alla quota della via, e alla fine posato a terra sulla casella più vicina dove sta (`setDown`) |
 
 La superficie è V-060 nel [registro](../sicurezza/registro.md) (`tests/sicurezza/reti-lua.test.ts`).
 
@@ -763,7 +796,7 @@ staccato**; il rilievo con l'apertura in 60-70 s, le decisioni in 20 s. La prova
   scritti come moduli di un universo di prova).
 - **Il Cartografo non dice ancora `grid`**: il campo è letto e controllato, ma lo schema e la guida della Genesi degli ambienti lo
   avranno con la Genesi delle reti (C10), che sa se il mondo ha una griglia.
-- **I posti**: le regole scritte dalla Genesi delle reti (C10); i posti `wall` (sul muro di una galleria: le opere ci sono, i loro posti no) e `pole` (C18), le fermate (C15-C17); gli oggetti
+- **I posti**: le regole scritte dalla Genesi delle reti (C10); i posti `wall` (sul muro di una galleria: le opere ci sono, i loro posti no), le fermate (C15-C17); gli oggetti
   dell'anello di un complesso che dà su una sede spariscono ancora coi suoi vani (non sono posti); i lampioni non fanno luce; una via lunga
   cambia nome al confine di una regione (o di una contrada fuori dalle regioni).
 - **Le porte dei lotti non guardano il fronte**: i fronti sono calcolati, ma le case di un ambiente tengono la porta dove la disegna il
@@ -783,11 +816,13 @@ staccato**; il rilievo con l'apertura in 60-70 s, le decisioni in 20 s. La prova
   reti di allora); le tratte chieste da Lua (`world.net_ask`) restano tenute e non tracciate; un ponte basso sulla terra vista ferma
   le barche; le transenne le disegna il kernel (non sono un modello della libreria); i posti di un luogo rivisto si arredano quando tutti
   i suoi cantieri sono finiti; nessuna demolizione, nemmeno del master (D1 B non è scelta).
-- **Sopra**: le reti `above` hanno il tracciato, la quota a un passo fisso dal suolo e le loro caselle; i sostegni sono di C18.
 - **Dopo il sottosuolo** (ADR-0404): gli scavi li disegna il kernel coi suoi colori (il set dell'universo li vestirà); la pendenza
   «sempre in discesa» delle fogne; le persone nelle gallerie (la rete del luogo vede il terreno); i treni e i nomi delle stazioni
   (C15-C17); le luci; l'allaccio delle cantine delle case; niente sotto la terra già vista; una stazione le cui bocche non trovano posto
   (acqua, un lotto, un ponte) si raggiunge solo dalle gallerie; miniere e dungeon (C14).
+- **Dopo le reti aeree** (ADR-0405): nessun sostegno nei nodi (la campata attraversa il quadrato del nodo); i sostegni tessuti dal set
+  dell'universo (li disegna il kernel); la rete di un luogo visto non sa dei sostegni (li sa la collisione); i varchi dei blocchi non sono fra
+  quelli che un sostegno evita; un viaggio si ferma dove un luogo non è caricato.
 - **I binari coi mezzi**: il percorso lungo il binario, gli scambi dove un nodo ha più di due bracci, il mezzo `rail`, le stazioni vere
   (C15-C17). Qui un nodo ferroviario con tre o quattro bracci ha i binari diritti che si incrociano e gli archi delle sole tratte che
   svoltano.
