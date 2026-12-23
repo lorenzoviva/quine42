@@ -9539,7 +9539,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Quando è fatto: studio, prototipo della matrice, ADR, norma nei documenti e domande committati su `task/T768`; l'esito dice le domande e gli scollamenti trovati. Sicurezza: scrivi l'esito, con le superfici che le primitive proposte aprirebbero.
 - Dipende da: —
 
-### T769 · Pipeline: il confine di ogni task, dal diff e dalla riga `CONFINE:` — `da fare`
+### T769 · Pipeline: il confine di ogni task, dal diff e dalla riga `CONFINE:` — `fatto` (`289b2bd2`)
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 2
 - Step: 46
 - Riavvio: sì
@@ -9555,3 +9555,4 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no (la pagina della pipeline si prova con una richiesta HTTP a un processo di prova).
 - Quando è fatto: commit su `task/T769`; l'esito riporta il confine calcolato di `T744` e `T740` come esempio. Sicurezza: scrivi l'esito.
 - Dipende da: —
+- Esito: aggiunto il calcolo e la tracciabilità del confine kernel/seme nella pipeline (`boundaryFromNumstat`, unico chiamante `taskBoundary`, `parseBoundaryLine`, `boundaryCheck`, campo `confine` in `consumi.jsonl`/`esecuzioni.json`, sezione `## Confine` in `dossier`, barretta con numeri e dichiarazione negli «Ultimi finiti» e nella tabella consumi di `web.mjs`, segnalazione non bloccante in `integra` che sveglia `wakes`, regola `CONFINE:` e principio in una riga in `docs/pipeline/README.md`/`.pipeline-task.md`/`config.json`, ADR-0414, test unitari e HTTP in `tests/pipeline.test.ts`); esempi calcolati: `T744` = `kernel +1550/-76 (15 file) · seme +6/-6 (2 file) · test/docs/lab +2745/-21 (40 file, 10 binari) · altro +3/-2 (3 file)`, `T740` = `kernel +400/-65 (12 file) · seme +5/-3 (2 file) · test/docs/lab +784/-8 (20 file, 7 binari) · altro +2/-2 (2 file)`; `typecheck` verde, suite intera 507/508 file verdi (5955 passati, 1 skippato; `tests/themes.test.ts` andato in timeout sotto carico e rieseguito da solo 25/25 verde); sicurezza: nessuna superficie nuova (toccati solo script locali della pipeline, test e documenti); non provato: riavvio della pipeline viva (richiede `riavvia --dopo T769`).

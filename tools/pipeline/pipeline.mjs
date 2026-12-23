@@ -738,7 +738,7 @@ export function startsOver(run, t) {
 }
 
 /** What stays of a run that gives way to a new one: what `dossier` and `traccia` say of it. */
-const pastAttempt = (r) => ({ provider: r.provider, ...(r.sforzo ? { sforzo: r.sforzo } : {}), tentativi: r.tentativi, stato: r.stato, inizio: r.inizio, fine: r.fine, integrato: r.integrato, esito: r.esito, browser: r.browser, sessione: r.sessione, dir: r.dir, log: r.log });
+const pastAttempt = (r) => ({ provider: r.provider, ...(r.sforzo ? { sforzo: r.sforzo } : {}), tentativi: r.tentativi, stato: r.stato, inizio: r.inizio, fine: r.fine, integrato: r.integrato, esito: r.esito, browser: r.browser, ...(r.confine ? { confine: r.confine } : {}), sessione: r.sessione, dir: r.dir, log: r.log });
 
 /** The run that waits to start over: no worktree, no conversation, attempts from zero, the old ones in `precedenti`. */
 export function retireRun(run) {
@@ -878,12 +878,211 @@ export function taskContext(t, opts) {
 
 /**
  * A line of `consumi.jsonl`: what a finished run cost; `sforzo` tells what `max` and `extra` cost against the others; `daCapo`, how
- * many runs came before one started from scratch, for the tasks redone.
+ * many runs came before one started from scratch, for the tasks redone; `confine`, how much the task touched kernel vs seed (ADR-0414).
  */
 export function consumptionRow(run, out, dopo, config = CONFIG) {
   return { task: run.id, provider: run.provider, ...(run.sforzo ? { sforzo: run.sforzo } : {}), piano: planOf(run.provider, config)?.nome, stima: run.stima, prima: run.prima, dopo, costoUsd: out.cost, minuti: Math.round((Date.parse(run.fine) - Date.parse(run.inizio)) / 60000), tentativi: run.tentativi,
     ...(run.precedenti?.length ? { daCapo: run.precedenti.length } : {}),
+    ...(run.confine ? { confine: run.confine } : {}),
     esito: run.esito, data: run.fine };
+}
+
+// --- Boundary (kernel vs seed, T769, ADR-0414) ------------------------------------------------------------------
+
+export const BOUNDARY_KEYS = ['kernel', 'seme', 'testDocsLab', 'altro'];
+const BOUNDARY_LABELS = [
+  ['kernel', 'kernel'],
+  ['seme', 'seme'],
+  ['testDocsLab', 'test/docs/lab'],
+  ['altro', 'altro'],
+];
+
+const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function unquoteGitPath(s) {
+  const t = String(s ?? '').trim();
+  if (t.length >= 2 && t.startsWith('"') && t.endsWith('"') && !/(?<!\\)"/.test(t.slice(1, -1))) {
+    return t.slice(1, -1).replace(/\\(["\\tnr])/g, (_, c) => ({ '"': '"', '\\': '\\', t: '\t', n: '\n', r: '\r' }[c]));
+  }
+  return t;
+}
+
+/** Resolves a path column from `git diff --numstat`, including brace (`a/{b => c}/d`) and plain (`a => b`) renames. */
+export function resolveNumstatPath(raw) {
+  let p = unquoteGitPath(raw);
+  const brace = /^(.*)\{[^{}]* => ([^{}]*)\}(.*)$/.exec(p);
+  if (brace) p = `${brace[1]}${brace[2]}${brace[3]}`;
+  else if (p.includes(' => ')) p = unquoteGitPath(p.slice(p.lastIndexOf(' => ') + 4));
+  return p.replace(/\\/g, '/').replace(/\/+/g, '/').replace(/^\//, '');
+}
+
+/** Classifies a repository path into the four boundary buckets (`kernel`, `seme`, `testDocsLab`, `altro`). */
+export function classifyBoundaryPath(filePath) {
+  const p = resolveNumstatPath(filePath);
+  if (p.startsWith('src/') || p.startsWith('server/')) return 'kernel';
+  if (p.startsWith('universe/')) return 'seme';
+  if (p.startsWith('tests/') || p.startsWith('docs/') || p.startsWith('lab/')) return 'testDocsLab';
+  return 'altro';
+}
+
+/**
+ * Pure parser for `git diff --numstat`: counts added/deleted lines and files per bucket (`kernel`, `seme`, `testDocsLab`,
+ * `altro`). Binary files (`-\t-\t...`) count as files (and `binari`), never as lines.
+ */
+export function boundaryFromNumstat(text) {
+  const out = {
+    kernel: { aggiunte: 0, tolte: 0, file: 0, binari: 0 },
+    seme: { aggiunte: 0, tolte: 0, file: 0, binari: 0 },
+    testDocsLab: { aggiunte: 0, tolte: 0, file: 0, binari: 0 },
+    altro: { aggiunte: 0, tolte: 0, file: 0, binari: 0 },
+  };
+  for (const rawLine of String(text ?? '').split(/\r?\n/)) {
+    if (!rawLine.trim()) continue;
+    const m = /^(\d+|-)\t(\d+|-)\t(.+)$/.exec(rawLine);
+    if (!m) continue;
+    const bucket = out[classifyBoundaryPath(m[3])];
+    bucket.file += 1;
+    if (m[1] === '-' || m[2] === '-') bucket.binari += 1;
+    else {
+      bucket.aggiunte += Number(m[1]);
+      bucket.tolte += Number(m[2]);
+    }
+  }
+  return out;
+}
+
+/** Extracts the last `CONFINE: ...` declaration line from an agent's final response, if present. */
+export function parseBoundaryLine(text) {
+  const src = String(text ?? '');
+  let last;
+  for (const m of src.matchAll(/(?:^|\n)[ \t]*(?:\*\*)?(CONFINE:\s*[^\n]+)/gi)) {
+    const cleaned = m[1].replace(/\*\*$/, '').trim();
+    if (cleaned.length > 'CONFINE:'.length) last = cleaned;
+  }
+  return last;
+}
+
+/** Combines a measured diff breakdown and an optional `CONFINE:` declaration into one `confine` object (or undefined). */
+export function mergeBoundary(diff, dichiarato) {
+  const hasDiff = Boolean(diff && typeof diff === 'object' && diff.kernel);
+  const decl = typeof dichiarato === 'string' && dichiarato.trim() ? dichiarato.trim() : undefined;
+  if (!hasDiff && !decl) return undefined;
+  const base = hasDiff ? Object.fromEntries(BOUNDARY_KEYS.map((k) => [k, diff[k]])) : {};
+  return { ...base, ...(decl ? { dichiarato: decl } : {}) };
+}
+
+/**
+ * Checks whether a task's declared `CONFINE:` line is missing or contradicts its diff (`solo seme` while touching `kernel`).
+ * Never fails the task: returns a human-readable warning for `integra` to report to the orchestrator, or undefined when fine.
+ */
+export function boundaryCheck(diff, declared = diff?.dichiarato) {
+  const decl = typeof declared === 'string' ? declared.trim() : '';
+  if (!decl) return "manca la riga CONFINE: nell'esito";
+  if (/^CONFINE:\s*solo\s+seme\b/i.test(decl)) {
+    const k = diff?.kernel;
+    if (k && (k.file > 0 || k.aggiunte > 0 || k.tolte > 0)) {
+      const files = k.binari ? `${k.file} file, ${k.binari} binari` : `${k.file} file`;
+      return `dichiara «solo seme», ma il diff tocca il kernel (+${k.aggiunte}/-${k.tolte}, ${files})`;
+    }
+  }
+  return undefined;
+}
+
+/** One-line summary of a `confine` object (or «non misurato» when absent). */
+export function formatBoundary(confine) {
+  if (!confine) return 'non misurato';
+  const parts = confine.kernel
+    ? BOUNDARY_LABELS.map(([k, label]) => {
+        const b = confine[k] ?? { aggiunte: 0, tolte: 0, file: 0, binari: 0 };
+        const files = b.binari ? `${b.file} file, ${b.binari} binari` : `${b.file} file`;
+        return `${label} +${b.aggiunte}/-${b.tolte} (${files})`;
+      }).join(' · ')
+    : 'non misurato';
+  return confine.dichiarato ? `${parts} — ${confine.dichiarato}` : parts;
+}
+
+function safeGit(args, cwd) {
+  try { return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); }
+  catch { return ''; }
+}
+
+/**
+ * Finds the `[fork, head]` commits of a task (never diffing against the current tip of `base`, which contains other tasks).
+ * Order: explicit range → live branch `task/<id>` → merge commit `Pipeline: integra <id>` → integration-task merge commit
+ * (`Txx: integra|fonde ... <id>`) → contiguous linear commits belonging to `<id>`. Returns undefined if not found.
+ */
+export function taskBoundaryRange(id, repo, base = CONFIG.base, opts = {}) {
+  if (opts.fork && opts.head) return { fork: opts.fork, head: opts.head };
+  if (!id || !repo || !fs.existsSync(path.join(repo, '.git'))) return undefined;
+  const branchRef = `refs/heads/task/${id}`;
+  const branchHead = safeGit(['rev-parse', '--verify', '--quiet', branchRef], repo);
+  if (branchHead) {
+    const fork = safeGit(['merge-base', base, branchHead], repo);
+    if (fork && fork !== branchHead) return { fork, head: branchHead };
+  }
+  const idEsc = escapeRe(id);
+  const directMergeRe = new RegExp(`^Pipeline:\\s*integra\\s+${idEsc}$`);
+  for (const line of safeGit(['log', '--all', '--merges', '--format=%H%x09%P%x09%s', `--grep=Pipeline: integra ${id}`, '-n', '20'], repo).split('\n')) {
+    if (!line) continue;
+    const [, parentsStr = '', subject = ''] = line.split('\t');
+    if (!directMergeRe.test(subject)) continue;
+    const parents = parentsStr.split(' ').filter(Boolean);
+    if (parents.length < 2) continue;
+    const fork = safeGit(['merge-base', parents[0], parents[1]], repo);
+    if (fork) return { fork, head: parents[1] };
+  }
+  const ownSubjectRe = new RegExp(`^(?:${idEsc}(?:[:\\s,(]|$)|Pipeline:\\s*${idEsc},)`);
+  const helperMergeRe = new RegExp(`^T\\d+[a-z]?:\\s*(?:integra|fonde)\\b.*\\b${idEsc}\\b`, 'i');
+  for (const line of safeGit(['log', '--all', '--merges', '--format=%H%x09%P%x09%s', `--grep=${id}`, '-n', '30'], repo).split('\n')) {
+    if (!line) continue;
+    const [, parentsStr = '', subject = ''] = line.split('\t');
+    if (!helperMergeRe.test(subject)) continue;
+    const parents = parentsStr.split(' ').filter(Boolean);
+    if (parents.length < 2) continue;
+    for (const p2 of parents.slice(1)) {
+      const tipSubject = safeGit(['log', '-n', '1', '--format=%s', p2], repo);
+      if (!ownSubjectRe.test(tipSubject)) continue;
+      const fork = safeGit(['merge-base', parents[0], p2], repo);
+      if (fork) return { fork, head: p2 };
+    }
+  }
+  const ownCommits = new Map();
+  let newest;
+  for (const line of safeGit(['log', '--all', '--format=%H%x09%P%x09%s', `--grep=${id}`, '-n', '80'], repo).split('\n')) {
+    if (!line) continue;
+    const [hash, parentsStr = '', subject = ''] = line.split('\t');
+    if (!ownSubjectRe.test(subject)) continue;
+    ownCommits.set(hash, parentsStr.split(' ').filter(Boolean));
+    if (!newest) newest = hash;
+  }
+  if (newest) {
+    let cur = newest;
+    const seen = new Set();
+    while (cur && ownCommits.has(cur) && !seen.has(cur)) {
+      seen.add(cur);
+      const p1 = ownCommits.get(cur)[0];
+      if (!p1 || !ownCommits.has(p1)) {
+        if (p1) return { fork: p1, head: newest };
+        break;
+      }
+      cur = p1;
+    }
+  }
+  if (branchHead) return { fork: branchHead, head: branchHead };
+  return undefined;
+}
+
+/**
+ * Measures a task's diff across the kernel/seed boundary from its branch's fork point to its head (never against the base
+ * as it is now). Works for a live `task/<id>` branch and for an already-integrated task from git history.
+ * The single caller of `boundaryFromNumstat`.
+ */
+export function taskBoundary(id, opts = {}) {
+  const p = pathsOf(opts);
+  const range = taskBoundaryRange(id, p.repo, opts.base ?? p.config.base, opts);
+  if (!range) return undefined;
+  const raw = safeGit(['-c', 'core.quotepath=false', 'diff', '--numstat', range.fork, range.head], p.repo);
+  return boundaryFromNumstat(raw);
 }
 
 /**
@@ -1034,6 +1233,7 @@ export function readOutput(text) {
     result,
     outcome: /ESITO:\s*(fatto|in attesa|fallito)[^\n]*/i.exec(result)?.[0],
     browser: /BROWSER:\s*(verificato|da verificare)[^\n]*/i.exec(result)?.[0],
+    boundary: parseBoundaryLine(result),
   };
 }
 
@@ -1450,7 +1650,16 @@ export function finish(run, { code, text, log }, runs, saveRuns, opts = {}) {
     }
     sayFn(`${run.id}: limite di ${run.provider}, riprendo dopo ${run.fermoFino}`);
   } else {
-    Object.assign(run, { stato: 'finito', fine: at, esito: out.outcome ?? (code === 0 ? 'ESITO: ? (senza riga)' : `ESITO: fallito (codice ${code})`), browser: out.browser });
+    const boundaryRepo = opts.repo ?? (run.dir && fs.existsSync(run.dir) ? run.dir : undefined);
+    const diff = boundaryRepo ? taskBoundary(run.id, { repo: boundaryRepo, config, base: config.base }) : undefined;
+    const confine = mergeBoundary(diff, out.boundary);
+    Object.assign(run, {
+      stato: 'finito',
+      fine: at,
+      esito: out.outcome ?? (code === 0 ? 'ESITO: ? (senza riga)' : `ESITO: fallito (codice ${code})`),
+      browser: out.browser,
+      ...(confine ? { confine } : {}),
+    });
     // The counters just read (loadBudget above) say what the task really cost, other work on the same account included.
     const b = budget[run.provider];
     const dopo = b.letto && nowMs - Date.parse(b.letto) < 60_000 ? { settimana: b.residuo, sessione: b.sessione } : undefined;
@@ -1458,7 +1667,7 @@ export function finish(run, { code, text, log }, runs, saveRuns, opts = {}) {
     b.aggiornato = at;
     fs.mkdirSync(path.dirname(historyFile), { recursive: true });
     fs.appendFileSync(historyFile, JSON.stringify(consumptionRow(run, out, dopo, config)) + '\n');
-    sayFn(`${run.id}: ${run.esito}${run.browser ? ` · ${run.browser}` : ''} (riepilogo e conversazione: node tools/pipeline/pipeline.mjs traccia ${run.id})`);
+    sayFn(`${run.id}: ${run.esito}${run.browser ? ` · ${run.browser}` : ''}${run.confine ? ` · confine: ${formatBoundary(run.confine)}` : ''} (riepilogo e conversazione: node tools/pipeline/pipeline.mjs traccia ${run.id})`);
   }
   writeJson(budgetFile, budget);
   saveRuns(run.id);
@@ -2430,8 +2639,10 @@ export function integrateTask(id, opts) {
   let restart = false;
   const base = worktrees(p.repo).find((w) => w.branch === p.config.base);
   let renames = [];
+  let diff;
   try {
     try { renames = renumberAdrs(id, base.path, p); } catch (e) { say(`integra ${id}: rinumerazione degli ADR non riuscita (${String(e.message).split('\n')[0]})`, p.report); }
+    diff = taskBoundary(id, { ...opts, repo: base.path, base: p.config.base });
     const hash = git(['rev-parse', '--short', `task/${id}`], base.path);
     git(['merge', '--no-ff', '--no-commit', `task/${id}`], base.path);
     const backlog = path.join(base.path, 'docs', 'plans', 'backlog.md');
@@ -2451,7 +2662,14 @@ export function integrateTask(id, opts) {
     return { ok: false, message: msg, conflicts };
   }
   const runs = readJson(p.runs, {});
-  if (runs[id]) { runs[id].integrato = now(); writeJson(p.runs, runs); }
+  const declared = runs[id]?.confine?.dichiarato;
+  const confine = mergeBoundary(diff ?? runs[id]?.confine, declared);
+  if (runs[id]) {
+    runs[id].integrato = now();
+    if (confine) runs[id].confine = confine;
+    writeJson(p.runs, runs);
+  }
+  const warning = boundaryCheck(confine, declared);
   // The worktree goes: first the junction alone (removing it as a folder would empty the base's node_modules).
   const wt = worktrees(p.repo).find((w) => w.branch === `task/${id}`);
   if (wt) {
@@ -2460,9 +2678,9 @@ export function integrateTask(id, opts) {
     git(['worktree', 'remove', wt.path], base.path);
   }
   git(['branch', '-d', `task/${id}`], base.path);
-  const msg = `task/${id} integrato in ${p.config.base}; worktree e branch tolti.${renames.length ? ` ${renames.map((r) => `ADR-${r.from} → ADR-${r.to}`).join(', ')}.` : ''}${restart ? restartReminder(readJson(p.restart, undefined)) : ''}`;
+  const msg = `task/${id} integrato in ${p.config.base}; worktree e branch tolti.${renames.length ? ` ${renames.map((r) => `ADR-${r.from} → ADR-${r.to}`).join(', ')}.` : ''}${restart ? restartReminder(readJson(p.restart, undefined)) : ''}${warning ? ` Segnalazione confine: ${warning}.` : ''}`;
   say(msg, p.report);
-  return { ok: true, message: msg, ...(restart ? { riavvio: true } : {}) };
+  return { ok: true, message: msg, ...(restart ? { riavvio: true } : {}), ...(confine ? { confine } : {}), ...(warning ? { confineAvviso: warning } : {}) };
 }
 
 // --- What the orchestrator reads and changes ---------------------------------------------------------------------
@@ -2736,23 +2954,33 @@ export function stepCommand(args, opts) {
  */
 export function dossierOf(id, opts) {
   const p = pathsOf(opts);
-  const safeGit = (args) => { try { return execFileSync('git', args, { cwd: p.repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
+  const runGit = (args) => safeGit(args, p.repo);
   const text = fs.readFileSync(p.backlog, 'utf8');
   const tasks = parseBacklog(text);
   const block = taskBlock(text, id) ?? taskBlock(text, id.replace(/[a-z]$/, ''));
   const run = readJson(p.runs, {})[id];
+  const historyBoundary = (() => {
+    const lines = readText(p.history).split('\n').filter(Boolean);
+    for (let i = lines.length - 1; i >= 0; i--) {
+      try { const row = JSON.parse(lines[i]); if (row?.task === id && row.confine) return row.confine; } catch { /* ignore */ }
+    }
+    return undefined;
+  })();
+  const diff = taskBoundary(id, opts) ?? (run?.confine?.kernel ? run.confine : historyBoundary?.kernel ? historyBoundary : undefined);
+  const confine = mergeBoundary(diff, run?.confine?.dichiarato ?? historyBoundary?.dichiarato);
   const out = [`# Dossier di ${id}`, '', block?.trim() ?? '(non c\'è nel backlog)', ''];
   if (run) out.push('## Esecuzione', '', `${run.provider} (${modelOf(run.provider)})${run.sforzo ? `, sforzo ${run.sforzo}` : ''}, ${run.tentativi} tentativo/i, ${run.stato}${run.integrato ? `, integrato il ${run.integrato}` : ''}`,
     ...[run.esito, run.browser, run.sessione && `sessione ${run.sessione} (traccia: node tools/pipeline/pipeline.mjs traccia ${id})`, ...(run.precedenti ?? []).map(attemptLine)].filter(Boolean), '');
+  out.push('## Confine', '', formatBoundary(confine), '');
   const word = new RegExp(`\\b${id}\\b`);
   // The id in the subject or in the body (a fix of T63 made by another task says so in its message).
-  const commits = safeGit(['log', '--all', '--format=%h %ad %s%x01%b%x02', '--date=short', `--grep=${id}`, '-n', '60']).split('\x02')
+  const commits = runGit(['log', '--all', '--format=%h %ad %s%x01%b%x02', '--date=short', `--grep=${id}`, '-n', '60']).split('\x02')
     .map((c) => c.trim()).filter((c) => word.test(c)).map((c) => c.split('\x01')[0]).slice(0, 30);
   if (commits.length) out.push('## Commit', '', ...commits.map((c) => `- ${c}`), '');
   const files = new Set();
   for (const c of commits.map((l) => l.split(' ')[0])) {
-    const merge = safeGit(['rev-list', '--parents', '-n', '1', c]).split(' ').length > 2;
-    for (const f of safeGit(['show', '--format=', '--name-only', ...(merge ? ['-m', '--first-parent'] : []), c]).split('\n').filter(Boolean)) files.add(f);
+    const merge = runGit(['rev-list', '--parents', '-n', '1', c]).split(' ').length > 2;
+    for (const f of runGit(['show', '--format=', '--name-only', ...(merge ? ['-m', '--first-parent'] : []), c]).split('\n').filter(Boolean)) files.add(f);
   }
   if (files.size) out.push('## File', '', ...[...files].sort().map((f) => `- ${f}`), '');
   const adrs = new Set([...`${block ?? ''}\n${commits.join('\n')}`.matchAll(/ADR-(\d{4})/g)].map((m) => m[1]));
@@ -2764,7 +2992,7 @@ export function dossierOf(id, opts) {
   const near = new Map();
   if (files.size) {
     const cleanFiles = [...files].filter((f) => !/backlog|PIANO|consumi|orchestrazione|AGENTS\.md|README/.test(f)).slice(0, 40);
-    const subjects = cleanFiles.length ? safeGit(['log', '--format=%s', '-n', '400', '--', ...cleanFiles]) : '';
+    const subjects = cleanFiles.length ? runGit(['log', '--format=%s', '-n', '400', '--', ...cleanFiles]) : '';
     for (const m of subjects.matchAll(/\bT\d+[a-z]?\b/g)) if (m[0] !== id) near.set(m[0], (near.get(m[0]) ?? 0) + 1);
   }
   const sameFiles = [...near].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([t, n]) => ({ id: t, count: n }));
@@ -2778,6 +3006,7 @@ export function dossierOf(id, opts) {
     markdown: out.join('\n'),
     block: block?.trim(),
     run,
+    confine,
     commits,
     files: [...files].sort(),
     adrs: adrList,
