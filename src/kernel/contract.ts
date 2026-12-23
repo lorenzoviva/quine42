@@ -1,0 +1,525 @@
+// The Contract between the kernel and the universes (T771, ADR-0416; docs/architettura/contratto.md): the one registry of what a universe may
+// use of the kernel. Its four faces were written by hand in a dozen places that drifted apart (docs/design/confine-kernel-universo.md § 2);
+// here each is written once:
+//
+//   1. the Lua API (`LUA_PRIMITIVES`), what the sandbox gives beside it (`LUA_GLOBALS`), the hooks the kernel calls (`LUA_HOOKS`), the events
+//      that cross (`LUA_EVENTS`), the components the kernel knows (`LUA_COMPONENTS`), the effects (`EFFECTS`);
+//   2. the fields of a manifest (`MANIFEST_FIELDS`);
+//   3. the tags of the MarkovJunior of the game (`MJ_TAGS`);
+//   4. the tasks of the Council: `CENSUS` (coefficients.ts), each with its shape and the lanes it writes in.
+//
+// From it are made the validator's list (`LUA_API`), the reference of the API the kernel puts after the Engineer's role at every call
+// (`engineerReference`), the guard of the components (`GUARDED_COMPONENTS`) and the tables of the document (`npm run contratto`). What cannot
+// be made is checked: tests/contratto.test.ts holds every face to the code, and a row taken away, or a primitive given without its row, fails
+// `npm test`. A row says from which contract of the kernel it exists (`since`, the `X.Y` of version.ts): adding a row is an increment, taking
+// one away or changing what it means is a new contract.
+//
+// A leaf: it imports types only, so the validator, the Council and the tools all read it.
+
+import type { Host } from './sandbox';
+import type { EffectType, Manifest } from './types';
+
+// ---------------------------------------------------------------------------------------------------------------- 1. The Lua API
+
+/** The tables of the API, in the order the validator names them. */
+export const LUA_TABLES = ['ecs', 'world', 'inventory', 'input', 'bus', 'items', 'ui'] as const;
+export type LuaTable = (typeof LUA_TABLES)[number];
+
+/**
+ * Who a row is for: `engineer`, the modules the Council writes (and so anybody's); `core`, the modules of the seed the kernel calls by name
+ * (`core.*`); `generator`, the module of the terrain; `runes`, the lines written on the carpet.
+ */
+export type Audience = 'engineer' | 'core' | 'generator' | 'runes';
+
+/** The sections of the reference, in the order the Engineer reads them; `intro` is said once, before the functions of the section. */
+export const LUA_SECTIONS = [
+  { id: 'entities', title: 'Entities and components' },
+  { id: 'world', title: 'The world around' },
+  { id: 'things', title: 'Containers, inventories, items' },
+  { id: 'store', title: 'What lasts' },
+  { id: 'land', title: 'The land: nature, regions, strata, waters, cover, fields, wind' },
+  {
+    id: 'nets',
+    title: 'The nets of the world',
+    intro: 'The high roads, the streets, the railways, a riverside walk: what crosses many places on the borders between them. Read only, and only of the loaded places.',
+  },
+  {
+    id: 'vehicles',
+    title: 'Vehicles',
+    intro:
+      'A vehicle is a thing whose module says `vehicle`: a boat, a cart, a capsule of the void. Its `medium` is `water`, `land`, `void`, or `rail` for what runs on the rails of the world (a tram, a train: the kernel keeps it on its track and turns it, `thrust` is ahead or astern, `steer` chooses the branch at the next switch, above 0 the left one and below 0 the right one; one whose `run` is set, `"open"` at a stop or `"shut"` on its way, is a train of a line: the kernel runs it by the hour, it takes no order). The kernel puts a capsule at the landing of every land of the void, you never make one. The kernel moves the vehicles, carries whoever stands on the deck and lets whoever holds the helm steer with the keys; you never move a vehicle nor whoever is aboard (`pos` of a vehicle is a copy, writing it does nothing).',
+  },
+  {
+    id: 'carrying',
+    title: 'Carrying',
+    intro:
+      'Anything may carry anything: a drone one hangs from, a beast one rides, a pocket, the wagons of a train. You ask, the kernel checks and carries. A wanderer is carried only by their own doing: call `world.carry` from their action (`on_act(id, user, action)` with `user`), never on another wanderer; they always get off from the menu, and their keys still reach you (`input.held(action, user)`) to steer what carries them.',
+  },
+  { id: 'people', title: 'People and their work' },
+  { id: 'input', title: 'Keys and events' },
+  {
+    id: 'panels',
+    title: 'Panels',
+    intro: 'The fields of the panels (`field` of a `bar` or of a `text`) reach every wanderer from their own body: what the panel shows must be written in a component of the wanderer, not in a shared entity.',
+  },
+] as const;
+export type LuaSectionId = (typeof LUA_SECTIONS)[number]['id'];
+
+/** A function of the Lua API. */
+export interface LuaPrimitive {
+  /** The table it is in and its name there. */
+  name: `${LuaTable}.${string}`;
+  /** The contract of the kernel it exists from. */
+  since: string;
+  /** Its arguments, as a module writes them. */
+  args: string;
+  /** What comes back, in a few words; empty when nothing does. */
+  returns: string;
+  for: Audience;
+  section: LuaSectionId;
+  /** What the Engineer is taught of it, in English. */
+  doc: string;
+  /** Its ceilings, where the kernel keeps any. */
+  limits?: string;
+  /** The functions of the Host it crosses the sandbox with. */
+  host: readonly (keyof Host)[];
+}
+
+export const LUA_PRIMITIVES = [
+  // --- entities
+  { name: 'ecs.get', since: '0.1', args: 'id, name', returns: 'the component, a table you can change, or `nil`', for: 'engineer', section: 'entities', host: ['get'], doc: 'The state lives here: `local w = ecs.get(id, "wander"); w.speed = 2` changes it. Never walk such a table with `pairs`: use lists of names you know (`for _, p in ipairs({"head","torso"}) do … end`). What only the kernel writes comes as a copy (see the components).' },
+  { name: 'ecs.set', since: '0.1', args: 'id, name, table', returns: '`true`, or `false` when the kernel keeps that component', for: 'engineer', section: 'entities', host: ['set'], doc: 'Creates or replaces a component.' },
+  { name: 'ecs.spawn', since: '0.1', args: 'table_of_components', returns: 'the id of the new entity, or `nil`', for: 'engineer', section: 'entities', host: ['spawn'], doc: 'A bare entity from its components; a `pos` must have finite `x` and `y`.' },
+  { name: 'ecs.destroy', since: '0.1', args: 'id', returns: '', for: 'engineer', section: 'entities', host: ['destroy'], doc: 'Removes an entity; never a wanderer nor what the kernel made for itself.' },
+  { name: 'ecs.each', since: '0.1', args: '"a, b", function(id, a, b) ... end', returns: '', for: 'engineer', section: 'entities', host: ['query', 'get'], doc: 'Calls the function for every entity that has all those components.' },
+  { name: 'ecs.first', since: '0.1', args: 'name', returns: 'the id of the first entity with that component, or `nil`', for: 'engineer', section: 'entities', host: ['first'], doc: '' },
+  // --- the world around
+  { name: 'world.spawn', since: '0.1', args: 'module, x, y', returns: 'the id of the new entity, or `nil`', for: 'engineer', section: 'world', host: ['spawn_module'], doc: 'Creates an entity of a module (carpet coordinates); the id of an item of a pack makes the thing one picks up.' },
+  { name: 'world.player', since: '0.1', args: '', returns: 'the id of the wanderer who acts now', for: 'engineer', section: 'world', host: ['player_id'], doc: '' },
+  { name: 'world.player_pos', since: '0.1', args: '', returns: '`{x=, y=}`', for: 'engineer', section: 'world', host: ['player_pos'], doc: 'Where that wanderer stands.' },
+  { name: 'world.wanderers', since: '0.1', args: '', returns: 'a list of `{id=, chi=, x=, y=}`', for: 'engineer', section: 'world', host: ['wanderers'], doc: 'Each wanderer with their body and where they stand: in a game of many there is more than one, and a system runs once only, for all.' },
+  { name: 'world.nearest', since: '0.1', args: 'x, y, radius, tag', returns: 'the id of the nearest entity, or `nil`', for: 'engineer', section: 'world', host: ['nearest'], doc: '`tag` is optional.' },
+  { name: 'world.has_tag', since: '0.1', args: 'id, tag', returns: '`true` or `false`', for: 'engineer', section: 'world', host: ['has_tag'], doc: '' },
+  { name: 'world.break_entity', since: '0.1', args: 'id', returns: '', for: 'engineer', section: 'world', host: ['break_entity'], doc: 'Destroys it and drops its `drops`.' },
+  { name: 'world.tile', since: '0.1', args: 'x, y', returns: 'the code of the terrain at that tile', for: 'engineer', section: 'world', host: ['tile'], doc: '' },
+  { name: 'world.speed_at', since: '0.1', args: 'x, y', returns: 'the pace of the terrain there (1 on plain ground)', for: 'engineer', section: 'world', host: ['speed_at'], doc: '' },
+  { name: 'world.free', since: '0.1', args: 'x, y, r, z', returns: '`true` or `false`', for: 'engineer', section: 'world', host: ['free'], doc: 'Whether a body of half-size `r` can stand there. `z` is optional: `p.z`, the height of the feet, for whoever stands on a high floor.' },
+  { name: 'world.free_real', since: '0.1', args: 'x, y, r, z', returns: '`true` or `false`', for: 'core', section: 'world', host: ['free_real'], doc: 'The walk of the wanderer itself (`core.movement`): where their body can stand, measured where they really are and not where the carpet shows them. Every other module asks `world.free`.' },
+  { name: 'world.set_tile', since: '0.1', args: 'x, y, code', returns: '`true` or `false`', for: 'engineer', section: 'world', host: ['set_tile'], doc: 'Changes the terrain of a tile; it stays changed.' },
+  { name: 'world.find_tile', since: '0.1', args: 'code, x, y, radius', returns: 'the centre `{x=, y=}` of the nearest tile with that code, or `nil`', for: 'engineer', section: 'world', host: ['find_tile'], doc: '' },
+  { name: 'world.path', since: '0.1', args: 'x, y, tx, ty, r', returns: 'the next point `{x=, y=}` of the way, or `nil`', for: 'engineer', section: 'world', host: ['path'], limits: 'the searches of a tick share 4 000 nodes: a long one goes on at the next ticks', doc: 'The way toward (tx, ty) that goes round what blocks, for a body of radius `r` (optional: an inhabitant\'s; pass `ecs.get(id, "body").r`). The point is reachable in a straight line from where one is; a goal inside something solid is reached as close as possible; while a long way is still being looked for it is the point one stands on (stay, and ask again at the next tick); `nil` if there is no way (then whoever walks gives up, does not push against the wall).' },
+  { name: 'world.say', since: '0.1', args: 'text', returns: '', for: 'engineer', section: 'world', host: ['say'], limits: '300 characters', doc: 'A message to the wanderer who acts now.' },
+  { name: 'world.speak', since: '0.1', args: 'id, text', returns: '', for: 'engineer', section: 'world', host: ['speak'], doc: 'A speech bubble over an entity.' },
+  // --- containers, inventories, items
+  { name: 'world.open', since: '0.1', args: 'id', returns: '`true` or `false`', for: 'engineer', section: 'things', host: ['open'], doc: 'Opens a container to the wanderer.' },
+  { name: 'world.make_container', since: '0.1', args: 'id, capacity, loot', returns: '`true` or `false`', for: 'engineer', section: 'things', host: ['make_container'], limits: 'capacity 1-16', doc: 'Gives an entity an empty container, filled from the loot table `loot` the first time it is opened.' },
+  { name: 'inventory.add', since: '0.1', args: 'id, item, n', returns: 'how many went in', for: 'engineer', section: 'things', host: ['inv_add'], doc: 'Items are ids like `"item.corda"`.' },
+  { name: 'inventory.remove', since: '0.1', args: 'id, item, n', returns: 'how many came out', for: 'engineer', section: 'things', host: ['inv_remove'], doc: '' },
+  { name: 'inventory.count', since: '0.1', args: 'id, item', returns: 'how many there are', for: 'engineer', section: 'things', host: ['inv_count'], doc: '' },
+  { name: 'inventory.equipped', since: '0.1', args: 'id', returns: 'the id of the item held, or `nil`', for: 'engineer', section: 'things', host: ['inv_equipped'], doc: '' },
+  { name: 'items.find', since: '0.1', args: 'name', returns: 'the id of the item with that name, or `nil`', for: 'engineer', section: 'things', host: ['item_find'], doc: '' },
+  { name: 'items.def', since: '0.1', args: 'id', returns: '`{id=, name=, category=, weight=, tags=, slot=, effects=}` or `nil`', for: 'engineer', section: 'things', host: ['item_def'], doc: 'A copy of what the world says of an item; `tags` is one text, the tags between commas.' },
+  // --- what lasts
+  { name: 'world.store_get', since: '0.1', args: 'key', returns: 'the value kept, or `nil`', for: 'engineer', section: 'store', host: ['store_get'], doc: 'The module\'s store, which lasts from one game to the next (prices, counters, boards, agreements: what is not a tile). Each module sees only its own; components and `singleton`s instead come back as they were at the start when the world opens again.' },
+  { name: 'world.store_set', since: '0.1', args: 'key, value', returns: '`false` if the key, the value or the room say no', for: 'engineer', section: 'store', host: ['store_set'], limits: '64 KB and 256 keys a module, 1 MB a universe', doc: 'Simple keys (letters, digits, `_ - . :`), values made of data (numbers, texts, tables); `nil` removes the key.' },
+  // --- the land
+  { name: 'world.nature', since: '0.10', args: '', returns: '`{geography=, sky=, day=, gravity=, oxygen=}`', for: 'engineer', section: 'land', host: ['nature'], doc: 'The nature of the world, chosen when it was born and never changed (`day` the seconds of a day, `gravity` 1 as on the earth, `oxygen` whether bodies count their breath). Read it to fit what you write to this world (a jump to its gravity, a timer to its day); it cannot be changed, and the physics of the terrains (who walks, who swims, how fast) is the kernel\'s.' },
+  { name: 'world.region_at', since: '0.10', args: 'x, y', returns: '`{name=, description=, island=}` or `nil`', for: 'engineer', section: 'land', host: ['region_at'], doc: 'The region of the atlas the place of that tile belongs to, and the id of the island under the tile in a world of islands. Read only.' },
+  { name: 'world.islands', since: '0.10', args: 'x, y, r', returns: 'a list of `{id=, name=, x=, y=, radius=, islet=, body=}`', for: 'engineer', section: 'land', host: ['islands'], limits: 'r at most 720', doc: 'The islands within `r` tiles, the nearest first (`name` nil until the island is named; `islet` a cay between two far islands; in a world of the void the lands among the stars, `body` "station" or "asteroid"); empty where the world is not a world of islands nor of the void. Read only: a compass, a chart table, a lookout can point to a real island.' },
+  { name: 'world.air_at', since: '0.10', args: 'x, y', returns: '`true` or `false`', for: 'engineer', section: 'land', host: ['air_at'], doc: 'Whether a body breathes at that tile (the terrain, the deck of a closed vehicle, the region, the environment; the void and an asteroid have none). Read only. Where the world counts the breath (`world.nature().oxygen`) the kernel drains `needs.oxygen` out of the air and gives it back in it: never write it yourself; an air tank is an item with `effects = { oxygen = N }`, a suit a worn item with `bonus = { breath = 10 }`. Elsewhere use it for what needs air (a flame that will not light, a bellows that does nothing).' },
+  { name: 'world.stratum_at', since: '0.10', args: 'x, y, depth', returns: '`{code=, id=, name=, description=, color=}` or `nil`', for: 'engineer', section: 'land', host: ['stratum_at'], limits: 'depth 0-5', doc: 'The stratum under that tile at `depth` tiles below the ground (default `0`; `id` when it has one, e.g. `"topsoil"`, `"clay"`, `"sandbed"`, `"mud"`, `"bedrock"`, `"aquifer"`, `"ore"`, `"roots"`, `name` in the language of the world; `nil` off loaded places). Read only: use it for a well seeking an aquifer, a quarry digging clay or stone, a mine finding an ore vein, roots under a wood.' },
+  { name: 'world.hydro_at', since: '0.13', args: 'x, y', returns: '`{kind=, level=, frozen=}` or `nil`', for: 'engineer', section: 'land', host: ['hydro_at'], doc: 'The water the hydrography of the world has on that tile: `kind` is `"river"`, `"lake"`, `"delta"` (a branch at the mouth of a river), `"spring"` (where a river is born) or `"dry"` (the bed of a river that dried: land, no water); `level` the level of its water (a quarter of a tile each: it never rises downstream), `frozen` true where the rivers are ice. `nil` on any other tile, off loaded places, and in a world whose waters are not a hydrography. Read only: use it for a mill or a washing place that wants a river, a fisher who looks for a lake, a spring one drinks at.' },
+  { name: 'world.cover_at', since: '0.10', args: 'x, y', returns: 'a list of `{model=, n=, x=, y=}`', for: 'engineer', section: 'land', host: ['cover_at'], doc: 'The cover drawn on that tile (tufts, small stones, a low shrub, wheat), each instance with its program, its number on the tile and its point; an empty list where there is none. Read only: the cover is how the terrain looks, not things.' },
+  { name: 'world.uncover', since: '0.10', args: 'x, y, module, model, n', returns: 'the id of a new entity, or `nil`', for: 'engineer', section: 'land', host: ['uncover'], limits: '24 in a place', doc: 'The instance of cover of that tile nearest to (x, y) (or the one `model` and `n` say) becomes a thing of the world, an entity of `module` at its point with its look, kept in the place for ever and never drawn as cover again. For what hides something: «look under the stones» turns the stone into a thing whose `on_act` gives the key. Never in `update`: once, when something happens.' },
+  { name: 'world.field', since: '0.10', args: 'id, x, y', returns: 'a sample, or `nil`', for: 'engineer', section: 'land', host: ['field'], doc: 'A sample of a cellular automaton declared in this world (a fresh copy: `{depth=, surface=, vx=, vy=}` for `flow`, `{vx=, vy=}` for `wind`, a number for `diffuse`, `table` or `rules`; `nil` if absent or outside loaded places). Never step or loop over the cells of a field in Lua: the kernel steps the automata.' },
+  { name: 'world.field_add', since: '0.10', args: 'id, x, y, amount, amount_y?', returns: '`true` or `false`', for: 'engineer', section: 'land', host: ['field_add'], limits: 'bounded per call and per tick; `NaN` ignored', doc: 'Places a source or a sink (or sets a discrete state index for `table`/`rules`, or adds a gust for `wind`) at `(x, y)` on an event (a spell, a spring, a fire, a mill).' },
+  { name: 'world.wind', since: '0.10', args: 'x, y', returns: '`{vx=, vy=, speed=}` or `nil`', for: 'engineer', section: 'land', host: ['wind'], doc: 'The wind of the world there, a fresh copy (where it blows; a full prevailing wind is 1, a gust up to 1.5), or `nil` in a world without wind: a mill turns with `speed`, a flag points along `vx, vy`.' },
+  // --- the nets
+  { name: 'world.net_at', since: '0.14', args: 'x, y', returns: 'a list of `{net=, name=, strip=, level=, work=, node=, layer=, walk=}`', for: 'engineer', section: 'nets', host: ['net_at'], doc: 'The nets at that tile (`strip` is `"roadway"`, `"sidewalk"`, `"track"`, `"platform"`, `"verge"`, `"parking"`, `"channel"`, `"path"` or `"conduit"`; `layer` `"ground"`, `"above"`, `"under"` or `"deep"`; `walk` whether a body walks it).' },
+  { name: 'world.net_near', since: '0.14', args: 'net, x, y, r', returns: '`{x=, y=, level=}` or `nil`', for: 'engineer', section: 'nets', host: ['net_near'], limits: 'r at most 24', doc: 'The nearest tile of that net one walks, within `r`.' },
+  { name: 'world.net_route', since: '0.14', args: 'net, x0, y0, x1, y1', returns: 'a list of `{x=, y=}`, or `nil`', for: 'engineer', section: 'nets', host: ['net_route'], doc: 'The way along that net from one of its tiles to another, every step one a body walks.' },
+  { name: 'world.net_spots', since: '0.14', args: 'x, y, r, spot', returns: 'a list of `{x=, y=, spot=, name=, net=, facing=}`', for: 'engineer', section: 'nets', host: ['net_spots'], limits: 'r at most 24', doc: 'Where the things of a net stand (a lamp, a sign, a parked vehicle on a sidewalk; a mill, a washhouse, a jetty by a river), within `r`; `spot` (optional) one kind only.' },
+  { name: 'world.border', since: '0.14', args: 'x, y, axis', returns: '`{x=, y=, axis=, size=, decided=, held=, free=, seats=}` or `nil`', for: 'engineer', section: 'nets', host: ['net_border'], doc: 'The border between two places, as a copy (`x`, `y` the place, in places: a place is `size` tiles a side; `axis` 0 the border above it, 1 the one at its west); `seats` what runs on it (`{net=, name=, level=, section=, levels=, works=}`); `nil` off the loaded places.' },
+  { name: 'world.net_ask', since: '0.14', args: 'net, from, to', returns: 'the id of the request, or `nil, why`', for: 'engineer', section: 'nets', host: ['net_ask'], limits: '4 an hour of the world for a module; the nodes at most 16 places apart', doc: 'Asks for a span of a net of the world between two nodes (`from`, `to` as `{x=, y=}`, in places); the kernel keeps the request and traces it when it can.' },
+  { name: 'world.net_ride', since: '0.14', args: 'who, via', returns: '`true` or `false`', for: 'engineer', section: 'nets', host: ['net_ride'], doc: 'Carries a body along a way of `world.net_route` (who rides may always get off: walking away, or `world.release(who)`). Never move a body along a net yourself.' },
+  // --- vehicles
+  { name: 'world.vehicle', since: '0.10', args: 'id', returns: '`{heading=, speed=, turn=, thrust=, steer=, power=, anchored=, bumped=, medium=, max=, hull=, helm=, aboard={...}}` or `nil`', for: 'engineer', section: 'vehicles', host: ['vehicle'], doc: 'A vehicle now, a copy: `bumped` true when the shore stopped it, `hull` what is left of it (0-100), `helm` and `aboard` the bodies of the wanderers.' },
+  { name: 'world.vehicle_set', since: '0.10', args: 'id, {power=, thrust=, steer=, anchored=, helm=}', returns: '`false` if `id` is not a vehicle', for: 'engineer', section: 'vehicles', host: ['vehicle_set'], doc: '`power` 0..1 is yours (the wind in the sail, the oars, the steam), `thrust` and `steer` -1..1 only while nobody holds the helm (an autopilot, a ferry), `anchored` true or false, `helm` the body of a wanderer on the deck (or `false` to let it go).' },
+  { name: 'world.vehicle_of', since: '0.10', args: 'id', returns: 'the vehicle a body or a thing stands on, or `nil`', for: 'engineer', section: 'vehicles', host: ['vehicle_of'], doc: '' },
+  { name: 'world.vehicle_damage', since: '0.13', args: 'id, amount', returns: 'what is left of the hull (0-100), or `nil` when the blow is not taken', for: 'engineer', section: 'vehicles', host: ['vehicle_damage'], limits: 'amount up to 100', doc: 'Strikes the hull (`amount` divided by how sturdy the hull is; negative mends it). The blow is not taken on a vehicle another wanderer is on, in a game where they may not harm one another. At 0 the vehicle goes down and leaves a wreck with its cargo; a bump never strikes it, a cannon ball or a sea monster of yours may.' },
+  // --- carrying
+  { name: 'world.carry', since: '0.12', args: 'id, by, {lx=, ly=, lz=, yaw=, leave=, trail=}', returns: '`false` when the kernel refuses', for: 'engineer', section: 'carrying', host: ['carry'], limits: 'within 4 tiles, 0-4 over the feet, a chain of 8', doc: 'Anchors the motion of `id` to `by`: from then on the kernel puts `id` at that point of the frame of `by` (`lx`, `ly` tiles from its middle, +y where it faces; `lz` tiles over its feet; `yaw` its turn; what you leave out: where `id` is now) wherever `by` goes, as long as a body can be there, and lets it go when something stops it or `by` is gone; `leave` is the menu entry to get off a wanderer is given, in the language of the world (e.g. «Scendi dal carro»). Refused when too far, in a circle, in a chain too long, with no room. You move `by` as you move any thing, never `id` (its `pos` is a copy while it is carried); move and turn it a little at every tick: a jump of more than 2 tiles in a tick, or a sudden turn with something far on it, lets go of what it carries. The cars of a train on rails: `world.carry(car, ahead, {trail=true})` couples `car` to the vehicle `ahead` standing beside it on the same track (`trail=4`: its middle 4 tiles behind along the rails, 0.5-12), and it follows it through every curve on its own rails.' },
+  { name: 'world.release', since: '0.12', args: 'id', returns: '`false` if nothing carried it', for: 'engineer', section: 'carrying', host: ['release'], doc: 'Lets go of what carries `id`: it stays where it is.' },
+  { name: 'world.carrier', since: '0.12', args: 'id', returns: '`{by=, lx=, ly=, lz=, yaw=, leave=}` or `nil`', for: 'engineer', section: 'carrying', host: ['carrier'], doc: 'What carries `id`, a copy.' },
+  { name: 'world.carrying', since: '0.12', args: 'id', returns: 'the ids `id` carries', for: 'engineer', section: 'carrying', host: ['carrying'], doc: '' },
+  // --- people
+  { name: 'world.act', since: '0.1', args: 'who, thing, action', returns: 'the text, or `nil`', for: 'engineer', section: 'people', host: ['act'], limits: 'within two and a half tiles', doc: 'An individual uses a thing as the wanderer does with "Usa" (its `on_act`, with `who` as `user`): only actions without effects.' },
+  { name: 'world.venture', since: '0.5', args: 'id', returns: '`{does="carry"|"work"|"gather", x=, y=, …}` or `nil`', for: 'engineer', section: 'people', host: ['venture'], doc: 'The next step of the venture an individual works on. Only the kernel writes the file of the ventures.' },
+  { name: 'world.venture_bring', since: '0.5', args: 'id, item', returns: 'how many were taken', for: 'engineer', section: 'people', host: ['venture_bring'], doc: 'Brings to the nearby venture what `id` has in the component `load` (or, for a wanderer, in the bag) and what it needs.' },
+  // --- keys and events
+  { name: 'input.held', since: '0.1', args: 'action, id', returns: '`true` or `false`', for: 'engineer', section: 'input', host: ['held'], doc: 'Whether the wanderer with that body holds `up`, `down`, `left` or `right` (without `id`, whoever acts now).' },
+  { name: 'bus.emit', since: '0.1', args: 'name, data', returns: '', for: 'engineer', section: 'input', host: ['emit'], doc: 'Says an event to the kernel (see the events).' },
+  // --- panels
+  { name: 'ui.slot', since: '0.1', args: 'panel, slot', returns: 'the item in that slot, or `nil`', for: 'engineer', section: 'panels', host: ['slot_get'], doc: '' },
+  { name: 'items.bonus', since: '0.1', args: 'id, name', returns: 'a number, 0 if none', for: 'engineer', section: 'panels', host: ['item_bonus'], doc: 'A number of the item\'s bonus (`defense`, `attack`, `speed`, `weight`, `light`, `warmth`); `climb` is the kernel\'s: the levels of a cliff a rope or a pick lets one climb, never climb in Lua.' },
+] as const satisfies readonly LuaPrimitive[];
+
+/**
+ * What the prelude keeps of the Host for itself: no function of the API is made of it. With the `host` of the rows above it is the whole Host:
+ * a function of the Host that is in neither does not compile, nor a row that names one the Host does not have.
+ */
+export const HOST_INTERNAL = {
+  time: 'the symbol `time`',
+  log: '`log` and `print`',
+  describe: 'how `log` writes a table of the kernel',
+  fault: 'the fault of a module whose function fails',
+  player_get: 'the symbols `x`, `y`, `speed` of the runes',
+  player_set: 'the symbols `x`, `y`, `speed` of the runes',
+  carpet: 'the symbol `carpet` of the runes',
+} as const satisfies Partial<Record<keyof Host, string>>;
+
+type HostCrossed = (typeof LUA_PRIMITIVES)[number]['host'][number] | keyof typeof HOST_INTERNAL;
+const HOST_WHOLE: [Exclude<keyof Host, HostCrossed>] extends [never] ? true : { withoutARow: Exclude<keyof Host, HostCrossed> } = true;
+void HOST_WHOLE;
+
+/** What a module sees beside the tables of the API: the rest of its environment (`base` and the bindings of prelude.lua). */
+export interface LuaGlobal {
+  name: string;
+  for: Audience;
+  doc: string;
+}
+
+export const LUA_GLOBALS: readonly LuaGlobal[] = [
+  { name: 'log', for: 'engineer', doc: '`log(...)` writes a line in the log of the kernel (`print` is the same).' },
+  { name: 'print', for: 'engineer', doc: '' },
+  { name: 'hash', for: 'engineer', doc: '`hash(a, b, c, d)`: deterministic, 0..1.' },
+  { name: 'time', for: 'engineer', doc: 'The seconds of the world, a number (a symbol, not a function).' },
+  { name: 'math', for: 'engineer', doc: '`math.random` is fine: the kernel seeds it, the same in every kernel.' },
+  { name: 'string', for: 'engineer', doc: '' },
+  { name: 'table', for: 'engineer', doc: '' },
+  { name: 'utf8', for: 'engineer', doc: '' },
+  { name: 'pairs', for: 'engineer', doc: '' },
+  { name: 'ipairs', for: 'engineer', doc: '' },
+  { name: 'next', for: 'engineer', doc: '' },
+  { name: 'select', for: 'engineer', doc: '' },
+  { name: 'type', for: 'engineer', doc: '' },
+  { name: 'tostring', for: 'engineer', doc: '' },
+  { name: 'tonumber', for: 'engineer', doc: '' },
+  { name: 'pcall', for: 'engineer', doc: '' },
+  { name: 'error', for: 'engineer', doc: '' },
+  { name: 'assert', for: 'engineer', doc: '' },
+  { name: 'unpack', for: 'engineer', doc: '' },
+  { name: 'x', for: 'runes', doc: 'Where the wanderer is, a symbol of the lines written on the carpet.' },
+  { name: 'y', for: 'runes', doc: '' },
+  { name: 'speed', for: 'runes', doc: 'How fast the wanderer walks.' },
+  { name: 'carpet', for: 'runes', doc: 'The carpet: `strength`, `rate`, `active`.' },
+];
+
+/** What the sandbox never gives (rule 1): the names the validator refuses in generated code, and no module finds. */
+export const LUA_FORBIDDEN = ['os', 'io', 'debug', 'package', 'require', 'load', 'loadstring', 'dofile', 'setfenv', 'getmetatable'] as const;
+
+/** A function of a module the kernel calls, if the module has it. */
+export interface LuaHook {
+  name: string;
+  since: string;
+  args: string;
+  for: Audience;
+  /** The modules that may have it, when it is not for every module. */
+  of?: string;
+  /** When the kernel calls it and what it does with what comes back, in English. */
+  doc: string;
+}
+
+/** How many arguments a hook receives at most: what the kernel passes beyond them never arrives. */
+export const HOOK_ARGS = 5;
+
+export const LUA_HOOKS: readonly LuaHook[] = [
+  { name: 'on_spawn', since: '0.1', args: 'id', for: 'engineer', doc: 'When the entity is born.' },
+  { name: 'on_act', since: '0.1', args: 'id, user, action', for: 'engineer', doc: 'When the wanderer chooses one of the "actions" of the thing from the menu (E): `action` is the id of the action. Return the text to show. Example: sleeping → `local n = ecs.get(user, "needs"); n.energy = 100`.' },
+  { name: 'on_interact', since: '0.1', args: 'id, user', for: 'engineer', doc: 'For things with a single interaction: return the text to show.' },
+  { name: 'on_use', since: '0.1', args: 'user, item', for: 'engineer', doc: 'When the wanderer uses the tool from the inventory: return the text. To consume it: `inventory.remove(user, item, 1)`.' },
+  { name: 'on_action', since: '0.1', args: 'user, target, item', for: 'engineer', doc: 'When the tool is held and the wanderer presses F; `target` is the entity in front of them or `nil`. Return the text.' },
+  { name: 'on_slot', since: '0.1', args: 'user, slot, item, panel', for: 'engineer', of: 'a system with a panel', doc: 'When an item goes into a slot of the module\'s panel, or out of it (`item` is nil then).' },
+  { name: 'on_ui', since: '0.1', args: 'user, action', for: 'engineer', of: 'a system with a panel', doc: 'When the wanderer presses a button of the module\'s panel: `action` is the id of the button.' },
+  { name: 'on_return', since: '0.1', args: 'place, elapsed', for: 'engineer', doc: 'When a place nobody was seeing is seen again, with the seconds passed (there, meanwhile, Lua was not running).' },
+  { name: 'update', since: '0.1', args: 'dt', for: 'engineer', of: 'a system', doc: 'At every tick, only for systems.' },
+  { name: 'generate_chunk', since: '0.1', args: 'cx, cy, seed, size', for: 'generator', of: 'the module of the terrain', doc: 'The draft of a place: its rows of terrain codes.' },
+  { name: 'generate_relief', since: '0.10', args: 'cx, cy, seed, size', for: 'generator', of: 'the module of the terrain', doc: 'The relief of a place where the world has a true one: its levels.' },
+  { name: 'sample_relief', since: '0.13', args: 'x0, y0, packed, seed', for: 'generator', of: 'the module of the terrain', doc: 'A row of the relief sampled far apart, for the sheets of the hydrography: `packed` holds the step and how many.' },
+  { name: 'sample_climate', since: '0.13', args: 'x0, y0, packed, seed', for: 'generator', of: 'the module of the terrain', doc: 'A row of the climate sampled far apart, for the sheets of the hydrography.' },
+  { name: 'apply', since: '0.1', args: 'target, user, effect, x, y', for: 'core', of: '`core.effects`', doc: 'Applies an effect of the closed set; `x`, `y` where it happens when there is no target. Returns a sentence, or nil.' },
+  { name: 'handles', since: '0.1', args: 'type', for: 'core', of: '`core.effects`', doc: 'Whether the module applies an effect of that type: the kernel asks before applying, and an effect nobody applies is a fault.' },
+  { name: 'use', since: '0.1', args: 'user, item', for: 'core', of: '`core.items`', doc: 'The use of an item that has no code of its own: its effects as data.' },
+];
+
+/** An event that crosses between a module and the kernel. */
+export interface LuaEvent {
+  name: string;
+  since: string;
+  /** Who says it: a module with `bus.emit`, or the kernel on its own bus. */
+  from: 'module' | 'kernel';
+  data: string;
+  doc: string;
+}
+
+export const LUA_EVENTS: readonly LuaEvent[] = [
+  { name: 'death', since: '0.1', from: 'module', data: '{hunger=, thirst=}', doc: 'The death of the wanderer: the kernel hears it and closes their life. `sys.needs` says it; `morte`, its name before the contract 0.5, is still heard.' },
+  { name: 'net:arrived', since: '0.14', from: 'kernel', data: '{id=}', doc: 'A body carried along a net (`world.net_ride`) reached the end of its way. No module hears the kernel\'s events yet.' },
+  { name: 'net:left', since: '0.14', from: 'kernel', data: '{id=}', doc: 'A body carried along a net got off before the end.' },
+];
+
+/** A component the kernel knows: its fields, who writes it, whether `ecs.set` may replace it. */
+export interface LuaComponent {
+  name: string;
+  fields: string;
+  /** `kernel`: only the kernel writes it, a module reads it (a copy where the row says so). */
+  owner: 'module' | 'kernel';
+  /** Whether `ecs.set` replaces it: `no`, never; `others`, on anybody but a wanderer; `yes`. */
+  set: 'yes' | 'others' | 'no';
+  doc: string;
+}
+
+export const LUA_COMPONENTS: readonly LuaComponent[] = [
+  { name: 'pos', fields: '{x, y, z}', owner: 'module', set: 'no', doc: 'Where an entity is: change `x` and `y` to move a thing; `z`, the height of the feet, is the kernel\'s. A copy for a vehicle and for what is carried.' },
+  { name: 'body', fields: '{r}', owner: 'module', set: 'yes', doc: 'The half-size of a body.' },
+  { name: 'needs', fields: '{hunger, thirst, energy, health, mana, oxygen}', owner: 'module', set: 'others', doc: 'From 0 to 100, changeable field by field (`ecs.get(user, "needs")`); `oxygen` only where the world counts the breath, and the kernel writes it.' },
+  { name: 'states', fields: 'name → {speed, weight, light, climb, expires}', owner: 'module', set: 'yes', doc: 'The states of the wanderer (on horseback, with a backpack): the kernel applies speed and carrying weight; `climb` the levels a state lets one climb; `expires` 0 until taken off.' },
+  { name: 'light', fields: '{radius, lit, color}', owner: 'module', set: 'yes', doc: '' },
+  { name: 'fire', fields: '{radius}', owner: 'module', set: 'yes', doc: '' },
+  { name: 'ephemeral', fields: '{expires}', owner: 'module', set: 'yes', doc: 'The entity disappears at that time.' },
+  { name: 'shield', fields: '{expires, off}', owner: 'module', set: 'yes', doc: '' },
+  { name: 'goal', fields: '{x, y}', owner: 'module', set: 'yes', doc: 'Where an inhabitant goes.' },
+  { name: 'activity', fields: '{kind, still}', owner: 'module', set: 'yes', doc: 'What an inhabitant is doing.' },
+  { name: 'job', fields: '', owner: 'module', set: 'yes', doc: 'The trade of an inhabitant.' },
+  { name: 'work', fields: '', owner: 'module', set: 'yes', doc: 'Where an inhabitant is in the day of their trade.' },
+  { name: 'load', fields: '', owner: 'module', set: 'yes', doc: 'What an inhabitant carries for their work.' },
+  { name: 'structure', fields: '{concept, class, size, stage}', owner: 'module', set: 'yes', doc: 'A building as a thing of the world.' },
+  { name: 'player', fields: '{facing, load, step}', owner: 'kernel', set: 'others', doc: 'A wanderer.' },
+  { name: 'hand', fields: '', owner: 'kernel', set: 'others', doc: 'What a wanderer holds.' },
+  { name: 'inventory', fields: '', owner: 'kernel', set: 'others', doc: 'Changed with `inventory.add` and `inventory.remove`.' },
+  { name: 'slots', fields: '', owner: 'kernel', set: 'others', doc: 'What sits in the panels of a wanderer: read with `ui.slot`.' },
+  { name: 'module', fields: '', owner: 'kernel', set: 'no', doc: 'The module an entity is of.' },
+  { name: 'chunk', fields: '', owner: 'kernel', set: 'no', doc: 'The place an entity belongs to.' },
+  { name: 'carpet', fields: '{strength, rate, active}', owner: 'kernel', set: 'no', doc: 'The carpet.' },
+  { name: 'container', fields: '', owner: 'kernel', set: 'no', doc: 'Made with `world.make_container`, opened with `world.open`.' },
+  { name: 'vehicle', fields: '{heading, speed, turn, thrust, steer, power, anchored, helm, bumped}', owner: 'kernel', set: 'no', doc: 'A copy: ask with `world.vehicle_set`.' },
+  { name: 'carrier', fields: '{by, lx, ly, lz, yaw, leave, trail}', owner: 'kernel', set: 'no', doc: 'What carries an entity and where on it; a copy: ask with `world.carry`.' },
+  { name: 'fitted', fields: '{of, key, model, name, yaw, hx, hy, z, top}', owner: 'kernel', set: 'no', doc: 'A piece of furniture of an interior.' },
+  { name: 'wreck', fields: '{of, vessel, water, sink, left}', owner: 'kernel', set: 'no', doc: 'A wreck; a copy.' },
+  { name: 'climb', fields: '', owner: 'kernel', set: 'yes', doc: 'A climb in progress.' },
+  { name: 'dive', fields: '{depth, up}', owner: 'kernel', set: 'yes', doc: 'A dive in progress.' },
+  { name: 'drift', fields: '{vx, vy}', owner: 'kernel', set: 'yes', doc: 'The way of a thing the wind carries.' },
+];
+
+/** The components `ecs.set` never replaces, and those it does not replace on a wanderer (rule 7: what keeps the universe navigable). */
+export const GUARDED_COMPONENTS: ReadonlySet<string> = new Set(LUA_COMPONENTS.filter((c) => c.set === 'no').map((c) => c.name));
+export const WANDERER_COMPONENTS: ReadonlySet<string> = new Set(LUA_COMPONENTS.filter((c) => c.set === 'others').map((c) => c.name));
+
+/** Who applies an effect of the closed set: the seed's `core.effects` in Lua, or the kernel. A type without its row does not compile. */
+export const EFFECTS = {
+  message: { by: 'core.effects', doc: 'a sentence' },
+  needs: { by: 'core.effects', doc: 'hunger, thirst, energy, health, oxygen of who acts' },
+  create_item: { by: 'core.effects', doc: 'items appear' },
+  consume: { by: 'core.effects', doc: 'items leave the bag' },
+  destroy: { by: 'core.effects', doc: 'the target is gone' },
+  open: { by: 'core.effects', doc: 'the container of the target opens' },
+  container: { by: 'core.effects', doc: 'the target becomes a container' },
+  terrain: { by: 'core.effects', doc: 'tiles change code' },
+  relief: { by: 'kernel', doc: 'the ground is dug or raised' },
+  fire: { by: 'core.effects', doc: 'a fire for a while' },
+  light: { by: 'core.effects', doc: 'a light for a while' },
+  shield: { by: 'core.effects', doc: 'a shield for a while' },
+  push: { by: 'core.effects', doc: 'the target is pushed away' },
+  summon: { by: 'core.effects', doc: 'an entity of a module appears' },
+  bond: { by: 'kernel', doc: 'what someone becomes to the wanderer' },
+  memory: { by: 'kernel', doc: 'what someone will remember' },
+  birth: { by: 'kernel', doc: 'a birth' },
+  state: { by: 'core.effects', doc: 'a state of the wanderer' },
+  remove_state: { by: 'core.effects', doc: 'a state taken off' },
+  carry: { by: 'kernel', doc: 'the wanderer goes with what they act on' },
+  venture: { by: 'kernel', doc: 'a work of many starts, stops or resumes' },
+} as const satisfies Record<EffectType, { by: 'core.effects' | 'kernel'; doc: string }>;
+
+// ---------------------------------------------------------------------------------------------------------------- 2. The manifest
+
+/** Who writes a field of a manifest: a task of the census, the kernel when it assembles or repairs, the author of a seed or a master by hand. */
+export type FieldWriter = 'kernel' | 'author' | (string & {});
+
+export interface ManifestField {
+  /** The kinds of module that have it. */
+  kinds: string;
+  /** Who checks it (rule 2), by the name of the function; empty when only its type is read. */
+  checks: string;
+  writes: readonly FieldWriter[];
+  /** One line of what it is, in English. */
+  doc: string;
+  /** Why no task of the Council writes it, when the seed uses it and none does. */
+  why?: string;
+}
+
+/** Every field of `Manifest`: a field without its row does not compile, nor a row for a field the type does not have. */
+export const MANIFEST_FIELDS = {
+  id: { kinds: 'all', checks: 'parseManifest', writes: ['kernel'], doc: 'The id of the module: its family, a dot, its name (`npc.fabbro`). The kernel makes it from the name a task gave.' },
+  name: { kinds: 'all', checks: 'parseManifest', writes: ['forge.concept', 'mechanic.design', 'genesis.nets', 'library.net', 'net.design', 'kernel'], doc: 'Its name, in the language of the world.' },
+  kind: { kinds: 'all', checks: 'parseManifest', writes: ['kernel'], doc: '`system | entity | item | player | generator | data`.' },
+  version: { kinds: 'all', checks: '', writes: ['kernel'], doc: 'A text nobody reads yet.' },
+  description: { kinds: 'all', checks: '', writes: ['forge.concept', 'mechanic.design', 'kernel'], doc: 'What it is, in the language of the world.' },
+  logic: { kinds: 'system, entity, item, player, generator', checks: 'validateForged', writes: ['kernel'], doc: 'The file of its Lua beside the manifest; the code itself is `forge.code`, `mechanic.design` or `forge.fix`.' },
+  order: { kinds: 'system', checks: '', writes: ['kernel', 'author'], doc: 'Systems run in ascending order each tick.' },
+  appearance: { kinds: 'entity, item, player', checks: 'parseManifest', writes: ['forge.concept', 'genesis.style', 'kernel'], doc: '`glyph`, `color`, `look`, `model`, `class`, `size`.' },
+  physics: { kinds: 'entity, item, player', checks: 'parseManifest', writes: ['forge.physics', 'kernel'], doc: '`solid`, `radius`, `pushable`, `mass`, `friction`, `speed`, `drift` (0-1, how the wind carries it).' },
+  components: { kinds: 'entity, item, player, system', checks: '', writes: ['forge.code', 'kernel'], doc: 'The components an entity of the module is born with.' },
+  singleton: { kinds: 'system', checks: '', writes: ['author'], doc: 'The components of the one entity the kernel makes at boot (the carpet).', why: 'only the modules the kernel calls by name have one' },
+  persist: { kinds: 'system, player', checks: '', writes: ['author'], doc: '"component.field" entries kept across a rollback.', why: 'what lasts for a generated module is its store (`world.store_set`): the rollback of the seed\'s own state is not the Council\'s to say' },
+  interaction: { kinds: 'entity', checks: 'parseManifest', writes: ['forge.concept'], doc: '`talk | read | lua`.' },
+  spawn: { kinds: 'entity', checks: 'parseManifest', writes: ['forge.concept'], doc: 'Where and how often it appears in the places.' },
+  unique: { kinds: 'entity', checks: '', writes: ['forge.concept'], doc: 'At most one in the loaded world.' },
+  takeable: { kinds: 'entity', checks: 'parseManifest', writes: ['forge.concept', 'kernel'], doc: 'A thing one takes and puts down elsewhere.' },
+  vehicle: { kinds: 'entity', checks: 'vehicleSpecErrors', writes: ['forge.concept', 'forge.physics', 'kernel'], doc: '`medium` (`water | land | void | rail`), `speed`, `accel`, `turn`, `draught`, `sail`, `toughness`, `sink`.' },
+  ladder: { kinds: 'entity', checks: 'ladderErrors', writes: ['author'], doc: 'A rung ladder: `true` or `{ reach }`.', why: 'the kernel leans it on a face of the terrain: a thing of the seed, one kind is enough' },
+  persona: { kinds: 'entity', checks: 'parseManifest', writes: ['forge.concept'], doc: 'The character sheet of an inhabitant.' },
+  inventory: { kinds: 'entity', checks: '', writes: ['forge.concept', 'content.define'], doc: 'The ids of the items an inhabitant carries.' },
+  item: { kinds: 'item', checks: 'parseManifest', writes: ['forge.physics', 'forge.concept'], doc: 'How it stands in a bag: `stackable`, `max_stack`, `weight`, `equippable`.' },
+  context: { kinds: 'entity, item', checks: '', writes: ['forge.concept'], doc: 'Where and when it belongs in the world.' },
+  lore: { kinds: 'entity, item', checks: '', writes: ['forge.concept'], doc: 'Its story.' },
+  tags: { kinds: 'entity, item', checks: '', writes: ['forge.concept'], doc: 'Free tags.' },
+  role: { kinds: 'entity', checks: 'voiceErrors', writes: ['kernel', 'author'], doc: 'What the thing does, on a closed axis; with `weight`, how often the composer draws it.' },
+  weight: { kinds: 'entity', checks: 'voiceErrors', writes: ['kernel', 'author'], doc: 'Its weight among the things of its role (0-10).' },
+  spot: { kinds: 'entity', checks: 'spotNamesErrors', writes: ['author'], doc: 'The spots of the nets it is made for (`road.lamp`).', why: 'the furniture of the nets is the seed\'s; a kind of net of the Council names the spots, not the things' },
+  drops: { kinds: 'entity', checks: '', writes: ['author'], doc: 'The items it leaves when an item action destroys it.', why: 'a generated thing leaves what its code says' },
+  origin: { kinds: 'all', checks: '', writes: ['kernel'], doc: 'Who made it: `genesi | agente | cartografo | combinazione | disco`, a task, `esempio` in the seed.' },
+  tiles: { kinds: 'generator', checks: 'parseManifest, terrainErrors', writes: ['genesis.terrain', 'genesis.physics', 'genesis.cover', 'cartographer.environment', 'terrain.cover', 'physics.reshape', 'action.judge'], doc: 'The terrains: code → `id`, `name`, `color`, `solid`, `layer`, `speed`, `cross`, `depth`, `cover`, `grain`, `inset`, `align`, `cut`, `windborne`, `actions`…' },
+  strata: { kinds: 'generator', checks: 'strataErrors', writes: ['genesis.strata'], doc: 'The terrains under the ground.' },
+  roof: { kinds: 'generator', checks: '', writes: ['genesis.terrain'], doc: 'The colour of the roofs.' },
+  commonHouse: { kinds: 'generator', checks: '', writes: ['genesis.style'], doc: 'What the common houses of this world are like.' },
+  coverByName: { kinds: 'generator', checks: 'parseManifest', writes: ['kernel', 'author'], doc: 'The master\'s switch: no cover from the name of a terrain.' },
+  fragments: { kinds: 'data', checks: 'parseManifest', writes: ['author'], doc: 'The lines of runes found in the ground.', why: 'the canon of the runes is the kernel\'s language: the Council invents runes of magic (`rune.invent`), not lines of code' },
+  items: { kinds: 'data', checks: 'validateItems', writes: ['content.items', 'content.physics', 'content.define', 'library.renameItems', 'kernel'], doc: 'A pack of items.' },
+  recipes: { kinds: 'data', checks: '', writes: ['content.recipes', 'content.define', 'craft.free', 'craft.judge'], doc: 'The recipes.' },
+  loot: { kinds: 'data', checks: '', writes: ['content.recipes', 'rune.invent'], doc: 'The loot tables.' },
+  layouts: { kinds: 'data', checks: 'validateEnvironment', writes: ['genesis.layouts', 'genesis.strata', 'cartographer.environment', 'environment.recut'], doc: 'The environments: each its program and, where it has them, `strata`, `street`, `biome`, `band`, `grid`, `air`.' },
+  distributions: { kinds: 'data', checks: 'distributionsErrors', writes: ['genesis.distributions', 'library.region'], doc: 'The weights of the roles of a region.' },
+  commons: { kinds: 'data', checks: 'distributionsErrors', writes: ['genesis.distributions', 'library.region'], doc: 'The commons: the free environments outside the regions.' },
+  bricks: { kinds: 'data', checks: 'brickSetErrors', writes: ['author', 'set.brick'], doc: 'A structural set: the bricks a complex is woven of, each its program in `bricks/`.' },
+  under: { kinds: 'data', checks: 'underSetErrors', writes: ['author'], doc: 'The structural set of the underground beside it.', why: 'the Architect writes the underground of a massing (`genesis.under`), inside the set the author gave' },
+  massings: { kinds: 'data', checks: 'complexErrors, proveMassing', writes: ['author', 'genesis.massing', 'genesis.under', 'massing.write'], doc: 'The massings of the complexes, each its program in `massings/`.' },
+  typologies: { kinds: 'data', checks: 'complexErrors, proveTypology', writes: ['author', 'typology.forms', 'typology.palette', 'typology.plan'], doc: 'What a building chooses once, before the wave.' },
+  premises: { kinds: 'data', checks: 'complexErrors', writes: ['author'], doc: 'What every massing of the module keeps.', why: 'the premises are the author\'s: the Council writes within them (ADR-0301)' },
+  underPremises: { kinds: 'data', checks: 'complexErrors', writes: ['author'], doc: 'The networks the undergrounds may dig.', why: 'the premises are the author\'s: the Council writes within them (ADR-0317)' },
+  units: { kinds: 'data', checks: 'planErrors, delveModuleErrors', writes: ['author', 'typology.plan'], doc: 'The kinds of unit of the plans.' },
+  plans: { kinds: 'data', checks: 'planErrors, provePlan', writes: ['author', 'typology.plan'], doc: 'The programs of the storeys, in `plans/`.' },
+  quarters: { kinds: 'data', checks: 'quartersErrors', writes: ['author', 'region.quarter'], doc: 'The quarters of the regions: the weights of the massings, of the typologies and of the variants.' },
+  jobs: { kinds: 'data', checks: 'validateJobProgram', writes: ['author', 'job.program'], doc: 'The trades: the program of a day, or another name of one.' },
+  net: { kinds: 'data', checks: 'netErrors, proveNet', writes: ['genesis.nets', 'library.net', 'net.design', 'kernel'], doc: 'A kind of net of the world.' },
+  netPremises: { kinds: 'data', checks: 'netPremisesFieldErrors', writes: ['author'], doc: 'What the nets of every setting keep.', why: 'the premises are the author\'s: the Council writes within them (ADR-0398)' },
+  precincts: { kinds: 'data', checks: 'precinctErrors, provePrecinct', writes: ['author'], doc: 'The precincts of the library: the large and special buildings of a setting.', why: 'no task of the Council writes a precinct yet: the kernel places those of the seed (ADR-0402)' },
+  delves: { kinds: 'data', checks: 'delveModuleErrors', writes: ['author'], doc: 'The delves of the library: the mines and the dungeons of a setting.', why: 'no task of the Council writes a delve yet: the kernel places those of the seed (ADR-0406)' },
+  ui: { kinds: 'system', checks: 'cleanPanel', writes: ['mechanic.design'], doc: 'A panel drawn by the kernel: `title`, `elements` (slots, bars, texts, buttons).' },
+  runes: { kinds: 'data', checks: 'validateNewRune', writes: ['rune.invent'], doc: 'The runes of magic, by token.' },
+  spells: { kinds: 'data', checks: 'validateEffects', writes: ['spell.name'], doc: 'The incantations, by sequence of tokens.' },
+  container: { kinds: 'entity', checks: 'parseManifest', writes: ['forge.concept', 'kernel'], doc: '`size` and `loot`: filled the first time it is opened.' },
+  actions: { kinds: 'entity', checks: 'parseManifest, validateEffects', writes: ['forge.concept', 'action.judge'], doc: 'What one can do to it from the menu: `id`, `label`, `requires`, `effects`.' },
+  cases: { kinds: 'system', checks: 'cleanCases', writes: ['mechanic.design'], doc: 'The cases of a system: small scenes the bench runs with the real code.' },
+} as const satisfies Record<keyof Required<Manifest>, ManifestField>;
+
+// ---------------------------------------------------------------------------------------------------------------- 3. MarkovJunior
+
+export interface MjTag {
+  /** What reads it: a node of a program, what stands beside the program, a tileset, a sound. */
+  kind: 'node' | 'rule' | 'aside' | 'tileset' | 'sound';
+  /** The prompts of the seed that teach it (under `prompts/agents/`); empty with `reserved`. */
+  taught: readonly string[];
+  /** Why no prompt teaches it. */
+  reserved?: string;
+}
+
+const TILESETS = 'the Council uses the tilesets of `models/` (`<wfc tileset>`), it writes none';
+
+/** Every tag the parser of the game reads (src/mj/model.ts): taught by a prompt, or reserved with its reason. */
+export const MJ_TAGS: Readonly<Record<string, MjTag>> = {
+  sequence: { kind: 'node', taught: ['sculptor.md', 'musician.md', 'sculptor/plan.md'] },
+  markov: { kind: 'node', taught: ['sculptor.md', 'musician.md'] },
+  one: { kind: 'node', taught: ['sculptor.md', 'musician.md', 'sculptor/plan.md'] },
+  all: { kind: 'node', taught: ['sculptor.md', 'musician.md', 'sculptor/plan.md'] },
+  prl: { kind: 'node', taught: ['sculptor.md', 'musician.md'] },
+  convolution: { kind: 'node', taught: ['sculptor.md'] },
+  path: { kind: 'node', taught: ['sculptor.md', 'sculptor/landscaper.md'] },
+  map: { kind: 'node', taught: ['sculptor.md', 'sculptor/architect.md'] },
+  wfc: { kind: 'node', taught: ['sculptor.md', 'sculptor/architect.md'] },
+  convchain: { kind: 'node', taught: ['sculptor.md', 'sculptor/architect.md'] },
+  pieces: { kind: 'node', taught: ['sculptor/architect.md'] },
+  import: { kind: 'node', taught: ['sculptor.md', 'sculptor/architect.md'] },
+  box: { kind: 'node', taught: ['sculptor.md'] },
+  ellipsoid: { kind: 'node', taught: ['sculptor.md', 'sculptor/landscaper.md'] },
+  cylinder: { kind: 'node', taught: ['sculptor.md'] },
+  cone: { kind: 'node', taught: ['sculptor.md', 'sculptor/landscaper.md'] },
+  line: { kind: 'node', taught: ['sculptor.md', 'musician.md'] },
+  rule: { kind: 'rule', taught: ['sculptor.md', 'musician.md', 'sculptor/plan.md'] },
+  in: { kind: 'rule', taught: ['sculptor.md'] },
+  out: { kind: 'rule', taught: ['sculptor.md'] },
+  field: { kind: 'rule', taught: ['sculptor.md', 'sculptor/architect.md'] },
+  observe: { kind: 'rule', taught: ['sculptor.md'] },
+  sample: { kind: 'rule', taught: ['sculptor/architect.md'] },
+  union: { kind: 'aside', taught: ['sculptor.md', 'sculptor/plan.md'] },
+  color: { kind: 'aside', taught: ['sculptor.md', 'musician.md'] },
+  animation: { kind: 'aside', taught: ['sculptor.md'] },
+  action: { kind: 'aside', taught: ['sculptor.md', 'sculptor/joiner.md'] },
+  worn: { kind: 'aside', taught: ['sculptor/tailor.md'] },
+  sound: { kind: 'sound', taught: ['musician.md'] },
+  tileset: { kind: 'tileset', taught: [], reserved: TILESETS },
+  tiles: { kind: 'tileset', taught: [], reserved: TILESETS },
+  tile: { kind: 'tileset', taught: [], reserved: TILESETS },
+  neighbors: { kind: 'tileset', taught: [], reserved: TILESETS },
+  neighbor: { kind: 'tileset', taught: [], reserved: TILESETS },
+};
+
+// ---------------------------------------------------------------------------------------------------------------- what is made of it
+
+/** The Lua API as the validator reads it: generated code may only call these. */
+export function luaApi(): Record<LuaTable, string[]> {
+  const out = Object.fromEntries(LUA_TABLES.map((t) => [t, [] as string[]])) as Record<LuaTable, string[]>;
+  for (const p of LUA_PRIMITIVES) {
+    const [table, fn] = p.name.split('.') as [LuaTable, string];
+    out[table].push(fn);
+  }
+  return out;
+}
+
+/** The title that opens the reference of the API in the Engineer's role: a universe that wrote its own prompt gets it all the same. */
+export const REFERENCE_TITLE = '## The API of the kernel';
+
+const call = (p: Pick<LuaPrimitive, 'name' | 'args'>): string => `\`${p.name}(${p.args})\``;
+const line = (head: string, returns: string, doc: string, limits?: string): string => `- ${head}${returns ? ` → ${returns}` : ''}${doc || limits ? `: ${[doc, limits ? `Limit: ${limits}.` : ''].filter(Boolean).join(' ')}` : ''}`;
+
+/**
+ * The reference of the API for the Engineer (T771, ADR-0416): the functions the kernel calls, every function for the Engineer section by
+ * section, the components, the events, what else the sandbox gives. Made from the registry, so it is right in a universe that rewrote
+ * `prompts/agents/engineer.md` and in a universe of a year ago; the same text at every call, so the cache serves it.
+ */
+export function engineerReference(): string {
+  const out: string[] = [REFERENCE_TITLE, 'What follows is the whole API, written by the kernel itself: there are no other functions, and using a function not listed here is an error the validator refuses.'];
+  out.push('### Functions the kernel calls, if the module has them');
+  for (const h of LUA_HOOKS) if (h.for === 'engineer') out.push(line(`\`M.${h.name}(${h.args})\`${h.of ? ` (${h.of})` : ''}`, '', h.doc));
+  out.push(`A function receives at most ${HOOK_ARGS} arguments.`);
+  for (const s of LUA_SECTIONS) {
+    const rows = LUA_PRIMITIVES.filter((p) => p.section === s.id && p.for === 'engineer');
+    if (!rows.length) continue;
+    out.push(`### ${s.title}`);
+    if ('intro' in s) out.push(s.intro);
+    for (const p of rows) out.push(line(call(p), p.returns, p.doc, 'limits' in p ? p.limits : undefined));
+  }
+  out.push('### Components');
+  out.push('The names of the components and of their fields are English. A module may have components of its own; these the kernel knows:');
+  for (const c of LUA_COMPONENTS) out.push(`- \`${c.name}${c.fields ? ` ${c.fields}` : ''}\`${c.owner === 'kernel' ? ' (only the kernel writes it)' : ''}${c.doc ? `: ${c.doc}` : ''}`);
+  out.push(`\`ecs.set\` never replaces ${[...GUARDED_COMPONENTS].map((n) => `\`${n}\``).join(', ')}, and on a wanderer ${[...WANDERER_COMPONENTS].map((n) => `\`${n}\``).join(', ')}.`);
+  out.push('### Effects');
+  out.push(`Ready effects: the module \`core.effects\` applies \`{ type = "fire" | "light" | "shield" | "terrain" | ... }\`. The types: ${(Object.keys(EFFECTS) as EffectType[]).map((t) => `\`${t}\``).join(', ')}.`);
+  out.push('### Events');
+  for (const e of LUA_EVENTS) if (e.from === 'module') out.push(`- \`bus.emit("${e.name}", ${e.data})\`: ${e.doc}`);
+  out.push('### What else a module sees');
+  const said = LUA_GLOBALS.filter((g) => g.for === 'engineer' && g.doc);
+  for (const g of said) out.push(`- \`${g.name}\`: ${g.doc}`);
+  out.push(`- ${LUA_GLOBALS.filter((g) => g.for === 'engineer' && !g.doc && g.name !== 'print').map((g) => `\`${g.name}\``).join(', ')}`);
+  out.push(`The sandbox has no ${LUA_FORBIDDEN.map((n) => `\`${n}\``).join(', ')}.`);
+  return out.join('\n');
+}

@@ -12,6 +12,7 @@ import { italianName } from '../internalNames';
 import { addItem, newInventory, type Inventory } from '../inventory';
 import { guessClass } from '../../mj/classes';
 import { hashStr } from '../rng';
+import type { Writer } from '../repo';
 import type { ItemDef } from '../types';
 import { SOLO, WANDERER_NAME, wandererOf } from '../wandererIds';
 import { dressInventory } from '../wearing';
@@ -125,7 +126,7 @@ export class People {
       };
       // The kernel makes the society coherent: the other side of each relation, what this species can be.
       const next = addIndividual(readPeople(this.host.files()), individual, (t) => this.speciesOf(t));
-      this.host.write('world/people.json', JSON.stringify(next, null, 2) + '\n');
+      this.host.write('world/people.json', JSON.stringify(next, null, 2) + '\n', 'npc.individuate');
       this.host.applyWorking();
       this.host.commitContent(`persone: ${identity.name}, ${individual.job}`, 'npc.individuate', 'narrator');
       // Relatives already met learn about the newcomer too (and the newcomer's relations may be corrected).
@@ -199,7 +200,7 @@ export class People {
           this.host.council.say('kernel', 'scarta', `la scheda di ${name} ${text ? 'rompe la quarta parete' : 'è vuota'}: l'Attore recita dalla persona`, 'narrator', 'npc.sheet');
           return undefined;
         }
-        this.updateIndividual(name, (x) => (x.sheet = { text: text, fingerprint: stamp }));
+        this.updateIndividual(name, (x) => (x.sheet = { text: text, fingerprint: stamp }), 'npc.sheet');
         this.host.commitContent(`scheda: ${name}`, 'npc.sheet', 'narrator', chi);
         this.host.council.say('narrator', 'info', `la scheda di ${name} è scritta, per l'Attore`, 'actor', 'npc.sheet');
         return text;
@@ -327,7 +328,7 @@ export class People {
       declared: d.place,
     };
     const next = addIndividual(readPeople(this.host.files()), individual, (t) => this.speciesOf(t));
-    this.host.write('world/people.json', JSON.stringify(next, null, 2) + '\n');
+    this.host.write('world/people.json', JSON.stringify(next, null, 2) + '\n', 'npc.individuate');
     this.host.applyWorking();
     this.host.commitContent(`persone: ${individual.name}, ${individual.job} (dichiarato dal master)`, 'npc.individuate', 'narrator', d.chi);
     const fam = individual.family.map((f) => `${f.bond} di ${f.name}`).join(', ');
@@ -343,12 +344,12 @@ export class People {
     });
   }
 
-  private updateIndividual(name: string, fn: (p: Individual) => void): void {
+  private updateIndividual(name: string, fn: (p: Individual) => void, by?: Writer): void {
     const people = readPeople(this.host.files());
     const p = people.people.find((x) => x.name === name);
     if (!p) return;
     fn(p);
-    this.host.write('world/people.json', JSON.stringify(people, null, 2) + '\n');
+    this.host.write('world/people.json', JSON.stringify(people, null, 2) + '\n', by);
     this.host.keepFile('world/people.json');
   }
 
@@ -381,8 +382,8 @@ export class People {
   }
 
   /** The registry written whole (T245i: a day of the calendar), read by the world at once; committed with the next commit. */
-  writeRegistry(next: Registry): void {
-    this.host.write('world/people.json', JSON.stringify(next, null, 2) + '\n');
+  writeRegistry(next: Registry, by?: Writer): void {
+    this.host.write('world/people.json', JSON.stringify(next, null, 2) + '\n', by);
     this.host.keepFile('world/people.json');
   }
 

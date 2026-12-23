@@ -42,6 +42,7 @@ import { Kernel } from '../src/kernel/kernel';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import { memoryStore } from '../src/kernel/repo';
 import { apiErrors, LUA_API } from '../src/kernel/validator';
+import { engineerReference } from '../src/kernel/contract';
 import { toWorld } from '../src/kernel/vehicle';
 import { fakeLink, type ServerMsg } from '../src/session/protocol';
 import { SessionServer } from '../src/session/server';
@@ -358,7 +359,7 @@ describe('the wind in the kernel (T484)', () => {
   it('Lua reads the wind with world.wind, a copy; nil without wind; the fire reaches farther downwind', async () => {
     expect(LUA_API.world).toContain('wind');
     expect(apiErrors('local w = world.wind(1, 2); if w then log(w.vx + w.vy + w.speed) end')).toEqual([]);
-    expect(readFileSync('universe/prompts/agents/engineer.md', 'utf8')).toMatch(/world\.wind\(x, y\)/);
+    expect(engineerReference()).toMatch(/world\.wind\(x, y\)/);
     const probe = {
       'modules/sys.sonda/manifest.json': JSON.stringify({ id: 'sys.sonda', name: 'Sonda', kind: 'system', logic: 'logic.lua', order: 93 }),
       'modules/sys.sonda/logic.lua': `local M = {}

@@ -73,7 +73,7 @@ Ognuno ha un file in `docs/architettura/` (l'indice con i file sorgente è [`arc
   [sala sistemi](architettura/sala-sistemi.md)
 - **Il Concilio e i programmi**: [il Concilio al lavoro](architettura/concilio.md) · [i modelli dell'IA](architettura/gemini.md) ·
   [MarkovJunior](architettura/markovjunior-modelli.md) · [l'assistente dell'editor](architettura/assistente.md) · [suono](architettura/suono.md) ·
-  [Lua](architettura/lua-sandbox.md) · [abbonamenti e generazione differita](architettura/abbonamenti.md)
+  [Lua](architettura/lua-sandbox.md) · [il Contratto](architettura/contratto.md) · [abbonamenti e generazione differita](architettura/abbonamenti.md)
 - **Giocatori e soldi**: [multigiocatore](architettura/multigiocatore.md) · [lobby](architettura/lobby.md) ·
   [account](architettura/account.md) · [carte e crediti](architettura/carte-crediti.md) · [Stripe](architettura/stripe.md) ·
   [clone ed eredità](architettura/clone-eredita.md)
@@ -89,7 +89,7 @@ Ognuno ha un file in `docs/architettura/` (l'indice con i file sorgente è [`arc
   per l'autore sono in [`aperte.md`](pipeline/domande/aperte.md).
 - **Prima nel seme e nell'universo, poi nel kernel** ([ADR-0415](adr/0415-prima-nel-seme-e-nell-universo-poi-nel-kernel.md)): una funzionalità
   di gioco nasce come dati, programma o Lua del seme, o come compito del Concilio; nel kernel entra solo ciò che è autorità, invariante,
-  budget, derivazione o una primitiva generale, e si dice quale. Il criterio e il Contratto col kernel: [confine](architettura/confine.md).
+  budget, derivazione o una primitiva generale, e si dice quale. Il criterio: [confine](architettura/confine.md); ciò che il kernel dà agli universi: [il Contratto](architettura/contratto.md).
 - Lo sviluppo ha sei [fasi](fasi.md); uno step è un obiettivo condiviso fra task.
 - Ogni decisione architetturale ha un [ADR](adr/README.md), ogni concetto un nome nel [glossario](glossario.md). Il codice parla inglese,
   documenti e interfaccia italiano, il mondo la lingua del suo universo ([lingua interna](lingua-interna.md)).

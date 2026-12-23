@@ -18,8 +18,8 @@ Sei l'agente che pianifica, nel worktree del branch base (`3d`). Non esegui task
      `- Confine: seme | Concilio | kernel (<K1 autorità | K2 invariante | K3 budget | K4 derivazione | K5 primitiva>: <perché non bastava ciò che c'è>) → espone: <primitiva, schema o compito>`;
      un task di correzione, di prestazioni o di infrastruttura scrive `- Confine: bugfix | prestazioni | infrastruttura`. La primitiva che
      manca è un task suo, generale e senza il nome di ciò che la chiede; il primo che la usa è un modulo del seme. Chi espone una primitiva,
-     un campo di manifest, un tag MarkovJunior o un compito del Concilio ha nel «Quando è fatto» le facce del Contratto allineate
-     (`npx vite-node lab/scripts/contratto-matrice.ts` senza scollamenti nuovi).
+     un campo di manifest, un tag MarkovJunior o un compito del Concilio ha nel «Quando è fatto» la sua riga nel registro del Contratto
+     (`docs/architettura/contratto.md`: `tests/contratto.test.ts` verde, `npm run contratto` lanciato).
 2. **Sblocca.** Per ogni task `in attesa`: se la domanda ha una risposta (nel file `domande/`, nel task o nel
    to-do), riscrivi il task con la decisione e portalo a `da fare`; altrimenti lascialo.
 3. **Stima e assegna.** Per ogni task `da fare` senza riga `- Pipeline:` scrivi, sotto il titolo:

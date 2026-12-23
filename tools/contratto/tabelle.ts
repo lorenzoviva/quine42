@@ -1,0 +1,144 @@
+// The tables of the document of the Contract (T771, ADR-0416): docs/architettura/contratto.md says the four faces in prose written by hand,
+// and between two marks the tables made here from the registry (src/kernel/contract.ts) and from the census (src/kernel/coefficients.ts).
+// `npm run contratto` writes them; tests/contratto.test.ts fails when the file is not what the command would write. Pure functions of the
+// registry: nothing here reads the code or the seed, so the document changes only when a row does.
+
+import { CENSUS, COEFFICIENT_INFO } from '../../src/kernel/coefficients';
+import { AGENTS, type AgentId } from '../../src/kernel/agents/council';
+import { EFFECTS, GUARDED_COMPONENTS, HOOK_ARGS, LUA_COMPONENTS, LUA_EVENTS, LUA_FORBIDDEN, LUA_GLOBALS, LUA_HOOKS, LUA_PRIMITIVES, LUA_SECTIONS, MANIFEST_FIELDS, MJ_TAGS, WANDERER_COMPONENTS, type Audience, type ManifestField } from '../../src/kernel/contract';
+import type { EffectType } from '../../src/kernel/types';
+
+export const CONTRACT_DOC = 'docs/architettura/contratto.md';
+
+/** Who a row is for, in the words of the document. */
+const FOR: Record<Audience, string> = { engineer: 'Ingegnere', core: 'moduli `core.*`', generator: 'generatore', runes: 'rune' };
+/** The titles of the sections of the reference, in the document's language. */
+const SECTION: Record<(typeof LUA_SECTIONS)[number]['id'], string> = {
+  entities: 'Entità e componenti',
+  world: 'Il mondo attorno',
+  things: 'Contenitori, inventari, oggetti',
+  store: 'Ciò che dura',
+  land: 'La terra: natura, regioni, strati, acque, copertura, campi, vento',
+  nets: 'Le reti del mondo',
+  vehicles: 'I veicoli',
+  carrying: 'Portato da',
+  people: 'Le persone e il loro lavoro',
+  input: 'Tasti ed eventi',
+  panels: 'Pannelli',
+};
+const SHAPE = { json: 'JSON', text: 'testo', choice: 'decisione chiusa' } as const;
+const MJ_KIND = { node: 'nodo', rule: 'regola', aside: 'accanto al programma', tileset: 'tileset', sound: 'suono' } as const;
+
+/** A cell of a table: a bar would close it. */
+const cell = (s: string): string => s.replace(/\|/g, '\\|');
+const code = (s: string): string => `\`${s}\``;
+const table = (head: string[], rows: string[][], align: string[] = []): string => [`| ${head.join(' | ')} |`, `|${head.map((_, i) => align[i] ?? '---').join('|')}|`, ...rows.map((r) => `| ${r.map(cell).join(' | ')} |`)].join('\n');
+
+const agentName = (id: string): string => AGENTS[id as AgentId]?.name ?? id;
+
+/** Who writes a field, in the words of the document: a task as code, the kernel, the author. */
+const writer = (w: string): string => (w === 'kernel' ? 'kernel' : w === 'author' ? 'autore' : code(w));
+
+/** The blocks of the document, by the name of their mark. */
+export function contractTables(): Record<string, string> {
+  const api: string[] = [];
+  for (const s of LUA_SECTIONS) {
+    const rows = LUA_PRIMITIVES.filter((p) => p.section === s.id);
+    if (!rows.length) continue;
+    api.push(`**${SECTION[s.id]}**`, '');
+    api.push(
+      table(
+        ['Funzione', 'Torna', 'Per', 'Da', 'Tetti'],
+        rows.map((p) => [code(`${p.name}(${p.args})`), p.returns || '—', FOR[p.for], p.since, 'limits' in p ? p.limits : '—']),
+      ),
+      '',
+    );
+  }
+  const engineer = LUA_PRIMITIVES.filter((p) => p.for === 'engineer').length;
+  api.push(`${LUA_PRIMITIVES.length} funzioni in ${new Set(LUA_PRIMITIVES.map((p) => p.name.split('.')[0])).size} tabelle, ${engineer} per l'Ingegnere.`);
+
+  const globals = [
+    table(
+      ['Nome', 'Per', 'Che cos\'è'],
+      LUA_GLOBALS.map((g) => [code(g.name), FOR[g.for], g.doc || '—']),
+    ),
+    '',
+    `Mai nella sandbox (regola 1): ${LUA_FORBIDDEN.map(code).join(', ')}.`,
+  ].join('\n');
+
+  const hooks = [
+    table(
+      ['Hook', 'Per', 'Di chi', 'Da', 'Quando'],
+      LUA_HOOKS.map((h) => [code(`M.${h.name}(${h.args})`), FOR[h.for], h.of ?? 'ogni modulo', h.since, h.doc]),
+    ),
+    '',
+    `Un hook riceve al più ${HOOK_ARGS} argomenti.`,
+  ].join('\n');
+
+  const events = table(
+    ['Evento', 'Lo dice', 'Con', 'Da', 'Che cosa succede'],
+    LUA_EVENTS.map((e) => [code(e.name), e.from === 'module' ? 'un modulo (`bus.emit`)' : 'il kernel', code(e.data), e.since, e.doc]),
+  );
+
+  const components = [
+    table(
+      ['Componente', 'Campi', 'Lo scrive', '`ecs.set`', 'Che cos\'è'],
+      LUA_COMPONENTS.map((c) => [code(c.name), c.fields ? code(c.fields) : '—', c.owner === 'kernel' ? 'solo il kernel' : 'un modulo', c.set === 'no' ? 'mai' : c.set === 'others' ? 'non su un viandante' : 'sì', c.doc || '—']),
+    ),
+    '',
+    `Il pavimento (regola 7) non lascia sostituire ${[...GUARDED_COMPONENTS].map(code).join(', ')}, e su un viandante ${[...WANDERER_COMPONENTS].map(code).join(', ')}.`,
+  ].join('\n');
+
+  const effects = table(
+    ['Effetto', 'Lo applica', 'Che cosa fa'],
+    (Object.keys(EFFECTS) as EffectType[]).map((t) => [code(t), EFFECTS[t].by === 'kernel' ? 'il kernel' : '`core.effects` (Lua)', EFFECTS[t].doc]),
+  );
+
+  const fields = Object.entries(MANIFEST_FIELDS) as Array<[string, ManifestField]>;
+  const manifest = [
+    table(
+      ['Campo', 'Moduli', 'Lo controlla', 'Lo scrive', 'Che cos\'è'],
+      fields.map(([name, f]) => [code(name), f.kinds === 'all' ? 'tutti' : f.kinds, f.checks ? f.checks.split(', ').map(code).join(', ') : '—', f.writes.map(writer).join(', '), f.doc]),
+    ),
+    '',
+    `${fields.length} campi. Quelli che nessun compito del Concilio scrive, col motivo:`,
+    '',
+    ...fields.filter(([, f]) => f.why).map(([name, f]) => `- ${code(name)}: ${f.why}`),
+  ].join('\n');
+
+  const mj = table(
+    ['Tag', 'Che cos\'è', 'Lo insegna', 'Riservato perché'],
+    Object.entries(MJ_TAGS).map(([tag, t]) => [code(`<${tag}>`), MJ_KIND[t.kind], t.taught.length ? t.taught.map(code).join(', ') : '—', t.reserved ?? '—']),
+  );
+
+  const council = [
+    table(
+      ['Compito', 'Agente', 'Manopola', 'Tetto', 'Forma', 'Scrive'],
+      CENSUS.map((c) => [code(c.compito), agentName(c.agente), c.coefficiente ? `${COEFFICIENT_INFO[c.coefficiente].nome} (${code(c.coefficiente)})` : 'nessuna: la Genesi', c.tetto ? code(c.tetto) : '—', SHAPE[c.shape], c.writes.length ? c.writes.map(code).join(', ') : '—']),
+    ),
+    '',
+    `${CENSUS.length} compiti: ${CENSUS.filter((c) => c.shape === 'json').length} rispondono con un JSON, ${CENSUS.filter((c) => c.shape === 'text').length} con un testo loro, ${CENSUS.filter((c) => c.shape === 'choice').length} sono decisioni chiuse; ${CENSUS.filter((c) => c.writes.length).length} scrivono nell'universo.`,
+  ].join('\n');
+
+  return { api: api.join('\n'), globals, hooks, events, components, effects, manifest, mj, council };
+}
+
+const open = (id: string): string => `<!-- contratto:${id} -->`;
+const close = (id: string): string => `<!-- /contratto:${id} -->`;
+
+/** The document with its tables made again: what stands between the marks of a block is replaced, the prose stays. */
+export function renderContract(doc: string): string {
+  let out = doc.replace(/\r\n/g, '\n');
+  for (const [id, text] of Object.entries(contractTables())) {
+    const from = out.indexOf(open(id));
+    const to = out.indexOf(close(id));
+    if (from < 0 || to < from) throw new Error(`${CONTRACT_DOC}: mancano i segni del blocco «${id}» (${open(id)} … ${close(id)})`);
+    out = `${out.slice(0, from + open(id).length)}\n${text}\n${out.slice(to)}`;
+  }
+  return out;
+}
+
+/** Everything of the Contract as data, for a page or another tool. */
+export function contractJson(): unknown {
+  return { primitives: LUA_PRIMITIVES, globals: LUA_GLOBALS, hooks: LUA_HOOKS, events: LUA_EVENTS, components: LUA_COMPONENTS, effects: EFFECTS, manifest: MANIFEST_FIELDS, mj: MJ_TAGS, council: CENSUS };
+}

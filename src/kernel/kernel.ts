@@ -50,11 +50,12 @@ import { LIBRARY_NET_TASK, NET_DESIGN_TASK, NETS_GENESIS_TASK, roomFor, writeNet
 import { ASKED_ROUTES, netModuleFiles, netPremisesOf, type NetPremises, type SeedNet } from './netgenesis';
 import { NET_LUA, askErrors, nearestOn, readAsks, readCorner, readPoints, routeOn, seatTiles, type NetAsk, type WayAt } from './netlua';
 import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, simpleName, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
-import { PLAN_GUIDE_PATH } from './agents/plans';
+import { PLAN_GUIDE_PATH, PLAN_TASK } from './agents/plans';
 import { planErrors, type StoreyPlanSpec, type UnitTypeSpec } from './complexplan';
 import { BAY, BRICK_LIMITS, type BrickProp, type BrickSpec } from './bricks';
-import { Repo, memoryStore, type Commit, type KeyValueStore } from './repo';
+import { Repo, memoryStore, type Commit, type KeyValueStore, type Writer } from './repo';
 import { councilMayWrite } from './paths';
+import { GUARDED_COMPONENTS, WANDERER_COMPONENTS } from './contract';
 import { Corona, campusModel, coronaNearby, coronaShown, tileNear, FOCUSED_RULES, folderOf, TABLETS_MAX, type CoronaTile, type Exhibit, type ShowcaseSource, type StudioItem } from './corona';
 import { Archive } from './archive';
 import { bibleBreaks, cleanBible, metaBreak } from './fourthwall';
@@ -79,7 +80,7 @@ import { Input } from './input';
 import { discoverModules, readConfig, repairAiSettings } from './universe';
 import { askedRunes, BINDINGS, carpetLine, CARPET_TOKENS, lex, tileIndex, COUNCIL_RUNE, extractLines, tokenize, type RuneComp, type RuneLine } from './runes';
 import { hash32, hashStr, hex, Rng } from './rng';
-import { knobOfTask, MAX_SESSIONS, newContentsCeiling, WANDERER_TASKS, Rationing, rationedKnob, repairActor, repairCoefficients, type ActorConfig, type Coefficients } from './coefficients';
+import { CENSUS, knobOfTask, MAX_SESSIONS, newContentsCeiling, taskMayWrite, WANDERER_TASKS, Rationing, rationedKnob, repairActor, repairCoefficients, type ActorConfig, type Coefficients } from './coefficients';
 import { BudgetError, type AiModels } from './ai/models';
 import type { DecisionModels } from './ai/decisions';
 import { billedModel } from './ai/prices';
@@ -305,6 +306,19 @@ interface Rise {
 }
 /** The system that walks a wanderer (T439): it does not run for who holds a helm. */
 const HELM_STILLS = 'core.movement';
+/** Whose answers the manifest of the complexes is assembled from when a region asks for its quarter (T771): each of them writes there. */
+/** Whose answers a pack of items is assembled from (T771): the items, their physics, the recipes and the loot. */
+const PACK_WRITERS: readonly string[] = ['content.items', 'content.physics', 'content.recipes'];
+/** Whose answers the manifest of a forged module is assembled from (T771): the concept, its physics, the components its code declares. */
+const FORGE_WRITERS: readonly string[] = ['forge.concept', 'forge.physics', 'forge.code'];
+const QUARTER_WRITERS: readonly string[] = [QUARTER_TASK, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, PLAN_TASK, MASSING_WRITE_TASK, BRICK_TASK];
+/** Whose answers the files of the plan of a Genesis are assembled from (T771), file by file; the theme is the creator's own, of no task. */
+const GENESIS_PLAN_WRITERS: Readonly<Record<string, readonly string[]>> = {
+  'world/bible.json': ['genesis.bible'],
+  'world/style.md': ['genesis.style'],
+  'modules/world.terrain/manifest.json': ['genesis.terrain', 'genesis.physics', 'genesis.cover', 'genesis.strata', 'genesis.style'],
+  'modules/world.layouts/manifest.json': ['genesis.layouts', 'genesis.strata'],
+};
 /** The bump of a hull pressing against the shore is said again only after this many seconds without one (T439). */
 const BUMP_EVERY = 2;
 /** The capsule of the seed (T448, ADR-0234): the kernel puts one at the landing of every land of the void (`dockOf`). */
@@ -1304,6 +1318,8 @@ export class Kernel {
     repo.withheld = () => k.unsaved;
     // A universe out of the range of the kernels is read-only (T312): nothing reaches its repository. A mirror's commits are its own bookkeeping.
     repo.readOnly = () => k.readOnly();
+    // What a task of the Council writes stays in its lanes (T771, ADR-0416): the census says them, the repository asks before it writes.
+    repo.guard = (by, path) => k.councilWrites(by, path);
     repo.beforeCommit = (author) => {
       if (author === 'agent') k.fenceCouncil();
       k.commanded.clear();
@@ -1362,7 +1378,8 @@ export class Kernel {
       set: (id, name, data) => {
         this.touching?.add(id);
         // The floor protects what keeps the universe navigable: position, the player, the carpet.
-        if (!this.ecs.alive.has(id) || ['pos', 'module', 'chunk', 'carpet', 'container', 'vehicle', 'fitted', 'carrier', 'wreck'].includes(name) || (id === this.wandererEntity && ['player', 'hand', 'inventory', 'needs', 'slots'].includes(name))) return false;
+        // Which ones, the registry of the Contract says (`LUA_COMPONENTS`, contract.ts): the Engineer is told the same list.
+        if (!this.ecs.alive.has(id) || GUARDED_COMPONENTS.has(name) || (id === this.wandererEntity && WANDERER_COMPONENTS.has(name))) return false;
         if (data === null || typeof data !== 'object') return false;
         this.ecs.set(id, name, data);
         return true;
@@ -5077,7 +5094,7 @@ export class Kernel {
    * An environment's program changed by the kernel (T411: a universe of before cut again for the structures at 16): tried as the Cartographer's
    * (`validateEnvironment` on real drafts), written in the manifest that has it, committed by the kernel. Why not, or undefined if it is written.
    */
-  setEnvironmentProgram(id: string, program: MjNode, message: string): string | undefined {
+  setEnvironmentProgram(id: string, program: MjNode, message: string, by?: Writer): string | undefined {
     const m = [...this.modules.values()].find((x) => x.manifest.layouts?.[id]);
     if (!m) return `ambiente sconosciuto: ${id}`;
     const errs = this.validator.validateEnvironment(id, { ...m.manifest.layouts![id], program }, this.palette, this.sampleDrafts(), this.strata);
@@ -5090,7 +5107,7 @@ export class Kernel {
     }
     if (!man.layouts?.[id]) return `${m.manifestPath} non ha l'ambiente ${id}`;
     man.layouts[id] = { ...man.layouts[id], program };
-    this.repo.write(m.manifestPath, JSON.stringify(man, null, 2) + '\n');
+    this.repo.write(m.manifestPath, JSON.stringify(man, null, 2) + '\n', by);
     this.applyFiles({ ...this.repo.working });
     this.repo.commit(message, 'kernel');
     return undefined;
@@ -6243,10 +6260,10 @@ export class Kernel {
         if (!rule) return undefined;
         quarter = rule;
       } else {
-        for (const m of grown.massings) this.repo.write(`${mod.dir}${m.spec.program}`, `<!-- Massing "${m.spec.name}" of the complexes of ${mod.setting}, written by the Architect for the region «${region.name}» (T595), the choice of the typologies the kernel's. -->\n${m.xml}`);
-        for (const b of grown.bricks) this.repo.write(`${mod.dir}${b.spec.program}`, `<!-- Brick "${b.spec.name}" of the structural set of ${mod.setting}, a variant of ${b.spec.variantOf} written by the Architect for the region «${region.name}» (T595). -->\n${b.xml}`);
-        for (const [p, xml] of Object.entries(planFiles)) this.repo.write(p, xml);
-        this.repo.write(path, JSON.stringify(next, null, 2) + '\n');
+        for (const m of grown.massings) this.repo.write(`${mod.dir}${m.spec.program}`, `<!-- Massing "${m.spec.name}" of the complexes of ${mod.setting}, written by the Architect for the region «${region.name}» (T595), the choice of the typologies the kernel's. -->\n${m.xml}`, MASSING_WRITE_TASK);
+        for (const b of grown.bricks) this.repo.write(`${mod.dir}${b.spec.program}`, `<!-- Brick "${b.spec.name}" of the structural set of ${mod.setting}, a variant of ${b.spec.variantOf} written by the Architect for the region «${region.name}» (T595). -->\n${b.xml}`, BRICK_TASK);
+        for (const [p, xml] of Object.entries(planFiles)) this.repo.write(p, xml, PLAN_TASK);
+        this.repo.write(path, JSON.stringify(next, null, 2) + '\n', QUARTER_WRITERS);
         written = true;
       }
     }
@@ -6255,7 +6272,7 @@ export class Kernel {
     const there = atlas.regions.find((r) => r?.id === region.id);
     if (there) {
       there.quarter = quarter.name;
-      this.repo.write(ATLAS_FILE, writeAtlas(atlas));
+      this.repo.write(ATLAS_FILE, writeAtlas(atlas), QUARTER_TASK);
     }
     this.applyFiles({ ...this.repo.working });
     const c = this.commitContent(`cartografo: il quartiere «${quarter.concept}» di «${region.name}»`, QUARTER_TASK, 'cartographer');
@@ -6343,9 +6360,9 @@ export class Kernel {
       if (under) r.spec.under = under.path;
       const man = JSON.parse(this.repo.working[path] ?? '{}') as { massings?: unknown[] };
       man.massings = [...(Array.isArray(man.massings) ? man.massings : []), r.spec];
-      this.repo.write(`${mod.dir}${r.spec.program}`, `<!-- Massing "${r.spec.name}" of the complexes of ${mod.setting}, written by the Architect at the Genesis (T594), the choice of the typologies the kernel's. -->\n${r.xml}`);
-      if (under) this.repo.write(`${mod.dir}${under.path}`, `<!-- The underground of the massing "${r.spec.name}" of the complexes of ${mod.setting}, written by the Architect at the Genesis (T614). -->\n${under.xml}`);
-      this.repo.write(path, JSON.stringify(man, null, 2) + '\n');
+      this.repo.write(`${mod.dir}${r.spec.program}`, `<!-- Massing "${r.spec.name}" of the complexes of ${mod.setting}, written by the Architect at the Genesis (T594), the choice of the typologies the kernel's. -->\n${r.xml}`, MASSING_TASK);
+      if (under) this.repo.write(`${mod.dir}${under.path}`, `<!-- The underground of the massing "${r.spec.name}" of the complexes of ${mod.setting}, written by the Architect at the Genesis (T614). -->\n${under.xml}`, UNDER_TASK);
+      this.repo.write(path, JSON.stringify(man, null, 2) + '\n', under ? [MASSING_TASK, UNDER_TASK] : MASSING_TASK);
       this.applyFiles({ ...this.repo.working });
     } catch (e) {
       this.council.say('kernel', 'errore', `la massa dei quartieri: ${(e as Error).message}`, undefined, MASSING_TASK);
@@ -6402,7 +6419,7 @@ export class Kernel {
         this.council.say('kernel', 'scarta', `rete ${n.id}: ${errors.slice(0, 3).join('; ')}`, 'cartographer', task);
         continue;
       }
-      for (const [path, text] of Object.entries(files)) this.repo.write(path, text);
+      for (const [path, text] of Object.entries(files)) this.repo.write(path, text, task);
       written.push(n.id);
     }
     if (written.length) this.applyFiles({ ...this.repo.working });
@@ -8114,7 +8131,7 @@ export class Kernel {
       atlas.regions.push({ id: `${d.environment}-${atlas.regions.length}`, name: String(d.name).slice(0, 40), description: String(d.description).slice(0, 200), environment: d.environment, center: centro, radius: raggio });
     }
     const final = atlas.regions.length >= 3 ? atlas : defaultAtlas(this.layoutsOfBand(0), new Set(), this.config.seed);
-    this.repo.write(ATLAS_FILE, writeAtlas(final));
+    this.repo.write(ATLAS_FILE, writeAtlas(final), 'genesis.atlas');
     this.applyFiles({ ...this.repo.working });
     this.council.say('cartographer', 'propone', `geografia: ${final.regions.map((r) => `${r.name} (${directionWord(direction(r.center[0], r.center[1]))})`).join(', ')}`, undefined, 'genesis.atlas');
   }
@@ -8155,7 +8172,7 @@ export class Kernel {
       this.council.say('kernel', 'scarta', `distribuzioni: ${feedback}`, 'cartographer', DISTRIBUTIONS_TASK);
     }
     if (!best || (!best.distributions.length && !best.commons)) {
-      if (this.repo.working[path] !== undefined) this.repo.write(path, null);
+      if (this.repo.working[path] !== undefined) this.repo.write(path, null, DISTRIBUTIONS_TASK);
       this.applyFiles({ ...this.repo.working });
       this.council.say('cartographer', 'errore', 'distribuzioni: nessuna regge, i luoghi si compongono coi pesi di ripiego', undefined, DISTRIBUTIONS_TASK);
       return;
@@ -8166,7 +8183,7 @@ export class Kernel {
       this.council.say('kernel', 'scarta', `distribuzioni: ${parsed.errors.join('; ')}`, 'cartographer', DISTRIBUTIONS_TASK);
       return;
     }
-    this.repo.write(path, JSON.stringify(manifest, null, 2) + '\n');
+    this.repo.write(path, JSON.stringify(manifest, null, 2) + '\n', DISTRIBUTIONS_TASK);
     const kept = new Set(best.distributions.map((d) => (d as { id: string }).id));
     const next: Atlas = {
       ...atlas,
@@ -8176,7 +8193,7 @@ export class Kernel {
         return id && kept.has(id) ? { ...rest, distribution: id } : rest;
       }),
     };
-    this.repo.write(ATLAS_FILE, writeAtlas(next));
+    this.repo.write(ATLAS_FILE, writeAtlas(next), DISTRIBUTIONS_TASK);
     this.applyFiles({ ...this.repo.working });
     const named = next.regions.filter((r) => r.distribution).length;
     this.council.say('cartographer', 'propone', `distribuzioni: ${best.distributions.map((d) => (d as { name: string }).name).join(', ')}${best.commons ? '; le terre comuni' : ''}; ${named} regioni pesate`, undefined, DISTRIBUTIONS_TASK);
@@ -8223,12 +8240,12 @@ export class Kernel {
       this.council.say('kernel', 'scarta', `nomi: ${feedback}`, 'cartographer', NAMES_TASK);
     }
     if (!kept.length) {
-      if (this.repo.working[NAMES_FILE] !== undefined) this.repo.write(NAMES_FILE, null);
+      if (this.repo.working[NAMES_FILE] !== undefined) this.repo.write(NAMES_FILE, null, NAMES_TASK);
       this.applyFiles({ ...this.repo.working });
       this.council.say('cartographer', 'errore', 'nomi: nessuno regge, i luoghi si chiamano come le loro regioni', undefined, NAMES_TASK);
       return;
     }
-    this.repo.write(NAMES_FILE, writeNames(kept));
+    this.repo.write(NAMES_FILE, writeNames(kept), NAMES_TASK);
     this.applyFiles({ ...this.repo.working });
     const count = (k: string) => kept.filter((n) => n.kind === k).length;
     this.council.say('cartographer', 'propone', `riserva dei nomi: ${count('place')} luoghi, ${count('complex')} complessi, ${count('shop')} insegne, ${count('water')} acque${count('river') ? `, ${count('river')} fiumi` : ''}${count('lake') ? `, ${count('lake')} laghi` : ''}${count('island') ? `, ${count('island')} isole` : ''}`, undefined, NAMES_TASK);
@@ -8320,7 +8337,7 @@ export class Kernel {
       return 0;
     }
     const { reserve: _, ...rest } = people;
-    this.repo.write('world/people.json', JSON.stringify({ ...rest, reserve: kept }, null, 2) + '\n');
+    this.repo.write('world/people.json', JSON.stringify({ ...rest, reserve: kept }, null, 2) + '\n', 'genesis.people');
     this.applyFiles({ ...this.repo.working });
     const count = kept.reduce((n, k) => n + k.members.length, 0);
     this.council.say('narrator', 'propone', `riserva degli individui: ${kept.length} nuclei, ${count} persone (${kept.slice(0, 4).map((k) => k.members.map((m) => m.name).join(' e ')).join('; ')}${kept.length > 4 ? '…' : ''})`, undefined, PEOPLE_TASK);
@@ -8379,7 +8396,7 @@ export class Kernel {
       this.council.say('kernel', 'scarta', `interni per ruolo: ${errors.join('; ')}`, 'scenographer', task);
       return [];
     }
-    this.repo.write(ROLE_INTERIORS_FILE, text);
+    this.repo.write(ROLE_INTERIORS_FILE, text, task);
     this.applyFiles({ ...this.repo.working });
     this.council.say('kernel', 'approva', `interni per ruolo: ${written.join(', ')}`, undefined, task);
     return written;
@@ -8761,7 +8778,7 @@ export class Kernel {
       while (atlas.regions.some((r) => r.id === id)) id += '-n';
       const region: Region = { id, name: name.text, description: line.text, environment: draft.environment, center, radius: draft.radius, ...(draft.distribution ? { distribution: draft.distribution } : {}) };
       atlas.regions.push(region);
-      this.repo.write(ATLAS_FILE, writeAtlas(atlas));
+      this.repo.write(ATLAS_FILE, writeAtlas(atlas), LIBRARY_REGION_TASK);
       this.applyFiles({ ...this.repo.working });
       // Its names in the same commit: a region of the library comes with them (the author's answer 4 A of T659).
       await this.enrichNames(region.id, chi, false);
@@ -8837,11 +8854,11 @@ export class Kernel {
         this.council.say('kernel', 'scarta', `${what}: ${feedback}`, 'cartographer', LIBRARY_REGION_TASK);
         continue;
       }
-      this.repo.write(path, text);
+      this.repo.write(path, text, LIBRARY_REGION_TASK);
       if (region) {
         const atlas = readAtlas(this.repo.working);
         atlas.regions = atlas.regions.map((x) => (x.id === region.id ? { ...x, distribution: spec?.id ?? r.existing! } : x));
-        this.repo.write(ATLAS_FILE, writeAtlas(atlas));
+        this.repo.write(ATLAS_FILE, writeAtlas(atlas), LIBRARY_REGION_TASK);
       }
       this.applyFiles({ ...this.repo.working });
       const c = this.commitContent(`cartografo: ${what}`, LIBRARY_REGION_TASK, 'cartographer', chi);
@@ -8899,7 +8916,7 @@ export class Kernel {
       this.noteShortfall({ request: what, who: chi, agent: 'cartographer', task: LIBRARY_NAMES_TASK, outcome: 'invalid', reason: feedback || 'nessun nome' });
       return false;
     }
-    this.repo.write(NAMES_FILE, writeNames([...readNames(this.repo.working), ...kept]));
+    this.repo.write(NAMES_FILE, writeNames([...readNames(this.repo.working), ...kept]), LIBRARY_NAMES_TASK);
     this.applyFiles({ ...this.repo.working });
     // The waters of the sheets made while the reserve was empty (T747) take the new names, in the same commit.
     if (waters) this.nameHydroSheets();
@@ -8981,7 +8998,7 @@ export class Kernel {
     }
     // The reserve as the file has it (with the cards of its families), and the new nuclei after it.
     const before = Array.isArray(raw.reserve) ? raw.reserve : [];
-    this.repo.write('world/people.json', JSON.stringify({ ...raw, reserve: [...before, ...kept] }, null, 2) + '\n');
+    this.repo.write('world/people.json', JSON.stringify({ ...raw, reserve: [...before, ...kept] }, null, 2) + '\n', LIBRARY_PEOPLE_TASK);
     this.applyFiles({ ...this.repo.working });
     const c = this.commitContent(`narratore: ${what}`, LIBRARY_PEOPLE_TASK, 'narrator', chi);
     this.council.say('narrator', 'approva', `${what}: ${kept.map((k) => k.members.map((m) => m.name).join(' e ')).join('; ')} (commit ${c.id})`, undefined, LIBRARY_PEOPLE_TASK);
@@ -9062,7 +9079,7 @@ export class Kernel {
     }
     if (!raw || typeof raw !== 'object' || !Array.isArray(raw.people)) return 0;
     raw.people = (raw.people as unknown[]).map((p) => (p && typeof p === 'object' && got.has(String((p as Record<string, unknown>).name)) && !Array.isArray((p as Record<string, unknown>).repertoire) ? { ...(p as object), repertoire: got.get(String((p as Record<string, unknown>).name)) } : p));
-    this.repo.write('world/people.json', JSON.stringify(raw, null, 2) + '\n');
+    this.repo.write('world/people.json', JSON.stringify(raw, null, 2) + '\n', LIBRARY_REPERTOIRE_TASK);
     this.applyFiles({ ...this.repo.working });
     const c = this.commitContent(`narratore: il repertorio di ${[...got.keys()].join(', ')}`, LIBRARY_REPERTOIRE_TASK, 'narrator', chi);
     this.council.say('narrator', 'approva', `repertorio di ${[...got.keys()].join(', ')} (commit ${c.id})`, undefined, LIBRARY_REPERTOIRE_TASK);
@@ -9213,9 +9230,9 @@ export class Kernel {
           return rep ? { ...rec, name: rep } : rec;
         });
       }
-      this.repo.write(packPath, JSON.stringify(man, null, 2) + '\n');
+      this.repo.write(packPath, JSON.stringify(man, null, 2) + '\n', LIBRARY_RENAME_ITEMS_TASK);
     }
-    this.writeWorldLexiconWords(addedWords);
+    this.writeWorldLexiconWords(addedWords, LIBRARY_RENAME_ITEMS_TASK);
     this.applyFiles({ ...this.repo.working });
     const out = [...renamed.entries()].map(([id, r]) => ({ id, before: r.before, after: r.after }));
     const c = this.commitContent(`lessico: rinominati ${out.length} oggetti (${out.slice(0, 4).map((x) => `${x.before} → ${x.after}`).join(', ')}${out.length > 4 ? '…' : ''})`, LIBRARY_RENAME_ITEMS_TASK, 'narrator', chi);
@@ -9292,7 +9309,7 @@ export class Kernel {
         });
         done.push(name === r.concept ? `«${r.concept}» ${a.role}${a.unique ? ', unica' : ''}` : `«${r.concept}» → «${name}» ${a.role}`);
       }
-      this.repo.write(MODELS_INDEX, JSON.stringify(index, null, 1) + '\n');
+      this.repo.write(MODELS_INDEX, JSON.stringify(index, null, 1) + '\n', LIBRARY_REVIEW_TASK);
       this.applyFiles({ ...this.repo.working });
       todo = this.structuresWithoutRole().filter((r) => concepts.some((c) => sameName(c, r.concept)));
       if (!errors.length) break;
@@ -9391,7 +9408,7 @@ export class Kernel {
       }
       if (!index[id]) return false;
       index[id] = { ...index[id], role, ...(draft.unique ? { unique: true } : {}) };
-      this.repo.write(MODELS_INDEX, JSON.stringify(index, null, 1) + '\n');
+      this.repo.write(MODELS_INDEX, JSON.stringify(index, null, 1) + '\n', LIBRARY_STRUCTURE_TASK);
       this.applyFiles({ ...this.repo.working });
       const c = this.commitContent(`cartografo: «${concept.text}», ${role}${draft.unique ? ', unica' : ''}`, LIBRARY_STRUCTURE_TASK, 'cartographer', chi);
       this.council.say('cartographer', 'approva', `${what}: «${concept.text}» (${size}${draft.unique ? ', unica' : ''}; commit ${c.id})`, undefined, LIBRARY_STRUCTURE_TASK);
@@ -9946,18 +9963,18 @@ export class Kernel {
         if (tp && Object.keys(added).length) {
           const tm = JSON.parse(this.repo.working[tp]);
           tm.tiles = { ...tm.tiles, ...added };
-          this.repo.write(tp, JSON.stringify(tm, null, 2) + '\n');
+          this.repo.write(tp, JSON.stringify(tm, null, 2) + '\n', 'cartographer.environment');
         }
         const lp = [...this.modules.values()].find((m) => m.manifest.layouts)?.manifestPath ?? 'modules/world.layouts/manifest.json';
         const lm = JSON.parse(this.repo.working[lp] ?? '{"id":"world.layouts","name":"Ambienti","kind":"data","layouts":{}}');
         lm.layouts = { ...(lm.layouts ?? {}), [id]: def };
-        this.repo.write(lp, JSON.stringify(lm, null, 2) + '\n');
+        this.repo.write(lp, JSON.stringify(lm, null, 2) + '\n', 'cartographer.environment');
       }
       const atlas = readAtlas(this.repo.working);
       const centro = this.regionOnLand(atlas, here, d.region.direction, d.region.distance, d.region.radius, this.explored()) ?? placeRegion(atlas, here, d.region.direction, d.region.distance, d.region.radius, this.explored());
       const region: Region = { id: `${layoutId}-${atlas.regions.length}`, name: d.region.name, description: d.region.description || d.description, environment: layoutId, center: centro, radius: d.region.radius };
       atlas.regions.push(region);
-      this.repo.write(ATLAS_FILE, writeAtlas(atlas));
+      this.repo.write(ATLAS_FILE, writeAtlas(atlas), 'cartographer.environment');
       this.applyFiles({ ...this.repo.working });
       const dist = Math.max(Math.abs(centro[0] - here[0]), Math.abs(centro[1] - here[1]));
       const where = `${directionWord(direction(centro[0] - here[0], centro[1] - here[1]))}, a ${dist} luoghi da qui`;
@@ -12371,7 +12388,7 @@ export class Kernel {
     const invalid = this.validator.validateFile(path, text);
     if (invalid.length) return { ok: false, reason: invalid.join(' · ') };
     const prev = this.repo.working[path] ?? null;
-    this.repo.write(path, text);
+    this.repo.write(path, text, 'terrain.cover');
     this.applyFiles({ ...this.repo.working });
     if (this.faults.list().some((f) => f.key === `manifest:${path}`)) {
       this.repo.write(path, prev);
@@ -20090,7 +20107,7 @@ export class Kernel {
     while (this.content.recipes.some((r) => r.id === id)) id += '-2';
     const recipe: Recipe = { id, name: result.name, inputs, ...(tools.length ? { tools } : {}), output: { item: result.id, count: j.count } };
     this.recordRule({ key: key, text: `fabbricare «${result.name}»`, possible: true, story: j.story, effects: [`ricetta: ${inputs.map((i) => `${this.itemInfo(i.item).name} ×${i.count}`).join(' + ')}`] }, false, { task: 'craft.free', author: 'narrator' });
-    this.writePack('modules/items.scoperte/manifest.json', { id: 'items.scoperte', name: 'Ricette scoperte', description: 'Ricette che il viandante ha inventato e che il Concilio ha giudicato possibili: ora sono regole del mondo.' }, { items: [], recipes: [recipe], loot: {} });
+    this.writePack('modules/items.scoperte/manifest.json', { id: 'items.scoperte', name: 'Ricette scoperte', description: 'Ricette che il viandante ha inventato e che il Concilio ha giudicato possibili: ora sono regole del mondo.' }, { items: [], recipes: [recipe], loot: {} }, 'craft.free');
     this.applyFiles({ ...this.repo.working });
     const c = this.commitContent(`ricetta scoperta: ${result.name}`, 'craft.free', 'narrator');
     this.council.say('narrator', 'approva', `nuova ricetta «${result.name}»: ${inputs.map((i) => `${this.itemInfo(i.item).name} ×${i.count}`).join(' + ')}${tools.length ? ` con ${tools.map((t) => this.itemInfo(t).name).join(', ')}` : ''} (commit ${c.id})`, undefined, 'craft.free');
@@ -20166,7 +20183,7 @@ export class Kernel {
     if (itemA !== itemB) {
       const recipe: Recipe = { id: `ricetta.${slug(this.itemInfo(result).name)}`, name: this.itemInfo(result).name, inputs: [{ item: itemA, count: 1 }, { item: itemB, count: 1 }], output: { item: result, count: 1 } };
       this.recordRule({ key, text: `combinare «${ia.name}» e «${ib.name}»`, possible: true, story: verdict.reason, effects: [`ricetta: ${ia.name} ×1 + ${ib.name} ×1`] }, false, { task: 'craft.judge', author: 'narrator' });
-      this.writePack('modules/items.scoperte/manifest.json', { id: 'items.scoperte', name: 'Ricette scoperte', description: 'Ricette che il viandante ha inventato e che il Concilio ha giudicato possibili: ora sono regole del mondo.' }, { items: [], recipes: [recipe], loot: {} });
+      this.writePack('modules/items.scoperte/manifest.json', { id: 'items.scoperte', name: 'Ricette scoperte', description: 'Ricette che il viandante ha inventato e che il Concilio ha giudicato possibili: ora sono regole del mondo.' }, { items: [], recipes: [recipe], loot: {} }, 'craft.judge');
       this.applyFiles({ ...this.repo.working });
       this.commitContent(`combinazione scoperta: ${this.itemInfo(result).name}`, 'craft.judge', 'narrator');
     }
@@ -20557,7 +20574,7 @@ export class Kernel {
         if (this.councilAbsent('text.read')) return say(plain || NOTHING_WRITTEN);
         try {
           const text = (await narrate(this.council, { name: speaker, description: m?.description ?? '', lore: m?.lore }, this.worldFacts(), this.focusOn([speaker, modId && `kind:${nodeSlug(modId)}`], this.ecs.get(id, 'pos')))).trim();
-          if (text) this.keepLook(readKey, text, speaker);
+          if (text) this.keepLook(readKey, text, speaker, 'text.read');
           say(text || plain || NOTHING_WRITTEN);
         } catch (e) {
           say(e instanceof CouncilAbsent ? plain || NOTHING_WRITTEN : `(le parole si confondono: ${(e as Error).message})`);
@@ -20583,7 +20600,7 @@ export class Kernel {
           else
             try {
               text = (await examine(this.council, { name: what.name, description: what.description, lore: (what as { lore?: string }).lore, ...(use.length ? { use: use.join(' ') } : {}) }, this.worldFacts(), this.focusOn([what.name, modId && `kind:${nodeSlug(modId)}`], this.ecs.get(id, 'pos')))).trim();
-              if (text) this.keepLook(lookKey, text, what.name);
+              if (text) this.keepLook(lookKey, text, what.name, 'text.examine');
             } catch (e) {
               text = e instanceof CouncilAbsent ? plain : `${what.description} (${(e as Error).message})`;
             }
@@ -20900,13 +20917,13 @@ export class Kernel {
   }
 
   /** A text of the Narrator for a look, kept in the universe (T665): the last `MAX_LOOKS`, a commit of its own. A mirror keeps nothing. */
-  private keepLook(key: string, text: string, name: string): void {
+  private keepLook(key: string, text: string, name: string, by: Writer): void {
     if (this.mirror) return;
     const all = this.looks();
     delete all[key];
     all[key] = text.slice(0, LOOK_CHARS);
     const kept = Object.fromEntries(Object.entries(all).slice(-MAX_LOOKS));
-    this.repo.write(LOOKS_FILE, JSON.stringify({ looks: kept }, null, 2) + '\n');
+    this.repo.write(LOOKS_FILE, JSON.stringify({ looks: kept }, null, 2) + '\n', by);
     this.files = { ...this.files, [LOOKS_FILE]: this.repo.working[LOOKS_FILE]! };
     this.applyFiles({ ...this.repo.working });
     this.repo.commit(`sguardo: ${name}`, 'agent');
@@ -20927,7 +20944,7 @@ export class Kernel {
     if (card) r.card = this.priceCards([this.sign(`rule:${nodeSlug(r.key)}`, card.task, card.author)], card.task)[0];
     const all = this.rules().filter((x) => x.key !== r.key);
     all.push(r);
-    this.repo.write('world/rules.json', JSON.stringify({ rules: all.slice(-300) }, null, 2) + '\n');
+    this.repo.write('world/rules.json', JSON.stringify({ rules: all.slice(-300) }, null, 2) + '\n', card?.task);
     this.files = { ...this.files, 'world/rules.json': this.repo.working['world/rules.json']! };
     if (commit) {
       this.applyFiles({ ...this.repo.working });
@@ -21714,8 +21731,10 @@ export class Kernel {
       ...cleanInfo,
       ...(measuredFloor ? { floor: measuredFloor } : {}),
     };
-    this.repo.write(path, xml);
-    this.repo.write(MODELS_INDEX, JSON.stringify(index, null, 1) + '\n');
+    // Without a card it is the form an action of the wanderer leaves (`model.action`): the one caller that has none.
+    const by = card?.task ?? 'model.action';
+    this.repo.write(path, xml, by);
+    this.repo.write(MODELS_INDEX, JSON.stringify(index, null, 1) + '\n', by);
     this.applyFiles({ ...this.repo.working });
     const c = card ? this.commitContent(message, card.task, card.author, card.chi) : this.repo.commit(message, 'agent');
     this.council.say('kernel', 'approva', `modello «${info.name ?? id}» (${id}) → validato, commit ${c.id}`, undefined, card?.task ?? 'model.sculpt');
@@ -21772,7 +21791,7 @@ export class Kernel {
     } catch {
       index = {};
     }
-    this.repo.write(sourcePath, made.rewritten);
+    this.repo.write(sourcePath, made.rewritten, PART_TASK);
     if (twin) {
       // Only the model changes: it includes the part that was there. No card is made (what the call cost waits for the next of its kind).
       this.applyFiles({ ...this.repo.working });
@@ -21784,8 +21803,8 @@ export class Kernel {
     // Who paid for the model pays for its part: the same payer, on the card of the part (ADR-0195: and what its calls cost).
     const payer = index[source]?.card?.payer;
     index[made.id] = { class: cls.id, specialty: opts.specialty, part: true, name: `Parte: ${made.name}`, author: opts.author, ...(typeof info.score === 'number' ? { score: info.score } : {}), from: source };
-    this.repo.write(partPath, made.part);
-    this.repo.write(MODELS_INDEX, JSON.stringify(index, null, 1) + '\n');
+    this.repo.write(partPath, made.part, PART_TASK);
+    this.repo.write(MODELS_INDEX, JSON.stringify(index, null, 1) + '\n', PART_TASK);
     this.applyFiles({ ...this.repo.working });
     const c = this.commitContent(`scultore: la parte «${made.name}» da «${name}»`, PART_TASK, 'sculptor', payer);
     this.council.say('kernel', 'approva', `parte del mondo «${made.name}» (${made.id}) da «${name}», righe ${made.from}-${made.to}: la stessa griglia su ${seeds} semi → commit ${c.id}`, undefined, PART_TASK);
@@ -21875,7 +21894,7 @@ export class Kernel {
     if (complex) index[id] = { class: complex.class, ...(complex.size ? { size: complex.size } : {}), name: complex.name ?? id, author: 'kernel' };
     else if (!index[id] || index[id].class !== 'structure' || this.repo.working[`models/${id}.xml`] === undefined) return false;
     index[id] = { ...index[id], interior: spec };
-    this.repo.write(MODELS_INDEX, JSON.stringify(index, null, 1) + '\n');
+    this.repo.write(MODELS_INDEX, JSON.stringify(index, null, 1) + '\n', INTERIOR_TASK);
     this.applyFiles({ ...this.repo.working });
     const c = this.commitContent(message, INTERIOR_TASK, 'scenographer');
     this.council.say('kernel', 'approva', `interno di «${index[id].name ?? id}» (${id}) → ${spec.rules.length} regole, commit ${c.id}`, undefined, INTERIOR_TASK);
@@ -23792,10 +23811,10 @@ export class Kernel {
       }
       if (kept.length) manifest.cases = kept;
       const dir = `modules/${id}/`;
-      this.repo.write(`${dir}manifest.json`, JSON.stringify(manifest, null, 2) + '\n');
-      this.repo.write(`${dir}logic.lua`, logic);
+      this.repo.write(`${dir}manifest.json`, JSON.stringify(manifest, null, 2) + '\n', 'mechanic.design');
+      this.repo.write(`${dir}logic.lua`, logic, 'mechanic.design');
       // Starting components for the wanderer (e.g. a reputation at 0).
-      for (const [name, data] of Object.entries(d.components ?? {})) if (data && typeof data === 'object' && !this.ecs.has(this.wandererEntity, name) && !['player', 'hand', 'inventory', 'needs', 'pos', 'slots'].includes(name)) this.ecs.set(this.wandererEntity, name, clone(data));
+      for (const [name, data] of Object.entries(d.components ?? {})) if (data && typeof data === 'object' && !this.ecs.has(this.wandererEntity, name) && !GUARDED_COMPONENTS.has(name) && !WANDERER_COMPONENTS.has(name)) this.ecs.set(this.wandererEntity, name, clone(data));
       this.applyFiles({ ...this.repo.working });
       const c = this.commitContent(`meccanica: ${d.name}`, 'mechanic.design', 'engineer', chi);
       this.council.say('engineer', 'approva', `nuova meccanica «${d.name}»: ${d.description} (pannello «${panel!.title}», commit ${c.id})`, undefined, 'mechanic.design');
@@ -24240,7 +24259,7 @@ export class Kernel {
       return spell;
     }
     man.spells = { ...(man.spells ?? {}), [seq.join(' ')]: spell };
-    this.repo.write(path, JSON.stringify(man, null, 2) + '\n');
+    this.repo.write(path, JSON.stringify(man, null, 2) + '\n', 'spell.name');
     this.applyFiles({ ...this.repo.working });
     const c = this.commitContent(`incantesimo: ${seq.join(' ')} → ${spell.name}`, 'spell.name', 'narrator');
     this.council.say('narrator', 'propone', `${seq.join(' ')} → «${spell.name}»: ${spell.description} [${spell.effects.map((e) => e.type).join(', ')}] (commit ${c.id})`, undefined, 'spell.name');
@@ -24290,9 +24309,9 @@ export class Kernel {
         // Found as the others are: in the loot of magic, as rare as each of them.
         const magia = man.loot?.magia;
         if (magia && !magia.entries.some((e) => e.item === `rune:${r.token}`)) magia.entries.push({ item: `rune:${r.token}`, weight: 1 });
-        this.repo.write(path, JSON.stringify(man, null, 2) + '\n');
+        this.repo.write(path, JSON.stringify(man, null, 2) + '\n', 'rune.invent');
         const canon = this.repo.working['world/canon.md'];
-        if (canon !== undefined) this.repo.write('world/canon.md', canonWithRune(canon, r));
+        if (canon !== undefined) this.repo.write('world/canon.md', canonWithRune(canon, r), 'rune.invent');
         this.applyFiles({ ...this.repo.working });
         const c = this.commitContent(`runa nuova: ${r.token} (${r.rune.name})`, 'rune.invent', 'narrator', chi);
         this.council.say('narrator', 'propone', `runa nuova ${r.rune.glyph} ${r.rune.name} («${r.token}», ${italianName('elementi', r.rune.element)}): ${r.rune.description} (commit ${c.id})`, undefined, 'rune.invent');
@@ -24452,7 +24471,7 @@ export class Kernel {
     const learned: ActionDef = { id, label: def.label, effects: def.effects };
     if (def.requires) learned.requires = def.requires;
     actions.push(learned);
-    this.repo.write(path, JSON.stringify(man, null, 2) + '\n');
+    this.repo.write(path, JSON.stringify(man, null, 2) + '\n', 'action.judge');
     this.applyFiles({ ...this.repo.working });
     const c = this.repo.commit(`azione imparata: ${owner} → ${def.label}`, 'agent');
     this.council.say('kernel', 'approva', `${owner} impara «${def.label}» (commit ${c.id})`);
@@ -24547,7 +24566,7 @@ export class Kernel {
     const errors = this.validator.validateFile(path, text);
     if (errors.length) return { ok: false, reason: errors.join(' · ') };
     const nature = this.worldNature;
-    this.repo.write(path, text);
+    this.repo.write(path, text, RESHAPE_TASK);
     if (r.gravity !== undefined) {
       let raw: Record<string, unknown>;
       try {
@@ -24765,7 +24784,7 @@ export class Kernel {
       },
       files: () => k.files,
       working: () => k.repo.working,
-      write: (path, text) => k.repo.write(path, text),
+      write: (path, text, by) => void k.repo.write(path, text, by),
       keepFile: (path) => {
         k.files = { ...k.files, [path]: k.repo.working[path]! };
       },
@@ -25250,8 +25269,8 @@ export class Kernel {
       if (!gone.size) this.noteShortfall({ request, who: chi, agent: 'narrator', task: 'content.define', outcome: 'invalid', reason: structural.join('; ') || 'nessuna definizione valida' });
       return [];
     }
-    this.writePack('modules/items.citati/manifest.json', { id: 'items.citati', name: 'Oggetti di cui si è parlato', description: 'Oggetti entrati nel mondo perché qualcuno ne ha parlato.' }, { items: defs, recipes: pack.recipes, loot: {} });
-    this.writeWorldLexiconWords(newLexicon);
+    this.writePack('modules/items.citati/manifest.json', { id: 'items.citati', name: 'Oggetti di cui si è parlato', description: 'Oggetti entrati nel mondo perché qualcuno ne ha parlato.' }, { items: defs, recipes: pack.recipes, loot: {} }, 'content.define');
+    this.writeWorldLexiconWords(newLexicon, 'content.define');
     this.applyFiles({ ...this.repo.working });
     this.commitContent(`contenuti: ${defs.map((d) => d.name).join(', ')}`, 'items.citati', 'narrator');
     return defs;
@@ -25273,7 +25292,7 @@ export class Kernel {
     this.log('kernel', `oggetti senza uso marcati da tenere: ${marked.length}`);
   }
 
-  private writePack(path: string, head: { id: string; name: string; description: string }, pack: { items: ItemDef[]; recipes: any[]; loot: Record<string, any> }): void {
+  private writePack(path: string, head: { id: string; name: string; description: string }, pack: { items: ItemDef[]; recipes: any[]; loot: Record<string, any> }, by?: Writer): void {
     const existing = this.repo.working[path] ? JSON.parse(this.repo.working[path]) : { ...head, kind: 'data', version: '0.1.0', items: [], recipes: [], loot: {} };
     existing.items = [...(existing.items ?? []), ...pack.items];
     // A recipe's id is the world's (T489: the things a definition makes come in at every call): a second one with the same id takes a number.
@@ -25286,15 +25305,15 @@ export class Kernel {
     });
     existing.recipes = [...(existing.recipes ?? []), ...fresh];
     existing.loot = { ...(existing.loot ?? {}), ...pack.loot };
-    this.repo.write(path, JSON.stringify(existing, null, 2) + '\n');
+    this.repo.write(path, JSON.stringify(existing, null, 2) + '\n', by);
   }
 
   /** Merges newly coined world words into `world/lexicon.json` when non-empty (ADR-0360). */
-  private writeWorldLexiconWords(added: readonly WorldWord[]): void {
+  private writeWorldLexiconWords(added: readonly WorldWord[], by?: Writer): void {
     if (!added.length) return;
     const current = readWorldLexicon(this.repo.working);
     const merged = mergeWorldLexicon(current, added);
-    if (merged.length > current.length) this.repo.write(WORLD_LEXICON_FILE, writeWorldLexicon(merged));
+    if (merged.length > current.length) this.repo.write(WORLD_LEXICON_FILE, writeWorldLexicon(merged), by);
   }
 
   /** The world grows as it is explored: a new pack of items, recipes and loot (text only, cheap). */
@@ -25332,8 +25351,8 @@ export class Kernel {
       }
       let n = 1;
       while (this.repo.working[`modules/items.pacco-${n}/manifest.json`]) n++;
-      this.writePack(`modules/items.pacco-${n}/manifest.json`, { id: `items.pacco-${n}`, name: `Pacchetto ${n}`, description: `Oggetti scritti dal Concilio (${reason}).` }, pack);
-      this.writeWorldLexiconWords(raw.lexicon);
+      this.writePack(`modules/items.pacco-${n}/manifest.json`, { id: `items.pacco-${n}`, name: `Pacchetto ${n}`, description: `Oggetti scritti dal Concilio (${reason}).` }, pack, PACK_WRITERS);
+      this.writeWorldLexiconWords(raw.lexicon, 'content.items');
       this.applyFiles({ ...this.repo.working });
       const c = this.commitContent(`contenuti: pacchetto ${n} (${pack.items.length} oggetti, ${pack.recipes.length} ricette)`, 'content.items', 'narrator');
       this.council.say('kernel', 'approva', `pacchetto ${n}: ${pack.items.length} oggetti, ${pack.recipes.length} ricette, ${Object.keys(pack.loot).length} tabelle → commit ${c.id}`);
@@ -25468,8 +25487,8 @@ export class Kernel {
         if (defs.length) r.manifest.inventory = defs.map((d) => d.id);
       }
       const dir = `modules/${r.id}/`;
-      this.repo.write(`${dir}manifest.json`, JSON.stringify(r.manifest, null, 2) + '\n');
-      this.repo.write(`${dir}logic.lua`, r.logic.endsWith('\n') ? r.logic : r.logic + '\n');
+      this.repo.write(`${dir}manifest.json`, JSON.stringify(r.manifest, null, 2) + '\n', FORGE_WRITERS);
+      this.repo.write(`${dir}logic.lua`, r.logic.endsWith('\n') ? r.logic : r.logic + '\n', 'forge.code');
       this.recordInBible(r.manifest);
       this.applyFiles({ ...this.repo.working });
       const c = this.commitContent(`${origin}: ${r.summary}`, 'forge.concept', autore, chi);
@@ -25518,7 +25537,7 @@ export class Kernel {
           this.council.say('kernel', 'scarta', feedback, 'engineer');
           continue;
         }
-        this.repo.write(entry.logicPath, logic.endsWith('\n') ? logic : logic + '\n');
+        this.repo.write(entry.logicPath, logic.endsWith('\n') ? logic : logic + '\n', 'forge.fix');
         this.applyFiles({ ...this.repo.working });
         this.faults.clearPrefix(`module:${m[1]}:`);
         const c = this.repo.commit(`riparazione: ${m[1]}`, 'agent');
@@ -25541,7 +25560,7 @@ export class Kernel {
     const line = `${m.name} — ${m.description ?? ''}`.slice(0, 200);
     if (m.persona) bible.characters = [...(bible.characters ?? []), line].slice(-30);
     else bible.facts = [...(bible.facts ?? []), line].slice(-40);
-    this.repo.write('world/bible.json', JSON.stringify(bible, null, 2) + '\n');
+    this.repo.write('world/bible.json', JSON.stringify(bible, null, 2) + '\n', 'forge.concept');
   }
 
   /**
@@ -25721,7 +25740,7 @@ export class Kernel {
         }
         this.writeCommanded('universe.json', JSON.stringify({ ...rawCfg, nature: nextNature, hydro: nextHydro }, null, 2) + '\n');
       }
-      for (const [p, src] of Object.entries(plan.files)) this.repo.write(p, src);
+      for (const [p, src] of Object.entries(plan.files)) this.repo.write(p, src, GENESIS_PLAN_WRITERS[p]);
       this.stampContent('genesis.layouts', 'cartographer', COMUNE);
       // Example content shipped on disk makes room for the generated world; a thing the wind rolls that the Cartographer gave a terrain
       // (`windborne`, the seed's tumbleweed, T553) stays, or it would never come into the new world. In a void world the seed's capsule
@@ -25813,7 +25832,7 @@ export class Kernel {
       const path = 'modules/core.player/manifest.json';
       const man = JSON.parse(this.repo.working[path]);
       man.appearance = { glyph: '@', color: '#ffffff', look: plan.wandererPrompt };
-      this.repo.write(path, JSON.stringify(man, null, 2) + '\n');
+      this.repo.write(path, JSON.stringify(man, null, 2) + '\n', 'genesis.style');
       this.applyFiles({ ...this.repo.working });
       this.clearChunks();
       const title = readBible(this.repo.working)?.title ?? 'nuovo universo';
@@ -26116,6 +26135,21 @@ export class Kernel {
     for (const p of refused) this.repo.write(p, head[p] ?? null);
     this.council?.say('kernel', 'scarta', `il Concilio non scrive qui: ${refused.slice(0, 4).join(', ')}${refused.length > 4 ? '…' : ''}`);
     this.applyFiles({ ...working });
+  }
+
+  /**
+   * Whether what tasks of the Council wrote may go to a path (T771, ADR-0416; rule 8f made narrower): inside the lanes of every task named
+   * (`writes` of the census; a file assembled from more answers names them all). What is refused is not written: the Council reads it in its
+   * feed, the report of the shortfalls keeps it, and whoever wrote goes on with the world as it was.
+   */
+  private councilWrites(by: Writer, path: string): boolean {
+    const out = (typeof by === 'string' ? [by] : by).filter((task) => !taskMayWrite(task, path));
+    if (!out.length) return true;
+    const task = out[0];
+    const agent = CENSUS.find((c) => c.compito === task)?.agente ?? 'kernel';
+    this.council?.say('kernel', 'scarta', `«${out.join('», «')}» non scrive qui: ${path}`, undefined, task);
+    this.noteShortfall({ request: path, agent, task, outcome: 'invalid', reason: 'fuori dai percorsi del compito (i suoi writes nel censimento)' });
+    return false;
   }
 
   /** A commit of generated content: what it brings becomes cards of whoever pays for the task. */

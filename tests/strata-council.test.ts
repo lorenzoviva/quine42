@@ -16,6 +16,7 @@ import { interiorPlan } from '../src/kernel/interior';
 import { requestOf, wearersOf } from '../src/kernel/regenerate';
 import { dominantCellarStratum, sampleLotStrata, SEED_STRATA, STRATA_DEPTH, stratumKey, summarizePlaceStrata } from '../src/kernel/strata';
 import { apiErrors, LUA_API } from '../src/kernel/validator';
+import { engineerReference } from '../src/kernel/contract';
 import { compileMjx } from '../src/mj/model';
 import { runMjx } from '../src/mj/run';
 import { fakeLink } from '../src/session/protocol';
@@ -49,11 +50,10 @@ describe('T479 · Gli strati nel Concilio (ADR-0253)', () => {
 
   describe('1 · API Lua world.stratum_at(x, y, depth)', () => {
     it('è nell’elenco del validatore e nel prompt dell’Ingegnere', () => {
-      const files = loadBundledUniverse();
       expect(LUA_API.world).toContain('stratum_at');
       expect(apiErrors('local s = world.stratum_at(1, 2, 1)')).toEqual([]);
       expect(apiErrors('local s = world.stratum(1, 2)')).toHaveLength(1);
-      expect(files['prompts/agents/engineer.md']).toMatch(/world\.stratum_at\(x, y, depth\)/);
+      expect(engineerReference()).toMatch(/world\.stratum_at\(x, y, depth\)/);
     });
 
     it('legge lo strato per profondità, gestisce bordi/input invalidi, non genera luoghi ed è una copia in sola lettura', async () => {

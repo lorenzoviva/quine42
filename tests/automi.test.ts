@@ -39,6 +39,7 @@ import { MockAiModels } from '../src/kernel/ai/mock';
 import { DEFAULT_NATURE, repairNature } from '../src/kernel/nature';
 import { memoryStore } from '../src/kernel/repo';
 import { apiErrors, LUA_API } from '../src/kernel/validator';
+import { engineerReference } from '../src/kernel/contract';
 import { fakeLink } from '../src/session/protocol';
 import { SessionServer } from '../src/session/server';
 import { SessionClient } from '../src/session/client';
@@ -345,8 +346,9 @@ describe('Kernel integration, Lua API, pace: hold and Physicist (T482)', () => {
     expect(CENSUS.find((c) => c.compito === AUTOMATON_TASK)).toMatchObject({ agente: 'physicist', modo: 'diretta', coefficiente: 'studio' });
     expect(LUA_API.world).toEqual(expect.arrayContaining(['field', 'field_add']));
     expect(apiErrors('local v = world.field("water", 1, 2); world.field_add("smoke", 1, 2, 3)')).toEqual([]);
-    expect(readFileSync('universe/prompts/agents/engineer.md', 'utf8')).toMatch(/world\.field\(id, x, y\)/);
-    expect(readFileSync('universe/prompts/agents/engineer.md', 'utf8')).toMatch(/world\.field_add/);
+    // The Engineer reads the API in the reference the kernel makes from the registry of the Contract (T771).
+    expect(engineerReference()).toMatch(/world\.field\(id, x, y\)/);
+    expect(engineerReference()).toMatch(/world\.field_add/);
     expect(readFileSync('universe/prompts/agents/physicist.md', 'utf8')).toMatch(/Cellular automata/);
 
     const k = await bootWith();

@@ -1,6 +1,6 @@
 {
   "name": "quine42",
-  "version": "0.14.33",
+  "version": "0.14.34",
   "private": true,
   "description": "QUINE42 — un mondo in 3D fatto del proprio codice sorgente.",
   "type": "module",
@@ -17,6 +17,7 @@
     "sicurezza:prove": "node tools/sicurezza/prove.mjs",
     "abbonamento": "vite-node --script tools/abbonamenti/servi.ts",
     "mancanze": "vite-node --script tools/mancanze/rapporto.ts",
+    "contratto": "vite-node --script tools/contratto/genera.ts",
     "universi:cloud": "vite-node --script lab/scripts/installa-universi-cloud.ts",
     "genera": "vite-node --script tools/generazione/genera.ts",
     "inviti": "vite-node --script tools/inviti/cli.ts",

@@ -121,7 +121,7 @@ export class Stories {
     }
     if (!plot || plot.beats.length < 2) return undefined;
     const plots = [...readPlots(this.host.files()), plot];
-    this.host.write(PLOTS_FILE, writePlots(plots));
+    this.host.write(PLOTS_FILE, writePlots(plots), 'plot.weave');
     this.host.applyWorking();
     this.host.commitContent(`trama: ${plot.title}`, 'plot.weave', 'narrator');
     this.host.useCards([...plot.involved.map((n) => `individual:${nodeSlug(n)}`), ...this.host.resolve(plot.beats.map((t) => t.where))], 'plots');
