@@ -1,0 +1,13 @@
+<!-- Vein of ore (T736, the mines of the delves): a lump of dark rock against the wall of a gallery (small y), streaked with the ore one digs
+     out of it; the seed picks where the streaks run and where they shine. -->
+<sequence values="BRDOG" size="20 20 16" symmetry="(xy)" name="Vena di minerale">
+  <color symbol="R" value="6e6357" name="roccia"/>
+  <color symbol="D" value="4d453c" name="roccia in ombra"/>
+  <color symbol="O" value="b58f3e" name="minerale"/>
+  <color symbol="G" value="e6cf78" name="minerale lucente"/>
+  <ellipsoid at="10 6 0" size="18 12 15" color="R"/>
+  <prl steps="1" in="R" out="O" p="0.04"/>
+  <one steps="60" in="OR" out="OO"/>
+  <prl steps="1" in="O" out="G" p="0.2"/>
+  <prl steps="1" in="R" out="D" p="0.1"/>
+</sequence>

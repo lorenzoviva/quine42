@@ -1,0 +1,31 @@
+{
+  "id": "object.ore-vein",
+  "name": "Vena di minerale",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "esempio",
+  "description": "Una vena di minerale che affiora dalla roccia della galleria.",
+  "context": "le sale delle vene delle miniere",
+  "logic": "logic.lua",
+  "appearance": {
+    "model": "vena",
+    "glyph": "≈",
+    "color": "#b58f3e",
+    "look": "un masso di roccia scura striato di metallo giallo"
+  },
+  "physics": {
+    "solid": true,
+    "radius": 0.45
+  },
+  "components": {
+    "vein": { "left": 3, "at": 0 }
+  },
+  "actions": [
+    {
+      "id": "dig",
+      "label": "Scava la vena"
+    }
+  ],
+  "spot": ["delve.vein"],
+  "tags": ["miniera", "roccia"]
+}

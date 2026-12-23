@@ -485,6 +485,12 @@ export interface Manifest {
    * its service.
    */
   precincts?: import('./precinct').PrecinctSpec[];
+  /**
+   * The delves of the library (T736, ADR-0406; `src/kernel/delve.ts`), in a data module beside the kinds of unit of their halls (`units`, with
+   * their spots) and the programs of their floors (`plans`): the mines and the dungeons of a setting, each its blocks in places, its floors,
+   * its mouth.
+   */
+  delves?: import('./delve').DelveSpec[];
   /** An interface panel drawn by the kernel (slots, bars, texts, buttons); the module's Lua reacts. */
   ui?: UiPanel;
   /** Magic (data modules): runes by token, incantations by sequence of tokens. */

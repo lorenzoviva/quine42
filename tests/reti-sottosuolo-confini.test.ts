@@ -346,7 +346,7 @@ describe('le gallerie di un luogo (T735, netunder.ts)', () => {
     }
     expect(underView(undefined)).toBeUndefined();
     expect(underView(emptyUnder(S))).toBeUndefined();
-    for (const junk of [null, 'x', [1], {}, { a: { '-1': [3, 0], '1.5': [2, 0], '400': [1, 0], x: [1, 0] } }, { a: { '3': [99999, 0] } }, { a: { '3': [1, 9] } }, { a: { '3': '7' } }, { m: [3] }]) expect(readUnder(junk, S)).toBeUndefined();
+    for (const junk of [null, 'x', [1], {}, { a: { '-1': [3, 0], '1.5': [2, 0], '400': [1, 0], x: [1, 0] } }, { a: { '3': [99999, 0] } }, { a: { '3': [1, 99] } }, { a: { '3': '7' } }, { m: [3] }]) expect(readUnder(junk, S)).toBeUndefined();
     expect(readUnder({ a: { '3': [1, 0] } }, 0)).toBeUndefined();
     // Two bores too near each other are one: the lower one. A manhole only over an upper bore.
     const near = readUnder({ a: { '3': [1, 0], '4': [1, 0] }, b: { '3': [-2, 1] }, m: [3, 4, 5, 4] }, S)!;

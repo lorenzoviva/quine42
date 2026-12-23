@@ -1,0 +1,25 @@
+{
+  "id": "object.mine-cart",
+  "name": "Carrello da miniera",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "esempio",
+  "description": "Un carrello di legno cerchiato di ferro, mezzo pieno di minerale.",
+  "context": "i depositi delle miniere",
+  "appearance": {
+    "model": "carrello",
+    "glyph": "⊔",
+    "color": "#6e4a2c",
+    "look": "un carrello di legno su quattro ruote di ferro, carico di pietre"
+  },
+  "physics": {
+    "solid": true,
+    "radius": 0.45
+  },
+  "container": {
+    "size": 8,
+    "loot": "carrello"
+  },
+  "spot": ["delve.cart"],
+  "tags": ["miniera", "legno"]
+}

@@ -380,6 +380,14 @@ export function chunkInput(k: Kernel, ch: Chunk): ChunkInput {
           if (at.under.lower !== undefined) ((u.lower[i] = at.under.lower), (u.lowerKind[i] = UNDER_KINDS.indexOf(at.under.lowerKind ?? 'gallery') + 1));
           if (at.under.pit !== undefined) u.pit[i] = at.under.pit;
           if (at.under.manhole) u.manhole[i] = 1;
+          // The floors of a delve (T736): a layer for each floor the tile has, the highest first; the top of a shaft's rungs.
+          (at.under.deeper ?? []).forEach(([level, kind], k) => {
+            const layers = (u.deeper ??= []);
+            while (layers.length <= k) layers.push({ level: new Int16Array(w * w).fill(NO_LEVEL), kind: new Uint8Array(w * w) });
+            layers[k].level[i] = level;
+            layers[k].kind[i] = UNDER_KINDS.indexOf(kind) + 1;
+          });
+          if (at.under.shaft !== undefined) (u.shaft ??= new Int16Array(w * w).fill(NO_LEVEL))[i] = at.under.shaft;
         }
         // The spans and the masts of a net over the ground (T740).
         if (at.span !== undefined) (works.span ??= new Int16Array(w * w).fill(NO_LEVEL))[i] = at.span;

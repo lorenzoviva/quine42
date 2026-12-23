@@ -9146,7 +9146,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: T730, T732
 - Esito: fogne e metropolitana scavate lungo i confini con stazioni, tombini e allaccio dei complessi (ADR-0404, kernel 0.14.26, `COMPLEX_VERSION` 18); corretti la lettura doppia del suolo della metropolitana e l'altezza degli altri viandanti in molti; suite e typecheck verdi; manca il vestito del set, persone e treni nelle gallerie, il passaggio sotto trincee e tunnel di superficie (lì la galleria cede); non provato un mondo col rilievo vero né la risalita dalla bocca nel browser; build non rifatta. Sicurezza: nessuna superficie nuova in ingresso; dal server ai client due campi in più, `ChunkView.under` e `OtherView.z`, letti senza fidarsi; nessun messaggio nuovo.
 
-### T736 · Catena C14: miniere e dungeon come sottosuolo a blocco su più piani — `da fare`
+### T736 · Catena C14: miniere e dungeon come sottosuolo a blocco su più piani — `fatto` (`520a4df7`)
 - Pipeline: claude · sforzo max · stima 8% · approvato · browser · priorità 13
 - Step: —
 - Contesto: `docs/design/catena-delle-scale.md` §§ 6.5, 8.2 riga C14 (D8 A di T679). Usa la planimetria a unità di `T723` per sale, cripte, celle e vene.
@@ -9155,6 +9155,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — entrare dalla bocca in un dungeon di `aurora` e in una miniera di `orichalcum`, scendere fino in fondo; screenshot.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T736`; Sicurezza: scrivi l'esito.
 - Dipende da: T723, T734, T735
+- Esito: ipogei (miniere e dungeon) a blocchi su più piani come scavi coperti del kernel (`delve.ts`, `PlaceUnder.more`/`climbs`, ADR-0406, kernel 0.14.28): bocca su lotto o nel fianco di un colle, scale e pozzi a pioli, gallerie sotto i confini, corridoi del kernel e programma del piano col ripiego alla regola, sale come tipi di unità coi posti e il Lua, legame una volta in `world/delves.json` e firma `ChunkPlan.delve`, niente complesso sopra; seme `world.delves` (cripte di aurora 2×1×3, miniera steampunk 1×1×3), `object.sarcophagus/wall-torch/ore-vein/mine-cart`, 4 modelli; `tests/ipogei.test.ts` (14) verdi, suite intera 5822 passati con 1 fallito (quarters per tempo sotto carico, verde da solo), typecheck verde. Manca: vestito del set, bestie/trappole, carrelli su binari, il Concilio che scrive un ipogeo, ipogei sotto la terra vista, la bocca dentro una struttura. Non provato: due schede in multigiocatore, bocca in un colle nel browser, rilievo vero. Sicurezza: nessuna superficie nuova in ingresso; ai client due campi in più di `ChunkView.under` (`d`, `c`) letti senza fidarsi; `world/delves.json` e i campi di `world.delves` non escono ai client; nessuna API Lua nuova.
 
 ### T737 · Catena C15: il binario a curve ampie e il mezzo su rotaia (`rail`) — `da fare`
 - Pipeline: fable · sforzo max · stima 7% · approvato · browser · priorità 14

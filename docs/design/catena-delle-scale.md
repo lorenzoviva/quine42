@@ -113,6 +113,19 @@ run 4 (`neapolis`, `orichalcum`, `sidera`, `aurora`, `thalassa`, `astra`, clonat
 > un complesso (un complesso vuole un blocco col lotto quadrato in mezzo, e lì passa la pista); l'impianto vale solo dove l'universo dice la
 > sua ambientazione (il mondo del seme non cambia); il centro commerciale è 2 × 3 luoghi, il complesso della galleria sul blocco a nord e il
 > piazzale della sosta a sud. Non fatto: il Concilio che scrive un impianto, l'aeroporto, la gente nei negozi.
+>
+> La tappa **C14** (miniere e dungeon) è fatta con `T736` ([ADR-0406](../adr/0406-gli-ipogei-miniere-e-dungeon-a-blocchi-su-piu-piani.md), i
+> dettagli in [`ipogei.md`](../architettura/ipogei.md), la prova nel browser in [`lab/banco/ipogei/`](../../lab/banco/ipogei/README.md)).
+> Rispetto a ciò che questo studio e quello di T679 proponevano (§ 6.5 qui; § 7.5 lì): un ipogeo non è la macchina di `complexunder.ts`
+> (una massa, un set, l'onda) ma **scavi coperti del kernel a strati**, uno per piano, come le gallerie di C13; ogni piano è una griglia di
+> celle di passo tre caselle che attraversa i confini fra i suoi blocchi (la galleria sotto un confine è una cella come le altre); le scale
+> e i pozzi li decide il kernel, e anche **lo scheletro** (i corridoi fra l'ingresso del piano, i pianerottoli e le gallerie): il programma
+> del piano, sul foglio di un piano della planimetria, dice solo chi sta dove, e una sala oltre i vani del suo tipo il kernel la divide in
+> sale del suo tipo (senza, i programmi del seme non reggevano in un piano su quattro: le sale cresciute si fondevano); la bocca è una scala
+> che si apre al cielo dove il suolo non la copre, su un lotto o nel fianco di un colle; il primo piano sta diciotto livelli sotto il suolo
+> più basso (sotto ogni cantina), così i luoghi sopra si compongono come sempre, senza complesso; si lega una volta, come un impianto, sotto
+> una regione che lo dice (le cripte di aurora sotto il castello del seme), e il registro tiene la firma di ogni suo luogo. Non fatto: il
+> vestito del set, le bestie e le trappole, i carrelli sui binari, il Concilio che scrive un ipogeo.
 
 ## In breve
 

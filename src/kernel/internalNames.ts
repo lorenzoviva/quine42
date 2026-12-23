@@ -194,7 +194,7 @@ export const INTERNAL_NAMES: readonly NameDomain[] = [
     lang: 'en',
     step: 'T307a',
     // The sails of the seed's vessel (T440) were born English: the Italian words only say what they are.
-    names: { ascolta: 'listen', attingi: 'draw', dormi: 'sleep', fruga: 'search', moneta: 'coin', raccogli: 'gather', apri: 'open', chiudi: 'close', ammaina: 'furl', issa: 'hoist' },
+    names: { ascolta: 'listen', attingi: 'draw', dormi: 'sleep', fruga: 'search', moneta: 'coin', raccogli: 'gather', apri: 'open', chiudi: 'close', ammaina: 'furl', issa: 'hoist', leggi: 'read', 'accendi-spegni': 'toggle', scava: 'dig' },
     note: 'le azioni che il Concilio ha scritto negli universi salvati restano: le legge solo il loro modulo',
   }),
   d({

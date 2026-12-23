@@ -1,0 +1,11 @@
+<!-- "plans/piano-miniera.xml" of the delves (T736, ADR-0406): a level of a mine, a MarkovJunior program on the sheet of a storey the kernel
+     prepares (src/kernel/delve.ts: T its landings and shafts, S its galleries, O the corridors of its skeleton, e a free bay beside them where
+     a hall's door may stand, U the other free bays, X the rock; a cell a bay). Vein halls (V) run long from the doorsteps, stores (D) beside
+     the galleries; what it leaves free is the rock. -->
+<sequence values="ZUeTSOXVD" symmetry="(xy)">
+  <one steps="3" in="e" out="V"/>
+  <one steps="2" in="e" out="D"/>
+  <one steps="10" in="VU" out="VV"/>
+  <one steps="2" in="DU" out="DD"/>
+  <all in="e" out="U"/>
+</sequence>

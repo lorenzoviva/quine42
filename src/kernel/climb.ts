@@ -217,6 +217,8 @@ export const LADDER_WORDS = { up: 'Sali la scala', down: 'Scendi la scala' } as 
 
 /** What the world says of a manhole: the menu's words (the climb opens the cover). */
 export const MANHOLE_WORDS = { up: 'Sali la scala e apri il tombino', down: 'Apri il tombino e scendi' } as const;
+/** What the menu says of the shaft of a delve (T736, ADR-0406): its rungs from the floor of its foot to the floor over it. */
+export const SHAFT_WORDS = { up: 'Risali dal pozzo con la scala a pioli', down: 'Scendi nel pozzo con la scala a pioli' } as const;
 /** How near the face of a manhole's rungs the body's middle must be for its climb (tiles): on the cover or beside it, at its foot. */
 export const MANHOLE_REACH = 1.2;
 /** How near the height of a manhole's foot or top the feet must be (tiles): on the walkway, on the street. */

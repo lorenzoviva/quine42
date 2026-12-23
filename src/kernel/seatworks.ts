@@ -38,9 +38,11 @@ export const PARAPET_LEVELS = 2;
 
 /**
  * What a bore of a net under the ground is (T735, netunder.ts): its index plus one in the arrays of a place (0 none). Here, with what the
- * mesh of a place reads of it (`UnderAt`), so the worker that draws it imports nothing more.
+ * mesh of a place reads of it (`UnderAt`), so the worker that draws it imports nothing more. The floors of a delve (T736, delve.ts) are bores
+ * too: a hall and a corridor of a dungeon (`hall`, `way`), of a mine (`stope`, `adit`), the foot of a shaft with its rungs (`shaft`); their
+ * stairs are `stair`. Appended: the index of a kind is on the wire.
  */
-export const UNDER_KINDS = ['gallery', 'track', 'platform', 'stair', 'link', 'spur'] as const;
+export const UNDER_KINDS = ['gallery', 'track', 'platform', 'stair', 'link', 'spur', 'hall', 'way', 'adit', 'stope', 'shaft'] as const;
 export type UnderKind = (typeof UNDER_KINDS)[number];
 
 /** The nets under the ground at a tile, for who draws them (`Kernel.worksAt`): the floors of its bores (levels) and what they are, the level of its pit, its manhole. */
@@ -51,6 +53,10 @@ export interface UnderAt {
   lowerKind?: UnderKind;
   pit?: number;
   manhole?: true;
+  /** The bores of the floors of a delve at the tile (T736): [floor, what it is], the highest first. */
+  deeper?: Array<[number, UnderKind]>;
+  /** The foot of a shaft of a delve at the tile (T736): the floor its rungs go up to. */
+  shaft?: number;
 }
 
 /** Levels a span stands over the ground at least (T740): a body under it, its slab and a little air (`BODY_LEVELS` + `DECK_THICK`). */
@@ -110,6 +116,14 @@ export function pinnedLevels(pins: Readonly<Record<string, number>> | undefined,
     if (under) {
       const f = Math.max(under.upper[i], under.lower[i]);
       if (f !== NO_WORK && !wet?.(i)) return Math.max(level(i % under.size, Math.floor(i / under.size)), f + BORE_CLEAR + 1);
+      // The layers of a delve (T736): only where one of its bores lies near the ground (the steps of its mouth), the same; its floors are
+      // deep, and the ground over them is the place's as ever (a lot is laid over a hall).
+      if (under.more && !wet?.(i)) {
+        let top = NO_WORK;
+        for (const l of under.more) if (l.level[i] > top) top = l.level[i];
+        const rl = level(i % under.size, Math.floor(i / under.size));
+        if (top !== NO_WORK && top + BORE_CLEAR + 1 + STEP > rl) return Math.max(rl, top + BORE_CLEAR + 1);
+      }
     }
     return undefined;
   };
@@ -133,9 +147,10 @@ export function workFloor(w: PlaceWorks | undefined, i: number, ground: number, 
   const ground0: WorkFloor = { level: ground, on: 'ground' };
   if ((!w && !under) || feet === undefined || !Number.isFinite(feet)) return ground0;
   const d = w ? w.deck[i] : NO_WORK, b = w ? w.bore[i] : NO_WORK;
-  // The bores of the nets under the ground (T735): two floors more a tile may have, each as a tunnel's.
+  // The bores of the nets under the ground (T735): two floors more a tile may have, each as a tunnel's; and those of the floors of a delve (T736).
   const up = under ? under.upper[i] : NO_WORK, lo = under ? under.lower[i] : NO_WORK;
-  if (d === NO_WORK && b === NO_WORK && up === NO_WORK && lo === NO_WORK) return ground0;
+  const more = under?.more;
+  if (d === NO_WORK && b === NO_WORK && up === NO_WORK && lo === NO_WORK && !more?.some((l) => l.level[i] !== NO_WORK)) return ground0;
   const low = d !== NO_WORK && d - feet <= STEP && d - DECK_THICK - ground < BODY_LEVELS;
   let best = ground0, gap = ground - feet > STEP || low ? Infinity : Math.abs(ground - feet);
   for (const [lv, on] of [[d, 'deck'], [b, 'bore'], [up, 'under'], [lo, 'under']] as const) {
@@ -143,6 +158,13 @@ export function workFloor(w: PlaceWorks | undefined, i: number, ground: number, 
     const g = Math.abs(lv - feet);
     if (g <= gap) (gap = g), (best = { level: lv, on });
   }
+  if (more)
+    for (const l of more) {
+      const lv = l.level[i];
+      if (lv === NO_WORK || lv - feet > STEP) continue;
+      const g = Math.abs(lv - feet);
+      if (g <= gap) (gap = g), (best = { level: lv, on: 'under' });
+    }
   return best;
 }
 

@@ -220,6 +220,13 @@ export interface ChunkPlan {
    * again: only the free tiles of the strip change, stage by stage. Written only by the kernel, all the places of a span together.
    */
   works?: import('../netsite').PlanWorks;
+  /**
+   * The delve under this place (T736, ADR-0406; `delve.ts`): which, its footprint, its block, the levels of its floors, the tiles of its
+   * layers (the steps of its mouth, then a floor each), the pits and the tiles kept of its mouth, its shafts, the things of its halls and
+   * what stands at its mouth. Written only by the kernel, copied from the registry of the delves (`world/delves.json`) when the place is
+   * composed; the place is laid again from it, whatever the library says since.
+   */
+  delve?: import('../delve').PlanDelve;
 }
 
 /**

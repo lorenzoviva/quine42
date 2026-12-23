@@ -1,0 +1,6 @@
+<!-- "plans/sala.xml" of the delves (T736, ADR-0406): the rooms of a hall or of a corridor of a delve, on the sheet of a unit
+     (src/kernel/complexplan.ts): one room, all its bays open into each other. -->
+<sequence values="ZUEOSXNA">
+  <all in="U" out="A"/>
+  <all in="E" out="A"/>
+</sequence>
