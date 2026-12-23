@@ -9575,3 +9575,271 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì — nella copia: il treno scritto dal Concilio arriva alla stazione, si sale dalla banchina, si va alla fermata dopo e si scende; screenshot da vicino della carrozza.
 - Quando è fatto: verifica nel browser, test e typecheck verdi, il costo vero del mezzo nell'esito, `docs/architettura/reti-del-mondo.md` e `veicoli.md` aggiornati, ADR se serve; commit su `task/T770`; righe `CONFINE:` e Sicurezza nell'esito.
 - Dipende da: T767, T739
+
+## Prima nel seme e nell'universo, poi nel kernel (step 46; risposte dell'autore a `domande/T768.md`, 23/12/2026)
+
+La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/confine-kernel-universo.md) (§ 9), tutta in Fase I: 1 A, 2 A, 3 A (tutti e tre i generi), 4 A, 5 B (anche `dungeon` e `lair` come programmi del seme), 6 A, 7 A, 8 A. **Valgono per ogni task qui sotto:** la specifica è la sezione dello studio citata (firme, tetti, sicurezza), e chi se ne scosta lo dice nell'esito; i nomi sono quelli del § 10, con la voce nel glossario; tutto è aggiuntivo, `KERNEL_VERSION` sale di `Z`; ogni superficie del § 11 ha il suo test in `tests/sicurezza/`; le facce del Contratto restano allineate (fino a `T771` con `contratto-matrice.ts`, poi col suo test); suite intera e typecheck coi turni; nessun universo dell'autore modificato (le prove sulle copie); ADR se si decide; righe `CONFINE:` e Sicurezza nell'esito. Il minimo per la `1.0.0`, se il calendario stringe, è `T771`-`T777`.
+
+### T771 · Il Contratto vivente: il registro, il riferimento dell'API generato, i percorsi per compito e il test che lo tiene (K1) — `da fare`
+- Pipeline: fable · sforzo max · stima 6% · approvato · priorità 19
+- Step: 46
+- Contesto: studio § 2 e § 9.1; risposte 6 A e 8 A. Oggi le quattro facce sono scritte a mano in una decina di posti, con 14 scollamenti veri; `AGENTS.md` è a 155 byte dal suo tetto.
+- Confine: kernel (K2 invariante: il test che tiene insieme le facce; K1 autorità: i percorsi per compito) → espone: il Contratto (`contract.ts`, `docs/architettura/contratto.md`)
+- Cosa fare:
+  1. `src/kernel/contract.ts` come nel § 2.3: primitive, hook, eventi, campi del manifest (un campo senza riga non compila), tag MarkovJunior; `CENSUS` cresce con la forma del compito e i suoi `writes`.
+  2. Generati dal registro: `LUA_API` del validatore, il riferimento dell'API che il kernel mette in coda al ruolo dell'Ingegnere a ogni chiamata (parte stabile, servita dalla cache; nel file del prompt resta la prosa), le tabelle di `docs/architettura/contratto.md` con `npm run contratto`.
+  3. `commitContent` rifiuta ciò che è fuori dai `writes` del suo compito (8f, più stretta di oggi).
+  4. `tests/contratto.test.ts` con le dieci regole del § 2.4, comprese il collaudo di ogni primitiva e il cricchetto sulle parole di un mondo nel kernel (oggi 111 espressioni: non crescono); le eccezioni in un elenco, ognuna col motivo.
+  5. I 14 scollamenti chiusi, o dichiarati col motivo. Impianti e ipogei scritti dal Concilio non sono di questo task: se restano dichiarati, l'esito lo dice.
+  6. Le sezioni «Manifest» e «API Lua» di `AGENTS.md` diventano tre righe e un rimando; il suo tetto scende da 60 a 54 KB (il sì dell'autore è la risposta 6 A). `confine.md` e i punti aperti di ADR-0415 aggiornati con le otto risposte, in un ADR nuovo.
+- Test: le dieci regole; in `tests/sicurezza/` un commit fuori dai `writes` rifiutato; il riferimento generato giusto anche in un universo che ha riscritto `engineer.md`; una Genesi coi modelli locali verde coi `writes`.
+- Browser: no.
+- Quando è fatto: togliere una riga dal registro o esporre una primitiva senza la sua faccia fa fallire `npm test`; commit su `task/T771`.
+- Dipende da: T768
+
+### T772 · Il seme che non segue più: l'elenco, «riprendi dal seme», il guasto di un modulo di base (K2) — `da fare`
+- Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 20
+- Step: 46
+- Contesto: studio § 1.6. Un file del seme riscritto o cancellato da un universo non riceve più le correzioni e nessuno lo sa; un modulo con `origin: esempio` sparisce a ogni Genesi.
+- Confine: kernel (K4 derivazione: la fusione col seme è sua) → espone: niente di nuovo a Lua
+- Cosa fare: `seedDrift` (funzione pura sugli hash di `seed.json`) e il suo rapporto; nello studio il master vede l'elenco e può riprendere un file dal seme (solo il master, 8b, con un commit); un test che nessun modulo di base ha `origin`; il guasto `seed:<modulo>` quando un modulo di base manca o è rotto.
+- Test: l'elenco sulle sei copie uguale a `confine-seme.ts`; `sys.work` tolto dà il guasto col suo nome; chi non è il master non riprende niente.
+- Browser: sì, leggero — l'elenco e la ripresa di un file nello studio.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T772`.
+- Dipende da: T768
+
+### T773 · `E`: gli eventi in ascolto da Lua (A1) — `da fare`
+- Pipeline: claude · sforzo max · stima 4.5% · approvato · priorità 21
+- Step: 46
+- Contesto: studio § 5.1 e § 4. È il perno della catena: la usano l'ambiente, i pannelli, il fuori vista, le domande al Concilio, il pilota e la gente del mondo.
+- Confine: kernel (K5 primitiva: `bus.emit` non arriva a nessun modulo) → espone: il campo `events`, l'hook `on_event`, l'elenco `LUA_EVENTS`
+- Cosa fare: per prima cosa **misurare la tabella piana all'andata** (una copia al posto di una vista), da cui dipendono i costi di tutte le altre primitive; poi `events` nel manifest, `M.on_event(name, data)`, gli eventi del kernel e quelli dei moduli consegnati al tick dopo, `as` del viandante che li ha causati, `world.say` che gli arriva anche fuori da un'azione, i tetti in `LUA_LIMITS`. Un modulo del seme o di prova che la usa.
+- Test: la consegna al tick dopo e in ordine; «leggi e fazioni» di T183 senza contare a ogni tick; in `tests/sicurezza/` un ciclo fra due moduli e un'inondazione fermati dai tetti, `data` con NaN o troppo grande.
+- Browser: no.
+- Quando è fatto: test e typecheck verdi, i microsecondi misurati nello studio e in `lua-sandbox.md`; commit su `task/T773`.
+- Dipende da: T771
+
+### T774 · `A`: il giorno, la luce e l'ambiente per regione da Lua (A2) — `da fare`
+- Pipeline: claude · sforzo extra · stima 4% · approvato · browser · priorità 22
+- Step: 46
+- Contesto: studio § 5.8. Il codice del Concilio ricostruisce l'ora del giorno a mano in 34 moduli su 148.
+- Confine: kernel (K5 primitiva: nessuna lettura del giorno, nessuna tinta né meteo da dati) → espone: `world.day`, `world.daylight`, `world.ambient_set`
+- Cosa fare: le due letture; le richieste d'ambiente (`tint`, `fog`, `sky`, `precip`, `ground`) per regione, con scadenza e il modulo che le ha chieste, in `state.json → ambient`; il campo nominato ai client; il disegno. Mai nella corona né nello studio (regola 8).
+- Test: `world.day` uguale al giorno del kernel; una voce scade; un modulo tolto smette di pesare; in `tests/sicurezza/` niente nella corona e i tetti.
+- Browser: sì — la neve che tinge un prato senza scrivere caselle, una tempesta in una regione sola, niente nello studio; screenshot.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T774`.
+- Dipende da: T773
+
+### T775 · `L` e `F`: cose posate che durano e azioni di forma da Lua (A3) — `da fare`
+- Pipeline: claude · sforzo extra · stima 4.5% · approvato · browser · priorità 23
+- Step: 46
+- Contesto: studio § 5.2 e § 5.3.
+- Confine: kernel (K5 primitiva: ciò che Lua crea sparisce alla riapertura; `doModelAction` parte solo dal menu) → espone: `world.place`, `world.unplace`, `world.origin`, `world.form_do`, `world.form_actions`, `world.form_reset`
+- Cosa fare: `plan.placed` col modulo e il viandante che agiva, i controlli della regola 10, i tetti per luogo, modulo e universo, e quello alle entità create con `world.spawn`; le azioni di forma dietro l'Host, durature per origine; chi sta dentro un voxel diventato solido torna su un pavimento libero (`safereturn.ts`): verificare se il menu lo fa già, e se no correggere anche lì.
+- Test: lo scenario «posa» di T183 dura a una riapertura; una forma cambiata da Lua dura; nessun corpo murato; in `tests/sicurezza/` i tetti e un luogo che non si può chiudere.
+- Browser: sì, leggero — una cosa posata e una forma cambiata da Lua, prima e dopo una ricarica.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T775`.
+- Dipende da: T771
+
+### T776 · Le mancanze di primitive nel registro del Concilio (A4) — `da fare`
+- Pipeline: neon · sforzo high · stima 2% · approvato · priorità 24
+- Step: 46
+- Contesto: studio § 7.1. L'Ingegnere non fallisce: scrive qualcosa dentro l'API che conosce, e ciò che non può fare non lascia traccia.
+- Confine: Concilio → espone: l'esito `gap` e il campo `needs` di `world/shortfalls.json`
+- Cosa fare: l'esito `gap` con `needs: { kind, name }`, scritto dal validatore (ogni funzione che non esiste), dall'Ingegnere (`missing`, al più tre), dal Narratore che giudica un'azione libera, dal kernel quando un tetto rifiuta; `npm run mancanze` raggruppa per nome su tutti gli universi. Il registro non esce a nessun client e niente nel mondo lo legge (regola 0, 8f).
+- Test: un modulo generato che chiama una funzione che non esiste lascia la sua voce col nome esatto; il rapporto la raggruppa; un file con voci di `gap` si legge anche senza conoscerle; nessun elenco di `src/session/files.ts` lo nomina.
+- Browser: no.
+- Quando è fatto: test e typecheck verdi; commit su `task/T776`.
+- Dipende da: T771
+
+### T777 · Il livello dell'Ingegnere in lobby, col consumo dichiarato (A5) — `da fare`
+- Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 25
+- Step: 46
+- Contesto: studio § 7.2; risposta 7 A. Chiude il minimo per la `1.0.0`.
+- Confine: Concilio (il modello di un compito) → espone: `ai.engineerTier`
+- Cosa fare: `ai.engineerTier` come `ai.sculptorTier`, tre livelli: `standard` (come oggi, il predefinito), `strong` (Gemini 3.8 Flash o Sonnet 5.5, 0,25 $ a richiesta), `max` (Argon o Opus 5.6, 0,60 $); vale per `forge.code`, `forge.fix`, `mechanic.design`; il tetto a richiesta e la stima in lobby. Qui ogni livello fa una chiamata come oggi: i turni li aggiunge `T788`, se il banco dice che servono.
+- Test: il livello fermo a partita in corso (8b-bis); assente vale `standard`; la stima in lobby col livello; chi paga non cambia (8i).
+- Browser: sì — la lobby.
+- Quando è fatto: verifica nel browser, test e typecheck verdi, `lobby.md` e `costi.md`; commit su `task/T777`.
+- Dipende da: T771
+
+### T778 · I cataloghi nei dati del seme: temi, mezzi, mobili (A6) — `da fare`
+- Pipeline: claude · sforzo extra · stima 4% · approvato · browser · priorità 26
+- Step: 46
+- Contesto: studio § 6.1. Va fatto a prova di `T743` conclusa, perché tocca la Genesi. `T770` avrà appena cambiato `rides.ts`: partire da lì.
+- Confine: seme → espone: il modulo dati `world.settings` e il suo schema
+- Cosa fare: `themes.ts`, `rides.ts`, `furniture.ts` diventano dati di un modulo di base (senza `origin`), letti dal seme impacchettato prima che un universo esista; le funzioni restano con la stessa firma; al posto delle 34 espressioni regolari liste di parole per lingua, coi tetti (mai un'espressione in un dato). Un universo tiene i suoi mezzi e i suoi mobili; senza il modulo vale il seme.
+- Test: le liste danno le stesse risposte delle espressioni di oggi sulle librerie delle sei copie; Genesi, `npm run genera` e `upgradeFromSeed` senza un universo; un catalogo guasto o enorme rifiutato dal validatore.
+- Browser: sì — la schermata della Genesi coi sette temi e una Genesi offline.
+- Quando è fatto: verifica nel browser, test e typecheck verdi, il cricchetto delle parole abbassato; commit su `task/T778`.
+- Dipende da: T771, T743
+
+### T779 · I timbri nei dati del seme: dieci forme, tre generazioni (A7) — `da fare`
+- Pipeline: neon · sforzo extra · stima 3.5% · approvato · priorità 27
+- Step: 46
+- Contesto: studio § 6.2; risposta 5 B, prima parte. Il lettore di prova c'è: `lab/scripts/confine-timbri.ts` rilegge le dieci forme identiche su 4 000 semi.
+- Confine: seme (K4 derivazione resta nel kernel: la posa e le generazioni di prima) → espone: lo schema di una forma di timbro
+- Cosa fare: **prima** registrare le caselle di ogni luogo con un timbro nelle sei copie; poi le dieci forme (30 voci) in un modulo dati del seme, senza `origin`; le generazioni di prima lette dal seme impacchettato; la regola degli ambienti (ciò che l'universo ha resta, arrivano solo le forme nuove); lo schema nel validatore e la forma nuova scritta dal Cartografo, col prompt e la riga del Contratto. `dungeon`, `lair` e il porto qui non si toccano.
+- Test: le caselle registrate uguali prima e dopo; disegno, estrazioni ed estrazione successiva uguali su 4 000 semi; una forma nuova valida posata, una guasta rifiutata col motivo.
+- Browser: no.
+- Quando è fatto: test e typecheck verdi; commit su `task/T779`.
+- Dipende da: T771, T743
+
+### T780 · Il sotterraneo e la tana come programmi del seme, per le ambientazioni che li vogliono (A7b) — `da fare`
+- Pipeline: claude · sforzo max · stima 3.5% · approvato · browser · priorità 28
+- Step: 46
+- Contesto: studio § 6.2; risposta 5 B dell'autore: «credo sia una separazione concettualmente più valida […] con A "dungeon" resterebbe nel kernel, invece di essere specifico di aurora/orichalcum». Oggi `dungeon` e `lair` sono procedure di `stamps.ts`, e i layout che le usano stanno nel seme di tutti: `dungeon` è fra gli ambienti senza epoca (`TIMELESS_LAYOUTS`).
+- Confine: seme (il disegno è un programma; K4 derivazione: le due procedure di prima restano nel kernel solo per ridisegnare i luoghi già scritti) → espone: niente, o ciò che al programma manca, detto
+- Cosa fare:
+  1. I due disegni riscritti come programmi MarkovJunior del seme, belli almeno quanto le procedure: stanze collegate e percorribili (regola 10), l'edificio dei sotterranei col posto per una struttura enorme come oggi, i ruoli delle caselle dai codici del layout.
+  2. Solo i luoghi nuovi li usano, con un segno nel piano come `vpt` e `metric`: un luogo già scritto si ridisegna uguale con la procedura di prima, che da allora nessun contenuto nuovo può chiedere.
+  3. **Di chi sono**: il layout dice le ambientazioni per cui è, come `setting` di impianti e ipogei; `dungeon` esce dagli ambienti senza epoca e un mondo moderno o dello spazio che nasce non lo riceve, se il suo Cartografo non lo scrive. Gli universi nati tengono ciò che hanno. Il rapporto con gli ipogei (ADR-0406) è detto in `ipogei.md`.
+- Test: le caselle dei luoghi già scritti nelle sei copie uguali; ogni stanza raggiungibile su mille semi; una Genesi offline di `neapolis` senza sotterraneo, una medievale col suo; un universo nato li tiene.
+- Browser: sì — un sotterraneo e una tana nuovi, a piedi, e uno già scritto rimasto com'era; screenshot.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T780`.
+- Dipende da: T778, T779
+
+### T781 · Il servizio degli impianti in un modulo del seme: il pilota (A8) — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 29
+- Step: 46
+- Contesto: studio § 6.3. È l'esempio da togliere della norma: i cavalli di un ippodromo dentro `kernel.ts`.
+- Confine: seme → espone: ciò che manca a `world.net_ride` (velocità, giri, corsia), generale
+- Cosa fare: verificare per prima cosa che `world.net_route` legga la sede di un impianto; un modulo Lua del seme a eventi (il luogo caricato, il giorno) che crea i corridori e chiede al kernel di portarli lungo l'anello; fuori dal kernel `serviceTick`, `precinctPath`, `servicePoints`, `SERVICE_TINTS` e il componente `service`. Un universo già nato con l'ippodromo lo tiene acceso.
+- Test: il servizio di `tests/impianti.test.ts` verde sul modulo; il costo a tick misurato prima e dopo; una ricarica a metà corsa.
+- Browser: sì — l'ippodromo, da soli e in due schede.
+- Quando è fatto: verifica nel browser, test e typecheck verdi, ciò che il pilota insegna scritto in `confine.md`; commit su `task/T781`.
+- Dipende da: T773, T774, T775
+
+### T782 · `U`: pannelli ricchi, terminali e giochi nel gioco (A9) — `da fare`
+- Pipeline: claude · sforzo max · stima 6% · approvato · browser · priorità 30
+- Step: 46
+- Contesto: studio § 5.4.
+- Confine: kernel (K5 primitiva: quattro elementi soli, niente griglia, elenco o testo, `ui.open` rifiutata) → espone: `ui.open`, `ui.close`, gli elementi `label`, `list`, `input`, `grid`
+- Cosa fare: gli elementi nuovi nel manifest, più pannelli per modulo, l'apertura da un'entità, il messaggio `panel` con le operazioni nuove; il server controlla che il pannello sia aperto per quel viandante e che l'elemento esista (oggi non controlla nemmeno l'id del bottone); i ritmi; il testo come testo. Due moduli di prova: un terminale e una scacchiera.
+- Test: in `tests/sicurezza/` un'operazione su un pannello non aperto o su un elemento che non c'è rifiutata, HTML in un campo innocuo, i ritmi; nessun viandante riceve lo schermo di un altro.
+- Browser: sì — terminale e scacchiera, anche in due schede e a tocco.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T782`.
+- Dipende da: T773
+
+### T783 · `I` e `N`: tasti, mira e linea di vista (A10) — `da fare`
+- Pipeline: claude · sforzo extra · stima 4.5% · approvato · browser · priorità 31
+- Step: 46
+- Contesto: studio § 5.7 e § 5.11.
+- Confine: kernel (K5 primitiva: quattro direzioni sole, il cursore non lascia il client; K3 budget: la vista in Lua costa diciassette volte tanto) → espone: `input.pressed`, `input.aim`, `world.los`, `world.cast`, il campo `aim`
+- Cosa fare: le azioni `use` e `alt`, le pressioni brevi che non si perdono, la mira inviata solo quando serve e tagliata dal server, linea di vista e raggio nel kernel; `on_action` senza bersaglio che in molti arriva al server.
+- Test: il fucile di T183 mira oltre le quattro direzioni e non spara attraverso un muro; in `tests/sicurezza/` una mira falsa o a raffica; la mira di uno non va agli altri.
+- Browser: sì — in due schede.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T783`.
+- Dipende da: T773
+
+### T784 · `X`: effetti e suoni da Lua (A11) — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 32
+- Step: 46
+- Contesto: studio § 5.5; ADR-0126 resta.
+- Confine: kernel (K5 primitiva: nessun messaggio al client per un evento istantaneo) → espone: `world.sound`, `world.flash`
+- Cosa fare: le due richieste, l'elenco nominato `cues` ai client vicini, l'elenco chiuso degli effetti, i tetti e la frequenza massima dei lampi.
+- Test: un suono solo da un programma validato della libreria; in `tests/sicurezza/` i tetti e i lampi.
+- Browser: sì — gli effetti in due schede; il suono lo ascolta l'autore, l'esito gli dice come.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T784`.
+- Dipende da: T773
+
+### T785 · `O`: i luoghi lontani, i registri per campi, la cronaca, il caso e le manopole (A12) — `da fare`
+- Pipeline: claude · sforzo extra · stima 4.5% · approvato · priorità 33
+- Step: 46
+- Contesto: studio § 5.9. Prerequisito della gente del mondo.
+- Confine: kernel (K1 autorità: quali campi di un registro escono; K5 primitiva) → espone: `world.places`, `world.people`, `world.person`, `world.ventures`, `world.chronicle`, `world.draw`, `hash_str`, `world.knob`
+- Cosa fare: le letture per elenchi di campi (`LUA_REGISTRY_FIELDS`: mai ricordi, schede, legami), la riga di cronaca col filtro della quarta parete, il numero stabile dal seme, le manopole in lettura.
+- Test: le stesse letture coi luoghi caricati o no; `hash_str` uguale a `hashStr` su nomi con accenti; in `tests/sicurezza/` gli elenchi dei campi e nessuna parola di un viandante.
+- Browser: no.
+- Quando è fatto: test e typecheck verdi; commit su `task/T785`.
+- Dipende da: T773
+
+### T786 · `R`: chiedere al Concilio da Lua, scelte, battute e testi (A13) — `da fare`
+- Pipeline: fable · sforzo max · stima 6% · approvato · priorità 34
+- Step: 46
+- Contesto: studio § 5.10; risposta 3 A dell'autore: tutti e tre i generi (`choose`, `say`, `write`) in Fase I. È la sola primitiva che spende senza che un viandante scriva.
+- Confine: kernel (K1 autorità: chi paga, i tetti, che cosa arriva a un modello) → espone: `council.ask`, l'evento `council:answer`, i compiti `lua.choose`, `lua.say`, `lua.write`, la manopola `scripts`
+- Cosa fare: i biglietti, i tre compiti col loro schema, il pagante deciso dal kernel al momento della domanda e portato oltre l'attesa, la manopola a 0 se l'universo non la dice, i tetti per modulo, viandante e universo, un salto solo, la risposta di prima per la stessa domanda, ogni testo libero trattato come testo di un viandante. Senza Concilio `choose` risponde con la regola, gli altri due con `ok = false`. **Verificare e dire nell'esito** dove `say` e `write` funzionano davvero con le chiavi di oggi: la specifica li fa partire solo su una rotta che non conserva niente, e con la sola chiave di Google potrebbero non partire mai.
+- Test: in `tests/sicurezza/` chi paga oltre l'attesa, il salto solo, la manopola a 0, ogni tetto, l'iniezione nel prompt, la quarta parete sulla risposta; un biglietto aperto alla chiusura torna `lost` e non si richiede da sé.
+- Prova a pagamento: al più 1 $ in tutto, i tre generi coi modelli veri, sulla chiave di Google o di OpenRouter.
+- Browser: no.
+- Quando è fatto: test e typecheck verdi, il costo misurato per genere, `gemini.md`, `lobby.md` e `carte-crediti.md`; commit su `task/T786`.
+- Dipende da: T773, T785
+
+### T787 · Il banco dell'Ingegnere a turni: il ciclo fa moduli migliori? (A14, prima parte) — `da fare`
+- Pipeline: claude · sforzo extra · stima 3% · approvato · priorità 35
+- Step: 46
+- Contesto: studio § 7.2 e § 7.3; risposta 7 A dell'autore, col banco per primo: se il ciclo non batte la chiamata sola ci si ferma al livello forte senza ciclo.
+- Confine: infrastruttura (un banco in `lab/`)
+- Cosa fare: un prototipo del ciclo in `lab/scripts/` sopra il validatore e `runCase`, coi cinque strumenti e i percorsi leggibili del § 7.2; dieci richieste del catalogo di T183 sui tre livelli, ognuna con una chiamata sola e col ciclo; per ognuna se entra, se i casi passano, quanto è buona a un giudizio cieco, turni, token e dollari.
+- Spesa: al più 5 $ in tutto (risposta 7 A), con un freno nello script; i modelli di Claude dalla coda dell'abbonamento (i crediti API di Anthropic sono finiti), quelli di Google con la loro chiave.
+- Test: il freno di spesa; il prototipo coi modelli locali.
+- Browser: no.
+- Quando è fatto: rapporto in `lab/banco/ingegnere/README.md` con la raccomandazione, ciclo o chiamata sola, livello per livello; commit su `task/T787`.
+- Dipende da: T771
+
+### T788 · `Y`: il pacchetto di più moduli e l'Ingegnere a turni (A14, seconda parte) — `da fare`
+- Pipeline: fable · sforzo max · stima 5.5% · approvato · browser · priorità 36
+- Step: 46
+- Contesto: studio § 5.6 e § 7.2. **La forma la decide il banco di `T787`**: se il ciclo non vince si fanno il pacchetto e il banco su un luogo pianificato, senza turni, e l'orchestratore lo dice all'autore prima del lancio.
+- Confine: Concilio (il compito dell'Ingegnere; K1 autorità: percorsi leggibili, `writes`, tetti) → espone: il campo `bundle`, i turni dei livelli `strong` e `max`
+- Cosa fare: il pacchetto fino a sei moduli in un commit solo, che si ritira insieme; il banco su un luogo pianificato; il ciclo coi cinque strumenti, i tetti di turni, token e dollari, il banco a passi nel processo del mondo (8g), la cache della testa stabile.
+- Test: tutto o niente; in `tests/sicurezza/` i tetti, i percorsi che non si leggono (viandanti, gente, magazzini, consumi, `universe.json`), i `writes` del pacchetto, il mondo che non tace mentre gira il banco.
+- Browser: sì, leggero — un pacchetto chiesto al Referente, usato e ritirato.
+- Quando è fatto: verifica nel browser, test e typecheck verdi, `concilio.md` e `sala-sistemi.md`; commit su `task/T788`.
+- Dipende da: T771, T776, T777, T787
+
+### T789 · `lib.*`: le funzioni nel preludio e le librerie del seme (A15) — `da fare`
+- Pipeline: claude · sforzo high · stima 2.5% · approvato · priorità 37
+- Step: 46
+- Contesto: studio § 5.12; risposta 4 A.
+- Confine: kernel (K5 primitiva: due moduli non possono condividere codice) → espone: `lib.*`, il tipo di modulo `library`, il campo `uses`
+- Cosa fare: le poche funzioni pure nel preludio; il tipo `library`, in un ambiente senza Host, dato in sola lettura a chi lo dichiara; il Concilio ne scrive solo dentro un suo pacchetto; una libreria del seme usata da due moduli; il seme che smette di riscriversi `clamp`.
+- Test: in `tests/sicurezza/` una libreria che non raggiunge l'Host, non si scrive da fuori e non ne usa un'altra; il validatore su un `uses` che non esiste.
+- Browser: no.
+- Quando è fatto: test e typecheck verdi; commit su `task/T789`.
+- Dipende da: T788
+
+### T790 · La gente del mondo nei dati: `world.society` (B1) — `da fare`
+- Pipeline: claude · sforzo extra · stima 6% · approvato · priorità 38
+- Step: 46
+- Contesto: studio § 6.4, passo 1; risposta 2 A (dati e politica).
+- Confine: seme (nel kernel restano i validatori, K2, e il motore, K3) → espone: lo schema di `world.society`
+- Cosa fare: **prima** registrare sulle sei copie novanta giorni di calendario, gli abiti, i bivi, le imprese nate dalle regole; poi le tabelle in un modulo di base: le parole per lingua, le costanti delle vite, le fasi della casa e i loro oggetti, i ruoli, le inclinazioni dei bivi, la routine di chi non ha un programma. Escono dal kernel gli id del seme cablati, le parole italiane e il testo usato come dato. Da correggere anche: la giornata fissa a 600 secondi in tre punti e `readPeople` riletto a ogni chiamata.
+- Test: le registrazioni uguali prima e dopo, salvo ciò che la giornata vera cambia, detto e contato; i test di oggi della società verdi senza toccarli; un modulo assente o guasto lascia valere il seme.
+- Browser: no.
+- Quando è fatto: test e typecheck verdi, il cricchetto delle parole abbassato, `societa.md`; commit su `task/T790`.
+- Dipende da: T771
+
+### T791 · Gli abiti e la via del seme dei bivi in Lua (B2) — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 39
+- Step: 46
+- Contesto: studio § 6.4, passo 2.
+- Confine: seme → espone: niente di nuovo, usa `T773` e `T785`
+- Cosa fare: `outfits.ts` e la via del seme di `forks.ts` in moduli del seme; `forkKind` scritto una volta sola; la via del modello resta nel kernel (paga qualcuno).
+- Test: gli stessi abiti e le stesse scelte delle registrazioni di `T790`; `vestire-individui` e `bivi-npc` verdi; il costo a bivio misurato.
+- Browser: sì, leggero — la gente vestita secondo il mestiere, in due ambientazioni.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T791`.
+- Dipende da: T773, T785, T790
+
+### T792 · Il calendario delle vite e le regole delle imprese come politica del seme (B3) — `da fare`
+- Pipeline: claude · sforzo extra · stima 5% · approvato · priorità 40
+- Step: 46
+- Contesto: studio § 6.4, passo 3.
+- Confine: seme (il motore resta nel kernel, K3 e K1) → espone: l'evento coi candidati del giorno e la scelta che torna
+- Cosa fare: il kernel calcola i candidati del giorno e li dà con un evento; un modulo del seme sceglie, anche con `choose`, o lascia la scelta del kernel; il motore scrive il registro, toglie i corpi, committa, chiede il racconto.
+- Test: `vite-lunghe`, `imprese`, `stadi` verdi; senza il modulo vale la scelta del kernel; una scelta fuori dai candidati rifiutata; un modulo di prova coi marinai che vive con altre regole.
+- Browser: no.
+- Quando è fatto: test e typecheck verdi; commit su `task/T792`.
+- Dipende da: T785, T786, T790
+
+### T793 · Il confine della gente del mondo, scritto e tenuto da un test (B4) — `da fare`
+- Pipeline: neon · sforzo high · stima 1% · approvato · priorità 41
+- Step: 46
+- Contesto: studio § 9.3. Chiude lo step 46.
+- Confine: infrastruttura
+- Cosa fare: `societa.md` e `confine.md` con ciò che è rimasto nel kernel e perché; il test dell'architettura di `npc/` che guarda anche i componenti condivisi con Lua; il censimento di `confine-censimento.mjs` rilanciato, prima e dopo la catena.
+- Test: il test nuovo rosso se un modulo legge un componente non dichiarato.
+- Browser: no.
+- Quando è fatto: test e typecheck verdi, i numeri di prima e dopo nell'esito; commit su `task/T793`.
+- Dipende da: T791, T792
