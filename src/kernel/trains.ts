@@ -261,42 +261,38 @@ const spanAt = (nets: LineNets, net: string, d: 0 | 1, k: number, o: number) => 
 
 const sameCorner = (a: Corner, b: Corner): boolean => a[0] === b[0] && a[1] === b[1];
 
+/** The borders of a route, each by its two corners. */
+const bordersOf = (corners: readonly Corner[]): string[] => corners.slice(1).map((c, k) => [corners[k], c].map((p) => p.join(',')).sort().join(';'));
+
 /**
- * Whether a span of a line is run (T738): it is made and, of a column, no row of its kind lies on a border of it: two lines that share a
- * stretch of a single track would send their trains one against the other, and the row has it.
+ * Whether a span of a line is run (T738): it is made, and no other span of its kind that comes before it lies on a border of it: two that
+ * share a stretch of a single track would send their trains one against the other. The rows before the columns, a line before the one after
+ * it, a span before the next of its line (which may leave its node by the border the other came by).
  */
 export function spanServed(nets: LineNets, net: string, d: 0 | 1, k: number, o: number): boolean {
   const span = spanAt(nets, net, d, k, o);
   if (!span?.made || !span.corners || span.corners.length < 2) return false;
-  if (d === 0) return true;
-  // The rows whose spans may pass there: of the wards around its two.
-  const mine = new Set<string>();
-  for (let c = 0; c + 1 < span.corners.length; c++) mine.add([span.corners[c], span.corners[c + 1]].map((p) => p.join(',')).sort().join(';'));
-  for (let j = o - 1; j <= o + 2; j++)
-    for (let i = k - 2; i <= k + 1; i++) {
-      const row = nets.span(net, i, j, 0);
-      if (!row?.made || !row.corners) continue;
-      for (let c = 0; c + 1 < row.corners.length; c++) if (mine.has([row.corners[c], row.corners[c + 1]].map((p) => p.join(',')).sort().join(';'))) return false;
-    }
-  return true;
+  const mine = new Set(bordersOf(span.corners));
+  const before: Array<readonly [0 | 1, number, number]> = [[d, k, o - 1], [d, k - 1, o - 1], [d, k - 1, o], [d, k - 1, o + 1]];
+  // The rows whose spans may pass where a column does: of the wards around its two.
+  if (d === 1) for (let j = o - 1; j <= o + 2; j++) for (let i = k - 2; i <= k + 1; i++) before.push([0, j, i]);
+  return !before.some(([e, line, at]) => {
+    const other = spanAt(nets, net, e, line, at);
+    return !!other?.made && !!other.corners && bordersOf(other.corners).some((b) => mine.has(b));
+  });
 }
 
 /**
  * The stretch of a line a span is of (the header): the spans of a line are taken `n` at a time from a place the seed draws; of those, the
- * ones run one after the other around this one (never a span that goes back along the border the one before came by). Undefined where the
- * span is not run.
+ * ones run one after the other around this one. Undefined where the span is not run.
  */
 export function stretchOf(nets: LineNets, net: string, d: 0 | 1, k: number, at: number, n: number, seed: number): Stretch | undefined {
   if (!spanServed(nets, net, d, k, at)) return undefined;
-  const goesOn = (o: number): boolean => {
-    const a = spanAt(nets, net, d, k, o)?.corners, b = spanAt(nets, net, d, k, o + 1)?.corners;
-    return !!a && !!b && !sameCorner(a[a.length - 2], b[1]);
-  };
   const off = hash32(seed, d, k, SERVICE_SALTS.stretch) % n;
   const first = Math.floor((at - off) / n) * n + off;
   let from = at, to = at;
-  while (from > first && spanServed(nets, net, d, k, from - 1) && goesOn(from - 1)) from--;
-  while (to < first + n - 1 && spanServed(nets, net, d, k, to + 1) && goesOn(to)) to++;
+  while (from > first && spanServed(nets, net, d, k, from - 1)) from--;
+  while (to < first + n - 1 && spanServed(nets, net, d, k, to + 1)) to++;
   return { net, d, k, from, to };
 }
 

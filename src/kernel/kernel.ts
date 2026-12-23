@@ -247,6 +247,8 @@ interface ServedLine {
   speed: number;
   accel: number;
   offsets: number[];
+  /** How long each is, and the train. */
+  lens: number[];
   long: number;
   n: number;
 }
@@ -257,6 +259,7 @@ interface LinePlan {
   tt: Timetable;
   cars: string[];
   offsets: number[];
+  lens: number[];
   sig: string;
 }
 
@@ -18064,7 +18067,7 @@ export class Kernel {
           from -= l + COUPLING;
           return mid;
         });
-        served.push({ service, lead, coach, speed, accel, offsets, long, n: spansServed(service, { speed, accel }, this.config.chunkSize) });
+        served.push({ service, lead, coach, speed, accel, offsets, lens, long, n: spansServed(service, { speed, accel }, this.config.chunkSize) });
       }
     }
     // The same lines as before keep what was read of them.
@@ -18135,7 +18138,7 @@ export class Kernel {
     const tt = way && timetable(way.stops, { speed: line.speed, accel: line.accel, stop: line.service.stop, every: line.service.every, phase: phaseOf(this.config.seed, s) });
     if (!way || !tt) return undefined;
     const cars = line.offsets.map((_, k) => (k ? line.coach : line.lead).manifest.id);
-    return { way, tt, cars, offsets: line.offsets, sig: JSON.stringify([way.path.sig, way.stops, tt.cycle, tt.speed, tt.accel, tt.phase, cars, line.offsets]) };
+    return { way, tt, cars, offsets: line.offsets, lens: line.lens, sig: JSON.stringify([way.path.sig, way.stops, tt.cycle, tt.speed, tt.accel, tt.phase, cars, line.offsets]) };
   }
 
   /** The run of a stretch as its plan is now (T738): the one that runs, if it is the same; one with somebody aboard goes on as it was. */
@@ -18197,7 +18200,16 @@ export class Kernel {
     }
     const now = runAt(tt, next);
     const spots = offsets.map((o) => ({ at: path.at(now.s + o), to: path.pose(now.s + o) }));
-    const here = spots.map((c) => index.pieces.has(c.at.piece) && this.chunkAt(Math.floor(c.to.x), Math.floor(c.to.y))?.stage === 'planned');
+    // The places under the whole length of each, on both sides of its border, and its track, in the world.
+    const here = spots.map((c, k) => {
+      if (!index.pieces.has(c.at.piece)) return false;
+      for (const d of [-1, 0, 1]) {
+        const q = d ? path.pose(now.s + offsets[k] + d * (run.plan.lens[k] / 2 + 0.5)) : c.to;
+        const nx = Math.cos(q.heading) * 0.75, ny = -Math.sin(q.heading) * 0.75;
+        for (const e of [1, -1]) if (this.chunkAt(Math.floor(q.x + nx * e), Math.floor(q.y + ny * e))?.stage !== 'planned') return false;
+      }
+      return true;
+    });
     let hold = false;
     const cars: Array<{ id: Id; v: VehicleState; spec: VehicleSpec; p: { x: number; y: number }; aboard: string[]; things: Id[]; at: RailAt; to: Pose }> = [];
     run.cars.forEach((id, k) => {
