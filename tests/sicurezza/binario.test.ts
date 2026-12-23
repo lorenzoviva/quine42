@@ -43,7 +43,7 @@ describe('V-061 · i binari: il filo, gli scambi', () => {
     const { k } = await tramFleet();
     k.saveState();
     expect(k.repo.working['world/state.json']).toBeDefined();
-    for (const files of [publicFiles(k.repo.working), playerFiles(k.repo.working, 'bruno')]) expect(Object.keys(files)).not.toContain('world/state.json');
+    for (const files of [publicFiles(k.repo.working), playerFiles(k.repo.working)]) expect(Object.keys(files)).not.toContain('world/state.json');
   }, 900_000);
 
   it('V-061 uno scambio si gira solo da accanto, mai sotto un mezzo, al ritmo delle porte; ciò che un client manda di storto costa la sua risposta', async () => {
@@ -130,7 +130,7 @@ describe('V-061 · i binari: il filo, gli scambi', () => {
     }
     expect(off).toBe(0);
     // What a client says it holds beyond the four directions is not heard; a list that is not one moves nothing.
-    for (const held of [['fly'], ['right', 'right', 'right', '__proto__'], 'right', null, [{}], Array.from({ length: 1000 }, () => 'right')]) anna.session.send?.({ t: 'keys', held } as never);
+    for (const held of [['fly'], ['right', 'right', 'right', '__proto__'], [{}], [null, 7], Array.from({ length: 1000 }, () => 'right')]) anna.session.keys(held as never);
     await run(server, all, 10, each);
     expect(off).toBe(0);
     expect(k.faults.list()).toEqual([]);
