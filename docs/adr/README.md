@@ -329,7 +329,7 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0322](0322-la-rotta-dell-assistente-dell-editor.md) | La rotta dell'assistente dell'editor: la chiave del giocatore, il prompt del server, i laboratori che costano solo quando si chiede (aggiorna 0169) | accettato |
 | [0323](0323-immergersi.md) | Immergersi: il corpo sotto la superficie fino al letto, il fiato dell'ossigeno in ogni mondo, ciò che giace sul fondo solo così, il server che tiene la profondità | accettato |
 | [0324](0324-la-modalita-manuale-dei-lanci.md) | La modalità manuale dei lanci: ogni lancio è una decisione dell'orchestratore, `lancia --rischio` scavalca solo la finestra e la settimana | accettato |
-| [0325](0325-il-grafo-del-codice-a-meta-dei-task.md) | Il grafo del codice a metà dei task: una prova di tre settimane nella pipeline, sorteggio riproducibile, un grafo per worktree (aggiorna 0045) | accettato, fino al 22/12/2026 |
+| [0325](0325-il-grafo-del-codice-a-meta-dei-task.md) | Il grafo del codice a metà dei task: una prova di tre settimane nella pipeline, sorteggio riproducibile, un grafo per worktree (aggiorna 0045) | superato da 0409 |
 | [0326](0326-l-arredo-dei-complessi-senza-lo-scenografo.md) | L'arredo dei complessi senza lo Scenografo: le regole del kernel per funzione, il ritaglio che arriva alle stanze, un colore per aspetto | accettato |
 | [0327](0327-i-props-dei-complessi-a-posteriori.md) | I props dei complessi a posteriori: il voxel del tassello mai, al posto un modello della libreria per posto e altezza o niente (aggiorna 0302) | accettato |
 | [0328](0328-l-acqua-che-scorre.md) | L'acqua che scorre: l'acqua del mondo come automa `flow` legato dai piani, le sorgenti del disegno, le cascate chiuse, il sonno, il passo stabile, le correnti (estende 0254, 0094) | accettato |
@@ -413,5 +413,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0406](0406-gli-ipogei-miniere-e-dungeon-a-blocchi-su-piu-piani.md) | Gli ipogei: miniere e dungeon come sottosuolo a blocchi su più piani (scavi coperti del kernel a strati), la bocca su un lotto o nel fianco di un colle, scale e pozzi, lo scheletro del kernel e il programma del piano, le sale come tipi di unità coi loro posti, il legame e la firma | accettato |
 | [0407](0407-opus-5-6-nella-pipeline-e-accanto-a-opus-5-5-nel-gioco.md) | Opus 5.6 nella pipeline (`claude`) e accanto a Opus 5.5 nel gioco, che resta il predefinito | accettato |
 | [0408](0408-la-configurazione-viva-e-il-riavvio-della-pipeline.md) | La configurazione viva della pipeline (`config.json` riletto a ogni giro), lo sforzo dell'orchestratore e `riavvia --dopo [Txx]` | accettato |
+| [0409](0409-fine-della-prova-del-grafo-del-codice.md) | Fine della prova del grafo del codice: 44 con e 46 senza, graphify tolto dalla pipeline e dai documenti vivi, studio archiviato (supera 0325) | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

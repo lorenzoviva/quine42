@@ -358,19 +358,6 @@
     "api": false,
     "tettoApi": 86.01
   },
-  "grafo": {
-    "graphify": "H:/projects/rune-graphify/venv/Scripts/graphify.exe",
-    "python": [
-      "py",
-      "-3.10"
-    ],
-    "versione": "0.9.110",
-    "seme": "T642",
-    "dal": "2026-12-01",
-    "fino": "2026-12-22",
-    "spento": true,
-    "minutiMassimi": 10
-  },
   "abbonamenti": {
     "claude": "max5x",
     "google": "pro"

@@ -1,6 +1,6 @@
 # ADR-0325 — Il grafo del codice a metà dei task: una prova di tre settimane nella pipeline
 
-Data: 2026-12-01 · Stato: accettato (task T642 del backlog; la prova finisce il **22/12/2026**) · Aggiorna: ADR-0045 (graphify facoltativo,
+Data: 2026-12-01 · Stato: superato da [ADR-0409](0409-fine-della-prova-del-grafo-del-codice.md) (prova finita il **22/12/2026**) · Aggiorna: ADR-0045 (graphify facoltativo,
 fuori dal progetto) · Riferimenti: ADR-0072 (la pipeline), ADR-0119 (il contesto dei task in `.pipeline-task.md`), ADR-0266 (i livelli
 della documentazione), lo studio [`docs/design/graphify.md`](../design/graphify.md) (T583)
 

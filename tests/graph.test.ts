@@ -201,7 +201,7 @@ describe('the graph of the world (ADR-0045)', () => {
     expect(texts('trama')).toEqual(["la trama «Il Ritmo del Lago» ha una tappa a «Prato dell'Eco», che non è un luogo noto"]);
   });
 
-  it('is written in the node-link format of Graphify, one row per node or edge, and keeps its chunks', () => {
+  it('is written in the NetworkX node-link format, one row per node or edge, and keeps its chunks', () => {
     const { files, chunks } = universe();
     const g = buildGraph(files, chunks, cats);
     const text = g.toJson();
