@@ -9,7 +9,7 @@
   "context": "banchine delle linee su rotaia",
   "lore": "Le righe le tiene in ordine chi lavora alla linea: un ritardo si perdona, un orario sbagliato no.",
   "appearance": {
-    "model": "tabellone",
+    "model": "stazione-tabellone",
     "class": "monument",
     "glyph": "¶",
     "color": "#d6b33c",

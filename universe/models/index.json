@@ -1572,12 +1572,12 @@
    "side": 3.75
   }
  },
- "pensilina": {
+ "stazione-pensilina": {
   "class": "building",
   "name": "Pensilina",
   "author": "a mano (T739, le stazioni)"
  },
- "tabellone": {
+ "stazione-tabellone": {
   "class": "monument",
   "name": "Tabellone delle corse",
   "author": "a mano (T739, le stazioni)"

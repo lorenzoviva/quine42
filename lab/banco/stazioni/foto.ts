@@ -138,7 +138,7 @@ const person = made('contadina', 1);
 
 // A platform: the shelter with who waits, the board beside it, on two tiles of paving with a yellow line; from the rails and from behind.
 {
-  const shelter = made('pensilina', 1), board = made('tabellone', 1);
+  const shelter = made('stazione-pensilina', 1), board = made('stazione-tabellone', 1);
   const all = scene(110, 42, 52, 20, [
     [slab(110, 42, 5, '#b7b0a2', 20), 0, 0, 0],
     [shelter, 6, 1, 5],

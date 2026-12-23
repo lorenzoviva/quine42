@@ -9,7 +9,7 @@
   "context": "banchine delle linee su rotaia",
   "lore": "Chi aspetta incide sulla panca le iniziali e l’ora; qualcuno, col tempo, ci ha inciso anche la risposta.",
   "appearance": {
-    "model": "pensilina",
+    "model": "stazione-pensilina",
     "class": "building",
     "glyph": "Π",
     "color": "#8f4830",

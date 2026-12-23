@@ -1,5 +1,5 @@
 // The programs of the stations of the seed (T739), their boxes computed: writes universe/models/impianto-stazione.xml (the building of a
-// stop), universe/models/pensilina.xml (the shelter of a platform), universe/models/tabellone.xml (the board of the runs). After a change
+// stop), universe/models/stazione-pensilina.xml (the shelter of a platform), universe/models/stazione-tabellone.xml (the board of the runs). After a change
 // the fingerprints of the engine are taken again (tests/fixtures/mj-engine-hashes.json) and the floor of the station's entry in
 // models/index.json is measured again (measureStructureFloor).
 //
@@ -147,7 +147,7 @@ box(0, 49, 0, 8, 43, 43, 'R');
 box(0, 49, 9, 17, 44, 44, 'R');
 box(0, 49, 17, 17, 43, 45, 'i');
 write(
-  'pensilina',
+  'stazione-pensilina',
   `<!--
 The shelter of a platform (T739), written by hand: 2.5 × 0.9 tiles at 20 voxels a tile, 2.3 tall. Its open front is large y, the side the
 kernel turns toward the rails: a bench along the back, boards and glass behind it, a light roof on iron posts.
@@ -179,7 +179,7 @@ note('A little roof over it.');
 box(0, 17, 0, 5, 41, 41, 'R');
 box(0, 17, 1, 4, 42, 42, 'R');
 write(
-  'tabellone',
+  'stazione-tabellone',
   `<!--
 The board of the runs on a platform (T739), written by hand: 0.9 × 0.3 tiles at 20 voxels a tile, 2.1 tall. Two iron posts, a panel with
 the rows of the hours on its two faces under the band of the line, a little roof.
