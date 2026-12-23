@@ -380,5 +380,13 @@
  "suolo/locanda/1/seconda/modello@large#1": "81799f6228720745 881 · inutili 5e76c784 · apri f2d7d05cfe1949b0 2",
  "suolo/locanda/1/seconda/modello@huge#1": "24f393d329a4ed35 881 · inutili 21e787cc · apri 78e562e08af5a9a3 2",
  "suolo/locanda/2/seconda/modello@large#1": "aa1e67e307403b22 875 · inutili f1457bb7 · apri 966e895ac58734b5 2",
- "suolo/locanda/2/seconda/modello@huge#1": "bbbed73025bafa1b 840 · inutili 77ddee43 · apri dfc07b46b8ce8130 2"
+ "suolo/locanda/2/seconda/modello@huge#1": "bbbed73025bafa1b 840 · inutili 77ddee43 · apri dfc07b46b8ce8130 2",
+ "universe/carrello#1": "3bd7ecb17d13eafb 11",
+ "universe/carrello#2": "4184496f2d9b6e93 11",
+ "universe/sarcofago#1": "8ff3cd7bd840be81 8",
+ "universe/sarcofago#2": "5b837b0ffd91ed55 8",
+ "universe/torcia#1": "df927fe395c4d98f 8",
+ "universe/torcia#2": "36b1288b697de017 8",
+ "universe/vena#1": "05bbf83cac97004a 65",
+ "universe/vena#2": "b0c836384b1c4ce0 65"
 }

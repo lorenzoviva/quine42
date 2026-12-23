@@ -82,8 +82,9 @@ dopo. Il sottosuolo dei complessi ha tre strati fissi e un'onda da 14-16 secondi
    sarcofagi e le torce, ossari, celle, i corridoi) e **la miniera** dello steampunk (un blocco, tre livelli, la bocca nel fianco di un colle,
    i pozzi; le sale delle vene coi filoni e le torce, i depositi coi carrelli, le gallerie armate), i programmi `piano-cripte` e
    `piano-miniera` (reggono al primo programma su ogni piano di 24 semi), il minerale grezzo e i bottini del sepolcro e del carrello; le
-   cose `delve.tomb` (il sarcofago: contenitore, l'iscrizione in Lua), `delve.torch` (la luce, accesa e spenta in Lua), `delve.vein` (la
-   vena: tre pezzi di minerale e poi esausta, lo stato nel suo componente), `delve.cart` (il carrello: contenitore); i modelli `sarcofago`,
+   cose dei posti `delve.tomb`, `delve.torch`, `delve.vein`, `delve.cart`: `object.sarcophagus` (il sarcofago: contenitore, l'iscrizione in
+   Lua), `object.wall-torch` (la luce, accesa e spenta in Lua), `object.ore-vein` (la vena: tre pezzi di minerale e poi esausta, lo stato nel
+   suo componente), `object.mine-cart` (il carrello: contenitore); una ricetta dà al minerale il suo uso (i chiodi); i modelli `sarcofago`,
    `torcia`, `vena`, `carrello`.
 10. `KERNEL_VERSION` 0.14.28: niente cambia per gli universi della stessa `X.Y` (campi e file nuovi facoltativi, tipi in coda all'asse).
 

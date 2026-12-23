@@ -122,7 +122,7 @@ function delveTiles(k: Kernel, b: DelveBound): Array<{ x: number; y: number; lay
 describe('la voce degli ipogei (T736)', () => {
   it('le due voci del seme reggono al validatore, coi tipi di unità delle sale, i programmi dei piani e le cose dei posti', () => {
     const v = new Validator({ check: () => undefined } as never);
-    for (const id of ['world.delves', 'delve.tomb', 'delve.torch', 'delve.vein', 'delve.cart']) expect(v.parseManifest(`modules/${id}/manifest.json`, bundledFiles[`modules/${id}/manifest.json`]).errors, id).toEqual([]);
+    for (const id of ['world.delves', 'object.sarcophagus', 'object.wall-torch', 'object.ore-vein', 'object.mine-cart']) expect(v.parseManifest(`modules/${id}/manifest.json`, bundledFiles[`modules/${id}/manifest.json`]).errors, id).toEqual([]);
     const voices = readDelves(bundledFiles);
     expect(voices.map((x) => x.id).sort()).toEqual(['cripte', 'miniera']);
     const cripte = voices.find((x) => x.id === 'cripte')!;
@@ -280,7 +280,7 @@ describe('le cripte di aurora nel mondo (T736)', () => {
       expect(k.ecs.get(id, 'below')?.z).toBe(p.z);
       expect(k.restsAt(id)).toBeCloseTo(p.z, 6);
     }
-    expect(new Set(things.map((id) => k.ecs.get(id, 'module')?.id))).toContain('delve.tomb');
+    expect(new Set(things.map((id) => k.ecs.get(id, 'module')?.id))).toContain('object.sarcophagus');
     const head = k.ecs.query('origin', 'form').find((id) => /#dh$/.test(String(k.ecs.get(id, 'origin').key)));
     expect(head === undefined ? undefined : k.ecs.get(head, 'form').model).toBe('monument');
   });
@@ -337,7 +337,7 @@ describe('la miniera di orichalcum nel mondo (T736)', () => {
   });
 
   it('la vena si scava col suo Lua: tre pezzi di minerale, poi è esausta', async () => {
-    const vein = k.ecs.query('module', 'pos').find((id) => k.ecs.get(id, 'module')?.id === 'delve.vein');
+    const vein = k.ecs.query('module', 'pos').find((id) => k.ecs.get(id, 'module')?.id === 'object.ore-vein');
     expect(vein, 'nessuna vena nelle sale delle vene').toBeDefined();
     const p = k.ecs.get(vein!, 'pos');
     const vx = Math.floor(p.x), vy = Math.floor(p.y), vf = Math.round(p.z / LEVEL);

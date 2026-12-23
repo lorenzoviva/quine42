@@ -97,9 +97,11 @@ in `src/kernel/kernel.ts` (il legame, la firma, le cose, i pozzi); gli strati so
 - **Il seme** (`world.delves`): **le cripte** di `aurora` (2 × 1 blocchi, tre piani, la bocca su un lotto con la colonna; `piano-cripte`:
   cripte coi sarcofagi e una torcia, ossari con le torce, celle, i corridoi) e **la miniera** dello steampunk (un blocco, tre livelli, la
   bocca nel fianco di un colle, i pozzi; `piano-miniera`: sale delle vene coi filoni e una torcia, depositi col carrello, le gallerie), il
-  minerale grezzo e i bottini `sepolcro` e `carrello`. Le cose: `delve.tomb` (il sarcofago, contenitore, «Leggi l'iscrizione» in Lua),
-  `delve.torch` (la torcia, `light`, accesa e spenta in Lua), `delve.vein` (la vena, «Scava la vena»: tre pezzi di minerale, poi esausta e
-  di nuovo buona dopo dieci minuti del mondo, lo stato nel componente `vein`), `delve.cart` (il carrello, contenitore). I modelli
+  minerale grezzo (che una ricetta fa chiodi: il suo uso) e i bottini `sepolcro` e `carrello`. Le cose, coi nomi dei loro posti:
+  `object.sarcophagus` (`delve.tomb`, il sarcofago, contenitore, «Leggi l'iscrizione» in Lua), `object.wall-torch` (`delve.torch`, la
+  torcia, `light`, accesa e spenta in Lua), `object.ore-vein` (`delve.vein`, la vena, «Scava la vena»: tre pezzi di minerale, poi esausta
+  e di nuovo buona dopo dieci minuti del mondo, lo stato nel componente `vein`), `object.mine-cart` (`delve.cart`, il carrello,
+  contenitore). I modelli
   `sarcofago`, `torcia`, `vena`, `carrello`.
 - **I test**: `tests/ipogei.test.ts` (le voci e i loro motivi; la composizione pura su 24 semi, coi programmi del seme su ogni piano, le sale
   entro i loro vani, le scale e i pozzi; la regola senza programmi, criterio 10; una voce nuova che non cambia il composto, criterio 11;

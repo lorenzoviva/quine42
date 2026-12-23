@@ -1,9 +1,9 @@
 {
-  "id": "delve.vein",
+  "id": "object.ore-vein",
   "name": "Vena di minerale",
   "kind": "entity",
   "version": "0.1.0",
-  "origin": "seme",
+  "origin": "esempio",
   "description": "Una vena di minerale che affiora dalla roccia della galleria.",
   "context": "le sale delle vene delle miniere",
   "logic": "logic.lua",

@@ -111,6 +111,9 @@
       "color": "#b58f3e"
     }
   ],
+  "recipes": [
+    { "id": "ricetta.chiodi-dal-minerale", "name": "Chiodi dal minerale", "inputs": [{ "item": "item.minerale-grezzo", "count": 2 }], "tools": ["item.martello"], "output": { "item": "item.chiodi", "count": 3 } }
+  ],
   "loot": {
     "sepolcro": {
       "rolls": [1, 2],

@@ -1,9 +1,9 @@
 {
-  "id": "delve.tomb",
+  "id": "object.sarcophagus",
   "name": "Sarcofago",
   "kind": "entity",
   "version": "0.1.0",
-  "origin": "seme",
+  "origin": "esempio",
   "description": "Un sarcofago di pietra contro la parete di una cripta, col coperchio scolpito.",
   "context": "le cripte sotto il suolo",
   "logic": "logic.lua",

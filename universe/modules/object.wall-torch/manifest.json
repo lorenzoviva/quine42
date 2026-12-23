@@ -1,9 +1,9 @@
 {
-  "id": "delve.torch",
+  "id": "object.wall-torch",
   "name": "Torcia a muro",
   "kind": "entity",
   "version": "0.1.0",
-  "origin": "seme",
+  "origin": "esempio",
   "description": "Una torcia infilata in un anello di ferro murato nella roccia.",
   "context": "le sale e le gallerie sotto il suolo",
   "logic": "logic.lua",

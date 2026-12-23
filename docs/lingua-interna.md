@@ -557,6 +557,9 @@ posto di un pannello sul filo).
 | `chiudi` | `close` |
 | `ammaina` | `furl` |
 | `issa` | `hoist` |
+| `leggi` | `read` |
+| `accendi-spegni` | `toggle` |
+| `scava` | `dig` |
 
 <a id="rune"></a>
 ### Token delle rune magiche (in latino) (`rune`)
