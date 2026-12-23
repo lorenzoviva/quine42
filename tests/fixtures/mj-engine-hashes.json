@@ -388,5 +388,11 @@
  "universe/torcia#1": "df927fe395c4d98f 8",
  "universe/torcia#2": "36b1288b697de017 8",
  "universe/vena#1": "05bbf83cac97004a 65",
- "universe/vena#2": "b0c836384b1c4ce0 65"
+ "universe/vena#2": "b0c836384b1c4ce0 65",
+ "universe/impianto-stazione#1": "a0d0c2c4319b9ac3 133",
+ "universe/impianto-stazione#2": "a0d0c2c4319b9ac3 133",
+ "universe/pensilina#1": "0ba0b3808770d80b 24",
+ "universe/pensilina#2": "0ba0b3808770d80b 24",
+ "universe/tabellone#1": "7cd86dce3bca910c 18",
+ "universe/tabellone#2": "7cd86dce3bca910c 18"
 }

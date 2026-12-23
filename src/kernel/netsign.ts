@@ -23,7 +23,7 @@ export const SIGN_NEAR = NET_LIMITS.half;
 export const SIGN_LIMITS = { text: 6000, seats: NET_LEVELS.length, curves: 8, arms: 4 * NET_LEVELS.length, ends: 8, level: [-256, 512] as const } as const;
 
 /** The version of the mark a plan carries (`PlanNets.v`). */
-export const NETS_MARK = 2;
+export const NETS_MARK = 3;
 
 /**
  * The mark from which a plan digs the galleries of its nets under the ground and gives its complexes the seams of the sewers of its
@@ -31,6 +31,8 @@ export const NETS_MARK = 2;
  * `undernet.ts` under its complexes).
  */
 export const UNDER_MARK = 2;
+/** The mark from which the platforms beside the rails of a line on the ground stand over them (T739); a plan signed before keeps them flat, as it was seen. */
+export const PLATFORM_MARK = 3;
 
 /**
  * The mark of the nets in a plan (`ChunkPlan.nets`): the texts of its four sides (west, east, north, south: the seats of each border) and
@@ -269,13 +271,16 @@ export function readPlanNets(raw: unknown): PlanNets | undefined {
  */
 export class SignedNets implements NetsView {
   readonly S: number;
+  readonly flat?: boolean;
   private sides: BorderSeat[][];
   private nodes: Array<NetNode | undefined>;
   private cx: number;
   private cy: number;
 
-  constructor(S: number, cx: number, cy: number, sign: Pick<PlanNets, 'sides' | 'corners'>) {
+  /** `sign.v`, the mark of the plan it was signed with (none: as one signed now). */
+  constructor(S: number, cx: number, cy: number, sign: Pick<PlanNets, 'sides' | 'corners'> & { v?: number }) {
     this.S = S;
+    if (sign.v !== undefined && sign.v < PLATFORM_MARK) this.flat = true;
     this.cx = cx;
     this.cy = cy;
     this.sides = ([0, 1, 2, 3] as const).map((side) => readBorderText(sign.sides[side], sideBorder(cx, cy, side), S));

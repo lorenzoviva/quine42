@@ -1,0 +1,169 @@
+<!--
+The station of a stop (T739), written by hand: 7 × 4 tiles at 16 voxels a tile (112 × 64), one storey, a low hip roof. Its front is large
+y, the side the kernel turns toward the rails: a canopy on iron posts, the door of the hall, a clock. The door of the back, before it, gives
+on the town: one walks from the street through the hall to the platform (rule 10). In the hall two benches and the window of the tickets;
+through a passage the office, its counter and its shelves. The same at every seed.
+-->
+<sequence values="BWSPOGRrKnik" size="112 64 60" symmetry="(xy)">
+  <color symbol="W" value="d9c49a" name="intonaco"/>
+  <color symbol="S" value="9a9184" name="pietra"/>
+  <color symbol="P" value="5a3e26" name="legno scuro"/>
+  <color symbol="O" value="2f5a48" name="porte e banco verdi"/>
+  <color symbol="G" value="9fc4cf" name="vetro"/>
+  <color symbol="R" value="a8573a" name="tegole"/>
+  <color symbol="r" value="8f4830" name="tegole in ombra"/>
+  <color symbol="K" value="6e3a28" name="colmo"/>
+  <color symbol="n" value="8f7250" name="assito"/>
+  <color symbol="i" value="3a3f42" name="ferro"/>
+  <color symbol="k" value="e6dcc0" name="carta e quadrante"/>
+
+  <!-- The walls: plaster on a stone plinth, stone at the corners, a string course under the eaves. -->
+  <box at="55.5 2.5 0" size="108 2 38" color="W"/>
+  <box at="55.5 50.5 0" size="108 2 38" color="W"/>
+  <box at="2.5 26.5 0" size="2 50 38" color="W"/>
+  <box at="108.5 26.5 0" size="2 50 38" color="W"/>
+  <box at="55.5 26.5 0" size="108 50 5" color="S" on="W"/>
+  <box at="55.5 26.5 35" size="108 50 1" color="S" on="W"/>
+  <box at="3.5 2.5 5" size="4 2 3" color="S" on="W"/>
+  <box at="3.5 50.5 5" size="4 2 3" color="S" on="W"/>
+  <box at="3.5 2.5 11" size="4 2 3" color="S" on="W"/>
+  <box at="3.5 50.5 11" size="4 2 3" color="S" on="W"/>
+  <box at="3.5 2.5 17" size="4 2 3" color="S" on="W"/>
+  <box at="3.5 50.5 17" size="4 2 3" color="S" on="W"/>
+  <box at="3.5 2.5 23" size="4 2 3" color="S" on="W"/>
+  <box at="3.5 50.5 23" size="4 2 3" color="S" on="W"/>
+  <box at="3.5 2.5 29" size="4 2 3" color="S" on="W"/>
+  <box at="3.5 50.5 29" size="4 2 3" color="S" on="W"/>
+  <box at="107.5 2.5 5" size="4 2 3" color="S" on="W"/>
+  <box at="107.5 50.5 5" size="4 2 3" color="S" on="W"/>
+  <box at="107.5 2.5 11" size="4 2 3" color="S" on="W"/>
+  <box at="107.5 50.5 11" size="4 2 3" color="S" on="W"/>
+  <box at="107.5 2.5 17" size="4 2 3" color="S" on="W"/>
+  <box at="107.5 50.5 17" size="4 2 3" color="S" on="W"/>
+  <box at="107.5 2.5 23" size="4 2 3" color="S" on="W"/>
+  <box at="107.5 50.5 23" size="4 2 3" color="S" on="W"/>
+  <box at="107.5 2.5 29" size="4 2 3" color="S" on="W"/>
+  <box at="107.5 50.5 29" size="4 2 3" color="S" on="W"/>
+
+  <!-- The floor of the hall and of the office, the partition between them with its open passage and the window of the tickets. -->
+  <box at="55.5 26.5 0" size="104 46 1" color="n"/>
+  <box at="76.5 26.5 0" size="2 46 38" color="W"/>
+  <box at="76.5 15.5 1" size="2 16 30" color="B"/>
+  <box at="76.5 15.5 0" size="2 16 1" color="n"/>
+  <box at="76.5 37.5 12" size="2 12 13" color="B"/>
+  <box at="76.5 37.5 11" size="6 14 1" color="P"/>
+
+  <!-- The two doorways, one before the other: the front on the platform and the back on the town, their leaves open flat against the walls. -->
+  <box at="39.5 50.5 1" size="16 2 30" color="B"/>
+  <box at="39.5 50.5 0" size="16 2 1" color="n"/>
+  <box at="31 50.5 1" size="1 2 31" color="P"/>
+  <box at="48 50.5 1" size="1 2 31" color="P"/>
+  <box at="39.5 50.5 31" size="18 2 1" color="P"/>
+  <box at="26.5 52 1" size="8 1 30" color="O"/>
+  <box at="26.5 52 17" size="6 1 11" color="G" on="O"/>
+  <box at="52.5 52 1" size="8 1 30" color="O"/>
+  <box at="52.5 52 17" size="6 1 11" color="G" on="O"/>
+  <box at="39.5 2.5 1" size="16 2 30" color="B"/>
+  <box at="39.5 2.5 0" size="16 2 1" color="n"/>
+  <box at="31 2.5 1" size="1 2 31" color="P"/>
+  <box at="48 2.5 1" size="1 2 31" color="P"/>
+  <box at="39.5 2.5 31" size="18 2 1" color="P"/>
+  <box at="26.5 1 1" size="8 1 30" color="O"/>
+  <box at="26.5 1 17" size="6 1 11" color="G" on="O"/>
+  <box at="52.5 1 1" size="8 1 30" color="O"/>
+  <box at="52.5 1 17" size="6 1 11" color="G" on="O"/>
+
+  <!-- The windows: two on each long side and one on each short one, glass in a wooden frame on a stone sill. -->
+  <box at="14.5 50.5 11" size="12 2 17" color="P"/>
+  <box at="14.5 50.5 12" size="10 2 15" color="G"/>
+  <box at="14.5 50.5 12" size="2 2 15" color="P"/>
+  <box at="14.5 50.5 10" size="12 2 1" color="S"/>
+  <box at="64.5 50.5 11" size="12 2 17" color="P"/>
+  <box at="64.5 50.5 12" size="10 2 15" color="G"/>
+  <box at="64.5 50.5 12" size="2 2 15" color="P"/>
+  <box at="64.5 50.5 10" size="12 2 1" color="S"/>
+  <box at="91.5 50.5 11" size="18 2 17" color="P"/>
+  <box at="91.5 50.5 12" size="16 2 15" color="G"/>
+  <box at="91.5 50.5 12" size="2 2 15" color="P"/>
+  <box at="91.5 50.5 10" size="18 2 1" color="S"/>
+  <box at="14.5 2.5 11" size="12 2 17" color="P"/>
+  <box at="14.5 2.5 12" size="10 2 15" color="G"/>
+  <box at="14.5 2.5 12" size="2 2 15" color="P"/>
+  <box at="14.5 2.5 10" size="12 2 1" color="S"/>
+  <box at="64.5 2.5 11" size="12 2 17" color="P"/>
+  <box at="64.5 2.5 12" size="10 2 15" color="G"/>
+  <box at="64.5 2.5 12" size="2 2 15" color="P"/>
+  <box at="64.5 2.5 10" size="12 2 1" color="S"/>
+  <box at="91.5 2.5 11" size="18 2 17" color="P"/>
+  <box at="91.5 2.5 12" size="16 2 15" color="G"/>
+  <box at="91.5 2.5 12" size="2 2 15" color="P"/>
+  <box at="91.5 2.5 10" size="18 2 1" color="S"/>
+  <box at="2.5 26.5 11" size="2 16 17" color="P"/>
+  <box at="2.5 26.5 12" size="2 14 15" color="G"/>
+  <box at="2.5 26.5 12" size="2 2 15" color="P"/>
+  <box at="2.5 26.5 10" size="2 16 1" color="S"/>
+  <box at="108.5 26.5 11" size="2 16 17" color="P"/>
+  <box at="108.5 26.5 12" size="2 14 15" color="G"/>
+  <box at="108.5 26.5 12" size="2 2 15" color="P"/>
+  <box at="108.5 26.5 10" size="2 16 1" color="S"/>
+
+  <!-- Inside: the benches of the hall along its walls, the counter of the office, its shelves. -->
+  <box at="7 26.5 5" size="5 34 2" color="P"/>
+  <box at="4 26.5 7" size="1 34 7" color="P"/>
+  <box at="7 11.5 1" size="3 2 4" color="i"/>
+  <box at="7 26.5 1" size="3 2 4" color="i"/>
+  <box at="7 41.5 1" size="3 2 4" color="i"/>
+  <box at="64 7 5" size="17 5 2" color="P"/>
+  <box at="58.5 7 1" size="2 3 4" color="i"/>
+  <box at="69.5 7 1" size="2 3 4" color="i"/>
+  <box at="82 37.5 1" size="5 16 10" color="O"/>
+  <box at="82 37.5 11" size="7 18 1" color="P"/>
+  <box at="103.5 13 1" size="8 15 18" color="P"/>
+  <box at="102.5 13 6" size="6 13 4" color="k"/>
+  <box at="102.5 13 12" size="6 13 4" color="k"/>
+
+  <!-- The ceiling, and the roof: a low hip of tiles, its eaves over the walls, the ridge on top. -->
+  <box at="55.5 26.5 37" size="104 46 1" color="n"/>
+  <box at="55.5 26.5 38" size="112 54 1" color="R"/>
+  <box at="55.5 26.5 39" size="108 50 1" color="r"/>
+  <box at="55.5 26.5 40" size="104 46 1" color="R"/>
+  <box at="55.5 26.5 41" size="100 42 1" color="r"/>
+  <box at="55.5 26.5 42" size="96 38 1" color="R"/>
+  <box at="55.5 26.5 43" size="92 34 1" color="r"/>
+  <box at="55.5 26.5 44" size="88 30 1" color="R"/>
+  <box at="55.5 26.5 45" size="84 26 1" color="r"/>
+  <box at="55.5 26.5 46" size="80 22 1" color="R"/>
+  <box at="55.5 26.5 47" size="76 18 1" color="r"/>
+  <box at="55.5 26.5 48" size="72 14 1" color="R"/>
+  <box at="55.5 26.5 49" size="68 10 1" color="r"/>
+  <box at="55.5 26.5 50" size="64 6 1" color="R"/>
+  <box at="55.5 26.5 51" size="60 2 1" color="K"/>
+
+  <!-- A chimney on the office. -->
+  <box at="94.5 16.5 40" size="6 6 17" color="S"/>
+  <box at="94.5 16.5 57" size="8 8 2" color="K"/>
+
+  <!-- The canopy over the platform side: iron posts, a beam, a light roof that falls away from the building. -->
+  <box at="4.5 60.5 0" size="2 2 33" color="i"/>
+  <box at="4.5 60.5 0" size="4 4 2" color="S"/>
+  <box at="28.5 60.5 0" size="2 2 33" color="i"/>
+  <box at="28.5 60.5 0" size="4 4 2" color="S"/>
+  <box at="50.5 60.5 0" size="2 2 33" color="i"/>
+  <box at="50.5 60.5 0" size="4 4 2" color="S"/>
+  <box at="76.5 60.5 0" size="2 2 33" color="i"/>
+  <box at="76.5 60.5 0" size="4 4 2" color="S"/>
+  <box at="106.5 60.5 0" size="2 2 33" color="i"/>
+  <box at="106.5 60.5 0" size="4 4 2" color="S"/>
+  <box at="55.5 60.5 32" size="108 2 2" color="i"/>
+  <box at="4.5 56.5 34" size="2 10 1" color="i"/>
+  <box at="28.5 56.5 34" size="2 10 1" color="i"/>
+  <box at="50.5 56.5 34" size="2 10 1" color="i"/>
+  <box at="76.5 56.5 34" size="2 10 1" color="i"/>
+  <box at="106.5 56.5 34" size="2 10 1" color="i"/>
+  <box at="55.5 54 36" size="108 5 1" color="r"/>
+  <box at="55.5 60 35" size="108 7 1" color="R"/>
+
+  <!-- The clock over the front door, under the canopy. -->
+  <box at="39.5 52 31" size="8 1 4" color="k"/>
+  <box at="39.5 52 32" size="2 1 3" color="i" on="k"/>
+</sequence>

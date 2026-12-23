@@ -1561,5 +1561,25 @@
   "class": "furniture",
   "name": "Carrello da miniera",
   "author": "procedurale, a mano (Claude, T736)"
+ },
+ "impianto-stazione": {
+  "class": "structure",
+  "role": "civic",
+  "name": "La stazione",
+  "author": "a mano (T739, le stazioni)",
+  "floor": {
+   "floor": 20.328125,
+   "side": 3.75
+  }
+ },
+ "pensilina": {
+  "class": "building",
+  "name": "Pensilina",
+  "author": "a mano (T739, le stazioni)"
+ },
+ "tabellone": {
+  "class": "monument",
+  "name": "Tabellone delle corse",
+  "author": "a mano (T739, le stazioni)"
  }
 }

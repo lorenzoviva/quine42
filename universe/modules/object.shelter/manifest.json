@@ -1,0 +1,20 @@
+{
+  "id": "object.shelter",
+  "name": "Pensilina",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "esempio",
+  "description": "Una pensilina di ferro, legno e vetro su una banchina, con una panca per chi aspetta la corsa.",
+  "tags": ["stazione", "riparo"],
+  "context": "banchine delle linee su rotaia",
+  "lore": "Chi aspetta incide sulla panca le iniziali e l’ora; qualcuno, col tempo, ci ha inciso anche la risposta.",
+  "appearance": {
+    "model": "pensilina",
+    "class": "building",
+    "glyph": "Π",
+    "color": "#8f4830",
+    "look": "una pensilina di ferro col tetto leggero, la panca lungo il fondo e i vetri alle spalle"
+  },
+  "physics": { "solid": true, "radius": 0.45 },
+  "spot": ["station.shelter"]
+}

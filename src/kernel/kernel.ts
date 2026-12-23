@@ -33,6 +33,7 @@ import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, sea
 import { BORE_CLEAR, NO_WORK, deckTooLow, hasWork, pinnedLevels, spanTooLow, workFloor, type PlaceWorks, type UnderKind } from './seatworks';
 import { SPUR_REACH, UNDER_KINDS, boreUnder, boresAt, hasBore, placeUnder, spurOf, underKept, withDelve, withSpurs, type PlaceUnder, type Spur, type UnderAt } from './netunder';
 import { DELVES_FILE, composeDelve, delveOn, inDelve, readDelves, readDelvesBound, readPlanDelve, sideYaw, writeDelvesBound, type DelveBound, type DelveGround, type DelveLayout, type DelveSite, type DelveVoice, type PlanDelve } from './delve';
+import { BOARD_MODULE, BOARD_SPOT, BOARD_WORDS, boardText, departures, platformLevel, platformSpot, railStop, SHELTER_MODULE, SHELTER_SPOT, SHELTER_TILES, STATION_ID, STATION_MODEL, STATION_SALT, stationLot, stationRivals, stationSpots, stopSides, towardRails, type BoardRow, type StationLot, type StationRival, type StopSide } from './stations';
 import { bankSeatSpots, DEFAULT_SPOTS, MAX_PLAN_SPOTS, readPlanSpots, seatSpots, SPOT_NOTHING, SPOT_PROP_R, SPOT_RADIUS, SPOT_SALTS, spotPoint, spotWhat, type PlanSpot, type SeatSpot, type SpotComp } from './netspots';
 import { pickWeighted, PROP_CLASS, propModelId } from './complexprops';
 import { NETS_MARK, UNDER_MARK, SignedNets, adopt, bankKey, bankText, borderText, nodeText, readBankText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
@@ -107,7 +108,7 @@ import { BAY_TILES, PIECE_MARK, UNDER_NET_TASK, borderPiece, localSide, underPie
 import { askWithin, underNetsOf } from './complexunder';
 import { blockGates, blockKey, blockLevel, blockLot, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
 import { AGENTS, bibleHead, Council, CouncilAbsent, readBible, strangerModels, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
-import { COMMONS_LAKES, COMMONS_NAMES, COMMONS_RIVERS, designEnvironment, drawAtlas, drawDistributions, drawNames, drawRegion, drawStructureConcept, DISTRIBUTIONS_TASK, LIBRARY_REVIEW_TASK, reviewStructures, LIBRARY_NAMES_TASK, LIBRARY_REGION_TASK, LIBRARY_STRUCTURE_TASK, namesWanted, NAMES_TASK, weighLand, readStructure, type ChunkPlan, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
+import { COMMONS_LAKES, COMMONS_NAMES, COMMONS_RIVERS, designEnvironment, drawAtlas, drawDistributions, drawNames, drawRegion, drawStructureConcept, DISTRIBUTIONS_TASK, LIBRARY_REVIEW_TASK, reviewStructures, LIBRARY_NAMES_TASK, LIBRARY_REGION_TASK, LIBRARY_STRUCTURE_TASK, namesWanted, NAMES_TASK, weighLand, readStructure, type ChunkPlan, type PlanStructure, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
 import { composePlace, drawnEnvironments, wardEnvironment, REPEAT_RADIUS, type ComposeEnvironment, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
 import { alikeNames, drawHydroName, drawName, fitRegion, givenNet, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
@@ -227,6 +228,12 @@ const STILL = 0.02;
 /** How long something holds a run on its way before who rides it hears it, and how long before a car that found no room tries again (T738, seconds). */
 const RUN_HELD_SAID = 2;
 const RUN_RETRY = 2;
+/** The widest a station of the library is looked for (T739, tiles): what a place leaves behind a platform with a street on its other sides. */
+const STATION_SIDE = 10;
+/** The tiles beside a platform of a way of the place that are still the mouth of a lane (T739): more of them in a row are a paving. */
+const WIDE_MOUTH = 3;
+/** What the Cartographer is told of a public building where the lines of the world have no station of their own (T739). */
+const STATION_NOTE = '. The world has a line on rails and no station building yet: write the station of a stop, named as one («stazione …», «station …»), low and long beside its platform, its door at the front toward the rails, a hall and the window of the tickets inside';
 /** The borders whose stretches are kept read, at most (T738): beyond, they are read again as they are wanted. */
 const LINE_BORDERS = 8192;
 
@@ -3613,7 +3620,9 @@ export class Kernel {
     // The inner seat of a precinct (T742): a track, nothing of a street stands on it.
     if (net.startsWith(PRECINCT_NET)) return [];
     const kind = this.netKinds().find((k) => k.id === net);
-    return kind?.spots.length ? kind.spots : DEFAULT_SPOTS;
+    if (!kind?.spots.length) return DEFAULT_SPOTS;
+    // A platform has its shelter and its board whatever its kind says of its other spots (T739).
+    return kind.spots.some((r) => r.spot === 'platform') ? kind.spots : [...kind.spots, ...DEFAULT_SPOTS.filter((r) => r.spot === 'platform')];
   }
 
   /** The radius of a thing of a module as it stands on a spot: its body's (`physics.radius`, 0.4 where it says none). */
@@ -3630,11 +3639,26 @@ export class Kernel {
     return !!m && m.kind === 'entity' && !m.persona && !this.vehicleSpecFor(m) && !this.wideThing(m) && this.spotRadius(m) <= SPOT_RADIUS && !ladderOf(m);
   }
 
-  /** The modules of the world made for a spot (`Manifest.spot`), in the order of their ids, with their weights. */
+  /**
+   * Whether a thing of a module is a shelter of a platform (T739): an entity that stays where it is put, its model no longer than the tiles a
+   * shelter takes and no deeper than one, with a body that leaves `SPOT_FREE` beside it.
+   */
+  private shelterFits(m: Manifest | undefined): m is Manifest {
+    if (!m || m.kind !== 'entity' || m.persona || this.vehicleSpecFor(m) || ladderOf(m) || this.spotRadius(m) > SPOT_RADIUS) return false;
+    const box = m.appearance?.model ? this.forms.modelTiles(m.appearance.model) : undefined;
+    return !!box && box[0] <= SHELTER_TILES && box[1] <= 1;
+  }
+
+  /** Whether a name of the library is a stop of what runs on rails (T739, `railStop`): it stands by a platform and nowhere else. */
+  private ofRails(name: unknown): boolean {
+    return railStop(name, this.config.nature.geography === 'void') !== undefined;
+  }
+
+  /** The modules of the world made for a spot (`Manifest.spot`; T739: the tram shelter, the board of the trains by their names), in the order of their ids, with their weights. */
   private madeFor(name: string, fits: (m: Manifest) => boolean): Array<{ id: string; weight: number }> {
     return [...this.modules.values()]
       .map((e) => e.manifest)
-      .filter((m) => Array.isArray(m.spot) && m.spot.includes(name) && fits(m))
+      .filter((m) => ((Array.isArray(m.spot) && m.spot.includes(name)) || platformSpot(m.name) === name) && fits(m))
       .map((m) => ({ id: m.id, weight: readWeight(m.weight) }))
       .sort((a, b) => (a.id < b.id ? -1 : 1));
   }
@@ -3686,19 +3710,37 @@ export class Kernel {
    * prop of the setting of its kind (the lamps), else, for the furniture, a thing whose rule of appearance says the sidewalk. Never before a
    * door of its lots, a gate, a ford, a way of the place that comes out on the seat.
    */
-  private composeSpots(ch: Chunk, result: LayoutResult, seat: SeatGround): PlanSpot[] {
+  private composeSpots(ch: Chunk, plan: ChunkPlan, result: LayoutResult, seat: SeatGround): PlanSpot[] {
     const S = this.config.chunkSize, seed = this.config.seed;
     const tiles = ch.tiles;
     const ways = defaultCodes(this.palette, this.pathCode());
     // Nothing stands before the mouth of a stair of the nets under the ground (T735), as before a door.
     const doors = new Set<number>([...result.gates, ...result.lots.flatMap((b) => b.doors), ...(result.crossings ?? []), ...(ch.under?.mouths ?? [])]);
     // The ways of the place that come out on the seat (the mouths of its lanes), and its doors drawn on the ground.
+    const mouths = new Set<number>();
     for (let i = 0; i < S * S; i++) {
       if (seat.held.has(i)) continue;
       const code = tiles[i];
       if (code !== ways.road && code !== this.pathCode() && this.palette[code]?.layer !== 'door') continue;
       const c = i % S, r = Math.floor(i / S);
-      if ([[c - 1, r], [c + 1, r], [c, r - 1], [c, r + 1]].some(([x, y]) => x >= 0 && y >= 0 && x < S && y < S && seat.held.has(y * S + x))) doors.add(i);
+      if ([[c - 1, r], [c + 1, r], [c, r - 1], [c, r + 1]].some(([x, y]) => x >= 0 && y >= 0 && x < S && y < S && seat.held.has(y * S + x))) mouths.add(i);
+    }
+    // What a platform keeps clear (T739): its gates and its doors, the mouth of a lane; a square paved all along it is no mouth (one gets there
+    // anywhere), and before the building of the stop the middle of its front.
+    const onto = new Set(doors);
+    for (const i of mouths) {
+      doors.add(i);
+      const wide = [1, S].some((d) => {
+        let n = 1;
+        for (const e of [d, -d]) for (let j = i + e; mouths.has(j) && (d === S || Math.floor(j / S) === Math.floor(i / S)); j += e) n++;
+        return n > WIDE_MOUTH;
+      });
+      if (!wide) onto.add(i);
+    }
+    const stop = readPlanPrecinct(plan.precinct, S);
+    if (stop?.id === STATION_ID && stop.lot) {
+      const [x0, y0, x1, y1] = stop.lot, mx = (x0 + x1) >> 1, my = (y0 + y1) >> 1;
+      for (let d = -2; d <= 2; d++) onto.add(stop.turn === 0 ? y1 * S + mx + d : stop.turn === 1 ? (my + d) * S + x1 : stop.turn === 2 ? y0 * S + mx + d : (my + d) * S + x0);
     }
     // The codes its sidewalks are written with (its kind's, or the world's).
     const sidewalk = new Set<string>();
@@ -3706,7 +3748,7 @@ export class Kernel {
     const things = [...this.modules.values()]
       .map((e) => e.manifest)
       // Never a thing one reads: a sign without a name is no furniture.
-      .filter((m) => this.spotFits(m) && m.interaction?.type !== 'read' && Array.isArray(m.spawn?.tiles) && m.spawn!.tiles.some((t) => sidewalk.has(t)))
+      .filter((m) => this.spotFits(m) && !this.ofRails(m.name) && m.interaction?.type !== 'read' && Array.isArray(m.spawn?.tiles) && m.spawn!.tiles.some((t) => sidewalk.has(t)))
       .map((m) => ({ id: m.id, weight: readWeight(m.weight) }))
       .sort((a, b) => (a.id < b.id ? -1 : 1));
     const land = this.ridesFor(ch).filter((r) => r.medium === 'land');
@@ -3723,7 +3765,8 @@ export class Kernel {
     // thing on a spot of the bank keeps the spots of the sidewalks off its tile and the four beside it, so the way of who walks the bank stays free.
     const put = (s: SeatSpot): void => {
       const wx = ch.cx * S + (s.tile % S), wy = ch.cy * S + Math.floor(s.tile / S);
-      if (hash32(seed, wx, wy, SPOT_SALTS.nothing) / 4294967296 < SPOT_NOTHING) return;
+      // What a platform has is never missing by a draw (T739): a stop has its shelter and its board.
+      if (s.place !== 'platform' && hash32(seed, wx, wy, SPOT_SALTS.nothing) / 4294967296 < SPOT_NOTHING) return;
       const h = hash32(seed, wx, wy, SPOT_SALTS.pick);
       const what = spotWhat(s.place, s.name);
       if (what === 'road' || what === 'line') {
@@ -3733,6 +3776,18 @@ export class Kernel {
         const m = module ? this.modules.get(module)?.manifest : undefined;
         if (!said.length || !m || !this.spotFits(m)) return;
         out.push({ ...spotPoint(s, S, this.spotRadius(m)), tile: s.tile, name: s.name, module: m.id, sign: said.join(' · ') });
+      } else if (what === 'board') {
+        // The board of the runs of a stop (T739): the world's own, else the seed's; the name of its line is written on it, its runs are read there.
+        const made = this.madeFor(s.name, (m) => this.spotFits(m) && m.interaction?.type === 'read');
+        const own = made.filter((x) => x.id !== BOARD_MODULE);
+        const m = this.modules.get(pickWeighted(own.length ? own : made, h)?.id ?? '')?.manifest;
+        const line = this.netName('line', s.net, borderOf(s.sides[0]));
+        if (m) out.push({ ...spotPoint(s, S, this.spotRadius(m)), yaw: towardRails(s), tile: s.tile, name: s.name, module: m.id, ...(line ? { sign: line } : {}) });
+      } else if (s.name === SHELTER_SPOT) {
+        const made = this.madeFor(s.name, (m) => this.shelterFits(m));
+        const own = made.filter((x) => x.id !== SHELTER_MODULE);
+        const m = this.modules.get(pickWeighted(own.length ? own : made, h)?.id ?? '')?.manifest;
+        if (m) out.push({ ...spotPoint(s, S, this.spotRadius(m)), yaw: towardRails(s), tile: s.tile, name: s.name, module: m.id });
       } else if (what === 'vehicle') {
         const made = this.madeFor(s.name, (m) => this.vehicleSpecFor(m)?.medium === 'land');
         const pool = made.length ? made : land.map((r) => ({ id: r.id, weight: readWeight(this.modules.get(r.id)?.manifest.weight) }));
@@ -3756,6 +3811,13 @@ export class Kernel {
       put(s);
       if (out.length > had) for (const t of [s.tile, s.tile - 1, s.tile + 1, s.tile - S, s.tile + S]) near.add(t);
     }
+    // The platforms of its stops (T739): the shelter, the board, the sign of the line, a lamp, on the row away from the rails.
+    const signed = readPlanNets(plan.nets) ?? readPlanWorks(plan.works);
+    if (signed)
+      for (const s of stationSpots({ size: S, cx: ch.cx, cy: ch.cy, nets: new SignedNets(S, ch.cx, ch.cy, signed), ground: seat, rules: (n) => this.spotRules(n), doors: onto })) {
+        if (out.length >= MAX_PLAN_SPOTS) break;
+        if (!near.has(s.tile)) put(s);
+      }
     // The foot of a mast (T740): open ground of the place a thing stands on, never in a lot.
     const lotted = new Set<number>();
     for (const b of ch.blockLot ? [ch.blockLot, ...result.lots] : result.lots) for (let r = Math.max(0, b.y0); r <= Math.min(S - 1, b.y1); r++) for (let c = Math.max(0, b.x0); c <= Math.min(S - 1, b.x1); c++) lotted.add(r * S + c);
@@ -3871,7 +3933,7 @@ export class Kernel {
     if (this.mirror) return;
     if (plan.spots === undefined) {
       if (!ch.seat) return;
-      plan.spots = this.composeSpots(ch, result, ch.seat);
+      plan.spots = this.composeSpots(ch, plan, result, ch.seat);
       void this.chunkStore.save(this.recordKey(ch), { plan }).catch(() => undefined);
     }
     const spots = readPlanSpots(plan.spots, S) ?? [];
@@ -3887,8 +3949,10 @@ export class Kernel {
           this.placeVehicle(ch, m, ride, origin, s.tile);
           return;
         }
-        if (!this.spotFits(m.manifest)) return;
+        if (s.name === SHELTER_SPOT ? !this.shelterFits(m.manifest) : !this.spotFits(m.manifest)) return;
         const e = this.spawnModuleEntity(m, x, y, ch.key, origin);
+        // The board of a stop (T739): what is read on it is the timetable (`stopBoard`).
+        if (s.name === BOARD_SPOT) this.ecs.set(e, 'timetable', {});
         if (s.sign) this.ecs.set(e, 'sign', { text: s.sign } satisfies SignComp);
         const fc: FormComp | undefined = this.ecs.get(e, 'form');
         if (fc) fc.yaw = s.yaw;
@@ -5243,18 +5307,95 @@ export class Kernel {
     const around = await this.plansAround(ch);
     if (!unloaded && !this.alive(ch) && keep) return undefined;
     // A structure promised here comes before every draw (T667, § 4.1 point 9): its name, its building, shut until it is written.
-    const promised = this.structurePromiseAt(ch.cx, ch.cy);
+    const bound = this.structurePromiseAt(ch.cx, ch.cy);
     // The seats of the nets on its sides (T730): signed before the place is composed, for its environment is laid with them.
     const sign = this.signNets(ch.cx, ch.cy, around);
-    const raw = this.composedRaw(ch, this.structureUses(ch, around), sign && { v: NETS_MARK, ...sign }, !!promised);
+    // The building of a stop of a line (T739): beside its platform; a station promised that waits for its rails is this one.
+    const station = sign && (!bound || this.ofRails(bound.name)) ? this.stationOf(ch, { v: NETS_MARK, ...sign }) : undefined;
+    const promised = bound ?? (station && this.stationPromise());
+    const raw = this.composedRaw(ch, this.structureUses(ch, around), sign && { v: NETS_MARK, ...sign }, !!promised || !!station);
     if (!raw) return undefined;
-    const plan = promised ? this.promisedPlan(ch, raw, promised) : raw;
+    const said = promised ? this.promisedPlan(ch, raw, promised) : raw;
+    const plan = station ? this.stationPlan(ch, said, station) : said;
+    if (station && promised && !promised.at && keep) this.updatePromise(promised.id, { at: [ch.cx, ch.cy] });
     this.finishPlan(ch, plan, keep);
     if (plan.structures?.some((s) => s.complex !== undefined)) plan.structures = plan.structures.filter((s) => s.complex !== undefined);
-    const done = promised ? (promised.state === 'open' ? plan : this.promisedPeople(ch, plan, promised, keep)) : this.peopleComposed(ch, this.nameComposed(ch, plan, keep), keep);
+    // Nobody lives in a station (T739): its place takes a name, no people of its own.
+    const done = promised ? (promised.state === 'open' ? plan : this.promisedPeople(ch, plan, promised, keep)) : station ? this.nameComposed(ch, plan, keep) : this.peopleComposed(ch, this.nameComposed(ch, plan, keep), keep);
     // Until it is saved, the places composed after it count its structures as written (T676d).
     if (keep) this.placesComposing.set(ch.key, done);
     return done;
+  }
+
+  // --- The stations (T739, ADR-0412; `stations.ts`) -------------------------------------------------------------------------------------
+
+  /** Whether a place is land the building of a stop stands on (T739): as a precinct's (`precinctLand`), dry behind its platform, and nobody else's: not the master's, a precinct's, a delve's, a block's, one of before the nets, one a promise is bound to. */
+  private stationLand(r: StationRival): boolean {
+    const cx = r.x, cy = r.y, S = this.config.chunkSize;
+    const bound = this.structurePromiseAt(cx, cy);
+    if (this.masterRegionOf({ cx, cy }) || this.precinctAt(cx, cy) || this.delveAt(cx, cy) || this.blockOfPlace(cx, cy) || this.netsBefore?.has(this.chunkKey(cx, cy)) || (bound && !this.ofRails(bound.name))) return false;
+    if (!this.precinctLand(cx, cy, 1, 1)) return false;
+    // Dry ground behind the platform for the building of the seed at least, whatever else the place has.
+    const box = this.forms.modelTiles(STATION_MODEL) ?? [7, 4];
+    return !!stationLot(S, { held: new Set() }, r, Math.ceil(box[0]), Math.ceil(box[1]), this.wetAt(this.genDraft(cx, cy)));
+  }
+
+  /** Whether a tile of a draft is one no building of a stop stands on (T739): water, or the void. */
+  private wetAt(draft: string): (i: number) => boolean {
+    return (i) => this.palette[draft[i]]?.layer === 'liquid' || isVoid(this.palette[draft[i]]);
+  }
+
+  /** The stop whose building a place has (T739): of the places around the node of a ward a platform runs along, the first the seed gives that is land for it (`stationRivals`); one building a stop. */
+  private stopOf(cx: number, cy: number, sign: PlanNets): StopSide | undefined {
+    if (this.bandOf(cx) !== 0 || this.config.nature.geography === 'void') return undefined;
+    const nets = new SignedNets(this.config.chunkSize, cx, cy, sign);
+    return stopSides(nets, cx, cy).find((stop) => {
+      const first = stationRivals(nets, stop.node, this.config.seed).find((r) => this.stationLand(r));
+      return first?.x === cx && first.y === cy && first.side === stop.side;
+    });
+  }
+
+  /**
+   * The station a place has (T739): its lot behind the platform, its front toward the rails, flat at the level of the platform, and what
+   * stands on it: a station of the library that fits there, drawn by the seed, else the seed's (`STATION_MODEL`). Undefined where the place
+   * has no building of a stop, its platform does not lie on the ground, or nothing fits: the stop is its platforms alone.
+   */
+  private stationOf(ch: Pick<Chunk, 'cx' | 'cy' | 'key' | 'draft'>, sign: PlanNets): { lot: StationLot; level: number; structure: PlanStructure } | undefined {
+    const S = this.config.chunkSize;
+    const stop = this.stopOf(ch.cx, ch.cy, sign);
+    const seat = stop && this.seatOf(ch, { nets: sign });
+    const level = stop && seat && platformLevel(S, seat, stop);
+    if (!stop || !seat || level === undefined) return undefined;
+    const cls = classOf('structure')!, wet = this.wetAt(ch.draft);
+    const own = this.structuresHeld(ch, STATION_SIDE, true).sort((a, b) => (a.concept < b.concept ? -1 : a.concept > b.concept ? 1 : 0));
+    const from = own.length ? hash32(this.config.seed, ch.cx, ch.cy, STATION_SALT) % own.length : 0;
+    for (let n = 0; n < own.length; n++) {
+      const s = own[(from + n) % own.length];
+      const [w, d] = this.lotTiles(cls, s.size, s.concept).map(Math.ceil);
+      const lot = stationLot(S, seat, stop, w, d, wet);
+      if (lot) return { lot, level, structure: { concept: s.concept, size: s.size, ...(s.role ? { role: s.role } : {}), ...(s.cellar ? { cellar: true } : {}) } };
+    }
+    const box = this.forms.info(STATION_MODEL) && this.forms.modelTiles(STATION_MODEL);
+    const lot = box ? stationLot(S, seat, stop, Math.ceil(box[0]), Math.ceil(box[1]), wet) : undefined;
+    return lot && { lot, level, structure: { concept: 'la stazione', role: 'civic', model: STATION_MODEL } };
+  }
+
+  /** The plan of a place with the building of a stop (T739): the mark of a precinct of one place (T742), which reserves its lot and turns it; in a town the ground around it is paved. */
+  private stationPlan(ch: Pick<Chunk, 'cx' | 'cy'>, plan: ChunkPlan, st: { lot: StationLot; level: number; structure: PlanStructure }): ChunkPlan {
+    const { lot, level, structure } = st;
+    const mark: PlanPrecinct = { v: PRECINCT_MARK, id: STATION_ID, at: [ch.cx, ch.cy], part: 'S', lot: [lot.x0, lot.y0, lot.x1, lot.y1], turn: FACING_TURN[lot.facing], level };
+    if (settles(this.content.layouts[plan.layout])) mark.yard = this.seatCodes().sidewalk ?? this.seatCodes().road;
+    return { ...plan, structures: [structure], precinct: mark };
+  }
+
+  /** The station promised that waits for its stop (T739): the first said, bound nowhere yet. */
+  private stationPromise(): PromiseEntry | undefined {
+    return this.promises().find((p) => p.kind === 'structure' && !p.at && p.state !== 'kept' && this.ofRails(p.name));
+  }
+
+  /** Whether the world has stops of a line on the ground and no station of its own for them (T739): what the library is asked with its next public building. */
+  private lacksStation(): boolean {
+    return this.netKinds().some((t) => t.level === 'ground' && !!t.station && hasRails(t)) && !this.reusable().some((r) => r.class === 'structure' && railStop(r.concept) === 'rail');
   }
 
   /** The plans composed and not saved yet (T676d), by the key of their place: the uses the compositions around them count. */
@@ -5516,6 +5657,8 @@ export class Kernel {
       const m = this.modules.get(c.id)?.manifest;
       const rule = m?.spawn;
       if (!m || m.persona || c.kind === 'vehicle' || !rule || !Array.isArray(rule.tiles)) return [];
+      // A tram shelter, the board of the trains (T739): on a platform (`composeSpots`), never where a thing falls.
+      if (this.ofRails(m.name)) return [];
       const role = readRole(m.role);
       return [{ id: c.id, tiles: rule.tiles.filter((t): t is string => typeof t === 'string'), chance: Number(rule.chance), max: Number(rule.max), ...(role ? { role } : {}), weight: readWeight(m.weight), ...(this.wideThing(m) ? { wide: true } : {}) }];
     });
@@ -5666,9 +5809,10 @@ export class Kernel {
   /**
    * The structures of the library a lot of this side holds whole (T660), as `claimSizes` would fit them: each at the largest of its sizes the
    * lot takes, never under its class's own size where the lot holds that (T572), of the rare sizes only those the place may still have
-   * (ADR-0092). What is chosen is worn as it is: never a size the library does not have, never a call to the Sculptor.
+   * (ADR-0092). What is chosen is worn as it is: never a size the library does not have, never a call to the Sculptor. Never a station, a stop, a
+   * shed of what runs on rails (T739, `railStop`): those stand on the lot of a stop, and there only they do (`stations`).
    */
-  private structuresHeld(ch: Pick<Chunk, 'cx' | 'cy' | 'key'>, side: number): ComposeStructure[] {
+  private structuresHeld(ch: Pick<Chunk, 'cx' | 'cy' | 'key'>, side: number, stations = false): ComposeStructure[] {
     // A composed plan is a new one, from the metre (T718, ADR-0377): every lot is a structure's, and the least structure is the Medium.
     // Entries below `HABITABLE` (T719, TM3) are never offered for new places; already-composed places keep what they wore.
     const cls = classOf('structure')!;
@@ -5679,6 +5823,7 @@ export class Kernel {
     for (const r of known) {
       // A unique structure dressed in another place (T663, § 5.5), and one with a role not whole yet (§ 6.5: no interior of its own nor of its role).
       if (!mayDress(r, ch.key) || !this.wholeStructure(r)) continue;
+      if (stations ? railStop(r.concept) !== 'rail' : this.ofRails(r.concept)) continue;
       const lotFits = (t: SizeTier) => sizeRank(t) >= sizeRank('medium') && lotHolds(this.lotTiles(cls, t, r.concept), side, t, true) && (!RARE_SIZES.includes(t) || allowed.includes(t));
       const least = lotFits(cls.taglia) ? sizeRank(cls.taglia) : -1;
       const size = r.sizes
@@ -5910,7 +6055,7 @@ export class Kernel {
     }
     // A place a promise is bound to (T667) keeps the building said: never a complex.
     // Nor over a delve (T736): its underground is its own.
-    if (!this.complexModule() || !this.complexFar(ch) || this.masterRegionOf(ch) || Kernel.asksGargantuan(plan) || plan.promise || this.delveAt(ch.cx, ch.cy)) return;
+    if (!this.complexModule() || !this.complexFar(ch) || this.masterRegionOf(ch) || Kernel.asksGargantuan(plan) || plan.promise || plan.precinct || this.delveAt(ch.cx, ch.cy)) return;
     // A place the district made a square or a park (T730) has no building.
     if (readPlanNets(plan.nets)?.role) return;
     const seed = this.config.seed;
@@ -6927,6 +7072,8 @@ export class Kernel {
         const course = this.courseOf(px, py);
         // The tiles of the edge of the lot a seat holds are the street's (a river under its bridge is not under the lot).
         const sign = this.signNets(px, py);
+        // The building of a stop (T739) comes before a block.
+        if (sign && this.stopOf(px, py, { v: NETS_MARK, ...sign })) return undefined;
         const held = sign ? this.seatOf({ cx: px, cy: py, draft }, { nets: { v: NETS_MARK, ...sign } })?.held : undefined;
         for (const i of reservedCells(mark, S, px, py)) {
           if (held?.has(i)) continue;
@@ -8303,7 +8450,7 @@ export class Kernel {
     lands.push({ settles: commonsLive, weighed: !!d.commons, names: names.filter((n) => n.region === undefined && homeName(n)).length, namesWanted: COMMONS_NAMES, nuclei: reserve.filter((n) => n.region === undefined).length, nucleiWanted: commonsLive ? 2 : 0, roles: rolesOf(d.commons?.weights) });
     // The structures the composer can draw again in many places: of a role, whole, not unique.
     const structures: Partial<Record<Role, number>> = {};
-    for (const r of this.reusable()) if (r.role && !r.unique && this.wholeStructure(r)) structures[r.role] = (structures[r.role] ?? 0) + 1;
+    for (const r of this.reusable()) if (r.role && !r.unique && this.wholeStructure(r) && !this.ofRails(r.concept)) structures[r.role] = (structures[r.role] ?? 0) + 1;
     const c = this.coefficients();
     const persons = [...kinds].filter((id) => this.npc.speciesOf(id) !== 'animal').length;
     return {
@@ -9188,11 +9335,11 @@ export class Kernel {
     for (let attempt = 0; attempt < 2; attempt++) {
       const known = this.reusable().map((r) => r.concept);
       // The one voice of the role, where it has one only (T676d): the new kind is another, plainly different.
-      const voices = this.reusable().filter((r) => r.role === role && !r.unique && this.wholeStructure(r));
+      const voices = this.reusable().filter((r) => r.role === role && !r.unique && this.wholeStructure(r) && !this.ofRails(r.concept));
       const alone = voices.length === 1 ? voices[0].concept : undefined;
       let draft: Awaited<ReturnType<typeof drawStructureConcept>>;
       try {
-        draft = await drawStructureConcept(this.council, { role, note: ROLE_NOTE[role], known, sizes, lands, ...(feedback ? { feedback } : {}), ...(alone ? { alone } : {}) }, { chi });
+        draft = await drawStructureConcept(this.council, { role, note: `${ROLE_NOTE[role]}${role === 'civic' && this.lacksStation() ? STATION_NOTE : ''}`, known, sizes, lands, ...(feedback ? { feedback } : {}), ...(alone ? { alone } : {}) }, { chi });
       } catch (e) {
         this.council.say('cartographer', 'errore', `${what}: ${(e as Error).message}`, undefined, LIBRARY_STRUCTURE_TASK);
         this.noteShortfall({ request: what, who: chi, agent: 'cartographer', task: LIBRARY_STRUCTURE_TASK, outcome: 'error', reason: (e as Error).message });
@@ -9435,6 +9582,9 @@ export class Kernel {
     const environments = Object.entries(this.layoutsOfBand(this.bandOf(here[0]))).map(([id, l]) => ({ id, name: l.name, settles: settles(l) }));
     const out: PromiseEntry = { ...entry };
     const land = (x: number, y: number) => this.onLand(x, y);
+    // A station (T739) is bound to no free land, nor to a building of the town: it waits for a stop of a line (`stationOf`), and where the world
+    // has none it stays unbound. Never again a station without its rails.
+    if (entry.kind !== 'person' && this.ofRails(entry.name)) return { ...out, kind: 'structure', role: entry.role ?? 'civic' };
     const reserve = (radius: number, kind: 'place' | 'structure') => {
       // Only on land one walks (T674, rule 10): none within reach, the promise waits unbound (open, nowhere).
       const center = freeLand({ atlas, from: inRegion ? inRegion.center : here, direction: d.direction, seed: this.config.seed, name: entry.name, radius, explored, land, ...(inRegion ? { distance: inRegion.radius + radius + 2 } : {}) });
@@ -9604,7 +9754,7 @@ export class Kernel {
     // A place or a structure with no land to stand on (T674): it waits, unbound, and nothing is asked for it.
     if (p.kind !== 'person' && !p.at) return false;
     if (this.councilAbsent(LIBRARY_PEOPLE_TASK, COMUNE) || this.councilAbsent(LIBRARY_REGION_TASK, COMUNE)) return false;
-    if (p.kind === 'structure' && !p.unseen && !this.reusable().some((r) => r.role === (p.role ?? 'dwelling') && this.wholeStructure(r))) return this.structureAskable();
+    if (p.kind === 'structure' && !p.unseen && !this.ofRails(p.name) && !this.reusable().some((r) => r.role === (p.role ?? 'dwelling') && this.wholeStructure(r) && !this.ofRails(r.concept))) return this.structureAskable();
     return true;
   }
 
@@ -9636,7 +9786,8 @@ export class Kernel {
       const role = p.role ?? 'dwelling';
       if (INTERIOR_ROLES.includes(role) && this.forms.furniture().length && !readRoleInteriors(this.files).has(role)) await this.enrichInteriors(role, chi);
       // A building of the unseen is there already: only its inside is written.
-      if (!p.unseen && !this.reusable().some((r) => r.role === role && this.wholeStructure(r)) && !(await this.enrichStructure(role, chi))) return false;
+      // A station has the building of its stop (T739).
+      if (!p.unseen && !this.ofRails(p.name) && !this.reusable().some((r) => r.role === role && this.wholeStructure(r) && !this.ofRails(r.concept)) && !(await this.enrichStructure(role, chi))) return false;
       if (inside.length && !(await this.enrichPeople(p.land ?? COMMONS_TARGET, 1, chi, { must: inside, promise: p.id, fits: role }))) return false;
     } else if (!(await this.enrichPeople(p.land ?? COMMONS_TARGET, 1, chi, { must: [p] }))) return false;
     for (const x of [p, ...inside]) this.updatePromise(x.id, { state: 'written' });
@@ -18392,6 +18543,32 @@ export class Kernel {
     }));
   }
 
+  /** How far the board of a stop looks for its runs (T739, tiles): the platforms on both sides of its node; and within how many the stop is its own platform's. */
+  static readonly BOARD_REACH = 40;
+  static readonly BOARD_OWN = 14;
+
+  /**
+   * What is written on the board of a stop (T739, `boardText`): the name of its line, and of every run that stops around it the next time it
+   * stands there, each way, by its own clock (a run late is late on the board). Read from the timetables, without a call.
+   */
+  stopBoard(id: Id): string {
+    const p = this.ecs.get(id, 'pos');
+    const line = (this.ecs.get(id, 'sign') as SignComp | undefined)?.text;
+    const rows: BoardRow[] = [];
+    for (const r of this.runs.values()) {
+      // Which way its line runs (`stretchKey`): east and west, or south and north.
+      const south = r.key.split(':')[1] === '1' ? 2 : 0;
+      r.plan.way.stops.forEach((s, k) => {
+        const at = r.plan.way.path.pose(s), d = Math.hypot(at.x - p.x, at.y - p.y);
+        if (d > Kernel.BOARD_REACH) return;
+        for (const x of departures(r.plan.tt, k, r.clock)) rows.push({ toward: south + (x.way > 0 ? 0 : 1), wait: x.wait, ...(d > Kernel.BOARD_OWN ? { beyond: true } : {}) });
+      });
+    }
+    // Its line not read yet (`pumpLines`): nobody says there is no run.
+    if (!rows.length && this.lineWant.size) return `${line ? `${line}. ` : ''}${BOARD_WORDS.later}`;
+    return boardText(rows, line);
+  }
+
   /** The branch a switch is set to (T737): the first where nobody turned it, or it has fewer branches than it was set to. */
   private switchState(sw: TrackSwitch): number {
     const k = this.switchStates.get(sw.key) ?? 0;
@@ -19294,7 +19471,7 @@ export class Kernel {
     if (!mark || this.bandOf(ch.cx) !== 0) return undefined;
     const hit = this.placeSeats.get(mark);
     if (hit && hit.draft === ch.draft) return hit.seat;
-    const read = works ? { v: NETS_MARK, sides: works.sides, corners: works.corners } : readPlanNets(mark);
+    const read = works ? { v: works.v, sides: works.sides, corners: works.corners } : readPlanNets(mark);
     const seat = read ? placeSeat(new SignedNets(this.config.chunkSize, ch.cx, ch.cy, read), ch.cx, ch.cy, [], this.banksOf(ch, read).map((b) => b.part)) : undefined;
     this.placeSeats.set(mark, { draft: ch.draft, seat });
     return seat;
@@ -20334,6 +20511,8 @@ export class Kernel {
       case 'leggi': {
         // A sign with a name the kernel gave (T662): what is written on it, without a call.
         const sign: SignComp | undefined = this.ecs.get(id, 'sign');
+        // The board of a stop (T739): its next runs, from the timetable of its line.
+        if (this.ecs.has(id, 'timetable')) return say(`«${this.stopBoard(id)}»`);
         if (typeof sign?.text === 'string' && sign.text) {
           say(`«${sign.text}»`);
           return;
