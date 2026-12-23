@@ -159,6 +159,16 @@ run 4 (`neapolis`, `orichalcum`, `sidera`, `aurora`, `thalassa`, `astra`, clonat
 > ruolo «stazione» non è nell'asse chiuso dei ruoli, una stazione si riconosce dal nome, così valgono anche quelle che gli universi hanno
 > già; il suo lotto non è quello che l'ambiente dà ma uno che il kernel riserva dietro la banchina, col segno di un impianto di un luogo solo;
 > dove la libreria non ha una stazione c'è quella del seme, non solo la pensilina. Non fatto: i treni in deposito (servono i binari doppi).
+>
+> La tappa **C22** (i tracciati fuori griglia) è fatta con `T744`
+> ([ADR-0413](../adr/0413-le-vie-del-campo-i-tracciati-fuori-griglia.md), i dettagli in
+> [`reti-del-mondo.md`](../architettura/reti-del-mondo.md#le-vie-del-campo), la prova in
+> [`lab/banco/fuori-griglia/`](../../lab/banco/fuori-griglia/README.md)). Rispetto a ciò che questo studio e quello di T679 proponevano
+> (§§ 6.3, 6.5 qui; §§ 5.1, 5.3 lì): la via non è un cammino di caselle da lisciare ma una **linea** di rettilinei in otto direzioni e archi
+> di cerchio, cercata già così su un reticolo a celle di tre caselle; il suolo è quello che il grafo legge già (`NetSource`, coi fiumi
+> dell'idrografia posati), non un foglio a parte; ciò su cui due luoghi sono d'accordo sono i **pezzi** della linea, che ognuno firma e
+> incide; in città e accanto ai nodi la tratta resta sui confini (banchine e stazioni non si spostano), e due vie non si incontrano mai
+> fuori da un nodo. Non fatto: le vie sulla terra già vista, gli incroci in campagna, l'arredo lungo una via.
 
 ## In breve
 

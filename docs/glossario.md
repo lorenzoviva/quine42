@@ -1126,7 +1126,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Tratta
 - **Inglese**: `NetSpan`, `spansIn`, `NET_WHY`, `NetWhy`, `refusedIn`
-- **Definizione**: la via di una rete dal nodo di una contrada a quello della contrada accanto, lungo i confini: **intera o assente**. Fra i tracciati possibili prende il meno caro che si può costruire; dove nessuno regge (i nodi troppo distanti in quota per la pendenza, un'opera più lunga di quanto il tipo costruisce, un confine di un'altra rete) non c'è, e dice perché: è un **rifiuto**, mai una strada che finisce contro un dirupo.
+- **Definizione**: la via di una rete dal nodo di una contrada a quello della contrada accanto, lungo i confini (e, per un tipo fuori griglia, fuori città su una **via del campo** fra due tratti di confine): **intera o assente**. Fra i tracciati possibili prende il meno caro che si può costruire; dove nessuno regge (i nodi troppo distanti in quota per la pendenza, un'opera più lunga di quanto il tipo costruisce, un confine di un'altra rete) non c'è, e dice perché: è un **rifiuto**, mai una strada che finisce contro un dirupo.
 - **Dove vive**: `src/kernel/worldnet.ts`
 - **Da non usare**: «tratto» (è dell'idrografia, `WaterStrand`), «arco», «segmento» (è il tassello di una scala), «spezzone» per una tratta (lo spezzone è ciò che non si posa, `NET_PIECE`)
 
@@ -1234,7 +1234,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Percorso del binario
 - **Inglese**: `track.ts`, `TrackPiece`, `PlaceTrack`, `placeTrack`, `TrackIndex`, `centredTrack`, `RailAt`, `ChunkView.track`, `TrackView`, `readTrack`
-- **Definizione**: il binario come via a una dimensione di ciò che vi corre: **pezzi** (un rettilineo lungo un confine, o l'arco di una curva: un quarto di cerchio del raggio della rete) fra **vertici** a due lati, dove chi arriva da un lato prosegue dall'altro con la stessa tangente. Lo ha una sede col binario a cavallo del confine; un luogo lo ricava dalla firma del suo piano e i client lo ricevono col luogo (T737, ADR-0410).
+- **Definizione**: il binario come via a una dimensione di ciò che vi corre: **pezzi** (un rettilineo lungo un confine, l'arco di una curva, un quarto di cerchio del raggio della rete, o un **pezzo libero** di una via del campo, `free`: un rettilineo di qualunque direzione o un arco, ADR-0413) fra **vertici** a due lati, dove chi arriva da un lato prosegue dall'altro con la stessa tangente. Lo ha una sede col binario a cavallo del confine; un luogo lo ricava dalla firma del suo piano e i client lo ricevono col luogo (T737, ADR-0410).
 - **Dove vive**: `src/kernel/track.ts`, `src/kernel/kernel.ts`, `src/render/terrainmesh.ts` (`drawTrack`)
 - **Da non usare**: «tracciato» (è quali confini prende una rete), «rotta» (è dei tasti di chi guida), «binario» per il pezzo (il binario è la fascia `track`)
 
@@ -1300,10 +1300,17 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Appoggio
 - **Inglese**: `NET_SUPPORTS`, `NetSupport`, `NetFront`, `FieldPart`, `FieldStrand`, `BorderCrossing`, `waterPart`, `waterCrossings`, `WATER_NET`
-- **Definizione**: su che cosa corre una rete: i **confini** (`border`, il grafo del kernel) o il **campo** (`field`, un corso tracciato casella per casella dal terreno: i fiumi dell'idrografia oggi, strade e ferrovie fuori città poi). Un luogo legge una sede allo stesso modo qualunque sia: i **fronti** sui suoi lati, uguali per i due luoghi di un lato, e le caselle dentro. L'idrografia si legge già così, e una sede sul confine passa un fronte d'acqua su un ponte.
+- **Definizione**: su che cosa corre una rete: i **confini** (`border`, il grafo del kernel) o il **campo** (`field`, un corso tracciato casella per casella dal terreno: i fiumi dell'idrografia, e fuori città le **vie del campo** delle strade maestre e delle ferrovie fuori griglia). Un luogo legge una sede allo stesso modo qualunque sia: i **fronti** sui suoi lati, uguali per i due luoghi di un lato, e le caselle dentro. L'idrografia si legge già così, e una sede sul confine passa un fronte d'acqua su un ponte.
 - **Dove vive**: `src/kernel/worldnet.ts`, `src/kernel/netseat.ts`
 - **Da non usare**: «appoggio» per ciò su cui sta una cosa posata (`support` di `placing.ts`), «supporto», «fronte» da solo per il fronte di una sede (è anche il lato di un lotto)
 - **Fermo**: `net.support` (`border`, `field`).
+
+### Via del campo
+- **Inglese**: `fieldway.ts`, `WayCurve`, `WayPiece`, `traceWay`, `cutWay`, `wayRaster`, `wayId`, `wayTrack`, `adoptWays`, `waysNear`, `offGrid`, `onBorders`, `OFF_GRID_ROUTES`, `WAY_NODE`, `WAY_REACH`
+- **Definizione**: fuori città, il tratto con cui una tratta di una strada maestra o di una ferrovia lascia i confini: una **linea** di rettilinei in otto direzioni e archi ampi (mai un gomito: un binario mai sotto il raggio 6), che il kernel cerca sul suolo fra l'angolo dove la tratta lascia i confini e quello dove li ritrova. Tagliata sui lati dei luoghi dà i **pezzi di via**: ogni luogo firma nel suo piano quelli che gli passano vicino e li **incide** nelle sue caselle, così due luoghi vicini sono d'accordo senza parlarsi. La ha un tipo **fuori griglia** (`support: field` col tracciato `wards` o `line`); in città e accanto ai nodi delle contrade la tratta resta sui confini, e due vie non si incontrano mai fuori da un nodo (T744, ADR-0413).
+- **Dove vive**: `src/kernel/fieldway.ts`, `src/kernel/worldnet.ts`, `src/kernel/netseat.ts`, `src/kernel/netsign.ts`, `src/kernel/track.ts`
+- **Da non usare**: «tracciato» per la linea (il tracciato è quali confini prende una rete), «corso» (è dell'idrografia), «diagonale» per la via, «strada di campagna» (una via è di qualunque rete fuori griglia), «pezzo» da solo (c'è anche il pezzo del percorso del binario), «via» da sola (è anche la via di città, `net.street`)
+- **Fermo**: `fields` nel segno `nets` di un piano, `support: "field"` con `route` `wards` o `line` nei manifest, i pezzi `w` in `ChunkView.track`, `offGrid` nella risposta del Cartografo.
 
 ### Prova di un tipo di rete
 - **Inglese**: `proveNet`, `proofSource`, `NetProof`, `NetMeasure`, `NET_PROOF_SEEDS`, `NET_PROOF_RELIEFS`, `netMeasureText`, `seatsIn`, `unwalked`
@@ -4207,6 +4214,7 @@ Stessa parola, concetti diversi: il problema che confonde di più, più dei sino
 | profilo | come si presenta un viandante (`Profile`); la quota di una sede lungo una tratta (`makeStretch`) | «Profilo» è il primo; il secondo «profilo di una tratta» |
 | rete / `net` | la rete di un luogo, ciò che è unito sui gradini (`Network`, regola 10); le reti del mondo sui confini (`WorldNets`, `net.<nome>`); la rete di casa (`network` dei server) | «Rete» è la prima; la seconda «rete del mondo» |
 | appoggio / `support` | ciò su cui sta una cosa posata (`placing.ts`); su che cosa corre una rete (`net.support`: `border`, `field`) | il contesto; per le reti «l'appoggio di una rete» |
+| via / `way` | la via di città, un tipo di rete (`net.street`); la via del campo di una maestra o di una ferrovia fuori città (`WayPiece`); la via di una percorrenza lungo il binario (`LineWay`); le vie delle persone, con le porte aperte (`freeAsWay`) | «via di città», «via del campo», «via della percorrenza», «vie delle persone» |
 | linea / `line` | le tratte di una rete su una fila di contrade (`lineOf`); le linee della metropolitana di oggi sotto i complessi (`lineAt`, `lineBay`); un terreno allineato (`align: 'line'`) | «linea di una rete», «riga della linea», «terreno allineato» |
 
 ## Le scelte fatte

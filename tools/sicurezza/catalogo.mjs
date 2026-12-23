@@ -812,4 +812,5 @@ export const UNCOVERED = {
   'V-060': 'le primitive delle reti per Lua si provano sul kernel e sulle funzioni pure: tests/sicurezza/reti-lua.test.ts',
   'V-061': 'i binari sul filo e gli scambi girati dai client si provano sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/binario.test.ts',
   'V-062': 'i treni e le corse di linea si provano sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/treno.test.ts',
+  'V-063': 'i pezzi di via sul filo e nella firma di un piano si provano sulle funzioni pure e sul server di sessione coi collegamenti finti: tests/sicurezza/fuori-griglia.test.ts',
 };

@@ -705,6 +705,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/treno.test.ts`, `tests/treno.test.ts`, `tests/treno-molti.test.ts`
 - Esito: chiusa da T738 (ADR-0411), 23/12/2026, branch `task/T738`: le contromisure nascono coi treni. Una carrozza ferma che nessuno guida la può agganciare chiunque le stia accanto, e chi lascia un treno sul binario di una linea ferma la corsa finché non torna indietro: è il mondo, non c'è `pvp` che lo vieti.
 
+### V-063 · Le vie del campo: i pezzi di via sul filo e nella firma di un piano
+- Gravità: bassa
+- Stato: `chiusa`
+- Superficie: i pezzi liberi di `ChunkView.track` (`['w', …]`: rettilinei di qualunque direzione e archi, in punto fisso; `trackView`, `readTrack`, `readWayPiece` in `src/kernel/track.ts`, `Kernel.takeTrack`), i pezzi che un piano firma (`nets.fields` in `PlanNets`: `readPlanNets`, `readWayText`, `SignedNets`, `adoptWays` in `src/kernel/netsign.ts`), l'incisione (`wayRaster` in `src/kernel/fieldway.ts`, `placeSeat`), il tipo fuori griglia nei manifest e nella risposta del Cartografo (`support: "field"`, `route`, `offGrid`: `netErrors`, `assembleNet`), la ricerca di una via (`traceWay`)
+- Proprietà violata: ciò che arriva dal filo, dal disco o dal Concilio si legge come di un estraneo e non costa più dei tetti del kernel (regole 2, 7); ciò che esce a un client è un elenco (regola 8f); un viandante non cambia il mondo da lontano (regola 8b) e Lua non ha più di `Host` (regola 1)
+- Prova: test (T744)
+- Contromisura: `readWayPiece` accetta solo numeri interi in punto fisso entro un luogo dal suo, un rettilineo non più lungo di un pezzo (`WAY_LIMITS.len`), un arco coi due capi allo stesso raggio, di un raggio che una via può avere (`WAY_LIMITS.radius`) e di un quarto di cerchio al più, quote entro quelle di una sede e tante quante le sue caselle, capi fra nove valori; un capo che dice di unirsi a un confine deve stare su un vertice del reticolo; al più `TRACK_LIMITS.pieces` a luogo, e un vertice di via non ha mai uno scambio. `readWayText` legge un pezzo firmato allo stesso modo (una rete dal nome semplice, una sezione entro i suoi tetti, la geometria entro tre luoghi dal suo: un pezzo di un altro posto del mondo è niente), `readPlanNets` tiene al più `WAY_LIMITS.pieces` testi entro `SIGN_LIMITS.text`, `SignedNets` conta un pezzo una volta sola, e `adoptWays` rilegge così ciò che prende dai luoghi accanto. `wayRaster` scrive solo nelle caselle del suo luogo. Una via la traccia il kernel dalla carta del mondo: `traceWay` apre al più `WAY_LIMITS.opened` celle e il suolo si legge nelle pause, un luogo alla volta. Nessun messaggio di un client è nuovo e Lua non ha nomi nuovi; `world.net_ask` (V-060) accetta una tratta di un tipo fuori griglia entro gli stessi tetti. Il Concilio dice solo `offGrid`, e il validatore rifiuta un tipo fuori griglia che porta acqua o condotte, o con un raggio o una pendenza fuori dai tetti
+- Task: T744
+- Test: `tests/sicurezza/fuori-griglia.test.ts`, `tests/fuori-griglia-forma.test.ts`, `tests/fuori-griglia-molti.test.ts`
+- Esito: chiusa da T744 (ADR-0413), 23/12/2026, branch `task/T744`: le contromisure nascono con le vie del campo. Con lo stesso task chi sta su un pianale non è più fermato dal pianale che lo porta (`carryAboard`): resta fermato dal mondo dove il pianale arriva, e un client non sale né scende dove non potrebbe (i passi sul pianale li giudica il server come prima).
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -773,6 +784,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-060 | — | — | `reti-lua.test.ts` | le primitive delle reti per Lua si provano sul kernel e sulle funzioni pure: tests/sicurezza/reti-lua.test.ts |
 | V-061 | — | — | `binario.test.ts` | i binari sul filo e gli scambi girati dai client si provano sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/binario.test.ts |
 | V-062 | — | — | `treno.test.ts` | i treni e le corse di linea si provano sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/treno.test.ts |
+| V-063 | — | — | `fuori-griglia.test.ts` | i pezzi di via sul filo e nella firma di un piano si provano sulle funzioni pure e sul server di sessione coi collegamenti finti: tests/sicurezza/fuori-griglia.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 
