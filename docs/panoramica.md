@@ -87,6 +87,9 @@ Ognuno ha un file in `docs/architettura/` (l'indice con i file sorgente è [`arc
 - L'autore scrive in [`to-do.md`](userchats/to-do.md); il pianificatore ne fa task nel [backlog](plans/backlog.md); la
   [pipeline](pipeline/README.md) li esegue in parallelo, uno per worktree, su più provider, e l'orchestratore li integra. Le domande
   per l'autore sono in [`aperte.md`](pipeline/domande/aperte.md).
+- **Prima nel seme e nell'universo, poi nel kernel** ([ADR-0414](adr/0414-prima-nel-seme-e-nell-universo-poi-nel-kernel.md)): una funzionalità
+  di gioco nasce come dati, programma o Lua del seme, o come compito del Concilio; nel kernel entra solo ciò che è autorità, invariante,
+  budget, derivazione o una primitiva generale, e si dice quale. Il criterio e il Contratto col kernel: [confine](architettura/confine.md).
 - Lo sviluppo ha sei [fasi](fasi.md); uno step è un obiettivo condiviso fra task.
 - Ogni decisione architetturale ha un [ADR](adr/README.md), ogni concetto un nome nel [glossario](glossario.md). Il codice parla inglese,
   documenti e interfaccia italiano, il mondo la lingua del suo universo ([lingua interna](lingua-interna.md)).

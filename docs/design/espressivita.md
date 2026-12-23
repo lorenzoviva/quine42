@@ -3,6 +3,10 @@
 Una misura, non un progetto: quanto regge oggi il kernel di ciò che il Concilio potrebbe chiedere, e quanto costa aggiungere dopo ciò che manca.
 **Nessuna primitiva qui è nel gioco**: sono proposte, da approvare. Le prove sono in `tests/espressivita/`, con moduli veri in `tests/espressivita/moduli/`; `src/kernel/` non è stato toccato.
 
+> **Aggiornamento del 23/12/2026 (T768).** Da allora `D`, `W` e `K` sono nel gioco, `N`, `Q` e `O` a metà. Lo stato di ogni lettera provato
+> nel codice, le specifiche di `E L U F X Y I A O R` e la raccomandazione per `N`, `Q` e `C` sono in
+> [`confine-kernel-universo.md`](confine-kernel-universo.md) §§ 3-5. Ciò che segue è lo studio com'era.
+
 ## In breve
 
 1. **La premessa «non si può introdurre a posteriori» è quasi sempre falsa.** Sei semi del progetto, il più vecchio del 20/10, e l'universo giocato `valmora` del 22/10 si aprono sul kernel di oggi senza un guasto, con i loro piani. Una primitiva vera, il magazzino del mondo, messa su un kernel di domani nel test, non tocca l'universo di prima e i suoi dati sopravvivono alla riapertura. **Nessuna delle modifiche misurate chiede un wipe.**
