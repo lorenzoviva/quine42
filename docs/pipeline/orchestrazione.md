@@ -4624,3 +4624,6 @@
     - ★ T765 · Pipeline: config riletta a ogni giro, sforzo dell'orchestra… (p1, stima 4 %, costo 5 ore 48 %): partirebbe in automatico
   - fable (Fable 5.2): 1 posto libero · 5 ore: avanzo 78 %, reset 2026-12-23T06:00Z · settimana: avanzo 74 %, reset 2026-12-24T16:00Z
     - T737 · Catena C15: il binario a curve ampie e il mezzo su rotaia (… (p14, stima 7 %, costo 5 ore 56 %): si può lanciare
+- [2026-12-23T04:02:33.531Z] lancio T765 su claude (Opus 5.6, sforzo high) in H:\projects\rune\.claude\worktrees\t765 — lancia
+- [2026-12-23T04:02:55.163Z] orchestratore: epoca 1203 su claude (contesto a 53 % della finestra)
+- [2026-12-23T04:04:35.287Z] nota: graphify spento dall'autore (grafo.spento in config.json): nessun task nuovo avrà il grafo

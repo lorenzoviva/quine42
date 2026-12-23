@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 23/12/2026, epoca 1202 (claude). Crediti: vedi `stato`.
+Aggiornato il 23/12/2026, epoca 1203 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -11,7 +11,7 @@ Aggiornato il 23/12/2026, epoca 1202 (claude). Crediti: vedi `stato`.
 - **Generatore (`claude`, abbonamento `api: false`):** acceso, fermo per nessun universo da generare; giri `voci-sole` e `mobili` chiusi su tutti gli universi; `sidera` e `orichalcum` (modelli-mancanti) a tetto fino al 24/12.
 - **Catena di T659 (ADR-0342, il mondo dalla libreria): chiusa.** L1-L9, L11 e `T713` integrati. Restano regioni già viste in acqua sul bordo.
 - **Step 44 (MJ, complessi e sottosuolo), Terreno 3D e acqua (step 45), Assistente editor (A1-A6), Spazio (S6):** chiusi (base verde salvo 2 rossi locali `forte-handmade`; S6 non provato su Gemini reale).
-- **Piattaforma e pipeline:** `T648` (ADR-0331), `T692` (ADR-0356, `limiti.conto.claude: 1`), `T693` (`.pipeline/PIANO.md`) attivi; prova graphify (`T642`, ADR-0325) **finita** il 22/12 (44 con / 46 senza: −6 % $/punto, +32 % min/punto, 0 falliti), nessun task nuovo ha il grafo. Kernel attuale: **0.14.29** (`T764`, ADR-0407). **`AGENTS.md` a 61 373 byte, sul tetto di 60 KiB**: chi aggiunge deve spostare il «come» nei dettagli.
+- **Piattaforma e pipeline:** `T648` (ADR-0331), `T692` (ADR-0356, `limiti.conto.claude: 1`), `T693` (`.pipeline/PIANO.md`) attivi; graphify (`T642`, ADR-0325) **spento** dall'autore il 23/12 (`grafo.spento`) dopo la prova (44 con / 46 senza: −6 % $/punto, +32 % min/punto, 0 falliti). Kernel attuale: **0.14.29** (`T764`, ADR-0407). **`AGENTS.md` a 61 373 byte, sul tetto di 60 KiB**: chi aggiunge deve spostare il «come» nei dettagli.
 
 ## Pronti e priorità
 
@@ -35,5 +35,5 @@ Aggiornato il 23/12/2026, epoca 1202 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **1200-1201 (claude):** integrato `T736` (0.14.28); `T764` lanciato, finito e integrato (0.14.29).
 - **1202 (claude):** pipeline riaccesa su Opus 5.6; lanciato `T765`.
+- **1203 (claude):** graphify spento su richiesta dell'autore.
