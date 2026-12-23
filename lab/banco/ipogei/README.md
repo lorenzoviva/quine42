@@ -24,6 +24,10 @@ casella entro un gradino, dagli strati di `PlaceUnder`), `T736.walk(way)` (il vi
   i piedi a −32 livelli, 8,5 caselle sotto il suolo). L'unico arresto: la casella di un sarcofago, solido, che la via di prova attraversava.
 - **Il Lua**: accanto al sarcofago il menu dice «Apri», «Leggi l'iscrizione», «Esamina»; «Leggi l'iscrizione» risponde dal suo `logic.lua`
   («Le lettere sono consumate: resta soltanto un anno, e un fiore inciso.»).
+- **Dopo il cambio di nome delle cose** (da `delve.*` a `object.*`, con l'origine `esempio` del seme, e la torcia con la barra fino a terra;
+  le schermate 01-08 sono di prima): su una copia nuova di `aurora` lo stesso legame (il composto è deterministico), quindici cose nelle sale
+  (nove `object.wall-torch`, sei `object.sarcophagus`), la colonna alla bocca; ottantotto caselle a piedi dalla bocca a una cripta del
+  secondo piano coi sarcofagi e la torcia ([09](browser/09-cripte-secondo-piano-i-sarcofagi-e-la-torcia.jpg)).
 
 ## La miniera di orichalcum
 
