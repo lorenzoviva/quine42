@@ -284,6 +284,15 @@ describe('le cripte di aurora nel mondo (T736)', () => {
     const head = k.ecs.query('origin', 'form').find((id) => /#dh$/.test(String(k.ecs.get(id, 'origin').key)));
     expect(head === undefined ? undefined : k.ecs.get(head, 'form').model).toBe('monument');
   });
+
+  it('nella bocca non cresce niente: i suoi pozzi e la casella prima sono nudi (la prova nel browser)', () => {
+    const key = Object.keys(b.marks).find((x) => b.marks[x].o)!;
+    const ch = chunkOf(k, ...(key.split(',').map(Number) as [number, number]))!;
+    const bare = k.coverMask(ch);
+    const kept = [...Object.keys(ch.under!.pits).map(Number), ...ch.under!.mouths];
+    expect(kept.length).toBeGreaterThan(2);
+    for (const i of kept) expect(bare[i], `casella ${i}`).toBe(1);
+  });
 });
 
 describe('la miniera di orichalcum nel mondo (T736)', () => {

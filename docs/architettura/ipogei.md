@@ -49,7 +49,7 @@ in `src/kernel/kernel.ts` (il legame, la firma, le cose, i pozzi); gli strati so
   cammina, piana, al più un gradino sopra il primo. **Su un lotto** si cerca dove il suolo è piano e basso, due pozzi; il modello della voce
   sta accanto alla casella prima della bocca, girato verso chi arriva (le cripte: la colonna, `monument`). **Nel fianco di un colle** dove il
   suolo sale di almeno quattro livelli in due gradini: la soglia, poi lo scavo coperto, il portale con l'architrave; dove non c'è un colle,
-  come su un lotto. Le caselle della bocca e quella prima sono tenute (`PlaceUnder.mouths`): nessun lotto.
+  come su un lotto. Le caselle della bocca e quella prima sono tenute (`PlaceUnder.mouths`): nessun lotto, e nessuna copertura del terreno nei suoi pozzi né davanti (`coverBare`; la prova nel browser la trovava nella buca).
 - **Lo scheletro** (`skeletonOf`): i corridoi dalla cella da cui il piano si entra (il piede della bocca, il piede della scala da sopra) a
   ogni pianerottolo, pozzo e galleria, il più vicino per primo, sulle celle libere: ciò che è di tutti lo disegna il kernel.
 - **Il programma del piano** (`floorSheet`, `readFloor`): MarkovJunior sul foglio di un piano, `T` i pianerottoli e i pozzi, `S` le

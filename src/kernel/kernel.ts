@@ -7256,7 +7256,7 @@ export class Kernel {
         for (let j = 0; j < h; j++)
           for (let i = 0; i < w; i++) {
             const cx = x + i, cy = y + j;
-            if (this.bandOf(cx) !== 0 || (cx === 0 && cy === 0) || explored.has(`${cx},${cy}`) || list.some((b) => inDelve(b, cx, cy)) || this.precinctsBound().some((b) => inBound(b, cx, cy)) || this.masterRegionOf({ cx, cy })) return false;
+            if (this.bandOf(cx) !== 0 || (cx === 0 && cy === 0) || explored.has(`${cx},${cy}`) || list.some((b) => inDelve(b, cx, cy)) || this.precinctsBound().some((b) => inBound(b, cx, cy)) || this.masterRegionOf({ cx, cy }) || this.blockOfPlace(cx, cy)) return false;
             // Deep out of the towns (T679 § 5.5): where the world has nets, never under a place with a grid of streets.
             if (towns && this.districtAt(cx, cy) !== 'none') return false;
           }
@@ -11990,6 +11990,8 @@ export class Kernel {
   private coverBare(ch: Chunk, i: number, path = this.pathCode(), holes = this.holesIn(ch)): boolean {
     const S = this.config.chunkSize;
     if (ch.tiles[i] === path || !coversGround(this.palette[ch.tiles[i]!]) || holes.has(i)) return true;
+    // The pits of a mouth under the ground and the tiles kept before it (T735, T736): the stair shows, nothing grows in it.
+    if (ch.under && (ch.under.pits[i] !== undefined || ch.under.mouths.includes(i))) return true;
     const c = i % S, r = Math.floor(i / S);
     const inBox = (b: { x0: number; y0: number; x1: number; y1: number }) => c >= b.x0 && c <= b.x1 && r >= b.y0 && r <= b.y1;
     if (ch.lots.some(inBox) || (ch.blockLot && inBox(ch.blockLot))) return true;
