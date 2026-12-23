@@ -16674,27 +16674,29 @@ export class Kernel {
 
   /**
    * The vehicle whose deck the feet at (x, y) carpet space, `z` high, stand on (T439): a floor of its form there, at their height (the kernel
-   * puts the feet on it, `settleHeights`); a vehicle whose form is not ready, or that is not solid, its disc, at any height.
+   * puts the feet on it, `settleHeights`); a vehicle whose form is not ready, or that is not solid, its disc, at any height. `own`: the one
+   * looked at first (T767), where two have a floor there.
    */
-  deckAt(x: number, y: number, z?: number, slack = DECK_SLACK): Id | undefined {
+  deckAt(x: number, y: number, z?: number, slack = DECK_SLACK, own?: Id): Id | undefined {
     if (!this.decks.length || !Number.isFinite(x) || !Number.isFinite(y)) return undefined;
-    for (const d of this.decks) {
-      const s = d.s;
-      if (!s) {
-        if (Math.hypot(x - d.x, y - d.y) <= d.r) return d.id;
-        continue;
-      }
-      if (typeof z !== 'number' || !Number.isFinite(z) || Math.abs(x - s.x) > s.form.reach || Math.abs(y - s.y) > s.form.reach) continue;
-      const [lx, lz] = toLocal(x - s.x, y - s.y, s.yaw);
-      const g = s.form.result!.grid;
-      const vx = Math.floor(lx * s.form.vpt + g.X / 2), vy = Math.floor(lz * s.form.vpt + g.Y / 2);
-      if (vx < 0 || vy < 0 || vx >= g.X || vy >= g.Y) continue;
-      const f = s.levels.z[levelAt(s.levels, vx + vy * g.X, this.levelIn(s, z))];
-      // Nothing of the hull over its waterline here: the water, not the deck.
-      if (f <= s.form.base) continue;
-      if (Math.abs(this.standOf(s) + (f - s.form.base) / s.form.vpt - z) <= slack) return d.id;
-    }
+    const mine = own === undefined ? undefined : this.decks.find((d) => d.id === own);
+    if (mine && this.overDeck(mine, x, y, z, slack)) return mine.id;
+    for (const d of this.decks) if (d !== mine && this.overDeck(d, x, y, z, slack)) return d.id;
     return undefined;
+  }
+
+  /** Whether the feet at (x, y) carpet space, `z` high, stand on the deck of this vehicle (`deckAt`). */
+  private overDeck(d: Deck, x: number, y: number, z: number | undefined, slack: number): boolean {
+    const s = d.s;
+    if (!s) return Math.hypot(x - d.x, y - d.y) <= d.r;
+    if (typeof z !== 'number' || !Number.isFinite(z) || Math.abs(x - s.x) > s.form.reach || Math.abs(y - s.y) > s.form.reach) return false;
+    const [lx, lz] = toLocal(x - s.x, y - s.y, s.yaw);
+    const g = s.form.result!.grid;
+    const vx = Math.floor(lx * s.form.vpt + g.X / 2), vy = Math.floor(lz * s.form.vpt + g.Y / 2);
+    if (vx < 0 || vy < 0 || vx >= g.X || vy >= g.Y) return false;
+    const f = s.levels.z[levelAt(s.levels, vx + vy * g.X, this.levelIn(s, z))];
+    // Nothing of the hull over its waterline here: the water, not the deck.
+    return f > s.form.base && Math.abs(this.standOf(s) + (f - s.form.base) / s.form.vpt - z) <= slack;
   }
 
   /** Whether a point (carpet space) is on a vehicle's deck (T442): whoever stands there walks on it, the water under it does not count. */
@@ -16709,8 +16711,15 @@ export class Kernel {
     const by = this.carrierOf(this.wandererEntity)?.by;
     if (by !== undefined && this.vehicleOf(by)) return by;
     const c = this.wandererCarpet();
-    return this.deckAt(c.x, c.y, p.z);
+    return this.deckAt(c.x, c.y, p.z, DECK_SLACK, this.underfoot.get(this.wanderer().id));
   }
+
+  /**
+   * The vehicle each wanderer stood on at the end of the last tick (T767, `settleHeights`), by their id: they are on it as long as its floor is
+   * under them, whatever comes over it. In the world two decks are never in one place (`hullFits`); in a mirror, which carries every car of a run
+   * on by itself between two words of the server, they are for a moment, and whoever stood there was taken by the car behind.
+   */
+  private underfoot = new Map<string, Id>();
 
   /** The vehicle whose helm the wanderer acting holds (T439): their keys steer it, the camera goes further. */
   atHelm(): Id | undefined {
@@ -16967,7 +16976,8 @@ export class Kernel {
    * in). What may stop them is the world the deck came to (a wall, a rise, a work of the nets), never the vehicle under their feet (T744).
    */
   private carryAboard(m: VehicleMove): void {
-    const own = new Set<Id>([m.id]);
+    // Nor is another vehicle in a mirror (T767): where two of them are is a guess between two words of the server, which has them apart.
+    const own = new Set<Id>(this.mirror ? this.decks.map((d) => d.id) : [m.id]);
     for (const w of m.aboard)
       this.as(w, () => {
         // Who is carried by something (T511) goes with it, not with the deck under them.
@@ -18750,7 +18760,10 @@ export class Kernel {
     if (!s || !p) return;
     const c = this.wandererCarpet();
     const z = this.floorAt(c.x, c.y, this.standOf(s) + STEP * LEVEL);
-    if (this.deckAt(c.x, c.y, z) === id) p.z = z;
+    if (this.deckAt(c.x, c.y, z, DECK_SLACK, id) !== id) return;
+    p.z = z;
+    // On this one, whatever else is there (T767): the server says so.
+    this.underfoot.set(this.wanderer().id, id);
   }
 
   /**
@@ -18758,8 +18771,10 @@ export class Kernel {
    * between two words of the server (`coast`), and on rails it does so in one dimension, on the track this mirror has from its places.
    * `said`: where the server's was at its last word; `there`: where it is now if nothing changed since. The vehicle goes its way (`speed`)
    * and closes a share of the gap to `there` along the track (`settle`, per second), through the vertices. At a switch it takes the branch
-   * the server's was already on at its last word, and waits at it until then: it never chooses a branch by itself, nor by a guess of where
-   * the server's has got to (past a switch a guess runs straight on). Farther than `jump` tiles, turned more than `jumpTurn`, or beside
+   * the server's was already on at its last word; a car of a run (T767) the one the switch is set to, which the server's driver turned to its
+   * way before it got there (`setPoints`) and said with the place; any other waits at it until then: it never chooses a branch by itself, nor
+   * by a guess of where the server's has got to (past a switch a guess runs straight on). A run does not wait: its cars go on each by itself,
+   * and the ones behind came over the first, with whoever stood on it. Farther than `jump` tiles, turned more than `jumpTurn`, or beside
    * the track the server's is on (the other branch of a switch), it goes at once to where the server's was. The pose on the track;
    * undefined for what is not on rails, or where this mirror has no track near: as any vehicle.
    */
@@ -18784,7 +18799,7 @@ export class Kernel {
         now = index.move(at, way + (gap - way) * Math.min(1, Math.max(0, dt * settle)), (sw) => {
           let k = index.branchTo(sw, last.piece);
           for (const c of k < 0 ? cars : []) if (k < 0 && this.railOn.has(c.id)) k = index.branchTo(sw, this.railOn.get(c.id)!.piece);
-          return k;
+          return k < 0 && v.run ? this.switchState(sw) : k;
         }).at;
       }
     }
@@ -26806,11 +26821,14 @@ export class Kernel {
         if (!p) return;
         if (this.corona.isInterior(p.x) || Math.hypot(p.x, p.y) >= this.config.circleRadius) delete p.z;
         // Carried (T511): the feet where what carries them holds them, in the air or on a saddle. Under the surface (T481): where the dive has them.
-        else if ((this.ecs.has(this.wandererEntity, 'carrier') || this.ecs.has(this.wandererEntity, 'dive')) && Number.isFinite(p.z)) return;
-        else {
+        else if (!((this.ecs.has(this.wandererEntity, 'carrier') || this.ecs.has(this.wandererEntity, 'dive')) && Number.isFinite(p.z))) {
           const c = this.wandererCarpet();
           settle(p, c.x, c.y);
         }
+        // The deck under them now is theirs until they walk off it (T767).
+        const deck = this.decks.length ? this.aboard() : undefined;
+        if (deck === undefined) this.underfoot.delete(w);
+        else this.underfoot.set(w, deck);
       });
     for (const id of this.ecs.query('body', 'pos')) {
       if (wanderers.has(id)) continue;

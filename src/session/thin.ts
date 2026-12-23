@@ -48,7 +48,10 @@ const HELD = ['up', 'down', 'left', 'right'] as const;
 const FOLLOW = 12;
 /** Farther than this (tiles) an entity jumps where it is instead of gliding there. */
 const JUMP = 4;
-/** Farther than this (tiles) from where the client was at the last step the server read, the server carried its wanderer there (a rune, a door). */
+/**
+ * Farther than this (tiles) from where the client was at the last step the server read, the server carried its wanderer there (a rune, a door).
+ * On a vehicle's deck (T767) the tiles are of the deck: how far a train went since the last step is no distance.
+ */
 const CARRIED = 8;
 /** The steps sent that are remembered (T658), to know where the client was at the one the server read last: a silence of 12 s at 20 a second. */
 const SENT_KEPT = 256;
@@ -74,6 +77,13 @@ const OTHERS_HELM = 'other:';
 const LATER = ['rollback'] as const;
 
 type Act = Parameters<SessionClient['act']>[0];
+
+/** A place of a wanderer: a point of the world, or (T767) of the deck of a vehicle (`on`, its id on the server), in its frame. */
+interface Spot {
+  x: number;
+  y: number;
+  on?: number;
+}
 
 export class ThinClient {
   /** Server entity → entity of the mirror, and back. */
@@ -113,8 +123,12 @@ export class ThinClient {
   private lastStep: { x: number; y: number; t: number; on?: number } = { x: NaN, y: NaN, t: 0 };
   private clock = 0;
   private lastCorrection = 0;
-  /** The steps sent in the world, the newest last (T658): `carried` reads where the client was at the step the server read last. */
-  private stepsSent: Array<{ seq: number; x: number; y: number }> = [];
+  /** The steps sent since the last correction, the newest last (T658): `carried` reads where the client was at the step the server read last. */
+  private stepsSent: Array<{ seq: number } & Spot> = [];
+  /** Where the last correction put the wanderer (T767): there the server has them until it reads a step sent after it, one beyond `last`. */
+  private corrected?: Spot & { last: number };
+  /** Where the server last said it has the wanderer (T767), and the step it had read: said only when it changes, and a deck here goes on meanwhile. */
+  private lastSaid?: { me: { x: number; y: number } & OnDeck; ack?: number };
   /** The world's files as the server last told them: the master's branch is what their mirror has that these do not. */
   private main: FileMap = {};
   /** The branch as the server has it (or will, once what was sent arrives). */
@@ -194,6 +208,8 @@ export class ThinClient {
     }
     // What is carried (T511) where what carries it is now here, this wanderer too.
     this.carryHere();
+    // Who the server left on the ground stands still there, and it says no more (T767): the deck of this mirror does not take them away.
+    if (this.lastSaid && k.zone === 'sim' && k.aboard() !== undefined) this.carried(this.lastSaid.me, this.lastSaid.ack);
     // The keys held, for the systems that run on the server (T263); at the helm they steer (T442).
     this.session.keys(HELD.filter((a) => k.input.isHeld(a)));
     const at = k.wandererCarpet();
@@ -209,13 +225,12 @@ export class ThinClient {
     if (this.clock - this.lastStep.t >= STEP_EVERY && !still && !carried) {
       if (on !== undefined && pose) {
         this.lastStep = { x: sx, y: sy, t: this.clock, on };
-        this.session.move(at.x, at.y, { on, lx: sx, ly: sy });
+        this.stepsSent.push({ seq: this.session.move(at.x, at.y, { on, lx: sx, ly: sy }), x: sx, y: sy, on });
       } else {
         this.lastStep = { ...at, t: this.clock };
-        const seq = this.session.move(at.x, at.y);
-        this.stepsSent.push({ seq, x: at.x, y: at.y });
-        if (this.stepsSent.length > SENT_KEPT) this.stepsSent.splice(0, this.stepsSent.length - SENT_KEPT);
+        this.stepsSent.push({ seq: this.session.move(at.x, at.y), x: at.x, y: at.y });
       }
+      if (this.stepsSent.length > SENT_KEPT) this.stepsSent.splice(0, this.stepsSent.length - SENT_KEPT);
     }
     // The phrase is the wanderer's own: what they compose here goes to the server when nothing else is under way.
     const hand = k.phrase();
@@ -340,7 +355,8 @@ export class ThinClient {
         }
         if (m.players && this.session.master) this.players();
         if (m.me) {
-          this.carried(m.me.x, m.me.y, m.ack);
+          this.lastSaid = { me: m.me, ack: m.ack };
+          this.carried(m.me, m.ack);
           // What carries them now (T511), or nothing: let go, the server's correction puts them where it has them.
           this.myHook = readCarrierView(m.me.carrier);
           if (!this.myHook) this.k.ecs.remove(this.k.wandererEntity, 'carrier');
@@ -397,6 +413,8 @@ export class ThinClient {
     this.adopt = false;
     this.lastCorrection = 0;
     this.stepsSent = [];
+    this.corrected = undefined;
+    this.lastSaid = undefined;
     const changed: FileChanges = {};
     for (const [p, v] of Object.entries(files)) if (this.main[p] !== v) changed[p] = v;
     for (const p of Object.keys(this.main)) if (files[p] === undefined) changed[p] = null;
@@ -468,19 +486,36 @@ export class ThinClient {
    * The server put the wanderer here: in the world, or (T442) at a point of a vehicle's deck, which goes where this client has the deck: the
    * deck here and the server's are a moment apart, the point of it is the same.
    */
-  private correction(m: { x: number; y: number; carrier?: unknown } & OnDeck): void {
+  private correction(m: { seq: number; x: number; y: number; carrier?: unknown } & OnDeck): void {
     // What carries them now (T511), as the server says with the correction: let go, nothing here puts them back on what carried them.
     this.myHook = readCarrierView(m.carrier);
     if (!this.myHook) this.k.ecs.remove(this.k.wandererEntity, 'carrier');
+    this.putThere(m);
+    // The steps sent before it are not walked (`heard`): from here on the server has them where it put them, until it reads a step sent after (T767).
+    const { x, y, on } = this.lastStep;
+    this.corrected = { x, y, on, last: Math.max(m.seq, this.stepsSent[this.stepsSent.length - 1]?.seq ?? 0) };
+    this.stepsSent = [];
+    this.lastSaid = { me: m, ack: m.seq };
+  }
+
+  /** Where the server has the wanderer on a vehicle's deck (T442), read without trusting it: the vehicle here and its pose, the point of its deck. */
+  private deckHere(m: OnDeck): { ship: Id; pose: VehiclePose; on: number; lx: number; ly: number } | undefined {
     const ship = typeof m.on === 'number' ? this.local.get(m.on) : undefined;
     const pose = ship !== undefined ? this.k.vehiclePose(ship) : undefined;
     const lx = Number(m.lx), ly = Number(m.ly);
-    if (pose && Number.isFinite(lx) && Number.isFinite(ly) && Math.abs(lx) <= DECK_REACH && Math.abs(ly) <= DECK_REACH) {
-      const [x, y] = offDeck(pose, lx, ly);
+    if (!pose || !Number.isFinite(lx) || !Number.isFinite(ly) || Math.abs(lx) > DECK_REACH || Math.abs(ly) > DECK_REACH) return undefined;
+    return { ship: ship!, pose, on: m.on!, lx, ly };
+  }
+
+  /** Puts the wanderer where the server has them: at that point of a deck, where the deck is here, or in the world. */
+  private putThere(m: { x: number; y: number } & OnDeck): void {
+    const deck = this.deckHere(m);
+    if (deck) {
+      const [x, y] = offDeck(deck.pose, deck.lx, deck.ly);
       this.putMe(x, y);
       // Their feet on its floor there (T737): on the water a deck takes the feet by itself, on land the ground under it would keep them.
-      this.k.standOnDeck(ship!);
-      this.lastStep = { x: lx, y: ly, t: this.clock, on: m.on };
+      this.k.standOnDeck(deck.ship);
+      this.lastStep = { x: deck.lx, y: deck.ly, t: this.clock, on: deck.on };
       return;
     }
     this.putMe(m.x, m.y);
@@ -490,14 +525,27 @@ export class ThinClient {
   /**
    * Where the server has the wanderer, at the last step of this client it had read (`ack`, T658): compared with where this client was at that
    * step, far means they were carried. Compared with where it is now, a silence of the world that left the server some seconds behind put the
-   * wanderer back to where the server had got to, and then forward again as it read on. A step it does not remember (on a deck): where it is now.
+   * wanderer back to where the server had got to, and then forward again as it read on. The step it had read, while others are still on their way;
+   * where the last correction put them, if it was read before any sent since (T767); where they are now, when nothing is on its way.
+   *
+   * On a vehicle's deck (T767) the two are compared on the deck: who rides standing walks no step, and the last one the server read stays on the
+   * platform while the train goes. Compared in the world, eight tiles on, every update put them where the server's train was, off their place on
+   * the train of this mirror by all it had run in between.
    */
-  private carried(x: number, y: number, ack?: number): void {
-    const said = typeof ack === 'number' ? this.stepsSent.find((s) => s.seq === ack) : undefined;
-    const at = said ?? this.k.wandererCarpet();
-    if (Math.hypot(x - at.x, y - at.y) <= CARRIED) return;
-    this.putMe(x, y);
-    this.lastStep = { x, y, t: this.clock };
+  private carried(me: { x: number; y: number } & OnDeck, ack?: number): void {
+    const k = this.k;
+    const heard = typeof ack === 'number' ? ack : NaN;
+    const underWay = heard < (this.stepsSent[this.stepsSent.length - 1]?.seq ?? -Infinity);
+    const said: Spot | undefined = underWay ? (this.stepsSent.find((s) => s.seq === heard) ?? (this.corrected && heard <= this.corrected.last ? this.corrected : undefined)) : undefined;
+    const now = k.wandererCarpet();
+    const deck = this.deckHere(me);
+    if (deck) {
+      const mine = said?.on === deck.on ? [said.x, said.y] : k.aboard() === deck.ship ? onDeck(deck.pose, now.x, now.y) : undefined;
+      if (mine && Math.hypot(deck.lx - mine[0], deck.ly - mine[1]) <= CARRIED) return;
+    }
+    const at = said && said.on === undefined ? said : now;
+    if (Math.hypot(me.x - at.x, me.y - at.y) <= CARRIED) return;
+    this.putThere(me);
   }
 
   private chunks(list: ChunkView[]): void {

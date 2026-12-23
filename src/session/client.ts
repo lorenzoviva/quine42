@@ -124,7 +124,10 @@ export class SessionClient {
    */
   move(x: number, y: number, deck?: { on: number; lx: number; ly: number }): number {
     const seq = ++this.seq;
-    if (this.me) this.me = { ...this.me, x, y };
+    if (this.me) {
+      const { on: _on, lx: _lx, ly: _ly, ...me } = this.me;
+      this.me = { ...me, x, y, ...deck };
+    }
     this.link.send(deck ? { t: 'step', seq, x: deck.lx, y: deck.ly, on: deck.on, heard: this.corrected } : { t: 'step', seq, x, y, heard: this.corrected });
     return seq;
   }
@@ -193,8 +196,8 @@ export class SessionClient {
         if (typeof m.seq === 'number' && m.seq > this.corrected) this.corrected = m.seq;
         // Where the server has them, and what carries them now (T511), or nothing.
         if (!this.me) break;
-        const { carrier: _carrier, ...me } = this.me;
-        this.me = { ...me, x: m.x, y: m.y, ...(m.carrier ? { carrier: m.carrier } : {}) };
+        const { carrier: _carrier, on: _on, lx: _lx, ly: _ly, ...me } = this.me;
+        this.me = { ...me, x: m.x, y: m.y, ...(m.on !== undefined ? { on: m.on, lx: m.lx, ly: m.ly } : {}), ...(m.carrier ? { carrier: m.carrier } : {}) };
         break;
       }
       case 'file': {
