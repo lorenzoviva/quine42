@@ -68,7 +68,7 @@ ritorno e andata; `T744.ridden()`):
 | campioni a bordo | 2337 | 2256 |
 | pezzi di via percorsi (di cui archi) | 11 (6) | 11 (6) |
 | lo scarto più grande sul pianale fra due campioni, **lungo la via** | 0,011 caselle | 0,011 caselle |
-| campioni fuori da un pianale dopo essere saliti | 0 | 13 (1,3 s in tutto, mai sulla via) |
+| campioni fuori da un pianale dopo essere saliti | 0 | 13 (1,3 s in tutto; i salti letti sono nei due punti detti sotto) |
 
 Lo stesso treno nello stesso punto nelle due schede: la carrozza di mezzo a (−82,78, 37,78) nella prima e a (−84,99, 39,99) nella seconda
 0,79 s dopo, cioè 3,1 caselle più avanti alla velocità del treno (4 caselle al secondo). Nessun guasto del kernel; in console solo i
@@ -88,9 +88,13 @@ messaggi dell'estensione del browser.
 
 ## Che cosa non è provato, e che cosa resta
 
-- **Ai deviatoi dei nodi sui confini**, in molti, la posizione sul pianale fa un salto (da 0,65 a 0,11 caselle lungo la carrozza a
-  (−2, 0); più grande a (−54, 6), dove la carrozza sotto i piedi cambia): lo specchio fa aspettare ogni carrozza al deviatoio
-  finché il server non dice il ramo, e chi sta in piedi vicino alla sua testa viene spostato. Resta a bordo. Si vede solo sui pezzi dei
-  confini, mai sulla via, e nei test, dove server e client vanno allo stesso passo, non succede: non è stato cercato oltre.
+- **In molti, col ritardo vero fra server e client, la posizione sul pianale fa dei salti** (si resta a bordo). Il primo a otto caselle
+  dalla banchina, da 0,65 a 0,11 caselle lungo la carrozza a (−2, 0): chi è salito dopo aver camminato ha, per ultimo passo che il server
+  ha letto, quello a piedi; il client lo vede portato a più di otto caselle da lì (`ThinClient.carried`, `CARRIED`) e lo rimette dove lo
+  dice il server nel mondo, cioè più avanti della carrozza del suo specchio di quanto il treno ha corso nel frattempo (è ciò che si legge nel
+  codice: non è provato con un test). Un altro, più grande, alla fine dell'arco di un nodo, a (−54, 6), dove la carrozza sotto i piedi
+  cambia: lì lo specchio fa aspettare ogni carrozza al deviatoio finché il server non dice il ramo. Tutti e due sui pezzi dei confini, mai
+  sulla via; nei test, dove server e client vanno allo stesso passo e nessuno cammina prima di salire, non succedono. Non sono delle vie del
+  campo e non sono corretti qui: vogliono un task loro.
 - Un universo delle ambientazioni coi suoi tipi scritti dalla Genesi, una via su un viadotto o in galleria (il Far West), una strada
   maestra percorsa a piedi da una contrada all'altra in molti, il tocco.

@@ -1086,6 +1086,6 @@ staccato**; il rilievo con l'apertura in 60-70 s, le decisioni in 20 s. La prova
   scala e i cantieri), e un tipo aggiunto dopo non entra nei luoghi già scritti; nessun posto né arredo lungo una via (né cartelli né
   lampioni fuori città); una via non si divide con un'altra rete; solo otto direzioni e archi di un ottavo di cerchio; nessun incrocio fra
   due vie fuori da un nodo (né passaggi a livello né bivi in campagna); le stazioni e le fermate solo sui confini; le reti sopra e sotto il
-  suolo restano sui confini; il Cartografo non sceglie dove passa una via (la traccia il kernel dal suolo). In molti, ai deviatoi dei
-  nodi sui confini lo specchio fa aspettare ogni carrozza finché il server non dice il ramo: chi sta in piedi vicino alla testa di una
-  carrozza può trovarsi spostato sul pianale (resta a bordo; visto nella prova a due schede, non sulle vie).
+  suolo restano sui confini; il Cartografo non sceglie dove passa una via (la traccia il kernel dal suolo). In molti, col ritardo vero
+  fra server e client, chi viaggia in piedi può trovarsi spostato sul pianale (resta a bordo): a otto caselle da dove ha camminato l'ultima
+  volta (`ThinClient.carried`) e ai deviatoi dei nodi; visto nella prova a due schede sui pezzi dei confini, mai sulle vie, e non corretto qui.

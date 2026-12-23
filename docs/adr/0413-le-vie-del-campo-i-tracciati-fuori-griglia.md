@@ -102,7 +102,9 @@ carichino. Sui confini lo sono per costruzione; fuori dai confini serve un'altra
   Far West (53 caselle di linea su viadotto e 50 in galleria), 4 su 10 nell'arcipelago, dove le isole lasciano poche tratte.
 - **I test**: `tests/fuori-griglia*.test.ts` (i criteri sul grafo, sui rilievi del gioco, sul mondo che il kernel posa, la forma, la corsa
   di linea da soli e in molti) e `tests/sicurezza/fuori-griglia.test.ts`; il banco e la prova nel browser in
-  [`lab/banco/fuori-griglia/`](../../lab/banco/fuori-griglia/README.md).
+  [`lab/banco/fuori-griglia/`](../../lab/banco/fuori-griglia/README.md). Due test di prima cambiano con la decisione: `tests/reti-fiumi.test.ts`
+  (un tipo del campo col tracciato `wards` non è più un errore) e `tests/idrografia-mondo-colline.test.ts` (dopo una Genesi una casella del
+  corso di un fiume è acqua, o sta sotto il ponte di una sede: la maestra della Genesi ora può attraversarlo dentro un luogo).
 - **Sicurezza**: V-063 nel [registro](../sicurezza/registro.md): i pezzi di via sul filo e nella firma di un piano si leggono senza
   fidarsi, entro i tetti; nessun messaggio nuovo, nessun nome nuovo per Lua.
 - I dettagli: [`docs/architettura/reti-del-mondo.md`](../architettura/reti-del-mondo.md#le-vie-del-campo).
