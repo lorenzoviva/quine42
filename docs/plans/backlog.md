@@ -9157,7 +9157,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Dipende da: T723, T734, T735
 - Esito: ipogei (miniere e dungeon) a blocchi su più piani come scavi coperti del kernel (`delve.ts`, `PlaceUnder.more`/`climbs`, ADR-0406, kernel 0.14.28): bocca su lotto o nel fianco di un colle, scale e pozzi a pioli, gallerie sotto i confini, corridoi del kernel e programma del piano col ripiego alla regola, sale come tipi di unità coi posti e il Lua, legame una volta in `world/delves.json` e firma `ChunkPlan.delve`, niente complesso sopra; seme `world.delves` (cripte di aurora 2×1×3, miniera steampunk 1×1×3), `object.sarcophagus/wall-torch/ore-vein/mine-cart`, 4 modelli; `tests/ipogei.test.ts` (14) verdi, suite intera 5822 passati con 1 fallito (quarters per tempo sotto carico, verde da solo), typecheck verde. Manca: vestito del set, bestie/trappole, carrelli su binari, il Concilio che scrive un ipogeo, ipogei sotto la terra vista, la bocca dentro una struttura. Non provato: due schede in multigiocatore, bocca in un colle nel browser, rilievo vero. Sicurezza: nessuna superficie nuova in ingresso; ai client due campi in più di `ChunkView.under` (`d`, `c`) letti senza fidarsi; `world/delves.json` e i campi di `world.delves` non escono ai client; nessuna API Lua nuova.
 
-### T737 · Catena C15: il binario a curve ampie e il mezzo su rotaia (`rail`) — `da fare`
+### T737 · Catena C15: il binario a curve ampie e il mezzo su rotaia (`rail`) — `fatto` (`1f2289a4`)
 - Pipeline: fable · sforzo max · stima 7% · approvato · browser · priorità 14
 - Step: —
 - Contesto: tappa 4 della catena delle scale (`docs/design/catena-delle-scale.md` § 8.2 riga C15; `reti-su-piu-blocchi.md` §§ 5.3, 6.1, 8). **Richiesta esplicita dell'autore (15/12):** nessuna curva a gomito — i binari girano con **curve ampie (raggio ≥ 6 caselle)** tagliando l'angolo riservato del nodo, con rotazione fluida del mezzo. Sblocca l'esclusione dei mezzi su rotaia in `vehicleclaim.ts` (ADR-0244). Criterio 12 (due schede).
@@ -9166,6 +9166,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: sì, e **due schede** in multigiocatore — salire su un tram, percorrere la curva ampia e uno scambio; screenshot.
 - Quando è fatto: verifica nel browser su due schede, test e typecheck verdi; commit su `task/T737`; Sicurezza: scrivi l'esito.
 - Dipende da: T730
+- Esito: binario come percorso 1D con archi di raggio ≥ 6 nei nodi e scambi a uno stato (rotta, a mano, `steer` di Lua), mezzo `rail` da soli e in molti con lo specchio lungo il binario, rotaie e segnali disegnati, sblocco in `vehicleclaim.ts`, ADR-0408, kernel 0.14.30; suite intera (493 file, 5850 passati, 1 saltato), typecheck e build verdi; sicurezza: aggiunta V-061 con la sua suite; corretto lo scambio che restava girato nel salvataggio; manca: treni sotto terra, vagoni e orari (C16), mezzi che nascono da sé sui binari (C16/C17), doppi binari, beccheggio; non provato: viadotto, due mezzi sullo stesso binario, mezzo su rotaia scritto dal Concilio vero, tocco.
 
 ### T738 · Catena C16: il treno di più carrozze e il servizio a orario — `da fare`
 - Pipeline: claude · sforzo extra · stima 6% · approvato · browser · priorità 15

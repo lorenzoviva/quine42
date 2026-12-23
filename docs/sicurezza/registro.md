@@ -683,6 +683,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/reti-lua.test.ts`, `tests/reti-lua.test.ts`
 - Esito: chiusa da T732 (ADR-0398), 20/12/2026, branch `task/T732`: le contromisure nascono con le primitive. Non provato in molti su una rete vera (il controllo del viandante è provato sul kernel); una tratta chiesta si tiene soltanto: tracciarla e posarla sulla terra vista è C11.
 
+### V-061 · I binari: ciò che il filo dice del percorso, gli scambi girati dai client
+- Gravità: bassa
+- Stato: `chiusa`
+- Superficie: `ChunkView.track` (`TrackView`: i pezzi del binario di un luogo e i suoi scambi girati; `trackView`, `readTrack` in `src/kernel/track.ts`, `Kernel.takeTrack`, `Kernel.railFollow`), l'azione di casella `_switch` del messaggio `tile` (`Kernel.throwSwitchAt`, `src/session/server.ts`), `world/state.json → switches` (`readSwitches`), il mezzo `rail` (`vehicle.medium`, `Kernel.driveRail`) comandato coi tasti (`keys`) e da Lua (`world.vehicle_set`)
+- Proprietà violata: ciò che arriva dal filo si legge come di un estraneo e non costa più dei tetti del kernel (regola 7); un viandante non cambia il mondo da lontano né più in fretta del suo ritmo (regole 8b, 8e); ciò che esce a un client è un elenco (regola 8f); Lua non sposta un veicolo (regola 1) e un mezzo su rotaia non esce dal binario (regola 10)
+- Prova: test (T737)
+- Contromisura: `readTrack` accetta solo rettilinei lungo il reticolo e quarti di cerchio a coordinate intere entro un luogo dal suo (al più `TRACK_LIMITS.pieces`), quote entro quelle di una sede, e degli scambi solo i vertici dei pezzi letti con un indice da 1 a 3; `readSwitches` solo vertici e indici piccoli, al più `TRACK_LIMITS.switches`; `world/state.json` non è fra i file che escono, e a un client va lo stato dei soli scambi dei luoghi che vede. Lo scambio a mano passa dalla portata delle azioni di casella del server (`tileOutOfReach`), poi il kernel chiede che chi lo gira stia accanto (`SWITCH_HAND`) e che nessun mezzo su rotaia vi stia sopra (`SWITCH_BUSY`); conta nel ritmo delle porte (`LIMITS.doorRate`, ADR-0393); uno specchio non gira mai uno scambio da sé. Lo specchio non sceglie un ramo: segue quello su cui il server ha già il mezzo. Lua non ha nomi nuovi: `thrust` e `steer` di `world.vehicle_set` (già V-045) su un mezzo `rail` sono avanti o indietro e il ramo al prossimo scambio; il posto lo decide il kernel, sul binario
+- Task: T737
+- Test: `tests/sicurezza/binario.test.ts`, `tests/binario.test.ts`, `tests/tram-molti.test.ts`
+- Esito: chiusa da T737 (ADR-0410), 23/12/2026, branch `task/T737`: le contromisure nascono con i binari. Uno scambio girato da un viandante accanto vale per tutti (è il mondo: chi guida un tram trova lo scambio come qualcuno l'ha lasciato, e la sua rotta lo rigira); non c'è `pvp` che lo vieti.
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -749,6 +760,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-058 | — | — | `forme.test.ts`, `mondo.test.ts` | il processo delle forme si prova coi permessi veri di Node sul programma dei mondi costruito (tests/sicurezza/mondo.test.ts) e col programma finto per l'inoltro (tests/sicurezza/forme.test.ts) |
 | V-059 | — | — | `porte.test.ts` | le porte vere in molti si provano sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/porte.test.ts |
 | V-060 | — | — | `reti-lua.test.ts` | le primitive delle reti per Lua si provano sul kernel e sulle funzioni pure: tests/sicurezza/reti-lua.test.ts |
+| V-061 | — | — | `binario.test.ts` | i binari sul filo e gli scambi girati dai client si provano sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/binario.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 

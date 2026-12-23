@@ -126,6 +126,20 @@ run 4 (`neapolis`, `orichalcum`, `sidera`, `aurora`, `thalassa`, `astra`, clonat
 > più basso (sotto ogni cantina), così i luoghi sopra si compongono come sempre, senza complesso; si lega una volta, come un impianto, sotto
 > una regione che lo dice (le cripte di aurora sotto il castello del seme), e il registro tiene la firma di ogni suo luogo. Non fatto: il
 > vestito del set, le bestie e le trappole, i carrelli sui binari, il Concilio che scrive un ipogeo.
+>
+> La tappa **C15** (il binario e il mezzo su rotaia) è fatta con `T737`
+> ([ADR-0410](../adr/0410-il-binario-a-curve-ampie-e-il-mezzo-su-rotaia.md), i dettagli in
+> [`reti-del-mondo.md`](../architettura/reti-del-mondo.md#i-binari-e-il-veicolo-su-rotaia) e in [`veicoli.md`](../architettura/veicoli.md), la
+> prova su due schede in [`lab/banco/binario/`](../../lab/banco/binario/README.md)). Rispetto a ciò che questo studio e quello di T679
+> proponevano (§ 8.2 qui; §§ 5.3, 6.1, 8 lì): il percorso non è un dato della fascia ma **pezzi ricavati dalla firma del piano** (rettilinei
+> e quarti di cerchio fra vertici a due lati: la tangente continua è della geometria, non di un controllo), uguali per i luoghi che li
+> dividono; perché esistano gli scambi, dove tre o quattro confini di una ferrovia si incontrano **ogni coppia ad angolo retto ha il suo
+> arco** (prima i binari vi si incrociavano e basta); uno scambio ha **uno stato solo, del mondo**: la rotta di chi guida sceglie il ramo
+> *e lo gira* (gli aghi dalla cabina), a mano lo gira chi sta accanto, e senza una rotta vale com'è; per Lua nessun nome nuovo (`steer`
+> sceglie il ramo); il veicolo sta **al livello più alto del binario sotto di sé** (il binario sale un livello alla volta e un pianale
+> rigido affonderebbe nella casella davanti); lo specchio non conosce il percorso «dalle caselle» ma dai pezzi che il server manda col
+> luogo, e a uno scambio **non sceglie mai**: prende il ramo su cui il server aveva già il veicolo. Non fatto: i treni sotto il suolo, i
+> binari doppi, i veicoli che nascono sui binari da sé (C16, C17).
 
 ## In breve
 

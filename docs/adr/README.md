@@ -414,5 +414,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0407](0407-opus-5-6-nella-pipeline-e-accanto-a-opus-5-5-nel-gioco.md) | Opus 5.6 nella pipeline (`claude`) e accanto a Opus 5.5 nel gioco, che resta il predefinito | accettato |
 | [0408](0408-la-configurazione-viva-e-il-riavvio-della-pipeline.md) | La configurazione viva della pipeline (`config.json` riletto a ogni giro), lo sforzo dell'orchestratore e `riavvia --dopo [Txx]` | accettato |
 | [0409](0409-fine-della-prova-del-grafo-del-codice.md) | Fine della prova del grafo del codice: 44 con e 46 senza, graphify tolto dalla pipeline e dai documenti vivi, studio archiviato (supera 0325) | accettato |
+| [0410](0410-il-binario-a-curve-ampie-e-il-mezzo-su-rotaia.md) | Il binario a curve ampie e il mezzo su rotaia: il percorso a una dimensione, le curve dei nodi a tre e quattro bracci, gli scambi, il mezzo `rail` da soli e in molti | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

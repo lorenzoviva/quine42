@@ -29,6 +29,7 @@ import { readUncovered, uncoveredKey } from '../kernel/cover';
 import { worksView } from '../kernel/seatworks';
 import { underView } from '../kernel/netunder';
 import { siteView } from '../kernel/netsite';
+import { SWITCH_ACTION, trackView } from '../kernel/track';
 
 export interface SessionOptions {
   /** Updates per second to every client. */
@@ -152,9 +153,12 @@ function moves(msg: ClientMsg): boolean {
   return (msg.t === 'action' && msg.action === 'prendi') || (msg.t === 'tile' && msg.action === PUT_DOWN) || (msg.t === 'item' && msg.op === 'put_down');
 }
 
-/** What opens or shuts a door of a complex (T726): `LIMITS.doorRate`. */
+/**
+ * What opens or shuts a door of a complex (T726): `LIMITS.doorRate`. And what turns a switch of the rails (T737): the places whose tracks
+ * meet there are drawn again and sent again, so at the same pace.
+ */
 function turnsDoor(msg: ClientMsg): boolean {
-  return msg.t === 'tile' && msg.action === DOOR_ACTION;
+  return msg.t === 'tile' && (msg.action === DOOR_ACTION || msg.action === SWITCH_ACTION);
 }
 
 function heavy(msg: ClientMsg): boolean {
@@ -841,6 +845,8 @@ export class SessionServer {
         if (msg.action === SURFACE_ACTION) return this.answer(c, seq, this.act(c, () => k.surface()));
         // A door of a complex (T726): the one the wanderer reaches nearest to the tile, on the server's world; the answer whether it turned.
         if (msg.action === DOOR_ACTION) return this.answer(c, seq, this.act(c, () => k.useDoorAt(msg.col, msg.row)));
+        // A switch of the rails (T737): the one nearest the tile, turned on the server's world as the wanderer; the answer whether it turned.
+        if (msg.action === SWITCH_ACTION) return this.answer(c, seq, this.act(c, () => k.throwSwitchAt(msg.col, msg.row)));
         return this.later(c, seq, () => k.performMenu(`t:${msg.action}`, -1, msg.col, msg.row));
       }
       case 'action':
@@ -1298,6 +1304,11 @@ export class SessionServer {
           // The fences of its works sites (T733): where one stands while the works last.
           const site = siteView(ch.site);
           return site ? { site } : {};
+        })(),
+        ...(() => {
+          // The tracks of its rails (T737): its pieces, and its switches that someone turned.
+          const track = trackView(ch.track, ch.cx, ch.cy, k.switchesTurned());
+          return track ? { track } : {};
         })(),
         ...(newRelief ? { relief: [...relief!] } : {}),
         ...(newBed ? { bed: [...bed!] } : {}),

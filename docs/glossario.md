@@ -709,7 +709,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Definizione**: una cosa del mondo che porta chi sta sul suo ponte: una barca sull'acqua che si nuota, un carro su ciò che si cammina, una capsula sul vuoto (T448). Il manifest dice su che cosa sta e quanto va, entro i tetti del kernel; lo muove solo il kernel; non è di un luogo e il salvataggio lo tiene dov'è (T439, ADR-0227). Ciò che sembra un veicolo lo è: una cosa del mondo il cui nome dice un mezzo ha `vehicle`, che la Fucina scrive, il validatore dei moduli forgiati vuole e la riparazione dà ai moduli del Concilio di prima (T487, ADR-0244).
 - **Dove vive**: `src/kernel/vehicle.ts`, `src/kernel/vehicleclaim.ts`, `src/kernel/kernel.ts`, `world/state.json → vehicles`
 - **Da non usare**: `mezzo`, `nave` e `barca` (per la primitiva: sono ciò che il Concilio ne fa), `cavalcatura`
-- **Fermo**: `vehicle` nei manifest e come componente, `vehicles` in `world/state.json`, `medium` `water`/`land`/`void`, l'azione `board` («Sali a bordo», T448).
+- **Fermo**: `vehicle` nei manifest e come componente, `vehicles` in `world/state.json`, `medium` `water`/`land`/`void`/`rail` (T737), l'azione `board` («Sali a bordo», T448).
 
 ### Mezzi dell'ambientazione
 - **Inglese**: `SETTING_RIDES`, `SettingRide`, `settingRides`, `ridesLacking`, `isRide`, `asksRide`, `RIDES_FLOOR`, `GENESIS_RIDES`, `growRides`, il genere `rides` della libreria
@@ -1228,9 +1228,29 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Curva di un nodo
 - **Inglese**: `NetCurve`
-- **Definizione**: l'arco con cui una rete col raggio (un binario, ciò che corre su linee: almeno 6 caselle) passa da un confine all'altro di un nodo: taglia l'angolo del luogo dentro la svolta, che lo riserva, e sta in piano alla quota del nodo. Un binario non gira mai a gomito: due confini ad angolo retto di una rete col raggio hanno sempre il loro arco.
+- **Definizione**: l'arco con cui una rete col raggio (un binario, ciò che corre su linee: almeno 6 caselle) passa da un confine all'altro di un nodo: taglia l'angolo del luogo dentro la svolta, che lo riserva, e sta in piano alla quota del nodo. Un binario non gira mai a gomito: due confini ad angolo retto di una rete col raggio hanno sempre il loro arco, e dove tre o quattro confini di una rete di binari a terra si incontrano ogni coppia ad angolo retto ha il suo (T737, ADR-0410).
 - **Dove vive**: `src/kernel/worldnet.ts`, `src/kernel/netseat.ts`
 - **Da non usare**: «gomito» (è ciò che non c'è), «raccordo», «svolta» per la curva (la svolta è del tracciato)
+
+### Percorso del binario
+- **Inglese**: `track.ts`, `TrackPiece`, `PlaceTrack`, `placeTrack`, `TrackIndex`, `centredTrack`, `RailAt`, `ChunkView.track`, `TrackView`, `readTrack`
+- **Definizione**: il binario come via a una dimensione di ciò che vi corre: **pezzi** (un rettilineo lungo un confine, o l'arco di una curva: un quarto di cerchio del raggio della rete) fra **vertici** a due lati, dove chi arriva da un lato prosegue dall'altro con la stessa tangente. Lo ha una sede col binario a cavallo del confine; un luogo lo ricava dalla firma del suo piano e i client lo ricevono col luogo (T737, ADR-0410).
+- **Dove vive**: `src/kernel/track.ts`, `src/kernel/kernel.ts`, `src/render/terrainmesh.ts` (`drawTrack`)
+- **Da non usare**: «tracciato» (è quali confini prende una rete), «rotta» (è dei tasti di chi guida), «binario» per il pezzo (il binario è la fascia `track`)
+
+### Scambio
+- **Inglese**: `TrackSwitch`, `switchStates`, `throwSwitchAt`, `pickBranch`, `SWITCH_ACTION` (`_switch`), `readSwitches`, `SWITCH_WORDS`
+- **Definizione**: un vertice del percorso del binario con più di un pezzo su un lato: dove un arco lascia un binario che prosegue. Ha uno stato, il **ramo** a cui è girato (il rettilineo per primo): chi vi arriva dall'altro lato lo prende, chi arriva da un ramo passa comunque. Lo gira la rotta di chi guida un veicolo su rotaia quando sceglie un ramo, e a mano chi gli sta accanto («Gira lo scambio …»); mai sotto le ruote (T737, ADR-0410).
+- **Dove vive**: `src/kernel/track.ts`, `src/kernel/kernel.ts`, `world/state.json → switches`
+- **Da non usare**: «deviatoio», «bivio» (è una scelta di un individuo, ADR-0341), «incrocio» (due binari che si incrociano senza un arco non sono uno scambio)
+- **Fermo**: `switches` in `world/state.json`, l'azione di casella `_switch`.
+
+### Veicolo su rotaia
+- **Inglese**: `rail` (`vehicle.medium`), `driveRail`, `railOrders`, `railHeight`, `railFollow`, `laysRails`, `VEHICLE_WORDS.rail`
+- **Definizione**: un veicolo che il suo binario porta e gira: sta sul percorso del binario e vi si muove in una dimensione, avanti o indietro, la prua lungo la tangente; nessuna casella lo porta. Un tram, un treno, il carrello di una miniera sono ciò che il Concilio ne fa, e solo in un mondo le cui reti posano binari (T737, ADR-0410).
+- **Dove vive**: `src/kernel/vehicle.ts`, `src/kernel/vehicleclaim.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: `tram`, `treno` (per la primitiva: sono ciò che il Concilio ne fa), «mezzo su rotaia» per il campo (il campo è `medium: rail`)
+- **Fermo**: `medium: "rail"` nei manifest.
 
 ### Tracciato
 - **Inglese**: `NET_ROUTES`, `NetRoute`, `routesBetween`, `ROUTE_SHEET`, `ROUTE_LETTER`, `routeProgramErrors`, `NET_DENSITIES`, `NetDensity`, `NET_PIECE`

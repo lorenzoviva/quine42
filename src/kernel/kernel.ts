@@ -26,7 +26,8 @@ import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AI
 import { themeHydro, themeOfText } from './themes';
 import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parseSheet, sameHydro, SHEET_PLACES, sheetFrame, sheetOfPlace, sheetPath, START_TILES, type HydroPremises, type HydroSheet, type Inflow, type Side } from './hydro';
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
-import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, netTypes, sideBorder, workGallery, workLaid, type Border, type NetDensity, type NetLevel, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
+import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, hasRails, netTypes, sideBorder, workGallery, workLaid, type Border, type NetDensity, type NetLevel, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
+import { NO_LEVEL as NO_TRACK_LEVEL, RAIL_APART, RAIL_BESIDE, SWITCH_ACTION, SWITCH_BUSY, SWITCH_COURSE, SWITCH_HAND, SWITCH_REACH, TRACK_LIMITS, TrackIndex, headingOf, placeTrack, pointAt as trackPoint, readSwitches, readTrack, type PlaceTrack, type RailAt, type TrackPiece, type TrackSwitch } from './track';
 import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
 import { BORE_CLEAR, NO_WORK, deckTooLow, hasWork, pinnedLevels, spanTooLow, workFloor, type PlaceWorks, type UnderKind } from './seatworks';
 import { SPUR_REACH, UNDER_KINDS, boreUnder, boresAt, hasBore, placeUnder, spurOf, underKept, withDelve, withSpurs, type PlaceUnder, type Spur, type UnderAt } from './netunder';
@@ -160,7 +161,7 @@ import { bandOfPlace, bandOfTile, destinations, natureOfBand, environmentBand, o
 import { MAX_WRECK_SLOTS, MAX_WRECKS, readWrecks, WRECK, WRECK_SHOWS, wreckHeight, wreckOrigin, type WreckComp, type WreckRecord } from './wreck';
 import { COUNCIL_ORIGINS, PLACE_RIDES, repairVehicleClaims, spotTiles, vehicleClassFor, vehicleSpot, vehicleWears, worldMedia, type SpotGround, type VehicleSpot } from './vehicleclaim';
 import { isRoad, readStreet, sidewalkOf, STREET_WIDTH } from './streets';
-import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, HULL, hullAfter, hullPace, helmOrders, hullPoints, LEAVE_REACH, MAX_PARKED, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, readVehicles, saneVehicle, toWorld, turnBetween, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
+import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, HULL, hullAfter, hullPace, helmOrders, hullPoints, LEAVE_REACH, MAX_PARKED, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, RAIL_LOOK, railOrders, readVehicles, saneVehicle, SWITCH_WORDS, toWorld, turnBetween, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
 import { askedOffset, CARRY_LIFT, CARRY_STEP, CARRY_WORDS, carriedAt, carrierChain, headingOfFacing, heightUnder, HOLD_REACH, leaveWords, MAX_CARRIED, MAX_CHAIN, MAX_LEAP, offsetOf, saneCarrier, type Carrier, type CarrierPose, type CarrierView } from './carrier';
 
 /** A solid entity with a model, as collision sees it: where it is, its form, where it blocks and its floors. */
@@ -216,6 +217,8 @@ interface VehicleMove {
   to: Pose;
   aboard: string[];
   things: Id[];
+  /** On rails (T737): how much higher it stands now (tiles): who stands on its deck goes up and down with it. */
+  lift?: number;
 }
 
 /** How near the feet must be to a deck's floor to stand on it (tiles, T439): the kernel puts them on it, so a little. */
@@ -383,6 +386,11 @@ export interface Chunk {
    * fences in a thin client (`ChunkView.site`).
    */
   site?: PlaceSite;
+  /**
+   * The tracks of the rails on it (T737, ADR-0410, `track.ts`): the straights along its sides and the arcs at its corners, the path of what
+   * runs on rails. Derived from the mark of its plan when it is laid out (`trackOf`), the server's in a thin client (`ChunkView.track`).
+   */
+  track?: PlaceTrack;
   /** In a thin client of a true-relief world (T475): base relief levels as the server computed them (`ChunkView.relief`). */
   relief?: Int16Array;
   /** In a thin client of a true-relief world (T480): seabed levels as the server computed them (`ChunkView.bed`). */
@@ -756,7 +764,7 @@ export function placeRefusal(why: SpotFailure, name: string, what: string): stri
 // ledger (`crediti`, ADR-0104).
 /** The most structures whose doors the save keeps turned from the rule (T726). */
 const MAX_SAVED_DOORS = 5000;
-const STATE_FIELDS: ReadonlySet<string> = new Set(['consumed', 'containers', 'forms', 'doors', 'rares', 'blocks', 'time', 'important', 'wanderer', 'placed', 'moved', 'vehicles', 'wrecks', ...italianFieldsOf('campi-stato')]);
+const STATE_FIELDS: ReadonlySet<string> = new Set(['consumed', 'containers', 'forms', 'doors', 'rares', 'blocks', 'time', 'important', 'wanderer', 'placed', 'moved', 'vehicles', 'wrecks', 'switches', ...italianFieldsOf('campi-stato')]);
 const WANDERER_FIELDS: ReadonlySet<string> = new Set(['name', 'profile', 'pos', 'inventory', 'needs', 'hand', 'states', 'slots', 'transcended', 'anonymous', 'credits', ...italianFieldsOf('campi-viandante')]);
 
 /** The fields of a saved JSON object that are not in `known`. */
@@ -8373,7 +8381,7 @@ export class Kernel {
 
   /** The vehicles of the Council the places of the world can have (T678): forged by it, not the seed's capsule, on a medium of the world. */
   private councilRides(): Array<{ name: string; medium: VehicleMedium }> {
-    const media = worldMedia(this.config.nature.geography);
+    const media = this.media();
     return [...this.modules.values()].flatMap((m) => {
       const spec = m.manifest.id === CAPSULE || !COUNCIL_ORIGINS.has(m.manifest.origin ?? '') ? undefined : this.vehicleSpecFor(m.manifest);
       return spec && media.includes(spec.medium) ? [{ name: m.manifest.name, medium: spec.medium }] : [];
@@ -10156,6 +10164,8 @@ export class Kernel {
     const { result, tiles, site } = this.layoutOf(ch, plan, this.pathCode(), true);
     // The spans and the masts of the nets over the ground at their stage (T740).
     if (!plan.nets) ch.works = site?.works;
+    // The rails its works sites laid (T737): a track once they are done.
+    ch.track = this.trackOf(ch, plan);
     if (site) {
       // Every tile of the works as the place laid anew would have it (the code of its stage, or its own; what was written after the layout
       // over it): the place opened again is the same place.
@@ -10551,6 +10561,8 @@ export class Kernel {
     ch.pins = ch.seat && Object.keys(ch.seat.pins).length ? ch.seat.pins : undefined;
     // The works of its seats (T734): the decks, the bores, the pillars; of a place already seen, the spans and the masts of its works sites (T740).
     ch.works = ch.seat?.works ?? site?.works;
+    // The tracks of its rails (T737): the path of what runs on them.
+    ch.track = this.trackOf(ch, plan);
     // The nets under its ground (T735): the bores of its galleries, the mouths, the manholes; the spurs of its complexes come with their forms.
     ch.underPlan = this.underOf(ch, plan);
     ch.under = ch.underPlan;
@@ -12989,7 +13001,8 @@ export class Kernel {
     if (Number.isFinite(p.z) && this.ecs.has(id, 'carrier')) return p.z - this.sunk(id);
     // A thing on a vehicle's deck (T439) stands on it.
     if (this.decks.length && Number.isFinite(p.z) && !this.ecs.has(id, 'vehicle') && this.deckAt(p.x, p.y, p.z) !== undefined) return p.z - this.sunk(id);
-    const lies = this.cellarHeight(id, p) ?? this.groundAt(p.x, p.y) - this.sunk(id);
+    // A vehicle on rails (T737) whose track is off the ground there: on its deck, in its bore.
+    const lies = this.onRails(id) ? (this.railHeight(id, p) ?? this.groundAt(p.x, p.y)) - this.sunk(id) : (this.cellarHeight(id, p) ?? this.groundAt(p.x, p.y) - this.sunk(id));
     // A wreck going down (T444): from where its vehicle floated to where it lies.
     const w: WreckComp | undefined = this.ecs.get(id, 'wreck');
     return w?.water && w.left > 0 ? wreckHeight(w, this.groundAt(p.x, p.y) - this.formBase(id), lies) : lies;
@@ -16556,18 +16569,23 @@ export class Kernel {
     const pts = this.hullOf(id);
     const own = this.ecs.get(id, 'pos');
     const ownTile = `${Math.floor(own.x)},${Math.floor(own.y)}`;
+    const rail = spec.medium === 'rail';
+    // Where its track is off the ground (T737: on a deck, in a bore) what stands on the ground is not in its way, nor it in theirs.
+    const high = rail ? this.railApart(id, pose) : undefined;
     for (let i = 0; i < pts.length; i += 2) {
       const [wx, wy] = toWorld(pts[i], pts[i + 1], pose.heading);
       const x = pose.x + wx, y = pose.y + wy;
       const col = Math.floor(x), row = Math.floor(y);
       const t = this.tileAt(col, row);
-      if (!carries(spec, t ? this.palette[t] : undefined)) return false;
+      // On rails (T737) its track carries it, whatever lies under the track (a bridge, a deck): only a place not loaded does not.
+      if (rail ? t === undefined : !carries(spec, t ? this.palette[t] : undefined)) return false;
       // On the rivers of the hydrography (T705) a hull floats only where the water is deep: never on a brook.
       if (spec.medium === 'water' && this.shallowRiverAt(col, row)) return false;
       const key = `${col},${row}`;
-      if (key !== ownTile && this.solidTiles.has(key)) return false;
+      if (key !== ownTile && high === undefined && this.solidTiles.has(key)) return false;
       for (const s of this.solidForms.get(key) ?? []) {
         if (ignore.has(s.id)) continue;
+        if (high !== undefined && Math.abs(this.standOf(s) - high) > RAIL_APART) continue;
         const g = s.form.result!.grid;
         // What stands under the surface (T540: a chest sunk on the seabed) passes under the keel: the hull goes over it, as a swimmer does.
         if (!s.vehicle && s.stand !== undefined && underKeel(spec, s.stand + g.Z / s.form.vpt, this.groundAt(s.x, s.y))) continue;
@@ -16598,10 +16616,31 @@ export class Kernel {
     // Moved off its berth (T487): of no place from now on, kept by the save, its place does not make it again.
     for (const m of moves) if (this.berths.has(m.id)) this.leaveBerth(m.id);
     // The decks where they are now: who is carried is put on them, and checked against them.
-    this.reindexVehicles(new Set(moves.map((m) => m.id)));
+    this.reindexLifted(moves);
     for (const m of moves) this.carryAboard(m);
     // Who swims (or stands) where the hull came is pushed aside, never crushed (T442).
     for (const m of moves) this.pushAside(m);
+  }
+
+  /**
+   * The decks of the vehicles that moved, where they are now (`reindexVehicles`), and of those on rails (T737) how much higher each stands
+   * than it stood (`VehicleMove.lift`): its track climbs a level at a time, and who stands on its deck climbs with it.
+   */
+  private reindexLifted(moves: VehicleMove[]): void {
+    const stood = new Map<Id, number>();
+    const standing = (id: Id): number | undefined => {
+      const d = this.railOn.has(id) ? this.decks.find((e) => e.id === id)?.s : undefined;
+      return d ? this.standOf(d) : undefined;
+    };
+    for (const m of moves) {
+      const was = standing(m.id);
+      if (was !== undefined) stood.set(m.id, was);
+    }
+    this.reindexVehicles(new Set(moves.map((m) => m.id)));
+    for (const m of moves) {
+      const was = stood.get(m.id), now = was === undefined ? undefined : standing(m.id);
+      if (was !== undefined && now !== undefined && Math.abs(now - was) > 1e-9) m.lift = now - was;
+    }
   }
 
   /** The solids and the decks of the vehicles that moved, where they are now (T439): the rest stays as the last `rebuildSolids` made it. */
@@ -16624,6 +16663,12 @@ export class Kernel {
       d.y = p.y;
       if (!old) continue;
       const s: SolidForm = { ...old, x: p.x, y: p.y, yaw: Number(this.ecs.get(d.id, 'form')?.yaw) || 0 };
+      // On rails (T737): at the height of its track where that is off the ground.
+      if (this.onRails(d.id)) {
+        const high = this.railHeight(d.id, p);
+        if (high === undefined) delete s.stand;
+        else s.stand = high;
+      }
       d.s = s;
       this.solidOwners.set(d.id, s);
       cells(s, (key) => (this.solidForms.get(key) ?? this.solidForms.set(key, []).get(key)!).push(s));
@@ -16641,6 +16686,8 @@ export class Kernel {
     // The helm, held by a wanderer on the deck, alive, not in the air: else it is let go.
     const h = v.helm;
     if (h !== undefined && (!aboard.includes(h) || this.dying.has(h) || this.ecs.has(this.wanderersById.get(h)!.entity, 'jump'))) this.letGoHelm(id, v, spec);
+    // On rails (T737): along its track, one dimension.
+    if (spec.medium === 'rail') return this.driveRail(id, dt, v, spec, p, aboard);
     if (v.helm !== undefined) {
       const who = v.helm;
       Object.assign(v, helmOrders((a) => this.heldBy(who, a), v));
@@ -16704,6 +16751,8 @@ export class Kernel {
         const c = this.wandererCarpet(), p = this.wandererPos();
         const [x, y] = carried(c.x, c.y, m.from, m.to);
         const r = Number(this.ecs.get(this.wandererEntity, 'body')?.r) || BODY_R;
+        // On rails (T737): up or down with its deck, where its track climbs a level.
+        if (m.lift && typeof p.z === 'number' && Number.isFinite(p.z)) p.z += m.lift;
         if (!this.bodyFree(x, y, r, p.z)) return;
         this.shiftWanderer(x - c.x, y - c.y);
         // A jump on the deck goes with it too.
@@ -16718,6 +16767,7 @@ export class Kernel {
       const p = this.ecs.get(e, 'pos');
       if (!p) continue;
       [p.x, p.y] = carried(p.x, p.y, m.from, m.to);
+      if (m.lift && typeof p.z === 'number' && Number.isFinite(p.z)) p.z += m.lift;
       const fc: FormComp | undefined = this.ecs.get(e, 'form');
       if (fc && Number.isFinite(fc.yaw)) fc.yaw = (fc.yaw + m.to.heading - m.from.heading) % (2 * Math.PI);
       // It belongs to where it is now, as what lies there: it goes when that place goes.
@@ -16761,6 +16811,9 @@ export class Kernel {
         if (Math.abs(c.x - m.to.x) > reach || Math.abs(c.y - m.to.y) > reach) return;
         const r = Number(this.ecs.get(this.wandererEntity, 'body')?.r) || BODY_R;
         if (!this.overHull(m.id, c.x, c.y, r)) return;
+        // A vehicle on a deck or in a bore (T737): who walks the ground under it, or over it, is not in its way.
+        const high = this.railOn.has(m.id) ? this.railApart(m.id, m.to) : undefined;
+        if (high !== undefined && Math.abs((typeof p.z === 'number' && Number.isFinite(p.z) ? p.z : this.groundAt(c.x, c.y)) - high) > RAIL_APART) return;
         const [hx, hy] = carried(c.x, c.y, m.from, m.to);
         let dx = hx - c.x, dy = hy - c.y;
         if (Math.hypot(dx, dy) < 1e-6) [dx, dy] = [c.x - m.to.x, c.y - m.to.y];
@@ -17134,7 +17187,7 @@ export class Kernel {
 
   /** What this world's vehicles move on (T487): the water and the land, the void only in a world of the void. */
   private media(): VehicleMedium[] {
-    return worldMedia(this.config.nature.geography);
+    return worldMedia(this.config.nature.geography, this.laysRails());
   }
 
   /** The vehicles of the world that are of no place (T487): in it but those parked at their place's berth (T678), and waiting in the save for their module. */
@@ -17165,6 +17218,8 @@ export class Kernel {
    */
   private vehicleSpotIn(ch: Pick<Chunk, 'cx' | 'cy'> & Partial<Chunk>, man: Manifest, spec: VehicleSpec, near?: number, draft?: string): VehicleSpot | undefined {
     const S = this.config.chunkSize;
+    // On rails (T737): on a track of the place laid out, never by its draft (its track comes with its plan).
+    if (spec.medium === 'rail') return draft || !ch.key ? undefined : this.railSpotIn(ch as Chunk, man, near);
     const code = (c: number, r: number) => (draft ? draft[c + r * S] : this.tileAt(ch.cx * S + c, ch.cy * S + r)) ?? '';
     const at = (c: number, r: number) => this.palette[code(c, r)];
     const ground: SpotGround = { side: S, carries: (c: number, r: number) => carries(spec, at(c, r)) && !(spec.medium === 'water' && this.shallowRiverAt(ch.cx * S + c, ch.cy * S + r, at(c, r))), walks: (c: number, r: number) => ((t) => !!t && crossingOf(t) === 'walk')(at(c, r)) };
@@ -17504,6 +17559,396 @@ export class Kernel {
     return true;
   }
 
+  // --- Rails (T737, ADR-0410) ----------------------------------------------------------------------------------------------------
+
+  /** The tracks of the places, by the mark each was made from (`trackOf`). */
+  private trackCache = new WeakMap<object, { track: PlaceTrack | undefined }>();
+  /** The index of the tracks of the places loaded (`rails`), and what it was made of. */
+  private railsState?: { sum: number; n: number; index: TrackIndex };
+  private trackIds = new WeakMap<PlaceTrack, number>();
+  private trackSeq = 0;
+  /** Where each vehicle on rails is on its track (T737): found again from where it stands when this does not hold any more. */
+  private railOn = new Map<Id, RailAt>();
+  /** The switches that are not as they lie by themselves (T737): vertex → the branch each is set to. Saved (`world/state.json → switches`). */
+  private switchStates = new Map<string, number>();
+
+  /** Whether the nets of this world lay rails (T737): then what its name says runs on them is a vehicle (`worldMedia`). */
+  private laysRails(): boolean {
+    return this.netKinds().some((t) => t.support === 'border' && hasRails(t));
+  }
+
+  /**
+   * The tracks of a place as its plan signs them (T737, ADR-0410; `placeTrack`): from the texts of the mark of its nets alone, as its
+   * seat is (`seatOf`); of a place of before the nets, from what its works sites laid once they are done (a track under works carries
+   * nothing). Undefined where the place has no rails.
+   */
+  private trackOf(ch: Pick<Chunk, 'cx' | 'cy'>, plan: Pick<ChunkPlan, 'nets' | 'works'>): PlaceTrack | undefined {
+    const key: object | undefined = plan.nets ?? (plan.works as object | undefined);
+    if (!key || this.bandOf(ch.cx) !== 0) return undefined;
+    const hit = this.trackCache.get(key);
+    if (hit) return hit.track;
+    const mark = plan.nets ? readPlanNets(plan.nets) : undefined;
+    const works = plan.nets ? undefined : readPlanWorks(plan.works);
+    const sign = mark ?? (works && worksDone(works) ? { sides: works.sides, corners: works.corners } : undefined);
+    const track = sign ? placeTrack(new SignedNets(this.config.chunkSize, ch.cx, ch.cy, sign), ch.cx, ch.cy) : undefined;
+    this.trackCache.set(key, { track });
+    return track;
+  }
+
+  /** The tracks of the places loaded, joined (T737, `TrackIndex`): made again when a place with rails comes or goes. */
+  private rails(): TrackIndex {
+    let sum = 0, n = 0;
+    for (const ch of this.chunks.values()) {
+      const t = ch.track;
+      if (!t) continue;
+      let id = this.trackIds.get(t);
+      if (id === undefined) this.trackIds.set(t, (id = ++this.trackSeq));
+      sum = (Math.imul(sum, 31) + id) | 0;
+      n++;
+    }
+    const s = this.railsState;
+    if (s && s.sum === sum && s.n === n) return s.index;
+    const index = new TrackIndex([...this.chunks.values()].map((c) => c.track));
+    this.railsState = { sum, n, index };
+    return index;
+  }
+
+  /**
+   * Where a vehicle on rails is on its track (T737): where it was put the last time, if it still stands there with its bow that way, else
+   * the track nearest to where it stands (`TrackIndex.locate`), on the ground. Undefined off the rails.
+   */
+  private railPlace(id: Id, p: { x: number; y: number }, heading: number, index: TrackIndex): RailAt | undefined {
+    const hit = this.railOn.get(id);
+    const pose = hit ? index.pose(hit) : undefined;
+    if (hit && pose && Math.hypot(pose.x - p.x, pose.y - p.y) < 1e-3 && Math.abs(turnBetween(pose.heading, heading)) < 0.01) return hit;
+    const at = index.locate(p.x, p.y, { heading, layer: 'ground' });
+    if (!at) return void this.railOn.delete(id), undefined;
+    const out: RailAt = { piece: at.piece, s: at.s, fwd: at.fwd };
+    this.railOn.set(id, out);
+    return out;
+  }
+
+  /**
+   * The height a vehicle on rails stands at (T737): the highest level of its track under its length. A vehicle is stiff and its track climbs
+   * a level at a time: standing on the ground under its middle, its floor would sink into the tile ahead where the track is a level higher,
+   * and who stands there would stand on the ground, off its deck. On the deck of a viaduct and in the bore of a tunnel, the level of the track
+   * there. Undefined where that is the ground under its middle (a level stretch: it stands as every thing does), where its track has no level
+   * of its own (laid on the land already seen), and for what is not on rails.
+   */
+  private railHeight(id: Id, p: { x: number; y: number }): number | undefined {
+    const at = this.railOn.get(id);
+    if (!at || this.vehicleSpec(id)?.medium !== 'rail') return undefined;
+    const index = this.rails();
+    const pose = index.pose(at);
+    if (!pose || pose.level === NO_TRACK_LEVEL || Math.hypot(pose.x - p.x, pose.y - p.y) > 1) return undefined;
+    let top = pose.level;
+    const f = this.decks.find((d) => d.id === id)?.s?.form;
+    const half = f?.result ? f.result.grid.Y / f.vpt / 2 : 0.5;
+    for (let d = 0.5; d <= half + 1e-9; d += 0.5)
+      for (const way of [d, -d]) {
+        const q = index.pose(index.move(at, way, () => 0).at);
+        if (q && q.level !== NO_TRACK_LEVEL) top = Math.max(top, q.level);
+      }
+    const high = top * LEVEL;
+    return Math.abs(high - this.groundAt(p.x, p.y)) > 1e-6 ? high : undefined;
+  }
+
+  /** Whether an entity is a vehicle put on its track (T737): it stands where its track is. */
+  private onRails(id: Id): boolean {
+    return this.railOn.has(id) && this.vehicleSpec(id)?.medium === 'rail';
+  }
+
+  /** Whether a vehicle on rails is on another floor than the ground there (T737): on a deck, in a bore, more than a step off it. */
+  private railApart(id: Id, p: { x: number; y: number }): number | undefined {
+    const high = this.railHeight(id, p);
+    return high !== undefined && Math.abs(high - this.groundAt(p.x, p.y)) > STEP * LEVEL ? high : undefined;
+  }
+
+  /**
+   * A vehicle on rails moves (T737, ADR-0410): along its track, one dimension. The helmsman's keys say where to go, and the track goes two
+   * ways (`railOrders`); its way gathers as every vehicle's (`vehicleStep`); the step goes through the vertices of the track, and at a
+   * switch met from its other side the course of the helmsman chooses the branch and turns the switch (Lua's `steer`: the left one or
+   * the right one), else it takes the one the switch is set to. Where the track ends, where the hull does not fit, it stops and says
+   * so. Off the rails it does not move.
+   */
+  private driveRail(id: Id, dt: number, v: VehicleState, spec: VehicleSpec, p: { x: number; y: number }, aboard: string[]): VehicleMove | undefined {
+    const index = this.rails();
+    const at = index.size ? this.railPlace(id, p, v.heading, index) : undefined;
+    const here = at ? index.pose(at) : undefined;
+    if (!at || !here) {
+      Object.assign(v, { speed: 0, turn: 0, thrust: 0, steer: 0 });
+      return undefined;
+    }
+    let course: readonly [number, number] | undefined;
+    if (v.helm !== undefined) {
+      const who = v.helm;
+      const o = railOrders((a) => this.heldBy(who, a), here.heading, v, (ahead) => index.leads(at, ahead, RAIL_LOOK));
+      v.thrust = o.thrust;
+      v.steer = 0;
+      course = o.course;
+      const pl = this.as(who, () => this.wandererComp());
+      if (pl) pl.facing = facingOf(here.heading);
+    }
+    // Nobody aboard: it brakes, nothing pushes it.
+    if (v.helm === undefined && !aboard.length) Object.assign(v, { anchored: true, thrust: 0, steer: 0 });
+    // What Lua asks with `steer` is the branch at the next switch: the track turns the bow, never the helm.
+    const steer = v.steer;
+    const step = vehicleStep({ ...v, steer: 0 }, spec, dt, hullPace(v.hull));
+    v.speed = step.speed;
+    const ds = step.speed * dt;
+    const going = Math.abs(ds) >= 1e-9;
+    const from: Pose = { x: p.x, y: p.y, heading: v.heading };
+    // Put on its track the first time: where the track is, its bow along it.
+    const off = Math.hypot(here.x - p.x, here.y - p.y) > 1e-6 || Math.abs(turnBetween(v.heading, here.heading)) > 1e-6;
+    if (!going && !off) {
+      v.turn = 0;
+      return undefined;
+    }
+    const way = ds >= 0 ? here.heading : here.heading + Math.PI;
+    const moved = going ? index.move(at, ds, (sw) => this.pickBranch(index, sw, course, steer, way)) : { at, end: false };
+    const there = index.pose(moved.at) ?? here;
+    const things = this.thingsAboard(id, from);
+    const ignore = new Set<Id>([id, ...things]);
+    const stopped = going && !this.hullFits(id, spec, there, ignore);
+    if (stopped || (going && moved.end)) {
+      v.speed = 0;
+      v.bumped = true;
+      const last = this.bumpSaid.get(id);
+      if (last === undefined || this.time - last > BUMP_EVERY) {
+        if (v.helm !== undefined) this.tell(v.helm, stopped ? VEHICLE_WORDS.rail.bumped : (VEHICLE_WORDS.rail.end ?? VEHICLE_WORDS.rail.bumped), 'warn');
+        this.bus.emit('vehicle:bumped', { id });
+      }
+      this.bumpSaid.set(id, this.time);
+    } else if (going) delete v.bumped;
+    const goal = stopped ? here : there;
+    const heading = ((goal.heading % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    if (goal.x === p.x && goal.y === p.y && Math.abs(turnBetween(v.heading, heading)) < 1e-9) {
+      v.turn = 0;
+      return undefined;
+    }
+    // What its mirror carries it on with between two words of the server: how fast its bow turns on the arc it is on.
+    v.turn = going && !stopped ? turnBetween(v.heading, heading) / dt : 0;
+    p.x = goal.x;
+    p.y = goal.y;
+    v.heading = heading;
+    const fc: FormComp | undefined = this.ecs.get(id, 'form');
+    if (fc) fc.yaw = heading;
+    if (!stopped) this.railOn.set(id, moved.at);
+    return { id, from, to: { x: goal.x, y: goal.y, heading }, aboard, things };
+  }
+
+  /** The branch a switch is set to (T737): the first where nobody turned it, or it has fewer branches than it was set to. */
+  private switchState(sw: TrackSwitch): number {
+    const k = this.switchStates.get(sw.key) ?? 0;
+    return k >= 0 && k < sw.branches.length ? k : 0;
+  }
+
+  /**
+   * A switch turns to a branch (T737): the places whose tracks meet there are drawn again and go to the clients again. At most
+   * `TRACK_LIMITS.switches` are kept turned: beyond, one more stays as it lies.
+   */
+  private setSwitch(sw: TrackSwitch, k: number): boolean {
+    const to = Number.isInteger(k) && k >= 0 && k < sw.branches.length ? k : 0;
+    if (to === this.switchState(sw)) return false;
+    if (to === 0) this.switchStates.delete(sw.key);
+    else if (this.switchStates.has(sw.key) || this.switchStates.size < TRACK_LIMITS.switches) this.switchStates.set(sw.key, to);
+    else return false;
+    for (const ch of this.chunks.values()) if (ch.track?.pieces.some((p) => p.from === sw.key || p.to === sw.key)) ch.version++;
+    this.bus.emit('track:switched', { key: sw.key, x: sw.x, y: sw.y, state: to });
+    return true;
+  }
+
+  /**
+   * The branch a vehicle takes at a switch it meets from its other side (T737): the one its helmsman's course leads to, when one branch
+   * leads that way more than the others (and the switch turns to it: the driver sets the points from the cab); with Lua's `steer`, the
+   * one most to the left of its way (above 0) or most to the right; else the one the switch is set to.
+   */
+  private pickBranch(index: TrackIndex, sw: TrackSwitch, course: readonly [number, number] | undefined, steer: number, way: number): number {
+    const state = this.switchState(sw);
+    let want = state;
+    const leads = sw.branches.map((_, k) => index.lead(sw, k));
+    if (course) {
+      const by = leads.map(([lx, ly], k) => ({ k, d: course[0] * lx + course[1] * ly })).sort((a, b) => b.d - a.d);
+      if (by[0].d - by[1].d > SWITCH_COURSE) want = by[0].k;
+    } else if (Math.abs(steer) > 0.3) {
+      const by = leads.map(([lx, ly], k) => ({ k, t: turnBetween(way, headingOf(lx, ly)) })).sort((a, b) => b.t - a.t);
+      want = (steer > 0 ? by[0] : by[by.length - 1]).k;
+    }
+    if (want !== state) this.setSwitch(sw, want);
+    return want;
+  }
+
+  /** The switch of the rails on the ground nearest a point (carpet space), within `reach` tiles (T737). */
+  private switchNear(x: number, y: number, reach = SWITCH_REACH): TrackSwitch | undefined {
+    const index = this.rails();
+    if (!index.size || !Number.isFinite(x) || !Number.isFinite(y)) return undefined;
+    let best: TrackSwitch | undefined, d = reach;
+    for (const sw of index.switches()) {
+      if (sw.layer !== 'ground') continue;
+      const e = Math.hypot(sw.x - x, sw.y - y);
+      if (e <= d) (d = e), (best = sw);
+    }
+    return best;
+  }
+
+  /** How the menu says the way a branch of a switch leads (T737): straight on, or toward a side of the world. */
+  private switchWay(sw: TrackSwitch, k: number): string {
+    const p = sw.branches[k];
+    if (p && !p.arc) return SWITCH_WORDS.straight;
+    const [lx, ly] = this.rails().lead(sw, k);
+    return Math.abs(lx) > Math.abs(ly) ? (lx > 0 ? SWITCH_WORDS.ways.east : SWITCH_WORDS.ways.west) : ly > 0 ? SWITCH_WORDS.ways.south : SWITCH_WORDS.ways.north;
+  }
+
+  /** Whether something on rails stands on a switch (T737): it does not turn under its wheels. */
+  private switchBusy(sw: TrackSwitch): boolean {
+    for (const d of this.decks) if (Math.hypot(d.x - sw.x, d.y - sw.y) <= SWITCH_BUSY && this.vehicleSpec(d.id)?.medium === 'rail') return true;
+    return false;
+  }
+
+  /**
+   * «Gira lo scambio» (T737): the wanderer acting turns the switch nearest a tile to its next branch, by hand, from beside it; not while
+   * something on rails stands on it. Whether it turned, said in the world's words. In a mirror the server does it (`tile`).
+   */
+  throwSwitchAt(col: number, row: number): boolean {
+    if (this.mirror || this.zone !== 'sim' || !Number.isFinite(col) || !Number.isFinite(row)) return false;
+    const sw = this.switchNear(col + 0.5, row + 0.5);
+    if (!sw) return false;
+    const c = this.wandererCarpet();
+    if (Math.hypot(sw.x - c.x, sw.y - c.y) > SWITCH_HAND) return void this.message(SWITCH_WORDS.far, 'warn'), false;
+    if (this.switchBusy(sw)) return void this.message(SWITCH_WORDS.busy, 'warn'), false;
+    const next = (this.switchState(sw) + 1) % sw.branches.length;
+    if (!this.setSwitch(sw, next)) return false;
+    this.message(SWITCH_WORDS.turned(this.switchWay(sw, next)));
+    return true;
+  }
+
+  /** The switches of the rails near a point (T737), for who looks at them: where each is, the branch it is set to, how many it has. */
+  switchesNear(x: number, y: number, reach = 24): Array<{ key: string; x: number; y: number; state: number; branches: number }> {
+    return this.rails().switches().filter((sw) => sw.layer === 'ground' && Math.hypot(sw.x - x, sw.y - y) <= reach).map((sw) => ({ key: sw.key, x: sw.x, y: sw.y, state: this.switchState(sw), branches: sw.branches.length }));
+  }
+
+  /** Where a vehicle on rails is on its track (T737), for who looks at it: the piece, how far along it; undefined off the rails. */
+  railAt(id: Id): { piece: string; s: number; arc: boolean } | undefined {
+    const at = this.railOn.get(id);
+    const p = at ? this.rails().pieces.get(at.piece) : undefined;
+    return at && p && this.vehicleSpec(id)?.medium === 'rail' ? { piece: at.piece, s: at.s, arc: !!p.arc } : undefined;
+  }
+
+  /**
+   * The tracks of a place for who draws them (T737): its pieces on the ground, and of the switches at their vertices the branches each
+   * has and the one it is set to. Undefined where the place has no rails on the ground.
+   */
+  trackIn(ch: Chunk): { pieces: TrackPiece[]; switches: Array<{ x: number; y: number; set: string; branches: string[]; lead: [number, number]; straight: boolean }> } | undefined {
+    const pieces = ch.track?.pieces.filter((p) => p.layer === 'ground');
+    if (!pieces?.length) return undefined;
+    const index = this.rails();
+    const seen = new Set<string>();
+    const switches: Array<{ x: number; y: number; set: string; branches: string[]; lead: [number, number]; straight: boolean }> = [];
+    for (const p of pieces)
+      for (const key of [p.from, p.to]) {
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const sw = index.switchAt(key);
+        if (!sw || sw.layer !== 'ground') continue;
+        const state = this.switchState(sw);
+        const [lx, ly] = index.lead(sw, state);
+        switches.push({ x: sw.x, y: sw.y, set: sw.branches[state].id, branches: sw.branches.map((b) => b.id), lead: [Math.round(lx), Math.round(ly)], straight: !sw.branches[state].arc });
+      }
+    return { pieces, switches };
+  }
+
+  /** The switches that are not as they lie by themselves (T737), for what goes to the clients with the tracks of a place (`trackView`). */
+  switchesTurned(): ReadonlyMap<string, number> {
+    return this.switchStates;
+  }
+
+  /**
+   * In a mirror: the tracks of a place and the states of its switches as the server says them (T737, `ChunkView.track`), read without
+   * trusting them (`readTrack`). The switches at the vertices of its pieces are as they lie, but those the server says turned.
+   */
+  takeTrack(ch: Chunk, raw: unknown): void {
+    if (!this.mirror) return;
+    const read = readTrack(raw, this.config.chunkSize, ch.cx, ch.cy);
+    for (const p of [...(ch.track?.pieces ?? []), ...(read.track?.pieces ?? [])]) (this.switchStates.delete(p.from), this.switchStates.delete(p.to));
+    for (const [key, state] of read.states) if (this.switchStates.size < TRACK_LIMITS.switches) this.switchStates.set(key, state);
+    ch.track = read.track;
+  }
+
+  /**
+   * In a mirror: the feet of this client's wanderer on the floor of a vehicle's deck where they stand (T737), when the server puts them on
+   * it (a correction on a deck, `ThinClient.correction`). On the water the deck takes the feet by itself (nothing under it carries a body); on
+   * land the ground under a low floor does, and would keep them off the deck the server has them on.
+   */
+  standOnDeck(id: Id): void {
+    if (!this.mirror) return;
+    const s = this.decks.find((d) => d.id === id)?.s;
+    const p = this.wandererPos();
+    if (!s || !p) return;
+    const c = this.wandererCarpet();
+    const z = this.floorAt(c.x, c.y, this.standOf(s) + STEP * LEVEL);
+    if (this.deckAt(c.x, c.y, z) === id) p.z = z;
+  }
+
+  /**
+   * In a mirror: a vehicle on rails goes on along its track toward where the server has it (T737). The thin client carries a vehicle on
+   * between two words of the server (`coast`), and on rails it does so in one dimension, on the track this mirror has from its places.
+   * `said`: where the server's was at its last word; `there`: where it is now if nothing changed since. The vehicle goes its way (`speed`)
+   * and closes a share of the gap to `there` along the track (`settle`, per second), through the vertices. At a switch it takes the branch
+   * the server's was already on at its last word, and waits at it until then: it never chooses a branch by itself, nor by a guess of where
+   * the server's has got to (past a switch a guess runs straight on). Farther than `jump` tiles, turned more than `jumpTurn`, or beside
+   * the track the server's is on (the other branch of a switch), it goes at once to where the server's was. The pose on the track;
+   * undefined for what is not on rails, or where this mirror has no track near: as any vehicle.
+   */
+  railFollow(id: Id, said: VehiclePose, there: VehiclePose, speed: number, dt: number, settle: number, jump: number, jumpTurn: number): VehiclePose | undefined {
+    if (!this.mirror || this.vehicleSpec(id)?.medium !== 'rail' || ![said.x, said.y, said.heading, there.x, there.y, speed, dt].every(Number.isFinite)) return undefined;
+    const index = this.rails();
+    const last = index.size ? index.locate(said.x, said.y, { heading: said.heading, layer: 'ground' }) : undefined;
+    const p = this.ecs.get(id, 'pos'), v: VehicleState | undefined = this.ecs.get(id, 'vehicle');
+    if (!last || !v || !Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return undefined;
+    const at = this.railPlace(id, p, v.heading, index);
+    const here = at ? index.pose(at) : undefined;
+    let now: RailAt = { piece: last.piece, s: last.s, fwd: last.fwd };
+    if (at && here) {
+      // How far ahead of it the server's is, along its bow, and how far beside it; in step, ahead is the way it makes in a frame.
+      const dx = there.x - here.x, dy = there.y - here.y;
+      const gap = dx * Math.sin(here.heading) + dy * Math.cos(here.heading);
+      const beside = Math.abs(dx * Math.cos(here.heading) - dy * Math.sin(here.heading));
+      if (Math.hypot(dx, dy) <= jump && Math.abs(turnBetween(here.heading, there.heading)) <= jumpTurn && beside <= RAIL_BESIDE + Math.abs(gap) * 0.5) {
+        const way = speed * dt;
+        now = index.move(at, way + (gap - way) * Math.min(1, Math.max(0, dt * settle)), (sw) => index.branchTo(sw, last.piece)).at;
+      }
+    }
+    this.railOn.set(id, now);
+    const on = index.pose(now);
+    return on ? { x: on.x, y: on.y, heading: on.heading } : undefined;
+  }
+
+  /**
+   * Where in a place a vehicle on rails comes in (T737): on a straight of its track on the ground, its whole length and a tile more off the
+   * ends of the straight, off the other vehicles there, the nearest to the tile the plan gave it (else the middle of the straight), its bow
+   * along the track. Undefined where the place has no such straight: a tram does not come into a place without rails.
+   */
+  private railSpotIn(ch: Chunk, man: Manifest, near?: number): VehicleSpot | undefined {
+    const S = this.config.chunkSize;
+    const along = this.vehicleBox(man)[1];
+    const X = ch.cx * S, Y = ch.cy * S;
+    const want = near === undefined ? undefined : [X + (near % S) + 0.5, Y + Math.floor(near / S) + 0.5];
+    const others = this.ecs.query('vehicle', 'pos').map((e) => this.ecs.get(e, 'pos'));
+    let best: VehicleSpot | undefined, score = Infinity;
+    for (const p of ch.track?.pieces ?? []) {
+      if (p.layer !== 'ground' || p.arc || p.len < along + 2) continue;
+      for (let s = along / 2 + 1; s <= p.len - along / 2 - 1 + 1e-9; s += 0.5) {
+        const t = trackPoint(p, s);
+        // On the ground only: not on a deck nor in a bore, where nobody boards it.
+        if (t.level !== NO_TRACK_LEVEL && Math.abs(t.level * LEVEL - this.groundAt(t.x, t.y)) > STEP * LEVEL) continue;
+        if (others.some((o) => Math.hypot(o.x - t.x, o.y - t.y) < along + 1)) continue;
+        const d = want ? Math.hypot(t.x - want[0], t.y - want[1]) : Math.abs(s - p.len / 2);
+        if (d < score - 1e-9) (score = d), (best = { x: t.x - X, y: t.y - Y, heading: headingOf(t.tx, t.ty) });
+      }
+    }
+    return best;
+  }
+
   // --- Hulls and wrecks (T444, ADR-0333) -----------------------------------------------------------------------------------------
 
   /** The wrecks of a save whose module is not here (T444): they wait in it, their containers by their origin. */
@@ -17765,8 +18210,9 @@ export class Kernel {
     const fc: FormComp | undefined = this.ecs.get(id, 'form');
     if (fc) fc.yaw = heading;
     if (!this.decks.some((d) => d.id === id)) return;
-    this.reindexVehicles(new Set([id]));
-    this.carryAboard({ id, from, to: { x: to.x, y: to.y, heading }, aboard, things: [] });
+    const move: VehicleMove = { id, from, to: { x: to.x, y: to.y, heading }, aboard, things: [] };
+    this.reindexLifted([move]);
+    this.carryAboard(move);
     if (got.v.helm === this.wanderer().id) {
       const pl = this.wandererComp();
       if (pl) pl.facing = facingOf(heading);
@@ -18951,6 +19397,12 @@ export class Kernel {
     // A door of a complex the wanderer reaches there (T726): first, as E does.
     const door = this.doorNear(col, row);
     if (door) options.push({ id: `t:${DOOR_ACTION}`, label: this.doorLabel(door), enabled: true });
+    // A switch of the rails by the tile (T737): turned by hand to its next branch, unless something stands on it.
+    const sw = this.zone === 'sim' ? this.switchNear(col + 0.5, row + 0.5) : undefined;
+    if (sw) {
+      const busy = this.switchBusy(sw);
+      options.push({ id: `t:${SWITCH_ACTION}`, label: SWITCH_WORDS.turn(this.switchWay(sw, (this.switchState(sw) + 1) % sw.branches.length)), enabled: !busy, ...(busy ? { reason: SWITCH_WORDS.busy } : {}) });
+    }
     if (on !== undefined) for (const o of this.actionsFor(on)) options.push({ ...o, id: `e:${o.id}`, label: o.id === 'altro' ? `Altro… (${this.nameOf(on)})` : o.label });
     // A thing of the world carried goes down here (T292); the kernel says why when it does not.
     const held = equippedItem(this.inventory());
@@ -19012,6 +19464,8 @@ export class Kernel {
     if (option === `t:${DIVE_ACTION}`) return void this.dive();
     // A door of a complex (T726): the one the wanderer reaches nearest to the tile of the menu.
     if (option === `t:${DOOR_ACTION}`) return void this.useDoorAt(col, row);
+    // A switch of the rails (T737): the one nearest the tile of the menu.
+    if (option === `t:${SWITCH_ACTION}`) return void this.throwSwitchAt(col, row);
     if (option === `t:${SURFACE_ACTION}`) return void this.surface();
     if (option === `t:${PUT_DOWN}`) {
       const at = this.inventory().equipped;
@@ -24471,6 +24925,8 @@ export class Kernel {
     const vehicles = this.vehiclesToSave();
     const wrecks = this.wrecksToSave();
     const doors = this.doorsToSave();
+    // The switches of the rails not as they lie by themselves (T737).
+    const switches = Object.fromEntries([...this.switchStates].sort((a, b) => (a[0] < b[0] ? -1 : 1)));
     const state = {
       consumed: [...this.consumed].slice(-5000),
       containers,
@@ -24484,6 +24940,7 @@ export class Kernel {
       ...(moved.length ? { moved } : {}),
       ...(vehicles.length ? { vehicles } : {}),
       ...(wrecks.length ? { wrecks } : {}),
+      ...(Object.keys(switches).length ? { switches } : {}),
     };
     // Each wanderer in their own file (T34); the world's state no longer carries one.
     const players = Object.fromEntries([...this.wanderersById.values()].map((w) => [playerFile(w.id), this.as(w.id, () => this.wandererState(w))]));
@@ -24928,6 +25385,8 @@ export class Kernel {
     this.restoreVehicles(st.vehicles);
     // The wrecks (T444): where they lie, with what their containers keep.
     this.restoreWrecks(st.wrecks);
+    // The switches of the rails (T737): how each was left.
+    this.switchStates = readSwitches(st.switches);
     // The important structures of before ADR-0092 are the Huge ones.
     for (const [z, c] of Object.entries(st.important ?? {})) if (typeof c === 'string') this.rari.get('huge')!.set(z, c);
     for (const t of RARE_SIZES) for (const [z, c] of Object.entries(st.rares?.[t] ?? {})) if (typeof c === 'string') this.rari.get(t)!.set(z, c);
@@ -25319,7 +25778,8 @@ export class Kernel {
       const f = fc && this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);
       // A thing that stands in a cellar (T417) or on the seabed (T480) stands at its height, not on the ground/water over it; so what is
       // carried off the ground (T511), on a cart, on a shoulder.
-      const stand = this.cellarHeight(id, p) ?? this.liftedHeight(id, p);
+      // A vehicle on rails (T737) at the height of its track, whatever height it had a step ago (never a thing in a cellar).
+      const stand = this.onRails(id) ? this.railHeight(id, p) : (this.cellarHeight(id, p) ?? this.liftedHeight(id, p));
       // What the cover of the places under it depends on (T545): where a still thing stands and whether its form is ready.
       if (this.stillThing(id)) this.stampSolid(id, p, f);
       // A solid thing whose brought model stops nobody (T296, rule 10): the card is isolated, the thing blocks its tile until the generic is ready.

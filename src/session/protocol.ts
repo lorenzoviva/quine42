@@ -18,6 +18,7 @@ import type { SpendView } from '../kernel/ai/usage';
 import type { WindView } from '../kernel/wind';
 import type { WorksView } from '../kernel/seatworks';
 import type { UnderView } from '../kernel/netunder';
+import type { TrackView } from '../kernel/track';
 
 /** A tick of the server's world and its hour. */
 export interface Clock {
@@ -99,6 +100,11 @@ export interface ChunkView {
    * works last, a wall on the ground for the client's body as for the server's. Its tiles come with the others.
    */
   site?: number[];
+  /**
+   * The tracks of the rails on it (T737, ADR-0410, `TrackView` of track.ts): the straights and the arcs of its sides and of its corners, and
+   * of its switches those that are not as they lie by themselves; the client draws its rails with them and keeps what runs on them on them.
+   */
+  track?: TrackView;
   /** Base relief levels of a place in a true-relief world (T475, ADR-0256): S×S whole levels, sent when the client has not had them yet. */
   relief?: number[];
   /** Seabed levels of a place in a true-relief world (T480, ADR-0259): S×S whole levels, sent when the client has not had them yet. */

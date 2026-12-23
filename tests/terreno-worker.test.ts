@@ -218,6 +218,9 @@ describe('the mesh of the places in a worker (T486)', () => {
     // The works are drawn: the place of the portal has more of its meshes than without them.
     const portal = k.chunks.get('-8,-5') as Chunk;
     const solid = (c: Chunk) => buildChunk(k, c).group.children.reduce((n, o) => n + (o instanceof THREE.Mesh && !(o instanceof THREE.InstancedMesh) ? (o.geometry.attributes.position?.count ?? 0) : 0), 0);
+    // Its rails aside (T737): in a bore they lie in the earth's column and are not drawn, so without its works the place would draw more of them.
+    const track = portal.track;
+    portal.track = undefined;
     const withWorks = solid(portal);
     const kept = portal.works;
     portal.works = undefined;
@@ -225,6 +228,19 @@ describe('the mesh of the places in a worker (T486)', () => {
       expect(withWorks).toBeGreaterThan(solid(portal));
     } finally {
       portal.works = kept;
+      portal.track = track;
+    }
+    // And its rails are drawn where they lie in the open: the place has more of its meshes with its track than without.
+    const open = places.map(([x, y]) => k.chunks.get(`${x},${y}`) as Chunk).find((c) => c.track && !c.works?.bores);
+    if (open) {
+      const railed = solid(open);
+      const rails = open.track;
+      open.track = undefined;
+      try {
+        expect(railed).toBeGreaterThan(solid(open));
+      } finally {
+        open.track = rails;
+      }
     }
   }, 600_000);
 

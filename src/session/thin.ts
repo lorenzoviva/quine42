@@ -252,6 +252,12 @@ export class ThinClient {
         if (form) form.yaw = there.heading;
         continue;
       }
+      // On rails (T737): carried on along its track, as this mirror has it from its places, toward where the server has it; never off it.
+      const railed = k.railFollow(id, s.pose, there, age < COAST ? s.speed : 0, dt, SETTLE, JUMP, JUMP_TURN);
+      if (railed) {
+        if (railed.x !== now.x || railed.y !== now.y || railed.heading !== now.heading) k.carryMirrored(id, railed);
+        continue;
+      }
       let next = age < COAST ? coast(now, s.speed, s.turn, dt) : now;
       const ex = there.x - next.x, ey = there.y - next.y, eh = turnBetween(next.heading, there.heading);
       if (Math.hypot(ex, ey) > JUMP || Math.abs(eh) > JUMP_TURN) next = there;
@@ -471,6 +477,8 @@ export class ThinClient {
     if (pose && Number.isFinite(lx) && Number.isFinite(ly) && Math.abs(lx) <= DECK_REACH && Math.abs(ly) <= DECK_REACH) {
       const [x, y] = offDeck(pose, lx, ly);
       this.putMe(x, y);
+      // Their feet on its floor there (T737): on the water a deck takes the feet by itself, on land the ground under it would keep them.
+      this.k.standOnDeck(ship!);
       this.lastStep = { x: lx, y: ly, t: this.clock, on: m.on };
       return;
     }
@@ -549,6 +557,7 @@ export class ThinClient {
           const site = readSite(v.site, this.k.config.chunkSize);
           return site ? { site } : {};
         })(),
+        // The tracks of the rails (T737) come after, read without trusting them, with the states of their switches (`takeTrack`).
         // The strata (T418): the server's when it sends them, else the ones already had; never what is not good.
         ...(() => {
           const strata = readStrata(v.strata, this.k.config.chunkSize, this.k.strata) ?? prev?.strata;
@@ -564,6 +573,10 @@ export class ThinClient {
         // The mark of the hydrography (T704): only `true` counts.
         ...(v.hydro === true ? { hydro: true as const } : {}),
       });
+      // The tracks of its rails (T737): the server's, read without trusting them, with the states of their switches.
+      const now = this.k.chunks.get(v.key)!;
+      now.track = prev?.track;
+      this.k.takeTrack(now, v.track);
     }
   }
 

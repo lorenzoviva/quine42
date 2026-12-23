@@ -301,6 +301,9 @@ export const sectionWidth = (s: readonly Strip[]): number => s.reduce((n, x) => 
  */
 export const isWaterNet = (t: Pick<NetType, 'section'>): boolean => t.section.some((s) => STRIP_TRAITS[s.strip].water);
 
+/** Whether a kind of net lays rails (T737): a strip of its own section is a track. What runs on them wants its junctions joined (`WorldNets.node`). */
+export const hasRails = (t: Pick<NetType, 'section'>): boolean => t.section.some((s) => STRIP_TRAITS[s.strip].rail);
+
 /** Whether a section reads the same from either lot (what turns on a radius must: the inside of a curve is one lot, then the other). */
 export const symmetric = (s: readonly Strip[]): boolean => s.every((x, i) => x.strip === s[s.length - 1 - i].strip && x.width === s[s.length - 1 - i].width);
 
@@ -2146,6 +2149,15 @@ export class WorldNets implements NetsView {
       // Never an elbow: two borders of a net with a radius at a right angle and nothing else of it (a grid's corner, two spans that meet
       // at the node of a ward) are joined by their arc.
       if (T.radius > 0 && mine.length === 2 && mine[0].side < 2 !== mine[1].side < 2) curve(mine.find((a) => a.side < 2)!.side, mine.find((a) => a.side >= 2)!.side);
+      // The junctions of the rails (T737, ADR-0410): where three or four borders of a net of rails on the ground meet, every two of them at
+      // a right angle are joined by their arc too, so what runs on the track turns from one line onto the other; where an arc leaves the
+      // track that goes on there is a switch (`track.ts`). On the land already seen only where the place the arc cuts leaves it its radius.
+      if (T.radius > 0 && T.level === 'ground' && mine.length > 2 && hasRails(T))
+        for (const h of mine)
+          for (const v of mine) {
+            if (h.side >= 2 || v.side < 2) continue;
+            if (this.cornerFits(x, y, 0, (h.side === 0 ? 0 : 1) + (v.side === 2 ? 0 : 2), T.radius)) curve(h.side, v.side);
+          }
     }
     return {
       x,
