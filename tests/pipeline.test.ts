@@ -3406,3 +3406,291 @@ describe('PIANO.md in .pipeline/ (T693)', () => {
     }
   });
 });
+
+describe('il confine di ogni task (T769, ADR-0414)', () => {
+  type Bucket = { aggiunte: number; tolte: number; file: number; binari: number };
+  type Boundary = { kernel?: Bucket; seme?: Bucket; testDocsLab?: Bucket; altro?: Bucket; dichiarato?: string };
+  type BoundaryApi = {
+    resolveNumstatPath(raw: string): string;
+    classifyBoundaryPath(p: string): string;
+    boundaryFromNumstat(text: string): { kernel: Bucket; seme: Bucket; testDocsLab: Bucket; altro: Bucket };
+    parseBoundaryLine(text: string): string | undefined;
+    mergeBoundary(diff?: Boundary, declared?: string): Boundary | undefined;
+    boundaryCheck(diff?: Boundary, declared?: string): string | undefined;
+    formatBoundary(c?: Boundary): string;
+    taskBoundary(id: string, opts?: Record<string, unknown>): Boundary | undefined;
+    readOutput(text: string): { outcome?: string; browser?: string; boundary?: string };
+    consumptionRow(run: Record<string, unknown>, out: Record<string, unknown>, dopo?: unknown, config?: unknown): Record<string, unknown>;
+    finish(run: Record<string, any>, result: { code: number | null; text: string; log: string }, runs: Record<string, any>, saveRuns: (...ids: string[]) => void, opts?: Record<string, unknown>): void;
+    integrateTask(id: string, opts?: Record<string, unknown>): { ok: boolean; message: string; confine?: Boundary; confineAvviso?: string };
+    dossierOf(id: string, opts?: Record<string, unknown>): { markdown: string; confine?: Boundary };
+    taskContext(t: { id: string; deps?: string[] }, opts?: Record<string, unknown>): string;
+  };
+
+  let B: BoundaryApi;
+  let O: { wakes(line: string): boolean };
+  let W: {
+    recentlyDone(tasks: unknown[], runs?: Record<string, unknown>, commits?: Map<string, unknown>, limit?: number, opts?: Record<string, unknown>): any[];
+    buildStateSnapshot(opts?: Record<string, unknown>): Record<string, any>;
+    startWebServer(opts?: Record<string, unknown>): Promise<{ server: import('node:http').Server; port: number }>;
+    renderHtml(): string;
+  };
+
+  beforeAll(async () => {
+    B = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/pipeline.mjs')).href)) as BoundaryApi;
+    O = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/orchestra.mjs')).href)) as { wakes(line: string): boolean };
+    W = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/web.mjs')).href)) as typeof W;
+  });
+
+  const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  const write = (root: string, rel: string, content: string | Buffer) => {
+    const full = path.join(root, rel);
+    fs.mkdirSync(path.dirname(full), { recursive: true });
+    fs.writeFileSync(full, content);
+  };
+
+  it('boundaryFromNumstat: ripartizione, rinomine e binari', () => {
+    const numstat = [
+      '12\t3\tsrc/kernel/kernel.ts',
+      '8\t1\tserver/access.ts',
+      '20\t5\tuniverse/modules/sys.demo/logic.lua',
+      '30\t2\ttests/demo.test.ts',
+      '15\t0\tdocs/adr/0414-confine.md',
+      '40\t4\tlab/scripts/prova.ts',
+      '7\t2\ttools/pipeline/pipeline.mjs',
+      '5\t0\tsite/index.html',
+      '1\t1\tpackage.json',
+      // Rinomine in tutte le forme: graffe, lato vuoto, freccia semplice, percorsi quotati
+      '4\t2\tsrc/kernel/{old.ts => new.ts}',
+      '0\t0\t{docs/design => docs/archivio}/vecchio.md',
+      '3\t1\tdocs/{bozza => }/nota.md',
+      '6\t0\ttools/temp.ts => server/vero.ts',
+      '2\t1\t"old file.txt" => "universe/modules/nuovo file.lua"',
+      // Binari: contano come file (e binari), mai come righe
+      '-\t-\tlab/banco/demo/screen.jpg',
+      '-\t-\tsrc/render/icon.png',
+    ].join('\n');
+
+    const r = B.boundaryFromNumstat(numstat);
+    expect(r.kernel).toEqual({ aggiunte: 12 + 8 + 4 + 6, tolte: 3 + 1 + 2, file: 5, binari: 1 });
+    expect(r.seme).toEqual({ aggiunte: 20 + 2, tolte: 5 + 1, file: 2, binari: 0 });
+    expect(r.testDocsLab).toEqual({ aggiunte: 30 + 15 + 40 + 0 + 3, tolte: 2 + 0 + 4 + 0 + 1, file: 6, binari: 1 });
+    expect(r.altro).toEqual({ aggiunte: 7 + 5 + 1, tolte: 2 + 0 + 1, file: 3, binari: 0 });
+  });
+
+  it('parseBoundaryLine, readOutput e boundaryCheck: riga presente, assente o in contrasto col diff', () => {
+    const out1 = B.readOutput('Nel testo cito `CONFINE: solo seme/universo` come esempio.\nESITO: fatto — ok\nCONFINE: infrastruttura — pipeline');
+    expect(out1.boundary).toBe('CONFINE: infrastruttura — pipeline');
+
+    const out2 = B.readOutput('ESITO: fatto — solo seme\nCONFINE: solo seme/universo');
+    expect(out2.boundary).toBe('CONFINE: solo seme/universo');
+
+    const out3 = B.readOutput('ESITO: fatto — senza riga confine');
+    expect(out3.boundary).toBeUndefined();
+
+    const onlySeed = B.boundaryFromNumstat('10\t2\tuniverse/modules/a/logic.lua\n5\t0\ttests/a.test.ts');
+    const withKernel = B.boundaryFromNumstat('3\t1\tsrc/kernel/a.ts\n10\t2\tuniverse/modules/a/logic.lua');
+    const binaryKernel = B.boundaryFromNumstat('-\t-\tsrc/assets/x.bin');
+
+    expect(B.boundaryCheck(onlySeed, undefined)).toContain('manca la riga CONFINE:');
+    expect(B.boundaryCheck(onlySeed, 'CONFINE: solo seme/universo')).toBeUndefined();
+    expect(B.boundaryCheck(withKernel, 'CONFINE: solo seme/universo')).toContain('tocca il kernel (+3/-1, 1 file)');
+    expect(B.boundaryCheck(binaryKernel, 'CONFINE: solo seme')).toContain('tocca il kernel (+0/-0, 1 file, 1 binari)');
+    expect(B.boundaryCheck(withKernel, 'CONFINE: kernel (mancava primitiva) → esposto: world.foo')).toBeUndefined();
+    expect(B.boundaryCheck(withKernel, 'CONFINE: bugfix — regressione')).toBeUndefined();
+  });
+
+  it('taskBoundary: misura dal punto di partenza del branch (mai dal base di adesso) e anche dopo integra o via task di integrazione', () => {
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'quine-t769-git-')));
+    try {
+      const repo = path.join(root, 'repo');
+      fs.mkdirSync(repo);
+      git(repo, 'init', '-q', '-b', 'base3d');
+      git(repo, 'config', 'user.email', 'prova@example.com');
+      git(repo, 'config', 'user.name', 'Prova');
+      git(repo, 'config', 'commit.gpgsign', 'false');
+      write(repo, '.gitignore', '.pipeline/\ndocs/pipeline/orchestrazione.md\n');
+      write(repo, 'docs/adr/README.md', '# ADR\n');
+      write(repo, 'docs/plans/backlog.md', '# Backlog\n\n### T10 · Solo seme — `da fare`\n- Fare: x.\n\n### T11 · Con conflitto — `da fare`\n- Fare: y.\n\n### T99 · Mai partito — `da fare`\n- Fare: z.\n');
+      write(repo, 'universe/base.json', '{"a":1}\n');
+      git(repo, 'add', '-A');
+      git(repo, 'commit', '-qm', 'inizio');
+
+      // Branch T10 nato da `inizio`, tocca solo universe/ e tests/
+      const wt10 = path.join(root, 't10');
+      git(repo, 'worktree', 'add', '-q', '-b', 'task/T10', wt10);
+      write(wt10, 'universe/nuovo.lua', 'return 1\nreturn 2\n');
+      write(wt10, 'tests/t10.test.ts', 'test()\n');
+      git(wt10, 'add', '-A');
+      git(wt10, 'commit', '-qm', 'T10: modulo nel seme');
+
+      // Intanto sul base arriva un altro task enorme nel kernel: NON deve entrare nel confine di T10!
+      write(repo, 'src/kernel/altro.ts', 'export const a = 1;\nexport const b = 2;\nexport const c = 3;\n');
+      git(repo, 'add', '-A');
+      git(repo, 'commit', '-qm', 'T5: altro task nel kernel');
+
+      const opts = { repo, stateDir: path.join(repo, '.pipeline'), config: { base: 'base3d', providers: { claude: {} } } };
+      const live = B.taskBoundary('T10', opts);
+      expect(live?.kernel).toEqual({ aggiunte: 0, tolte: 0, file: 0, binari: 0 });
+      expect(live?.seme).toEqual({ aggiunte: 2, tolte: 0, file: 1, binari: 0 });
+      expect(live?.testDocsLab).toEqual({ aggiunte: 1, tolte: 0, file: 1, binari: 0 });
+
+      // Integra T10 senza CONFINE: non fallisce, segnala all'orchestratore (e sveglia wakes)
+      fs.mkdirSync(opts.stateDir, { recursive: true });
+      fs.writeFileSync(path.join(opts.stateDir, 'esecuzioni.json'), JSON.stringify({
+        T10: { id: 'T10', provider: 'claude', stato: 'finito', esito: 'ESITO: fatto — ok' },
+      }));
+      const res10 = B.integrateTask('T10', opts);
+      expect(res10.ok).toBe(true);
+      expect(res10.confineAvviso).toContain('manca la riga CONFINE:');
+      expect(res10.message).toContain('Segnalazione confine:');
+      expect(O.wakes(res10.message)).toBe(true);
+
+      // Dopo integra (branch tolto), dossier e taskBoundary ritrovano lo stesso confine dal merge commit
+      const after10 = B.taskBoundary('T10', opts);
+      expect(after10?.kernel).toEqual({ aggiunte: 0, tolte: 0, file: 0, binari: 0 });
+      expect(after10?.seme).toEqual({ aggiunte: 2, tolte: 0, file: 1, binari: 0 });
+      const dos10 = B.dossierOf('T10', opts);
+      expect(dos10.markdown).toContain('## Confine');
+      expect(dos10.markdown).toContain('kernel +0/-0 (0 file) · seme +2/-0 (1 file)');
+
+      // Task senza commit: non misurato
+      expect(B.taskBoundary('T99', opts)).toBeUndefined();
+      expect(B.dossierOf('T99', opts).markdown).toContain('non misurato');
+
+      // Branch T11 dichiara «solo seme» ma tocca src/kernel/ e ha un binario: integra non fallisce e segnala il contrasto
+      const wt11 = path.join(root, 't11');
+      git(repo, 'worktree', 'add', '-q', '-b', 'task/T11', wt11);
+      write(wt11, 'src/kernel/extra.ts', 'export const k = 1;\nexport const k2 = 2;\n');
+      write(wt11, 'lab/img.bin', Buffer.from([0, 1, 2, 3, 0, 255]));
+      git(wt11, 'add', '-A');
+      git(wt11, 'commit', '-qm', 'T11: tocca kernel');
+      fs.writeFileSync(path.join(opts.stateDir, 'esecuzioni.json'), JSON.stringify({
+        T11: { id: 'T11', provider: 'claude', stato: 'finito', esito: 'ESITO: fatto — finto solo seme', confine: { dichiarato: 'CONFINE: solo seme/universo' } },
+      }));
+      const res11 = B.integrateTask('T11', opts);
+      expect(res11.ok).toBe(true);
+      expect(res11.confineAvviso).toContain('dichiara «solo seme», ma il diff tocca il kernel (+2/-0, 1 file)');
+      expect(res11.confine?.testDocsLab).toEqual({ aggiunte: 0, tolte: 0, file: 1, binari: 1 });
+      expect(O.wakes(res11.message)).toBe(true);
+      // Anche il task con riga coerente non produce alcuna segnalazione
+      const wt12 = path.join(root, 't12');
+      git(repo, 'worktree', 'add', '-q', '-b', 'task/T12', wt12);
+      write(wt12, 'universe/x.json', '{"ok":true}\n');
+      git(wt12, 'add', '-A');
+      git(wt12, 'commit', '-qm', 'T12: solo seme vero');
+      fs.writeFileSync(path.join(opts.stateDir, 'esecuzioni.json'), JSON.stringify({
+        T12: { id: 'T12', provider: 'claude', stato: 'finito', esito: 'ESITO: fatto — vero solo seme', confine: { dichiarato: 'CONFINE: solo seme/universo' } },
+      }));
+      const res12 = B.integrateTask('T12', opts);
+      expect(res12.ok).toBe(true);
+      expect(res12.confineAvviso).toBeUndefined();
+      expect(res12.message).not.toContain('Segnalazione confine');
+
+      // Caso T740-style: T13 integrato da un task di integrazione `T20: integra T13` (poi `Pipeline: integra T13` con 1 solo parent)
+      git(repo, 'checkout', '-q', '-b', 'task/T13');
+      write(repo, 'src/kernel/t13.ts', 'export const a = 1;\nexport const b = 2;\n');
+      write(repo, 'universe/t13.json', '{"t":13}\n');
+      git(repo, 'add', '-A');
+      git(repo, 'commit', '-qm', 'T13: feature nel kernel e nel seme');
+      git(repo, 'checkout', '-q', 'base3d');
+      write(repo, 'docs/nota.md', 'altro sul base\n');
+      git(repo, 'add', '-A');
+      git(repo, 'commit', '-qm', 'T19: altro sul base');
+      git(repo, 'merge', '--no-ff', '-qm', 'T20: integra T13 dopo T19', 'task/T13');
+      git(repo, 'branch', '-d', 'task/T13');
+      const viaHelper = B.taskBoundary('T13', opts);
+      expect(viaHelper?.kernel).toEqual({ aggiunte: 2, tolte: 0, file: 1, binari: 0 });
+      expect(viaHelper?.seme).toEqual({ aggiunte: 1, tolte: 0, file: 1, binari: 0 });
+      expect(viaHelper?.testDocsLab).toEqual({ aggiunte: 0, tolte: 0, file: 0, binari: 0 });
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 30_000);
+
+  it('finish scrive confine in consumi.jsonl, le righe vecchie restano leggibili, .pipeline-task.md inietta principio e CONFINE:', async () => {
+    const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'quine-t769-web-')));
+    try {
+      const repo = path.join(root, 'repo');
+      fs.mkdirSync(repo);
+      git(repo, 'init', '-q', '-b', 'base3d');
+      git(repo, 'config', 'user.email', 'prova@example.com');
+      git(repo, 'config', 'user.name', 'Prova');
+      git(repo, 'config', 'commit.gpgsign', 'false');
+      write(repo, 'docs/plans/backlog.md', '# Backlog\n\n### T1 · Vecchio — `fatto` (`aaaaaaa`)\n- Fare: vecchio.\n\n### T2 · Nuovo — `fatto` (`bbbbbbb`)\n- Fare: nuovo.\n');
+      write(repo, 'docs/pipeline/README.md', fs.readFileSync(path.resolve(__dirname, '../docs/pipeline/README.md')));
+      // Riga vecchia di consumi.jsonl senza campo `confine`
+      write(repo, 'docs/pipeline/consumi.jsonl',
+        JSON.stringify({ task: 'T1', provider: 'claude', stima: 2, prima: { settimana: 90 }, dopo: { settimana: 88 }, minuti: 10, tentativi: 1, esito: 'ESITO: fatto — vecchio', data: '2026-12-20T10:00:00.000Z' }) + '\n');
+      git(repo, 'add', '-A');
+      git(repo, 'commit', '-qm', 'inizio');
+
+      // Worktree di T2 che tocca universe/
+      const wt2 = path.join(root, 't2');
+      git(repo, 'worktree', 'add', '-q', '-b', 'task/T2', wt2);
+      write(wt2, 'universe/nuovo.json', '{"x":1}\n{"y":2}\n');
+      git(wt2, 'add', '-A');
+      git(wt2, 'commit', '-qm', 'T2: dato nel seme');
+
+      const stateDir = path.join(repo, '.pipeline');
+      fs.mkdirSync(stateDir, { recursive: true });
+      const config = { base: 'base3d', sogliaUnSolo: 2, riserva: 1, maxParalleli: 1, approvazione: 'manuale', providers: { claude: { cmd: 'claude', args: [], resume: [], resetSettimanale: '', browser: true } } };
+      const budgetFile = path.join(stateDir, 'budget.json');
+      const runsFile = path.join(stateDir, 'esecuzioni.json');
+      const historyFile = path.join(repo, 'docs', 'pipeline', 'consumi.jsonl');
+      fs.writeFileSync(budgetFile, JSON.stringify({ claude: { residuo: 80, sessione: 70 } }));
+
+      const run: Record<string, any> = { id: 'T2', provider: 'claude', stima: 2, tentativi: 1, stato: 'in corso', inizio: '2026-12-23T12:00:00.000Z', dir: wt2, branch: 'task/T2', prima: { settimana: 80, sessione: 70 } };
+      const runs: Record<string, any> = {
+        T1: { id: 'T1', provider: 'claude', stato: 'finito', fine: '2026-12-20T10:00:00.000Z', integrato: '2026-12-20T10:05:00.000Z', esito: 'ESITO: fatto — vecchio' },
+        T2: run,
+      };
+      const said: string[] = [];
+      B.finish(
+        run,
+        { code: 0, text: JSON.stringify({ type: 'result', is_error: false, result: 'ESITO: fatto — aggiunto nel seme\nCONFINE: solo seme/universo' }), log: 't2.log' },
+        runs,
+        () => fs.writeFileSync(runsFile, JSON.stringify(runs)),
+        { stateDir, config, budgetFile, runsFile, historyFile, say: (l: string) => said.push(l), loadBudget: () => ({ claude: { residuo: 79, sessione: 68 } }), nowMs: Date.parse('2026-12-23T12:15:00.000Z') },
+      );
+
+      expect(run.confine).toMatchObject({
+        kernel: { aggiunte: 0, tolte: 0, file: 0, binari: 0 },
+        seme: { aggiunte: 2, tolte: 0, file: 1, binari: 0 },
+        dichiarato: 'CONFINE: solo seme/universo',
+      });
+      const rows = fs.readFileSync(historyFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+      expect(rows).toHaveLength(2);
+      expect(rows[0].confine).toBeUndefined(); // riga vecchia intatta e leggibile
+      expect(rows[1].confine).toMatchObject({ seme: { aggiunte: 2, tolte: 0, file: 1, binari: 0 }, dichiarato: 'CONFINE: solo seme/universo' });
+
+      // .pipeline-task.md contiene il principio in una riga e la riga CONFINE:
+      const ctx = B.taskContext({ id: 'T2', deps: [] }, { repo, stateDir, config });
+      expect(ctx).toContain('CONFINE: solo seme/universo');
+      expect(ctx).toContain('ogni funzionalità di gioco si progetta prima nel seme');
+
+      // Prova HTTP contro un server web di prova (porta libera)
+      const { server, port } = await W.startWebServer({ port: 0, repo, stateDir, config });
+      try {
+        const htmlRes = await fetch(`http://127.0.0.1:${port}/`);
+        expect(htmlRes.status).toBe(200);
+        const html = await htmlRes.text();
+        expect(html).toContain('function renderBoundary');
+        expect(html).toContain('boundary-bar');
+
+        const stateRes = await fetch(`http://127.0.0.1:${port}/api/stato`);
+        expect(stateRes.status).toBe(200);
+        const state = await stateRes.json() as any;
+        expect(state.consumi).toHaveLength(2);
+        expect(state.consumi[0].confine).toBeUndefined();
+        expect(state.consumi[1].confine.dichiarato).toBe('CONFINE: solo seme/universo');
+        const finitiT2 = state.finiti.find((f: any) => f.id === 'T2');
+        expect(finitiT2?.confine).toMatchObject({ seme: { aggiunte: 2, tolte: 0, file: 1, binari: 0 }, dichiarato: 'CONFINE: solo seme/universo' });
+      } finally {
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 30_000);
+});

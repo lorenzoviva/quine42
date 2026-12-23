@@ -12,6 +12,7 @@ import {
   accountOf,
   approveTasks,
   assignTask,
+  boundaryCheck,
   cancelRestart,
   canOrchestrate,
   CONFIG,
@@ -23,6 +24,7 @@ import {
   integrateTask,
   interruptTasks,
   liveConversations,
+  mergeBoundary,
   modeOf,
   modelOf,
   now,
@@ -38,6 +40,7 @@ import {
   refreshUsage,
   requestRestart,
   resumeProvider,
+  taskBoundary,
   resumeTasks,
   say,
   setBudgetManual,
@@ -160,6 +163,16 @@ export function appendTodoRequest(text, { titolo, testo, provider, priorita, dip
 
 const COMMITS_TTL_MS = 20_000;
 const commitsCache = new Map();
+const boundaryCache = new Map();
+
+function cachedTaskBoundary(id, commit, opts) {
+  const key = `${opts.repo}|${id}|${commit ?? ''}`;
+  const hit = boundaryCache.get(key);
+  if (hit && Date.now() - hit.at < COMMITS_TTL_MS) return hit.value;
+  const value = taskBoundary(id, opts);
+  boundaryCache.set(key, { at: Date.now(), value });
+  return value;
+}
 
 /**
  * The newest commit of each task in the checkout's history, from its subject («T299: …»), read at most every 20 s: the
@@ -184,10 +197,14 @@ export function taskCommits(repo) {
 
 /**
  * The last finished tasks (T304), newest first: done in the backlog, with when (integrated, or finished, or the date of its
- * commit), the commit (the one in the backlog's header, or the newest «Txx: …» of the history) and the run's outcome line.
- * A done task with no date anywhere is not in the list.
+ * commit), the commit (the one in the backlog's header, or the newest «Txx: …» of the history), the run's outcome line and
+ * the kernel/seed boundary breakdown (ADR-0414). A done task with no date anywhere is not in the list.
  */
-export function recentlyDone(tasks, runs = {}, commits = new Map(), limit = 15) {
+export function recentlyDone(tasks, runs = {}, commits = new Map(), limit = 15, { consumi = [], resolveBoundary } = {}) {
+  const historyBoundary = new Map();
+  for (const row of consumi) {
+    if (row?.task && row.confine) historyBoundary.set(row.task, row.confine);
+  }
   return tasks
     .filter((t) => String(t.status ?? '').startsWith('fatto'))
     .map((t) => {
@@ -198,7 +215,16 @@ export function recentlyDone(tasks, runs = {}, commits = new Map(), limit = 15) 
     })
     .filter((d) => d.quando && Number.isFinite(Date.parse(d.quando)))
     .sort((a, b) => Date.parse(b.quando) - Date.parse(a.quando))
-    .slice(0, limit);
+    .slice(0, limit)
+    .map((d) => {
+      const fromRun = runs[d.id]?.confine;
+      const fromHistory = historyBoundary.get(d.id);
+      const diff = fromRun?.kernel ? fromRun : fromHistory?.kernel ? fromHistory : resolveBoundary?.(d.id, d.commit);
+      const dichiarato = fromRun?.dichiarato ?? fromHistory?.dichiarato;
+      const confine = mergeBoundary(diff, dichiarato);
+      const avviso = confine?.dichiarato ? boundaryCheck(confine, confine.dichiarato) : undefined;
+      return { ...d, ...(confine ? { confine } : {}), ...(avviso ? { confineAvviso: avviso } : {}) };
+    });
 }
 
 /** Builds the complete live state of the pipeline from the files on disk. */
@@ -263,6 +289,7 @@ export function buildStateSnapshot(opts = {}) {
   for (const b of Object.values(budget)) for (const c of b.contatori ?? []) others.delete(`${c.nome} (${c.finestra})`);
 
   const reportLines = readText(p.report).split('\n').filter((l) => l.startsWith('- [')).map((l) => l.slice(2));
+  const consumi = readJsonl(p.history);
 
   return {
     adesso: now(),
@@ -308,9 +335,12 @@ export function buildStateSnapshot(opts = {}) {
     chat: readJsonl(path.join(p.stateDir, 'orchestra', 'chat.jsonl')).slice(-80),
     eventi: readJsonl(path.join(p.stateDir, 'orchestra', 'eventi.jsonl')).slice(-100),
     diario: reportLines.slice(-80),
-    finiti: recentlyDone(tasks, runs, taskCommits(p.repo)),
+    finiti: recentlyDone(tasks, runs, taskCommits(p.repo), 15, {
+      consumi,
+      resolveBoundary: (id, commit) => cachedTaskBoundary(id, commit, { repo: p.repo, config: p.config }),
+    }),
     quadro: readText(p.quadro),
-    consumi: readJsonl(p.history),
+    consumi,
     domande,
     domandeAperte: domande.filter((d) => !d.answered).length,
     todo: readText(p.todo),
@@ -1051,6 +1081,20 @@ export function renderHtml() {
     .done-title { font-weight: 600; margin: 2px 0; }
     .done-esito { color: var(--muted); font-size: 11px; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .done-esito.open { -webkit-line-clamp: unset; display: block; }
+    .done-boundary { margin: 4px 0 3px; }
+    .boundary-bar { display: flex; width: 100%; height: 6px; border-radius: 999px; overflow: hidden; background: var(--bg); border: 1px solid var(--border); margin-bottom: 3px; }
+    .boundary-bar > span { display: block; height: 100%; min-width: 2px; }
+    .b-kernel { background: var(--red); }
+    .b-seme { background: var(--green); }
+    .b-tdl { background: var(--accent); }
+    .b-altro { background: var(--muted); }
+    .boundary-nums { display: flex; flex-wrap: wrap; gap: 6px; font-size: 10.5px; color: var(--muted); font-family: var(--mono); }
+    .b-num-kernel { color: var(--red); }
+    .b-num-seme { color: var(--green); }
+    .b-num-tdl { color: var(--accent); }
+    .b-num-altro { color: var(--muted); }
+    .boundary-decl { font-size: 11px; color: var(--text); margin-top: 2px; }
+    .boundary-warn { font-size: 10.5px; color: var(--amber); margin-top: 2px; }
     .md-source { white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: 12px; }
     .md-doc { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-size: 13px; }
     #btn-md-source.active { color: var(--accent); border-color: var(--accent); }
@@ -1309,6 +1353,7 @@ export function renderHtml() {
               <th>Costo USD</th>
               <th>Minuti</th>
               <th>Tentativi</th>
+              <th>Confine</th>
               <th>Esito</th>
             </tr>
           </thead>
@@ -1637,11 +1682,47 @@ export function renderHtml() {
             </div>
             \${r?.esito ? \`<div style="font-size:11px; color:var(--green);">\${esc(r.esito)}</div>\` : ''}
             \${r?.browser ? \`<div style="font-size:11px; color:var(--accent);">\${esc(r.browser)}</div>\` : ''}
+            \${r?.confine?.dichiarato ? \`<div style="font-size:11px; color:var(--muted);">\${esc(r.confine.dichiarato)}</div>\` : ''}
             <div class="task-card-actions">\${cardButtons(full)}</div>
           </div>\`;
         }).join('') || '<div style="color:var(--muted); font-size:12px; padding:6px;">Nessun task</div>';
         patchHtml(cardsEl, cardsHtml);
       }
+    }
+
+    function renderBoundary(c, avviso) {
+      if (!c) return '';
+      const specs = [
+        ['kernel', 'kernel', 'b-kernel', 'b-num-kernel'],
+        ['seme', 'seme', 'b-seme', 'b-num-seme'],
+        ['testDocsLab', 'test/docs/lab', 'b-tdl', 'b-num-tdl'],
+        ['altro', 'altro', 'b-altro', 'b-num-altro'],
+      ];
+      let barHtml = '';
+      let numsHtml = '';
+      if (c.kernel) {
+        const vals = specs.map(([k, label, barCls, numCls]) => {
+          const b = c[k] || { aggiunte: 0, tolte: 0, file: 0, binari: 0 };
+          return { label, barCls, numCls, a: b.aggiunte || 0, d: b.tolte || 0, f: b.file || 0, bin: b.binari || 0 };
+        });
+        const totalLines = vals.reduce((acc, v) => acc + v.a + v.d, 0);
+        const totalFiles = vals.reduce((acc, v) => acc + v.f, 0);
+        const denom = totalLines > 0 ? totalLines : totalFiles;
+        const tip = vals.map((v) => \`\${v.label} +\${v.a}/-\${v.d} (\${v.f} file\${v.bin ? ', ' + v.bin + ' binari' : ''})\`).join(' · ');
+        const segs = denom > 0
+          ? vals.filter((v) => (totalLines > 0 ? v.a + v.d : v.f) > 0).map((v) => {
+              const w = ((100 * (totalLines > 0 ? v.a + v.d : v.f)) / denom).toFixed(1);
+              return \`<span class="\${v.barCls}" style="width:\${w}%"></span>\`;
+            }).join('')
+          : '';
+        barHtml = \`<div class="boundary-bar" title="\${esc(tip)}">\${segs}</div>\`;
+        numsHtml = \`<div class="boundary-nums">\${vals.map((v) =>
+          \`<span class="\${v.numCls}">\${esc(v.label)} +\${v.a}/-\${v.d}\${v.bin ? \` (\${v.bin} bin.)\` : ''}</span>\`
+        ).join('')}</div>\`;
+      }
+      const declHtml = c.dichiarato ? \`<div class="boundary-decl">\${esc(c.dichiarato)}</div>\` : '';
+      const warnHtml = avviso ? \`<div class="boundary-warn">⚠ \${esc(avviso)}</div>\` : '';
+      return \`<div class="done-boundary">\${barHtml}\${numsHtml}\${declHtml}\${warnHtml}</div>\`;
     }
 
     function renderDone(s) {
@@ -1660,6 +1741,7 @@ export function renderHtml() {
             <span class="done-when" title="\${esc(d.quando)}">\${esc(when(d.quando))}</span>
           </div>
           <div class="done-title">\${titleHtml(d.title, titles)}</div>
+          \${renderBoundary(d.confine, d.confineAvviso)}
           \${d.esito ? \`<div class="done-esito md-inline\${opened.has(d.id) ? ' open' : ''}" data-task="\${esc(d.id)}" title="Clic per leggerlo tutto">\${MD_SOURCE ? esc(d.esito) : taskRefsToHtml(markdownToHtml(d.esito, { inline: true }), titles)}</div>\` : ''}
         </div>\`).join('') || '<div style="color:var(--muted); font-size:12px;">Nessun task finito con una data.</div>';
       patchHtml(document.getElementById('done-list'), html);
@@ -1819,6 +1901,7 @@ export function renderHtml() {
           <td>\${c.costoUsd !== undefined ? '$' + Number(c.costoUsd).toFixed(2) : '—'}</td>
           <td>\${c.minuti ?? 0}m</td>
           <td>\${c.tentativi ?? 1}</td>
+          <td>\${c.confine ? renderBoundary(c.confine) : '—'}</td>
           <td>\${esc(c.esito || '')}</td>
         </tr>\`;
       }).join('');

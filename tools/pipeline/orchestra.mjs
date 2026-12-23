@@ -68,11 +68,12 @@ const append = (file, v) => { fs.mkdirSync(path.dirname(file), { recursive: true
 // --- Pure parts (tested) -------------------------------------------------------------------------------------------
 
 /**
- * Lines of the diary that need the orchestrator (only outcomes, limits, stop/conflicts, and in manual mode the launch question and
- * a launch refused when it was to start, T641, and a task integrated that asks for a restart, ADR-0408; routine events do not).
+ * Lines of the diary that need the orchestrator (only outcomes, limits, stop/conflicts, boundary warnings from `integra`
+ * (ADR-0414), in manual mode the launch question and a launch refused when it was to start, T641, and a task integrated
+ * that asks for a restart, ADR-0408; routine events do not).
  */
 export const wakes = (line) =>
-  /ESITO\b|\bchiede il riavvio\b|\bfallito\b|\bin attesa\b|\bconflitti\b|\blimite di\b|\berrore\b|\bdecidi il lancio\b|\brifiutato al lancio\b/i.test(line) &&
+  /ESITO\b|\bchiede il riavvio\b|\bsegnalazione confine\b|\bfallito\b|\bin attesa\b|\bconflitti\b|\blimite di\b|\berrore\b|\bdecidi il lancio\b|\brifiutato al lancio\b/i.test(line) &&
   !/tutti fermi per i limiti/i.test(line) &&
   !/\brete\s*\([^)]+\):\s*(?:caduta|tornata)\b/i.test(line);
 
