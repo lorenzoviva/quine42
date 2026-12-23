@@ -485,6 +485,7 @@
       "hydrogen": 200000
     },
     "rotazione": 0.35,
+    "sforzo": "high",
     "chat": 20
   }
 }

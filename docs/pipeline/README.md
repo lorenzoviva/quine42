@@ -9,7 +9,7 @@ docs/userchats/to-do.md        (1) le richieste dell'autore, testo libero, con �
 docs/plans/backlog.md          (3) i task, uno per sessione; ogni task pianificato ha la riga «- Pipeline:»
 .pipeline/PIANO.md             (4) il piano: le code per provider (generato dallo script, locale e ignorato da git, non toccarlo)
 .pipeline/                     (5) l'esecuzione: PIANO.md, esecuzioni.json, budget.json, orchestratore.json, rete.json, log/ (locale, ignorato da git)
-  └─ orchestra/                    la conversazione dell'orchestratore: stato.json, eventi.jsonl, chat.jsonl, coda.json, avvio.md
+  └─ orchestra/                    la conversazione dell'orchestratore: stato.json, eventi.jsonl, chat.jsonl, coda.json, avvio.md, processo.log
 docs/pipeline/quadro.md            lo stato e le intenzioni, scritti dall'orchestratore: chi lo sostituisce parte da qui
 docs/pipeline/orchestrazione.md    il diario: lanci, esiti, limiti, integrazioni, note
 docs/pipeline/consumi.jsonl        lo storico dei consumi, per stimare meglio
@@ -38,6 +38,7 @@ turno e l'altro, anche se non scrivi nulla.
 4. **Azioni dirette**: approvare (`approva`), assegnare provider/stima/priorità (`assegna`), interrompere (`interrompi`), riprendere (`riprendi`) e integrare (`integra`).
 5. **Domande & To-Do**: rispondere alle domande in `docs/pipeline/domande/*.md` e aggiungere o modificare richieste in `docs/userchats/to-do.md`.
 6. **Budget & Consumi**: i contatori a 5 ore e settimanali di ogni provider (`.pipeline/budget.json`, rilettura `/usage` o impostazione manuale `budget`) e lo storico di `docs/pipeline/consumi.jsonl`; i piani di abbonamento e «Può orchestrare» per provider (`POST /api/config`, salvati in `config.json`, valgono subito).
+7. **Lo sforzo dell'orchestratore e il riavvio** (ADR-0408), nella barra in alto: il selettore scrive `orchestra.sforzo` in `config.json` (vale dal prossimo turno; col mouse sopra, il livello a cui gira davvero il provider) e «Riavvia dopo…» chiede `riavvia --dopo [Txx]`; finché aspetta, lo stesso pulsante lo annulla e dice che cosa aspetta.
 
 | Nel terminale | |
 |---|---|
@@ -47,6 +48,8 @@ turno e l'altro, anche se non scrivi nulla.
 | `/sospendi claude [fino a <data>]` | sospende temporaneamente i nuovi task al provider (senza toccare quelli in corso) |
 | `/riattiva claude` | riattiva l'assegnazione di nuovi task al provider |
 | `/epoca` | una conversazione nuova sullo stesso provider |
+| `/sforzo max` | lo sforzo dell'orchestratore dal prossimo turno (`low`, `medium`, `high`, `xhigh`, `max`; senza livello dice quello attivo) |
+| `/riavvia dopo [T765]`, `/riavvia annulla` | riavvia la pipeline col codice nuovo quando i task in corso finiscono (e T765 è integrato), o ci ripensa |
 | `/ferma ora` (o Ctrl+C) | interrompe i task in corso tenendo la loro conversazione e spegne; al riavvio riprendono da soli (un secondo Ctrl+C esce subito) |
 | `/ferma dopo` | niente lanci nuovi: aspetta che i task in corso finiscano e spegne |
 | `/esci` | chiude il processo; i task in corso continuano e al prossimo avvio li ritrova |
@@ -63,6 +66,13 @@ chiedi: «chiudi ora tutti i task e spegni», «aspetta che finiscano e spegni»
 processo che fa girare la pipeline la vede entro un secondo e si spegne lasciando `.pipeline/spegnimento.json`. Al riavvio gli interrotti
 riprendono la loro conversazione, un task finito mentre la pipeline era spenta (l'esito è nel suo log) si chiude invece di ripartire, e la
 pagina di avvio dell'epoca nuova dice all'orchestratore cosa era in corso, cosa è stato interrotto e cosa è finito nel frattempo.
+
+**La configurazione è viva, il codice vuole un riavvio** (ADR-0408). `config.json` si rilegge tutto a ogni controllo e a ogni turno dell'orchestratore:
+modelli, `args`, sforzi, limiti e piani valgono dal prossimo lancio o turno, e i task in corso restano col loro modello. Un file che non si legge o non
+reggerebbe lascia la configurazione di prima, con una riga nel diario. Un cambio agli script di `tools/pipeline/` vuole `riavvia --dopo [Txx]`: niente lanci
+nuovi, aspetta i task in corso (e che `Txx` sia integrato), poi un processo nuovo con lo stesso agente e la stessa porta prende il posto di quello acceso,
+che esce solo quando il nuovo risponde (se non si avvia, resta il vecchio). Il processo nuovo è **staccato dal terminale**: la chat continua sulla pagina
+web, si spegne con `ferma`, e ciò che stampa è in `.pipeline/orchestra/processo.log`. Un task che tocca quegli script lo dice con la riga `- Riavvio: sì`.
 
 Al posto di PLAN_CLAUDE.md/PLAN_GEMINI.md/TASK_*.md c'è **una sola fonte**, il backlog: il provider e la stima
 stanno nel task, le code per provider sono sezioni di `.pipeline/PIANO.md`, l'esecuzione è stato locale. Così nessun task
@@ -102,6 +112,8 @@ node tools/pipeline/pipeline.mjs integra T43b           # merge --no-ff di task/
 node tools/pipeline/pipeline.mjs riprendi T51           # rimette in coda un task fermato o interrotto: riprende la sua conversazione (o riparte da capo, vedi sotto)
 node tools/pipeline/pipeline.mjs interrompi T51         # ferma un task in corso (o --tutti), tenendo la conversazione
 node tools/pipeline/pipeline.mjs ferma --ora            # spegne la pipeline: interrompe i task (riprendono al riavvio); --dopo aspetta che finiscano
+node tools/pipeline/pipeline.mjs riavvia --dopo T765  # la riavvia col codice nuovo quando i task in corso finiscono e T765 è integrato (--annulla ci ripensa)
+node tools/pipeline/pipeline.mjs sforzo max           # lo sforzo dell'orchestratore, dal prossimo turno
 node tools/pipeline/pipeline.mjs modalita manuale [--dopo T51 | --alle 18:00]  # i lanci li sceglie l'orchestratore (ADR-0324); automatica li riporta a esegui
 node tools/pipeline/pipeline.mjs lancia T51 [--rischio] # lo fa partire subito; --rischio scavalca solo la finestra delle 5 ore e la settimana
 node tools/pipeline/pipeline.mjs aspetta                # in manuale: nessun lancio per ora, la domanda torna al prossimo cambiamento

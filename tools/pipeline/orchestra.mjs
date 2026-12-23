@@ -9,10 +9,15 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import readline from 'node:readline';
 import { withoutApiKeys } from './generatore.mjs';
-import { bus, BUDGET, canOrchestrate, CONFIG, describeMode, execute, loadBudget, modeOf, now, readJson, readOutput, refreshConfig, REPO, requestStop, resumeProvider, say, setOrchestrator, SHUTDOWN, shutdownRecord, shutdownSummary, STATE_DIR, suspendProvider, usageLimit, cliSaid, writeJson } from './pipeline.mjs';
+import {
+  alive, bus, BUDGET, cancelRestart, canOrchestrate, cliSaid, CONFIG, describeMode, execute, killTree, loadBudget, modeOf, now, orchestratorEffort, parseRestartArgs, pathsOf, readJson,
+  readOutput, refreshConfig, REPO, requestRestart, requestStop, resumeProvider, say, setOrchestrator, SHUTDOWN, shutdownRecord, shutdownSummary, STATE_DIR, suspendProvider,
+  updateConfig, usageLimit, withEffort, writeJson,
+} from './pipeline.mjs';
 import { checkNetwork, confirmNetworkUp, isNetworkDown, netKeyOf, networkError, recordNetworkDown } from './rete.mjs';
 
 const DIR = path.join(STATE_DIR, 'orchestra');
@@ -24,7 +29,8 @@ const START = path.join(DIR, 'avvio.md');
 const LONG = path.join(DIR, 'messaggio.md');
 const QUADRO = path.join(REPO, 'docs', 'pipeline', 'quadro.md');
 const RUNS = path.join(STATE_DIR, 'esecuzioni.json');
-const OPTS = { ordine: ['claude', 'argon', 'gemini'], finestra: { claude: 200_000, fable: 200_000, argon: 1_000_000, gemini: 1_000_000 }, rotazione: 0.35, soglia: CONFIG.sogliaUnSolo, chat: 20, porta: 4242, ...CONFIG.orchestra };
+/** The orchestrator's settings as config.json says them now (ADR-0408: it is reread at every turn), over their defaults. */
+const settings = () => ({ ordine: ['claude', 'argon', 'gemini'], finestra: { claude: 200_000, fable: 200_000, argon: 1_000_000, gemini: 1_000_000 }, rotazione: 0.35, soglia: CONFIG.sogliaUnSolo, chat: 20, porta: 4242, ...CONFIG.orchestra });
 
 const inboxFile = (stateDir = STATE_DIR) => path.join(stateDir, 'orchestra', 'coda.json');
 
@@ -63,10 +69,10 @@ const append = (file, v) => { fs.mkdirSync(path.dirname(file), { recursive: true
 
 /**
  * Lines of the diary that need the orchestrator (only outcomes, limits, stop/conflicts, and in manual mode the launch question and
- * a launch refused when it was to start, T641; routine events do not).
+ * a launch refused when it was to start, T641, and a task integrated that asks for a restart, ADR-0408; routine events do not).
  */
 export const wakes = (line) =>
-  /ESITO\b|\bfallito\b|\bin attesa\b|\bconflitti\b|\blimite di\b|\berrore\b|\bdecidi il lancio\b|\brifiutato al lancio\b/i.test(line) &&
+  /ESITO\b|\bchiede il riavvio\b|\bfallito\b|\bin attesa\b|\bconflitti\b|\blimite di\b|\berrore\b|\bdecidi il lancio\b|\brifiutato al lancio\b/i.test(line) &&
   !/tutti fermi per i limiti/i.test(line) &&
   !/\brete\s*\([^)]+\):\s*(?:caduta|tornata)\b/i.test(line);
 
@@ -205,11 +211,11 @@ export function startPage(s, reason, opts = {}) {
     '',
     ...launchModeSection(opts.modalita ?? modeOf({ stateDir: opts.stateDir })),
     ...(s.riavvio?.length ? [
-      '## Lo spegnimento di prima (ADR-0090)',
+      /^- Riavviata/.test(s.riavvio[0]) ? '## Il riavvio della pipeline (ADR-0408)' : '## Lo spegnimento di prima (ADR-0090)',
       '',
       ...s.riavvio,
       '',
-      'Il quadro è di prima dello spegnimento: aggiornalo con questi fatti, e di\' all\'autore cosa riprende e cosa è da integrare.',
+      'Il quadro è di prima: aggiornalo con questi fatti, e di\' all\'autore cosa riprende e cosa è da integrare.',
       '',
     ] : []),
     '## Gli ultimi messaggi della chat',
@@ -229,12 +235,19 @@ export function launchModeSection(m) {
   return [...lines, ''];
 }
 
+const TURN_WAIT_MS = 15 * 60_000; // how long a restart waits for the orchestrator's turn before it stops it
 let turn; // the CLI of the turn running now (Ctrl+C stops it)
+
+/** The arguments of a turn: its provider's as config.json says them now, at the orchestrator's effort (`orchestra.sforzo`), without the browser. */
+export function turnArgs(provider, sessione, prompt, config = CONFIG) {
+  const conf = config.providers[provider];
+  return [...withEffort(conf, conf.args.filter((a) => a !== '--chrome'), orchestratorEffort(config)), ...(sessione ? conf.resume.map((a) => a.replace('{sessione}', sessione)) : []), '-p', prompt];
+}
 
 /** Runs one turn of the orchestrator on its CLI; never throws. */
 function runTurn(provider, sessione, prompt) {
   const conf = CONFIG.providers[provider];
-  const args = [...conf.args.filter((a) => a !== '--chrome'), ...(sessione ? conf.resume.map((a) => a.replace('{sessione}', sessione)) : []), '-p', prompt];
+  const args = turnArgs(provider, sessione, prompt);
   return new Promise((resolve) => {
     let text = '';
     const child = spawn(conf.cmd, args, { cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, env: withoutApiKeys(process.env) });
@@ -257,7 +270,7 @@ export async function executeOrchestratorTurn({
   stateDir = STATE_DIR,
   config = CONFIG,
   budgetFile = BUDGET,
-  opts = OPTS,
+  opts = settings(),
   probe,
   nowMs = Date.now(),
   readStateFn = () => readJson(path.join(stateDir, 'orchestra', 'stato.json'), st),
@@ -316,14 +329,74 @@ export async function executeOrchestratorTurn({
   return { status: 'ok', state: s3, out };
 }
 
+/**
+ * The commands of the chat that change the pipeline and need no turn (ADR-0408), from the terminal, the page or the queue: `/sforzo
+ * [livello]`, `/riavvia dopo [Txx]`, `/riavvia annulla`. Returns the answer, undefined if the text is not one of them; throws on a mistake.
+ */
+export function pipelineCommand(testo, { chi = 'autore', ...opts } = {}) {
+  const [cmd, ...args] = String(testo ?? '').trim().split(/\s+/);
+  if (cmd === '/sforzo') {
+    if (!args[0]) return `sforzo dell'orchestratore: ${orchestratorEffort(opts.config ?? CONFIG)}`;
+    const { sforzoOrchestratore } = updateConfig({ sforzoOrchestratore: args[0] }, opts);
+    const text = `orchestratore: sforzo ${sforzoOrchestratore} dal prossimo turno`;
+    say(`${text} (${chi})`, pathsOf(opts).report);
+    return text;
+  }
+  if (cmd === '/riavvia') {
+    const a = parseRestartArgs(args);
+    if (a.annulla) return cancelRestart({ chi, ...opts }) ? 'riavvio annullato' : 'nessun riavvio in sospeso';
+    return requestRestart({ dopo: a.dopo, chi, ...opts }).descrizione;
+  }
+  return undefined;
+}
+
+/** The arguments the process starts itself again with: the provider the author chose last, the port it was listening on. */
+export const relaunchArgs = ({ agente, porta } = {}) => ['orchestra', ...(agente ? ['--agente', agente] : []), ...(porta ? ['--porta', String(porta)] : [])];
+
+/** Whether something answers HTTP on a local port. */
+const answers = (port) => new Promise((resolve) => {
+  const req = http.get({ host: '127.0.0.1', port, path: '/', agent: false, timeout: 2_000 }, (res) => { res.resume(); resolve(res.statusCode === 200); });
+  req.on('timeout', () => req.destroy());
+  req.on('error', () => resolve(false));
+});
+
+/**
+ * Starts the process that takes this one's place (`riavvia`, ADR-0408), with the code on disk: detached, without a console, its output
+ * in `orchestra/processo.log`. The caller has already let go of the port, and leaves only when this says `ok`: the new process runs
+ * the pipeline (`processo.json`) and answers on the port. One that ends first or never answers is killed with what it started, so
+ * two of them never stay.
+ */
+export async function relaunch({ args, porta, script = path.join(REPO, 'tools', 'pipeline', 'pipeline.mjs'), stateDir = STATE_DIR, spawnFn = spawn, answersFn = answers, waitMs = 60_000, every = 250 } = {}) {
+  const log = path.join(stateDir, 'orchestra', 'processo.log');
+  fs.mkdirSync(path.dirname(log), { recursive: true });
+  const fd = fs.openSync(log, 'a');
+  let ended;
+  const child = spawnFn(process.execPath, [script, ...args], { cwd: process.cwd(), env: process.env, detached: true, windowsHide: true, shell: false, stdio: ['ignore', fd, fd] });
+  fs.closeSync(fd);
+  child.on('error', (e) => { ended = e.message; });
+  child.on('exit', (code) => { ended ??= `uscito col codice ${code}`; });
+  for (const end = Date.now() + waitMs; Date.now() < end;) {
+    if (ended !== undefined) return { ok: false, motivo: ended, log };
+    if (readJson(path.join(stateDir, 'processo.json'), {}).pid === child.pid && (!porta || await answersFn(porta))) {
+      child.unref();
+      return { ok: true, pid: child.pid, log };
+    }
+    await new Promise((r) => setTimeout(r, every));
+  }
+  if (child.pid && alive(child.pid)) killTree(child.pid);
+  return { ok: false, motivo: `non risponde dopo ${Math.round(waitMs / 1000)} s`, log };
+}
+
 export async function orchestra({ agente, porta } = {}) {
   fs.mkdirSync(DIR, { recursive: true });
-  const order = agente ? [agente, ...OPTS.ordine.filter((p) => p !== agente)] : OPTS.ordine;
+  const orderNow = () => { const { ordine } = settings(); return agente ? [agente, ...ordine.filter((p) => p !== agente)] : ordine; };
   if (agente && !canOrchestrate(agente)) throw new Error(`non può orchestrare: ${agente}`);
   let busy = false;
   let wanted; // a provider the author asked for (`/agente`)
   let chosen; // the last one they asked for: it stays until its credits end
   let rotate; // why the next turn starts a new epoch
+  let leaving = false; // a restart is under way: no new turn, what arrives stays on disk for the next process
+  let web; // { server, port } of the page
 
   const print = (who, text) => process.stdout.write(`\n${who} ${text}\n> `);
 
@@ -344,17 +417,23 @@ export async function orchestra({ agente, porta } = {}) {
   };
 
   async function pump() {
-    if (busy) return;
+    if (busy || leaving) return;
     busy = true;
     try {
-      for (;;) {
-        refreshConfig(); // the plans and `orchestrabile` can change from the web interface
+      while (!leaving) {
+        refreshConfig(); // models, efforts, order, plans: they hold from this turn (ADR-0408)
+        const conf = settings();
+        const order = orderNow();
         // Commands (`/epoca`, `/agente <provider>`) written to the shared queue from the web UI or terminal.
         const rawInbox = readInbox(STATE_DIR);
         const cmdIds = [];
         for (const item of rawInbox) {
           if (item.testo === '/epoca') { rotate = 'chiesto dall\'autore'; cmdIds.push(item.id); }
           else if (/^\/ferma\s+(ora|dopo)$/.test(item.testo)) { requestStop(item.testo.split(/\s+/)[1], { chi: 'autore' }); cmdIds.push(item.id); }
+          else if (/^\/(sforzo|riavvia)\b/.test(item.testo)) {
+            try { print('·', pipelineCommand(item.testo)); } catch (e) { print('!', e.message); }
+            cmdIds.push(item.id);
+          }
           else if (item.testo.startsWith('/agente')) {
             const p = item.testo.split(/\s+/)[1];
             if (canOrchestrate(p)) wanted = p;
@@ -384,9 +463,9 @@ export async function orchestra({ agente, porta } = {}) {
         const budget = loadBudget({ skipUsage: (prov) => isNetworkDown(netKeyOf(prov, CONFIG), { stateDir: STATE_DIR }) });
         // Which provider: the author's choice; else the current one while it has credits; else the first of the order
         // that has (at a new epoch, the order's first again, when its credits are back).
-        const best = pickOrchestrator(order, budget, OPTS.soglia);
+        const best = pickOrchestrator(order, budget, conf.soglia);
         const stopped = s.provider && !pickOrchestrator([s.provider], budget, 0);
-        const low = s.provider && !pickOrchestrator([s.provider], budget, OPTS.soglia);
+        const low = s.provider && !pickOrchestrator([s.provider], budget, conf.soglia);
         if (wanted) {
           if (wanted !== s.provider) newEpoch(s, wanted, 'scelto dall\'autore');
           chosen = wanted;
@@ -395,10 +474,10 @@ export async function orchestra({ agente, porta } = {}) {
           if (!best) { print('·', 'nessun provider ha crediti per orchestrare: riprovo tra un minuto'); break; }
           newEpoch(s, best, s.provider ? `${s.provider} senza crediti` : 'avvio');
         } else if (low && best && best !== s.provider) {
-          newEpoch(s, best, `${s.provider} sotto il ${OPTS.soglia} %`);
+          newEpoch(s, best, `${s.provider} sotto il ${conf.soglia} %`);
         } else if (!s.sessione && best && order.indexOf(best) < order.indexOf(s.provider)) {
           newEpoch(s, best, `${best} ha di nuovo crediti`);
-        } else if (s.sessione && backToPreferred({ provider: s.provider, chosen, queued: queued.length > 0, order, budget, soglia: OPTS.soglia })) {
+        } else if (s.sessione && backToPreferred({ provider: s.provider, chosen, queued: queued.length > 0, order, budget, soglia: conf.soglia })) {
           // Back to the preferred provider, at a quiet moment, once its credits are well back.
           newEpoch(s, order[0], `${order[0]} ha di nuovo crediti`);
         } else if (rotate && s.sessione) {
@@ -425,7 +504,7 @@ export async function orchestra({ agente, porta } = {}) {
         }
         const turnRes = await executeOrchestratorTurn({
           st, queued, events, prompt,
-          runTurnFn: runTurn, stateDir: STATE_DIR, config: CONFIG, budgetFile: BUDGET, opts: OPTS,
+          runTurnFn: runTurn, stateDir: STATE_DIR, config: CONFIG, budgetFile: BUDGET, opts: conf,
           readStateFn: state, saveStateFn: saveState, logFn: log,
           dequeueFn: (ids) => dequeueMessages(ids, STATE_DIR),
           sayFn: say, print,
@@ -433,8 +512,8 @@ export async function orchestra({ agente, porta } = {}) {
         if (turnRes.status === 'limit') continue;
         if (turnRes.status !== 'ok') break;
         const s3 = turnRes.state;
-        const window = OPTS.finestra[s3.provider] ?? 200_000;
-        if (s3.contesto > OPTS.rotazione * window) rotate = `contesto a ${Math.round((100 * s3.contesto) / window)} % della finestra`;
+        const window = conf.finestra[s3.provider] ?? 200_000;
+        if (s3.contesto > conf.rotazione * window) rotate = `contesto a ${Math.round((100 * s3.contesto) / window)} % della finestra`;
       }
     } finally {
       busy = false;
@@ -445,12 +524,51 @@ export async function orchestra({ agente, porta } = {}) {
   // ADR-0090) the process ends, after the orchestrator's turn (it may be the one that asked).
   let stopping; // why: Ctrl+C does not wait for the turn
   const idle = async (ms) => { for (const end = Date.now() + ms; busy && Date.now() < end;) await new Promise((r) => setTimeout(r, 500)); };
-  void execute({ always: true }).then(async (res) => {
+  const run = () => void execute({ always: true, comando: 'orchestra' }).then(async (res) => {
     if (!res?.fermata) return;
+    if (res.riavvio) return restart();
     await idle(stopping === 'Ctrl+C' ? 0 : 120_000);
     print('·', `pipeline spenta (${res.fermata}): al prossimo avvio l'orchestratore saprà cosa è stato interrotto e cosa è finito`);
     process.exit(0);
   });
+  /** The page of the pipeline; on a port asked for, or on another one if the usual is taken. */
+  const openWeb = (port, fallbackPort) => import('./web.mjs')
+    .then((m) => m.startWebServer({ port, fallbackPort, getLive: () => ({ busy, wanted, rotate }) }))
+    .then((w) => { web = w; });
+  /**
+   * `riavvia` (ADR-0408), when `execute` has ended: waits for the orchestrator's turn (it may be the one that asked), lets the port go,
+   * starts the new process and leaves once that one answers. If it does not, this one takes everything back with the code it has.
+   */
+  async function restart() {
+    leaving = true;
+    await idle(TURN_WAIT_MS);
+    if (busy) { turn?.kill(); await idle(10_000); } // its events and messages are still on disk: the next epoch gets them
+    // Shut down meanwhile (Ctrl+C, or `ferma` from elsewhere, which wrote its own record): then it does not come back.
+    if (stopping || !readJson(SHUTDOWN, undefined)?.riavvio) {
+      print('·', 'pipeline spenta: il riavvio non si fa più');
+      process.exit(0);
+    }
+    const port = web?.port;
+    if (web) {
+      const closed = new Promise((r) => web.server.close(r));
+      web.server.closeAllConnections();
+      await closed;
+      web = undefined;
+    }
+    // The provider the author chose (`/agente`), if it still is the one: after its credits ended the order had taken over.
+    const kept = chosen && state().provider === chosen ? chosen : agente;
+    const r = await relaunch({ args: relaunchArgs({ agente: kept, porta: port }), porta: port });
+    if (r.ok) {
+      print('·', `pipeline riavviata nel processo ${r.pid}, staccato da questo terminale: la chat continua su http://localhost:${port ?? '—'}, si spegne con \`pipeline.mjs ferma --ora|--dopo\` (il suo log: ${rel(r.log)})`);
+      process.exit(0);
+    }
+    for (const file of [SHUTDOWN, path.join(STATE_DIR, 'processo.json')]) fs.rmSync(file, { force: true });
+    leaving = false;
+    if (port) await openWeb(port, true);
+    say(`errore nel riavvio della pipeline (${r.motivo}, log ${rel(r.log)}): resto sul codice di prima`);
+    run();
+  }
+  run();
 
   // What the last shutdown left (the start of `execute` above has already resumed or finished its runs): the new epoch's
   // start page says it.
@@ -458,23 +576,20 @@ export async function orchestra({ agente, porta } = {}) {
   if (record) {
     fs.rmSync(SHUTDOWN, { force: true });
     const s = state();
-    Object.assign(s, { sessione: undefined, riavvio: shutdownSummary(record, readJson(RUNS, {})), motivo: 'riavvio dopo lo spegnimento', epoca: s.provider ? s.epoca + 1 : s.epoca, contesto: 0 });
+    Object.assign(s, { sessione: undefined, riavvio: shutdownSummary(record, readJson(RUNS, {})), motivo: record.riavvio ? 'riavvio della pipeline' : 'riavvio dopo lo spegnimento', epoca: s.provider ? s.epoca + 1 : s.epoca, contesto: 0 });
     saveState(s.provider ? openEpoch(s) : s);
-    queue(`pipeline riaccesa dopo lo spegnimento del ${record.t} (ferma --${record.modo})`, true);
+    if (record.riavvio) {
+      say(`pipeline riavviata col codice nuovo (processo ${process.pid}${record.riavvio.dopo ? `, dopo ${record.riavvio.dopo}` : ''})`);
+      queue('riavvio fatto: aggiorna il quadro e di\' all\'autore cosa riprende', true);
+    } else queue(`pipeline riaccesa dopo lo spegnimento del ${record.t} (ferma --${record.modo})`, true);
   }
   setInterval(() => void pump(), 60_000);
   setInterval(() => { if (!busy && readInbox(STATE_DIR).length) void pump(); }, 2_000);
 
-  if (porta !== false) {
-    void import('./web.mjs').then((m) => m.startWebServer({
-      port: porta ?? OPTS.porta ?? 4242,
-      fallbackPort: porta === undefined,
-      getLive: () => ({ busy, wanted, rotate }),
-    }));
-  }
+  if (porta !== false) void openWeb(porta ?? settings().porta ?? 4242, porta === undefined);
 
   const s = state();
-  console.log(`Orchestratore: ${s.provider ? `${s.provider}, epoca ${s.epoca}` : 'nuovo'} · scrivi un messaggio, oppure /stato /agente <provider> /sospendi <provider> /riattiva <provider> /epoca /ferma ora|dopo /esci (Ctrl+C: /ferma ora)`);
+  console.log(`Orchestratore: ${s.provider ? `${s.provider}, epoca ${s.epoca}` : 'nuovo'} · scrivi un messaggio, oppure /stato /agente <provider> /sospendi <provider> /riattiva <provider> /epoca /sforzo <livello> /riavvia dopo [Txx]|annulla /ferma ora|dopo /esci (Ctrl+C: /ferma ora)`);
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout, prompt: '> ' });
   rl.prompt();
   // Ctrl+C is `ferma --ora`, clean: the tasks are interrupted with their conversation and resume at the next start.
@@ -500,6 +615,10 @@ export async function orchestra({ agente, porta } = {}) {
       const modo = line.split(' ')[1];
       console.log(modo === 'ora' ? 'Interrompo i task in corso (riprendono al riavvio) e spengo.' : 'Niente lanci nuovi: spengo quando i task in corso finiscono.');
       requestStop(modo, { chi: 'autore' });
+      return rl.prompt();
+    }
+    if (/^\/(sforzo|riavvia)\b/.test(line)) {
+      try { console.log(pipelineCommand(line)); } catch (e) { console.error(e.message); }
       return rl.prompt();
     }
     if (line === '/stato') {

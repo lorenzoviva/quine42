@@ -12,10 +12,13 @@ import {
   accountOf,
   approveTasks,
   assignTask,
+  cancelRestart,
   canOrchestrate,
   CONFIG,
   describeMode,
+  describeRestart,
   dossierOf,
+  effortLevel,
   EFFORTS,
   integrateTask,
   interruptTasks,
@@ -24,12 +27,16 @@ import {
   modelOf,
   now,
   orchestrator,
+  ORCHESTRATOR_EFFORTS,
+  orchestratorEffort,
   parseBacklog,
   pathsOf,
   plan,
   providerEnabled,
   readJson,
+  refreshConfig,
   refreshUsage,
+  requestRestart,
   resumeProvider,
   resumeTasks,
   say,
@@ -41,7 +48,7 @@ import {
   writeJson,
   writePlan,
 } from './pipeline.mjs';
-import { dequeueMessages, enqueueMessage, readInbox } from './orchestra.mjs';
+import { dequeueMessages, enqueueMessage, pipelineCommand, readInbox } from './orchestra.mjs';
 
 const readText = (file, fallback = '') => { try { return fs.readFileSync(file, 'utf8'); } catch { return fallback; } };
 const readJsonl = (file) => readText(file).split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return undefined; } }).filter(Boolean);
@@ -248,6 +255,7 @@ export function buildStateSnapshot(opts = {}) {
   });
   const live = opts.getLive?.() ?? {};
   const activeOrch = orchestrator(opts);
+  const restart = readJson(p.restart, undefined);
   const windowTokens = p.config.orchestra?.finestra?.[orchState.provider ?? activeOrch] ?? 200_000;
 
   const others = new Map();
@@ -267,7 +275,12 @@ export function buildStateSnapshot(opts = {}) {
       alLavoro: Boolean(live.busy),
       wanted: live.wanted,
       rotate: live.rotate,
+      // The effort of its next turn, and the level its provider really runs at (none where there is nothing to choose).
+      sforzo: orchestratorEffort(p.config),
+      sforzoEffettivo: effortLevel(p.config.providers[activeOrch], orchestratorEffort(p.config)) ?? null,
     },
+    // The restart asked for (`riavvia --dopo`, ADR-0408) and what it waits for.
+    riavvio: restart ? { ...restart, descrizione: describeRestart(restart, runs, rawTasks) } : null,
     // The launch mode (T641): automatic or manual, the change waiting, the question and the launches asked for.
     modalita: (() => {
       const m = modeOf(opts);
@@ -390,6 +403,9 @@ export function handleApi(method, rawUrl, body = {}, opts = {}) {
         say(`nota: ${testo.slice(6).trim()}`, p.report);
         return { status: 200, data: { ok: true, inCoda: readInbox(p.stateDir) } };
       }
+      // `/sforzo` and `/riavvia`: done here, a mistake is answered at once (a 400 below).
+      const risposta = pipelineCommand(testo, opts);
+      if (risposta) return { status: 200, data: { ok: true, risposta, inCoda: readInbox(p.stateDir) } };
       const item = enqueueMessage(testo, p.stateDir);
       return { status: 200, data: { ok: true, item, inCoda: readInbox(p.stateDir) } };
     }
@@ -490,10 +506,18 @@ export function handleApi(method, rawUrl, body = {}, opts = {}) {
     }
 
     if (method === 'POST' && pathname === '/api/config') {
-      const res = updateConfig({ abbonamenti: body?.abbonamenti, orchestrabile: body?.orchestrabile }, opts);
-      say(`configurazione: ${JSON.stringify({ abbonamenti: body?.abbonamenti, orchestrabile: body?.orchestrabile })}`, p.report);
+      const change = { abbonamenti: body?.abbonamenti, orchestrabile: body?.orchestrabile, sforzoOrchestratore: body?.sforzoOrchestratore };
+      const res = updateConfig(change, opts);
+      say(`configurazione: ${JSON.stringify(change)}`, p.report);
       syncPlanFile(opts);
       return { status: 200, data: { ok: true, ...res } };
+    }
+
+    if (method === 'POST' && pathname === '/api/riavvia') {
+      if (body?.annulla) return { status: 200, data: { ok: true, annullato: cancelRestart({ chi: 'autore', ...opts }) } };
+      const dopo = String(body?.dopo ?? '').trim() || undefined;
+      if (dopo && !/^T\d+[a-z]?$/.test(dopo)) return { status: 400, data: { error: `Task non valido: ${dopo}` } };
+      return { status: 200, data: { ok: true, ...requestRestart({ dopo, chi: 'autore', ...opts }) } };
     }
 
     if (method === 'POST' && pathname === '/api/orchestratore') {
@@ -1076,7 +1100,11 @@ export function renderHtml() {
       <select id="orch-switch" title="Cambia provider dell'orchestratore (/agente)">
         <option value="">Passa a…</option>
       </select>
+      <select id="orch-sforzo" title="Lo sforzo dell'orchestratore (/sforzo): vale dal prossimo turno, senza riavvio">
+        ${ORCHESTRATOR_EFFORTS.map((e) => `<option value="${e}">sforzo ${e}</option>`).join('')}
+      </select>
       <button id="btn-new-epoch" title="Ruota epoca (/epoca)">Nuova epoca</button>
+      <button id="btn-riavvia" title="Riavvia la pipeline col codice nuovo quando i task in corso finiscono (/riavvia dopo [Txx])">Riavvia dopo…</button>
     </div>
 
     <div class="nav-tabs">
@@ -1479,6 +1507,15 @@ export function renderHtml() {
       if (document.activeElement !== orchSwitch) {
         patchHtml(orchSwitch, '<option value="">Passa a…</option>' + s.config.orchestrabili.map((p) => \`<option value="\${esc(p)}">\${esc(p)}</option>\`).join(''));
       }
+      const effort = document.getElementById('orch-sforzo');
+      if (document.activeElement !== effort && effort.value !== o.sforzo) effort.value = o.sforzo;
+      const effortTitle = 'Lo sforzo dell’orchestratore (/sforzo), dal prossimo turno, senza riavvio: '
+        + (o.sforzoEffettivo ? o.provider + ' gira a ' + o.sforzoEffettivo : o.provider + ' non ha livelli da scegliere');
+      if (effort.title !== effortTitle) effort.title = effortTitle;
+      const again = document.getElementById('btn-riavvia');
+      patchText(again, s.riavvio ? 'Annulla riavvio' + (s.riavvio.dopo ? ' (dopo ' + s.riavvio.dopo + ')' : '') : 'Riavvia dopo…');
+      const againTitle = s.riavvio ? s.riavvio.descrizione : 'Riavvia la pipeline col codice nuovo quando i task in corso finiscono (/riavvia dopo [Txx])';
+      if (again.title !== againTitle) again.title = againTitle;
       patchHtml(document.getElementById('orch-prov'), provBadge(o.provider));
       patchText(document.getElementById('orch-epoca'), \`epoca \${o.stato.epoca ?? 0}\`);
       patchText(document.getElementById('orch-ctx'), \`contesto \${o.percentualeContesto ?? 0}%\`);
@@ -2026,6 +2063,24 @@ export function renderHtml() {
       showToast(\`Orchestratore passato a \${provider}\`);
       await loadState();
     });
+    document.getElementById('orch-sforzo').addEventListener('change', async (e) => {
+      const sforzo = e.target.value;
+      e.target.blur();
+      await api('POST', '/api/config', { sforzoOrchestratore: sforzo });
+      showToast(\`Sforzo dell'orchestratore: \${sforzo}, dal prossimo turno\`);
+      await loadState();
+    });
+    document.getElementById('btn-riavvia').addEventListener('click', async () => {
+      if (STATE && STATE.riavvio) {
+        await api('POST', '/api/riavvia', { annulla: true });
+        showToast('Riavvio annullato');
+      } else {
+        const dopo = window.prompt('Riavvio la pipeline quando i task in corso finiscono, senza lanci nuovi.\\nDopo l\\'integrazione di quale task? (vuoto: nessuno)', '');
+        if (dopo === null) return;
+        try { showToast((await api('POST', '/api/riavvia', { dopo: dopo.trim() })).descrizione); } catch (err) { showToast(err.message); }
+      }
+      await loadState();
+    });
     document.getElementById('btn-new-epoch').addEventListener('click', async () => {
       await api('POST', '/api/orchestratore', { epoca: true });
       showToast('Nuova epoca richiesta');
@@ -2157,6 +2212,8 @@ export function createWebServer(opts = {}) {
             return;
           }
         }
+        // On its own (`web`) nobody else rereads config.json here; the running pipeline does, and says it in the diary.
+        if (opts.reread) refreshConfig({ say: () => {} });
         const out = handleApi(method, url, body, opts);
         res.writeHead(out.status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
         res.end(JSON.stringify(out.data));

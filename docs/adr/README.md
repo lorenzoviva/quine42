@@ -412,5 +412,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0405](0405-le-reti-aeree-campate-sostegni-sul-ciglio-e-la-prova-della-primitiva.md) | Le reti aeree: le campate, i sostegni sul ciglio, e la prova della primitiva coi tubi pneumatici | accettato |
 | [0406](0406-gli-ipogei-miniere-e-dungeon-a-blocchi-su-piu-piani.md) | Gli ipogei: miniere e dungeon come sottosuolo a blocchi su più piani (scavi coperti del kernel a strati), la bocca su un lotto o nel fianco di un colle, scale e pozzi, lo scheletro del kernel e il programma del piano, le sale come tipi di unità coi loro posti, il legame e la firma | accettato |
 | [0407](0407-opus-5-6-nella-pipeline-e-accanto-a-opus-5-5-nel-gioco.md) | Opus 5.6 nella pipeline (`claude`) e accanto a Opus 5.5 nel gioco, che resta il predefinito | accettato |
+| [0408](0408-la-configurazione-viva-e-il-riavvio-della-pipeline.md) | La configurazione viva della pipeline (`config.json` riletto a ogni giro), lo sforzo dell'orchestratore e `riavvia --dopo [Txx]` | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

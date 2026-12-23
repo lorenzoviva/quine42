@@ -17,7 +17,9 @@ export const REPO = path.resolve(HERE, '..', '..');
 // PIPELINE_CONFIG and PIPELINE_STATE: another configuration and another state (with its own diary), for trying the
 // pipeline with fake CLIs without touching the real runs.
 const CONFIG_FILE = process.env.PIPELINE_CONFIG ?? path.join(HERE, 'config.json');
-export const CONFIG = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf8'));
+const CONFIG_TEXT = fs.readFileSync(CONFIG_FILE, 'utf8');
+// One object for the whole process: `refreshConfig` rereads the file into it (ADR-0408).
+export const CONFIG = JSON.parse(CONFIG_TEXT);
 export const STATE_DIR = process.env.PIPELINE_STATE ?? path.join(REPO, '.pipeline');
 const LOGS = path.join(STATE_DIR, 'log');
 const RUNS = path.join(STATE_DIR, 'esecuzioni.json');
@@ -32,7 +34,9 @@ const BACKLOG_FILE = process.env.PIPELINE_BACKLOG ?? path.join(REPO, 'docs', 'pl
 // the next start reads (what was running, what was interrupted).
 export const STOP = path.join(STATE_DIR, 'arresto.json');
 export const SHUTDOWN = path.join(STATE_DIR, 'spegnimento.json');
-const PROCESS = path.join(STATE_DIR, 'processo.json');
+// The restart asked for (`riavvia --dopo [Txx]`, ADR-0408): the running `orchestra` obeys it and starts itself again.
+export const RESTART = path.join(STATE_DIR, 'riavvio.json');
+const PROCESS= path.join(STATE_DIR, 'processo.json');
 // The generator (T88, ADR-0177; outside the places, T569, ADR-0285): its state, and the author's switch, a file of its own.
 export const GENERATOR_STATE = path.join(STATE_DIR, 'generatore.json');
 export const GENERATOR_SWITCH = path.join(STATE_DIR, 'generatore-spento.json');
@@ -46,6 +50,7 @@ const git = (args, cwd = REPO) => execFileSync('git', args, { cwd, encoding: 'ut
 export const now = () => new Date().toISOString();
 /** When a file last changed (0 if it is not there). */
 const mtimeOf = (file) => { try { return fs.statSync(file).mtimeMs; } catch { return 0; } };
+const stampOf = (...files) => files.map(mtimeOf).join(' ');
 
 /** The diary's lines as they are written, for the orchestrator's process (orchestra.mjs). */
 export const bus = new EventEmitter();
@@ -75,6 +80,7 @@ export function pathsOf(opts = {}) {
     orchestrator: path.join(stateDir, 'orchestratore.json'),
     stop: path.join(stateDir, 'arresto.json'),
     shutdown: path.join(stateDir, 'spegnimento.json'),
+    restart: path.join(stateDir, 'riavvio.json'),
     mode: path.join(stateDir, 'modalita.json'),
     history: path.join(repo, 'docs', 'pipeline', 'consumi.jsonl'),
     plan: path.join(stateDir, 'PIANO.md'),
@@ -164,6 +170,11 @@ export function modelOf(provider, config = CONFIG) {
 /** The effort of a run: the task's, then the one the run already has, then its provider's (`sforzo` in config.json). */
 const effortOf = (t, run, conf) => normalizeEffort(t.sforzo ?? run?.sforzo ?? conf?.sforzo);
 
+/** The efforts of the orchestrator (`orchestra.sforzo`, ADR-0408): the levels of the CLI, without the backlog's `extra`. */
+export const ORCHESTRATOR_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+/** The effort the orchestrator's next turn runs at: `high` if config.json does not say. */
+export const orchestratorEffort = (config = CONFIG) => config.orchestra?.sforzo ?? 'high';
+
 const RESET_NEAR_MS = 20 * 60_000;
 const MAX_SESSION_NEEDED = 85;
 
@@ -199,7 +210,8 @@ export function capOf({ left, session, provider, orchestrator: orch, slot = 1, t
  */
 export function fitsOn(prov, t, { budget, live = [], orch, resuming = false, config = CONFIG, nowMs = Date.now() }) {
   const b = budget[prov];
-  if (!b || (b.fermoFino && Date.parse(b.fermoFino) > nowMs)) return false;
+  // A provider config.json no longer has (it is reread while runs wait) takes nothing.
+  if (!b || !config.providers?.[prov] || (b.fermoFino && Date.parse(b.fermoFino) > nowMs)) return false;
   if (!resuming && isSuspended(b, nowMs)) return false;
   const mine = live.filter((r) => r.provider === prov);
   const account = live.filter((r) => accountOf(r.provider, config) === accountOf(prov, config));
@@ -341,43 +353,96 @@ export function allowedProviders(t, config = CONFIG) {
 }
 
 /**
- * Changes what the author can change while the pipeline runs (ADR-0119): the plans (`abbonamenti`) and who may orchestrate
- * (`orchestrabile`, by provider). Validated, written to config.json and applied to the configuration in memory.
+ * Changes what the author can change while the pipeline runs (ADR-0119, ADR-0408): the plans (`abbonamenti`), who may orchestrate
+ * (`orchestrabile`, by provider) and the orchestrator's effort (`sforzoOrchestratore`, from its next turn). Validated, written to
+ * config.json and applied to the configuration in memory. A config.json that does not read is left to whoever is writing it.
  */
-export function updateConfig({ abbonamenti, orchestrabile } = {}, opts) {
+export function updateConfig({ abbonamenti, orchestrabile, sforzoOrchestratore } = {}, opts) {
   const p = pathsOf(opts);
-  const disk = readJson(p.configFile, undefined) ?? structuredClone(p.config);
+  const disk = readJson(p.configFile, undefined) ?? (fs.existsSync(p.configFile) ? undefined : structuredClone(p.config));
+  if (!disk) throw new Error('config.json non si legge: correggilo prima di cambiarlo da qui');
   for (const [sub, nome] of Object.entries(abbonamenti ?? {})) {
     if (!p.config.piani?.[sub]?.[nome]) throw new Error(`Piano sconosciuto: ${sub} ${nome}`);
   }
   for (const [prov, value] of Object.entries(orchestrabile ?? {})) {
     if (!p.config.providers?.[prov] || typeof value !== 'boolean') throw new Error(`Valore non valido per ${prov}: ${value}`);
   }
+  if (sforzoOrchestratore !== undefined && !ORCHESTRATOR_EFFORTS.includes(sforzoOrchestratore)) throw new Error(`Sforzo non valido per l'orchestratore: ${sforzoOrchestratore} (valori ammessi: ${ORCHESTRATOR_EFFORTS.join('|')})`);
   for (const target of [disk, p.config]) {
-    target.abbonamenti = { ...target.abbonamenti, ...abbonamenti };
+    if (abbonamenti) target.abbonamenti = { ...target.abbonamenti, ...abbonamenti };
     for (const [prov, value] of Object.entries(orchestrabile ?? {})) target.providers[prov].orchestrabile = value;
+    if (sforzoOrchestratore) target.orchestra = { ...target.orchestra, sforzo: sforzoOrchestratore };
   }
   writeJson(p.configFile, disk);
-  return { abbonamenti: p.config.abbonamenti, orchestrabili: Object.keys(p.config.providers).filter((k) => canOrchestrate(k, p.config)) };
+  return { abbonamenti: p.config.abbonamenti, orchestrabili: Object.keys(p.config.providers).filter((k) => canOrchestrate(k, p.config)), sforzoOrchestratore: orchestratorEffort(p.config) };
 }
 
-/**
- * Rereads from config.json what `updateConfig` changes (the page of the web interface may be another process), and the
- * plans with it (T305): a plan read without its `disponibili` would switch off a provider the file now includes.
- */
-export function refreshConfig() {
-  const disk = readJson(CONFIG_FILE, undefined);
-  if (!disk) return;
-  if (disk.piani) CONFIG.piani = disk.piani;
-  if (disk.abbonamenti) CONFIG.abbonamenti = disk.abbonamenti;
-  if (disk.generatore) CONFIG.generatore = disk.generatore;
-  if (disk.generazione) CONFIG.generazione = disk.generazione;
-  if (disk.grafo) CONFIG.grafo = disk.grafo;
-  if (disk.rete) CONFIG.rete = disk.rete;
-  for (const [prov, conf] of Object.entries(CONFIG.providers)) {
-    const value = disk.providers?.[prov]?.orchestrabile;
-    if (value !== undefined) conf.orchestrabile = value;
+const isTexts = (v) => Array.isArray(v) && v.every((x) => typeof x === 'string');
+const isAmount = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+
+/** Why a configuration cannot run the pipeline (undefined if it can): what a check or a launch would trip over (ADR-0408). */
+export function configError(c) {
+  if (!c || typeof c !== 'object' || Array.isArray(c)) return 'non è un oggetto';
+  for (const k of ['base', 'prompt']) if (typeof c[k] !== 'string' || !c[k]) return `${k} non è un testo`;
+  for (const k of ['maxParalleli', 'riserva', 'sogliaUnSolo', 'usoSecondi', 'attesaLimiteMinuti', 'controlloSecondi']) if (!isAmount(c[k])) return `${k} non è un numero`;
+  if (c.controlloSecondi < 1) return 'controlloSecondi è sotto 1'; // the check would never wait
+  if (c.intervalloLanciMinuti !== undefined && !isAmount(c.intervalloLanciMinuti)) return 'intervalloLanciMinuti non è un numero';
+  const providers = Object.entries(c.providers ?? {});
+  if (!providers.length) return 'mancano i providers';
+  for (const [name, conf] of providers) {
+    if (typeof conf?.cmd !== 'string' || !conf.cmd) return `providers.${name}.cmd non è un testo`;
+    if (!isTexts(conf.args)) return `providers.${name}.args non è un elenco di testi`;
+    if (!isTexts(conf.resume)) return `providers.${name}.resume non è un elenco di testi`;
+    for (const k of ['sessioneNuova', 'livelli']) if (conf[k] !== undefined && !isTexts(conf[k])) return `providers.${name}.${k} non è un elenco di testi`;
+    if (conf.sforzo !== undefined && !EFFORTS.includes(conf.sforzo)) return `providers.${name}.sforzo non è uno sforzo`;
+    try { new RegExp(conf.contatori ?? ''); } catch { return `providers.${name}.contatori non è un'espressione`; }
   }
+  for (const [kind, list] of Object.entries(c.limiti ?? {})) for (const [k, v] of Object.entries(list ?? {})) if (!isAmount(v)) return `limiti.${kind}.${k} non è un numero`;
+  if (c.orchestra?.sforzo !== undefined && !ORCHESTRATOR_EFFORTS.includes(c.orchestra.sforzo)) return `orchestra.sforzo non è uno fra ${ORCHESTRATOR_EFFORTS.join(', ')}`;
+  if (c.orchestra?.ordine !== undefined && !isTexts(c.orchestra.ordine)) return 'orchestra.ordine non è un elenco di testi';
+  return undefined;
+}
+
+/** The names of what differs between two configurations, two levels deep (`providers.claude`, `limiti.conto`, `riserva`). */
+export function configChanges(a = {}, b = {}) {
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  const isMap = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+  const keys = (x, y) => [...new Set([...Object.keys(x), ...Object.keys(y)])];
+  return keys(a, b).filter((k) => !same(a[k], b[k]))
+    .flatMap((k) => (isMap(a[k]) && isMap(b[k]) ? keys(a[k], b[k]).filter((n) => !same(a[k][n], b[k][n])).map((n) => `${k}.${n}`) : [k]));
+}
+
+const configRead = new Map([[CONFIG_FILE, { text: CONFIG_TEXT }]]); // file → its text at the last read, and what was wrong with it
+
+/**
+ * Rereads config.json whole (ADR-0408), at every check of `esegui` and at every turn of the orchestrator: models, arguments,
+ * efforts, ceilings and plans hold from the next launch or turn. The object in memory stays the same one (the generator and the
+ * web page hold it). A file that does not read or could not run the pipeline (a merge half done, a slip) leaves the configuration
+ * of before, with one line in the diary for each such text.
+ */
+export function refreshConfig({ file = CONFIG_FILE, config = CONFIG, say: sayFn = say } = {}) {
+  const last = configRead.get(file);
+  let text;
+  try { text = fs.readFileSync(file, 'utf8'); } catch { /* not there now */ }
+  if (last && last.text === text) return { changed: [], error: last.error };
+  let disk;
+  let error;
+  if (text === undefined) error = 'non si apre';
+  else {
+    try { disk = JSON.parse(text); } catch (e) { error = `JSON rotto: ${String(e.message).split('\n')[0]}`; }
+    error ??= configError(disk);
+  }
+  configRead.set(file, { text, error });
+  if (error) {
+    sayFn(`config.json non vale (${error}): resto sulla configurazione di prima`);
+    return { changed: [], error };
+  }
+  const changed = configChanges(config, disk);
+  for (const k of Object.keys(config)) if (!(k in disk)) delete config[k];
+  Object.assign(config, disk);
+  if (changed.length) sayFn(`config.json riletto (${changed.join(', ')}): vale dal prossimo lancio e dal prossimo turno, i task in corso restano com'erano`);
+  else if (last?.error) sayFn('config.json vale di nuovo');
+  return { changed };
 }
 
 /** Every task of the backlog: id, title, status, dependencies, the `- Pipeline:` line if the planner wrote one, the `- Step:` line if it has a step. */
@@ -846,30 +911,48 @@ export function agyLevel(sforzo, livelli = AGY_DEFAULT_LEVELS) {
 }
 
 /**
- * Builds the CLI arguments for a task run on its provider, applying `sforzo`:
+ * The arguments of a provider's CLI at an effort (a task's launch, a turn of the orchestrator):
  * - `cmd: "claude"`: `--effort <level>` (`extra` mapped to `xhigh`).
  * - `cmd: "agy"`: the level as the ending of the `--model` id, among the ones the model has (`livelli` in config.json, low,
  *   medium and high if it does not say): `extra|xhigh|max` → `-xhigh` on Gemini 4 Hydrogen, `-high` on the others; a model
  *   without an ending keeps its id. Never `--effort`: `agy` refuses it next to a model with an ending, and on the
  *   Orchestrator (T360).
  */
+export function withEffort(conf, args, sforzo) {
+  const out = [...args];
+  const level = effortLevel(conf, sforzo, out);
+  if (!level) return out;
+  if (conf.cmd === 'claude') {
+    const idx = out.indexOf('--effort');
+    if (idx >= 0) out[idx + 1] = level;
+    else out.push('--effort', level);
+  } else {
+    const idx = out.indexOf('--model');
+    out[idx + 1] = out[idx + 1].replace(AGY_SUFFIX, `-${level}`);
+  }
+  return out;
+}
+
+/** The level a provider really runs at for an effort; undefined where there is none to choose (the Orchestrator of `agy`, another CLI). */
+export function effortLevel(conf, sforzo, args = conf?.args ?? []) {
+  if (!sforzo) return undefined;
+  if (conf?.cmd === 'claude') return sforzo === 'extra' ? 'xhigh' : sforzo;
+  if (conf?.cmd !== 'agy' || !AGY_SUFFIX.test(modelArg(args) ?? '')) return undefined;
+  return agyLevel(sforzo, conf.livelli);
+}
+
+/** The model id a CLI is given (`--model`). */
+const modelArg = (args = []) => (args.includes('--model') ? args[args.indexOf('--model') + 1] : undefined);
+
+/**
+ * Builds the CLI arguments for a task run on its provider, applying `sforzo`. A resumed run keeps the model it started with
+ * (`run.modello`), also when config.json has changed it since (ADR-0408): its conversation goes on as it was.
+ */
 export function launchArgs(t, run = {}, { resume = Boolean(run.sessione), config = CONFIG } = {}) {
   const conf = config.providers[t.provider];
-  const sforzo = effortOf(t, run, conf);
-  const baseArgs = [...(conf.args ?? [])];
-  if (sforzo) {
-    if (conf.cmd === 'claude') {
-      const cliEffort = sforzo === 'extra' ? 'xhigh' : sforzo;
-      const idx = baseArgs.indexOf('--effort');
-      if (idx >= 0) baseArgs[idx + 1] = cliEffort;
-      else baseArgs.push('--effort', cliEffort);
-    } else if (conf.cmd === 'agy') {
-      const idx = baseArgs.indexOf('--model');
-      const model = idx >= 0 ? baseArgs[idx + 1] : undefined;
-      const level = agyLevel(sforzo, conf.livelli);
-      if (typeof model === 'string' && level && AGY_SUFFIX.test(model)) baseArgs[idx + 1] = model.replace(AGY_SUFFIX, `-${level}`);
-    }
-  }
+  const own = [...(conf.args ?? [])];
+  if (resume && run.modello && modelArg(own)) own[own.indexOf('--model') + 1] = run.modello;
+  const baseArgs = withEffort(conf, own, effortOf(t, run, conf));
   return resume
     ? [...baseArgs, ...(conf.resume ?? []).map((a) => a.replace('{sessione}', run.sessione)), '-p', RESUME]
     : [...baseArgs, ...(conf.sessioneNuova ?? []).map((a) => a.replace('{sessione}', run.sessione)), '-p', taskPrompt(t, run)];
@@ -889,6 +972,7 @@ export function launch(t, run, saveRuns = () => {}, opts = {}) {
   const resume = Boolean(run.sessione);
   const sforzo = effortOf(t, run, conf);
   if (sforzo) run.sforzo = sforzo;
+  if (!resume && modelArg(conf.args)) run.modello = modelArg(conf.args);
   if (!resume && conf.sessioneNuova) run.sessione = randomUUID();
   // A resumed conversation has already read it.
   if (!resume) fs.writeFileSync(path.join(run.dir, TASK_CONTEXT), taskContext(t, { ...opts, grafo: run.grafo === 'con' ? graphConf(config) : undefined }));
@@ -934,7 +1018,7 @@ export function alive(pid) {
 const gone = (pid) => new Promise((resolve) => { const t = setInterval(() => { if (!alive(pid)) { clearInterval(t); resolve(); } }, 5000); });
 
 /** Kills a process and its children (the CLI and what it started). */
-function killTree(pid) {
+export function killTree(pid) {
   try {
     if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
     else process.kill(-pid, 'SIGTERM');
@@ -957,7 +1041,7 @@ export function readOutput(text) {
   };
 }
 
-export async function execute({ max = CONFIG.maxParalleli, only, task, always = false, generator = generatorOf(), probe } = {}) {
+export async function execute({ max: maxAsked, only, task, always = false, comando = 'esegui', generator = generatorOf(), probe } = {}) {
   const runs = readJson(RUNS, {});
   // Not with `--task` or `--solo`: those run what they name.
   const gen = task || only ? undefined : generator;
@@ -976,7 +1060,12 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
   };
   // A shutdown request older than this process was for one that is gone.
   fs.rmSync(STOP, { force: true });
-  writeJson(PROCESS, { pid: process.pid, dal: now() });
+  // Who runs the pipeline: only `orchestra` can start itself again (`riavvia`).
+  writeJson(PROCESS, { pid: process.pid, dal: now(), comando });
+  // A restart asked of the process before this one is done, unless its task is still to be integrated.
+  const kept = readJson(RESTART, undefined);
+  if (kept && comando === 'orchestra' && kept.dopo && !restartReady(kept, runs, loadTasks())) say(`riavvio ancora in sospeso: ${describeRestart(kept, runs, loadTasks())}`);
+  else fs.rmSync(RESTART, { force: true });
   // Runs left by a process that died or was shut down: the CLI still working (follow it), finished while nobody watched
   // (its outcome is in the log), gone (resume it), interrupted by `ferma --ora` (resume it).
   const logOf = (r) => r.log ?? runLog(LOGS, r);
@@ -991,7 +1080,15 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
   saveRuns(...[...found.seguiti, ...found.persi, ...found.ripresi].map((r) => r.id));
   let stopSeen; // the shutdown request this process is obeying
   for (;;) {
-    const stop = readJson(STOP, undefined);
+    const asked = stampOf(STOP, RESTART, CONFIG_FILE);
+    const halt = readJson(STOP, undefined);
+    if (halt && fs.existsSync(RESTART)) {
+      fs.rmSync(RESTART, { force: true });
+      say(`riavvio annullato: la pipeline si spegne (ferma --${halt.modo})`);
+    }
+    // A restart (ADR-0408) is a `ferma --dopo` that lets its own task through and leaves the generator at work.
+    const restart = halt ? undefined : readJson(RESTART, undefined);
+    const stop = halt ?? (restart && { ...restart, modo: 'dopo' });
     if (stop && stopSeen?.t !== stop.t) {
       stopSeen = stop;
       const live = [...active.keys()];
@@ -999,12 +1096,13 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
         // `ferma --ora` interrupted what was running when it was given; what this process started since, it interrupts.
         const disk = readJson(RUNS, {});
         interruptTasks(live.filter((id) => disk[id]?.stato === 'in corso'), { spegnimento: true });
-      } else say(`ferma --dopo: niente lanci nuovi${live.length ? `, aspetto ${live.join(', ')}` : ''}`);
+      } else say(`${restart ? 'riavvia' : 'ferma'} --dopo${restart?.dopo ? ` ${restart.dopo}` : ''}: niente lanci nuovi${restart?.dopo ? ` tranne ${restart.dopo} e ciò da cui dipende` : ''}${live.length ? `, aspetto ${live.join(', ')}` : ''}`);
     }
     const disk = readJson(RUNS, {});
     for (const id of Object.keys(runs)) if (!active.has(id) && !disk[id]) delete runs[id];
     for (const [id, r] of Object.entries(disk)) if (!active.has(id)) runs[id] = r;
     refreshConfig();
+    const max = maxAsked ?? CONFIG.maxParalleli;
     // Network outages (T648, ADR-0331): lightly probe any paused API family whose backoff elapsed before launching anything.
     for (const [netKey, entry] of Object.entries(readNetworkState({ stateDir: STATE_DIR }))) {
       if (entry?.stato !== 'giu') continue;
@@ -1033,6 +1131,9 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
     const budget = loadBudget({ skipUsage: (prov) => isNetworkDown(netKeyOf(prov, CONFIG), { stateDir: STATE_DIR }) });
     const tasks = loadTasks();
     const queues = plan(tasks, runs, budget, only);
+    const awaited = restart?.dopo ? restartPath(restart.dopo, tasks) : new Set();
+    /** Whether a shutdown or a restart keeps a task from starting: every task, but the one a restart waits for and what it needs. */
+    const heldBack = (id) => Boolean(stop) && !awaited.has(id);
     updateSlots(budget, queues);
     writeJson(BUDGET, budget);
     writePlan(queues, budget);
@@ -1043,7 +1144,7 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
       ...queues.pronti.filter((t) => (!runs[t.id] || startsOver(runs[t.id], t)) && (!task || t.id === task)),
     ];
     // The generator runs outside the places (T569, ADR-0285): no place under the ceiling of its CLI, none given back to a task.
-    gen?.tick({ budget, stopping: Boolean(stop) });
+    gen?.tick({ budget, stopping: Boolean(halt) });
     const live = () => [...active.keys()].map((id) => runs[id]);
     // Starts or resumes a task: its run (a new one gets its worktree), the line of the diary (`nota`: who decided, the risk taken).
     const start = (t, { resuming = false, nota = '' } = {}) => {
@@ -1066,7 +1167,7 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
       // The trial of the code graph (T642, ADR-0325): drawn at a new run, kept by a resumed one.
       if (!resuming) { delete run.grafoNota; const g = graphFor(t); if (g) run.grafo = g; else delete run.grafo; }
       const netEntry = networkEntry(netKeyOf(prov, CONFIG), { stateDir: STATE_DIR });
-      const launchLine = `${run.sessione ? 'riprendo' : 'lancio'} ${t.id}${past ? ' da capo' : ''} su ${t.provider} (${modelOf(t.provider)}${run.sforzo ? `, sforzo ${run.sforzo}` : ''}) in ${run.dir}${!resuming && run.grafo ? `, grafo: ${run.grafo}` : ''}${nota}`;
+      const launchLine = `${run.sessione ? 'riprendo' : 'lancio'} ${t.id}${past ? ' da capo' : ''} su ${t.provider} (${resuming && run.modello && run.modello !== modelArg(CONFIG.providers[prov].args) ? run.modello : modelOf(prov)}${run.sforzo ? `, sforzo ${run.sforzo}` : ''}) in ${run.dir}${!resuming && run.grafo ? `, grafo: ${run.grafo}` : ''}${nota}`;
       // Silent retry during a half-open network check (e.g. 529 on POST while GET probe passed): do not spam the diary per attempt.
       if (wasNetRetry && netEntry?.stato === 'verifica' && !netEntry?.segnalataTornata) console.log(`[${now()}] ${launchLine}`);
       else say(launchLine);
@@ -1076,11 +1177,12 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
     // The launch mode (T641, ADR-0324): its scheduled change, then what the orchestrator asked for with `lancia`, checked again
     // now: the rules always, the week and the window unless it took the risk. In both modes.
     const mode = applyDueMode({ runs, tasks });
-    if (!stop && mode.lanci.length) {
+    const launches = mode.lanci.filter((l) => !heldBack(l.id));
+    if (launches.length) {
       const all = only ? plan(tasks, runs, budget) : queues;
       // Off the file first: a launch that throws (its worktree) is not asked for again at every start.
-      dropLaunches(mode.lanci);
-      for (const req of mode.lanci) {
+      dropLaunches(launches);
+      for (const req of launches) {
         const t = tasks.find((x) => x.id === req.id) ?? { id: req.id, status: '?', deps: [] };
         const c = launchCheck(t, { queues: all, runs, budget, live: live(), orch, max });
         const netBlocked = t.provider && isNetworkDown(netKeyOf(t.provider, CONFIG), { stateDir: STATE_DIR }) ? [`rete giù su ${netKeyOf(t.provider, CONFIG)}`] : [];
@@ -1089,7 +1191,7 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
         else start(t, { nota: launchNote(req, c) });
       }
     }
-    for (const t of stop ? [] : candidates) {
+    for (const t of candidates.filter((c) => !heldBack(c.id))) {
       if (active.size >= max) break;
       if (active.has(t.id)) continue; // just started by `lancia`
       // A task runs only on its provider: if that one cannot take it, it waits (ADR-0119).
@@ -1104,21 +1206,22 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
       start(t, { resuming });
     }
     // Manual mode: a free place with a ready task makes one question for the orchestrator, until it answers (T641).
-    if (!stop && mode.modo === 'manuale') {
-      const q = launchQuestion({ queues, runs, budget, live: live(), orch, max, lastLaunch, task });
+    if ((!stop || awaited.size) && mode.modo === 'manuale') {
+      const q = launchQuestion({ queues: { ...queues, pronti: queues.pronti.filter((t) => !heldBack(t.id)) }, runs, budget, live: live(), orch, max, lastLaunch, task });
       const m = modeOf();
       if (m.modo === 'manuale' && !m.lanci.length && shouldAsk(m.domanda, q)) {
         editMode((x) => ({ ...x, domanda: { t: now(), chiave: q.chiave, ...(q.reset ? { reset: q.reset } : {}), testo: q.testo, automatico: q.automatico } }));
         say(q.testo);
       }
     }
-    if (stop && !active.size) {
+    if (stop && !active.size && restartReady(restart, runs, tasks)) {
       const record = shutdownRecord(readJson(RUNS, {}), stop);
+      if (restart) record.riavvio = { ...(restart.dopo ? { dopo: restart.dopo } : {}) };
       writeJson(SHUTDOWN, record);
-      fs.rmSync(STOP, { force: true });
-      fs.rmSync(PROCESS, { force: true });
-      say(`pipeline spenta (ferma --${stop.modo}${stop.chi ? `, ${stop.chi}` : ''})${record.interrotti.length ? `: interrotti ${record.interrotti.join(', ')}, riprendono al riavvio` : ''}`);
-      return { fermata: stop.modo, record };
+      for (const file of [STOP, RESTART, PROCESS]) fs.rmSync(file, { force: true });
+      if (restart) say(`riavvio della pipeline (riavvia --dopo${restart.dopo ? ` ${restart.dopo}, integrato` : ''}${restart.chi ? `, ${restart.chi}` : ''})`);
+      else say(`pipeline spenta (ferma --${stop.modo}${stop.chi ? `, ${stop.chi}` : ''})${record.interrotti.length ? `: interrotti ${record.interrotti.join(', ')}, riprendono al riavvio` : ''}`);
+      return { fermata: stop.modo, record, riavvio: Boolean(restart) };
     }
     if (!active.size) {
       const waiting = Object.values(runs).filter((r) => r.stato === 'sospeso');
@@ -1136,10 +1239,11 @@ export async function execute({ max = CONFIG.maxParalleli, only, task, always = 
         waitingUntil = next;
       }
     }
-    // The wait ends early when a task ends, a shutdown is asked for or the launch mode changes (`lancia`, `aspetta`, `modalita`: T641).
+    // The wait ends early when a task ends, a shutdown or a restart is asked for (or given up), config.json changes, or the launch
+    // mode does (`lancia`, `aspetta`, `modalita`: T641).
     const size = active.size;
     const stamp = mtimeOf(pathsOf().mode);
-    for (let i = 0; i < CONFIG.controlloSecondi && active.size === size && (stop || !fs.existsSync(STOP)) && mtimeOf(pathsOf().mode) === stamp; i++) await new Promise((r) => setTimeout(r, 1000));
+    for (let i = 0; i < CONFIG.controlloSecondi && active.size === size && stampOf(STOP, RESTART, CONFIG_FILE) === asked && mtimeOf(pathsOf().mode) === stamp; i++) await new Promise((r) => setTimeout(r, 1000));
   }
 }
 
@@ -1213,10 +1317,10 @@ export function shutdownRecord(runs, stop, at = now()) {
  */
 export function shutdownSummary(record, runs) {
   if (!record?.t) return [];
-  const how = { ora: 'ferma --ora: i task in corso interrotti', dopo: 'ferma --dopo: dopo la fine dei task in corso', esci: '/esci: i task in corso lasciati al lavoro' }[record.modo] ?? record.modo;
+  const how = record.riavvio ? `riavvia --dopo${record.riavvio.dopo ? ` ${record.riavvio.dopo}` : ''}: riavviata col codice nuovo dopo la fine dei task in corso` : { ora: 'ferma --ora: i task in corso interrotti', dopo: 'ferma --dopo: dopo la fine dei task in corso', esci: '/esci: i task in corso lasciati al lavoro' }[record.modo] ?? record.modo;
   const outcome = (id) => `${id}${runs[id]?.esito ? ` — ${runs[id].esito}` : ` (${runs[id]?.stato ?? 'non più nelle esecuzioni'})`}`;
   const after = Object.values(runs).filter((r) => r.fine && r.fine >= record.t).map((r) => r.id);
-  const lines = [`- Spenta il ${record.t} (${how}${record.chi ? `, ${record.chi}` : ''}).`];
+  const lines = [`- ${record.riavvio ? 'Riavviata' : 'Spenta'} il ${record.t} (${how}${record.chi ? `, ${record.chi}` : ''}).`];
   if (record.interrotti?.length) lines.push(`- Interrotti allo spegnimento, riprendono ora la loro conversazione: ${record.interrotti.join(', ')}.`);
   if (record.finitiNellAttesa?.length) lines.push(`- Finiti mentre aspettava di spegnersi: ${record.finitiNellAttesa.map(outcome).join('; ')}.`);
   if (after.length) lines.push(`- Finiti mentre era spenta: ${after.map(outcome).join('; ')}.`);
@@ -1246,6 +1350,77 @@ export function requestStop(modo, { chi, ...opts } = {}) {
     fs.rmSync(p.stop, { force: true });
   }
   return { stop, interrupted, running };
+}
+
+/** Whether a restart may happen as far as its task goes: none named, or the one named is integrated (by `integra`, or closed in the backlog). */
+export function restartReady(req, runs = {}, tasks = []) {
+  if (!req?.dopo) return true;
+  const t = tasks.find((x) => x.id === req.dopo);
+  const run = runs[req.dopo];
+  return Boolean(t && isDone(t.status)) || (Boolean(run?.integrato) && !startsOver(run, t));
+}
+
+/** The task a restart waits for and the unfinished ones it depends on: what may still start, or it would wait for ever. */
+export function restartPath(id, tasks, seen = new Set()) {
+  const t = tasks.find((x) => x.id === id);
+  if (seen.has(id) || !t || isDone(t.status)) return seen;
+  seen.add(id);
+  for (const d of t.deps ?? []) restartPath(d, tasks, seen);
+  return seen;
+}
+
+/** What a restart asked for still waits for, in one line (`stato`, the web page). */
+export function describeRestart(req, runs = {}, tasks = []) {
+  const live = Object.values(runs).filter((r) => r.stato === 'in corso').map((r) => r.id);
+  const waits = [];
+  if (live.length) waits.push(`la fine di ${live.join(', ')}`);
+  if (!restartReady(req, runs, tasks)) waits.push(`che ${req.dopo} sia integrato (${runs[req.dopo]?.stato ?? tasks.find((t) => t.id === req.dopo)?.status ?? 'non è nel backlog'})`);
+  return `riavvia --dopo${req.dopo ? ` ${req.dopo}` : ''}, chiesto il ${req.t}${req.chi ? ` (${req.chi})` : ''}: ${waits.length ? `aspetta ${waits.join(' e ')}` : 'parte al prossimo controllo'}`;
+}
+
+export const RESTART_USAGE = 'Uso: riavvia --dopo [Txx] | --annulla';
+
+/** `--dopo [Txx]`, `--annulla`, `--chi <chi>` (in the chat also without the dashes) → { dopo?, annulla?, chi? }. */
+export function parseRestartArgs(args) {
+  const out = {};
+  let what;
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i].replace(/^--/, '');
+    if (a === 'chi') out.chi = args[++i];
+    else if (a === 'annulla' && !what) { what = a; out.annulla = true; }
+    else if (a === 'dopo' && !what) {
+      what = a;
+      if (/^T\d+[a-z]?$/.test(args[i + 1] ?? '')) out.dopo = args[++i];
+    } else throw new Error(RESTART_USAGE);
+  }
+  if (!what) throw new Error(RESTART_USAGE);
+  return out;
+}
+
+/**
+ * `riavvia --dopo [Txx]` (ADR-0408): asks the running `orchestra` to start itself again with the code on disk once the running
+ * tasks have ended and, if it is named, `Txx` is integrated; nothing else starts meanwhile. Refused where nobody could obey it.
+ */
+export function requestRestart({ dopo, chi, ...opts } = {}) {
+  const p = pathsOf(opts);
+  const owner = readJson(path.join(p.stateDir, 'processo.json'), undefined);
+  if (!pipelineRunning(p)) throw new Error('Nessuna pipeline accesa: il codice nuovo vale dal prossimo avvio');
+  if (owner.comando !== 'orchestra') throw new Error(`La pipeline accesa (processo ${owner.pid}) non sa riavviarsi (è \`esegui\` da solo, o è di prima di \`riavvia\`): \`ferma --dopo\`, poi la si riaccende a mano`);
+  if (fs.existsSync(p.stop)) throw new Error('La pipeline si sta già spegnendo (ferma)');
+  const tasks = parseBacklog(readText(p.backlog));
+  if (dopo && !tasks.some((t) => t.id === dopo)) throw new Error(`${dopo} non è nel backlog`);
+  const richiesta = { t: now(), ...(dopo ? { dopo } : {}), ...(chi ? { chi } : {}) };
+  writeJson(p.restart, richiesta);
+  return { richiesta, descrizione: describeRestart(richiesta, readJson(p.runs, {}), tasks) };
+}
+
+/** `riavvia --annulla`: gives up the restart asked for; the launches go on as before. Says whether there was one. */
+export function cancelRestart({ chi, ...opts } = {}) {
+  const p = pathsOf(opts);
+  if (!fs.existsSync(p.restart)) return false;
+  fs.rmSync(p.restart, { force: true });
+  say(`riavvio annullato${chi ? ` (${chi})` : ''}: i lanci riprendono`, p.report);
+  return true;
 }
 
 export function finish(run, { code, text, log }, runs, saveRuns, opts = {}) {
@@ -1842,6 +2017,9 @@ function status() {
   writePlan(queues, budget);
   for (const [k, l] of Object.entries(queues)) console.log(`${k}: ${l.map((t) => t.id).join(' ') || '—'}`);
   console.log(`modalità dei lanci: ${describeMode(modeOf())}`);
+  const restart = readJson(RESTART, undefined);
+  if (restart) console.log(`riavvio in sospeso: ${describeRestart(restart, readJson(RUNS, {}), loadTasks())}`);
+  console.log(`sforzo dell'orchestratore: ${orchestratorEffort()}`);
   for (const [p, b] of Object.entries(budget))
     console.log(`${p} (${modelOf(p)}): ${describe(b, p, CONFIG)}${(b.contatori ?? []).map((c) => `\n  ${c.nome} (${c.finestra}): ${c.residuo} %, reset ${c.reset}`).join('')}`);
   const others = new Map();
@@ -2262,6 +2440,14 @@ export function recordOutcome(text, id, hash, esito) {
   return text.replace(own, () => `${nextHeader}\n${nextBody}`);
 }
 
+/** Whether a task changes the pipeline's own code and says so (`- Riavvio: sì` in its block, ADR-0408): the running process has the old one. */
+export const wantsRestart = (text, id) => /^- Riavvio:\s*s[iì](?![a-zà-ù])/im.test(taskBlock(text, id) ?? taskBlock(text, id.replace(/[a-z]$/, '')) ?? '');
+
+/** What `integra` adds for such a task: the command to give, or that the restart is already asked for. */
+const restartReminder = (pending) => (pending
+  ? ' Tocca il codice della pipeline: il riavvio già chiesto lo prende.'
+  : ' Tocca il codice della pipeline e chiede il riavvio: `riavvia --dopo` (parte quando i task in corso finiscono).');
+
 /**
  * Merges a finished task into the base, with its state and outcome in the backlog in the same commit, and first gives a new
  * number to the ADRs whose number the base has taken. A conflict leaves the base as it was: the merge is aborted and the
@@ -2269,6 +2455,7 @@ export function recordOutcome(text, id, hash, esito) {
  */
 export function integrateTask(id, opts) {
   const p = pathsOf(opts);
+  let restart = false;
   const base = worktrees(p.repo).find((w) => w.branch === p.config.base);
   let renames = [];
   try {
@@ -2278,6 +2465,7 @@ export function integrateTask(id, opts) {
     const backlog = path.join(base.path, 'docs', 'plans', 'backlog.md');
     const before = readText(backlog);
     const after = recordOutcome(before, id, hash, readJson(p.runs, {})[id]?.esito);
+    restart = wantsRestart(before, id);
     if (after !== before) { fs.writeFileSync(backlog, after); git(['add', '--', 'docs/plans/backlog.md'], base.path); }
     let merging = true;
     try { git(['rev-parse', '-q', '--verify', 'MERGE_HEAD'], base.path); } catch { merging = false; }
@@ -2300,9 +2488,9 @@ export function integrateTask(id, opts) {
     git(['worktree', 'remove', wt.path], base.path);
   }
   git(['branch', '-d', `task/${id}`], base.path);
-  const msg = `task/${id} integrato in ${p.config.base}; worktree e branch tolti.${renames.length ? ` ${renames.map((r) => `ADR-${r.from} → ADR-${r.to}`).join(', ')}.` : ''}`;
+  const msg = `task/${id} integrato in ${p.config.base}; worktree e branch tolti.${renames.length ? ` ${renames.map((r) => `ADR-${r.from} → ADR-${r.to}`).join(', ')}.` : ''}${restart ? restartReminder(readJson(p.restart, undefined)) : ''}`;
   say(msg, p.report);
-  return { ok: true, message: msg };
+  return { ok: true, message: msg, ...(restart ? { riavvio: true } : {}) };
 }
 
 // --- What the orchestrator reads and changes ---------------------------------------------------------------------
@@ -2657,7 +2845,7 @@ if (process.argv[1]?.endsWith('pipeline.mjs')) {
     // Ctrl+C is `ferma --ora`: the running tasks are interrupted with their conversation; a second one quits at once.
     let stopping = false;
     process.on('SIGINT', () => { if (stopping) process.exit(130); stopping = true; requestStop('ora', { chi: 'Ctrl+C' }); });
-    await execute({ max: Number(flag('max') ?? CONFIG.maxParalleli), only: flag('solo'), task: flag('task'), always: rest.includes('--sempre') });
+    await execute({ max: flag('max') ? Number(flag('max')) : undefined, only: flag('solo'), task: flag('task'), always: rest.includes('--sempre') });
   }
   else if (cmd === 'ferma') {
     const modo = rest.includes('--dopo') ? 'dopo' : rest.includes('--ora') ? 'ora' : undefined;
@@ -2669,6 +2857,19 @@ if (process.argv[1]?.endsWith('pipeline.mjs')) {
         ? `La pipeline (processo ${r.running}) si spegne ${modo === 'ora' ? `ora${list}` : 'dopo la fine dei task in corso'}.`
         : `Nessuna pipeline accesa${list}; lo spegnimento è registrato per il prossimo avvio.`);
     }
+  }
+  else if (cmd === 'riavvia') {
+    try {
+      const a = parseRestartArgs(rest);
+      if (a.annulla) console.log(cancelRestart(a) ? 'Riavvio annullato.' : 'Nessun riavvio in sospeso.');
+      else console.log(requestRestart(a).descrizione);
+    } catch (e) { console.error(e.message); process.exitCode = 1; }
+  }
+  else if (cmd === 'sforzo') {
+    try {
+      if (rest[0]) { updateConfig({ sforzoOrchestratore: rest[0] }); say(`orchestratore: sforzo ${rest[0]} dal prossimo turno`); }
+      else console.log(`sforzo dell'orchestratore: ${orchestratorEffort()}`);
+    } catch (e) { console.error(e.message); process.exitCode = 1; }
   }
   else if (cmd === 'uso') { refreshUsage(); status(); }
   else if (cmd === 'generatore') {
@@ -2788,7 +2989,7 @@ if (process.argv[1]?.endsWith('pipeline.mjs')) {
   }
   // Not awaited: orchestra.mjs and web.mjs import this module, which must finish evaluating first.
   else if (cmd === 'orchestra') void import('./orchestra.mjs').then((m) => m.orchestra({ agente: flag('agente'), porta: flag('porta') ? Number(flag('porta')) : undefined }));
-  else if (cmd === 'web') void import('./web.mjs').then((m) => m.startWebServer({ port: Number(flag('porta') ?? CONFIG.orchestra?.porta ?? 4242) }));
+  else if (cmd === 'web') void import('./web.mjs').then((m) => m.startWebServer({ port: Number(flag('porta') ?? CONFIG.orchestra?.porta ?? 4242), reread: true }));
   else console.log(`Comandi:
   orchestra [--agente claude|argon|gemini] [--porta 4242]   l'orchestratore, la pipeline e l'interfaccia web
   web [--porta 4242]                                        solo l'interfaccia web della pipeline
@@ -2802,6 +3003,8 @@ if (process.argv[1]?.endsWith('pipeline.mjs')) {
   grafo [installa]                                          la prova del grafo del codice (T642): il confronto fra i task con e senza; installa graphify fuori dal progetto
   generatore [spegni|accendi]                               la generazione differita fuori dai posti dei task (T88, T569): cosa genera, quanto ha speso
   ferma --ora | --dopo                                      spegne la pipeline: interrompe i task (riprendono al riavvio) o aspetta che finiscano
+  riavvia --dopo [Txx] | riavvia --annulla                  riavvia l'orchestra col codice nuovo della pipeline, quando i task in corso finiscono e Txx è integrato (ADR-0408)
+  sforzo [low|medium|high|xhigh|max]                        lo sforzo dell'orchestratore, dal prossimo turno
   budget <provider> <residuo %> | sospendi <provider> [fino a <data>] | riattiva <provider>
   orchestratore [provider] | nota <testo>
   turno [browser|test|typecheck|build -- <comando>]         aspetta il turno, esegue, lo lascia (ADR-0088)`);
