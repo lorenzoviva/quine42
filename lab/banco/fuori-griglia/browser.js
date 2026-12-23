@@ -112,7 +112,7 @@
           const dx = at.x - pose.x, dy = at.y - pose.y, c = Math.cos(pose.heading), s = Math.sin(pose.heading);
           on = [+(dx * c - dy * s).toFixed(3), +(dx * s + dy * c).toFixed(3)];
         }
-        T.log.push({ t: Date.now(), at, car: pose && [+pose.x.toFixed(2), +pose.y.toFixed(2), +pose.heading.toFixed(3)], piece: id === undefined ? undefined : k.railAt?.(id)?.piece, on });
+        T.log.push({ t: Date.now(), at, id, car: pose && [+pose.x.toFixed(2), +pose.y.toFixed(2), +pose.heading.toFixed(3)], piece: id === undefined ? undefined : k.railAt?.(id)?.piece, on });
         if (Date.now() - t0 > max * 1000) clearInterval(T.rec);
       }, 100);
       return 'registro';
@@ -134,6 +134,42 @@
         from: log[0]?.at,
         to: log[log.length - 1]?.at,
       };
+    },
+    /**
+     * Holds this page still for so many seconds, one after the other, `gap` seconds apart (T767): nothing is drawn nor heard meanwhile, as when a
+     * place comes in; then every word of the server together. What was there each time: `T.froze`.
+     */
+    async freeze(seconds, gap = 4) {
+      T.froze = [];
+      for (const s of seconds) {
+        const id = k.aboard(), from = id === undefined ? undefined : { ...k.ecs.get(id, 'pos') };
+        const t0 = performance.now();
+        while (performance.now() - t0 < s * 1000);
+        await new Promise((r) => setTimeout(r, 400));
+        const to = id === undefined ? undefined : k.ecs.get(id, 'pos');
+        T.froze.push({ t: Date.now(), s, at: T.here(), same: k.aboard() === id, went: from && to ? +Math.hypot(to.x - from.x, to.y - from.y).toFixed(1) : undefined });
+        await new Promise((r) => setTimeout(r, gap * 1000));
+      }
+      return T.froze;
+    },
+    /**
+     * The jumps on the floor (T767): every pair of samples in a row aboard whose place on it differs by more than `by` tiles, or whose car is
+     * another; with the hour of the machine, where, the piece of track, and how far they had gone since they got on.
+     */
+    jumps(by = 0.03) {
+      const out = [], log = T.log ?? [];
+      let from;
+      for (let i = 1; i < log.length; i++) {
+        const a = log[i - 1], b = log[i];
+        if (b.car && !from) from = b.at;
+        if (!a.car || !b.car) {
+          if (a.car && !b.car) out.push({ t: b.t, at: b.at, off: true });
+          continue;
+        }
+        const d = Math.hypot(b.on[0] - a.on[0], b.on[1] - a.on[1]);
+        if (d > by || a.id !== b.id) out.push({ t: b.t, at: b.at, piece: b.piece, from: a.on, to: b.on, ...(a.id !== b.id ? { car: [a.id, b.id] } : {}), gone: +Math.hypot(b.at.x - from.x, b.at.y - from.y).toFixed(1) });
+      }
+      return out;
     },
     /** The car under the feet every `every` samples of the record, for comparing two tabs: seconds of the machine's hour, x, y, heading, piece. */
     series: (every = 5) => (T.log ?? []).filter((e, i) => e.car && i % every === 0).map((e) => [+((e.t % 1e7) / 1000).toFixed(2), ...e.car, e.piece]),

@@ -26,8 +26,11 @@ export interface Clock {
   time: number;
 }
 
-/** The wanderer of this client: where they are, and what they carry and are (when it changed). */
-export interface Me {
+/**
+ * The wanderer of this client: where they are, and what they carry and are (when it changed). On a vehicle's deck where on it too (T767, `on`,
+ * `lx`, `ly`): the deck carries them, and the client compares the point of it, never how far the world has gone under it.
+ */
+export interface Me extends OnDeck {
   x: number;
   y: number;
   facing: string;

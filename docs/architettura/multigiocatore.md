@@ -112,6 +112,13 @@
   (`EntityView.vehicle`), che lo specchio porta avanti invece di inseguirla; il passo sul ponte nel riferimento del veicolo (`step.on`); gli altri
   a bordo dove stanno sul ponte (`OtherView.on`, `lx`, `ly`); timone, ancora e «Tuffati» dal menu dello specchio; le parole del mondo a un viandante
   fuori dai suoi messaggi con l'avviso `world`, il posto che il mondo gli dà con una correzione subito (`wanderer:pushed`). Il resto → `#veicoli`.
+- **Chi viaggia in piedi, col ritardo vero** (ADR-0416, T767): il server dice al viandante anche dove lo ha sul pianale (`Me.on`, `lx`, `ly`) e il
+  client si confronta lì (`ThinClient.carried`), non nel mondo, dove il treno corre e l'ultimo passo letto resta sulla banchina. Con dei passi in
+  viaggio vale il passo letto o l'ultima correzione (`corrected`), senza dov'è adesso; chi è su un pianale si confronta a ogni fotogramma con
+  l'ultima parola del server (`lastSaid`), che di chi è rimasto a terra fermo non dice più niente. Nello specchio chi sta su un pianale è di quello
+  finché ne ha il pavimento sotto (`Kernel.underfoot`), e un altro veicolo non lo ferma (`carryAboard`): dopo un silenzio le carrozze balzano dov'è
+  il treno una alla volta, la prima dov'è ancora la vicina; il balzo muove il tappeto, mai il corpo fuori dal cerchio (`shiftWanderer`). Il banco col ritardo: `tests/ritardo.ts`, `tests/ritardo-pianale.test.ts`; ciò che si
+  muove in molti si prova anche lì, perché con `fakeLink` server e client vanno allo stesso passo.
 - **Il salto e l'arrampicata tra molti** (ADR-0252, T477, V-047): lo specchio del client salta e si arrampica da sé, come da soli, e lo
   dice al server: il salto col messaggio `jump {dx, dy}` (la direzione dei tasti o del verso, senza risposta), l'arrampicata col messaggio
   `tile` e l'azione `_climb` (l'esito dice se è stata fatta). Il server li rifà sul suo mondo come quel viandante (`SessionServer.leap`,

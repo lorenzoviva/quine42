@@ -1215,7 +1215,8 @@ export class SessionServer {
     if (!at) return out;
     // What carries them (T511): their mirror puts them there and does not walk them; the words to get off are theirs.
     const carrier = k.carrierSeen(at.entity, true);
-    const me: Me = { x: round(at.x), y: round(at.y), facing: at.facing, ...(carrier ? { carrier } : {}) };
+    // On a vehicle's deck (T767), where on it, as for the others who see them: the client reads there whether it has them where they are.
+    const me: Me = { x: round(at.x), y: round(at.y), ...this.deckOf(at.entity), facing: at.facing, ...(carrier ? { carrier } : {}) };
     const meKey = JSON.stringify(me);
     // With the last step read (T658): the client compares where it was at that step, not where it is now, a silence later.
     if (meKey !== c.me) Object.assign(out, { me, ack: c.stepSeq });
