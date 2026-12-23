@@ -2204,6 +2204,19 @@ export class Forms {
     return box.map((v) => v / vpt) as [number, number, number];
   }
 
+  /**
+   * The tiles the box of a model takes across, along and up (T738: how long a car of a train is, the same whether its form is ready or not): its
+   * program's own box if it says one, else its entry's; undefined for a model the library does not have.
+   */
+  modelTiles(model: string): [number, number, number] | undefined {
+    const info = this.entry(model), xml = this.files[`${MODELS_DIR}${model}.xml`];
+    if (!info || !xml) return undefined;
+    const cls = this.classOf(model);
+    const own = /\ssize="(\d+)\s+(\d+)\s+(\d+)"/.exec(rootTag(xml));
+    const vpt = vptOf(info);
+    return (own ? [Number(own[1]), Number(own[2]), Number(own[3])] : entryBox(cls, info)).map((v) => v / vpt) as [number, number, number];
+  }
+
   /** The program of a model, compiled (for actions). */
   compiled(model: string) {
     const xml = this.files[`${MODELS_DIR}${model}.xml`];

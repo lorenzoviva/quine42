@@ -181,7 +181,16 @@ export interface VehicleState {
    * it goes down (on the water) or falls apart, and leaves a wreck. A damaged hull takes in water and makes less way (`hullPace`).
    */
   hull: number;
+  /**
+   * A car of a run of a line (T738, ADR-0411), which the kernel moves by its timetable: whether its doors are open (it stands at a stop) or
+   * shut. Only the kernel writes it; nobody drives, holds or breaks it.
+   */
+  run?: RunDoors;
 }
+
+/** The doors of a run of a line (T738): open while it stands at a stop, shut on its way. */
+export type RunDoors = 'open' | 'shut';
+const isRun = (v: unknown): v is RunDoors => v === 'open' || v === 'shut';
 
 /** A vehicle that comes into the world: still, at anchor, heading as its form faces. */
 export function newVehicle(heading: number): VehicleState {
@@ -200,6 +209,7 @@ export function saneVehicle(v: Partial<VehicleState> & Record<string, unknown>, 
   v.hull = finite(v.hull) ? within(v.hull, [0, HULL]) : HULL;
   if (typeof v.helm !== 'string' || !v.helm) delete v.helm;
   if (v.bumped !== true) delete v.bumped;
+  if (v.run !== undefined && (spec.medium !== 'rail' || !isRun(v.run))) delete v.run;
   const tr = spec.medium === 'void' ? saneTransit(v.transit, bands) : undefined;
   if (tr) v.transit = Object.assign(v.transit as Transit, tr);
   else delete v.transit;
@@ -384,6 +394,8 @@ export interface VehicleView {
   helm?: string;
   /** A voyage under way (T449): the client shows it, never moves it. */
   transit?: Transit;
+  /** A car of a run of a line (T738): its doors, which make its menu there (one gets on and off where it stands). */
+  run?: RunDoors;
 }
 
 /** The longest helm a client takes from the wire: a wanderer's id is shorter. */
@@ -403,6 +415,7 @@ export function readVehicleView(raw: unknown): VehicleView | undefined {
     ...(typeof r.helm === 'string' && r.helm && r.helm.length <= MAX_HELM ? { helm: r.helm } : {}),
     // A voyage (T449): bands within the most a world has, a time within its length.
     ...((t) => (t ? { transit: t } : {}))(saneTransit(r.transit, MAX_PLANETS)),
+    ...(isRun(r.run) ? { run: r.run } : {}),
   };
 }
 
@@ -453,6 +466,18 @@ export function discPoints(r: number): Float64Array {
   return Float64Array.from(out);
 }
 
+// --- The cars of a train (T738, ADR-0411; `trains.ts`) ------------------------------------------------------------------------------
+
+/** How far along the track a car may trail the one it follows (tiles between their middles): one of a tile, a long carriage. */
+export const TRAIL_LIMITS = [0.5, 12] as const;
+
+/** The distance a car trails another at, read without trusting it (rule 7): behind it (positive) or ahead of it, within the limits; undefined if it is none. */
+export function saneTrail(v: unknown): number | undefined {
+  if (!finite(v)) return undefined;
+  const d = Math.abs(v);
+  return d >= TRAIL_LIMITS[0] - 1e-9 && d <= TRAIL_LIMITS[1] + 1e-9 ? v : undefined;
+}
+
 // --- The save: `world/state.json → vehicles` ---------------------------------------------------------------------------------------
 
 /** A vehicle as the save keeps it: of no place, where it is, how it heads, at anchor or not, the seed of its look. */
@@ -466,10 +491,21 @@ export interface VehicleRecord {
   seed?: number;
   /** What is left of its hull (T444), when it is not whole. */
   hull?: number;
+  /** A car of a train (T738): the origin of the one it follows, how far along the track behind it, whether its bow looks the other way. */
+  trail?: { of: string; d: number; turned?: true };
 }
 
 const MAX_ORIGIN = 160;
 const MAX_MODULE = 80;
+
+/** The car a car of a save follows (T738): an origin that may be one, a distance within the limits. */
+function readTrail(raw: unknown): { trail?: VehicleRecord['trail'] } {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const { of, d, turned } = raw as Record<string, unknown>;
+  const dist = saneTrail(d);
+  if (typeof of !== 'string' || !of || of.length > MAX_ORIGIN || dist === undefined) return {};
+  return { trail: { of, d: dist, ...(turned === true ? { turned: true as const } : {}) } };
+}
 
 /** The vehicles of a save, read without trusting it (rule 7): at most `MAX_VEHICLES`, each with a module, an origin and a place that are ones. */
 export function readVehicles(list: unknown): VehicleRecord[] {
@@ -478,12 +514,12 @@ export function readVehicles(list: unknown): VehicleRecord[] {
   const seen = new Set<string>();
   for (const r of list.slice(0, MAX_VEHICLES * 2)) {
     if (!r || typeof r !== 'object') continue;
-    const { module, origin, x, y, heading, anchored, seed, hull } = r as Record<string, unknown>;
+    const { module, origin, x, y, heading, anchored, seed, hull, trail } = r as Record<string, unknown>;
     if (typeof module !== 'string' || !module || module.length > MAX_MODULE) continue;
     if (typeof origin !== 'string' || !origin || origin.length > MAX_ORIGIN || seen.has(origin)) continue;
     if (!finite(x) || !finite(y) || Math.abs(x) > 1e7 || Math.abs(y) > 1e7) continue;
     seen.add(origin);
-    out.push({ module, origin, x, y, heading: finite(heading) ? heading % (2 * Math.PI) : 0, anchored: anchored !== false, ...(Number.isInteger(seed) ? { seed: seed as number } : {}), ...(finite(hull) && hull < HULL ? { hull: Math.max(0, hull) } : {}) });
+    out.push({ module, origin, x, y, heading: finite(heading) ? heading % (2 * Math.PI) : 0, anchored: anchored !== false, ...(Number.isInteger(seed) ? { seed: seed as number } : {}), ...(finite(hull) && hull < HULL ? { hull: Math.max(0, hull) } : {}), ...readTrail(trail) });
     if (out.length >= MAX_VEHICLES) break;
   }
   return out;

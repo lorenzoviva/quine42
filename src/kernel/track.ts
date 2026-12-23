@@ -563,6 +563,162 @@ export class TrackIndex {
     walk(start, Math.min(start.len, Math.max(0, at.s)), (at.fwd ? 1 : -1) * (ahead ? 1 : -1), Math.max(0, reach), 0);
     return out;
   }
+
+  /**
+   * Where a car that trails another is (T738, ADR-0411): `trail` tiles astern of `lead` along the track (ahead of it where negative), its bow
+   * the way `lead`'s points. At a switch met on the way, the branch the car is on already (`mine`, the piece it was on: a train keeps to the
+   * way it went, whatever the switches were turned to since); where it is on none of them, it is the first of the train to get there, and
+   * `choose` says which. `end`: the track ends before.
+   */
+  tail(lead: RailAt, trail: number, mine: string | undefined, choose: (sw: TrackSwitch) => number): { at: RailAt; end: boolean } {
+    const got = this.move(lead, -trail, (sw) => {
+      const k = mine === undefined ? -1 : this.branchTo(sw, mine);
+      return k >= 0 ? k : choose(sw);
+    });
+    return { at: got.at, end: got.end };
+  }
+
+  /**
+   * How far one place on the track is from another along it (T738), within `reach` tiles, by whatever branch: `d`, tiles ahead of the bow of
+   * `a` (negative: astern), `same`, whether a bow at `b` points the way `a`'s does. Undefined where the track does not join them so near.
+   */
+  between(a: RailAt, b: RailAt, reach: number): { d: number; same: boolean } | undefined {
+    const start = this.pieces.get(a.piece), goal = this.pieces.get(b.piece);
+    if (!start || !goal || !Number.isFinite(reach)) return undefined;
+    let best: { d: number; same: boolean } | undefined;
+    const take = (d: number, same: boolean) => {
+      if (Math.abs(d) <= reach && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, same };
+    };
+    if (a.piece === b.piece) take((b.s - a.s) * (a.fwd ? 1 : -1), a.fwd === b.fwd);
+    for (const way of [1, -1] as const) {
+      const sense: 1 | -1 = (a.fwd ? 1 : -1) * way > 0 ? 1 : -1;
+      let front: Array<{ p: TrackPiece; sense: 1 | -1; gone: number }> = [{ p: start, sense, gone: sense > 0 ? start.len - a.s : a.s }];
+      for (let hop = 0; hop < TRACK_LIMITS.hops && front.length; hop++) {
+        const next: typeof front = [];
+        for (const f of front) {
+          if (f.gone > reach) continue;
+          const vertex = f.sense > 0 ? f.p.to : f.p.from, side = f.sense > 0 ? f.p.toSide : f.p.fromSide;
+          for (const n of this.vertices.get(vertex)?.[side === 0 ? 1 : 0] ?? []) {
+            const into: 1 | -1 = n.from === vertex ? 1 : -1;
+            // The bow that went ahead into the piece goes on ahead: `b`'s looks the same way where it runs with it (astern, the other).
+            if (n.id === b.piece) take(way * (f.gone + (into > 0 ? b.s : n.len - b.s)), (into > 0) === (way > 0 ? b.fwd : !b.fwd));
+            next.push({ p: n, sense: into, gone: f.gone + n.len });
+          }
+        }
+        front = next.slice(0, 32);
+      }
+    }
+    return best;
+  }
+
+  /**
+   * The way along the track through some points of it (T738), one after the other, as a line goes from stop to stop: from the first piece whole
+   * to the last, by the pieces that join them (a few vertices between two points). Undefined where a point is not on the track (`heading`: the
+   * way it is passed) or two are not joined.
+   */
+  through(points: ReadonlyArray<{ x: number; y: number; heading: number }>, layer: NetLevel = 'ground'): TrackPath | undefined {
+    const steps: Array<{ p: TrackPiece; fwd: boolean }> = [];
+    for (const q of points) {
+      const at = this.locate(q.x, q.y, { heading: q.heading, layer, reach: 0.5 });
+      const p = at && this.pieces.get(at.piece);
+      if (!at || !p) return undefined;
+      const last = steps[steps.length - 1];
+      if (!last) {
+        steps.push({ p, fwd: at.fwd });
+        continue;
+      }
+      if (last.p.id === p.id) continue;
+      // The pieces between the two, the shortest way first.
+      let front: Array<Array<{ p: TrackPiece; fwd: boolean }>> = [[last]];
+      let found: Array<{ p: TrackPiece; fwd: boolean }> | undefined;
+      for (let hop = 0; hop < 8 && front.length && !found; hop++) {
+        const next: typeof front = [];
+        for (const way of front) {
+          const f = way[way.length - 1];
+          const vertex = f.fwd ? f.p.to : f.p.from, side = f.fwd ? f.p.toSide : f.p.fromSide;
+          for (const n of this.vertices.get(vertex)?.[side === 0 ? 1 : 0] ?? []) {
+            const on = [...way, { p: n, fwd: n.from === vertex }];
+            if (n.id === p.id) found ??= on;
+            next.push(on);
+          }
+        }
+        front = next.slice(0, 64);
+      }
+      if (!found) return undefined;
+      steps.push(...found.slice(1));
+    }
+    return steps.length ? new TrackPath(steps) : undefined;
+  }
+}
+
+/**
+ * A way along the track (T738): the pieces a line runs on, one after the other, each the way it is run. A place on it is one number, the
+ * tiles from its beginning: what a run at its hours is put by (`trains.ts`), whatever the switches on it are turned to.
+ */
+export class TrackPath {
+  readonly len: number;
+  readonly steps: ReadonlyArray<{ p: TrackPiece; fwd: boolean; at: number }>;
+  private ids: ReadonlySet<string>;
+
+  constructor(steps: ReadonlyArray<{ p: TrackPiece; fwd: boolean }>) {
+    let at = 0;
+    this.steps = steps.map((s) => {
+      const out = { ...s, at };
+      at += s.p.len;
+      return out;
+    });
+    this.len = at;
+    this.ids = new Set(steps.map((s) => s.p.id));
+  }
+
+  /** Whether a piece is of the way: the branch of a switch the line takes. */
+  has(piece: string): boolean {
+    return this.ids.has(piece);
+  }
+
+  /** The step of the way `s` tiles from its beginning, and how far along its piece that is. */
+  private step(s: number): { p: TrackPiece; fwd: boolean; on: number } {
+    const u = Math.min(this.len, Math.max(0, Number.isFinite(s) ? s : 0));
+    let lo = 0, hi = this.steps.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (this.steps[mid].at <= u) lo = mid;
+      else hi = mid - 1;
+    }
+    const e = this.steps[lo], on = Math.min(e.p.len, u - e.at);
+    return { p: e.p, fwd: e.fwd, on: e.fwd ? on : e.p.len - on };
+  }
+
+  /** The place on the track `s` tiles from the beginning, a bow there pointing the way the line runs. */
+  at(s: number): RailAt {
+    const e = this.step(s);
+    return { piece: e.p.id, s: e.on, fwd: e.fwd };
+  }
+
+  /** Where that is in the world: its point, the heading of a bow that looks the way the line runs, the level of the track. */
+  pose(s: number): { x: number; y: number; heading: number; level: number } {
+    const e = this.step(s);
+    const t = pointAt(e.p, e.on), sense = e.fwd ? 1 : -1;
+    return { x: t.x, y: t.y, heading: headingOf(t.tx * sense, t.ty * sense), level: t.level };
+  }
+
+  /** How far from the beginning the point of the way nearest a point of the world is, where it runs that way (`heading`); undefined where it is not on it. */
+  near(x: number, y: number, heading: number): number | undefined {
+    let best: number | undefined, far = 0.5;
+    for (const e of this.steps) {
+      const got = project(e.p, x, y);
+      if (got.d >= far) continue;
+      const t = pointAt(e.p, got.s), sense = e.fwd ? 1 : -1;
+      if ((t.tx * Math.sin(heading) + t.ty * Math.cos(heading)) * sense < 0.5) continue;
+      (far = got.d), (best = e.at + (e.fwd ? got.s : e.p.len - got.s));
+    }
+    return best;
+  }
+
+  /** The text of the way: two ways of the same pieces are the same line. */
+  get sig(): string {
+    return this.steps.map((s) => (s.fwd ? '' : '-') + s.p.id).join(' ');
+  }
 }
 
 /** The tracks of a square of places asked of a graph (for who measures and proves them): an index of every piece of theirs. */

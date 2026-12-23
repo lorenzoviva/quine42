@@ -3,10 +3,12 @@
 // `ly`: tiles from its middle, +y where it faces), how high over its feet (`lz`) and how it is turned (`yaw`). At every tick the kernel puts
 // it there, where a body may be (rule 10), and lets it go on a word, on what stops it, when who carries it is gone. The Council makes of it a
 // drone to hang from, a beast to ride, a pocket, the wagons of a train: who carries may be carried in turn, never in a circle, never too long.
+// A car of a train on rails (T738, ADR-0411) is held not at a point of a stiff frame but at a distance along the track (`trail`, `trains.ts`):
+// the kernel moves it with the one it follows (`driveRail`), each on the rails under it.
 // Pure functions here: the limits, the component read without trusting it, the point in the world, the chains, the wire, the words.
 
 import { toLocal } from './forms';
-import { toWorld } from './vehicle';
+import { saneTrail, toWorld } from './vehicle';
 
 // --- The kernel's limits ------------------------------------------------------------------------------------------------------------
 
@@ -41,6 +43,11 @@ export interface Carrier {
   lz: number;
   yaw: number;
   leave?: string;
+  /**
+   * A car of a train (T738): the tiles along the track from the middle of the one it follows, behind it (negative: ahead of it); its place is
+   * on the rails there, not in the frame, whose point is nothing; `yaw`, half a turn where its bow looks the other way.
+   */
+  trail?: number;
 }
 
 /** Where an entity is for what it carries: its middle (carpet space), the height of its feet (tiles) and where it faces (as a vehicle's heading). */
@@ -72,6 +79,11 @@ export function saneCarrier(raw: unknown): Carrier | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const r = raw as Record<string, unknown>;
   if (!Number.isSafeInteger(r.by) || (r.by as number) <= 0) return undefined;
+  // A car of a train (T738): its distance along the track, its bow one way or the other; a distance that is none makes it no carrier.
+  if (r.trail !== undefined) {
+    const trail = saneTrail(r.trail);
+    return trail === undefined ? undefined : { by: r.by as number, lx: 0, ly: 0, lz: 0, yaw: finite(r.yaw) && Math.cos(r.yaw) < 0 ? Math.PI : 0, trail };
+  }
   const [lx, ly] = withinReach(finite(r.lx) ? r.lx : 0, finite(r.ly) ? r.ly : 0);
   const leave = leaveWords(r.leave);
   return {
@@ -174,6 +186,8 @@ export interface CarrierView {
   lz: number;
   yaw: number;
   leave?: string;
+  /** A car of a train (T738): its distance along the track behind the one it follows; its mirror puts it on the rails there. */
+  trail?: number;
 }
 
 /** The longest id of a wanderer a client takes from the wire. */
@@ -187,7 +201,7 @@ export function readCarrierView(raw: unknown): CarrierView | undefined {
   if (by === undefined) return undefined;
   const c = saneCarrier({ ...r, by: 1 });
   if (!c) return undefined;
-  return { by, lx: c.lx, ly: c.ly, lz: c.lz, yaw: c.yaw, ...(c.leave ? { leave: c.leave } : {}) };
+  return { by, lx: c.lx, ly: c.ly, lz: c.lz, yaw: c.yaw, ...(c.leave ? { leave: c.leave } : {}), ...(c.trail !== undefined ? { trail: c.trail } : {}) };
 }
 
 // --- Words of the world -------------------------------------------------------------------------------------------------------------

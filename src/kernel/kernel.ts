@@ -28,6 +28,7 @@ import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parse
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
 import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, hasRails, netTypes, sideBorder, workGallery, workLaid, type Border, type NetDensity, type NetLevel, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
 import { NO_LEVEL as NO_TRACK_LEVEL, RAIL_APART, RAIL_BESIDE, SWITCH_ACTION, SWITCH_BUSY, SWITCH_COURSE, SWITCH_HAND, SWITCH_REACH, TRACK_LIMITS, TrackIndex, headingOf, placeTrack, pointAt as trackPoint, readSwitches, readTrack, type PlaceTrack, type RailAt, type TrackPiece, type TrackSwitch } from './track';
+import { COUPLE_REACH, COUPLING, lateness, lineService, lineWay, MAX_RUN_CARS, nextAt, phaseOf, RUN_HASTE, RUN_PATIENCE, RUN_PICKUP, runAt, SERVICE_SALTS, spansServed, stretchesOn, stretchKey, timetable, TRAIN_WORDS, turnedBack, type LineService, type LineWay, type RunNow, type Stretch, type Timetable } from './trains';
 import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
 import { BORE_CLEAR, NO_WORK, deckTooLow, hasWork, pinnedLevels, spanTooLow, workFloor, type PlaceWorks, type UnderKind } from './seatworks';
 import { SPUR_REACH, UNDER_KINDS, boreUnder, boresAt, hasBore, placeUnder, spurOf, underKept, withDelve, withSpurs, type PlaceUnder, type Spur, type UnderAt } from './netunder';
@@ -161,7 +162,7 @@ import { bandOfPlace, bandOfTile, destinations, natureOfBand, environmentBand, o
 import { MAX_WRECK_SLOTS, MAX_WRECKS, readWrecks, WRECK, WRECK_SHOWS, wreckHeight, wreckOrigin, type WreckComp, type WreckRecord } from './wreck';
 import { COUNCIL_ORIGINS, PLACE_RIDES, repairVehicleClaims, spotTiles, vehicleClassFor, vehicleSpot, vehicleWears, worldMedia, type SpotGround, type VehicleSpot } from './vehicleclaim';
 import { isRoad, readStreet, sidewalkOf, STREET_WIDTH } from './streets';
-import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, HULL, hullAfter, hullPace, helmOrders, hullPoints, LEAVE_REACH, MAX_PARKED, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, RAIL_LOOK, railOrders, readVehicles, saneVehicle, SWITCH_WORDS, toWorld, turnBetween, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
+import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, HULL, hullAfter, hullPace, helmOrders, hullPoints, LEAVE_REACH, MAX_PARKED, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, RAIL_LOOK, railOrders, readVehicles, saneTrail, saneVehicle, SWITCH_WORDS, toWorld, TRAIL_LIMITS, turnBetween, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
 import { askedOffset, CARRY_LIFT, CARRY_STEP, CARRY_WORDS, carriedAt, carrierChain, headingOfFacing, heightUnder, HOLD_REACH, leaveWords, MAX_CARRIED, MAX_CHAIN, MAX_LEAP, offsetOf, saneCarrier, type Carrier, type CarrierPose, type CarrierView } from './carrier';
 
 /** A solid entity with a model, as collision sees it: where it is, its form, where it blocks and its floors. */
@@ -219,6 +220,57 @@ interface VehicleMove {
   things: Id[];
   /** On rails (T737): how much higher it stands now (tiles): who stands on its deck goes up and down with it. */
   lift?: number;
+}
+
+/** Under this way (tiles a second) what runs on rails stands (T738): one gets on and off it, couples it. */
+const STILL = 0.02;
+/** How long something holds a run on its way before who rides it hears it, and how long before a car that found no room tries again (T738, seconds). */
+const RUN_HELD_SAID = 2;
+const RUN_RETRY = 2;
+
+/** A car of a train (T738): after whom, how far behind along the track, whether its bow looks the other way. */
+interface TrainCar {
+  id: Id;
+  by: Id;
+  trail: number;
+  turned: boolean;
+  v: VehicleState;
+  spec: VehicleSpec;
+  p: { x: number; y: number };
+}
+
+/** A line that is served (T738): its service, the modules of its cars, how they go, where the middle of each is from the train's, how many spans a run serves. */
+interface ServedLine {
+  service: LineService;
+  lead: ModuleEntry;
+  coach: ModuleEntry;
+  speed: number;
+  accel: number;
+  offsets: number[];
+  long: number;
+  n: number;
+}
+
+/** The plan of a stretch of a line (T738): its way along the track, its timetable, the modules of its cars and where each is from its middle. */
+interface LinePlan {
+  way: LineWay;
+  tt: Timetable;
+  cars: string[];
+  offsets: number[];
+  sig: string;
+}
+
+/** A run of a line (T738): its plan, the hour its own clock says, how fast that goes, how long it has been held; its cars in the world. */
+interface LineRun {
+  key: string;
+  plan: LinePlan;
+  clock: number;
+  pace: number;
+  held: number;
+  cars: Array<Id | undefined>;
+  /** When a car that found its place taken is tried again. */
+  retry: number;
+  said?: string;
 }
 
 /** How near the feet must be to a deck's floor to stand on it (tiles, T439): the kernel puts them on it, so a little. */
@@ -1375,7 +1427,7 @@ export class Kernel {
       // A blow to a hull (T444, ADR-0333): what is left of it, or nil when it is not taken (no vehicle, a wanderer's without pvp).
       vehicle_damage: (id, amount) => this.damageVehicle(id, amount),
       // Carried by (T511, ADR-0298): asked of the kernel, never written; the kernel carries and lets go.
-      carry: (id, by, lx, ly, lz, yaw, leave) => this.carryAsked(id, by, lx, ly, lz, yaw, leave),
+      carry: (id, by, lx, ly, lz, yaw, leave, trail) => this.carryAsked(id, by, lx, ly, lz, yaw, leave, trail),
       release: (id) => !this.mirror && typeof id === 'number' && (this.release(id, 'lua') || this.endRide(id)),
       carrier: (id) => this.carrierSeenByLua(id),
       carrying: (id) => (typeof id === 'number' && Number.isInteger(id) ? this.carriedBy(id) : []),
@@ -2229,6 +2281,8 @@ export class Kernel {
 
   /** Does an action of an entity's model: the rule runs on its voxels (the door opens), and it is remembered. */
   doModelAction(id: Id, name: string): boolean {
+    // The doors of a run of a line (T738) open and shut at its stops, by themselves.
+    if (this.ecs.get(id, 'vehicle')?.run) return false;
     const fc: FormComp | undefined = this.ecs.get(id, 'form');
     if (!fc || !this.modelActions(id).some((a) => a.name === name)) return false;
     const f = this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum)!;
@@ -3141,6 +3195,8 @@ export class Kernel {
     for (const h of bare.houses ?? []) if (Number.isFinite(h?.x) && Number.isFinite(h?.y)) around(h.x, h.y, 4);
     for (const m of this.moved.values()) if (Number.isFinite(m.x) && Number.isFinite(m.y)) around(m.x, m.y, 1);
     for (const id of this.ecs.query('vehicle', 'pos')) {
+      // A car of a run (T738) passes: nobody left it there.
+      if (this.ecs.get(id, 'vehicle')?.run) continue;
       const p = this.ecs.get(id, 'pos');
       if (Number.isFinite(p?.x) && Number.isFinite(p?.y)) around(p.x, p.y, 2);
     }
@@ -12989,7 +13045,7 @@ export class Kernel {
 
   /** The height a solid carried stands at when it is off the ground under it (T511): its feet, where what carries it holds them. */
   private liftedHeight(id: Id, p: { x: number; y: number; z?: number } | undefined): number | undefined {
-    if (!p || !Number.isFinite(p.z) || !this.ecs.has(id, 'carrier')) return undefined;
+    if (!p || !Number.isFinite(p.z) || !this.ecs.has(id, 'carrier') || this.inTrain(id)) return undefined;
     return Math.abs(p.z! - this.groundAt(p.x, p.y)) > 0.01 ? p.z : undefined;
   }
 
@@ -12998,7 +13054,7 @@ export class Kernel {
     const p = this.ecs.get(id, 'pos');
     if (!p) return 0;
     // What is carried (T511) stands where what carries it holds it.
-    if (Number.isFinite(p.z) && this.ecs.has(id, 'carrier')) return p.z - this.sunk(id);
+    if (Number.isFinite(p.z) && this.ecs.has(id, 'carrier') && !this.inTrain(id)) return p.z - this.sunk(id);
     // A thing on a vehicle's deck (T439) stands on it.
     if (this.decks.length && Number.isFinite(p.z) && !this.ecs.has(id, 'vehicle') && this.deckAt(p.x, p.y, p.z) !== undefined) return p.z - this.sunk(id);
     // A vehicle on rails (T737) whose track is off the ground there: on its deck, in its bore.
@@ -13421,7 +13477,7 @@ export class Kernel {
     if (man.kind === 'item') return this.spawnItem(man.id, x, y, 1, chunkKey, origin);
     // A vehicle (T439): of no place (its place does not make it again, nor takes it away), with an origin that says who it is; at most
     // `MAX_VEHICLES`, beyond which a place's is a thing of its place. One a place parks (T678) counts among the parked ones (`MAX_PARKED`).
-    const vehicle = !piece && !!this.vehicleSpecFor(man) && (this.parking ? this.parkedCount() < MAX_PARKED : this.ecs.query('vehicle').length - this.parkedCount() < MAX_VEHICLES);
+    const vehicle = !piece && !!this.vehicleSpecFor(man) && (this.parking ? this.parkedCount() < MAX_PARKED : this.serving ? this.runCars() < MAX_RUN_CARS : this.ecs.query('vehicle').length - this.parkedCount() - this.runCars() < MAX_VEHICLES);
     if (vehicle) {
       origin ??= this.freshOrigin(man.id, { x, y });
       chunkKey = undefined;
@@ -16606,12 +16662,10 @@ export class Kernel {
   private vehicleTick(dt: number): void {
     if (!(dt > 0) || !Number.isFinite(dt)) return;
     if (this.planets().length) this.transitTick(dt);
+    // The runs of the lines (T738): by their timetable, before what is driven.
+    const moves: VehicleMove[] = this.runsTick(dt);
     if (!this.decks.length) return;
-    const moves: VehicleMove[] = [];
-    for (const d of this.decks) {
-      const m = this.driveVehicle(d.id, dt);
-      if (m) moves.push(m);
-    }
+    for (const d of this.decks) moves.push(...this.driveVehicle(d.id, dt));
     if (!moves.length) return;
     // Moved off its berth (T487): of no place from now on, kept by the save, its place does not make it again.
     for (const m of moves) if (this.berths.has(m.id)) this.leaveBerth(m.id);
@@ -16675,13 +16729,14 @@ export class Kernel {
     }
   }
 
-  private driveVehicle(id: Id, dt: number): VehicleMove | undefined {
+  private driveVehicle(id: Id, dt: number): VehicleMove[] {
     const got = this.vehicleOf(id);
     const p = this.ecs.get(id, 'pos');
-    if (!got || !Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return undefined;
+    if (!got || !Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return [];
     const { v, spec } = got;
-    // Under way (T449) it does not drive: the voyage moves it, once. Carried (T511, a wagon): what carries it moves it.
-    if (v.transit || this.ecs.has(id, 'carrier')) return undefined;
+    // Under way (T449) it does not drive: the voyage moves it, once. Carried (T511, a wagon): what carries it moves it. A car of a run (T738):
+    // its timetable.
+    if (v.transit || v.run || this.ecs.has(id, 'carrier')) return [];
     const aboard = this.wanderersAboard(id);
     // The helm, held by a wanderer on the deck, alive, not in the air: else it is let go.
     const h = v.helm;
@@ -16706,7 +16761,7 @@ export class Kernel {
     // without it where it would not fit (a bank, a reef), so a current never makes a hull bump.
     const cur = spec.medium === 'water' && !v.anchored ? this.currentAt(p.x, p.y, CURRENT.hull) : undefined;
     const drift = cur && cur.speed > 1e-4 ? { dx: cur.vx * dt, dy: cur.vy * dt } : undefined;
-    if (!moving && !drift && Math.abs(step.dyaw) < 1e-9) return undefined;
+    if (!moving && !drift && Math.abs(step.dyaw) < 1e-9) return [];
     const from: Pose = { x: p.x, y: p.y, heading: v.heading };
     const things = this.thingsAboard(id, from);
     const ignore = new Set<Id>([id, ...things]);
@@ -16730,7 +16785,7 @@ export class Kernel {
     } else if (moving) delete v.bumped;
     if (!to) {
       v.turn = 0;
-      return undefined;
+      return [];
     }
     if (to.heading === v.heading) v.turn = 0;
     const turned = ((to.heading % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
@@ -16739,7 +16794,7 @@ export class Kernel {
     v.heading = turned;
     const fc: FormComp | undefined = this.ecs.get(id, 'form');
     if (fc) fc.yaw = turned;
-    return { id, from, to, aboard, things };
+    return [{ id, from, to, aboard, things }];
   }
 
   /** Who is on a vehicle that moved goes with it (T439): to the same place of its deck, if a body may stand there; else it stays (and falls in). */
@@ -16864,6 +16919,8 @@ export class Kernel {
     if (this.aboard() !== id) return void this.message(words.aboard, 'warn'), false;
     // Under way (T449) there is nothing outside: the void between two bodies.
     if (got.v.transit) return void this.message(TRAVEL_WORDS.still, 'warn'), false;
+    // A run of a line (T738): where it stands (a stop, or something on its track).
+    if (this.underWay(got.v)) return void this.message(TRAIN_WORDS.off, 'warn'), false;
     const c = this.wandererCarpet(), p = this.wandererPos();
     const r = Number(this.ecs.get(this.wandererEntity, 'body')?.r) || BODY_R;
     let spot: { x: number; y: number; z: number } | undefined;
@@ -16965,6 +17022,7 @@ export class Kernel {
     const got = this.vehicleOf(id);
     if (!got || this.mirror || this.aboard() !== undefined || got.v.transit) return false;
     const words = VEHICLE_WORDS[got.spec.medium];
+    if (this.underWay(got.v)) return void this.message(TRAIN_WORDS.board, 'warn'), false;
     const spot = this.boardingSpot(id);
     // Its saddle (T512): carried by it, and at its helm (the one who rides it steers it).
     const seat = spot ? undefined : this.saddleNear(id);
@@ -17192,7 +17250,7 @@ export class Kernel {
 
   /** The vehicles of the world that are of no place (T487): in it but those parked at their place's berth (T678), and waiting in the save for their module. */
   private vehicleCount(): number {
-    return this.ecs.query('vehicle').length - this.parkedCount() + this.waitingVehicles.length;
+    return this.ecs.query('vehicle').length - this.parkedCount() - this.runCars() + this.waitingVehicles.length;
   }
 
   /** The vehicles parked at the berth their place gave them (T678): of their place, not saved, at most `MAX_PARKED`. */
@@ -17419,6 +17477,8 @@ export class Kernel {
     if (!got || this.mirror || !this.wanderersById.has(who) || this.ecs.has(id, 'carrier')) return false;
     const { v, spec } = got;
     const words = VEHICLE_WORDS[spec.medium];
+    // A run of a line (T738) is not stolen: its timetable drives it.
+    if (v.run) return void (quiet || this.as(who, () => this.message(TRAIN_WORDS.helm, 'warn'))), false;
     return this.as(who, () => {
       if (this.aboard() !== id) return void (quiet || this.message(words.aboard, 'warn')), false;
       if (v.helm !== undefined && v.helm !== who && (quiet || !this.seizesHelm(who))) return void (quiet || this.message(words.taken, 'warn')), false;
@@ -17465,6 +17525,7 @@ export class Kernel {
     if (!got || this.mirror) return false;
     const words = VEHICLE_WORDS[got.spec.medium];
     if (this.aboard() !== id) return void this.message(words.aboard, 'warn'), false;
+    if (got.v.run) return void this.message(TRAIN_WORDS.helm, 'warn'), false;
     got.v.anchored = anchored;
     this.message(anchored ? words.anchored : words.weighed);
     return true;
@@ -17481,7 +17542,8 @@ export class Kernel {
     const { v, spec } = got;
     const w = VEHICLE_WORDS[spec.medium];
     // Beside it (T448): climbing aboard, from the head of a pier, the edge of a land, the ground beside a cart.
-    if (this.aboard() !== id) return this.canBoard(id) ? [{ id: 'board', label: w.board, enabled: true }] : [];
+    const going = this.underWay(v);
+    if (this.aboard() !== id) return this.canBoard(id) ? [{ id: 'board', label: w.board, enabled: !going, ...(going ? { reason: TRAIN_WORDS.board } : {}) }, ...this.trainActions(id, v, spec)] : [];
     const out: ActionOption[] = [];
     // Under way (T449): where it goes, and nothing else but the controls let go.
     if (v.transit) {
@@ -17495,8 +17557,10 @@ export class Kernel {
       const here = this.bandAt(this.ecs.get(id, 'pos').x);
       for (const d of destinations(this.config.nature, this.config.seed, languageOf(this.files))) if (d.band !== here) out.push({ id: `travel:${d.band}`, label: TRAVEL_WORDS.course(d.name), enabled: true });
     }
-    // A wagon (T511): what carries it steers it; from its deck only over the side.
-    if (this.ecs.has(id, 'carrier')) return [{ id: 'over', label: w.over, enabled: true }];
+    // A run of a line (T738): ridden, not driven; one gets off where it stands.
+    if (v.run) return [{ id: 'helm', label: w.take, enabled: false, reason: TRAIN_WORDS.helm }, { id: 'over', label: w.over, enabled: !going, ...(going ? { reason: TRAIN_WORDS.off } : {}) }];
+    // A wagon (T511): what carries it steers it; from its deck only over the side, and a car of a train let go (T738).
+    if (this.ecs.has(id, 'carrier')) return [...this.trainActions(id, v, spec), { id: 'over', label: w.over, enabled: true }];
     if (v.helm === me) out.push({ id: 'unhelm', label: w.leave, enabled: true });
     else {
       // Its helm where its form marks one (T440): from elsewhere on the deck the menu says where it is.
@@ -17504,6 +17568,7 @@ export class Kernel {
       out.push({ id: 'helm', label: w.take, enabled: reason === undefined, ...(reason ? { reason } : {}) });
     }
     out.push(v.anchored ? { id: 'weigh', label: w.weigh, enabled: true } : { id: 'anchor', label: w.anchor, enabled: true });
+    out.push(...this.trainActions(id, v, spec));
     out.push({ id: 'over', label: w.over, enabled: true });
     return out;
   }
@@ -17527,6 +17592,8 @@ export class Kernel {
       medium: spec.medium,
       max: spec.speed,
       hull: v.hull,
+      // A car of a run of a line (T738): `open` where it stands at a stop, `shut` on its way.
+      ...(v.run ? { run: v.run } : {}),
       aboard: this.wanderersAboard(id).map(body).filter((e): e is Id => e !== undefined),
       ...(helm !== undefined ? { helm } : {}),
     };
@@ -17542,6 +17609,8 @@ export class Kernel {
     const got = this.vehicleOf(id);
     if (!got) return false;
     const { v, spec } = got;
+    // Nor asked by a module (T738): a run follows its timetable.
+    if (v.run) return false;
     const num = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x);
     const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
     if (v.helm === undefined) {
@@ -17665,19 +17734,22 @@ export class Kernel {
   }
 
   /**
-   * A vehicle on rails moves (T737, ADR-0410): along its track, one dimension. The helmsman's keys say where to go, and the track goes two
-   * ways (`railOrders`); its way gathers as every vehicle's (`vehicleStep`); the step goes through the vertices of the track, and at a
-   * switch met from its other side the course of the helmsman chooses the branch and turns the switch (Lua's `steer`: the left one or
-   * the right one), else it takes the one the switch is set to. Where the track ends, where the hull does not fit, it stops and says
-   * so. Off the rails it does not move.
+   * A vehicle on rails moves (T737, ADR-0410), and the train it leads with it (T738, ADR-0411): along its track, one dimension. The helmsman's
+   * keys say where to go, and the track goes two ways (`railOrders`); its way gathers as every vehicle's (`vehicleStep`); the step goes
+   * through the vertices of the track, and at a switch met from its other side the course of the helmsman chooses the branch and turns the
+   * switch (Lua's `steer`: the left one or the right one), else it takes the one the switch is set to. Every car that trails it (`trainOf`)
+   * goes to its distance behind the one it follows, on the way the train went (`TrackIndex.tail`); astern the last car is the first to a
+   * switch, and the others follow it. Where the track ends for one of them, where one's hull does not fit, they all stop and say so: a
+   * train never parts. Off the rails it does not move.
    */
-  private driveRail(id: Id, dt: number, v: VehicleState, spec: VehicleSpec, p: { x: number; y: number }, aboard: string[]): VehicleMove | undefined {
+  private driveRail(id: Id, dt: number, v: VehicleState, spec: VehicleSpec, p: { x: number; y: number }, aboard: string[]): VehicleMove[] {
     const index = this.rails();
     const at = index.size ? this.railPlace(id, p, v.heading, index) : undefined;
     const here = at ? index.pose(at) : undefined;
+    const cars = this.trainOf(id);
     if (!at || !here) {
-      Object.assign(v, { speed: 0, turn: 0, thrust: 0, steer: 0 });
-      return undefined;
+      for (const s of [v, ...cars.map((c) => c.v)]) Object.assign(s, { speed: 0, turn: 0, thrust: 0, steer: 0 });
+      return [];
     }
     let course: readonly [number, number] | undefined;
     if (v.helm !== undefined) {
@@ -17689,52 +17761,586 @@ export class Kernel {
       const pl = this.as(who, () => this.wandererComp());
       if (pl) pl.facing = facingOf(here.heading);
     }
-    // Nobody aboard: it brakes, nothing pushes it.
-    if (v.helm === undefined && !aboard.length) Object.assign(v, { anchored: true, thrust: 0, steer: 0 });
+    const riders = new Map<Id, string[]>([[id, aboard], ...cars.map((c): [Id, string[]] => [c.id, this.wanderersAboard(c.id)])]);
+    // Nobody aboard any of its cars: it brakes, nothing pushes it.
+    if (v.helm === undefined && ![...riders.values()].some((w) => w.length)) Object.assign(v, { anchored: true, thrust: 0, steer: 0 });
     // What Lua asks with `steer` is the branch at the next switch: the track turns the bow, never the helm.
     const steer = v.steer;
     const step = vehicleStep({ ...v, steer: 0 }, spec, dt, hullPace(v.hull));
     v.speed = step.speed;
     const ds = step.speed * dt;
     const going = Math.abs(ds) >= 1e-9;
-    const from: Pose = { x: p.x, y: p.y, heading: v.heading };
-    // Put on its track the first time: where the track is, its bow along it.
-    const off = Math.hypot(here.x - p.x, here.y - p.y) > 1e-6 || Math.abs(turnBetween(v.heading, here.heading)) > 1e-6;
-    if (!going && !off) {
-      v.turn = 0;
-      return undefined;
-    }
-    const way = ds >= 0 ? here.heading : here.heading + Math.PI;
-    const moved = going ? index.move(at, ds, (sw) => this.pickBranch(index, sw, course, steer, way)) : { at, end: false };
+    // The branch a car takes at a switch it is the first of the train to meet: the way it goes there is its own.
+    const choose = (heading: number) => (sw: TrackSwitch) => this.pickBranch(index, sw, course, steer, ds >= 0 ? heading : heading + Math.PI);
+    // Where each car was on the track, before anything moves: the way the train went.
+    const was = new Map<Id, string | undefined>(cars.map((c) => [c.id, this.railPlace(c.id, c.p, c.v.heading, index)?.piece]));
+    const ahead = choose(here.heading);
+    const moved = going
+      ? index.move(at, ds, (sw) => {
+          // Astern, the cars it pushes were there before it.
+          for (const c of cars) {
+            const piece = was.get(c.id);
+            const k = piece === undefined ? -1 : index.branchTo(sw, piece);
+            if (k >= 0) return k;
+          }
+          return ahead(sw);
+        })
+      : { at, end: false };
     const there = index.pose(moved.at) ?? here;
-    const things = this.thingsAboard(id, from);
-    const ignore = new Set<Id>([id, ...things]);
-    const stopped = going && !this.hullFits(id, spec, there, ignore);
+    const spots: Array<{ id: Id; v: VehicleState; spec: VehicleSpec; p: { x: number; y: number }; at: RailAt; to: Pose }> = [{ id, v, spec, p, at: moved.at, to: there }];
+    const placed = new Map<Id, RailAt>([[id, moved.at]]);
+    let ended = false;
+    for (const c of cars) {
+      const lead = placed.get(c.by);
+      if (!lead) continue;
+      const got = index.tail(lead, c.trail, was.get(c.id), choose(c.v.heading));
+      const on: RailAt = c.turned ? { ...got.at, fwd: !got.at.fwd } : got.at;
+      const to = index.pose(on);
+      // Farther than a tick may take it (someone put it elsewhere): it is of the train no more, nor what trails it.
+      if (!to || Math.hypot(to.x - c.p.x, to.y - c.p.y) > MAX_LEAP + Math.abs(ds)) {
+        this.release(c.id, 'gone');
+        continue;
+      }
+      ended ||= got.end;
+      placed.set(c.id, on);
+      spots.push({ id: c.id, v: c.v, spec: c.spec, p: c.p, at: on, to });
+    }
+    // Put on its track the first time: where the track is, its bow along it.
+    const off = spots.some((c) => Math.hypot(c.to.x - c.p.x, c.to.y - c.p.y) > 1e-6 || Math.abs(turnBetween(c.v.heading, c.to.heading)) > 1e-6);
+    if (!off && !(going && moved.end)) {
+      for (const c of spots) c.v.turn = 0;
+      return [];
+    }
+    const things = new Map<Id, Id[]>(spots.map((c) => [c.id, this.thingsAboard(c.id, { x: c.p.x, y: c.p.y, heading: c.v.heading })]));
+    const ignore = new Set<Id>([...spots.map((c) => c.id), ...[...things.values()].flat()]);
+    const stopped = going && (ended || spots.some((c) => !this.hullFits(c.id, c.spec, c.to, ignore)));
     if (stopped || (going && moved.end)) {
       v.speed = 0;
       v.bumped = true;
       const last = this.bumpSaid.get(id);
       if (last === undefined || this.time - last > BUMP_EVERY) {
-        if (v.helm !== undefined) this.tell(v.helm, stopped ? VEHICLE_WORDS.rail.bumped : (VEHICLE_WORDS.rail.end ?? VEHICLE_WORDS.rail.bumped), 'warn');
+        if (v.helm !== undefined) this.tell(v.helm, stopped && !ended ? VEHICLE_WORDS.rail.bumped : (VEHICLE_WORDS.rail.end ?? VEHICLE_WORDS.rail.bumped), 'warn');
         this.bus.emit('vehicle:bumped', { id });
       }
       this.bumpSaid.set(id, this.time);
     } else if (going) delete v.bumped;
-    const goal = stopped ? here : there;
-    const heading = ((goal.heading % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-    if (goal.x === p.x && goal.y === p.y && Math.abs(turnBetween(v.heading, heading)) < 1e-9) {
+    // Stopped, only the first is put on its track, where it is off it; the others when the way is free.
+    const put = stopped ? [{ ...spots[0], at, to: here }] : spots;
+    const out: VehicleMove[] = [];
+    for (const c of put) {
+      const m = this.putOnRails(c, dt, going && !stopped, riders.get(c.id) ?? [], things.get(c.id) ?? []);
+      if (m) out.push(m);
+    }
+    for (const c of spots.slice(1)) c.v.speed = v.speed * (cars.find((e) => e.id === c.id)?.turned ? -1 : 1);
+    return out;
+  }
+
+  /** A car goes to its place on the track (T737, T738): its middle there, its bow along the rails; the move, or nothing where it is there already. */
+  private putOnRails(c: { id: Id; v: VehicleState; p: { x: number; y: number }; at: RailAt; to: Pose }, dt: number, going: boolean, aboard: string[], things: Id[]): VehicleMove | undefined {
+    const { id, v, p, to } = c;
+    const heading = ((to.heading % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    this.railOn.set(id, c.at);
+    if (to.x === p.x && to.y === p.y && Math.abs(turnBetween(v.heading, heading)) < 1e-9) {
       v.turn = 0;
       return undefined;
     }
+    const from: Pose = { x: p.x, y: p.y, heading: v.heading };
     // What its mirror carries it on with between two words of the server: how fast its bow turns on the arc it is on.
-    v.turn = going && !stopped ? turnBetween(v.heading, heading) / dt : 0;
-    p.x = goal.x;
-    p.y = goal.y;
+    v.turn = going ? turnBetween(v.heading, heading) / dt : 0;
+    p.x = to.x;
+    p.y = to.y;
     v.heading = heading;
     const fc: FormComp | undefined = this.ecs.get(id, 'form');
     if (fc) fc.yaw = heading;
-    if (!stopped) this.railOn.set(id, moved.at);
-    return { id, from, to: { x: goal.x, y: goal.y, heading }, aboard, things };
+    return { id, from, to: { x: to.x, y: to.y, heading }, aboard, things };
+  }
+
+  // --- The cars of a train (T738, ADR-0411; `trains.ts`) ---------------------------------------------------------------------------
+
+  /** Whether an entity is a car of a train (T738): it trails another along the track, on its own rails; what carries it holds it nowhere else. */
+  inTrain(id: Id): boolean {
+    return this.ecs.get(id, 'carrier')?.trail !== undefined;
+  }
+
+  /** The cars that trail a vehicle on rails (T738), each after the one it follows (never itself): who, after whom, how far behind along the track. */
+  private trainOf(id: Id): TrainCar[] {
+    const out: TrainCar[] = [];
+    if (!this.ecs.query('carrier').length) return out;
+    const under = this.carriedIndex();
+    const queue = [id], seen = new Set<Id>(queue);
+    while (queue.length) {
+      const by = queue.shift()!;
+      for (const e of under.get(by) ?? []) {
+        const c = seen.has(e) ? undefined : this.carrierOf(e);
+        const got = c?.trail !== undefined ? this.vehicleOf(e) : undefined;
+        const p = got ? this.ecs.get(e, 'pos') : undefined;
+        if (!got || got.spec.medium !== 'rail' || !Number.isFinite(p?.x) || !Number.isFinite(p?.y)) continue;
+        seen.add(e);
+        out.push({ id: e, by, trail: c!.trail!, turned: c!.yaw !== 0, v: got.v, spec: got.spec, p });
+        queue.push(e);
+      }
+    }
+    return out;
+  }
+
+  /** The first car of the train an entity is in (T738): itself where it trails nothing. */
+  private leadOf(id: Id): Id {
+    let at = id;
+    for (let n = 0; n <= MAX_CHAIN && this.inTrain(at); n++) at = this.carrierOf(at)?.by ?? at;
+    return at;
+  }
+
+  /** How long a vehicle is along its track (T738, tiles): the box of its model, whether its form is ready or not. */
+  private carLength(man: Manifest): number {
+    const len = this.forms.modelTiles(this.formFor(man, man.id).model)?.[1] ?? this.vehicleBox(man)[1];
+    return Math.min(TRAIL_LIMITS[1] - COUPLING, Math.max(TRAIL_LIMITS[0], len));
+  }
+
+  private carLengthOf(id: Id): number {
+    const man = this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest;
+    return man ? this.carLength(man) : 1;
+  }
+
+  /**
+   * What a car beside another would be coupled to (T738): the nearest vehicle on rails that stands along the same track, its end no farther
+   * than `COUPLE_REACH` more than the gap of two cars (`COUPLING`); of the two, the one that trails nothing yet follows the other (what it
+   * leads comes with it). Never a run of a line, nor what moves, nor two cars of one train. Undefined where there is none.
+   */
+  private couplingOf(id: Id): { id: Id; by: Id; trail: number; turned: boolean } | undefined {
+    const got = this.vehicleOf(id), p = got ? this.ecs.get(id, 'pos') : undefined;
+    const index = this.rails();
+    if (!got || got.spec.medium !== 'rail' || got.v.run || !index.size || !Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return undefined;
+    const at = this.railPlace(id, p, got.v.heading, index);
+    if (!at || Math.abs(got.v.speed) > STILL) return undefined;
+    const lead = this.leadOf(id), long = this.carLengthOf(id);
+    let best: { id: Id; by: Id; trail: number; turned: boolean } | undefined, far = Infinity;
+    for (const d of this.decks) {
+      if (d.id === id || Math.hypot(d.x - p.x, d.y - p.y) > TRAIL_LIMITS[1] + COUPLE_REACH) continue;
+      const other = this.vehicleOf(d.id);
+      if (!other || other.spec.medium !== 'rail' || other.v.run || Math.abs(other.v.speed) > STILL || this.leadOf(d.id) === lead) continue;
+      const theirs = this.railPlace(d.id, d, other.v.heading, index);
+      const gap = (long + this.carLengthOf(d.id)) / 2 + COUPLING;
+      const way = theirs ? index.between(at, theirs, gap + COUPLE_REACH) : undefined;
+      if (!way || Math.abs(way.d) >= far) continue;
+      // The other follows this one; or this one the other, where the other trails something already and this one nothing.
+      const other1st = !this.ecs.has(d.id, 'carrier');
+      if (!other1st && this.ecs.has(id, 'carrier')) continue;
+      far = Math.abs(way.d);
+      // Behind this one's bow, or ahead of it; seen from the other, on the side its own bow says.
+      const trail = way.d < 0 ? gap : -gap;
+      best = other1st ? { id: d.id, by: id, trail, turned: !way.same } : { id, by: d.id, trail: way.same ? -trail : trail, turned: !way.same };
+    }
+    return best;
+  }
+
+  /** What the menu of a vehicle on rails offers of its train (T738): a car beside it coupled, itself let go; nothing for a run of a line. */
+  private trainActions(id: Id, v: VehicleState, spec: VehicleSpec): ActionOption[] {
+    if (spec.medium !== 'rail' || v.run) return [];
+    const out: ActionOption[] = [];
+    if (this.couplingOf(id)) out.push({ id: 'couple', label: TRAIN_WORDS.couple, enabled: true });
+    if (this.inTrain(id)) {
+      const going = Math.abs(v.speed) > STILL;
+      out.push({ id: 'uncouple', label: TRAIN_WORDS.uncouple, enabled: !going, ...(going ? { reason: TRAIN_WORDS.moving } : {}) });
+    }
+    return out;
+  }
+
+  /** «Aggancia la carrozza» (T738): the car beside this one along the track is of one train with it from now on. False, said, where there is none. */
+  coupleNear(id: Id): boolean {
+    if (this.mirror) return false;
+    const c = this.couplingOf(id);
+    if (!c) return void this.message(TRAIN_WORDS.none, 'warn'), false;
+    if (!this.couple(c.id, c.by, c.trail, c.turned)) return void this.message(CARRY_WORDS.blocked, 'warn'), false;
+    this.message(TRAIN_WORDS.coupled);
+    return true;
+  }
+
+  /** «Sgancia la carrozza» (T738): this car trails nothing any more, and stays where it is with what trails it; not while the train moves. */
+  uncouple(id: Id): boolean {
+    const got = this.mirror ? undefined : this.vehicleOf(id);
+    if (!got || !this.inTrain(id)) return false;
+    if (Math.abs(got.v.speed) > STILL) return void this.message(TRAIN_WORDS.moving, 'warn'), false;
+    this.release(id, 'command');
+    this.message(TRAIN_WORDS.uncoupled);
+    return true;
+  }
+
+  /**
+   * A vehicle on rails trails another from now on (T738): `trail` tiles behind it along the track (ahead of it, if negative), its bow turned the
+   * other way or not. Both on rails, neither of a run; no circle and no chain longer than `MAX_CHAIN`; its place on the track within a tick's
+   * leap (`MAX_LEAP`) of where it stands, and free. The one coupled is nobody's to steer. False when not, and in a mirror.
+   */
+  private couple(id: Id, by: Id, trail: number, turned: boolean): boolean {
+    const a = this.vehicleOf(id), b = this.vehicleOf(by);
+    if (this.mirror || id === by || !a || !b || a.spec.medium !== 'rail' || b.spec.medium !== 'rail' || a.v.run || b.v.run || saneTrail(trail) === undefined) return false;
+    const up = carrierChain(by, (e) => this.carrierOf(e)?.by);
+    if (!up || up.includes(id) || up.length + 1 + heightUnder(id, this.carriedIndex()) > MAX_CHAIN) return false;
+    if (!this.ecs.has(id, 'carrier') && this.ecs.query('carrier').length >= MAX_CARRIED) return false;
+    const index = this.rails();
+    const p = this.ecs.get(id, 'pos'), q = this.ecs.get(by, 'pos');
+    const at = this.railPlace(id, p, a.v.heading, index), lead = this.railPlace(by, q, b.v.heading, index);
+    if (!at || !lead) return false;
+    const got = index.tail(lead, trail, at.piece, (sw) => this.switchState(sw));
+    const on: RailAt = turned ? { ...got.at, fwd: !got.at.fwd } : got.at;
+    const to = index.pose(on);
+    if (got.end || !to || Math.hypot(to.x - p.x, to.y - p.y) > MAX_LEAP || Math.cos(to.heading - a.v.heading) < 0) return false;
+    const things = this.thingsAboard(id, { x: p.x, y: p.y, heading: a.v.heading });
+    if (!this.hullFits(id, a.spec, to, new Set([id, ...this.trainOf(id).map((c) => c.id), ...things]))) return false;
+    if (a.v.helm !== undefined) this.letGoHelm(id, a.v, a.spec);
+    Object.assign(a.v, { speed: 0, turn: 0, thrust: 0, steer: 0, anchored: true });
+    this.ecs.set(id, 'carrier', { by, lx: 0, ly: 0, lz: 0, yaw: turned ? Math.PI : 0, trail } satisfies Carrier);
+    if (this.berths.has(id)) this.leaveBerth(id);
+    this.bus.emit('carrier:carried', { id, by });
+    return true;
+  }
+
+  /**
+   * What Lua asks (T738, `world.carry(id, by, {trail = …})`): a vehicle on rails after another, at a distance along the track (behind it; ahead of
+   * it, if negative) or, with `true`, coupled where it stands, on the side it is on.
+   */
+  private coupleAsked(id: Id, by: Id, trail: unknown): boolean {
+    const a = this.vehicleOf(id), b = this.vehicleOf(by);
+    if (!a || !b || a.spec.medium !== 'rail' || b.spec.medium !== 'rail') return false;
+    const index = this.rails();
+    const at = this.railPlace(id, this.ecs.get(id, 'pos'), a.v.heading, index), lead = this.railPlace(by, this.ecs.get(by, 'pos'), b.v.heading, index);
+    const way = at && lead ? index.between(lead, at, TRAIL_LIMITS[1] + COUPLE_REACH) : undefined;
+    if (!way) return false;
+    const gap = Math.min(TRAIL_LIMITS[1], (this.carLengthOf(id) + this.carLengthOf(by)) / 2 + COUPLING);
+    const dist = trail === true ? (way.d < 0 ? gap : -gap) : saneTrail(trail);
+    return dist !== undefined && this.couple(id, by, dist, !way.same);
+  }
+
+  // --- The runs of the lines (T738, ADR-0411; `trains.ts`) --------------------------------------------------------------------------
+
+  /** The runs near the wanderers, by the stretch each serves (T738): its timetable, its own clock, its cars in the world. */
+  private runs = new Map<string, LineRun>();
+  /** Whether what is spawned now is a car of a run (T738): it counts among those (`MAX_RUN_CARS`), not among the vehicles of no place. */
+  private serving = false;
+  /** What of the lines was read of the graph of the nets as it is now (T738): the stretches of every border asked, the plan of each. */
+  private linesRead?: { nets: WorldNets; served: readonly ServedLine[]; borders: Map<string, string[]>; plans: Map<string, LinePlan | undefined> };
+  /** The borders of the places in the world whose stretches are not read yet (T738), read in the pauses (`pumpLines`). */
+  private lineWant = new Map<string, { net: string; b: Border }>();
+  private servedRead?: { modules: Kernel['modules']; forms: number; served: readonly ServedLine[] };
+
+  /** The cars of the runs in the world now (T738). */
+  private runCars(): number {
+    let n = 0;
+    for (const r of this.runs.values()) for (const id of r.cars) if (id !== undefined && this.ecs.alive.has(id)) n++;
+    return n;
+  }
+
+  /** Whether a run of a line goes now (T738): one gets on and off it where it stands. */
+  private underWay(v: VehicleState): boolean {
+    return v.run !== undefined && Math.abs(v.speed) > STILL;
+  }
+
+  /**
+   * The lines of this world that are served (T738): the kinds of net that say a service (`lineService`), each with the modules of its cars: the
+   * ones it says, where they run on rails, else a vehicle on rails of the library, drawn once by the seed; a line without one stays without
+   * runs. Read once for every set of modules and of models.
+   */
+  private servedLines(): readonly ServedLine[] {
+    const hit = this.servedRead;
+    if (hit && hit.modules === this.modules && hit.forms === this.forms.version) return hit.served;
+    const served: ServedLine[] = [];
+    const kinds = this.netKinds().map(lineService).filter((s): s is LineService => !!s);
+    if (kinds.length) {
+      const rail = (m: ModuleEntry | undefined): m is ModuleEntry => !!m && this.vehicleSpecFor(m.manifest)?.medium === 'rail';
+      const library = [...this.modules.values()].filter(rail).sort((a, b) => (a.manifest.id < b.manifest.id ? -1 : 1));
+      for (const service of kinds) {
+        const said = service.vehicle ? this.modules.get(service.vehicle) : undefined;
+        const lead = rail(said) ? said : library[hash32(this.config.seed, hashStr(service.net), SERVICE_SALTS.vehicle) % Math.max(1, library.length)];
+        if (!lead) continue;
+        const other = service.coach ? this.modules.get(service.coach) : undefined;
+        const coach = rail(other) ? other : lead;
+        const a = this.vehicleSpecFor(lead.manifest)!, b = this.vehicleSpecFor(coach.manifest)!;
+        const speed = Math.min(a.speed, b.speed), accel = Math.min(a.accel, b.accel);
+        // The cars one behind the other, the first toward the end of the line; the middle of the train is where the timetable says.
+        const lens = Array.from({ length: service.cars }, (_, k) => this.carLength(k ? coach.manifest : lead.manifest));
+        const long = lens.reduce((x, l) => x + l, 0) + COUPLING * (lens.length - 1);
+        let from = long / 2;
+        const offsets = lens.map((l) => {
+          const mid = from - l / 2;
+          from -= l + COUPLING;
+          return mid;
+        });
+        served.push({ service, lead, coach, speed, accel, offsets, long, n: spansServed(service, { speed, accel }, this.config.chunkSize) });
+      }
+    }
+    // The same lines as before keep what was read of them.
+    const sig = (l: ServedLine) => JSON.stringify([l.service, l.lead.manifest.id, l.coach.manifest.id, l.speed, l.accel, l.offsets]);
+    const same = hit && hit.served.length === served.length && hit.served.every((l, k) => sig(l) === sig(served[k]));
+    this.servedRead = { modules: this.modules, forms: this.forms.version, served: same ? hit.served : served };
+    return this.servedRead.served;
+  }
+
+  /**
+   * Reads what the lines need of the graph of the nets (T738): the stretches that run on the borders of the places in the world, their way and
+   * their timetable. In the pauses of the world, the ground a place at a time as the nets themselves (`pumpNets`); all at once when `whole`
+   * (who proves it). A stretch whose plan is as it was keeps its run.
+   */
+  pumpLines(whole = false): void {
+    const served = this.netsWorld() ? this.servedLines() : [];
+    if (!served.length) {
+      for (const key of [...this.runs.keys()]) this.dropRun(key);
+      return;
+    }
+    const nets = this.worldNets();
+    if (!nets) return;
+    if (this.linesRead?.nets !== nets || this.linesRead.served !== served) {
+      this.linesRead = { nets, served, borders: new Map(), plans: new Map() };
+      this.lineWant.clear();
+    }
+    const read = this.linesRead;
+    if (whole || this.tickCount % 30 === 0) {
+      const near = new Set<string>();
+      for (const ch of this.chunks.values()) {
+        if (!ch.track || ch.stage !== 'planned') continue;
+        for (const { service } of served)
+          for (const side of [0, 1, 2, 3] as const) {
+            const b = sideBorder(ch.cx, ch.cy, side), key = `${service.net}|${b.axis}:${b.x},${b.y}`;
+            const got = read.borders.get(key);
+            if (!got) this.lineWant.set(key, { net: service.net, b });
+            else for (const s of got) (near.add(s), this.runs.has(s) || this.takeRun(s, read.plans.get(s)!));
+          }
+      }
+      // Its line is not near any more: its cars went with their places. While something is still to be read, whoever is here stays.
+      if (!this.lineWant.size) for (const key of [...this.runs.keys()]) if (!near.has(key)) this.dropRun(key);
+    }
+    if (!whole && this.tickCount % 2 === 0) return;
+    while (this.lineWant.size) {
+      const [key, want] = this.lineWant.entries().next().value!;
+      const line = served.find((l) => l.service.net === want.net)!;
+      if (!whole) this.netBudget = { left: Kernel.NET_READS };
+      try {
+        const on = stretchesOn(nets, want.net, want.b, line.n, this.config.seed);
+        for (const s of on) if (!read.plans.has(stretchKey(s))) read.plans.set(stretchKey(s), this.planLine(nets, line, s));
+        const keys = on.map(stretchKey).filter((k) => read.plans.get(k));
+        read.borders.set(key, keys);
+        this.lineWant.delete(key);
+        for (const k of keys) this.takeRun(k, read.plans.get(k)!);
+      } catch (e) {
+        if (e !== Kernel.NET_WAIT) throw e;
+      } finally {
+        this.netBudget = undefined;
+      }
+      if (!whole) return;
+    }
+  }
+
+  /** The plan of a stretch (T738): its way along the track and its timetable; undefined where its track is not whole or too short. */
+  private planLine(nets: WorldNets, line: ServedLine, s: Stretch): LinePlan | undefined {
+    const radius = this.netKinds().find((t) => t.id === s.net)?.radius ?? 0;
+    const way = lineWay(nets, s, line.long, radius);
+    const tt = way && timetable(way.stops, { speed: line.speed, accel: line.accel, stop: line.service.stop, every: line.service.every, phase: phaseOf(this.config.seed, s) });
+    if (!way || !tt) return undefined;
+    const cars = line.offsets.map((_, k) => (k ? line.coach : line.lead).manifest.id);
+    return { way, tt, cars, offsets: line.offsets, sig: JSON.stringify([way.path.sig, way.stops, tt.cycle, tt.speed, tt.accel, tt.phase, cars, line.offsets]) };
+  }
+
+  /** The run of a stretch as its plan is now (T738): the one that runs, if it is the same; one with somebody aboard goes on as it was. */
+  private takeRun(key: string, plan: LinePlan): void {
+    const run = this.runs.get(key);
+    if (run?.plan.sig === plan.sig) return void (run.plan = plan);
+    if (run && !this.dropRun(key)) return;
+    this.runs.set(key, { key, plan, clock: this.time, pace: 1, held: 0, cars: plan.cars.map(() => undefined), retry: 0 });
+  }
+
+  /** A run goes out of the world (T738) with its cars; false (and it stays) while somebody is aboard. */
+  private dropRun(key: string): boolean {
+    const run = this.runs.get(key);
+    if (!run) return true;
+    if (run.cars.some((id) => id !== undefined && this.ecs.alive.has(id) && this.wanderersAboard(id).length)) return false;
+    for (const id of run.cars) if (id !== undefined) this.dropCar(id);
+    this.runs.delete(key);
+    return true;
+  }
+
+  private dropCar(id: Id): void {
+    this.railOn.delete(id);
+    this.decks = this.decks.filter((d) => d.id !== id);
+    if (this.ecs.alive.has(id)) this.ecs.destroy(id);
+  }
+
+  /**
+   * The runs of the lines go on (T738, ADR-0411), as vehicles that move: each is where its timetable has it at the hour of the world
+   * (`runAt`), its cars one behind the other along its way; a car is in the world while the place under it is, and the kernel puts it there and
+   * takes it away. Something solid on its track holds it (nobody is run over: who stands there is pushed aside): it is late, and
+   * makes it up a little faster than its timetable once the way is free; if it is not in `RUN_PATIENCE` seconds, it goes back the way it came.
+   * Nobody simulates a run nobody sees. Never in a mirror: the clients see its cars as every vehicle.
+   */
+  private runsTick(dt: number): VehicleMove[] {
+    const out: VehicleMove[] = [];
+    if (this.mirror) return out;
+    this.pumpLines();
+    if (!this.runs.size) return out;
+    const index = this.rails();
+    for (const run of this.runs.values()) out.push(...this.runTick(run, index, dt));
+    return out;
+  }
+
+  private runTick(run: LineRun, index: TrackIndex, dt: number): VehicleMove[] {
+    const { tt, way, offsets } = run.plan;
+    const { path } = way;
+    run.cars = run.cars.map((id) => (id !== undefined && this.ecs.alive.has(id) && this.ecs.get(id, 'vehicle')?.run ? id : undefined));
+    // Its own clock: the world's, but for what held it, which it makes up.
+    let next = this.time;
+    if (run.cars.every((id) => id === undefined)) Object.assign(run, { pace: 1, held: 0 });
+    else {
+      const late = lateness(tt, this.time - dt, run.clock);
+      const want = late > 1e-6 ? RUN_HASTE : late < -1e-6 ? 1 / RUN_HASTE : 1;
+      run.pace = Math.min(want, run.pace + RUN_PICKUP * dt);
+      const step = run.clock + run.pace * dt, after = lateness(tt, this.time, step);
+      // On time again where it catches it up (or the hour catches it).
+      if (Math.sign(after) === Math.sign(late) && Math.abs(after) > 1e-6) next = step;
+      else if (run.pace < 1) next = step;
+    }
+    const now = runAt(tt, next);
+    const spots = offsets.map((o) => ({ at: path.at(now.s + o), to: path.pose(now.s + o) }));
+    const here = spots.map((c) => index.pieces.has(c.at.piece) && this.chunkAt(Math.floor(c.to.x), Math.floor(c.to.y))?.stage === 'planned');
+    let hold = false;
+    const cars: Array<{ id: Id; v: VehicleState; spec: VehicleSpec; p: { x: number; y: number }; aboard: string[]; things: Id[]; at: RailAt; to: Pose }> = [];
+    run.cars.forEach((id, k) => {
+      const got = id !== undefined ? this.vehicleOf(id) : undefined;
+      if (id === undefined || !got) return void (run.cars[k] = undefined);
+      const aboard = this.wanderersAboard(id);
+      if (!here[k]) {
+        // The place it goes to is not in the world: with somebody aboard the train waits for it, else the car goes.
+        if (!aboard.length) {
+          this.dropCar(id);
+          run.cars[k] = undefined;
+          return;
+        }
+        hold = true;
+      }
+      cars.push({ id, v: got.v, spec: got.spec, p: this.ecs.get(id, 'pos'), aboard, things: [], ...spots[k] });
+    });
+    const moves = cars.filter((c) => c.to.x !== c.p.x || c.to.y !== c.p.y);
+    if (moves.length && !hold) {
+      for (const c of moves) c.things = this.thingsAboard(c.id, { x: c.p.x, y: c.p.y, heading: c.v.heading });
+      const ignore = new Set<Id>(cars.flatMap((c) => [c.id, ...c.things]));
+      hold = moves.some((c) => !this.hullFits(c.id, c.spec, c.to, ignore));
+    }
+    const say = (text: string, tone: 'info' | 'warn' = 'info') => {
+      for (const c of cars) for (const w of c.aboard) this.tell(w, text, tone);
+    };
+    if (hold) {
+      run.pace = 0;
+      const before = run.held;
+      run.held += dt;
+      for (const c of cars) Object.assign(c.v, { speed: 0, turn: 0 });
+      if (before < RUN_HELD_SAID && run.held >= RUN_HELD_SAID) {
+        say(TRAIN_WORDS.held, 'warn');
+        this.bus.emit('run:held', { key: run.key });
+      }
+      if (run.held >= RUN_PATIENCE) {
+        run.clock = turnedBack(tt, run.clock);
+        run.held = 0;
+        say(TRAIN_WORDS.back, 'warn');
+        this.bus.emit('run:back', { key: run.key });
+      }
+      return [];
+    }
+    run.held = 0;
+    run.clock = next;
+    // The switches on its way are turned to it: the driver sets the points from the cab.
+    for (const c of moves) this.setPoints(index, path, c.at);
+    const out: VehicleMove[] = [];
+    for (const c of cars) {
+      const m = this.putOnRails(c, dt, true, c.aboard, c.things);
+      if (m) out.push(m);
+      c.v.speed = now.speed * run.pace;
+      this.setRunDoors(c.id, c.v, now.open);
+    }
+    // What is said to who rides it: it stands at a stop, it leaves.
+    const said = now.standing ? `at ${now.stop}` : 'away';
+    if (said !== run.said) {
+      if (run.said !== undefined) {
+        say(!now.standing ? TRAIN_WORDS.leaves : now.stop === 0 || now.stop === tt.stops.length - 1 ? TRAIN_WORDS.end : TRAIN_WORDS.stop);
+        this.bus.emit(now.standing ? 'run:stopped' : 'run:left', { key: run.key, stop: now.stop });
+      }
+      run.said = said;
+    }
+    // The cars that are not in the world while their place is: they come in where they are due.
+    if (this.time >= run.retry) run.cars.forEach((id, k) => id === undefined && here[k] && this.bringCar(run, k, spots[k], now));
+    return out;
+  }
+
+  /** The switches at the ends of the piece a car of a run is on turn to its way (T738): the branch of each that is of it. */
+  private setPoints(index: TrackIndex, path: LineWay['path'], at: RailAt): void {
+    const p = index.pieces.get(at.piece);
+    if (!p) return;
+    for (const key of [p.from, p.to]) {
+      const sw = index.switchAt(key);
+      const k = sw ? sw.branches.findIndex((b) => path.has(b.id)) : -1;
+      if (sw && k >= 0) this.setSwitch(sw, k);
+    }
+  }
+
+  /** A car of a run comes into the world where it is due (T738): of no place, not saved, its origin its run's; not where something stands. */
+  private bringCar(run: LineRun, k: number, spot: { at: RailAt; to: Pose }, now: RunNow): void {
+    const m = this.modules.get(run.plan.cars[k]);
+    if (!m || this.vehicleSpecFor(m.manifest)?.medium !== 'rail') return;
+    const origin = `run:${run.key}#${k}`;
+    this.serving = true;
+    let id: Id;
+    try {
+      id = this.spawnModuleEntity(m, spot.to.x, spot.to.y, undefined, origin);
+    } finally {
+      this.serving = false;
+    }
+    this.consumed.delete(origin);
+    const v: VehicleState | undefined = this.ecs.get(id, 'vehicle');
+    const spec = this.vehicleSpec(id);
+    // Beyond the cars a world keeps (`MAX_RUN_CARS`) it would be a thing that looks like one: it tries again later.
+    if (!v || !spec) {
+      run.retry = this.time + RUN_RETRY;
+      return this.dropCar(id);
+    }
+    const heading = ((spot.to.heading % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+    Object.assign(v, { heading, anchored: true, run: 'shut', speed: now.speed * run.pace } satisfies Partial<VehicleState>);
+    const fc: FormComp | undefined = this.ecs.get(id, 'form');
+    if (fc) {
+      fc.yaw = heading;
+      delete fc.done;
+    }
+    this.railOn.set(id, spot.at);
+    if (!this.hullFits(id, spec, spot.to, new Set([id, ...run.cars.filter((e): e is Id => e !== undefined)]))) {
+      run.retry = this.time + RUN_RETRY;
+      return this.dropCar(id);
+    }
+    run.cars[k] = id;
+    this.setRunDoors(id, v, now.open);
+  }
+
+  /** The doors of a car of a run (T738): open where it stands at a stop. Its model's own, where it has an `open` action, as a house's. */
+  private setRunDoors(id: Id, v: VehicleState, open: boolean): void {
+    v.run = open ? 'open' : 'shut';
+    const fc: FormComp | undefined = this.ecs.get(id, 'form');
+    if (!fc || !!fc.done?.length === open) return;
+    if (open && !this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum)?.result?.actions.some((a) => a.name === 'open')) return;
+    if (open) fc.done = ['open'];
+    else delete fc.done;
+    this.instanceFeet.delete(id);
+    this.bus.emit('form:changed', { id });
+  }
+
+  /**
+   * The runs of the lines near the wanderers (T738), for who looks at them: the stretch each serves, where it is, its stops (where each is in the
+   * world, how long until the run stands there), its cars in the world.
+   */
+  runsSeen(): Array<{ key: string; now: RunNow; late: number; cycle: number; cars: Array<Id | undefined>; stops: Array<{ x: number; y: number; wait: number; way: 1 | -1 }> }> {
+    return [...this.runs.values()].map((r) => ({
+      key: r.key,
+      now: runAt(r.plan.tt, r.clock),
+      late: lateness(r.plan.tt, this.time, r.clock),
+      cycle: r.plan.tt.cycle,
+      cars: [...r.cars],
+      stops: r.plan.way.stops.map((s, k) => {
+        const at = r.plan.way.path.pose(s);
+        return { x: at.x, y: at.y, ...nextAt(r.plan.tt, k, r.clock)! };
+      }),
+    }));
   }
 
   /** The branch a switch is set to (T737): the first where nobody turned it, or it has fewer branches than it was set to. */
@@ -17915,7 +18521,13 @@ export class Kernel {
       const beside = Math.abs(dx * Math.cos(here.heading) - dy * Math.sin(here.heading));
       if (Math.hypot(dx, dy) <= jump && Math.abs(turnBetween(here.heading, there.heading)) <= jumpTurn && beside <= RAIL_BESIDE + Math.abs(gap) * 0.5) {
         const way = speed * dt;
-        now = index.move(at, way + (gap - way) * Math.min(1, Math.max(0, dt * settle)), (sw) => index.branchTo(sw, last.piece)).at;
+        // The cars it pushes astern (T738) went through a switch before it: where they are here is the branch.
+        const cars = this.trainOf(id);
+        now = index.move(at, way + (gap - way) * Math.min(1, Math.max(0, dt * settle)), (sw) => {
+          let k = index.branchTo(sw, last.piece);
+          for (const c of k < 0 ? cars : []) if (k < 0 && this.railOn.has(c.id)) k = index.branchTo(sw, this.railOn.get(c.id)!.piece);
+          return k;
+        }).at;
       }
     }
     this.railOn.set(id, now);
@@ -17989,6 +18601,11 @@ export class Kernel {
     if (!got || typeof amount !== 'number' || !Number.isFinite(amount)) return undefined;
     const { v, spec } = got;
     const words = VEHICLE_WORDS[spec.medium];
+    // A run of a line (T738) is the world's: a wreck of it would shut its track for good.
+    if (v.run) {
+      if (amount > 0) this.sayOnce(`${id}:run:${this.wanderer().id}`, () => this.message(TRAIN_WORDS.spared, 'warn'));
+      return undefined;
+    }
     if (amount > 0 && !this.mayHarmVehicle(id)) {
       const me = this.wanderer().id;
       this.sayOnce(`${id}:spared:${me}`, () => this.message(words.spared, 'warn'));
@@ -18158,6 +18775,7 @@ export class Kernel {
       turn: r(v.turn, 1e4),
       anchored: v.anchored,
       ...(v.helm !== undefined ? { helm: v.helm } : {}),
+      ...(v.run ? { run: v.run } : {}),
       // A voyage (T449): where from and to, how far it has gone; the client shows it, the server moves it.
       ...(tr ? { transit: { from: tr.from, to: tr.to, t: r(tr.t, 1e2), total: tr.total, ...(tr.jumped ? { jumped: true } : {}) } } : {}),
     };
@@ -18430,6 +19048,8 @@ export class Kernel {
       return false;
     };
     if (this.mirror || id === by || !this.ecs.alive.has(id) || !this.ecs.alive.has(by)) return false;
+    // A run of a line (T738) goes by its timetable: nothing takes it.
+    if (this.ecs.get(id, 'vehicle')?.run) return false;
     if (NOT_CARRIED.some((c) => this.ecs.has(id, c) || this.ecs.has(by, c)) || [...this.singletons.values()].some((s) => s === id || s === by)) return false;
     const who = this.wandererOf(id);
     if (who !== undefined) {
@@ -18522,6 +19142,11 @@ export class Kernel {
   private carryOne(id: Id): void {
     const c = this.carrierOf(id);
     if (!c) return void this.ecs.remove(id, 'carrier');
+    // A car of a train (T738): the one it follows moved it along the track already (`driveRail`); let go where that one is no more.
+    if (c.trail !== undefined) {
+      if (!this.ecs.alive.has(c.by) || this.vehicleSpec(c.by)?.medium !== 'rail' || this.vehicleSpec(id)?.medium !== 'rail') this.release(id, 'gone');
+      return;
+    }
     const who = this.wandererOf(id), bearer = this.wandererOf(c.by);
     const pose = bearer !== undefined && !this.inWorld(bearer) ? undefined : this.carrierPose(c.by);
     if (!pose || NOT_CARRIED.some((x) => this.ecs.has(c.by, x)) || (who !== undefined && (!this.inWorld(who) || this.dying.has(who)))) return void this.release(id, 'gone');
@@ -18540,8 +19165,10 @@ export class Kernel {
    * A mirror shows what is carried where its carrier is here (T511): the thin client says who carries what (`carrier`, by the entities of this
    * mirror) and this puts each, from the roots down, at its point of its carrier as the mirror has it, so that it does not tremble on it; a
    * vehicle with who stands on its deck (`carryMirrored`), this mirror's own wanderer on their carpet. Nothing is let go here: the server decides.
+   * A car of a train (T738) goes to its distance along the track behind the one it follows, where that one is here (`trailHere`; `said`, where
+   * the server last had it).
    */
-  showCarried(): void {
+  showCarried(said?: (id: Id) => VehiclePose | undefined): void {
     if (!this.mirror) return;
     const all = this.ecs.query('carrier');
     if (!all.length) return;
@@ -18552,6 +19179,11 @@ export class Kernel {
     }
     for (const e of [...depth.keys()].sort((a, b) => depth.get(a)! - depth.get(b)!)) {
       const c = this.carrierOf(e);
+      if (c?.trail !== undefined) {
+        const to = this.trailHere(e, c.by, c.trail, c.yaw !== 0, said?.(e));
+        if (to) this.carryMirrored(e, to);
+        continue;
+      }
       const pose = c ? this.carrierPose(c.by) : undefined;
       if (!c || !pose) continue;
       const to = carriedAt(pose, c);
@@ -18577,6 +19209,31 @@ export class Kernel {
     }
   }
 
+  /**
+   * In a mirror: where a car of a train is here (T738): `trail` tiles behind the one it follows along the track, as this mirror has that one, so
+   * that a train stays whole on every screen. At a switch, the branch the server last had it on, else the one it is on here, else the one the
+   * switch is set to. Where this mirror has no track under the one it follows, where the server last had it (`said`).
+   */
+  private trailHere(id: Id, by: Id, trail: number, turned: boolean, said?: VehiclePose): VehiclePose | undefined {
+    const index = this.rails();
+    const lead = this.railOn.get(by);
+    if (!lead || !index.pieces.has(lead.piece)) return said;
+    const last = said ? index.locate(said.x, said.y, { heading: said.heading, layer: 'ground' })?.piece : undefined;
+    const mine = this.railOn.get(id)?.piece;
+    const got = index.tail(lead, trail, undefined, (sw) => {
+      for (const piece of [last, mine]) {
+        const k = piece === undefined ? -1 : index.branchTo(sw, piece);
+        if (k >= 0) return k;
+      }
+      return this.switchState(sw);
+    });
+    const at: RailAt = turned ? { ...got.at, fwd: !got.at.fwd } : got.at;
+    const on = index.pose(at);
+    // The track it is on is not of this mirror's places: where the server has it.
+    if (!on || got.end) return said;
+    this.railOn.set(id, at);
+    return { x: on.x, y: on.y, heading: on.heading };
+  }
 
   // --- The nets for Lua (T732, C10 of the chain § 6.3, level 3; ADR-0398) ------------------------------------------------------------
 
@@ -18889,8 +19546,10 @@ export class Kernel {
   }
 
   /** What Lua asks (T511, `world.carry`): ids, the point within the kernel's limits (or nothing), the words to get off; false when not. */
-  private carryAsked(id: unknown, by: unknown, lx: unknown, ly: unknown, lz: unknown, yaw: unknown, leave: unknown): boolean {
+  private carryAsked(id: unknown, by: unknown, lx: unknown, ly: unknown, lz: unknown, yaw: unknown, leave: unknown, trail?: unknown): boolean {
     if (typeof id !== 'number' || typeof by !== 'number' || !Number.isInteger(id) || !Number.isInteger(by)) return false;
+    // A car of a train (T738): after another along the track.
+    if (trail !== undefined && trail !== null) return !this.mirror && this.coupleAsked(id, by, trail);
     const at = askedOffset(lx, ly, lz, yaw);
     return at !== false && this.carry(id, by, { ...at, leave });
   }
@@ -18911,7 +19570,7 @@ export class Kernel {
     if (!c) return undefined;
     const r = (n: number, d: number) => Math.round(n * d) / d;
     const bearer = this.wandererOf(c.by);
-    return { by: bearer ?? c.by, lx: r(c.lx, 1e3), ly: r(c.ly, 1e3), lz: r(c.lz, 1e3), yaw: r(c.yaw, 1e4), ...(mine && c.leave ? { leave: c.leave } : {}) };
+    return { by: bearer ?? c.by, lx: r(c.lx, 1e3), ly: r(c.ly, 1e3), lz: r(c.lz, 1e3), yaw: r(c.yaw, 1e4), ...(mine && c.leave ? { leave: c.leave } : {}), ...(c.trail !== undefined ? { trail: r(c.trail, 1e3) } : {}) };
   }
 
   /** The vehicles as the save keeps them (T439): those in the world where they are, then those whose module is not here. */
@@ -18923,8 +19582,11 @@ export class Kernel {
       const p = this.ecs.get(id, 'pos');
       if (!got || !Number.isFinite(p?.x) || !Number.isFinite(p?.y)) continue;
       // A capsule left idle (T448) is not kept: its landing makes it again when its place comes back. Nor a vehicle at its berth (T487).
-      if (this.idleCapsule(id) || this.berths.has(id)) continue;
-      out.push({ module: this.ecs.get(id, 'module').id, origin: this.ecs.get(id, 'origin').key, x: r4(p.x), y: r4(p.y), heading: r4(got.v.heading), anchored: got.v.anchored, ...(got.v.hull < HULL ? { hull: r4(got.v.hull) } : {}) });
+      // Nor a car of a run (T738): where it is is the hour's to say.
+      if (this.idleCapsule(id) || this.berths.has(id) || got.v.run) continue;
+      const c = this.carrierOf(id);
+      const ahead: unknown = c?.trail !== undefined ? this.ecs.get(c.by, 'origin')?.key : undefined;
+      out.push({ module: this.ecs.get(id, 'module').id, origin: this.ecs.get(id, 'origin').key, x: r4(p.x), y: r4(p.y), heading: r4(got.v.heading), anchored: got.v.anchored, ...(got.v.hull < HULL ? { hull: r4(got.v.hull) } : {}), ...(typeof ahead === 'string' ? { trail: { of: ahead, d: r4(c!.trail!), ...(c!.yaw ? { turned: true as const } : {}) } } : {}) });
     }
     return [...out, ...this.waitingVehicles].slice(0, MAX_VEHICLES);
   }
@@ -18935,7 +19597,8 @@ export class Kernel {
    */
   private restoreVehicles(list: unknown): void {
     this.waitingVehicles = [];
-    for (const r of readVehicles(list)) {
+    const kept = readVehicles(list);
+    for (const r of kept) {
       this.consumed.add(r.origin);
       const entry = this.modules.get(r.module);
       if (!entry || !this.vehicleSpecFor(entry.manifest)) {
@@ -18949,6 +19612,15 @@ export class Kernel {
       Object.assign(v, { heading: r.heading, anchored: r.anchored, hull: r.hull ?? HULL });
       const fc: FormComp | undefined = this.ecs.get(id, 'form');
       if (fc) fc.yaw = r.heading;
+    }
+    // The cars of a train (T738): each after the one it followed, where both are here.
+    if (!kept.some((r) => r.trail)) return;
+    const byOrigin = new Map<string, Id>(this.ecs.query('vehicle', 'origin').map((e) => [this.ecs.get(e, 'origin').key as string, e]));
+    for (const r of kept) {
+      const id = r.trail ? byOrigin.get(r.origin) : undefined, by = r.trail ? byOrigin.get(r.trail.of) : undefined;
+      if (id === undefined || by === undefined || id === by || this.vehicleSpec(id)?.medium !== 'rail' || this.vehicleSpec(by)?.medium !== 'rail') continue;
+      this.ecs.set(id, 'carrier', { by, lx: 0, ly: 0, lz: 0, yaw: r.trail!.turned ? Math.PI : 0, trail: r.trail!.d } satisfies Carrier);
+      if (!carrierChain(id, (e) => this.carrierOf(e)?.by)) this.ecs.remove(id, 'carrier');
     }
   }
 
@@ -19278,7 +19950,7 @@ export class Kernel {
     if (it?.type === 'lua') out.push({ id: 'usa', label: 'Usa', enabled: true });
     if (this.ecs.has(id, 'container')) out.push({ id: 'apri', label: this.ecs.has(id, 'wreck') ? 'Fruga' : 'Apri', enabled: true });
     // What its model can do: rules on its voxels (a door that opens, a lid that lifts). Not a wreck's (T444): its sails are gone with it.
-    if (!this.ecs.has(id, 'wreck')) for (const a of this.modelActions(id)) out.push({ id: `modello:${a.name}`, label: a.label, enabled: true });
+    if (!this.ecs.has(id, 'wreck') && !this.ecs.get(id, 'vehicle')?.run) for (const a of this.modelActions(id)) out.push({ id: `modello:${a.name}`, label: a.label, enabled: true });
     // The shell of a promise (T667): its door is barred, and the menu says it, without a way to open it.
     if (this.ecs.get(id, 'structure')?.shut) out.push({ id: 'sbarrata', label: 'La porta è sbarrata', enabled: false });
     const pickupItem = this.ecs.get(id, 'pickup')?.item;
@@ -19591,6 +20263,13 @@ export class Kernel {
         return;
       case 'board':
         this.boardDeck(id);
+        return;
+      // The cars of a train (T738).
+      case 'couple':
+        this.coupleNear(id);
+        return;
+      case 'uncouple':
+        this.uncouple(id);
         return;
       // The voyage (T449).
       case 'transit':
@@ -24812,6 +25491,8 @@ export class Kernel {
       for (const id of this.ecs.query('vehicle')) this.ecs.destroy(id);
       this.waitingVehicles = [];
       this.berths.clear();
+      this.runs.clear();
+      this.railOn.clear();
       this.repo.write('world/state.json', null);
       if (this.repo.working[WORLD_LEXICON_FILE] !== undefined) this.repo.write(WORLD_LEXICON_FILE, null);
       for (const p of Object.keys(this.repo.working)) if (p.startsWith(PLAYERS_DIR) || p.startsWith(HYDRO_DIR)) this.repo.write(p, null);
@@ -25876,7 +26557,7 @@ export class Kernel {
       const p = this.ecs.get(id, 'pos');
       if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
       // What is carried (T511) is where what carries it holds it: its height is the carry's.
-      if (Number.isFinite(p.z) && this.ecs.has(id, 'carrier')) continue;
+      if (Number.isFinite(p.z) && this.ecs.has(id, 'carrier') && !this.inTrain(id)) continue;
       // A piece of an interior (T514) stands on the floor of its storey, under its own voxels: its height is its building's to say.
       const piece: FittedComp | undefined = this.ecs.get(id, 'fitted');
       if (piece && Number.isFinite(piece.z)) {
