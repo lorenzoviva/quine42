@@ -4,66 +4,18 @@
 // Bruno standing on the last; then both wait at a stop: the run comes at its hour, its gates open on every screen, they get on from their
 // clients, nobody drives it, and they get off at the next stop.
 import { describe, expect, it } from 'vitest';
-import { Kernel } from '../src/kernel/kernel';
-import { MemoryChunks } from '../src/kernel/chunks';
-import { MockAiModels } from '../src/kernel/ai/mock';
-import { memoryStore } from '../src/kernel/repo';
 import { lineWay, nextAt, spansServed, stretchKey, stretchOf, TRAIN_WORDS, type Timetable } from '../src/kernel/trains';
 import { onDeck } from '../src/kernel/vehicle';
-import { SessionServer } from '../src/session/server';
 import type { ThinClient } from '../src/session/thin';
-import { ask, DT, thin } from './fleet';
-import { netsOf, planAll } from './reti-luoghi-criteri';
+import { ask } from './fleet';
+import { netsOf } from './reti-luoghi-criteri';
 import { keyOf, rideOf, run } from './tram-criteri';
-import { CARROZZA, LONG, MOTRICE, SERVICE, TRAIL, trainCheck, trainFiles } from './treno-criteri';
-
-/** A world of many with the railway of the tests, some places of it planned; Anna and Bruno each from a client of their own, put at a point. */
-async function game(places: (k: Kernel) => Array<[number, number]>, service?: Record<string, unknown>) {
-  const base = trainFiles(42, service);
-  const cfg = JSON.parse(base['universe.json']);
-  const files = { ...base, 'universe.json': JSON.stringify({ ...cfg, game: { mode: 'multiplayer', death: 3 } }, null, 2) };
-  const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels(), chunks: new MemoryChunks() });
-  const list = places(k);
-  await planAll(k, list);
-  k.carpet()!.active = false;
-  const server = new SessionServer(k);
-  const anna = await thin(server, 'anna', 'Anna'), bruno = await thin(server, 'bruno', 'Bruno');
-  const all = [anna, bruno];
-  const put = async (id: string, x: number, y: number) => {
-    k.as(id, () => {
-      const p = k.wandererPos();
-      delete p.z;
-      Object.assign(k.carpet()!, { ox: x - p.x, oy: y - p.y });
-    });
-    k.tick(DT);
-    k.bus.emit('wanderer:pushed', { id });
-    await run(server, all, 6);
-  };
-  const loaded = async (x: number, y: number) => {
-    for (let i = 0; i < 40 && list.some(([cx, cy]) => Math.hypot(cx * 18 + 9 - x, cy * 18 + 9 - y) < 30 && k.chunks.get(`${cx},${cy}`)?.stage !== 'planned'); i++) await run(server, all, 10);
-  };
-  /** The forms of the vehicles in the world, ready on the server and in every mirror. */
-  const forms = async () => {
-    for (const kk of [k, anna.k, bruno.k])
-      for (const id of kk.ecs.query('vehicle', 'form')) {
-        const f = kk.ecs.get(id, 'form');
-        await kk.forms.wait(f.model, f.seed, f.tint);
-      }
-    await run(server, all, 6);
-  };
-  return { k, server, anna, bruno, all, put, loaded, forms };
-}
-
-/** The car of the server in a mirror: the vehicle of that module nearest to where the server has it. */
-const carIn = (k: Kernel, c: ThinClient, id: number): number => {
-  const p = k.ecs.get(id, 'pos'), module = k.ecs.get(id, 'module').id;
-  return c.k.ecs.query('vehicle', 'pos').filter((e) => c.k.ecs.get(e, 'module')?.id === module).sort((a, b) => Math.hypot(c.k.ecs.get(a, 'pos').x - p.x, c.k.ecs.get(a, 'pos').y - p.y) - Math.hypot(c.k.ecs.get(b, 'pos').x - p.x, c.k.ecs.get(b, 'pos').y - p.y))[0];
-};
+import { CARROZZA, carIn, LONG, MOTRICE, SERVICE, TRAIL, trainCheck, trainGame } from './treno-criteri';
 
 describe('un treno in molti (T738)', () => {
   it('Anna aggancia due carrozze dal suo client e guida per la curva, Bruno sta sull’ultima: in ogni specchio il treno è intero sul binario', async () => {
     let ride!: NonNullable<ReturnType<typeof rideOf>>;
-    const { k, server, anna, bruno, all, put, loaded, forms } = await game((k) => (ride = rideOf(k, 34, 30)!).places);
+    const { k, server, anna, bruno, all, put, loaded, forms } = await trainGame((k) => (ride = rideOf(k, 34, 30)!).places);
     const at = (d: number) => ride.points[d];
     await put('anna', at(12).x + 0.5, at(12).y + 2.5);
     await put('bruno', at(12).x - 0.5, at(12).y + 2.5);
@@ -142,7 +94,7 @@ describe('un treno in molti (T738)', () => {
 
   it('una corsa di linea: arriva alla sua ora, i cancelletti si aprono in ogni specchio, si sale e si scende dal client; nessuno la guida', async () => {
     let way!: NonNullable<ReturnType<typeof lineWay>>, key = '';
-    const { k, server, anna, bruno, all, put, loaded, forms } = await game((k) => {
+    const { k, server, anna, bruno, all, put, loaded, forms } = await trainGame((k) => {
       const nets = netsOf(k), s = stretchOf(nets, 'net.rail', 0, 0, 0, spansServed(SERVICE, { speed: 4, accel: 2 }, 18), 42)!;
       way = lineWay(nets, s, LONG, 6)!;
       key = stretchKey(s);
@@ -159,9 +111,8 @@ describe('un treno in molti (T738)', () => {
     await put('bruno', stop.x - nx * 1.6, stop.y - ny * 1.6);
     await loaded(stop.x, stop.y);
     k.pumpLines(true);
-    // Its hour: a little before it comes to stand there.
-    const inside = k as unknown as { time: number; runs: Map<string, { plan: { tt: Timetable }; cars: Array<number | undefined> }>; dropCar(id: number): void };
-    for (const r of inside.runs.values()) r.cars.forEach((id, n) => id !== undefined && (inside.dropCar(id), (r.cars[n] = undefined)));
+    // Its hour: a little before it comes to stand there (the clock leaps, its cars come in where they are due then).
+    const inside = k as unknown as { time: number; runs: Map<string, { plan: { tt: Timetable } }> };
     inside.time += nextAt(inside.runs.get(key)!.plan.tt, 0, inside.time + 10)!.wait;
     await run(server, all, 12);
     await forms();

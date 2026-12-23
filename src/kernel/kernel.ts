@@ -227,6 +227,8 @@ const STILL = 0.02;
 /** How long something holds a run on its way before who rides it hears it, and how long before a car that found no room tries again (T738, seconds). */
 const RUN_HELD_SAID = 2;
 const RUN_RETRY = 2;
+/** The borders whose stretches are kept read, at most (T738): beyond, they are read again as they are wanted. */
+const LINE_BORDERS = 8192;
 
 /** A car of a train (T738): after whom, how far behind along the track, whether its bow looks the other way. */
 interface TrainCar {
@@ -271,8 +273,9 @@ interface LineRun {
   pace: number;
   held: number;
   cars: Array<Id | undefined>;
-  /** When a car that found its place taken is tried again. */
+  /** When a car that found its place taken is tried again; the hour of the world at the last tick. */
   retry: number;
+  seen: number;
   said?: string;
 }
 
@@ -17925,9 +17928,11 @@ export class Kernel {
       const gap = (long + this.carLengthOf(d.id)) / 2 + COUPLING;
       const way = theirs ? index.between(at, theirs, gap + COUPLE_REACH) : undefined;
       if (!way || Math.abs(way.d) >= far) continue;
-      // The other follows this one; or this one the other, where the other trails something already and this one nothing.
-      const other1st = !this.ecs.has(d.id, 'carrier');
-      if (!other1st && this.ecs.has(id, 'carrier')) continue;
+      // The other follows this one; or this one the other, where the other trails something already and this one nothing. Never one at whose
+      // controls somebody else stands: coupled, it would be taken from their hands.
+      const free = (e: Id, v: VehicleState) => !this.ecs.has(e, 'carrier') && (v.helm === undefined || v.helm === this.wanderer().id);
+      const other1st = free(d.id, other.v);
+      if (!other1st && !free(id, got.v)) continue;
       far = Math.abs(way.d);
       // Behind this one's bow, or ahead of it; seen from the other, on the side its own bow says.
       const trail = way.d < 0 ? gap : -gap;
@@ -17976,6 +17981,7 @@ export class Kernel {
   private couple(id: Id, by: Id, trail: number, turned: boolean): boolean {
     const a = this.vehicleOf(id), b = this.vehicleOf(by);
     if (this.mirror || id === by || !a || !b || a.spec.medium !== 'rail' || b.spec.medium !== 'rail' || a.v.run || b.v.run || saneTrail(trail) === undefined) return false;
+    if (a.v.helm !== undefined && a.v.helm !== this.wanderer().id) return false;
     const up = carrierChain(by, (e) => this.carrierOf(e)?.by);
     if (!up || up.includes(id) || up.length + 1 + heightUnder(id, this.carriedIndex()) > MAX_CHAIN) return false;
     if (!this.ecs.has(id, 'carrier') && this.ecs.query('carrier').length >= MAX_CARRIED) return false;
@@ -18095,6 +18101,7 @@ export class Kernel {
       this.lineWant.clear();
     }
     const read = this.linesRead;
+    if (read.borders.size > LINE_BORDERS) (read.borders.clear(), read.plans.clear());
     if (whole || this.tickCount % 30 === 0) {
       const near = new Set<string>();
       for (const ch of this.chunks.values()) {
@@ -18110,7 +18117,8 @@ export class Kernel {
       // Its line is not near any more: its cars went with their places. While something is still to be read, whoever is here stays.
       if (!this.lineWant.size) for (const key of [...this.runs.keys()]) if (!near.has(key)) this.dropRun(key);
     }
-    if (!whole && this.tickCount % 2 === 0) return;
+    // What the places themselves wait for comes first (`pumpNets`): the lines a little at a time in between.
+    if (!whole && this.tickCount % (this.netWant.size ? 16 : 4) !== 1) return;
     while (this.lineWant.size) {
       const [key, want] = this.lineWant.entries().next().value!;
       const line = served.find((l) => l.service.net === want.net)!;
@@ -18146,7 +18154,7 @@ export class Kernel {
     const run = this.runs.get(key);
     if (run?.plan.sig === plan.sig) return void (run.plan = plan);
     if (run && !this.dropRun(key)) return;
-    this.runs.set(key, { key, plan, clock: this.time, pace: 1, held: 0, cars: plan.cars.map(() => undefined), retry: 0 });
+    this.runs.set(key, { key, plan, clock: this.time, pace: 1, held: 0, cars: plan.cars.map(() => undefined), retry: 0, seen: this.time });
   }
 
   /** A run goes out of the world (T738) with its cars; false (and it stays) while somebody is aboard. */
@@ -18186,6 +18194,14 @@ export class Kernel {
     const { tt, way, offsets } = run.plan;
     const { path } = way;
     run.cars = run.cars.map((id) => (id !== undefined && this.ecs.alive.has(id) && this.ecs.get(id, 'vehicle')?.run ? id : undefined));
+    // The hour of the world leapt (a night slept, a clock set): with nobody aboard its cars come in again where they are due.
+    const leapt = Math.abs(this.time - run.seen - dt) > 1;
+    run.seen = this.time;
+    if (leapt && !run.cars.some((id) => id !== undefined && this.wanderersAboard(id).length))
+      run.cars = run.cars.map((id) => {
+        if (id !== undefined) this.dropCar(id);
+        return undefined;
+      });
     // Its own clock: the world's, but for what held it, which it makes up.
     let next = this.time;
     if (run.cars.every((id) => id === undefined)) Object.assign(run, { pace: 1, held: 0 });
@@ -18230,8 +18246,9 @@ export class Kernel {
     const moves = cars.filter((c) => c.to.x !== c.p.x || c.to.y !== c.p.y);
     if (moves.length && !hold) {
       for (const c of moves) c.things = this.thingsAboard(c.id, { x: c.p.x, y: c.p.y, heading: c.v.heading });
-      const ignore = new Set<Id>(cars.flatMap((c) => [c.id, ...c.things]));
-      hold = moves.some((c) => !this.hullFits(c.id, c.spec, c.to, ignore));
+      // The first of them the way it goes: the others go where it was.
+      const first = now.way > 0 ? moves[0] : moves[moves.length - 1];
+      hold = !this.hullFits(first.id, first.spec, first.to, new Set<Id>(cars.flatMap((c) => [c.id, ...c.things])));
     }
     const say = (text: string, tone: 'info' | 'warn' = 'info') => {
       for (const c of cars) for (const w of c.aboard) this.tell(w, text, tone);

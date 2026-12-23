@@ -3,10 +3,17 @@
 // modules whose `vehicle` says `rail`), the universe of the tram of T737 with them, and the same whose railway says a service.
 import { readFileSync } from 'node:fs';
 import { bundledFiles } from '../src/kernel/bundle';
-import type { Kernel } from '../src/kernel/kernel';
+import { Kernel } from '../src/kernel/kernel';
+import { MemoryChunks } from '../src/kernel/chunks';
+import { MockAiModels } from '../src/kernel/ai/mock';
+import { memoryStore } from '../src/kernel/repo';
 import { pointAt, type TrackIndex } from '../src/kernel/track';
 import { turnBetween } from '../src/kernel/vehicle';
-import { railFiles } from './tram-criteri';
+import { SessionServer } from '../src/session/server';
+import type { ThinClient } from '../src/session/thin';
+import { DT, thin } from './fleet';
+import { planAll } from './reti-luoghi-criteri';
+import { railFiles, run } from './tram-criteri';
 
 export const MOTRICE = 'veicolo.motrice';
 export const CARROZZA = 'veicolo.carrozza';
@@ -93,3 +100,48 @@ export function trainCheck(k: Kernel, index: TrackIndex, cars: readonly number[]
   }
   return { off, askew, apart };
 }
+
+// --- In a multiplayer game --------------------------------------------------------------------------------------------------------
+
+/** A world of many with the railway of the tests, some places of it planned; Anna and Bruno each from a client of their own, put at a point. */
+export async function trainGame(places: (k: Kernel) => Array<[number, number]>, service?: Record<string, unknown>) {
+  const base = trainFiles(42, service);
+  const cfg = JSON.parse(base['universe.json']);
+  const files = { ...base, 'universe.json': JSON.stringify({ ...cfg, game: { mode: 'multiplayer', death: 3 } }, null, 2) };
+  const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels(), chunks: new MemoryChunks() });
+  const list = places(k);
+  await planAll(k, list);
+  k.carpet()!.active = false;
+  const server = new SessionServer(k);
+  const anna = await thin(server, 'anna', 'Anna'), bruno = await thin(server, 'bruno', 'Bruno');
+  const all = [anna, bruno];
+  const put = async (id: string, x: number, y: number) => {
+    k.as(id, () => {
+      const p = k.wandererPos();
+      delete p.z;
+      Object.assign(k.carpet()!, { ox: x - p.x, oy: y - p.y });
+    });
+    k.tick(DT);
+    k.bus.emit('wanderer:pushed', { id });
+    await run(server, all, 6);
+  };
+  const loaded = async (x: number, y: number) => {
+    for (let i = 0; i < 40 && list.some(([cx, cy]) => Math.hypot(cx * 18 + 9 - x, cy * 18 + 9 - y) < 30 && k.chunks.get(`${cx},${cy}`)?.stage !== 'planned'); i++) await run(server, all, 10);
+  };
+  /** The forms of the vehicles in the world, ready on the server and in every mirror. */
+  const forms = async () => {
+    for (const kk of [k, anna.k, bruno.k])
+      for (const id of kk.ecs.query('vehicle', 'form')) {
+        const f = kk.ecs.get(id, 'form');
+        await kk.forms.wait(f.model, f.seed, f.tint);
+      }
+    await run(server, all, 6);
+  };
+  return { k, server, anna, bruno, all, put, loaded, forms };
+}
+
+/** The car of the server in a mirror: the vehicle of that module nearest to where the server has it. */
+export const carIn = (k: Kernel, c: ThinClient, id: number): number => {
+  const p = k.ecs.get(id, 'pos'), module = k.ecs.get(id, 'module').id;
+  return c.k.ecs.query('vehicle', 'pos').filter((e) => c.k.ecs.get(e, 'module')?.id === module).sort((a, b) => Math.hypot(c.k.ecs.get(a, 'pos').x - p.x, c.k.ecs.get(a, 'pos').y - p.y) - Math.hypot(c.k.ecs.get(b, 'pos').x - p.x, c.k.ecs.get(b, 'pos').y - p.y))[0];
+};

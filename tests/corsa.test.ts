@@ -146,7 +146,7 @@ describe('il servizio di una linea, come dato (T738)', () => {
 });
 
 /** What the tests reach of the kernel beside its public part. */
-type Inside = { time: number; runs: Map<string, { cars: Array<number | undefined>; clock: number }>; dropCar(id: number): void; setAnchor(id: number, on: boolean): boolean; askVehicle(id: number, o: Record<string, unknown>): boolean; damageVehicle(id: number, n: number, whole?: boolean): number | undefined };
+type Inside = { time: number; runs: Map<string, { cars: Array<number | undefined>; clock: number }>; setAnchor(id: number, on: boolean): boolean; askVehicle(id: number, o: Record<string, unknown>): boolean; damageVehicle(id: number, n: number, whole?: boolean): number | undefined };
 
 /** A world whose railway has a service, the places along the first curve of the line of the start planned, the wanderer beside its first stop. */
 async function lineWorld() {
@@ -173,9 +173,8 @@ async function lineWorld() {
   k.pumpLines(true);
   const key = stretchKey(s);
   const run = () => k.runsSeen().find((r) => r.key === key)!;
-  /** The hour of the world `secs` before the run next stands at a stop leaving `way`; its cars where they are due at that hour. */
+  /** The hour of the world `secs` before the run next stands at a stop: a leap of the clock, its cars come in where they are due then. */
   const before = async (secs: number, stop: number) => {
-    for (const r of inside.runs.values()) r.cars.forEach((id, n) => id !== undefined && (inside.dropCar(id), (r.cars[n] = undefined)));
     const tt = (inside.runs.get(key) as unknown as { plan: { tt: Parameters<typeof runAt>[0] } }).plan.tt;
     inside.time += nextAt(tt, stop, inside.time + secs)!.wait;
     await settle(1);
