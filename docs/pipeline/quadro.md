@@ -3,11 +3,11 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 23/12/2026, epoca 1213 (claude). Crediti: vedi `stato`.
+Aggiornato il 23/12/2026, epoca 1214 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
-- **Orchestratore su `claude`** (Opus 5.6 dal riavvio del 23/12 05:01 CET): `claude`/`fable`/`sonnet`/`haiku` 5h **25 %** alle 19:43 (reset **23/12 22:00 CET**), settimana `all models` **61 %**, `Fable` **35 %** (reset 24/12 17:00 CET; **promozione Anthropic fino al 03/01/2027: limiti raddoppiati**); `Gemini Models` settimana **92 %** (reset 29/12 06:08 CET), 5h **88 %** (reset 23/12 23:11 CET); `agy-opus`/`agy-sonnet` **100 %**; modalità **manuale** dal 23/12 00:46 CET: l'autore forza i lanci (`lancia Txx --rischio`) senza fermarsi per la finestra 5h fino al reset settimanale di gio 24/12 17:00 CET.
+- **Orchestratore su `claude`** (Opus 5.6 dal riavvio del 23/12 05:01 CET): `claude`/`fable`/`sonnet`/`haiku` 5h **22 %** alle 19:59 (reset **23/12 22:00 CET**), settimana `all models` **61 %**, `Fable` **35 %** (reset 24/12 17:00 CET; **promozione Anthropic fino al 03/01/2027: limiti raddoppiati**); `Gemini Models` settimana **92 %** (reset 29/12 06:08 CET), 5h **88 %** (reset 23/12 23:11 CET); `agy-opus`/`agy-sonnet` **100 %**; modalità **manuale** dal 23/12 00:46 CET: l'autore forza i lanci (`lancia Txx --rischio`) senza fermarsi per la finestra 5h fino al reset settimanale di gio 24/12 17:00 CET.
 - **Generatore (`claude`, abbonamento `api: false`):** acceso, fermo per nessun universo da generare; giri `voci-sole` e `mobili` chiusi su tutti gli universi; `sidera` e `orichalcum` (modelli-mancanti) a tetto fino al 24/12.
 - **Catena di T659 (ADR-0342, il mondo dalla libreria): chiusa.** L1-L9, L11 e `T713` integrati. Restano regioni già viste in acqua sul bordo.
 - **Step 44 (MJ, complessi e sottosuolo), Terreno 3D e acqua (step 45), Assistente editor (A1-A6), Spazio (S6):** chiusi (base verde salvo 2 rossi locali `forte-handmade`; S6 non provato su Gemini reale).
@@ -19,15 +19,15 @@ Aggiornato il 23/12/2026, epoca 1213 (claude). Crediti: vedi `stato`.
 - **Catena delle scale (`T696` + `D/fuori-griglia` A → `T723`-`T744`):** Tappa 1 chiusa (`T723`-`T728` integrati), Tappa 2 chiusa (`T729`-`T733` integrati, ADR-0390, 0396, 0398, 0399, 0403), Tappe 3-5 (`T734`, `T735`, `T741`, `T742` integrati, ADR-0400..0402, 0404; `T740` via `T763`, ADR-0405; `T736` integrato, ADR-0406; `T737` integrato, ADR-0410; `T738` integrato, ADR-0411; `T739` integrato, ADR-0412; `T744` integrato, ADR-0413; resta solo la prova `T743` C21, che decide l'autore).
 - **Idrografia (`T698`, `T701`-`T708`):** chiusa (`T701`-`T708` integrati); restano riva dei laghi e chiuse (C19); darsena fatta da `T741`.
 - **Prima nel seme, poi nel kernel (step 46, `docs/userchats/to-do-2026-12-23.md`):** `T768` (studio `docs/design/confine-kernel-universo.md`, norma ADR-0415, `docs/architettura/confine.md`; i task nuovi hanno la riga `- Confine:`) e `T769` (`CONFINE:` dal diff, ADR-0414) integrati. **La catena (Contratto 8,5 %, Tappa A 65 %, Tappa B 16 %; minimo per la 1.0.0 26 %) si pianifica solo dopo le risposte dell'autore a `domande/T768.md`**; consiglio dello studio: `T743` prima di cataloghi e timbri.
-- **In corso:** `T767` su `claude` (lanciato con `--rischio`, come vuole l'autore fino a gio 24/12 17:00).
-- **Riavvio da fare con l'autore:** il codice di `T765`, `T766` e `T769` (integrati) vale solo dopo `ferma --dopo` e un avvio a mano, un'ultima volta; da lì in poi basta `riavvia --dopo [Txx]`.
+- **In corso:** `T767` su `claude`, interrotto dallo spegnimento delle 19:45 CET e ripreso alle 19:59 nella sua conversazione (lanciato con `--rischio`, come vuole l'autore fino a gio 24/12 17:00).
+- **Riavvio fatto** (23/12 19:59 CET, avvio a mano): il codice di `T765`, `T766` e `T769` è attivo; da ora basta `riavvia --dopo [Txx]`.
 - **In attesa dell'autore (`domande/dopo-T744.md`):** un treno nella libreria, `T743` (pronto, ma lo decide l'autore: non lanciarlo da solo).
 - **Integrati di recente:** `T768` (`b15c8372`, studio, ADR-0415, script `confine-*` e `contratto-matrice.ts`; nessun codice del gioco; 14 scollamenti del Contratto aperti; non provati tempi di Lua a macchina scarica, classi del censimento a mano, utilità del ciclo dell'Ingegnere), `T769` (`b94e05aa`, confine kernel/seme in esiti, dossier, consumi e pagina web, ADR-0414; non provato nella pipeline viva), `T744` (`7484d11c`, C22 vie del campo: strade maestre e ferrovie fuori griglia, ADR-0413, 0.14.33, V-063 chiusa; browser in due schede; suite non rilanciata intera dopo l'ultimo test adattato; mancano vie sulla terra già vista, incroci fuori dai nodi, arredo; non provati tipi scritti dalla Genesi, viadotto o galleria, maestra a piedi in molti; difetto aperto → `T767`), `T739` (`3173351a`, C17 stazioni e banchine rialzate, tabellone, pensiline, ADR-0412, 0.14.32; browser da soli; mancano deposito e binari doppi, mezzo su rotaia nella libreria degli universi veri, pensilina del tram in strada, arredo delle stazioni sotto il suolo, gente che aspetta; gli universi di prima non ricevono i moduli del seme; non provati in molti, ambientazioni con complessi attorno, stazione scritta da un modello vero, tocco; il posto della pensilina corretto ma non riguardato), `T738` (`f2f74c96`, C16 treni di più carrozze, aggancio e sgancio, corse a orario con cancelletti, ADR-0411, 0.14.31, V-062 chiusa; browser da soli; mancano un mezzo su rotaia nella libreria degli universi veri, treni sotto terra, doppi binari, tabellone e deposito (a `T739`), persone a bordo; non provati galleria e viadotto, servizio dal Concilio vero, tocco, in molti nel browser), `T737` (`40ce4d95`, C15 binario a curve ampie, scambi, mezzo `rail` da soli e in molti, ADR-0410, 0.14.30, V-061 chiusa; browser in due schede; mancano treni sotto terra, doppi binari, mezzi che nascono sui binari; non provati viadotto, due mezzi sullo stesso binario, mezzo su rotaia dal Concilio, tocco). I precedenti: `dossier Txx`.
 
 ## Attese dall'autore
 
 - **D/T768:** otto domande (le prime tre decidono la catena).
-- **D/dopo-T744:** treno nella libreria, `T743`; più il riavvio (`ferma --dopo`, poi avvio a mano), dopo `T767`.
+- **D/dopo-T744:** treno nella libreria, `T743`.
 - **Aperte a lungo termine:** D3.4 (Fase VI), `T45f` (`domande/T45f.md`), V1-V12 di D35 prima del lancio.
 
 ## Regole attive
@@ -39,5 +39,5 @@ Aggiornato il 23/12/2026, epoca 1213 (claude). Crediti: vedi `stato`.
 
 ## Ultime 2 epoche
 
-- **1212 (claude):** integrato `T769`.
 - **1213 (claude):** integrato `T768`, domande D/T768 all'autore, lanciato `T767`.
+- **1214 (claude):** riaccesa dopo lo spegnimento, `T767` ripreso, codice nuovo della pipeline attivo.
