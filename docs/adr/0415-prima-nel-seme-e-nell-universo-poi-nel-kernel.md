@@ -1,4 +1,4 @@
-# ADR-0414 — Prima nel seme e nell'universo, poi nel kernel
+# ADR-0415 — Prima nel seme e nell'universo, poi nel kernel
 
 Data: 2026-12-23 · Stato: accettato (la norma); aperto dove dice «aperto» · Si affianca a: [ADR-0342](0342-l-ia-scrive-la-libreria-il-kernel-compone-il-mondo.md) (l'IA scrive la libreria, il kernel compone il mondo), [ADR-0003](0003-sandbox-moduli-e-pavimento.md) (il kernel come pavimento) · Riferimenti: la richiesta dell'autore in [`docs/userchats/to-do-2026-12-23.md`](../userchats/to-do-2026-12-23.md), lo studio [`docs/design/confine-kernel-universo.md`](../design/confine-kernel-universo.md) (T768), le domande [D/T768](../pipeline/domande/T768.md), il dettaglio [`docs/architettura/confine.md`](../architettura/confine.md)
 

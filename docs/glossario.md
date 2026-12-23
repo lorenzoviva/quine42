@@ -4059,19 +4059,19 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Confine del kernel
 - **Inglese**: `boundary`
-- **Definizione**: la norma «prima nel seme e nell'universo, poi nel kernel» (ADR-0414): una funzionalità di gioco nasce come dati, programma o Lua del seme o come compito del Concilio; nel kernel entra solo ciò che è autorità (K1), invariante (K2), budget (K3), derivazione (K4) o una primitiva generale (K5), e chi lo mette lì dice quale. Nel seme i dati vengono prima di Lua; il kernel legge un campo dichiarato, mai le parole di un nome. Ogni task di gioco dice da che parte sta con la riga `- Confine:` del suo blocco e con `CONFINE:` nell'esito.
-- **Dove vive**: `docs/architettura/confine.md`, `docs/adr/0414-prima-nel-seme-e-nell-universo-poi-nel-kernel.md`, `docs/design/confine-kernel-universo.md`; `src/kernel/universes.ts` (`upgradeFromSeed`: come il seme arriva agli universi già nati)
+- **Definizione**: la norma «prima nel seme e nell'universo, poi nel kernel» (ADR-0415): una funzionalità di gioco nasce come dati, programma o Lua del seme o come compito del Concilio; nel kernel entra solo ciò che è autorità (K1), invariante (K2), budget (K3), derivazione (K4) o una primitiva generale (K5), e chi lo mette lì dice quale. Nel seme i dati vengono prima di Lua; il kernel legge un campo dichiarato, mai le parole di un nome. Ogni task di gioco dice da che parte sta con la riga `- Confine:` del suo blocco e con `CONFINE:` nell'esito.
+- **Dove vive**: `docs/architettura/confine.md`, `docs/adr/0415-prima-nel-seme-e-nell-universo-poi-nel-kernel.md`, `docs/design/confine-kernel-universo.md`; `src/kernel/universes.ts` (`upgradeFromSeed`: come il seme arriva agli universi già nati)
 - **Da non usare**: «perimetro», «frontiera» (per il confine del kernel); «confine» da solo dove si può confondere col confine fra due luoghi (`border`, le reti) o con quello di Lua (`Crossing`)
 
 ### Primitiva
 - **Inglese**: `primitive`
-- **Definizione**: un meccanismo generale del kernel, senza nomi di dominio, che più contenuti diversi usano: una funzione dell'API Lua, un hook, un evento, un effetto, uno schema di manifest, un tag MarkovJunior. Ha i suoi tetti e una riga nel Contratto; il primo che la usa è un modulo del seme (ADR-0414). Le lettere di T183 (`D`, `W`, `K`, `E`, `L`…) sono primitive.
+- **Definizione**: un meccanismo generale del kernel, senza nomi di dominio, che più contenuti diversi usano: una funzione dell'API Lua, un hook, un evento, un effetto, uno schema di manifest, un tag MarkovJunior. Ha i suoi tetti e una riga nel Contratto; il primo che la usa è un modulo del seme (ADR-0415). Le lettere di T183 (`D`, `W`, `K`, `E`, `L`…) sono primitive.
 - **Dove vive**: `src/kernel/prelude.lua`, `src/kernel/sandbox.ts`, `src/kernel/validator.ts`; `docs/design/espressivita.md`, `docs/design/confine-kernel-universo.md`
 - **Da non usare**: `builtin`, «funzione di sistema» (per una primitiva); «primitiva» per una cosa che ha un nome di dominio (quella è dominio, e sta nel seme)
 
 ### Contratto
 - **Inglese**: `Contract`, `contractOf`, `compareContracts`
-- **Definizione**: ciò che il kernel promette agli universi e che la `Y` della versione `X.Y.Z` conta (ADR-0136): un universo di un altro contratto si migra o si legge soltanto. Ha quattro facce (ADR-0414): l'API Lua con gli hook, i componenti e gli effetti; i campi dei manifest e dei dati; i linguaggi MarkovJunior; le capacità degli agenti del Concilio. Chi ne tocca una le allinea tutte; uno **scollamento** è una faccia che non dice ciò che dice un'altra (una funzione che l'Ingegnere non conosce, uno schema che nessun compito scrive), e lo trova `lab/scripts/contratto-matrice.ts`.
+- **Definizione**: ciò che il kernel promette agli universi e che la `Y` della versione `X.Y.Z` conta (ADR-0136): un universo di un altro contratto si migra o si legge soltanto. Ha quattro facce (ADR-0415): l'API Lua con gli hook, i componenti e gli effetti; i campi dei manifest e dei dati; i linguaggi MarkovJunior; le capacità degli agenti del Concilio. Chi ne tocca una le allinea tutte; uno **scollamento** è una faccia che non dice ciò che dice un'altra (una funzione che l'Ingegnere non conosce, uno schema che nessun compito scrive), e lo trova `lab/scripts/contratto-matrice.ts`.
 - **Dove vive**: `src/kernel/version.ts`; le facce in `src/kernel/prelude.lua`, `src/kernel/validator.ts`, `src/kernel/types.ts`, `src/kernel/coefficients.ts`, `universe/prompts/agents/`; `docs/architettura/confine.md`
 - **Da non usare**: «interfaccia», «protocollo» (per il Contratto: il protocollo è quello fra server e client); «contratto» per un accordo dentro il mondo
 

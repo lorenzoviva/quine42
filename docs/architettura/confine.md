@@ -2,7 +2,7 @@
 
 > Livello 3 — [Indice dei dettagli](../architettura-dettagli.md) · [Panoramica](../panoramica.md) · Nucleo: [`AGENTS.md`](../../AGENTS.md)
 
-La norma «prima nel seme e nell'universo, poi nel kernel» ([ADR-0414](../adr/0414-prima-nel-seme-e-nell-universo-poi-nel-kernel.md),
+La norma «prima nel seme e nell'universo, poi nel kernel» ([ADR-0415](../adr/0415-prima-nel-seme-e-nell-universo-poi-nel-kernel.md),
 richiesta dell'autore del 23/12/2026). Lo studio, con le misure, le specifiche delle primitive e la catena proposta, è
 [`design/confine-kernel-universo.md`](../design/confine-kernel-universo.md). Da leggere prima di pianificare o di eseguire un task che
 aggiunge qualcosa al gioco.

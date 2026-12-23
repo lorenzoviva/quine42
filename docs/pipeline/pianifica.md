@@ -11,7 +11,7 @@ Sei l'agente che pianifica, nel worktree del branch base (`3d`). Non esegui task
    `docs/userchats/to-do-<data>.md`, la richiesta esce dal to-do con un commento `<!-- Pianificate il … -->`.
    Se una richiesta è troppo vaga per un task, apri `docs/pipeline/domande/Txx.md` con le domande (e le tue
    raccomandazioni) e segna il task `in attesa`: è la fase di scambio, l'autore risponde nello stesso file.
-   - **Prima nel seme e nell'universo, poi nel kernel** (ADR-0414, [`docs/architettura/confine.md`](../architettura/confine.md)): per ogni
+   - **Prima nel seme e nell'universo, poi nel kernel** (ADR-0415, [`docs/architettura/confine.md`](../architettura/confine.md)): per ogni
      richiesta che aggiunge o cambia una funzionalità di gioco progetta **prima** come starebbe nel seme (`universe/`: dati, un programma, Lua)
      o in un compito del Concilio, con le primitive che il kernel espone già. Apri un task sul kernel solo se manca una primitiva generale, o
      per autorità, invariante, budget o derivazione, e scrivilo nel blocco del task:

@@ -148,7 +148,7 @@ npx vite-node tools/produzione/laboratori.ts -- --porta <n> [--spenti]  # il ser
 
 ### Il confine del kernel e il Contratto
 
-Gli strumenti di misura dello studio [`design/confine-kernel-universo.md`](../design/confine-kernel-universo.md) (ADR-0414, → [`confine.md`](confine.md)); tutti in sola lettura.
+Gli strumenti di misura dello studio [`design/confine-kernel-universo.md`](../design/confine-kernel-universo.md) (ADR-0415, → [`confine.md`](confine.md)); tutti in sola lettura.
 
 ```bash
 node lab/scripts/confine-censimento.mjs [--file] [--resto] [--json]  # classe (pavimento, motore, Concilio, studio, dominio) e righe di ogni file di src/kernel/, kernel.ts per membro, le espressioni regolari su parole di un mondo, i moduli del seme nominati; fallisce se un file non ha la sua classe

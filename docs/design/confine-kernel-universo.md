@@ -1,7 +1,7 @@
 # Prima nel seme e nell'universo, poi nel kernel: il confine, il Contratto vivente, le primitive e il pregresso (T768)
 
 > Studio di architettura sulla richiesta dell'autore del 23/12/2026 ([`docs/userchats/to-do-2026-12-23.md`](../userchats/to-do-2026-12-23.md)).
-> Il principio è deciso ed è scritto in [ADR-0414](../adr/0414-prima-nel-seme-e-nell-universo-poi-nel-kernel.md); la norma per chi lavora è in
+> Il principio è deciso ed è scritto in [ADR-0415](../adr/0415-prima-nel-seme-e-nell-universo-poi-nel-kernel.md); la norma per chi lavora è in
 > [`docs/architettura/confine.md`](../architettura/confine.md). Qui ci sono le misure, le specifiche e la catena **proposta**: i task si scrivono
 > dopo le risposte dell'autore a [`domande/T768.md`](../pipeline/domande/T768.md). Si affianca ad ADR-0342 (l'IA scrive la libreria, il kernel
 > compone il mondo) e alla catena delle scale ([`catena-delle-scale.md`](catena-delle-scale.md)): non li sostituisce.
@@ -161,7 +161,7 @@ Il conto in righe non vede la dipendenza più larga. Lo script conta le espressi
 
 Sono in italiano e in inglese: un mondo in un'altra lingua (lo step 36) le manca tutte. E `life.ts` va oltre: ricava il genere di un nato dal
 testo `'è nata'` di un evento salvato (`npc/life.ts:433`). ADR-0345 ha già la strada buona, il `role` su un asse chiuso e il `weight`: la
-norma la generalizza (§ 8, ADR-0414 punto 4).
+norma la generalizza (§ 8, ADR-0415 punto 4).
 
 Per confronto, i moduli del seme che il codice del kernel nomina in una stringa sono pochi: 25 citazioni in 7 file, 18 delle quali nella
 tabella della lingua interna (che è una migrazione). Le altre: `object.timetable` e `object.shelter` (`stations.ts`), `vehicle.capsule`
@@ -895,7 +895,7 @@ primo passo del task.
 
 ## 8. La norma, in breve
 
-Per intero in [ADR-0414](../adr/0414-prima-nel-seme-e-nell-universo-poi-nel-kernel.md) e in
+Per intero in [ADR-0415](../adr/0415-prima-nel-seme-e-nell-universo-poi-nel-kernel.md) e in
 [`docs/architettura/confine.md`](../architettura/confine.md).
 
 1. Una funzionalità di gioco nasce come dati, programma o Lua del seme, o come compito del Concilio.
