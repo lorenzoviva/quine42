@@ -449,8 +449,10 @@ export class TrackIndex {
       if (at.d > reach) continue;
       const t = pointAt(p, at.s);
       const along = hx === undefined ? 1 : t.tx * hx + t.ty * hy;
-      // A piece across the heading is the other track of a crossing: as good as one a tile farther.
-      const cost = at.d + (1 - Math.abs(along)) * 1;
+      // A piece askew of the heading costs as much as one farther by half the sine of the angle: the other track of a crossing is as good as
+      // one half a tile away, and of two branches that leave a switch together (a hair apart on their first tiles) the one that runs the way
+      // the bow points is the vehicle's own.
+      const cost = at.d + (hx === undefined ? 0 : Math.abs(t.tx * hy - t.ty * hx) * 0.5);
       if (cost < score) (score = cost), (best = { piece: p.id, s: at.s, fwd: along >= 0, d: at.d });
     }
     return best;
@@ -468,9 +470,10 @@ export class TrackIndex {
   /**
    * A step along the track: `ds` tiles the way the bow points (negative: astern), through the vertices it meets. At a vertex with more
    * than one piece ahead (a switch met from its other side) `pick` says which (an index among its branches); with one, that one; with
-   * none the track ends there, and the step with it (`end`). `passed`: the switches it went through from their other side.
+   * none the track ends there, and the step with it (`end`). `passed`: the switches it went through from their other side. A `pick` under
+   * zero holds the step at the switch (`held`): who follows something else along the track waits there for it to choose.
    */
-  move(at: RailAt, ds: number, pick: (sw: TrackSwitch) => number): { at: RailAt; end: boolean; passed: string[] } {
+  move(at: RailAt, ds: number, pick: (sw: TrackSwitch) => number): { at: RailAt; end: boolean; passed: string[]; held?: true } {
     const start = this.pieces.get(at.piece);
     const passed: string[] = [];
     if (!start || !Number.isFinite(ds)) return { at, end: false, passed };
@@ -491,7 +494,8 @@ export class TrackIndex {
       if (ahead.length > 1) {
         const sw = this.switchAt(vertex)!;
         const k = pick(sw);
-        next = ahead[Number.isInteger(k) && k >= 0 && k < ahead.length ? k : 0];
+        if (k < 0) return { at: { piece: p.id, s, fwd }, end: false, passed, held: true };
+        next = ahead[Number.isInteger(k) && k < ahead.length ? k : 0];
         passed.push(vertex);
       }
       // Into the next piece from the end of it that is this vertex; the bow keeps the way it went.
@@ -502,6 +506,26 @@ export class TrackIndex {
       s = into > 0 ? 0 : p.len;
     }
     return { at: { piece: p.id, s, fwd }, end: false, passed };
+  }
+
+  /**
+   * The branch of a switch a piece lies beyond, within a few pieces of it (the branch itself, or what it leads on to): -1 where none of
+   * its branches leads there so near. What a mirror takes a switch by: the branch the server's vehicle is already on.
+   */
+  branchTo(sw: TrackSwitch, piece: string, hops = 3): number {
+    for (let k = 0; k < sw.branches.length; k++) {
+      let front: Array<{ p: TrackPiece; from: string }> = [{ p: sw.branches[k], from: sw.key }];
+      for (let hop = 0; hop <= hops && front.length; hop++) {
+        if (front.some((f) => f.p.id === piece)) return k;
+        const next: typeof front = [];
+        for (const f of front) {
+          const vertex = f.p.from === f.from ? f.p.to : f.p.from, side = f.p.from === f.from ? f.p.toSide : f.p.fromSide;
+          for (const n of this.vertices.get(vertex)?.[side === 0 ? 1 : 0] ?? []) next.push({ p: n, from: vertex });
+        }
+        front = next.slice(0, 16);
+      }
+    }
+    return -1;
   }
 
   /**
@@ -562,3 +586,5 @@ export const SWITCH_BUSY = 3;
 export const SWITCH_COURSE = 0.2;
 /** How far off its height (tiles) a thing is on another floor than a vehicle on a deck or in a bore: it is not in its way. */
 export const RAIL_APART = 1;
+/** How far beside the track of the server's vehicle (tiles) a mirror's may be and still be on it: beyond, it is on the other branch of a switch. */
+export const RAIL_BESIDE = 0.2;

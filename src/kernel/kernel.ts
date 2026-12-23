@@ -27,7 +27,7 @@ import { themeHydro, themeOfText } from './themes';
 import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parseSheet, sameHydro, SHEET_PLACES, sheetFrame, sheetOfPlace, sheetPath, START_TILES, type HydroPremises, type HydroSheet, type Inflow, type Side } from './hydro';
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
 import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, hasRails, netTypes, sideBorder, workGallery, workLaid, type Border, type NetDensity, type NetLevel, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
-import { NO_LEVEL as NO_TRACK_LEVEL, RAIL_APART, SWITCH_ACTION, SWITCH_BUSY, SWITCH_COURSE, SWITCH_HAND, SWITCH_REACH, TRACK_LIMITS, TrackIndex, headingOf, placeTrack, pointAt as trackPoint, readSwitches, readTrack, type PlaceTrack, type RailAt, type TrackPiece, type TrackSwitch } from './track';
+import { NO_LEVEL as NO_TRACK_LEVEL, RAIL_APART, RAIL_BESIDE, SWITCH_ACTION, SWITCH_BUSY, SWITCH_COURSE, SWITCH_HAND, SWITCH_REACH, TRACK_LIMITS, TrackIndex, headingOf, placeTrack, pointAt as trackPoint, readSwitches, readTrack, type PlaceTrack, type RailAt, type TrackPiece, type TrackSwitch } from './track';
 import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
 import { BORE_CLEAR, NO_WORK, deckTooLow, hasWork, pinnedLevels, spanTooLow, workFloor, type PlaceWorks, type UnderKind } from './seatworks';
 import { SPUR_REACH, UNDER_KINDS, boreUnder, boresAt, hasBore, placeUnder, spurOf, underKept, withDelve, withSpurs, type PlaceUnder, type Spur, type UnderAt } from './netunder';
@@ -17872,18 +17872,52 @@ export class Kernel {
   }
 
   /**
-   * In a mirror: a pose of a vehicle on rails brought onto its track (T737): the point of the track nearest it, the bow along the track.
-   * The thin client carries a vehicle on between two words of the server, and on rails it carries it on along the track it has from its
-   * places, never off it. Undefined for what is not on rails, or where no track is near: the pose stays as it is.
+   * In a mirror: the feet of this client's wanderer on the floor of a vehicle's deck where they stand (T737), when the server puts them on
+   * it (a correction on a deck, `ThinClient.correction`). On the water the deck takes the feet by itself (nothing under it carries a body); on
+   * land the ground under a low floor does, and would keep them off the deck the server has them on.
    */
-  railSnap(id: Id, pose: VehiclePose): VehiclePose | undefined {
-    if (this.vehicleSpec(id)?.medium !== 'rail' || ![pose.x, pose.y, pose.heading].every(Number.isFinite)) return undefined;
+  standOnDeck(id: Id): void {
+    if (!this.mirror) return;
+    const s = this.decks.find((d) => d.id === id)?.s;
+    const p = this.wandererPos();
+    if (!s || !p) return;
+    const c = this.wandererCarpet();
+    const z = this.floorAt(c.x, c.y, this.standOf(s) + STEP * LEVEL);
+    if (this.deckAt(c.x, c.y, z) === id) p.z = z;
+  }
+
+  /**
+   * In a mirror: a vehicle on rails goes on along its track toward where the server has it (T737). The thin client carries a vehicle on
+   * between two words of the server (`coast`), and on rails it does so in one dimension, on the track this mirror has from its places.
+   * `said`: where the server's was at its last word; `there`: where it is now if nothing changed since. The vehicle goes its way (`speed`)
+   * and closes a share of the gap to `there` along the track (`settle`, per second), through the vertices. At a switch it takes the branch
+   * the server's was already on at its last word, and waits at it until then: it never chooses a branch by itself, nor by a guess of where
+   * the server's has got to (past a switch a guess runs straight on). Farther than `jump` tiles, turned more than `jumpTurn`, or beside
+   * the track the server's is on (the other branch of a switch), it goes at once to where the server's was. The pose on the track;
+   * undefined for what is not on rails, or where this mirror has no track near: as any vehicle.
+   */
+  railFollow(id: Id, said: VehiclePose, there: VehiclePose, speed: number, dt: number, settle: number, jump: number, jumpTurn: number): VehiclePose | undefined {
+    if (!this.mirror || this.vehicleSpec(id)?.medium !== 'rail' || ![said.x, said.y, said.heading, there.x, there.y, speed, dt].every(Number.isFinite)) return undefined;
     const index = this.rails();
-    const at = index.size ? index.locate(pose.x, pose.y, { heading: pose.heading, layer: 'ground' }) : undefined;
-    const on = at ? index.pose(at) : undefined;
-    if (!at || !on) return undefined;
-    this.railOn.set(id, { piece: at.piece, s: at.s, fwd: at.fwd });
-    return { x: on.x, y: on.y, heading: on.heading };
+    const last = index.size ? index.locate(said.x, said.y, { heading: said.heading, layer: 'ground' }) : undefined;
+    const p = this.ecs.get(id, 'pos'), v: VehicleState | undefined = this.ecs.get(id, 'vehicle');
+    if (!last || !v || !Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return undefined;
+    const at = this.railPlace(id, p, v.heading, index);
+    const here = at ? index.pose(at) : undefined;
+    let now: RailAt = { piece: last.piece, s: last.s, fwd: last.fwd };
+    if (at && here) {
+      // How far ahead of it the server's is, along its bow, and how far beside it; in step, ahead is the way it makes in a frame.
+      const dx = there.x - here.x, dy = there.y - here.y;
+      const gap = dx * Math.sin(here.heading) + dy * Math.cos(here.heading);
+      const beside = Math.abs(dx * Math.cos(here.heading) - dy * Math.sin(here.heading));
+      if (Math.hypot(dx, dy) <= jump && Math.abs(turnBetween(here.heading, there.heading)) <= jumpTurn && beside <= RAIL_BESIDE + Math.abs(gap) * 0.5) {
+        const way = speed * dt;
+        now = index.move(at, way + (gap - way) * Math.min(1, Math.max(0, dt * settle)), (sw) => index.branchTo(sw, last.piece)).at;
+      }
+    }
+    this.railOn.set(id, now);
+    const on = index.pose(now);
+    return on ? { x: on.x, y: on.y, heading: on.heading } : undefined;
   }
 
   /**
