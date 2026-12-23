@@ -4,9 +4,13 @@
 // - (a) eight tiles from where they last walked. Who gets on from the menu walks no step on the deck: the last one the server read stays on the
 //   platform, and the client, comparing it with where the server had them in the world, took the ride for a wanderer put elsewhere
 //   (`ThinClient.carried`). Now the server says where on the deck it has them (`Me.on`), and the two are compared there.
-// - (b) at a switch met from its other side. The mirror held every car there until a word of the server said its branch: with the words late, the
-//   first car waited and the next came over it, with whoever stood on its end, who from then on was of the other car. Now a car of a run takes the
-//   branch the switch is set to (its driver turned it before getting there); and who stands on a deck is of that one, whatever comes over it.
+// - (b) where the words of the server are late. After a silence of more than a second every car of the mirror leaps to where the server's is, one
+//   after the other: the first moved came down where the next still was, and whoever stood there was from then on of the other car (six tiles and
+//   more along the train). Now who stands on a deck is of that one, whatever comes over it, and another car of a mirror pushes nobody.
+//   And at a switch met from its other side the mirror held each car until a word of the server said its branch: the first waited, the next came
+//   over it. Now a car of a run takes the branch the switch is set to (its driver turned it before getting there).
+//   A leap longer than the circle is wide (a tab that slept while the train went on) moves the carpet: moved on their circle, the wanderer was out of
+//   it, in the corona.
 //
 // The run is of the railway of the tests (`treno-criteri.ts`), from a stop beside a node whose way has two such switches.
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -18,15 +22,15 @@ import { lineWay, nextAt, runAt, spansServed, stretchKey, stretchOf, type Timeta
 import { offDeck, onDeck } from '../src/kernel/vehicle';
 import { SessionServer } from '../src/session/server';
 import type { ThinClient } from '../src/session/thin';
-import { DT } from './fleet';
 import { netsOf, planAll } from './reti-luoghi-criteri';
 import { CAR, LONG, SERVICE, TRAIL, trainFiles } from './treno-criteri';
 import { lateRun, lateThin, Wire } from './ritardo';
 
 /** A tenth of a second each way and a little more now and then: a server at home. */
 const DELAY = { up: 0.08, down: 0.08, jitter: 0.04 };
-/** How long the world holds its turn at a switch (seconds): as when a place comes in, or a form is made. */
-const SILENCE = 1.2;
+/** How long nothing is heard as a car gets to a switch (seconds), and on the open track: as when a place comes in, or the page draws nothing for a while. */
+const SILENCE = 0.6;
+const SILENCES = [1.5, 1.7, 1.9];
 
 /** Two wanderers standing on a run of the railway, each from a late client: the first on the middle car, the other on the one that goes first. */
 async function ride() {
@@ -188,11 +192,32 @@ describe('chi viaggia in piedi su un treno, col ritardo fra server e client (T76
     };
     for (let n = 0; n < 1500 && g.along(g.cars[0]) > point - 8; n++) await g.run(1, watch);
     expect(held.size).toBe(3);
+    expect(seen.near).toBeGreaterThan(TRAIL - 0.2);
     expect(seen.other).toBe(0);
     expect(seen.slid).toBeLessThan(0.02);
     expect(seen.slidThere).toBeLessThan(0.02);
     expect(seen.corrections()).toBe(0);
-    expect(seen.near).toBeGreaterThan(TRAIL - 0.2);
+  }, 300_000);
+
+  it('dopo un silenzio le carrozze saltano tutte dov’è il treno, una dopo l’altra: ognuna con chi ci sta', async () => {
+    for (let n = 0; n < 1500 && g.along(g.cars[1]) > g.from - 39; n++) await g.run(1);
+    for (const silence of SILENCES) {
+      const { seen, each } = g.watch();
+      let leapt = 0, was = g.anna.k.vehiclePose(g.here(g.anna, g.seats[0]))!;
+      g.wire.hold(silence);
+      await g.run(Math.round((silence + 1) * 60), () => {
+        each();
+        const now = g.anna.k.vehiclePose(g.here(g.anna, g.seats[0]))!;
+        leapt = Math.max(leapt, Math.hypot(now.x - was.x, now.y - was.y));
+        was = now;
+      });
+      // The train went on without a word, and got its cars back in one frame: from more than the gap of two of them.
+      if (silence > SILENCES[0]) expect(leapt).toBeGreaterThan(TRAIL);
+      expect(seen.other, `${silence} s`).toBe(0);
+      expect(seen.slid, `${silence} s`).toBeLessThan(0.02);
+      expect(seen.slidThere, `${silence} s`).toBeLessThan(0.02);
+      expect(seen.corrections(), `${silence} s`).toBe(0);
+    }
   }, 300_000);
 
   it('un’altra carrozza addosso alla sua, in uno specchio, non gli prende chi ci sta: resta sulla sua e va con lei', async () => {
@@ -213,6 +238,30 @@ describe('chi viaggia in piedi su un treno, col ritardo fra server e client (T76
     await g.run(30, each);
     expect(seen.near).toBeGreaterThan(TRAIL - 0.2);
     expect(seen.slidThere).toBeLessThan(0.02);
+  }, 300_000);
+
+  it('una pagina che ha dormito mentre il treno è andato lontano si sveglia col viandante al suo posto, mai fuori dal cerchio', async () => {
+    const { k } = g, own = g.here(g.anna, g.seats[0]);
+    const { seen, each } = g.watch();
+    const from = k.wandererAt('anna')!;
+    // Her page draws nothing, as a tab out of sight; what is said comes in. The train goes farther than the circle is wide.
+    for (let n = 0; n < 900 && Math.hypot(k.wandererAt('anna')!.x - from.x, k.wandererAt('anna')!.y - from.y) < k.config.circleRadius + 4; n++) await lateRun(g.server, g.wire, [g.bruno], 10);
+    const slept = g.anna.k.wandererCarpet();
+    expect(Math.hypot(slept.x - from.x, slept.y - from.y)).toBeLessThan(1);
+    const zones = new Set<string>();
+    await g.run(90, () => {
+      each();
+      zones.add(g.anna.k.zone);
+      expect(g.anna.k.coronaRevealed()).toBe(false);
+    });
+    const now = g.anna.k.wandererCarpet();
+    expect(Math.hypot(now.x - slept.x, now.y - slept.y)).toBeGreaterThan(k.config.circleRadius);
+    expect([...zones]).toEqual(['sim']);
+    expect(g.anna.k.aboard()).toBe(own);
+    expect(seen.other).toBe(0);
+    expect(seen.slid).toBeLessThan(0.02);
+    expect(seen.slidThere).toBeLessThan(0.02);
+    expect(seen.corrections()).toBe(0);
   }, 300_000);
 
   it('dove sta lo dice sempre il server: messo altrove sul treno o lasciato a terra, il suo client ci va', async () => {

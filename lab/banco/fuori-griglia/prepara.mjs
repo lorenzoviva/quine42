@@ -4,9 +4,10 @@
 // road** that leave the borders out of town (`support: field`), the streets of the town on its grid. The railway says a service (a motor
 // car and two carriages every 160 seconds), and the tram of the tests is there to be driven.
 //
-//   node lab/banco/fuori-griglia/prepara.mjs <cartella dell'universo da creare> [--partita single|multiplayer] [--seme 42] [--senza-citta]
+//   node lab/banco/fuori-griglia/prepara.mjs <cartella dell'universo da creare> [--partita single|multiplayer] [--seme 42] [--senza-citta] [--posto x,y]
 //
-// The folder is made new (it must not exist): a git repository of its own, with its first commit.
+// `--posto`: where the two wanderers of the proof (`me`, `ospite`) come in the first time, the second 4.4 tiles south of the first (the two
+// platforms of a stop on a line along x): in a game of many nobody but the server says where one stands. The folder is made new (it must not exist): a git repository of its own, with its first commit.
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -88,6 +89,12 @@ write('models/index.json', JSON.stringify(index, null, 1));
 const names = existsSync(path.join(dir, 'world/names.json')) ? read('world/names.json') : { names: [] };
 names.names = [...(names.names ?? []), ...['Linea dei Mirti', 'Linea del Guado', 'Linea delle Cave'].map((name) => ({ name, kind: 'line' })), ...['Via Maestra', 'Via del Borgo', 'Strada dei Colli'].map((name) => ({ name, kind: 'road' }))];
 write('world/names.json', names);
+
+// Where the two wanderers come in (T767).
+const at = (opt('--posto') ?? '').split(',').map(Number);
+if (at.length === 2 && at.every(Number.isFinite))
+  for (const [id, y] of [['me', at[1]], ['ospite', at[1] + 4.4]])
+    write(`world/players/${id}.json`, { at: 0, pos: { x: at[0], y }, needs: { hunger: 100, thirst: 100, energy: 100, health: 100, mana: 100 }, hand: { tokens: [], sel: 0 }, states: {}, slots: {} });
 
 // A git repository of its own, with its first commit.
 const git = (...a) => execFileSync('git', ['-C', dir, '-c', 'user.name=prova', '-c', 'user.email=prova@localhost', ...a], { stdio: ['ignore', 'pipe', 'pipe'] }).toString();

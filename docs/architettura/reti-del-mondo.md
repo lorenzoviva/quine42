@@ -587,7 +587,8 @@ ADR-0411 (lo studio di T679 § 8; la riga C16 della catena; D6 A: a orario, guid
   apre e li chiude davvero (`form.done`), e il varco chiuso ferma chi cammina; un pianale senza cancelletti resta aperto.
 - **Non si ruba**: `takeHelm`, `setAnchor`, `askVehicle`, `damageVehicle`, `carry` la rifiutano; il menu dice perché.
 - **In molti**: `carrier.trail` e `vehicle.run` sul filo; lo specchio mette le carrozze agganciate dietro la prima come la ha lui
-  (`trailHere`); quelle di una corsa vanno avanti ognuna sulle sue rotaie (`railFollow`).
+  (`trailHere`); quelle di una corsa vanno avanti ognuna sulle sue rotaie (`railFollow`), e a un deviatoio prendono il ramo su cui il server lo ha
+  girato, senza aspettare di sentirlo (ADR-0416; un veicolo guidato aspetta: il ramo lo sceglie il timoniere passando).
 - **Che cosa non c'è ancora**: un mezzo su rotaia nella libreria di un universo vero (l'arricchimento non lo chiede), i treni sotto il suolo,
   i treni in deposito, le persone del mondo a bordo, il gancio disegnato.
 
@@ -949,6 +950,8 @@ che parte dal nodo e la ferrovia da un confine; **un tram percorre l'intera trat
 le fermate sui confini. `tests/fuori-griglia-corsa.test.ts` e `tests/fuori-griglia-molti.test.ts`: **una corsa di linea da una fermata
 all'altra lungo la via**, da soli e da due client, chi viaggia **accanto alla sponda** della carrozza fermo sul suo pianale a ogni passo
 (senza la decisione 9 di ADR-0413 restava a terra alla prima curva), ogni specchio col treno sulla via e senza correzioni.
+`tests/ritardo-pianale.test.ts` (ADR-0416): la stessa corsa **con un ritardo vero** fra server e client, chi viaggia fermo sul suo pianale oltre le
+otto caselle dalla banchina, a un deviatoio e dopo un silenzio della rete.
 `tests/fuori-griglia-forma.test.ts`: la forma del tipo, i tipi del seme, `assembleNet`, la prova, la ricerca, il taglio, l'incisione, la
 firma andata e ritorno e ciò che non regge, `adoptWays`, i pezzi liberi.
 
@@ -1086,6 +1089,4 @@ staccato**; il rilievo con l'apertura in 60-70 s, le decisioni in 20 s. La prova
   scala e i cantieri), e un tipo aggiunto dopo non entra nei luoghi già scritti; nessun posto né arredo lungo una via (né cartelli né
   lampioni fuori città); una via non si divide con un'altra rete; solo otto direzioni e archi di un ottavo di cerchio; nessun incrocio fra
   due vie fuori da un nodo (né passaggi a livello né bivi in campagna); le stazioni e le fermate solo sui confini; le reti sopra e sotto il
-  suolo restano sui confini; il Cartografo non sceglie dove passa una via (la traccia il kernel dal suolo). In molti, col ritardo vero
-  fra server e client, chi viaggia in piedi può trovarsi spostato sul pianale (resta a bordo): a otto caselle da dove ha camminato l'ultima
-  volta (`ThinClient.carried`) e ai deviatoi dei nodi; visto nella prova a due schede sui pezzi dei confini, mai sulle vie, e non corretto qui.
+  suolo restano sui confini; il Cartografo non sceglie dove passa una via (la traccia il kernel dal suolo).

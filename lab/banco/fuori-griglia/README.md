@@ -88,13 +88,35 @@ messaggi dell'estensione del browser.
 
 ## Che cosa non è provato, e che cosa resta
 
-- **In molti, col ritardo vero fra server e client, la posizione sul pianale fa dei salti** (si resta a bordo). Il primo a otto caselle
-  dalla banchina, da 0,65 a 0,11 caselle lungo la carrozza a (−2, 0): chi è salito dopo aver camminato ha, per ultimo passo che il server
-  ha letto, quello a piedi; il client lo vede portato a più di otto caselle da lì (`ThinClient.carried`, `CARRIED`) e lo rimette dove lo
-  dice il server nel mondo, cioè più avanti della carrozza del suo specchio di quanto il treno ha corso nel frattempo (è ciò che si legge nel
-  codice: non è provato con un test). Un altro, più grande, alla fine dell'arco di un nodo, a (−54, 6), dove la carrozza sotto i piedi
-  cambia: lì lo specchio fa aspettare ogni carrozza al deviatoio finché il server non dice il ramo. Tutti e due sui pezzi dei confini, mai
-  sulla via; nei test, dove server e client vanno allo stesso passo e nessuno cammina prima di salire, non succedono. Non sono delle vie del
-  campo e non sono corretti qui: vogliono un task loro.
+- I due salti sul pianale che questa prova aveva visto in molti (a otto caselle dalla banchina e a (−54, 6)) sono corretti da T767: sotto.
 - Un universo delle ambientazioni coi suoi tipi scritti dalla Genesi, una via su un viadotto o in galleria (il Far West), una strada
   maestra percorsa a piedi da una contrada all'altra in molti, il tocco.
+
+## Dopo T767: nessun salto sul pianale
+
+Data: 2026-12-23 · kernel 0.14.34 · Decisione: [ADR-0416](../../../docs/adr/0416-chi-viaggia-in-piedi-resta-al-suo-posto-sul-pianale.md) · Test:
+`tests/ritardo-pianale.test.ts`, col ritardo di `tests/ritardo.ts` (rosso sul codice di prima di T767 e su quello di prima di T744)
+
+Le stesse due schede, i due viandanti saliti dal menu e poi fermi in piedi. `T744.jumps()` elenca ogni coppia di campioni in cui il posto sul pianale cambia di
+più di 0,03 caselle o la carrozza è un'altra; `T744.freeze([1.7, …])` tiene ferma la pagina per quei secondi, come quando entra un luogo: tutte le carrozze
+balzano insieme dov'è il treno, che era la causa del secondo salto.
+
+```sh
+node lab/banco/fuori-griglia/prepara.mjs universes/fuori-griglia-molti --partita multiplayer                       # il borgo, (6, 0) → (−132, 36)
+node lab/banco/fuori-griglia/prepara.mjs universes/fuori-griglia-molti --partita multiplayer --posto 61.2,-92.2    # la fermata coi deviatoi
+```
+
+| Corsa | Blocchi della pagina | Campioni a bordo (ospite, master) | Salti | Scarto più grande |
+|---|---|---|---|---|
+| borgo → (−132, 36), curve e via del campo | nessuno | 762, 776 | 0 | 0,008 |
+| la stessa | 12 per scheda, 1,5-1,9 s, balzi fino a 10,9 caselle | 730, 724 | 0 | 0,009 |
+| (60, −90) → (−42, −108) e ritorno, i deviatoi del nodo di (54, −102) | 19 per scheda, 0,6-1,9 s, balzi fino a 11,2 caselle | 1431, 1369 | 0 | 0,008 |
+
+![L'ospite alla fine dell'arco dove saltava](browser/10-dopo-t767-ospite-alla-fine-dell-arco-di-meno-54.jpg)
+![L'ospite sulla via del campo](browser/11-dopo-t767-ospite-sulla-via-del-campo.jpg)
+![Il master alla fermata coi deviatoi, l'ospite sulla motrice](browser/12-dopo-t767-master-alla-fermata-coi-deviatoi.jpg)
+![L'ospite: la prima carrozza già sull'arco](browser/13-dopo-t767-ospite-la-prima-carrozza-sull-arco-del-deviatoio.jpg)
+
+Sulla prima linea **non ci sono deviatoi**: il sospetto di T744 per (−54, 6) non era la causa. Nel ritorno della seconda riga Chrome ha sospeso la scheda
+dell'ospite per 55 secondi: al risveglio è rimasto mezzo secondo fuori dal pianale, perché il balzo lo portava fuori dal cerchio. Corretto dopo, e provato
+nel test (la pagina che dorme), non rifatto nel browser.

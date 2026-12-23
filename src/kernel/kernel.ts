@@ -16716,8 +16716,9 @@ export class Kernel {
 
   /**
    * The vehicle each wanderer stood on at the end of the last tick (T767, `settleHeights`), by their id: they are on it as long as its floor is
-   * under them, whatever comes over it. In the world two decks are never in one place (`hullFits`); in a mirror, which carries every car of a run
-   * on by itself between two words of the server, they are for a moment, and whoever stood there was taken by the car behind.
+   * under them, whatever comes over it. In the world two decks are never in one place (`hullFits`); in a mirror they are for a moment: it carries
+   * every car of a run on by itself between two words of the server, and after a silence each leaps to where the server's is, one after the other,
+   * the first moved where the next still stands: it took whoever stood there.
    */
   private underfoot = new Map<string, Id>();
 
@@ -17015,12 +17016,13 @@ export class Kernel {
   /**
    * The wanderer acting moves by (dx, dy) in the world without walking (T442): carried by a deck, pushed by a hull, over the side. Who plays
    * from a client of their own on their carpet (as `stepWanderer`: nobody brings them back to the middle of their circle here); who this kernel
-   * walks on their circle, which their carpet brings back (T439).
+   * walks on their circle, which their carpet brings back (T439). In a mirror, farther than a tick may carry (T767: a deck that leaps where the
+   * server's is, after a silence) the carpet goes and not they, who would be out of their circle, in the corona (rule 8).
    */
   private shiftWanderer(dx: number, dy: number): void {
     if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
     const c = this.carpet();
-    if (this.remote.has(this.wanderer().id) && c) Object.assign(c, { ox: c.ox + dx, oy: c.oy + dy });
+    if (c && (this.remote.has(this.wanderer().id) || (this.mirror && Math.hypot(dx, dy) > MAX_LEAP))) Object.assign(c, { ox: c.ox + dx, oy: c.oy + dy });
     else {
       const p = this.wandererPos();
       p.x += dx;
