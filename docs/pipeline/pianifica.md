@@ -11,6 +11,15 @@ Sei l'agente che pianifica, nel worktree del branch base (`3d`). Non esegui task
    `docs/userchats/to-do-<data>.md`, la richiesta esce dal to-do con un commento `<!-- Pianificate il … -->`.
    Se una richiesta è troppo vaga per un task, apri `docs/pipeline/domande/Txx.md` con le domande (e le tue
    raccomandazioni) e segna il task `in attesa`: è la fase di scambio, l'autore risponde nello stesso file.
+   - **Prima nel seme e nell'universo, poi nel kernel** (ADR-0415, [`docs/architettura/confine.md`](../architettura/confine.md)): per ogni
+     richiesta che aggiunge o cambia una funzionalità di gioco progetta **prima** come starebbe nel seme (`universe/`: dati, un programma, Lua)
+     o in un compito del Concilio, con le primitive che il kernel espone già. Apri un task sul kernel solo se manca una primitiva generale, o
+     per autorità, invariante, budget o derivazione, e scrivilo nel blocco del task:
+     `- Confine: seme | Concilio | kernel (<K1 autorità | K2 invariante | K3 budget | K4 derivazione | K5 primitiva>: <perché non bastava ciò che c'è>) → espone: <primitiva, schema o compito>`;
+     un task di correzione, di prestazioni o di infrastruttura scrive `- Confine: bugfix | prestazioni | infrastruttura`. La primitiva che
+     manca è un task suo, generale e senza il nome di ciò che la chiede; il primo che la usa è un modulo del seme. Chi espone una primitiva,
+     un campo di manifest, un tag MarkovJunior o un compito del Concilio ha nel «Quando è fatto» le facce del Contratto allineate
+     (`npx vite-node lab/scripts/contratto-matrice.ts` senza scollamenti nuovi).
 2. **Sblocca.** Per ogni task `in attesa`: se la domanda ha una risposta (nel file `domande/`, nel task o nel
    to-do), riscrivi il task con la decisione e portalo a `da fare`; altrimenti lascialo.
 3. **Stima e assegna.** Per ogni task `da fare` senza riga `- Pipeline:` scrivi, sotto il titolo:

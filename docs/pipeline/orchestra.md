@@ -102,6 +102,11 @@ La **priorità 0** è riservata alle richieste urgenti dell'autore e alle correz
    «dipende da Txx»), con il **dossier** dei task da cui nasce citato nel blocco («nasce da T63: `dossier T63`»): chi lo esegue
    lo legge. Il testo del to-do lo sposti come dice [`pianifica.md`](pianifica.md). A una domanda che puoi chiarire con i file
    rispondi tu; se serve una decisione dell'autore, chiedila in chat, per intero, e registrala in `domande/aperte.md`.
+   **Prima nel seme e nell'universo, poi nel kernel** (ADR-0415, [`docs/architettura/confine.md`](../architettura/confine.md)): una
+   funzionalità di gioco la pianifichi prima nel seme o in un compito del Concilio; un task sul kernel solo se manca una primitiva generale
+   (o per autorità, invariante, budget, derivazione), con la riga `- Confine:` nel suo blocco come dice [`pianifica.md`](pianifica.md). Quando
+   riporti un esito di' anche da che parte del confine è caduto il lavoro e che cosa ha esposto; uno scollamento del Contratto che un task
+   lascia aperto diventa un task.
 2. **Provider, sforzo e stima**: come [`pianifica.md`](pianifica.md), con la sua scala calibrata su Max 5x, ma guardando i crediti di adesso
    (`stato`): un task urgente lo assegni a chi ha crediti (Argon o Gemini se Claude è basso, solo se il task è alla loro portata; i task con verifica
    nel browser vanno **solo sulla CLI di Claude**, T87), mai sul provider su cui giri tu se è sotto la soglia: lo script non lo lancerebbe.
