@@ -1,12 +1,12 @@
 # La documentazione a livelli
 
 Studio di T524 (27/11/2026) · Decisione: [ADR-0266](../adr/0266-la-documentazione-a-livelli.md) · Domande: [`pipeline/domande/T524.md`](../pipeline/domande/T524.md)
-· Segue [ADR-0120](../adr/0120-agents-nucleo-e-dettagli.md) (il nucleo e i dettagli) e [ADR-0045](../adr/0045-grafo-del-mondo.md) (graphify).
+· Segue [ADR-0120](../adr/0120-agents-nucleo-e-dettagli.md) (il nucleo e i dettagli) e [ADR-0045](../adr/0045-grafo-del-mondo.md) (il grafo del mondo).
 
 L'autore, il 26/11 ([`to-do-2026-11-26.md`](../userchats/to-do-2026-11-26.md), «La documentazione»): il progetto è cresciuto, i documenti degli
 agenti sono dettagliati ma troppo lunghi da verificare a mano; serve una gerarchia, un documento ridotto per la panoramica e poi i dettagli,
-anche per gli agenti; e perché non usavamo graphify. Qui: la mappa dei documenti di oggi (§ 1), la proposta a tre livelli con le regole per
-tenerla coerente (§ 2), graphify rivalutato (§ 3), la catena che fa il resto (§ 4). Il primo pezzo è fatto: la
+anche per gli agenti. Qui: la mappa dei documenti di oggi (§ 1), la proposta a tre livelli con le regole per
+tenerla coerente (§ 2), il grafo dei documenti e il grafo del codice (§ 3), la catena che fa il resto (§ 4). Il primo pezzo è fatto: la
 [panoramica](../panoramica.md), il livello 1, e i controlli che la tengono in piedi (`tests/documenti.test.ts`).
 
 ## 1. La mappa
@@ -126,47 +126,14 @@ Oggi la panoramica si aggiunge e non toglie niente: il nucleo resta intero finch
 sessione partirebbe con ~17 000 + 2 400 token invece di ~47 000, e il resto lo leggerebbe dove serve. La panoramica serve anche a un agente
 che deve decidere *dove* guardare, prima di leggere una sezione intera dei dettagli.
 
-## 3. Graphify, rivalutato
+## 3. Il grafo dei documenti e il grafo del codice
 
-### 3.1 Allora
-
-ADR-0045 (22/10) lo ha provato su una copia: 257 file, 12 secondi, nessun token, 3 158 nodi e 7 099 archi dal codice, letti con tree-sitter.
-Le chiamate erano giuste; i 100 programmi XML non li leggeva, i manifest JSON diventavano alberi di chiavi, i documenti senza un modello erano
-solo titoli, un ADR citato nel codice era un nodo diverso dall'ADR. La decisione: un grafo nativo per il gioco (`src/kernel/graph.ts`, che
-c'è) e graphify facoltativo per lo sviluppo, fuori dal progetto, senza skill, MCP né hook, perché il repository era piccolo e `Grep` bastava.
-
-### 3.2 Oggi
-
-Il repository: 748 file di codice in `src/`, `server/`, `site/`, `tools/`, `lab/` (185 000 righe; `kernel.ts` da solo 14 000), 363 file di
-test, 1 761 programmi XML, ~6,4 MB di documenti. Graphify oggi (dalla sua documentazione; **non provato qui**: non è installato, e ADR-0045
-vuole il permesso dell'autore per eseguire codice esterno) è una skill per Claude Code e per altri agenti, Gemini CLI compreso; con
-`graphify claude install` scrive regole in `CLAUDE.md` e mette un hook prima di ogni `Glob` e `Grep` perché l'agente legga il rapporto del
-grafo; con `--watch` ricostruisce il codice dall'albero sintattico senza modelli; i documenti e le immagini li manda a un modello per
-l'estrazione dei concetti. Strumenti simili (un grafo del codice da tree-sitter in SQLite, servito per MCP) promettono domande strutturali
-(chi chiama, chi è chiamato) al posto delle catene di `Grep`.
-
-### 3.3 Che cosa darebbe
-
-- **Sul codice**: chi chiama chi, i nodi centrali, le comunità; utile per orientarsi in `kernel.ts` e prima di un refactor. Costa poco
-  (secondi, nessun token), ma ogni worktree ha la sua cartella `graphify-out/` (ignorata da git) da ricostruire, e un hook che cambia come
-  cercano cinque agenti di tre provider in parallelo spinge verso un grafo che in un worktree è vecchio. Oggi trovare il codice non è il
-  problema misurato: le sezioni dei dettagli dicono i loro file, il glossario il «Dove vive» di ogni concetto, e i percorsi citati esistono.
-- **Sui documenti**: la passata dei concetti chiede un modello su ~1,8 milioni di token per la prima costruzione, e poi sui file cambiati. Gli
-  archi sono dedotti da un modello: l'autore non li può verificare più di quanto verifichi i documenti. Dà comunità e nodi centrali, non una
-  pagina che si legge in cinque minuti; e non **controlla** niente: non sa dire che una regola del nucleo manca dalla panoramica, che un link è
-  rotto, che una riga dell'indice è diventata un paragrafo.
-- Ciò che l'autore chiede, il quadro e la coerenza, viene da un livello 1 scritto e corto e da controlli deterministici nei test: la stessa
-  ragione per cui il grafo del gioco è nativo (ADR-0045, punto b).
-
-### 3.4 Raccomandazione
-
-Graphify resta facoltativo e fuori dal flusso degli agenti (niente hook, skill né MCP) finché una prova non dice che fa risparmiare: P6, con il
-permesso dell'autore di installarlo, lo misura sul codice soltanto, su una copia, rifacendo tre task già chiusi con e senza il suo rapporto e
-confrontando token e tempi (D4). Per i documenti, il grafo che serve è piccolo e nostro: i link, le regole, le sezioni e i livelli che
+Per i documenti, il grafo che serve è piccolo e nostro: i link, le regole, le sezioni e i livelli che
 `tools/documenti/livelli.ts` legge, controllati dai test.
 
-La prova P6 è fatta (T583, 30/11-1/12): [`graphify.md`](graphify.md). Con il grafo −18 % di token e +17 % di tempo sui tre task, non in modo
-costante, e un rifacimento più vicino all'originale in tutti e tre; la decisione è in [D/T583](../pipeline/domande/T583.md): una prova nel flusso, a metà dei task di codice, fino al 22/12/2026 (T642, [ADR-0325](../adr/0325-il-grafo-del-codice-a-meta-dei-task.md)).
+La prova del grafo del codice sul repository (P6, [D/T583](../pipeline/domande/T583.md) e [misure archiviate](../archivio/pipeline/prove/T583/); poi la prova nel flusso
+[ADR-0325](../adr/0325-il-grafo-del-codice-a-meta-dei-task.md)) è finita il 22/12/2026 ed è stata chiusa da
+[ADR-0409](../adr/0409-fine-della-prova-del-grafo-del-codice.md).
 
 ## 4. La catena
 
@@ -181,7 +148,7 @@ script del task controlla che ogni frase tolta sia arrivata (le frasi di cinque 
 | **P3** | Le regole lunghe (le otto oltre 600 caratteri: 6, 8d, 8g, 8h, 8i, 8j, 9 con 2 000, 10 con quasi 5 000): la norma resta nel nucleo, l'elenco delle funzioni e dei casi va nella sezione del sottosistema | ogni regola ≤ 600 caratteri; la panoramica invariata; il nucleo ≤ 60 KB | D2, P2 | claude, sforzo extra, 3 % |
 | **P4** | I dettagli in un file per sottosistema (`docs/architettura/<ancora>.md`); `architettura-dettagli.md` resta l'indice, e ogni ancora di prima porta al suo file | i link di prima arrivano; la panoramica, il nucleo e il censimento del glossario puntano ai file | D3 | claude, sforzo high, 3 % |
 | **P5** | Il cricchetto e la pulizia: il tetto del nucleo nel test, niente task nel nucleo, i link dei livelli 2 e 3 controllati, il quadro in caratteri, «Stato e prossimi passi» sostituito da un rimando al quadro e alle fasi, `docs/README.md` ridotto all'archivio e alla mappa, l'indice degli ADR con lo stato in poche parole | i test dei livelli 2 e 3 verdi | P3, P4 | claude, sforzo high, 2 % |
-| **P6** | La prova di graphify sul codice (se D4 la vuole): installato in un ambiente a parte con il permesso dell'autore, su una copia; tre task chiusi rifatti con e senza il rapporto del grafo | un rapporto con token, tempi e i casi in cui ha aiutato; la decisione nell'ADR | D4 | claude, sforzo high, 2 % + i tre task |
+| **P6** | La prova del grafo del codice (chiusa in [ADR-0409](../adr/0409-fine-della-prova-del-grafo-del-codice.md), misure in [archivio](../archivio/pipeline/prove/T583/)) | chiuso (studio e prova nel flusso conclusi) | D4 | claude, sforzo high, 2 % + i tre task |
 | **P7** | Chi carica che cosa: `CLAUDE.md` e `GEMINI.md` importano la panoramica prima del nucleo, `orchestra.md`, `pianifica.md` e il prompt dei task della pipeline la nominano | un task lanciato dalla pipeline legge la panoramica (la sua traccia lo dice) | D5, P3 | claude, sforzo medium, 1 % |
 
 In tutto ~17 % senza la prova. P1-P3 cambiano solo documenti e un test: si possono fare uno dopo l'altro anche mentre altri task lavorano,

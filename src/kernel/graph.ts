@@ -2,7 +2,7 @@
 // and their relations, kinds, places, regions, environments, structures, plots, items, recipes, runes,
 // spells, rules, facts of the bible — built from the universe's files, deterministic, no model calls.
 // The Council asks it what exists instead of inventing (T13); the kernel asks it what does not hold
-// (`check`). It is written to world/graph.json with every commit, in Graphify's node-link format, and
+// (`check`). It is written to world/graph.json with every commit, in NetworkX's node-link format, and
 // is always derived: it can be rebuilt from the files (the places come from the chunk plans, which
 // live outside the text snapshot, so a rebuild keeps the places of the previous graph).
 
@@ -112,7 +112,7 @@ export interface GraphLink {
   [attr: string]: unknown;
 }
 
-/** NetworkX node-link data, as Graphify reads it (`graphify explain|path|query --graph world/graph.json`). */
+/** NetworkX node-link data (`directed`, `multigraph`, `nodes`, `links`). */
 export interface GraphData {
   directed: true;
   multigraph: true;

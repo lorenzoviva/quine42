@@ -43,7 +43,7 @@ function measure(): string {
   const files: string[] = [];
   const walk = (dir: string) => {
     for (const e of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
-      if (['node_modules', '.git', 'dist', 'graphify-out'].includes(e.name)) continue;
+      if (['node_modules', '.git', 'dist'].includes(e.name)) continue;
       const rel = `${dir}/${e.name}`;
       if (e.isDirectory()) walk(rel);
       else if (/\.(ts|mjs|json|lua|xml|md|html)$/.test(e.name) && !rel.startsWith('docs/')) files.push(rel);

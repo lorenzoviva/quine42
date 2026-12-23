@@ -1,7 +1,7 @@
 # Graphify per gli agenti della pipeline: la prova sul codice
 
-Studio di T583 (30/11/2026) · Domande: [`pipeline/domande/T583.md`](../pipeline/domande/T583.md) · Segue [ADR-0045](../adr/0045-grafo-del-mondo.md)
-(graphify facoltativo, fuori dal progetto) e lo [studio della documentazione](documentazione.md#3-graphify-rivalutato) (P6 della catena).
+Studio di T583 (30/11/2026) · Domande: [`pipeline/domande/T583.md`](../../pipeline/domande/T583.md) · Segue [ADR-0045](../../adr/0045-grafo-del-mondo.md)
+(graphify facoltativo, fuori dal progetto) e lo [studio della documentazione](../../design/documentazione.md#3-il-grafo-dei-documenti-e-il-grafo-del-codice) (P6 della catena).
 
 L'autore (D/T524, risposta 4A del 28/11) ha chiesto una prova misurata di graphify **sul solo codice**, installato in un ambiente a parte, su
 una copia: tre task chiusi rifatti con e senza il rapporto del grafo, token e tempi confrontati, poi la decisione. Qui si parla solo del
@@ -28,7 +28,7 @@ lo leggerebbero i task senza un hook condiviso in `.claude/settings.json`.
 - **I limiti della prova**: una sola esecuzione per caso, quindi differenze del 20-30 % possono venire dal caso; i rifacimenti costano da 1,4
   a 5,7 volte gli originali (§ 3.1), quindi si confrontano le due esecuzioni di una coppia, non l'originale. La prova è costata circa il 9 %
   della settimana di Claude.
-- **La decisione** è una domanda all'autore: [D/T583](../pipeline/domande/T583.md).
+- **La decisione** è una domanda all'autore: [D/T583](../../pipeline/domande/T583.md).
 
 ## 1. L'ambiente a parte
 
@@ -239,7 +239,7 @@ ambiente fuori dal progetto, col suo percorso in `config.json` della pipeline. N
 - **Il segnale più interessante è la qualità**: tre rifacimenti su tre più vicini all'originale con il grafo, probabilmente perché `affected`
   mostra chi dipende da ciò che si cambia. Con una sola esecuzione per caso può essere il caso; per saperlo servono decine di task, non tre
   coppie.
-- **Le decisioni sono dell'autore** ([D/T583](../pipeline/domande/T583.md)): se e come metterlo nel flusso, e dove tenere il grafo (§ 4.1).
+- **Le decisioni sono dell'autore** ([D/T583](../../pipeline/domande/T583.md)): se e come metterlo nel flusso, e dove tenere il grafo (§ 4.1).
   Una misura che costa poco è quella che la pipeline può fare da sé: dare il grafo, a caso, a metà dei task di codice per qualche settimana
   e confrontare nei consumi il costo per punto di stima.
 
@@ -247,6 +247,6 @@ ambiente fuori dal progetto, col suo percorso in `config.json` della pipeline. N
 
 L'autore (1/12) ha scelto B e A: per tre settimane, fino al **22/12/2026**, la pipeline dà il grafo a metà dei task di codice, sorteggiati in
 modo riproducibile dal loro numero, uno per worktree, con il paragrafo del § 4.2 in `.pipeline-task.md`; `consumi.jsonl` dice chi l'aveva e
-`node tools/pipeline/pipeline.mjs grafo` confronta i due gruppi ([ADR-0325](../adr/0325-il-grafo-del-codice-a-meta-dei-task.md), `docs/pipeline/README.md`).
+`node tools/pipeline/pipeline.mjs grafo` confronta i due gruppi ([ADR-0325](../../adr/0325-il-grafo-del-codice-a-meta-dei-task.md), `docs/pipeline/README.md`).
 Il `.graphifyignore` del § 2.1 sta in `tools/pipeline/graphifyignore`. Misurato al lancio: il grafo di una copia del 30/11 copiato in un
 worktree del 1/12 e aggiornato (60 file su 810 da rileggere) in 88 s, poi 46 s col grafo di un worktree di poco prima, 9 s senza cambi.
