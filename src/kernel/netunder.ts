@@ -58,6 +58,13 @@ export interface PlaceUnder {
   manholes: number[];
   /** How many tiles have a bore. */
   bores: number;
+  /**
+   * The layers of a delve under the place (T736, delve.ts): the steps of its mouth, then a floor each, deeper than the nets; each tile its
+   * floor (`NO_WORK`: none) and what it is. Absent where no delve is under it.
+   */
+  more?: Array<{ level: Int16Array; kind: Uint8Array }>;
+  /** The shafts of a delve (T736): the tile of a foot and its floor, the floor its rungs go up to, the tile one steps off on at the top. */
+  climbs?: Array<{ tile: number; foot: number; top: number; out: number }>;
 }
 
 /** No net under a place of `S` tiles a side. */
@@ -65,21 +72,31 @@ export function emptyUnder(S: number): PlaceUnder {
   return { size: S, upper: new Int16Array(S * S).fill(NO_WORK), lower: new Int16Array(S * S).fill(NO_WORK), upperKind: new Uint8Array(S * S), lowerKind: new Uint8Array(S * S), pits: {}, mouths: [], manholes: [], bores: 0 };
 }
 
-/** Whether a tile has a bore. */
-export const hasBore = (u: PlaceUnder | undefined, i: number): boolean => !!u && (u.upper[i] !== NO_WORK || u.lower[i] !== NO_WORK);
+/** Whether a tile has a bore (of the nets, or of a delve's floors). */
+export const hasBore = (u: PlaceUnder | undefined, i: number): boolean => !!u && (u.upper[i] !== NO_WORK || u.lower[i] !== NO_WORK || !!u.more?.some((l) => l.level[i] !== NO_WORK));
+
+/** The floors of the bores of a tile, of every layer: the nets' and a delve's. */
+export function boresAt(u: PlaceUnder | undefined, i: number): Array<{ level: number; kind: UnderKind }> {
+  const out: Array<{ level: number; kind: UnderKind }> = [];
+  if (!u) return out;
+  if (u.upper[i] !== NO_WORK) out.push({ level: u.upper[i], kind: UNDER_KINDS[u.upperKind[i] - 1] ?? 'gallery' });
+  if (u.lower[i] !== NO_WORK) out.push({ level: u.lower[i], kind: UNDER_KINDS[u.lowerKind[i] - 1] ?? 'gallery' });
+  for (const l of u.more ?? []) if (l.level[i] !== NO_WORK) out.push({ level: l.level[i], kind: UNDER_KINDS[l.kind[i] - 1] ?? 'way' });
+  return out;
+}
 
 /** The highest bore of a tile whose floor lies under a height (levels), with what it is: the one who stands at that height sees open. */
 export function boreUnder(u: PlaceUnder | undefined, i: number, top: number): { level: number; kind: UnderKind } | undefined {
   if (!u) return undefined;
-  if (u.upper[i] !== NO_WORK && u.upper[i] < top) return { level: u.upper[i], kind: UNDER_KINDS[u.upperKind[i] - 1] ?? 'gallery' };
-  if (u.lower[i] !== NO_WORK && u.lower[i] < top) return { level: u.lower[i], kind: UNDER_KINDS[u.lowerKind[i] - 1] ?? 'gallery' };
-  return undefined;
+  let best: { level: number; kind: UnderKind } | undefined;
+  for (const b of boresAt(u, i)) if (b.level < top && (!best || b.level > best.level)) best = b;
+  return best;
 }
 
 /** How many tiles of a place have a bore. */
 function countBores(u: PlaceUnder): number {
   let n = 0;
-  for (let i = 0; i < u.upper.length; i++) if (u.upper[i] !== NO_WORK || u.lower[i] !== NO_WORK) n++;
+  for (let i = 0; i < u.upper.length; i++) if (hasBore(u, i)) n++;
   return n;
 }
 
@@ -345,6 +362,44 @@ export function spurOf(u: PlaceUnder, from: ReadonlyArray<readonly [number, numb
   return { tiles, level: Math.round(level) };
 }
 
+/** A delve on a place as its mark lays it (`delveOn`, delve.ts): the layers of its floors, its pits, the tiles kept, its shafts. */
+export interface UnderDelve {
+  layers: Array<{ level: Int16Array; kind: Uint8Array }>;
+  pits: Record<string, number>;
+  mouths: number[];
+  climbs: Array<{ tile: number; foot: number; top: number; out: number }>;
+}
+
+/**
+ * The nets under a place with the layers of a delve (T736, ADR-0406): its floors as more layers of bores (`more`), its pits, its mouth kept
+ * from the lots, its shafts. A tile of a delve within the cover of a bore of the nets, or on one of their pits, gives way: the nets keep their
+ * place (a delve is bound away from them; `dropped` says how many tiles did, for who reports it). A copy: what the plan's nets gave stays.
+ */
+export function withDelve(u: PlaceUnder | undefined, d: UnderDelve, S: number): { under: PlaceUnder; dropped: number } {
+  const out: PlaceUnder = u ? { ...u, pits: { ...u.pits }, mouths: [...u.mouths] } : emptyUnder(S);
+  let dropped = 0;
+  const more = d.layers.map((l) => ({ level: Int16Array.from(l.level), kind: Uint8Array.from(l.kind) }));
+  for (const l of more)
+    for (let i = 0; i < S * S; i++) {
+      if (l.level[i] === NO_WORK) continue;
+      const lv = l.level[i];
+      if (out.pits[i] === undefined && [out.upper[i], out.lower[i]].every((f) => f === NO_WORK || Math.abs(f - lv) >= UNDER_COVER)) continue;
+      l.level[i] = NO_WORK;
+      l.kind[i] = 0;
+      dropped++;
+    }
+  out.more = more;
+  for (const [k, lv] of Object.entries(d.pits)) {
+    const i = Number(k);
+    if (out.pits[i] === undefined && out.upper[i] === NO_WORK && out.lower[i] === NO_WORK) out.pits[i] = lv;
+  }
+  for (const i of d.mouths) if (!out.mouths.includes(i)) out.mouths.push(i);
+  const climbs = d.climbs.filter((c) => more.some((l) => l.level[c.tile] === c.foot));
+  if (climbs.length) out.climbs = climbs;
+  out.bores = countBores(out);
+  return { under: out, dropped };
+}
+
 /** The nets under a place with the spurs of its complexes: a copy, the plan's own left as it was read. */
 export function withSpurs(u: PlaceUnder, spurs: readonly Spur[]): PlaceUnder {
   if (!spurs.some((s) => s.tiles.length)) return u;
@@ -373,6 +428,10 @@ export interface UnderView {
   /** The tiles of the mouths and before them, and the manholes. */
   o?: number[];
   m?: number[];
+  /** The layers of a delve (T736): of each, tile → [its floor, what it is]. */
+  d?: Array<Record<string, [number, number]>>;
+  /** The shafts of a delve (T736): [the tile of the foot, its floor, the floor at the top, the tile one steps off on there]. */
+  c?: Array<[number, number, number, number]>;
 }
 
 /** The nets under a place for the wire: undefined where it has none. */
@@ -383,7 +442,21 @@ export function underView(u: PlaceUnder | undefined): UnderView | undefined {
     if (u.upper[i] !== NO_WORK) a[i] = [u.upper[i], Math.max(0, u.upperKind[i] - 1)];
     if (u.lower[i] !== NO_WORK) b[i] = [u.lower[i], Math.max(0, u.lowerKind[i] - 1)];
   }
-  return { ...(Object.keys(a).length ? { a } : {}), ...(Object.keys(b).length ? { b } : {}), ...(Object.keys(u.pits).length ? { p: { ...u.pits } } : {}), ...(u.mouths.length ? { o: [...u.mouths] } : {}), ...(u.manholes.length ? { m: [...u.manholes] } : {}) };
+  const d = u.more?.map((l) => {
+    const m: Record<string, [number, number]> = {};
+    for (let i = 0; i < l.level.length; i++) if (l.level[i] !== NO_WORK) m[i] = [l.level[i], Math.max(0, l.kind[i] - 1)];
+    return m;
+  });
+  const c = u.climbs?.map((x): [number, number, number, number] => [x.tile, x.foot, x.top, x.out]);
+  return {
+    ...(Object.keys(a).length ? { a } : {}),
+    ...(Object.keys(b).length ? { b } : {}),
+    ...(Object.keys(u.pits).length ? { p: { ...u.pits } } : {}),
+    ...(u.mouths.length ? { o: [...u.mouths] } : {}),
+    ...(u.manholes.length ? { m: [...u.manholes] } : {}),
+    ...(d?.length ? { d } : {}),
+    ...(c?.length ? { c } : {}),
+  };
 }
 
 /** The levels a bore may be at on the wire: what the signature of a seat reads and no more (as `readWorks`). */
@@ -432,6 +505,23 @@ export function readUnder(raw: unknown, S: number): PlaceUnder | undefined {
   };
   u.mouths = tiles(v.o, () => true);
   u.manholes = tiles(v.m, (i) => u.upper[i] !== NO_WORK);
+  // The layers of a delve (T736): at most as many as its floors and its mouth, each read as a layer of bores.
+  if (Array.isArray(v.d) && v.d.length <= DELVE_LAYERS_MOST) {
+    u.more = v.d.map((src) => {
+      const l = { level: new Int16Array(S * S).fill(NO_WORK), kind: new Uint8Array(S * S) };
+      bores(src, l.level, l.kind);
+      return l;
+    });
+    if (Array.isArray(v.c))
+      u.climbs = v.c
+        .filter((e): e is [number, number, number, number] => Array.isArray(e) && e.length === 4 && e.every((n) => typeof n === 'number' && Number.isInteger(n)) && tileOf(String(e[0])) !== undefined && tileOf(String(e[3])) !== undefined && whole(e[1]) && whole(e[2]) && e[2] > e[1])
+        .filter((e) => u.more!.some((l) => l.level[e[0]] === e[1]))
+        .slice(0, 32)
+        .map(([tile, foot, top, out]) => ({ tile, foot, top, out }));
+  }
   u.bores = countBores(u);
   return u.bores || Object.keys(u.pits).length ? u : undefined;
 }
+
+/** The most layers of a delve a place may have on the wire: its mouth's and five floors. */
+const DELVE_LAYERS_MOST = 6;

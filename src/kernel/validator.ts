@@ -54,6 +54,7 @@ import { planErrors } from './complexplan';
 import { NET_PREFIX, netErrors } from './worldnet';
 import { netPremisesFieldErrors } from './netgenesis';
 import { precinctErrors } from './precinct';
+import { delveModuleErrors } from './delve';
 import { biomeErrors, distributionsErrors, voiceErrors } from './distributions';
 import { cutErrors } from './cut';
 import { alignErrors } from './align';
@@ -534,9 +535,16 @@ export class Validator {
     // The plans of its complexes (T723, ADR-0386): the kinds of unit and the programs of the storeys beside the massings; the programs run where a plan is proved (`provePlan`).
     // Only where the manifest says them: what a client reads of a module has its typologies with their `plan` and neither `units` nor `plans`
     // (they stay on the server, rule 8f), and there the names resolve to nothing: the kernel's rule.
-    if (m.units !== undefined || m.plans !== undefined) {
+    if ((m.units !== undefined || m.plans !== undefined) && m.delves === undefined) {
       if (m.kind !== 'data') err('units e plans valgono solo in un modulo data');
       for (const e of planErrors(m)) err(e);
+    }
+    // The delves of the library (T736, ADR-0406): only in a data module, beside the kinds of unit of their halls and the programs of their
+    // floors; what a program does on its sheet is the composition's (`composeDelve`: the next seed, the next program, the kernel's rule).
+    if (m.delves !== undefined) {
+      if (m.kind !== 'data') err('delves vale solo in un modulo data');
+      if (m.massings !== undefined) err('delves sta in un modulo suo, non accanto alle masse dei complessi');
+      for (const e of delveModuleErrors(m)) err(e);
     }
     // A kind of net of the world (T729, ADR-0390): only in a data module named `net.<name>`, its shape within the kernel's ceilings; what
     // its route does on the ground is the proof's (`proveNet`). The terrains its strips write are the palette's, where a strip says one.

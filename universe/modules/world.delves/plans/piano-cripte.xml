@@ -1,0 +1,11 @@
+<!-- "plans/piano-cripte.xml" of the delves (T736, ADR-0406): a floor of the crypts of a dungeon, a MarkovJunior program on the sheet of a
+     storey the kernel prepares (src/kernel/delve.ts: T its landings, S its galleries, O the corridors of its skeleton, e a free bay beside
+     them where a hall's door may stand, U the other free bays, X the rock; a cell a bay). It says who stands where: crypts (K) and cells (L)
+     at the doorsteps, the crypts grown into the bays beside them; what it leaves free is the rock. -->
+<sequence values="ZUeTSOXKL" symmetry="(xy)">
+  <one steps="3" in="e" out="K"/>
+  <one steps="4" in="e" out="L"/>
+  <one steps="9" in="KU" out="KK"/>
+  <one steps="2" in="LU" out="LL"/>
+  <all in="e" out="U"/>
+</sequence>

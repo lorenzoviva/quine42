@@ -1,0 +1,16 @@
+<!-- Sarcophagus (T736, the dungeons of the delves): a stone chest as long as a body, its lid a little wider all round, a band carved
+     along its sides; the seed scatters the cracks of the lid and the moss at its foot. Its back (small y) is the wall it stands against. -->
+<sequence values="BSDLKM" size="20 20 20" symmetry="(xy)" name="Sarcofago">
+  <color symbol="S" value="8f8a80" name="pietra"/>
+  <color symbol="D" value="68635b" name="fascia scolpita"/>
+  <color symbol="L" value="a59f94" name="coperchio"/>
+  <color symbol="K" value="56514a" name="crepa"/>
+  <color symbol="M" value="6f7d5c" name="muschio"/>
+  <box at="10 10 0" size="12 18 8" color="S"/>
+  <box at="10 10 3" size="12 18 2" color="D"/>
+  <box at="10 10 4" size="10 16 1" color="S"/>
+  <box at="10 10 8" size="14 20 2" color="L"/>
+  <box at="10 10 10" size="8 12 1" color="L"/>
+  <prl steps="1" in="L" out="K" p="0.05"/>
+  <prl steps="1" in="S" out="M" p="0.03"/>
+</sequence>

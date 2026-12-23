@@ -1,0 +1,32 @@
+{
+  "id": "delve.tomb",
+  "name": "Sarcofago",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "seme",
+  "description": "Un sarcofago di pietra contro la parete di una cripta, col coperchio scolpito.",
+  "context": "le cripte sotto il suolo",
+  "logic": "logic.lua",
+  "appearance": {
+    "model": "sarcofago",
+    "glyph": "▭",
+    "color": "#8f8a80",
+    "look": "un sarcofago di pietra lungo quanto una persona, il coperchio con una fascia scolpita"
+  },
+  "physics": {
+    "solid": true,
+    "radius": 0.45
+  },
+  "container": {
+    "size": 6,
+    "loot": "sepolcro"
+  },
+  "actions": [
+    {
+      "id": "read",
+      "label": "Leggi l'iscrizione"
+    }
+  ],
+  "spot": ["delve.tomb"],
+  "tags": ["cripta", "pietra"]
+}

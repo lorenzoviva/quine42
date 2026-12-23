@@ -28,8 +28,9 @@ import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parse
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
 import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, netTypes, sideBorder, workGallery, workLaid, type Border, type NetDensity, type NetLevel, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
 import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
-import { BORE_CLEAR, NO_WORK, deckTooLow, hasWork, pinnedLevels, spanTooLow, workFloor, type PlaceWorks } from './seatworks';
-import { SPUR_REACH, UNDER_KINDS, boreUnder, hasBore, placeUnder, spurOf, underKept, withSpurs, type PlaceUnder, type Spur, type UnderAt } from './netunder';
+import { BORE_CLEAR, NO_WORK, deckTooLow, hasWork, pinnedLevels, spanTooLow, workFloor, type PlaceWorks, type UnderKind } from './seatworks';
+import { SPUR_REACH, UNDER_KINDS, boreUnder, boresAt, hasBore, placeUnder, spurOf, underKept, withDelve, withSpurs, type PlaceUnder, type Spur, type UnderAt } from './netunder';
+import { DELVES_FILE, composeDelve, delveOn, inDelve, readDelves, readDelvesBound, readPlanDelve, sideYaw, writeDelvesBound, type DelveBound, type DelveGround, type DelveLayout, type DelveSite, type DelveVoice, type PlanDelve } from './delve';
 import { bankSeatSpots, DEFAULT_SPOTS, MAX_PLAN_SPOTS, readPlanSpots, seatSpots, SPOT_NOTHING, SPOT_PROP_R, SPOT_RADIUS, SPOT_SALTS, spotPoint, spotWhat, type PlanSpot, type SeatSpot, type SpotComp } from './netspots';
 import { pickWeighted, PROP_CLASS, propModelId } from './complexprops';
 import { NETS_MARK, UNDER_MARK, SignedNets, adopt, bankKey, bankText, borderText, nodeText, readBankText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
@@ -149,7 +150,7 @@ import { CAMERA_AIM, CUT_ABOVE, cameraCutAt, hiddenFromCamera, UNDER_STEP, under
 import { bedStratum, dominantCellarStratum, draftStrata, programStrata, readStrata, sampleLotStrata, STRATA_DEPTH, strataDepthOf, strataPalette, stratumRow, summarizePlaceStrata, type LotStratum } from './strata';
 import { addMoved, CLIMB, fallStops, JUMP, placeNetwork, readRoughness, roughnessOf, STEP, steepOf, type Network, type PlaceGround } from './network';
 import { cutOf } from './cut';
-import { CLIMB_ACTION, CLIMB_LOAD, CLIMB_MIN_ENERGY, CLIMB_WORDS, climbable, climbDuration, climbLine, climbOf, climbPoint, fallPoint, LADDER_FATIGUE, LADDER_SEAT, LADDER_WORDS, ladderOf, ladderPoint, ladderSeated, ladderSide, ladderYaw, MANHOLE_WORDS, manholeWay, onFace, saneClimb, startClimb, type ClimbComp, type ClimbRefusal, type LadderSpec, type ManholeLine } from './climb';
+import { CLIMB_ACTION, CLIMB_LOAD, CLIMB_MIN_ENERGY, CLIMB_WORDS, climbable, climbDuration, climbLine, climbOf, climbPoint, fallPoint, LADDER_FATIGUE, LADDER_SEAT, LADDER_WORDS, ladderOf, ladderPoint, ladderSeated, ladderSide, ladderYaw, MANHOLE_WORDS, manholeWay, SHAFT_WORDS, onFace, saneClimb, startClimb, type ClimbComp, type ClimbRefusal, type LadderSpec, type ManholeLine } from './climb';
 import { inReach, KERNEL_REACH, nearestCentre, nextPace, squareDistance, type Reach, type Walker } from './reach';
 import { NORMAL_PACE, PACE_NAME, paceGap, readPace, samePace, type PaceAnswer, type WorldPace } from './worldPace';
 import { blockShape, cellsOf, discCells, findSpot, itemShape, turnsBetween, type ItemShape, type PlacedRecord, type SpotFailure, type Support } from './placing';
@@ -3468,6 +3469,28 @@ export class Kernel {
    * its complexes, which come with their forms (`laySpurs`). Undefined where nothing is dug.
    */
   private underOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: ChunkPlan): PlaceUnder | undefined {
+    const nets = this.netsUnderOf(ch, plan);
+    // The floors of a delve under it (T736, ADR-0406): more layers of bores, from its mark alone; where a tile of it would stand in the vault of
+    // a net's gallery it gives way (a delve is bound away from the nets).
+    const delve = plan.delve;
+    if (!delve) return nets;
+    const hit = this.delveUnders.get(delve);
+    if (hit && hit.nets === nets) return hit.under;
+    const S = this.config.chunkSize;
+    const read = readPlanDelve(delve, S);
+    let under = nets;
+    if (read) {
+      const got = withDelve(nets, delveOn(read, S), S);
+      under = got.under;
+      if (got.dropped) this.log('kernel', `ipogeo ${read.id}: ${got.dropped} caselle sotto ${ch.cx},${ch.cy} cedono alle reti sotto il suolo`);
+    }
+    this.delveUnders.set(delve, { nets, under });
+    return under;
+  }
+  private delveUnders = new WeakMap<object, { nets: PlaceUnder | undefined; under: PlaceUnder | undefined }>();
+
+  /** The nets under the ground of a place as its mark of the nets digs them (`underOf` without its delve). */
+  private netsUnderOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: ChunkPlan): PlaceUnder | undefined {
     const mark = plan.nets;
     if (!mark || this.bandOf(ch.cx) !== 0) return undefined;
     const kinds = this.netKinds();
@@ -4940,6 +4963,8 @@ export class Kernel {
   private async develop(ch: Chunk): Promise<void> {
     // The precincts of the world laid on its map (T742), once a session, before the first place of it is laid: so who arrives knows where they are.
     if (!this.mirror && this.precinctVoices().length) await this.preparePrecincts();
+    // The delves under it (T736), once a session too: a place over one carries its mark from the first time it is composed.
+    if (!this.mirror && this.delveVoices().length) await this.prepareDelves();
     const rec = await this.chunkStore.load(this.recordKey(ch));
     if (!this.alive(ch)) return;
     // A plan whose environment is gone belongs to another world (a Genesis under the same title, ADR-0134): planned again.
@@ -5052,6 +5077,9 @@ export class Kernel {
     // And how rough it is, where a region of the master says it (T474): a region changed later does not move the place.
     const roughness = regionRoughness(this.masterRegionOf(ch));
     if (roughness) plan.roughness = roughness;
+    // And the delve under it (T736, ADR-0406): the mark of its place, from the registry where the delve was composed when it was bound.
+    const delve = this.delveAt(ch.cx, ch.cy)?.mark;
+    if (delve) plan.delve = delve;
     this.withStrata(ch, plan);
   }
 
@@ -5809,7 +5837,8 @@ export class Kernel {
       return;
     }
     // A place a promise is bound to (T667) keeps the building said: never a complex.
-    if (!this.complexModule() || !this.complexFar(ch) || this.masterRegionOf(ch) || Kernel.asksGargantuan(plan) || plan.promise) return;
+    // Nor over a delve (T736): its underground is its own.
+    if (!this.complexModule() || !this.complexFar(ch) || this.masterRegionOf(ch) || Kernel.asksGargantuan(plan) || plan.promise || this.delveAt(ch.cx, ch.cy)) return;
     // A place the district made a square or a park (T730) has no building.
     if (readPlanNets(plan.nets)?.role) return;
     const seed = this.config.seed;
@@ -6609,8 +6638,8 @@ export class Kernel {
     for (const [cx, cy] of blockPlaces(b)) {
       if (cx === 0 && cy === 0) return false;
       if (this.blockOfPlace(cx, cy)) return false;
-      // A precinct's place is its precinct's (T742).
-      if (this.precinctAt(cx, cy)) return false;
+      // A precinct's place is its precinct's (T742), a delve's its delve's (T736).
+      if (this.precinctAt(cx, cy) || this.delveAt(cx, cy)) return false;
       const key = this.chunkKey(cx, cy);
       const there = this.chunks.get(key);
       if (key !== ch.key) {
@@ -6811,7 +6840,7 @@ export class Kernel {
       const region = regionAt(atlas, bx, by)?.id;
       for (const [px, py] of places) {
         if ((px === 0 && py === 0) || !this.complexFar({ cx: px, cy: py }) || this.masterRegionOf({ cx: px, cy: py }) || regionAt(atlas, px, py)?.id !== region) return undefined;
-        if (this.districtAt(px, py) === 'none' || this.netsBefore?.has(this.chunkKey(px, py)) || this.structurePromiseAt(px, py) || this.blockOfPlace(px, py) || this.precinctAt(px, py)) return undefined;
+        if (this.districtAt(px, py) === 'none' || this.netsBefore?.has(this.chunkKey(px, py)) || this.structurePromiseAt(px, py) || this.blockOfPlace(px, py) || this.precinctAt(px, py) || this.delveAt(px, py)) return undefined;
       }
       const quarter = this.quarterFor({ cx: bx, cy: by });
       if (!quarter && this.quarterBand(bx) !== undefined) return undefined;
@@ -7131,6 +7160,213 @@ export class Kernel {
     this.files = { ...this.files, ...more };
     this.repo.commit(`impianti: ${said.join('; ')}`, 'kernel');
     for (const line of said) this.log('kernel', `impianti: ${line}`);
+  }
+
+  // --- The delves (T736, C14 of the chain of the scales; ADR-0406; delve.ts) ---------------------------------------------------------
+
+  /**
+   * The delves of this world (T736): the voices of the library for the setting its universe says (`universe.json → setting`; the seed's
+   * world, and every world that says none, lays none), read once for every set of files. A voice of no setting is every such world's.
+   */
+  delveVoices(): DelveVoice[] {
+    const setting = this.config.setting;
+    if (!setting) return [];
+    if (this.delvesRead?.files !== this.files || this.delvesRead.setting !== setting) this.delvesRead = { files: this.files, setting, voices: readDelves(this.files).filter((v) => !v.setting || v.setting === setting) };
+    return this.delvesRead.voices;
+  }
+  private delvesRead?: { files: FileMap; setting: string | undefined; voices: DelveVoice[] };
+
+  /** The delves bound in this world (`world/delves.json`, written only by the kernel), read once for every text of it. */
+  delvesBound(): DelveBound[] {
+    const text = this.files[DELVES_FILE];
+    if (!this.delvesBoundRead || this.delvesBoundRead.text !== text) this.delvesBoundRead = { text, list: readDelvesBound(this.files, this.config.chunkSize) };
+    return this.delvesBoundRead.list;
+  }
+  private delvesBoundRead?: { text: string | undefined; list: DelveBound[] };
+
+  /** The delve a place of the home band is over (T736), with its mark there; none where no delve is bound under it. */
+  delveAt(cx: number, cy: number): { bound: DelveBound; mark?: PlanDelve } | undefined {
+    if (this.bandOf(cx) !== 0) return undefined;
+    const bound = this.delvesBound().find((b) => inDelve(b, cx, cy));
+    return bound ? { bound, mark: bound.marks[`${cx},${cy}`] } : undefined;
+  }
+
+  /** The delves bound once a session, before the first place is composed with them (`bindDelves`). */
+  async prepareDelves(): Promise<void> {
+    this.delvesBinding ??= this.bindDelves().catch((e) => this.log('kernel', `ipogei: ${(e as Error).message}`));
+    await this.delvesBinding;
+  }
+  private delvesBinding?: Promise<void>;
+
+  /** What a delve is composed from (T736, `composeDelve`): the relief of the world (under a water its bed), its drafts, the library's things for a spot. */
+  private delveSite(at: [number, number]): DelveSite {
+    const S = this.config.chunkSize;
+    const drafts = new Map<string, string>();
+    const draftOf = (cx: number, cy: number): string => {
+      const key = `${cx},${cy}`;
+      let d = drafts.get(key);
+      if (d === undefined) drafts.set(key, (d = this.genDraft(cx, cy)));
+      return d;
+    };
+    return {
+      seed: this.config.seed,
+      S,
+      at,
+      level: (x, y) => this.relief.level(x, y),
+      kind: (x, y): DelveGround => {
+        const cx = Math.floor(x / S), cy = Math.floor(y / S);
+        if (this.bandOf(cx) !== 0 || (cx === 0 && cy === 0)) return 'none';
+        const t = this.palette[draftOf(cx, cy)[(y - cy * S) * S + (x - cx * S)]];
+        return !t || isVoid(t) ? 'none' : t.layer === 'liquid' ? 'water' : t.solid || t.layer === 'rock' || crossingOf(t) !== 'walk' ? 'rock' : 'land';
+      },
+      made: (name) => this.madeFor(name, (m) => this.spotFits(m)),
+    };
+  }
+
+  /** A delve composed on a footprint (T736): pure, from the world's seed, its relief and its library (`composeDelve`). */
+  delveLayout(v: DelveVoice, at: [number, number]): DelveLayout | { why: string } {
+    return composeDelve(v, this.delveSite(at));
+  }
+
+  /**
+   * The delves laid under the map (T736, ADR-0406; as the precincts, ADR-0402), once a session, before the first place is composed: every
+   * voice of the world's setting not bound yet goes under a region of the atlas that says it (`regionSays`: nobody's, not an island, its
+   * footprint never seen — no place of it planned nor loaded — outside a town where the world has nets, nobody else's), else under the free
+   * land beyond the explored (`freeLand`), with a region of its own on the atlas. Composed there and then (`composeDelve`): the registry
+   * (`world/delves.json`) keeps the marks of its places, which copy them when they are composed. Written and committed by the kernel; not on a
+   * mirror, in a universe read only or of another world, nor where the places with a plan cannot be listed (made again at the next opening).
+   */
+  private async bindDelves(): Promise<void> {
+    if (this.mirror || this.readOnly() !== undefined || this.foreignUniverse()) return;
+    const bound = this.delvesBound();
+    const fresh = this.delveVoices().filter((v) => !bound.some((b) => b.id === v.id));
+    if (!fresh.length) return;
+    const stored = await this.storedPlaces();
+    if (!stored) return;
+    const explored = new Set(stored);
+    for (const ch of this.chunks.values()) if (ch.stage === 'planned' || ch.developing) explored.add(ch.key);
+    const atlas = readAtlas(this.files);
+    const list = [...bound];
+    const said: string[] = [];
+    let mapped = false;
+    const towns = this.netsWorld();
+    for (const v of fresh) {
+      const [w, h] = v.blocks;
+      const free = (x: number, y: number): boolean => {
+        for (let j = 0; j < h; j++)
+          for (let i = 0; i < w; i++) {
+            const cx = x + i, cy = y + j;
+            if (this.bandOf(cx) !== 0 || (cx === 0 && cy === 0) || explored.has(`${cx},${cy}`) || list.some((b) => inDelve(b, cx, cy)) || this.precinctsBound().some((b) => inBound(b, cx, cy)) || this.masterRegionOf({ cx, cy })) return false;
+            // Deep out of the towns (T679 § 5.5): where the world has nets, never under a place with a grid of streets.
+            if (towns && this.districtAt(cx, cy) !== 'none') return false;
+          }
+        return true;
+      };
+      let laid: { at: [number, number]; layout: DelveLayout; region?: Region } | undefined;
+      const tries: string[] = [];
+      const attempt = (x: number, y: number): DelveLayout | undefined => {
+        if (!free(x, y)) return undefined;
+        const got = this.delveLayout(v, [x, y]);
+        if ('why' in got) {
+          if (tries.length < 3) tries.push(`${x},${y}: ${got.why}`);
+          return undefined;
+        }
+        return got;
+      };
+      for (const r of atlas.regions) {
+        if (r.master || r.island || !regionSays(r, v)) continue;
+        for (const [fx, fy] of footprintsIn(r, { footprint: v.blocks }).slice(0, 12)) {
+          const layout = attempt(fx, fy);
+          if (layout) {
+            laid = { at: [fx, fy], layout, region: r };
+            break;
+          }
+        }
+        if (laid) break;
+      }
+      if (!laid) {
+        const radius = Math.ceil((Math.max(w, h) - 1) / 2);
+        const corner = (c: number, n: number) => c - Math.floor((n - 1) / 2);
+        let found: DelveLayout | undefined;
+        const center = freeLand({
+          atlas,
+          from: [0, 0],
+          seed: this.config.seed,
+          name: `delve-${v.id}`,
+          radius,
+          explored,
+          land: (cx: number, cy: number) => {
+            found = attempt(corner(cx, w), corner(cy, h));
+            return !!found;
+          },
+        });
+        if (!center || !found) {
+          this.log('kernel', `ipogei: «${v.name}» non trova dove scavare, aspetta${tries.length ? ` (${tries.join('; ')})` : ''}`);
+          continue;
+        }
+        const region: Region = { id: `delve-${v.id}`, name: v.place, description: v.concept.slice(0, 300), environment: this.delveEnvironment(v), center, radius };
+        atlas.regions.push(region);
+        mapped = true;
+        laid = { at: [corner(center[0], w), corner(center[1], h)], layout: found, region };
+      }
+      list.push({ id: v.id, x: laid.at[0], y: laid.at[1], w, h, region: laid.region!.id, marks: laid.layout.marks });
+      said.push(`«${v.name}» sotto ${laid.at[0]},${laid.at[1]} (${w} × ${h} luoghi, ${laid.layout.floors.length} piani, «${laid.region!.name}»)`);
+    }
+    if (list.length === bound.length) return;
+    const text = writeDelvesBound(list);
+    this.repo.write(DELVES_FILE, text);
+    const more: FileMap = { [DELVES_FILE]: text };
+    if (mapped) {
+      const atlasText = writeAtlas(atlas);
+      this.repo.write(ATLAS_FILE, atlasText);
+      more[ATLAS_FILE] = atlasText;
+    }
+    this.files = { ...this.files, ...more };
+    this.repo.commit(`ipogei: ${said.join('; ')}`, 'kernel');
+    for (const line of said) this.log('kernel', `ipogei: ${line}`);
+  }
+
+  /** The environment of the region of a delve laid on the free land (T736): the first of its voice's, else the first that is no settlement, else the first. */
+  private delveEnvironment(v: DelveVoice): string {
+    const has = (id: string | undefined): id is string => !!id && !!this.content.layouts[id];
+    const said = (v.environments ?? []).find(has);
+    if (said) return said;
+    const ids = Object.keys(this.content.layouts).sort();
+    return ids.find((id) => !settles(this.content.layouts[id])) ?? ids[0] ?? 'village';
+  }
+
+  /**
+   * The things on the spots of the halls of the delve under a place (T736, ADR-0406): as its mark says, each on the floor of its hall (`pos.z`,
+   * and `below` for a mirror), turned away from its rock, with its origin (`#d<n>`): taken or broken, it does not come back. What stands at its
+   * mouth: the model its voice says, if the library has it, beside the tile before the mouth (`#dh`).
+   */
+  private placeDelveThings(ch: Chunk, plan: ChunkPlan): void {
+    if (this.mirror || !plan.delve) return;
+    const S = this.config.chunkSize;
+    const mark = readPlanDelve(plan.delve, S);
+    if (!mark) return;
+    (mark.k ?? []).forEach(([layer, tile, module, side], n) => {
+      const origin = `${ch.key}#d${n}`;
+      if (this.consumed.has(origin)) return;
+      const m = this.modules.get(module);
+      if (!m || this.uniqueTaken(m) || !this.spotFits(m.manifest)) return;
+      const lv = mark.s?.[layer]?.[tile] ?? mark.f[layer - 1];
+      if (lv === undefined) return;
+      const z = lv * LEVEL;
+      const e = this.spawnModuleEntity(m, ch.cx * S + (tile % S) + 0.5, ch.cy * S + Math.floor(tile / S) + 0.5, ch.key, origin);
+      const p = this.ecs.get(e, 'pos');
+      if (p) p.z = z;
+      this.ecs.set(e, 'below', { z });
+      const fc: FormComp | undefined = this.ecs.get(e, 'form');
+      if (fc) fc.yaw = sideYaw(side);
+    });
+    if (mark.h) {
+      const [tile, side, model] = mark.h;
+      const info = this.forms.info(model);
+      const origin = `${ch.key}#dh`;
+      if (info && !this.consumed.has(origin))
+        this.ecs.spawn({ pos: { x: ch.cx * S + (tile % S) + 0.5, y: ch.cy * S + Math.floor(tile / S) + 0.5 }, glyph: { ch: 'Π', color: '#8a8378' }, body: { r: SPOT_PROP_R, solid: true }, form: { model, seed: 1, yaw: sideYaw(side) } satisfies FormComp, origin: { key: origin }, chunk: { key: ch.key }, spot: { name: info.name ?? model } satisfies SpotComp });
+    }
   }
 
   /** The side in places of a massing of the world's module of complexes (1 the lot of a place, 2 a block), or none. */
@@ -10432,6 +10668,8 @@ export class Kernel {
     // The things on the spots of its seats (T731): the furniture of the sidewalks, the signs of the streets, the parking lane.
     this.furnishSite(ch, plan);
     this.placeSpots(ch, plan, result);
+    // The things of the halls of the delve under it (T736), and what stands at its mouth.
+    this.placeDelveThings(ch, plan);
     this.applyFronts(ch);
     const unknown = place.ground.filter((g) => !g.item && this.kept(`${ch.key}#g${g.index}`, coef.entities)).map((g) => plan.ground[g.index]);
     this.runesDirty = true;
@@ -11654,7 +11892,8 @@ export class Kernel {
     // Over a gallery of the nets under the ground (T735) the earth keeps its cover: nobody digs into its vault; the pit of a mouth stays as it is.
     if (ch.under) {
       if (ch.under.pits[tile] !== undefined) return false;
-      const bore = Math.max(ch.under.upper[tile], ch.under.lower[tile]);
+      // The vault of the highest bore under it, of the nets or of a delve's floors (T736).
+      const bore = boresAt(ch.under, tile).reduce((m, b) => Math.max(m, b.level), NO_WORK);
       if (bore !== NO_WORK && d < 0 && this.levelAtTile(c, r) + d < bore + BORE_CLEAR + 1) return false;
     }
     // The flow takes the tile as it is before the dig: its bed moves by what the ground moves. Where the world's water is an automaton
@@ -12828,6 +13067,19 @@ export class Kernel {
             ...(u.lower[i] !== NO_WORK ? { lower: u.lower[i], lowerKind: UNDER_KINDS[u.lowerKind[i] - 1] ?? 'gallery' } : {}),
             ...(pit !== undefined ? { pit } : {}),
             ...(u.manholes.includes(i) ? { manhole: true as const } : {}),
+            // The floors of a delve (T736): its bores under the tile, the highest first; the floor the rungs of a shaft's foot go up to.
+            ...(u.more?.some((l) => l.level[i] !== NO_WORK)
+              ? {
+                  deeper: u.more
+                    .filter((l) => l.level[i] !== NO_WORK)
+                    .map((l): [number, UnderKind] => [l.level[i], UNDER_KINDS[l.kind[i] - 1] ?? 'way'])
+                    .sort((a, b) => b[0] - a[0]),
+                }
+              : {}),
+            ...((): { shaft?: number } => {
+              const c = u.climbs?.find((x) => x.tile === i);
+              return c ? { shaft: c.top } : {};
+            })(),
           }
         : undefined;
     if (deck === undefined && bore === undefined && !seat && !fence && span === undefined && mast === undefined && !under) return undefined;
@@ -12869,7 +13121,8 @@ export class Kernel {
       // Under the ground (T735: in a tunnel, in a gallery) a jump lands on the floor it started from, never on the ground over the vault.
       if (h > top) {
         const b = wch.works ? wch.works.bore[i] : NO_WORK;
-        const floors = [b, wch.under ? wch.under.upper[i] : NO_WORK, wch.under ? wch.under.lower[i] : NO_WORK].filter((f) => f !== NO_WORK && f * LEVEL <= top);
+        // The floors of a delve too (T736): a jump in a hall lands in the hall.
+        const floors = [b, ...boresAt(wch.under, i).map((x) => x.level)].filter((f) => f !== NO_WORK && f * LEVEL <= top);
         if (floors.length) h = Math.max(...floors) * LEVEL;
       }
     }
@@ -14266,12 +14519,18 @@ export class Kernel {
         const col = Math.floor(x) + dx, row = Math.floor(y) + dy;
         const ch = this.chunkAt(col, row);
         const i = ch ? (row - ch.cy * S) * S + (col - ch.cx * S) : -1;
-        if (!ch?.under || !ch.under.manholes.includes(i) || ch.under.upper[i] === NO_WORK) continue;
+        if (!ch?.under) continue;
         const at = { x: col + 0.5, y: row + 0.5 };
-        out.push({ id: -1, face: at, out: at, down: at, foot: ch.under.upper[i] * LEVEL, top: this.groundAt(at.x, at.y) });
+        if (ch.under.manholes.includes(i) && ch.under.upper[i] !== NO_WORK) out.push({ id: -1, face: at, out: at, down: at, foot: ch.under.upper[i] * LEVEL, top: this.groundAt(at.x, at.y) });
+        // The shafts of a delve (T736, ADR-0406): the rungs from the floor of a foot up to the floor over it, where one steps off beside the hole.
+        for (const c of ch.under.climbs ?? [])
+          if (c.tile === i) out.push({ id: Kernel.SHAFT, face: at, out: { x: ch.cx * S + (c.out % S) + 0.5, y: ch.cy * S + Math.floor(c.out / S) + 0.5 }, down: at, foot: c.foot * LEVEL, top: c.top * LEVEL });
       }
     return out;
   }
+
+  /** The id a climb of a delve's shaft says (T736): no entity, the rungs are its own; the menu says them as a shaft's, never a manhole's. */
+  static readonly SHAFT = -2;
 
   /** A point of a solid's grid (voxels along x and y) in the space of the carpet: the grid's middle at the entity, turned by its yaw (the inverse of `toLocal`). */
   private formPoint(s: SolidForm, vx: number, vy: number): { x: number; y: number } {
@@ -18698,7 +18957,7 @@ export class Kernel {
     // A rung ladder (T610): from its foot or its top, up or down it, whatever tile it was clicked on.
     const aim = this.climbTarget(col, row, on);
     const cliff = t || aim.col !== col || aim.row !== row ? this.climbOffer(aim.col, aim.row) : undefined;
-    const words = cliff?.manhole !== undefined ? MANHOLE_WORDS : cliff?.ladder !== undefined ? LADDER_WORDS : CLIMB_WORDS;
+    const words = cliff?.manhole === Kernel.SHAFT ? SHAFT_WORDS : cliff?.manhole !== undefined ? MANHOLE_WORDS : cliff?.ladder !== undefined ? LADDER_WORDS : CLIMB_WORDS;
     if (cliff) options.push({ id: `t:${CLIMB_ACTION}`, label: cliff.rise > 0 ? words.up : words.down, enabled: !!cliff.climb, reason: cliff.climb ? undefined : CLIMB_WORDS.refusal[cliff.refusal ?? 'busy'] });
     // Under the water (T481): «Risali» whatever tile was clicked; where one swims over a seabed, «Immergiti» on the water's menu.
     const under = this.diving();
@@ -25171,6 +25430,8 @@ export class Kernel {
       else if (below && Number.isFinite(below.z)) {
         if (this.isClearWater(this.tileAt(Math.floor(p.x), Math.floor(p.y)))) p.z = below.z;
         else if (this.solidForms.has(`${Math.floor(p.x)},${Math.floor(p.y)}`)) p.z = this.floorAt(p.x, p.y, Number.isFinite(p.z) ? p.z : below.z);
+        // A thing in a hall of a delve (T736): on the floor of its bore, never on the ground over the vault.
+        else if (this.worksUnder(p.x, p.y)) p.z = this.floorAt(p.x, p.y, Number.isFinite(p.z) ? p.z : below.z);
         else settle(p, p.x, p.y);
       } else settle(p, p.x, p.y);
     }

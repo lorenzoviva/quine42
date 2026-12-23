@@ -1541,5 +1541,25 @@
    ],
    "setting": "steampunk"
   }
+ },
+ "sarcofago": {
+  "class": "furniture",
+  "name": "Sarcofago",
+  "author": "procedurale, a mano (Claude, T736)"
+ },
+ "torcia": {
+  "class": "furniture",
+  "name": "Torcia a muro",
+  "author": "procedurale, a mano (Claude, T736)"
+ },
+ "vena": {
+  "class": "rock",
+  "name": "Vena di minerale",
+  "author": "procedurale, a mano (Claude, T736)"
+ },
+ "carrello": {
+  "class": "furniture",
+  "name": "Carrello da miniera",
+  "author": "procedurale, a mano (Claude, T736)"
  }
 }

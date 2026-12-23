@@ -1320,7 +1320,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Inglese**: `mouths`, `pits` (di `PlaceUnder`), `stair`, `link` (in `UNDER_KINDS`), `MOUTH_STEPS`, `PLATFORM_RISE`
 - **Definizione**: la scala che dalla strada scende alla banchina di una stazione sotto il suolo (la sede di una linea accanto al nodo di una contrada, dove la sezione ha le banchine): le prime due caselle sono **pozzi** a cielo aperto, il terreno stesso posato più in basso sulla fila del marciapiede verso la carreggiata; poi scavi sotto il marciapiede, un gradino a casella. Dove una fogna corre sopra la linea un **passaggio** la unisce alla scala alla sua quota. In due dei quattro luoghi attorno al nodo, su una diagonale dal seme; davanti non si posa niente (T735, ADR-0404).
 - **Dove vive**: `src/kernel/netunder.ts`, `src/kernel/seatworks.ts` (`pinnedLevels`), `src/render/terrainmesh.ts`
-- **Da non usare**: «uscita» (è la porta di un luogo), «ingresso della metro», «botola»; «pozzo» per una scala a pioli (quella è di un tombino); la **bocca** di una scala di un complesso (`mouthAllowed`, ADR-0314) è la stessa parola per la stessa cosa dentro una forma
+- **Da non usare**: «uscita» (è la porta di un luogo), «ingresso della metro», «botola»; «pozzo» per la scala a pioli di un tombino (un pozzo con la scala a pioli è quello di un ipogeo); la **bocca** di una scala di un complesso (`mouthAllowed`, ADR-0314) è la stessa parola per la stessa cosa dentro una forma
 
 ### Allaccio
 - **Inglese**: `spur` (in `UNDER_KINDS`), `Spur`, `spurOf`, `withSpurs`, `laySpurs`, `borderPiece`, `BlockMark.under`
@@ -1421,6 +1421,31 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Definizione**: ciò che corre sulla sede interna di un impianto a ore fisse (i cavalli di un ippodromo): dove sta ognuno è una funzione del tempo del mondo, una corsa di tanti giri ogni tanti secondi e poi fermi alla partenza; cose del luogo che il kernel mette e toglie, che nessuno monta (T742).
 - **Dove vive**: `src/kernel/precinct.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «linea» (è una tratta delle reti), «corsa» per il servizio intero (la corsa è una delle sue)
+
+### Ipogeo
+- **Inglese**: `delve`, `DelveSpec`, `DelveVoice`, `readDelves`, `delveErrors`, `composeDelve`, `DelveLayout`, `bindDelves`, `DelveBound`, `PlanDelve`, `readPlanDelve`, `delveOn`, `withDelve`, `DELVES_FILE`
+- **Definizione**: una miniera o un dungeon di un mondo: un sottosuolo a blocchi senza complesso sopra, su più piani di scavi coperti del kernel uniti da scale e da pozzi, entrato da una bocca su un lotto o nel fianco di un colle. Ogni piano lo divide in unità un programma di piano della libreria sullo scheletro del kernel; le sue sale (la cripta, la cella, la sala delle vene) sono tipi di unità dell'universo coi loro posti, e ciò che vi accade è Lua. Una voce della libreria legata una volta sotto una regione che la dice o sotto la terra libera, composta lì e allora, ogni suo luogo posato dalla sua firma (T736, ADR-0406).
+- **Dove vive**: `src/kernel/delve.ts`, `src/kernel/netunder.ts`, `src/kernel/kernel.ts`, `universe/modules/world.delves/`
+- **Da non usare**: «sotterraneo» per l'ipogeo (i sotterranei sono le parti delle strutture sotto il suolo, ADR-0091), «labirinto», «livello» per un piano (un livello è un quarto di casella)
+- **Fermo**: `delves` nel manifest, `world/delves.json`, `delve` nel piano.
+
+### Scheletro di un piano
+- **Inglese**: `skeletonOf`, la lettera `O` sul foglio di un piano di un ipogeo
+- **Definizione**: i corridoi che il kernel disegna su un piano di un ipogeo dalla cella da cui si entra (il piede della bocca, il piede della scala da sopra) a ogni pianerottolo, pozzo e galleria, il più vicino per primo: ciò che è di tutti. Il programma del piano dice solo chi sta dove, e le sale vi si aprono di una porta sola (T736, ADR-0406).
+- **Dove vive**: `src/kernel/delve.ts`
+- **Da non usare**: «corridoio principale», «spina»
+
+### Pozzo di un ipogeo
+- **Inglese**: `shaft`, `climbs`, `Kernel.SHAFT`, `SHAFT_WORDS`
+- **Definizione**: in una miniera, accanto a ogni scala fra due piani: il buco nel piano di sopra e il piede coi pioli in quello di sotto, otto livelli entro la scalata (regola 10); si scende e si sale come un tombino, dal piano di sopra accanto al buco e dal piede (T736, ADR-0406).
+- **Dove vive**: `src/kernel/delve.ts`, `src/kernel/netunder.ts`, `src/kernel/kernel.ts`, `src/kernel/climb.ts`, `src/render/terrainmesh.ts`
+- **Da non usare**: «tombino» (è sotto un coperchio nella strada), «pozzi» per i gradini a cielo aperto di una bocca (sono il terreno posato più in basso, `pits`), «botola»
+
+### Bocca di un ipogeo
+- **Inglese**: `chooseMouth`, `mouthAt`, `mouth` (`lot`, `hill`), `head`
+- **Definizione**: la scala da una casella del suolo al primo piano di un ipogeo, lungo una fila di celle, fino a tredici gradini: dove il suolo non copre la volta di un gradino è a cielo aperto (il primo sempre, la soglia), altrove uno scavo coperto. Su un lotto dove il suolo è piano e basso, col modello della voce accanto; nel fianco di un colle dove il suolo sale di più, il portale subito dopo la soglia (T736, ADR-0406).
+- **Dove vive**: `src/kernel/delve.ts`, `src/kernel/netunder.ts`, `src/render/terrainmesh.ts`
+- **Da non usare**: «ingresso» (è la stanza d'ingresso di un edificio), «portale» per tutta la bocca (il portale è dove lo scavo coperto incontra la soglia)
 
 ### Bordo aperto di un complesso
 - **Inglese**: `openMask`, `openRing`, `turnMask`, `OPEN_MARK`, `complexMarks`, `lotOpenBySeats`, `lotLevelBySeats`

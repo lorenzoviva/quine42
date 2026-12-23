@@ -1,0 +1,31 @@
+{
+  "id": "delve.torch",
+  "name": "Torcia a muro",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "seme",
+  "description": "Una torcia infilata in un anello di ferro murato nella roccia.",
+  "context": "le sale e le gallerie sotto il suolo",
+  "logic": "logic.lua",
+  "appearance": {
+    "model": "torcia",
+    "glyph": "¡",
+    "color": "#ff9a3a",
+    "look": "una torcia accesa in un anello di ferro sulla parete"
+  },
+  "physics": {
+    "solid": false,
+    "radius": 0.2
+  },
+  "components": {
+    "light": { "radius": 4, "lit": true, "color": "#ffb04a" }
+  },
+  "actions": [
+    {
+      "id": "toggle",
+      "label": "Spegni o accendi la torcia"
+    }
+  ],
+  "spot": ["delve.torch"],
+  "tags": ["luce", "fuoco"]
+}

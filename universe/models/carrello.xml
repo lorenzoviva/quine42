@@ -1,0 +1,18 @@
+<!-- Mine cart (T736, the mines of the delves): a wooden tub hooped with iron on four iron wheels, half full of stones; the seed scatters the
+     stones that rise over its rim. -->
+<sequence values="BWIRO" size="20 20 20" symmetry="(xy)" name="Carrello da miniera">
+  <color symbol="W" value="6e4a2c" name="legno"/>
+  <color symbol="I" value="4a4d55" name="ferro"/>
+  <color symbol="R" value="2f3136" name="ruota"/>
+  <color symbol="O" value="5f564c" name="pietre"/>
+  <box at="10 10 3" size="12 16 7" color="W"/>
+  <box at="10 10 4" size="10 14 6" color="B"/>
+  <box at="10 10 4" size="10 14 4" color="O"/>
+  <box at="10 10 3" size="13 17 1" color="I"/>
+  <box at="10 10 9" size="13 17 1" color="I"/>
+  <box at="4 5 0" size="2 3 3" color="R"/>
+  <box at="16 5 0" size="2 3 3" color="R"/>
+  <box at="4 15 0" size="2 3 3" color="R"/>
+  <box at="16 15 0" size="2 3 3" color="R"/>
+  <prl steps="1" in="B O" out="O O" p="0.15"/>
+</sequence>

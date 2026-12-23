@@ -299,8 +299,18 @@ export const STATION_WALL = '#9d968a';
 export const COVER_IRON = '#3a3937';
 /** The stone of the steps of a stair under the ground: the masonry's (`MASONRY`). */
 const STAIR_STONE = '#8e867b';
+/**
+ * The colours of the floors of a delve (T736, ADR-0406): the flagstones and the dressed stone of a dungeon's halls and corridors, the rough
+ * rock of a mine's chambers and the packed earth of its galleries with their timber frames, the wood of a shaft's ladder.
+ */
+export const DUNGEON_FLOOR = '#857d72';
+export const DUNGEON_WALL = '#6b6258';
+export const MINE_FLOOR = '#5e554b';
+export const MINE_WALL = '#6d5b49';
+export const MINE_TIMBER = '#7a5534';
+export const LADDER_WOOD = '#8f6c44';
 /** The colours the mesh of a place uses for the nets under its ground: what a worker is given lit (`ChunkInput.rgb`). */
-export const UNDER_COLOURS = [SEWER_FLOOR, SEWER_WALL, SEWER_WATER, TUNNEL_BED, TUNNEL_WALL, PLATFORM_FLOOR, PLATFORM_EDGE, STATION_WALL, COVER_IRON] as const;
+export const UNDER_COLOURS = [SEWER_FLOOR, SEWER_WALL, SEWER_WATER, TUNNEL_BED, TUNNEL_WALL, PLATFORM_FLOOR, PLATFORM_EDGE, STATION_WALL, COVER_IRON, DUNGEON_FLOOR, DUNGEON_WALL, MINE_FLOOR, MINE_WALL, MINE_TIMBER, LADDER_WOOD] as const;
 /** The floor and the walls of each kind of bore. */
 const UNDER_LOOK: Readonly<Record<UnderKind, { floor: string; wall: string }>> = {
   gallery: { floor: SEWER_FLOOR, wall: SEWER_WALL },
@@ -309,6 +319,11 @@ const UNDER_LOOK: Readonly<Record<UnderKind, { floor: string; wall: string }>> =
   stair: { floor: STAIR_STONE, wall: STATION_WALL },
   track: { floor: TUNNEL_BED, wall: TUNNEL_WALL },
   platform: { floor: PLATFORM_FLOOR, wall: STATION_WALL },
+  hall: { floor: DUNGEON_FLOOR, wall: DUNGEON_WALL },
+  way: { floor: DUNGEON_FLOOR, wall: DUNGEON_WALL },
+  stope: { floor: MINE_FLOOR, wall: MINE_WALL },
+  adit: { floor: MINE_FLOOR, wall: MINE_WALL },
+  shaft: { floor: MINE_FLOOR, wall: MINE_WALL },
 };
 /** The part of the nets under the ground for the ink: one thing, as the stone of the works. */
 const UNDER_PART = 126;
@@ -1028,8 +1043,18 @@ function drawUnder(
   const near = STEP * LEVEL + 1e-6;
   const at = (nx: number, nz: number) => works.under?.(nx, nz);
   /** The floors of a tile a body in a bore beside it may step on (tiles): its bores, its pit. */
-  const floorsOf = (n: UnderAt | undefined): number[] => (n ? [n.upper, n.lower, n.pit].filter((v): v is number => v !== undefined).map((v) => v * LEVEL) : []);
-  const kindOf = (n: UnderAt | undefined, yF: number): UnderKind | 'pit' | undefined => (!n ? undefined : n.upper !== undefined && Math.abs(n.upper * LEVEL - yF) <= near ? n.upperKind : n.lower !== undefined && Math.abs(n.lower * LEVEL - yF) <= near ? n.lowerKind : n.pit !== undefined && Math.abs(n.pit * LEVEL - yF) <= near ? 'pit' : undefined);
+  // The floors of a delve (T736) are bores as the nets' are: `deeper`, its floors under the tile.
+  const floorsOf = (n: UnderAt | undefined): number[] => (n ? [n.upper, n.lower, n.pit, ...(n.deeper ?? []).map((d) => d[0])].filter((v): v is number => v !== undefined).map((v) => v * LEVEL) : []);
+  const kindOf = (n: UnderAt | undefined, yF: number): UnderKind | 'pit' | undefined => {
+    if (!n) return undefined;
+    if (n.upper !== undefined && Math.abs(n.upper * LEVEL - yF) <= near) return n.upperKind;
+    if (n.lower !== undefined && Math.abs(n.lower * LEVEL - yF) <= near) return n.lowerKind;
+    const d = n.deeper?.find((x) => Math.abs(x[0] * LEVEL - yF) <= near);
+    if (d) return d[1];
+    return n.pit !== undefined && Math.abs(n.pit * LEVEL - yF) <= near ? 'pit' : undefined;
+  };
+  /** Whether a tile is the foot of a shaft whose rungs go up to a floor at `yF` (T736): its hole in that floor, a rim and no wall. */
+  const shaftHole = (n: UnderAt | undefined, yF: number): boolean => n?.shaft !== undefined && Math.abs(n.shaft * LEVEL - yF) <= near;
   const shade = 0.96 + (hash32(x, z, 83) % 7) / 100;
   const steel = lit(STEEL), wood = lit(SLEEPER);
   b.fixedPart = UNDER_PART;
@@ -1055,10 +1080,17 @@ function drawUnder(
         b.box(lo[0], yF - 0.5, lo[1], lo[2], yF - LEVEL, lo[3], floor);
       }
     } else b.quad([x, yF, z], [x, yF, z + 1], [x + 1, yF, z + 1], [x + 1, yF, z], [0, 1, 0], floor);
-    b.quad([x, yC, z], [x + 1, yC, z], [x + 1, yC, z + 1], [x, yC, z + 1], [0, -1, 0], vault, true);
+    // The foot of a shaft of a delve (T736): no vault, the shaft goes up to the floor over it.
+    const top = kind === 'shaft' && u.shaft !== undefined && u.shaft * LEVEL > yC ? u.shaft * LEVEL : undefined;
+    if (top === undefined) b.quad([x, yC, z], [x + 1, yC, z], [x + 1, yC, z + 1], [x, yC, z + 1], [0, -1, 0], vault, true);
     for (const s of sides) {
       const { dx, dz } = s;
       const p = dx === 1 ? x + 1 : dx === -1 ? x : dz === 1 ? z + 1 : z, a = dx ? z : x, e = dx ? z + 1 : x + 1;
+      // The rim of a shaft's hole in this floor (T736): a low parapet, the shaft open under it.
+      if (s.f === undefined && shaftHole(s.n, yF)) {
+        edgeBox(x, z, dx, dz, yF, yF + 0.4, 0.07, wood, false);
+        continue;
+      }
       if (s.f === undefined) {
         sideQuad(b, -dx, -dz, p, a, e, yC, yF, wall);
         continue;
@@ -1106,9 +1138,39 @@ function drawUnder(
         b.quad([x0, lifted, z0], [x0, lifted, z1], [x1, lifted, z1], [x1, lifted, z0], [0, 1, 0], line);
       });
     }
+    if (top !== undefined) {
+      // The shaft of a delve (T736): its walls from its vault up to the floor over it, and over that where that floor is not dug; the ceiling
+      // of the floor over it; the ladder in its middle, from its floor up past the floor over it.
+      const yTC = top + BORE_CLEAR * LEVEL;
+      for (const [dx, dz] of SIDES) {
+        const p = dx === 1 ? x + 1 : dx === -1 ? x : dz === 1 ? z + 1 : z, a = dx ? z : x, e = dx ? z + 1 : x + 1;
+        sideQuad(b, -dx, -dz, p, a, e, top, yC, wall);
+        if (!floorsOf(at(x + dx, z + dz)).some((v) => Math.abs(v - top) <= near)) sideQuad(b, -dx, -dz, p, a, e, yTC, top, wall);
+      }
+      b.quad([x, yTC, z], [x + 1, yTC, z], [x + 1, yTC, z + 1], [x, yTC, z + 1], [0, -1, 0], vault, true);
+      const rail = lit(LADDER_WOOD);
+      for (const o of [0.3, 0.66]) b.box(x + o, yF, z + 0.47, x + o + 0.05, top + 0.5, z + 0.53, rail);
+      for (let y = yF + 0.2; y < top + 0.45; y += 0.25) b.box(x + 0.3, y, z + 0.47, x + 0.71, y + 0.04, z + 0.53, rail);
+    }
+    if (kind === 'adit' && (((x + z) % 2) + 2) % 2 === 0) {
+      // The timber frames of a mine's gallery (T736): two posts against its walls and the cap under its vault, across the way it runs.
+      const shutAt = (dx: number, dz: number) => sides.find((t) => t.dx === dx && t.dz === dz)?.f === undefined;
+      const timber = lit(MINE_TIMBER);
+      if (shutAt(1, 0) && shutAt(-1, 0) && !shutAt(0, 1)) {
+        b.box(x, yF, z + 0.44, x + 0.09, yC - 0.1, z + 0.56, timber);
+        b.box(x + 0.91, yF, z + 0.44, x + 1, yC - 0.1, z + 0.56, timber);
+        b.box(x, yC - 0.14, z + 0.42, x + 1, yC, z + 0.58, timber);
+      } else if (shutAt(0, 1) && shutAt(0, -1) && !shutAt(1, 0)) {
+        b.box(x + 0.44, yF, z, x + 0.56, yC - 0.1, z + 0.09, timber);
+        b.box(x + 0.44, yF, z + 0.91, x + 0.56, yC - 0.1, z + 1, timber);
+        b.box(x + 0.42, yC - 0.14, z, x + 0.58, yC, z + 1, timber);
+      }
+    }
   };
   if (u.upper !== undefined) bore(u.upper, u.upperKind ?? 'gallery');
   if (u.lower !== undefined) bore(u.lower, u.lowerKind ?? 'gallery');
+  // The floors of a delve under the tile (T736).
+  for (const [level, kind] of u.deeper ?? []) bore(level, kind);
   const top = src.groundAt(x, z);
   if (u.pit !== undefined) {
     // The parapet round the pit, at the level of the street: on the sides one does not step over, never where the stair goes on.
@@ -1192,6 +1254,9 @@ export interface UnderInput {
   upperKind: Uint8Array;
   lowerKind: Uint8Array;
   manhole: Uint8Array;
+  /** The floors of a delve (T736): a layer each, per tile its floor (`NO_LEVEL`: none) and what it is; the floor a shaft's rungs go up to. */
+  deeper?: Array<{ level: Int16Array; kind: Uint8Array }>;
+  shaft?: Int16Array;
 }
 
 /** The level of a tile no deck or no bore is on, in `ChunkInput.works`. */
@@ -1277,8 +1342,12 @@ export function inputSource(input: ChunkInput): ChunkSource {
               ? {
                   under: (x: number, z: number): UnderAt | undefined => {
                     const i = at(x, z), n = w.under!;
-                    if (i < 0 || (n.upper[i] === NO_LEVEL && n.lower[i] === NO_LEVEL && n.pit[i] === NO_LEVEL)) return undefined;
+                    if (i < 0) return undefined;
+                    const deeper = n.deeper?.filter((l) => l.level[i] !== NO_LEVEL).map((l): [number, UnderKind] => [l.level[i], UNDER_KINDS[l.kind[i] - 1] ?? 'way']);
+                    if (i < 0 || (n.upper[i] === NO_LEVEL && n.lower[i] === NO_LEVEL && n.pit[i] === NO_LEVEL && !deeper?.length)) return undefined;
                     return {
+                      ...(deeper?.length ? { deeper: deeper.sort((a, b) => b[0] - a[0]) } : {}),
+                      ...(n.shaft && n.shaft[i] !== NO_LEVEL ? { shaft: n.shaft[i] } : {}),
                       ...(n.upper[i] !== NO_LEVEL ? { upper: n.upper[i], upperKind: UNDER_KINDS[n.upperKind[i] - 1] ?? 'gallery' } : {}),
                       ...(n.lower[i] !== NO_LEVEL ? { lower: n.lower[i], lowerKind: UNDER_KINDS[n.lowerKind[i] - 1] ?? 'gallery' } : {}),
                       ...(n.pit[i] !== NO_LEVEL ? { pit: n.pit[i] } : {}),
