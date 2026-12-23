@@ -4690,3 +4690,4 @@
 - [2026-12-23T18:59:22.445Z] riprendo T767 su claude (Opus 5.6, sforzo extra) in H:\projects\rune\.claude\worktrees\t767
 - [2026-12-23T19:23:43.096Z] orchestratore: epoca 1215 su claude (contesto a 43 % della finestra)
 - [2026-12-23T19:27:16.917Z] orchestratore: epoca 1216 su claude (contesto a 37 % della finestra)
+- [2026-12-23T20:25:10.712Z] lancio T771 su fable (Fable 5.2, sforzo max) in H:\projects\rune\.claude\worktrees\t771 — lancia, rischio preso: conto claude pieno (1 di 1); sfora la finestra delle 5 ore: costo 48 %, avanzo -21 %, reset 2026-12-23T21:00Z
