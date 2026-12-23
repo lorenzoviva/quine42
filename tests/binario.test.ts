@@ -1,4 +1,4 @@
-// T737 (ADR-0408), C15 of the chain of the scales: the track of the rails as a path of one dimension, pure (src/kernel/track.ts) on the
+// T737 (ADR-0410), C15 of the chain of the scales: the track of the rails as a path of one dimension, pure (src/kernel/track.ts) on the
 // graph of the nets (src/kernel/worldnet.ts). Every piece is a straight along a border or a quarter of a circle of radius six at least
 // (never an elbow); at every vertex the track goes on with the same tangent; the pieces lie on the rails the places lay; a made span of
 // the railway is one path from node to node; where three or four borders of the railway meet there are the arcs that join them and the

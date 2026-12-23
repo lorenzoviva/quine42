@@ -1,4 +1,4 @@
-# ADR-0408 — Il binario a curve ampie e il mezzo su rotaia: il percorso a una dimensione, le curve dei nodi, gli scambi
+# ADR-0410 — Il binario a curve ampie e il mezzo su rotaia: il percorso a una dimensione, le curve dei nodi, gli scambi
 
 Data: 2026-12-23 · Stato: accettato (task T737 del backlog, tappa C15 della catena delle scale) · Completa: ADR-0390 (le reti sui confini:
 la fascia `track`, il raggio, la curva che taglia l'angolo), ADR-0396 (la sede nei luoghi e la firma), ADR-0400 (le opere), ADR-0403 (la

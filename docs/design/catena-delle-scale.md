@@ -128,7 +128,7 @@ run 4 (`neapolis`, `orichalcum`, `sidera`, `aurora`, `thalassa`, `astra`, clonat
 > vestito del set, le bestie e le trappole, i carrelli sui binari, il Concilio che scrive un ipogeo.
 >
 > La tappa **C15** (il binario e il mezzo su rotaia) è fatta con `T737`
-> ([ADR-0408](../adr/0408-il-binario-a-curve-ampie-e-il-mezzo-su-rotaia.md), i dettagli in
+> ([ADR-0410](../adr/0410-il-binario-a-curve-ampie-e-il-mezzo-su-rotaia.md), i dettagli in
 > [`reti-del-mondo.md`](../architettura/reti-del-mondo.md#i-binari-e-il-veicolo-su-rotaia) e in [`veicoli.md`](../architettura/veicoli.md), la
 > prova su due schede in [`lab/banco/binario/`](../../lab/banco/binario/README.md)). Rispetto a ciò che questo studio e quello di T679
 > proponevano (§ 8.2 qui; §§ 5.3, 6.1, 8 lì): il percorso non è un dato della fascia ma **pezzi ricavati dalla firma del piano** (rettilinei

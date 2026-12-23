@@ -20,7 +20,7 @@ rilievo, la scala senza demolizioni, i cantieri, il rientro sicuro,
 confini**: le fogne e la metropolitana sotto le sedi, le stazioni sotto i nodi, i tombini, l'allaccio dei complessi;
 [ADR-0405](../adr/0405-le-reti-aeree-campate-sostegni-sul-ciglio-e-la-prova-della-primitiva.md) (C18, T740) per **le reti aeree**: le
 campate, i sostegni sul ciglio, i posti ai loro piedi, il viaggio dentro una rete che non sta a terra, i tubi pneumatici come prova della primitiva;
-[ADR-0408](../adr/0408-il-binario-a-curve-ampie-e-il-mezzo-su-rotaia.md) (C15, T737) per **i binari**: il percorso a una dimensione, le curve
+[ADR-0410](../adr/0410-il-binario-a-curve-ampie-e-il-mezzo-su-rotaia.md) (C15, T737) per **i binari**: il percorso a una dimensione, le curve
 dei nodi a tre e quattro bracci, gli scambi, il veicolo su rotaia.
 Un universo di prima non ha tipi di rete finché non li riceve (`--rigenera reti`, il master): finché non ne ha, niente cambia. I
 tracciati fuori griglia (C22) vengono dopo, su queste primitive.
@@ -190,7 +190,7 @@ un raggio dall'angolo lungo i due confini), i due lati del nodo che unisce. Il n
 (`placeSeat`) l'arco sono le fasce della sezione fra due cerchi attorno al centro; i tre luoghi fuori dalla svolta non perdono niente oltre
 le loro fasce, quello dentro riserva il suo angolo. Dove il binario gira e la strada che ne divide la sede prosegue, la strada arriva al
 nodo senza binario e il binario prende l'arco da solo, con la sua sezione. **Dove tre o quattro confini di una rete di binari a terra si
-incontrano** (T737, ADR-0408) ogni coppia ad angolo retto ha il suo arco: ciò che corre sul binario passa da una linea all'altra, e dove un
+incontrano** (T737, ADR-0410) ogni coppia ad angolo retto ha il suo arco: ciò che corre sul binario passa da una linea all'altra, e dove un
 arco lascia il binario che prosegue c'è uno scambio ([I binari](#i-binari-e-il-veicolo-su-rotaia)).
 
 ## La sede su un luogo
@@ -498,7 +498,7 @@ sopra le teste sui suoi sostegni (un elettrodotto, i tubi di una fabbrica, i tub
 
 ## I binari e il veicolo su rotaia
 
-ADR-0408 (lo studio di T679 § 8; la riga C15 della catena; **la decisione dell'autore del 15/12: nessuna curva a gomito**): il binario è un
+ADR-0410 (lo studio di T679 § 8; la riga C15 della catena; **la decisione dell'autore del 15/12: nessuna curva a gomito**): il binario è un
 **percorso a una dimensione** e il mezzo `rail` vi scorre. Il veicolo in sé (ponte, timone, menu, in molti) è in [`veicoli.md`](veicoli.md).
 
 - **Il percorso** (`track.ts`, puro): una sede col binario **a cavallo del confine** (`centredTrack`: `railway`, `tramway`, `station`,
@@ -753,7 +753,7 @@ rilievo del gioco letto da `Kernel.netSource`), otto semi ciascuno:
 - un canale da nodo a nodo: rifiutato quasi ovunque (nessun'acqua da cui partire, o un tratto che non sta in piano), e la misura dice perché;
 - **nessun universo cambia**: il seme non ha tipi di rete, e dopo aver letto un mondo i suoi file sono com'erano.
 
-`tests/binario.test.ts`, `tests/tram.test.ts`, `tests/tram-molti.test.ts` (ADR-0408): ogni pezzo di binario è un rettilineo o un quarto di
+`tests/binario.test.ts`, `tests/tram.test.ts`, `tests/tram-molti.test.ts` (ADR-0410): ogni pezzo di binario è un rettilineo o un quarto di
 cerchio di raggio sei almeno e sta sulle rotaie che i luoghi posano; a ogni vertice la tangente è continua; ogni tratta fatta della ferrovia
 è un percorso solo da nodo a nodo; nei nodi a tre e quattro bracci gli scambi coi loro due o tre rami; un luogo riletto dalla firma ha gli
 stessi pezzi, e il filo si rilegge uguale; nel mondo un tram percorre più di sei luoghi per la curva ampia (la prua gira un centesimo di

@@ -387,7 +387,7 @@ export interface Chunk {
    */
   site?: PlaceSite;
   /**
-   * The tracks of the rails on it (T737, ADR-0408, `track.ts`): the straights along its sides and the arcs at its corners, the path of what
+   * The tracks of the rails on it (T737, ADR-0410, `track.ts`): the straights along its sides and the arcs at its corners, the path of what
    * runs on rails. Derived from the mark of its plan when it is laid out (`trackOf`), the server's in a thin client (`ChunkView.track`).
    */
   track?: PlaceTrack;
@@ -17559,7 +17559,7 @@ export class Kernel {
     return true;
   }
 
-  // --- Rails (T737, ADR-0408) ----------------------------------------------------------------------------------------------------
+  // --- Rails (T737, ADR-0410) ----------------------------------------------------------------------------------------------------
 
   /** The tracks of the places, by the mark each was made from (`trackOf`). */
   private trackCache = new WeakMap<object, { track: PlaceTrack | undefined }>();
@@ -17578,7 +17578,7 @@ export class Kernel {
   }
 
   /**
-   * The tracks of a place as its plan signs them (T737, ADR-0408; `placeTrack`): from the texts of the mark of its nets alone, as its
+   * The tracks of a place as its plan signs them (T737, ADR-0410; `placeTrack`): from the texts of the mark of its nets alone, as its
    * seat is (`seatOf`); of a place of before the nets, from what its works sites laid once they are done (a track under works carries
    * nothing). Undefined where the place has no rails.
    */
@@ -17665,7 +17665,7 @@ export class Kernel {
   }
 
   /**
-   * A vehicle on rails moves (T737, ADR-0408): along its track, one dimension. The helmsman's keys say where to go, and the track goes two
+   * A vehicle on rails moves (T737, ADR-0410): along its track, one dimension. The helmsman's keys say where to go, and the track goes two
    * ways (`railOrders`); its way gathers as every vehicle's (`vehicleStep`); the step goes through the vertices of the track, and at a
    * switch met from its other side the course of the helmsman chooses the branch and turns the switch (Lua's `steer`: the left one or
    * the right one), else it takes the one the switch is set to. Where the track ends, where the hull does not fit, it stops and says

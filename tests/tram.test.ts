@@ -1,4 +1,4 @@
-// T737 (ADR-0408), C15 of the chain of the scales: the vehicle on rails, alone. `rail` beside `water`, `land` and `void`: a thing of the
+// T737 (ADR-0410), C15 of the chain of the scales: the vehicle on rails, alone. `rail` beside `water`, `land` and `void`: a thing of the
 // world whose module says it runs along the track of the rails of its world (src/kernel/track.ts) and nowhere else. First as data (the
 // manifest, the keys of the helmsman on a track, the words that say a tram where the world has rails); then in a world born with the
 // railway of reference: a tram put on the track rides a line of more than six places, the wanderer at its controls, through a junction:

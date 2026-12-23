@@ -16,7 +16,7 @@ import { MAX_PLANETS } from './nature';
 
 /**
  * What a hull moves on: the water one swims, the ground one walks, the void between the lands of a world of the void (T448), the rails of
- * the nets of the world (T737, ADR-0408: `rail`, along their track and nowhere else, `track.ts`).
+ * the nets of the world (T737, ADR-0410: `rail`, along their track and nowhere else, `track.ts`).
  */
 export const VEHICLE_MEDIA = ['water', 'land', 'void', 'rail'] as const;
 export type VehicleMedium = (typeof VEHICLE_MEDIA)[number];
@@ -305,7 +305,7 @@ export const RAIL_LOOK = 14;
 export const RAIL_LEADS = 0.7;
 
 /**
- * What the helmsman's keys ask of a vehicle on rails (T737, ADR-0408): where to go, as on every vehicle (ADR-0357), but a track goes two
+ * What the helmsman's keys ask of a vehicle on rails (T737, ADR-0410): where to go, as on every vehicle (ADR-0357), but a track goes two
  * ways only. The keys say a direction of the world; along the track (`bow`: where its bow points on it) it goes ahead or astern, whichever is
  * that way. Where the course lies across the track, the way the track leads a little on (`leads`: ahead and astern, by every branch of the
  * switches there: a curve that begins, a branch that turns off), else the way it goes already: a curve is ridden through without changing

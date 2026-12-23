@@ -884,7 +884,7 @@ export function chunkArrays(src: ChunkSource): ChunkArrays {
 }
 
 /**
- * The rails of a place as its mesh draws them (T737, ADR-0408; `Kernel.trackIn`): the pieces of its track on the ground (the straights
+ * The rails of a place as its mesh draws them (T737, ADR-0410; `Kernel.trackIn`): the pieces of its track on the ground (the straights
  * along its sides, the arcs at its corners: `TrackPiece` of kernel/track.ts, plain data) and its switches, each with its branches and the
  * one it is set to, the way that one leads and whether it is the straight.
  */
@@ -901,7 +901,7 @@ const SLEEPER_EVERY = 0.5;
 const BLADE_GAP = 1.1;
 
 /**
- * The rails of a place (T737, ADR-0408), into the mesh of its solid things: along every piece of its track a sleeper every half tile and
+ * The rails of a place (T737, ADR-0410), into the mesh of its solid things: along every piece of its track a sleeper every half tile and
  * the two rails over them, on the straights and round the arcs (a quarter of a circle: never an elbow); at a switch the rails of the
  * branches it is not set to are open on their first tile (its blades lie the other way), and beside it its stand: a post with a board
  * that points the way the switch leads, white for the straight and yellow for a branch that turns off. Every half tile of a piece is drawn

@@ -19,7 +19,7 @@ const LEAD = String.raw`(?:(?:l['’]|un['’])\s*|(?:la|il|lo|una|un|uno|le|i|g
 
 /**
  * The nouns that say a vehicle, by what it moves on, in Italian (the head of a name: «Chiatta a vapore della darsena», «Vecchio carro del
- * fieno»): what the kernel can make move. What runs on rails (a tram, a train, the cart of a mine: `rail`, T737, ADR-0408) only in a world
+ * fieno»): what the kernel can make move. What runs on rails (a tram, a train, the cart of a mine: `rail`, T737, ADR-0410) only in a world
  * that has rails (`worldMedia`), as a capsule only in a world of the void; what flies (an airship) stays a thing. The other languages are T239's.
  */
 const IT_HEADS: Record<VehicleMedium, string> = {

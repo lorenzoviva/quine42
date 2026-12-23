@@ -1,5 +1,5 @@
 // The tracks of the nets (T737, C15 of the chain of docs/design/catena-delle-scale.md § 8.2; docs/design/reti-su-piu-blocchi.md §§ 5.3,
-// 6.1, 8; ADR-0408): the rails of the world as a **path of one dimension**. A seat whose section carries a rail at its middle (`track`
+// 6.1, 8; ADR-0410): the rails of the world as a **path of one dimension**. A seat whose section carries a rail at its middle (`track`
 // astride its border: a railway, a street with its tram, a station) has its track on the line of the border itself; at a node the track
 // goes on straight, ends, or turns on the **arc** of a curve (`NetCurve`: a quarter of a circle of the radius of its net, six tiles at
 // least, tangent to the two borders it joins: never an elbow, the author's decision of 15/12). Where an arc leaves a track that goes on

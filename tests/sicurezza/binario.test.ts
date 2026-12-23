@@ -1,4 +1,4 @@
-// V-061 (T737, ADR-0408): the rails. What is new on the wire is the tracks of a place (`ChunkView.track`: pieces of geometry and the states
+// V-061 (T737, ADR-0410): the rails. What is new on the wire is the tracks of a place (`ChunkView.track`: pieces of geometry and the states
 // of its switches), read by a client as a stranger's (rule 7: bounded, within reach of the place, nothing but straights of the lattice and
 // quarters of a circle); and one action of a tile's menu (`_switch`), which the server does on its own world as the wanderer: only from
 // beside the switch, never under a vehicle, at the pace of the doors (rule 8e). The states of the switches are of the world's save and go

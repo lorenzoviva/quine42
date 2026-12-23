@@ -2149,7 +2149,7 @@ export class WorldNets implements NetsView {
       // Never an elbow: two borders of a net with a radius at a right angle and nothing else of it (a grid's corner, two spans that meet
       // at the node of a ward) are joined by their arc.
       if (T.radius > 0 && mine.length === 2 && mine[0].side < 2 !== mine[1].side < 2) curve(mine.find((a) => a.side < 2)!.side, mine.find((a) => a.side >= 2)!.side);
-      // The junctions of the rails (T737, ADR-0408): where three or four borders of a net of rails on the ground meet, every two of them at
+      // The junctions of the rails (T737, ADR-0410): where three or four borders of a net of rails on the ground meet, every two of them at
       // a right angle are joined by their arc too, so what runs on the track turns from one line onto the other; where an arc leaves the
       // track that goes on there is a switch (`track.ts`). On the land already seen only where the place the arc cuts leaves it its radius.
       if (T.radius > 0 && T.level === 'ground' && mine.length > 2 && hasRails(T))

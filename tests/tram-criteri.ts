@@ -1,4 +1,4 @@
-// T737 (ADR-0408): what the tests of the rails with a vehicle on them share (tests/tram.test.ts, tests/tram-molti.test.ts): the tram of
+// T737 (ADR-0410): what the tests of the rails with a vehicle on them share (tests/tram.test.ts, tests/tram-molti.test.ts): the tram of
 // the tests (`fixtures/tram-prova.xml`, a module whose `vehicle` says `rail`), a universe born with the railway of reference as its
 // module, and a **ride** found on its graph: from a few places before a switch of a junction of the railway, onto the arc the switch
 // leads to, a few places on. Where the ride goes is said by the pure track (`tracksOf` on the graph): the kernel must take the vehicle
