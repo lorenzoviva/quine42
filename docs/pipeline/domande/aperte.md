@@ -2,7 +2,7 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
-- **D/dopo-T744 (23/12, aperta):** 1. `T767`, il salto sul pianale in molti: consiglio A, subito; 2. un treno nella libreria degli universi veri: consiglio A, prima di `T743`; 3. la prova `T743` su universi nuovi: consiglio A, dopo 1 e 2. `domande/dopo-T744.md`.
+- **D/dopo-T744 (23/12, aperta):** 1. chiusa: `T767` approvato, dopo lo studio `T768`; 2. un treno nella libreria degli universi veri: consiglio A, prima di `T743`; 3. la prova `T743` su universi nuovi: consiglio A, dopo 1 e 2. `domande/dopo-T744.md`.
 - **D/fuori-griglia (chiusa, autore 15/12: A → `T744`; curve raggio ≥ 6 e contratto `field` pronto in `T729` C7 / `T737` C15, task dedicato `T744` dopo `T730`, `T734`, `T737` per strade maestre e ferrovie organiche `field` fuori città):** `domande/fuori-griglia.md`.
 - **D/T700 (chiusa, autore 15/12: 1-5 A, 6 rivista — vani singoli 2 × 2 ammessi solo per usi non abitativi come box/ripostiglio/camerino e pochi, aprire il muro interno per estendere stanze o fare terrazze esterne —, 7 A → catena TM1-TM6 in `T717`-`T722`; `T676a` assorbito in `T718`, `T676e` in `T722`; `T709` trattenuto fino a `T717`)**: `domande/T700.md`, studio `docs/design/taglia-minima-abitabile.md`.
 - **D/T698 (chiusa, autore 15/12: 1 B, 2 A, 3 A senza sentiero accanto alle cascate (c'è l'arrampicata, e i mezzi del Concilio), 4 A, 5 A → catena I1-I8 in `T701`-`T708`)**: `domande/T698.md`, studio `docs/design/idrografia.md`.

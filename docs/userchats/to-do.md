@@ -24,3 +24,4 @@ Per ogni richiesta, facoltativi: `> Provider proposto: Claude Code | Antigravity
 
 <!-- Pianificate il 05/12/2026 in docs/plans/backlog.md, T675-T689 (testo originale: docs/userchats/to-do-2026-12-05.md, la prova dei sei universi dopo T674). -->
 <!-- Pianificata il 15/12/2026 in docs/plans/backlog.md, T700 (testo originale: docs/userchats/to-do-2026-12-15.md, la taglia minima abitabile degli edifici). -->
+<!-- Pianificata il 23/12/2026 in docs/plans/backlog.md, T768-T769 (testo originale: docs/userchats/to-do-2026-12-23.md, prima nel seme e nell'universo, poi nel kernel; il resto dopo lo studio). -->
