@@ -9464,3 +9464,19 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Browser: no.
 - Quando è fatto: commit su `task/T764` con config, codice, test, documenti, ADR; l'esito dice l'id e i prezzi verificati con la fonte, se la CLI e `agy` lo accettano, cosa è passato a 5.6 e cosa resta su 5.5, e ciò che resta da misurare (banco pagato dello Scultore, prova di qualità). Sicurezza: nessuna superficie nuova o le voci aggiunte.
 - Dipende da: T736
+
+### T765 · Pipeline: config riletta a ogni giro, sforzo dell'orchestratore col selettore sul sito, `riavvia --dopo [Txx]` — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 1
+- Step: —
+- Contesto: richiesta dell'autore del 23/12/2026 in chat (sforzo dell'orchestratore e selettore sul sito; un comando per riavviare la pipeline «dopo», quando i task che lo richiedono, come i modelli nuovi, vengono integrati) → proposta dell'orchestratore → «sì». Oggi `CONFIG` si legge una volta sola all'avvio (`tools/pipeline/pipeline.mjs:20`), così un modello nuovo, gli `args` o i limiti valgono solo dopo un riavvio; l'orchestratore gira con `claude -p` senza `--effort` (`orchestra.mjs:237`), e `orchestra` in `config.json` non ha un campo `sforzo`; `ferma --dopo` (ADR-0090, `requestStop` in `orchestra.mjs`) spegne senza rilanciare.
+- Cosa fare:
+  (1) **Config riletta:** `esegui` e `orchestra` rileggono `config.json` a ogni giro/turno (o al cambio di mtime), con il vecchio valore se il file è illeggibile o invalido (riga nel diario); modelli, `args`, sforzo, limiti valgono dal lancio o dal turno successivo, i task in corso restano col loro modello.
+  (2) **Sforzo dell'orchestratore:** campo `orchestra.sforzo` (`low|medium|high|xhigh|max`, predefinito `high`) passato a ogni turno come `--effort` sui provider della CLI di Claude, come suffisso dei `livelli` su `agy` (ADR-0146/0187); un selettore sulla pagina web (`web.mjs`) che lo scrive in `config.json` e mostra quello attivo; vale dal turno dopo, senza riavvio; anche `/sforzo <livello>` in chat se semplice.
+  (3) **`riavvia --dopo [Txx]`** (comando dell'orchestratore, anche `/riavvia dopo` in chat e un bottone sul sito): come `ferma --dopo` (nessun lancio nuovo, aspetta i task in corso e, se dato, che `Txx` sia integrato), poi il processo `orchestra` si rilancia con gli stessi argomenti (porta, agente), ritrova eventi, coda e generatore su disco, una riga nel diario e un `avvio.md` nuovo che dice il riavvio; `riavvia --annulla`. Serve solo per i cambi al codice della pipeline (`pipeline.mjs`, `orchestra.mjs`, `web.mjs`, `rete.mjs`). Un task che lo richiede lo dice con la riga `- Riavvio: sì` nel backlog, e `integra` lo ricorda all'orchestratore nell'esito. Su Windows niente processi orfani (il figlio nuovo staccato, il vecchio esce solo dopo che il nuovo ascolta sulla porta, o la porta liberata prima).
+  Documenti: `docs/pipeline/orchestra.md` (tabella dei comandi, quando dare `riavvia`), `docs/pipeline/README.md`, ADR (config viva e riavvio), `AGENTS.md` una riga al più nel paragrafo dell'orchestratore (**sul tetto di 60 KB**: sostituire, non aggiungere).
+- Test: `tests/pipeline.test.ts` (rilettura con file invalido, sforzo negli argomenti del turno, stato di `riavvia` con e senza `Txx`, annulla); suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`).
+- Tetti di spesa: nessuna chiamata pagata; niente riavvio della pipeline viva durante il task (prove su un processo usa e getta su un'altra porta e un `PIPELINE_CONFIG` di prova).
+- Browser: no (la pagina web della pipeline si prova con una richiesta HTTP al processo di prova).
+- Riavvio: sì
+- Quando è fatto: commit su `task/T765` con codice, test, documenti, ADR; l'esito dice cosa ora vale senza riavvio e cosa no.
+- Dipende da: T764
