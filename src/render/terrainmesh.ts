@@ -893,6 +893,8 @@ export interface TrackDraw {
   switches: Array<{ x: number; y: number; set: string; branches: string[]; lead: [number, number]; straight: boolean }>;
 }
 
+/** Levels a platform stands over the rails beside it (T739; `PLATFORM_RISE` of kernel/worldnet.ts). */
+const PLATFORM_RISE = 1;
 /** Half the gauge of the rails drawn (tiles): a track is two tiles wide, its rails well inside it. */
 const RAIL_GAUGE = 0.42;
 /** Tiles between two sleepers, and along which a rail is one straight box. */
@@ -959,6 +961,29 @@ function drawTrack(track: TrackDraw, b: MeshBuilder, src: ChunkSource, X0: numbe
       if (gaps?.some(([gx, gz]) => Math.hypot(m.x - gx, m.z - gz) < BLADE_GAP)) continue;
       const a0 = at(p, s0), a1 = at(p, s1);
       for (const hand of [-RAIL_GAUGE, RAIL_GAUGE]) bar(a0.x - a0.tz * hand, a0.z + a0.tx * hand, a1.x - a1.tz * hand, a1.z + a1.tx * hand, 0.09, y + 0.035, y + 0.09, steel);
+    }
+  }
+  // The edge of a platform (T739): along a straight whose tile beside the rails stands a level over them (`PLATFORM_RISE`), a line of yellow
+  // on its rim. Drawn by the place the tile lies in.
+  for (const p of track.pieces) {
+    if (p.arc) continue;
+    const n = Math.max(1, Math.round(p.len));
+    for (let i = 0; i < n; i++) {
+      const m = at(p, i + 0.5);
+      const nx = -m.tz, nz = m.tx;
+      const rail = lie(m.x + nx * 0.5, m.z + nz * 0.5, m.level);
+      if (rail === undefined) continue;
+      for (const hand of [-1, 1]) {
+        const x = m.x + nx * 1.5 * hand, z = m.z + nz * 1.5 * hand;
+        if (!mine(x, z)) continue;
+        const code = src.tileAt(Math.floor(x), Math.floor(z));
+        if (code === undefined) continue;
+        const g = src.groundAt(Math.floor(x), Math.floor(z)), under = src.groundAt(Math.floor(m.x + nx * 0.5 * hand), Math.floor(m.z + nz * 0.5 * hand));
+        if (Math.abs(g - under - PLATFORM_RISE * LEVEL) > 0.02) continue;
+        const y = g + groundY(src.terrain(code));
+        const ex = m.x + nx * 1.1 * hand, ez = m.z + nz * 1.1 * hand;
+        bar(ex - m.tx * 0.5, ez - m.tz * 0.5, ex + m.tx * 0.5, ez + m.tz * 0.5, 0.12, y, y + 0.012, yellow);
+      }
     }
   }
   // The stand of every switch: on the side its first arc does not turn to, a post and its board along the way the switch leads.

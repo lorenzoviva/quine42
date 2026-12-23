@@ -1,0 +1,35 @@
+<!--
+The board of the runs on a platform (T739), written by hand: 0.9 × 0.3 tiles at 20 voxels a tile, 2.1 tall. Two iron posts, a panel with
+the rows of the hours on its two faces under the band of the line, a little roof.
+-->
+<sequence values="BiSOkyR" size="18 6 43" symmetry="(xy)">
+  <color symbol="i" value="3a3f42" name="ferro"/>
+  <color symbol="S" value="9a9184" name="pietra"/>
+  <color symbol="O" value="2f5a48" name="cornice verde"/>
+  <color symbol="k" value="e6dcc0" name="carta"/>
+  <color symbol="y" value="d6b33c" name="fascia della linea"/>
+  <color symbol="R" value="8f4830" name="tettuccio"/>
+
+  <!-- Two posts on their feet. -->
+  <box at="2.5 2.5 0" size="2 2 41" color="i"/>
+  <box at="2.5 2.5 0" size="4 4 1" color="S"/>
+  <box at="14.5 2.5 0" size="2 2 41" color="i"/>
+  <box at="14.5 2.5 0" size="4 4 1" color="S"/>
+
+  <!-- The panel in its frame, the head of the line over it, the rows of the runs on its two faces. -->
+  <box at="8.5 2.5 18" size="18 4 21" color="O"/>
+  <box at="8.5 2.5 19" size="16 6 14" color="k"/>
+  <box at="6 2.5 21" size="7 6 1" color="i" on="k"/>
+  <box at="13 2.5 21" size="3 6 1" color="i" on="k"/>
+  <box at="6 2.5 24" size="7 6 1" color="i" on="k"/>
+  <box at="13 2.5 24" size="3 6 1" color="i" on="k"/>
+  <box at="6 2.5 27" size="7 6 1" color="i" on="k"/>
+  <box at="13 2.5 27" size="3 6 1" color="i" on="k"/>
+  <box at="6 2.5 30" size="7 6 1" color="i" on="k"/>
+  <box at="13 2.5 30" size="3 6 1" color="i" on="k"/>
+  <box at="8.5 2.5 34" size="16 6 4" color="y"/>
+
+  <!-- A little roof over it. -->
+  <box at="8.5 2.5 41" size="18 6 1" color="R"/>
+  <box at="8.5 2.5 42" size="18 4 1" color="R"/>
+</sequence>

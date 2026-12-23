@@ -14,7 +14,7 @@
 import { placeStrands, placeWater, type HydroSheet } from './hydro';
 import { STEP } from './network';
 import { hash32 } from './rng';
-import { BANK_SPOTS, BASIN_HALF, BASIN_WATER, QUAY_RISE, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, WORKS, sideBorder, workApart, workBore, workDeck, workLaid, type BankSpotPlace, type Strip, type Border, type BorderCrossing, type BorderSeat, type NetCurve, type NetLevel, type NetNode, type NetSide, type NetsView, type NodeArm, type StripKind } from './worldnet';
+import { BANK_SPOTS, PLATFORM_RISE, BASIN_HALF, BASIN_WATER, QUAY_RISE, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, WORKS, sideBorder, workApart, workBore, workDeck, workLaid, type BankSpotPlace, type Strip, type Border, type BorderCrossing, type BorderSeat, type NetCurve, type NetLevel, type NetNode, type NetSide, type NetsView, type NodeArm, type StripKind } from './worldnet';
 import { BORE_CLEAR, DECK_THICK, NO_WORK, PILLAR_EVERY, emptyWorks, type PlaceWorks } from './seatworks';
 import { borderText, nodeText } from './netsign';
 import { crossingOf, isVoid } from './nature';
@@ -140,8 +140,12 @@ export function borderSign(nets: NetsView, b: Border): string {
 /** Whether a seat is of water (a canal, T741): a strip of its section is water. */
 const waterSeat = (seat: Pick<BorderSeat, 'section'>): boolean => seat.section.some((s) => STRIP_TRAITS[s.strip].water);
 
-/** Levels a strip of a seat stands over the seat's level (T741): the quays of a canal over its water, within a step; nothing else. */
-const rise = (seat: Pick<BorderSeat, 'section'>, strip: StripKind): number => (STRIP_TRAITS[strip].walk && waterSeat(seat) ? QUAY_RISE : 0);
+/**
+ * Levels a strip of a seat stands over the seat's level: the quays of a canal over its water (T741), the platforms beside the rails of a line on
+ * the ground over them (T739: the floor of a car; under the ground `netunder.ts` raises its own), within a step; nothing else.
+ */
+const riseOf = (seat: Pick<BorderSeat, 'section' | 'level'>, strip: StripKind, flat: boolean): number =>
+  !STRIP_TRAITS[strip].walk ? 0 : waterSeat(seat) ? QUAY_RISE : !flat && strip === 'platform' && seat.level === 'ground' && seat.section.some((s) => STRIP_TRAITS[s.strip].rail) ? PLATFORM_RISE : 0;
 
 /** The strips across a section with its rails taken away: each tile of rail becomes what lies beside the rails (the roadway of a street with the tram). */
 function withoutRails(across: readonly Cell[]): Cell[] {
@@ -158,6 +162,7 @@ function withoutRails(across: readonly Cell[]): Cell[] {
  */
 export function placeSeat(nets: NetsView, cx: number, cy: number, fields: readonly FieldPart[] = [], banks: readonly BankPart[] = []): PlaceSeat {
   const S = nets.S;
+  const rise = (seat: Pick<BorderSeat, 'section' | 'level'>, strip: StripKind) => riseOf(seat, strip, nets.flat === true);
   const names: string[] = [];
   const indexOf = (net: string): number => {
     let i = names.indexOf(net);

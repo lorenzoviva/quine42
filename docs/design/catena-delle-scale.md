@@ -151,6 +151,14 @@ run 4 (`neapolis`, `orichalcum`, `sidera`, `aurora`, `thalassa`, `astra`, clonat
 > azioni `open` e `close` del modello, come per le case. Non fatto: **un mezzo su rotaia nella libreria** di un universo vero (senza, le ferrovie
 > nuove hanno il servizio e nessun treno: va chiesto all'arricchimento, con una classe lunga come una carrozza), i treni sotto il suolo, il
 > tabellone delle partenze (C17), le persone del mondo a bordo.
+>
+> La tappa **C17** (le stazioni e i fronti) è fatta con `T739`
+> ([ADR-0412](../adr/0412-le-stazioni-e-le-banchine-sui-binari.md), i dettagli in
+> [`reti-del-mondo.md`](../architettura/reti-del-mondo.md#le-stazioni), la prova in
+> [`lab/banco/stazioni/`](../../lab/banco/stazioni/README.md)). Rispetto a ciò che questo studio e quello di T679 proponevano (§ 7.5 lì): il
+> ruolo «stazione» non è nell'asse chiuso dei ruoli, una stazione si riconosce dal nome, così valgono anche quelle che gli universi hanno
+> già; il suo lotto non è quello che l'ambiente dà ma uno che il kernel riserva dietro la banchina, col segno di un impianto di un luogo solo;
+> dove la libreria non ha una stazione c'è quella del seme, non solo la pensilina. Non fatto: i treni in deposito (servono i binari doppi).
 
 ## In breve
 

@@ -1,0 +1,21 @@
+{
+  "id": "object.timetable",
+  "name": "Tabellone delle corse",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "esempio",
+  "description": "Un tabellone su due pali di ferro, con la fascia della linea e le righe delle prossime corse.",
+  "tags": ["stazione", "cartello"],
+  "context": "banchine delle linee su rotaia",
+  "lore": "Le righe le tiene in ordine chi lavora alla linea: un ritardo si perdona, un orario sbagliato no.",
+  "appearance": {
+    "model": "stazione-tabellone",
+    "class": "monument",
+    "glyph": "¶",
+    "color": "#d6b33c",
+    "look": "un tabellone di carta chiara in una cornice verde, su due pali di ferro"
+  },
+  "physics": { "solid": true, "radius": 0.45 },
+  "interaction": { "type": "read" },
+  "spot": ["station.board"]
+}

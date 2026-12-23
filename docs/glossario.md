@@ -1273,6 +1273,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «tram», «treno» per la corsa (il treno sono le sue carrozze), «viaggio» (è fra i pianeti)
 - **Fermo**: `run` in `vehicle`, sul filo e in `world.vehicle(id)`.
 
+### Fermata e stazione
+- **Inglese**: `StopSide`, `stopSides`, `railStop`, `stationLot`, `stationSpots`, `STATION_ID`; «stop», «station»
+- **Definizione**: la **fermata** è dove una linea su rotaia passa per il nodo di una contrada: una **banchina** (`platform`) per parte, un livello sopra i binari, con la **pensilina** (`shelter`) e il **tabellone** delle corse (`timetable`, `board`) sulla fila lontana dai binari. La **stazione** è il suo edificio, uno per fermata, sul lotto dietro una banchina col fronte ai binari; altrove non ce n'è (T739, ADR-0412).
+- **Dove vive**: `src/kernel/stations.ts`, `src/kernel/netseat.ts`, `src/kernel/kernel.ts`, i moduli `object.shelter` e `object.timetable`, il modello `impianto-stazione`
+- **Da non usare**: «stazione» per una terra del vuoto senza dirlo (`island.body: 'station'`), per una tappa della catena della Sala sistemi (`StationKind`); «marciapiede» per la banchina
+- **Fermo**: i nomi dei posti `station.shelter` e `station.board`, `station` in `net` e in `precinct.id`, il componente `timetable`.
+
 ### Percorrenza
 - **Inglese**: `Stretch`, `stretchOf`, `spanServed`, `spansServed`, `lineWay`, `LineWay`, `TrackPath`
 - **Definizione**: le tratte di fila di una linea che una corsa serve, avanti e indietro, e la loro via lungo il binario con le **fermate** accanto ai nodi delle contrade. Due percorrenze non dividono mai una casella di binario, tranne dove due linee si incrociano (T738, ADR-0411).

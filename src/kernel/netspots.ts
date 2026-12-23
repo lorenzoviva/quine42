@@ -53,17 +53,22 @@ export const DEFAULT_SPOTS: readonly SpotRule[] = [
   { spot: 'kerb', name: 'road.furniture', every: 11 },
   { spot: 'parking', name: 'road.parking', every: 4 },
   { spot: 'trackside', name: 'line.sign', every: 18 },
-  { spot: 'platform', name: 'line.sign', every: 18 },
+  // The platforms of a stop (T739, `stationSpots` of stations.ts): one of each on every platform, on the row away from the rails.
+  { spot: 'platform', name: 'station.shelter' },
+  { spot: 'platform', name: 'station.board' },
+  { spot: 'platform', name: 'line.sign' },
+  { spot: 'platform', name: 'road.lamp' },
   { spot: 'bollard', name: 'canal.bollard', every: 6 },
   // The manholes of a gallery under the ground (T735, netunder.ts): a cover in the street over it, its rungs down to it.
   { spot: 'manhole', name: 'sewer.manhole', every: 9 },
 ];
 
-/** What a spot asks for, from its place and its name: a sign with the name of a street, one with the name of a line, a vehicle, a thing. */
-export type SpotWhat = 'road' | 'line' | 'vehicle' | 'thing';
+/** What a spot asks for, from its place and its name: a sign with the name of a street, one with the name of a line, the board of its runs (T739), a vehicle, a thing. */
+export type SpotWhat = 'road' | 'line' | 'board' | 'vehicle' | 'thing';
 
 export function spotWhat(place: SpotPlace, name: string): SpotWhat {
   if (place === 'parking' || /\.parking$/.test(name)) return 'vehicle';
+  if (/\.board$/.test(name)) return 'board';
   if (/\.sign$/.test(name)) return /^line\./.test(name) ? 'line' : 'road';
   return 'thing';
 }
@@ -139,7 +144,7 @@ export function fronting(size: number, held: ReadonlySet<number>, doors: Iterabl
 }
 
 /**
- * The spots of the seats on a place (`SeatSpot`), in the order of their tiles: on the kerb tile of a sidewalk (or a platform) of two, at the
+ * The spots of the seats on a place (`SeatSpot`), in the order of their tiles: on the kerb tile of a sidewalk (or a quay) of two, at the
  * inner corner of the sidewalk of a node, on a verge, on the parking lane; each the first rule of its net that takes it, at the rule's step on
  * the coordinate of the world (the opposite sidewalk half a step on). Never on a bridge, never before a door, never where a body could not
  * pass beside: a sidewalk of one tile takes none.
@@ -182,8 +187,10 @@ export function seatSpots(input: SpotsInput): SeatSpot[] {
         const [x, y] = toward[0];
         const behind = stripAt(c - x, r - y);
         if (behind === strip && !ground.closed.has((r - y) * S + c - x)) {
-          // The quay of a canal (T741): its bollard, where a boat makes fast by the water.
-          place = strip !== 'platform' ? 'kerb' : stripAt(c + x, r + y) === 'channel' ? 'bollard' : 'platform';
+          // The quay of a canal (T741): its bollard, where a boat makes fast by the water. The row of a platform beside the rails takes
+          // nothing (T739): one waits there, and gets on; its spots are on the row behind (`stationSpots`).
+          if (strip === 'platform' && stripAt(c + x, r + y) !== 'channel') continue;
+          place = strip === 'platform' ? 'bollard' : 'kerb';
           [dx, dy] = [x, y];
           sides.push(sideOf(x, y));
         }

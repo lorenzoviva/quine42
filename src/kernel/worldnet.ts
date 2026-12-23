@@ -307,6 +307,9 @@ export const isWaterNet = (t: Pick<NetType, 'section'>): boolean => t.section.so
 /** Whether a kind of net lays rails (T737): a strip of its own section is a track. What runs on them wants its junctions joined (`WorldNets.node`). */
 export const hasRails = (t: Pick<NetType, 'section'>): boolean => t.section.some((s) => STRIP_TRAITS[s.strip].rail);
 
+/** Whether a section is a railway's own (T739): its track and its verges, no street and no platform. */
+const ballast = (s: readonly Strip[]): boolean => s.some((x) => x.strip === 'track') && s.every((x) => x.strip === 'track' || x.strip === 'verge') && symmetric(s) && s[s.length >> 1].strip === 'track';
+
 /** Whether a section reads the same from either lot (what turns on a radius must: the inside of a curve is one lot, then the other). */
 export const symmetric = (s: readonly Strip[]): boolean => s.every((x, i) => x.strip === s[s.length - 1 - i].strip && x.width === s[s.length - 1 - i].width);
 
@@ -471,7 +474,9 @@ export function readNet(id: string, name: string, raw: unknown, xml?: string): N
     section: withTiles(section),
     half: sectionWidth(section) / 2,
     ...(r.narrow !== undefined ? { narrow: withTiles(sectionOf(r.narrow)!) } : {}),
-    ...(r.station !== undefined ? { station: withTiles(sectionOf(r.station)!) } : {}),
+    // A line on rails of its own that says no platforms has them (T739): where it stops one waits on a platform, never in the ballast. One in a
+    // street (a tram's) has its sidewalks.
+    ...(r.station !== undefined ? { station: withTiles(sectionOf(r.station)!) } : level === 'ground' && (route === 'line' || route === 'wards') && ballast(section) ? { station: withTiles(SECTIONS.station) } : {}),
     slope: water ? 0 : r.slope,
     radius: r.radius ?? (fast ? NET_LIMITS.rail : 0),
     works: { earth: r.works?.earth ?? NET_LIMITS.earth, bridge: r.works?.bridge ?? 18, viaduct: r.works?.viaduct ?? 0, tunnel: r.works?.tunnel ?? 0 },
@@ -590,7 +595,7 @@ const isSearched = (t: Pick<NetType, 'route'>): boolean => t.route === 'wards' |
  */
 export const BURIED_COVER = BORE_CLEAR + 1;
 
-/** Levels the platform of a station under the ground stands over its track (T735): a body steps up and down, and its vault is as much higher. */
+/** Levels the platform of a station stands over its track, under the ground (T735) and on it (T739): the floor of a car; a body steps up and down, and a vault is as much higher. */
 export const PLATFORM_RISE = 1;
 
 /** The places a span of the land already seen may go round by, beyond the rectangle of its two nodes each way (T733; the study's § 7.1: a turn within three places). */
@@ -748,6 +753,8 @@ export interface NetsView {
   readonly S: number;
   seatsOn(b: Border): BorderSeat[];
   node(x: number, y: number): NetNode | undefined;
+  /** Whether the platforms beside its rails lie flat at their level (T739): a plan signed before `PLATFORM_MARK`, the land already seen. */
+  readonly flat?: boolean;
 }
 
 // --- The graph -------------------------------------------------------------------------------------------------------------------
