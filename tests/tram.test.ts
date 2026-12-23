@@ -5,12 +5,14 @@
 // from the straight onto the wide arc of its curve (radius six: its bow turns a little at every step, never at an elbow) by the switch the
 // helmsman's course turns; the switch is turned by hand too, and not under the wheels; the save keeps the tram and the switch.
 import { describe, expect, it } from 'vitest';
-import { Kernel } from '../src/kernel/kernel';
+import { Kernel, type Chunk } from '../src/kernel/kernel';
 import { memoryStore } from '../src/kernel/repo';
 import { MemoryChunks } from '../src/kernel/chunks';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import { bundledFiles } from '../src/kernel/bundle';
-import { SWITCH_ACTION } from '../src/kernel/track';
+import { LEVEL } from '../src/kernel/relief';
+import { NO_WORK } from '../src/kernel/seatworks';
+import { SWITCH_ACTION, pointAt, type TrackPiece } from '../src/kernel/track';
 import { carries, RAIL_ACROSS, railOrders, toWorld, turnBetween, VEHICLE_LIMITS, VEHICLE_MEDIA, VEHICLE_WORDS, vehicleSpecErrors, vehicleSpecOf } from '../src/kernel/vehicle';
 import { laysRails, repairVehicleClaims, vehicleClaimErrors, vehicleFor, vehicleMediumIn, worldMedia } from '../src/kernel/vehicleclaim';
 import type { Action } from '../src/kernel/input';
@@ -18,7 +20,8 @@ import type { Manifest, TerrainDef } from '../src/kernel/types';
 import { chunkInput } from '../src/render/terrain';
 import { chunkArrays, inputSource } from '../src/render/terrainmesh';
 import { planAll, withNets } from './reti-luoghi-criteri';
-import { TRAM, keyOf, railFiles, rideOf, type Ride } from './tram-criteri';
+import { wateredFiles } from './idrografia-mondo';
+import { TRAM, keyOf, railFiles, rideOf, withTram, type Ride } from './tram-criteri';
 
 describe('il mezzo su rotaia, come dato (T737)', () => {
   it('`rail` è un mezzo del kernel: il manifest letto entro i limiti, nessuna casella lo porta (lo porta il suo binario)', () => {
@@ -228,6 +231,16 @@ describe('un tram sul binario, da soli (T737)', () => {
     expect(again.ecs.get(back[0], 'pos').x).toBeCloseTo(at.x, 3);
     expect(again.ecs.get(back[0], 'vehicle').heading).toBeCloseTo(h, 3);
     expect([...again.switchesTurned()]).toEqual([[sw.key, ride.branch]]);
+    // Turned back by hand, from beside it: a switch as it lies by itself is not kept, and the save forgets it (found in the browser: the
+    // field stayed in the file as one the kernel did not know, and the switch came back turned).
+    await k.perform(tram, 'over');
+    await standAt(sw.x + 0.5, sw.y + 1.5);
+    for (let n = ride.branch; n < sw.branches.length; n++) expect(k.throwSwitchAt(Math.floor(sw.x), Math.floor(sw.y))).toBe(true);
+    expect([...k.switchesTurned()]).toEqual([]);
+    k.saveState();
+    expect(JSON.parse(k.repo.working['world/state.json']).switches).toBeUndefined();
+    const plain = await Kernel.boot({ files: { ...k.repo.working }, store: memoryStore(), ai: new MockAiModels(), chunks: new MemoryChunks() });
+    expect([...plain.switchesTurned()]).toEqual([]);
   }, 900_000);
 
   it('lo scambio si gira a mano dal menu della casella, non sotto le ruote; senza timoniere `steer` sceglie il ramo; dove il binario finisce ci si ferma', async () => {
@@ -310,5 +323,83 @@ describe('un tram sul binario, da soli (T737)', () => {
     expect(k.ecs.get(tram, 'vehicle').bumped).toBe(true);
     expect(k.ecs.get(tram, 'vehicle').speed).toBe(0);
     expect(k.railAt(tram)).toBeDefined();
+  }, 900_000);
+
+  it('in galleria: sul Far West il tram entra nello scavo coperto della ferrovia alla quota del binario, il viandante a bordo, e ne esce', async () => {
+    // The Far West of the seed 1337 with the railway and the highroad of reference: the tunnels of the railway along x = −144 (tests/reti-opere.test.ts).
+    const k = await Kernel.boot({ files: withTram(withNets(wateredFiles('true', 1337, 'western'), ['net.rail', 'net.road'])), store: memoryStore(), ai: new MockAiModels(), chunks: new MemoryChunks() });
+    const places: Array<[number, number]> = [];
+    for (let y = -7; y <= -3; y++) for (let x = -10; x <= -6; x++) places.push([x, y]);
+    await planAll(k, places);
+    const S = 18;
+    const boreAt = (x: number, y: number): number | undefined => {
+      const ch = k.chunks.get(`${Math.floor(x / S)},${Math.floor(y / S)}`) as Chunk | undefined;
+      const i = (Math.floor(y) - Math.floor(y / S) * S) * S + (Math.floor(x) - Math.floor(x / S) * S);
+      return ch?.works && ch.works.bore[i] !== NO_WORK ? ch.works.bore[i] : undefined;
+    };
+    // A straight of the track that runs on the ground and then into a bore: the tram starts on the ground, three tiles before the portal.
+    let start: { piece: TrackPiece; s: number } | undefined;
+    for (const ch of k.chunks.values())
+      for (const p of (ch as Chunk).track?.pieces ?? []) {
+        if (start || p.arc || p.layer !== 'ground' || p.len < 14) continue;
+        let text = '';
+        for (let s = 0.5; s < p.len; s++) text += boreAt(pointAt(p, s).x + 0.01, pointAt(p, s).y + 0.01) !== undefined ? 'B' : 'g';
+        if (text.includes('gggB')) start = { piece: p, s: text.indexOf('gggB') + 0.5 };
+      }
+    expect(start, 'nessun rettilineo entra in una galleria').toBeDefined();
+    k.carpet()!.active = false;
+    const settle = async (n: number, each?: () => void) => {
+      for (let i = 0; i < n; i++) {
+        k.tick(1 / 60);
+        if (i % 10 === 0) await new Promise((r) => setTimeout(r, 0));
+        const w = k.wandererPos(), c = k.carpet()!;
+        (c.ox += w.x), (c.oy += w.y), (w.x = 0), (w.y = 0);
+        each?.();
+      }
+    };
+    const standAt = async (x: number, y: number) => {
+      const p = k.wandererPos();
+      Object.assign(k.carpet()!, { ox: x - p.x, oy: y - p.y });
+      delete p.z;
+      await settle(1);
+    };
+    const t0 = pointAt(start!.piece, start!.s);
+    await standAt(t0.x + 1.5, t0.y + 1.5);
+    await settle(60);
+    const tram = k.spawnModuleEntity(k.modules.get(TRAM)!, t0.x, t0.y);
+    const heading = Math.atan2(t0.tx, t0.ty);
+    k.ecs.get(tram, 'vehicle').heading = heading;
+    const fc = k.ecs.get(tram, 'form');
+    fc.yaw = heading;
+    await k.forms.wait(fc.model, fc.seed, fc.tint);
+    await settle(3);
+    const [wx, wy] = toWorld(1.4, 0, heading);
+    await standAt(t0.x + wx, t0.y + wy);
+    await k.perform(tram, 'board');
+    await settle(1);
+    expect(k.aboard()).toBe(tram);
+    await k.perform(tram, 'helm');
+    let inBore = 0, deepest = 0;
+    k.input.setHeld(keyOf(t0.tx, t0.ty), true);
+    await settle(420, () => {
+      const p = k.ecs.get(tram, 'pos');
+      expect(k.aboard()).toBe(tram);
+      expect(k.ecs.get(tram, 'vehicle').bumped).toBeFalsy();
+      const bore = boreAt(p.x + 0.01, p.y + 0.01);
+      if (bore === undefined) return;
+      inBore++;
+      // In the bore it stands at the level of its track (the highest under its length: within a level of the floor of the bore there), the
+      // hill over it, and who is aboard on its floor, a fifth of a tile over that.
+      const rests = k.restsAt(tram);
+      expect(rests).toBeGreaterThanOrEqual(bore * LEVEL - 1e-6);
+      expect(rests).toBeLessThanOrEqual((bore + 1) * LEVEL + 1e-6);
+      expect(k.wandererPos().z).toBeCloseTo(rests + 0.2, 3);
+      deepest = Math.max(deepest, k.groundAt(p.x, p.y) - rests);
+    });
+    k.input.setHeld(keyOf(t0.tx, t0.ty), false);
+    expect(inBore).toBeGreaterThan(60);
+    // More than a tile of hill over its floor: under the ground, not on it.
+    expect(deepest).toBeGreaterThan(1);
+    expect(k.faults.list()).toEqual([]);
   }, 900_000);
 });

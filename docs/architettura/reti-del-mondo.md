@@ -758,7 +758,8 @@ cerchio di raggio sei almeno e sta sulle rotaie che i luoghi posano; a ogni vert
 è un percorso solo da nodo a nodo; nei nodi a tre e quattro bracci gli scambi coi loro due o tre rami; un luogo riletto dalla firma ha gli
 stessi pezzi, e il filo si rilegge uguale; nel mondo un tram percorre più di sei luoghi per la curva ampia (la prua gira un centesimo di
 radiante a passo, mai di colpo) e lo scambio che la rotta gira, il viandante a bordo; in molti ogni specchio lo tiene sul binario a ogni
-fotogramma e chi viaggia sul pianale non riceve correzioni.
+fotogramma e chi viaggia sul pianale non riceve correzioni; sul Far West entra nello scavo coperto della ferrovia alla quota del binario.
+La prova su due schede e le sue schermate: [`lab/banco/binario/`](../../lab/banco/binario/README.md).
 
 `tests/reti-opere.test.ts` (ADR-0400): nel grafo il ponte alto in una gola (l'impalcato due caselle sopra il pelo, niente oltre la
 lunghezza del tipo) e la quarta via (sotto un confine tenuto una galleria; spenta, o senza opere, niente); le opere sul filo e dove sta un

@@ -80,8 +80,10 @@ write(
   'modules/sys.deposito/logic.lua',
   [
     '-- The depot of the proof of the rails (T737): the tram on the track beside the start, once, where the world has no vehicle.',
+    'local M = {}',
     'local waited = 0',
-    'function update(dt)',
+    '',
+    'function M.update(dt)',
     '  if waited < 0 then return end',
     '  waited = waited + dt',
     '  -- A little after the world began: the places around the start are planned, their tracks known.',
@@ -90,6 +92,8 @@ write(
     "  if ecs.first('vehicle') then return end",
     "  world.spawn('veicolo.tram', -8, 0)",
     'end',
+    '',
+    'return M',
     '',
   ].join('\n'),
 );

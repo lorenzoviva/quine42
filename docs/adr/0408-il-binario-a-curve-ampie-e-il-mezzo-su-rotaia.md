@@ -89,9 +89,14 @@ E un binario non aveva una geometria sua: solo le caselle su cui stava.
   da accanto, non sotto un mezzo, al ritmo delle porte; nessun nome nuovo per Lua.
 - I test: `tests/binario.test.ts` (il percorso puro sui due rilievi di prova: nessun gomito, tangente continua, i pezzi sulle rotaie
   posate, ogni tratta un percorso, gli scambi, il filo), `tests/tram.test.ts` (da soli: più di sei luoghi con la curva ampia e lo scambio,
-  lo scambio a mano, il disegno, il salvataggio), `tests/tram-molti.test.ts` (due client: il server muove, ogni specchio tiene il tram sul
+  lo scambio a mano, il disegno, il salvataggio; sul Far West il tram nello scavo coperto della ferrovia, alla quota del binario col
+  viandante a bordo), `tests/tram-molti.test.ts` (due client: il server muove, ogni specchio tiene il tram sul
   binario, chi viaggia sul pianale non riceve correzioni).
+- **La prova nel browser su due schede** ([`lab/banco/binario/`](../../lab/banco/binario/README.md)) ha trovato un difetto, corretto: uno
+  scambio rimesso dritto restava girato nel salvataggio (`switches` non era fra i campi che il kernel conosce di `world/state.json`, e
+  ciò che non conosce resta nel file).
 - **Non fatto**: i binari sotto il suolo coi loro treni (la metropolitana: il percorso c'è, il mezzo corre solo a terra); i vagoni in coda
   lungo il binario e le corse a orario (C16); le stazioni e i mezzi che nascono sui binari da sé (C16, C17: oggi un mezzo `rail` nasce dove
   il piano di un luogo o un modulo lo mette); i binari doppi (una sezione senza un binario a cavallo del confine non ha percorso); il
-  mezzo inclinato lungo la pendenza (sta in piano, al livello più alto sotto di lui).
+  mezzo inclinato lungo la pendenza (sta in piano, al livello più alto sotto di lui). Non provato: un mezzo su un viadotto (in galleria sì),
+  due mezzi sullo stesso binario, un mezzo su rotaia scritto dal Concilio.
