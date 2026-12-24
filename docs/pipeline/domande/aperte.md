@@ -2,6 +2,8 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
+- **D/tre-Claude (aperta, 24/12, vale solo fino alle 17:00 CET):** un terzo task di Claude insieme, `T787`, per usare la finestra che scade; consiglio A, sì: `domande/tre-claude-fino-al-reset.md`.
+- **D/tempo (aperta, 24/12):** `T774` ha dato pioggia, neve e nebbia ai moduli, ma nessuno le usa; consiglio A, un modulo del seme dopo `T784`, con gli abitanti che lo sanno (circa 4 %): `domande/tempo-atmosferico.md`.
 - **D/npm-test (aperta, 24/12):** `npm test` nei worktree dei task parte col vitest sbagliato e non esegue niente; consiglio A, tre righe di `package.json`: `domande/npm-test.md`.
 - **D/due-Claude (chiusa, autore 23/12: A → due task di Claude insieme fino al 24/12 17:00 CET, `T770` subito; poi di nuovo uno):** `domande/due-claude-fino-al-reset.md`.
 - **D/T768 (chiusa, autore 23/12: tutte A, tranne 5 B → catena `T771`-`T793`, step 46, tutta in Fase I; 3 A coi tre generi):** `domande/T768.md`, studio `docs/design/confine-kernel-universo.md`.
