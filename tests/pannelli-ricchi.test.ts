@@ -3,8 +3,9 @@
 // and before nobody else. What no one may do on them is in `sicurezza/pannelli.test.ts` (V-072).
 
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanPanel } from '../src/kernel/agents/mechanics';
+import { cleanPanel } from '../src/kernel/agents/panels';
 import { MockAiModels } from '../src/kernel/ai/mock';
+import type { TextCall } from '../src/kernel/ai/models';
 import { cleanCases } from '../src/kernel/bench';
 import { bundledFiles } from '../src/kernel/bundle';
 import { engineerReference, LUA_LIMITS, PANEL_ELEMENTS } from '../src/kernel/contract';
@@ -165,6 +166,48 @@ describe('the panels of a manifest', () => {
     expect(forged('local M = {}\nfunction M.update(dt) end\nreturn M', { ...manifest, ui: { id: 'p', title: 'P', elements: [{ type: 'grid', cols: 2, rows: 2, field: 'a.b' }] } })).toBe('');
     expect(forged('local M = {}\nfunction M.on_ui() end\nreturn M', { ...manifest, ui: { id: 'p', title: 'P', elements: [{ type: 'grid', cols: 2, rows: 2 }] } })).toContain('manca field');
   });
+});
+
+describe('a thing with panels, from the Forge', () => {
+  it('the Engineer writes them beside the code: what is no panel goes back to them with the reason, what is one enters the world and opens', async () => {
+    const asked: string[] = [];
+    const logic = `local M = {}
+local function sit(id, user)
+  ecs.set(user, "shop", { goods = { "grano", "sale" }, last = "" })
+  ui.open(user, "wares", { entity = id })
+end
+function M.on_act(id, user, action) sit(id, user) end
+function M.on_interact(id, user) sit(id, user) end
+function M.on_ui(user, action, value, ctx)
+  ecs.get(user, "shop").last = ctx.text
+end
+return M`;
+    const good = { id: 'Wares', title: 'Il banco', elements: [{ type: 'list', id: 'goods', label: 'In vendita', field: 'shop.goods' }, { type: 'text', label: 'Scelto', field: 'shop.last' }] };
+    class Engineer extends MockAiModels {
+      override async text(call: TextCall): Promise<string> {
+        if (call.task !== 'forge.code') return super.text(call);
+        asked.push(call.prompt);
+        const panels = asked.length === 1 ? [{ ...good, elements: [{ type: 'grid', label: '', cols: 99, rows: 2, field: 'shop.board' }, { type: 'canvas', label: '' }] }] : [good];
+        return JSON.stringify({ logic, panels });
+      }
+    }
+    const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: Object.assign(new Engineer(), { latency: 0 }) });
+    const r = await k.forgeModule('un banco con la merce esposta', 'agente', 'object', true);
+    expect(r.ok, r.summary).toBe(true);
+    expect(asked).toHaveLength(2);
+    expect(asked[1]).toContain(`cols da 1 a ${P.cols.value}`);
+    expect(asked[1]).toContain('elemento di tipo sconosciuto «canvas»');
+    // The name of the panel is the one the code calls it by, and the manifest holds the elements as the game reads them.
+    const { manifest } = k.modules.get(r.id!)!;
+    expect(manifest.ui).toEqual({ id: 'wares', title: 'Il banco', elements: good.elements });
+    const id = thing(k, r.id!);
+    const use = k.actionsFor(id).find((a) => a.id.startsWith('act:') || a.id === 'usa')!;
+    await k.perform(id, use.id);
+    expect(k.panelOpen()).toMatchObject({ module: r.id, panel: 'wares', entity: id });
+    expect(k.usePanel('wares', { op: 'select', id: 'goods', index: 2 })).toBe(true);
+    expect(k.panelFields()).toEqual({ 'shop.goods': ['grano', 'sale'], 'shop.last': 'sale' });
+    expect(faults(k)).toEqual([]);
+  }, 60_000);
 });
 
 describe('a panel opened by a module, alone', () => {

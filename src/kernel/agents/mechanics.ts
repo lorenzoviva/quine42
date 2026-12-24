@@ -7,9 +7,9 @@ import type { Schema } from '../ai/models';
 import type { UiElement, UiPanel } from '../types';
 import type { Council } from './council';
 import type { EngineerRequest } from './engineer';
-import { internalComponents, internalFields, internalName, internalValues } from '../internalNames';
-import { LUA_LIMITS, PANEL_ELEMENTS, PANEL_KEYS, saidEvents } from '../contract';
-import { elementError, PANEL_FIELD_RE, readElement } from '../modulepanel';
+import { internalComponents, internalValues } from '../internalNames';
+import { PANEL_KEYS, saidEvents } from '../contract';
+import { PANEL_ELEMENT } from './panels';
 import { luaFor0_5, luaFor0_7 } from '../migrations';
 import { MAX_MISSING, readMissing, type ReportedGap } from '../shortfalls';
 import { MISSING_ITEM_SCHEMA } from './forge';
@@ -17,28 +17,6 @@ import { MISSING_ITEM_SCHEMA } from './forge';
 /** The places of the things (T310b, `posti`) and the bonuses (`bonus`), as the Engineer's schema names them. */
 const SLOTS = internalValues('posti');
 const BONUSES = internalValues('bonus');
-const PANELS = LUA_LIMITS.panels;
-
-const ELEMENT: Schema = {
-  type: 'OBJECT',
-  properties: {
-    // An element of a panel as the manifest keeps it (T310): its fields and kinds are internal; cleanPanel still reads the Italian of before.
-    type: { type: 'STRING', enum: Object.keys(PANEL_ELEMENTS) },
-    id: { type: 'STRING', description: 'slot: its id (e.g. head); button, input, and a list or a grid one can choose in: the action on_ui receives' },
-    label: { type: 'STRING', description: 'in the language of the world' },
-    accepts: { type: 'ARRAY', items: { type: 'STRING' }, description: `slot: what goes in it (places of the things: ${SLOTS.join(', ')}; categories like clothing/weapon; or tags)` },
-    field: { type: 'STRING', description: 'bar/text/list/grid: "component.field" of the wanderer (e.g. needs.health, reputation.value)' },
-    max: { type: 'NUMBER', description: `bar: a full one; input: the most characters (${PANELS.line.value})` },
-    cols: { type: 'INTEGER', description: `grid: its columns, 1-${PANELS.cols.value}` },
-    rows: { type: 'INTEGER', description: `grid: its rows, 1-${PANELS.lines.value}` },
-    ink: { type: 'STRING', description: 'grid: the field with the colour of each character, optional' },
-    paper: { type: 'STRING', description: 'grid: the field with the colour of each cell, optional' },
-    palette: { type: 'ARRAY', items: { type: 'STRING' }, description: `grid: up to ${PANELS.palette.value} colours "#rrggbb", optional` },
-    tall: { type: 'BOOLEAN', description: 'grid: cells taller than wide, for a text' },
-    keys: { type: 'BOOLEAN', description: 'grid: the arrows and two keys go to on_ui' },
-  },
-  required: ['type', 'label'],
-};
 
 /** A case of the bench (T27): a small scene that shows the mechanic working, run with the real code. */
 const CASE: Schema = {
@@ -85,7 +63,7 @@ const MECHANIC_SCHEMA: Schema = {
   properties: {
     name: { type: 'STRING' },
     description: { type: 'STRING', description: 'what it adds to the game and what consequences it has' },
-    panel: { type: 'OBJECT', properties: { title: { type: 'STRING' }, elements: { type: 'ARRAY', items: ELEMENT } }, required: ['title', 'elements'] },
+    panel: { type: 'OBJECT', properties: { title: { type: 'STRING' }, elements: { type: 'ARRAY', items: PANEL_ELEMENT } }, required: ['title', 'elements'] },
     components_json: { type: 'STRING', description: 'initial components of the wanderer, as JSON (e.g. {"reputation":{"value":0}}), optional' },
     logic: { type: 'STRING', description: 'logic.lua of the module (return M), with on_slot(user, slot, item, panel), on_ui(user, action, value, ctx), on_event(name, data) and/or update(dt)' },
     events: { type: 'ARRAY', items: { type: 'STRING' }, description: 'only if the logic has on_event: the events it listens to, those of the kernel by their name (e.g. "entity:broken"), those of other modules as "lua:<name>"' },
@@ -150,48 +128,4 @@ export async function designMechanic(c: Council, request: string, ctx: { items: 
     cases: Array.isArray(r.cases) ? r.cases : [],
     ...(missing.length ? { missing } : {}),
   };
-}
-
-/**
- * An element as the Engineer wrote it, mended where it can be: the Italian of the contracts 0.1 and 0.3 (T307a, T308a; the schema is internal
- * since T310: `barra` is a `bar`, `etichetta` a `label`), an id of plain letters, a label that is short, what a slot accepts by its internal
- * names. Undefined for a kind there is not.
- */
-function mendElement(el: unknown): UiElement | undefined {
-  const raw = (el && typeof el === 'object' ? internalFields('panelElement', el) : {}) as Record<string, unknown>;
-  const kind = typeof raw.type === 'string' ? internalName('pannelli', raw.type) : '';
-  if (!Object.hasOwn(PANEL_ELEMENTS, kind)) return undefined;
-  const shows = typeof raw.field === 'string' && PANEL_FIELD_RE.test(raw.field);
-  // A `text` that shows no field is a text that does not change: a `label` (before T782 there was none).
-  const type = (kind === 'text' && !shows ? 'label' : kind) as UiElement['type'];
-  const id = String(raw.id ?? '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24);
-  const out = { ...raw, type, label: String(raw.label ?? raw.id ?? '').slice(0, type === 'label' ? PANELS.text.value : 40) } as UiElement;
-  // What is only looked at has no id: the one it was given would be taken from a button.
-  if (id && type !== 'bar' && type !== 'text' && type !== 'label') out.id = id;
-  else delete out.id;
-  if (!shows) delete out.field;
-  // What a slot accepts: a place of the things in the Italian of before T310b (`testa`) is the one it means (`head`).
-  if (type === 'slot') out.accepts = (Array.isArray(raw.accepts) ? raw.accepts : []).map((a) => internalName('posti', String(a).toLowerCase().trim())).filter(Boolean).slice(0, 8);
-  if (type === 'bar') out.max = typeof raw.max === 'number' && raw.max > 0 ? raw.max : 100;
-  return out;
-}
-
-/**
- * A panel the kernel can draw, of what the Engineer wrote (rule 2): known kinds of element, ids and labels cleaned, at most `elements` of them,
- * each as the game reads it (`readElement`); what cannot be mended is left out, and goes back with its reason.
- */
-export function cleanPanel(panel: { title?: string; elements?: unknown[]; titolo?: string; elementi?: unknown[] }, id: string): { panel?: UiPanel; errors: string[] } {
-  const errors: string[] = [];
-  const elements: UiElement[] = [];
-  const seen = new Set<string>();
-  for (const el0 of (panel.elements ?? panel.elementi ?? []).slice(0, PANELS.elements.value)) {
-    const el = mendElement(el0);
-    if (!el) continue;
-    const wrong = elementError(el, seen);
-    const read = wrong ? undefined : readElement(el);
-    if (wrong) errors.push(wrong);
-    if (read) elements.push(read);
-  }
-  if (!elements.length) return { errors: [...errors, 'il pannello non ha elementi validi'] };
-  return { panel: { id, title: String(panel.title ?? panel.titolo ?? 'Meccanica').slice(0, 30), elements }, errors };
 }

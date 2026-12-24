@@ -5,7 +5,7 @@
 
 import { CENSUS, COEFFICIENT_INFO } from '../../src/kernel/coefficients';
 import { AGENTS, type AgentId } from '../../src/kernel/agents/council';
-import { ASK_REASONS, EFFECTS, GUARDED_COMPONENTS, HOOK_ARGS, LUA_ASKS, LUA_COMPONENTS, LUA_EVENTS, LUA_FORBIDDEN, LUA_GLOBALS, LUA_HOOKS, LUA_LIMITS, LUA_PRIMITIVES, LUA_REGISTRY_FIELDS, LUA_SECTIONS, MANIFEST_FIELDS, MJ_TAGS, MODULE_EVENT, WANDERER_COMPONENTS, type Audience, type LuaAsk, type LuaAskField, type LuaEvent, type LuaLimit, type ManifestField } from '../../src/kernel/contract';
+import { ASK_REASONS, EFFECTS, GUARDED_COMPONENTS, HOOK_ARGS, LUA_ASKS, LUA_COMPONENTS, LUA_EVENTS, LUA_FORBIDDEN, LUA_GLOBALS, LUA_HOOKS, LUA_LIMITS, LUA_PRIMITIVES, LUA_REGISTRY_FIELDS, LUA_SECTIONS, MANIFEST_FIELDS, MJ_TAGS, MODULE_EVENT, PANEL_ELEMENTS, PANEL_REASONS, WANDERER_COMPONENTS, type Audience, type LuaAsk, type LuaAskField, type LuaEvent, type LuaLimit, type ManifestField, type PanelElementKind } from '../../src/kernel/contract';
 import type { EffectType } from '../../src/kernel/types';
 
 export const CONTRACT_DOC = 'docs/architettura/contratto.md';
@@ -131,6 +131,16 @@ export function contractTables(): Record<string, string> {
     `${kinds.length} generi, un elenco chiuso. Quando nessun modello risponde l'evento dice perché (${code('why')}): ${ASK_REASONS.map(code).join(', ')}.`,
   ].join('\n');
 
+  const elements = Object.entries(PANEL_ELEMENTS) as Array<[string, PanelElementKind]>;
+  const panels = [
+    table(
+      ['Elemento', 'Deve avere', 'Può avere', 'Dà al modulo', 'Che cos\'è'],
+      elements.map(([type, e]) => [code(type), e.needs.map(code).join(', '), e.may.length ? e.may.map(code).join(', ') : '—', e.gives ?? '—', e.doc]),
+    ),
+    '',
+    `${elements.length} elementi, un elenco chiuso; ${code('label')} sta su ognuno. Quando non apre, ${code('ui.open')} dice perché: ${Object.keys(PANEL_REASONS).map(code).join(', ')}.`,
+  ].join('\n');
+
   const components = [
     table(
       ['Componente', 'Campi', 'Lo scrive', '`ecs.set`', 'Che cos\'è'],
@@ -171,7 +181,7 @@ export function contractTables(): Record<string, string> {
     `${CENSUS.length} compiti: ${CENSUS.filter((c) => c.shape === 'json').length} rispondono con un JSON, ${CENSUS.filter((c) => c.shape === 'text').length} con un testo loro, ${CENSUS.filter((c) => c.shape === 'choice').length} sono decisioni chiuse; ${CENSUS.filter((c) => c.writes.length).length} scrivono nell'universo.`,
   ].join('\n');
 
-  return { api: api.join('\n'), globals, hooks, events, registries, asks, limits, components, effects, manifest, mj, council };
+  return { api: api.join('\n'), globals, hooks, events, registries, asks, panels, limits, components, effects, manifest, mj, council };
 }
 
 const open = (id: string): string => `<!-- contratto:${id} -->`;
@@ -191,5 +201,5 @@ export function renderContract(doc: string): string {
 
 /** Everything of the Contract as data, for a page or another tool. */
 export function contractJson(): unknown {
-  return { primitives: LUA_PRIMITIVES, globals: LUA_GLOBALS, hooks: LUA_HOOKS, events: LUA_EVENTS, registries: LUA_REGISTRY_FIELDS, asks: LUA_ASKS, limits: LUA_LIMITS, components: LUA_COMPONENTS, effects: EFFECTS, manifest: MANIFEST_FIELDS, mj: MJ_TAGS, council: CENSUS };
+  return { primitives: LUA_PRIMITIVES, globals: LUA_GLOBALS, hooks: LUA_HOOKS, events: LUA_EVENTS, registries: LUA_REGISTRY_FIELDS, asks: LUA_ASKS, panels: PANEL_ELEMENTS, limits: LUA_LIMITS, components: LUA_COMPONENTS, effects: EFFECTS, manifest: MANIFEST_FIELDS, mj: MJ_TAGS, council: CENSUS };
 }

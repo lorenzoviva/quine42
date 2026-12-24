@@ -878,7 +878,7 @@ export const MANIFEST_FIELDS = {
   precincts: { kinds: 'data', checks: 'precinctErrors, provePrecinct', writes: ['author'], doc: 'The precincts of the library: the large and special buildings of a setting.', why: 'no task of the Council writes a precinct yet: the kernel places those of the seed (ADR-0402)' },
   delves: { kinds: 'data', checks: 'delveModuleErrors', writes: ['author'], doc: 'The delves of the library: the mines and the dungeons of a setting.', why: 'no task of the Council writes a delve yet: the kernel places those of the seed (ADR-0406)' },
   society: { kinds: 'data', checks: 'societyErrors', writes: ['author'], doc: 'The tables of the people of the world: words by language, life constants, house phases and roles, fork defaults and leanings, default routines.', why: 'the base module of the seed gives the tables of the society per language (ADR-0425); the Council writes the people and their trades, not the tables' },
-  ui: { kinds: 'system, entity, item', checks: 'cleanPanel, panelErrors', writes: ['mechanic.design', 'author'], doc: 'The panels of the module, one or a list of at most 4: `id`, `title`, `description`, `elements` (at most 24, of the kinds of the panels), `tab` (`false`: a system\'s that is no tab of the inventory).' },
+  ui: { kinds: 'system, entity, item', checks: 'cleanPanel, panelErrors', writes: ['mechanic.design', 'forge.code', 'author'], doc: 'The panels of the module, one or a list of at most 4: `id`, `title`, `description`, `elements` (at most 24, of the kinds of the panels), `tab` (`false`: a system\'s that is no tab of the inventory).' },
   runes: { kinds: 'data', checks: 'validateNewRune', writes: ['rune.invent'], doc: 'The runes of magic, by token.' },
   spells: { kinds: 'data', checks: 'validateEffects', writes: ['spell.name'], doc: 'The incantations, by sequence of tokens.' },
   container: { kinds: 'entity', checks: 'parseManifest', writes: ['forge.concept', 'kernel'], doc: '`size` and `loot`: filled the first time it is opened.' },
@@ -988,7 +988,7 @@ export function askReference(): string[] {
 /** The elements of a panel for the Engineer, made from `PANEL_ELEMENTS`: each with an example, what one sees, what its use gives `on_ui`. */
 export function panelReference(): string[] {
   return [
-    `The elements of a panel, at most ${PANEL.elements.value} (the labels in the language of the world, each \`id\` once, never \`"key"\`):`,
+    `The elements of a panel, at most ${PANEL.elements.value} (the labels in the language of the world, each \`id\` once, in lower-case letters, digits and \`_\`, never \`"key"\`):`,
     ...(Object.entries(PANEL_ELEMENTS) as Array<[UiElement['type'], PanelElementKind]>).map(([, e]) => `- \`${e.example}\`: ${e.doc}${e.gives ? ` → ${e.gives}` : ''}.`),
   ];
 }

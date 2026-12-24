@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { apiErrors } from '../../src/kernel/validator';
-import { cleanPanel } from '../../src/kernel/agents/mechanics';
+import { cleanPanel } from '../../src/kernel/agents/panels';
 import { fakeLink, type ServerMsg } from '../../src/session/protocol';
 import { SessionServer } from '../../src/session/server';
 import { SessionClient } from '../../src/session/client';

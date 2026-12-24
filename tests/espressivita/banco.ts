@@ -6,7 +6,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect } from 'vitest';
 import { MockAiModels } from '../../src/kernel/ai/mock';
-import { cleanPanel } from '../../src/kernel/agents/mechanics';
+import { cleanPanel } from '../../src/kernel/agents/panels';
 import { cleanCases, type BenchRun } from '../../src/kernel/bench';
 import { bundledFiles } from '../../src/kernel/bundle';
 import { MemoryChunks, type ChunkStore } from '../../src/kernel/chunks';
