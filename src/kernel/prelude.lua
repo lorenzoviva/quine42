@@ -852,6 +852,9 @@ local function make_api()
     store_set = function(key, value) return host.store_set(tostring(key), value) end,
     -- The nature of the world (T437, ADR-0224): a copy each call, read only.
     nature = function() return host.nature() end,
+    -- The hour of the world and its light (T774, ADR-0427): a copy, a number.
+    day = function() return host.day() end,
+    daylight = function(x, y) return host.daylight(x, y) end,
     -- The atlas and the islands (T441, ADR-0229): read only, copies.
     region_at = function(x, y)
       if type(x) ~= "number" or type(y) ~= "number" then return nil end
@@ -933,6 +936,15 @@ local function make_api()
     wind = function(x, y)
       if type(x) ~= "number" or type(y) ~= "number" then return nil end
       return host.wind(x, y)
+    end,
+    -- The ambience (T774, ADR-0427): a colour, a mist, a sky, what falls, the colour of the ground, for a region (or the world) and a while.
+    ambient_set = function(key, value, t)
+      if type(key) ~= "string" then return false, "key" end
+      if t ~= nil and type(t) ~= "table" and type(t) ~= "userdata" then return false, "{x=, y=, seconds=, amount=, tiles=}" end
+      t = t or {}
+      local r = host.ambient_set(key, value, t.x, t.y, t.seconds, t.amount, t.tiles)
+      if r == true then return true end
+      return false, r
     end,
     islands = function(x, y, r)
       if type(x) ~= "number" or type(y) ~= "number" then return {} end

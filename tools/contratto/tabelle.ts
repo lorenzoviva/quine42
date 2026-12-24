@@ -18,7 +18,7 @@ const SECTION: Record<(typeof LUA_SECTIONS)[number]['id'], string> = {
   world: 'Il mondo attorno',
   things: 'Contenitori, inventari, oggetti',
   store: 'Ciò che dura',
-  land: 'La terra: natura, regioni, strati, acque, copertura, campi, vento',
+  land: 'La terra: natura, ora del giorno, regioni, strati, acque, copertura, campi, vento, ambiente',
   nets: 'Le reti del mondo',
   vehicles: 'I veicoli',
   carrying: 'Portato da',

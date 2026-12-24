@@ -55,8 +55,9 @@ import { planErrors, type StoreyPlanSpec, type UnitTypeSpec } from './complexpla
 import { BAY, BRICK_LIMITS, type BrickProp, type BrickSpec } from './bricks';
 import { Repo, memoryStore, type Commit, type KeyValueStore, type Writer } from './repo';
 import { councilMayWrite } from './paths';
-import { GUARDED_COMPONENTS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type KernelEvent } from './contract';
+import { GUARDED_COMPONENTS, LUA_AMBIENT, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type KernelEvent } from './contract';
 import { eventData, EventQueue, type EventData, type Pending } from './eventqueue';
+import { Ambience, AMBIENT_HZ, ambientValue, ambientViewOf, isAmbientKey, readAmbientView, type AmbientAsk, type AmbientLook, type AmbientView, type AmbientWhere } from './ambient';
 import { named, PeopleSeen, placeKey, ventureRow, writtenPlace, WrittenPlaces, type Seen, type WrittenPlace } from './registries';
 import { Corona, campusModel, coronaNearby, coronaShown, tileNear, FOCUSED_RULES, folderOf, TABLETS_MAX, type CoronaTile, type Exhibit, type ShowcaseSource, type StudioItem } from './corona';
 import { Archive } from './archive';
@@ -869,7 +870,7 @@ export function placeRefusal(why: SpotFailure, name: string, what: string): stri
 // ledger (`crediti`, ADR-0104).
 /** The most structures whose doors the save keeps turned from the rule (T726). */
 const MAX_SAVED_DOORS = 5000;
-const STATE_FIELDS: ReadonlySet<string> = new Set(['consumed', 'containers', 'forms', 'doors', 'rares', 'blocks', 'time', 'important', 'wanderer', 'placed', 'moved', 'vehicles', 'wrecks', 'switches', ...italianFieldsOf('campi-stato')]);
+const STATE_FIELDS: ReadonlySet<string> = new Set(['consumed', 'containers', 'forms', 'doors', 'rares', 'blocks', 'time', 'important', 'wanderer', 'placed', 'moved', 'vehicles', 'wrecks', 'switches', 'ambient', ...italianFieldsOf('campi-stato')]);
 const WANDERER_FIELDS: ReadonlySet<string> = new Set(['name', 'profile', 'pos', 'inventory', 'needs', 'hand', 'states', 'slots', 'transcended', 'anonymous', 'credits', ...italianFieldsOf('campi-viandante')]);
 
 /** The fields of a saved JSON object that are not in `known`. */
@@ -1494,6 +1495,9 @@ export class Kernel {
       carpet: () => (this.lockedLine && this.carpet() ? clone(this.carpet()) : this.carpet()),
       // A copy each time (T437, ADR-0224): what Lua changes of it is its own, the world's nature stays (rule 1, rule 7).
       nature: () => this.nature(),
+      // The hour and its light (T774, ADR-0427): the day the kernel counts, the phase its people live by.
+      day: () => flat(this.hourNow()),
+      daylight: (x) => this.daylight(typeof x === 'number' && Number.isFinite(x) ? x : undefined),
       // The atlas and the islands (T441, ADR-0229): copies, read only.
       region_at: (x, y) => this.regionInfoAt(x, y),
       // The air (T446): whether a body breathes there, a boolean.
@@ -1517,6 +1521,8 @@ export class Kernel {
       field_add: (id, x, y, amount, amountY) => this.fieldAdd(id, x, y, amount, amountY),
       // The world's wind (T484, ADR-0255): a copy, in the world's units; nil in a world without wind.
       wind: (x, y) => this.worldWind(x, y),
+      // The ambience (T774, ADR-0427): asked of the kernel, which says where it holds and until when; only looks.
+      ambient_set: (key, value, x, y, seconds, amount, tiles) => this.ambientAsked(key, value, x, y, seconds, amount, tiles),
       islands: (x, y, r) => this.islandsSeen(x, y, r),
       // The vehicle (T439, ADR-0227): read, asked, never moved by Lua.
       vehicle: (id) => this.vehicleView(id),
@@ -1736,7 +1742,7 @@ export class Kernel {
   }
 
   /** The module running asks more than the kernel gives it (`what`): its fault, one until a quiet second, not one a call. Always false. */
-  private askedTooOften(what: 'emit' | 'registries', reason: string): false {
+  private askedTooOften(what: 'emit' | 'registries' | 'ambient', reason: string): false {
     const id = this.luaModule;
     if (id === undefined) return false;
     const key = `module:${id}:${what}`;
@@ -23851,6 +23857,122 @@ export class Kernel {
     if (view && bytes) this.windSaid = { view, bytes };
   }
 
+  // --- The ambience the modules ask for (T774, ADR-0427; ambient.ts) -------------------------------------------------------------------
+
+  /** What stands asked of the ambience of this world. */
+  private readonly ambience = new Ambience();
+  /** The `world.ambient_set` of each module in the tick `at`. */
+  private ambientAsks = { at: -1, by: new Map<string, number>() };
+  /** The ambience around the wanderer as it was last looked at here (`ambientSeen`), and when. */
+  private ambientHere?: { slice: number; version: number; key: string; view?: AmbientView };
+  /** The ambience the server last said (T774): a mirror asks nothing, its renderer reads this. */
+  private ambientSaid?: AmbientView;
+
+  /** Whether the universe no longer has a module: what it had asked goes with it. One that is there and does not load may be repaired. */
+  private moduleGone(id: string): boolean {
+    return !this.modules.has(id) && this.files[`modules/${id}/manifest.json`] === undefined;
+  }
+
+  /** The land of a place for the ambience: its region of the atlas, or the land between them, of its band of the world. */
+  private ambientLand(cx: number, cy: number): AmbientWhere {
+    const region = this.openRegionAt(cx, cy)?.id;
+    return region !== undefined ? { region } : { land: this.bandOf(cx) };
+  }
+
+  /** Whether something asked weighs on the world now: its end is to come and its module is here (one taken away stops at once), a system for the whole world. */
+  private ambientCounts(a: AmbientAsk): boolean {
+    const m = this.modules.get(a.by);
+    return !!m && a.until > this.time && (a.region !== undefined || a.land !== undefined || m.manifest.kind === 'system');
+  }
+
+  /**
+   * `world.ambient_set(key, value, {x, y, seconds, amount, tiles})` (T774): the module running asks a look for the region of a point, or for the
+   * whole world without one (only a system), for a while; without a value it takes back what it had asked there. The kernel says which land
+   * that is and until when, within the ceilings (`LUA_LIMITS.ambient`). Only a module, as a line of a chronicle (T785): what a line of the
+   * carpet wrote would be a wanderer's weather over everybody. True, or why not.
+   */
+  private ambientAsked(key: unknown, value: unknown, x: unknown, y: unknown, seconds: unknown, amount: unknown, tiles: unknown): true | string {
+    const by = this.luaModule, L = LUA_LIMITS.ambient;
+    if (by === undefined) return "solo un modulo cambia l'ambiente di una regione";
+    if (this.mirror) return "solo il mondo cambia l'ambiente delle sue regioni";
+    const asks = this.ambientAsks;
+    if (asks.at !== this.tickCount) {
+      asks.at = this.tickCount;
+      asks.by.clear();
+    }
+    const n = (asks.by.get(by) ?? 0) + 1;
+    asks.by.set(by, n);
+    if (n > L.asks.value) {
+      const why = `più di ${L.asks.value} richieste d'ambiente in un tick: chiedi quando qualcosa cambia`;
+      this.askedTooOften('ambient', why);
+      return why;
+    }
+    if (!isAmbientKey(key)) return `una fra ${Object.keys(LUA_AMBIENT).join(', ')}`;
+    const none = (v: unknown): v is undefined | null => v === undefined || v === null;
+    let where: AmbientWhere = {};
+    if (none(x) && none(y)) {
+      if (this.modules.get(by)?.manifest.kind !== 'system') return "l'ambiente di tutto il mondo lo chiede solo un modulo di sistema: di' un punto con x, y";
+    } else {
+      if (typeof x !== 'number' || typeof y !== 'number' || !(Math.abs(x) < 1e12) || !(Math.abs(y) < 1e12)) return 'x, y: un punto del mondo';
+      const S = this.config.chunkSize;
+      where = this.ambientLand(Math.floor(x / S), Math.floor(y / S));
+    }
+    if (none(value)) {
+      const codes = none(tiles) ? undefined : ambientValue('ground', '#000000', undefined, tiles);
+      if (codes && 'why' in codes) return codes.why;
+      this.ambience.take({ key, by, ...where, ...(codes?.ok.tiles ? { tiles: codes.ok.tiles } : {}) });
+      return true;
+    }
+    const v = ambientValue(key, value, amount, tiles);
+    if ('why' in v) return v.why;
+    const day = this.daySeconds();
+    if (!none(seconds) && !(typeof seconds === 'number' && seconds > 0)) return 'seconds: i secondi del mondo che dura, più di 0';
+    this.ambience.prune(this.time, (id) => this.moduleGone(id));
+    const put = this.ambience.put({ key, ...v.ok, ...where, until: this.time + Math.min(none(seconds) ? day : (seconds as number), L.days.value * day), by });
+    if (put !== true) this.noteLimitGap('world.ambient_set', by, put);
+    return put;
+  }
+
+  /**
+   * The ambience of the loaded places around a point (T774): what a client gets and draws, within `near` tiles. Of the server; undefined where
+   * everything looks as the hour makes it, and nothing is worked out while nothing is asked.
+   */
+  ambientViewAt(x: number, y: number, near = Infinity): AmbientView | undefined {
+    if (this.mirror || !this.ambience.standing(this.time)) return undefined;
+    const S = this.config.chunkSize;
+    const places = [...this.chunks.values()].filter((ch) => Math.max(Math.abs(ch.cx * S + S / 2 - x), Math.abs(ch.cy * S + S / 2 - y)) - S / 2 <= near);
+    const looks = new Map<string, AmbientLook | undefined>();
+    return ambientViewOf(places, (cx, cy) => {
+      const land = this.ambientLand(cx, cy);
+      const key = land.region ?? `/${land.land}`;
+      if (!looks.has(key)) looks.set(key, this.ambience.look(land, (a) => this.ambientCounts(a)));
+      return looks.get(key);
+    });
+  }
+
+  /**
+   * The ambience the renderer draws (T774): of the places around the wanderer (or around whom the master follows), the same object while nothing
+   * changed; the server's in a mirror. **Nothing once the corona shows** (rule 8: neither in the ring nor in the studio): the weather is of the
+   * world, and the kernel says so here, whoever draws.
+   */
+  ambientSeen(): AmbientView | undefined {
+    if (this.coronaRevealed()) return undefined;
+    if (this.mirror) return this.ambientSaid;
+    if (!this.ambience.standing(this.time)) return (this.ambientHere = undefined);
+    const slice = Math.floor(this.time * AMBIENT_HZ), version = this.ambience.version;
+    if (this.ambientHere?.slice === slice && this.ambientHere.version === version) return this.ambientHere.view;
+    const c = this.watched() ?? this.wandererCarpet();
+    const view = this.ambientViewAt(c.x, c.y);
+    const key = JSON.stringify(view ?? null);
+    this.ambientHere = { slice, version, key, view: this.ambientHere?.key === key ? this.ambientHere.view : view };
+    return this.ambientHere.view;
+  }
+
+  /** What the server says of the ambience (T774), read without trusting it: a mirror keeps it; `null` (nothing is asked any more) forgets it. */
+  applyAmbient(raw: unknown): void {
+    this.ambientSaid = raw === null ? undefined : readAmbientView(raw);
+  }
+
   // --- What the wind carries (T551, ADR-0294) ------------------------------------------------------------------------------------------
 
   /** What the wind takes from each terrain, made once a palette (the palette is made again when the files change). */
@@ -25419,6 +25541,13 @@ export class Kernel {
     return Math.floor((this.time / this.daySeconds()) + 0.12);
   }
 
+  /** The hour of the world as `world.day()` gives it (T774): the day (`day`), its phase (`dayPhase`), the seconds since its dawn, how long it is. */
+  hourNow(): { day: number; phase: ReturnType<typeof dayPhase>; seconds: number; length: number } {
+    const length = this.daySeconds(), day = this.day();
+    const seconds = (this.time / length + 0.12 - day) * length;
+    return { day, phase: dayPhase(this.time, length), seconds: Math.max(0, Math.min(length - 0.001, Math.round(seconds * 1000) / 1000)), length };
+  }
+
   /**
    * The world grows older by some days (T245i, ADR-0343: the console, `quine.ageWorld(90)`, and the benches): the clock moves a day at a time
    * and the people's calendar lives each one (`npc.liveDays`), nothing else of the tick. The events of their lives, in order. Not in a mirror:
@@ -26465,6 +26594,8 @@ export class Kernel {
       this.runs.clear();
       this.railOn.clear();
       this.repo.write('world/state.json', null);
+      // And its weather (T774).
+      this.ambience.clear();
       if (this.repo.working[WORLD_LEXICON_FILE] !== undefined) this.repo.write(WORLD_LEXICON_FILE, null);
       for (const p of Object.keys(this.repo.working)) if (p.startsWith(PLAYERS_DIR) || p.startsWith(HYDRO_DIR)) this.repo.write(p, null);
       this.wanted.clear();
@@ -26585,6 +26716,9 @@ export class Kernel {
     const doors = this.doorsToSave();
     // The switches of the rails not as they lie by themselves (T737).
     const switches = Object.fromEntries([...this.switchStates].sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+    // What stands asked of the ambience (T774): what is past its end, or of a module that is no more, is not kept.
+    this.ambience.prune(this.time, (by) => this.moduleGone(by));
+    const ambient = this.ambience.toSave();
     const state = {
       consumed: [...this.consumed].slice(-5000),
       containers,
@@ -26599,6 +26733,7 @@ export class Kernel {
       ...(vehicles.length ? { vehicles } : {}),
       ...(wrecks.length ? { wrecks } : {}),
       ...(Object.keys(switches).length ? { switches } : {}),
+      ...(ambient.length ? { ambient } : {}),
     };
     // Each wanderer in their own file (T34); the world's state no longer carries one.
     const players = Object.fromEntries([...this.wanderersById.values()].map((w) => [playerFile(w.id), this.as(w.id, () => this.wandererState(w))]));
@@ -27135,6 +27270,8 @@ export class Kernel {
     // The blocks of the Gargantuan structures (T370): what the plans of their places say wins, when they are applied.
     for (const b of readBlocks(st.blocks)) if (!this.blocks.has(blockKey(b))) this.blocks.set(blockKey(b), b);
     if (Number.isFinite(st.time)) this.time = st.time;
+    // The ambience (T774), once the hour is known: its ends are hours of the world.
+    this.ambience.read(st.ambient, this.time, this.daySeconds());
     this.lastState = JSON.stringify(st);
   }
 
