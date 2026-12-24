@@ -9851,7 +9851,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T773, T785, T790
 
 ### T792 · Il calendario delle vite e le regole delle imprese come politica del seme (B3) — `da fare`
-- Pipeline: claude · sforzo extra · stima 5% · approvato · priorità 40
+- Pipeline: neon · sforzo extra · stima 5% · approvato · priorità 40
 - Step: 46
 - Contesto: studio § 6.4, passo 3.
 - Confine: seme (il motore resta nel kernel, K3 e K1) → espone: l'evento coi candidati del giorno e la scelta che torna
