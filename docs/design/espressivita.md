@@ -34,7 +34,7 @@ Gli scenari provati in codice. Le colonne dicono se lo scenario regge lì, per i
 | Barca | `mech.barca` | ● | ◐ | ○ | Da T439 (ADR-0227) la barca è il veicolo del kernel: chi è sul ponte va con lo scafo, il timone coi tasti, la riva la ferma; il modulo è il vento sulla vela (`world.vehicle_set` → `power`), senza sedile a mano. Riaperto il mondo la barca torna dov'era (`state.json → vehicles`), il timone e il componente del modulo no. In molti chi gioca da un suo client non è portato (T442). Prima: il sedile a mano, `pos` riscritta a ogni tick. **Movimento, multigiocatore** | sì: il prompt dice `world.vehicle*` (T439) |
 | Mongolfiera | `mech.mongolfiera` | ◐ | ○ | ○ | La logica c'è, la quota no: `settleHeights` cancella `pos.z` a ogni tick. **Movimento, camera** | la logica sì, la quota nessuno |
 | Fucile | `mech.fucile` | ● | ◐ | ◐ | Proiettile vero, si ferma ai muri. I colpi nel caricatore non durano. Mira solo nelle 4 direzioni di `facing`, F non si legge (`input.held` vede solo WASD), niente suono. **Proiettili, input** | sì; `free_real` e `facing` mancano nel prompt |
-| Computer anni 90 | `mech.computer` | ◐ | ○ | ○ | Un menu su 4 righe e 4 tasti funziona; non si scrive, e un'entità non apre un pannello. **Pannelli** | sì, come menu |
+| Computer anni 90 | `mech.computer` | ◐ | ○ | ○ | Un menu su 4 righe e 4 tasti funzionava; non si scriveva, e un'entità non apriva un pannello. Dal kernel 0.14.48 è una cosa con uno schermo a caratteri, una riga da scrivere e un gioco coi tasti, ognuno il suo in molti (`obj.terminal`, ADR-0430). **Pannelli** | sì, come menu |
 | Bisca | `mech.bisca` | ● | ◐ | ◐ | Puntate, ruota con il suo tempo, ronda, stesso esito in ogni kernel. Il sospetto non dura; i campi non arrivano al client. **Pannelli, stato condiviso, multigiocatore** | sì |
 | Sport 1 contro 1 | `mech.partita` | ● | ○ | ○ | Contro un NPC gira. Tra due viandanti il sistema non sa i tasti né dove sia l'altro nel mondo. **Multigiocatore, input** | sì contro un NPC |
 | **Cantiere** (mesi) | `mech.cantiere` | ● | ● | ◐ | Vedi sotto. **Stato durevole, tempo, aspetto** | sì per caselle, se conosce il trucco |
@@ -73,7 +73,7 @@ Un trucco che non è una primitiva: con un edificio funzione pura del tempo (la 
 | 1 | Barca a vela col vento | movimento | ● provato (il veicolo del kernel, T439) | Q K X |
 | 2 | Mongolfiera | movimento, camera | ◐ provato | Q C |
 | 3 | Fucile | proiettili | ● provato | I X W |
-| 4 | Computer anni 90 | pannelli | ◐ provato | U W D |
+| 4 | Computer anni 90 | pannelli | ● provato (`obj.terminal`, ADR-0430) | U W D |
 | 5 | Bisca clandestina | pannelli, stato | ● provato | W D |
 | 6 | Sport inventato, 1 contro 1 | multigiocatore | ● provato contro NPC | K W I |
 | 7 | Cantiere: un edificio in mesi | tempo, stato, aspetto | ● provato per caselle | D F O Y R |
@@ -94,8 +94,8 @@ Un trucco che non è una primitiva: con un edificio funzione pura del tempo (la 
 | 22 | Furtività: guardie che vedono | vista | ◐ | N X |
 | 23 | Treno con orario tra luoghi lontani | fuori vista, movimento | ○ | O Q L |
 | 24 | Ascensore, piattaforma che si muove | movimento | ○ | Q |
-| 25 | Scacchi tra due viandanti | pannelli, turni | ○ | U W D |
-| 26 | Libro scritto dal giocatore | pannelli, stato durevole | ○ | U D |
+| 25 | Scacchi tra due viandanti | pannelli, turni | ● provato (`obj.chessboard`, ADR-0430) | U W D |
+| 26 | Libro scritto dal giocatore | pannelli, stato durevole | ◐ (`input` e il magazzino) | U D |
 | 27 | Teatro: gli NPC recitano, la scena si inquadra | camera | ○ | C X E |
 | 28 | Concerto: un NPC suona un brano | suono | ○ | X |
 | 29 | Temporale e alluvione | ambiente | ◐ | A X |
@@ -124,7 +124,7 @@ Gli scenari 35 e 36 non hanno un modulo di prova: li coprono gli effetti `terren
 | X | **Effetti e suono da Lua** | 6 | aspetto | `fx.play(id)`, `sound.play(id)`, un evento al client (ADR-0126: il suono resta del client) |
 | L | **Cose posate che durano** | 5 | stato durevole | `world.place(modulo, x, y)` scrive in `plan.objects`, con i componenti che dichiara `persist`. **Fatta** (ADR-0428): in `plan.placed`, col modulo e il viandante; lo stato nel magazzino, sotto `world.origin` |
 | K | **I comandi di ogni viandante** | 4 | multigiocatore | Tasti tenuti e posizione nel mondo di ognuno visibili a un sistema (`world.wanderers()`, `input.held(azione, id)`) |
-| U | **Pannelli ricchi** | 4 | pannelli | `ui.open` da un'entità, griglia, testo libero, lista che cambia. Oggi 16 elementi fissi, nell'inventario |
+| U | **Pannelli ricchi** | 4 | pannelli | `ui.open` da un'entità, griglia, testo libero, lista che cambia. **Fatta** (ADR-0430): `label`, `list`, `input`, `grid`, più pannelli per modulo, anche da un evento; al client solo quello aperto |
 | R | **Chiedere al Concilio** | 4 | Concilio | `council.ask(tema)`, entro un coefficiente e con chi paga (regole 8e, 8i) |
 | N | **Percorsi e vista** | 4 | NPC | `world.path`, `world.los`. In Lua si possono scrivere, ma il budget del tick è di tutti |
 | F | **Aspetto d'istanza** | 3 | aspetto | `world.form_do(id, azione)`: un'`<action>` da Lua, salvata come quelle del kernel. **Fatta** (ADR-0428), con `form_actions` e `form_reset`; nessun corpo resta murato |
@@ -205,7 +205,7 @@ Misure di passaggio, non primitive; da tenere d'occhio in T245.
 Non servono al gioco per ora; tre valgono un task se l'autore le vuole:
 
 - **Il cantiere**: è T245, ed è il primo uso vero di `D`, `F`, `O`.
-- **Il terminale**: un computer che legge file è già un mondo fatto del proprio codice sorgente; con `U` e `D` diventa una via di mezzo fra le rune e la corona. Da pensare con la regola 0: dentro il mondo è solo un terminale del suo tempo.
+- **Il terminale**: un computer che legge file è già un mondo fatto del proprio codice sorgente; con `U` e `D` diventa una via di mezzo fra le rune e la corona. Da pensare con la regola 0: dentro il mondo è solo un terminale del suo tempo. Le primitive ci sono, e un modulo di prova (`obj.terminal`, coi conti di un mulino).
 - **La bisca**: con `D` è il primo piccolo esempio di economia con la legge intorno, e sta tutta nei moduli.
 
 ## Sicurezza

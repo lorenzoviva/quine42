@@ -1,0 +1,39 @@
+{
+  "id": "obj.terminal",
+  "name": "Terminale",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "esempio",
+  "description": "Una vecchia macchina da calcolo su un banco, con lo schermo verde sempre acceso.",
+  "logic": "logic.lua",
+  "tags": ["macchina"],
+  "context": "uffici, mulini, magazzini",
+  "appearance": {
+    "model": "banco",
+    "glyph": "▥",
+    "color": "#3f7a5a",
+    "look": "una macchina da calcolo con lo schermo verde, su un banco di legno"
+  },
+  "physics": { "solid": true, "radius": 0.45 },
+  "interaction": { "type": "lua" },
+  "ui": [
+    {
+      "id": "terminal",
+      "title": "Terminale",
+      "elements": [
+        { "type": "grid", "cols": 32, "rows": 12, "field": "terminal.screen", "ink": "terminal.ink", "palette": ["#04140a", "#2fae5e", "#b7ffcf", "#ffb84d"], "tall": true },
+        { "type": "input", "id": "line", "label": ">" }
+      ]
+    },
+    {
+      "id": "maze",
+      "title": "Labirinto",
+      "description": "Porta il segno fino all'uscita.",
+      "elements": [
+        { "type": "grid", "cols": 16, "rows": 10, "field": "maze.map", "paper": "maze.floor", "palette": ["#04140a", "#1f6b3c", "#ffb84d"], "keys": true },
+        { "type": "bar", "label": "Passi", "field": "maze.steps", "max": 99 },
+        { "type": "button", "id": "back", "label": "Torna al terminale" }
+      ]
+    }
+  ]
+}

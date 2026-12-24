@@ -527,6 +527,10 @@ export class StudioPanel {
       slot: (p) => `mette «${p.item}» nello slot «${p.slot}»`,
       remove: (p) => `toglie ciò che è nello slot «${p.slot}»`,
       button: (p) => `preme «${p.action}»`,
+      select: (p) => `sceglie la riga ${p.row} di «${p.action}»`,
+      write: (p) => `scrive «${p.text}» in «${p.action}»`,
+      cell: (p) => `tocca la casella ${p.row}, ${p.col} di «${p.action}»`,
+      key: (p) => `preme il tasto «${p.key}»`,
       wait: (p) => `aspetta ${valueText(p.seconds)} s`,
       walk: (p) => `cammina verso ${WAY_WORDS[p.toward as BenchWay] ?? p.toward} per ${valueText(p.seconds)} s`,
     };

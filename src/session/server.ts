@@ -30,6 +30,8 @@ import { worksView } from '../kernel/seatworks';
 import { underView } from '../kernel/netunder';
 import { siteView } from '../kernel/netsite';
 import { SWITCH_ACTION, trackView } from '../kernel/track';
+import { LUA_LIMITS } from '../kernel/contract';
+import { PANEL_WORDS, type PanelUse, type PanelView } from '../kernel/modulepanel';
 
 export interface SessionOptions {
   /** Updates per second to every client. */
@@ -99,6 +101,14 @@ export const LIMITS = {
   doorRate: 2,
   doorBurst: 6,
   /**
+   * What is done on the panel of a module (T782, ADR-0430): each press runs its Lua. A press, a row, a cell, a key, a tab opened: at most this
+   * many a second (the Contract's `uses`: a key held is said again as often), and how many may come at once; a line written, fewer.
+   */
+  panelRate: LUA_LIMITS.panels.uses.value,
+  panelBurst: 2 * LUA_LIMITS.panels.uses.value,
+  lineRate: LUA_LIMITS.panels.written.value,
+  lineBurst: 2 * LUA_LIMITS.panels.written.value,
+  /**
    * The master changing the pace of the world (T373, ADR-0188 §3) or declaring a region of the atlas (T375: a commit each): one every five seconds,
    * and how many may come at once, the two together.
    */
@@ -122,6 +132,9 @@ interface Pace {
   moves: number;
   /** Doors opened and shut (T726). */
   doors: number;
+  /** What is done on a panel, and the lines written in one (T782). */
+  uses: number;
+  lines: number;
   /** Changes of the world's pace (T373): the master's alone. */
   paceChanges: number;
   refused: number;
@@ -160,6 +173,16 @@ function moves(msg: ClientMsg): boolean {
 function turnsDoor(msg: ClientMsg): boolean {
   return msg.t === 'tile' && (msg.action === DOOR_ACTION || msg.action === SWITCH_ACTION);
 }
+
+/** What is done on the panel of a module (T782): `LIMITS.panelRate`, and a line written in one `LIMITS.lineRate`. Closing it is always let through. */
+const usesPanel = (msg: ClientMsg): boolean => msg.t === 'panel' && msg.op !== 'close' && msg.op !== 'text';
+const writesLine = (msg: ClientMsg): boolean => msg.t === 'panel' && msg.op === 'text';
+
+/** What a client heard of its panel when nothing is known of it: an opening no panel has. The next update says what is open, or that nothing is. */
+const PANEL_UNHEARD = { n: 0, fields: new Map<string, string>() };
+
+/** The operations of a panel that act on one of its elements (`Kernel.usePanel`). */
+const PANEL_OPS: ReadonlySet<string> = new Set<PanelUse['op']>(['button', 'select', 'text', 'cell', 'key']);
 
 function heavy(msg: ClientMsg): boolean {
   switch (msg.t) {
@@ -317,6 +340,10 @@ interface Client {
   windSlice?: number;
   /** The ambience around as this client last heard of it (T774). */
   ambientSeen?: string;
+  /** The panel before its wanderer as this client last heard of it (T782): which opening, and each field it shows as JSON. */
+  panelSeen?: { n: number; fields: Map<string, string> };
+  /** A container the world opened to them outside what they do (T782): with the next update. */
+  opened?: number;
   /** What the other wanderers did to this one since the last update (T43a). */
   notices: Notice[];
   /** Spending ceiling for this session in USD (T45d: lobby). */
@@ -392,6 +419,12 @@ export class SessionServer {
       if (!c || this.acting === c.id || typeof e.text !== 'string' || c.notices.length >= 50) return;
       const tone = e.tone === 'warn' || e.tone === 'good' ? e.tone : 'info';
       c.notices.push({ type: 'world', from: '', name: '', text: e.text.slice(0, 300), tone });
+    });
+    // A container the world opens to a wanderer outside what they do (T782: `world.open` in an event they caused, an action the Council judged):
+    // to them alone, with the next update; what they do now brings it in its answer. A panel needs no word of its own: `panelChange` says it.
+    kernel.bus.on('ui:container', (e: { id?: unknown; chi?: unknown }) => {
+      const c = typeof e?.chi === 'string' ? this.clients.get(e.chi) : undefined;
+      if (c && this.acting !== c.id && Number.isInteger(e.id)) c.opened = e.id as number;
     });
     // A wanderer who died in the world (T43c) wakes up where the verdict says, with the words of their new life.
     kernel.bus.on('wanderer:died', (e: { id?: unknown; causa?: unknown; testo?: unknown; perso?: unknown; dove?: unknown }) => {
@@ -655,13 +688,13 @@ export class SessionServer {
         if (Object.keys(mine).length) c.link.send({ t: 'file', files: mine });
       }
       const u = this.view(c);
-      if (u.me || u.state || u.chunks || u.entities || u.gone || u.wanderers || u.departed || u.notices || u.broken || u.pace || u.wind !== undefined || u.ambient !== undefined) c.link.send(u);
+      if (u.me || u.state || u.chunks || u.entities || u.gone || u.wanderers || u.departed || u.notices || u.broken || u.pace || u.wind !== undefined || u.ambient !== undefined || u.panel !== undefined || u.opened) c.link.send(u);
     }
   }
 
   private paceOf(id: string): Pace {
     let p = this.paces.get(id);
-    if (!p) this.paces.set(id, (p = { msgs: LIMITS.burst, heavy: LIMITS.heavyBurst, moves: LIMITS.moveBurst, doors: LIMITS.doorBurst, paceChanges: LIMITS.paceBurst, refused: 0, running: 0, queue: [] }));
+    if (!p) this.paces.set(id, (p = { msgs: LIMITS.burst, heavy: LIMITS.heavyBurst, moves: LIMITS.moveBurst, doors: LIMITS.doorBurst, uses: LIMITS.panelBurst, lines: LIMITS.lineBurst, paceChanges: LIMITS.paceBurst, refused: 0, running: 0, queue: [] }));
     return p;
   }
 
@@ -691,6 +724,14 @@ export class SessionServer {
       if (p.doors < 1) return this.answer(c, seqOf(msg), { ok: false, reason: SLOW_DOWN });
       p.doors--;
     }
+    if (usesPanel(msg)) {
+      if (p.uses < 1) return this.answer(c, seqOf(msg), { ok: false, reason: SLOW_DOWN });
+      p.uses--;
+    }
+    if (writesLine(msg)) {
+      if (p.lines < 1) return this.answer(c, seqOf(msg), { ok: false, reason: SLOW_DOWN });
+      p.lines--;
+    }
     if (msg.t === 'pace' || msg.t === 'region') {
       if (p.paceChanges < 1) return this.answer(c, seqOf(msg), { ok: false, reason: SLOW_DOWN });
       p.paceChanges--;
@@ -705,10 +746,12 @@ export class SessionServer {
       p.heavy = Math.min(LIMITS.heavyBurst, p.heavy + LIMITS.heavyRate * dt);
       p.moves = Math.min(LIMITS.moveBurst, p.moves + LIMITS.moveRate * dt);
       p.doors = Math.min(LIMITS.doorBurst, p.doors + LIMITS.doorRate * dt);
+      p.uses = Math.min(LIMITS.panelBurst, p.uses + LIMITS.panelRate * dt);
+      p.lines = Math.min(LIMITS.lineBurst, p.lines + LIMITS.lineRate * dt);
       p.paceChanges = Math.min(LIMITS.paceBurst, p.paceChanges + LIMITS.paceRate * dt);
       p.refused = Math.max(0, p.refused - LIMITS.rate * dt);
       this.startWaiting(p);
-      if (!this.clients.has(id) && !p.running && p.msgs >= LIMITS.burst && p.heavy >= LIMITS.heavyBurst && p.moves >= LIMITS.moveBurst && p.doors >= LIMITS.doorBurst && p.paceChanges >= LIMITS.paceBurst) this.paces.delete(id);
+      if (!this.clients.has(id) && !p.running && p.msgs >= LIMITS.burst && p.heavy >= LIMITS.heavyBurst && p.moves >= LIMITS.moveBurst && p.doors >= LIMITS.doorBurst && p.uses >= LIMITS.panelBurst && p.lines >= LIMITS.lineBurst && p.paceChanges >= LIMITS.paceBurst) this.paces.delete(id);
     }
   }
 
@@ -789,12 +832,23 @@ export class SessionServer {
         break;
       }
       case 'panel': {
-        const panel = String(msg.panel ?? '');
-        const socket = String(msg.socket ?? '');
-        if (msg.op === 'put') return this.answer(c, seq, this.act(c, () => k.equip(panel, socket, int(msg.slot))));
-        if (msg.op === 'remove') return this.answer(c, seq, this.act(c, () => k.unequip(panel, socket)));
-        if (msg.op === 'button') return this.answer(c, seq, this.act(c, () => k.uiAction(panel, String(msg.action ?? ''))));
-        break;
+        // The panel is what the message names and what is open to this wanderer, both (T782, ADR-0430); its elements the kernel checks (`usePanel`).
+        const { panel, op } = msg;
+        if (typeof panel !== 'string') break;
+        if (op === 'open' || op === 'close') {
+          // Their client has already shown it, or hidden it: the next update says what there is, whatever came of this.
+          c.panelSeen = PANEL_UNHEARD;
+          const done = this.act(c, () => (op === 'open' ? k.openPanel(panel) : k.closePanel(panel)));
+          return this.answer(c, seq, done.ok ? done : { ...done, reason: 'quel pannello non si apre da qui' });
+        }
+        if (op === 'put' || op === 'remove') {
+          if (k.panelOpen(c.id)?.panel !== panel) return this.answer(c, seq, { ok: false, reason: PANEL_WORDS.shut });
+          const socket = typeof msg.socket === 'string' ? msg.socket : '';
+          return this.answer(c, seq, this.act(c, () => (op === 'put' ? k.equip(panel, socket, int(msg.slot)) : k.unequip(panel, socket))));
+        }
+        if (!PANEL_OPS.has(op)) break;
+        const done = this.act(c, () => k.usePanel(panel, { op, id: msg.action, index: msg.index, text: msg.text, key: msg.key }));
+        return this.answer(c, seq, typeof done.value === 'string' ? { ok: false, reason: done.value } : done);
       }
       case 'branch':
         return this.answer(c, seq, this.takeBranch(c, msg.files, msg.base));
@@ -1264,13 +1318,20 @@ export class SessionServer {
       states: k.states(),
       slots: k.slots(),
       credits: k.creditsOf(c.id),
-      fields: k.panelFields(),
       spend: shownSpend(k.spendView(c.id)),
       ...absentOf(k.absentTasks(c.id)),
     }));
     const sKey = JSON.stringify(state);
     if (sKey !== c.state) out.state = JSON.parse(sKey);
     c.state = sKey;
+    const panel = this.panelChange(c);
+    if (panel !== undefined) out.panel = panel;
+    // A container opened to them outside what they do (T782): what is in it, as when they open one.
+    if (c.opened !== undefined) {
+      const inv = k.ecs.alive.has(c.opened) ? k.container(c.opened)?.inv : undefined;
+      if (inv) out.opened = { entity: c.opened, inv, open: true };
+      c.opened = undefined;
+    }
     const S = k.config.chunkSize;
     const chunks: ChunkView[] = [];
     for (const ch of k.chunks.values()) {
@@ -1391,6 +1452,33 @@ export class SessionServer {
     for (const id of left) c.others.delete(id);
     if (left.length) out.departed = left;
     return out;
+  }
+
+  /**
+   * What this client has not heard yet of the panel before its wanderer (T782, ADR-0430): all it shows when it is another opening, then the
+   * fields that changed (`null` for one gone); `null` when there is none any more; undefined when nothing changed. Read as that wanderer, and
+   * only what the panel names: nobody is told what another looks at (rule 8f).
+   */
+  private panelChange(c: Client): PanelView | null | undefined {
+    const now = this.kernel.as(c.id, () => this.kernel.panelSeen());
+    const was = c.panelSeen;
+    if (!now) {
+      c.panelSeen = undefined;
+      return was ? null : undefined;
+    }
+    const known = was?.n === now.n ? was.fields : undefined;
+    const fields: PanelView['fields'] = {};
+    const heard = new Map<string, string>();
+    for (const [field, v] of Object.entries(now.fields)) {
+      const json = JSON.stringify(v);
+      heard.set(field, json);
+      if (known?.get(field) !== json) fields[field] = v;
+    }
+    for (const field of known?.keys() ?? []) if (!heard.has(field)) fields[field] = null;
+    c.panelSeen = { n: now.n, fields: heard };
+    if (known && !Object.keys(fields).length) return undefined;
+    // A copy: what the world holds in a component goes on changing after this.
+    return JSON.parse(JSON.stringify({ ...now, fields })) as PanelView;
   }
 
   /** Where an entity is: its `pos`, or the middle of the tile of a rune on the ground (T604); undefined if neither. */

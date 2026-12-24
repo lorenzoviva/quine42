@@ -194,28 +194,47 @@ export interface ItemDef {
 }
 
 /**
- * An interface a module brings into the game (ADR-0028): the kernel draws it (a tab of the inventory),
- * the module's Lua reacts (`on_slot`, `on_ui`). The Council writes these to add mechanics: equipment,
- * a quiver, a horse's saddlebags, a reputation sheet.
+ * An element of a panel (ADR-0028, ADR-0430): what each kind is, which of these fields it has and what its use gives the module is said once
+ * in the Contract (`PANEL_ELEMENTS`, contract.ts). What it shows is always a field of a component of the wanderer who looks.
  */
 export interface UiElement {
-  type: 'slot' | 'bar' | 'text' | 'button';
-  /** Slot id, or the action a button sends to on_ui. */
+  type: 'slot' | 'bar' | 'text' | 'button' | 'label' | 'list' | 'input' | 'grid';
+  /** Slot: its id. Button, list, input, grid: the `action` on_ui receives; a list or a grid without one is only looked at. */
   id?: string;
   label?: string;
   /** Slot: what fits (places of the things, categories or tags: "head", "clothing", "weapon"). */
   accepts?: string[];
-  /** Bar/text: a field of a player component, "componente.campo" (e.g. "needs.health"). */
+  /** Bar, text, list, grid: a field of a player component, "component.field" (e.g. "needs.health"). */
   field?: string;
+  /** Bar: what a full one is. Input: the most characters of a line. */
   max?: number;
   color?: string;
+  /** Grid: its columns and its rows. */
+  cols?: number;
+  rows?: number;
+  /** Grid: cells taller than wide, for a text; else square, for a board. */
+  tall?: boolean;
+  /** Grid: the fields with the colour of each character and of each cell, one hexadecimal digit a cell, an index of the palette. */
+  ink?: string;
+  paper?: string;
+  /** Grid: its colours, `#rrggbb`; without them the sixteen of the old terminals (`GRID_PALETTE`). */
+  palette?: string[];
+  /** Grid: while the panel is open the arrows and two keys go to the module (`on_ui(user, "key", "up")`). */
+  keys?: boolean;
 }
 
+/**
+ * An interface a module brings into the game (ADR-0028): the kernel draws it, the module's Lua reacts (`on_slot`, `on_ui`). A system's is a
+ * tab of the inventory; any module opens one to the wanderer who acts with `ui.open` (ADR-0430), a thing of the world too: a terminal, a
+ * chessboard. The Council writes these to add mechanics: equipment, a quiver, a horse's saddlebags, a reputation sheet.
+ */
 export interface UiPanel {
   id: string;
   title: string;
   description?: string;
   elements: UiElement[];
+  /** Only `false` says: a system's panel that is no tab of the inventory, shown only by `ui.open`. */
+  tab?: false;
 }
 
 export interface Recipe {
@@ -510,8 +529,8 @@ export interface Manifest {
    * language, life constants, house phases and roles, fork defaults and leanings, routines for individuals without a job program.
    */
   society?: import('./societydata').SocietySpec;
-  /** An interface panel drawn by the kernel (slots, bars, texts, buttons); the module's Lua reacts. */
-  ui?: UiPanel;
+  /** An interface panel drawn by the kernel, or more than one (ADR-0430, at most `LUA_LIMITS.panels.panels`); the module's Lua reacts. Read with `panelsOf`. */
+  ui?: UiPanel | UiPanel[];
   /** Magic (data modules): runes by token, incantations by sequence of tokens. */
   runes?: Record<string, MagicRune>;
   spells?: Record<string, Spell>;
@@ -536,7 +555,7 @@ export interface BenchCase {
   wanderer?: { components?: Record<string, Record<string, unknown>>; items?: BenchItem[] };
   /** Entities of the scene, by module, in tiles from the wanderer. */
   entities?: Array<{ module: string; x: number; y: number; components?: Record<string, Record<string, unknown>> }>;
-  /** What happens, in order: an object into a slot of the panel, out of it, a button, some time, a walk. */
+  /** What happens, in order: an object into a slot of a panel, out of it, a button, a row, a line, a cell, a key of a panel, some time, a walk. */
   steps?: BenchStep[];
   /** Seconds the case lasts after its steps (at most 30). */
   duration: number;
@@ -554,7 +573,17 @@ export interface BenchItem {
   bonus?: Record<string, number>;
 }
 
-export type BenchStep = { type: 'slot'; slot: string; item: string } | { type: 'remove'; slot: string } | { type: 'button'; action: string } | { type: 'wait'; seconds: number } | { type: 'walk'; toward: BenchWay; seconds: number };
+export type BenchStep =
+  | { type: 'slot'; slot: string; item: string }
+  | { type: 'remove'; slot: string }
+  | { type: 'button'; action: string }
+  // On the other elements of a panel (T782, ADR-0430), by the id of the element: a row of a list and a cell of a grid from 1, a line written, a key.
+  | { type: 'select'; action: string; row: number }
+  | { type: 'write'; action: string; text: string }
+  | { type: 'cell'; action: string; row: number; col: number }
+  | { type: 'key'; key: string }
+  | { type: 'wait'; seconds: number }
+  | { type: 'walk'; toward: BenchWay; seconds: number };
 
 /** Where the wanderer walks in a case (T27b): the world's directions, held like the keys. */
 export type BenchWay = 'up' | 'down' | 'left' | 'right';

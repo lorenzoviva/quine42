@@ -18,7 +18,7 @@ import { Kernel } from '../src/kernel/kernel';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import { memoryStore } from '../src/kernel/repo';
 import { MemoryChunks } from '../src/kernel/chunks';
-import { cleanPanel } from '../src/kernel/agents/mechanics';
+import { cleanPanel } from '../src/kernel/agents/panels';
 import { cleanCases } from '../src/kernel/bench';
 import { readStructure } from '../src/kernel/agents/cartography';
 import { repairProgram } from '../src/kernel/mj';

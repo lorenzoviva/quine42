@@ -1,13 +1,17 @@
 // The inventory: 24 slots (the first 6 are the hotbar), weight, the held item, item details and
 // actions, an open container next to it, recipes to craft, and the rune hand.
 // Drag a slot onto another to swap or combine (the Council decides), out of the window to drop it.
+// The panels of the modules (ADR-0028) are here too: a system's is a tab; one a module opens (`ui.open`, ADR-0430: a terminal, a
+// chessboard) has the window for itself. What is in a panel is drawn by src/ui/modulepanel.ts.
 
-import type { Kernel } from '../kernel/kernel';
-import { HOTBAR, totalWeight } from '../kernel/inventory';
+import type { Container, Kernel } from '../kernel/kernel';
+import { HOTBAR, totalWeight, type Inventory } from '../kernel/inventory';
 import { wornSlots, ZONE_WORDS } from '../kernel/wearing';
 import { itemIcon } from './hud';
 import { $, el } from './dom';
 import { closeButton } from './panels';
+import { PanelBody } from './modulepanel';
+import type { ModulePanel } from '../kernel/modulepanel';
 import { runeGlyph } from '../kernel/runes';
 import { isThing } from '../kernel/moving';
 
@@ -20,6 +24,12 @@ export class InventoryPanel {
   private box: number | null = null;
   /** A bag the player carries, opened (slot index). */
   private bagSlot: number | null = null;
+  /** The panel shown was opened by a module (T782): the window is its own, without the tabs nor the phrase, the bag beside it only for its slots. */
+  private alone = false;
+  /** A tab is being chosen here: the panel opened or closed now is this window's own doing. */
+  private choosing = false;
+  /** The panel of a module on the page, built once for as long as it is the same one. */
+  private body?: PanelBody;
   onClose?: () => void;
 
   constructor(
@@ -42,18 +52,21 @@ export class InventoryPanel {
     // In a multiplayer game what is carried changes when the server says so (T39b).
     k.bus.on('inventory:changed', () => this.isOpen && this.render());
     k.bus.on('ui:container', ({ id }: { id: number }) => {
+      this.choose('oggetti');
       this.box = id;
-      this.bagSlot = null;
-      this.tab = 'oggetti';
       this.open();
     });
     k.bus.on('ui:bag', ({ slot }: { slot: number }) => {
+      this.choose('oggetti');
       this.bagSlot = slot;
-      this.box = null;
-      this.tab = 'oggetti';
       if (this.isOpen) this.render();
       else this.open();
     });
+    k.bus.on('ui:panel', (e: { chi: string; panel?: string }) => this.turned(e));
+    // The keys of a panel that hears them (a grid with `keys`), before the game's: while its window is open.
+    window.addEventListener('keydown', (e) => this.key(e, true), true);
+    window.addEventListener('keyup', (e) => this.key(e, false), true);
+    window.addEventListener('blur', () => this.body?.keys.release());
   }
 
   get isOpen(): boolean {
@@ -61,8 +74,9 @@ export class InventoryPanel {
   }
 
   toggle(): void {
-    if (this.isOpen) this.close();
-    else this.open();
+    if (this.isOpen) return this.close();
+    this.choose(this.tab);
+    this.open();
   }
 
   open(): void {
@@ -70,6 +84,7 @@ export class InventoryPanel {
     this.k.input.inventoryOpen = true;
     this.render();
     this.onClose?.();
+    if (this.alone) this.body?.focus();
   }
 
   close(): void {
@@ -77,7 +92,77 @@ export class InventoryPanel {
     this.box = null;
     this.bagSlot = null;
     this.k.input.inventoryOpen = false;
+    if (this.alone) this.tab = 'oggetti';
+    this.alone = false;
+    this.body = undefined;
+    this.k.closePanel();
     this.onClose?.();
+  }
+
+  /** Every frame (src/main.ts): the panel of a module shows what its fields hold now, and its keys go in their turn. */
+  update(now: number): void {
+    if (!this.isOpen || !this.body) return;
+    const shown = this.panelShown();
+    // The world was put back, or the module is not what it was: what was before the wanderer is no more.
+    if (!shown) this.turned({ chi: this.k.wanderer().id });
+    else if (shown.panel !== this.body.shown.panel) this.render();
+    else this.body.update(now);
+  }
+
+  /**
+   * A tab of the window. One of a module is opened in the kernel too (T782), which tells the module, and in a game of many the server, what is
+   * before the wanderer; the others close it.
+   */
+  private choose(tab: string): void {
+    this.box = null;
+    this.bagSlot = null;
+    this.alone = false;
+    this.tab = tab;
+    this.choosing = true;
+    if (!tab.startsWith('ui:')) this.k.closePanel();
+    else if (!this.k.openPanel(tab.slice(3))) this.tab = 'oggetti';
+    this.choosing = false;
+  }
+
+  /** Another panel is before the wanderer, or none (T782, `ui:panel`): a module opened or closed it, or a tab of this window did. */
+  private turned(e: { chi: string; panel?: string }): void {
+    if (this.choosing || e.chi !== this.k.wanderer().id) return;
+    const here = this.isOpen && this.tab.startsWith('ui:');
+    if (e.panel === undefined) {
+      if (!here) return;
+      if (this.alone) return this.close();
+      this.tab = 'oggetti';
+      this.body = undefined;
+      return this.render();
+    }
+    if (here && this.tab === `ui:${e.panel}`) return;
+    this.box = null;
+    this.bagSlot = null;
+    this.alone = true;
+    this.tab = `ui:${e.panel}`;
+    this.open();
+  }
+
+  private key(e: KeyboardEvent, down: boolean): void {
+    if (!this.isOpen || !this.body?.key(e, down)) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }
+
+  /** The panel before the wanderer, when it is the one this window is at. */
+  private panelShown(): ModulePanel | undefined {
+    const o = this.box === null && this.bagSlot === null && this.tab.startsWith('ui:') ? this.k.panelOpen() : undefined;
+    return o && this.tab === `ui:${o.panel}` ? this.k.uiPanels().find((p) => p.module === o.module && p.panel.id === o.panel) : undefined;
+  }
+
+  private bodyOf(shown: ModulePanel): PanelBody {
+    if (this.body?.shown.panel !== shown.panel)
+      this.body = new PanelBody(this.k, shown, {
+        icon: (item) => itemIcon(this.k, item, 38),
+        chosen: () => (this.k.inventory().slots[this.sel] ? this.sel : undefined),
+        moved: () => this.render(),
+      });
+    return this.body!;
   }
 
   private grid(slots: Array<{ item: string; count: number } | null>, opts: { hotbar?: boolean; held?: number | null; worn?: ReadonlySet<number>; sel?: number; onClick: (i: number) => void; onDbl?: (i: number) => void; drag?: string; onDrop?: (from: number, to: number) => void }): HTMLElement {
@@ -107,17 +192,11 @@ export class InventoryPanel {
     return grid;
   }
 
-  render(): void {
+  /** What one carries: a click chooses, or puts in what is open beside; a double one uses. */
+  private mine(worn: ReadonlySet<number>, box: Container | undefined, bag: Inventory | undefined): HTMLElement {
     const k = this.k;
     const inv = k.inventory();
-    const weight = totalWeight(inv, (id) => k.itemInfo(id).spec);
-    const box = this.box !== null ? k.container(this.box) : undefined;
-    const bag = this.bagSlot !== null && !box ? k.bag(this.bagSlot) : undefined;
-    if (this.bagSlot !== null && !bag) this.bagSlot = null;
-
-    // What is worn (T290): marked on its slot, as what is held.
-    const worn = new Set(Object.values(wornSlots(inv, (item) => k.wornZone(item))));
-    const mine = this.grid(inv.slots, {
+    return this.grid(inv.slots, {
       hotbar: true,
       held: inv.equipped,
       worn,
@@ -144,6 +223,24 @@ export class InventoryPanel {
         }
       },
     });
+  }
+
+  render(): void {
+    const k = this.k;
+    const inv = k.inventory();
+    const weight = totalWeight(inv, (id) => k.itemInfo(id).spec);
+    const box = this.box !== null ? k.container(this.box) : undefined;
+    const bag = this.bagSlot !== null && !box ? k.bag(this.bagSlot) : undefined;
+    if (this.bagSlot !== null && !bag) this.bagSlot = null;
+
+    // What is worn (T290): marked on its slot, as what is held.
+    const worn = new Set(Object.values(wornSlots(inv, (item) => k.wornZone(item))));
+    const shown = this.panelShown();
+    if (!shown) this.body = undefined;
+    else if (this.alone) return this.renderAlone(shown, worn);
+    // A line half written in a panel is not lost by what is drawn around it: asked before the panel is taken from the page.
+    const back = this.body?.hold();
+    const mine = this.mine(worn, box, bag);
 
     const side = el('div', { class: 'details' });
     if (bag) {
@@ -180,8 +277,8 @@ export class InventoryPanel {
         this.grid(box.inv.slots, { onClick: (i) => (k.takeFromContainer(this.box!, i), this.render()) }),
         take,
       );
-    } else if (this.tab.startsWith('ui:')) {
-      this.renderPanel(side, this.tab.slice(3));
+    } else if (shown) {
+      side.append(el('div', { class: 'name' }, shown.panel.title), shown.panel.description ? el('div', { class: 'descr' }, shown.panel.description) : '', this.bodyOf(shown).root);
     } else if (this.tab === 'crea') {
       // What what one carries opens (T489, ADR-0251): the recipes of the things in the bag, with what is still missing; never the world's list.
       const { available, opened } = k.recipes();
@@ -294,12 +391,10 @@ export class InventoryPanel {
     };
 
     const tabs = el('div', { class: 'tabs' });
-    for (const [id, label] of [['oggetti', 'Oggetti'], ['crea', `Crea (${k.recipes().available.size})`], ...k.uiPanels().map((p) => [`ui:${p.panel.id}`, p.panel.title])] as Array<[string, string]>) {
+    for (const [id, label] of [['oggetti', 'Oggetti'], ['crea', `Crea (${k.recipes().available.size})`], ...k.uiPanels().flatMap((p) => (p.tab ? [[`ui:${p.panel.id}`, p.panel.title]] : []))] as Array<[string, string]>) {
       const b = el('button', { class: this.tab === id && !box ? 'on' : '' }, label);
       b.onclick = () => {
-        this.tab = id;
-        this.box = null;
-        this.bagSlot = null;
+        this.choose(id);
         this.render();
       };
       tabs.append(b);
@@ -322,59 +417,25 @@ export class InventoryPanel {
         ),
       ),
     );
+    back?.();
   }
 
-  /**
-   * A panel a module brought into the game (ADR-0028): slots (click with an item selected, or drag an
-   * item onto it; click a full slot to take it back), bars and texts bound to the wanderer, buttons.
-   */
-  private renderPanel(side: HTMLElement, panelId: string): void {
-    const k = this.k;
-    const p = k.uiPanels().find((x) => x.panel.id === panelId);
-    if (!p) {
-      this.tab = 'oggetti';
-      return;
-    }
-    const slots = k.slots()[panelId] ?? {};
-    const inv = k.inventory();
-    const body = el('div', { class: 'panel-ui' });
-    for (const e of p.panel.elements) {
-      if (e.type === 'slot') {
-        const cur = slots[e.id!];
-        const cell = el('div', { class: `uislot${cur ? ' full' : ''}`, title: e.accepts?.length ? `ci va: ${e.accepts.join(', ')}` : '' });
-        cell.append(cur ? itemIcon(k, cur.item, 38) : el('span', { class: 'hint' }, '+'));
-        cell.onclick = () => {
-          if (cur) k.unequip(panelId, e.id!);
-          else if (inv.slots[this.sel]) k.equip(panelId, e.id!, this.sel);
-          else k.message("Seleziona un oggetto dell'inventario, poi clicca lo slot (o trascinalo qui).");
-          this.render();
-        };
-        cell.ondragover = (ev) => ev.preventDefault();
-        cell.ondrop = (ev) => {
-          ev.preventDefault();
-          ev.stopPropagation();
-          const raw = ev.dataTransfer?.getData('slot');
-          if (raw) k.equip(panelId, e.id!, Number(raw));
-          this.render();
-        };
-        body.append(el('div', { class: 'uirow' }, el('span', { class: 'l' }, e.label ?? e.id ?? ''), cell, el('span', { class: 'v' }, cur ? k.itemInfo(cur.item).name : '—')));
-      } else if (e.type === 'bar') {
-        const v = Number(k.uiValue(e.field)) || 0;
-        const max = e.max ?? 100;
-        body.append(el('div', { class: 'uirow' }, el('span', { class: 'l' }, e.label ?? ''), el('span', { class: 'bar' }, el('span', { class: 'fill', style: `width:${Math.max(0, Math.min(100, (v / max) * 100))}%` })), el('span', { class: 'v' }, `${Math.round(v)}/${max}`)));
-      } else if (e.type === 'text') {
-        const v = k.uiValue(e.field);
-        body.append(el('div', { class: 'uirow' }, el('span', { class: 'l' }, e.label ?? ''), el('span', { class: 'v' }, v === undefined ? '' : String(typeof v === 'number' ? Math.round(v * 100) / 100 : v))));
-      } else if (e.type === 'button') {
-        const b = el('button', { class: 'primary' }, e.label ?? e.id ?? '');
-        b.onclick = () => {
-          k.uiAction(panelId, e.id!);
-          this.render();
-        };
-        body.append(b);
-      }
-    }
-    side.append(el('div', { class: 'name' }, p.panel.title), p.panel.description ? el('div', { class: 'descr' }, p.panel.description) : '', body);
+  /** The window of a panel a module opened (T782): the panel, and beside it what one carries when it has slots to put it in. */
+  private renderAlone(shown: ModulePanel, worn: ReadonlySet<number>): void {
+    const body = this.bodyOf(shown);
+    const slots = shown.panel.elements.some((e) => e.type === 'slot');
+    // Nothing around it changes with the bag: the panel goes on by itself.
+    if (!slots && this.root.contains(body.root)) return;
+    const back = body.hold();
+    this.root.replaceChildren(
+      el(
+        'div',
+        { class: `window alone${slots ? ' wide' : ''}`, style: `--panel-w:${body.wide}px` },
+        el('div', { class: 'head' }, el('span', { class: 'title' }, shown.panel.title), closeButton(() => this.close())),
+        el('div', { class: 'body' }, ...(slots ? [this.mine(worn, undefined, undefined)] : []), el('div', { class: 'details' }, shown.panel.description ? el('div', { class: 'descr' }, shown.panel.description) : '', body.root)),
+      ),
+    );
+    back();
   }
 
   /** A line where the player writes something for the Council to judge; the answer stays below it. */

@@ -407,6 +407,7 @@ describe('what is carried, among many (T39b)', () => {
     expect(panel).toBe(k.uiPanels()[0].panel.id);
     k.as('anna', () => k.give('item.elmo', 1));
     run(server, [anna], 12);
+    expect(anna.k.openPanel(panel)).toBe(true);
     expect(anna.k.equip(panel, 'head', slotOf(anna.k, 'item.elmo'))).toBe(true);
     await flush(server, [anna]);
     expect(k.as('anna', () => k.slots()[panel].head?.item)).toBe('item.elmo');
@@ -414,11 +415,20 @@ describe('what is carried, among many (T39b)', () => {
     expect(countItem(anna.k.inventory(), 'item.elmo')).toBe(0);
     expect(k.as('anna', () => k.uiValue('difesa.valore'))).toBe(3);
     anna.k.unequip(panel, 'head');
+    anna.k.closePanel();
     await flush(server, [anna]);
     expect(anna.k.slots()[panel].head ?? null).toBeNull();
     expect(countItem(anna.k.inventory(), 'item.elmo')).toBe(1);
-    // A button of the panel reaches the server (with nothing to do, it answers all the same).
-    expect((await until(server, [anna], anna.session.act({ t: 'panel', panel: panel, op: 'button', action: 'nulla' }))).ok).toBe(true);
+    // One acts on the panel that is open and on what is in it (T782): not on another's, nor on a button there is not.
+    expect(await until(server, [anna], anna.session.act({ t: 'panel', panel, op: 'button', action: 'nulla' }))).toMatchObject({ ok: false, reason: 'quel pannello non è aperto' });
+    expect(anna.k.openPanel(panel)).toBe(true);
+    await flush(server, [anna]);
+    expect(k.panelOpen('anna')).toMatchObject({ panel });
+    expect(k.panelOpen('me')).toBeUndefined();
+    expect(await until(server, [anna], anna.session.act({ t: 'panel', panel, op: 'button', action: 'nulla' }))).toMatchObject({ ok: false, reason: 'nel pannello non c’è niente del genere' });
+    anna.k.closePanel();
+    await flush(server, [anna]);
+    expect(k.panelOpen('anna')).toBeUndefined();
     // A learned action of the terrain under her: the server does it on that tile.
     const col = Math.floor(start.x);
     const row = Math.floor(start.y);

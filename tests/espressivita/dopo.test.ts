@@ -45,7 +45,7 @@ describe('a kernel with one more primitive, and a universe of before', () => {
   it('the validator takes a module that uses it, its data survive the restart, and the path was already allowed', async () => {
     const w = newLasting({ ...universeWith('mech.mercato'), 'modules/mech.mercato/logic.lua': LASTING_MARKET });
     const first = await open(w);
-    const manifest = { id: 'mech.nuova', name: 'x', kind: 'system', ui: { id: 'n', titolo: 'n', elementi: [{ tipo: 'pulsante', id: 'a', etichetta: 'a' }] } } as any;
+    const manifest = { id: 'mech.nuova', name: 'x', kind: 'system', ui: { id: 'n', title: 'n', elements: [{ type: 'button', id: 'a', label: 'a' }] } } as any;
     expect(first.validator.validateForged(manifest, LASTING_MARKET, new Set(), { system: true })).toEqual([]);
     expect(LUA_API.world).toEqual(expect.arrayContaining(['store_get', 'store_set']));
     for (let i = 0; i < 3; i++) first.uiAction('mercato', 'compra');

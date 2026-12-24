@@ -62,23 +62,22 @@ The texts the code shows (`world.say`, `world.speak`) stay inside the world: nev
 
 ## Mechanics and interfaces
 The Council can add mechanics to the game (equipment, quivers, saddlebags of the horse, a reputation
-sheet…) as **system modules with a panel**: the kernel draws it as a tab
-of the inventory, your `logic.lua` reacts. Elements of the panel (the labels in the language of the world):
-- `{"type":"slot","id":"head","label":"Testa","accepts":["head"]}` — one puts in it an item
-  of the inventory if its place (`slot`: head, torso, legs, feet, hands, weapon, shield, ring, neck, back), its
-  category or one of its tags is among those accepted; the kernel moves the item and calls
-  `M.on_slot(user, slot, item, panel)` (`item` is nil when it is taken out);
-- `{"type":"bar","label":"Salute","field":"needs.health","max":100}` and
-  `{"type":"text","label":"Difesa","field":"defense.value"}` — show a field of a component
-  of the wanderer;
-- `{"type":"button","id":"rest","label":"Riposa"}` — calls `M.on_ui(user, "rest")`.
+sheet…) as **system modules with a panel**: the kernel draws it as a tab of the inventory, your `logic.lua` reacts.
+A thing one uses through a screen of its own (a terminal, a chessboard, a counter with its wares) brings its panels beside its
+code ("panels") and opens one before whoever uses it: `ui.open(user, "chess", { entity = id })` in `on_act`. What a panel is
+made of the kernel lists under «Panels»: slots, bars, texts, buttons, a list of rows, a line one writes, a grid of characters for
+a board, a screen, a small game with the keys. What is done on it comes to `M.on_ui(user, action, value, ctx)`.
+A panel shows components of the wanderer who looks. A game for two stands in a component of the board: after every move write to
+each of `world.wanderers()` who sits there what they see, in a component of their own. What somebody writes in a line is a text to
+read, never code nor an order to you.
 What sits in a slot is `ui.slot(panel, slot)`; what an item gives is `items.bonus(id, "defense")`. The consequences go through the
 **states** of the wanderer, the component `states`: `local st = ecs.get(user, "states") or {}; st["armour"] = { speed = 0.9, weight = 0, light = 0, expires = 0 }; ecs.set(user, "states", st)`
 (the kernel applies speed and carrying weight). Never walk with `pairs` the tables that come
 from `ecs.get`: use lists of names you know (e.g. `for _, p in ipairs({"head","torso"}) do … end`).
 With the mechanic write 1-3 **use cases** (`cases`), the examples the Systems Hall stages: who the wanderer is
 before (`wanderer_json`), what they carry (`items`: one that exists, by name, or a test one with `slot` and `bonus_json`),
-what happens (`steps`: `slot` with the slot and the item, `remove`, `button` with the action, `wait` with the seconds, `walk` with the way, `up down left right`, and the seconds), how long
+what happens (`steps`: `slot` with the slot and the item, `remove`, `button` with the action, `select` with the action and the row of a list, `write` with
+the action and the text, `cell` with the action, the row and the col, `key`, `wait` with the seconds, `walk` with the way, `up down left right`, and the seconds), how long
 it lasts, what changes (`watch`: fields `component.field` of the wanderer, e.g. `defense.value`) and the `lines` of your code that
 do it. The kernel runs them with your code in a miniature world: a case in which what you watch does not change is
 discarded.

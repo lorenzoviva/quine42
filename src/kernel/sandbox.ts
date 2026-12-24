@@ -217,6 +217,13 @@ export interface Host {
   item_bonus(id: string, name: string): number;
   /** The item in a slot of a module's panel, or undefined. */
   slot_get(panel: string, slot: string): string | undefined;
+  /**
+   * Opens a panel of a module to the wanderer the module running is the doing of (T782, ADR-0430): their action, or an event they caused; from
+   * a thing (`entity`) near them, when there is one. True, or why not (`PANEL_REASONS`): never to another wanderer, never at will.
+   */
+  panel_open(user: unknown, panel: unknown, entity?: unknown): true | string;
+  /** Closes the panel open to a wanderer (T782), of the module running or opened by it: whether there was one. */
+  panel_close(user: unknown): boolean;
   /** Changes the tile at a carpet cell (persisted with the place). Returns success. */
   set_tile(x: number, y: number, code: string): boolean;
   /** Opens a container for the player (the container panel). */
@@ -748,6 +755,8 @@ function emptyHost(): Host {
     item_def: () => undefined,
     item_bonus: () => 0,
     slot_get: () => undefined,
+    panel_open: () => 'user',
+    panel_close: () => false,
     set_tile: () => false,
     open: () => false,
     make_container: () => false,

@@ -16,6 +16,8 @@ export interface TestModule {
   order?: number;
   events?: string[];
   singleton?: Record<string, unknown>;
+  /** Its panel, or its panels (T782). */
+  ui?: unknown;
   logic: string;
 }
 
@@ -23,7 +25,7 @@ export interface TestModule {
 export function withModules(files: FileMap, modules: Record<string, TestModule>): FileMap {
   const out = { ...files };
   for (const [id, m] of Object.entries(modules)) {
-    const manifest = { id, name: id, kind: m.kind ?? 'system', logic: 'logic.lua', order: m.order ?? 60, ...(m.events ? { events: m.events } : {}), ...(m.singleton ? { singleton: m.singleton } : {}) };
+    const manifest = { id, name: id, kind: m.kind ?? 'system', logic: 'logic.lua', order: m.order ?? 60, ...(m.events ? { events: m.events } : {}), ...(m.singleton ? { singleton: m.singleton } : {}), ...(m.ui ? { ui: m.ui } : {}) };
     out[`modules/${id}/manifest.json`] = JSON.stringify(manifest, null, 1);
     out[`modules/${id}/logic.lua`] = m.logic;
   }
