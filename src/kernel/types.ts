@@ -417,7 +417,6 @@ export interface Manifest {
   drops?: string[];
   /** Who generated it: genesi | agente | cartografo | combinazione | disco. */
   origin?: string;
-  prompts?: Record<string, string>;
   tiles?: Record<string, TerrainDef>;
   /** The strata under the ground (generator modules, T418, ADR-0091): code → terrain of layer `stratum`; the seed's where it lacks them. */
   strata?: Record<string, TerrainDef>;
@@ -471,6 +470,16 @@ export interface Manifest {
   units?: import('./complexplan').UnitTypeSpec[];
   /** The programs of the storeys (T723): each divides a storey of a building into units of `units`; a typology names them (`plan`). */
   plans?: import('./complexplan').StoreyPlanSpec[];
+  /**
+   * The quarters of the regions (T595, ADR-0302; `src/kernel/complex.ts`): each the weights of the massings, of the typologies and of the
+   * variants of the rooms a region builds with. Read without trusting (`quartersErrors`).
+   */
+  quarters?: import('./complex').QuarterSpec[];
+  /**
+   * The trades (data modules `job.<id>`, ADR-0140, ADR-0339; `src/kernel/npc/jobs.ts`): the program of a day of work, or a trade that is
+   * another name of one (`same_as`). Read without trusting (`validateJobProgram`, `readJobAlias`), so each entry is whatever the file says.
+   */
+  jobs?: unknown[];
   /**
    * A kind of net of the world (T729, ADR-0390; `src/kernel/worldnet.ts`), in a data module `net.<name>`: a road, a railway, a sewer, a
    * tube. Its level, its rank, its section with its strips, its slope, its radius, the works it builds, its route (one of the kernel's

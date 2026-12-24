@@ -1034,7 +1034,8 @@ function K.has(id, fname)
   return M ~= nil and type(M[fname]) == "function"
 end
 
-function K.run(id, fname, a, b, c, d)
+-- A hook receives at most five arguments (`HOOK_ARGS`, contract.ts): the widest the kernel calls is `apply(target, user, effect, x, y)`.
+function K.run(id, fname, a, b, c, d, e)
   local M = modules[id]
   if not M then return nil end
   local f = M[fname]
@@ -1046,7 +1047,7 @@ function K.run(id, fname, a, b, c, d)
   end
   local outer = exempt
   exempt = core
-  local ok, r = guarded(f, a, b, c, d)
+  local ok, r = guarded(f, a, b, c, d, e)
   exempt = outer
   if not ok then
     host.fault("module:" .. id .. ":" .. fname, reason(r))

@@ -182,13 +182,13 @@ export class Lifetimes {
     const touched = new Set(e.who);
     if (e.kind === 'death') for (const f of registry.people.find((p) => p.name === e.who[0])?.family ?? []) if (!f.wanderer) touched.add(f.name);
     for (const p of registry.people) if (touched.has(p.name) && alive(p) && !(e.kind === 'birth' && p.name === e.to)) p.memories = remember(p.memories, { when: `giorno ${e.day + 1}`, text: memory, weight: lifeWeight(e.kind) });
-    this.people.writeRegistry(registry);
+    this.people.writeRegistry(registry, tale ? 'npc.life' : undefined);
     if (tale) {
       const s = this.state();
       if (s) {
         const i = s.events.findIndex((x) => x.day === e.day && x.kind === e.kind && x.who.join('|') === e.who.join('|'));
         if (i >= 0) s.events[i] = { ...s.events[i], tale };
-        this.host.write(LIFE_FILE, writeLife(s));
+        this.host.write(LIFE_FILE, writeLife(s), 'npc.life');
         this.host.keepFile(LIFE_FILE);
       }
       this.host.council.say('narrator', 'propone', tale, undefined, 'npc.life');
@@ -292,7 +292,7 @@ export class Lifetimes {
       latest.people[i] = { ...kept, ...(story ? { story } : {}), ...(traits ? { traits } : {}), reflected, ...(chronicle.length ? { chronicle } : {}) };
       if (opinions?.length) latest.people[i].opinions = opinions;
       else delete latest.people[i].opinions;
-      this.people.writeRegistry(latest);
+      this.people.writeRegistry(latest, 'npc.reflect');
       this.host.commitContent(`riflessione: ${name}`, 'npc.reflect', 'narrator', COMUNE);
       this.counts.reflections++;
       this.host.council.say('narrator', 'info', `${name} ci ha pensato su: ${settled.changes.slice(0, 4).join('; ') || 'niente di nuovo'}`, undefined, 'npc.reflect');

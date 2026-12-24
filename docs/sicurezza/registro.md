@@ -716,6 +716,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/fuori-griglia.test.ts`, `tests/fuori-griglia-forma.test.ts`, `tests/fuori-griglia-molti.test.ts`
 - Esito: chiusa da T744 (ADR-0413), 23/12/2026, branch `task/T744`: le contromisure nascono con le vie del campo. Con lo stesso task chi sta su un pianale non è più fermato dal pianale che lo porta (`carryAboard`): resta fermato dal mondo dove il pianale arriva, e un client non sale né scende dove non potrebbe (i passi sul pianale li giudica il server come prima).
 
+### V-064 · I percorsi di un compito del Concilio: ciò che scrive fuori dai suoi `writes`
+- Gravità: media
+- Stato: `chiusa`
+- Superficie: le scritture che il kernel fa con la risposta di un compito del Concilio (`Repo.write` in `src/kernel/repo.ts`, `host.write` dei moduli delle persone): i moduli forgiati (`modules/<id>/`), i programmi dei modelli (`models/<id>.xml`), i mestieri, le reti, i complessi, i pacchetti. Dove un pezzo del percorso viene dal nome che un modello ha dato (l'id di un modulo, il nome di un programma), prima del recinto un commit del Concilio poteva arrivare a tutto ciò che `councilMayWrite` ammette: un mestiere al Lua di un sistema del seme, la Fucina al manifest dei terreni. Lo stesso varrà per i pacchetti di più moduli dell'Ingegnere a turni, che i percorsi li sceglie lui.
+- Proprietà violata: ciò che il Concilio scrive è un elenco (regola 8f), e l'elenco è del suo compito: un compito non riscrive ciò che è di un altro né i moduli di base del seme.
+- Prova: test (T771)
+- Contromisura: ogni riga del censimento dice i suoi `writes` (`CENSUS`, `src/kernel/coefficients.ts`): percorsi a famiglie (`inLane`, `src/kernel/paths.ts`), sempre dentro `councilMayWrite`. Una scrittura che il kernel dice di un compito (`Repo.write(percorso, testo, by)`) passa dalla guardia `Kernel.councilWrites`: fuori dai percorsi di uno qualunque dei compiti nominati non avviene, il Concilio lo legge nel suo registro, le mancanze lo tengono (`invalid`). Un compito che il censimento non nomina non scrive da nessuna parte. `tests/contratto.test.ts` legge dal codice ogni scrittura attribuita e la confronta col censimento nei due versi. Ciò che il kernel scrive da sé (i registri, lo stato) e ciò che scrive il master non è di nessun compito e resta al recinto di sempre (`fenceCouncil`).
+- Task: T771
+- Test: `tests/sicurezza/scritture-concilio.test.ts`, `tests/contratto.test.ts`
+- Esito: chiusa da T771 (ADR-0417), 23/12/2026, branch `task/T771`. Il recinto è alla scrittura e non al commit: un commit porta anche i dati che il kernel aveva in sospeso e, alla Genesi, i file di tutti i suoi compiti, e rifiutare lì avrebbe cancellato dati. Restano al solo `councilMayWrite` i commit del Concilio senza carte (17, in un elenco del test che non cresce) e le scritture non ancora attribuite; i ritiri della quarta parete li decide il kernel e non sono di nessun compito.
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -785,6 +796,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-061 | — | — | `binario.test.ts` | i binari sul filo e gli scambi girati dai client si provano sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/binario.test.ts |
 | V-062 | — | — | `treno.test.ts` | i treni e le corse di linea si provano sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/treno.test.ts |
 | V-063 | — | — | `fuori-griglia.test.ts` | i pezzi di via sul filo e nella firma di un piano si provano sulle funzioni pure e sul server di sessione coi collegamenti finti: tests/sicurezza/fuori-griglia.test.ts |
+| V-064 | — | — | `scritture-concilio.test.ts` | i percorsi dei compiti si provano sul kernel, con le scritture dette di un compito e una Genesi coi modelli locali: tests/sicurezza/scritture-concilio.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 

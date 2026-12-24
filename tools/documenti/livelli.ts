@@ -45,7 +45,7 @@ export const CORE_INDEX_LINE_LIMIT = 300;
  * details. `rule`: the characters of an inviolable rule, which says its norm with its exceptions; its functions, files and cases live in the
  * section of the details it names after the arrow.
  */
-export const CORE_LIMITS = { bytes: 60 * 1024, rule: 600 };
+export const CORE_LIMITS = { bytes: 54 * 1024, rule: 600 };
 
 /** A token every 3.5 characters: an estimate for Italian text with code, good enough to compare documents. */
 export const CHARS_PER_TOKEN = 3.5;

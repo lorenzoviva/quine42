@@ -13,7 +13,7 @@ import type { Content } from '../content';
 import type { Forms } from '../forms';
 import type { Inventory } from '../inventory';
 import type { Lot } from '../layout';
-import type { Commit } from '../repo';
+import type { Commit, Writer } from '../repo';
 import type { ShortfallNote } from '../shortfalls';
 import type { ModuleStores } from '../store';
 import type { ChunkInfo, FileMap, ItemDef, ItemSpec, ModuleEntry, Rule, TerrainDef } from '../types';
@@ -45,8 +45,8 @@ export interface NpcHost {
   files(): FileMap;
   /** The working tree of the universe's repository. */
   working(): FileMap;
-  /** Writes a file of the working tree (committed with the next commit). */
-  write(path: string, text: string): void;
+  /** Writes a file of the working tree (committed with the next commit); `by` when it is the answer of tasks of the Council (T771: their lanes). */
+  write(path: string, text: string, by?: Writer): void;
   /** A file just written is read by the world at once, with nothing else reloaded. */
   keepFile(path: string): void;
   /** The whole working tree read again (`applyFiles`): what was written changes the world. */

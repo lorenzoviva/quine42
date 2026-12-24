@@ -7,6 +7,9 @@ import type { FileMap } from './types';
 import { hashStr, hex } from './rng';
 import type { PastCommit, UniverseBackend } from './universes';
 
+/** Who of the Council a write is of (T771): a task of the census, or several when a file is assembled from the answers of more than one. */
+export type Writer = string | readonly string[];
+
 export type Author = 'genesis' | 'player' | 'agent' | 'dev' | 'kernel';
 
 export interface Commit {
@@ -82,6 +85,10 @@ export class Repo {
    * a commit is not made (`commit` answers HEAD as it is) and the backend writes nothing: no commit, branch, merge nor rollback on the disk.
    */
   readOnly?: () => string | undefined;
+  /**
+   * Whether tasks of the Council may write a path (T771, ADR-0417; rule 8f): the kernel answers from the lanes of the census (`writes`).
+   */
+  guard?: (by: Writer, path: string) => boolean;
 
   private constructor(
     data: RepoData,
@@ -160,9 +167,15 @@ export class Repo {
     return hashFiles(this.working) !== hashFiles(this.head().files);
   }
 
-  write(path: string, content: string | null): void {
+  /**
+   * Writes a working file. With `by` (T771, ADR-0417) it is what tasks of the Council wrote: the guard says whether they may write there, and a
+   * write it refuses does not happen (false). Without it, it is the kernel's or the player's own write, as ever.
+   */
+  write(path: string, content: string | null, by?: Writer): boolean {
+    if (by !== undefined && this.guard && !this.guard(by, path)) return false;
     if (content === null) delete this.working[path];
     else this.working[path] = content;
+    return true;
   }
 
   /** What a commit holds now: the working files, with what is withheld as HEAD has it. */

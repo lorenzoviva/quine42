@@ -605,7 +605,7 @@ async function recutStep(k: Kernel, e: EnvironmentRedo, all: readonly PlannedChu
     // A program that runs but draws buildings neither a small house's nor a Large's (T651) is also told what its places would miss.
     const faults = program && errs.every((x) => /edifici di .* caselle: un edificio è una casetta/.test(x)) ? recutFaults(k, chunks, program, targets) : [];
     if (program && !errs.length && !faults.length) {
-      const why = k.setEnvironmentProgram(e.id, program, `rigenerazione: l'ambiente ${e.id} per le strutture a 16 (riscritto dal Cartografo)`);
+      const why = k.setEnvironmentProgram(e.id, program, `rigenerazione: l'ambiente ${e.id} per le strutture a 16 (riscritto dal Cartografo)`, RECUT_TASK);
       if (why) return `l'ambiente ${e.id} non si scrive: ${why}`;
       let cut = 0;
       for (const p of chunks) {

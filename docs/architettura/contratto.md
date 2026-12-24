@@ -1,0 +1,640 @@
+# Il Contratto fra il kernel e gli universi
+
+> **Livello 3** ([ADR-0266](../adr/0266-la-documentazione-a-livelli.md)). Che cosa un universo può usare del kernel, in quattro facce, scritto
+> una volta sola nel registro `src/kernel/contract.ts` e nel censimento `CENSUS` di `src/kernel/coefficients.ts`
+> ([ADR-0417](../adr/0417-il-contratto-vivente.md)). **Le tabelle fra i segni `<!-- contratto:… -->` non si scrivono a mano**: le fa
+> `npm run contratto` dal registro, e `tests/contratto.test.ts` fallisce se questo file non è ciò che il comando scriverebbe. Il criterio
+> per decidere che cosa sta nel kernel è in [`confine.md`](confine.md); lo studio da cui nasce è
+> [`confine-kernel-universo.md`](../design/confine-kernel-universo.md) § 2.
+
+## Che cos'è
+
+Il Contratto è ciò che la `Y` della versione del kernel conta (`X.Y.Z`, ADR-0136): aggiungere una riga è un incremento di `Z`, toglierne
+una o cambiarne il senso è un contratto nuovo. Ha quattro facce:
+
+| | Faccia | Il registro | Che cosa se ne genera | Che cosa si controlla |
+|---|---|---|---|---|
+| 1 | API Lua, hook, eventi, componenti, effetti | `LUA_PRIMITIVES`, `LUA_GLOBALS`, `LUA_HOOKS`, `LUA_EVENTS`, `LUA_COMPONENTS`, `EFFECTS` | `LUA_API` del validatore; il riferimento dell'API in coda al ruolo dell'Ingegnere; i componenti che `ecs.set` non sostituisce | la sandbox dà esattamente quelle funzioni; ogni hook chiamato è una riga, e viceversa; ogni effetto è validato e applicato |
+| 2 | i campi di un manifest | `MANIFEST_FIELDS` | la tabella qui sotto | un campo di `Manifest` senza riga **non compila**; chi lo scrive è un compito, l'autore o il kernel |
+| 3 | i tag di MarkovJunior | `MJ_TAGS` | la tabella qui sotto | ogni tag che il parser legge è insegnato da un prompt del seme o è riservato col motivo |
+| 4 | i compiti del Concilio | `CENSUS`, con `shape` e `writes` | la tabella qui sotto | ogni compito chiesto dal codice è nel censimento col suo agente e la sua forma; ciò che scrive sta nei suoi `writes` |
+
+**Il registro è una foglia**: importa solo tipi, quindi lo leggono il validatore, il Concilio e gli strumenti senza cicli. I documenti e i
+prompt parlano la lingua di chi li legge: il registro è in inglese (è ciò che l'Ingegnere legge), questo file in italiano.
+
+### Il riferimento dell'Ingegnere lo aggiunge il kernel
+
+`prompts/agents/engineer.md` è un file dell'universo: segue il seme finché nessuno lo riscrive. L'elenco dell'API non ci sta più. Lo fa
+`engineerReference()` dal registro e `Council.write` lo mette in coda al ruolo dell'Ingegnere a ogni chiamata (`ROLE_TAILS`): è lo
+stesso testo ogni volta, quindi sta nella parte stabile che la cache serve, ed è giusto anche nell'universo che ha riscritto il suo
+prompt e in quello di un anno fa. Nel file resta la prosa: come è fatto un modulo, l'esempio, le meccaniche coi pannelli. Per leggerlo:
+`npm run contratto -- --riferimento`.
+
+### I `writes`: un compito scrive solo nei suoi percorsi
+
+Ogni riga del censimento dice `writes`: i **percorsi** dell'universo che il kernel scrive con la risposta di quel compito (`*` sta per
+qualunque tratto dentro un segmento, un `**` finale per tutto ciò che sta sotto; `inLane` in `src/kernel/paths.ts`). È la regola 8f
+più stretta: prima un commit del Concilio poteva toccare tutto ciò che `councilMayWrite` ammette, ora una scrittura che il kernel dice
+di un compito (`Repo.write(percorso, testo, by)`, o `host.write` nei moduli delle persone) **non avviene** fuori dai suoi percorsi. Il
+Concilio lo legge nel suo registro («non scrive qui»), il rapporto delle mancanze lo tiene (`npm run mancanze`, esito `invalid`), e il
+mondo resta com'era: la Fucina, le meccaniche e i modelli dicono a chi ha chiesto che la richiesta non è riuscita.
+
+Tre cose da sapere:
+
+- **Il recinto è alla scrittura, non al commit.** Lo studio lo voleva in `commitContent`; misurato sulla suite, un commit porta quasi
+  sempre anche ciò che altri hanno lasciato in sospeso: i registri che il kernel tiene da sé (persone, trame, regole, nomi, stato) e,
+  alla Genesi, i file di tutti i suoi compiti, che viaggiano col primo commit che passa. Rifiutare al commit avrebbe cancellato dati o
+  spezzato la Genesi. Alla scrittura, invece, ogni file è giudicato dal compito che l'ha scritto, senza toccare ciò che era in sospeso.
+- **Un file fatto da più risposte nomina tutti i suoi compiti**, e ognuno deve poterci scrivere: il manifest di un modulo forgiato è di
+  `forge.concept`, `forge.physics` e `forge.code`.
+- **Un percorso è una famiglia, mai un id**: `modules/job.*` per i mestieri, `modules/npc.*`, `modules/item.*` e `modules/obj.*`
+  per la Fucina. Ciò che protegge è la famiglia (un mestiere non riscrive mai un sistema del seme), e un file in più della stessa
+  famiglia non deve essere rifiutato in un universo che nessun test ha visto.
+
+Ciò che **non** è recintato, e perché: i registri che il kernel scrive da sé; ciò che scrive il master di sua mano (le direttive, il suo
+atlante); `universe.json`, che resta al recinto di sempre (`fenceCouncil`: solo su comando); i commit del Concilio senza carte, che il
+test tiene in un elenco che non cresce.
+
+### Il test
+
+`tests/contratto.test.ts` ha una regola per faccia (le dieci dello studio, § 2.4):
+
+1. la sandbox dà le funzioni del registro e nessun'altra; il validatore ammette le stesse;
+2. ogni primitiva per l'Ingegnere è nel riferimento generato, e né il riferimento né la prosa del seme nominano ciò che non esiste;
+3. ogni hook che il kernel chiama è nel registro, con gli argomenti che il registro dice, e viceversa; gli eventi e i componenti protetti;
+4. ogni tipo di effetto è validato e applicato da chi la sua riga dice;
+5. ogni campo di `Manifest` ha la sua riga (lo tiene il typecheck) e chi lo scrive è un compito, l'autore o il kernel; un campo che il
+   seme usa e nessun compito scrive dice perché;
+6. ogni tag di MarkovJunior è insegnato da un prompt, che lo contiene davvero, o è riservato;
+7. ogni compito chiesto dal codice è nel censimento con il suo agente e la sua forma, ha la risposta dei modelli locali o il motivo,
+   e ogni scrittura attribuita è di compiti che possono scrivere lì;
+8. questo documento è aggiornato;
+9. **il collaudo**: ogni primitiva per l'Ingegnere è chiamata da un modulo del seme o da un modulo di prova di `tests/contratto/`, che
+   gira su un mondo vero;
+10. **le parole**: le espressioni regolari di `src/kernel/` che riconoscono le cose di un mondo dal nome non crescono, file per file.
+
+Il codice non si legge a occhio: `tools/contratto/codice.ts` lo legge dall'albero sintattico (gli hook chiamati, i compiti chiesti
+seguendo le costanti e i parametri, le scritture attribuite, i commit). Le eccezioni stanno nel test, in `DECLARED`, ognuna col suo
+motivo: una riga si può sempre togliere, aggiungerne una vuol dire scrivere perché.
+
+### Come si aggiunge una riga
+
+| Che cosa | Si scrive | Il resto viene da sé |
+|---|---|---|
+| una funzione per Lua | la riga in `LUA_PRIMITIVES`, la funzione nel preludio (`prelude.lua`) e nell'`Host` (`sandbox.ts`, `makeHost`, `emptyHost`, `fakeHost`) | il validatore, il riferimento dell'Ingegnere, la tabella; un modulo del seme che la usa, o una prova in `tests/contratto/` |
+| un hook | la riga in `LUA_HOOKS` e la chiamata nel kernel | il riferimento, la tabella |
+| un componente che solo il kernel scrive | la riga in `LUA_COMPONENTS` con `set: 'no'` | `ecs.set` lo rifiuta, l'Ingegnere lo sa |
+| un effetto | il tipo in `Effect`, la riga in `EFFECTS`, il ramo in `validateEffects`, chi lo applica | la tabella |
+| un campo del manifest | il campo in `Manifest`, la riga in `MANIFEST_FIELDS`, il controllo nel validatore | la tabella |
+| un tag di MarkovJunior | il parser, la riga in `MJ_TAGS`, la sezione del prompt che lo insegna | la tabella |
+| un compito del Concilio | la riga in `CENSUS` con manopola, `shape` e `writes`; lo schema; la risposta in `MockAiModels` | la tabella; ogni scrittura della sua risposta dice `by` |
+
+Poi `npm run contratto`, e la suite.
+
+## 1. L'API Lua
+
+L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per» dice a chi è insegnata: una funzione per i moduli
+`core.*` esiste e il validatore la ammette, ma il riferimento dell'Ingegnere non la nomina. «Da» è il contratto da cui esiste.
+
+<!-- contratto:api -->
+**Entità e componenti**
+
+| Funzione | Torna | Per | Da | Tetti |
+|---|---|---|---|---|
+| `ecs.get(id, name)` | the component, a table you can change, or `nil` | Ingegnere | 0.1 | — |
+| `ecs.set(id, name, table)` | `true`, or `false` when the kernel keeps that component | Ingegnere | 0.1 | — |
+| `ecs.spawn(table_of_components)` | the id of the new entity, or `nil` | Ingegnere | 0.1 | — |
+| `ecs.destroy(id)` | — | Ingegnere | 0.1 | — |
+| `ecs.each("a, b", function(id, a, b) ... end)` | — | Ingegnere | 0.1 | — |
+| `ecs.first(name)` | the id of the first entity with that component, or `nil` | Ingegnere | 0.1 | — |
+
+**Il mondo attorno**
+
+| Funzione | Torna | Per | Da | Tetti |
+|---|---|---|---|---|
+| `world.spawn(module, x, y)` | the id of the new entity, or `nil` | Ingegnere | 0.1 | — |
+| `world.player()` | the id of the wanderer who acts now | Ingegnere | 0.1 | — |
+| `world.player_pos()` | `{x=, y=}` | Ingegnere | 0.1 | — |
+| `world.wanderers()` | a list of `{id=, chi=, x=, y=}` | Ingegnere | 0.1 | — |
+| `world.nearest(x, y, radius, tag)` | the id of the nearest entity, or `nil` | Ingegnere | 0.1 | — |
+| `world.has_tag(id, tag)` | `true` or `false` | Ingegnere | 0.1 | — |
+| `world.break_entity(id)` | — | Ingegnere | 0.1 | — |
+| `world.tile(x, y)` | the code of the terrain at that tile | Ingegnere | 0.1 | — |
+| `world.speed_at(x, y)` | the pace of the terrain there (1 on plain ground) | Ingegnere | 0.1 | — |
+| `world.free(x, y, r, z)` | `true` or `false` | Ingegnere | 0.1 | — |
+| `world.free_real(x, y, r, z)` | `true` or `false` | moduli `core.*` | 0.1 | — |
+| `world.set_tile(x, y, code)` | `true` or `false` | Ingegnere | 0.1 | — |
+| `world.find_tile(code, x, y, radius)` | the centre `{x=, y=}` of the nearest tile with that code, or `nil` | Ingegnere | 0.1 | — |
+| `world.path(x, y, tx, ty, r)` | the next point `{x=, y=}` of the way, or `nil` | Ingegnere | 0.1 | the searches of a tick share 4 000 nodes: a long one goes on at the next ticks |
+| `world.say(text)` | — | Ingegnere | 0.1 | 300 characters |
+| `world.speak(id, text)` | — | Ingegnere | 0.1 | — |
+
+**Contenitori, inventari, oggetti**
+
+| Funzione | Torna | Per | Da | Tetti |
+|---|---|---|---|---|
+| `world.open(id)` | `true` or `false` | Ingegnere | 0.1 | — |
+| `world.make_container(id, capacity, loot)` | `true` or `false` | Ingegnere | 0.1 | capacity 1-16 |
+| `inventory.add(id, item, n)` | how many went in | Ingegnere | 0.1 | — |
+| `inventory.remove(id, item, n)` | how many came out | Ingegnere | 0.1 | — |
+| `inventory.count(id, item)` | how many there are | Ingegnere | 0.1 | — |
+| `inventory.equipped(id)` | the id of the item held, or `nil` | Ingegnere | 0.1 | — |
+| `items.find(name)` | the id of the item with that name, or `nil` | Ingegnere | 0.1 | — |
+| `items.def(id)` | `{id=, name=, category=, weight=, tags=, slot=, effects=}` or `nil` | Ingegnere | 0.1 | — |
+
+**Ciò che dura**
+
+| Funzione | Torna | Per | Da | Tetti |
+|---|---|---|---|---|
+| `world.store_get(key)` | the value kept, or `nil` | Ingegnere | 0.1 | — |
+| `world.store_set(key, value)` | `false` if the key, the value or the room say no | Ingegnere | 0.1 | 64 KB and 256 keys a module, 1 MB a universe |
+
+**La terra: natura, regioni, strati, acque, copertura, campi, vento**
+
+| Funzione | Torna | Per | Da | Tetti |
+|---|---|---|---|---|
+| `world.nature()` | `{geography=, sky=, day=, gravity=, oxygen=}` | Ingegnere | 0.10 | — |
+| `world.region_at(x, y)` | `{name=, description=, island=}` or `nil` | Ingegnere | 0.10 | — |
+| `world.islands(x, y, r)` | a list of `{id=, name=, x=, y=, radius=, islet=, body=}` | Ingegnere | 0.10 | r at most 720 |
+| `world.air_at(x, y)` | `true` or `false` | Ingegnere | 0.10 | — |
+| `world.stratum_at(x, y, depth)` | `{code=, id=, name=, description=, color=}` or `nil` | Ingegnere | 0.10 | depth 0-5 |
+| `world.hydro_at(x, y)` | `{kind=, level=, frozen=}` or `nil` | Ingegnere | 0.13 | — |
+| `world.cover_at(x, y)` | a list of `{model=, n=, x=, y=}` | Ingegnere | 0.10 | — |
+| `world.uncover(x, y, module, model, n)` | the id of a new entity, or `nil` | Ingegnere | 0.10 | 24 in a place |
+| `world.field(id, x, y)` | a sample, or `nil` | Ingegnere | 0.10 | — |
+| `world.field_add(id, x, y, amount, amount_y?)` | `true` or `false` | Ingegnere | 0.10 | bounded per call and per tick; `NaN` ignored |
+| `world.wind(x, y)` | `{vx=, vy=, speed=}` or `nil` | Ingegnere | 0.10 | — |
+
+**Le reti del mondo**
+
+| Funzione | Torna | Per | Da | Tetti |
+|---|---|---|---|---|
+| `world.net_at(x, y)` | a list of `{net=, name=, strip=, level=, work=, node=, layer=, walk=}` | Ingegnere | 0.14 | — |
+| `world.net_near(net, x, y, r)` | `{x=, y=, level=}` or `nil` | Ingegnere | 0.14 | r at most 24 |
+| `world.net_route(net, x0, y0, x1, y1)` | a list of `{x=, y=}`, or `nil` | Ingegnere | 0.14 | — |
+| `world.net_spots(x, y, r, spot)` | a list of `{x=, y=, spot=, name=, net=, facing=}` | Ingegnere | 0.14 | r at most 24 |
+| `world.border(x, y, axis)` | `{x=, y=, axis=, size=, decided=, held=, free=, seats=}` or `nil` | Ingegnere | 0.14 | — |
+| `world.net_ask(net, from, to)` | the id of the request, or `nil, why` | Ingegnere | 0.14 | 4 an hour of the world for a module; the nodes at most 16 places apart |
+| `world.net_ride(who, via)` | `true` or `false` | Ingegnere | 0.14 | — |
+
+**I veicoli**
+
+| Funzione | Torna | Per | Da | Tetti |
+|---|---|---|---|---|
+| `world.vehicle(id)` | `{heading=, speed=, turn=, thrust=, steer=, power=, anchored=, bumped=, medium=, max=, hull=, helm=, aboard={...}}` or `nil` | Ingegnere | 0.10 | — |
+| `world.vehicle_set(id, {power=, thrust=, steer=, anchored=, helm=})` | `false` if `id` is not a vehicle | Ingegnere | 0.10 | — |
+| `world.vehicle_of(id)` | the vehicle a body or a thing stands on, or `nil` | Ingegnere | 0.10 | — |
+| `world.vehicle_damage(id, amount)` | what is left of the hull (0-100), or `nil` when the blow is not taken | Ingegnere | 0.13 | amount up to 100 |
+
+**Portato da**
+
+| Funzione | Torna | Per | Da | Tetti |
+|---|---|---|---|---|
+| `world.carry(id, by, {lx=, ly=, lz=, yaw=, leave=, trail=})` | `false` when the kernel refuses | Ingegnere | 0.12 | within 4 tiles, 0-4 over the feet, a chain of 8 |
+| `world.release(id)` | `false` if nothing carried it | Ingegnere | 0.12 | — |
+| `world.carrier(id)` | `{by=, lx=, ly=, lz=, yaw=, leave=}` or `nil` | Ingegnere | 0.12 | — |
+| `world.carrying(id)` | the ids `id` carries | Ingegnere | 0.12 | — |
+
+**Le persone e il loro lavoro**
+
+| Funzione | Torna | Per | Da | Tetti |
+|---|---|---|---|---|
+| `world.act(who, thing, action)` | the text, or `nil` | Ingegnere | 0.1 | within two and a half tiles |
+| `world.venture(id)` | `{does="carry"\|"work"\|"gather", x=, y=, …}` or `nil` | Ingegnere | 0.5 | — |
+| `world.venture_bring(id, item)` | how many were taken | Ingegnere | 0.5 | — |
+
+**Tasti ed eventi**
+
+| Funzione | Torna | Per | Da | Tetti |
+|---|---|---|---|---|
+| `input.held(action, id)` | `true` or `false` | Ingegnere | 0.1 | — |
+| `bus.emit(name, data)` | — | Ingegnere | 0.1 | — |
+
+**Pannelli**
+
+| Funzione | Torna | Per | Da | Tetti |
+|---|---|---|---|---|
+| `ui.slot(panel, slot)` | the item in that slot, or `nil` | Ingegnere | 0.1 | — |
+| `items.bonus(id, name)` | a number, 0 if none | Ingegnere | 0.1 | — |
+
+65 funzioni in 7 tabelle, 64 per l'Ingegnere.
+<!-- /contratto:api -->
+
+### Ciò che un modulo vede oltre le tabelle
+
+<!-- contratto:globals -->
+| Nome | Per | Che cos'è |
+|---|---|---|
+| `log` | Ingegnere | `log(...)` writes a line in the log of the kernel (`print` is the same). |
+| `print` | Ingegnere | — |
+| `hash` | Ingegnere | `hash(a, b, c, d)`: deterministic, 0..1. |
+| `time` | Ingegnere | The seconds of the world, a number (a symbol, not a function). |
+| `math` | Ingegnere | `math.random` is fine: the kernel seeds it, the same in every kernel. |
+| `string` | Ingegnere | — |
+| `table` | Ingegnere | — |
+| `utf8` | Ingegnere | — |
+| `pairs` | Ingegnere | — |
+| `ipairs` | Ingegnere | — |
+| `next` | Ingegnere | — |
+| `select` | Ingegnere | — |
+| `type` | Ingegnere | — |
+| `tostring` | Ingegnere | — |
+| `tonumber` | Ingegnere | — |
+| `pcall` | Ingegnere | — |
+| `error` | Ingegnere | — |
+| `assert` | Ingegnere | — |
+| `unpack` | Ingegnere | — |
+| `x` | rune | Where the wanderer is, a symbol of the lines written on the carpet. |
+| `y` | rune | — |
+| `speed` | rune | How fast the wanderer walks. |
+| `carpet` | rune | The carpet: `strength`, `rate`, `active`. |
+
+Mai nella sandbox (regola 1): `os`, `io`, `debug`, `package`, `require`, `load`, `loadstring`, `dofile`, `setfenv`, `getmetatable`.
+<!-- /contratto:globals -->
+
+### Gli hook
+
+Le funzioni di un modulo che il kernel chiama, se il modulo le ha.
+
+<!-- contratto:hooks -->
+| Hook | Per | Di chi | Da | Quando |
+|---|---|---|---|---|
+| `M.on_spawn(id)` | Ingegnere | ogni modulo | 0.1 | When the entity is born. |
+| `M.on_act(id, user, action)` | Ingegnere | ogni modulo | 0.1 | When the wanderer chooses one of the "actions" of the thing from the menu (E): `action` is the id of the action. Return the text to show. Example: sleeping → `local n = ecs.get(user, "needs"); n.energy = 100`. |
+| `M.on_interact(id, user)` | Ingegnere | ogni modulo | 0.1 | For things with a single interaction: return the text to show. |
+| `M.on_use(user, item)` | Ingegnere | ogni modulo | 0.1 | When the wanderer uses the tool from the inventory: return the text. To consume it: `inventory.remove(user, item, 1)`. |
+| `M.on_action(user, target, item)` | Ingegnere | ogni modulo | 0.1 | When the tool is held and the wanderer presses F; `target` is the entity in front of them or `nil`. Return the text. |
+| `M.on_slot(user, slot, item, panel)` | Ingegnere | a system with a panel | 0.1 | When an item goes into a slot of the module's panel, or out of it (`item` is nil then). |
+| `M.on_ui(user, action)` | Ingegnere | a system with a panel | 0.1 | When the wanderer presses a button of the module's panel: `action` is the id of the button. |
+| `M.on_return(place, elapsed)` | Ingegnere | ogni modulo | 0.1 | When a place nobody was seeing is seen again, with the seconds passed (there, meanwhile, Lua was not running). |
+| `M.update(dt)` | Ingegnere | a system | 0.1 | At every tick, only for systems. |
+| `M.generate_chunk(cx, cy, seed, size)` | generatore | the module of the terrain | 0.1 | The draft of a place: its rows of terrain codes. |
+| `M.generate_relief(cx, cy, seed, size)` | generatore | the module of the terrain | 0.10 | The relief of a place where the world has a true one: its levels. |
+| `M.sample_relief(x0, y0, packed, seed)` | generatore | the module of the terrain | 0.13 | A row of the relief sampled far apart, for the sheets of the hydrography: `packed` holds the step and how many. |
+| `M.sample_climate(x0, y0, packed, seed)` | generatore | the module of the terrain | 0.13 | A row of the climate sampled far apart, for the sheets of the hydrography. |
+| `M.apply(target, user, effect, x, y)` | moduli `core.*` | `core.effects` | 0.1 | Applies an effect of the closed set; `x`, `y` where it happens when there is no target. Returns a sentence, or nil. |
+| `M.handles(type)` | moduli `core.*` | `core.effects` | 0.1 | Whether the module applies an effect of that type: the kernel asks before applying, and an effect nobody applies is a fault. |
+| `M.use(user, item)` | moduli `core.*` | `core.items` | 0.1 | The use of an item that has no code of its own: its effects as data. |
+
+Un hook riceve al più 5 argomenti.
+<!-- /contratto:hooks -->
+
+### Gli eventi
+
+Oggi un modulo dice eventi al kernel, e non ne ascolta: l'ascolto (`M.on_event`) è la primitiva `E` dello studio (§ 5.1).
+
+<!-- contratto:events -->
+| Evento | Lo dice | Con | Da | Che cosa succede |
+|---|---|---|---|---|
+| `death` | un modulo (`bus.emit`) | `{hunger=, thirst=}` | 0.1 | The death of the wanderer: the kernel hears it and closes their life. `sys.needs` says it; `morte`, its name before the contract 0.5, is still heard. |
+| `net:arrived` | il kernel | `{id=}` | 0.14 | A body carried along a net (`world.net_ride`) reached the end of its way. No module hears the kernel's events yet. |
+| `net:left` | il kernel | `{id=}` | 0.14 | A body carried along a net got off before the end. |
+<!-- /contratto:events -->
+
+### I componenti noti
+
+Un modulo può avere componenti suoi; questi li conosce il kernel.
+
+<!-- contratto:components -->
+| Componente | Campi | Lo scrive | `ecs.set` | Che cos'è |
+|---|---|---|---|---|
+| `pos` | `{x, y, z}` | un modulo | mai | Where an entity is: change `x` and `y` to move a thing; `z`, the height of the feet, is the kernel's. A copy for a vehicle and for what is carried. |
+| `body` | `{r}` | un modulo | sì | The half-size of a body. |
+| `needs` | `{hunger, thirst, energy, health, mana, oxygen}` | un modulo | non su un viandante | From 0 to 100, changeable field by field (`ecs.get(user, "needs")`); `oxygen` only where the world counts the breath, and the kernel writes it. |
+| `states` | `name → {speed, weight, light, climb, expires}` | un modulo | sì | The states of the wanderer (on horseback, with a backpack): the kernel applies speed and carrying weight; `climb` the levels a state lets one climb; `expires` 0 until taken off. |
+| `light` | `{radius, lit, color}` | un modulo | sì | — |
+| `fire` | `{radius}` | un modulo | sì | — |
+| `ephemeral` | `{expires}` | un modulo | sì | The entity disappears at that time. |
+| `shield` | `{expires, off}` | un modulo | sì | — |
+| `goal` | `{x, y}` | un modulo | sì | Where an inhabitant goes. |
+| `activity` | `{kind, still}` | un modulo | sì | What an inhabitant is doing. |
+| `job` | — | un modulo | sì | The trade of an inhabitant. |
+| `work` | — | un modulo | sì | Where an inhabitant is in the day of their trade. |
+| `load` | — | un modulo | sì | What an inhabitant carries for their work. |
+| `structure` | `{concept, class, size, stage}` | un modulo | sì | A building as a thing of the world. |
+| `player` | `{facing, load, step}` | solo il kernel | non su un viandante | A wanderer. |
+| `hand` | — | solo il kernel | non su un viandante | What a wanderer holds. |
+| `inventory` | — | solo il kernel | non su un viandante | Changed with `inventory.add` and `inventory.remove`. |
+| `slots` | — | solo il kernel | non su un viandante | What sits in the panels of a wanderer: read with `ui.slot`. |
+| `module` | — | solo il kernel | mai | The module an entity is of. |
+| `chunk` | — | solo il kernel | mai | The place an entity belongs to. |
+| `carpet` | `{strength, rate, active}` | solo il kernel | mai | The carpet. |
+| `container` | — | solo il kernel | mai | Made with `world.make_container`, opened with `world.open`. |
+| `vehicle` | `{heading, speed, turn, thrust, steer, power, anchored, helm, bumped}` | solo il kernel | mai | A copy: ask with `world.vehicle_set`. |
+| `carrier` | `{by, lx, ly, lz, yaw, leave, trail}` | solo il kernel | mai | What carries an entity and where on it; a copy: ask with `world.carry`. |
+| `fitted` | `{of, key, model, name, yaw, hx, hy, z, top}` | solo il kernel | mai | A piece of furniture of an interior. |
+| `wreck` | `{of, vessel, water, sink, left}` | solo il kernel | mai | A wreck; a copy. |
+| `climb` | — | solo il kernel | sì | A climb in progress. |
+| `dive` | `{depth, up}` | solo il kernel | sì | A dive in progress. |
+| `drift` | `{vx, vy}` | solo il kernel | sì | The way of a thing the wind carries. |
+
+Il pavimento (regola 7) non lascia sostituire `pos`, `module`, `chunk`, `carpet`, `container`, `vehicle`, `carrier`, `fitted`, `wreck`, e su un viandante `needs`, `player`, `hand`, `inventory`, `slots`.
+<!-- /contratto:components -->
+
+### Gli effetti
+
+L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni imparate e gli incantesimi (`Effect`, `types.ts`).
+
+<!-- contratto:effects -->
+| Effetto | Lo applica | Che cosa fa |
+|---|---|---|
+| `message` | `core.effects` (Lua) | a sentence |
+| `needs` | `core.effects` (Lua) | hunger, thirst, energy, health, oxygen of who acts |
+| `create_item` | `core.effects` (Lua) | items appear |
+| `consume` | `core.effects` (Lua) | items leave the bag |
+| `destroy` | `core.effects` (Lua) | the target is gone |
+| `open` | `core.effects` (Lua) | the container of the target opens |
+| `container` | `core.effects` (Lua) | the target becomes a container |
+| `terrain` | `core.effects` (Lua) | tiles change code |
+| `relief` | il kernel | the ground is dug or raised |
+| `fire` | `core.effects` (Lua) | a fire for a while |
+| `light` | `core.effects` (Lua) | a light for a while |
+| `shield` | `core.effects` (Lua) | a shield for a while |
+| `push` | `core.effects` (Lua) | the target is pushed away |
+| `summon` | `core.effects` (Lua) | an entity of a module appears |
+| `bond` | il kernel | what someone becomes to the wanderer |
+| `memory` | il kernel | what someone will remember |
+| `birth` | il kernel | a birth |
+| `state` | `core.effects` (Lua) | a state of the wanderer |
+| `remove_state` | `core.effects` (Lua) | a state taken off |
+| `carry` | il kernel | the wanderer goes with what they act on |
+| `venture` | il kernel | a work of many starts, stops or resumes |
+<!-- /contratto:effects -->
+
+## 2. I campi del manifest
+
+<!-- contratto:manifest -->
+| Campo | Moduli | Lo controlla | Lo scrive | Che cos'è |
+|---|---|---|---|---|
+| `id` | tutti | `parseManifest` | kernel | The id of the module: its family, a dot, its name (`npc.fabbro`). The kernel makes it from the name a task gave. |
+| `name` | tutti | `parseManifest` | `forge.concept`, `mechanic.design`, `genesis.nets`, `library.net`, `net.design`, kernel | Its name, in the language of the world. |
+| `kind` | tutti | `parseManifest` | kernel | `system \| entity \| item \| player \| generator \| data`. |
+| `version` | tutti | — | kernel | A text nobody reads yet. |
+| `description` | tutti | — | `forge.concept`, `mechanic.design`, kernel | What it is, in the language of the world. |
+| `logic` | system, entity, item, player, generator | `validateForged` | kernel | The file of its Lua beside the manifest; the code itself is `forge.code`, `mechanic.design` or `forge.fix`. |
+| `order` | system | — | kernel, autore | Systems run in ascending order each tick. |
+| `appearance` | entity, item, player | `parseManifest` | `forge.concept`, `genesis.style`, kernel | `glyph`, `color`, `look`, `model`, `class`, `size`. |
+| `physics` | entity, item, player | `parseManifest` | `forge.physics`, kernel | `solid`, `radius`, `pushable`, `mass`, `friction`, `speed`, `drift` (0-1, how the wind carries it). |
+| `components` | entity, item, player, system | — | `forge.code`, kernel | The components an entity of the module is born with. |
+| `singleton` | system | — | autore | The components of the one entity the kernel makes at boot (the carpet). |
+| `persist` | system, player | — | autore | "component.field" entries kept across a rollback. |
+| `interaction` | entity | `parseManifest` | `forge.concept` | `talk \| read \| lua`. |
+| `spawn` | entity | `parseManifest` | `forge.concept` | Where and how often it appears in the places. |
+| `unique` | entity | — | `forge.concept` | At most one in the loaded world. |
+| `takeable` | entity | `parseManifest` | `forge.concept`, kernel | A thing one takes and puts down elsewhere. |
+| `vehicle` | entity | `vehicleSpecErrors` | `forge.concept`, `forge.physics`, kernel | `medium` (`water \| land \| void \| rail`), `speed`, `accel`, `turn`, `draught`, `sail`, `toughness`, `sink`. |
+| `ladder` | entity | `ladderErrors` | autore | A rung ladder: `true` or `{ reach }`. |
+| `persona` | entity | `parseManifest` | `forge.concept` | The character sheet of an inhabitant. |
+| `inventory` | entity | — | `forge.concept`, `content.define` | The ids of the items an inhabitant carries. |
+| `item` | item | `parseManifest` | `forge.physics`, `forge.concept` | How it stands in a bag: `stackable`, `max_stack`, `weight`, `equippable`. |
+| `context` | entity, item | — | `forge.concept` | Where and when it belongs in the world. |
+| `lore` | entity, item | — | `forge.concept` | Its story. |
+| `tags` | entity, item | — | `forge.concept` | Free tags. |
+| `role` | entity | `voiceErrors` | kernel, autore | What the thing does, on a closed axis; with `weight`, how often the composer draws it. |
+| `weight` | entity | `voiceErrors` | kernel, autore | Its weight among the things of its role (0-10). |
+| `spot` | entity | `spotNamesErrors` | autore | The spots of the nets it is made for (`road.lamp`). |
+| `drops` | entity | — | autore | The items it leaves when an item action destroys it. |
+| `origin` | tutti | — | kernel | Who made it: `genesi \| agente \| cartografo \| combinazione \| disco`, a task, `esempio` in the seed. |
+| `tiles` | generator | `parseManifest`, `terrainErrors` | `genesis.terrain`, `genesis.physics`, `genesis.cover`, `cartographer.environment`, `terrain.cover`, `physics.reshape`, `action.judge` | The terrains: code → `id`, `name`, `color`, `solid`, `layer`, `speed`, `cross`, `depth`, `cover`, `grain`, `inset`, `align`, `cut`, `windborne`, `actions`… |
+| `strata` | generator | `strataErrors` | `genesis.strata` | The terrains under the ground. |
+| `roof` | generator | — | `genesis.terrain` | The colour of the roofs. |
+| `commonHouse` | generator | — | `genesis.style` | What the common houses of this world are like. |
+| `coverByName` | generator | `parseManifest` | kernel, autore | The master's switch: no cover from the name of a terrain. |
+| `fragments` | data | `parseManifest` | autore | The lines of runes found in the ground. |
+| `items` | data | `validateItems` | `content.items`, `content.physics`, `content.define`, `library.renameItems`, kernel | A pack of items. |
+| `recipes` | data | — | `content.recipes`, `content.define`, `craft.free`, `craft.judge` | The recipes. |
+| `loot` | data | — | `content.recipes`, `rune.invent` | The loot tables. |
+| `layouts` | data | `validateEnvironment` | `genesis.layouts`, `genesis.strata`, `cartographer.environment`, `environment.recut` | The environments: each its program and, where it has them, `strata`, `street`, `biome`, `band`, `grid`, `air`. |
+| `distributions` | data | `distributionsErrors` | `genesis.distributions`, `library.region` | The weights of the roles of a region. |
+| `commons` | data | `distributionsErrors` | `genesis.distributions`, `library.region` | The commons: the free environments outside the regions. |
+| `bricks` | data | `brickSetErrors` | autore, `set.brick` | A structural set: the bricks a complex is woven of, each its program in `bricks/`. |
+| `under` | data | `underSetErrors` | autore | The structural set of the underground beside it. |
+| `massings` | data | `complexErrors`, `proveMassing` | autore, `genesis.massing`, `genesis.under`, `massing.write` | The massings of the complexes, each its program in `massings/`. |
+| `typologies` | data | `complexErrors`, `proveTypology` | autore, `typology.forms`, `typology.palette`, `typology.plan` | What a building chooses once, before the wave. |
+| `premises` | data | `complexErrors` | autore | What every massing of the module keeps. |
+| `underPremises` | data | `complexErrors` | autore | The networks the undergrounds may dig. |
+| `units` | data | `planErrors`, `delveModuleErrors` | autore, `typology.plan` | The kinds of unit of the plans. |
+| `plans` | data | `planErrors`, `provePlan` | autore, `typology.plan` | The programs of the storeys, in `plans/`. |
+| `quarters` | data | `quartersErrors` | autore, `region.quarter` | The quarters of the regions: the weights of the massings, of the typologies and of the variants. |
+| `jobs` | data | `validateJobProgram` | autore, `job.program` | The trades: the program of a day, or another name of one. |
+| `net` | data | `netErrors`, `proveNet` | `genesis.nets`, `library.net`, `net.design`, kernel | A kind of net of the world. |
+| `netPremises` | data | `netPremisesFieldErrors` | autore | What the nets of every setting keep. |
+| `precincts` | data | `precinctErrors`, `provePrecinct` | autore | The precincts of the library: the large and special buildings of a setting. |
+| `delves` | data | `delveModuleErrors` | autore | The delves of the library: the mines and the dungeons of a setting. |
+| `ui` | system | `cleanPanel` | `mechanic.design` | A panel drawn by the kernel: `title`, `elements` (slots, bars, texts, buttons). |
+| `runes` | data | `validateNewRune` | `rune.invent` | The runes of magic, by token. |
+| `spells` | data | `validateEffects` | `spell.name` | The incantations, by sequence of tokens. |
+| `container` | entity | `parseManifest` | `forge.concept`, kernel | `size` and `loot`: filled the first time it is opened. |
+| `actions` | entity | `parseManifest`, `validateEffects` | `forge.concept`, `action.judge` | What one can do to it from the menu: `id`, `label`, `requires`, `effects`. |
+| `cases` | system | `cleanCases` | `mechanic.design` | The cases of a system: small scenes the bench runs with the real code. |
+
+61 campi. Quelli che nessun compito del Concilio scrive, col motivo:
+
+- `singleton`: only the modules the kernel calls by name have one
+- `persist`: what lasts for a generated module is its store (`world.store_set`): the rollback of the seed's own state is not the Council's to say
+- `ladder`: the kernel leans it on a face of the terrain: a thing of the seed, one kind is enough
+- `spot`: the furniture of the nets is the seed's; a kind of net of the Council names the spots, not the things
+- `drops`: a generated thing leaves what its code says
+- `fragments`: the canon of the runes is the kernel's language: the Council invents runes of magic (`rune.invent`), not lines of code
+- `under`: the Architect writes the underground of a massing (`genesis.under`), inside the set the author gave
+- `premises`: the premises are the author's: the Council writes within them (ADR-0301)
+- `underPremises`: the premises are the author's: the Council writes within them (ADR-0317)
+- `netPremises`: the premises are the author's: the Council writes within them (ADR-0398)
+- `precincts`: no task of the Council writes a precinct yet: the kernel places those of the seed (ADR-0402)
+- `delves`: no task of the Council writes a delve yet: the kernel places those of the seed (ADR-0406)
+<!-- /contratto:manifest -->
+
+## 3. I tag di MarkovJunior
+
+I tag che il parser del gioco legge (`src/mj/model.ts`) e la sezione di prompt del seme che li insegna (sotto `prompts/agents/`).
+
+<!-- contratto:mj -->
+| Tag | Che cos'è | Lo insegna | Riservato perché |
+|---|---|---|---|
+| `<sequence>` | nodo | `sculptor.md`, `musician.md`, `sculptor/plan.md` | — |
+| `<markov>` | nodo | `sculptor.md`, `musician.md` | — |
+| `<one>` | nodo | `sculptor.md`, `musician.md`, `sculptor/plan.md` | — |
+| `<all>` | nodo | `sculptor.md`, `musician.md`, `sculptor/plan.md` | — |
+| `<prl>` | nodo | `sculptor.md`, `musician.md` | — |
+| `<convolution>` | nodo | `sculptor.md` | — |
+| `<path>` | nodo | `sculptor.md`, `sculptor/landscaper.md` | — |
+| `<map>` | nodo | `sculptor.md`, `sculptor/architect.md` | — |
+| `<wfc>` | nodo | `sculptor.md`, `sculptor/architect.md` | — |
+| `<convchain>` | nodo | `sculptor.md`, `sculptor/architect.md` | — |
+| `<pieces>` | nodo | `sculptor/architect.md` | — |
+| `<import>` | nodo | `sculptor.md`, `sculptor/architect.md` | — |
+| `<box>` | nodo | `sculptor.md` | — |
+| `<ellipsoid>` | nodo | `sculptor.md`, `sculptor/landscaper.md` | — |
+| `<cylinder>` | nodo | `sculptor.md` | — |
+| `<cone>` | nodo | `sculptor.md`, `sculptor/landscaper.md` | — |
+| `<line>` | nodo | `sculptor.md`, `musician.md` | — |
+| `<rule>` | regola | `sculptor.md`, `musician.md`, `sculptor/plan.md` | — |
+| `<in>` | regola | `sculptor.md` | — |
+| `<out>` | regola | `sculptor.md` | — |
+| `<field>` | regola | `sculptor.md`, `sculptor/architect.md` | — |
+| `<observe>` | regola | `sculptor.md` | — |
+| `<sample>` | regola | `sculptor/architect.md` | — |
+| `<union>` | accanto al programma | `sculptor.md`, `sculptor/plan.md` | — |
+| `<color>` | accanto al programma | `sculptor.md`, `musician.md` | — |
+| `<animation>` | accanto al programma | `sculptor.md` | — |
+| `<action>` | accanto al programma | `sculptor.md`, `sculptor/joiner.md` | — |
+| `<worn>` | accanto al programma | `sculptor/tailor.md` | — |
+| `<sound>` | suono | `musician.md` | — |
+| `<tileset>` | tileset | — | the Council uses the tilesets of `models/` (`<wfc tileset>`), it writes none |
+| `<tiles>` | tileset | — | the Council uses the tilesets of `models/` (`<wfc tileset>`), it writes none |
+| `<tile>` | tileset | — | the Council uses the tilesets of `models/` (`<wfc tileset>`), it writes none |
+| `<neighbors>` | tileset | — | the Council uses the tilesets of `models/` (`<wfc tileset>`), it writes none |
+| `<neighbor>` | tileset | — | the Council uses the tilesets of `models/` (`<wfc tileset>`), it writes none |
+<!-- /contratto:mj -->
+
+## 4. I compiti del Concilio
+
+«Forma» è come arriva la risposta: un JSON con uno schema in una chiamata, un testo suo (un programma MarkovJunior), una decisione
+chiusa (ADR-0157). «Scrive» sono i suoi `writes`. Un compito che non scrive risponde a un client, alla memoria del kernel o dentro ciò
+che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
+
+<!-- contratto:council -->
+| Compito | Agente | Manopola | Tetto | Forma | Scrive |
+|---|---|---|---|---|---|
+| `genesis.bible` | Narratore | nessuna: la Genesi | — | JSON | `world/bible.json` |
+| `genesis.style` | Artista | nessuna: la Genesi | — | JSON | `world/style.md`, `modules/world.*/manifest.json`, `modules/core.player/manifest.json` |
+| `genesis.terrain` | Cartografo | nessuna: la Genesi | — | JSON | `modules/world.*/manifest.json` |
+| `genesis.physics` | Fisico | nessuna: la Genesi | — | JSON | `modules/world.*/manifest.json` |
+| `genesis.cover` | Cartografo | nessuna: la Genesi | — | JSON | `modules/world.*/manifest.json` |
+| `genesis.review` | Arbitro | nessuna: la Genesi | — | JSON | — |
+| `genesis.massing` | Scultore | nessuna: la Genesi | — | JSON | `modules/bricks.*/**` |
+| `genesis.under` | Scultore | nessuna: la Genesi | — | JSON | `modules/bricks.*/**` |
+| `genesis.nets` | Cartografo | nessuna: la Genesi | — | JSON | `modules/net.*/**` |
+| `genesis.layouts` | Cartografo | nessuna: la Genesi | — | JSON | `modules/world.*/manifest.json` |
+| `genesis.strata` | Cartografo | nessuna: la Genesi | — | JSON | `modules/world.*/manifest.json` |
+| `genesis.atlas` | Cartografo | nessuna: la Genesi | — | JSON | `world/atlas.json` |
+| `genesis.distributions` | Cartografo | nessuna: la Genesi | — | JSON | `modules/world.*/manifest.json`, `world/atlas.json` |
+| `genesis.names` | Cartografo | nessuna: la Genesi | — | JSON | `world/names.json` |
+| `genesis.interiors` | Scenografo | nessuna: la Genesi | — | JSON | `world/interiors.json` |
+| `genesis.cast` | Narratore | nessuna: la Genesi | — | JSON | — |
+| `genesis.people` | Narratore | nessuna: la Genesi | — | JSON | `world/people.json` |
+| `library.region` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | JSON | `world/atlas.json`, `modules/world.*/manifest.json` |
+| `library.names` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | JSON | `world/names.json` |
+| `library.people` | Narratore | Luoghi nuovi (`chunks`) | `newContentsPerHour` | JSON | `world/people.json` |
+| `library.interiors` | Scenografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | JSON | `world/interiors.json` |
+| `library.structure` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | JSON | `models/index.json` |
+| `library.net` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | JSON | `modules/net.*/**` |
+| `library.review` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | JSON | `models/index.json` |
+| `library.repertoire` | Narratore | Luoghi nuovi (`chunks`) | `newContentsPerHour` | JSON | `world/people.json` |
+| `library.renameItems` | Narratore | Pacchetti di oggetti (`packs`) | — | JSON | `modules/items.*/manifest.json`, `world/lexicon.json` |
+| `cartographer.environment` | Cartografo | Richieste nello studio (`studio`) | — | JSON | `modules/world.*/manifest.json`, `world/atlas.json` |
+| `environment.recut` | Cartografo | Modelli nuovi (`models`) | — | JSON | `modules/world.*/manifest.json` |
+| `forge.concept` | Narratore | Cose nuove nei luoghi (`entities`) | — | JSON | `modules/npc.*/**`, `modules/item.*/**`, `modules/obj.*/**`, `world/bible.json` |
+| `forge.physics` | Fisico | Cose nuove nei luoghi (`entities`) | — | JSON | `modules/npc.*/**`, `modules/item.*/**`, `modules/obj.*/**` |
+| `forge.code` | Ingegnere | Cose nuove nei luoghi (`entities`) | — | JSON | `modules/npc.*/**`, `modules/item.*/**`, `modules/obj.*/**` |
+| `forge.review` | Arbitro | Cose nuove nei luoghi (`entities`) | — | JSON | — |
+| `forge.fix` | Ingegnere | Riparazioni del codice (`repairs`) | — | JSON | `modules/*/*.lua` |
+| `craft.judge` | Narratore | «Altro…» e fabbricazioni libere (`actions`) | — | JSON | `world/rules.json`, `modules/items.*/manifest.json` |
+| `content.items` | Narratore | Pacchetti di oggetti (`packs`) | — | JSON | `modules/items.*/manifest.json`, `world/lexicon.json` |
+| `content.physics` | Fisico | Pacchetti di oggetti (`packs`) | — | JSON | `modules/items.*/manifest.json` |
+| `content.review` | Arbitro | Pacchetti di oggetti (`packs`) | — | JSON | — |
+| `content.recipes` | Narratore | Pacchetti di oggetti (`packs`) | — | JSON | `modules/items.*/manifest.json` |
+| `content.define` | Narratore | Cose nuove nei luoghi (`entities`) | — | JSON | `modules/items.*/manifest.json`, `world/lexicon.json` |
+| `npc.individuate` | Narratore | Individui per luogo (`people`) | — | JSON | `world/people.json` |
+| `npc.sheet` | Narratore | Individui per luogo (`people`) | — | JSON | `world/people.json` |
+| `action.judge` | Narratore | «Altro…» e fabbricazioni libere (`actions`) | — | JSON | `world/rules.json`, `modules/*/manifest.json` |
+| `craft.free` | Narratore | «Altro…» e fabbricazioni libere (`actions`) | — | JSON | `world/rules.json`, `modules/items.*/manifest.json` |
+| `spell.name` | Narratore | Incantesimi e rune nuove (`magic`) | — | JSON | `modules/magic.*/manifest.json` |
+| `rune.invent` | Narratore | Incantesimi e rune nuove (`magic`) | — | JSON | `modules/magic.*/manifest.json`, `world/canon.md` |
+| `council.session` | Arbitro | Sessioni del Concilio (`sessions`) | — | JSON | — |
+| `player.death` | Narratore | Racconto della morte (`death`) | — | JSON | — |
+| `npc.reply` | Narratore | Risposte degli individui (`words`) | — | JSON | — |
+| `npc.dialogue` | Narratore | Dialoghi tra individui (`dialogues`) | — | JSON | — |
+| `plot.weave` | Narratore | Trame (`plots`) | — | JSON | `world/plots.json` |
+| `job.program` | Narratore | Vite degli individui (`lives`) | — | JSON | `modules/job.*/manifest.json` |
+| `npc.decide` | Narratore | Vite degli individui (`lives`) | — | JSON | — |
+| `npc.choose` | Narratore | Vite degli individui (`lives`) | — | decisione chiusa | — |
+| `npc.reflect` | Narratore | Vite degli individui (`lives`) | — | JSON | `world/people.json` |
+| `npc.life` | Narratore | Vite degli individui (`lives`) | — | JSON | `world/people.json`, `world/life.json` |
+| `venture.plan` | Narratore | Vite degli individui (`lives`) | — | JSON | — |
+| `text.examine` | Narratore | «Esamina» e «Leggi» (`looks`) | — | JSON | `world/looks.json` |
+| `text.read` | Narratore | «Esamina» e «Leggi» (`looks`) | — | JSON | `world/looks.json` |
+| `referente.coordinate` | Referente | Richieste nello studio (`studio`) | — | JSON | `world/rules.json` |
+| `agent.chat` | Referente | Richieste nello studio (`studio`) | — | JSON | — |
+| `model.sculpt` | Scultore | Modelli nuovi (`models`) | `newStructuresPerHour` | testo | `models/*.xml`, `models/index.json` |
+| `model.judge` | Artista | Revisioni dei modelli (`reviews`) | — | JSON | — |
+| `region.quarter` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | JSON | `modules/bricks.*/**`, `world/atlas.json` |
+| `typology.forms` | Scultore | Modelli nuovi (`models`) | `newStructuresPerHour` | JSON | `modules/bricks.*/**` |
+| `typology.palette` | Artista | Modelli nuovi (`models`) | `newStructuresPerHour` | JSON | `modules/bricks.*/**` |
+| `typology.plan` | Scultore | Modelli nuovi (`models`) | `newStructuresPerHour` | JSON | `modules/bricks.*/**` |
+| `massing.write` | Scultore | Modelli nuovi (`models`) | `newStructuresPerHour` | JSON | `modules/bricks.*/**` |
+| `set.brick` | Scultore | Modelli nuovi (`models`) | `newStructuresPerHour` | JSON | `modules/bricks.*/**` |
+| `model.action` | Scultore | «Altro…» e fabbricazioni libere (`actions`) | — | testo | `models/*.xml`, `models/index.json` |
+| `model.part` | Scultore | Modelli nuovi (`models`) | — | testo | `models/*.xml`, `models/index.json` |
+| `physics.reshape` | Fisico | Richieste nello studio (`studio`) | — | JSON | `modules/world.*/manifest.json` |
+| `net.design` | Cartografo | Richieste nello studio (`studio`) | — | JSON | `modules/net.*/**` |
+| `terrain.cover` | Cartografo | Richieste nello studio (`studio`) | — | JSON | `modules/world.*/manifest.json` |
+| `physics.automaton` | Fisico | Richieste nello studio (`studio`) | — | JSON | — |
+| `mechanic.design` | Ingegnere | Richieste nello studio (`studio`) | — | JSON | `modules/mech.*/**` |
+| `review.fourthwall` | Arbitro | Sessioni del Concilio (`sessions`) | — | JSON | — |
+| `sound.compose` | Musicista | Brani nuovi (`pieces`) | — | JSON | `models/*.xml`, `models/index.json` |
+| `interior.design` | Scenografo | Interni degli edifici (`interiors`) | — | JSON | `models/index.json` |
+| `model.reuse` | Scultore | Modelli nuovi (`models`) | — | decisione chiusa | `models/*.xml`, `models/index.json` |
+| `text.fourthwall` | Arbitro | Sessioni del Concilio (`sessions`) | — | decisione chiusa | — |
+| `text.guard` | Arbitro | Risposte degli individui (`words`) | — | decisione chiusa | — |
+| `items.earthNames` | Arbitro | Pacchetti di oggetti (`packs`) | — | decisione chiusa | — |
+
+82 compiti: 74 rispondono con un JSON, 3 con un testo loro, 5 sono decisioni chiuse; 64 scrivono nell'universo.
+<!-- /contratto:council -->
+
+## Gli scollamenti dello studio: che fine hanno fatto
+
+Lo studio ne aveva contati 14 aperti e 8 dichiarati (§ 2.2). Costruendo il registro ne sono usciti altri sei.
+
+| Scollamento | Fine |
+|---|---|
+| `world.free_real` fuori dal prompt dell'Ingegnere | **dichiarato nel registro**: è per i moduli `core.*` (`for: 'core'`). È il passo del viandante nello spazio vero, e solo `core.movement` lo chiama: ogni altro modulo chiede `world.free` |
+| `precincts`, `delves` senza un compito che li scriva | **dichiarati** col motivo nella riga (`why`): scrivere un impianto o un ipogeo è di un altro task |
+| `persist` senza un compito | **dichiarato**: ciò che dura per un modulo generato è il suo magazzino |
+| `review.fourthwall` del Narratore nel censimento, chiesto dall'Arbitro | **chiuso**: nel censimento è dell'Arbitro |
+| 4 hook e 5 campi mancanti nel nucleo | **chiusi**: le due sezioni non sono più nel nucleo, la tabella è generata |
+| i 5 tag dei tileset senza prompt | **dichiarati** nel registro (`reserved`) |
+| `underPremises`, `netPremises` senza un compito | **dichiarati** (`why`): le premesse sono dell'autore |
+| `review.fourthwall` senza risposta dei modelli locali | **dichiarato** nel test |
+| `jobs` e `quarters` scritti e letti, ma non in `Manifest` | **chiusi**: sono nel tipo e nel registro |
+| `prompts` in `Manifest`, che nessuno legge né scrive | **chiuso**: tolto |
+| un hook riceveva al più 4 argomenti, e `apply(target, user, effect, x, y)` ne passa 5: la `y` di un effetto su una casella si perdeva | **chiuso**: il preludio ne passa 5 (`HOOK_ARGS`), il test conta gli argomenti di ogni chiamata |
+| i 5 tag delle forme (`<box>`, `<ellipsoid>`, `<cylinder>`, `<cone>`, `<line>`) fuori dalla matrice | **chiusi**: sono nel registro, insegnati |
+| `items.citati` e `npc.birth` passati a `commitContent` senza essere compiti | **dichiarati** nel test: sono il nome con cui si firmano le carte |
+| `agent.chat` del Referente nel censimento, chiesto con l'agente con cui il viandante parla | resta: l'agente lì è una variabile, il test confronta solo gli agenti scritti nel codice |
+
+## Che cosa resta fuori
+
+- **Che cosa un modulo ha fatto davvero** non lo dice nessuna riga: il collaudo prova che ogni funzione risponde entro la sua promessa
+  su un mondo vero, non che ogni suo caso è coperto.
+- **I campi annidati** (di `tiles`, di `vehicle`, di `layouts`) hanno una riga sola, quella del campo che li contiene: i loro
+  controlli stanno nel validatore, i loro nomi qui sotto, a mano.
+- **Il modello di ogni compito** (quale modello risponde) non è nel censimento: lo decidono `universe.json → ai` e la lobby.
+- **I tetti** stanno nella riga della loro funzione, a parole: una tabella sola dei limiti (`LUA_LIMITS`) nasce con le primitive nuove.
+
+## Per esteso, a mano
+
+Ciò che il nucleo diceva dei campi e dell'API prima del registro, tenuto qui per i rimandi agli ADR. **Fanno fede le tabelle**: questo
+testo lo aggiorna chi tocca il campo, e nessun test lo tiene.
+
+### I campi di un manifest
+
+`id`, `name`, `kind` (`system | entity | item | player | generator | data`), `logic`, `order`,
+`appearance` (`glyph`, `color`, `look`, `model`, `class`, `size`), `physics`
+(`solid`, `radius`, `pushable`, `mass`, `friction`, `speed`, `drift` 0-1, la deriva al vento, ADR-0294), `components`, `singleton`, `persist`,
+`interaction` (`talk | read | lua`), `actions` (`id`, `label`, `requires`, `effects`), `container` (`size`, `loot`),
+`ui` (pannello: `title`, `elements`), `spawn`, `persona`, `unique`, `takeable` (si prende e si sposta, ADR-0168), `vehicle` (`medium` `water|land|void|rail`, `speed`, `accel`, `turn`, `draught` `shallow|deep`, ADR-0227; `sail` 0-1 sull'acqua, la spinta dal vento, ADR-0255; `toughness` 0,25-4 e `sink` 2-30 s, lo scafo e l'affondare, ADR-0333), `ladder` (`true` o `{ reach }`, ADR-0305), `net` (un tipo di rete, ADR-0390), `inventory` (id di oggetti), `item`, `context`, `lore`, `tags`, `role` e `weight` (il ruolo su un asse chiuso e il peso fra le cose del ruolo, anche nell'indice dei modelli, ADR-0345), `spot` (i posti, ADR-0399), `drops`,
+`origin`; generatori: `tiles` (`id` interno dal contratto 0.2, `name` nella lingua del mondo, `color`, `solid`, `layer`, `indoor`, `speed`, `model`, `actions`, `ripens`; dal contratto 0.10 `cross` `walk|swim|none`, e dove si nuota `depth` `shallow|deep|reef` (la secca, ADR-0230) e `fatigue`; `air`, ADR-0224; `grain` (le macchie del suolo, ADR-0267), `cover` (la copertura, ADR-0269; solo aspetto, → `mondo3d.md`); `name` e `look` di un tipo ancora da scolpire, ADR-0275; `inset` (il rientro della cima, ADR-0271), `align` (i bracci verso i vicini, ADR-0280), solo aspetto; `cut` 1-2, i livelli che scende dove il layout lo scrive, un dislivello vero entro il gradino, solo il suolo che si cammina, mai `g`, nei piani col segno `cuts`, ADR-0284; `windborne`, ciò che il vento ne stacca, particelle o cose con la deriva, ADR-0294 → `automi.md`),
+`roof`, `commonHouse`, `strata` (i terreni sotto il suolo, `layer: 'stratum'`, ADR-0091), `coverByName` (`false`: niente copertura dal nome per i terreni che non la dicono, l'interruttore del master, ADR-0275); dati: `items` (anche `model`, `look`, `container`, `actions`, `slot`, `bonus`, effetti `mana`, `decoration`, da tenere, ADR-0251), `recipes`, `loot`, `bricks` (il set strutturale: le lettere, i tasselli coi ruoli della massa, i `tags`, i `props` e il `program` in `bricks/<nome>.xml`, ADR-0295; `storey`, l'altezza dei piani dei suoi complessi, ADR-0297), `under` accanto (il set del sottosuolo, `layer: "under"`, i programmi in `under/`, ADR-0306; `underPremises`, le reti che i suoi sottosuoli scavano e la quota delle cantine, ADR-0317), `massings` e `typologies` accanto (le masse dei complessi coi programmi in `massings/`, ciò che un edificio sceglie, ADR-0297; `typologies[].massings`, le masse che una tipologia del Concilio veste; `massings[].landmark`, la torre a sé, ADR-0313; `premises.storeyShares`, le quote dei piani, `premises.attic`, gli attici (ADR-0395), e `typologies[].storeys`, ADR-0365; gli ornamenti e `palette.glass`, solo aspetto, ADR-0318), `units` e `plans` (tipi di unità coi minimi e programmi dei piani in `plans/`, `typologies[].plan`, ADR-0386), `quarters` (i quartieri delle regioni: i pesi delle masse, delle tipologie e delle varianti dei vani, `bricks[].variantOf`, ADR-0302), `layouts` (ognuno col suo `program` e, facoltativi, `strata`, il programma degli strati, ADR-0249, `street` `{ width, sidewalk }`, le strade larghe, ADR-0271, `biome`, i biomi della bozza su cui sta, ADR-0345, `band`, la fascia, ADR-0384, `grid`, le vie, ADR-0396), `distributions` e `commons` (i pesi dei ruoli di una regione, `region.distribution`, e le terre comuni a contrade, ADR-0345), `fragments`, `runes`, `spells`, `jobs` (ADR-0140), `precincts` (gli impianti, ADR-0402), `delves` (gli ipogei, coi loro `units` e `plans`, ADR-0406).
+
+### L'API Lua
+
+`ecs.each/get/set/spawn/destroy/first`; `world.free/free_real/tile/speed_at/spawn/player/player_pos/wanderers/path/find_tile/act/
+nearest/has_tag/break_entity/say/speak/set_tile/open/make_container/store_get/store_set` (il magazzino del modulo, ADR-0138), `world.nature()` (la natura del mondo, una copia, ADR-0224; `climates` dove il mondo ne restringe, ADR-0261), `world.region_at(x, y)` (la regione del luogo e l'isola sotto la casella) e `world.islands(x, y, r)` (le isole vicine col loro nome; ADR-0229, copie), `world.air_at(x, y)` (se vi si respira, ADR-0238), `world.stratum_at(x, y, depth)` (lo strato sotto la casella a `depth` caselle, una copia, ADR-0253), `world.border/net_at/net_near/net_route/net_spots` (le reti dei luoghi caricati, copie), `world.net_ask(net, da, a)` (una tratta chiesta, tenuta), `world.net_ride(id, via)` (portato lungo una via; ADR-0398), `world.hydro_at(x, y)` (l'idrografia della casella, copia `{kind, level}` o nil, ADR-0376), `world.cover_at(x, y)` (le istanze di copertura della casella, copie `{model, n, x, y}`, ADR-0269), `world.uncover(x, y, module, model?, n?)` (un'istanza di copertura diventa un'entità del modulo nel suo punto col suo aspetto, scritta nel piano, ADR-0269), `world.field(id, x, y)` (campione di un automa cellulare: copia di un vettore o numero, ADR-0254), `world.field_add(id, x, y, amount, amount_y?)` (sorgente o pozzo su eventi entro i tetti per chiamata e per tick, NaN ignorato, V-048, ADR-0254), `world.wind(x, y)` (il vento del mondo lì, una copia `{vx, vy, speed}` nelle unità del mondo, 1 il dominante più forte; nil senza vento, ADR-0255), `world.vehicle(id)` (un veicolo, una copia), `world.vehicle_set(id, {thrust, steer, power, anchored, helm})` (ciò che gli si chiede, entro i limiti, mai dove sta) `world.vehicle_of(id)` (il veicolo su cui sta un'entità; ADR-0227) e `world.vehicle_damage(id, amount)` (un colpo allo scafo, diviso per la robustezza; quanto resta, o nil; a 0 il relitto, ADR-0333), `world.carry(id, by, {lx, ly, lz, yaw, leave, trail})` (`id` portato da `by` nel punto del suo riferimento; il kernel controlla e porta; in molti solo il viandante che agisce), `world.release(id)`, `world.carrier(id)` (una copia) e `world.carrying(id)` (ADR-0298), `world.venture/venture_bring` (il passo dell'impresa e ciò che le si porta, ADR-0147; `impresa/impresa_porta` fino al contratto 0.4); `inventory.add/remove/count/equipped`; `items.find/def/bonus`; `ui.slot`;
+`input.held(azione, id?)` (i tasti di ogni viandante, ADR-0139); `bus.emit`; `log`; `hash`; `math string table utf8 pairs pcall…` (`math.random` seminato dal kernel, ADR-0055).
+Hook: `update(dt)` (sistemi), `generate_chunk`, `on_spawn(id)`, `on_interact(id, user)`,
+`on_act(id, user, action)`, `on_use(user, item)`, `on_action(user, target, item)`, `on_slot(user, slot, item, panel)`, `on_ui(user, azione)`, `on_return(luogo, trascorso)` (un luogo lasciato torna, ADR-0149); `core.items.use(user, item)`;
+`core.effects.apply(target, user, effect, x, y)`. Componenti noti (in inglese dal contratto 0.5, ADR-0163; `fino` è `expires`, non `until`, parola riservata di Lua):
+`light {radius, lit, color}`, `fire {radius}`, `ephemeral {expires}` (sparisce a tempo), `needs {hunger, thirst, energy, health, mana, oxygen}` (`oxygen` solo dove il mondo conta il respiro, scritto dal kernel, ADR-0238), `shield {expires, off}`, `goal {x, y}` (dove va un NPC),
+`activity {kind, still}`, `states` (del viandante, ogni stato `{speed, weight, light, climb, expires}`; `climb` i livelli che lascia arrampicare, ADR-0252), `climb` (l'arrampicata in corso, solo il kernel), `dive {depth, up}` (l'immersione in corso, solo il kernel, ADR-0323), `job`, `work`, `load`, `structure {concept, class, size, stage}`, `vehicle {heading, speed, turn, thrust, steer, power, anchored, helm, bumped}` (solo il kernel lo scrive; Lua lo legge come copia, ADR-0227), `fitted {of, key, model, name, yaw, hx, hy, z, top}` (un mobile di un interno, la cosa accanto ai voxel dell'edificio; solo il kernel lo scrive, ADR-0272), `drift {vx, vy}` (la via di una cosa che il vento porta; solo il kernel lo scrive, ADR-0294), `wreck {of, vessel, water, sink, left}` (un relitto; solo il kernel, ADR-0333), `carrier {by, lx, ly, lz, yaw, leave, trail}` (ciò che porta un'entità e dove su di lui; solo il kernel lo scrive, Lua lo chiede con `world.carry`, ADR-0298).
+`bus.emit("death", {hunger, thirst})` da `sys.needs` chiude la sessione.

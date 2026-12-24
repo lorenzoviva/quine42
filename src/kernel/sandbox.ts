@@ -181,7 +181,7 @@ interface KernelLua {
   unload_module(id: string): void;
   seed(n: number): void;
   has(id: string, fn: string): boolean;
-  run(id: string, fn: string, a?: unknown, b?: unknown, c?: unknown, d?: unknown): unknown;
+  run(id: string, fn: string, a?: unknown, b?: unknown, c?: unknown, d?: unknown, e?: unknown): unknown;
   check(src: string, chunkname: string): string | null;
   rune_kind(src: string): string;
   set_line(key: string, src: string): string | null;

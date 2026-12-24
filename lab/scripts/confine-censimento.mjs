@@ -61,6 +61,7 @@ const FILES = {
   'climb.ts': ['P', 'l’arrampicata: regola 10'],
   'clone.ts': ['P', 'il clone di un universo'],
   'coefficients.ts': ['C', 'le manopole e il censimento dei compiti'],
+  'contract.ts': ['P', 'il registro del Contratto: ciò che un universo può usare del kernel, scritto una volta'],
   'coherence.ts': ['M', 'la coerenza delle facciate in numeri'],
   'complex.ts': ['M', 'il complesso'],
   'complexinterior.ts': ['M', 'gli interni dei complessi'],

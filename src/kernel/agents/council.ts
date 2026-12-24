@@ -11,6 +11,7 @@ import { COMUNE } from '../cards';
 import { COUNCIL_PRINCIPLES, FOURTH_WALL_QUESTIONS, FOURTH_WALL_REASONS, FOURTH_WALL_RULE, GUARD_HAZARDS, GUARD_QUESTIONS, guardNote, guardRoute, guardRule, lexiconWords, metaBreak, quoteWanderer, type FourthWallBreak, type GuardDoor, type GuardHazard, type GuardRoute } from '../fourthwall';
 import type { FileMap, MagicRune, Spell, TerrainDef } from '../types';
 import type { WorldGraph } from '../graph';
+import { engineerReference } from '../contract';
 import { gameSetupSummary } from '../gameSetup';
 import { repairGameSetup } from '../validator';
 import { internalAnswer, internalFields, italianName } from '../internalNames';
@@ -31,6 +32,12 @@ export type AgentId = 'narrator' | 'cartographer' | 'artist' | 'sculptor' | 'phy
  * showed no implicit cache (T325: 15 calls, none served); its focus goes in the prompt. The others stay on the implicit cache.
  */
 export const CACHED_AGENTS: ReadonlySet<AgentId> = new Set<AgentId>(['actor']);
+
+/**
+ * What the kernel says after the role of an agent, at every call (T771, ADR-0417): for the Engineer the reference of the API, made from the
+ * registry of the Contract (`engineerReference`, contract.ts). The same text at every call, so it is part of the stable prefix the cache serves.
+ */
+export const ROLE_TAILS: Readonly<Partial<Record<AgentId, string>>> = { engineer: engineerReference() };
 
 export const AGENTS: Record<AgentId, { name: string; color: string; sigil: string }> = {
   narrator: { name: 'Narratore', color: '#ffcf5c', sigil: '✒' },
@@ -710,7 +717,10 @@ export class Council {
    * serves it, and the call says where each stable part ends (`cacheBreaks`).
    */
   async write(agent: AgentId, task: string, prompt: string, opts: CallOptions & { schema?: Schema; system?: string | ReadonlyArray<string | undefined>; role?: string } = {}): Promise<string> {
-    const role = opts.role ?? this.files[`prompts/agents/${agent}.md`] ?? `You are the ${agent} of the Council.`;
+    const said = opts.role ?? this.files[`prompts/agents/${agent}.md`] ?? `You are the ${agent} of the Council.`;
+    // What the kernel itself says after the role of an agent (T771, ADR-0417): the reference of the API for the Engineer, made from the
+    // registry of the Contract. It is not in the file of the prompt, which is the universe's and may be rewritten or a year old.
+    const role = ROLE_TAILS[agent] ? `${said.trimEnd()}\n\n${ROLE_TAILS[agent]}` : said;
     // The focus goes last: what comes before it is the same for every focused task of the agent (the cache).
     const focus = this.focusContext(opts.focus);
     const chi = opts.chi ?? this.payer?.(task) ?? COMUNE;

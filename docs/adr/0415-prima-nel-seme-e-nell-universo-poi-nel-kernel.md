@@ -1,6 +1,6 @@
 # ADR-0415 — Prima nel seme e nell'universo, poi nel kernel
 
-Data: 2026-12-23 · Stato: accettato (la norma); aperto dove dice «aperto» · Si affianca a: [ADR-0342](0342-l-ia-scrive-la-libreria-il-kernel-compone-il-mondo.md) (l'IA scrive la libreria, il kernel compone il mondo), [ADR-0003](0003-sandbox-moduli-e-pavimento.md) (il kernel come pavimento) · Riferimenti: la richiesta dell'autore in [`docs/userchats/to-do-2026-12-23.md`](../userchats/to-do-2026-12-23.md), lo studio [`docs/design/confine-kernel-universo.md`](../design/confine-kernel-universo.md) (T768), le domande [D/T768](../pipeline/domande/T768.md), il dettaglio [`docs/architettura/confine.md`](../architettura/confine.md)
+Data: 2026-12-23 · Stato: accettato; i punti aperti sono chiusi da [ADR-0417](0417-il-contratto-vivente.md) · Si affianca a: [ADR-0342](0342-l-ia-scrive-la-libreria-il-kernel-compone-il-mondo.md) (l'IA scrive la libreria, il kernel compone il mondo), [ADR-0003](0003-sandbox-moduli-e-pavimento.md) (il kernel come pavimento) · Riferimenti: la richiesta dell'autore in [`docs/userchats/to-do-2026-12-23.md`](../userchats/to-do-2026-12-23.md), lo studio [`docs/design/confine-kernel-universo.md`](../design/confine-kernel-universo.md) (T768), le domande [D/T768](../pipeline/domande/T768.md), il dettaglio [`docs/architettura/confine.md`](../architettura/confine.md)
 
 ## Contesto
 
@@ -66,6 +66,9 @@ Il 23/12/2026 l'autore ha deciso il principio. Lo studio T768 ha misurato dove s
 - Il **pregresso** si sposta coi suoi task, non in ordine sparso; ADR-0342 e la catena delle scale non cambiano.
 
 ## Che cosa resta aperto
+
+> Chiuso il 23/12/2026: l'autore ha risposto (1 A, 2 A, 3 A, 4 A, 5 B, 6 A, 7 A, 8 A) e le risposte sono in
+> [ADR-0417](0417-il-contratto-vivente.md). Ciò che segue è com'era al momento della decisione.
 
 Ognuno di questi punti dipende da una risposta dell'autore a [D/T768](../pipeline/domande/T768.md); lo studio ne dà la proposta.
 

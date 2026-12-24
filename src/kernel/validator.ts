@@ -41,6 +41,7 @@ import { FORM_LIMITS, MAX_FORM_TIME, MAX_FORM_XML, runMjx } from '../mj/run';
 import { MODEL_STEPS, StallWatch, unfinished } from '../mj/stall';
 import { analyzeSound } from '../mj/soundanalysis';
 import { reservedName } from './paths';
+import { luaApi } from './contract';
 import { CAMPAIGN_FILE, readCampaign } from './campaign';
 import { internalCardsIn, internalEffect, internalFields, internalManifest, internalManifest0_5, internalName, italianName, SOLO_BEFORE_0_4 } from './internalNames';
 import { strataErrors, strataPalette, strataProgramErrors } from './strata';
@@ -378,16 +379,11 @@ export function soundErrors(path: string, m: Pick<MjxModel, 'program' | 'sound'>
 
 const HEX_RE = /^#[0-9a-f]{6}$/i;
 
-/** The Lua API (prelude.lua): generated code may only call these. */
-export const LUA_API: Record<string, string[]> = {
-  ecs: ['each', 'get', 'set', 'spawn', 'destroy', 'first'],
-  world: ['free', 'free_real', 'tile', 'speed_at', 'spawn', 'player', 'player_pos', 'nearest', 'has_tag', 'break_entity', 'say', 'speak', 'set_tile', 'open', 'make_container', 'store_get', 'store_set', 'wanderers', 'path', 'find_tile', 'act', 'venture', 'venture_bring', 'nature', 'vehicle', 'vehicle_set', 'vehicle_of', 'vehicle_damage', 'carry', 'release', 'carrier', 'carrying', 'region_at', 'air_at', 'stratum_at', 'hydro_at', 'cover_at', 'uncover', 'border', 'net_at', 'net_near', 'net_route', 'net_spots', 'net_ask', 'net_ride', 'field', 'field_add', 'wind', 'islands'],
-  inventory: ['add', 'remove', 'count', 'equipped'],
-  input: ['held'],
-  bus: ['emit'],
-  items: ['find', 'def', 'bonus'],
-  ui: ['slot'],
-};
+/**
+ * The Lua API (prelude.lua): generated code may only call these. Made from the registry of the Contract (T771, ADR-0417; `LUA_PRIMITIVES`,
+ * contract.ts): a function is given by writing its row there, never by adding a name here.
+ */
+export const LUA_API: Record<string, string[]> = luaApi();
 
 /**
  * The buildings an environment's rules draw narrower than the Medium structure (T718, ADR-0377, `narrowLot`; before, T651, those neither a

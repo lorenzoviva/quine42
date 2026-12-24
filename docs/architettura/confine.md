@@ -1,4 +1,4 @@
-# Il confine del kernel e il Contratto
+# Il confine del kernel
 
 > Livello 3 — [Indice dei dettagli](../architettura-dettagli.md) · [Panoramica](../panoramica.md) · Nucleo: [`AGENTS.md`](../../AGENTS.md)
 
@@ -26,8 +26,9 @@ aggiunge qualcosa al gioco.
 - **Mai logica o nomi di un dominio nel kernel.** L'esempio buono: i tubi pneumatici, un modulo fuori dal kernel che il kernel non cita.
   L'esempio da non ripetere: `serviceTick`, i cavalli di un ippodromo dentro `kernel.ts`.
 - **Il kernel non riconosce le cose di un mondo dal nome.** Legge un campo dichiarato (`role`, `tags`, `spot`, `vehicle`…), che il Concilio
-  scrive e il validatore esige. Le espressioni regolari su parole italiane e inglesi che ci sono (111 in 26 file il 23/12/2026) non crescono;
-  restano dove riparano un universo di prima.
+  scrive e il validatore esige. Le espressioni regolari su parole italiane e inglesi che ci sono (111 in 26 file il 23/12/2026) non crescono:
+  le conta il test del Contratto, file per file, e chi ne porta nei dati abbassa la riga del suo file. Restano dove riparano un universo di
+  prima.
 - **Nel seme, i dati prima di Lua.** Tre forme, in quest'ordine: **dati** (un modulo `data` col suo schema: nessun costo a tick, il motore che
   li legge resta TypeScript), **programma** (MarkovJunior, per ciò che ha una forma), **Lua** (per ciò che decide: a eventi o a ritmo lento).
   La soglia è misurata: un attraversamento fra Lua e il kernel costa 4-14 µs, mille volte una chiamata TypeScript; un sistema Lua che ne fa
@@ -42,9 +43,10 @@ aggiunge qualcosa al gioco.
 2. **Un task sul kernel si apre solo se manca una primitiva generale**, o per una delle altre quattro ragioni. La primitiva si disegna
    generale (senza il nome di ciò che la chiede), con i suoi tetti, e il primo che la usa è un modulo del seme nello stesso task o nel
    successivo.
-3. **Chi esegue** dice nell'esito che cosa ha toccato (la riga `CONFINE:`, [`docs/pipeline/README.md`](../pipeline/README.md)).
-4. **Chi espone** una primitiva, un campo di manifest, un tag MarkovJunior o un compito del Concilio allinea nello stesso task tutte le facce
-   del Contratto (sotto).
+3. **Chi esegue** dice nell'esito che cosa ha toccato (la riga `CONFINE:`, [`docs/pipeline/README.md`](../pipeline/README.md)): dopo
+   «esposto:» va il nome della riga che ha scritto nel registro del Contratto (la funzione, il campo, il tag, il compito).
+4. **Chi espone** una primitiva, un campo di manifest, un tag MarkovJunior o un compito del Concilio scrive nello stesso task la sua riga
+   nel registro del Contratto ([`contratto.md`](contratto.md)): il test tiene insieme le facce.
 
 ## Le eccezioni
 
@@ -72,25 +74,15 @@ l'universo non lo tocca, un file nuovo arriva, un file riscritto o cancellato re
 
 ## Il Contratto fra il kernel e gli universi
 
-Ciò che la `Y` della versione `X.Y.Z` conta (`Contract`, `contractOf` in `src/kernel/version.ts`), in quattro facce:
+Ciò che la `Y` della versione `X.Y.Z` conta (`Contract`, `contractOf` in `src/kernel/version.ts`), in quattro facce: l'API Lua con gli hook,
+i componenti e gli effetti; i campi dei manifest; i tag di MarkovJunior; i compiti del Concilio. Dal 23/12/2026 è **un registro solo**
+(`src/kernel/contract.ts`, e `CENSUS` con `shape` e `writes`), da cui si generano il validatore, il riferimento dell'API per l'Ingegnere e
+le tabelle del suo documento: [`contratto.md`](contratto.md) ([ADR-0417](../adr/0417-il-contratto-vivente.md)). Lì ci sono le righe, come se
+ne aggiunge una, i `writes` di ogni compito e gli scollamenti dichiarati.
 
-| Faccia | Che cos'è | Dove è scritta oggi |
-|---|---|---|
-| 1 | API Lua, hook, componenti, effetti | `src/kernel/prelude.lua`, `sandbox.ts` (`Host`, `emptyHost`), `kernel.ts` (`makeHost`), `validator.ts` (`LUA_API`), `universe/prompts/agents/engineer.md`, `AGENTS.md`, `tests/helpers.ts` (`fakeHost`), `types.ts` (`Effect`), `universe/modules/core.effects/` |
-| 2 | i campi dei manifest e dei dati | `types.ts` (`Manifest`), `validator.ts` e le prove di ogni schema, `AGENTS.md`, i prompt |
-| 3 | i linguaggi MarkovJunior | `src/mj/model.ts`, `src/kernel/mj.ts`, i prompt dello Scultore, del Musicista, del Cartografo |
-| 4 | le capacità del Concilio | `coefficients.ts` (`CENSUS`), `src/kernel/agents/`, `ai/mock.ts`, `universe/prompts/agents/`, `paths.ts` (`councilMayWrite`) |
-
-Finché il registro unico e il suo test non ci sono (il task K1 dello studio), il Contratto si tiene a mano e si controlla con il prototipo:
-
-```bash
-npx vite-node lab/scripts/contratto-matrice.ts                          # gli scollamenti fra le facce
-npx vite-node lab/scripts/contratto-matrice.ts -- --matrice             # la matrice intera
-npx vite-node lab/scripts/contratto-matrice.ts -- --universi <cartella> # e ciò che i moduli di quegli universi chiamano davvero
-```
-
-Chi tocca una faccia lo lancia prima di consegnare: uno scollamento nuovo si chiude, o si dichiara col suo motivo nell'elenco in cima allo
-script. Il 23/12/2026: 65 funzioni Lua, 16 hook, 21 effetti, 60 campi di manifest, 29 tag, 82 compiti; 14 scollamenti aperti e 8 dichiarati.
+`tests/contratto.test.ts` fa fallire `npm test` se una faccia non torna: chi espone una primitiva, un campo, un tag o un compito scrive la
+sua riga nel registro nello stesso task, e chi aggiunge una funzione per Lua la fa usare a un modulo del seme (o le scrive una prova in
+`tests/contratto/`). `npm run contratto` rifà le tabelle; `-- --usi <cartella>` dice chi chiama che cosa, nel seme e negli universi.
 
 ## Gli strumenti di misura
 
@@ -102,9 +94,23 @@ script. Il 23/12/2026: 65 funzioni Lua, 16 hook, 21 effetti, 60 campi di manifes
 | `npx vite-node lab/scripts/confine-timbri.ts` | quali timbri sono dati, riletti bit per bit |
 | `npx vite-node lab/scripts/confine-ingegnere.ts -- <universi>` | i token della Fucina e il costo di un ciclo a turni dai prezzi di `prices.ts` |
 
-## Che cosa non c'è ancora
+## Che cosa ha deciso l'autore, e che cosa non c'è ancora
 
-Il registro del Contratto e il suo test, le primitive nuove (eventi, cose posate, pannelli ricchi, azioni di forma, effetti, input, ambiente,
-fuori vista, le domande al Concilio), le librerie `lib.*`, i cataloghi e i timbri nel seme, la gente del mondo come dati e politica,
-l'Ingegnere a turni, le mancanze di primitive nel registro del Concilio: sono la catena proposta dallo studio, in attesa delle risposte
-dell'autore ([`domande/T768.md`](../pipeline/domande/T768.md)).
+Le otto risposte del 23/12/2026 a [`domande/T768.md`](../pipeline/domande/T768.md), per intero in
+[ADR-0417](../adr/0417-il-contratto-vivente.md):
+
+| | Punto | Che cosa si fa |
+|---|---|---|
+| 1 | quanto in Fase I | tutta la catena, nell'ordine dello studio: i primi sette task sono il minimo |
+| 2 | la gente del mondo | dati e politica: le tabelle nel seme, le decisioni a eventi; registro, validatori, chiamate e pathfinding restano nel kernel |
+| 3 | chiedere al Concilio da Lua | `choose`, `say` e `write` in Fase I, con la manopola a 0 se l'universo non la accende |
+| 4 | le librerie `lib.*` | poche funzioni pure nel preludio, e un tipo di modulo `library` nel seme senza accesso al mondo |
+| 5 | i timbri | le dieci forme nei dati, e `dungeon` e `lair` come programmi del seme; le due procedure restano nel kernel solo per ridisegnare i luoghi già scritti |
+| 6 | il Contratto | un registro e il suo test; «Manifest» e «API Lua» fuori dal nucleo, il cui tetto scende a 54 KB |
+| 7 | l'Ingegnere a turni | tre livelli in lobby, e prima un banco a pagamento da 5 $ |
+| 8 | le parole di un mondo | un cricchetto: il conto non cresce, file per file, e le espressioni passano ai dati quando il loro file viene toccato |
+
+Il registro del Contratto e il suo test ci sono. Non ci sono ancora: le primitive nuove (eventi, cose posate, pannelli ricchi, azioni di
+forma, effetti, input, ambiente, fuori vista, le domande al Concilio), le librerie `lib.*`, i cataloghi e i timbri nel seme, la gente del
+mondo come dati e politica, l'Ingegnere a turni, le mancanze di primitive nel registro del Concilio, un compito che scriva un impianto o
+un ipogeo. Sono la catena dello step 46, un task per voce.

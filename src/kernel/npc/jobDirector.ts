@@ -154,7 +154,7 @@ export class JobDirector {
       origin: JOB_TASK,
       jobs: [entry],
     };
-    this.host.write(`modules/${moduleId}/manifest.json`, JSON.stringify(manifest, null, 2) + '\n');
+    this.host.write(`modules/${moduleId}/manifest.json`, JSON.stringify(manifest, null, 2) + '\n', JOB_TASK);
     this.host.applyWorking();
     this.host.commitContent(`mestiere: ${trade}`, JOB_TASK, 'narrator', COMUNE);
   }
