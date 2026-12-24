@@ -4939,3 +4939,4 @@
 - [2026-12-24T19:13:58.422Z] task/T803 integrato in 3d; worktree e branch tolti.
 - [2026-12-24T19:19:10.094Z] lancio T807 su claude (Opus 5.6, sforzo extra) in H:\projects\rune\.claude\worktrees\t807 — lancia
 - [2026-12-24T19:19:25.752Z] lancio T806 su neon (Gemini 4 Neon, sforzo extra) in H:\projects\rune\.claude\worktrees\t806 — lancia
+- [2026-12-24T19:20:29.820Z] orchestratore: epoca 1257 su claude (contesto a 52 % della finestra)

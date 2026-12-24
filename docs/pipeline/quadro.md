@@ -3,12 +3,12 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 24/12/2026 alle 20:24 CET, epoca 1256 (claude). Crediti: vedi `stato`.
+Aggiornato il 24/12/2026 alle 20:21 CET, epoca 1257 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
 - **Orchestratore su `claude`**: Claude `week (all models)` **97 %** (reset 31/12 17:00 CET), 5h **62 %** (reset **23:00 CET**); `Gemini Models` settimana **20 %** (`neon`, reset 29/12 06:08 CET), 5h **50 %** (reset **21:13 CET**); `agy-opus`/`agy-sonnet` **100 %**; modalità **manuale** dal 23/12 00:46 CET: `lancia Txx` senza `--rischio` e un solo task Claude alla volta (`limiti.conto.claude: 1`, salvo `p0`).
-- **Generatore (`claude`, abbonamento `api: false`):** acceso, dalle 18:02 fa `orichalcum (giro modelli-mancanti)`, speso 2 di 5 % della settimana.
+- **Generatore (`claude`, abbonamento `api: false`):** acceso, dalle 18:02 fa `orichalcum (giro modelli-mancanti)`, speso 3 di 5 % della settimana.
 - **Chiusi:** catena di T659 (ADR-0342; restano regioni già viste in acqua sul bordo), step 44 e 45, assistente dell'editor (A1-A6), Spazio (S6, non provato su Gemini reale). Rossi solo locali di questo worktree, da file dell'autore: 2 `forte-handmade`, 1 `docs/.tmp` in `documenti.test.ts`. A una domanda di lancio aperta è rosso anche «avvio.md d'esempio» di `pipeline.test.ts` (legge lo stato vivo). **Base `3d` verde** con `T793` (suite intera 6 334 test e typecheck).
 - **Piattaforma e pipeline:** `T648` (ADR-0331), `T692` (ADR-0356, `limiti.conto.claude: 1`), `T693` (`.pipeline/PIANO.md`), `T794` (ADR-0418: un task su Claude fermo sul limite in attesa di un comando riparte da solo) e `T799` attivi; graphify **tolto** (`T766`, ADR-0409). Kernel nel base: **0.14.52** (`T793`). Primi liberi: **0.14.53** (lo prende `T807`), **ADR-0434**, **V-075**. **`AGENTS.md` a 45 935 byte su 55 296** (`T793` ne ha tolti 9 354, nessun ADR né rimando perso): lo spazio non trattiene più nessuno; due norme cadute le rimette `T784` (scritto nel suo blocco).
 
@@ -41,5 +41,5 @@ Aggiornato il 24/12/2026 alle 20:24 CET, epoca 1256 (claude). Crediti: vedi `sta
 
 ## Ultime 2 epoche
 
-- **1255 (claude):** controllato il taglio di `AGENTS.md` e integrato `T793`; `T784` e `T804` pronti al lancio (numeri senza scadenza, merge finale); l'accesso di Claude può finire già dal 30/12.
 - **1256 (claude):** integrato `T803`; dai suoi difetti `T806` e `T807`, approvati come correzioni e lanciati; `T743` aspetta `T807`.
+- **1257 (claude):** nessun evento da decidere; controllati all'avvio `T806` e `T807` (al lavoro), il to-do vuoto e le domande aperte (nessuna risposta nuova).
