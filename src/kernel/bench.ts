@@ -8,7 +8,7 @@ import { ITEM_CATEGORIES } from './types';
 import { internalComponents, internalFieldPath, internalFields, internalName } from './internalNames';
 import { memoryStore } from './repo';
 import { MockAiModels } from './ai/mock';
-import { PANEL_KEYS } from './contract';
+import { PANEL_KEYS, type InputAction } from './contract';
 import { lineWritten, panelsOf, type PanelUse } from './modulepanel';
 
 /** Side of the scene of a case, in tiles (the wanderer in the middle). */
@@ -173,7 +173,13 @@ export function cleanCases(raw: unknown, ui: Manifest['ui'], lines: number): { c
         const key = PANEL_KEYS.find((k) => k === String(p.key ?? '').toLowerCase().trim());
         if (key && elementFor(panels, 'grid', undefined)) passi.push({ type: tipo, key });
         else errors.push(`«${titolo}»: ${key ? 'nessuna griglia del pannello sente i tasti' : `«${p.key}» non è un tasto (${PANEL_KEYS.join(', ')})`}`);
-      } else if (tipo === 'wait') passi.push({ type: tipo, seconds: num(p.seconds, 0.1, MAX_SECONDS, 1) });
+      } else if (tipo === 'press') {
+        // What Lua reads of whoever plays (T783, ADR-0433): the use held (F) or the other (B), and where they point, from the middle of the scene.
+        const key = String(p.key ?? 'use').toLowerCase().trim();
+        if (key === 'use' || key === 'alt') passi.push({ type: tipo, key, seconds: num(p.seconds, 0.1, MAX_SECONDS, 0.1) });
+        else errors.push(`«${titolo}»: «${p.key}» non è un tasto che si preme fuori da un pannello (use, alt)`);
+      } else if (tipo === 'aim') passi.push({ type: tipo, x: num(p.x, -BENCH, BENCH, 1), y: num(p.y, -BENCH, BENCH, 0) });
+      else if (tipo === 'wait') passi.push({ type: tipo, seconds: num(p.seconds, 0.1, MAX_SECONDS, 1) });
       else if (tipo === 'walk') {
         const verso = internalName('passi-banco', id(p.toward).replace(/^sotto$/, 'giu').replace(/^sopra$/, 'su'));
         if (verso in WAYS) passi.push({ type: tipo, toward: verso as BenchWay, seconds: num(p.seconds, 0.1, MAX_SECONDS, 1) });
@@ -353,8 +359,12 @@ export async function runCase(
     const done = panel ? k.usePanel(panel.id, what) : 'non è nel pannello';
     if (done !== true) errori.push(`passo ${i + 1}: ${done}`);
   };
+  // The cursor of the scene (T783): where the last `aim` put it, so many tiles from the wanderer wherever they are.
+  let cursor: { x: number; y: number } | undefined;
+  k.pointer = () => cursor && { x: k.wandererPos().x + cursor.x, y: k.wandererPos().y + cursor.y };
   (c.steps ?? []).forEach((p, i) => {
     let ok = true;
+    if (p.type === 'aim') cursor = { x: p.x, y: p.y };
     if (p.type === 'slot') {
       const it = item(p.item);
       const at = it ? k.inventory().slots.findIndex((s) => s?.item === it) : -1;
@@ -375,6 +385,10 @@ export async function runCase(
     if (p.type === 'wait') run(p.seconds);
     else if (p.type === 'walk') {
       k.input.setHeld(WAYS[p.toward], true);
+      run(p.seconds);
+      k.input.releaseAll();
+    } else if (p.type === 'press') {
+      k.input.setHeld(p.key as InputAction, true);
       run(p.seconds);
       k.input.releaseAll();
     }

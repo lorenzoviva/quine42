@@ -18,6 +18,10 @@ export interface Host {
   first(name: string): number | undefined;
   /** Whether an action is held: by the wanderer acting, or by the wanderer whose body is `id` (T263, ADR-0139). */
   held(action: string, id?: number): boolean;
+  /** Whether an action was pressed (T783, ADR-0433): for one tick a press, by the wanderer acting or by the one whose body is `id`. */
+  pressed(action: string, id?: number): boolean;
+  /** Where a wanderer points (T783): `{x, y, dx, dy}`, a copy, or undefined for a body that is no wanderer's. What their client said, cut to its reach. */
+  aim(id?: number): unknown;
   /** Every wanderer in this kernel: their body, who they are, where they are in the world (T263, ADR-0139). */
   wanderers(): unknown;
   /** The next point of the way from (x, y) to (tx, ty) on the tiles of the places loaded (T245b, ADR-0140), for a body of half-size r (T299), or undefined. */
@@ -54,6 +58,10 @@ export interface Host {
   /** z: the height of the feet (tiles, `pos.z`), the floor of a structure one is on (T53b). */
   free(x: number, y: number, r: number, z?: number): boolean;
   free_real(x: number, y: number, r: number, z?: number): boolean;
+  /** Whether one point sees another (T783, ADR-0433; sight.ts), the feet at `z0` and `z1` there; false beyond the ceilings of the module running. */
+  los(x0: unknown, y0: unknown, x1: unknown, y1: unknown, z0?: unknown, z1?: unknown): boolean;
+  /** Where a line stops (T783): `{x, y, z, d, hit, id}`, a copy; undefined when what is asked is no line. */
+  cast(x: unknown, y: unknown, dx: unknown, dy: unknown, max: unknown, tag?: unknown, z?: unknown): unknown;
   tile(x: number, y: number): string;
   player_get(key: string): unknown;
   /** Returns an error message to raise in Lua, or undefined. */
@@ -675,6 +683,8 @@ function emptyHost(): Host {
     destroy: () => {},
     first: () => undefined,
     held: () => false,
+    pressed: () => false,
+    aim: () => ({ x: 0, y: 3, dx: 0, dy: 1 }),
     wanderers: () => [],
     path: () => undefined,
     find_tile: () => undefined,
@@ -693,6 +703,8 @@ function emptyHost(): Host {
     store_set: () => false,
     free: () => true,
     free_real: () => true,
+    los: () => true,
+    cast: () => ({ x: 0, y: 0, z: 0, d: 0 }),
     tile: () => '',
     player_get: () => 0,
     player_set: () => undefined,

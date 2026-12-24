@@ -89,6 +89,7 @@ motivo: una riga si può sempre togliere, aggiungerne una vuol dire scrivere per
 | un campo di un registro che Lua legge | la riga in `LUA_REGISTRY_FIELDS` e l'elenco di `tests/sicurezza/registri-lua.test.ts`: mai una parola di un viandante | la firma, il riferimento, la tabella, il filtro (`named`) |
 | una chiave dell'atmosfera, un cielo, ciò che cade | la riga in `LUA_AMBIENT` (o in `LUA_SKIES`, `LUA_PRECIPS`), `ambientValue` e `Ambience.look`, il disegno in `src/render/ambience.ts` o `windbornestep.ts`, l'elenco di `tests/sicurezza/ambiente.test.ts` | la riga della primitiva, il riferimento |
 | un elemento di un pannello | il tipo in `UiElement`, la riga in `PANEL_ELEMENTS` (senza, non compila), `readElement` ed `elementError`, `panelUse` se vi si fa qualcosa, il disegno in `PanelBody`, lo schema in `mechanics.ts`, i casi di `tests/sicurezza/pannelli.test.ts` | il riferimento, la tabella, il validatore |
+| un’azione della tastiera che Lua legge | il nome in `INPUT_ACTIONS`, il tasto in `HOLD` (`src/kernel/input.ts`), il pulsante in `src/ui/touch.ts`, la riga nell’aiuto (`index.html`) | `input.held`, `input.pressed`, i tasti di una griglia, ciò che il server ammette |
 | un componente che solo il kernel scrive | la riga in `LUA_COMPONENTS` con `set: 'no'` | `ecs.set` lo rifiuta, l'Ingegnere lo sa |
 | un effetto | il tipo in `Effect`, la riga in `EFFECTS`, il ramo in `validateEffects`, chi lo applica | la tabella |
 | un campo del manifest | il campo in `Manifest`, la riga in `MANIFEST_FIELDS`, il controllo nel validatore | la tabella |
@@ -132,6 +133,8 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.set_tile(x, y, code)` | `true` or `false` | Ingegnere | 0.1 | — |
 | `world.find_tile(code, x, y, radius)` | the centre `{x=, y=}` of the nearest tile with that code, or `nil` | Ingegnere | 0.1 | — |
 | `world.path(x, y, tx, ty, r)` | the next point `{x=, y=}` of the way, or `nil` | Ingegnere | 0.1 | the searches of a tick share 4 000 nodes: a long one goes on at the next ticks |
+| `world.los(x0, y0, x1, y1, z0, z1)` | `true` or `false` | Ingegnere | 0.14 | 32 tiles; the lines of a module cross at most 1024 tiles a tick |
+| `world.cast(x, y, dx, dy, max, {tag=, z=})` | `{x=, y=, z=, d=, hit=, id=}` or `nil` | Ingegnere | 0.14 | as `world.los` |
 | `world.say(text)` | — | Ingegnere | 0.1 | 300 characters |
 | `world.speak(id, text)` | — | Ingegnere | 0.1 | — |
 | `world.draw(key, a, b)` | a number, 0 to 1 (1 never) | Ingegnere | 0.14 | — |
@@ -236,6 +239,8 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | Funzione | Torna | Per | Da | Tetti |
 |---|---|---|---|---|
 | `input.held(action, id)` | `true` or `false` | Ingegnere | 0.1 | — |
+| `input.pressed(action, id)` | `true` or `false` | Ingegnere | 0.14 | 4 presses of an action wait their tick |
+| `input.aim(id)` | `{x=, y=, dx=, dy=}`, or `nil` when that is no wanderer | Ingegnere | 0.14 | 12 tiles from the body |
 | `bus.emit(name, data)` | `true`, or `false` when the kernel does not take it | Ingegnere | 0.1 | 32 events said or caused by a module in a tick; `data` at most 2 KB and 4 tables deep, its numbers finite |
 
 **Chiedere al Concilio**
@@ -253,7 +258,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `ui.close(user)` | `true`, or `false` when they have none of yours open | Ingegnere | 0.14 | — |
 | `items.bonus(id, name)` | a number, 0 if none | Ingegnere | 0.1 | — |
 
-85 funzioni in 8 tabelle, 84 per l'Ingegnere.
+89 funzioni in 8 tabelle, 88 per l'Ingegnere.
 <!-- /contratto:api -->
 
 ### Ciò che un modulo vede oltre le tabelle
@@ -300,7 +305,7 @@ Le funzioni di un modulo che il kernel chiama, se il modulo le ha.
 | `M.on_act(id, user, action)` | Ingegnere | ogni modulo | 0.1 | When the wanderer chooses one of the "actions" of the thing from the menu (E): `action` is the id of the action. Return the text to show. Example: sleeping → `local n = ecs.get(user, "needs"); n.energy = 100`. |
 | `M.on_interact(id, user)` | Ingegnere | ogni modulo | 0.1 | For things with a single interaction: return the text to show. |
 | `M.on_use(user, item)` | Ingegnere | ogni modulo | 0.1 | When the wanderer uses the tool from the inventory: return the text. To consume it: `inventory.remove(user, item, 1)`. |
-| `M.on_action(user, target, item)` | Ingegnere | ogni modulo | 0.1 | When the tool is held and the wanderer presses F; `target` is the entity in front of them or `nil`. Return the text. |
+| `M.on_action(user, target, item)` | Ingegnere | ogni modulo | 0.1 | When the tool is held and the wanderer presses F; `target` is the entity in front of them or `nil`. Return the text. Where they point is `input.aim(user)`. |
 | `M.on_slot(user, slot, item, panel)` | Ingegnere | a module with a panel | 0.1 | When an item goes into a slot of the module's panel, or out of it (`item` is nil then). |
 | `M.on_ui(user, action, value, ctx)` | Ingegnere | a module with a panel | 0.1 | When the wanderer uses an element of a panel of the module: `action` is the id of the element, `value` what they chose or wrote (see the elements of a panel; nil for a button), `ctx` a table of its own, `{panel=, entity=, row=, col=, text=}`: the panel, the thing it was opened from, where the cell is, what the row says, each only where there is one. Return a text to say, or nothing. |
 | `M.on_return(place, elapsed)` | Ingegnere | ogni modulo | 0.1 | When a place nobody was seeing is seen again, with the seconds passed (there, meanwhile, Lua was not running). |
@@ -575,6 +580,29 @@ Un modulo porta le sue interfacce nel campo `ui` del manifest e ne apre una dava
 8 elementi, un elenco chiuso; `label` sta su ognuno. Quando non apre, `ui.open` dice perché: `user`, `panel`, `entity`, `often`.
 <!-- /contratto:panels -->
 
+### I tasti, la mira e la linea di vista
+
+Che cosa preme chi gioca, dove punta, e che cosa c'è in mezzo (T783, [ADR-0433](../adr/0433-i-tasti-la-mira-e-la-linea-di-vista.md); `src/kernel/input.ts`, `aim.ts` e
+`sight.ts`, puri; il kernel in `heldBy`, `pressTick`, `aiming`, `aimSeen`, `sees`, `castLine`):
+
+- **Le azioni** sono sei (`INPUT_ACTIONS`), le stesse che dà una griglia: `up`, `down`, `left`, `right` nel verso del mondo, `use` (**F**) e `alt` (**B**). Nient'altro di una tastiera
+  esce da un client. `F` chiama anche `M.on_action` dello strumento impugnato, anche con niente davanti (`target` è `nil`), da soli e in molti.
+- **`input.pressed(action, id)`** è vero per un tick a pressione: si legge in `update`. Le pressioni aspettano il loro tick (al più quattro per azione), quindi una più breve di un
+  fotogramma, o due che la rete porta insieme, non si perdono. Una direzione premuta è quella del mondo in cui porta il tasto da solo, con la camera com'è.
+- **`input.aim(id)`** dà il punto sul terreno sotto il cursore e la direzione dal corpo. Vale solo mentre un modulo che dice **`aim`** nel manifest è in mano, ha un pannello aperto davanti a quel
+  viandante o è il veicolo che guida: per gli altri, e senza cursore, è tre caselle dove si guarda. Il campo lo scrive il kernel quando il codice nomina `input.aim` (`readsAim`), e il validatore
+  rifiuta un codice generato che la legge senza dirlo; si scrive a mano dove chi legge è un altro modulo. La stessa risposta da soli e in molti.
+- **Non è una verità**: è ciò che dice chi gioca, entro 12 caselle dal corpo. Se in mezzo c'è un muro lo dice `world.los`.
+- **`world.los(x0, y0, x1, y1, z0, z1)`** e **`world.cast(x, y, dx, dy, max, {tag=, z=})`** sono una linea sola, all'altezza degli occhi (0,6 caselle), dal terreno di un capo a quello dell'altro: la
+  fermano un muro, un bosco, una roccia (alti due caselle), un dislivello, un impalcato, la terra attorno a una galleria e i voxel di ciò che è solido. Si vede oltre l'acqua, sopra una
+  cassa, da una finestra, da una porta aperta. Ciò che sta esattamente a un capo non nasconde sé stesso.
+- **I piani**: chi non dice `z` ha quello del viandante che sta alla partenza, se ce n'è uno, se no il terreno. `cast` ridà `z`: ciò che vola la ripassa alla chiamata dopo e resta sul suo piano.
+- **Per ciò che vola**: una `cast` a tick, lunga quanto vola in quel tick, con il `tag` di chi si può colpire; si parte dal mezzo del corpo, perché un passo più in là può essere già oltre il muro.
+  L'esempio è il fucile di T183 (`tests/espressivita/moduli/mech.fucile`); nel browser, `lab/banco/mira/`.
+- **I tetti**: 32 caselle a linea, 1 024 caselle a tick per modulo (`sight.tiles`), poi non si vede niente e il modulo ha il guasto `module:<id>:sight`. Una linea costa 33-70 µs da Lua; la
+  stessa camminata con `world.free` 200-680 (`lab/scripts/linea-di-vista.ts`).
+- **In molti** → [`multigiocatore.md`](multigiocatore.md); la sicurezza è V-074.
+
 ### I tetti
 
 Una tabella sola (`LUA_LIMITS`, regola 8e): ogni primitiva nuova ci scrive i suoi, e ognuno ha il suo test in `tests/sicurezza/`. I tetti
@@ -637,6 +665,12 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `offers.garments` | 48 | the garment ids offered across the three zones in a `"people:dress"` event (card garments and trade matches are always included) |
 | `offers.calls` | 16 | the `world.choose` calls of a module in a tick: beyond, they are refused and the module has the fault `module:<id>:choose` |
 | `offers.timeout` | 15 | the seconds of the world an open offer waits for a pending `council.ask` before the kernel falls back to its default |
+| `input.presses` | 4 | the presses of an action of a wanderer that wait to be heard, one a tick: those beyond are lost |
+| `input.reach` | 12 | how far from their body a wanderer points, in tiles: the server cuts what is said farther |
+| `input.ahead` | 3 | how far ahead of who has no cursor `input.aim` is, in tiles |
+| `input.aims` | 10 | how often a second a client says where its wanderer points, and once more with each press; the server hears twice as many |
+| `sight.reach` | 32 | how long a line of `world.los` and `world.cast` is at most, in tiles: farther, one does not see |
+| `sight.tiles` | 1024 | the tiles the lines of a module cross in a tick: beyond, one sees nothing, a line stops where it starts and the module has the fault `module:<id>:sight` |
 | `panels.panels` | 4 | the panels of a module |
 | `panels.elements` | 24 | the elements of a panel |
 | `panels.rows` | 32 | the rows of a `list` |
@@ -785,6 +819,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `precincts` | data | `precinctErrors`, `provePrecinct` | autore | The precincts of the library: the large and special buildings of a setting. |
 | `delves` | data | `delveModuleErrors` | autore | The delves of the library: the mines and the dungeons of a setting. |
 | `society` | data | `societyErrors` | autore | The tables of the people of the world: words by language, life constants, house phases and roles, fork defaults and leanings, default routines. |
+| `aim` | system, entity, item | `parseManifest` | kernel, autore | `true`: the module reads where a wanderer points (`input.aim`), who has it in hand, before one of its panels or at its helm says it to the server. The kernel writes it when the code reads it. |
 | `ui` | system, entity, item | `cleanPanel`, `panelErrors` | `mechanic.design`, `forge.code`, autore | The panels of the module, one or a list of at most 4: `id`, `title`, `description`, `elements` (at most 24, of the kinds of the panels), `tab` (`false`: a system's that is no tab of the inventory). |
 | `runes` | data | `validateNewRune` | `rune.invent` | The runes of magic, by token. |
 | `spells` | data | `validateEffects` | `spell.name` | The incantations, by sequence of tokens. |
@@ -792,7 +827,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `actions` | entity | `parseManifest`, `validateEffects` | `forge.concept`, `action.judge` | What one can do to it from the menu: `id`, `label`, `requires`, `effects`. |
 | `cases` | system | `cleanCases` | `mechanic.design` | The cases of a system: small scenes the bench runs with the real code. |
 
-63 campi. Quelli che nessun compito del Concilio scrive, col motivo:
+64 campi. Quelli che nessun compito del Concilio scrive, col motivo:
 
 - `singleton`: only the modules the kernel calls by name have one
 - `persist`: what lasts for a generated module is its store (`world.store_set`): the rollback of the seed's own state is not the Council's to say

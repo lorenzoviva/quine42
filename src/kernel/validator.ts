@@ -41,6 +41,7 @@ import { FORM_LIMITS, MAX_FORM_TIME, MAX_FORM_XML, runMjx } from '../mj/run';
 import { MODEL_STEPS, StallWatch, unfinished } from '../mj/stall';
 import { analyzeSound } from '../mj/soundanalysis';
 import { reservedName } from './paths';
+import { readsAim } from './aim';
 import { LUA_TABLES, eventErrors, luaApi } from './contract';
 import { CAMPAIGN_FILE, readCampaign } from './campaign';
 import { internalCardsIn, internalEffect, internalFields, internalManifest, internalManifest0_5, internalName, italianName, SOLO_BEFORE_0_4 } from './internalNames';
@@ -517,6 +518,8 @@ export class Validator {
     if (m.logic !== undefined && typeof m.logic !== 'string') err('logic deve essere un percorso relativo');
     // The events its `on_event` listens to (T773, ADR-0421): of the kernel's closed list, or `lua:<name>` for what a module says.
     if (m.events !== undefined) for (const e of eventErrors(m.events)) err(e);
+    // Whether its code reads where a wanderer points (T783, ADR-0433).
+    if (m.aim !== undefined && typeof m.aim !== 'boolean') err('aim deve essere true o false');
     if (m.appearance) {
       if (typeof m.appearance.glyph !== 'string' || [...m.appearance.glyph].length !== 1) err('appearance.glyph deve essere un singolo carattere');
       if (typeof m.appearance.color !== 'string') err('appearance.color mancante');
@@ -799,6 +802,8 @@ export class Validator {
         // Who draws a button, a list one chooses in, a line, a board, hears what is done on it (T782): without `on_ui` it would do nothing, in silence.
         const pressed = panelsOf(manifest).find(usesOnUi);
         if (pressed && !this.sandbox.probed('on_ui')) errors.push(`il pannello «${pressed.title}» ha elementi che si usano ma logic.lua non ha M.on_ui(user, action, value, ctx)`);
+        // Who reads where a wanderer points says so (T783, ADR-0433): the kernel writes it (`readsAim`), and without it their client would keep it to itself.
+        if (!manifest.aim && readsAim(stripLuaText(logic))) errors.push('logic.lua legge dove mira il viandante (input.aim) ma il manifest non dice "aim": true: troverebbe solo la direzione in cui guarda');
         // Who asks the Council hears the answer (T786, ADR-0426): without it the question would cost and nobody would know what came back.
         if (ASKS_COUNCIL_RE.test(stripLuaText(logic)) && !manifest.events?.includes(COUNCIL_ANSWER)) errors.push(`logic.lua chiede al Concilio (council.ask) ma il modulo non ascolta "${COUNCIL_ANSWER}" ("events", e M.on_event): la risposta non arriverebbe mai`);
       }

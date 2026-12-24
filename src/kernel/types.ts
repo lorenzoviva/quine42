@@ -390,6 +390,11 @@ export interface Manifest {
    * a module says with `bus.emit` as `lua:<name>`. Said here and not in a call: the kernel knows whom to call without running anything.
    */
   events?: string[];
+  /**
+   * The module reads where a wanderer points (`input.aim`, T783, ADR-0433): while they have it in hand, one of its panels open or its helm, their
+   * client says it to the server. The kernel writes it when the code reads it (`readsAim`); by hand, where the code that reads it is another's.
+   */
+  aim?: boolean;
   appearance?: Appearance;
   physics?: Physics;
   components?: Record<string, any>;
@@ -583,7 +588,10 @@ export type BenchStep =
   | { type: 'cell'; action: string; row: number; col: number }
   | { type: 'key'; key: string }
   | { type: 'wait'; seconds: number }
-  | { type: 'walk'; toward: BenchWay; seconds: number };
+  | { type: 'walk'; toward: BenchWay; seconds: number }
+  // What Lua reads of whoever plays (T783, ADR-0433): the key of the use or of the other use held so long, the cursor so many tiles from the body.
+  | { type: 'press'; key: string; seconds: number }
+  | { type: 'aim'; x: number; y: number };
 
 /** Where the wanderer walks in a case (T27b): the world's directions, held like the keys. */
 export type BenchWay = 'up' | 'down' | 'left' | 'right';

@@ -34,4 +34,5 @@
   ciclo: prima (fermo), la regola (i fotogrammi, le `righe` accese sullo schermo sopra la teca), dopo (ciò che è cambiato in verde);
   E o un clic → `ui:bench` (pannello in `studio.ts`: il caso in parole, prima → dopo, il codice con le righe accese, la stazione).
   Passi dei casi: `slot remove button wait walk` (`walk`: verso e secondi, tiene premuti i tasti) e, sugli elementi nuovi dei pannelli, `select` (la riga di un elenco),
-  `write` (una riga scritta), `cell` (riga e colonna di una griglia), `key`; il banco apre il pannello che ha l'elemento, come farebbe chi gioca.
+  `write` (una riga scritta), `cell` (riga e colonna di una griglia), `key`; il banco apre il pannello che ha l'elemento, come farebbe chi gioca. Fuori da un
+  pannello `press` tiene `use` (F) o `alt` (B) per i secondi detti, e `aim` mette il cursore a tante caselle dal viandante (ADR-0433).

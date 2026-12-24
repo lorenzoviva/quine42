@@ -9751,7 +9751,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T773
 - Esito: pannelli ricchi, `ui.open`/`ui.close`, controlli e ritmi del server, terminale e scacchiera di prova (ADR-0430, V-072, kernel 0.14.48). Non provato: se l'Ingegnere scrive bene i pannelli coi modelli veri. Nessun modulo del seme ne apre ancora uno. Una riga tenuta in un magazzino e messa in cronaca in un'altra sessione non si riconosce. Resta il difetto della pioggia vista dal chiuso (T774).
 
-### T783 · `I` e `N`: tasti, mira e linea di vista (A10) — `da fare`
+### T783 · `I` e `N`: tasti, mira e linea di vista (A10) — `fatto` (`5a9af023`)
 - Pipeline: claude · sforzo extra · stima 4.5% · approvato · browser · priorità 31
 - Step: 46
 - Contesto: studio § 5.7 e § 5.11.
@@ -9764,6 +9764,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: sì — in due schede.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T783`.
 - Dipende da: T773
+- Esito: `input.pressed`, `input.aim`, `world.los`, `world.cast`, azioni `use` (F) e `alt` (B), campo `aim` scritto dal kernel, `F` senza bersaglio che arriva al server (e non è più un guasto da soli), passi `press` e `aim` nel banco dei casi, il fucile di T183 che mira dove si punta; kernel 0.14.51, ADR-0433, `CALL_TOKENS` e `costi.md` rifatti; `3d` fuso prima della suite (dopo c'è solo un commit di documenti della pipeline); suite intera verde (6 331 test) e typecheck verde; sicurezza: V-074 aggiunta e chiusa alla nascita (T781 non ha usato la sua, V-075 resta libera). Manca: un modulo del seme che le usi. Non provato: l'Ingegnere coi modelli veri, la mira col dito su uno schermo vero.
 
 ### T784 · `X`: effetti e suoni da Lua (A11) — `da fare`
 - Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 32

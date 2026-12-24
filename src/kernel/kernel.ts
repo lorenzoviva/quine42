@@ -30,7 +30,7 @@ import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, TILE_LAND, TI
 import { NO_LEVEL as NO_TRACK_LEVEL, RAIL_APART, RAIL_BESIDE, SWITCH_ACTION, SWITCH_BUSY, SWITCH_COURSE, SWITCH_HAND, SWITCH_REACH, TRACK_LIMITS, TrackIndex, headingOf, placeTrack, pointAt as trackPoint, readSwitches, readTrack, type PlaceTrack, type RailAt, type TrackPiece, type TrackSwitch } from './track';
 import { LINE_CAR, COUPLE_REACH, COUPLING, lateness, lineService, lineWay, MAX_RUN_CARS, nextAt, phaseOf, RUN_CREEP, RUN_HASTE, RUN_PATIENCE, RUN_PICKUP, runAt, SERVICE_SALTS, spansServed, stretchesOn, stretchKey, stretchOf, timetable, TRAIN_WORDS, turnedBack, type LineService, type LineWay, type RunNow, type Stretch, type Timetable } from './trains';
 import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
-import { BORE_CLEAR, NO_WORK, deckTooLow, hasWork, pinnedLevels, spanTooLow, workFloor, type PlaceWorks, type UnderKind } from './seatworks';
+import { BORE_CLEAR, DECK_THICK, NO_WORK, deckTooLow, hasWork, pinnedLevels, spanTooLow, workFloor, type PlaceWorks, type UnderKind } from './seatworks';
 import { SPUR_REACH, UNDER_KINDS, boreUnder, boresAt, hasBore, placeUnder, spurOf, underKept, withDelve, withSpurs, type PlaceUnder, type Spur, type UnderAt } from './netunder';
 import { DELVES_FILE, composeDelve, delveOn, inDelve, readDelves, readDelvesBound, readPlanDelve, sideYaw, writeDelvesBound, type DelveBound, type DelveGround, type DelveLayout, type DelveSite, type DelveVoice, type PlanDelve } from './delve';
 import { BOARD_MODULE, BOARD_SPOT, BOARD_WORDS, boardText, departures, platformLevel, platformSpot, railStop, SHELTER_MODULE, SHELTER_SPOT, SHELTER_TILES, STATION_ID, STATION_MODEL, STATION_SALT, stationLot, stationRivals, stationSpots, stopSides, towardRails, type BoardRow, type StationLot, type StationRival, type StopSide } from './stations';
@@ -55,7 +55,9 @@ import { planErrors, type StoreyPlanSpec, type UnitTypeSpec } from './complexpla
 import { BAY, BRICK_LIMITS, type BrickProp, type BrickSpec } from './bricks';
 import { Repo, memoryStore, type Commit, type KeyValueStore, type Writer } from './repo';
 import { councilMayWrite } from './paths';
-import { GUARDED_COMPONENTS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AskReason, type KernelEvent, type PanelReason, type PlaceReason } from './contract';
+import { aimPoint, readAim, readsAim, type Aim } from './aim';
+import { SIGHT_HEIGHT, sightLine, TILE_TALL, type Seen as SeenAlong, type SightForm, type SightTile, type SightWorld } from './sight';
+import { GUARDED_COMPONENTS, INPUT_ACTIONS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AskReason, type KernelEvent, type PanelReason, type PlaceReason, type SightHit } from './contract';
 import { askKey, Asks, hasFreeText, readAsk, savedAsks, type AskAnswer, type AskQuestion, type AskRef, type Ticket } from './asks';
 import { luaChoose, luaSay, luaWrite, MODULE_DOOR, type AskSubject } from './agents/asking';
 import { eventData, EventQueue, type EventData, type Pending } from './eventqueue';
@@ -148,7 +150,7 @@ import { OPENING_TYPES, OPENING_WORDS, openingModelId, openingPool, openingsLack
 import { biblePlaceRole, namedAlready, freeInRegion, freeLand, graphNames, knownNames, largestLot, structureSlot, nextPromiseId, NOTABLE_MAX, PROMISE_SALTS, PROMISES_FILE, PROMISES_PER_HOUR, promiseEnvironment, promisesInHour, readPlanPromise, readPromises, readSeen, UNSEEN_NEAR, unseenHost, withSeen, worldNames, writePromises, type Declared, type KnownNames, type NamingFrame, type Notable, type PromiseEntry, type SeenParts } from './promises';
 import { LibraryDirector } from './librarydirector';
 import { markedPacks, useWords, usesOf, type DeclaredUse, type UseWorld } from './itemuse';
-import { addItem, CARRY_CAPACITY, countItem, HOTBAR, emptied, equippedItem, isWorn, moveSlot, newInventory, putSlot, readInventory, removeItem, takeFromSlot, takeOff, thingOf, totalWeight, type Inventory, type Slot } from './inventory';
+import { addItem, CARRY_CAPACITY, countItem, HOTBAR, emptied, EMPTY_HANDED, equippedItem, isWorn, moveSlot, newInventory, putSlot, readInventory, removeItem, takeFromSlot, takeOff, thingOf, totalWeight, type Inventory, type Slot } from './inventory';
 import { keepWornMarks, wornItems, wornZoneOf, ZONE_WORDS, type WornZone } from './wearing';
 import { isWornZone, wornSections } from '../mj/worn';
 import { facingYaw, isThing, MAX_MOVED, PUT_DOWN, putRefusal, readMoved, readParts, splitBetween, takeRefusal, thingItem, thingModule, walkGroups, type MovedRecord, type PutFailure, type TakeFailure, type ThingParts, type TileArea, type Walk } from './moving';
@@ -912,8 +914,13 @@ const KERNEL_COMPONENTS = new Set(['pos', 'player', 'carpet', 'hand', 'inventory
 /** How many of the lines written in the panels are remembered to keep them out of a chronicle (T782), and from how many words: a name or two are nobody's speech. */
 const TYPED_KEPT = 64;
 const TYPED_WORDS = 3;
-/** What a client may say it holds (T263): the four directions, in the world's terms. */
-const HELD_ACTIONS = new Set(['up', 'down', 'left', 'right']);
+/** What a client may say it holds or pressed (T263, T783): the four ways, in the world's terms, the use and the other use. */
+const HELD_ACTIONS: ReadonlySet<string> = new Set(INPUT_ACTIONS);
+/** How near a wanderer the start of a line of sight is theirs, on their storey (T783), and how near its own `pos` a point is a thing's: tiles. */
+const BY_THE_BODY = 0.75;
+const ITS_OWN = 0.05;
+const NO_FORMS: readonly SightForm[] = [];
+const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 const KERNEL_EFFECTS = new Set(['relief', 'bond', 'memory', 'birth', 'carry', 'venture']);
 /**
@@ -1473,6 +1480,12 @@ export class Kernel {
       },
       first: (name) => this.ecs.query(name)[0],
       held: (a, id) => this.heldBy(typeof id === 'number' ? this.wandererOf(id) : this.wanderer().id, a),
+      // A press and where they point (T783, ADR-0433): of the wanderer acting, or of the one with that body.
+      pressed: (a, id) => this.pressedNow.get((typeof id === 'number' ? this.wandererOf(id) : this.wanderer().id) ?? '')?.has(a) ?? false,
+      aim: (id) => {
+        const aim = this.aimSeen(typeof id === 'number' ? this.wandererOf(id) : this.wanderer().id);
+        return aim && flat(aim);
+      },
       wanderers: () => this.wanderersInWorld(),
       // Within the tests of the tick (T658, `ROUTE_PROBES`): a long search goes on at the next ticks, and who asked stands meanwhile.
       path: (x, y, tx, ty, r) => this.npc.routeStep(x, y, tx, ty, r, true),
@@ -1500,6 +1513,12 @@ export class Kernel {
       },
       free: (x, y, r, z) => this.free(x, y, r, typeof z === 'number' ? z : undefined),
       free_real: (x, y, r, z) => this.freeReal(x, y, r, typeof z === 'number' ? z : undefined),
+      // The line of sight (T783, ADR-0433): asked once for all of a line, within the tiles a module may cross in a tick.
+      los: (x0, y0, x1, y1, z0, z1) => this.sees(x0, y0, x1, y1, z0, z1),
+      cast: (x, y, dx, dy, max, tag, z) => {
+        const seen = this.castLine(x, y, dx, dy, max, tag, z);
+        return seen && flat(seen);
+      },
       tile: (x, y) => this.tileAt(Math.floor(x), Math.floor(y)) ?? '',
       speed_at: (x, y) => {
         const t = this.tileAt(Math.floor(x), Math.floor(y));
@@ -1794,7 +1813,7 @@ export class Kernel {
   }
 
   /** The module running asks more than the kernel gives it (`what`): its fault, one until a quiet second, not one a call. Always false. */
-  private askedTooOften(what: 'emit' | 'registries' | 'ambient' | 'ask' | 'spawn' | 'place' | 'form' | 'choose', reason: string): false {
+  private askedTooOften(what: 'emit' | 'registries' | 'ambient' | 'ask' | 'spawn' | 'place' | 'form' | 'choose' | 'sight', reason: string): false {
     const id = this.luaModule;
     if (id === undefined) return false;
     const key = `module:${id}:${what}`;
@@ -2422,10 +2441,10 @@ export class Kernel {
     return { id: SOLO, name: WANDERER_NAME };
   }
 
-  /** The keys a wanderer's client holds (T263): world directions, set by the server from what the client says. */
+  /** The actions a wanderer's client holds (T263): the ways in the world's terms, set by the server from what the client says. */
   private heldKeys = new Map<string, Set<string>>();
 
-  /** What a client holds, said by its server (T263): only the four directions, never more. */
+  /** What a client holds, said by its server (T263): only the actions of the Contract (`INPUT_ACTIONS`), never more. */
   setHeldOf(id: string, actions: unknown): void {
     if (!this.wanderersById.has(id)) return;
     const list = Array.isArray(actions) ? actions.filter((a): a is string => typeof a === 'string' && HELD_ACTIONS.has(a)) : [];
@@ -2439,6 +2458,73 @@ export class Kernel {
     const said = this.heldKeys.get(id);
     if (said) return said.has(action);
     return id === this.inputFor && this.input.isHeld(action);
+  }
+
+  /** What was pressed by each wanderer and not heard yet (T783, ADR-0433), by action: one of each goes in `pressedNow` at a tick. */
+  private presses = new Map<string, Map<string, number>>();
+  /** What each wanderer pressed, for this tick alone: `input.pressed`. */
+  private pressedNow = new Map<string, ReadonlySet<string>>();
+
+  /** What a wanderer pressed (T783), by this kernel's keyboard or said by their client: only the actions of the Contract, and so many waiting. */
+  pressOf(id: string, actions: unknown): void {
+    if (!Array.isArray(actions) || !actions.length || !this.wanderersById.has(id)) return;
+    const waiting = this.presses.get(id) ?? new Map<string, number>();
+    for (const a of actions.slice(0, HELD_ACTIONS.size * LUA_LIMITS.input.presses.value))
+      if (typeof a === 'string' && HELD_ACTIONS.has(a)) waiting.set(a, Math.min(LUA_LIMITS.input.presses.value, (waiting.get(a) ?? 0) + 1));
+    if (waiting.size) this.presses.set(id, waiting);
+  }
+
+  /** The presses of this tick (T783): one of each action waiting, so that two quick ones, or two a slow net brings together, are two. */
+  private pressTick(): void {
+    if (this.pressedNow.size) this.pressedNow.clear();
+    for (const [id, waiting] of this.presses) {
+      this.pressedNow.set(id, new Set(waiting.keys()));
+      for (const [a, n] of waiting) n > 1 ? waiting.set(a, n - 1) : waiting.delete(a);
+      if (!waiting.size) this.presses.delete(id);
+    }
+  }
+
+  /** Where the pointer of this kernel's page is on the ground (T783): a point as `pos` of a wanderer, or none. The page gives it (main.ts). */
+  pointer?: () => { x: number; y: number } | undefined;
+  /** Where the clients say their wanderers point (T783), from the body of each: theirs alone, never on the wire again (rule 8f). */
+  private aims = new Map<string, Aim>();
+
+  /** What a client says of where its wanderer points (T783), cut to the reach (`readAim`); anything else, or what nobody reads, is no aim. */
+  setAimOf(id: string, raw: unknown): void {
+    const aim = this.aiming(id) ? readAim(raw) : undefined;
+    if (aim) this.aims.set(id, aim);
+    else this.aims.delete(id);
+  }
+
+  /**
+   * Whether a module reads where a wanderer points (T783, `Manifest.aim`): that of what they have in hand, of the panel open to them, of the
+   * vehicle whose helm they hold. The same alone and in a game of many, where their client says it only then.
+   */
+  aiming(id = this.wanderer().id): boolean {
+    const w = this.wanderersById.get(id);
+    if (!w || !this.ecs.alive.has(w.entity)) return false;
+    const reads = (module: string | undefined): boolean => module !== undefined && this.modules.get(module)?.manifest.aim === true;
+    const inv: Inventory | undefined = this.ecs.get(w.entity, 'inventory');
+    const held = inv && equippedItem(inv);
+    if (held && reads(this.content.get(held)?.module)) return true;
+    if (reads(this.panelsOpen.get(id)?.module)) return true;
+    const helm = this.decks.find((d) => this.ecs.get(d.id, 'vehicle')?.helm === id);
+    return !!helm && reads(this.ecs.get(helm.id, 'module')?.id);
+  }
+
+  /** Where the wanderer of this kernel's page points (T783), from their body; undefined without a pointer, out of the simulation, or when nobody reads it. */
+  pointed(): Aim | undefined {
+    if (!this.pointer || this.watched() || !this.inSim() || !this.aiming()) return undefined;
+    const at = this.wandererPos(), to = this.pointer();
+    return to && readAim([to.x - at.x, to.y - at.y]);
+  }
+
+  /** What `input.aim(id)` gives Lua (T783): the wanderer acting without an `id`; undefined for a body that is no wanderer's. */
+  private aimSeen(id: string | undefined): { x: number; y: number; dx: number; dy: number } | undefined {
+    const at = id !== undefined ? this.wandererAt(id) : undefined;
+    if (!at) return undefined;
+    const said = this.aiming(id) ? (this.aims.get(id!) ?? (id === this.inputFor ? this.as(id!, () => this.pointed()) : undefined)) : undefined;
+    return aimPoint(at, at.facing, said);
   }
 
   /** Every wanderer of this kernel with a body: what `world.wanderers()` gives Lua (T263). Who they are and where, nothing else. */
@@ -2682,6 +2768,9 @@ export class Kernel {
     this.wanderersById.delete(id);
     this.remote.delete(id);
     this.heldKeys.delete(id);
+    this.presses.delete(id);
+    this.pressedNow.delete(id);
+    this.aims.delete(id);
     this.happened('wanderer:left', {}, id);
     return true;
   }
@@ -3372,6 +3461,144 @@ export class Kernel {
       if (at < 0 && s.vehicle && this.onRails(s.id) && underHull(s.form, g.levels, ...box, at)) return true;
       return at <= this.topOf(g.levels) + stepOf(s.form.vpt) && at + Math.ceil(0.7 * s.form.vpt) > 0 && rampBlocks(s.form, g, ...box, at, beside);
     });
+  }
+
+  // --- The line of sight (T783, ADR-0433; sight.ts) ------------------------------------------------
+
+  /** The tiles the lines of each module crossed in the tick `at` (the lines of the carpet share one, `''`). */
+  private sightSpent = { at: -1, by: new Map<string, number>() };
+
+  /** Whether whoever is running may look along one more line in this tick (rule 8e); `tiles`, what the last one cost. The kernel's own looks are free. */
+  private maySee(tiles = 0): boolean {
+    const by = this.luaModule ?? (this.lineRunning ? '' : undefined);
+    if (by === undefined) return true;
+    if (this.sightSpent.at !== this.tickCount) this.sightSpent = { at: this.tickCount, by: new Map() };
+    const spent = (this.sightSpent.by.get(by) ?? 0) + tiles;
+    this.sightSpent.by.set(by, spent);
+    const most = LUA_LIMITS.sight.tiles.value;
+    if (tiles || spent < most) return true;
+    const reason = `più di ${most} caselle guardate in un tick (world.los, world.cast): una linea a tick per ciò che vola o guarda`;
+    this.noteLimitGap('world.cast', by || undefined, reason);
+    return this.askedTooOften('sight', reason);
+  }
+
+  /** The feet a line starts from when nobody says them (T783): of the wanderer who stands there, else the ground storey. */
+  private feetAt(x: number, y: number): number | undefined {
+    for (const id of this.wanderersById.keys()) {
+      const at = this.wandererAt(id);
+      if (at && Math.hypot(at.x - x, at.y - y) < BY_THE_BODY) return this.as(id, () => this.feetNow());
+    }
+    return undefined;
+  }
+
+  /** The solid things that stand exactly at a point (T783): one does not hide itself. */
+  private standingAt(x: number, y: number, into: Set<Id>): void {
+    const tile = `${Math.floor(x)},${Math.floor(y)}`;
+    for (const s of this.solidForms.get(tile) ?? []) if (Math.hypot(s.x - x, s.y - y) < ITS_OWN) into.add(s.id);
+    for (const id of this.tileOwners.get(tile) ?? []) {
+      const p = this.ecs.get(id, 'pos');
+      if (p && Math.hypot(p.x - x, p.y - y) < ITS_OWN) into.add(id);
+    }
+  }
+
+  /** The world as a line crosses it (T783): the same ground, the same solids a body meets, with their heights. */
+  private sightWorld(): SightWorld {
+    const S = this.config.chunkSize;
+    const forms = new Map<SolidForm, SightForm>();
+    // A line goes from a tile to the next: the place is looked for once for all of its tiles.
+    let ch: Chunk | undefined, x0 = NaN, y0 = NaN, levels: Int16Array | undefined;
+    const formOf = (s: SolidForm): SightForm => {
+      let f = forms.get(s);
+      if (!f) {
+        const g = s.form.result!.grid;
+        forms.set(s, (f = { id: s.id, x: s.x, y: s.y, yaw: s.yaw, stand: this.standOf(s), vpt: s.form.vpt, base: s.form.base, X: g.X, Y: g.Y, levels: s.levels, ...(s.hole ? { hole: s.hole } : {}) }));
+      }
+      return f;
+    };
+    return {
+      tile: (col, row) => {
+        if (!(col >= x0 && row >= y0 && col < x0 + S && row < y0 + S)) {
+          (x0 = Math.floor(col / S) * S), (y0 = Math.floor(row / S) * S);
+          ch = this.chunkAt(col, row);
+          levels = ch && this.quickLevels(ch).levels;
+        }
+        if (!ch || !levels) return undefined;
+        const i = (row - y0) * S + (col - x0);
+        const def = this.palette[ch.tiles[i]];
+        const ground = levels[i] * LEVEL;
+        const out: SightTile = { ground };
+        // Over the water, the lava and the void one sees; not through a wood, a rock, a wall.
+        if (def?.solid && def.layer !== 'liquid' && def.layer !== 'void') out.top = ground + TILE_TALL;
+        else if (this.solidTiles.size) {
+          // A thing without a form, or the fence of a works site: as tall as a body.
+          const key = `${col},${row}`;
+          if (this.solidTiles.has(key)) {
+            out.top = ground + 1;
+            const own = this.tileOwners.get(key);
+            if (own?.length) out.id = own[0];
+          }
+        }
+        const works = ch.works || ch.under ? this.worksAt(col, row) : undefined;
+        if (works) {
+          if (works.deck !== undefined) out.deck = [(works.deck - DECK_THICK) * LEVEL, works.deck * LEVEL];
+          if (works.pillar) out.pillar = true;
+          const bores = [works.bore, works.under?.upper, works.under?.lower, ...(works.under?.deeper ?? []).map(([l]) => l)].filter((l): l is number => l !== undefined);
+          if (bores.length) out.bores = bores.map((l) => [l * LEVEL, (l + BORE_CLEAR) * LEVEL] as const);
+        }
+        return out;
+      },
+      forms: (col, row) => (this.solidForms.size ? (this.solidForms.get(`${col},${row}`)?.map(formOf) ?? NO_FORMS) : NO_FORMS),
+    };
+  }
+
+  /** `world.los` (T783): whether nothing stands between two points, the feet at `z0` and `z1`. */
+  sees(x0: unknown, y0: unknown, x1: unknown, y1: unknown, z0?: unknown, z1?: unknown): boolean {
+    if (!isNumber(x0) || !isNumber(y0) || !isNumber(x1) || !isNumber(y1)) return false;
+    if (!(Math.hypot(x1 - x0, y1 - y0) <= LUA_LIMITS.sight.reach.value) || !this.maySee()) return false;
+    const through = new Set<Id>();
+    this.standingAt(x0, y0, through);
+    this.standingAt(x1, y1, through);
+    const seen = this.lookAlong(x0, y0, x1, y1, z0, z1, through);
+    return seen.hit === undefined;
+  }
+
+  /** The line of two points, its feet on the floors nearest to those said (or to who stands at the start), and what it costs whoever asks. */
+  private lookAlong(x0: number, y0: number, x1: number, y1: number, z0: unknown, z1: unknown, through: ReadonlySet<Id>): SeenAlong & { from: number; to: number } {
+    const feet = isNumber(z0) ? z0 : this.feetAt(x0, y0);
+    const from = this.floorAt(x0, y0, feet), to = this.floorAt(x1, y1, isNumber(z1) ? z1 : feet);
+    const seen = sightLine(this.sightWorld(), { x: x0, y: y0, z: from + SIGHT_HEIGHT }, { x: x1, y: y1, z: to + SIGHT_HEIGHT }, through);
+    this.maySee(seen.tiles);
+    return { ...seen, from, to };
+  }
+
+  /**
+   * `world.cast` (T783): where a line from a point toward a direction stops, at most `max` tiles away, and at what; with `tag`, also at the first
+   * thing with that tag whose body it meets on its storey. Undefined when what is asked is no line; past the ceiling it stops where it starts.
+   */
+  castLine(x: unknown, y: unknown, dx: unknown, dy: unknown, max: unknown, tag?: unknown, z?: unknown): { x: number; y: number; z: number; d: number; hit?: SightHit; id?: Id } | undefined {
+    if (!isNumber(x) || !isNumber(y) || !isNumber(dx) || !isNumber(dy) || !isNumber(max)) return undefined;
+    const n = Math.hypot(dx, dy), length = Math.min(max, LUA_LIMITS.sight.reach.value);
+    if (!(n > 1e-9) || !Number.isFinite(n) || !(length > 0)) return undefined;
+    if (!this.maySee()) return { x, y, z: isNumber(z) ? z : this.floorAt(x, y), d: 0 };
+    const ux = dx / n, uy = dy / n;
+    const through = new Set<Id>();
+    this.standingAt(x, y, through);
+    const seen = this.lookAlong(x, y, x + ux * length, y + uy * length, z, undefined, through);
+    const feet = (d: number) => seen.from + (seen.to - seen.from) * (d / length);
+    let { hit, id } = seen, d = seen.at * length;
+    if (typeof tag === 'string' && tag) {
+      for (const other of this.ecs.query('pos', 'body')) {
+        if (this.ecs.has(other, 'player') || !this.hasTag(other, tag)) continue;
+        const p = this.ecs.get(other, 'pos'), r = Math.max(0.2, Number(this.ecs.get(other, 'body').r) || 0);
+        const ex = p.x - x, ey = p.y - y;
+        // Where the line comes to the disc of its body: past what stands at the start itself.
+        const along = ex * ux + ey * uy, off = Math.abs(ex * uy - ey * ux);
+        if (!(off < r) || !(Math.hypot(ex, ey) >= ITS_OWN) || along < 0) continue;
+        const at = Math.max(0, along - Math.sqrt(r * r - off * off));
+        if (at < d && this.onFloor(other, feet(at))) (d = at), (hit = 'thing'), (id = other);
+      }
+    }
+    return { x: x + ux * d, y: y + uy * d, z: feet(d), d, ...(hit ? { hit } : {}), ...(id !== undefined ? { id } : {}) };
   }
 
   /** Whether `free` answers for the ways of the people (T726, `freeAsWay`): every door open. */
@@ -16368,19 +16595,20 @@ export class Kernel {
   action(target?: Id): void {
     const item = equippedItem(this.inventory());
     if (!item) {
-      this.message('Non impugni nulla (1–6 o inventario).', 'warn');
+      this.message(EMPTY_HANDED, 'warn');
       return;
     }
     // A thing of the world carried goes down in front (T292).
     if (isThing(item)) return void this.placeCarried(this.inventory().equipped!);
     const pc = this.wandererCarpet();
     const [dx, dy] = this.facingDelta();
-    const t = target ?? this.nearest(pc.x + dx * 0.9, pc.y + dy * 0.9, 1.1, undefined, [], this.feetNow()) ?? null;
+    // Nothing in front is nothing to Lua too (T783): `null` does not cross, and the tool was a fault instead of a shot in the air.
+    const t = target ?? this.nearest(pc.x + dx * 0.9, pc.y + dy * 0.9, 1.1, undefined, [], this.feetNow());
     const def = this.content.get(item);
     if (def?.module && this.sandbox.has(def.module, 'on_action')) {
       const { value, failed } = this.runModule(def.module, 'on_action', this.wandererEntity, t, item);
       if (!failed && typeof value === 'string' && value) this.message(value);
-    } else if (t !== null && def?.tags.includes('taglio') && this.hasTag(t, 'tagliabile')) {
+    } else if (t !== undefined && def?.tags.includes('taglio') && this.hasTag(t, 'tagliabile')) {
       this.breakEntity(t, this.wanderer().id);
       this.message(`Con ${def.name} abbatti ciò che hai davanti.`);
     } else this.message(`${this.itemInfo(item).name} non fa nulla così.`, 'warn');
@@ -25496,7 +25724,7 @@ export class Kernel {
       while (this.modules.has(id)) id += '-2';
       const { panel, errors } = cleanPanel(d.panel, slug(d.name));
       const logic = d.logic.endsWith('\n') ? d.logic : `${d.logic}\n`;
-      const manifest: Manifest = { id, name: d.name, kind: 'system', version: '0.1.0', origin: 'agente', description: d.description, logic: 'logic.lua', order: 60, ...(d.events.length ? { events: d.events } : {}), ...(panel ? { ui: panel } : {}) };
+      const manifest: Manifest = { id, name: d.name, kind: 'system', version: '0.1.0', origin: 'agente', description: d.description, logic: 'logic.lua', order: 60, ...(d.events.length ? { events: d.events } : {}), ...(readsAim(logic) ? { aim: true } : {}), ...(panel ? { ui: panel } : {}) };
       const errs = [...errors, ...(panel ? [] : ['nessun pannello']), ...this.validator.validateForged(manifest, logic, new Set(this.modules.keys()), { system: true, gap: { request, task: 'mechanic.design', who: asker, seen: seenApiGaps } })];
       if (errs.length) {
         feedback = errs.join('; ');
@@ -28495,6 +28723,9 @@ export class Kernel {
     for (const w of this.wanderersById.keys()) this.as(w, () => (this.wandererComp().load = totalWeight(this.inventory(), this.itemSpec) / this.carryCapacity()));
     this.syncRunes();
     this.automata.beginTick();
+    // What was pressed since the last tick (T783): by this kernel's keyboard, and by the clients.
+    this.pressOf(this.inputFor, this.input.takePresses());
+    this.pressTick();
     this.sandbox.tickBegin();
     this.runRunes();
     // What happened before this tick is heard now (T773), before the systems run.
@@ -28559,6 +28790,8 @@ export class Kernel {
     this.wreckTick(dt);
     // The runes on the ground as the server's come (T600): the cover is never drawn over one (`coverBare`), as alone; nothing compiles them here.
     this.runeTiles = tileIndex(this.runeList());
+    // What this client pressed (T783): its thin client takes it from the keyboard and says it to the server too (`ThinClient.sayKeys`).
+    this.pressTick();
     // At the helm (T442), or carried (T511), the wanderer of this client does not walk: their keys go to the server, which steers or carries.
     const steering = this.atHelm() !== undefined || this.ecs.has(this.wandererEntity, 'carrier');
     for (const s of this.systems) {

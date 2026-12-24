@@ -1,5 +1,5 @@
 {
-  "id": "mech.fucile", "name": "Fucile", "kind": "system", "logic": "logic.lua", "order": 60,
+  "id": "mech.fucile", "name": "Fucile", "kind": "system", "logic": "logic.lua", "order": 60, "aim": true,
   "ui": { "id": "fucile", "titolo": "Fucile", "elementi": [
     { "tipo": "testo", "etichetta": "Colpi", "campo": "fucile.colpi" },
     { "tipo": "pulsante", "id": "spara", "etichetta": "Spara" }

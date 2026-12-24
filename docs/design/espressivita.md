@@ -33,7 +33,7 @@ Gli scenari provati in codice. Le colonne dicono se lo scenario regge lì, per i
 |---|---|---|---|---|---|---|
 | Barca | `mech.barca` | ● | ◐ | ○ | Da T439 (ADR-0227) la barca è il veicolo del kernel: chi è sul ponte va con lo scafo, il timone coi tasti, la riva la ferma; il modulo è il vento sulla vela (`world.vehicle_set` → `power`), senza sedile a mano. Riaperto il mondo la barca torna dov'era (`state.json → vehicles`), il timone e il componente del modulo no. In molti chi gioca da un suo client non è portato (T442). Prima: il sedile a mano, `pos` riscritta a ogni tick. **Movimento, multigiocatore** | sì: il prompt dice `world.vehicle*` (T439) |
 | Mongolfiera | `mech.mongolfiera` | ◐ | ○ | ○ | La logica c'è, la quota no: `settleHeights` cancella `pos.z` a ogni tick. **Movimento, camera** | la logica sì, la quota nessuno |
-| Fucile | `mech.fucile` | ● | ◐ | ◐ | Proiettile vero, si ferma ai muri. I colpi nel caricatore non durano. Mira solo nelle 4 direzioni di `facing`, F non si legge (`input.held` vede solo WASD), niente suono. **Proiettili, input** | sì; `free_real` e `facing` mancano nel prompt |
+| Fucile | `mech.fucile` | ● | ◐ | ◐ | Proiettile vero, si ferma ai muri. I colpi nel caricatore non durano. Mirava solo nelle 4 direzioni di `facing`; dal kernel 0.14.51 mira dove si punta (`input.aim`), spara anche con F (`input.pressed`) e chiede una linea a tick (`world.cast`, ADR-0433). Niente suono. **Proiettili, input** | sì |
 | Computer anni 90 | `mech.computer` | ◐ | ○ | ○ | Un menu su 4 righe e 4 tasti funzionava; non si scriveva, e un'entità non apriva un pannello. Dal kernel 0.14.48 è una cosa con uno schermo a caratteri, una riga da scrivere e un gioco coi tasti, ognuno il suo in molti (`obj.terminal`, ADR-0430). **Pannelli** | sì, come menu |
 | Bisca | `mech.bisca` | ● | ◐ | ◐ | Puntate, ruota con il suo tempo, ronda, stesso esito in ogni kernel. Il sospetto non dura; i campi non arrivano al client. **Pannelli, stato condiviso, multigiocatore** | sì |
 | Sport 1 contro 1 | `mech.partita` | ● | ○ | ○ | Contro un NPC gira. Tra due viandanti il sistema non sa i tasti né dove sia l'altro nel mondo. **Multigiocatore, input** | sì contro un NPC |
@@ -126,10 +126,10 @@ Gli scenari 35 e 36 non hanno un modulo di prova: li coprono gli effetti `terren
 | K | **I comandi di ogni viandante** | 4 | multigiocatore | Tasti tenuti e posizione nel mondo di ognuno visibili a un sistema (`world.wanderers()`, `input.held(azione, id)`) |
 | U | **Pannelli ricchi** | 4 | pannelli | `ui.open` da un'entità, griglia, testo libero, lista che cambia. **Fatta** (ADR-0430): `label`, `list`, `input`, `grid`, più pannelli per modulo, anche da un evento; al client solo quello aperto |
 | R | **Chiedere al Concilio** | 4 | Concilio | `council.ask(tema)`, entro un coefficiente e con chi paga (regole 8e, 8i) |
-| N | **Percorsi e vista** | 4 | NPC | `world.path`, `world.los`. In Lua si possono scrivere, ma il budget del tick è di tutti |
+| N | **Percorsi e vista** | 4 | NPC | `world.path`, `world.los`. In Lua si possono scrivere, ma il budget del tick è di tutti. **Fatta** (ADR-0140, ADR-0433): `world.path`, `world.los`, `world.cast` |
 | F | **Aspetto d'istanza** | 3 | aspetto | `world.form_do(id, azione)`: un'`<action>` da Lua, salvata come quelle del kernel. **Fatta** (ADR-0428), con `form_actions` e `form_reset`; nessun corpo resta murato |
 | A | **Ambiente** | 3 | ambiente | Tinta di terreno e luce, meteo, `world.daylight()`, senza scrivere in `plan.edits`. **Fatta** (ADR-0427): `world.day`, `world.daylight`, `world.ambient_set` per regione e per un tempo; solo aspetto, chi rallenta nella neve è la fisica |
-| I | **Input e mira** | 2 | input | `input.pressed`, la direzione del mouse |
+| I | **Input e mira** | 2 | input | `input.pressed`, la direzione del mouse. **Fatta** (ADR-0433): `use` e `alt`, `input.pressed`, `input.aim` |
 | C | **Camera** | 2 | camera | Seguire, inquadrare, scuotere, entro la regola 8. Non provabile senza schermo |
 | Y | **La Fucina più larga** | 2 | Fucina | Sistema, entità e `singleton` in un colpo; casi su luoghi pianificati. Oggi un solo sistema, e il prompt non spiega `free_real`, `facing`, `pos` |
 

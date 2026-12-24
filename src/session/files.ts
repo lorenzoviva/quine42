@@ -24,9 +24,10 @@ const LOBBY_AI_FIELDS = ['textModel', 'sculptors', 'sculptorTier', 'engineerTier
  * Council reads: `persona`, `lore`, `context`, `prompts`, `origin`; nor `cases`. A field added to `Manifest` stays home until it is
  * named here. `card` is on the list because anyone may read it (`publicFiles`, ADR-0102). `ui` is whole: it is the panel drawn.
  * `takeable` (T292): the client's menu offers «Prendi», and makes the item of a thing carried, with its name and look.
+ * `aim` (T783): the client says where its wanderer points only while a module that reads it is in their hands, before them or at their helm.
  * `coverByName` (T600): the master's switch of the cover by the name (ADR-0275), on the terrains' manifest; the client scatters the cover itself.
  */
-const MANIFEST_FIELDS = ['id', 'name', 'kind', 'version', 'description', 'order', 'physics', 'tags', 'item', 'roof', 'ui', 'card', 'takeable', 'coverByName'];
+const MANIFEST_FIELDS = ['id', 'name', 'kind', 'version', 'description', 'order', 'physics', 'tags', 'item', 'roof', 'ui', 'card', 'takeable', 'coverByName', 'aim'];
 /**
  * What a client reads of a module of complexes (T592, ADR-0297): the structural set, its massings and its typologies, with their programs
  * (`bricks/`, `massings/`), as the models of `models/`: a client weaves the complexes it draws and walks, as it runs every model.

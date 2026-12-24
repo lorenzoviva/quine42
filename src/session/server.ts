@@ -109,6 +109,12 @@ export const LIMITS = {
   lineRate: LUA_LIMITS.panels.written.value,
   lineBurst: 2 * LUA_LIMITS.panels.written.value,
   /**
+   * Where a wanderer points (T783, ADR-0433): the client says it ten times a second and once more with a press, the server hears twice the ten; past
+   * them what is said of it is dropped, never what they hold or pressed.
+   */
+  aimRate: 2 * LUA_LIMITS.input.aims.value,
+  aimBurst: 2 * LUA_LIMITS.input.aims.value,
+  /**
    * The master changing the pace of the world (T373, ADR-0188 §3) or declaring a region of the atlas (T375: a commit each): one every five seconds,
    * and how many may come at once, the two together.
    */
@@ -135,6 +141,8 @@ interface Pace {
   /** What is done on a panel, and the lines written in one (T782). */
   uses: number;
   lines: number;
+  /** The times they say where they point (T783). */
+  aims: number;
   /** Changes of the world's pace (T373): the master's alone. */
   paceChanges: number;
   refused: number;
@@ -694,7 +702,7 @@ export class SessionServer {
 
   private paceOf(id: string): Pace {
     let p = this.paces.get(id);
-    if (!p) this.paces.set(id, (p = { msgs: LIMITS.burst, heavy: LIMITS.heavyBurst, moves: LIMITS.moveBurst, doors: LIMITS.doorBurst, uses: LIMITS.panelBurst, lines: LIMITS.lineBurst, paceChanges: LIMITS.paceBurst, refused: 0, running: 0, queue: [] }));
+    if (!p) this.paces.set(id, (p = { msgs: LIMITS.burst, heavy: LIMITS.heavyBurst, moves: LIMITS.moveBurst, doors: LIMITS.doorBurst, uses: LIMITS.panelBurst, lines: LIMITS.lineBurst, aims: LIMITS.aimBurst, paceChanges: LIMITS.paceBurst, refused: 0, running: 0, queue: [] }));
     return p;
   }
 
@@ -732,6 +740,10 @@ export class SessionServer {
       if (p.lines < 1) return this.answer(c, seqOf(msg), { ok: false, reason: SLOW_DOWN });
       p.lines--;
     }
+    if (msg.t === 'keys' && msg.aim !== undefined) {
+      if (p.aims < 1) msg = { ...msg, aim: undefined };
+      else p.aims--;
+    }
     if (msg.t === 'pace' || msg.t === 'region') {
       if (p.paceChanges < 1) return this.answer(c, seqOf(msg), { ok: false, reason: SLOW_DOWN });
       p.paceChanges--;
@@ -748,10 +760,11 @@ export class SessionServer {
       p.doors = Math.min(LIMITS.doorBurst, p.doors + LIMITS.doorRate * dt);
       p.uses = Math.min(LIMITS.panelBurst, p.uses + LIMITS.panelRate * dt);
       p.lines = Math.min(LIMITS.lineBurst, p.lines + LIMITS.lineRate * dt);
+      p.aims = Math.min(LIMITS.aimBurst, p.aims + LIMITS.aimRate * dt);
       p.paceChanges = Math.min(LIMITS.paceBurst, p.paceChanges + LIMITS.paceRate * dt);
       p.refused = Math.max(0, p.refused - LIMITS.rate * dt);
       this.startWaiting(p);
-      if (!this.clients.has(id) && !p.running && p.msgs >= LIMITS.burst && p.heavy >= LIMITS.heavyBurst && p.moves >= LIMITS.moveBurst && p.doors >= LIMITS.doorBurst && p.uses >= LIMITS.panelBurst && p.lines >= LIMITS.lineBurst && p.paceChanges >= LIMITS.paceBurst) this.paces.delete(id);
+      if (!this.clients.has(id) && !p.running && p.msgs >= LIMITS.burst && p.heavy >= LIMITS.heavyBurst && p.moves >= LIMITS.moveBurst && p.doors >= LIMITS.doorBurst && p.uses >= LIMITS.panelBurst && p.lines >= LIMITS.lineBurst && p.aims >= LIMITS.aimBurst && p.paceChanges >= LIMITS.paceBurst) this.paces.delete(id);
     }
   }
 
@@ -779,8 +792,14 @@ export class SessionServer {
   /** What a message does; the promise, for what waits for the Council, ends when it has been answered. */
   private handle(c: Client, msg: ClientMsg): void | Promise<void> {
     if (msg.t === 'step') return this.step(c, msg);
-    // The keys a client holds (T263): only the four directions pass, `setHeldOf` reads them as a list of names.
-    if (msg.t === 'keys') return this.kernel.setHeldOf(c.id, Array.isArray(msg.held) ? msg.held.slice(0, 8) : []);
+    // What a client holds and pressed (T263, T783): only the actions of the Contract pass, the kernel reads them as lists of names; where its wanderer
+    // points it cuts to the reach, and keeps only while a module reads it.
+    if (msg.t === 'keys') {
+      this.kernel.setHeldOf(c.id, Array.isArray(msg.held) ? msg.held.slice(0, 8) : []);
+      this.kernel.pressOf(c.id, msg.pressed);
+      if (msg.aim !== undefined) this.kernel.setAimOf(c.id, msg.aim);
+      return;
+    }
     if (msg.t === 'jump') return this.leap(c, msg);
     const seq = seqOf(msg);
     const k = this.kernel;
@@ -914,11 +933,15 @@ export class SessionServer {
       case 'action':
       case 'other':
       case 'chat': {
+        // What is held used with nothing in front (T783), as F alone: its `on_action` with what the server finds there, or nothing.
+        if (msg.t === 'action' && msg.action === 'strumento' && msg.entity === undefined) return this.answer(c, seq, this.act(c, () => k.action()));
         const why = this.outOfReach(c, msg.entity);
         if (why) return this.answer(c, seq, { ok: false, reason: why });
+        // Within reach, it is an entity.
+        const entity = Number(msg.entity);
         // A rune on the ground is picked up as with E in front of it.
-        if (msg.t === 'action' && msg.action === 'raccogli' && k.ecs.has(msg.entity, 'rune')) return this.answer(c, seq, this.act(c, () => k.pickUpRune(msg.entity)));
-        if (msg.t === 'action') return this.later(c, seq, () => k.perform(msg.entity, String(msg.action ?? '')));
+        if (msg.t === 'action' && msg.action === 'raccogli' && k.ecs.has(entity, 'rune')) return this.answer(c, seq, this.act(c, () => k.pickUpRune(entity)));
+        if (msg.t === 'action') return this.later(c, seq, () => k.perform(entity, String(msg.action ?? '')));
         if (msg.t === 'other') return this.later(c, seq, () => k.freeAction(Number(msg.entity), words(msg.text)));
         return this.later(c, seq, async () => (await k.talk(msg.entity, words(msg.text), c.id)).say);
       }

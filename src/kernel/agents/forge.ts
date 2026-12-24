@@ -13,6 +13,7 @@ import { normName } from '../content';
 import type { Manifest } from '../types';
 import { CLASSES, classOf, guessClass, landmarkClassOf, RARE_SIZES, sizeOf, SIZE_TIERS, thingClass } from '../../mj/classes';
 import { internalComponents, internalName, internalValues } from '../internalNames';
+import { readsAim } from '../aim';
 import { saidEvents } from '../contract';
 import { PANELS_SCHEMA, saidPanels } from './panels';
 import { luaFor0_5, luaFor0_7 } from '../migrations';
@@ -455,6 +456,8 @@ export function assembleManifest(id: string, concept: Concept, physics: PhysicsS
   // The events its code listens to (T773): said by the Engineer beside the code, checked by the validator.
   const events = saidEvents(code.events);
   if (events.length) m.events = events;
+  // It reads where a wanderer points (T783): what the code does, the kernel says.
+  if (readsAim(code.logic)) m.aim = true;
   // The panels its code opens (T782), one or more: the same.
   const panels = npc ? [] : saidPanels(code.panels);
   if (panels.length) m.ui = panels.length === 1 ? panels[0] : panels;

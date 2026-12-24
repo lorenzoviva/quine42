@@ -7,7 +7,9 @@
 // in memory, on a closed list of paths (`readable`); what it hands in is a bundle the validator and the bench judge as they judge today's.
 
 import { cleanCases, type BenchRun } from '../../src/kernel/bench';
-import { cleanPanel, designMechanic, type MechanicDraft } from '../../src/kernel/agents/mechanics';
+import { designMechanic, type MechanicDraft } from '../../src/kernel/agents/mechanics';
+import { cleanPanel } from '../../src/kernel/agents/panels';
+import { readsAim } from '../../src/kernel/aim';
 import type { Council } from '../../src/kernel/agents/council';
 import { slug } from '../../src/kernel/agents/forge';
 import { EngineerRequest } from '../../src/kernel/agents/engineer';
@@ -76,6 +78,7 @@ export function check(k: Kernel, draft: MechanicDraft): Checked {
     logic: 'logic.lua',
     order: 60,
     ...(draft.events.length ? { events: draft.events } : {}),
+    ...(readsAim(draft.logic) ? { aim: true } : {}),
     ...(panel ? { ui: panel } : {}),
   };
   const all = [...errors, ...(panel ? [] : ['nessun pannello']), ...k.validator.validateForged(manifest, logic, new Set(k.modules.keys()), { system: true })];
@@ -343,7 +346,7 @@ export async function engineerLoop(council: Council, k: Kernel, request: string,
           continue;
         }
         if (c.tool === 'validate') {
-          gave.push(`## validate\nvalid: it would enter as \`${now.manifest.id}\`, the id of its panel is \`${now.manifest.ui!.id}\``);
+          gave.push(`## validate\nvalid: it would enter as \`${now.manifest.id}\`, the id of its panel is \`${[now.manifest.ui!].flat()[0].id}\``);
           continue;
         }
         if (c.tool === 'bench' && benches >= LOOP_LIMITS.benches) {
@@ -467,7 +470,7 @@ export async function revisedCall(council: Council, k: Kernel, request: string, 
   if (first.errors.length) saw = `REFUSED by the kernel, these are the reasons:\n${first.errors.map((e) => `- ${e}`).join('\n')}`;
   else {
     const { runs, dropped } = await runCases(k, first);
-    saw = `Valid: it would enter as \`${first.manifest.id}\`, the id of its panel is \`${first.manifest.ui!.id}\`.\n\nIts cases:\n${[...dropped.map((d) => `dropped: ${d}`), ...runs.map(caseLines)].join('\n') || 'none that runs'}\n\nA trial of the kernel in a whole world:\n${await opts.trial(first)}`;
+    saw = `Valid: it would enter as \`${first.manifest.id}\`, the id of its panel is \`${[first.manifest.ui!].flat()[0].id}\`.\n\nIts cases:\n${[...dropped.map((d) => `dropped: ${d}`), ...runs.map(caseLines)].join('\n') || 'none that runs'}\n\nA trial of the kernel in a whole world:\n${await opts.trial(first)}`;
   }
   const { name, description, panel, components, logic, events, cases } = first.draft;
   const again = [

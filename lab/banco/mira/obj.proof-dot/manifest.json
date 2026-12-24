@@ -1,0 +1,9 @@
+{
+  "id": "obj.proof-dot",
+  "name": "Mirino",
+  "kind": "entity",
+  "description": "Il punto dove finisce la linea di chi mira.",
+  "appearance": { "glyph": "+", "color": "#ff4040", "model": "pebble" },
+  "physics": { "solid": false, "radius": 0.2 },
+  "components": { "light": { "radius": 1.5, "lit": true, "color": "#ff4040" } }
+}

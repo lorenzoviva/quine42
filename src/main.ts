@@ -360,6 +360,9 @@ async function main() {
     const r = renderer.toReal(e.offsetX, e.offsetY);
     kernel.contextAt(r.x, r.y);
   });
+  // Where the cursor is on the ground, for a module that reads where one points (T783, ADR-0433): only the kernel asks it, and only then; none
+  // while the cursor is over a window. A finger points where it last tapped, as long as the description of what it touched stays.
+  kernel.pointer = () => (renderer.mouse ? renderer.toReal(renderer.mouse.x, renderer.mouse.y) : undefined);
   // The camera turns by quarter turns (, and .) or with the middle button dragged freely (T55).
   kernel.input.onTurn = () => {
     renderer.yawGoal = kernel.input.angle;

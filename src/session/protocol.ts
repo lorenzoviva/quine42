@@ -269,8 +269,12 @@ export type ClientMsg =
    * heard the latest one the server made was walked from where the server no longer has them, and is not walked again.
    */
   | { t: 'step'; seq: number; x: number; y: number; on?: number; heard?: number }
-  /** The directions the wanderer holds, in the world's terms (T263): what `input.held(action, id)` reads on the server. No answer. */
-  | { t: 'keys'; held: string[] }
+  /**
+   * What the wanderer holds, in the world's terms (T263, T783): the actions of the Contract (`INPUT_ACTIONS`), what `input.held(action, id)` reads on the
+   * server; `pressed`, what they pressed since the last one, each as many times as they did (`input.pressed`); `aim`, where they point, east and south
+   * of their body (`Aim`), only while a module there reads it, `null` when they point nowhere any more. No answer.
+   */
+  | { t: 'keys'; held: string[]; pressed?: string[]; aim?: readonly [number, number] | null }
   /** The wanderer gets off what carries them (T511): always theirs to do; the server lets go of them where it has them. */
   | { t: 'release'; seq: number }
   /**
@@ -281,8 +285,8 @@ export type ClientMsg =
   | { t: 'phrase'; seq: number; tokens: string[] }
   | { t: 'inscribe'; seq: number }
   | { t: 'cast'; seq: number }
-  /** An action of an entity's menu (`raccogli`, `apri`, `usa`, `leggi`, `modello:<nome>`…). */
-  | { t: 'action'; seq: number; entity: number; action: string }
+  /** An action of an entity's menu (`raccogli`, `apri`, `usa`, `leggi`, `modello:<nome>`…); `strumento` (F) may have none, with nothing in front (T783). */
+  | { t: 'action'; seq: number; entity?: number; action: string }
   /** «Altro…»: what the wanderer tries on an entity, on something they carry (`slot`) or on a tile (`col`, `row`), judged by the Council. */
   | { t: 'other'; seq: number; entity?: number; slot?: number; col?: number; row?: number; wanderer?: string; text: string }
   | { t: 'chat'; seq: number; entity: number; text: string }

@@ -209,6 +209,9 @@ export function shownInventory(inv: Inventory): unknown {
   };
 }
 
+/** What F says with nothing in hand, alone and on a client of a game of many (T783). */
+export const EMPTY_HANDED = 'Non impugni nulla (1–6 o inventario).';
+
 export function equippedItem(inv: Inventory): string | null {
   return inv.equipped !== null ? (inv.slots[inv.equipped]?.item ?? null) : null;
 }

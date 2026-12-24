@@ -1,0 +1,9 @@
+{
+  "id": "obj.proof-shot",
+  "name": "Pallottola",
+  "kind": "entity",
+  "description": "Un colpo in volo.",
+  "appearance": { "glyph": "*", "color": "#ffee88", "model": "pebble" },
+  "physics": { "solid": false, "radius": 0.2 },
+  "components": { "light": { "radius": 2, "lit": true, "color": "#ffee88" } }
+}

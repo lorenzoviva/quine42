@@ -172,9 +172,26 @@ export const LUA_KNOBS = ['sessions', 'dialogues', 'plots', 'reviews', 'models',
 const KNOBS_WHOLE: [Exclude<CoefficientKey, (typeof LUA_KNOBS)[number]>] extends [never] ? true : { notSaid: Exclude<CoefficientKey, (typeof LUA_KNOBS)[number]> } = true;
 void KNOBS_WHOLE;
 
-/** The keys a `grid` with `keys` gives its module (T782, ADR-0430): the four ways and two more, by the names of the actions of `input`. */
-export const PANEL_KEYS = ['up', 'down', 'left', 'right', 'use', 'alt'] as const;
-export type PanelKey = (typeof PANEL_KEYS)[number];
+/**
+ * The actions Lua reads of whoever plays (`input.held`, `input.pressed`; T783, ADR-0433): the four ways of the world, the use of what is held (F)
+ * and the other use (B). A closed list: nothing else of a keyboard ever leaves a client.
+ */
+export const INPUT_ACTIONS = ['up', 'down', 'left', 'right', 'use', 'alt'] as const;
+export type InputAction = (typeof INPUT_ACTIONS)[number];
+const actionNames = (of: readonly string[]): string => `${of.slice(0, -1).map((a) => `\`"${a}"\``).join(', ')} or \`"${of.at(-1)}"\``;
+
+/** The keys a `grid` with `keys` gives its module (T782, ADR-0430): the actions of `input`. */
+export const PANEL_KEYS = INPUT_ACTIONS;
+export type PanelKey = InputAction;
+
+/** What stops a line of sight (`world.cast`, T783): what it gives in `hit`, a closed list in English. */
+export const SIGHT_HITS = {
+  ground: 'the terrain: a wall, a wood, a rock, a rise',
+  thing: 'a thing, `id` which',
+  edge: 'the end of the places that are loaded',
+} as const;
+export type SightHit = keyof typeof SIGHT_HITS;
+const sightHits = (): string => Object.entries(SIGHT_HITS).map(([k, doc]) => `\`"${k}"\` (${doc})`).join(', ');
 
 /** Why `ui.open` opens nothing (T782): what it gives back beside `false`, a closed list in English. */
 export const PANEL_REASONS = {
@@ -223,6 +240,13 @@ const ambientKeys = (): string =>
     .map(([k, a]) => `\`"${k}"\` (${a.value}${a.amount ? `; \`amount\` 0 to ${a.amount.most}, ${a.amount.unsaid} unsaid` : ''}) ${a.doc}`)
     .join('; ');
 
+/** The numbers of `LUA_LIMITS` (`input`, `sight`) the rows say: the table is further down, and is made of these. */
+const PRESSES_KEPT = 4;
+const AIM_REACH = 12;
+const AIM_AHEAD = 3;
+const SIGHT_REACH = 32;
+const SIGHT_TILES = 1024;
+
 export const LUA_PRIMITIVES = [
   // --- entities
   { name: 'ecs.get', since: '0.1', args: 'id, name', returns: 'the component, a table you can change, or `nil`', for: 'engineer', section: 'entities', host: ['get'], doc: 'The state lives here: `local w = ecs.get(id, "wander"); w.speed = 2` changes it. Never walk such a table with `pairs`: use lists of names you know (`for _, p in ipairs({"head","torso"}) do … end`). What only the kernel writes comes as a copy (see the components).' },
@@ -246,6 +270,8 @@ export const LUA_PRIMITIVES = [
   { name: 'world.set_tile', since: '0.1', args: 'x, y, code', returns: '`true` or `false`', for: 'engineer', section: 'world', host: ['set_tile'], doc: 'Changes the terrain of a tile; it stays changed.' },
   { name: 'world.find_tile', since: '0.1', args: 'code, x, y, radius', returns: 'the centre `{x=, y=}` of the nearest tile with that code, or `nil`', for: 'engineer', section: 'world', host: ['find_tile'], doc: '' },
   { name: 'world.path', since: '0.1', args: 'x, y, tx, ty, r', returns: 'the next point `{x=, y=}` of the way, or `nil`', for: 'engineer', section: 'world', host: ['path'], limits: 'the searches of a tick share 4 000 nodes: a long one goes on at the next ticks', doc: 'The way toward (tx, ty) that goes round what blocks, for a body of radius `r` (optional: an inhabitant\'s; pass `ecs.get(id, "body").r`). The point is reachable in a straight line from where one is; a goal inside something solid is reached as close as possible; while a long way is still being looked for it is the point one stands on (stay, and ask again at the next tick); `nil` if there is no way (then whoever walks gives up, does not push against the wall).' },
+  { name: 'world.los', since: '0.14', args: 'x0, y0, x1, y1, z0, z1', returns: '`true` or `false`', for: 'engineer', section: 'world', host: ['los'], limits: `${SIGHT_REACH} tiles; the lines of a module cross at most ${SIGHT_TILES} tiles a tick`, doc: 'Whether one point sees the other: nothing solid stands between them at the height of the eyes (a wall, a wood, a rock, a rise of the ground, a thing; one sees over water, over what is low, through an open door). A thing exactly at one of the two points (its own `pos`) does not hide itself. `z0`, `z1` are optional, the heights of the feet at the two ends, as in `world.free`; unsaid, the storey of the wanderer who stands at the first, else the ground.' },
+  { name: 'world.cast', since: '0.14', args: 'x, y, dx, dy, max, {tag=, z=}', returns: '`{x=, y=, z=, d=, hit=, id=}` or `nil`', for: 'engineer', section: 'world', host: ['cast'], limits: 'as `world.los`', doc: `A straight line from a point toward (\`dx\`, \`dy\`), at most \`max\` tiles: where it stops, after \`d\` tiles, and at what: \`hit\` is ${sightHits()}, or \`nil\` when nothing stopped it. What hides from \`world.los\` stops it; with \`tag\` so does the first thing with that tag it meets, solid or not (never a wanderer: see \`world.wanderers\`). For a shot, a beam, a throw: start from the middle of the body, a point ahead of it may be past a wall. What flies asks it once a tick for the stretch of that tick, and passes back as \`z\` the one it got, so it stays on its storey.` },
   { name: 'world.say', since: '0.1', args: 'text', returns: '', for: 'engineer', section: 'world', host: ['say'], limits: '300 characters', doc: 'A message to the wanderer who acts now.' },
   { name: 'world.speak', since: '0.1', args: 'id, text', returns: '', for: 'engineer', section: 'world', host: ['speak'], doc: 'A speech bubble over an entity.' },
   { name: 'world.draw', since: '0.14', args: 'key, a, b', returns: 'a number, 0 to 1 (1 never)', for: 'engineer', section: 'world', host: ['draw'], doc: 'A draw of this universe: the same for the same `key` (a text) and the same whole numbers `a` and `b` (optional: a day, a place), whenever it is asked and on every machine, and another in another universe. For what must not change by asking again: whether it rains on that day (`world.draw("rain", day) < 0.3`), which song an inn sings. `math.random` draws anew each time.' },
@@ -313,7 +339,9 @@ export const LUA_PRIMITIVES = [
   { name: 'world.chronicle', since: '0.14', args: 'name, text', returns: '`true`, or `false, why`', for: 'engineer', section: 'people', host: ['chronicle'], limits: '4 lines an hour of the world for a module; 160 characters', doc: 'A line in the chronicle of an individual, by their name: what they did today, in the language of the world and without the subject («ha vinto la gara dei remi»). They remember it, and may think it over. Only for what matters, never at every tick, and never a word a wanderer wrote; nothing of the game, of its code or of its makers.' },
   { name: 'world.choose', since: '0.14', args: 'offer, choice', returns: '`true`, or `false, why`', for: 'engineer', section: 'people', host: ['choose'], limits: '16 calls a tick for a module; only an open offer of an event the module listens to, and only choices valid for that offer', doc: 'Answers a policy offer from `"life:day"`, `"ventures:day"`, `"people:fork"` or `"people:dress"` with its single-use `offer` token and `choice`: for `"life:day"`, one candidate `id` from `data.candidates` or `"none"`/`false`; for `"ventures:day"`, a list of candidate `id`s (or one `id`, or `{}`/`"none"`/`false` for none); for `"people:fork"`, one option from `data.options`; for `"people:dress"`, a table `{head=, torso=, back=}` of garment ids from `data.zones` (or `{}`/`"none"`/`false`). Anything outside the offer, an unknown or closed offer, or a module that does not listen to the event is refused with `false, why` (`"offer"`, `"choice"`, `"listen"`, `"rate"`, `"module"`, `"mirror"`, `"readonly"`). Leaving an offer unanswered lets the kernel apply its own default.' },
   // --- keys and events
-  { name: 'input.held', since: '0.1', args: 'action, id', returns: '`true` or `false`', for: 'engineer', section: 'input', host: ['held'], doc: 'Whether the wanderer with that body holds `up`, `down`, `left` or `right` (without `id`, whoever acts now).' },
+  { name: 'input.held', since: '0.1', args: 'action, id', returns: '`true` or `false`', for: 'engineer', section: 'input', host: ['held'], doc: `Whether the wanderer with that body holds an action: ${actionNames(INPUT_ACTIONS)}, the four ways of the world, the key F (the use of what they hold) and the key B (its other use). Without \`id\`, whoever acts now.` },
+  { name: 'input.pressed', since: '0.14', args: 'action, id', returns: '`true` or `false`', for: 'engineer', section: 'input', host: ['pressed'], limits: `${PRESSES_KEPT} presses of an action wait their tick`, doc: 'Whether they pressed it now: true for one tick a press, however short, so ask it in `update`. F also calls `M.on_action` of the tool held.' },
+  { name: 'input.aim', since: '0.14', args: 'id', returns: '`{x=, y=, dx=, dy=}`, or `nil` when that is no wanderer', for: 'engineer', section: 'input', host: ['aim'], limits: `${AIM_REACH} tiles from the body`, doc: `Where they point: \`x\`, \`y\` the point of the ground under their cursor, \`dx\`, \`dy\` the direction from their body, one tile long. Without a cursor, or while no module that reads it is in their hands, has a panel open to them or is the vehicle they steer, ${AIM_AHEAD} tiles where they face. They may say what they like: whether a wall is in between, ask \`world.los\`.` },
   { name: 'bus.emit', since: '0.1', args: 'name, data', returns: '`true`, or `false` when the kernel does not take it', for: 'engineer', section: 'input', host: ['emit'], limits: '32 events said or caused by a module in a tick; `data` at most 2 KB and 4 tables deep, its numbers finite', doc: 'Says an event: the kernel hears the ones it knows at once (see the events), and the modules that listen to `"lua:<name>"` hear it at the next tick, in the order the events were said, never inside this call. `data` (optional) is a table of plain data, which reaches them as a copy.' },
   // --- asking the Council
   { name: 'council.ask', since: '0.14', args: 'kind, data', returns: 'a ticket (a text), or `nil, why`', for: 'engineer', section: 'council', host: ['ask'], limits: '2 tickets open and 6 questions an hour of the world for a module; `data` at most 1 KB; one question may follow an answer, none after it', doc: 'Asks the Council one of the kinds of question below, with `data` a table of the fields of that kind. The module must name `"council:answer"` in its `events`: the answer comes there, at a later tick, with the ticket. `nil, why` when the question is not taken: `"kind"`, `"data"` (a field missing, unknown or too long: your fault says which), `"listen"` (the module does not listen to the answer), `"ref"` (a reference names nothing the world has now), `"open"` and `"hour"` (too many questions), `"hop"` (asked from the answer of a question that was itself asked from an answer). Who pays is the wanderer whose action or event your code is running for, else the world: you never say who. Never in `update` at every tick: ask when something happens, keep the ticket in the store or in a component, and do what you would have done without the Council when the answer says so.' },
@@ -399,7 +427,7 @@ export const LUA_HOOKS: readonly LuaHook[] = [
   { name: 'on_act', since: '0.1', args: 'id, user, action', for: 'engineer', doc: 'When the wanderer chooses one of the "actions" of the thing from the menu (E): `action` is the id of the action. Return the text to show. Example: sleeping → `local n = ecs.get(user, "needs"); n.energy = 100`.' },
   { name: 'on_interact', since: '0.1', args: 'id, user', for: 'engineer', doc: 'For things with a single interaction: return the text to show.' },
   { name: 'on_use', since: '0.1', args: 'user, item', for: 'engineer', doc: 'When the wanderer uses the tool from the inventory: return the text. To consume it: `inventory.remove(user, item, 1)`.' },
-  { name: 'on_action', since: '0.1', args: 'user, target, item', for: 'engineer', doc: 'When the tool is held and the wanderer presses F; `target` is the entity in front of them or `nil`. Return the text.' },
+  { name: 'on_action', since: '0.1', args: 'user, target, item', for: 'engineer', doc: 'When the tool is held and the wanderer presses F; `target` is the entity in front of them or `nil`. Return the text. Where they point is `input.aim(user)`.' },
   { name: 'on_slot', since: '0.1', args: 'user, slot, item, panel', for: 'engineer', of: 'a module with a panel', doc: 'When an item goes into a slot of the module\'s panel, or out of it (`item` is nil then).' },
   { name: 'on_ui', since: '0.1', args: 'user, action, value, ctx', for: 'engineer', of: 'a module with a panel', doc: 'When the wanderer uses an element of a panel of the module: `action` is the id of the element, `value` what they chose or wrote (see the elements of a panel; nil for a button), `ctx` a table of its own, `{panel=, entity=, row=, col=, text=}`: the panel, the thing it was opened from, where the cell is, what the row says, each only where there is one. Return a text to say, or nothing.' },
   { name: 'on_return', since: '0.1', args: 'place, elapsed', for: 'engineer', doc: 'When a place nobody was seeing is seen again, with the seconds passed (there, meanwhile, Lua was not running).' },
@@ -500,6 +528,18 @@ export const LUA_LIMITS = {
     garments: limit(48, 'the garment ids offered across the three zones in a `"people:dress"` event (card garments and trade matches are always included)'),
     calls: limit(16, 'the `world.choose` calls of a module in a tick: beyond, they are refused and the module has the fault `module:<id>:choose`'),
     timeout: limit(15, 'the seconds of the world an open offer waits for a pending `council.ask` before the kernel falls back to its default'),
+  },
+  // What Lua reads of whoever plays (T783, ADR-0433).
+  input: {
+    presses: limit(PRESSES_KEPT, 'the presses of an action of a wanderer that wait to be heard, one a tick: those beyond are lost'),
+    reach: limit(AIM_REACH, 'how far from their body a wanderer points, in tiles: the server cuts what is said farther'),
+    ahead: limit(AIM_AHEAD, 'how far ahead of who has no cursor `input.aim` is, in tiles'),
+    aims: limit(10, 'how often a second a client says where its wanderer points, and once more with each press; the server hears twice as many'),
+  },
+  // The lines of sight (T783).
+  sight: {
+    reach: limit(SIGHT_REACH, 'how long a line of `world.los` and `world.cast` is at most, in tiles: farther, one does not see'),
+    tiles: limit(SIGHT_TILES, 'the tiles the lines of a module cross in a tick: beyond, one sees nothing, a line stops where it starts and the module has the fault `module:<id>:sight`'),
   },
   // The panels of the modules (T782, ADR-0430).
   panels: {
@@ -890,6 +930,7 @@ export const MANIFEST_FIELDS = {
   precincts: { kinds: 'data', checks: 'precinctErrors, provePrecinct', writes: ['author'], doc: 'The precincts of the library: the large and special buildings of a setting.', why: 'no task of the Council writes a precinct yet: the kernel places those of the seed (ADR-0402)' },
   delves: { kinds: 'data', checks: 'delveModuleErrors', writes: ['author'], doc: 'The delves of the library: the mines and the dungeons of a setting.', why: 'no task of the Council writes a delve yet: the kernel places those of the seed (ADR-0406)' },
   society: { kinds: 'data', checks: 'societyErrors', writes: ['author'], doc: 'The tables of the people of the world: words by language, life constants, house phases and roles, fork defaults and leanings, default routines.', why: 'the base module of the seed gives the tables of the society per language (ADR-0425); the Council writes the people and their trades, not the tables' },
+  aim: { kinds: 'system, entity, item', checks: 'parseManifest', writes: ['kernel', 'author'], doc: '`true`: the module reads where a wanderer points (`input.aim`), who has it in hand, before one of its panels or at its helm says it to the server. The kernel writes it when the code reads it.' },
   ui: { kinds: 'system, entity, item', checks: 'cleanPanel, panelErrors', writes: ['mechanic.design', 'forge.code', 'author'], doc: 'The panels of the module, one or a list of at most 4: `id`, `title`, `description`, `elements` (at most 24, of the kinds of the panels), `tab` (`false`: a system\'s that is no tab of the inventory).' },
   runes: { kinds: 'data', checks: 'validateNewRune', writes: ['rune.invent'], doc: 'The runes of magic, by token.' },
   spells: { kinds: 'data', checks: 'validateEffects', writes: ['spell.name'], doc: 'The incantations, by sequence of tokens.' },

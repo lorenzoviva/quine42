@@ -109,6 +109,52 @@ describe('the rifle', () => {
     expect(run.dopo['0:salute.valore']).toBe(20);
     expect(run.dopo['fucile.colpi']).toBe(1);
   });
+
+  it('T783: it shoots where one points, beyond the four ways, from the panel and with F', async () => {
+    const shot = (x: number, y: number) =>
+      runScenario(
+        'mech.fucile',
+        {
+          titolo: 'Di sbieco',
+          racconto: 'Il bandito è di sbieco: né a destra né in basso.',
+          cose: [{ modulo: 'bersaglio.uomo', x: 2, y: -1 }],
+          viandante: { componenti: { fucile: { colpi: 2 } } },
+          passi: [
+            { tipo: 'aim', x, y },
+            { tipo: 'pulsante', azione: 'spara' },
+            { tipo: 'attendi', secondi: 0.5 },
+            { tipo: 'press', key: 'use', seconds: 0.5 },
+          ],
+          durata: 0.5,
+          guarda: ['fucile.colpi', '0:salute.valore'],
+        },
+        ['bersaglio.uomo'],
+      );
+    const hit = await shot(4, -2);
+    expect(series(hit, '0:salute.valore')).toContain(10);
+    // Held for half a second, F is one press: one shot.
+    expect(hit.dopo).toMatchObject({ '0:salute.valore': 'assente', 'fucile.colpi': 0 });
+    // Where he looks (down, as at the start) or a little aside there is nobody.
+    expect((await shot(4, 1)).dopo).toMatchObject({ '0:salute.valore': 20, 'fucile.colpi': 0 });
+  });
+
+  it('T783: a wall between them stops the shot that is aimed at him', async () => {
+    const run = await runScenario(
+      'mech.fucile',
+      {
+        titolo: 'Dietro il muro',
+        racconto: 'Il muro sta di sbieco, sulla linea di tiro.',
+        terreno: ['ggggg', 'gggbg', 'ggggg', 'ggggg', 'ggggg'],
+        cose: [{ modulo: 'bersaglio.uomo', x: 2, y: -2 }],
+        viandante: { componenti: { fucile: { colpi: 2 } } },
+        passi: [{ tipo: 'aim', x: 2, y: -2 }, { tipo: 'pulsante', azione: 'spara' }, { tipo: 'press', key: 'use' }],
+        durata: 1,
+        guarda: ['fucile.colpi', '0:salute.valore'],
+      },
+      ['bersaglio.uomo'],
+    );
+    expect(run.dopo).toMatchObject({ '0:salute.valore': 20, 'fucile.colpi': 0 });
+  });
 });
 
 describe('the computer of the 90s', () => {

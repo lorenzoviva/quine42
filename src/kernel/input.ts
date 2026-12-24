@@ -1,18 +1,24 @@
 // Keyboard input mapped to abstract actions. Physical key codes, so it works on any layout.
+// What Lua reads of it are the actions of the Contract (`INPUT_ACTIONS`, T783): held, and pressed since the last time it was asked.
+
+import { INPUT_ACTIONS, LUA_LIMITS, type InputAction } from './contract';
 
 export type Action =
-  | 'up' | 'down' | 'left' | 'right'
+  | InputAction
   | 'interact' | 'inscribe' | 'drop' | 'rollback'
   | 'prev' | 'next' | 'movePrev' | 'moveNext'
   | 'help' | 'console' | 'escape' | 'profile'
   | 'inventory' | 'action' | 'feed' | 'walk' | 'cast' | 'jump'
   | 'hot1' | 'hot2' | 'hot3' | 'hot4' | 'hot5' | 'hot6';
 
-const HOLD: Record<string, Action> = {
+const HOLD: Record<string, InputAction> = {
   KeyW: 'up', ArrowUp: 'up',
   KeyS: 'down', ArrowDown: 'down',
   KeyA: 'left', ArrowLeft: 'left',
   KeyD: 'right', ArrowRight: 'right',
+  // The use of what is held, which is a press of the game too (`PRESS`), and its other use (T783).
+  KeyF: 'use',
+  KeyB: 'alt',
 };
 
 const PRESS: Record<string, Action> = {
@@ -36,6 +42,7 @@ const PRESS: Record<string, Action> = {
 
 /** Directions in clockwise order: screen directions and world directions share it (ADR-0047). */
 const DIRS = ['up', 'right', 'down', 'left'] as const;
+const isWay = (action: string): action is (typeof DIRS)[number] => (DIRS as readonly string[]).includes(action);
 
 export class Input {
   private held = new Set<Action>();
@@ -45,6 +52,8 @@ export class Input {
   angle = 0;
   onTurn?: (turn: number) => void;
   private queue: Action[] = [];
+  /** What was pressed since `takePresses`, in the world's terms (T783): a press shorter than a frame is there as any other. */
+  private presses: InputAction[] = [];
   /** When false (an overlay has focus), game actions are ignored. */
   enabled = true;
   /** The inventory panel captures input but can be closed with its own key. */
@@ -63,9 +72,9 @@ export class Input {
       }
       const hold = HOLD[e.code];
       if (hold) {
+        if (!e.repeat) this.press(hold);
         this.held.add(hold);
         e.preventDefault();
-        return;
       }
       let press = PRESS[e.code];
       if (press === 'prev' && e.shiftKey) press = 'movePrev';
@@ -85,11 +94,13 @@ export class Input {
   /** Whether an action is held; screen directions are rotated by the continuous camera angle into world directions. */
   isHeld(action: string): boolean {
     if (!this.enabled) return false;
-    const d = DIRS.indexOf(action as (typeof DIRS)[number]);
-    if (d < 0) return this.held.has(action as Action);
+    return isWay(action) ? this.goes(this.held, action) : this.held.has(action as Action);
+  }
 
-    const sx = (this.held.has('right') ? 1 : 0) - (this.held.has('left') ? 1 : 0);
-    const sy = (this.held.has('down') ? 1 : 0) - (this.held.has('up') ? 1 : 0);
+  /** Whether the ways of the screen held (`keys`) are, in the world, a step toward `action`. */
+  private goes(keys: ReadonlySet<Action>, action: string): boolean {
+    const sx = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0);
+    const sy = (keys.has('down') ? 1 : 0) - (keys.has('up') ? 1 : 0);
     if (sx === 0 && sy === 0) return false;
 
     // Continuous camera angle: screen vector (sx, sy) rotated into world coordinates (wx, wy)
@@ -110,6 +121,19 @@ export class Input {
       case 7: return action === 'up' || action === 'left';
       default: return false;
     }
+  }
+
+  /** An action of the Contract was pressed (T783): a way of the screen is the ways of the world it goes, on its own, as the camera stands now. */
+  private press(action: InputAction): void {
+    const alone = isWay(action) ? new Set<Action>([action]) : undefined;
+    for (const a of alone ? DIRS.filter((d) => this.goes(alone, d)) : [action]) if (this.presses.filter((p) => p === a).length < LUA_LIMITS.input.presses.value) this.presses.push(a);
+  }
+
+  /** What was pressed since the last time (T783), each as many times as it was, in the world's terms; asked once by whoever tells the world. */
+  takePresses(): InputAction[] {
+    const p = this.presses;
+    if (p.length) this.presses = [];
+    return p;
   }
 
   /** Turns the camera by quarter turns (positive: it goes round counterclockwise, seen from above). */
@@ -134,8 +158,9 @@ export class Input {
     }
   }
 
-  /** Programmatic hold (tests, touch controls). */
+  /** Programmatic hold (tests, touch controls): going down it is a press, as a key's. */
   setHeld(action: Action, down: boolean): void {
+    if (down && !this.held.has(action) && (INPUT_ACTIONS as readonly string[]).includes(action)) this.press(action as InputAction);
     if (down) this.held.add(action);
     else this.held.delete(action);
   }

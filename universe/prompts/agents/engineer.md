@@ -77,7 +77,8 @@ from `ecs.get`: use lists of names you know (e.g. `for _, p in ipairs({"head","t
 With the mechanic write 1-3 **use cases** (`cases`), the examples the Systems Hall stages: who the wanderer is
 before (`wanderer_json`), what they carry (`items`: one that exists, by name, or a test one with `slot` and `bonus_json`),
 what happens (`steps`: `slot` with the slot and the item, `remove`, `button` with the action, `select` with the action and the row of a list, `write` with
-the action and the text, `cell` with the action, the row and the col, `key`, `wait` with the seconds, `walk` with the way, `up down left right`, and the seconds), how long
+the action and the text, `cell` with the action, the row and the col, `key`, `wait` with the seconds, `walk` with the way, `up down left right`, and the seconds, `press` with the key,
+`use` (F) or `alt` (B), and the seconds, `aim` with `x` and `y`, where they point, in tiles from them), how long
 it lasts, what changes (`watch`: fields `component.field` of the wanderer, e.g. `defense.value`) and the `lines` of your code that
 do it. The kernel runs them with your code in a miniature world: a case in which what you watch does not change is
 discarded.

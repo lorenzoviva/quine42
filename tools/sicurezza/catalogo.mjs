@@ -823,4 +823,5 @@ export const UNCOVERED = {
   'V-071': 'la politica del giorno da Lua (`life:day`, `ventures:day`, `world.choose`) si prova sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/politica-giorno.test.ts',
   'V-072': "i pannelli dei moduli si provano sul kernel, sul server di sessione coi collegamenti finti e su una pagina finta che rifiuta l'HTML: tests/sicurezza/pannelli.test.ts",
   'V-073': 'abiti e bivi da Lua (`people:dress`, `people:fork`, `world.choose`) si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/abiti-bivi.test.ts',
+  'V-074': 'i tasti, la mira e le linee di vista si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/mira.test.ts',
 };

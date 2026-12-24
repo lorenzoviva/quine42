@@ -35,6 +35,7 @@ const CLASS_NAMES = { P: 'pavimento', M: 'motore', C: 'Concilio', S: 'studio', D
 const r = true;
 /** @type {Record<string, [Class | Partial<Record<Class, number>>, string, boolean?]>} */
 const FILES = {
+  'aim.ts': ['P', 'dove punta un viandante: ciò che dice un client, letto e tagliato'],
   'air.ts': ['P', 'il respiro: fisica dei corpi'],
   'align.ts': ['M', 'bracci dei terreni allineati'],
   'archive.ts': ['S', 'il Concilio in carne e ossa'],
@@ -163,6 +164,7 @@ const FILES = {
   'seatworks.ts': ['M', 'le opere delle reti'],
   'sheet.ts': ['M', 'il foglio della catena delle scale'],
   'shortfalls.ts': ['C', 'le mancanze del Concilio'],
+  'sight.ts': ['P', 'la linea di vista nel terreno e nei voxel'],
   'situation.ts': ['S', 'il tavolo della Direzione'],
   'societydata.ts': ['P', 'lo schema, il validatore e il ripiego sul seme di world.society'],
   'stamps.ts': [{ D: 262, M: 384 }, 'timbri: le forme e i nomi dei ruoli sono dominio, la posa, i lotti e il porto motore', r],

@@ -415,7 +415,7 @@ vuol dire scrivere perché. Chi espone una primitiva senza registro, prompt e do
 | D | magazzino durevole | **fatta** | `store.ts`, `world.store_get/set` (ADR-0138): 64 KB e 256 chiavi per modulo, 1 MB per universo |
 | W | campi dei pannelli al client | **fatta** | `Kernel.panelFields` → `MyState.fields` (`server.ts:1244`), `takePanelFields` sul client; solo i campi nominati da un `ui` |
 | K | comandi di ogni viandante | **fatta** | `world.wanderers()`, `input.held(azione, id)`, `setHeldOf` (ADR-0139) |
-| N | percorsi e vista | a metà | `world.path` (A* a passi, 4 000 nodi a tick, ADR-0140), `find_tile`; **nessuna funzione di linea di vista in tutto il kernel** |
+| N | percorsi e vista | **fatta** (T783, ADR-0433) | `world.path` (A* a passi, 4 000 nodi a tick, ADR-0140), `find_tile`; `world.los` e `world.cast` |
 | Q | quota, sedile, stazza | a metà | il ponte del veicolo (ADR-0227), «portato da» con `lz` 0-4 (ADR-0298), la sella, le rotaie; `settleHeights` cancella ancora `pos.z` fuori dai modelli (`kernel.ts:26798`); il raggio resta 0,1-0,6 (`validator.ts:500`) |
 | O | fuori vista | a metà | `on_return(luogo, trascorso)` (ADR-0149), la contabilità serale in TypeScript (`npc/away.ts`); nessun giorno né fase in Lua, nessun registro, nessun luogo non caricato |
 | E | eventi in ascolto | aperta (**fatta da T773**, ADR-0421: § 5.1 in fondo) | `bus.emit` → `lua:<nome>` sul bus del kernel (`kernel.ts:1451`); l'unico che ascolta è il kernel, per `lua:death` (`:1273`) |
@@ -424,7 +424,7 @@ vuol dire scrivere perché. Chi espone una primitiva senza registro, prompt e do
 | F | azioni di forma | aperta (**fatta da T775**, ADR-0428: § 5.3 in fondo) | `doModelAction` (`kernel.ts:2298`) solo dal menu; un `form.done` scritto da Lua arriva ai client e non si salva |
 | X | effetti e suoni | aperta | nessun messaggio dal server a un client per un evento istantaneo; i suoni nascono da eventi del bus locale (`audio/director.ts`) |
 | Y | Fucina più larga | aperta | `forgeMechanic`: un sistema col suo pannello, due tentativi, casi al banco su un luogo mai pianificato |
-| I | input e mira | aperta | `HELD_ACTIONS` = quattro direzioni (`kernel.ts:854`); il cursore non lascia mai il client |
+| I | input e mira | **fatta** (T783, ADR-0433) | `INPUT_ACTIONS` (sei azioni), `input.pressed`, `input.aim`, il campo `aim` |
 | A | ambiente | aperta | `Kernel.daylight` c'è e non è esposta; nessuna tinta né meteo da dati; `plan.edits` cresce senza tetto |
 | R | chiedere al Concilio | aperta | i precedenti: `world.net_ask` (tenuta, mai servita), l'effetto `venture` (chiede al Narratore, paga chi agisce) |
 | C | camera | aperta | la camera è tutta del client; il kernel non le chiede niente |
@@ -627,6 +627,10 @@ Per ognuna: la firma, che cosa si salva, in molti, i tetti, la sicurezza, il cos
   controlla il modulo con `world.los`.
 - **Costo**: niente se nessuno la legge.
 - **Versione**: `Z`; il protocollo cresce.
+- **Fatta** (T783, [ADR-0433](../adr/0433-i-tasti-la-mira-e-la-linea-di-vista.md)). Quattro cose sono diverse da qui sopra. La mira viaggia come vettore dal corpo e non come
+  punto: chi cammina con la mano ferma non manda niente. Vale anche per il veicolo di cui si regge il timone, e per un modulo che non dice `aim` è sempre la
+  direzione in cui si guarda, anche da soli. Il campo lo scrive il kernel dal codice. Con una pressione parte una mira in più, oltre alle dieci al secondo. `alt` è il tasto B. E
+  `F` con niente davanti era un guasto anche da soli (`null` non attraversa la sandbox): corretto.
 
 ### 5.8 `A`: ambiente
 
@@ -765,7 +769,7 @@ La più delicata: è l'unica che spende soldi senza che un viandante abbia scrit
 
 | | Che cosa manca | Raccomandazione | Perché |
 |---|---|---|---|
-| N | `world.los(x0, y0, x1, y1)` e `world.cast(x0, y0, dx, dy, max)` | **Fase I**, piccola (insieme a `I`) | è il caso da manuale di «una chiamata, molto lavoro»: in Lua sono 24 `free_real`, 170 µs; nel kernel una, 10 µs. Senza, la mira di `I` non serve a niente. Il kernel non ha una vista nemmeno per sé |
+| N | `world.los(x0, y0, x1, y1)` e `world.cast(x0, y0, dx, dy, max)` | **Fase I**, piccola (insieme a `I`) | è il caso da manuale di «una chiamata, molto lavoro»: in Lua sono 24 `free_real`, 170 µs; nel kernel una, 10 µs. Senza, la mira di `I` non serve a niente. Il kernel non ha una vista nemmeno per sé. **Fatta** (T783, ADR-0433): 15-25 µs nel kernel, 33-70 da Lua; coi piani (`z`), nei voxel, e `cast` si ferma anche a chi ha un `tag` |
 | Q, quota libera | un corpo che vola o sale (mongolfiera, ascensore) | **Fase III** | è fisica (regola 10): dove atterra, che cosa urta in quota, il taglio della camera, i client sottili. Almeno il 4-5 %, e nessuno l'ha ancora chiesta giocando. In Fase I basta dire all'Ingegnere il modo che c'è: sollevare con `world.carry` (`lz` fino a 4) |
 | Q, corpi larghi | un corpo oltre 0,6 di raggio (il drago) | **Fase III** | il perché del tetto non è scritto da nessuna parte: va studiato (porte, cancelli, la rete di un luogo). Il modo che c'è: **un corpo largo che si muove è un veicolo senza timone**, col suo ponte, mosso da Lua con `vehicle_set` |
 | C | seguire, inquadrare | **Fase III** | tocca la regola 8 (un'inquadratura che guarda fuori dal cerchio), il taglio sotto terra, ogni client. La scossa sta in `X` (`world.flash("shake")`): è un effetto, non un comando alla camera |

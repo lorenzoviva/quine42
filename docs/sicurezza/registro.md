@@ -826,6 +826,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/abiti-bivi.test.ts`, `tests/abiti-bivi-lua.test.ts`
 - Esito: chiusa da T791 (ADR-0431), 24/12/2026, branch `task/T791`: le contromisure nascono con gli eventi e la primitiva allargata. Da sapere: `people:dress` si consegna in modo sincrono (non tiene offerte aperte tra tick) e un modulo può scegliere di lasciare nudo un individuo (`{}` o `"none"`), ma solo fra i capi ammessi per zona.
 
+### V-074 · I tasti e la mira di un client, lo strumento usato sul vuoto, le linee di vista dei moduli
+- Gravità: bassa
+- Stato: `chiusa`
+- Superficie: i campi `pressed` e `aim` del messaggio `keys` (`SessionServer.hear`, `Kernel.pressOf`, `setAimOf`); il messaggio `action` con `strumento` e senza `entity` (`Kernel.action`); `input.pressed`, `input.aim`, `world.los` e `world.cast` chiamate da un modulo o da una riga del tappeto (`Kernel.sees`, `castLine`, `maySee`); il campo `aim` di un manifest, che esce al client (`playerFiles`)
+- Proprietà violata: ciò che arriva dal filo si legge guardando il tipo e non è una verità (regole 7, 8i): una mira detta dal client non porta un colpo oltre un muro né un corpo altrove; dove uno punta e che cosa preme non va agli altri (regola 8f); un giocatore solo, o un modulo solo, non consuma il mondo (regola 8e); un'azione senza una cosa vera davanti non ne tocca una
+- Prova: test (T783)
+- Contromisura: una mira è due numeri finiti o non è (`readAim`): un vettore dal corpo che ha il server, tagliato a 12 caselle, in quarti; si tiene solo mentre un modulo che dice `aim` è in mano a quel viandante, ha un pannello aperto o è il veicolo che guida (`aiming`), e se ne va con lui. Una pressione è un nome fra i sei di `INPUT_ACTIONS`; ne aspettano al più 4 per azione, e un elenco si legge fino a 24 voci. Oltre `LIMITS.aimRate` (20 al secondo, il doppio di ciò che il client dice) la mira cade e i tasti no; tutto resta nel ritmo di ogni messaggio. `OtherView` e ogni altro messaggio non cambiano: ciò che gli altri vedono è ciò che un modulo mette nel mondo. `strumento` senza `entity` chiama solo l'`on_action` di ciò che il viandante ha in mano, dal corpo e coi vicini che ha il server; ogni altra azione senza una cosa, e `strumento` su una che non c'è, sono rifiutate come prima. La linea la fa il kernel sul mondo del server: lunga al più 32 caselle, con numeri finiti, e le linee di un modulo attraversano al più 1 024 caselle a tick, poi non vedono niente e il modulo ha il guasto `module:<id>:sight`, che passa dopo un secondo quieto; gli altri moduli hanno la loro quota
+- Task: T783
+- Test: `tests/sicurezza/mira.test.ts`, `tests/mira.test.ts`, `tests/linea-di-vista.test.ts`
+- Esito: chiusa da T783 (ADR-0433), 24/12/2026, branch `task/T783`: le contromisure nascono con le primitive. Da sapere: un modulo del mondo legge i tasti e la mira di ogni viandante, come leggeva già le direzioni, e può metterne in scena ciò che vuole (un mirino che tutti vedono); un client che mente sulla mira spara dove dice, cioè dove avrebbe potuto puntare.
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -905,6 +916,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-071 | — | — | `politica-giorno.test.ts` | la politica del giorno da Lua (`life:day`, `ventures:day`, `world.choose`) si prova sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/politica-giorno.test.ts |
 | V-072 | — | — | `pannelli.test.ts` | i pannelli dei moduli si provano sul kernel, sul server di sessione coi collegamenti finti e su una pagina finta che rifiuta l'HTML: tests/sicurezza/pannelli.test.ts |
 | V-073 | — | — | `abiti-bivi.test.ts` | abiti e bivi da Lua (`people:dress`, `people:fork`, `world.choose`) si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/abiti-bivi.test.ts |
+| V-074 | — | — | `mira.test.ts` | i tasti, la mira e le linee di vista si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/mira.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 
