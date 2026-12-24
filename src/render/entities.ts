@@ -270,15 +270,17 @@ export class Entities {
     const fc: FormComp | undefined = k.ecs.get(id, 'form');
     const f = fc && k.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);
     const dressed = this.dressedOf(id, f, fc);
-    return `${k.ecs.get(id, 'glyph')?.color}|${f && geoOf(f) ? f.key : 'stand-in'}|${fc?.done?.join(',') ?? ''}|${k.ecs.get(id, 'structure')?.stage ?? ''}|${dressed?.key ?? ''}|${fc?.out?.join(',') ?? ''}`;
+    const running = k.ecs.get(id, 'activity')?.kind === 'run' ? 'run' : '';
+    return `${k.ecs.get(id, 'glyph')?.color}|${f && geoOf(f) ? f.key : 'stand-in'}|${fc?.done?.join(',') ?? ''}|${k.ecs.get(id, 'structure')?.stage ?? ''}|${dressed?.key ?? ''}|${fc?.out?.join(',') ?? ''}|${running}`;
   }
 
   private build(id: Id, sig: string): EntityView {
     const k = this.k;
     const gl = k.ecs.get(id, 'glyph') ?? { color: '#aaa' };
     const p = k.ecs.get(id, 'pos');
-    // A runner of a precinct's service (T742: the horses of a hippodrome) is a figure too: its legs move as it runs.
-    const figure = k.ecs.has(id, 'mind') || k.ecs.has(id, 'wander') || k.ecs.has(id, 'identity') || k.ecs.has(id, 'service');
+    // Anything moving with `activity: run` (T781) is drawn as a figure too, so its legs move without a domain component.
+    const resident = k.ecs.has(id, 'mind') || k.ecs.has(id, 'wander') || k.ecs.has(id, 'identity');
+    const figure = resident || k.ecs.get(id, 'activity')?.kind === 'run';
     const item = k.ecs.has(id, 'pickup');
     const fc: FormComp | undefined = k.ecs.get(id, 'form');
     const f = fc && k.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);
@@ -299,7 +301,7 @@ export class Entities {
     }
     root.traverse((o) => (o.userData.entity = id));
     this.world.add(root);
-    const yaw = figure ? hash32(id) % 6 : (fc?.yaw ?? 0);
+    const yaw = resident ? hash32(id) % 6 : (fc?.yaw ?? 0);
     root.rotation.y = yaw;
     // A rung ladder (T610): as high as the face it leans on, the model of three tiles drawn shorter.
     const ladder = !figure && !item ? k.ladderFace(id) : undefined;

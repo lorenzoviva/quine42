@@ -197,7 +197,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.net_spots(x, y, r, spot)` | a list of `{x=, y=, spot=, name=, net=, facing=}` | Ingegnere | 0.14 | r at most 24 |
 | `world.border(x, y, axis)` | `{x=, y=, axis=, size=, decided=, held=, free=, seats=}` or `nil` | Ingegnere | 0.14 | — |
 | `world.net_ask(net, from, to)` | the id of the request, or `nil, why` | Ingegnere | 0.14 | 4 an hour of the world for a module; the nodes at most 16 places apart |
-| `world.net_ride(who, via)` | `true` or `false` | Ingegnere | 0.14 | — |
+| `world.net_ride(who, via, {speed=, laps=, lane=})` | `true` or `false` | Ingegnere | 0.14 | speed up to 12 tiles a second, laps 1-12 (closed ways only beyond 1), lane within 3 tiles of the way, 32 riders at once |
 
 **I veicoli**
 

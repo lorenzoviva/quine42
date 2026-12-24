@@ -15,11 +15,18 @@ import { memoryStore } from '../src/kernel/repo';
 import { MemoryChunks } from '../src/kernel/chunks';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import { Validator } from '../src/kernel/validator';
-import { PRECINCTS_FILE, footprintIn, lotOf, pathLength, pointAt, precinctErrors, precinctPlaces, provePrecinct, readBound, readPlanPrecinct, readPrecincts, regionSays, ringPath, runPrecinct, seatArms, servicePoints } from '../src/kernel/precinct';
+import { PRECINCTS_FILE, footprintIn, lotOf, pathLength, pointAt, precinctErrors, precinctPlaces, provePrecinct, readBound, readPlanPrecinct, readPrecincts, regionSays, ringPath, runPrecinct, seatArms } from '../src/kernel/precinct';
 import { readAtlas } from '../src/kernel/atlas';
+import { prepareUniverse, SEED_FILE, seedHashes } from '../src/kernel/universes';
+import { ENTITY_PARTS, fakeLink } from '../src/session/protocol';
+import { SessionServer } from '../src/session/server';
+import { SessionClient } from '../src/session/client';
+import { ThinClient } from '../src/session/thin';
+import type { Host } from '../src/kernel/sandbox';
 import type { FileMap } from '../src/kernel/types';
 
 const S = 18;
+const hostOf = (k: Kernel): Host => (k as unknown as { sandbox: { host: Host } }).sandbox.host;
 
 /** The seed as a universe of a setting: what the Genesis writes (`setting`, `complexes`), no model asked. */
 function worldOf(setting: string, more: FileMap = {}): FileMap {
@@ -27,10 +34,17 @@ function worldOf(setting: string, more: FileMap = {}): FileMap {
   return { ...bundledFiles, 'universe.json': JSON.stringify({ ...cfg, setting, complexes: true, ai: { ...cfg.ai, maxModels: 0 } }, null, 2) + '\n', ...more };
 }
 
-const boot = (files: FileMap, chunks = new MemoryChunks()) => Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels(), chunks });
+const boot = (files: FileMap, chunks = new MemoryChunks(), seed?: FileMap) => Kernel.boot({ files, seed, store: memoryStore(), ai: new MockAiModels(), chunks });
 
 const seedVoices = () => readPrecincts(bundledFiles);
 const sideOf = (m: string) => (m === 'galleria' ? 2 : undefined);
+const runnersIn = (k: Kernel) => k.ecs.query('module', 'pos').filter((e) => k.ecs.get(e, 'module')?.id === 'npc.cavallo');
+const keepNear = (k: Kernel, x: number, y: number) => {
+  const c = k.carpet()!;
+  c.active = false;
+  const p = k.wandererPos();
+  Object.assign(c, { ox: x - p.x, oy: y - p.y });
+};
 
 describe('la voce degli impianti (T742)', () => {
   it('le due voci del seme reggono al validatore e alla prova del loro programma', () => {
@@ -91,29 +105,6 @@ describe('la voce degli impianti (T742)', () => {
     expect(north.y1).toBeLessThan(6);
     expect(north.facing).toBe(1);
   });
-
-  it('chi corre sulla pista è dove dice il tempo del mondo, sulla pista', () => {
-    const voice = seedVoices().find((v) => v.id === 'ippodromo')!;
-    const r = runPrecinct(voice, 4242, [0, 0], sideOf);
-    if ('why' in r) throw new Error(r.why);
-    const path = ringPath(r, voice, S, [0, 0]);
-    const o = { count: 4, speed: 5, every: 120, laps: 2, seed: 9 };
-    const a = servicePoints(path, o, 12.5), b = servicePoints(path, o, 12.5);
-    expect(a).toEqual(b);
-    expect(a.every((p) => p.running)).toBe(true);
-    // On the seat: within its half width of the centre line.
-    for (const p of a) {
-      let d = Infinity;
-      for (let s = 0; s < pathLength(path); s += 0.25) {
-        const q = pointAt(path, s);
-        d = Math.min(d, Math.hypot(q.x - p.x, q.y - p.y));
-      }
-      expect(d).toBeLessThan(2);
-    }
-    // Between two races they stand at the start.
-    const rest = servicePoints(path, o, 119);
-    expect(rest.every((p) => !p.running)).toBe(true);
-  });
 });
 
 /** The places of a bound precinct. */
@@ -165,7 +156,9 @@ describe("l'ippodromo di aurora nel mondo (T742)", () => {
     const hip = readBound(k.files)[0];
     for (const [cx, cy] of placesOf(hip)) await k.planAhead(cx, cy);
     const voice = k.precinctVoices().find((v) => v.id === 'ippodromo')!;
-    const path = k.precinctPath(hip, voice);
+    const run = runPrecinct(voice, k.config.seed, [hip.x, hip.y], sideOf);
+    if ('why' in run) throw new Error(run.why);
+    const path = ringPath(run, voice, S, [hip.x, hip.y]);
     expect(path.length).toBeGreaterThan(10);
     const tileAt = (x: number, y: number) => {
       const cx = Math.floor(x / S), cy = Math.floor(y / S);
@@ -210,7 +203,9 @@ describe("l'ippodromo di aurora nel mondo (T742)", () => {
     const places = placesOf(hip);
     for (const [cx, cy] of places) await k.planAhead(cx, cy);
     const voice = k.precinctVoices().find((v) => v.id === 'ippodromo')!;
-    const start = pointAt(k.precinctPath(hip, voice), 0);
+    const run = runPrecinct(voice, k.config.seed, [hip.x, hip.y], sideOf);
+    if ('why' in run) throw new Error(run.why);
+    const start = pointAt(ringPath(run, voice, S, [hip.x, hip.y]), 0);
     // A breadth-first walk over the tiles of the precinct with the body of a person, from the track.
     const x0 = hip.x * S, y0 = hip.y * S, W = hip.w * S, H = hip.h * S;
     const seen = new Uint8Array(W * H);
@@ -250,17 +245,236 @@ describe("l'ippodromo di aurora nel mondo (T742)", () => {
     expect(gates).toBeGreaterThanOrEqual(16);
   }, 120_000);
 
-  it('i cavalli corrono sulla pista mentre un luogo dell’ippodromo è caricato', async () => {
+  it('world.net_route legge la pista dell’ippodromo; il modulo del seme fa fare ai quattro corridori un giro intero sulla sabbia (T781)', async () => {
     const k = await boot(worldOf('aurora'));
     await k.planAhead(0, 0);
     const hip = readBound(k.files)[0];
     for (const [cx, cy] of placesOf(hip)) await k.planAhead(cx, cy);
-    const voice = k.precinctVoices().find((v) => v.id === 'ippodromo')!;
-    if (!k.modules.get(voice.service!.module)) return;
-    (k as unknown as { serviceTick(): void }).serviceTick();
-    const horses = k.ecs.query('service');
-    expect(horses).toHaveLength(voice.service!.count);
-    for (const e of horses) expect(k.ecs.get(e, 'module').id).toBe('npc.cavallo');
+    keepNear(k, (hip.x + 1.5) * S, (hip.y + 1.5) * S);
+
+    // 1. world.net_at / net_near / net_route read the inner seat of a precinct even without world net types.
+    const host = hostOf(k);
+    const south = host.net_near('precinct.ippodromo.1', (hip.x + 1.5) * S, (hip.y + 2.5) * S, 8) as { x: number; y: number } | undefined;
+    const west = host.net_near('precinct.ippodromo.1', (hip.x + 0.5) * S, (hip.y + 1.5) * S, 8) as { x: number; y: number } | undefined;
+    expect(south).toBeDefined();
+    expect(west).toBeDefined();
+    const leg = host.net_route('precinct.ippodromo.1', south!.x, south!.y, west!.x, west!.y) as Array<{ x: number; y: number }> | undefined;
+    expect(leg && leg.length).toBeGreaterThan(20);
+
+    // 2. On tick, `place:loaded` delivers to `world.precinct-service`, which spawns 4 runners and launches `world.net_ride`.
+    k.tick(0.05);
+    const horses = runnersIn(k);
+    expect(horses).toHaveLength(4);
+    expect(k.ecs.query('service')).toEqual([]);
+    expect(ENTITY_PARTS).not.toContain('service' as never);
+    const tints = new Set(horses.map((e) => k.ecs.get(e, 'form')?.tint));
+    expect(tints.size).toBe(4);
+    for (const e of horses) expect(k.ecs.get(e, 'activity')).toEqual({ kind: 'run', still: false });
+
+    // 3. Follow all four runners through a full round and until the 2-lap race ends: always on sand, all 4 corners visited.
+    const seenPlaces = horses.map(() => new Set<string>());
+    const tileCode = (x: number, y: number) => {
+      const cx = Math.floor(x / S), cy = Math.floor(y / S);
+      const ch = k.chunks.get(`${cx},${cy}`) as Chunk | undefined;
+      if (!ch) return '';
+      return ch.tiles[(Math.floor(y) - cy * S) * S + (Math.floor(x) - cx * S)] ?? '';
+    };
+    let allStopped = false;
+    for (let step = 0; step < 1800 && !allStopped; step++) {
+      k.tick(0.05);
+      for (let i = 0; i < horses.length; i++) {
+        const p = k.ecs.get(horses[i], 'pos') as { x: number; y: number };
+        expect(tileCode(p.x, p.y), `corridore ${i} a (${p.x.toFixed(2)},${p.y.toFixed(2)}) passo ${step}`).toBe('s');
+        seenPlaces[i].add(`${Math.floor(p.x / S) - hip.x},${Math.floor(p.y / S) - hip.y}`);
+      }
+      if (step > 40 && horses.every((e) => k.ecs.get(e, 'activity')?.kind === 'stand')) allStopped = true;
+    }
+    expect(allStopped).toBe(true);
+    // Every runner crossed all 8 places of the track ring.
+    for (const set of seenPlaces) expect(set.size).toBe(8);
+    expect(k.faults.list()).toEqual([]);
+
+    // 4. Next phase (`day:phase` at evening, t = 180s) restarts a new race automatically.
+    (k as unknown as { time: number }).time = 180;
+    k.tick(0.05);
+    k.tick(0.05);
+    for (const e of runnersIn(k)) expect(k.ecs.get(e, 'activity')).toEqual({ kind: 'run', still: false });
+    expect(runnersIn(k)).toHaveLength(4);
+  }, 120_000);
+
+  it('una ricarica a metà corsa riprende dal punto dell’ora del mondo senza doppioni e finisce il giro (T781)', async () => {
+    const chunks = new MemoryChunks();
+    const files = worldOf('aurora');
+    const k1 = await boot(files, chunks);
+    await k1.planAhead(0, 0);
+    const hip = readBound(k1.files)[0];
+    for (const [cx, cy] of placesOf(hip)) await k1.planAhead(cx, cy);
+    keepNear(k1, (hip.x + 1.5) * S, (hip.y + 1.5) * S);
+    // Advance ~16 seconds into the race (well past the start, halfway around lap 1).
+    for (let i = 0; i < 320; i++) k1.tick(0.05);
+    const midTime = k1.time;
+    const before = runnersIn(k1).map((e) => ({ ...(k1.ecs.get(e, 'pos') as { x: number; y: number }) }));
+    expect(before).toHaveLength(4);
+
+    // Reload: a fresh kernel on the saved universe & chunk plans, resuming at `midTime`.
+    const k2 = await boot({ ...k1.repo.working }, chunks);
+    (k2 as unknown as { time: number }).time = midTime;
+    for (const [cx, cy] of placesOf(hip)) await k2.planAhead(cx, cy);
+    keepNear(k2, (hip.x + 1.5) * S, (hip.y + 1.5) * S);
+    k2.tick(0.05);
+    const after = runnersIn(k2);
+    expect(after).toHaveLength(4);
+    for (const e of after) expect(k2.ecs.get(e, 'activity')).toEqual({ kind: 'run', still: false });
+    // Spawned mid-track (close to where the race had reached, far from the south starting line).
+    const southMid = { x: (hip.x + 1.5) * S, y: (hip.y + 2.5) * S };
+    const distFromStart = after.map((e) => {
+      const p = k2.ecs.get(e, 'pos') as { x: number; y: number };
+      return Math.hypot(p.x - southMid.x, p.y - southMid.y);
+    });
+    expect(Math.min(...distFromStart)).toBeGreaterThan(8);
+    // They finish both the remaining part of lap 1 and lap 2, and stop cleanly at the finish.
+    let done = false;
+    for (let i = 0; i < 1600 && !done; i++) {
+      k2.tick(0.05);
+      if (i > 40 && after.every((e) => k2.ecs.get(e, 'activity')?.kind === 'stand')) done = true;
+    }
+    expect(done).toBe(true);
+    expect(runnersIn(k2)).toHaveLength(4);
+    expect(k2.faults.list()).toEqual([]);
+  }, 120_000);
+
+  it('un universo già nato con la voce service sul disco la tiene letta e riceve il modulo nuovo come modulo di base (T781)', async () => {
+    // A universe born before T781: rewrote `world.precincts/manifest.json` with a legacy `service` entry, and had no `world.precinct-service`.
+    const oldSeed = Object.fromEntries(Object.entries(bundledFiles).filter(([p]) => !p.startsWith('modules/world.precinct-service/')));
+    const precMan = JSON.parse(bundledFiles['modules/world.precincts/manifest.json']);
+    const hipSpec = precMan.precincts.find((p: { id: string }) => p.id === 'ippodromo');
+    hipSpec.service = { module: 'npc.cavallo', count: 4, speed: 5, every: 120, laps: 2 };
+    hipSpec.concept = 'l’ippodromo riscritto dall’universo prima del pilota';
+    const customPrecincts = JSON.stringify(precMan, null, 2) + '\n';
+    const cfg = JSON.parse(bundledFiles['universe.json']);
+    const legacyFiles: FileMap = {
+      ...oldSeed,
+      'universe.json': JSON.stringify({ ...cfg, setting: 'aurora', complexes: true, ai: { ...cfg.ai, maxModels: 0 } }, null, 2) + '\n',
+      'modules/world.precincts/manifest.json': customPrecincts,
+      [SEED_FILE]: JSON.stringify({ ...seedHashes(oldSeed), 'modules/world.precincts/manifest.json': 'hash-vecchio' }, null, 1) + '\n',
+    };
+    const up = prepareUniverse(legacyFiles, bundledFiles);
+    // Universe's rewritten precinct manifest (with its legacy `service`) stays intact and readable; new base module arrives.
+    expect(up.files['modules/world.precincts/manifest.json']).toBe(customPrecincts);
+    expect(up.files['modules/world.precinct-service/manifest.json']).toBe(bundledFiles['modules/world.precinct-service/manifest.json']);
+    expect(up.files['modules/world.precinct-service/logic.lua']).toBe(bundledFiles['modules/world.precinct-service/logic.lua']);
+    const read = readPrecincts(up.files).find((v) => v.id === 'ippodromo')!;
+    expect(read.service).toMatchObject({ module: 'npc.cavallo', count: 4, speed: 5 });
+
+    const k = await boot(up.files, new MemoryChunks(), bundledFiles);
+    await k.planAhead(0, 0);
+    const hip = readBound(k.files)[0];
+    for (const [cx, cy] of placesOf(hip)) await k.planAhead(cx, cy);
+    keepNear(k, (hip.x + 1.5) * S, (hip.y + 1.5) * S);
+    k.tick(0.05);
+    expect(runnersIn(k)).toHaveLength(4);
+    expect(k.faults.list()).toEqual([]);
+  }, 120_000);
+
+  it('senza il modulo, o col modulo rotto, l’ippodromo resta in piedi senza corridori e senza guasti a raffica (T781)', async () => {
+    const withoutMod = Object.fromEntries(Object.entries(worldOf('aurora')).filter(([p]) => !p.startsWith('modules/world.precinct-service/')));
+    const kMissing = await boot(withoutMod, new MemoryChunks(), bundledFiles);
+    await kMissing.planAhead(0, 0);
+    const hip = readBound(kMissing.files)[0];
+    for (const [cx, cy] of placesOf(hip)) await kMissing.planAhead(cx, cy);
+    keepNear(kMissing, (hip.x + 1.5) * S, (hip.y + 1.5) * S);
+    for (let i = 0; i < 30; i++) kMissing.tick(0.05);
+    expect(runnersIn(kMissing)).toEqual([]);
+    expect(kMissing.faults.list().map((f) => f.key)).toEqual(['seed:world.precinct-service']);
+    expect(readPlanPrecinct((kMissing.chunks.get(`${hip.x},${hip.y}`) as Chunk).plan!.precinct, S)?.id).toBe('ippodromo');
+
+    // Broken runtime logic: fails on event once, never floods faults on every tick.
+    const brokenFiles = worldOf('aurora', {
+      'modules/world.precinct-service/logic.lua': 'local M = {}\nfunction M.on_event() error("pista rotta") end\nreturn M\n',
+    });
+    const kBroken = await boot(brokenFiles);
+    await kBroken.planAhead(0, 0);
+    const hip2 = readBound(kBroken.files)[0];
+    for (const [cx, cy] of placesOf(hip2)) await kBroken.planAhead(cx, cy);
+    keepNear(kBroken, (hip2.x + 1.5) * S, (hip2.y + 1.5) * S);
+    for (let i = 0; i < 60; i++) kBroken.tick(0.05);
+    expect(runnersIn(kBroken)).toEqual([]);
+    expect(kBroken.faults.list().filter((f) => f.key.includes('world.precinct-service'))).toHaveLength(1);
+    expect(readPlanPrecinct((kBroken.chunks.get(`${hip2.x},${hip2.y}`) as Chunk).plan!.precinct, S)?.id).toBe('ippodromo');
+  }, 120_000);
+
+  it('in molti il server muove i corridori e gli specchi li mostrano: nessun doppione con due viandanti o al ritorno, e si tolgono allo scarico (T781)', async () => {
+    const cfg = JSON.parse(bundledFiles['universe.json']);
+    const files: FileMap = {
+      ...bundledFiles,
+      'universe.json': JSON.stringify({ ...cfg, setting: 'aurora', complexes: true, game: { ...cfg.game, mode: 'multiplayer' }, ai: { ...cfg.ai, maxModels: 0 } }, null, 2) + '\n',
+    };
+    const k = await boot(files);
+    await k.planAhead(0, 0);
+    const hip = readBound(k.files)[0];
+    const places = placesOf(hip);
+    for (const [cx, cy] of places) await k.planAhead(cx, cy);
+
+    const server = new SessionServer(k);
+    const connect = async (id: string, name: string) => {
+      const { server: s, client: c } = fakeLink();
+      server.connect(s);
+      const session = new SessionClient(c, { id, name });
+      await session.ready;
+      const mirror = await Kernel.boot({ files: session.files, store: memoryStore(), ai: new MockAiModels(), mirror: true });
+      return new ThinClient(mirror, session);
+    };
+    const anna = await connect('anna', 'Anna');
+    const bruno = await connect('bruno', 'Bruno');
+    const clients = [anna, bruno];
+    const step = (frames: number) => {
+      for (let i = 0; i < frames; i++) {
+        for (const c of clients) {
+          c.k.tick(1 / 30);
+          c.frame(1 / 30);
+        }
+        server.tick(1 / 30);
+      }
+    };
+
+    // Both wanderers stand on the hippodrome together: server moves 4 runners, both mirrors show exactly 4, moving, with activity: run and no service/track_runner leaked.
+    const hx = (hip.x + 1.5) * S, hy = (hip.y + 2.5) * S;
+    for (const id of ['anna', 'bruno']) {
+      k.as(id, () => {
+        const w = k.wandererPos();
+        k.shiftWanderer(hx - w.x, hy - w.y);
+      });
+    }
+    step(20);
+    expect(runnersIn(k)).toHaveLength(4);
+    const snap0 = runnersIn(k).map((e) => ({ ...(k.ecs.get(e, 'pos') as { x: number; y: number }) }));
+    for (const c of clients) {
+      const seen = runnersIn(c.k);
+      expect(seen).toHaveLength(4);
+      for (const e of seen) {
+        expect(c.k.ecs.get(e, 'activity')).toEqual({ kind: 'run', still: false });
+        expect(c.k.ecs.has(e, 'service')).toBe(false);
+        expect(c.k.ecs.has(e, 'track_runner')).toBe(false);
+      }
+    }
+    step(30);
+    const snap1 = runnersIn(k).map((e) => ({ ...(k.ecs.get(e, 'pos') as { x: number; y: number }) }));
+    for (let i = 0; i < 4; i++) expect(Math.hypot(snap1[i].x - snap0[i].x, snap1[i].y - snap0[i].y)).toBeGreaterThan(1);
+
+    // Unload a place of the track: `place:left` removes all 4 runners from server and mirrors.
+    const unload = (k as unknown as { unloadChunk(ch: Chunk): void }).unloadChunk.bind(k);
+    const firstPlace = k.chunks.get(`${places[0][0]},${places[0][1]}`) as Chunk;
+    unload(firstPlace);
+    step(10);
+    expect(runnersIn(k)).toHaveLength(0);
+    for (const c of clients) expect(runnersIn(c.k)).toHaveLength(0);
+
+    // Return: reloading the place brings back exactly 4 runners, no duplicates.
+    await k.planAhead(places[0][0], places[0][1]);
+    step(15);
+    expect(runnersIn(k)).toHaveLength(4);
+    for (const c of clients) expect(runnersIn(c.k)).toHaveLength(4);
+    expect(k.faults.list()).toEqual([]);
   }, 120_000);
 });
 

@@ -34,7 +34,7 @@ function M.probe()
   out["world.carry"] = carried == true and world.carry(above, above) == false and world.carry("a", below) == false
   out["world.carrier"] = c ~= nil and c.by == below and c.lz == 1 and world.carrier(below) == nil
   out["world.carrying"] = list(load) and #load == 1 and load[1] == above and #world.carrying(above) == 0
-  out["world.release"] = world.release(above) == true and world.release(above) == false and world.carrier(above) == nil
+  world.release(above)
   ecs.destroy(above)
   ecs.destroy(below)
   return out

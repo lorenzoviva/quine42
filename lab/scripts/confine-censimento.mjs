@@ -142,7 +142,7 @@ const FILES = {
   'planets.ts': ['M', 'i pianeti'],
   'planfabric.ts': ['M', 'il set veste la planimetria'],
   'planproof.ts': ['P', 'la prova delle planimetrie'],
-  'precinct.ts': [{ M: 795, D: 48 }, 'gli impianti; il servizio (i corridori, le tinte) è dominio'],
+  'precinct.ts': ['M', 'gli impianti: schema, foglio, sede interna, lotti e legame (il servizio è nel seme, ADR-0432)'],
   'prelude.lua': ['P', 'il preludio: limiti e API di Lua', r],
   'promises.ts': ['C', 'le promesse dei testi del Concilio'],
   'railcar.ts': ['P', 'la carrozza su rotaia: ciò che un modello deve avere per portare la gente di una linea'],
@@ -245,7 +245,6 @@ for (const f of Object.keys(FILES)) if (f.startsWith('npc/')) FILES[f][2] = true
 /** @type {Array<[RegExp, Class, string]>} */
 const MEMBERS = [
   // The domain wired in.
-  [/^(serviceTick|precinctPath|pathsRead)$/, 'D', 'il servizio degli impianti (i cavalli)'],
   [/^(npcHost|npc|settleDeclared|declareIndividual|speciesOf|individualOf)/, 'D', 'la colla verso npc/'],
   // The studio.
   [/^(interactStudio|listShowcase|placeCampus|campus|showcase|situation|screens|lathe|visit|studio|plastic|archive|corona|exit|transcend|keepGods|god|bibleP|gallery|direction|hall|chainOf|meter)/i, 'S', 'la corona e lo studio'],
@@ -442,14 +441,13 @@ const family = (f) => (f.startsWith('npc/') ? PEOPLE : f.startsWith('ai/mock') ?
 const families = new Map();
 for (const row of rows) if (row.split.D) families.set(family(row.file), (families.get(family(row.file)) ?? 0) + row.split.D);
 families.set(PEOPLE, (families.get(PEOPLE) ?? 0) + (topics.get('la colla verso npc/')?.lines ?? 0));
-families.set(CATALOGUES, (families.get(CATALOGUES) ?? 0) + (topics.get('il servizio degli impianti (i cavalli)')?.lines ?? 0));
 console.log('\n### Il dominio in tre famiglie\n');
 console.log('| Famiglia | Righe | Quota di `src/kernel/` |\n|---|---:|---:|');
 for (const [k, n] of [...families].sort((a, b) => b[1] - a[1])) console.log(`| ${k} | ${n} | ${pct(n)} |`);
 console.log('\n### Il dominio, file per file\n');
 console.log('| File | Righe di dominio | Su | Che cosa |\n|---|---:|---:|---|');
 for (const row of rows.filter((x) => x.split.D).sort((a, b) => b.split.D - a.split.D)) console.log(`| \`${row.file}\` | ${row.split.D} | ${row.lines} | ${row.note}${row.read ? '' : ' *(dall’intestazione)*'} |`);
-console.log(`| \`kernel.ts\` | ${ksplit.D} | ${klines} | il servizio degli impianti e la colla verso \`npc/\` |`);
+console.log(`| \`kernel.ts\` | ${ksplit.D} | ${klines} | la colla verso \`npc/\` |`);
 
 console.log('\n### Le parole di un mondo nel kernel: espressioni regolari con tre o più parole\n');
 const wl = lists.sort((a, b) => b.n - a.n);

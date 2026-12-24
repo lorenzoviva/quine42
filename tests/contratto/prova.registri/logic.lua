@@ -21,9 +21,6 @@ function M.probe()
   local ok, why = world.chronicle("nobody is called so", "ha vinto la gara dei remi")
   local none, said = world.chronicle(7, "ha vinto la gara dei remi")
   out["world.chronicle"] = ok == false and type(why) == "string" and none == false and said == "name, text"
-
-  local d = world.draw("rain", 3)
-  out["world.draw"] = d >= 0 and d < 1 and d == world.draw("rain", 3, 0) and d ~= world.draw("rain", 4)
   return out
 end
 

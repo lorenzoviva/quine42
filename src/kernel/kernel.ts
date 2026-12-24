@@ -38,7 +38,7 @@ import { bankSeatSpots, DEFAULT_SPOTS, MAX_PLAN_SPOTS, readPlanSpots, seatSpots,
 import { pickWeighted, PROP_CLASS, propModelId } from './complexprops';
 import { NETS_MARK, UNDER_MARK, SignedNets, adopt, adoptWays, bankKey, bankText, borderText, nodeText, readBankText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
 import { NO_SITE, SITE_DONE, addPart, borderRoom, cornerRooms, landOf, landText, openLand, readLand, readPlanWorks, readSites, siteAerial, sitePlace, siteSeat, stageAt, touchedTiles, worksDone, type PlaceSite, type PlanWorks, type SiteRecord } from './netsite';
-import { FACING_TURN, NO_SIGN, PRECINCT_MARK, PRECINCT_NET, PRECINCT_SALTS, PRECINCTS_FILE, SERVICE_TINTS, sectionRings, footprintsIn, frontText, inBound, innerCleared, lotCells, lotOf, markField, pathLength, pointAt, precinctPlaces, readBound, readPlanPrecinct, readPrecincts, regionSays, ringPath, runPrecinct, seatField, servicePoints, strandText, writeBound, type PlanPrecinct, type PrecinctBound, type PrecinctRead, type PrecinctVoice } from './precinct';
+import { FACING_TURN, NO_SIGN, PRECINCT_MARK, PRECINCT_NET, PRECINCT_SALTS, PRECINCTS_FILE, footprintsIn, frontText, inBound, innerCleared, lotCells, lotOf, markField, pathLength, pointAt, precinctPlaces, readBound, readPlanPrecinct, readPrecincts, regionSays, ringPath, runPrecinct, seatField, strandText, writeBound, type PlanPrecinct, type PrecinctBound, type PrecinctRead, type PrecinctVoice } from './precinct';
 import { DISTRICT_SALTS, DISTRICT_SHARES, blockCell, blockDrawn, drawnRole, gridOf, readGrid, type PlaceRole } from './district';
 import { HydroSheets } from './hydroworld';
 import { courseRelief, DEEP_WATER, DELTA, DRY, isWater, LAKE, LAND, leveeOf, NO_LEVEL, placeCourse, RIVER, SPRING, type PlaceCourse } from './course';
@@ -48,7 +48,7 @@ import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/archite
 import { UNDER_GUIDE_PATH, UNDER_TASK, writeUnder } from './agents/undermassing';
 import { LIBRARY_NET_TASK, NET_DESIGN_TASK, NETS_GENESIS_TASK, roomFor, writeNets, type NetsTask } from './agents/nets';
 import { ASKED_ROUTES, netModuleFiles, netPremisesOf, type NetPremises, type SeedNet } from './netgenesis';
-import { NET_LUA, askErrors, nearestOn, readAsks, readCorner, readPoints, routeOn, seatTiles, type NetAsk, type WayAt } from './netlua';
+import { NET_LUA, askErrors, isClosedWay, nearestOn, readAsks, readCorner, readPoints, readRideOptions, rideTarget, routeOn, seatTiles, type NetAsk, type WayAt } from './netlua';
 import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, simpleName, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
 import { PLAN_GUIDE_PATH, PLAN_TASK } from './agents/plans';
 import { planErrors, type StoreyPlanSpec, type UnitTypeSpec } from './complexplan';
@@ -1536,7 +1536,7 @@ export class Kernel {
       net_route: (net, x0, y0, x1, y1) => this.netRouteSeen(net, x0, y0, x1, y1),
       net_spots: (x, y, r, spot) => this.netSpotsSeen(x, y, r, spot),
       net_ask: (net, from, to) => this.netAsk(net, from, to),
-      net_ride: (who, via) => this.netRide(who, via),
+      net_ride: (who, via, opts) => this.netRide(who, via, opts),
       // Cellular automata fields (T482, ADR-0254, V-048): read a sample copy or add a bounded source/sink.
       field: (id, x, y) => this.automatonField(id, x, y),
       field_add: (id, x, y, amount, amountY) => this.fieldAdd(id, x, y, amount, amountY),
@@ -2886,6 +2886,7 @@ export class Kernel {
       this.runesDirty = true;
       // What was said was of the world of before (T773): nothing waits, and the part of the day is told again.
       this.events.clear();
+      this.rides.clear();
       this.phaseTold = undefined;
       this.chronicleLines.clear();
     }
@@ -8620,72 +8621,6 @@ export class Kernel {
       }
     }
     return plans;
-  }
-
-  /** The closed path of the seat of a bound precinct in the world's tiles (T742): what its service runs on, read once for every set of files. */
-  precinctPath(bound: PrecinctBound, voice: PrecinctVoice): Array<{ x: number; y: number }> {
-    const key = `${bound.id}|${bound.x},${bound.y}`;
-    const hit = this.pathsRead.get(key);
-    if (hit?.files === this.files) return hit.path;
-    const read = this.precinctRead({ bound, voice });
-    const path = 'why' in read ? [] : ringPath(read, voice, this.config.chunkSize, [bound.x, bound.y]);
-    this.pathsRead.set(key, { files: this.files, path });
-    return path;
-  }
-  private pathsRead = new Map<string, { files: FileMap; path: Array<{ x: number; y: number }> }>();
-
-  /**
-   * What runs on the seats of the precincts (T742, ADR-0402): the runners of a voice's service (the horses of a hippodrome), while a place of
-   * the precinct laid with it is loaded; where each is, and where it looks, a function of the time of the world (`servicePoints`: a race at
-   * fixed hours, then they stand at the start), the same on every machine. Things of the place they run through, put by the kernel and taken
-   * away with it; nobody rides them (a race is not stolen).
-   */
-  private serviceTick(): void {
-    const all = this.precinctsBound();
-    const running = this.ecs.query('service');
-    if (!all.length && !running.length) return;
-    const S = this.config.chunkSize;
-    for (const bound of all) {
-      const voice = this.precinctVoices().find((v) => v.id === bound.id);
-      const svc = voice?.service;
-      const mine = running.filter((e) => this.ecs.get(e, 'service')?.precinct === bound.id);
-      let host: Chunk | undefined;
-      if (voice && svc)
-        for (let j = 0; j < bound.h && !host; j++)
-          for (let i = 0; i < bound.w && !host; i++) {
-            const ch = this.chunks.get(this.chunkKey(bound.x + i, bound.y + j));
-            if (ch?.stage === 'planned' && readPlanPrecinct(ch.plan?.precinct, S)?.id === voice.id) host = ch;
-          }
-      const m = svc ? this.modules.get(svc.module) : undefined;
-      const path = host && voice ? this.precinctPath(bound, voice) : [];
-      if (!host || !m || !svc || path.length < 2) {
-        for (const e of mine) this.ecs.destroy(e);
-        continue;
-      }
-      // They run on the innermost strip of the seat (the sand of a track), each in its lane.
-      const width = voice!.section ? sectionRings(voice!.section).at(-1)?.width : undefined;
-      const pts = servicePoints(path, { count: svc.count, speed: svc.speed, every: svc.every, laps: svc.laps, seed: hash32(this.config.seed, bound.x, bound.y), ...(width ? { width } : {}) }, this.time);
-      pts.forEach((pt, k) => {
-        let e = mine.find((x) => this.ecs.get(x, 'service')?.k === k);
-        if (e === undefined) {
-          // Its origin is the precinct's first place's, whichever place hosts it: the same runner at every load.
-          e = this.spawnModuleEntity(m, pt.x, pt.y, host!.key, `${this.chunkKey(bound.x, bound.y)}#r${k}`);
-          this.ecs.set(e, 'service', { precinct: bound.id, k });
-          // Each its colour where its model has a tint (the saddle cloth of a horse).
-          const fc0 = this.ecs.get(e, 'form') as FormComp | undefined;
-          if (fc0 && this.forms.info(fc0.model)?.tint) fc0.tint = SERVICE_TINTS[k % SERVICE_TINTS.length];
-          for (const c of ['wander', 'goal', 'mind']) if (this.ecs.has(e, c)) this.ecs.remove(e, c);
-        }
-        const pos = this.ecs.get(e, 'pos') as { x: number; y: number };
-        pos.x = pt.x;
-        pos.y = pt.y;
-        const form = this.ecs.get(e, 'form') as FormComp | undefined;
-        if (form) form.yaw = pt.yaw;
-        this.ecs.set(e, 'activity', { kind: pt.running ? 'run' : 'stand', still: !pt.running });
-      });
-    }
-    // A runner of a precinct that is no longer bound goes.
-    for (const e of running) if (!all.some((b) => b.id === this.ecs.get(e, 'service')?.precinct)) this.ecs.destroy(e);
   }
 
   /** The atlas of the world's files, read once for every text it has (the pump asks of it at every tick, T375). */
@@ -20697,20 +20632,27 @@ export class Kernel {
 
   // --- The nets for Lua (T732, C10 of the chain § 6.3, level 3; ADR-0398) ------------------------------------------------------------
 
-  /** The seat of a loaded place as its plan signed it (`placeSeat` of its `SignedNets`, with the banks of its rivers), once a mark. */
+  /** The seat of a loaded place as its plan signed it (`placeSeat` of its `SignedNets`, with its precinct's inner seat and the banks of its rivers), once a mark. */
   private placeSeatOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft' | 'plan'>): PlaceSeat | undefined {
+    const plan = ch.plan;
+    if (!plan || this.bandOf(ch.cx) !== 0) return undefined;
+    const hit = this.placeSeats.get(plan);
+    if (hit && hit.draft === ch.draft && hit.nets === plan.nets && hit.works === plan.works && hit.precinct === plan.precinct) return hit.seat;
+    const S = this.config.chunkSize;
     // A place of before the nets whose works sites are done (T733) has the seat they laid: its revision is its mark.
-    const works = ch.plan?.nets ? undefined : readPlanWorks(ch.plan?.works);
-    const mark: object | undefined = ch.plan?.nets ?? (works && worksDone(works) ? ch.plan?.works : undefined);
-    if (!mark || this.bandOf(ch.cx) !== 0) return undefined;
-    const hit = this.placeSeats.get(mark);
-    if (hit && hit.draft === ch.draft) return hit.seat;
-    const read = works ? { v: works.v, sides: works.sides, corners: works.corners } : readPlanNets(mark);
-    const seat = read ? placeSeat(new SignedNets(this.config.chunkSize, ch.cx, ch.cy, read), ch.cx, ch.cy, [], this.banksOf(ch, read).map((b) => b.part)) : undefined;
-    this.placeSeats.set(mark, { draft: ch.draft, seat });
+    const works = plan.nets ? undefined : readPlanWorks(plan.works);
+    // The inner seat of a precinct (T742, T781): laid as courses of the field under the seats of the borders, even without net types.
+    const field = plan.precinct ? markField(readPlanPrecinct(plan.precinct, S) ?? { v: 0, id: '', at: [0, 0], part: '' }, S) : undefined;
+    let seat: PlaceSeat | undefined;
+    if (plan.nets || (works && worksDone(works)) || field) {
+      const read = works ? { v: works.v, sides: works.sides, corners: works.corners } : plan.nets ? readPlanNets(plan.nets) : undefined;
+      const sign = read ?? (field ? NO_SIGN : undefined);
+      seat = sign ? placeSeat(new SignedNets(S, ch.cx, ch.cy, sign), ch.cx, ch.cy, field ? [field] : [], read ? this.banksOf(ch, read).map((b) => b.part) : []) : undefined;
+    }
+    this.placeSeats.set(plan, { draft: ch.draft, nets: plan.nets, works: plan.works, precinct: plan.precinct, seat });
     return seat;
   }
-  private placeSeats = new WeakMap<object, { draft: string; seat: PlaceSeat | undefined }>();
+  private placeSeats = new WeakMap<ChunkPlan, { draft: string; nets: ChunkPlan['nets']; works: ChunkPlan['works']; precinct: ChunkPlan['precinct']; seat: PlaceSeat | undefined }>();
 
   /** The loaded place of a tile and the tile's index in it, or undefined. */
   private netTileOf(x: number, y: number): { ch: Chunk; i: number } | undefined {
@@ -20727,12 +20669,25 @@ export class Kernel {
    * carried in it, it does not walk it. `layer`, the level of the nets read (a ride's); without it, a named net on its own and any other on the ground.
    */
   private netWayAt(net?: string, layer?: NetLevel): WayAt {
+    const layers = layer ? [layer] : NET_LEVELS;
     return (x, y) => {
       const t = this.netTileOf(x, y);
       const seat = t && this.placeSeatOf(t.ch);
       if (!seat) return undefined;
-      const tile = seatTiles(seat, t.i).find((s) => (!net || s.net === net) && (layer ? s.layer === layer : true) && (s.layer === 'ground' ? s.walk : !!net || !!layer) && (s.layer !== 'above' || this.spanStands(t!.ch, t!.i)));
-      return tile?.level;
+      const i = t.i;
+      for (const lv of layers) {
+        const l = seat.layers[lv];
+        if (!l) continue;
+        const n = l.net[i];
+        if (n) {
+          const name = seat.nets[n - 1];
+          if ((!net || name === net) && (lv === 'ground' ? STRIP_TRAITS[STRIPS[l.strip[i] - 1]].walk : !!net || !!layer) && (lv !== 'above' || this.spanStands(t.ch, i))) return l.level[i];
+        }
+        for (const p of l.passes) {
+          if (p.i === i && (!net || p.net === net) && (lv === 'ground' ? STRIP_TRAITS[p.strip].walk : !!net || !!layer) && (lv !== 'above' || this.spanStands(t.ch, i))) return p.level;
+        }
+      }
+      return undefined;
     };
   }
 
@@ -20900,17 +20855,18 @@ export class Kernel {
     return { id: ask.id };
   }
 
-  /** The bodies riding a way of the nets (T732): the points left, where the ride put them last, how far along the current step. */
-  private rides = new Map<Id, { path: Array<[number, number]>; k: number; at: { x: number; y: number }; layer: NetLevel }>();
+  /** The bodies riding a way of the nets (T732, T781): the points left, pace, rounds left, lateral lane, where the ride put them last. */
+  private rides = new Map<Id, { path: Array<[number, number]>; k: number; at: { x: number; y: number }; layer: NetLevel; speed: number; laps: number; lane: number; closed: boolean; sameEnd: boolean }>();
 
   /**
-   * `world.net_ride(who, via)`: `who` is carried along a way of the nets (T732, ADR-0398; as «carried by», ADR-0298, along a line instead of
-   * standing on a deck). The kernel checks it: a body in the world, not carried nor jumping, climbing, diving; a wanderer only by their own
-   * doing in a game of many; the points (`readPoints`) each a tile of a net one walks on the ground of a loaded place, every step within the
-   * step (rule 10), the first beside the body; at most `NET_LUA.riders` at once. Who rides may always get off: walking away from the way,
-   * or `world.release`. False when not; a mirror never: the server carries.
+   * `world.net_ride(who, via, opts?)`: `who` is carried along a way of the nets (T732, ADR-0398; T781, optional `{speed, laps, lane}`; as
+   * «carried by», ADR-0298, along a line instead of standing on a deck). The kernel checks it: a body in the world, not carried nor jumping,
+   * climbing, diving; a wanderer only by their own doing in a game of many; the points (`readPoints`) each a tile of a net one walks on the
+   * ground of a loaded place (and the lane-offset tile too, when `lane` is non-zero), every step within the step (rule 10), `laps > 1` only
+   * on a closed way whose ends touch, the first point beside the body; at most `NET_LUA.riders` at once. Who rides may always get off:
+   * walking away from the way, or `world.release`. False when not; a mirror never: the server carries.
    */
-  private netRide(who: unknown, via: unknown): boolean {
+  private netRide(who: unknown, via: unknown, rawOpts?: unknown): boolean {
     if (this.mirror || typeof who !== 'number' || !Number.isInteger(who) || !this.ecs.alive.has(who)) return false;
     if (!this.rides.has(who) && this.rides.size >= NET_LUA.riders) {
       this.noteLimitGap('world.net_ride', this.luaModule, `al più ${NET_LUA.riders} corpi in corsa sulle reti`);
@@ -20919,25 +20875,49 @@ export class Kernel {
     if (NOT_CARRIED.some((c) => this.ecs.has(who, c)) || this.ecs.has(who, 'carrier') || this.ecs.has(who, 'jump') || this.ecs.has(who, 'climb') || this.ecs.has(who, 'dive')) return false;
     const w = this.wandererOf(who);
     if (w !== undefined && ((this.manyPlayers() && !(this.acting > 0 && this.wanderer().id === w)) || !this.inWorld(w) || this.dying.has(w))) return false;
+    const opts = readRideOptions(rawOpts);
+    if (!opts) {
+      if (rawOpts && typeof rawOpts === 'object' && !Array.isArray(rawOpts)) {
+        const o = rawOpts as Record<string, unknown>;
+        if ((typeof o.speed === 'number' && Number.isFinite(o.speed) && o.speed > NET_LUA.maxSpeed) || (typeof o.laps === 'number' && Number.isInteger(o.laps) && o.laps > NET_LUA.maxLaps) || (typeof o.lane === 'number' && Number.isFinite(o.lane) && Math.abs(o.lane) > NET_LUA.maxLane)) {
+          this.noteLimitGap('world.net_ride', this.luaModule, `parametri oltre i tetti (speed <= ${NET_LUA.maxSpeed}, laps <= ${NET_LUA.maxLaps}, |lane| <= ${NET_LUA.maxLane})`);
+        }
+      }
+      return false;
+    }
     const path = readPoints(via);
     const pose = this.carrierPose(who);
     if (!path || !pose) return false;
-    // The level of the nets the way is on (T740): the ground first, then over it and under it; every point on it, every step within the step.
+    const closed = isClosedWay(path);
+    if (opts.laps > 1 && !closed) return false;
+    const sameEnd = closed && path.length > 2 && path[0][0] === path[path.length - 1][0] && path[0][1] === path[path.length - 1][1];
+    // The level of the nets the way is on (T740): the ground first, then over it and under it; every point (and its lane offset) on it, every step within the step.
     const along = (layer: NetLevel): boolean => {
       const way = this.netWayAt(undefined, layer);
       let last: number | undefined;
-      for (const [x, y] of path) {
+      for (let k = 0; k < path.length; k++) {
+        const [x, y] = path[k];
         const l = way(x, y);
         if (l === undefined || (last !== undefined && Math.abs(l - last) > STEP)) return false;
+        if (opts.lane !== 0) {
+          const t = rideTarget(path, k, opts.lane, closed);
+          const ll = way(Math.floor(t.x), Math.floor(t.y));
+          if (ll === undefined || Math.abs(ll - l) > STEP) return false;
+        }
         last = l;
+      }
+      if (opts.laps > 1 && last !== undefined) {
+        const first = way(path[0][0], path[0][1]);
+        if (first === undefined || Math.abs(first - last) > STEP) return false;
       }
       return true;
     };
     const layer = NET_LEVELS.find(along);
     if (!layer) return false;
     // A way off the ground is entered by its mouth (T740): the first point within reach of the lift of a mast, the kerb of the widest section.
-    if (Math.hypot(path[0][0] + 0.5 - pose.x, path[0][1] + 0.5 - pose.y) > NET_LUA.off + 0.75 + (layer === 'ground' ? 0 : NET_LUA.lift)) return false;
-    this.rides.set(who, { path, k: 0, at: { x: pose.x, y: pose.y }, layer });
+    const start = rideTarget(path, 0, opts.lane, closed);
+    if (Math.hypot(start.x - pose.x, start.y - pose.y) > NET_LUA.off + 0.75 + (layer === 'ground' ? 0 : NET_LUA.lift)) return false;
+    this.rides.set(who, { path, k: 0, at: { x: pose.x, y: pose.y }, layer, speed: opts.speed, laps: opts.laps, lane: opts.lane, closed, sameEnd });
     return true;
   }
 
@@ -20974,8 +20954,9 @@ export class Kernel {
   }
 
   /**
-   * Who rides a way of the nets goes along it (T732): `NET_LUA.speed` tiles a second, point by point, where its body may be (`carriedWay`,
-   * rule 10) and the way still a net (a place unloaded, a seat gone: the ride ends there). Who walked away from the way got off.
+   * Who rides a way of the nets goes along it (T732, T781): `r.speed` tiles a second, point by point (offset laterally by `r.lane`), repeating
+   * for `r.laps` on a closed way, where its body may be (`carriedWay`, rule 10) and the way still a net (a place unloaded, a seat gone: the
+   * ride ends there). Who walked away from the way got off.
    */
   private rideTick(dt: number): void {
     if (!this.rides.size || this.mirror || !(dt > 0)) return;
@@ -20988,33 +20969,44 @@ export class Kernel {
         this.endRide(id);
         continue;
       }
-      let left = NET_LUA.speed * dt;
+      let left = r.speed * dt;
       let here = { x: pose.x, y: pose.y, z: pose.z, heading: pose.heading };
+      const self = new Set([id]);
       let stop = false;
       while (left > 1e-6 && r.k < r.path.length) {
         const [tx, ty] = r.path[r.k];
-        if (way(tx, ty) === undefined) {
+        const baseLv = way(tx, ty);
+        if (baseLv === undefined) {
           stop = true;
           break;
         }
-        const gx = tx + 0.5, gy = ty + 0.5;
+        const { x: gx, y: gy } = rideTarget(r.path, r.k, r.lane, r.closed);
+        const laneLv = r.lane !== 0 ? way(Math.floor(gx), Math.floor(gy)) : baseLv;
+        if (laneLv === undefined) {
+          stop = true;
+          break;
+        }
         const d = Math.hypot(gx - here.x, gy - here.y);
         // A point where the body already is (the first, beside it): nothing to carry.
         if (d < 0.05) {
           r.k++;
+          if (r.k >= r.path.length && r.laps > 1) (r.laps--, (r.k = r.sameEnd ? 1 : 0));
           continue;
         }
         const s = d <= left ? 1 : left / d;
         const nx = here.x + (gx - here.x) * s, ny = here.y + (gy - here.y) * s;
-        const to = { x: nx, y: ny, z: off ? way(tx, ty)! * LEVEL : this.groundAt(nx, ny), heading: d > 1e-6 ? Math.atan2(gx - here.x, gy - here.y) : here.heading };
-        if (!off && !this.carriedWay(id, here, to, new Set([id]))) {
+        const to = { x: nx, y: ny, z: off ? laneLv * LEVEL : this.groundAt(nx, ny), heading: d > 1e-6 ? Math.atan2(gx - here.x, gy - here.y) : here.heading };
+        if (!off && !this.carriedWay(id, here, to, self)) {
           stop = true;
           break;
         }
         this.moveCarried(id, to);
         here = to;
         left -= Math.min(d, left);
-        if (s >= 1) r.k++;
+        if (s >= 1) {
+          r.k++;
+          if (r.k >= r.path.length && r.laps > 1) (r.laps--, (r.k = r.sameEnd ? 1 : 0));
+        }
       }
       const now = this.carrierPose(id);
       if (now) r.at = { x: now.x, y: now.y };
@@ -28277,8 +28269,6 @@ export class Kernel {
     // What is carried (T511) goes with who carries it, once everything else has moved; and who rides a net (T732) along it.
     this.carryTick();
     this.rideTick(dt);
-    // What runs on the seats of the precincts (T742): the horses of a hippodrome, at the hours of the world.
-    this.serviceTick();
     this.keepGods();
     this.syncRunes();
     this.sanitize();

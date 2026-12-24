@@ -1,0 +1,16 @@
+{
+  "id": "world.precinct-service",
+  "name": "Il servizio degli impianti",
+  "kind": "data",
+  "version": "0.1.0",
+  "description": "Fa correre i corridori sulla sede ad anello degli impianti (l'ippodromo di aurora) a eventi, senza girare a ogni tick: li crea quando l'anello è caricato, li fa partire col kernel lungo la pista al ritmo del giorno e li toglie quando i luoghi si scaricano.",
+  "logic": "logic.lua",
+  "order": 85,
+  "events": [
+    "place:loaded",
+    "place:left",
+    "day:phase",
+    "net:arrived",
+    "net:left"
+  ]
+}

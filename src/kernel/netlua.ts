@@ -14,11 +14,12 @@ import type { PlaceSeat } from './netseat';
 /**
  * The ceilings of the primitives (rule 7): how far `net_near` and `net_spots` look (tiles), how many tiles `net_route` visits and how long a
  * way it gives, how far apart the two nodes of an ask are (places), how many asks a world keeps, how many points a ride follows, how fast a
- * body is carried along a net (tiles a second), how far from the way a rider may be before the ride lets them go (tiles), how many bodies
- * ride at once, how many asks a module makes in an hour of the world; how far from a way off the ground its first point may be (T740: the
- * lift of its mouth, the kerb of the widest section).
+ * body is carried along a net (tiles a second, default `speed`, at most `maxSpeed`), how many rounds a closed ride may run (`maxLaps`), how
+ * far aside from the way a lane may lie (`maxLane`, tiles), how far from the way a rider may be before the ride lets them go (tiles), how
+ * many bodies ride at once, how many asks a module makes in an hour of the world; how far from a way off the ground its first point may be
+ * (T740: the lift of its mouth, the kerb of the widest section).
  */
-export const NET_LUA = { near: 24, visits: 8192, route: 512, spots: 24, reach: 16, asks: 64, points: 512, speed: 6, off: 1.5, riders: 32, hourly: 4, lift: NET_LIMITS.half } as const;
+export const NET_LUA = { near: 24, visits: 8192, route: 512, spots: 24, reach: 16, asks: 64, points: 512, speed: 6, maxSpeed: 12, maxLaps: 12, maxLane: 3, off: 1.5, riders: 32, hourly: 4, lift: NET_LIMITS.half } as const;
 
 /** A tile of a net as Lua reads it (`world.net_at`). */
 export interface NetTile {
@@ -105,7 +106,77 @@ export function routeOn(x0: number, y0: number, x1: number, y1: number, at: WayA
     out.push({ x, y });
     if (out.length > NET_LUA.route) return undefined;
   }
-  return out.reverse();
+  out.reverse();
+  centerRoute(out, at);
+  return out;
+}
+
+/**
+ * Slides right-angle corners of a shortest 4-connected way toward tiles with more margin inside the net (T781): keeps the exact length,
+ * endpoints, 4-connectivity and step rule, while keeping a route along a wide seat (street, avenue, track) near its middle instead of hugging
+ * one edge. Only called once a route has been found, never on a failed search.
+ */
+function centerRoute(out: Array<{ x: number; y: number }>, at: WayAt): void {
+  if (out.length < 3) return;
+  const key = (x: number, y: number) => `${x},${y}`;
+  const levels = new Map<string, number | undefined>();
+  const levelOf = (x: number, y: number): number | undefined => {
+    const k = key(x, y);
+    if (levels.has(k)) return levels.get(k);
+    const v = at(x, y);
+    levels.set(k, v);
+    return v;
+  };
+  const scores = new Map<string, number>();
+  const scoreOf = (x: number, y: number): number => {
+    const k = key(x, y);
+    const hit = scores.get(k);
+    if (hit !== undefined) return hit;
+    const lv = levelOf(x, y);
+    if (lv === undefined) {
+      scores.set(k, -1);
+      return -1;
+    }
+    let s = 0;
+    let ring1 = 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nl = levelOf(x + dx, y + dy);
+      if (nl !== undefined && Math.abs(nl - lv) <= STEP) (s += 2), ring1++;
+    }
+    for (const [dx, dy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+      const nl = levelOf(x + dx, y + dy);
+      if (nl !== undefined && Math.abs(nl - lv) <= STEP) (s += 1), ring1++;
+    }
+    if (ring1 === 8) {
+      for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2]] as const) {
+        const nl = levelOf(x + dx, y + dy);
+        if (nl !== undefined && Math.abs(nl - lv) <= STEP) s += 0.25;
+      }
+    }
+    scores.set(k, s);
+    return s;
+  };
+  const onPath = new Set(out.map((p) => key(p.x, p.y)));
+  for (let pass = 0; pass < 12; pass++) {
+    let changed = false;
+    for (let i = 1; i < out.length - 1; i++) {
+      const a = out[i - 1], b = out[i], c = out[i + 1];
+      if (a.x === c.x || a.y === c.y) continue;
+      const ax = a.x + c.x - b.x, ay = a.y + c.y - b.y;
+      const ak = key(ax, ay);
+      if (onPath.has(ak)) continue;
+      const la = levelOf(a.x, a.y), lc = levelOf(c.x, c.y), lAlt = levelOf(ax, ay);
+      if (la === undefined || lc === undefined || lAlt === undefined) continue;
+      if (Math.abs(lAlt - la) > STEP || Math.abs(lAlt - lc) > STEP) continue;
+      if (scoreOf(ax, ay) > scoreOf(b.x, b.y)) {
+        onPath.delete(key(b.x, b.y));
+        out[i] = { x: ax, y: ay };
+        onPath.add(ak);
+        changed = true;
+      }
+    }
+    if (!changed) break;
+  }
 }
 
 /** A number of a point read from Lua: a finite number, else undefined. */
@@ -140,6 +211,74 @@ export function readPoints(raw: unknown): Array<[number, number]> | undefined {
     out.push(t);
   }
   return out;
+}
+
+/** Options for `world.net_ride(who, via, opts)` (T781): pace in tiles a second, whole rounds on a closed way, lateral offset in tiles. */
+export interface RideOptions {
+  speed: number;
+  laps: number;
+  lane: number;
+}
+
+/**
+ * Reads the optional third argument of `world.net_ride(who, via, { speed, laps, lane })` without trusting Lua (rule 7): unknown keys,
+ * non-finite values, speeds outside (0, `NET_LUA.maxSpeed`], non-integer or out-of-range laps outside [1, `NET_LUA.maxLaps`], or lanes
+ * wider than `NET_LUA.maxLane` are refused (`undefined`). Absent or `nil` uses the defaults (`speed = NET_LUA.speed`, `laps = 1`, `lane = 0`).
+ */
+export function readRideOptions(raw: unknown): RideOptions | undefined {
+  if (raw === undefined || raw === null) return { speed: NET_LUA.speed, laps: 1, lane: 0 };
+  if (typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const o = raw as Record<string, unknown>;
+  for (const k of Object.keys(o)) if (k !== 'speed' && k !== 'laps' && k !== 'lane') return undefined;
+  let speed: number = NET_LUA.speed;
+  let laps = 1;
+  let lane = 0;
+  if (o.speed !== undefined) {
+    if (typeof o.speed !== 'number' || !Number.isFinite(o.speed) || o.speed <= 0 || o.speed > NET_LUA.maxSpeed) return undefined;
+    speed = o.speed;
+  }
+  if (o.laps !== undefined) {
+    if (typeof o.laps !== 'number' || !Number.isInteger(o.laps) || o.laps < 1 || o.laps > NET_LUA.maxLaps) return undefined;
+    laps = o.laps;
+  }
+  if (o.lane !== undefined) {
+    if (typeof o.lane !== 'number' || !Number.isFinite(o.lane) || Math.abs(o.lane) > NET_LUA.maxLane) return undefined;
+    lane = o.lane;
+  }
+  return { speed, laps, lane };
+}
+
+/** Whether a way's last tile meets or touches its first (so `laps > 1` continues without jumping). */
+export function isClosedWay(path: readonly [number, number][]): boolean {
+  if (path.length < 2) return false;
+  const a = path[0], b = path[path.length - 1];
+  return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) <= 1;
+}
+
+/**
+ * World coordinates of step `k` along `path`, offset laterally by `lane` tiles along the smooth normal of the way (T781). Using a symmetric
+ * window along the tiles prevents 90° lane jumps at grid corners on curved seats. With `lane === 0`, returns the tile centre directly.
+ */
+export function rideTarget(path: readonly [number, number][], k: number, lane: number, closed: boolean): { x: number; y: number } {
+  const [tx, ty] = path[k];
+  if (!lane) return { x: tx + 0.5, y: ty + 0.5 };
+  const sameEnd = closed && path.length > 2 && path[0][0] === path[path.length - 1][0] && path[0][1] === path[path.length - 1][1];
+  const n = sameEnd ? path.length - 1 : path.length;
+  const w = Math.max(1, Math.min(3, Math.floor(n / 4)));
+  const i = closed ? ((k % n) + n) % n : Math.max(0, Math.min(path.length - 1, k));
+  const prev = closed ? path[(i - w + n) % n] : path[Math.max(0, i - w)];
+  const next = closed ? path[(i + w) % n] : path[Math.min(path.length - 1, i + w)];
+  let dx = next[0] - prev[0], dy = next[1] - prev[1];
+  let len = Math.hypot(dx, dy);
+  if (len < 1e-6) {
+    const a = closed ? path[(i - 1 + n) % n] : path[Math.max(0, i - 1)];
+    const b = closed ? path[(i + 1) % n] : path[Math.min(path.length - 1, i + 1)];
+    dx = b[0] - a[0];
+    dy = b[1] - a[1];
+    len = Math.hypot(dx, dy);
+  }
+  if (len < 1e-6) return { x: tx + 0.5, y: ty + 0.5 };
+  return { x: tx + 0.5 + (-dy / len) * lane, y: ty + 0.5 + (dx / len) * lane };
 }
 
 /** An ask of a span (`world.net_ask`), as the world keeps it: who asked, of which kind, between which two nodes, when. */
