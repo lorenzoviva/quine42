@@ -23682,16 +23682,21 @@ export class Kernel {
       if (e === id || ['player', 'remote', 'carrier', 'pickup'].some((c) => this.ecs.has(e, c)) || !['mind', 'wander', 'identity'].some((c) => this.ecs.has(e, c))) continue;
       const p = this.ecs.get(e, 'pos');
       if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y) || !near(p.x, p.y)) continue;
-      const r = Number(this.ecs.get(e, 'body').r) || 0.3;
-      const z: number | undefined = Number.isFinite(p.z) ? p.z : undefined;
-      if (!this.structureBlocks(id, p.x, p.y, r, z)) continue;
-      const own = new Set([e]);
-      const here = this.chunkAt(p.x, p.y);
-      const world: SafeWorld = { free: (x, y, h) => this.withoutSolids(own, () => this.bodyFreeOf(x, y, r, h)), floorAt: (x, y, h) => this.floorAt(x, y, h) };
-      const got = safeReturn(world, { x: p.x, y: p.y, ...(z !== undefined ? { z } : {}) }, { fallbacks: here ? this.networkPlaces(here, p.x, p.y) : [] });
-      if (got.how === 'stays' || got.how === 'nowhere') continue;
-      Object.assign(p, { x: got.at.x, y: got.at.y, ...(z !== undefined && got.at.z !== undefined ? { z: got.at.z } : {}) });
+      if (this.structureBlocks(id, p.x, p.y, Number(this.ecs.get(e, 'body').r) || 0.3, Number.isFinite(p.z) ? p.z : undefined)) this.putOut(e);
     }
+  }
+
+  /** Someone of the world whose body something stops where it is goes to the nearest free floor of their storey, else to the network of the place. */
+  private putOut(e: Id): void {
+    const p = this.ecs.get(e, 'pos');
+    const r = Number(this.ecs.get(e, 'body')?.r) || 0.3;
+    const z: number | undefined = Number.isFinite(p.z) ? p.z : undefined;
+    const own = new Set([e]);
+    const here = this.chunkAt(p.x, p.y);
+    const world: SafeWorld = { free: (x, y, h) => this.withoutSolids(own, () => this.bodyFreeOf(x, y, r, h)), floorAt: (x, y, h) => this.floorAt(x, y, h) };
+    const got = safeReturn(world, { x: p.x, y: p.y, ...(z !== undefined ? { z } : {}) }, { fallbacks: here ? this.networkPlaces(here, p.x, p.y) : [] });
+    if (got.how === 'stays' || got.how === 'nowhere') return;
+    Object.assign(p, { x: got.at.x, y: got.at.y, ...(z !== undefined && got.at.z !== undefined ? { z: got.at.z } : {}) });
   }
 
   /**
@@ -26840,6 +26845,7 @@ export class Kernel {
       pathCode: () => k.pathCode(),
       free: (x, y, r, z) => k.free(x, y, r, z),
       freeAsWay: (x, y, r, z) => k.freeAsWay(x, y, r, z),
+      putOut: (id) => k.putOut(id),
       floorAt: (x, y, z) => k.floorAt(x, y, z),
       formOn: (col, row) => k.solidForms.has(`${col},${row}`),
       riseOnStep: (col, row, toCol, toRow) => k.riseOnStep(col, row, toCol, toRow),

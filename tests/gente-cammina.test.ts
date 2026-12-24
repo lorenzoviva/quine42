@@ -157,6 +157,27 @@ describe('nel mondo, da un universo già nato', () => {
     expect(play(k, 5, () => k.ecs.get(id, 'pos').x > spot.x + 0.15)).toBe(true);
   }, 60_000);
 
+  it('chi si trova dentro ciò che gli è calato addosso ne esce, e chi vi dorme accanto resta dov’è', async () => {
+    const k = await worldOf(withModule(councilTrade('npc.tessitrice-antica')));
+    const spot = openSpot(k);
+    const id = k.spawnModuleEntity(k.modules.get('npc.tessitrice-antica')!, spot.x, spot.y)!;
+    k.ecs.set(id, 'identity', { name: 'Agnese', persona: '', look: '', carrying: [], wearing: [], job: 'tessitrice', routine: [] });
+    k.tick(DT);
+    // A block as wide as the tile, right on her (the sledge a place parks where its people were born).
+    const block = k.ecs.spawn({ pos: { x: Math.floor(k.ecs.get(id, 'pos').x) + 0.5, y: Math.floor(k.ecs.get(id, 'pos').y) + 0.5 }, body: { r: 0.5, solid: true } });
+    k.ecs.set(id, 'activity', { kind: 'sleep', still: true });
+    const caught = () => {
+      const p = k.ecs.get(id, 'pos');
+      return !k.free(p.x, p.y, k.ecs.get(id, 'body').r, p.z);
+    };
+    (k.npc as unknown as { people: { routineNow(): undefined } }).people.routineNow = () => undefined;
+    k.tick(DT);
+    expect(play(k, 8, () => !caught())).toBe(false);
+    k.ecs.set(id, 'activity', { kind: 'stroll', still: false });
+    expect(play(k, 8, () => !caught())).toBe(true);
+    expect(k.ecs.alive.has(block)).toBe(true);
+  }, 60_000);
+
   it('chi non ha un programma per il suo mestiere va a casa lungo la via, entra dalla porta e ci resta; il giorno dopo esce', async () => {
     const k = await worldOf(withModule(councilTrade('npc.tessitrice-antica')));
     const inner = k as unknown as { interiorPoints(id: number): Array<{ x: number; y: number }>; solidOwners: Map<number, unknown>; doorSpotsOf(s: unknown): unknown[] };

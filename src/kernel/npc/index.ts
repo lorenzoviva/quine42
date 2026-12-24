@@ -359,6 +359,25 @@ export class Npc {
 
   private lastPhase = new Map<Id, string>();
 
+  /** Who the last look found where something stops their body. */
+  private readonly caught = new Set<Id>();
+
+  /**
+   * Nobody stays inside what came down where they stood (T807, rule 10: a sledge parked by the plan, a wall whose form was ready late): a body
+   * something stops where it is takes no step, in any direction. Two looks in a row, a second apart; not who is still (in bed, at a bench).
+   */
+  private free(id: Id): void {
+    const { ecs } = this.host;
+    const p = ecs.get(id, 'pos'), r = Number(ecs.get(id, 'body')?.r);
+    const stopped = r > 0 && !ecs.get(id, 'activity')?.still && !ecs.has(id, 'carrier') && Number.isFinite(p?.x) && Number.isFinite(p?.y) && !this.host.free(p.x, p.y, r, p.z);
+    if (!stopped) this.caught.delete(id);
+    else if (!this.caught.has(id)) this.caught.add(id);
+    else {
+      this.caught.delete(id);
+      this.host.putOut(id);
+    }
+  }
+
   /**
    * Society, once a second (the lines due and the walks, at every tick): people met nearby get an identity; everyone follows their routine — goes
    * where it happens and does it visibly; people who meet talk (by their relation); plots unfold.
@@ -384,6 +403,7 @@ export class Npc {
     }
     for (const id of people) {
       const p = this.host.ecs.get(id, 'pos');
+      this.free(id);
       const identity: Identity | undefined = this.host.ecs.get(id, 'identity');
       if (!identity) {
         if (!this.host.generationHeld && !this.host.paused && started < 2 && this.people.pending < 2 && Math.hypot(p.x - pc.x, p.y - pc.y) < 9) {
