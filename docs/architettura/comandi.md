@@ -145,6 +145,7 @@ node lab/scripts/misura-frame.mjs <porta> [--secondi 8] [--json f] [--modello f.
 npx vite-node lab/scripts/misura-mj.ts -- [--semi 3] [--taglie large,huge] [--solo id]  # i programmi del seme come li fa un worker, per taglia e per classe, il tempo diviso tra match, scelta, scrittura, altri nodi e mesh dal profilatore di V8, offline (T331)
 node tools/vesti/misura.mjs --url http://127.0.0.1:<porta>/site/index.html [--webgl] [--telefono] [--posizioni cima,insieme,sotto]  # quanto costano gli effetti delle vesti su una preview: CPU rallentata, thread principale, ms per fotogramma, il fotogramma più lungo, peso (ADR-0151, ADR-0164)
 npx vite-node tools/produzione/laboratori.ts -- --porta <n> [--spenti]  # il server di produzione vero sulla build, con i laboratori accesi o spenti, segreti finti e un universo dal seme in una cartella temporanea, per provarli nel browser (ADR-0169)
+npx vite-node tools/documenti/mappa.ts  # la mappa dei documenti a livelli (panoramica, nucleo, dettagli, registri) con byte, righe e token stimati (ADR-0266)
 ```
 
 ### Il confine del kernel e il Contratto
