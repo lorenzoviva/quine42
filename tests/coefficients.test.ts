@@ -61,14 +61,15 @@ async function walk(k: Kernel, steps: number) {
 const planned = (k: Kernel): number => (k as any).plannedCount;
 
 describe('the coefficients of generation (T45b)', () => {
-  it('are repaired: numbers, words, percentages, presets; what is missing is 1, but the lives of the people, which are 0', () => {
-    expect(repairCoefficients(undefined)).toEqual({ ...FULL_DETAIL, lives: 0 });
+  it('are repaired: numbers, words, percentages, presets; what is missing is 1, but the lives of the people and the questions of the modules, which are 0', () => {
+    // `scripts` (T786, ADR-0424): what the modules ask the Council, the one spending nobody wrote for; a universe that does not say it spends nothing there.
+    expect(repairCoefficients(undefined)).toEqual({ ...FULL_DETAIL, lives: 0, scripts: 0 });
     const c = repairCoefficients({ sessioni: 2, dialoghi: -1, trame: '0,5', revisioni: '25%', modelli: '40', persone: 'tanti', ignoto: 0.1 });
     expect(c).toMatchObject({ sessions: 1, dialogues: 0, plots: 0.5, reviews: 0.25, models: 0.4, people: 1, inhabitants: 1 });
     expect(Object.keys(c).sort()).toEqual([...COEFFICIENT_KEYS].sort());
     expect(repairCoefficients('Low Detail')).toEqual(LOW_DETAIL.coefficients);
     expect(repairCoefficients('low-detail')).toEqual(LOW_DETAIL.coefficients);
-    expect(repairCoefficients('chissà')).toEqual({ ...FULL_DETAIL, lives: 0 });
+    expect(repairCoefficients('chissà')).toEqual({ ...FULL_DETAIL, lives: 0, scripts: 0 });
     expect(repairCoefficients('pieno')).toEqual(FULL_DETAIL);
     expect(readConfig({ 'universe.json': JSON.stringify({ ai: { coefficienti: 'low detail' } }) }).config.ai.coefficients).toEqual(LOW_DETAIL.coefficients);
   });
@@ -92,9 +93,9 @@ describe('the coefficients of generation (T45b)', () => {
     }
     // 53 since T546: genesis.cover, the cover of the terrains at the Genesis (ADR-0275); 54 since T594: genesis.massing (ADR-0301); 59 since
     // T595: region.quarter, typology.forms, typology.palette, massing.write, set.brick (ADR-0302); 60 since T614: genesis.under (ADR-0317); 62 since T245g: job.program and venture.plan (ADR-0339); 64 since T245h: npc.decide and npc.choose (ADR-0341); 66 since T245i: npc.reflect and npc.life (ADR-0343); 67 since T661: genesis.distributions (ADR-0345); 68 since T662: genesis.names (ADR-0346); 69 since T663: genesis.interiors (ADR-0347); 70 since T664: genesis.people (ADR-0348).
-    // 74 since T668: `chunk.plan` is gone, the kernel composes every place (ADR-0352); 76 since T669: library.review and library.repertoire (ADR-0354); 78 since T686: library.renameItems and items.earthNames (ADR-0360); 79 since T728: typology.plan (ADR-0395); 82 since T732: genesis.nets, library.net, net.design (ADR-0398).
-    expect(CENSUS.length).toBe(82);
-    expect(new Set(CENSUS.map((c) => c.compito)).size).toBe(82);
+    // 74 since T668: `chunk.plan` is gone, the kernel composes every place (ADR-0352); 76 since T669: library.review and library.repertoire (ADR-0354); 78 since T686: library.renameItems and items.earthNames (ADR-0360); 79 since T728: typology.plan (ADR-0395); 82 since T732: genesis.nets, library.net, net.design (ADR-0398); 85 since T786: lua.choose, lua.say, lua.write (ADR-0424).
+    expect(CENSUS.length).toBe(85);
+    expect(new Set(CENSUS.map((c) => c.compito)).size).toBe(85);
   });
 
   it('the tokens of the estimate are the measured ones (T352): every task of the census it counts, a prefix inside the prompt', () => {

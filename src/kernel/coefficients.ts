@@ -15,15 +15,15 @@ import { NEW_STRUCTURES_PER_HOUR } from './reuse';
 import { contentsCeiling, NEW_CONTENTS_PER_HOUR, SESSION_EVERY, SESSION_FIRST } from './library';
 import { inLanes } from './paths';
 
-export const COEFFICIENT_KEYS = ['sessions', 'dialogues', 'plots', 'reviews', 'models', 'people', 'inhabitants', 'packs', 'entities', 'pieces', 'chunks', 'words', 'looks', 'actions', 'magic', 'death', 'repairs', 'studio', 'lives', 'interiors'] as const;
+export const COEFFICIENT_KEYS = ['sessions', 'dialogues', 'plots', 'reviews', 'models', 'people', 'inhabitants', 'packs', 'entities', 'pieces', 'chunks', 'words', 'looks', 'actions', 'magic', 'death', 'repairs', 'studio', 'lives', 'interiors', 'scripts'] as const;
 export type CoefficientKey = (typeof COEFFICIENT_KEYS)[number];
 export type Coefficients = Record<CoefficientKey, number>;
 
-export const FULL_DETAIL: Coefficients = { sessions: 1, dialogues: 1, plots: 1, reviews: 1, models: 1, people: 1, inhabitants: 1, packs: 1, entities: 1, pieces: 1, chunks: 1, words: 1, looks: 1, actions: 1, magic: 1, death: 1, repairs: 1, studio: 1, lives: 1, interiors: 1 };
+export const FULL_DETAIL: Coefficients = { sessions: 1, dialogues: 1, plots: 1, reviews: 1, models: 1, people: 1, inhabitants: 1, packs: 1, entities: 1, pieces: 1, chunks: 1, words: 1, looks: 1, actions: 1, magic: 1, death: 1, repairs: 1, studio: 1, lives: 1, interiors: 1, scripts: 1 };
 
 /** «Low Detail»: about a fifth of the calls the world makes by itself, and the cheap model for every figure; what the wanderer asks stays answered. */
 export const LOW_DETAIL: { coefficients: Coefficients; sculptors: Partial<SculptorAiModels> } = {
-  coefficients: { sessions: 0.25, dialogues: 0.2, plots: 0.34, reviews: 0.25, models: 0.34, people: 0.5, inhabitants: 0.25, packs: 0.25, entities: 0.34, pieces: 0.34, chunks: 1, words: 1, looks: 1, actions: 1, magic: 1, death: 1, repairs: 1, studio: 1, lives: 0.2, interiors: 0.34 },
+  coefficients: { sessions: 0.25, dialogues: 0.2, plots: 0.34, reviews: 0.25, models: 0.34, people: 0.5, inhabitants: 0.25, packs: 0.25, entities: 0.34, pieces: 0.34, chunks: 1, words: 1, looks: 1, actions: 1, magic: 1, death: 1, repairs: 1, studio: 1, lives: 0.2, interiors: 0.34, scripts: 0 },
   sculptors: { figure: 'gemini-3.1-flash-lite', structure: 'gemini-3.1-flash-lite', important: 'gemini-3.8-flash', artist: 'gemini-3.1-flash-lite', musician: 'gemini-3.1-flash-lite' },
 };
 
@@ -83,13 +83,15 @@ export const COEFFICIENT_INFO: Record<CoefficientKey, { nome: string; agente: st
   studio: { nome: 'Richieste nello studio', agente: 'liaison', modo: 'diretta', testo: 'la parte delle richieste al Referente e alle squadre, nella corona, che va ai modelli', minimo: 'nello studio non risponde nessuno' },
   interiors: { nome: 'Interni degli edifici', agente: 'scenographer', modo: 'diretta', testo: "un interno per ogni tipo di edificio che ne è senza: nessuna pausa a 1, un minuto a 0,5", minimo: 'gli edifici restano vuoti, validi e percorribili' },
   lives: { nome: 'Vite degli individui', agente: 'narrator', modo: 'diretta', testo: 'Cronaca a 0, Vita a 0,5, Teatro a 1: quanto spesso gli individui scelgono, riflettono e hanno mestieri e imprese scritti apposta', minimo: 'Cronaca: gli individui vivono dei loro mestieri come li sa il mondo, nessuno cambia idea' },
+  scripts: { nome: 'Richieste dei moduli', agente: 'narrator', modo: 'diretta', testo: 'la parte delle domande che il codice del mondo fa al Concilio (una scelta, una battuta, un testo) a cui risponde un modello: al più 6 l’ora per modulo e 12 l’ora per chi paga', minimo: 'nessuna: a una scelta risponde la regola del modulo, battute e testi non arrivano e il modulo fa senza' },
 };
 
 /**
  * What a knob is worth when universe.json does not say it: 1 (the game as it always was), but `lives` (T245a, ADR-0138; `vite` before T307b) is 0, Cronaca. A
- * universe of before never chose Teatro, and must not pay for it on its own.
+ * universe of before never chose Teatro, and must not pay for it on its own. So `scripts` (T786, ADR-0424): what the modules ask the Council
+ * is the one spending nobody wrote for, and a universe that does not say it spends nothing there.
  */
-export const ABSENT: Partial<Record<CoefficientKey, number>> = { lives: 0 };
+export const ABSENT: Partial<Record<CoefficientKey, number>> = { lives: 0, scripts: 0 };
 
 /**
  * How the answer of a task comes (T771, ADR-0417): `json`, one call whose answer follows a schema; `text`, one call whose answer is a text of its
@@ -105,6 +107,10 @@ export interface CensusRow {
   coefficiente?: CoefficientKey;
   tetto?: BudgetKey;
   via?: 'decide';
+  /**
+   * It may carry the free text of a wanderer (rule 9): a decision goes to the layer only along a route that keeps nothing (`freeTextDecision`);
+   * a task that writes says call by call whether it carries any (`CallOptions.freeText`), and such a call leaves only along such a route.
+   */
   freeText?: true;
   nota?: string;
   shape: TaskShape;
@@ -259,6 +265,12 @@ export const CENSUS: CensusRow[] = [
   { compito: 'text.guard', agente: 'arbiter', modo: 'diretta', coefficiente: 'words', via: 'decide', freeText: true, nota: 'ciò che scrive il viandante detta ordini, è senza senso o fuori dal mondo? Mai isolato: va al Narratore, che resta nel mondo', shape: 'choice', writes: NOTHING },
   // ADR-0360: terrestrial item names in a non-Earth world, after the validator's local rule; only world data, never wanderer text.
   { compito: 'items.earthNames', agente: 'arbiter', modo: 'indiretta', coefficiente: 'packs', via: 'decide', nota: 'in un mondo che non è la Terra, il nome di un oggetto è un nome comune terrestre fuori posto? Un sì o no per oggetto, dopo la regola locale', shape: 'choice', writes: NOTHING },
+  // T786 (ADR-0424): what a module asks with `council.ask`, three kinds and no other (`LUA_ASKS`, contract.ts). They write nothing in the
+  // universe: the answer goes to the module as an event. Their free text is treated as a wanderer's: the choice to Jev only along a route that
+  // keeps nothing (else the module's rule), the line and the text to a model only along such a route.
+  { compito: 'lua.choose', agente: 'narrator', modo: 'diretta', coefficiente: 'scripts', via: 'decide', freeText: true, nota: 'una scelta fra le opzioni che un modulo dà, con la sua regola come pavimento: una decisione chiusa, con la guardia sul suo testo nella stessa chiamata', shape: 'choice', writes: NOTHING },
+  { compito: 'lua.say', agente: 'narrator', modo: 'diretta', coefficiente: 'scripts', freeText: true, nota: "una battuta di al più 280 caratteri che un modulo chiede per qualcuno del mondo; con l'Attore acceso la fa l'Attore; col testo libero solo su una via che non conserva niente", shape: 'json', writes: NOTHING },
+  { compito: 'lua.write', agente: 'narrator', modo: 'diretta', coefficiente: 'scripts', freeText: true, nota: 'un titolo e un testo di al più 600 caratteri che un modulo chiede (un avviso, una lettera, le notizie); col testo libero solo su una via che non conserva niente', shape: 'json', writes: NOTHING },
 ];
 
 /**
@@ -438,7 +450,15 @@ export const HOUR = {
   parole: 20,
   azioni: 8,
   sguardi: 10,
+  /**
+   * What the modules of a world ask the Council in an hour at the knob's 1 (T786, ADR-0424): an assumption, no world has a module that asks
+   * yet. Two modules at their ceiling of six would be twelve; the kinds as `ASK_MIX`.
+   */
+  domande: 12,
 };
+
+/** The kinds among the questions of the modules in the estimate (T786): an assumption, as their number is. */
+export const ASK_MIX = { say: 0.5, write: 0.25, choose: 0.25 } as const;
 
 /**
  * The tokens of a call, task by task, measured (T352, from T325): `prompt` the whole input (`countTokens` of Gemini on the requests of
@@ -525,6 +545,14 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   'library.structure': { prompt: 6600, prefix: 3700, output: 400 },
   /** ADR-0360: batch rename of terrestrial items in a non-Earth universe (same Narrator prefix as content.define). */
   'library.renameItems': { prompt: 8800, prefix: 8100, output: 1400 },
+  /**
+   * T786 (ADR-0424), measured with real calls of Flash-Lite straight to Google on the seed's world (`lab/scripts/domande-lua-prova.ts`,
+   * 24/12, `lab/banco/domande-lua/prova.md`): 6 lines and 4 texts made of references. The Narrator's role, the principles, the head of the
+   * bible, the canon and the lexicon are most of the prompt (the short context, `brief`); `prefix` is what the implicit cache served of it
+   * (2 300 tokens from the second call on, at Flash-Lite's share). The output is mostly thinking (550-900 tokens for a line of 50).
+   */
+  'lua.say': { prompt: 4270, prefix: 2880, output: 750, measured: true },
+  'lua.write': { prompt: 4250, prefix: 2880, output: 480, measured: true },
 };
 /**
  * The share of the stable prefix Google's implicit cache serves, model by model (T496, D68.2a), measured on the usage log of the first run of the
@@ -634,6 +662,11 @@ const REUSE_WEIGHT = { prompt: 800, cached: 0, output: 0 };
 const WALL_WEIGHT = { prompt: 900, cached: 0, output: 0 };
 /** Tokens of a `text.guard` call: five questions (about 700), the door and a sentence of the wanderer. */
 const GUARD_WEIGHT = { prompt: 900, cached: 0, output: 0 };
+/**
+ * Tokens of a `lua.choose` call (T786): the guard's five questions and the choice with its options, the question of the module; 1 018 and
+ * 1 039 measured on Jev with three options (`lab/banco/domande-lua/prova.md`).
+ */
+const ASK_CHOOSE_WEIGHT = { prompt: 1050, cached: 0, output: 0 };
 
 /** What a structure of a new concept costs on a model (T397's weights, `STRUCTURE_SCULPT`): about three calls; 0 for a model off the list. */
 export function structureCost(model: string, date?: string): number {
@@ -794,6 +827,11 @@ export function hourlyEstimate(ai: AiConfig, date?: string, opts: { decisions?: 
   const reflections = c.lives > 0 ? (LIVES_SEEN.reflecting * H.giorni) / stretch(3, c.lives) * 1.2 : 0;
   const tales = c.lives > 0 ? H.giorni * LIVES_SEEN.eventShare * Math.min(1, c.lives) : 0;
   add(COEFFICIENT_INFO.lives.nome, 'diretta', jobs + ventures + forks + reflections + tales, text(jobs, 'job.program') + text(ventures, 'venture.plan') + forkCost + text(reflections, 'npc.reflect') + text(tales, 'npc.life'));
+  // What the modules ask (T786, ADR-0424): the lines by who plays the people, the texts by the Narrator; the choices only where Jev decides along
+  // a route that keeps nothing (elsewhere the module's rule answers, at no cost). At the knob's 0, the default, nothing.
+  const asks = H.domande * c.scripts;
+  const chosen = opts.decisions && opts.guards ? asks * ASK_MIX.choose : 0;
+  add(COEFFICIENT_INFO.scripts.nome, 'diretta', asks * (ASK_MIX.say + ASK_MIX.write) + chosen, played(asks * ASK_MIX.say, 'lua.say') + text(asks * ASK_MIX.write, 'lua.write') + chosen * (costOf(JEV_MODEL, ASK_CHOOSE_WEIGHT, date) ?? 0));
   return { righe: rows, chiamate: Math.round(rows.reduce((s, r) => s + r.chiamate, 0)), dollari: rows.reduce((s, r) => s + r.dollari, 0) };
 }
 

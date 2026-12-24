@@ -816,4 +816,5 @@ export const UNCOVERED = {
   'V-064': 'i percorsi dei compiti si provano sul kernel, con le scritture dette di un compito e una Genesi coi modelli locali: tests/sicurezza/scritture-concilio.test.ts',
   'V-065': 'gli eventi in ascolto si provano sul kernel, sulla coda pura e sul server di sessione coi collegamenti finti: tests/sicurezza/eventi.test.ts',
   'V-066': 'i registri letti da Lua si provano sul kernel, nella sandbox e sulle funzioni pure: tests/sicurezza/registri-lua.test.ts',
+  'V-068': 'le domande dei moduli al Concilio si provano sul kernel, sul server di sessione coi collegamenti finti e con fornitori finti (il kit non ha chiavi e non esce sulla rete): tests/sicurezza/domande-lua.test.ts',
 };

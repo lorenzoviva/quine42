@@ -423,6 +423,10 @@ export function oddBuildings(program: MjNode, palette: Record<string, TerrainDef
 
 const API_CALL_RE = new RegExp(`\\b(${LUA_TABLES.join('|')})\\s*[.:]\\s*([A-Za-z_]\\w*)`, 'g');
 
+/** A call of `council.ask` in a Lua source (T786), and the event its answer comes as. */
+const ASKS_COUNCIL_RE = /\bcouncil\s*[.:]\s*ask\b/;
+const COUNCIL_ANSWER = 'council:answer';
+
 /** Strips Lua comments and string literals before scanning for API calls. */
 const stripLuaText = (logic: string): string => logic.replace(/--\[\[[\s\S]*?\]\]|--[^\n]*/g, '').replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
 
@@ -783,6 +787,8 @@ export class Validator {
         const listens = (manifest.events?.length ?? 0) > 0;
         if (listens && !hears) errors.push(`il manifest ascolta ${manifest.events!.join(', ')} ma logic.lua non ha M.on_event(name, data)`);
         if (hears && !listens) errors.push('logic.lua ha M.on_event ma il modulo non dice quali eventi ascolta ("events"): non sarebbe mai chiamata');
+        // Who asks the Council hears the answer (T786, ADR-0424): without it the question would cost and nobody would know what came back.
+        if (ASKS_COUNCIL_RE.test(stripLuaText(logic)) && !manifest.events?.includes(COUNCIL_ANSWER)) errors.push(`logic.lua chiede al Concilio (council.ask) ma il modulo non ascolta "${COUNCIL_ANSWER}" ("events", e M.on_event): la risposta non arriverebbe mai`);
       }
     }
     return errors;

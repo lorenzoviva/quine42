@@ -3,8 +3,8 @@
 // here each is written once:
 //
 //   1. the Lua API (`LUA_PRIMITIVES`), what the sandbox gives beside it (`LUA_GLOBALS`), the hooks the kernel calls (`LUA_HOOKS`), the events
-//      that cross (`LUA_EVENTS`), the fields of the registries Lua reads (`LUA_REGISTRY_FIELDS`), the components the kernel knows
-//      (`LUA_COMPONENTS`), the effects (`EFFECTS`);
+//      that cross (`LUA_EVENTS`), the fields of the registries Lua reads (`LUA_REGISTRY_FIELDS`), what a module may ask the Council
+//      (`LUA_ASKS`), the components the kernel knows (`LUA_COMPONENTS`), the effects (`EFFECTS`);
 //   2. the fields of a manifest (`MANIFEST_FIELDS`);
 //   3. the tags of the MarkovJunior of the game (`MJ_TAGS`);
 //   4. the tasks of the Council: `CENSUS` (coefficients.ts), each with its shape and the lanes it writes in.
@@ -25,7 +25,7 @@ import type { EffectType, Manifest } from './types';
 // ---------------------------------------------------------------------------------------------------------------- 1. The Lua API
 
 /** The tables of the API, in the order the validator names them. */
-export const LUA_TABLES = ['ecs', 'world', 'inventory', 'input', 'bus', 'items', 'ui'] as const;
+export const LUA_TABLES = ['ecs', 'world', 'inventory', 'input', 'bus', 'items', 'ui', 'council'] as const;
 export type LuaTable = (typeof LUA_TABLES)[number];
 
 /**
@@ -60,6 +60,12 @@ export const LUA_SECTIONS = [
   },
   { id: 'people', title: 'People and their work' },
   { id: 'input', title: 'Keys and events' },
+  {
+    id: 'council',
+    title: 'Asking the Council',
+    intro:
+      'A module may ask the Council for a choice, a line or a short text while the world goes on. It costs somebody money, so the master may turn it off and the kernel rations it: write every module so that it does well without an answer. You never wait: `council.ask` gives a ticket at once, and the answer comes later as the event `"council:answer"`, to your module alone.',
+  },
   {
     id: 'panels',
     title: 'Panels',
@@ -133,7 +139,7 @@ const fieldsOf = (r: LuaRegistry): string => Object.entries(LUA_REGISTRY_FIELDS[
  * The knobs of the lobby Lua reads (`world.knob`, T785), each a number from 0 to 1: how often the Council is asked for something, fixed while
  * the game goes on (ADR-0133). A knob added to the census does not compile until it is said here whether Lua reads it.
  */
-export const LUA_KNOBS = ['sessions', 'dialogues', 'plots', 'reviews', 'models', 'people', 'inhabitants', 'packs', 'entities', 'pieces', 'chunks', 'words', 'looks', 'actions', 'magic', 'death', 'repairs', 'studio', 'lives', 'interiors'] as const satisfies readonly CoefficientKey[];
+export const LUA_KNOBS = ['sessions', 'dialogues', 'plots', 'reviews', 'models', 'people', 'inhabitants', 'packs', 'entities', 'pieces', 'chunks', 'words', 'looks', 'actions', 'magic', 'death', 'repairs', 'studio', 'lives', 'interiors', 'scripts'] as const satisfies readonly CoefficientKey[];
 const KNOBS_WHOLE: [Exclude<CoefficientKey, (typeof LUA_KNOBS)[number]>] extends [never] ? true : { notSaid: Exclude<CoefficientKey, (typeof LUA_KNOBS)[number]> } = true;
 void KNOBS_WHOLE;
 
@@ -163,7 +169,7 @@ export const LUA_PRIMITIVES = [
   { name: 'world.say', since: '0.1', args: 'text', returns: '', for: 'engineer', section: 'world', host: ['say'], limits: '300 characters', doc: 'A message to the wanderer who acts now.' },
   { name: 'world.speak', since: '0.1', args: 'id, text', returns: '', for: 'engineer', section: 'world', host: ['speak'], doc: 'A speech bubble over an entity.' },
   { name: 'world.draw', since: '0.14', args: 'key, a, b', returns: 'a number, 0 to 1 (1 never)', for: 'engineer', section: 'world', host: ['draw'], doc: 'A draw of this universe: the same for the same `key` (a text) and the same whole numbers `a` and `b` (optional: a day, a place), whenever it is asked and on every machine, and another in another universe. For what must not change by asking again: whether it rains on that day (`world.draw("rain", day) < 0.3`), which song an inn sings. `math.random` draws anew each time.' },
-  { name: 'world.knob', since: '0.14', args: 'name', returns: 'a number, 0 to 1, or `nil` for a name that is no knob', for: 'engineer', section: 'world', host: ['knob'], doc: `A knob of the settings of the game, read only: how much of something the master wants (0: none). The knobs: ${LUA_KNOBS.map((k) => `\`"${k}"\``).join(', ')}. \`"lives"\` is how much the people live by themselves: a module that adds to their life does less where it is low.` },
+  { name: 'world.knob', since: '0.14', args: 'name', returns: 'a number, 0 to 1, or `nil` for a name that is no knob', for: 'engineer', section: 'world', host: ['knob'], doc: `A knob of the settings of the game, read only: how much of something the master wants (0: none). The knobs: ${LUA_KNOBS.map((k) => `\`"${k}"\``).join(', ')}. \`"lives"\` is how much the people live by themselves: a module that adds to their life does less where it is low; \`"scripts"\` how much of what the modules ask the Council a model answers (0: none).` },
   // --- containers, inventories, items
   { name: 'world.open', since: '0.1', args: 'id', returns: '`true` or `false`', for: 'engineer', section: 'things', host: ['open'], doc: 'Opens a container to the wanderer.' },
   { name: 'world.make_container', since: '0.1', args: 'id, capacity, loot', returns: '`true` or `false`', for: 'engineer', section: 'things', host: ['make_container'], limits: 'capacity 1-16', doc: 'Gives an entity an empty container, filled from the loot table `loot` the first time it is opened.' },
@@ -218,6 +224,8 @@ export const LUA_PRIMITIVES = [
   // --- keys and events
   { name: 'input.held', since: '0.1', args: 'action, id', returns: '`true` or `false`', for: 'engineer', section: 'input', host: ['held'], doc: 'Whether the wanderer with that body holds `up`, `down`, `left` or `right` (without `id`, whoever acts now).' },
   { name: 'bus.emit', since: '0.1', args: 'name, data', returns: '`true`, or `false` when the kernel does not take it', for: 'engineer', section: 'input', host: ['emit'], limits: '32 events said or caused by a module in a tick; `data` at most 2 KB and 4 tables deep, its numbers finite', doc: 'Says an event: the kernel hears the ones it knows at once (see the events), and the modules that listen to `"lua:<name>"` hear it at the next tick, in the order the events were said, never inside this call. `data` (optional) is a table of plain data, which reaches them as a copy.' },
+  // --- asking the Council
+  { name: 'council.ask', since: '0.14', args: 'kind, data', returns: 'a ticket (a text), or `nil, why`', for: 'engineer', section: 'council', host: ['ask'], limits: '2 tickets open and 6 questions an hour of the world for a module; `data` at most 1 KB; one question may follow an answer, none after it', doc: 'Asks the Council one of the kinds of question below, with `data` a table of the fields of that kind. The module must name `"council:answer"` in its `events`: the answer comes there, at a later tick, with the ticket. `nil, why` when the question is not taken: `"kind"`, `"data"` (a field missing, unknown or too long: your fault says which), `"listen"` (the module does not listen to the answer), `"open"` and `"hour"` (too many questions), `"hop"` (asked from the answer of a question that was itself asked from an answer). Who pays is the wanderer whose action or event your code is running for, else the world: you never say who. Never in `update` at every tick: ask when something happens, keep the ticket in the store or in a component, and do what you would have done without the Council when the answer says so.' },
   // --- panels
   { name: 'ui.slot', since: '0.1', args: 'panel, slot', returns: 'the item in that slot, or `nil`', for: 'engineer', section: 'panels', host: ['slot_get'], doc: '' },
   { name: 'items.bonus', since: '0.1', args: 'id, name', returns: 'a number, 0 if none', for: 'engineer', section: 'panels', host: ['item_bonus'], doc: 'A number of the item\'s bonus (`defense`, `attack`, `speed`, `weight`, `light`, `warmth`); `climb` is the kernel\'s: the levels of a cliff a rope or a pick lets one climb, never climb in Lua.' },
@@ -346,7 +354,121 @@ export const LUA_LIMITS = {
     lines: limit(4, 'the lines `world.chronicle` writes for a module in an hour of the world (3600 seconds)'),
     text: limit(160, 'the characters of a line of `world.chronicle`'),
   },
+  // What a module asks the Council (T786, ADR-0424): the one primitive that spends without a wanderer writing anything.
+  council: {
+    open: limit(2, 'the tickets of a module still waiting for their answer: beyond, `council.ask` gives `nil, "open"`'),
+    hourly: limit(6, 'the questions of a module in an hour of the world (3600 seconds): beyond, `nil, "hour"`'),
+    hops: limit(1, 'the questions that may follow one another through their answers: one asked while an answer is heard, none from the answer of that one (`nil, "hop"`)'),
+    payerHourly: limit(12, 'the questions a wanderer pays for in an hour of the world, whatever module asks them: beyond, no model is asked (`why = "budget"`)'),
+    payerCents: limit(5, 'the cents of a dollar the questions a wanderer pays for may cost in an hour of the world: beyond, no model is asked'),
+    running: limit(2, 'the questions of one payer the Council works at together: the others wait their turn'),
+    waiting: limit(8, 'the questions of one payer waiting their turn: beyond, no model is asked'),
+    dataSize: limit(1024, 'the characters of the `data` of a question written as JSON'),
+    options: limit(6, 'the options of a `choose` (at least 2)'),
+    key: limit(24, 'the characters of the key of an option'),
+    option: limit(120, 'the characters of what an option means'),
+    question: limit(300, 'the characters of the `question` of a `choose`'),
+    about: limit(400, 'the characters of `about`'),
+    line: limit(280, 'the characters of the line a `say` gives'),
+    title: limit(80, 'the characters of the title a `write` gives'),
+    text: limit(600, 'the characters of the text a `write` gives'),
+    same: limit(600, 'the seconds of the world the same question of a module takes the answer it had before, without a call'),
+  },
 } as const satisfies Record<string, Record<string, LuaLimit>>;
+
+/** The moods a line or a text may be asked in (`mood`): a closed list, so that it is no free text. */
+export const ASK_MOODS = ['plain', 'glad', 'sad', 'angry', 'afraid', 'solemn', 'mocking', 'urgent'] as const;
+/** What a `write` may be (`what`): a closed list. */
+export const ASK_FORMS = ['notice', 'letter', 'news', 'sign', 'tale'] as const;
+
+/** A field of the `data` of a question to the Council. */
+export interface LuaAskField {
+  /**
+   * `text`: a text of the module's own, which the kernel treats as words a wanderer may have written (rule 9); `ref`: something of the world
+   * the kernel looks up and names itself; `enum`: one of a closed list; `options` and `key`: the options of a `choose` and one of their keys.
+   */
+  type: 'text' | 'ref' | 'enum' | 'options' | 'key';
+  required?: true;
+  /** The closed list of an `enum`. */
+  of?: readonly string[];
+  /** The most characters of a `text`. */
+  max?: number;
+  /** What it says, in English, for the Engineer. */
+  doc: string;
+}
+
+/** A kind of question a module may ask the Council (`council.ask(kind, data)`). */
+export interface LuaAsk {
+  /** The task of the census it is: its agent, its knob, its row in the usage log. */
+  task: string;
+  /** What comes back in `answer`. */
+  answer: string;
+  /** What it is for, in English. */
+  doc: string;
+  fields: Readonly<Record<string, LuaAskField>>;
+}
+
+const ASK = LUA_LIMITS.council;
+const REF_WHO = 'the id of an entity, or the whole name of an individual of the world';
+const ASK_MOOD: LuaAskField = { type: 'enum', of: ASK_MOODS, doc: 'the mood of it' };
+const ASK_ABOUT: LuaAskField = { type: 'text', max: ASK.about.value, doc: 'what happened or what it is about, in a sentence of your own, in the language of the world: only for what the other fields cannot say' };
+const ASK_ON: LuaAskField = { type: 'ref', doc: 'what it is about: the id of an entity, the id of an item or of a module, the key of a place (`"3,-2"`), the name of an individual' };
+
+/**
+ * What a module may ask the Council (T786, ADR-0424; primitive R of T183): three kinds, a closed list, each a task of the census with its
+ * schema. The prompt is the kernel's; the module gives data only. A field of type `text` is free text: the kernel cannot know whether a
+ * wanderer wrote it (a panel, the history of a conversation), so it is treated as theirs. Asking for a module is not here on purpose: a
+ * module that asks for modules is a loop without a floor.
+ */
+export const LUA_ASKS = {
+  choose: {
+    task: 'lua.choose',
+    answer: 'the key of one of the options',
+    doc: 'A decision among options you give: what an individual, a shop, a faction does. The answer is always one of your keys.',
+    fields: {
+      question: { type: 'text', required: true, max: ASK.question.value, doc: 'what is to be decided, in a sentence' },
+      options: { type: 'options', required: true, doc: `2 to ${ASK.options.value} options, each a short key (lower-case letters, digits, \`_\`) and what it means in a sentence: \`{ sell = "…", keep = "…" }\`` },
+      rule: { type: 'key', required: true, doc: 'the key the module would choose by itself: it is the answer whenever no model is asked' },
+      about: { ...ASK_ABOUT, doc: 'what the choice depends on, in a sentence or two of your own' },
+    },
+  },
+  say: {
+    task: 'lua.say',
+    answer: `a line, at most ${ASK.line.value} characters`,
+    doc: 'A line somebody of the world says: who comments on what happened, a crier, a sign that is read aloud.',
+    fields: {
+      who: { type: 'ref', required: true, doc: `who speaks: ${REF_WHO}` },
+      to: { type: 'ref', doc: `whom they speak to: ${REF_WHO} (the body of a wanderer too)` },
+      on: ASK_ON,
+      mood: ASK_MOOD,
+      about: ASK_ABOUT,
+    },
+  },
+  write: {
+    task: 'lua.write',
+    answer: `\`{title=, text=}\`, at most ${ASK.title.value} and ${ASK.text.value} characters`,
+    doc: 'A short text of the world: a notice, a letter, the news of the day.',
+    fields: {
+      what: { type: 'enum', required: true, of: ASK_FORMS, doc: 'what is written' },
+      by: { type: 'ref', doc: `who writes it: ${REF_WHO}` },
+      to: { type: 'ref', doc: `whom it is for: ${REF_WHO}` },
+      on: ASK_ON,
+      mood: ASK_MOOD,
+      about: ASK_ABOUT,
+    },
+  },
+} as const satisfies Record<string, LuaAsk>;
+export type AskKind = keyof typeof LUA_ASKS;
+export const ASK_KINDS = Object.keys(LUA_ASKS) as AskKind[];
+
+/**
+ * Why a question got no answer of a model, as the event says it (`why`): a closed list in English. `off`: the master's knob; `absent`: the
+ * Council is not there for it (no key, no credits, a universe read only, a world the local models do not write); `budget`: the hour of who
+ * pays is spent; `route`: its free text could leave only along a way that keeps it; `guard`: the guard stopped its free text; `wall`: the
+ * answer broke the fourth wall and was withdrawn; `failed`: the model did not answer; `lost`: the world closed before the answer.
+ */
+export const ASK_REASONS = ['off', 'absent', 'budget', 'route', 'guard', 'wall', 'failed', 'lost'] as const;
+export type AskReason = (typeof ASK_REASONS)[number];
 
 /** An event that crosses between a module and the kernel. */
 export interface LuaEvent {
@@ -359,6 +481,8 @@ export interface LuaEvent {
   doc: string;
   /** Heard by one module a tick and not by all at once: what many modules do work at (the part of the day), so that it is no jolt. */
   spread?: true;
+  /** Heard by one module only, the one it is for, of those that listen to it (the answer to a question it asked). */
+  own?: true;
 }
 
 /**
@@ -387,6 +511,7 @@ export const LUA_EVENTS = [
   { name: 'vehicle:left', since: '0.14', from: 'kernel', data: '{who=, chi=, target=, time=}', doc: 'A wanderer stepped off the deck of a vehicle (`target`).' },
   { name: 'net:arrived', since: '0.14', from: 'kernel', data: '{who=, chi=, x=, y=, time=}', doc: 'A body carried along a net (`world.net_ride`) reached the end of its way; `chi` when it is a wanderer.' },
   { name: 'net:left', since: '0.14', from: 'kernel', data: '{who=, chi=, x=, y=, time=}', doc: 'A body carried along a net got off before the end; `chi` when it is a wanderer.' },
+  { name: 'council:answer', since: '0.14', from: 'kernel', own: true, data: '{ticket=, kind=, ok=, answer=, by=, why=, chi=, time=}', doc: 'The answer to a question the module asked with `council.ask`: `ticket` the one it was given, `kind` the kind of question. `ok` true: `answer` is there (see the kinds), and `by` says who gave it, `"council"` or `"rule"` (the rule of a `choose`). `ok` false: no answer, and `why` is `"off"` (the master turned the questions off), `"absent"` (no Council for it now), `"budget"` (the hour of who pays is spent), `"route"` (your free text could not leave: ask without `about`), `"guard"` (your free text was not of the world), `"wall"` (the answer was not of the world), `"failed"`, or `"lost"` (the world closed before the answer: it is never asked again by itself). `chi` when a wanderer pays. A ticket you do not know: ignore it.' },
 ] as const satisfies readonly LuaEvent[];
 
 /** An event the kernel says: only these may be raised (`Kernel.happened`), and only these named bare in the `events` of a manifest. */
@@ -394,6 +519,8 @@ export type KernelEvent = Extract<(typeof LUA_EVENTS)[number], { from: 'kernel' 
 
 export const KERNEL_EVENTS: ReadonlySet<string> = new Set(LUA_EVENTS.filter((e) => e.from === 'kernel').map((e) => e.name));
 export const SPREAD_EVENTS: ReadonlySet<string> = new Set((LUA_EVENTS as readonly LuaEvent[]).filter((e) => e.spread).map((e) => e.name));
+/** The events only the module they are for hears (`own`): saying one without saying for whom reaches nobody. */
+export const OWN_EVENTS: ReadonlySet<string> = new Set((LUA_EVENTS as readonly LuaEvent[]).filter((e) => e.own).map((e) => e.name));
 
 /** How an event of a module is named where one listens to it, and what its own name is made of. */
 export const MODULE_EVENT = 'lua:';
@@ -654,6 +781,26 @@ export const REFERENCE_TITLE = '## The API of the kernel';
 const call = (p: Pick<LuaPrimitive, 'name' | 'args'>): string => `\`${p.name}(${p.args})\``;
 const line = (head: string, returns: string, doc: string, limits?: string): string => `- ${head}${returns ? ` → ${returns}` : ''}${doc || limits ? `: ${[doc, limits ? `Limit: ${limits}.` : ''].filter(Boolean).join(' ')}` : ''}`;
 
+/** How a field of a question is written in the reference: its type, what it may be, what it says. */
+function askField(name: string, f: LuaAskField): string {
+  const kind = f.type === 'text' ? `a text of your own, at most ${f.max} characters` : f.type === 'enum' ? (f.of ?? []).map((v) => `\`"${v}"\``).join(', ') : f.type === 'ref' ? 'a reference' : f.type === 'key' ? 'a key of `options`' : 'a table';
+  return `\`${name}\`${f.required ? '' : ' (optional)'}, ${kind}: ${f.doc}`;
+}
+
+/** The kinds of question of `council.ask` for the Engineer, made from `LUA_ASKS`: each with its fields, what comes back, and what holds for all. */
+export function askReference(): string[] {
+  const L = LUA_LIMITS.council;
+  const out = ['The kinds of question:'];
+  for (const [kind, a] of Object.entries(LUA_ASKS) as Array<[AskKind, LuaAsk]>)
+    out.push(`- \`council.ask("${kind}", {${Object.keys(a.fields).map((f) => `${f}=`).join(', ')}})\` → \`answer\` is ${a.answer}. ${a.doc} ${Object.entries(a.fields).map(([n, f]) => askField(n, f)).join('; ')}.`);
+  out.push(
+    `A reference (\`who\`, \`to\`, \`on\`, \`by\`) names something the world has: the kernel looks it up and tells the Council what it is, so you never describe it. A text of your own (\`question\`, the options, \`about\`) is treated as words a wanderer may have written: it is checked, and it leaves only where nothing of it is kept. Where that way is not there a \`choose\` is answered by its \`rule\` and a \`say\` or a \`write\` with \`ok = false, why = "route"\`: so a \`say\` or a \`write\` made of references and of a \`mood\` alone is answered in more worlds than one with \`about\`.`,
+    `The same question of a module within ${L.same.value / 60} minutes of the world takes the answer it had, at no cost. A wanderer pays for at most ${L.payerHourly.value} questions an hour of the world.`,
+    'Example, a thing that greets who touches it: in `on_act`, `local t = council.ask("say", { who = id, to = user, mood = "glad" }); if t then world.store_set("greeting", { ticket = t, who = id }) end`; and in `on_event`, `local g = world.store_get("greeting"); if name == "council:answer" and g and data.ticket == g.ticket then world.store_set("greeting", nil); if data.ok then world.speak(g.who, data.answer) end end`.',
+  );
+  return out;
+}
+
 /**
  * The reference of the API for the Engineer (T771, ADR-0417): the functions the kernel calls, every function for the Engineer section by
  * section, the components, the events, what else the sandbox gives. Made from the registry, so it is right in a universe that rewrote
@@ -670,6 +817,7 @@ export function engineerReference(): string {
     out.push(`### ${s.title}`);
     if ('intro' in s) out.push(s.intro);
     for (const p of rows) out.push(line(call(p), p.returns, p.doc, 'limits' in p ? p.limits : undefined));
+    if (s.id === 'council') out.push(...askReference());
   }
   out.push('### Components');
   out.push('The names of the components and of their fields are English. A module may have components of its own; these the kernel knows:');
@@ -681,7 +829,7 @@ export function engineerReference(): string {
   out.push(
     `A module hears what happens instead of looking for it at every tick: it names the events in "events" (at most ${LUA_LIMITS.events.subscriptions.value}) and has the function \`on_event(name, data)\` (see above). Prefer an event to a count in \`update\`. An event is heard at the tick after it happened, in order; \`data\` is a table of your own. In it \`who\` is the body that did it, \`chi\` the wanderer it is of (a text), \`target\` what it was done to, \`x\`, \`y\` where, \`time\` when: each only where it is known. The events of the kernel:`,
   );
-  for (const e of LUA_EVENTS) if (e.from === 'kernel') out.push(`- \`"${e.name}"\` \`${e.data}\`: ${e.doc}${'spread' in e ? ' Heard by one module a tick.' : ''}`);
+  for (const e of LUA_EVENTS) if (e.from === 'kernel') out.push(`- \`"${e.name}"\` \`${e.data}\`: ${e.doc}${'spread' in e ? ' Heard by one module a tick.' : ''}${'own' in e ? ' Heard only by the module it is for.' : ''}`);
   out.push(
     `What a module says with \`bus.emit("alarm", { x = 3 })\` another hears as \`"${MODULE_EVENT}alarm"\`, with a copy of that table: say with it what the listener needs (\`who = user\`), in at most ${LUA_LIMITS.events.dataSize.value} characters and ${LUA_LIMITS.events.dataDepth.value} tables deep, numbers finite. A module says or causes at most ${LUA_LIMITS.events.emits.value} events a tick: never one at every tick for each entity. The events the kernel itself hears:`,
   );

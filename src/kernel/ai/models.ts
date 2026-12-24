@@ -46,6 +46,12 @@ export interface TextCall {
   cacheBreaks?: number[];
   /** The Sculptor's specialty the call is for (T468): the model layer copies it into the usage log (`CallRecord.specialty`). */
   specialty?: string;
+  /**
+   * The prompt carries free text a wanderer may have written, which no wanderer sent to the Council themselves (T786, ADR-0424: what a
+   * module asks): the call may be answered only where nothing of it is kept. The Council makes it only on models that say so
+   * (`AiModels.keepsNothing`); OpenRouter's then ask for an endpoint of zero retention (`provider.zdr`).
+   */
+  freeText?: boolean;
 }
 
 /** Gemini 3 `thinkingLevel`; `off` sends nothing (the model's default). */
@@ -86,6 +92,12 @@ export interface AiModels {
    * (`ClaudeRoutedAiModels`, `AnthropicAiModels`); the kernel reads it in `aiRoute`. Absent: `openrouter` for OpenRouter's, `google` for the rest.
    */
   readonly modelsRoute?: 'google' | 'openrouter' | 'anthropic';
+  /**
+   * Whether a call that carries such free text (`TextCall.freeText`) would leave these models along a route that keeps nothing of what it
+   * reads (rule 9; T786, ADR-0424): OpenRouter's, which asks for zero retention and is refused rather than sent elsewhere, and the local
+   * ones, which send nothing anywhere. Absent or false (Google's key, the direct route to Anthropic, a queue): that call is never made.
+   */
+  keepsNothing?(call: Pick<TextCall, 'agent' | 'task' | 'model'>): boolean;
   /** Every call, with its tokens (the kernel's usage log listens). */
   onCall?: (r: CallRecord) => void;
   text(call: TextCall): Promise<string>;
