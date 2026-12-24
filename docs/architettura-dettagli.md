@@ -16,9 +16,9 @@
 | <a id="comandi"></a>[Comandi, script e variabili d'ambiente](architettura/comandi.md) | `package.json`, `lab/scripts/`, `tools/`, `.env.example` |
 | <a id="struttura"></a>[Struttura del progetto](architettura/struttura.md) | `server/`, `src/`, `universe/`, `tools/`, `lab/`, `site/` |
 | <a id="sito"></a>[Il sito e il tema](architettura/sito.md) | `site/`, `site/skins/`, `server/skins.ts`, `src/theme.css`, `docs/design/sito/` |
-| <a id="lua-sandbox"></a>[Lua: confine e limiti](architettura/lua-sandbox.md) | `src/kernel/sandbox.ts`, `src/kernel/prelude.lua`, `src/mj/run.ts` |
+| <a id="lua-sandbox"></a>[Lua: confine e limiti](architettura/lua-sandbox.md) | `src/kernel/sandbox.ts`, `src/kernel/prelude.lua`, `src/kernel/eventqueue.ts`, `src/mj/run.ts` |
 | <a id="confine"></a>[Il confine del kernel](architettura/confine.md) | `src/kernel/universes.ts`, `lab/scripts/confine-censimento.mjs` |
-| <a id="contratto"></a>[Il Contratto fra il kernel e gli universi](architettura/contratto.md) | `src/kernel/contract.ts`, `src/kernel/coefficients.ts`, `src/kernel/paths.ts`, `tools/contratto/`, `tests/contratto.test.ts` |
+| <a id="contratto"></a>[Il Contratto fra il kernel e gli universi](architettura/contratto.md) | `src/kernel/contract.ts`, `src/kernel/coefficients.ts`, `src/kernel/paths.ts`, `src/kernel/eventqueue.ts`, `tools/contratto/`, `tests/contratto.test.ts` |
 | <a id="gemini"></a>[Gemini, l'Attore, i coefficienti di generazione](architettura/gemini.md) | `universe/universe.json`, `src/kernel/ai/`, `src/kernel/coefficients.ts` |
 | <a id="lobby"></a>[La lobby multigiocatore](architettura/lobby.md) | `src/ui/lobby.ts`, `src/ui/creditdialog.ts` |
 | <a id="abbonamenti"></a>[La coda della CLI degli abbonamenti](architettura/abbonamenti.md) | `src/kernel/ai/subscription.ts`, `server/subscriptionQueue.ts`, `tools/abbonamenti/servi.ts`, `src/kernel/deferred.ts`, `tools/generazione/genera.ts` |

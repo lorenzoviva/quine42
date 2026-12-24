@@ -2396,8 +2396,9 @@ export class Kernel {
     this.files = files;
     this.modules = new Map(modules.map((m) => [m.manifest.id, m]));
     this.systems = modules.filter((m) => m.manifest.kind === 'system').sort((a, b) => (a.manifest.order ?? 50) - (b.manifest.order ?? 50));
-    // Who listens to what (T773): from the manifests alone, nothing runs to know it.
-    this.events.subscribe(modules.filter((m) => m.logicPath && Array.isArray(m.manifest.events)).map((m) => ({ id: m.manifest.id, events: m.manifest.events!, order: m.manifest.order ?? 50 })));
+    // Who listens to what (T773): what the manifests say, of the modules whose code has the function to hear with (a module that names
+    // events and has no `on_event`, or did not load, would cost a call for nothing at every event).
+    this.events.subscribe(modules.filter((m) => m.logicPath && Array.isArray(m.manifest.events) && m.manifest.events.length && this.sandbox.has(m.manifest.id, 'on_event')).map((m) => ({ id: m.manifest.id, events: m.manifest.events!, order: m.manifest.order ?? 50 })));
     this.terrain = modules.find((m) => m.manifest.kind === 'generator');
     this.palette = this.paletteOf(this.terrain?.manifest.tiles);
     this.strata = strataPalette(this.terrain?.manifest.strata);
