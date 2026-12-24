@@ -125,6 +125,42 @@ le primitive vere in un universo reale (`aurora` e il multigiocatore) e ha mostr
    con `upgradeFromSeed` anche agli universi che hanno riscritto `world.precincts/manifest.json`, mentre il validatore continua a tollerare la vecchia
    voce `service` sul disco.
 
+## La gente del mondo (Tappa B): ciò che è uscito e ciò che resta
+
+La Tappa B ha portato nel seme i dati per lingua, le costanti delle vite, le regole/fasi delle imprese e le routine (`world.society`, ADR-0425),
+la politica del calendario giornaliero (`world.calendar` su `life:day` e `ventures:day`, ADR-0429) e gli abiti e la via del seme dei bivi
+(`world.outfits`, `world.forks` su `people:dress` e `people:fork`, ADR-0431), tutte sul modello unico offerta-scelta (`world.choose`).
+In `src/kernel/npc/` resta ciò che ha una ragione del confine (il dettaglio file per file in [`societa.md`](societa.md)):
+
+- **K1 (autorità)**: tutto ciò che chiama il Concilio (`npc.individuate`, `npc.sheet`, `npc.dialogue`, `npc.reply`, `npc.decide`, `npc.life`,
+  `npc.reflect`, `job.program`, `venture.plan`), decide chi paga (`comune` o `chi`), rimuove corpi e scrive/committa i registri.
+- **K2 (invarianti)**: i validatori e le riparazioni (`repairSociety`, `reviewPlot`, `validateJobProgram`, `validateVenturePlan`, `reserveErrors`,
+  `settleReflection`), i formati letti dal resto del kernel (`people.json`, `plots.json`, `ventures.json`, `life.json`) e i ripieghi
+  deterministici se un modulo di base manca o fallisce (`SEED_SOCIETY`, `outfitOf`, `seedFork`, `calendarDay`, regole default delle imprese).
+- **K3 (budget)**: il battito delle routine (`Npc.tick`, `workTick`), il pathfinding con cache (`world.path`, `route.ts`), il calcolo dei
+  candidati validi e non visti del giorno, la contabilità serale fuori vista (`awayTick`) e la maturazione (`matureTick`).
+- **K4 (derivazione)**: la posa a stadi degli edifici e l'aggiornamento dei piani prima che Lua li veda (`returnToPlace`, `worksites.ts`).
+
+Il confine verso Lua è tenuto anche sui dati ECS da `tests/npc-architecture.test.ts`: oltre agli import e all'assenza di cicli, il test verifica
+che ogni componente ECS toccato da `src/kernel/npc/` e letto o scritto da un modulo del seme (in Lua o nei campi di un pannello `ui`) sia
+dichiarato in `LUA_COMPONENTS` (`src/kernel/contract.ts`) con i propri campi (`activity`, `goal`, `job`, `load`, `mind`, `player`, `pos`,
+`work`, `worksite`; i componenti interni come `identity`, `origin` e `glyph` restano fuori dal Contratto).
+
+### Stato intermedio del censimento (chiusura Tappa B, Tappa A ancora aperta)
+
+Rispetto alla fotografia del 23/12/2026 ([`design/confine/censimento.md`](../design/confine/censimento.md), invariata come «prima»), il
+censimento rilanciato con `node lab/scripts/confine-censimento.mjs` a fine Tappa B misura:
+
+- **`src/kernel/`**: da 216 file e 117 251 righe a **231 file e 126 251 righe** (pavimento 33 387 → 39 105, 31,0 % per le primitive K5 del
+  Contratto; motore 52 312 → 53 466, 42,3 %; Concilio 19 949 → 21 119, 16,7 %; studio 2 376 → 2 377, 1,9 %; dominio 9 227 → 10 184, 8,1 %:
+  il servizio degli impianti è uscito — 112 righe in meno fra `precinct.ts` e `kernel.ts` — mentre `npc/` è passato da 5 559 a 6 554 righe
+  perché tiene i ripieghi deterministici accanto ai ponti offerta-scelta).
+- **Espressioni su parole di un mondo**: da 111 in 26 file (884 rami) a **96 in 22 file (802 rami)** (-15 espressioni e -4 file da `npc/`).
+- **Il seme (`universe/`)**: da 56 moduli e 20 file Lua (1 320 righe, 1,1 % di `src/kernel/`) a **61 moduli e 24 file Lua (2 043 righe, 1,6 %)**,
+  con cinque nuovi moduli di base (`world.society`, `world.calendar`, `world.outfits`, `world.forks`, `world.precinct-service`).
+
+I numeri finali dello step si rifanno a Tappa A conclusa (quando usciranno anche cataloghi, timbri e le ultime primitive).
+
 ## Che cosa ha deciso l'autore, e che cosa non c'è ancora
 
 Le otto risposte del 23/12/2026 a [`domande/T768.md`](../pipeline/domande/T768.md), per intero in

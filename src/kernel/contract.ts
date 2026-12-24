@@ -804,9 +804,10 @@ export const LUA_COMPONENTS: readonly LuaComponent[] = [
   { name: 'shield', fields: '{expires, off}', owner: 'module', set: 'yes', doc: '' },
   { name: 'goal', fields: '{x, y}', owner: 'module', set: 'yes', doc: 'Where an inhabitant goes.' },
   { name: 'activity', fields: '{kind, still}', owner: 'module', set: 'yes', doc: 'What an inhabitant is doing.' },
-  { name: 'job', fields: '', owner: 'module', set: 'yes', doc: 'The trade of an inhabitant.' },
-  { name: 'work', fields: '', owner: 'module', set: 'yes', doc: 'Where an inhabitant is in the day of their trade.' },
-  { name: 'load', fields: '', owner: 'module', set: 'yes', doc: 'What an inhabitant carries for their work.' },
+  { name: 'mind', fields: '{mode, mood}', owner: 'module', set: 'yes', doc: 'How an inhabitant moves (`"wander"`, `"follow"`, `"stay"`) and their mood.' },
+  { name: 'job', fields: '{id, phase, day, chunk, tasks, forks, home, square, work, venture, venture_spot, spot}', owner: 'module', set: 'yes', doc: 'The trade of an inhabitant, set by the kernel each phase for `sys.work`.' },
+  { name: 'work', fields: '{phase, day, venture, step, reason, fork}', owner: 'module', set: 'yes', doc: 'Where an inhabitant is in the day of their trade.' },
+  { name: 'load', fields: 'item → count', owner: 'module', set: 'yes', doc: 'What an inhabitant carries for their work.' },
   { name: 'structure', fields: '{concept, class, size, stage}', owner: 'module', set: 'yes', doc: 'A building as a thing of the world.' },
   { name: 'player', fields: '{facing, load, step}', owner: 'kernel', set: 'others', doc: 'A wanderer.' },
   { name: 'hand', fields: '', owner: 'kernel', set: 'others', doc: 'What a wanderer holds.' },
@@ -823,6 +824,7 @@ export const LUA_COMPONENTS: readonly LuaComponent[] = [
   { name: 'climb', fields: '', owner: 'kernel', set: 'yes', doc: 'A climb in progress.' },
   { name: 'dive', fields: '{depth, up}', owner: 'kernel', set: 'yes', doc: 'A dive in progress.' },
   { name: 'drift', fields: '{vx, vy}', owner: 'kernel', set: 'yes', doc: 'The way of a thing the wind carries.' },
+  { name: 'worksite', fields: '{title, phase, state, missing, team}', owner: 'kernel', set: 'yes', doc: 'The venture nearest to a wanderer, for the worksite panel.' },
 ];
 
 /** The components `ecs.set` never replaces, and those it does not replace on a wanderer (rule 7: what keeps the universe navigable). */

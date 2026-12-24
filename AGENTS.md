@@ -81,76 +81,34 @@ Ogni regola dice la norma, con le sue eccezioni, in al più 600 caratteri (`test
 
 ## Comandi
 
+> Elenco completo di script (`lab/scripts/`, `tools/`), opzioni, variabili `.env` e parametri URL: [`docs/architettura/comandi.md`](docs/architettura/comandi.md).
+
 ```bash
-npm install                 # dipendenze
-npm run dev                 # gioco su http://localhost:5173 (proxy Gemini; hot reload anche di universe/)
-npm test                    # test (kernel, Concilio offline, MarkovJunior, layout, validatore, contenuti, sandbox)
-npm run typecheck           # tsc --noEmit
-npm run build               # typecheck + build (npx vite preview la serve, proxy incluso)
-npm run test:sicurezza      # solo la suite delle vulnerabilità (tests/sicurezza/, già dentro npm test; ADR-0098)
-npm run sicurezza:prove     # le prove dell'autore contro un server vero in un progetto usa e getta (docs/sicurezza/README.md)
-npm run build:server        # il server di produzione: dist-server/server.mjs e il programma dei mondi (ADR-0112)
-npm run serve               # lo avvia (dopo build e build:server), legge il .env; rifiuta di partire senza configurazione
-npm run mancanze -- <universo>  # rapporto di ciò che il Concilio non è riuscito a fare (senza nome: tutti; ADR-0130)
-npm run contratto           # rifà le tabelle di docs/architettura/contratto.md dal registro (ADR-0417)
-npm run universi:cloud      # installa in universes/ aurora, orichalcum, neapolis e sidera a costo zero
-npm run abbonamento [-- --api --tetto-api <usd>]  # serve /api/coda con la CLI di Claude (QUINE_CODA=1, ADR-0077, ADR-0106; con --api coi crediti API, ADR-0262)
-npm run genera -- <universo> [--partita singola|multigiocatore] [--luoghi 25] [--tetto 10] [--porta <vecchio>]  # genera un universo dalla coda degli abbonamenti, mai con un mondo acceso (ADR-0143); --porta: prima della Genesi le carte migliori di un universo di prima della stessa era (ADR-0319)
-npm run genera -- <universo> --rigenera modelli|terreno|libreria|oggetti|idrografia|reti [opzioni]  # ADR-0216, 0296, 0354, 0360, 0385, 0398; che cosa rifà e le opzioni → comandi.md
-npm run inviti -- padrone [--giorni 30] | elenco | revoca <id>  # sul server senza Firebase (QUINE_ACCOUNT=inviti): link del padrone, identità, revoche (ADR-0194)
-npm run immagine            # immagine Docker del server di produzione (quine42:X.Y.Z, guida docs/self-hosting.md, ADR-0203)
+npm install / dev / test / typecheck / build   # dipendenze, gioco locale (:5173), suite Vitest, tsc, build
+npm run test:sicurezza | sicurezza:prove       # suite vulnerabilità (ADR-0098) e prove su server reale
+npm run build:server && npm run serve          # server di produzione senza Vite (ADR-0112; rifiuta senza configurazione)
+npm run contratto | mancanze -- <universo>     # tabelle del Contratto (ADR-0417); rapporto mancanze (ADR-0130)
+npm run universi:cloud | inviti | immagine     # universi cloud; inviti senza Firebase (ADR-0194); Docker (ADR-0203)
+npm run abbonamento [-- --api --tetto-api <n>] # coda /api/coda via CLI Claude (ADR-0077, 0106; --api ADR-0262)
+npm run genera -- <universo> [opzioni]         # generazione/rigenerazione differita, mai a mondo acceso (ADR-0143, 0216, 0296, 0319, 0354, 0360, 0385, 0398)
 ```
 
-Famiglie di script (elenco uno per uno, opzioni e variabili `.env` in [`docs/architettura/comandi.md`](docs/architettura/comandi.md)):
-- **IA, Concilio, Jev e consumi** (`lab/scripts/`): Jev, riuso, token, lingua, OpenRouter, prove pagate dello Scultore, consumi e cache, coda API.
-- **Ispezione e pulizia degli universi sul disco** (`lab/scripts/`): apertura e migrazioni, pulizia, libreria, oggetti, veicoli, strutture, interni, climi, rigenerazione.
-- **Banchi di modelli, taglie, parti e suono** (`lab/scripts/`): programmi sonori (`mjx-sound.ts`), navi, carte fatte a mano, tetto e `<pieces>`, taglie, parti del seme e del mondo, riferimento dell'ottima.
-- **Motore MarkovJunior, conformità e strutture modulari** (`lab/scripts/`): conformità con mxgmn, varianza fra semi, prestazioni, migrazioni, esportazione, prove delle strutture modulari.
-- **Terreno, rilievo, rete e automi** (`lab/scripts/`, `lab/terreno-ricco/`, `lab/terreno-3d/`): mesh, strade larghe, copertura, taglio camera, regola 10, vento, terreno ricco e 3D, grafo delle reti (`reti-grafo.ts`).
-- **Prestazioni, vesti e server locale** (`lab/scripts/`, `tools/`): profilo GPU dei frame (`misura-frame.mjs`), profilazione V8 di MarkovJunior (`misura-mj.ts`), costi delle vesti (`tools/vesti/misura.mjs`), server di produzione con laboratori (`tools/produzione/laboratori.ts`), mappa dei documenti (`tools/documenti/mappa.ts`).
-
-`.env` (ignorato da git; esempio `.env.example`, elenco completo con predefiniti in [`docs/architettura/comandi.md`](docs/architettura/comandi.md)): chiavi (`GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `TYPESAFE_KEY`, `ANTHROPIC_API_KEY` per la via diretta ad Anthropic e per `--api`), tetti giornalieri, produzione e rete (`QUINE_ORIGINI`, `QUINE_PORTA`/`PORT`, `QUINE_HOST`, `QUINE_UNIVERSI`, `QUINE_PROXY_FIDATI`, `QUINE_VIDEO`), account (`FIREBASE_*` o `QUINE_ACCOUNT=inviti` + `QUINE_SEGRETO_INVITI`), pagamenti (`QUINE_PAGAMENTI`, `QUINE_COMMISSIONE`, `STRIPE_*`), coda (`QUINE_CODA=1`) e Docker (`QUINE_KERNEL`, `CLOUDFLARE_TUNNEL_TOKEN`).
-Senza chiave o con `?offline`: modelli locali, texture e ostacoli procedurali. URL: `?skip` salta intro e Genesi; `?classica` mostra il vecchio aspetto al posto del cartone (ADR-0093); `?dev&teleport=46,0` porta oltre il tappeto (o `teleport=X,Y` dovunque, vedi [`docs/architettura/convalida-browser.md`](docs/architettura/convalida-browser.md)); `?universo=<nome>` apre un altro universo di `universes/`; in sviluppo `?viandante=<id>` sceglie il viandante della scheda in multigiocatore.
-In console del browser: `window.quine` (o `window.rune`) è il kernel (`.feed()`, `.ai.usage`, `.content`).
+`.env` è ignorato da git (esempio `.env.example`, chiavi e tetti in [`comandi.md`](docs/architettura/comandi.md)); senza chiave o con `?offline` girano i modelli locali. URL utili: `?skip`, `?classica` (ADR-0093), `?dev&teleport=X,Y` (→ `convalida-browser.md`), `?universo=<nome>`, `?viandante=<id>`; in console `window.quine` (o `window.rune`) espone il kernel.
 
 ## Struttura
 
 > File uno per uno e simboli principali: [`docs/architettura/struttura.md`](docs/architettura/struttura.md).
 
 ```
-server/                 accesso, CSP, git, varchi chiavi (Gemini, TypeSafe, OpenRouter), store universi, saldi e archivi fuori universo, sessioni WebSocket, processi dei mondi, server di produzione, account, Stripe, inviti, campagne, video e vesti
-src/                    bootstrap (main.ts) e strumenti del master caricati a richiesta (master.ts, ADR-0061)
-  kernel/               IL PAVIMENTO (mai scrivibile da Lua): orchestratore, ECS, sandbox Lua, validatore, luoghi, rilievo, rete, acqua, idrografia, automi, fisica, veicoli, pianeti, interni, strati, carte, crediti, versioni e migrazioni
-    npc/                le persone del mondo dietro la facciata Npc/NpcHost (da fuori solo npc/index.ts e npc/model.ts, ADR-0166)
-    ai/                 adattatori Gemini, OpenRouter, Jev, modelli locali, cache esplicita, prezzi, consumi, coda abbonamenti
-    agents/             gli agenti del Concilio (Narratore, Cartografo, Scultore, Artista, Fisico, Ingegnere, Arbitro, Referente, Musicista, Scenografo, Attore)
-  mj/                   MarkovJunior del gioco: motore 3D, parser/export/porting, infer/wfc/convchain, mesh, rig/hold/worn, navi, suono e sintesi, foto a cartone, analisi, traccia e debugger (ADR-0036, 0038, 0308)
-  render/               renderer three.js: camera 3/4, terreno e forme in worker, pianeti, entità, impugnato/vestito, corona e interni, cartone, bloom, overlay
-  audio/                suono nel gioco: direttore, rendering in worker, preparazione partitura ed effetti (ADR-0126)
-  ui/                   HUD, tocco, profilo, inventario, azioni, chat, lobby, pannelli del master, grafo, consumo e collegamento OpenRouter
-  session/              multigiocatore: processo del mondo e canale, protocollo, elenchi di uscita, server e client di sessione, client sottile, account (ADR-0058, 0059)
-universe/               il seme immutabile (universe.json: nome, seme, raggio, lato 18, modelli, budget, game, heritage)
-  world/                stato, bibbia, imprese, stile, canone, lessico, direttive master, regole, società, trame, atlante, grafo, viandanti, carte, magazzini (ADR-0159)
-  prompts/              theme.md, agents/<agente>.md e le sezioni dello Scultore in agents/sculptor/<specialità>.md (ADR-0239)
-  models/               index.json + <id>.xml: i programmi MarkovJunior di ogni cosa, uno per tipo (ADR-0041)
-  modules/<id>/         manifest.json (+ logic.lua): sistemi, terreni, ambienti, oggetti, mobili, individui, effetti, magia e mestieri
-tools/
-  pipeline/             pipeline agentica, orchestratore e interfaccia web locale (ADR-0072, 0079)
-  sicurezza/            kit delle prove dell'autore su server temporaneo (ADR-0098)
-  lingua/               estrazione e controllo dei commenti in inglese del seme
-  glossario/            generazione del censimento dei sinonimi da docs/glossario.md (ADR-0117)
-  documenti/            livelli della documentazione, controlli della panoramica e mappa (ADR-0266)
-  mancanze/             rapporto di world/shortfalls.json degli universi sul disco (ADR-0130)
-  contratto/            tabelle del Contratto e lettura del codice per il suo test (npm run contratto, ADR-0417)
-  generazione/          generazione differita e rigenerazione dei modelli (npm run genera, ADR-0143, 0216)
-  bricks/               i costruttori dei set strutturali del seme, delle loro masse e tipologie, scritti in universe/modules/bricks.* (ADR-0295, 0297)
-  inviti/               CLI del padrone e delle identità senza Firebase (npm run inviti, ADR-0194)
-  produzione/           build del server, immagine Docker, prova dei laboratori (ADR-0203)
-  abbonamenti/          servizio della coda degli abbonamenti con CLI isolata (ADR-0077, 0106)
-  vesti/                loghi, scritte e misure delle vesti del sito (ADR-0151)
-lab/                    laboratorio di MarkovJunior: pagine giocatori (/lab/3d/, /lab/editor/, /lab/suono/ con carte fatte a mano), banchi, modelli di riferimento e script di prova; non importarlo da src/ (ADR-0038)
-site/                   sito web senza framework: landing col palco 3D, carte, sessioni e campagna, profilo, crediti, notizie (site/notizie/), video/beta e vesti (site/skins/); condivide src/theme.css (ADR-0095)
-tests/  docs/           suite Vitest (incluse tests/sicurezza/) e documentazione a livelli (panoramica, dettagli, glossario, studi, guide, ADR, pipeline)
+server/                 accesso, CSP, git, varchi chiavi, store universi, archivi fuori universo, sessioni WS, processi dei mondi, server di produzione, account, Stripe, inviti, campagne
+src/                    main.ts (bootstrap) e master.ts (strumenti del master a richiesta, ADR-0061)
+  kernel/               IL PAVIMENTO (mai scrivibile da Lua): orchestratore, ECS, sandbox, validatore, motori del mondo, npc/ (facciata Npc/NpcHost; da fuori solo index.ts e model.ts, ADR-0166), ai/ e agents/ (Concilio)
+  mj/                   MarkovJunior 3D, parser/export/porting, infer/wfc/convchain, mesh, rig/hold/worn, navi, suono, foto, traccia e debugger (ADR-0036, 0038, 0308)
+  render/ audio/ ui/    renderer three.js + worker forme/terreno, audio in worker (ADR-0126), HUD/tocco/lobby/pannelli
+  session/              multigiocatore: processo del mondo/forme, protocollo, elenchi di uscita, server/client di sessione, client sottile, account (ADR-0058, 0059)
+universe/               seme immutabile: universe.json, world/ (ADR-0159), prompts/ (sezioni Scultore ADR-0239), models/ (ADR-0041), modules/<id>/
+tools/                  pipeline (ADR-0072, 0079), sicurezza (ADR-0098), lingua, glossario (ADR-0117), documenti (ADR-0266), mancanze (ADR-0130), contratto (ADR-0417), generazione (ADR-0143, 0216), bricks (ADR-0295, 0297), inviti (ADR-0194), produzione (ADR-0203), abbonamenti (ADR-0077, 0106), vesti (ADR-0151)
+lab/  site/  tests/  docs/  laboratorio MJ (mai importarlo da src/, ADR-0038), sito senza framework (theme.css condiviso, ADR-0095), suite Vitest e documentazione a livelli
 ```
 
 ## Il Concilio (ADR-0008, 0011-0014, 0016, 0042)
@@ -257,32 +215,10 @@ lavoro vive nei file, non nella chat.
    cosa è cambiato rispetto al previsto; commit (mai su `main`). Poi **dai all'autore il prompt per la sessione
    successiva** (quello in testa al backlog, con il numero del prossimo task) e di' in una riga cosa farà.
 
-**La pipeline** (ADR-0072, [`docs/pipeline/README.md`](docs/pipeline/README.md)): la pianificazione (to-do → backlog → stima e
-provider nella riga `- Pipeline:` del task) la fa un agente con [`docs/pipeline/pianifica.md`](docs/pipeline/pianifica.md) (`/pipeline` in Claude Code);
-l'esecuzione la fa `node tools/pipeline/pipeline.mjs esegui`: task in parallelo su Claude Code e Gemini entro i tetti dell'autore (`limiti`) e gli slot dinamici dalla previsione dei crediti (ADR-0087, mai sotto 1 e sospendi/riattiva), una verifica nel browser, una suite intera di test (al più 6 worker), un typecheck e una build alla volta (`pipeline.mjs turno browser|test|typecheck|build -- <comando>`, ADR-0088), uno per worktree
-(`task/<Txx>`), entro il budget di ogni provider, ripresi dopo un limite. **Chi esegue un task lanciato dalla pipeline è in un ambiente
-condiviso**: segue le «Regole per chi esegue un task» del README (solo il suo worktree, mai il backlog, niente merge né
-domande: le scrive in `docs/pipeline/domande/<Txx>.md`) al posto dei punti 1 e 3 sul to-do e sul prompt successivo.
-**Fable** (ADR-0115, ADR-0146): il provider `fable` (tetto 1, dentro i 3 della CLI di Claude) solo per i task più difficili; orchestra solo se l'autore spunta la sua casella, fuori da `orchestra.ordine`, con `/agente`.
-**I modelli e lo sforzo** (ADR-0146, 0407): `claude` è Opus 5.6, il predefinito; `sonnet`, `haiku`, `agy-opus`, `agy-sonnet` in prova, a tetto 1, non orchestrano; `- Pipeline:` dice `sforzo low|medium|high|extra|xhigh|max` (`assegna --sforzo`, predefinito `high`), che va alla CLI e in `consumi.jsonl`; si sceglie da [`docs/pipeline/modelli.md`](docs/pipeline/modelli.md).
-**Hydrogen, l'Orchestrator e Neon di Antigravity** (ADR-0187, ADR-0237): `hydrogen` e `orchestrator` su `agy`, senza browser, in prova a tetto 1; `neon` fuori dalla prova per la programmazione e il kernel senza browser, tetto 2; orchestrano solo se l'autore li spunta; su `agy` lo sforzo è il suffisso dell'id, mai `--effort`. A che cosa servono e che cosa no: [`docs/pipeline/orchestra.md`](docs/pipeline/orchestra.md), [`modelli.md`](docs/pipeline/modelli.md).
-**Il generatore fuori dai posti** (ADR-0177, 0285, 0375): acceso, `esegui` lancia `npm run genera` o `script` ammessi (`edifici-piccoli`, `taglia-minima`) da `config.json → generazione` fuori da `limiti` e slot; `api: true` usa `tettoApi`, `false` le 5 ore; `via` (`coda|diretta`, ADR-0291); `rigenera` (`modelli|terreno|libreria|oggetti`), `argomenti` a elenco (`--giro` nella chiave), `righeStile`, tag di riserva e cancello ADR-0143; `stato` dice esito e speso.
-**I piani e il contesto dei task** (ADR-0119, ADR-0356): `abbonamenti` e `piani` scalano le stime e dicono i provider attivi; un task nuovo parte solo se la finestra delle 5 ore lo regge (`windowAdmits`), senza ripiego; `limiti.conto.claude: 1` (letto con `accountOf`) tiene la famiglia Claude (`claude`, `fable`, `sonnet`, `haiku`) a un posto solo in automatico e nelle proposte manuali (priorità 0 lo scavalca come la finestra; orchestratore e generatore restano fuori, ADR-0285; `limiti.provider.claude` resta il tetto CLI); gli agenti leggono `.pipeline-task.md` senza toccare il backlog (stato, esito e ADR li scrive `integra`); `quadro.md` sta sotto 75 righe e 10 000 caratteri (ADR-0312).
-**L'orchestratore** (ADR-0078, [`docs/pipeline/orchestra.md`](docs/pipeline/orchestra.md), `/pipeline` in Claude Code e in Antigravity)
-è l'agente da cui l'autore lancia sempre la pipeline: pianifica, lancia `esegui`, riporta ogni task, delega a un subagente la verifica nel
-browser che il task chiede e non ha fatto (riga `BROWSER:`), integra rinumerando gli ADR che si scontrano, e tiene
-[`docs/pipeline/orchestrazione.md`](docs/pipeline/orchestrazione.md) (passaggio di consegne e diario). Il suo provider
-(`orchestratore <provider>`, a mano quando i crediti finiscono) sotto `sogliaUnSolo` non riceve task.
-**La modalità manuale** (ADR-0324): su richiesta dell'autore (`modalita manuale|automatica [--dopo Txx|--alle <ora>]`) `esegui` non lancia
-task nuovi e a ogni posto libero manda all'orchestratore una domanda sola, coi pronti e il rischio della finestra e della settimana;
-lui risponde con `lancia Txx [--rischio]` (il rischio scavalca solo finestra e settimana, mai tetti, dipendenze e approvazione) o `aspetta`.
-**L'ambiente dell'orchestratore** (ADR-0079): la pipeline si lancia con `node tools/pipeline/pipeline.mjs orchestra [--agente claude|argon|gemini] [--porta 4242]`
-(`tools/pipeline/orchestra.mjs`): un processo con `esegui` sempre acceso, l'interfaccia web locale (`tools/pipeline/web.mjs`; anche da sola con `node tools/pipeline/pipeline.mjs web`) e la conversazione con l'orchestratore a turni (`claude -p --resume`,
-`agy -p --conversation`), la chat nel terminale e sul web (stessa coda `.pipeline/orchestra/coda.json`), eventi e chat su disco (`.pipeline/orchestra/`), epoche che ripartono dal **quadro**
-(`docs/pipeline/quadro.md`) al 35 % della finestra o quando i crediti finiscono (provider successivo di `orchestra.ordine`), con `avvio.md` compatto (senza indice intero, chat troncata e deduplicata) e interpellando l'orchestratore solo per messaggi dell'autore o decisioni (esiti, limiti, conflitti; ADR-0089). L'orchestratore
-decide e delega (`interrompi`, `approva`, `assegna`, `dossier`, `indice`, `prossimo`, `ferma --ora|--dopo` quando l'autore chiede di spegnere, ADR-0090: gli interrotti riprendono al riavvio; `riavvia --dopo [Txx]` per il codice nuovo della pipeline, `config.json` è riletto a ogni giro, ADR-0408; `integra` su un conflitto annulla e la risoluzione
-diventa un task); i task sopravvivono al processo (log diretti, `--session-id`, ripresi al riavvio).
-**La rete che cade** (ADR-0331): un'uscita senza `ESITO` per rete, SSL, HTML del modem o 5xx/overloaded non segna `fallito` né «in errore» l'universo: task, turni dell'orchestratore e generatore riprovano dopo una sonda leggera, fino a ogni 30 min senza limite (`tools/pipeline/rete.mjs`; → [`docs/pipeline/README.md`](docs/pipeline/README.md)).
+**La pipeline** (ADR-0072, ADR-0087, ADR-0088, [`docs/pipeline/README.md`](docs/pipeline/README.md)): la pianificazione segue [`docs/pipeline/pianifica.md`](docs/pipeline/pianifica.md); i task girano in parallelo in worktree `task/<Txx>` entro `limiti` e slot dinamici (mai sotto 1), con un turno per tutta la pipeline su browser, suite intera (al più 6 worker), typecheck e build (`pipeline.mjs turno browser|test|typecheck|build -- <comando>`). **Chi esegue un task della pipeline è in un ambiente condiviso**: solo il suo worktree, mai il backlog (legge `.pipeline-task.md`; stato, esito e ADR li scrive `integra`), niente merge né domande (vanno in `docs/pipeline/domande/<Txx>.md`).
+**Modelli, sforzo e tetti** (ADR-0115, 0146, 0187, 0237, 0407; [`docs/pipeline/modelli.md`](docs/pipeline/modelli.md)): `claude` (Opus 5.6) è il predefinito; `fable` (tetto 1 nei 3 della CLI di Claude) solo per i task più difficili; `sonnet`, `haiku`, `agy-opus`, `agy-sonnet`, `hydrogen` e `orchestrator` in prova a tetto 1; `neon` fuori dalla prova (tetto 2, senza browser, programmazione e kernel). Sforzo in `- Pipeline:` (`low|medium|high|extra|xhigh|max`, predefinito `high`; su `agy` è il suffisso dell'id, mai `--effort`). Nessun modello `agy` ha il browser; `fable`, `hydrogen`, `orchestrator` e `neon` orchestrano solo se spuntati dall'autore.
+**Piani, generatore e rete** (ADR-0119, 0143, 0177, 0285, 0291, 0331, 0356, 0375): un task nuovo parte solo se la finestra delle 5 ore lo regge, senza ripiego; `limiti.conto.claude: 1` tiene la famiglia Claude a un posto solo (priorità 0 lo scavalca; orchestratore e generatore restano fuori). Il generatore gira fuori da `limiti` e slot solo su `npm run genera` o script ammessi (`edifici-piccoli`, `taglia-minima`), sempre sotto il cancello ADR-0143. Errori di rete/SSL/5xx non segnano `fallito` né «in errore» l'universo: si riprova dopo sonda leggera fino a ogni 30 min senza limite (→ [`docs/pipeline/README.md`](docs/pipeline/README.md)).
+**L'orchestratore** (ADR-0078, 0079, 0089, 0090, 0312, 0324, 0408; [`docs/pipeline/orchestra.md`](docs/pipeline/orchestra.md)): decide e delega senza toccare il codice, tiene [`docs/pipeline/orchestrazione.md`](docs/pipeline/orchestrazione.md) e [`docs/pipeline/quadro.md`](docs/pipeline/quadro.md) (≤ 75 righe e 10 000 caratteri), delega le verifiche `BROWSER: da verificare` e integra (su conflitto annulla e apre un task). Il suo provider sotto `sogliaUnSolo` non riceve task; le epoche ripartono dal quadro al 35 % della finestra o a crediti finiti, interpellandolo solo per messaggi dell'autore o decisioni; in modalità manuale `--rischio` scavalca solo finestra e settimana (mai tetti, dipendenze e approvazione). `config.json` è vivo a ogni giro; il codice della pipeline vuole `riavvia --dopo [Txx]`; il come in [`README.md`](docs/pipeline/README.md) e [`orchestra.md`](docs/pipeline/orchestra.md).
 
 **Le vulnerabilità** (ADR-0098, [`docs/sicurezza/README.md`](docs/sicurezza/README.md)): rilevamento → scheda → specifica → task → test → chiusura. Il registro `docs/sicurezza/registro.md` ha una voce `V-NNN` per ognuna;
 la suite `tests/sicurezza/` afferma le proprietà, con `it.fails` per le voci aperte (chi chiude una falla toglie `.fails`). Chi esegue un task che tocca `server/`, `src/session/`, la sandbox, il validatore, i crediti o i pagamenti scrive nell'esito
