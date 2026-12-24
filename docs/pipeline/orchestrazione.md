@@ -4726,3 +4726,5 @@
 - [2026-12-24T00:44:44.122Z] orchestratore: epoca 1224 su claude (contesto a 40 % della finestra)
 - [2026-12-24T00:59:41.570Z] orchestratore: epoca 1225 su neon (claude sotto il 2 %)
 - [2026-12-24T01:02:43.270Z] T773: limite di fable, riprendo dopo 2026-12-24T02:01:00.000Z
+- [2026-12-24T01:04:51.146Z] orchestratore: epoca 1226 su neon (contesto a 77 % della finestra)
+- [2026-12-24T01:13:22.702Z] T770: limite di claude, riprendo dopo 2026-12-24T02:01:00.000Z
