@@ -18,6 +18,7 @@ import { findRoute, ROUTE_NEAR, type Cell } from '../src/kernel/npc/route';
 import { memoryStore } from '../src/kernel/repo';
 import type { FileMap, Manifest } from '../src/kernel/types';
 import { dressInventory, wornItems } from '../src/kernel/wearing';
+import { roomToLie } from '../src/render/entities';
 import { boot, develop, DT, settle } from './world';
 
 const STEP = 1 / 20;
@@ -158,7 +159,7 @@ describe('nel mondo, da un universo già nato', () => {
     expect(play(k, 5, () => k.ecs.get(id, 'pos').x > spot.x + 0.15)).toBe(true);
   }, 60_000);
 
-  it('chi si trova dentro ciò che gli è calato addosso ne esce, e chi vi dorme accanto resta dov’è', async () => {
+  it('chi si trova dentro ciò che gli è calato addosso ne esce, anche se dorme; accanto, resta dov’è', async () => {
     const k = await worldOf(withModule(councilTrade('npc.tessitrice-antica')));
     const spot = openSpot(k);
     const id = k.spawnModuleEntity(k.modules.get('npc.tessitrice-antica')!, spot.x, spot.y)!;
@@ -173,10 +174,14 @@ describe('nel mondo, da un universo già nato', () => {
     };
     (k.npc as unknown as { people: { routineNow(): undefined } }).people.routineNow = () => undefined;
     k.tick(DT);
-    expect(play(k, 8, () => !caught())).toBe(false);
-    k.ecs.set(id, 'activity', { kind: 'stroll', still: false });
+    expect(caught()).toBe(true);
+    // Not at once: two looks, a second apart (a door that turns, a form that comes).
+    expect(play(k, 0.5, () => !caught())).toBe(false);
     expect(play(k, 8, () => !caught())).toBe(true);
     expect(k.ecs.alive.has(block)).toBe(true);
+    const beside = { ...k.ecs.get(id, 'pos') };
+    play(k, 5);
+    expect(k.ecs.get(id, 'pos')).toMatchObject({ x: beside.x, y: beside.y });
   }, 60_000);
 
   it('chi non ha un programma per il suo mestiere va a casa lungo la via, entra dalla porta e ci resta; il giorno dopo esce', async () => {
@@ -273,6 +278,22 @@ describe('la via per le porte fuori dal mezzo delle caselle', () => {
         expect(tests).toBeLessThan(20_000);
       }
     }
+  });
+});
+
+describe('chi dorme contro un muro', () => {
+  it('si stende dove c’è posto, non attraverso il muro; senza posto, dove ce n’è di più', () => {
+    const lies = (yaw: number, x: number, y: number) => [0.4, 0.8, 1.2].map((d) => ({ x: x - Math.cos(yaw) * d, y: y + Math.sin(yaw) * d }));
+    // A wall to the west (x < 0): facing north or south the body would go there.
+    const free = (x: number) => x > 0;
+    for (const yaw of [0, 0.5, Math.PI / 2, Math.PI]) expect(lies(roomToLie(free, 0.3, 5, yaw), 0.3, 5).every((q) => free(q.x))).toBe(true);
+    // Room already: they stay turned as they are.
+    expect(roomToLie(() => true, 0, 0, 1.3)).toBe(1.3);
+    // A cell a body long only one way.
+    const cell = (x: number, y: number) => Math.abs(x) < 0.5 && y > -0.3 && y < 1.1;
+    const best = lies(roomToLie(cell, 0, 0, 0), 0, 0);
+    expect(best.filter((q) => cell(q.x, q.y)).length).toBe(2);
+    expect(best[0].y).toBeCloseTo(0.4);
   });
 });
 

@@ -107,7 +107,7 @@
   cose e dall'indice dei solidi), ed è largo al più quanto il viandante (`bodyRadius`, `BODY_R`; una bestia e chi è Grande quanto dicono). Chi non ha un **programma** per il suo
   mestiere va al posto della sua ora **lungo la via** (`npc/walks.ts`: la meta di `sys.wander` è il prossimo punto, chiesto ogni 0,05 s), è arrivato quando la meta è entro 1,3
   caselle senza niente in mezzo o si è fermato due secondi il più vicino possibile, e dove nessuna via porta passeggia lì attorno e riprova dopo 20 s. Chi si trova dentro
-  qualcosa che gli è calato addosso (una slitta parcheggiata dal piano) ne è messo fuori (`Npc.free`, `Kernel.putOut`: due sguardi a un secondo l'uno dall'altro, mai chi è fermo). **I capi
+  qualcosa che gli è calato addosso (una slitta parcheggiata dal piano) ne è messo fuori (`Npc.free`, `Kernel.putOut`: due sguardi a un secondo l'uno dall'altro, anche chi dorme). **I capi
   scelti** si indossano anche a tasche piene: il capo ha un posto suo (`dressInventory`). Il banco è `lab/banco/gente-cammina/`; le prove `tests/gente-cammina.test.ts`.
 - **Vita degli NPC** (ADR-0024): attività visibili (`attivita {tipo, ferma}`), dialoghi tra individui,
   ricordi pesati, legami col viandante e figli (effetti `legame ricordo nascita`), trame e missioni

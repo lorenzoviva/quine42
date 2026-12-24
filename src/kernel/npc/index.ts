@@ -365,12 +365,12 @@ export class Npc {
 
   /**
    * Nobody stays inside what came down where they stood (T807, rule 10: a sledge parked by the plan, a wall whose form was ready late): a body
-   * something stops where it is takes no step, in any direction. Two looks in a row, a second apart; not who is still (in bed, at a bench).
+   * something stops where it is takes no step, in any direction. Two looks in a row, a second apart; who sleeps there too.
    */
   private free(id: Id): void {
     const { ecs } = this.host;
     const p = ecs.get(id, 'pos'), r = Number(ecs.get(id, 'body')?.r);
-    const stopped = r > 0 && !ecs.get(id, 'activity')?.still && !ecs.has(id, 'carrier') && Number.isFinite(p?.x) && Number.isFinite(p?.y) && !this.host.free(p.x, p.y, r, p.z);
+    const stopped = r > 0 && !ecs.has(id, 'carrier') && Number.isFinite(p?.x) && Number.isFinite(p?.y) && !this.host.free(p.x, p.y, r, p.z);
     if (!stopped) this.caught.delete(id);
     else if (!this.caught.has(id)) this.caught.add(id);
     else {

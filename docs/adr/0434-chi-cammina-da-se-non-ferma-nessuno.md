@@ -35,7 +35,7 @@ Reso libero il passo, dieci minuti di mondo in Node hanno mostrato il resto, che
    cui arrivava guardandole tutte. Le prove di un tick scendono da 4 000 a 1 500 (`ROUTE_PROBES`).
 9. **Chi sta fermo davanti a una porta non la chiude agli altri**: una porta che si apre la tiene solo un viandante; la gente e gli animali si scansano (`doorBlocked`), e chi stava dove va l'anta si
    ritrova accanto. Chiudersi, su nessuno.
-10. **Nessuno resta dentro ciò che gli è calato addosso** (una slitta parcheggiata dal piano, un muro la cui forma è arrivata tardi): chi non è fermo e sta dove qualcosa lo ferma, due sguardi di fila, va al pavimento
+10. **Nessuno resta dentro ciò che gli è calato addosso** (una slitta parcheggiata dal piano, un muro la cui forma è arrivata tardi): chi sta dove qualcosa lo ferma, due sguardi di fila, va al pavimento
     libero più vicino (`putOut`).
 11. **Un capo scelto si indossa sempre** (`dressInventory`): a tasche piene ha un posto suo, oltre a quelle che uno ha. Le tasche si rifanno col corpo e i capi si cercano prima di aggiungerli: una ricarica non
     li perde e non li raddoppia; tolto o dato via, un capo se ne va col suo segno e il resto rimane.
