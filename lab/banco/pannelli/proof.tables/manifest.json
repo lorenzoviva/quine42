@@ -12,6 +12,8 @@
     "tab": false,
     "elements": [
       { "type": "text", "label": "Dice", "field": "note.text" },
+      { "type": "label", "label": "È scritto in fretta, su un foglio strappato." },
+      { "type": "list", "id": "what", "label": "Che cosa ne fai?", "field": "note.ways" },
       { "type": "button", "id": "burn", "label": "Brucialo" }
     ]
   }

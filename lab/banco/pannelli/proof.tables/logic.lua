@@ -24,11 +24,12 @@ function M.update(dt)
 end
 
 function M.on_event(name, data)
-  ecs.set(data.who, "note", { text = "Hai perso qualcosa, " .. data.chi .. "." })
+  ecs.set(data.who, "note", { text = "Hai perso qualcosa, " .. data.chi .. ".", ways = { "Lo leggi di nuovo", "Lo pieghi e lo metti via", "<b>Lo strappi</b>" } })
   ui.open(data.who, "note")
 end
 
-function M.on_ui(user, action)
+function M.on_ui(user, action, value, ctx)
+  if action == "what" then return value .. ". " .. ctx.text .. "." end
   ui.close(user)
   return "Il biglietto brucia."
 end

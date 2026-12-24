@@ -6,7 +6,8 @@ Il banco è [`lab/banco/pannelli/`](../../../lab/banco/pannelli/README.md): il s
 2. `2-labirinto.jpg`: il comando `labirinto` apre il secondo pannello dello stesso modulo; frecce e WASD muovono il segno, il viandante sta fermo.
 3. `3-scacchiera-il-nero.jpg`, `4-scacchiera-il-bianco.jpg`: due schede, la stessa partita, ognuno col suo lato vicino; la mossa dell'altro arriva a finestra aperta.
 4. `5-biglietto-da-un-evento.jpg`: Bea ha lasciato cadere la borsa; un modulo che ascolta `item:dropped` le apre un biglietto. All'altra scheda non è arrivato niente.
-5. `6-a-tocco-terminale.jpg`, `7-a-tocco-labirinto.jpg`, `8-a-tocco-scacchiera.jpg`: 844 × 390 con tocchi veri (`tocco.mjs`): la riga e il suo pulsante alti 47 px, i tasti
+5. `9-elenco-ed-etichetta.jpg`: lo stesso biglietto da soli, sulla build di produzione, con un'etichetta e un elenco; una riga che è HTML si legge com'è scritta.
+6. `6-a-tocco-terminale.jpg`, `7-a-tocco-labirinto.jpg`, `8-a-tocco-scacchiera.jpg`: 844 × 390 con tocchi veri (`tocco.mjs`): la riga e il suo pulsante alti 47 px, i tasti
    accanto alla griglia, una casella di 35 px.
 
 I due controlli lasciati da T801, sul base di partenza (0.14.45, da soli e offline):
