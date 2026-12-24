@@ -846,6 +846,12 @@ local function make_api()
       if r == true then return true end
       return false, r
     end,
+    day_choose = function(offer, choice)
+      if type(offer) ~= "string" then return false, "offer" end
+      local r = host.day_choose(offer, choice)
+      if r == true then return true end
+      return false, r
+    end,
     draw = function(key, a, b) return host.draw(tostring(key), a, b) end,
     knob = function(name) return host.knob(name) end,
     store_get = function(key) return host.store_get(tostring(key)) end,

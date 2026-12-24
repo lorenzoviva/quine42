@@ -1478,6 +1478,7 @@ export class Kernel {
       person: (name) => (this.registryRead() ? flat(this.personSeen(name)) : undefined),
       ventures: (place) => flat(this.registryRead() ? this.venturesSeen(place) : []),
       chronicle: (name, text) => this.chronicleAsked(name, text),
+      day_choose: (offer, choice) => this.dayChooseAsked(offer, choice),
       // A draw of the universe (T785): of its seed, never of the tick; a knob of the lobby, read.
       draw: (key, a, b) => steadyDraw(this.config.seed, key, a, b),
       knob: (name) => this.knobSeen(name),
@@ -1766,7 +1767,7 @@ export class Kernel {
   }
 
   /** The module running asks more than the kernel gives it (`what`): its fault, one until a quiet second, not one a call. Always false. */
-  private askedTooOften(what: 'emit' | 'registries' | 'ambient' | 'ask', reason: string): false {
+  private askedTooOften(what: 'emit' | 'registries' | 'ambient' | 'ask' | 'calendar', reason: string): false {
     const id = this.luaModule;
     if (id === undefined) return false;
     const key = `module:${id}:${what}`;
@@ -1800,6 +1801,12 @@ export class Kernel {
    */
   private hearNext(e: Pending): boolean {
     const listeners = this.events.hearers(e);
+    const offer = (e.name === 'life:day' || e.name === 'ventures:day') && typeof (e.data as { offer?: unknown }).offer === 'string' ? (e.data as { offer: string }).offer : undefined;
+    // If an earlier listener already decided this offer or claimed it with `council.ask("choose", …)`, skip further listeners.
+    if (offer !== undefined && !this.npc.offerFree(offer)) {
+      this.events.done(e);
+      return true;
+    }
     const id = listeners[e.at];
     if (id !== undefined) {
       const key = `module:${id}:on_event`;
@@ -1824,7 +1831,16 @@ export class Kernel {
       if (!heard) return false;
       if (this.faultFlag !== key) this.faults.clear(key);
     }
-    if (++e.at >= listeners.length) this.events.done(e);
+    if (offer !== undefined && !this.npc.offerFree(offer)) {
+      this.events.done(e);
+      return true;
+    }
+    if (++e.at >= listeners.length) {
+      this.events.done(e);
+      if (offer !== undefined) this.npc.settleOffers({ offer });
+      else if (e.name === 'council:answer' && typeof (e.data as { ticket?: unknown }).ticket === 'string')
+        this.npc.settleOffers({ ticket: (e.data as { ticket: string }).ticket });
+    }
     return true;
   }
 
@@ -1853,6 +1869,51 @@ export class Kernel {
   private registryReads = { at: -1, by: new Map<string, number>() };
   /** When each module last wrote in the chronicles, in seconds of the world: the lines of its last hour. */
   private chronicleLines = new Map<string, number[]>();
+  /** The `world.day_choose` calls of each module in the tick `at` (T792, ADR-0429). */
+  private dayChooseCalls = { at: -1, by: new Map<string, number>() };
+
+  /**
+   * `world.day_choose(offer, choice)` (T792, ADR-0429): answers an open `life:day` or `ventures:day` offer from a listening module.
+   * Only a module (never a carpet rune, never on a mirror or a read-only/foreign universe), within its per-tick rate ceiling.
+   */
+  private dayChooseAsked(offer: unknown, choice: unknown): true | string {
+    const by = this.luaModule;
+    if (by === undefined || this.lineRunning) return 'module';
+    if (this.mirror) return 'mirror';
+    if (this.readOnly() !== undefined || this.foreignUniverse()) return 'readonly';
+    if (this.dayChooseCalls.at !== this.tickCount) this.dayChooseCalls = { at: this.tickCount, by: new Map() };
+    const n = (this.dayChooseCalls.by.get(by) ?? 0) + 1;
+    this.dayChooseCalls.by.set(by, n);
+    const most = LUA_LIMITS.calendar.calls.value;
+    if (n > most) {
+      const reason = `più di ${most} chiamate a world.day_choose in un tick`;
+      this.askedTooOften('calendar', reason);
+      this.noteLimitGap('world.day_choose', by, reason);
+      return 'rate';
+    }
+    if (typeof offer !== 'string' || !offer) return 'offer';
+    return this.npc.chooseDay(offer, choice, by);
+  }
+
+  /** Emits a day-policy offer event with literal event names (so `kernelSays()` of the Contract reads both statically). */
+  private offerDayEvent(name: 'life:day' | 'ventures:day', data: Record<string, unknown>): void {
+    if (name === 'life:day') this.happened('life:day', data);
+    else this.happened('ventures:day', data);
+  }
+
+  /**
+   * Drains queued day-policy events synchronously during `ageWorld` / `liveDays(true)` (T792): delivers `life:day` and any synchronous
+   * `council:answer` within the tick budget, then falls back to the kernel's default if the offer is still open (e.g. an async Council call).
+   */
+  private drainPolicyDay(offer: string): void {
+    for (let step = 0; step < 3 && this.npc.offerOpen(offer); step++) {
+      this.tickCount++;
+      this.sandbox.tickBegin();
+      this.hearEvents();
+      this.sandbox.tickEnd();
+    }
+    if (this.npc.offerOpen(offer)) this.npc.settleOffers({ force: true, offer });
+  }
 
   /** Whether whoever is running may read a registry once more in this tick (rule 8e): a module past its share has its fault. The kernel's own calls are free. */
   private registryRead(): boolean {
@@ -2019,6 +2080,10 @@ export class Kernel {
       return { why: refused };
     }
     const ticket = this.asks.issue(by, q.kind, this.askPayer(), gen, this.time, hash32(this.config.seed, this.tickCount, hashStr(by), Math.round(this.time * 1000)));
+    if (q.kind === 'choose' && (this.hearing?.name === 'life:day' || this.hearing?.name === 'ventures:day')) {
+      const offer = (this.hearing.data as { offer?: unknown }).offer;
+      if (typeof offer === 'string') this.npc.offerWait(offer, by, ticket.id);
+    }
     this.answerAsk(ticket, q, subjects);
     return { ticket: ticket.id };
   }
@@ -2851,6 +2916,7 @@ export class Kernel {
     // Who listens to what (T773): what the manifests say, of the modules whose code has the function to hear with (a module that names
     // events and has no `on_event`, or did not load, would cost a call for nothing at every event).
     this.events.subscribe(modules.filter((m) => m.logicPath && Array.isArray(m.manifest.events) && m.manifest.events.length && this.sandbox.has(m.manifest.id, 'on_event')).map((m) => ({ id: m.manifest.id, events: m.manifest.events!, order: m.manifest.order ?? 50 })));
+    if (!opts.reset) this.npc.settleOffers();
     // The questions to the Council the world of before left open (T786): their modules, now that they listen, are told they were lost.
     if (opts.reset) this.lostAsks(files);
     this.terrain = modules.find((m) => m.manifest.kind === 'generator');
@@ -25906,6 +25972,10 @@ export class Kernel {
       worldStamp: () => k.worldStamp(),
       hasHook: (module, fn) => k.sandbox.has(module, fn),
       runModule: (module, fn, ...args) => k.runModule(module, fn, ...args),
+      hearsEvent: (name) => !k.mirror && k.events.hears(name),
+      listensEvent: (module, name) => k.events.listens(module, name),
+      offerDay: (name, data) => k.offerDayEvent(name, data),
+      drainPolicyDay: (offer) => k.drainPolicyDay(offer),
       spawnModuleEntity: (m, x, y, chunkKey, origin) => k.spawnModuleEntity(m, x, y, chunkKey, origin),
       itemInfo: (id) => k.itemInfo(id),
       itemSpec: (id) => k.itemSpec(id),

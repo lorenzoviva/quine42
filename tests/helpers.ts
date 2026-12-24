@@ -26,6 +26,7 @@ export function fakeHost() {
     person: () => undefined,
     ventures: () => [],
     chronicle: () => 'prova',
+    day_choose: () => 'prova',
     draw: () => 0.5,
     knob: () => 1,
     store_get: () => undefined,

@@ -208,6 +208,29 @@ export interface CalendarWorld {
   society?: SocietyData;
 }
 
+export interface LifeCandidate {
+  /** Short stable key within the day (`c1`, `c2`, ...): also valid as a `council.ask("choose")` option key. */
+  id: string;
+  kind: LifeKind;
+  who: string[];
+  chance: number;
+  /** Exact deterministic draw in [0, 1) from the universe seed and the day. */
+  draw: number;
+  /** Whether `draw < chance` (exact kernel verdict). */
+  pass: boolean;
+  to?: string;
+  place?: string;
+  chunk?: string;
+}
+
+export interface DayLifeCandidates {
+  since: Record<string, number>;
+  /** All unwatched, describable candidates of the day, ordered by `society.life.order`. */
+  candidates: LifeCandidate[];
+  /** The candidate the kernel would choose by itself (first with `pass === true`), if any. */
+  defaultId?: string;
+}
+
 interface Candidate {
   kind: LifeKind;
   who: string[];
@@ -256,10 +279,10 @@ export function wantedTrades(people: readonly Individual[], chunk: string | unde
 }
 
 /**
- * A day of the calendar (T245i): the marks of the bonds it watches brought up to date, and at most one event among those the rules and the
- * seed allow, weighed by the traits. Nothing happens to who a wanderer sees, to who is bound to a wanderer, to who an open plot needs.
+ * Computes the marks and every unwatched, valid candidate of a day of the calendar (T792, ADR-0429), ordered by `society.life.order`,
+ * together with the exact deterministic draw and the kernel's default choice (first with `pass === true`). Pure: no state, no call.
  */
-export function calendarDay(w: CalendarWorld): { since: Record<string, number>; event?: LifeEvent } {
+export function calendarCandidates(w: CalendarWorld): DayLifeCandidates {
   const { day, seed } = w;
   const soc = w.society ?? SEED_SOCIETY;
   const daysCfg = soc.life.days;
@@ -355,16 +378,85 @@ export function calendarDay(w: CalendarWorld): { since: Record<string, number>; 
     const sour = (ta.temper + tb.temper + ta.distrust + tb.distrust - ta.openness - tb.openness - ta.loyalty - tb.loyalty) / 4;
     out.push({ kind: 'bond', who: [a.name, b.name].sort(), chance: chanceCfg.bond, to: sour > soc.life.rivalThreshold ? 'rival' : 'friend' });
   }
-  // One event: the first of the order the seed lets through, among those nobody sees.
+  const candidates: LifeCandidate[] = [];
+  let defaultId: string | undefined;
+  let seq = 0;
   for (const kind of soc.life.order) {
     for (const c of out.filter((x) => x.kind === kind)) {
       if (c.who.some(watched) || (c.to && kind === 'move' && watched(c.to))) continue;
-      if (draw(seed, day, `${kind}|${c.who.join('|')}`) >= c.chance) continue;
-      const event = describe(c, day, seed, w.people, byName, soc);
-      if (event) return { since, event };
+      // Verify a birth still has a fresh name before offering it as a candidate.
+      if (kind === 'birth' && !describe(c, day, seed, w.people, byName, soc)) continue;
+      const d = draw(seed, day, `${kind}|${c.who.join('|')}`);
+      const pass = d < c.chance;
+      const subject = byName.get(c.who[0]);
+      const id = `c${++seq}`;
+      const chunk = subject ? chunkOf(subject) : undefined;
+      candidates.push({
+        id,
+        kind: c.kind,
+        who: c.who,
+        chance: c.chance,
+        draw: d,
+        pass,
+        ...(c.to !== undefined ? { to: c.to } : {}),
+        ...(subject?.place ? { place: subject.place } : {}),
+        ...(chunk ? { chunk } : {}),
+      });
+      if (pass && defaultId === undefined) defaultId = id;
     }
   }
-  return { since };
+  return { since, candidates, ...(defaultId !== undefined ? { defaultId } : {}) };
+}
+
+/**
+ * Turns a chosen candidate into its `LifeEvent` in the world's words (pure, using the current registry). Returns undefined if a participant
+ * is no longer present or a newborn has no fresh name left.
+ */
+export function describeLifeCandidate(c: Pick<LifeCandidate, 'kind' | 'who' | 'chance' | 'to'>, w: Pick<CalendarWorld, 'people' | 'day' | 'seed' | 'society'>): LifeEvent | undefined {
+  const soc = w.society ?? SEED_SOCIETY;
+  const byName = new Map(w.people.map((p) => [p.name, p]));
+  if (c.who.some((n) => !byName.has(n))) return undefined;
+  return describe(c, w.day, w.seed, w.people, byName, soc);
+}
+
+/**
+ * Caps and trims candidates for the `life:day` event so it stays within the candidate limit and JSON size limit while always keeping the
+ * kernel's default candidate and a fair spread across event kinds.
+ */
+export function selectLifeCandidates(candidates: readonly LifeCandidate[], defaultId: string | undefined, cap: number): LifeCandidate[] {
+  if (candidates.length <= cap) return [...candidates];
+  const picked = new Set<string>();
+  if (defaultId) picked.add(defaultId);
+  // First pass: every passing candidate, then up to 2 per kind so many elders never crowd out weddings, moves, trades or bonds.
+  for (const c of candidates) if (c.pass && picked.size < cap) picked.add(c.id);
+  const perKind = new Map<LifeKind, number>();
+  for (const c of candidates) if (picked.has(c.id)) perKind.set(c.kind, (perKind.get(c.kind) ?? 0) + 1);
+  for (let round = 1; round <= 2 && picked.size < cap; round++) {
+    for (const c of candidates) {
+      if (picked.size >= cap || picked.has(c.id)) continue;
+      const n = perKind.get(c.kind) ?? 0;
+      if (n < round) {
+        picked.add(c.id);
+        perKind.set(c.kind, n + 1);
+      }
+    }
+  }
+  for (const c of candidates) {
+    if (picked.size >= cap) break;
+    picked.add(c.id);
+  }
+  return candidates.filter((c) => picked.has(c.id));
+}
+
+/**
+ * A day of the calendar (T245i): the marks of the bonds it watches brought up to date, and at most one event among those the rules and the
+ * seed allow, weighed by the traits. Nothing happens to who a wanderer sees, to who is bound to a wanderer, to who an open plot needs.
+ */
+export function calendarDay(w: CalendarWorld): { since: Record<string, number>; event?: LifeEvent } {
+  const { since, candidates, defaultId } = calendarCandidates(w);
+  const picked = defaultId ? candidates.find((c) => c.id === defaultId) : undefined;
+  const event = picked ? describeLifeCandidate(picked, w) : undefined;
+  return event ? { since, event } : { since };
 }
 
 /** The event said in the world's words (`world.society`), the child named. */

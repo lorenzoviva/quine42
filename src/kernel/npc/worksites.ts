@@ -5,6 +5,7 @@
 
 import type { Id } from '../ecs';
 import type { ChunkPlan, PlannedHouse } from '../agents/cartography';
+import { LUA_LIMITS } from '../contract';
 import type { FormComp } from '../forms';
 import { italianName } from '../internalNames';
 import { countItem, removeItem, type Inventory } from '../inventory';
@@ -19,6 +20,60 @@ import type { People } from './people';
 import type { Trades } from './trades';
 import { addWork, bring, fillTeam, MAX_OPEN, housePhases, missingWords, nextStep, openVentures, pruneVentures, readVentures, SITE_REACH, stillNeeded, ventureId, ventureProgress, ventureState, VENTURES_FILE, writeVentures, type Venture, type VentureCandidate, type VentureStep } from './ventures';
 
+/** Maximum JSON bytes kept for a `ventures:day` event payload (leaves room for `time` inside `LUA_LIMITS.events.dataSize`). */
+const VENTURES_EVENT_MAX_JSON = 1900;
+
+interface VentureOfferItem {
+  id: string;
+  kind: 'house' | 'harvest';
+  place: string;
+  name: string;
+  default: boolean;
+  households?: number;
+  houses?: number;
+  excess?: number;
+  cells?: number;
+  season_day?: number;
+  year_days?: number;
+  in_season?: boolean;
+  build: () => Venture;
+}
+
+interface PendingVenturesOffer {
+  offer: string;
+  day: number;
+  at: number;
+  candidates: Map<string, VentureOfferItem>;
+  defaults: string[];
+  waiting?: { by: string; ticket: string };
+}
+
+function toLuaVentureCandidate(x: VentureOfferItem): Record<string, unknown> {
+  return x.kind === 'house'
+    ? { id: x.id, kind: x.kind, place: x.place, name: x.name, default: x.default, households: x.households, houses: x.houses, excess: x.excess }
+    : { id: x.id, kind: x.kind, place: x.place, name: x.name, default: x.default, cells: x.cells, season_day: x.season_day, year_days: x.year_days, in_season: x.in_season };
+}
+
+function fitVenturesPayload(offer: string, day: number, list: VentureOfferItem[]): { kept: VentureOfferItem[]; defaults: string[]; payload: Record<string, unknown> } {
+  const cap = LUA_LIMITS.calendar.candidates.value;
+  // Prioritize default candidates first so the kernel's own rules always fit inside the cap.
+  const ordered = list.length <= cap ? [...list] : [...list.filter((x) => x.default), ...list.filter((x) => !x.default)].slice(0, cap);
+  let kept = ordered;
+  const make = (items: VentureOfferItem[]) => {
+    const defaults = items.filter((x) => x.default).map((x) => x.id);
+    return { defaults, payload: { offer, day, candidates: items.map(toLuaVentureCandidate), defaults } };
+  };
+  let built = make(kept);
+  while (kept.length > 1 && JSON.stringify(built.payload).length > VENTURES_EVENT_MAX_JSON) {
+    let drop = kept.length - 1;
+    while (drop > 0 && kept[drop].default) drop--;
+    if (kept[drop].default) break;
+    kept.splice(drop, 1);
+    built = make(kept);
+  }
+  return { kept, defaults: built.defaults, payload: built.payload };
+}
+
 export class Worksites {
   constructor(
     private readonly host: NpcHost,
@@ -31,6 +86,7 @@ export class Worksites {
     this.ventureList = readVentures(files[VENTURES_FILE], this.host.society?.() ?? SEED_SOCIETY);
     this.venturesDirty = false;
     this.ventureDayDone = -1;
+    this.pendingOffer = undefined;
   }
 
   /** The text of `world/ventures.json` when something moved since the last save, else undefined; either way, nothing to save after. */
@@ -47,6 +103,69 @@ export class Worksites {
   private ventureDayDone = -1;
 
   private ventureTime = 0;
+
+  private offerSeq = 0;
+
+  private pendingOffer?: PendingVenturesOffer;
+
+  hasOffer(offer: string): boolean {
+    return this.pendingOffer?.offer === offer;
+  }
+
+  offerFree(offer: string): boolean {
+    return this.pendingOffer?.offer === offer && !this.pendingOffer.waiting;
+  }
+
+  offerWait(offer: string, by: string, ticket: string): boolean {
+    if (!this.pendingOffer || this.pendingOffer.offer !== offer || this.pendingOffer.waiting) return false;
+    this.pendingOffer.waiting = { by, ticket };
+    return true;
+  }
+
+  /**
+   * Answers the open `ventures:day` offer from a Lua module (`world.day_choose`, T792): accepts `"none"`, `false`, `{}` (empty Lua table),
+   * a single candidate `id`, or a list of candidate `id`s all present in `offer.candidates`; rejects anything outside the candidates.
+   */
+  chooseOffer(offer: string, choice: unknown, by: string): true | 'offer' | 'choice' | 'listen' {
+    const p = this.pendingOffer;
+    if (!p || p.offer !== offer) return 'offer';
+    if (this.host.listensEvent && !this.host.listensEvent(by, 'ventures:day')) return 'listen';
+    let ids: string[] | undefined;
+    if (choice === 'none' || choice === false) ids = [];
+    else if (typeof choice === 'string') ids = [choice];
+    else if (Array.isArray(choice)) ids = choice.every((x) => typeof x === 'string') ? (choice as string[]) : undefined;
+    else if (choice && typeof choice === 'object' && Object.keys(choice as Record<string, unknown>).length === 0) ids = [];
+    if (!ids) return 'choice';
+    for (const id of ids) if (!p.candidates.has(id)) return 'choice';
+    this.pendingOffer = undefined;
+    for (const id of new Set(ids)) this.startOfferItem(p.candidates.get(id)!);
+    return true;
+  }
+
+  /** Settles an open `ventures:day` offer with the kernel's defaults when listeners finished without choosing/waiting, waited ticket passed, or timed out. */
+  settleOffer(opts: { force?: boolean; offer?: string; ticket?: string } = {}): void {
+    const p = this.pendingOffer;
+    if (!p) return;
+    const due =
+      opts.force === true ||
+      (opts.offer !== undefined && opts.offer === p.offer && !p.waiting) ||
+      (opts.ticket !== undefined && p.waiting?.ticket === opts.ticket) ||
+      this.host.time - p.at >= LUA_LIMITS.calendar.timeout.value ||
+      (p.waiting !== undefined && this.host.listensEvent !== undefined && !this.host.listensEvent(p.waiting.by, 'ventures:day'));
+    if (!due) return;
+    this.pendingOffer = undefined;
+    for (const id of p.defaults) {
+      const item = p.candidates.get(id);
+      if (item) this.startOfferItem(item);
+    }
+  }
+
+  private startOfferItem(item: VentureOfferItem): void {
+    const open = openVentures(this.ventureList, item.place);
+    if (item.kind === 'house' && open.some((v) => v.area)) return;
+    if (item.kind === 'harvest' && open.some((v) => v.type === 'harvest')) return;
+    this.startVenture(item.build());
+  }
 
   /** The ventures of this universe as they are now (a copy): open, waiting, stopped and finished. */
   ventures(): Venture[] {
@@ -234,84 +353,130 @@ export class Worksites {
     return undefined;
   }
 
-  /** The rules of the kernel that make ventures, once a day, without calls: the common house, the harvest (`world.society`). */
+  /** The rules of the kernel that propose ventures once a day (common house, harvest): offered via `ventures:day` when a module listens, else started by default (`world.society`). */
   private ventureRules(today: number): void {
     const soc = this.host.society?.() ?? SEED_SOCIETY;
     const vc = soc.ventures;
     const vw = soc.words.ventures;
     const S = this.host.config.chunkSize;
+    // A crop: gathered by a trade, ripened from a tile some trade sows (`transform` into it). A wood that grows back is not a harvest.
+    const tasks = this.trades.jobPrograms().flatMap((p) => [...p.day.morning, ...p.day.day, ...p.day.evening]);
+    const sown = new Set(tasks.flatMap((t) => (t.does === 'transform' && t.to ? [t.to] : [])));
+    const gather = tasks.find((t) => t.does === 'gather' && t.tile && Object.entries(this.host.palette).some(([c, d]) => d.ripens?.in === t.tile && sown.has(c)));
+    const crops = gather?.tile && gather.item ? Object.entries(this.host.palette).filter(([c, d]) => c === gather.tile || d.ripens?.in === gather.tile).map(([c]) => c) : [];
+    const items: VentureOfferItem[] = [];
+    let seq = 0;
     for (const ch of this.host.chunks.values()) {
       if (ch.stage !== 'planned' || !ch.plan) continue;
       const name = ch.plan.place?.name ?? vw.fallbackPlace;
       const open = openVentures(this.ventureList, ch.key);
       // Families without a house and free ground: a common house (ADR-0134: the house of the world).
-      const houses = ch.lots.length + this.ventureList.filter((v) => v.chunk === ch.key && v.area).length;
-      if (!open.some((v) => v.area) && this.householdsOf(ch.key) - houses >= vc.commonHouse.excessFamilies) {
-        const area = this.freeArea(ch, vc.commonHouse.side);
-        if (area) {
-          const house = this.host.commonHouse();
-          // The common house of the families (T718, ADR-0377): the Medium structure from the metre, the one-room house on its free ground.
-          const own = house ? commonHouseModel(house, MEDIUM_HOUSE) : undefined;
-          const model = own ?? this.host.forms.resolve(undefined, 'building');
-          const origin = `${ch.key}#v${today}`;
-          this.startVenture({
-            id: ventureId(`casa|${origin}`),
-            title: fillTemplate(vw.commonHouseTitle, { place: name }),
-            type: 'construction',
-            state: 'active',
-            chunk: ch.key,
-            spot: { x: ch.cx * S + (area.x0 + area.x1 + 1) / 2, y: ch.cy * S + (area.y0 + area.y1 + 1) / 2 },
-            area,
-            origin: origin,
-            concept: house ?? vw.fallbackHouse,
-            class: 'structure',
-            size: 'medium',
-            model: model,
-            seed: this.host.forms.seedFor(model, origin),
-            yaw: 0,
-            phases: housePhases('structure', 'medium', soc),
-            roles: structuredClone(vc.house.roles),
-            brought: {},
-            worked: 0,
-            team: [],
-            start: today,
-            last: today,
-            born_from: 'regola:casa',
-            card: { author: 'kernel' },
+      if (!open.some((v) => v.area)) {
+        const households = this.householdsOf(ch.key);
+        const houses = ch.lots.length + this.ventureList.filter((v) => v.chunk === ch.key && v.area).length;
+        const excess = households - houses;
+        if (excess >= 1) {
+          const area = this.freeArea(ch, vc.commonHouse.side);
+          if (area) {
+            const id = `v${++seq}`;
+            items.push({
+              id,
+              kind: 'house',
+              place: ch.key,
+              name,
+              default: excess >= vc.commonHouse.excessFamilies,
+              households,
+              houses,
+              excess,
+              build: () => {
+                const house = this.host.commonHouse();
+                // The common house of the families (T718, ADR-0377): the Medium structure from the metre, the one-room house on its free ground.
+                const own = house ? commonHouseModel(house, MEDIUM_HOUSE) : undefined;
+                const model = own ?? this.host.forms.resolve(undefined, 'building');
+                const origin = `${ch.key}#v${today}`;
+                return {
+                  id: ventureId(`casa|${origin}`),
+                  title: fillTemplate(vw.commonHouseTitle, { place: name }),
+                  type: 'construction',
+                  state: 'active',
+                  chunk: ch.key,
+                  spot: { x: ch.cx * S + (area.x0 + area.x1 + 1) / 2, y: ch.cy * S + (area.y0 + area.y1 + 1) / 2 },
+                  area,
+                  origin,
+                  concept: house ?? vw.fallbackHouse,
+                  class: 'structure',
+                  size: 'medium',
+                  model,
+                  seed: this.host.forms.seedFor(model, origin),
+                  yaw: 0,
+                  phases: housePhases('structure', 'medium', soc),
+                  roles: structuredClone(vc.house.roles),
+                  brought: {},
+                  worked: 0,
+                  team: [],
+                  start: today,
+                  last: today,
+                  born_from: 'regola:casa',
+                  card: { author: 'kernel' },
+                };
+              },
+            });
+          }
+        }
+      }
+      // The harvest: where something ripens into what a trade gathers (default: once a year on harvest day with at least `minCells` tiles).
+      if (crops.length && gather?.tile && gather.item && !open.some((v) => v.type === 'harvest')) {
+        const cells = [...ch.tiles].flatMap((t, i) => (crops.includes(t) ? [i] : []));
+        if (cells.length > 0) {
+          const seasonDay = today % vc.yearDays;
+          const alreadyThisYear = this.ventureList.some((v) => v.chunk === ch.key && v.type === 'harvest' && v.start > today - vc.yearDays);
+          const inSeason = seasonDay === vc.harvest.day && !alreadyThisYear;
+          const id = `v${++seq}`;
+          items.push({
+            id,
+            kind: 'harvest',
+            place: ch.key,
+            name,
+            default: inSeason && cells.length >= vc.harvest.minCells,
+            cells: cells.length,
+            season_day: seasonDay,
+            year_days: vc.yearDays,
+            in_season: inSeason,
+            build: () => {
+              const mid = cells.reduce((a, i) => ({ c: a.c + (i % S) / cells.length, r: a.r + Math.floor(i / S) / cells.length }), { c: 0, r: 0 });
+              return {
+                id: ventureId(`raccolto|${ch.key}|${today}`),
+                title: fillTemplate(vw.harvestTitle, { place: name }),
+                type: 'harvest',
+                state: 'active',
+                chunk: ch.key,
+                spot: { x: ch.cx * S + mid.c + 0.5, y: ch.cy * S + mid.r + 0.5 },
+                phases: [{ name: vw.harvestPhase, materials: {}, work: Math.min(vc.harvest.maxWork, vc.harvest.workPerCell * cells.length), stage: 1 }],
+                roles: structuredClone(vc.harvest.roles),
+                task: { tile: gather.tile!, item: gather.item!, drop: gather.drop ?? gather.tile!, duration: gather.duration ?? 10, ...(gather.pose ? { pose: gather.pose } : {}) },
+                brought: {},
+                worked: 0,
+                team: [],
+                start: today,
+                last: today,
+                expires: today + vc.harvest.days - 1,
+                born_from: 'regola:raccolto',
+                card: { author: 'kernel' },
+              };
+            },
           });
         }
       }
-      // The harvest, once a year by the calendar: where something ripens into what a trade gathers.
-      if (today % vc.yearDays !== vc.harvest.day || this.ventureList.some((v) => v.chunk === ch.key && v.type === 'harvest' && v.start > today - vc.yearDays)) continue;
-      // A crop: gathered by a trade, ripened from a tile some trade sows (`transform` into it). A wood that grows back is not a harvest.
-      const tasks = this.trades.jobPrograms().flatMap((p) => [...p.day.morning, ...p.day.day, ...p.day.evening]);
-      const sown = new Set(tasks.flatMap((t) => (t.does === 'transform' && t.to ? [t.to] : [])));
-      const gather = tasks.find((t) => t.does === 'gather' && t.tile && Object.entries(this.host.palette).some(([c, d]) => d.ripens?.in === t.tile && sown.has(c)));
-      if (!gather?.tile || !gather.item) continue;
-      const crops = Object.entries(this.host.palette).filter(([c, d]) => c === gather.tile || d.ripens?.in === gather.tile).map(([c]) => c);
-      const cells = [...ch.tiles].flatMap((t, i) => (crops.includes(t) ? [i] : []));
-      if (cells.length < vc.harvest.minCells) continue;
-      const mid = cells.reduce((a, i) => ({ c: a.c + (i % S) / cells.length, r: a.r + Math.floor(i / S) / cells.length }), { c: 0, r: 0 });
-      this.startVenture({
-        id: ventureId(`raccolto|${ch.key}|${today}`),
-        title: fillTemplate(vw.harvestTitle, { place: name }),
-        type: 'harvest',
-        state: 'active',
-        chunk: ch.key,
-        spot: { x: ch.cx * S + mid.c + 0.5, y: ch.cy * S + mid.r + 0.5 },
-        phases: [{ name: vw.harvestPhase, materials: {}, work: Math.min(vc.harvest.maxWork, vc.harvest.workPerCell * cells.length), stage: 1 }],
-        roles: structuredClone(vc.harvest.roles),
-        task: { tile: gather.tile, item: gather.item, drop: gather.drop ?? gather.tile, duration: gather.duration ?? 10, ...(gather.pose ? { pose: gather.pose } : {}) },
-        brought: {},
-        worked: 0,
-        team: [],
-        start: today,
-        last: today,
-        expires: today + vc.harvest.days - 1,
-        born_from: 'regola:raccolto',
-        card: { author: 'kernel' },
-      });
     }
+    if (!items.length) return;
+    if (this.host.hearsEvent?.('ventures:day') && this.host.offerDay) {
+      const offer = `v${(++this.offerSeq).toString(36)}${(hash32(this.host.config.seed, today, this.offerSeq, 793) >>> 0).toString(36)}`;
+      const { kept, defaults, payload } = fitVenturesPayload(offer, today, items);
+      this.pendingOffer = { offer, day: today, at: this.host.time, candidates: new Map(kept.map((x) => [x.id, x])), defaults };
+      this.host.offerDay('ventures:day', payload);
+      return;
+    }
+    for (const item of items) if (item.default) this.startOfferItem(item);
   }
 
   /**
@@ -323,9 +488,12 @@ export class Worksites {
     if (this.host.mirror) return;
     const today = this.host.day();
     if (today !== this.ventureDayDone) {
+      if (this.pendingOffer) this.settleOffer({ force: true });
       this.ventureDayDone = today;
       this.ventureRules(today);
       this.staffVentures();
+    } else if (this.pendingOffer) {
+      this.settleOffer();
     }
     // Seconds of the world since the last look, a few at most: a clock set forward is not work done.
     const dt = Math.max(0, Math.min(5, this.host.time - this.ventureTime));

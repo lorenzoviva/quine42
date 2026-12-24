@@ -819,4 +819,5 @@ export const UNCOVERED = {
   'V-067': 'la ripresa di un file dal seme si prova sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/seme-ripreso.test.ts',
   'V-068': 'le domande dei moduli al Concilio si provano sul kernel, sul server di sessione coi collegamenti finti e con fornitori finti (il kit non ha chiavi e non esce sulla rete): tests/sicurezza/domande-lua.test.ts',
   'V-069': "l'atmosfera chiesta da Lua si prova sul kernel, sulle funzioni pure, sugli strati del disegno senza schermo e sul server di sessione coi collegamenti finti: tests/sicurezza/ambiente.test.ts",
+  'V-070': 'la politica del giorno da Lua (`life:day`, `ventures:day`, `world.day_choose`) si prova sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/politica-giorno.test.ts',
 };
