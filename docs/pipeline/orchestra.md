@@ -119,6 +119,9 @@ La **priorità 0** è riservata alle richieste urgenti dell'autore e alle correz
    browser, `--chrome`) che prova il commit e scrive ciò che vede; un difetto trovato diventa un task.
    Le verifiche nel browser, le suite intere di test, i typecheck e le build hanno un turno (ADR-0088, `turno browser|test|typecheck|build -- <comando>`): un task che
    aspetta il suo turno non è fermo; non chiedere di aggirarlo. `pipeline.mjs turno` dice chi tiene ogni turno.
+   Se un task su Claude prende il limite mentre aspetta un comando in sottofondo (ADR-0416), resta `in corso` e `stato` dice
+   «`Txx: fermo sul limite, riprende dopo le …`» (anche una riga nel diario, senza svegliarti): riparte da solo al reset
+   liberando eventuali turni, senza perdere il posto né il conto.
 6. **Integrazione**: quando un task è finito e le verifiche che chiede sono fatte, `integra Txx` (prima chi sblocca altri). Lo script
    rinumera da solo un ADR il cui numero è stato preso nel frattempo, e scrive stato ed esito nel blocco del task, dalla sua riga `ESITO`, nel
    commit di merge: **il blocco del task non lo aggiorni tu**, e gli agenti non toccano più il backlog. Se restano conflitti, crea un task

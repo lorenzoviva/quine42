@@ -42,6 +42,16 @@ export const GENERATOR_SWITCH = path.join(STATE_DIR, 'generatore-spento.json');
 /** The generator of this pipeline (`opts` for the tests: another spawn, kill, liveness). */
 export const generatorOf = (opts = {}) => new Generator({ config: CONFIG, stateFile: GENERATOR_STATE, switchFile: GENERATOR_SWITCH, repo: REPO, logs: LOGS, kill: killTree, isAlive: alive, say, ...opts });
 const RESUME = 'Ti sei fermato in questo punto, riprendi.';
+export const RESUME_STALLED = 'Ti sei fermato sul limite mentre aspettavi un comando in sottofondo o un sottoagente; al reset la pipeline ha fermato il processo di prima (il comando in sottofondo e i sottoagenti di prima sono stati fermati e vanno rilanciati se servono). Controlla lo stato del lavoro e riprendi.';
+export const CONVERSATION_TAIL_BYTES = 256 * 1024;
+/** Margin after `usageLimit` before waking a Claude task stuck on a background command (+1 min in `usageLimit` → 3 min after `resets 10pm`, 2 min after an epoch). */
+export const STALLED_LIMIT_MARGIN_MS = 2 * 60_000;
+const stalledLimitMarginMs = () => {
+  const raw = process.env.PIPELINE_LIMITE_MARGINE_MS;
+  if (raw === undefined || raw === '') return STALLED_LIMIT_MARGIN_MS;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : STALLED_LIMIT_MARGIN_MS;
+};
 
 export const readJson = (file, fallback) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; } };
 export const writeJson = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n'); };
@@ -714,12 +724,20 @@ export function usageLimit(output, from = new Date()) {
   if (!/usage limit|limit reached|hit your (?:[\w-]+ )?limit|rate limit|quota|resource_exhausted|\b429\b/i.test(output)) return undefined;
   const epoch = /\|(\d{10})\b/.exec(output);
   if (epoch) return new Date(Number(epoch[1]) * 1000);
-  // «resets 10pm», «resets 9:30am»: the next time it is that hour (local time), a minute after.
-  const at = /resets\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i.exec(output);
+  // «resets 10pm», «resets 9:30am», «resets Dec 24, 5pm»: the next time it is that hour (local time), a minute after.
+  const at = /resets\s+(?:([A-Z][a-z]{2})\s+(\d{1,2}),?\s*)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i.exec(output);
   if (at) {
     const d = new Date(from);
-    d.setHours((Number(at[1]) % 12) + (at[3].toLowerCase() === 'pm' ? 12 : 0), Number(at[2] ?? 0), 0, 0);
-    if (d <= from) d.setDate(d.getDate() + 1);
+    if (at[1]) {
+      const mIdx = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(at[1].toLowerCase());
+      if (mIdx >= 0) d.setMonth(mIdx, Number(at[2]));
+    }
+    d.setHours((Number(at[3]) % 12) + (at[5].toLowerCase() === 'pm' ? 12 : 0), Number(at[4] ?? 0), 0, 0);
+    if (at[1]) {
+      if (d.getTime() < from.getTime() - 86_400_000) d.setFullYear(d.getFullYear() + 1);
+    } else if (d <= from) {
+      d.setDate(d.getDate() + 1);
+    }
     return new Date(d.getTime() + 60_000);
   }
   return new Date(from.getTime() + CONFIG.attesaLimiteMinuti * 60_000);
@@ -792,14 +810,19 @@ const describe = (b, prov, config = CONFIG) => {
 
 export function writePlan(queues, budget, opts) {
   const p = pathsOf(opts);
-  const line = (t) => `- **${t.id}** ${t.title}${t.provider ? ` — ${t.provider} (${modelOf(t.provider, p.config)})${t.sforzo ? `, sforzo ${t.sforzo}` : ''}, ${t.estimate ?? '?'} %` : ''}${t.missing ? ` (aspetta ${t.missing.join(', ')})` : ''}`;
-  const section = (title, list) => `## ${title} (${list.length})\n\n${list.map(line).join('\n') || '_nessuno_'}\n`;
+  const runs = opts?.runs ?? readJson(p.runs, {});
+  const stalledNote = (t) => {
+    const r = runs[t.id];
+    return r?.stato === 'in corso' && r.limiteInCorso?.fino ? ` (fermo sul limite, riprende dopo le ${formatLocalClock(r.limiteInCorso.fino)})` : '';
+  };
+  const line = (t, inCorso = false) => `- **${t.id}** ${t.title}${t.provider ? ` — ${t.provider} (${modelOf(t.provider, p.config)})${t.sforzo ? `, sforzo ${t.sforzo}` : ''}, ${t.estimate ?? '?'} %` : ''}${t.missing ? ` (aspetta ${t.missing.join(', ')})` : ''}${inCorso ? stalledNote(t) : ''}`;
+  const section = (title, list, inCorso = false) => `## ${title} (${list.length})\n\n${list.map((t) => line(t, inCorso)).join('\n') || '_nessuno_'}\n`;
   const budgets = Object.entries(budget).map(([prov, b]) => `- **${prov}** (${modelOf(prov, p.config)}): ${describe(b, prov, p.config)}${b.letto ? ` (letto da /usage il ${b.letto})` : ' (impostato a mano)'}` +
     (b.contatori ?? []).map((c) => `\n  - ${c.nome}, ${c.finestra}: ${c.residuo} % residuo, reset ${c.reset}`).join('')).join('\n');
   const text = `# Il piano della pipeline\n\n> Generato da \`node tools/pipeline/pipeline.mjs stato\` il ${now()}: non modificarlo a mano,\n> la fonte è \`docs/plans/backlog.md\` (righe \`- Pipeline:\`).\n\n## Budget\n\nOrchestratore: **${orchestrator(opts)}** (sotto il ${p.config.sogliaUnSolo} % nessun task su di lui; si cambia con \`orchestratore <provider>\`).\n\nModalità dei lanci: **${describeMode(modeOf(opts))}** (\`modalita manuale|automatica\`, T641).\n\n${budgets}\n\n` +
-    [['In corso', queues.inCorso], ['Finiti, da guardare e integrare (`integra Txx`)', queues.daIntegrare], ['Pronti, in ordine di priorità', queues.pronti], ['Da approvare (provider e stima proposti)', queues.daApprovare],
+    [['In corso', queues.inCorso, true], ['Finiti, da guardare e integrare (`integra Txx`)', queues.daIntegrare], ['Pronti, in ordine di priorità', queues.pronti], ['Da approvare (provider e stima proposti)', queues.daApprovare],
       ['Da stimare (manca la riga `- Pipeline:`)', queues.daStimare], ['Bloccati da dipendenze', queues.bloccati], ['In attesa dell\'autore', queues.inAttesa]]
-      .map(([t, l]) => section(t, l)).join('\n');
+      .map(([t, l, ic]) => section(t, l, ic)).join('\n');
   fs.mkdirSync(path.dirname(p.plan), { recursive: true });
   fs.writeFileSync(p.plan, text);
 }
@@ -1143,13 +1166,13 @@ const modelArg = (args = []) => (args.includes('--model') ? args[args.indexOf('-
  * Builds the CLI arguments for a task run on its provider, applying `sforzo`. A resumed run keeps the model it started with
  * (`run.modello`), also when config.json has changed it since (ADR-0408): its conversation goes on as it was.
  */
-export function launchArgs(t, run = {}, { resume = Boolean(run.sessione), config = CONFIG } = {}) {
+export function launchArgs(t, run = {}, { resume = Boolean(run.sessione), resumePrompt = RESUME, config = CONFIG } = {}) {
   const conf = config.providers[t.provider];
   const own = [...(conf.args ?? [])];
   if (resume && run.modello && modelArg(own)) own[own.indexOf('--model') + 1] = run.modello;
   const baseArgs = withEffort(conf, own, effortOf(t, run, conf));
   return resume
-    ? [...baseArgs, ...(conf.resume ?? []).map((a) => a.replace('{sessione}', run.sessione)), '-p', RESUME]
+    ? [...baseArgs, ...(conf.resume ?? []).map((a) => a.replace('{sessione}', run.sessione)), '-p', resumePrompt]
     : [...baseArgs, ...(conf.sessioneNuova ?? []).map((a) => a.replace('{sessione}', run.sessione)), '-p', taskPrompt(t, run)];
 }
 
@@ -1164,14 +1187,14 @@ export function launch(t, run, saveRuns = () => {}, opts = {}) {
   const logsDir = opts.logs ?? LOGS;
   const spawnFn = opts.spawn ?? spawn;
   const conf = config.providers[t.provider];
-  const resume = Boolean(run.sessione);
+  const resume = opts.resume ?? Boolean(run.sessione);
   const sforzo = effortOf(t, run, conf);
   if (sforzo) run.sforzo = sforzo;
   if (!resume && modelArg(conf.args)) run.modello = modelArg(conf.args);
   if (!resume && conf.sessioneNuova) run.sessione = randomUUID();
   // A resumed conversation has already read it.
   if (!resume) fs.writeFileSync(path.join(run.dir, TASK_CONTEXT), taskContext(t, opts));
-  const args = launchArgs(t, run, { resume, config });
+  const args = launchArgs(t, run, { resume, resumePrompt: opts.resumePrompt ?? RESUME, config });
   fs.mkdirSync(logsDir, { recursive: true });
   const log = runLog(logsDir, run);
   const fd = fs.openSync(log, 'w');
@@ -1210,14 +1233,239 @@ export function alive(pid) {
 }
 
 /** Waits until a process is gone (one this process did not start: it cannot wait on its exit). */
-const gone = (pid) => new Promise((resolve) => { const t = setInterval(() => { if (!alive(pid)) { clearInterval(t); resolve(); } }, 5000); });
+const gone = (pid) => new Promise((resolve) => { const t = setInterval(() => { if (!alive(pid)) { clearInterval(t); resolve(); } }, 5000); t.unref?.(); });
+
+/** Waits briefly for a killed process to disappear from the process table before relaunching or releasing resources. */
+async function waitGone(pid, timeoutMs = 5000, stepMs = 100, isAlive = alive) {
+  for (const end = Date.now() + timeoutMs; isAlive(pid) && Date.now() < end;) {
+    await new Promise((r) => setTimeout(r, stepMs));
+  }
+}
 
 /** Kills a process and its children (the CLI and what it started). */
 export function killTree(pid) {
   try {
-    if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' });
-    else process.kill(-pid, 'SIGTERM');
+    if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+    else {
+      try { process.kill(-pid, 'SIGTERM'); } catch { process.kill(pid, 'SIGTERM'); }
+    }
   } catch { /* already gone */ }
+}
+
+// --- Background usage-limit stall detection and recovery (T794, ADR-0416) --------------------------------------
+
+/** Whether a provider runs on Claude's CLI (or a test fake that uses Claude's `--session-id` / `.jsonl` transcript). */
+export const isClaudeProvider = (conf) => Boolean(conf && (conf.cmd === 'claude' || conf.sessioneNuova?.includes('--session-id')));
+
+/** Formats an ISO timestamp as local clock (`HH:MM`, or `DD/MM HH:MM` when on another day). */
+export function formatLocalClock(iso, refMs = Date.now()) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  const pad = (n) => String(n).padStart(2, '0');
+  const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const ref = new Date(refMs);
+  const sameDay = d.getFullYear() === ref.getFullYear() && d.getMonth() === ref.getMonth() && d.getDate() === ref.getDate();
+  return sameDay ? hm : `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${hm}`;
+}
+
+/** Reads only the last `maxBytes` of a UTF-8 file (a `.jsonl` transcript can grow to many MB), dropping a partial first line. */
+export function readFileTail(file, maxBytes = CONVERSATION_TAIL_BYTES) {
+  let fd;
+  try {
+    fd = fs.openSync(file, 'r');
+    const size = fs.fstatSync(fd).size;
+    if (size <= 0) return '';
+    const start = Math.max(0, size - maxBytes);
+    const len = size - start;
+    const buf = Buffer.allocUnsafe(len);
+    let total = 0;
+    while (total < len) {
+      const n = fs.readSync(fd, buf, total, len - total, start + total);
+      if (n <= 0) break;
+      total += n;
+    }
+    let slice = buf.subarray(0, total);
+    if (start > 0) {
+      // 0x0A (LF) is never a UTF-8 continuation byte, so everything after it is valid UTF-8 and a complete line.
+      const nl = slice.indexOf(0x0a);
+      if (nl < 0) return '';
+      slice = slice.subarray(nl + 1);
+    }
+    return slice.toString('utf8');
+  } catch {
+    return '';
+  } finally {
+    if (fd !== undefined) try { fs.closeSync(fd); } catch { /* ignore */ }
+  }
+}
+
+/**
+ * Recognises a Claude CLI session stuck on a usage limit while a background command keeps the process alive (ADR-0416).
+ * Reads only the tail text of its `.jsonl`: it is stuck iff the last non-sidechain `assistant` entry was written by the CLI
+ * itself (`message.model === "<synthetic>"`), its text passes `usageLimit`, and no model work followed. Never matches model
+ * answers or tool results (T423). The reset time is computed from that entry's `timestamp`, never from now.
+ */
+export function syntheticLimitFromTail(text, { marginMs = stalledLimitMarginMs(), fallbackFrom } = {}) {
+  let lastAssistant;
+  for (const raw of String(text ?? '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line.startsWith('{')) continue;
+    let j;
+    try { j = JSON.parse(line); } catch { continue; }
+    if (!j || typeof j !== 'object' || j.isSidechain) continue;
+    if (j.type === 'assistant' && j.message && typeof j.message === 'object') {
+      lastAssistant = j;
+    } else if (j.type === 'result' && j.is_error === false) {
+      lastAssistant = undefined;
+    }
+  }
+  if (!lastAssistant || lastAssistant.message?.model !== '<synthetic>') return undefined;
+  const content = lastAssistant.message.content;
+  const msgText = typeof content === 'string'
+    ? content
+    : Array.isArray(content)
+      ? content.filter((c) => c?.type === 'text' && typeof c.text === 'string').map((c) => c.text).join('\n')
+      : '';
+  if (!msgText.trim()) return undefined;
+  const ts = typeof lastAssistant.timestamp === 'string' && !Number.isNaN(Date.parse(lastAssistant.timestamp))
+    ? lastAssistant.timestamp
+    : undefined;
+  const from = ts ? new Date(ts) : (fallbackFrom instanceof Date ? fallbackFrom : new Date());
+  const resetAt = usageLimit(msgText, from);
+  if (!resetAt) return undefined;
+  const resumeAt = new Date(resetAt.getTime() + marginMs);
+  const chiave = lastAssistant.uuid || `${ts ?? ''}|${msgText.trim().slice(0, 120)}`;
+  return {
+    chiave,
+    dal: ts ?? from.toISOString(),
+    reset: resetAt.toISOString(),
+    riprendiDopo: resumeAt.toISOString(),
+    testo: msgText.trim().slice(0, 200),
+  };
+}
+
+/** Finds the Claude `.jsonl` transcript file for a running task (local test folder first, then `~/.claude/projects/`). */
+export function claudeConversationPath(run, { stateDir = STATE_DIR, home = process.env.USERPROFILE ?? process.env.HOME } = {}) {
+  if (!run) return {};
+  const localConv = path.join(stateDir, 'conversazioni', `${run.id}.jsonl`);
+  if (fs.existsSync(localConv)) return { file: localConv, sessione: run.sessione };
+  if (!home) return {};
+  const found = conversationFiles({ home, claude: true, sessione: run.sessione, dir: run.dir, id: run.id, dal: run.inizio });
+  const file = found.transcriptFile && fs.existsSync(found.transcriptFile) ? found.transcriptFile : undefined;
+  return { file, sessione: run.sessione ?? found.sessione };
+}
+
+/** Inspects only the tail of a Claude `.jsonl` file and returns the active synthetic limit, if any. */
+export function conversationLimit(file, { tailBytes = CONVERSATION_TAIL_BYTES, marginMs = stalledLimitMarginMs() } = {}) {
+  if (!file || !fs.existsSync(file)) return undefined;
+  const tail = readFileTail(file, tailBytes);
+  if (!tail) return undefined;
+  let fallbackFrom;
+  try { fallbackFrom = fs.statSync(file).mtime; } catch { fallbackFrom = undefined; }
+  return syntheticLimitFromTail(tail, { marginMs, fallbackFrom });
+}
+
+/** Lines printed by `stato` for running tasks currently stuck on a usage limit while waiting on a background command. */
+export function stalledLimitLines(runs = {}, nowMs = Date.now()) {
+  return Object.values(runs)
+    .filter((r) => r?.stato === 'in corso' && r.limiteInCorso?.fino)
+    .map((r) => `${r.id}: fermo sul limite, riprende dopo le ${formatLocalClock(r.limiteInCorso.fino, nowMs)}`);
+}
+
+/**
+ * Whether a provider's credits allow waking a task that is already `in corso` and stuck on a background limit.
+ * Does not check slots, `limiti.conto`, `maxParalleli`, `sospeso` or manual mode: the task already owns its place.
+ * Waits if the network is down, the provider is still stopped (`fermoFino`), or weekly/5h credits are still at zero.
+ */
+export function canResumeStalled(prov, budget, { config = CONFIG, nowMs = Date.now(), stateDir = STATE_DIR } = {}) {
+  const conf = config.providers?.[prov];
+  const b = budget?.[prov];
+  if (!conf || !b || !providerEnabled(prov, config)) return false;
+  if (isNetworkDown(netKeyOf(prov, config), { stateDir })) return false;
+  if (b.fermoFino && Date.parse(b.fermoFino) > nowMs) return false;
+  const isWeeklyOnly = conf.finestra5h === false || (b.contatori && !b.contatori.some((c) => c.finestra === '5h'));
+  const sess = isWeeklyOnly ? b.residuo : (b.sessione ?? b.residuo);
+  return (b.residuo ?? 0) > 0 && (sess ?? 0) > 0;
+}
+
+/**
+ * Checks every running Claude task at each cycle of `esegui`:
+ * 1. Reads only the tail of its `.jsonl` transcript (`conversationFiles`).
+ * 2. If stuck on a synthetic limit, records `run.limiteInCorso` and logs once to the diary.
+ * 3. If the model resumed on its own, clears `run.limiteInCorso` and leaves it untouched.
+ * 4. Once the reset + margin has passed and credits are back, calls `relaunchRun` to stop the process tree, release any
+ *    turns it held/queued, and resume the same conversation with `--resume` without re-entering the queue.
+ */
+export async function checkStalledLimits({
+  runs = {},
+  activeIds,
+  budget = {},
+  tasks = [],
+  config = CONFIG,
+  stateDir = STATE_DIR,
+  lock = lockDir(),
+  home = process.env.USERPROFILE ?? process.env.HOME,
+  nowMs = Date.now(),
+  marginMs = stalledLimitMarginMs(),
+  tailBytes = CONVERSATION_TAIL_BYTES,
+  isAlive = alive,
+  sayFn = say,
+  saveRuns = () => {},
+  refreshBudget,
+  relaunchRun,
+  readRunsDisk,
+} = {}) {
+  let curBudget = budget;
+  const refreshed = new Set();
+  const ids = activeIds ? [...activeIds] : Object.values(runs).filter((r) => r?.stato === 'in corso').map((r) => r.id);
+  const actions = [];
+  for (const id of ids) {
+    const run = runs[id];
+    if (!run || run.stato !== 'in corso') continue;
+    const conf = config.providers?.[run.provider];
+    if (!isClaudeProvider(conf)) continue;
+    if (run.pid && !isAlive(run.pid)) continue;
+    const conv = claudeConversationPath(run, { stateDir, home });
+    if (!conv.file) continue;
+    if (!run.sessione && conv.sessione) { run.sessione = conv.sessione; saveRuns(id); }
+    const hit = conversationLimit(conv.file, { tailBytes, marginMs });
+    if (!hit) {
+      if (run.limiteInCorso) {
+        delete run.limiteInCorso;
+        saveRuns(id);
+        actions.push({ id, action: 'cleared' });
+      }
+      continue;
+    }
+    if (run.limiteRipreso?.chiave === hit.chiave) {
+      if (run.limiteInCorso) { delete run.limiteInCorso; saveRuns(id); }
+      continue;
+    }
+    if (!run.limiteInCorso || run.limiteInCorso.chiave !== hit.chiave) {
+      run.limiteInCorso = { chiave: hit.chiave, dal: hit.dal, reset: hit.reset, fino: hit.riprendiDopo };
+      saveRuns(id);
+      sayFn(`${id}: fermo sul limite, riprende dopo le ${formatLocalClock(hit.riprendiDopo, nowMs)}`);
+      actions.push({ id, action: 'detected', hit });
+    }
+    if (nowMs < Date.parse(run.limiteInCorso.fino)) continue;
+    const prov = run.provider;
+    const b = curBudget[prov];
+    const staleBeforeReset = Boolean(b?.letto && Date.parse(b.letto) < Date.parse(hit.reset));
+    if (refreshBudget && !refreshed.has(prov) && (!canResumeStalled(prov, curBudget, { config, nowMs, stateDir }) || staleBeforeReset)) {
+      refreshed.add(prov);
+      const next = refreshBudget(prov);
+      if (next) curBudget = next;
+    }
+    if (!canResumeStalled(prov, curBudget, { config, nowMs, stateDir })) {
+      actions.push({ id, action: 'waiting_credits', hit });
+      continue;
+    }
+    if (readRunsDisk?.()?.[id]?.stato === 'interrotto') continue;
+    if (!run.sessione || !relaunchRun) continue;
+    const ok = await relaunchRun(run, { hit, tasks, budget: curBudget, lock, saveRuns, sayFn, nowMs });
+    if (ok !== false) actions.push({ id, action: 'resumed', hit });
+  }
+  return { budget: curBudget, actions };
 }
 
 /** What a CLI said, from its JSON output (Claude: `session_id`, `total_cost_usd`, `result`; Gemini: what it has). */
@@ -1268,7 +1516,12 @@ export async function execute({ max: maxAsked, only, task, always = false, coman
   const found = recoverRuns(runs, { readLog: (r) => readText(logOf(r)) });
   for (const r of found.seguiti) {
     say(`${r.id}: ancora al lavoro (processo ${r.pid}), lo seguo`);
-    active.set(r.id, gone(r.pid).then(() => finish(r, { code: null, text: readText(logOf(r)), log: logOf(r) }, runs, saveRuns)).finally(() => active.delete(r.id)));
+    const pid = r.pid;
+    const p = gone(pid).then(() => {
+      if (active.get(r.id) !== p) return;
+      finish(r, { code: null, text: readText(logOf(r)), log: logOf(r) }, runs, saveRuns, { expectedPid: pid });
+    }).finally(() => { if (active.get(r.id) === p) active.delete(r.id); });
+    active.set(r.id, p);
   }
   for (const r of found.finiti) finish(r, { code: 0, text: readText(logOf(r)), log: logOf(r) }, runs, saveRuns);
   for (const r of found.persi) say(`${r.id}: il suo processo non c'è più, riprende${r.sessione ? ' la sua conversazione' : ' da capo'}`);
@@ -1324,15 +1577,89 @@ export async function execute({ max: maxAsked, only, task, always = false, coman
       }
     }
     const orch = orchestrator();
-    const budget = loadBudget({ skipUsage: (prov) => isNetworkDown(netKeyOf(prov, CONFIG), { stateDir: STATE_DIR }) });
+    let budget = loadBudget({ skipUsage: (prov) => isNetworkDown(netKeyOf(prov, CONFIG), { stateDir: STATE_DIR }) });
     const tasks = loadTasks();
+    // Background usage-limit detection and recovery for running Claude tasks (T794, ADR-0416):
+    // runs before `writePlan` and `candidates` so `stato`/`PIANO.md` show the stall and a resumed run keeps its place.
+    const relaunchStalled = async (run, { hit, tasks: curTasks, lock: curLock }) => {
+      const id = run.id;
+      const oldPid = run.pid;
+      const sentinel = Promise.resolve();
+      active.set(id, sentinel);
+      if (oldPid) {
+        killTree(oldPid);
+        await waitGone(oldPid);
+      }
+      const released = releaseTaskTurns(id, { dir: curLock });
+      for (const x of released) if (x.pid) await waitGone(x.pid, 2000);
+      const diskNow = readJson(RUNS, {})[id];
+      if (diskNow?.stato === 'interrotto') {
+        keepInterruption(run, diskNow);
+        delete run.limiteInCorso;
+        run.pid = undefined;
+        saveRuns(id);
+        if (active.get(id) === sentinel) active.delete(id);
+        return false;
+      }
+      const fromBacklog = curTasks.find((x) => x.id === id);
+      const t = {
+        ...fromBacklog,
+        id,
+        provider: run.provider,
+        estimate: run.stima,
+        ...(run.sforzo ? { sforzo: run.sforzo } : {}),
+        needsBrowser: Boolean(fromBacklog?.needsBrowser ?? run.needsBrowser),
+      };
+      delete run.limiteInCorso;
+      run.tentativi = (run.tentativi ?? 0) + 1;
+      run.limiteRipreso = { chiave: hit.chiave, dal: hit.dal, alle: now(), tentativo: run.tentativi };
+      run.stato = 'in corso';
+      const prov = run.provider;
+      const conf = CONFIG.providers[prov];
+      const modelName = run.modello && run.modello !== modelArg(conf?.args) ? run.modello : modelOf(prov);
+      const turnsNote = released.length ? ` (liberati turni: ${released.map((x) => x.kind).join(', ')})` : '';
+      say(`riprendo ${id} su ${prov} (${modelName}${run.sforzo ? `, sforzo ${run.sforzo}` : ''}) dopo il limite in sottofondo in ${run.dir}${turnsNote}`);
+      try {
+        const launched = launch(t, run, saveRuns, { resume: true, resumePrompt: RESUME_STALLED });
+        const newPid = run.pid;
+        const p = launched.then((r) => {
+          if (active.get(id) !== p) return;
+          finish(run, r, runs, saveRuns, { expectedPid: newPid });
+        }).finally(() => { if (active.get(id) === p) active.delete(id); });
+        active.set(id, p);
+        return true;
+      } catch (e) {
+        if (active.get(id) === sentinel) active.delete(id);
+        throw e;
+      }
+    };
+    const stalledRes = await checkStalledLimits({
+      runs,
+      activeIds: active.keys(),
+      budget,
+      tasks,
+      config: CONFIG,
+      stateDir: STATE_DIR,
+      lock: lockDir(),
+      sayFn: say,
+      saveRuns,
+      readRunsDisk: () => readJson(RUNS, {}),
+      refreshBudget: (prov) => {
+        const stale = readJson(BUDGET, {});
+        if (stale[prov]) { delete stale[prov].letto; writeJson(BUDGET, stale); }
+        budget = loadBudget({ skipUsage: (p) => isNetworkDown(netKeyOf(p, CONFIG), { stateDir: STATE_DIR }) });
+        return budget;
+      },
+      relaunchRun: relaunchStalled,
+    });
+    budget = stalledRes.budget;
     const queues = plan(tasks, runs, budget, only);
     const awaited = restart?.dopo ? restartPath(restart.dopo, tasks) : new Set();
     /** Whether a shutdown or a restart keeps a task from starting: every task, but the one a restart waits for and what it needs. */
     const heldBack = (id) => Boolean(stop) && !awaited.has(id);
     updateSlots(budget, queues);
     writeJson(BUDGET, budget);
-    writePlan(queues, budget);
+    writePlan(queues, budget, { runs });
     // Suspended runs whose limit or network wait has elapsed come first; then ready tasks within the budget.
     const candidates = [
       ...Object.values(runs).filter((r) => r.stato === 'sospeso' && !r.integrato && !active.has(r.id) && new Date(r.fermoFino) <= new Date() && !isNetworkDown(netKeyOf(r.provider, CONFIG), { stateDir: STATE_DIR }))
@@ -1365,7 +1692,13 @@ export async function execute({ max: maxAsked, only, task, always = false, coman
       // Silent retry during a half-open network check (e.g. 529 on POST while GET probe passed): do not spam the diary per attempt.
       if (wasNetRetry && netEntry?.stato === 'verifica' && !netEntry?.segnalataTornata) console.log(`[${now()}] ${launchLine}`);
       else say(launchLine);
-      active.set(t.id, launch(t, run, saveRuns).then((r) => finish(run, r, runs, saveRuns)).finally(() => active.delete(t.id)));
+      const launched = launch(t, run, saveRuns);
+      const myPid = run.pid;
+      const p = launched.then((r) => {
+        if (active.get(t.id) !== p) return;
+        finish(run, r, runs, saveRuns, { expectedPid: myPid });
+      }).finally(() => { if (active.get(t.id) === p) active.delete(t.id); });
+      active.set(t.id, p);
     };
     // The launch mode (T641, ADR-0324): its scheduled change, then what the orchestrator asked for with `lancia`, checked again
     // now: the rules always, the week and the window unless it took the risk. In both modes.
@@ -1442,7 +1775,7 @@ export async function execute({ max: maxAsked, only, task, always = false, coman
 
 /** Copies an interruption from the runs on disk into a run this process holds (`stato`, when, why). */
 function keepInterruption(run, disk) {
-  Object.assign(run, { stato: 'interrotto', interrotto: disk.interrotto, spegnimento: disk.spegnimento });
+  Object.assign(run, { stato: 'interrotto', interrotto: disk.interrotto, spegnimento: disk.spegnimento, limiteInCorso: undefined });
 }
 
 /**
@@ -1454,13 +1787,13 @@ export function recoverRuns(runs, { isAlive = alive, readLog = () => '', at = no
   const found = { seguiti: [], finiti: [], persi: [], ripresi: [] };
   for (const r of Object.values(runs)) {
     if (r.stato === 'interrotto' && r.spegnimento) {
-      Object.assign(r, { stato: 'sospeso', fermoFino: at, pid: undefined, spegnimento: undefined });
+      Object.assign(r, { stato: 'sospeso', fermoFino: at, pid: undefined, spegnimento: undefined, limiteInCorso: undefined });
       found.ripresi.push(r);
     } else if (r.stato !== 'in corso') continue;
     else if (isAlive(r.pid)) found.seguiti.push(r);
     else if (readOutput(readLog(r)).outcome) found.finiti.push(r);
     else {
-      Object.assign(r, { stato: 'sospeso', fermoFino: at, pid: undefined });
+      Object.assign(r, { stato: 'sospeso', fermoFino: at, pid: undefined, limiteInCorso: undefined });
       found.persi.push(r);
     }
   }
@@ -1596,6 +1929,9 @@ export function cancelRestart({ chi, ...opts } = {}) {
 }
 
 export function finish(run, { code, text, log }, runs, saveRuns, opts = {}) {
+  // A process stopped by the pipeline itself to resume after a background usage limit has already been replaced by a new one:
+  // its exit must never mark the run `finito`, `fallito` or `interrotto`.
+  if (opts.expectedPid !== undefined && run.pid !== opts.expectedPid) return;
   const stateDir = opts.stateDir ?? STATE_DIR;
   const config = opts.config ?? CONFIG;
   const sayFn = opts.say ?? say;
@@ -1609,6 +1945,7 @@ export function finish(run, { code, text, log }, runs, saveRuns, opts = {}) {
   const out = readOutput(text);
   if (out.session) run.sessione = out.session;
   run.pid = undefined;
+  delete run.limiteInCorso;
   // Stopped on purpose (`interrompi`, `ferma --ora`): it waits, with its conversation, for `riprendi` or the next start.
   const disk = readJson(runsFile, {})[run.id];
   if (disk?.stato === 'interrotto' || run.stato === 'interrotto') {
@@ -1691,6 +2028,7 @@ function showSlots(budget, queues) {
  */
 export function lockDir() {
   if (process.env.PIPELINE_LOCK) return process.env.PIPELINE_LOCK;
+  if (process.env.PIPELINE_STATE) return path.join(STATE_DIR, 'lock');
   try { return path.join(path.resolve(git(['rev-parse', '--path-format=absolute', '--git-common-dir']), '..'), '.pipeline', 'lock'); }
   catch { return path.join(STATE_DIR, 'lock'); }
 }
@@ -1756,6 +2094,37 @@ export function leaveTurn(kind, pid, { dir = lockDir() } = {}) {
   if (fs.existsSync(queue)) for (const f of fs.readdirSync(queue)) if (f.endsWith(`-${pid}.json`)) fs.rmSync(path.join(queue, f), { force: true });
 }
 
+/**
+ * Releases every turn (`browser`, `test`, `typecheck`, `build`) held or queued by `id` (matched via `chi`, set from
+ * `PIPELINE_TASK`), killing any living `turno` process tree first (on Windows a background shell may have detached from
+ * the CLI tree, and `taskkill /F` skips exit handlers so lock files stay on disk). Never touches other tasks' turns.
+ */
+export function releaseTaskTurns(id, { dir = lockDir(), kill = killTree, isAlive = alive } = {}) {
+  if (!id || !dir || !fs.existsSync(dir)) return [];
+  const released = [];
+  for (const kind of Object.keys(TURNS)) {
+    const lock = path.join(dir, `${kind}.json`);
+    const h = readJson(lock, undefined);
+    if (h?.chi === id) {
+      if (h.pid && isAlive(h.pid)) kill(h.pid);
+      leaveTurn(kind, h.pid, { dir });
+      released.push({ kind, pid: h.pid, ruolo: 'titolare', comando: h.comando });
+    }
+    const queue = path.join(dir, `${kind}.attesa`);
+    if (fs.existsSync(queue)) {
+      for (const f of fs.readdirSync(queue)) {
+        const file = path.join(queue, f);
+        const w = readJson(file, undefined);
+        if (w?.chi !== id) continue;
+        if (w.pid && isAlive(w.pid)) kill(w.pid);
+        try { fs.rmSync(file, { force: true }); } catch { /* gone already */ }
+        released.push({ kind, pid: w.pid, ruolo: 'attesa', comando: w.comando });
+      }
+    }
+  }
+  return released;
+}
+
 /** Every turn: who holds it and how many wait. */
 export function turnsOf({ dir = lockDir() } = {}) {
   return Object.fromEntries(Object.keys(TURNS).map((kind) => {
@@ -1793,11 +2162,13 @@ export async function runInTurn(kind, command, { dir = lockDir(), every = Number
   if (!TURNS[kind]) { console.error(`Turno sconosciuto: ${kind} (${Object.keys(TURNS).join(', ')})`); return 2; }
   const me = { chi: process.env.PIPELINE_TASK ?? path.basename(process.cwd()), pid: process.pid, comando: command.join(' '), arrivo: Date.now() };
   const inherited = process.env.PIPELINE_TURNO;
+  let activeChild;
   const spawnIt = (stdio, env) => new Promise((resolve) => {
     // Not detached: the shell shares the caller's console (a hidden one under a task), so it opens no window (T425).
     const child = spawn(command.join(' '), { stdio, shell: true, windowsHide: true, env: { ...withoutApiKeys(process.env), ...env } });
-    child.on('error', (e) => { console.error(e.message); resolve(1); });
-    child.on('close', (c) => resolve(c ?? 1));
+    activeChild = child;
+    child.on('error', (e) => { activeChild = undefined; console.error(e.message); resolve(1); });
+    child.on('close', (c) => { activeChild = undefined; resolve(c ?? 1); });
   });
   const run = async (env) => {
     if (!LOGGED_TURNS.has(kind)) return spawnIt('inherit', env);
@@ -1815,7 +2186,7 @@ export async function runInTurn(kind, command, { dir = lockDir(), every = Number
   }
   const leave = () => leaveTurn(kind, me.pid, { dir });
   process.on('exit', leave);
-  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { leave(); process.exit(130); });
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { if (activeChild?.pid) killTree(activeChild.pid); leave(); process.exit(130); });
   let told;
   for (;;) {
     const r = tryTurn(kind, me, { dir });
@@ -2191,12 +2562,14 @@ function dropLaunches(done, opts) {
 // --- Commands --------------------------------------------------------------------------------------------------
 
 function status() {
+  const runs = readJson(RUNS, {});
   const budget = loadBudget();
-  const queues = plan(loadTasks(), readJson(RUNS, {}), budget);
+  const queues = plan(loadTasks(), runs, budget);
   showSlots(budget, queues);
   writeJson(BUDGET, budget);
-  writePlan(queues, budget);
+  writePlan(queues, budget, { runs });
   for (const [k, l] of Object.entries(queues)) console.log(`${k}: ${l.map((t) => t.id).join(' ') || '—'}`);
+  for (const line of stalledLimitLines(runs)) console.log(line);
   console.log(`modalità dei lanci: ${describeMode(modeOf())}`);
   const restart = readJson(RESTART, undefined);
   if (restart) console.log(`riavvio in sospeso: ${describeRestart(restart, readJson(RUNS, {}), loadTasks())}`);
@@ -2504,7 +2877,7 @@ export function resumeTasks(ids, opts) {
     if ((run.integrato && (!t || isDone(t.status))) || (noWorktree && t && isDone(t.status))) { console.log(`${id}: è chiuso, nulla cambia`); continue; }
     const why = run.integrato ? ': già integrato' : noWorktree ? ': il suo worktree non c\'è più' : '';
     const again = Boolean(run.sessione) && !why;
-    if (again) Object.assign(run, { stato: 'sospeso', fermoFino: now(), motivoSospensione: undefined, reteTentativi: undefined, esito: undefined, fine: undefined, pid: undefined });
+    if (again) Object.assign(run, { stato: 'sospeso', fermoFino: now(), motivoSospensione: undefined, reteTentativi: undefined, limiteInCorso: undefined, esito: undefined, fine: undefined, pid: undefined });
     else runs[id] = retireRun(run);
     writeJson(p.runs, runs);
     say(`${id}: rimesso in coda (${again ? 'riprende la sua conversazione' : `riparte da capo${why}`})`, p.report);
@@ -2522,9 +2895,11 @@ export function interruptTasks(ids, opts) {
   for (const id of list) {
     const run = runs[id];
     if (run?.stato !== 'in corso') { console.log(`${id}: non è in corso`); continue; }
-    Object.assign(run, { stato: 'interrotto', interrotto: now(), spegnimento: opts?.spegnimento || undefined });
+    Object.assign(run, { stato: 'interrotto', interrotto: now(), spegnimento: opts?.spegnimento || undefined, limiteInCorso: undefined });
     writeJson(p.runs, runs);
     if (run.pid) killTree(run.pid);
+    if (!opts?.repo && !opts?.stateDir) releaseTaskTurns(id);
+    else if (opts?.lockDir) releaseTaskTurns(id, { dir: opts.lockDir });
     say(opts?.spegnimento ? `${id}: interrotto per lo spegnimento (riprende al riavvio)` : `${id}: interrotto dall'orchestratore (riprende con riprendi ${id})`, p.report);
     interrupted.push(id);
   }
