@@ -4,6 +4,7 @@
   "kind": "system",
   "logic": "logic.lua",
   "order": 60,
+  "events": ["entity:broken"],
   "ui": {
     "id": "legge",
     "titolo": "La legge",
@@ -29,10 +30,5 @@
         "etichetta": "Abbatti la statua"
       }
     ]
-  },
-  "singleton": {
-    "legge": {
-      "protetti": 0
-    }
   }
 }

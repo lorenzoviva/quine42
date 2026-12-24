@@ -186,7 +186,8 @@ interface KernelLua {
   seed(n: number): void;
   has(id: string, fn: string): boolean;
   run(id: string, fn: string, a?: unknown, b?: unknown, c?: unknown, d?: unknown, e?: unknown): unknown;
-  hear(id: string, name: string, data: unknown): unknown;
+  run_seeded(seed: number, id: string, fn: string, a?: unknown, b?: unknown, c?: unknown, d?: unknown, e?: unknown): unknown;
+  hear(id: string, name: string, data: unknown, seed?: number): unknown;
   check(src: string, chunkname: string): string | null;
   rune_kind(src: string): string;
   set_line(key: string, src: string): string | null;
@@ -774,11 +775,20 @@ export class Sandbox {
 
   /**
    * An event to a module (T773, ADR-0418): its `on_event(name, data)`, with `data` given as a flat table, a copy of its own for each
-   * listener. False when the tick's budget is gone and the call was not made: the event waits for the next tick. True otherwise, also
-   * when the module failed (its fault is raised) or the sandbox could not go in: an event is never said twice.
+   * listener. False when the tick has not the budget of a whole call left and the call was not made: the event waits for the next tick. True otherwise, also
+   * when the module failed (its fault is raised) or the sandbox could not go in: an event is never said twice. `seed`: the seed of the
+   * call's random generator, set in the same crossing.
    */
-  hear(id: string, name: string, data: unknown): boolean {
-    return this.enter(`module:${id}:on_event`, true, () => this.K.hear(id, name, flat(data)) !== false);
+  hear(id: string, name: string, data: unknown, seed?: number): boolean {
+    return this.enter(`module:${id}:on_event`, true, () => this.K.hear(id, name, flat(data), seed === undefined ? undefined : seed >>> 0) !== false);
+  }
+
+  /**
+   * As `run`, with the seed of the call's random generator (T35) set in the same crossing (T773): `seed` then `run` are two calls from
+   * the kernel into Lua, and each costs about 30 µs whatever it does. The draws are the same.
+   */
+  runSeeded(seed: number, id: string, fn: string, ...args: unknown[]): unknown {
+    return this.enter(`module:${id}:${fn}`, undefined, () => this.K.run_seeded(seed >>> 0, id, fn, ...args));
   }
 
   /** The tick's budget begins (ADR-0105): universe code from here to tickEnd shares it. */

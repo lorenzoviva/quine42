@@ -7,12 +7,18 @@
 //   2. the same as an argument of a call from the kernel (`Sandbox.run`): what a delivery of `on_event` costs
 //   3. the way back: `bus.emit(name, data)`, a Lua table read by the kernel
 //   4. the two ways of making the copy: through wasmoon's `ccall`, by name, and straight through the exports of the wasm module
+//   5. the events in a whole kernel (the seed's world): what saying one costs, what a delivery to a module that listens costs
 //
 //   node node_modules/vite-node/dist/cli.mjs lab/scripts/confine-tabella-piana.ts
 //
 // Times are of this machine and this Node: read the ratios first, the microseconds as an order of magnitude.
 
 import { LuaFactory } from 'wasmoon';
+import { MockAiModels } from '../../src/kernel/ai/mock';
+import { bundledFiles } from '../../src/kernel/bundle';
+import { LUA_LIMITS } from '../../src/kernel/contract';
+import { Kernel } from '../../src/kernel/kernel';
+import { memoryStore } from '../../src/kernel/repo';
 import { flat, Sandbox, type Host } from '../../src/kernel/sandbox';
 import { fakeHost } from '../../tests/helpers';
 
@@ -102,6 +108,19 @@ function M.emit_bare(n)
   return n
 end
 
+-- The two measures of the study (§ 1.5), to read the others against: a call that gives back a number, a field of a view already had.
+function M.call(n)
+  local s = 0
+  for _ = 1, n do s = s + world.player() end
+  return s
+end
+function M.field(n)
+  local d = world.nature()
+  local s = 0
+  for _ = 1, n do s = s + d.x end
+  return s
+end
+
 return M`;
 
 /** The median time of `fn`, in microseconds, over `runs` runs of `reps` calls each (after a warm-up). */
@@ -165,6 +184,74 @@ async function twoWays(): Promise<{ ccall: number; raw: number }> {
   return out;
 }
 
+/**
+ * The events in a whole kernel: the seed's world with one module that listens to `item:taken` and to `lua:measure`, and one that says.
+ * What the kernel pays to say an event somebody listens to, and one nobody does; what a delivery costs, the listener reading its data.
+ */
+async function inKernel(): Promise<{ say: number; unheard: number; deliver: number; emit: number; emitUnheard: number; tick: number }> {
+  const files = { ...bundledFiles };
+  const module = (id: string, extra: Record<string, unknown>, logic: string) => {
+    files[`modules/${id}/manifest.json`] = JSON.stringify({ id, name: id, kind: 'system', logic: 'logic.lua', order: 90, ...extra });
+    files[`modules/${id}/logic.lua`] = logic;
+  };
+  // The listener only reads its data (a sum kept in a variable of the measure): what a module does with an event is its own cost.
+  module('bench.ear', { events: ['item:taken', 'lua:measure'] }, `local M = {}
+local n = 0
+function M.on_event(name, d)
+  n = n + d.who + d.count + d.x + d.y + d.time + #d.chi + #d.item
+end
+return M`);
+  module('bench.voice', {}, `local M = {}
+function M.say(n, name)
+  for i = 1, n do bus.emit(name, { who = 12, chi = "me", item = "item.x", count = 1, x = 12.5, y = -7.25, time = i }) end
+  return n
+end
+return M`);
+  const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels() });
+  for (let i = 0; i < 30; i++) k.tick(1 / 60);
+  const self = k as unknown as { happened(name: string, data: Record<string, unknown>, chi?: string): void; hearEvents(): void; tickCount: number };
+  const data = { who: 12, item: 'item.x', count: 1, x: 12.5, y: -7.25 };
+  const n = Math.min(32, LUA_LIMITS.events.deliveries.value);
+  const round = (fn: () => void): number => {
+    const out: number[] = [];
+    for (let r = 0; r < 60; r++) {
+      const t0 = performance.now();
+      fn();
+      out.push(((performance.now() - t0) * 1000) / n);
+      // Whatever was said is heard, outside the measure, and the next round is a new tick.
+      self.tickCount++;
+      self.hearEvents();
+      self.tickCount++;
+    }
+    return out.sort((a, b) => a - b)[30];
+  };
+  const say = round(() => {
+    for (let i = 0; i < n; i++) self.happened('item:taken', data, 'me');
+  });
+  const unheard = round(() => {
+    for (let i = 0; i < n; i++) self.happened('item:used', data, 'me');
+  });
+  const deliver = (() => {
+    const out: number[] = [];
+    for (let r = 0; r < 60; r++) {
+      for (let i = 0; i < n; i++) self.happened('item:taken', data, 'me');
+      self.tickCount++;
+      const t0 = performance.now();
+      self.hearEvents();
+      out.push(((performance.now() - t0) * 1000) / n);
+      self.tickCount++;
+    }
+    return out.sort((a, b) => a - b)[30];
+  })();
+  // From Lua: thirty-two events in a call is the share of a module in a tick.
+  const emit = round(() => void k.runModule('bench.voice', 'say', n, 'measure'));
+  const emitUnheard = round(() => void k.runModule('bench.voice', 'say', n, 'nobody'));
+  const tick = time(() => k.tick(1 / 60), 120, 5);
+  const faults = k.faults.list().filter((f) => f.key.startsWith('module:bench.') || f.key.startsWith('events:'));
+  if (faults.length) throw new Error(faults.map((f) => `${f.key}: ${f.message}`).join('; '));
+  return { say, unheard, deliver, emit, emitUnheard, tick };
+}
+
 async function main(): Promise<void> {
   const fake = fakeHost();
   const faults: string[] = [];
@@ -219,7 +306,10 @@ async function main(): Promise<void> {
 
   const emit = time(() => lua('emit', N), 30) / N;
   const emitBare = time(() => lua('emit_bare', N), 30) / N;
+  const refCall = time(() => lua('call', N), 40) / N;
+  const refField = time(() => lua('field', N), 40) / N;
   const ways = await twoWays();
+  const world = await inKernel();
 
   console.log('| Che cosa | Vista (µs) | Tabella piana (µs) | Vista / piana |');
   console.log('|---|---:|---:|---:|');
@@ -227,6 +317,16 @@ async function main(): Promise<void> {
   console.log(`\nUna chiamata dal kernel a una funzione di un modulo senza argomenti (\`Sandbox.run\`): ${fmt(call)} µs.`);
   console.log(`\`bus.emit(nome)\` da Lua: ${fmt(emitBare)} µs; con una tabella di 7 campi che il kernel legge: ${fmt(emit)} µs (${heard > 0 ? 'letta' : 'NON letta'}).`);
   console.log(`La copia dei 7 campi da sola, su una VM spoglia: ${fmt(ways.ccall)} µs chiamando le funzioni C per nome come wasmoon (\`ccall\`), ${fmt(ways.raw)} µs dalle esportazioni del modulo wasm (${(ways.ccall / ways.raw).toFixed(0)}× meno).`);
+  console.log(`Le due misure dello studio (§ 1.5) su questa macchina, adesso: una chiamata che torna un numero ${fmt(refCall)} µs (lì 4,0), un campo di una vista già avuta ${fmt(refField)} µs (lì 14,4).`);
+  console.log('\nGli eventi in un kernel intero (il mondo del seme, un modulo che ascolta e legge i 7 campi):');
+  console.log('| Che cosa | µs |');
+  console.log('|---|---:|');
+  console.log(`| il kernel dice un evento che qualcuno ascolta (controllo dei dati, copia, fila) | ${fmt(world.say)} |`);
+  console.log(`| il kernel dice un evento che nessuno ascolta | ${world.unheard < 0.005 ? '< 0,01' : fmt(world.unheard)} |`);
+  console.log(`| una consegna: \`on_event\` di un modulo, come il viandante che l'ha causato | ${fmt(world.deliver)} |`);
+  console.log(`| \`bus.emit\` con 7 campi da un modulo, qualcuno ascolta | ${fmt(world.emit)} |`);
+  console.log(`| \`bus.emit\` con 7 campi da un modulo, nessuno ascolta | ${fmt(world.emitUnheard)} |`);
+  console.log(`\nUn tick del mondo del seme senza eventi: ${fmt(world.tick)} µs. Le consegne di un tick al tetto (${LUA_LIMITS.events.deliveries.value}) sono ${fmt((world.deliver * LUA_LIMITS.events.deliveries.value) / 1000)} ms, il ${((world.deliver * LUA_LIMITS.events.deliveries.value) / 166.67).toFixed(0)} % di un tick a 60 al secondo.`);
   if (faults.length) console.log(`\nGuasti: ${faults.join('; ')}`);
   sandbox.close();
 }

@@ -83,6 +83,8 @@ motivo: una riga si può sempre togliere, aggiungerne una vuol dire scrivere per
 |---|---|---|
 | una funzione per Lua | la riga in `LUA_PRIMITIVES`, la funzione nel preludio (`prelude.lua`) e nell'`Host` (`sandbox.ts`, `makeHost`, `emptyHost`, `fakeHost`) | il validatore, il riferimento dell'Ingegnere, la tabella; un modulo del seme che la usa, o una prova in `tests/contratto/` |
 | un hook | la riga in `LUA_HOOKS` e la chiamata nel kernel | il riferimento, la tabella |
+| un evento del kernel | la riga in `LUA_EVENTS` e la chiamata `happened(nome, dati, chi)` (o `did`) dove la cosa succede | il riferimento, la tabella; chi lo nomina in `events` lo sente |
+| un tetto | la riga in `LUA_LIMITS`, il controllo nel kernel, il suo test in `tests/sicurezza/` | la tabella |
 | un componente che solo il kernel scrive | la riga in `LUA_COMPONENTS` con `set: 'no'` | `ecs.set` lo rifiuta, l'Ingegnere lo sa |
 | un effetto | il tipo in `Effect`, la riga in `EFFECTS`, il ramo in `validateEffects`, chi lo applica | la tabella |
 | un campo del manifest | il campo in `Manifest`, la riga in `MANIFEST_FIELDS`, il controllo nel validatore | la tabella |
@@ -208,7 +210,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | Funzione | Torna | Per | Da | Tetti |
 |---|---|---|---|---|
 | `input.held(action, id)` | `true` or `false` | Ingegnere | 0.1 | — |
-| `bus.emit(name, data)` | — | Ingegnere | 0.1 | — |
+| `bus.emit(name, data)` | `true`, or `false` when the kernel does not take it | Ingegnere | 0.1 | 32 events said or caused by a module in a tick; `data` at most 2 KB and 4 tables deep, its numbers finite |
 
 **Pannelli**
 
@@ -267,6 +269,7 @@ Le funzioni di un modulo che il kernel chiama, se il modulo le ha.
 | `M.on_slot(user, slot, item, panel)` | Ingegnere | a system with a panel | 0.1 | When an item goes into a slot of the module's panel, or out of it (`item` is nil then). |
 | `M.on_ui(user, action)` | Ingegnere | a system with a panel | 0.1 | When the wanderer presses a button of the module's panel: `action` is the id of the button. |
 | `M.on_return(place, elapsed)` | Ingegnere | ogni modulo | 0.1 | When a place nobody was seeing is seen again, with the seconds passed (there, meanwhile, Lua was not running). |
+| `M.on_event(name, data)` | Ingegnere | a module that says `events` | 0.14 | When something the module listens to happened: `name` is the event as its manifest names it, `data` a table of its own (a copy: read it, keep it, change it). It is called at the tick after, never while the thing happens; an event a wanderer caused is heard as that wanderer (`world.player()` is their body, `world.say` reaches them). Keep nothing in Lua variables between two events: what must last goes in a component or in the store. |
 | `M.update(dt)` | Ingegnere | a system | 0.1 | At every tick, only for systems. |
 | `M.generate_chunk(cx, cy, seed, size)` | generatore | the module of the terrain | 0.1 | The draft of a place: its rows of terrain codes. |
 | `M.generate_relief(cx, cy, seed, size)` | generatore | the module of the terrain | 0.10 | The relief of a place where the world has a true one: its levels. |
@@ -281,15 +284,74 @@ Un hook riceve al più 5 argomenti.
 
 ### Gli eventi
 
-Oggi un modulo dice eventi al kernel, e non ne ascolta: l'ascolto (`M.on_event`) è la primitiva `E` dello studio (§ 5.1).
+Un modulo **ascolta** ciò che succede invece di cercarlo a ogni tick (la primitiva `E` dello studio, § 5.1;
+[ADR-0418](../adr/0418-gli-eventi-in-ascolto-e-la-tabella-piana.md)): nomina gli eventi nel campo `events` del suo manifest e ha
+`M.on_event(name, data)`. L'iscrizione sta nel manifest e non in una chiamata: la logica resta senza stato, il kernel sa chi chiamare senza
+eseguire niente, il validatore la controlla (`eventErrors`) e questa tabella la mostra.
+
+- **Gli eventi del kernel** sono un elenco chiuso (`from: 'kernel'`): il kernel li dice con `happened(nome, dati, chi)` nel punto in cui la
+  cosa succede, e solo quelli si nominano nudi in `events`. In `data`, `who` è il corpo che ha agito, `chi` il viandante, `target` ciò su cui,
+  `x` e `y` dove (caselle del mondo), `place` la chiave del luogo, `time` il secondo del mondo: ognuno solo dove si sa.
+- **Gli eventi dei moduli**: ciò che un modulo dice con `bus.emit("alarm", dati)` un altro lo ascolta come `lua:alarm`. Il kernel sente
+  subito, sul suo bus, quelli che conosce (`from: 'module'`: `death`); un modulo non può dire un evento del kernel al posto suo
+  (`bus.emit("item:taken")` si sente come `lua:item:taken`).
+- **Al tick dopo, in ordine, mai nella stessa chiamata**: ciò che è detto durante un tick si sente nel successivo, prima dei sistemi, nell'ordine
+  in cui è stato detto; chi ascolta lo stesso evento lo sente nell'ordine dei sistemi (`order`, poi l'id). Niente rientro: un ciclo fra due
+  moduli è tanti eventi a tick quanti la loro quota, non un blocco.
+- **`data` è una tabella piana** (`flat`, → [`lua-sandbox.md`](lua-sandbox.md)): una copia per ogni ascoltatore, una tabella Lua vera che si
+  legge, si scorre con `pairs` e si tiene senza altri attraversamenti. Ciò che un modulo dice è controllato prima di entrare in fila: solo
+  dati (numeri finiti, testi, booleani, liste e tabelle), entro i tetti qui sotto.
+- **Come il viandante che l'ha causato**: un evento nato dall'azione di un viandante (o da un sistema che gira per lui) si sente `as` lui:
+  `world.player()` è il suo corpo, e `world.say` gli arriva come avviso anche fuori da un'azione (in molti, sul suo client e su nessun altro).
+  Chi l'ha causato lo dice il kernel (`causerOf`: il `user` dell'hook quando è il corpo di un viandante), mai il modulo.
+- **Niente si salva, niente esce**: gli eventi in attesa non sopravvivono a una chiusura né a un rollback (chi deve ricordare usa il
+  magazzino); sono del server, uno specchio non ne dice e non ne sente; nessun campo nuovo arriva a un client (regola 8f).
+- **`bus.emit` risponde**: `true` se l'evento è preso, `false` se no. I dati non validi e la quota superata sono un guasto del modulo che parla
+  (`module:<id>:emit`, che l'Ingegnere ripara nei moduli generati); la fila piena è `events:flood`. I guasti passano dopo un secondo quieto.
 
 <!-- contratto:events -->
-| Evento | Lo dice | Con | Da | Che cosa succede |
-|---|---|---|---|---|
-| `death` | un modulo (`bus.emit`) | `{hunger=, thirst=}` | 0.1 | The death of the wanderer: the kernel hears it and closes their life. `sys.needs` says it; `morte`, its name before the contract 0.5, is still heard. |
-| `net:arrived` | il kernel | `{id=}` | 0.14 | A body carried along a net (`world.net_ride`) reached the end of its way. No module hears the kernel's events yet. |
-| `net:left` | il kernel | `{id=}` | 0.14 | A body carried along a net got off before the end. |
+| Evento | Lo dice | Lo sente | Con | Da | Che cosa succede |
+|---|---|---|---|---|---|
+| `death` | un modulo (`bus.emit`) | il kernel, subito; i moduli come `lua:death`, al tick dopo | `{hunger=, thirst=}` | 0.1 | The death of the wanderer: the kernel hears it and closes their life. `sys.needs` says it; `morte`, its name before the contract 0.5, is still heard. |
+| `death` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, cause=, x=, y=, time=}` | 0.14 | A wanderer died: `cause` is `"thirst"`, `"hunger"`, `"wounds"`, `"drowned"` or `"asphyxiated"`. They may come back to life in the same world. |
+| `entity:broken` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{target=, module=, item=, name=, tags=, x=, y=, place=, who=, chi=, time=}` | 0.14 | A thing of the world was broken and is gone: `target` the id it had (no entity any more), `module` the module it was of (or `item`, for an item lying there), `name` its name, `tags` those of its manifest (a list); `who` and `chi` only when a wanderer did it. |
+| `item:taken` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, item=, count=, x=, y=, time=}` | 0.14 | A wanderer picked up an item, or lifted a thing of the world that can be carried (`item` is then `thing:<module>`). |
+| `item:dropped` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, item=, count=, target=, on=, x=, y=, time=}` | 0.14 | A wanderer put down an item, or a thing of the world they carried: `target` is the thing lying there now, `on` the furniture it was put on, when it was. |
+| `item:used` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, item=, time=}` | 0.14 | A wanderer used an item from the inventory. |
+| `item:given` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, target=, to=, item=, count=, time=}` | 0.14 | A wanderer gave an item to another: `target` is the body of who received it, `to` who they are. |
+| `container:opened` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, target=, x=, y=, time=}` | 0.14 | A wanderer opened a container (`target`). |
+| `action:done` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, target=, action=, x=, y=, time=}` | 0.14 | A wanderer did an action of the menu of a thing: `action` is its id, `target` the thing (gone already, if the action took it away). |
+| `spell:cast` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, name=, target=, x=, y=, time=}` | 0.14 | A wanderer cast a spell: `name` is its name in the world, `x`, `y` where it fell, `target` what stood there. |
+| `place:loaded` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{place=, x=, y=, away=, time=}` | 0.14 | A place has its things and is seen: `place` is its key (as in `on_return`), `x`, `y` its middle tile, `away` the seconds nobody saw it (only when it had been left). |
+| `place:left` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{place=, x=, y=, time=}` | 0.14 | A place nobody sees any more went away with its things: what stood there is no entity any more. |
+| `day:phase` | il kernel | i moduli che lo nominano in `events`, uno a tick | `{phase=, day=, time=}` | 0.14 | The part of the day changed, or the world opened in it: `phase` is `"morning"`, `"day"`, `"evening"` or `"night"`, `day` counts the days of the world. |
+| `wanderer:joined` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, time=}` | 0.14 | A wanderer has a body in the world: at its opening, when they come in, when their body is made again (`who` is the new one). |
+| `wanderer:left` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{chi=, time=}` | 0.14 | A wanderer left the world: their body is gone. |
+| `vehicle:boarded` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, target=, time=}` | 0.14 | A wanderer stepped on the deck of a vehicle (`target`). |
+| `vehicle:left` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, target=, time=}` | 0.14 | A wanderer stepped off the deck of a vehicle (`target`). |
+| `net:arrived` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, x=, y=, time=}` | 0.14 | A body carried along a net (`world.net_ride`) reached the end of its way; `chi` when it is a wanderer. |
+| `net:left` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, x=, y=, time=}` | 0.14 | A body carried along a net got off before the end; `chi` when it is a wanderer. |
+
+18 eventi del kernel, 1 che il kernel ascolta dai moduli.
 <!-- /contratto:events -->
+
+### I tetti
+
+Una tabella sola (`LUA_LIMITS`, regola 8e): ogni primitiva nuova ci scrive i suoi, e ognuno ha il suo test in `tests/sicurezza/`. I tetti
+delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Tetti» della loro riga.
+
+<!-- contratto:limits -->
+| Tetto | Valore | Che cosa limita |
+|---|---|---|
+| `events.subscriptions` | 24 | the events a module listens to (`events` of its manifest) |
+| `events.name` | 40 | the characters of the name of an event of a module, after `lua:` |
+| `events.emits` | 32 | the events a module says or causes in a tick: beyond, they are dropped and the module has the fault `module:<id>:emit` |
+| `events.pending` | 256 | the events waiting to be heard, in the whole universe: beyond, an event is dropped and the fault is `events:flood` |
+| `events.fromModules` | 192 | of the events waiting, those the modules said: the rest of the room is kept for what the kernel says |
+| `events.deliveries` | 64 | the deliveries of a tick (an event to a module): what is left waits for the next tick, in order |
+| `events.dataSize` | 2048 | the characters of the `data` of an event written as JSON |
+| `events.dataDepth` | 4 | how deep the tables of the `data` of an event go |
+<!-- /contratto:limits -->
 
 ### I componenti noti
 
@@ -373,6 +435,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `description` | tutti | — | `forge.concept`, `mechanic.design`, kernel | What it is, in the language of the world. |
 | `logic` | system, entity, item, player, generator | `validateForged` | kernel | The file of its Lua beside the manifest; the code itself is `forge.code`, `mechanic.design` or `forge.fix`. |
 | `order` | system | — | kernel, autore | Systems run in ascending order each tick. |
+| `events` | system, entity, item, player | `eventErrors` | `forge.code`, `mechanic.design`, autore | The events its `on_event` listens to, at most 24: events of the kernel by their name, those of the modules as `lua:<name>`. |
 | `appearance` | entity, item, player | `parseManifest` | `forge.concept`, `genesis.style`, kernel | `glyph`, `color`, `look`, `model`, `class`, `size`. |
 | `physics` | entity, item, player | `parseManifest` | `forge.physics`, kernel | `solid`, `radius`, `pushable`, `mass`, `friction`, `speed`, `drift` (0-1, how the wind carries it). |
 | `components` | entity, item, player, system | — | `forge.code`, kernel | The components an entity of the module is born with. |
@@ -428,7 +491,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `actions` | entity | `parseManifest`, `validateEffects` | `forge.concept`, `action.judge` | What one can do to it from the menu: `id`, `label`, `requires`, `effects`. |
 | `cases` | system | `cleanCases` | `mechanic.design` | The cases of a system: small scenes the bench runs with the real code. |
 
-61 campi. Quelli che nessun compito del Concilio scrive, col motivo:
+62 campi. Quelli che nessun compito del Concilio scrive, col motivo:
 
 - `singleton`: only the modules the kernel calls by name have one
 - `persist`: what lasts for a generated module is its store (`world.store_set`): the rollback of the seed's own state is not the Council's to say
@@ -610,7 +673,7 @@ Lo studio ne aveva contati 14 aperti e 8 dichiarati (§ 2.2). Costruendo il regi
 - **I campi annidati** (di `tiles`, di `vehicle`, di `layouts`) hanno una riga sola, quella del campo che li contiene: i loro
   controlli stanno nel validatore, i loro nomi qui sotto, a mano.
 - **Il modello di ogni compito** (quale modello risponde) non è nel censimento: lo decidono `universe.json → ai` e la lobby.
-- **I tetti** stanno nella riga della loro funzione, a parole: una tabella sola dei limiti (`LUA_LIMITS`) nasce con le primitive nuove.
+- **I tetti delle funzioni di prima** stanno ancora nella riga della loro funzione, a parole: la tabella dei limiti (`LUA_LIMITS`) è nata con gli eventi, e ogni primitiva nuova ci scrive i suoi.
 
 ## Per esteso, a mano
 

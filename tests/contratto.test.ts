@@ -14,11 +14,13 @@ import {
   engineerReference,
   GUARDED_COMPONENTS,
   HOOK_ARGS,
+  KERNEL_EVENTS,
   LUA_COMPONENTS,
   LUA_EVENTS,
   LUA_FORBIDDEN,
   LUA_GLOBALS,
   LUA_HOOKS,
+  LUA_LIMITS,
   LUA_PRIMITIVES,
   LUA_SECTIONS,
   LUA_TABLES,
@@ -37,7 +39,7 @@ import { memoryStore } from '../src/kernel/repo';
 import { Sandbox, type Host } from '../src/kernel/sandbox';
 import { EFFECT_TYPES, type FileMap } from '../src/kernel/types';
 import { apiErrors, LUA_API } from '../src/kernel/validator';
-import { agentCommits, attributedWrites, contentCommits, effectTypesIn, hooksCalled, kernelEmits, kernelSources, luaCode, luaEventsHeard, luaHooks, luaUses, parserTags, preludeEnvironment, read, ROOT, seedLua, tasksAsked, walk } from '../tools/contratto/codice';
+import { agentCommits, attributedWrites, contentCommits, effectTypesIn, hooksCalled, kernelSays, kernelSources, luaCode, luaEventsHeard, luaHooks, luaUses, parserTags, preludeEnvironment, read, ROOT, seedLua, tasksAsked, walk } from '../tools/contratto/codice';
 import { kernelWordLists } from '../tools/contratto/parole';
 import { CONTRACT_DOC, renderContract } from '../tools/contratto/tabelle';
 import { fakeHost } from './helpers';
@@ -288,9 +290,32 @@ return M`;
       for (const h of LUA_HOOKS.filter((x) => x.for !== 'engineer')) expect(seed.has(h.name), `${h.name} (${h.of})`).toBe(true);
     });
 
-    it('gli eventi: ciò che il kernel ascolta dai moduli e ciò che dice da sé', () => {
+    it('gli eventi: ciò che il kernel ascolta dai moduli, e ciò che dice ai moduli è l’elenco chiuso del registro', () => {
       expect(luaEventsHeard()).toEqual(LUA_EVENTS.filter((e) => e.from === 'module').map((e) => e.name).sort());
-      for (const e of LUA_EVENTS.filter((x) => x.from === 'kernel')) expect(kernelEmits(e.name), e.name).toBe(true);
+      // Every event of the registry is said somewhere (`happened`, `did`), and the kernel says no event the registry does not have.
+      const says = kernelSays();
+      expect(says.open, 'un evento il cui nome non si legge dal codice').toEqual([]);
+      expect(says.names).toEqual([...KERNEL_EVENTS].sort());
+      expect(new Set(LUA_EVENTS.map((e) => `${e.from} ${e.name}`)).size, 'una riga per evento e per chi lo dice').toBe(LUA_EVENTS.length);
+      for (const e of LUA_EVENTS) {
+        expect(e.since, e.name).toMatch(/^\d+\.\d+$/);
+        // What an event of the kernel says is in its row: every one says when.
+        if (e.from === 'kernel') expect(e.data, e.name).toContain('time=');
+      }
+    });
+
+    it('gli eventi: il riferimento li insegna tutti all’Ingegnere, coi tetti del registro', () => {
+      const reference = engineerReference();
+      for (const e of LUA_EVENTS.filter((x) => x.from === 'kernel')) expect(reference, e.name).toContain(`\`"${e.name}"\` \`${e.data}\``);
+      expect(reference).toContain(`at most ${LUA_LIMITS.events.subscriptions.value}`);
+      expect(reference).toContain(`at most ${LUA_LIMITS.events.emits.value} events a tick`);
+      expect(reference).toContain(`${LUA_LIMITS.events.dataSize.value} characters`);
+      // The ceilings are numbers the kernel keeps: each a positive integer with what it bounds.
+      for (const [group, rows] of Object.entries(LUA_LIMITS))
+        for (const [name, l] of Object.entries(rows)) {
+          expect(Number.isInteger(l.value) && l.value > 0, `${group}.${name}`).toBe(true);
+          expect(l.doc.length, `${group}.${name}`).toBeGreaterThan(10);
+        }
     });
 
     it('i componenti che il pavimento tiene sono quelli del registro', () => {

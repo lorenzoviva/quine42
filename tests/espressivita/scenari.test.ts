@@ -1,7 +1,7 @@
 // T183: the scenarios of the author, each a real module in the kernel in miniature. See docs/design/espressivita.md.
 
 import { describe, expect, it } from 'vitest';
-import { runScenario, series } from './banco';
+import { DT, logicOf, manifestOf, open, newLasting, runScenario, series, universeWith } from './banco';
 
 const WATER = ['wwwww', 'wwwww', 'wwwww', 'wwwww', 'wwwww'];
 
@@ -225,7 +225,9 @@ describe('the market, in a session', () => {
 });
 
 describe('laws and factions', () => {
-  it('a crime is seen by counting, the bounty grows, the guard comes', async () => {
+  // Until T773 the crime was seen by counting what was protected at every tick, and given to whoever stood nearest: no event said what
+  // was broken nor by whom. Now the module hears `entity:broken` (ADR-0418): what it was, and who did it.
+  it('a crime is heard, not counted: the event says what was broken and who did it, the bounty is theirs, the guard comes', async () => {
     const run = await runScenario(
       'mech.fazioni',
       {
@@ -242,8 +244,40 @@ describe('laws and factions', () => {
     expect(run.dopo['fedina.taglia']).toBe(50);
     expect(run.dopo['fedina.reati']).toBe(1);
     expect(run.dopo['0:protetto.da']).toBe('assente');
+    // Said to who did it, by name of what they broke: the event carries it, the thing is gone.
+    expect(run.messaggi).toContain("Hai abbattuto Statua del fondatore: c'è una taglia su di te.");
     const guard = run.frames.map((f) => f.pos[2]!);
     const dist = ([x, y]: number[]) => Math.hypot(x - 0.5, y - 0.5);
     expect(dist(guard.at(-1)!)).toBeLessThan(dist(guard[0]));
+    // Nothing is counted at every tick any more: the code of the law walks the protected things only when the wanderer strikes.
+    const update = logicOf('mech.fazioni').slice(logicOf('mech.fazioni').indexOf('function M.update'));
+    expect(update).not.toContain('protetto');
+    expect(manifestOf('mech.fazioni').events).toEqual(['entity:broken']);
   });
+
+  it('what nobody broke is nobody’s crime: counting, the law of before fined whoever stood near', async () => {
+    // A whole kernel: the bench has no way for the world itself to break a thing.
+    const k = await open(newLasting(universeWith('mech.fazioni', 'gente.statua', 'gente.guardia')));
+    const me = k.wandererEntity;
+    k.ecs.set(me, 'fedina', { taglia: 0, reati: 0 });
+    const at = k.wandererCarpet();
+    const said: string[] = [];
+    k.bus.on('ui:message', (m: { text: string }) => said.push(m.text));
+    // The statue falls by itself, the wanderer beside it: the kernel takes it away, nobody did it.
+    const fallen = k.spawnModuleEntity(k.modules.get('gente.statua')!, at.x + 1, at.y);
+    (k as unknown as { breakEntity(id: number): void }).breakEntity(fallen);
+    for (let i = 0; i < 5; i++) k.tick(DT);
+    expect(k.ecs.alive.has(fallen)).toBe(false);
+    expect(k.ecs.get(me, 'fedina')).toEqual({ taglia: 0, reati: 0 });
+    expect(said.filter((t) => t.includes('taglia'))).toEqual([]);
+    // The wanderer strikes another from the panel: that one is theirs, heard at the tick after.
+    const struck = k.spawnModuleEntity(k.modules.get('gente.statua')!, at.x + 1, at.y);
+    k.uiAction('legge', 'abbatti');
+    expect(k.ecs.alive.has(struck)).toBe(false);
+    expect(k.ecs.get(me, 'fedina')).toEqual({ taglia: 0, reati: 0 });
+    k.tick(DT);
+    expect(k.ecs.get(me, 'fedina')).toEqual({ taglia: 50, reati: 1 });
+    expect(said).toContain("Hai abbattuto Statua del fondatore: c'è una taglia su di te.");
+    expect(k.faults.list().filter((f) => f.key.startsWith('module:mech.fazioni'))).toEqual([]);
+  }, 60_000);
 });

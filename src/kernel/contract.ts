@@ -301,23 +301,23 @@ export interface LuaEvent {
 export const LUA_EVENTS = [
   { name: 'death', since: '0.1', from: 'module', data: '{hunger=, thirst=}', doc: 'The death of the wanderer: the kernel hears it and closes their life. `sys.needs` says it; `morte`, its name before the contract 0.5, is still heard.' },
   { name: 'death', since: '0.14', from: 'kernel', data: '{who=, chi=, cause=, x=, y=, time=}', doc: 'A wanderer died: `cause` is `"thirst"`, `"hunger"`, `"wounds"`, `"drowned"` or `"asphyxiated"`. They may come back to life in the same world.' },
-  { name: 'entity:broken', since: '0.14', from: 'kernel', data: '{target=, module=, name=, tags=, x=, y=, place=, who=, chi=, time=}', doc: 'A thing of the world was broken and is gone: `target` the id it had (no entity any more), `module` the module it was of, `name` its name, `tags` those of its manifest (a list); `who` and `chi` only when a wanderer did it.' },
-  { name: 'item:taken', since: '0.14', from: 'kernel', data: '{who=, chi=, item=, count=, x=, y=, time=}', doc: 'A wanderer picked an item up from the ground.' },
-  { name: 'item:dropped', since: '0.14', from: 'kernel', data: '{who=, chi=, item=, count=, target=, x=, y=, time=}', doc: 'A wanderer put an item down: `target` is the thing lying there now.' },
+  { name: 'entity:broken', since: '0.14', from: 'kernel', data: '{target=, module=, item=, name=, tags=, x=, y=, place=, who=, chi=, time=}', doc: 'A thing of the world was broken and is gone: `target` the id it had (no entity any more), `module` the module it was of (or `item`, for an item lying there), `name` its name, `tags` those of its manifest (a list); `who` and `chi` only when a wanderer did it.' },
+  { name: 'item:taken', since: '0.14', from: 'kernel', data: '{who=, chi=, item=, count=, x=, y=, time=}', doc: 'A wanderer picked up an item, or lifted a thing of the world that can be carried (`item` is then `thing:<module>`).' },
+  { name: 'item:dropped', since: '0.14', from: 'kernel', data: '{who=, chi=, item=, count=, target=, on=, x=, y=, time=}', doc: 'A wanderer put down an item, or a thing of the world they carried: `target` is the thing lying there now, `on` the furniture it was put on, when it was.' },
   { name: 'item:used', since: '0.14', from: 'kernel', data: '{who=, chi=, item=, time=}', doc: 'A wanderer used an item from the inventory.' },
   { name: 'item:given', since: '0.14', from: 'kernel', data: '{who=, chi=, target=, to=, item=, count=, time=}', doc: 'A wanderer gave an item to another: `target` is the body of who received it, `to` who they are.' },
   { name: 'container:opened', since: '0.14', from: 'kernel', data: '{who=, chi=, target=, x=, y=, time=}', doc: 'A wanderer opened a container (`target`).' },
   { name: 'action:done', since: '0.14', from: 'kernel', data: '{who=, chi=, target=, action=, x=, y=, time=}', doc: 'A wanderer did an action of the menu of a thing: `action` is its id, `target` the thing (gone already, if the action took it away).' },
-  { name: 'spell:cast', since: '0.14', from: 'kernel', data: '{who=, chi=, name=, x=, y=, time=}', doc: 'A wanderer cast a spell: `name` is its name in the world, `x`, `y` where it fell.' },
+  { name: 'spell:cast', since: '0.14', from: 'kernel', data: '{who=, chi=, name=, target=, x=, y=, time=}', doc: 'A wanderer cast a spell: `name` is its name in the world, `x`, `y` where it fell, `target` what stood there.' },
   { name: 'place:loaded', since: '0.14', from: 'kernel', data: '{place=, x=, y=, away=, time=}', doc: 'A place has its things and is seen: `place` is its key (as in `on_return`), `x`, `y` its middle tile, `away` the seconds nobody saw it (only when it had been left).' },
   { name: 'place:left', since: '0.14', from: 'kernel', data: '{place=, x=, y=, time=}', doc: 'A place nobody sees any more went away with its things: what stood there is no entity any more.' },
   { name: 'day:phase', since: '0.14', from: 'kernel', data: '{phase=, day=, time=}', spread: true, doc: 'The part of the day changed, or the world opened in it: `phase` is `"morning"`, `"day"`, `"evening"` or `"night"`, `day` counts the days of the world.' },
-  { name: 'wanderer:joined', since: '0.14', from: 'kernel', data: '{who=, chi=, x=, y=, time=}', doc: 'A wanderer entered the world.' },
+  { name: 'wanderer:joined', since: '0.14', from: 'kernel', data: '{who=, chi=, time=}', doc: 'A wanderer has a body in the world: at its opening, when they come in, when their body is made again (`who` is the new one).' },
   { name: 'wanderer:left', since: '0.14', from: 'kernel', data: '{chi=, time=}', doc: 'A wanderer left the world: their body is gone.' },
   { name: 'vehicle:boarded', since: '0.14', from: 'kernel', data: '{who=, chi=, target=, time=}', doc: 'A wanderer stepped on the deck of a vehicle (`target`).' },
   { name: 'vehicle:left', since: '0.14', from: 'kernel', data: '{who=, chi=, target=, time=}', doc: 'A wanderer stepped off the deck of a vehicle (`target`).' },
-  { name: 'net:arrived', since: '0.14', from: 'kernel', data: '{who=, x=, y=, time=}', doc: 'A body carried along a net (`world.net_ride`) reached the end of its way.' },
-  { name: 'net:left', since: '0.14', from: 'kernel', data: '{who=, x=, y=, time=}', doc: 'A body carried along a net got off before the end.' },
+  { name: 'net:arrived', since: '0.14', from: 'kernel', data: '{who=, chi=, x=, y=, time=}', doc: 'A body carried along a net (`world.net_ride`) reached the end of its way; `chi` when it is a wanderer.' },
+  { name: 'net:left', since: '0.14', from: 'kernel', data: '{who=, chi=, x=, y=, time=}', doc: 'A body carried along a net got off before the end; `chi` when it is a wanderer.' },
 ] as const satisfies readonly LuaEvent[];
 
 /** An event the kernel says: only these may be raised (`Kernel.happened`), and only these named bare in the `events` of a manifest. */
@@ -610,7 +610,7 @@ export function engineerReference(): string {
   out.push(`Ready effects: the module \`core.effects\` applies \`{ type = "fire" | "light" | "shield" | "terrain" | ... }\`. The types: ${(Object.keys(EFFECTS) as EffectType[]).map((t) => `\`${t}\``).join(', ')}.`);
   out.push('### Events');
   out.push(
-    `A module hears what happens instead of looking for it at every tick: it names the events in "events" (at most ${LUA_LIMITS.events.subscriptions.value}) and has \`M.on_event(name, data)\`. Prefer an event to a count in \`update\`. An event is heard at the tick after it happened, in order; \`data\` is a table of your own. In it \`who\` is the body that did it, \`chi\` the wanderer it is of (a text), \`target\` what it was done to, \`x\`, \`y\` where, \`time\` when: each only where it is known. The events of the kernel:`,
+    `A module hears what happens instead of looking for it at every tick: it names the events in "events" (at most ${LUA_LIMITS.events.subscriptions.value}) and has the function \`on_event(name, data)\` (see above). Prefer an event to a count in \`update\`. An event is heard at the tick after it happened, in order; \`data\` is a table of your own. In it \`who\` is the body that did it, \`chi\` the wanderer it is of (a text), \`target\` what it was done to, \`x\`, \`y\` where, \`time\` when: each only where it is known. The events of the kernel:`,
   );
   for (const e of LUA_EVENTS) if (e.from === 'kernel') out.push(`- \`"${e.name}"\` \`${e.data}\`: ${e.doc}${'spread' in e ? ' Heard by one module a tick.' : ''}`);
   out.push(

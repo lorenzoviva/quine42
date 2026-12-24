@@ -1565,14 +1565,15 @@ export class Kernel {
   runModule(id: string, fn: string, ...args: unknown[]): { value: unknown; failed: boolean } {
     const key = `module:${id}:${fn}`;
     this.faultFlag = null;
-    this.seedLua(key, typeof args[0] === 'number' ? args[0] : 0);
+    // The seed of its draws goes in with the call (T773): one crossing, not two.
+    const seed = this.seedOf(key, typeof args[0] === 'number' ? args[0] : 0);
     const outer = this.luaModule;
     const cause = this.causing;
     this.luaModule = id;
     this.causing = this.causerOf(id, fn, args) ?? cause;
     let value: unknown;
     try {
-      value = this.sandbox.run(id, fn, ...args);
+      value = this.sandbox.runSeeded(seed, id, fn, ...args);
     } finally {
       this.luaModule = outer;
       this.causing = cause;
@@ -1682,7 +1683,8 @@ export class Kernel {
   /**
    * The events said before this tick go to who listens (T773), in the order they were said: each to every module whose manifest names
    * it, in the systems' order, as `M.on_event(name, data)` with a copy of the data, run as the wanderer who caused it. Inside the tick's
-   * budget and before the systems: when the budget is gone the rest waits for the next tick, and at most `deliveries` are made in one.
+   * budget and before the systems: when the tick has not the budget of a whole call left the rest waits for the next tick (a listener is
+   * never cut short by what the others spent), and at most `deliveries` are made in one.
    * An event heard by one module a tick (`spread`: the part of the day) goes on beside the others, one listener at a time.
    */
   private hearEvents(): void {
@@ -1699,7 +1701,7 @@ export class Kernel {
 
   /**
    * The next listener of an event hears it, and the event leaves the queue when it was the last. False when the listener could not be
-   * called (the tick has no budget left): the event stays where it is, for the next tick.
+   * called (the tick has not the budget of a call left): the event stays where it is, for the next tick.
    */
   private hearNext(e: Pending): boolean {
     const listeners = this.events.listeners(e.name);
@@ -1709,13 +1711,13 @@ export class Kernel {
       const who = (e.data as { who?: unknown }).who;
       const hear = (): boolean => {
         this.faultFlag = null;
-        this.seedLua(key, typeof who === 'number' ? who : 0);
+        const seed = this.seedOf(key, typeof who === 'number' ? who : 0);
         const outer = { module: this.luaModule, cause: this.causing, hearing: this.hearing };
         this.luaModule = id;
         this.causing = e.chi;
         this.hearing = e;
         try {
-          return this.sandbox.hear(id, e.name, e.data);
+          return this.sandbox.hear(id, e.name, e.data, seed);
         } finally {
           this.luaModule = outer.module;
           this.causing = outer.cause;
@@ -1758,10 +1760,15 @@ export class Kernel {
    * never from the clock, so two kernels with the same universe and the same input draw the same numbers.
    */
   private seedLua(key: string, entity: number): void {
+    this.sandbox.seed(this.seedOf(key, entity));
+  }
+
+  /** The seed of the next call of `key` for `entity` at this tick (`seedLua`): counted, so that two calls of a tick draw differently. */
+  private seedOf(key: string, entity: number): number {
     const k = hash32(hashStr(key), Number.isFinite(entity) ? entity : 0);
     const n = this.luaCalls.get(k) ?? 0;
     this.luaCalls.set(k, n + 1);
-    this.sandbox.seed(hash32(this.config?.seed ?? 0, this.tickCount, k, n));
+    return hash32(this.config?.seed ?? 0, this.tickCount, k, n);
   }
 
   /** A generator for one draw of the kernel at this tick (T35): the same in every kernel of the universe. */
