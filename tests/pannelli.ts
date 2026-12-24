@@ -55,10 +55,10 @@ end
 return M`,
 };
 
-/** The body of a thing of the tests `dx` tiles east of a wanderer. */
-export function thing(k: Kernel, module: string, who = 'me', dx = 1.5): number {
+/** The body of a thing of the tests `dx` tiles east of a wanderer; with an `origin`, one that is the same at every opening of the world. */
+export function thing(k: Kernel, module: string, who = 'me', dx = 1.5, origin?: string): number {
   const at = k.as(who, () => k.wandererCarpet());
-  return k.spawnModuleEntity(k.modules.get(module)!, at.x + dx, at.y);
+  return k.spawnModuleEntity(k.modules.get(module)!, at.x + dx, at.y, undefined, origin);
 }
 
 /** A wanderer is somewhere else, their carpet under them. */

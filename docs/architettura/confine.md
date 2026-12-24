@@ -123,6 +123,7 @@ imprese letti per elenchi di campi, una riga di cronaca, il caso dell'universo, 
 Ci sono **le domande al Concilio** (`council.ask`, [ADR-0426](../adr/0426-chiedere-al-concilio-da-lua.md), → [`contratto.md`](contratto.md#le-domande-al-concilio)) e **l'ora e
 l'atmosfera** ([ADR-0427](../adr/0427-l-ora-la-luce-e-l-atmosfera-per-regione-da-lua.md)): il giorno e la luce letti, il tempo che fa e il colore del suolo chiesti per
 una regione e per un tempo (→ [`contratto.md`](contratto.md#latmosfera-chiesta-da-un-modulo)).
-Non ci sono ancora: le altre primitive (cose posate, pannelli ricchi, azioni di
-forma, effetti, input), le librerie `lib.*`, i cataloghi e i timbri nel seme, abiti/bivi/calendario in Lua, l'Ingegnere a turni, un compito che scriva un impianto o
+E ci sono **le cose che restano e le azioni di forma** ([ADR-0428](../adr/0428-le-cose-che-restano-e-le-azioni-di-forma-da-lua.md)): `world.place` nel piano di un luogo, le azioni del menu da Lua, nessun
+corpo murato (→ [`contratto.md`](contratto.md#le-cose-che-restano-e-le-loro-forme)).
+Non ci sono ancora: le altre primitive (pannelli ricchi, effetti, input), le librerie `lib.*`, i cataloghi e i timbri nel seme, abiti/bivi/calendario in Lua, l'Ingegnere a turni, un compito che scriva un impianto o
 un ipogeo. Sono la catena dello step 46, un task per voce.

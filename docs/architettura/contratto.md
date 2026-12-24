@@ -108,7 +108,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 |---|---|---|---|---|
 | `ecs.get(id, name)` | the component, a table you can change, or `nil` | Ingegnere | 0.1 | — |
 | `ecs.set(id, name, table)` | `true`, or `false` when the kernel keeps that component | Ingegnere | 0.1 | — |
-| `ecs.spawn(table_of_components)` | the id of the new entity, or `nil` | Ingegnere | 0.1 | — |
+| `ecs.spawn(table_of_components)` | the id of the new entity, or `nil` | Ingegnere | 0.1 | 256 alive of a module, with those of `world.spawn` |
 | `ecs.destroy(id)` | — | Ingegnere | 0.1 | — |
 | `ecs.each("a, b", function(id, a, b) ... end)` | — | Ingegnere | 0.1 | — |
 | `ecs.first(name)` | the id of the first entity with that component, or `nil` | Ingegnere | 0.1 | — |
@@ -117,7 +117,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 
 | Funzione | Torna | Per | Da | Tetti |
 |---|---|---|---|---|
-| `world.spawn(module, x, y)` | the id of the new entity, or `nil` | Ingegnere | 0.1 | — |
+| `world.spawn(module, x, y)` | the id of the new entity, or `nil` | Ingegnere | 0.1 | 256 alive of a module, with those of `ecs.spawn` |
 | `world.player()` | the id of the wanderer who acts now | Ingegnere | 0.1 | — |
 | `world.player_pos()` | `{x=, y=}` | Ingegnere | 0.1 | — |
 | `world.wanderers()` | a list of `{id=, chi=, x=, y=}` | Ingegnere | 0.1 | — |
@@ -148,6 +148,17 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `inventory.equipped(id)` | the id of the item held, or `nil` | Ingegnere | 0.1 | — |
 | `items.find(name)` | the id of the item with that name, or `nil` | Ingegnere | 0.1 | — |
 | `items.def(id)` | `{id=, name=, category=, weight=, tags=, slot=, effects=}` or `nil` | Ingegnere | 0.1 | — |
+
+**Le cose che restano, e le loro forme**
+
+| Funzione | Torna | Per | Da | Tetti |
+|---|---|---|---|---|
+| `world.place(module, x, y, {yaw=, state=})` | the id of the thing, or `nil, why` | Ingegnere | 0.14 | 8 asks a tick and 120 a minute of the world for a module, refused or not; 60 things an hour of the world for a module, 48 in a place, 4 000 in the world; `state` at most 1 KB |
+| `world.unplace(id)` | `true`, or `false` when it is not one your module put there | Ingegnere | 0.14 | — |
+| `world.origin(id)` | a text, or `nil` | Ingegnere | 0.14 | — |
+| `world.form_do(id, action)` | `true`, or `false` when nothing changes | Ingegnere | 0.14 | 8 a tick for a module, 240 a minute of the world for all of them; a building counts for more |
+| `world.form_actions(id)` | a list of names | Ingegnere | 0.14 | 16 a tick for a module; a building counts for more |
+| `world.form_reset(id)` | `true`, or `false` when nothing changes | Ingegnere | 0.14 | as `world.form_do` |
 
 **Ciò che dura**
 
@@ -238,7 +249,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `ui.slot(panel, slot)` | the item in that slot, or `nil` | Ingegnere | 0.1 | — |
 | `items.bonus(id, name)` | a number, 0 if none | Ingegnere | 0.1 | — |
 
-76 funzioni in 8 tabelle, 75 per l'Ingegnere.
+82 funzioni in 8 tabelle, 81 per l'Ingegnere.
 <!-- /contratto:api -->
 
 ### Ciò che un modulo vede oltre le tabelle
@@ -301,6 +312,28 @@ Le funzioni di un modulo che il kernel chiama, se il modulo le ha.
 
 Un hook riceve al più 5 argomenti.
 <!-- /contratto:hooks -->
+
+### Le cose che restano, e le loro forme
+
+Ciò che `world.spawn` crea non è di nessun luogo e non c'è più alla prossima apertura; ciò che `world.place` mette resta (T775,
+[ADR-0428](../adr/0428-le-cose-che-restano-e-le-azioni-di-forma-da-lua.md); `src/kernel/placedthings.ts`, puro; il kernel in `placeThing`, `unplaceThing`, `formAsked`, `freeBodies`):
+
+- **Sta nel piano del luogo** (`ChunkPlan.placed`): il numero, il modulo, il punto, il verso, `by` (il modulo che l'ha messa) e `who` (il viandante che agiva,
+  quando era cosa di uno). Nasce col `chunk` e l'`origin` di ogni cosa del luogo, e da lì vale ciò che il kernel fa già per origine: va e torna, il
+  contenitore, la forma, si prende, si rompe. Ai client arriva come ogni entità, e chi l'ha messa non esce (regola 8f).
+- **La chiave è l'origine**: `world.origin(id)` è `"3,-2#p7"`, la stessa a ogni apertura, e il numero non si ridà mai. Vale per qualunque cosa che resta (`#o3`,
+  un mobile spostato) e un magazzino la ammette come chiave. Lo `state` di `world.place` sta nel magazzino del modulo **della cosa**, che lo legge da
+  `on_spawn` in poi, e se ne va con lei; ciò che ne sa chi l'ha messa sta nel suo, sotto la stessa chiave.
+- **Dove sta lo decide il kernel** (`spotFailure`, lo stesso controllo di ciò che posa un viandante, ADR-0168): il suolo che regge, niente e nessuno lì,
+  mai davanti a una porta né su un cantiere, e nessuna via chiusa (regola 10). Finché il modello non è pronto vale tutta la sua scatola. Se no, `nil` e un
+  perché di `LUA_PLACE_REASONS`: chi scrive il modulo ha sempre qualcosa da dire al viandante.
+- **La toglie solo chi l'ha messa** (`world.unplace`), e ciò che il contenitore teneva resta a terra. Presa da un viandante, è sua.
+- **Le azioni di forma** sono quelle del menu: `world.form_actions(id)` dice quali cambierebbero la cosa adesso, `form_do` ne fa una, `form_reset` la rimette come
+  il suo programma la fa. Durano se la cosa resta. Mai il corpo di un viandante, un pezzo d'interno, un treno in corsa.
+- **Nessun corpo murato**: chi sta dove la forma diventa solida va sul pavimento libero più vicino (`freeBodies` → `safereturn.ts`), chiunque l'abbia cambiata: un
+  modulo, il menu, «Altro…», una persona a una porta.
+- **I tetti** in `LUA_LIMITS.things` e `LUA_LIMITS.forms` (V-070), compreso quello alle **entità vive** di `world.spawn` e `ecs.spawn`, 256 per modulo (`madeByLua`; non `core.*`). I
+  guasti sono `module:<id>:place`, `:spawn`, `:form`, uno ciascuno, e passano dopo un secondo quieto. Una riga del tappeto non posa; uno specchio nemmeno.
 
 ### Gli eventi
 
@@ -488,6 +521,17 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `events.deliveries` | 64 | the deliveries of a tick (an event to a module): what is left waits for the next tick, in order |
 | `events.dataSize` | 2048 | the characters of the `data` of an event written as JSON |
 | `events.dataDepth` | 4 | how deep the tables of the `data` of an event go |
+| `things.asks` | 8 | the `world.place` of a module in a tick, those refused too: beyond, `nil, "often"` and the module has the fault `module:<id>:place` |
+| `things.minute` | 120 | the same in a minute of the world: to find that no way is closed is work also when the answer is no |
+| `things.hour` | 60 | the things a module puts down with `world.place` in an hour of the world (3600 seconds) |
+| `things.place` | 48 | the things the modules have put in one place |
+| `things.universe` | 4000 | the things the modules have put in the whole universe |
+| `things.state` | 1024 | the characters of the `state` of a thing written as JSON |
+| `things.alive` | 256 | the entities a module has made with `world.spawn` and `ecs.spawn` and that are still there: beyond, nothing is made and the module has the fault `module:<id>:spawn` |
+| `forms.changes` | 8 | the `world.form_do` and `world.form_reset` of a module in a tick: beyond, nothing changes and the module has the fault `module:<id>:form` |
+| `forms.reads` | 16 | the `world.form_actions` of a module in a tick |
+| `forms.minute` | 240 | the changes of form the modules make in a minute of the world, in the whole universe |
+| `forms.voxels` | 128000 | the voxels a change of form counts one for: a building, or a thing changed many times since it was made, counts for more (the first of a tick is always done) |
 | `registries.reads` | 8 | the readings of the registries (`world.places`, `people`, `person`, `ventures`) of a module in a tick: beyond, nothing comes back and the module has the fault `module:<id>:registries` |
 | `registries.reach` | 5 | how far `world.places` looks from the place of its point, in places |
 | `registries.places` | 121 | the places `world.places` gives |

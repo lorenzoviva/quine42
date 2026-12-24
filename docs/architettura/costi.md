@@ -23,15 +23,15 @@
 - Lezione ricorrente: i modelli non contano caratteri né caselle. Il kernel ripara le forme (griglie,
   regole dei programmi, nomi nelle ricette) e posiziona le cose; si scarta solo ciò che non si capisce.
 - **Una richiesta all'Ingegnere** (T777, ADR-0424): il codice e una correzione, coi pesi di `forge.code` e `forge.fix` in `CALL_TOKENS` (un prompt di
-  26 700 token: i 18 800 misurati nello studio del confine, § 7.3, più ciò di cui il ruolo e il riferimento dell'API sono cresciuti da allora, da
-  16 000 a 43 400 caratteri con `council.ask` e l'atmosfera, a 3,5 caratteri per token; contati, non misurati di nuovo). Chi allunga il
+  28 000 token: i 18 800 misurati nello studio del confine, § 7.3, più ciò di cui il ruolo e il riferimento dell'API sono cresciuti da allora, da
+  16 000 a 48 300 caratteri con `council.ask`, l'atmosfera e le cose che restano, a 3,5 caratteri per token; contati, non misurati di nuovo). Chi allunga il
   riferimento (`npm run contratto -- --riferimento`) rifà quel conto. Al 24/12/2026, da `engineerTiers`:
 
   | Livello | Google | a richiesta | un'ora | OpenRouter | a richiesta | un'ora |
   |---|---|---:|---:|---|---:|---:|
   | `standard` | Flash-Lite | 0,011 $ | 1,44 $ | Flash-Lite | 0,011 $ | 1,66 $ |
-  | `strong` | Gemini 3.8 Flash | 0,046 $ | 1,51 $ | Sonnet 5.5 | 0,092 $ | 1,82 $ |
-  | `max` | Argon | 0,27 $ | 1,96 $ | Opus 5.6 | 0,18 $ | 2,01 $ |
+  | `strong` | Gemini 3.8 Flash | 0,047 $ | 1,51 $ | Sonnet 5.5 | 0,095 $ | 1,83 $ |
+  | `max` | Argon | 0,28 $ | 1,98 $ | Opus 5.6 | 0,19 $ | 2,02 $ |
 
   Il tetto è 0,25 $ a `strong` e 0,60 $ a `max`, contato sulle chiamate vere (`EngineerRequest`). Gemini 3.8 Flash raddoppia dall'1/1/2027. Nella stima
   oraria le righe della Fucina (tipi d'abitante, cose nuove, sessioni) contano due chiamate su cinque col modello del livello.

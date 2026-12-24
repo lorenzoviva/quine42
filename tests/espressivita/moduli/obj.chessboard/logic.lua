@@ -10,16 +10,12 @@ local function at(pieces, square) return pieces:sub(square, square) end
 local function put(pieces, square, piece) return pieces:sub(1, square - 1) .. piece .. pieces:sub(square + 1) end
 local function is_white(piece) return piece:match("%u") ~= nil end
 
--- Where a board stands is its name in the store: its id is of this session only.
-local function key(id)
-  local p = ecs.get(id, "pos")
-  return "board." .. math.floor(p.x) .. "." .. math.floor(p.y)
-end
-
 local function game_of(id)
   local g = ecs.get(id, "game")
   if g then return g end
-  local kept = world.store_get(key(id))
+  -- Kept under who the board is, which is the same at every opening of the world; one that does not stay keeps nothing.
+  local who = world.origin(id)
+  local kept = who and world.store_get(who)
   ecs.set(id, "game", { pieces = kept and kept.pieces or START, white = not kept or kept.white == true })
   return ecs.get(id, "game")
 end
@@ -116,7 +112,8 @@ function M.on_ui(user, action, value, ctx)
       g.white, mine.held = not white, nil
     end
   end
-  world.store_set(key(id), { pieces = g.pieces, white = g.white })
+  local who = world.origin(id)
+  if who then world.store_set(who, { pieces = g.pieces, white = g.white }) end
   show(id)
   return nil
 end

@@ -352,7 +352,7 @@ describe('a chessboard for two, and who watches', () => {
     const files = manyPlayers(universeWith('obj.chessboard'));
     const k = await bootWith({}, files);
     expect(k.validator.validateForged(manifestOf('obj.chessboard'), logicOf('obj.chessboard'), new Set())).toEqual([]);
-    const id = thing(k, 'obj.chessboard');
+    const id = thing(k, 'obj.chessboard', 'me', 1.5, 'prova#scacchi');
     const at = k.wandererCarpet();
     for (const [i, who] of ['anna', 'bruno', 'carla'].entries()) {
       k.addWanderer(who, who);
@@ -409,8 +409,7 @@ describe('a chessboard for two, and who watches', () => {
     // The game is the board's: a world opened again has it as it was left.
     k.saveState();
     const again = await bootWith({}, { ...k.files });
-    const same = again.spawnModuleEntity(again.modules.get('obj.chessboard')!, at.x + 1.5, at.y);
-    await again.perform(same, 'act:play');
+    await again.perform(thing(again, 'obj.chessboard', 'me', 1.5, 'prova#scacchi'), 'act:play');
     expect((again.panelFields() as Record<string, string>)['chess.pieces'][e4 - 1]).toBe('♟');
     expect(faults(k)).toEqual([]);
   }, 120_000);

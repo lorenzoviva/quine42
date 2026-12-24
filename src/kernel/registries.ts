@@ -97,10 +97,12 @@ export interface WrittenPlace {
   cy: number;
   name: string;
   environment?: string;
+  /** How many things the modules have put in it to stay (T775): for the ceiling of the universe, never for Lua. */
+  placed?: number;
 }
 
 /** A place written, from what its plan, its map or the graph says: without an environment where it has none. */
-export const writtenPlace = (cx: number, cy: number, name: string | undefined, environment: string | undefined): WrittenPlace => ({ cx, cy, name: name ?? '', ...(environment ? { environment } : {}) });
+export const writtenPlace = (cx: number, cy: number, name: string | undefined, environment: string | undefined, placed?: number): WrittenPlace => ({ cx, cy, name: name ?? '', ...(environment ? { environment } : {}), ...(placed ? { placed } : {}) });
 
 /**
  * The places of the world that are written, whether loaded or not: what the universe said when it was opened (its maps, or the keys of its
@@ -131,6 +133,15 @@ export class WrittenPlaces {
   save(world: string, p: WrittenPlace): void {
     this.of(world);
     this.saved.set(`${p.cx},${p.cy}`, p);
+  }
+
+  /** How many things the modules have put in the places of the world to stay (T775), loaded or not. */
+  placed(world: string): number {
+    this.of(world);
+    let n = 0;
+    for (const [key, p] of this.listed ?? []) if (!this.saved.has(key)) n += p.placed ?? 0;
+    for (const p of this.saved.values()) n += p.placed ?? 0;
+    return n;
   }
 
   /** The place at a key, if it is written; `before` gives those of the graph while the maps are not read. */

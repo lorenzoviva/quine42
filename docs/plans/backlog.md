@@ -9640,7 +9640,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T773
 - Esito: `world.day`, `world.daylight` e `world.ambient_set` (`tint`, `fog`, `sky`, `precip`, `ground`) per regione, per la terra fra le regioni o per tutto il mondo (solo da un modulo di sistema), in `state.json → ambient` con scadenza e modulo; tetti in `LUA_LIMITS.ambient` e guasto `module:<id>:ambient`; campo `ambient` in `welcome` e `update`; disegno in `src/render/ambience.ts` e nelle particelle di `windborne.ts`; il suolo senza grana ha un materiale suo (`MAT.land`); prova `prova.ambiente` e modulo `mech.inverno` (inverno con zero caselle in `plan.edits`); costo 6, 7 e 16 µs; kernel 0.14.45, ADR-0427, glossario «Atmosfera» e «Ora del mondo». Sicurezza: V-069 aggiunta e chiusa alla nascita. Test: suite intera 6.130 verdi e 2 rossi; uno corretto dopo (`durata.test.ts`, rilanciato da solo, verde), l'altro è `tests/sicurezza/registro.test.ts` («numeri senza buchi»), rosso finché non entra la V-068 di T786: integrare dopo T786. Manca: nessun modulo del seme chiede ancora un tempo; niente suono della pioggia; ciuffi, alberi e tetti non si imbiancano; Concilio e abitanti non sanno che tempo fa. Non provato: l'Ingegnere coi modelli veri; l'aspetto classico (`?classica`) e i mondi coi pianeti a schermo; l'ultima correzione (niente gocce portate dal vento dentro la casa in cui si è) è coperta solo in parte dai test e non è stata rivista nel browser.
 
-### T775 · `L` e `F`: cose posate che durano e azioni di forma da Lua (A3) — `da fare`
+### T775 · `L` e `F`: cose posate che durano e azioni di forma da Lua (A3) — `fatto` (`8a85ebbb`)
 - Pipeline: claude · sforzo extra · stima 4.5% · approvato · browser · priorità 23
 - Step: 46
 - Contesto: studio § 5.2 e § 5.3.
@@ -9655,6 +9655,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: sì, leggero — una cosa posata e una forma cambiata da Lua, prima e dopo una ricarica.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T775`.
 - Dipende da: T771
+- Esito: `world.place`, `world.unplace`, `world.origin`, `world.form_do`, `world.form_actions`, `world.form_reset` (ADR-0428, V-070, kernel 0.14.46); lo scenario «posa» di T183 e una forma cambiata da Lua durano a una riapertura; nessun corpo murato, corretto anche dal menu; tetti per tick, minuto, ora, luogo, universo ed entità vive; 6 135 test verdi, typecheck verde, unico rosso `registro.test.ts` («numeri senza buchi») finché non entrano V-068 e V-069. Manca: il merge con `T801`, non ancora nel base; un modulo del seme che usi le primitive. Non provato: l'Ingegnere coi modelli veri; due schede nel browser (in molti c'è solo il test col server di sessione).
 
 ### T776 · Le mancanze di primitive nel registro del Concilio (A4) — `fatto` (`8346bbfa`)
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 24
@@ -9748,6 +9749,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Contesto: studio § 5.7 e § 5.11.
 - Confine: kernel (K5 primitiva: quattro direzioni sole, il cursore non lascia il client; K3 budget: la vista in Lua costa diciassette volte tanto) → espone: `input.pressed`, `input.aim`, `world.los`, `world.cast`, il campo `aim`
 - Cosa fare: le azioni `use` e `alt`, le pressioni brevi che non si perdono, la mira inviata solo quando serve e tagliata dal server, linea di vista e raggio nel kernel; `on_action` senza bersaglio che in molti arriva al server.
+- **Il conto dell'Ingegnere:** ogni riga nuova dell'API allunga il prompt di `forge.code` e `forge.fix`. A lavoro finito si rifà il conto in `CALL_TOKENS` (`src/kernel/coefficients.ts`) e nella tabella di `docs/architettura/costi.md` (`npm run contratto -- --riferimento`, 3,5 caratteri per token), con dentro anche ciò che ha aggiunto `T782`.
 - Test: il fucile di T183 mira oltre le quattro direzioni e non spara attraverso un muro; in `tests/sicurezza/` una mira falsa o a raffica; la mira di uno non va agli altri.
 - Browser: sì — in due schede.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T783`.
@@ -9759,6 +9761,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Contesto: studio § 5.5; ADR-0126 resta.
 - Confine: kernel (K5 primitiva: nessun messaggio al client per un evento istantaneo) → espone: `world.sound`, `world.flash`
 - Cosa fare: le due richieste, l'elenco nominato `cues` ai client vicini, l'elenco chiuso degli effetti, i tetti e la frequenza massima dei lampi.
+- **Il conto dell'Ingegnere:** ogni riga nuova dell'API allunga il prompt di `forge.code` e `forge.fix`. A lavoro finito si rifà il conto in `CALL_TOKENS` (`src/kernel/coefficients.ts`) e nella tabella di `docs/architettura/costi.md` (`npm run contratto -- --riferimento`, 3,5 caratteri per token), con dentro ciò che hanno aggiunto i task di prima.
 - Da `T774` (ADR-0427): `world.ambient_set` dà pioggia, neve, cenere e polvere senza suono, che è di questo task. A schermo non sono ancora stati visti con `?classica` né in un mondo coi pianeti (`astra`): guardarli nella verifica di questo task.
 - Test: un suono solo da un programma validato della libreria; in `tests/sicurezza/` i tetti e i lampi.
 - Browser: sì — gli effetti in due schede; il suono lo ascolta l'autore, l'esito gli dice come.
@@ -9828,6 +9831,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Contesto: studio § 5.12; risposta 4 A.
 - Confine: kernel (K5 primitiva: due moduli non possono condividere codice) → espone: `lib.*`, il tipo di modulo `library`, il campo `uses`
 - Cosa fare: le poche funzioni pure nel preludio; il tipo `library`, in un ambiente senza Host, dato in sola lettura a chi lo dichiara; il Concilio ne scrive solo dentro un suo pacchetto; una libreria del seme usata da due moduli; il seme che smette di riscriversi `clamp`.
+- **Il conto dell'Ingegnere:** ogni riga nuova dell'API allunga il prompt di `forge.code` e `forge.fix`. A lavoro finito si rifà il conto in `CALL_TOKENS` (`src/kernel/coefficients.ts`) e nella tabella di `docs/architettura/costi.md` (`npm run contratto -- --riferimento`, 3,5 caratteri per token), con dentro ciò che hanno aggiunto i task di prima.
 - Test: in `tests/sicurezza/` una libreria che non raggiunge l'Host, non si scrive da fuori e non ne usa un'altra; il validatore su un `uses` che non esiste.
 - Browser: no.
 - Quando è fatto: test e typecheck verdi; commit su `task/T789`.
@@ -9849,15 +9853,18 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Esito: creato il modulo di base `world.society` (`universe/modules/world.society/manifest.json`) con schema/validatore `societyErrors` e ripiego `SEED_SOCIETY` in `src/kernel/societydata.ts`, registrato `MANIFEST_FIELDS.society` nel Contratto; spostate nei dati le tabelle per lingua (`it`/`en`/`fr`/`es`), le costanti delle vite, fasi/oggetti/ruoli delle imprese, bivi e routine di `src/kernel/npc/`; rimossi id cablati (`item.ciocco`, `item.chiodi`, `smith`, `farmer`, `'p'`) e testo letto come dato in `life.ts`; corrette la giornata fissa a 600 s in `forks`, `away`, `ventures` e la cache di `readPeople` (`readPeopleView` + indice O(1) in `People`); `WORLD_WORDS` abbassato da 111 a 96; confronto sulle sei copie (`lab/scripts/societa-registra.ts`) con 0 differenze e 3 differenze attese nella prova a 900 s; ADR-0424, `societa.md`, `confine.md`, `contratto.md`, `struttura.md`, `AGENTS.md` (54 192 B), versione `0.14.41`; typecheck verde, 515/519 file passati nel giro completo e i 4 file di versione + `world-society`/`contratto`/`documenti` verdi dopo il ritocco di `universe/universe.json` (intera suite non rieseguita una seconda volta dopo quel solo ritocco di versione).
 
 ### T791 · Gli abiti e la via del seme dei bivi in Lua (B2) — `da fare`
-- Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 39
+- Pipeline: claude · sforzo high · stima 4% · approvato · priorità 39
 - Step: 46
 - Contesto: studio § 6.4, passo 2.
 - Confine: seme → espone: niente di nuovo, usa `T773` e `T785`
+- Versione: kernel **0.14.49**, ADR **0431**, voce di sicurezza **V-073** se serve (prima vengono `T775` con 0.14.46, 0428, V-070, `T792` con 0.14.47, 0429, V-071 e `T782` con 0.14.48, 0430, V-072). `AGENTS.md` resta sotto 55 296 byte: chi aggiunge sposta il «come» nei dettagli.
 - Cosa fare: `outfits.ts` e la via del seme di `forks.ts` in moduli del seme; `forkKind` scritto una volta sola; la via del modello resta nel kernel (paga qualcuno).
+- Gira accanto a `T792` (il calendario delle vite e le imprese, su `neon`), che tocca `src/kernel/npc/`, il modulo `world.society` e gli eventi di `contract.ts`: qui si resta su abiti e bivi, e prima di scrivere si guardano le sue righe (`git diff 3d...task/T792 -- src universe tests`; se il ramo non c'è più è già nel base).
+- **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1, e risparmia un task d'integrazione. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera (`npm run contratto`, `node tools/glossario/glossario.mjs`), la versione è la più alta fra 0.14.49 e quella del base; poi typecheck e suite.
 - Da `T785` (ADR-0422): `world.draw` mescola il testo una volta in più e non riproduce l'estrazione dei bivi di oggi: per avere le stesse scelte il kernel passa al modulo l'estrazione insieme ai tratti.
 - Test: gli stessi abiti e le stesse scelte delle registrazioni di `T790`; `vestire-individui` e `bivi-npc` verdi; il costo a bivio misurato.
-- Browser: sì, leggero — la gente vestita secondo il mestiere, in due ambientazioni.
-- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T791`.
+- Browser: no, perché uno solo alla volta guarda a schermo e ora è `T782`. L'esito dice `BROWSER: da verificare`; la gente vestita secondo il mestiere, in due ambientazioni, la guarda il primo task col browser che parte quando questo è nel base.
+- Quando è fatto: test e typecheck verdi, righe `BROWSER:`, `CONFINE:` e Sicurezza; commit su `task/T791`.
 - Dipende da: T773, T785, T790
 
 ### T792 · Il calendario delle vite e le regole delle imprese come politica del seme (B3) — `da fare`
@@ -10025,7 +10032,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: —
 - Esito: T786 e T774 integrati in `task/T801` con due commit di merge (kernel 0.14.44 poi 0.14.45, ADR-0426 e ADR-0427, V-068 e V-069), entrambi i lati tenuti, tabelle del Contratto e censimento rigenerati, `AGENTS.md` 54.733 byte. In più rispetto al merge: pesi di `forge.code` e `forge.fix` in `CALL_TOKENS` e tabella di `costi.md` rifatti sul riferimento dell'API di oggi (18.800 → 26.700 token di prompt, contati a 3,5 caratteri per token, non misurati); `confine.md` aggiornato; quattro test nuovi su `scripts` ed `engineerTier` insieme e su ciò che arriva a un client. Test: typecheck verde; suite intera verde al primo giro (524 file, 6.182 passati, 1 saltato), nessun rosso da attribuire né file da rilanciare. Sicurezza: nessuna superficie nuova oltre a V-068 e V-069, chiuse alla nascita nei loro task; `registro.test.ts` è verde. Manca: `docs/pipeline/domande/T786.md` resta aperta, la chiude l'orchestratore; chi allunga il riferimento dell'API deve rifare a mano il conto dei token (come, è in `costi.md`). Non provato: nessuna chiamata pagata, quindi OpenRouter con la ritenzione zero e l'Ingegnere coi modelli veri restano da provare; niente visto a schermo.
 
-### T802 · Integrare T775 sopra T801 — `da fare`
+### T802 · Integrare T775 sopra T801 — `fatto` (`112648e9`)
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 1
 - Step: —
 - Confine: quello di `T775` (kernel K5 e K2 → espone: `world.place`, `world.unplace`, `world.origin`, `world.form_do`, `world.form_actions`, `world.form_reset`); il merge non aggiunge altro
@@ -10047,3 +10054,4 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no (la verifica di T775 è fatta: `docs/catture/T775/`).
 - Quando è fatto: i commit di merge su `task/T802`; suite, test mirati e typecheck verdi; righe `CONFINE:` e Sicurezza.
 - Dipende da: —
+- Esito: uniti `task/T801` (`802ebd2a`) e `task/T775` (`112648e9`, kernel 0.14.46, ADR-0428, V-070), risolti i 13 conflitti, aggiornati `CALL_TOKENS` (`forge.code` 28 000 / 22 500, `forge.fix` 28 200 / 22 500 su 48 295 caratteri) e `docs/architettura/costi.md`, rigenerati Contratto e censimento del glossario; typecheck, 19 file mirati (324 test), `tests/sicurezza/` (56 file, 829 test, `registro.test.ts` senza buchi) e suite intera (526 file, 6 209 verdi, 1 saltato) tutti verdi; `T801` integrato in `3d` sullo stesso commit `350679a7`, nessun riallineamento aggiuntivo necessario; sicurezza: nessuna superficie nuova oltre V-070 già nel registro. Manca: nulla per l'integrazione. Non provato: browser (già verificato in T775, `docs/catture/T775/`).
