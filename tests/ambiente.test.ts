@@ -374,25 +374,25 @@ describe('the light under an ambience', () => {
 
 describe('the ground and what falls, on screen', () => {
   /** What the layers read of a kernel: some places of one terrain or two, a view, no wind. */
-  const stage = (view?: AmbientView) => {
+  const stage = (asked?: AmbientView) => {
     const S = 4;
     const chunks = new Map<string, unknown>();
     for (const [cx, cy] of [[0, 0], [1, 0]]) chunks.set(`${cx},${cy}`, { key: `${cx},${cy}`, cx, cy, version: 1, tiles: 'ggggwwwwggggwwww' });
     const k = {
-      view,
+      asked,
       config: { chunkSize: S },
       chunks,
       palette: { g: { layer: 'ground' }, w: { layer: 'liquid' } },
       ambientSeen() {
-        return this.view;
+        return this.asked;
       },
       windView: () => undefined,
-      tileAt: (x: number, y: number) => (Math.floor(y) % 2 === 0 ? 'g' : 'w'),
+      tileAt: (_x: number, y: number) => (Math.floor(y) % 2 === 0 ? 'g' : 'w'),
       groundAt: () => 0,
       shedding: () => ({ particles: [] }),
       structureAt: () => undefined,
     };
-    return k as unknown as Kernel & { view?: AmbientView };
+    return k as unknown as Kernel & { asked?: AmbientView };
   };
   const snow = (amount = 0.8): AmbientView => ({ looks: [{ ground: [['#ffffff', amount]], precip: ['snow', 1] }], at: { '0,0': 0 } });
   const at = { x: 2, y: 2 }, on = { shown: true, sheltered: false, away: false }, scroll = { ix: 0, iy: 0 };
@@ -413,7 +413,7 @@ describe('the ground and what falls, on screen', () => {
     expect(alpha(1, 1)).toBe(0);
     expect(alpha(5, 0)).toBe(0);
     // It goes: little by little, and then nothing is drawn.
-    k.view = undefined;
+    k.asked = undefined;
     let t = 5;
     for (; t < 6; t += DT) layer.update(k, DT, t, at, scroll, on);
     expect(alpha(1, 0)).toBeGreaterThan(60);
@@ -421,7 +421,7 @@ describe('the ground and what falls, on screen', () => {
     for (; t < 8.5; t += DT) layer.update(k, DT, t, at, scroll, on);
     expect(U.tintOn.value).toBe(0);
     // It comes to places already in sight.
-    k.view = snow(1);
+    k.asked = snow(1);
     for (; t < 9; t += DT) layer.update(k, DT, t, at, scroll, on);
     expect(alpha(1, 0)).toBeGreaterThan(0);
     expect(alpha(1, 0)).toBeLessThan(80);

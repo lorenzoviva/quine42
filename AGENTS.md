@@ -221,6 +221,7 @@ Le righe per intero, con le funzioni, i file e i casi, e Registro, Luogo, Fucina
 - **Le direttive del master**: `world/campaign.md` a sezioni per squadra, caricate in cache, quarta parete solo locale, mai ai client (ADR-0191) → `concilio.md`
 - **Il sito, il tema e le vesti**: landing launcher, `--skin-*`, scala aurea, veste sobria, a fumetto e futuristica (luci MarkovJunior e labirinto) → `sito.md`
 - **Confine e limiti di Lua**: sandbox wasmoon dietro `Crossing`, tetti di istruzioni, memoria e chiamate annidate, la tabella piana (`flat`, ADR-0421) → `lua-sandbox.md`; i registri del mondo letti per elenchi di campi (ADR-0422) → `contratto.md`
+- **L'ora e l'atmosfera da Lua** (ADR-0427): `world.day`, `world.daylight` e ciò che un modulo chiede per una regione e per un tempo (`ambient.ts`), solo aspetto, mai nella corona → `contratto.md`
 - **Il confine del kernel** (ADR-0415): le cinque ragioni per stare nel kernel, la riga `Confine:` dei task, il seme negli universi già nati, ciò che non lo segue più (ADR-0423) → `confine.md`
 - **Il Contratto** (ADR-0417): il registro, ciò che se ne genera, i `writes` di ogni compito, il collaudo, il cricchetto sulle parole → `contratto.md`
 - **Gemini, OpenRouter, Anthropic, Attore, coefficienti e Jev**: modelli, via diretta ad Anthropic (`AnthropicGate`, ADR-0291), cache esplicita dell'Attore (ADR-0186), decisioni chiuse (`decisions.ts`, ADR-0157), OpenRouter (ADR-0193) → `gemini.md`

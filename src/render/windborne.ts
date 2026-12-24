@@ -80,6 +80,8 @@ export class WindborneLayer {
   /** What falls from the sky now (T774): beside what the wind carries, with a cap of its own (`FALLING.max`). */
   falling = 0;
   private fallBudget = 0;
+  /** The wanderer is in a building, whose roof is cut away: nothing falls on its floors, nor is taken there by the wind. */
+  private indoors = false;
   /** Particles drawn now, born in the last frame, how long the last frame's step took (ms). */
   drawn = 0;
   born = 0;
@@ -130,7 +132,8 @@ export class WindborneLayer {
       }
       if (this.birth(k, center, t, windAt)) this.born++;
     }
-    if (falls) this.rainDown(k, center, t, step, falls, inside, windAt);
+    this.indoors = inside;
+    if (falls) this.rainDown(k, center, t, step, falls, windAt);
     else this.fallBudget = 0;
     this.falling = 0;
     let n = 0;
@@ -154,7 +157,7 @@ export class WindborneLayer {
    * What falls this frame (T774): candidate tiles within `FALLING.reach` of the wanderer, each with what its own place asks (the storm stops at
    * the border of its region), as many as keep the window as full as the amount says.
    */
-  private rainDown(k: Kernel, center: { x: number; y: number }, t: number, step: number, fall: FallsOn, inside: boolean, windAt: (x: number, y: number) => [number, number]): void {
+  private rainDown(k: Kernel, center: { x: number; y: number }, t: number, step: number, fall: FallsOn, windAt: (x: number, y: number) => [number, number]): void {
     const S = k.config.chunkSize, R = FALLING.reach;
     const seen = new Map<string, readonly [FallKind, number] | undefined>();
     // Candidates for the shortest lived kind: the others take fewer of them.
@@ -173,7 +176,7 @@ export class WindborneLayer {
       const col = Math.floor(x), row = Math.floor(y);
       const here = this.tile(k, col, row, t);
       if (here.code === undefined) continue;
-      if (inside && (here.roof ??= k.structureAt(col + 0.5, row + 0.5) !== undefined)) continue;
+      if (this.indoors && this.roofed(k, col, row, here)) continue;
       const w = windAt(x, y), follow = WINDBORNE.speed * look.follow;
       const rgb = lighter(look.colors[Math.floor(Math.random() * look.colors.length)]!, Math.random() * 0.1);
       const size = 0.75 + Math.random() * 0.5;
@@ -233,6 +236,11 @@ export class WindborneLayer {
       this.tiles.set(key, e);
     }
     return e;
+  }
+
+  /** Whether a building stands over a tile, asked once for as long as the tile is kept. */
+  private roofed(k: Kernel, col: number, row: number, tile: TileSeen): boolean {
+    return (tile.roof ??= k.structureAt(col + 0.5, row + 0.5) !== undefined);
   }
 
   /** A candidate tile within reach: maybe a particle of what its terrain sheds, if the wind there takes it. Whether one was born. */
@@ -334,7 +342,7 @@ export class WindborneLayer {
         p.col = Math.floor(p.x);
         p.row = Math.floor(p.y);
         const under = this.tile(k, p.col, p.row, t);
-        if (under.code === undefined) alive = false;
+        if (under.code === undefined || (p.fell && this.indoors && this.roofed(k, p.col, p.row, under))) alive = false;
         else {
           p.ground = under.ground;
           if (p.h < p.ground) p.h = p.ground;

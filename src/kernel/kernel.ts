@@ -23893,8 +23893,8 @@ export class Kernel {
    */
   private ambientAsked(key: unknown, value: unknown, x: unknown, y: unknown, seconds: unknown, amount: unknown, tiles: unknown): true | string {
     const by = this.luaModule, L = LUA_LIMITS.ambient;
-    if (by === undefined) return "solo un modulo cambia l'ambiente di una regione";
-    if (this.mirror) return "solo il mondo cambia l'ambiente delle sue regioni";
+    if (by === undefined) return "solo un modulo cambia l'atmosfera di una regione";
+    if (this.mirror) return "solo il mondo cambia l'atmosfera delle sue regioni";
     const asks = this.ambientAsks;
     if (asks.at !== this.tickCount) {
       asks.at = this.tickCount;
@@ -23903,7 +23903,7 @@ export class Kernel {
     const n = (asks.by.get(by) ?? 0) + 1;
     asks.by.set(by, n);
     if (n > L.asks.value) {
-      const why = `più di ${L.asks.value} richieste d'ambiente in un tick: chiedi quando qualcosa cambia`;
+      const why = `più di ${L.asks.value} richieste d'atmosfera in un tick: chiedi quando qualcosa cambia`;
       this.askedTooOften('ambient', why);
       return why;
     }
@@ -23911,7 +23911,7 @@ export class Kernel {
     const none = (v: unknown): v is undefined | null => v === undefined || v === null;
     let where: AmbientWhere = {};
     if (none(x) && none(y)) {
-      if (this.modules.get(by)?.manifest.kind !== 'system') return "l'ambiente di tutto il mondo lo chiede solo un modulo di sistema: di' un punto con x, y";
+      if (this.modules.get(by)?.manifest.kind !== 'system') return "l'atmosfera di tutto il mondo la chiede solo un modulo di sistema: di' un punto con x, y";
     } else {
       if (typeof x !== 'number' || typeof y !== 'number' || !(Math.abs(x) < 1e12) || !(Math.abs(y) < 1e12)) return 'x, y: un punto del mondo';
       const S = this.config.chunkSize;

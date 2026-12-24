@@ -87,6 +87,7 @@ motivo: una riga si può sempre togliere, aggiungerne una vuol dire scrivere per
 | un evento del kernel | la riga in `LUA_EVENTS` e la chiamata `happened(nome, dati, chi)` (o `did`) dove la cosa succede | il riferimento, la tabella; chi lo nomina in `events` lo sente |
 | un tetto | la riga in `LUA_LIMITS`, il controllo nel kernel, il suo test in `tests/sicurezza/` | la tabella |
 | un campo di un registro che Lua legge | la riga in `LUA_REGISTRY_FIELDS` e l'elenco di `tests/sicurezza/registri-lua.test.ts`: mai una parola di un viandante | la firma, il riferimento, la tabella, il filtro (`named`) |
+| una chiave dell'atmosfera, un cielo, ciò che cade | la riga in `LUA_AMBIENT` (o in `LUA_SKIES`, `LUA_PRECIPS`), `ambientValue` e `Ambience.look`, il disegno in `src/render/ambience.ts` o `windbornestep.ts`, l'elenco di `tests/sicurezza/ambiente.test.ts` | la riga della primitiva, il riferimento |
 | un componente che solo il kernel scrive | la riga in `LUA_COMPONENTS` con `set: 'no'` | `ecs.set` lo rifiuta, l'Ingegnere lo sa |
 | un effetto | il tipo in `Effect`, la riga in `EFFECTS`, il ramo in `validateEffects`, chi lo applica | la tabella |
 | un campo del manifest | il campo in `Manifest`, la riga in `MANIFEST_FIELDS`, il controllo nel validatore | la tabella |
@@ -155,11 +156,13 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.store_get(key)` | the value kept, or `nil` | Ingegnere | 0.1 | — |
 | `world.store_set(key, value)` | `false` if the key, the value or the room say no | Ingegnere | 0.1 | 64 KB and 256 keys a module, 1 MB a universe |
 
-**La terra: natura, regioni, strati, acque, copertura, campi, vento**
+**La terra: natura, ora del giorno, regioni, strati, acque, copertura, campi, vento, atmosfera**
 
 | Funzione | Torna | Per | Da | Tetti |
 |---|---|---|---|---|
 | `world.nature()` | `{geography=, sky=, day=, gravity=, oxygen=}` | Ingegnere | 0.10 | — |
+| `world.day()` | `{day=, phase=, seconds=, length=}` | Ingegnere | 0.14 | — |
+| `world.daylight(x, y)` | a number, 0 (deep night) to 1 (full day) | Ingegnere | 0.14 | — |
 | `world.region_at(x, y)` | `{name=, description=, island=}` or `nil` | Ingegnere | 0.10 | — |
 | `world.places(x, y, r)` | a list of `{key=, cx=, cy=, name=, region=, environment=, loaded=}` | Ingegnere | 0.14 | r at most 5 places, so 121 places; 8 readings of the registries a tick for a module |
 | `world.islands(x, y, r)` | a list of `{id=, name=, x=, y=, radius=, islet=, body=}` | Ingegnere | 0.10 | r at most 720 |
@@ -171,6 +174,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.field(id, x, y)` | a sample, or `nil` | Ingegnere | 0.10 | — |
 | `world.field_add(id, x, y, amount, amount_y?)` | `true` or `false` | Ingegnere | 0.10 | bounded per call and per tick; `NaN` ignored |
 | `world.wind(x, y)` | `{vx=, vy=, speed=}` or `nil` | Ingegnere | 0.10 | — |
+| `world.ambient_set(key, value, {x=, y=, seconds=, amount=, tiles=})` | `true`, or `false, why` | Ingegnere | 0.14 | 8 asks a tick for a module; 24 standing for a module, 64 in the world; at most 7 days of the world |
 
 **Le reti del mondo**
 
@@ -228,7 +232,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `ui.slot(panel, slot)` | the item in that slot, or `nil` | Ingegnere | 0.1 | — |
 | `items.bonus(id, name)` | a number, 0 if none | Ingegnere | 0.1 | — |
 
-72 funzioni in 7 tabelle, 71 per l'Ingegnere.
+75 funzioni in 7 tabelle, 74 per l'Ingegnere.
 <!-- /contratto:api -->
 
 ### Ciò che un modulo vede oltre le tabelle
@@ -390,6 +394,26 @@ Un modulo sa del mondo anche ciò che non è caricato (T785, [ADR-0422](../adr/0
 | le imprese | `world.ventures` | `y` | the same |
 <!-- /contratto:registries -->
 
+### L'atmosfera chiesta da un modulo
+
+Un modulo sa che ora è e chiede come appare una regione (T774, [ADR-0427](../adr/0427-l-ora-la-luce-e-l-atmosfera-per-regione-da-lua.md); `src/kernel/ambient.ts`,
+puro; il kernel in `hourNow`, `ambientAsked`, `ambientViewAt`, `ambientSeen`). «Atmosfera» e non «ambiente», che è il programma di un luogo:
+
+- **L'ora**: `world.day()` dà una copia col giorno (`Kernel.day`), la fase della gente (`dayPhase`, quella dell'evento `day:phase`), i secondi dall'alba e la
+  durata; `world.daylight(x, y)` la luce del sole in quel punto (un pianeta ha la sua), che né un tetto né una nuvola cambiano.
+- **Che cosa si chiede**: le chiavi di `LUA_AMBIENT` e nessun'altra (`tint`, `fog`, `sky`, `precip`, `ground`), coi valori e la forza che ognuna ammette
+  (`ambientValue`: una forza oltre il massimo è il massimo, ciò che non è un valore è rifiutato col perché). Solo aspetto: mai una casella, mai un passo più lento.
+- **Dove**: la regione dell'atlante sotto il punto (`openRegionAt`); dove non ce n'è, tutta la terra fra le regioni della stessa fascia, primo luogo
+  compreso; una regione trattenuta dal master è terra come quella attorno. Senza punto, il mondo intero, solo da un modulo `system`.
+- **Chi vince**: la regione sul mondo, l'ultima chiesta su quella di prima (`Ambience.look`), mai la somma. Lo stesso modulo, la stessa chiave, la
+  stessa terra e gli stessi `tiles` sono una voce sola: chiederla ancora la cambia, `nil` la toglie.
+- **Fino a quando**: `world/state.json → ambient`, ogni voce col modulo (`by`) e la fine (`until`, secondi del mondo): un giorno del mondo se non è detto, al più
+  sette. Una voce di un modulo che non c'è più non pesa e non si salva; un salvataggio scritto a mano passa dagli stessi controlli (`Ambience.read`).
+- **Mai nella corona né nello studio** (regola 8): `ambientSeen`, ciò che il renderer legge, è vuota appena la corona si mostra.
+- **In molti** chiede solo il server; ai client va `ambient` (`AmbientView`: `looks` e `at`), come appaiono i luoghi attorno e nient'altro (V-069).
+- Il disegno, → [`cartone.md`](cartone.md). **Come si usa**: `on_event` di `day:phase` chiede ciò che la stagione vuole per poco più di una fase, e quando nessuno lo
+  chiede più se ne va da sé (`tests/espressivita/moduli/mech.inverno`).
+
 ### I tetti
 
 Una tabella sola (`LUA_LIMITS`, regola 8e): ogni primitiva nuova ci scrive i suoi, e ognuno ha il suo test in `tests/sicurezza/`. I tetti
@@ -413,6 +437,13 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `registries.ventures` | 40 | the ventures `world.ventures` gives |
 | `registries.lines` | 4 | the lines `world.chronicle` writes for a module in an hour of the world (3600 seconds) |
 | `registries.text` | 160 | the characters of a line of `world.chronicle` |
+| `ambient.asks` | 8 | the `world.ambient_set` of a module in a tick: beyond, they are refused and the module has the fault `module:<id>:ambient` |
+| `ambient.entries` | 64 | what stands asked of the ambience in the whole universe, each a key of a region, of the land between them or of the world |
+| `ambient.module` | 24 | of it, what one module may have standing |
+| `ambient.days` | 7 | how long one stands at most, in days of the world: past them it is asked again |
+| `ambient.tiles` | 16 | the codes of terrains in the `tiles` of a `"ground"` |
+| `ambient.fade` | 2 | the seconds a change of the light or of the ground takes on screen, at least: no module makes a screen flash |
+| `ambient.falling` | 1400 | the particles of what falls that a client draws at once |
 <!-- /contratto:limits -->
 
 ### I componenti noti

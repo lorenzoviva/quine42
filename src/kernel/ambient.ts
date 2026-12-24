@@ -140,8 +140,8 @@ export class Ambience {
   /** Something asked stands, in the place of what the same module had asked of the same key there: true, or why there is no room. */
   put(ask: AmbientAsk): true | string {
     const others = this.asks.filter((a) => !this.same(a, ask));
-    if (others.filter((a) => a.by === ask.by).length >= LIMITS.module.value) return `al più ${LIMITS.module.value} richieste d'ambiente in piedi per un modulo: togline una con nil`;
-    if (others.length >= LIMITS.entries.value) return `al più ${LIMITS.entries.value} richieste d'ambiente in piedi nel mondo`;
+    if (others.filter((a) => a.by === ask.by).length >= LIMITS.module.value) return `al più ${LIMITS.module.value} richieste d'atmosfera in piedi per un modulo: togline una con nil`;
+    if (others.length >= LIMITS.entries.value) return `al più ${LIMITS.entries.value} richieste d'atmosfera in piedi nel mondo`;
     this.asks = [...others, ask];
     this.version++;
     return true;

@@ -18,7 +18,7 @@
 | <a id="sito"></a>[Il sito e il tema](architettura/sito.md) | `site/`, `site/skins/`, `server/skins.ts`, `src/theme.css`, `docs/design/sito/` |
 | <a id="lua-sandbox"></a>[Lua: confine e limiti](architettura/lua-sandbox.md) | `src/kernel/sandbox.ts`, `src/kernel/prelude.lua`, `src/kernel/eventqueue.ts`, `src/mj/run.ts` |
 | <a id="confine"></a>[Il confine del kernel](architettura/confine.md) | `src/kernel/universes.ts`, `lab/scripts/confine-censimento.mjs` |
-| <a id="contratto"></a>[Il Contratto fra il kernel e gli universi](architettura/contratto.md) | `src/kernel/contract.ts`, `src/kernel/coefficients.ts`, `src/kernel/paths.ts`, `src/kernel/eventqueue.ts`, `tools/contratto/`, `tests/contratto.test.ts` |
+| <a id="contratto"></a>[Il Contratto fra il kernel e gli universi](architettura/contratto.md) | `src/kernel/contract.ts`, `src/kernel/coefficients.ts`, `src/kernel/paths.ts`, `src/kernel/eventqueue.ts`, `src/kernel/ambient.ts`, `tools/contratto/`, `tests/contratto.test.ts` |
 | <a id="gemini"></a>[Gemini, l'Attore, i coefficienti di generazione](architettura/gemini.md) | `universe/universe.json`, `src/kernel/ai/`, `src/kernel/coefficients.ts` |
 | <a id="lobby"></a>[La lobby multigiocatore](architettura/lobby.md) | `src/ui/lobby.ts`, `src/ui/creditdialog.ts` |
 | <a id="abbonamenti"></a>[La coda della CLI degli abbonamenti](architettura/abbonamenti.md) | `src/kernel/ai/subscription.ts`, `server/subscriptionQueue.ts`, `tools/abbonamenti/servi.ts`, `src/kernel/deferred.ts`, `tools/generazione/genera.ts` |
@@ -39,7 +39,7 @@
 | <a id="stripe"></a>[I pagamenti con Stripe](architettura/stripe.md) | `server/stripe.ts`, `server/ledger.ts`, `site/pagamenti.ts` |
 | <a id="clone-eredita"></a>[Il clone e l'eredità](architettura/clone-eredita.md) | `src/kernel/clone.ts`, `src/kernel/heritage.ts`, `server/universeStore.ts` |
 | <a id="sotterranei"></a>[I sotterranei](architettura/sotterranei.md) | `src/kernel/forms.ts`, `src/kernel/strata.ts`, `src/mj/mesh.ts`, `src/render/terrain.ts` |
-| <a id="cartone"></a>[La grafica a cartone](architettura/cartone.md) | `src/render/cartoon.ts`, `src/render/materials.ts`, `src/render/bloom.ts` |
+| <a id="cartone"></a>[La grafica a cartone](architettura/cartone.md) | `src/render/cartoon.ts`, `src/render/ambience.ts`, `src/render/materials.ts`, `src/render/bloom.ts` |
 | <a id="mondo3d"></a>[Il mondo in 3D, bozze di prova, mappa, voxel luminosi](architettura/mondo3d.md) | `src/render/`, `src/kernel/layout.ts` |
 | <a id="markovjunior-modelli"></a>[MarkovJunior, i modelli, la cache delle forme](architettura/markovjunior-modelli.md) | `src/mj/`, `src/kernel/forms.ts`, `src/kernel/modeldirector.ts`, `src/render/worker.ts`, `lab/` |
 | <a id="suono"></a>[Il suono](architettura/suono.md) | `src/mj/sound.ts`, `src/mj/synth.ts`, `src/audio/`, `universe/models/suono-*.xml` |

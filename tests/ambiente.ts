@@ -18,6 +18,9 @@ function M.flood(n)
   for i = 1, n do if world.ambient_set("fog", i / n) then ok = ok + 1 end end
   return ok
 end
+-- What only Lua can write: a number past every tile, a length without an end.
+function M.far(x) return (world.ambient_set("fog", 0.5, { x = x == "nan" and 0/0 or tonumber(x), y = 1 })) end
+function M.long(s) return (world.ambient_set("fog", 0.5, { x = 1, y = 1, seconds = tonumber(s) })) end
 function M.hour(x, y)
   local d = world.day()
   return { day = d.day, phase = d.phase, seconds = d.seconds, length = d.length, light = world.daylight(x, y), world = world.daylight() }

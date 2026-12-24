@@ -51,10 +51,10 @@ export type FallKind = 'rain' | 'snow' | 'ash' | 'dust';
  * own way (the rain); `drift` the wind of a world that has none, so that a dust storm blows there too.
  */
 export const FALL_LOOK: Readonly<Record<FallKind, ParticleLook & { slant?: true }>> = {
-  rain: { size: [0.022, 0.55, 0.022], colors: ['#b9d3ee', '#d3e4f5'], life: [0.9, 0.9], birth: [7, 10], follow: 1.3, fall: 14, lift: -14, gravity: 0, flutter: 0, spin: 0, rest: 0, puff: 0, translucent: true, slant: true },
-  snow: { size: [0.07, 0.07, 0.07], colors: ['#ffffff', '#eef6ff'], life: [7, 7], birth: [5, 9], follow: 0.9, fall: 1.7, lift: -1.7, gravity: 0, flutter: 0.45, spin: 0, rest: 0.8, puff: 0, translucent: false },
-  ash: { size: [0.08, 0.02, 0.06], colors: ['#5c5a58', '#7d7a76', '#3f3d3c'], life: [9, 9], birth: [4, 8], follow: 0.8, fall: 1.1, lift: -1.1, gravity: 0, flutter: 0.6, spin: 0.6, rest: 1.2, puff: 0, translucent: false },
-  dust: { size: [0.3, 0.2, 0.3], colors: ['#c8a878', '#b8966a', '#d8bc90'], life: [2, 3.6], birth: [0.1, 3.2], follow: 1.8, fall: 0.05, lift: 0, gravity: 0, flutter: 0.3, spin: 0.2, rest: 0, puff: 1.8, translucent: true },
+  rain: { size: [0.028, 0.65, 0.028], colors: ['#b9d3ee', '#d3e4f5'], life: [0.9, 0.9], birth: [7, 10], follow: 1.3, fall: 14, lift: -14, gravity: 0, flutter: 0, spin: 0, rest: 0, puff: 0, translucent: true, slant: true },
+  snow: { size: [0.075, 0.075, 0.075], colors: ['#ffffff', '#eef6ff'], life: [7, 7], birth: [4, 9], follow: 0.9, fall: 1.7, lift: -1.7, gravity: 0, flutter: 0.45, spin: 0, rest: 0.25, puff: 0, translucent: false },
+  ash: { size: [0.1, 0.02, 0.08], colors: ['#a5a19b', '#c4c0b8', '#6f6c68'], life: [9, 9], birth: [3, 8], follow: 0.8, fall: 1.1, lift: -1.1, gravity: 0, flutter: 0.6, spin: 0.6, rest: 0.4, puff: 0, translucent: false },
+  dust: { size: [0.04, 0.6, 0.04], colors: ['#d8bc90', '#c8a878', '#e6d0aa'], life: [1.6, 3], birth: [0.1, 3.4], follow: 2.4, fall: 0.05, lift: 0, gravity: 0, flutter: 0.3, spin: 0, rest: 0, puff: 0, translucent: true, slant: true },
 };
 
 /**

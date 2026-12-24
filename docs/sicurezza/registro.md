@@ -760,6 +760,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/seme-ripreso.test.ts`, `tests/seme-che-non-segue.test.ts`
 - Esito: chiusa da T772 (ADR-0423), 24/12/2026, branch `task/T772`, insieme alla superficie che la apre.
 
+### V-069 · L'atmosfera chiesta da Lua: la corona, lo schermo che lampeggia, chi chiede senza fine, ciò che un client viene a sapere
+- Gravità: media
+- Stato: `chiusa`
+- Superficie: `world.ambient_set` (`Kernel.ambientAsked`, `src/kernel/ambient.ts`) dai moduli dell'universo e dalle righe del tappeto; `world/state.json → ambient`, un file che il master può scrivere a mano; il campo `ambient` di `welcome` e `update` letto da un client; il disegno (`src/render/ambience.ts`, `src/render/windborne.ts`); `world.day` e `world.daylight`
+- Proprietà violata: niente del mondo nella corona e nello studio (regola 8); un modulo non riempie il mondo né il salvataggio, e ciò che chiede finisce (regole 7, 8e); nessuno schermo lampeggia (chi è fotosensibile); un viandante non cambia il mondo di tutti con una riga del tappeto (regola 8b); a un client va un elenco: non quale modulo ha chiesto, né fino a quando, né dove sta una regione che il master trattiene (regola 8f, ADR-0201)
+- Prova: test (T774)
+- Contromisura: `Kernel.ambientSeen`, l'unica cosa che il renderer legge, è vuota appena `coronaRevealed()`, da soli e in uno specchio, e lo strato si svuota nello stesso frame, gocce comprese. Le chiavi, i valori e le forze sono elenchi chiusi (`LUA_AMBIENT`, `LUA_SKIES`, `LUA_PRECIPS`) letti da una funzione sola (`ambientValue`) per ciò che chiede un modulo, per il salvataggio e per il filo: una forza oltre il massimo è il massimo, un punto o una durata che non sono numeri finiti e positivi si rifiutano. I tetti sono in `LUA_LIMITS.ambient`: 8 richieste a tick per modulo (oltre, `module:<id>:ambient`, un guasto solo), 24 in piedi per modulo e 64 nel mondo, 7 giorni del mondo al più anche se si chiede `1e300`; chiedere ancora la stessa cosa la cambia, non ne aggiunge una. Tutto il mondo solo da un `system`, controllato anche quando si guarda e non solo quando si chiede; una riga del tappeto non chiede. Ogni cambio di luce, d'aria e di suolo dura almeno 2 secondi sullo schermo (`Fade`), qualunque cosa si chieda e quanto spesso; al più 1 400 particelle. Al client `AmbientView`, gli aspetti e quale ha ogni luogo, al più due volte al secondo; una regione trattenuta è terra come quella attorno (`openRegionAt`); `readAmbientView` rifiuta una vista di più di 64 aspetti o 1 024 luoghi
+- Task: T774
+- Test: `tests/sicurezza/ambiente.test.ts`, `tests/ambiente.test.ts`
+- Esito: chiusa da T774 (ADR-0427), 24/12/2026, branch `task/T774`: le contromisure nascono con la primitiva. Una cosa da sapere: un'atmosfera cambia ciò che si vede (una nebbia fitta, un cielo scuro), entro massimi che lasciano sempre visibile il viandante; un modulo generato male può rendere brutta una regione per al più sette giorni del mondo, o finché non lo si toglie.
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -833,6 +844,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-065 | — | — | `eventi.test.ts` | gli eventi in ascolto si provano sul kernel, sulla coda pura e sul server di sessione coi collegamenti finti: tests/sicurezza/eventi.test.ts |
 | V-066 | — | — | `registri-lua.test.ts` | i registri letti da Lua si provano sul kernel, nella sandbox e sulle funzioni pure: tests/sicurezza/registri-lua.test.ts |
 | V-067 | — | — | `seme-ripreso.test.ts` | la ripresa di un file dal seme si prova sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/seme-ripreso.test.ts |
+| V-069 | — | — | `ambiente.test.ts` | l'atmosfera chiesta da Lua si prova sul kernel, sulle funzioni pure, sugli strati del disegno senza schermo e sul server di sessione coi collegamenti finti: tests/sicurezza/ambiente.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 

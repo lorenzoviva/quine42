@@ -602,6 +602,19 @@ Per ognuna: la firma, che cosa si salva, in molti, i tetti, la sicurezza, il cos
 - **Costo**: niente nel tick.
 - **Versione**: `Z`.
 
+**Com'è stata fatta (T774, [ADR-0427](../adr/0427-l-ora-la-luce-e-l-atmosfera-per-regione-da-lua.md)), e dove si è scostata da qui sopra.**
+
+- **Dove l'atlante non ha una regione** lo studio non diceva niente, ed è il caso più comune (il primo luogo non è di nessuno, e nel seme le regioni sono
+  piccole e sparse): lì vale per tutta la terra fra le regioni, una sola.
+- **`amount` e `tiles`**: la forza sta fra le opzioni e non nel valore, e `ground` prende i codici di più terreni in un testo (`"gm"`); senza, tutta la terra. Più
+  colori su terreni diversi dello stesso modulo stanno insieme.
+- **Risponde `true`, o `false` e il perché**, come `world.chronicle`; `nil` toglie ciò che era stato chiesto; senza `seconds` dura un giorno del mondo.
+- **Un tetto per modulo** (24 su 64) e uno a tick (8), che lo studio non aveva: uno solo non prende il posto degli altri.
+- **I due secondi** valgono per ogni cambio, anche del suolo, e anche se si chiede altro a metà: è il disegno che li tiene, non chi chiede.
+- **Il campo ai client** è come appare ogni luogo, non le regioni: un client non sa dove finisce quella che il master trattiene.
+- **In italiano è «atmosfera»**: «ambiente» era già preso.
+- **Il costo**: 6 µs `world.day`, 7 `world.daylight`, 16 `world.ambient_set`.
+
 ### 5.9 `O`: fuori vista e registri
 
 Ciò che manca non è scrivere dove nessuno guarda: con `on_return` e un registro suo un modulo recupera al ritorno (il cantiere di T183). Manca
