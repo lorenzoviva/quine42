@@ -9,7 +9,8 @@
 // written. Pure: the kernel gives the files and the places (`Kernel.placesSeen`, `peopleSeen`, `venturesSeen`), and counts who reads.
 
 import { LUA_REGISTRY_FIELDS, type LuaRegistry } from './contract';
-import { alive, chunkOf, lifeStage, readPeople, ventureProgress, type Individual, type Venture } from './npc/model';
+import { alive, chunkOf, lifeStage, readPeopleView, ventureProgress, type Individual, type Venture } from './npc/model';
+import { SEED_SOCIETY, type SocietyData } from './societydata';
 import type { FileMap } from './types';
 
 /** A row of a registry as Lua gets it: the fields named in the Contract, those that are there. */
@@ -41,16 +42,16 @@ export function placeKey(raw: unknown): string | undefined {
 const homeOf = (p: Individual): string | undefined => (p.origin || p.declared?.why ? chunkOf(p) : undefined);
 
 /** An individual as Lua sees them. */
-export const personRow = (p: Individual): Seen<'people'> => named('people', { ...p, home: homeOf(p), stage: lifeStage(p), alive: alive(p) });
+export const personRow = (p: Individual, society: SocietyData = SEED_SOCIETY): Seen<'people'> => named('people', { ...p, home: homeOf(p), stage: lifeStage(p, society), alive: alive(p) });
 
 /** The individuals of `world/people.json` as Lua sees them: read once for each time the file is written. */
 export class PeopleSeen {
-  private read?: { text: string | undefined; all: Array<Seen<'people'>>; byName: Map<string, Seen<'people'>>; byHome: Map<string, Array<Seen<'people'>>> };
+  private read?: { text: string | undefined; society: SocietyData; all: Array<Seen<'people'>>; byName: Map<string, Seen<'people'>>; byHome: Map<string, Array<Seen<'people'>>> };
 
-  private of(files: FileMap) {
+  private of(files: FileMap, society: SocietyData = SEED_SOCIETY) {
     const text = files['world/people.json'];
-    if (this.read && this.read.text === text) return this.read;
-    const rows = readPeople(files).people.map(personRow);
+    if (this.read && this.read.text === text && this.read.society === society) return this.read;
+    const rows = readPeopleView(files, society).people.map((p) => personRow(p, society));
     // The living first, each in the order of the registry: past the ceiling it is the dead who are left out.
     const all = [...rows.filter((p) => p.alive), ...rows.filter((p) => !p.alive)];
     const byName = new Map<string, Seen<'people'>>();
@@ -62,18 +63,18 @@ export class PeopleSeen {
       if (there) there.push(p);
       else byHome.set(String(p.home), [p]);
     }
-    return (this.read = { text, all, byName, byHome });
+    return (this.read = { text, society, all, byName, byHome });
   }
 
   /** The individuals of a place (its key), or of all the world. */
-  list(files: FileMap, place?: string): ReadonlyArray<Seen<'people'>> {
-    const r = this.of(files);
+  list(files: FileMap, place?: string, society: SocietyData = SEED_SOCIETY): ReadonlyArray<Seen<'people'>> {
+    const r = this.of(files, society);
     return place === undefined ? r.all : r.byHome.get(place) ?? [];
   }
 
   /** One individual by name. */
-  get(files: FileMap, name: string): Seen<'people'> | undefined {
-    return this.of(files).byName.get(name);
+  get(files: FileMap, name: string, society: SocietyData = SEED_SOCIETY): Seen<'people'> | undefined {
+    return this.of(files, society).byName.get(name);
   }
 }
 

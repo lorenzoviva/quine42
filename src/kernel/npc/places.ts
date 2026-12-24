@@ -5,6 +5,7 @@
 import type { Id } from '../ecs';
 import type { Identity } from '../agents/content';
 import { hashStr } from '../rng';
+import { hasStem, SEED_SOCIETY } from '../societydata';
 import type { TerrainDef } from '../types';
 import type { NpcHost, NpcPlace } from './host';
 import { findRouteSteps, RouteCache, ROUTE_AHEAD, ROUTE_BODY, ROUTE_NEAR, ROUTE_PROBES, ROUTE_WAIT, type Cell } from './route';
@@ -61,12 +62,14 @@ export class Places {
       for (let i = 0; i < S * S; i++) if (free(i) && pred(i)) list.push(i);
       return list.length ? tile(list[h % list.length]) : undefined;
     };
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
+    const placeWords = soc.words.places;
     if (activity === 'sleep') {
       // A bed of their place, always the same one.
       const beds = this.host.ecs.query('module', 'pos').filter((e) => {
         const m = this.host.modules.get(this.host.ecs.get(e, 'module').id)?.manifest;
         const ep = this.host.ecs.get(e, 'pos');
-        return !!m && /letto|giaciglio|branda|pagliericcio|amaca/i.test(`${m.name} ${(m.tags ?? []).join(' ')}`) && this.host.chunkAt(ep.x, ep.y) === ch;
+        return !!m && hasStem(`${m.name} ${(m.tags ?? []).join(' ')}`, placeWords.beds) && this.host.chunkAt(ep.x, ep.y) === ch;
       });
       if (beds.length) {
         const bp = this.host.ecs.get(beds[hh % beds.length], 'pos');
@@ -74,7 +77,7 @@ export class Places {
       }
     }
     if (activity === 'hoe') {
-      const field = pickTile((i) => /campo|orto|arato|solchi/i.test(this.host.palette[ch.tiles[i]]?.name ?? ''));
+      const field = pickTile((i) => hasStem(this.host.palette[ch.tiles[i]]?.name ?? '', placeWords.fields));
       if (field) return field;
     }
     if (activity === 'fish') {
@@ -86,7 +89,7 @@ export class Places {
       if (edge) return edge;
     }
     if (where === 'about') return undefined;
-    if (where === 'home' || activity === 'sleep' || activity === 'pray' || (where === 'work' && /fabbr|forn|oste|locand|bottega|mercant|sart|panett|cuoc|tessit|speziale|scriv|mago|monac/i.test(identity.job ?? ''))) {
+    if (where === 'home' || activity === 'sleep' || activity === 'pray' || (where === 'work' && hasStem(identity.job ?? '', placeWords.indoorJobs))) {
       // In a complex (T727): the household of the place lives in its dwelling of the plan, entered from its own door.
       if (where !== 'work') {
         const home = this.host.homePoints(ch);
@@ -106,10 +109,11 @@ export class Places {
       }
     }
     if (where === 'square') {
-      const pathCode = this.host.palette.p ? 'p' : undefined;
+      const path = this.host.pathCode();
+      const hasPath = !!this.host.palette[path] && ch.tiles.includes(path);
       const centre = (S * S) / 2 + S / 2;
       let best = -1;
-      for (let i = 0; i < S * S; i++) if ((pathCode ? ch.tiles[i] === pathCode : free(i)) && (best < 0 || Math.abs(i - centre) < Math.abs(best - centre))) best = i;
+      for (let i = 0; i < S * S; i++) if ((hasPath ? ch.tiles[i] === path : free(i)) && (best < 0 || Math.abs(i - centre) < Math.abs(best - centre))) best = i;
       if (best >= 0) return tile(best);
     }
     // Work outdoors (fields, woods, flock): a free spot of their place, always the same.

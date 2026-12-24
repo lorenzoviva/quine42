@@ -13,6 +13,7 @@ import type { Identity } from '../agents/content';
 import type { ChunkPlan } from '../agents/cartography';
 import type { NpcReply } from '../agents/minds';
 import type { FormComp } from '../forms';
+import { SEED_SOCIETY } from '../societydata';
 import type { FileMap } from '../types';
 import { Away } from './away';
 import { COMUNE } from '../cards';
@@ -342,7 +343,8 @@ export class Npc {
       if (this.workTick(id, identity, mind, workers)) continue;
       const now = this.people.routineNow(identity);
       if (!now) continue;
-      const activity: Activity = (now as { activity?: Activity }).activity ?? inferActivity(now.does, now.where);
+      const soc = this.host.society?.() ?? SEED_SOCIETY;
+      const activity: Activity = (now as { activity?: Activity }).activity ?? inferActivity(now.does, now.where, soc);
       const phaseKey = `${now.when}`;
       if (this.lastPhase.get(id) !== phaseKey) {
         this.lastPhase.set(id, phaseKey);
@@ -370,12 +372,13 @@ export class Npc {
    * the others live as before. False when they are not at work (no program, following someone, the place full).
    */
   private workTick(id: Id, identity: Identity, mind: Mind, workers: Map<string, number>): boolean {
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
     const had = this.host.ecs.get(id, 'job');
-    const program = mind.mode === 'wander' ? matchJob(identity.job, this.trades.jobPrograms()) : undefined;
+    const program = mind.mode === 'wander' ? matchJob(identity.job, this.trades.jobPrograms(), soc) : undefined;
     const place: string | undefined = this.host.ecs.get(id, 'chunk')?.key;
     // A trade with no program waits its turn for the Narrator (T245g): until then the individual lives as before.
     // Not a child's (T245i): a newborn has no trade to write.
-    if (!program && mind.mode === 'wander' && this.people.speciesOf(this.host.ecs.get(id, 'module')?.id ?? '') !== 'animal' && lifeStage(identity) !== 'child') this.jobs.want(identity.job);
+    if (!program && mind.mode === 'wander' && this.people.speciesOf(this.host.ecs.get(id, 'module')?.id ?? '') !== 'animal' && lifeStage(identity, soc) !== 'child') this.jobs.want(identity.job);
     if (!program || (!had && place && (workers.get(place) ?? 0) >= WORKERS_PER_PLACE)) {
       if (had) {
         this.host.ecs.remove(id, 'job');
@@ -407,7 +410,7 @@ export class Npc {
       tasks: venture ? [{ does: 'build' } as JobTask, ...structuredClone(program.day[fase])] : structuredClone(program.day[fase]),
       ...(venture ? { venture: venture.id, venture_spot: { x: venture.spot.x, y: venture.spot.y } } : {}),
       // The forks it stops at (T245h): sys.work holds there until the kernel chooses (`npc/forks.ts`).
-      forks: forksOf(program).map((f) => f.when),
+      forks: forksOf(program, soc).map((f) => f.when),
       // The places by the values of `dove` (T307b): sys.work reads `m[dove]`.
       ...(home ? { home } : {}),
       ...(square ? { square } : {}),

@@ -546,6 +546,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `netPremises` | data | `netPremisesFieldErrors` | autore | What the nets of every setting keep. |
 | `precincts` | data | `precinctErrors`, `provePrecinct` | autore | The precincts of the library: the large and special buildings of a setting. |
 | `delves` | data | `delveModuleErrors` | autore | The delves of the library: the mines and the dungeons of a setting. |
+| `society` | data | `societyErrors` | autore | The tables of the people of the world: words by language, life constants, house phases and roles, fork defaults and leanings, default routines. |
 | `ui` | system | `cleanPanel` | `mechanic.design` | A panel drawn by the kernel: `title`, `elements` (slots, bars, texts, buttons). |
 | `runes` | data | `validateNewRune` | `rune.invent` | The runes of magic, by token. |
 | `spells` | data | `validateEffects` | `spell.name` | The incantations, by sequence of tokens. |
@@ -553,7 +554,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `actions` | entity | `parseManifest`, `validateEffects` | `forge.concept`, `action.judge` | What one can do to it from the menu: `id`, `label`, `requires`, `effects`. |
 | `cases` | system | `cleanCases` | `mechanic.design` | The cases of a system: small scenes the bench runs with the real code. |
 
-62 campi. Quelli che nessun compito del Concilio scrive, col motivo:
+63 campi. Quelli che nessun compito del Concilio scrive, col motivo:
 
 - `singleton`: only the modules the kernel calls by name have one
 - `persist`: what lasts for a generated module is its store (`world.store_set`): the rollback of the seed's own state is not the Council's to say
@@ -567,6 +568,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 - `netPremises`: the premises are the author's: the Council writes within them (ADR-0398)
 - `precincts`: no task of the Council writes a precinct yet: the kernel places those of the seed (ADR-0402)
 - `delves`: no task of the Council writes a delve yet: the kernel places those of the seed (ADR-0406)
+- `society`: the base module of the seed gives the tables of the society per language (ADR-0424); the Council writes the people and their trades, not the tables
 <!-- /contratto:manifest -->
 
 ## 3. I tag di MarkovJunior

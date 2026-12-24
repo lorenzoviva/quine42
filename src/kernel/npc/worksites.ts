@@ -10,14 +10,14 @@ import { italianName } from '../internalNames';
 import { countItem, removeItem, type Inventory } from '../inventory';
 import { commonHouseModel, MEDIUM_HOUSE } from '../modeldirector';
 import { hash32, hashStr } from '../rng';
+import { fillTemplate, hasStem, SEED_SOCIETY } from '../societydata';
 import type { FileMap } from '../types';
 import { SOLO } from '../wandererIds';
 import type { NpcHost, NpcPlace } from './host';
 import { matchJob } from './jobs';
 import type { People } from './people';
-import { readPeople } from './society';
 import type { Trades } from './trades';
-import { addWork, bring, fillTeam, MAX_OPEN, HARVEST_DAY, HARVEST_DAYS, HARVEST_ROLES, HOUSE_ROLES, housePhases, missingWords, nextStep, openVentures, pruneVentures, readVentures, SITE_REACH, stillNeeded, ventureId, ventureProgress, ventureState, VENTURES_FILE, writeVentures, YEAR_DAYS, type Venture, type VentureCandidate, type VentureStep } from './ventures';
+import { addWork, bring, fillTeam, MAX_OPEN, housePhases, missingWords, nextStep, openVentures, pruneVentures, readVentures, SITE_REACH, stillNeeded, ventureId, ventureProgress, ventureState, VENTURES_FILE, writeVentures, type Venture, type VentureCandidate, type VentureStep } from './ventures';
 
 export class Worksites {
   constructor(
@@ -28,7 +28,7 @@ export class Worksites {
 
   /** The ventures as the files say (a universe opened, a rollback): read again, nothing to save, the rules of the day to make again. */
   reset(files: FileMap): void {
-    this.ventureList = readVentures(files[VENTURES_FILE]);
+    this.ventureList = readVentures(files[VENTURES_FILE], this.host.society?.() ?? SEED_SOCIETY);
     this.venturesDirty = false;
     this.ventureDayDone = -1;
   }
@@ -87,23 +87,25 @@ export class Worksites {
 
   /** Who could work at a venture: the individuals with a trade that has a program, grown up, alive. */
   private ventureCandidates(): VentureCandidate[] {
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
     const programs = this.trades.jobPrograms();
-    return readPeople(this.host.files()).people.flatMap((p): VentureCandidate[] => {
-      if (/bambin|neonat|infan|piccol/i.test(`${p.age ?? ''} ${p.job}`) || (p.origin && this.host.consumed.has(p.origin))) return [];
-      const job = matchJob(p.job, programs);
+    return this.people.registry().people.flatMap((p): VentureCandidate[] => {
+      if (hasStem(`${p.age ?? ''} ${p.job}`, soc.words.life.stages.workChild) || (p.origin && this.host.consumed.has(p.origin))) return [];
+      const job = matchJob(p.job, programs, soc);
       return job ? [{ nome: p.name, mestiere: job.id, luogo: p.origin?.split('#')[0] }] : [];
     });
   }
 
   /** The teams are made again (who left goes, the roles left are filled): at each new day, and when a venture is born. */
   private staffVentures(only?: Venture): void {
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
     const candidates = this.ventureCandidates();
     for (const v of only ? [only] : openVentures(this.ventureList)) {
       const busy = new Set(openVentures(this.ventureList).filter((o) => o !== v).flatMap((o) => o.team.map((m) => m.name)));
       const { joined, left } = fillTeam(v, candidates, busy, this.host.config.seed);
       if (!joined.length && !left.length) continue;
       this.touchVentures();
-      for (const m of joined) this.people.rememberAbout(m.name, `Lavoro a «${v.title}», come ${m.role}.`, undefined, 1);
+      for (const m of joined) this.people.rememberAbout(m.name, fillTemplate(soc.words.ventures.memoryJoin, { title: v.title, role: m.role }), undefined, 1);
       if (left.length) this.host.council.say('kernel', 'info', `«${v.title}»: ${left.join(', ')} non ci sono più; la squadra è di ${v.team.length}.`, undefined, 'impresa.squadra');
     }
   }
@@ -139,13 +141,15 @@ export class Worksites {
   /** A building fell (T245d): its rebuilding, on its lot, with the same model and seed. */
   ventureOfRuin(origin: string, ruin: { concept?: string; class?: string; size?: string }, form: FormComp | undefined, p: { x: number; y: number }): void {
     if (this.host.mirror) return;
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
+    const vw = soc.words.ventures;
     const [luogo, lot] = origin.split('#s');
     if (!luogo || lot === undefined || !/^\d+$/.test(lot)) return;
     const id = ventureId(`ricostruzione|${origin}|${this.host.day()}`);
-    const concetto = ruin.concept ?? 'una casa';
+    const concetto = ruin.concept ?? vw.fallbackConcept;
     this.startVenture({
       id,
-      title: `Si ricostruisce ${concetto}`,
+      title: fillTemplate(vw.rebuildTitle, { concept: concetto }),
       type: 'construction',
       state: 'active',
       chunk: luogo,
@@ -156,8 +160,8 @@ export class Worksites {
       ...(ruin.class ? { class: ruin.class } : {}),
       ...(ruin.size ? { size: ruin.size } : {}),
       ...(form ? { model: form.wanted ?? form.model, seed: form.seed, yaw: form.yaw } : {}),
-      phases: housePhases(ruin.class, ruin.size),
-      roles: structuredClone(HOUSE_ROLES),
+      phases: housePhases(ruin.class, ruin.size, soc),
+      roles: structuredClone(soc.ventures.house.roles),
       brought: {},
       worked: 0,
       team: [],
@@ -170,7 +174,7 @@ export class Worksites {
 
   /** The households of a place: the individuals who belong to it, grouped by the family bonds among them. */
   private householdsOf(key: string): number {
-    const here = readPeople(this.host.files()).people.filter((p) => p.origin?.startsWith(`${key}#`) && !(p.origin && this.host.consumed.has(p.origin)));
+    const here = this.people.registry().people.filter((p) => p.origin?.startsWith(`${key}#`) && !(p.origin && this.host.consumed.has(p.origin)));
     const names = new Set(here.map((p) => p.name));
     const parent = new Map(here.map((p) => [p.name, p.name]));
     const find = (n: string): string => (parent.get(n) === n ? n : find(parent.get(n)!));
@@ -230,40 +234,43 @@ export class Worksites {
     return undefined;
   }
 
-  /** The rules of the kernel that make ventures, once a day, without calls: the common house, the harvest. */
+  /** The rules of the kernel that make ventures, once a day, without calls: the common house, the harvest (`world.society`). */
   private ventureRules(today: number): void {
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
+    const vc = soc.ventures;
+    const vw = soc.words.ventures;
     const S = this.host.config.chunkSize;
     for (const ch of this.host.chunks.values()) {
       if (ch.stage !== 'planned' || !ch.plan) continue;
-      const name = ch.plan.place?.name ?? 'il paese';
+      const name = ch.plan.place?.name ?? vw.fallbackPlace;
       const open = openVentures(this.ventureList, ch.key);
-      // Three families or more without a house, and free ground: a common house (ADR-0134: the house of the world).
+      // Families without a house and free ground: a common house (ADR-0134: the house of the world).
       const houses = ch.lots.length + this.ventureList.filter((v) => v.chunk === ch.key && v.area).length;
-      if (!open.some((v) => v.area) && this.householdsOf(ch.key) - houses >= 3) {
-        const area = this.freeArea(ch, 4);
+      if (!open.some((v) => v.area) && this.householdsOf(ch.key) - houses >= vc.commonHouse.excessFamilies) {
+        const area = this.freeArea(ch, vc.commonHouse.side);
         if (area) {
           const house = this.host.commonHouse();
-          // The common house of the families (T718, ADR-0377): the Medium structure from the metre, the one-room house of 4 × 4 on its free ground.
+          // The common house of the families (T718, ADR-0377): the Medium structure from the metre, the one-room house on its free ground.
           const own = house ? commonHouseModel(house, MEDIUM_HOUSE) : undefined;
           const model = own ?? this.host.forms.resolve(undefined, 'building');
           const origin = `${ch.key}#v${today}`;
           this.startVenture({
             id: ventureId(`casa|${origin}`),
-            title: `La casa comune di ${name}`,
+            title: fillTemplate(vw.commonHouseTitle, { place: name }),
             type: 'construction',
             state: 'active',
             chunk: ch.key,
             spot: { x: ch.cx * S + (area.x0 + area.x1 + 1) / 2, y: ch.cy * S + (area.y0 + area.y1 + 1) / 2 },
             area,
             origin: origin,
-            concept: house ?? 'una casetta',
+            concept: house ?? vw.fallbackHouse,
             class: 'structure',
             size: 'medium',
             model: model,
             seed: this.host.forms.seedFor(model, origin),
             yaw: 0,
-            phases: housePhases('structure', 'medium'),
-            roles: structuredClone(HOUSE_ROLES),
+            phases: housePhases('structure', 'medium', soc),
+            roles: structuredClone(vc.house.roles),
             brought: {},
             worked: 0,
             team: [],
@@ -274,8 +281,8 @@ export class Worksites {
           });
         }
       }
-      // The harvest, once a year by the calendar of the kernel: where something ripens into what a trade gathers.
-      if (today % YEAR_DAYS !== HARVEST_DAY || this.ventureList.some((v) => v.chunk === ch.key && v.type === 'harvest' && v.start > today - YEAR_DAYS)) continue;
+      // The harvest, once a year by the calendar: where something ripens into what a trade gathers.
+      if (today % vc.yearDays !== vc.harvest.day || this.ventureList.some((v) => v.chunk === ch.key && v.type === 'harvest' && v.start > today - vc.yearDays)) continue;
       // A crop: gathered by a trade, ripened from a tile some trade sows (`transform` into it). A wood that grows back is not a harvest.
       const tasks = this.trades.jobPrograms().flatMap((p) => [...p.day.morning, ...p.day.day, ...p.day.evening]);
       const sown = new Set(tasks.flatMap((t) => (t.does === 'transform' && t.to ? [t.to] : [])));
@@ -283,24 +290,24 @@ export class Worksites {
       if (!gather?.tile || !gather.item) continue;
       const crops = Object.entries(this.host.palette).filter(([c, d]) => c === gather.tile || d.ripens?.in === gather.tile).map(([c]) => c);
       const cells = [...ch.tiles].flatMap((t, i) => (crops.includes(t) ? [i] : []));
-      if (cells.length < 4) continue;
+      if (cells.length < vc.harvest.minCells) continue;
       const mid = cells.reduce((a, i) => ({ c: a.c + (i % S) / cells.length, r: a.r + Math.floor(i / S) / cells.length }), { c: 0, r: 0 });
       this.startVenture({
         id: ventureId(`raccolto|${ch.key}|${today}`),
-        title: `Il raccolto di ${name}`,
+        title: fillTemplate(vw.harvestTitle, { place: name }),
         type: 'harvest',
         state: 'active',
         chunk: ch.key,
         spot: { x: ch.cx * S + mid.c + 0.5, y: ch.cy * S + mid.r + 0.5 },
-        phases: [{ name: 'mietitura', materials: {}, work: Math.min(900, 30 * cells.length), stage: 1 }],
-        roles: structuredClone(HARVEST_ROLES),
+        phases: [{ name: vw.harvestPhase, materials: {}, work: Math.min(vc.harvest.maxWork, vc.harvest.workPerCell * cells.length), stage: 1 }],
+        roles: structuredClone(vc.harvest.roles),
         task: { tile: gather.tile, item: gather.item, drop: gather.drop ?? gather.tile, duration: gather.duration ?? 10, ...(gather.pose ? { pose: gather.pose } : {}) },
         brought: {},
         worked: 0,
         team: [],
         start: today,
         last: today,
-        expires: today + HARVEST_DAYS - 1,
+        expires: today + vc.harvest.days - 1,
         born_from: 'regola:raccolto',
         card: { author: 'kernel' },
       });
@@ -346,7 +353,7 @@ export class Worksites {
         this.touchVentures();
         this.phasesClosed(v, closed);
       }
-      const available = (item: string) => v.team.reduce((n, m) => n + this.canBring(bodies.get(m.name), this.placeOfPerson(bodies.get(m.name), readPeople(this.host.files()).people.find((p) => p.name === m.name)?.origin), item), 0) + (Number(this.trades.placeDeposit(v.chunk)[item]) || 0);
+      const available = (item: string) => v.team.reduce((n, m) => n + this.canBring(bodies.get(m.name), this.placeOfPerson(bodies.get(m.name), this.people.individualOf(m.name)?.origin), item), 0) + (Number(this.trades.placeDeposit(v.chunk)[item]) || 0);
       const state = ventureState(v, today, available);
       if (state !== v.state) {
         v.state = state;
@@ -366,10 +373,11 @@ export class Worksites {
 
   /** A venture ends: the team remembers it, a rebuilt or a new building stands whole. */
   private ventureDone(v: Venture): void {
+    const vw = (this.host.society?.() ?? SEED_SOCIETY).words.ventures;
     v.end = this.host.day();
-    for (const m of v.team) this.people.rememberAbout(m.name, `Abbiamo finito «${v.title}».`, undefined, 3);
+    for (const m of v.team) this.people.rememberAbout(m.name, fillTemplate(vw.memoryDone, { title: v.title }), undefined, 3);
     // A line of their chronicle (T245i): what they made with the others.
-    for (const m of v.team) this.people.chronicle(m.name, `ha finito con gli altri «${v.title}»`, 2);
+    for (const m of v.team) this.people.chronicle(m.name, fillTemplate(vw.chronicleDone, { title: v.title }), 2);
     this.host.council.say('kernel', 'info', `«${v.title}» è finita.`, undefined, 'impresa.fine');
     if (v.origin && !v.area) this.host.consumed.delete(v.origin);
     this.syncVenturePlan(v);
@@ -412,7 +420,7 @@ export class Worksites {
       const at = list.findIndex((h) => h.origin === v.origin);
       const classe = v.class ?? 'building';
       const model = v.model ?? this.host.forms.resolve(undefined, classe);
-      const house: PlannedHouse = { origin: v.origin, x: v.spot.x, y: v.spot.y, model: model, seed: v.seed ?? this.host.forms.seedFor(model, v.origin), yaw: v.yaw ?? 0, class: classe, ...(v.size === 'medium' ? { size: 'medium' as const } : {}), concept: v.concept ?? 'una casetta', stage: stage };
+      const house: PlannedHouse = { origin: v.origin, x: v.spot.x, y: v.spot.y, model: model, seed: v.seed ?? this.host.forms.seedFor(model, v.origin), yaw: v.yaw ?? 0, class: classe, ...(v.size === 'medium' ? { size: 'medium' as const } : {}), concept: v.concept ?? (this.host.society?.() ?? SEED_SOCIETY).words.ventures.fallbackHouse, stage: stage };
       if (at < 0 || list[at].stage !== stage) {
         if (at < 0) list.push(house);
         else list[at] = house;
@@ -481,13 +489,14 @@ export class Worksites {
     this.touchVentures();
     this.phasesClosed(v, Array.from({ length: ventureProgress(v).fase - before }, (_, i) => before + i));
     if (wanderer !== undefined) {
+      const vw = (this.host.society?.() ?? SEED_SOCIETY).words.ventures;
       const who = this.host.wandererById(wanderer);
       const bodies = this.people.bodyOfName();
       // Who is there remembers it (section 3.5): weight 2, about this wanderer.
       for (const m of v.team) {
         const b = bodies.get(m.name);
         const q = b !== undefined ? this.host.ecs.get(b, 'pos') : undefined;
-        if (q && Math.hypot(q.x - p.x, q.y - p.y) < 12) this.people.rememberAbout(m.name, `${who && who.id !== SOLO ? who.name : 'Il viandante'} ha portato del materiale per «${v.title}».`, who?.name, 2, wanderer);
+        if (q && Math.hypot(q.x - p.x, q.y - p.y) < 12) this.people.rememberAbout(m.name, fillTemplate(vw.memoryBring, { who: who && who.id !== SOLO ? who.name : 'Il viandante', title: v.title }), who?.name, 2, wanderer);
       }
     }
     return total;
@@ -498,6 +507,9 @@ export class Worksites {
    * world. The panel names these fields, so they travel to each client with W (T263, rule 8f); nothing else of the file leaves.
    */
   private worksitePanels(): void {
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
+    const vw = soc.words.ventures;
+    const daySeconds = this.host.daySeconds?.() ?? 600;
     for (const w of this.host.wanderersInWorld()) {
       const p = { x: w.x, y: w.y };
       const near = this.ventureList
@@ -513,12 +525,12 @@ export class Worksites {
       const name = (it: string) => this.host.itemInfo(it).name;
       const pr = ventureProgress(near);
       const fields = {
-            title: near.title,
-            phase: pr.finita ? 'finita' : `${near.phases[pr.fase].name} (${pr.fase + 1} di ${near.phases.length})`,
-            state: near.state === 'waiting' ? 'aspetta il materiale' : near.state === 'stopped' ? (near.halted ? 'ferma' : 'ferma: nessuno ci lavora') : italianName('imprese', near.state),
-            missing: missingWords(near, name),
-            team: near.team.map((m) => `${m.name} (${m.role})`).join(', ') || 'nessuno',
-          };
+        title: near.title,
+        phase: pr.finita ? vw.panelDone : fillTemplate(vw.panelPhase, { name: near.phases[pr.fase].name, index: pr.fase + 1, total: near.phases.length }),
+        state: near.state === 'waiting' ? vw.panelWaiting : near.state === 'stopped' ? (near.halted ? vw.panelHalted : vw.panelStopped) : italianName('imprese', near.state),
+        missing: missingWords(near, name, daySeconds, soc),
+        team: near.team.map((m) => `${m.name} (${m.role})`).join(', ') || vw.panelNobody,
+      };
       const cur = this.host.ecs.get(w.id, 'worksite');
       if (!cur || Object.entries(fields).some(([k, x]) => cur[k] !== x)) this.host.ecs.set(w.id, 'worksite', fields);
     }

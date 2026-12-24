@@ -106,10 +106,6 @@ const WORLD_WORDS: Record<string, number> = {
   'interior.ts': 1,
   'kernel.ts': 1,
   'npc/jobs.ts': 1,
-  'npc/places.ts': 1,
-  'npc/plots.ts': 1,
-  'npc/society.ts': 12,
-  'npc/worksites.ts': 1,
   'rides.ts': 21,
   'screens.ts': 1,
   'stamps.ts': 5,
@@ -516,7 +512,7 @@ return M`;
       const now: Record<string, number> = {};
       for (const l of kernelWordLists()) now[l.file] = (now[l.file] ?? 0) + 1;
       expect(now, 'una cosa nuova si riconosce da un campo dichiarato (`role`, `tags`, `spot`), non dal nome; chi ne ha tolte abbassa la riga in WORLD_WORDS').toEqual(WORLD_WORDS);
-      expect(Object.values(WORLD_WORDS).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(111);
+      expect(Object.values(WORLD_WORDS).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(96);
     });
   });
 });

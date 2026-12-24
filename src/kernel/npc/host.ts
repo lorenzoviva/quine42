@@ -16,6 +16,7 @@ import type { Lot } from '../layout';
 import type { Commit, Writer } from '../repo';
 import type { ShortfallNote } from '../shortfalls';
 import type { ModuleStores } from '../store';
+import type { SocietyData } from '../societydata';
 import type { ChunkInfo, FileMap, ItemDef, ItemSpec, ModuleEntry, Rule, TerrainDef } from '../types';
 import type { WornZone } from '../wearing';
 import type { DayPhase } from './society';
@@ -80,9 +81,12 @@ export interface NpcHost {
    * gives a line of the repertoire.
    */
   councilAbsent(task: string, chi?: string): boolean;
-  /** The day of the world (0 = the first) and its phase now. */
+  /** The day of the world (0 = the first), its phase now, and its real duration in seconds (`Kernel.daySeconds`). */
   day(): number;
   phase(): DayPhase;
+  daySeconds?(): number;
+  /** The tables of the people of the world (`world.society`, or the bundled seed fallback). */
+  society?(): SocietyData;
   readonly modules: ReadonlyMap<string, ModuleEntry>;
   readonly palette: Readonly<Record<string, TerrainDef>>;
   readonly content: Content;

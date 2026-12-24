@@ -12,8 +12,9 @@ import { wordsOf } from '../agents/council';
 import { COMUNE } from '../cards';
 import { stretch } from '../coefficients';
 import { hashStr } from '../rng';
+import { SEED_SOCIETY } from '../societydata';
 import type { NpcHost } from './host';
-import { applyLifeEvent, calendarDay, chronicleLine, colleaguesOf, LIFE_FILE, lifeWeight, markLife, neighboursOf, readLife, REFLECT_DAYS, REFLECT_LINES, settleReflection, writeLife, type LifeEvent, type LifeState } from './life';
+import { applyLifeEvent, calendarDay, chronicleLine, colleaguesOf, LIFE_FILE, lifeWeight, markLife, neighboursOf, readLife, settleReflection, writeLife, type LifeEvent, type LifeState } from './life';
 import { readPlots } from './plots';
 import type { People } from './people';
 import { addChronicle, alive, memorySummary, newLines, readPeople, remember, repairSociety, traitsOf, traitWords, type Individual } from './society';
@@ -86,8 +87,9 @@ export class Lifetimes {
 
   /** A day of the calendar: the marks of the bonds, and the event, carried out. */
   private live(day: number): LifeEvent | undefined {
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
     const files = this.host.files();
-    const registry = readPeople(files);
+    const registry = this.people.registry();
     const life: LifeState = this.state() ?? { day: day - 1, since: {}, events: [] };
     const bodies = this.people.bodyOfName();
     const sight = this.host.wanderersInWorld();
@@ -102,12 +104,13 @@ export class Lifetimes {
       life,
       day,
       seed: this.host.config.seed,
-      ventures: this.worksites.ventures(),
+      ventures: this.worksites.venturesNow(),
       programs: this.trades.jobPrograms(),
       watched,
       busy,
       gone: (p) => !!p.origin && this.host.consumed.has(p.origin),
       speciesOf: (p) => this.people.speciesOf(p.kind),
+      society: soc,
     });
     const next: LifeState = { day, since: event ? markLife(since, event) : since, events: event ? [...life.events, event] : life.events };
     this.host.write(LIFE_FILE, writeLife(next));
@@ -118,18 +121,19 @@ export class Lifetimes {
 
   /** An event carried out: the registry, the chronicle and the memories of whoever it touches, the bodies of the loaded world, the tale. */
   private carryOut(e: LifeEvent, bodies: Map<string, Id>): void {
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
     this.counts.events++;
-    const before = readPeople(this.host.files());
+    const before = this.people.registry();
     // Who moves to another place leaves the body they had here (their old origin is taken: that place no longer makes them).
     const mover = e.kind === 'move' ? before.people.find((p) => p.name === e.who[0]) : undefined;
-    const fixed = repairSociety(applyLifeEvent(before, e), (t) => this.people.speciesOf(t)).people;
+    const fixed = repairSociety(applyLifeEvent(before, e, soc), (t) => this.people.speciesOf(t), soc).people;
     const touched = new Set(e.who);
     if (e.kind === 'death') for (const f of before.people.find((p) => p.name === e.who[0])?.family ?? []) if (!f.wanderer) touched.add(f.name);
     const told = this.tells(e);
     for (const p of fixed.people) {
       if (!touched.has(p.name)) continue;
-      const weight = e.kind === 'death' && p.name !== e.who[0] ? 3 : lifeWeight(e.kind);
-      p.chronicle = addChronicle(p.chronicle, { day: e.day, text: chronicleLine(e, p.name, fixed.people), weight });
+      const weight = e.kind === 'death' && p.name !== e.who[0] ? 3 : lifeWeight(e.kind, soc);
+      p.chronicle = addChronicle(p.chronicle, { day: e.day, text: chronicleLine(e, p.name, fixed.people, soc), weight });
       // The memory: the kernel's words, or the Narrator's when it tells it (written when it answers).
       if (!told && alive(p) && !(e.kind === 'birth' && p.name === e.to)) p.memories = remember(p.memories, { when: `giorno ${e.day + 1}`, text: e.text, weight });
     }
@@ -158,12 +162,13 @@ export class Lifetimes {
 
   /** The Narrator tells an event (`npc.life`): its tale in the calendar, its memory to whoever it touches; the kernel's words if it fails. */
   private async tell(e: LifeEvent, commit: boolean): Promise<void> {
-    const people = readPeople(this.host.files()).people;
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
+    const people = this.people.registry().people;
     const seed = this.host.config.seed;
     const who = e.who
       .map((n) => people.find((p) => p.name === n))
       .filter((p): p is Individual => !!p)
-      .map((p) => `${p.name}, ${p.job}${traitWords(traitsOf(p, seed)) ? ` (${traitWords(traitsOf(p, seed))})` : ''}`);
+      .map((p) => `${p.name}, ${p.job}${traitWords(traitsOf(p, seed), soc) ? ` (${traitWords(traitsOf(p, seed), soc)})` : ''}`);
     let memory = e.text;
     let tale: string | undefined;
     try {
@@ -178,10 +183,10 @@ export class Lifetimes {
     } catch (err) {
       this.host.council.say('narrator', 'errore', `il racconto di «${e.text}»: ${(err as Error).message}`, undefined, 'npc.life');
     }
-    const registry = readPeople(this.host.files());
+    const registry = readPeople(this.host.files(), soc);
     const touched = new Set(e.who);
     if (e.kind === 'death') for (const f of registry.people.find((p) => p.name === e.who[0])?.family ?? []) if (!f.wanderer) touched.add(f.name);
-    for (const p of registry.people) if (touched.has(p.name) && alive(p) && !(e.kind === 'birth' && p.name === e.to)) p.memories = remember(p.memories, { when: `giorno ${e.day + 1}`, text: memory, weight: lifeWeight(e.kind) });
+    for (const p of registry.people) if (touched.has(p.name) && alive(p) && !(e.kind === 'birth' && p.name === e.to)) p.memories = remember(p.memories, { when: `giorno ${e.day + 1}`, text: memory, weight: lifeWeight(e.kind, soc) });
     this.people.writeRegistry(registry, tale ? 'npc.life' : undefined);
     if (tale) {
       const s = this.state();
@@ -216,14 +221,16 @@ export class Lifetimes {
     return (this.people.speciesOf(p.kind) ?? p.species ?? 'person') === 'person';
   }
 
-  /** Who may reflect now: a person alive, met (their body walks the loaded world), three new lines, their days past. */
+  /** Who may reflect now: a person alive, met (their body walks the loaded world), new lines, their days past. */
   due(): string | undefined {
-    const every = stretch(REFLECT_DAYS, this.host.coefficients().lives ?? 0);
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
+    const every = stretch(soc.life.reflect.days, this.host.coefficients().lives ?? 0);
     if (!Number.isFinite(every)) return undefined;
     const day = this.host.day();
     const bodies = this.people.bodyOfName();
-    const ready = readPeople(this.host.files())
-      .people.filter((p) => alive(p) && this.person(p) && bodies.has(p.name) && newLines(p).length >= REFLECT_LINES && (p.reflected === undefined || day - p.reflected >= every))
+    const ready = this.people
+      .registry()
+      .people.filter((p) => alive(p) && this.person(p) && bodies.has(p.name) && newLines(p).length >= soc.life.reflect.lines && (p.reflected === undefined || day - p.reflected >= every))
       .sort((a, b) => newLines(b).length - newLines(a).length);
     return ready[0]?.name;
   }
@@ -234,9 +241,9 @@ export class Lifetimes {
    * fingerprint has changed) and committed as content of the Narrator, paid by everyone. What changed, or undefined.
    */
   async reflect(name: string): Promise<{ changes: string[] } | undefined> {
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
     const seed = this.host.config.seed;
-    const files = this.host.files();
-    const people = readPeople(files).people;
+    const people = this.people.registry().people;
     const p = people.find((x) => x.name === name);
     if (!p || !alive(p) || !this.person(p)) return undefined;
     const axes = traitsOf(p, seed);
@@ -245,7 +252,7 @@ export class Lifetimes {
       job: p.job,
       persona: p.persona ?? '',
       story: p.story ?? '',
-      traits: traitWords(axes),
+      traits: traitWords(axes, soc),
       axes,
       opinions: (p.opinions ?? []).map((o) => ({ ...o })),
       lines: newLines(p).map((l) => `giorno ${l.day + 1}: ${l.text}`),
@@ -253,7 +260,7 @@ export class Lifetimes {
       memories: memorySummary(p.memories?.filter((m) => !m.wanderer), 8),
       bonds: p.family.filter((f) => !f.wanderer).map((f) => `${f.bond} di ${f.name}`),
       neighbours: neighboursOf(people, p.name).slice(0, 8),
-      colleagues: colleaguesOf(people, p.name, this.worksites.ventures()).slice(0, 6),
+      colleagues: colleaguesOf(people, p.name, this.worksites.venturesNow(), soc).slice(0, 6),
     };
     let feedback = '';
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -264,10 +271,10 @@ export class Lifetimes {
         this.host.council.say('narrator', 'errore', `la riflessione di ${name}: ${(e as Error).message}`, undefined, 'npc.reflect');
         return undefined;
       }
-      const now = readPeople(this.host.files());
+      const now = this.people.registry();
       const current = now.people.find((x) => x.name === name);
       if (!current || !alive(current)) return undefined;
-      const settled = settleReflection(current, raw, { seed, people: now.people, day: this.host.day(), words: wordsOf(this.host.files()) });
+      const settled = settleReflection(current, raw, { seed, people: now.people, day: this.host.day(), words: wordsOf(this.host.files()), society: soc });
       const problems = [...settled.problems];
       if (settled.individual && !problems.length) {
         const wall = await this.host.council.fourthWall([settled.individual.story ?? '', ...(settled.individual.opinions ?? []).map((o) => o.text)].join('\n'), COMUNE);
@@ -279,7 +286,7 @@ export class Lifetimes {
         this.host.council.say('kernel', 'scarta', feedback, 'narrator', 'npc.reflect');
         continue;
       }
-      const latest = readPeople(this.host.files());
+      const latest = readPeople(this.host.files(), soc);
       const i = latest.people.findIndex((x) => x.name === name);
       if (i < 0) return undefined;
       // What came meanwhile (a line, a memory) stays: the reflection writes only what it may change.

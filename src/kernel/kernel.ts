@@ -63,6 +63,7 @@ import { Archive } from './archive';
 import { bibleBreaks, cleanBible, metaBreak } from './fourthwall';
 import { CAMPAIGN_FILE, directiveDay, directiveText, sectionOf, sectionTitle, withDirective, type CampaignSection } from './campaign';
 import { languageOf } from './language';
+import { societyOf, type SocietyData } from './societydata';
 import { cleanText } from './cleantext';
 import { biblePages, touchingNodes, type BibleShown } from './bible';
 import { latheExecute, latheModels, type LatheModelEntry, type LatheShown } from './lathe';
@@ -73,7 +74,7 @@ import { repairProgram, stampShapes, writtenCodes, type MjNode } from './mj';
 import { upgradeFromSeed, type PastCommit, type UniverseBackend } from './universes';
 import { baseModules, fromSeed, seedRows, type BaseModule, type SeedView } from './seeddrift';
 import { safeReturn, SAFE_RETURN, type SafeHow, type SafeWorld, type Standing } from './safereturn';
-import { dayPhase, declaredFor, drawNucleus, foreignNucleus, nucleiWanted, readRepertoire, RESERVE_WRITE, reserveErrors, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPlots, reserveHas, settleNucleus, unsettleNucleus, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Nucleus, type Plot, type RepertoireLine, type Species, type Venture } from './npc/model';
+import { dayPhase, declaredFor, drawNucleus, foreignNucleus, nucleiWanted, readRepertoire, RESERVE_WRITE, reserveErrors, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPeopleView, readPlots, reserveHas, settleNucleus, unsettleNucleus, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Nucleus, type Plot, type RepertoireLine, type Species, type Venture } from './npc/model';
 import { Npc, type NpcHost } from './npc';
 import { buildGraph, GRAPH_FILE, graphHash, mergeChunks, chunksOf, readGraph, slug as nodeSlug, waterNodeId, type GraphChunk, type WorldGraph } from './graph';
 import { situation as buildSituation, type PlayerSpot, type Situation } from './situation';
@@ -1886,12 +1887,12 @@ export class Kernel {
   peopleSeen(place?: unknown): ReadonlyArray<Seen<'people'>> {
     const key = placeKey(place);
     if (this.mirror || ((place !== undefined && place !== null) && key === undefined)) return [];
-    return this.peopleRead.list(this.files, key).slice(0, LUA_LIMITS.registries.people.value);
+    return this.peopleRead.list(this.files, key, this.societyData()).slice(0, LUA_LIMITS.registries.people.value);
   }
 
   /** What `world.person(name)` gives Lua (T785): one individual by name, or undefined. */
   personSeen(name: unknown): Seen<'people'> | undefined {
-    return this.mirror || typeof name !== 'string' ? undefined : this.peopleRead.get(this.files, name);
+    return this.mirror || typeof name !== 'string' ? undefined : this.peopleRead.get(this.files, name, this.societyData());
   }
 
   /** What `world.ventures(place)` gives Lua (T785): the ventures of a place by its key, or of all the world. */
@@ -21681,7 +21682,7 @@ export class Kernel {
    */
   writePlot(raw: unknown): { ok: true; plot: Plot } | { ok: false; reasons: string[] } {
     if (!this.isMaster()) return { ok: false, reasons: ['solo il master scrive le trame'] };
-    const r = masterPlot(raw, readPeople(this.files), this.day(), `trama-master-${this.worldStamp()}`, wordsOf(this.files));
+    const r = masterPlot(raw, readPeopleView(this.files, this.societyData()), this.day(), `trama-master-${this.worldStamp()}`, wordsOf(this.files), this.societyData());
     if ('errors' in r) return { ok: false, reasons: r.errors };
     const saved = this.saveFile(PLOTS_FILE, writePlots([...readPlots(this.files), r.plot]));
     if (!saved.written) return { ok: false, reasons: saved.errors };
@@ -25428,6 +25429,17 @@ export class Kernel {
   /** The people of the world (`npc/index.ts`). */
   readonly npc: Npc = new Npc(this.npcHost());
 
+  private societyCache?: { modules: unknown; configText: string | undefined; data: SocietyData };
+
+  /** The active tables of `world.society` for this universe and language, falling back to the bundled seed when absent or broken (T790). */
+  societyData(): SocietyData {
+    const configText = this.files['universe.json'];
+    if (this.societyCache && this.societyCache.modules === this.modules && this.societyCache.configText === configText) return this.societyCache.data;
+    const data = societyOf(this.modules.values(), languageOf(this.files));
+    this.societyCache = { modules: this.modules, configText, data };
+    return data;
+  }
+
   /** What the people ask of the world (`npc/host.ts`): the kernel's state and acts, by name, read when asked. */
   private npcHost(): NpcHost {
     const k = this;
@@ -25473,6 +25485,8 @@ export class Kernel {
       councilAbsent: (task, chi) => k.councilAbsent(task, chi),
       day: () => k.day(),
       phase: () => dayPhase(k.time, k.daySeconds()),
+      daySeconds: () => k.daySeconds(),
+      society: () => k.societyData(),
       get modules() {
         return k.modules;
       },
@@ -25784,7 +25798,7 @@ export class Kernel {
     for (const t of Object.values(this.palette)) for (const a of t.actions ?? []) if (a?.requires && a.effects?.length) wants.push({ label: a.label, on: t.name, requires: a.requires });
     for (const d of this.content.items.values()) for (const a of d.actions ?? []) if (a?.requires && a.effects?.length) wants.push({ label: a.label, on: d.name, requires: a.requires });
     const slots = this.uiPanels().flatMap(({ panel }) => panel.elements.filter((e) => e.type === 'slot' && e.accepts?.length).map((e) => ({ panel: panel.title, label: e.label ?? e.id ?? '', accepts: e.accepts! })));
-    const materials = new Set([...housePhases(undefined), ...this.ventures().flatMap((v) => v.phases ?? [])].flatMap((ph) => Object.keys(ph.materials ?? {})));
+    const materials = new Set([...housePhases(undefined, undefined, this.societyData()), ...this.ventures().flatMap((v) => v.phases ?? [])].flatMap((ph) => Object.keys(ph.materials ?? {})));
     const awaited = new Map<string, string>();
     for (const pl of readPlots(this.repo.working)) {
       const q = pl.quest;
