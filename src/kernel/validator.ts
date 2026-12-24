@@ -487,7 +487,7 @@ export class Validator {
   modelPart: (id: string) => boolean = () => false;
   /** The density at which a structure one enters is checked against `HABITABLE` (T719, TM3), or undefined for every other class and part. Set by the kernel. */
   modelHabitable: (id: string, xml: string) => number | undefined = () => undefined;
-  /** Called by the validator for every nonexistent API function found in generated Lua (T776, ADR-0418). Set by the kernel. */
+  /** Called by the validator for every nonexistent API function found in generated Lua (T776, ADR-0419). Set by the kernel. */
   onApiGap?: (name: string, ctx?: ApiGapContext) => void;
 
   constructor(private sandbox: Sandbox) {}

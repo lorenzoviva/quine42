@@ -1,4 +1,4 @@
-# ADR-0418 — Le mancanze di primitive nel registro del Concilio
+# ADR-0419 — Le mancanze di primitive nel registro del Concilio
 
 Data: 2026-12-24 · Stato: accettato · Riferimenti: ADR-0130 (il registro delle mancanze), ADR-0025 (i due tavoli), ADR-0109 (ciò che esce è un elenco), ADR-0415 (prima nel seme, poi nel kernel), ADR-0417 (il Contratto vivente), T776
 

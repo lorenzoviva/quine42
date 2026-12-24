@@ -9,12 +9,12 @@ import { internalFields, internalName, internalSoloIn } from './internalNames';
 /**
  * How it ended: the Council said no (`refusal`); it said yes, but the validator refused its last attempt or dropped what it
  * proposed (`invalid`); the model gave no usable answer (`error`); generated code that fails and the Engineer did not repair (`fault`);
- * or a missing primitive, schema, task or kernel ceiling got in the way (`gap`, T776, ADR-0418).
+ * or a missing primitive, schema, task or kernel ceiling got in the way (`gap`, T776, ADR-0419).
  */
 export type ShortfallOutcome = 'refusal' | 'invalid' | 'error' | 'fault' | 'gap';
 const OUTCOMES: readonly string[] = ['refusal', 'invalid', 'error', 'fault', 'gap'] satisfies ShortfallOutcome[];
 
-/** What kind of kernel capability is missing in a `gap` entry (T776, ADR-0418). */
+/** What kind of kernel capability is missing in a `gap` entry (T776, ADR-0419). */
 export const NEED_KINDS = ['primitive', 'schema', 'task', 'limit'] as const;
 export type ShortfallNeedKind = (typeof NEED_KINDS)[number];
 

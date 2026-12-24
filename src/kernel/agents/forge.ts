@@ -251,7 +251,7 @@ const PHYSICS_SCHEMA: Schema = {
   required: ['solid', 'pushable', 'mass', 'friction', 'radius', 'speed', 'weight', 'stackable', 'max_stack', 'equippable'],
 };
 
-/** Schema of one missing capability reported by the Engineer (T776, ADR-0418). */
+/** Schema of one missing capability reported by the Engineer (T776, ADR-0419). */
 export const MISSING_ITEM_SCHEMA: Schema = {
   type: 'OBJECT',
   properties: {

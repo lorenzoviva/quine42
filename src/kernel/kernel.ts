@@ -1266,7 +1266,7 @@ export class Kernel {
       const info = k.forms.info(id);
       return Kernel.isHabitableStructure(id, info) ? vptOf(withRoot(info!, xml)) : undefined;
     };
-    // Every nonexistent API function called by generated Lua is recorded as a `gap` with its exact name (T776, ADR-0418).
+    // Every nonexistent API function called by generated Lua is recorded as a `gap` with its exact name (T776, ADR-0419).
     k.validator.onApiGap = (name, ctx) => {
       if (ctx?.seen) {
         if (ctx.seen.has(name)) return;
@@ -26197,7 +26197,7 @@ export class Kernel {
     else this.shortfalls.note(note);
   }
 
-  /** Notes a kernel ceiling refusal as a `gap` with `needs: { kind: 'limit', name }`, throttled per source (T776, ADR-0418). */
+  /** Notes a kernel ceiling refusal as a `gap` with `needs: { kind: 'limit', name }`, throttled per source (T776, ADR-0419). */
   private noteLimitGap(name: string, source: string | undefined, reason: string, task = 'kernel.limit', who?: string): void {
     if (this.mirror || this.bench) return;
     const key = `${task}|${name}|${source ?? ''}`;
