@@ -9972,3 +9972,19 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: test e typecheck verdi; l'esito dice in quanti secondi il processo nuovo risponde con due lanci in attesa, prima e dopo; commit su `task/T799`.
 - Dipende da: —
 - Esito: dopo `riavvia` `orchestra` scrive `processo.json`, apre subito la pagina web e aspetta l'uscita del processo precedente (`waitForExit` su `riavvio.pid ?? process.ppid`, tetto 30 s) prima del primo giro di `execute` e `pump`, e `relaunch` riporta nel diario se mancava il processo, `processo.json` o la pagina; con `/usage` lento, worktree lenti e due lanci in attesa il processo nuovo risponde al `relaunch` di `3b319383` in 0,28 s invece di 10,9 s (fallito prima della correzione). Test mirati (`pipeline-riavvio`, `pipeline`, `documenti`) e `typecheck` verdi; commit `15bd0874` su `task/T799`. Fuori dal task (non fatto): rendere asincroni `/usage` e `git worktree add` così la pagina non si fermi durante i lanci normali.
+
+### T800 · Integrare T790 dopo T777 — `da fare`
+- Pipeline: neon · sforzo high · stima 1% · approvato · priorità 1
+- Step: —
+- Confine: quello di `T790` (kernel K2 e K3 → espone: `society`); il merge non aggiunge altro
+- Contesto: `integra T790` (`traccia T790`, `dossier T790`) si ferma su tre conflitti, tutti sulla riga della versione: `package.json`, `src/kernel/version.ts`, `universe/universe.json`. T790 è partito da `e5e5a164`; nel base sono poi entrati `T799` (solo `tools/pipeline/`) e **`T777`** (`4a10a7fd`: `ai.engineerTier`, ADR-0424, **0.14.42**). L'ADR di T790 lo script l'ha già rinumerato a **0425** (`593def8d`).
+- **`T786` entra subito dopo**: niente lavoro oltre il merge.
+- Cosa fare:
+  1. Nel proprio worktree `git merge task/T790`; `KERNEL_VERSION`, `package.json` e `universe.json → kernel` a **0.14.43**, e 0.14.43 dove T790 scrive la sua 0.14.41 (`docs/adr/0425-la-gente-del-mondo-nei-dati.md`). 0.14.42 resta di T777.
+  2. Rileggere ciò che git unisce da solo nei file toccati da tutti e due: `src/kernel/kernel.ts`, `src/kernel/types.ts`, `AGENTS.md`, `docs/architettura/struttura.md`, l'indice degli ADR (0425 dopo 0424).
+  3. **Ciò che è generato si rigenera, non si unisce a mano:** `npm run contratto` e `tools/glossario/glossario.mjs`. `AGENTS.md` sotto i 55 296 byte e le righe dell'indice entro i 300 caratteri, senza alzare tetti.
+  4. **La riga Sicurezza, che l'esito di T790 non ha** (tocca il validatore): `world.society` è un modulo che un universo può riscrivere. `societyErrors` limita già i numeri; controllare che `checkWords` e `checkRoles` limitino anche quante voci e quanto lunghi i testi, e che un modulo rifiutato lasci valere il seme senza fermare il mondo (regola 7). Se un limite manca si aggiunge con la sua prova; se no l'esito dice «sicurezza: nessuna superficie nuova».
+- Test: typecheck col suo turno; da soli, senza il turno della suite (`node node_modules/vitest/vitest.mjs run <file>`: in questi worktree `npm test` prende il vitest sbagliato): `world-society`, `society`, `stadi`, `imprese`, `vite-lunghe`, `bivi-npc`, `vestire-individui`, `lavoro`, `mestieri`, `riserva-individui`, `npc-architecture`, `npc-talk`, `ingegnere-livello`, `lobby`, `coefficients`, `contratto`, `kernel-version`, `migration-0.2`, `migration-0.3`, `seme-che-non-segue`, `internal-names`, `glossario`, `documenti` e tutta `tests/sicurezza/`. Un file rosso solo per tempo scaduto sotto carico si rilancia da solo, e l'esito lo dice. La suite intera **non** si rilancia qui: la rifà `T774` alla sua fine.
+- Browser: no.
+- Quando è fatto: commit di merge su `task/T800`; test mirati e typecheck verdi; l'esito dice che la suite intera non è stata rilanciata; righe `CONFINE:` e Sicurezza.
+- Dipende da: —
