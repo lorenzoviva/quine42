@@ -528,7 +528,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `forge.physics` | Fisico | Cose nuove nei luoghi (`entities`) | — | JSON | `modules/npc.*/**`, `modules/item.*/**`, `modules/obj.*/**` |
 | `forge.code` | Ingegnere | Cose nuove nei luoghi (`entities`) | — | JSON | `modules/npc.*/**`, `modules/item.*/**`, `modules/obj.*/**` |
 | `forge.review` | Arbitro | Cose nuove nei luoghi (`entities`) | — | JSON | — |
-| `forge.fix` | Ingegnere | Riparazioni del codice (`repairs`) | — | JSON | `modules/*/logic.lua` |
+| `forge.fix` | Ingegnere | Riparazioni del codice (`repairs`) | — | JSON | `modules/*/*.lua` |
 | `craft.judge` | Narratore | «Altro…» e fabbricazioni libere (`actions`) | — | JSON | `world/rules.json`, `modules/items.*/manifest.json` |
 | `content.items` | Narratore | Pacchetti di oggetti (`packs`) | — | JSON | `modules/items.*/manifest.json`, `world/lexicon.json` |
 | `content.physics` | Fisico | Pacchetti di oggetti (`packs`) | — | JSON | `modules/items.*/manifest.json` |

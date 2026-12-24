@@ -813,4 +813,5 @@ export const UNCOVERED = {
   'V-061': 'i binari sul filo e gli scambi girati dai client si provano sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/binario.test.ts',
   'V-062': 'i treni e le corse di linea si provano sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/treno.test.ts',
   'V-063': 'i pezzi di via sul filo e nella firma di un piano si provano sulle funzioni pure e sul server di sessione coi collegamenti finti: tests/sicurezza/fuori-griglia.test.ts',
+  'V-064': 'i percorsi dei compiti si provano sul kernel, con le scritture dette di un compito e una Genesi coi modelli locali: tests/sicurezza/scritture-concilio.test.ts',
 };

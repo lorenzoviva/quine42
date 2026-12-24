@@ -43,7 +43,8 @@ aggiunge qualcosa al gioco.
 2. **Un task sul kernel si apre solo se manca una primitiva generale**, o per una delle altre quattro ragioni. La primitiva si disegna
    generale (senza il nome di ciò che la chiede), con i suoi tetti, e il primo che la usa è un modulo del seme nello stesso task o nel
    successivo.
-3. **Chi esegue** dice nell'esito che cosa ha toccato (la riga `CONFINE:`, [`docs/pipeline/README.md`](../pipeline/README.md)).
+3. **Chi esegue** dice nell'esito che cosa ha toccato (la riga `CONFINE:`, [`docs/pipeline/README.md`](../pipeline/README.md)): dopo
+   «esposto:» va il nome della riga che ha scritto nel registro del Contratto (la funzione, il campo, il tag, il compito).
 4. **Chi espone** una primitiva, un campo di manifest, un tag MarkovJunior o un compito del Concilio scrive nello stesso task la sua riga
    nel registro del Contratto ([`contratto.md`](contratto.md)): il test tiene insieme le facce.
 

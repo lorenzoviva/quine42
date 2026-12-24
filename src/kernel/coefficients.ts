@@ -197,7 +197,7 @@ export const CENSUS: CensusRow[] = [
   { compito: 'forge.physics', agente: 'physicist', modo: 'indiretta', coefficiente: 'entities', shape: 'json', writes: FORGED },
   { compito: 'forge.code', agente: 'engineer', modo: 'indiretta', coefficiente: 'entities', shape: 'json', writes: FORGED },
   { compito: 'forge.review', agente: 'arbiter', modo: 'indiretta', coefficiente: 'entities', shape: 'json', writes: NOTHING },
-  { compito: 'forge.fix', agente: 'engineer', modo: 'diretta', coefficiente: 'repairs', nota: 'ripara il codice che fallisce', shape: 'json', writes: ['modules/*/logic.lua'] },
+  { compito: 'forge.fix', agente: 'engineer', modo: 'diretta', coefficiente: 'repairs', nota: 'ripara il codice che fallisce', shape: 'json', writes: ['modules/*/*.lua'] },
   { compito: 'craft.judge', agente: 'narrator', modo: 'diretta', coefficiente: 'actions', nota: 'combinazioni del viandante', shape: 'json', writes: [RULES, PACKS] },
   { compito: 'content.items', agente: 'narrator', modo: 'indiretta', coefficiente: 'packs', shape: 'json', writes: [PACKS, LEXICON] },
   { compito: 'content.physics', agente: 'physicist', modo: 'indiretta', coefficiente: 'packs', shape: 'json', writes: [PACKS] },
