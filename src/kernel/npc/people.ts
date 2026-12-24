@@ -33,6 +33,7 @@ interface PendingDressOffer {
   at: number;
   allowed: Record<WornZone, Set<string>>;
   fallback: () => Outfit;
+  resolve: (outfit: Outfit) => void;
 }
 
 export class People {
@@ -53,11 +54,8 @@ export class People {
 
   private pendingOffer?: PendingDressOffer;
 
-  private lastOutfit?: { offer: string; outfit: Outfit };
-
   reset(): void {
     this.pendingOffer = undefined;
-    this.lastOutfit = undefined;
   }
 
   hasOffer(offer: string): boolean {
@@ -93,7 +91,7 @@ export class People {
       return 'choice';
     }
     this.pendingOffer = undefined;
-    this.lastOutfit = { offer: p.offer, outfit };
+    p.resolve(outfit);
     return true;
   }
 
@@ -104,7 +102,7 @@ export class People {
     const due = opts.force === true || (opts.offer !== undefined && opts.offer === p.offer) || this.host.time - p.at >= LUA_LIMITS.offers.timeout.value;
     if (!due) return;
     this.pendingOffer = undefined;
-    this.lastOutfit = { offer: p.offer, outfit: p.fallback() };
+    p.resolve(p.fallback());
   }
 
   private soc(): SocietyData {
@@ -252,16 +250,20 @@ export class People {
     if (this.host.hearsEvent?.('people:dress') && this.host.offerPolicy && this.host.deliverOfferNow) {
       const offer = `d${(++this.offerSeq).toString(36)}${(hash32(this.host.config.seed, this.offerSeq, hashStr(who), 791) >>> 0).toString(36)}`;
       const { allowed, payload } = fitDressPayload(offer, who, job, wears, garments, LUA_LIMITS.offers.garments.value, DRESS_EVENT_MAX_JSON, soc);
-      this.pendingOffer = { offer, at: this.host.time, allowed, fallback: () => outfitOf(wears, job, garments, who, soc) };
-      this.lastOutfit = undefined;
+      let picked: Outfit | undefined;
+      this.pendingOffer = {
+        offer,
+        at: this.host.time,
+        allowed,
+        fallback: () => outfitOf(wears, job, garments, who, soc),
+        resolve: (outfit) => {
+          picked = outfit;
+        },
+      };
       this.host.offerPolicy('people:dress', payload);
       this.host.deliverOfferNow(offer);
       if (this.pendingOffer?.offer === offer) this.settleOffer({ force: true, offer });
-      if (this.lastOutfit?.offer === offer) {
-        const res = this.lastOutfit.outfit;
-        this.lastOutfit = undefined;
-        return res;
-      }
+      if (picked !== undefined) return picked;
     }
     return outfitOf(wears, job, garments, who, soc);
   }

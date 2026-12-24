@@ -1957,16 +1957,17 @@ export class Kernel {
       const key = `module:${id}:on_event`;
       this.faultFlag = null;
       const seed = this.seedOf(key, typeof who === 'number' ? who : 0);
-      const outer = { module: this.luaModule, cause: this.causing, hearing: this.hearing };
+      const prevCause = this.causing;
+      const prevHearing = this.hearing;
       this.luaModule = id;
       this.causing = e.chi;
       this.hearing = e;
       try {
         this.sandbox.hear(id, e.name, e.data, seed);
       } finally {
-        this.luaModule = outer.module;
-        this.causing = outer.cause;
-        this.hearing = outer.hearing;
+        this.luaModule = undefined;
+        this.causing = prevCause;
+        this.hearing = prevHearing;
       }
       if (this.faultFlag !== key) this.faults.clear(key);
     }
