@@ -135,11 +135,15 @@ export class PanelBody {
     for (const f of this.refresh) f();
   }
 
-  /** A key of the page, before anything else hears it: whether it was the panel's. A field one writes in, here or elsewhere, keeps its own. */
+  /**
+   * A key of the page, before anything else hears it: whether it was the panel's. A field one writes in, here or elsewhere, keeps its own; a
+   * button reached with Tab keeps the ones that press it.
+   */
   key(e: KeyboardEvent, down: boolean): boolean {
-    const writing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
-    const key = this.hearsKeys && !writing ? KEY_OF[e.code] : undefined;
+    const at = e.target as HTMLElement | null;
+    const key = this.hearsKeys && !(at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement) ? KEY_OF[e.code] : undefined;
     if (!key || e.ctrlKey || e.metaKey || e.altKey) return false;
+    if (key === 'use' && at?.tagName?.toLowerCase() === 'button') return false;
     if (!down) this.keys.up(key);
     else if (!e.repeat) this.keys.down(key, performance.now());
     return true;

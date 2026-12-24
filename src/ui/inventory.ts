@@ -238,6 +238,8 @@ export class InventoryPanel {
     const shown = this.panelShown();
     if (!shown) this.body = undefined;
     else if (this.alone) return this.renderAlone(shown, worn);
+    // A line half written in a panel is not lost by what is drawn around it: asked before the panel is taken from the page.
+    const back = this.body?.hold();
     const mine = this.mine(worn, box, bag);
 
     const side = el('div', { class: 'details' });
@@ -399,8 +401,6 @@ export class InventoryPanel {
     }
     const cap = k.carryCapacity();
     const over = weight > cap;
-    // A line half written in a panel is not lost by what is drawn around it.
-    const back = this.body?.hold();
     this.root.replaceChildren(
       el(
         'div',

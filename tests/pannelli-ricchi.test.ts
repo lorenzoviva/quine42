@@ -719,14 +719,20 @@ describe('a panel on the page', () => {
     // Another key is the game's (the window's own way out, for one); so is one with Ctrl.
     expect(b.key({ code: 'Escape', target: root } as never, true)).toBe(false);
     expect(b.key({ code, ctrlKey: true, target: root } as never, true)).toBe(false);
-    // A button of it does not take the keyboard from the grid.
-    expect(root.children.find((c) => c.tagName === 'button')!.fire('pointerdown')).toBe(true);
+    // A button of it does not take the keyboard from the grid; one reached with Tab is pressed with Enter, and the arrows are still the grid's.
+    const back = root.children.find((c) => c.tagName === 'button')!;
+    expect(back.fire('pointerdown')).toBe(true);
+    expect(b.key({ code: 'Enter', target: back } as never, true)).toBe(false);
+    expect(b.key({ code: 'KeyW', target: back } as never, true)).toBe(true);
+    b.key({ code: 'KeyW', target: back } as never, false);
     // With a finger: the pad under the grid.
     const pad = root.all('uikeys')[0];
     expect(pad.children.map((c) => c.textContent)).toEqual(['▲', '◀', '▼', '▶', '●', '○']);
     pad.children[4].fire('pointerdown', { pointerType: 'touch' });
     pad.children[4].fire('pointerup');
+    // Each in its turn: the W of before, then the finger's.
     b.update(performance.now() + 5000);
+    b.update(performance.now() + 6000);
     expect(steps()).toBe(0);
   });
 
