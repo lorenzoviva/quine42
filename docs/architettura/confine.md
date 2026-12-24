@@ -115,7 +115,7 @@ Le otto risposte del 23/12/2026 a [`domande/T768.md`](../pipeline/domande/T768.m
 | 4 | le librerie `lib.*` | poche funzioni pure nel preludio, e un tipo di modulo `library` nel seme senza accesso al mondo |
 | 5 | i timbri | le dieci forme nei dati, e `dungeon` e `lair` come programmi del seme; le due procedure restano nel kernel solo per ridisegnare i luoghi già scritti |
 | 6 | il Contratto | un registro e il suo test; «Manifest» e «API Lua» fuori dal nucleo, il cui tetto scende a 54 KB |
-| 7 | l'Ingegnere a turni | tre livelli in lobby, e prima un banco a pagamento da 5 $ |
+| 7 | l'Ingegnere a turni | tre livelli in lobby, e prima un banco a pagamento da 5 $: fatto (T787), [`lab/banco/ingegnere/README.md`](../../lab/banco/ingegnere/README.md) |
 | 8 | le parole di un mondo | un cricchetto: il conto non cresce, file per file, e le espressioni passano ai dati quando il loro file viene toccato |
 
 Il registro del Contratto, il suo test, le mancanze di primitive nel registro del Concilio ([ADR-0419](../adr/0419-le-mancanze-di-primitive-nel-registro-del-concilio.md)) e gli **eventi in ascolto** (`events`, `M.on_event`, [ADR-0421](../adr/0421-gli-eventi-in-ascolto-e-la-tabella-piana.md)), la prima delle primitive nuove e il perno delle altre, con la tabella piana e i tetti in `LUA_LIMITS` (→ [`contratto.md`](contratto.md#gli-eventi)), ci sono. C'è anche il **fuori vista** ([ADR-0422](../adr/0422-i-registri-del-mondo-letti-da-lua.md)): i luoghi, gli individui e le

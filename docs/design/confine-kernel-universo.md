@@ -1039,6 +1039,10 @@ validatore, l'esito del banco), 1 500 di risposta a turno.
 | Opus 5.6 | 0,086 $ | 0,20 $ | 0,45 $ | 1,02 $ |
 | Fable 5.2 | 0,17 $ | 0,39 $ | 0,86 $ | 2,05 $ |
 
+> **Misurato il 24/12/2026 (T787):** [`lab/banco/ingegnere/README.md`](../../lab/banco/ingegnere/README.md). Il ciclo com'è scritto nel § 7.2 non batte la
+> chiamata sola (a `max` perde: il tetto lo ferma al terzo turno e può entrare una prova). Vale di più dire all'Ingegnere gli oggetti del mondo e le
+> trappole dell'API, nella stessa chiamata; un ciclo corretto e avvertito vince a `max` e su Haiku, non a `strong`.
+
 La cache dimezza il ciclo. Gemini 3.8 Flash raddoppia di prezzo dal 1/1/2027 (lo dice `prices.ts`). Che un ciclo faccia moduli migliori di una
 chiamata sola **non è provato**: lo dice un banco a pagamento, dieci richieste prese dal catalogo di T183 su tre livelli (circa 5 $), che è il
 primo passo del task.
