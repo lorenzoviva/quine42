@@ -9863,3 +9863,15 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Tetti di spesa: nessuna chiamata pagata; mai toccare la pipeline viva, i suoi processi né la sua `.pipeline/`.
 - Browser: no.
 - Quando è fatto: test e typecheck verdi; l'esito dice in quanto tempo dal reset riparte un task e che cosa si perde; commit su `task/T794`.
+
+### T795 · Il Concilio scrive impianti e ipogei: la libreria del mondo li chiede (Genesi e arricchimento) — `da fare`
+- Pipeline: claude · sforzo extra · stima 4% · browser · priorità 42
+- Step: 46
+- Contesto: scollamento del Contratto lasciato aperto da `T771` (ADR-0417: `dossier T771`), già detto dallo studio di `T768` (`docs/design/confine-kernel-universo.md`, «i campi `precincts` e `delves` li usa il seme e nessun agente né prompt li nomina») e da «Che cosa non fa» di `impianti.md` e `ipogei.md`. Il kernel li posa, il validatore li prova, ma un mondo generato ha solo quelli del seme della sua ambientazione. Precedenti per la forma: `T770` (un treno nella libreria dei mondi coi binari), `T736`, `T741` (ADR-0402, 0406).
+- Confine: compito del Concilio (dati nella libreria) → espone: `precincts` e `delves` come facce scritte del Contratto; nel kernel solo il compito in `CENSUS` coi suoi `shape` e `writes`
+- Cosa fare: per prima cosa dire quali compiti che esistono possono portarli (l'arricchimento di ADR-0350, la Genesi) e se ne serve uno nuovo, con la sua manopola; poi lo schema, la risposta in `MockAiModels`, il prompt, la prova del validatore che rimanda l'invalido col motivo, il tetto l'ora delle strutture nuove (ADR-0247). Un impianto o un ipogeo solo se l'ambientazione lo regge. Tolte le due voci dichiarate dal registro del Contratto; aggiornati `impianti.md`, `ipogei.md`, `concilio.md`.
+- Test: un impianto e un ipogeo scritti dai modelli locali, posati e connessi (regola 10); un programma sbagliato che torna col motivo; chi paga; il tetto; `tests/contratto.test.ts` senza le due eccezioni.
+- Tetti di spesa: nessuna chiamata pagata; la prova coi modelli veri si propone all'autore a parte.
+- Browser: sì, un impianto e un ipogeo del Concilio visti e percorsi in un mondo offline.
+- Quando è fatto: test e typecheck verdi, verifica nel browser; commit su `task/T795`.
+- Dipende da: T770, T781
