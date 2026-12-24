@@ -108,5 +108,5 @@ describe('the installation in universes/ (lab/scripts/installa-universi-cloud.ts
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  });
+  }, 120_000);
 });

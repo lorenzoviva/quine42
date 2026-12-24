@@ -9931,7 +9931,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: —
 - Esito: integrato `task/T773` su `task/T797` (`c24493a3`) dopo T794 (ADR-0418), T776 (ADR-0419, 0.14.35) e T770/T796 (ADR-0420, 0.14.36), risolvendo i 10 conflitti mantenendo entrambi i lati (`events` + `missing` in `forge.ts` e `mechanics.ts`, `events` + `gap` in `kernel.ts`, `LUA_TABLES`/`eventErrors`/`luaApi` in `validator.ts`, `events` + `railcar` in `contract.ts`, ADR-0419 e ADR-0421 in `confine.md`), portando la versione a `0.14.37` (`version.ts`, `package.json`, `universe.json`, ADR-0421, `espressivita.md`) e rigenerando `contratto.md` e `glossario-censimento.md`. Typecheck nel turno (0), 12 file di test mirati (176/176) e tutta `tests/sicurezza/` (51/51 file, 780/780) verdi senza rilanci; la suite intera non è stata rilanciata come richiesto (verrà rilanciata da T785). Sicurezza: nessuna superficie nuova oltre a quella già chiusa alla nascita in T773 (V-065 invariata, `tests/sicurezza/eventi.test.ts` e l'intera suite di sicurezza verdi).
 
-### T798 · Integrare T772 dopo T785 — `da fare`
+### T798 · Integrare T772 dopo T785 — `fatto` (`6c2187bd`)
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 17
 - Step: —
 - Confine: quello di `T772` (kernel K1 autorità e K4 derivazione, niente di nuovo a Lua né al Concilio); il merge non aggiunge altro
@@ -9947,6 +9947,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: commit di merge su `task/T798`; test mirati e typecheck verdi; l'esito dice che la suite intera non è stata rilanciata; righe `CONFINE:` e Sicurezza.
 - Dipende da: T785
+- Esito: integrato `task/T772` dopo `T785` (commit di merge `6c2187bd` su `task/T798`): risolti i conflitti in `src/kernel/kernel.ts`, `AGENTS.md` (54 228 byte), `src/kernel/version.ts`, `package.json`, `universe/universe.json` (versione `0.14.39`) e `docs/sicurezza/registro.md`; confermato `ADR-0423`; rinumerata la voce di sicurezza di T772 in `V-067` (registro, `tests/sicurezza/seme-ripreso.test.ts` e riga `UNCOVERED` aggiunta in `tools/sicurezza/catalogo.mjs`); controllato `npm run contratto` (invariato) e rigenerato `docs/glossario-censimento.md`; alzato a 120 s il timeout del test di installazione in `tests/universi-cloud.test.ts`. Sicurezza: nessuna superficie nuova oltre a T772, voce `V-067` («Riprendere un file dal seme») chiusa e allineata con `catalogo.mjs` e `tests/sicurezza/` (53 file, 790 test verdi). Typecheck nel turno e tutti i test mirati verdi (13 file + `universi-cloud` + `tests/sicurezza/`); non provato: suite intera non rilanciata qui (rimandata a `T777` e `T790`), browser non richiesto.
 
 ### T799 · Pipeline: dopo `riavvia` il processo nuovo risponde subito (prima la pagina, poi il primo giro) — `da fare`
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 0
