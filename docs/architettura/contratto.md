@@ -704,9 +704,10 @@ Un modulo può avere componenti suoi; questi li conosce il kernel.
 | `shield` | `{expires, off}` | un modulo | sì | — |
 | `goal` | `{x, y}` | un modulo | sì | Where an inhabitant goes. |
 | `activity` | `{kind, still}` | un modulo | sì | What an inhabitant is doing. |
-| `job` | — | un modulo | sì | The trade of an inhabitant. |
-| `work` | — | un modulo | sì | Where an inhabitant is in the day of their trade. |
-| `load` | — | un modulo | sì | What an inhabitant carries for their work. |
+| `mind` | `{mode, mood}` | un modulo | sì | How an inhabitant moves (`"wander"`, `"follow"`, `"stay"`) and their mood. |
+| `job` | `{id, phase, day, chunk, tasks, forks, home, square, work, venture, venture_spot, spot}` | un modulo | sì | The trade of an inhabitant, set by the kernel each phase for `sys.work`. |
+| `work` | `{phase, day, venture, step, reason, fork}` | un modulo | sì | Where an inhabitant is in the day of their trade. |
+| `load` | `item → count` | un modulo | sì | What an inhabitant carries for their work. |
 | `structure` | `{concept, class, size, stage}` | un modulo | sì | A building as a thing of the world. |
 | `player` | `{facing, load, step}` | solo il kernel | non su un viandante | A wanderer. |
 | `hand` | — | solo il kernel | non su un viandante | What a wanderer holds. |
@@ -723,6 +724,7 @@ Un modulo può avere componenti suoi; questi li conosce il kernel.
 | `climb` | — | solo il kernel | sì | A climb in progress. |
 | `dive` | `{depth, up}` | solo il kernel | sì | A dive in progress. |
 | `drift` | `{vx, vy}` | solo il kernel | sì | The way of a thing the wind carries. |
+| `worksite` | `{title, phase, state, missing, team}` | solo il kernel | sì | The venture nearest to a wanderer, for the worksite panel. |
 
 Il pavimento (regola 7) non lascia sostituire `pos`, `module`, `chunk`, `carpet`, `container`, `vehicle`, `carrier`, `fitted`, `wreck`, e su un viandante `needs`, `player`, `hand`, `inventory`, `slots`.
 <!-- /contratto:components -->
