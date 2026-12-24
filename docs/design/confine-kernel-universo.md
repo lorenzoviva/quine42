@@ -10,7 +10,7 @@
 > sostituito dal registro, dal suo test e da `npm run contratto` ([`contratto.md`](../architettura/contratto.md)). La tabella piana è stata
 > misurata e la primitiva `E` fatta da T773 ([ADR-0421](../adr/0421-gli-eventi-in-ascolto-e-la-tabella-piana.md)): i numeri sono in coda al
 > § 1.5, ciò che è cambiato rispetto alla specifica in coda al § 5.1. La primitiva `R` l'ha fatta T786
-> ([ADR-0424](../adr/0424-chiedere-al-concilio-da-lua.md)): gli scostamenti e il costo misurato in coda al § 5.10.
+> ([ADR-0426](../adr/0426-chiedere-al-concilio-da-lua.md)): gli scostamenti e il costo misurato in coda al § 5.10.
 
 ## In breve
 
@@ -680,7 +680,7 @@ La più delicata: è l'unica che spende soldi senza che un viandante abbia scrit
 - **Versione**: `Z`; una manopola in più (assente = 0).
 - **Le mancanze**: una domanda rifiutata o fallita è una voce del registro.
 
-**Com'è stata fatta (T786, [ADR-0424](../adr/0424-chiedere-al-concilio-da-lua.md)), e dove si è scostata da qui sopra.**
+**Com'è stata fatta (T786, [ADR-0426](../adr/0426-chiedere-al-concilio-da-lua.md)), e dove si è scostata da qui sopra.**
 
 - **Riferimenti accanto al testo libero.** I dati di una domanda hanno quattro tipi di campo: ciò che si nomina per riferimento (`who`, `to`,
   `on`, `by`: l'id di un'entità, il nome di un individuo, l'id di un oggetto o di un modulo, la chiave di un luogo), che il kernel cerca nel

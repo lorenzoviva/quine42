@@ -1,6 +1,6 @@
 # Le domande dei moduli al Concilio: la prova a pagamento (T786)
 
-Che cosa è stato provato coi modelli veri di `council.ask` ([ADR-0424](../../../docs/adr/0424-chiedere-al-concilio-da-lua.md)), il 24/12/2026, con le
+Che cosa è stato provato coi modelli veri di `council.ask` ([ADR-0426](../../../docs/adr/0426-chiedere-al-concilio-da-lua.md)), il 24/12/2026, con le
 chiavi dell'autore. Il rapporto come è uscito dallo script è [`prova.md`](prova.md); si rifà con
 
 ```bash

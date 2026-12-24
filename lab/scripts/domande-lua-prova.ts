@@ -1,4 +1,4 @@
-// The paid trial of what a module asks the Council (T786, ADR-0424): the three kinds of `council.ask` through the game's own kernel, with
+// The paid trial of what a module asks the Council (T786, ADR-0426): the three kinds of `council.ask` through the game's own kernel, with
 // the real models, on the two routes of today. On OpenRouter (the author's OPENROUTER_API_KEY): a line and a text made of references
 // alone, the same with a free text of the module (asked with zero retention, `provider.zdr`), a choice of Jev. On Google's own key
 // (GEMINI_API_KEY): the same questions, to see what leaves and what does not. The keys are read here from the .env files only, never

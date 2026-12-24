@@ -984,7 +984,7 @@ local function make_api()
   local ui = { slot = function(panel, slot) return host.slot_get(tostring(panel), tostring(slot)) end }
   -- Events (T773, ADR-0421): the kernel hears the ones it knows at once; the modules that listen, at the next tick. True when it was taken.
   local bus = { emit = function(name, data) return host.emit(tostring(name), data) == true end }
-  -- What a module asks the Council (T786, ADR-0424): a ticket at once, or nil and why; the answer is the event "council:answer", later, to
+  -- What a module asks the Council (T786, ADR-0426): a ticket at once, or nil and why; the answer is the event "council:answer", later, to
   -- the module that asked. The kernel reads the question, holds its ceilings and decides who pays: there is nothing here to say it with.
   local council = {
     ask = function(kind, data)

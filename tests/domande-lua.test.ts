@@ -1,4 +1,4 @@
-// What a module asks the Council (T786, ADR-0424; primitive R of T183): `council.ask(kind, data)` gives a ticket at once and the answer
+// What a module asks the Council (T786, ADR-0426; primitive R of T183): `council.ask(kind, data)` gives a ticket at once and the answer
 // comes later, as the event `council:answer`, to the module that asked. Three kinds: a choice among options (Jev, with the module's rule as
 // the floor), a line somebody says, a short text. What bounds it (who pays, the ceilings, the route of its free text) is held by the suite
 // of the vulnerabilities (`sicurezza/domande-lua.test.ts`, V-068); here, that it works.

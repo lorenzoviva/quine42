@@ -80,7 +80,7 @@ export interface CallOptions {
    */
   brief?: boolean;
   /**
-   * The prompt carries free text a wanderer may have written and did not send to the Council themselves (T786, ADR-0424: what a module
+   * The prompt carries free text a wanderer may have written and did not send to the Council themselves (T786, ADR-0426: what a module
    * asks). The call is made only on models that keep nothing of it (`AiModels.keepsNothing`): else it is not made (`KeptRoute`).
    */
   freeText?: boolean;

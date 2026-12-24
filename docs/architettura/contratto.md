@@ -399,7 +399,7 @@ Un modulo sa del mondo anche ciò che non è caricato (T785, [ADR-0422](../adr/0
 
 ### Le domande al Concilio
 
-Un modulo chiede al Concilio una scelta, una battuta o un testo (T786, [ADR-0424](../adr/0424-chiedere-al-concilio-da-lua.md); `src/kernel/asks.ts`,
+Un modulo chiede al Concilio una scelta, una battuta o un testo (T786, [ADR-0426](../adr/0426-chiedere-al-concilio-da-lua.md); `src/kernel/asks.ts`,
 `src/kernel/agents/asking.ts`, il kernel in `askCouncil`, `answerAsk`, `councilAnswers`). È la sola primitiva che spende senza che un viandante
 abbia scritto niente, quindi tutto ciò che la limita è del kernel:
 

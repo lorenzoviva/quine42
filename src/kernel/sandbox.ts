@@ -164,7 +164,7 @@ export interface Host {
    */
   emit(name: string, data: unknown): boolean | void;
   /**
-   * A question of the module running to the Council (T786, ADR-0424): `{ticket}` for a question the kernel took, whose answer the module
+   * A question of the module running to the Council (T786, ADR-0426): `{ticket}` for a question the kernel took, whose answer the module
    * hears later as the event `council:answer`; `{why}` when it is not one, the module does not listen, or it asked too many. Never a payer:
    * the kernel decides who pays.
    */

@@ -88,7 +88,7 @@ export const COEFFICIENT_INFO: Record<CoefficientKey, { nome: string; agente: st
 
 /**
  * What a knob is worth when universe.json does not say it: 1 (the game as it always was), but `lives` (T245a, ADR-0138; `vite` before T307b) is 0, Cronaca. A
- * universe of before never chose Teatro, and must not pay for it on its own. So `scripts` (T786, ADR-0424): what the modules ask the Council
+ * universe of before never chose Teatro, and must not pay for it on its own. So `scripts` (T786, ADR-0426): what the modules ask the Council
  * is the one spending nobody wrote for, and a universe that does not say it spends nothing there.
  */
 export const ABSENT: Partial<Record<CoefficientKey, number>> = { lives: 0, scripts: 0 };
@@ -265,7 +265,7 @@ export const CENSUS: CensusRow[] = [
   { compito: 'text.guard', agente: 'arbiter', modo: 'diretta', coefficiente: 'words', via: 'decide', freeText: true, nota: 'ciò che scrive il viandante detta ordini, è senza senso o fuori dal mondo? Mai isolato: va al Narratore, che resta nel mondo', shape: 'choice', writes: NOTHING },
   // ADR-0360: terrestrial item names in a non-Earth world, after the validator's local rule; only world data, never wanderer text.
   { compito: 'items.earthNames', agente: 'arbiter', modo: 'indiretta', coefficiente: 'packs', via: 'decide', nota: 'in un mondo che non è la Terra, il nome di un oggetto è un nome comune terrestre fuori posto? Un sì o no per oggetto, dopo la regola locale', shape: 'choice', writes: NOTHING },
-  // T786 (ADR-0424): what a module asks with `council.ask`, three kinds and no other (`LUA_ASKS`, contract.ts). They write nothing in the
+  // T786 (ADR-0426): what a module asks with `council.ask`, three kinds and no other (`LUA_ASKS`, contract.ts). They write nothing in the
   // universe: the answer goes to the module as an event. Their free text is treated as a wanderer's: the choice to Jev only along a route that
   // keeps nothing (else the module's rule), the line and the text to a model only along such a route.
   { compito: 'lua.choose', agente: 'narrator', modo: 'diretta', coefficiente: 'scripts', via: 'decide', freeText: true, nota: 'una scelta fra le opzioni che un modulo dà, con la sua regola come pavimento: una decisione chiusa, con la guardia sul suo testo nella stessa chiamata', shape: 'choice', writes: NOTHING },
@@ -451,7 +451,7 @@ export const HOUR = {
   azioni: 8,
   sguardi: 10,
   /**
-   * What the modules of a world ask the Council in an hour at the knob's 1 (T786, ADR-0424): an assumption, no world has a module that asks
+   * What the modules of a world ask the Council in an hour at the knob's 1 (T786, ADR-0426): an assumption, no world has a module that asks
    * yet. Two modules at their ceiling of six would be twelve; the kinds as `ASK_MIX`.
    */
   domande: 12,
@@ -546,7 +546,7 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   /** ADR-0360: batch rename of terrestrial items in a non-Earth universe (same Narrator prefix as content.define). */
   'library.renameItems': { prompt: 8800, prefix: 8100, output: 1400 },
   /**
-   * T786 (ADR-0424), measured with real calls of Flash-Lite straight to Google on the seed's world (`lab/scripts/domande-lua-prova.ts`,
+   * T786 (ADR-0426), measured with real calls of Flash-Lite straight to Google on the seed's world (`lab/scripts/domande-lua-prova.ts`,
    * 24/12, `lab/banco/domande-lua/prova.md`): 6 lines and 4 texts made of references. The Narrator's role, the principles, the head of the
    * bible, the canon and the lexicon are most of the prompt (the short context, `brief`); `prefix` is what the implicit cache served of it
    * (2 300 tokens from the second call on, at Flash-Lite's share). The output is mostly thinking (550-900 tokens for a line of 50).
@@ -827,7 +827,7 @@ export function hourlyEstimate(ai: AiConfig, date?: string, opts: { decisions?: 
   const reflections = c.lives > 0 ? (LIVES_SEEN.reflecting * H.giorni) / stretch(3, c.lives) * 1.2 : 0;
   const tales = c.lives > 0 ? H.giorni * LIVES_SEEN.eventShare * Math.min(1, c.lives) : 0;
   add(COEFFICIENT_INFO.lives.nome, 'diretta', jobs + ventures + forks + reflections + tales, text(jobs, 'job.program') + text(ventures, 'venture.plan') + forkCost + text(reflections, 'npc.reflect') + text(tales, 'npc.life'));
-  // What the modules ask (T786, ADR-0424): the lines by who plays the people, the texts by the Narrator; the choices only where Jev decides along
+  // What the modules ask (T786, ADR-0426): the lines by who plays the people, the texts by the Narrator; the choices only where Jev decides along
   // a route that keeps nothing (elsewhere the module's rule answers, at no cost). At the knob's 0, the default, nothing.
   const asks = H.domande * c.scripts;
   const chosen = opts.decisions && opts.guards ? asks * ASK_MIX.choose : 0;

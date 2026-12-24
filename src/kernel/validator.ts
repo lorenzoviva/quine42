@@ -787,7 +787,7 @@ export class Validator {
         const listens = (manifest.events?.length ?? 0) > 0;
         if (listens && !hears) errors.push(`il manifest ascolta ${manifest.events!.join(', ')} ma logic.lua non ha M.on_event(name, data)`);
         if (hears && !listens) errors.push('logic.lua ha M.on_event ma il modulo non dice quali eventi ascolta ("events"): non sarebbe mai chiamata');
-        // Who asks the Council hears the answer (T786, ADR-0424): without it the question would cost and nobody would know what came back.
+        // Who asks the Council hears the answer (T786, ADR-0426): without it the question would cost and nobody would know what came back.
         if (ASKS_COUNCIL_RE.test(stripLuaText(logic)) && !manifest.events?.includes(COUNCIL_ANSWER)) errors.push(`logic.lua chiede al Concilio (council.ask) ma il modulo non ascolta "${COUNCIL_ANSWER}" ("events", e M.on_event): la risposta non arriverebbe mai`);
       }
     }

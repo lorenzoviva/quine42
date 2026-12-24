@@ -1,4 +1,4 @@
-// What the Council answers a module (T786, ADR-0424; `council.ask`, src/kernel/asks.ts): a choice among the options the module gave, a
+// What the Council answers a module (T786, ADR-0426; `council.ask`, src/kernel/asks.ts): a choice among the options the module gave, a
 // line somebody of the world says, a short text of the world. Three tasks of the census and no other (`lua.choose`, `lua.say`,
 // `lua.write`), each with its schema; the prompt is the kernel's, the module gives data only.
 //

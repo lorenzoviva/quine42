@@ -1,4 +1,4 @@
-// What a module asks the Council (T786, ADR-0424; primitive R of T183, docs/design/confine-kernel-universo.md § 5.10): a choice, a line or a
+// What a module asks the Council (T786, ADR-0426; primitive R of T183, docs/design/confine-kernel-universo.md § 5.10): a choice, a line or a
 // short text, asked with `council.ask(kind, data)` and answered later with the event `council:answer`, to the module that asked and to
 // nobody else. It is the one primitive that spends money without a wanderer having written anything, so everything that bounds it is here,
 // in one place: what a question may be (`readAsk`, from `LUA_ASKS` of the Contract), the tickets and their ceilings (`Asks`: per module,

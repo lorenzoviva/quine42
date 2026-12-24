@@ -1,4 +1,4 @@
-// V-068 (T786, ADR-0424): what a module asks the Council (`council.ask`). It is the one primitive that spends money without a wanderer
+// V-068 (T786, ADR-0426): what a module asks the Council (`council.ask`). It is the one primitive that spends money without a wanderer
 // having written anything, and whose text may be a wanderer's without the kernel knowing. What must hold: who pays is decided by the
 // kernel when the question is asked and carried beyond the await, never said by Lua (rule 8i); the master's knob is 0 unless the universe
 // says it (rule 8b-bis); a module, a payer and the world each have their ceilings (rule 8e); a question born of an answer may be one, never

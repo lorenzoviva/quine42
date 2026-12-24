@@ -1525,7 +1525,7 @@ export class Kernel {
       log: (msg) => this.log('lua', msg),
       // What a module says (T773, ADR-0421): the kernel hears it now, as always; the modules that listen, at the next tick.
       emit: (name, data) => this.emitted(name, data),
-      // What a module asks the Council (T786, ADR-0424): a ticket now, the answer later as an event; who pays is the kernel's to say.
+      // What a module asks the Council (T786, ADR-0426): a ticket now, the answer later as an event; who pays is the kernel's to say.
       ask: (kind, data) => this.askCouncil(kind, data),
       describe: (v) => this.describe(v),
       fault: (key, msg) => {
@@ -1940,7 +1940,7 @@ export class Kernel {
     return true;
   }
 
-  // --- What the modules ask the Council (T786, ADR-0424; asks.ts, agents/asking.ts) ------------------
+  // --- What the modules ask the Council (T786, ADR-0426; asks.ts, agents/asking.ts) ------------------
 
   /** The questions of the modules: the tickets open, their ceilings, the answers of before. Of this session: a world opened again finds its tickets lost. */
   readonly asks = new Asks();

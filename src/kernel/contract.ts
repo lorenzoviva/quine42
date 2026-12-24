@@ -354,7 +354,7 @@ export const LUA_LIMITS = {
     lines: limit(4, 'the lines `world.chronicle` writes for a module in an hour of the world (3600 seconds)'),
     text: limit(160, 'the characters of a line of `world.chronicle`'),
   },
-  // What a module asks the Council (T786, ADR-0424): the one primitive that spends without a wanderer writing anything.
+  // What a module asks the Council (T786, ADR-0426): the one primitive that spends without a wanderer writing anything.
   council: {
     open: limit(2, 'the tickets of a module still waiting for their answer: beyond, `council.ask` gives `nil, "open"`'),
     hourly: limit(6, 'the questions of a module in an hour of the world (3600 seconds): beyond, `nil, "hour"`'),
@@ -415,7 +415,7 @@ const ASK_ABOUT: LuaAskField = { type: 'text', max: ASK.about.value, doc: 'what 
 const ASK_ON: LuaAskField = { type: 'ref', doc: 'what it is about: the id of an entity, the id of an item or of a module, the key of a place (`"3,-2"`), the name of an individual' };
 
 /**
- * What a module may ask the Council (T786, ADR-0424; primitive R of T183): three kinds, a closed list, each a task of the census with its
+ * What a module may ask the Council (T786, ADR-0426; primitive R of T183): three kinds, a closed list, each a task of the census with its
  * schema. The prompt is the kernel's; the module gives data only. A field of type `text` is free text: the kernel cannot know whether a
  * wanderer wrote it (a panel, the history of a conversation), so it is treated as theirs. Asking for a module is not here on purpose: a
  * module that asks for modules is a loop without a floor.

@@ -1,4 +1,4 @@
-// The modules and the models of the tests of what a module asks the Council (T786, ADR-0424): a module that asks each kind of question and
+// The modules and the models of the tests of what a module asks the Council (T786, ADR-0426): a module that asks each kind of question and
 // keeps what it hears, models that keep what they were asked. Used by `domande-lua.test.ts` and by the suite of the vulnerabilities
 // (`sicurezza/domande-lua.test.ts`, V-068).
 
