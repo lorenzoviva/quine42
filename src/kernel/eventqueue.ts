@@ -1,4 +1,4 @@
-// The events the modules hear (T773, ADR-0418; primitive E of T183, docs/design/confine-kernel-universo.md § 5.1): what happens in the
+// The events the modules hear (T773, ADR-0421; primitive E of T183, docs/design/confine-kernel-universo.md § 5.1): what happens in the
 // world (a thing broken, an item taken, a place seen again, the evening) and what a module says with `bus.emit`, kept in a queue and
 // given at the next tick to the modules whose manifest names them (`events`), as `M.on_event(name, data)`. Never inside the call that
 // said them: no re-entry, and a loop between two modules is so many events a tick, not a block.

@@ -8,7 +8,7 @@
 > **Nessun codice del gioco è cambiato.** Gli script di misura sono in `lab/scripts/` (`confine-*`, `contratto-matrice.ts`) e si rilanciano.
 > *Dopo lo studio*: le risposte dell'autore sono in [ADR-0417](../adr/0417-il-contratto-vivente.md); il prototipo `contratto-matrice.ts` è stato
 > sostituito dal registro, dal suo test e da `npm run contratto` ([`contratto.md`](../architettura/contratto.md)). La tabella piana è stata
-> misurata e la primitiva `E` fatta da T773 ([ADR-0418](../adr/0418-gli-eventi-in-ascolto-e-la-tabella-piana.md)): i numeri sono in coda al
+> misurata e la primitiva `E` fatta da T773 ([ADR-0421](../adr/0421-gli-eventi-in-ascolto-e-la-tabella-piana.md)): i numeri sono in coda al
 > § 1.5, ciò che è cambiato rispetto alla specifica in coda al § 5.1.
 
 ## In breve
@@ -416,7 +416,7 @@ vuol dire scrivere perché. Chi espone una primitiva senza registro, prompt e do
 | N | percorsi e vista | a metà | `world.path` (A* a passi, 4 000 nodi a tick, ADR-0140), `find_tile`; **nessuna funzione di linea di vista in tutto il kernel** |
 | Q | quota, sedile, stazza | a metà | il ponte del veicolo (ADR-0227), «portato da» con `lz` 0-4 (ADR-0298), la sella, le rotaie; `settleHeights` cancella ancora `pos.z` fuori dai modelli (`kernel.ts:26798`); il raggio resta 0,1-0,6 (`validator.ts:500`) |
 | O | fuori vista | a metà | `on_return(luogo, trascorso)` (ADR-0149), la contabilità serale in TypeScript (`npc/away.ts`); nessun giorno né fase in Lua, nessun registro, nessun luogo non caricato |
-| E | eventi in ascolto | aperta (**fatta da T773**, ADR-0418: § 5.1 in fondo) | `bus.emit` → `lua:<nome>` sul bus del kernel (`kernel.ts:1451`); l'unico che ascolta è il kernel, per `lua:death` (`:1273`) |
+| E | eventi in ascolto | aperta (**fatta da T773**, ADR-0421: § 5.1 in fondo) | `bus.emit` → `lua:<nome>` sul bus del kernel (`kernel.ts:1451`); l'unico che ascolta è il kernel, per `lua:death` (`:1273`) |
 | L | cose posate che durano | aperta | `world.spawn` senza `chunk` né `origin` (`kernel.ts:1457`); durano solo `uncover` (nel piano, 24 a luogo), ciò che il viandante posa (`placed`, `moved`) |
 | U | pannelli ricchi | aperta | 4 tipi di elemento, nella scheda dell'inventario, valori solo dai componenti del viandante; `ui.open` rifiutata |
 | F | azioni di forma | aperta | `doModelAction` (`kernel.ts:2298`) solo dal menu; un `form.done` scritto da Lua arriva ai client e non si salva |
@@ -470,7 +470,7 @@ Per ognuna: la firma, che cosa si salva, in molti, i tetti, la sicurezza, il cos
 - **Versione**: `Z`. Un campo nuovo del manifest, una riga del registro per evento.
 - **Insieme**: la tabella piana all'andata (un modo di `Sandbox.run` che dà a Lua una copia e non una vista), che serve a tutte le altre.
 
-**Com'è stata fatta (T773, [ADR-0418](../adr/0418-gli-eventi-in-ascolto-e-la-tabella-piana.md)), e dove si è scostata da qui sopra.**
+**Com'è stata fatta (T773, [ADR-0421](../adr/0421-gli-eventi-in-ascolto-e-la-tabella-piana.md)), e dove si è scostata da qui sopra.**
 
 - **I tetti tarati**: le iscrizioni sono 24 e non 16 (il kernel dice già 18 eventi, e chi tiene la cronaca di un mondo li ascolta tutti);
   alle 256 in attesa si aggiungono due tetti che la misura ha chiesto: **64 consegne a tick** (a 52 µs l'una, 256 sarebbero l'80 % di un

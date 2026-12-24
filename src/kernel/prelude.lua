@@ -944,7 +944,7 @@ local function make_api()
   }
   -- Interfaces of modules: what sits in a slot of a panel.
   local ui = { slot = function(panel, slot) return host.slot_get(tostring(panel), tostring(slot)) end }
-  -- Events (T773, ADR-0418): the kernel hears the ones it knows at once; the modules that listen, at the next tick. True when it was taken.
+  -- Events (T773, ADR-0421): the kernel hears the ones it knows at once; the modules that listen, at the next tick. True when it was taken.
   local bus = { emit = function(name, data) return host.emit(tostring(name), data) == true end }
   local function log(...)
     local parts = {}
@@ -1064,7 +1064,7 @@ function K.run_seeded(seed, id, fname, a, b, c, d, e)
   return K.run(id, fname, a, b, c, d, e)
 end
 
--- An event to a module (T773, ADR-0418): its `on_event(name, data)`, with `data` a table of its own. As `K.run`, but the kernel must
+-- An event to a module (T773, ADR-0421): its `on_event(name, data)`, with `data` a table of its own. As `K.run`, but the kernel must
 -- know whether it was heard: false when the tick has not the budget of a whole call left (the event waits for the next tick), true
 -- otherwise, also when the module has no such function or it failed (its fault says so: an event is not said twice). A whole call, not
 -- any budget at all: a listener cut short by what the others spent would lose its event, half heard, for no fault of its own.

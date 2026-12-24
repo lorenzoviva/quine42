@@ -76,7 +76,7 @@ export interface MechanicDraft {
   panel: Omit<UiPanel, 'id'>;
   components?: Record<string, unknown>;
   logic: string;
-  /** The events its `on_event` listens to (T773, ADR-0418), as the Engineer names them. */
+  /** The events its `on_event` listens to (T773, ADR-0421), as the Engineer names them. */
   events: string[];
   /** The cases as the Engineer wrote them (the kernel cleans and runs them, T27). */
   cases: unknown[];

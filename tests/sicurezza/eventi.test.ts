@@ -1,4 +1,4 @@
-// V-065 (T773, ADR-0418): the events the modules hear. A module says events (`bus.emit`) and the kernel says what happens; who listens
+// V-065 (T773, ADR-0421): the events the modules hear. A module says events (`bus.emit`) and the kernel says what happens; who listens
 // hears them at the next tick. What must hold: a module that says too many stops at its share of the tick and floods nobody (rule 8e); a
 // loop between two modules is so many events a tick, never a block (rule 7); the data that crosses is plain data within its ceilings,
 // and a NaN never reaches a listener (rule 7); what the kernel says cannot be said by a module in its place; a module listens only to

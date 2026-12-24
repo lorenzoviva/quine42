@@ -144,7 +144,7 @@ export interface Host {
   time(): number;
   log(msg: string): void;
   /**
-   * An event said by the module running (T773, ADR-0418): the kernel hears it at once, the modules that listen to it at the next tick.
+   * An event said by the module running (T773, ADR-0421): the kernel hears it at once, the modules that listen to it at the next tick.
    * True when it was taken; false (or nothing) when its data is not plain data within the ceilings, the module said too many, or on a mirror.
    */
   emit(name: string, data: unknown): boolean | void;
@@ -299,7 +299,7 @@ interface Reading {
 }
 
 /**
- * A flat table (T773, ADR-0418): what the kernel gives Lua as a copy and not as a view. A JS object crosses as a view of its fields, and
+ * A flat table (T773, ADR-0421): what the kernel gives Lua as a copy and not as a view. A JS object crosses as a view of its fields, and
  * every field Lua reads crosses again (14 µs each, measured); wrapped in `flat` it becomes a Lua table of its own data, with tables in it,
  * made once in the crossing: Lua reads it, walks it with `pairs` and keeps it at no further cost, and what it writes in it is its own.
  * For what Lua reads more than once and never needs to write back: the data of an event, a list of the kernel. Only data crosses
@@ -774,7 +774,7 @@ export class Sandbox {
   }
 
   /**
-   * An event to a module (T773, ADR-0418): its `on_event(name, data)`, with `data` given as a flat table, a copy of its own for each
+   * An event to a module (T773, ADR-0421): its `on_event(name, data)`, with `data` given as a flat table, a copy of its own for each
    * listener. False when the tick has not the budget of a whole call left and the call was not made: the event waits for the next tick. True otherwise, also
    * when the module failed (its fault is raised) or the sandbox could not go in: an event is never said twice. `seed`: the seed of the
    * call's random generator, set in the same crossing.

@@ -1,4 +1,4 @@
-// T773 (ADR-0418): the events the modules hear. A module names what it listens to in the `events` of its manifest and has
+// T773 (ADR-0421): the events the modules hear. A module names what it listens to in the `events` of its manifest and has
 // `M.on_event(name, data)`; what the kernel says (a thing broken, an item taken, a place loaded, the part of the day) and what a module
 // says with `bus.emit` are heard at the next tick, in the order they were said, never inside the call that said them, as the wanderer who
 // caused them. The ceilings and what stops a flood are in `sicurezza/eventi.test.ts`.

@@ -1,4 +1,4 @@
-# ADR-0418 — Gli eventi in ascolto da Lua e la tabella piana: `events`, `on_event`, la consegna al tick dopo, i tetti in una tabella sola
+# ADR-0421 — Gli eventi in ascolto da Lua e la tabella piana: `events`, `on_event`, la consegna al tick dopo, i tetti in una tabella sola
 
 Data: 2026-12-24 · Stato: accettato · Applica: [ADR-0415](0415-prima-nel-seme-e-nell-universo-poi-nel-kernel.md) (una primitiva generale, K5), [ADR-0417](0417-il-contratto-vivente.md) (ogni faccia nel registro) · Tocca: [ADR-0101](0101-il-confine-tra-js-e-lua.md) (il confine: una copia accanto alla vista), [ADR-0105](0105-i-limiti-dentro-la-sandbox.md) (il budget del tick), [ADR-0055](0055-semi-condivisi.md) (il seme di una chiamata), [ADR-0107](0107-limiti-ai-messaggi.md) (regola 8e) · Riferimenti: lo studio [`docs/design/confine-kernel-universo.md`](../design/confine-kernel-universo.md) § 1.5, § 4 e § 5.1, i dettagli [`docs/architettura/contratto.md`](../architettura/contratto.md) e [`docs/architettura/lua-sandbox.md`](../architettura/lua-sandbox.md), la voce V-065 del [registro](../sicurezza/registro.md) (T773)
 

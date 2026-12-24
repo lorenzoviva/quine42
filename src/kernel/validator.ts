@@ -482,7 +482,7 @@ export class Validator {
     if (typeof m.name !== 'string' || !m.name) err('name mancante');
     if (!KINDS.includes(m.kind)) err(`kind deve essere uno tra ${KINDS.join(', ')}`);
     if (m.logic !== undefined && typeof m.logic !== 'string') err('logic deve essere un percorso relativo');
-    // The events its `on_event` listens to (T773, ADR-0418): of the kernel's closed list, or `lua:<name>` for what a module says.
+    // The events its `on_event` listens to (T773, ADR-0421): of the kernel's closed list, or `lua:<name>` for what a module says.
     if (m.events !== undefined) for (const e of eventErrors(m.events)) err(e);
     if (m.appearance) {
       if (typeof m.appearance.glyph !== 'string' || [...m.appearance.glyph].length !== 1) err('appearance.glyph deve essere un singolo carattere');

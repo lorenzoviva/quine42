@@ -1472,7 +1472,7 @@ export class Kernel {
       carrying: (id) => (typeof id === 'number' && Number.isInteger(id) ? this.carriedBy(id) : []),
       time: () => this.time,
       log: (msg) => this.log('lua', msg),
-      // What a module says (T773, ADR-0418): the kernel hears it now, as always; the modules that listen, at the next tick.
+      // What a module says (T773, ADR-0421): the kernel hears it now, as always; the modules that listen, at the next tick.
       emit: (name, data) => this.emitted(name, data),
       describe: (v) => this.describe(v),
       fault: (key, msg) => {
@@ -1583,7 +1583,7 @@ export class Kernel {
     return { value, failed };
   }
 
-  // --- Events the modules hear (T773, ADR-0418; eventqueue.ts) -------------------------------------
+  // --- Events the modules hear (T773, ADR-0421; eventqueue.ts) -------------------------------------
 
   /** The events waiting to be heard: said by the kernel (`happened`) and by the modules (`bus.emit`), given at the next tick (`hearEvents`). */
   readonly events = new EventQueue();

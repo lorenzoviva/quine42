@@ -1,4 +1,4 @@
-// The modules of the tests of the events the modules hear (T773, ADR-0418): a voice that says, ears that listen, a chronicler of what the
+// The modules of the tests of the events the modules hear (T773, ADR-0421): a voice that says, ears that listen, a chronicler of what the
 // kernel says. Used by `eventi.test.ts` and by the suite of the vulnerabilities (`sicurezza/eventi.test.ts`).
 
 import { bundledFiles } from '../src/kernel/bundle';

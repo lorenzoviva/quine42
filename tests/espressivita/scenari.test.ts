@@ -226,7 +226,7 @@ describe('the market, in a session', () => {
 
 describe('laws and factions', () => {
   // Until T773 the crime was seen by counting what was protected at every tick, and given to whoever stood nearest: no event said what
-  // was broken nor by whom. Now the module hears `entity:broken` (ADR-0418): what it was, and who did it.
+  // was broken nor by whom. Now the module hears `entity:broken` (ADR-0421): what it was, and who did it.
   it('a crime is heard, not counted: the event says what was broken and who did it, the bounty is theirs, the guard comes', async () => {
     const run = await runScenario(
       'mech.fazioni',

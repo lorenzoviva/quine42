@@ -149,7 +149,7 @@ export interface PhysicsSpec {
 export interface CodeSpec {
   logic: string;
   components_json?: string;
-  /** The events its `on_event` listens to (T773, ADR-0418), as the Engineer names them: the kernel puts them in the manifest, the validator checks them. */
+  /** The events its `on_event` listens to (T773, ADR-0421), as the Engineer names them: the kernel puts them in the manifest, the validator checks them. */
   events?: string[];
   note?: string;
 }

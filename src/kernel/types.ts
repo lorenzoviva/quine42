@@ -367,7 +367,7 @@ export interface Manifest {
   /** Systems run in ascending order each tick. */
   order?: number;
   /**
-   * The events its `on_event(name, data)` listens to (T773, ADR-0418), at most 24: those of the kernel by their name (`item:taken`), what
+   * The events its `on_event(name, data)` listens to (T773, ADR-0421), at most 24: those of the kernel by their name (`item:taken`), what
    * a module says with `bus.emit` as `lua:<name>`. Said here and not in a call: the kernel knows whom to call without running anything.
    */
   events?: string[];

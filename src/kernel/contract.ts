@@ -255,7 +255,7 @@ export const LUA_HOOKS: readonly LuaHook[] = [
 ];
 
 /**
- * The ceilings of what Lua asks of the kernel (T773, ADR-0418; rule 8e), in one table: a primitive writes its own here, each with its
+ * The ceilings of what Lua asks of the kernel (T773, ADR-0421; rule 8e), in one table: a primitive writes its own here, each with its
  * test in tests/sicurezza/. Those of the functions of before T773 are still said in words in their rows (`limits`).
  */
 export interface LuaLimit {
@@ -293,7 +293,7 @@ export interface LuaEvent {
 }
 
 /**
- * The events (T773, ADR-0418). Those `from: 'kernel'` are the closed list a module may name in the `events` of its manifest; what a
+ * The events (T773, ADR-0421). Those `from: 'kernel'` are the closed list a module may name in the `events` of its manifest; what a
  * module says with `bus.emit("alarm", data)` another hears as `"lua:alarm"`. Those `from: 'module'` are the ones the kernel itself hears.
  * In the data of an event of the kernel `who` is the body that did it, `chi` the wanderer it is of, `target` what it was done to, `x` and
  * `y` where (tiles of the world), `place` the key of the place, `time` the second of the world it happened at: each only where it is known.
