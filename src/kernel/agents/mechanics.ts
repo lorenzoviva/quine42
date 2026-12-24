@@ -32,12 +32,12 @@ const CASE: Schema = {
     },
     steps: {
       type: 'ARRAY',
-      description: 'what happens, in order: a thing into a slot of the panel, taking it out, a button, a row of a list (select), a line written in an input (write), a cell of a grid (cell), a key of a grid (key), some time, the wanderer walking (toward and seconds)',
+      description: 'what happens, in order: a thing into a slot of the panel, taking it out, a button, a row of a list (select), a line written in an input (write), a cell of a grid (cell), a key of a grid (key), some time, the wanderer walking (toward and seconds), the key F or B held (press, key use or alt, seconds), where they point (aim, x and y in tiles from them)',
       items: {
         type: 'OBJECT',
         // The steps and the ways are internal since T310 (cleanCases still reads the Italian of the contract 0.1).
         properties: {
-          type: { type: 'STRING', enum: ['slot', 'remove', 'button', 'select', 'write', 'cell', 'key', 'wait', 'walk'] },
+          type: { type: 'STRING', enum: ['slot', 'remove', 'button', 'select', 'write', 'cell', 'key', 'wait', 'walk', 'press', 'aim'] },
           toward: { type: 'STRING', enum: ['up', 'down', 'left', 'right'] },
           slot: { type: 'STRING' },
           item: { type: 'STRING' },
@@ -47,6 +47,8 @@ const CASE: Schema = {
           text: { type: 'STRING' },
           key: { type: 'STRING', enum: [...PANEL_KEYS] },
           seconds: { type: 'NUMBER' },
+          x: { type: 'NUMBER' },
+          y: { type: 'NUMBER' },
         },
         required: ['type'],
       },

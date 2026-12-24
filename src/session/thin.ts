@@ -18,7 +18,8 @@ import type { ContainerView, FileChanges, Notice, OtherView, ChunkView, ServerMs
 import type { FileMap } from '../kernel/types';
 import type { Profile } from '../kernel/wanderers';
 import { hashStr, hex } from '../kernel/rng';
-import { takeFromSlot } from '../kernel/inventory';
+import { EMPTY_HANDED, equippedItem, takeFromSlot } from '../kernel/inventory';
+import { INPUT_ACTIONS, LUA_LIMITS } from '../kernel/contract';
 import { readUncoveredKeys } from '../kernel/cover';
 import { readWorn } from '../kernel/wearing';
 import { isThing } from '../kernel/moving';
@@ -42,8 +43,8 @@ import type { Region, RegionAnswer, RegionRequest } from '../kernel/atlas';
 
 /** Seconds between two steps sent (the server checks the walk at its pace; 20 a second are plenty). */
 const STEP_EVERY = 0.05;
-/** The directions a server's systems may read (T263). */
-const HELD = ['up', 'down', 'left', 'right'] as const;
+/** The seconds between two words of where the wanderer points (T783): the Contract's `aims` a second. */
+const AIM_EVERY = 1 / LUA_LIMITS.input.aims.value;
 /** How fast what moves on the server catches up with where it is (per second): about one update period. */
 const FOLLOW = 12;
 /** Farther than this (tiles) an entity jumps where it is instead of gliding there. */
@@ -217,7 +218,7 @@ export class ThinClient {
     // Who the server left on the ground stands still there, and it says no more (T767): the deck of this mirror does not take them away.
     if (this.lastSaid && k.zone === 'sim' && k.aboard() !== undefined) this.carried(this.lastSaid.me, this.lastSaid.ack);
     // The keys held, for the systems that run on the server (T263); at the helm they steer (T442).
-    this.session.keys(HELD.filter((a) => k.input.isHeld(a)));
+    this.sayKeys();
     const at = k.wandererCarpet();
     // On a vehicle's deck (T442) the step is in its frame: what was walked on it, not where the deck went meanwhile.
     const deck = k.zone === 'sim' ? k.aboard() : undefined;
@@ -241,6 +242,25 @@ export class ThinClient {
     // The phrase is the wanderer's own: what they compose here goes to the server when nothing else is under way.
     const hand = k.phrase();
     if (hand && !this.pending && hand.tokens.join(' ') !== this.told.join(' ')) this.phrase(hand.tokens);
+  }
+
+  /** Where the server was last told this wanderer points (T783), as it was said; nothing, nowhere. And when, by `clock`. */
+  private aimTold = '';
+  private aimAt = -Infinity;
+
+  /**
+   * What the wanderer holds, what they pressed and where they point (T263, T783): the presses at once, each also here for the systems this mirror runs;
+   * the aim only while a module reads it (`Kernel.aiming`), when it changed, so many times a second and with every press: a shot goes where one points.
+   */
+  private sayKeys(): void {
+    const k = this.k;
+    const pressed = k.input.takePresses();
+    k.pressOf(k.wanderer().id, pressed);
+    const aim = k.pointed() ?? null;
+    const told = aim ? aim.join() : '';
+    const due = told !== this.aimTold && (pressed.length > 0 || !aim || this.clock - this.aimAt >= AIM_EVERY);
+    if (due) (this.aimTold = told), (this.aimAt = this.clock);
+    this.session.keys(INPUT_ACTIONS.filter((a) => k.input.isHeld(a)), pressed, due ? aim : undefined);
   }
 
   /**
@@ -417,6 +437,8 @@ export class ThinClient {
     this.onDecks.clear();
     this.hooks.clear();
     this.myHook = undefined;
+    // The new world has heard of no aim (T783).
+    this.aimTold = '';
     k.ecs.remove(k.wandererEntity, 'carrier');
     this.hidden.clear();
     this.recheck.clear();
@@ -1080,9 +1102,11 @@ export class ThinClient {
       // A thing of the world carried goes down in front (T292): the server decides where, as for what is put down from a slot.
       const inv = k.inventory();
       if (inv.equipped !== null && isThing(inv.slots[inv.equipped]?.item)) return k.dropSlot(inv.equipped);
+      if (!equippedItem(inv)) return k.message(EMPTY_HANDED, 'warn');
+      // Where they point goes before what they do with it (T783). With nothing in front the server hears of it all the same: a rifle fires at what is far.
+      this.sayKeys();
       const sid = target !== undefined ? this.server.get(target) : this.server.get(k.targetInFront() ?? -1);
-      if (sid === undefined) return k.message('Non c’è niente davanti a te.', 'warn');
-      void this.show(this.session.act({ t: 'action', entity: sid, action: 'strumento' }));
+      void this.show(this.session.act({ t: 'action', ...(sid !== undefined ? { entity: sid } : {}), action: 'strumento' }));
     };
     this.relayCarried();
     if (this.session.master) {

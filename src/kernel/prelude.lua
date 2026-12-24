@@ -808,10 +808,21 @@ local function make_api()
   function ecs.destroy(id) host.destroy(id) end
   function ecs.first(name) return host.first(name) end
 
-  local input = { held = function(action, id) return host.held(tostring(action), id) end }
+  local input = {
+    held = function(action, id) return host.held(tostring(action), id) end,
+    -- A press, for one tick; where they point (T783, ADR-0433): a copy, what their client said within the kernel's reach.
+    pressed = function(action, id) return host.pressed(tostring(action), id) end,
+    aim = function(id) return host.aim(id) end,
+  }
   local world = {
     free = function(x, y, r, z) return host.free(x, y, r or 0, z) end,
     free_real = function(x, y, r, z) return host.free_real(x, y, r or 0, z) end,
+    -- The line of sight, and where a line stops (T783, ADR-0433): one question for all of a line.
+    los = function(x0, y0, x1, y1, z0, z1) return host.los(x0, y0, x1, y1, z0, z1) end,
+    cast = function(x, y, dx, dy, max, t)
+      if t ~= nil and type(t) ~= "table" and type(t) ~= "userdata" then return nil end
+      return host.cast(x, y, dx, dy, max, t and t.tag, t and t.z)
+    end,
     tile = function(x, y) return host.tile(x, y) end,
     speed_at = function(x, y) return host.speed_at(x, y) end,
     spawn = function(module, x, y) return host.spawn_module(tostring(module), x, y) end,

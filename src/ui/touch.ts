@@ -39,6 +39,7 @@ export const TOUCH_MAIN: readonly TouchKey[] = [
 export const TOUCH_MORE: readonly TouchKey[] = [
   { code: 'KeyP', key: 'p', glyph: 'P', label: 'il tuo viandante' },
   { code: 'KeyF', key: 'f', glyph: 'F', label: 'usa ciò che impugni' },
+  { code: 'KeyB', key: 'b', glyph: 'B', label: "l'altro uso di ciò che impugni" },
   { code: 'KeyQ', key: 'q', glyph: 'Q', label: 'incidi le rune' },
   { code: 'KeyX', key: 'x', glyph: 'X', label: 'posa' },
   { code: 'KeyZ', key: 'z', glyph: 'Z', label: 'runa precedente', stay: true },

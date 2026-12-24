@@ -531,6 +531,8 @@ export class StudioPanel {
       write: (p) => `scrive «${p.text}» in «${p.action}»`,
       cell: (p) => `tocca la casella ${p.row}, ${p.col} di «${p.action}»`,
       key: (p) => `preme il tasto «${p.key}»`,
+      press: (p) => `tiene ${p.key === 'alt' ? 'B' : 'F'} per ${valueText(p.seconds)} s`,
+      aim: (p) => `mira a ${valueText(p.x)}, ${valueText(p.y)} caselle da sé`,
       wait: (p) => `aspetta ${valueText(p.seconds)} s`,
       walk: (p) => `cammina verso ${WAY_WORDS[p.toward as BenchWay] ?? p.toward} per ${valueText(p.seconds)} s`,
     };

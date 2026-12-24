@@ -17,7 +17,7 @@ const KEY_OF: Readonly<Record<string, PanelKey>> = {
   ArrowLeft: 'left', KeyA: 'left',
   ArrowRight: 'right', KeyD: 'right',
   Enter: 'use', NumpadEnter: 'use', Space: 'use', KeyF: 'use',
-  Backspace: 'alt', KeyX: 'alt',
+  Backspace: 'alt', KeyX: 'alt', KeyB: 'alt',
 };
 /** The keys as a finger presses them, under the grid. */
 const PAD: ReadonlyArray<[PanelKey, string, string]> = [

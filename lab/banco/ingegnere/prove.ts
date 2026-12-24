@@ -131,7 +131,7 @@ function tickCost(k: Kernel): number {
 
 export async function tryInWorld(m: TrialModule): Promise<WorldTrial> {
   const out: WorldTrial = { steps: [], faults: { alone: [], reopened: [], many: [] }, changed: [], forgotten: [], blank: [], tickMs: { with: 0, without: 0 } };
-  const panel = m.manifest.ui;
+  const [panel] = [m.manifest.ui ?? []].flat();
   const buttons = (panel?.elements ?? []).filter((e) => e.type === 'button').map((e) => e.id!);
   const fields = [...new Set((panel?.elements ?? []).map((e) => e.field).filter((f): f is string => !!f))];
   const own = fields.filter((f) => !KERNEL_FIELDS.test(f));

@@ -13,6 +13,7 @@ import { isMove, type ClientLink, type ClientMsg, type ContainerView, type Dialo
 import { readWindView, type WindView } from '../kernel/wind';
 import { readAmbientView, type AmbientView } from '../kernel/ambient';
 import { readPanelView, type PanelView } from '../kernel/modulepanel';
+import type { Aim } from '../kernel/aim';
 
 export interface Outcome {
   ok: boolean;
@@ -145,12 +146,15 @@ export class SessionClient {
 
   private heldSaid = '';
 
-  /** The directions the wanderer holds (T263): said to the server only when they change. */
-  keys(held: string[]): void {
+  /**
+   * What the wanderer holds (T263): said to the server only when it changes; what they pressed since the last time and where they point now (T783), when
+   * there is any to say (`aim` unsaid: nothing new, `null`: nowhere any more).
+   */
+  keys(held: string[], pressed: string[] = [], aim?: Aim | null): void {
     const key = held.join(',');
-    if (key === this.heldSaid) return;
+    if (key === this.heldSaid && !pressed.length && aim === undefined) return;
     this.heldSaid = key;
-    this.link.send({ t: 'keys', held });
+    this.link.send({ t: 'keys', held, ...(pressed.length ? { pressed } : {}), ...(aim !== undefined ? { aim } : {}) });
   }
 
   /** Something the wanderer does; the answer is what came of it. `heard` (T782) is called as the answer comes in, before any message after it. */
@@ -184,8 +188,9 @@ export class SessionClient {
         if (m.state === 'restarted') this.reenter();
         break;
       case 'welcome':
-        // A world that started again has heard no correction from this client yet.
+        // A world that started again has heard no correction from this client yet, nor what it holds.
         this.corrected = 0;
+        this.heldSaid = '';
         Object.assign(this, { id: m.id, name: m.name, profile: m.profile, repaired: m.repaired ?? [], anonymous: !!m.anonymous, master: !!m.master, fee: m.fee, files: m.files, branch: m.branch ?? {}, me: m.me, form: m.form, state: m.state });
         if (m.settings) this.settingsAnswer = m.settings;
         this.feed.splice(0, this.feed.length, ...(m.council ?? []));

@@ -132,6 +132,8 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.set_tile(x, y, code)` | `true` or `false` | Ingegnere | 0.1 | — |
 | `world.find_tile(code, x, y, radius)` | the centre `{x=, y=}` of the nearest tile with that code, or `nil` | Ingegnere | 0.1 | — |
 | `world.path(x, y, tx, ty, r)` | the next point `{x=, y=}` of the way, or `nil` | Ingegnere | 0.1 | the searches of a tick share 4 000 nodes: a long one goes on at the next ticks |
+| `world.los(x0, y0, x1, y1, z0, z1)` | `true` or `false` | Ingegnere | 0.14 | 32 tiles; the lines of a module cross at most 1024 tiles a tick |
+| `world.cast(x, y, dx, dy, max, {tag=, z=})` | `{x=, y=, d=, hit=, id=}` or `nil` | Ingegnere | 0.14 | as `world.los` |
 | `world.say(text)` | — | Ingegnere | 0.1 | 300 characters |
 | `world.speak(id, text)` | — | Ingegnere | 0.1 | — |
 | `world.draw(key, a, b)` | a number, 0 to 1 (1 never) | Ingegnere | 0.14 | — |
@@ -236,6 +238,8 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | Funzione | Torna | Per | Da | Tetti |
 |---|---|---|---|---|
 | `input.held(action, id)` | `true` or `false` | Ingegnere | 0.1 | — |
+| `input.pressed(action, id)` | `true` or `false` | Ingegnere | 0.14 | 4 presses of an action wait their tick |
+| `input.aim(id)` | `{x=, y=, dx=, dy=}`, or `nil` when that is no wanderer | Ingegnere | 0.14 | 12 tiles from the body |
 | `bus.emit(name, data)` | `true`, or `false` when the kernel does not take it | Ingegnere | 0.1 | 32 events said or caused by a module in a tick; `data` at most 2 KB and 4 tables deep, its numbers finite |
 
 **Chiedere al Concilio**
@@ -253,7 +257,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `ui.close(user)` | `true`, or `false` when they have none of yours open | Ingegnere | 0.14 | — |
 | `items.bonus(id, name)` | a number, 0 if none | Ingegnere | 0.1 | — |
 
-85 funzioni in 8 tabelle, 84 per l'Ingegnere.
+89 funzioni in 8 tabelle, 88 per l'Ingegnere.
 <!-- /contratto:api -->
 
 ### Ciò che un modulo vede oltre le tabelle
@@ -300,7 +304,7 @@ Le funzioni di un modulo che il kernel chiama, se il modulo le ha.
 | `M.on_act(id, user, action)` | Ingegnere | ogni modulo | 0.1 | When the wanderer chooses one of the "actions" of the thing from the menu (E): `action` is the id of the action. Return the text to show. Example: sleeping → `local n = ecs.get(user, "needs"); n.energy = 100`. |
 | `M.on_interact(id, user)` | Ingegnere | ogni modulo | 0.1 | For things with a single interaction: return the text to show. |
 | `M.on_use(user, item)` | Ingegnere | ogni modulo | 0.1 | When the wanderer uses the tool from the inventory: return the text. To consume it: `inventory.remove(user, item, 1)`. |
-| `M.on_action(user, target, item)` | Ingegnere | ogni modulo | 0.1 | When the tool is held and the wanderer presses F; `target` is the entity in front of them or `nil`. Return the text. |
+| `M.on_action(user, target, item)` | Ingegnere | ogni modulo | 0.1 | When the tool is held and the wanderer presses F; `target` is the entity in front of them or `nil`. Return the text. Where they point is `input.aim(user)`. |
 | `M.on_slot(user, slot, item, panel)` | Ingegnere | a module with a panel | 0.1 | When an item goes into a slot of the module's panel, or out of it (`item` is nil then). |
 | `M.on_ui(user, action, value, ctx)` | Ingegnere | a module with a panel | 0.1 | When the wanderer uses an element of a panel of the module: `action` is the id of the element, `value` what they chose or wrote (see the elements of a panel; nil for a button), `ctx` a table of its own, `{panel=, entity=, row=, col=, text=}`: the panel, the thing it was opened from, where the cell is, what the row says, each only where there is one. Return a text to say, or nothing. |
 | `M.on_return(place, elapsed)` | Ingegnere | ogni modulo | 0.1 | When a place nobody was seeing is seen again, with the seconds passed (there, meanwhile, Lua was not running). |
@@ -628,6 +632,12 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `calendar.candidates` | 10 | the candidates carried in a `"life:day"` or `"ventures:day"` event (the kernel's default is always included) |
 | `calendar.calls` | 8 | the `world.day_choose` calls of a module in a tick: beyond, they are refused and the module has the fault `module:<id>:calendar` |
 | `calendar.timeout` | 15 | the seconds of the world an open offer waits for a pending `council.ask` before the kernel falls back to its default |
+| `input.presses` | 4 | the presses of an action of a wanderer that wait to be heard, one a tick: those beyond are lost |
+| `input.reach` | 12 | how far from their body a wanderer points, in tiles: the server cuts what is said farther |
+| `input.ahead` | 3 | how far ahead of who has no cursor `input.aim` is, in tiles |
+| `input.aims` | 10 | how often a second a client says where its wanderer points, and once more with each press; the server hears twice as many |
+| `sight.reach` | 32 | how long a line of `world.los` and `world.cast` is at most, in tiles: farther, one does not see |
+| `sight.tiles` | 1024 | the tiles the lines of a module cross in a tick: beyond, one sees nothing, a line stops where it starts and the module has the fault `module:<id>:sight` |
 | `panels.panels` | 4 | the panels of a module |
 | `panels.elements` | 24 | the elements of a panel |
 | `panels.rows` | 32 | the rows of a `list` |
@@ -776,6 +786,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `precincts` | data | `precinctErrors`, `provePrecinct` | autore | The precincts of the library: the large and special buildings of a setting. |
 | `delves` | data | `delveModuleErrors` | autore | The delves of the library: the mines and the dungeons of a setting. |
 | `society` | data | `societyErrors` | autore | The tables of the people of the world: words by language, life constants, house phases and roles, fork defaults and leanings, default routines. |
+| `aim` | system, entity, item | `parseManifest` | kernel, autore | `true`: the module reads where a wanderer points (`input.aim`), who has it in hand, before one of its panels or at its helm says it to the server. The kernel writes it when the code reads it. |
 | `ui` | system, entity, item | `cleanPanel`, `panelErrors` | `mechanic.design`, `forge.code`, autore | The panels of the module, one or a list of at most 4: `id`, `title`, `description`, `elements` (at most 24, of the kinds of the panels), `tab` (`false`: a system's that is no tab of the inventory). |
 | `runes` | data | `validateNewRune` | `rune.invent` | The runes of magic, by token. |
 | `spells` | data | `validateEffects` | `spell.name` | The incantations, by sequence of tokens. |
@@ -783,7 +794,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `actions` | entity | `parseManifest`, `validateEffects` | `forge.concept`, `action.judge` | What one can do to it from the menu: `id`, `label`, `requires`, `effects`. |
 | `cases` | system | `cleanCases` | `mechanic.design` | The cases of a system: small scenes the bench runs with the real code. |
 
-63 campi. Quelli che nessun compito del Concilio scrive, col motivo:
+64 campi. Quelli che nessun compito del Concilio scrive, col motivo:
 
 - `singleton`: only the modules the kernel calls by name have one
 - `persist`: what lasts for a generated module is its store (`world.store_set`): the rollback of the seed's own state is not the Council's to say

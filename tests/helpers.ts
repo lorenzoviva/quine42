@@ -15,6 +15,8 @@ export function fakeHost() {
     destroy: () => {},
     first: () => undefined,
     held: () => false,
+    pressed: () => false,
+    aim: () => ({ x: 0, y: 3, dx: 0, dy: 1 }),
     wanderers: () => [],
     path: () => undefined,
     find_tile: () => undefined,
@@ -33,6 +35,8 @@ export function fakeHost() {
     store_set: () => false,
     free: () => true,
     free_real: () => true,
+    los: () => true,
+    cast: () => ({ x: 0, y: 0, z: 0, d: 0 }),
     tile: () => 'g',
     player_get: (k) => (player as any)[k],
     player_set: (k, v) => {
