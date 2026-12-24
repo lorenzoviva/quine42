@@ -51,7 +51,7 @@ export interface UniverseBackend {
   bring?(cards: BringRef[]): Promise<BringAnswer>;
 }
 
-/** Hash of every seed file a universe was made from (or last updated from): `seed.json`. */
+/** Hash of every seed file a universe was made from (or last updated from): `seed.json`. Of a file it rewrote, the seed's it had rewritten (T772). */
 export const SEED_FILE = 'seed.json';
 const h = (s: string) => hex(hashStr(s));
 
@@ -128,7 +128,15 @@ export function upgradeFromSeed(files: FileMap, seed: FileMap): { files: FileMap
     out['universe.json'] = changes['universe.json'] = cfg;
     if (!updated.includes('universe.json')) updated.push('universe.json');
   }
-  const hashes = JSON.stringify(seedHashes(seed), null, 1) + '\n';
+  // Of a file the universe rewrote the hash stays the one of the seed it was rewritten from (T772, ADR-0423): so what the seed changed since
+  // is known at every load (`seedDrift`), not only at the one that brought it. Nothing else reads the difference: the file is not that one either.
+  const prints = seedHashes(seed);
+  for (const [p, content] of Object.entries(seed)) {
+    const mine = files[p];
+    const was = base[p];
+    if (mine !== undefined && was !== undefined && h(mine) !== was && out[p] !== content) prints[p] = was;
+  }
+  const hashes = JSON.stringify(prints, null, 1) + '\n';
   if (out[SEED_FILE] !== hashes) out[SEED_FILE] = changes[SEED_FILE] = hashes;
   return { files: out, changes, updated };
 }
@@ -174,9 +182,10 @@ export function keepEnvironments(mine: string, seed: string): string {
 
 /**
  * The seed's top-level entries the universe lacks, added; the universe's own never replaced, but for the programs it just took from the seed
- * (`taken`, T430): their entry says what the seed's says (density, tint), and keeps the fields only the universe's has.
+ * (`taken`, T430): their entry says what the seed's says (density, tint), and keeps the fields only the universe's has. With `only` (T772) no
+ * other entry is looked at.
  */
-function mergeEntries(mine: string, seed: string, taken: readonly string[] = []): string | undefined {
+export function mergeEntries(mine: string, seed: string, taken: readonly string[] = [], only?: readonly string[]): string | undefined {
   const isEntry = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
   try {
     const m = JSON.parse(mine);
@@ -184,6 +193,7 @@ function mergeEntries(mine: string, seed: string, taken: readonly string[] = [])
     if (!isEntry(m) || !isEntry(s)) return undefined;
     let changed = false;
     for (const [id, entry] of Object.entries(s)) {
+      if (only && !only.includes(id)) continue;
       if (!(id in m)) {
         m[id] = entry;
         changed = true;
@@ -201,7 +211,8 @@ function mergeEntries(mine: string, seed: string, taken: readonly string[] = [])
   }
 }
 
-function mergeKeyed(mine: string, seed: string, aged = true): string | undefined {
+/** A manifest with the entries (`KEYED`, the plans of its storeys) the other has and it lacks, never replacing one it has. */
+export function mergeKeyed(mine: string, seed: string, aged = true): string | undefined {
   try {
     const m = JSON.parse(mine);
     const s = JSON.parse(seed);

@@ -956,6 +956,8 @@ export class ThinClient {
     this.branchKey = JSON.stringify(this.branch().files);
     k.repo.onCommit = () => this.sendBranch();
     k.publisher = { branch: () => Object.keys(this.branch().files).sort(), publish: () => this.publish() };
+    // The mirror's first load came before it was known to be the master's (T772).
+    k.seedFaults();
   }
 
   /** What the mirror's last valid commit has that the world does not, and the world's version each was changed from. */
@@ -1101,6 +1103,14 @@ export class ThinClient {
       k.declareRegion = (raw) => region(this.session.act({ t: 'region', op: 'declare', region: raw as RegionRequest }));
       k.releaseRegion = (id) => region(this.session.act({ t: 'region', op: 'release', id: String(id) }));
       k.removeCard = (id) => this.session.act({ t: 'card', op: 'remove', id }).then((r) => ({ ok: r.ok, ...(r.reason ? { reason: r.reason } : {}), ...(r.text ? { text: r.text } : {}), ...(r.done ? { commit: r.done } : {}) }));
+      // What no longer follows the seed is the world's, and so is taking a file back (T772): not of what the master's branch holds.
+      const view = k.seedView.bind(k);
+      k.seedView = (files = this.main) => view(files);
+      k.takeFromSeed = async (path) => {
+        if (k.repo.working[path] !== this.main[path]) return { ok: false, reason: `${path} è cambiato nel tuo ramo: prima pubblicalo, o torna indietro (R)` };
+        const r = await this.session.act({ t: 'seed', path });
+        return { ok: r.ok, ...(r.reason ? { reason: r.reason } : {}), ...(r.text ? { text: r.text } : {}), ...(r.done ? { commit: r.done } : {}) };
+      };
       // The Referente and the teams of the corona work on the server, on the master's branch (T42e).
       k.talkToAgent = async (agent, text) => {
         const r = await this.session.act({ t: 'agent', agent, text });

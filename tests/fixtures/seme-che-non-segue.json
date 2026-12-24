@@ -1,0 +1,1181 @@
+{
+ "astra": {
+  "files": {
+   "models/index.json": [
+    "ffbf7da2",
+    "1b6d7ca2",
+    "559a5542"
+   ],
+   "modules/core.player/manifest.json": [
+    "97fddbf4",
+    "9b7c394d",
+    "97fddbf4"
+   ],
+   "modules/world.layouts/manifest.json": [
+    "21906898",
+    "66f0fe56",
+    "21906898"
+   ],
+   "modules/world.terrain/manifest.json": [
+    "ff145161",
+    "c0c8270c",
+    "ff145161"
+   ],
+   "prompts/theme.md": [
+    "ff2b439e",
+    "48540289",
+    "ff2b439e"
+   ],
+   "universe.json": [
+    "7c3dd54c",
+    "bd40b452",
+    "902e40c0"
+   ],
+   "world/atlas.json": [
+    "8bf9e3af",
+    "373c1e46",
+    "8bf9e3af"
+   ],
+   "world/bible.json": [
+    "93e63f09",
+    "ff8475e9",
+    "93e63f09"
+   ],
+   "world/style.md": [
+    "bd21ad78",
+    "757fc460",
+    "bd21ad78"
+   ],
+   "modules/item.scissors/logic.lua": [
+    "456ca831",
+    null,
+    "456ca831"
+   ],
+   "modules/item.scissors/manifest.json": [
+    "4a59f040",
+    null,
+    "4a59f040"
+   ],
+   "modules/items.base/manifest.json": [
+    "da74a83c",
+    null,
+    "da74a83c"
+   ],
+   "modules/npc.cat/logic.lua": [
+    "c8dd71c8",
+    null,
+    "c8dd71c8"
+   ],
+   "modules/npc.cat/manifest.json": [
+    "dcdc57b9",
+    null,
+    "dcdc57b9"
+   ],
+   "modules/npc.villager/logic.lua": [
+    "cd12c067",
+    null,
+    "cd12c067"
+   ],
+   "modules/npc.villager/manifest.json": [
+    "4ad09606",
+    null,
+    "4ad09606"
+   ],
+   "modules/obj.bed/logic.lua": [
+    "b81eadbd",
+    null,
+    "b81eadbd"
+   ],
+   "modules/obj.bed/manifest.json": [
+    "edf1623e",
+    null,
+    "edf1623e"
+   ],
+   "modules/obj.chest/manifest.json": [
+    "fb001e41",
+    null,
+    "fb001e41"
+   ],
+   "modules/obj.counter/manifest.json": [
+    "e2e78552",
+    null,
+    "e2e78552"
+   ],
+   "modules/obj.cupboard/manifest.json": [
+    "dc8aa480",
+    null,
+    "dc8aa480"
+   ],
+   "modules/object.bush/logic.lua": [
+    "2ebb454f",
+    null,
+    "2ebb454f"
+   ],
+   "modules/object.bush/manifest.json": [
+    "be7fb5ec",
+    null,
+    "be7fb5ec"
+   ],
+   "modules/object.crate/manifest.json": [
+    "8f68b01f",
+    null,
+    "8f68b01f"
+   ],
+   "modules/object.ladder/manifest.json": [
+    "786802fd",
+    null,
+    "786802fd"
+   ],
+   "modules/object.sign/manifest.json": [
+    "c7c098b0",
+    null,
+    "c7c098b0"
+   ],
+   "modules/object.tumbleweed/manifest.json": [
+    "9fcf82b5",
+    null,
+    "9fcf82b5"
+   ],
+   "modules/object.well/logic.lua": [
+    "bb325649",
+    null,
+    "bb325649"
+   ],
+   "modules/object.well/manifest.json": [
+    "978fb1a7",
+    null,
+    "978fb1a7"
+   ],
+   "modules/object.wreck/manifest.json": [
+    "a658db48",
+    null,
+    "a658db48"
+   ]
+  },
+  "same": 464,
+  "rewritten": [
+   "models/index.json",
+   "modules/core.player/manifest.json",
+   "modules/world.layouts/manifest.json",
+   "modules/world.terrain/manifest.json",
+   "prompts/theme.md",
+   "universe.json",
+   "world/atlas.json",
+   "world/bible.json",
+   "world/style.md"
+  ],
+  "deleted": [
+   "modules/item.scissors/logic.lua",
+   "modules/item.scissors/manifest.json",
+   "modules/items.base/manifest.json",
+   "modules/npc.cat/logic.lua",
+   "modules/npc.cat/manifest.json",
+   "modules/npc.villager/logic.lua",
+   "modules/npc.villager/manifest.json",
+   "modules/obj.bed/logic.lua",
+   "modules/obj.bed/manifest.json",
+   "modules/obj.chest/manifest.json",
+   "modules/obj.counter/manifest.json",
+   "modules/obj.cupboard/manifest.json",
+   "modules/object.bush/logic.lua",
+   "modules/object.bush/manifest.json",
+   "modules/object.crate/manifest.json",
+   "modules/object.ladder/manifest.json",
+   "modules/object.sign/manifest.json",
+   "modules/object.tumbleweed/manifest.json",
+   "modules/object.well/logic.lua",
+   "modules/object.well/manifest.json",
+   "modules/object.wreck/manifest.json"
+  ],
+  "behind": [
+   "models/index.json",
+   "universe.json"
+  ]
+ },
+ "aurora": {
+  "files": {
+   "models/index.json": [
+    "ffbf7da2",
+    "7059b79d",
+    "559a5542"
+   ],
+   "modules/bricks.aurora/manifest.json": [
+    "259ae28f",
+    "9f8195ac",
+    "10cc3003"
+   ],
+   "modules/core.player/manifest.json": [
+    "97fddbf4",
+    "63bec10d",
+    "97fddbf4"
+   ],
+   "modules/world.layouts/manifest.json": [
+    "21906898",
+    "ab5e52e4",
+    "21906898"
+   ],
+   "modules/world.terrain/manifest.json": [
+    "ff145161",
+    "7c2dac62",
+    "ff145161"
+   ],
+   "universe.json": [
+    "7c3dd54c",
+    "1b89a890",
+    "902e40c0"
+   ],
+   "world/atlas.json": [
+    "8bf9e3af",
+    "9758b19c",
+    "8bf9e3af"
+   ],
+   "world/bible.json": [
+    "93e63f09",
+    "6b9c9c39",
+    "93e63f09"
+   ],
+   "world/style.md": [
+    "bd21ad78",
+    "ce71ab51",
+    "bd21ad78"
+   ],
+   "modules/item.scissors/logic.lua": [
+    "456ca831",
+    null,
+    "456ca831"
+   ],
+   "modules/item.scissors/manifest.json": [
+    "4a59f040",
+    null,
+    "4a59f040"
+   ],
+   "modules/items.base/manifest.json": [
+    "da74a83c",
+    null,
+    "da74a83c"
+   ],
+   "modules/npc.cat/logic.lua": [
+    "c8dd71c8",
+    null,
+    "c8dd71c8"
+   ],
+   "modules/npc.cat/manifest.json": [
+    "dcdc57b9",
+    null,
+    "dcdc57b9"
+   ],
+   "modules/npc.villager/logic.lua": [
+    "cd12c067",
+    null,
+    "cd12c067"
+   ],
+   "modules/npc.villager/manifest.json": [
+    "4ad09606",
+    null,
+    "4ad09606"
+   ],
+   "modules/obj.bed/logic.lua": [
+    "b81eadbd",
+    null,
+    "b81eadbd"
+   ],
+   "modules/obj.bed/manifest.json": [
+    "edf1623e",
+    null,
+    "edf1623e"
+   ],
+   "modules/obj.chest/manifest.json": [
+    "fb001e41",
+    null,
+    "fb001e41"
+   ],
+   "modules/obj.counter/manifest.json": [
+    "e2e78552",
+    null,
+    "e2e78552"
+   ],
+   "modules/obj.cupboard/manifest.json": [
+    "dc8aa480",
+    null,
+    "dc8aa480"
+   ],
+   "modules/object.bush/logic.lua": [
+    "2ebb454f",
+    null,
+    "2ebb454f"
+   ],
+   "modules/object.bush/manifest.json": [
+    "be7fb5ec",
+    null,
+    "be7fb5ec"
+   ],
+   "modules/object.crate/manifest.json": [
+    "8f68b01f",
+    null,
+    "8f68b01f"
+   ],
+   "modules/object.ladder/manifest.json": [
+    "786802fd",
+    null,
+    "786802fd"
+   ],
+   "modules/object.sign/manifest.json": [
+    "c7c098b0",
+    null,
+    "c7c098b0"
+   ],
+   "modules/object.well/logic.lua": [
+    "bb325649",
+    null,
+    "bb325649"
+   ],
+   "modules/object.well/manifest.json": [
+    "978fb1a7",
+    null,
+    "978fb1a7"
+   ],
+   "modules/object.wreck/manifest.json": [
+    "a658db48",
+    null,
+    "a658db48"
+   ],
+   "modules/vehicle.capsule/manifest.json": [
+    "44957623",
+    null,
+    "44957623"
+   ]
+  },
+  "same": 464,
+  "rewritten": [
+   "models/index.json",
+   "modules/bricks.aurora/manifest.json",
+   "modules/core.player/manifest.json",
+   "modules/world.layouts/manifest.json",
+   "modules/world.terrain/manifest.json",
+   "universe.json",
+   "world/atlas.json",
+   "world/bible.json",
+   "world/style.md"
+  ],
+  "deleted": [
+   "modules/item.scissors/logic.lua",
+   "modules/item.scissors/manifest.json",
+   "modules/items.base/manifest.json",
+   "modules/npc.cat/logic.lua",
+   "modules/npc.cat/manifest.json",
+   "modules/npc.villager/logic.lua",
+   "modules/npc.villager/manifest.json",
+   "modules/obj.bed/logic.lua",
+   "modules/obj.bed/manifest.json",
+   "modules/obj.chest/manifest.json",
+   "modules/obj.counter/manifest.json",
+   "modules/obj.cupboard/manifest.json",
+   "modules/object.bush/logic.lua",
+   "modules/object.bush/manifest.json",
+   "modules/object.crate/manifest.json",
+   "modules/object.ladder/manifest.json",
+   "modules/object.sign/manifest.json",
+   "modules/object.well/logic.lua",
+   "modules/object.well/manifest.json",
+   "modules/object.wreck/manifest.json",
+   "modules/vehicle.capsule/manifest.json"
+  ],
+  "behind": [
+   "models/index.json",
+   "modules/bricks.aurora/manifest.json",
+   "universe.json"
+  ]
+ },
+ "neapolis": {
+  "files": {
+   "models/index.json": [
+    "ffbf7da2",
+    "305aae41",
+    "559a5542"
+   ],
+   "modules/bricks.neapolis/manifest.json": [
+    "a6a469bd",
+    "f29915ba",
+    "9ae03f29"
+   ],
+   "modules/core.player/manifest.json": [
+    "97fddbf4",
+    "723d9d4f",
+    "97fddbf4"
+   ],
+   "modules/world.layouts/manifest.json": [
+    "21906898",
+    "179b8bac",
+    "21906898"
+   ],
+   "modules/world.terrain/manifest.json": [
+    "ff145161",
+    "e4a720d0",
+    "ff145161"
+   ],
+   "prompts/theme.md": [
+    "ff2b439e",
+    "a3cf9ff9",
+    "ff2b439e"
+   ],
+   "universe.json": [
+    "7c3dd54c",
+    "ba7ac1d7",
+    "902e40c0"
+   ],
+   "world/atlas.json": [
+    "8bf9e3af",
+    "8820bc4f",
+    "8bf9e3af"
+   ],
+   "world/bible.json": [
+    "93e63f09",
+    "81fd32ef",
+    "93e63f09"
+   ],
+   "world/style.md": [
+    "bd21ad78",
+    "aaba14dc",
+    "bd21ad78"
+   ],
+   "modules/item.scissors/logic.lua": [
+    "456ca831",
+    null,
+    "456ca831"
+   ],
+   "modules/item.scissors/manifest.json": [
+    "4a59f040",
+    null,
+    "4a59f040"
+   ],
+   "modules/items.base/manifest.json": [
+    "da74a83c",
+    null,
+    "da74a83c"
+   ],
+   "modules/npc.cat/logic.lua": [
+    "c8dd71c8",
+    null,
+    "c8dd71c8"
+   ],
+   "modules/npc.cat/manifest.json": [
+    "dcdc57b9",
+    null,
+    "dcdc57b9"
+   ],
+   "modules/npc.villager/logic.lua": [
+    "cd12c067",
+    null,
+    "cd12c067"
+   ],
+   "modules/npc.villager/manifest.json": [
+    "4ad09606",
+    null,
+    "4ad09606"
+   ],
+   "modules/obj.bed/logic.lua": [
+    "b81eadbd",
+    null,
+    "b81eadbd"
+   ],
+   "modules/obj.bed/manifest.json": [
+    "edf1623e",
+    null,
+    "edf1623e"
+   ],
+   "modules/obj.chest/manifest.json": [
+    "fb001e41",
+    null,
+    "fb001e41"
+   ],
+   "modules/obj.counter/manifest.json": [
+    "e2e78552",
+    null,
+    "e2e78552"
+   ],
+   "modules/obj.cupboard/manifest.json": [
+    "dc8aa480",
+    null,
+    "dc8aa480"
+   ],
+   "modules/object.bush/logic.lua": [
+    "2ebb454f",
+    null,
+    "2ebb454f"
+   ],
+   "modules/object.bush/manifest.json": [
+    "be7fb5ec",
+    null,
+    "be7fb5ec"
+   ],
+   "modules/object.crate/manifest.json": [
+    "8f68b01f",
+    null,
+    "8f68b01f"
+   ],
+   "modules/object.ladder/manifest.json": [
+    "786802fd",
+    null,
+    "786802fd"
+   ],
+   "modules/object.sign/manifest.json": [
+    "c7c098b0",
+    null,
+    "c7c098b0"
+   ],
+   "modules/object.tumbleweed/manifest.json": [
+    "9fcf82b5",
+    null,
+    "9fcf82b5"
+   ],
+   "modules/object.well/logic.lua": [
+    "bb325649",
+    null,
+    "bb325649"
+   ],
+   "modules/object.well/manifest.json": [
+    "978fb1a7",
+    null,
+    "978fb1a7"
+   ],
+   "modules/vehicle.capsule/manifest.json": [
+    "44957623",
+    null,
+    "44957623"
+   ]
+  },
+  "same": 463,
+  "rewritten": [
+   "models/index.json",
+   "modules/bricks.neapolis/manifest.json",
+   "modules/core.player/manifest.json",
+   "modules/world.layouts/manifest.json",
+   "modules/world.terrain/manifest.json",
+   "prompts/theme.md",
+   "universe.json",
+   "world/atlas.json",
+   "world/bible.json",
+   "world/style.md"
+  ],
+  "deleted": [
+   "modules/item.scissors/logic.lua",
+   "modules/item.scissors/manifest.json",
+   "modules/items.base/manifest.json",
+   "modules/npc.cat/logic.lua",
+   "modules/npc.cat/manifest.json",
+   "modules/npc.villager/logic.lua",
+   "modules/npc.villager/manifest.json",
+   "modules/obj.bed/logic.lua",
+   "modules/obj.bed/manifest.json",
+   "modules/obj.chest/manifest.json",
+   "modules/obj.counter/manifest.json",
+   "modules/obj.cupboard/manifest.json",
+   "modules/object.bush/logic.lua",
+   "modules/object.bush/manifest.json",
+   "modules/object.crate/manifest.json",
+   "modules/object.ladder/manifest.json",
+   "modules/object.sign/manifest.json",
+   "modules/object.tumbleweed/manifest.json",
+   "modules/object.well/logic.lua",
+   "modules/object.well/manifest.json",
+   "modules/vehicle.capsule/manifest.json"
+  ],
+  "behind": [
+   "models/index.json",
+   "modules/bricks.neapolis/manifest.json",
+   "universe.json"
+  ]
+ },
+ "orichalcum": {
+  "files": {
+   "models/index.json": [
+    "ffbf7da2",
+    "2f986f9c",
+    "559a5542"
+   ],
+   "modules/bricks.steampunk/manifest.json": [
+    "01901338",
+    "0c7915d2",
+    "76cc2a55"
+   ],
+   "modules/core.player/manifest.json": [
+    "97fddbf4",
+    "eeabc9b1",
+    "97fddbf4"
+   ],
+   "modules/world.layouts/manifest.json": [
+    "21906898",
+    "bb039412",
+    "21906898"
+   ],
+   "modules/world.terrain/manifest.json": [
+    "ff145161",
+    "c8f1bcf3",
+    "ff145161"
+   ],
+   "prompts/theme.md": [
+    "ff2b439e",
+    "081a22c1",
+    "ff2b439e"
+   ],
+   "universe.json": [
+    "7c3dd54c",
+    "1d5725ee",
+    "902e40c0"
+   ],
+   "world/atlas.json": [
+    "8bf9e3af",
+    "81bb1be7",
+    "8bf9e3af"
+   ],
+   "world/bible.json": [
+    "93e63f09",
+    "5063566b",
+    "93e63f09"
+   ],
+   "world/style.md": [
+    "bd21ad78",
+    "5d9b7560",
+    "bd21ad78"
+   ],
+   "modules/item.scissors/logic.lua": [
+    "456ca831",
+    null,
+    "456ca831"
+   ],
+   "modules/item.scissors/manifest.json": [
+    "4a59f040",
+    null,
+    "4a59f040"
+   ],
+   "modules/items.base/manifest.json": [
+    "da74a83c",
+    null,
+    "da74a83c"
+   ],
+   "modules/npc.cat/logic.lua": [
+    "c8dd71c8",
+    null,
+    "c8dd71c8"
+   ],
+   "modules/npc.cat/manifest.json": [
+    "dcdc57b9",
+    null,
+    "dcdc57b9"
+   ],
+   "modules/npc.villager/logic.lua": [
+    "cd12c067",
+    null,
+    "cd12c067"
+   ],
+   "modules/npc.villager/manifest.json": [
+    "4ad09606",
+    null,
+    "4ad09606"
+   ],
+   "modules/obj.bed/logic.lua": [
+    "b81eadbd",
+    null,
+    "b81eadbd"
+   ],
+   "modules/obj.bed/manifest.json": [
+    "edf1623e",
+    null,
+    "edf1623e"
+   ],
+   "modules/obj.chest/manifest.json": [
+    "fb001e41",
+    null,
+    "fb001e41"
+   ],
+   "modules/obj.counter/manifest.json": [
+    "e2e78552",
+    null,
+    "e2e78552"
+   ],
+   "modules/obj.cupboard/manifest.json": [
+    "dc8aa480",
+    null,
+    "dc8aa480"
+   ],
+   "modules/object.bush/logic.lua": [
+    "2ebb454f",
+    null,
+    "2ebb454f"
+   ],
+   "modules/object.bush/manifest.json": [
+    "be7fb5ec",
+    null,
+    "be7fb5ec"
+   ],
+   "modules/object.crate/manifest.json": [
+    "8f68b01f",
+    null,
+    "8f68b01f"
+   ],
+   "modules/object.ladder/manifest.json": [
+    "786802fd",
+    null,
+    "786802fd"
+   ],
+   "modules/object.sign/manifest.json": [
+    "c7c098b0",
+    null,
+    "c7c098b0"
+   ],
+   "modules/object.tumbleweed/manifest.json": [
+    "9fcf82b5",
+    null,
+    "9fcf82b5"
+   ],
+   "modules/object.well/logic.lua": [
+    "bb325649",
+    null,
+    "bb325649"
+   ],
+   "modules/object.well/manifest.json": [
+    "978fb1a7",
+    null,
+    "978fb1a7"
+   ],
+   "modules/vehicle.capsule/manifest.json": [
+    "44957623",
+    null,
+    "44957623"
+   ]
+  },
+  "same": 463,
+  "rewritten": [
+   "models/index.json",
+   "modules/bricks.steampunk/manifest.json",
+   "modules/core.player/manifest.json",
+   "modules/world.layouts/manifest.json",
+   "modules/world.terrain/manifest.json",
+   "prompts/theme.md",
+   "universe.json",
+   "world/atlas.json",
+   "world/bible.json",
+   "world/style.md"
+  ],
+  "deleted": [
+   "modules/item.scissors/logic.lua",
+   "modules/item.scissors/manifest.json",
+   "modules/items.base/manifest.json",
+   "modules/npc.cat/logic.lua",
+   "modules/npc.cat/manifest.json",
+   "modules/npc.villager/logic.lua",
+   "modules/npc.villager/manifest.json",
+   "modules/obj.bed/logic.lua",
+   "modules/obj.bed/manifest.json",
+   "modules/obj.chest/manifest.json",
+   "modules/obj.counter/manifest.json",
+   "modules/obj.cupboard/manifest.json",
+   "modules/object.bush/logic.lua",
+   "modules/object.bush/manifest.json",
+   "modules/object.crate/manifest.json",
+   "modules/object.ladder/manifest.json",
+   "modules/object.sign/manifest.json",
+   "modules/object.tumbleweed/manifest.json",
+   "modules/object.well/logic.lua",
+   "modules/object.well/manifest.json",
+   "modules/vehicle.capsule/manifest.json"
+  ],
+  "behind": [
+   "models/index.json",
+   "modules/bricks.steampunk/manifest.json",
+   "universe.json"
+  ]
+ },
+ "sidera": {
+  "files": {
+   "models/index.json": [
+    "ffbf7da2",
+    "9c74b8ad",
+    "559a5542"
+   ],
+   "modules/core.player/manifest.json": [
+    "97fddbf4",
+    "6e5a7cf3",
+    "97fddbf4"
+   ],
+   "modules/world.layouts/manifest.json": [
+    "21906898",
+    "d333fc80",
+    "21906898"
+   ],
+   "modules/world.terrain/manifest.json": [
+    "ff145161",
+    "f8c005f0",
+    "ff145161"
+   ],
+   "prompts/theme.md": [
+    "ff2b439e",
+    "ffeb6f6f",
+    "ff2b439e"
+   ],
+   "universe.json": [
+    "7c3dd54c",
+    "e0982f31",
+    "902e40c0"
+   ],
+   "world/atlas.json": [
+    "8bf9e3af",
+    "d8b0713a",
+    "8bf9e3af"
+   ],
+   "world/bible.json": [
+    "93e63f09",
+    "c34376e7",
+    "93e63f09"
+   ],
+   "world/style.md": [
+    "bd21ad78",
+    "141f2a1e",
+    "bd21ad78"
+   ],
+   "modules/item.scissors/logic.lua": [
+    "456ca831",
+    null,
+    "456ca831"
+   ],
+   "modules/item.scissors/manifest.json": [
+    "4a59f040",
+    null,
+    "4a59f040"
+   ],
+   "modules/items.base/manifest.json": [
+    "da74a83c",
+    null,
+    "da74a83c"
+   ],
+   "modules/npc.cat/logic.lua": [
+    "c8dd71c8",
+    null,
+    "c8dd71c8"
+   ],
+   "modules/npc.cat/manifest.json": [
+    "dcdc57b9",
+    null,
+    "dcdc57b9"
+   ],
+   "modules/npc.villager/logic.lua": [
+    "cd12c067",
+    null,
+    "cd12c067"
+   ],
+   "modules/npc.villager/manifest.json": [
+    "4ad09606",
+    null,
+    "4ad09606"
+   ],
+   "modules/obj.bed/logic.lua": [
+    "b81eadbd",
+    null,
+    "b81eadbd"
+   ],
+   "modules/obj.bed/manifest.json": [
+    "edf1623e",
+    null,
+    "edf1623e"
+   ],
+   "modules/obj.chest/manifest.json": [
+    "fb001e41",
+    null,
+    "fb001e41"
+   ],
+   "modules/obj.counter/manifest.json": [
+    "e2e78552",
+    null,
+    "e2e78552"
+   ],
+   "modules/obj.cupboard/manifest.json": [
+    "dc8aa480",
+    null,
+    "dc8aa480"
+   ],
+   "modules/object.bush/logic.lua": [
+    "2ebb454f",
+    null,
+    "2ebb454f"
+   ],
+   "modules/object.bush/manifest.json": [
+    "be7fb5ec",
+    null,
+    "be7fb5ec"
+   ],
+   "modules/object.crate/manifest.json": [
+    "8f68b01f",
+    null,
+    "8f68b01f"
+   ],
+   "modules/object.ladder/manifest.json": [
+    "786802fd",
+    null,
+    "786802fd"
+   ],
+   "modules/object.sign/manifest.json": [
+    "c7c098b0",
+    null,
+    "c7c098b0"
+   ],
+   "modules/object.tumbleweed/manifest.json": [
+    "9fcf82b5",
+    null,
+    "9fcf82b5"
+   ],
+   "modules/object.well/logic.lua": [
+    "bb325649",
+    null,
+    "bb325649"
+   ],
+   "modules/object.well/manifest.json": [
+    "978fb1a7",
+    null,
+    "978fb1a7"
+   ],
+   "modules/vehicle.capsule/manifest.json": [
+    "44957623",
+    null,
+    "44957623"
+   ]
+  },
+  "same": 464,
+  "rewritten": [
+   "models/index.json",
+   "modules/core.player/manifest.json",
+   "modules/world.layouts/manifest.json",
+   "modules/world.terrain/manifest.json",
+   "prompts/theme.md",
+   "universe.json",
+   "world/atlas.json",
+   "world/bible.json",
+   "world/style.md"
+  ],
+  "deleted": [
+   "modules/item.scissors/logic.lua",
+   "modules/item.scissors/manifest.json",
+   "modules/items.base/manifest.json",
+   "modules/npc.cat/logic.lua",
+   "modules/npc.cat/manifest.json",
+   "modules/npc.villager/logic.lua",
+   "modules/npc.villager/manifest.json",
+   "modules/obj.bed/logic.lua",
+   "modules/obj.bed/manifest.json",
+   "modules/obj.chest/manifest.json",
+   "modules/obj.counter/manifest.json",
+   "modules/obj.cupboard/manifest.json",
+   "modules/object.bush/logic.lua",
+   "modules/object.bush/manifest.json",
+   "modules/object.crate/manifest.json",
+   "modules/object.ladder/manifest.json",
+   "modules/object.sign/manifest.json",
+   "modules/object.tumbleweed/manifest.json",
+   "modules/object.well/logic.lua",
+   "modules/object.well/manifest.json",
+   "modules/vehicle.capsule/manifest.json"
+  ],
+  "behind": [
+   "models/index.json",
+   "universe.json"
+  ]
+ },
+ "thalassa": {
+  "files": {
+   "models/index.json": [
+    "ffbf7da2",
+    "d0679b33",
+    "559a5542"
+   ],
+   "modules/core.player/manifest.json": [
+    "97fddbf4",
+    "6e27f286",
+    "97fddbf4"
+   ],
+   "modules/world.layouts/manifest.json": [
+    "21906898",
+    "74bbf32f",
+    "21906898"
+   ],
+   "modules/world.terrain/manifest.json": [
+    "ff145161",
+    "60e5a442",
+    "ff145161"
+   ],
+   "prompts/theme.md": [
+    "ff2b439e",
+    "1bb059d0",
+    "ff2b439e"
+   ],
+   "universe.json": [
+    "7c3dd54c",
+    "9b91aebb",
+    "902e40c0"
+   ],
+   "world/atlas.json": [
+    "8bf9e3af",
+    "a7877d80",
+    "8bf9e3af"
+   ],
+   "world/bible.json": [
+    "93e63f09",
+    "f22ae023",
+    "93e63f09"
+   ],
+   "world/style.md": [
+    "bd21ad78",
+    "02281e4d",
+    "bd21ad78"
+   ],
+   "modules/item.scissors/logic.lua": [
+    "456ca831",
+    null,
+    "456ca831"
+   ],
+   "modules/item.scissors/manifest.json": [
+    "4a59f040",
+    null,
+    "4a59f040"
+   ],
+   "modules/items.base/manifest.json": [
+    "da74a83c",
+    null,
+    "da74a83c"
+   ],
+   "modules/npc.cat/logic.lua": [
+    "c8dd71c8",
+    null,
+    "c8dd71c8"
+   ],
+   "modules/npc.cat/manifest.json": [
+    "dcdc57b9",
+    null,
+    "dcdc57b9"
+   ],
+   "modules/npc.villager/logic.lua": [
+    "cd12c067",
+    null,
+    "cd12c067"
+   ],
+   "modules/npc.villager/manifest.json": [
+    "4ad09606",
+    null,
+    "4ad09606"
+   ],
+   "modules/obj.bed/logic.lua": [
+    "b81eadbd",
+    null,
+    "b81eadbd"
+   ],
+   "modules/obj.bed/manifest.json": [
+    "edf1623e",
+    null,
+    "edf1623e"
+   ],
+   "modules/obj.chest/manifest.json": [
+    "fb001e41",
+    null,
+    "fb001e41"
+   ],
+   "modules/obj.counter/manifest.json": [
+    "e2e78552",
+    null,
+    "e2e78552"
+   ],
+   "modules/obj.cupboard/manifest.json": [
+    "dc8aa480",
+    null,
+    "dc8aa480"
+   ],
+   "modules/object.bush/logic.lua": [
+    "2ebb454f",
+    null,
+    "2ebb454f"
+   ],
+   "modules/object.bush/manifest.json": [
+    "be7fb5ec",
+    null,
+    "be7fb5ec"
+   ],
+   "modules/object.crate/manifest.json": [
+    "8f68b01f",
+    null,
+    "8f68b01f"
+   ],
+   "modules/object.ladder/manifest.json": [
+    "786802fd",
+    null,
+    "786802fd"
+   ],
+   "modules/object.sign/manifest.json": [
+    "c7c098b0",
+    null,
+    "c7c098b0"
+   ],
+   "modules/object.tumbleweed/manifest.json": [
+    "9fcf82b5",
+    null,
+    "9fcf82b5"
+   ],
+   "modules/object.well/logic.lua": [
+    "bb325649",
+    null,
+    "bb325649"
+   ],
+   "modules/object.well/manifest.json": [
+    "978fb1a7",
+    null,
+    "978fb1a7"
+   ],
+   "modules/object.wreck/manifest.json": [
+    "a658db48",
+    null,
+    "a658db48"
+   ],
+   "modules/vehicle.capsule/manifest.json": [
+    "44957623",
+    null,
+    "44957623"
+   ]
+  },
+  "same": 463,
+  "rewritten": [
+   "models/index.json",
+   "modules/core.player/manifest.json",
+   "modules/world.layouts/manifest.json",
+   "modules/world.terrain/manifest.json",
+   "prompts/theme.md",
+   "universe.json",
+   "world/atlas.json",
+   "world/bible.json",
+   "world/style.md"
+  ],
+  "deleted": [
+   "modules/item.scissors/logic.lua",
+   "modules/item.scissors/manifest.json",
+   "modules/items.base/manifest.json",
+   "modules/npc.cat/logic.lua",
+   "modules/npc.cat/manifest.json",
+   "modules/npc.villager/logic.lua",
+   "modules/npc.villager/manifest.json",
+   "modules/obj.bed/logic.lua",
+   "modules/obj.bed/manifest.json",
+   "modules/obj.chest/manifest.json",
+   "modules/obj.counter/manifest.json",
+   "modules/obj.cupboard/manifest.json",
+   "modules/object.bush/logic.lua",
+   "modules/object.bush/manifest.json",
+   "modules/object.crate/manifest.json",
+   "modules/object.ladder/manifest.json",
+   "modules/object.sign/manifest.json",
+   "modules/object.tumbleweed/manifest.json",
+   "modules/object.well/logic.lua",
+   "modules/object.well/manifest.json",
+   "modules/object.wreck/manifest.json",
+   "modules/vehicle.capsule/manifest.json"
+  ],
+  "behind": [
+   "models/index.json",
+   "universe.json"
+  ]
+ }
+}

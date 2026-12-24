@@ -749,6 +749,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/registri-lua.test.ts`, `tests/registri-lua.test.ts`
 - Esito: chiusa da T785 (ADR-0422), 24/12/2026, branch `task/T785`: le contromisure nascono con la primitiva. Una cosa da sapere, che c'era già e non cambia: `ecs.get(id, "mind").history` dà a un modulo la conversazione degli individui **caricati**, cioè parole di viandanti; niente di ciò che un modulo scrive esce verso un modello se non per la cronaca, che il Narratore rilegge nelle riflessioni come già rilegge i ricordi. Chi darà a un modulo una domanda per il Concilio (`R`, T786) tratti ogni testo di un modulo come testo di un viandante.
 
+### V-067 · Riprendere un file dal seme: chi lo chiede e quale file
+- Gravità: media
+- Stato: `chiusa`
+- Superficie: il messaggio `seed` della sessione (`src/session/protocol.ts`, `src/session/server.ts`) e `Kernel.takeFromSeed`: un client nomina un percorso, e il mondo riscrive quel file del suo universo con quello del seme, con un commit. In mano a un giocatore cancellerebbe ciò che il master e il Concilio hanno scritto; con un percorso libero potrebbe riscrivere `universe.json` (partita, master, spese) o la storia del mondo.
+- Proprietà violata: chi non è il master non riscrive il mondo (regola 8b); un universo contiene solo percorsi ammessi (regola 8c).
+- Prova: test (T772)
+- Contromisura: solo il master, controllato nel server prima del kernel e di nuovo nel kernel; dal filo arriva solo il percorso (testo, al più 200 caratteri), mai un contenuto: il seme è quello del processo del mondo. Il percorso deve essere una chiave propria del seme (`Object.hasOwn`) e non ciò che dice quale mondo è (`heldFromSeed`: `universe.json`, l'indice dei modelli, `world/`, il tema, i manifest dei luoghi). Un universo che si legge soltanto non riprende niente; se il mondo si romperebbe resta com'era. A un giocatore non arrivano né `seed.json` né l'elenco.
+- Task: T772
+- Test: `tests/sicurezza/seme-ripreso.test.ts`, `tests/seme-che-non-segue.test.ts`
+- Esito: chiusa da T772 (ADR-0423), 24/12/2026, branch `task/T772`, insieme alla superficie che la apre.
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -821,6 +832,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-064 | — | — | `scritture-concilio.test.ts` | i percorsi dei compiti si provano sul kernel, con le scritture dette di un compito e una Genesi coi modelli locali: tests/sicurezza/scritture-concilio.test.ts |
 | V-065 | — | — | `eventi.test.ts` | gli eventi in ascolto si provano sul kernel, sulla coda pura e sul server di sessione coi collegamenti finti: tests/sicurezza/eventi.test.ts |
 | V-066 | — | — | `registri-lua.test.ts` | i registri letti da Lua si provano sul kernel, nella sandbox e sulle funzioni pure: tests/sicurezza/registri-lua.test.ts |
+| V-067 | — | — | `seme-ripreso.test.ts` | la ripresa di un file dal seme si prova sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/seme-ripreso.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 

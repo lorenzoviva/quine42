@@ -3,7 +3,6 @@
   "name": "Gli ipogei",
   "kind": "data",
   "version": "0.1.0",
-  "origin": "seme",
   "description": "The delves of the seed (T736, ADR-0406): the crypts of aurora and the mine of the steampunk, an underground by blocks with no complex over it, on several floors joined by stairs and shafts, entered by a mouth on a lot or in the flank of a hill. Their halls and corridors are kinds of unit, with the spots of each; the programs of their floors divide a floor into units as the plans of the complexes divide a storey.",
   "delves": [
     {

@@ -168,7 +168,6 @@ export function seedFiles(): Record<string, string> {
       name: TITLES[setting],
       kind: 'data',
       version: '0.1.0',
-      origin: 'seme',
       description: DESCRIPTIONS[setting],
       bricks: {
         setting,

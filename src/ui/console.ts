@@ -9,6 +9,7 @@ import { $, el } from './dom';
 import { closeButton } from './panels';
 import { feedLine } from './feed';
 import { paceRow } from './pace';
+import { seedSection } from './seed';
 
 type Tab = 'log' | 'faults' | 'commits' | 'modules' | 'ai' | 'agent' | 'universe';
 
@@ -70,6 +71,7 @@ export class Console {
     this.root.hidden = true;
     clearInterval(this.timer);
     this.cardNote = '';
+    this.seedSaid = '';
     this.arming = undefined;
     // Read again at the next opening; an invite's link is not shown twice.
     this.guestsSeen = undefined;
@@ -262,6 +264,10 @@ export class Console {
           el('div', { class: 'note' }, `Universo «${k.config.name}» — seme ${k.config.seed} — ${Object.keys(k.files).length} file — ${k.ecs.count()} entità — ${k.chunks.size} chunk`),
           el('div', { class: 'note' }, k.repo.backend ? `Due repository: il kernel (il seme, immutabile) e questo universo, un repository git su disco in universes/${k.config.name}/ — ogni commit valido vi viene scritto; la partita si salva da sola.` : 'Nessun repository su disco (hosting statico): l\'universo vive nel browser.'),
           ...this.broughtCards(),
+          ...(k.isMaster() ? seedSection(k, this.seedSaid, (said) => {
+            this.seedSaid = said;
+            this.render();
+          }) : []),
           el('div', { class: 'row' }, exp),
           el('div', { class: 'row' }, 'Importa: ', file),
           el('div', { class: 'row' }, genesis),
@@ -363,6 +369,9 @@ export class Console {
   private cardNote = '';
   /** The card whose «Togli» was pressed once: a second press takes it away (no browser dialog: it would stop the page). */
   private arming?: { id: string; until: number };
+
+  /** What the last file taken back from the seed came to (T772), until the console closes. */
+  private seedSaid = '';
 
   /** What the last change of the cover by the name said (T546), beside its row until the next. */
   private coverSaid = '';

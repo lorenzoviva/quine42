@@ -4,7 +4,7 @@
 
 import { World, type Id } from './ecs';
 import { EventBus } from './events';
-import { Faults } from './faults';
+import { Faults, type Fault } from './faults';
 import { flat, Sandbox, type Host } from './sandbox';
 import { describeEffect, repairGameSetup, validateEffects, Validator } from './validator';
 import { deathLevel, deathRule, fallbackDeath, type DeathVerdict } from './gameSetup';
@@ -71,6 +71,7 @@ import { ATLAS_FILE, COMPASS, defaultAtlas, direction, directionsFrom, direction
 import { defaultCodes, holdsMedium, LARGE_LOT, lotClass, lotHolds, lotSize, SMALL_LOT, STAMP_SHAPES } from './stamps';
 import { repairProgram, stampShapes, writtenCodes, type MjNode } from './mj';
 import { upgradeFromSeed, type PastCommit, type UniverseBackend } from './universes';
+import { baseModules, fromSeed, seedRows, type BaseModule, type SeedView } from './seeddrift';
 import { safeReturn, SAFE_RETURN, type SafeHow, type SafeWorld, type Standing } from './safereturn';
 import { dayPhase, declaredFor, drawNucleus, foreignNucleus, nucleiWanted, readRepertoire, RESERVE_WRITE, reserveErrors, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPlots, reserveHas, settleNucleus, unsettleNucleus, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Nucleus, type Plot, type RepertoireLine, type Species, type Venture } from './npc/model';
 import { Npc, type NpcHost } from './npc';
@@ -704,6 +705,8 @@ export interface Needs {
 
 export interface KernelOptions {
   files: FileMap;
+  /** The seed of this kernel (T772): what the universe no longer follows, taking a file back, the faults of the base modules. Without, none. */
+  seed?: FileMap;
   /** Balances and payments (ADR-0104): on the server the archive outside the universe; otherwise in memory. */
   ledger?: Ledger;
   /** Dollars a day the master may give by hand (ADR-0104). */
@@ -730,6 +733,14 @@ export interface KernelOptions {
    * judged here, no system runs but those that walk this client's wanderer: places and entities are put in by the client.
    */
   mirror?: boolean;
+}
+
+/** What taking a file back from the seed came to (T772): the commit and what the master reads, or why not. */
+export interface SeedAnswer {
+  ok: boolean;
+  reason?: string;
+  text?: string;
+  commit?: string;
 }
 
 /** Documentation of the live symbols runes can bind to. */
@@ -909,6 +920,9 @@ export class Kernel {
   private cardsWritten = -1;
   /** The dollars of the calls not yet in a card (T365, ADR-0195); a kernel on the master's branch shares its world's. */
   private cardCosts = new CardCosts();
+  /** The seed of this kernel (T772), and its base modules. */
+  private seed?: FileMap;
+  private base: BaseModule[] = [];
   /** The origin of the server whose world this is (T365, ADR-0195): only the server says it; the cards it stamps name it. */
   private readonly server?: string;
   private cardIdsOf?: { files: FileMap; ids: Set<string> };
@@ -1255,6 +1269,7 @@ export class Kernel {
     this.grantCap = opts.grantCap ?? DEFAULT_GRANT_CAP;
     this.fee = opts.platformFee ?? DEFAULT_PLATFORM_FEE;
     this.server = readServer(opts.server);
+    this.useSeed(opts.seed);
     this.wasmUri = opts.wasmUri;
     // Every plan read is ported to this contract (T307a): the plans of a universe of before stay on disk as they were until written again.
     const chunks = opts.chunks ?? new MemoryChunks();
@@ -1262,6 +1277,12 @@ export class Kernel {
     // A new plan of a read-only universe stays in this session (T312, ADR-0156).
     this.chunkStore = new SealedChunks(ported, () => this.readOnly() !== undefined, (key, rec) => this.placeWritten(key, rec.plan));
     this.forms = new Forms(opts.forms ?? new InlineRunner());
+  }
+
+  /** The seed of this kernel, and the modules of it every world stands on (T772). */
+  private useSeed(seed: FileMap | undefined): void {
+    this.seed = seed;
+    this.base = seed ? baseModules(seed) : [];
   }
 
   static async boot(opts: KernelOptions): Promise<Kernel> {
@@ -2576,6 +2597,7 @@ export class Kernel {
     this.strata = strataPalette(this.terrain?.manifest.strata);
     this.fragments = modules.flatMap((m) => m.manifest.fragments ?? []);
     this.content.rebuild(modules);
+    this.seedFaults();
 
     this.ensureCoreEntities(opts.reset ?? false);
     for (const id of this.ecs.query('module', 'glyph')) {
@@ -2618,6 +2640,21 @@ export class Kernel {
     for (const d of dressed) if (d.place) this.dressStructure(d.model, d.place, d.said);
     this.archive.reset();
     this.bus.emit('universe:reloaded', { changed: [...changed] });
+  }
+
+  /**
+   * A base module of the seed that is missing or broken is a fault with its name (T772, ADR-0423), not a world that behaves oddly: without
+   * `sys.work` nobody works, and it shows why. It holds back no commit (the code that does not load has its own fault, which does). Not on the
+   * bench nor in a universe of another contract, whose seed is not this one; on a mirror only the master's, which has the files whole.
+   */
+  seedFaults(): void {
+    this.faults.clearPrefix('seed:');
+    if (!this.base.length || this.bench || (this.mirror && !this.publisher) || this.foreignUniverse()) return;
+    for (const m of this.base) {
+      const why = this.faults.get(`manifest:${m.dir}manifest.json`)?.message ?? this.faults.get(`module:${m.id}:load`)?.message;
+      if (why === undefined && this.modules.has(m.id)) continue;
+      this.faults.raise(`seed:${m.id}`, `il modulo di base «${m.name}» ${why === undefined ? 'manca' : `è guasto (${why.slice(0, 160)})`}: il master lo riprende dal seme, nella Direzione o nella console (Universo)`);
+    }
   }
 
   /**
@@ -22835,6 +22872,45 @@ export class Kernel {
     return `${blocked}; suona la musica del momento`;
   }
 
+  /**
+   * What of the seed this universe does not follow any more (T772, ADR-0423), as the master is shown it; undefined without a seed, and in a
+   * universe of another contract, which takes nothing from this seed. A master's mirror answers for the world, not for their branch (thin.ts).
+   */
+  seedView(files: FileMap = this.files): SeedView | undefined {
+    return this.seed && !this.foreignUniverse() ? seedRows(files, this.seed) : undefined;
+  }
+
+  /**
+   * The master takes a file of this universe back from the seed (T772, ADR-0423), with a commit of the kernel: from there it follows the seed
+   * again. A module that is gone comes back whole; what says which world this is never goes (`heldFromSeed`). If the world would break, it stays
+   * as it was. Only the master; a mirror asks its world; nothing for a universe that is only read.
+   */
+  async takeFromSeed(path: string, by: string = this.wanderer().id): Promise<SeedAnswer> {
+    const no = (reason: string): SeedAnswer => ({ ok: false, reason });
+    if (this.mirror) return no('dal seme riprende il mondo, non uno specchio');
+    if (!this.isMaster(by)) return no('solo il master riprende un file dal seme');
+    if (this.readOnly() !== undefined) return no('questo universo si legge soltanto');
+    if (!this.seed) return no('questo kernel non ha il suo seme');
+    if (typeof path !== 'string') return no('richiesta non valida');
+    const got = fromSeed(this.repo.working, this.seed, path);
+    if (!got.ok) return no(`${reasonText(path, 120)}: ${got.reason}`);
+    const had = new Set(this.brokenCode().map((f) => f.key));
+    const changed = Object.keys(got.changes);
+    const before = changed.map((p) => [p, this.repo.working[p] ?? null] as const);
+    for (const p of changed) this.repo.write(p, got.changes[p]);
+    this.applyFiles({ ...this.repo.working });
+    const broken = this.brokenCode().find((f) => !had.has(f.key));
+    if (broken) {
+      for (const [p, v] of before) this.repo.write(p, v);
+      this.applyFiles({ ...this.repo.working });
+      return no(`il mondo si romperebbe: ${broken.message}`);
+    }
+    for (const p of changed) this.unsaved.delete(p);
+    const c = this.repo.commit(`il master riprende dal seme: ${got.paths.slice(0, 6).join(', ')}${got.paths.length > 6 ? '…' : ''}`, 'kernel');
+    this.log('kernel', `ripreso dal seme: ${got.paths.join(', ')} → commit ${c.id}`);
+    return { ok: true, commit: c.id, text: `${path} è di nuovo quello del seme (commit ${c.id})${got.paths.length > 1 ? ', con tutto il suo modulo' : ''}: da qui segue le sue correzioni.` };
+  }
+
   /** Which file a piece of the Council's work is about (the avatars walk there). */
   pathForFeed(e: FeedEntry): string | undefined {
     // The Musician works before the screen of the Artist's house: its programs stand on shelves upstairs, out of sight.
@@ -27110,6 +27186,11 @@ export class Kernel {
     this.message(`Il mondo torna a «${head.message}» (${head.id})`, 'good');
   }
 
+  /** The faults of a state that is not valid: a manifest, a module that does not load, the universe itself. */
+  private brokenCode(): Fault[] {
+    return this.faults.list().filter((f) => f.key.startsWith('manifest:') || f.key.endsWith(':load') || f.key === 'universe:config' || f.key === 'universe:kernel');
+  }
+
   /** Writes a file from the editor. Valid code is hot reloaded and committed; invalid code is the player's right. */
   saveFile(path: string, content: string, force = false): { errors: string[]; committed: boolean; written: boolean } {
     let measuredFloor: HabitableFloor | undefined;
@@ -27130,7 +27211,7 @@ export class Kernel {
       }
     }
     this.applyFiles({ ...this.repo.working });
-    const broken = this.faults.list().some((f) => f.key.startsWith('manifest:') || f.key.endsWith(':load') || f.key === 'universe:config' || f.key === 'universe:kernel');
+    const broken = this.brokenCode().length > 0;
     let committed = false;
     if (!errors.length && !broken) {
       this.unsaved.delete(path);
@@ -27183,7 +27264,7 @@ export class Kernel {
     const before = Object.fromEntries(paths.map((p) => [p, this.repo.working[p] ?? null]));
     for (const p of paths) this.repo.write(p, changes[p]);
     this.applyFiles({ ...this.repo.working });
-    const broken = this.faults.list().find((f) => f.key.startsWith('manifest:') || f.key.endsWith(':load') || f.key === 'universe:config' || f.key === 'universe:kernel');
+    const broken = this.brokenCode()[0];
     if (broken) {
       for (const p of paths) this.repo.write(p, before[p]);
       this.applyFiles({ ...this.repo.working });
@@ -27224,6 +27305,7 @@ export class Kernel {
    * files it never changed itself (same merge as at boot); its own creations stay.
    */
   syncFromDisk(seed: FileMap): void {
+    if (this.seed) this.useSeed(seed);
     const up = upgradeFromSeed({ ...this.repo.working }, seed);
     if (!up.updated.length) return;
     for (const [p, v] of Object.entries(up.changes)) this.repo.write(p, v);

@@ -24,6 +24,7 @@ import { paceRow } from './pace';
 import { masterRegionRows, regionForm } from './regions';
 import { readAtlas, type Region } from '../kernel/atlas';
 import { icons } from './hud';
+import { seedSection } from './seed';
 
 /** A showcase and what it shows (the kernel's `ui:showcase` and `studio:showcase`). */
 type Shown = { building: string; name: string; entry: ShowcaseEntry; index: number; count: number; phase?: number };
@@ -308,7 +309,38 @@ export class StudioPanel {
       ...(this.k.isMaster() ? [el('div', { class: 'row' }, this.writePlotButton(s))] : []),
       ...section('quest', of('quest'), 'Nessuna missione accettata.'),
       ...section('fault', of('fault'), 'Nessun guasto aperto.'),
+      // What no longer follows the seed (T772): the master takes a file back.
+      ...(this.k.isMaster() ? this.seedSection() : []),
     );
+  }
+
+  /** The files of the seed that are the world's now (T772, ADR-0423), with «Riprendi dal seme»; the same rows as the console's. */
+  private seedSection(): HTMLElement[] {
+    const again = (said: string) => {
+      this.seedSaid = said;
+      const top = this.scrolled();
+      this.situation(this.k.situation());
+      this.scrolled(top);
+      const drawn = this.shows;
+      // On a mirror the world's files come back a moment later, as for the regions.
+      setTimeout(() => {
+        if (this.shows !== drawn || !this.isOpen) return;
+        const at = this.scrolled();
+        this.situation(this.k.situation());
+        this.scrolled(at);
+      }, 800);
+    };
+    const rows = seedSection(this.k, this.seedSaid, again);
+    return rows.length ? [el('div', { class: 'section' }, 'Ciò che non segue più il seme'), ...rows] : [];
+  }
+  /** What the last file taken back from the seed came to, until the next one. */
+  private seedSaid = '';
+
+  /** Where the window is scrolled; with a number, put there: a list at the bottom redrawn stays under the hand. */
+  private scrolled(to?: number): number {
+    const w = this.root.firstElementChild;
+    if (w && to !== undefined) w.scrollTop = to;
+    return w?.scrollTop ?? 0;
   }
 
   /**
