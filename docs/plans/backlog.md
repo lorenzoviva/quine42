@@ -9777,7 +9777,8 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Confine: kernel (K1 autorità: chi paga, i tetti, che cosa arriva a un modello) → espone: `council.ask`, l'evento `council:answer`, i compiti `lua.choose`, `lua.say`, `lua.write`, la manopola `scripts`
 - Cosa fare: i biglietti, i tre compiti col loro schema, il pagante deciso dal kernel al momento della domanda e portato oltre l'attesa, la manopola a 0 se l'universo non la dice, i tetti per modulo, viandante e universo, un salto solo, la risposta di prima per la stessa domanda, ogni testo libero trattato come testo di un viandante. Senza Concilio `choose` risponde con la regola, gli altri due con `ok = false`. **Verificare e dire nell'esito** dove `say` e `write` funzionano davvero con le chiavi di oggi: la specifica li fa partire solo su una rotta che non conserva niente, e con la sola chiave di Google potrebbero non partire mai.
 - Da `T773` (ADR-0421, `dossier T773`): `council:answer` entra in `LUA_EVENTS` e passa dalla coda di `eventqueue.ts`, al solo modulo che ha chiesto; chi ha causato un evento lo dà `causerOf`, ed è lui a pagare una domanda fatta lì dentro; i tetti stanno in `LUA_LIMITS`. Da `T776` (ADR-0419): le domande rifiutate o fallite vanno nel registro delle mancanze.
-- Versione: kernel **0.14.40** (0.14.38 è di `T785`, 0.14.39 di `T772`). `AGENTS.md` resta sotto 55 296 byte.
+- Da `T785` (ADR-0422, integrato, `dossier T785`): la manopola `scripts` va anche in `LUA_KNOBS` (`contract.ts`), se no il codice non compila; `ecs.get(id, "mind").history` dà già ai moduli parole dei viandanti, quindi ogni testo di un modulo diretto a un modello si tratta come testo loro, anche se il modulo non dice da dove viene.
+- Versione: kernel **0.14.40** (0.14.38 è di `T785`, 0.14.39 di `T772`: mentre questo task lavora nel base c'è ancora 0.14.38, o già 0.14.39). ADR **0424** e voce di sicurezza **V-068** (0423 e V-067 sono di `T772`). `AGENTS.md` resta sotto 55 296 byte.
 - Test: in `tests/sicurezza/` chi paga oltre l'attesa, il salto solo, la manopola a 0, ogni tetto, l'iniezione nel prompt, la quarta parete sulla risposta; un biglietto aperto alla chiusura torna `lost` e non si richiede da sé.
 - Prova a pagamento: al più 1 $ in tutto, i tre generi coi modelli veri, sulla chiave di Google o di OpenRouter.
 - Browser: no.
@@ -9838,6 +9839,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Contesto: studio § 6.4, passo 2.
 - Confine: seme → espone: niente di nuovo, usa `T773` e `T785`
 - Cosa fare: `outfits.ts` e la via del seme di `forks.ts` in moduli del seme; `forkKind` scritto una volta sola; la via del modello resta nel kernel (paga qualcuno).
+- Da `T785` (ADR-0422): `world.draw` mescola il testo una volta in più e non riproduce l'estrazione dei bivi di oggi: per avere le stesse scelte il kernel passa al modulo l'estrazione insieme ai tratti.
 - Test: gli stessi abiti e le stesse scelte delle registrazioni di `T790`; `vestire-individui` e `bivi-npc` verdi; il costo a bivio misurato.
 - Browser: sì, leggero — la gente vestita secondo il mestiere, in due ambientazioni.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T791`.
