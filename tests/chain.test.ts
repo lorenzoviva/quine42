@@ -136,11 +136,15 @@ describe('the meter and the stations, pure', () => {
 
   it('the kinds, the panels of the mechanics, the faults by module', () => {
     const m = new ChainMeter();
-    const c = chainOf([entry('core.movement'), entry('sys.fire'), entry('mech.armi', { ui: { title: 'Armi', elements: [] } })], m, [{ key: 'module:sys.fire:update', message: 'brucia', since: 0, count: 2 }]);
+    const panel = (id: string, title: string) => ({ id, title, elements: [{ type: 'button', id: 'go', label: 'Vai' }] });
+    // A mechanic with more than one panel says them all (T782); what is no panel is not said.
+    const c = chainOf([entry('core.movement'), entry('sys.fire'), entry('mech.armi', { ui: panel('armi', 'Armi') }), entry('mech.arco', { ui: [panel('arco', 'Arco'), panel('faretra', 'Faretra')] }), entry('mech.vuota', { ui: { id: 'x', title: 'Vuota', elements: [] } })], m, [{ key: 'module:sys.fire:update', message: 'brucia', since: 0, count: 2 }]);
     expect(c.stations.map((s) => [s.step, s.kind, s.panel, s.fault?.message])).toEqual([
       [1, 'core', undefined, undefined],
       [2, 'system', undefined, 'brucia'],
       [3, 'mechanic', 'Armi', undefined],
+      [4, 'mechanic', 'Arco, Faretra', undefined],
+      [5, 'mechanic', undefined, undefined],
     ]);
     expect(c.measured).toBe(false);
     expect([msText(0.123), msText(1.44), msText(12.6)]).toEqual(['0.12 ms', '1.4 ms', '13 ms']);
