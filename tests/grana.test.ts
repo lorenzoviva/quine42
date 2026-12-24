@@ -119,13 +119,14 @@ async function world() {
 }
 
 describe('la grana nella mesh dei luoghi (T547)', () => {
-  it('nel seme nessun terreno ha grana: la mesh è quella di prima, senza attributo e col materiale del mondo', async () => {
+  it('nel seme nessun terreno ha grana: la mesh è quella di prima, senza attributo e col materiale del suolo senza grana', async () => {
     const k = await world();
     for (const t of Object.values(k.palette)) expect(grainOf(t), t.name).toBeUndefined();
     for (const ch of k.chunks.values()) {
       const g = buildChunk(k, ch).group.children[0] as THREE.Mesh;
       expect(g.geometry.getAttribute('grain')).toBeUndefined();
-      expect(g.material).toBe(MAT.world);
+      // The ground's own material without the grain (T774: the colour that settles on it).
+      expect(g.material).toBe(MAT.land);
     }
   });
 

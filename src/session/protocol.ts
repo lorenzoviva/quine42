@@ -16,6 +16,7 @@ import type { VehicleView } from '../kernel/vehicle';
 import type { CarrierView } from '../kernel/carrier';
 import type { SpendView } from '../kernel/ai/usage';
 import type { WindView } from '../kernel/wind';
+import type { AmbientView } from '../kernel/ambient';
 import type { WorksView } from '../kernel/seatworks';
 import type { UnderView } from '../kernel/netunder';
 import type { TrackView } from '../kernel/track';
@@ -355,13 +356,16 @@ export type ServerMsg =
    * `wind` (T484, ADR-0255): the coarse wind around the wanderer (`WindView`: one cell every three tiles, two signed bytes a cell), in
    * `welcome` and in `update` at most twice a second of the world and only when it changed; `null` when the world has no wind any more.
    * Nothing else of the automata leaves the server (rule 8f, V-049).
+   * `ambient` (T774, ADR-0427): what the places around the wanderer look like of what the modules asked (`AmbientView`: the looks, and which one
+   * each place has), as often as the wind and only when it changed; `null` when they look as the hour makes them again. Never who asked it, nor
+   * until when (rule 8f, V-069).
    * `pace` (T373): the pace of the world, to every client, in `welcome` when it is not `normal` and in `update` when it changes: the HUD says
    * that the world is held, outside the world (D54.4).
    * `broken` (T296, ADR-0172): the brought cards that do not work in the world, when the list changes: every client draws the generic of their
    * class in their place, as the world does, and the master's console shows why.
    */
   /** `ack` (T658): with `me`, the last step of this client the server had read when it had them there. */
-  | ({ t: 'update'; me?: Me; ack?: number; state?: MyState; chunks?: ChunkView[]; entities?: EntityView[]; gone?: number[]; wanderers?: OtherView[]; departed?: string[]; players?: PlayerSpot[]; notices?: Notice[]; broken?: BrokenCard[]; pace?: WorldPace; wind?: WindView | null } & Clock)
+  | ({ t: 'update'; me?: Me; ack?: number; state?: MyState; chunks?: ChunkView[]; entities?: EntityView[]; gone?: number[]; wanderers?: OtherView[]; departed?: string[]; players?: PlayerSpot[]; notices?: Notice[]; broken?: BrokenCard[]; pace?: WorldPace; wind?: WindView | null; ambient?: AmbientView | null } & Clock)
   /**
    * The step was not possible (too fast, through a wall), or the world moved them (T442: a hull's push, over the side): the wanderer is here; on a
    * deck, there on it too; and what carries them now (T511), or nothing: a correction that lets them go comes before the update that would say it.

@@ -23,6 +23,17 @@
   e nello studio niente nebbia, come prima, e la luce è `CARTOON_INDOORS`. L'inchiostro sbiadisce con la nebbia (`uFog` in `Ink`). Il
   bloom è più stretto (`CARTOON_BLOOM_RADIUS`, 0,3) e più debole di giorno (0,5) che di notte (0,85). Il classico non cambia. Il raggio della camera delle ombre resta ±22: con la camera
   più lontana della vista predefinita le ombre portate finiscono prima del suolo visibile, come nel classico.
+- **L'atmosfera di una regione** (T774, [ADR-0427](../adr/0427-l-ora-la-luce-e-l-atmosfera-per-regione-da-lua.md), `src/render/ambience.ts`; che cosa si chiede → [`contratto.md`](contratto.md#latmosfera-chiesta-da-un-modulo)):
+  `AmbienceLayer` legge `Kernel.ambientSeen()` a ogni frame. La luce e l'aria sono del luogo in cui si è: `weather` cambia ciò che `cartoonLight` e `aerial`
+  hanno fatto per l'ora (sotto le nuvole il sole cala e le ombre si ammorbidiscono, `shadow.intensity`; la tempesta di più; la nebbia porta la fine a
+  1,35 distanze e lascia il viandante quasi fuori; il colore va su sole, emisfero, cielo e nebbia); un cielo di tramonto è l'ora stessa portata a 0,3
+  (`hourSeen`). Sotto le stelle solo la luce, non il cielo. **Ogni cambio passa da `Fade`**: due secondi, piano ai due capi, ripreso da dov'è se nel
+  frattempo si chiede altro, così nessun modulo fa lampeggiare lo schermo. **Il suolo** (`GroundTint`): una trama di un texel a casella sui 13 × 13 luoghi
+  attorno (`U.tintTex`, `tintAt`, `tintSize`, `tintOn`), riscritta solo mentre un colore cambia, al più 15 volte al secondo; la leggono i materiali del suolo
+  `MAT.land` e `MAT.ground` (quello con la grana) sulle sole facce in su, a granelli di un voxel che si infittiscono con la forza (`addGroundTint`, dopo la
+  grana). Un luogo appena entrato in vista prende subito il colore che ha. Nessuna mesh si rifà. **Ciò che cade** sono particelle di
+  `WindborneLayer` (`FALL_LOOK`, `FALLING`, `rainDown`; → [`automi.md`](automi.md)), con un tetto loro. Con la corona `ambientSeen` è vuota e lo strato si svuota
+  nello stesso frame. Le foto: [`docs/catture/T774`](../catture/T774/README.md).
 - **I contorni** (T89b): `Ink` in `cartoon.ts` disegna la scena una volta in più prima del composer (senza MRT, che chiederebbe di cambiare ogni materiale della scena; senza rifare la mappa delle ombre), con
   `idsOf` di `materials.ts`: per ogni materiale uno `ShaderMaterial` che scrive rosso = la **cosa** (`thingOf`: la mesh, o `TERRAIN_THING` per terreno e muri di tutti i chunk), verde = l'istanza
   (`gl_InstanceID`), blu = la **parte**, e tiene taglio del cerchio, `CUT` e vento del materiale che sostituisce. L'inchiostro va dove cambia uno dei tre (con gli angoli a metà, perché il bersaglio non ha campioni) o dove la

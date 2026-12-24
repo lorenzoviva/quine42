@@ -9,7 +9,8 @@
 > *Dopo lo studio*: le risposte dell'autore sono in [ADR-0417](../adr/0417-il-contratto-vivente.md); il prototipo `contratto-matrice.ts` è stato
 > sostituito dal registro, dal suo test e da `npm run contratto` ([`contratto.md`](../architettura/contratto.md)). La tabella piana è stata
 > misurata e la primitiva `E` fatta da T773 ([ADR-0421](../adr/0421-gli-eventi-in-ascolto-e-la-tabella-piana.md)): i numeri sono in coda al
-> § 1.5, ciò che è cambiato rispetto alla specifica in coda al § 5.1.
+> § 1.5, ciò che è cambiato rispetto alla specifica in coda al § 5.1. La primitiva `R` l'ha fatta T786
+> ([ADR-0426](../adr/0426-chiedere-al-concilio-da-lua.md)): gli scostamenti e il costo misurato in coda al § 5.10.
 
 ## In breve
 
@@ -602,6 +603,19 @@ Per ognuna: la firma, che cosa si salva, in molti, i tetti, la sicurezza, il cos
 - **Costo**: niente nel tick.
 - **Versione**: `Z`.
 
+**Com'è stata fatta (T774, [ADR-0427](../adr/0427-l-ora-la-luce-e-l-atmosfera-per-regione-da-lua.md)), e dove si è scostata da qui sopra.**
+
+- **Dove l'atlante non ha una regione** lo studio non diceva niente, ed è il caso più comune (il primo luogo non è di nessuno, e nel seme le regioni sono
+  piccole e sparse): lì vale per tutta la terra fra le regioni, una sola.
+- **`amount` e `tiles`**: la forza sta fra le opzioni e non nel valore, e `ground` prende i codici di più terreni in un testo (`"gm"`); senza, tutta la terra. Più
+  colori su terreni diversi dello stesso modulo stanno insieme.
+- **Risponde `true`, o `false` e il perché**, come `world.chronicle`; `nil` toglie ciò che era stato chiesto; senza `seconds` dura un giorno del mondo.
+- **Un tetto per modulo** (24 su 64) e uno a tick (8), che lo studio non aveva: uno solo non prende il posto degli altri.
+- **I due secondi** valgono per ogni cambio, anche del suolo, e anche se si chiede altro a metà: è il disegno che li tiene, non chi chiede.
+- **Il campo ai client** è come appare ogni luogo, non le regioni: un client non sa dove finisce quella che il master trattiene.
+- **In italiano è «atmosfera»**: «ambiente» era già preso.
+- **Il costo**: 6 µs `world.day`, 7 `world.daylight`, 16 `world.ambient_set`.
+
 ### 5.9 `O`: fuori vista e registri
 
 Ciò che manca non è scrivere dove nessuno guarda: con `on_return` e un registro suo un modulo recupera al ritorno (il cantiere di T183). Manca
@@ -678,6 +692,33 @@ La più delicata: è l'unica che spende soldi senza che un viandante abbia scrit
   peggiore di un mondo con dieci moduli che chiedono al tetto è 0,04 $ l'ora.
 - **Versione**: `Z`; una manopola in più (assente = 0).
 - **Le mancanze**: una domanda rifiutata o fallita è una voce del registro.
+
+**Com'è stata fatta (T786, [ADR-0426](../adr/0426-chiedere-al-concilio-da-lua.md)), e dove si è scostata da qui sopra.**
+
+- **Riferimenti accanto al testo libero.** I dati di una domanda hanno quattro tipi di campo: ciò che si nomina per riferimento (`who`, `to`,
+  `on`, `by`: l'id di un'entità, il nome di un individuo, l'id di un oggetto o di un modulo, la chiave di un luogo), che il kernel cerca nel
+  mondo e dice lui; ciò che si sceglie da un elenco chiuso (`mood`, `what`); le opzioni e la regola di una scelta; e il testo libero
+  (`question`, il significato delle opzioni, `about`). Solo l'ultimo è trattato come di un viandante. È ciò che fa funzionare battute e
+  testi sulla sola chiave di Google: **verificato**, una battuta o un testo fatti di riferimenti partono, con `about` non partono mai.
+- **La via che non conserva**, per un modello che scrive, è OpenRouter con `provider.zdr` (oltre ai modelli locali): il modello lo dice di sé
+  (`AiModels.keepsNothing`), e `Council.write` rifà il controllo. La chiave di Google e la via diretta ad Anthropic non lo dicono.
+  **Coi modelli veri la via di OpenRouter non è provata** (la chiave dell'autore aveva finito il limite).
+- **La guardia**: per una scelta sta nella stessa chiamata a Jev (le sue cinque domande accanto alla scelta); per battute e testi ciò che vede
+  non del mondo non parte affatto (`guard`), invece di partire «restando nel mondo» come alle altre porte: la risposta la vedrebbero tutti.
+- **L'evento arriva sempre.** `nil` subito è solo per ciò che è del modulo (una domanda che non è una domanda, un riferimento che non c'è
+  più, i suoi due tetti, il salto); la manopola a 0, il Concilio che non c'è, la via che manca e **i tetti di chi paga** rispondono con
+  l'evento: la regola per una scelta, `ok = false` col perché per gli altri. Così un modulo ha una strada sola.
+- **Il salto segue gli eventi**: ciò che un modulo dice mentre sente una risposta porta la sua generazione, così `bus.emit` non la lava.
+  Un segno nel magazzino letto da `update` al tick dopo sì: lì valgono i tetti dell'ora.
+- **I tetti tarati**: i biglietti salvati sono quelli aperti (2 per modulo: i «16» di qui sopra non potevano esserci), e da un file se ne
+  leggono al più 256. «`heavy`» è un turno per pagante del kernel (2 in corso, 8 in attesa), non il secchio del server di sessione; il mezzo
+  secondo non c'è, perché 12 l'ora è molto sotto. **I 300 token non sono un tetto sul filo**: si tagliano i caratteri (280, 80, 600).
+- **Il costo, misurato**: una battuta su Flash-Lite 0,0017-0,0020 $, non 0,0007: il contesto corto del Narratore pesa 4 270 token (ruolo,
+  principi, canone, lessico) e l'uscita è quasi tutta ragionamento (550-900 token per una riga di 50). Un testo 0,0010-0,0022 $; una scelta su
+  Jev 1 040 token, 0,00004 $. Il caso peggiore di un viandante al tetto è 0,024 $ l'ora su Flash-Lite, e lo stesso per ciò che paga il
+  mondo, che sta dentro i «Contenuti nuovi all'ora» (12 se la lobby non dice altro) e lì toglie posto all'arricchimento della libreria.
+- **Il validatore** rifiuta il codice generato che chiede senza ascoltare `council:answer`; l'Attore, se acceso, recita le battute.
+- **Non fatto**: un modulo del seme che la usi; i nomi che un `write` introduce non sono dichiarati come promesse (ADR-0351).
 
 ### 5.11 `N`, `Q`, `C`: Fase I o Fase III
 

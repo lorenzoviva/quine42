@@ -4151,6 +4151,37 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/rng.ts`, `src/kernel/prelude.lua`
 - **Da non usare**: «numero casuale» (è fermo), «sorte»
 
+### Domanda di un modulo al Concilio
+- **Inglese**: `council.ask`, `LUA_ASKS`, `AskQuestion`, `Asks`, `askCouncil`
+- **Definizione**: ciò che un modulo chiede al Concilio mentre il mondo va (ADR-0426, la primitiva `R` di T183): una scelta fra opzioni sue (`choose`), una battuta di qualcuno del mondo (`say`), un testo breve (`write`); tre generi, un elenco chiuso, ognuno un compito del censimento. Il modulo dà dati e il prompt è del kernel; chi paga lo decide il kernel quando la domanda è fatta; la manopola è `scripts`, 0 se l'universo non la dice. La risposta arriva dopo, come evento `council:answer`, al solo modulo che ha chiesto.
+- **Dove vive**: `src/kernel/asks.ts`, `src/kernel/agents/asking.ts`, `src/kernel/contract.ts`, `src/kernel/kernel.ts`; `docs/architettura/contratto.md`
+- **Da non usare**: «prompt» (per i dati di una domanda: il prompt lo scrive il kernel), «query», «chiamata» (una domanda può non diventare una chiamata); «richiesta» da sola dove si può confondere con ciò che un viandante chiede al Referente
+
+### Biglietto
+- **Inglese**: `Ticket`, `ticket`, `SavedAsk`, `savedAsks`
+- **Definizione**: ciò che `council.ask` dà subito a un modulo: il nome di una domanda in attesa della sua risposta (ADR-0426). Porta il modulo che ha chiesto, il genere, chi paga e la generazione (quante risposte lo separano da ciò che ha dato inizio: oltre la prima il kernel rifiuta, «un salto solo»). Quelli aperti si salvano con la partita (`world/state.json → asks`); uno che il mondo trova aperto riaprendosi torna al suo modulo come perso (`lost`), e non si richiede da sé.
+- **Dove vive**: `src/kernel/asks.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «promessa» (è un'altra cosa: ciò che un testo del Concilio nomina, ADR-0351), «token», «id della richiesta»
+
+### Testo libero di un modulo
+- **Inglese**: `freeText`, `hasFreeText`, `keepsNothing`, `KeptRoute`
+- **Definizione**: ciò che un modulo scrive di suo in una domanda al Concilio (la domanda di una scelta, il significato delle opzioni, `about`), diverso da ciò che nomina per **riferimento** (un'entità, un individuo, un oggetto, un luogo: lo cerca il kernel e lo dice lui) e da ciò che sceglie da un elenco chiuso. Il kernel non sa se l'ha scritto un viandante, quindi lo tratta come suo (regola 9, ADR-0426): passa dalla guardia, va fra «» come dato, e parte solo su una via che non conserva niente di ciò che legge; dove non c'è, la domanda è risposta senza un modello.
+- **Dove vive**: `src/kernel/asks.ts`, `src/kernel/agents/asking.ts`, `src/kernel/agents/council.ts`, `src/kernel/ai/models.ts`
+- **Da non usare**: «input» (per il testo di un modulo), «testo del viandante» (per dire questo: può esserlo, non si sa)
+
+### Atmosfera
+- **Inglese**: `ambient`, `Ambience`, `AmbientAsk`, `AmbientLook`, `AmbientView`, `LUA_AMBIENT`, `world.ambient_set`, `ambientSeen`, `ambientViewAt`, `AmbienceLayer`
+- **Definizione**: come appare una regione per un tempo, chiesto da un modulo (ADR-0427, la primitiva `A` di T183): un colore sulla luce (`tint`), una nebbia (`fog`), un cielo (`sky`), ciò che cade (`precip`), il colore che si posa sul suolo (`ground`). Solo aspetto: nessuna casella cambia e nessuno rallenta. Vale per la regione dell'atlante sotto un punto, per la terra fra le regioni dove non ce n'è, o per tutto il mondo se la chiede un sistema; finisce da sé alla sua ora. Mai nella corona né nello studio.
+- **Dove vive**: `src/kernel/ambient.ts`, `src/kernel/contract.ts`, `src/kernel/kernel.ts`, `src/render/ambience.ts`; `docs/architettura/contratto.md`, `docs/architettura/cartone.md`
+- **Da non usare**: «ambiente» (è il programma che dà forma a un luogo), «meteo», «aria» (è se un corpo respira), «clima» (è della bozza di un luogo)
+- **Fermo**: `world/state.json → ambient` (`key`, `value`, `amount`, `tiles`, `region`, `land`, `until`, `by`), il campo `ambient` di `welcome` e `update` (`looks`, `at`), le chiavi e i valori di `world.ambient_set`.
+
+### Ora del mondo
+- **Inglese**: `world.day`, `hourNow`, `world.daylight`, `daylight`
+- **Definizione**: il giorno del mondo, la sua fase (mattina, giorno, sera, notte), i secondi dall'alba e quanto dura, letti insieme da un modulo; la luce dell'ora è un numero da 0 (notte fonda) a 1 (pieno giorno), del punto in cui si chiede dove un pianeta ha il suo giorno (ADR-0427). È il sole, non ciò che si vede: un'atmosfera non la cambia.
+- **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/npc/society.ts` (`dayPhase`)
+- **Da non usare**: «orario», «tempo» (per l'ora: `time` sono i secondi del mondo)
+
 ### Tetti di Lua
 - **Inglese**: `LUA_LIMITS`, `LuaLimit`
 - **Definizione**: la tabella sola dei limiti di ciò che Lua chiede al kernel (ADR-0421, regola 8e), nel registro del Contratto: quanti eventi un modulo ascolta e dice a tick, quanti ne aspettano, quanto grandi sono i loro dati. Ogni primitiva nuova ci scrive i suoi, e ognuno ha il suo test in `tests/sicurezza/`. I tetti delle funzioni di prima stanno ancora, a parole, nella loro riga (`limits`); quelli di istruzioni e memoria sono della sandbox (ADR-0105).

@@ -224,6 +224,11 @@ export class MockAiModels implements AiModels, DecisionModels {
     return ruleDecisions(call);
   }
 
+  /** Nothing leaves this machine: the local models may read the free text of a module's question (T786). */
+  keepsNothing(): boolean {
+    return true;
+  }
+
   async text(call: TextCall): Promise<string> {
     this.usage.text++;
     await delay(this.latency);
@@ -1077,6 +1082,14 @@ export class MockAiModels implements AiModels, DecisionModels {
       }
       case 'text.examine':
         return { text: `Osservi ${d.what?.name ?? 'la cosa'} da vicino. ${d.what?.description ?? ''} Per un istante ti sembra di averla già vista, identica, altrove.` };
+      // What a module asks (T786): stock words about what the question names, never about what its free text says.
+      case 'lua.say': {
+        // A wanderer is named by no name (the kernel does not give it): the word of the world for them.
+        const to = d.to === 'the wanderer' ? 'viandante' : d.to;
+        return { line: d.on ? `Eh, ${d.on}: se ne parlerà per un pezzo.` : to ? `Buona giornata, ${to}.` : 'Si fa quel che si può, giorno per giorno.' };
+      }
+      case 'lua.write':
+        return { title: d.on ? `A proposito di ${d.on}` : 'Avviso', text: `${d.by ? `${d.by} fa sapere` : 'Si fa sapere'} a tutti che ${d.on ? `di ${d.on} si dirà in piazza` : 'la piazza resta aperta fino a sera'}.` };
       default:
         return {};
     }

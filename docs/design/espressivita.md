@@ -40,7 +40,7 @@ Gli scenari provati in codice. Le colonne dicono se lo scenario regge lì, per i
 | **Cantiere** (mesi) | `mech.cantiere` | ● | ● | ◐ | Vedi sotto. **Stato durevole, tempo, aspetto** | sì per caselle, se conosce il trucco |
 | Mercato | `mech.mercato` | ● | ○ | ◐ | Il prezzo torna a quello del manifest. **Stato durevole** | sì; `singleton` non può, serve `ecs.spawn` al primo uso |
 | Legge e fazioni | `mech.fazioni` | ● | ○ | ◐ | Il reato si vedeva contando a ogni tick: nessun evento diceva cosa era successo né chi era stato. **Eventi**: dal kernel 0.14.37 il modulo ascolta `entity:broken` (ADR-0421), il reato è di chi ha rotto, e ciò che crolla da sé non è di nessuno | sì |
-| Stagioni | `mech.stagioni` | ● | ● | ◐ | Il calendario è una funzione di `time`, che dura. La neve va messa casella per casella e resta per sempre in `plan.edits`. **Tempo, aspetto** | sì |
+| Stagioni | `mech.stagioni` | ● | ● | ◐ | Il calendario è una funzione di `time`, che dura. La neve andava messa casella per casella e restava per sempre in `plan.edits`: dal kernel 0.14.45 si chiede per la regione e per un tempo (ADR-0427, `mech.inverno`), e non resta niente. **Tempo, aspetto** | sì |
 | Torneo a turni | `mech.torneo` | ● | ○ | ◐ | Turni e tabellone di tutti funzionano; il tabellone non dura e non arriva al client. **Turni, stato condiviso** | sì |
 | Carro con più persone | `mech.carro` | ◐ | ○ | ◐ | Porta più corpi di quanto si sposta, ma solo un viandante ha i tasti. Il `passo` del client può contraddirlo: letto in `server.ts`, non provato. **Movimento, multigiocatore** | sì in parte |
 | Costruzioni del viandante | `mech.posa` | ● | ◐ | ◐ | Il muro dura, il mobile sparisce, nessuno dei due dice chi l'ha fatto. **Stato durevole** | sì |
@@ -128,7 +128,7 @@ Gli scenari 35 e 36 non hanno un modulo di prova: li coprono gli effetti `terren
 | R | **Chiedere al Concilio** | 4 | Concilio | `council.ask(tema)`, entro un coefficiente e con chi paga (regole 8e, 8i) |
 | N | **Percorsi e vista** | 4 | NPC | `world.path`, `world.los`. In Lua si possono scrivere, ma il budget del tick è di tutti |
 | F | **Aspetto d'istanza** | 3 | aspetto | `world.form_do(id, azione)`: un'`<action>` da Lua, salvata come quelle del kernel |
-| A | **Ambiente** | 3 | ambiente | Tinta di terreno e luce, meteo, `world.daylight()`, senza scrivere in `plan.edits` |
+| A | **Ambiente** | 3 | ambiente | Tinta di terreno e luce, meteo, `world.daylight()`, senza scrivere in `plan.edits`. **Fatta** (ADR-0427): `world.day`, `world.daylight`, `world.ambient_set` per regione e per un tempo; solo aspetto, chi rallenta nella neve è la fisica |
 | I | **Input e mira** | 2 | input | `input.pressed`, la direzione del mouse |
 | C | **Camera** | 2 | camera | Seguire, inquadrare, scuotere, entro la regola 8. Non provabile senza schermo |
 | Y | **La Fucina più larga** | 2 | Fucina | Sistema, entità e `singleton` in un colpo; casi su luoghi pianificati. Oggi un solo sistema, e il prompt non spiega `free_real`, `facing`, `pos` |
@@ -196,7 +196,7 @@ Con queste regole le versioni «finali» del kernel diventano una sola, quella c
 Misure di passaggio, non primitive; da tenere d'occhio in T245.
 
 - `consumati` tiene gli ultimi 5000 (`slice(-5000)`): oltre, ciò che era stato preso torna (letto in `saveState`, non provato).
-- `plan.edits` non si svuota mai: ogni casella toccata resta, anche rimessa com'era; le stagioni per caselle la gonfiano ogni anno per ogni luogo visto (`seasons` in `durata.test.ts`).
+- `plan.edits` non si svuota mai: ogni casella toccata resta, anche rimessa com'era; le stagioni per caselle la gonfiano ogni anno per ogni luogo visto (`seasons` in `durata.test.ts`); quelle chieste con `world.ambient_set` no (`tests/ambiente.test.ts`, ADR-0427).
 - `valmora`, in 76 minuti di mondo: 851 commit, `.git` di 63 MB, `people.json` di 142 KB. I commit e i MB comprendono le vecchie immagini (ADR-0037 le ha tolte), quindi **non vanno estrapolati**; il ritmo di oggi è da misurare su un universo nuovo.
 - Salvataggio ogni 2 minuti di gioco, un commit se qualcosa è cambiato.
 

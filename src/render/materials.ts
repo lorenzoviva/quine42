@@ -23,6 +23,20 @@ function windTexture(w = 1, h = 1, data = new Uint8Array(w * h * 4).fill(128)): 
   return t;
 }
 
+/**
+ * The colour that settles on the ground of the places in sight (T774, ADR-0427; ambience.ts writes it): a texel a tile, the colour and how much
+ * of it, on a square of `side` tiles; nothing of it where it is clear.
+ */
+export function tintTexture(side = 1): THREE.DataTexture {
+  const t = new THREE.DataTexture(new Uint8Array(side * side * 4), side, side, THREE.RGBAFormat, THREE.UnsignedByteType);
+  t.magFilter = t.minFilter = THREE.NearestFilter;
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  t.generateMipmaps = false;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.needsUpdate = true;
+  return t;
+}
+
 /** Shared uniforms: time (wind, flicker), wind strength, the radius beyond which the simulation is cut. */
 export const U = {
   time: { value: 0 },
@@ -52,6 +66,14 @@ export const U = {
   windTex: { value: windTexture() },
   windBox: { value: new THREE.Vector4(0, 0, 1, 1) },
   windOn: { value: 0 },
+  /**
+   * The colour of the ground the modules ask (T774): its texture, where its corner lies from the whole part of the scroll (as `cutTile`), one
+   * over its side in tiles, and 1 while a tile has one; at 0 the ground is as its terrains are.
+   */
+  tintTex: { value: tintTexture() },
+  tintAt: { value: new THREE.Vector2() },
+  tintSize: { value: 1 },
+  tintOn: { value: 0 },
 };
 
 /** How far a full wind leans the top of what sways (tiles). */
@@ -380,11 +402,62 @@ ${sh.fragmentShader}`.replace(
   );
 }
 
-/** A clipped material with the grain of the ground (T547): the ground's tops that say one. */
-function grained<M extends THREE.Material>(m: M, key: string): M {
+/**
+ * The colour that settles on the ground (T774, ADR-0427): the tops of the tiles that have one in `U.tintTex` take it, speck by speck of a voxel
+ * as it grows (a hash of the cell in its place, as the grain's), so that a thin snow is a sprinkling and a thick one a cover; far away, where a
+ * speck is under a pixel, the mean of the two. After the grain, which it covers. Only the tops: a bank keeps its earth.
+ */
+function addGroundTint(sh: THREE.WebGLProgramParametersWithUniforms): void {
+  Object.assign(sh.uniforms, { uTintTex: U.tintTex, uTintAt: U.tintAt, uTintSize: U.tintSize, uTintOn: U.tintOn });
+  sh.vertexShader = `varying vec3 vTintAt;
+${sh.vertexShader}`.replace(
+    '#include <begin_vertex>',
+    `#include <begin_vertex>
+  vTintAt = vec3(position.xz, normal.y);`,
+  );
+  // `vCut` and `uCutOff` (the cut's, `clipped`) say which tile the pixel is of, from the whole part of the scroll.
+  sh.fragmentShader = `uniform sampler2D uTintTex;
+uniform vec2 uTintAt;
+uniform float uTintSize;
+uniform float uTintOn;
+varying vec3 vTintAt;
+float tintHash(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+${sh.fragmentShader}`.replace(
+    '#include <color_fragment>',
+    `#include <color_fragment>
+  if (uTintOn > 0.5 && vTintAt.z > 0.5) {
+    vec2 tintUv = (floor(vCut.xz + uCutOff) - uTintAt + 0.5) * uTintSize;
+    if (tintUv.x > 0.0 && tintUv.y > 0.0 && tintUv.x < 1.0 && tintUv.y < 1.0) {
+      vec4 tint = textureLod(uTintTex, tintUv, 0.0);
+      if (tint.a > 0.0) {
+        vec2 tintQ = vTintAt.xy * ${GRAIN_CELLS.toFixed(1)};
+        vec2 tintCell = floor(tintQ);
+        vec2 tintW = fwidth(tintQ);
+        float tintSharp = 1.0 - smoothstep(0.45, 0.9, max(tintW.x, tintW.y));
+        float tintSpeck = step(tintHash(tintCell + 17.0), tint.a);
+        float tintMuch = mix(tint.a, mix(tint.a, tintSpeck, 0.6), tintSharp);
+        vec3 tintColour = tint.rgb * mix(1.0, 0.94 + 0.12 * tintHash(tintCell + 113.0), tintSharp);
+        diffuseColor.rgb = mix(diffuseColor.rgb, tintColour, tintMuch);
+      }
+    }
+  }`,
+  );
+}
+
+/**
+ * A clipped material of the ground: its tops take the colour that settles on them (T774), over the grain (T547) where they say one (`grain`:
+ * a geometry without the attribute must not be drawn by it, WebGL would give it a density of its own).
+ */
+function ground<M extends THREE.Material>(m: M, key: string, grain: boolean): M {
   const before = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => {
-    addGrain(sh);
+    // Each puts itself right after the same line: the last to come is the first to run.
+    addGroundTint(sh);
+    if (grain) addGrain(sh);
     before.call(m, sh, r);
   };
   m.customProgramCacheKey = () => key;
@@ -494,8 +567,10 @@ export const MAT = {
   cut: clipped(lit({ vertexColors: true, clippingPlanes: [CUT] }), 'cut'),
   /** The simulation: ground, things, people. */
   world: clipped(lit({ vertexColors: true }), 'world'),
-  /** The ground of a place whose tops have a grain (T547): `world` with the specks. */
-  ground: grained(clipped(lit({ vertexColors: true }), 'world'), 'ground'),
+  /** The ground of a place (T774): `world` with the colour that settles on it. */
+  land: ground(clipped(lit({ vertexColors: true }), 'world'), 'land', false),
+  /** The ground of a place whose tops have a grain (T547): `land` with the specks. */
+  ground: ground(clipped(lit({ vertexColors: true }), 'world'), 'ground', true),
   /** Vegetation: the wind moves the top (the `sway` attribute). */
   sway: clipped(lit({ vertexColors: true }), 'sway', true),
   /** The corona and the studio: never clipped. */
