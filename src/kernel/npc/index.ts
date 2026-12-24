@@ -4,7 +4,7 @@
 // again, left, a building fallen), and asks it what the Host gives Lua (`world.path`, `find_tile`, `act`, `venture`, `venture_bring`)
 // and what the wanderer does with the people (talk, quests). The other face, `npc/model.ts`, is the data: who only reads comes from there.
 //
-// Inside, one way only: the facade → talk → stories → people, places, speech; worksites → people, trades; away → worksites, trades;
+// Inside, one way only: the facade → talk → stories → people, places, walks, speech; walks → places; worksites → people, trades; away → worksites, trades;
 // trades → places; the Narrator's parts (T245g) jobDirector → trades and ventureplans → trades, worksites; the forks (T245h) → people, trades; the lives (T245i) lifetimes → people, trades, worksites; and all of them → the data (society, plots, jobs, ventures, route) and the port. Nothing of `npc/` imports the
 // kernel, the wanderers, the session, the renderer, the UI or the server (tests/npc-architecture.test.ts).
 
@@ -34,6 +34,7 @@ import { Stories } from './stories';
 import { Talk } from './talk';
 import { Trades } from './trades';
 import type { Venture, VentureStep } from './ventures';
+import { Walks } from './walks';
 import { Worksites } from './worksites';
 
 export type { NpcHost, NpcPlace, NpcWanderer } from './host';
@@ -42,6 +43,7 @@ export { AWAY_DEPOSIT_CAP, AWAY_WORK } from './away';
 export class Npc {
   private readonly people: People;
   private readonly places: Places;
+  private readonly walks: Walks;
   private readonly trades: Trades;
   private readonly worksites: Worksites;
   private readonly away: Away;
@@ -56,11 +58,12 @@ export class Npc {
   constructor(private readonly host: NpcHost) {
     this.people = new People(host);
     this.places = new Places(host);
+    this.walks = new Walks(host, this.places);
     this.trades = new Trades(host, this.places);
     this.worksites = new Worksites(host, this.people, this.trades);
     this.away = new Away(host, this.worksites, this.trades);
     this.speech = new Speech(host);
-    this.stories = new Stories(host, this.people, this.places, this.speech);
+    this.stories = new Stories(host, this.people, this.places, this.walks, this.speech);
     this.talks = new Talk(host, this.people, this.stories, this.speech);
     this.jobs = new JobDirector(host, this.trades);
     this.plans = new VenturePlans(host, this.trades, this.worksites);
@@ -357,11 +360,12 @@ export class Npc {
   private lastPhase = new Map<Id, string>();
 
   /**
-   * Society, once a second (the lines due, at every tick): people met nearby get an identity; everyone follows their routine — goes
+   * Society, once a second (the lines due and the walks, at every tick): people met nearby get an identity; everyone follows their routine — goes
    * where it happens and does it visibly; people who meet talk (by their relation); plots unfold.
    */
   tick(): void {
     this.speech.flush();
+    this.walks.tick();
     if (this.host.ticks % 60 !== 0) return;
     const pc = this.host.wandererCarpet();
     const people = this.host.ecs.query('mind', 'pos');
@@ -399,16 +403,22 @@ export class Npc {
       if (this.lastPhase.get(id) !== phaseKey) {
         this.lastPhase.set(id, phaseKey);
         this.host.ecs.set(id, 'activity', { kind: activity, still: false });
-        if (mind.mode === 'wander') this.host.ecs.set(id, 'goal', this.places.placeFor(id, identity, now.where, activity) ?? { none: true });
+        if (mind.mode === 'wander') {
+          const place = this.places.placeFor(id, identity, now.where, activity);
+          if (place) this.walks.to(id, place);
+          else this.walks.nowhere(id);
+        }
         if (Math.hypot(p.x - pc.x, p.y - pc.y) < 10) this.host.speak(id, `(${now.does})`);
       }
       // Arrived: they do it, there, visibly (lying in bed, hoeing the field, fishing on the bank).
       const meta = this.host.ecs.get(id, 'goal');
       const att = this.host.ecs.get(id, 'activity');
       if (att && mind.mode === 'wander') {
-        const arrived = !meta?.x || Math.hypot(meta.x - p.x, meta.y - p.y) < 1.3;
+        // On a walk to their place (T807) the walk says when they are there; where no way goes they walk about, whatever the hour.
+        const walk = this.walks.stateOf(id);
+        const arrived = walk ? walk === 'there' : !meta?.x || Math.hypot(meta.x - p.x, meta.y - p.y) < 1.3;
         att.still = arrived && activity !== 'stroll' && activity !== 'patrol';
-        att.kind = activity;
+        att.kind = walk === 'lost' ? 'stroll' : activity;
       } else if (att) att.still = false;
     }
     this.talks.meetings(people, pc);

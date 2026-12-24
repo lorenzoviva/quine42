@@ -773,7 +773,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `order` | system | — | kernel, autore | Systems run in ascending order each tick. |
 | `events` | system, entity, item, player, data | `eventErrors` | `forge.code`, `mechanic.design`, autore | The events its `on_event` listens to, at most 32: events of the kernel by their name, those of the modules as `lua:<name>`. |
 | `appearance` | entity, item, player | `parseManifest` | `forge.concept`, `genesis.style`, kernel | `glyph`, `color`, `look`, `model`, `class` (including `railcar` on rails), `size`. |
-| `physics` | entity, item, player | `parseManifest` | `forge.physics`, kernel | `solid`, `radius`, `pushable`, `mass`, `friction`, `speed`, `drift` (0-1, how the wind carries it). |
+| `physics` | entity, item, player | `parseManifest` | `forge.physics`, kernel | `solid` (never of who walks by itself, a `persona` or a `wander`: it stops nobody, whatever it says), `radius` (of a person at most that of the wanderer), `pushable`, `mass`, `friction`, `speed`, `drift` (0-1, how the wind carries it). |
 | `components` | entity, item, player, system | — | `forge.code`, kernel | The components an entity of the module is born with. |
 | `singleton` | system | — | autore | The components of the one entity the kernel makes at boot (the carpet). |
 | `persist` | system, player | — | autore | "component.field" entries kept across a rollback. |

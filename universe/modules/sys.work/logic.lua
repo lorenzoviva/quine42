@@ -39,12 +39,15 @@ local MAX_WAY = 60
 -- A step towards (tx, ty): the goal of sys.wander is the next point of the way. True if it has arrived.
 -- T299: the way is for a body as large as this one; with no way (nor one near the goal) nobody pushes at the wall: the task fails at
 -- once, and the day goes on with the next one.
+-- T807: near is there only with nothing in between, when the next point of the way is the place itself: beside the bed, not beyond the wall it
+-- stands against, out in the street.
 local function cammina(id, p, tx, ty, solido)
   local dx, dy = tx - p.x, ty - p.y
   local d = math.sqrt(dx * dx + dy * dy)
-  if d < (solido and VICINO_SOLIDO or ARRIVATO) or fermo(id, p, d) then return true end
+  if (solido and d < VICINO_SOLIDO) or fermo(id, p, d) then return true end
   local b = ecs.get(id, "body")
   local q = world.path(p.x, p.y, tx, ty, b and b.r)
+  if d < ARRIVATO and (not q or (math.abs(q.x - tx) < 0.01 and math.abs(q.y - ty) < 0.01)) then return true end
   if not q then
     if d <= MAX_WAY then
       local s = ecs.get(id, "work")

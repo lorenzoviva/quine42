@@ -90,8 +90,9 @@ export function wornItems(inv: unknown, zoneOf: (item: string) => WornZone | und
 
 /**
  * Dresses an inventory as the kernel decides (an individual, T353): each thing of `outfit` on its zone, found in the slot it is in or
- * added (a trade's apron they did not carry); the zones not in `outfit` keep what they had. The marks are those of the wanderer
- * (`Inventory.worn`): the renderer and the wire read them the same way. Returns the zones dressed.
+ * added (a trade's apron they did not carry); the zones not in `outfit` keep what they had. What one has on does not hang on how full their
+ * pockets are (T807, ADR-0434): with no slot free the garment has one of its own, over the pockets they were given, a zone at most. The marks
+ * are those of the wanderer (`Inventory.worn`): the renderer and the wire read them the same way. Returns the zones dressed.
  */
 export function dressInventory(inv: Inventory, outfit: Partial<Record<WornZone, string>>, spec: (item: string) => ItemSpec | undefined): WornZone[] {
   const dressed: WornZone[] = [];
@@ -100,9 +101,8 @@ export function dressInventory(inv: Inventory, outfit: Partial<Record<WornZone, 
     if (!item) continue;
     let at = inv.slots.findIndex((s) => s?.item === item && !s.thing);
     if (at < 0) {
-      if (addItem(inv, item, 1, spec(item)) < 1) continue;
+      if (addItem(inv, item, 1, spec(item)) < 1) inv.slots.push({ item, count: 1 });
       at = inv.slots.findIndex((s) => s?.item === item && !s.thing);
-      if (at < 0) continue;
     }
     inv.worn = { ...(inv.worn ?? {}), [zone]: at };
     dressed.push(zone);

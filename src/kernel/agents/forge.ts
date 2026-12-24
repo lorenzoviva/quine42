@@ -168,7 +168,8 @@ export interface Concept {
 export const TAKEABLE_CLASSES: ReadonlySet<string> = new Set(['furniture', 'object', 'pebble']);
 
 export interface PhysicsSpec {
-  solid: boolean;
+  /** Whether it stops who walks; not asked of someone (T807, ADR-0434): who moves by themselves stops nobody (`stopsWalkers`). */
+  solid?: boolean;
   pushable: boolean;
   mass: number;
   friction: number;
@@ -299,6 +300,13 @@ const PHYSICS_SCHEMA: Schema = {
   },
   required: ['solid', 'pushable', 'mass', 'friction', 'radius', 'speed', 'weight', 'stackable', 'max_stack', 'equippable'],
 };
+
+/** The physics of someone (T807, ADR-0434): the same, without `solid`. Asked, the real models said `true` of 61 people out of 63, and nobody took a step. */
+const { solid: _solid, ...LIVING_PHYSICS } = PHYSICS_SCHEMA.properties!;
+const LIVING_PHYSICS_SCHEMA: Schema = { ...PHYSICS_SCHEMA, properties: LIVING_PHYSICS, required: PHYSICS_SCHEMA.required!.filter((f) => f !== 'solid') };
+
+/** How the physics is told at the Council's table: what stops who walks, what does not, or somebody, who never does (T807). */
+const firmness = (concept: Concept, physics: PhysicsSpec): string => (concept.type === 'npc' ? 'cammina e non ferma nessuno' : physics.solid ? 'solido' : 'attraversabile');
 
 /** Schema of one missing capability reported by the Engineer (T776, ADR-0419). */
 export const MISSING_ITEM_SCHEMA: Schema = {
@@ -443,7 +451,8 @@ export function assembleManifest(id: string, concept: Concept, physics: PhysicsS
     logic: 'logic.lua',
     appearance: { glyph, color: `hsl(${hue} 65% 68%)`, look: concept.look, model: ownModelId(id), class: thingClass(internalName('classi', concept.class ?? ''), concept.name, () => guessClass(`${concept.name} ${concept.look}`, npc ? 'figure' : undefined)).id, ...forgedSize(concept.size) },
     physics: {
-      solid: item ? false : !!physics.solid,
+      // Someone is never an obstacle (T807): neither to the others nor to their own steps.
+      solid: item || npc ? false : !!physics.solid,
       radius: clamp(physics.radius, 0.2, 0.5, 0.35),
       pushable: !item && !!physics.pushable,
       mass: clamp(physics.mass, 0.1, 100, 1),
@@ -552,9 +561,13 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
       ]
         .filter(Boolean)
         .join('\n'),
-      PHYSICS_SCHEMA,
+      concept.type === 'npc' ? LIVING_PHYSICS_SCHEMA : PHYSICS_SCHEMA,
       { chi: req.chi, data: { ...data, concept } },
-    );
+    ).then((said) => {
+      // Said anyway of someone (a model that adds it of its own): it goes no further, nor to the Engineer nor to the Arbiter.
+      if (concept.type === 'npc') delete said.solid;
+      return said;
+    });
   const askCode = (concept: Concept, physics: PhysicsSpec, feedback = '') =>
     c.ask<CodeSpec>(
       'engineer',
@@ -618,7 +631,7 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
     c.say('narrator', 'corregge', `«${concept.name}» (${concept.type}): ${concept.description}`);
   }
   let physics = await askPhysics(concept);
-  c.say('physicist', 'propone', `${physics.solid ? 'solido' : 'attraversabile'}${physics.pushable ? ', spingibile' : ''}, ${physics.mass} kg, peso ${physics.weight}${physics.note ? ` — ${physics.note}` : ''}`);
+  c.say('physicist', 'propone', `${firmness(concept, physics)}${physics.pushable ? ', spingibile' : ''}, ${physics.mass} kg, peso ${physics.weight}${physics.note ? ` — ${physics.note}` : ''}`);
   const reportedMissing: ReportedGap[] = [];
   const collectMissing = (items: ReportedGap[] | undefined) => {
     for (const g of items ?? []) {
@@ -651,7 +664,7 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
       }
       if (issues('physicist') || issues('narrator')) {
         physics = await askPhysics(concept, issues('physicist'));
-        c.say('physicist', 'corregge', `${physics.solid ? 'solido' : 'attraversabile'}, ${physics.mass} kg, peso ${physics.weight}`);
+        c.say('physicist', 'corregge', `${firmness(concept, physics)}, ${physics.mass} kg, peso ${physics.weight}`);
       }
       if (issues('engineer') || issues('narrator') || issues('physicist')) {
         code = await askCode(concept, physics, issues('engineer'));

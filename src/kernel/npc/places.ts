@@ -8,8 +8,27 @@ import { hashStr } from '../rng';
 import { hasStem, SEED_SOCIETY } from '../societydata';
 import type { TerrainDef } from '../types';
 import type { NpcHost, NpcPlace } from './host';
-import { findRouteSteps, RouteCache, ROUTE_AHEAD, ROUTE_BODY, ROUTE_NEAR, ROUTE_PROBES, ROUTE_WAIT, type Cell } from './route';
+import { findRouteSteps, RouteCache, ROUTE_AHEAD, ROUTE_BODY, ROUTE_NEAR, ROUTE_NODES, ROUTE_PROBES, ROUTE_WAIT, type Cell, type Opening } from './route';
 import type { Activity } from './society';
+
+/**
+ * How far aside of the middle of its tiles a way looks for an opening (T807, tiles), and how many tiles on: a way goes from the middle of a tile to the
+ * next, and the doors of the houses stand where their walls do, on the edge between two tiles or a quarter off, in a wall up to a tile thick.
+ */
+const ASIDE = [0.5, -0.5, 0.25, -0.25] as const;
+const ASIDE_FAR = 2;
+/** Out of line with an opening by less than this one goes toward it already, coming into line on the way (tiles). */
+const ASIDE_LINE = 0.2;
+
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+/** The tiles around one, the nearest first, two away at most. */
+const around = ([c, r]: Cell): Cell[] => AROUND.map(([dc, dr]): Cell => [c + dc, r + dr]);
+const AROUND = Array.from({ length: 25 }, (_, i): Cell => [(i % 5) - 2, Math.floor(i / 5) - 2]).filter(([c, r]) => c || r).sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+/** The direction of a point as one at least `ROUTE_AHEAD` away: the walker asks again at every tick, from wherever it got to. */
+const ahead = (x: number, y: number, to: { x: number; y: number }): { x: number; y: number } => {
+  const k = Math.max(1, ROUTE_AHEAD / Math.max(1e-6, Math.hypot(to.x - x, to.y - y)));
+  return { x: x + (to.x - x) * k, y: y + (to.y - y) * k };
+};
 
 /** A search that goes to its end at once. */
 const always = () => true;
@@ -178,41 +197,57 @@ export class Places {
   routeStep(x: number, y: number, tx: number, ty: number, r?: number, budgeted = false, again = true): { x: number; y: number } | undefined {
     if (![x, y, tx, ty].every(Number.isFinite) || Math.hypot(tx - x, ty - y) > 60) return undefined;
     const body = Math.min(0.5, Math.max(0.1, typeof r === 'number' && Number.isFinite(r) ? r : ROUTE_BODY));
-    const from = [Math.floor(x), Math.floor(y)] as const;
-    const to = [Math.floor(tx), Math.floor(ty)] as const;
+    let from: Cell = [Math.floor(x), Math.floor(y)];
     // Passable as walking is (T299): the tile and the models standing on it (a wall of a house is a model, not a tile), and a step
     // only where the body passes between the two middles, as `free` sees a walk: what stands on the edge, a rise of more than a step.
-    // Who stands where the middle of their tile is not free (by a wall, against a bench) leaves it as the tiles allow: the steps are
-    // tried from that middle, where they are not.
-    const startFree = this.host.freeAsWay(from[0] + 0.5, from[1] + 0.5, body);
-    const now = this.host.ticks;
+    // Who stands where the middle of their tile is not free (by a wall, against a bench, in a doorway) leaves it toward the tiles beside it one gets
+    // to from where one is (T807: never the one beyond the wall); with none, from the nearest tile one walks to the middle of; or as the tiles allow.
+    const h = this.host;
+    let startFree = h.freeAsWay(from[0] + 0.5, from[1] + 0.5, body);
+    const now = h.ticks;
     const kind = String(body);
+    const stands = (c: number, rr: number) => this.routes.tile(c, rr, kind, now, () => this.probe(c + 0.5, rr + 0.5, body));
+    const to = this.routes.end(tx, ty, kind, now, () => this.endOf(tx, ty, body, stands));
+    const opening = (c: number, rr: number, dc: number, dr: number) => this.routes.opening(c, rr, dc, dr, kind, now, () => this.opening(c, rr, dc, dr, body, stands));
+    const mid = ([c, rr]: Cell) => ({ x: c + 0.5, y: rr + 0.5 });
+    const clear = (q: { x: number; y: number }) => this.walkable(x, y, q.x, q.y, body);
+    const exits = startFree ? [] : SIDES.filter(([dc, dr]) => stands(from[0] + dc, from[1] + dr) && (clear(mid([from[0] + dc, from[1] + dr])) || clear(dc ? { x: from[0] + dc + 0.5, y } : { x, y: from[1] + dr + 0.5 })));
+    // The way begins there, when not on one's own tile.
+    const aside = startFree || exits.length ? undefined : around(from).find((c) => stands(c[0], c[1]) && clear(mid(c)));
+    if (aside) (from = aside), (startFree = true);
+    const leaves = (nc: number, nr: number) => !exits.length || exits.some(([dc, dr]) => nc === from[0] + dc && nr === from[1] + dr);
     const found = this.routes.seek(
       from,
       to,
       now,
-      () => findRouteSteps(from, to, (c, rr) => this.routes.tile(c, rr, kind, now, () => this.probe(c + 0.5, rr + 0.5, body)), (c, rr, nc, nr) => (c === from[0] && rr === from[1] && !startFree) || this.routes.step(c, rr, nc, nr, kind, now, () => this.stepFree(c, rr, nc, nr, body)), ROUTE_NEAR),
+      () =>
+        findRouteSteps(
+          from,
+          to,
+          stands,
+          (c, rr, nc, nr) => (!startFree && c === from[0] && rr === from[1] ? leaves(nc, nr) : this.routes.step(c, rr, nc, nr, kind, now, () => this.stepFree(c, rr, nc, nr, body))),
+          ROUTE_NEAR,
+          ROUTE_NODES,
+          (c, rr, dc, dr) => (c === from[0] && rr === from[1] && !startFree ? false : (opening(c, rr, dc, dr) || undefined)?.far ?? false),
+        ),
       budgeted ? this.go : always,
-      kind,
+      exits.length ? `${kind}/${exits.join('/')}` : kind,
     );
     if (found === ROUTE_WAIT) return { x, y };
     const way: Cell[] | undefined = found;
     // A way kept that something now stops at its first step (a building gone up a stage, a thing put down): the ways are found again.
-    if (again && startFree && way && way.length > 1 && !this.stepFree(way[0][0], way[0][1], way[1][0], way[1][1], body)) {
+    if (again && startFree && way && way.length > 1 && !this.goesOn(way[0], way[1], body, stands)) {
       this.routes.clear();
       return this.routeStep(x, y, tx, ty, r, budgeted, false);
     }
     if (!way) return undefined;
-    if (way.length <= 2) return { x: tx, y: ty };
-    let next = way[1];
-    if (way.length > 2 && this.walkable(x, y, way[2][0] + 0.5, way[2][1] + 0.5, body)) next = way[2];
-    else if (!this.walkable(x, y, way[1][0] + 0.5, way[1][1] + 0.5, body)) next = way[0];
-    // A direction more than a point: the walker asks again at every tick, from wherever it got to.
-    let px = next[0] + 0.5, py = next[1] + 0.5;
-    if (Math.hypot(px - x, py - y) < 1e-3) (px = way[1][0] + 0.5), (py = way[1][1] + 0.5);
-    const d = Math.hypot(px - x, py - y);
-    const k = Math.max(1, ROUTE_AHEAD / d);
-    return { x: x + (px - x) * k, y: y + (py - y) * k };
+    if (way.length < 2) return aside && !clear({ x: tx, y: ty }) ? ahead(x, y, mid(way[0])) : { x: tx, y: ty };
+    const [a, b] = way;
+    let next = mid(b);
+    if (way.length > 2 && clear(mid(way[2]))) next = mid(way[2]);
+    else if (way.length === 2 && ((!h.formOn(a[0], a[1]) && !h.formOn(b[0], b[1])) || clear({ x: tx, y: ty }))) return { x: tx, y: ty };
+    else if (!clear(next)) next = (aside ? undefined : this.intoLine(x, y, a, b, body, startFree, opening)) ?? mid(a);
+    return ahead(x, y, Math.hypot(next.x - x, next.y - y) < 1e-3 ? mid(b) : next);
   }
 
   /**
@@ -225,6 +260,67 @@ export class Places {
     this.probes--;
     if (!h.formOn(c, r) && !h.formOn(nc, nr) && !h.formOn(nc, r) && !h.formOn(c, nr)) return !h.riseOnStep(c, r, nc, nr);
     return this.walkable(c + 0.5, r + 0.5, nc + 0.5, nr + 0.5, body);
+  }
+
+  /**
+   * The tile a way to a point ends on (T807): its own, or, where a body stands at the point but not in the middle of its tile (a bed by a wall, whose
+   * tile is half in the wall), the tile beside it one walks to the point from: any tile beside would do, and the nearest was often outside.
+   */
+  private endOf(tx: number, ty: number, body: number, stands: (c: number, r: number) => boolean): Cell {
+    const c = Math.floor(tx), r = Math.floor(ty);
+    if (stands(c, r) || !this.probe(tx, ty, body, this.host.floorAt(tx, ty))) return [c, r];
+    const beside: Array<[Cell, number]> = [];
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dc || dr) beside.push([[c + dc, r + dr], Math.hypot(c + dc + 0.5 - tx, r + dr + 0.5 - ty)]);
+    beside.sort((a, b) => a[1] - b[1]);
+    return beside.find(([[bc, br]]) => stands(bc, br) && this.walkable(bc + 0.5, br + 0.5, tx, ty, body))?.[0] ?? [c, r];
+  }
+
+  /**
+   * Where one goes on a way whose next tile is not in sight of one's own (T807): in line with an opening, straight on through it; else into its line,
+   * aside, going toward it as soon as it is little out of it. Undefined where no opening is the reason. `stands`: whether a body stands in the
+   * middle of the tile one is on; if not it is the wall's own, and the opening the one of the tile behind.
+   */
+  private intoLine(x: number, y: number, a: Cell, b: Cell, body: number, stands: boolean, opening: (c: number, r: number, dc: number, dr: number) => Opening | false): { x: number; y: number } | undefined {
+    const dc = Math.sign(b[0] - a[0]), dr = Math.sign(b[1] - a[1]);
+    if (dc && dr) return undefined;
+    const on = dc ? { x: b[0] + 0.5, y } : { x, y: b[1] + 0.5 };
+    if (this.walkable(x, y, on.x, on.y, body)) return on;
+    const o = stands ? opening(a[0], a[1], dc, dr) : opening(a[0] - dc, a[1] - dr, dc, dr);
+    if (!o) return undefined;
+    const line = (dc ? a[1] : a[0]) + 0.5 + o.aside;
+    if (Math.abs(line - (dc ? y : x)) < ASIDE_LINE) return dc ? { x: x + dc / 2, y: line } : { x: line, y: y + dr / 2 };
+    const beside = dc ? { x, y: line } : { x: line, y };
+    if (this.walkable(x, y, beside.x, beside.y, body)) return beside;
+    return dc ? { x: a[0] + 0.5, y: line } : { x: line, y: a[1] + 0.5 };
+  }
+
+  /** Whether a way still goes on from a tile to the next one of its own: a step, or an opening (T807). */
+  private goesOn(a: Cell, b: Cell, body: number, stands: (c: number, r: number) => boolean): boolean {
+    const far = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+    if (far === 1 && this.stepFree(a[0], a[1], b[0], b[1], body)) return true;
+    const o = a[0] === b[0] || a[1] === b[1] ? this.opening(a[0], a[1], Math.sign(b[0] - a[0]), Math.sign(b[1] - a[1]), body, stands) : false;
+    return !!o && o.far === far;
+  }
+
+  /**
+   * The opening a body goes through from the middle of a tile in a direction, where a step does not go (T807, `ASIDE`): aside, straight on, back to the
+   * middle of the tile beyond. Asked at every wall a search meets: the line across it is tried first, every half tile, and no wall is thinner
+   * than a body.
+   */
+  private opening(c: number, r: number, dc: number, dr: number, body: number, stands: (c: number, r: number) => boolean): Opening | false {
+    const h = this.host;
+    if (!h.formOn(c, r) && !h.formOn(c + dc, r + dr)) return false;
+    const x = c + 0.5, y = r + 0.5;
+    const z = h.floorAt(x, y);
+    for (const aside of ASIDE) {
+      const ax = x + (dr ? aside : 0), ay = y + (dc ? aside : 0);
+      for (let far = 1; far <= ASIDE_FAR; far++) {
+        if (!this.probe(ax + dc * (far - 0.5), ay + dr * (far - 0.5), body, z) || !this.probe(ax + dc * far, ay + dr * far, body, z)) break;
+        const bx = ax + dc * far, by = ay + dr * far;
+        if (stands(c + dc * far, r + dr * far) && this.walkable(x, y, ax, ay, body) && this.walkable(ax, ay, bx, by, body) && this.walkable(bx, by, x + dc * far, y + dr * far, body)) return { aside, far };
+      }
+    }
+    return false;
   }
 
   /**

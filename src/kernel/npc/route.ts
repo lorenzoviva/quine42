@@ -6,8 +6,8 @@
 
 export type Cell = readonly [number, number];
 
-/** The half-size of a body a way is for when who asks does not say (a villager's, T299), and how far ahead of it the next point is. */
-export const ROUTE_BODY = 0.35;
+/** The half-size of a body a way is for when who asks does not say (a person's, `BODY_R` of forms.ts: T299, T807), and how far ahead of it the next point is. */
+export const ROUTE_BODY = 0.22;
 export const ROUTE_AHEAD = 1.6;
 /** How near a goal no way reaches one goes, at most this far from it (tiles): a bench in a wall, the middle of a workshop (T299). */
 export const ROUTE_NEAR = 2.5;
@@ -20,6 +20,12 @@ export const ROUTE_NODES = 4000;
  * 4000 tiles and 176 000 tests, a second of the world's process in one tick. Counted, not timed: the world goes as it would on any machine.
  */
 export const ROUTE_PROBES = 4000;
+/**
+ * After how many tiles looked at a search doubts there is a way (T807), and how many tiles sealed off around its goal it finds out: the inside of
+ * a house with no door that opens, a yard. Without, the people whose home is one looked at `ROUTE_NODES` tiles every time they went there.
+ */
+export const ROUTE_DOUBT = 128;
+export const ROUTE_POCKET = 200;
 /** What a search that has not finished within the tick says (`RouteCache.seek`): wait. */
 export const ROUTE_WAIT = Symbol('route-wait');
 
@@ -71,6 +77,13 @@ class Heap {
 
 /** Whether a body goes from the middle of one tile to the middle of the next (both passable already). */
 export type StepTest = (col: number, row: number, toCol: number, toRow: number) => boolean;
+/**
+ * How many tiles on a body gets from the middle of a tile in one of the four directions through an opening that is not in the middle of the tiles (T807:
+ * a door on the edge between two, or in a wall as thick as one), where a step does not go; `false` for none.
+ */
+export type ThroughTest = (col: number, row: number, dc: number, dr: number) => number | false;
+/** What going through an opening costs more than walking as far. */
+const THROUGH_COST = 0.5;
 
 /**
  * The tiles from `from` to `to`, both included, or undefined when there is no way within `ROUTE_NODES`. A goal that is not passable
@@ -78,16 +91,20 @@ export type StepTest = (col: number, row: number, toCol: number, toRow: number) 
  * taken only if it says so. With `near`, a goal no way reaches (the middle of a building, a bench in a wall) is reached as near as
  * one gets, if that is within `near` tiles of it: the way to the tile looked at nearest to it (T299).
  */
-export function findRoute(from: Cell, to: Cell, passable: (col: number, row: number) => boolean, step?: StepTest, near = 0, maxNodes = ROUTE_NODES): Cell[] | undefined {
-  const search = findRouteSteps(from, to, passable, step, near, maxNodes);
+export function findRoute(from: Cell, to: Cell, passable: (col: number, row: number) => boolean, step?: StepTest, near = 0, maxNodes = ROUTE_NODES, through?: ThroughTest): Cell[] | undefined {
+  const search = findRouteSteps(from, to, passable, step, near, maxNodes, through);
   for (;;) {
     const r = search.next();
     if (r.done) return r.value;
   }
 }
 
-/** `findRoute` a tile at a time (T658): it yields after every tile looked at, so that a search may go on at the next tick where it got to. */
-export function* findRouteSteps(from: Cell, to: Cell, passable: (col: number, row: number) => boolean, step?: StepTest, near = 0, maxNodes = ROUTE_NODES): Generator<void, Cell[] | undefined, void> {
+/**
+ * `findRoute` a tile at a time (T658): it yields after every tile looked at, so that a search may go on at the next tick where it got to. A long one
+ * looks from the goal too (T807, `ROUTE_DOUBT`): where the goal is sealed off it ends at the nearest tile to it that is not, which is where
+ * looking at every tile would have ended. With `through`, two tiles of a way may be two apart, a door between them.
+ */
+export function* findRouteSteps(from: Cell, to: Cell, passable: (col: number, row: number) => boolean, step?: StepTest, near = 0, maxNodes = ROUTE_NODES, through?: ThroughTest): Generator<void, Cell[] | undefined, void> {
   const [gc, gr] = to;
   const goalOk = passable(gc, gr);
   const isGoal = (c: number, r: number) => (goalOk ? c === gc && r === gr : Math.max(Math.abs(c - gc), Math.abs(r - gr)) === 1);
@@ -111,23 +128,76 @@ export function* findRouteSteps(from: Cell, to: Cell, passable: (col: number, ro
   let seen = 0;
   let best = start;
   let bestH = h(from[0], from[1]);
+  // The tiles no way comes to, once looked for; and how near the goal is as near as one gets.
+  const closed = new Set<string>();
+  let enough = -1;
+  /** Whether a tile is sealed off from the search: the tiles that lead to it, walked backwards, run out before meeting it. */
+  const sealed = function* (tile: Cell): Generator<void, boolean, void> {
+    if (g.has(key(tile[0], tile[1]))) return false;
+    const back = new Set([key(tile[0], tile[1])]);
+    const list: Cell[] = [tile];
+    for (let n = 0; n < list.length; n++) {
+      if (list.length > ROUTE_POCKET) return false;
+      const [c, r] = list[n];
+      for (const [dc, dr] of DIRS) {
+        let pc = c + dc, pr = r + dr;
+        if (!passable(pc, pr) || (dc && dr && (!passable(pc, r) || !passable(c, pr))) || (step && !step(pc, pr, c, r))) {
+          // An opening goes both ways.
+          const far = dc && dr ? false : through?.(c, r, dc, dr);
+          if (!far) continue;
+          (pc = c + dc * far), (pr = r + dr * far);
+        }
+        const k = key(pc, pr);
+        if (g.has(k)) return false;
+        if (back.has(k)) continue;
+        back.add(k);
+        list.push([pc, pr]);
+      }
+      yield;
+    }
+    for (const k of back) closed.add(k);
+    return true;
+  };
   while (open.size && seen < maxNodes) {
+    if (seen === ROUTE_DOUBT) {
+      const goals: Cell[] = goalOk ? [to] : DIRS.map(([dc, dr]): Cell => [gc + dc, gr + dr]).filter(([c, r]) => passable(c, r));
+      let way = false;
+      for (const t of goals) if (!way && !closed.has(key(t[0], t[1]))) way = !(yield* sealed(t));
+      if (!way) {
+        // The tiles near enough to the goal to stop at, the nearest first: the first that is not sealed off too is as near as one gets.
+        const around: Array<[Cell, number]> = [];
+        const reach = Math.floor(near);
+        for (let r = gr - reach; r <= gr + reach; r++) for (let c = gc - reach; c <= gc + reach; c++) if (h(c, r) <= near && h(c, r) < bestH) around.push([[c, r], h(c, r)]);
+        around.sort((a, b) => a[1] - b[1]);
+        enough = bestH;
+        for (const [t, d] of around) {
+          if (!passable(t[0], t[1]) || closed.has(key(t[0], t[1])) || (yield* sealed(t))) continue;
+          enough = d;
+          break;
+        }
+        if (enough > near) return undefined;
+        if (bestH <= enough) return wayTo(best);
+      }
+    }
     const k = open.pop();
     const [c, r] = cells.get(k)!;
     seen++;
     if (isGoal(c, r)) return wayTo(k);
     const hk = h(c, r);
     if (hk < bestH) (best = k), (bestH = hk);
+    if (bestH <= enough) return wayTo(best);
     const base = g.get(k)!;
     for (const [dc, dr, w] of DIRS) {
-      const nc = c + dc;
-      const nr = r + dr;
-      if (!passable(nc, nr)) continue;
+      let nc = c + dc;
+      let nr = r + dr;
+      let cost = base + w;
       // No corner cut: both sides of a diagonal step are free.
-      if (dc && dr && (!passable(c + dc, r) || !passable(c, r + dr))) continue;
-      if (step && !step(c, r, nc, nr)) continue;
+      if (!passable(nc, nr) || (dc && dr && (!passable(c + dc, r) || !passable(c, r + dr))) || (step && !step(c, r, nc, nr))) {
+        const far = dc && dr ? false : through?.(c, r, dc, dr);
+        if (!far) continue;
+        (nc = c + dc * far), (nr = r + dr * far), (cost = base + far + THROUGH_COST);
+      }
       const nk = key(nc, nr);
-      const cost = base + w;
       if (cost >= (g.get(nk) ?? Infinity)) continue;
       g.set(nk, cost);
       came.set(nk, k);
@@ -137,6 +207,12 @@ export function* findRouteSteps(from: Cell, to: Cell, passable: (col: number, ro
     yield;
   }
   return bestH <= near ? wayTo(best) : undefined;
+}
+
+/** An opening a body goes through off the middle of the tiles (T807): so far aside of it (tiles), `far` tiles on. */
+export interface Opening {
+  aside: number;
+  far: number;
 }
 
 /**
@@ -149,6 +225,10 @@ export class RouteCache {
   /** The ways found to each goal (and body), the newest last: where a walker may already be. */
   private toGoal = new Map<string, Array<{ cells: Cell[]; at: number }>>();
   private steps = new Map<string, boolean>();
+  /** The openings off the middle of the tiles (T807), by tile and direction: how far aside, how many tiles on; or none. */
+  private openings = new Map<string, Opening | false>();
+  /** The tile a way to a point ends on (T807), by the point. */
+  private ends = new Map<string, Cell>();
   /** Whether a body stands on a tile (T658), kept as the steps are: a search asked it up to sixteen times. */
   private tiles = new Map<string, boolean>();
   private stepsAt = 0;
@@ -238,7 +318,7 @@ export class RouteCache {
 
   /** The tests kept are forgotten after `ttl`, or when there are too many. */
   private fresh(now: number): void {
-    if (now - this.stepsAt > this.ttl || this.steps.size > 200_000 || this.tiles.size > 200_000) this.steps.clear(), this.tiles.clear(), (this.stepsAt = now);
+    if (now - this.stepsAt > this.ttl || this.steps.size > 200_000 || this.tiles.size > 200_000) this.steps.clear(), this.tiles.clear(), this.openings.clear(), this.ends.clear(), (this.stepsAt = now);
   }
 
   /** Whether a body steps from one tile to the next, as `test` says, kept as long as the ways. */
@@ -250,11 +330,31 @@ export class RouteCache {
     return ok;
   }
 
+  /** The opening a body goes through from a tile in a direction, as `test` says, kept as the steps are. */
+  opening(c: number, r: number, dc: number, dr: number, body: string, now: number, test: () => Opening | false): Opening | false {
+    this.fresh(now);
+    const k = `${c},${r}>${dc},${dr}@${body}`;
+    let o = this.openings.get(k);
+    if (o === undefined) this.openings.set(k, (o = test()));
+    return o;
+  }
+
+  /** The tile a way to a point ends on, as `find` says, kept as the steps are. */
+  end(x: number, y: number, body: string, now: number, find: () => Cell): Cell {
+    this.fresh(now);
+    const k = `${x},${y}@${body}`;
+    let c = this.ends.get(k);
+    if (!c) this.ends.set(k, (c = find()));
+    return c;
+  }
+
   clear(): void {
     this.ways.clear();
     this.toGoal.clear();
     this.steps.clear();
     this.tiles.clear();
+    this.openings.clear();
+    this.ends.clear();
     this.pending.clear();
   }
 }
