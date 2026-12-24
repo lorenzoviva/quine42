@@ -9947,3 +9947,22 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: commit di merge su `task/T798`; test mirati e typecheck verdi; l'esito dice che la suite intera non è stata rilanciata; righe `CONFINE:` e Sicurezza.
 - Dipende da: T785
+
+### T799 · Pipeline: dopo `riavvia` il processo nuovo risponde subito (prima la pagina, poi il primo giro) — `da fare`
+- Pipeline: neon · sforzo high · stima 2% · approvato · priorità 0
+- Step: —
+- Riavvio: sì
+- Confine: infrastruttura
+- Contesto: il primo riavvio vero (24/12/2026, ADR-0408, `dossier T765`) è fallito: «errore nel riavvio della pipeline (non risponde dopo 60 s…): resto sul codice di prima». Il processo nuovo funzionava: partito alle 06:24:06, alle 06:24:12 ha scritto nel diario e aperto l'epoca dell'orchestratore, alle 06:24:43 ha lanciato `T786`; alle 06:25:06 quello di prima l'ha chiuso, perché la pagina non aveva mai risposto (in `.pipeline/orchestra/processo.log` manca «Interfaccia web della pipeline»). La causa, letta nel codice: `orchestra()` chiama `run()`, cioè `execute`, prima di `openWeb`, e il primo giro di `execute` è tutto sincrono fino al `setTimeout` in fondo: `loadBudget` con `/usage` delle due CLI (`execFileSync`, e una seconda volta da `pump`), poi per ogni lancio `git worktree add` (10 247 file, 20-30 s) e i dossier di `taskContext`. `import('./web.mjs')` e `listen` aspettano quel giro, e con due lanci già chiesti in `modalita.json` (`T786`, `T798`) si passano i 60 s di `relaunch`. Effetti: `T786` ripartito da capo (23 s persi); la richiesta di `T798` persa (`dropLaunches` la toglie dal file prima del lancio), il codice di `T794` non ancora attivo.
+- Cosa fare:
+  1. **Riprodurlo prima**, con processi usa e getta come in `tests/pipeline-riavvio.test.ts`: una CLI finta con un `/usage` lento, due lanci chiesti prima del riavvio, un worktree lento. Col codice di oggi il riavvio deve fallire.
+  2. **Prima la pagina, poi il lavoro:** un processo nato da un riavvio scrive `processo.json`, apre la pagina, aspetta che ascolti e lascia libero il ciclo degli eventi finché quello di prima non è uscito (per esempio da `process.ppid`, con un tetto di circa 30 s); solo allora legge i crediti, riprende e lancia, e solo allora parte il turno dell'orchestratore. Così due processi non lavorano mai insieme, e se il riavvio fallisce nessun lancio chiesto si perde. Un avvio a mano da terminale resta com'è, ma con la pagina aperta prima del primo giro.
+  3. **Il vincolo:** il prossimo riavvio lo farà il processo acceso oggi, che ha in memoria il `relaunch` di `3b319383`: 60 s di attesa, `processo.json` col pid del figlio e una risposta 200 su `/` entro 2 s nello stesso controllo. La correzione deve reggere con quello, quindi sta dalla parte del processo nuovo: provarla anche col `relaunch` di quel commit, non solo col nuovo.
+  4. Se un riavvio fallisce lo stesso, il diario dice che cosa mancava (il processo, `processo.json` o la pagina).
+  Fuori dal task: rendere asincroni `/usage` e `git worktree add` (oggi la pagina si ferma per qualche secondo a ogni lancio); se costa poco dirlo nell'esito, senza farlo.
+  Documenti: una riga in `docs/pipeline/README.md`, dove descrive il riavvio. Niente ADR nuovo (corregge ADR-0408) e **non toccare `AGENTS.md`**.
+- Test: `tests/pipeline-riavvio.test.ts`: il caso sopra, rosso prima e verde dopo; un lancio chiesto prima del riavvio parte una volta sola, nel processo nuovo; un codice nuovo rotto lascia ancora quello di prima, coi lanci chiesti intatti. Poi `tests/pipeline.test.ts` e `tests/documenti.test.ts`, da soli (`node node_modules/vitest/vitest.mjs run <file>`: in questi worktree `npm test` prende il vitest sbagliato), e il typecheck col suo turno. La suite intera non serve: il task non tocca `src/`.
+- Tetti di spesa: nessuna chiamata pagata; mai toccare la pipeline viva, i suoi processi, la porta 4242 né la sua `.pipeline/`.
+- Browser: no (la pagina si prova con una richiesta HTTP al processo di prova).
+- Quando è fatto: test e typecheck verdi; l'esito dice in quanti secondi il processo nuovo risponde con due lanci in attesa, prima e dopo; commit su `task/T799`.
+- Dipende da: —
