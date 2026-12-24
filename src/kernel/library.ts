@@ -13,7 +13,7 @@ import type { Role } from './distributions';
  * What the library may lack, in the order the director breaks ties in: a promise (T667), a new region on the commons a wanderer is reaching, the
  * weights of a region (or of the commons) that has none, the quarter of a region of a world of complexes (T668: no place asks it any more), the
  * names of a land, its individuals, the interior of a role, a structure of a role a distribution weighs, a kind of inhabitant, a vehicle of the
- * world's setting (T678), a piece of furniture a room of a function needs (T711), a thing of the catalogue (T668: no place asks the Forge for
+ * world's setting (T678) or a car for a line of its rails (T770), a piece of furniture a room of a function needs (T711), a thing of the catalogue (T668: no place asks the Forge for
  * one any more), the items, a session of the Council.
  */
 export const LIBRARY_GENRES = ['promise', 'region', 'distribution', 'quarter', 'names', 'people', 'interiors', 'structure', 'cast', 'rides', 'furniture', 'openings', 'nets', 'things', 'items', 'session'] as const;
@@ -146,6 +146,11 @@ export interface LibraryState {
   ridesWanted?: number;
   ridesLacking?: readonly string[];
   /**
+   * The cars the served lines of the world's rails lack (T770, `lineCarsLacking`): the id of the kind of net for its first car, with `:coach`
+   * for the one that follows; absent, a world without rails, whose lines have theirs, or whose knob of the things is at 0.
+   */
+  linesLacking?: readonly string[];
+  /**
    * The kinds of furniture the rooms of the world need (T711, `wantedFurniture`): how many of them the library has, how many the knob wants
    * (absent or 0: none asked) and the keys of those it lacks, the most needed first (`furnitureLacking`).
    */
@@ -262,8 +267,11 @@ export function libraryDeficits(s: LibraryState, near: number = LIBRARY_NEAR): D
   if (s.kindsWanted > 0 && s.kinds < s.kindsWanted && s.lands.some((l) => l.settles && (distances.get(l) ?? Infinity) <= near)) add('cast', 'world', Infinity, 1, 1 - s.kinds / s.kindsWanted);
   for (const band of s.bands ?? []) add('quarter', `band:${band}`, 0, 1, 1);
   // The vehicles of the setting (T678): each one the library lacks while it has fewer than the setting wants, the most common first.
+  // Before them what runs on the lines of its rails (T770), of no setting's count: an empty line is a thing the world says and has not.
+  const lines = s.linesLacking ?? [];
+  lines.forEach((key, i) => add('rides', key, Infinity, 1, 1 - i / 1000));
   const rides = s.rides ?? 0, ridesWanted = s.ridesWanted ?? 0;
-  if (ridesWanted > 0 && rides < ridesWanted) (s.ridesLacking ?? []).forEach((key, i) => add('rides', key, Infinity, 1, 1 - rides / ridesWanted - i / 1000));
+  if (ridesWanted > 0 && rides < ridesWanted) (s.ridesLacking ?? []).forEach((key, i) => add('rides', key, Infinity, 1, 1 - rides / ridesWanted - (lines.length + i) / 1000));
   // The furniture of the rooms by function (T711): each kind the library lacks while it has fewer than the world wants, the most needed first.
   const pieces = s.furnitureKinds ?? 0, piecesWanted = s.furnitureKindsWanted ?? 0;
   if (piecesWanted > 0 && pieces < piecesWanted) (s.furnitureLacking ?? []).forEach((key, i) => add('furniture', key, Infinity, 1, 1 - pieces / piecesWanted - i / 1000));

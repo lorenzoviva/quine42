@@ -1252,6 +1252,20 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `tram`, `treno` (per la primitiva: sono ciò che il Concilio ne fa), «mezzo su rotaia» per il campo (il campo è `medium: rail`)
 - **Fermo**: `medium: "rail"` nei manifest.
 
+### Carrozza su rotaia
+- **Inglese**: `railcar` (la classe), `isRailcar`, `RAILCAR_ROOM`, `railcarFits`, `measureRailcar`, `railcarErrors`, `RAILCAR_LEAST`, `carriesLine`, `LINE_CAR`, `SILL`, `sillOf`
+- **Definizione**: la classe dei modelli di ciò che va su rotaia: una carrozza di un treno, un mezzo che corre da solo o, alla taglia Media, il carrello di una miniera. È lunga quanto la curva più stretta e le banchine le lasciano, col pianale alla loro quota e un cancelletto per fianco (T770, ADR-0420).
+- **Dove vive**: `src/mj/classes.ts`, `src/kernel/railcar.ts`, `src/kernel/vehicleclaim.ts`, `src/kernel/agents/sculptor.ts`, `universe/models/railcar.xml`
+- **Da non usare**: `carriage`, «carrozza» da sola per la classe (c'è quella di città, coi cavalli, un mezzo di terra), `wagon`
+- **Fermo**: `railcar` in `appearance.class` e in `models/index.json`.
+
+### Ciò che manca a una linea
+- **Inglese**: `lineCarsLacking`, `LineCar`, `ServedNet`, `linesLacking`, `lineRequest`, `ForgeLine`, `growLineCar`, `nameLineCar`, `COACH`, `ride`
+- **Definizione**: la prima carrozza di una linea servita che non ha un mezzo suo, poi quella che la segue: una mancanza della libreria, che la Genesi e il direttore chiedono alla Fucina con le parole del tipo di rete (`ride`: che cosa vi corre, come lo dice la gente del mondo). Il tipo di rete poi nomina il modulo (T770, ADR-0420).
+- **Dove vive**: `src/kernel/rides.ts`, `src/kernel/library.ts`, `src/kernel/agents/forge.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «mezzo dell'ambientazione» per questi (sono di un elenco per tema, ADR-0364)
+- **Fermo**: `ride` in `net.service`; le chiavi `rides:net.<nome>` e `rides:net.<nome>:coach` nei passi del generatore.
+
 ### Coda di un treno
 - **Inglese**: `trail` (in `carrier`), `saneTrail`, `trainOf`, `inTrain`, `TrackIndex.tail`, `trailHere`, `COUPLING`, `couple`, `uncouple`
 - **Definizione**: come una **carrozza** sta dietro quella che segue: non in un punto rigido ma a una distanza lungo il binario, ognuna sulle rotaie sotto di lei, così il treno si piega in curva e nessuna si stacca. La prima (la **motrice**, chi la guida) le muove tutte; si agganciano e si sganciano da ferme, e il salvataggio le tiene agganciate (T738, ADR-0411).
@@ -1264,7 +1278,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Definizione**: che cosa corre sui binari di un tipo di rete, di quante carrozze, ogni quanti secondi e quanto si ferma; il suo **orario** è la tavola di un giro, da cui dove sta la corsa a ogni ora (T738, ADR-0411). Solo su binari a terra fra le contrade; senza un mezzo su rotaia i binari restano vuoti.
 - **Dove vive**: `src/kernel/worldnet.ts`, `src/kernel/trains.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «servizio» da solo (c'è anche quello di un impianto), «frequenza»
-- **Fermo**: `service` in `net` (`vehicle`, `coach`, `cars`, `every`, `stop`).
+- **Fermo**: `service` in `net` (`vehicle`, `coach`, `ride`, `cars`, `every`, `stop`).
 
 ### Corsa di linea
 - **Inglese**: `run`, `LineRun`, `runsTick`, `runAt`, `runsSeen`, `RunDoors` (`open`, `shut`), `TRAIN_WORDS`

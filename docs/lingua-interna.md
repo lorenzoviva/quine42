@@ -203,17 +203,17 @@ posto di un pannello sul filo).
 
 | dominio | genere | voci | tocca | task (contratto) |
 |---|---|---:|---|---|
-| [Classi dei modelli](#classi) | valori | 15 | disco, prompt | T307a (0.2) |
+| [Classi dei modelli](#classi) | valori | 17 | disco, prompt | T307a (0.2) |
 | [Animazioni delle classi](#animazioni) | valori | 2 | solo codice | T307a (0.2) |
 | [Taglie (D&D)](#taglie) | valori | 6 | disco, prompt | T307a (0.2) |
-| [Effetti (`tipo`)](#effetti) | valori | 20 | disco, Lua, prompt | T307a (0.2) |
-| [Campi degli effetti](#campi-effetti) | campi | 21 | disco, Lua, prompt | T307a (0.2) |
+| [Effetti (`tipo`)](#effetti) | valori | 21 | disco, Lua, prompt | T307a (0.2) |
+| [Campi degli effetti](#campi-effetti) | campi | 22 | disco, Lua, prompt | T307a (0.2) |
 | [Categorie degli oggetti](#categorie) | valori | 11 | disco, prompt | T307a (0.2) |
 | [Forme degli oggetti (gli id `forma-…` dei modelli)](#impronte) | valori | 31 | disco, prompt | T307a (0.2) |
 | [Nomi dei terreni del seme (diventano id con l’etichetta italiana)](#terreni) | valori | 26 | disco, Lua, prompt | T307a (0.2) |
 | [Ambienti del seme (layout)](#ambienti) | valori | 21 | disco, prompt | T307a (0.2) |
 | [Timbri delle strutture](#timbri) | valori | 13 | prompt, solo codice | T307a (0.2) |
-| [Azioni del seme (`actions[].id`) e dei programmi (`<action name>`)](#azioni-seme) | valori | 10 | disco, Lua | T307a (0.2) |
+| [Azioni del seme (`actions[].id`) e dei programmi (`<action name>`)](#azioni-seme) | valori | 13 | disco, Lua | T307a (0.2) |
 | [Token delle rune magiche (in latino)](#rune) | valori | 7 | disco, Lua, prompt | T307a (0.2) |
 | [Elementi delle rune (`element`)](#elementi) | valori | 7 | disco, prompt | T307a (0.2) |
 | [Elementi dei pannelli (`ui.elementi[].tipo`)](#pannelli) | valori | 4 | disco, prompt | T307a (0.2) |
@@ -265,7 +265,7 @@ posto di un pannello sul filo).
 | [Direzioni della bussola](#direzioni) | valori | 9 | prompt, solo codice | T310b (0.7) |
 | [Tipi di ciò che la Fucina crea](#tipi-fucina) | valori | 3 | prompt, solo codice | T310b (0.7) |
 | [Azioni di un individuo in un dialogo e modi della sua mente (`mind.mode`)](#azioni-npc) | valori | 6 | disco, Lua, prompt | T310b (0.7) |
-| [Incarichi del Referente e interventi della sessione del Concilio](#incarichi) | valori | 14 | prompt, solo codice | T310b (0.7) |
+| [Incarichi del Referente e interventi della sessione del Concilio](#incarichi) | valori | 15 | prompt, solo codice | T310b (0.7) |
 | [Posti degli oggetti (dove si indossano o si impugnano)](#posti) | valori | 10 | disco, Lua, filo, prompt | T310b (0.7) |
 | [Ruoli dei codici di un timbro (`codes`)](#ruoli-timbri) | valori | 11 | disco, prompt | T310b (0.7) |
 | [Interazioni di un concetto della Fucina](#interazioni) | valori | 4 | prompt, solo codice | T310b (0.7) |
@@ -273,7 +273,7 @@ posto di un pannello sul filo).
 | [Dove si riapre gli occhi dopo la morte](#ripartenza) | valori | 2 | prompt, solo codice | T310b (0.7) |
 | [Bonus di una cosa indossata o impugnata](#bonus) | valori | 6 | disco, Lua, prompt | T310b (0.7) |
 | [Campi delle risposte del Concilio (gli schemi delle richieste)](#campi-risposte) | campi | 164 | prompt | T310b (0.7) |
-| **totale** | | **1186** | | T307a: 202 · T307b: 303 · T308a: 275 · T308b: 168 · T310b: 238 |
+| **totale** | | **1194** | | T307a: 209 · T307b: 303 · T308a: 275 · T308b: 168 · T310b: 239 |
 
 <a id="classi"></a>
 ### Classi dei modelli (`classi`)
@@ -300,6 +300,7 @@ posto di un pannello sul filo).
 | `copertura` | `cover` |
 | `braccio` | `arm` |
 | `apertura` | `opening` |
+| `carrozza` | `railcar` |
 
 <a id="animazioni"></a>
 ### Animazioni delle classi (`animazioni`)
@@ -356,6 +357,7 @@ posto di un pannello sul filo).
 | `stato` | `state` |
 | `togli_stato` | `remove_state` |
 | `fatti_portare` | `carry` |
+| `impresa` | `venture` |
 
 <a id="campi-effetti"></a>
 ### Campi degli effetti (`campi-effetti`)
@@ -387,6 +389,7 @@ posto di un pannello sul filo).
 | `nome` | `name` |
 | `velocita` | `speed` |
 | `luce` | `light` |
+| `azione` | `action` |
 
 <a id="categorie"></a>
 ### Categorie degli oggetti (`categorie`)
@@ -1872,6 +1875,7 @@ posto di un pannello sul filo).
 | `musica` | `music` |
 | `direttiva` | `directive` |
 | `individuo` | `individual` |
+| `impresa` | `venture` |
 
 <a id="posti"></a>
 ### Posti degli oggetti (dove si indossano o si impugnano) (`posti`)

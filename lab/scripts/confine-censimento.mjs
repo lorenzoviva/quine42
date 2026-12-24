@@ -145,6 +145,7 @@ const FILES = {
   'precinct.ts': [{ M: 795, D: 48 }, 'gli impianti; il servizio (i corridori, le tinte) è dominio'],
   'prelude.lua': ['P', 'il preludio: limiti e API di Lua', r],
   'promises.ts': ['C', 'le promesse dei testi del Concilio'],
+  'railcar.ts': ['P', 'la carrozza su rotaia: ciò che un modello deve avere per portare la gente di una linea'],
   'reach.ts': ['C', 'il raggio di ciò che costa'],
   'regenerate.ts': ['C', 'la rigenerazione dei modelli'],
   'relief.ts': ['M', 'il rilievo'],

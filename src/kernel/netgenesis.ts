@@ -160,9 +160,13 @@ export interface NetAnswer {
    * T740: a line on its masts 16 over it); over it, every how many tiles a mast. */
   offset?: unknown;
   supports?: unknown;
-  /** A line of rails on the ground: its trains (T738), one every so many seconds, of so many cars; which vehicle runs is the library's to say. */
+  /**
+   * A line of rails on the ground: its trains (T738), one every so many seconds, of so many cars, and what runs there in the words of the world
+   * (T770): the module is the library's, and the kernel's to write (`service.vehicle`, `service.coach`).
+   */
   runs?: unknown;
   cars?: unknown;
+  ride?: unknown;
   note?: unknown;
 }
 
@@ -194,7 +198,7 @@ export function assembleNet(a: NetAnswer): SeedNet | undefined {
   if (net.level === 'above' && typeof a.supports === 'number' && a.supports > 0) net.supports = { every: a.supports };
   if (a.density === 'every' || a.density === 'sparse') net.density = a.density;
   // The trains of a line (T738), said in seconds and cars; none where it says none (the validator says where a service may be).
-  if (typeof a.runs === 'number' && a.runs > 0) net.service = { every: a.runs, ...(typeof a.cars === 'number' && a.cars > 0 ? { cars: a.cars } : {}) };
+  if (typeof a.runs === 'number' && a.runs > 0) net.service = { every: a.runs, ...(typeof a.cars === 'number' && a.cars > 0 ? { cars: a.cars } : {}), ...(typeof a.ride === 'string' && a.ride.trim() ? { ride: a.ride.trim().slice(0, NET_LIMITS.ride).trim() } : {}) };
   const works: Record<string, unknown> = {};
   for (const k of ['bridge', 'viaduct', 'tunnel'] as const) if (typeof a[k] === 'number') works[k] = a[k];
   if (Object.keys(works).length) net.works = works;
@@ -231,6 +235,7 @@ export function seedAnswer(s: SeedNet): NetAnswer {
     ...(isObj(n.supports) && n.supports.every !== undefined ? { supports: n.supports.every } : {}),
     ...(isObj(n.service) && n.service.every !== undefined ? { runs: n.service.every } : {}),
     ...(isObj(n.service) && n.service.cars !== undefined ? { cars: n.service.cars } : {}),
+    ...(isObj(n.service) && n.service.ride !== undefined ? { ride: n.service.ride } : {}),
   };
 }
 

@@ -10,13 +10,13 @@ import { MemoryChunks } from '../src/kernel/chunks';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import { bundledFiles } from '../src/kernel/bundle';
 import { WARD_SPACING } from '../src/kernel/distributions';
-import { legAt, legTime, lateness, lineService, lineWay, nextAt, RUN_PATIENCE, runAt, SERVICE_LIMITS, spansServed, stretchKey, stretchOf, timetable, TRAIN_WORDS, turnedBack, type Stretch } from '../src/kernel/trains';
+import { legAt, legTime, lateness, lineService, lineWay, nextAt, RUN_PATIENCE, runAt, SERVICE_LIMITS, stretchKey, stretchOf, timetable, TRAIN_WORDS, turnedBack, type Stretch } from '../src/kernel/trains';
 import { netErrors, readNet } from '../src/kernel/worldnet';
 import { VEHICLE_WORDS } from '../src/kernel/vehicle';
 import type { WorldNets } from '../src/kernel/worldnet';
 import { REFERENCE } from './reti-mondo-criteri';
-import { netsOf, planAll } from './reti-luoghi-criteri';
-import { CARROZZA, LONG, MOTRICE, SERVICE, settler, stander, TRAIL, trainCheck, trainFiles } from './treno-criteri';
+import { netsOf } from './reti-luoghi-criteri';
+import { CARROZZA, lineWorld, LONG, MOTRICE, SERVICE, stander, TRAIL, trainCheck, trainFiles } from './treno-criteri';
 
 const RAIL = REFERENCE.find((r) => r.id === 'net.rail')!.net;
 
@@ -144,51 +144,6 @@ describe('il servizio di una linea, come dato (T738)', () => {
     expect(curved).toBeGreaterThan(2);
   }, 900_000);
 });
-
-/** What the tests reach of the kernel beside its public part. */
-type Inside = { time: number; runs: Map<string, { cars: Array<number | undefined>; clock: number }>; setAnchor(id: number, on: boolean): boolean; askVehicle(id: number, o: Record<string, unknown>): boolean; damageVehicle(id: number, n: number, whole?: boolean): number | undefined };
-
-/** A world whose railway has a service, the places along the first curve of the line of the start planned, the wanderer beside its first stop. */
-async function lineWorld() {
-  const k = await Kernel.boot({ files: trainFiles(42, SERVICE), store: memoryStore(), ai: new MockAiModels(), chunks: new MemoryChunks() });
-  const inside = k as unknown as Inside;
-  const nets = netsOf(k);
-  const s = stretchOf(nets, 'net.rail', 0, 0, 0, spansServed(SERVICE, { speed: 4, accel: 2 }, 18), 42)!;
-  const way = lineWay(nets, s, LONG, 6)!;
-  const places = new Set<string>();
-  for (let u = 0; u <= Math.min(way.path.len, way.stops[1] + 24); u += 6) {
-    const p = way.path.pose(u);
-    for (const ox of [-14, 0, 14]) for (const oy of [-14, 0, 14]) places.add(`${Math.floor((p.x + ox) / 18)},${Math.floor((p.y + oy) / 18)}`);
-  }
-  await planAll(k, [...places].map((p) => p.split(',').map(Number) as [number, number]));
-  k.carpet()!.active = false;
-  const settle = settler(k), standAt = stander(k, settle);
-  /** Beside a point of the way, `side` tiles off its middle. */
-  const beside = (u: number, side: number) => {
-    const p = way.path.pose(u);
-    return standAt(p.x + Math.cos(p.heading) * side, p.y - Math.sin(p.heading) * side);
-  };
-  await beside(way.stops[0], 2);
-  for (let i = 0; i < 60 && [...places].some((p) => k.chunks.get(p)?.stage !== 'planned' && Math.hypot(...(p.split(',').map((n, a) => +n * 18 + 9 - (a ? way.path.pose(way.stops[0]).y : way.path.pose(way.stops[0]).x)) as [number, number])) < 30); i++) await settle(10);
-  k.pumpLines(true);
-  const key = stretchKey(s);
-  const run = () => k.runsSeen().find((r) => r.key === key)!;
-  /** The hour of the world `secs` before the run next stands at a stop: a leap of the clock, its cars come in where they are due then. */
-  const before = async (secs: number, stop: number) => {
-    const tt = (inside.runs.get(key) as unknown as { plan: { tt: Parameters<typeof runAt>[0] } }).plan.tt;
-    inside.time += nextAt(tt, stop, inside.time + secs)!.wait;
-    await settle(1);
-    return tt;
-  };
-  const formsReady = async () => {
-    for (const id of k.ecs.query('vehicle', 'form')) {
-      const f = k.ecs.get(id, 'form');
-      await k.forms.wait(f.model, f.seed, f.tint);
-    }
-    await settle(1);
-  };
-  return { k, inside, way, key, run, settle, standAt, beside, before, formsReady };
-}
 
 describe('una corsa di linea nel mondo (T738)', () => {
   it('arriva alla sua ora e apre i cancelletti; si sale a una fermata, si percorre la curva, si scende a un’altra; nessuno la guida, la frena o la rompe', async () => {

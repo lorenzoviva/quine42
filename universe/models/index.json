@@ -159,6 +159,11 @@
   "name": "Barca a vela",
   "author": "a mano (Claude Code, T440)"
  },
+ "railcar": {
+  "class": "railcar",
+  "name": "Carrozza aperta",
+  "author": "a mano (Claude Code, T770)"
+ },
  "capsule": {
   "class": "vessel",
   "name": "Capsula",
