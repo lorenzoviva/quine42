@@ -760,6 +760,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/seme-ripreso.test.ts`, `tests/seme-che-non-segue.test.ts`
 - Esito: chiusa da T772 (ADR-0423), 24/12/2026, branch `task/T772`, insieme alla superficie che la apre.
 
+### V-070 · Ciò che i moduli mettono nel mondo: entità senza fine, luoghi chiusi, chi ha posato, forme cambiate a raffica
+- Gravità: media
+- Stato: `chiusa`
+- Superficie: `world.spawn` e `ecs.spawn` (`Kernel.madeByLua`), che c'erano già e non avevano un tetto; `world.place` e `world.unplace` (`Kernel.placeThing`, `unplaceThing`, `src/kernel/placedthings.ts`) e il campo `placed` del piano di un luogo; `world.form_do`, `world.form_reset`, `world.form_actions` (`Kernel.formAsked`, `formActionsSeen`); le chiamano i moduli dell'universo e, tranne `place`, le righe scritte sul tappeto
+- Proprietà violata: un modulo, o una riga che gira a ogni tick, non consuma il mondo creando entità, posando cose o rifacendo forme (regole 7, 8e); ciò che si posa non chiude un luogo e una forma che cambia non mura nessuno (regola 10); chi cambia il mondo giocando è scritto, e un modulo non toglie ciò che non è suo (regola 8b); il piano di un luogo è un file dell'universo e si legge senza fidarsi (regola 7)
+- Prova: test (T775). Prima di T775 una riga `ecs.spawn({…})` sul tappeto creava sessanta entità al secondo finché il mondo restava acceso: niente le toglieva, perché ciò che nasce da Lua non è di nessun luogo
+- Contromisura: i tetti stanno in `LUA_LIMITS`: 256 entità vive per modulo fra `world.spawn` e `ecs.spawn` (le righe del tappeto contano come un modulo solo; oltre non nasce niente, il guasto è `module:<id>:spawn`, uno, e passa), non per `core.*`, che il kernel chiama e che crea solo ciò che dicono gli effetti di un'azione. Le cose posate: 8 richieste a tick e 120 al minuto per modulo anche quando non riescono, 60 cose all'ora, 48 in un luogo, 4 000 nell'universo contate anche dove nessuno guarda (`WrittenPlaces.placed`), 1 KB di stato. Dove stanno lo decide il controllo di ciò che posa un viandante (`spotFailure`: il suolo che regge, niente e nessuno lì, mai davanti a una porta, e ogni casella raggiungibile attorno resta raggiungibile); finché il modello non è pronto vale tutta la sua scatola. Il piano dice il modulo e il viandante che agiva; `unplace` toglie solo ciò che lo stesso modulo ha posato, e ciò che il contenitore teneva resta a terra. Un piano scritto a mano passa da `readPlacedThings`: un numero, un modulo, un punto di quel luogo, al più 48; ciò che non è una cosa dell'universo non nasce. Le forme: 8 cambi e 16 letture a tick per modulo, 240 cambi al minuto in tutto, e una forma grande conta per i suoi voxel (uno ogni 128 000); mai il corpo di un viandante, un pezzo d'interno, un treno in corsa; chi sta dove la forma diventa solida va sul pavimento libero più vicino (`freeBodies`), da Lua e dal menu. Uno specchio non posa, non toglie e non cambia niente
+- Task: T775
+- Test: `tests/sicurezza/cose-posate.test.ts`, `tests/cose-posate.test.ts`
+- Esito: chiusa da T775 (ADR-0428), 24/12/2026, branch `task/T775`: il tetto alle entità chiude una falla che c'era, le altre contromisure nascono con le primitive. Tre cose da sapere: l'ora di un modulo è di tutti i viandanti che lo usano, quindi uno solo può finirla agli altri (60 cose all'ora, non di più); un modulo può sempre rompere o togliere fino alla prossima apertura una cosa altrui (`world.break_entity`, `ecs.destroy`), come prima; ciò che Lua scrive da sé nel componente `form` cambia la forma senza salvarsi e senza liberare nessuno, come prima: chi vuole l'una e l'altra cosa chiede `world.form_do`.
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -833,6 +844,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-065 | — | — | `eventi.test.ts` | gli eventi in ascolto si provano sul kernel, sulla coda pura e sul server di sessione coi collegamenti finti: tests/sicurezza/eventi.test.ts |
 | V-066 | — | — | `registri-lua.test.ts` | i registri letti da Lua si provano sul kernel, nella sandbox e sulle funzioni pure: tests/sicurezza/registri-lua.test.ts |
 | V-067 | — | — | `seme-ripreso.test.ts` | la ripresa di un file dal seme si prova sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/seme-ripreso.test.ts |
+| V-070 | — | — | `cose-posate.test.ts` | ciò che i moduli mettono nel mondo si prova sul kernel, sulle funzioni pure e nella sandbox: tests/sicurezza/cose-posate.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 

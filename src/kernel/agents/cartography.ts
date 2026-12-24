@@ -14,6 +14,7 @@ import { CROSSINGS, DEPTHS, physicsOf, STILL_DAY, TERRAIN_LIMITS, type Geography
 import { environmentBand } from '../planets';
 import type { Roughness } from '../network';
 import { readStreet } from '../streets';
+import type { PlacedThing } from '../placedthings';
 import { BIOMES, NO_STRUCTURE, OTHER_ROLE, readBiomes, readRole, ROLE_NOTE, ROLES, type CommonsSpec, type DistributionSpec, type Role } from '../distributions';
 import { NAME_KIND_NOTE, NAME_KINDS, SIGN_ROLES, type NameKind } from '../names';
 import { readWorldLexicon, worldOrigin } from '../worldlexicon';
@@ -140,6 +141,12 @@ export interface ChunkPlan {
    * userdata its check took for nothing).
    */
   nature?: boolean;
+  /**
+   * What the modules put in it to stay (T775, ADR-0428; `world.place`, placedthings.ts): each thing with its number, its module, where it stands
+   * and its turn, the module that put it there and the wanderer whose doing it was; and the number the next one takes, never given twice.
+   */
+  placed?: PlacedThing[];
+  placedNext?: number;
   /**
    * The mark of the hydrography (T702, ADR-0376): true, written by the kernel on every plan it makes in a world that has one, its draft and
    * its levels have the course of the waters of its sheet (the rivers between their fronts, the lakes in their hollows), which no program of

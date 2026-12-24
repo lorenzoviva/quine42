@@ -36,11 +36,14 @@ describe('ModuleStores', () => {
     expect(s.get('mech.b', 'prezzo')).toBeUndefined();
     expect(s.set('mech.a', 'prezzo', null)).toBe(true);
     expect(s.get('mech.a', 'prezzo')).toBeUndefined();
+    // The origin of a thing is a key too (T775): what a module knows of it is kept under who it is.
+    for (const origin of ['3,-2#p7', '-1,0#u12.cover-stone.0', 'object.crate@12.50,-3.25#2', '0,0#s3~table@3,4,0'])
+      expect(s.set('mech.a', origin, { di: 'Berta' }), origin).toBe(true);
   });
 
   it('refuses keys that are not simple and values that are not data', () => {
     const s = new ModuleStores();
-    for (const key of ['', '../x', 'a b', 'x'.repeat(65), 3, '__proto__/x']) expect(s.set('mech.a', key, 1), String(key)).toBe(false);
+    for (const key of ['', '../x', 'a b', 'x'.repeat(161), 3, '__proto__/x']) expect(s.set('mech.a', key, 1), String(key)).toBe(false);
     for (const value of [NaN, Infinity, () => 1, { f: () => 1 }, Symbol('x')]) expect(s.set('mech.a', 'k', value)).toBe(false);
     expect(s.set('../fuori', 'k', 1)).toBe(false);
     expect(s.size()).toBe(0);

@@ -417,9 +417,9 @@ vuol dire scrivere perché. Chi espone una primitiva senza registro, prompt e do
 | Q | quota, sedile, stazza | a metà | il ponte del veicolo (ADR-0227), «portato da» con `lz` 0-4 (ADR-0298), la sella, le rotaie; `settleHeights` cancella ancora `pos.z` fuori dai modelli (`kernel.ts:26798`); il raggio resta 0,1-0,6 (`validator.ts:500`) |
 | O | fuori vista | a metà | `on_return(luogo, trascorso)` (ADR-0149), la contabilità serale in TypeScript (`npc/away.ts`); nessun giorno né fase in Lua, nessun registro, nessun luogo non caricato |
 | E | eventi in ascolto | aperta (**fatta da T773**, ADR-0421: § 5.1 in fondo) | `bus.emit` → `lua:<nome>` sul bus del kernel (`kernel.ts:1451`); l'unico che ascolta è il kernel, per `lua:death` (`:1273`) |
-| L | cose posate che durano | aperta | `world.spawn` senza `chunk` né `origin` (`kernel.ts:1457`); durano solo `uncover` (nel piano, 24 a luogo), ciò che il viandante posa (`placed`, `moved`) |
+| L | cose posate che durano | aperta (**fatta da T775**, ADR-0428: § 5.2 in fondo) | `world.spawn` senza `chunk` né `origin` (`kernel.ts:1457`); durano solo `uncover` (nel piano, 24 a luogo), ciò che il viandante posa (`placed`, `moved`) |
 | U | pannelli ricchi | aperta | 4 tipi di elemento, nella scheda dell'inventario, valori solo dai componenti del viandante; `ui.open` rifiutata |
-| F | azioni di forma | aperta | `doModelAction` (`kernel.ts:2298`) solo dal menu; un `form.done` scritto da Lua arriva ai client e non si salva |
+| F | azioni di forma | aperta (**fatta da T775**, ADR-0428: § 5.3 in fondo) | `doModelAction` (`kernel.ts:2298`) solo dal menu; un `form.done` scritto da Lua arriva ai client e non si salva |
 | X | effetti e suoni | aperta | nessun messaggio dal server a un client per un evento istantaneo; i suoni nascono da eventi del bus locale (`audio/director.ts`) |
 | Y | Fucina più larga | aperta | `forgeMechanic`: un sistema col suo pannello, due tentativi, casi al banco su un luogo mai pianificato |
 | I | input e mira | aperta | `HELD_ACTIONS` = quattro direzioni (`kernel.ts:854`); il cursore non lascia mai il client |
@@ -507,6 +507,21 @@ Per ognuna: la firma, che cosa si salva, in molti, i tetti, la sicurezza, il cos
 - **Insieme**: un tetto alle entità che un modulo crea con `world.spawn` e `ecs.spawn` (256 vive per modulo): oggi non ne hanno, e quelle
   create da Lua non si scaricano col luogo.
 
+**Com'è stata fatta (T775, [ADR-0428](../adr/0428-le-cose-che-restano-e-le-azioni-di-forma-da-lua.md)), e dove si è scostata da qui sopra.**
+
+- **Il controllo non è quello di `uncover`**, che non ne ha: è quello di ciò che posa un viandante (`spotFailure`, ADR-0168), che guarda i voxel e
+  prova che nessuna via si chiuda. Finché il modello non è pronto vale tutta la sua scatola: un modulo chiede nel mezzo di un tick e non può aspettare.
+- **I perché sono un elenco chiuso** in inglese (`LUA_PLACE_REASONS`), come quelli di `council.ask`.
+- **Lo `state`** sta nel magazzino del modulo **della cosa**, sotto la sua origine, e se ne va con lei; una cosa senza codice non ne prende. Ciò che sa
+  chi l'ha posata sta nel suo, sotto la stessa chiave: le chiavi di un magazzino ammettono un'origine.
+- **`moveRate` non c'entra**: il ritmo dei mobili conta i messaggi di un client, e l'azione che fa posare un modulo ne ha già uno; 60 cose all'ora per
+  modulo sono molto meno di 4 al secondo.
+- **Una quota a tick e una al minuto** (8 e 120 richieste, anche quelle rifiutate), che lo studio non aveva: provare che una cosa solida non chiude una
+  via costa 8 ms.
+- **Il tetto delle entità vive** non vale per `core.*`: `core.effects` crea ciò che dicono gli effetti di un'azione, e la frutta caduta e mai raccolta in
+  una lunga sessione l'avrebbe colmato.
+- **Presa da un viandante** la cosa esce dal piano: da lì è una cosa portata, poi spostata, e il modulo non la toglie più.
+
 ### 5.3 `F`: azioni di forma
 
 - **Firma.** `world.form_do(id, action)` → vero o falso; `world.form_actions(id)` → i nomi delle azioni che oggi cambiano la forma;
@@ -520,6 +535,15 @@ Per ognuna: la firma, che cosa si salva, in molti, i tetti, la sicurezza, il cos
   pavimento libero col rientro sicuro (`safereturn.ts`). Da verificare se il menu lo fa già: se no, è parte del task.
 - **Costo**: nel tick niente; la forma si rifà una volta.
 - **Versione**: `Z`.
+
+**Com'è stata fatta (T775, [ADR-0428](../adr/0428-le-cose-che-restano-e-le-azioni-di-forma-da-lua.md)), e dove si è scostata da qui sopra.**
+
+- **Il menu non rimetteva nessuno su un pavimento**: chiudere una porta dal menu murava chi stava sulla soglia (le porte dei complessi e le persone
+  no: lì una porta non si chiude su qualcuno). Il rientro ora sta in `doModelAction` e vale per tutti: menu, «Altro…», persone, moduli; per
+  un'azione appena imparata quando la forma nuova è pronta. Vale per i viandanti e per le persone; chi sta su un veicolo resta sul suo ponte.
+- **Una forma grande conta di più** nelle quote: un'azione su una casa di un milione di voxel costa una cinquantina di millisecondi, e otto a tick
+  fermavano il mondo. Una ogni 128 000 voxel passati (le azioni di prima si rifanno tutte), la prima di un tick sempre.
+- **Ciò che un'istanza offre si ricorda** (`actionsSeen`): chiedere ancora di una cosa che non è cambiata non costa, e il menu guadagna lo stesso.
 
 ### 5.4 `U`: pannelli ricchi
 

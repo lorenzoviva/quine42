@@ -817,4 +817,5 @@ export const UNCOVERED = {
   'V-065': 'gli eventi in ascolto si provano sul kernel, sulla coda pura e sul server di sessione coi collegamenti finti: tests/sicurezza/eventi.test.ts',
   'V-066': 'i registri letti da Lua si provano sul kernel, nella sandbox e sulle funzioni pure: tests/sicurezza/registri-lua.test.ts',
   'V-067': 'la ripresa di un file dal seme si prova sul kernel e sul server di sessione coi collegamenti finti: tests/sicurezza/seme-ripreso.test.ts',
+  'V-070': 'ciò che i moduli mettono nel mondo si prova sul kernel, sulle funzioni pure e nella sandbox: tests/sicurezza/cose-posate.test.ts',
 };

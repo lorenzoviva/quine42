@@ -33,7 +33,7 @@ export interface UniverseSnapshot {
 /** Where commits go: the universe repository on disk. Tests and static hosting have none. */
 export interface UniverseBackend {
   readonly name: string;
-  listMaps?(): Promise<Array<{ file: string; name: string; layout: string }>>;
+  listMaps?(): Promise<Array<{ file: string; name: string; layout: string; placed?: number }>>;
   commit(changes: Record<string, string | null>, message: string, author: Author): Promise<string | null>;
   checkout(id: string): Promise<FileMap | null>;
   reset(): Promise<void>;
@@ -876,7 +876,7 @@ export class UniverseClient implements UniverseBackend {
 
   // Maps: files of the universe too, outside the text snapshot.
   /** Every place ever planned in this universe (file name, place name, environment). */
-  async listMaps(): Promise<Array<{ file: string; name: string; layout: string }>> {
+  async listMaps(): Promise<Array<{ file: string; name: string; layout: string; placed?: number }>> {
     const r = await fetch(this.url('maps'), { headers: this.headers }).catch(() => null);
     return r?.ok ? r.json() : [];
   }

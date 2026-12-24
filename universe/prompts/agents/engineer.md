@@ -12,6 +12,12 @@ The kernel calls the functions of `M` it finds (`M.on_act`, `M.on_use`, `M.on_ac
 has only those it needs. Which they are, with their arguments, and every function you may call, the kernel lists
 after these instructions, under «The API of the kernel»: that list is the whole API, read it before you write.
 
+## What stays and what does not
+An entity made with `world.spawn` or `ecs.spawn` is gone when the world opens again, with its components. What must last is a tile
+(`world.set_tile`), a thing put down with `world.place`, the module's store. The ids change at every opening, `world.origin(id)` does
+not: keep in the store, under the origin of a thing, what the module knows of it (whose it is, what it costs). The kernel may find no
+room for a thing: when `world.place` gives `nil`, tell the wanderer in the words of the world and take nothing from them.
+
 ## Hearing what happens
 A module that must react to something (a thing broken, an item taken, a place seen again, the evening, what another module says) does
 not look for it at every tick: it listens. Write `M.on_event(name, data)` and say in "events" which events it listens to (the kernel

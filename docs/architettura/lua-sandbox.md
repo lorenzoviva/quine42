@@ -25,6 +25,9 @@
   stesso; gli individui di un luogo (5) 17, 64 individui 154; il luogo di un punto 12, 25 luoghi 87, 121 luoghi 410; un'impresa 11;
   `world.draw` 7, `world.knob` 13. Di 410 µs, 98 sono del kernel e il resto è la copia di 121 righe di sette campi. `hash_str` è scritto nel
   preludio e non attraversa: 2 µs per un nome, e un testo lungo lo conta il budget delle istruzioni.
+- **Le cose che restano e le forme** (T775, [ADR-0428](../adr/0428-le-cose-che-restano-e-le-azioni-di-forma-da-lua.md); → [`contratto.md`](contratto.md#le-cose-che-restano-e-le-loro-forme)): `world.place` 0,6 ms per ciò che non ferma nessuno, 8-9 per
+  una cosa solida (la prova che nessuna via si chiude), `world.unplace` 0,2-0,5, `world.form_do` 5 ms su una cosa di 25 000 voxel e 15-25 su una casa, `world.form_actions` 0,2 su ciò
+  che non è cambiato: sono da eventi e da azioni, non da `update`, e i tetti le tengono lì. Ciò che `world.spawn` e `ecs.spawn` creano è contato per modulo (`madeByLua`): 256 vive.
 - **Le chiamate annidate** (T439, ADR-0227): il kernel che chiama Lua, che chiama l'Host, che chiama di nuovo Lua, al più `MAX_NESTING` (32) aperte
   insieme (`Sandbox.enter`); oltre, la chiamata è un guasto e non entra. Prima un rientro senza fine finiva solo quando una pila traboccava, e un
   trabocco nel mezzo del codice C della VM (l'interning delle stringhe) la lasciava rotta: la chiamata dopo non tornava più. Dipendeva dalla

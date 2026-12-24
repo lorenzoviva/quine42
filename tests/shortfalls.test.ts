@@ -213,13 +213,13 @@ describe('il rapporto', () => {
 
 describe('le mancanze di primitive (gap, T776)', () => {
   it('il validatore registra ogni funzione inesistente col nome esatto, anche quando il modulo riesce al tentativo dopo', async () => {
-    expect(unknownApiCalls('-- world.fake()\nlocal s = "ecs.nope()"\nworld.place(1, 2)\necs:teleport(id)\nos.execute("x")\nworld.say("ok")')).toEqual(['world.place', 'ecs.teleport']);
+    expect(unknownApiCalls('-- world.fake()\nlocal s = "ecs.nope()"\nworld.conjure(1, 2)\necs:teleport(id)\nos.execute("x")\nworld.say("ok")')).toEqual(['world.conjure', 'ecs.teleport']);
 
     let calls = 0;
     const k = await boot({
       'forge.code': () => {
         calls++;
-        if (calls === 1) return { logic: 'local M = {}\nfunction M.on_act(id, u)\n  world.place(1, 2)\n  ecs.teleport(id, 3, 4)\n  return "ok"\nend\nreturn M', note: '' };
+        if (calls === 1) return { logic: 'local M = {}\nfunction M.on_act(id, u)\n  world.conjure(1, 2)\n  ecs.teleport(id, 3, 4)\n  return "ok"\nend\nreturn M', note: '' };
         return { logic: 'local M = {}\nfunction M.on_act(id, u) return "ok" end\nreturn M', note: '' };
       },
     });
@@ -229,7 +229,7 @@ describe('le mancanze di primitive (gap, T776)', () => {
     expect(gaps).toHaveLength(2);
     expect(gaps).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ request: 'un altare portatile', who: ['me'], agent: 'engineer', task: 'forge.code', outcome: 'gap', needs: { kind: 'primitive', name: 'world.place' }, times: 1 }),
+        expect.objectContaining({ request: 'un altare portatile', who: ['me'], agent: 'engineer', task: 'forge.code', outcome: 'gap', needs: { kind: 'primitive', name: 'world.conjure' }, times: 1 }),
         expect.objectContaining({ request: 'un altare portatile', who: ['me'], agent: 'engineer', task: 'forge.code', outcome: 'gap', needs: { kind: 'primitive', name: 'ecs.teleport' }, times: 1 }),
       ]),
     );
@@ -237,25 +237,25 @@ describe('le mancanze di primitive (gap, T776)', () => {
 
   it('se il modulo fallisce comunque per una funzione inesistente, il gap e l\'invalido convivono senza schiacciarsi', async () => {
     const k = await boot({
-      'forge.code': () => ({ logic: 'local M = {}\nfunction M.on_act(id, u) world.place(1, 2) end\nreturn M', note: '' }),
+      'forge.code': () => ({ logic: 'local M = {}\nfunction M.on_act(id, u) world.conjure(1, 2) end\nreturn M', note: '' }),
     });
     const r = await k.forgeModule('un banco di pietra', 'agente', 'object', true);
     expect(r.ok).toBe(false);
     const list = k.shortfalls.list();
-    expect(list.some((s) => s.outcome === 'gap' && s.needs?.kind === 'primitive' && s.needs.name === 'world.place' && s.times === 1)).toBe(true);
+    expect(list.some((s) => s.outcome === 'gap' && s.needs?.kind === 'primitive' && s.needs.name === 'world.conjure' && s.times === 1)).toBe(true);
     expect(list.some((s) => s.outcome === 'invalid' && s.task === 'forge.concept')).toBe(true);
   });
 
   it('l\'Ingegnere dichiara fino a tre voci in missing (anche quando il modulo riesce), e le normalizza', async () => {
     expect(
       readMissing([
-        { kind: 'primitive', name: '`world.place(x, y)`', reason: 'posare un oggetto' },
+        { kind: 'primitive', name: '`world.conjure(x, y)`', reason: 'posare un oggetto' },
         { kind: 'schema', name: 'panel.input', reason: 'testo libero' },
         { kind: 'limit', name: 'world.store_set' },
         { kind: 'task', name: 'extra.fourth' },
       ]),
     ).toEqual([
-      { kind: 'primitive', name: 'world.place', reason: 'posare un oggetto' },
+      { kind: 'primitive', name: 'world.conjure', reason: 'posare un oggetto' },
       { kind: 'schema', name: 'panel.input', reason: 'testo libero' },
       { kind: 'limit', name: 'world.store_set' },
     ]);
@@ -266,7 +266,7 @@ describe('le mancanze di primitive (gap, T776)', () => {
         logic: 'local M = {}\nfunction M.on_act(id, u) return "fatto" end\nreturn M',
         note: '',
         missing: [
-          { kind: 'primitive', name: 'world.place()', reason: 'manca posa persistente' },
+          { kind: 'primitive', name: 'world.conjure()', reason: 'manca posa persistente' },
           { kind: 'schema', name: 'manifest.hooks', reason: 'ascolto eventi' },
           { kind: 'task', name: 'lua.say' },
           { kind: 'limit', name: 'ignored.fourth' },
@@ -278,7 +278,7 @@ describe('le mancanze di primitive (gap, T776)', () => {
     const gaps = k.shortfalls.list().filter((s) => s.outcome === 'gap');
     expect(gaps).toHaveLength(3);
     expect(gaps.map((g) => g.needs)).toEqual([
-      { kind: 'primitive', name: 'world.place' },
+      { kind: 'primitive', name: 'world.conjure' },
       { kind: 'schema', name: 'manifest.hooks' },
       { kind: 'task', name: 'lua.say' },
     ]);
@@ -377,33 +377,33 @@ return M
 
   it('il rapporto raggruppa i gap per needs.name su tutti gli universi, i più frequenti prima', () => {
     const u1 = new ShortfallLog();
-    u1.note({ request: 'una torre', who: 'me', agent: 'engineer', task: 'forge.code', outcome: 'gap', needs: { kind: 'primitive', name: 'world.place' }, reason: "world.place non esiste nell'API" }, '2026-12-23');
-    u1.note({ request: 'un ponte', who: 'me', agent: 'engineer', task: 'forge.code', outcome: 'gap', needs: { kind: 'primitive', name: 'world.place' }, reason: "world.place non esiste nell'API" }, '2026-12-24');
+    u1.note({ request: 'una torre', who: 'me', agent: 'engineer', task: 'forge.code', outcome: 'gap', needs: { kind: 'primitive', name: 'world.conjure' }, reason: "world.conjure non esiste nell'API" }, '2026-12-23');
+    u1.note({ request: 'un ponte', who: 'me', agent: 'engineer', task: 'forge.code', outcome: 'gap', needs: { kind: 'primitive', name: 'world.conjure' }, reason: "world.conjure non esiste nell'API" }, '2026-12-24');
     u1.note({ request: 'un deposito', who: 'comune', agent: 'kernel', task: 'kernel.limit', outcome: 'gap', needs: { kind: 'limit', name: 'world.store_set' }, reason: 'al più 256 chiavi' }, '2026-12-22');
 
     const u2 = new ShortfallLog();
-    u2.note({ request: 'una bacheca', who: 'anna', agent: 'engineer', task: 'mechanic.design', outcome: 'gap', needs: { kind: 'primitive', name: 'world.place' }, reason: 'manca posa' }, '2026-12-24');
-    u2.note({ request: 'una bacheca', who: 'anna', agent: 'engineer', task: 'mechanic.design', outcome: 'gap', needs: { kind: 'primitive', name: 'world.place' }, reason: 'manca posa' }, '2026-12-24');
+    u2.note({ request: 'una bacheca', who: 'anna', agent: 'engineer', task: 'mechanic.design', outcome: 'gap', needs: { kind: 'primitive', name: 'world.conjure' }, reason: 'manca posa' }, '2026-12-24');
+    u2.note({ request: 'una bacheca', who: 'anna', agent: 'engineer', task: 'mechanic.design', outcome: 'gap', needs: { kind: 'primitive', name: 'world.conjure' }, reason: 'manca posa' }, '2026-12-24');
 
     const universes = [
       { universo: 'alfa', voci: u1.list() },
       { universo: 'beta', voci: u2.list() },
     ];
     expect(groupGaps(universes)).toEqual([
-      { name: 'world.place', kinds: ['primitive'], times: 4, requests: 3, universes: ['alfa', 'beta'], tasks: ['forge.code', 'mechanic.design'], last: '2026-12-24' },
+      { name: 'world.conjure', kinds: ['primitive'], times: 4, requests: 3, universes: ['alfa', 'beta'], tasks: ['forge.code', 'mechanic.design'], last: '2026-12-24' },
       { name: 'world.store_set', kinds: ['limit'], times: 1, requests: 1, universes: ['alfa'], tasks: ['kernel.limit'], last: '2026-12-22' },
     ]);
     const report = shortfallReport(universes);
     expect(report).toContain('## Primitive e limiti mancanti');
-    expect(report).toContain('| world.place | primitive | 4 | 3 | alfa, beta | forge.code, mechanic.design | 2026-12-24 |');
+    expect(report).toContain('| world.conjure | primitive | 4 | 3 | alfa, beta | forge.code, mechanic.design | 2026-12-24 |');
     expect(report).toContain('| world.store_set | limit | 1 | 1 | alfa | kernel.limit | 2026-12-22 |');
-    expect(report.indexOf('| world.place |')).toBeLessThan(report.indexOf('| world.store_set |'));
+    expect(report.indexOf('| world.conjure |')).toBeLessThan(report.indexOf('| world.store_set |'));
   });
 
   it('un file con voci di gap si legge anche senza conoscerle (compatibilità in avanti e indietro)', () => {
     const log = new ShortfallLog();
     log.note({ request: 'cancella il mondo', who: 'me', agent: 'liaison', task: 'referente.coordinate', outcome: 'refusal', reason: 'no' }, '2026-12-24');
-    log.note({ request: 'una sedia', who: 'me', agent: 'engineer', task: 'forge.code', outcome: 'gap', needs: { kind: 'primitive', name: 'world.place' }, reason: 'manca' }, '2026-12-24');
+    log.note({ request: 'una sedia', who: 'me', agent: 'engineer', task: 'forge.code', outcome: 'gap', needs: { kind: 'primitive', name: 'world.conjure' }, reason: 'manca' }, '2026-12-24');
     const json = log.toJson();
 
     // This kernel round-trips both entries cleanly.
@@ -428,7 +428,7 @@ return M
     });
     const read = readShortfalls(futureFile);
     expect(read.map((e) => e.request)).toEqual(['cancella il mondo', 'una sedia', 'need futuro']);
-    expect(read[1].needs).toEqual({ kind: 'primitive', name: 'world.place' });
+    expect(read[1].needs).toEqual({ kind: 'primitive', name: 'world.conjure' });
     expect(read[2].needs).toBeUndefined();
   });
 });
