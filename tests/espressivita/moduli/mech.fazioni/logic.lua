@@ -1,5 +1,5 @@
--- La legge: ciò che è sotto protezione si conta a ogni giro, perché nessun evento dice che qualcosa è stato rotto, né chi è stato.
--- Il reato si dà a chi sta più vicino: una congettura, l'unica possibile. Le guardie vanno da chi ha una taglia.
+-- La legge: quando una cosa sotto protezione viene rotta, il modulo lo sente (`entity:broken`, T773): l'evento dice che cosa era e chi
+-- è stato, e arriva come quel viandante. Niente si conta a ogni giro, e nessuno è accusato per vicinanza. Le guardie vanno da chi ha una taglia.
 local M = {}
 
 function M.on_ui(user, azione)
@@ -16,20 +16,24 @@ function M.on_ui(user, azione)
   return nil
 end
 
-function M.update(dt)
-  local me = world.player()
-  local f = ecs.get(me, "fedina")
-  if not f then return end
-  local leggeId = ecs.first("legge")
-  local l = ecs.get(leggeId, "legge")
-  local n = 0
-  ecs.each("protetto", function() n = n + 1 end)
-  if l.visti and n < l.visti then
-    f.reati = f.reati + (l.visti - n)
-    f.taglia = f.taglia + 50 * (l.visti - n)
+-- Il reato: una cosa protetta rotta da un viandante. Senza `chi` non l'ha rotta nessuno (un crollo, un incendio): non è un reato.
+function M.on_event(name, data)
+  if not data.chi then return end
+  local protetta = false
+  for _, tag in ipairs(data.tags) do
+    if tag == "protetto" then protetta = true end
   end
-  l.visti = n
-  if f.taglia <= 0 then return end
+  if not protetta then return end
+  local f = ecs.get(world.player(), "fedina")
+  if not f then return end
+  f.reati = f.reati + 1
+  f.taglia = f.taglia + 50
+  world.say("Hai abbattuto " .. data.name .. ": c'è una taglia su di te.")
+end
+
+function M.update(dt)
+  local f = ecs.get(world.player(), "fedina")
+  if not f or f.taglia <= 0 then return end
   local w = world.player_pos()
   ecs.each("guardia, pos", function(id, g, p)
     local dx, dy = w.x - p.x, w.y - p.y

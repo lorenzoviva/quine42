@@ -7,7 +7,9 @@
 > compone il mondo) e alla catena delle scale ([`catena-delle-scale.md`](catena-delle-scale.md)): non li sostituisce.
 > **Nessun codice del gioco è cambiato.** Gli script di misura sono in `lab/scripts/` (`confine-*`, `contratto-matrice.ts`) e si rilanciano.
 > *Dopo lo studio*: le risposte dell'autore sono in [ADR-0417](../adr/0417-il-contratto-vivente.md); il prototipo `contratto-matrice.ts` è stato
-> sostituito dal registro, dal suo test e da `npm run contratto` ([`contratto.md`](../architettura/contratto.md)).
+> sostituito dal registro, dal suo test e da `npm run contratto` ([`contratto.md`](../architettura/contratto.md)). La tabella piana è stata
+> misurata e la primitiva `E` fatta da T773 ([ADR-0421](../adr/0421-gli-eventi-in-ascolto-e-la-tabella-piana.md)): i numeri sono in coda al
+> § 1.5, ciò che è cambiato rispetto alla specifica in coda al § 5.1.
 
 ## In breve
 
@@ -51,6 +53,7 @@
 | `npx vite-node lab/scripts/confine-seme.ts -- <universi>` | i file del seme che un universo ha ancora, ha riscritto, ha cancellato; che cosa porta il seme di oggi | sei copie |
 | `npx vite-node lab/scripts/contratto-matrice.ts [-- --matrice --universi <d>]` | la matrice del Contratto e gli scollamenti | il codice di oggi, sei copie |
 | `npx vite-node lab/scripts/confine-costo-lua.ts` | lo stesso lavoro in Lua nella sandbox e in TypeScript | la sandbox vera |
+| `npx vite-node lab/scripts/confine-tabella-piana.ts` (T773) | la vista contro la copia all'andata, il ritorno, una consegna di evento in un kernel intero | la sandbox vera, il mondo del seme |
 | `npx vite-node lab/scripts/confine-timbri.ts` | quali timbri sono dati, riletti bit per bit | `stamps.ts`, 4 000 semi |
 | `npx vite-node lab/scripts/confine-ingegnere.ts -- <universi>` | i token veri della Fucina e il costo di un ciclo a turni | `world/usage.json`, `prices.ts` |
 
@@ -199,6 +202,39 @@ Tre fatti:
 
 Ne vengono tre regole per ogni primitiva nuova (§ 4): una chiamata fa molto lavoro; un modulo è chiamato quando succede qualcosa, non
 interroga a ogni tick; ciò che il kernel dà a Lua per essere letto più volte arriva come **tabella piana**, una copia, non come vista.
+
+**La tabella piana, misurata (T773, 24/12/2026).** `node node_modules/vite-node/dist/cli.mjs lab/scripts/confine-tabella-piana.ts`, sulla
+stessa macchina, con le due misure di riferimento della tabella qui sopra rifatte nella stessa corsa (3,7 µs una chiamata che torna un
+numero, 14,3 µs un campo di una vista: le condizioni sono quelle). La copia è `flat` di `src/kernel/sandbox.ts`.
+
+| Che cosa | Vista | Tabella piana | Vista / piana |
+|---|---:|---:|---:|
+| una funzione dell'`Host` che torna i 7 campi di un evento, non letti | 9,7 µs | 11,5 µs | 0,8× |
+| la stessa, e i 7 campi letti una volta | 116 µs | 13,0 µs | 8,9× |
+| una funzione dell'`Host` che torna una via di 16 punti, letta tutta | 806 µs | 37,9 µs | 21× |
+| `Sandbox.run` con i 7 campi di un evento, non letti | 33,4 µs | 31,0 µs | 1,1× |
+| la stessa, e i 7 campi letti una volta | 132 µs | 35,2 µs | 3,8× |
+| la stessa, e i 7 campi letti tre volte | 365 µs | 35,8 µs | 10× |
+| `Sandbox.run` con una via di 16 punti, letta tutta | 839 µs | 78,6 µs | 11× |
+| `Sandbox.run` con 1 239 byte su 4 livelli, letti tutti | 2 794 µs | 111 µs | 25× |
+
+Quattro fatti, due dei quali lo studio non li aveva:
+
+- **La copia conviene dal primo campo letto.** Non letta costa 2 µs più della vista; da lì in poi ogni campo di una vista costa 14 µs e
+  quello di una copia niente. Sette campi 9×, sedici punti 21×, 1,2 KB 25×.
+- **Come si fa la copia conta sette volte.** Chiamando le funzioni C della VM per nome, come wasmoon fa per le sue tabelle (`ccall`), i
+  sette campi costano 17 µs; dalle esportazioni del modulo wasm 2,4 µs. Dentro la sandbox vera sono circa 7 µs, perché ogni allocazione
+  passa dal contatore della memoria (`Meter`), che è una funzione JavaScript.
+- **Una chiamata dal kernel a Lua costa 29 µs qualunque cosa faccia.** È il costo fisso di ogni hook e di ogni `update`: wasmoon apre un
+  thread a ogni chiamata e spinge gli argomenti uno a uno. E `runModule` ne faceva **due** per hook, una per seminare `math.random`
+  (ADR-0055) e una per l'hook: T773 porta il seme nello stesso attraversamento (`K.run_seeded`), 30 µs in meno a ogni hook. Il resto di quei
+  29 µs resta, ed è il prossimo posto dove guardare.
+- **Il ritorno è la parte cara.** `bus.emit(nome)` costa 7 µs, con una tabella di 7 campi 81 µs: una tabella di Lua letta dal kernel
+  (`Crossing.readTable`) passa ancora per `ccall`, 11 µs a campo. Vale per `ecs.set`, `ecs.spawn`, `world.store_set`. Non è toccato: è il
+  confine da cui entra ciò che scrive un universo (ADR-0101), e va rifatto con le sue prove.
+
+Le stime del § 5 si correggono così: una consegna di `on_event` è 52 µs in un kernel intero (lo studio diceva 20-40), di cui 29 il costo
+fisso; una lettura di registro di `O` con una tabella piana di una decina di campi sta sui 15 µs dentro una chiamata, non 20-60.
 
 ### 1.6 Il seme negli universi già nati (attrito a)
 
@@ -380,7 +416,7 @@ vuol dire scrivere perché. Chi espone una primitiva senza registro, prompt e do
 | N | percorsi e vista | a metà | `world.path` (A* a passi, 4 000 nodi a tick, ADR-0140), `find_tile`; **nessuna funzione di linea di vista in tutto il kernel** |
 | Q | quota, sedile, stazza | a metà | il ponte del veicolo (ADR-0227), «portato da» con `lz` 0-4 (ADR-0298), la sella, le rotaie; `settleHeights` cancella ancora `pos.z` fuori dai modelli (`kernel.ts:26798`); il raggio resta 0,1-0,6 (`validator.ts:500`) |
 | O | fuori vista | a metà | `on_return(luogo, trascorso)` (ADR-0149), la contabilità serale in TypeScript (`npc/away.ts`); nessun giorno né fase in Lua, nessun registro, nessun luogo non caricato |
-| E | eventi in ascolto | aperta | `bus.emit` → `lua:<nome>` sul bus del kernel (`kernel.ts:1451`); l'unico che ascolta è il kernel, per `lua:death` (`:1273`) |
+| E | eventi in ascolto | aperta (**fatta da T773**, ADR-0421: § 5.1 in fondo) | `bus.emit` → `lua:<nome>` sul bus del kernel (`kernel.ts:1451`); l'unico che ascolta è il kernel, per `lua:death` (`:1273`) |
 | L | cose posate che durano | aperta | `world.spawn` senza `chunk` né `origin` (`kernel.ts:1457`); durano solo `uncover` (nel piano, 24 a luogo), ciò che il viandante posa (`placed`, `moved`) |
 | U | pannelli ricchi | aperta | 4 tipi di elemento, nella scheda dell'inventario, valori solo dai componenti del viandante; `ui.open` rifiutata |
 | F | azioni di forma | aperta | `doModelAction` (`kernel.ts:2298`) solo dal menu; un `form.done` scritto da Lua arriva ai client e non si salva |
@@ -433,6 +469,24 @@ Per ognuna: la firma, che cosa si salva, in molti, i tetti, la sicurezza, il cos
 - **Costo**: niente finché non succede niente; una consegna è un attraversamento, 20-40 µs.
 - **Versione**: `Z`. Un campo nuovo del manifest, una riga del registro per evento.
 - **Insieme**: la tabella piana all'andata (un modo di `Sandbox.run` che dà a Lua una copia e non una vista), che serve a tutte le altre.
+
+**Com'è stata fatta (T773, [ADR-0421](../adr/0421-gli-eventi-in-ascolto-e-la-tabella-piana.md)), e dove si è scostata da qui sopra.**
+
+- **I tetti tarati**: le iscrizioni sono 24 e non 16 (il kernel dice già 18 eventi, e chi tiene la cronaca di un mondo li ascolta tutti);
+  alle 256 in attesa si aggiungono due tetti che la misura ha chiesto: **64 consegne a tick** (a 52 µs l'una, 256 sarebbero l'80 % di un
+  tick) e **192 posti per i moduli** su 256, perché un'inondazione non tolga il posto a ciò che dice il kernel. La quota di 32 a tick vale
+  per ciò che un modulo dice **e per ciò che causa**: cento `world.break_entity` in una chiamata sono trentadue `entity:broken`.
+- **I guasti sono due, non uno**: `module:<id>:emit` per il modulo che parla troppo o con dati non validi (così nei moduli generati lo
+  ripara l'Ingegnere, come ogni guasto di un modulo), `events:flood` per la fila piena. `bus.emit` risponde `true` o `false`.
+- **Il budget del tick**: una consegna parte solo se resta il budget di una chiamata intera, altrimenti aspetta. Senza, un ascoltatore
+  veniva troncato a metà da ciò che avevano speso gli altri, e perdeva l'evento: lo ha trovato il test.
+- **Chi ha causato un evento** lo ricava il kernel dal `user` degli hook (`causerOf`), non da «c'è un `as` aperto»: da soli non c'è mai
+  un `as`, e un sistema che rompe qualcosa da sé avrebbe dato la colpa al viandante.
+- **`day:phase`** è nato qui, col suo «un modulo a tick» (`spread`), e si dice anche all'apertura del mondo; `council:answer` nasce con `R`.
+- **`wanderer:joined`** non ha `x`, `y`: si sente come quel viandante, e `world.player_pos()` lo dice al tick dopo, quando è al suo posto.
+- **L'Ingegnere** dice gli eventi accanto al codice (`events` in `forge.code` e `mechanic.design`), e la Fucina tiene il manifest al
+  codice nei due versi.
+- **Non fatto**: un modulo del seme che la usi (il pilota degli impianti, § 6.3, è il primo); `world.open` dentro un evento in molti.
 
 ### 5.2 `L`: cose posate che durano
 
@@ -1000,7 +1054,8 @@ test in `tests/sicurezza/` e, dove serve, una voce nel registro delle vulnerabil
 - Le classi del censimento sono date a mano, e per 186 file su 216 dall'intestazione e dal nome; `kernel.ts` dai nomi dei suoi membri, e ciò
   che nessuna regola riconosce finisce fra i motori.
 - I tempi di Lua sono di una macchina carica; i rapporti reggono, i microsecondi no. La tabella piana all'andata, da cui dipendono i costi
-  delle primitive nuove, **non è misurata**: è la prima cosa di A1.
+  delle primitive nuove, **non era misurata**: l'ha misurata T773 (§ 1.5, in fondo). Resta non misurato, e non ottimizzato, il ritorno
+  (una tabella di Lua letta dal kernel: 11 µs a campo) e il costo fisso di una chiamata dal kernel a Lua (29 µs).
 - Che `world.net_route` legga i corsi di un impianto (il pilota, § 6.3) non l'ho verificato.
 - Che le liste di parole diano le stesse risposte delle espressioni regolari di oggi non è provato: è la prova di A6.
 - I timbri sono provati sulle forme (`shapePattern`), non sulle caselle dei luoghi dei sei universi: quella è la registrazione di A7.

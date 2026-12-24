@@ -55,7 +55,8 @@ import { planErrors, type StoreyPlanSpec, type UnitTypeSpec } from './complexpla
 import { BAY, BRICK_LIMITS, type BrickProp, type BrickSpec } from './bricks';
 import { Repo, memoryStore, type Commit, type KeyValueStore, type Writer } from './repo';
 import { councilMayWrite } from './paths';
-import { GUARDED_COMPONENTS, WANDERER_COMPONENTS } from './contract';
+import { GUARDED_COMPONENTS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type KernelEvent } from './contract';
+import { eventData, EventQueue, type EventData, type Pending } from './eventqueue';
 import { Corona, campusModel, coronaNearby, coronaShown, tileNear, FOCUSED_RULES, folderOf, TABLETS_MAX, type CoronaTile, type Exhibit, type ShowcaseSource, type StudioItem } from './corona';
 import { Archive } from './archive';
 import { bibleBreaks, cleanBible, metaBreak } from './fourthwall';
@@ -310,6 +311,12 @@ interface Rise {
 }
 /** The system that walks a wanderer (T439): it does not run for who holds a helm. */
 const HELM_STILLS = 'core.movement';
+/** Where the body of who acts stands among the arguments of a hook (T773): when it is a wanderer's, what the hook says or breaks is their doing. */
+const HOOK_USER: Readonly<Record<string, number>> = { on_act: 1, on_interact: 1, on_use: 0, on_action: 0, on_slot: 0, on_ui: 0, apply: 1, use: 0 };
+/** The ticks without a refusal after which a fault of the events passes (T773): a second. */
+const EVENT_QUIET = 60;
+/** The cause of a death as its event says it (T773): a closed list in English, whatever word the kernel keeps for its own texts. */
+const DEATH_CAUSES: Readonly<Record<string, string>> = { sete: 'thirst', fame: 'hunger', [DROWNED]: 'drowned', [ASPHYXIATED]: 'asphyxiated' };
 /** Whose answers the manifest of the complexes is assembled from when a region asks for its quarter (T771): each of them writes there. */
 /** Whose answers a pack of items is assembled from (T771): the items, their physics, the recipes and the loot. */
 const PACK_WRITERS: readonly string[] = ['content.items', 'content.physics', 'content.recipes'];
@@ -1492,7 +1499,8 @@ export class Kernel {
       carrying: (id) => (typeof id === 'number' && Number.isInteger(id) ? this.carriedBy(id) : []),
       time: () => this.time,
       log: (msg) => this.log('lua', msg),
-      emit: (name, data) => this.bus.emit(`lua:${internalEvent(name)}`, data),
+      // What a module says (T773, ADR-0421): the kernel hears it now, as always; the modules that listen, at the next tick.
+      emit: (name, data) => this.emitted(name, data),
       describe: (v) => this.describe(v),
       fault: (key, msg) => {
         this.faultFlag = key;
@@ -1513,7 +1521,8 @@ export class Kernel {
       nearest: (x, y, r, tag) => this.nearest(x, y, r, tag ?? undefined) ?? undefined,
       has_tag: (id, tag) => this.hasTag(id, tag),
       break_entity: (id) => this.breakEntity(id),
-      say: (text) => this.message(String(text).slice(0, 300)),
+      // Inside an event a wanderer caused (T773) the words reach that wanderer, whoever is acting now: outside an action nobody heard them.
+      say: (text) => (this.hearing?.chi !== undefined && this.wanderersById.has(this.hearing.chi) ? this.tell(this.hearing.chi, String(text).slice(0, 300)) : this.message(String(text).slice(0, 300))),
       speak: (id, text) => this.speak(id, String(text)),
       inv_add: (id, item, n) => this.invAdd(id, item, n),
       inv_remove: (id, item, n) => {
@@ -1583,18 +1592,194 @@ export class Kernel {
   runModule(id: string, fn: string, ...args: unknown[]): { value: unknown; failed: boolean } {
     const key = `module:${id}:${fn}`;
     this.faultFlag = null;
-    this.seedLua(key, typeof args[0] === 'number' ? args[0] : 0);
+    // The seed of its draws goes in with the call (T773): one crossing, not two.
+    const seed = this.seedOf(key, typeof args[0] === 'number' ? args[0] : 0);
     const outer = this.luaModule;
+    const cause = this.causing;
     this.luaModule = id;
+    this.causing = this.causerOf(id, fn, args) ?? cause;
     let value: unknown;
     try {
-      value = this.sandbox.run(id, fn, ...args);
+      value = this.sandbox.runSeeded(seed, id, fn, ...args);
     } finally {
       this.luaModule = outer;
+      this.causing = cause;
     }
     const failed = this.faultFlag === key;
     if (!failed) this.faults.clear(key);
     return { value, failed };
+  }
+
+  // --- Events the modules hear (T773, ADR-0421; eventqueue.ts) -------------------------------------
+
+  /** The events waiting to be heard: said by the kernel (`happened`) and by the modules (`bus.emit`), given at the next tick (`hearEvents`). */
+  readonly events = new EventQueue();
+  /** The event a module is hearing now: what it says with `world.say` goes to the wanderer who caused it. */
+  private hearing: Pending | undefined;
+  /**
+   * The wanderer the Lua running now is the doing of (`causerOf`): whose action it is, whose turn of a system of each wanderer, who caused
+   * the event being heard. Undefined when it is the world's own. What that Lua says or breaks is heard as them.
+   */
+  private causing: string | undefined;
+  /** The tick each module last said an event that was not taken, and the tick the queue was last full: their faults pass after a quiet second. */
+  private refusedAt = new Map<string, number>();
+  private floodAt = -1;
+  /** The part of the day the modules were last told (`day:phase`). */
+  private phaseTold: string | undefined;
+  /** A line written on the carpet is running (`runRunes`). */
+  private lineRunning = false;
+
+  /**
+   * The wanderer a call into a module is the doing of (T773): the one whose body is the `user` of the hook, the one a system of each
+   * wanderer is running for. Undefined when the call is the world's (a system of all, a place that loads): then whoever caused the call
+   * that made this one stays.
+   */
+  private causerOf(id: string, fn: string, args: unknown[]): string | undefined {
+    const at = HOOK_USER[fn];
+    if (at !== undefined) return typeof args[at] === 'number' ? this.wandererOf(args[at]) : undefined;
+    return fn === 'update' && this.acting > 0 && PER_WANDERER.has(id) ? this.wanderer().id : undefined;
+  }
+
+  /**
+   * Something happened (T773): an event of the kernel's closed list (`LUA_EVENTS`), heard at the next tick by the modules that listen to it,
+   * as `chi`, the wanderer who caused it, when there is one. `data` is what the event knows (the names of contract.ts); a number that is not
+   * finite is left out, and the second of the world it happened at is added. Nothing is kept on a mirror (the events are the server's) nor
+   * of an event nobody listens to: saying one costs nothing then.
+   */
+  private happened(name: KernelEvent, data: Record<string, unknown>, chi?: string): void {
+    if (this.mirror || !this.events.hears(name)) return;
+    const known: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(data)) if (v !== undefined && v !== null && (typeof v !== 'number' || Number.isFinite(v))) known[k] = v;
+    if (chi !== undefined) known.chi = chi;
+    known.time = Math.round(this.time * 1000) / 1000;
+    const clean = eventData(known);
+    if ('reason' in clean) return void this.faults.raise('kernel:events', `l'evento «${name}» non si può dire: ${clean.reason}`);
+    this.keepEvent(name, clean.data, chi);
+  }
+
+  /** A wanderer has a body in this world now (T773): at the boot, when they come in, when their body is made again. */
+  private joined(id: string): void {
+    const w = this.wanderersById.get(id);
+    if (w) this.happened('wanderer:joined', { who: w.entity }, id);
+  }
+
+  /** What the wanderer acting now did (T773): an event of theirs, with their body as `who`. */
+  private did(name: KernelEvent, data: Record<string, unknown>): void {
+    if (this.mirror || !this.events.hears(name)) return;
+    this.happened(name, { who: this.wandererEntity, ...data }, this.wanderer().id);
+  }
+
+  /**
+   * What a module says with `bus.emit` (T773). The kernel hears it at once on its own bus, as it always did (`lua:death` closes a life);
+   * the modules that listen to `lua:<name>` hear it at the next tick, as the wanderer the module was running for. False when it is not
+   * taken: data that is not plain data within the ceilings (the module's fault), too many in a tick, no room, a mirror.
+   */
+  private emitted(name: unknown, data: unknown): boolean {
+    const event = internalEvent(String(name));
+    this.bus.emit(`lua:${event}`, data);
+    if (this.mirror) return false;
+    const heard = `${MODULE_EVENT}${event}`;
+    if (!this.events.hears(heard)) return true;
+    const clean = eventData(data);
+    if ('reason' in clean) return this.eventRefused(`l'evento «${event}» non parte: ${clean.reason}`);
+    return this.keepEvent(heard, clean.data, this.causing);
+  }
+
+  /** An event into the queue, on the share of the module running; its refusal is a fault of that module, or of the queue. */
+  private keepEvent(name: string, data: EventData, chi: string | undefined): boolean {
+    // What happens while a module runs counts on its share, also when the kernel says it (a module that breaks a thousand things); the
+    // lines written on the carpet share one. What the kernel does by itself has no share.
+    const by = this.luaModule ?? (this.lineRunning ? '' : undefined);
+    const kept = this.events.push(name, data, this.tickCount, { chi, ...(by !== undefined ? { by } : {}) });
+    if (kept === true) return true;
+    if (kept === 'share') return this.eventRefused(`più di ${LUA_LIMITS.events.emits.value} eventi detti o causati in un tick: quelli in più cadono`);
+    this.floodAt = this.tickCount;
+    this.faults.raise('events:flood', `troppi eventi in attesa (al più ${LUA_LIMITS.events.pending.value}): quelli in più cadono`);
+    return false;
+  }
+
+  /** The module running said an event the kernel does not take: its fault, with the reason (one fault a module, until a quiet second). */
+  private eventRefused(reason: string): false {
+    const id = this.luaModule;
+    if (id === undefined) return false;
+    this.refusedAt.set(id, this.tickCount);
+    this.faults.raise(`module:${id}:emit`, reason);
+    return false;
+  }
+
+  /**
+   * The events said before this tick go to who listens (T773), in the order they were said: each to every module whose manifest names
+   * it, in the systems' order, as `M.on_event(name, data)` with a copy of the data, run as the wanderer who caused it. Inside the tick's
+   * budget and before the systems: when the tick has not the budget of a whole call left the rest waits for the next tick (a listener is
+   * never cut short by what the others spent), and at most `deliveries` are made in one.
+   * An event heard by one module a tick (`spread`: the part of the day) goes on beside the others, one listener at a time.
+   */
+  private hearEvents(): void {
+    const E = this.events;
+    this.eventFaultsPass();
+    if (!E.size) return;
+    const slow = E.slowHead(this.tickCount);
+    if (slow && !this.hearNext(slow)) return;
+    for (let n = 0; n < LUA_LIMITS.events.deliveries.value; n++) {
+      const e = E.head(this.tickCount);
+      if (!e || !this.hearNext(e)) return;
+    }
+  }
+
+  /**
+   * The next listener of an event hears it, and the event leaves the queue when it was the last. False when the listener could not be
+   * called (the tick has not the budget of a call left): the event stays where it is, for the next tick.
+   */
+  private hearNext(e: Pending): boolean {
+    const listeners = this.events.listeners(e.name);
+    const id = listeners[e.at];
+    if (id !== undefined) {
+      const key = `module:${id}:on_event`;
+      const who = (e.data as { who?: unknown }).who;
+      const hear = (): boolean => {
+        this.faultFlag = null;
+        const seed = this.seedOf(key, typeof who === 'number' ? who : 0);
+        const outer = { module: this.luaModule, cause: this.causing, hearing: this.hearing };
+        this.luaModule = id;
+        this.causing = e.chi;
+        this.hearing = e;
+        try {
+          return this.sandbox.hear(id, e.name, e.data, seed);
+        } finally {
+          this.luaModule = outer.module;
+          this.causing = outer.cause;
+          this.hearing = outer.hearing;
+        }
+      };
+      // As the wanderer who caused it, if they are still here: what its listener does to «the wanderer» is theirs.
+      const heard = e.chi !== undefined && this.wanderersById.has(e.chi) ? this.as(e.chi, hear) : hear();
+      if (!heard) return false;
+      if (this.faultFlag !== key) this.faults.clear(key);
+    }
+    if (++e.at >= listeners.length) this.events.done(e);
+    return true;
+  }
+
+  /** The faults of the events pass when a second went by without a refusal: a module that says too many has one fault, not one a tick. */
+  private eventFaultsPass(): void {
+    if (this.floodAt >= 0 && this.tickCount - this.floodAt > EVENT_QUIET) {
+      this.floodAt = -1;
+      this.faults.clear('events:flood');
+    }
+    for (const [id, at] of this.refusedAt) {
+      if (this.tickCount - at <= EVENT_QUIET) continue;
+      this.refusedAt.delete(id);
+      this.faults.clear(`module:${id}:emit`);
+    }
+  }
+
+  /** The part of the day (T773): the modules hear when it changes, and the one the world opens in, one module a tick. */
+  private phaseTick(): void {
+    if (this.mirror || !this.events.hears('day:phase')) return;
+    const phase = dayPhase(this.time, this.daySeconds());
+    if (phase === this.phaseTold) return;
+    this.phaseTold = phase;
+    this.happened('day:phase', { phase, day: this.day() });
   }
 
   /**
@@ -1602,10 +1787,15 @@ export class Kernel {
    * never from the clock, so two kernels with the same universe and the same input draw the same numbers.
    */
   private seedLua(key: string, entity: number): void {
+    this.sandbox.seed(this.seedOf(key, entity));
+  }
+
+  /** The seed of the next call of `key` for `entity` at this tick (`seedLua`): counted, so that two calls of a tick draw differently. */
+  private seedOf(key: string, entity: number): number {
     const k = hash32(hashStr(key), Number.isFinite(entity) ? entity : 0);
     const n = this.luaCalls.get(k) ?? 0;
     this.luaCalls.set(k, n + 1);
-    this.sandbox.seed(hash32(this.config?.seed ?? 0, this.tickCount, k, n));
+    return hash32(this.config?.seed ?? 0, this.tickCount, k, n);
   }
 
   /** A generator for one draw of the kernel at this tick (T35): the same in every kernel of the universe. */
@@ -1801,6 +1991,7 @@ export class Kernel {
     const isAnon = anonimo !== undefined ? !!anonimo : !!saved?.anonymous;
     // Their carpet starts where the carpet of the one acting is: they appear beside them.
     this.wanderersById.set(id, { id, name: String(nome ?? saved?.name ?? '').trim().slice(0, 40) || WANDERER_NAME, entity, tappeto: { ...this.offset() }, anonymous: isAnon });
+    this.joined(id);
     if (saved?.anonymous && anonimo === false) {
       delete saved.anonymous;
       this.setAnonymous(id, false);
@@ -1923,6 +2114,7 @@ export class Kernel {
     this.wanderersById.delete(id);
     this.remote.delete(id);
     this.heldKeys.delete(id);
+    this.happened('wanderer:left', {}, id);
     return true;
   }
 
@@ -2191,6 +2383,9 @@ export class Kernel {
       this.loaded.clear();
       this.lines.clear();
       this.runesDirty = true;
+      // What was said was of the world of before (T773): nothing waits, and the part of the day is told again.
+      this.events.clear();
+      this.phaseTold = undefined;
     }
 
     const { modules, errors } = discoverModules(files, this.validator);
@@ -2228,6 +2423,9 @@ export class Kernel {
     this.files = files;
     this.modules = new Map(modules.map((m) => [m.manifest.id, m]));
     this.systems = modules.filter((m) => m.manifest.kind === 'system').sort((a, b) => (a.manifest.order ?? 50) - (b.manifest.order ?? 50));
+    // Who listens to what (T773): what the manifests say, of the modules whose code has the function to hear with (a module that names
+    // events and has no `on_event`, or did not load, would cost a call for nothing at every event).
+    this.events.subscribe(modules.filter((m) => m.logicPath && Array.isArray(m.manifest.events) && m.manifest.events.length && this.sandbox.has(m.manifest.id, 'on_event')).map((m) => ({ id: m.manifest.id, events: m.manifest.events!, order: m.manifest.order ?? 50 })));
     this.terrain = modules.find((m) => m.manifest.kind === 'generator');
     this.palette = this.paletteOf(this.terrain?.manifest.tiles);
     this.strata = strataPalette(this.terrain?.manifest.strata);
@@ -2586,6 +2784,7 @@ export class Kernel {
     if (!this.wandererEntity || !this.ecs.alive.has(this.wandererEntity)) {
       this.wandererEntity = this.spawnWanderer(0, 0);
       this.wanderersById.set(SOLO, { id: SOLO, name: this.wanderersById.get(SOLO)?.name ?? WANDERER_NAME, entity: this.wandererEntity });
+      this.joined(SOLO);
     } else {
       this.ecs.set(this.wandererEntity, 'glyph', glyph);
       const prevForm = this.ecs.get(this.wandererEntity, 'form') as FormComp | undefined;
@@ -11031,6 +11230,7 @@ export class Kernel {
     // The things the wind rolls over its terrains (T551).
     this.scatterWindborne(ch);
     this.bus.emit('chunk:planned', { key: ch.key });
+    this.happened('place:loaded', { place: ch.key, x: ch.cx * S + S / 2, y: ch.cy * S + S / 2, away: away !== undefined ? Math.round(away) : undefined });
     // A place of a filler region (T375) asks nothing, not even the rhythms its exploring would beat: the master filled it so as not to pay for it.
     ch.asks = undefined;
     this.asking.delete(ch.key);
@@ -13705,6 +13905,8 @@ export class Kernel {
     // The world's water on it into its plan (T483), before it goes.
     this.flushFlow(ch);
     this.chunks.delete(ch.key);
+    // Only a place that had its things was a place for who listens (T773).
+    if (ch.stage === 'planned') this.happened('place:left', { place: ch.key, x: (ch.cx + 0.5) * this.config.chunkSize, y: (ch.cy + 0.5) * this.config.chunkSize });
     this.flowRestStale = true;
     this.npc.forgetWays();
     this.water.forget();
@@ -13988,12 +14190,18 @@ export class Kernel {
   }
 
   /** Destroys an entity (never the player) and leaves its drops (and its container's contents) on the ground. */
-  private breakEntity(id: Id): void {
+  private breakEntity(id: Id, by: string | undefined = this.causing): void {
     if (id === this.wandererEntity || !this.ecs.alive.has(id) || this.ecs.has(id, 'carpet')) return;
     // A vehicle (T444, ADR-0333) is not taken away: its hull gives way and it leaves its wreck, if a blow may reach it.
     if (this.vehicleOf(id)) return void this.damageVehicle(id, HULL, true);
     const m = this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest;
     const p = this.ecs.get(id, 'pos');
+    // What it was, for who listens (T773): after this it is no entity any more. `by` is the wanderer who did it, when one did.
+    if (this.events.hears('entity:broken')) {
+      const item: string | undefined = this.ecs.get(id, 'pickup')?.item;
+      const tags = item ? this.itemInfo(item).tags : (m?.tags ?? []);
+      this.happened('entity:broken', { target: id, module: m?.id, item, name: this.nameOf(id), tags: tags.slice(0, 16).map(String), x: p?.x, y: p?.y, place: this.ecs.get(id, 'chunk')?.key, who: by !== undefined ? this.wanderersById.get(by)?.entity : undefined }, by);
+    }
     const origin = this.ecs.get(id, 'origin')?.key;
     const box: Container | undefined = this.ecs.get(id, 'container');
     if (origin) this.consumed.add(origin);
@@ -15176,11 +15384,17 @@ export class Kernel {
       this.faultFlag = null;
       this.seedLua(key, 0);
       this.lockedLine = !this.isMaster(by);
+      // What a line says or breaks (T773) is the doing of who wrote it, and the lines share one share of events.
+      const cause = this.causing;
+      this.causing = by ?? cause;
+      this.lineRunning = true;
       let r: string | null;
       try {
         r = by ? this.as(by, () => this.sandbox.runLine(st.line.key, this.lockedLine)) : this.sandbox.runLine(st.line.key, this.lockedLine);
       } finally {
         this.lockedLine = false;
+        this.lineRunning = false;
+        this.causing = cause;
       }
       if (this.faultFlag === key) {
         st.error = this.faults.get(key)?.message ?? 'errore';
@@ -15425,12 +15639,14 @@ export class Kernel {
       return true;
     }
     pk.count -= added;
+    const lay = this.ecs.get(id, 'pos');
     if (pk.count <= 0) {
       const origin = this.ecs.get(id, 'origin')?.key;
       if (origin) this.consumed.add(origin);
       this.ecs.destroy(id);
     }
     this.bus.emit('item:picked', { item: pk.item });
+    this.did('item:taken', { item: pk.item, count: added, x: lay?.x, y: lay?.y });
     this.message(`Raccolto: ${info.name}${added > 1 ? ` ×${added}` : ''}`);
     this.hintRecipes(pk.item);
     return true;
@@ -15451,6 +15667,7 @@ export class Kernel {
     const notSo = !custom && typeof value === 'string' && value.endsWith(USE_FALLBACK);
     if (!failed && typeof value === 'string' && value) this.message(notSo ? `${this.itemInfo(slot.item).name}: ${this.itemUseWords(slot.item).join(' ')}` : value);
     this.bus.emit('item:used', { item: slot.item });
+    this.did('item:used', { item: slot.item });
   }
 
   equipSlot(index: number): void {
@@ -15544,7 +15761,7 @@ export class Kernel {
       const { value, failed } = this.runModule(def.module, 'on_action', this.wandererEntity, t, item);
       if (!failed && typeof value === 'string' && value) this.message(value);
     } else if (t !== null && def?.tags.includes('taglio') && this.hasTag(t, 'tagliabile')) {
-      this.breakEntity(t);
+      this.breakEntity(t, this.wanderer().id);
       this.message(`Con ${def.name} abbatti ciò che hai davanti.`);
     } else this.message(`${this.itemInfo(item).name} non fa nulla così.`, 'warn');
     this.bus.emit('item:action', { item, target: t });
@@ -15560,6 +15777,7 @@ export class Kernel {
     const [dx, dy] = this.facingDelta();
     const id = this.spawnItem(taken.item, pc.x + dx * 0.8, pc.y + dy * 0.8, taken.count);
     if (taken.inv && this.ecs.alive.has(id)) this.ecs.get(id, 'pickup').inv = taken.inv;
+    this.did('item:dropped', { item: taken.item, count: taken.count, target: id, x: pc.x + dx * 0.8, y: pc.y + dy * 0.8 });
     this.syncPhrase();
     this.message(`Posi: ${this.itemInfo(taken.item).name}${taken.count > 1 ? ` ×${taken.count}` : ''}`);
   }
@@ -16342,6 +16560,7 @@ export class Kernel {
     if (taken.inv) this.ecs.get(item, 'pickup').inv = taken.inv;
     this.syncPhrase();
     this.bus.emit('item:placed', { item: taken.item, on: id });
+    this.did('item:dropped', { item: taken.item, count: 1, target: item, on: id, x: this.ecs.get(item, 'pos')?.x, y: this.ecs.get(item, 'pos')?.y });
     const said = `Posi ${what} su ${name}.`;
     this.message(said);
     return said;
@@ -16463,6 +16682,7 @@ export class Kernel {
     this.rebuildSolids();
     this.npc.forgetWays();
     this.bus.emit('item:picked', { item });
+    this.did('item:taken', { item, count: 1, x: p?.x, y: p?.y });
     this.bus.emit('inventory:changed', {});
     const said = `Prendi ${name}.`;
     this.message(said);
@@ -16535,6 +16755,7 @@ export class Kernel {
     this.rebuildSolids();
     this.npc.forgetWays();
     this.bus.emit('item:placed', { item: s.item });
+    this.did('item:dropped', { item: s.item, count: 1, target: id, x, y });
     this.bus.emit('inventory:changed', {});
     const said = `Posi ${name}.`;
     this.message(said);
@@ -19920,6 +20141,8 @@ export class Kernel {
     // Off the ground (T740): who leaves the way is set down on the ground beside it, where a body stands (rule 10: who rides always gets off).
     if (r.layer !== 'ground') this.setDown(id);
     this.bus.emit(arrived ? 'net:arrived' : 'net:left', { id });
+    const stands = this.ecs.get(id, 'pos');
+    this.happened(arrived ? 'net:arrived' : 'net:left', { who: id, x: stands?.x, y: stands?.y }, this.wandererOf(id));
     return true;
   }
 
@@ -20090,6 +20313,7 @@ export class Kernel {
     const box = this.fillContainer(id);
     if (!box) return undefined;
     this.bus.emit('ui:container', { id, name: this.nameOf(id) });
+    this.did('container:opened', { target: id, x: this.ecs.get(id, 'pos')?.x, y: this.ecs.get(id, 'pos')?.y });
     return box;
   }
 
@@ -20479,6 +20703,7 @@ export class Kernel {
     const what = `${name}${moved > 1 ? ` ×${moved}` : ''}`;
     this.bus.emit('inventory:changed', {});
     this.bus.emit('wanderer:gave', { da: this.wanderer().id, a: to, oggetto: s.item, quanti: moved, testo: what });
+    this.did('item:given', { target: this.wanderersById.get(to)?.entity, to, item: s.item, count: moved });
     this.message(`Dai ${what} a ${other.nome}.`, 'good');
     return what;
   }
@@ -20797,12 +21022,17 @@ export class Kernel {
           const a = [...(m?.actions ?? []), ...(pickupItem ? (this.content.get(pickupItem)?.actions ?? []) : [])].find((x) => `act:${x.id}` === action);
           const opt = this.actionsFor(id).find((o) => o.id === action);
           if (!a || !opt?.enabled) return say(opt?.reason ?? 'Non puoi farlo.');
+          // Where it stood, said before the action: the action may take it away.
+          const stood = this.ecs.get(id, 'pos');
+          const done = { target: id, action: a.id, x: stood?.x, y: stood?.y };
           if (a.effects?.length) {
             const out = this.applyEffects(a.effects, id);
+            this.did('action:done', done);
             return say(out.join(' ') || `${a.label}: fatto.`);
           }
           if (!modId) return;
           const { value, failed } = this.runModule(modId, 'on_act', id, this.wandererEntity, a.id);
+          if (!failed) this.did('action:done', done);
           if (!failed) say(typeof value === 'string' && value ? value : `${a.label}: fatto.`);
         }
     }
@@ -23759,6 +23989,8 @@ export class Kernel {
     const id = this.wanderer().id;
     if (this.mirror || (this.dead && !this.remote.has(id)) || this.deathVerdicts.has(id) || (id === SOLO && this.exitedOnce)) return;
     this.log('kernel', `il viandante è morto (${cause})`);
+    const fell = this.wandererCarpet();
+    this.did('death', { cause: DEATH_CAUSES[cause] ?? 'wounds', x: fell.x, y: fell.y });
     this.council.say('narrator', 'info', `il viandante è morto di ${cause}`, undefined, 'player.death');
     this.deathVerdicts.set(id, this.judgeDeath(cause));
     if (this.remote.has(id)) {
@@ -23976,7 +24208,7 @@ export class Kernel {
       while (this.modules.has(id)) id += '-2';
       const { panel, errors } = cleanPanel(d.panel, slug(d.name));
       const logic = d.logic.endsWith('\n') ? d.logic : `${d.logic}\n`;
-      const manifest: Manifest = { id, name: d.name, kind: 'system', version: '0.1.0', origin: 'agente', description: d.description, logic: 'logic.lua', order: 60, ...(panel ? { ui: panel } : {}) };
+      const manifest: Manifest = { id, name: d.name, kind: 'system', version: '0.1.0', origin: 'agente', description: d.description, logic: 'logic.lua', order: 60, ...(d.events.length ? { events: d.events } : {}), ...(panel ? { ui: panel } : {}) };
       const errs = [...errors, ...(panel ? [] : ['nessun pannello']), ...this.validator.validateForged(manifest, logic, new Set(this.modules.keys()), { system: true, gap: { request, task: 'mechanic.design', who: asker, seen: seenApiGaps } })];
       if (errs.length) {
         feedback = errs.join('; ');
@@ -24421,6 +24653,7 @@ export class Kernel {
       const target = this.nearest(at.x, at.y, 1.2);
       const out = this.applyEffects(effects, target, at);
       this.bus.emit('spell:cast', { name: spell.name, at, color: this.content.runes[seq[0]].color });
+      this.did('spell:cast', { name: spell.name, target, x: at.x, y: at.y });
       this.message(`«${spell.name}»: ${[spell.description, ...out].filter(Boolean).join(' ')}`, 'good');
       return true;
     } finally {
@@ -26841,6 +27074,7 @@ export class Kernel {
     if (!this.corona.isInterior(this.wandererPos().x)) this.lastWorld = { ...this.wandererCarpet() };
     if (this.zone === 'corona') this.archive.meet(this.wandererPos().x, this.wandererPos().y);
     this.npc.tick();
+    this.phaseTick();
     if (this.repo.backend && this.tickCount % (60 * 120) === 0) this.saveState();
     // Transcended: nothing is lost any more (needs stay full, no death).
     if (this.exitedOnce) {
@@ -26891,6 +27125,8 @@ export class Kernel {
     this.automata.beginTick();
     this.sandbox.tickBegin();
     this.runRunes();
+    // What happened before this tick is heard now (T773), before the systems run.
+    this.hearEvents();
     // Each system measured (T27a): how long it takes, how many entities it touches.
     this.touching = new Set();
     for (const s of this.systems) {
@@ -27107,6 +27343,12 @@ export class Kernel {
         }
         // The deck under them now is theirs until they walk off it (T767).
         const deck = this.decks.length ? this.aboard() : undefined;
+        // Who steps on a deck or off it (T773): the modules hear it.
+        const was = this.underfoot.get(w);
+        if (was !== deck) {
+          if (was !== undefined) this.did('vehicle:left', { target: was });
+          if (deck !== undefined) this.did('vehicle:boarded', { target: deck });
+        }
         if (deck === undefined) this.underfoot.delete(w);
         else this.underfoot.set(w, deck);
       });

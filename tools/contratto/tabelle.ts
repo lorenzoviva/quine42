@@ -5,7 +5,7 @@
 
 import { CENSUS, COEFFICIENT_INFO } from '../../src/kernel/coefficients';
 import { AGENTS, type AgentId } from '../../src/kernel/agents/council';
-import { EFFECTS, GUARDED_COMPONENTS, HOOK_ARGS, LUA_COMPONENTS, LUA_EVENTS, LUA_FORBIDDEN, LUA_GLOBALS, LUA_HOOKS, LUA_PRIMITIVES, LUA_SECTIONS, MANIFEST_FIELDS, MJ_TAGS, WANDERER_COMPONENTS, type Audience, type ManifestField } from '../../src/kernel/contract';
+import { EFFECTS, GUARDED_COMPONENTS, HOOK_ARGS, LUA_COMPONENTS, LUA_EVENTS, LUA_FORBIDDEN, LUA_GLOBALS, LUA_HOOKS, LUA_LIMITS, LUA_PRIMITIVES, LUA_SECTIONS, MANIFEST_FIELDS, MJ_TAGS, MODULE_EVENT, WANDERER_COMPONENTS, type Audience, type LuaEvent, type LuaLimit, type ManifestField } from '../../src/kernel/contract';
 import type { EffectType } from '../../src/kernel/types';
 
 export const CONTRACT_DOC = 'docs/architettura/contratto.md';
@@ -75,9 +75,26 @@ export function contractTables(): Record<string, string> {
     `Un hook riceve al più ${HOOK_ARGS} argomenti.`,
   ].join('\n');
 
-  const events = table(
-    ['Evento', 'Lo dice', 'Con', 'Da', 'Che cosa succede'],
-    LUA_EVENTS.map((e) => [code(e.name), e.from === 'module' ? 'un modulo (`bus.emit`)' : 'il kernel', code(e.data), e.since, e.doc]),
+  const said = LUA_EVENTS as readonly LuaEvent[];
+  const events = [
+    table(
+      ['Evento', 'Lo dice', 'Lo sente', 'Con', 'Da', 'Che cosa succede'],
+      said.map((e) => [
+        code(e.name),
+        e.from === 'module' ? 'un modulo (`bus.emit`)' : 'il kernel',
+        e.from === 'module' ? `il kernel, subito; i moduli come ${code(`${MODULE_EVENT}${e.name}`)}, al tick dopo` : e.spread ? 'i moduli che lo nominano in `events`, uno a tick' : 'i moduli che lo nominano in `events`, al tick dopo',
+        code(e.data),
+        e.since,
+        e.doc,
+      ]),
+    ),
+    '',
+    `${said.filter((e) => e.from === 'kernel').length} eventi del kernel, ${said.filter((e) => e.from === 'module').length} che il kernel ascolta dai moduli.`,
+  ].join('\n');
+
+  const limits = table(
+    ['Tetto', 'Valore', 'Che cosa limita'],
+    Object.entries(LUA_LIMITS as Record<string, Record<string, LuaLimit>>).flatMap(([group, rows]) => Object.entries(rows).map(([name, l]) => [code(`${group}.${name}`), String(l.value), l.doc])),
   );
 
   const components = [
@@ -120,7 +137,7 @@ export function contractTables(): Record<string, string> {
     `${CENSUS.length} compiti: ${CENSUS.filter((c) => c.shape === 'json').length} rispondono con un JSON, ${CENSUS.filter((c) => c.shape === 'text').length} con un testo loro, ${CENSUS.filter((c) => c.shape === 'choice').length} sono decisioni chiuse; ${CENSUS.filter((c) => c.writes.length).length} scrivono nell'universo.`,
   ].join('\n');
 
-  return { api: api.join('\n'), globals, hooks, events, components, effects, manifest, mj, council };
+  return { api: api.join('\n'), globals, hooks, events, limits, components, effects, manifest, mj, council };
 }
 
 const open = (id: string): string => `<!-- contratto:${id} -->`;
@@ -140,5 +157,5 @@ export function renderContract(doc: string): string {
 
 /** Everything of the Contract as data, for a page or another tool. */
 export function contractJson(): unknown {
-  return { primitives: LUA_PRIMITIVES, globals: LUA_GLOBALS, hooks: LUA_HOOKS, events: LUA_EVENTS, components: LUA_COMPONENTS, effects: EFFECTS, manifest: MANIFEST_FIELDS, mj: MJ_TAGS, council: CENSUS };
+  return { primitives: LUA_PRIMITIVES, globals: LUA_GLOBALS, hooks: LUA_HOOKS, events: LUA_EVENTS, limits: LUA_LIMITS, components: LUA_COMPONENTS, effects: EFFECTS, manifest: MANIFEST_FIELDS, mj: MJ_TAGS, council: CENSUS };
 }

@@ -201,7 +201,10 @@ export interface HookCall {
   args?: number;
 }
 
-/** Every hook the kernel calls or asks for: `runModule(id, 'x', …)`, `hasHook(id, 'x')`, `sandbox.run(id, 'x', …)`, `sandbox.has(id, 'x')`. */
+/**
+ * Every hook the kernel calls or asks for: `runModule(id, 'x', …)`, `hasHook(id, 'x')`, `sandbox.run(id, 'x', …)`, `sandbox.has(id, 'x')`;
+ * and `sandbox.hear(id, name, data, seed)` (T773), which is the call of `on_event(name, data)`: the id before and the seed after are the kernel's.
+ */
 export function hooksCalled(src: Sources = kernelSources()): HookCall[] {
   const out: HookCall[] = [];
   for (const name of ['runModule', 'hasHook', 'run', 'has']) {
@@ -217,6 +220,10 @@ export function hooksCalled(src: Sources = kernelSources()): HookCall[] {
       const spread = node.arguments.some((a) => ts.isSpreadElement(a));
       for (const hook of hooks.values) if (/^[a-z_]+$/.test(hook)) out.push({ hook, at: lineOf(file, node), ...(asks || spread ? {} : { args: node.arguments.length - 2 }) });
     }
+  }
+  for (const { file, node } of src.calls.get('hear') ?? []) {
+    const on = node.expression;
+    if (ts.isPropertyAccessExpression(on) && /sandbox$/.test(on.expression.getText())) out.push({ hook: 'on_event', at: lineOf(file, node), args: node.arguments.length - 2 });
   }
   return out;
 }
@@ -310,7 +317,7 @@ export function agentCommits(src: Sources = kernelSources()): CommitSite[] {
   return out;
 }
 
-/** Every event of a module the kernel listens to (`bus.on('lua:<name>', …)`), and whether the kernel says an event on its own bus. */
+/** Every event of a module the kernel listens to (`bus.on('lua:<name>', …)`). */
 export function luaEventsHeard(src: Sources = kernelSources()): string[] {
   const out = new Set<string>();
   for (const { node } of src.calls.get('on') ?? []) {
@@ -320,9 +327,26 @@ export function luaEventsHeard(src: Sources = kernelSources()): string[] {
   return [...out].sort();
 }
 
-export function kernelEmits(name: string, src: Sources = kernelSources()): boolean {
-  for (const { file, node } of src.calls.get('emit') ?? []) if (textsOf(node.arguments[0], file, src).values.has(name)) return true;
-  return false;
+/**
+ * Every event the kernel says to the modules that listen (T773): the names `happened(name, …)` and `did(name, …)` are called with,
+ * whichever a call may give (`arrived ? 'net:arrived' : 'net:left'`). `open`: a call whose name the sources do not say.
+ */
+export function kernelSays(src: Sources = kernelSources()): { names: string[]; open: string[] } {
+  const names = new Set<string>();
+  const open: string[] = [];
+  for (const fn of ['happened', 'did']) {
+    for (const { file, node } of src.calls.get(fn) ?? []) {
+      const on = node.expression;
+      if (!ts.isPropertyAccessExpression(on) || on.expression.kind !== ts.SyntaxKind.ThisKeyword) continue;
+      const first = node.arguments[0];
+      // The one that passes its own parameter along (`did` to `happened`) says nothing by itself.
+      if (first && ts.isIdentifier(bare(first)) && enclosingName(node) === 'did') continue;
+      const said = textsOf(first, file, src);
+      for (const v of said.values) names.add(v);
+      if (said.open || !said.values.size) open.push(lineOf(file, node));
+    }
+  }
+  return { names: [...names].sort(), open };
 }
 
 // ---------------------------------------------------------------------------------------------------------------- the effects

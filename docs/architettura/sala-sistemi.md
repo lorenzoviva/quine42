@@ -12,6 +12,9 @@
   moduli che non sono sistemi e quel sistema; generazione ferma, niente salvataggi né riparazioni) e dà prima, fotogrammi e
   dopo. L'Ingegnere scrive i casi di ogni meccanica in `mechanic.design`; il kernel li ripara (`cleanCases`), li esegue e tiene
   quelli in cui ciò che guardano cambia (se nessuno regge, un secondo tentativo; poi la meccanica entra senza casi).
+  Una meccanica può **ascoltare eventi** (ADR-0421): l'Ingegnere li dice in `events` accanto al codice, il manifest li porta, e nel
+  kernel in miniatura la consegna gira come nel mondo (un caso può guardare ciò che cambia al tick dopo l'evento); i luoghi del banco non
+  sono mai pianificati, quindi `place:loaded` lì non arriva.
   Nello studio le meccaniche `mech.*` stanno nella Sala sistemi con i `sys.*` (T27d); l'Archivio (`altro`) è solo per prefissi sconosciuti.
   Contro la parete di fondo della Sala sistemi la **catena** (T27a, `src/kernel/chain.ts`, voci `stazione`, `CHAIN`/`chainSlots` in
   `corona.ts`): una stazione per sistema nell'ordine del tick, su un nastro luminoso percorso da un impulso. Il tick misura ogni
