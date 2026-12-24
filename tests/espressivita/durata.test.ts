@@ -280,12 +280,13 @@ describe('what a panel and the API cannot say', () => {
     const asked: Array<[string, string]> = [
       ['bus.on("death", f)', 'bus.on'],
       ['ui.open("terminale")', 'ui.open'],
-      ['world.daylight()', 'world.daylight'],
       ['world.store("mercato")', 'world.store'],
       ['input.pressed("action")', 'input.pressed'],
       ['ecs.save(id)', 'ecs.save'],
     ];
     for (const [code, name] of asked) expect(apiErrors(code).join()).toContain(`${name} non esiste`);
+    // One of them, the light of the hour, it has since T774 (ADR-0427).
+    expect(apiErrors('world.daylight()')).toEqual([]);
   });
 
   it('LIMIT (Council): Lua has no way to ask the Council for anything: what a module emits reaches the kernel\'s bus, and no agent listens', async () => {
