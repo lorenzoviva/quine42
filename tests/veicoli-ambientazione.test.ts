@@ -237,7 +237,8 @@ describe('la Genesi chiede i mezzi del suo tempo (T678)', () => {
   it('un mondo moderno nasce coi primi motorini, moto e biciclette, che si guidano; il resto lo chiede il direttore della libreria', async () => {
     const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels() });
     expect(await k.runGenesis(theme('moderno'))).toBe(true);
-    const rides = [...k.modules.values()].filter((m) => m.manifest.vehicle && COUNCIL_ORIGINS.has(m.manifest.origin ?? ''));
+    // What runs on the rails of its line is beside them (T770, tests/treno-libreria.test.ts).
+    const rides = [...k.modules.values()].filter((m) => m.manifest.vehicle && m.manifest.vehicle.medium !== 'rail' && COUNCIL_ORIGINS.has(m.manifest.origin ?? ''));
     expect(rides.map((m) => m.manifest.name).sort()).toEqual(['Bicicletta', 'Moto', 'Motorino']);
     expect(rides.every((m) => m.manifest.vehicle!.medium === 'land' && m.manifest.origin === 'genesi')).toBe(true);
     expect(rides.length).toBe(GENESIS_RIDES);

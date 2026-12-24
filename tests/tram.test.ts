@@ -75,10 +75,12 @@ describe('il mezzo su rotaia, come dato (T737)', () => {
     expect(vehicleMediumIn('Carro del fieno', [], rails)).toBe('land');
     // What the kernel writes for one, and what the validator of a forged module asks.
     expect(vehicleFor('rail', {}, 'Tram')).toEqual({ medium: 'rail', speed: 4, accel: 1, turn: 2 });
-    const tram = { id: 'object.tram', name: 'Tram della Riviera', kind: 'entity', appearance: { class: 'furniture' } } as unknown as Manifest;
+    const tram = { id: 'object.tram', name: 'Tram della Riviera', kind: 'entity', appearance: { class: 'railcar' } } as unknown as Manifest;
     expect(vehicleClaimErrors(tram, rails).join()).toMatch(/su rotaia.*non ha vehicle/);
     expect(vehicleClaimErrors(tram)).toEqual([]);
     expect(vehicleClaimErrors({ ...tram, vehicle: vehicleFor('rail') } as Manifest, rails)).toEqual([]);
+    // Of the class of the railcars (T770): a piece of furniture is a tile long.
+    expect(vehicleClaimErrors({ ...tram, vehicle: vehicleFor('rail'), appearance: { class: 'furniture' } } as unknown as Manifest, rails).join()).toMatch(/appearance\.class "railcar"/);
     expect(vehicleClaimErrors({ ...tram, vehicle: vehicleFor('rail'), appearance: { class: 'building' } } as unknown as Manifest, rails).join()).toMatch(/si disegna come ciò che è/);
   });
 
@@ -92,7 +94,7 @@ describe('il mezzo su rotaia, come dato (T737)', () => {
     expect(repairVehicleClaims({ ...bundledFiles, [path]: forged }).repaired).toEqual([]);
     const got = repairVehicleClaims({ ...railed, [path]: forged });
     expect(got.repaired).toEqual(['object.tram-riviera']);
-    expect(JSON.parse(got.changes[path]).vehicle).toEqual({ medium: 'rail', speed: 4, accel: 1, turn: 2 });
+    expect(JSON.parse(got.changes[path])).toMatchObject({ vehicle: { medium: 'rail', speed: 4, accel: 1, turn: 2 }, appearance: { class: 'railcar' } });
   });
 });
 

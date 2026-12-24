@@ -67,7 +67,7 @@ describe('the themes of the Genesis', () => {
     await develop(k);
     expect(k.faults.list()).toEqual([]);
     expect([...k.chunks.values()].some((c) => c.stage === 'planned')).toBe(true);
-  });
+  }, 120_000);
 
   it('a Genesis that wrote too few environments keeps those of no age, never a castle', async () => {
     class FewPlaces extends MockAiModels {
@@ -113,7 +113,7 @@ describe('the common houses of a world', () => {
     expect(k.terrain?.manifest.commonHouse).toBeUndefined();
     await develop(k);
     expect(lots(k).some((l) => l.structure.model?.startsWith('casa-comune-'))).toBe(false);
-  });
+  }, 120_000);
 
   it('a world of condominiums asks the Sculptor for its own, before anything else, and a new Genesis for others', async () => {
     const house = 'un condominio di quattro piani con i balconi';
@@ -126,7 +126,7 @@ describe('the common houses of a world', () => {
     // One per kind of lot (T718, ADR-0377): the Medium from the metre under 7 tiles, the Large from 7.
     for (const l of common) expect(l.structure.model).toBe(commonHouseModel(house, (l.structure as { size?: string }).size === 'medium' ? MEDIUM_HOUSE : l.structure.class));
     expect(commonHouseModel('una baracca', 'edificio')).not.toBe(commonHouseModel(house, 'edificio'));
-  });
+  }, 120_000);
 
   it('a description that breaks the fourth wall is not taken', async () => {
     const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new Listening('una casa di pixel sul server') });

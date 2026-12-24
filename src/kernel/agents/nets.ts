@@ -42,6 +42,7 @@ const NET_ITEM: Schema = {
     supports: { type: 'INTEGER', description: 'only above: a mast every so many tiles (2-18)' },
     runs: { type: 'INTEGER', description: 'only for rails on the ground with route line or wards: a train passes every so many seconds of the world (120-900), stopping at every node of a ward; none said, no trains' },
     cars: { type: 'INTEGER', description: 'with runs: how many cars its train has (1 a tram, 3-5 a train, at most 8)' },
+    ride: { type: 'STRING', description: `with runs: what runs on it, in the language of the world: first its name as its people call it, then how it looks in a few words (at most ${NET_LIMITS.ride} characters)` },
     note: { type: 'STRING', description: 'what it is in the world, in a line, in its language' },
   },
   required: ['key', 'name', 'rank', 'route', 'section', 'slope'],
@@ -68,7 +69,8 @@ bridges. You say what the world has, as its people know it, within the premises 
 - rank: who takes a border first, 0 before 9; two kinds never the same border on the same level.
 - slope: levels a tile (a level a quarter of a tile): a road 0.5, a railway 0.125. A rail turns on curves of radius 6 at least.
 - trains: a line of rails on the ground may say how often one passes (\`runs\`, seconds of the world: a tram 180, a country railway 480) and of
-  how many \`cars\`; the kernel runs them by the hour of the world, stop by stop, with the vehicle on rails the world has.
+  how many \`cars\`, and in \`ride\` what runs there, as the people of this world and of its age call it and see it; the Forge makes it for this
+  line, and the kernel runs it by the hour of the world, stop by stop.
 - level: \`ground\` if you say none. Over the ground: \`above\` what runs on masts over it (a power line, the pipes of a works, a tube that
   carries people), section \`tube\`, with its \`offset\` and \`supports\`: people walk under it. Under the ground, where the premises allow it:
   \`under\` the galleries right under the streets (the sewers of a town: route \`grid\`, section \`sewer\`, offset -7, the slope of its
@@ -115,6 +117,9 @@ export function judgeNet(s: SeedNet, req: Pick<NetsRequest, 'premises' | 'have' 
   if (req.route && s.net.route !== req.route) errors.push(`${s.id}: si chiede una rete col tracciato ${req.route}`);
   const meta = metaBreak(s.name, req.words ?? []);
   if (meta) errors.push(`${s.id}: il nome «${s.name}» non è del mondo (${meta})`);
+  const ride = (s.net.service as { ride?: unknown } | undefined)?.ride;
+  const strange = typeof ride === 'string' ? metaBreak(ride, req.words ?? []) : undefined;
+  if (strange) errors.push(`${s.id}: ride «${ride}» non è del mondo (${strange})`);
   errors.push(...netPremisesErrors(req.premises, s.net).map((e) => `${s.id}: ${e}`));
   if (errors.length) return { errors };
   const proof = proveNet(s.id, s.name, s.net, { ...(s.xml ? { xml: s.xml } : {}), ...(req.ctx ? { ctx: req.ctx } : {}) });

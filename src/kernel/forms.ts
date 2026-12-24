@@ -686,6 +686,23 @@ export function rampBlocks(f: Form, ground: Ground, x0: number, z0: number, x1: 
 }
 
 /**
+ * Whether a body on ground lower than a model's (its feet `at` voxels from its base, under it) meets its side (T770): under the rectangle of its box
+ * a column solid from the base whose first floor is over a step over the feet, and no more than a body over them.
+ */
+export function underHull(f: Form, levels: Levels, x0: number, z0: number, x1: number, z1: number, at: number): boolean {
+  const g = f.result!.grid;
+  if (at + Math.ceil(0.7 * f.vpt) <= 0) return false;
+  const vx0 = Math.max(0, Math.floor(x0 * f.vpt + g.X / 2)), vx1 = Math.min(g.X - 1, Math.floor(x1 * f.vpt + g.X / 2));
+  const vy0 = Math.max(0, Math.floor(z0 * f.vpt + g.Y / 2)), vy1 = Math.min(g.Y - 1, Math.floor(z1 * f.vpt + g.Y / 2));
+  for (let y = vy0; y <= vy1; y++)
+    for (let x = vx0; x <= vx1; x++) {
+      const l = levels.start[x + y * g.X];
+      if (levels.z[l] > levels.base[l] && levels.base[l] === 0 && levels.z[l] - at > stepOf(f.vpt) + 1) return true;
+    }
+  return false;
+}
+
+/**
  * How high a model goes (tiles above its ground) under a rectangle of its own frame (tiles from its centre), for a
  * jump whose feet start `at` voxels above its base and clear `up` voxels: the top of every run of solid that starts
  * below `at + up` (a crate, a wall up to the roof; not the ceiling above, T70), or undefined if none is there (T56b).

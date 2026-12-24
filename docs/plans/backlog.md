@@ -9878,7 +9878,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: test e typecheck verdi, verifica nel browser; commit su `task/T795`.
 - Dipende da: T770, T781
 
-### T796 · Integrare T770 dopo T771, T794 e T776 — `da fare`
+### T796 · Integrare T770 dopo T771, T794 e T776 — `fatto` (`daebea1a`)
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 1
 - Step: —
 - Confine: quello di `T770` (kernel K2 e K5 → espone: `net.service.ride`, la classe `railcar`, il genere `rides` per le linee); il merge non aggiunge altro
@@ -9892,3 +9892,4 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no (T770 è già verificato, e il merge non cambia ciò che si vede).
 - Quando è fatto: commit di merge su `task/T796`; suite e typecheck verdi; righe `CONFINE:` e Sicurezza nell'esito.
 - Dipende da: —
+- Esito: integrato `task/T770` dopo T771, T794 e T776 con commit di merge `daebea1a` su `task/T796`: risolti i conflitti in `src/kernel/agents/forge.ts` (`onMissing` + `line`, entrambe le righe nel prompt dell'Ingegnere, `assemble()` con `lineManifest` e `collectMissing` nel ciclo del validatore) e `src/kernel/kernel.ts` (`onMissing`, `gap`, `line`, scritture controllate `FORGE_WRITERS` e `nameLineCar` solo dopo che riescono); `nameLineCar` resta scrittura del kernel senza `by` (`MANIFEST_FIELDS.net` ammette già `kernel`, mantenendo i `writes` della Fucina stretti a `modules/npc|item|obj.*`); aggiornati `src/kernel/contract.ts` (`net.service.ride`/`vehicle`/`coach`, `railcar`) e rigenerato `docs/architettura/contratto.md` (`npm run contratto`, `tests/contratto.test.ts` verde senza eccezioni nuove); versione a `0.14.36` in codice, seme e documenti di T770 (ADR-0419 resta `0.14.35`); corretto `0417` → `0420` in `AGENTS.md` (53 997 byte, riga indice 295 caratteri). Test mirati (58 file, 901 test, inclusa tutta `tests/sicurezza/`) e typecheck verdi; suite intera nel turno: 510/512 file verdi (6021/6026, 1 saltato) con 4 soli timeout da 60 s in `tests/complex.test.ts` (verde da solo: 15/15) e `tests/themes.test.ts` (portato il timeout dei tre test di Genesi+sviluppo a 120 s perché `moderno` con i mezzi su rotaia richiede 61-66 s, poi verde da solo: 25/25; suite intera non rilanciata dopo la modifica al timeout di `themes.test.ts`). Sicurezza: nessuna superficie nuova (`nameLineCar` scrive solo `service.vehicle`/`coach` del tipo di rete già validato da `validateFile`, senza allargare i `writes` dei compiti della Fucina; `tests/sicurezza/` tutta verde).

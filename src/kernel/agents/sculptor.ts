@@ -10,7 +10,7 @@
 import type { Schema } from '../ai/models';
 import { MOCK_STRUCTURE_PROGRAM } from '../ai/mockStructure';
 import { analyse, closedRoomErrors, compositionOf, dwellingErrors, habitableErrors, partErrors, varietyError, type Composition } from '../../mj/check';
-import { boxOf, classOf, CLASSES, densityFor, DWELLING, fromMetre, groundJoined, growsByRules, HABITABLE, isDwelling, isFortified, isVessel, partVoxels, PARTS, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, TILE, tilesOf, type AssetClass, type SizeTier } from '../../mj/classes';
+import { boxOf, classOf, CLASSES, densityFor, DWELLING, fromMetre, groundJoined, growsByRules, HABITABLE, isDwelling, isFortified, isRailcar, isVessel, partVoxels, PARTS, RAILCAR_ROOM, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, TILE, tilesOf, type AssetClass, type SizeTier } from '../../mj/classes';
 import { Mj3Error, type PaletteEntry, type RunResult, type Vec3 } from '../../mj/engine';
 import { compileMjx, hasMapIn, mapsBackToBox, mjxIncludes, type MjxFiles, type MjxModel } from '../../mj/model';
 import { MJ_PALETTE } from '../../mj/palette';
@@ -32,13 +32,14 @@ import { wornErrors, wornSections, type WornZone } from '../../mj/worn';
 import { isWorldPart, partContract, WORLD_PARTS, worldPartsIn } from '../worldparts';
 import type { LotStratum } from '../strata';
 import { OPENING_FILL, type OpeningTags } from '../openings';
+import { carriesLine, measureRailcar, RAILCAR_LEAST, railcarErrors, SILL } from '../railcar';
 import { hash32, hashStr, instanceSeed } from '../rng';
 import type { Council } from './council';
 
 export type ModelCategory = 'simple' | 'figure' | 'structure';
 
 export const categoryOf = (cls: AssetClass): ModelCategory =>
-  ['person', 'animal', 'beast'].includes(cls.id) ? 'figure' : ['building', 'monument', 'structure', 'vessel'].includes(cls.id) ? 'structure' : 'simple';
+  ['person', 'animal', 'beast'].includes(cls.id) ? 'figure' : ['building', 'monument', 'structure', 'vessel', 'railcar'].includes(cls.id) ? 'structure' : 'simple';
 
 export interface SculptorAiModels {
   simple: string;
@@ -297,7 +298,7 @@ export const SPECIALTY_CLASSES: Readonly<Record<SculptorSpecialty, readonly stri
   figurist: ['person', 'animal', 'beast'],
   mason: ['building', 'monument', 'structure', 'opening'],
   architect: ['structure'],
-  coachbuilder: ['vessel'],
+  coachbuilder: ['vessel', 'railcar'],
   actions: [],
 };
 
@@ -319,6 +320,7 @@ const CLASS_SPECIALTY: Readonly<Record<string, SculptorSpecialty>> = {
   structure: 'mason',
   opening: 'mason',
   vessel: 'coachbuilder',
+  railcar: 'coachbuilder',
 };
 
 /**
@@ -475,7 +477,7 @@ const NOT_EXAMPLES = /^(corona-|schermo-|circuito-|part-)/;
  * The classes a class learns from when none of its own models written by hand teaches: a medium structure, whose class grows by rules from
  * Large up, from the buildings.
  */
-const EXAMPLE_FAMILY: Readonly<Record<string, readonly string[]>> = { person: ['person', 'animal'], animal: ['animal', 'person'], beast: ['beast', 'animal'], tree: ['tree', 'bush'], bush: ['bush', 'tree'], rock: ['rock', 'pebble'], pebble: ['pebble', 'rock'], object: ['object', 'furniture'], furniture: ['furniture', 'object'], building: ['building', 'structure'], structure: ['structure', 'building'], monument: ['monument', 'building'], vessel: ['vessel'] };
+const EXAMPLE_FAMILY: Readonly<Record<string, readonly string[]>> = { person: ['person', 'animal'], animal: ['animal', 'person'], beast: ['beast', 'animal'], tree: ['tree', 'bush'], bush: ['bush', 'tree'], rock: ['rock', 'pebble'], pebble: ['pebble', 'rock'], object: ['object', 'furniture'], furniture: ['furniture', 'object'], building: ['building', 'structure'], structure: ['structure', 'building'], monument: ['monument', 'building'], vessel: ['vessel'], railcar: ['railcar'] };
 
 /** What of a request chooses its examples (T467): its id (it is never its own example), its class, its size, whether it is worn. */
 export type ExampleRequest = Pick<SculptRequest, 'classe'> & Partial<Pick<SculptRequest, 'id' | 'taglia' | 'worn'>>;
@@ -1009,6 +1011,8 @@ function checkOnce(xml: string, cls: AssetClass, taglia: string | undefined, see
     if (a.voxels > cells * 0.85) notes.push(`riempie il ${Math.round((a.voxels / cells) * 100)}% della scatola: qualcosa cresce senza limite (manca steps?) o la prima lettera di values non è la cella vuota`);
     // A vessel (T440): the hull at its waterline, long and with the bow toward large y; from Medium up a deck reached from where one boards, the helm on it.
     if (isVessel(cls) && !notes.length) notes.push(...vesselNotes(xml, result, model.program.palette, cls, taglia));
+    // What runs on rails (T770): within its track, its floor at the platforms and reached from either side, its gates open.
+    if (isRailcar(cls) && !notes.length) notes.push(...railcarErrors(measureRailcar(result.grid, model.program.palette, densityFor(cls, taglia), model.actions, seed), densityFor(cls, taglia), carriesLine(cls, taglia)));
     let composition: Composition | undefined;
     let cellarOnly = false;
     if (procedural(cls, taglia) && !notes.length) {
@@ -1081,6 +1085,7 @@ export function describe(req: SculptRequest, cls: AssetClass): string {
     cellarLine(req, cls),
     strataLine(req, cls),
     isVessel(cls) && vesselLine(cls, req.taglia),
+    isRailcar(cls) && railcarLine(cls, req.taglia),
     cls.id === 'cover' && COVER_LINE,
     cls.id === 'arm' && ARM_LINE,
     cls.id === 'opening' && OPENING_LINE,
@@ -1195,6 +1200,23 @@ function vesselNotes(xml: string, result: RunResult, palette: Record<string, Pal
   if (waterline >= result.grid.Z) return [`nave: waterline="${waterline}" non lascia niente sopra l'acqua (la scatola è alta ${result.grid.Z})`];
   const vpt = densityFor(cls, taglia);
   return vesselErrors(measureVessel(result.grid, palette, vpt, waterline), vpt, carriesPeople(cls, taglia));
+}
+
+/**
+ * What a railcar's request says (T770, ADR-0420): the body at its density, the height of the platforms, the gates and the numbers the kernel
+ * checks (`railcarErrors`), in the box it is sculpted in. The prompt's «Railcars» says how; this says how much.
+ */
+function railcarLine(cls: AssetClass, taglia?: string): string {
+  const vpt = densityFor(cls, taglia);
+  const [X, Y] = boxOf(cls, taglia);
+  const step = Math.round(0.2 * vpt);
+  const lines = [`A car on rails: a tile is ${vpt} voxels, a person ${Math.ceil(1.5 * vpt)} tall, a step ${step}. The bow toward large y; the box is all its track leaves it: never past ${X} × ${Y}.`];
+  if (carriesLine(cls, taglia))
+    lines.push(
+      `Fill at least ${Math.round(RAILCAR_LEAST.fill * 100)}% of the box along y and ${Math.ceil(2 * (RAILCAR_ROOM.half - SILL) * vpt - 1e-6)} voxels across: the next car of its train is coupled where the box ends, and the platforms begin ${Math.round((RAILCAR_ROOM.half - tilesOf(cls, taglia)[0] / 2) * vpt)} voxels past its sides. The floor people stand on covers z=0 to z=${step - 1} (its top ${step} voxels over the rails, the height of the platforms), the underframe and the wheels solid under it, no air down to z=0.`,
+      `In the middle of each long side (x=0 and x=${X - 1}) a gate ${Math.ceil(0.6 * vpt)} voxels wide or more, a letter of its own from the floor up, which <action name="open"> turns into a hidden letter and <action name="close"> puts back: the kernel opens the gates at every stop. With them open, one walks in from both sides onto the floor. At least ${Math.ceil(RAILCAR_LEAST.deck * vpt * vpt)} columns of floor where the middle of a body stands (half a body, ${Math.ceil(0.22 * vpt)} voxels, off sides and benches), ${Math.ceil(RAILCAR_LEAST.head * vpt)} voxels free over it, at most ${Math.round(RAILCAR_LEAST.roof * 100)}% of it under a roof: the world is seen from above.`,
+    );
+  return lines.join('\n');
 }
 
 /**
