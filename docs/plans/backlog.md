@@ -9640,7 +9640,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T773
 - Esito: `world.day`, `world.daylight` e `world.ambient_set` (`tint`, `fog`, `sky`, `precip`, `ground`) per regione, per la terra fra le regioni o per tutto il mondo (solo da un modulo di sistema), in `state.json → ambient` con scadenza e modulo; tetti in `LUA_LIMITS.ambient` e guasto `module:<id>:ambient`; campo `ambient` in `welcome` e `update`; disegno in `src/render/ambience.ts` e nelle particelle di `windborne.ts`; il suolo senza grana ha un materiale suo (`MAT.land`); prova `prova.ambiente` e modulo `mech.inverno` (inverno con zero caselle in `plan.edits`); costo 6, 7 e 16 µs; kernel 0.14.45, ADR-0427, glossario «Atmosfera» e «Ora del mondo». Sicurezza: V-069 aggiunta e chiusa alla nascita. Test: suite intera 6.130 verdi e 2 rossi; uno corretto dopo (`durata.test.ts`, rilanciato da solo, verde), l'altro è `tests/sicurezza/registro.test.ts` («numeri senza buchi»), rosso finché non entra la V-068 di T786: integrare dopo T786. Manca: nessun modulo del seme chiede ancora un tempo; niente suono della pioggia; ciuffi, alberi e tetti non si imbiancano; Concilio e abitanti non sanno che tempo fa. Non provato: l'Ingegnere coi modelli veri; l'aspetto classico (`?classica`) e i mondi coi pianeti a schermo; l'ultima correzione (niente gocce portate dal vento dentro la casa in cui si è) è coperta solo in parte dai test e non è stata rivista nel browser.
 
-### T775 · `L` e `F`: cose posate che durano e azioni di forma da Lua (A3) — `da fare`
+### T775 · `L` e `F`: cose posate che durano e azioni di forma da Lua (A3) — `fatto` (`8a85ebbb`)
 - Pipeline: claude · sforzo extra · stima 4.5% · approvato · browser · priorità 23
 - Step: 46
 - Contesto: studio § 5.2 e § 5.3.
@@ -9655,6 +9655,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: sì, leggero — una cosa posata e una forma cambiata da Lua, prima e dopo una ricarica.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T775`.
 - Dipende da: T771
+- Esito: `world.place`, `world.unplace`, `world.origin`, `world.form_do`, `world.form_actions`, `world.form_reset` (ADR-0428, V-070, kernel 0.14.46); lo scenario «posa» di T183 e una forma cambiata da Lua durano a una riapertura; nessun corpo murato, corretto anche dal menu; tetti per tick, minuto, ora, luogo, universo ed entità vive; 6 135 test verdi, typecheck verde, unico rosso `registro.test.ts` («numeri senza buchi») finché non entrano V-068 e V-069. Manca: il merge con `T801`, non ancora nel base; un modulo del seme che usi le primitive. Non provato: l'Ingegnere coi modelli veri; due schede nel browser (in molti c'è solo il test col server di sessione).
 
 ### T776 · Le mancanze di primitive nel registro del Concilio (A4) — `fatto` (`8346bbfa`)
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 24
