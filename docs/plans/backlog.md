@@ -9877,3 +9877,18 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: sì, un impianto e un ipogeo del Concilio visti e percorsi in un mondo offline.
 - Quando è fatto: test e typecheck verdi, verifica nel browser; commit su `task/T795`.
 - Dipende da: T770, T781
+
+### T796 · Integrare T770 dopo T771, T794 e T776 — `da fare`
+- Pipeline: neon · sforzo high · stima 2% · approvato · priorità 1
+- Step: —
+- Confine: quello di `T770` (kernel K2 e K5 → espone: `net.service.ride`, la classe `railcar`, il genere `rides` per le linee); il merge non aggiunge altro
+- Contesto: `integra T770` (`fatto`, browser verificato: `traccia T770`, `dossier T770`) si ferma su conflitti in `src/kernel/agents/forge.ts` (3 punti) e `src/kernel/kernel.ts` (2 punti, in `forgeModule`). T770 è partito da `fd0980f6`, prima che nel base entrassero **`T771`** (`7dbc39d2`: il Contratto, `src/kernel/contract.ts`, `CENSUS` con `shape` e `writes`, `repo.write(path, testo, by)`, ADR-0417), **`T794`** (ADR-0418) e **`T776`** (`a829dae8`: `onMissing`, `gap`, `collectMissing`, ADR-0419, **kernel 0.14.35**). Lo script ha già rinumerato l'ADR di T770 a **0420** su `task/T770` (`6373fb5b`). **Attenzione:** anche T770 dichiara il kernel 0.14.35, uguale a quello di T776, e git non lo segnala come conflitto.
+- Cosa fare:
+  1. Nel proprio worktree `git merge task/T770`, tenendo entrambe le modifiche. In `forge.ts`: le opzioni `onMissing` e `line`; nel prompt dell'Ingegnere sia la riga su `missing` sia quella della carrozza di una linea; nel giro del validatore `assemble()` di T770 (con `lineManifest`) **e** `collectMissing(code.missing)` di T776 dopo ogni `askCode`. In `kernel.ts`: la richiesta alla Fucina con `onMissing`, `gap` e `line`; le scritture controllate di T771 (`FORGE_WRITERS`, l'errore se sono rifiutate) e, solo dopo che sono riuscite, `nameLineCar(ride.car, r.id)`.
+  2. **Il Contratto:** `nameLineCar` riscrive il manifest del tipo di rete con `repo.write` senza `by`: decidere se è una scrittura del kernel (la riga `net` del registro lo ammette già) o della risposta di un compito (allora `by`, dentro i suoi `writes`), e dirlo nell'esito. `net.service.ride` e la classe `railcar` dove il registro o le sue tabelle li vogliono; `npm run contratto` rilanciato, `tests/contratto.test.ts` verde senza eccezioni nuove.
+  3. **La versione:** `KERNEL_VERSION`, `package.json` e `universe.json → kernel` a **0.14.36**; 0.14.36 anche dove T770 scrive la sua (`docs/adr/0420-…`, `docs/architettura/veicoli.md`, `lab/banco/treno-concilio/README.md`). ADR-0419 e il suo 0.14.35 restano di T776.
+  4. **I riferimenti:** nessun rimando di T770 ad ADR-0417 (`git grep "T770.*0417"`), nessuno di T771 diventato 0420; la riga di 0420 nell'indice degli ADR dopo quella di 0419. `AGENTS.md` sotto i 54 KiB (55 296 byte) e le righe dell'indice entro i 300 caratteri, senza alzare tetti.
+- Test: suite intera e typecheck coi turni (`node node_modules/vitest/vitest.mjs run`): né T770 né T776 hanno rilanciato la suite intera dopo l'ultima correzione. Prima, da soli: `treno-libreria`, `corsa`, `tram`, `sculptor-specialties`, `sculptor-trades`, `veicoli-ambientazione`, `contratto`, i test delle mancanze di T776, `documenti`, `tests/sicurezza/`. Un file rosso solo per tempo scaduto sotto carico si rilancia da solo, e l'esito lo dice.
+- Browser: no (T770 è già verificato, e il merge non cambia ciò che si vede).
+- Quando è fatto: commit di merge su `task/T796`; suite e typecheck verdi; righe `CONFINE:` e Sicurezza nell'esito.
+- Dipende da: —
