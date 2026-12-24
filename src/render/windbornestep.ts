@@ -2,6 +2,7 @@
 // kind looks and moves, where one is born, one step. What a terrain sheds the kernel says (`Kernel.shedding`, src/kernel/windborne.ts); the
 // coarse view of the wind a client already has (`WindView`) moves them. Nothing of it is data, nothing goes on the wire, every client its own.
 
+import { LUA_LIMITS } from '../kernel/contract';
 import type { ParticleKind } from '../kernel/windborne';
 
 /**
@@ -40,6 +41,32 @@ export const PARTICLE_LOOK: Readonly<Record<ParticleKind, ParticleLook>> = {
   sand: { size: [0.03, 0.03, 0.03], colors: ['#d9c08a'], tinted: true, life: [0.8, 1.6], birth: [0, 0.06], follow: 1.35, fall: 0, lift: 1, gravity: 4, flutter: 0.05, spin: 0, rest: 0, puff: 0, translucent: false },
   snow: { size: [0.045, 0.045, 0.045], colors: ['#ffffff', '#eef6ff'], life: [2, 4], birth: [0, 0.2], follow: 1.3, fall: 0.08, lift: 0.3, gravity: 0, flutter: 0.3, spin: 0, rest: 0, puff: 0, translucent: false },
   spray: { size: [0.07, 0.07, 0.07], colors: ['#ffffff', '#e6f4fa'], life: [0.6, 1.2], birth: [0, 0.05], follow: 0.6, fall: 0, lift: 2.2, gravity: 5.5, flutter: 0.1, spin: 0, rest: 0, puff: 0.6, translucent: true },
+};
+
+/** What falls from the sky, or what a storm drives, when a module asks it (T774, ADR-0427): `precip` of the ambience. */
+export type FallKind = 'rain' | 'snow' | 'ash' | 'dust';
+
+/**
+ * How what falls looks and moves: as the kinds above, but born high (`birth` over the ground), going down by itself. `slant`: a streak along its
+ * own way (the rain); `drift` the wind of a world that has none, so that a dust storm blows there too.
+ */
+export const FALL_LOOK: Readonly<Record<FallKind, ParticleLook & { slant?: true }>> = {
+  rain: { size: [0.028, 0.65, 0.028], colors: ['#b9d3ee', '#d3e4f5'], life: [0.9, 0.9], birth: [7, 10], follow: 1.3, fall: 14, lift: -14, gravity: 0, flutter: 0, spin: 0, rest: 0, puff: 0, translucent: true, slant: true },
+  snow: { size: [0.075, 0.075, 0.075], colors: ['#ffffff', '#eef6ff'], life: [7, 7], birth: [4, 9], follow: 0.9, fall: 1.7, lift: -1.7, gravity: 0, flutter: 0.45, spin: 0, rest: 0.25, puff: 0, translucent: false },
+  ash: { size: [0.1, 0.02, 0.08], colors: ['#a5a19b', '#c4c0b8', '#6f6c68'], life: [9, 9], birth: [3, 8], follow: 0.8, fall: 1.1, lift: -1.1, gravity: 0, flutter: 0.6, spin: 0.6, rest: 0.4, puff: 0, translucent: false },
+  dust: { size: [0.04, 0.6, 0.04], colors: ['#d8bc90', '#c8a878', '#e6d0aa'], life: [1.6, 3], birth: [0.1, 3.4], follow: 2.4, fall: 0.05, lift: 0, gravity: 0, flutter: 0.3, spin: 0, rest: 0, puff: 0, translucent: true, slant: true },
+};
+
+/**
+ * What falls in the window (T774): `max` together at the full amount (`LUA_LIMITS.ambient.falling`), born on the tiles within `reach` of the
+ * wanderer whose place asks it, as many a second as keep it full for how long each lives; `drift` the wind it takes where the world has none.
+ */
+export const FALLING = { max: LUA_LIMITS.ambient.falling.value, reach: 17, drift: [0.45, 0.16] as const } as const;
+
+/** How long what falls is in the air, about: from the middle of its births to the ground, or its life when it goes away before. */
+export const fallSeconds = (look: ParticleLook): number => {
+  const mean = (look.life[0] + look.life[1]) / 2;
+  return look.fall > 0.2 ? Math.min(mean, (look.birth[0] + look.birth[1]) / 2 / look.fall) + look.rest : mean;
 };
 
 /**

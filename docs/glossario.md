@@ -4169,6 +4169,19 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/asks.ts`, `src/kernel/agents/asking.ts`, `src/kernel/agents/council.ts`, `src/kernel/ai/models.ts`
 - **Da non usare**: «input» (per il testo di un modulo), «testo del viandante» (per dire questo: può esserlo, non si sa)
 
+### Atmosfera
+- **Inglese**: `ambient`, `Ambience`, `AmbientAsk`, `AmbientLook`, `AmbientView`, `LUA_AMBIENT`, `world.ambient_set`, `ambientSeen`, `ambientViewAt`, `AmbienceLayer`
+- **Definizione**: come appare una regione per un tempo, chiesto da un modulo (ADR-0427, la primitiva `A` di T183): un colore sulla luce (`tint`), una nebbia (`fog`), un cielo (`sky`), ciò che cade (`precip`), il colore che si posa sul suolo (`ground`). Solo aspetto: nessuna casella cambia e nessuno rallenta. Vale per la regione dell'atlante sotto un punto, per la terra fra le regioni dove non ce n'è, o per tutto il mondo se la chiede un sistema; finisce da sé alla sua ora. Mai nella corona né nello studio.
+- **Dove vive**: `src/kernel/ambient.ts`, `src/kernel/contract.ts`, `src/kernel/kernel.ts`, `src/render/ambience.ts`; `docs/architettura/contratto.md`, `docs/architettura/cartone.md`
+- **Da non usare**: «ambiente» (è il programma che dà forma a un luogo), «meteo», «aria» (è se un corpo respira), «clima» (è della bozza di un luogo)
+- **Fermo**: `world/state.json → ambient` (`key`, `value`, `amount`, `tiles`, `region`, `land`, `until`, `by`), il campo `ambient` di `welcome` e `update` (`looks`, `at`), le chiavi e i valori di `world.ambient_set`.
+
+### Ora del mondo
+- **Inglese**: `world.day`, `hourNow`, `world.daylight`, `daylight`
+- **Definizione**: il giorno del mondo, la sua fase (mattina, giorno, sera, notte), i secondi dall'alba e quanto dura, letti insieme da un modulo; la luce dell'ora è un numero da 0 (notte fonda) a 1 (pieno giorno), del punto in cui si chiede dove un pianeta ha il suo giorno (ADR-0427). È il sole, non ciò che si vede: un'atmosfera non la cambia.
+- **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/npc/society.ts` (`dayPhase`)
+- **Da non usare**: «orario», «tempo» (per l'ora: `time` sono i secondi del mondo)
+
 ### Tetti di Lua
 - **Inglese**: `LUA_LIMITS`, `LuaLimit`
 - **Definizione**: la tabella sola dei limiti di ciò che Lua chiede al kernel (ADR-0421, regola 8e), nel registro del Contratto: quanti eventi un modulo ascolta e dice a tick, quanti ne aspettano, quanto grandi sono i loro dati. Ogni primitiva nuova ci scrive i suoi, e ognuno ha il suo test in `tests/sicurezza/`. I tetti delle funzioni di prima stanno ancora, a parole, nella loro riga (`limits`); quelli di istruzioni e memoria sono della sandbox (ADR-0105).

@@ -22,6 +22,9 @@ import { memoryStore } from '../../src/kernel/repo';
 import { fakeLink } from '../../src/session/protocol';
 import { SessionClient } from '../../src/session/client';
 import { SessionServer } from '../../src/session/server';
+import { playerFiles, publicFiles } from '../../src/session/files';
+import type { ServerMsg } from '../../src/session/protocol';
+import { ask as askSky, SKY } from '../ambiente';
 import { ask, ASKER, ASKING, asking, bootAsking, BYSTANDER, Deciding, DT, heard, lastAnswer, passHour, Told, until } from '../domande-lua';
 import { singleton, withModules } from '../eventi';
 
@@ -521,6 +524,44 @@ describe('V-068 · chiedere al Concilio da Lua', () => {
     expect(q.hearers(q.head(1)!)).toEqual(['b']);
     q.push('council:answer', { ticket: 'q2' }, 0, { to: 'c' });
     expect(q.size).toBe(1);
+  }, 120_000);
+
+  it('V-068 a un client non arriva niente di una domanda: né il biglietto, né chi ha chiesto, né la risposta; con un’atmosfera in piedi (V-069) solo come appaiono i luoghi', async () => {
+    const ai = new Told();
+    ai.answers['lua.say'] = { line: 'Il sale è arrivato stanotte.' };
+    ai.latency = 60;
+    const k = await Kernel.boot({ files: withModules(asking(1, { many: true }), { [ASKER]: ASKING, 'prova.cielo': SKY }), store: memoryStore(), ai });
+    k.giveCredits('anna', 5);
+    const server = new SessionServer(k);
+    const { server: s, client: c } = fakeLink();
+    const sent: ServerMsg[] = [];
+    const send = s.send.bind(s);
+    s.send = (m) => {
+      sent.push(JSON.parse(JSON.stringify(m)));
+      send(m);
+    };
+    server.connect(s);
+    await new SessionClient(c, { id: 'anna', cap: 100 }).ready;
+    const anna = k.wandererAt('anna')!.entity;
+    expect(askSky(k, 'fog', 0.5, { seconds: 777 }).ok).toBe(true);
+    const ticket = k.as('anna', () => String(k.runModule(ASKER, 'on_action', anna, 0, 'glad').value));
+    expect(ticket).toMatch(/^q/);
+    server.tick(DT);
+    // Both are in the state of the world while the question is open.
+    k.saveState();
+    const state = JSON.parse(k.files['world/state.json']);
+    expect(state.asks).toEqual([{ id: ticket, by: ASKER, kind: 'say' }]);
+    expect(state.ambient).toHaveLength(1);
+    for (const files of [playerFiles(k.files), publicFiles(k.files)]) expect(files['world/state.json']).toBeUndefined();
+    for (let i = 0; i < 400 && heard(k).heard < 1; i++) {
+      server.tick(DT);
+      await new Promise((r) => setTimeout(r, 2));
+    }
+    expect(lastAnswer(k)).toMatchObject({ ticket, ok: true });
+    for (let i = 0; i < 60; i++) server.tick(DT);
+    const said = JSON.stringify(sent);
+    expect(sent.some((m) => 'ambient' in m && JSON.stringify(m.ambient).includes('"fog":0.5'))).toBe(true);
+    for (const never of [ticket, 'council:answer', 'Il sale è arrivato', '"asks"', '"until"', 'state.json']) expect(said, never).not.toContain(never);
   }, 120_000);
 
   it('V-068 solo un modulo del mondo chiede: non una riga del tappeto, non uno specchio, non un banco', async () => {

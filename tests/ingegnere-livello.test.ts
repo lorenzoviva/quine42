@@ -12,9 +12,10 @@ import { OpenRouterAiModels, openRouterId } from '../src/kernel/ai/openrouter';
 import { priceOf } from '../src/kernel/ai/prices';
 import type { CallRecord } from '../src/kernel/ai/usage';
 import { ENGINEER_CEILING, ENGINEER_MODELS, ENGINEER_TASKS, engineerModel, EngineerRequest, repairEngineerTier } from '../src/kernel/agents/engineer';
-import { CENSUS, engineerTiers, hourlyEstimate } from '../src/kernel/coefficients';
+import { CENSUS, engineerTiers, FULL_DETAIL, hourlyEstimate } from '../src/kernel/coefficients';
 import { readConfig, repairAiSettings, withinMinimums } from '../src/kernel/universe';
 import { publicFiles } from '../src/session/files';
+import { ask, asking, bootAsking, Told, until } from './domande-lua';
 
 const LITE = 'gemini-3.1-flash-lite';
 const FLASH = 'gemini-3.8-flash';
@@ -187,6 +188,57 @@ describe('nel kernel', () => {
     expect(k.applySettings({ engineerTier: 'standard' }).ok).toBe(false);
     expect(k.setAi({ engineerTier: 'strong' })).toBe(false);
     expect(k.engineerModel()).toBe(ARGON);
+  });
+});
+
+describe('accanto alle domande dei moduli al Concilio (`scripts`, T786)', () => {
+  const both = { engineerTier: 'max' as const, coefficients: FULL_DETAIL };
+
+  it('le due regolazioni vivono insieme: scritte, lette da chi entra, ferme a partita in corso', async () => {
+    const k = await boot(new MockAiModels());
+    expect(k.coefficients().scripts).toBe(0);
+    expect(k.applySettings(both).ok).toBe(true);
+    expect(k.coefficients().scripts).toBe(1);
+    expect(k.engineerModel()).toBe(ARGON);
+    const shown = JSON.parse(publicFiles(k.repo.working)['universe.json']).ai;
+    expect(shown.engineerTier).toBe('max');
+    expect(shown.coefficients.scripts).toBe(1);
+    k.lockSettings();
+    expect(k.applySettings({ engineerTier: 'standard', coefficients: { ...both.coefficients, scripts: 0 } }).ok).toBe(false);
+    expect([k.coefficients().scripts, k.engineerModel()]).toEqual([1, ARGON]);
+  });
+
+  it('nella stima ognuna muove le sue righe, e insieme fanno la somma', () => {
+    const ai = readConfig(bundledFiles).config.ai;
+    const hour = (scripts: number, tier: 'standard' | 'max') => hourlyEstimate({ ...ai, engineerTier: tier, coefficients: { ...both.coefficients, scripts } }, DAY, { route: 'openrouter', decisions: true, guards: true });
+    const none = hour(0, 'standard'), asks = hour(1, 'standard'), code = hour(0, 'max'), all = hour(1, 'max');
+    const moved = (a: typeof none, b: typeof none) => a.righe.filter((r, i) => r.dollari !== b.righe[i].dollari).map((r) => r.voce);
+    expect(moved(asks, none)).toEqual(['Richieste dei moduli']);
+    expect(moved(code, none)).not.toContain('Richieste dei moduli');
+    expect(all.dollari - none.dollari).toBeCloseTo(asks.dollari - none.dollari + (code.dollari - none.dollari), 9);
+  });
+
+  it('il livello non dà il suo modello né il suo tetto ai compiti `lua.*`, e l’Ingegnere non conta sull’ora delle domande', async () => {
+    const ai = new Told();
+    const k = await bootAsking({ ai, files: asking(1, { ai: { engineerTier: 'max' } }) });
+    expect(k.engineerModel()).toBe(ARGON);
+    const me = k.wandererAt('me')!.entity;
+    expect(ask(k, 'on_action', me, 0, 'glad')).toMatch(/^q/);
+    expect(ask(k, 'write', 'notice')).toMatch(/^q/);
+    await until(k, 2);
+    for (const t of ['lua.say', 'lua.write']) {
+      expect(ai.of(t), t).toHaveLength(1);
+      expect(ai.of(t)[0].model, t).toBeUndefined();
+      expect(ai.of(t)[0].onRecord, t).toBeUndefined();
+    }
+    const before = k.asks.spent('me', k.time);
+    expect(before.asks).toBe(1);
+    expect((await k.forgeModule('una lanterna da pescatore', 'agente', undefined, false, 'me')).ok).toBe(true);
+    expect(ai.of('forge.code').at(-1)).toMatchObject({ model: ARGON, chi: 'me' });
+    // Mezzo dollaro di codice di chi gioca: le sue domande hanno ancora la loro ora.
+    k.ai.onCall!({ model: ARGON, agent: 'engineer', task: 'forge.code', prompt: 0, cached: 0, output: 0, thoughts: 0, usd: 0.5, who: 'me' });
+    expect(k.asks.spent('me', k.time)).toEqual(before);
+    expect(k.asks.affords('me', k.time)).toBe(true);
   });
 });
 

@@ -40,7 +40,7 @@ export const LUA_SECTIONS = [
   { id: 'world', title: 'The world around' },
   { id: 'things', title: 'Containers, inventories, items' },
   { id: 'store', title: 'What lasts' },
-  { id: 'land', title: 'The land: nature, regions, strata, waters, cover, fields, wind' },
+  { id: 'land', title: 'The land: nature, the hour, regions, strata, waters, cover, fields, wind, ambience' },
   {
     id: 'nets',
     title: 'The nets of the world',
@@ -143,6 +143,43 @@ export const LUA_KNOBS = ['sessions', 'dialogues', 'plots', 'reviews', 'models',
 const KNOBS_WHOLE: [Exclude<CoefficientKey, (typeof LUA_KNOBS)[number]>] extends [never] ? true : { notSaid: Exclude<CoefficientKey, (typeof LUA_KNOBS)[number]> } = true;
 void KNOBS_WHOLE;
 
+/** The skies `world.ambient_set("sky", …)` knows (T774, ADR-0427): `clear` is the sky as the hour makes it. */
+export const LUA_SKIES = ['clear', 'overcast', 'storm', 'dusk'] as const;
+/** What falls or blows with `world.ambient_set("precip", …)` (T774): `none` keeps a region dry under the weather of the whole world. */
+export const LUA_PRECIPS = ['none', 'rain', 'snow', 'ash', 'dust'] as const;
+
+/** A key of the ambience: the values it takes, how strong it may be (`unsaid` and at most; none where the value says it), what one sees. */
+export interface AmbientKind {
+  value: string;
+  amount?: { unsaid: number; most: number };
+  doc: string;
+}
+
+const listed = (values: readonly string[]): string => values.map((v) => `\`"${v}"\``).join(', ');
+
+/**
+ * What a module may ask of the ambience of a region (T774, ADR-0427): the closed list of the keys of `world.ambient_set`. Only looks: no tile
+ * changes and nobody is slowed down (that is the physics of a terrain, the Physicist's).
+ */
+export const LUA_AMBIENT = {
+  tint: { value: '`"#rrggbb"`', amount: { unsaid: 0.25, most: 0.5 }, doc: 'a colour over the light, the sky and the air' },
+  fog: { value: '0 to 1', doc: 'how near the mist closes in' },
+  sky: { value: listed(LUA_SKIES), doc: 'the sky and the light under it' },
+  precip: { value: listed(LUA_PRECIPS), amount: { unsaid: 0.6, most: 1 }, doc: 'what falls, or what the wind drives (`"dust"`)' },
+  ground: {
+    value: '`"#rrggbb"`',
+    amount: { unsaid: 0.7, most: 1 },
+    doc: 'the colour that settles on the ground of the terrains in `tiles` (their codes in one text, `"gm"`; unsaid, all the land) without changing a tile: snow on the meadow, ash on the fields',
+  },
+} as const satisfies Record<string, AmbientKind>;
+export type AmbientKey = keyof typeof LUA_AMBIENT;
+
+/** The keys as the reference says them: `"tint"` (its values; its amount) what one sees. */
+const ambientKeys = (): string =>
+  (Object.entries(LUA_AMBIENT) as Array<[string, AmbientKind]>)
+    .map(([k, a]) => `\`"${k}"\` (${a.value}${a.amount ? `; \`amount\` 0 to ${a.amount.most}, ${a.amount.unsaid} unsaid` : ''}) ${a.doc}`)
+    .join('; ');
+
 export const LUA_PRIMITIVES = [
   // --- entities
   { name: 'ecs.get', since: '0.1', args: 'id, name', returns: 'the component, a table you can change, or `nil`', for: 'engineer', section: 'entities', host: ['get'], doc: 'The state lives here: `local w = ecs.get(id, "wander"); w.speed = 2` changes it. Never walk such a table with `pairs`: use lists of names you know (`for _, p in ipairs({"head","torso"}) do … end`). What only the kernel writes comes as a copy (see the components).' },
@@ -184,6 +221,8 @@ export const LUA_PRIMITIVES = [
   { name: 'world.store_set', since: '0.1', args: 'key, value', returns: '`false` if the key, the value or the room say no', for: 'engineer', section: 'store', host: ['store_set'], limits: '64 KB and 256 keys a module, 1 MB a universe', doc: 'Simple keys (letters, digits, `_ - . :`), values made of data (numbers, texts, tables); `nil` removes the key.' },
   // --- the land
   { name: 'world.nature', since: '0.10', args: '', returns: '`{geography=, sky=, day=, gravity=, oxygen=}`', for: 'engineer', section: 'land', host: ['nature'], doc: 'The nature of the world, chosen when it was born and never changed (`day` the seconds of a day, `gravity` 1 as on the earth, `oxygen` whether bodies count their breath). Read it to fit what you write to this world (a jump to its gravity, a timer to its day); it cannot be changed, and the physics of the terrains (who walks, who swims, how fast) is the kernel\'s.' },
+  { name: 'world.day', since: '0.14', args: '', returns: '`{day=, phase=, seconds=, length=}`', for: 'engineer', section: 'land', host: ['day'], doc: 'The hour of the world, a copy: `day` which day it is (0 the first), `phase` `"morning"`, `"day"`, `"evening"` or `"night"`, `seconds` how far into the day (0 is dawn, the light at its half), `length` the seconds of a day. Never work the hour out from `time`. To be told when the phase changes, listen to `day:phase`.' },
+  { name: 'world.daylight', since: '0.14', args: 'x, y', returns: 'a number, 0 (deep night) to 1 (full day)', for: 'engineer', section: 'land', host: ['daylight'], doc: 'The light of the hour at that point now (a planet has a day of its own; without a point, the light of the world): for what works or grows by the sun, or comes out in the dark. Neither a roof nor `world.ambient_set` changes it.' },
   { name: 'world.region_at', since: '0.10', args: 'x, y', returns: '`{name=, description=, island=}` or `nil`', for: 'engineer', section: 'land', host: ['region_at'], doc: 'The region of the atlas the place of that tile belongs to, and the id of the island under the tile in a world of islands. Read only.' },
   { name: 'world.places', since: '0.14', args: 'x, y, r', returns: `a list of \`${rowOf('places')}\``, for: 'engineer', section: 'land', host: ['places'], limits: 'r at most 5 places, so 121 places; 8 readings of the registries a tick for a module', doc: `The places of the world written within \`r\` tiles of (x, y), the place of that point first and then the nearest, loaded or not: also where nobody is now (what somebody has seen, or a place ready to be seen). \`r\` left out: the place of that point. Of each: ${fieldsOf('places')}. The answer is the same whoever is looking, but for \`loaded\`. Read only, a copy.` },
   { name: 'world.islands', since: '0.10', args: 'x, y, r', returns: 'a list of `{id=, name=, x=, y=, radius=, islet=, body=}`', for: 'engineer', section: 'land', host: ['islands'], limits: 'r at most 720', doc: 'The islands within `r` tiles, the nearest first (`name` nil until the island is named; `islet` a cay between two far islands; in a world of the void the lands among the stars, `body` "station" or "asteroid"); empty where the world is not a world of islands nor of the void. Read only: a compass, a chart table, a lookout can point to a real island.' },
@@ -195,6 +234,7 @@ export const LUA_PRIMITIVES = [
   { name: 'world.field', since: '0.10', args: 'id, x, y', returns: 'a sample, or `nil`', for: 'engineer', section: 'land', host: ['field'], doc: 'A sample of a cellular automaton declared in this world (a fresh copy: `{depth=, surface=, vx=, vy=}` for `flow`, `{vx=, vy=}` for `wind`, a number for `diffuse`, `table` or `rules`; `nil` if absent or outside loaded places). Never step or loop over the cells of a field in Lua: the kernel steps the automata.' },
   { name: 'world.field_add', since: '0.10', args: 'id, x, y, amount, amount_y?', returns: '`true` or `false`', for: 'engineer', section: 'land', host: ['field_add'], limits: 'bounded per call and per tick; `NaN` ignored', doc: 'Places a source or a sink (or sets a discrete state index for `table`/`rules`, or adds a gust for `wind`) at `(x, y)` on an event (a spell, a spring, a fire, a mill).' },
   { name: 'world.wind', since: '0.10', args: 'x, y', returns: '`{vx=, vy=, speed=}` or `nil`', for: 'engineer', section: 'land', host: ['wind'], doc: 'The wind of the world there, a fresh copy (where it blows; a full prevailing wind is 1, a gust up to 1.5), or `nil` in a world without wind: a mill turns with `speed`, a flag points along `vx, vy`.' },
+  { name: 'world.ambient_set', since: '0.14', args: 'key, value, {x=, y=, seconds=, amount=, tiles=}', returns: '`true`, or `false, why`', for: 'engineer', section: 'land', host: ['ambient_set'], limits: '8 asks a tick for a module; 24 standing for a module, 64 in the world; at most 7 days of the world', doc: `The weather and the season as one sees them, over the whole region of the atlas (x, y) is in (\`world.region_at\`), or over all the land between the regions where the atlas has none there; without x, y over the whole world, only from a system. The keys: ${ambientKeys()}. It stands for \`seconds\` of the world (unsaid, a day of the world), then it is gone: ask again to keep it. The same module asking the same key there again changes what it asked, \`nil\` as the value takes it back. A region wins over the world, the last asked over the one before. It comes and goes slowly, and it only looks: whether it slows a body or ripens the wheat is yours to write. Ask when something changes (\`on_event\` of \`day:phase\`), never at every tick.` },
   // --- the nets
   { name: 'world.net_at', since: '0.14', args: 'x, y', returns: 'a list of `{net=, name=, strip=, level=, work=, node=, layer=, walk=}`', for: 'engineer', section: 'nets', host: ['net_at'], doc: 'The nets at that tile (`strip` is `"roadway"`, `"sidewalk"`, `"track"`, `"platform"`, `"verge"`, `"parking"`, `"channel"`, `"path"` or `"conduit"`; `layer` `"ground"`, `"above"`, `"under"` or `"deep"`; `walk` whether a body walks it).' },
   { name: 'world.net_near', since: '0.14', args: 'net, x, y, r', returns: '`{x=, y=, level=}` or `nil`', for: 'engineer', section: 'nets', host: ['net_near'], limits: 'r at most 24', doc: 'The nearest tile of that net one walks, within `r`.' },
@@ -373,6 +413,16 @@ export const LUA_LIMITS = {
     title: limit(80, 'the characters of the title a `write` gives'),
     text: limit(600, 'the characters of the text a `write` gives'),
     same: limit(600, 'the seconds of the world the same question of a module takes the answer it had before, without a call'),
+  },
+  // What the modules ask of the ambience, and what a client draws of it (T774, ADR-0427).
+  ambient: {
+    asks: limit(8, 'the `world.ambient_set` of a module in a tick: beyond, they are refused and the module has the fault `module:<id>:ambient`'),
+    entries: limit(64, 'what stands asked of the ambience in the whole universe, each a key of a region, of the land between them or of the world'),
+    module: limit(24, 'of it, what one module may have standing'),
+    days: limit(7, 'how long one stands at most, in days of the world: past them it is asked again'),
+    tiles: limit(16, 'the codes of terrains in the `tiles` of a `"ground"`'),
+    fade: limit(2, 'the seconds a change of the light or of the ground takes on screen, at least: no module makes a screen flash'),
+    falling: limit(1400, 'the particles of what falls that a client draws at once'),
   },
 } as const satisfies Record<string, Record<string, LuaLimit>>;
 

@@ -166,8 +166,9 @@ export class ThinClient {
     k.worldBroken(s.broken);
     // The pace of the world (T373): what the HUD says, as the world has it.
     k.applyPace(s.pace, true);
-    // The coarse wind (T484): what the grass and the trees bend with.
+    // The coarse wind (T484): what the grass and the trees bend with. The ambience of the places around (T774): the light and what falls.
     k.applyWind(s.wind ?? null);
+    k.applyAmbient(s.ambient ?? null);
   }
 
   /**
@@ -339,6 +340,7 @@ export class ThinClient {
         if (m.broken) this.k.worldBroken(this.session.broken);
         if (m.pace) this.k.applyPace(this.session.pace, true);
         if (m.wind !== undefined) this.k.applyWind(this.session.wind ?? null);
+        if (m.ambient !== undefined) this.k.applyAmbient(this.session.ambient ?? null);
         this.chunks(m.chunks ?? []);
         this.things(m.entities ?? []);
         for (const id of m.gone ?? []) this.drop(id);
@@ -423,6 +425,7 @@ export class ThinClient {
     // The pace of the world (T373): what the HUD says, as the world has it.
     k.applyPace(s.pace, true);
     k.applyWind(s.wind ?? null);
+    k.applyAmbient(s.ambient ?? null);
     this.chunks([...s.chunks.values()]);
     this.things([...s.entities.values()]);
     for (const o of s.others.values()) this.other(o);

@@ -15,6 +15,7 @@ import { aerial, CARTOON, CARTOON_BLOOM_RADIUS, CARTOON_HEMI, CARTOON_INDOORS, C
 import { CUT, cutBackOf, U, windToTexture } from './materials';
 import { Smoke } from './smoke';
 import { WindborneLayer } from './windborne';
+import { AmbienceLayer, hourSeen, weather } from './ambience';
 import { Ripples } from './ripples';
 import { viewBytes, type WindView } from '../kernel/wind';
 import { Overlay } from './overlay';
@@ -34,6 +35,10 @@ import { GLOBE_RADIUS, GLOBE_TOP, natureOfBand, ORBIT_TOP, planetPlace, transitV
 const WATER_FOG = new THREE.Color('#1d6f7a');
 const SKY = { day: new THREE.Color('#9cc8e8'), dusk: new THREE.Color('#e8a070'), night: new THREE.Color('#0e1424'), studio: new THREE.Color('#07070f'), corona: new THREE.Color('#05060a') };
 const PITCH = 0.95;
+/** The sky and the ground of the light of the classic look, at every hour. */
+const CLASSIC_HEMI = { sky: 0xdcecff, ground: 0x5a4a3a } as const;
+/** How dark the shadows are under a clear sky. */
+const CLEAR_SHADOW = CARTOON ? SHADOW_INTENSITY : 1;
 /** How far (tiles) from the ground the feet stand when the cursor points at their floor and not at the ground (T431): a storey, a cellar. */
 const FEET_OFF = 0.5;
 
@@ -61,7 +66,7 @@ export class Renderer {
   private bloom: Bloom;
   private scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(38, 1, 0.1, 400);
-  private hemi = CARTOON ? new THREE.HemisphereLight(CARTOON_HEMI.sky, CARTOON_HEMI.ground, 1.1) : new THREE.HemisphereLight(0xdcecff, 0x5a4a3a, 1.1);
+  private hemi = CARTOON ? new THREE.HemisphereLight(CARTOON_HEMI.sky, CARTOON_HEMI.ground, 1.1) : new THREE.HemisphereLight(CLASSIC_HEMI.sky, CLASSIC_HEMI.ground, 1.1);
   private sun = new THREE.DirectionalLight(0xfff0d8, 2.2);
   /** The simulation, in carpet coordinates. */
   private world = new THREE.Group();
@@ -84,6 +89,8 @@ export class Renderer {
   private smoke: Smoke;
   /** What the wind carries (T551, ADR-0294): leaves, petals, pollen, fluff, chaff, dust, sand, snow, the spray of the shores. */
   readonly windborne: WindborneLayer;
+  /** The ambience the modules ask for (T774, ADR-0427): the light and the air of the place one is in, the colour of the ground in sight. */
+  readonly ambience = new AmbienceLayer();
   /** The water's ripples (T485, ADR-0329): a field of waves on the GPU that the currents carry and the hulls and who swims stir. */
   readonly ripples: Ripples;
   /** The coarse wind in the texture now (T484): a new view, a new texture. */
@@ -423,6 +430,7 @@ export class Renderer {
     this.world.position.set(-ox, 0, -oy);
     U.clipR.value = revealed ? k.config.circleRadius : 1e9;
     let under: Underground | undefined;
+    let indoors = false;
     const ix = Math.floor(ox), iy = Math.floor(oy);
     this.ripples.sources.begin();
     if (!interior) {
@@ -432,6 +440,7 @@ export class Renderer {
       // Inside a structure what is above the floor one is on is cut away, so the wanderer is seen (T53b).
       const pc = watch ?? { ...k.wandererCarpet(), z: k.wandererPos().z };
       const inside = k.structureAt(pc.x, pc.y, pc.z);
+      indoors = inside !== undefined;
       CUT.constant = inside !== undefined ? 1.15 + k.floorAt(pc.x, pc.y, pc.z) : 1e9;
       // Under the ground (T416): what stands over the head in a disc around is cut, terrain too; the corona has nothing of it.
       under = watch ? k.underground(watch) : k.underground();
@@ -463,21 +472,30 @@ export class Renderer {
     // Light: the day outside, a dim neon light in the studio.
     // The light and the sky of where one is (T449: a planet's own `nature.sky` and day), and the stars on a voyage.
     const here = watch ? watch.x : k.wandererCarpet().x;
-    const day = k.daylight(here);
+    // What the modules asked of the place one is in (T774), nothing of it with the corona: the kernel says none, and none is left here.
+    const air = this.ambience.update(k, dt, this.t, watch ?? k.wandererCarpet(), { ix, iy }, { shown: !revealed && !interior, sheltered: !!under && !under.water, away: alone });
+    const day = hourSeen(k.daylight(here), air);
     const starry = !!voyage || k.natureAt(here).sky === 'stars';
-    const night = 1 - day;
+    // The lamps are lit in a storm too.
+    const night = Math.max(1 - day, 0.45 * air.storm);
     if (revealed) {
       // The studio and its campus have their own light, day and night: neon and screens.
       this.sun.intensity = studio ? (CARTOON ? CARTOON_STUDIO.sun : 0) : 0.8;
       this.hemi.intensity = studio ? (CARTOON ? CARTOON_STUDIO.hemi : 0.9) : 1.0;
       this.scene.background = studio ? SKY.studio : SKY.corona;
       this.fog.near = this.fog.far = 1e6;
+      this.sun.shadow.intensity = CLEAR_SHADOW;
       if (CARTOON) {
         this.sun.color.set(CARTOON_INDOORS.sun);
         this.hemi.color.set(CARTOON_INDOORS.sky);
         this.hemi.groundColor.set(CARTOON_INDOORS.ground);
         SHADE.value.set(...CARTOON_INDOORS.shade);
         this.bloom.strength = CARTOON_INDOORS.bloom;
+      } else {
+        // The colours the ambience of the world may have given them (T774) stay in the world.
+        this.hemi.color.set(CLASSIC_HEMI.sky);
+        this.hemi.groundColor.set(CLASSIC_HEMI.ground);
+        this.sun.color.setHSL(0.09, 0.6, 0.9);
       }
     } else {
       if (CARTOON) {
@@ -500,27 +518,42 @@ export class Renderer {
       this.hemi.intensity *= this.dim;
       // Under the stars (T445) the sky is black, by day too: the light is the sun's, the sky has no air to colour.
       const bg = starry ? STAR_SKY.clone() : day > 0.6 ? SKY.day.clone() : day > 0.3 ? SKY.dusk.clone().lerp(SKY.day, (day - 0.3) / 0.3) : SKY.night.clone().lerp(SKY.dusk, day / 0.3);
-      const air = CARTOON ? aerial(this.distance, day) : { near: this.distance * 2.2, far: this.distance * 4.5 };
+      const haze = CARTOON ? aerial(this.distance, day) : { near: this.distance * 2.2, far: this.distance * 4.5 };
+      // The ambience over the light of the hour (T774).
+      const l = { sun: this.sun.color, sunIntensity: this.sun.intensity, sky: this.hemi.color, ground: this.hemi.groundColor, hemiIntensity: this.hemi.intensity, background: bg, ...haze, shadow: CLEAR_SHADOW };
+      if (!CARTOON) {
+        // The classic light has the same sky at every hour: from its own colours each frame.
+        l.sky.set(CLASSIC_HEMI.sky);
+        l.ground.set(CLASSIC_HEMI.ground);
+      }
+      weather(l, air, day, this.distance, starry);
+      this.sun.intensity = l.sunIntensity;
+      this.hemi.intensity = l.hemiIntensity;
+      this.sun.shadow.intensity = l.shadow;
+      haze.near = l.near;
+      haze.far = l.far;
       // Under the water (T481): the fog of the water, nearer and thicker the deeper one goes; what is not drawn is the water too.
       const wet = under?.water ? Math.max(0.35, Math.min(1, (under.depth - CUT_ABOVE) / WATER_DIM_DEPTH)) : 0;
       this.underwater += (wet - this.underwater) * Math.min(1, dt * 3);
       const w = this.underwater;
       if (w > 0.001) {
         bg.lerp(WATER_FOG.clone().multiplyScalar(0.35 + 0.65 * day), Math.min(1, w * 1.6));
-        air.near += (this.distance * (1 - 0.15 * w) - air.near) * Math.min(1, w * 1.6);
-        air.far += (this.distance * (2.6 - 0.8 * w) - air.far) * Math.min(1, w * 1.6);
+        haze.near += (this.distance * (1 - 0.15 * w) - haze.near) * Math.min(1, w * 1.6);
+        haze.far += (this.distance * (2.6 - 0.8 * w) - haze.far) * Math.min(1, w * 1.6);
       }
       this.scene.background = bg;
       this.fog.color.copy(bg);
       // On a voyage the ground is as far again as the altitude (T449): it goes away into the dark, and comes back from it.
       const up = voyage?.altitude ?? 0;
-      this.fog.near = air.near + up;
-      this.fog.far = air.far + up * 1.25;
+      this.fog.near = haze.near + up;
+      this.fog.far = haze.far + up * 1.25;
     }
     this.lights.update(k, studio ? 0 : night, { ox, oy }, this.t, watch ? { x: 0, y: 0 } : p);
     this.smoke.update(k, dt, { ox, oy }, !interior && !revealed && k.zone === 'sim');
     // Not on a voyage alone among the stars (T449): the places are hidden, and so is what their wind carries.
-    this.windborne.update(k, dt, this.t, { ox, oy }, watch ?? k.wandererCarpet(), !interior && !revealed && !alone && k.zone === 'sim');
+    // What falls (T774) falls on the ground: under it one sees none.
+    const falls = this.ambience.view && !under ? (key: string) => this.ambience.fallsOn(key) : undefined;
+    this.windborne.update(k, dt, this.t, { ox, oy }, watch ?? k.wandererCarpet(), !interior && !revealed && !alone && k.zone === 'sim', falls, indoors);
     this.flash.intensity = this.flashUntil > this.t ? 6 * ((this.flashUntil - this.t) / 0.6) : 0;
 
     // The camera follows the wanderer, from above.
