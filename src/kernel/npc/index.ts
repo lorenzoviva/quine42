@@ -128,6 +128,36 @@ export class Npc {
     return this.worksites.ventureBring(id, item);
   }
 
+  // --- Day-policy offers (T792, ADR-0429): life calendar & venture rules -------------------------
+
+  /** Answers an open `life:day` or `ventures:day` offer (`world.day_choose`): `true` or refusal reason. */
+  chooseDay(offer: string, choice: unknown, by: string): true | 'offer' | 'choice' | 'listen' {
+    if (this.lives.hasOffer(offer)) return this.lives.chooseOffer(offer, choice, by);
+    if (this.worksites.hasOffer(offer)) return this.worksites.chooseOffer(offer, choice, by);
+    return 'offer';
+  }
+
+  /** Whether `offer` is still open (waiting for a choice or a `council.ask("choose", …)` answer). */
+  offerOpen(offer: string): boolean {
+    return this.lives.hasOffer(offer) || this.worksites.hasOffer(offer);
+  }
+
+  /** Whether `offer` is open and not yet claimed by an earlier listener's `council.ask("choose", …)`. */
+  offerFree(offer: string): boolean {
+    return this.lives.offerFree(offer) || this.worksites.offerFree(offer);
+  }
+
+  /** Marks an open offer as waiting on a `council.ask("choose", …)` ticket opened while hearing it. */
+  offerWait(offer: string, by: string, ticket: string): void {
+    if (!this.lives.offerWait(offer, by, ticket)) this.worksites.offerWait(offer, by, ticket);
+  }
+
+  /** Settles any due day offer with the kernel's default choice. */
+  settleOffers(opts?: { force?: boolean; offer?: string; ticket?: string }): void {
+    this.lives.settleOffer(opts);
+    this.worksites.settleOffer(opts);
+  }
+
   // --- The people, for the kernel, the wanderer and the Council --------------------------------
 
   ensureIdentity(id: Id): Promise<Identity | undefined> {

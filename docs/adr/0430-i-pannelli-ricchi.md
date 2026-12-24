@@ -62,7 +62,7 @@ Da T773 restava un buco vicino: `world.open` dentro un evento, in molti, non arr
   `world.open` non apre più a chi capita.
 - **Il costo** (24/12/2026, su una macchina carica): ciò che un pannello mostra 3-6 µs ad aggiornamento, solo per chi ne ha uno aperto; otto client coi terminali aperti e fermi
   costano quanto otto senza. Una riga nel terminale di prova 2,7 ms, una casella della scacchiera 2,2, un tasto del labirinto 0,5: è il Lua del modulo.
-- **L'Ingegnere** riceve 1 400 token in più di riferimento, nella parte che la cache serve, e lo schema dei pannelli a ogni `forge.code`.
+- **L'Ingegnere** riceve 1 400 token in più fra ruolo e riferimento, nella parte che la cache serve, e i 560 dello schema dei pannelli a ogni `forge.code`.
 - **Sicurezza**: V-072, chiusa.
 - **Che cosa resta**: nessun modulo del seme ne apre ancora uno (li provano `tests/contratto/prova.pannelli` e i due moduli di prova,
   `tests/espressivita/moduli/obj.terminal` e `obj.chessboard`); se l'Ingegnere li scriva bene coi modelli veri non è provato. Un nome che un viandante scrive e un modulo dà a una

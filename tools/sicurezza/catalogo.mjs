@@ -820,5 +820,6 @@ export const UNCOVERED = {
   'V-068': 'le domande dei moduli al Concilio si provano sul kernel, sul server di sessione coi collegamenti finti e con fornitori finti (il kit non ha chiavi e non esce sulla rete): tests/sicurezza/domande-lua.test.ts',
   'V-069': "l'atmosfera chiesta da Lua si prova sul kernel, sulle funzioni pure, sugli strati del disegno senza schermo e sul server di sessione coi collegamenti finti: tests/sicurezza/ambiente.test.ts",
   'V-070': 'ciò che i moduli mettono nel mondo si prova sul kernel, sulle funzioni pure e nella sandbox: tests/sicurezza/cose-posate.test.ts',
+  'V-071': 'la politica del giorno da Lua (`life:day`, `ventures:day`, `world.day_choose`) si prova sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/politica-giorno.test.ts',
   'V-072': "i pannelli dei moduli si provano sul kernel, sul server di sessione coi collegamenti finti e su una pagina finta che rifiuta l'HTML: tests/sicurezza/pannelli.test.ts",
 };

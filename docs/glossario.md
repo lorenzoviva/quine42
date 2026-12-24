@@ -2920,11 +2920,18 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: `chronicle` in `world/people.json`, coi campi `day`, `text`, `weight`; `reflected`.
 
 ### Calendario delle vite
-- **Inglese**: `calendarDay`, `LifeEvent`, `LifeState`, `LIFE_FILE`, `LIFE_CHANCE`, `Lifetimes`, `npc.life`, `ageWorld`
-- **Definizione**: la regola del kernel che, una volta al giorno del mondo e senza chiamate, decide al più un evento di vita nell'universo (fidanzamento, nozze, trasloco, nascita, mestiere nuovo, morte naturale, amicizia o rivalità fra colleghi), dal seme e dai tratti, mai a chi un viandante vede; il Narratore lo racconta (`npc.life`) quando la manopola delle vite lo lascia (T245i, ADR-0343).
-- **Dove vive**: `src/kernel/npc/life.ts`, `src/kernel/npc/lifetimes.ts`, `world/life.json`
+- **Inglese**: `calendarDay`, `calendarCandidates`, `LifeEvent`, `LifeCandidate`, `LifeState`, `LIFE_FILE`, `LIFE_CHANCE`, `Lifetimes`, `npc.life`, `ageWorld`
+- **Definizione**: il motore del kernel che, una volta al giorno del mondo, calcola i candidati validi e fuori vista di un evento di vita (fidanzamento, nozze, trasloco, nascita, mestiere nuovo, morte naturale, amicizia o rivalità fra colleghi) e li offre con `life:day` al modulo di politica del seme (`world.calendar`, ADR-0429); senza risposta vale la scelta del kernel, e il Narratore lo racconta (`npc.life`) quando la manopola delle vite lo lascia (T245i, ADR-0343).
+- **Dove vive**: `src/kernel/npc/life.ts`, `src/kernel/npc/lifetimes.ts`, `universe/modules/world.calendar/`, `world/life.json`
 - **Da non usare**: `destino`, `eventi casuali` (non c'è niente di casuale: è il seme), `lifecycle`
 - **Fermo**: `world/life.json` (`day`, `since`, `events`), i valori di `LIFE_KINDS`, `died` e `livesWith` in `world/people.json`, `declared.why`, il compito `npc.life`.
+
+### Politica del giorno
+- **Inglese**: `world.day_choose`, `day_choose`, `dayChooseAsked`, `offerDay`, `chooseDay`, `describeLifeCandidate`, `selectLifeCandidates`, `VentureOfferItem`
+- **Definizione**: il modulo di base del seme (`world.calendar`) che ascolta gli eventi `life:day` e `ventures:day`, sceglie tra i candidati calcolati dal kernel (anche con `council.ask("choose", …)` quando la manopola `scripts` è accesa) e risponde con `world.day_choose(offer, choice)`; un'offerta è a uso singolo, una scelta fuori dai candidati è rifiutata, e senza risposta o allo scadere del tempo vale la scelta del kernel, che scrive registri, toglie corpi e committa (ADR-0429).
+- **Dove vive**: `universe/modules/world.calendar/`, `src/kernel/npc/life.ts`, `src/kernel/npc/lifetimes.ts`, `src/kernel/npc/worksites.ts`, `src/kernel/kernel.ts`, `src/kernel/contract.ts`
+- **Da non usare**: «regole del calendario» (per il modulo: le tabelle sono in `world.society`, la politica decide)
+- **Fermo**: gli eventi `life:day` e `ventures:day`, la funzione `world.day_choose`.
 
 ### Riflessione
 - **Inglese**: `npc.reflect`, `npcReflect`, `settleReflection`, `bondClaims`, `REFLECT_LINES`

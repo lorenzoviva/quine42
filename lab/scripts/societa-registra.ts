@@ -128,12 +128,15 @@ async function loadSavedNear(k: Kernel, chunks: ChunkStore): Promise<void> {
   }
 }
 
-/** Advances time and ticks only the society subsystem (without streaming new chunks). */
+/** Advances time and ticks the society subsystem plus day-policy events (without streaming new chunks). */
 function tickNpcOnly(k: Kernel, steps: number, dt = 1 / 20): void {
-  const priv = k as unknown as { tickCount: number };
+  const priv = k as unknown as { tickCount: number; hearEvents(): void; sandbox: { tickBegin(): void; tickEnd(): number } };
   for (let i = 0; i < steps; i++) {
     k.time += dt;
     priv.tickCount++;
+    priv.sandbox.tickBegin();
+    priv.hearEvents();
+    priv.sandbox.tickEnd();
     k.npc.tick();
   }
 }
