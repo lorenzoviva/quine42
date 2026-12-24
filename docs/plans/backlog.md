@@ -9823,7 +9823,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: test e typecheck verdi; commit su `task/T789`.
 - Dipende da: T788
 
-### T790 · La gente del mondo nei dati: `world.society` (B1) — `da fare`
+### T790 · La gente del mondo nei dati: `world.society` (B1) — `fatto` (`593def8d`)
 - Pipeline: neon · sforzo extra · stima 6% · approvato · priorità 38
 - Step: 46
 - Contesto: studio § 6.4, passo 1; risposta 2 A (dati e politica).
@@ -9836,6 +9836,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: test e typecheck verdi, il cricchetto delle parole abbassato, `societa.md`; commit su `task/T790`.
 - Dipende da: T771
+- Esito: creato il modulo di base `world.society` (`universe/modules/world.society/manifest.json`) con schema/validatore `societyErrors` e ripiego `SEED_SOCIETY` in `src/kernel/societydata.ts`, registrato `MANIFEST_FIELDS.society` nel Contratto; spostate nei dati le tabelle per lingua (`it`/`en`/`fr`/`es`), le costanti delle vite, fasi/oggetti/ruoli delle imprese, bivi e routine di `src/kernel/npc/`; rimossi id cablati (`item.ciocco`, `item.chiodi`, `smith`, `farmer`, `'p'`) e testo letto come dato in `life.ts`; corrette la giornata fissa a 600 s in `forks`, `away`, `ventures` e la cache di `readPeople` (`readPeopleView` + indice O(1) in `People`); `WORLD_WORDS` abbassato da 111 a 96; confronto sulle sei copie (`lab/scripts/societa-registra.ts`) con 0 differenze e 3 differenze attese nella prova a 900 s; ADR-0424, `societa.md`, `confine.md`, `contratto.md`, `struttura.md`, `AGENTS.md` (54 192 B), versione `0.14.41`; typecheck verde, 515/519 file passati nel giro completo e i 4 file di versione + `world-society`/`contratto`/`documenti` verdi dopo il ritocco di `universe/universe.json` (intera suite non rieseguita una seconda volta dopo quel solo ritocco di versione).
 
 ### T791 · Gli abiti e la via del seme dei bivi in Lua (B2) — `da fare`
 - Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 39
