@@ -113,7 +113,7 @@ export class StepGate implements UniverseBackend {
     return this.held.length;
   }
 
-  listMaps(): Promise<Array<{ file: string; name: string; layout: string }>> {
+  listMaps(): Promise<Array<{ file: string; name: string; layout: string; placed?: number }>> {
     return this.target.listMaps?.() ?? Promise.resolve([]);
   }
 

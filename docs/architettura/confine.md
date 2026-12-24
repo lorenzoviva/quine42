@@ -122,7 +122,8 @@ Il registro del Contratto, il suo test, le mancanze di primitive nel registro de
 imprese letti per elenchi di campi, una riga di cronaca, il caso dell'universo, le manopole (→ [`contratto.md`](contratto.md#i-registri-letti-da-lua)), il **seme che non segue più** ([ADR-0423](../adr/0423-il-seme-che-non-segue-piu.md)), e le **tabelle della società nei dati** (`world.society`, [ADR-0425](../adr/0425-la-gente-del-mondo-nei-dati.md), passo 1 del § 6.4).
 Ci sono **le domande al Concilio** (`council.ask`, [ADR-0426](../adr/0426-chiedere-al-concilio-da-lua.md), → [`contratto.md`](contratto.md#le-domande-al-concilio)), **l'ora e
 l'atmosfera** ([ADR-0427](../adr/0427-l-ora-la-luce-e-l-atmosfera-per-regione-da-lua.md)): il giorno e la luce letti, il tempo che fa e il colore del suolo chiesti per
-una regione e per un tempo (→ [`contratto.md`](contratto.md#latmosfera-chiesta-da-un-modulo)), e **la politica del giorno nel seme** (`world.calendar`, `life:day`, `ventures:day`, `world.day_choose`, [ADR-0429](../adr/0429-il-calendario-e-le-regole-del-giorno-come-politica.md), passo 3 del § 6.4, → [`societa.md`](societa.md)).
-Non ci sono ancora: le altre primitive (cose posate, pannelli ricchi, azioni di
-forma, effetti, input), le librerie `lib.*`, i cataloghi e i timbri nel seme, abiti e bivi in Lua, l'Ingegnere a turni, un compito che scriva un impianto o
+una regione e per un tempo (→ [`contratto.md`](contratto.md#latmosfera-chiesta-da-un-modulo)).
+E ci sono **le cose che restano e le azioni di forma** ([ADR-0428](../adr/0428-le-cose-che-restano-e-le-azioni-di-forma-da-lua.md)): `world.place` nel piano di un luogo, le azioni del menu da Lua, nessun
+corpo murato (→ [`contratto.md`](contratto.md#le-cose-che-restano-e-le-loro-forme)), e **la politica del giorno nel seme** (`world.calendar`, `life:day`, `ventures:day`, `world.day_choose`, [ADR-0429](../adr/0429-il-calendario-e-le-regole-del-giorno-come-politica.md), passo 3 del § 6.4, → [`societa.md`](societa.md)).
+Non ci sono ancora: le altre primitive (pannelli ricchi, effetti, input), le librerie `lib.*`, i cataloghi e i timbri nel seme, abiti e bivi in Lua, l'Ingegnere a turni, un compito che scriva un impianto o
 un ipogeo. Sono la catena dello step 46, un task per voce.

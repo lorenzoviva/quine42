@@ -189,6 +189,21 @@ export interface Host {
   nearest(x: number, y: number, r: number, tag?: string): number | undefined;
   has_tag(id: number, tag: string): boolean;
   break_entity(id: number): void;
+  /**
+   * A thing of the module `module` put down at a point to stay (T775, ADR-0428): written in the plan of its place with who asked (the module
+   * running, the wanderer acting), where the kernel finds that it stands free and closes no way. `{id}`, or `{why}` (`LUA_PLACE_REASONS`).
+   */
+  place(module: unknown, x: unknown, y: unknown, yaw?: unknown, state?: unknown): { id: number } | { why: string };
+  /** Takes away for good a thing the module running put down with `place` (T775); false when it is not one of its own. */
+  unplace(id: unknown): boolean;
+  /** Who a thing is at every opening of the world (T775): its origin, or undefined for what does not stay. */
+  origin(id: unknown): string | undefined;
+  /** An action of the program of a thing done on it (T775), as from its menu: whether its form changed. */
+  form_do(id: unknown, action: unknown): boolean;
+  /** The names of the actions of a thing that would change its form now (T775). */
+  form_actions(id: unknown): unknown;
+  /** The form of a thing as its program makes it, without the actions done on it (T775): whether it changed. */
+  form_reset(id: unknown): boolean;
   say(text: string): void;
   speak(id: number, text: string): void;
   inv_add(id: number, item: string, n: number): number;
@@ -717,6 +732,12 @@ function emptyHost(): Host {
     nearest: () => undefined,
     has_tag: () => false,
     break_entity: () => {},
+    place: () => ({ why: 'module' }),
+    unplace: () => false,
+    origin: () => undefined,
+    form_do: () => false,
+    form_actions: () => [],
+    form_reset: () => false,
     say: () => {},
     speak: () => {},
     inv_add: () => 0,

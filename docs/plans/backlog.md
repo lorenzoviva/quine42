@@ -9640,7 +9640,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T773
 - Esito: `world.day`, `world.daylight` e `world.ambient_set` (`tint`, `fog`, `sky`, `precip`, `ground`) per regione, per la terra fra le regioni o per tutto il mondo (solo da un modulo di sistema), in `state.json → ambient` con scadenza e modulo; tetti in `LUA_LIMITS.ambient` e guasto `module:<id>:ambient`; campo `ambient` in `welcome` e `update`; disegno in `src/render/ambience.ts` e nelle particelle di `windborne.ts`; il suolo senza grana ha un materiale suo (`MAT.land`); prova `prova.ambiente` e modulo `mech.inverno` (inverno con zero caselle in `plan.edits`); costo 6, 7 e 16 µs; kernel 0.14.45, ADR-0427, glossario «Atmosfera» e «Ora del mondo». Sicurezza: V-069 aggiunta e chiusa alla nascita. Test: suite intera 6.130 verdi e 2 rossi; uno corretto dopo (`durata.test.ts`, rilanciato da solo, verde), l'altro è `tests/sicurezza/registro.test.ts` («numeri senza buchi»), rosso finché non entra la V-068 di T786: integrare dopo T786. Manca: nessun modulo del seme chiede ancora un tempo; niente suono della pioggia; ciuffi, alberi e tetti non si imbiancano; Concilio e abitanti non sanno che tempo fa. Non provato: l'Ingegnere coi modelli veri; l'aspetto classico (`?classica`) e i mondi coi pianeti a schermo; l'ultima correzione (niente gocce portate dal vento dentro la casa in cui si è) è coperta solo in parte dai test e non è stata rivista nel browser.
 
-### T775 · `L` e `F`: cose posate che durano e azioni di forma da Lua (A3) — `da fare`
+### T775 · `L` e `F`: cose posate che durano e azioni di forma da Lua (A3) — `fatto` (`8a85ebbb`)
 - Pipeline: claude · sforzo extra · stima 4.5% · approvato · browser · priorità 23
 - Step: 46
 - Contesto: studio § 5.2 e § 5.3.
@@ -9655,6 +9655,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: sì, leggero — una cosa posata e una forma cambiata da Lua, prima e dopo una ricarica.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T775`.
 - Dipende da: T771
+- Esito: `world.place`, `world.unplace`, `world.origin`, `world.form_do`, `world.form_actions`, `world.form_reset` (ADR-0428, V-070, kernel 0.14.46); lo scenario «posa» di T183 e una forma cambiata da Lua durano a una riapertura; nessun corpo murato, corretto anche dal menu; tetti per tick, minuto, ora, luogo, universo ed entità vive; 6 135 test verdi, typecheck verde, unico rosso `registro.test.ts` («numeri senza buchi») finché non entrano V-068 e V-069. Manca: il merge con `T801`, non ancora nel base; un modulo del seme che usi le primitive. Non provato: l'Ingegnere coi modelli veri; due schede nel browser (in molti c'è solo il test col server di sessione).
 
 ### T776 · Le mancanze di primitive nel registro del Concilio (A4) — `fatto` (`8346bbfa`)
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 24
@@ -10031,7 +10032,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: —
 - Esito: T786 e T774 integrati in `task/T801` con due commit di merge (kernel 0.14.44 poi 0.14.45, ADR-0426 e ADR-0427, V-068 e V-069), entrambi i lati tenuti, tabelle del Contratto e censimento rigenerati, `AGENTS.md` 54.733 byte. In più rispetto al merge: pesi di `forge.code` e `forge.fix` in `CALL_TOKENS` e tabella di `costi.md` rifatti sul riferimento dell'API di oggi (18.800 → 26.700 token di prompt, contati a 3,5 caratteri per token, non misurati); `confine.md` aggiornato; quattro test nuovi su `scripts` ed `engineerTier` insieme e su ciò che arriva a un client. Test: typecheck verde; suite intera verde al primo giro (524 file, 6.182 passati, 1 saltato), nessun rosso da attribuire né file da rilanciare. Sicurezza: nessuna superficie nuova oltre a V-068 e V-069, chiuse alla nascita nei loro task; `registro.test.ts` è verde. Manca: `docs/pipeline/domande/T786.md` resta aperta, la chiude l'orchestratore; chi allunga il riferimento dell'API deve rifare a mano il conto dei token (come, è in `costi.md`). Non provato: nessuna chiamata pagata, quindi OpenRouter con la ritenzione zero e l'Ingegnere coi modelli veri restano da provare; niente visto a schermo.
 
-### T802 · Integrare T775 sopra T801 — `da fare`
+### T802 · Integrare T775 sopra T801 — `fatto` (`112648e9`)
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 1
 - Step: —
 - Confine: quello di `T775` (kernel K5 e K2 → espone: `world.place`, `world.unplace`, `world.origin`, `world.form_do`, `world.form_actions`, `world.form_reset`); il merge non aggiunge altro
@@ -10053,3 +10054,4 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no (la verifica di T775 è fatta: `docs/catture/T775/`).
 - Quando è fatto: i commit di merge su `task/T802`; suite, test mirati e typecheck verdi; righe `CONFINE:` e Sicurezza.
 - Dipende da: —
+- Esito: uniti `task/T801` (`802ebd2a`) e `task/T775` (`112648e9`, kernel 0.14.46, ADR-0428, V-070), risolti i 13 conflitti, aggiornati `CALL_TOKENS` (`forge.code` 28 000 / 22 500, `forge.fix` 28 200 / 22 500 su 48 295 caratteri) e `docs/architettura/costi.md`, rigenerati Contratto e censimento del glossario; typecheck, 19 file mirati (324 test), `tests/sicurezza/` (56 file, 829 test, `registro.test.ts` senza buchi) e suite intera (526 file, 6 209 verdi, 1 saltato) tutti verdi; `T801` integrato in `3d` sullo stesso commit `350679a7`, nessun riallineamento aggiuntivo necessario; sicurezza: nessuna superficie nuova oltre V-070 già nel registro. Manca: nulla per l'integrazione. Non provato: browser (già verificato in T775, `docs/catture/T775/`).

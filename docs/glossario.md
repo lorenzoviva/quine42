@@ -2121,7 +2121,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Rientro sicuro
 - **Inglese**: `safeReturn`, `nearestFree`, `SafeWorld`, `SAFE_RETURN`, `safeReturnWanderer`
-- **Definizione**: riportare un corpo sul libero più vicino quando il posto dov'era è cambiato mentre era via (un complesso rifatto sulla planimetria ha un muro lì): resta dov'è se è libero; se no va sul posto libero più vicino del suo piano; un viandante, se vicino non ce n'è, sulla casella più vicina della rete del suo luogo, poi dei luoghi accanto, l'origine in fondo. Vale per i viandanti, per le cose spostate da un viandante e per quelle posate sui mobili; le persone si posano a ogni caricamento sui pavimenti di oggi.
+- **Definizione**: riportare un corpo sul libero più vicino quando il posto dov'era è cambiato mentre era via (un complesso rifatto sulla planimetria ha un muro lì): resta dov'è se è libero; se no va sul posto libero più vicino del suo piano; un viandante, se vicino non ce n'è, sulla casella più vicina della rete del suo luogo, poi dei luoghi accanto, l'origine in fondo. Vale per i viandanti, per le cose spostate da un viandante, per quelle messe da un modulo e per quelle posate sui mobili; le persone si posano a ogni caricamento sui pavimenti di oggi. Vale anche quando a cambiare è la forma di una cosa sotto chi le sta dentro (una porta che si chiude, T775): lì per i viandanti e per le persone (`freeBodies`).
 - **Dove vive**: `src/kernel/safereturn.ts`, `src/kernel/kernel.ts` (`safeReturnWanderer`, `safeReturnThings`, `safeReturnIn`, `safeReturnAround`)
 - **Da non usare**: «rientro» da solo (è `inset`, l'aspetto della cima di un terreno), «teletrasporto», «respawn»
 - **Fermo**: nessuno (non scrive niente di suo: la posizione salvata è quella di sempre).
@@ -3153,6 +3153,27 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/moving.ts`
 - **Da non usare**: `trasferita`
 - **Fermo**: il campo `moved` di `world/state.json`.
+
+### Cosa messa da un modulo
+- **Inglese**: `world.place`, `world.unplace`, `PlacedThing`, `placeThing`, `placedOrigin`, `readPlacedThings`
+- **Definizione**: una cosa del mondo che un modulo ha messo in un luogo perché resti: scritta nel piano del luogo col modulo, il punto, il verso, chi l'ha messa e il viandante che agiva, va e torna col luogo come quelle con cui il luogo è nato, col suo contenitore, la sua forma e il suo stato. Presa da un viandante diventa una cosa portata, poi spostata, e non è più del modulo (T775, ADR-0428).
+- **Dove vive**: `src/kernel/placedthings.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «oggetto posato» (è ciò che un viandante mette su un mobile), «entità di Lua» (è ciò che `world.spawn` crea e che non resta)
+- **Fermo**: i campi `placed` e `placedNext` del piano di un luogo, l'origine `<luogo>#p<numero>`, i perché di `LUA_PLACE_REASONS`.
+
+### Origine di una cosa
+- **Inglese**: `origin`, `world.origin`, `originSeen`
+- **Definizione**: chi è una cosa a ogni apertura del mondo (`0,0#o3`, `3,-2#p7`), mentre il suo id cambia: sotto di lei il kernel tiene il contenitore, le azioni di forma, ciò che è stato preso, e un modulo tiene nel suo magazzino ciò che ne sa. Ciò che non resta non ne ha.
+- **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/placedthings.ts`, `src/kernel/store.ts` (la chiave di un magazzino può esserlo)
+- **Da non usare**: «id» (è il numero dell'entità in questa sessione), «chiave» da solo (è anche quella di un magazzino o di un modello)
+- **Fermo**: il componente `origin`, le chiavi di `world/state.json → containers, forms, consumed, moved`.
+
+### Azione di forma
+- **Inglese**: `doModelAction`, `resetForm`, `modelActions`, `world.form_do`, `world.form_actions`, `world.form_reset`
+- **Definizione**: una `<action>` del programma di un modello fatta su un'istanza: la porta si apre, la vela si ammaina. La fanno il menu, ciò che un viandante scrive in «Altro…», una persona a una porta e un modulo; resta per origine, e chi sta dove la forma diventa solida va sul pavimento libero più vicino (`freeBodies`, T775, ADR-0428).
+- **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/forms.ts` (`instanceGrid`, `withAction`)
+- **Da non usare**: «animazione» (è `<animation>`: si muove e torna), «azione» da solo per una di forma (è ciò che si fa a una cosa dal menu)
+- **Fermo**: il campo `forms` di `world/state.json`, `done` di una forma sul filo.
 
 ### Oggetto impugnato
 - **Inglese**: `heldBy`, `hold`, `Holding`, `held`

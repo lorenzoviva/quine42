@@ -1,4 +1,4 @@
-// V-070 (T792, ADR-0429): the day-policy events (`life:day`, `ventures:day`) and `world.day_choose(offer, choice)`.
+// V-071 (T792, ADR-0429): the day-policy events (`life:day`, `ventures:day`) and `world.day_choose(offer, choice)`.
 // What must hold: ceilings live in `LUA_LIMITS.calendar` (rule 8e); choices outside the kernel's candidates, malformed values, forged or
 // already-closed offers are refused (single-use offer, never double-executed); only a module that listens to the event may answer it; a
 // carpet rune (wanderer, rule 8b), a mirror client and a read-only universe are refused; rate-limiting stops floods with one fault and a
@@ -103,15 +103,15 @@ function makeFiles(opts: { logic?: string; events?: string[]; extraModules?: Rec
   return files;
 }
 
-describe('V-070 · la politica del giorno da Lua (life:day, ventures:day, world.day_choose)', () => {
-  it('V-070 i tetti sono del kernel, in una tabella sola', () => {
+describe('V-071 · la politica del giorno da Lua (life:day, ventures:day, world.day_choose)', () => {
+  it('V-071 i tetti sono del kernel, in una tabella sola', () => {
     expect(L.candidates.value).toBeLessThanOrEqual(16);
     expect(L.calls.value).toBeLessThanOrEqual(16);
     expect(L.timeout.value).toBeGreaterThanOrEqual(5);
     expect(L.timeout.value).toBeLessThanOrEqual(30);
   });
 
-  it('V-070 una scelta fuori dai candidati, malformata o ripetuta sulla stessa offerta è rifiutata (offerta a uso singolo)', async () => {
+  it('V-071 una scelta fuori dai candidati, malformata o ripetuta sulla stessa offerta è rifiutata (offerta a uso singolo)', async () => {
     const logic = `local M = {}
 function M.on_event(name, data)
   if name ~= "life:day" then return end
@@ -135,7 +135,7 @@ return M
     expect(res).toMatchObject({ a: false, wa: 'choice', b: false, wb: 'choice', c: false, wc: 'choice', d: false, wd: 'choice', e: false, we: 'offer', ok: true, dup: false, wdup: 'offer' });
   }, 60_000);
 
-  it('V-070 un modulo che non ascolta l’evento non può rispondere a un’offerta altrui (listen)', async () => {
+  it('V-071 un modulo che non ascolta l’evento non può rispondere a un’offerta altrui (listen)', async () => {
     // `world.calendar` receives `life:day` and broadcasts the offer token to a bystander module that does NOT listen to `life:day`.
     const leaker = `local M = {}
 function M.on_event(name, data)
@@ -176,7 +176,7 @@ return M
     expect(k.npc.offerOpen(offer)).toBe(true);
   }, 60_000);
 
-  it('V-070 solo un modulo del mondo sceglie: mai una riga del tappeto (regola 8b), mai uno specchio, mai un universo in sola lettura', async () => {
+  it('V-071 solo un modulo del mondo sceglie: mai una riga del tappeto (regola 8b), mai uno specchio, mai un universo in sola lettura', async () => {
     const k = await Kernel.boot({ files: makeFiles(), store: memoryStore(), ai: new MockAiModels() });
     const self = k as unknown as { lineRunning: boolean };
     expect(k.sandbox.setLine('politica', '(function() local ok, why = world.day_choose("l1x", "none"); return tostring(ok) .. ":" .. tostring(why) end)()')).toBeNull();
@@ -198,7 +198,7 @@ return M
     expect(ro.runModule('prova.solalettura', 'try_choose').value).toBe('false:readonly');
   }, 60_000);
 
-  it('V-070 troppe chiamate a world.day_choose in un tick: tetto del kernel (regola 8e), guasto unico che passa dopo un secondo quieto', async () => {
+  it('V-071 troppe chiamate a world.day_choose in un tick: tetto del kernel (regola 8e), guasto unico che passa dopo un secondo quieto', async () => {
     const flooder = `local M = {}
 function M.flood(n)
   local rates = 0
@@ -221,7 +221,7 @@ return M
     expect(k.faults.has('module:prova.raffica:calendar')).toBe(false);
   }, 60_000);
 
-  it('V-070 un council.ask lento non ferma il calendario (scadenza → scelta del kernel) e gli invarianti (visto dal viandante) si ricontrollano alla risposta', async () => {
+  it('V-071 un council.ask lento non ferma il calendario (scadenza → scelta del kernel) e gli invarianti (visto dal viandante) si ricontrollano alla risposta', async () => {
     // Part A: slow `council.ask` that never resolves -> after `L.timeout` seconds, kernel falls back to its own default and writes `life.json`.
     const v = village();
     const probe = await Kernel.boot({ files: makeFiles(), store: memoryStore(), ai: new MockAiModels() });
@@ -275,7 +275,7 @@ return M
     expect(after.events).toEqual([]);
   }, 90_000);
 
-  it('V-070 regole 8f e 9: nessuna parola di viandante né ricordo negli eventi del giorno, e ai client in multigiocatore non esce nulla di offerte né candidati', async () => {
+  it('V-071 regole 8f e 9: nessuna parola di viandante né ricordo negli eventi del giorno, e ai client in multigiocatore non esce nulla di offerte né candidati', async () => {
     const spy = `local M = {}
 function M.on_event(name, data)
   if name == "life:day" then

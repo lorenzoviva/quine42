@@ -43,7 +43,7 @@ Gli scenari provati in codice. Le colonne dicono se lo scenario regge lì, per i
 | Stagioni | `mech.stagioni` | ● | ● | ◐ | Il calendario è una funzione di `time`, che dura. La neve andava messa casella per casella e restava per sempre in `plan.edits`: dal kernel 0.14.45 si chiede per la regione e per un tempo (ADR-0427, `mech.inverno`), e non resta niente. **Tempo, aspetto** | sì |
 | Torneo a turni | `mech.torneo` | ● | ○ | ◐ | Turni e tabellone di tutti funzionano; il tabellone non dura e non arriva al client. **Turni, stato condiviso** | sì |
 | Carro con più persone | `mech.carro` | ◐ | ○ | ◐ | Porta più corpi di quanto si sposta, ma solo un viandante ha i tasti. Il `passo` del client può contraddirlo: letto in `server.ts`, non provato. **Movimento, multigiocatore** | sì in parte |
-| Costruzioni del viandante | `mech.posa` | ● | ◐ | ◐ | Il muro dura, il mobile sparisce, nessuno dei due dice chi l'ha fatto. **Stato durevole** | sì |
+| Costruzioni del viandante | `mech.posa` | ● | ◐ | ◐ | Il muro durava, il mobile spariva, nessuno dei due diceva chi l'aveva fatto: dal kernel 0.14.46 il mobile è una cosa messa da un modulo (`world.place`, ADR-0428), resta e il piano dice chi. **Stato durevole** | sì |
 
 **Totale:** da solo in una sessione 10 interi e 3 in parte; dopo una riapertura 2 interi (cantiere, stagioni) e 3 in parte (fucile, bisca, costruzioni); in multigiocatore nessuno intero. Ciò che dichiaro possibile ha un test; `◐` e `○` in multigiocatore derivano da due prove (`LIMIT (multiplayer)`) e da ciò che ogni modulo usa, non da una partita per modulo.
 
@@ -122,12 +122,12 @@ Gli scenari 35 e 36 non hanno un modulo di prova: li coprono gli effetti `terren
 | Q | **Corpi: quota, sedile, stazza** | 8 | movimento | Quota libera non cancellata da `settleHeights`; `body.portato_da`, valido anche sul client; corpi più larghi. Il sedile è il ponte del veicolo da T439 (ADR-0227: chi sta sul ponte è portato), sul client con T442; quota e stazza restano |
 | O | **Fuori vista** | 6 | fuori vista | `M.on_return(luogo, trascorso)` per recuperare al ritorno; caselle di un luogo non caricato. **Fatta** (ADR-0149, ADR-0421, ADR-0422): `on_return`, `day:phase`, i luoghi, gli individui e le imprese letti anche dove nessuno è; non le caselle |
 | X | **Effetti e suono da Lua** | 6 | aspetto | `fx.play(id)`, `sound.play(id)`, un evento al client (ADR-0126: il suono resta del client) |
-| L | **Cose posate che durano** | 5 | stato durevole | `world.place(modulo, x, y)` scrive in `plan.objects`, con i componenti che dichiara `persist` |
+| L | **Cose posate che durano** | 5 | stato durevole | `world.place(modulo, x, y)` scrive in `plan.objects`, con i componenti che dichiara `persist`. **Fatta** (ADR-0428): in `plan.placed`, col modulo e il viandante; lo stato nel magazzino, sotto `world.origin` |
 | K | **I comandi di ogni viandante** | 4 | multigiocatore | Tasti tenuti e posizione nel mondo di ognuno visibili a un sistema (`world.wanderers()`, `input.held(azione, id)`) |
 | U | **Pannelli ricchi** | 4 | pannelli | `ui.open` da un'entità, griglia, testo libero, lista che cambia. Oggi 16 elementi fissi, nell'inventario |
 | R | **Chiedere al Concilio** | 4 | Concilio | `council.ask(tema)`, entro un coefficiente e con chi paga (regole 8e, 8i) |
 | N | **Percorsi e vista** | 4 | NPC | `world.path`, `world.los`. In Lua si possono scrivere, ma il budget del tick è di tutti |
-| F | **Aspetto d'istanza** | 3 | aspetto | `world.form_do(id, azione)`: un'`<action>` da Lua, salvata come quelle del kernel |
+| F | **Aspetto d'istanza** | 3 | aspetto | `world.form_do(id, azione)`: un'`<action>` da Lua, salvata come quelle del kernel. **Fatta** (ADR-0428), con `form_actions` e `form_reset`; nessun corpo resta murato |
 | A | **Ambiente** | 3 | ambiente | Tinta di terreno e luce, meteo, `world.daylight()`, senza scrivere in `plan.edits`. **Fatta** (ADR-0427): `world.day`, `world.daylight`, `world.ambient_set` per regione e per un tempo; solo aspetto, chi rallenta nella neve è la fisica |
 | I | **Input e mira** | 2 | input | `input.pressed`, la direzione del mouse |
 | C | **Camera** | 2 | camera | Seguire, inquadrare, scuotere, entro la regola 8. Non provabile senza schermo |
