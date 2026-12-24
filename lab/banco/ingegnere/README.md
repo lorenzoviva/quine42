@@ -15,8 +15,8 @@ La domanda: un Ingegnere che lavora a turni, con gli strumenti del kernel, scriv
    ciclo: **53 confronti vinti a 10** su cinque modelli. È la cosa da fare per prima, a ogni livello.
 3. **Un ciclo corretto e avvertito vince ancora**, ma non dappertutto: a `max` 12 confronti a 3, a `standard` su Haiku 13 a 2; a `strong` su Sonnet
    perde 4 a 11.
-4. **Sopra `max` non c'è margine**: Fable 5.2, visto accanto a Opus 5.6, prende 4,1 contro 7,6 in una chiamata e 5,4 contro 5,5 nel ciclo, a un
-   prezzo a token doppio.
+4. **Sopra `max` non c'è margine**, con ciò che oggi si dice all'Ingegnere: Fable 5.2, visto accanto a Opus 5.6, prende 4,1 contro 7,6 in una
+   chiamata e 5,4 contro 5,5 nel ciclo, a un prezzo a token doppio.
 
 ## La raccomandazione, livello per livello
 
@@ -50,7 +50,7 @@ Haiku nel ciclo corretto vale quanto Sonnet avvertito, a un quarto del prezzo.
 
 ## Perché la chiamata di oggi è debole
 
-Quattro cose che il riferimento dell'API non dice, trovate leggendo i giudizi e provate nel kernel:
+Quattro cose che il riferimento dell'API non dice, trovate leggendo i giudizi; le prime due provate nel kernel, le altre lette nel codice:
 
 - **`type(x)` di ciò che viene dal kernel dice `"userdata"`**, non `"table"`: un componente di `ecs.get`, un valore di `world.store_get`, le liste di
   `world` (solo `world.day()` è una tabella vera). Chi controlla ciò che legge con `type(x) == "table"` butta via i propri dati. Ci cade di più **chi
