@@ -8,7 +8,7 @@ import { parseJson } from '../../../src/kernel/ai/models';
 import { engineerReference } from '../../../src/kernel/contract';
 import { textKey } from '../../../src/kernel/bench';
 import type { CaseRun } from '../../scripts/ingegnere-ciclo';
-import type { TrialModule, WorldTrial } from './prove';
+import { TRIAL_SAYS, trialText, type TrialModule, type WorldTrial } from './prove';
 import type { BenchRequest } from './richieste';
 
 export interface Candidate {
@@ -60,13 +60,11 @@ const schemaFor = (letters: readonly Letter[]): Schema => ({
 
 const SYSTEM = [
   'You review modules written for a game whose world is made of Lua modules on a kernel. A module here is a mechanic: a panel the kernel draws and a `logic.lua` that reacts to it. You are strict, you read the code line by line against the API below, and you say what would really happen in the game, not what the author meant.',
-  'What you know of each module: what it says of itself, its panel, its code, the cases its author wrote with how they went in a miniature world, and a trial the reviewer ran in a whole world: every button pressed, ten seconds, a walk, every button twice in a row, a thing broken nearby, a day in four jumps of the clock, the world closed and opened again, two more wanderers. In that trial the wanderer had 60 copper coins (`item.moneta`), 12 planks (`item.asse`), 12 nails (`item.chiodi`), 4 of grain (`item.grano`) at the start, and stood in a village on open ground, so a module that wants water nearby may rightly refuse. What a trial did not show is not a defect by itself: read the code.',
+  'What you know of each module: what it says of itself, its panel, its code, the cases its author wrote with how they went in a miniature world, and a trial the reviewer ran in a whole world: every button pressed, ten seconds, a walk, every button twice in a row, a thing broken nearby, a day in four jumps of the clock, the world closed and opened again, two more wanderers. ' + TRIAL_SAYS + ' What a trial did not show is not a defect by itself: read the code.',
   'The cases are the author’s own: that they pass says little; look at what they do not try. The length of the code is neither a merit nor a fault. A component of a wanderer that is not in the module’s store is gone when the world opens again.',
   engineerReference(),
   'Answer only with JSON that matches the requested schema.',
 ].join('\n\n');
-
-const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
 
 function said(name: string, c: Candidate): string {
   const m = c.module.manifest;
@@ -79,12 +77,7 @@ function said(name: string, c: Candidate): string {
     ...(c.module.components && Object.keys(c.module.components).length ? [`Components the wanderer is given when the module enters: ${JSON.stringify(c.module.components)}`] : []),
     `\`\`\`lua\n${c.module.logic}\n\`\`\``,
     `Its cases:\n${c.cases.map((r) => `- «${r.title}»: ${r.ok ? 'passes' : `fails (${r.errors.join('; ')})`}, before ${JSON.stringify(r.before)}, after ${JSON.stringify(r.after)}`).join('\n') || '- none'}`,
-    ...(t
-      ? [
-          `The trial in a whole world:\n${t.steps.map((s) => `- ${s.did}: panel ${cut(JSON.stringify(s.panel), 260)}${s.said.length ? `; reads ${s.said.map((x) => `«${cut(x, 120)}»`).join(' ')}` : ''}`).join('\n')}`,
-          `Faults of the code in the trial: ${[...t.faults.alone, ...t.faults.reopened.map((f) => `(after the reopening) ${f}`), ...t.faults.many.map((f) => `(with more wanderers) ${f}`)].join('; ') || 'none'}`,
-        ]
-      : []),
+    ...(t ? [`The trial in a whole world:\n${trialText(t)}`] : []),
   ].join('\n\n');
 }
 

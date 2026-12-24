@@ -8,7 +8,7 @@ import { BenchModels, Brake, BrakeError, LocalEngineer, worstCost } from '../lab
 import { judge, shownOrder } from '../lab/banco/ingegnere/giudice';
 import { tryInWorld } from '../lab/banco/ingegnere/prove';
 import { REQUESTS } from '../lab/banco/ingegnere/richieste';
-import { check, contractTool, draftOf, engineerLoop, LOOP_LIMITS, onWorkbench, readable, readTool, singleCall } from '../lab/scripts/ingegnere-ciclo';
+import { check, contractTool, draftOf, engineerLoop, LOOP_LIMITS, onWorkbench, readable, readTool, revisedCall, singleCall } from '../lab/scripts/ingegnere-ciclo';
 import { Council } from '../src/kernel/agents/council';
 import { EngineerRequest } from '../src/kernel/agents/engineer';
 import { emptyUsage, type AiModels, type TextCall } from '../src/kernel/ai/models';
@@ -167,6 +167,28 @@ describe('the loop of turns, with a scripted Engineer', () => {
     expect(dear.r).toMatchObject({ how: 'last-valid', stopped: 'ceiling' });
     const lost = await run(['non è JSON', 'nemmeno'], 2, new EngineerRequest('claude-opus-5-6', 9));
     expect(lost.r).toMatchObject({ how: 'nothing', stopped: 'turns' });
+  });
+});
+
+describe('one revision with what the kernel saw', () => {
+  it('two calls, the second with the module and what was seen of it; a revision that does not hold leaves the first', async () => {
+    const k = await world();
+    const run = async (answers: unknown[]) => {
+      const models = scripted(answers);
+      const r = await revisedCall(new Council(models, () => k.council.world()), k, 'Un conto', { engineer: new EngineerRequest('claude-opus-5-6', 0.6), ctx, trial: async () => 'VISTO NEL MONDO' });
+      return { r, calls: models.calls };
+    };
+    const good = await run([counter(false), counter(true)]);
+    expect(good.calls.length).toBe(2);
+    expect(good.calls[1].prompt).toContain('VISTO NEL MONDO');
+    expect(good.calls[1].prompt).toContain('case «Si conta»: passes');
+    expect(good.calls[1].prompt).toContain('Conta che si perde');
+    expect(good.r.taken!.logic).toContain('store_get');
+    const worse = await run([counter(false), { ...counter(true), logic: 'return 3 +' }]);
+    expect(worse.r.taken!.draft.name).toBe('Conta che si perde');
+    const refused = await run([{ ...counter(true), logic: 'return 3 +' }, counter(true)]);
+    expect(refused.calls[1].prompt).toContain('REFUSED');
+    expect(refused.r.taken!.draft.name).toBe('Conta che resta');
   });
 });
 

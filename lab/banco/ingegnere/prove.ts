@@ -150,16 +150,21 @@ export async function tryInWorld(m: TrialModule): Promise<WorldTrial> {
     step('walks to the right for two seconds', () => k.input.setHeld('right', true), 2);
     k.input.releaseAll();
     for (const b of buttons) step(`button ${b}, twice in a row`, () => (k.uiAction(panel!.id, b), k.uiAction(panel!.id, b)), 6);
-    // The things of the place break: a third of what stands around, by the hand of who plays (an event of the world for who listens).
-    step('breaks a thing nearby', () => {
+    // A thing of the place breaks by the hand of who plays: an event of the world for who listens.
+    const breaks = () => {
       const at = k.wandererCarpet();
       const near = k.ecs.query('module', 'pos').filter((e) => e !== k.wandererEntity && !k.ecs.get(e, 'wander') && Math.hypot(k.ecs.get(e, 'pos').x - at.x, k.ecs.get(e, 'pos').y - at.y) < 30);
       if (near.length) (k as unknown as { breakEntity(id: number, by?: string): void }).breakEntity(near[0], k.wanderer().id);
-    }, 2);
+    };
+    step('breaks a thing nearby', breaks, 2);
     for (let q = 1; q <= 4; q++) step(`a quarter of a day goes by (${q})`, () => (k.time += day / 4), 2);
     for (const b of buttons) step(`button ${b}, the day after`, () => k.uiAction(panel!.id, b), 3);
-    const before = read(k);
+    // The world closes on something to remember: if the panel is again as at the start (a debt just paid), the play goes on until it is not.
+    const asStart = () => own.every((f) => JSON.stringify(read(k)[f]) === JSON.stringify(start[f]));
+    if (own.length && asStart()) step('breaks another thing', breaks, 2);
+    for (const b of buttons) if (own.length && asStart()) step(`button ${b}, before leaving`, () => k.uiAction(panel!.id, b), 0.2);
     out.tickMs.with = tickCost(k);
+    const before = read(k);
 
     // --- closed and opened again
     out.changed = own.filter((f) => JSON.stringify(start[f]) !== JSON.stringify(before[f]));
@@ -198,6 +203,20 @@ export async function tryInWorld(m: TrialModule): Promise<WorldTrial> {
     out.error = (e as Error).message;
   }
   return out;
+}
+
+const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s);
+
+/** What a wanderer of the trial has and where they stand: said to whoever reads one. */
+export const TRIAL_SAYS = `In that trial the wanderer has ${KIT.map(([item, n]) => `${n} of \`${item}\``).join(', ')} at the start, and stands in a village on open ground, with no water nearby.`;
+
+/** A trial in words, as the judge and an Engineer who revises read it: step by step the panel and what was said, the faults, what was forgotten. */
+export function trialText(t: WorldTrial): string {
+  const faults = [...t.faults.alone, ...t.faults.reopened.map((x) => `(after the reopening) ${x}`), ...t.faults.many.map((x) => `(with more wanderers) ${x}`)];
+  return [
+    ...t.steps.map((s) => `- ${s.did}: panel ${cut(JSON.stringify(s.panel), 260)}${s.said.length ? `; reads ${s.said.map((x) => `«${cut(x, 120)}»`).join(' ')}` : ''}`),
+    `Faults of the code in the trial: ${faults.join('; ') || 'none'}`,
+  ].join('\n');
 }
 
 let bare: number | undefined;

@@ -403,3 +403,43 @@ export async function singleCall(council: Council, k: Kernel, request: string, o
   }
   return { attempts };
 }
+
+// ------------------------------------------------------------------------------------------------ one revision with what the kernel saw
+
+/**
+ * A call as today's, then one more: the Engineer reads its own module again with what the kernel saw of it (the reasons, or the cases and `trial`, a
+ * play in a whole world) and gives it mended. No tool to choose, two calls and never more: what a loop would find by itself, handed over once.
+ */
+export async function revisedCall(council: Council, k: Kernel, request: string, opts: Omit<LoopOptions, 'turns'> & { trial: (c: Checked) => Promise<string> }): Promise<{ first?: Checked; saw: string; taken?: Checked; error?: string }> {
+  const { prompt, schema } = await askedFor(request, opts.ctx);
+  const once = async (text: string): Promise<Checked> => {
+    const raw = await council.ask<Raw>('engineer', 'mechanic.design', text, schema, { temperature: 0.4, ...(opts.thinking ? { thinking: opts.thinking } : {}), ...opts.engineer.call(), data: { request } });
+    return check(k, await draftOf(raw, request));
+  };
+  let first: Checked;
+  try {
+    first = await once(prompt);
+  } catch (e) {
+    return { saw: '', error: (e as Error).message };
+  }
+  let saw: string;
+  if (first.errors.length) saw = `REFUSED by the kernel, these are the reasons:\n${first.errors.map((e) => `- ${e}`).join('\n')}`;
+  else {
+    const { runs, dropped } = await runCases(k, first);
+    saw = `Valid: it would enter as \`${first.manifest.id}\`, the id of its panel is \`${first.manifest.ui!.id}\`.\n\nIts cases:\n${[...dropped.map((d) => `dropped: ${d}`), ...runs.map(caseLines)].join('\n') || 'none that runs'}\n\nA trial of the kernel in a whole world:\n${await opts.trial(first)}`;
+  }
+  const { name, description, panel, components, logic, events, cases } = first.draft;
+  const again = [
+    prompt,
+    `# The module you wrote\n${JSON.stringify({ name, description, panel, ...(components ? { components_json: JSON.stringify(components) } : {}), logic, events, cases })}`,
+    `# What the kernel saw of it\n${saw}`,
+    '# Now\nRead your module against the request and against what the kernel saw: does it really do what was asked, for hours, for many wanderers, after the world is closed and opened again? Mend what does not, in the code and not by bending it to a case, and give the whole module again with the same schema; if nothing is wrong give it as it is.',
+  ].join('\n\n');
+  try {
+    const second = await once(again);
+    const taken = !second.errors.length ? second : !first.errors.length ? first : undefined;
+    return { first, saw, ...(taken ? { taken } : {}) };
+  } catch (e) {
+    return { first, saw, ...(first.errors.length ? {} : { taken: first }), error: (e as Error).message };
+  }
+}

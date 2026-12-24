@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { emptyUsage, Semaphore, type AiModels, type Limits, type TextCall } from '../../../src/kernel/ai/models';
 import { MockAiModels } from '../../../src/kernel/ai/mock';
-import { priceOf } from '../../../src/kernel/ai/prices';
+import { anthropicCost, priceOf } from '../../../src/kernel/ai/prices';
 import { callCost, UsageLog, type CallRecord } from '../../../src/kernel/ai/usage';
 import { priceRun } from '../../../tools/abbonamenti/api';
 import { runIsolated } from '../../../tools/abbonamenti/servi';
@@ -144,8 +144,10 @@ export class BenchModels implements AiModels {
       throw e;
     }
     const p = priceRun(run.raw, model);
-    // What it would cost on Anthropic's API: the subscription pays it, the brake does not count it.
-    const record: CallRecord = { model, agent: call.agent, task: call.task, prompt: p.input + p.written5m + p.written1h + p.read, cached: p.read, output: p.output, thoughts: 0, usd: p.usd ?? p.usdCli ?? 0, ...(run.status === 'ok' ? {} : { failed: 'errore' as const }) };
+    // What it would cost on Anthropic's API, the subscription pays it and the brake does not count it: at the list, with the head written to
+    // the cache of five minutes the game's route asks for (the CLI writes one of an hour, twice the price of the prompt).
+    const usd = anthropicCost(model, { input: p.input, written5m: p.written5m + p.written1h, read: p.read, output: p.output }) ?? p.usd ?? p.usdCli ?? 0;
+    const record: CallRecord = { model, agent: call.agent, task: call.task, prompt: p.input + p.written5m + p.written1h + p.read, cached: p.read, output: p.output, thoughts: 0, usd, ...(run.status === 'ok' ? {} : { failed: 'errore' as const }) };
     this.onCall?.(record);
     call.onRecord?.(record);
     if (run.status !== 'ok') throw new Error(run.errore ?? run.status);
