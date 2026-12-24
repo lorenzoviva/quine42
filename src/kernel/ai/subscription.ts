@@ -124,6 +124,11 @@ export class RoutedAiModels implements AiModels {
   text(call: TextCall): Promise<string> {
     return this.routes[this.route(call)]!.text(call);
   }
+
+  /** Free text nobody sent themselves (T786): as the models the call would go to say; a queue keeps what it reads, and says nothing. */
+  keepsNothing(call: Pick<TextCall, 'agent' | 'task' | 'model'>): boolean {
+    return this.routes[this.route(call)]!.keepsNothing?.(call) === true;
+  }
 }
 
 /** What the queue answers (server/subscriptionQueue.ts). */

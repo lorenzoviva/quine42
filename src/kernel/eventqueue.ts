@@ -6,7 +6,7 @@
 // Here is the queue and its ceilings (`LUA_LIMITS.events`, contract.ts): pure, no Lua and no world. The kernel says the events
 // (`Kernel.happened`, `Host.emit`) and delivers them (`Kernel.hearEvents`), as the wanderer who caused each one.
 
-import { LUA_LIMITS, MODULE_EVENT, SPREAD_EVENTS } from './contract';
+import { LUA_LIMITS, MODULE_EVENT, OWN_EVENTS, SPREAD_EVENTS } from './contract';
 
 const LIMITS = LUA_LIMITS.events;
 
@@ -25,6 +25,13 @@ export interface Pending {
   tick: number;
   /** The listener that hears it next, in the list of its listeners. */
   at: number;
+  /** The one module it is for (T786): of those that listen to it, nobody else hears it. */
+  to?: string;
+  /**
+   * How many answers of the Council stand between it and what began it (T786): the answer to a question is one more than the question, and
+   * what a module says while it hears an event carries that event's. A question asked while hearing it is of this generation.
+   */
+  hop?: number;
 }
 
 /** Why an event was not taken: its module said too many in the tick, or the queue has no room. */
@@ -106,6 +113,18 @@ export class EventQueue {
     return this.heard.get(name) ?? NOBODY;
   }
 
+  /** Who hears an event waiting, in order: its listeners, or of them the one module it is for. */
+  hearers(e: Pending): readonly string[] {
+    const all = this.listeners(e.name);
+    if (e.to === undefined) return all;
+    return all.includes(e.to) ? [e.to] : NOBODY;
+  }
+
+  /** Whether a module listens to an event. */
+  listens(id: string, name: string): boolean {
+    return this.listeners(name).includes(id);
+  }
+
   /** Whether anybody hears it: an event nobody listens to is never kept. */
   hears(name: string): boolean {
     return this.heard.has(name);
@@ -116,8 +135,10 @@ export class EventQueue {
    * on that module's share of the tick. Kept, or the refusal: over the share, or no room in the queue (what the modules say leaves room
    * for what the kernel says). Nothing is kept, and nothing counted, of an event nobody listens to.
    */
-  push(name: string, data: EventData, tick: number, opts: { chi?: string; by?: string } = {}): true | Refusal {
+  push(name: string, data: EventData, tick: number, opts: { chi?: string; by?: string; to?: string; hop?: number } = {}): true | Refusal {
     if (!this.heard.has(name)) return true;
+    // An event for one module that does not listen to it is nobody's: nothing is kept. Nor one that is always for one module, said for none.
+    if (opts.to !== undefined ? !this.listens(opts.to, name) : OWN_EVENTS.has(name)) return true;
     if (tick !== this.counted) {
       this.counted = tick;
       this.shares.clear();
@@ -130,7 +151,7 @@ export class EventQueue {
     const fromModule = name.startsWith(MODULE_EVENT);
     if (this.size >= LIMITS.pending.value || (fromModule && this.fromModules >= LIMITS.fromModules.value)) return 'full';
     if (fromModule) this.fromModules++;
-    (SPREAD_EVENTS.has(name) ? this.slow : this.queue).push({ name, data, tick, at: 0, ...(opts.chi !== undefined ? { chi: opts.chi } : {}) });
+    (SPREAD_EVENTS.has(name) ? this.slow : this.queue).push({ name, data, tick, at: 0, ...(opts.chi !== undefined ? { chi: opts.chi } : {}), ...(opts.to !== undefined ? { to: opts.to } : {}), ...(opts.hop ? { hop: opts.hop } : {}) });
     return true;
   }
 

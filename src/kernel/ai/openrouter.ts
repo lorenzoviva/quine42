@@ -200,7 +200,8 @@ export function openRouterBody(call: TextCall, model: OpenRouterModel, thinking:
     ...(call.schema ? { response_format: { type: 'json_schema', json_schema: { name: schemaName(call.task), strict: false, schema: toJsonSchema(call.schema) } } } : {}),
     ...(thinking !== 'off' ? { reasoning: { effort: thinking, exclude: true } } : {}),
     ...(model.maxTokens ? { max_tokens: model.maxTokens } : {}),
-    provider: { require_parameters: true, data_collection: 'deny' },
+    // Free text nobody sent to the Council themselves (T786, `TextCall.freeText`): only an endpoint that keeps nothing may answer.
+    provider: { require_parameters: true, data_collection: 'deny', ...(call.freeText ? { zdr: true } : {}) },
   };
 }
 
@@ -329,6 +330,14 @@ export class OpenRouterAiModels implements AiModels {
     } catch {
       return false;
     }
+  }
+
+  /**
+   * A call that carries free text (T786) asks for an endpoint that keeps nothing (`provider.zdr`, `openRouterBody`), and OpenRouter refuses
+   * rather than send it elsewhere: so this route may carry it. The gate of the server keeps `zdr` where a body asks it (`chatRequest`).
+   */
+  keepsNothing(): boolean {
+    return true;
   }
 
   async text(call: TextCall): Promise<string> {

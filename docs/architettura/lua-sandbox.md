@@ -25,6 +25,12 @@
   stesso; gli individui di un luogo (5) 17, 64 individui 154; il luogo di un punto 12, 25 luoghi 87, 121 luoghi 410; un'impresa 11;
   `world.draw` 7, `world.knob` 13. Di 410 µs, 98 sono del kernel e il resto è la copia di 121 righe di sette campi. `hash_str` è scritto nel
   preludio e non attraversa: 2 µs per un nome, e un testo lungo lo conta il budget delle istruzioni.
+- **Le domande al Concilio** (T786, [ADR-0426](../adr/0426-chiedere-al-concilio-da-lua.md); → [`contratto.md`](contratto.md#le-domande-al-concilio)): `council` è l'ottava tabella dell'API e ha
+  una funzione sola. `council.ask(kind, data)` attraversa una volta (`Host.ask`): il preludio ferma ciò che non è un testo e una tabella, il
+  kernel legge la domanda (`readAsk`), tiene i tetti e torna il biglietto o il perché; niente aspetta dentro Lua, e la risposta è una consegna
+  di evento come le altre (`council:answer`, al solo modulo che ha chiesto). Una domanda che non è una domanda è il guasto `module:<id>:ask`
+  (uno, che passa dopo un secondo quieto, come `emit` e `registries`); un tetto no: è una voce delle mancanze. Dal tappeto non si chiede
+  (`luaModule` non c'è), da uno specchio nemmeno.
 - **Le chiamate annidate** (T439, ADR-0227): il kernel che chiama Lua, che chiama l'Host, che chiama di nuovo Lua, al più `MAX_NESTING` (32) aperte
   insieme (`Sandbox.enter`); oltre, la chiamata è un guasto e non entra. Prima un rientro senza fine finiva solo quando una pila traboccava, e un
   trabocco nel mezzo del codice C della VM (l'interning delle stringhe) la lasciava rotta: la chiamata dopo non tornava più. Dipendeva dalla

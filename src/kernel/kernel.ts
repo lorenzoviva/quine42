@@ -55,7 +55,9 @@ import { planErrors, type StoreyPlanSpec, type UnitTypeSpec } from './complexpla
 import { BAY, BRICK_LIMITS, type BrickProp, type BrickSpec } from './bricks';
 import { Repo, memoryStore, type Commit, type KeyValueStore, type Writer } from './repo';
 import { councilMayWrite } from './paths';
-import { GUARDED_COMPONENTS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type KernelEvent } from './contract';
+import { GUARDED_COMPONENTS, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AskReason, type KernelEvent } from './contract';
+import { askKey, Asks, hasFreeText, readAsk, savedAsks, type AskAnswer, type AskQuestion, type AskRef, type Ticket } from './asks';
+import { luaChoose, luaSay, luaWrite, MODULE_DOOR, type AskSubject } from './agents/asking';
 import { eventData, EventQueue, type EventData, type Pending } from './eventqueue';
 import { named, PeopleSeen, placeKey, ventureRow, writtenPlace, WrittenPlaces, type Seen, type WrittenPlace } from './registries';
 import { Corona, campusModel, coronaNearby, coronaShown, tileNear, FOCUSED_RULES, folderOf, TABLETS_MAX, type CoronaTile, type Exhibit, type ShowcaseSource, type StudioItem } from './corona';
@@ -86,7 +88,7 @@ import { askedRunes, BINDINGS, carpetLine, CARPET_TOKENS, lex, tileIndex, COUNCI
 import { hash32, hashStr, hex, Rng, steadyDraw } from './rng';
 import { CENSUS, knobOfTask, MAX_SESSIONS, newContentsCeiling, taskMayWrite, WANDERER_TASKS, Rationing, rationedKnob, repairActor, repairCoefficients, type ActorConfig, type Coefficients } from './coefficients';
 import { BudgetError, type AiModels } from './ai/models';
-import type { DecisionModels } from './ai/decisions';
+import { keepsNothing, type DecisionModels } from './ai/decisions';
 import { billedModel } from './ai/prices';
 import { callCost, hourlyPace, readSpend, USAGE_FILE, UsageLog, type CallRecord, type SpendView } from './ai/usage';
 import { MAX_MISSING, SHORTFALLS_FILE, ShortfallLog, type ReportedGap, type ShortfallNeed, type ShortfallNote } from './shortfalls';
@@ -112,7 +114,7 @@ import { gates, layout, type Lot, type LayoutResult, articulationPoints } from '
 import { BAY_TILES, PIECE_MARK, UNDER_NET_TASK, borderPiece, localSide, underPiece, underpassesBetween, type UnderPiece, type Underpass, type WorldFed } from './undernet';
 import { askWithin, underNetsOf } from './complexunder';
 import { blockGates, blockKey, blockLevel, blockLot, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
-import { AGENTS, bibleHead, Council, CouncilAbsent, readBible, strangerModels, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
+import { AGENTS, bibleHead, Council, CouncilAbsent, KeptRoute, readBible, strangerModels, wordsOf, type AgentId, type CatalogEntry, type FeedEntry } from './agents/council';
 import { COMMONS_LAKES, COMMONS_NAMES, COMMONS_RIVERS, designEnvironment, drawAtlas, drawDistributions, drawNames, drawRegion, drawStructureConcept, DISTRIBUTIONS_TASK, LIBRARY_REVIEW_TASK, reviewStructures, LIBRARY_NAMES_TASK, LIBRARY_REGION_TASK, LIBRARY_STRUCTURE_TASK, namesWanted, NAMES_TASK, weighLand, readStructure, type ChunkPlan, type PlanStructure, type PlannedHouse, type WaterRecord, type Where } from './agents/cartography';
 import { NEW_STRUCTURES_PER_HOUR, nearestSize, newSeedFor, reusableEntry, reusableOf, reusableStructures, reuseSeed, StructureHour, type ReusableStructure } from './reuse';
 import { composePlace, drawnEnvironments, wardEnvironment, REPEAT_RADIUS, type ComposeEnvironment, type ComposeInput, type ComposeLaid, type ComposeStructure } from './compose';
@@ -870,8 +872,20 @@ export function placeRefusal(why: SpotFailure, name: string, what: string): stri
 // ledger (`crediti`, ADR-0104).
 /** The most structures whose doors the save keeps turned from the rule (T726). */
 const MAX_SAVED_DOORS = 5000;
-const STATE_FIELDS: ReadonlySet<string> = new Set(['consumed', 'containers', 'forms', 'doors', 'rares', 'blocks', 'time', 'important', 'wanderer', 'placed', 'moved', 'vehicles', 'wrecks', 'switches', ...italianFieldsOf('campi-stato')]);
+const STATE_FIELDS: ReadonlySet<string> = new Set(['consumed', 'containers', 'forms', 'doors', 'rares', 'blocks', 'time', 'important', 'wanderer', 'placed', 'moved', 'vehicles', 'wrecks', 'switches', 'asks', ...italianFieldsOf('campi-stato')]);
 const WANDERER_FIELDS: ReadonlySet<string> = new Set(['name', 'profile', 'pos', 'inventory', 'needs', 'hand', 'states', 'slots', 'transcended', 'anonymous', 'credits', ...italianFieldsOf('campi-viandante')]);
+
+/**
+ * What a model answered a module (T786), made a text the world can show: no control nor invisible characters, no markup, the blanks
+ * collapsed (`lines`: the breaks of a text kept, at most one empty line), cut at `max` characters. Empty when nothing is left.
+ */
+function tidyAnswer(raw: unknown, max: number, lines: boolean): string {
+  if (typeof raw !== 'string') return '';
+  let text = raw.normalize('NFC').replace(/\r\n?/g, '\n').replace(/[<>]/g, '');
+  text = lines ? text.replace(/[^\S\n]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n') : text.replace(/\s+/g, ' ');
+  text = text.replace(lines ? /(?!\n)[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Cs}]/gu : /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Cs}]/gu, '').trim();
+  return [...text].slice(0, max).join('').trim();
+}
 
 /** The fields of a saved JSON object that are not in `known`. */
 function unknownFields(src: string | undefined, known: ReadonlySet<string>): Record<string, unknown> {
@@ -1534,6 +1548,8 @@ export class Kernel {
       log: (msg) => this.log('lua', msg),
       // What a module says (T773, ADR-0421): the kernel hears it now, as always; the modules that listen, at the next tick.
       emit: (name, data) => this.emitted(name, data),
+      // What a module asks the Council (T786, ADR-0426): a ticket now, the answer later as an event; who pays is the kernel's to say.
+      ask: (kind, data) => this.askCouncil(kind, data),
       describe: (v) => this.describe(v),
       fault: (key, msg) => {
         this.faultFlag = key;
@@ -1679,7 +1695,7 @@ export class Kernel {
    * finite is left out, and the second of the world it happened at is added. Nothing is kept on a mirror (the events are the server's) nor
    * of an event nobody listens to: saying one costs nothing then.
    */
-  private happened(name: KernelEvent, data: Record<string, unknown>, chi?: string): void {
+  private happened(name: KernelEvent, data: Record<string, unknown>, chi?: string, only?: { to: string; hop: number }): void {
     if (this.mirror || !this.events.hears(name)) return;
     const known: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(data)) if (v !== undefined && v !== null && (typeof v !== 'number' || Number.isFinite(v))) known[k] = v;
@@ -1687,7 +1703,7 @@ export class Kernel {
     known.time = Math.round(this.time * 1000) / 1000;
     const clean = eventData(known);
     if ('reason' in clean) return void this.faults.raise('kernel:events', `l'evento «${name}» non si può dire: ${clean.reason}`);
-    this.keepEvent(name, clean.data, chi);
+    this.keepEvent(name, clean.data, chi, only);
   }
 
   /** A wanderer has a body in this world now (T773): at the boot, when they come in, when their body is made again. */
@@ -1718,12 +1734,19 @@ export class Kernel {
     return this.keepEvent(heard, clean.data, this.causing);
   }
 
+  /** The answer of the Council to a module (T786): an event of the kernel for that module alone, one hop further than its question. */
+  private answered(to: string, hop: number, data: Record<string, unknown>, chi?: string): void {
+    this.happened('council:answer', data, chi, { to, hop });
+  }
+
   /** An event into the queue, on the share of the module running; its refusal is a fault of that module, or of the queue. */
-  private keepEvent(name: string, data: EventData, chi: string | undefined): boolean {
+  private keepEvent(name: string, data: EventData, chi: string | undefined, only?: { to: string; hop: number }): boolean {
     // What happens while a module runs counts on its share, also when the kernel says it (a module that breaks a thousand things); the
     // lines written on the carpet share one. What the kernel does by itself has no share.
     const by = this.luaModule ?? (this.lineRunning ? '' : undefined);
-    const kept = this.events.push(name, data, this.tickCount, { chi, ...(by !== undefined ? { by } : {}) });
+    // What is said while an answer of the Council is heard is as far from what began it as that answer (T786): a question asked from it is one hop.
+    const hop = only?.hop ?? this.hearing?.hop;
+    const kept = this.events.push(name, data, this.tickCount, { chi, ...(by !== undefined ? { by } : {}), ...(only ? { to: only.to } : {}), ...(hop ? { hop } : {}) });
     if (kept === true) return true;
     if (kept === 'share') return this.eventRefused(`più di ${LUA_LIMITS.events.emits.value} eventi detti o causati in un tick: quelli in più cadono`);
     this.floodAt = this.tickCount;
@@ -1737,7 +1760,7 @@ export class Kernel {
   }
 
   /** The module running asks more than the kernel gives it (`what`): its fault, one until a quiet second, not one a call. Always false. */
-  private askedTooOften(what: 'emit' | 'registries', reason: string): false {
+  private askedTooOften(what: 'emit' | 'registries' | 'ask', reason: string): false {
     const id = this.luaModule;
     if (id === undefined) return false;
     const key = `module:${id}:${what}`;
@@ -1770,7 +1793,7 @@ export class Kernel {
    * called (the tick has not the budget of a call left): the event stays where it is, for the next tick.
    */
   private hearNext(e: Pending): boolean {
-    const listeners = this.events.listeners(e.name);
+    const listeners = this.events.hearers(e);
     const id = listeners[e.at];
     if (id !== undefined) {
       const key = `module:${id}:on_event`;
@@ -1938,6 +1961,234 @@ export class Kernel {
     this.chronicleLines.set(by, [...hour, this.time]);
     this.npc.chronicle(String(who.name), line.text);
     return true;
+  }
+
+  // --- What the modules ask the Council (T786, ADR-0426; asks.ts, agents/asking.ts) ------------------
+
+  /** The questions of the modules: the tickets open, their ceilings, the answers of before. Of this session: a world opened again finds its tickets lost. */
+  readonly asks = new Asks();
+
+  /**
+   * Who pays for what the Lua running now asks (rule 8i): the wanderer whose action it is, or who caused the event being heard; `comune`
+   * for everything else, a system's turn too (a system that runs for each wanderer in turn is not their doing). Decided here, when the
+   * question is asked, and written in the ticket: Lua has no way to name a payer, and after the await nobody is asked again.
+   */
+  private askPayer(): string {
+    const w = this.runningSystem === undefined ? this.causing : undefined;
+    return w !== undefined && this.wanderersById.has(w) ? w : COMUNE;
+  }
+
+  /**
+   * `council.ask(kind, data)` (T786): a module asks the Council a choice, a line or a text. Here is everything that happens before a
+   * model is called, at once: the question is read (`readAsk`, rule 7), what it refers to is looked up in the world, the module's own
+   * ceilings are held (`Asks.refusal`: its open tickets, its hour, one hop), who pays is decided and written in the ticket. The ticket,
+   * or why not. Only a module asks: a line of the carpet is a wanderer's own words. The answer comes later, as an event, to that module.
+   */
+  private askCouncil(kind: unknown, data: unknown): { ticket: string } | { why: string } {
+    const by = this.luaModule;
+    if (by === undefined) return { why: 'module' };
+    if (this.mirror) return { why: 'mirror' };
+    const read = readAsk(kind, data);
+    if ('why' in read) {
+      this.askedTooOften('ask', `council.ask: ${read.reason}`);
+      return { why: read.why };
+    }
+    // An answer nobody hears is money for nothing: who asks listens. (In generated code the validator says it before the module is born.)
+    if (!this.events.listens(by, 'council:answer')) return { why: 'listen' };
+    const q = read.question;
+    const subjects: Record<string, AskSubject> = {};
+    for (const [field, ref] of Object.entries(q.refs)) {
+      const s = this.askSubject(ref);
+      // What is gone from the world since the module knew it is no fault of the module.
+      if (!s) return { why: 'ref' };
+      subjects[field] = s;
+    }
+    // One hop (T786): a question asked while an answer is heard, or what came of it, is one answer further; beyond, none.
+    const gen = this.hearing?.hop ?? 0;
+    const refused = this.asks.refusal(by, gen, this.time);
+    if (refused) {
+      const L = LUA_LIMITS.council;
+      const reason = refused === 'hop' ? 'una domanda nata dalla risposta di una domanda nata da una risposta: un salto solo' : refused === 'open' ? `al più ${L.open.value} biglietti aperti per modulo` : `al più ${L.hourly.value} domande al Concilio in un'ora del mondo per modulo`;
+      this.noteLimitGap('council.ask', by, reason);
+      return { why: refused };
+    }
+    const ticket = this.asks.issue(by, q.kind, this.askPayer(), gen, this.time, hash32(this.config.seed, this.tickCount, hashStr(by), Math.round(this.time * 1000)));
+    this.answerAsk(ticket, q, subjects);
+    return { ticket: ticket.id };
+  }
+
+  /**
+   * What a question refers to, from the world itself (T786): an entity by its id (an individual by what the registry says of them, a
+   * thing by its module), or by a text an individual's name, the id of an item or of a module, the key of a place. Never words of the
+   * module, and of a wanderer never their name (it is theirs to give). Undefined for what the world does not have now.
+   */
+  private askSubject(ref: AskRef): AskSubject | undefined {
+    const person = (name: string): AskSubject | undefined => {
+      const p = this.npc.individualOf(name);
+      return p ? { name: p.name, what: [p.job, p.age, p.persona].filter(Boolean).join('; ').slice(0, 300) } : undefined;
+    };
+    if (typeof ref === 'number') {
+      if (!this.ecs.alive.has(ref)) return undefined;
+      if (this.wandererOf(ref) !== undefined || this.ecs.has(ref, 'player') || this.ecs.has(ref, 'remote')) return { name: 'the wanderer', what: 'a traveller who is passing through' };
+      const name = this.nameOf(ref);
+      const pickup = this.ecs.get(ref, 'pickup');
+      const what = pickup ? this.content.get(pickup.item)?.description : this.modules.get(this.ecs.get(ref, 'module')?.id)?.manifest.description;
+      return person(name) ?? { name, ...(what ? { what: String(what).slice(0, 300) } : {}) };
+    }
+    const known = person(ref);
+    if (known) return known;
+    const item = this.content.get(ref);
+    if (item) return { name: item.name, ...(item.description ? { what: item.description.slice(0, 300) } : {}) };
+    const mod = this.modules.get(ref)?.manifest;
+    if (mod) return { name: mod.name || mod.id, ...(mod.description ? { what: mod.description.slice(0, 300) } : {}) };
+    const key = placeKey(ref);
+    if (key === undefined) return undefined;
+    const [cx, cy] = key.split(',').map(Number);
+    const place = this.written.get(this.worldKey(), key, () => this.graphPlaces());
+    if (!place?.name) return undefined;
+    const region = this.openRegionAt(cx, cy)?.name;
+    return { name: String(place.name), what: region ? `a place of ${region}` : 'a place' };
+  }
+
+  /**
+   * How a ticket is answered (T786), decided at once. Without a model, in this order: the answer the same question of the module had a
+   * little while ago; the master's knob (`scripts`, 0 unless the universe says it: rule 8b-bis); a payer who is gone; the Council that is
+   * not there for it (`Council.absent`, `decides`); free text with no route that keeps nothing (rule 9); the hour of who pays (the
+   * questions the world pays for are within the new contents of the hour, as `world.net_ask`). Then a `choose` is answered by its rule
+   * and the others with `ok = false`. Else the question goes to the Council, in the turn of who pays, and the answer comes when it comes.
+   */
+  private answerAsk(t: Ticket, q: AskQuestion, subjects: Record<string, AskSubject>): void {
+    const key = askKey(q);
+    const before = this.asks.same(t.by, key, this.time);
+    if (before) return this.settleAsk(t, before);
+    const task = LUA_ASKS[q.kind].task;
+    const without = (why: AskReason): void => this.settleAsk(t, q.kind === 'choose' ? { ok: true, answer: q.rule, by: 'rule', why } : { ok: false, why });
+    const knob = this.coefficients().scripts;
+    if (knob <= 0 || !this.rationing.allows('scripts', knob)) return without('off');
+    const world = t.chi === COMUNE;
+    // Nothing of the world's own while the master holds it, a Genesis is under way or the code is on a bench.
+    if (this.bench || this.generationHeld || (world && this.paceHeld())) return without('absent');
+    if (!world && !this.wanderersById.has(t.chi)) return without('absent');
+    const speaker = q.kind === 'say' ? this.interpreter() : NARRATOR_PLAYS;
+    if (q.kind === 'choose') {
+      // A choice is Jev's, and its text is free: only where the decisions go along a route that keeps nothing.
+      const layer = this.council.decisions !== this.council.localAiModels;
+      if (layer && !keepsNothing(this.council.decisions)) return this.noRoute(t, without);
+      if (!this.council.decides(task, t.chi)) return without('absent');
+    } else {
+      if (this.council.absent(task, t.chi)) return without('absent');
+      if (hasFreeText(q) && !this.council.freeTextGoes(speaker.agent, task, t.chi, speaker.model)) return this.noRoute(t, without);
+    }
+    if (world ? this.enriching.overHour() : !this.asks.affords(t.chi, this.time)) return this.noBudget(t, without, world ? 'i contenuti nuovi di quest’ora del mondo sono finiti' : `al più ${LUA_LIMITS.council.payerHourly.value} domande e ${LUA_LIMITS.council.payerCents.value} centesimi in un'ora del mondo per chi paga`);
+    if (!this.asks.room(t.chi)) return this.noBudget(t, without, `al più ${LUA_LIMITS.council.running.value} domande in corso e ${LUA_LIMITS.council.waiting.value} in attesa per chi paga`);
+    this.asks.pays(t.chi, this.time);
+    if (world) this.enriching.hour.note(this.time);
+    this.asks.run(t.chi, () => this.councilAnswers(t, q, subjects, key, speaker));
+  }
+
+  /** A question whose free text has no route that keeps nothing (T786): answered without a model, and written among the shortfalls. */
+  private noRoute(t: Ticket, without: (why: AskReason) => void): void {
+    this.noteLimitGap('council.ask', t.by, 'il testo libero di una domanda parte solo su una via che non conserva niente: qui non c’è', LUA_ASKS[t.kind].task, t.chi);
+    without('route');
+  }
+
+  /** A question the hour of who pays has no room for (T786): answered without a model, and written among the shortfalls. */
+  private noBudget(t: Ticket, without: (why: AskReason) => void, reason: string): void {
+    this.noteLimitGap('council.ask', t.by, reason, LUA_ASKS[t.kind].task, t.chi);
+    without('budget');
+  }
+
+  /**
+   * The Council answers a ticket (T786): after the await who pays is the ticket's `chi`, passed to every call (rule 8i). The answer is
+   * kept for the same question of the module, and said. Whatever goes wrong is an answer too (`failed`), written among the shortfalls:
+   * nothing is asked again by itself.
+   */
+  private async councilAnswers(t: Ticket, q: AskQuestion, subjects: Record<string, AskSubject>, key: string, speaker: Interpreter): Promise<void> {
+    const task = LUA_ASKS[q.kind].task;
+    const lacking = (outcome: 'refusal' | 'invalid' | 'error', reason: string) => this.noteShortfall({ request: `${t.by}: council.ask ${q.kind}`, who: t.chi, agent: q.kind === 'choose' ? 'narrator' : speaker.agent, task, outcome, reason });
+    let a: AskAnswer;
+    try {
+      a = await this.councilAnswer(t, q, subjects, speaker, lacking);
+    } catch (e) {
+      const why: AskReason = e instanceof CouncilAbsent ? 'absent' : e instanceof KeptRoute ? 'route' : 'failed';
+      if (why === 'failed') lacking('error', (e as Error)?.message ?? 'nessuna risposta');
+      a = { ok: false, why };
+    }
+    // A choice always has an answer: its rule.
+    if (!a.ok && q.kind === 'choose') a = { ok: true, answer: q.rule, by: 'rule', ...(a.why ? { why: a.why } : {}) };
+    // What a call gave (or refused, or failed to give) is the answer of the same question for a while; a Council that was not there may be back.
+    if (a.why !== 'absent' && a.why !== 'route') this.asks.remember(t.by, key, this.time, a);
+    this.settleAsk(t, a);
+  }
+
+  /** The calls of one question (T786): the guard on its free text, the model, the fourth wall on what comes back. */
+  private async councilAnswer(t: Ticket, q: AskQuestion, subjects: Record<string, AskSubject>, speaker: Interpreter, lacking: (outcome: 'refusal' | 'invalid' | 'error', reason: string) => void): Promise<AskAnswer> {
+    const L = LUA_LIMITS.council;
+    if (q.kind === 'choose') {
+      const r = await luaChoose(this.council, { question: q.texts.question, options: q.options!, rule: q.rule!, ...(q.texts.about !== undefined ? { about: q.texts.about } : {}) }, t.chi);
+      if (r.route !== 'pass') lacking('refusal', `la guardia sul testo del modulo (${r.hazards.join(', ')}): vale la regola`);
+      else if (r.failed !== undefined) lacking('error', `${r.failed}: vale la regola`);
+      return { ok: true, answer: r.choice, by: r.by, ...(r.route !== 'pass' ? { why: 'guard' as const } : r.failed !== undefined ? { why: 'failed' as const } : {}) };
+    }
+    // The free text passes the guard as a wanderer's would (rule 9); what is not of the world is not asked at all.
+    const about = q.texts.about;
+    let note = '';
+    if (about !== undefined) {
+      const g = await this.council.guard(MODULE_DOOR, about, t.chi);
+      if (g.route === 'character') {
+        lacking('refusal', `la guardia sul testo del modulo (${g.hazards.join(', ')})`);
+        return { ok: false, why: 'guard' };
+      }
+      note = g.note;
+    }
+    // Where: the place of who speaks or writes, when it is a thing of a place that is still there.
+    const body = [q.refs.who, q.refs.by].find((r): r is number => typeof r === 'number');
+    const place = body !== undefined ? this.chunks.get(this.ecs.get(body, 'chunk')?.key)?.plan?.place?.name : undefined;
+    const scene = { ...(q.enums.mood ? { mood: q.enums.mood } : {}), ...(place ? { place: String(place) } : {}), phase: dayPhase(this.time, this.daySeconds()), ...(about !== undefined ? { about } : {}), ...(note ? { note } : {}) };
+    // What comes back may repeat the module's free text: to the layer of decisions only along a route that keeps nothing, else the local filter.
+    const wall = async (text: string): Promise<string | undefined> =>
+      about !== undefined && !keepsNothing(this.council.decisions) ? metaBreak(text, wordsOf(this.files), languageOf(this.files)) : this.council.fourthWall(text, t.chi);
+    if (q.kind === 'say') {
+      const line = tidyAnswer(await luaSay(this.council, { who: subjects.who, to: subjects.to, on: subjects.on, ...scene }, speaker, t.chi), L.line.value, false);
+      if (!line) throw new Error('una battuta vuota');
+      const broken = await wall(line);
+      if (broken) {
+        lacking('invalid', `la battuta rompe la quarta parete («${broken}»)`);
+        return { ok: false, why: 'wall' };
+      }
+      return { ok: true, answer: line, by: 'council' };
+    }
+    const w = await luaWrite(this.council, { what: q.enums.what, by: subjects.by, to: subjects.to, on: subjects.on, ...scene }, t.chi);
+    const title = tidyAnswer(w.title, L.title.value, false);
+    const text = tidyAnswer(w.text, L.text.value, true);
+    if (!text) throw new Error('un testo vuoto');
+    const broken = await wall(`${title}\n${text}`);
+    if (broken) {
+      lacking('invalid', `il testo rompe la quarta parete («${broken}»)`);
+      return { ok: false, why: 'wall' };
+    }
+    return { ok: true, answer: { title, text }, by: 'council' };
+  }
+
+  /** A ticket has its answer (T786): the event `council:answer`, for the module that asked, as the wanderer who pays when there is one. */
+  private settleAsk(t: Ticket, a: AskAnswer): void {
+    if (!this.asks.close(t.id)) return;
+    this.answered(t.by, t.gen + 1, { ticket: t.id, kind: t.kind, ok: a.ok, ...(a.answer !== undefined ? { answer: a.answer } : {}), ...(a.by ? { by: a.by } : {}), ...(a.why ? { why: a.why } : {}) }, t.chi !== COMUNE ? t.chi : undefined);
+  }
+
+  /**
+   * The tickets a saved state says were open and that are open no more (T786): the world closed, or went back, before their answer. Their
+   * modules hear `ok = false, why = "lost"`; the kernel never asks again by itself, so that nothing is spent out of sight.
+   */
+  private lostAsks(files: FileMap): void {
+    if (this.mirror) return;
+    let saved: unknown;
+    try {
+      saved = (JSON.parse(files['world/state.json'] ?? 'null') as { asks?: unknown } | null)?.asks;
+    } catch {
+      return;
+    }
+    for (const a of savedAsks(saved)) if (!this.asks.get(a.id)) this.answered(a.by, 0, { ticket: a.id, kind: a.kind, ok: false, why: 'lost' });
   }
 
   /** The part of the day (T773): the modules hear when it changes, and the one the world opens in, one module a tick. */
@@ -2594,6 +2845,8 @@ export class Kernel {
     // Who listens to what (T773): what the manifests say, of the modules whose code has the function to hear with (a module that names
     // events and has no `on_event`, or did not load, would cost a call for nothing at every event).
     this.events.subscribe(modules.filter((m) => m.logicPath && Array.isArray(m.manifest.events) && m.manifest.events.length && this.sandbox.has(m.manifest.id, 'on_event')).map((m) => ({ id: m.manifest.id, events: m.manifest.events!, order: m.manifest.order ?? 50 })));
+    // The questions to the Council the world of before left open (T786): their modules, now that they listen, are told they were lost.
+    if (opts.reset) this.lostAsks(files);
     this.terrain = modules.find((m) => m.manifest.kind === 'generator');
     this.palette = this.paletteOf(this.terrain?.manifest.tiles);
     this.strata = strataPalette(this.terrain?.manifest.strata);
@@ -26599,6 +26852,8 @@ export class Kernel {
     const doors = this.doorsToSave();
     // The switches of the rails not as they lie by themselves (T737).
     const switches = Object.fromEntries([...this.switchStates].sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+    // The questions of the modules still waiting for the Council (T786): a world opened again tells their modules they were lost.
+    const asks = this.asks.toSave();
     const state = {
       consumed: [...this.consumed].slice(-5000),
       containers,
@@ -26613,6 +26868,7 @@ export class Kernel {
       ...(vehicles.length ? { vehicles } : {}),
       ...(wrecks.length ? { wrecks } : {}),
       ...(Object.keys(switches).length ? { switches } : {}),
+      ...(asks.length ? { asks } : {}),
     };
     // Each wanderer in their own file (T34); the world's state no longer carries one.
     const players = Object.fromEntries([...this.wanderersById.values()].map((w) => [playerFile(w.id), this.as(w.id, () => this.wandererState(w))]));
@@ -26986,6 +27242,8 @@ export class Kernel {
     this.usage.record(r);
     this.billCall(r);
     this.cardCosts.note(r.task, callCost(r, r.day));
+    // What the questions of the modules cost (T786): on the hour of who pays for them.
+    if (r.task.startsWith('lua.')) this.asks.cost(r.who || COMUNE, this.time, callCost(r, r.day) ?? 0);
   }
 
   /**

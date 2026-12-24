@@ -61,6 +61,7 @@ export function fakeHost() {
     time: () => 1.5,
     log: (m) => logs.push(m),
     emit: () => true,
+    ask: () => ({ why: 'prova' }),
     describe: (v) => (v === carpet ? 'carpet{...}' : typeof v),
     speed_at: () => 1,
     spawn_module: () => undefined,

@@ -984,6 +984,17 @@ local function make_api()
   local ui = { slot = function(panel, slot) return host.slot_get(tostring(panel), tostring(slot)) end }
   -- Events (T773, ADR-0421): the kernel hears the ones it knows at once; the modules that listen, at the next tick. True when it was taken.
   local bus = { emit = function(name, data) return host.emit(tostring(name), data) == true end }
+  -- What a module asks the Council (T786, ADR-0426): a ticket at once, or nil and why; the answer is the event "council:answer", later, to
+  -- the module that asked. The kernel reads the question, holds its ceilings and decides who pays: there is nothing here to say it with.
+  local council = {
+    ask = function(kind, data)
+      if type(kind) ~= "string" then return nil, "kind" end
+      if type(data) ~= "table" then return nil, "data" end
+      local r = host.ask(kind, data)
+      if r and r.ticket then return r.ticket end
+      return nil, r and r.why
+    end,
+  }
   local function log(...)
     local parts = {}
     for i = 1, select("#", ...) do
@@ -992,7 +1003,7 @@ local function make_api()
     end
     host.log(clipped(concat(parts, " ")))
   end
-  return ecs, input, world, bus, log, inventory, items, ui
+  return ecs, input, world, bus, log, inventory, items, ui, council
 end
 
 local function player_binding(key)
@@ -1016,13 +1027,13 @@ function K.reset()
     carpet = { get = function() return host.carpet() end },
     time = { get = function() return host.time() end },
   }
-  local ecs, input, world, bus, log, inventory, items, ui = make_api()
+  local ecs, input, world, bus, log, inventory, items, ui, council = make_api()
   local base = {
     math = copy(math), string = copy(string), table = copy(table), utf8 = copy(utf8),
     pairs = pairs, ipairs = ipairs, next = next, select = select, type = type,
     tostring = tostring, tonumber = safe_tonumber, pcall = safe_pcall, error = error, assert = assert,
     unpack = table.unpack, print = log, log = log, hash = hash, hash_str = hash_str,
-    ecs = ecs, input = input, world = world, bus = bus, inventory = inventory, items = items, ui = ui,
+    ecs = ecs, input = input, world = world, bus = bus, inventory = inventory, items = items, ui = ui, council = council,
   }
   -- Shared seeds (T35): the kernel reseeds before every call into universe code; reseeding from the
   -- universe is allowed, but never from the clock (Lua's randomseed() without arguments reads it).

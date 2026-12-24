@@ -10,10 +10,10 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Universo | `reame` | 0 (0) | 0 (0) | 22 (13) | 1 (1) |
 | Universo | `realm` | 17 (5) | 0 (0) | 2 (2) | 0 (0) |
 | Base di una scrittura | `radice` | 20 (12) | 0 (0) | 145 (57) | 0 (0) |
-| Partita | `Partita` | 96 (24) | 0 (0) | 231 (99) | 8 (3) |
-| Luogo | `place` | 5361 (242) | 42 (13) | 356 (114) | 55 (10) |
-| Luogo | `chunk` | 2055 (106) | 0 (0) | 415 (111) | 5 (1) |
-| Luogo | `Place` | 5361 (242) | 42 (13) | 356 (114) | 55 (10) |
+| Partita | `Partita` | 96 (24) | 0 (0) | 232 (100) | 8 (3) |
+| Luogo | `place` | 5384 (244) | 42 (13) | 358 (114) | 55 (10) |
+| Luogo | `chunk` | 2057 (106) | 0 (0) | 415 (111) | 5 (1) |
+| Luogo | `Place` | 5384 (244) | 42 (13) | 358 (114) | 55 (10) |
 | Luogo | `miniature` | 66 (10) | 2 (2) | 10 (9) | 0 (0) |
 | Piano del luogo | `mappa` | 3 (3) | 0 (0) | 50 (33) | 1 (1) |
 | Piano del luogo | `piano` | 83 (22) | 0 (0) | 1120 (225) | 4 (4) |
@@ -66,7 +66,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Vuoto | `spazio` | 30 (20) | 0 (0) | 165 (80) | 1 (1) |
 | Vuoto | `abisso` | 1 (1) | 0 (0) | 0 (0) | 0 (0) |
 | Vuoto | `baratro` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
-| Stazione | `base` | 1384 (110) | 7 (4) | 231 (91) | 18 (5) |
+| Stazione | `base` | 1385 (110) | 7 (4) | 231 (91) | 18 (5) |
 | Stazione | `astronave` | 1 (1) | 0 (0) | 3 (3) | 0 (0) |
 | Asteroide | `pianeta` | 15 (6) | 0 (0) | 154 (31) | 0 (0) |
 | Asteroide | `meteora` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
@@ -95,7 +95,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Secca | `bassofondo` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Secca | `scogliera` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Chiglia | `pescaggio` | 0 (0) | 0 (0) | 8 (6) | 0 (0) |
-| Veicolo | `mezzo` | 22 (11) | 0 (0) | 352 (112) | 0 (0) |
+| Veicolo | `mezzo` | 22 (11) | 0 (0) | 353 (113) | 0 (0) |
 | Veicolo | `nave` | 16 (6) | 0 (0) | 25 (11) | 0 (0) |
 | Veicolo | `barca` | 10 (6) | 0 (0) | 77 (26) | 0 (0) |
 | Veicolo | `cavalcatura` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
@@ -107,15 +107,15 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Capsula | `astronave` | 1 (1) | 0 (0) | 3 (3) | 0 (0) |
 | Capsula | `navetta` | 3 (3) | 0 (0) | 4 (3) | 0 (0) |
 | Capsula | `shuttle` | 8 (5) | 0 (0) | 0 (0) | 0 (0) |
-| Capsula | `modulo` | 89 (28) | 0 (0) | 535 (138) | 0 (0) |
+| Capsula | `modulo` | 100 (28) | 0 (0) | 593 (141) | 0 (0) |
 | Pianeta | `piano` | 83 (22) | 0 (0) | 1120 (225) | 4 (4) |
-| Pianeta | `livello` | 14 (7) | 0 (0) | 427 (129) | 1 (1) |
-| Pianeta | `mondo` | 460 (99) | 0 (0) | 2704 (371) | 103 (17) |
+| Pianeta | `livello` | 14 (7) | 0 (0) | 428 (129) | 1 (1) |
+| Pianeta | `mondo` | 466 (100) | 0 (0) | 2733 (372) | 103 (17) |
 | Pianeta | `dimensione` | 0 (0) | 0 (0) | 11 (7) | 0 (0) |
 | Fascia | `zona` | 4 (2) | 0 (0) | 87 (31) | 0 (0) |
 | Fascia | `regione` | 72 (16) | 0 (0) | 322 (68) | 7 (2) |
 | Fascia | `piano` | 83 (22) | 0 (0) | 1120 (225) | 4 (4) |
-| Viaggio | `salto` | 9 (3) | 0 (0) | 182 (62) | 0 (0) |
+| Viaggio | `salto` | 10 (4) | 0 (0) | 187 (65) | 0 (0) |
 | Viaggio | `teletrasporto` | 5 (3) | 0 (0) | 5 (3) | 0 (0) |
 | Viaggio | `warp` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Viaggio | `iperspazio` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
@@ -140,7 +140,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Timone | `pilota` | 0 (0) | 0 (0) | 2 (2) | 0 (0) |
 | Timone | `guidatore` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Timone | `volante` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
-| Scafo | `vita` | 17 (10) | 0 (0) | 36 (24) | 3 (2) |
+| Scafo | `vita` | 17 (10) | 0 (0) | 37 (25) | 3 (2) |
 | Scafo | `danno` | 4 (4) | 0 (0) | 74 (63) | 0 (0) |
 | Scafo | `carena` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Relitto | `rottame` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
@@ -172,8 +172,8 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Lotto | `buildings` | 451 (55) | 21 (9) | 26 (14) | 0 (0) |
 | Blocco | `megachunk` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Blocco | `quadrante` | 2 (1) | 0 (0) | 3 (2) | 0 (0) |
-| Sorgente di un fiume | `source` | 606 (72) | 2 (2) | 72 (28) | 2 (2) |
-| Tipo di rete | `kind` | 4034 (171) | 23 (11) | 134 (60) | 62 (9) |
+| Sorgente di un fiume | `source` | 607 (73) | 2 (2) | 72 (28) | 2 (2) |
+| Tipo di rete | `kind` | 4131 (172) | 23 (11) | 145 (62) | 62 (9) |
 | Sede | `course` | 277 (23) | 2 (1) | 35 (12) | 0 (0) |
 | Darsena di un canale | `dock` | 72 (9) | 1 (1) | 41 (12) | 0 (0) |
 | Veicolo su rotaia | `tram` | 32 (13) | 1 (1) | 39 (11) | 0 (0) |
@@ -184,52 +184,52 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Corona | `crown` | 31 (11) | 7 (3) | 2 (2) | 0 (0) |
 | Corona | `anello` | 7 (5) | 0 (0) | 161 (63) | 4 (1) |
 | Edificio | `edificio` | 49 (21) | 0 (0) | 515 (111) | 0 (0) |
-| Piano | `Floor` | 3017 (187) | 30 (7) | 161 (53) | 29 (17) |
+| Piano | `Floor` | 3018 (187) | 30 (7) | 161 (53) | 29 (17) |
 | Piano | `floors` | 224 (40) | 5 (2) | 25 (14) | 0 (0) |
-| Cantina della radice | `sotto` | 67 (29) | 0 (0) | 1255 (258) | 21 (14) |
+| Cantina della radice | `sotto` | 67 (29) | 0 (0) | 1259 (259) | 21 (14) |
 | Cantina della radice | `profondità` | 7 (6) | 0 (0) | 107 (48) | 0 (0) |
 | Media dal metro | `building` | 1925 (103) | 69 (12) | 163 (49) | 0 (0) |
-| Tassello | `modulo` | 89 (28) | 0 (0) | 535 (138) | 0 (0) |
+| Tassello | `modulo` | 100 (28) | 0 (0) | 593 (141) | 0 (0) |
 | Tassello | `blocco` | 8 (3) | 0 (0) | 431 (123) | 1 (1) |
-| Tassello | `pezzo` | 8 (6) | 0 (0) | 231 (63) | 3 (2) |
-| Tassello | `parte` | 76 (24) | 0 (0) | 563 (225) | 9 (5) |
+| Tassello | `pezzo` | 9 (7) | 0 (0) | 231 (63) | 3 (2) |
+| Tassello | `parte` | 80 (25) | 0 (0) | 581 (226) | 9 (5) |
 | Tassello | `tessera` | 14 (3) | 0 (0) | 5 (3) | 0 (0) |
-| Sotto (dove di una cosa) | `sotto` | 67 (29) | 0 (0) | 1255 (258) | 21 (14) |
+| Sotto (dove di una cosa) | `sotto` | 67 (29) | 0 (0) | 1259 (259) | 21 (14) |
 | Strato | `sottosuolo` | 39 (10) | 0 (0) | 211 (34) | 0 (0) |
-| Strato | `layer` | 1234 (108) | 25 (8) | 33 (17) | 0 (0) |
+| Strato | `layer` | 1247 (109) | 25 (8) | 33 (17) | 0 (0) |
 | Programma degli strati | `sottosuolo` | 39 (10) | 0 (0) | 211 (34) | 0 (0) |
-| Entità | `thing` | 1557 (140) | 58 (15) | 90 (33) | 0 (0) |
-| Entità | `Things` | 580 (97) | 27 (12) | 30 (18) | 0 (0) |
-| Entità | `cosa` | 66 (25) | 0 (0) | 752 (241) | 13 (4) |
-| Modulo | `mod` | 501 (21) | 0 (0) | 1 (1) | 0 (0) |
-| Magazzino | `store` | 460 (68) | 0 (0) | 104 (39) | 22 (9) |
+| Entità | `thing` | 1563 (141) | 59 (15) | 90 (33) | 0 (0) |
+| Entità | `Things` | 583 (98) | 27 (12) | 30 (18) | 0 (0) |
+| Entità | `cosa` | 66 (25) | 0 (0) | 756 (242) | 13 (4) |
+| Modulo | `mod` | 507 (21) | 0 (0) | 1 (1) | 0 (0) |
+| Magazzino | `store` | 464 (68) | 0 (0) | 104 (39) | 22 (9) |
 | Magazzino | `deposito` | 15 (5) | 0 (0) | 51 (17) | 0 (0) |
 | Struttura | `edificio` | 49 (21) | 0 (0) | 515 (111) | 0 (0) |
 | Struttura | `building` | 1925 (103) | 69 (12) | 163 (49) | 0 (0) |
-| Modello | `modello` | 145 (51) | 0 (0) | 924 (231) | 20 (8) |
+| Modello | `modello` | 147 (51) | 0 (0) | 943 (232) | 20 (8) |
 | Stella | `pozione` | 2 (1) | 0 (0) | 2 (2) | 0 (0) |
 | Stella | `sacco` | 8 (5) | 0 (0) | 8 (5) | 0 (0) |
 | Fantasma | `prefabbricato` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Fantasma | `segnaposto` | 0 (0) | 0 (0) | 12 (8) | 1 (1) |
 | Casa generica dell'ambientazione | `prefabbricato` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
-| Programma | `codice` | 61 (26) | 0 (0) | 354 (168) | 10 (3) |
+| Programma | `codice` | 62 (26) | 0 (0) | 357 (170) | 10 (3) |
 | Programma | `xml` | 1256 (81) | 25 (8) | 217 (89) | 6 (2) |
-| Simbolo | `lettera` | 42 (21) | 0 (0) | 187 (87) | 0 (0) |
-| Simbolo | `#12` | 414 (130) | 8 (4) | 544 (232) | 34 (14) |
-| Simbolo | `codice` | 61 (26) | 0 (0) | 354 (168) | 10 (3) |
+| Simbolo | `lettera` | 43 (21) | 0 (0) | 187 (87) | 0 (0) |
+| Simbolo | `#12` | 418 (130) | 8 (4) | 553 (234) | 34 (14) |
+| Simbolo | `codice` | 62 (26) | 0 (0) | 357 (170) | 10 (3) |
 | Simbolo | `colore` | 25 (11) | 0 (0) | 135 (59) | 6 (3) |
-| Programma incluso | `include` | 858 (173) | 2 (1) | 85 (21) | 11 (7) |
+| Programma incluso | `include` | 864 (175) | 2 (1) | 85 (21) | 11 (7) |
 | Programma incluso | `sottoprogramma` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Programma incluso | `percorso` | 11 (4) | 0 (0) | 82 (52) | 0 (0) |
 | Parte abitabile | `componente` | 10 (4) | 0 (0) | 124 (68) | 0 (0) |
 | Parte abitabile | `blocco` | 8 (3) | 0 (0) | 431 (123) | 1 (1) |
-| Parte abitabile | `modulo` | 89 (28) | 0 (0) | 535 (138) | 0 (0) |
+| Parte abitabile | `modulo` | 100 (28) | 0 (0) | 593 (141) | 0 (0) |
 | Area di un modello | `zona` | 4 (2) | 0 (0) | 87 (31) | 0 (0) |
 | Area di un modello | `regione` | 72 (16) | 0 (0) | 322 (68) | 7 (2) |
 | Semantica dell'originale | `modalità` | 6 (5) | 0 (0) | 45 (27) | 1 (1) |
 | Semantica dell'originale | `flusso` | 3 (2) | 0 (0) | 28 (19) | 0 (0) |
-| Lista dell'originale | `coda` | 49 (8) | 0 (0) | 274 (90) | 0 (0) |
-| Registro compattato | `registro` | 16 (12) | 0 (0) | 440 (150) | 1 (1) |
+| Lista dell'originale | `coda` | 49 (8) | 0 (0) | 277 (91) | 0 (0) |
+| Registro compattato | `registro` | 16 (12) | 0 (0) | 446 (151) | 1 (1) |
 | Porto dei programmi | `conversione` | 0 (0) | 0 (0) | 3 (3) | 0 (0) |
 | Porto dei programmi | `traduzione` | 0 (0) | 0 (0) | 2 (2) | 0 (0) |
 | Guardia della corsa che non finisce | `diagnosi` | 0 (0) | 0 (0) | 3 (3) | 0 (0) |
@@ -251,7 +251,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Campione | `esempio` | 13 (8) | 0 (0) | 79 (53) | 1 (1) |
 | Campione | `immagine` | 3 (3) | 0 (0) | 64 (23) | 2 (2) |
 | Ciclo | `iterazione` | 2 (1) | 0 (0) | 2 (2) | 0 (0) |
-| Griglia a pezzi | `chunk` | 2055 (106) | 0 (0) | 415 (111) | 5 (1) |
+| Griglia a pezzi | `chunk` | 2057 (106) | 0 (0) | 415 (111) | 5 (1) |
 | Griglia a pezzi | `blocchi` | 22 (18) | 0 (0) | 254 (78) | 0 (0) |
 | Griglia a pezzi | `tessere` | 11 (6) | 0 (0) | 36 (11) | 0 (0) |
 | Griglia a pezzi | `finestre` | 11 (5) | 0 (0) | 101 (40) | 1 (1) |
@@ -262,34 +262,34 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Ritocco | `patch` | 53 (8) | 0 (0) | 7 (7) | 0 (0) |
 | Ritocco | `correzione` | 2 (2) | 0 (0) | 54 (31) | 0 (0) |
 | Lavoro a passi | `fette` | 0 (0) | 0 (0) | 2 (2) | 0 (0) |
-| Lavoro a passi | `chunk` | 2055 (106) | 0 (0) | 415 (111) | 5 (1) |
+| Lavoro a passi | `chunk` | 2057 (106) | 0 (0) | 415 (111) | 5 (1) |
 | Correzione sentita | `riconciliazione` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Inchiostro | `outline` | 34 (11) | 6 (3) | 0 (0) | 21 (4) |
 | Inchiostro | `bordo` | 29 (11) | 0 (0) | 347 (109) | 2 (2) |
-| Fondo di una mesh | `base` | 1384 (110) | 7 (4) | 231 (91) | 18 (5) |
+| Fondo di una mesh | `base` | 1385 (110) | 7 (4) | 231 (91) | 18 (5) |
 | Fondo di una mesh | `bottom` | 227 (52) | 16 (7) | 8 (7) | 91 (12) |
-| Fondo di una mesh | `sotto` | 67 (29) | 0 (0) | 1255 (258) | 21 (14) |
-| Taglia | `size` | 2708 (206) | 33 (10) | 149 (57) | 177 (21) |
-| Taglia | `Taglia` | 286 (21) | 0 (0) | 340 (101) | 0 (0) |
+| Fondo di una mesh | `sotto` | 67 (29) | 0 (0) | 1259 (259) | 21 (14) |
+| Taglia | `size` | 2718 (207) | 33 (10) | 150 (57) | 177 (21) |
+| Taglia | `Taglia` | 286 (21) | 0 (0) | 341 (102) | 0 (0) |
 | Taglia | `TAGLIE` | 14 (7) | 0 (0) | 168 (53) | 0 (0) |
-| Viandante | `player` | 586 (97) | 11 (5) | 89 (45) | 8 (5) |
+| Viandante | `player` | 588 (98) | 11 (5) | 89 (45) | 8 (5) |
 | Viandante | `giocatore` | 12 (9) | 0 (0) | 223 (93) | 3 (2) |
 | Viandante | `hero` | 0 (0) | 0 (0) | 39 (6) | 126 (12) |
-| Giocatore | `player` | 586 (97) | 11 (5) | 89 (45) | 8 (5) |
+| Giocatore | `player` | 588 (98) | 11 (5) | 89 (45) | 8 (5) |
 | Giocatore | `utente` | 0 (0) | 0 (0) | 10 (8) | 0 (0) |
 | Master | `dio` | 1 (1) | 0 (0) | 3 (2) | 0 (0) |
 | Master | `admin` | 11 (5) | 0 (0) | 8 (5) | 0 (0) |
 | Master | `DM` | 0 (0) | 0 (0) | 1 (1) | 0 (0) |
 | God mode | `dio` | 1 (1) | 0 (0) | 3 (2) | 0 (0) |
-| Individuo | `npc` | 520 (58) | 0 (0) | 353 (70) | 0 (0) |
-| Individuo | `persona` | 208 (30) | 0 (0) | 161 (74) | 6 (2) |
-| Individuo | `person` | 312 (49) | 11 (6) | 37 (23) | 0 (0) |
-| Individuo | `Person` | 312 (49) | 11 (6) | 37 (23) | 0 (0) |
+| Individuo | `npc` | 521 (58) | 0 (0) | 353 (70) | 0 (0) |
+| Individuo | `persona` | 209 (30) | 0 (0) | 163 (75) | 6 (2) |
+| Individuo | `person` | 316 (50) | 11 (6) | 37 (23) | 0 (0) |
+| Individuo | `Person` | 316 (50) | 11 (6) | 37 (23) | 0 (0) |
 | Sguardi scritti | `examined` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Programma di mestiere | `routine` | 140 (19) | 0 (0) | 37 (24) | 1 (1) |
-| Programma di mestiere | `script` | 49 (22) | 0 (0) | 453 (180) | 85 (12) |
-| Programma di mestiere | `job` | 618 (43) | 1 (1) | 97 (18) | 7 (2) |
-| Bivio | `scelta` | 18 (8) | 0 (0) | 156 (84) | 8 (6) |
+| Programma di mestiere | `script` | 66 (24) | 0 (0) | 468 (183) | 85 (12) |
+| Programma di mestiere | `job` | 619 (43) | 1 (1) | 97 (18) | 7 (2) |
+| Bivio | `scelta` | 21 (8) | 0 (0) | 171 (86) | 8 (6) |
 | Bivio | `crossroad` | 1 (1) | 0 (0) | 0 (0) | 0 (0) |
 | Bivio | `dilemma` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Tratti | `personalità` | 0 (0) | 0 (0) | 3 (3) | 1 (1) |
@@ -297,7 +297,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Opinioni | `idee` | 0 (0) | 0 (0) | 2 (2) | 0 (0) |
 | Opinioni | `convinzioni` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Cronaca di un individuo | `diario` | 0 (0) | 0 (0) | 20 (16) | 1 (1) |
-| Cronaca di un individuo | `log` | 473 (84) | 0 (0) | 57 (37) | 6 (5) |
+| Cronaca di un individuo | `log` | 474 (84) | 0 (0) | 57 (37) | 6 (5) |
 | Cronaca di un individuo | `storia` | 34 (19) | 0 (0) | 78 (54) | 8 (4) |
 | Cronaca di un individuo | `Cronaca` | 12 (6) | 0 (0) | 27 (12) | 0 (0) |
 | Calendario delle vite | `destino` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
@@ -309,16 +309,16 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Vicini e colleghi | `coworker` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Altro nome di un mestiere | `sinonimo` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Altro nome di un mestiere | `alias` | 24 (7) | 0 (0) | 11 (7) | 0 (0) |
-| Comportamento | `azione` | 60 (21) | 0 (0) | 154 (71) | 1 (1) |
-| Comportamento | `task` | 1245 (76) | 0 (0) | 840 (370) | 0 (0) |
-| Deposito del luogo | `magazzino` | 9 (5) | 0 (0) | 51 (22) | 0 (0) |
+| Comportamento | `azione` | 60 (21) | 0 (0) | 158 (73) | 1 (1) |
+| Comportamento | `task` | 1289 (77) | 0 (0) | 840 (370) | 0 (0) |
+| Deposito del luogo | `magazzino` | 9 (5) | 0 (0) | 52 (23) | 0 (0) |
 | Deposito del luogo | `granaio` | 1 (1) | 0 (0) | 3 (1) | 0 (0) |
 | Deposito del luogo | `scorta` | 2 (1) | 0 (0) | 1 (1) | 0 (0) |
 | Impresa | `progetto` | 0 (0) | 0 (0) | 67 (36) | 1 (1) |
 | Impresa | `cantiere` | 16 (6) | 0 (0) | 81 (32) | 0 (0) |
-| Impresa | `quest` | 175 (20) | 0 (0) | 15 (14) | 0 (0) |
+| Impresa | `quest` | 176 (20) | 0 (0) | 15 (14) | 0 (0) |
 | Impresa | `obiettivo` | 17 (6) | 0 (0) | 7 (4) | 0 (0) |
-| Impresa | `job` | 618 (43) | 1 (1) | 97 (18) | 7 (2) |
+| Impresa | `job` | 619 (43) | 1 (1) | 97 (18) | 7 (2) |
 | Squadra di un'impresa | `squadra` | 14 (6) | 0 (0) | 45 (21) | 1 (1) |
 | Squadra di un'impresa | `team` | 127 (17) | 2 (1) | 10 (8) | 0 (0) |
 | Squadra di un'impresa | `gruppo` | 0 (0) | 0 (0) | 33 (20) | 0 (0) |
@@ -326,13 +326,13 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Piano di un'impresa | `progetto` | 0 (0) | 0 (0) | 67 (36) | 1 (1) |
 | Piano di un'impresa | `piano` | 83 (22) | 0 (0) | 1120 (225) | 4 (4) |
 | Stadio di un edificio | `fase` | 52 (13) | 0 (0) | 154 (68) | 0 (0) |
-| Stadio di un edificio | `livello` | 14 (7) | 0 (0) | 427 (129) | 1 (1) |
+| Stadio di un edificio | `livello` | 14 (7) | 0 (0) | 428 (129) | 1 (1) |
 | Stadio di un edificio | `step` | 2751 (182) | 146 (16) | 372 (168) | 84 (14) |
-| Stadio di un edificio | `stage` | 417 (30) | 1 (1) | 29 (13) | 54 (11) |
+| Stadio di un edificio | `stage` | 418 (31) | 1 (1) | 29 (13) | 54 (11) |
 | Impalcatura | `ponteggio` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Impalcatura | `scaffold` | 3 (1) | 0 (0) | 1 (1) | 0 (0) |
 | Contabilità fuori vista | `simulazione` | 6 (5) | 0 (0) | 61 (36) | 1 (1) |
-| Contabilità fuori vista | `offline` | 170 (42) | 0 (0) | 297 (131) | 1 (1) |
+| Contabilità fuori vista | `offline` | 170 (42) | 0 (0) | 298 (131) | 1 (1) |
 | Contabilità fuori vista | `background` | 189 (22) | 0 (0) | 4 (4) | 148 (10) |
 | Ritorno | `reload` | 30 (17) | 0 (0) | 7 (6) | 2 (2) |
 | Ritorno | `ricarica` | 25 (8) | 0 (0) | 67 (35) | 20 (6) |
@@ -342,17 +342,17 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Maturazione | `crescita` | 8 (5) | 0 (0) | 20 (12) | 0 (0) |
 | Maturazione | `ripen` | 17 (9) | 0 (0) | 3 (3) | 0 (0) |
 | Scheda | `Scheda` | 20 (11) | 0 (0) | 147 (57) | 7 (6) |
-| Legame | `tipo` | 210 (37) | 0 (0) | 469 (142) | 9 (3) |
+| Legame | `tipo` | 210 (37) | 0 (0) | 470 (142) | 9 (3) |
 | Posto di una cosa | `posizione` | 3 (1) | 0 (0) | 60 (42) | 0 (0) |
 | Posto di una cosa | `zona` | 4 (2) | 0 (0) | 87 (31) | 0 (0) |
 | Trama | `storia` | 34 (19) | 0 (0) | 78 (54) | 8 (4) |
-| Missione | `quest` | 175 (20) | 0 (0) | 15 (14) | 0 (0) |
-| Oggetto | `cosa` | 66 (25) | 0 (0) | 752 (241) | 13 (4) |
+| Missione | `quest` | 176 (20) | 0 (0) | 15 (14) | 0 (0) |
+| Oggetto | `cosa` | 66 (25) | 0 (0) | 756 (242) | 13 (4) |
 | Tasca | `pocket` | 14 (7) | 0 (0) | 0 (0) | 0 (0) |
 | Mobile | `arredo` | 2 (1) | 0 (0) | 151 (39) | 0 (0) |
 | Mobile | `furniture` | 473 (55) | 9 (3) | 70 (22) | 0 (0) |
 | Ripiano | `piano` | 83 (22) | 0 (0) | 1120 (225) | 4 (4) |
-| Ripiano | `superficie` | 6 (3) | 0 (0) | 238 (151) | 0 (0) |
+| Ripiano | `superficie` | 6 (3) | 0 (0) | 239 (152) | 0 (0) |
 | Impronta di un oggetto | `footprint` | 83 (17) | 3 (2) | 4 (3) | 0 (0) |
 | Oggetto posato | `appoggiato` | 1 (1) | 0 (0) | 1 (1) | 0 (0) |
 | Cosa che si prende | `raccoglibile` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
@@ -365,10 +365,10 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Capo indossato | `abito` | 1 (1) | 0 (0) | 2 (1) | 0 (0) |
 | Capo indossato | `vestito` | 1 (1) | 0 (0) | 23 (13) | 0 (0) |
 | Zona del corpo | `slot` | 841 (49) | 10 (1) | 130 (39) | 5 (2) |
-| Zona del corpo | `parte` | 76 (24) | 0 (0) | 563 (225) | 9 (5) |
+| Zona del corpo | `parte` | 80 (25) | 0 (0) | 581 (226) | 9 (5) |
 | Corpo vestito | `skin` | 86 (4) | 4 (3) | 60 (7) | 892 (34) |
 | Ricetta | `crafting` | 7 (5) | 0 (0) | 3 (2) | 0 (0) |
-| Uso di un oggetto | `funzione` | 7 (3) | 0 (0) | 207 (85) | 0 (0) |
+| Uso di un oggetto | `funzione` | 7 (3) | 0 (0) | 212 (86) | 0 (0) |
 | Uso di un oggetto | `utilità` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Da tenere | `soprammobile` | 0 (0) | 0 (0) | 1 (1) | 0 (0) |
 | Da tenere | `inutile` | 0 (0) | 0 (0) | 1 (1) | 0 (0) |
@@ -376,26 +376,26 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Stato | `buff` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Runa | `simbolo` | 19 (3) | 0 (0) | 44 (13) | 0 (0) |
 | Runa | `glifo` | 1 (1) | 0 (0) | 17 (12) | 0 (0) |
-| Frase | `hand` | 451 (81) | 8 (5) | 18 (13) | 3 (3) |
-| Frase | `sentence` | 49 (13) | 2 (2) | 2 (1) | 1 (1) |
+| Frase | `hand` | 453 (82) | 8 (5) | 18 (13) | 3 (3) |
+| Frase | `sentence` | 55 (14) | 2 (2) | 7 (1) | 1 (1) |
 | Frase | `mano` | 37 (17) | 0 (0) | 401 (163) | 12 (8) |
 | Incidere | `engrave` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
-| Incidere | `scrivere` | 12 (6) | 0 (0) | 97 (77) | 1 (1) |
+| Incidere | `scrivere` | 12 (6) | 0 (0) | 98 (78) | 1 (1) |
 | Pronunciare | `lanciare` | 0 (0) | 0 (0) | 11 (8) | 0 (0) |
 | Incantesimo | `magia` | 19 (7) | 0 (0) | 39 (22) | 6 (1) |
 | Lessico | `glossario` | 1 (1) | 0 (0) | 56 (22) | 0 (0) |
 | Esempio dello Scultore | `campione` | 18 (6) | 0 (0) | 76 (31) | 0 (0) |
 | Esempi di mxgmn | `campione` | 18 (6) | 0 (0) | 76 (31) | 0 (0) |
-| Specialità dello Scultore | `role` | 1364 (76) | 4 (3) | 72 (29) | 23 (10) |
+| Specialità dello Scultore | `role` | 1366 (76) | 4 (3) | 72 (29) | 23 (10) |
 | Specialità dello Scultore | `classe` | 347 (50) | 10 (6) | 483 (122) | 8 (4) |
-| Parte del mondo | `pezzo` | 8 (6) | 0 (0) | 231 (63) | 3 (2) |
-| Parte del mondo | `modulo` | 89 (28) | 0 (0) | 535 (138) | 0 (0) |
+| Parte del mondo | `pezzo` | 9 (7) | 0 (0) | 231 (63) | 3 (2) |
+| Parte del mondo | `modulo` | 100 (28) | 0 (0) | 593 (141) | 0 (0) |
 | Parte del mondo | `sottoprogramma` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Musicista | `Compositore` | 0 (0) | 0 (0) | 74 (32) | 0 (0) |
 | Mobile dell'interno | `furnishing` | 40 (13) | 0 (0) | 24 (15) | 0 (0) |
-| Registro del Concilio | `registro` | 16 (12) | 0 (0) | 440 (150) | 1 (1) |
-| Registro del Concilio | `log` | 473 (84) | 0 (0) | 57 (37) | 6 (5) |
-| Sessione del Concilio | `sessione` | 46 (18) | 0 (0) | 198 (96) | 12 (1) |
+| Registro del Concilio | `registro` | 16 (12) | 0 (0) | 446 (151) | 1 (1) |
+| Registro del Concilio | `log` | 474 (84) | 0 (0) | 57 (37) | 6 (5) |
+| Sessione del Concilio | `sessione` | 46 (18) | 0 (0) | 200 (97) | 12 (1) |
 | Generazione differita | `pregenerazione` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Rigenerazione dei modelli | `riscolpitura` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Pavimento dove si entra | `interno` | 20 (11) | 0 (0) | 168 (72) | 0 (0) |
@@ -405,16 +405,16 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Clima della bozza | `bioma` | 0 (0) | 0 (0) | 47 (12) | 0 (0) |
 | Clima della bozza | `stagione` | 0 (0) | 0 (0) | 1 (1) | 0 (0) |
 | Gravità | `peso` | 37 (14) | 0 (0) | 95 (54) | 0 (0) |
-| Modello di IA | `modello` | 145 (51) | 0 (0) | 924 (231) | 20 (8) |
-| Modello di IA | `Models` | 1298 (159) | 11 (6) | 454 (144) | 6 (4) |
+| Modello di IA | `modello` | 147 (51) | 0 (0) | 943 (232) | 20 (8) |
+| Modello di IA | `Models` | 1317 (160) | 11 (6) | 463 (145) | 6 (4) |
 | Vite degli individui | `realismo` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Gioco al tocco | `joystick` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Gioco al tocco | `mobile` | 22 (6) | 0 (0) | 167 (53) | 2 (2) |
 | Croce di una finestra | `X` | 11295 (247) | 55 (8) | 425 (143) | 212 (16) |
-| Eredità | `Eredita` | 6 (2) | 0 (0) | 13 (10) | 5 (1) |
-| Eredità | `EREDITA` | 6 (2) | 0 (0) | 13 (10) | 5 (1) |
+| Eredità | `Eredita` | 6 (2) | 0 (0) | 14 (11) | 5 (1) |
+| Eredità | `EREDITA` | 6 (2) | 0 (0) | 14 (11) | 5 (1) |
 | Eredità | `Origine` | 11 (4) | 0 (0) | 178 (81) | 2 (1) |
-| Carta | `Carta` | 74 (19) | 0 (0) | 321 (81) | 17 (8) |
+| Carta | `Carta` | 74 (19) | 0 (0) | 322 (81) | 17 (8) |
 | Titolare | `owner` | 168 (20) | 0 (0) | 7 (6) | 2 (2) |
 | Regione del master | `mare` | 23 (11) | 0 (0) | 225 (63) | 0 (0) |
 | Commissione | `fee` | 98 (18) | 0 (0) | 23 (6) | 10 (2) |
@@ -422,8 +422,8 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Riserva del file di spesa | `backup` | 2 (1) | 0 (0) | 12 (6) | 0 (0) |
 | Riserva del file di spesa | `copia` | 5 (3) | 0 (0) | 217 (116) | 3 (3) |
 | Primitiva | `builtin` | 0 (0) | 0 (0) | 1 (1) | 0 (0) |
-| Guasto | `fault` | 327 (34) | 1 (1) | 35 (25) | 1 (1) |
-| Guasto | `errore` | 124 (42) | 0 (0) | 97 (59) | 3 (1) |
+| Guasto | `fault` | 331 (35) | 1 (1) | 35 (25) | 1 (1) |
+| Guasto | `errore` | 124 (42) | 0 (0) | 98 (59) | 3 (1) |
 | Versione del kernel | `release` | 79 (20) | 0 (0) | 26 (15) | 7 (2) |
 | Versione del kernel | `edizione` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Intervallo dei kernel | `compatibilità` | 0 (0) | 0 (0) | 5 (5) | 0 (0) |
@@ -431,7 +431,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Migrazione | `conversione` | 0 (0) | 0 (0) | 3 (3) | 0 (0) |
 | Migrazione | `upgrade` | 13 (7) | 0 (0) | 42 (33) | 0 (0) |
 | Riparazione dei valori italiani | `traduzione` | 0 (0) | 0 (0) | 2 (2) | 0 (0) |
-| Lingua del mondo | `locale` | 37 (21) | 0 (0) | 75 (47) | 12 (8) |
+| Lingua del mondo | `locale` | 37 (21) | 0 (0) | 76 (48) | 12 (8) |
 | Blocco «Lingua» | `traduzione` | 0 (0) | 0 (0) | 2 (2) | 0 (0) |
 | Lingua interna | `i18n` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Fase | `milestone` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |

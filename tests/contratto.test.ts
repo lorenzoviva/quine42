@@ -203,7 +203,8 @@ return M`;
 
   describe('2 · ogni primitiva per l’Ingegnere è nel riferimento generato, che non nomina niente che non esiste', () => {
     const reference = engineerReference();
-    const mentions = (text: string): string[] => [...new Set([...text.matchAll(/(?<![\w.])(ecs|world|inventory|items|input|bus|ui)\.([a-z_]+)/g)].map((m) => `${m[1]}.${m[2]}`))];
+    // Every table of the API, `council` too (T786): what a text names with one of them is a function of the registry.
+    const mentions = (text: string): string[] => [...new Set([...text.matchAll(new RegExp(`(?<![\\w.])(${LUA_TABLES.join('|')})\\.([a-z_]+)`, 'g'))].map((m) => `${m[1]}.${m[2]}`))];
 
     it('le insegna tutte, con gli argomenti, e nessuna di quelle riservate', () => {
       expect(reference.startsWith(REFERENCE_TITLE)).toBe(true);
