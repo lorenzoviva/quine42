@@ -311,14 +311,15 @@ export const forksOf = (p: Pick<JobProgram, 'forks'>, society: SocietyData = SEE
 
 /**
  * What a failure of `sys.work` is as a fork (the reasons of its behaviours): `missing:<item>`, `blocked`, `full`, or undefined (a failure
- * that is no fork: an unknown behaviour). The same mapping `sys.work` makes before it stops.
+ * that is no fork: an unknown behaviour). Written once here (T791, ADR-0431): `sys.work` passes the raw failure reason and `Forks` maps it
+ * here; idempotent on already-mapped kinds (`missing:*`, `blocked`, `full`).
  */
 export function forkKind(reason: string | undefined): string | undefined {
   const r = typeof reason === 'string' ? reason.replace(/^failed:/, '') : '';
   const item = /^missing:(.+)$/.exec(r)?.[1];
   if (item) return `missing:${item}`;
-  if (r === 'deposit_full') return 'full';
-  if (/^no_place/.test(r) || r === 'no_way' || r === 'unreachable' || r === 'nothing_to_use') return 'blocked';
+  if (r === 'deposit_full' || r === 'full') return 'full';
+  if (/^no_place/.test(r) || r === 'no_way' || r === 'unreachable' || r === 'nothing_to_use' || r === 'blocked') return 'blocked';
   return undefined;
 }
 

@@ -1483,7 +1483,7 @@ export class Kernel {
       person: (name) => (this.registryRead() ? flat(this.personSeen(name)) : undefined),
       ventures: (place) => flat(this.registryRead() ? this.venturesSeen(place) : []),
       chronicle: (name, text) => this.chronicleAsked(name, text),
-      day_choose: (offer, choice) => this.dayChooseAsked(offer, choice),
+      choose: (offer, choice, keyCount) => this.chooseAsked(offer, choice, keyCount),
       // A draw of the universe (T785): of its seed, never of the tick; a knob of the lobby, read.
       draw: (key, a, b) => steadyDraw(this.config.seed, key, a, b),
       knob: (name) => this.knobSeen(name),
@@ -1608,7 +1608,7 @@ export class Kernel {
       item_find: (name) => this.content.byName(name)?.id,
       item_def: (id) => {
         const d = this.content.get(id);
-        return d ? { id: d.id, name: d.name, category: d.category, weight: d.weight, tags: d.tags.join(','), slot: d.slot ?? '', effects: { ...(d.effects ?? {}) } } : undefined;
+        return d ? flat({ id: d.id, name: d.name, description: d.description ?? '', category: d.category, weight: d.weight, tags: d.tags.join(','), slot: d.slot ?? '', effects: { ...(d.effects ?? {}) } }) : undefined;
       },
       item_bonus: (id, name) => {
         // A bonus asked by its name of before T310b (`difesa`) is the one it means (`defense`); a pack not yet ported answers to the name of today too.
@@ -1779,7 +1779,7 @@ export class Kernel {
   }
 
   /** The module running asks more than the kernel gives it (`what`): its fault, one until a quiet second, not one a call. Always false. */
-  private askedTooOften(what: 'emit' | 'registries' | 'ambient' | 'ask' | 'spawn' | 'place' | 'form' | 'calendar', reason: string): false {
+  private askedTooOften(what: 'emit' | 'registries' | 'ambient' | 'ask' | 'spawn' | 'place' | 'form' | 'choose', reason: string): false {
     const id = this.luaModule;
     if (id === undefined) return false;
     const key = `module:${id}:${what}`;
@@ -1813,7 +1813,8 @@ export class Kernel {
    */
   private hearNext(e: Pending): boolean {
     const listeners = this.events.hearers(e);
-    const offer = (e.name === 'life:day' || e.name === 'ventures:day') && typeof (e.data as { offer?: unknown }).offer === 'string' ? (e.data as { offer: string }).offer : undefined;
+    const isOffer = e.name === 'life:day' || e.name === 'ventures:day' || e.name === 'people:fork' || e.name === 'people:dress';
+    const offer = isOffer && typeof (e.data as { offer?: unknown }).offer === 'string' ? (e.data as { offer: string }).offer : undefined;
     // If an earlier listener already decided this offer or claimed it with `council.ask("choose", …)`, skip further listeners.
     if (offer !== undefined && !this.npc.offerFree(offer)) {
       this.events.done(e);
@@ -1881,36 +1882,80 @@ export class Kernel {
   private registryReads = { at: -1, by: new Map<string, number>() };
   /** When each module last wrote in the chronicles, in seconds of the world: the lines of its last hour. */
   private chronicleLines = new Map<string, number[]>();
-  /** The `world.day_choose` calls of each module in the tick `at` (T792, ADR-0429). */
-  private dayChooseCalls = { at: -1, by: new Map<string, number>() };
+  /** The `world.choose` calls of each module in the epoch `at` (T792, T791; ADR-0429, ADR-0431). */
+  private chooseCalls = { at: -1, by: new Map<string, number>() };
+  private chooseEpoch = 0;
+  private inNpcTick = false;
 
   /**
-   * `world.day_choose(offer, choice)` (T792, ADR-0429): answers an open `life:day` or `ventures:day` offer from a listening module.
-   * Only a module (never a carpet rune, never on a mirror or a read-only/foreign universe), within its per-tick rate ceiling.
+   * `world.choose(offer, choice)` (T792, T791; ADR-0429, ADR-0431): answers an open policy offer (`life:day`, `ventures:day`,
+   * `people:fork`, `people:dress`) from a listening module. Only a module (never a carpet rune, never on a mirror or a read-only/foreign
+   * universe), within its per-tick rate ceiling.
    */
-  private dayChooseAsked(offer: unknown, choice: unknown): true | string {
+  private chooseAsked(offer: unknown, choice: unknown, keyCount?: number): true | string {
     const by = this.luaModule;
     if (by === undefined || this.lineRunning) return 'module';
     if (this.mirror) return 'mirror';
     if (this.readOnly() !== undefined || this.foreignUniverse()) return 'readonly';
-    if (this.dayChooseCalls.at !== this.tickCount) this.dayChooseCalls = { at: this.tickCount, by: new Map() };
-    const n = (this.dayChooseCalls.by.get(by) ?? 0) + 1;
-    this.dayChooseCalls.by.set(by, n);
-    const most = LUA_LIMITS.calendar.calls.value;
+    if (this.chooseCalls.at !== this.chooseEpoch) this.chooseCalls = { at: this.chooseEpoch, by: new Map() };
+    const n = (this.chooseCalls.by.get(by) ?? 0) + 1;
+    this.chooseCalls.by.set(by, n);
+    const most = LUA_LIMITS.offers.calls.value;
     if (n > most) {
-      const reason = `più di ${most} chiamate a world.day_choose in un tick`;
-      this.askedTooOften('calendar', reason);
-      this.noteLimitGap('world.day_choose', by, reason);
+      const reason = `più di ${most} chiamate a world.choose in un tick`;
+      this.askedTooOften('choose', reason);
+      this.noteLimitGap('world.choose', by, reason);
       return 'rate';
     }
     if (typeof offer !== 'string' || !offer) return 'offer';
-    return this.npc.chooseDay(offer, choice, by);
+    if (typeof keyCount === 'number') {
+      if (keyCount < 0 || !choice || typeof choice !== 'object') return 'choice';
+      const got = Array.isArray(choice) ? choice.length : Object.keys(choice as Record<string, unknown>).length;
+      if (got !== keyCount) return 'choice';
+    }
+    return this.npc.chooseOffer(offer, choice, by);
   }
 
-  /** Emits a day-policy offer event with literal event names (so `kernelSays()` of the Contract reads both statically). */
-  private offerDayEvent(name: 'life:day' | 'ventures:day', data: Record<string, unknown>): void {
+  /** Emits a policy offer event with literal event names (so `kernelSays()` of the Contract reads all four statically). */
+  private offerPolicyEvent(name: 'life:day' | 'ventures:day' | 'people:fork' | 'people:dress', data: Record<string, unknown>): void {
     if (name === 'life:day') this.happened('life:day', data);
-    else this.happened('ventures:day', data);
+    else if (name === 'ventures:day') this.happened('ventures:day', data);
+    else if (name === 'people:fork') this.happened('people:fork', data);
+    else this.happened('people:dress', data);
+  }
+
+  /**
+   * Delivers a single queued policy offer synchronously (used for `people:dress` inside `individuate` and sync fork probes) without
+   * advancing `tickCount` or disturbing unrelated queued events. Never re-enters Lua.
+   */
+  private deliverOfferNow(offer: string): void {
+    const e = this.events.takeOffer(offer);
+    if (!e || this.luaModule !== undefined) {
+      if (this.npc.offerOpen(offer)) this.npc.settleOffers({ force: true, offer });
+      return;
+    }
+    if (!this.inNpcTick) this.chooseEpoch++;
+    const listeners = this.events.hearers(e);
+    const who = (e.data as { who?: unknown }).who;
+    for (const id of listeners) {
+      if (!this.npc.offerFree(offer)) break;
+      const key = `module:${id}:on_event`;
+      this.faultFlag = null;
+      const seed = this.seedOf(key, typeof who === 'number' ? who : 0);
+      const outer = { module: this.luaModule, cause: this.causing, hearing: this.hearing };
+      this.luaModule = id;
+      this.causing = e.chi;
+      this.hearing = e;
+      try {
+        this.sandbox.hear(id, e.name, e.data, seed);
+      } finally {
+        this.luaModule = outer.module;
+        this.causing = outer.cause;
+        this.hearing = outer.hearing;
+      }
+      if (this.faultFlag !== key) this.faults.clear(key);
+    }
+    if (this.npc.offerOpen(offer)) this.npc.settleOffers({ force: true, offer });
   }
 
   /**
@@ -1920,6 +1965,7 @@ export class Kernel {
   private drainPolicyDay(offer: string): void {
     for (let step = 0; step < 3 && this.npc.offerOpen(offer); step++) {
       this.tickCount++;
+      this.chooseEpoch++;
       this.sandbox.tickBegin();
       this.hearEvents();
       this.sandbox.tickEnd();
@@ -2092,7 +2138,7 @@ export class Kernel {
       return { why: refused };
     }
     const ticket = this.asks.issue(by, q.kind, this.askPayer(), gen, this.time, hash32(this.config.seed, this.tickCount, hashStr(by), Math.round(this.time * 1000)));
-    if (q.kind === 'choose' && (this.hearing?.name === 'life:day' || this.hearing?.name === 'ventures:day')) {
+    if (q.kind === 'choose' && (this.hearing?.name === 'life:day' || this.hearing?.name === 'ventures:day' || this.hearing?.name === 'people:fork')) {
       const offer = (this.hearing.data as { offer?: unknown }).offer;
       if (typeof offer === 'string') this.npc.offerWait(offer, by, ticket.id);
     }
@@ -26329,8 +26375,9 @@ export class Kernel {
       runModule: (module, fn, ...args) => k.runModule(module, fn, ...args),
       hearsEvent: (name) => !k.mirror && k.events.hears(name),
       listensEvent: (module, name) => k.events.listens(module, name),
-      offerDay: (name, data) => k.offerDayEvent(name, data),
+      offerPolicy: (name, data) => k.offerPolicyEvent(name, data),
       drainPolicyDay: (offer) => k.drainPolicyDay(offer),
+      deliverOfferNow: (offer) => k.deliverOfferNow(offer),
       spawnModuleEntity: (m, x, y, chunkKey, origin) => k.spawnModuleEntity(m, x, y, chunkKey, origin),
       itemInfo: (id) => k.itemInfo(id),
       itemSpec: (id) => k.itemSpec(id),
@@ -28179,6 +28226,7 @@ export class Kernel {
     this.usage.played += dt;
     for (const w of this.wanderersById.keys()) this.as(w, () => this.paceTick());
     this.tickCount++;
+    this.chooseEpoch++;
     this.luaCalls.clear();
     if (this.campusVersion !== this.forms.version) this.placeCampus();
     this.archive.tick(dt);
@@ -28186,7 +28234,12 @@ export class Kernel {
     if (this.tickCount % 60 === 0) this.archive.consoles(this.working());
     if (!this.corona.isInterior(this.wandererPos().x)) this.lastWorld = { ...this.wandererCarpet() };
     if (this.zone === 'corona') this.archive.meet(this.wandererPos().x, this.wandererPos().y);
-    this.npc.tick();
+    this.inNpcTick = true;
+    try {
+      this.npc.tick();
+    } finally {
+      this.inNpcTick = false;
+    }
     this.phaseTick();
     if (this.repo.backend && this.tickCount % (60 * 120) === 0) this.saveState();
     // Transcended: nothing is lost any more (needs stay full, no death).

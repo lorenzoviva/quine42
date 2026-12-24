@@ -11,18 +11,29 @@ import { slug as nodeSlug } from '../graph';
 import { italianName } from '../internalNames';
 import { addItem, newInventory, type Inventory } from '../inventory';
 import { guessClass } from '../../mj/classes';
-import { hashStr } from '../rng';
+import { LUA_LIMITS } from '../contract';
+import { hash32, hashStr } from '../rng';
 import type { Writer } from '../repo';
 import { fillTemplate, SEED_SOCIETY, type SocietyData } from '../societydata';
 import type { ItemDef } from '../types';
 import { SOLO, WANDERER_NAME, wandererOf } from '../wandererIds';
-import { dressInventory } from '../wearing';
+import { dressInventory, WORN_ZONES, type WornZone } from '../wearing';
 import type { NpcHost, NpcWanderer } from './host';
-import { outfitOf, type Garment, type Outfit } from './outfits';
+import { fitDressPayload, outfitOf, type Garment, type Outfit } from './outfits';
 import { PLOTS_FILE, readPlots, reviewPlot, writePlots, type Plot } from './plots';
 import { addSaid } from './reserve';
 import { promisedPeople } from '../promises';
 import { addChronicle, addIndividual, alive, applyRenames, type DeclaredPlace, bondWith, defaultRoutine, freshName, guessGender, opinionLines, readPeople, readPeopleView, remember, repairSociety, sheetFingerprint, similarNames, societySummary, traitWords, type DayPhase, type Individual, type People as Registry, type Species } from './society';
+
+/** Maximum JSON bytes kept for a `people:dress` event payload (leaves room for `time` inside `LUA_LIMITS.events.dataSize`). */
+const DRESS_EVENT_MAX_JSON = 1900;
+
+interface PendingDressOffer {
+  offer: string;
+  at: number;
+  allowed: Record<WornZone, Set<string>>;
+  fallback: () => Outfit;
+}
 
 export class People {
   constructor(private readonly host: NpcHost) {}
@@ -37,6 +48,64 @@ export class People {
   private sheeting = new Map<string, Promise<string | undefined>>();
 
   private indexCache?: { raw: string | undefined; soc: SocietyData; registry: Readonly<Registry>; byName: Map<string, Individual> };
+
+  private offerSeq = 0;
+
+  private pendingOffer?: PendingDressOffer;
+
+  private lastOutfit?: { offer: string; outfit: Outfit };
+
+  reset(): void {
+    this.pendingOffer = undefined;
+    this.lastOutfit = undefined;
+  }
+
+  hasOffer(offer: string): boolean {
+    return this.pendingOffer?.offer === offer;
+  }
+
+  offerFree(offer: string): boolean {
+    return this.pendingOffer?.offer === offer;
+  }
+
+  /**
+   * Answers an open `people:dress` offer from a Lua module (`world.choose`, T791, ADR-0431): accepts `"none"`, `false`, `{}` (empty
+   * outfit) or a map `{ head?, torso?, back? }` where every item id belongs to `offer.allowed[zone]`; rejects anything else without
+   * closing the offer.
+   */
+  chooseOffer(offer: string, choice: unknown, by: string): true | 'offer' | 'choice' | 'listen' {
+    const p = this.pendingOffer;
+    if (!p || p.offer !== offer) return 'offer';
+    if (this.host.listensEvent && !this.host.listensEvent(by, 'people:dress')) return 'listen';
+    const outfit: Outfit = {};
+    if (choice === 'none' || choice === false) {
+      // Explicit empty outfit.
+    } else if (Array.isArray(choice)) {
+      if (choice.length !== 0) return 'choice';
+    } else if (choice && typeof choice === 'object') {
+      for (const [k, v] of Object.entries(choice as Record<string, unknown>)) {
+        if (!(WORN_ZONES as readonly string[]).includes(k)) return 'choice';
+        const zone = k as WornZone;
+        if (typeof v !== 'string' || !p.allowed[zone].has(v)) return 'choice';
+        outfit[zone] = v;
+      }
+    } else {
+      return 'choice';
+    }
+    this.pendingOffer = undefined;
+    this.lastOutfit = { offer: p.offer, outfit };
+    return true;
+  }
+
+  /** Settles an open `people:dress` offer with the kernel's fallback (`outfitOf`). */
+  settleOffer(opts: { force?: boolean; offer?: string } = {}): void {
+    const p = this.pendingOffer;
+    if (!p) return;
+    const due = opts.force === true || (opts.offer !== undefined && opts.offer === p.offer) || this.host.time - p.at >= LUA_LIMITS.offers.timeout.value;
+    if (!due) return;
+    this.pendingOffer = undefined;
+    this.lastOutfit = { offer: p.offer, outfit: p.fallback() };
+  }
 
   private soc(): SocietyData {
     return this.host.society?.() ?? SEED_SOCIETY;
@@ -169,20 +238,43 @@ export class People {
   }
 
   /**
-   * Dresses an individual (T353, ADR-0181): the garments the card names (`named`, in its order), each on its zone, and for every zone
-   * left bare one of their trade among the garments of the world (`outfitOf`: by name, description or tags, chosen by their name, so
-   * the same every time they are met), with no call to the models. The marks are the inventory's, as the wanderer's (`dressInventory`):
-   * the renderer and the wire read them the same way; the inventory a garment is added to is theirs. An animal wears nothing.
+   * Resolves an individual's outfit via the `people:dress` policy event (`world.outfits`, T791, ADR-0431), falling back to the kernel's
+   * `outfitOf` when no module listens, when the module is silent or broken, or on a mirror.
    */
-  private dress(id: Id, identity: Identity, inv: Inventory, named: ItemDef[]): Outfit {
-    const kind: string | undefined = this.host.ecs.get(id, 'module')?.id;
-    if (kind && this.speciesOf(kind) === 'animal') return {};
+  chooseOutfitFor(wears: readonly string[], job: string | undefined, who: string): Outfit {
     const garments: Garment[] = [];
     for (const d of this.host.content.items.values()) {
       const zone = this.host.wornZone(d.id);
       if (zone) garments.push({ id: d.id, name: d.name, description: d.description, tags: d.tags, zone });
     }
-    const outfit = outfitOf(named.map((d) => d.id), identity.job, garments, identity.name, this.soc());
+    const soc = this.soc();
+    if (!garments.length) return {};
+    if (this.host.hearsEvent?.('people:dress') && this.host.offerPolicy && this.host.deliverOfferNow) {
+      const offer = `d${(++this.offerSeq).toString(36)}${(hash32(this.host.config.seed, this.offerSeq, hashStr(who), 791) >>> 0).toString(36)}`;
+      const { allowed, payload } = fitDressPayload(offer, who, job, wears, garments, LUA_LIMITS.offers.garments.value, DRESS_EVENT_MAX_JSON, soc);
+      this.pendingOffer = { offer, at: this.host.time, allowed, fallback: () => outfitOf(wears, job, garments, who, soc) };
+      this.lastOutfit = undefined;
+      this.host.offerPolicy('people:dress', payload);
+      this.host.deliverOfferNow(offer);
+      if (this.pendingOffer?.offer === offer) this.settleOffer({ force: true, offer });
+      if (this.lastOutfit?.offer === offer) {
+        const res = this.lastOutfit.outfit;
+        this.lastOutfit = undefined;
+        return res;
+      }
+    }
+    return outfitOf(wears, job, garments, who, soc);
+  }
+
+  /**
+   * Dresses an individual (T353, ADR-0181; Lua policy in T791, ADR-0431): delegates the choice to listening modules (`world.outfits`)
+   * with the kernel's `outfitOf` as fallback, validates every garment against its zone, and puts the marks in their inventory
+   * (`dressInventory`), as the wanderer's. An animal wears nothing.
+   */
+  private dress(id: Id, identity: Identity, inv: Inventory, named: ItemDef[]): Outfit {
+    const kind: string | undefined = this.host.ecs.get(id, 'module')?.id;
+    if (kind && this.speciesOf(kind) === 'animal') return {};
+    const outfit = this.chooseOutfitFor(named.map((d) => d.id), identity.job, identity.name);
     const on = dressInventory(inv, outfit, (item) => this.host.itemSpec(item));
     return Object.fromEntries(on.map((zone) => [zone, outfit[zone]!])) as Outfit;
   }

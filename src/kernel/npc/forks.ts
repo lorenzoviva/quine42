@@ -9,11 +9,13 @@ import type { Id } from '../ecs';
 import type { Identity } from '../agents/content';
 import { npcDecide, type ForkContext } from '../agents/minds';
 import { COMUNE } from '../cards';
+import { LUA_LIMITS } from '../contract';
+import { hash32, hashStr } from '../rng';
 import { fillTemplate, SEED_SOCIETY, type SocietyData } from '../societydata';
 import type { NpcHost } from './host';
-import { FORK_OPTIONS, forkFor, seedFork, type ForkOption, type JobTask } from './jobs';
+import { FORK_OPTIONS, forkFor, forkKind, seedFork, type ForkOption, type JobTask } from './jobs';
 import type { People } from './people';
-import { memorySummary, opinionLines, traitsOf, traitWords } from './society';
+import { memorySummary, opinionLines, traitsOf, traitWords, type Trait } from './society';
 import type { Trades } from './trades';
 
 /** A day of the world in seconds (`Kernel.DAY_SECONDS`: `npc/` does not import the kernel; a test holds them equal). */
@@ -70,6 +72,15 @@ interface Held {
   at: number;
 }
 
+interface PendingForkOffer {
+  offer: string;
+  at: number;
+  options: ReadonlySet<ForkOption>;
+  fallback: () => ForkOption;
+  resolve: (choice: ForkOption) => void;
+  waiting?: { by: string; ticket: string };
+}
+
 export class Forks {
   constructor(
     private readonly host: NpcHost,
@@ -83,16 +94,72 @@ export class Forks {
   private lastAsked = -Infinity;
   /** When a model last chose for each individual. */
   private lastFor = new Map<string, number>();
-  /** The forks being chosen: the key of the fork. */
+  /** The forks being chosen (in Lua offer or model call): the key of the fork. */
   private pending = new Set<string>();
+  /** Open `people:fork` policy offers waiting on `world.choose` (T791, ADR-0431). */
+  private pendingOffers = new Map<string, PendingForkOffer>();
+  private offerSeq = 0;
   /** The day each individual last had a line of chronicle from a fork (T245i): one a day. */
   private chronicled = new Map<string, number>();
   /** How many forks were chosen, and by whom: for the tests and the bench. */
   readonly counts = { seed: 0, model: 0, decision: 0 };
 
-  /** Once a second: the forks `sys.work` holds get their choice. */
+  reset(): void {
+    this.pendingOffers.clear();
+    this.pending.clear();
+  }
+
+  hasOffer(offer: string): boolean {
+    return this.pendingOffers.has(offer);
+  }
+
+  offerFree(offer: string): boolean {
+    const p = this.pendingOffers.get(offer);
+    return !!p && !p.waiting;
+  }
+
+  offerWait(offer: string, by: string, ticket: string): boolean {
+    const p = this.pendingOffers.get(offer);
+    if (!p || p.waiting) return false;
+    p.waiting = { by, ticket };
+    return true;
+  }
+
+  /**
+   * Answers an open `people:fork` offer from a Lua module (`world.choose`, T791, ADR-0431): accepts only a string present in the offer's
+   * feasible `options`; rejects anything else without closing the offer.
+   */
+  chooseOffer(offer: string, choice: unknown, by: string): true | 'offer' | 'choice' | 'listen' {
+    const p = this.pendingOffers.get(offer);
+    if (!p) return 'offer';
+    if (this.host.listensEvent && !this.host.listensEvent(by, 'people:fork')) return 'listen';
+    if (typeof choice !== 'string' || !p.options.has(choice as ForkOption)) return 'choice';
+    this.pendingOffers.delete(offer);
+    p.resolve(choice as ForkOption);
+    return true;
+  }
+
+  /** Settles due `people:fork` offers with the kernel's `seedFork` fallback. */
+  settleOffer(opts: { force?: boolean; offer?: string; ticket?: string } = {}): void {
+    for (const p of [...this.pendingOffers.values()]) {
+      const due =
+        (opts.force === true && (opts.offer === undefined || opts.offer === p.offer)) ||
+        (opts.offer !== undefined && opts.offer === p.offer && !p.waiting) ||
+        (opts.ticket !== undefined && p.waiting?.ticket === opts.ticket) ||
+        (opts.offer === undefined &&
+          opts.ticket === undefined &&
+          (this.host.time - p.at >= LUA_LIMITS.offers.timeout.value ||
+            (p.waiting !== undefined && this.host.listensEvent !== undefined && !this.host.listensEvent(p.waiting.by, 'people:fork'))));
+      if (!due) continue;
+      this.pendingOffers.delete(p.offer);
+      p.resolve(p.fallback());
+    }
+  }
+
+  /** Once a second: settles timed-out fork offers, then offers held forks of `sys.work` to Lua policy (`people:fork`). */
   tick(): void {
     if (this.host.mirror) return;
+    this.settleOffer();
     for (const id of this.host.ecs.query('job', 'work')) {
       const held = this.held(id);
       if (!held) continue;
@@ -111,26 +178,134 @@ export class Forks {
     return job ? `${id}|${job.day}|${job.phase}|${h.step}|${h.at}` : undefined;
   }
 
-  /** The choice of a fork: what may be done here, and who chooses among it. */
+  /** Advances `work` past a failure that is not a fork of this program, without counting a fork. */
+  private passNonFork(id: Id, h: Held): void {
+    const work = this.host.ecs.get(id, 'work');
+    if (!work?.fork) return;
+    this.host.ecs.set(id, 'work', { phase: work.phase, day: work.day, ...(work.venture !== undefined ? { venture: work.venture } : {}), step: h.step + 1, reason: work.reason });
+  }
+
+  /**
+   * Resolves the seed choice synchronously through `people:fork` (`world.forks`, T791, ADR-0431), falling back to `seedFork` if no module
+   * listens or answers. Used by `askFor` (benches) and regression / microbenchmark probes.
+   */
+  chooseSeedSync(
+    options: readonly ForkOption[],
+    traits: Partial<Record<Trait, number>>,
+    key: { name: string; job?: string; day: number; phase: string; step: number; kind: string; item?: string },
+  ): ForkOption {
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
+    const seed = this.host.config.seed;
+    const fallback = () => seedFork(options, traits, { seed, name: key.name, day: key.day, phase: key.phase, step: key.step, kind: key.kind }, soc)!;
+    if (!this.host.hearsEvent?.('people:fork') || !this.host.offerPolicy || !this.host.deliverOfferNow) return fallback();
+    const offer = `f${(++this.offerSeq).toString(36)}${(hash32(seed, this.offerSeq, hashStr(key.name), 791) >>> 0).toString(36)}`;
+    const draw = hashStr(`${seed}|${key.name}|${key.day}|${key.phase}|${key.step}|${key.kind}`) / 0x100000000;
+    let picked: ForkOption | undefined;
+    this.pendingOffers.set(offer, {
+      offer,
+      at: this.host.time,
+      options: new Set(options),
+      fallback,
+      resolve: (c) => {
+        picked = c;
+      },
+    });
+    this.host.offerPolicy('people:fork', {
+      offer,
+      who: key.name,
+      ...(key.job ? { job: key.job } : {}),
+      kind: key.kind,
+      ...(key.item ? { item: key.item } : {}),
+      day: key.day,
+      phase: key.phase,
+      step: key.step,
+      options: [...options],
+      traits,
+      draw,
+    });
+    this.host.deliverOfferNow(offer);
+    if (this.pendingOffers.has(offer)) this.settleOffer({ force: true, offer });
+    return picked ?? fallback();
+  }
+
+  /** The choice of a fork: maps `forkKind` once, computes feasible options, offers `people:fork` to Lua policy, then finishes with seed or model. */
   private decide(id: Id, h: Held, key: string): void {
     const soc = this.host.society?.() ?? SEED_SOCIETY;
     const job = this.host.ecs.get(id, 'job');
     const identity: Identity | undefined = this.host.ecs.get(id, 'identity');
     const program = this.trades.jobPrograms().find((p) => p.id === job?.id);
-    const fork = program ? forkFor(program, h.reason, soc) : undefined;
-    const item = h.reason.startsWith('missing:') ? h.reason.slice('missing:'.length) : undefined;
+    const kind = forkKind(h.reason);
+    const fork = program && kind ? forkFor(program, kind, soc) : undefined;
     const p = this.host.ecs.get(id, 'pos');
-    if (!job || !identity || !fork || !p) return this.apply(id, h, 'continue');
+    if (!job || !identity || !p || !kind || !fork) return this.passNonFork(id, h);
+    const item = kind.startsWith('missing:') ? kind.slice('missing:'.length) : undefined;
     const neighbour = this.neighbourOf(id, p);
     const wanderer = this.host.wanderersInWorld().filter((w) => Math.hypot(w.x - p.x, w.y - p.y) < FORK_SIGHT).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
     const deposit = job.chunk ? this.trades.placeDeposit(job.chunk) : {};
     // Only what can be done here and now: a neighbour to ask, a wanderer near, the thing in the deposit.
     const options = fork.options.filter((o) => (o === 'ask_neighbour' ? neighbour !== undefined : o === 'ask_wanderer' ? wanderer !== undefined : o === 'buy' ? !!item && (deposit[item] ?? 0) > 0 : true));
-    if (!options.length) return this.apply(id, h, 'continue');
+    if (!options.length) return this.apply(id, h, 'continue', { kind });
     const individual = this.people.individualOf(identity.name);
     const traits = traitsOf({ name: identity.name, traits: individual?.traits }, this.host.config.seed);
-    const floor = seedFork(options, traits, { seed: this.host.config.seed, name: identity.name, day: job.day, phase: job.phase, step: h.step, kind: h.reason }, soc)!;
-    const spot = (o: ForkOption) => (o === 'ask_neighbour' && neighbour !== undefined ? this.host.ecs.get(neighbour, 'pos') : o === 'ask_wanderer' && wanderer ? { x: wanderer.x, y: wanderer.y } : undefined);
+    const seed = this.host.config.seed;
+    const fallback = () => seedFork(options, traits, { seed, name: identity.name, day: job.day, phase: job.phase, step: h.step, kind }, soc)!;
+    const orig = { neighbour, wanderer };
+    if (this.host.hearsEvent?.('people:fork') && this.host.offerPolicy) {
+      const offer = `f${(++this.offerSeq).toString(36)}${(hash32(seed, this.offerSeq, hashStr(identity.name), 791) >>> 0).toString(36)}`;
+      const draw = hashStr(`${seed}|${identity.name}|${job.day}|${job.phase}|${h.step}|${kind}`) / 0x100000000;
+      this.pending.add(key);
+      this.pendingOffers.set(offer, {
+        offer,
+        at: this.host.time,
+        options: new Set(options),
+        fallback,
+        resolve: (floor) => this.finishFork(id, h, key, kind, item, options, floor, orig),
+      });
+      this.host.offerPolicy('people:fork', {
+        offer,
+        who: identity.name,
+        ...(identity.job ? { job: identity.job } : {}),
+        kind,
+        ...(item ? { item } : {}),
+        day: job.day,
+        phase: job.phase,
+        step: h.step,
+        options: [...options],
+        traits,
+        draw,
+      });
+      return;
+    }
+    this.pending.add(key);
+    this.finishFork(id, h, key, kind, item, options, fallback(), orig);
+  }
+
+  /** Carries out the resolved fork: directly with the module's seed choice (`floor`), or via the model path with `floor` as its floor. */
+  private finishFork(
+    id: Id,
+    h: Held,
+    key: string,
+    kind: string,
+    item: string | undefined,
+    options: ForkOption[],
+    floor: ForkOption,
+    orig: { neighbour?: Id; wanderer?: { id: Id; chi: string; x: number; y: number } },
+  ): void {
+    if (!this.host.ecs.alive.has(id) || this.keyOf(id, this.held(id) ?? h) !== key || !this.held(id)) {
+      this.pending.delete(key);
+      return;
+    }
+    const job = this.host.ecs.get(id, 'job');
+    const identity: Identity | undefined = this.host.ecs.get(id, 'identity');
+    const p = this.host.ecs.get(id, 'pos');
+    if (!job || !identity || !p) {
+      this.pending.delete(key);
+      return;
+    }
+    const neighbour = this.neighbourOf(id, p) ?? (orig.neighbour !== undefined && this.host.ecs.alive.has(orig.neighbour) ? orig.neighbour : undefined);
+    const wanderer = this.host.wanderersInWorld().filter((w) => Math.hypot(w.x - p.x, w.y - p.y) < FORK_SIGHT).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+    const spotWanderer = wanderer ?? orig.wanderer;
+    const spot = (o: ForkOption) => (o === 'ask_neighbour' && neighbour !== undefined ? this.host.ecs.get(neighbour, 'pos') : o === 'ask_wanderer' && spotWanderer ? { x: spotWanderer.x, y: spotWanderer.y } : undefined);
     const lives = this.host.coefficients().lives ?? 0;
     const now = this.host.time;
     const daySeconds = this.host.daySeconds?.() ?? FORK_DAY;
@@ -146,17 +321,18 @@ export class Forks {
       now - (this.lastFor.get(identity.name) ?? -Infinity) >= forkEvery(lives, daySeconds);
     if (!byModel) {
       this.counts.seed++;
-      return this.apply(id, h, floor, { spot: spot(floor), item, who: identity.name, by: 'seed' });
+      this.pending.delete(key);
+      return this.apply(id, h, floor, { spot: spot(floor), item, who: identity.name, by: 'seed', kind });
     }
     this.asking = true;
     this.lastAsked = now;
     this.lastFor.set(identity.name, now);
-    this.pending.add(key);
+    const individual = this.people.individualOf(identity.name);
     const itemName = item ? this.host.itemInfo(item).name : undefined;
     void this.ask(identity, individual?.memories, options, floor, itemName, p)
       .then((r) => {
         if (this.keyOf(id, this.held(id) ?? h) !== key || !this.held(id)) return;
-        this.apply(id, h, r.choice, { spot: spot(r.choice), item, who: identity.name, by: r.by, say: r.say });
+        this.apply(id, h, r.choice, { spot: spot(r.choice), item, who: identity.name, by: r.by, say: r.say, kind });
       })
       .finally(() => {
         this.asking = false;
@@ -169,11 +345,11 @@ export class Forks {
    * `reason` as `sys.work` says it, the options to choose among. Undefined for someone the registry does not know.
    */
   async askFor(name: string, reason: string, options: ForkOption[]): Promise<{ choice: ForkOption; say?: string; by: string } | undefined> {
-    const soc = this.host.society?.() ?? SEED_SOCIETY;
     const p = this.people.individualOf(name);
     if (!p || !options.length) return undefined;
-    const item = reason.startsWith('missing:') ? reason.slice('missing:'.length) : undefined;
-    const floor = seedFork(options, traitsOf(p, this.host.config.seed), { seed: this.host.config.seed, name, day: this.host.day(), phase: this.host.phase(), step: 1, kind: reason }, soc)!;
+    const kind = forkKind(reason) ?? reason;
+    const item = kind.startsWith('missing:') ? kind.slice('missing:'.length) : undefined;
+    const floor = this.chooseSeedSync(options, traitsOf(p, this.host.config.seed), { name, job: p.job, day: this.host.day(), phase: this.host.phase(), step: 1, kind, item });
     const identity: Identity = { name, persona: p.persona ?? '', look: p.look ?? '', carrying: [], wearing: [], job: p.job };
     return this.ask(identity, p.memories, options, floor, item ? this.host.itemInfo(item).name : undefined, this.host.wandererCarpet());
   }
@@ -246,7 +422,7 @@ export class Forks {
    * the first of them, the fork let go. A neighbour asked hands over one of the thing if they carry it. What they say is said, and the
    * Council's feed tells it.
    */
-  private apply(id: Id, h: Held, o: ForkOption, how: { spot?: { x: number; y: number }; item?: string; who?: string; by?: string; say?: string } = {}): void {
+  private apply(id: Id, h: Held, o: ForkOption, how: { spot?: { x: number; y: number }; item?: string; who?: string; by?: string; say?: string; kind?: string } = {}): void {
     const soc = this.host.society?.() ?? SEED_SOCIETY;
     const fw = soc.words.forks;
     const job = this.host.ecs.get(id, 'job');
@@ -273,7 +449,7 @@ export class Forks {
     if (seen && how.say && o !== 'ask_wanderer' && o !== 'ask_neighbour') this.host.speak(id, how.say);
     if (how.who) {
       const meaning = optionMeaning(o, itemName, soc);
-      const msg = `${how.who} al bivio (${itemName ? `manca ${itemName}` : h.reason}): ${meaning}${how.say ? ` — «${how.say}»` : ''}`;
+      const msg = `${how.who} al bivio (${itemName ? `manca ${itemName}` : (how.kind ?? h.reason)}): ${meaning}${how.say ? ` — «${how.say}»` : ''}`;
       // A line of their chronicle (T245i), one a day from the forks: what they did when the work did not go.
       if (this.chronicled.get(how.who) !== job.day) {
         this.chronicled.set(how.who, job.day);

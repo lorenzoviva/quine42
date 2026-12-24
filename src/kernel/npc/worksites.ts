@@ -55,7 +55,7 @@ function toLuaVentureCandidate(x: VentureOfferItem): Record<string, unknown> {
 }
 
 function fitVenturesPayload(offer: string, day: number, list: VentureOfferItem[]): { kept: VentureOfferItem[]; defaults: string[]; payload: Record<string, unknown> } {
-  const cap = LUA_LIMITS.calendar.candidates.value;
+  const cap = LUA_LIMITS.offers.candidates.value;
   // Prioritize default candidates first so the kernel's own rules always fit inside the cap.
   const ordered = list.length <= cap ? [...list] : [...list.filter((x) => x.default), ...list.filter((x) => !x.default)].slice(0, cap);
   let kept = ordered;
@@ -123,7 +123,7 @@ export class Worksites {
   }
 
   /**
-   * Answers the open `ventures:day` offer from a Lua module (`world.day_choose`, T792): accepts `"none"`, `false`, `{}` (empty Lua table),
+   * Answers the open `ventures:day` offer from a Lua module (`world.choose`, T792/T791): accepts `"none"`, `false`, `{}` (empty Lua table),
    * a single candidate `id`, or a list of candidate `id`s all present in `offer.candidates`; rejects anything outside the candidates.
    */
   chooseOffer(offer: string, choice: unknown, by: string): true | 'offer' | 'choice' | 'listen' {
@@ -150,7 +150,7 @@ export class Worksites {
       opts.force === true ||
       (opts.offer !== undefined && opts.offer === p.offer && !p.waiting) ||
       (opts.ticket !== undefined && p.waiting?.ticket === opts.ticket) ||
-      this.host.time - p.at >= LUA_LIMITS.calendar.timeout.value ||
+      this.host.time - p.at >= LUA_LIMITS.offers.timeout.value ||
       (p.waiting !== undefined && this.host.listensEvent !== undefined && !this.host.listensEvent(p.waiting.by, 'ventures:day'));
     if (!due) return;
     this.pendingOffer = undefined;
@@ -469,11 +469,11 @@ export class Worksites {
       }
     }
     if (!items.length) return;
-    if (this.host.hearsEvent?.('ventures:day') && this.host.offerDay) {
+    if (this.host.hearsEvent?.('ventures:day') && this.host.offerPolicy) {
       const offer = `v${(++this.offerSeq).toString(36)}${(hash32(this.host.config.seed, today, this.offerSeq, 793) >>> 0).toString(36)}`;
       const { kept, defaults, payload } = fitVenturesPayload(offer, today, items);
       this.pendingOffer = { offer, day: today, at: this.host.time, candidates: new Map(kept.map((x) => [x.id, x])), defaults };
-      this.host.offerDay('ventures:day', payload);
+      this.host.offerPolicy('ventures:day', payload);
       return;
     }
     for (const item of items) if (item.default) this.startOfferItem(item);

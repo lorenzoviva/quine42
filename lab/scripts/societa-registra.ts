@@ -33,10 +33,8 @@ import {
   lifeStage,
   matchJob,
   missingWords,
-  outfitOf,
   readLife,
   readPeople,
-  seedFork,
   sheetFingerprint,
   traitWords,
   traitsOf,
@@ -213,7 +211,7 @@ async function recordUniverse(dir: string) {
   }
   const outfitFor = (p: Individual, scope: 'people' | 'reserve') => {
     const named = (p.wears ?? []).map((n) => k.content.byName(n)).filter((d): d is ItemDef => !!d);
-    return { scope, name: p.name, job: p.job, wears: p.wears ?? [], outfit: outfitOf(named.map((d) => d.id), p.job, garments, p.name) };
+    return { scope, name: p.name, job: p.job, wears: p.wears ?? [], outfit: k.npc.chooseOutfit(named.map((d) => d.id), p.job, p.name) };
   };
   const outfits = [
     ...[...initialPeople.people].filter((p) => (k.speciesOf(p.kind) ?? p.species ?? 'person') !== 'animal').sort((a, b) => a.name.localeCompare(b.name)).map((p) => outfitFor(p, 'people')),
@@ -234,7 +232,8 @@ async function recordUniverse(dir: string) {
       const choices = FORK_SCENARIOS.map((s) => {
         const f = forkFor(prog ?? {}, s.kind);
         const options = f?.options ?? [];
-        const choice = seedFork(options, traits, { seed, name: p.name, day: s.day, phase: s.phase, step: s.step, kind: s.kind }) ?? null;
+        const item = s.kind.startsWith('missing:') ? s.kind.slice('missing:'.length) : undefined;
+        const choice = options.length ? k.npc.chooseSeedFork(options, traits, { name: p.name, job: p.job, day: s.day, phase: s.phase, step: s.step, kind: s.kind, item }) : null;
         return { kind: s.kind, day: s.day, phase: s.phase, step: s.step, options, choice };
       });
       return { name: p.name, job: p.job, program: prog?.id ?? null, traits, choices };
@@ -436,11 +435,13 @@ async function recordRealDayProbe(dir: string) {
     const forksObj = (k.npc as unknown as { forks: { tick(): void; counts: { seed: number; model: number; decision: number } } }).forks;
     k.time = 100;
     forksObj.tick();
+    tickNpcOnly(k, 2, 0);
     await new Promise((r) => setTimeout(r, 20));
     const afterFirst = { ...forksObj.counts };
     k.ecs.set(npcId, 'work', { phase: 'morning', day: 0, step: 1, fork: { reason: 'blocked', step: 1, at: 2 } });
     k.time = 280; // 180s later: >= 150s (old 600s day), < 225s (true 900s day)
     forksObj.tick();
+    tickNpcOnly(k, 2, 0);
     await new Promise((r) => setTimeout(r, 20));
     const afterSecond = { ...forksObj.counts };
     forkSecondBy = afterSecond.model > afterFirst.model ? 'model' : afterSecond.seed > afterFirst.seed ? 'seed' : 'none';

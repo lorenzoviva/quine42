@@ -34,7 +34,7 @@ end
 local function handle_life(data)
   local candidates = data.candidates
   if type(candidates) ~= "table" or #candidates == 0 then
-    world.day_choose(data.offer, "none")
+    world.choose(data.offer, "none")
     return
   end
   local passing = {}
@@ -66,7 +66,7 @@ local function handle_life(data)
     end
   end
 
-  world.day_choose(data.offer, rule)
+  world.choose(data.offer, rule)
 end
 
 local function handle_ventures(data)
@@ -76,7 +76,7 @@ local function handle_ventures(data)
       if c.default then chosen[#chosen + 1] = c.id end
     end
   end
-  world.day_choose(data.offer, chosen)
+  world.choose(data.offer, chosen)
 end
 
 local function handle_answer(data)
@@ -84,9 +84,9 @@ local function handle_answer(data)
   if not pending or pending.ticket ~= data.ticket then return end
   world.store_set(PENDING_KEY, nil)
   local pick = (data.ok and type(data.answer) == "string" and data.answer) or pending.rule
-  local ok = world.day_choose(pending.offer, pick)
+  local ok = world.choose(pending.offer, pick)
   if not ok and pick ~= pending.rule then
-    world.day_choose(pending.offer, pending.rule)
+    world.choose(pending.offer, pending.rule)
   end
 end
 
