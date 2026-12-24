@@ -7,6 +7,7 @@
 import type { Id } from '../ecs';
 import type { NpcHost } from './host';
 import type { Places } from './places';
+import { ROUTE_AHEAD } from './route';
 
 /** How often the next point of a way is asked (seconds of the world): it is over a tile and a half ahead (`ROUTE_AHEAD`), the fastest do not reach it. */
 const WALK_EVERY = 0.05;
@@ -15,6 +16,8 @@ const WALK_EVERY = 0.05;
  * against: that is out in the street); or stopped for a while as near as this.
  */
 const WALK_THERE = 1.3;
+/** In a small house one goes up to the place itself: a tile and more from it is still on the threshold, or outside, seen through the door. */
+const WALK_HOME = 0.4;
 const WALK_BESIDE = 3;
 const WALK_BESIDE_WAIT = 2;
 /** Who has not moved for so long is stuck, and how long before the way is looked for again (seconds). */
@@ -86,13 +89,16 @@ export class Walks {
       const stood = now - w.since;
       const next = stood < WALK_STUCK ? this.places.routeStep(p.x, p.y, w.x, w.y, ecs.get(id, 'body')?.r, true) : undefined;
       // The place itself is the next point only for who has nothing between it and them.
-      if ((d < WALK_THERE && (!next || (next.x === w.x && next.y === w.y))) || (d < WALK_BESIDE && stood >= WALK_BESIDE_WAIT)) {
+      const near = d < WALK_THERE && this.host.houseAt(w.x, w.y) ? WALK_HOME : WALK_THERE;
+      if ((d < near && (!next || (next.x === w.x && next.y === w.y))) || (d < WALK_BESIDE && stood >= WALK_BESIDE_WAIT)) {
         w.state = 'there';
         ecs.set(id, 'goal', d < WALK_THERE ? { x: w.x, y: w.y } : { x: p.x, y: p.y });
         continue;
       }
       if (!next) (w.state = 'lost'), (w.since = now);
-      ecs.set(id, 'goal', next ?? { x: p.x, y: p.y });
+      // `sys.wander` takes a goal within a tile and more for reached: the place itself, close by, is told as one farther on.
+      const on = next && d < ROUTE_AHEAD && next.x === w.x && next.y === w.y ? ROUTE_AHEAD / Math.max(1e-6, d) : 1;
+      ecs.set(id, 'goal', next ? { x: p.x + (next.x - p.x) * on, y: p.y + (next.y - p.y) * on } : { x: p.x, y: p.y });
     }
   }
 }

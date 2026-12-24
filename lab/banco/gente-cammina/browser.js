@@ -42,6 +42,41 @@
       };
       step();
     },
+    /** The world stopped (still drawn), for a photo, and going again. */
+    freeze(on) {
+      G.tick ??= k().tick.bind(k());
+      k().tick = on ? () => {} : G.tick;
+    },
+    /** Everybody loaded gets who they are, as if met. */
+    async meet() {
+      for (const id of k().ecs.query('mind', 'pos')) await k().ensureIdentity(id);
+      return G.who().length;
+    },
+    doorsNear(p, d = 1.6) {
+      const out = [];
+      for (const s of k().ecs.query('structure', 'pos')) {
+        const o = k().solidOwners.get(s);
+        if (o && typeof o === 'object') for (const sp of k().doorSpotsOf(o)) if (Math.hypot(sp.x - p.x, sp.y - p.y) < d) out.push(sp);
+      }
+      return out;
+    },
+    /** Waits until someone is in a doorway whose door is open, or `test` says so, stops the world there and puts the wanderer beside, to look. */
+    async catchAt(name, seconds, dx = 0.5, dy = 2.2, test = (p, doors) => doors.some((s) => s.open && Math.hypot(s.x - p.x, s.y - p.y) < 0.5)) {
+      const t0 = performance.now(), trace = [];
+      while (performance.now() - t0 < seconds * 1000) {
+        const id = k().ecs.query('identity').find((i) => e(i, 'identity').name.includes(name));
+        if (id === undefined) return 'nobody';
+        const p = e(id, 'pos'), doors = G.doorsNear(p);
+        trace.push(`${r2(p.x)},${r2(p.y)} ${doors.map((s) => s.open)}`);
+        if (test(p, doors, e(id, 'activity'))) {
+          G.freeze(true);
+          T.go(p.x + dx, p.y + dy);
+          return { at: [r2(p.x), r2(p.y)], doors: doors.map((d) => [r2(d.x), r2(d.y), d.open]) };
+        }
+        await new Promise((r) => setTimeout(r, 25));
+      }
+      return { missed: trace.filter((_, i) => i % 30 === 0).slice(-20) };
+    },
     /** From G.log: the path of each, the longest step in a frame against its time, how long they walked. */
     judge() {
       const out = {};
