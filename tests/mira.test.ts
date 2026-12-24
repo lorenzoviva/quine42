@@ -1,5 +1,5 @@
 // The keys and the aim (T783, ADR-0433): `input.held` of the use and of the other use, `input.pressed`, `input.aim`, the field `aim`; alone, and in a
-// game of many with what each client says of them. What a client may not make of them is in `sicurezza/mira.test.ts` (V-075).
+// game of many with what each client says of them. What a client may not make of them is in `sicurezza/mira.test.ts` (V-074).
 
 import { describe, expect, it } from 'vitest';
 import { aimPoint, readAim, readsAim } from '../src/kernel/aim';

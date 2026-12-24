@@ -1,6 +1,6 @@
 // The line of sight (T783, ADR-0433): `world.los` and `world.cast`. First the pure line (src/kernel/sight.ts) on worlds drawn by hand, tile by tile
 // and voxel by voxel, then the kernel's on a real world: a wall with a window, a door that opens, a thing that does not hide itself, the storeys,
-// what a tag meets. What it refuses to do is in `sicurezza/mira.test.ts` (V-075).
+// what a tag meets. What it refuses to do is in `sicurezza/mira.test.ts` (V-074).
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';

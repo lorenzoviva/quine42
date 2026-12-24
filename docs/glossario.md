@@ -2381,6 +2381,27 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «widget», «controllo» (è il tasto o il comando del gioco)
 - **Fermo**: i valori di `type` e i campi `field`, `cols`, `rows`, `ink`, `paper`, `palette`, `tall`, `keys`.
 
+### Mira
+- **Inglese**: `aim`, `Aim`, `readAim`, `input.aim`, `aiming`, `pointed`
+- **Definizione**: dove punta un viandante: il punto del terreno sotto il cursore, detto come vettore dal suo corpo in quarti di casella, entro 12 caselle; senza cursore, tre caselle dove guarda. La legge un modulo che dice `aim` nel manifest, mentre è in mano, aperto o al timone. Non è una verità: la dice il client (T783, ADR-0433).
+- **Dove vive**: `src/kernel/aim.ts`, `src/kernel/kernel.ts`, `src/session/thin.ts`
+- **Da non usare**: «puntamento», «bersaglio» (è ciò che un modulo colpisce)
+- **Fermo**: il campo `aim` di un manifest, i campi `aim` e `pressed` del messaggio `keys`.
+
+### Pressione
+- **Inglese**: `press`, `input.pressed`, `takePresses`, `pressOf`, `pressTick`
+- **Definizione**: un tasto che va giù, contata una volta: vera per un tick, anche se il tasto è già tornato su. Le azioni sono sei (`INPUT_ACTIONS`): le quattro direzioni del mondo, `use` (F) e `alt` (B) (T783, ADR-0433).
+- **Dove vive**: `src/kernel/input.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «clic» (è del mouse), «tasto tenuto» (è `held`)
+- **Fermo**: i nomi delle sei azioni.
+
+### Linea di vista
+- **Inglese**: `line of sight`, `sightLine`, `SightWorld`, `world.los`, `world.cast`, `sees`, `castLine`
+- **Definizione**: la retta fra due punti all'altezza degli occhi, e ciò che la ferma: il terreno solido, un dislivello, un'opera, i voxel di una cosa solida; non l'acqua, né ciò che è basso (T783, ADR-0433).
+- **Dove vive**: `src/kernel/sight.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «raggio» (è il `radius` di un cerchio)
+- **Fermo**: i valori di `hit` (`ground`, `thing`, `edge`).
+
 ### Struttura
 - **Inglese**: `structure`, `structureAt`, `placeStructure`
 - **Definizione**: un'entità che è un modello intero in cui si entra, posata su un lotto di un luogo.

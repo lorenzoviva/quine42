@@ -1,4 +1,4 @@
-// V-075 (T783, ADR-0433): the keys and the aim a client says, the tool it uses on nothing, and the lines of sight a module asks. A lie goes no
+// V-074 (T783, ADR-0433): the keys and the aim a client says, the tool it uses on nothing, and the lines of sight a module asks. A lie goes no
 // farther than the reach and moves only who says it; a flood costs a client its own words; what one points at is told to nobody; a shot is stopped by the
 // wall of the server's world, whatever the client says; and no module looks along so many lines that the world waits.
 
@@ -35,8 +35,8 @@ function liar(server: SessionServer, id: string) {
 }
 const moduleFaults = (k: Kernel) => k.faults.list().filter((f) => f.key.startsWith('module:')).map((f) => `${f.key}: ${f.message}`);
 
-describe('V-075 · i tasti e la mira dei client, il tiro senza bersaglio, le linee di vista dei moduli', () => {
-  it('V-075 una mira falsa: ciò che non è due numeri finiti non è una mira, ciò che è lontano si taglia, e muove solo la sua', async () => {
+describe('V-074 · i tasti e la mira dei client, il tiro senza bersaglio, le linee di vista dei moduli', () => {
+  it('V-074 una mira falsa: ciò che non è due numeri finiti non è una mira, ciò che è lontano si taglia, e muove solo la sua', async () => {
     const k = await bootArmed(true);
     const server = new SessionServer(k);
     const anna = liar(server, 'anna');
@@ -70,7 +70,7 @@ describe('V-075 · i tasti e la mira dei client, il tiro senza bersaglio, le lin
     expect(moduleFaults(k)).toEqual([]);
   });
 
-  it('V-075 la mira di chi non ha in mano niente che mira non si tiene, e non torna quando lo prende', async () => {
+  it('V-074 la mira di chi non ha in mano niente che mira non si tiene, e non torna quando lo prende', async () => {
     const k = await bootArmed(true);
     const server = new SessionServer(k);
     const anna = liar(server, 'anna');
@@ -82,7 +82,7 @@ describe('V-075 · i tasti e la mira dei client, il tiro senza bersaglio, le lin
     expect(Math.hypot(a.x - at.x, a.y - at.y)).toBeCloseTo(LUA_LIMITS.input.ahead.value, 9);
   });
 
-  it('V-075 a raffica: oltre il ritmo la mira cade, i tasti no; di pressioni ne aspettano poche; il collegamento resta', async () => {
+  it('V-074 a raffica: oltre il ritmo la mira cade, i tasti no; di pressioni ne aspettano poche; il collegamento resta', async () => {
     const k = await bootArmed(true);
     const server = new SessionServer(k);
     const anna = liar(server, 'anna');
@@ -108,7 +108,7 @@ describe('V-075 · i tasti e la mira dei client, il tiro senza bersaglio, le lin
     expect(moduleFaults(k)).toEqual([]);
   });
 
-  it('V-075 dove uno mira e che cosa preme non va a nessun altro client, né torna a lui', async () => {
+  it('V-074 dove uno mira e che cosa preme non va a nessun altro client, né torna a lui', async () => {
     const k = await bootArmed(true);
     const server = new SessionServer(k);
     const anna = await browser(server, 'anna'), bruno = await browser(server, 'bruno');
@@ -131,7 +131,7 @@ describe('V-075 · i tasti e la mira dei client, il tiro senza bersaglio, le lin
     expect(bruno.got.length).toBeGreaterThan(0);
   });
 
-  it('V-075 il tiro senza bersaglio: solo lo strumento impugnato, dal corpo che ha il server; ogni altra azione senza una cosa è rifiutata', async () => {
+  it('V-074 il tiro senza bersaglio: solo lo strumento impugnato, dal corpo che ha il server; ogni altra azione senza una cosa è rifiutata', async () => {
     const k = await bootArmed(true);
     const server = new SessionServer(k);
     const anna = liar(server, 'anna');
@@ -158,7 +158,7 @@ describe('V-075 · i tasti e la mira dei client, il tiro senza bersaglio, le lin
     expect(shotOf(k, 'anna')!.n).toBe(1);
   });
 
-  it('V-075 non si spara attraverso un muro, ovunque il client dica di mirare: la linea la fa il mondo del server', async () => {
+  it('V-074 non si spara attraverso un muro, ovunque il client dica di mirare: la linea la fa il mondo del server', async () => {
     const files = manyPlayers(armed());
     files[`modules/${RIFLE}/logic.lua`] = `local M = {}
 function M.on_action(user, target, item)
@@ -203,7 +203,7 @@ return M`;
     expect(k.ecs.alive.has(target)).toBe(true);
   }, 60_000);
 
-  it('V-075 un modulo che guarda senza fine: si ferma alla sua quota, ha il suo guasto, gli altri vedono, e il tick dopo vede di nuovo', async () => {
+  it('V-074 un modulo che guarda senza fine: si ferma alla sua quota, ha il suo guasto, gli altri vedono, e il tick dopo vede di nuovo', async () => {
     const greedy: TestModule = {
       order: 61,
       singleton: { greedy: { on: 0, yes: 0, no: 0 } },
@@ -243,7 +243,7 @@ return M`,
     expect(k.faults.list().map((f) => f.key)).not.toContain('module:prova.greedy:sight');
   }, 60_000);
 
-  it('V-075 ciò che non è una linea: numeri senza fine, testi, tabelle; mai un ciclo, mai un guasto del kernel', async () => {
+  it('V-074 ciò che non è una linea: numeri senza fine, testi, tabelle; mai un ciclo, mai un guasto del kernel', async () => {
     const odd: TestModule = {
       order: 61,
       singleton: { odd: { log: '' } },

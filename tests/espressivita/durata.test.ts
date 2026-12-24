@@ -300,11 +300,12 @@ describe('what a panel and the API cannot say', () => {
     const asked: Array<[string, string]> = [
       ['bus.on("death", f)', 'bus.on'],
       ['world.store("mercato")', 'world.store'],
-      ['input.pressed("action")', 'input.pressed'],
+      ['input.mouse()', 'input.mouse'],
       ['ecs.save(id)', 'ecs.save'],
     ];
     for (const [code, name] of asked) expect(apiErrors(code).join()).toContain(`${name} non esiste`);
-    // Two of them it has since: the light of the hour (T774, ADR-0427) and a panel opened from the world (T782, ADR-0430).
+    // Three of them it has since: the light of the hour (T774, ADR-0427), a panel opened from the world (T782, ADR-0430), a key pressed (T783, ADR-0433).
+    expect(apiErrors('input.pressed("use")')).toEqual([]);
     expect(apiErrors('world.daylight()')).toEqual([]);
     expect(apiErrors('ui.open(user, "terminale")')).toEqual([]);
   });
