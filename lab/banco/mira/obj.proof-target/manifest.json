@@ -1,0 +1,9 @@
+{
+  "id": "obj.proof-target",
+  "name": "Bersaglio di paglia",
+  "kind": "entity",
+  "description": "Un fantoccio di paglia su un palo.",
+  "appearance": { "glyph": "b", "color": "#e0b040", "model": "barile" },
+  "physics": { "solid": false, "radius": 0.35 },
+  "tags": ["bersaglio"]
+}

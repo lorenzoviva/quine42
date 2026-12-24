@@ -1,0 +1,11 @@
+{
+  "id": "item.proof-rifle",
+  "name": "Fucile di prova",
+  "kind": "item",
+  "logic": "logic.lua",
+  "aim": true,
+  "description": "Un fucile a canna lunga: F spara dove si punta, B tenuto accende il mirino.",
+  "appearance": { "glyph": "f", "color": "#b08850", "model": "forbici" },
+  "item": { "stackable": false, "maxStack": 1, "weight": 2, "equippable": true },
+  "tags": ["arma"]
+}
