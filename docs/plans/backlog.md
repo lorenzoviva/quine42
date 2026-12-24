@@ -9757,6 +9757,8 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Confine: kernel (K5 primitiva: quattro direzioni sole, il cursore non lascia il client; K3 budget: la vista in Lua costa diciassette volte tanto) → espone: `input.pressed`, `input.aim`, `world.los`, `world.cast`, il campo `aim`
 - Cosa fare: le azioni `use` e `alt`, le pressioni brevi che non si perdono, la mira inviata solo quando serve e tagliata dal server, linea di vista e raggio nel kernel; `on_action` senza bersaglio che in molti arriva al server.
 - **Il conto dell'Ingegnere:** ogni riga nuova dell'API allunga il prompt di `forge.code` e `forge.fix`. A lavoro finito si rifà il conto in `CALL_TOKENS` (`src/kernel/coefficients.ts`) e nella tabella di `docs/architettura/costi.md` (`npm run contratto -- --riferimento`, 3,5 caratteri per token), con dentro anche ciò che ha aggiunto `T782`.
+- Versione: kernel **0.14.51**, ADR **0433**, voce di sicurezza **V-075** se serve una voce nuova. (0.14.49, 0431, V-073 sono di `T791`; 0.14.50, 0432, V-074 di `T781`, tutti e due in corso: un `registro.test.ts` rosso solo perché le loro voci mancano è atteso, l'esito lo dice.) `AGENTS.md` resta sotto 55 296 byte (oggi 55 099): chi aggiunge sposta il «come» nei dettagli.
+- **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1, e risparmia un task d'integrazione. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera (`npm run contratto`, `node tools/glossario/glossario.mjs`), la versione è la più alta fra 0.14.51 e quella del base; poi typecheck e la suite intera, che in un worktree si lancia con `node node_modules/vitest/vitest.mjs run` nel suo turno (`npm test` prende un vitest sbagliato).
 - Test: il fucile di T183 mira oltre le quattro direzioni e non spara attraverso un muro; in `tests/sicurezza/` una mira falsa o a raffica; la mira di uno non va agli altri.
 - Browser: sì — in due schede.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T783`.
@@ -9823,17 +9825,48 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T771
 - Esito: prototipo del ciclo (`lab/scripts/ingegnere-ciclo.ts`) e banco (`lab/scripts/banco-ingegnere.ts`, `lab/banco/ingegnere/`) col rapporto e la raccomandazione livello per livello, sul kernel 0.14.46 (`3d` fuso dopo T802): 404 corse su sette modelli; oltre al chiesto, quattro modi in più (oggetti detti, avvertita, revisione unica, ciclo corretto) e cinque richieste mai viste. Il ciclo del § 7.2 non batte la chiamata sola avvertita; quello corretto vince a `max` su Opus e a `standard` su Haiku, non a `strong`: il testo di T788 va cambiato, e prima vanno pianificati i difetti del kernel elencati nel rapporto. Suite intera (527 file, 6225 test) e typecheck verdi; dopo la suite solo due frasi del README, coi test dei documenti rifatti. Non provati: Argon (soldi finiti), il ciclo corretto sui modelli di Google, Fable avvertito, i moduli a schermo; una corsa sola per richiesta. Sicurezza: nessuna superficie nuova.
 
+### T804 · Ciò che il kernel dà a Lua è una tabella vera: `type`, le liste vuote del magazzino — `da fare`
+- Pipeline: claude · sforzo extra · stima 2.5% · priorità 20
+- Step: 46
+- Contesto: nasce da `T787` (`dossier T787`; `lab/banco/ingegnere/README.md`, «Perché la chiamata di oggi è debole» e «Che cosa chiede al kernel», punti 1, 2 e 5). Sono difetti del kernel che rompono i moduli scritti bene: 8 moduli su 10 di Fable e 4 su 10 di Sonnet buttano via i propri dati, e un modulo con una lista vuota nel magazzino può fermare il mondo 2 secondi a ogni tick.
+- Confine: kernel (K5 primitiva: `type` e le liste mentono a chi scrive un modulo; K2 invariante: un magazzino non ferma il mondo) → espone: niente di nuovo, corregge le letture dell'Host e il magazzino
+- Cosa fare:
+  1. **`type()`** di ciò che il kernel dà a un modulo (i componenti di `ecs.get`, i valori di `world.store_get`, le liste di `world`) dice `"table"`, e `#`, `ipairs`, `pairs` e `table.insert` ci lavorano come su una tabella. La via la sceglie il task e la scrive nell'ADR: tabelle vere, come gli eventi di ADR-0421, o un `type` del sandbox. Ciò che oggi un modulo scrive attraverso un componente letto deve scriversi ancora.
+  2. **Una lista vuota** messa nel magazzino o in un componente torna una lista: `#` cresce quando vi si aggiunge. La prova è il torneo del banco (`while #s.names < 4`). I magazzini già salvati si leggono come prima.
+  3. **Il banco di prova dei casi:** `world.places` non fallisce più nel mondo in miniatura (`Cannot read properties of undefined (reading 'config')`), e lo schema dei casi offre all'Ingegnere il terreno e le cose della scena che `cleanCases` accetta già (`terrain`, `entities`).
+- Test: una prova per ogni punto; i moduli del seme e la suite del Contratto verdi; in `tests/sicurezza/` ciò che un modulo riceve non apre niente dell'Host (il confine `Crossing`, ADR-0101) e resta dentro i tetti di memoria e di istruzioni; il costo di una lettura misurato prima e dopo, perché `ecs.get` gira a ogni tick.
+- Browser: no.
+- Quando è fatto: test e typecheck verdi, l'ADR, `lua-sandbox.md` e `contratto.md`; commit su `task/T804`.
+- Dipende da: T787
+
+### T805 · L'Ingegnere sa che cosa c'è nel mondo: oggetti, trappole e un tetto ai token di risposta — `da fare`
+- Pipeline: neon · sforzo extra · stima 3% · priorità 21
+- Step: 46
+- Contesto: nasce da `T787` (`lab/banco/ingegnere/README.md`, «Che cosa chiede al kernel», punti 3 e 4). Dire all'Ingegnere gli oggetti del mondo e le trappole dell'API, nella stessa chiamata e a un prezzo simile, vince 53 confronti a 10 su cinque modelli; i moduli che ritrovano i loro numeri alla riapertura del mondo passano da 25 su 62 a 44 su 46.
+- Confine: Concilio (ciò che l'Ingegnere riceve; K3 budget: il tetto ai token) → espone: niente a Lua
+- Cosa fare:
+  1. **Il contesto** di `forge.code`, `forge.fix` e `mechanic.design`: gli oggetti del mondo con l'id e i moduli che si possono posare con `world.place`, entro un tetto di caratteri, scelti dal kernel; nella parte che cambia della richiesta, perché la testa resti in cache.
+  2. **Le trappole che restano** dal lavoro di `T804`, in inglese nel ruolo o nel riferimento dell'API: l'id del pannello, ciò che sta in un componente del viandante e sparisce alla riapertura, `world.say` dentro `update`. Il testo provato è `TRAPS` in `lab/scripts/ingegnere-ciclo.ts`; quelle che `T804` ha corretto non si dicono.
+  3. **Un tetto ai token di risposta** per compito (`maxOutputTokens` e i suoi pari) su tutte le vie: Google, OpenRouter, Anthropic, l'endpoint compatibile, la coda. Una risposta tagliata dal tetto si riconosce, si richiede una volta sola e poi finisce fra le mancanze (ADR-0130). Oggi una risposta su dieci di Gemini 3.8 Flash non finisce mai.
+- **Il conto dell'Ingegnere:** a lavoro finito si rifà in `CALL_TOKENS` (`src/kernel/coefficients.ts`) e nella tabella di `docs/architettura/costi.md` (`npm run contratto -- --riferimento`, 3,5 caratteri per token).
+- **La misura:** il banco di `T787` sulle dieci richieste con Sonnet 5.5, la chiamata nuova contro quella di prima, dalla coda dell'abbonamento; mai OpenRouter né le chiavi API.
+- Test: coi modelli locali, il contesto entro il tetto e senza testo dei viandanti; una risposta tagliata su ogni via; in `tests/sicurezza/` il tetto non lo decide il client.
+- Browser: no.
+- Quando è fatto: test e typecheck verdi, `concilio.md`, `gemini.md` e `costi.md`; commit su `task/T805`.
+- Dipende da: T804
+
 ### T788 · `Y`: il pacchetto di più moduli e l'Ingegnere a turni (A14, seconda parte) — `da fare`
 - Pipeline: fable · sforzo max · stima 5.5% · approvato · browser · priorità 36
 - Step: 46
-- Contesto: studio § 5.6 e § 7.2. **La forma la decide il banco di `T787`**: se il ciclo non vince si fanno il pacchetto e il banco su un luogo pianificato, senza turni, e l'orchestratore lo dice all'autore prima del lancio.
-- Confine: Concilio (il compito dell'Ingegnere; K1 autorità: percorsi leggibili, `writes`, tetti) → espone: il campo `bundle`, i turni dei livelli `strong` e `max`
+- Contesto: studio § 5.6 e § 7.2. **La forma la decide D/T787, aperta (`docs/pipeline/domande/T787.md`):** il banco di `T787` (`lab/banco/ingegnere/README.md`) dice che il ciclo del § 7.2 perde e che un ciclo corretto vince a `max` su Opus e a `standard` su Haiku, mai a `strong`. Non si lancia prima della risposta dell'autore.
+- Confine: Concilio (il compito dell'Ingegnere; K1 autorità: percorsi leggibili, `writes`, tetti) → espone: il campo `bundle`, i turni dei livelli `max` e `standard` (col consiglio A di D/T787)
 - Cosa fare: il pacchetto fino a sei moduli in un commit solo, che si ritira insieme; il banco su un luogo pianificato; il ciclo coi cinque strumenti, i tetti di turni, token e dollari, il banco a passi nel processo del mondo (8g), la cache della testa stabile.
+- Dal banco di `T787`, se il ciclo si fa: è quello corretto. Un pacchetto si può dire prova (`probe`), serve a quel turno e non entra mai; l'ultimo turno si annuncia anche quando i soldi bastano per uno e non per due; lo schema del primo turno vuole il modulo intero, perché Gemini lascia fuori i campi facoltativi; la prova nel mondo di `lab/banco/ingegnere/prove.ts` (ogni pulsante, un giorno, la riapertura, due viandanti) è uno strumento o un controllo del kernel. Sui modelli di Google resta la chiamata sola finché una prova non dice altro.
 - Test: tutto o niente; in `tests/sicurezza/` i tetti, i percorsi che non si leggono (viandanti, gente, magazzini, consumi, `universe.json`), i `writes` del pacchetto, il mondo che non tace mentre gira il banco.
 - Browser: sì, leggero — un pacchetto chiesto al Referente, usato e ritirato.
 - Da `T782` (ADR-0430): nessuno ha ancora provato se l'Ingegnere scrive bene i pannelli (il campo `panels` di `forge.code`) coi modelli veri. Il pacchetto della verifica ne apre uno, per esempio un terminale, e l'esito dice se è entrato al primo colpo e se si usa.
 - Quando è fatto: verifica nel browser, test e typecheck verdi, `concilio.md` e `sala-sistemi.md`; commit su `task/T788`.
-- Dipende da: T771, T776, T777, T787
+- Dipende da: T771, T776, T777, T787, T804, T805
 
 ### T789 · `lib.*`: le funzioni nel preludio e le librerie del seme (A15) — `da fare`
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · priorità 37
