@@ -24,8 +24,6 @@ function M.probe()
 
   local d = world.draw("rain", 3)
   out["world.draw"] = d >= 0 and d < 1 and d == world.draw("rain", 3, 0) and d ~= world.draw("rain", 4)
-  local lives = world.knob("lives")
-  out["world.knob"] = type(lives) == "number" and lives >= 0 and lives <= 1 and world.knob("provider") == nil and world.knob(3) == nil
   return out
 end
 

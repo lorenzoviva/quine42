@@ -11,10 +11,11 @@ import { npcLife, npcReflect, type ReflectContext } from '../agents/minds';
 import { wordsOf } from '../agents/council';
 import { COMUNE } from '../cards';
 import { stretch } from '../coefficients';
-import { hashStr } from '../rng';
+import { LUA_LIMITS } from '../contract';
+import { hash32, hashStr } from '../rng';
 import { SEED_SOCIETY } from '../societydata';
 import type { NpcHost } from './host';
-import { applyLifeEvent, calendarDay, chronicleLine, colleaguesOf, LIFE_FILE, lifeWeight, markLife, neighboursOf, readLife, settleReflection, writeLife, type LifeEvent, type LifeState } from './life';
+import { applyLifeEvent, calendarCandidates, chronicleLine, colleaguesOf, describeLifeCandidate, LIFE_FILE, lifeWeight, markLife, neighboursOf, readLife, selectLifeCandidates, settleReflection, writeLife, type LifeCandidate, type LifeEvent, type LifeState } from './life';
 import { readPlots } from './plots';
 import type { People } from './people';
 import { addChronicle, alive, memorySummary, newLines, readPeople, remember, repairSociety, traitsOf, traitWords, type Individual } from './society';
@@ -28,6 +29,57 @@ export const REFLECT_GAP = 30;
 /** Days the calendar catches up in a tick, at most (the clock stops with the world: a jump is a bench or a console). */
 const CATCH_UP = 1;
 
+/** Maximum JSON bytes kept for a `life:day` event payload (leaves room for `time` inside `LUA_LIMITS.events.dataSize`). */
+const LIFE_EVENT_MAX_JSON = 1900;
+
+interface PendingLifeOffer {
+  offer: string;
+  day: number;
+  at: number;
+  since: Record<string, number>;
+  candidates: Map<string, LifeCandidate>;
+  defaultId?: string;
+  waiting?: { by: string; ticket: string };
+}
+
+const round4 = (n: number) => Math.round(n * 1e4) / 1e4;
+const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
+
+function toLuaLifeCandidate(c: LifeCandidate): Record<string, unknown> {
+  return {
+    id: c.id,
+    kind: c.kind,
+    who: c.who,
+    chance: round4(c.chance),
+    draw: round6(c.draw),
+    pass: c.pass,
+    ...(c.to !== undefined ? { to: c.to } : {}),
+    ...(c.place !== undefined ? { place: c.place } : {}),
+    ...(c.chunk !== undefined ? { chunk: c.chunk } : {}),
+  };
+}
+
+/** Keeps candidates fitting within `LIFE_EVENT_MAX_JSON` while preserving the default candidate. */
+function fitLifePayload(offer: string, day: number, list: LifeCandidate[], defaultId: string | undefined): { kept: LifeCandidate[]; payload: Record<string, unknown> } {
+  let kept = [...list];
+  const make = (items: LifeCandidate[]) => ({
+    offer,
+    day,
+    candidates: items.map(toLuaLifeCandidate),
+    ...(defaultId !== undefined ? { default: defaultId } : {}),
+  });
+  let payload = make(kept);
+  while (kept.length > 1 && JSON.stringify(payload).length > LIFE_EVENT_MAX_JSON) {
+    // Drop the last non-default candidate so the kernel's default stays selectable.
+    let drop = kept.length - 1;
+    while (drop > 0 && kept[drop].id === defaultId) drop--;
+    if (kept[drop].id === defaultId) break;
+    kept.splice(drop, 1);
+    payload = make(kept);
+  }
+  return { kept, payload };
+}
+
 export class Lifetimes {
   constructor(
     private readonly host: NpcHost,
@@ -40,12 +92,69 @@ export class Lifetimes {
   private firstDay?: number;
   private reflecting = false;
   private nextReflect = 0;
+  private offerSeq = 0;
+  private pendingOffer?: PendingLifeOffer;
+  private lastResolved?: { day: number; event?: LifeEvent };
   /** How many events and reflections, for the tests and the bench. */
   readonly counts = { events: 0, told: 0, reflections: 0, refused: 0 };
 
   /** The files were read again (a rollback, another universe): the calendar starts again from what they say. */
   reset(): void {
     this.firstDay = undefined;
+    this.pendingOffer = undefined;
+    this.lastResolved = undefined;
+  }
+
+  /** Whether `offer` is this engine's currently open day offer. */
+  hasOffer(offer: string): boolean {
+    return this.pendingOffer?.offer === offer;
+  }
+
+  /** Whether `offer` is open and not yet claimed by an earlier listener's `council.ask("choose", …)`. */
+  offerFree(offer: string): boolean {
+    return this.pendingOffer?.offer === offer && !this.pendingOffer.waiting;
+  }
+
+  /** Records that listener `by` opened a `council.ask("choose", …)` ticket for this offer. */
+  offerWait(offer: string, by: string, ticket: string): boolean {
+    if (!this.pendingOffer || this.pendingOffer.offer !== offer || this.pendingOffer.waiting) return false;
+    this.pendingOffer.waiting = { by, ticket };
+    return true;
+  }
+
+  /**
+   * Answers the open `life:day` offer from a Lua module (`world.day_choose`, T792): accepts `"none"`, `false`, or a candidate `id`
+   * present in `offer.candidates`; rejects anything else without closing the offer.
+   */
+  chooseOffer(offer: string, choice: unknown, by: string): true | 'offer' | 'choice' | 'listen' {
+    const p = this.pendingOffer;
+    if (!p || p.offer !== offer) return 'offer';
+    if (this.host.listensEvent && !this.host.listensEvent(by, 'life:day')) return 'listen';
+    let chosen: LifeCandidate | undefined;
+    if (choice === 'none' || choice === false) chosen = undefined;
+    else if (typeof choice === 'string' && p.candidates.has(choice)) chosen = p.candidates.get(choice)!;
+    else return 'choice';
+    this.pendingOffer = undefined;
+    this.resolveOffer(p, chosen);
+    return true;
+  }
+
+  /**
+   * Settles the open offer with the kernel's default when all listeners finished without choosing/waiting, a waited ticket's answer passed
+   * without a choice, the timeout expired, the waiting module unloaded, or settlement is forced (`ageWorld`, new day).
+   */
+  settleOffer(opts: { force?: boolean; offer?: string; ticket?: string } = {}): LifeEvent | undefined {
+    const p = this.pendingOffer;
+    if (!p) return undefined;
+    const due =
+      opts.force === true ||
+      (opts.offer !== undefined && opts.offer === p.offer && !p.waiting) ||
+      (opts.ticket !== undefined && p.waiting?.ticket === opts.ticket) ||
+      this.host.time - p.at >= LUA_LIMITS.calendar.timeout.value ||
+      (p.waiting !== undefined && this.host.listensEvent !== undefined && !this.host.listensEvent(p.waiting.by, 'life:day'));
+    if (!due) return undefined;
+    this.pendingOffer = undefined;
+    return this.resolveOffer(p, p.defaultId ? p.candidates.get(p.defaultId) : undefined);
   }
 
   /** Why no model is asked for the lives now, or undefined. */
@@ -60,6 +169,7 @@ export class Lifetimes {
   /** Once a second: the day the calendar has not lived yet, and a reflection when one is due. */
   tick(): void {
     if (this.host.mirror || this.host.paused || this.host.localModelsAbroad || this.host.generationHeld) return;
+    this.settleOffer();
     this.liveDays(CATCH_UP);
     this.reflectTick();
   }
@@ -73,20 +183,23 @@ export class Lifetimes {
    * day it is first seen (nothing of before is lived again); `force` lives today at once (a world made older by the console or a bench).
    */
   liveDays(cap = Infinity, force = false): LifeEvent[] {
+    if (force && this.pendingOffer) this.settleOffer({ force: true });
+    if (this.pendingOffer) return [];
     const today = this.host.day();
     const s = this.state();
     if (!s && this.firstDay === undefined) this.firstDay = force ? today - 1 : today;
     const last = s?.day ?? this.firstDay!;
     const out: LifeEvent[] = [];
     for (let d = last + 1, n = 0; d <= today && n < cap; d++, n++) {
-      const e = this.live(d);
+      const e = this.live(d, force);
       if (e) out.push(e);
+      if (this.pendingOffer) break;
     }
     return out;
   }
 
-  /** A day of the calendar: the marks of the bonds, and the event, carried out. */
-  private live(day: number): LifeEvent | undefined {
+  /** A day of the calendar: computes candidates, offers them via `life:day` when a module listens, else applies the kernel's default. */
+  private live(day: number, sync = false): LifeEvent | undefined {
     const soc = this.host.society?.() ?? SEED_SOCIETY;
     const files = this.host.files();
     const registry = this.people.registry();
@@ -99,7 +212,7 @@ export class Lifetimes {
       return !!p && sight.some((w) => Math.hypot(w.x - p.x, w.y - p.y) < LIFE_SIGHT);
     };
     const busy = new Set(readPlots(files).filter((p) => p.state === 'active').flatMap((p) => p.involved ?? []));
-    const { since, event } = calendarDay({
+    const { since, candidates, defaultId } = calendarCandidates({
       people: registry.people,
       life,
       day,
@@ -112,10 +225,69 @@ export class Lifetimes {
       speciesOf: (p) => this.people.speciesOf(p.kind),
       society: soc,
     });
+    if (candidates.length > 0 && this.host.hearsEvent?.('life:day') && this.host.offerDay) {
+      const offer = `l${(++this.offerSeq).toString(36)}${(hash32(this.host.config.seed, day, this.offerSeq, 792) >>> 0).toString(36)}`;
+      const selected = selectLifeCandidates(candidates, defaultId, LUA_LIMITS.calendar.candidates.value);
+      const { kept, payload } = fitLifePayload(offer, day, selected, defaultId);
+      const pending: PendingLifeOffer = {
+        offer,
+        day,
+        at: this.host.time,
+        since,
+        candidates: new Map(kept.map((c) => [c.id, c])),
+        ...(defaultId !== undefined ? { defaultId } : {}),
+      };
+      this.pendingOffer = pending;
+      this.lastResolved = undefined;
+      this.host.offerDay('life:day', payload);
+      if (sync) {
+        this.host.drainPolicyDay?.(offer);
+        if (this.pendingOffer?.offer === offer) this.settleOffer({ force: true, offer });
+        const resolved = this.resolvedFor(day);
+        return resolved;
+      }
+      return undefined;
+    }
+    const chosen = defaultId ? candidates.find((c) => c.id === defaultId) : undefined;
+    const event = chosen ? describeLifeCandidate(chosen, { people: registry.people, day, seed: this.host.config.seed, society: soc }) : undefined;
     const next: LifeState = { day, since: event ? markLife(since, event) : since, events: event ? [...life.events, event] : life.events };
     this.host.write(LIFE_FILE, writeLife(next));
     this.host.keepFile(LIFE_FILE);
     if (event) this.carryOut(event, bodies);
+    return event;
+  }
+
+  private resolvedFor(day: number): LifeEvent | undefined {
+    return this.lastResolved?.day === day ? this.lastResolved.event : undefined;
+  }
+
+  /** Executes a resolved day offer against fresh state, re-verifying invariants (alive, not gone, not watched). */
+  private resolveOffer(p: PendingLifeOffer, chosen: LifeCandidate | undefined): LifeEvent | undefined {
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
+    const registry = this.people.registry();
+    const life: LifeState = this.state() ?? { day: p.day - 1, since: {}, events: [] };
+    const bodies = this.people.bodyOfName();
+    const sight = this.host.wanderersInWorld();
+    const watched = (name: string) => {
+      const id = bodies.get(name);
+      const pos = id !== undefined ? this.host.ecs.get(id, 'pos') : undefined;
+      return !!pos && sight.some((w) => Math.hypot(w.x - pos.x, w.y - pos.y) < LIFE_SIGHT);
+    };
+    let event: LifeEvent | undefined;
+    if (chosen) {
+      const byName = new Map(registry.people.map((x) => [x.name, x]));
+      const valid =
+        chosen.who.every((n) => {
+          const ind = byName.get(n);
+          return !!ind && alive(ind) && !(ind.origin && this.host.consumed.has(ind.origin)) && !watched(n);
+        }) && !(chosen.kind === 'move' && chosen.to && watched(chosen.to));
+      if (valid) event = describeLifeCandidate(chosen, { people: registry.people, day: p.day, seed: this.host.config.seed, society: soc });
+    }
+    const next: LifeState = { day: p.day, since: event ? markLife(p.since, event) : p.since, events: event ? [...life.events, event] : life.events };
+    this.host.write(LIFE_FILE, writeLife(next));
+    this.host.keepFile(LIFE_FILE);
+    if (event) this.carryOut(event, bodies);
+    this.lastResolved = { day: p.day, event };
     return event;
   }
 

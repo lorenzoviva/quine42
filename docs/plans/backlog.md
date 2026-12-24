@@ -9867,7 +9867,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: test e typecheck verdi, righe `BROWSER:`, `CONFINE:` e Sicurezza; commit su `task/T791`.
 - Dipende da: T773, T785, T790
 
-### T792 · Il calendario delle vite e le regole delle imprese come politica del seme (B3) — `da fare`
+### T792 · Il calendario delle vite e le regole delle imprese come politica del seme (B3) — `fatto` (`8d9ba569`)
 - Pipeline: neon · sforzo extra · stima 5% · approvato · priorità 40
 - Step: 46
 - Contesto: studio § 6.4, passo 3.
@@ -9880,6 +9880,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: test e typecheck verdi; commit su `task/T792`.
 - Dipende da: T785, T786, T790
+- Esito: calendario delle vite e regole giornaliere delle imprese (casa comune e raccolto; ricostruzione da crollo invariata) spostati come politica del seme in `universe/modules/world.calendar/` (ADR-0429, kernel 0.14.47, `AGENTS.md` 54 764 B); esposti nel Contratto gli eventi `life:day` e `ventures:day`, `world.day_choose(offer, choice)` e `LUA_LIMITS.calendar`, col motore di scrittura registri/corpi/commit/`npc.life` e il ripiego deterministico nel kernel; sicurezza: chiusa alla nascita V-071 (`tests/sicurezza/politica-giorno.test.ts`, integrata con V-070 di T775 dopo `git merge 3d`); test: suite intera nel turno verde (525/526 + `tests/quarters.test.ts` verde 18/18 da solo dopo timeout), e dopo `git merge 3d` typecheck verde nel turno + 14/14 file mirati (196/196 test, inclusi `vite-lunghe`, `imprese`, `stadi`, `politica-giorno` coi marinai, `cose-posate`, `contratto`, `documenti`, `glossario`, sicurezza). Manca: niente del blocco. Non provato: `council.ask("choose")` coi modelli veri su OpenRouter ZDR (provato con strato decisionale finto ZDR e non-ZDR), rilancio dell'intera suite dopo il merge di `3d` (coperta l'intera intersezione coi 14 file mirati), browser (non richiesto).
 
 ### T793 · Il confine della gente del mondo, scritto e tenuto da un test (B4) — `da fare`
 - Pipeline: neon · sforzo high · stima 1% · approvato · priorità 41

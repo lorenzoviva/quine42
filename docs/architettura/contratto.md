@@ -228,6 +228,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.person(name)` | `{name=, kind=, job=, home=, stage=, alive=}` or `nil` | Ingegnere | 0.14 | 8 readings of the registries a tick for a module |
 | `world.ventures(place)` | a list of `{id=, title=, type=, state=, place=, phase=, progress=, x=, y=}` | Ingegnere | 0.14 | 40 ventures; 8 readings of the registries a tick for a module |
 | `world.chronicle(name, text)` | `true`, or `false, why` | Ingegnere | 0.14 | 4 lines an hour of the world for a module; 160 characters |
+| `world.day_choose(offer, choice)` | `true`, or `false, why` | Ingegnere | 0.14 | 8 calls a tick for a module; only an open offer of an event the module listens to, and only candidate ids from that offer (or `"none"` / `false`) |
 
 **Tasti ed eventi**
 
@@ -249,7 +250,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `ui.slot(panel, slot)` | the item in that slot, or `nil` | Ingegnere | 0.1 | — |
 | `items.bonus(id, name)` | a number, 0 if none | Ingegnere | 0.1 | — |
 
-82 funzioni in 8 tabelle, 81 per l'Ingegnere.
+83 funzioni in 8 tabelle, 82 per l'Ingegnere.
 <!-- /contratto:api -->
 
 ### Ciò che un modulo vede oltre le tabelle
@@ -384,9 +385,11 @@ eseguire niente, il validatore la controlla (`eventErrors`) e questa tabella la 
 | `vehicle:left` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, target=, time=}` | 0.14 | A wanderer stepped off the deck of a vehicle (`target`). |
 | `net:arrived` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, x=, y=, time=}` | 0.14 | A body carried along a net (`world.net_ride`) reached the end of its way; `chi` when it is a wanderer. |
 | `net:left` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, x=, y=, time=}` | 0.14 | A body carried along a net got off before the end; `chi` when it is a wanderer. |
+| `life:day` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{offer=, day=, candidates=, default=, time=}` | 0.14 | The people's calendar computed the unwatched, valid candidates of `day`: `offer` is a single-use token for `world.day_choose(offer, id\|"none")`, `candidates` a list of `{id=, kind=, who=, to=, place=, chunk=, chance=, draw=, pass=}`, `default` the `id` the kernel would choose by itself (omitted when none passes). Leave it unanswered to keep the kernel's choice, or ask `council.ask("choose", …)` and answer when `"council:answer"` arrives. |
+| `ventures:day` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{offer=, day=, candidates=, defaults=, time=}` | 0.14 | The venture rules computed the candidates of `day` on the loaded places: `offer` is a single-use token for `world.day_choose(offer, ids)`, `candidates` a list of `{id=, kind="house"\|"harvest", place=, name=, default=, …}` (`house`: `households`, `houses`, `excess`; `harvest`: `cells`, `season_day`, `year_days`, `in_season`), `defaults` the `id`s the kernel's rules would start. Leave it unanswered to start `defaults`. |
 | `council:answer` | il kernel | il solo modulo per cui è, se lo nomina in `events`, al tick dopo | `{ticket=, kind=, ok=, answer=, by=, why=, chi=, time=}` | 0.14 | The answer to a question the module asked with `council.ask`: `ticket` the one it was given, `kind` the kind of question. `ok` true: `answer` is there (see the kinds), and `by` says who gave it, `"council"` or `"rule"` (the rule of a `choose`). `ok` false: no answer, and `why` is `"off"` (the master turned the questions off), `"absent"` (no Council for it now), `"budget"` (the hour of who pays is spent), `"route"` (your free text could not leave: ask without `about`), `"guard"` (your free text was not of the world), `"wall"` (the answer was not of the world), `"failed"`, or `"lost"` (the world closed before the answer: it is never asked again by itself). `chi` when a wanderer pays. A ticket you do not know: ignore it. |
 
-19 eventi del kernel, 1 che il kernel ascolta dai moduli.
+21 eventi del kernel, 1 che il kernel ascolta dai moduli.
 <!-- /contratto:events -->
 
 ### I registri letti da Lua
@@ -505,6 +508,22 @@ puro; il kernel in `hourNow`, `ambientAsked`, `ambientViewAt`, `ambientSeen`). �
 - Il disegno, → [`cartone.md`](cartone.md). **Come si usa**: `on_event` di `day:phase` chiede ciò che la stagione vuole per poco più di una fase, e quando nessuno lo
   chiede più se ne va da sé (`tests/espressivita/moduli/mech.inverno`).
 
+### La politica del giorno
+
+Il calendario delle vite e le regole giornaliere delle imprese (casa comune e raccolto) lasciano al seme la **scelta**, mentre il kernel
+tiene il calcolo dei candidati, gli invarianti e la scrittura dei registri (T792, [ADR-0429](../adr/0429-il-calendario-e-le-regole-del-giorno-come-politica.md);
+`universe/modules/world.calendar/`, `src/kernel/npc/life.ts`, `lifetimes.ts`, `worksites.ts`, `Kernel.dayChooseAsked`):
+
+- **Due eventi**: `life:day` (`{ offer, day, candidates, default?, time }`) e `ventures:day` (`{ offer, day, candidates, defaults, time }`).
+  Ogni candidato porta solo campi del contratto (mai ricordi, schede o parole di viandanti), al più `LUA_LIMITS.calendar.candidates` (10)
+  voci entro 1 900 byte.
+- **Una primitiva di ritorno**: `world.day_choose(offer, choice)` risponde `true`, o `false` e il perché (`module`, `mirror`, `readonly`,
+  `rate`, `offer`, `listen`, `choice`). `offer` è a uso singolo e vale solo per un modulo che ascolta quell'evento; una scelta fuori dai
+  candidati è sempre rifiutata.
+- **Ripiego e attesa**: chi non risponde, fallisce o non ascolta lascia valere `default` / `defaults` del kernel. Un ascoltatore può chiedere
+  `council.ask("choose", …)` e rispondere quando arriva `council:answer`: l'offerta resta aperta finché arriva quella risposta o scade
+  `LUA_LIMITS.calendar.timeout` (15 s del mondo), e all'esecuzione il kernel ricontrolla vivi, non consumati e fuori vista.
+
 ### I tetti
 
 Una tabella sola (`LUA_LIMITS`, regola 8e): ogni primitiva nuova ci scrive i suoi, e ognuno ha il suo test in `tests/sicurezza/`. I tetti
@@ -563,6 +582,9 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `ambient.tiles` | 16 | the codes of terrains in the `tiles` of a `"ground"` |
 | `ambient.fade` | 2 | the seconds a change of the light or of the ground takes on screen, at least: no module makes a screen flash |
 | `ambient.falling` | 1400 | the particles of what falls that a client draws at once |
+| `calendar.candidates` | 10 | the candidates carried in a `"life:day"` or `"ventures:day"` event (the kernel's default is always included) |
+| `calendar.calls` | 8 | the `world.day_choose` calls of a module in a tick: beyond, they are refused and the module has the fault `module:<id>:calendar` |
+| `calendar.timeout` | 15 | the seconds of the world an open offer waits for a pending `council.ask` before the kernel falls back to its default |
 <!-- /contratto:limits -->
 
 ### I componenti noti
@@ -645,9 +667,9 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `kind` | tutti | `parseManifest` | kernel | `system \| entity \| item \| player \| generator \| data`. |
 | `version` | tutti | — | kernel | A text nobody reads yet. |
 | `description` | tutti | — | `forge.concept`, `mechanic.design`, kernel | What it is, in the language of the world. |
-| `logic` | system, entity, item, player, generator | `validateForged` | kernel | The file of its Lua beside the manifest; the code itself is `forge.code`, `mechanic.design` or `forge.fix`. |
+| `logic` | tutti | `validateForged` | kernel | The file of its Lua beside the manifest; the code itself is `forge.code`, `mechanic.design` or `forge.fix`. |
 | `order` | system | — | kernel, autore | Systems run in ascending order each tick. |
-| `events` | system, entity, item, player | `eventErrors` | `forge.code`, `mechanic.design`, autore | The events its `on_event` listens to, at most 24: events of the kernel by their name, those of the modules as `lua:<name>`. |
+| `events` | system, entity, item, player, data | `eventErrors` | `forge.code`, `mechanic.design`, autore | The events its `on_event` listens to, at most 24: events of the kernel by their name, those of the modules as `lua:<name>`. |
 | `appearance` | entity, item, player | `parseManifest` | `forge.concept`, `genesis.style`, kernel | `glyph`, `color`, `look`, `model`, `class` (including `railcar` on rails), `size`. |
 | `physics` | entity, item, player | `parseManifest` | `forge.physics`, kernel | `solid`, `radius`, `pushable`, `mass`, `friction`, `speed`, `drift` (0-1, how the wind carries it). |
 | `components` | entity, item, player, system | — | `forge.code`, kernel | The components an entity of the module is born with. |
