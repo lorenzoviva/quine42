@@ -9719,14 +9719,20 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T778, T779
 
 ### T781 · Il servizio degli impianti in un modulo del seme: il pilota (A8) — `da fare`
-- Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 29
+- Pipeline: neon · sforzo extra · stima 4% · approvato · priorità 29
 - Step: 46
-- Contesto: studio § 6.3. È l'esempio da togliere della norma: i cavalli di un ippodromo dentro `kernel.ts`.
-- Confine: seme → espone: ciò che manca a `world.net_ride` (velocità, giri, corsia), generale
-- Cosa fare: verificare per prima cosa che `world.net_route` legga la sede di un impianto; un modulo Lua del seme a eventi (il luogo caricato, il giorno) che crea i corridori e chiede al kernel di portarli lungo l'anello; fuori dal kernel `serviceTick`, `precinctPath`, `servicePoints`, `SERVICE_TINTS` e il componente `service`. Un universo già nato con l'ippodromo lo tiene acceso.
-- Test: il servizio di `tests/impianti.test.ts` verde sul modulo; il costo a tick misurato prima e dopo; una ricarica a metà corsa.
-- Browser: sì — l'ippodromo, da soli e in due schede.
-- Quando è fatto: verifica nel browser, test e typecheck verdi, ciò che il pilota insegna scritto in `confine.md`; commit su `task/T781`.
+- Contesto: studio § 6.3 (la tabella dice che cosa c'è già e che cosa manca), `docs/architettura/impianti.md` («Il servizio»), ADR-0402. È l'esempio da togliere della norma (ADR-0415): i cavalli di un ippodromo dentro `kernel.ts`.
+- Confine: seme → espone: ciò che manca a `world.net_ride` (velocità, giri, corsia), generale: mai una parola di corse o di cavalli nel kernel
+- Versione: kernel **0.14.50**, ADR **0432**, voce di sicurezza **V-074** se serve una voce nuova; se la superficie è `world.net_ride`, si allarga la voce che c'è già nel registro. (0.14.48, 0430, V-072 sono di `T782`; 0.14.49, 0431, V-073 di `T791`, tutti e due in corso: un `registro.test.ts` rosso solo perché le loro voci mancano è atteso, l'esito lo dice.) `AGENTS.md` resta sotto 55 296 byte (oggi 54 764).
+- Cosa fare: verificare per prima cosa che `world.net_route` legga la sede di un impianto (`netlua.ts`), e se no farglielo fare; un modulo Lua del seme a eventi (il luogo caricato, il giorno) che crea i corridori e chiede al kernel di portarli lungo l'anello; fuori dal kernel `serviceTick`, `precinctPath`, `servicePoints`, `SERVICE_TINTS` e il componente `service`, che esce anche da `ENTITY_PARTS` (`src/session/protocol.ts`) e da `src/render/entities.ts`: le zampe le muove `activity: run`, che esce già.
+- **Un universo già nato con l'ippodromo lo tiene acceso:** la sua voce `service` sul disco resta letta, e il modulo nuovo gli arriva come modulo di base (ADR-0423), anche se la voce l'ha scritta lui. Una prova con la copia di `aurora` di `H:/projects/rune/.claude/worktrees/beta-run-4/universes/`, **in sola lettura**, copiata senza `.git` in `lab/out/` del tuo worktree.
+- **In molti i corridori li muove il server** (`rideTick`) e lo specchio li mostra: nessuna entità in più a un client, nessun doppione a una ricarica, a un ritorno indietro o quando due viandanti caricano il luogo insieme; il luogo che si scarica li toglie.
+- Gira accanto a `T791` (abiti e bivi, `src/kernel/npc/`) e a `T782` (i pannelli: `contract.ts`, `sandbox.ts`, `prelude.lua`, `kernel.ts`): le righe nuove vanno accanto a quelle affini, non in coda all'elenco.
+- **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1, e risparmia un task d'integrazione. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera (`npm run contratto`, `node tools/glossario/glossario.mjs`), la versione è la più alta fra 0.14.50 e quella del base; poi typecheck e la suite intera, che in un worktree si lancia con `node node_modules/vitest/vitest.mjs run` nel suo turno (`npm test` prende un vitest sbagliato).
+- **Il conto dell'Ingegnere:** se il riferimento dell'API si allunga, si rifà il conto in `CALL_TOKENS` (`src/kernel/coefficients.ts`) e nella tabella di `docs/architettura/costi.md` (`npm run contratto -- --riferimento`, 3,5 caratteri per token).
+- Test: il servizio di `tests/impianti.test.ts` verde sul modulo (quattro corridori, un giro intero sulla sabbia); il costo a tick misurato prima e dopo; una ricarica a metà corsa; l'universo già nato; senza il modulo, o col modulo rotto, l'ippodromo resta in piedi senza corridori e senza guasti a raffica; in `tests/sicurezza/` una velocità, un numero di giri o una corsia fuori misura.
+- Browser: no, `neon` non ce l'ha. L'esito dice `BROWSER: da verificare` e che cosa guardare: l'ippodromo con la corsa, da soli e in due schede. Lo guarda un task di verifica su `claude`.
+- Quando è fatto: test e typecheck verdi, `impianti.md`, ciò che il pilota insegna scritto in `confine.md`, righe `BROWSER:`, `CONFINE:` e Sicurezza; commit su `task/T781`.
 - Dipende da: T773, T774, T775
 
 ### T782 · `U`: pannelli ricchi, terminali e giochi nel gioco (A9) — `da fare`
@@ -10058,3 +10064,19 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: i commit di merge su `task/T802`; suite, test mirati e typecheck verdi; righe `CONFINE:` e Sicurezza.
 - Dipende da: —
 - Esito: uniti `task/T801` (`802ebd2a`) e `task/T775` (`112648e9`, kernel 0.14.46, ADR-0428, V-070), risolti i 13 conflitti, aggiornati `CALL_TOKENS` (`forge.code` 28 000 / 22 500, `forge.fix` 28 200 / 22 500 su 48 295 caratteri) e `docs/architettura/costi.md`, rigenerati Contratto e censimento del glossario; typecheck, 19 file mirati (324 test), `tests/sicurezza/` (56 file, 829 test, `registro.test.ts` senza buchi) e suite intera (526 file, 6 209 verdi, 1 saltato) tutti verdi; `T801` integrato in `3d` sullo stesso commit `350679a7`, nessun riallineamento aggiuntivo necessario; sicurezza: nessuna superficie nuova oltre V-070 già nel registro. Manca: nulla per l'integrazione. Non provato: browser (già verificato in T775, `docs/catture/T775/`).
+
+### T803 · Verifica nel browser di T791 e T781: la gente vestita secondo il mestiere, i bivi, la corsa dell'ippodromo — `da fare`
+- Pipeline: claude · sforzo high · stima 2% · approvato · browser · priorità 17
+- Step: 46
+- Contesto: `T791` e `T781` li fa `neon`, che non ha il browser: i loro controlli a schermo sono qui (`traccia T791`, `traccia T781`, riga `BROWSER:`).
+- Confine: infrastruttura (una verifica)
+- Cosa fare, sul base coi due task dentro, con le copie degli universi di `H:/projects/rune/.claude/worktrees/beta-run-4/universes/` (mai gli originali):
+  1. **La gente** in due ambientazioni, una medievale e una moderna o dello spazio: chi ha un mestiere porta i capi del suo mestiere, gli stessi che aveva prima di T791 (si confronta con la registrazione di `lab/scripts/societa-registra.ts`); un bivio visto succedere, chi lavora e non trova ciò che gli serve non resta fermo a pensare.
+  2. **L'ippodromo** di `aurora`, da soli: i corridori sulla sabbia, girati nel verso della corsa e con le zampe che si muovono; una ricarica a metà corsa; allontanarsi finché il luogo si scarica e tornare, senza doppioni né corridori fermi. **In due schede** (partita di molti): gli stessi corridori negli stessi punti, senza scatti.
+  3. **Con le due schede aperte**, ciò che `T775` ha provato in molti solo coi test: una cosa posata da un modulo e una forma cambiata da un modulo, viste dal secondo viandante e ancora lì dopo la ricarica (`docs/catture/T775/README.md`).
+  4. Nessun errore nella console, né guasti nel registro del Concilio.
+- Un difetto non si corregge qui: si descrive nell'esito con la foto e il modo di rivederlo, e diventa un task.
+- Test: nessuna suite; il typecheck solo se cambia un file `.ts`.
+- Browser: sì.
+- Quando è fatto: le foto in `docs/catture/T803/` col loro `README.md`, riga `BROWSER:` nell'esito; commit su `task/T803`.
+- Dipende da: T781, T791
