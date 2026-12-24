@@ -1,6 +1,6 @@
 # D/tre-Claude — un terzo task di Claude insieme, solo fino alle 17:00 del 24/12?
 
-Stato: aperta
+Stato: chiusa (ritirata dall'orchestratore il 24/12: alle 10:12 la finestra era scesa al 52 %, circa il 18 % l'ora, quindi due task bastano a consumarla; e un terzo task lanciabile non c'è, perché uno solo alla volta può verificare nel browser)
 
 Contesto: alle 17:00 CET del 24/12 la settimana di Claude si azzera, e alle 9:33 ne avanzava il 40 %. A frenare il consumo è la finestra delle
 5 ore, non la mancanza di task: due task insieme ne usano circa il 12 % l'ora (78 % alle 8:24, 64 % alle 9:33). A questo ritmo alle 13:00 scade

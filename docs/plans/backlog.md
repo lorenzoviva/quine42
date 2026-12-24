@@ -9732,6 +9732,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Step: 46
 - Contesto: studio § 5.4.
 - Confine: kernel (K5 primitiva: quattro elementi soli, niente griglia, elenco o testo, `ui.open` rifiutata) → espone: `ui.open`, `ui.close`, gli elementi `label`, `list`, `input`, `grid`
+- Versione: kernel **0.14.48**, ADR **0430**, voce di sicurezza **V-072** (prima vengono `T775` con 0.14.46, 0428, V-070 e `T792` con 0.14.47, 0429, V-071). `AGENTS.md` resta sotto 55 296 byte: chi aggiunge sposta il «come» nei dettagli. Le righe nuove in `contract.ts`, `sandbox.ts`, `prelude.lua` ed `engineer.md` vanno accanto a quelle affini, non in coda all'elenco.
 - Cosa fare: gli elementi nuovi nel manifest, più pannelli per modulo, l'apertura da un'entità, il messaggio `panel` con le operazioni nuove; il server controlla che il pannello sia aperto per quel viandante e che l'elemento esista (oggi non controlla nemmeno l'id del bottone); i ritmi; il testo come testo. Due moduli di prova: un terminale e una scacchiera.
 - Da `T773` (ADR-0421): in molti `world.open` dentro un evento non arriva al client (arrivano solo le parole di `world.say`). Si chiude qui: un pannello aperto fuori da un'azione arriva al viandante che ha causato l'evento e a nessun altro, con una prova.
 - Test: in `tests/sicurezza/` un'operazione su un pannello non aperto o su un elemento che non c'è rifiutata, HTML in un campo innocuo, i ritmi; nessun viandante riceve lo schermo di un altro.
@@ -9858,6 +9859,8 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Step: 46
 - Contesto: studio § 6.4, passo 3.
 - Confine: seme (il motore resta nel kernel, K3 e K1) → espone: l'evento coi candidati del giorno e la scelta che torna
+- Versione: kernel **0.14.47**, ADR **0429**, voce di sicurezza **V-071** se serve (0.14.46, 0428 e V-070 sono di `T775`, ancora in corso). `AGENTS.md` resta sotto 55 296 byte.
+- Da `T786` (ADR-0426): `council.ask` col genere `choose` dà subito un biglietto e la risposta torna con l'evento `council:answer` al solo modulo che ha chiesto. La manopola `scripts` è a 0 se il master non la alza, e sulla chiave di Google una scelta ha sempre la regola del modulo: il modulo deve decidere bene anche senza Concilio.
 - Cosa fare: il kernel calcola i candidati del giorno e li dà con un evento; un modulo del seme sceglie, anche con `choose`, o lascia la scelta del kernel; il motore scrive il registro, toglie i corpi, committa, chiede il racconto.
 - Test: `vite-lunghe`, `imprese`, `stadi` verdi; senza il modulo vale la scelta del kernel; una scelta fuori dai candidati rifiutata; un modulo di prova coi marinai che vive con altre regole.
 - Browser: no.
