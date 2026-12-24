@@ -164,10 +164,13 @@ export function contractTool(asked: string): string {
 
 // ------------------------------------------------------------------------------------------------ the loop
 
-/** What a turn answers: what it means to do, what it puts on the workbench, what it asks of the kernel. */
-export function turnSchema(bundle: Schema): Schema {
-  // On the workbench a bundle grows by pieces: what a turn leaves out stays as it was, so nothing in it is required.
-  const { required: _required, ...open } = bundle;
+/**
+ * What a turn answers: what it means to do, what it puts on the workbench, what it asks of the kernel. The first time the module is given whole
+ * (`whole`); then its code and its cases, and the rest only where it changes. The schema asks for them by name: Gemini, left free, answered six
+ * turns in a row with a name and a panel and no code.
+ */
+export function turnSchema(bundle: Schema, whole: boolean): Schema {
+  const open: Schema = whole ? bundle : { ...bundle, required: ['logic', 'cases'] };
   return {
     type: 'OBJECT',
     properties: {
@@ -184,7 +187,7 @@ export function turnSchema(bundle: Schema): Schema {
           required: ['tool'],
         },
       },
-      bundle: { ...open, description: 'the module on your workbench, put there before the calls of this turn: the whole of it the first time, then only the fields that change (a field, when given, is given whole)' },
+      bundle: { ...open, description: `the module on your workbench, put there before the calls of this turn: ${whole ? 'the whole of it, its code too' : 'its code and its cases whole; the other fields only if they change, else they stay as they are'}` },
     },
     required: ['plan', 'calls'],
   };
@@ -200,7 +203,7 @@ export function loopRules(files: FileMap, turns: number): string {
     '- `validate`: the kernel checks the bundle on the workbench as it does before a module enters: the panel, the manifest, the code, the API, a trial load. It gives the reasons.',
     `- \`bench\`: runs the cases of the bundle with your code in the miniature world (at most ${LOOP_LIMITS.benches} times) and tells what changed in time, what was said, what failed. With a case in the argument it runs that one too: to try what is not in your cases.`,
     '- `submit`: hands in the bundle on the workbench. It is taken only if it validates and its cases pass; then the work is over. If your turns end first, the last bundle that validated is taken.',
-    'Several calls may go in one turn: read more than one file together; write the bundle and call `validate` and `bench` in the same turn. Do not spend a turn on what you know already. Before you submit, read what the bench says and ask yourself if the module really does what was asked, also when things go otherwise than in your cases.',
+    'Several calls may go in one turn: read more than one file together; write the bundle and call `validate` and `bench` in the same turn. Do not spend a turn on what you know already: put a first draft on the workbench by the second turn, the reasons of the kernel teach more than reading. Before you submit, read what the bench says and ask yourself if the module really does what was asked, also when things go otherwise than in your cases. A case that fails is mended where the fault is, in the code or in the case: never bend the module only to let a case pass.',
     `The modules of this universe that have Lua:\n${moduleIndex(files)}`,
   ].join('\n');
 }
@@ -247,6 +250,9 @@ export function onWorkbench(before: Raw, given: unknown): { bundle: Raw; wrote: 
   return { bundle, wrote };
 }
 
+/** The fields a bundle must have before the kernel can look at it. */
+const missing = (bundle: Raw): string[] => ['name', 'description', 'panel', 'logic', 'cases'].filter((f) => isEmpty(bundle[f]));
+
 const caseLines = (r: CaseRun): string =>
   [
     `case «${r.title}»: ${r.ok ? 'passes' : `FAILS: ${r.errors.join('; ')}`}`,
@@ -261,7 +267,6 @@ const caseLines = (r: CaseRun): string =>
  */
 export async function engineerLoop(council: Council, k: Kernel, request: string, opts: LoopOptions): Promise<Outcome> {
   const { prompt, schema } = await askedFor(request, opts.ctx);
-  const turnShape = turnSchema(schema);
   const rules = loopRules(k.files, opts.turns);
   const turns: Turn[] = [];
   let talk = '';
@@ -277,7 +282,7 @@ export async function engineerLoop(council: Council, k: Kernel, request: string,
     const now = `# Turn ${n} of ${opts.turns}${left === 0 ? ': THE LAST ONE, hand in the module now (`submit`, with the bundle if it changes)' : left === 1 ? ': the one after is the last' : ''}\nAnswer with the JSON of this turn.`;
     let text: string;
     try {
-      text = await council.write('engineer', 'mechanic.design', [prompt, talk, now].filter(Boolean).join('\n\n'), { schema: turnShape, system: rules, temperature: 0.4, ...(opts.thinking ? { thinking: opts.thinking } : {}), ...model, data: { request, turn: n } });
+      text = await council.write('engineer', 'mechanic.design', [prompt, talk, now].filter(Boolean).join('\n\n'), { schema: turnSchema(schema, missing(bundle).length > 0), system: rules, temperature: 0.4, ...(opts.thinking ? { thinking: opts.thinking } : {}), ...model, data: { request, turn: n } });
     } catch (e) {
       return { how: taken ? 'last-valid' : 'nothing', turns, ...(taken ? { taken } : {}), stopped: 'error', error: (e as Error).message };
     }
@@ -297,7 +302,7 @@ export async function engineerLoop(council: Council, k: Kernel, request: string,
     const gave: string[] = [];
     let done = false;
     const checkNow = async (): Promise<Checked | undefined> => {
-      if (isEmpty(bundle.logic)) return undefined;
+      if (missing(bundle).length) return undefined;
       checked ??= check(k, await draftOf(bundle, request));
       if (!checked.errors.length) taken = checked;
       return checked;
@@ -310,7 +315,7 @@ export async function engineerLoop(council: Council, k: Kernel, request: string,
       else if (c.tool === 'validate' || c.tool === 'bench' || c.tool === 'submit') {
         const now = await checkNow();
         if (!now) {
-          gave.push(`## ${c.tool}\nthe workbench is empty: give the module in "bundle"`);
+          gave.push(`## ${c.tool}\nnothing to look at yet: the module on the workbench has no ${missing(bundle).map((f) => `"${f}"`).join(', ')}. Give the whole module in "bundle"`);
           continue;
         }
         if (now.errors.length) {
@@ -318,7 +323,7 @@ export async function engineerLoop(council: Council, k: Kernel, request: string,
           continue;
         }
         if (c.tool === 'validate') {
-          gave.push('## validate\nvalid: the kernel would let it in');
+          gave.push(`## validate\nvalid: it would enter as \`${now.manifest.id}\`, the id of its panel is \`${now.manifest.ui!.id}\``);
           continue;
         }
         if (c.tool === 'bench' && benches >= LOOP_LIMITS.benches) {

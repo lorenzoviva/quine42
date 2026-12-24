@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BenchModels, Brake, BrakeError, LocalEngineer, worstCost } from '../lab/banco/ingegnere/modelli';
-import { judge } from '../lab/banco/ingegnere/giudice';
+import { judge, shownOrder } from '../lab/banco/ingegnere/giudice';
 import { tryInWorld } from '../lab/banco/ingegnere/prove';
 import { REQUESTS } from '../lab/banco/ingegnere/richieste';
 import { check, contractTool, draftOf, engineerLoop, LOOP_LIMITS, onWorkbench, readable, readTool, singleCall } from '../lab/scripts/ingegnere-ciclo';
@@ -189,23 +189,27 @@ describe('the trial in a whole world', () => {
 });
 
 describe('the blind judge', () => {
-  it('sees two modules and a draw of the order, never whose they are; the verdicts come back to whom they belong', async () => {
+  it('sees the modules in a drawn order, never whose they are; the verdicts come back to whom they belong', async () => {
     const k = await world();
     const of = async (lasts: boolean) => {
       const c = check(k, await draftOf(counter(lasts), 'Un conto'));
       return { module: { manifest: c.manifest, logic: c.logic }, cases: [] };
     };
-    const [first, second] = [await of(false), await of(true)];
+    const group = { singola: await of(false), ciclo: await of(true) };
     const v = (overall: number) => ({ needs: [1, 1, 1, 1, 1], correct: overall, world: overall, overall, defects: [] });
-    for (const swap of [false, true]) {
+    const orders = new Set<string>();
+    for (const key of ['uno', 'due', 'tre', 'quattro', 'cinque', 'sei']) {
+      const order = shownOrder(key, Object.keys(group));
+      orders.add(order.join());
       // The judge prefers A, whoever is there.
-      const models = scripted([{ a: v(8), b: v(3), better: 'a', why: 'perché' }]);
-      const r = await judge(models, 'claude-opus-5-6', REQUESTS[0], first, second, swap);
-      expect(r.better).toBe(swap ? 'second' : 'first');
-      expect([r.first!.overall, r.second!.overall]).toEqual(swap ? [3, 8] : [8, 3]);
-      const told = models.calls[0].system + models.calls[0].prompt;
-      expect(told).not.toMatch(/ciclo|singola|single call|loop of turns|gemini|opus|sonnet|haiku|fable/i);
-      expect(models.calls[0].prompt.indexOf('Conta che resta') < models.calls[0].prompt.indexOf('Conta che si perde')).toBe(swap);
+      const models = scripted([{ a: v(8), b: v(3), ranking: ['a', 'b'], why: 'perché' }]);
+      const r = await judge(models, 'claude-opus-5-6', REQUESTS[0], group, key);
+      expect(r.ranking).toEqual(order);
+      expect(r.verdicts[order[0]].overall).toBe(8);
+      expect(r.verdicts[order[1]].overall).toBe(3);
+      expect(models.calls[0].system + models.calls[0].prompt).not.toMatch(/ciclo|singola|contesto|single call|loop of turns|gemini|opus|sonnet|haiku|fable/i);
     }
+    expect(orders.size).toBe(2);
+    await expect(judge(scripted([{ a: v(8), why: '' }]), 'claude-opus-5-6', REQUESTS[0], group, 'uno')).rejects.toThrow(/incompleto/);
   });
 });

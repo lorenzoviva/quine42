@@ -1,6 +1,7 @@
-// The blind judge of the Engineer's bench (T787): it gets the request, what a module must do to answer it, and the modules two ways of working made of
-// it, called A and B in an order drawn by the pair, with what the kernel saw of each (its cases, the trial in a whole world). Never which model wrote
-// them, how, in how many turns, nor what they cost. One model for both, so the judge's taste for its own family weighs the same on both sides.
+// The blind judge of the Engineer's bench (T787): it gets the request, what a module must do to answer it, and the modules the ways of working made of
+// it with one model, called A, B, C in an order drawn by the group, with what the kernel saw of each (its cases, the trial in a whole world). Never
+// which model wrote them, how, in how many turns, nor what they cost. The modules of a group are of one model, so the judge's taste for its own
+// family weighs the same on every side.
 
 import type { Schema, AiModels } from '../../../src/kernel/ai/models';
 import { parseJson } from '../../../src/kernel/ai/models';
@@ -25,10 +26,13 @@ export interface Verdict {
   defects: string[];
 }
 
-export interface PairVerdict {
-  a?: Verdict;
-  b?: Verdict;
-  better: 'a' | 'b' | 'equal';
+const LETTERS = ['a', 'b', 'c', 'd'] as const;
+type Letter = (typeof LETTERS)[number];
+
+/** What the judge says of a group: a verdict a way, and the ways from the best to the worst. */
+export interface GroupVerdict {
+  verdicts: Record<string, Verdict>;
+  ranking: string[];
   why: string;
 }
 
@@ -44,14 +48,14 @@ const VERDICT: Schema = {
   required: ['needs', 'correct', 'world', 'overall', 'defects'],
 };
 
-const schemaFor = (pair: boolean): Schema => ({
+const schemaFor = (letters: readonly Letter[]): Schema => ({
   type: 'OBJECT',
   properties: {
-    a: VERDICT,
-    ...(pair ? { b: VERDICT, better: { type: 'STRING', enum: ['a', 'b', 'equal'], description: 'which one you would put in the world; equal only if you truly could not say' } } : {}),
-    why: { type: 'STRING', description: 'the reason in a sentence' },
+    ...Object.fromEntries(letters.map((l) => [l, VERDICT])),
+    ranking: { type: 'ARRAY', items: { type: 'STRING', enum: [...letters] }, description: 'the modules from the one you would put in the world first to the last' },
+    why: { type: 'STRING', description: 'the reason of the ranking in a sentence' },
   },
-  required: ['a', ...(pair ? ['b', 'better'] : []), 'why'],
+  required: [...letters, 'ranking', 'why'],
 });
 
 const SYSTEM = [
@@ -84,29 +88,30 @@ function said(name: string, c: Candidate): string {
   ].join('\n\n');
 }
 
-/** Whether the first of a pair is shown as A: drawn from the pair and the judge, so it does not depend on who comes first in the bench. */
-export const firstIsA = (key: string): boolean => parseInt(textKey(key), 36) % 2 === 0;
+/** The order the ways are shown in: drawn from the group and the judge, so it says nothing of which is which and does not change by asking again. */
+export const shownOrder = (key: string, ways: readonly string[]): string[] => [...ways].sort((x, y) => (textKey(`${key}|${x}`) < textKey(`${key}|${y}`) ? -1 : 1));
 
-/** Judges a pair (or one alone, when the other never entered): `swap` shows them the other way round. */
-export async function judge(models: AiModels, model: string, request: BenchRequest, first: Candidate | undefined, second: Candidate | undefined, swap: boolean): Promise<{ first?: Verdict; second?: Verdict; better?: 'first' | 'second' | 'equal'; why: string }> {
-  const shown = [first, second].filter((c): c is Candidate => !!c);
-  if (!shown.length) throw new Error('niente da giudicare');
-  const pair = shown.length === 2;
-  const [a, b] = pair && swap ? [shown[1], shown[0]] : shown;
+/** Judges the modules of a group (those that entered), each by itself and then one against the others. */
+export async function judge(models: AiModels, model: string, request: BenchRequest, group: Readonly<Record<string, Candidate>>, key: string): Promise<GroupVerdict> {
+  const ways = shownOrder(key, Object.keys(group));
+  if (!ways.length) throw new Error('niente da giudicare');
+  const letters = LETTERS.slice(0, ways.length);
   const prompt = [
     `The request, as it was made: «${request.text}»`,
     `What a module must do to answer it:\n${request.needs.map((n, i) => `${i + 1}. ${n}`).join('\n')}`,
-    said('A', a),
-    ...(b ? [said('B', b)] : []),
-    `Judge ${pair ? 'the two modules, each by itself first and then one against the other' : 'the module'}: "needs" has ${request.needs.length} numbers.`,
+    ...ways.map((w, i) => said(letters[i].toUpperCase(), group[w])),
+    `Judge ${ways.length > 1 ? `the ${ways.length} modules, each by itself first and then one against the others` : 'the module'}: "needs" has ${request.needs.length} numbers.`,
   ].join('\n\n');
-  const text = await models.text({ agent: 'arbiter', task: 'bench.judge', system: SYSTEM, prompt, schema: schemaFor(pair), temperature: 0.2, model });
-  const v = parseJson<PairVerdict>(text);
-  const ok = (x: Verdict | undefined): Verdict => {
+  const text = await models.text({ agent: 'arbiter', task: 'bench.judge', system: SYSTEM, prompt, schema: schemaFor(letters), temperature: 0.2, model });
+  const v = parseJson<Record<Letter, Verdict> & { ranking?: unknown; why?: unknown }>(text);
+  const verdicts: Record<string, Verdict> = {};
+  for (const [i, w] of ways.entries()) {
+    const x = v[letters[i]];
     if (!x || !Array.isArray(x.needs) || !Number.isFinite(x.overall)) throw new Error('giudizio incompleto');
-    return x;
-  };
-  if (!pair) return first ? { first: ok(v.a), why: v.why } : { second: ok(v.a), why: v.why };
-  const better = v.better === 'equal' ? 'equal' : (v.better === 'a') !== swap ? 'first' : 'second';
-  return swap ? { first: ok(v.b), second: ok(v.a), better, why: v.why } : { first: ok(v.a), second: ok(v.b), better, why: v.why };
+    verdicts[w] = x;
+  }
+  const ranked = (Array.isArray(v.ranking) ? v.ranking : []).map((l) => ways[letters.indexOf(String(l).toLowerCase() as Letter)]).filter((w): w is string => !!w);
+  const ranking = [...new Set(ranked)];
+  if (ranking.length !== ways.length) throw new Error('classifica incompleta');
+  return { verdicts, ranking, why: String(v.why ?? '') };
 }
