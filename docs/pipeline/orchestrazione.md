@@ -4861,3 +4861,4 @@
     - T781 · Il servizio degli impianti in un modulo del seme: il pilota… (p29, stima 4 % → 5 % col piano, costo 5 ore 17.5 %): si può lanciare
 - [2026-12-24T12:32:19.608Z] lancio T781 su neon (Gemini 4 Neon, sforzo extra) in H:\projects\rune\.claude\worktrees\t781 — lancia
 - [2026-12-24T12:32:51.706Z] aspetta: nessun lancio per ora; la domanda torna al prossimo cambiamento (un task finito, un reset, un task nuovo pronto)
+- [2026-12-24T12:33:10.904Z] orchestratore: epoca 1247 su claude (contesto a 52 % della finestra)
