@@ -2,7 +2,7 @@
 
 > **Livello 3** ([ADR-0266](../adr/0266-la-documentazione-a-livelli.md)). Che cosa un universo può usare del kernel, in quattro facce, scritto
 > una volta sola nel registro `src/kernel/contract.ts` e nel censimento `CENSUS` di `src/kernel/coefficients.ts`
-> ([ADR-0416](../adr/0416-il-contratto-vivente.md)). **Le tabelle fra i segni `<!-- contratto:… -->` non si scrivono a mano**: le fa
+> ([ADR-0417](../adr/0417-il-contratto-vivente.md)). **Le tabelle fra i segni `<!-- contratto:… -->` non si scrivono a mano**: le fa
 > `npm run contratto` dal registro, e `tests/contratto.test.ts` fallisce se questo file non è ciò che il comando scriverebbe. Il criterio
 > per decidere che cosa sta nel kernel è in [`confine.md`](confine.md); lo studio da cui nasce è
 > [`confine-kernel-universo.md`](../design/confine-kernel-universo.md) § 2.

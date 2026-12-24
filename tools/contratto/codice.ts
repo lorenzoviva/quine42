@@ -1,4 +1,4 @@
-// What the code of the kernel really does, read from its sources (T771, ADR-0416): the other side of every rule of tests/contratto.test.ts.
+// What the code of the kernel really does, read from its sources (T771, ADR-0417): the other side of every rule of tests/contratto.test.ts.
 // The registry of the Contract (src/kernel/contract.ts) and the census say what should be; this says what is: the hooks the kernel calls,
 // the tasks it asks the Council, the writes it says are of a task, the commits of the Council, the tags the parser reads, what a module of
 // the seed calls. Read from the syntax tree, never run: a name in a comment is not a name the code uses.

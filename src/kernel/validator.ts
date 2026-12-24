@@ -380,7 +380,7 @@ export function soundErrors(path: string, m: Pick<MjxModel, 'program' | 'sound'>
 const HEX_RE = /^#[0-9a-f]{6}$/i;
 
 /**
- * The Lua API (prelude.lua): generated code may only call these. Made from the registry of the Contract (T771, ADR-0416; `LUA_PRIMITIVES`,
+ * The Lua API (prelude.lua): generated code may only call these. Made from the registry of the Contract (T771, ADR-0417; `LUA_PRIMITIVES`,
  * contract.ts): a function is given by writing its row there, never by adding a name here.
  */
 export const LUA_API: Record<string, string[]> = luaApi();

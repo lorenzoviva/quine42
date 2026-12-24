@@ -4071,25 +4071,25 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Contratto
 - **Inglese**: `Contract`, `contractOf`, `compareContracts`
-- **Definizione**: ciò che il kernel promette agli universi e che la `Y` della versione `X.Y.Z` conta (ADR-0136): un universo di un altro contratto si migra o si legge soltanto. Ha quattro facce (ADR-0415): l'API Lua con gli hook, gli eventi, i componenti e gli effetti; i campi dei manifest; i tag di MarkovJunior; i compiti del Concilio. Dal contratto 0.14 è scritto una volta sola nel **registro del Contratto** (ADR-0416); uno **scollamento** è una faccia che non dice ciò che dice un'altra (una funzione che l'Ingegnere non conosce, un campo che nessun compito scrive), e lo trova `tests/contratto.test.ts`: si chiude, o si dichiara col suo motivo.
+- **Definizione**: ciò che il kernel promette agli universi e che la `Y` della versione `X.Y.Z` conta (ADR-0136): un universo di un altro contratto si migra o si legge soltanto. Ha quattro facce (ADR-0415): l'API Lua con gli hook, gli eventi, i componenti e gli effetti; i campi dei manifest; i tag di MarkovJunior; i compiti del Concilio. Dal contratto 0.14 è scritto una volta sola nel **registro del Contratto** (ADR-0417); uno **scollamento** è una faccia che non dice ciò che dice un'altra (una funzione che l'Ingegnere non conosce, un campo che nessun compito scrive), e lo trova `tests/contratto.test.ts`: si chiude, o si dichiara col suo motivo.
 - **Dove vive**: `src/kernel/version.ts`, `src/kernel/contract.ts`, `src/kernel/coefficients.ts`; `docs/architettura/contratto.md`, `docs/architettura/confine.md`
 - **Da non usare**: «interfaccia», «protocollo» (per il Contratto: il protocollo è quello fra server e client); «contratto» per un accordo dentro il mondo
 
 ### Registro del Contratto
 - **Inglese**: `LUA_PRIMITIVES`, `LUA_HOOKS`, `LUA_EVENTS`, `LUA_COMPONENTS`, `EFFECTS`, `MANIFEST_FIELDS`, `MJ_TAGS`
-- **Definizione**: le tabelle in cui ogni faccia del Contratto è scritta a mano una volta sola, una riga per primitiva, hook, evento, componente, effetto, campo di manifest e tag (ADR-0416); la quarta faccia è il censimento (`CENSUS`). Da esso si generano l'elenco del validatore (`LUA_API`), il riferimento dell'API e le tabelle del documento; ciò che non si genera lo controlla il test. Una riga dice da quale contratto esiste (`since`): aggiungerne una è un incremento, toglierla o cambiarne il senso un contratto nuovo.
+- **Definizione**: le tabelle in cui ogni faccia del Contratto è scritta a mano una volta sola, una riga per primitiva, hook, evento, componente, effetto, campo di manifest e tag (ADR-0417); la quarta faccia è il censimento (`CENSUS`). Da esso si generano l'elenco del validatore (`LUA_API`), il riferimento dell'API e le tabelle del documento; ciò che non si genera lo controlla il test. Una riga dice da quale contratto esiste (`since`): aggiungerne una è un incremento, toglierla o cambiarne il senso un contratto nuovo.
 - **Dove vive**: `src/kernel/contract.ts`; `tools/contratto/`; `docs/architettura/contratto.md`
 - **Da non usare**: «matrice» (era il prototipo dello studio), «manifest dell'API»; «registro» da solo dove si può confondere col registro degli individui, col registro del Concilio o con quello delle vulnerabilità
 
 ### Riferimento dell'API
 - **Inglese**: `engineerReference`, `ROLE_TAILS`, `REFERENCE_TITLE`
-- **Definizione**: il testo che dice all'Ingegnere tutta l'API (gli hook, ogni funzione sezione per sezione, i componenti, gli eventi), fatto dal registro del Contratto e messo dal kernel in coda al suo ruolo a ogni chiamata (ADR-0416). Non sta nel file del prompt, che è dell'universo e può essere riscritto o vecchio: nel file resta la prosa.
+- **Definizione**: il testo che dice all'Ingegnere tutta l'API (gli hook, ogni funzione sezione per sezione, i componenti, gli eventi), fatto dal registro del Contratto e messo dal kernel in coda al suo ruolo a ogni chiamata (ADR-0417). Non sta nel file del prompt, che è dell'universo e può essere riscritto o vecchio: nel file resta la prosa.
 - **Dove vive**: `src/kernel/contract.ts`, `src/kernel/agents/council.ts`; `universe/prompts/agents/engineer.md` (la prosa)
 - **Da non usare**: «documentazione dell'API» (per ciò che legge l'Ingegnere), «prompt dell'API»
 
 ### Percorsi di un compito
 - **Inglese**: `writes`, `inLane`, `inLanes`, `taskMayWrite`, `Writer`
-- **Definizione**: i percorsi dell'universo che il kernel scrive con la risposta di un compito del Concilio, detti nella sua riga del censimento (ADR-0416, la regola 8f più stretta): famiglie di file, `*` dentro un segmento e `**` in fondo per tutto ciò che sta sotto (`modules/job.*/manifest.json`), sempre dentro `councilMayWrite`. Una scrittura che il kernel dice di un compito (`by`) non avviene fuori dai suoi percorsi; un file fatto da più risposte nomina tutti i suoi compiti.
+- **Definizione**: i percorsi dell'universo che il kernel scrive con la risposta di un compito del Concilio, detti nella sua riga del censimento (ADR-0417, la regola 8f più stretta): famiglie di file, `*` dentro un segmento e `**` in fondo per tutto ciò che sta sotto (`modules/job.*/manifest.json`), sempre dentro `councilMayWrite`. Una scrittura che il kernel dice di un compito (`by`) non avviene fuori dai suoi percorsi; un file fatto da più risposte nomina tutti i suoi compiti.
 - **Dove vive**: `src/kernel/coefficients.ts`, `src/kernel/paths.ts`, `src/kernel/repo.ts`; `docs/architettura/contratto.md`
 - **Da non usare**: «permessi», «ACL», «corsie» (nei documenti: `lane` è il nome del codice); «percorsi ammessi» (quelli sono i percorsi che un universo può contenere, regola 8c)
 ### Sandbox

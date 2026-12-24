@@ -92,7 +92,7 @@ export const COEFFICIENT_INFO: Record<CoefficientKey, { nome: string; agente: st
 export const ABSENT: Partial<Record<CoefficientKey, number>> = { lives: 0 };
 
 /**
- * How the answer of a task comes (T771, ADR-0416): `json`, one call whose answer follows a schema; `text`, one call whose answer is a text of its
+ * How the answer of a task comes (T771, ADR-0417): `json`, one call whose answer follows a schema; `text`, one call whose answer is a text of its
  * own (a MarkovJunior program); `choice`, a closed decision (`via: 'decide'`, ADR-0157). A task that works by turns will say `loop`.
  */
 export type TaskShape = 'json' | 'text' | 'choice';
@@ -109,7 +109,7 @@ export interface CensusRow {
   nota?: string;
   shape: TaskShape;
   /**
-   * The lanes of the task (T771, ADR-0416; rule 8f made narrower): the paths of the universe the kernel writes with its answer, `*` any run of
+   * The lanes of the task (T771, ADR-0417; rule 8f made narrower): the paths of the universe the kernel writes with its answer, `*` any run of
    * characters inside a segment and a last `**` everything below (`inLane`, paths.ts). A write the kernel says is of the task (`Repo.write`
    * with `by`) is refused outside them. Empty: its answer goes to a client, to the memory of the kernel or into what another task writes.
    */
@@ -147,7 +147,7 @@ const GENESIS_ONCE = "una volta, alla Genesi: la lobby viene dopo; chi non vuole
  * coefficient; `non regolabile` is only the Genesis, with the reason in `nota` (a test holds this: T247). `via: 'decide'` is a closed
  * decision (ADR-0157): it goes to the layer of decisions (`ai/decisions.ts`, Jev), never to a model that writes, and only these tasks may.
  * `tetto` is a budget of the lobby that caps a share of the task besides its coefficient (T495: the new programs of the structures an hour).
- * `shape` and `writes` are the fourth face of the Contract (T771, ADR-0416; docs/architettura/contratto.md): how the answer comes, and the
+ * `shape` and `writes` are the fourth face of the Contract (T771, ADR-0417; docs/architettura/contratto.md): how the answer comes, and the
  * lanes of the universe the kernel writes with it.
  */
 export const CENSUS: CensusRow[] = [
@@ -269,7 +269,7 @@ export const WANDERER_TASKS = ['action.judge', 'craft.free', 'craft.judge', 'tex
 
 const CENSUS_BY_TASK = new Map(CENSUS.map((c) => [c.compito, c]));
 
-/** The lanes of a task (T771, ADR-0416), or undefined for a task the census does not name: such a task writes nowhere. */
+/** The lanes of a task (T771, ADR-0417), or undefined for a task the census does not name: such a task writes nowhere. */
 export const taskWrites = (task: string): readonly string[] | undefined => CENSUS_BY_TASK.get(task)?.writes;
 
 /** Whether what the kernel writes with the answer of a task may go to a path of the universe: inside one of its lanes, and inside what the Council may change at all. */

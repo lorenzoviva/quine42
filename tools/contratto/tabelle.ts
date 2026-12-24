@@ -1,4 +1,4 @@
-// The tables of the document of the Contract (T771, ADR-0416): docs/architettura/contratto.md says the four faces in prose written by hand,
+// The tables of the document of the Contract (T771, ADR-0417): docs/architettura/contratto.md says the four faces in prose written by hand,
 // and between two marks the tables made here from the registry (src/kernel/contract.ts) and from the census (src/kernel/coefficients.ts).
 // `npm run contratto` writes them; tests/contratto.test.ts fails when the file is not what the command would write. Pure functions of the
 // registry: nothing here reads the code or the seed, so the document changes only when a row does.

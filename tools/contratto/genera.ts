@@ -1,4 +1,4 @@
-// `npm run contratto` (T771, ADR-0416): writes the tables of docs/architettura/contratto.md from the registry of the Contract.
+// `npm run contratto` (T771, ADR-0417): writes the tables of docs/architettura/contratto.md from the registry of the Contract.
 //
 //   npm run contratto                       # writes the tables between their marks
 //   npm run contratto -- --controlla        # writes nothing: fails if the document is not what it would write (the test does the same)

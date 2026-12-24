@@ -36,7 +36,7 @@ export const allowedPath = (rel: unknown): rel is string => refusedPath(rel) ===
 const COUNCIL_FOLDERS = new Set(['modules', 'models', 'world', 'maps']);
 export const councilMayWrite = (rel: unknown): boolean => allowedPath(rel) && (COUNCIL_FOLDERS.has(rel.split('/')[0]) || rel === 'prompts/theme.md');
 
-// Whether a path is in a lane (T771, ADR-0416): a lane is a path of a universe where a star stands for any run of characters inside one
+// Whether a path is in a lane (T771, ADR-0417): a lane is a path of a universe where a star stands for any run of characters inside one
 // segment (modules/job.*) and a last segment of two stars for everything below (modules/job.*/**). No other sign: a lane is
 // read by people too.
 export function inLane(lane: string, rel: string): boolean {
@@ -71,7 +71,7 @@ export function inLane(lane: string, rel: string): boolean {
 }
 
 /**
- * Whether what a task of the Council writes may go to a path (T771, ADR-0416, rule 8f made narrower): inside what the Council may change
+ * Whether what a task of the Council writes may go to a path (T771, ADR-0417, rule 8f made narrower): inside what the Council may change
  * at all (`councilMayWrite`) and inside one of the lanes of the task (its `writes` in the census).
  */
 export const inLanes = (lanes: readonly string[], rel: unknown): boolean => councilMayWrite(rel) && lanes.some((l) => inLane(l, rel as string));

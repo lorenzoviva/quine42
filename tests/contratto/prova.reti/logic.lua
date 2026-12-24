@@ -1,4 +1,4 @@
--- The proof of the Contract (T771, ADR-0416) for the nets of the world: reads of the loaded places as copies, an ask the kernel keeps or
+-- The proof of the Contract (T771, ADR-0417) for the nets of the world: reads of the loaded places as copies, an ask the kernel keeps or
 -- refuses with its reason, a ride it checks. No module of the seed calls them yet.
 local M = {}
 

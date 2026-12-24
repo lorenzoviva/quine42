@@ -6,7 +6,7 @@
 > dopo le risposte dell'autore a [`domande/T768.md`](../pipeline/domande/T768.md). Si affianca ad ADR-0342 (l'IA scrive la libreria, il kernel
 > compone il mondo) e alla catena delle scale ([`catena-delle-scale.md`](catena-delle-scale.md)): non li sostituisce.
 > **Nessun codice del gioco è cambiato.** Gli script di misura sono in `lab/scripts/` (`confine-*`, `contratto-matrice.ts`) e si rilanciano.
-> *Dopo lo studio*: le risposte dell'autore sono in [ADR-0416](../adr/0416-il-contratto-vivente.md); il prototipo `contratto-matrice.ts` è stato
+> *Dopo lo studio*: le risposte dell'autore sono in [ADR-0417](../adr/0417-il-contratto-vivente.md); il prototipo `contratto-matrice.ts` è stato
 > sostituito dal registro, dal suo test e da `npm run contratto` ([`contratto.md`](../architettura/contratto.md)).
 
 ## In breve

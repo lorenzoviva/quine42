@@ -77,7 +77,7 @@ l'universo non lo tocca, un file nuovo arriva, un file riscritto o cancellato re
 Ciò che la `Y` della versione `X.Y.Z` conta (`Contract`, `contractOf` in `src/kernel/version.ts`), in quattro facce: l'API Lua con gli hook,
 i componenti e gli effetti; i campi dei manifest; i tag di MarkovJunior; i compiti del Concilio. Dal 23/12/2026 è **un registro solo**
 (`src/kernel/contract.ts`, e `CENSUS` con `shape` e `writes`), da cui si generano il validatore, il riferimento dell'API per l'Ingegnere e
-le tabelle del suo documento: [`contratto.md`](contratto.md) ([ADR-0416](../adr/0416-il-contratto-vivente.md)). Lì ci sono le righe, come se
+le tabelle del suo documento: [`contratto.md`](contratto.md) ([ADR-0417](../adr/0417-il-contratto-vivente.md)). Lì ci sono le righe, come se
 ne aggiunge una, i `writes` di ogni compito e gli scollamenti dichiarati.
 
 `tests/contratto.test.ts` fa fallire `npm test` se una faccia non torna: chi espone una primitiva, un campo, un tag o un compito scrive la
@@ -97,7 +97,7 @@ sua riga nel registro nello stesso task, e chi aggiunge una funzione per Lua la 
 ## Che cosa ha deciso l'autore, e che cosa non c'è ancora
 
 Le otto risposte del 23/12/2026 a [`domande/T768.md`](../pipeline/domande/T768.md), per intero in
-[ADR-0416](../adr/0416-il-contratto-vivente.md):
+[ADR-0417](../adr/0417-il-contratto-vivente.md):
 
 | | Punto | Che cosa si fa |
 |---|---|---|

@@ -1,4 +1,4 @@
-// The words of a world in the kernel (T771, ADR-0416; the author's answer 8 A of T768): the regular expressions of src/kernel/ that
+// The words of a world in the kernel (T771, ADR-0417; the author's answer 8 A of T768): the regular expressions of src/kernel/ that
 // recognise the things of a world by their name (`/\b(lett[oi]|bed|branda)/`). They are domain, and a world in another language misses them
 // all: the kernel should read a declared field (`role`, `tags`, `spot`) instead. Their number is a ratchet tests/contratto.test.ts holds:
 // it never grows, and whoever moves some of them to the data lowers it. The same count as the census of the study

@@ -8,7 +8,7 @@ import { memoryStore, type Commit, type Writer } from '../../src/kernel/repo';
 import { SHORTFALLS_FILE } from '../../src/kernel/shortfalls';
 import { playerFiles, publicFiles } from '../../src/session/files';
 
-// What a task of the Council writes stays in its lanes (T771, ADR-0416): V-064. Rule 8f said that a commit of the Council changes only
+// What a task of the Council writes stays in its lanes (T771, ADR-0417): V-064. Rule 8f said that a commit of the Council changes only
 // what `councilMayWrite` admits; now a write the kernel says is of a task goes only where the census says that task writes (`writes`).
 
 const boot = () => Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels() });

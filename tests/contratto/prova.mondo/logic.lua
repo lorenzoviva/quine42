@@ -1,4 +1,4 @@
--- The proof of the Contract (T771, ADR-0416): the functions of the API no module of the seed calls, called here on a real world, so that
+-- The proof of the Contract (T771, ADR-0417): the functions of the API no module of the seed calls, called here on a real world, so that
 -- none is given without anybody having tried it. Each line says what the function promises on any world, whatever that world has;
 -- `probe` returns, by the name of the function, true or false. tests/contratto.test.ts loads it beside the seed and reads the answers.
 local M = {}

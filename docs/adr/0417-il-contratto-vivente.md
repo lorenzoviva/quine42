@@ -1,4 +1,4 @@
-# ADR-0416 — Il Contratto vivente: un registro solo, ciò che se ne genera, i percorsi di ogni compito, il test che lo tiene
+# ADR-0417 — Il Contratto vivente: un registro solo, ciò che se ne genera, i percorsi di ogni compito, il test che lo tiene
 
 Data: 2026-12-23 · Stato: accettato · Chiude i punti aperti di: [ADR-0415](0415-prima-nel-seme-e-nell-universo-poi-nel-kernel.md) · Stringe: [ADR-0109](0109-cio-che-esce-e-cio-che-il-concilio-scrive.md) (la regola 8f) · Tocca: [ADR-0303](0303-il-tetto-del-nucleo-e-le-regole-brevi.md) (il tetto del nucleo), [ADR-0136](0136-la-versione-del-kernel.md) (che cosa conta la `Y`) · Riferimenti: lo studio [`docs/design/confine-kernel-universo.md`](../design/confine-kernel-universo.md) § 2 e § 9.1, le risposte dell'autore a [D/T768](../pipeline/domande/T768.md), il dettaglio [`docs/architettura/contratto.md`](../architettura/contratto.md) (T771)
 

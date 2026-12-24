@@ -86,7 +86,7 @@ export class Repo {
    */
   readOnly?: () => string | undefined;
   /**
-   * Whether tasks of the Council may write a path (T771, ADR-0416; rule 8f): the kernel answers from the lanes of the census (`writes`).
+   * Whether tasks of the Council may write a path (T771, ADR-0417; rule 8f): the kernel answers from the lanes of the census (`writes`).
    */
   guard?: (by: Writer, path: string) => boolean;
 
@@ -168,7 +168,7 @@ export class Repo {
   }
 
   /**
-   * Writes a working file. With `by` (T771, ADR-0416) it is what tasks of the Council wrote: the guard says whether they may write there, and a
+   * Writes a working file. With `by` (T771, ADR-0417) it is what tasks of the Council wrote: the guard says whether they may write there, and a
    * write it refuses does not happen (false). Without it, it is the kernel's or the player's own write, as ever.
    */
   write(path: string, content: string | null, by?: Writer): boolean {

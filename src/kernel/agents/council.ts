@@ -34,7 +34,7 @@ export type AgentId = 'narrator' | 'cartographer' | 'artist' | 'sculptor' | 'phy
 export const CACHED_AGENTS: ReadonlySet<AgentId> = new Set<AgentId>(['actor']);
 
 /**
- * What the kernel says after the role of an agent, at every call (T771, ADR-0416): for the Engineer the reference of the API, made from the
+ * What the kernel says after the role of an agent, at every call (T771, ADR-0417): for the Engineer the reference of the API, made from the
  * registry of the Contract (`engineerReference`, contract.ts). The same text at every call, so it is part of the stable prefix the cache serves.
  */
 export const ROLE_TAILS: Readonly<Partial<Record<AgentId, string>>> = { engineer: engineerReference() };
@@ -718,7 +718,7 @@ export class Council {
    */
   async write(agent: AgentId, task: string, prompt: string, opts: CallOptions & { schema?: Schema; system?: string | ReadonlyArray<string | undefined>; role?: string } = {}): Promise<string> {
     const said = opts.role ?? this.files[`prompts/agents/${agent}.md`] ?? `You are the ${agent} of the Council.`;
-    // What the kernel itself says after the role of an agent (T771, ADR-0416): the reference of the API for the Engineer, made from the
+    // What the kernel itself says after the role of an agent (T771, ADR-0417): the reference of the API for the Engineer, made from the
     // registry of the Contract. It is not in the file of the prompt, which is the universe's and may be rewritten or a year old.
     const role = ROLE_TAILS[agent] ? `${said.trimEnd()}\n\n${ROLE_TAILS[agent]}` : said;
     // The focus goes last: what comes before it is the same for every focused task of the agent (the cache).

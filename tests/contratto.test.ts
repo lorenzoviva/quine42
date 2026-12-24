@@ -1,4 +1,4 @@
-// The living Contract between the kernel and the universes (T771, ADR-0416; docs/architettura/contratto.md): its registry
+// The living Contract between the kernel and the universes (T771, ADR-0417; docs/architettura/contratto.md): its registry
 // (src/kernel/contract.ts) and the census held to the code, one rule after the other (docs/design/confine-kernel-universo.md § 2.4).
 // A row taken from the registry, or a primitive given without its row, its lane or its document, fails here. What somebody decided to
 // leave apart is in `DECLARED`, each with its reason: a line may always be taken away, and adding one means writing why.

@@ -1,4 +1,4 @@
-// The Contract between the kernel and the universes (T771, ADR-0416; docs/architettura/contratto.md): the one registry of what a universe may
+// The Contract between the kernel and the universes (T771, ADR-0417; docs/architettura/contratto.md): the one registry of what a universe may
 // use of the kernel. Its four faces were written by hand in a dozen places that drifted apart (docs/design/confine-kernel-universo.md § 2);
 // here each is written once:
 //
@@ -492,7 +492,7 @@ const call = (p: Pick<LuaPrimitive, 'name' | 'args'>): string => `\`${p.name}(${
 const line = (head: string, returns: string, doc: string, limits?: string): string => `- ${head}${returns ? ` → ${returns}` : ''}${doc || limits ? `: ${[doc, limits ? `Limit: ${limits}.` : ''].filter(Boolean).join(' ')}` : ''}`;
 
 /**
- * The reference of the API for the Engineer (T771, ADR-0416): the functions the kernel calls, every function for the Engineer section by
+ * The reference of the API for the Engineer (T771, ADR-0417): the functions the kernel calls, every function for the Engineer section by
  * section, the components, the events, what else the sandbox gives. Made from the registry, so it is right in a universe that rewrote
  * `prompts/agents/engineer.md` and in a universe of a year ago; the same text at every call, so the cache serves it.
  */

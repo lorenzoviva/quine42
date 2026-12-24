@@ -1318,7 +1318,7 @@ export class Kernel {
     repo.withheld = () => k.unsaved;
     // A universe out of the range of the kernels is read-only (T312): nothing reaches its repository. A mirror's commits are its own bookkeeping.
     repo.readOnly = () => k.readOnly();
-    // What a task of the Council writes stays in its lanes (T771, ADR-0416): the census says them, the repository asks before it writes.
+    // What a task of the Council writes stays in its lanes (T771, ADR-0417): the census says them, the repository asks before it writes.
     repo.guard = (by, path) => k.councilWrites(by, path);
     repo.beforeCommit = (author) => {
       if (author === 'agent') k.fenceCouncil();
@@ -21733,7 +21733,7 @@ export class Kernel {
     };
     // Without a card it is the form an action of the wanderer leaves (`model.action`): the one caller that has none.
     const by = card?.task ?? 'model.action';
-    // Outside the lanes of the models nothing is written (T771, ADR-0416): the model is not added.
+    // Outside the lanes of the models nothing is written (T771, ADR-0417): the model is not added.
     if (!this.repo.write(path, xml, by) || !this.repo.write(MODELS_INDEX, JSON.stringify(index, null, 1) + '\n', by)) return false;
     this.applyFiles({ ...this.repo.working });
     const c = card ? this.commitContent(message, card.task, card.author, card.chi) : this.repo.commit(message, 'agent');
@@ -23812,7 +23812,7 @@ export class Kernel {
       if (kept.length) manifest.cases = kept;
       const dir = `modules/${id}/`;
       if (!this.repo.write(`${dir}manifest.json`, JSON.stringify(manifest, null, 2) + '\n', 'mechanic.design') || !this.repo.write(`${dir}logic.lua`, logic, 'mechanic.design')) {
-        // Outside the lanes of the mechanics nothing is written (T771, ADR-0416).
+        // Outside the lanes of the mechanics nothing is written (T771, ADR-0417).
         feedback = `una meccanica non si scrive in ${dir}`;
         break;
       }
@@ -25490,7 +25490,7 @@ export class Kernel {
         if (defs.length) r.manifest.inventory = defs.map((d) => d.id);
       }
       const dir = `modules/${r.id}/`;
-      // Outside the lanes of the Forge nothing is written (T771, ADR-0416): the request ends as one that failed, never as a module half made.
+      // Outside the lanes of the Forge nothing is written (T771, ADR-0417): the request ends as one that failed, never as a module half made.
       const written = this.repo.write(`${dir}manifest.json`, JSON.stringify(r.manifest, null, 2) + '\n', FORGE_WRITERS) && this.repo.write(`${dir}logic.lua`, r.logic.endsWith('\n') ? r.logic : r.logic + '\n', 'forge.code');
       if (!written) throw new Error(`la Fucina non scrive in ${dir}`);
       this.recordInBible(r.manifest);
@@ -26142,7 +26142,7 @@ export class Kernel {
   }
 
   /**
-   * Whether what tasks of the Council wrote may go to a path (T771, ADR-0416; rule 8f made narrower): inside the lanes of every task named
+   * Whether what tasks of the Council wrote may go to a path (T771, ADR-0417; rule 8f made narrower): inside the lanes of every task named
    * (`writes` of the census; a file assembled from more answers names them all). What is refused is not written: the Council reads it in its
    * feed, the report of the shortfalls keeps it, and whoever wrote goes on with the world as it was.
    */

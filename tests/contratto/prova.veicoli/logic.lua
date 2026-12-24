@@ -1,4 +1,4 @@
--- The proof of the Contract (T771, ADR-0416) for the vehicles and for «carried by»: a module asks, the kernel checks and does. A capsule
+-- The proof of the Contract (T771, ADR-0417) for the vehicles and for «carried by»: a module asks, the kernel checks and does. A capsule
 -- of the seed is made, read, asked and struck; two bare things carry one another and let go. No module of the seed calls these yet.
 local M = {}
 
