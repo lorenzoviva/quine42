@@ -175,6 +175,15 @@ export class EventQueue {
     if (e.name.startsWith(MODULE_EVENT)) this.fromModules--;
   }
 
+  /** Pulls a specific queued policy offer event out of the queue for synchronous delivery without disturbing other events (T791). */
+  takeOffer(offer: string): Pending | undefined {
+    const i = this.queue.findIndex((e) => !Array.isArray(e.data) && (e.data as { offer?: unknown }).offer === offer);
+    if (i < 0) return undefined;
+    const [e] = this.queue.splice(i, 1);
+    if (e.name.startsWith(MODULE_EVENT)) this.fromModules--;
+    return e;
+  }
+
   /** How many events wait. */
   get size(): number {
     return this.queue.length + this.slow.length;

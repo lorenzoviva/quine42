@@ -10,14 +10,15 @@
 //   - its **inner seat**, laid with the primitive of the nets: a section of strips, flat at the precinct's level, through the places it
 //     takes and across the borders between them, turning on a curve where it turns (the courses of the field of netseat.ts, `FieldStrand`);
 //   - its **lots with their roles**, dressed by the library (a model by id, else a structure of the role, else nothing: the shortfall);
-//   - its **premises** (a closed ring at least so long), and its **service** (what runs on the seat at the hours of the world: the horses of
-//     a hippodrome, a function of the time of the world, as a line on a timetable).
+//   - its **premises** (a closed ring at least so long). Any scheduled movement along the inner seat lives in a seed Lua module on top of
+//     `world.net_route` and `world.net_ride` (ADR-0432); the optional `service` field of a voice stays readable on disk for universes born
+//     before it.
 //
 // It is laid like a promise (ADR-0351): on the free land, reserved on the atlas, the first time a world with its setting composes with it;
 // then all its places are composed together, from whichever is asked first, and each plan carries what lays it again (`PlanPrecinct`):
 // what is written wins over what is computed.
 //
-// Pure: the voice, its sheet, the geometry of its seat and of its lots, the mark of a plan, the service. The kernel binds, composes and lays.
+// Pure: the voice, its sheet, the geometry of its seat and of its lots, the mark of a plan. The kernel binds, composes and lays.
 
 import type { FileMap } from './types';
 import { letterAt, newSheet, put, runSheet, sheetProgramErrors, SHEET_LIMITS, type Sheet } from './sheet';
@@ -38,7 +39,7 @@ export const PRECINCT_SHEET = 'PBCEX';
 
 /**
  * The bounds of what a module says of its precincts (rule 7): voices a module, places a side, letters of a program, words a region says it
- * with, characters of a name and of a concept, horses (or whatever runs) of a service, its speed in tiles a second, its round in seconds.
+ * with, characters of a name and of a concept, legacy `service` counts/speeds/intervals on disk, strands and points of a plan mark.
  */
 export const PRECINCT_LIMITS = { precincts: 8, side: 4, letters: 10, names: 6, name: 80, concept: 240, count: 12, speed: 12, every: 3600, strands: 24, points: 48, text: 6000, rides: 3 } as const;
 
@@ -51,11 +52,8 @@ export const PRECINCTS_FILE = 'world/precincts.json';
 /** The names of the nets of a precinct's seat in a place (the strands of `PlaceSeat`): `precinct.<id>.<ring>`. */
 export const PRECINCT_NET = 'precinct.';
 
-/** The colours the runners of a service wear where their model has a tint (the saddle cloths of the horses), one a runner in turn. */
-export const SERVICE_TINTS = ['#b3261e', '#2f5fa7', '#2e7d4f', '#c9a227', '#6b3fa0', '#d0632a'] as const;
-
 /** The salts of the draws of a precinct. */
-export const PRECINCT_SALTS = { program: 7421, service: 7422, bind: 7423, rides: 7424 } as const;
+export const PRECINCT_SALTS = { program: 7421, bind: 7423, rides: 7424 } as const;
 
 /** A part of a precinct (`PrecinctSpec.places`): what a place left with its letter is. */
 export interface PrecinctPlaceSpec {
@@ -70,7 +68,7 @@ export interface PrecinctPlaceSpec {
   concept?: string;
   /**
    * `yard`: the terrain it is paved with (a code of the palette, ground one walks outdoors), else the world's path; `lot`: the terrain the
-   * rest of the place is paved with (the grass of a hippodrome), else the land as it is.
+   * rest of the place is paved with, else the land as it is.
    */
   tile?: string;
   /**
@@ -88,13 +86,13 @@ export interface PrecinctSeatSpec {
   radius?: number;
 }
 
-/** What runs on the seat of a precinct (the horses of a hippodrome): a module of the library, how many, how fast, every how long a race. */
+/** Legacy `service` entry kept readable on disk for universes born before ADR-0432 (the behaviour itself lives in a seed Lua module). */
 export interface PrecinctService {
   module: string;
   count: number;
   /** Tiles a second. */
   speed: number;
-  /** Seconds of the world from the start of a race to the next: it runs `laps` rounds, then they stand at the start. */
+  /** Seconds of the world between scheduled rounds. */
   every?: number;
   laps?: number;
 }
@@ -109,9 +107,9 @@ export interface PrecinctPremises {
 /** A precinct as its module says it (`manifest.precincts[]`). */
 export interface PrecinctSpec {
   id: string;
-  /** What the world calls it, with its article: «l’ippodromo». */
+  /** What the world calls it, with its article. */
   name: string;
-  /** The name of its region on the map where it has none: «L’Ippodromo». */
+  /** The name of its region on the map where it has none. */
   place: string;
   concept: string;
   /** The setting it is for (the complexes' module, the nets' premises): a world of another never lays it. */
@@ -221,7 +219,7 @@ export function precinctErrors(raw: unknown): string[] {
       else {
         if (!whole(v.count, 1, PRECINCT_LIMITS.count)) out.push(`${at}: service.count, da 1 a ${PRECINCT_LIMITS.count}`);
         if (typeof v.speed !== 'number' || !Number.isFinite(v.speed) || v.speed <= 0 || v.speed > PRECINCT_LIMITS.speed) out.push(`${at}: service.speed, caselle al secondo fino a ${PRECINCT_LIMITS.speed}`);
-        if (v.every !== undefined && !whole(v.every, 10, PRECINCT_LIMITS.every)) out.push(`${at}: service.every, i secondi del mondo fra una corsa e l’altra (10-${PRECINCT_LIMITS.every})`);
+        if (v.every !== undefined && !whole(v.every, 10, PRECINCT_LIMITS.every)) out.push(`${at}: service.every, i secondi del mondo fra due turni (10-${PRECINCT_LIMITS.every})`);
         if (v.laps !== undefined && !whole(v.laps, 1, 9)) out.push(`${at}: service.laps, da 1 a 9`);
       }
       if (p.seat === undefined) out.push(`${at}: un servizio corre sulla sede, e l’impianto non ne ha`);
@@ -755,36 +753,6 @@ export function footprintsIn(region: Pick<Region, 'center' | 'radius'>, v: Pick<
     for (let x = region.center[0] - region.radius; x + w - 1 <= region.center[0] + region.radius; x++) out.push([x, y]);
   const d = (o: [number, number]) => Math.max(Math.abs(o[0] - first[0]), Math.abs(o[1] - first[1]));
   return out.sort((a, b) => d(a) - d(b) || a[1] - b[1] || a[0] - b[0]);
-}
-
-// ---------------------------------------------------------------- the service
-
-/**
- * Where the `count` runners of a service are at the time `t` of the world (seconds) on a closed path: a race every `every` seconds of `laps`
- * rounds at `speed`, each in a lane of its own across the strip they run on (`width` tiles: the lanes spread within it, half a tile from
- * its edges) and a little apart along it, faster or slower by a share of the seed; between two races they stand at the start. A function of
- * the time only: the same on every machine.
- */
-export function servicePoints(path: readonly Pt[], o: { count: number; speed: number; every?: number; laps?: number; width?: number; seed: number }, t: number): Array<{ x: number; y: number; yaw: number; running: boolean }> {
-  const L = pathLength(path);
-  if (L <= 0 || !Number.isFinite(t)) return [];
-  const laps = o.laps ?? 2;
-  const every = Math.max(o.every ?? Math.ceil((laps * L) / o.speed) + 30, Math.ceil((laps * L) / (o.speed * 0.8)) + 5);
-  const race = ((t % every) + every) % every;
-  const out: Array<{ x: number; y: number; yaw: number; running: boolean }> = [];
-  for (let k = 0; k < o.count; k++) {
-    const pace = 0.85 + (hash32(o.seed, k, PRECINCT_SALTS.service) % 1000) / 1000 * 0.15;
-    const run = race * o.speed * pace;
-    const running = run < laps * L;
-    const s = running ? run : 0;
-    const p = pointAt(path, s - k * 0.6);
-    const half = Math.max(0, (o.width ?? 3) / 2 - 0.5);
-    const lane = o.count > 1 ? -half + (2 * half * k) / (o.count - 1) : 0;
-    const nx = -Math.sin(p.heading), ny = Math.cos(p.heading);
-    // A model's front is its `+y` side at yaw 0 and looks east at a quarter turn (as `lotsOf` turns a structure): front(yaw) = (sin, cos).
-    out.push({ x: p.x + nx * lane, y: p.y + ny * lane, yaw: Math.PI / 2 - p.heading, running });
-  }
-  return out;
 }
 
 // ---------------------------------------------------------------- the proof

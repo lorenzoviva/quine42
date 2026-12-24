@@ -43,8 +43,8 @@ export interface Host {
   ventures(place?: unknown): unknown;
   /** A line in the chronicle of an individual (T785), of the module running: true, or why the kernel does not write it. */
   chronicle(name: unknown, text: unknown): true | string;
-  /** Answers a day-policy offer from `life:day` or `ventures:day` (T792, ADR-0429): true, or why refused. */
-  day_choose(offer: unknown, choice: unknown): true | string;
+  /** Answers a policy offer from `life:day`, `ventures:day`, `people:fork` or `people:dress` (T792, T791; ADR-0429, ADR-0431): true, or why refused. */
+  choose(offer: unknown, choice: unknown, keyCount?: number): true | string;
   /** A draw of the universe for a text and two whole numbers (T785, `steadyDraw`): 0..1, the same whenever it is asked. */
   draw(key: string, a?: unknown, b?: unknown): number;
   /** A knob of the lobby (T785, `LUA_KNOBS`), 0..1; undefined for what is no knob. */
@@ -111,8 +111,8 @@ export interface Host {
   net_spots(x: unknown, y: unknown, r: unknown, spot?: unknown): unknown;
   /** Asks a span of a kind between two nodes (T732): `{id}` of the ask the kernel keeps, or `{why}`; checked and counted in the contents of the hour. */
   net_ask(net: unknown, from: unknown, to: unknown): unknown;
-  /** Carries a body along a way of the nets (T732, as «carried by», ADR-0298): the kernel checks it and carries; who rides may always get off. */
-  net_ride(who: unknown, via: unknown): boolean;
+  /** Carries a body along a way of the nets (T732, T781, as «carried by», ADR-0298): optional `{speed, laps, lane}`; the kernel checks it and carries; who rides may always get off. */
+  net_ride(who: unknown, via: unknown, opts?: unknown): boolean;
   /**
    * An instance of cover becomes a thing of the world (T545, ADR-0269): of the tile at (x, y), the one said (`model` and `n`) or the
    * nearest to the point, as the module `module` (an entity), put by the kernel at its point with its look and written in its place's
@@ -696,7 +696,7 @@ function emptyHost(): Host {
     person: () => undefined,
     ventures: () => [],
     chronicle: () => 'il modulo non è ancora approvato',
-    day_choose: () => 'il modulo non è ancora approvato',
+    choose: () => 'il modulo non è ancora approvato',
     draw: () => 0.5,
     knob: () => 1,
     store_get: () => undefined,

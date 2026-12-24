@@ -1,5 +1,5 @@
-// V-071 (T792, ADR-0429): the day-policy events (`life:day`, `ventures:day`) and `world.day_choose(offer, choice)`.
-// What must hold: ceilings live in `LUA_LIMITS.calendar` (rule 8e); choices outside the kernel's candidates, malformed values, forged or
+// V-071 (T792, ADR-0429): the day-policy events (`life:day`, `ventures:day`) and `world.choose(offer, choice)`.
+// What must hold: ceilings live in `LUA_LIMITS.offers` (rule 8e); choices outside the kernel's candidates, malformed values, forged or
 // already-closed offers are refused (single-use offer, never double-executed); only a module that listens to the event may answer it; a
 // carpet rune (wanderer, rule 8b), a mirror client and a read-only universe are refused; rate-limiting stops floods with one fault and a
 // shortfall entry; a slow `council.ask` never stalls the calendar (timeout falls back to the kernel's default) and invariants (watched,
@@ -20,7 +20,7 @@ import { playerFiles, publicFiles } from '../../src/session/files';
 import { fakeLink, type ServerMsg } from '../../src/session/protocol';
 import { SessionServer } from '../../src/session/server';
 
-const L = LUA_LIMITS.calendar;
+const L = LUA_LIMITS.offers;
 const STEP = 1 / 20;
 const DAY = Kernel.DAY_SECONDS;
 const at = (n: number, phase: 'morning' | 'day' | 'evening' | 'night') => (n + { morning: 0, day: 0.12, evening: 0.42, night: 0.58 }[phase] - 0.12) * DAY + 1;
@@ -103,7 +103,7 @@ function makeFiles(opts: { logic?: string; events?: string[]; extraModules?: Rec
   return files;
 }
 
-describe('V-071 · la politica del giorno da Lua (life:day, ventures:day, world.day_choose)', () => {
+describe('V-071 · la politica del giorno da Lua (life:day, ventures:day, world.choose)', () => {
   it('V-071 i tetti sono del kernel, in una tabella sola', () => {
     expect(L.candidates.value).toBeLessThanOrEqual(16);
     expect(L.calls.value).toBeLessThanOrEqual(16);
@@ -116,14 +116,14 @@ describe('V-071 · la politica del giorno da Lua (life:day, ventures:day, world.
 function M.on_event(name, data)
   if name ~= "life:day" then return end
   local first = data.candidates[1] and data.candidates[1].id or "c1"
-  local a, wa = world.day_choose(data.offer, "__proto__")
-  local b, wb = world.day_choose(data.offer, "constructor")
-  local c, wc = world.day_choose(data.offer, "c999")
-  local d, wd = world.day_choose(data.offer, 0 / 0)
-  local e, we = world.day_choose(123, first)
-  local ok, wok = world.day_choose(data.offer, first)
+  local a, wa = world.choose(data.offer, "__proto__")
+  local b, wb = world.choose(data.offer, "constructor")
+  local c, wc = world.choose(data.offer, "c999")
+  local d, wd = world.choose(data.offer, 0 / 0)
+  local e, we = world.choose(123, first)
+  local ok, wok = world.choose(data.offer, first)
   -- Replay on the exact same offer token: must be refused (single-use).
-  local dup, wdup = world.day_choose(data.offer, first)
+  local dup, wdup = world.choose(data.offer, first)
   world.store_set("res", { a = a, wa = wa, b = b, wb = wb, c = c, wc = wc, d = d, wd = wd, e = e, we = we, ok = ok, wok = wok, dup = dup, wdup = wdup })
 end
 return M
@@ -151,7 +151,7 @@ return M
     const thief = `local M = {}
 function M.on_event(name, data)
   if name ~= "lua:leak" then return end
-  local ok, why = world.day_choose(data.offer, data.pick)
+  local ok, why = world.choose(data.offer, data.pick)
   world.store_set("snipe", { ok = ok, why = why })
 end
 return M
@@ -179,7 +179,7 @@ return M
   it('V-071 solo un modulo del mondo sceglie: mai una riga del tappeto (regola 8b), mai uno specchio, mai un universo in sola lettura', async () => {
     const k = await Kernel.boot({ files: makeFiles(), store: memoryStore(), ai: new MockAiModels() });
     const self = k as unknown as { lineRunning: boolean };
-    expect(k.sandbox.setLine('politica', '(function() local ok, why = world.day_choose("l1x", "none"); return tostring(ok) .. ":" .. tostring(why) end)()')).toBeNull();
+    expect(k.sandbox.setLine('politica', '(function() local ok, why = world.choose("l1x", "none"); return tostring(ok) .. ":" .. tostring(why) end)()')).toBeNull();
     self.lineRunning = true;
     try {
       expect(k.sandbox.runLine('politica', true)).toBe('"false:module"');
@@ -187,23 +187,23 @@ return M
       self.lineRunning = false;
     }
 
-    // Mirror client refuses `world.day_choose`.
-    const probe = `local M = {}\nfunction M.try_choose() local ok, why = world.day_choose("l1x", "none"); return tostring(ok) .. ":" .. tostring(why) end\nreturn M\n`;
+    // Mirror client refuses `world.choose`.
+    const probe = `local M = {}\nfunction M.try_choose() local ok, why = world.choose("l1x", "none"); return tostring(ok) .. ":" .. tostring(why) end\nreturn M\n`;
     const mirror = await Kernel.boot({ files: makeFiles({ extraModules: { 'prova.specchio': { manifest: {}, logic: probe } } }), store: memoryStore(), ai: new MockAiModels(), mirror: true });
     expect(mirror.runModule('prova.specchio', 'try_choose').value).toBe('false:mirror');
 
-    // Read-only universe (future kernel contract) refuses `world.day_choose`.
+    // Read-only universe (future kernel contract) refuses `world.choose`.
     const ro = await Kernel.boot({ files: makeFiles({ kernelVer: '9.9.0', extraModules: { 'prova.solalettura': { manifest: {}, logic: probe } } }), store: memoryStore(), ai: new MockAiModels() });
     expect(ro.readOnly()).toBeDefined();
     expect(ro.runModule('prova.solalettura', 'try_choose').value).toBe('false:readonly');
   }, 60_000);
 
-  it('V-071 troppe chiamate a world.day_choose in un tick: tetto del kernel (regola 8e), guasto unico che passa dopo un secondo quieto', async () => {
+  it('V-071 troppe chiamate a world.choose in un tick: tetto del kernel (regola 8e), guasto unico che passa dopo un secondo quieto', async () => {
     const flooder = `local M = {}
 function M.flood(n)
   local rates = 0
   for i = 1, n do
-    local ok, why = world.day_choose("l-inesistente", "none")
+    local ok, why = world.choose("l-inesistente", "none")
     if not ok and why == "rate" then rates = rates + 1 end
   end
   return rates
@@ -214,11 +214,11 @@ return M
     k.tick(STEP);
     const excess = 25;
     expect(k.runModule('prova.raffica', 'flood', L.calls.value + excess).value).toBe(excess);
-    expect(k.faults.get('module:prova.raffica:calendar')?.message).toContain(`più di ${L.calls.value}`);
-    expect(k.shortfalls.list().some((s) => s.outcome === 'gap' && s.needs?.name === 'world.day_choose')).toBe(true);
+    expect(k.faults.get('module:prova.raffica:choose')?.message).toContain(`più di ${L.calls.value}`);
+    expect(k.shortfalls.list().some((s) => s.outcome === 'gap' && s.needs?.name === 'world.choose')).toBe(true);
     // Passes after a quiet second.
     for (let i = 0; i < 70; i++) k.tick(STEP);
-    expect(k.faults.has('module:prova.raffica:calendar')).toBe(false);
+    expect(k.faults.has('module:prova.raffica:choose')).toBe(false);
   }, 60_000);
 
   it('V-071 un council.ask lento non ferma il calendario (scadenza → scelta del kernel) e gli invarianti (visto dal viandante) si ricontrollano alla risposta', async () => {
@@ -280,7 +280,7 @@ return M
 function M.on_event(name, data)
   if name == "life:day" then
     world.store_set("seen_life", data)
-    world.day_choose(data.offer, data.default or "none")
+    world.choose(data.offer, data.default or "none")
   end
 end
 return M
@@ -312,7 +312,7 @@ return M
     // Nothing of the offer token, candidates, or `life.json` leaves to a client on the wire or in file lists.
     for (const outFiles of [playerFiles(k.files), publicFiles(k.files)]) expect(outFiles[LIFE_FILE]).toBeUndefined();
     const wire = JSON.stringify(sent);
-    for (const never of [seen.offer, 'life:day', 'ventures:day', 'day_choose', '"candidates"']) expect(wire, never).not.toContain(never);
+    for (const never of [seen.offer, 'life:day', 'ventures:day', 'world.choose', '"candidates"']) expect(wire, never).not.toContain(never);
     expect(readPeople(k.files).people.length).toBeGreaterThan(0);
   }, 90_000);
 });

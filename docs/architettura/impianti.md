@@ -5,8 +5,8 @@
 Gli edifici grandi e speciali di un mondo (lo studio [`design/catena-delle-scale.md`](../design/catena-delle-scale.md) § 4.7, la riga C20
 del § 8.2; la decisione [ADR-0402](../adr/0402-gli-impianti-centro-commerciale-e-ippodromo.md), T742; D4 A di
 [`domande/T696.md`](../pipeline/domande/T696.md)): né un blocco né una rete, ma un **impianto**, un pezzo di distretto con un programma suo.
-Il codice è in `src/kernel/precinct.ts` (puro) e in `src/kernel/kernel.ts` (il legame, la composizione, la posa, il servizio); il seme in
-`universe/modules/world.precincts/`.
+Il codice è in `src/kernel/precinct.ts` (puro) e in `src/kernel/kernel.ts` (il legame, la composizione, la posa); il seme in
+`universe/modules/world.precincts/` (le voci e i programmi) e `universe/modules/world.precinct-service/` (il servizio a eventi, [ADR-0432](../adr/0432-il-servizio-degli-impianti-nel-seme.md), T781).
 
 - **La voce** (`PrecinctSpec`, il campo `precincts` di un modulo dati; `precinctErrors` nel validatore, `readPrecincts` per chi legge i
   file, `provePrecinct` per la prova): `id`, `name` («l’ippodromo»), `place` (il nome della sua regione sulla carta), `concept`, `setting`
@@ -59,26 +59,19 @@ Il codice è in `src/kernel/precinct.ts` (puro) e in `src/kernel/kernel.ts` (il 
 - **La posa** (`layoutOf`): su un luogo d'impianto non gira il programma dell'ambiente; un piazzale (`yard`, e il resto di un luogo `lot`
   col suo `tile`) è lastricato come una piazza (`LayoutOptions.seat.paved`: non l'acqua, la roccia, i muri) e anche sui confini dentro
   l'impianto (`precinct.inner`); il lotto riservato è terra. `blockCellOf` e `blockFree` non prendono un luogo d'impianto.
-- **Il servizio** (`Kernel.serviceTick` nel tick dopo `rideTick`, `precinctPath`, `servicePoints`, `pathLength`, `pointAt`): finché un luogo
-  posato dell'impianto è caricato, `count` entità del modulo del servizio (componente `service { precinct, k }`, del luogo che le ospita,
-  senza `wander`, `goal`, `mind`; l'origine `<primo luogo>#r<k>`, la stessa qualunque luogo le ospiti) stanno sul giro della sede: una corsa
-  ogni `every` secondi del mondo di `laps` giri a `speed` per un passo fra 0,85 e 1 tirato dal seme, ognuna nella sua corsia della fascia
-  più interna della sezione (`width`), poi ferme alla partenza; il `yaw` lungo la corsa, `activity` `run`/`stand`, la tinta di
-  `SERVICE_TINTS` dove il modello ne ha una. Nessuno le monta. Non sono individui: `npc.cavallo` non ha persona (offline i modelli locali ne
-  facevano un pastore con la famiglia, online chiamate del Narratore); il componente `service` esce ai client (`ENTITY_PARTS`) e il
-  renderer ne fa una figura (`src/render/entities.ts`), che muove le zampe.
+- **Il servizio** ([ADR-0432](../adr/0432-il-servizio-degli-impianti-nel-seme.md), T781, `universe/modules/world.precinct-service/`): non sta più nel kernel (`serviceTick`, `precinctPath`, `servicePoints`, `SERVICE_TINTS` e il componente `service` sono stati tolti). È un modulo di base del seme (`kind: "data"`, `logic: "logic.lua"`, senza `origin`, ADR-0423) guidato solo da eventi (`place:loaded`, `place:left`, `day:phase`, `net:arrived`, `net:left`), con zero lavoro Lua a tick. Le primitive `world.net_at`, `world.net_near`, `world.net_route` e `world.net_ride` leggono anche le sedi interne degli impianti (`precinct.<id>.<anello>`, `placeSeatOf` in `kernel.ts`, anche in mondi senza tipi di rete). Su `place:loaded` il modulo ricostruisce l'anello della fascia di sabbia con quattro chiamate `world.net_route`, genera i 4 corridori (`npc.cavallo`, senza persona) con tinta, passo da `world.draw` e corsia verificata sulla sabbia, e li affida al kernel con `world.net_ride(id, pts, { speed, laps, lane })`. A metà corsa dopo una ricarica riprende dal punto dell'ora (`world.day()`, allineato a `day:phase`) e completa i giri restanti al primo `net:arrived`; al cambio di fase riparte; su `place:left` rimuove i corridori quando l'anello non è più tutto caricato. Tutto lo stato è nel componente privato `track_runner` (mai in `ENTITY_PARTS`); in `src/render/entities.ts` le zampe si muovono per `activity: run`. In multigiocatore i corridori li muove il server (`rideTick`) e gli specchi li mostrano. La voce `service` in `world.precincts/manifest.json` resta valida alla lettura per gli universi nati prima. Costo misurato prima/dopo: in corsa da `serviceTick` **137,9 µs/tick** a `rideTick` **87,9 µs/tick** (tick intero 2,89 → 2,19 ms); fra due corse da **82,1 µs/tick** a **0,12 µs/tick** (tick intero 2,72 → 1,91 ms).
 - **Il seme**: `world.precincts` con l'**ippodromo** di `aurora` (3 × 3: `T` la pista, `I` il prato, `G` la tribuna a sud, `S` le scuderie a
   nord, `R` i confini della pista; la sezione ciglio 1 · sabbia 4 (`s`) · ciglio 1, raggio 9; le premesse anello di 54 caselle e due lotti; il
-  servizio `npc.cavallo`, quattro, 5 caselle al secondo, due giri ogni 120 secondi) e il **centro commerciale** di `neapolis` (2 × 3: `M` il
+  servizio sta in `world.precinct-service`: `npc.cavallo`, quattro, 5 caselle al secondo, due giri a fase del giorno) e il **centro commerciale** di `neapolis` (2 × 3: `M` il
   complesso della massa `galleria` sul blocco a nord, `Q` il piazzale d'asfalto `a` con tre mezzi parcheggiati; le parole «centro commerciale», «galleria
   commerciale»). I modelli del seme `impianto-tribuna` (civic), `impianto-scuderia` (farm) e `cavallo`; la massa, la tipologia, i piani e i
   tipi di unità della galleria sono in `bricks.neapolis` (→ `strutture-modulari.md`). Un universo di prima col modulo dei complessi
   riscritto riceve dal seme le masse di peso 0 che gli mancano con le tipologie che le vestono da sole (`mergePlans` in `universes.ts`).
 - **La stazione** (T739, ADR-0412): un impianto di un luogo solo senza voce né registro, il segno `precinct` con `id: 'station'` (`STATION_ID`), il lotto dietro la
   banchina di una fermata; il modello del seme `impianto-stazione` → `reti-del-mondo.md`.
-- **I test**: `tests/impianti.test.ts` (la voce e la prova, il programma dell'ippodromo, il lotto, il servizio; l'ippodromo nel mondo:
+- **I test**: `tests/impianti.test.ts` (la voce e la prova, il programma dell'ippodromo, il lotto; l'ippodromo nel mondo:
   il legame sulla terra libera, i nove luoghi insieme in ogni ordine, la pista di sabbia piana e continua e un giro intero a piedi col corpo
-  del kernel, il prato e i fronti dei lotti raggiunti dalla pista; il centro commerciale nella regione che lo dice), `tests/impianti-galleria.test.ts`
-  (la galleria e i suoi negozi a piedi). Le prove sulle copie: `lab/banco/impianti/`.
+  del kernel, il prato e i fronti dei lotti raggiunti dalla pista; il servizio nel seme: `world.net_route` sulla pista, i quattro corridori sulla sabbia per tutta la corsa e la ripartenza a `day:phase`, ricarica a metà corsa, compatibilità con `service` su disco, modulo assente o rotto senza guasti a raffica, multigiocatore con due viandanti e scarico/ritorno; il centro commerciale nella regione che lo dice), `tests/impianti-galleria.test.ts`
+  (la galleria e i suoi negozi a piedi), `tests/sicurezza/reti-lua.test.ts` (V-060 sulle opzioni di `world.net_ride`). Le prove sulle copie: `lab/banco/impianti/`.
 - **Che cosa non fa**: il Concilio che scrive un impianto quando un mondo lo chiede (il genere del direttore, l'incarico del Referente),
   l'aeroporto (aspetta il volo), la gente nei negozi e sulla tribuna, un impianto sulla terra già vista.

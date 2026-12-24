@@ -9,9 +9,10 @@ import { bundledFiles } from '../../src/kernel/bundle';
 import { Kernel } from '../../src/kernel/kernel';
 import { memoryStore } from '../../src/kernel/repo';
 import { LUA_API } from '../../src/kernel/validator';
-import { NET_LUA, readAsks, readPoints, routeOn } from '../../src/kernel/netlua';
+import { NET_LUA, isClosedWay, readAsks, readPoints, readRideOptions, routeOn } from '../../src/kernel/netlua';
 import type { Host } from '../../src/kernel/sandbox';
 import { playerFiles, publicFiles } from '../../src/session/files';
+import { ENTITY_PARTS } from '../../src/session/protocol';
 import { withNets } from '../reti-luoghi-criteri';
 
 const hostOf = (k: Kernel): Host => (k as unknown as { sandbox: { host: Host } }).sandbox.host;
@@ -59,4 +60,74 @@ describe('V-060 · le primitive delle reti per Lua', () => {
     expect(host.net_ride(many.wandererEntity, way)).toBe(false);
     expect(many.rides.size).toBe(0);
   });
+
+  it('V-060 world.net_ride rifiuta velocità, giri o corsie fuori misura, giri su vie aperte, corsie fuori sede e chiavi sconosciute', async () => {
+    expect(NET_LUA.maxSpeed).toBeLessThanOrEqual(16);
+    expect(NET_LUA.maxLaps).toBeLessThanOrEqual(16);
+    expect(NET_LUA.maxLane).toBeLessThanOrEqual(4);
+    expect(ENTITY_PARTS).not.toContain('service' as never);
+    expect(ENTITY_PARTS).not.toContain('track_runner' as never);
+
+    // Pure option bounds: invalid speeds, laps, lanes, types, unknown keys are rejected.
+    expect(readRideOptions(undefined)).toEqual({ speed: NET_LUA.speed, laps: 1, lane: 0 });
+    expect(readRideOptions({})).toEqual({ speed: NET_LUA.speed, laps: 1, lane: 0 });
+    expect(readRideOptions({ speed: 5, laps: 2, lane: -1.5 })).toEqual({ speed: 5, laps: 2, lane: -1.5 });
+    for (const bad of [
+      { speed: 0 },
+      { speed: -3 },
+      { speed: NaN },
+      { speed: Infinity },
+      { speed: NET_LUA.maxSpeed + 0.1 },
+      { speed: 'veloce' },
+      { laps: 0 },
+      { laps: -1 },
+      { laps: 1.5 },
+      { laps: NaN },
+      { laps: NET_LUA.maxLaps + 1 },
+      { laps: '2' },
+      { lane: NET_LUA.maxLane + 0.1 },
+      { lane: -NET_LUA.maxLane - 0.1 },
+      { lane: NaN },
+      { lane: Infinity },
+      { lane: 'destra' },
+      { speed: 5, extra: 1 },
+      'fast',
+      42,
+      [5],
+    ]) {
+      expect(readRideOptions(bad), JSON.stringify(bad)).toBeUndefined();
+    }
+    expect(isClosedWay([[0, 0], [1, 0], [2, 0], [3, 0]])).toBe(false);
+    expect(isClosedWay([[0, 0], [1, 0], [1, 1], [0, 1]])).toBe(true);
+    expect(isClosedWay([[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]])).toBe(true);
+
+    // On a real world with a precinct track: out-of-range options, laps on an open way, and a lane stepping off the seat are refused.
+    const cfg = JSON.parse(bundledFiles['universe.json']);
+    const files = { ...bundledFiles, 'universe.json': JSON.stringify({ ...cfg, setting: 'aurora', complexes: true, ai: { ...cfg.ai, maxModels: 0 } }, null, 2) + '\n' };
+    const k = await Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels() });
+    await k.planAhead(0, 0);
+    const { readBound } = await import('../../src/kernel/precinct');
+    const hip = readBound(k.files)[0];
+    for (let j = 0; j < hip.h; j++) for (let i = 0; i < hip.w; i++) await k.planAhead(hip.x + i, hip.y + j);
+    const host = hostOf(k);
+    const S = k.config.chunkSize;
+    const south = host.net_near('precinct.ippodromo.1', (hip.x + 1.5) * S, (hip.y + 2.5) * S, 8) as { x: number; y: number };
+    const openWay = host.net_route('precinct.ippodromo.1', south.x, south.y, south.x + 6, south.y) as Array<{ x: number; y: number }>;
+    expect(openWay && openWay.length).toBeGreaterThan(4);
+    const runner = k.ecs.spawn({ pos: { x: south.x + 0.5, y: south.y + 0.5, z: k.groundAt(south.x + 0.5, south.y + 0.5) }, body: { r: 0.25 } });
+    // Out-of-bounds speed / laps / lane refused.
+    expect(host.net_ride(runner, openWay, { speed: NET_LUA.maxSpeed + 5 })).toBe(false);
+    expect(host.net_ride(runner, openWay, { speed: -1 })).toBe(false);
+    expect(host.net_ride(runner, openWay, { speed: NaN })).toBe(false);
+    expect(host.net_ride(runner, openWay, { laps: NET_LUA.maxLaps + 1 })).toBe(false);
+    expect(host.net_ride(runner, openWay, { laps: 0 })).toBe(false);
+    expect(host.net_ride(runner, openWay, { lane: NET_LUA.maxLane + 1 })).toBe(false);
+    expect(host.net_ride(runner, openWay, { lane: NaN })).toBe(false);
+    // Multiple laps on an open way refused (would jump from end to start).
+    expect(host.net_ride(runner, openWay, { laps: 2 })).toBe(false);
+    // A lane within maxLane that steps off the net onto non-net tiles is refused (rule 10).
+    expect(host.net_ride(runner, openWay, { lane: 3 })).toBe(false);
+    // Valid options on the same open way succeed.
+    expect(host.net_ride(runner, openWay, { speed: 4, laps: 1, lane: 0.5 })).toBe(true);
+  }, 120_000);
 });

@@ -82,6 +82,10 @@ return M`,
 describe('the events the modules hear', () => {
   it('what a module says is heard at the next tick, in the order it was said, never inside the call that says it', async () => {
     const k = await bootWith({ 'prova.voce': VOICE, 'prova.orecchio': EAR, 'prova.eco': ECHO });
+    // Drain the kernel's opening `day:phase` event heard by seed listeners before measuring module events.
+    k.tick(DT);
+    while (k.events.size) k.tick(DT);
+    const t0 = k.time;
     const said = k.runModule('prova.voce', 'shout', 'a').value as { taken: boolean; heard: string };
     // Taken, and nothing heard yet: no re-entry.
     expect(said).toEqual({ taken: true, heard: '' });
@@ -89,7 +93,7 @@ describe('the events the modules hear', () => {
     k.tick(DT);
     const ear = singleton(k, 'orecchio');
     expect(ear.log).toBe('lua:alarm=1;lua:alarm=2;lua:bell=3;');
-    expect(ear.at).toBeCloseTo(DT, 5);
+    expect(ear.at).toBeCloseTo(t0 + DT, 5);
     expect(k.events.size).toBe(0);
     // Heard once: the next tick brings nothing more.
     k.tick(DT);
@@ -263,6 +267,8 @@ describe('the events the modules hear', () => {
   it('a listener that fails has its fault and the others still hear; a rollback forgets what was waiting', async () => {
     const broken = { order: 61.5, events: ['lua:alarm'], logic: 'local M = {}\nfunction M.on_event(name, data) error("rotto") end\nreturn M' };
     const k = await bootWith({ 'prova.voce': VOICE, 'prova.guasto': broken, 'prova.orecchio': EAR });
+    k.tick(DT);
+    while (k.events.size) k.tick(DT);
     k.runModule('prova.voce', 'shout', 'd');
     k.tick(DT);
     expect(k.faults.get('module:prova.guasto:on_event')?.message).toContain('rotto');
