@@ -9973,7 +9973,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: —
 - Esito: dopo `riavvia` `orchestra` scrive `processo.json`, apre subito la pagina web e aspetta l'uscita del processo precedente (`waitForExit` su `riavvio.pid ?? process.ppid`, tetto 30 s) prima del primo giro di `execute` e `pump`, e `relaunch` riporta nel diario se mancava il processo, `processo.json` o la pagina; con `/usage` lento, worktree lenti e due lanci in attesa il processo nuovo risponde al `relaunch` di `3b319383` in 0,28 s invece di 10,9 s (fallito prima della correzione). Test mirati (`pipeline-riavvio`, `pipeline`, `documenti`) e `typecheck` verdi; commit `15bd0874` su `task/T799`. Fuori dal task (non fatto): rendere asincroni `/usage` e `git worktree add` così la pagina non si fermi durante i lanci normali.
 
-### T800 · Integrare T790 dopo T777 — `da fare`
+### T800 · Integrare T790 dopo T777 — `fatto` (`045a405f`)
 - Pipeline: neon · sforzo high · stima 1% · approvato · priorità 1
 - Step: —
 - Confine: quello di `T790` (kernel K2 e K3 → espone: `society`); il merge non aggiunge altro
@@ -9988,3 +9988,4 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: commit di merge su `task/T800`; test mirati e typecheck verdi; l'esito dice che la suite intera non è stata rilanciata; righe `CONFINE:` e Sicurezza.
 - Dipende da: —
+- Esito: merge di `task/T790` dopo `T777` (commit `045a405f`), versione kernel `0.14.43` in `package.json`, `src/kernel/version.ts`, `universe/universe.json` e ADR-0425; verificati gli auto-merge (`kernel.ts`, `types.ts`, `AGENTS.md` a 54 189 B, `struttura.md`, indice ADR 0424→0425), rigenerati Contratto (`npm run contratto`) e censimento del glossario (`tools/glossario/glossario.mjs`); `typecheck` (turno), 23 file mirati (292 test) e `tests/sicurezza/` (53 file, 790 test) tutti verdi al primo giro. Manca: nulla. Non provato: la suite intera non è stata rilanciata qui (la rifà `T774`). Sicurezza: nessuna superficie nuova (`checkRoles` e `checkWords` limitano già numero di voci e lunghezza di ogni testo, rifiutano metacaratteri regex e caratteri di controllo, `society` non esce ai client, e un modulo rifiutato ripiega sul seme senza fermare il mondo, regola 7).

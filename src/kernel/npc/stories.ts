@@ -12,11 +12,12 @@ import { italianName } from '../internalNames';
 import { removeItem } from '../inventory';
 import { SOLO } from '../wandererIds';
 import { declaredOf, promisedPeople } from '../promises';
+import { SEED_SOCIETY } from '../societydata';
 import type { NpcHost } from './host';
 import type { People } from './people';
 import type { Places } from './places';
 import { activeQuests, plotFromRaw, plotText, PLOTS_FILE, readPlots, reviewPlot, writePlots, type Plot } from './plots';
-import { inferActivity, readPeople, societySummary } from './society';
+import { inferActivity, societySummary } from './society';
 import type { Speech } from './speech';
 
 /** A plot the Narrator wrote twice and still does not hold (a shortfall `invalid`, not an error). */
@@ -59,8 +60,9 @@ export class Stories {
         this.people.rememberAbout(beat.who, `${beat.what}${beat.line ? ` («${beat.line}»)` : ''}`, undefined, 2);
         const id = this.people.entityOf(beat.who);
         if (id !== undefined) {
+          const soc = this.host.society?.() ?? SEED_SOCIETY;
           const identity: Identity = this.host.ecs.get(id, 'identity');
-          const place = ['home', 'work', 'square'].includes(beat.where) ? this.places.placeFor(id, identity, beat.where, inferActivity(beat.what, beat.where)) : undefined;
+          const place = ['home', 'work', 'square'].includes(beat.where) ? this.places.placeFor(id, identity, beat.where, inferActivity(beat.what, beat.where, soc)) : undefined;
           if (place) this.host.ecs.set(id, 'goal', place);
           this.speech.later(id, beat.line ? beat.line : `(${beat.what})`, this.host.time + 1);
           const p = this.host.ecs.get(id, 'pos');
@@ -84,7 +86,8 @@ export class Stories {
 
   /** The Narrator weaves a horizontal plot among existing people and places (westworld-like). */
   async weaveStory(force = false): Promise<Plot | undefined> {
-    const society = readPeople(this.host.files());
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
+    const society = this.people.registry();
     if (!force && (this.plotsWoven >= 3 || society.people.length < 3 || this.host.offline || this.host.generationHeld || this.host.paused)) return undefined;
     this.plotsWoven++;
     const pc = this.host.wandererCarpet();
@@ -97,7 +100,7 @@ export class Stories {
       const raw = plotFromRaw(answer, this.host.day(), `trama-${this.host.worldStamp()}`);
       // The people promised (T667): those of the register, and those this very plot declared.
       const promised = [...promisedPeople(this.host.files()), ...declaredOf(answer).filter((d) => d.kind === 'person').map((d) => d.name)];
-      const review = reviewPlot(raw, society, wordsOf(this.host.files()), promised);
+      const review = reviewPlot(raw, society, wordsOf(this.host.files()), promised, soc);
       // What the words did not catch, the four questions of `text.fourthwall` (T350): a plot that breaks goes back to the Narrator.
       const wall = review.plot ? await this.host.council.fourthWall(plotText(review.plot)) : undefined;
       if (wall) return { titolo: raw.title, problems: [...review.problems, `rompe la quarta parete (${wall}): dentro il mondo nessuno sa di essere in un gioco`] };

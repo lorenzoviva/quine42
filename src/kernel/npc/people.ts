@@ -13,6 +13,7 @@ import { addItem, newInventory, type Inventory } from '../inventory';
 import { guessClass } from '../../mj/classes';
 import { hashStr } from '../rng';
 import type { Writer } from '../repo';
+import { fillTemplate, SEED_SOCIETY, type SocietyData } from '../societydata';
 import type { ItemDef } from '../types';
 import { SOLO, WANDERER_NAME, wandererOf } from '../wandererIds';
 import { dressInventory } from '../wearing';
@@ -21,7 +22,7 @@ import { outfitOf, type Garment, type Outfit } from './outfits';
 import { PLOTS_FILE, readPlots, reviewPlot, writePlots, type Plot } from './plots';
 import { addSaid } from './reserve';
 import { promisedPeople } from '../promises';
-import { addChronicle, addIndividual, alive, applyRenames, type DeclaredPlace, bondWith, defaultRoutine, freshName, guessGender, opinionLines, readPeople, remember, repairSociety, sheetFingerprint, similarNames, societySummary, traitWords, type DayPhase, type Individual, type People as Registry, type Species } from './society';
+import { addChronicle, addIndividual, alive, applyRenames, type DeclaredPlace, bondWith, defaultRoutine, freshName, guessGender, opinionLines, readPeople, readPeopleView, remember, repairSociety, sheetFingerprint, similarNames, societySummary, traitWords, type DayPhase, type Individual, type People as Registry, type Species } from './society';
 
 export class People {
   constructor(private readonly host: NpcHost) {}
@@ -34,6 +35,30 @@ export class People {
   private individuating = new Map<Id, Promise<Identity | undefined>>();
 
   private sheeting = new Map<string, Promise<string | undefined>>();
+
+  private indexCache?: { raw: string | undefined; soc: SocietyData; registry: Readonly<Registry>; byName: Map<string, Individual> };
+
+  private soc(): SocietyData {
+    return this.host.society?.() ?? SEED_SOCIETY;
+  }
+
+  /** Cached read-only registry and O(1) name index, refreshed only when `world/people.json` text or `world.society` changes. */
+  private cachedIndex(): { registry: Readonly<Registry>; byName: Map<string, Individual> } {
+    const files = this.host.files();
+    const raw = files['world/people.json'];
+    const soc = this.soc();
+    if (this.indexCache && this.indexCache.raw === raw && this.indexCache.soc === soc) return this.indexCache;
+    const registry = readPeopleView(files, soc);
+    const byName = new Map<string, Individual>();
+    for (const p of registry.people) if (!byName.has(p.name)) byName.set(p.name, p);
+    this.indexCache = { raw, soc, registry, byName };
+    return this.indexCache;
+  }
+
+  /** Read-only view of `world/people.json` (never re-parses when unchanged). */
+  registry(): Readonly<Registry> {
+    return this.cachedIndex().registry;
+  }
 
   /**
    * Behind every character there is an individual: name, story, own pockets, a job, a family among the
@@ -55,18 +80,19 @@ export class People {
   }
 
   private async individuate(id: Id): Promise<Identity | undefined> {
+    const soc = this.soc();
     const modId: string | undefined = this.host.ecs.get(id, 'module')?.id;
     const m = (modId ? this.host.modules.get(modId)?.manifest : undefined);
     if (!m?.persona) return undefined;
     const origin: string | undefined = this.host.ecs.get(id, 'origin')?.key;
-    const people = readPeople(this.host.files());
+    const people = this.registry();
     const known = origin ? people.people.find((p) => p.origin === origin && p.kind === modId) : undefined;
     let identity: Identity;
     if (!known && this.host.councilAbsent('npc.individuate')) {
       // Without the Council (T664, ADR-0348; the local models over a world that is not theirs, T433: a newcomer would be one of Valmora's trades,
       // saved as the Narrator's): the character stays its archetype (the name of its module, no call), and nothing is written. Nobody is born
       // offline: the Narrator of the world makes them later, or the reserve brings them to the places the kernel composes.
-      identity = { name: m.name, persona: m.persona, look: '', carrying: [], wearing: [], routine: defaultRoutine('') };
+      identity = { name: m.name, persona: m.persona, look: '', carrying: [], wearing: [], routine: defaultRoutine('', soc) };
     } else if (known) {
       identity = { name: known.name, persona: known.persona ?? m.persona, look: known.look ?? '', carrying: known.carries ?? [], wearing: known.wears ?? [], job: known.job, gender: known.gender, age: known.age, family: known.family, routine: known.routine, story: known.story, ...(known.traits ? { traits: known.traits } : {}), ...(known.opinions ? { opinions: known.opinions } : {}), ...(known.livesWith ? { livesWith: known.livesWith } : {}), ...(known.repertoire ? { repertoire: known.repertoire } : {}) };
     } else {
@@ -74,11 +100,11 @@ export class People {
       // Names already taken (people met, people around): a newcomer's name is unlike all of them,
       // unless they are someone named and awaited.
       // The reserve's too (T664): an individual written ahead keeps their name, whoever comes first.
-      const taken = () => { const r = readPeople(this.host.files()); return [...r.people.map((p) => p.name), ...(r.reserve ?? []).flatMap((n) => n.members.map((m) => m.name)), ...this.host.ecs.query('identity').map((e) => this.host.ecs.get(e, 'identity').name as string)]; };
-      const awaited = (n: string) => readPeople(this.host.files()).expected.some((a) => a.name.toLowerCase() === n.toLowerCase());
-      const alike = (n: string) => (awaited(n) && !taken().includes(n) ? [] : taken().filter((t) => similarNames(t, n)));
+      const taken = () => { const r = this.registry(); return [...r.people.map((p) => p.name), ...(r.reserve ?? []).flatMap((n) => n.members.map((m) => m.name)), ...this.host.ecs.query('identity').map((e) => this.host.ecs.get(e, 'identity').name as string)]; };
+      const awaited = (n: string) => this.registry().expected.some((a) => a.name.toLowerCase() === n.toLowerCase());
+      const alike = (n: string) => (awaited(n) && !taken().includes(n) ? [] : taken().filter((t) => similarNames(t, n, soc)));
       try {
-        const ask = (avoid?: string[]) => individuate(this.host.council, { name: m.name, description: m.description ?? '', persona: m.persona!, specie }, { place: this.host.chunkHere()?.name ?? '', common: [...this.host.content.items.values()].map((d) => d.name), society: societySummary(readPeople(this.host.files())), avoid, focus: this.host.focusOn([`kind:${nodeSlug(modId!)}`], this.host.ecs.get(id, 'pos')) });
+        const ask = (avoid?: string[]) => individuate(this.host.council, { name: m.name, description: m.description ?? '', persona: m.persona!, specie }, { place: this.host.chunkHere()?.name ?? '', common: [...this.host.content.items.values()].map((d) => d.name), society: societySummary(this.registry()), avoid, focus: this.host.focusOn([`kind:${nodeSlug(modId!)}`], this.host.ecs.get(id, 'pos')) });
         identity = await ask();
         // An individual of the world, not of the Council's table: once more if the fourth wall breaks,
         // or if the name is like someone else's.
@@ -88,18 +114,18 @@ export class People {
           identity = await ask([...alike(identity.name), identity.name]);
         }
       } catch {
-        identity = { name: m.name, persona: m.persona, look: '', carrying: [], wearing: [], routine: defaultRoutine('') };
+        identity = { name: m.name, persona: m.persona, look: '', carrying: [], wearing: [], routine: defaultRoutine('', soc) };
       }
-      identity.gender ??= guessGender({ name: identity.name, job: identity.job ?? '', family: identity.family ?? [] });
+      identity.gender ??= guessGender({ name: identity.name, job: identity.job ?? '', family: identity.family ?? [] }, soc);
       // Still alike: a name the kernel picks (and the persona says it).
       if (identity.name !== m.name && alike(identity.name).length) {
         const old = identity.name;
-        const fresh = freshName(specie, identity.gender, taken(), origin ?? old);
+        const fresh = freshName(specie, identity.gender, taken(), origin ?? old, soc);
         // None left (T662: no name is coined): not an individual of their own, as when the Narrator does not answer.
         if (fresh) {
           identity.name = fresh;
-          identity.persona = applyRenames(identity.persona, [[old, fresh]]);
-        } else identity = { name: m.name, persona: m.persona, look: '', carrying: [], wearing: [], routine: defaultRoutine(''), gender: identity.gender };
+          identity.persona = applyRenames(identity.persona, [[old, fresh]], soc);
+        } else identity = { name: m.name, persona: m.persona, look: '', carrying: [], wearing: [], routine: defaultRoutine('', soc), gender: identity.gender };
       }
     }
     if (!this.host.ecs.alive.has(id)) return identity;
@@ -117,7 +143,7 @@ export class People {
     const worn = this.dress(id, identity, inv, [...identity.wearing.map(byName).filter((d): d is ItemDef => !!d), ...introduced]);
     if (!known && identity.name !== m.name) {
       const individual: Individual = {
-        name: identity.name, kind: modId!, species: this.speciesOf(modId!) ?? 'person', gender: identity.gender, job: identity.job || m.name, age: identity.age, family: identity.family ?? [], routine: identity.routine ?? defaultRoutine(identity.job ?? ''),
+        name: identity.name, kind: modId!, species: this.speciesOf(modId!) ?? 'person', gender: identity.gender, job: identity.job || m.name, age: identity.age, family: identity.family ?? [], routine: identity.routine ?? defaultRoutine(identity.job ?? '', soc),
         story: identity.story, place: this.host.chunkAt(this.host.ecs.get(id, 'pos')?.x ?? 0, this.host.ecs.get(id, 'pos')?.y ?? 0)?.place?.name, origin: origin, persona: identity.persona, look: identity.look, carries: identity.carrying,
         ...(identity.wearing.length ? { wears: identity.wearing } : {}),
         ...(identity.traits ? { traits: identity.traits } : {}),
@@ -125,7 +151,7 @@ export class People {
         ...(identity.repertoire?.length ? { repertoire: identity.repertoire } : {}),
       };
       // The kernel makes the society coherent: the other side of each relation, what this species can be.
-      const next = addIndividual(readPeople(this.host.files()), individual, (t) => this.speciesOf(t));
+      const next = addIndividual(this.registry(), individual, (t) => this.speciesOf(t), soc);
       this.host.write('world/people.json', JSON.stringify(next, null, 2) + '\n', 'npc.individuate');
       this.host.applyWorking();
       this.host.commitContent(`persone: ${identity.name}, ${individual.job}`, 'npc.individuate', 'narrator');
@@ -156,7 +182,7 @@ export class People {
       const zone = this.host.wornZone(d.id);
       if (zone) garments.push({ id: d.id, name: d.name, description: d.description, tags: d.tags, zone });
     }
-    const outfit = outfitOf(named.map((d) => d.id), identity.job, garments, identity.name);
+    const outfit = outfitOf(named.map((d) => d.id), identity.job, garments, identity.name, this.soc());
     const on = dressInventory(inv, outfit, (item) => this.host.itemSpec(item));
     return Object.fromEntries(on.map((zone) => [zone, outfit[zone]!])) as Outfit;
   }
@@ -169,9 +195,10 @@ export class People {
    */
   async ensureSheet(name: string, chi?: string): Promise<string | undefined> {
     if (!this.host.actorOn() || this.host.localModelsAbroad) return undefined;
+    const soc = this.soc();
     const p = this.individualOf(name);
     if (!p) return undefined;
-    const stamp = sheetFingerprint(p);
+    const stamp = sheetFingerprint(p, soc);
     if (p.sheet?.text && p.sheet.fingerprint === stamp) return p.sheet.text;
     const pending = this.sheeting.get(name);
     if (pending) return pending;
@@ -190,8 +217,8 @@ export class People {
             bonds: (p.family ?? []).map((f) => `${f.bond} ${f.name}`),
             routine: (p.routine ?? []).map((r) => `${italianName('momenti', r.when)}: ${r.does} (${italianName('dove', r.where)})`).join('; '),
             carries: p.carries ?? [],
-            ...(p.traits ? { traits: traitWords(p.traits) } : {}),
-            ...(p.opinions?.length ? { opinions: opinionLines(p.opinions) } : {}),
+            ...(p.traits ? { traits: traitWords(p.traits, soc) } : {}),
+            ...(p.opinions?.length ? { opinions: opinionLines(p.opinions, soc) } : {}),
           },
           this.host.focusOn([name]),
           chi,
@@ -243,12 +270,13 @@ export class People {
    * alike), repaired and committed; renamed people are renamed in the plots too. No model calls.
    */
   reviewSociety(): string[] {
-    const people = readPeople(this.host.working());
+    const soc = this.soc();
+    const people = readPeopleView(this.host.working(), soc);
     if (!people.people.length) return [];
-    const { people: fixed, fixes, renames } = repairSociety(people, (t) => this.speciesOf(t));
+    const { people: fixed, fixes, renames } = repairSociety(people, (t) => this.speciesOf(t), soc);
     if (!fixes.length) return [];
     this.host.write('world/people.json', JSON.stringify(fixed, null, 2) + '\n');
-    if (renames.length && this.host.working()[PLOTS_FILE]) this.host.write(PLOTS_FILE, writePlots(applyRenames(readPlots(this.host.working()), renames)));
+    if (renames.length && this.host.working()[PLOTS_FILE]) this.host.write(PLOTS_FILE, writePlots(applyRenames(readPlots(this.host.working()), renames, soc)));
     this.host.applyWorking();
     this.host.commit(`società: ${fixes.length} correzioni${renames.length ? ` (${renames.length} nomi nuovi)` : ''}`);
     this.host.council.say('arbiter', 'approva', `società: ${fixes.length} correzioni — ${fixes.slice(0, 6).join('; ')}${fixes.length > 6 ? '…' : ''}`, undefined, 'review.society');
@@ -263,7 +291,8 @@ export class People {
   reviewPlots(): string[] {
     const plots = readPlots(this.host.working());
     if (!plots.length) return [];
-    const people = readPeople(this.host.working());
+    const soc = this.soc();
+    const people = readPeopleView(this.host.working(), soc);
     const fixes: string[] = [];
     const kept: Plot[] = [];
     for (const p of plots) {
@@ -271,7 +300,7 @@ export class People {
         kept.push(p);
         continue;
       }
-      const r = reviewPlot(p, people, wordsOf(this.host.files()), promisedPeople(this.host.files()));
+      const r = reviewPlot(p, people, wordsOf(this.host.files()), promisedPeople(this.host.files()), soc);
       if (!r.problems.length) kept.push(p);
       else if (r.plot) kept.push(r.plot), fixes.push(`«${p.title}»: ${r.problems.join('; ')}`);
       else fixes.push(`«${p.title}» ritirata: ${r.problems.join('; ')}`);
@@ -284,9 +313,9 @@ export class People {
     return fixes;
   }
 
-  /** The registry entry of an individual, by name. */
+  /** The registry entry of an individual, by name (O(1) cached lookup). */
   individualOf(name: string): Individual | undefined {
-    return readPeople(this.host.files()).people.find((p) => p.name === name);
+    return this.cachedIndex().byName.get(name);
   }
 
   /**
@@ -297,9 +326,10 @@ export class People {
    * (`placeDeclared`). One call of the Narrator, paid by `chi`.
    */
   async declare(d: { facts: string; name?: string; kind: string; place: DeclaredPlace; chi?: string }): Promise<{ ok: true; individual: Individual } | { ok: false; reason: string }> {
+    const soc = this.soc();
     const m = this.host.modules.get(d.kind)?.manifest;
     if (!m?.persona) return { ok: false, reason: `«${d.kind}» non è un tipo di abitante` };
-    const taken = (n: string) => readPeople(this.host.files()).people.some((p) => p.name.toLowerCase() === n.toLowerCase());
+    const taken = (n: string) => this.registry().people.some((p) => p.name.toLowerCase() === n.toLowerCase());
     if (d.name && taken(d.name)) return { ok: false, reason: `nel mondo c'è già qualcuno che si chiama ${d.name}` };
     const specie = this.speciesOf(d.kind) ?? 'person';
     let identity: Identity;
@@ -307,27 +337,27 @@ export class People {
       identity = await individuate(
         this.host.council,
         { name: m.name, description: m.description ?? '', persona: m.persona, specie },
-        { place: d.place.place, common: [...this.host.content.items.values()].map((x) => x.name), society: societySummary(readPeople(this.host.files())), facts: d.facts, name: d.name, focus: this.host.focusOn([`kind:${nodeSlug(d.kind)}`]) },
+        { place: d.place.place, common: [...this.host.content.items.values()].map((x) => x.name), society: societySummary(this.registry()), facts: d.facts, name: d.name, focus: this.host.focusOn([`kind:${nodeSlug(d.kind)}`]) },
         d.chi,
       );
     } catch (e) {
       return { ok: false, reason: `il Narratore non ha scritto l'individuo: ${(e as Error).message}` };
     }
     if (d.name && identity.name !== d.name) {
-      identity.persona = applyRenames(identity.persona, [[identity.name, d.name]]);
+      identity.persona = applyRenames(identity.persona, [[identity.name, d.name]], soc);
       identity.name = d.name;
     }
     if (!d.name && taken(identity.name)) return { ok: false, reason: `nel mondo c'è già qualcuno che si chiama ${identity.name}` };
-    const wall = metaBreak(`${identity.persona}\n${identity.story ?? ''}\n${identity.job ?? ''}\n${identity.look}`, wordsOf(this.host.files()));
+    const wall = metaBreak(`${identity.persona}\n${identity.story ?? ''}\n${identity.job ?? ''}\n${identity.look}`, wordsOf(this.host.files()), soc.language);
     if (wall) return { ok: false, reason: `l'individuo scritto rompe la quarta parete («${wall}»)` };
-    identity.gender ??= guessGender({ name: identity.name, job: identity.job ?? '', family: identity.family ?? [] });
+    identity.gender ??= guessGender({ name: identity.name, job: identity.job ?? '', family: identity.family ?? [] }, soc);
     const individual: Individual = {
-      name: identity.name, kind: d.kind, species: specie, gender: identity.gender, job: identity.job || m.name, age: identity.age, family: identity.family ?? [], routine: identity.routine ?? defaultRoutine(identity.job ?? ''),
+      name: identity.name, kind: d.kind, species: specie, gender: identity.gender, job: identity.job || m.name, age: identity.age, family: identity.family ?? [], routine: identity.routine ?? defaultRoutine(identity.job ?? '', soc),
       story: identity.story, place: d.place.place, persona: identity.persona, look: identity.look, carries: identity.carrying,
       ...(identity.wearing.length ? { wears: identity.wearing } : {}),
       declared: d.place,
     };
-    const next = addIndividual(readPeople(this.host.files()), individual, (t) => this.speciesOf(t));
+    const next = addIndividual(this.registry(), individual, (t) => this.speciesOf(t), soc);
     this.host.write('world/people.json', JSON.stringify(next, null, 2) + '\n', 'npc.individuate');
     this.host.applyWorking();
     this.host.commitContent(`persone: ${individual.name}, ${individual.job} (dichiarato dal master)`, 'npc.individuate', 'narrator', d.chi);
@@ -345,7 +375,7 @@ export class People {
   }
 
   private updateIndividual(name: string, fn: (p: Individual) => void, by?: Writer): void {
-    const people = readPeople(this.host.files());
+    const people = readPeople(this.host.files(), this.soc());
     const p = people.people.find((x) => x.name === name);
     if (!p) return;
     fn(p);
@@ -392,10 +422,10 @@ export class People {
    * registry says is dead leaves the world (their origin is taken: the place no longer makes them).
    */
   syncBodies(): void {
-    const people = readPeople(this.host.files()).people;
+    const byName = this.cachedIndex().byName;
     for (const id of this.host.ecs.query('identity')) {
       const identity: Identity = this.host.ecs.get(id, 'identity');
-      const p = people.find((x) => x.name === identity.name);
+      const p = byName.get(identity.name);
       if (!p) continue;
       if (!alive(p)) {
         const origin = this.host.ecs.get(id, 'origin')?.key;
@@ -462,47 +492,46 @@ export class People {
    * kind, with the family already written, who will grow up in the same place.
    */
   async birth(parentId: Id, name?: string): Promise<Id | undefined> {
+    const soc = this.soc();
+    const nb = soc.words.life.newborn;
     const parent: Identity | undefined = this.host.ecs.get(parentId, 'identity');
     const entry = this.host.modules.get(this.host.ecs.get(parentId, 'module')?.id);
     const p = this.host.ecs.get(parentId, 'pos');
     if (!parent || !entry || !p) return undefined;
     const origin = `${this.host.ecs.get(parentId, 'origin')?.key ?? parent.name}#figlio${this.host.worldStamp()}`;
-    const gender = name ? guessGender({ name: name, job: '', family: [] }) : hashStr(origin) % 2 ? 'female' : 'male';
+    const gender = name ? guessGender({ name: name, job: '', family: [] }, soc) : hashStr(origin) % 2 ? 'female' : 'male';
     // A name of their own, unlike anyone else's (not "Piccola Berta" beside Berta); none left, nobody is born (T662: no name is coined).
-    const taken = readPeople(this.host.files()).people.map((x) => x.name);
-    const nome = name && !taken.some((t) => similarNames(t, name)) ? name : freshName(this.speciesOf(entry.manifest.id) ?? 'person', gender, taken, origin);
+    const taken = this.registry().people.map((x) => x.name);
+    const nome = name && !taken.some((t) => similarNames(t, name, soc)) ? name : freshName(this.speciesOf(entry.manifest.id) ?? 'person', gender, taken, origin, soc);
     if (!nome) return undefined;
     const child = this.host.spawnModuleEntity(entry, p.x + 0.7, p.y + 0.4, this.host.ecs.get(parentId, 'chunk')?.key, origin);
-    const child_ = gender === 'female' ? 'figlia' : 'figlio';
+    const childRel = soc.words.relations.child ?? SEED_SOCIETY.words.relations.child;
+    const child_ = gender === 'female' ? childRel.f : childRel.m;
     const w = this.host.wanderer();
     const other = this.wandererWord(w);
     const ofOther = other === 'il viandante' ? 'del viandante' : `di ${other}`;
+    const routine = soc.words.routines.wandererChild.map((r) => ({ when: r.when, does: r.does, where: r.where, ...(r.activity ? { activity: r.activity } : {}) }));
     const identity: Identity = {
       name: nome,
-      persona: `Sei ${nome}, ${gender === 'female' ? 'una bambina appena nata' : 'un bambino appena nato'}, ${child_} di ${parent.name} e ${ofOther}. Parli a monosillabi, guardi tutto con meraviglia.`,
-      look: 'piccolissimo, in fasce',
+      persona: fillTemplate(gender === 'female' ? nb.wandererPersona.f : nb.wandererPersona.m, { child: nome, parent: parent.name, ofOther }),
+      look: nb.look,
       carrying: [],
       wearing: [],
-      job: 'bambino',
-      age: 'neonato',
+      job: nb.wandererJob,
+      age: nb.wandererAge,
       gender,
       family: [{ name: parent.name, bond: child_ }, { name: w.name, bond: child_, wanderer: w.id }],
-      routine: [
-        { when: 'morning', does: 'gioca vicino a casa', where: 'home', activity: 'stroll' },
-        { when: 'day', does: 'segue il genitore al lavoro', where: 'work', activity: 'stroll' },
-        { when: 'evening', does: 'ascolta storie in piazza', where: 'square', activity: 'chat' },
-        { when: 'night', does: 'dorme', where: 'home', activity: 'sleep' },
-      ],
+      routine,
     };
     this.host.ecs.set(child, 'identity', identity);
     const glyph = this.host.ecs.get(child, 'glyph');
     if (glyph) glyph.scale = (glyph.scale ?? 1.1) * 0.6;
-    const next = addIndividual(readPeople(this.host.files()), { name: nome, kind: entry.manifest.id, species: this.speciesOf(entry.manifest.id) ?? 'person', gender: gender, job: 'bambino', age: 'neonato', family: identity.family!, routine: identity.routine!, origin: origin, persona: identity.persona, look: identity.look }, (t) => this.speciesOf(t));
+    const next = addIndividual(this.registry(), { name: nome, kind: entry.manifest.id, species: this.speciesOf(entry.manifest.id) ?? 'person', gender: gender, job: nb.wandererJob, age: nb.wandererAge, family: identity.family!, routine: identity.routine!, origin: origin, persona: identity.persona, look: identity.look }, (t) => this.speciesOf(t), soc);
     this.host.write('world/people.json', JSON.stringify(next, null, 2) + '\n');
     this.host.applyWorking();
     this.host.commitContent(`nascita: ${nome}, ${child_} di ${parent.name} e ${ofOther}`, 'npc.birth', 'narrator');
-    this.rememberWanderer(parent.name, `è ${gender === 'female' ? 'nata nostra figlia' : 'nato nostro figlio'}, ${nome}`, 3);
-    this.host.message(`È ${gender === 'female' ? 'nata' : 'nato'} ${nome}!`, 'good');
+    this.rememberWanderer(parent.name, fillTemplate(gender === 'female' ? nb.wandererMemory.f : nb.wandererMemory.m, { child: nome }), 3);
+    this.host.message(fillTemplate(gender === 'female' ? nb.wandererMessage.f : nb.wandererMessage.m, { child: nome }), 'good');
     this.host.council.say('narrator', 'approva', `nasce ${nome}, ${child_} di ${parent.name} e ${ofOther}`, undefined, 'npc.birth');
     return child;
   }

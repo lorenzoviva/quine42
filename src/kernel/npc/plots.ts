@@ -6,9 +6,10 @@
 import type { FileMap } from '../types';
 import { metaBreak } from '../fourthwall';
 import { SOLO } from '../wandererIds';
-import { BINDING_WORDS, DAY_PHASES, WHERES, relationKind, type DayPhase, type People } from './society';
+import { DAY_PHASES, WHERES, relationKind, type DayPhase, type People } from './society';
 import { cleanText } from '../cleantext';
 import { internalFields, internalName, internalPlot, italianName } from '../internalNames';
+import { SEED_SOCIETY, type SocietyData } from '../societydata';
 
 export interface Beat {
   /** Day relative to the plot's start. */
@@ -145,10 +146,15 @@ export function canonBreak(text: string): string | undefined {
   return undefined;
 }
 
-/** What only a person does: an animal does not write, read, weave, trade, pray or talk. */
-const HUMAN_DEED = /(?<![\p{L}])(?:scriv|legg|tess|cuc|cucin|compr|vend|firm|macin|forgi|cont|preg|parl|dic|raccont|sussurr|predic|insegn)(?:e|a|ono|ano)(?![\p{L}])/iu;
-
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const alt = (list: readonly string[]) => list.map(escapeRe).join('|');
+const optArticles = (list: readonly string[]) => list.map((a) => (a.endsWith("'") ? escapeRe(a) : `${escapeRe(a)} `)).join('|');
+
+/** What only a person does (from `world.society`): an animal does not write, read, weave, trade, pray or talk. */
+function humanDeedIn(text: string, society: SocietyData): string | undefined {
+  for (const w of text.match(/\p{L}+/gu) ?? []) if (society.humanVerbSet.has(w.toLowerCase())) return w;
+  return undefined;
+}
 
 export interface PlotReview {
   /** What does not hold, one line each, for the Narrator (empty when the plot is coherent). */
@@ -163,7 +169,7 @@ export interface PlotReview {
  * brother), the runes do only what the canon says, nothing hints at the game. What can be repaired
  * is; a plot that contradicts the registry, the canon or the fourth wall cannot.
  */
-export function reviewPlot(plot: Plot, people: People, words: string[] = [], promised: readonly string[] = []): PlotReview {
+export function reviewPlot(plot: Plot, people: People, words: string[] = [], promised: readonly string[] = [], society: SocietyData = SEED_SOCIETY): PlotReview {
   const problems: string[] = [];
   // A person promised (T667, ADR-0351: said, not written yet) may be whom a quest sends to: the quest waits until they are in the world.
   const awaited = (n: string | undefined) => !!n && promised.some((x) => x.trim().toLowerCase() === n.trim().toLowerCase());
@@ -177,9 +183,9 @@ export function reviewPlot(plot: Plot, people: People, words: string[] = [], pro
       continue;
     }
     if (isAnimal(b.who)) {
-      const deed = HUMAN_DEED.exec(b.what);
+      const deed = humanDeedIn(b.what, society);
       if (deed) {
-        problems.push(`${b.who} è un animale e non «${deed[0]}» (tappa «${b.what}»)`);
+        problems.push(`${b.who} è un animale e non «${deed}» (tappa «${b.what}»)`);
         continue;
       }
       if (b.line) {
@@ -210,18 +216,20 @@ export function reviewPlot(plot: Plot, people: People, words: string[] = [], pro
   }
   // Relations: «mio fratello X» said by someone, «X, sorella di Y», «suo padre X» done by someone.
   const names = [...byName.keys()].sort((a, b) => b.length - a.length).map(escapeRe).join('|');
+  const binding = alt(society.bindingWords);
   const claim = (who: string, word: string, of: string, quote: string) => {
     if (who === of) return;
     const real = byName.get(who)?.family.find((r) => r.name === of);
-    if (real && relationKind(real) === relationKind(word)) return;
+    if (real && relationKind(real, society) === relationKind(word, society)) return;
     fatal = true;
     problems.push(`«${quote.trim()}»: per il registro ${who} ${real ? `è ${real.bond} di ${of}` : `non è parente di ${of}`}`);
   };
-  if (names) {
+  if (names && binding) {
+    const c = society.words.plots.claims;
     const end = '(?![\\p{L}])';
-    const mine = new RegExp(`(?<![\\p{L}])(?:mio|mia)\\s+(?<rel>${BINDING_WORDS})${end}\\s*,?\\s+(?<who>${names})${end}`, 'giu');
-    const his = new RegExp(`(?<![\\p{L}])(?:suo|sua)\\s+(?<rel>${BINDING_WORDS})${end}\\s*,?\\s+(?<who>${names})${end}`, 'giu');
-    const of = new RegExp(`(?<who>${names})${end}\\s*,?\\s*(?:è\\s+|era\\s+)?(?:il |la |lo |l')?(?:suo |sua )?(?<rel>${BINDING_WORDS})\\s+di\\s+(?<of>${names})${end}`, 'giu');
+    const mine = new RegExp(`(?<![\\p{L}])(?:${alt(c.mine)})\\s+(?<rel>${binding})${end}\\s*,?\\s+(?<who>${names})${end}`, 'giu');
+    const his = new RegExp(`(?<![\\p{L}])(?:${alt(c.his)})\\s+(?<rel>${binding})${end}\\s*,?\\s+(?<who>${names})${end}`, 'giu');
+    const of = new RegExp(`(?<who>${names})${end}\\s*,?\\s*(?:(?:${alt(c.copula)})\\s+)?(?:${optArticles(c.articles)})?(?:(?:${alt(c.his)})\\s+)?(?<rel>${binding})\\s+(?:${alt(c.of)})\\s+(?<of>${names})${end}`, 'giu');
     const said: Array<[string, string]> = [];
     for (const b of tappe) {
       if (b.line) said.push([b.line, b.who]);
@@ -233,7 +241,7 @@ export function reviewPlot(plot: Plot, people: People, words: string[] = [], pro
       for (const m of text.matchAll(of)) claim(m.groups!.who, m.groups!.rel, m.groups!.of, m[0]);
   }
   const text = plotText({ ...plot, beats: tappe, quest: missione });
-  const meta = metaBreak(text, words);
+  const meta = metaBreak(text, words, society.language);
   if (meta) {
     fatal = true;
     problems.push(`rompe la quarta parete o duplica le rune o spiega il lessico («${meta}»): dentro il mondo nessuno sa di essere in un gioco, le rune sono solo quelle del canone e nessuno traduce le parole della sua lingua`);
@@ -260,7 +268,7 @@ export const MASTER_BEATS = 8;
  * the local filter only). Nothing is repaired in silence: what does not hold goes back to the master, all of it. No quest: those are the
  * Narrator's. No call to the models.
  */
-export function masterPlot(raw: unknown, people: People, day: number, id: string, words: string[] = []): { plot: Plot } | { errors: string[] } {
+export function masterPlot(raw: unknown, people: People, day: number, id: string, words: string[] = [], society: SocietyData = SEED_SOCIETY): { plot: Plot } | { errors: string[] } {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const errors: string[] = [];
   const text = (v: unknown, max: number, what: string, optional = false): string | undefined => {
@@ -294,7 +302,7 @@ export function masterPlot(raw: unknown, people: People, day: number, id: string
   });
   if (errors.length) return { errors };
   const plot = plotFromRaw({ title, mystery: mystery ?? '', beats }, day, id);
-  const review = reviewPlot(plot, people, words);
+  const review = reviewPlot(plot, people, words, [], society);
   if (review.problems.length || !review.plot) return { errors: review.problems.length ? review.problems : ['la trama non regge'] };
   return { plot: review.plot };
 }

@@ -1,0 +1,1041 @@
+{
+  "id": "world.society",
+  "name": "La società del mondo",
+  "kind": "data",
+  "version": "0.1.0",
+  "description": "Le tabelle della gente del mondo: parole per lingua, legami, tratti, nomi di riserva, costanti delle vite lunghe, fasi e ruoli delle imprese, bivi e routine di chi non ha un programma.",
+  "society": {
+    "life": {
+      "days": {
+        "betrothed": 30,
+        "married": 60,
+        "birthGap": 60,
+        "colleagues": 21,
+        "bondGap": 30
+      },
+      "maxChildren": 3,
+      "chance": {
+        "wedding": 0.4,
+        "birth": 0.12,
+        "death": 0.002,
+        "move": 0.5,
+        "trade": 0.08,
+        "betrothal": 0.15,
+        "bond": 0.3
+      },
+      "order": [
+        "wedding",
+        "birth",
+        "death",
+        "move",
+        "trade",
+        "betrothal",
+        "bond"
+      ],
+      "weights": {
+        "wedding": 3,
+        "birth": 3,
+        "death": 3,
+        "move": 2,
+        "trade": 2,
+        "betrothal": 2,
+        "bond": 2
+      },
+      "rivalThreshold": 0.15,
+      "reflect": {
+        "lines": 3,
+        "days": 3,
+        "traitStep": 0.1,
+        "storyMax": 400,
+        "chronicleAfter": 8
+      }
+    },
+    "ventures": {
+      "yearDays": 24,
+      "harvest": {
+        "day": 16,
+        "days": 3,
+        "minCells": 4,
+        "workPerCell": 30,
+        "maxWork": 900,
+        "roles": [
+          { "role": "mietitore", "job": "farmer", "count": 3 },
+          { "role": "manovale", "job": "any", "count": 1 }
+        ]
+      },
+      "commonHouse": {
+        "excessFamilies": 3,
+        "side": 4
+      },
+      "house": {
+        "smallScale": 0.6,
+        "phases": [
+          { "name": "platea", "materials": { "item.ciocco": 4 }, "work": 200, "stage": 0.2 },
+          { "name": "muri", "materials": { "item.ciocco": 6, "item.chiodi": 4 }, "work": 600, "stage": 0.7 },
+          { "name": "tetto", "materials": { "item.ciocco": 6 }, "work": 450, "stage": 0.9 },
+          { "name": "finiture", "materials": { "item.chiodi": 2 }, "work": 250, "stage": 1 }
+        ],
+        "roles": [
+          { "role": "capomastro", "job": "smith", "count": 1 },
+          { "role": "manovale", "job": "any", "count": 2 }
+        ]
+      },
+      "away": {
+        "dayShare": 0.24,
+        "depositCap": 60
+      }
+    },
+    "forks": {
+      "defaults": [
+        { "when": "missing", "options": ["buy", "ask_neighbour", "ask_wanderer", "wait", "give_up"] },
+        { "when": "blocked", "options": ["wait", "go_home", "continue"] },
+        { "when": "full", "options": ["wait", "continue", "give_up"] }
+      ],
+      "leaning": {
+        "continue": { "loyalty": 0.5, "courage": 0.4 },
+        "wait": { "temper": -0.7, "faith": 0.2 },
+        "go_home": { "courage": -0.6, "loyalty": -0.3 },
+        "give_up": { "loyalty": -0.6, "temper": 0.4 },
+        "ask_neighbour": { "openness": 0.6, "distrust": -0.7 },
+        "ask_wanderer": { "curiosity": 0.6, "courage": 0.3, "distrust": -0.6 },
+        "buy": { "greed": -0.7, "openness": 0.2 },
+        "pray": { "faith": 1 }
+      },
+      "minWeight": 0.05
+    },
+    "words": {
+      "it": {
+        "activities": [
+          { "activity": "sleep", "stems": ["dorm", "riposa", "letto", "sonn"] },
+          { "activity": "hoe", "stems": ["zapp", "semin", "ara", "aro", "campo", "orto", "raccol", "mietere", "mieti"] },
+          { "activity": "cook", "stems": ["cucin", "impast", "forno", "pane", "zuppa"] },
+          { "activity": "eat", "stems": ["mangi", "cena", "pranz", "colazion"] },
+          { "activity": "pray", "stems": ["preg", "tempio", "altare", "medita"] },
+          { "activity": "trade", "stems": ["vend", "commerc", "merc", "banco", "baratt"] },
+          { "activity": "patrol", "stems": ["guard", "pattugl", "ronda", "sorveglia"] },
+          { "activity": "read", "stems": ["legg", "studi", "scriv", "libr"] },
+          { "activity": "fish", "stems": ["pesc"] },
+          { "activity": "chop_wood", "stems": ["legna", "ascia", "taglia", "tronc"] },
+          { "activity": "graze", "stems": ["pecor", "greg", "pascol", "capre", "mucche"] },
+          { "activity": "chat", "stems": ["chiacchier", "parla", "racconta", "piazza"] },
+          { "activity": "work", "stems": ["lavor", "forgia", "martell", "cuci", "cuce", "tess", "ripara", "intaglia", "bottega"] }
+        ],
+        "relations": {
+          "parent": { "m": "padre", "f": "madre", "n": "genitore", "words": ["padre", "madre", "mamma", "papà", "babbo", "genitore"] },
+          "child": { "m": "figlio", "f": "figlia", "words": ["figlio", "figlia", "figliastro", "figliastra", "bambino", "bambina"] },
+          "sibling": { "m": "fratello", "f": "sorella", "words": ["fratello", "fratellastro", "sorella", "sorellastra", "gemello", "gemella"] },
+          "spouse": { "m": "marito", "f": "moglie", "n": "coniuge", "words": ["marito", "moglie", "sposo", "sposa", "coniuge", "consorte"] },
+          "betrothed": { "m": "fidanzato", "f": "fidanzata", "words": ["fidanzato", "fidanzata"] },
+          "grandparent": { "m": "nonno", "f": "nonna", "words": ["nonno", "nonna"] },
+          "uncle_or_aunt": { "m": "zio", "f": "zia", "words": ["zio", "zia"] },
+          "grandchild_or_nephew": { "m": "nipote", "f": "nipote", "words": ["nipote", "nipotino", "nipotina"] },
+          "cousin": { "m": "cugino", "f": "cugina", "words": ["cugino", "cugina"] },
+          "sibling_in_law": { "m": "cognato", "f": "cognata", "words": ["cognato", "cognata"] },
+          "parent_in_law": { "m": "suocero", "f": "suocera", "words": ["suocero", "suocera"] },
+          "child_in_law": { "m": "genero", "f": "nuora", "words": ["genero", "nuora"] },
+          "mentor": { "m": "maestro", "f": "maestra", "words": ["maestro", "maestra", "mentore"] },
+          "apprentice": { "m": "apprendista", "f": "apprendista", "words": ["apprendista", "garzone", "allievo", "allieva", "discepolo", "discepola"] },
+          "owner": { "m": "padrone", "f": "padrona", "words": ["padrone", "padrona"] },
+          "servant": { "m": "servo", "f": "serva", "words": ["servo", "serva"] },
+          "pet": { "m": "animale", "f": "animale", "words": ["animale", "gatto", "gatta", "cane", "cani", "cagnolino", "cagnolina", "micio", "micia"] },
+          "friend": { "m": "amico", "f": "amica", "words": ["amico", "amica", "compagno", "compagna"] },
+          "rival": { "m": "rivale", "f": "rivale", "words": ["rivale", "nemico", "nemica"] },
+          "neighbor": { "m": "vicino", "f": "vicina", "words": ["vicino", "vicina"] },
+          "colleague": { "m": "collega", "f": "collega", "words": ["collega", "socio", "socia"] },
+          "acquaintance": { "m": "conoscente", "f": "conoscente", "words": ["conoscente"] }
+        },
+        "traits": {
+          "axes": {
+            "courage": ["pavido", "coraggioso"],
+            "openness": ["chiuso", "aperto"],
+            "greed": ["generoso", "avido"],
+            "loyalty": ["volubile", "leale"],
+            "faith": ["scettico", "devoto"],
+            "temper": ["paziente", "collerico"],
+            "curiosity": ["indifferente", "curioso"],
+            "distrust": ["fiducioso", "diffidente"]
+          },
+          "very": "molto ",
+          "about": "su ",
+          "strong": " (forte)",
+          "weak": " (debole)"
+        },
+        "names": {
+          "filler": ["il", "lo", "la", "i", "gli", "le", "l", "del", "della", "dello", "dei", "degli", "delle", "dal", "dalla", "dai", "di", "da", "de", "d", "e", "giovane", "vecchio", "vecchia", "rosso", "rossa", "sotto", "sopra", "pozzo", "mulino", "collina", "piccolo", "piccola"],
+          "titleParticles": ["il", "la", "lo", "del", "della", "dello", "dei", "delle", "di", "dal", "dalla", "da"],
+          "tradeArticles": ["il", "lo", "la", "i", "gli", "le", "l", "un", "uno", "una"],
+          "pool": {
+            "person": {
+              "female": ["Adelina", "Brunella", "Clelia", "Dorotea", "Elvira", "Filomena", "Giuditta", "Irene", "Lucrezia", "Nives", "Ornella", "Petronilla", "Quirina", "Rosalba", "Serafina", "Teodora", "Ursula", "Violante", "Zelinda", "Albina", "Benedetta", "Costanza", "Dafne", "Ersilia", "Fosca", "Gisella", "Ippolita", "Letizia", "Marianna", "Noemi"],
+              "male": ["Adelmo", "Baldo", "Cosimo", "Damiano", "Ermanno", "Fulvio", "Gerardo", "Ivo", "Leandro", "Manfredi", "Nestore", "Oreste", "Pasquale", "Quinto", "Raniero", "Settimio", "Teobaldo", "Umberto", "Vitale", "Zeno", "Amedeo", "Bonifacio", "Clemente", "Donato", "Egidio", "Folco", "Gaspare", "Lazzaro", "Matteo", "Ottavio"]
+            },
+            "animal": {
+              "female": ["Briciola", "Cannella", "Fuliggine", "Lucciola", "Mora", "Nocciola", "Pepita", "Stella", "Zucca", "Perla", "Ruggine", "Viola"],
+              "male": ["Baffo", "Carbone", "Fumo", "Gomitolo", "Lampo", "Pepe", "Tizzone", "Bricco", "Ciuffo", "Pallino", "Tobia", "Zenzero"]
+            }
+          },
+          "gender": {
+            "maleExceptions": ["luca", "andrea", "elia", "barnaba", "nicola", "mattia", "tobia", "enea", "battista", "geremia", "isaia", "giona", "zaccaria", "evangelista"],
+            "femaleNameEnds": ["a"],
+            "maleNameEnds": ["o"],
+            "femaleJobEnds": ["trice", "essa", "iera", "aia", "ina"],
+            "maleJobEnds": ["tore", "iere", "aio", "ino", "o"],
+            "femaleTradeEnd": "a",
+            "tradeStemVowels": ["a", "e", "i", "o"]
+          }
+        },
+        "life": {
+          "stages": {
+            "child": ["neonat", "bambin", "infan", "fanciull", "ragazzin", "cucciol", "lattant"],
+            "old": ["anzian", "vecch", "canut", "decrepit", "elder"],
+            "oldWords": ["old"],
+            "jobless": ["disoccupat", "senza lavoro", "senza mestiere", "vagabond", "mendicant", "nullafacent", "in cerca di lavoro", "perdigiorno", "sfaccendat"],
+            "young": ["giovan", "ragazz", "adolescen"],
+            "workChild": ["bambin", "neonat", "infan", "piccol"]
+          },
+          "newborn": {
+            "job": { "m": "bambino", "f": "bambina" },
+            "age": { "m": "neonato", "f": "neonata" },
+            "look": "piccolissimo, in fasce",
+            "persona": {
+              "m": "Sei {child}, un bambino appena nato, figlio di {a} e {b}. Guardi tutto con meraviglia e parli a versi.",
+              "f": "Sei {child}, una bambina appena nata, figlia di {a} e {b}. Guardi tutto con meraviglia e parli a versi."
+            },
+            "wandererJob": "bambino",
+            "wandererAge": "neonato",
+            "wandererPersona": {
+              "m": "Sei {child}, un bambino appena nato, figlio di {parent} e {ofOther}. Parli a monosillabi, guardi tutto con meraviglia.",
+              "f": "Sei {child}, una bambina appena nata, figlia di {parent} e {ofOther}. Parli a monosillabi, guardi tutto con meraviglia."
+            },
+            "wandererMemory": {
+              "m": "è nato nostro figlio, {child}",
+              "f": "è nata nostra figlia, {child}"
+            },
+            "wandererMessage": {
+              "m": "È nato {child}!",
+              "f": "È nata {child}!"
+            }
+          },
+          "events": {
+            "betrothal": "{a} e {b} si sono promessi",
+            "wedding": "{a} e {b} si sono sposati",
+            "birth": {
+              "m": "è nato {child}, figlio di {a} e {b}",
+              "f": "è nata {child}, figlia di {a} e {b}"
+            },
+            "move": {
+              "m": "{a} è andato a vivere con {b}",
+              "f": "{a} è andata a vivere con {b}"
+            },
+            "movePlace": " a {place}",
+            "tradeFound": "{a} ha trovato un mestiere: ora fa {to}",
+            "tradeChanged": "{a} ha lasciato il mestiere di {job} e ora fa {to}",
+            "death": {
+              "m": "{a} è morto nel sonno",
+              "f": "{a} è morta nel sonno"
+            },
+            "bondFriend": "{a} e {b} sono diventati amici",
+            "bondRival": "{a} e {b} sono diventati rivali"
+          },
+          "chronicle": {
+            "betrothal": { "m": "si è promesso a {other}", "f": "si è promessa a {other}" },
+            "wedding": "ha sposato {other}",
+            "birthSelf": { "m": "è nato", "f": "è nata" },
+            "birthPlace": " a {place}",
+            "birthParent": { "m": "è nato suo figlio {child}", "f": "è nata sua figlia {child}" },
+            "moveSelf": { "m": "è andato a vivere con {to}", "f": "è andata a vivere con {to}" },
+            "moveHost": "ha preso in casa {who}",
+            "tradeFound": "ha trovato un mestiere: ora fa {to}",
+            "tradeChanged": "ha lasciato il suo mestiere e ora fa {to}",
+            "deathSelf": { "m": "è morto nel sonno", "f": "è morta nel sonno" },
+            "deathOther": "ha perso {who}",
+            "bondFriend": { "m": "è diventato amico di {other}", "f": "è diventata amica di {other}" },
+            "bondRival": { "m": "è diventato rivale di {other}", "f": "è diventata rivale di {other}" }
+          }
+        },
+        "places": {
+          "beds": ["letto", "giaciglio", "branda", "pagliericcio", "amaca"],
+          "fields": ["campo", "orto", "arato", "solchi"],
+          "indoorJobs": ["fabbr", "forn", "oste", "locand", "bottega", "mercant", "sart", "panett", "cuoc", "tessit", "speziale", "scriv", "mago", "monac"]
+        },
+        "plots": {
+          "humanVerbs": {
+            "stems": ["scriv", "legg", "tess", "cuc", "cucin", "compr", "vend", "firm", "macin", "forgi", "cont", "preg", "parl", "dic", "raccont", "sussurr", "predic", "insegn"],
+            "endings": ["e", "a", "ono", "ano"]
+          },
+          "claims": {
+            "mine": ["mio", "mia"],
+            "his": ["suo", "sua"],
+            "copula": ["è", "era"],
+            "articles": ["il", "la", "lo", "l'"],
+            "of": ["di"]
+          }
+        },
+        "ventures": {
+          "fallbackTitle": "Un lavoro di molti",
+          "workerRole": "manovale",
+          "fallbackPlace": "il paese",
+          "fallbackConcept": "una casa",
+          "fallbackHouse": "una casetta",
+          "rebuildTitle": "Si ricostruisce {concept}",
+          "commonHouseTitle": "La casa comune di {place}",
+          "harvestTitle": "Il raccolto di {place}",
+          "harvestPhase": "mietitura",
+          "missingDone": "niente: è finita",
+          "missingNone": "niente",
+          "missingHours": "{hours} ore di lavoro",
+          "panelDone": "finita",
+          "panelPhase": "{name} ({index} di {total})",
+          "panelWaiting": "aspetta il materiale",
+          "panelHalted": "ferma",
+          "panelStopped": "ferma: nessuno ci lavora",
+          "panelNobody": "nessuno",
+          "memoryJoin": "Lavoro a «{title}», come {role}.",
+          "memoryDone": "Abbiamo finito «{title}».",
+          "chronicleDone": "ha finito con gli altri «{title}»",
+          "memoryBring": "{who} ha portato del materiale per «{title}»."
+        },
+        "forks": {
+          "whatFallback": "ciò che serve",
+          "meanings": {
+            "continue": "lascia perdere questo lavoro e va avanti col resto della giornata",
+            "wait": "aspetta un poco e poi riprova",
+            "go_home": "torna a casa e per oggi riposa",
+            "give_up": "lascia il lavoro e va in piazza a chiacchierare",
+            "ask_neighbour": "va a chiedere {what} a chi lavora qui vicino",
+            "ask_wanderer": "va a chiedere {what} al forestiero che è lì",
+            "buy": "va al magazzino della piazza a prendere {what}",
+            "pray": "si ferma a pregare, poi riprova"
+          },
+          "askWandererItem": "Ehi, ti avanza un po' di {item}?",
+          "askWandererHelp": "Ehi, ti avanza una mano?",
+          "askNeighbourItem": "Me ne presti un po', di {item}?",
+          "askNeighbourHelp": "Mi dai una mano?",
+          "situationItem": "per il lavoro manca {item}",
+          "situationOther": "il lavoro non si può fare come al solito",
+          "chronicleItem": "senza {item}, {meaning}",
+          "chronicleOther": "col lavoro fermo, {meaning}"
+        },
+        "routines": {
+          "default": [
+            { "when": "morning", "does": "si prepara per la giornata", "where": "home", "activity": "eat" },
+            { "when": "day", "does": "lavora come {job}", "fallback": "lavora", "where": "work" },
+            { "when": "evening", "does": "chiacchiera in piazza", "where": "square", "activity": "chat" },
+            { "when": "night", "does": "dorme", "where": "home", "activity": "sleep" }
+          ],
+          "child": [
+            { "when": "morning", "does": "gioca vicino a casa", "where": "home", "activity": "stroll" },
+            { "when": "day", "does": "gioca in piazza", "where": "square", "activity": "stroll" },
+            { "when": "evening", "does": "ascolta storie in piazza", "where": "square", "activity": "chat" },
+            { "when": "night", "does": "dorme", "where": "home", "activity": "sleep" }
+          ],
+          "wandererChild": [
+            { "when": "morning", "does": "gioca vicino a casa", "where": "home", "activity": "stroll" },
+            { "when": "day", "does": "segue il genitore al lavoro", "where": "work", "activity": "stroll" },
+            { "when": "evening", "does": "ascolta storie in piazza", "where": "square", "activity": "chat" },
+            { "when": "night", "does": "dorme", "where": "home", "activity": "sleep" }
+          ]
+        }
+      },
+      "en": {
+        "activities": [
+          { "activity": "sleep", "stems": ["sleep", "rest", "bed", "nap", "slumber"] },
+          { "activity": "hoe", "stems": ["hoe", "sow", "plow", "plough", "field", "garden", "harvest", "reap"] },
+          { "activity": "cook", "stems": ["cook", "bake", "knead", "oven", "bread", "soup", "stew"] },
+          { "activity": "eat", "stems": ["eat", "dinner", "supper", "lunch", "breakfast", "meal"] },
+          { "activity": "pray", "stems": ["pray", "temple", "altar", "shrine", "meditat"] },
+          { "activity": "trade", "stems": ["sell", "trade", "market", "stall", "barter", "merch"] },
+          { "activity": "patrol", "stems": ["guard", "patrol", "watch", "sentry"] },
+          { "activity": "read", "stems": ["read", "study", "writ", "book", "scroll"] },
+          { "activity": "fish", "stems": ["fish", "angl"] },
+          { "activity": "chop_wood", "stems": ["wood", "axe", "chop", "timber", "log"] },
+          { "activity": "graze", "stems": ["sheep", "flock", "graz", "goat", "cattle", "herd"] },
+          { "activity": "chat", "stems": ["chat", "talk", "gossip", "story", "square"] },
+          { "activity": "work", "stems": ["work", "forg", "hammer", "sew", "weav", "mend", "carv", "shop", "smith"] }
+        ],
+        "relations": {
+          "parent": { "m": "father", "f": "mother", "n": "parent", "words": ["father", "mother", "dad", "mom", "mum", "parent"] },
+          "child": { "m": "son", "f": "daughter", "n": "child", "words": ["son", "daughter", "stepson", "stepdaughter", "child", "boy", "girl"] },
+          "sibling": { "m": "brother", "f": "sister", "n": "sibling", "words": ["brother", "sister", "stepbrother", "stepsister", "twin", "sibling"] },
+          "spouse": { "m": "husband", "f": "wife", "n": "spouse", "words": ["husband", "wife", "spouse", "consort"] },
+          "betrothed": { "m": "fiance", "f": "fiancee", "n": "betrothed", "words": ["fiance", "fiancee", "betrothed"] },
+          "grandparent": { "m": "grandfather", "f": "grandmother", "n": "grandparent", "words": ["grandfather", "grandmother", "grandpa", "grandma", "grandparent"] },
+          "uncle_or_aunt": { "m": "uncle", "f": "aunt", "words": ["uncle", "aunt"] },
+          "grandchild_or_nephew": { "m": "nephew", "f": "niece", "n": "grandchild", "words": ["nephew", "niece", "grandson", "granddaughter", "grandchild"] },
+          "cousin": { "m": "cousin", "f": "cousin", "words": ["cousin"] },
+          "sibling_in_law": { "m": "brother-in-law", "f": "sister-in-law", "words": ["brother-in-law", "sister-in-law"] },
+          "parent_in_law": { "m": "father-in-law", "f": "mother-in-law", "words": ["father-in-law", "mother-in-law"] },
+          "child_in_law": { "m": "son-in-law", "f": "daughter-in-law", "words": ["son-in-law", "daughter-in-law"] },
+          "mentor": { "m": "master", "f": "mistress", "n": "mentor", "words": ["master", "mistress", "mentor", "teacher"] },
+          "apprentice": { "m": "apprentice", "f": "apprentice", "words": ["apprentice", "pupil", "disciple"] },
+          "owner": { "m": "owner", "f": "owner", "words": ["owner", "keeper"] },
+          "servant": { "m": "servant", "f": "servant", "words": ["servant", "maid", "steward"] },
+          "pet": { "m": "pet", "f": "pet", "words": ["pet", "animal", "cat", "dog", "hound", "puppy", "kitten"] },
+          "friend": { "m": "friend", "f": "friend", "words": ["friend", "companion"] },
+          "rival": { "m": "rival", "f": "rival", "words": ["rival", "enemy", "foe"] },
+          "neighbor": { "m": "neighbor", "f": "neighbor", "words": ["neighbor", "neighbour"] },
+          "colleague": { "m": "colleague", "f": "colleague", "words": ["colleague", "partner"] },
+          "acquaintance": { "m": "acquaintance", "f": "acquaintance", "words": ["acquaintance"] }
+        },
+        "traits": {
+          "axes": {
+            "courage": ["timid", "brave"],
+            "openness": ["guarded", "open"],
+            "greed": ["generous", "greedy"],
+            "loyalty": ["fickle", "loyal"],
+            "faith": ["skeptical", "devout"],
+            "temper": ["patient", "hot-tempered"],
+            "curiosity": ["indifferent", "curious"],
+            "distrust": ["trusting", "suspicious"]
+          },
+          "very": "very ",
+          "about": "on ",
+          "strong": " (strong)",
+          "weak": " (weak)"
+        },
+        "names": {
+          "filler": ["the", "of", "from", "by", "and", "old", "young", "red", "little", "big", "under", "over", "mill", "well", "hill"],
+          "titleParticles": ["the", "of", "from", "by"],
+          "tradeArticles": ["the", "a", "an"],
+          "pool": {
+            "person": {
+              "female": ["Agnes", "Beatrice", "Clara", "Dorothy", "Edith", "Florence", "Greta", "Hannah", "Iris", "Judith", "Lydia", "Martha", "Nora", "Olive", "Phoebe", "Rose", "Sylvia", "Tamsin", "Ursula", "Vera", "Willa", "Alice", "Bridget", "Celia", "Eleanor", "Freya", "Hazel", "Mabel", "Naomi", "Ruth"],
+              "male": ["Arthur", "Bram", "Cedric", "Dunstan", "Edmund", "Felix", "Gideon", "Hugh", "Isaac", "Jasper", "Lionel", "Martin", "Nathan", "Oswald", "Peter", "Quentin", "Rowan", "Simon", "Thomas", "Victor", "Walter", "Alden", "Bernard", "Caleb", "Edgar", "Gilbert", "Henry", "Jonas", "Miles", "Owen"]
+            },
+            "animal": {
+              "female": ["Clover", "Hazel", "Maple", "Nutmeg", "Pebble", "Pip", "Poppy", "Star", "Willow", "Amber", "Berry", "Pearl"],
+              "male": ["Ash", "Bramble", "Cinder", "Flint", "Moss", "Pepper", "Rusty", "Soot", "Thistle", "Toby", "Smoky", "Ginger"]
+            }
+          },
+          "gender": {
+            "maleExceptions": ["joshua", "ezra", "jonah", "noah", "luca", "elijah"],
+            "femaleNameEnds": ["a"],
+            "maleNameEnds": [],
+            "femaleJobEnds": ["ess", "woman", "maid"],
+            "maleJobEnds": ["man", "boy"],
+            "femaleTradeEnd": "",
+            "tradeStemVowels": []
+          }
+        },
+        "life": {
+          "stages": {
+            "child": ["infant", "baby", "child", "toddler", "kid", "cub", "puppy", "kitten"],
+            "old": ["elder", "aged", "graybeard", "greybeard", "decrepit"],
+            "oldWords": ["old"],
+            "jobless": ["jobless", "unemployed", "vagrant", "beggar", "idler", "looking for work", "without work"],
+            "young": ["young", "youth", "teen", "lad", "lass"],
+            "workChild": ["infant", "baby", "child", "little"]
+          },
+          "newborn": {
+            "job": { "m": "child", "f": "child" },
+            "age": { "m": "newborn", "f": "newborn" },
+            "look": "tiny, in swaddling clothes",
+            "persona": {
+              "m": "You are {child}, a newborn boy, son of {a} and {b}. You look at everything with wonder and babble.",
+              "f": "You are {child}, a newborn girl, daughter of {a} and {b}. You look at everything with wonder and babble."
+            },
+            "wandererJob": "child",
+            "wandererAge": "newborn",
+            "wandererPersona": {
+              "m": "You are {child}, a newborn boy, son of {parent} and {ofOther}. You speak in single syllables and look at everything with wonder.",
+              "f": "You are {child}, a newborn girl, daughter of {parent} and {ofOther}. You speak in single syllables and look at everything with wonder."
+            },
+            "wandererMemory": {
+              "m": "our son {child} was born",
+              "f": "our daughter {child} was born"
+            },
+            "wandererMessage": {
+              "m": "{child} was born!",
+              "f": "{child} was born!"
+            }
+          },
+          "events": {
+            "betrothal": "{a} and {b} became betrothed",
+            "wedding": "{a} and {b} married",
+            "birth": {
+              "m": "{child} was born, son of {a} and {b}",
+              "f": "{child} was born, daughter of {a} and {b}"
+            },
+            "move": {
+              "m": "{a} moved in with {b}",
+              "f": "{a} moved in with {b}"
+            },
+            "movePlace": " in {place}",
+            "tradeFound": "{a} found a trade: now works as {to}",
+            "tradeChanged": "{a} left the trade of {job} and now works as {to}",
+            "death": {
+              "m": "{a} passed away in sleep",
+              "f": "{a} passed away in sleep"
+            },
+            "bondFriend": "{a} and {b} became friends",
+            "bondRival": "{a} and {b} became rivals"
+          },
+          "chronicle": {
+            "betrothal": { "m": "became betrothed to {other}", "f": "became betrothed to {other}" },
+            "wedding": "married {other}",
+            "birthSelf": { "m": "was born", "f": "was born" },
+            "birthPlace": " in {place}",
+            "birthParent": { "m": "welcomed a son, {child}", "f": "welcomed a daughter, {child}" },
+            "moveSelf": { "m": "moved in with {to}", "f": "moved in with {to}" },
+            "moveHost": "took {who} into the household",
+            "tradeFound": "found a trade: now works as {to}",
+            "tradeChanged": "changed trade and now works as {to}",
+            "deathSelf": { "m": "passed away in sleep", "f": "passed away in sleep" },
+            "deathOther": "lost {who}",
+            "bondFriend": { "m": "became friends with {other}", "f": "became friends with {other}" },
+            "bondRival": { "m": "became rivals with {other}", "f": "became rivals with {other}" }
+          }
+        },
+        "places": {
+          "beds": ["bed", "cot", "bunk", "hammock", "pallet", "mattress"],
+          "fields": ["field", "garden", "plowed", "ploughed", "furrow"],
+          "indoorJobs": ["smith", "baker", "innkeep", "tavern", "shop", "merchant", "tailor", "cook", "weav", "apothecar", "scribe", "clerk", "mage", "monk"]
+        },
+        "plots": {
+          "humanVerbs": {
+            "stems": ["writ", "read", "weav", "sew", "cook", "buy", "sell", "sign", "mill", "forg", "count", "pray", "speak", "talk", "tell", "whisper", "preach", "teach"],
+            "endings": ["", "s", "es", "ed", "ing"]
+          },
+          "claims": {
+            "mine": ["my"],
+            "his": ["his", "her", "their"],
+            "copula": ["is", "was"],
+            "articles": ["the"],
+            "of": ["of"]
+          }
+        },
+        "ventures": {
+          "fallbackTitle": "A common work",
+          "workerRole": "laborer",
+          "fallbackPlace": "the village",
+          "fallbackConcept": "a house",
+          "fallbackHouse": "a cottage",
+          "rebuildTitle": "Rebuilding {concept}",
+          "commonHouseTitle": "The common house of {place}",
+          "harvestTitle": "The harvest of {place}",
+          "harvestPhase": "reaping",
+          "missingDone": "nothing: it is finished",
+          "missingNone": "nothing",
+          "missingHours": "{hours} hours of work",
+          "panelDone": "finished",
+          "panelPhase": "{name} ({index} of {total})",
+          "panelWaiting": "waiting for materials",
+          "panelHalted": "stopped",
+          "panelStopped": "stopped: nobody is working on it",
+          "panelNobody": "nobody",
+          "memoryJoin": "Working on \"{title}\", as {role}.",
+          "memoryDone": "We finished \"{title}\".",
+          "chronicleDone": "finished \"{title}\" with the others",
+          "memoryBring": "{who} brought materials for \"{title}\"."
+        },
+        "forks": {
+          "whatFallback": "what is needed",
+          "meanings": {
+            "continue": "drops this task and moves on with the rest of the day",
+            "wait": "waits a while and tries again",
+            "go_home": "goes home and rests for the day",
+            "give_up": "leaves work and goes to the square to chat",
+            "ask_neighbour": "asks someone working nearby for {what}",
+            "ask_wanderer": "asks the stranger nearby for {what}",
+            "buy": "goes to the square's storehouse to fetch {what}",
+            "pray": "pauses to pray, then tries again"
+          },
+          "askWandererItem": "Hey, can you spare some {item}?",
+          "askWandererHelp": "Hey, could you lend a hand?",
+          "askNeighbourItem": "Could you lend me some {item}?",
+          "askNeighbourHelp": "Can you give me a hand?",
+          "situationItem": "{item} is missing for the work",
+          "situationOther": "the work cannot go on as usual",
+          "chronicleItem": "without {item}, {meaning}",
+          "chronicleOther": "with work stalled, {meaning}"
+        },
+        "routines": {
+          "default": [
+            { "when": "morning", "does": "gets ready for the day", "where": "home", "activity": "eat" },
+            { "when": "day", "does": "works as {job}", "fallback": "works", "where": "work" },
+            { "when": "evening", "does": "chats in the square", "where": "square", "activity": "chat" },
+            { "when": "night", "does": "sleeps", "where": "home", "activity": "sleep" }
+          ],
+          "child": [
+            { "when": "morning", "does": "plays near home", "where": "home", "activity": "stroll" },
+            { "when": "day", "does": "plays in the square", "where": "square", "activity": "stroll" },
+            { "when": "evening", "does": "listens to stories in the square", "where": "square", "activity": "chat" },
+            { "when": "night", "does": "sleeps", "where": "home", "activity": "sleep" }
+          ],
+          "wandererChild": [
+            { "when": "morning", "does": "plays near home", "where": "home", "activity": "stroll" },
+            { "when": "day", "does": "follows their parent to work", "where": "work", "activity": "stroll" },
+            { "when": "evening", "does": "listens to stories in the square", "where": "square", "activity": "chat" },
+            { "when": "night", "does": "sleeps", "where": "home", "activity": "sleep" }
+          ]
+        }
+      },
+      "fr": {
+        "activities": [
+          { "activity": "sleep", "stems": ["dorm", "repos", "lit", "sommeil"] },
+          { "activity": "hoe", "stems": ["bin", "sem", "labour", "champ", "potager", "recolt", "moisson"] },
+          { "activity": "cook", "stems": ["cuisin", "petr", "four", "pain", "soupe"] },
+          { "activity": "eat", "stems": ["mang", "diner", "dejeun", "repas"] },
+          { "activity": "pray", "stems": ["pri", "temple", "autel", "medit"] },
+          { "activity": "trade", "stems": ["vend", "commerc", "march", "etal", "troqu"] },
+          { "activity": "patrol", "stems": ["gard", "patrouill", "ronde", "surveill"] },
+          { "activity": "read", "stems": ["lit", "lis", "etudi", "ecri", "livr"] },
+          { "activity": "fish", "stems": ["pech"] },
+          { "activity": "chop_wood", "stems": ["bois", "hache", "coup", "buchi"] },
+          { "activity": "graze", "stems": ["mouton", "troupeau", "pait", "chevr", "vach"] },
+          { "activity": "chat", "stems": ["bavard", "parl", "racont", "place"] },
+          { "activity": "work", "stems": ["travaill", "forg", "martel", "coud", "tiss", "repar", "taill", "atelier"] }
+        ],
+        "relations": {
+          "parent": { "m": "père", "f": "mère", "n": "parent", "words": ["père", "mère", "papa", "maman", "parent"] },
+          "child": { "m": "fils", "f": "fille", "n": "enfant", "words": ["fils", "fille", "enfant", "beau-fils", "belle-fille"] },
+          "sibling": { "m": "frère", "f": "sœur", "words": ["frère", "sœur", "soeur", "jumeau", "jumelle"] },
+          "spouse": { "m": "mari", "f": "femme", "n": "époux", "words": ["mari", "femme", "époux", "épouse", "conjoint", "conjointe"] },
+          "betrothed": { "m": "fiancé", "f": "fiancée", "words": ["fiancé", "fiancée"] },
+          "grandparent": { "m": "grand-père", "f": "grand-mère", "words": ["grand-père", "grand-mère"] },
+          "uncle_or_aunt": { "m": "oncle", "f": "tante", "words": ["oncle", "tante"] },
+          "grandchild_or_nephew": { "m": "neveu", "f": "nièce", "words": ["neveu", "nièce", "petit-fils", "petite-fille"] },
+          "cousin": { "m": "cousin", "f": "cousine", "words": ["cousin", "cousine"] },
+          "sibling_in_law": { "m": "beau-frère", "f": "belle-sœur", "words": ["beau-frère", "belle-sœur"] },
+          "parent_in_law": { "m": "beau-père", "f": "belle-mère", "words": ["beau-père", "belle-mère"] },
+          "child_in_law": { "m": "gendre", "f": "bru", "words": ["gendre", "bru"] },
+          "mentor": { "m": "maître", "f": "maîtresse", "words": ["maître", "maîtresse", "mentor"] },
+          "apprentice": { "m": "apprenti", "f": "apprentie", "words": ["apprenti", "apprentie", "élève", "disciple"] },
+          "owner": { "m": "maître", "f": "maîtresse", "words": ["propriétaire", "maître", "maîtresse"] },
+          "servant": { "m": "serviteur", "f": "servante", "words": ["serviteur", "servante", "valet"] },
+          "pet": { "m": "animal", "f": "animal", "words": ["animal", "chat", "chatte", "chien", "chienne"] },
+          "friend": { "m": "ami", "f": "amie", "words": ["ami", "amie", "compagnon", "compagne"] },
+          "rival": { "m": "rival", "f": "rivale", "words": ["rival", "rivale", "ennemi", "ennemie"] },
+          "neighbor": { "m": "voisin", "f": "voisine", "words": ["voisin", "voisine"] },
+          "colleague": { "m": "collègue", "f": "collègue", "words": ["collègue", "associé", "associée"] },
+          "acquaintance": { "m": "connaissance", "f": "connaissance", "words": ["connaissance"] }
+        },
+        "traits": {
+          "axes": {
+            "courage": ["craintif", "courageux"],
+            "openness": ["fermé", "ouvert"],
+            "greed": ["généreux", "avide"],
+            "loyalty": ["inconstant", "loyal"],
+            "faith": ["sceptique", "dévot"],
+            "temper": ["patient", "colérique"],
+            "curiosity": ["indifférent", "curieux"],
+            "distrust": ["confiant", "méfiant"]
+          },
+          "very": "très ",
+          "about": "sur ",
+          "strong": " (fort)",
+          "weak": " (faible)"
+        },
+        "names": {
+          "filler": ["le", "la", "les", "l", "du", "de", "des", "d", "et", "vieux", "vieille", "jeune", "rouge", "petit", "petite", "moulin", "puits", "colline"],
+          "titleParticles": ["le", "la", "du", "de", "des"],
+          "tradeArticles": ["le", "la", "les", "l", "un", "une"],
+          "pool": {
+            "person": {
+              "female": ["Adèle", "Blanche", "Céleste", "Delphine", "Éloïse", "Fanny", "Gisèle", "Hélène", "Inès", "Jeanne", "Louise", "Margot", "Noémie", "Odette", "Pauline", "Rosalie", "Solène", "Thérèse", "Ursule", "Valérie"],
+              "male": ["Alain", "Bastien", "Cédric", "Damien", "Étienne", "Félix", "Gaspard", "Henri", "Isidore", "Julien", "Laurent", "Marcel", "Nicolas", "Olivier", "Pascal", "Quentin", "Renaud", "Simon", "Thibault", "Victor"]
+            },
+            "animal": {
+              "female": ["Miette", "Cannelle", "Étoile", "Noisette", "Perle", "Violette", "Plume", "Fleur"],
+              "male": ["Charbon", "Nuage", "Éclair", "Poivre", "Biscuit", "Filou", "Grisou", "Tison"]
+            }
+          },
+          "gender": {
+            "maleExceptions": ["antoine", "pierre", "claude", "baptiste", "alexandre"],
+            "femaleNameEnds": ["e", "a"],
+            "maleNameEnds": [],
+            "femaleJobEnds": ["ière", "euse", "trice", "esse", "ienne"],
+            "maleJobEnds": ["ier", "eur", "teur", "ien"],
+            "femaleTradeEnd": "e",
+            "tradeStemVowels": ["e"]
+          }
+        },
+        "life": {
+          "stages": {
+            "child": ["nouveau-ne", "bebe", "enfant", "gamin", "fillette", "garconnet", "nourrisson"],
+            "old": ["vieux", "vieil", "ancien", "age", "aieul"],
+            "oldWords": ["old"],
+            "jobless": ["sans emploi", "sans metier", "vagabond", "mendiant", "oisif"],
+            "young": ["jeune", "adolescent"],
+            "workChild": ["bebe", "enfant", "petit", "nourrisson"]
+          },
+          "newborn": {
+            "job": { "m": "enfant", "f": "enfant" },
+            "age": { "m": "nouveau-né", "f": "nouveau-née" },
+            "look": "tout petit, emmailloté",
+            "persona": {
+              "m": "Tu es {child}, un garçon nouveau-né, fils de {a} et {b}. Tu regardes tout avec émerveillement.",
+              "f": "Tu es {child}, une fille nouveau-née, fille de {a} et {b}. Tu regardes tout avec émerveillement."
+            },
+            "wandererJob": "enfant",
+            "wandererAge": "nouveau-né",
+            "wandererPersona": {
+              "m": "Tu es {child}, un garçon nouveau-né, fils de {parent} et {ofOther}. Tu regardes tout avec émerveillement.",
+              "f": "Tu es {child}, une fille nouveau-née, fille de {parent} et {ofOther}. Tu regardes tout avec émerveillement."
+            },
+            "wandererMemory": {
+              "m": "notre fils {child} est né",
+              "f": "notre fille {child} est née"
+            },
+            "wandererMessage": {
+              "m": "{child} est né !",
+              "f": "{child} est née !"
+            }
+          },
+          "events": {
+            "betrothal": "{a} et {b} se sont fiancés",
+            "wedding": "{a} et {b} se sont mariés",
+            "birth": {
+              "m": "{child} est né, fils de {a} et {b}",
+              "f": "{child} est née, fille de {a} et {b}"
+            },
+            "move": {
+              "m": "{a} est allé vivre chez {b}",
+              "f": "{a} est allée vivre chez {b}"
+            },
+            "movePlace": " à {place}",
+            "tradeFound": "{a} a trouvé un métier : maintenant fait {to}",
+            "tradeChanged": "{a} a quitté le métier de {job} pour devenir {to}",
+            "death": {
+              "m": "{a} est mort dans son sommeil",
+              "f": "{a} est morte dans son sommeil"
+            },
+            "bondFriend": "{a} et {b} sont devenus amis",
+            "bondRival": "{a} et {b} sont devenus rivaux"
+          },
+          "chronicle": {
+            "betrothal": { "m": "s'est fiancé à {other}", "f": "s'est fiancée à {other}" },
+            "wedding": "a épousé {other}",
+            "birthSelf": { "m": "est né", "f": "est née" },
+            "birthPlace": " à {place}",
+            "birthParent": { "m": "a eu un fils, {child}", "f": "a eu une fille, {child}" },
+            "moveSelf": { "m": "est allé vivre chez {to}", "f": "est allée vivre chez {to}" },
+            "moveHost": "a accueilli {who} chez soi",
+            "tradeFound": "a trouvé un métier : maintenant {to}",
+            "tradeChanged": "a changé de métier pour devenir {to}",
+            "deathSelf": { "m": "est mort dans son sommeil", "f": "est morte dans son sommeil" },
+            "deathOther": "a perdu {who}",
+            "bondFriend": { "m": "est devenu ami avec {other}", "f": "est devenue amie avec {other}" },
+            "bondRival": { "m": "est devenu rival de {other}", "f": "est devenue rivale de {other}" }
+          }
+        },
+        "places": {
+          "beds": ["lit", "couchette", "paillasse", "hamac"],
+          "fields": ["champ", "potager", "labour", "sillon"],
+          "indoorJobs": ["forgeron", "boulang", "aubergist", "boutiqu", "marchand", "taill", "cuisin", "tisser", "apothicaire", "scribe", "mage", "moine"]
+        },
+        "plots": {
+          "humanVerbs": {
+            "stems": ["ecri", "lis", "tiss", "coud", "cuisin", "achet", "vend", "sign", "moul", "forg", "compt", "pri", "parl", "racont", "chuchot", "prech", "enseign"],
+            "endings": ["e", "t", "s", "ent", "ont"]
+          },
+          "claims": {
+            "mine": ["mon", "ma"],
+            "his": ["son", "sa"],
+            "copula": ["est", "était"],
+            "articles": ["le", "la", "l'"],
+            "of": ["de", "du"]
+          }
+        },
+        "ventures": {
+          "fallbackTitle": "Un travail commun",
+          "workerRole": "manœuvre",
+          "fallbackPlace": "le village",
+          "fallbackConcept": "une maison",
+          "fallbackHouse": "une maisonnette",
+          "rebuildTitle": "Reconstruction de {concept}",
+          "commonHouseTitle": "La maison commune de {place}",
+          "harvestTitle": "La moisson de {place}",
+          "harvestPhase": "moisson",
+          "missingDone": "rien : c'est fini",
+          "missingNone": "rien",
+          "missingHours": "{hours} heures de travail",
+          "panelDone": "finie",
+          "panelPhase": "{name} ({index} sur {total})",
+          "panelWaiting": "attend les matériaux",
+          "panelHalted": "arrêtée",
+          "panelStopped": "arrêtée : personne n'y travaille",
+          "panelNobody": "personne",
+          "memoryJoin": "Je travaille à « {title} », comme {role}.",
+          "memoryDone": "Nous avons fini « {title} ».",
+          "chronicleDone": "a fini « {title} » avec les autres",
+          "memoryBring": "{who} a apporté des matériaux pour « {title} »."
+        },
+        "forks": {
+          "whatFallback": "ce qu'il faut",
+          "meanings": {
+            "continue": "laisse tomber cette tâche et poursuit la journée",
+            "wait": "attend un peu puis réessaie",
+            "go_home": "rentre chez soi se reposer",
+            "give_up": "laisse le travail et va bavarder sur la place",
+            "ask_neighbour": "va demander {what} à un voisin de travail",
+            "ask_wanderer": "va demander {what} au voyageur présent",
+            "buy": "va chercher {what} au dépôt de la place",
+            "pray": "s'arrête pour prier, puis réessaie"
+          },
+          "askWandererItem": "Hé, aurais-tu un peu de {item} ?",
+          "askWandererHelp": "Hé, tu pourrais m'aider ?",
+          "askNeighbourItem": "Tu peux me prêter un peu de {item} ?",
+          "askNeighbourHelp": "Tu me donnes un coup de main ?",
+          "situationItem": "il manque {item} pour le travail",
+          "situationOther": "le travail ne peut pas continuer comme d'habitude",
+          "chronicleItem": "sans {item}, {meaning}",
+          "chronicleOther": "le travail bloqué, {meaning}"
+        },
+        "routines": {
+          "default": [
+            { "when": "morning", "does": "se prépare pour la journée", "where": "home", "activity": "eat" },
+            { "when": "day", "does": "travaille comme {job}", "fallback": "travaille", "where": "work" },
+            { "when": "evening", "does": "bavarde sur la place", "where": "square", "activity": "chat" },
+            { "when": "night", "does": "dort", "where": "home", "activity": "sleep" }
+          ],
+          "child": [
+            { "when": "morning", "does": "joue près de la maison", "where": "home", "activity": "stroll" },
+            { "when": "day", "does": "joue sur la place", "where": "square", "activity": "stroll" },
+            { "when": "evening", "does": "écoute des histoires sur la place", "where": "square", "activity": "chat" },
+            { "when": "night", "does": "dort", "where": "home", "activity": "sleep" }
+          ],
+          "wandererChild": [
+            { "when": "morning", "does": "joue près de la maison", "where": "home", "activity": "stroll" },
+            { "when": "day", "does": "suit son parent au travail", "where": "work", "activity": "stroll" },
+            { "when": "evening", "does": "écoute des histoires sur la place", "where": "square", "activity": "chat" },
+            { "when": "night", "does": "dort", "where": "home", "activity": "sleep" }
+          ]
+        }
+      },
+      "es": {
+        "activities": [
+          { "activity": "sleep", "stems": ["duerm", "dorm", "descans", "cama", "suen"] },
+          { "activity": "hoe", "stems": ["cava", "siembr", "sembr", "ara", "campo", "huert", "cosech", "sieg"] },
+          { "activity": "cook", "stems": ["cocin", "amas", "horno", "pan", "sopa"] },
+          { "activity": "eat", "stems": ["com", "cena", "almuerz", "desayun"] },
+          { "activity": "pray", "stems": ["rez", "templ", "altar", "medit"] },
+          { "activity": "trade", "stems": ["vend", "comerci", "mercad", "puest", "truequ"] },
+          { "activity": "patrol", "stems": ["guard", "patrull", "ronda", "vigil"] },
+          { "activity": "read", "stems": ["lee", "estudi", "escrib", "libr"] },
+          { "activity": "fish", "stems": ["pesc"] },
+          { "activity": "chop_wood", "stems": ["lena", "hacha", "tal", "tronc"] },
+          { "activity": "graze", "stems": ["ovej", "reban", "past", "cabr", "vacas"] },
+          { "activity": "chat", "stems": ["charl", "habl", "cuent", "plaza"] },
+          { "activity": "work", "stems": ["trabaj", "forj", "martill", "cos", "tej", "repar", "tall", "taller"] }
+        ],
+        "relations": {
+          "parent": { "m": "padre", "f": "madre", "n": "progenitor", "words": ["padre", "madre", "papá", "mamá", "progenitor"] },
+          "child": { "m": "hijo", "f": "hija", "words": ["hijo", "hija", "hijastro", "hijastra", "niño", "niña"] },
+          "sibling": { "m": "hermano", "f": "hermana", "words": ["hermano", "hermana", "hermanastro", "hermanastra", "gemelo", "gemela"] },
+          "spouse": { "m": "marido", "f": "esposa", "n": "cónyuge", "words": ["marido", "esposo", "esposa", "mujer", "cónyuge"] },
+          "betrothed": { "m": "prometido", "f": "prometida", "words": ["prometido", "prometida", "novio", "novia"] },
+          "grandparent": { "m": "abuelo", "f": "abuela", "words": ["abuelo", "abuela"] },
+          "uncle_or_aunt": { "m": "tío", "f": "tía", "words": ["tío", "tía"] },
+          "grandchild_or_nephew": { "m": "nieto", "f": "nieta", "words": ["nieto", "nieta", "sobrino", "sobrina"] },
+          "cousin": { "m": "primo", "f": "prima", "words": ["primo", "prima"] },
+          "sibling_in_law": { "m": "cuñado", "f": "cuñada", "words": ["cuñado", "cuñada"] },
+          "parent_in_law": { "m": "suegro", "f": "suegra", "words": ["suegro", "suegra"] },
+          "child_in_law": { "m": "yerno", "f": "nuera", "words": ["yerno", "nuera"] },
+          "mentor": { "m": "maestro", "f": "maestra", "words": ["maestro", "maestra", "mentor"] },
+          "apprentice": { "m": "aprendiz", "f": "aprendiz", "words": ["aprendiz", "discípulo", "discípula", "alumno", "alumna"] },
+          "owner": { "m": "dueño", "f": "dueña", "words": ["dueño", "dueña", "amo", "ama"] },
+          "servant": { "m": "sirviente", "f": "sirvienta", "words": ["sirviente", "sirvienta", "criado", "criada"] },
+          "pet": { "m": "animal", "f": "animal", "words": ["animal", "mascota", "gato", "gata", "perro", "perra"] },
+          "friend": { "m": "amigo", "f": "amiga", "words": ["amigo", "amiga", "compañero", "compañera"] },
+          "rival": { "m": "rival", "f": "rival", "words": ["rival", "enemigo", "enemiga"] },
+          "neighbor": { "m": "vecino", "f": "vecina", "words": ["vecino", "vecina"] },
+          "colleague": { "m": "colega", "f": "colega", "words": ["colega", "socio", "socia"] },
+          "acquaintance": { "m": "conocido", "f": "conocida", "words": ["conocido", "conocida"] }
+        },
+        "traits": {
+          "axes": {
+            "courage": ["temeroso", "valiente"],
+            "openness": ["cerrado", "abierto"],
+            "greed": ["generoso", "codicioso"],
+            "loyalty": ["voluble", "leal"],
+            "faith": ["escéptico", "devoto"],
+            "temper": ["paciente", "colérico"],
+            "curiosity": ["indiferente", "curioso"],
+            "distrust": ["confiado", "desconfiado"]
+          },
+          "very": "muy ",
+          "about": "sobre ",
+          "strong": " (fuerte)",
+          "weak": " (débil)"
+        },
+        "names": {
+          "filler": ["el", "la", "los", "las", "del", "de", "y", "viejo", "vieja", "joven", "rojo", "roja", "pequeno", "pequena", "molino", "pozo", "colina"],
+          "titleParticles": ["el", "la", "del", "de"],
+          "tradeArticles": ["el", "la", "los", "las", "un", "una"],
+          "pool": {
+            "person": {
+              "female": ["Adela", "Blanca", "Clara", "Dolores", "Elena", "Flora", "Gloria", "Inés", "Juana", "Lucía", "Marta", "Nuria", "Olga", "Paloma", "Rosa", "Sofía", "Teresa", "Úrsula", "Vera", "Zulema"],
+              "male": ["Álvaro", "Bruno", "César", "Diego", "Esteban", "Félix", "Gonzalo", "Hugo", "Iván", "Jaime", "Lorenzo", "Mateo", "Nicolás", "Óscar", "Pedro", "Quintín", "Ramón", "Simón", "Tomás", "Víctor"]
+            },
+            "animal": {
+              "female": ["Miga", "Canela", "Chispa", "Mora", "Perla", "Estrella", "Luna", "Nube"],
+              "male": ["Carbón", "Humo", "Rayo", "Pimienta", "Brasa", "Bigote", "Lucero", "Tizón"]
+            }
+          },
+          "gender": {
+            "maleExceptions": ["luca", "borja", "josua"],
+            "femaleNameEnds": ["a"],
+            "maleNameEnds": ["o"],
+            "femaleJobEnds": ["era", "ora", "esa", "ina", "triz"],
+            "maleJobEnds": ["ero", "or", "ino", "o"],
+            "femaleTradeEnd": "a",
+            "tradeStemVowels": ["a", "e", "o"]
+          }
+        },
+        "life": {
+          "stages": {
+            "child": ["recien nacido", "bebe", "nino", "nina", "infante", "chiquill", "cachorr"],
+            "old": ["ancian", "viej", "canos", "decrepit"],
+            "oldWords": ["old"],
+            "jobless": ["sin trabajo", "sin oficio", "vagabund", "mendig", "ocioso"],
+            "young": ["joven", "muchach", "adolescent"],
+            "workChild": ["nino", "nina", "bebe", "pequen"]
+          },
+          "newborn": {
+            "job": { "m": "niño", "f": "niña" },
+            "age": { "m": "recién nacido", "f": "recién nacida" },
+            "look": "pequeñísimo, en pañales",
+            "persona": {
+              "m": "Eres {child}, un niño recién nacido, hijo de {a} y {b}. Miras todo con asombro.",
+              "f": "Eres {child}, una niña recién nacida, hija de {a} y {b}. Miras todo con asombro."
+            },
+            "wandererJob": "niño",
+            "wandererAge": "recién nacido",
+            "wandererPersona": {
+              "m": "Eres {child}, un niño recién nacido, hijo de {parent} y {ofOther}. Miras todo con asombro.",
+              "f": "Eres {child}, una niña recién nacida, hija de {parent} y {ofOther}. Miras todo con asombro."
+            },
+            "wandererMemory": {
+              "m": "nació nuestro hijo, {child}",
+              "f": "nació nuestra hija, {child}"
+            },
+            "wandererMessage": {
+              "m": "¡Ha nacido {child}!",
+              "f": "¡Ha nacido {child}!"
+            }
+          },
+          "events": {
+            "betrothal": "{a} y {b} se han prometido",
+            "wedding": "{a} y {b} se han casado",
+            "birth": {
+              "m": "ha nacido {child}, hijo de {a} y {b}",
+              "f": "ha nacido {child}, hija de {a} y {b}"
+            },
+            "move": {
+              "m": "{a} se ha ido a vivir con {b}",
+              "f": "{a} se ha ido a vivir con {b}"
+            },
+            "movePlace": " a {place}",
+            "tradeFound": "{a} ha encontrado un oficio: ahora hace de {to}",
+            "tradeChanged": "{a} ha dejado el oficio de {job} y ahora hace de {to}",
+            "death": {
+              "m": "{a} ha muerto mientras dormía",
+              "f": "{a} ha muerto mientras dormía"
+            },
+            "bondFriend": "{a} y {b} se han hecho amigos",
+            "bondRival": "{a} y {b} se han hecho rivales"
+          },
+          "chronicle": {
+            "betrothal": { "m": "se prometió con {other}", "f": "se prometió con {other}" },
+            "wedding": "se casó con {other}",
+            "birthSelf": { "m": "nació", "f": "nació" },
+            "birthPlace": " en {place}",
+            "birthParent": { "m": "nació su hijo {child}", "f": "nació su hija {child}" },
+            "moveSelf": { "m": "se fue a vivir con {to}", "f": "se fue a vivir con {to}" },
+            "moveHost": "acogió en casa a {who}",
+            "tradeFound": "encontró un oficio: ahora hace de {to}",
+            "tradeChanged": "cambió de oficio y ahora hace de {to}",
+            "deathSelf": { "m": "murió mientras dormía", "f": "murió mientras dormía" },
+            "deathOther": "perdió a {who}",
+            "bondFriend": { "m": "se hizo amigo de {other}", "f": "se hizo amiga de {other}" },
+            "bondRival": { "m": "se hizo rival de {other}", "f": "se hizo rival de {other}" }
+          }
+        },
+        "places": {
+          "beds": ["cama", "catre", "camastro", "jergon", "hamaca"],
+          "fields": ["campo", "huert", "arad", "surc"],
+          "indoorJobs": ["herrer", "panader", "posader", "tiend", "comerciant", "sastr", "cociner", "tejedor", "boticari", "escrib", "mag", "monj"]
+        },
+        "plots": {
+          "humanVerbs": {
+            "stems": ["escrib", "le", "tej", "cos", "cocin", "compr", "vend", "firm", "mol", "forj", "cont", "rez", "habl", "dic", "cuent", "susurr", "predic", "ensen"],
+            "endings": ["e", "a", "en", "an"]
+          },
+          "claims": {
+            "mine": ["mi"],
+            "his": ["su"],
+            "copula": ["es", "era"],
+            "articles": ["el", "la"],
+            "of": ["de", "del"]
+          }
+        },
+        "ventures": {
+          "fallbackTitle": "Una labor común",
+          "workerRole": "peón",
+          "fallbackPlace": "el pueblo",
+          "fallbackConcept": "una casa",
+          "fallbackHouse": "una casita",
+          "rebuildTitle": "Se reconstruye {concept}",
+          "commonHouseTitle": "La casa común de {place}",
+          "harvestTitle": "La cosecha de {place}",
+          "harvestPhase": "siega",
+          "missingDone": "nada: está terminada",
+          "missingNone": "nada",
+          "missingHours": "{hours} horas de trabajo",
+          "panelDone": "terminada",
+          "panelPhase": "{name} ({index} de {total})",
+          "panelWaiting": "espera materiales",
+          "panelHalted": "parada",
+          "panelStopped": "parada: nadie trabaja en ella",
+          "panelNobody": "nadie",
+          "memoryJoin": "Trabajo en «{title}», como {role}.",
+          "memoryDone": "Hemos terminado «{title}».",
+          "chronicleDone": "terminó con los demás «{title}»",
+          "memoryBring": "{who} trajo materiales para «{title}»."
+        },
+        "forks": {
+          "whatFallback": "lo que hace falta",
+          "meanings": {
+            "continue": "deja esta tarea y sigue con el resto del día",
+            "wait": "espera un poco y vuelve a intentarlo",
+            "go_home": "vuelve a casa a descansar por hoy",
+            "give_up": "deja el trabajo y va a charlar a la plaza",
+            "ask_neighbour": "va a pedir {what} a quien trabaja cerca",
+            "ask_wanderer": "va a pedir {what} al forastero que está allí",
+            "buy": "va al depósito de la plaza a buscar {what}",
+            "pray": "se detiene a rezar y vuelve a intentarlo"
+          },
+          "askWandererItem": "Oye, ¿te sobra algo de {item}?",
+          "askWandererHelp": "Oye, ¿me echas una mano?",
+          "askNeighbourItem": "¿Me prestas un poco de {item}?",
+          "askNeighbourHelp": "¿Me echas una mano?",
+          "situationItem": "falta {item} para el trabajo",
+          "situationOther": "el trabajo no puede seguir como de costumbre",
+          "chronicleItem": "sin {item}, {meaning}",
+          "chronicleOther": "con el trabajo parado, {meaning}"
+        },
+        "routines": {
+          "default": [
+            { "when": "morning", "does": "se prepara para el día", "where": "home", "activity": "eat" },
+            { "when": "day", "does": "trabaja como {job}", "fallback": "trabaja", "where": "work" },
+            { "when": "evening", "does": "charla en la plaza", "where": "square", "activity": "chat" },
+            { "when": "night", "does": "duerme", "where": "home", "activity": "sleep" }
+          ],
+          "child": [
+            { "when": "morning", "does": "juega cerca de casa", "where": "home", "activity": "stroll" },
+            { "when": "day", "does": "juega en la plaza", "where": "square", "activity": "stroll" },
+            { "when": "evening", "does": "escucha historias en la plaza", "where": "square", "activity": "chat" },
+            { "when": "night", "does": "duerme", "where": "home", "activity": "sleep" }
+          ],
+          "wandererChild": [
+            { "when": "morning", "does": "juega cerca de casa", "where": "home", "activity": "stroll" },
+            { "when": "day", "does": "acompaña a su padre al trabajo", "where": "work", "activity": "stroll" },
+            { "when": "evening", "does": "escucha historias en la plaza", "where": "square", "activity": "chat" },
+            { "when": "night", "does": "duerme", "where": "home", "activity": "sleep" }
+          ]
+        }
+      }
+    }
+  }
+}

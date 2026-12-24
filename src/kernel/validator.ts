@@ -57,6 +57,7 @@ import { netPremisesFieldErrors } from './netgenesis';
 import { precinctErrors } from './precinct';
 import { delveModuleErrors } from './delve';
 import { biomeErrors, distributionsErrors, voiceErrors } from './distributions';
+import { societyErrors } from './societydata';
 import { cutErrors } from './cut';
 import { alignErrors } from './align';
 import { driftErrors, windborneErrors } from './windborne';
@@ -587,6 +588,11 @@ export class Validator {
     if (m.precincts !== undefined) {
       if (m.kind !== 'data') err('precincts vale solo in un modulo data');
       for (const e of precinctErrors(m.precincts)) err(e);
+    }
+    // The tables of the people of the world (T790, ADR-0425): only in a data module, plain words and bounded numbers (never regexes).
+    if (m.society !== undefined) {
+      if (m.kind !== 'data') err('society vale solo in un modulo data');
+      for (const e of societyErrors(m.society)) err(e);
     }
     // Only a thing of the world is taken (T292): not someone, not an item (it is one already), not what the world is made of.
     if (m.takeable === true && (m.kind !== 'entity' || m.persona !== undefined)) err('takeable vale solo per le cose del mondo (kind entity, senza persona)');

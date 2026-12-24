@@ -6,6 +6,7 @@
 
 import { internalFields, internalIndividual, italianName } from '../internalNames';
 import { hashStr } from '../rng';
+import { fillTemplate, RELATION_GRAPH, SEED_SOCIETY, type RelationGraphEntry, type SocietyData } from '../societydata';
 import type { FileMap } from '../types';
 import { SOLO, WANDERER_NAME, wandererOf } from '../wandererIds';
 
@@ -25,15 +26,12 @@ export const ACTIVITY_ICON: Record<Activity, string> = {
 };
 
 /** The activity a routine step describes, when the Narrator did not say. */
-export function inferActivity(fa: string, dove: string): Activity {
+export function inferActivity(fa: string, dove: string, society: SocietyData = SEED_SOCIETY): Activity {
   const t = fa.toLowerCase();
-  const rules: Array<[RegExp, Activity]> = [
-    [/dorm|riposa|letto|sonn/, 'sleep'], [/zapp|semin|ar[ao]|campo|orto|raccol|mietere|mieti/, 'hoe'], [/cucin|impast|forno|pane|zuppa/, 'cook'], [/mangi|cena|pranz|colazion/, 'eat'],
-    [/preg|tempio|altare|medita/, 'pray'], [/vend|commerc|merc|banco|baratt/, 'trade'], [/guard|pattugl|ronda|sorveglia/, 'patrol'], [/legg|studi|scriv|libr/, 'read'],
-    [/pesc/, 'fish'], [/legna|ascia|taglia|tronc/, 'chop_wood'], [/pecor|greg|pascol|capre|mucche/, 'graze'], [/chiacchier|parla|racconta|piazza/, 'chat'],
-    [/lavor|forgia|martell|cuc[ie]|tess|ripara|intaglia|bottega/, 'work'],
-  ];
-  return rules.find(([re]) => re.test(t))?.[1] ?? (dove === 'home' ? 'eat' : dove === 'square' ? 'chat' : 'stroll');
+  for (const rule of society.words.activities) {
+    if (rule.stems.some((s) => t.includes(s))) return rule.activity;
+  }
+  return dove === 'home' ? 'eat' : dove === 'square' ? 'chat' : 'stroll';
 }
 
 export interface RoutineStep {
@@ -57,7 +55,7 @@ export interface Relation {
   name: string;
   /** The word of the world («madre», «apprendista»): what this individual is to the other. */
   bond: string;
-  /** Its kind as an id (T310b, `RELATION_KINDS`: `parent`, `apprentice`…), written by the Narrator's schema and by the kernel; without it the word says it (Italian only). */
+  /** Its kind as an id (T310b, `RELATION_KINDS`: `parent`, `apprentice`…), written by the Narrator's schema and by the kernel; without it the word says it. */
   kind?: string;
   /** A relation with a wanderer: their id (`nome` is how they are called). */
   wanderer?: string;
@@ -195,7 +193,7 @@ export interface Nucleus {
 export const RESERVE_LIMITS = { nuclei: 120, members: 4 } as const;
 
 /** An individual of a nucleus as the data say it: a name and a kind, their words cut to their lengths; the bonds only among the nucleus. */
-function readMember(raw: unknown): Individual | undefined {
+function readMember(raw: unknown, society: SocietyData = SEED_SOCIETY): Individual | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const o = raw as Record<string, unknown>;
   const name = oneLine(o.name, 40);
@@ -209,7 +207,7 @@ function readMember(raw: unknown): Individual | undefined {
     .map((s) => {
       const where = ((WHERES as readonly unknown[]).includes(s.where) ? s.where : 'about') as Where;
       const does = oneLine(s.does, 60);
-      return { when: s.when as DayPhase, does, where, activity: (ACTIVITIES as readonly unknown[]).includes(s.activity) ? (s.activity as Activity) : inferActivity(does, where) };
+      return { when: s.when as DayPhase, does, where, activity: (ACTIVITIES as readonly unknown[]).includes(s.activity) ? (s.activity as Activity) : inferActivity(does, where, society) };
     });
   const family = (Array.isArray(o.family) ? o.family : [])
     .filter((f): f is Record<string, unknown> => !!f && typeof f === 'object')
@@ -222,12 +220,13 @@ function readMember(raw: unknown): Individual | undefined {
   const traits = readTraits(o.traits);
   const opinions = readOpinions(o.opinions);
   const repertoire = readRepertoire(o.repertoire);
+  const fallbackRoutine = defaultRoutine(job, society);
   return {
     name,
     kind,
     job: job || kind,
     family,
-    routine: DAY_PHASES.map((q) => routine.find((s) => s.when === q) ?? defaultRoutine(job).find((s) => s.when === q)!),
+    routine: DAY_PHASES.map((q) => routine.find((s) => s.when === q) ?? fallbackRoutine.find((s) => s.when === q)!),
     ...(species ? { species } : {}),
     ...(gender ? { gender } : {}),
     ...(text(o.age, 20) ? { age: text(o.age, 20) } : {}),
@@ -246,7 +245,7 @@ function readMember(raw: unknown): Individual | undefined {
  * The reserve as the data say it (T664), read without trusting it: nuclei of a world with one to four individuals of a name and a kind, the
  * bonds only among them; a nucleus with nobody left is left out. The checks of a text of the world are the writer's (`reserveErrors`).
  */
-export function readReserve(raw: unknown): Nucleus[] | undefined {
+export function readReserve(raw: unknown, society: SocietyData = SEED_SOCIETY): Nucleus[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const out: Nucleus[] = [];
   for (const n of raw.slice(0, RESERVE_LIMITS.nuclei)) {
@@ -254,7 +253,7 @@ export function readReserve(raw: unknown): Nucleus[] | undefined {
     const o = n as Record<string, unknown>;
     const world = oneLine(o.world, 120);
     if (!world) continue;
-    const members = (Array.isArray(o.members) ? o.members : []).map(readMember).filter((m): m is Individual => !!m).slice(0, RESERVE_LIMITS.members);
+    const members = (Array.isArray(o.members) ? o.members : []).map((m) => readMember(m, society)).filter((m): m is Individual => !!m).slice(0, RESERVE_LIMITS.members);
     const inside = new Set(members.map((m) => m.name.toLowerCase()));
     for (const m of members) m.family = m.family.filter((f) => inside.has(f.name.toLowerCase()) && f.name.toLowerCase() !== m.name.toLowerCase());
     if (!members.length) continue;
@@ -311,17 +310,8 @@ export const alive = (p: Pick<Individual, 'died'>): boolean => p.died === undefi
 export const TRAITS = ['courage', 'openness', 'greed', 'loyalty', 'faith', 'temper', 'curiosity', 'distrust'] as const;
 export type Trait = (typeof TRAITS)[number];
 export type Traits = Partial<Record<Trait, number>>;
-/** The words of the world for the axes, at their two ends (the sheet and the prompts say them). */
-export const TRAIT_WORDS: Record<Trait, [string, string]> = {
-  courage: ['pavido', 'coraggioso'],
-  openness: ['chiuso', 'aperto'],
-  greed: ['generoso', 'avido'],
-  loyalty: ['volubile', 'leale'],
-  faith: ['scettico', 'devoto'],
-  temper: ['paziente', 'collerico'],
-  curiosity: ['indifferente', 'curioso'],
-  distrust: ['fiducioso', 'diffidente'],
-};
+/** The words of the world for the axes, at their two ends (from `world.society`). */
+export const TRAIT_WORDS: Record<Trait, [string, string]> = SEED_SOCIETY.words.traits.axes;
 
 /** An opinion: what it is about, what they think, how strongly (1-3). */
 export interface Opinion {
@@ -369,18 +359,20 @@ export function traitsOf(p: Pick<Individual, 'name' | 'traits'>, seed: number): 
 }
 
 /** The traits that stand out (beyond 0.3), in the words of the world: «coraggioso, molto diffidente». */
-export function traitWords(traits: Traits | undefined): string {
+export function traitWords(traits: Traits | undefined, society: SocietyData = SEED_SOCIETY): string {
+  const tw = society.words.traits;
   return TRAITS.filter((t) => Math.abs(traits?.[t] ?? 0) > 0.3)
     .map((t) => {
       const v = traits![t]!;
-      return `${Math.abs(v) > 0.7 ? 'molto ' : ''}${TRAIT_WORDS[t][v > 0 ? 1 : 0]}`;
+      return `${Math.abs(v) > 0.7 ? tw.very : ''}${tw.axes[t][v > 0 ? 1 : 0]}`;
     })
     .join(', ');
 }
 
 /** The opinions in a line each: «su i signori del catasto (forte): mentono». */
-export function opinionLines(opinions: Opinion[] | undefined): string[] {
-  return (opinions ?? []).map((o) => `su ${o.about}${o.strength >= 3 ? ' (forte)' : o.strength <= 1 ? ' (debole)' : ''}: ${o.text}`);
+export function opinionLines(opinions: Opinion[] | undefined, society: SocietyData = SEED_SOCIETY): string[] {
+  const tw = society.words.traits;
+  return (opinions ?? []).map((o) => `${tw.about}${o.about}${o.strength >= 3 ? tw.strong : o.strength <= 1 ? tw.weak : ''}: ${o.text}`);
 }
 
 /**
@@ -412,10 +404,10 @@ export interface IndividualSheet {
 }
 
 /** What a sheet depends on: who they are, their trade, their story, their bonds. Memories are not here: they go with every line. */
-export function sheetFingerprint(p: Pick<Individual, 'name' | 'persona' | 'job' | 'story' | 'family' | 'age' | 'gender' | 'traits' | 'opinions'>): string {
+export function sheetFingerprint(p: Pick<Individual, 'name' | 'persona' | 'job' | 'story' | 'family' | 'age' | 'gender' | 'traits' | 'opinions'>, society: SocietyData = SEED_SOCIETY): string {
   const bonds = [...(p.family ?? [])].map((f) => `${f.name}=${f.bond}`).sort().join(',');
   // Traits and opinions (T245h) only when there are some: the sheets of the individuals of before keep their fingerprint, and are not written again.
-  const character = p.traits || p.opinions?.length ? `|${traitWords(p.traits)}|${opinionLines(p.opinions).join(';')}` : '';
+  const character = p.traits || p.opinions?.length ? `|${traitWords(p.traits, society)}|${opinionLines(p.opinions, society).join(';')}` : '';
   return String(hashStr(`${p.name}|${p.persona ?? ''}|${p.job}|${p.story ?? ''}|${p.age ?? ''}|${p.gender ?? ''}|${bonds}${character}`));
 }
 
@@ -447,17 +439,39 @@ export interface People {
 /** The reserve of a registry, carried as it is by whoever writes the registry again. */
 export const withReserve = (people: Pick<People, 'reserve'>): Pick<People, 'reserve'> => (people.reserve?.length ? { reserve: people.reserve } : {});
 
-export function readPeople(files: FileMap): People {
+const peopleCache = new WeakMap<SocietyData, Map<string, People>>();
+const PEOPLE_CACHE_MAX = 4;
+
+/**
+ * Cached read-only view of `world/people.json` (T790): parses once per unchanged file text (and active society data) so frequent lookups
+ * (`worksites`, `away`, `people`, `registries`) do not re-parse JSON on every tick. Callers must not mutate the returned object.
+ */
+export function readPeopleView(files: FileMap, society: SocietyData = SEED_SOCIETY): Readonly<People> {
+  const raw = files['world/people.json'];
+  if (!raw) return { people: [], expected: [] };
+  let byText = peopleCache.get(society);
+  if (!byText) peopleCache.set(society, (byText = new Map()));
+  const hit = byText.get(raw);
+  if (hit) return hit;
+  let parsed: People;
   try {
-    const p = JSON.parse(files['world/people.json'] ?? '{}');
+    const p = JSON.parse(raw);
     // Values of the contract 0.2 (`femmina`, `mattina`, T307b) and fields of 0.3 (`nome`, `famiglia`, T308a) read internal: the
     // migration ports the file, this a stray one. The values first: their repair reads the fields of before.
     const people = (p.people ?? p.persone ?? []).map((x: Individual) => withCharacter(withWandererIds(internalFields('individual', internalIndividual(x)))));
-    const reserve = readReserve(p.reserve);
-    return { people, expected: (internalFields('people', { attesi: p.expected ?? p.attesi ?? [] }) as unknown as { expected?: People['expected'] }).expected ?? [], ...(reserve ? { reserve } : {}) };
+    const reserve = readReserve(p.reserve, society);
+    parsed = { people, expected: (internalFields('people', { attesi: p.expected ?? p.attesi ?? [] }) as unknown as { expected?: People['expected'] }).expected ?? [], ...(reserve ? { reserve } : {}) };
   } catch {
-    return { people: [], expected: [] };
+    parsed = { people: [], expected: [] };
   }
+  if (byText.size >= PEOPLE_CACHE_MAX) byText.delete(byText.keys().next().value!);
+  byText.set(raw, parsed);
+  return parsed;
+}
+
+/** Mutable copy of `world/people.json` from the cached parse: avoids re-parsing JSON while isolating caller mutations. */
+export function readPeople(files: FileMap, society: SocietyData = SEED_SOCIETY): People {
+  return structuredClone(readPeopleView(files, society)) as People;
 }
 
 /**
@@ -495,74 +509,40 @@ function withWandererIds(p: Individual): Individual {
 // gender; what is possible depends on both species (a cat has no human brother and no apprentice, it
 // has at most one owner). The kernel writes the other side itself.
 
-/** Who can be what to whom: same species, people only, anyone, a person to an animal (or a servant), an animal to its owner. */
-type Between = 'same' | 'people' | 'all' | 'owner' | 'pet';
-
-interface Kind {
-  id: string;
-  m: string;
-  f: string;
-  /** The word when the gender is unknown (someone named, not met). */
-  n?: string;
-  words: RegExp;
-  /** What the other one is, in order of preference. */
-  back: string[];
-  between: Between;
-}
-
-const KINDS: Kind[] = [
-  { id: 'parent', m: 'padre', f: 'madre', n: 'genitore', words: /^(padre|madre|mamma|papà|babbo|genitore)$/, back: ['child'], between: 'same' },
-  { id: 'child', m: 'figlio', f: 'figlia', words: /^(figli[oa]|figliastr[oa]|bambin[oa])$/, back: ['parent'], between: 'same' },
-  { id: 'sibling', m: 'fratello', f: 'sorella', words: /^(fratell(o|astro)|sorell(a|astra)|gemell[oa])$/, back: ['sibling'], between: 'same' },
-  { id: 'spouse', m: 'marito', f: 'moglie', n: 'coniuge', words: /^(marito|moglie|spos[oa]|coniuge|consorte)$/, back: ['spouse'], between: 'people' },
-  { id: 'betrothed', m: 'fidanzato', f: 'fidanzata', words: /^fidanzat[oa]$/, back: ['betrothed'], between: 'people' },
-  { id: 'grandparent', m: 'nonno', f: 'nonna', words: /^nonn[oa]$/, back: ['grandchild_or_nephew'], between: 'people' },
-  { id: 'uncle_or_aunt', m: 'zio', f: 'zia', words: /^zi[oa]$/, back: ['grandchild_or_nephew'], between: 'people' },
-  { id: 'grandchild_or_nephew', m: 'nipote', f: 'nipote', words: /^nipot(e|in[oa])$/, back: ['grandparent', 'uncle_or_aunt'], between: 'people' },
-  { id: 'cousin', m: 'cugino', f: 'cugina', words: /^cugin[oa]$/, back: ['cousin'], between: 'people' },
-  { id: 'sibling_in_law', m: 'cognato', f: 'cognata', words: /^cognat[oa]$/, back: ['sibling_in_law'], between: 'people' },
-  { id: 'parent_in_law', m: 'suocero', f: 'suocera', words: /^suocer[oa]$/, back: ['child_in_law'], between: 'people' },
-  { id: 'child_in_law', m: 'genero', f: 'nuora', words: /^(genero|nuora)$/, back: ['parent_in_law'], between: 'people' },
-  { id: 'mentor', m: 'maestro', f: 'maestra', words: /^(maestr[oa]|mentore)$/, back: ['apprentice'], between: 'people' },
-  { id: 'apprentice', m: 'apprendista', f: 'apprendista', words: /^(apprendista|garzone|allievo|allieva|discepol[oa])$/, back: ['mentor'], between: 'people' },
-  { id: 'owner', m: 'padrone', f: 'padrona', words: /^padron[ea]$/, back: ['pet', 'servant'], between: 'owner' },
-  { id: 'servant', m: 'servo', f: 'serva', words: /^serv[oa]$/, back: ['owner'], between: 'people' },
-  { id: 'pet', m: 'animale', f: 'animale', words: /^(animale|gatt[oa]|can[ei]|cagnolin[oa]|mici[oa])$/, back: ['owner'], between: 'pet' },
-  { id: 'friend', m: 'amico', f: 'amica', words: /^(amic[oa]|compagn[oa])$/, back: ['friend'], between: 'all' },
-  { id: 'rival', m: 'rivale', f: 'rivale', words: /^(rivale|nemic[oa])$/, back: ['rival'], between: 'all' },
-  { id: 'neighbor', m: 'vicino', f: 'vicina', words: /^vicin[oa]$/, back: ['neighbor'], between: 'all' },
-  { id: 'colleague', m: 'collega', f: 'collega', words: /^(collega|soci[oa])$/, back: ['colleague'], between: 'people' },
-  { id: 'acquaintance', m: 'conoscente', f: 'conoscente', words: /^conoscente$/, back: ['acquaintance'], between: 'all' },
-];
-const KIND = new Map(KINDS.map((k) => [k.id, k]));
+const KIND = new Map<string, RelationGraphEntry>(RELATION_GRAPH.map((k) => [k.id, k]));
 
 /** The kinds of a relation as ids (T310b): what the Narrator's schema says beside the word, what the registry keeps. */
-export const RELATION_KINDS: readonly string[] = KINDS.map((k) => k.id);
+export const RELATION_KINDS: readonly string[] = RELATION_GRAPH.map((k) => k.id);
 
-/** The words a relation can be said with, for the Narrator. */
-export const RELATION_WORDS = KINDS.flatMap((k) => (k.m === k.f ? [k.m] : [k.m, k.f]));
+/** The words a relation can be said with, for the Narrator (from `world.society`). */
+export const RELATION_WORDS = RELATION_GRAPH.flatMap((k) => {
+  const w = SEED_SOCIETY.words.relations[k.id];
+  return w.m === w.f ? [w.m] : [w.m, w.f];
+});
 
 /** A relation as the registry keeps it, or only its word. */
 type RelationLike = string | { bond: string; kind?: string };
 
 /**
- * The kind of a relation: its id when it says one (T310b), else the first word that means something ("nipote lontano" is a nipote, in
- * the Italian of today: the words of the other languages are T239's); else an acquaintance.
+ * The kind of a relation: its id when it says one (T310b), else the first word that matches the active language's relation vocabulary in
+ * `world.society` (falling back to the seed's Italian if a word comes from another language); else an acquaintance.
  */
-function kindOf(rel: RelationLike): Kind {
+function kindOf(rel: RelationLike, society: SocietyData = SEED_SOCIETY): RelationGraphEntry {
   if (typeof rel !== 'string') {
     const known = rel.kind !== undefined ? KIND.get(rel.kind) : undefined;
     if (known) return known;
   }
   const word = typeof rel === 'string' ? rel : rel.bond;
-  for (const w of String(word ?? '').toLowerCase().split(/[^\p{L}]+/u)) {
-    const k = KINDS.find((x) => x.words.test(w));
-    if (k) return k;
+  const tokens = String(word ?? '').toLowerCase().split(/[^\p{L}-]+/u);
+  for (const w of tokens) {
+    if (!w) continue;
+    const id = society.relationByWord.get(w) ?? (society !== SEED_SOCIETY ? SEED_SOCIETY.relationByWord.get(w) : undefined);
+    if (id) return KIND.get(id)!;
   }
   return KIND.get('acquaintance')!;
 }
 
-function allowed(k: Kind, a: Species, b: Species | undefined): boolean {
+function allowed(k: RelationGraphEntry, a: Species, b: Species | undefined): boolean {
   switch (k.between) {
     case 'same': return !b || a === b;
     case 'people': return a === 'person' && (!b || b === 'person');
@@ -573,64 +553,63 @@ function allowed(k: Kind, a: Species, b: Species | undefined): boolean {
 }
 
 /** What a relation can be between these two: family across species becomes ownership, the rest friendship. */
-function fitKind(k: Kind, a: Species, b: Species | undefined): Kind {
+function fitKind(k: RelationGraphEntry, a: Species, b: Species | undefined): RelationGraphEntry {
   if (allowed(k, a, b)) return k;
   if (a === 'person' && b === 'animal') return KIND.get('owner')!;
   if (a === 'animal' && b === 'person') return KIND.get('pet')!;
   return KIND.get('friend')!;
 }
 
-const wordOf = (k: Kind, g: Gender | undefined) => (g === 'female' ? k.f : g === 'male' ? k.m : k.n ?? k.m);
+function wordOf(k: RelationGraphEntry, g: Gender | undefined, society: SocietyData = SEED_SOCIETY): string {
+  const w = society.words.relations[k.id] ?? SEED_SOCIETY.words.relations[k.id];
+  return g === 'female' ? w.f : g === 'male' ? w.m : w.n ?? w.m;
+}
 
-const backOf = (k: Kind, a: Species, b: Species) => KIND.get(k.back.find((id) => allowed(KIND.get(id)!, b, a)) ?? 'acquaintance')!;
+const backOf = (k: RelationGraphEntry, a: Species, b: Species) => KIND.get(k.back.find((id) => allowed(KIND.get(id)!, b, a)) ?? 'acquaintance')!;
 
 /** The other side of a relation: if Ada is Berta's mother, Berta is Ada's child (in Berta's gender). */
-export function reverseRelation(rel: RelationLike, gender?: Gender, a: Species = 'person', b: Species = a): string {
-  return wordOf(backOf(fitKind(kindOf(rel), a, b), a, b), gender);
+export function reverseRelation(rel: RelationLike, gender?: Gender, a: Species = 'person', b: Species = a, society: SocietyData = SEED_SOCIETY): string {
+  return wordOf(backOf(fitKind(kindOf(rel, society), a, b), a, b), gender, society);
 }
 
 /** The other side of a relation as a kind (T310b): what the registry writes beside the word. */
-export function reverseKind(rel: RelationLike, a: Species = 'person', b: Species = a): string {
-  return backOf(fitKind(kindOf(rel), a, b), a, b).id;
+export function reverseKind(rel: RelationLike, a: Species = 'person', b: Species = a, society: SocietyData = SEED_SOCIETY): string {
+  return backOf(fitKind(kindOf(rel, society), a, b), a, b).id;
 }
 
 /** What is wrong with a relation between these two (species, the word's gender), or undefined when it can be. */
-export function relationProblem(rel: RelationLike, a: { species?: Species; gender?: Gender }, b: { species?: Species }): string | undefined {
-  const k = kindOf(rel);
+export function relationProblem(rel: RelationLike, a: { species?: Species; gender?: Gender }, b: { species?: Species }, society: SocietyData = SEED_SOCIETY): string | undefined {
+  const k = kindOf(rel, society);
   const legame = typeof rel === 'string' ? rel : rel.bond;
   const sa = a.species ?? 'person';
   if (!allowed(k, sa, b.species)) return `«${legame}» non si dà tra ${sa === 'animal' ? 'un animale' : 'una persona'} e ${b.species === 'animal' ? 'un animale' : 'una persona'}`;
-  const word = legame.toLowerCase().split(/[^\p{L}]+/u).find((w) => k.words.test(w));
-  if (word && k.m !== k.f && a.gender && word === (a.gender === 'female' ? k.m : k.f)) return `«${legame}» non si dice di ${a.gender === 'female' ? 'una femmina' : 'un maschio'}`;
+  const rw = society.words.relations[k.id] ?? SEED_SOCIETY.words.relations[k.id];
+  const word = legame.toLowerCase().split(/[^\p{L}-]+/u).find((w) => society.relationByWord.get(w) === k.id);
+  if (word && rw.m !== rw.f && a.gender && word === (a.gender === 'female' ? rw.m.toLowerCase() : rw.f.toLowerCase())) return `«${legame}» non si dice di ${a.gender === 'female' ? 'una femmina' : 'un maschio'}`;
   return undefined;
 }
 
 /** True when two relations can be the two sides of one bond (Ada madre di Berta, Berta figlia di Ada). */
-export function relationsAgree(ab: RelationLike, ba: RelationLike): boolean {
-  const x = kindOf(ab);
-  const y = kindOf(ba);
+export function relationsAgree(ab: RelationLike, ba: RelationLike, society: SocietyData = SEED_SOCIETY): boolean {
+  const x = kindOf(ab, society);
+  const y = kindOf(ba, society);
   return x.back.includes(y.id) || y.back.includes(x.id);
 }
 
-/** Relations anyone may claim loosely (a friend, a rival, a neighbour): the others bind and are checked. */
-const LOOSE = new Set(['friend', 'rival', 'neighbor', 'colleague', 'acquaintance']);
-
-/** The words of the binding relations (family, master and apprentice, owner and animal), as a regex alternation (Italian: the plots read texts, T239 has the other languages). */
-export const BINDING_WORDS = KINDS.filter((k) => !LOOSE.has(k.id)).map((k) => k.words.source.slice(1, -1)).join('|');
+/** The words of the binding relations (family, master and apprentice, owner and animal), from `world.society`. */
+export const BINDING_WORDS = SEED_SOCIETY.bindingWords.join('|');
 
 /** The kind of a relation: "sorella" and "fratello" are one kind, to compare what is said with the registry; a relation with its `kind` says it itself. */
-export function relationKind(rel: RelationLike): string {
-  return kindOf(rel).id;
+export function relationKind(rel: RelationLike, society: SocietyData = SEED_SOCIETY): string {
+  return kindOf(rel, society).id;
 }
 
 // Names: two names are alike when their given names are close ("Elias il Giovane" and "Elias la
 // Rossa", "Vecchia Elara" and "Elara del Pozzo", "Ombra" and "Ombroso", "Elia" and "Elias"); a
 // shared family or place name ("Isolde del Riflesso", "Lyra del Riflesso") is fine.
-const NAME_FILLER = new Set(['il', 'lo', 'la', 'i', 'gli', 'le', 'l', 'del', 'della', 'dello', 'dei', 'degli', 'delle', 'dal', 'dalla', 'dai', 'di', 'da', 'de', 'd', 'e', 'giovane', 'vecchio', 'vecchia', 'rosso', 'rossa', 'sotto', 'sopra', 'pozzo', 'mulino', 'collina', 'piccolo', 'piccola']);
-
-function nameWords(name: string): string[] {
+function nameWords(name: string, society: SocietyData = SEED_SOCIETY): string[] {
   const all = name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z]+/).filter(Boolean);
-  const core = all.filter((w) => !NAME_FILLER.has(w));
+  const core = all.filter((w) => !society.fillerSet.has(w));
   return core.length ? core : all;
 }
 
@@ -653,54 +632,43 @@ function closeWords(a: string, b: string): boolean {
 }
 
 /** True when two names would be mistaken for each other. */
-export function similarNames(a: string, b: string): boolean {
-  const [x] = nameWords(a);
-  const [y] = nameWords(b);
+export function similarNames(a: string, b: string, society: SocietyData = SEED_SOCIETY): boolean {
+  const [x] = nameWords(a, society);
+  const [y] = nameWords(b, society);
   return !!x && !!y && closeWords(x, y);
 }
 
-const NAME_POOL: Record<Species, Record<Gender, string[]>> = {
-  person: {
-    female: ['Adelina', 'Brunella', 'Clelia', 'Dorotea', 'Elvira', 'Filomena', 'Giuditta', 'Irene', 'Lucrezia', 'Nives', 'Ornella', 'Petronilla', 'Quirina', 'Rosalba', 'Serafina', 'Teodora', 'Ursula', 'Violante', 'Zelinda', 'Albina', 'Benedetta', 'Costanza', 'Dafne', 'Ersilia', 'Fosca', 'Gisella', 'Ippolita', 'Letizia', 'Marianna', 'Noemi'],
-    male: ['Adelmo', 'Baldo', 'Cosimo', 'Damiano', 'Ermanno', 'Fulvio', 'Gerardo', 'Ivo', 'Leandro', 'Manfredi', 'Nestore', 'Oreste', 'Pasquale', 'Quinto', 'Raniero', 'Settimio', 'Teobaldo', 'Umberto', 'Vitale', 'Zeno', 'Amedeo', 'Bonifacio', 'Clemente', 'Donato', 'Egidio', 'Folco', 'Gaspare', 'Lazzaro', 'Matteo', 'Ottavio'],
-  },
-  animal: {
-    female: ['Briciola', 'Cannella', 'Fuliggine', 'Lucciola', 'Mora', 'Nocciola', 'Pepita', 'Stella', 'Zucca', 'Perla', 'Ruggine', 'Viola'],
-    male: ['Baffo', 'Carbone', 'Fumo', 'Gomitolo', 'Lampo', 'Pepe', 'Tizzone', 'Bricco', 'Ciuffo', 'Pallino', 'Tobia', 'Zenzero'],
-  },
-};
-
 /**
- * A name unlike every name taken, from the pool (deterministic for a seed); undefined when the pool has none left. The kernel never coins a name
- * of syllables any more (T662, ADR-0346): who has no name of their own is not born, or keeps the one they had.
+ * A name unlike every name taken, from the pool of `world.society` (deterministic for a seed); undefined when the pool has none left. The kernel
+ * never coins a name of syllables any more (T662, ADR-0346): who has no name of their own is not born, or keeps the one they had.
  */
-export function freshName(specie: Species, genere: Gender, taken: string[], seed: string): string | undefined {
-  const free = (n: string) => !taken.some((t) => similarNames(t, n));
-  const pool = NAME_POOL[specie][genere];
+export function freshName(specie: Species, genere: Gender, taken: string[], seed: string, society: SocietyData = SEED_SOCIETY): string | undefined {
+  const free = (n: string) => !taken.some((t) => similarNames(t, n, society));
+  const pool = society.words.names.pool[specie][genere];
   const h = hashStr(seed);
   for (let i = 0; i < pool.length; i++) if (free(pool[(h + i) % pool.length])) return pool[(h + i) % pool.length];
   return undefined;
 }
 
-const MALE_IN_A = /^(luca|andrea|elia|barnaba|nicola|mattia|tobia|enea|battista|geremia|isaia|giona|zaccaria|evangelista)$/;
-
-/** A gender for someone who has none written: the name, the job, the words they are called by. */
-export function guessGender(p: Pick<Individual, 'name' | 'job' | 'family'>): Gender {
-  const first = nameWords(p.name)[0] ?? '';
-  if (MALE_IN_A.test(first)) return 'male';
-  if (/a$/.test(first)) return 'female';
-  if (/o$/.test(first)) return 'male';
+/** A gender for someone who has none written: the name, the job, the words they are called by (`world.society`). */
+export function guessGender(p: Pick<Individual, 'name' | 'job' | 'family'>, society: SocietyData = SEED_SOCIETY): Gender {
+  const g = society.words.names.gender;
+  const first = nameWords(p.name, society)[0] ?? '';
+  if (society.maleExceptionSet.has(first)) return 'male';
+  if (g.femaleNameEnds.some((e) => first.endsWith(e))) return 'female';
+  if (g.maleNameEnds.some((e) => first.endsWith(e))) return 'male';
   const job = (p.job ?? '').toLowerCase().split(/\s+/)[0] ?? '';
-  if (/(trice|essa|iera|aia|ina)$/.test(job)) return 'female';
-  if (/(tore|iere|aio|ino|o)$/.test(job)) return 'male';
+  if (g.femaleJobEnds.some((e) => job.endsWith(e))) return 'female';
+  if (g.maleJobEnds.some((e) => job.endsWith(e))) return 'male';
   let f = 0;
   let m = 0;
   for (const r of p.family ?? []) {
     const w = r.bond.toLowerCase().split(/\s+/)[0];
-    const k = kindOf(r);
-    if (k.m === k.f) continue;
-    if (w === k.f) f++;
-    else if (w === k.m) m++;
+    const k = kindOf(r, society);
+    const rw = society.words.relations[k.id] ?? SEED_SOCIETY.words.relations[k.id];
+    if (rw.m === rw.f) continue;
+    if (w === rw.f.toLowerCase()) f++;
+    else if (w === rw.m.toLowerCase()) m++;
   }
   return f > m ? 'female' : 'male';
 }
@@ -713,23 +681,54 @@ export interface SocietyRepair {
   renames: Array<[string, string]>;
 }
 
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const IS_LETTER = /\p{L}/u;
+const IS_WORD = /[A-Za-z0-9_]/;
 
 /** Replaces a full name in a text, but not when it is the start of a longer one ("Elia" in "Elia delle Rive"). */
-export function renameIn(text: string, from: string, to: string): string {
-  return text.replace(new RegExp(`(?<![\\p{L}])${escapeRe(from)}(?![\\p{L}]| (il|la|lo|del|della|dello|dei|delle|di|dal|dalla|da)\\b)`, 'gu'), to);
+export function renameIn(text: string, from: string, to: string, society: SocietyData = SEED_SOCIETY): string {
+  if (!from || !text) return text;
+  const particles = society.words.names.titleParticles;
+  let out = '';
+  let pos = 0;
+  while (pos < text.length) {
+    const at = text.indexOf(from, pos);
+    if (at < 0) return out + text.slice(pos);
+    const end = at + from.length;
+    const prev = at > 0 ? text[at - 1] : '';
+    const next = end < text.length ? text[end] : '';
+    const beforeOk = !prev || !IS_LETTER.test(prev);
+    const afterLetter = !!next && IS_LETTER.test(next);
+    let titleFollows = false;
+    if (beforeOk && !afterLetter && next === ' ') {
+      const rest = text.slice(end + 1);
+      for (const p of particles) {
+        if (rest.startsWith(p) && (rest.length === p.length || !IS_WORD.test(rest[p.length]))) {
+          titleFollows = true;
+          break;
+        }
+      }
+    }
+    if (beforeOk && !afterLetter && !titleFollows) {
+      out += text.slice(pos, at) + to;
+      pos = end;
+    } else {
+      out += text.slice(pos, at + 1);
+      pos = at + 1;
+    }
+  }
+  return out;
 }
 
-function renameDeep<T>(value: T, from: string, to: string): T {
-  if (typeof value === 'string') return renameIn(value, from, to) as T;
-  if (Array.isArray(value)) return value.map((v) => renameDeep(v, from, to)) as T;
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, renameDeep(v, from, to)])) as T;
+function renameDeep<T>(value: T, from: string, to: string, society: SocietyData): T {
+  if (typeof value === 'string') return renameIn(value, from, to, society) as T;
+  if (Array.isArray(value)) return value.map((v) => renameDeep(v, from, to, society)) as T;
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, renameDeep(v, from, to, society)])) as T;
   return value;
 }
 
 /** Renames people in another file of the universe (plots name them). */
-export function applyRenames<T>(value: T, renames: Array<[string, string]>): T {
-  return renames.reduce((v, [from, to]) => renameDeep(v, from, to), value);
+export function applyRenames<T>(value: T, renames: Array<[string, string]>, society: SocietyData = SEED_SOCIETY): T {
+  return renames.reduce((v, [from, to]) => renameDeep(v, from, to, society), value);
 }
 
 /**
@@ -738,7 +737,7 @@ export function applyRenames<T>(value: T, renames: Array<[string, string]>): T {
  * between these two species, agree with the gender and exist on both sides (the first one said
  * wins); an animal has at most one owner and does an animal's job. The fixes are the validator's report.
  */
-export function repairSociety(people: People, speciesOf: (tipo: string) => Species | undefined = () => undefined): SocietyRepair {
+export function repairSociety(people: People, speciesOf: (tipo: string) => Species | undefined = () => undefined, society: SocietyData = SEED_SOCIETY): SocietyRepair {
   const fixes: string[] = [];
   const renames: Array<[string, string]> = [];
   let persone: Individual[] = people.people.map((p) => ({ ...p, family: (p.family ?? []).map((r) => ({ ...r })) }));
@@ -748,17 +747,17 @@ export function repairSociety(people: People, speciesOf: (tipo: string) => Speci
     if (p.species !== sp) fixes.push(`${p.name}: specie ${italianName('specie', sp)}`);
     p.species = sp;
     if (p.gender !== 'male' && p.gender !== 'female') {
-      p.gender = guessGender(p);
+      p.gender = guessGender(p, society);
       fixes.push(`${p.name}: genere ${italianName('specie', p.gender)}`);
     }
   }
   // Names: the first one keeps it.
-  const taken: string[] = ['Viandante'];
+  const taken: string[] = [WANDERER_NAME];
   for (let i = 0; i < persone.length; i++) {
     const p = persone[i];
-    if (taken.some((t) => similarNames(t, p.name))) {
+    if (taken.some((t) => similarNames(t, p.name, society))) {
       const old = p.name;
-      const nuovo = freshName(p.species!, p.gender!, [...taken, ...persone.map((x) => x.name)], p.origin ?? old);
+      const nuovo = freshName(p.species!, p.gender!, [...taken, ...persone.map((x) => x.name)], p.origin ?? old, society);
       // No name left in the pool (T662: none is coined): they keep theirs, the namesake of someone before them.
       if (!nuovo) {
         taken.push(p.name);
@@ -767,8 +766,8 @@ export function repairSociety(people: People, speciesOf: (tipo: string) => Speci
       renames.push([old, nuovo]);
       fixes.push(`${old} → ${nuovo}: nome troppo simile a un altro`);
       // An exact namesake: only their own record speaks of them (the others mean the first one).
-      if (persone.some((x) => x !== p && x.name === old)) persone[i] = renameDeep(p, old, nuovo);
-      else persone = persone.map((x) => renameDeep(x, old, nuovo));
+      if (persone.some((x) => x !== p && x.name === old)) persone[i] = renameDeep(p, old, nuovo, society);
+      else persone = persone.map((x) => renameDeep(x, old, nuovo, society));
       persone[i].name = nuovo;
     }
     taken.push(persone[i].name);
@@ -776,17 +775,17 @@ export function repairSociety(people: People, speciesOf: (tipo: string) => Speci
   const byName = new Map<string, Individual>();
   for (const p of persone) if (!byName.has(p.name.toLowerCase())) byName.set(p.name.toLowerCase(), p);
   // Relations, as pairs: the first said is the truth, the other side follows.
-  interface Edge { a: Individual; b: Individual; ab: Kind; ba?: Kind }
+  interface Edge { a: Individual; b: Individual; ab: RelationGraphEntry; ba?: RelationGraphEntry }
   const edges = new Map<string, Edge>();
   const own = new Map<Individual, Array<Edge | Relation>>(persone.map((p) => [p, []]));
-  const said = (p: Individual, r: Relation, k: Kind, to: string) => {
-    if (wordOf(k, p.gender) !== r.bond) fixes.push(`${p.name}: ${r.bond} di ${to} → ${wordOf(k, p.gender)}`);
+  const said = (p: Individual, r: Relation, k: RelationGraphEntry, to: string) => {
+    if (wordOf(k, p.gender, society) !== r.bond) fixes.push(`${p.name}: ${r.bond} di ${to} → ${wordOf(k, p.gender, society)}`);
   };
   for (const p of persone) {
     for (const r of p.family) {
       if (wandererOf(r)) {
         // A bond with a wanderer is theirs as they said it; its kind, when it did not say one, from the word (T310b).
-        own.get(p)!.push(r.kind !== undefined && KIND.has(r.kind) ? r : { ...r, kind: kindOf(r).id });
+        own.get(p)!.push(r.kind !== undefined && KIND.has(r.kind) ? r : { ...r, kind: kindOf(r, society).id });
         continue;
       }
       const q = byName.get(r.name.toLowerCase());
@@ -794,12 +793,12 @@ export function repairSociety(people: People, speciesOf: (tipo: string) => Speci
         fixes.push(`${p.name}: legame con se stesso`);
         continue;
       }
-      const k = fitKind(kindOf(r), p.species!, q?.species);
+      const k = fitKind(kindOf(r, society), p.species!, q?.species);
       if (!q) {
         // Someone named, not met yet.
         if (own.get(p)!.some((x) => !('a' in x) && x.name.toLowerCase() === r.name.toLowerCase())) continue;
         said(p, r, k, r.name);
-        own.get(p)!.push({ name: r.name, bond: wordOf(k, p.gender), kind: k.id });
+        own.get(p)!.push({ name: r.name, bond: wordOf(k, p.gender, society), kind: k.id });
         continue;
       }
       const key = [p.name, q.name].sort().join('\u0000');
@@ -818,14 +817,14 @@ export function repairSociety(people: People, speciesOf: (tipo: string) => Speci
         said(p, r, k, q.name);
       } else {
         e.ba = backOf(e.ab, q.species!, p.species!);
-        fixes.push(`${p.name}: ${r.bond} di ${q.name} non torna con ${wordOf(e.ab, q.gender)} di ${p.name} → ${wordOf(e.ba, p.gender)}`);
+        fixes.push(`${p.name}: ${r.bond} di ${q.name} non torna con ${wordOf(e.ab, q.gender, society)} di ${p.name} → ${wordOf(e.ba, p.gender, society)}`);
       }
     }
   }
   for (const e of edges.values()) {
     if (e.ba) continue;
     e.ba = backOf(e.ab, e.a.species!, e.b.species!);
-    fixes.push(`${e.b.name}: manca ${wordOf(e.ba, e.b.gender)} di ${e.a.name}`);
+    fixes.push(`${e.b.name}: manca ${wordOf(e.ba, e.b.gender, society)} di ${e.a.name}`);
   }
   // An animal has one owner: the first.
   const owned = new Set<Individual>();
@@ -859,7 +858,7 @@ export function repairSociety(people: People, speciesOf: (tipo: string) => Speci
     fixes.push(`${wrong} → conoscenti`);
   }
   for (const p of persone) {
-    p.family = own.get(p)!.map((x) => ('a' in x ? { name: x.a === p ? x.b.name : x.a.name, bond: wordOf(x.a === p ? x.ab : x.ba!, p.gender), kind: (x.a === p ? x.ab : x.ba!).id } : x));
+    p.family = own.get(p)!.map((x) => ('a' in x ? { name: x.a === p ? x.b.name : x.a.name, bond: wordOf(x.a === p ? x.ab : x.ba!, p.gender, society), kind: (x.a === p ? x.ab : x.ba!).id } : x));
   }
   // An animal does what animals of its kind do, not a person's job.
   const words = (s: string) => s.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length >= 4);
@@ -879,21 +878,21 @@ export function repairSociety(people: People, speciesOf: (tipo: string) => Speci
   for (const p of persone) {
     for (const r of p.family) {
       if (wandererOf(r) || byName.has(r.name.toLowerCase()) || attesi.some((a) => a.name.toLowerCase() === r.name.toLowerCase())) continue;
-      attesi.push({ name: r.name, bond: reverseRelation(r, undefined, p.species, p.species), kind: reverseKind(r, p.species, p.species), of: p.name });
+      attesi.push({ name: r.name, bond: reverseRelation(r, undefined, p.species, p.species, society), kind: reverseKind(r, p.species, p.species, society), of: p.name });
     }
   }
   return { people: { people: persone, expected: attesi.slice(-60), ...withReserve(people) }, fixes, renames };
 }
 
 /** The validator of the society: what is wrong in it (nothing, when it is coherent). */
-export function checkSociety(people: People, speciesOf?: (tipo: string) => Species | undefined): string[] {
-  return repairSociety(people, speciesOf).fixes;
+export function checkSociety(people: People, speciesOf?: (tipo: string) => Species | undefined, society: SocietyData = SEED_SOCIETY): string[] {
+  return repairSociety(people, speciesOf, society).fixes;
 }
 
 /** Adds an individual; the society is then made coherent (the other side of each relation, the awaited ones). */
-export function addIndividual(people: People, p: Individual, speciesOf?: (tipo: string) => Species | undefined): People {
+export function addIndividual(people: People, p: Individual, speciesOf?: (tipo: string) => Species | undefined, society: SocietyData = SEED_SOCIETY): People {
   const persone = [...people.people.filter((x) => x.name !== p.name), p].slice(-200);
-  return repairSociety({ people: persone, expected: people.expected, ...withReserve(people) }, speciesOf).people;
+  return repairSociety({ people: persone, expected: people.expected, ...withReserve(people) }, speciesOf, society).people;
 }
 
 /** What the society looks like, for the Narrator creating someone new. */
@@ -915,14 +914,17 @@ export function dayPhase(time: number, daySeconds: number): DayPhase {
   return 'night';
 }
 
-/** A sensible routine when the Narrator gave none. */
-export function defaultRoutine(job: string): RoutineStep[] {
-  return [
-    { when: 'morning', does: 'si prepara per la giornata', where: 'home', activity: 'eat' },
-    { when: 'day', does: job ? `lavora come ${job}` : 'lavora', where: 'work', activity: inferActivity(job || 'lavora', 'work') },
-    { when: 'evening', does: 'chiacchiera in piazza', where: 'square', activity: 'chat' },
-    { when: 'night', does: 'dorme', where: 'home', activity: 'sleep' },
-  ];
+/** A sensible routine when the Narrator gave none (from `world.society`). */
+export function defaultRoutine(job: string, society: SocietyData = SEED_SOCIETY): RoutineStep[] {
+  return society.words.routines.default.map((step) => {
+    const does = job ? fillTemplate(step.does, { job }) : (step.fallback ?? step.does);
+    return {
+      when: step.when,
+      does,
+      where: step.where,
+      activity: step.activity ?? inferActivity(job || (step.fallback ?? step.does), step.where, society),
+    };
+  });
 }
 
 /** What an individual is to a wanderer, if anything (T34; here since T327: a fact of the people, the wanderer is only an id). */

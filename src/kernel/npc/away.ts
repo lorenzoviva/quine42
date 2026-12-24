@@ -3,17 +3,22 @@
 // ventures reached, and `on_return(luogo, trascorso)` for the modules that want it. Part of `npc/`.
 
 import type { ChunkPlan } from '../agents/cartography';
+import { SEED_SOCIETY, type SocietyData } from '../societydata';
 import type { NpcHost, NpcPlace } from './host';
 import { dailyProduce, matchJob, WORK_MODULE } from './jobs';
-import { readPeople } from './society';
+import { readPeopleView } from './society';
 import type { Trades } from './trades';
 import { addWork, bring, openVentures, stillNeeded, ventureProgress } from './ventures';
 import type { Worksites } from './worksites';
 
-/** A day's work of a team where nobody sees it, per person: the seconds of the phase `day`, less the walking. */
-export const AWAY_WORK = 0.3 * 600 * 0.8;
-/** What the accounting puts in a deposit at most, per item: a granary is full. */
-export const AWAY_DEPOSIT_CAP = 60;
+/** A day's work of a team where nobody sees it, per person, for a 600 s day (from `world.society`). */
+export const AWAY_WORK = SEED_SOCIETY.ventures.away.dayShare * 600;
+/** What the accounting puts in a deposit at most, per item (from `world.society`): a granary is full. */
+export const AWAY_DEPOSIT_CAP = SEED_SOCIETY.ventures.away.depositCap;
+
+/** A day's work per person out of sight for a world whose day lasts `daySeconds`. */
+export const awayWork = (daySeconds = 600, society: SocietyData = SEED_SOCIETY): number =>
+  society.ventures.away.dayShare * (Number.isFinite(daySeconds) && daySeconds > 0 ? daySeconds : 600);
 
 export class Away {
   constructor(
@@ -36,6 +41,9 @@ export class Away {
     const key = `${this.host.day()}`;
     if (fase !== 'evening' || this.awayDone === key) return;
     this.awayDone = key;
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
+    const workPerPerson = awayWork(this.host.daySeconds?.() ?? 600, soc);
+    const depositCap = soc.ventures.away.depositCap;
     const loaded = (luogo: string | undefined) => !!luogo && this.host.chunks.get(luogo)?.stage === 'planned';
     const depKey = (luogo: string) => `deposit:${luogo.replace(',', ':')}`;
     const deposit = (luogo: string) => ({ ...this.trades.placeDeposit(luogo) });
@@ -52,7 +60,7 @@ export class Away {
         if (d[it] !== undefined && d[it] <= 0) delete d[it];
       }
       setDeposit(v.chunk, d);
-      addWork(v, v.team.length * AWAY_WORK);
+      addWork(v, v.team.length * workPerPerson);
       v.last = this.host.day();
       this.worksites.touchVentures();
       this.worksites.phasesClosed(v, Array.from({ length: ventureProgress(v).fase - before }, (_, i) => before + i));
@@ -60,18 +68,18 @@ export class Away {
     // The trades of the places nobody sees fill their deposits.
     const programs = this.trades.jobPrograms();
     const byPlace = new Map<string, Record<string, number>>();
-    for (const p of readPeople(this.host.files()).people) {
+    for (const p of readPeopleView(this.host.files(), soc).people) {
       const luogo = p.origin?.split('#')[0];
       if (!luogo || loaded(luogo) || busy.has(p.name) || (p.origin && this.host.consumed.has(p.origin))) continue;
-      const job = matchJob(p.job, programs);
+      const job = matchJob(p.job, programs, soc);
       if (!job) continue;
       const d = byPlace.get(luogo) ?? deposit(luogo);
       byPlace.set(luogo, d);
-      const add = (it: string, n: number) => (d[it] = Math.min(AWAY_DEPOSIT_CAP, (d[it] ?? 0) + n));
+      const add = (it: string, n: number) => (d[it] = Math.min(depositCap, (d[it] ?? 0) + n));
       const { gathered, made } = dailyProduce(job);
-      for (const [it, n] of Object.entries(gathered)) if ((d[it] ?? 0) < AWAY_DEPOSIT_CAP) add(it, n);
+      for (const [it, n] of Object.entries(gathered)) if ((d[it] ?? 0) < depositCap) add(it, n);
       for (const m of made)
-        for (let i = 0; i < m.quante && (d[m.oggetto] ?? 0) < AWAY_DEPOSIT_CAP; i++) {
+        for (let i = 0; i < m.quante && (d[m.oggetto] ?? 0) < depositCap; i++) {
           if (m.con) {
             if ((d[m.con] ?? 0) < 1) break;
             d[m.con] -= 1;

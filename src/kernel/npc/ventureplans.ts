@@ -8,12 +8,13 @@ import { planVenture, type VenturePlanContext } from '../agents/minds';
 import { COMUNE } from '../cards';
 import { stretch } from '../coefficients';
 import { hashStr } from '../rng';
+import { SEED_SOCIETY } from '../societydata';
 import type { NpcHost, NpcPlace } from './host';
 import { producibleItems } from './jobs';
 import { readPlots } from './plots';
-import { readPeople } from './society';
+import { readPeopleView } from './society';
 import type { Trades } from './trades';
-import { openVentures, validateVenturePlan, ventureId, venturePlanText, HOUSE_ROLES, MAX_OPEN, type Venture } from './ventures';
+import { openVentures, validateVenturePlan, ventureId, venturePlanText, MAX_OPEN, type Venture } from './ventures';
 import type { Worksites } from './worksites';
 
 export const VENTURE_TASK = 'venture.plan';
@@ -62,7 +63,8 @@ export class VenturePlans {
     const last = Math.max(-Infinity, ...this.worksites.ventureList.filter((v) => v.born_from.startsWith('trama:')).map((v) => v.start));
     if (!Number.isFinite(every) || today - last < every) return;
     const born = new Set(this.worksites.ventureList.map((v) => v.born_from));
-    const people = readPeople(this.host.files()).people;
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
+    const people = readPeopleView(this.host.files(), soc).people;
     const plot = readPlots(this.host.files())
       .filter((p) => p.state === 'active' && !born.has(`trama:${p.id}`) && !this.asked.has(p.id))
       .sort((a, b) => b.start - a.start)[0];
@@ -102,8 +104,9 @@ export class VenturePlans {
 
   /** What the Narrator knows of the place and of the trades. */
   private context(ch: NpcPlace, reason: string): VenturePlanContext {
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
     const programs = this.trades.jobPrograms();
-    const people = readPeople(this.host.files()).people.filter((p) => p.origin?.startsWith(`${ch.key}#`) && !this.host.consumed.has(p.origin));
+    const people = readPeopleView(this.host.files(), soc).people.filter((p) => p.origin?.startsWith(`${ch.key}#`) && !this.host.consumed.has(p.origin));
     return {
       place: ch.plan?.place?.name ?? ch.key,
       people: people.slice(0, 20).map((p) => `${p.name}, ${p.job}`),
@@ -132,7 +135,7 @@ export class VenturePlans {
           lacking('error', (e as Error).message);
           return { ok: false, reason: (e as Error).message };
         }
-        const r = validateVenturePlan(raw, world);
+        const r = validateVenturePlan(raw, world, this.host.daySeconds?.() ?? 600);
         if (r.none) {
           this.host.council.say('narrator', 'info', `a «${ctx.place}» nessun lavoro comune, per ora (${o.request})`, undefined, VENTURE_TASK);
           return { ok: false, reason: 'per ora nessuno ci mette mano' };
@@ -168,16 +171,18 @@ export class VenturePlans {
    * beside it that is planned and loaded (they build just outside); else a free tile of the place.
    */
   private place(home: NpcPlace, plan: NonNullable<ReturnType<typeof validateVenturePlan>['plan']>, born: string, chi: string): Venture | undefined {
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
+    const side = soc.ventures.commonHouse.side;
     const S = this.host.config.chunkSize;
     const today = this.host.day();
     const beside = plan.building
       ? [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([dx, dy]) => this.host.chunks.get(`${home.cx + dx},${home.cy + dy}`)).filter((c): c is NpcPlace => c?.stage === 'planned' && !!c.plan)
       : [];
     let ch = home;
-    let area = this.worksites.freeArea(home, plan.building ? 4 : 1);
+    let area = this.worksites.freeArea(home, plan.building ? side : 1);
     for (const c of beside) {
       if (area) break;
-      area = this.worksites.freeArea(c, 4);
+      area = this.worksites.freeArea(c, side);
       if (area) ch = c;
     }
     if (plan.building && !area) return undefined;
@@ -191,7 +196,7 @@ export class VenturePlans {
       chunk: ch.key,
       spot,
       phases: plan.phases,
-      roles: plan.roles.length ? plan.roles : structuredClone(HOUSE_ROLES),
+      roles: plan.roles.length ? plan.roles : structuredClone(soc.ventures.house.roles),
       brought: {},
       worked: 0,
       team: [],
@@ -203,7 +208,7 @@ export class VenturePlans {
     if (plan.building && area) {
       const origin = `${ch.key}#v${today}-${(hashStr(key) >>> 0).toString(36).slice(0, 4)}`;
       const model = this.host.forms.resolve(undefined, 'building');
-      Object.assign(v, { area, origin, concept: plan.concept ?? 'una casa', class: 'building', model, seed: this.host.forms.seedFor(model, origin), yaw: 0 });
+      Object.assign(v, { area, origin, concept: plan.concept ?? soc.words.ventures.fallbackConcept, class: 'building', model, seed: this.host.forms.seedFor(model, origin), yaw: 0 });
     }
     return v;
   }

@@ -62,6 +62,7 @@ src/
                         (`outfits.ts`: `outfitOf`, la scheda prima e il mestiere per le zone nude, `tradeStems`, ADR-0181), la riserva degli individui
                         e il repertorio (`reserve.ts`: `reserveErrors`, `drawNucleus`, `foreignNucleus`, `pickLine`, ADR-0348); da fuori si importano
                         solo `npc/index.ts` e `npc/model.ts` (`tests/npc-architecture.test.ts`)
+    societydata.ts      schema, validatore (`societyErrors`) e ripiego sul seme impacchettato per `world.society` (`Manifest.society`, ADR-0425)
     graph.ts            il grafo del mondo: nodi (anche `river` e `lake`, ADR-0373) e archi (`bagna`) dai file dell'universo, interrogazioni, controlli
     atlas.ts            l'atlante: regioni geolocalizzate, fiumi e laghi nominati (`AtlasWater`, `watersAt`, `waterSummary`, ADR-0373), direzioni; le regioni del master (`masterRegion`, `regionKind`, ADR-0201)
     relief.ts           il rilievo: Hills di MarkovJunior → livello di ogni casella, mare, acqua piana tra i luoghi (ADR-0048); rilievo vero (`TrueRelief`, `parseRelief`, `readRelief`, `gateEdgeLevel`, `mendPits`, `onTerrace`, `chunkLevelsAt`, `chunkBedAt`, `BandedRelief`, ADR-0256, ADR-0259)

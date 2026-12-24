@@ -7,6 +7,7 @@ import { ACTIVITIES, type Activity, type Trait } from './society';
 import type { DayPhase } from './society';
 import { hashStr } from '../rng';
 import { internalFields } from '../internalNames';
+import { SEED_SOCIETY, type SocietyData } from '../societydata';
 
 /** The seed's system that carries out the trades (T307b: `sys.lavoro` before); its store holds the deposits of the places. */
 export const WORK_MODULE = 'sys.work';
@@ -180,12 +181,12 @@ export function validateJobProgram(raw: unknown, world: JobWorld): { program?: J
   return { program, errors };
 }
 
-/** A trade as the people say it: lower case, without articles and what follows a comma or «del», «della»… */
-export function normalTrade(mestiere: string): string {
+/** A trade as the people say it: lower case, without articles (`world.society`). */
+export function normalTrade(mestiere: string, society: SocietyData = SEED_SOCIETY): string {
   return mestiere
     .toLowerCase()
     .replace(/[’']/g, ' ')
-    .replace(/\b(il|lo|la|i|gli|le|l|un|uno|una)\b/g, ' ')
+    .replace(/\p{L}+/gu, (w) => (society.tradeArticleSet.has(w) ? ' ' : w))
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -194,13 +195,13 @@ export function normalTrade(mestiere: string): string {
  * The program of a trade (T245b): first a name of `nomi` as the whole trade, then a name as one of its words («contadino del Rovo»),
  * else none: that individual lives as before. Always the same answer for the same trade and the same programs.
  */
-export function matchJob(mestiere: string | undefined, programs: readonly JobProgram[]): JobProgram | undefined {
+export function matchJob(mestiere: string | undefined, programs: readonly JobProgram[], society: SocietyData = SEED_SOCIETY): JobProgram | undefined {
   if (!mestiere) return undefined;
-  const t = normalTrade(mestiere);
+  const t = normalTrade(mestiere, society);
   if (!t) return undefined;
   const whole = programs.find((p) => p.names.includes(t));
   if (whole) return whole;
-  const words = new Set(t.split(/[^a-zàèéìòù]+/).filter(Boolean));
+  const words = new Set(t.split(/[^\p{L}]+/u).filter(Boolean));
   return programs.find((p) => p.names.some((n) => words.has(n)));
 }
 
@@ -277,12 +278,8 @@ export interface JobFork {
 export const MAX_FORKS = 4;
 export const MAX_FORK_OPTIONS = 6;
 
-/** The forks of a program that does not say them: every trade of before has them, the seed's and the Narrator's. */
-export const DEFAULT_FORKS: readonly JobFork[] = [
-  { when: 'missing', options: ['buy', 'ask_neighbour', 'ask_wanderer', 'wait', 'give_up'] },
-  { when: 'blocked', options: ['wait', 'go_home', 'continue'] },
-  { when: 'full', options: ['wait', 'continue', 'give_up'] },
-];
+/** The forks of a program that does not say them (from `world.society`). */
+export const DEFAULT_FORKS: readonly JobFork[] = SEED_SOCIETY.forks.defaults;
 
 /** The options that only make sense when something is missing. */
 const ONLY_MISSING: ReadonlySet<ForkOption> = new Set(['buy', 'ask_neighbour']);
@@ -309,8 +306,8 @@ function readForks(raw: unknown, world: JobWorld, errors: string[], id: string):
   });
 }
 
-/** The forks a program has: its own, or the kernel's. */
-export const forksOf = (p: Pick<JobProgram, 'forks'>): readonly JobFork[] => p.forks ?? DEFAULT_FORKS;
+/** The forks a program has: its own, or those of `world.society`. */
+export const forksOf = (p: Pick<JobProgram, 'forks'>, society: SocietyData = SEED_SOCIETY): readonly JobFork[] => p.forks ?? society.forks.defaults;
 
 /**
  * What a failure of `sys.work` is as a fork (the reasons of its behaviours): `missing:<item>`, `blocked`, `full`, or undefined (a failure
@@ -326,27 +323,18 @@ export function forkKind(reason: string | undefined): string | undefined {
 }
 
 /** The fork of a program for a kind: the one of that very thing first (`missing:item.grano`), then the general one (`missing`). */
-export function forkFor(p: Pick<JobProgram, 'forks'>, kind: string): JobFork | undefined {
-  const all = forksOf(p);
+export function forkFor(p: Pick<JobProgram, 'forks'>, kind: string, society: SocietyData = SEED_SOCIETY): JobFork | undefined {
+  const all = forksOf(p, society);
   return all.find((f) => f.when === kind) ?? all.find((f) => kind.startsWith(`${f.when}:`));
 }
 
-/** How each option leans on the traits: a brave one goes on, a pious one prays, a suspicious one asks nobody. */
-export const FORK_LEANING: Record<ForkOption, Partial<Record<Trait, number>>> = {
-  continue: { loyalty: 0.5, courage: 0.4 },
-  wait: { temper: -0.7, faith: 0.2 },
-  go_home: { courage: -0.6, loyalty: -0.3 },
-  give_up: { loyalty: -0.6, temper: 0.4 },
-  ask_neighbour: { openness: 0.6, distrust: -0.7 },
-  ask_wanderer: { curiosity: 0.6, courage: 0.3, distrust: -0.6 },
-  buy: { greed: -0.7, openness: 0.2 },
-  pray: { faith: 1 },
-};
+/** How each option leans on the traits (from `world.society`): a brave one goes on, a pious one prays, a suspicious one asks nobody. */
+export const FORK_LEANING: Record<ForkOption, Partial<Record<Trait, number>>> = SEED_SOCIETY.forks.leaning;
 
-/** The weight of an option for a character: never below a twentieth, so that nobody is a machine. */
-export function forkWeight(option: ForkOption, traits: Partial<Record<Trait, number>>): number {
-  const lean = Object.entries(FORK_LEANING[option]) as Array<[Trait, number]>;
-  return Math.max(0.05, 1 + lean.reduce((s, [t, w]) => s + w * (traits[t] ?? 0), 0));
+/** The weight of an option for a character: never below `minWeight`, so that nobody is a machine. */
+export function forkWeight(option: ForkOption, traits: Partial<Record<Trait, number>>, society: SocietyData = SEED_SOCIETY): number {
+  const lean = Object.entries(society.forks.leaning[option] ?? {}) as Array<[Trait, number]>;
+  return Math.max(society.forks.minWeight, 1 + lean.reduce((s, [t, w]) => s + w * (traits[t] ?? 0), 0));
 }
 
 /**
@@ -354,9 +342,9 @@ export function forkWeight(option: ForkOption, traits: Partial<Record<Trait, num
  * and the moment (the day, the phase, the task: never the clock, ADR-0055), weighed by their traits. The same fork of the same world gives
  * the same choice.
  */
-export function seedFork(options: readonly ForkOption[], traits: Partial<Record<Trait, number>>, key: { seed: number; name: string; day: number; phase: string; step: number; kind: string }): ForkOption | undefined {
+export function seedFork(options: readonly ForkOption[], traits: Partial<Record<Trait, number>>, key: { seed: number; name: string; day: number; phase: string; step: number; kind: string }, society: SocietyData = SEED_SOCIETY): ForkOption | undefined {
   if (!options.length) return undefined;
-  const weights = options.map((o) => forkWeight(o, traits));
+  const weights = options.map((o) => forkWeight(o, traits, society));
   const total = weights.reduce((s, w) => s + w, 0);
   let r = (hashStr(`${key.seed}|${key.name}|${key.day}|${key.phase}|${key.step}|${key.kind}`) / 0x100000000) * total;
   for (let i = 0; i < options.length; i++) {
