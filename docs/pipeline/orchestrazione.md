@@ -4723,3 +4723,6 @@
 - [2026-12-24T00:31:42.027Z] nota: T794 integrato (ADR-0418); riavvio rimandato: riavvia --dopo fermerebbe i lanci della catena T773 → T785 → T786
 - [2026-12-24T00:42:29.729Z] configurazione: {"sforzoOrchestratore":"max"}
 - [2026-12-24T00:44:24.132Z] nota: T795 approvato dall'autore; sforzo dell'orchestratore a max (autore, dalla pagina)
+- [2026-12-24T00:44:44.122Z] orchestratore: epoca 1224 su claude (contesto a 40 % della finestra)
+- [2026-12-24T00:59:41.570Z] orchestratore: epoca 1225 su neon (claude sotto il 2 %)
+- [2026-12-24T01:02:43.270Z] T773: limite di fable, riprendo dopo 2026-12-24T02:01:00.000Z
