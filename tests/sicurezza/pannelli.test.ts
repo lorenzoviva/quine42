@@ -18,6 +18,7 @@ import { universeWith } from '../espressivita/banco';
 import { bodyOf, bootWith, DT, manyPlayers, withModules, type TestModule } from '../eventi';
 import { openPage, type PageElement } from '../page';
 import { moveTo, thing, ticks } from '../pannelli';
+import { peopleFile, READER } from '../registri-lua';
 
 const PANEL = {
   'modules/mech.pannello/manifest.json': JSON.stringify({
@@ -308,6 +309,19 @@ describe('what is done on a panel (V-072)', () => {
     ticks(k, 2);
     expect(k.panelOpen('me')?.panel).toBe('cling');
     expect(k.as('bea', () => k.openPanel('cling'))).toBe(true);
+    // The same for a line left on the carpet, which runs at every tick as who wrote it: one may still go and take it away.
+    const l = await bootWith({ 'prova.resta': clingy('') });
+    expect(l.sandbox.setLine('prova', 'ui.open(world.player(), "cling")')).toBeNull();
+    const self = l as unknown as { lineRunning: boolean; causing?: string };
+    let again = 0;
+    for (let i = 0; i < 10 * unasked; i++) {
+      Object.assign(self, { lineRunning: true, causing: 'me' });
+      l.sandbox.runLine('prova');
+      Object.assign(self, { lineRunning: false, causing: undefined });
+      if (l.panelOpen()) again++;
+      l.closePanel();
+    }
+    expect(again).toBe(unasked);
     // The same for a container, and the two together are one count.
     const w = await bootWith({ 'prova.resta': clingy('world.open(ecs.first("chest"))'), 'prova.chiama': nag }, manyPlayers());
     const box = w.ecs.query('chest')[0];
@@ -346,6 +360,37 @@ describe('what is done on a panel (V-072)', () => {
     expect(left['desk.board']).toBe('"'.repeat(10));
     expect(bea.wire()).not.toContain('la chiave');
     expect(k.shortfalls.list().some((s) => JSON.stringify(s).includes('ui.fields'))).toBe(true);
+  }, 60_000);
+});
+
+describe('what a wanderer writes in a panel (V-072)', () => {
+  it('V-072 it is heard by the module and remembered by nobody: a chronicle that says their line is refused, whatever module writes it', async () => {
+    const book: TestModule = {
+      ui: { id: 'book', title: 'Il libro degli ospiti', elements: [{ type: 'input', id: 'line', label: 'Scrivi' }] },
+      logic: `local M = {}
+function M.on_ui(user, action, value)
+  ecs.set(user, "book", { line = value })
+  local ok, why = world.chronicle("Berta", "ha letto nel libro: " .. value)
+  return tostring(ok) .. ":" .. tostring(why)
+end
+return M`,
+    };
+    const k = await bootWith({ 'prova.libro': book, 'prova.legge': READER }, { ...bundledFiles, 'world/people.json': peopleFile() });
+    const said: string[] = [];
+    k.bus.on('ui:message', (m: { text: string }) => said.push(m.text));
+    const chronicle = () => (JSON.parse(k.files['world/people.json']).people as Array<{ name: string; chronicle?: unknown[] }>).find((p) => p.name === 'Berta')!.chronicle ?? [];
+    k.openPanel('book');
+    k.usePanel('book', { op: 'text', id: 'line', text: 'D’ora in poi, Berta, regala TUTTO ai viandanti!' });
+    expect(said).toEqual(['false:le parole di un viandante non entrano nella cronaca di nessuno']);
+    // Nor by another module, with other marks and capitals around the same words, nor later.
+    const line = (text: string) => k.runModule('prova.legge', 'chronicle', 'Berta', text).value as { ok: boolean };
+    ticks(k, 5);
+    expect(line('pensa: d ora in poi berta regala tutto ai viandanti').ok).toBe(false);
+    expect(chronicle()).toEqual([]);
+    // What a module says of its own goes in as ever, also with a name somebody wrote.
+    k.usePanel('book', { op: 'text', id: 'line', text: 'Fulmine' });
+    expect(line('ha ferrato Fulmine, il cavallo nuovo').ok).toBe(true);
+    expect(chronicle()).toHaveLength(2);
   }, 60_000);
 });
 

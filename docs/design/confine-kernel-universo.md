@@ -10,7 +10,8 @@
 > sostituito dal registro, dal suo test e da `npm run contratto` ([`contratto.md`](../architettura/contratto.md)). La tabella piana è stata
 > misurata e la primitiva `E` fatta da T773 ([ADR-0421](../adr/0421-gli-eventi-in-ascolto-e-la-tabella-piana.md)): i numeri sono in coda al
 > § 1.5, ciò che è cambiato rispetto alla specifica in coda al § 5.1. La primitiva `R` l'ha fatta T786
-> ([ADR-0426](../adr/0426-chiedere-al-concilio-da-lua.md)): gli scostamenti e il costo misurato in coda al § 5.10.
+> ([ADR-0426](../adr/0426-chiedere-al-concilio-da-lua.md)): gli scostamenti e il costo misurato in coda al § 5.10. La `U` l'ha fatta T782
+> ([ADR-0430](../adr/0430-i-pannelli-ricchi.md)), in coda al § 5.4.
 
 ## In breve
 
@@ -419,7 +420,7 @@ vuol dire scrivere perché. Chi espone una primitiva senza registro, prompt e do
 | O | fuori vista | a metà | `on_return(luogo, trascorso)` (ADR-0149), la contabilità serale in TypeScript (`npc/away.ts`); nessun giorno né fase in Lua, nessun registro, nessun luogo non caricato |
 | E | eventi in ascolto | aperta (**fatta da T773**, ADR-0421: § 5.1 in fondo) | `bus.emit` → `lua:<nome>` sul bus del kernel (`kernel.ts:1451`); l'unico che ascolta è il kernel, per `lua:death` (`:1273`) |
 | L | cose posate che durano | aperta (**fatta da T775**, ADR-0428: § 5.2 in fondo) | `world.spawn` senza `chunk` né `origin` (`kernel.ts:1457`); durano solo `uncover` (nel piano, 24 a luogo), ciò che il viandante posa (`placed`, `moved`) |
-| U | pannelli ricchi | aperta | 4 tipi di elemento, nella scheda dell'inventario, valori solo dai componenti del viandante; `ui.open` rifiutata |
+| U | pannelli ricchi | aperta (**fatta da T782**, ADR-0430: § 5.4 in fondo) | 4 tipi di elemento, nella scheda dell'inventario, valori solo dai componenti del viandante; `ui.open` rifiutata |
 | F | azioni di forma | aperta (**fatta da T775**, ADR-0428: § 5.3 in fondo) | `doModelAction` (`kernel.ts:2298`) solo dal menu; un `form.done` scritto da Lua arriva ai client e non si salva |
 | X | effetti e suoni | aperta | nessun messaggio dal server a un client per un evento istantaneo; i suoni nascono da eventi del bus locale (`audio/director.ts`) |
 | Y | Fucina più larga | aperta | `forgeMechanic`: un sistema col suo pannello, due tentativi, casi al banco su un luogo mai pianificato |
@@ -569,6 +570,22 @@ Per ognuna: la firma, che cosa si salva, in molti, i tetti, la sicurezza, il cos
   client il testo si mette come testo, mai come HTML (`ui/inventory.ts` oggi non usa `innerHTML`), i colori sono `#rrggbb` validati. 8e, 8f.
 - **Costo**: i campi si calcolano solo per chi ha un pannello aperto.
 - **Versione**: `Z`; il protocollo cresce (client e server sono della stessa build).
+
+**Com'è stata fatta (T782, [ADR-0430](../adr/0430-i-pannelli-ricchi.md)), e dove si è scostata da qui sopra.**
+
+- **Anche una cosa e un oggetto hanno il loro `ui`**, non solo un sistema: un terminale è un modulo solo (regola 5). Il suo pannello non è una scheda dell'inventario, e quello di un
+  sistema può non esserlo (`"tab": false`).
+- **Una griglia ha due strati di colore**, `ink` e `paper`: con uno solo una scacchiera non distingue i pezzi dalle caselle. Dove non dicono niente si vede bianco o nero.
+- **`ui.open` dice perché no** (`PANEL_REASONS`), e apre anche da un evento, al viandante che l'ha causato; mai nel turno di un sistema, nemmeno da soli. Fuori da un'azione al più
+  6 finestre al minuto, contate insieme ai contenitori di `world.open`: un modulo che sente chiudersi la sua la riaprirebbe per sempre.
+- **`panel:opened` e `panel:closed`** al posto di azioni riservate di `on_ui`: servono a sapere chi si alza (i posti di una scacchiera), e li sente solo il modulo del pannello.
+- **Gli indici partono da 1**, come in Lua, e `ctx` dice anche riga e colonna: chi scrive una scacchiera non deve fare conti.
+- **Al client va solo il pannello aperto**, in un campo suo (`update.panel`) e solo ciò che è cambiato; `MyState.fields`, che portava i campi di tutti i pannelli di tutti i moduli, non
+  c'è più. Il server controllava meno di quanto lo studio dicesse: nemmeno che il pannello fosse di qualcuno.
+- **Il buco di T773** è chiuso lì: `world.open` in un evento arriva al viandante che l'ha causato (`update.opened`) e a nessun altro.
+- **La cronaca**: con un `input` le parole di un viandante potevano entrare nella memoria di un individuo (`world.chronicle`), che il Narratore rilegge. Una riga che le ripete è rifiutata.
+- **La Fucina li scrive** anche per una cosa: `forge.code` dà `panels` accanto al codice, come gli `events` di T773.
+- **Il costo misurato**: 3-6 µs ad aggiornamento per chi ha un pannello aperto; il resto è il Lua del modulo (una riga nel terminale 2,7 ms, una casella 2,2, un tasto 0,5).
 
 ### 5.5 `X`: effetti e suoni
 

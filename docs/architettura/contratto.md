@@ -617,7 +617,7 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `panels.palette` | 16 | the colours of a `grid` |
 | `panels.fields` | 4096 | the characters, written as JSON, of all that the panel open to a wanderer shows: a field with no room left is not shown |
 | `panels.reach` | 6 | how far from the thing a panel was opened from one may go, in tiles: beyond, it closes |
-| `panels.unasked` | 6 | the panels and the containers opened to a wanderer outside their own action, in an event they caused, in a minute of the world: beyond, they are refused |
+| `panels.unasked` | 6 | the panels and the containers opened to a wanderer outside their own action (in an event they caused, by a line on the carpet) in a minute of the world: beyond, they are refused |
 | `panels.uses` | 10 | what a wanderer does on a panel in a second (a press, a row, a cell, a key): beyond, it goes no further than the server's door |
 | `panels.written` | 4 | the lines a wanderer writes in an `input` in a second: the same |
 <!-- /contratto:limits -->

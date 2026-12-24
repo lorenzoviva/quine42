@@ -28,7 +28,7 @@
 | <a id="regole-effetti"></a>[Regole, effetti, stati, morte, menu, salto, contenuti](architettura/regole-effetti.md) | `src/kernel/kernel.ts`, `src/kernel/content.ts`, `src/kernel/validator.ts`, `src/kernel/placing.ts`, `universe/modules/` |
 | <a id="societa"></a>[Società, NPC, personaggi](architettura/societa.md) | `src/kernel/npc/` (la facciata `index.ts`, la porta `host.ts`, i dati `model.ts`), `src/kernel/agents/minds.ts` |
 | <a id="corona"></a>[La corona e gli interni dello studio](architettura/corona.md) | `src/kernel/corona.ts`, `src/kernel/archive.ts`, `src/kernel/bible.ts`, `src/kernel/situation.ts`, `src/kernel/screens.ts`, `src/render/corona3d.ts`, `src/render/screens.ts`, `src/ui/studio.ts`, `src/ui/graph.ts` |
-| <a id="sala-sistemi"></a>[Meccaniche, casi dei sistemi, catena e banco di prova](architettura/sala-sistemi.md) | `src/kernel/agents/mechanics.ts`, `src/kernel/bench.ts`, `src/kernel/chain.ts`, `src/render/chain.ts`, `src/render/bench.ts` |
+| <a id="sala-sistemi"></a>[Meccaniche, casi dei sistemi, catena e banco di prova](architettura/sala-sistemi.md) | `src/kernel/agents/mechanics.ts`, `src/kernel/agents/panels.ts`, `src/kernel/modulepanel.ts`, `src/ui/modulepanel.ts`, `src/kernel/bench.ts`, `src/kernel/chain.ts`, `src/render/chain.ts`, `src/render/bench.ts` |
 | <a id="geografia"></a>[Geografia](architettura/geografia.md) | `src/kernel/atlas.ts`, `src/kernel/stamps.ts`, `world/atlas.json` |
 | <a id="partita-viandanti"></a>[La partita, i viandanti, le rune per ruolo](architettura/partita-viandanti.md) | `src/kernel/gameSetup.ts`, `src/kernel/wanderers.ts`, `src/kernel/runes.ts`, `src/kernel/safereturn.ts` |
 | <a id="semi"></a>[Semi condivisi](architettura/semi.md) | `src/kernel/rng.ts`, `tests/determinism.test.ts` |

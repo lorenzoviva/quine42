@@ -467,11 +467,12 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--neon-pink); }
 #graph .note { color: var(--dim); font-size: var(--text-13); min-height: 1.2em; }
 @media (max-width: 900px) { #graph .body { flex-direction: column; } #graph .side { width: auto; max-height: 30vh; } }
 
-/* The panels of the modules (ADR-0028, ADR-0430), drawn by src/ui/modulepanel.ts. One a module opens has the window for itself, as wide as it needs. */
+/* The panels of the modules (ADR-0028, ADR-0430), drawn by src/ui/modulepanel.ts. One a module opens has the window for itself, as wide as it needs;
+   with slots (`wide`) the bag is beside it, and the window is as large as ever. */
 #inventory .panel-ui { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
-#inventory .window.alone { --panel-w: var(--measure-521); width: min(var(--panel-w), calc(100vw - var(--space-21))); }
-#inventory .window.alone .title { min-width: 0; overflow-wrap: anywhere; }
-#inventory .window.alone .cross { margin-left: auto; }
+#inventory .window.alone { --panel-w: var(--measure-521); }
+#inventory .window.alone:not(.wide) { width: min(var(--panel-w), calc(100vw - var(--space-21))); }
+#inventory .window.alone .title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 #inventory .uirow { display: grid; grid-template-columns: var(--measure-89) var(--measure-47) 1fr; align-items: center; gap: var(--space-8); font-size: var(--text-13); }
 #inventory .uirow .l { color: var(--dim); }
 #inventory .uirow .v { min-width: 0; overflow-wrap: anywhere; }
@@ -490,7 +491,8 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--neon-pink); }
   flex-shrink: 0; width: 100%; min-height: calc(var(--space-21) + var(--space-5)); padding: var(--space-3) var(--space-8); text-align: left; font-size: var(--text-13); white-space: pre-wrap; overflow-wrap: anywhere;
   background: none; color: var(--fg); border: 0; border-bottom: 1px solid var(--line); box-shadow: none;
 }
-#inventory button.uiitem:hover, #inventory button.uiitem:focus-visible { background: var(--neon-cyan); color: var(--comic-ink); transform: none; box-shadow: none; outline: none; }
+#inventory button.uiitem:hover { transform: none; box-shadow: none; }
+#inventory button.uiitem:focus-visible, #inventory button.uiitem:active { background: var(--neon-cyan); color: var(--comic-ink); transform: none; box-shadow: none; outline: none; }
 #inventory .uiwrite { display: flex; align-items: center; gap: var(--space-5); }
 #inventory .uiline { flex: 1; min-width: 0; font: var(--text-13)/var(--leading-snug) var(--mono); padding: var(--space-5) var(--space-8); }
 /* A grid of characters: `--cols` cells a row, each `--cw` × `--ch` pixels as the page lets it. A figure of chess is a letter, not a picture. */
@@ -503,7 +505,11 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--neon-pink); }
 #inventory .uigrid.tall { font-size: calc(var(--cw) * 1.64); }
 #inventory .uigrid > span { overflow: hidden; white-space: pre; }
 #inventory .uigrid.pick > span { cursor: pointer; }
-#inventory .uigrid.pick > span:hover { outline: 2px solid var(--neon-yellow); outline-offset: -2px; }
+/* What the pointer is over: with a mouse only, a finger that went away is over nothing. */
+@media (hover: hover) {
+  #inventory .uigrid.pick > span:hover { outline: 2px solid var(--neon-yellow); outline-offset: -2px; }
+  #inventory button.uiitem:hover { background: var(--neon-cyan); color: var(--comic-ink); }
+}
 /* The keys of a grid, for a finger only: the directions as on a keyboard, «usa» and the other beside them. */
 #inventory .uikeys { display: none; }
 .touch #inventory .uikeys {
@@ -769,7 +775,7 @@ li.touch-only { display: none; }
 .touch #inventory { justify-content: flex-start; padding-left: var(--space-8); }
 .touch #inventory .window { width: min(calc(var(--measure-843) + var(--measure-47)), calc(100vw - var(--space-8) - var(--space-21) - var(--measure-76) - var(--space-13))); }
 /* A module's panel with fingers: a row or a line as large as one, the text of a line at the size a phone does not zoom. */
-.touch #inventory .window.alone { width: min(max(var(--panel-w), var(--measure-377)), calc(100vw - var(--space-8) - var(--space-21) - var(--measure-76) - var(--space-13))); }
+.touch #inventory .window.alone:not(.wide) { width: min(max(var(--panel-w), var(--measure-377)), calc(100vw - var(--space-8) - var(--space-21) - var(--measure-76) - var(--space-13))); }
 .touch #inventory button.uiitem, .touch #inventory .uiline, .touch #inventory .uisend, .touch #inventory .panel-ui button.primary { min-height: var(--touch-target); }
 .touch #inventory .uisend { min-width: var(--touch-target); }
 .touch #inventory .uiline { font-size: var(--text-18); }
@@ -777,11 +783,11 @@ li.touch-only { display: none; }
   #inventory .head { padding: var(--space-5) var(--space-8); gap: var(--space-8); }
   #inventory .body { padding: var(--space-8); gap: var(--space-8); }
   #inventory .details .big { padding: var(--space-2); }
-  /* A grid one plays with the fingers: its keys beside it, or one of the two would be out of the page. */
-  .touch #inventory .window.alone { width: calc(100vw - var(--space-8) - var(--space-21) - var(--measure-76) - var(--space-13)); }
-  .touch #inventory .panel-ui.keyed { flex-flow: row wrap; align-items: center; justify-content: center; gap: var(--space-5) var(--space-13); }
-  .touch #inventory .panel-ui.keyed > :not(.uiblock, .uikeys) { flex-basis: 100%; }
-  .touch #inventory .panel-ui.keyed > .uiblock { flex: 1 1 0; }
+  /* A grid one plays with the fingers: its keys beside it with the rest of the panel, or one of the two would be out of the page. */
+  .touch #inventory .window.alone:not(.wide) { width: calc(100vw - var(--space-8) - var(--space-21) - var(--measure-76) - var(--space-13)); }
+  .touch #inventory .panel-ui.keyed { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-5) var(--space-13); }
+  .touch #inventory .panel-ui.keyed > * { grid-column: 2; }
+  .touch #inventory .panel-ui.keyed > .play { grid-column: 1; grid-row: 1 / span 8; }
 }
 
 /* --- Every window has a way out by a finger (T393, the census in src/ui/panels.ts) --- */

@@ -506,7 +506,7 @@ export const LUA_LIMITS = {
     palette: limit(16, 'the colours of a `grid`'),
     fields: limit(4096, 'the characters, written as JSON, of all that the panel open to a wanderer shows: a field with no room left is not shown'),
     reach: limit(6, 'how far from the thing a panel was opened from one may go, in tiles: beyond, it closes'),
-    unasked: limit(6, 'the panels and the containers opened to a wanderer outside their own action, in an event they caused, in a minute of the world: beyond, they are refused'),
+    unasked: limit(6, 'the panels and the containers opened to a wanderer outside their own action (in an event they caused, by a line on the carpet) in a minute of the world: beyond, they are refused'),
     uses: limit(10, 'what a wanderer does on a panel in a second (a press, a row, a cell, a key): beyond, it goes no further than the server\'s door'),
     written: limit(4, 'the lines a wanderer writes in an `input` in a second: the same'),
   },

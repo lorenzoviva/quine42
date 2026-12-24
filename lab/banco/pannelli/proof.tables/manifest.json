@@ -1,0 +1,18 @@
+{
+  "id": "proof.tables",
+  "name": "I tavoli della prova",
+  "kind": "system",
+  "logic": "logic.lua",
+  "order": 60,
+  "events": ["item:dropped"],
+  "singleton": { "tables": { "next": 2, "i": 0 } },
+  "ui": {
+    "id": "note",
+    "title": "Un biglietto",
+    "tab": false,
+    "elements": [
+      { "type": "text", "label": "Dice", "field": "note.text" },
+      { "type": "button", "id": "burn", "label": "Brucialo" }
+    ]
+  }
+}

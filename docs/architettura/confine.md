@@ -125,5 +125,7 @@ l'atmosfera** ([ADR-0427](../adr/0427-l-ora-la-luce-e-l-atmosfera-per-regione-da
 una regione e per un tempo (→ [`contratto.md`](contratto.md#latmosfera-chiesta-da-un-modulo)).
 E ci sono **le cose che restano e le azioni di forma** ([ADR-0428](../adr/0428-le-cose-che-restano-e-le-azioni-di-forma-da-lua.md)): `world.place` nel piano di un luogo, le azioni del menu da Lua, nessun
 corpo murato (→ [`contratto.md`](contratto.md#le-cose-che-restano-e-le-loro-forme)).
-Non ci sono ancora: le altre primitive (pannelli ricchi, effetti, input), le librerie `lib.*`, i cataloghi e i timbri nel seme, abiti/bivi/calendario in Lua, l'Ingegnere a turni, un compito che scriva un impianto o
+E ci sono **i pannelli ricchi** ([ADR-0430](../adr/0430-i-pannelli-ricchi.md)): un elenco, una riga da scrivere, una griglia di caratteri, aperti da una cosa o da un evento a chi ne è la
+causa (→ [`contratto.md`](contratto.md#i-pannelli)).
+Non ci sono ancora: le altre primitive (effetti, input), le librerie `lib.*`, i cataloghi e i timbri nel seme, abiti/bivi/calendario in Lua, l'Ingegnere a turni, un compito che scriva un impianto o
 un ipogeo. Sono la catena dello step 46, un task per voce.

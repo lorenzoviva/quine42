@@ -84,8 +84,12 @@ const READ_EVERY = 50;
 /** How wide a cell of a grid may be, in px: of a board, of a text (whose cells are `TALL` times taller); and the least that still reads. */
 const CELL = { square: { most: 47, least: 12 }, tall: { most: 13, least: 8 } };
 const TALL = 1.9;
-/** How much of the height of the page a grid may take: the rest is the window's, and what is above and below it. */
-const TALLEST = 0.62;
+/**
+ * How much of the height of the page a grid may take: the rest is the window's, and what is above and below it. More on a short page (a phone on
+ * its side: `max-height: 520px` in src/style.css), where a finger wants large cells, unless there is a line to write under it.
+ */
+const TALLEST = { usual: 0.62, short: 0.72 };
+const SHORT = 520;
 /** How wide a window with this panel alone is, in px: what its largest grid takes and the frame around it, never less than `least`; `plain` without a grid. */
 const WIDE = { least: 377, plain: 521, frame: 47 };
 
@@ -109,9 +113,15 @@ export class PanelBody {
     this.hearsKeys = grids.some((e) => !!e.keys);
     this.wide = grids.length ? Math.max(WIDE.least, ...grids.map((e) => e.cols! * (e.tall ? CELL.tall : CELL.square).most + WIDE.frame)) : WIDE.plain;
     this.keys = new KeyPresses((key) => this.use({ op: 'key', key }));
-    for (const e of shown.panel.elements) this.root.append(this.element(e));
-    if (this.hearsKeys) {
-      this.root.classList.add('keyed');
+    if (this.hearsKeys) this.root.classList.add('keyed');
+    let padded = false;
+    for (const e of shown.panel.elements) {
+      const at = this.element(e);
+      this.root.append(at);
+      // The keys for a finger stand by the grid that hears them, before whatever comes after it.
+      if (padded || e.type !== 'grid' || !e.keys) continue;
+      padded = true;
+      at.classList.add('play');
       this.root.append(this.pad());
     }
     this.update(-Infinity);
@@ -299,7 +309,8 @@ export class PanelBody {
       if (holder.clientWidth && (holder.clientWidth !== width || window.innerHeight !== height)) {
         width = holder.clientWidth;
         height = window.innerHeight;
-        const tallest = Math.max(kind.least, (height * TALLEST) / (rows * ratio));
+        const share = height > SHORT || this.lines.length ? TALLEST.usual : TALLEST.short;
+        const tallest = Math.max(kind.least, (height * share) / (rows * ratio));
         const w = Math.max(4, Math.floor(Math.min(kind.most, width / cols, tallest)));
         box.style.setProperty('--cw', `${w}px`);
         box.style.setProperty('--ch', `${Math.round(w * ratio)}px`);

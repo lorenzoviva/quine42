@@ -134,7 +134,7 @@ import { canonWithRune, MAX_MAGIC_RUNES, validateNewRune } from './magic';
 import { ENGINEER_CEILING, engineerModel, EngineerRequest, repairEngineerTier } from './agents/engineer';
 import { designMechanic } from './agents/mechanics';
 import { cleanPanel } from './agents/panels';
-import { isTab, PANEL_WORDS, panelReads, panelsOf, panelUse, panelValues, type ModulePanel, type OpenPanel, type PanelUse, type PanelValue, type PanelView } from './modulepanel';
+import { bareWords, isTab, PANEL_WORDS, panelReads, panelsOf, panelUse, panelValues, type ModulePanel, type OpenPanel, type PanelUse, type PanelValue, type PanelView } from './modulepanel';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
 import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, PEOPLE_TASK, renameItems, writeRepertoires, type Identity, type Pack } from './agents/content';
 import { earthNameIssues, mergeWorldLexicon, readWorldLexicon, WORLD_LEXICON_FILE, worldOrigin, worldProperNames, writeWorldLexicon, type EarthNameIssue, type WorldWord } from './worldlexicon';
@@ -909,6 +909,9 @@ function unknownFields(src: string | undefined, known: ReadonlySet<string>): Rec
 
 /** Components of the wanderer that the kernel keeps itself: a panel's field from the server never writes them on a mirror. */
 const KERNEL_COMPONENTS = new Set(['pos', 'player', 'carpet', 'hand', 'inventory', 'slots', 'needs', 'states', 'module', 'chunk', 'container', 'remote', 'body', 'form']);
+/** How many of the lines written in the panels are remembered to keep them out of a chronicle (T782), and from how many words: a name or two are nobody's speech. */
+const TYPED_KEPT = 64;
+const TYPED_WORDS = 3;
 /** What a client may say it holds (T263): the four directions, in the world's terms. */
 const HELD_ACTIONS = new Set(['up', 'down', 'left', 'right']);
 
@@ -1979,6 +1982,9 @@ export class Kernel {
     if ('error' in line) return line.error;
     const wall = metaBreak(line.text, wordsOf(this.files), languageOf(this.files));
     if (wall) return `dentro il mondo non si dice «${wall}»`;
+    // Nor what a wanderer wrote in a panel (T782): a module hears it, nobody remembers it as their own day.
+    const said = ` ${bareWords(line.text)} `;
+    if (this.typed.some((t) => said.includes(` ${t} `))) return 'le parole di un viandante non entrano nella cronaca di nessuno';
     const who = this.personSeen(name);
     if (!who) return 'nel registro nessuno si chiama così';
     if (!who.alive) return `${who.name} non vive più`;
@@ -25098,6 +25104,8 @@ export class Kernel {
   private panelTurn = 0;
   /** When something was opened to each wanderer outside what they do, in seconds of the world: the last minute's (`mayOpen`). */
   private readonly unasked = new Map<string, number[]>();
+  /** The last lines the wanderers wrote in the panels, their words alone (`bareWords`): a module hears them, a chronicle never says them (`chronicleAsked`). */
+  private typed: string[] = [];
 
   /** The panel open to a wanderer now, the one acting if not said. */
   panelOpen(id = this.wanderer().id): OpenPanel | undefined {
@@ -25187,11 +25195,12 @@ export class Kernel {
   }
 
   /**
-   * Whether a module may open something to a wanderer now (T782, rule 8e): in their own action always, they asked; in an event they caused only
-   * so many times in a minute of the world, or a module that hears its own window close would never let them go.
+   * Whether Lua may open something to a wanderer now (T782, rule 8e): in their own action always, they asked; in an event they caused, or from a
+   * line they left on the carpet (it runs at every tick), only so many times in a minute of the world: a module that hears its own window
+   * close, or that line, would never let them go.
    */
   private mayOpen(what: 'ui.open' | 'world.open', chi: string): boolean {
-    if (!this.hearing) return true;
+    if (!this.hearing && !this.lineRunning) return true;
     const L = LUA_LIMITS.panels.unasked.value;
     const recent = (this.unasked.get(chi) ?? []).filter((t) => this.time - t < 60);
     if (recent.length >= L) {
@@ -25233,6 +25242,10 @@ export class Kernel {
     }
     const got = panelUse(p.panel, use, (f) => this.uiValue(f));
     if ('why' in got) return got.why;
+    if (use.op === 'text') {
+      const words = bareWords(String(got.value));
+      if (words.split(' ').length >= TYPED_WORDS) this.typed = [words, ...this.typed.filter((t) => t !== words)].slice(0, TYPED_KEPT);
+    }
     if (!this.sandbox.has(p.module, 'on_ui')) return true;
     const { value, failed } = this.runModule(p.module, 'on_ui', this.wandererEntity, got.action, got.value, flat({ panel: o.panel, entity: o.entity, ...got.ctx }));
     if (!failed && typeof value === 'string' && value) this.message(value);

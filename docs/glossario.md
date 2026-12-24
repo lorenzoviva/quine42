@@ -2368,10 +2368,18 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: nessuno
 
 ### Pannello
-- **Inglese**: `panel`, `UiPanel`
-- **Definizione**: la scheda dell'inventario di una meccanica: slot, barre, testi, pulsanti.
-- **Dove vive**: `src/kernel/types.ts`, `src/ui/inventory.ts`
+- **Inglese**: `panel`, `UiPanel`, `ModulePanel`, `panelsOf`, `ui.open`, `usePanel`
+- **Definizione**: l'interfaccia che un modulo porta nel gioco, dichiarata in `ui` e disegnata dal kernel: quella di una meccanica è una scheda dell'inventario, quella di una cosa (un terminale, una scacchiera) si apre da lei. Davanti a un viandante ce n'è uno alla volta, solo per la sessione; mostra i campi dei componenti di chi guarda (T782, ADR-0430).
+- **Dove vive**: `src/kernel/modulepanel.ts`, `src/kernel/kernel.ts`, `src/ui/modulepanel.ts`, `src/ui/inventory.ts`
 - **Da non usare**: nessuno (anche i pannelli dello studio si chiamano così: `ui:showcase`)
+- **Fermo**: il campo `ui` di un manifest, i messaggi `panel` e `update.panel`, gli eventi `panel:opened` e `panel:closed`.
+
+### Elemento di un pannello
+- **Inglese**: `UiElement`, `PANEL_ELEMENTS`, `readElement`, `panelUse`
+- **Definizione**: ciò di cui è fatto un pannello, un elenco chiuso: slot, barra, testo, pulsante, etichetta (`label`), elenco (`list`), riga da scrivere (`input`), griglia (`grid`: uno schermo a caratteri, coi colori in due strati, che può sentire i tasti). Ciò che vi si fa arriva a `M.on_ui` (T782, ADR-0430).
+- **Dove vive**: `src/kernel/contract.ts`, `src/kernel/modulepanel.ts`, `src/ui/modulepanel.ts`
+- **Da non usare**: «widget», «controllo» (è il tasto o il comando del gioco)
+- **Fermo**: i valori di `type` e i campi `field`, `cols`, `rows`, `ink`, `paper`, `palette`, `tall`, `keys`.
 
 ### Struttura
 - **Inglese**: `structure`, `structureAt`, `placeStructure`

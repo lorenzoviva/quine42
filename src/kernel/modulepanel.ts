@@ -339,6 +339,9 @@ export function lineWritten(raw: unknown, max: number = L.line.value): string | 
   return cut(text, max);
 }
 
+/** The words of a text and nothing else, as two texts are compared: no accents, no capitals, no marks. */
+export const bareWords = (s: string): string => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
 /** Why a use of a panel goes no further, in the words of the game's interface. */
 export const PANEL_WORDS = {
   shut: 'quel pannello non è aperto',

@@ -430,7 +430,7 @@ export class InventoryPanel {
     this.root.replaceChildren(
       el(
         'div',
-        { class: `window${slots ? '' : ' alone'}`, style: `--panel-w:${body.wide}px` },
+        { class: `window alone${slots ? ' wide' : ''}`, style: `--panel-w:${body.wide}px` },
         el('div', { class: 'head' }, el('span', { class: 'title' }, shown.panel.title), closeButton(() => this.close())),
         el('div', { class: 'body' }, ...(slots ? [this.mine(worn, undefined, undefined)] : []), el('div', { class: 'details' }, shown.panel.description ? el('div', { class: 'descr' }, shown.panel.description) : '', body.root)),
       ),
