@@ -9932,13 +9932,14 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 ### T793 · Il confine della gente del mondo, scritto e tenuto da un test (B4) — `da fare`
 - Pipeline: neon · sforzo high · stima 1% · approvato · priorità 41
 - Step: 46
-- Contesto: studio § 9.3. Chiude lo step 46.
+- Contesto: studio § 9.3 (B4). Chiude la Tappa B (`T790`, `T791` e `T792` sono nel base); la Tappa A è ancora aperta.
 - Confine: infrastruttura
-- Cosa fare: `societa.md` e `confine.md` con ciò che è rimasto nel kernel e perché; il test dell'architettura di `npc/` che guarda anche i componenti condivisi con Lua; il censimento di `confine-censimento.mjs` rilanciato, prima e dopo la catena.
-- Test: il test nuovo rosso se un modulo legge un componente non dichiarato.
+- Cosa fare: `societa.md` e `confine.md` con ciò che è rimasto nel kernel e perché; il test dell'architettura di `npc/` (`tests/npc-architecture.test.ts`) che guarda anche i componenti condivisi con Lua; il censimento rilanciato con `node lab/scripts/confine-censimento.mjs`: il «prima» è la fotografia del 23/12 (`docs/design/confine/censimento.md`, 216 file e 117 251 righe: non si riscrive), il «dopo» è il base di adesso, con la classe data nella tabella dello script ai file nati nella catena. L'esito dice che la Tappa A non è finita: i numeri finali dello step li rifà `T795`.
+- Versione: non dovrebbero servire né una versione del kernel né un ADR. Se il test nuovo trova un componente letto e non dichiarato, si aggiunge la sua riga in `contract.ts`: allora il kernel è **0.14.52** e l'esito lo dice.
+- Test: il test nuovo rosso se un modulo legge un componente non dichiarato. La suite intera si lancia nel suo turno con `node node_modules/vitest/vitest.mjs run` (`npm test` nei worktree prende un vitest sbagliato).
 - Browser: no.
 - Quando è fatto: test e typecheck verdi, i numeri di prima e dopo nell'esito; commit su `task/T793`.
-- Dipende da: T791, T792
+- Dipende da: T783, T791, T792 (`T783` rimette verde il base)
 
 ### T794 · Pipeline: un task che prende il limite mentre aspetta un comando in sottofondo riprende al reset — `fatto` (`c0554d6e`)
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 2
@@ -9965,6 +9966,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Contesto: scollamento del Contratto lasciato aperto da `T771` (ADR-0417: `dossier T771`), già detto dallo studio di `T768` (`docs/design/confine-kernel-universo.md`, «i campi `precincts` e `delves` li usa il seme e nessun agente né prompt li nomina») e da «Che cosa non fa» di `impianti.md` e `ipogei.md`. Il kernel li posa, il validatore li prova, ma un mondo generato ha solo quelli del seme della sua ambientazione. Precedenti per la forma: `T770` (un treno nella libreria dei mondi coi binari), `T736`, `T741` (ADR-0402, 0406).
 - Confine: compito del Concilio (dati nella libreria) → espone: `precincts` e `delves` come facce scritte del Contratto; nel kernel solo il compito in `CENSUS` coi suoi `shape` e `writes`
 - Cosa fare: per prima cosa dire quali compiti che esistono possono portarli (l'arricchimento di ADR-0350, la Genesi) e se ne serve uno nuovo, con la sua manopola; poi lo schema, la risposta in `MockAiModels`, il prompt, la prova del validatore che rimanda l'invalido col motivo, il tetto l'ora delle strutture nuove (ADR-0247). Un impianto o un ipogeo solo se l'ambientazione lo regge. Tolte le due voci dichiarate dal registro del Contratto; aggiornati `impianti.md`, `ipogei.md`, `concilio.md`.
+- **Alla fine, il censimento dello step 46:** rilanciare `node lab/scripts/confine-censimento.mjs` e mettere nell'esito i numeri accanto a quelli del 23/12 (`docs/design/confine/censimento.md`) e all'esito di `T793`; se dello step resta altro da fare, l'esito lo dice.
 - Test: un impianto e un ipogeo scritti dai modelli locali, posati e connessi (regola 10); un programma sbagliato che torna col motivo; chi paga; il tetto; `tests/contratto.test.ts` senza le due eccezioni.
 - Tetti di spesa: nessuna chiamata pagata; la prova coi modelli veri si propone all'autore a parte.
 - Browser: sì, un impianto e un ipogeo del Concilio visti e percorsi in un mondo offline.

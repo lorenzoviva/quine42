@@ -4903,3 +4903,16 @@
     - ★ T793 · Il confine della gente del mondo, scritto e tenuto da un te… (p41, stima 1 % → 1.3 % col piano, costo 5 ore 4.4 %): partirebbe in automatico
 - [2026-12-24T16:53:14.459Z] task/T781 integrato in 3d; worktree e branch tolti.
 - [2026-12-24T16:54:00.791Z] aspetta: nessun lancio per ora; la domanda torna al prossimo cambiamento (un task finito, un reset, un task nuovo pronto)
+- [2026-12-24T16:55:15.170Z] orchestratore: epoca 1253 su neon (contesto a 99 % della finestra)
+- [2026-12-24T17:02:23.379Z] orchestratore: epoca 1254 su claude (claude ha di nuovo crediti)
+- [2026-12-24T17:02:48.246Z] generatore: genera orichalcum (steampunk) (giro modelli-mancanti) su claude, tetto 5 % della settimana (speso finora 0 %)
+- [2026-12-24T17:03:49.964Z] riprendo T783 su claude (Opus 5.6, sforzo extra) dopo il limite in sottofondo in H:\projects\rune\.claude\worktrees\t783 (liberati turni: browser)
+- [2026-12-24T17:45:27.412Z] decidi il lancio (modalità manuale): posti liberi su neon; in automatico partirebbe T793 (★). Rispondi con `lancia Txx` (`--rischio` per prenderti la finestra o la settimana) o `aspetta`.
+  - claude (Opus 5.6): nessun posto (un altro task verifica già nel browser; slot pieni (1 di 1, tetto 3); conto claude pieno (1 di 1)) · 5 ore: avanzo 33 %, reset 2026-12-24T22:00Z · settimana: avanzo 93.5 %, reset 2026-12-31T16:00Z
+    - T803 · Verifica nel browser di T791 e T781: la gente vestita secon… (p17, stima 2 %, costo 5 ore 24 %): non si lancia: un altro task verifica già nel browser
+    - T743 · Catena C21: la prova pagata su universi nuovi (neapolis, or… (p18, stima 3 %, costo 5 ore 36 %): non si lancia: un altro task verifica già nel browser
+    - T784 · `X`: effetti e suoni da Lua (A11) (p32, stima 4 %, costo 5 ore 48 %): non si lancia: un altro task verifica già nel browser
+    - T795 · Il Concilio scrive impianti e ipogei: la libreria del mondo… (p42, stima 4 %, costo 5 ore 48 %): non si lancia: un altro task verifica già nel browser
+  - neon (Gemini 4 Neon): 1 posto libero · 5 ore: avanzo 66 %, reset 2026-12-24T20:13Z · settimana: avanzo 23 %, reset 2026-12-29T05:08Z
+    - ★ T793 · Il confine della gente del mondo, scritto e tenuto da un te… (p41, stima 1 % → 1.3 % col piano, costo 5 ore 4.4 %): partirebbe in automatico
+- [2026-12-24T17:47:08.794Z] aspetta: nessun lancio per ora; la domanda torna al prossimo cambiamento (un task finito, un reset, un task nuovo pronto)
