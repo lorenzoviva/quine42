@@ -1252,7 +1252,7 @@ export function killTree(pid) {
   } catch { /* already gone */ }
 }
 
-// --- Background usage-limit stall detection and recovery (T794, ADR-0416) --------------------------------------
+// --- Background usage-limit stall detection and recovery (T794, ADR-0418) --------------------------------------
 
 /** Whether a provider runs on Claude's CLI (or a test fake that uses Claude's `--session-id` / `.jsonl` transcript). */
 export const isClaudeProvider = (conf) => Boolean(conf && (conf.cmd === 'claude' || conf.sessioneNuova?.includes('--session-id')));
@@ -1300,7 +1300,7 @@ export function readFileTail(file, maxBytes = CONVERSATION_TAIL_BYTES) {
 }
 
 /**
- * Recognises a Claude CLI session stuck on a usage limit while a background command keeps the process alive (ADR-0416).
+ * Recognises a Claude CLI session stuck on a usage limit while a background command keeps the process alive (ADR-0418).
  * Reads only the tail text of its `.jsonl`: it is stuck iff the last non-sidechain `assistant` entry was written by the CLI
  * itself (`message.model === "<synthetic>"`), its text passes `usageLimit`, and no model work followed. Never matches model
  * answers or tool results (T423). The reset time is computed from that entry's `timestamp`, never from now.
@@ -1579,7 +1579,7 @@ export async function execute({ max: maxAsked, only, task, always = false, coman
     const orch = orchestrator();
     let budget = loadBudget({ skipUsage: (prov) => isNetworkDown(netKeyOf(prov, CONFIG), { stateDir: STATE_DIR }) });
     const tasks = loadTasks();
-    // Background usage-limit detection and recovery for running Claude tasks (T794, ADR-0416):
+    // Background usage-limit detection and recovery for running Claude tasks (T794, ADR-0418):
     // runs before `writePlan` and `candidates` so `stato`/`PIANO.md` show the stall and a resumed run keeps its place.
     const relaunchStalled = async (run, { hit, tasks: curTasks, lock: curLock }) => {
       const id = run.id;

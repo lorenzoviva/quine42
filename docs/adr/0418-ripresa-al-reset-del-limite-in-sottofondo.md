@@ -1,4 +1,4 @@
-# ADR-0416 — Ripresa al reset di un task fermo sul limite con un comando in sottofondo
+# ADR-0418 — Ripresa al reset di un task fermo sul limite con un comando in sottofondo
 
 Data: 2026-12-23 · Stato: accettato · Riferimenti: ADR-0072 (la pipeline agentica), ADR-0079 (l'ambiente dell'orchestratore), ADR-0088 (i turni delle operazioni pesanti), ADR-0356 (tetto per conto delle 5 ore)
 

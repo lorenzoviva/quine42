@@ -204,7 +204,7 @@ muore, al riavvio `esegui` segue i task ancora vivi e riprende la conversazione 
 - se l'uscita dice che il limite è finito, il task è `sospeso` con la sua sessione; quando il limite si resetta
   (l'ora che la CLI dice, o `attesaLimiteMinuti`) lo script riprende la stessa conversazione con
   «Ti sei fermato in questo punto, riprendi.» (`--resume` / `--conversation`), senza intervento umano;
-- **limite in sottofondo su Claude** (ADR-0416, T794): con `claude -p`, se il turno finisce sul limite delle 5 ore o della
+- **limite in sottofondo su Claude** (ADR-0418, T794): con `claude -p`, se il turno finisce sul limite delle 5 ore o della
   settimana mentre un comando in sottofondo (es. la suite in coda per il turno dei test) tiene viva la CLI, il processo non
   esce e `finish` non scatterebbe. A ogni controllo `esegui` legge solo la coda (256 KB) del `.jsonl` di ogni task `in corso`
   della CLI di Claude (`conversationFiles`): è fermo sul limite se l'ultima voce `assistant` (non sidechain) è scritta dalla

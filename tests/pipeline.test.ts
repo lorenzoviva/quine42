@@ -3695,7 +3695,7 @@ describe('il confine di ogni task (T769, ADR-0414)', () => {
   }, 30_000);
 });
 
-describe('limite in sottofondo su Claude (T794, ADR-0416)', () => {
+describe('limite in sottofondo su Claude (T794, ADR-0418)', () => {
   type StalledHit = { chiave: string; dal: string; reset: string; riprendiDopo: string; testo: string };
   type StalledApi = {
     RESUME_STALLED: string;
