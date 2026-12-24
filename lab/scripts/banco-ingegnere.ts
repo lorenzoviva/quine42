@@ -1,13 +1,15 @@
 // The bench of the Engineer in turns (T787, docs/design/confine-kernel-universo.md §§ 7.2-7.3): the ten requests of `lab/banco/ingegnere/richieste.ts`
 // on the levels of the lobby (`ENGINEER_MODELS`), each in a single call as today (`singola`: `singleCall`), in the same call told which items the world
 // has (`contesto`: today the Engineer hears only of what one wears, and a mechanic that is paid in coins guesses their id), and in a loop of turns
-// (`ciclo`: `engineerLoop`), and in two calls, the second with what the kernel saw of the first (`revisione`: `revisedCall`). For each: whether it enters, how its cases go, how it holds in a whole world (`prove.ts`), how good it is to a blind judge
+// (`ciclo`: `engineerLoop`), and in two calls, the second with what the kernel saw of the first (`revisione`: `revisedCall`), and in a single call told of the
+// items and of what the reference of the API leaves out (`avvertita`: `TRAPS`), and in the loop told the same (`ciclo-avvertito`)
+// and mended (`ciclo-corretto`: a probe never enters, the last turn is announced by the money too). For each: whether it enters, how its cases go, how it holds in a whole world (`prove.ts`), how good it is to a blind judge
 // (`giudice.ts`), turns, tokens, dollars.
 //
 //   npx vite-node lab/scripts/banco-ingegnere.ts -- --locale                       # a scripted Engineer: nothing spent, the prototype proved
-//   npx vite-node lab/scripts/banco-ingegnere.ts -- --righe oltre,max-claude [--richieste mercato,legge] [--bracci singola,ciclo,contesto,revisione] [--paralleli 3]
+//   npx vite-node lab/scripts/banco-ingegnere.ts -- --righe oltre,max-claude [--richieste mercato,legge] [--bracci singola,ciclo,contesto,revisione,avvertita,ciclo-avvertito,ciclo-corretto] [--paralleli 3]
 //   npx vite-node lab/scripts/banco-ingegnere.ts -- --prove [--righe …] [--parte 0/4] # the trial of what entered: no call
-//   npx vite-node lab/scripts/banco-ingegnere.ts -- --giudizio claude-opus-5-6 [--righe …]
+//   npx vite-node lab/scripts/banco-ingegnere.ts -- --giudizio claude-opus-5-6 [--righe …] [--bracci …] [--gruppo <nome>]
 //   npx vite-node lab/scripts/banco-ingegnere.ts -- --rapporto                     # the tables of the README, and lab/banco/ingegnere/esiti.json
 //   … [--tetto 5] [--env <cartella col .env>] [--sforzo low]
 //
@@ -32,7 +34,7 @@ import { judge, type Candidate, type GroupVerdict } from '../banco/ingegnere/giu
 import { bareTick, TRIAL_SAYS, trialText, tryInWorld, type TrialModule, type WorldTrial } from '../banco/ingegnere/prove';
 import { REQUESTS, requestOf, type BenchRequest } from '../banco/ingegnere/richieste';
 import { readKey } from './gemini';
-import { engineerLoop, revisedCall, runCases, singleCall, type CaseRun, type Checked } from './ingegnere-ciclo';
+import { engineerLoop, revisedCall, runCases, singleCall, telling, TRAPS, type CaseRun, type Checked } from './ingegnere-ciclo';
 
 const argv = process.argv.slice(2).filter((a) => a !== '--');
 const flag = (n: string) => argv.includes(`--${n}`);
@@ -59,8 +61,9 @@ export const ROWS: readonly Row[] = [
   { id: 'standard-google', level: 'standard', model: 'gemini-3.1-flash-lite', turns: 6, ceiling: 0.1 },
 ];
 
-export type Arm = 'singola' | 'ciclo' | 'contesto' | 'revisione';
-const ARMS: readonly Arm[] = ['singola', 'ciclo', 'contesto', 'revisione'];
+export type Arm = 'singola' | 'ciclo' | 'contesto' | 'revisione' | 'avvertita' | 'ciclo-avvertito' | 'ciclo-corretto';
+const ARMS: readonly Arm[] = ['singola', 'ciclo', 'contesto', 'revisione', 'avvertita', 'ciclo-avvertito', 'ciclo-corretto'];
+const isLoop = (arm: Arm): boolean => arm.startsWith('ciclo');
 
 export interface RunFile {
   row: string;
@@ -147,7 +150,7 @@ async function oneRun(k: Kernel, models: AiModels, row: Row, request: BenchReque
     const c = call();
     return c.onRecord ? { ...c, onRecord: (r) => (records.push(r), c.onRecord!(r)) } : c;
   };
-  const ctx = contextOf(k, arm === 'contesto' || arm === 'revisione');
+  const ctx = contextOf(k, arm !== 'singola' && arm !== 'ciclo');
   const run: RunFile = { row: row.id, level: row.level, model: row.model, request: request.id, arm, kernel: KERNEL_VERSION, effort, when: new Date().toISOString(), seconds: 0, usd: 0, calls: [] };
   let taken: Checked | undefined;
   if (arm === 'revisione') {
@@ -155,14 +158,14 @@ async function oneRun(k: Kernel, models: AiModels, row: Row, request: BenchReque
     taken = r.taken;
     run.first = { entered: !!r.first && !r.first.errors.length, feedback: r.saw };
     if (r.error) run.error = r.error;
-  } else if (arm !== 'ciclo') {
-    const r = await singleCall(council, k, request.text, { engineer, ctx, thinking: effort });
+  } else if (!isLoop(arm)) {
+    const r = await singleCall(arm === 'avvertita' ? telling(council, TRAPS) : council, k, request.text, { engineer, ctx, thinking: effort });
     taken = r.taken;
     run.first = { entered: !!r.taken && r.attempts.length === 1, feedback: r.attempts[0]?.feedback ?? '' };
     const error = r.attempts.find((a) => a.error)?.error;
     if (error) run.error = error;
   } else {
-    const r = await engineerLoop(council, k, request.text, { engineer, ctx, turns: row.turns, thinking: effort });
+    const r = await engineerLoop(council, k, request.text, { engineer, ctx, turns: row.turns, thinking: effort, ...(arm !== 'ciclo' ? { more: TRAPS } : {}), ...(arm === 'ciclo-corretto' ? { mended: true } : {}) });
     taken = r.taken;
     run.how = r.how;
     if (r.stopped) run.stopped = r.stopped;
@@ -239,22 +242,24 @@ async function judging(model: string): Promise<void> {
   const brake = new Brake(Number(opt('tetto') ?? 5), LEDGER);
   let usd = 0;
   const models = new BenchModels({ brake, effort: 'medium', parallel: Number(opt('paralleli') ?? 3), googleKey: model.startsWith('claude-') ? undefined : readKey(envRoot()) });
+  const group = opt('gruppo');
+  const place = group ? `${model}+${group}` : model;
   const candidate = (row: string, request: string, arm: Arm): Candidate | undefined => {
     const run = readJson<RunFile>(runPath(row, request, arm));
     return run?.module ? { module: run.module, cases: run.cases ?? [], trial: readJson<WorldTrial>(trialPath(row, request, arm)) } : undefined;
   };
   const jobs = rows.flatMap((row) => requests.map((request) => ({ row, request })));
   await pool(jobs, Number(opt('paralleli') ?? 3), async ({ row, request }) => {
-    const file = judgePath(model, row.id, request.id);
+    const file = judgePath(place, row.id, request.id);
     // A group is judged once its runs are there, entered or not (`--bracci`: which ways the row has).
     if (fs.existsSync(file) || !arms.every((arm) => fs.existsSync(runPath(row.id, request.id, arm)))) return;
-    const group = Object.fromEntries(arms.flatMap((arm) => { const c = candidate(row.id, request.id, arm); return c ? [[arm, c]] : []; }));
-    if (!Object.keys(group).length) return;
+    const shown = Object.fromEntries(arms.flatMap((arm) => { const c = candidate(row.id, request.id, arm); return c ? [[arm, c]] : []; }));
+    if (!Object.keys(shown).length) return;
     let cost = 0;
     const counted: AiModels = { name: models.name, usage: models.usage, limits: models.limits, text: (call) => models.text({ ...call, onRecord: (r) => void (cost += callCost(r) ?? 0) }) };
     try {
-      const v = await judge(counted, model, request, group, `${model}|${row.id}|${request.id}`);
-      writeJson(file, { judge: model, ...v, usd: cost } satisfies JudgeFile);
+      const v = await judge(counted, model, request, shown, `${place}|${row.id}|${request.id}`);
+      writeJson(file, { judge: place, ...v, usd: cost } satisfies JudgeFile);
       console.log(`${row.id} ${request.id}: ${arms.map((a) => `${a} ${v.verdicts[a]?.overall ?? '—'}`).join(', ')} (${v.ranking.join(' > ')})`);
     } catch (e) {
       console.log(`${row.id} ${request.id}: nessun giudizio — ${(e as Error).message}`);
@@ -349,11 +354,11 @@ function report(): void {
       const lasting = tried.filter((e) => requestOf(e.request).lasts && e.changed);
       const n = (x: number, of: number) => `${x}/${of}`;
       lines.push(
-        `| ${row.id} | ${row.model} | ${arm} | ${es.length} | ${arm !== 'ciclo' ? n(es.filter((e) => e.firstEntered).length, es.length) : '—'} | ${n(inn.length, es.length)} | ${n(es.reduce((s, e) => s + e.cases[0], 0), es.reduce((s, e) => s + e.cases[1], 0))} | ${n(tried.filter((e) => !e.faults).length, tried.length)} | ${n(lasting.filter((e) => !e.forgotten).length, lasting.length)} | ${f1(mean(es.map(score).filter((x): x is number => x !== undefined)))} | ${f1((mean(inn.flatMap((e) => Object.values(e.judges).map((j) => j.needs))) ?? NaN) * 100, 0)} % | ${f1(mean(es.map((e) => e.calls)))} | ${Math.round((mean(es.map((e) => e.prompt)) ?? 0) / 1000)}k (${Math.round((100 * es.reduce((s, e) => s + e.cached, 0)) / Math.max(1, es.reduce((s, e) => s + e.prompt, 0)))} %) | ${f1((mean(es.map((e) => e.output)) ?? 0) / 1000)}k | ${f1(mean(es.map((e) => e.usd)), 3)} | ${Math.round(mean(es.map((e) => e.seconds)) ?? 0)} |`,
+        `| ${row.id} | ${row.model} | ${arm} | ${es.length} | ${!isLoop(arm) ? n(es.filter((e) => e.firstEntered).length, es.length) : '—'} | ${n(inn.length, es.length)} | ${n(es.reduce((s, e) => s + e.cases[0], 0), es.reduce((s, e) => s + e.cases[1], 0))} | ${n(tried.filter((e) => !e.faults).length, tried.length)} | ${n(lasting.filter((e) => !e.forgotten).length, lasting.length)} | ${f1(mean(es.map(score).filter((x): x is number => x !== undefined)))} | ${f1((mean(inn.flatMap((e) => Object.values(e.judges).map((j) => j.needs))) ?? NaN) * 100, 0)} % | ${f1(mean(es.map((e) => e.calls)))} | ${Math.round((mean(es.map((e) => e.prompt)) ?? 0) / 1000)}k (${Math.round((100 * es.reduce((s, e) => s + e.cached, 0)) / Math.max(1, es.reduce((s, e) => s + e.prompt, 0)))} %) | ${f1((mean(es.map((e) => e.output)) ?? 0) / 1000)}k | ${f1(mean(es.map((e) => e.usd)), 3)} | ${Math.round(mean(es.map((e) => e.seconds)) ?? 0)} |`,
       );
     }
   for (const j of judges) {
-    lines.push('', `Giudice ${j}: il ciclo contro gli altri, richiesta per richiesta (chi non entra perde)`, '', '| Riga | Gruppi | Voto singola | Voto ciclo | Voto contesto | Voto revisione | Ciclo contro singola | Ciclo contro contesto | Ciclo contro revisione | Contesto contro singola |', '|---|---:|---:|---:|---:|---:|---|---|---|---|');
+    lines.push('', `Giudice ${j}: il ciclo contro gli altri, richiesta per richiesta (chi non entra perde)`, '', '| Riga | Gruppi | Voto singola | Voto ciclo | Voto contesto | Voto revisione | Voto avvertita | Ciclo contro singola | Ciclo contro contesto | Ciclo contro revisione | Ciclo contro avvertita | Avvertita contro singola |', '|---|---:|---:|---:|---:|---:|---:|---|---|---|---|---|');
     for (const row of rows) {
       const groups = requests.map((r) => readJson<JudgeFile>(judgePath(j, row.id, r.id))).filter((x): x is JudgeFile => !!x);
       if (!groups.length) continue;
@@ -363,7 +368,7 @@ function report(): void {
         const won = groups.filter((g) => place(g, a) < place(g, b)).length, lost = groups.filter((g) => place(g, a) > place(g, b)).length;
         return `${won} a ${lost}`;
       };
-      lines.push(`| ${row.id} | ${groups.length} | ${ARMS.map((a) => (groups.some((g) => g.verdicts[a]) ? f1(vote(a)) : '—')).join(' | ')} | ${duel('ciclo', 'singola')} | ${duel('ciclo', 'contesto')} | ${duel('ciclo', 'revisione')} | ${duel('contesto', 'singola')} |`);
+      lines.push(`| ${row.id} | ${groups.length} | ${ARMS.map((a) => (groups.some((g) => g.verdicts[a]) ? f1(vote(a)) : '—')).join(' | ')} | ${duel('ciclo', 'singola')} | ${duel('ciclo', 'contesto')} | ${duel('ciclo', 'revisione')} | ${duel('ciclo', 'avvertita')} | ${duel('avvertita', 'singola')} |`);
     }
   }
   lines.push('', '| Richiesta | ' + rows.flatMap((r) => ARMS.map((a) => `${r.id} ${a}`)).join(' | ') + ' |', '|---|' + rows.flatMap(() => ARMS.map(() => '---:')).join('|') + '|');

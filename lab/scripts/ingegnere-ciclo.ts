@@ -169,7 +169,7 @@ export function contractTool(asked: string): string {
  * (`whole`); then its code and its cases, and the rest only where it changes. The schema asks for them by name: Gemini, left free, answered six
  * turns in a row with a name and a panel and no code.
  */
-export function turnSchema(bundle: Schema, whole: boolean): Schema {
+export function turnSchema(bundle: Schema, whole: boolean, probes = false): Schema {
   const open: Schema = whole ? bundle : { ...bundle, required: ['logic', 'cases'] };
   return {
     type: 'OBJECT',
@@ -188,13 +188,14 @@ export function turnSchema(bundle: Schema, whole: boolean): Schema {
         },
       },
       bundle: { ...open, description: `the module on your workbench, put there before the calls of this turn: ${whole ? 'the whole of it, its code too' : 'its code and its cases whole; the other fields only if they change, else they stay as they are'}` },
+      ...(probes ? { probe: { type: 'BOOLEAN' as const, description: 'true when the "bundle" of this turn is only an experiment to see how something behaves: it serves the calls of this turn and never enters; your module stays on the workbench as it was' } } : {}),
     },
     required: ['plan', 'calls'],
   };
 }
 
 /** How the turns work, in the stable part of the system prompt: how to work, never what the world or the API is like (both arms know the same of those). */
-export function loopRules(files: FileMap, turns: number): string {
+export function loopRules(files: FileMap, turns: number, mended = false): string {
   return [
     '## Working in turns',
     `You do not answer this request in one go: you have a workbench and ${turns} turns. At every turn you answer with a JSON of "plan", "calls" and, when you write or change the module, "bundle"; the kernel puts the bundle on the workbench, does the calls in order and shows you at the next turn what they gave. The tools:`,
@@ -204,6 +205,9 @@ export function loopRules(files: FileMap, turns: number): string {
     `- \`bench\`: runs the cases of the bundle with your code in the miniature world (at most ${LOOP_LIMITS.benches} times) and tells what changed in time, what was said, what failed. With a case in the argument it runs that one too: to try what is not in your cases.`,
     '- `submit`: hands in the bundle on the workbench. It is taken only if it validates and its cases pass; then the work is over. If your turns end first, the last bundle that validated is taken.',
     'Several calls may go in one turn: read more than one file together; write the bundle and call `validate` and `bench` in the same turn. Do not spend a turn on what you know already: put a first draft on the workbench by the second turn, the reasons of the kernel teach more than reading. Before you submit, read what the bench says and ask yourself if the module really does what was asked, also when things go otherwise than in your cases. A case that fails is mended where the fault is, in the code or in the case: never bend the module only to let a case pass.',
+    ...(mended
+      ? ['What you put in "bundle" is the module that enters if your turns or your money end there: keep on the workbench only what you would hand in. To see how something behaves with a module that is not yours to hand in, set "probe" to true with it. The money of a request is short, often three turns: a whole module, tried, first; reading only what you cannot do without.']
+      : []),
     `The modules of this universe that have Lua:\n${moduleIndex(files)}`,
   ].join('\n');
 }
@@ -231,6 +235,13 @@ export interface LoopOptions {
   turns: number;
   engineer: EngineerRequest;
   ctx: { items: string[]; mechanics: string[] };
+  /** Something more the request says (`TRAPS`). */
+  more?: string;
+  /**
+   * The loop mended after its first rows: a module put on the bench only to see something is said to be a probe and never enters (in the first rows a
+   * probe full of debug lines, the last thing that validated, was what the ceiling let in), and the last turn is announced by the money too.
+   */
+  mended?: boolean;
   thinking?: 'low' | 'medium' | 'high';
 }
 
@@ -266,8 +277,10 @@ const caseLines = (r: CaseRun): string =>
  * a single call (the role, the reference, the world, the request) with the rules of the turns; the conversation grows at the end of it.
  */
 export async function engineerLoop(council: Council, k: Kernel, request: string, opts: LoopOptions): Promise<Outcome> {
-  const { prompt, schema } = await askedFor(request, opts.ctx);
-  const rules = loopRules(k.files, opts.turns);
+  const { prompt: asked, schema } = await askedFor(request, opts.ctx);
+  const prompt = opts.more ? `${asked}\n\n${opts.more}` : asked;
+  const rules = loopRules(k.files, opts.turns, opts.mended);
+  let dearest = 0;
   const turns: Turn[] = [];
   let talk = '';
   let bundle: Raw = {};
@@ -278,15 +291,19 @@ export async function engineerLoop(council: Council, k: Kernel, request: string,
     const model = opts.engineer.call();
     // Past the ceiling a loop does not go on with a weaker model, as a request of today: what validated is taken.
     if (opts.engineer.model && !model.model) return { how: taken ? 'last-valid' : 'nothing', turns, ...(taken ? { taken } : {}), stopped: 'ceiling' };
-    const left = opts.turns - n;
+    // The money may end before the turns: with room for one call and not for two, this is the last.
+    const last = !!opts.mended && n > 1 && opts.engineer.spent + 2 * dearest > opts.engineer.ceiling;
+    const left = last ? 0 : opts.turns - n;
+    const spent = opts.engineer.spent;
     const now = `# Turn ${n} of ${opts.turns}${left === 0 ? ': THE LAST ONE, hand in the module now (`submit`, with the bundle if it changes)' : left === 1 ? ': the one after is the last' : ''}\nAnswer with the JSON of this turn.`;
     let text: string;
     try {
-      text = await council.write('engineer', 'mechanic.design', [prompt, talk, now].filter(Boolean).join('\n\n'), { schema: turnSchema(schema, missing(bundle).length > 0), system: rules, temperature: 0.4, ...(opts.thinking ? { thinking: opts.thinking } : {}), ...model, data: { request, turn: n } });
+      text = await council.write('engineer', 'mechanic.design', [prompt, talk, now].filter(Boolean).join('\n\n'), { schema: turnSchema(schema, missing(bundle).length > 0, opts.mended), system: rules, temperature: 0.4, ...(opts.thinking ? { thinking: opts.thinking } : {}), ...model, data: { request, turn: n } });
     } catch (e) {
       return { how: taken ? 'last-valid' : 'nothing', turns, ...(taken ? { taken } : {}), stopped: 'error', error: (e as Error).message };
     }
-    let said: { plan?: unknown; calls?: unknown; bundle?: unknown };
+    dearest = Math.max(dearest, opts.engineer.spent - spent);
+    let said: { plan?: unknown; calls?: unknown; bundle?: unknown; probe?: unknown };
     try {
       said = internalAnswer(parseJson<Raw>(text)) as typeof said;
     } catch (e) {
@@ -295,6 +312,8 @@ export async function engineerLoop(council: Council, k: Kernel, request: string,
       talk += `\n\n# Turn ${n}: the kernel\n${gave}`;
       continue;
     }
+    const probe = !!opts.mended && said.probe === true;
+    const kept = { bundle, checked };
     const put = onWorkbench(bundle, said.bundle);
     bundle = put.bundle;
     if (put.wrote.length) checked = undefined;
@@ -304,7 +323,7 @@ export async function engineerLoop(council: Council, k: Kernel, request: string,
     const checkNow = async (): Promise<Checked | undefined> => {
       if (missing(bundle).length) return undefined;
       checked ??= check(k, await draftOf(bundle, request));
-      if (!checked.errors.length) taken = checked;
+      if (!checked.errors.length && !probe) taken = checked;
       return checked;
     };
     if (!calls.length) gave.push('no call: name at least one tool in "calls"');
@@ -312,6 +331,7 @@ export async function engineerLoop(council: Council, k: Kernel, request: string,
       if (c.tool === 'read') {
         gave.push(`## read ${c.argument ?? ''}\n${reads++ < LOOP_LIMITS.reads ? readTool(k.files, c.argument ?? '') : `no more reads: at most ${LOOP_LIMITS.reads}`}`);
       } else if (c.tool === 'contract') gave.push(`## contract ${c.argument ?? ''}\n${contractTool(c.argument ?? '')}`);
+      else if (probe && c.tool === 'submit') gave.push('## submit\nNOT TAKEN: a probe is never handed in');
       else if (c.tool === 'validate' || c.tool === 'bench' || c.tool === 'submit') {
         const now = await checkNow();
         if (!now) {
@@ -354,8 +374,13 @@ export async function engineerLoop(council: Council, k: Kernel, request: string,
       } else gave.push(`## ${c.tool}\nthere is no such tool`);
     }
     if (done) return { how: 'submitted', turns, taken: checked };
-    turns.push({ plan: String(said.plan ?? ''), calls, wrote: put.wrote, gave: gave.join('\n\n') });
-    talk += `\n\n# Turn ${n}: you\n${JSON.stringify({ plan: said.plan, calls: said.calls, ...(put.wrote.length ? { bundle: said.bundle } : {}) })}\n\n# Turn ${n}: the kernel\n${gave.join('\n\n')}`;
+    if (probe) {
+      ({ bundle, checked } = kept);
+      gave.push('(that was a probe: on the workbench there is your module, as before)');
+    }
+    turns.push({ plan: String(said.plan ?? ''), calls, wrote: probe ? ['probe'] : put.wrote, gave: gave.join('\n\n') });
+    talk += `\n\n# Turn ${n}: you\n${JSON.stringify({ plan: said.plan, calls: said.calls, ...(probe ? { probe } : {}), ...(put.wrote.length ? { bundle: said.bundle } : {}) })}\n\n# Turn ${n}: the kernel\n${gave.join('\n\n')}`;
+    if (last) return { how: taken ? 'last-valid' : 'nothing', turns, ...(taken ? { taken } : {}), stopped: 'ceiling' };
   }
   return { how: taken ? 'last-valid' : 'nothing', turns, ...(taken ? { taken } : {}), stopped: 'turns' };
 }
@@ -403,6 +428,22 @@ export async function singleCall(council: Council, k: Kernel, request: string, o
   }
   return { attempts };
 }
+
+/**
+ * What the reference of the API does not say and the first rows of the bench paid for (T787): general facts of the kernel, nothing of a request. The
+ * strongest models trip on the first most of all, because they check what they read: `type(world.store_get(…))` is `"userdata"`.
+ */
+export const TRAPS = [
+  '## What has tripped who wrote before you',
+  '- What the kernel gives you (a component of `ecs.get`, a value of `world.store_get`, the lists of `world`) is not a table for `type`: `type(x)` says `"userdata"`. Check it with `x ~= nil`, never with `type(x) == "table"`: a module that does throws its own data away. Read its fields, `#` and `ipairs` as on a table.',
+  '- A component of a wanderer, those of "components_json" too, is gone when the world opens again, and a wanderer who comes later never had it. What must last goes in `world.store_set`, under a key with the `chi` of the wanderer if it is theirs; and in `update` give the component the panel shows to every wanderer of `world.wanderers()` who has none, filled from the store.',
+  '- The id of your panel, for `ui.slot(panel, slot)`, is the name of the mechanic in lower case, without accents, with `-` in place of what is not a letter or a digit.',
+  '- `world.say` reaches the wanderer who acts now: in `on_ui` it is `user`, in `update` it is nobody you can choose. To tell something to one of them later use `world.speak(id, text)` or a field of their panel.',
+].join('\n');
+
+/** The Council with something more to say at the end of every request to the Engineer. */
+export const telling = (council: Council, more: string): Council =>
+  ({ ask: (agent, task, prompt, schema, opts) => council.ask(agent, task, `${prompt}\n\n${more}`, schema, opts) }) as Pick<Council, 'ask'> as Council;
 
 // ------------------------------------------------------------------------------------------------ one revision with what the kernel saw
 

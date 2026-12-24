@@ -26,7 +26,7 @@ export interface Verdict {
   defects: string[];
 }
 
-const LETTERS = ['a', 'b', 'c', 'd'] as const;
+const LETTERS = ['a', 'b', 'c', 'd', 'e'] as const;
 type Letter = (typeof LETTERS)[number];
 
 /** What the judge says of a group: a verdict a way, and the ways from the best to the worst. */

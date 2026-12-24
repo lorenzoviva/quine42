@@ -4,20 +4,24 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { GeminiAiModels } from '../../../src/kernel/ai/gemini';
 import { emptyUsage, Semaphore, type AiModels, type Limits, type TextCall } from '../../../src/kernel/ai/models';
 import { MockAiModels } from '../../../src/kernel/ai/mock';
 import { anthropicCost, priceOf } from '../../../src/kernel/ai/prices';
-import { callCost, UsageLog, type CallRecord } from '../../../src/kernel/ai/usage';
+import { callCost, type CallRecord } from '../../../src/kernel/ai/usage';
 import { priceRun } from '../../../tools/abbonamenti/api';
 import { runIsolated } from '../../../tools/abbonamenti/servi';
-import { direct } from '../../scripts/gemini';
 
 // ------------------------------------------------------------------------------------------------ the brake
 
 export class BrakeError extends Error {}
 
-/** The tokens a call may answer with, at the most the brake expects of one (reasoning included): the longest seen in the bench is under it. */
-export const MOST_OUTPUT = 12_000;
+/**
+ * The tokens a call of Google's may answer with, reasoning included: asked of Gemini with every call (`maxOutputTokens`), so the brake knows what a
+ * call may cost at most. Without it one answer in fifteen of the Flash models never ended: 65 000 tokens of a text that repeats itself, sixteen
+ * times the price of a whole request, or five minutes and no answer. The longest good answer of the bench is half of this.
+ */
+export const MOST_OUTPUT = 16_000;
 
 /** The most a call may cost, before it is made: its whole prompt at the full price (no cache is promised) and the longest answer. */
 export function worstCost(model: string, chars: number, output = MOST_OUTPUT): number {
@@ -85,11 +89,19 @@ export interface BenchModelsOptions {
   brake: Brake;
   /** The reasoning of every call, as the game's default (`low`): the same word goes to Gemini and to the CLI's `--effort`. */
   effort?: 'low' | 'medium' | 'high';
+  /** Where the calls to Google go (a fake one in the tests). */
+  fetchImpl?: typeof fetch;
   /** Calls of the CLI at once. */
   parallel?: number;
   /** The CLI (a fake one in the tests). */
   cmd?: string;
   timeoutMs?: number;
+}
+
+/** The body of a call to Gemini with the most tokens it may answer with. */
+function capped(body: BodyInit | null | undefined): string {
+  const b = JSON.parse(String(body)) as { generationConfig?: Record<string, unknown> };
+  return JSON.stringify({ ...b, generationConfig: { ...b.generationConfig, maxOutputTokens: MOST_OUTPUT } });
 }
 
 /** Every call of the bench by its model: `claude-…` to the subscription, the rest to Google within the brake. */
@@ -105,7 +117,16 @@ export class BenchModels implements AiModels {
 
   constructor(private readonly opts: BenchModelsOptions) {
     this.gate = new Semaphore(opts.parallel ?? 3);
-    if (opts.googleKey) this.google = direct('gemini-3.1-flash-lite', opts.googleKey, new UsageLog(), { thinking: opts.effort ?? 'low', timeout: opts.timeoutMs ?? 300_000, max: 10_000 });
+    const key = opts.googleKey;
+    if (key)
+      this.google = new GeminiAiModels({
+        endpoint: 'https://generativelanguage.googleapis.com/v1beta',
+        textModel: 'gemini-3.1-flash-lite',
+        limits: this.limits,
+        thinking: opts.effort ?? 'low',
+        timeout: opts.timeoutMs ?? 300_000,
+        fetchImpl: (url, init) => (opts.fetchImpl ?? fetch)(url, { ...init, body: capped(init?.body), headers: { ...(init?.headers as Record<string, string>), 'x-goog-api-key': key } }),
+      });
   }
 
   async text(call: TextCall): Promise<string> {
@@ -150,6 +171,9 @@ export class BenchModels implements AiModels {
     const record: CallRecord = { model, agent: call.agent, task: call.task, prompt: p.input + p.written5m + p.written1h + p.read, cached: p.read, output: p.output, thoughts: 0, usd, ...(run.status === 'ok' ? {} : { failed: 'errore' as const }) };
     this.onCall?.(record);
     call.onRecord?.(record);
+    // An answer that is no JSON is an answer all the same: who asked reads it and says so, as with any other route of the game.
+    const said = (run.raw as { result?: unknown } | undefined)?.result;
+    if (run.status === 'error' && /JSON valido/.test(run.errore ?? '') && typeof said === 'string' && said) return said;
     if (run.status !== 'ok') throw new Error(run.errore ?? run.status);
     return run.text!;
   }

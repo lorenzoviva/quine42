@@ -178,8 +178,96 @@ export const REQUESTS: readonly BenchRequest[] = [
   },
 ];
 
+/**
+ * Five more of the catalogue, written after the first ten had been read: what the Engineer is told in `avvertita` (`TRAPS`) came from the failures of
+ * those, so what it is worth is measured on requests nobody had looked at.
+ */
+export const HELD_OUT: readonly BenchRequest[] = [
+  {
+    id: 'torneo',
+    scenario: 13,
+    title: 'Torneo con tabellone',
+    kind: 'turni, stato di tutti che dura',
+    text:
+      'Il torneo di braccio di ferro della locanda: chi vuole si iscrive pagando due monete di rame, e quando si è in quattro, coi paesani che riempiono i posti rimasti se passa mezza giornata, si fanno le semifinali e la finale, una sfida ogni tanto. Chi vince prende il piatto. Il tabellone, uguale per tutti, si legge dal pannello, e il nome dell’ultimo campione resta scritto.',
+    needs: [
+      'signing up costs two copper coins, once a wanderer; without coins or already signed up it is refused with a word',
+      'after half a day of the world the free places are filled by people of the village (or invented locals), so a tournament always starts',
+      'two semifinals and a final are played one after the other in time, with a real chance, and the winner gets the pot (coins, if it is a wanderer)',
+      'the board is one for everybody and the panel shows it kept up to date, with the last champion',
+      'the board, the places and the champion survive the closing of the world, and a new tournament can start',
+    ],
+    lasts: true,
+  },
+  {
+    id: 'elezione',
+    scenario: 17,
+    title: 'Elezione del sindaco',
+    kind: 'stato condiviso, tempo, individui',
+    text:
+      'L’elezione del sindaco: ogni sette giorni si vota fra tre abitanti del paese. Ognuno vota una volta sola, dal pannello, e fino alla sera può cambiare idea; al mattino dopo si contano i voti e il nuovo sindaco resta in carica fino alla prossima. Il pannello dice chi è il sindaco, chi sono i candidati coi voti e quanti giorni mancano.',
+    needs: [
+      'an election every seven days of the world, with three candidates taken from the real people of the village (with a fallback when there are too few)',
+      'one vote a wanderer, that can be changed until the evening, never counted twice',
+      'the votes are counted once, the morning after, and somebody always becomes mayor (also with no votes or a tie)',
+      'the panel shows the mayor, the candidates with their votes and the days left, for every wanderer',
+      'mayor, candidates and votes survive the closing of the world',
+    ],
+    lasts: true,
+  },
+  {
+    id: 'lettere',
+    scenario: 16,
+    title: 'Lettere fra viandanti che non si incontrano',
+    kind: 'stato durevole, più viandanti',
+    text:
+      'La buca delle lettere: chi passa lascia un biglietto scelto fra pochi («Ti aspetto alla locanda», «Attento al bosco», «Grazie», «Torna presto») a chi passerà dopo, pagando una moneta; chi apre la buca legge il biglietto più vecchio che non ha ancora letto e che non è suo, col nome di chi l’ha lasciato. Il pannello dice quanti ce ne sono da leggere. I biglietti restano finché qualcuno li legge, al più venti.',
+    needs: [
+      'leaving a note costs a copper coin and is refused with a word without one',
+      'a wanderer reads the oldest note not theirs and not yet read by them, with the name or the sign of who left it',
+      'notes wait for wanderers who come later, also after the world was closed: nothing is lost and nothing is read twice by the same one',
+      'at most twenty notes are kept, and the store does not grow for ever',
+      'the panel tells each wanderer how many there are for them to read',
+    ],
+    lasts: true,
+  },
+  {
+    id: 'epidemia',
+    scenario: 18,
+    title: 'Epidemia tra gli abitanti',
+    kind: 'individui, contagio, tempo',
+    text:
+      'La febbre dei fossi: ogni tanto un abitante si ammala, e chi gli sta vicino a lungo può prenderla, anche il viandante; chi è malato va piano e lo dice, e dopo due giorni guarisce e per un po’ non la riprende. Con una tisana di erbe si guarisce subito, anche un altro, se gli si sta accanto. Il pannello dice quanti sono i malati qui attorno e se lo si è.',
+    needs: [
+      'now and then one of the people near falls ill by chance, at a sane rate, not all at once',
+      'the illness passes to who stays near for a while, people and wanderers, and is not checked at every tick for every pair at a cost that grows out of hand',
+      'who is ill is slower (a state for a wanderer) and says so now and then; after two days they are well and immune for a while',
+      'a herbal tea from the bag heals at once the wanderer or the ill person beside them, and is consumed',
+      'the panel shows how many are ill nearby and whether the wanderer is, kept up to date',
+    ],
+    lasts: false,
+  },
+  {
+    id: 'temporale',
+    scenario: 29,
+    title: 'Temporale e alluvione',
+    kind: 'ambiente, attesa, rifugio',
+    text:
+      'I temporali: ogni qualche giorno il cielo si fa scuro, si alza il vento e per mezza giornata piove forte. Chi resta fuori si bagna e perde energia, chi sta sotto un tetto si asciuga. Il giorno prima qualcuno avverte che il tempo sta per cambiare. Il pannello dice che tempo fa, quanto si è bagnati e quando ci si aspetta il prossimo.',
+    needs: [
+      'storms come every few days, the same for everybody and right again after a reopening',
+      'the storm is seen in the world (sky, light, rain) and ends by itself after about half a day',
+      'who is outdoors gets wet and slowly loses energy, who is under a roof dries',
+      'the day before, a warning is given once, inside the world',
+      'the panel shows the weather, how wet one is and when the next storm is expected, for each wanderer',
+    ],
+    lasts: false,
+  },
+];
+
 export const requestOf = (id: string): BenchRequest => {
-  const r = REQUESTS.find((x) => x.id === id);
-  if (!r) throw new Error(`richiesta sconosciuta «${id}»: ${REQUESTS.map((x) => x.id).join(', ')}`);
+  const all = [...REQUESTS, ...HELD_OUT];
+  const r = all.find((x) => x.id === id);
+  if (!r) throw new Error(`richiesta sconosciuta «${id}»: ${all.map((x) => x.id).join(', ')}`);
   return r;
 };

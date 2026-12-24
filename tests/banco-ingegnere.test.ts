@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BenchModels, Brake, BrakeError, LocalEngineer, worstCost } from '../lab/banco/ingegnere/modelli';
+import { BenchModels, Brake, BrakeError, LocalEngineer, MOST_OUTPUT, worstCost } from '../lab/banco/ingegnere/modelli';
 import { judge, shownOrder } from '../lab/banco/ingegnere/giudice';
 import { tryInWorld } from '../lab/banco/ingegnere/prove';
 import { REQUESTS } from '../lab/banco/ingegnere/richieste';
@@ -90,6 +90,18 @@ describe('the brake', () => {
     expect(() => worstCost('un-modello', 10)).toThrow(BrakeError);
   });
 
+  it('asks Gemini for no more tokens than it held the money for, and counts what the call cost', async () => {
+    const bodies: Array<{ generationConfig: Record<string, unknown> }> = [];
+    const brake = new Brake(1);
+    const fetchImpl = (async (_url: unknown, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)));
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{}' }] } }], usageMetadata: { promptTokenCount: 1_000_000, candidatesTokenCount: 0 } }));
+    }) as typeof fetch;
+    await new BenchModels({ brake, googleKey: 'finta', fetchImpl }).text({ agent: 'engineer', task: 'mechanic.design', system: 's', prompt: 'p', model: 'gemini-3.1-flash-lite', schema: { type: 'OBJECT' } });
+    expect(bodies[0].generationConfig).toMatchObject({ maxOutputTokens: MOST_OUTPUT, responseMimeType: 'application/json' });
+    expect(brake.spent).toBeCloseTo(0.25);
+  });
+
   it('stops a call of Google before it leaves, and never sends one without its key', async () => {
     const call: TextCall = { agent: 'engineer', task: 'mechanic.design', system: 's', prompt: 'p', model: 'gemini-4-argon' };
     await expect(new BenchModels({ brake: new Brake(0.01), googleKey: 'finta' }).text(call)).rejects.toThrow(/freno/);
@@ -167,6 +179,32 @@ describe('the loop of turns, with a scripted Engineer', () => {
     expect(dear.r).toMatchObject({ how: 'last-valid', stopped: 'ceiling' });
     const lost = await run(['non è JSON', 'nemmeno'], 2, new EngineerRequest('claude-opus-5-6', 9));
     expect(lost.r).toMatchObject({ how: 'nothing', stopped: 'turns' });
+  });
+});
+
+describe('the loop mended', () => {
+  const run = async (answers: unknown[], engineer: EngineerRequest, usd: number, mended: boolean) => {
+    const k = await world();
+    const models = scripted(answers, usd);
+    const r = await engineerLoop(new Council(models, () => k.council.world()), k, 'Un conto', { turns: 6, engineer, ctx, mended });
+    return { r, calls: models.calls };
+  };
+  const mine = { plan: 'My module.', calls: [{ tool: 'validate' }], bundle: counter(true) };
+  const probe = { plan: 'I try something.', calls: [{ tool: 'bench' }], probe: true, bundle: { logic: counter(false).logic, cases: counter(false).cases } };
+
+  it('a probe serves its turn and never enters: what the ceiling lets in is the module on the workbench', async () => {
+    const mended = await run([mine, probe], new EngineerRequest('claude-opus-5-6', 0.5), 0.2, true);
+    expect(mended.r.turns[1].gave).toMatch(/case «Si conta»: passes[\s\S]*that was a probe/);
+    expect(mended.r.taken!.logic).toContain('store_get');
+    // As § 7.2 has it, the last thing that validated enters: the probe.
+    const plain = await run([mine, probe], new EngineerRequest('claude-opus-5-6', 0.5), 0.2, false);
+    expect(plain.r.taken!.logic).not.toContain('store_get');
+  });
+
+  it('the last turn is announced when the money has room for one call and not for two', async () => {
+    const { r, calls } = await run([mine, mine, mine, mine], new EngineerRequest('claude-opus-5-6', 0.7), 0.2, true);
+    expect(calls.map((c) => /THE LAST ONE/.test(c.prompt))).toEqual([false, false, true]);
+    expect(r).toMatchObject({ how: 'last-valid', stopped: 'ceiling' });
   });
 });
 
