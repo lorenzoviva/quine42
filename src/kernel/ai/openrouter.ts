@@ -348,7 +348,7 @@ export class OpenRouterAiModels implements AiModels {
     });
   }
 
-  private async post(model: string, body: string, call: { agent: string; task: string; chi?: string; specialty?: string }): Promise<any> {
+  private async post(model: string, body: string, call: Pick<TextCall, 'agent' | 'task' | 'chi' | 'specialty' | 'onRecord'>): Promise<any> {
     const report = (j: any, extra: Partial<CallRecord> = {}) => {
       const usd = reportedCost(j?.usage);
       // A call the gate sent to the compatible endpoint of who hosts (T369) is written with that model, at the price the gate said.
@@ -358,6 +358,7 @@ export class OpenRouterAiModels implements AiModels {
       this.usage.outputTokens += r.output;
       this.usage.thoughtTokens += r.thoughts;
       this.onCall?.(r);
+      call.onRecord?.(r);
     };
     // The task of the call (T369): the gate sends the tasks an open-weight model holds to the compatible endpoint of who hosts, if it has one.
     const route = taskRoute(call.task, call.specialty);

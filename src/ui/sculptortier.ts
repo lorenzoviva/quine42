@@ -9,7 +9,7 @@ import { usd } from '../kernel/ai/prices';
 import { el } from './dom';
 
 /** A model's name as a player reads it. */
-const MODEL_NAMES: Record<string, string> = { 'claude-opus-5-5': 'Opus 5.5', 'claude-fable-5-1': 'Fable 5.1', 'gemini-4-argon': 'Argon', 'gemini-4-neon': 'Neon' };
+const MODEL_NAMES: Record<string, string> = { 'claude-opus-5-5': 'Opus 5.5', 'claude-fable-5-1': 'Fable 5.1', 'gemini-4-argon': 'Argon', 'gemini-4-neon': 'Neon', 'claude-sonnet-5-5': 'Sonnet 5.5', 'claude-opus-5-6': 'Opus 5.6', 'gemini-3.8-flash': 'Gemini 3.8 Flash', 'gemini-3.1-flash-lite': 'Gemini 3.1 Flash-Lite' };
 export const modelName = (id: string): string => MODEL_NAMES[id] ?? id;
 
 const WHAT: Record<SculptorTier, string> = {

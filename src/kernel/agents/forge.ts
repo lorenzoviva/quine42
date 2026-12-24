@@ -17,6 +17,7 @@ import { saidEvents } from '../contract';
 import { luaFor0_5, luaFor0_7 } from '../migrations';
 import { ownModelId } from '../modeldirector';
 import { AGENTS, type AgentId, type Council } from './council';
+import type { EngineerRequest } from './engineer';
 import { VEHICLE_LIMITS, VEHICLE_MEDIA, type VehicleMedium } from '../vehicle';
 import { vehicleClassFor, vehicleFor, vehicleMediumIn } from '../vehicleclaim';
 import type { ServedNet } from '../rides';
@@ -61,6 +62,8 @@ export interface ForgeRequest {
   onMissing?: (gaps: ReportedGap[]) => void;
   /** A car for a line of the world's rails the kernel asked for (T770, the director's `rides`): what it runs on, its class and its size are the kernel's. */
   line?: ForgeLine;
+  /** The Engineer's model for this request and what it has spent (T777, the lobby's tier); without it, the Council's model. */
+  engineer?: EngineerRequest;
 }
 
 /** What the kernel knows of a car it asks the Forge for (T770, ADR-0420): the line it runs on, and the first car of its train where it follows one. */
@@ -557,7 +560,7 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
         .filter(Boolean)
         .join('\n'),
       CODE_SCHEMA,
-      { chi: req.chi, data: { ...data, concept, physics }, temperature: 0.3 },
+      { ...req.engineer?.call(), chi: req.chi, data: { ...data, concept, physics }, temperature: 0.3 },
     ).then(internalCode);
 
   // Who asked for it decided whether it can be taken (T292): the concept says what they said.
@@ -687,7 +690,7 @@ function vehicleLine(m: VehicleMedium | undefined): string {
 }
 
 /** A generated module failed at runtime: the Engineer gets the code and the error, and fixes it. */
-export async function repairLogic(c: Council, manifest: Manifest, logic: string, error: string, feedback = '', onMissing?: (gaps: ReportedGap[]) => void): Promise<string> {
+export async function repairLogic(c: Council, manifest: Manifest, logic: string, error: string, feedback = '', onMissing?: (gaps: ReportedGap[]) => void, engineer?: EngineerRequest): Promise<string> {
   const code = await c.ask<CodeSpec>(
     'engineer',
     'forge.fix',
@@ -702,7 +705,7 @@ export async function repairLogic(c: Council, manifest: Manifest, logic: string,
       .filter(Boolean)
       .join('\n\n'),
     CODE_SCHEMA,
-    { data: { manifest, logic, error }, temperature: 0.2 },
+    { ...engineer?.call(), data: { manifest, logic, error }, temperature: 0.2 },
   );
   const cleaned = internalCode(code);
   if (cleaned.missing?.length) onMissing?.(cleaned.missing);

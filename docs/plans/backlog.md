@@ -9663,7 +9663,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T771
 - Esito: aggiunto l'esito `gap` e il campo `needs: { kind, name }` in `world/shortfalls.json` (`ShortfallLog`, `groupGaps`, `shortfallReport`), scritti dal validatore (`unknownApiCalls` / `onApiGap` su `forge.code`, `mechanic.design`, `forge.fix`), dall'Ingegnere (`missing`, max 3), dal Narratore su `action.judge` (`missing` + effetti sconosciuti) e dai tetti del kernel (`world.store_set`, `world.uncover`, `world.net_ask`, `world.net_ride`, `world.carry`, `world.field_add`, `automata.count`, `automata.load`), con ADR-0418, versione `0.14.35`, test e typecheck verdi; sicurezza: nessuna superficie nuova (`world/shortfalls.json` resta fuori da `src/session/files.ts` e testi sanificati per Markdown); committato su `task/T776` (`cf09e28b`)
 
-### T777 · Il livello dell'Ingegnere in lobby, col consumo dichiarato (A5) — `da fare`
+### T777 · Il livello dell'Ingegnere in lobby, col consumo dichiarato (A5) — `fatto` (`f4afb87f`)
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 0
 - Step: 46
 - Contesto: studio § 7.2; risposta 7 A. Chiude il minimo per la `1.0.0`.
@@ -9674,6 +9674,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: sì — la lobby.
 - Quando è fatto: verifica nel browser, test e typecheck verdi, `lobby.md` e `costi.md`; commit su `task/T777`.
 - Dipende da: T771
+- Esito: `ai.engineerTier` (`standard`, `strong`, `max`) per `forge.code`, `forge.fix` e `mechanic.design`, modello a elenco per via, tetto a richiesta (0,25 e 0,60 $) contato sulle chiamate vere e oltre il quale continua il modello del Concilio, scelta e stima nella Genesi e nella lobby, fermo a partita in corso, `chi` invariato; pesi di `forge.code` e `forge.fix` aggiornati nella stima; ADR-0424, `lobby.md`, `costi.md`, `gemini.md`, glossario, kernel 0.14.42. Suite intera con 3 falliti, poi verdi rilanciando i loro file (`complex.test.ts` era un timeout), suite intera non rilanciata. Manca: i turni (`T788`). Non provato: chiamate vere a pagamento, se un livello più alto scriva codice migliore, la lobby in molti e sulla via OpenRouter nel browser (solo nei test). Limiti: in molti la lobby conosce solo Google o OpenRouter, quindi con la via diretta ad Anthropic mostra i nomi di Google; dove chi ospita manda `forge.code` a un endpoint compatibile il livello non cambia modello. Sicurezza: nessuna superficie nuova (due campi in più, nominati, in `publicFiles`: `sculptorTier` ed `engineerTier`).
 
 ### T778 · I cataloghi nei dati del seme: temi, mezzi, mobili (A6) — `da fare`
 - Pipeline: claude · sforzo extra · stima 4% · approvato · browser · priorità 26

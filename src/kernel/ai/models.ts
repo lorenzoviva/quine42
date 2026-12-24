@@ -46,6 +46,8 @@ export interface TextCall {
   cacheBreaks?: number[];
   /** The Sculptor's specialty the call is for (T468): the model layer copies it into the usage log (`CallRecord.specialty`). */
   specialty?: string;
+  /** Who asked hears what this call cost, as the usage log does (T777: the ceiling of a request to the Engineer). It stays in this process. */
+  onRecord?: (r: CallRecord) => void;
 }
 
 /** Gemini 3 `thinkingLevel`; `off` sends nothing (the model's default). */

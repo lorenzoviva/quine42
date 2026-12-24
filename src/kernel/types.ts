@@ -575,6 +575,8 @@ export interface AiConfig {
   sculptors?: Partial<import('./agents/sculptor').SculptorAiModels>;
   /** The structures' Sculptor (T398, D57): `standard` (absent), `strong` (Opus 5.5) or `max` (Fable 5.1), on OpenRouter; on Google's route Argon, Neon from 1/12 (T590). */
   sculptorTier?: import('./agents/sculptor').SculptorTier;
+  /** The Engineer's model for the code (T777, ADR-0424): `standard` (absent: `textModel`), `strong` or `max`, each with its ceiling a request (`agents/engineer.ts`). */
+  engineerTier?: import('./agents/engineer').EngineerTier;
   /** New models the Sculptor writes by itself per session. */
   maxModels?: number;
   /** Pieces the Musician writes by themselves in a session (T225; default 8). */
@@ -609,7 +611,7 @@ export interface AiConfig {
 }
 
 /** What the master sets before entering (T247, ADR-0133): every knob of the consumption, none of the providers'. */
-export type AiSettings = Partial<Pick<AiConfig, 'textModel' | 'sculptors' | 'sculptorTier' | 'coefficients' | 'actor' | 'minimums' | 'maxText' | 'maxForges' | 'maxPacks' | 'maxCast' | 'maxModels' | 'maxPieces' | 'placesPerMinute' | 'newStructuresPerHour' | 'newContentsPerHour' | 'thinking'>>;
+export type AiSettings = Partial<Pick<AiConfig, 'textModel' | 'sculptors' | 'sculptorTier' | 'engineerTier' | 'coefficients' | 'actor' | 'minimums' | 'maxText' | 'maxForges' | 'maxPacks' | 'maxCast' | 'maxModels' | 'maxPieces' | 'placesPerMinute' | 'newStructuresPerHour' | 'newContentsPerHour' | 'thinking'>>;
 
 /** Quality and spending minimums of an universe (T45d). */
 export interface AiMinimums {

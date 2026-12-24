@@ -186,7 +186,7 @@ Le righe per intero, con le funzioni, i file e i casi, e Registro, Luogo, Fucina
 - **La partita, i viandanti, le rune per ruolo**: scelte alla Genesi e fisse, `as(id, fn)` sincrono, il master, il rientro sicuro (ADR-0391) → `partita-viandanti.md`
 - **Semi condivisi**: la simulazione non estrae mai dall'orologio → `semi.md`
 - **Chi paga, carte, crediti**: `chi` su ogni chiamata, `commitContent`, costo carte (`usd`/`server`, ADR-0195), commissione dal server, spese comuni, chiavi OpenRouter (`payWithKeys`), `game.expenses = master`, carte fatte a mano e laboratori → `carte-crediti.md`
-- **Regolazioni del consumo**: manopole fisse a partita in corso (ADR-0133), livello dello Scultore (`ai.sculptorTier`), ritmo del mondo (`pace`, ADR-0196), `lives`, `interiors`, strutture e contenuti nuovi l'ora (ADR-0247, 0350), stima lobby e consumo dichiarato (ADR-0248) → `lobby.md`, `costi.md`
+- **Regolazioni del consumo**: manopole fisse a partita in corso (ADR-0133), livelli dello Scultore e dell'Ingegnere (`sculptorTier`, `engineerTier`, ADR-0424), ritmo (`pace`, ADR-0196), `lives`, `interiors`, strutture e contenuti l'ora (ADR-0247, 0350), stima (ADR-0248) → `lobby.md`, `costi.md`
 - **Multigiocatore**: kernel sul server, client sottile, file per giocatore, ramo del master, god mode, salto e arrampicata (ADR-0252), doni, PvP, profilo, morte, mobili spostati, impugnato e indossato, vento grossolano, fermi restituiti e forme a parte (ADR-0338, 0340) → `multigiocatore.md`
 - **Account, anonimi e verificatore a inviti** (`QUINE_ACCOUNT=inviti`, `npm run inviti`, ADR-0194) → `account.md`
 - **Universo privato**: ospiti e inviti fuori dall'universo (`universes/.campaign/`), rotta `guests`, `redeem`, `admit` (ADR-0194) → `multigiocatore.md`

@@ -7,6 +7,7 @@
 
 import { collectionOf } from '../kernel/cards';
 import { COEFFICIENT_INFO, COEFFICIENT_KEYS, FULL_DETAIL, hourlyEstimate, isLowDetail, LOW_DETAIL, pricedAiModels, repairActor, repairCoefficients, type CoefficientKey } from '../kernel/coefficients';
+import { repairEngineerTier } from '../kernel/agents/engineer';
 import { DEFAULT_SCULPTORS, repairSculptorTier, type AiRoute, type SculptorAiModels } from '../kernel/agents/sculptor';
 import { internalSculptors } from '../kernel/internalNames';
 import { BUDGET_KEYS, BUDGET_SCALE, readConfig, SCULPTOR_CLASSES, withinMinimums, type BudgetKey } from '../kernel/universe';
@@ -17,6 +18,7 @@ import type { BringAnswer, BringRef, KinView } from '../kernel/bring';
 import { CardChoicePanel } from './cardchoice';
 import { el } from './dom';
 import { openRouterBox, PROPOSED_LIMIT, type OpenRouterLink } from './openrouter';
+import { engineerPicker } from './engineertier';
 import { tierPicker } from './sculptortier';
 import { NEW_STRUCTURES_PER_HOUR } from '../kernel/reuse';
 import { NEW_CONTENTS_PER_HOUR } from '../kernel/library';
@@ -186,6 +188,8 @@ export class LobbyScreen {
     const sculptors = new Map(SCULPTOR_CLASSES.map((k) => [k, pick(String(sculpt[k]), `lobby-scultore-${k}`)]));
     const tier = tierPicker('lobby-scultore-livello', repairSculptorTier(ai.sculptorTier), this.opts.route, showEstimate);
     lockIf(tier.select);
+    const engineer = engineerPicker('lobby-ingegnere-livello', repairEngineerTier(ai.engineerTier), this.opts.route, showEstimate);
+    lockIf(engineer.select);
     const thinking = lockIf(el('select', { id: 'lobby-ragionamento' }, ...THINKING.map(([v, n]) => el('option', { value: v }, n))) as HTMLSelectElement);
     thinking.value = ai.thinking ?? 'low';
     thinking.onchange = showEstimate;
@@ -225,6 +229,7 @@ export class LobbyScreen {
         actor: { on: actorOn.checked, model: actorModel.value },
         sculptors: { ...Object.fromEntries([...sculptors].map(([k, s]) => [k, s.value])), importanteFino: sculpt.importanteFino } as Partial<SculptorAiModels>,
         sculptorTier: tier.value(),
+        engineerTier: engineer.value(),
         coefficients: Object.fromEntries([...sliders].map(([k, s]) => [k, Number(s.value)])) as AiSettings['coefficients'],
         ...Object.fromEntries([...budgets].map(([k, i]) => [k, Number(i.value)])),
         minimums: {
@@ -248,8 +253,8 @@ export class LobbyScreen {
         values.get(k)!.textContent = chosen.coefficients[k].toFixed(2);
       }
       for (const [k, s] of sculptors) if (chosen.sculptors[k]) s.value = String(chosen.sculptors[k]);
-      // Low Detail saves on the structures too: the tier goes back to standard (T398).
-      if (preset.value === 'low') tier.select.value = 'standard';
+      // Low Detail saves on the structures and on the code too: the tiers go back to standard (T398, T777).
+      if (preset.value === 'low') tier.select.value = engineer.select.value = 'standard';
       showEstimate();
     };
     // Who pays for the match (T372): the master chooses, everyone reads it; alone there is nobody to pay for.
@@ -273,8 +278,8 @@ export class LobbyScreen {
       showTier();
     };
     showExpenses();
-    // Who pays a structure, in words (T398): whoever pays the match.
-    showTier = () =>
+    // Who pays a structure, in words (T398), and a request to the Engineer (T777): whoever pays the match.
+    showTier = () => {
       tier.refresh(
         { sculptors: read().sculptors },
         alone
@@ -285,6 +290,17 @@ export class LobbyScreen {
               : 'la paga il master, che paga la partita.'
             : 'la paga chi paga la partita: con «Ognuno paga le sue richieste» è una spesa comune del mondo, divisa fra chi è collegato.',
       );
+      engineer.refresh(
+        withinMinimums({ ...ai, ...read() } as typeof ai),
+        alone
+          ? 'la paghi tu, con i tuoi crediti o la tua chiave.'
+          : expenses.value === 'master'
+            ? isMaster
+              ? 'la paghi tu, che paghi tutta la partita.'
+              : 'la paga il master, che paga la partita.'
+            : 'la paga chi la fa; quelle del mondo sono una spesa comune, divisa fra chi è collegato.',
+      );
+    };
     showPreset();
     showEstimate();
     // In the same grid as the other selectors, so that it looks like them (T382).
@@ -307,6 +323,8 @@ export class LobbyScreen {
       el('div', { class: 'settings-title' }, 'Modelli'),
       el('div', { class: 'settings-grid' }, el('label', { class: 'tier-field' }, 'Scultore delle strutture', tier.select)),
       tier.note,
+      el('div', { class: 'settings-grid' }, el('label', { class: 'tier-field' }, 'Ingegnere (il codice)', engineer.select)),
+      engineer.note,
       el('div', { class: 'settings-grid sculpt-row' }, ...SCULPTOR_CLASSES.map((k) => field(CLASS_NAMES[k], sculptors.get(k)!))),
       actorRow,
       el('div', { class: 'settings-title' }, 'Quanto spesso si chiede ai modelli (0: mai; 1: sempre)'),

@@ -268,6 +268,7 @@ export class QueueAiModels implements AiModels {
         this.usage.outputTokens += r.output;
         this.usage.thoughtTokens += r.thoughts;
         this.onCall?.(r);
+        call.onRecord?.(r);
       };
       const fail = (why: string, kind: 'timeout' | 'errore' = 'errore'): never => {
         this.usage.failures++;

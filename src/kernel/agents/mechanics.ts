@@ -5,6 +5,7 @@
 import type { Schema } from '../ai/models';
 import type { UiElement, UiPanel } from '../types';
 import type { Council } from './council';
+import type { EngineerRequest } from './engineer';
 import { internalComponents, internalFields, internalName, internalValues } from '../internalNames';
 import { saidEvents } from '../contract';
 import { luaFor0_5, luaFor0_7 } from '../migrations';
@@ -91,7 +92,7 @@ export interface MechanicDraft {
   missing?: ReportedGap[];
 }
 
-export async function designMechanic(c: Council, request: string, ctx: { items: string[]; mechanics: string[]; feedback?: string; chi?: string }): Promise<MechanicDraft> {
+export async function designMechanic(c: Council, request: string, ctx: { items: string[]; mechanics: string[]; feedback?: string; chi?: string }, engineer?: EngineerRequest): Promise<MechanicDraft> {
   const r = await c.ask<{ name: string; description: string; panel: { title: string; elements: UiElement[] }; components_json?: string; logic: string; events?: unknown; cases?: unknown[]; missing?: unknown }>(
     'engineer',
     'mechanic.design',
@@ -107,7 +108,7 @@ export async function designMechanic(c: Council, request: string, ctx: { items: 
       .filter(Boolean)
       .join('\n\n'),
     MECHANIC_SCHEMA,
-    { data: { request, ...ctx }, temperature: 0.4, chi: ctx.chi },
+    { ...engineer?.call(), data: { request, ...ctx }, temperature: 0.4, chi: ctx.chi },
   );
   let components: Record<string, unknown> | undefined;
   try {

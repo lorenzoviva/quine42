@@ -127,6 +127,7 @@ import { COMPOSE_TASK } from './agents/composer';
 import { soundPrograms, SOUND_CLASS } from '../mj/sound';
 import { councilSession, inventRune, judgeAction, judgeCraft, judgeDeath, nameSpell } from './agents/effects';
 import { canonWithRune, MAX_MAGIC_RUNES, validateNewRune } from './magic';
+import { ENGINEER_CEILING, engineerModel, EngineerRequest, repairEngineerTier } from './agents/engineer';
 import { cleanPanel, designMechanic } from './agents/mechanics';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
 import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, PEOPLE_TASK, renameItems, writeRepertoires, type Identity, type Pack } from './agents/content';
@@ -22186,6 +22187,18 @@ export class Kernel {
     return sculptorsOn(internalSculptors(this.config.ai.sculptors ?? {}), this.aiRoute(), undefined, repairSculptorTier(this.config.ai.sculptorTier));
   }
 
+  /** The model the Engineer writes with at the lobby's tier (T777, ADR-0424), or undefined: the Council's. */
+  engineerModel(): string | undefined {
+    return engineerModel(this.config.ai.textModel, this.aiRoute(), repairEngineerTier(this.config.ai.engineerTier));
+  }
+
+  /** A request to the Engineer begins (T777): its corrections share the tier's ceiling; past it the Council's model goes on, and the feed says so. */
+  private engineerRequest(task: string): EngineerRequest {
+    const tier = repairEngineerTier(this.config.ai.engineerTier);
+    const ceiling = tier === 'standard' ? undefined : ENGINEER_CEILING[tier];
+    return new EngineerRequest(this.engineerModel(), ceiling, () => this.council.say('kernel', 'info', `«${task}»: la richiesta è arrivata al suo tetto (${(ceiling ?? 0).toFixed(2).replace('.', ',')} $), continua il modello del Concilio`, 'engineer', task));
+  }
+
   /**
    * The route of the world's models (T397): OpenRouter when the Council writes through it (also behind the subscriptions' router), the direct route to
    * Anthropic where the models say so (T585, `modelsRoute`), Google's key otherwise.
@@ -24420,11 +24433,12 @@ export class Kernel {
     const mechanics = this.uiPanels().map((p) => p.panel.title);
     const seenApiGaps = new Set<string>();
     const seenMissing = new Set<string>();
+    const engineer = this.engineerRequest('mechanic.design');
     let feedback = '';
     for (let attempt = 0; attempt < 2; attempt++) {
       let d;
       try {
-        d = await designMechanic(this.council, request, { items, mechanics, feedback, chi });
+        d = await designMechanic(this.council, request, { items, mechanics, feedback, chi }, engineer);
       } catch (e) {
         this.noteShortfall({ request: request, who: asker, agent: 'engineer', task: 'mechanic.design', outcome: 'error', reason: (e as Error).message });
         return { ok: false, summary: `L'Ingegnere non riesce: ${(e as Error).message}` };
@@ -26135,6 +26149,7 @@ export class Kernel {
           origin,
           kind,
           chi,
+          engineer: this.engineerRequest('forge.code'),
           existingIds: ids,
           paletteCodes: Object.keys(this.palette).filter((c) => c !== '?' && !this.palette[c].solid),
           permissive,
@@ -26200,11 +26215,13 @@ export class Kernel {
     const seenApiGaps = new Set<string>();
     const seenMissing = new Set<string>();
     const repairReq = `riparare ${m[1]}.${m[2]}: ${message}`;
+    const engineer = this.engineerRequest('forge.fix');
     let feedback = '';
     for (let round = 0; round < 2; round++) {
       try {
         const logic = await repairLogic(this.council, entry.manifest, this.repo.working[entry.logicPath] ?? '', message, feedback, (gaps) =>
           this.noteReportedGaps(gaps, { request: repairReq, agent: 'engineer', task: 'forge.fix', seen: seenMissing }),
+          engineer,
         );
         const errors = [...this.validator.checkLua(entry.logicPath, logic), ...this.validator.checkApi(logic, { module: m[1], request: repairReq, task: 'forge.fix', seen: seenApiGaps })];
         if (errors.length) {
