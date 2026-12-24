@@ -4798,3 +4798,22 @@
 - [2026-12-24T05:38:30.563Z] lancio T790 su neon (Gemini 4 Neon, sforzo extra) in H:\projects\rune\.claude\worktrees\t790 — lancia, rischio preso: slot pieni (1 di 1, tetto 2)
 - [2026-12-24T05:43:07.519Z] T799: ESITO: fatto — dopo `riavvia` `orchestra` scrive `processo.json`, apre subito la pagina web e aspetta l'uscita del processo precedente (`waitForExit` su `riavvio.pid ?? process.ppid`, tetto 30 s) prima del primo giro di `execute` e `pump`, e `relaunch` riporta nel diario se mancava il processo, `processo.json` o la pagina; con `/usage` lento, worktree lenti e due lanci in attesa il processo nuovo risponde al `relaunch` di `3b319383` in 0,28 s invece di 10,9 s (fallito prima della correzione). Test mirati (`pipeline-riavvio`, `pipeline`, `documenti`) e `typecheck` verdi; commit `15bd0874` su `task/T799`. Fuori dal task (non fatto): rendere asincroni `/usage` e `git worktree add` così la pagina non si fermi durante i lanci normali. · confine: kernel +0/-0 (0 file) · seme +0/-0 (0 file) · test/docs/lab +313/-5 (2 file) · altro +70/-21 (2 file) — CONFINE: infrastruttura (riepilogo e conversazione: node tools/pipeline/pipeline.mjs traccia T799)
 - [2026-12-24T05:43:50.645Z] task/T799 integrato in 3d; worktree e branch tolti. Tocca il codice della pipeline e chiede il riavvio: `riavvia --dopo` (parte quando i task in corso finiscono).
+- [2026-12-24T05:44:31.403Z] orchestratore: epoca 1236 su claude (contesto a 62 % della finestra)
+- [2026-12-24T06:11:49.835Z] orchestratore: epoca 1237 su neon (claude sotto il 2 %)
+- [2026-12-24T06:12:18.429Z] T786: limite di fable, riprendo dopo 2026-12-24T07:01:00.000Z
+- [2026-12-24T06:14:27.820Z] orchestratore: epoca 1238 su neon (contesto a 59 % della finestra)
+- [2026-12-24T06:27:58.512Z] T777: limite di claude, riprendo dopo 2026-12-24T07:01:00.000Z
+- [2026-12-24T06:31:05.768Z] orchestratore: epoca 1239 su neon (contesto a 116 % della finestra)
+- [2026-12-24T07:00:13.778Z] orchestratore: epoca 1240 su claude (claude ha di nuovo crediti)
+- [2026-12-24T07:00:23.425Z] decidi il lancio (modalità manuale): posti liberi su claude; in automatico partirebbe T743 (★). Rispondi con `lancia Txx` (`--rischio` per prenderti la finestra o la settimana) o `aspetta`.
+  - claude (Opus 5.6): 1 posto libero · 5 ore: avanzo 43 % · settimana: avanzo 42 %, reset 2026-12-24T16:00Z
+    - ★ T743 · Catena C21: la prova pagata su universi nuovi (neapolis, or… (p18, stima 3 %, costo 5 ore 36 %): partirebbe in automatico
+    - T774 · `A`: il giorno, la luce e l'ambiente per regione da Lua (A2) (p22, stima 4 %, costo 5 ore 48 %): sfora la finestra delle 5 ore: costo 48 %, avanzo 43 %: solo con --rischio
+    - T775 · `L` e `F`: cose posate che durano e azioni di forma da Lua … (p23, stima 4.5 %, costo 5 ore 54 %): sfora la finestra delle 5 ore: costo 54 %, avanzo 43 %: solo con --rischio
+    - T782 · `U`: pannelli ricchi, terminali e giochi nel gioco (A9) (p30, stima 6 %, costo 5 ore 72 %): sfora la finestra delle 5 ore: costo 72 %, avanzo 43 %: solo con --rischio
+    - T783 · `I` e `N`: tasti, mira e linea di vista (A10) (p31, stima 4.5 %, costo 5 ore 54 %): sfora la finestra delle 5 ore: costo 54 %, avanzo 43 %: solo con --rischio
+    - T784 · `X`: effetti e suoni da Lua (A11) (p32, stima 4 %, costo 5 ore 48 %): sfora la finestra delle 5 ore: costo 48 %, avanzo 43 %: solo con --rischio
+    - T787 · Il banco dell'Ingegnere a turni: il ciclo fa moduli miglior… (p35, stima 3 %, costo 5 ore 36 %): si può lanciare
+- [2026-12-24T07:01:31.487Z] riprendo T786 su fable (Fable 5.2, sforzo max) in H:\projects\rune\.claude\worktrees\t786
+- [2026-12-24T07:02:26.251Z] aspetta: nessun lancio per ora; la domanda torna al prossimo cambiamento (un task finito, un reset, un task nuovo pronto)
+- [2026-12-24T07:02:27.059Z] riprendo T777 su claude (Opus 5.6, sforzo high) in H:\projects\rune\.claude\worktrees\t777

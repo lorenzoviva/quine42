@@ -9664,7 +9664,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Esito: aggiunto l'esito `gap` e il campo `needs: { kind, name }` in `world/shortfalls.json` (`ShortfallLog`, `groupGaps`, `shortfallReport`), scritti dal validatore (`unknownApiCalls` / `onApiGap` su `forge.code`, `mechanic.design`, `forge.fix`), dall'Ingegnere (`missing`, max 3), dal Narratore su `action.judge` (`missing` + effetti sconosciuti) e dai tetti del kernel (`world.store_set`, `world.uncover`, `world.net_ask`, `world.net_ride`, `world.carry`, `world.field_add`, `automata.count`, `automata.load`), con ADR-0418, versione `0.14.35`, test e typecheck verdi; sicurezza: nessuna superficie nuova (`world/shortfalls.json` resta fuori da `src/session/files.ts` e testi sanificati per Markdown); committato su `task/T776` (`cf09e28b`)
 
 ### T777 · Il livello dell'Ingegnere in lobby, col consumo dichiarato (A5) — `da fare`
-- Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 25
+- Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 0
 - Step: 46
 - Contesto: studio § 7.2; risposta 7 A. Chiude il minimo per la `1.0.0`.
 - Confine: Concilio (il modello di un compito) → espone: `ai.engineerTier`
