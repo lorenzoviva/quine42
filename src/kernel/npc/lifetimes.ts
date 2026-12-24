@@ -123,7 +123,7 @@ export class Lifetimes {
   }
 
   /**
-   * Answers the open `life:day` offer from a Lua module (`world.day_choose`, T792): accepts `"none"`, `false`, or a candidate `id`
+   * Answers the open `life:day` offer from a Lua module (`world.choose`, T792/T791): accepts `"none"`, `false`, or a candidate `id`
    * present in `offer.candidates`; rejects anything else without closing the offer.
    */
   chooseOffer(offer: string, choice: unknown, by: string): true | 'offer' | 'choice' | 'listen' {
@@ -150,7 +150,7 @@ export class Lifetimes {
       opts.force === true ||
       (opts.offer !== undefined && opts.offer === p.offer && !p.waiting) ||
       (opts.ticket !== undefined && p.waiting?.ticket === opts.ticket) ||
-      this.host.time - p.at >= LUA_LIMITS.calendar.timeout.value ||
+      this.host.time - p.at >= LUA_LIMITS.offers.timeout.value ||
       (p.waiting !== undefined && this.host.listensEvent !== undefined && !this.host.listensEvent(p.waiting.by, 'life:day'));
     if (!due) return undefined;
     this.pendingOffer = undefined;
@@ -225,9 +225,9 @@ export class Lifetimes {
       speciesOf: (p) => this.people.speciesOf(p.kind),
       society: soc,
     });
-    if (candidates.length > 0 && this.host.hearsEvent?.('life:day') && this.host.offerDay) {
+    if (candidates.length > 0 && this.host.hearsEvent?.('life:day') && this.host.offerPolicy) {
       const offer = `l${(++this.offerSeq).toString(36)}${(hash32(this.host.config.seed, day, this.offerSeq, 792) >>> 0).toString(36)}`;
-      const selected = selectLifeCandidates(candidates, defaultId, LUA_LIMITS.calendar.candidates.value);
+      const selected = selectLifeCandidates(candidates, defaultId, LUA_LIMITS.offers.candidates.value);
       const { kept, payload } = fitLifePayload(offer, day, selected, defaultId);
       const pending: PendingLifeOffer = {
         offer,
@@ -239,7 +239,7 @@ export class Lifetimes {
       };
       this.pendingOffer = pending;
       this.lastResolved = undefined;
-      this.host.offerDay('life:day', payload);
+      this.host.offerPolicy('life:day', payload);
       if (sync) {
         this.host.drainPolicyDay?.(offer);
         if (this.pendingOffer?.offer === offer) this.settleOffer({ force: true, offer });

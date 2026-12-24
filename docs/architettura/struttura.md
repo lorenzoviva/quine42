@@ -211,7 +211,7 @@ universe/
   modules/<id>/         manifest.json (+ logic.lua): sistemi, terreni, ambienti, pacchetti di oggetti, mobili, individui,
                         effetti (core.effects), fuoco (sys.fire), rune magiche e incantesimi (magic.runes, magic.spells),
                         il lavoro (sys.work), i programmi dei mestieri (job.<trade>, `kind: data` con `jobs`, ADR-0140),
-                        i dati della società (world.society, ADR-0425) e la politica del giorno (world.calendar, ADR-0429)
+                        i dati della società (world.society, ADR-0425), la politica del giorno (world.calendar, ADR-0429) e gli abiti e i bivi (world.outfits, world.forks, ADR-0431)
 ```
 
 ## tools/

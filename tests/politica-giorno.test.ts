@@ -1,4 +1,4 @@
-// T792 (ADR-0429): the life calendar and venture rules as seed policy (`life:day`, `ventures:day`, `world.day_choose`, `world.calendar`).
+// T792 (ADR-0429, widened to `world.choose` in T791 / ADR-0431): the life calendar and venture rules as seed policy (`life:day`, `ventures:day`, `world.choose`, `world.calendar`).
 // The kernel computes every valid, unwatched candidate of the day and hands them to listening modules via an event; a module chooses (or
 // asks the Council with `council.ask("choose", …)`, or leaves the choice to the kernel); the engine in TypeScript writes the registries,
 // removes bodies, commits, and asks the Narrator for tales.
@@ -234,11 +234,11 @@ describe('scelte fuori dai candidati rifiutate (T792)', () => {
 function M.on_event(name, data)
   if name ~= "life:day" then return end
   local log = world.store_get("log") or {}
-  local ok1, why1 = world.day_choose(data.offer, "inventato")
-  local ok2, why2 = world.day_choose(data.offer, nil)
-  local ok3, why3 = world.day_choose(data.offer, 99)
-  local ok4, why4 = world.day_choose(data.offer, { "c1" })
-  local ok5, why5 = world.day_choose("offerta-finta", "none")
+  local ok1, why1 = world.choose(data.offer, "inventato")
+  local ok2, why2 = world.choose(data.offer, nil)
+  local ok3, why3 = world.choose(data.offer, 99)
+  local ok4, why4 = world.choose(data.offer, { "c1" })
+  local ok5, why5 = world.choose("offerta-finta", "none")
   log[#log + 1] = { ok1 = ok1, why1 = why1, ok2 = ok2, why2 = why2, ok3 = ok3, why3 = why3, ok4 = ok4, why4 = why4, ok5 = ok5, why5 = why5 }
   world.store_set("log", log)
   -- Leaves the offer unanswered after the rejected calls: the kernel's default must still hold.
@@ -261,11 +261,11 @@ return M
 function M.on_event(name, data)
   if name ~= "ventures:day" then return end
   local first = data.candidates[1] and data.candidates[1].id or "v1"
-  local ok1, why1 = world.day_choose(data.offer, { first, "v999" })
-  local ok2, why2 = world.day_choose(data.offer, { bad = first })
-  local ok3, why3 = world.day_choose(data.offer, 42)
-  local ok4, why4 = world.day_choose(data.offer, {})
-  local ok5, why5 = world.day_choose(data.offer, { first })
+  local ok1, why1 = world.choose(data.offer, { first, "v999" })
+  local ok2, why2 = world.choose(data.offer, { bad = first })
+  local ok3, why3 = world.choose(data.offer, 42)
+  local ok4, why4 = world.choose(data.offer, {})
+  local ok5, why5 = world.choose(data.offer, { first })
   world.store_set("vlog", { ok1 = ok1, why1 = why1, ok2 = ok2, why2 = why2, ok3 = ok3, why3 = why3, ok4 = ok4, why4 = why4, ok5 = ok5, why5 = why5 })
 end
 return M
@@ -359,14 +359,14 @@ describe('modulo di prova coi marinai che vive con altre regole (T792)', () => {
 local function choose_life(data)
   local cands = data.candidates
   if type(cands) ~= "table" or #cands == 0 then
-    world.day_choose(data.offer, "none")
+    world.choose(data.offer, "none")
     return
   end
   -- 1. Sailors prize crew bonds and learning a trade above all else.
   for _, pref in ipairs({ "bond", "trade" }) do
     for _, c in ipairs(cands) do
       if c.kind == pref and c.draw < 0.85 then
-        world.day_choose(data.offer, c.id)
+        world.choose(data.offer, c.id)
         return
       end
     end
@@ -375,12 +375,12 @@ local function choose_life(data)
   if data.day % 2 == 0 then
     for _, c in ipairs(cands) do
       if c.kind ~= "wedding" and c.kind ~= "move" and c.pass then
-        world.day_choose(data.offer, c.id)
+        world.choose(data.offer, c.id)
         return
       end
     end
   end
-  world.day_choose(data.offer, "none")
+  world.choose(data.offer, "none")
 end
 
 local function choose_ventures(data)
@@ -394,7 +394,7 @@ local function choose_ventures(data)
       end
     end
   end
-  world.day_choose(data.offer, pick)
+  world.choose(data.offer, pick)
 end
 
 function M.on_event(name, data)

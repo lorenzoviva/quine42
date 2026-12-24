@@ -148,7 +148,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `inventory.count(id, item)` | how many there are | Ingegnere | 0.1 | — |
 | `inventory.equipped(id)` | the id of the item held, or `nil` | Ingegnere | 0.1 | — |
 | `items.find(name)` | the id of the item with that name, or `nil` | Ingegnere | 0.1 | — |
-| `items.def(id)` | `{id=, name=, category=, weight=, tags=, slot=, effects=}` or `nil` | Ingegnere | 0.1 | — |
+| `items.def(id)` | `{id=, name=, description=, category=, weight=, tags=, slot=, effects=}` or `nil` | Ingegnere | 0.1 | — |
 
 **Le cose che restano, e le loro forme**
 
@@ -229,7 +229,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.person(name)` | `{name=, kind=, job=, home=, stage=, alive=}` or `nil` | Ingegnere | 0.14 | 8 readings of the registries a tick for a module |
 | `world.ventures(place)` | a list of `{id=, title=, type=, state=, place=, phase=, progress=, x=, y=}` | Ingegnere | 0.14 | 40 ventures; 8 readings of the registries a tick for a module |
 | `world.chronicle(name, text)` | `true`, or `false, why` | Ingegnere | 0.14 | 4 lines an hour of the world for a module; 160 characters |
-| `world.day_choose(offer, choice)` | `true`, or `false, why` | Ingegnere | 0.14 | 8 calls a tick for a module; only an open offer of an event the module listens to, and only candidate ids from that offer (or `"none"` / `false`) |
+| `world.choose(offer, choice)` | `true`, or `false, why` | Ingegnere | 0.14 | 16 calls a tick for a module; only an open offer of an event the module listens to, and only choices valid for that offer |
 
 **Tasti ed eventi**
 
@@ -390,11 +390,13 @@ eseguire niente, il validatore la controlla (`eventErrors`) e questa tabella la 
 | `vehicle:left` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, target=, time=}` | 0.14 | A wanderer stepped off the deck of a vehicle (`target`). |
 | `net:arrived` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, x=, y=, time=}` | 0.14 | A body carried along a net (`world.net_ride`) reached the end of its way; `chi` when it is a wanderer. |
 | `net:left` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, x=, y=, time=}` | 0.14 | A body carried along a net got off before the end; `chi` when it is a wanderer. |
-| `life:day` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{offer=, day=, candidates=, default=, time=}` | 0.14 | The people's calendar computed the unwatched, valid candidates of `day`: `offer` is a single-use token for `world.day_choose(offer, id\|"none")`, `candidates` a list of `{id=, kind=, who=, to=, place=, chunk=, chance=, draw=, pass=}`, `default` the `id` the kernel would choose by itself (omitted when none passes). Leave it unanswered to keep the kernel's choice, or ask `council.ask("choose", …)` and answer when `"council:answer"` arrives. |
-| `ventures:day` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{offer=, day=, candidates=, defaults=, time=}` | 0.14 | The venture rules computed the candidates of `day` on the loaded places: `offer` is a single-use token for `world.day_choose(offer, ids)`, `candidates` a list of `{id=, kind="house"\|"harvest", place=, name=, default=, …}` (`house`: `households`, `houses`, `excess`; `harvest`: `cells`, `season_day`, `year_days`, `in_season`), `defaults` the `id`s the kernel's rules would start. Leave it unanswered to start `defaults`. |
+| `life:day` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{offer=, day=, candidates=, default=, time=}` | 0.14 | The people's calendar computed the unwatched, valid candidates of `day`: `offer` is a single-use token for `world.choose(offer, id\|"none")`, `candidates` a list of `{id=, kind=, who=, to=, place=, chunk=, chance=, draw=, pass=}`, `default` the `id` the kernel would choose by itself (omitted when none passes). Leave it unanswered to keep the kernel's choice, or ask `council.ask("choose", …)` and answer when `"council:answer"` arrives. |
+| `ventures:day` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{offer=, day=, candidates=, defaults=, time=}` | 0.14 | The venture rules computed the candidates of `day` on the loaded places: `offer` is a single-use token for `world.choose(offer, ids)`, `candidates` a list of `{id=, kind="house"\|"harvest", place=, name=, default=, …}` (`house`: `households`, `houses`, `excess`; `harvest`: `cells`, `season_day`, `year_days`, `in_season`), `defaults` the `id`s the kernel's rules would start. Leave it unanswered to start `defaults`. |
+| `people:fork` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{offer=, who=, job=, kind=, item=, day=, phase=, step=, options=, traits=, draw=, time=}` | 0.14 | An individual hit a fork at work: `offer` is a single-use token for `world.choose(offer, option)`, `options` the feasible options here and now, `traits` their eight axes (`-1..1`), `draw` the kernel's deterministic number in `[0, 1)`. The chosen option runs when no model chooses, and is the floor of `npc.decide`/`npc.choose` when one does. Leave it unanswered to keep the kernel's seed choice. |
+| `people:dress` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{offer=, who=, job=, wears=, zones=, time=}` | 0.14 | An individual is being dressed: `offer` is a single-use token for `world.choose(offer, outfit)` where `outfit` is `{head=, torso=, back=}` (or `{}`/`"none"`/`false`), `wears` the garment ids named by the Narrator's card, `zones` the world's garment ids by zone (`head`, `torso`, `back`; inspect each with `items.def(id)`). Every chosen id must be in `zones[zone]`. Leave it unanswered to keep the kernel's choice. |
 | `council:answer` | il kernel | il solo modulo per cui è, se lo nomina in `events`, al tick dopo | `{ticket=, kind=, ok=, answer=, by=, why=, chi=, time=}` | 0.14 | The answer to a question the module asked with `council.ask`: `ticket` the one it was given, `kind` the kind of question. `ok` true: `answer` is there (see the kinds), and `by` says who gave it, `"council"` or `"rule"` (the rule of a `choose`). `ok` false: no answer, and `why` is `"off"` (the master turned the questions off), `"absent"` (no Council for it now), `"budget"` (the hour of who pays is spent), `"route"` (your free text could not leave: ask without `about`), `"guard"` (your free text was not of the world), `"wall"` (the answer was not of the world), `"failed"`, or `"lost"` (the world closed before the answer: it is never asked again by itself). `chi` when a wanderer pays. A ticket you do not know: ignore it. |
 
-23 eventi del kernel, 1 che il kernel ascolta dai moduli.
+25 eventi del kernel, 1 che il kernel ascolta dai moduli.
 <!-- /contratto:events -->
 
 ### I registri letti da Lua
@@ -513,21 +515,27 @@ puro; il kernel in `hourNow`, `ambientAsked`, `ambientViewAt`, `ambientSeen`). �
 - Il disegno, → [`cartone.md`](cartone.md). **Come si usa**: `on_event` di `day:phase` chiede ciò che la stagione vuole per poco più di una fase, e quando nessuno lo
   chiede più se ne va da sé (`tests/espressivita/moduli/mech.inverno`).
 
-### La politica del giorno
+### Le politiche della gente
 
-Il calendario delle vite e le regole giornaliere delle imprese (casa comune e raccolto) lasciano al seme la **scelta**, mentre il kernel
-tiene il calcolo dei candidati, gli invarianti e la scrittura dei registri (T792, [ADR-0429](../adr/0429-il-calendario-e-le-regole-del-giorno-come-politica.md);
-`universe/modules/world.calendar/`, `src/kernel/npc/life.ts`, `lifetimes.ts`, `worksites.ts`, `Kernel.dayChooseAsked`):
+Il calendario delle vite, le regole giornaliere delle imprese (casa comune e raccolto), la scelta degli abiti per mestiere e la via del seme
+dei bivi lasciano al seme la **scelta**, mentre il kernel tiene il calcolo dei candidati e delle opzioni fattibili, gli invarianti, la via dei
+modelli e la scrittura dei registri (T792, [ADR-0429](../adr/0429-il-calendario-e-le-regole-del-giorno-come-politica.md); T791,
+[ADR-0431](../adr/0431-abiti-e-via-del-seme-dei-bivi-in-lua.md); `universe/modules/world.calendar/`, `world.outfits/`, `world.forks/`,
+`src/kernel/npc/life.ts`, `lifetimes.ts`, `worksites.ts`, `outfits.ts`, `people.ts`, `forks.ts`, `Kernel.chooseAsked`):
 
-- **Due eventi**: `life:day` (`{ offer, day, candidates, default?, time }`) e `ventures:day` (`{ offer, day, candidates, defaults, time }`).
-  Ogni candidato porta solo campi del contratto (mai ricordi, schede o parole di viandanti), al più `LUA_LIMITS.calendar.candidates` (10)
-  voci entro 1 900 byte.
-- **Una primitiva di ritorno**: `world.day_choose(offer, choice)` risponde `true`, o `false` e il perché (`module`, `mirror`, `readonly`,
-  `rate`, `offer`, `listen`, `choice`). `offer` è a uso singolo e vale solo per un modulo che ascolta quell'evento; una scelta fuori dai
-  candidati è sempre rifiutata.
-- **Ripiego e attesa**: chi non risponde, fallisce o non ascolta lascia valere `default` / `defaults` del kernel. Un ascoltatore può chiedere
-  `council.ask("choose", …)` e rispondere quando arriva `council:answer`: l'offerta resta aperta finché arriva quella risposta o scade
-  `LUA_LIMITS.calendar.timeout` (15 s del mondo), e all'esecuzione il kernel ricontrolla vivi, non consumati e fuori vista.
+- **Quattro eventi**: `life:day` (`{ offer, day, candidates, default?, time }`), `ventures:day` (`{ offer, day, candidates, defaults, time }`),
+  `people:fork` (`{ offer, who, job?, kind, item?, day, phase, step, options, traits, draw, time }`) e `people:dress` (`{ offer, who, job?,
+  wears, zones: { head, torso, back }, time }`). Ogni offerta porta solo campi del contratto (mai ricordi, schede, famiglia o parole di
+  viandanti), entro `LUA_LIMITS.offers.candidates` (10) o `LUA_LIMITS.offers.garments` (48) e il tetto di 1 900 byte; `people:dress` si
+  consegna in modo sincrono (`deliverOfferNow`) e `world.outfits` legge nome, descrizione e tag dei capi da `items.def(id)`.
+- **Una primitiva di ritorno**: `world.choose(offer, choice)` (allargata da `world.day_choose` di ADR-0429) risponde `true`, o `false` e il
+  perché (`module`, `mirror`, `readonly`, `rate`, `offer`, `listen`, `choice`). `offer` è a uso singolo e vale solo per un modulo che ascolta
+  quell'evento; una scelta fuori dalle opzioni o dai capi per zona dell'offerta (o con chiavi tagliate dal confine Lua→JS) è sempre rifiutata.
+- **Ripiego e attesa**: chi non risponde, fallisce o non ascolta lascia valere il predefinito del kernel (`default` / `defaults`, `outfitOf`,
+  `seedFork`); sui bivi la scelta del modulo fa da pavimento anche alla via dei modelli (`npc.decide`, `npc.choose`). Un ascoltatore di
+  `life:day`, `ventures:day` o `people:fork` può chiedere `council.ask("choose", …)` e rispondere quando arriva `council:answer`: l'offerta
+  resta aperta finché arriva quella risposta o scade `LUA_LIMITS.offers.timeout` (15 s del mondo), e all'esecuzione il kernel ricontrolla gli
+  invarianti.
 
 ### I pannelli
 
@@ -575,7 +583,7 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 <!-- contratto:limits -->
 | Tetto | Valore | Che cosa limita |
 |---|---|---|
-| `events.subscriptions` | 24 | the events a module listens to (`events` of its manifest) |
+| `events.subscriptions` | 32 | the events a module listens to (`events` of its manifest) |
 | `events.name` | 40 | the characters of the name of an event of a module, after `lua:` |
 | `events.emits` | 32 | the events a module says or causes in a tick: beyond, they are dropped and the module has the fault `module:<id>:emit` |
 | `events.pending` | 256 | the events waiting to be heard, in the whole universe: beyond, an event is dropped and the fault is `events:flood` |
@@ -625,9 +633,10 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `ambient.tiles` | 16 | the codes of terrains in the `tiles` of a `"ground"` |
 | `ambient.fade` | 2 | the seconds a change of the light or of the ground takes on screen, at least: no module makes a screen flash |
 | `ambient.falling` | 1400 | the particles of what falls that a client draws at once |
-| `calendar.candidates` | 10 | the candidates carried in a `"life:day"` or `"ventures:day"` event (the kernel's default is always included) |
-| `calendar.calls` | 8 | the `world.day_choose` calls of a module in a tick: beyond, they are refused and the module has the fault `module:<id>:calendar` |
-| `calendar.timeout` | 15 | the seconds of the world an open offer waits for a pending `council.ask` before the kernel falls back to its default |
+| `offers.candidates` | 10 | the candidates carried in a `"life:day"` or `"ventures:day"` event (the kernel's default is always included) |
+| `offers.garments` | 48 | the garment ids offered across the three zones in a `"people:dress"` event (card garments and trade matches are always included) |
+| `offers.calls` | 16 | the `world.choose` calls of a module in a tick: beyond, they are refused and the module has the fault `module:<id>:choose` |
+| `offers.timeout` | 15 | the seconds of the world an open offer waits for a pending `council.ask` before the kernel falls back to its default |
 | `panels.panels` | 4 | the panels of a module |
 | `panels.elements` | 24 | the elements of a panel |
 | `panels.rows` | 32 | the rows of a `list` |
@@ -726,7 +735,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `description` | tutti | — | `forge.concept`, `mechanic.design`, kernel | What it is, in the language of the world. |
 | `logic` | tutti | `validateForged` | kernel | The file of its Lua beside the manifest; the code itself is `forge.code`, `mechanic.design` or `forge.fix`. |
 | `order` | system | — | kernel, autore | Systems run in ascending order each tick. |
-| `events` | system, entity, item, player, data | `eventErrors` | `forge.code`, `mechanic.design`, autore | The events its `on_event` listens to, at most 24: events of the kernel by their name, those of the modules as `lua:<name>`. |
+| `events` | system, entity, item, player, data | `eventErrors` | `forge.code`, `mechanic.design`, autore | The events its `on_event` listens to, at most 32: events of the kernel by their name, those of the modules as `lua:<name>`. |
 | `appearance` | entity, item, player | `parseManifest` | `forge.concept`, `genesis.style`, kernel | `glyph`, `color`, `look`, `model`, `class` (including `railcar` on rails), `size`. |
 | `physics` | entity, item, player | `parseManifest` | `forge.physics`, kernel | `solid`, `radius`, `pushable`, `mass`, `friction`, `speed`, `drift` (0-1, how the wind carries it). |
 | `components` | entity, item, player, system | — | `forge.code`, kernel | The components an entity of the module is born with. |
@@ -978,7 +987,7 @@ testo lo aggiorna chi tocca il campo, e nessun test lo tiene.
 
 ### I campi di un manifest
 
-`id`, `name`, `kind` (`system | entity | item | player | generator | data`), `logic`, `order`, `events` (gli eventi che il suo `on_event` ascolta, al più 24: quelli del kernel col loro nome, quelli dei moduli come `lua:<nome>`, ADR-0421),
+`id`, `name`, `kind` (`system | entity | item | player | generator | data`), `logic`, `order`, `events` (gli eventi che il suo `on_event` ascolta, al più 32: quelli del kernel col loro nome, quelli dei moduli come `lua:<nome>`, ADR-0421),
 `appearance` (`glyph`, `color`, `look`, `model`, `class` — `railcar` su rotaia, ADR-0420 —, `size`), `physics`
 (`solid`, `radius`, `pushable`, `mass`, `friction`, `speed`, `drift` 0-1, la deriva al vento, ADR-0294), `components`, `singleton`, `persist`,
 `interaction` (`talk | read | lua`), `actions` (`id`, `label`, `requires`, `effects`), `container` (`size`, `loot`),
@@ -989,7 +998,7 @@ testo lo aggiorna chi tocca il campo, e nessun test lo tiene.
 ### L'API Lua
 
 `ecs.each/get/set/spawn/destroy/first`; `world.free/free_real/tile/speed_at/spawn/player/player_pos/wanderers/path/find_tile/act/
-nearest/has_tag/break_entity/say/speak/set_tile/open/make_container/store_get/store_set` (il magazzino del modulo, ADR-0138), `world.places/people/person/ventures` (i registri del mondo per elenchi di campi, anche dove nessuno è, copie), `world.chronicle(name, text)` (una riga di cronaca), `world.draw(key, a, b)` (il caso dell'universo), `world.knob(name)` (una manopola della lobby; ADR-0422), `world.nature()` (la natura del mondo, una copia, ADR-0224; `climates` dove il mondo ne restringe, ADR-0261), `world.region_at(x, y)` (la regione del luogo e l'isola sotto la casella) e `world.islands(x, y, r)` (le isole vicine col loro nome; ADR-0229, copie), `world.air_at(x, y)` (se vi si respira, ADR-0238), `world.stratum_at(x, y, depth)` (lo strato sotto la casella a `depth` caselle, una copia, ADR-0253), `world.border/net_at/net_near/net_route/net_spots` (le reti dei luoghi caricati, copie), `world.net_ask(net, da, a)` (una tratta chiesta, tenuta), `world.net_ride(id, via)` (portato lungo una via; ADR-0398), `world.hydro_at(x, y)` (l'idrografia della casella, copia `{kind, level}` o nil, ADR-0376), `world.cover_at(x, y)` (le istanze di copertura della casella, copie `{model, n, x, y}`, ADR-0269), `world.uncover(x, y, module, model?, n?)` (un'istanza di copertura diventa un'entità del modulo nel suo punto col suo aspetto, scritta nel piano, ADR-0269), `world.field(id, x, y)` (campione di un automa cellulare: copia di un vettore o numero, ADR-0254), `world.field_add(id, x, y, amount, amount_y?)` (sorgente o pozzo su eventi entro i tetti per chiamata e per tick, NaN ignorato, V-048, ADR-0254), `world.wind(x, y)` (il vento del mondo lì, una copia `{vx, vy, speed}` nelle unità del mondo, 1 il dominante più forte; nil senza vento, ADR-0255), `world.vehicle(id)` (un veicolo, una copia), `world.vehicle_set(id, {thrust, steer, power, anchored, helm})` (ciò che gli si chiede, entro i limiti, mai dove sta) `world.vehicle_of(id)` (il veicolo su cui sta un'entità; ADR-0227) e `world.vehicle_damage(id, amount)` (un colpo allo scafo, diviso per la robustezza; quanto resta, o nil; a 0 il relitto, ADR-0333), `world.carry(id, by, {lx, ly, lz, yaw, leave, trail})` (`id` portato da `by` nel punto del suo riferimento; il kernel controlla e porta; in molti solo il viandante che agisce), `world.release(id)`, `world.carrier(id)` (una copia) e `world.carrying(id)` (ADR-0298), `world.venture/venture_bring` (il passo dell'impresa e ciò che le si porta, ADR-0147; `impresa/impresa_porta` fino al contratto 0.4); `inventory.add/remove/count/equipped`; `items.find/def/bonus`; `ui.slot`;
+nearest/has_tag/break_entity/say/speak/set_tile/open/make_container/store_get/store_set` (il magazzino del modulo, ADR-0138), `world.places/people/person/ventures` (i registri del mondo per elenchi di campi, anche dove nessuno è, copie), `world.chronicle(name, text)` (una riga di cronaca), `world.draw(key, a, b)` (il caso dell'universo), `world.knob(name)` (una manopola della lobby; ADR-0422), `world.nature()` (la natura del mondo, una copia, ADR-0224; `climates` dove il mondo ne restringe, ADR-0261), `world.region_at(x, y)` (la regione del luogo e l'isola sotto la casella) e `world.islands(x, y, r)` (le isole vicine col loro nome; ADR-0229, copie), `world.air_at(x, y)` (se vi si respira, ADR-0238), `world.stratum_at(x, y, depth)` (lo strato sotto la casella a `depth` caselle, una copia, ADR-0253), `world.border/net_at/net_near/net_route/net_spots` (le reti dei luoghi caricati, copie), `world.net_ask(net, da, a)` (una tratta chiesta, tenuta), `world.net_ride(id, via)` (portato lungo una via; ADR-0398), `world.hydro_at(x, y)` (l'idrografia della casella, copia `{kind, level}` o nil, ADR-0376), `world.cover_at(x, y)` (le istanze di copertura della casella, copie `{model, n, x, y}`, ADR-0269), `world.uncover(x, y, module, model?, n?)` (un'istanza di copertura diventa un'entità del modulo nel suo punto col suo aspetto, scritta nel piano, ADR-0269), `world.field(id, x, y)` (campione di un automa cellulare: copia di un vettore o numero, ADR-0254), `world.field_add(id, x, y, amount, amount_y?)` (sorgente o pozzo su eventi entro i tetti per chiamata e per tick, NaN ignorato, V-048, ADR-0254), `world.wind(x, y)` (il vento del mondo lì, una copia `{vx, vy, speed}` nelle unità del mondo, 1 il dominante più forte; nil senza vento, ADR-0255), `world.vehicle(id)` (un veicolo, una copia), `world.vehicle_set(id, {thrust, steer, power, anchored, helm})` (ciò che gli si chiede, entro i limiti, mai dove sta) `world.vehicle_of(id)` (il veicolo su cui sta un'entità; ADR-0227) e `world.vehicle_damage(id, amount)` (un colpo allo scafo, diviso per la robustezza; quanto resta, o nil; a 0 il relitto, ADR-0333), `world.carry(id, by, {lx, ly, lz, yaw, leave, trail})` (`id` portato da `by` nel punto del suo riferimento; il kernel controlla e porta; in molti solo il viandante che agisce), `world.release(id)`, `world.carrier(id)` (una copia) e `world.carrying(id)` (ADR-0298), `world.venture/venture_bring` (il passo dell'impresa e ciò che le si porta, ADR-0147; `impresa/impresa_porta` fino al contratto 0.4); `world.choose(offer, choice)` (risponde a un'offerta di `life:day`, `ventures:day`, `people:fork`, `people:dress`, ADR-0429, ADR-0431); `inventory.add/remove/count/equipped`; `items.find/def/bonus`; `ui.slot`;
 `input.held(azione, id?)` (i tasti di ogni viandante, ADR-0139); `bus.emit(nome, dati)` (risponde `true` o `false`; chi ascolta `lua:<nome>` lo sente al tick dopo, ADR-0421); `log`; `hash`; `math string table utf8 pairs pcall…` (`math.random` seminato dal kernel, ADR-0055).
 Hook: `update(dt)` (sistemi), `generate_chunk`, `on_spawn(id)`, `on_interact(id, user)`,
 `on_act(id, user, action)`, `on_use(user, item)`, `on_action(user, target, item)`, `on_slot(user, slot, item, panel)`, `on_ui(user, azione)`, `on_return(luogo, trascorso)` (un luogo lasciato torna, ADR-0149), `on_event(name, data)` (un evento che il modulo ascolta, al tick dopo, con `data` tabella piana, ADR-0421); `core.items.use(user, item)`;
