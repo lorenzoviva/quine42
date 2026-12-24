@@ -71,7 +71,7 @@ pagina di avvio dell'epoca nuova dice all'orchestratore cosa era in corso, cosa 
 modelli, `args`, sforzi, limiti e piani valgono dal prossimo lancio o turno, e i task in corso restano col loro modello. Un file che non si legge o non
 reggerebbe lascia la configurazione di prima, con una riga nel diario. Un cambio agli script di `tools/pipeline/` vuole `riavvia --dopo [Txx]`: niente lanci
 nuovi, aspetta i task in corso (e che `Txx` sia integrato), poi un processo nuovo con lo stesso agente e la stessa porta prende il posto di quello acceso,
-che esce solo quando il nuovo risponde (se non si avvia, resta il vecchio). Il processo nuovo è **staccato dal terminale**: la chat continua sulla pagina
+che esce solo quando il nuovo risponde (se non si avvia, resta il vecchio e il diario dice se mancava il processo, `processo.json` o la pagina). Il processo nuovo scrive `processo.json`, apre subito la pagina web e aspetta che il vecchio esca prima del primo giro (crediti, riprese, lanci e turno), così i due non lavorano mai insieme e i lanci chiesti non si perdono. Il processo nuovo è **staccato dal terminale**: la chat continua sulla pagina
 web, si spegne con `ferma`, e ciò che stampa è in `.pipeline/orchestra/processo.log`. Un task che tocca quegli script lo dice con la riga `- Riavvio: sì`.
 
 Al posto di PLAN_CLAUDE.md/PLAN_GEMINI.md/TASK_*.md c'è **una sola fonte**, il backlog: il provider e la stima
