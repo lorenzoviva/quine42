@@ -861,9 +861,17 @@ local function make_api()
       if r == true then return true end
       return false, r
     end,
-    day_choose = function(offer, choice)
+    choose = function(offer, choice)
       if type(offer) ~= "string" then return false, "offer" end
-      local r = host.day_choose(offer, choice)
+      local n
+      if type(choice) == "table" then
+        n = 0
+        for _ in pairs(choice) do
+          n = n + 1
+          if n > 64 then n = -1 break end
+        end
+      end
+      local r = host.choose(offer, choice, n)
       if r == true then return true end
       return false, r
     end,

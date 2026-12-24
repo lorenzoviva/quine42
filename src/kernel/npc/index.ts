@@ -24,11 +24,11 @@ import { lifeStage, type LifeEvent } from './life';
 import { VenturePlans, type VentureOutcome } from './ventureplans';
 import type { NpcHost, NpcPlace, NpcWanderer } from './host';
 import { forksOf, matchJob, WORKERS_PER_PLACE, type ForkOption, type JobProgram, type JobTask } from './jobs';
-import type { Mind } from './model';
+import type { Mind, Outfit } from './model';
 import { People } from './people';
 import { Places } from './places';
 import type { Plot } from './plots';
-import { inferActivity, type Activity, type DayPhase, type DeclaredPlace, type Individual, type Species } from './society';
+import { inferActivity, type Activity, type DayPhase, type DeclaredPlace, type Individual, type Species, type Trait } from './society';
 import { Speech } from './speech';
 import { Stories } from './stories';
 import { Talk } from './talk';
@@ -74,6 +74,8 @@ export class Npc {
   reset(files: FileMap): void {
     this.worksites.reset(files);
     this.lives.reset();
+    this.forks.reset();
+    this.people.reset();
   }
 
   /** `world/ventures.json` to save when something moved since the last save (undefined: nothing). */
@@ -128,34 +130,52 @@ export class Npc {
     return this.worksites.ventureBring(id, item);
   }
 
-  // --- Day-policy offers (T792, ADR-0429): life calendar & venture rules -------------------------
+  // --- Policy offers (T792, T791; ADR-0429, ADR-0431): life, ventures, forks & outfits -----------
 
-  /** Answers an open `life:day` or `ventures:day` offer (`world.day_choose`): `true` or refusal reason. */
-  chooseDay(offer: string, choice: unknown, by: string): true | 'offer' | 'choice' | 'listen' {
+  /** Answers an open policy offer (`world.choose`): `true` or refusal reason. */
+  chooseOffer(offer: string, choice: unknown, by: string): true | 'offer' | 'choice' | 'listen' {
     if (this.lives.hasOffer(offer)) return this.lives.chooseOffer(offer, choice, by);
     if (this.worksites.hasOffer(offer)) return this.worksites.chooseOffer(offer, choice, by);
+    if (this.forks.hasOffer(offer)) return this.forks.chooseOffer(offer, choice, by);
+    if (this.people.hasOffer(offer)) return this.people.chooseOffer(offer, choice, by);
     return 'offer';
   }
 
   /** Whether `offer` is still open (waiting for a choice or a `council.ask("choose", …)` answer). */
   offerOpen(offer: string): boolean {
-    return this.lives.hasOffer(offer) || this.worksites.hasOffer(offer);
+    return this.lives.hasOffer(offer) || this.worksites.hasOffer(offer) || this.forks.hasOffer(offer) || this.people.hasOffer(offer);
   }
 
   /** Whether `offer` is open and not yet claimed by an earlier listener's `council.ask("choose", …)`. */
   offerFree(offer: string): boolean {
-    return this.lives.offerFree(offer) || this.worksites.offerFree(offer);
+    return this.lives.offerFree(offer) || this.worksites.offerFree(offer) || this.forks.offerFree(offer) || this.people.offerFree(offer);
   }
 
   /** Marks an open offer as waiting on a `council.ask("choose", …)` ticket opened while hearing it. */
   offerWait(offer: string, by: string, ticket: string): void {
-    if (!this.lives.offerWait(offer, by, ticket)) this.worksites.offerWait(offer, by, ticket);
+    if (!this.lives.offerWait(offer, by, ticket) && !this.worksites.offerWait(offer, by, ticket)) this.forks.offerWait(offer, by, ticket);
   }
 
-  /** Settles any due day offer with the kernel's default choice. */
+  /** Settles any due policy offer with the kernel's default choice. */
   settleOffers(opts?: { force?: boolean; offer?: string; ticket?: string }): void {
     this.lives.settleOffer(opts);
     this.worksites.settleOffer(opts);
+    this.forks.settleOffer(opts);
+    this.people.settleOffer(opts);
+  }
+
+  /** Resolves an individual's outfit through `people:dress` (`world.outfits`), with the kernel's `outfitOf` as fallback (T791). */
+  chooseOutfit(wears: readonly string[], job: string | undefined, who: string): Outfit {
+    return this.people.chooseOutfitFor(wears, job, who);
+  }
+
+  /** Resolves a seed fork choice synchronously through `people:fork` (`world.forks`), with `seedFork` as fallback (T791). */
+  chooseSeedFork(
+    options: readonly ForkOption[],
+    traits: Partial<Record<Trait, number>>,
+    key: { name: string; job?: string; day: number; phase: string; step: number; kind: string; item?: string },
+  ): ForkOption {
+    return this.forks.chooseSeedSync(options, traits, key);
   }
 
   // --- The people, for the kernel, the wanderer and the Council --------------------------------

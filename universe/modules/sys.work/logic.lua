@@ -336,30 +336,10 @@ end
 
 M.comportamenti = B
 
--- The forks (T245h): a task that fails because something is missing, the way is shut or the deposit is full is a fork when the kernel
--- lists it in `m.forks` (it stops listing them after a few in a phase). The individual stops there, thinking, until the kernel chooses
--- (it writes the tasks of the choice after this one and moves `step` on); if nobody chooses within the wait, the day goes on by itself.
+-- The forks (T245h, T791): a task that fails is held here when the program has forks (`m.forks`); the kernel maps the raw failure reason
+-- once (`forkKind` in `npc/jobs.ts`) and either resolves the fork through `people:fork` (`world.forks`) / models or advances `step` when
+-- that failure is no fork of the program. If nobody chooses within the wait, the day goes on by itself.
 local ATTESA_BIVIO = 30
-
-local function bivio(esito)
-  local r = type(esito) == "string" and esito:match("^failed:(.+)$")
-  if not r then return nil end
-  local cosa = r:match("^missing:(.+)$")
-  if cosa then return "missing:" .. cosa end
-  if r == "deposit_full" then return "full" end
-  if r:match("^no_place") or r == "no_way" or r == "unreachable" or r == "nothing_to_use" then return "blocked" end
-  return nil
-end
-
--- `m.forks` comes from the kernel as a list (a userdata for Lua: by index, not with ipairs).
-local function ha_bivio(m, tipo)
-  if not tipo or not m.forks then return false end
-  for i = 1, #m.forks do
-    local w = m.forks[i]
-    if type(w) == "string" and (tipo == w or tipo:sub(1, #w + 1) == w .. ":") then return true end
-  end
-  return false
-end
 
 function M.update(dt)
   ecs.each("job, pos", function(id, m, p)
@@ -389,9 +369,8 @@ function M.update(dt)
     local esito = f and f(id, compito, s, m, p, dt) or "failed:unknown_behaviour"
     if esito == "ongoing" and s.no_way then esito = "failed:no_way" end
     if esito == "ongoing" and s.bloccato then esito = "failed:unreachable" end
-    local tipo = esito ~= "ongoing" and esito ~= "done" and bivio(esito)
-    if tipo and ha_bivio(m, tipo) then
-      ecs.set(id, "work", { phase = s.phase, day = s.day, venture = s.venture, step = s.step, reason = esito, fork = { reason = tipo, step = s.step, at = time } })
+    if f and m.forks and #m.forks > 0 and type(esito) == "string" and esito:sub(1, 7) == "failed:" then
+      ecs.set(id, "work", { phase = s.phase, day = s.day, venture = s.venture, step = s.step, reason = esito, fork = { reason = esito, step = s.step, at = time } })
     elseif esito ~= "ongoing" then
       -- The next task starts from scratch: of the state only where one got to in the day remains, and the last reason.
       ecs.set(id, "work", { phase = s.phase, day = s.day, venture = s.venture, step = s.step + 1, reason = esito ~= "done" and esito or s.reason })

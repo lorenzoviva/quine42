@@ -102,11 +102,12 @@ export interface NpcHost {
   /** Whether a module has a Lua function, and running it. */
   hasHook(module: string, fn: string): boolean;
   runModule(module: string, fn: string, ...args: unknown[]): { value: unknown; failed: boolean };
-  /** Day-policy event bridge (T792, ADR-0429): whether any module listens, whether a specific module listens, emitting the offer, and draining during sync aging. */
-  hearsEvent?(name: 'life:day' | 'ventures:day'): boolean;
-  listensEvent?(module: string, name: 'life:day' | 'ventures:day'): boolean;
-  offerDay?(name: 'life:day' | 'ventures:day', data: Record<string, unknown>): void;
+  /** Policy offer event bridge (T792, T791; ADR-0429, ADR-0431): whether any module listens, whether a specific module listens, emitting the offer, draining during sync aging, and synchronous single-offer delivery. */
+  hearsEvent?(name: 'life:day' | 'ventures:day' | 'people:fork' | 'people:dress'): boolean;
+  listensEvent?(module: string, name: 'life:day' | 'ventures:day' | 'people:fork' | 'people:dress'): boolean;
+  offerPolicy?(name: 'life:day' | 'ventures:day' | 'people:fork' | 'people:dress', data: Record<string, unknown>): void;
   drainPolicyDay?(offer: string): void;
+  deliverOfferNow?(offer: string): void;
   spawnModuleEntity(m: ModuleEntry, x: number, y: number, chunkKey?: string, origin?: string): Id;
   itemInfo(id: string): { name: string };
   itemSpec(id: string): ItemSpec | undefined;

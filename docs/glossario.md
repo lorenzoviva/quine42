@@ -2892,11 +2892,11 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: il compito `job.program`, `origin: "job.program"` nei moduli che scrive.
 
 ### Bivio
-- **Inglese**: `JobFork`, `FORK_WHEN`, `FORK_OPTIONS`, `forkTasks`, `seedFork`, `npc.decide`, `npc.choose`, `Forks`
-- **Definizione**: il solo punto in cui due individui con lo stesso programma di mestiere farebbero cose diverse: un compito che fallisce perché manca una cosa, la via è chiusa o il deposito è pieno, se il programma lo elenca. `sys.work` si ferma lì; il kernel sceglie fra opzioni chiuse, ognuna pochi compiti del vocabolario: il seme pesato dai tratti, o vicino a un viandante chi recita l'individuo (l'Attore, il Narratore) o Jev (T245h, ADR-0341).
-- **Dove vive**: `src/kernel/npc/forks.ts`, `src/kernel/npc/jobs.ts`, `universe/modules/sys.work/logic.lua`
+- **Inglese**: `JobFork`, `FORK_WHEN`, `FORK_OPTIONS`, `forkKind`, `forkTasks`, `seedFork`, `npc.decide`, `npc.choose`, `Forks`
+- **Definizione**: il solo punto in cui due individui con lo stesso programma di mestiere farebbero cose diverse: un compito che fallisce perché manca una cosa, la via è chiusa o il deposito è pieno, se il programma lo elenca (`forkKind`, una sola volta nel kernel). `sys.work` si ferma lì; il kernel calcola le opzioni fattibili e offre la scelta del seme con l'evento `people:fork` al modulo di base `world.forks` (`world.choose`, ripiego su `seedFork`, ADR-0431); vicino a un viandante chi recita l'individuo (l'Attore, il Narratore) o Jev decide col risultato del modulo come pavimento (T245h, ADR-0341).
+- **Dove vive**: `src/kernel/npc/forks.ts`, `src/kernel/npc/jobs.ts`, `universe/modules/world.forks/`, `universe/modules/sys.work/logic.lua`
 - **Da non usare**: `scelta` (è ciò che si decide al bivio, non il bivio), `crossroad`, `dilemma`
-- **Fermo**: `forks` nei programmi dei mestieri, `job.forks`, `job.spot`, `work.fork`, i valori di `FORK_WHEN` e `FORK_OPTIONS`, i compiti `npc.decide` e `npc.choose`.
+- **Fermo**: `forks` nei programmi dei mestieri, `job.forks`, `job.spot`, `work.fork`, l'evento `people:fork`, i valori di `FORK_WHEN` e `FORK_OPTIONS`, i compiti `npc.decide` e `npc.choose`.
 
 ### Tratti
 - **Inglese**: `traits`, `TRAITS`, `Trait`, `traitsOf`, `readTraits`, `traitWords`, `TRAIT_WORDS`
@@ -2927,11 +2927,11 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: `world/life.json` (`day`, `since`, `events`), i valori di `LIFE_KINDS`, `died` e `livesWith` in `world/people.json`, `declared.why`, il compito `npc.life`.
 
 ### Politica del giorno
-- **Inglese**: `world.day_choose`, `day_choose`, `dayChooseAsked`, `offerDay`, `chooseDay`, `describeLifeCandidate`, `selectLifeCandidates`, `VentureOfferItem`
-- **Definizione**: il modulo di base del seme (`world.calendar`) che ascolta gli eventi `life:day` e `ventures:day`, sceglie tra i candidati calcolati dal kernel (anche con `council.ask("choose", …)` quando la manopola `scripts` è accesa) e risponde con `world.day_choose(offer, choice)`; un'offerta è a uso singolo, una scelta fuori dai candidati è rifiutata, e senza risposta o allo scadere del tempo vale la scelta del kernel, che scrive registri, toglie corpi e committa (ADR-0429).
-- **Dove vive**: `universe/modules/world.calendar/`, `src/kernel/npc/life.ts`, `src/kernel/npc/lifetimes.ts`, `src/kernel/npc/worksites.ts`, `src/kernel/kernel.ts`, `src/kernel/contract.ts`
+- **Inglese**: `world.choose`, `choose`, `chooseAsked`, `offerPolicy`, `chooseOffer`, `deliverOfferNow`, `describeLifeCandidate`, `selectLifeCandidates`, `VentureOfferItem`, `fitDressPayload`
+- **Definizione**: i moduli di base del seme che ascoltano le offerte della gente calcolate dal kernel (`world.calendar` su `life:day` e `ventures:day`, ADR-0429; `world.outfits` su `people:dress` e `world.forks` su `people:fork`, ADR-0431) e rispondono con `world.choose(offer, choice)` (anche con `council.ask("choose", …)` su calendario, imprese e bivi); ogni offerta è a uso singolo, una scelta fuori dalle opzioni o dai capi offerti è rifiutata, e senza risposta o allo scadere del tempo vale la scelta del kernel, che scrive registri, veste i corpi e committa.
+- **Dove vive**: `universe/modules/world.calendar/`, `universe/modules/world.outfits/`, `universe/modules/world.forks/`, `src/kernel/npc/life.ts`, `src/kernel/npc/lifetimes.ts`, `src/kernel/npc/worksites.ts`, `src/kernel/npc/outfits.ts`, `src/kernel/npc/people.ts`, `src/kernel/npc/forks.ts`, `src/kernel/kernel.ts`, `src/kernel/contract.ts`
 - **Da non usare**: «regole del calendario» (per il modulo: le tabelle sono in `world.society`, la politica decide)
-- **Fermo**: gli eventi `life:day` e `ventures:day`, la funzione `world.day_choose`.
+- **Fermo**: gli eventi `life:day`, `ventures:day`, `people:fork` e `people:dress`, la funzione `world.choose`.
 
 ### Riflessione
 - **Inglese**: `npc.reflect`, `npcReflect`, `settleReflection`, `bondClaims`, `REFLECT_LINES`
@@ -3203,11 +3203,11 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `attacco` (per il punto)
 
 ### Capo indossato
-- **Inglese**: `worn`, `wearSlot`, `outfit`, `wornBy`, `wornItems`, `wornSlots`, `keepWornMarks`, `dressInventory`; per gli individui `Outfit`, `outfitOf`, `Garment`, `tradeStems`, `garmentOfTrade`, `wears`, `wearing`
-- **Definizione**: ciò che una figura ha addosso: il segno `worn` del suo inventario (zona → tasca), come `equipped` per ciò che è in mano; il capo resta nell'inventario, e gettato, dato o messo in una borsa non è più indossato. Si vede sul corpo (il corpo vestito) e gli altri viandanti lo vedono (`OtherView.worn`) (T290, ADR-0180). Un individuo lo riceve dal kernel: dalla scheda del Narratore (`indossa`, in `world/people.json` `wears`) o dal mestiere fra i capi del mondo (`outfitOf`), e gli altri lo vedono (`EntityView.worn`) (T353, ADR-0181).
-- **Dove vive**: `src/kernel/wearing.ts`, `src/kernel/inventory.ts`, `src/render/dressed.ts`, `src/kernel/npc/outfits.ts`
+- **Inglese**: `worn`, `wearSlot`, `outfit`, `wornBy`, `wornItems`, `wornSlots`, `keepWornMarks`, `dressInventory`; per gli individui `Outfit`, `outfitOf`, `Garment`, `tradeStems`, `garmentOfTrade`, `fitDressPayload`, `wears`, `wearing`
+- **Definizione**: ciò che una figura ha addosso: il segno `worn` del suo inventario (zona → tasca), come `equipped` per ciò che è in mano; il capo resta nell'inventario, e gettato, dato o messo in una borsa non è più indossato. Si vede sul corpo (il corpo vestito) e gli altri viandanti lo vedono (`OtherView.worn`) (T290, ADR-0180). Un individuo lo riceve dal kernel: dalla scheda del Narratore (`indossa`, in `world/people.json` `wears`) o dal mestiere fra i capi del mondo via l'evento `people:dress` e il modulo di base `world.outfits` (`world.choose`, ripiego su `outfitOf`, ADR-0431), e gli altri lo vedono (`EntityView.worn`) (T353, ADR-0181).
+- **Dove vive**: `src/kernel/wearing.ts`, `src/kernel/inventory.ts`, `src/render/dressed.ts`, `src/kernel/npc/outfits.ts`, `universe/modules/world.outfits/`
 - **Da non usare**: `equipaggiato` (per ciò che è addosso: si equipaggia un pannello), `abito`/`vestito` come identificatore (è un capo indossato, `worn`; `Outfit` è l'insieme per zona)
-- **Fermo**: `inventory.worn`, l'operazione `wear` del protocollo, `worn` di `OtherView` e di `EntityView`, `indossa` nella scheda di `npc.individuate`, `wears` in `world/people.json`.
+- **Fermo**: `inventory.worn`, l'operazione `wear` del protocollo, `worn` di `OtherView` e di `EntityView`, `indossa` nella scheda di `npc.individuate`, `wears` in `world/people.json`, l'evento `people:dress`.
 
 ### Zona del corpo
 - **Inglese**: `WornZone`, `WORN_ZONES`, `Zone`, `bodyOf`, `SLOT_ZONES`, `wornZoneOf`

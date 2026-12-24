@@ -1,0 +1,12 @@
+{
+  "id": "world.forks",
+  "name": "I bivi della gente",
+  "kind": "data",
+  "version": "0.1.0",
+  "description": "Sceglie la via del seme ai bivi dei mestieri (people:fork): pesa le opzioni fattibili sui tratti dell'individuo ed estrae con il numero passato dal kernel; fa da pavimento anche alla via dei modelli.",
+  "logic": "logic.lua",
+  "order": 80,
+  "events": [
+    "people:fork"
+  ]
+}

@@ -39,8 +39,8 @@ export interface Host {
   ventures(place?: unknown): unknown;
   /** A line in the chronicle of an individual (T785), of the module running: true, or why the kernel does not write it. */
   chronicle(name: unknown, text: unknown): true | string;
-  /** Answers a day-policy offer from `life:day` or `ventures:day` (T792, ADR-0429): true, or why refused. */
-  day_choose(offer: unknown, choice: unknown): true | string;
+  /** Answers a policy offer from `life:day`, `ventures:day`, `people:fork` or `people:dress` (T792, T791; ADR-0429, ADR-0431): true, or why refused. */
+  choose(offer: unknown, choice: unknown, keyCount?: number): true | string;
   /** A draw of the universe for a text and two whole numbers (T785, `steadyDraw`): 0..1, the same whenever it is asked. */
   draw(key: string, a?: unknown, b?: unknown): number;
   /** A knob of the lobby (T785, `LUA_KNOBS`), 0..1; undefined for what is no knob. */
@@ -686,7 +686,7 @@ function emptyHost(): Host {
     person: () => undefined,
     ventures: () => [],
     chronicle: () => 'il modulo non è ancora approvato',
-    day_choose: () => 'il modulo non è ancora approvato',
+    choose: () => 'il modulo non è ancora approvato',
     draw: () => 0.5,
     knob: () => 1,
     store_get: () => undefined,
