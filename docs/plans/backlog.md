@@ -9230,6 +9230,7 @@ Le copie su cui l'autore ha giocato stanno in `H:\projects\rune\.claude\worktree
 - Cosa fare: Genesi e giro del generatore per un `neapolis`, un `orichalcum` e un'`aurora` nuovi (in copia di prova, senza toccare gli originali dell'autore finché non approva), rimisurare tutti i numeri dei §§ 2.2 e 7.1 di `catena-delle-scale.md`, `taglia-minima.ts` e `idrografia.ts`, scrivere il rapporto con le foto e i costi reali.
 - Regole di spesa (autore, 23/12: `domande/dopo-T744.md`, 3 A): solo l'abbonamento della CLI di Claude, **mai le API**: `npm run genera -- <copia> --via coda --tetto 10` (senza `--via` una `ANTHROPIC_API_KEY` nel `.env` sceglie la via diretta), servita da `npm run abbonamento` senza `--api` e con `QUINE_CODA_API` spenta. Il tetto è il 10 % della settimana per universo, Genesi e giri insieme: chi ci arriva si ferma lì e il rapporto lo dice. Un universo alla volta, `neapolis` per primo; ciò che è già generato si tiene e si riprende.
 - In più (dopo `T770`): i treni delle ferrovie nuove, dal mezzo scritto dal Concilio alla corsa fra due stazioni, e quanto è costato quel mezzo.
+- In più (dopo `T772`, provato in molti solo dai test): in una partita di molti su una copia, il master riprende un file dal seme dalla Direzione («Riprendi dal seme»), e un secondo viandante non vede l'elenco né può riprendere niente.
 - Test: tutti gli script di misura verdi contro le soglie della catena; nessun universo dell'autore modificato.
 - Browser: sì — giro completo nei tre universi nuovi (complessi, strade, marciapiedi, porte, treni, fiumi, impianti); screenshot.
 - Quando è fatto: rapporto, misure prima/dopo, costi e screenshot committati su `task/T743`; Sicurezza: scrivi l'esito.
@@ -9629,6 +9630,8 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Contesto: studio § 5.8. Il codice del Concilio ricostruisce l'ora del giorno a mano in 34 moduli su 148.
 - Confine: kernel (K5 primitiva: nessuna lettura del giorno, nessuna tinta né meteo da dati) → espone: `world.day`, `world.daylight`, `world.ambient_set`
 - Cosa fare: le due letture; le richieste d'ambiente (`tint`, `fog`, `sky`, `precip`, `ground`) per regione, con scadenza e il modulo che le ha chieste, in `state.json → ambient`; il campo nominato ai client; il disegno. Mai nella corona né nello studio (regola 8).
+- Versione: kernel **0.14.43** (da 0.14.38 a 0.14.42 sono di `T785`, `T772`, `T786`, `T790`, `T777`). `AGENTS.md` resta sotto 55 296 byte: chi aggiunge sposta il «come» nei dettagli.
+- Da `T773`: l'evento `day:phase` c'è già, non si rifà. I tetti stanno in `LUA_LIMITS` (`contract.ts`), da cui si generano le tabelle del Contratto; ciò che torna a più campi torna come tabella piana (`flat` in `sandbox.ts`, ADR-0421).
 - Test: `world.day` uguale al giorno del kernel; una voce scade; un modulo tolto smette di pesare; in `tests/sicurezza/` niente nella corona e i tetti.
 - Browser: sì — la neve che tinge un prato senza scrivere caselle, una tempesta in una regione sola, niente nello studio; screenshot.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T774`.
@@ -9640,6 +9643,8 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Contesto: studio § 5.2 e § 5.3.
 - Confine: kernel (K5 primitiva: ciò che Lua crea sparisce alla riapertura; `doModelAction` parte solo dal menu) → espone: `world.place`, `world.unplace`, `world.origin`, `world.form_do`, `world.form_actions`, `world.form_reset`
 - Cosa fare: `plan.placed` col modulo e il viandante che agiva, i controlli della regola 10, i tetti per luogo, modulo e universo, e quello alle entità create con `world.spawn`; le azioni di forma dietro l'Host, durature per origine; chi sta dentro un voxel diventato solido torna su un pavimento libero (`safereturn.ts`): verificare se il menu lo fa già, e se no correggere anche lì.
+- Versione: kernel **0.14.44** (0.14.43 è di `T774`). `AGENTS.md` resta sotto 55 296 byte: chi aggiunge sposta il «come» nei dettagli.
+- Da `T773`: i tetti stanno in `LUA_LIMITS` (`contract.ts`), da cui si generano le tabelle del Contratto; ciò che torna a più campi torna come tabella piana (`flat` in `sandbox.ts`, ADR-0421).
 - Test: lo scenario «posa» di T183 dura a una riapertura; una forma cambiata da Lua dura; nessun corpo murato; in `tests/sicurezza/` i tetti e un luogo che non si può chiudere.
 - Browser: sì, leggero — una cosa posata e una forma cambiata da Lua, prima e dopo una ricarica.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T775`.
@@ -9922,3 +9927,20 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: commit di merge su `task/T797`; test mirati e typecheck verdi; l'esito dice che la suite intera non è stata rilanciata; righe `CONFINE:` e Sicurezza.
 - Dipende da: —
 - Esito: integrato `task/T773` su `task/T797` (`c24493a3`) dopo T794 (ADR-0418), T776 (ADR-0419, 0.14.35) e T770/T796 (ADR-0420, 0.14.36), risolvendo i 10 conflitti mantenendo entrambi i lati (`events` + `missing` in `forge.ts` e `mechanics.ts`, `events` + `gap` in `kernel.ts`, `LUA_TABLES`/`eventErrors`/`luaApi` in `validator.ts`, `events` + `railcar` in `contract.ts`, ADR-0419 e ADR-0421 in `confine.md`), portando la versione a `0.14.37` (`version.ts`, `package.json`, `universe.json`, ADR-0421, `espressivita.md`) e rigenerando `contratto.md` e `glossario-censimento.md`. Typecheck nel turno (0), 12 file di test mirati (176/176) e tutta `tests/sicurezza/` (51/51 file, 780/780) verdi senza rilanci; la suite intera non è stata rilanciata come richiesto (verrà rilanciata da T785). Sicurezza: nessuna superficie nuova oltre a quella già chiusa alla nascita in T773 (V-065 invariata, `tests/sicurezza/eventi.test.ts` e l'intera suite di sicurezza verdi).
+
+### T798 · Integrare T772 dopo T785 — `da fare`
+- Pipeline: neon · sforzo high · stima 2% · approvato · priorità 17
+- Step: —
+- Confine: quello di `T772` (kernel K1 autorità e K4 derivazione, niente di nuovo a Lua né al Concilio); il merge non aggiunge altro
+- Contesto: `integra T772` (`traccia T772`, `dossier T772`) si ferma su conflitti. T772 è partito da `34822855` (`T771`); nel base sono poi entrati `T794`, `T776`, `T770` (ADR-0420, 0.14.36), `T773` (ADR-0421, V-065, 0.14.37) e **`T785`** (ADR-0422, V-066, **0.14.38**). I conflitti visti a secco sopra `T785`: `src/kernel/kernel.ts` (un punto solo, gli import), `src/kernel/version.ts`, `package.json`, `universe/universe.json`, `AGENTS.md`, `docs/sicurezza/registro.md`.
+- Cosa fare:
+  1. Nel proprio worktree `git merge task/T772`, tenendo entrambi i lati: in `kernel.ts` gli import `Faults` con `type Fault` (di T772) e `flat, Sandbox, type Host` (del base); in `AGENTS.md` la riga «Confine e limiti di Lua» del base e la riga «Il confine del kernel» di T772.
+  2. **La versione:** `KERNEL_VERSION`, `package.json` e `universe.json → kernel` a **0.14.39**. 0.14.36 resta di T770, 0.14.38 di T785.
+  3. **L'ADR:** «Il seme che non segue più» è l'**ADR-0423**: di solito lo script lo ha già rinumerato su `task/T772`. Se lì c'è ancora 0420, rinumeralo tu: file, indice, rimandi nei documenti, nei commenti e nei test che T772 ha scritto. L'ADR-0420 del base è di T770 e i suoi rimandi non si toccano.
+  4. **La voce di sicurezza:** la V-065 di T772 («Riprendere un file dal seme») diventa **V-067**: titolo e riga della tabella in `registro.md`, nome del test in `tests/sicurezza/seme-ripreso.test.ts`. T772 l'ha scritta dopo la sua suite e **manca la riga in `tools/sicurezza/catalogo.mjs`** (`UNCOVERED`, lo stesso testo della tabella), che `sicurezza-kit.test.ts` pretende. V-065 resta di T773, V-066 di T785.
+  5. **Ciò che è generato si rigenera, non si unisce a mano:** `npm run contratto`, e `tools/glossario/glossario.mjs` per `docs/glossario-censimento.md` (T772 ha una voce nuova nel glossario senza il censimento rifatto). `AGENTS.md` sotto i 55 296 byte e le righe dell'indice entro i 300 caratteri, senza alzare tetti.
+  6. `tests/universi-cloud.test.ts`, «writes four git repositories…»: da solo prende 53 s con un tetto di 60 e nella suite scade per il carico. Tetto a 120 s per quel test soltanto, se `T785` non l'ha già alzato.
+- Test: typecheck col suo turno; da soli, senza il turno della suite (`node node_modules/vitest/vitest.mjs run <file>`: in questi worktree `npm test` prende il vitest sbagliato): `seme-che-non-segue`, `internal-names`, `session`, `sessioni_hub`, `universe-commit`, `universe-line`, `universe-stale-line`, `universi-cloud`, `eventi`, `registri-lua`, `contratto`, `glossario`, `documenti`, `sicurezza-kit` e tutta `tests/sicurezza/`. Un file rosso solo per tempo scaduto sotto carico si rilancia da solo, e l'esito lo dice. La suite intera **non** si rilancia qui: la rifanno `T777` e `T790`, che partono dal base con questo merge.
+- Browser: no.
+- Quando è fatto: commit di merge su `task/T798`; test mirati e typecheck verdi; l'esito dice che la suite intera non è stata rilanciata; righe `CONFINE:` e Sicurezza.
+- Dipende da: T785
