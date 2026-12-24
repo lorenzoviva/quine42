@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 24/12/2026 alle 08:15 CET, epoca 1241 (claude). Crediti: vedi `stato`.
+Aggiornato il 24/12/2026 alle 08:20 CET, epoca 1242 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -14,10 +14,10 @@ Aggiornato il 24/12/2026 alle 08:15 CET, epoca 1241 (claude). Crediti: vedi `sta
 
 ## Pronti e priorità
 
-- **Prima di tutto (autore, 24/12: finire i crediti di Fable entro le 17:00 CET, senza interrompere niente né saltare dipendenze):** due task di Claude insieme fino alle 17:00. In corso **`T786`** (`fable`, max: documenti e test mirati fatti, restano typecheck, suite intera e commit) e **`T774`** (`claude`, extra, browser, dalle 08:09).
+- **Prima di tutto (autore, 24/12: finire i crediti di Fable entro le 17:00 CET, senza interrompere niente né saltare dipendenze):** due task di Claude insieme fino alle 17:00. In corso **`T786`** (`fable`, max: suite intera dalle 08:11, poi resta il commit) e **`T774`** (`claude`, extra, browser, dalle 08:09).
 - **`T800`** (`neon`, dalle 08:11) porta `T790` sopra `T777`: solo tre righe di versione, test mirati. **Quando finisce:** `integra T800`, poi `integra T790` (toglie worktree e ramo).
-- **Quando `T786` finisce** (dopo `T800`): `integra T786` si fermerà su `registro.md`, `catalogo.mjs`, `council.ts`, `ai/models.ts` e la versione → task «Integrare T786» (0.14.44, ADR-0426, V-068; la lobby con `scripts` e `engineerTier` insieme va guardata nel browser) su `fable` se gli restano crediti, se no su `claude`; intanto `lancia T775 --rischio`. **Se si ferma sui crediti settimanali di Fable** riprende da solo alle 17:00: `assegna` su un altro modello non serve, una ripresa tiene il modello con cui è partita.
-- **Poi, in ordine di priorità:** `T775`, `T782`, `T783`, `T784` (pronti; `T781` dopo `T774` e `T775`). **`T743` dopo il reset delle 17:00**, perché le sue Genesi prenderebbero la finestra alla catena. Su `neon` dopo `T800` non c'è altro di pronto.
+- **Quando `T786` finisce** (dopo `T800`): `integra T786` si fermerà su `registro.md`, `catalogo.mjs`, `council.ts`, `ai/models.ts` e la versione → task «Integrare T786» (0.14.44, ADR-0426, V-068; la lobby con `scripts` e `engineerTier` insieme va guardata nel browser) su `fable` se gli restano crediti, se no su `claude`: prende il posto di `T786`. **`T775 --rischio` parte solo quando si libera uno dei due posti** (mai tre Claude insieme: l'autore ne ha ammessi due), meglio con `T786` già nel base. **Se si ferma sui crediti settimanali di Fable** riprende da solo alle 17:00: `assegna` su un altro modello non serve, una ripresa tiene il modello con cui è partita.
+- **Poi, in ordine di priorità:** `T775`, `T782`, `T783`, `T784`, `T787` (pronti; `T781` dopo `T774` e `T775`). **`T743` dopo il reset delle 17:00**, perché le sue Genesi prenderebbero la finestra alla catena. Su `neon` dopo `T800` non c'è altro di pronto.
 - **Riavvio della pipeline da riprovare** (`riavvia --dopo`; gira ancora il codice di prima, `T799` è integrato). Parte appena nessun task è attivo, e i sospesi su un limite non contano: **il momento buono è quando la finestra 5h finisce (verso le 11), coi task di Claude sospesi e `neon` fermo**; riprendono alle 13:00 nel processo nuovo. Mai con lanci già chiesti in `modalita.json`, né mentre qualcosa lavora: da quando è chiesto non riprende e non parte più niente.
 - **Finché non si riavvia manca `T794`:** un task di Claude fermo sul limite mentre aspetta un comando in sottofondo non riparte da solo. A ogni turno guardare `traccia` dei task su Claude, soprattutto dopo le 13:00 e le 17:00: se uno è fermo sul limite e il reset è passato, `interrompi Txx` e `riprendi Txx`.
 - **La suite intera sul base** non è più girata dopo `T772`: `T777` e `T790` l'hanno fatta ognuno sul suo ramo (rossi corretti e rilanciati da soli). La prima con tutto insieme la fa `T774` alla fine.
@@ -41,5 +41,5 @@ Aggiornato il 24/12/2026 alle 08:15 CET, epoca 1241 (claude). Crediti: vedi `sta
 
 ## Ultime 2 epoche
 
-- **1240 (claude):** ripresi `T786` (08:01) e `T777` (08:02, priorità 0); `aspetta` alla domanda di lancio.
 - **1241 (claude):** `T777` integrato, `T774` lanciato (rischio preso), `T790` finito e fermo sulla versione → `T800` su `neon`; numeri nuovi per `T774` e `T775`.
+- **1242 (claude):** nessun lancio; corretto l'ordine dopo `T786` (il suo merge prima, `T775` al primo posto libero: mai tre Claude insieme).
