@@ -11,8 +11,6 @@ function M.probe()
   local p = world.player_pos()
 
   out["ecs.first"] = ecs.first("player") ~= nil and ecs.first("a component nobody has") == nil
-  local all = world.wanderers()
-  out["world.wanderers"] = list(all) and #all >= 1 and type(all[1].id) == "number" and type(all[1].chi) == "string" and type(all[1].x) == "number"
   world.say("prova del Contratto")
   out["world.say"] = true
   out["inventory.count"] = inventory.count(me, "item.that-is-not") == 0

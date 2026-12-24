@@ -1,10 +1,12 @@
--- Precinct ring service (T781, ADR-0432): runs runners along a precinct's closed seat purely on
+-- Precinct ring service (T781, T806, ADR-0432): runs runners along a precinct's closed seat purely on
 -- kernel events (`place:loaded`, `place:left`, `day:phase`, `net:arrived`, `net:left`), with zero
 -- per-tick Lua work. The kernel moves the bodies (`world.net_ride`); all runner state lives in
 -- each entity's `track_runner` component (rule 4, never sent to clients).
 local M = {}
 
 local CHUNK = 18
+local STEP = 2
+local STAGGER = 0.6
 
 local SERVICES = {
   {
@@ -22,20 +24,42 @@ local SERVICES = {
 local BY_ID = {}
 for _, s in ipairs(SERVICES) do BY_ID[s.id] = s end
 
-local function has_net(x, y, net)
-  local list = world.net_at(x, y)
-  if not list then return false end
-  for i = 1, #list do
-    local t = list[i]
-    if t and t.net == net and t.walk and t.layer == "ground" then return true end
-  end
-  return false
+-- Kernel views (components, store values, host lists) arrive as `userdata` today and become real
+-- Lua tables after T804: accept both (same convention as `world.terrain`).
+local function is_data(v)
+  local t = type(v)
+  return t == "table" or t == "userdata"
 end
 
-local function ray_mid(mx, my, dx, dy, reach, net)
+local function net_level_at(cache, x, y, net)
+  local k = x .. "," .. y
+  if cache then
+    local hit = cache[k]
+    if hit ~= nil then return hit or nil end
+  end
+  local list = world.net_at(x, y)
+  local lv = false
+  if is_data(list) then
+    for i = 1, #list do
+      local t = list[i]
+      if t and t.net == net and t.walk and t.layer == "ground" then
+        lv = t.level or 0
+        break
+      end
+    end
+  end
+  if cache then cache[k] = lv end
+  return lv or nil
+end
+
+local function has_net(x, y, net, cache)
+  return net_level_at(cache, x, y, net) ~= nil
+end
+
+local function ray_mid(mx, my, dx, dy, reach, net, cache)
   local lo, hi = nil, nil
   for d = 1, reach do
-    if has_net(mx + d * dx, my + d * dy, net) then
+    if has_net(mx + d * dx, my + d * dy, net, cache) then
       if not lo then lo = d end
       hi = d
     elseif lo then
@@ -57,8 +81,160 @@ local function append_leg(dst, leg, start_i)
   end
 end
 
+-- Signed angular sweep of a tile path around interior point `(mx, my)` (screen coords: S -> W -> N -> E -> S is +2*pi).
+local function leg_sweep(leg, mx, my)
+  if not is_data(leg) or #leg < 2 then return 0 end
+  local total = 0
+  for i = 2, #leg do
+    local a1 = math.atan(leg[i - 1].y - my, leg[i - 1].x - mx)
+    local a2 = math.atan(leg[i].y - my, leg[i].x - mx)
+    local da = a2 - a1
+    if da > math.pi then da = da - 2 * math.pi
+    elseif da < -math.pi then da = da + 2 * math.pi end
+    total = total + da
+  end
+  return total
+end
+
+-- Squared distance from `(x, y)` to the nearest tile outside `net` (capped at 8), used to center curves inside wide strips.
+local function tile_clearance(cache, clear_cache, x, y, net)
+  local k = x .. "," .. y
+  local hit = clear_cache[k]
+  if hit ~= nil then return hit end
+  if not has_net(x, y, net, cache) then
+    clear_cache[k] = 0
+    return 0
+  end
+  if not (has_net(x + 1, y, net, cache) and has_net(x - 1, y, net, cache)
+      and has_net(x, y + 1, net, cache) and has_net(x, y - 1, net, cache)) then
+    clear_cache[k] = 1
+    return 1
+  end
+  if not (has_net(x + 1, y + 1, net, cache) and has_net(x + 1, y - 1, net, cache)
+      and has_net(x - 1, y + 1, net, cache) and has_net(x - 1, y - 1, net, cache)) then
+    clear_cache[k] = 2
+    return 2
+  end
+  if not (has_net(x + 2, y, net, cache) and has_net(x - 2, y, net, cache)
+      and has_net(x, y + 2, net, cache) and has_net(x, y - 2, net, cache)) then
+    clear_cache[k] = 4
+    return 4
+  end
+  if not (has_net(x + 2, y + 1, net, cache) and has_net(x + 2, y - 1, net, cache)
+      and has_net(x - 2, y + 1, net, cache) and has_net(x - 2, y - 1, net, cache)
+      and has_net(x + 1, y + 2, net, cache) and has_net(x - 1, y + 2, net, cache)
+      and has_net(x + 1, y - 2, net, cache) and has_net(x - 1, y - 2, net, cache)) then
+    clear_cache[k] = 5
+    return 5
+  end
+  clear_cache[k] = 8
+  return 8
+end
+
+local function has_unique_tiles(pts)
+  local seen = {}
+  for i = 1, #pts - 1 do
+    local k = pts[i].x .. "," .. pts[i].y
+    if seen[k] then return false end
+    seen[k] = true
+  end
+  return true
+end
+
+-- Replaces 4-connected staircase elbows on curves with 8-connected diagonal steps (`readPoints` accepts
+-- 8-connectivity) and nudges curve vertices toward the middle of the strip, preserving uniqueness, step
+-- limits, closure and winding so all four lanes get wide, even clearance around the entire ring.
+local function smooth_ring(raw_ring, net, cache, mx, my)
+  local cur = {}
+  for i = 1, #raw_ring - 1 do
+    cur[i] = { x = raw_ring[i].x, y = raw_ring[i].y }
+  end
+
+  for _ = 1, 4 do
+    local next_pts = { cur[1] }
+    local n = #cur
+    local changed = false
+    for i = 2, n do
+      local prev = next_pts[#next_pts]
+      local a = cur[i]
+      local b = cur[(i % n) + 1]
+      local can_cut = (#next_pts + (n - i)) >= 8
+        and math.abs(prev.x - b.x) == 1 and math.abs(prev.y - b.y) == 1
+        and math.abs(prev.x - a.x) + math.abs(prev.y - a.y) == 1
+        and math.abs(a.x - b.x) + math.abs(a.y - b.y) == 1
+      if can_cut then
+        local lp = net_level_at(cache, prev.x, prev.y, net)
+        local lb = net_level_at(cache, b.x, b.y, net)
+        if lp and lb and math.abs(lp - lb) <= STEP then
+          changed = true
+        else
+          next_pts[#next_pts + 1] = a
+        end
+      else
+        next_pts[#next_pts + 1] = a
+      end
+    end
+    cur = next_pts
+    if not changed then break end
+  end
+
+  local clear_cache = {}
+  local n = #cur
+  for _ = 1, 4 do
+    local changed = false
+    local used = {}
+    for i = 1, n do used[cur[i].x .. "," .. cur[i].y] = true end
+    for i = 2, n do
+      local prev = cur[i - 1]
+      local a = cur[i]
+      local next_p = cur[(i % n) + 1]
+      local lp = net_level_at(cache, prev.x, prev.y, net)
+      local ln = net_level_at(cache, next_p.x, next_p.y, net)
+      if lp and ln then
+        local best_c = tile_clearance(cache, clear_cache, a.x, a.y, net)
+        local bx, by = nil, nil
+        for dy = -1, 1 do
+          for dx = -1, 1 do
+            if dx ~= 0 or dy ~= 0 then
+              local nx, ny = a.x + dx, a.y + dy
+              if math.max(math.abs(nx - prev.x), math.abs(ny - prev.y)) <= 1
+                  and math.max(math.abs(nx - next_p.x), math.abs(ny - next_p.y)) <= 1 then
+                local nk = nx .. "," .. ny
+                if not used[nk] then
+                  local lv = net_level_at(cache, nx, ny, net)
+                  if lv and math.abs(lv - lp) <= STEP and math.abs(lv - ln) <= STEP then
+                    local c = tile_clearance(cache, clear_cache, nx, ny, net)
+                    if c > best_c then
+                      best_c = c
+                      bx, by = nx, ny
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+        if bx then
+          used[a.x .. "," .. a.y] = nil
+          cur[i] = { x = bx, y = by }
+          used[bx .. "," .. by] = true
+          changed = true
+        end
+      end
+    end
+    if not changed then break end
+  end
+
+  cur[#cur + 1] = { x = cur[1].x, y = cur[1].y }
+  if #cur < 8 or not has_unique_tiles(cur) then return raw_ring end
+  local sweep = leg_sweep(cur, mx, my)
+  if math.abs(sweep - 2 * math.pi) > 0.25 then return raw_ring end
+  return cur
+end
+
 -- Discovers the full closed loop of `net` in loaded places from a hint `(x, y)` using only
 -- `world.net_near`, `world.net_at` and four `world.net_route` calls (S -> W -> N -> E -> S).
+-- Rejects incomplete/backtracking loops: requires closure, zero repeated tiles and +pi/2 sweep per leg.
 local function find_ring(net, x, y)
   local seed = world.net_near(net, x, y, 12)
   if not seed then return nil end
@@ -69,6 +245,8 @@ local function find_ring(net, x, y)
   local min_cx, max_cx = scx, scx
   local min_cy, max_cy = scy, scy
   local head = 1
+  local half_chunk = math.floor(CHUNK / 2)
+  local probe_r = math.max(1, half_chunk - 1)
   while head <= #queue do
     local cur = queue[head]
     head = head + 1
@@ -83,7 +261,8 @@ local function find_ring(net, x, y)
       local key = nx .. "," .. ny
       if not seen[key] and math.abs(nx - scx) <= 3 and math.abs(ny - scy) <= 3 then
         seen[key] = true
-        if world.net_near(net, nx * CHUNK + CHUNK / 2, ny * CHUNK + CHUNK / 2, math.floor(CHUNK / 2)) then
+        local hit = world.net_near(net, nx * CHUNK + half_chunk, ny * CHUNK + half_chunk, probe_r)
+        if hit and math.floor(hit.x / CHUNK) == nx and math.floor(hit.y / CHUNK) == ny then
           queue[#queue + 1] = { nx, ny }
         end
       end
@@ -93,12 +272,14 @@ local function find_ring(net, x, y)
 
   local mx = math.floor(((min_cx + max_cx + 1) * CHUNK) / 2)
   local my = math.floor(((min_cy + max_cy + 1) * CHUNK) / 2)
-  local reach = math.max(max_cx - min_cx + 1, max_cy - min_cy + 1) * math.floor(CHUNK / 2) + 2
+  local cache = {}
+  if has_net(mx, my, net, cache) then return nil end
+  local reach = math.max(max_cx - min_cx + 1, max_cy - min_cy + 1) * half_chunk + 2
 
-  local S = ray_mid(mx, my, 0, 1, reach, net)
-  local W = ray_mid(mx, my, -1, 0, reach, net)
-  local N = ray_mid(mx, my, 0, -1, reach, net)
-  local E = ray_mid(mx, my, 1, 0, reach, net)
+  local S = ray_mid(mx, my, 0, 1, reach, net, cache)
+  local W = ray_mid(mx, my, -1, 0, reach, net, cache)
+  local N = ray_mid(mx, my, 0, -1, reach, net, cache)
+  local E = ray_mid(mx, my, 1, 0, reach, net, cache)
   if not (S and W and N and E) then return nil end
 
   local l1 = world.net_route(net, S.x, S.y, W.x, W.y)
@@ -110,43 +291,45 @@ local function find_ring(net, x, y)
   local l4 = world.net_route(net, E.x, E.y, S.x, S.y)
   if not l4 then return nil end
 
-  local ring = {}
-  append_leg(ring, l1, 1)
-  append_leg(ring, l2, 2)
-  append_leg(ring, l3, 2)
-  append_leg(ring, l4, 2)
-  if #ring < 8 or #ring > 512 then return nil end
+  local s1 = leg_sweep(l1, mx, my)
+  local s2 = leg_sweep(l2, mx, my)
+  local s3 = leg_sweep(l3, mx, my)
+  local s4 = leg_sweep(l4, mx, my)
+  if s1 < 1.0 or s1 > 2.2 or s2 < 1.0 or s2 > 2.2 or s3 < 1.0 or s3 > 2.2 or s4 < 1.0 or s4 > 2.2 then
+    return nil
+  end
+  if math.abs((s1 + s2 + s3 + s4) - 2 * math.pi) > 0.25 then return nil end
 
+  local raw_ring = {}
+  append_leg(raw_ring, l1, 1)
+  append_leg(raw_ring, l2, 2)
+  append_leg(raw_ring, l3, 2)
+  append_leg(raw_ring, l4, 2)
+  if #raw_ring < 8 or #raw_ring > 512 then return nil end
+  if raw_ring[1].x ~= raw_ring[#raw_ring].x or raw_ring[1].y ~= raw_ring[#raw_ring].y then return nil end
+  if not has_unique_tiles(raw_ring) then return nil end
+
+  local ring = smooth_ring(raw_ring, net, cache, mx, my)
+
+  -- One check tile per distinct chunk of the ring so unloading any track chunk stops the race
+  -- while unloading any place outside the track leaves the race untouched.
   local checks = {}
-  local n = #ring - 1
-  for i = 0, 7 do
-    local p = ring[1 + math.floor((i * n) / 8)]
-    checks[#checks + 1] = { x = p.x, y = p.y }
+  local chunk_seen = {}
+  local function record_chunks(pts)
+    for i = 1, #pts - 1 do
+      local p = pts[i]
+      local ck = math.floor(p.x / CHUNK) .. "," .. math.floor(p.y / CHUNK)
+      if not chunk_seen[ck] then
+        chunk_seen[ck] = true
+        checks[#checks + 1] = { x = p.x, y = p.y }
+      end
+    end
   end
+  record_chunks(ring)
+  record_chunks(raw_ring)
+
   local width = math.min(S.width, W.width, N.width, E.width)
-  return { points = ring, checks = checks, width = width }
-end
-
-local function path_length(pts)
-  local total = 0
-  for i = 2, #pts do
-    local dx = pts[i].x - pts[i - 1].x
-    local dy = pts[i].y - pts[i - 1].y
-    total = total + math.sqrt(dx * dx + dy * dy)
-  end
-  return total
-end
-
-local function index_at_dist(pts, dist)
-  local acc = 0
-  for i = 2, #pts do
-    local dx = pts[i].x - pts[i - 1].x
-    local dy = pts[i].y - pts[i - 1].y
-    local seg = math.sqrt(dx * dx + dy * dy)
-    if acc + seg >= dist then return i - 1 end
-    acc = acc + seg
-  end
-  return #pts
+  return { points = ring, checks = checks, width = width, cache = cache }
 end
 
 local function target_at(pts, k, lane, closed)
@@ -174,32 +357,171 @@ local function target_at(pts, k, lane, closed)
 end
 
 -- Checks that every vertex and intermediate segment sample of `pts` at offset `lane` stays strictly inside `net`.
-local function lane_fits(pts, lane, net, closed)
+local function lane_fits(pts, lane, net, closed, cache)
   local px, py = nil, nil
   for i = 1, #pts do
     local x, y = target_at(pts, i, lane, closed)
-    if not has_net(math.floor(x), math.floor(y), net) then return false end
+    if not has_net(math.floor(x), math.floor(y), net, cache) then return false end
     if px then
       local mx, my = (px + x) * 0.5, (py + y) * 0.5
-      if not has_net(math.floor(mx), math.floor(my), net) then return false end
+      if not has_net(math.floor(mx), math.floor(my), net, cache) then return false end
     end
     px, py = x, y
   end
   return true
 end
 
--- Picks the lateral offset closest to `wanted` whose entire course remains inside `net`.
-local function fit_lane(pts, wanted, net, closed)
-  if wanted == 0 then return 0 end
-  for _, scale in ipairs({ 1, 0.85, 0.7, 0.55, 0.4, 0.25, 0 }) do
-    local l = wanted * scale
-    if lane_fits(pts, l, net, closed) then return l end
+-- Computes `count` equally spaced lanes shifted/shrunk together as a group inside the valid
+-- lateral interval of `pts`, targeting `width - 1` total span (±1.5, ±0.5 on a 4-tile track).
+local function compute_lanes(pts, count, width, net, cache)
+  if count <= 1 then return { 0 } end
+  local max_lane = math.min(3.0, width)
+  local base = 0
+  if not lane_fits(pts, 0, net, true, cache) then
+    for s = -8, 8 do
+      local cand = s * 0.25
+      if lane_fits(pts, cand, net, true, cache) then
+        base = cand
+        break
+      end
+    end
   end
-  return 0
+
+  local function find_bound(dir)
+    local good = base
+    local step = 0.25
+    local probe = base + step * dir
+    while math.abs(probe) <= max_lane + 1e-9 do
+      local clamped = dir > 0 and math.min(max_lane, probe) or math.max(-max_lane, probe)
+      if lane_fits(pts, clamped, net, true, cache) then
+        good = clamped
+        if math.abs(clamped) >= max_lane - 1e-9 then return good end
+        probe = probe + step * dir
+      else
+        local bad = clamped
+        for _ = 1, 6 do
+          local mid = (good + bad) * 0.5
+          if lane_fits(pts, mid, net, true, cache) then good = mid else bad = mid end
+        end
+        return good
+      end
+    end
+    return good
+  end
+
+  local lo = find_bound(-1)
+  local hi = find_bound(1)
+  local margin = math.min(0.10, math.max(0, (hi - lo) * 0.05))
+  local safe_lo = lo + margin
+  local safe_hi = hi - margin
+  local avail = math.max(0, safe_hi - safe_lo)
+  local want_span = math.max(0, width - 1.0)
+  local span = math.min(want_span, avail)
+  local mid = (safe_lo + safe_hi) * 0.5
+
+  for _ = 1, 8 do
+    local lanes = {}
+    local all_ok = true
+    for k = 0, count - 1 do
+      local l = mid - span * 0.5 + (span * k) / (count - 1)
+      lanes[k + 1] = l
+      if not lane_fits(pts, l, net, true, cache) then all_ok = false end
+    end
+    if all_ok then return lanes end
+    span = span * 0.85
+  end
+  local fallback = {}
+  for k = 1, count do fallback[k] = mid end
+  return fallback
+end
+
+local function rotate_ring(pts, start_i)
+  local m = #pts - 1
+  if start_i <= 1 or start_i > m then return pts end
+  local out = {}
+  for i = start_i, m do out[#out + 1] = pts[i] end
+  for i = 1, start_i do out[#out + 1] = pts[i] end
+  return out
+end
+
+local function ring_metrics(pts, lane)
+  local xs, ys, cum = {}, {}, { 0 }
+  local n = #pts
+  for i = 1, n do
+    local x, y = target_at(pts, i, lane, true)
+    xs[i], ys[i] = x, y
+    if i > 1 then
+      local dx, dy = x - xs[i - 1], y - ys[i - 1]
+      cum[i] = cum[i - 1] + math.sqrt(dx * dx + dy * dy)
+    end
+  end
+  return xs, ys, cum, cum[n]
+end
+
+local function sample_ring(pts, xs, ys, cum, L, dist)
+  local m = #pts - 1
+  local d = L > 0 and (((dist % L) + L) % L) or 0
+  local seg_i = 1
+  for i = 1, m do
+    if cum[i + 1] >= d or i == m then
+      seg_i = i
+      break
+    end
+  end
+  local seg = cum[seg_i + 1] - cum[seg_i]
+  local frac = seg > 1e-6 and math.max(0, math.min(1, (d - cum[seg_i]) / seg)) or 0
+  local sx = xs[seg_i] + (xs[seg_i + 1] - xs[seg_i]) * frac
+  local sy = ys[seg_i] + (ys[seg_i + 1] - ys[seg_i]) * frac
+  local dx, dy = xs[seg_i + 1] - xs[seg_i], ys[seg_i + 1] - ys[seg_i]
+  local yaw = (dx * dx + dy * dy > 1e-12) and math.atan(dx, dy) or 0
+  local next_i = frac < 0.05 and seg_i or ((seg_i % m) + 1)
+  return sx, sy, yaw, next_i
+end
+
+-- Plans one runner's spawn pose, path and remaining laps for the current `elapsed` phase time.
+local function plan_runner(pts, lane, k, speed, laps, elapsed)
+  local xs, ys, cum, L = ring_metrics(pts, lane)
+  if L <= 0 then return nil end
+  local stagger = k * STAGGER
+  local traveled = elapsed * speed
+  local total = laps * L
+  if traveled >= total then
+    local sx, sy, yaw = sample_ring(pts, xs, ys, cum, L, -stagger)
+    return { sx = sx, sy = sy, yaw = yaw, lane = lane, running = false, more_laps = 0, closed = true }
+  end
+  if traveled <= stagger + 0.5 then
+    local sx, sy, yaw, next_i = sample_ring(pts, xs, ys, cum, L, traveled - stagger)
+    local use_pts = rotate_ring(pts, next_i)
+    return {
+      sx = sx, sy = sy, yaw = yaw, lane = lane,
+      use_pts = use_pts, use_laps = laps, more_laps = 0, closed = true, running = true,
+    }
+  end
+  local pos_dist = traveled - stagger
+  local done_laps = math.floor(pos_dist / L)
+  local lap_dist = pos_dist - done_laps * L
+  local rem_laps = laps - done_laps
+  local sx, sy, yaw, next_i = sample_ring(pts, xs, ys, cum, L, lap_dist)
+  if next_i == 1 then
+    if lap_dist < L * 0.5 then
+      return { sx = sx, sy = sy, yaw = yaw, lane = lane, use_pts = pts, use_laps = rem_laps, more_laps = 0, closed = true, running = true }
+    elseif rem_laps > 1 then
+      return { sx = sx, sy = sy, yaw = yaw, lane = lane, use_pts = pts, use_laps = rem_laps - 1, more_laps = 0, closed = true, running = true }
+    else
+      return { sx = sx, sy = sy, yaw = yaw, lane = lane, running = false, more_laps = 0, closed = true }
+    end
+  end
+  local tail = {}
+  for i = next_i, #pts do tail[#tail + 1] = pts[i] end
+  return {
+    sx = sx, sy = sy, yaw = yaw, lane = lane,
+    use_pts = tail, use_laps = 1, more_laps = math.max(0, rem_laps - 1), closed = false, running = true,
+  }
 end
 
 -- Elapsed seconds since the start of the current day phase (aligned with `day:phase` transitions).
 local function phase_elapsed(d)
+  if not is_data(d) then return 0 end
   local len = d.length or 600
   local f = (d.seconds or 0) / len
   if d.phase == "day" then
@@ -224,12 +546,62 @@ local function runners_of(service_id)
 end
 
 local function ring_still_loaded(checks, net)
-  if type(checks) ~= "table" or #checks == 0 then return false end
+  if not is_data(checks) or #checks == 0 then return false end
   for i = 1, #checks do
     local c = checks[i]
     if not c or not has_net(c.x, c.y, net) then return false end
   end
   return true
+end
+
+local function save_hint(service_id, x, y)
+  local key = "hint:" .. service_id
+  local prev = world.store_get(key)
+  if is_data(prev) and prev.x == x and prev.y == y then return end
+  world.store_set(key, { x = x, y = y })
+end
+
+local PROBE_OFFSETS = {
+  { 0, 0 }, { 36, 0 }, { -36, 0 }, { 0, 36 }, { 0, -36 },
+  { 36, 36 }, { 36, -36 }, { -36, 36 }, { -36, -36 },
+}
+
+-- Finds a service's ring even without a fresh `place:loaded` (used on `day:phase` recovery):
+-- checks the saved hint first, then probes around loaded wanderers.
+local function find_ring_for_service(svc)
+  local h = world.store_get("hint:" .. svc.id)
+  if is_data(h) and type(h.x) == "number" and type(h.y) == "number" then
+    local ring = find_ring(svc.net, h.x, h.y)
+    if ring then return ring end
+  end
+  local origins = {}
+  local ws = world.wanderers()
+  if is_data(ws) and #ws > 0 then
+    for i = 1, #ws do
+      local w = ws[i]
+      if w and type(w.x) == "number" and type(w.y) == "number" then
+        origins[#origins + 1] = { x = w.x, y = w.y }
+      end
+    end
+  else
+    local pp = world.player_pos()
+    if is_data(pp) and type(pp.x) == "number" and type(pp.y) == "number" then
+      origins[#origins + 1] = { x = pp.x, y = pp.y }
+    end
+  end
+  for _, o in ipairs(origins) do
+    for _, off in ipairs(PROBE_OFFSETS) do
+      local seed = world.net_near(svc.net, o.x + off[1], o.y + off[2], 18)
+      if seed then
+        local ring = find_ring(svc.net, seed.x, seed.y)
+        if ring then
+          save_hint(svc.id, ring.checks[1].x, ring.checks[1].y)
+          return ring
+        end
+      end
+    end
+  end
+  return nil
 end
 
 local function launch_ride(id, pts, speed, laps, lane, closed)
@@ -250,70 +622,65 @@ local function launch_ride(id, pts, speed, laps, lane, closed)
   return lane, false
 end
 
-local function spawn_service(svc, ring)
+-- Plans all `svc.count` runners together; if any mid-race open tail fails `lane_fits`, scales all lanes
+-- uniformly around their midpoint so runners always stay evenly separated.
+local function plan_all_runners(svc, ring, speeds, elapsed)
   local pts = ring.points
-  local L = path_length(pts)
-  if L <= 0 then return end
-  local d = world.day()
-  local elapsed = phase_elapsed(d)
   local width = math.min(svc.width or 4, ring.width or 4)
-  local half = math.max(0, width / 2 - 1.0)
+  local lanes = compute_lanes(pts, svc.count, width, svc.net, ring.cache)
+  local mid = (lanes[1] + lanes[#lanes]) * 0.5
+  local base_span = lanes[#lanes] - lanes[1]
+  local scale = 1.0
 
+  for attempt = 1, 8 do
+    local plans = {}
+    local all_ok = true
+    for k = 0, svc.count - 1 do
+      local lane = svc.count > 1 and (mid - base_span * scale * 0.5 + (base_span * scale * k) / (svc.count - 1)) or lanes[1]
+      local pl = plan_runner(pts, lane, k, speeds[k + 1], svc.laps, elapsed)
+      if not pl then return nil end
+      if pl.running and not pl.closed and not lane_fits(pl.use_pts, lane, svc.net, false, ring.cache) then
+        all_ok = false
+      end
+      plans[k + 1] = pl
+    end
+    if all_ok or attempt == 8 then return plans end
+    scale = scale * 0.85
+  end
+  return nil
+end
+
+local function spawn_service(svc, ring)
+  local elapsed = phase_elapsed(world.day())
+  local speeds = {}
   for k = 0, svc.count - 1 do
     local pace = 0.85 + world.draw("precinct_pace:" .. svc.id, k, 0) * 0.15
-    local speed = svc.speed * pace
-    local wanted_lane = svc.count > 1 and (-half + (2 * half * k) / (svc.count - 1)) or 0
-    local lane = fit_lane(pts, wanted_lane, svc.net, true)
-    local traveled = elapsed * speed
-    local total = svc.laps * L
-    local running = traveled < total
-    local idx = 1
-    local rem_laps = svc.laps
-    local use_pts = pts
-    local use_laps = svc.laps
-    local more_laps = 0
-    local closed = true
+    speeds[k + 1] = svc.speed * pace
+  end
+  local plans = plan_all_runners(svc, ring, speeds, elapsed)
+  if not plans then return end
 
-    if running and traveled > 0.5 then
-      local done_laps = math.floor(traveled / L)
-      rem_laps = svc.laps - done_laps
-      idx = index_at_dist(pts, traveled - done_laps * L)
-      if idx >= #pts - 1 then
-        if rem_laps > 1 then
-          idx = 1
-          use_laps = rem_laps - 1
-        else
-          running = false
-          idx = 1
-        end
-      elseif idx > 1 then
-        local tail = {}
-        for i = idx, #pts do tail[#tail + 1] = pts[i] end
-        use_pts = tail
-        use_laps = 1
-        more_laps = math.max(0, rem_laps - 1)
-        closed = false
-        lane = fit_lane(use_pts, lane, svc.net, false)
-      else
-        use_laps = rem_laps
-      end
-    end
+  if #ring.checks > 0 then
+    save_hint(svc.id, ring.checks[1].x, ring.checks[1].y)
+  end
 
-    local sx, sy, yaw = target_at(use_pts, 1, lane, closed)
-    local id = world.spawn(svc.module, sx, sy)
+  for k = 0, svc.count - 1 do
+    local pl = plans[k + 1]
+    local speed = speeds[k + 1]
+    local id = world.spawn(svc.module, pl.sx, pl.sy)
     if not id then return end
     local fc = ecs.get(id, "form")
     if fc then
       if svc.tints and #svc.tints > 0 then
         fc.tint = svc.tints[(k % #svc.tints) + 1]
       end
-      fc.yaw = yaw
+      fc.yaw = pl.yaw
     end
 
     local started = false
-    local actual_lane = lane
-    if running then
-      actual_lane, started = launch_ride(id, use_pts, speed, use_laps, lane, closed)
+    local actual_lane = pl.lane
+    if pl.running then
+      actual_lane, started = launch_ride(id, pl.use_pts, speed, pl.use_laps, pl.lane, pl.closed)
     end
     ecs.set(id, "activity", started and { kind = "run", still = false } or { kind = "stand", still = true })
     ecs.set(id, "track_runner", {
@@ -322,7 +689,7 @@ local function spawn_service(svc, ring)
       k = k,
       speed = speed,
       lane = actual_lane,
-      more_laps = started and more_laps or 0,
+      more_laps = started and pl.more_laps or 0,
       running = started,
       checks = ring.checks,
     })
@@ -334,8 +701,12 @@ local function on_place_loaded(data)
   for _, svc in ipairs(SERVICES) do
     local existing = runners_of(svc.id)
     if #existing == 0 then
-      local ring = find_ring(svc.net, data.x, data.y)
-      if ring then spawn_service(svc, ring) end
+      local seed = world.net_near(svc.net, data.x, data.y, 12)
+      if seed then
+        save_hint(svc.id, seed.x, seed.y)
+        local ring = find_ring(svc.net, seed.x, seed.y)
+        if ring then spawn_service(svc, ring) end
+      end
     end
   end
 end
@@ -357,41 +728,48 @@ local function on_place_left()
 end
 
 local function on_day_phase()
-  local all = runners_of(nil)
-  if #all == 0 then return end
-  local by_svc = {}
-  for _, item in ipairs(all) do
-    local sid = item.tr.service
-    if not by_svc[sid] then by_svc[sid] = {} end
-    by_svc[sid][#by_svc[sid] + 1] = item
-  end
-  for sid, list in pairs(by_svc) do
-    local svc = BY_ID[sid]
-    if svc then
-      local any_running = false
-      for _, item in ipairs(list) do
-        if item.tr.running then any_running = true end
-      end
-      if not any_running then
-        local first = list[1]
-        local c = first.tr.checks and first.tr.checks[1]
-        local ring = c and find_ring(svc.net, c.x, c.y)
-        if ring then
-          for _, item in ipairs(list) do
-            local sx, sy, yaw = target_at(ring.points, 1, item.tr.lane, true)
-            local pos = ecs.get(item.id, "pos")
-            if pos then
-              pos.x = sx
-              pos.y = sy
+  for _, svc in ipairs(SERVICES) do
+    local list = runners_of(svc.id)
+    if #list == 0 then
+      local ring = find_ring_for_service(svc)
+      if ring then spawn_service(svc, ring) end
+    else
+      if not ring_still_loaded(list[1].tr.checks, svc.net) then
+        for _, item in ipairs(list) do
+          world.release(item.id)
+          ecs.destroy(item.id)
+        end
+      else
+        local any_running = false
+        for _, item in ipairs(list) do
+          if item.tr.running then any_running = true end
+        end
+        if not any_running then
+          local c = is_data(list[1].tr.checks) and list[1].tr.checks[1]
+          local ring = (c and find_ring(svc.net, c.x, c.y)) or find_ring_for_service(svc)
+          if ring then
+            local width = math.min(svc.width or 4, ring.width or 4)
+            local lanes = compute_lanes(ring.points, svc.count, width, svc.net, ring.cache)
+            for _, item in ipairs(list) do
+              local k = item.tr.k or 0
+              local lane = lanes[(k % #lanes) + 1]
+              local pl = plan_runner(ring.points, lane, k, item.tr.speed, svc.laps, 0)
+              if pl then
+                local pos = ecs.get(item.id, "pos")
+                if pos then
+                  pos.x = pl.sx
+                  pos.y = pl.sy
+                end
+                local fc = ecs.get(item.id, "form")
+                if fc then fc.yaw = pl.yaw end
+                local actual_lane, started = launch_ride(item.id, pl.use_pts, item.tr.speed, pl.use_laps, pl.lane, pl.closed)
+                item.tr.lane = actual_lane
+                item.tr.more_laps = 0
+                item.tr.running = started
+                item.tr.checks = ring.checks
+                ecs.set(item.id, "activity", started and { kind = "run", still = false } or { kind = "stand", still = true })
+              end
             end
-            local fc = ecs.get(item.id, "form")
-            if fc then fc.yaw = yaw end
-            local actual_lane, started = launch_ride(item.id, ring.points, item.tr.speed, svc.laps, item.tr.lane, true)
-            item.tr.lane = actual_lane
-            item.tr.more_laps = 0
-            item.tr.running = started
-            item.tr.checks = ring.checks
-            ecs.set(item.id, "activity", started and { kind = "run", still = false } or { kind = "stand", still = true })
           end
         end
       end
@@ -404,7 +782,7 @@ local function on_net_ended(data, arrived)
   local tr = ecs.get(data.who, "track_runner")
   if not tr then return end
   if arrived and tr.more_laps and tr.more_laps > 0 then
-    local c = tr.checks and tr.checks[1]
+    local c = is_data(tr.checks) and tr.checks[1]
     local ring = c and find_ring(tr.net, c.x, c.y)
     if ring then
       local more = tr.more_laps
@@ -412,6 +790,7 @@ local function on_net_ended(data, arrived)
       local actual_lane, started = launch_ride(data.who, ring.points, tr.speed, more, tr.lane, true)
       tr.lane = actual_lane
       tr.running = started
+      tr.checks = ring.checks
       ecs.set(data.who, "activity", started and { kind = "run", still = false } or { kind = "stand", still = true })
       return
     end
@@ -422,7 +801,7 @@ local function on_net_ended(data, arrived)
 end
 
 function M.on_event(name, data)
-  if type(data) ~= "table" then return end
+  if not is_data(data) then return end
   if name == "place:loaded" then
     on_place_loaded(data)
   elseif name == "place:left" then
