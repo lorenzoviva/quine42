@@ -9663,6 +9663,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Contesto: studio § 7.2; risposta 7 A. Chiude il minimo per la `1.0.0`.
 - Confine: Concilio (il modello di un compito) → espone: `ai.engineerTier`
 - Cosa fare: `ai.engineerTier` come `ai.sculptorTier`, tre livelli: `standard` (come oggi, il predefinito), `strong` (Gemini 3.8 Flash o Sonnet 5.5, 0,25 $ a richiesta), `max` (Argon o Opus 5.6, 0,60 $); vale per `forge.code`, `forge.fix`, `mechanic.design`; il tetto a richiesta e la stima in lobby. Qui ogni livello fa una chiamata come oggi: i turni li aggiunge `T788`, se il banco dice che servono.
+- Versione: kernel **0.14.42** (0.14.38 è di `T785`, 0.14.39 di `T772`, 0.14.40 di `T786`, 0.14.41 di `T790`). `AGENTS.md` resta sotto 55 296 byte. Gira accanto a `T786`, che mette in lobby la manopola `scripts`: le due aggiunte si integrano dopo, qui solo `engineerTier`.
 - Test: il livello fermo a partita in corso (8b-bis); assente vale `standard`; la stima in lobby col livello; chi paga non cambia (8i).
 - Browser: sì — la lobby.
 - Quando è fatto: verifica nel browser, test e typecheck verdi, `lobby.md` e `costi.md`; commit su `task/T777`.
@@ -9812,11 +9813,14 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T788
 
 ### T790 · La gente del mondo nei dati: `world.society` (B1) — `da fare`
-- Pipeline: claude · sforzo extra · stima 6% · approvato · priorità 38
+- Pipeline: neon · sforzo extra · stima 6% · approvato · priorità 38
 - Step: 46
 - Contesto: studio § 6.4, passo 1; risposta 2 A (dati e politica).
 - Confine: seme (nel kernel restano i validatori, K2, e il motore, K3) → espone: lo schema di `world.society`
 - Cosa fare: **prima** registrare sulle sei copie novanta giorni di calendario, gli abiti, i bivi, le imprese nate dalle regole; poi le tabelle in un modulo di base: le parole per lingua, le costanti delle vite, le fasi della casa e i loro oggetti, i ruoli, le inclinazioni dei bivi, la routine di chi non ha un programma. Escono dal kernel gli id del seme cablati, le parole italiane e il testo usato come dato. Da correggere anche: la giornata fissa a 600 secondi in tre punti e `readPeople` riletto a ogni chiamata.
+- Solo il passo 1 del § 6.4: gli abiti e i bivi in Lua sono di `T791`, il calendario come politica di `T792`. Le estrazioni dal seme (`hashStr`, `hash32`: dodici punti) non si toccano, e i formati di `people.json`, `ventures.json` e `life.json` nemmeno.
+- Le sei copie: `H:/projects/rune/.claude/worktrees/beta-run-4/universes/` (`astra`, `aurora`, `neapolis`, `orichalcum`, `sidera`, `thalassa`), **in sola lettura**: si copiano senza `.git` in `lab/out/` del proprio worktree, che non si committa, e si lavora lì. Le registrazioni si fanno sul codice di partenza, prima di toccare `src/kernel/npc/`; lo script che le fa e le confronta resta in `lab/scripts/`.
+- Versione: kernel **0.14.41** (0.14.38 è di `T785`, 0.14.39 di `T772`, 0.14.40 di `T786`). `AGENTS.md` resta sotto 55 296 byte. Gira accanto a `T786`: test mirati mentre lavora (`node node_modules/vitest/vitest.mjs run <file>`), la suite intera una volta sola, alla fine, nel suo turno.
 - Test: le registrazioni uguali prima e dopo, salvo ciò che la giornata vera cambia, detto e contato; i test di oggi della società verdi senza toccarli; un modulo assente o guasto lascia valere il seme.
 - Browser: no.
 - Quando è fatto: test e typecheck verdi, il cricchetto delle parole abbassato, `societa.md`; commit su `task/T790`.
