@@ -9950,7 +9950,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T785
 - Esito: integrato `task/T772` dopo `T785` (commit di merge `6c2187bd` su `task/T798`): risolti i conflitti in `src/kernel/kernel.ts`, `AGENTS.md` (54 228 byte), `src/kernel/version.ts`, `package.json`, `universe/universe.json` (versione `0.14.39`) e `docs/sicurezza/registro.md`; confermato `ADR-0423`; rinumerata la voce di sicurezza di T772 in `V-067` (registro, `tests/sicurezza/seme-ripreso.test.ts` e riga `UNCOVERED` aggiunta in `tools/sicurezza/catalogo.mjs`); controllato `npm run contratto` (invariato) e rigenerato `docs/glossario-censimento.md`; alzato a 120 s il timeout del test di installazione in `tests/universi-cloud.test.ts`. Sicurezza: nessuna superficie nuova oltre a T772, voce `V-067` («Riprendere un file dal seme») chiusa e allineata con `catalogo.mjs` e `tests/sicurezza/` (53 file, 790 test verdi). Typecheck nel turno e tutti i test mirati verdi (13 file + `universi-cloud` + `tests/sicurezza/`); non provato: suite intera non rilanciata qui (rimandata a `T777` e `T790`), browser non richiesto.
 
-### T799 · Pipeline: dopo `riavvia` il processo nuovo risponde subito (prima la pagina, poi il primo giro) — `da fare`
+### T799 · Pipeline: dopo `riavvia` il processo nuovo risponde subito (prima la pagina, poi il primo giro) — `fatto` (`15bd0874`)
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 0
 - Step: —
 - Riavvio: sì
@@ -9968,3 +9968,4 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no (la pagina si prova con una richiesta HTTP al processo di prova).
 - Quando è fatto: test e typecheck verdi; l'esito dice in quanti secondi il processo nuovo risponde con due lanci in attesa, prima e dopo; commit su `task/T799`.
 - Dipende da: —
+- Esito: dopo `riavvia` `orchestra` scrive `processo.json`, apre subito la pagina web e aspetta l'uscita del processo precedente (`waitForExit` su `riavvio.pid ?? process.ppid`, tetto 30 s) prima del primo giro di `execute` e `pump`, e `relaunch` riporta nel diario se mancava il processo, `processo.json` o la pagina; con `/usage` lento, worktree lenti e due lanci in attesa il processo nuovo risponde al `relaunch` di `3b319383` in 0,28 s invece di 10,9 s (fallito prima della correzione). Test mirati (`pipeline-riavvio`, `pipeline`, `documenti`) e `typecheck` verdi; commit `15bd0874` su `task/T799`. Fuori dal task (non fatto): rendere asincroni `/usage` e `git worktree add` così la pagina non si fermi durante i lanci normali.

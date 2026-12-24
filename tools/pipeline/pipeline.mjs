@@ -35,7 +35,7 @@ export const STOP = path.join(STATE_DIR, 'arresto.json');
 export const SHUTDOWN = path.join(STATE_DIR, 'spegnimento.json');
 // The restart asked for (`riavvia --dopo [Txx]`, ADR-0408): the running `orchestra` obeys it and starts itself again.
 export const RESTART = path.join(STATE_DIR, 'riavvio.json');
-const PROCESS= path.join(STATE_DIR, 'processo.json');
+export const PROCESS = path.join(STATE_DIR, 'processo.json');
 // The generator (T88, ADR-0177; outside the places, T569, ADR-0285): its state, and the author's switch, a file of its own.
 export const GENERATOR_STATE = path.join(STATE_DIR, 'generatore.json');
 export const GENERATOR_SWITCH = path.join(STATE_DIR, 'generatore-spento.json');
@@ -1485,7 +1485,7 @@ export function readOutput(text) {
   };
 }
 
-export async function execute({ max: maxAsked, only, task, always = false, comando = 'esegui', generator = generatorOf(), probe } = {}) {
+export async function execute({ max: maxAsked, only, task, always = false, comando = 'esegui', claimed = false, generator = generatorOf(), probe } = {}) {
   const runs = readJson(RUNS, {});
   // Not with `--task` or `--solo`: those run what they name.
   const gen = task || only ? undefined : generator;
@@ -1502,8 +1502,8 @@ export async function execute({ max: maxAsked, only, task, always = false, coman
     }
     writeJson(RUNS, disk);
   };
-  // A shutdown request older than this process was for one that is gone.
-  fs.rmSync(STOP, { force: true });
+  // A shutdown request older than this process was for one that is gone (unless `orchestra` already cleared it when claiming `processo.json`).
+  if (!claimed) fs.rmSync(STOP, { force: true });
   // Who runs the pipeline: only `orchestra` can start itself again (`riavvia`).
   writeJson(PROCESS, { pid: process.pid, dal: now(), comando });
   // A restart asked of the process before this one is done, unless its task is still to be integrated.
@@ -1578,6 +1578,7 @@ export async function execute({ max: maxAsked, only, task, always = false, coman
     }
     const orch = orchestrator();
     let budget = loadBudget({ skipUsage: (prov) => isNetworkDown(netKeyOf(prov, CONFIG), { stateDir: STATE_DIR }) });
+    writeJson(BUDGET, budget);
     const tasks = loadTasks();
     // Background usage-limit detection and recovery for running Claude tasks (T794, ADR-0418):
     // runs before `writePlan` and `candidates` so `stato`/`PIANO.md` show the stall and a resumed run keeps its place.
@@ -1742,7 +1743,7 @@ export async function execute({ max: maxAsked, only, task, always = false, coman
     }
     if (stop && !active.size && restartReady(restart, runs, tasks)) {
       const record = shutdownRecord(readJson(RUNS, {}), stop);
-      if (restart) record.riavvio = { ...(restart.dopo ? { dopo: restart.dopo } : {}) };
+      if (restart) record.riavvio = { ...(restart.dopo ? { dopo: restart.dopo } : {}), pid: process.pid };
       writeJson(SHUTDOWN, record);
       for (const file of [STOP, RESTART, PROCESS]) fs.rmSync(file, { force: true });
       if (restart) say(`riavvio della pipeline (riavvia --dopo${restart.dopo ? ` ${restart.dopo}, integrato` : ''}${restart.chi ? `, ${restart.chi}` : ''})`);

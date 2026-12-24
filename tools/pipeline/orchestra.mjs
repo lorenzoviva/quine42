@@ -14,8 +14,8 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { withoutApiKeys } from './generatore.mjs';
 import {
-  alive, bus, BUDGET, cancelRestart, canOrchestrate, cliSaid, CONFIG, describeMode, execute, killTree, loadBudget, modeOf, now, orchestratorEffort, parseRestartArgs, pathsOf, readJson,
-  readOutput, refreshConfig, REPO, requestRestart, requestStop, resumeProvider, say, setOrchestrator, SHUTDOWN, shutdownRecord, shutdownSummary, STATE_DIR, suspendProvider,
+  alive, bus, BUDGET, cancelRestart, canOrchestrate, cliSaid, CONFIG, describeMode, execute, killTree, loadBudget, modeOf, now, orchestratorEffort, parseRestartArgs, pathsOf, PROCESS, readJson,
+  readOutput, refreshConfig, REPO, requestRestart, requestStop, resumeProvider, say, setOrchestrator, SHUTDOWN, shutdownRecord, shutdownSummary, STATE_DIR, STOP, suspendProvider,
   updateConfig, usageLimit, withEffort, writeJson,
 } from './pipeline.mjs';
 import { checkNetwork, confirmNetworkUp, isNetworkDown, netKeyOf, networkError, recordNetworkDown } from './rete.mjs';
@@ -361,21 +361,43 @@ const answers = (port) => new Promise((resolve) => {
   req.on('error', () => resolve(false));
 });
 
+const HANDOFF_WAIT_MS = 30_000;
+
+const relaunchWaitMs = () => {
+  const raw = process.env.PIPELINE_RIAVVIO_ATTESA_MS;
+  if (raw === undefined || raw === '') return 60_000;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : 60_000;
+};
+
+/**
+ * Waits for the previous process (the one that restarted into this one) to exit, keeping the event loop free so the web
+ * page answers `relaunch` right away (T799). Caps at `timeoutMs` (30 s) so a stale `spegnimento.json` never hangs startup.
+ */
+export async function waitForExit(pid, { timeoutMs = HANDOFF_WAIT_MS, every = 100, isAlive = alive } = {}) {
+  if (!pid || pid <= 1 || pid === process.pid) return true;
+  for (const end = Date.now() + timeoutMs; Date.now() < end;) {
+    if (!isAlive(pid)) return true;
+    await new Promise((r) => setTimeout(r, every));
+  }
+  return !isAlive(pid);
+}
+
 /**
  * Starts the process that takes this one's place (`riavvia`, ADR-0408), with the code on disk: detached, without a console, its output
  * in `orchestra/processo.log`. The caller has already let go of the port, and leaves only when this says `ok`: the new process runs
  * the pipeline (`processo.json`) and answers on the port. One that ends first or never answers is killed with what it started, so
- * two of them never stay.
+ * two of them never stay; on failure `motivo` says what was missing (the process, `processo.json` or the page).
  */
-export async function relaunch({ args, porta, script = path.join(REPO, 'tools', 'pipeline', 'pipeline.mjs'), stateDir = STATE_DIR, spawnFn = spawn, answersFn = answers, waitMs = 60_000, every = 250 } = {}) {
+export async function relaunch({ args, porta, script = path.join(REPO, 'tools', 'pipeline', 'pipeline.mjs'), stateDir = STATE_DIR, spawnFn = spawn, answersFn = answers, waitMs = relaunchWaitMs(), every = 250 } = {}) {
   const log = path.join(stateDir, 'orchestra', 'processo.log');
   fs.mkdirSync(path.dirname(log), { recursive: true });
   const fd = fs.openSync(log, 'a');
   let ended;
   const child = spawnFn(process.execPath, [script, ...args], { cwd: process.cwd(), env: process.env, detached: true, windowsHide: true, shell: false, stdio: ['ignore', fd, fd] });
   fs.closeSync(fd);
-  child.on('error', (e) => { ended = e.message; });
-  child.on('exit', (code) => { ended ??= `uscito col codice ${code}`; });
+  child.on('error', (e) => { ended = `il processo non è partito: ${e.message}`; });
+  child.on('exit', (code, signal) => { ended ??= code !== null ? `il processo è uscito col codice ${code}` : `il processo è uscito (${signal ?? 'sconosciuto'})`; });
   for (const end = Date.now() + waitMs; Date.now() < end;) {
     if (ended !== undefined) return { ok: false, motivo: ended, log };
     if (readJson(path.join(stateDir, 'processo.json'), {}).pid === child.pid && (!porta || await answersFn(porta))) {
@@ -384,8 +406,13 @@ export async function relaunch({ args, porta, script = path.join(REPO, 'tools', 
     }
     await new Promise((r) => setTimeout(r, every));
   }
-  if (child.pid && alive(child.pid)) killTree(child.pid);
-  return { ok: false, motivo: `non risponde dopo ${Math.round(waitMs / 1000)} s`, log };
+  if (ended !== undefined) return { ok: false, motivo: ended, log };
+  const sec = Math.round(waitMs / 1000);
+  const living = Boolean(child.pid && alive(child.pid));
+  const hasPid = readJson(path.join(stateDir, 'processo.json'), {}).pid === child.pid;
+  const missing = !living ? 'manca il processo' : !hasPid ? 'manca processo.json' : porta ? `manca la pagina sulla porta ${porta}` : 'non pronto';
+  if (living) killTree(child.pid);
+  return { ok: false, motivo: `non risponde dopo ${sec} s: ${missing}`, log };
 }
 
 export async function orchestra({ agente, porta } = {}) {
@@ -406,8 +433,6 @@ export async function orchestra({ agente, porta } = {}) {
     append(EVENTS, { n, t: now(), testo, sveglia });
     if (sveglia) void pump();
   };
-  bus.on('diario', (line) => queue(line, wakes(line)));
-  bus.on('messaggio', () => void pump());
 
   /** Starts a new epoch on `provider`: the next turn opens a new conversation from the start page. */
   const newEpoch = (s, provider, reason) => {
@@ -525,7 +550,7 @@ export async function orchestra({ agente, porta } = {}) {
   // ADR-0090) the process ends, after the orchestrator's turn (it may be the one that asked).
   let stopping; // why: Ctrl+C does not wait for the turn
   const idle = async (ms) => { for (const end = Date.now() + ms; busy && Date.now() < end;) await new Promise((r) => setTimeout(r, 500)); };
-  const run = () => void execute({ always: true, comando: 'orchestra' }).then(async (res) => {
+  const run = (claimed = false) => void execute({ always: true, comando: 'orchestra', claimed }).then(async (res) => {
     if (!res?.fermata) return;
     if (res.riavvio) return restart();
     await idle(stopping === 'Ctrl+C' ? 0 : 120_000);
@@ -563,13 +588,38 @@ export async function orchestra({ agente, porta } = {}) {
       print('·', `pipeline riavviata nel processo ${r.pid}, staccato da questo terminale: la chat continua su http://localhost:${port ?? '—'}, si spegne con \`pipeline.mjs ferma --ora|--dopo\` (il suo log: ${rel(r.log)})`);
       process.exit(0);
     }
-    for (const file of [SHUTDOWN, path.join(STATE_DIR, 'processo.json')]) fs.rmSync(file, { force: true });
+    for (const file of [SHUTDOWN, PROCESS]) fs.rmSync(file, { force: true });
     leaving = false;
+    writeJson(PROCESS, { pid: process.pid, dal: now(), comando: 'orchestra' });
     if (port) await openWeb(port, true);
     say(`errore nel riavvio della pipeline (${r.motivo}, log ${rel(r.log)}): resto sul codice di prima`);
-    run();
+    run(true);
   }
-  run();
+
+  // First claim `processo.json` and open the web page before the first `execute` pass (`/usage`, `git worktree add`),
+  // so `relaunch` (including 3b319383's) gets HTTP 200 right away (T799).
+  const pendingShutdown = readJson(SHUTDOWN, undefined);
+  const fromRestart = Boolean(pendingShutdown?.riavvio);
+  fs.rmSync(STOP, { force: true });
+  writeJson(PROCESS, { pid: process.pid, dal: now(), comando: 'orchestra' });
+  if (porta !== false) {
+    try {
+      await openWeb(porta ?? settings().porta ?? 4242, porta === undefined);
+    } catch (e) {
+      if (readJson(PROCESS, {}).pid === process.pid) fs.rmSync(PROCESS, { force: true });
+      throw e;
+    }
+  }
+  // If born from a restart, keep the event loop free until the previous process exits, so the two never work together
+  // and a failed restart never consumes `spegnimento.json` or `modalita.json`.
+  if (fromRestart) {
+    const prevPid = pendingShutdown.riavvio?.pid ?? process.ppid;
+    await waitForExit(prevPid);
+  }
+
+  bus.on('diario', (line) => queue(line, wakes(line)));
+  bus.on('messaggio', () => void pump());
+  run(true);
 
   // What the last shutdown left (the start of `execute` above has already resumed or finished its runs): the new epoch's
   // start page says it.
@@ -586,8 +636,6 @@ export async function orchestra({ agente, porta } = {}) {
   }
   setInterval(() => void pump(), 60_000);
   setInterval(() => { if (!busy && readInbox(STATE_DIR).length) void pump(); }, 2_000);
-
-  if (porta !== false) void openWeb(porta ?? settings().porta ?? 4242, porta === undefined);
 
   const s = state();
   console.log(`Orchestratore: ${s.provider ? `${s.provider}, epoca ${s.epoca}` : 'nuovo'} · scrivi un messaggio, oppure /stato /agente <provider> /sospendi <provider> /riattiva <provider> /epoca /sforzo <livello> /riavvia dopo [Txx]|annulla /ferma ora|dopo /esci (Ctrl+C: /ferma ora)`);

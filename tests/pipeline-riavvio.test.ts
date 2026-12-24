@@ -32,6 +32,7 @@ type Orchestra = {
   pipelineCommand(testo: string, opts?: Config): string | undefined;
   relaunchArgs(o?: { agente?: string; porta?: number }): string[];
   relaunch(o: Config): Promise<{ ok: boolean; motivo?: string; pid?: number; log: string }>;
+  waitForExit(pid: number | undefined, o?: { timeoutMs?: number; every?: number; isAlive?: (pid: number) => boolean }): Promise<boolean>;
   startPage(s: Config, reason: string, opts?: Config): string;
   wakes(line: string): boolean;
 };
@@ -316,19 +317,38 @@ describe('riavvia --dopo [Txx]: la richiesta (T765)', () => {
     expect(page).not.toContain('Lo spegnimento di prima');
   });
 
-  it('gli argomenti del processo nuovo; uno che muore o non risponde non resta', async () => {
+  it('gli argomenti del processo nuovo; uno che muore o non risponde non resta e dice cosa mancava', async () => {
     expect(O.relaunchArgs({ agente: 'neon', porta: 4243 })).toEqual(['orchestra', '--agente', 'neon', '--porta', '4243']);
     expect(O.relaunchArgs()).toEqual(['orchestra']);
     const stateDir = tmp();
     const script = path.join(stateDir, 'finto.cjs');
+    // Caso 1: manca il processo (esce subito).
     fs.writeFileSync(script, 'process.exit(3);');
-    expect(await O.relaunch({ args: [], script, stateDir, waitMs: 10_000, every: 50 })).toMatchObject({ ok: false, motivo: 'uscito col codice 3' });
+    expect(await O.relaunch({ args: [], script, stateDir, waitMs: 10_000, every: 50 })).toMatchObject({ ok: false, motivo: 'il processo è uscito col codice 3' });
+    // Caso 2: vivo ma non scrive processo.json.
     const pidFile = path.join(stateDir, 'pid.json');
     fs.writeFileSync(script, `require('fs').writeFileSync(${JSON.stringify(pidFile)}, String(process.pid)); setInterval(() => {}, 1000);`);
-    expect(await O.relaunch({ args: [], script, stateDir, waitMs: 3_000, every: 50 })).toMatchObject({ ok: false, motivo: expect.stringMatching(/non risponde/) });
+    expect(await O.relaunch({ args: [], script, stateDir, waitMs: 2_000, every: 50 })).toMatchObject({ ok: false, motivo: expect.stringMatching(/non risponde.*manca processo\.json/) });
     const pid = readJson(pidFile);
     expect(pid).toBeGreaterThan(0);
     await until(() => !isAlive(pid));
+    // Caso 3: vivo e scrive processo.json, ma la pagina non risponde sulla porta.
+    const procFile = path.join(stateDir, 'processo.json');
+    fs.writeFileSync(script, `require('fs').writeFileSync(${JSON.stringify(procFile)}, JSON.stringify({ pid: process.pid })); setInterval(() => {}, 1000);`);
+    expect(await O.relaunch({ args: [], porta: 45999, script, stateDir, answersFn: async () => false, waitMs: 2_000, every: 50 })).toMatchObject({
+      ok: false, motivo: expect.stringMatching(/non risponde.*manca la pagina sulla porta 45999/),
+    });
+    const pid2 = readJson(procFile)?.pid;
+    expect(pid2).toBeGreaterThan(0);
+    await until(() => !isAlive(pid2));
+    // waitForExit: ritorna subito per pid assente/1/proprio/morto, aspetta finché vivo, si ferma al tetto.
+    expect(await O.waitForExit(undefined)).toBe(true);
+    expect(await O.waitForExit(1)).toBe(true);
+    expect(await O.waitForExit(process.pid)).toBe(true);
+    let checks = 0;
+    expect(await O.waitForExit(999_999, { timeoutMs: 1_000, every: 20, isAlive: () => ++checks < 3 })).toBe(true);
+    expect(checks).toBe(3);
+    expect(await O.waitForExit(999_999, { timeoutMs: 80, every: 20, isAlive: () => true })).toBe(false);
   }, 30_000);
 });
 
@@ -462,7 +482,7 @@ describe('orchestra che si riavvia (T765)', () => {
       const good = fs.readFileSync(w.script, 'utf8');
       fs.writeFileSync(w.script, `${good}\nquesto non si compila (`);
       w.integrate('T1');
-      await until(() => /errore nel riavvio della pipeline \(uscito col codice 1/.test(w.diary()), 40_000, w.why);
+      await until(() => /errore nel riavvio della pipeline \(il processo è uscito col codice 1/.test(w.diary()), 40_000, w.why);
       await until(async () => { try { return (await w.api('GET', '/api/stato')).riavvio === null; } catch { return false; } }, 30_000, w.why);
       await until(() => w.pid() === w.child.pid, 30_000, w.why);
       expect(isAlive(w.child.pid)).toBe(true);
@@ -471,4 +491,292 @@ describe('orchestra che si riavvia (T765)', () => {
       expect(await w.ended(), w.why()).toBe(0);
     } finally { await w.close(); }
   }, 180_000);
+});
+
+describe('riavvio veloce: prima la pagina, poi il primo giro (T799)', () => {
+  const freePort = () => new Promise<number>((resolve) => {
+    const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address() as net.AddressInfo; s.close(() => resolve(port)); });
+  });
+
+  /** Un repository git vero (così `git worktree add` gira davvero) con `/usage` lento e `post-checkout` lento. */
+  const slowWorld = async ({ usageMs = 2_500, worktreeSec = 3, launches = ['T1', 'T2'] } = {}) => {
+    const root = tmp();
+    const repo = path.join(root, 'repo');
+    const tools = path.join(repo, 'tools', 'pipeline');
+    fs.mkdirSync(tools, { recursive: true });
+    for (const f of fs.readdirSync(TOOLS).filter((x) => x.endsWith('.mjs'))) fs.copyFileSync(path.join(TOOLS, f), path.join(tools, f));
+    fs.mkdirSync(path.join(repo, 'docs', 'pipeline'), { recursive: true });
+    fs.writeFileSync(path.join(repo, 'docs', 'pipeline', 'README.md'), '## Regole per chi esegue un task\nProva.\n');
+    fs.writeFileSync(path.join(repo, '.gitignore'), '.pipeline/\n.claude/\n');
+    const git = (...args: string[]) => {
+      const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
+      if (r.status) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
+    };
+    git('init', '-q', '-b', 'base');
+    git('config', 'user.email', 'prova@example.com');
+    git('config', 'user.name', 'Prova');
+    git('config', 'commit.gpgsign', 'false');
+    git('add', '-A');
+    git('commit', '-qm', 'inizio');
+    // Hook che rallenta ogni `git worktree add` come un repository grande su disco.
+    const hook = path.join(repo, '.git', 'hooks', 'post-checkout');
+    fs.writeFileSync(hook, `#!/bin/sh\nsleep ${worktreeSec}\n`, { mode: 0o755 });
+
+    const dir = path.join(root, 'stato');
+    fs.mkdirSync(dir, { recursive: true });
+    const launchesLog = path.join(root, 'lanci.jsonl');
+    const cli = path.join(root, 'cli.cjs');
+    fs.writeFileSync(cli, [
+      `const fs = require('fs');`,
+      `const isTask = process.argv.includes('--task');`,
+      `if (isTask) {`,
+      `  const id = process.env.PIPELINE_TASK || '?';`,
+      `  fs.appendFileSync(${JSON.stringify(launchesLog)}, JSON.stringify({ id, t: Date.now(), ppid: process.ppid }) + '\\n');`,
+      `}`,
+      `setTimeout(() => console.log(JSON.stringify({ session_id: 'conv-' + (process.env.PIPELINE_TASK || 'o'), result: isTask ? 'ESITO: fatto — prova' : 'ricevuto' })), isTask ? 800 : 50);`,
+    ].join('\n'));
+    // Preload per intercettare `node -p /usage` di `readUsage` e renderlo lento.
+    const preload = path.join(root, 'usage-preload.cjs');
+    fs.writeFileSync(preload, [
+      `if (process.execArgv.includes('/usage')) {`,
+      `  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ${usageMs});`,
+      `  process.stdout.write('Gemini Models\\tWeekly Limit Remaining\\t100%\\t2027-01-01T00:00:00Z\\nGemini Models\\tFive Hour Limit Remaining\\t100%\\t2027-01-01T00:00:00Z\\n');`,
+      `  process.exit(0);`,
+      `}`,
+    ].join('\n'));
+
+    const cliConf = { cmd: process.execPath, resume: ['--resume', '{sessione}'], resetSettimanale: '' };
+    const conf = {
+      base: 'base', orchestratore: 'capo', maxParalleli: 3, riserva: 0, sogliaUnSolo: 0, attesaLimiteMinuti: 60, controlloSecondi: 1, usoSecondi: 3600,
+      intervalloLanciMinuti: 0, approvazione: 'manuale', prompt: 'prova {id}', orchestra: { ordine: ['capo'], finestra: { capo: 200_000 } },
+      providers: {
+        capo: { ...cliConf, args: [cli, '--modello', 'uno'] },
+        finto: { ...cliConf, args: [cli, '--task'], orchestrabile: false },
+      },
+    };
+    const configFile = path.join(root, 'config.json');
+    writeJson(configFile, conf);
+    // Budget vecchio: al primo giro `loadBudget` chiama `/usage` (lento). `slot: 2` così entrambi i lanci partono al primo giro.
+    const oldTs = '2020-01-01T00:00:00.000Z';
+    const b = { residuo: 100, sessione: 100, slot: 2, letto: oldTs, aggiornato: oldTs, contatori: [{ nome: 'Gemini Models', finestra: 'settimana', residuo: 100 }] };
+    const file = (name: string) => path.join(dir, name);
+    writeJson(file('budget.json'), { capo: b, finto: b });
+    const backlog = path.join(root, 'backlog.md');
+    fs.writeFileSync(backlog, [
+      '### T0 · Zero — `fatto`',
+      '- Pipeline: finto · stima 1% · approvato · priorità 1',
+      ...launches.map((id) => `\n### ${id} · Prova — \`da fare\`\n- Pipeline: finto · stima 1% · approvato · priorità 1`),
+    ].join('\n') + '\n');
+    const nowIso = new Date().toISOString();
+    writeJson(file('modalita.json'), {
+      modo: 'manuale', dal: nowIso,
+      lanci: launches.map((id) => ({ id, rischio: false, t: nowIso, chi: 'autore' })),
+    });
+    const script = path.join(tools, 'pipeline.mjs');
+    const porta = await freePort();
+    const env = {
+      ...process.env,
+      PIPELINE_STATE: dir,
+      PIPELINE_CONFIG: configFile,
+      PIPELINE_BACKLOG: backlog,
+      NODE_OPTIONS: `--require ${preload.replace(/\\/g, '/')}`,
+    };
+    const text = (p: string) => { try { return fs.readFileSync(p, 'utf8'); } catch { return ''; } };
+    const killPids = async (...pids: (number | undefined)[]) => {
+      const list = pids.filter((x): x is number => Boolean(x));
+      for (const pid of list.filter(isAlive)) {
+        if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(pid), '/T', '/F']);
+        else process.kill(pid, 'SIGKILL');
+      }
+      await until(() => !list.some(isAlive), 15_000);
+    };
+    return {
+      root, repo, dir, script, porta, env, file, launchesLog,
+      runs: () => readJson(file('esecuzioni.json')) ?? {},
+      mode: () => readJson(file('modalita.json')) ?? {},
+      pid: () => readJson(file('processo.json'))?.pid as number | undefined,
+      diary: () => text(file('diario.md')),
+      procLog: () => text(file('orchestra/processo.log')),
+      launches: () => text(launchesLog).split('\n').filter(Boolean).map((l) => JSON.parse(l) as { id: string; t: number; ppid: number }),
+      why: () => `--- diario\n${text(file('diario.md'))}\n--- processo.log\n${text(file('orchestra/processo.log'))}`,
+      killPids,
+    };
+  };
+
+  it('con /usage lento, worktree lenti e due lanci chiesti, risponde subito anche al relaunch di 3b319383', async () => {
+    const w = await slowWorld({ usageMs: 2_500, worktreeSec: 3, launches: ['T1', 'T2'] });
+    // `spegnimento.json` nel formato esatto di 3b319383 (senza `pid` in `riavvio`).
+    writeJson(w.file('spegnimento.json'), {
+      t: new Date().toISOString(), modo: 'dopo', chi: 'autore',
+      riavvio: { dopo: 'T0' },
+      interrotti: [], finitiNellAttesa: [], inCorso: [], sospesi: [],
+    });
+    // Processo genitore che esegue la logica esatta del `relaunch` di 3b319383 (waitMs 8 s, processo.json + GET / 200 entro 2 s) e poi esce.
+    const parentResult = path.join(w.root, 'parent-result.json');
+    const parentScript = path.join(w.root, 'relaunch-3b319383.cjs');
+    fs.writeFileSync(parentScript, `
+      const { spawn, execFileSync } = require('node:child_process');
+      const fs = require('node:fs');
+      const http = require('node:http');
+      const path = require('node:path');
+      const stateDir = ${JSON.stringify(w.dir)};
+      const porta = ${w.porta};
+      const script = ${JSON.stringify(w.script)};
+      const waitMs = 8_000;
+      const every = 250;
+      const readJson = (f, fb) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return fb; } };
+      const alive = (pid) => { try { process.kill(pid, 0); return Boolean(pid); } catch { return false; } };
+      const killTree = (pid) => {
+        try {
+          if (process.platform === 'win32') execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+          else process.kill(pid, 'SIGTERM');
+        } catch {}
+      };
+      const answers = (port) => new Promise((resolve) => {
+        const req = http.get({ host: '127.0.0.1', port, path: '/', agent: false, timeout: 2_000 }, (res) => { res.resume(); resolve(res.statusCode === 200); });
+        req.on('timeout', () => req.destroy());
+        req.on('error', () => resolve(false));
+      });
+      (async () => {
+        const log = path.join(stateDir, 'orchestra', 'processo.log');
+        fs.mkdirSync(path.dirname(log), { recursive: true });
+        const fd = fs.openSync(log, 'a');
+        let ended;
+        const t0 = Date.now();
+        const child = spawn(process.execPath, [script, 'orchestra', '--porta', String(porta)], {
+          cwd: ${JSON.stringify(w.repo)}, env: process.env, detached: true, windowsHide: true, shell: false, stdio: ['ignore', fd, fd],
+        });
+        fs.closeSync(fd);
+        child.on('error', (e) => { ended = e.message; });
+        child.on('exit', (code) => { ended ??= 'uscito col codice ' + code; });
+        for (const end = Date.now() + waitMs; Date.now() < end;) {
+          if (ended !== undefined) {
+            fs.writeFileSync(${JSON.stringify(parentResult)}, JSON.stringify({ ok: false, motivo: ended, ms: Date.now() - t0, childPid: child.pid }));
+            process.exit(1);
+          }
+          if (readJson(path.join(stateDir, 'processo.json'), {}).pid === child.pid && await answers(porta)) {
+            const ms = Date.now() - t0;
+            const launchesBeforeExit = fs.existsSync(${JSON.stringify(w.launchesLog)}) ? fs.readFileSync(${JSON.stringify(w.launchesLog)}, 'utf8') : '';
+            child.unref();
+            fs.writeFileSync(${JSON.stringify(parentResult)}, JSON.stringify({ ok: true, pid: child.pid, ms, exitAt: Date.now(), launchesBeforeExit }));
+            process.exit(0);
+          }
+          await new Promise((r) => setTimeout(r, every));
+        }
+        if (child.pid && alive(child.pid)) killTree(child.pid);
+        fs.writeFileSync(${JSON.stringify(parentResult)}, JSON.stringify({ ok: false, motivo: 'non risponde dopo ' + Math.round(waitMs / 1000) + ' s', ms: Date.now() - t0, childPid: child.pid }));
+        process.exit(1);
+      })();
+    `);
+
+    let freshPid: number | undefined;
+    try {
+      const r = spawnSync(process.execPath, [parentScript], { cwd: w.repo, env: w.env, encoding: 'utf8', timeout: 30_000 });
+      const res = readJson(parentResult);
+      freshPid = res?.pid ?? res?.childPid;
+      expect(r.status, `${JSON.stringify(res)}\n${w.why()}`).toBe(0);
+      expect(res.ok, w.why()).toBe(true);
+      expect(res.ms).toBeLessThan(5_000);
+      // Nessun lancio prima dell'uscita del processo vecchio.
+      expect(res.launchesBeforeExit).toBe('');
+      // Dopo l'uscita del vecchio, entrambi i lanci partono una volta sola e finiscono nel processo nuovo.
+      await until(() => w.runs().T1?.stato === 'finito' && w.runs().T2?.stato === 'finito', 40_000, w.why);
+      const launched = w.launches();
+      expect(launched.map((x) => x.id).sort()).toEqual(['T1', 'T2']);
+      for (const l of launched) {
+        expect(l.t).toBeGreaterThanOrEqual(res.exitAt - 50);
+        expect(l.ppid).toBe(res.pid);
+      }
+      expect(w.mode().lanci).toEqual([]);
+    } finally {
+      await w.killPids(freshPid, w.pid());
+    }
+  }, 90_000);
+
+  it('un lancio chiesto prima del riavvio parte una volta sola, nel processo nuovo; un codice nuovo rotto lascia i lanci chiesti intatti', async () => {
+    const w = await slowWorld({ usageMs: 1_500, worktreeSec: 2, launches: ['T1', 'T2'] });
+    // Backlog con T0 in corso: `riavvia --dopo T0` trattiene T1 e T2 in `modalita.json` finché T0 non è integrato.
+    const nowIso = new Date().toISOString();
+    fs.writeFileSync(w.env.PIPELINE_BACKLOG, [
+      '### T0 · Zero — `da fare`',
+      '- Pipeline: finto · stima 1% · approvato · priorità 1',
+      '',
+      '### T1 · Uno — `da fare`',
+      '- Pipeline: finto · stima 1% · approvato · priorità 1',
+      '',
+      '### T2 · Due — `da fare`',
+      '- Pipeline: finto · stima 1% · approvato · priorità 1',
+    ].join('\n') + '\n');
+    writeJson(w.file('esecuzioni.json'), {
+      T0: { id: 'T0', provider: 'finto', stima: 1, tentativi: 1, stato: 'finito', esito: 'ESITO: fatto — zero', inizio: nowIso, fine: nowIso, dir: w.dir },
+    });
+    // Riavvio già chiesto su T0, prima che parta il processo: così T1 e T2 non partono nel processo vecchio.
+    writeJson(w.file('riavvio.json'), { t: nowIso, dopo: 'T0', chi: 'autore' });
+    const env = { ...w.env, PIPELINE_RIAVVIO_ATTESA_MS: '6000' };
+    let out = '';
+    const child: ChildProcess = spawn(process.execPath, [w.script, 'orchestra', '--porta', String(w.porta)], {
+      cwd: w.repo, env, stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    child.stdout!.on('data', (d) => { out += d; });
+    child.stderr!.on('data', (d) => { out += d; });
+    const ended = new Promise<number>((r) => child.on('close', (c) => r(c ?? -1)));
+    const why = () => `${out}\n${w.why()}`;
+    const integrateT0 = () => {
+      const r = w.runs();
+      r.T0.integrato = new Date().toISOString();
+      writeJson(w.file('esecuzioni.json'), r);
+      fs.writeFileSync(w.env.PIPELINE_BACKLOG, fs.readFileSync(w.env.PIPELINE_BACKLOG, 'utf8').replace('### T0 · Zero — `da fare`', '### T0 · Zero — `fatto`'));
+    };
+    try {
+      await until(async () => { try { return (await fetch(`http://127.0.0.1:${w.porta}/`)).ok; } catch { return false; } }, 30_000, why);
+      await until(() => w.pid() === child.pid, 15_000, why);
+      // Parte 1: codice nuovo rotto (scrive processo.json ma non apre la pagina) → il processo vecchio resta, dice cosa mancava e i lanci in modalita.json restano intatti.
+      const good = fs.readFileSync(w.script, 'utf8');
+      fs.writeFileSync(w.script, [
+        `import fs from 'node:fs';`,
+        `import path from 'node:path';`,
+        `fs.writeFileSync(path.join(process.env.PIPELINE_STATE, 'processo.json'), JSON.stringify({ pid: process.pid, comando: 'orchestra' }));`,
+        `setInterval(() => {}, 1000);`,
+      ].join('\n'));
+      // Intanto: prima dell'integrazione T1 e T2 non sono partiti.
+      await pause(1_500);
+      expect(w.launches()).toEqual([]);
+      expect(w.mode().lanci.map((l: any) => l.id)).toEqual(['T1', 'T2']);
+      integrateT0();
+      await until(() => /errore nel riavvio della pipeline \(non risponde dopo 6 s: manca la pagina/.test(w.diary()), 30_000, why);
+      expect(isAlive(child.pid)).toBe(true);
+      await until(() => w.pid() === child.pid, 15_000, why);
+      // I due lanci chiesti prima del riavvio fallito non sono andati persi: il processo vecchio li ha trovati intatti e li ha eseguiti.
+      await until(() => w.runs().T1?.stato === 'finito' && w.runs().T2?.stato === 'finito', 40_000, why);
+      expect(w.launches().map((x) => x.id).sort()).toEqual(['T1', 'T2']);
+      // Parte 2: ripristina il codice buono, chiedi `riavvia --dopo T1` (non ancora integrato) e poi un lancio T3:
+      // integrando T1 il riavvio parte e T3 parte UNA volta sola, nel processo nuovo.
+      fs.writeFileSync(w.script, good);
+      fs.appendFileSync(w.env.PIPELINE_BACKLOG, '\n### T3 · Tre — `da fare`\n- Pipeline: finto · stima 1% · approvato · priorità 1\n');
+      const req = await (await fetch(`http://127.0.0.1:${w.porta}/api/riavvia`, { method: 'POST', body: JSON.stringify({ dopo: 'T1' }) })).json() as any;
+      expect(req.ok, why()).toBe(true);
+      const now2 = new Date().toISOString();
+      writeJson(w.file('modalita.json'), { modo: 'manuale', dal: now2, lanci: [{ id: 'T3', rischio: false, t: now2, chi: 'autore' }] });
+      await pause(1_500);
+      expect(w.launches().filter((x) => x.id === 'T3')).toEqual([]);
+      const r1 = w.runs();
+      r1.T1.integrato = new Date().toISOString();
+      writeJson(w.file('esecuzioni.json'), r1);
+      fs.writeFileSync(w.env.PIPELINE_BACKLOG, fs.readFileSync(w.env.PIPELINE_BACKLOG, 'utf8').replace('### T1 · Uno — `da fare`', '### T1 · Uno — `fatto`'));
+      const tRestart = Date.now();
+      expect(await Promise.race([ended, pause(30_000).then(() => -2)]), why()).toBe(0);
+      const handoffMs = Date.now() - tRestart;
+      const fresh = w.pid();
+      expect(fresh).toBeDefined();
+      expect(fresh).not.toBe(child.pid);
+      expect(isAlive(fresh)).toBe(true);
+      expect(handoffMs).toBeLessThan(6_000);
+      await until(() => w.runs().T3?.stato === 'finito', 40_000, why);
+      const t3Launches = w.launches().filter((x) => x.id === 'T3');
+      expect(t3Launches).toHaveLength(1);
+      expect(t3Launches[0].ppid).toBe(fresh);
+    } finally {
+      await w.killPids(child.pid, w.pid());
+    }
+  }, 150_000);
 });
