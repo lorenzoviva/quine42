@@ -6,6 +6,7 @@
 
 import { internalFields, internalName, internalVenture } from '../internalNames';
 import { hash32, hashStr } from '../rng';
+import { fillTemplate, SEED_SOCIETY, type SocietyData } from '../societydata';
 
 export const VENTURES_FILE = 'world/ventures.json';
 export const VENTURE_TYPES = ['construction', 'harvest', 'feast', 'research', 'reclamation', 'journey', 'election'] as const;
@@ -18,11 +19,11 @@ export const ANY_TRADE = 'any';
 export const MAX_TEAM = 6;
 export const MAX_OPEN = 12;
 export const MAX_KEPT = 40;
-/** A year of the world, in days, and the day of it the harvest begins (T245d: the calendar of the kernel). */
-export const YEAR_DAYS = 24;
-export const HARVEST_DAY = 16;
+/** A year of the world, in days, and the day of it the harvest begins (from `world.society`). */
+export const YEAR_DAYS = SEED_SOCIETY.ventures.yearDays;
+export const HARVEST_DAY = SEED_SOCIETY.ventures.harvest.day;
 /** How long a harvest lasts at most, in days: then the season has passed. */
-export const HARVEST_DAYS = 3;
+export const HARVEST_DAYS = SEED_SOCIETY.ventures.harvest.days;
 /** How near the site one works, in tiles. */
 export const SITE_REACH = 3.5;
 
@@ -110,7 +111,7 @@ const counts = (v: unknown): Record<string, number> => {
 };
 
 /** One venture as the file says it, made right (a field out of range is clamped, one that is wrong drops the venture). Unknown fields stay. */
-export function readVenture(raw: unknown): Venture | undefined {
+export function readVenture(raw: unknown, society: SocietyData = SEED_SOCIETY): Venture | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   // Values of the contract 0.2 (T307b), then fields of 0.3 (`luogo`, `squadra`, T308a): the migration ports the file, this a stray one.
   const r = internalFields('venture', internalVenture(raw as Record<string, unknown>));
@@ -132,23 +133,24 @@ export function readVenture(raw: unknown): Venture | undefined {
     const mestiere = str(o.job, 40);
     return ruolo ? [{ role: ruolo, job: mestiere ? internalName('mestieri', mestiere) : ANY_TRADE, count: Math.max(1, Math.min(MAX_TEAM, Math.floor(num(o.count, 1)))) }] : [];
   });
+  const fallbackRole = society.words.ventures.workerRole;
   const squadra = (Array.isArray(r.team) ? r.team : []).slice(0, MAX_TEAM).flatMap((x): VentureMember[] => {
     const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
     const nome = str(o.name, 60);
-    return nome ? [{ name: nome, role: str(o.role, 30) ?? 'manovale' }] : [];
+    return nome ? [{ name: nome, role: str(o.role, 30) ?? fallbackRole }] : [];
   });
   const rawState = typeof r.state === 'string' ? internalName('imprese', r.state) : r.state;
   const stato = (['active', 'waiting', 'stopped', 'finished'] as const).find((s) => s === rawState) ?? 'active';
   const v: Venture = {
     ...(r as object),
     id,
-    title: str(r.title, 80) ?? 'Un lavoro di molti',
+    title: str(r.title, 80) ?? society.words.ventures.fallbackTitle,
     type: tipo,
     state: stato,
     chunk: luogo,
     spot: { x: Number(posto.x), y: Number(posto.y) },
     phases: fasi,
-    roles: ruoli.length ? ruoli : [{ role: 'manovale', job: ANY_TRADE, count: 3 }],
+    roles: ruoli.length ? ruoli : [{ role: fallbackRole, job: ANY_TRADE, count: 3 }],
     brought: counts(r.brought),
     worked: Math.max(0, Math.min(1e7, num(r.worked))),
     team: squadra,
@@ -163,14 +165,14 @@ export function readVenture(raw: unknown): Venture | undefined {
   return v;
 }
 
-export function readVentures(src: string | undefined): Venture[] {
+export function readVentures(src: string | undefined, society: SocietyData = SEED_SOCIETY): Venture[] {
   if (!src) return [];
   try {
     const parsed = JSON.parse(src);
     const list = Array.isArray(parsed?.ventures) ? parsed.ventures : Array.isArray(parsed?.imprese) ? parsed.imprese : [];
     const seen = new Set<string>();
     return list.flatMap((x: unknown) => {
-      const v = readVenture(x);
+      const v = readVenture(x, society);
       if (!v || seen.has(v.id)) return [];
       seen.add(v.id);
       return [v];
@@ -349,28 +351,23 @@ export function nextStep(v: Venture, nome: string, has: (item: string) => number
   return { does: 'work', x: at.x, y: at.y, pose: 'work' };
 }
 
-/** The phases of a house rebuilt or built new: the materials of the seed's trades (logs, nails), the stages of T245e. */
-export function housePhases(classe: string | undefined, size?: string): VenturePhase[] {
-  // A small house (the class `building` of before, the Medium structure from the metre, T718) takes three fifths of a Large's work.
-  const k = classe === 'structure' && size !== 'medium' ? 1 : 0.6;
+/** The phases of a house rebuilt or built new (from `world.society`: materials, work, stages, small scale). */
+export function housePhases(classe: string | undefined, size?: string, society: SocietyData = SEED_SOCIETY): VenturePhase[] {
+  const house = society.ventures.house;
+  // A small house (the class `building` of before, the Medium structure from the metre, T718) scales work and materials by `smallScale`.
+  const k = classe === 'structure' && size !== 'medium' ? 1 : house.smallScale;
   const n = (x: number) => Math.max(1, Math.round(x * k));
-  return [
-    { name: 'platea', materials: { 'item.ciocco': n(4) }, work: n(200), stage: 0.2 },
-    { name: 'muri', materials: { 'item.ciocco': n(6), 'item.chiodi': n(4) }, work: n(600), stage: 0.7 },
-    { name: 'tetto', materials: { 'item.ciocco': n(6) }, work: n(450), stage: 0.9 },
-    { name: 'finiture', materials: { 'item.chiodi': n(2) }, work: n(250), stage: 1 },
-  ];
+  return house.phases.map((p) => ({
+    name: p.name,
+    materials: Object.fromEntries(Object.entries(p.materials).map(([it, count]) => [it, n(count)])),
+    work: p.work > 0 ? n(p.work) : 0,
+    stage: p.stage,
+  }));
 }
 
-export const HOUSE_ROLES: VentureRole[] = [
-  { role: 'capomastro', job: 'smith', count: 1 },
-  { role: 'manovale', job: ANY_TRADE, count: 2 },
-];
+export const HOUSE_ROLES: VentureRole[] = SEED_SOCIETY.ventures.house.roles.map((r) => ({ ...r }));
 
-export const HARVEST_ROLES: VentureRole[] = [
-  { role: 'mietitore', job: 'farmer', count: 3 },
-  { role: 'manovale', job: ANY_TRADE, count: 1 },
-];
+export const HARVEST_ROLES: VentureRole[] = SEED_SOCIETY.ventures.harvest.roles.map((r) => ({ ...r }));
 
 /** A new id, the same for the same origin: two kernels that see the same thing make the same venture. */
 export function ventureId(origin: string): string {
@@ -390,14 +387,18 @@ export function pruneVentures(list: readonly Venture[]): Venture[] {
   return list.filter((v) => !drop.has(v.id));
 }
 
-/** A line of the panel: what the phase now still needs, in words of the world (the names of the items from `name`). */
-export function missingWords(v: Venture, name: (item: string) => string): string {
+/** Seconds of the world in an hour of the world (`daySeconds / 24`, default 25 s for a 600 s day). */
+export const HOUR_SECONDS = 25;
+export const hourSeconds = (daySeconds = 600): number => (Number.isFinite(daySeconds) && daySeconds > 0 ? daySeconds / 24 : HOUR_SECONDS);
+
+/** A line of the panel: what the phase now still needs, in words of the world (the names of the items from `name`, using the world's day). */
+export function missingWords(v: Venture, name: (item: string) => string, daySeconds = 600, society: SocietyData = SEED_SOCIETY): string {
+  const vw = society.words.ventures;
   const p = ventureProgress(v);
-  if (p.finita) return 'niente: è finita';
+  if (p.finita) return vw.missingDone;
   const m = Object.entries(p.manca).map(([it, n]) => `${n} × ${name(it)}`);
-  // A day of the world is 600 seconds: an hour is 25.
-  const w = p.daLavorare > 0 ? `${Math.ceil(p.daLavorare / 25)} ore di lavoro` : '';
-  return [...m, w].filter(Boolean).join(', ') || 'niente';
+  const w = p.daLavorare > 0 ? fillTemplate(vw.missingHours, { hours: Math.ceil(p.daLavorare / hourSeconds(daySeconds)) }) : '';
+  return [...m, w].filter(Boolean).join(', ') || vw.missingNone;
 }
 
 /** A short text cut at a whole word (a phase's name the Narrator wrote too long). */
@@ -426,13 +427,11 @@ export interface VenturePlanWorld {
   jobs: ReadonlySet<string>;
 }
 
-/** A venture of the Narrator: at most this many phases, materials a phase, things of one material, hours of work a phase (an hour is 25 s). */
+/** A venture of the Narrator: at most this many phases, materials a phase, things of one material, hours of work a phase (`daySeconds / 24`). */
 export const PLAN_PHASES = 6;
 export const PLAN_MATERIALS = 4;
 export const PLAN_COUNT = 60;
 export const PLAN_HOURS = 240;
-/** Seconds of the world in an hour of the world (a day is 600 s). */
-export const HOUR_SECONDS = 25;
 
 /**
  * A plan of the Narrator checked by reference, as the programs of the trades are (rule 2): a type of the list that is not the harvest (the
@@ -440,7 +439,8 @@ export const HOUR_SECONDS = 25;
  * hours of work within the bounds, roles of the trades the universe has (or `any`), a team of at most `MAX_TEAM`. The stages of a building
  * are the kernel's: even steps up to 1. `none` when the Narrator says there is no common work to do.
  */
-export function validateVenturePlan(raw: unknown, world: VenturePlanWorld): { plan?: VenturePlan; none?: true; errors: string[] } {
+export function validateVenturePlan(raw: unknown, world: VenturePlanWorld, daySeconds = 600): { plan?: VenturePlan; none?: true; errors: string[] } {
+  const hour = hourSeconds(daySeconds);
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   if (r.none === true) return { none: true, errors: [] };
   const errors: string[] = [];
@@ -475,7 +475,7 @@ export function validateVenturePlan(raw: unknown, world: VenturePlanWorld): { pl
     const hours = num(o.hours);
     if (!(hours >= 1 && hours <= PLAN_HOURS)) errors.push(`fase ${i + 1}: ore di lavoro fuori da 1-${PLAN_HOURS}`);
     const n = Math.min(list.length, PLAN_PHASES);
-    return { name: name ?? `fase ${i + 1}`, materials, work: Math.round(Math.max(1, Math.min(PLAN_HOURS, hours || 1)) * HOUR_SECONDS), stage: building ? Math.round((0.2 + (0.8 * i) / Math.max(1, n - 1)) * 100) / 100 : 1 };
+    return { name: name ?? `fase ${i + 1}`, materials, work: Math.round(Math.max(1, Math.min(PLAN_HOURS, hours || 1)) * hour), stage: building ? Math.round((0.2 + (0.8 * i) / Math.max(1, n - 1)) * 100) / 100 : 1 };
   });
   if (building && phases.length) phases[phases.length - 1].stage = 1;
   const roleList = Array.isArray(r.roles) ? r.roles : [];

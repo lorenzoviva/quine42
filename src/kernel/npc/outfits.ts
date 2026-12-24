@@ -5,6 +5,7 @@
 
 import { normName } from '../content';
 import { hashStr } from '../rng';
+import { SEED_SOCIETY, type SocietyData } from '../societydata';
 import { WORN_ZONES, type WornZone } from '../wearing';
 import { normalTrade } from './jobs';
 
@@ -26,9 +27,9 @@ function stem(word: string): string {
 }
 
 /** The stems of the words of a trade, those long enough to mean something («caccia topi» → `cacc`, `topi` left out). */
-export function tradeStems(job: string | undefined): string[] {
+export function tradeStems(job: string | undefined, society: SocietyData = SEED_SOCIETY): string[] {
   if (!job) return [];
-  return normName(normalTrade(job))
+  return normName(normalTrade(job, society))
     .split(/[^a-z]+/)
     .filter((w) => w.length >= 4)
     .map(stem);
@@ -46,14 +47,14 @@ export function garmentOfTrade(g: Pick<Garment, 'name' | 'description' | 'tags'>
  * for every zone still bare, a garment of their trade among those of the world, chosen by their name so that it is the same every time.
  * Nothing for a zone without a garment of the trade: the people are not all in the same cloak.
  */
-export function outfitOf(wears: readonly string[], job: string | undefined, garments: readonly Garment[], who: string): Outfit {
+export function outfitOf(wears: readonly string[], job: string | undefined, garments: readonly Garment[], who: string, society: SocietyData = SEED_SOCIETY): Outfit {
   const out: Outfit = {};
   const byId = new Map(garments.map((g) => [g.id, g]));
   for (const id of wears) {
     const g = byId.get(id);
     if (g && !out[g.zone]) out[g.zone] = g.id;
   }
-  const stems = tradeStems(job);
+  const stems = tradeStems(job, society);
   if (!stems.length) return out;
   for (const zone of WORN_ZONES) {
     if (out[zone]) continue;

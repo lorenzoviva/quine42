@@ -9,6 +9,7 @@ import type { Id } from '../ecs';
 import type { Identity } from '../agents/content';
 import { npcDecide, type ForkContext } from '../agents/minds';
 import { COMUNE } from '../cards';
+import { fillTemplate, SEED_SOCIETY, type SocietyData } from '../societydata';
 import type { NpcHost } from './host';
 import { FORK_OPTIONS, forkFor, seedFork, type ForkOption, type JobTask } from './jobs';
 import type { People } from './people';
@@ -29,31 +30,14 @@ const NEIGHBOUR = 15;
 
 /**
  * The world seconds between two forks of the same individual a model chooses, at the knob `lives`: a phase at 1 (Teatro), a day at 0.5
- * (Vita), six days at 0.2 (the Low Detail); never at 0 (Cronaca).
+ * (Vita), six days at 0.2 (the Low Detail); never at 0 (Cronaca). Uses the world's real day (`daySeconds`, defaulting to `FORK_DAY`).
  */
-export const forkEvery = (lives: number): number => (lives > 0 ? FORK_DAY / 4 / (lives * lives) : Infinity);
+export const forkEvery = (lives: number, daySeconds = FORK_DAY): number => (lives > 0 ? (Number.isFinite(daySeconds) && daySeconds > 0 ? daySeconds : FORK_DAY) / 4 / (lives * lives) : Infinity);
 
-/** What an option means in the world, for whoever chooses (the item named in the words of the world). */
-export function optionMeaning(o: ForkOption, item?: string): string {
-  const what = item ?? 'ciò che serve';
-  switch (o) {
-    case 'continue':
-      return 'lascia perdere questo lavoro e va avanti col resto della giornata';
-    case 'wait':
-      return 'aspetta un poco e poi riprova';
-    case 'go_home':
-      return 'torna a casa e per oggi riposa';
-    case 'give_up':
-      return 'lascia il lavoro e va in piazza a chiacchierare';
-    case 'ask_neighbour':
-      return `va a chiedere ${what} a chi lavora qui vicino`;
-    case 'ask_wanderer':
-      return `va a chiedere ${what} al forestiero che è lì`;
-    case 'buy':
-      return `va al magazzino della piazza a prendere ${what}`;
-    case 'pray':
-      return 'si ferma a pregare, poi riprova';
-  }
+/** What an option means in the world, for whoever chooses (from `world.society`, the item named in the words of the world). */
+export function optionMeaning(o: ForkOption, item?: string, society: SocietyData = SEED_SOCIETY): string {
+  const fw = society.words.forks;
+  return fillTemplate(fw.meanings[o], { what: item ?? fw.whatFallback });
 }
 
 /** What a fork's choice turns into: the tasks written after the one that failed, and whether the rest of the phase goes. */
@@ -129,10 +113,11 @@ export class Forks {
 
   /** The choice of a fork: what may be done here, and who chooses among it. */
   private decide(id: Id, h: Held, key: string): void {
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
     const job = this.host.ecs.get(id, 'job');
     const identity: Identity | undefined = this.host.ecs.get(id, 'identity');
     const program = this.trades.jobPrograms().find((p) => p.id === job?.id);
-    const fork = program ? forkFor(program, h.reason) : undefined;
+    const fork = program ? forkFor(program, h.reason, soc) : undefined;
     const item = h.reason.startsWith('missing:') ? h.reason.slice('missing:'.length) : undefined;
     const p = this.host.ecs.get(id, 'pos');
     if (!job || !identity || !fork || !p) return this.apply(id, h, 'continue');
@@ -144,10 +129,11 @@ export class Forks {
     if (!options.length) return this.apply(id, h, 'continue');
     const individual = this.people.individualOf(identity.name);
     const traits = traitsOf({ name: identity.name, traits: individual?.traits }, this.host.config.seed);
-    const floor = seedFork(options, traits, { seed: this.host.config.seed, name: identity.name, day: job.day, phase: job.phase, step: h.step, kind: h.reason })!;
+    const floor = seedFork(options, traits, { seed: this.host.config.seed, name: identity.name, day: job.day, phase: job.phase, step: h.step, kind: h.reason }, soc)!;
     const spot = (o: ForkOption) => (o === 'ask_neighbour' && neighbour !== undefined ? this.host.ecs.get(neighbour, 'pos') : o === 'ask_wanderer' && wanderer ? { x: wanderer.x, y: wanderer.y } : undefined);
     const lives = this.host.coefficients().lives ?? 0;
     const now = this.host.time;
+    const daySeconds = this.host.daySeconds?.() ?? FORK_DAY;
     const byModel =
       lives > 0 &&
       wanderer !== undefined &&
@@ -157,7 +143,7 @@ export class Forks {
       !this.host.offline &&
       !this.host.localModelsAbroad &&
       now - this.lastAsked >= FORK_GAP &&
-      now - (this.lastFor.get(identity.name) ?? -Infinity) >= forkEvery(lives);
+      now - (this.lastFor.get(identity.name) ?? -Infinity) >= forkEvery(lives, daySeconds);
     if (!byModel) {
       this.counts.seed++;
       return this.apply(id, h, floor, { spot: spot(floor), item, who: identity.name, by: 'seed' });
@@ -183,27 +169,30 @@ export class Forks {
    * `reason` as `sys.work` says it, the options to choose among. Undefined for someone the registry does not know.
    */
   async askFor(name: string, reason: string, options: ForkOption[]): Promise<{ choice: ForkOption; say?: string; by: string } | undefined> {
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
     const p = this.people.individualOf(name);
     if (!p || !options.length) return undefined;
     const item = reason.startsWith('missing:') ? reason.slice('missing:'.length) : undefined;
-    const floor = seedFork(options, traitsOf(p, this.host.config.seed), { seed: this.host.config.seed, name, day: this.host.day(), phase: this.host.phase(), step: 1, kind: reason })!;
+    const floor = seedFork(options, traitsOf(p, this.host.config.seed), { seed: this.host.config.seed, name, day: this.host.day(), phase: this.host.phase(), step: 1, kind: reason }, soc)!;
     const identity: Identity = { name, persona: p.persona ?? '', look: p.look ?? '', carrying: [], wearing: [], job: p.job };
     return this.ask(identity, p.memories, options, floor, item ? this.host.itemInfo(item).name : undefined, this.host.wandererCarpet());
   }
 
   /** Who chooses with a model: the Actor (or the Narrator) with a line, or Jev with the Actor off; the seed's choice when the answer is not one of the options. */
   private async ask(identity: Identity, memories: Parameters<typeof memorySummary>[0], options: ForkOption[], floor: ForkOption, item: string | undefined, at: { x: number; y: number }): Promise<{ choice: ForkOption; say?: string; by: string }> {
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
+    const fw = soc.words.forks;
     const individual = this.people.individualOf(identity.name);
     const place = this.host.chunkAt(at.x, at.y)?.place?.name ?? '';
-    const situation = item ? `per il lavoro manca ${item}` : 'il lavoro non si può fare come al solito';
+    const situation = item ? fillTemplate(fw.situationItem, { item }) : fw.situationOther;
     const by = this.host.interpreter();
     const council = this.host.council;
     try {
       // Jev (ADR-0157), when the Actor does not play: a closed decision, the seed's choice as the rule. No line: the kernel's.
       if (by.agent !== 'actor' && council.decisions !== council.localAiModels) {
         const d = await council.decide('narrator', 'npc.choose', {
-          state: { name: identity.name, job: identity.job ?? '', traits: traitsOf({ name: identity.name, traits: individual?.traits }, this.host.config.seed), opinions: opinionLines(individual?.opinions), place, situation },
-          questions: { choice: { type: 'choice', instructions: `What does ${identity.name} do now, being who they are?`, criteria: Object.fromEntries(options.map((o) => [o, optionMeaning(o, item)])) } },
+          state: { name: identity.name, job: identity.job ?? '', traits: traitsOf({ name: identity.name, traits: individual?.traits }, this.host.config.seed), opinions: opinionLines(individual?.opinions, soc), place, situation },
+          questions: { choice: { type: 'choice', instructions: `What does ${identity.name} do now, being who they are?`, criteria: Object.fromEntries(options.map((o) => [o, optionMeaning(o, item, soc)])) } },
           rule: { choice: floor },
           chi: COMUNE,
         });
@@ -218,11 +207,11 @@ export class Forks {
         job: identity.job ?? '',
         persona: individual?.persona ?? identity.persona,
         ...(sheet ? { sheet } : {}),
-        traits: traitWords(individual?.traits),
-        opinions: opinionLines(individual?.opinions),
+        traits: traitWords(individual?.traits, soc),
+        opinions: opinionLines(individual?.opinions, soc),
         situation,
         place,
-        options: options.map((o) => ({ id: o, means: optionMeaning(o, item) })),
+        options: options.map((o) => ({ id: o, means: optionMeaning(o, item, soc) })),
         memories: memorySummary(memories?.filter((m) => !m.wanderer), 6),
       };
       const r = await npcDecide(council, ctx, this.host.focusOn([identity.name], at), by);
@@ -258,13 +247,20 @@ export class Forks {
    * Council's feed tells it.
    */
   private apply(id: Id, h: Held, o: ForkOption, how: { spot?: { x: number; y: number }; item?: string; who?: string; by?: string; say?: string } = {}): void {
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
+    const fw = soc.words.forks;
     const job = this.host.ecs.get(id, 'job');
     const work = this.host.ecs.get(id, 'work');
     if (!job || !work?.fork) return;
     const tasks: JobTask[] = Array.isArray(job.tasks) ? job.tasks : [];
     const failed = tasks[h.step - 1];
     const itemName = how.item ? this.host.itemInfo(how.item).name : undefined;
-    const ask = o === 'ask_wanderer' ? how.say || `Ehi, ti avanza ${itemName ? `un po' di ${itemName}` : 'una mano'}?` : o === 'ask_neighbour' ? how.say || (itemName ? `Me ne presti un po', di ${itemName}?` : 'Mi dai una mano?') : undefined;
+    const ask =
+      o === 'ask_wanderer'
+        ? how.say || (itemName ? fillTemplate(fw.askWandererItem, { item: itemName }) : fw.askWandererHelp)
+        : o === 'ask_neighbour'
+          ? how.say || (itemName ? fillTemplate(fw.askNeighbourItem, { item: itemName }) : fw.askNeighbourHelp)
+          : undefined;
     const made = forkTasks(o, failed, how.item, ask);
     if (o === 'ask_neighbour' && how.item && how.spot) this.handOver(id, how.spot, how.item);
     const next = [...tasks.slice(0, h.step), ...made.tasks, ...(made.drop ? [] : tasks.slice(h.step))];
@@ -276,11 +272,12 @@ export class Forks {
     const seen = p && this.host.wanderersInWorld().some((w) => Math.hypot(w.x - p.x, w.y - p.y) < FORK_SIGHT);
     if (seen && how.say && o !== 'ask_wanderer' && o !== 'ask_neighbour') this.host.speak(id, how.say);
     if (how.who) {
-      const msg = `${how.who} al bivio (${itemName ? `manca ${itemName}` : h.reason}): ${optionMeaning(o, itemName)}${how.say ? ` — «${how.say}»` : ''}`;
+      const meaning = optionMeaning(o, itemName, soc);
+      const msg = `${how.who} al bivio (${itemName ? `manca ${itemName}` : h.reason}): ${meaning}${how.say ? ` — «${how.say}»` : ''}`;
       // A line of their chronicle (T245i), one a day from the forks: what they did when the work did not go.
       if (this.chronicled.get(how.who) !== job.day) {
         this.chronicled.set(how.who, job.day);
-        this.people.chronicle(how.who, `${itemName ? `senza ${itemName}` : 'col lavoro fermo'}, ${optionMeaning(o, itemName)}`);
+        this.people.chronicle(how.who, itemName ? fillTemplate(fw.chronicleItem, { item: itemName, meaning }) : fillTemplate(fw.chronicleOther, { meaning }));
       }
       this.host.log('lavoro', msg);
       if (how.by !== 'seed') this.host.council.say(how.by === 'actor' ? 'actor' : 'narrator', 'info', msg, undefined, how.by === 'jev' ? 'npc.choose' : 'npc.decide');

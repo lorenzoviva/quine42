@@ -9,9 +9,10 @@ import { writeJobProgram, type JobProgramContext } from '../agents/minds';
 import { COMUNE } from '../cards';
 import { stretch } from '../coefficients';
 import { slug } from '../graph';
+import { SEED_SOCIETY } from '../societydata';
 import type { NpcHost } from './host';
 import { jobProgramText, matchJob, normalTrade, readJobAlias, validateJobProgram, type JobProgram } from './jobs';
-import { readPeople } from './society';
+import { readPeopleView } from './society';
 import type { Trades } from './trades';
 
 /** The task, its module's origin, the pace and the ceilings. */
@@ -56,7 +57,8 @@ export class JobDirector {
 
   /** An individual's trade has no program: it waits its turn (once a session, never past the queue). */
   want(trade: string | undefined): void {
-    const t = trade ? normalTrade(trade) : '';
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
+    const t = trade ? normalTrade(trade, soc) : '';
     if (!t || t.length > 60 || this.asked.has(t) || this.queue.includes(t) || this.queue.length >= JOB_QUEUE) return;
     if (this.blocked()) return;
     this.queue.push(t);
@@ -65,9 +67,10 @@ export class JobDirector {
   /** Once a second: the next trade, when its pace has come and nothing else is being written. */
   tick(): void {
     if (this.busy || !this.queue.length || this.host.time < this.nextAt || this.blocked()) return;
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
     const trade = this.queue.shift()!;
     // Another program may have come meanwhile (an alias, a trade of the seed): nothing to write.
-    if (matchJob(trade, this.trades.jobPrograms())) return;
+    if (matchJob(trade, this.trades.jobPrograms(), soc)) return;
     this.asked.add(trade);
     this.busy = true;
     this.nextAt = this.host.time + stretch(JOB_GAP, this.host.coefficients().lives);
@@ -76,7 +79,8 @@ export class JobDirector {
 
   /** What the Narrator knows: who has the trade, the terrains, the items, the tags, the programs that exist. */
   private context(trade: string): JobProgramContext {
-    const people = readPeople(this.host.files()).people.filter((p) => normalTrade(p.job ?? '') === trade).slice(0, 3);
+    const soc = this.host.society?.() ?? SEED_SOCIETY;
+    const people = readPeopleView(this.host.files(), soc).people.filter((p) => normalTrade(p.job ?? '', soc) === trade).slice(0, 3);
     const tags = new Set([...this.host.modules.values()].filter((m) => m.manifest.kind !== 'data').flatMap((m) => m.manifest.tags ?? []));
     return {
       trade,
@@ -108,11 +112,12 @@ export class JobDirector {
         lacking('error', (e as Error).message);
         return undefined;
       }
+      const soc = this.host.society?.() ?? SEED_SOCIETY;
       // Another name of a program that exists: its words join that program, in a module of their own.
       const alias = readJobAlias(raw);
       const same = alias && programs.find((p) => p.id === alias.same_as);
       if (same) {
-        const names = [...new Set([trade, ...alias.names.map(normalTrade)].filter(Boolean))];
+        const names = [...new Set([trade, ...alias.names.map((n) => normalTrade(n, soc))].filter(Boolean))];
         this.writeModule(`${same.id}-${slug(trade)}`.slice(0, 48), trade, { id: `${same.id}-${slug(trade)}`.slice(0, 40), names, same_as: same.id });
         this.host.council.say('narrator', 'propone', `«${trade}» è un altro nome di «${same.names[0] ?? same.id}»: la stessa giornata`, undefined, JOB_TASK);
         return this.trades.jobPrograms().find((p) => p.id === same.id);

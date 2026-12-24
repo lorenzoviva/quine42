@@ -505,6 +505,11 @@ export interface Manifest {
    * its mouth.
    */
   delves?: import('./delve').DelveSpec[];
+  /**
+   * The tables of the people of the world (T790, ADR-0425; `src/kernel/societydata.ts`), in a base data module (`world.society`): words by
+   * language, life constants, house phases and roles, fork defaults and leanings, routines for individuals without a job program.
+   */
+  society?: import('./societydata').SocietySpec;
   /** An interface panel drawn by the kernel (slots, bars, texts, buttons); the module's Lua reacts. */
   ui?: UiPanel;
   /** Magic (data modules): runes by token, incantations by sequence of tokens. */

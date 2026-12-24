@@ -164,6 +164,7 @@ const FILES = {
   'sheet.ts': ['M', 'il foglio della catena delle scale'],
   'shortfalls.ts': ['C', 'le mancanze del Concilio'],
   'situation.ts': ['S', 'il tavolo della Direzione'],
+  'societydata.ts': ['P', 'lo schema, il validatore e il ripiego sul seme di world.society'],
   'stamps.ts': [{ D: 262, M: 384 }, 'timbri: le forme e i nomi dei ruoli sono dominio, la posa, i lotti e il porto motore', r],
   'stations.ts': ['M', 'le stazioni'],
   'steps.ts': ['P', 'il lavoro a passi'],
