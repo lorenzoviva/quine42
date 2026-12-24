@@ -10132,7 +10132,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T781, T791
 - Esito: verificati a schermo T791, T781 e T775 in molti, con foto e README in `docs/catture/T803/` e banco in `lab/banco/verifica-t803/`; typecheck verde, nessun file del gioco cambiato. Cinque difetti da fare task: (1) T781, la corsa sparisce quando si scarica un luogo qualunque (`checks` è `userdata`, non `table`); (2) T781, anello avanti e indietro se la pista non è tutta caricata; (3) T781, due cavalli sovrapposti (corsie 0,33 e 0,4); (4) già prima, la gente generata è solida e non cammina; (5) già prima, un capo scelto non si indossa a tasche piene. Non provato: i modelli veri; lo sparire della corsa in due schede.
 
-### T806 · La corsa dell'ippodromo: non sparisce, fa l'anello intero, una corsia a testa — `da fare`
+### T806 · La corsa dell'ippodromo: non sparisce, fa l'anello intero, una corsia a testa — `fatto` (`aa91aaa1`)
 - Pipeline: neon · sforzo extra · stima 2% · approvato · priorità 1
 - Step: 46
 - Contesto: tre difetti di `T781` visti a schermo da `T803` (`docs/catture/T803/README.md`, difetti 1-3, col modo di rivederli; foto 5 e 6; `dossier T781`, ADR-0432). Prima di `T781` non c'erano.
@@ -10152,6 +10152,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no, `neon` non ce l'ha. L'esito dice `BROWSER: da verificare`: la guarda `T807` se questo task è nel base quando arriva alla sua verifica, se no un task dopo.
 - Quando è fatto: test e typecheck verdi, `impianti.md`, righe `BROWSER:`, `CONFINE:` e Sicurezza; commit su `task/T806`.
 - Dipende da: T803
+- Esito: corretti in `universe/modules/world.precinct-service/logic.lua` i tre difetti di T781 segnalati da T803 (controllo `userdata`/`table` su `checks` per chunk con recupero a `day:phase` via indizio o `world.wanderers()`, anello semplice chiuso sui quattro lati senza caselle ripetute con smussatura a 8 direzioni centrata, 4 corsie equidistanti calcolate insieme e sfalsamento 0,6 caselle anche in ricarica), ricontrollati gli altri `type(...) == "table"` del seme (tutti su eventi), aggiornati `tests/contratto/prova.mondo/logic.lua`, `docs/architettura/impianti.md` e aggiunti i test in `tests/impianti-corsa.test.ts` (seme + copia sola lettura di `aurora`, tutti rossi prima e verdi dopo); typecheck e suite intera 536/536 (6339 test) verdi; sicurezza: nessuna superficie nuova; commit `aa91aaa1`. Non provato: verifica visiva nel browser.
 
 ### T807 · La gente scritta dal Concilio cammina e porta i capi scelti — `da fare`
 - Pipeline: claude · sforzo extra · stima 3% · approvato · browser · priorità 1
