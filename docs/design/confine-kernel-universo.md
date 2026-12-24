@@ -626,6 +626,18 @@ Ciò che manca non è scrivere dove nessuno guarda: con `on_return` e un registr
 - **Costo**: una lettura è una chiamata con una tabella piana: 20-60 µs.
 - **Versione**: `Z`.
 
+**Com'è stata fatta (T785, [ADR-0422](../adr/0422-i-registri-del-mondo-letti-da-lua.md)), e dove si è scostata da qui sopra.**
+
+- **`world.draw`**: `a` e `b` sono sale (un giorno, un luogo) come in `hash`, non un intervallo; e il testo si mescola due volte, perché `hashStr` da
+  solo dà a due testi che cambiano nell'ultima lettera due numeri vicini. Quindi **non** è l'estrazione dei bivi di oggi, che è `hashStr` di un
+  testo che comincia col seme: il passo 2 del § 6.4 la riceve dal kernel insieme ai tratti, che di qui non escono.
+- **Le imprese** hanno anche `id`, `type`, `state` e `place`: senza lo stato una finita e una ferma sembravano la stessa.
+- **I morti ci sono**, dopo i vivi: `alive` serviva a questo. **Chi il master ha dichiarato e il mondo aspetta** non ha `home`.
+- **L'indice dei luoghi** non bastava com'era: teneva i luoghi disegnati in questa sessione e, dalle mappe, quelli di prima; ora vi entra ogni piano
+  salvato, anche quelli dei luoghi accanto di un complesso, dove nessuno è ancora entrato.
+- **La cronaca** la scrive solo un modulo: da una riga del tappeto sarebbero le parole di un viandante.
+- **Il costo**: 7-17 µs un individuo o un luogo di gente; i luoghi costano di più (87 µs per 25, 410 per 121), quasi tutti di copia.
+
 ### 5.10 `R`: chiedere al Concilio
 
 La più delicata: è l'unica che spende soldi senza che un viandante abbia scritto niente.

@@ -738,6 +738,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/eventi.test.ts`, `tests/eventi.test.ts`
 - Esito: chiusa da T773 (ADR-0421), 24/12/2026, branch `task/T773`: le contromisure nascono con la primitiva. Una cosa da sapere: ciò che il kernel lascia fare «a chi agisce» in una partita di molti (essere portato da qualcosa, V-052) vale anche dentro un evento che quel viandante ha causato, un tick dopo la sua azione; resta per fatto suo, mai di un altro viandante, e chi è portato scende sempre dal menu. Non coperto: `world.open` dentro un evento non arriva a un client (solo le parole); il costo del ritorno da Lua (`bus.emit` con una tabella) è quello di prima, 11 µs a campo.
 
+### V-066 · I registri del mondo letti da Lua: le parole dei viandanti, il piano del master, chi legge senza fine, una riga di cronaca
+- Gravità: media
+- Stato: `chiusa`
+- Superficie: `world.places`, `world.people`, `world.person`, `world.ventures` (`Kernel.placesSeen`, `peopleSeen`, `personSeen`, `venturesSeen`, `src/kernel/registries.ts`), `world.chronicle` (`Kernel.chronicleAsked` → `Npc.chronicle` → `world/people.json`), `world.knob` (`Kernel.knobSeen`), `world.draw` e `hash_str`; i moduli dell'universo e le righe scritte sul tappeto che le chiamano
+- Proprietà violata: di un registro escono solo i campi nominati (regola 8f), mai i ricordi, le schede, i legami e le parole di un viandante (regola 9), né ciò che il master non ha ancora dato al mondo (ADR-0201); un modulo non consuma il mondo leggendo, e una domanda senza misura ha una risposta con un tetto (regole 7, 8e); ciò che si scrive nel registro passa dal kernel e non rompe la quarta parete (regole 0, 2), e un viandante non scrive nella memoria di un individuo (regola 8b)
+- Prova: test (T785)
+- Contromisura: gli elenchi stanno in `LUA_REGISTRY_FIELDS` (`src/kernel/contract.ts`) e `named` copia solo quei campi: un campo aggiunto a un individuo o a un'impresa resta a casa finché non lo si nomina lì e nel test, che li elenca. Ciò che torna è una tabella piana, una copia. Il nome di una regione trattenuta non esce (`openRegionAt`, lo stesso di `region_at`), né dove sarà un individuo dichiarato e atteso; la riserva e chi è solo nominato non ci sono. I tetti sono in `LUA_LIMITS.registries`: 8 letture a tick per modulo fra tutte e quattro (le righe del tappeto ne hanno una quota sola), oltre non torna niente e il guasto è `module:<id>:registries`, uno, che passa dopo un secondo quieto; 121 luoghi, 64 individui, 40 imprese a risposta. Un punto che non è un numero finito o è oltre 10¹² caselle (dove `cx + 1` finirebbe per essere `cx`, e il ciclo non finirebbe) non ha luoghi. Il registro degli individui si legge una volta per ogni volta che è scritto. La riga di cronaca passa da `cleanText` (una riga, 160 caratteri, niente segni di markup né caratteri invisibili) e da `metaBreak`, solo per un individuo vivo del registro, 4 all'ora del mondo per modulo, del peso più lieve; da una riga del tappeto mai (`luaModule` non c'è). Uno specchio non risponde; un universo che si legge soltanto non prende righe. `world.knob` legge solo le manopole di `LUA_KNOBS`, numeri da 0 a 1 che `publicFiles` già mostra
+- Task: T785
+- Test: `tests/sicurezza/registri-lua.test.ts`, `tests/registri-lua.test.ts`
+- Esito: chiusa da T785 (ADR-0422), 24/12/2026, branch `task/T785`: le contromisure nascono con la primitiva. Una cosa da sapere, che c'era già e non cambia: `ecs.get(id, "mind").history` dà a un modulo la conversazione degli individui **caricati**, cioè parole di viandanti; niente di ciò che un modulo scrive esce verso un modello se non per la cronaca, che il Narratore rilegge nelle riflessioni come già rilegge i ricordi. Chi darà a un modulo una domanda per il Concilio (`R`, T786) tratti ogni testo di un modulo come testo di un viandante.
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -809,6 +820,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-063 | — | — | `fuori-griglia.test.ts` | i pezzi di via sul filo e nella firma di un piano si provano sulle funzioni pure e sul server di sessione coi collegamenti finti: tests/sicurezza/fuori-griglia.test.ts |
 | V-064 | — | — | `scritture-concilio.test.ts` | i percorsi dei compiti si provano sul kernel, con le scritture dette di un compito e una Genesi coi modelli locali: tests/sicurezza/scritture-concilio.test.ts |
 | V-065 | — | — | `eventi.test.ts` | gli eventi in ascolto si provano sul kernel, sulla coda pura e sul server di sessione coi collegamenti finti: tests/sicurezza/eventi.test.ts |
+| V-066 | — | — | `registri-lua.test.ts` | i registri letti da Lua si provano sul kernel, nella sandbox e sulle funzioni pure: tests/sicurezza/registri-lua.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 

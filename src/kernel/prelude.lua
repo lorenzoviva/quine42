@@ -23,7 +23,7 @@ local randomseed = math.randomseed
 local clock = os.clock
 local byte, char, sub, strfind, tconcat, tinsert, tremove, tmove, tsort =
   string.byte, string.char, string.sub, string.find, table.concat, table.insert, table.remove, table.move, table.sort
-local utf8len, utf8codepoint, utf8offset = utf8.len, utf8.codepoint, utf8.offset
+local utf8len, utf8codepoint, utf8offset, utf8codes = utf8.len, utf8.codepoint, utf8.offset, utf8.codes
 
 -- The limits of universe code (ADR-0105). Exceeding one is a fault, not a hang.
 -- VM instructions per call into universe code, and for all of a tick (work in C functions counts in both).
@@ -763,6 +763,27 @@ local function hash(a, b, c, d)
   return h / 4294967296
 end
 
+-- A text as a whole number, 0..2^32-1 (T785): the kernel's `hashStr` (rng.ts), FNV-1a over the UTF-16 units of the text, so that a name with
+-- an accent, or a sign beyond them all, gives in Lua the number it gives in the kernel. A text that is not UTF-8 (only Lua can make one) is
+-- read byte by byte. In Lua, and not through the Host: a name costs less than the crossing, and the budget counts a long text.
+local function hash_str(s)
+  if type(s) ~= "string" then s = tostring(s) end
+  local h = 2166136261
+  if utf8len(s, 1, -1, true) then
+    for _, c in utf8codes(s, true) do
+      if c > 0xffff then
+        c = c - 0x10000
+        h = ((h ~ (0xd800 | (c >> 10))) * 16777619) & 0xffffffff
+        c = 0xdc00 | (c & 0x3ff)
+      end
+      h = ((h ~ c) * 16777619) & 0xffffffff
+    end
+    return h
+  end
+  for i = 1, #s do h = ((h ~ byte(s, i)) * 16777619) & 0xffffffff end
+  return h
+end
+
 local function split(names)
   local list = {}
   for n in gmatch(names, "[^,%s]+") do list[#list + 1] = n end
@@ -810,6 +831,23 @@ local function make_api()
     act = function(user, target, action) return host.act(user, target, action ~= nil and tostring(action) or nil) end,
     venture = function(id) return host.venture(id) end,
     venture_bring = function(id, item) return host.venture_bring(id, item ~= nil and tostring(item) or nil) end,
+    -- The registries of the world (T785, ADR-0422): what is written of it, loaded or not, field by field; copies, read only. One line in the
+    -- chronicle of an individual, which the kernel checks. A draw that is the universe's own, a knob of the lobby.
+    places = function(x, y, r)
+      if type(x) ~= "number" or type(y) ~= "number" then return {} end
+      return host.places(x, y, type(r) == "number" and r or 0)
+    end,
+    people = function(place) return host.people(place) end,
+    person = function(name) return host.person(name) end,
+    ventures = function(place) return host.ventures(place) end,
+    chronicle = function(name, text)
+      if type(name) ~= "string" or type(text) ~= "string" then return false, "name, text" end
+      local r = host.chronicle(name, text)
+      if r == true then return true end
+      return false, r
+    end,
+    draw = function(key, a, b) return host.draw(tostring(key), a, b) end,
+    knob = function(name) return host.knob(name) end,
     store_get = function(key) return host.store_get(tostring(key)) end,
     store_set = function(key, value) return host.store_set(tostring(key), value) end,
     -- The nature of the world (T437, ADR-0224): a copy each call, read only.
@@ -983,7 +1021,7 @@ function K.reset()
     math = copy(math), string = copy(string), table = copy(table), utf8 = copy(utf8),
     pairs = pairs, ipairs = ipairs, next = next, select = select, type = type,
     tostring = tostring, tonumber = safe_tonumber, pcall = safe_pcall, error = error, assert = assert,
-    unpack = table.unpack, print = log, log = log, hash = hash,
+    unpack = table.unpack, print = log, log = log, hash = hash, hash_str = hash_str,
     ecs = ecs, input = input, world = world, bus = bus, inventory = inventory, items = items, ui = ui,
   }
   -- Shared seeds (T35): the kernel reseeds before every call into universe code; reseeding from the

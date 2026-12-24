@@ -3,7 +3,8 @@
 // here each is written once:
 //
 //   1. the Lua API (`LUA_PRIMITIVES`), what the sandbox gives beside it (`LUA_GLOBALS`), the hooks the kernel calls (`LUA_HOOKS`), the events
-//      that cross (`LUA_EVENTS`), the components the kernel knows (`LUA_COMPONENTS`), the effects (`EFFECTS`);
+//      that cross (`LUA_EVENTS`), the fields of the registries Lua reads (`LUA_REGISTRY_FIELDS`), the components the kernel knows
+//      (`LUA_COMPONENTS`), the effects (`EFFECTS`);
 //   2. the fields of a manifest (`MANIFEST_FIELDS`);
 //   3. the tags of the MarkovJunior of the game (`MJ_TAGS`);
 //   4. the tasks of the Council: `CENSUS` (coefficients.ts), each with its shape and the lanes it writes in.
@@ -17,6 +18,7 @@
 //
 // A leaf: it imports types only, so the validator, the Council and the tools all read it.
 
+import type { CoefficientKey } from './coefficients';
 import type { Host } from './sandbox';
 import type { EffectType, Manifest } from './types';
 
@@ -86,6 +88,55 @@ export interface LuaPrimitive {
   host: readonly (keyof Host)[];
 }
 
+/**
+ * What Lua reads of the registries of the world (T785, ADR-0422), field by field: a place written, an individual, a venture. Lists of what
+ * goes, as those of src/session/files.ts (rule 8f): a field of a registry that is not named here stays home, whatever the registry holds.
+ * **Never** here the memories of an individual, their sheet, their bonds, what they said: they hold words of the wanderers (rule 9).
+ */
+export const LUA_REGISTRY_FIELDS = {
+  places: {
+    key: 'the key of the place, `"cx,cy"`, as the events and `on_return` name it',
+    cx: 'the place counted from the first, eastward',
+    cy: 'the same, southward',
+    name: 'its name',
+    region: 'the name of the region of the atlas it is in, when it is in one',
+    environment: 'the id of its environment (`"village"`)',
+    loaded: 'whether it has its things now: only a loaded place has entities',
+  },
+  people: {
+    name: 'the name, which nobody else has',
+    kind: 'the module of their body',
+    job: 'the trade, in the words of the world',
+    home: 'the key of the place they belong to',
+    stage: '`"child"`, `"adult"` or `"old"`',
+    alive: 'false for the dead, whom the registry keeps',
+  },
+  ventures: {
+    id: 'its id',
+    title: 'its title',
+    type: '`"construction"`, `"harvest"`, `"feast"`, `"research"`, `"reclamation"`, `"journey"` or `"election"`',
+    state: '`"active"`, `"waiting"` (something is missing), `"stopped"` or `"finished"`',
+    place: 'the key of its place',
+    phase: 'the name of the phase it is at, none when it is finished',
+    progress: 'how far along it is, 0 to 1',
+    x: 'where one works at it, a tile of the world',
+    y: 'the same',
+  },
+} as const;
+export type LuaRegistry = keyof typeof LUA_REGISTRY_FIELDS;
+
+/** A row of a registry as the reference spells it (`{name=, kind=, …}`), and what each field says. */
+const rowOf = (r: LuaRegistry): string => `{${Object.keys(LUA_REGISTRY_FIELDS[r]).map((f) => `${f}=`).join(', ')}}`;
+const fieldsOf = (r: LuaRegistry): string => Object.entries(LUA_REGISTRY_FIELDS[r]).map(([f, doc]) => `\`${f}\` ${doc}`).join('; ');
+
+/**
+ * The knobs of the lobby Lua reads (`world.knob`, T785), each a number from 0 to 1: how often the Council is asked for something, fixed while
+ * the game goes on (ADR-0133). A knob added to the census does not compile until it is said here whether Lua reads it.
+ */
+export const LUA_KNOBS = ['sessions', 'dialogues', 'plots', 'reviews', 'models', 'people', 'inhabitants', 'packs', 'entities', 'pieces', 'chunks', 'words', 'looks', 'actions', 'magic', 'death', 'repairs', 'studio', 'lives', 'interiors'] as const satisfies readonly CoefficientKey[];
+const KNOBS_WHOLE: [Exclude<CoefficientKey, (typeof LUA_KNOBS)[number]>] extends [never] ? true : { notSaid: Exclude<CoefficientKey, (typeof LUA_KNOBS)[number]> } = true;
+void KNOBS_WHOLE;
+
 export const LUA_PRIMITIVES = [
   // --- entities
   { name: 'ecs.get', since: '0.1', args: 'id, name', returns: 'the component, a table you can change, or `nil`', for: 'engineer', section: 'entities', host: ['get'], doc: 'The state lives here: `local w = ecs.get(id, "wander"); w.speed = 2` changes it. Never walk such a table with `pairs`: use lists of names you know (`for _, p in ipairs({"head","torso"}) do … end`). What only the kernel writes comes as a copy (see the components).' },
@@ -111,6 +162,8 @@ export const LUA_PRIMITIVES = [
   { name: 'world.path', since: '0.1', args: 'x, y, tx, ty, r', returns: 'the next point `{x=, y=}` of the way, or `nil`', for: 'engineer', section: 'world', host: ['path'], limits: 'the searches of a tick share 4 000 nodes: a long one goes on at the next ticks', doc: 'The way toward (tx, ty) that goes round what blocks, for a body of radius `r` (optional: an inhabitant\'s; pass `ecs.get(id, "body").r`). The point is reachable in a straight line from where one is; a goal inside something solid is reached as close as possible; while a long way is still being looked for it is the point one stands on (stay, and ask again at the next tick); `nil` if there is no way (then whoever walks gives up, does not push against the wall).' },
   { name: 'world.say', since: '0.1', args: 'text', returns: '', for: 'engineer', section: 'world', host: ['say'], limits: '300 characters', doc: 'A message to the wanderer who acts now.' },
   { name: 'world.speak', since: '0.1', args: 'id, text', returns: '', for: 'engineer', section: 'world', host: ['speak'], doc: 'A speech bubble over an entity.' },
+  { name: 'world.draw', since: '0.14', args: 'key, a, b', returns: 'a number, 0 to 1 (1 never)', for: 'engineer', section: 'world', host: ['draw'], doc: 'A draw of this universe: the same for the same `key` (a text) and the same whole numbers `a` and `b` (optional: a day, a place), whenever it is asked and on every machine, and another in another universe. For what must not change by asking again: whether it rains on that day (`world.draw("rain", day) < 0.3`), which song an inn sings. `math.random` draws anew each time.' },
+  { name: 'world.knob', since: '0.14', args: 'name', returns: 'a number, 0 to 1, or `nil` for a name that is no knob', for: 'engineer', section: 'world', host: ['knob'], doc: `A knob of the settings of the game, read only: how much of something the master wants (0: none). The knobs: ${LUA_KNOBS.map((k) => `\`"${k}"\``).join(', ')}. \`"lives"\` is how much the people live by themselves: a module that adds to their life does less where it is low.` },
   // --- containers, inventories, items
   { name: 'world.open', since: '0.1', args: 'id', returns: '`true` or `false`', for: 'engineer', section: 'things', host: ['open'], doc: 'Opens a container to the wanderer.' },
   { name: 'world.make_container', since: '0.1', args: 'id, capacity, loot', returns: '`true` or `false`', for: 'engineer', section: 'things', host: ['make_container'], limits: 'capacity 1-16', doc: 'Gives an entity an empty container, filled from the loot table `loot` the first time it is opened.' },
@@ -126,6 +179,7 @@ export const LUA_PRIMITIVES = [
   // --- the land
   { name: 'world.nature', since: '0.10', args: '', returns: '`{geography=, sky=, day=, gravity=, oxygen=}`', for: 'engineer', section: 'land', host: ['nature'], doc: 'The nature of the world, chosen when it was born and never changed (`day` the seconds of a day, `gravity` 1 as on the earth, `oxygen` whether bodies count their breath). Read it to fit what you write to this world (a jump to its gravity, a timer to its day); it cannot be changed, and the physics of the terrains (who walks, who swims, how fast) is the kernel\'s.' },
   { name: 'world.region_at', since: '0.10', args: 'x, y', returns: '`{name=, description=, island=}` or `nil`', for: 'engineer', section: 'land', host: ['region_at'], doc: 'The region of the atlas the place of that tile belongs to, and the id of the island under the tile in a world of islands. Read only.' },
+  { name: 'world.places', since: '0.14', args: 'x, y, r', returns: `a list of \`${rowOf('places')}\``, for: 'engineer', section: 'land', host: ['places'], limits: 'r at most 5 places, so 121 places; 8 readings of the registries a tick for a module', doc: `The places of the world written within \`r\` tiles of (x, y), the place of that point first and then the nearest, loaded or not: also where nobody is now (what somebody has seen, or a place ready to be seen). \`r\` left out: the place of that point. Of each: ${fieldsOf('places')}. The answer is the same whoever is looking, but for \`loaded\`. Read only, a copy.` },
   { name: 'world.islands', since: '0.10', args: 'x, y, r', returns: 'a list of `{id=, name=, x=, y=, radius=, islet=, body=}`', for: 'engineer', section: 'land', host: ['islands'], limits: 'r at most 720', doc: 'The islands within `r` tiles, the nearest first (`name` nil until the island is named; `islet` a cay between two far islands; in a world of the void the lands among the stars, `body` "station" or "asteroid"); empty where the world is not a world of islands nor of the void. Read only: a compass, a chart table, a lookout can point to a real island.' },
   { name: 'world.air_at', since: '0.10', args: 'x, y', returns: '`true` or `false`', for: 'engineer', section: 'land', host: ['air_at'], doc: 'Whether a body breathes at that tile (the terrain, the deck of a closed vehicle, the region, the environment; the void and an asteroid have none). Read only. Where the world counts the breath (`world.nature().oxygen`) the kernel drains `needs.oxygen` out of the air and gives it back in it: never write it yourself; an air tank is an item with `effects = { oxygen = N }`, a suit a worn item with `bonus = { breath = 10 }`. Elsewhere use it for what needs air (a flame that will not light, a bellows that does nothing).' },
   { name: 'world.stratum_at', since: '0.10', args: 'x, y, depth', returns: '`{code=, id=, name=, description=, color=}` or `nil`', for: 'engineer', section: 'land', host: ['stratum_at'], limits: 'depth 0-5', doc: 'The stratum under that tile at `depth` tiles below the ground (default `0`; `id` when it has one, e.g. `"topsoil"`, `"clay"`, `"sandbed"`, `"mud"`, `"bedrock"`, `"aquifer"`, `"ore"`, `"roots"`, `name` in the language of the world; `nil` off loaded places). Read only: use it for a well seeking an aquifer, a quarry digging clay or stone, a mine finding an ore vein, roots under a wood.' },
@@ -157,6 +211,10 @@ export const LUA_PRIMITIVES = [
   { name: 'world.act', since: '0.1', args: 'who, thing, action', returns: 'the text, or `nil`', for: 'engineer', section: 'people', host: ['act'], limits: 'within two and a half tiles', doc: 'An individual uses a thing as the wanderer does with "Usa" (its `on_act`, with `who` as `user`): only actions without effects.' },
   { name: 'world.venture', since: '0.5', args: 'id', returns: '`{does="carry"|"work"|"gather", x=, y=, …}` or `nil`', for: 'engineer', section: 'people', host: ['venture'], doc: 'The next step of the venture an individual works on. Only the kernel writes the file of the ventures.' },
   { name: 'world.venture_bring', since: '0.5', args: 'id, item', returns: 'how many were taken', for: 'engineer', section: 'people', host: ['venture_bring'], doc: 'Brings to the nearby venture what `id` has in the component `load` (or, for a wanderer, in the bag) and what it needs.' },
+  { name: 'world.people', since: '0.14', args: 'place', returns: `a list of \`${rowOf('people')}\``, for: 'engineer', section: 'people', host: ['people'], limits: '64 individuals; 8 readings of the registries a tick for a module', doc: `The individuals who belong to a place, by its key (\`"3,-2"\`; left out: of all the world), the living first, wherever they are now and whether their place is loaded or not. Of each: ${fieldsOf('people')}. Read only, a copy.` },
+  { name: 'world.person', since: '0.14', args: 'name', returns: `\`${rowOf('people')}\` or \`nil\``, for: 'engineer', section: 'people', host: ['person'], limits: '8 readings of the registries a tick for a module', doc: 'One individual by their whole name, as `world.people` gives them; `nil` when the registry has nobody with that name.' },
+  { name: 'world.ventures', since: '0.14', args: 'place', returns: `a list of \`${rowOf('ventures')}\``, for: 'engineer', section: 'people', host: ['ventures'], limits: '40 ventures; 8 readings of the registries a tick for a module', doc: `The works of many of a place, by its key (left out: of all the world), loaded or not. Of each: ${fieldsOf('ventures')}. Read only, a copy.` },
+  { name: 'world.chronicle', since: '0.14', args: 'name, text', returns: '`true`, or `false, why`', for: 'engineer', section: 'people', host: ['chronicle'], limits: '4 lines an hour of the world for a module; 160 characters', doc: 'A line in the chronicle of an individual, by their name: what they did today, in the language of the world and without the subject («ha vinto la gara dei remi»). They remember it, and may think it over. Only for what matters, never at every tick, and never a word a wanderer wrote; nothing of the game, of its code or of its makers.' },
   // --- keys and events
   { name: 'input.held', since: '0.1', args: 'action, id', returns: '`true` or `false`', for: 'engineer', section: 'input', host: ['held'], doc: 'Whether the wanderer with that body holds `up`, `down`, `left` or `right` (without `id`, whoever acts now).' },
   { name: 'bus.emit', since: '0.1', args: 'name, data', returns: '`true`, or `false` when the kernel does not take it', for: 'engineer', section: 'input', host: ['emit'], limits: '32 events said or caused by a module in a tick; `data` at most 2 KB and 4 tables deep, its numbers finite', doc: 'Says an event: the kernel hears the ones it knows at once (see the events), and the modules that listen to `"lua:<name>"` hear it at the next tick, in the order the events were said, never inside this call. `data` (optional) is a table of plain data, which reaches them as a copy.' },
@@ -194,6 +252,7 @@ export const LUA_GLOBALS: readonly LuaGlobal[] = [
   { name: 'log', for: 'engineer', doc: '`log(...)` writes a line in the log of the kernel (`print` is the same).' },
   { name: 'print', for: 'engineer', doc: '' },
   { name: 'hash', for: 'engineer', doc: '`hash(a, b, c, d)`: deterministic, 0..1.' },
+  { name: 'hash_str', for: 'engineer', doc: '`hash_str(text)`: a whole number from 0 to 4294967295, always the same for the same text and in every universe (`list[1 + hash_str(name) % #list]`); `world.draw` is the one that changes with the universe.' },
   { name: 'time', for: 'engineer', doc: 'The seconds of the world, a number (a symbol, not a function).' },
   { name: 'math', for: 'engineer', doc: '`math.random` is fine: the kernel seeds it, the same in every kernel.' },
   { name: 'string', for: 'engineer', doc: '' },
@@ -276,6 +335,16 @@ export const LUA_LIMITS = {
     deliveries: limit(64, 'the deliveries of a tick (an event to a module): what is left waits for the next tick, in order'),
     dataSize: limit(2048, 'the characters of the `data` of an event written as JSON'),
     dataDepth: limit(4, 'how deep the tables of the `data` of an event go'),
+  },
+  // What Lua reads and writes of the registries of the world (T785, ADR-0422).
+  registries: {
+    reads: limit(8, 'the readings of the registries (`world.places`, `people`, `person`, `ventures`) of a module in a tick: beyond, nothing comes back and the module has the fault `module:<id>:registries`'),
+    reach: limit(5, 'how far `world.places` looks from the place of its point, in places'),
+    places: limit(121, 'the places `world.places` gives'),
+    people: limit(64, 'the individuals `world.people` gives'),
+    ventures: limit(40, 'the ventures `world.ventures` gives'),
+    lines: limit(4, 'the lines `world.chronicle` writes for a module in an hour of the world (3600 seconds)'),
+    text: limit(160, 'the characters of a line of `world.chronicle`'),
   },
 } as const satisfies Record<string, Record<string, LuaLimit>>;
 

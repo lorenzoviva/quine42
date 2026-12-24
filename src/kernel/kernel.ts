@@ -5,7 +5,7 @@
 import { World, type Id } from './ecs';
 import { EventBus } from './events';
 import { Faults } from './faults';
-import { Sandbox, type Host } from './sandbox';
+import { flat, Sandbox, type Host } from './sandbox';
 import { describeEffect, repairGameSetup, validateEffects, Validator } from './validator';
 import { deathLevel, deathRule, fallbackDeath, type DeathVerdict } from './gameSetup';
 import { keptNature, crossingChanged, reshapedGravity, reshapedTerrain, reshapedWords, MAX_RESHAPED } from './reshape';
@@ -55,8 +55,9 @@ import { planErrors, type StoreyPlanSpec, type UnitTypeSpec } from './complexpla
 import { BAY, BRICK_LIMITS, type BrickProp, type BrickSpec } from './bricks';
 import { Repo, memoryStore, type Commit, type KeyValueStore, type Writer } from './repo';
 import { councilMayWrite } from './paths';
-import { GUARDED_COMPONENTS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type KernelEvent } from './contract';
+import { GUARDED_COMPONENTS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type KernelEvent } from './contract';
 import { eventData, EventQueue, type EventData, type Pending } from './eventqueue';
+import { named, PeopleSeen, placeKey, ventureRow, writtenPlace, WrittenPlaces, type Seen, type WrittenPlace } from './registries';
 import { Corona, campusModel, coronaNearby, coronaShown, tileNear, FOCUSED_RULES, folderOf, TABLETS_MAX, type CoronaTile, type Exhibit, type ShowcaseSource, type StudioItem } from './corona';
 import { Archive } from './archive';
 import { bibleBreaks, cleanBible, metaBreak } from './fourthwall';
@@ -80,7 +81,7 @@ import { alertOf, clampFrame, costBoard, liveFeed, SCREEN_NAME, timeline, type B
 import { Input } from './input';
 import { discoverModules, readConfig, repairAiSettings } from './universe';
 import { askedRunes, BINDINGS, carpetLine, CARPET_TOKENS, lex, tileIndex, COUNCIL_RUNE, extractLines, tokenize, type RuneComp, type RuneLine } from './runes';
-import { hash32, hashStr, hex, Rng } from './rng';
+import { hash32, hashStr, hex, Rng, steadyDraw } from './rng';
 import { CENSUS, knobOfTask, MAX_SESSIONS, newContentsCeiling, taskMayWrite, WANDERER_TASKS, Rationing, rationedKnob, repairActor, repairCoefficients, type ActorConfig, type Coefficients } from './coefficients';
 import { BudgetError, type AiModels } from './ai/models';
 import type { DecisionModels } from './ai/decisions';
@@ -313,7 +314,7 @@ interface Rise {
 const HELM_STILLS = 'core.movement';
 /** Where the body of who acts stands among the arguments of a hook (T773): when it is a wanderer's, what the hook says or breaks is their doing. */
 const HOOK_USER: Readonly<Record<string, number>> = { on_act: 1, on_interact: 1, on_use: 0, on_action: 0, on_slot: 0, on_ui: 0, apply: 1, use: 0 };
-/** The ticks without a refusal after which a fault of the events passes (T773): a second. */
+/** The ticks without a refusal after which a fault of the events, or of the readings of the registries (T785), passes (T773): a second. */
 const EVENT_QUIET = 60;
 /** The cause of a death as its event says it (T773): a closed list in English, whatever word the kernel keeps for its own texts. */
 const DEATH_CAUSES: Readonly<Record<string, string>> = { sete: 'thirst', fame: 'hunger', [DROWNED]: 'drowned', [ASPHYXIATED]: 'asphyxiated' };
@@ -1259,7 +1260,7 @@ export class Kernel {
     const chunks = opts.chunks ?? new MemoryChunks();
     const ported: ChunkStore = { load: async (key) => { const rec = await chunks.load(key); return rec && migratePlanRecord(rec); }, save: (key, rec) => chunks.save(key, rec), clear: () => chunks.clear(), ...(chunks.keys ? { keys: () => chunks.keys!() } : {}) };
     // A new plan of a read-only universe stays in this session (T312, ADR-0156).
-    this.chunkStore = new SealedChunks(ported, () => this.readOnly() !== undefined);
+    this.chunkStore = new SealedChunks(ported, () => this.readOnly() !== undefined, (key, rec) => this.placeWritten(key, rec.plan));
     this.forms = new Forms(opts.forms ?? new InlineRunner());
   }
 
@@ -1372,7 +1373,7 @@ export class Kernel {
     k.npc.reviewSociety();
     k.npc.reviewPlots();
     k.markDecorations();
-    void k.seedGraphChunks();
+    void k.seedPlaces();
     void k.reviewFourthWall();
     k.ai.limits = { text: k.config.ai.maxText };
     k.log('kernel', `universo «${name}» avviato su commit ${repo.head().id} (${repo.head().message}) — modelli: ${opts.ai.name}${synced ? ' — sincronizzato dal disco' : ''}`);
@@ -1433,6 +1434,15 @@ export class Kernel {
       act: (user, target, action) => this.npc.actAs(user, target, action),
       venture: (id) => (this.mirror ? undefined : this.npc.ventureStep(id)),
       venture_bring: (id, item) => (this.mirror ? 0 : this.npc.ventureBring(id, item)),
+      // The registries of the world (T785, ADR-0422): copies of the fields the Contract names, within the readings of a tick.
+      places: (x, y, r) => flat(this.registryRead() ? this.placesSeen(x, y, r) : []),
+      people: (place) => flat(this.registryRead() ? this.peopleSeen(place) : []),
+      person: (name) => (this.registryRead() ? flat(this.personSeen(name)) : undefined),
+      ventures: (place) => flat(this.registryRead() ? this.venturesSeen(place) : []),
+      chronicle: (name, text) => this.chronicleAsked(name, text),
+      // A draw of the universe (T785): of its seed, never of the tick; a knob of the lobby, read.
+      draw: (key, a, b) => steadyDraw(this.config.seed, key, a, b),
+      knob: (name) => this.knobSeen(name),
       // The lasting store (T245a, ADR-0138): the module running is the only one whose data a call sees. A rune, a mirror: nothing.
       store_get: (key) => (this.luaModule && !this.mirror ? this.stores.get(this.luaModule, key) : undefined),
       store_set: (key, value) => {
@@ -1621,7 +1631,7 @@ export class Kernel {
    * the event being heard. Undefined when it is the world's own. What that Lua says or breaks is heard as them.
    */
   private causing: string | undefined;
-  /** The tick each module last said an event that was not taken, and the tick the queue was last full: their faults pass after a quiet second. */
+  /** The tick something a module asks too often was last refused, by the key of its fault, and the tick the queue was last full: they pass after a quiet second. */
   private refusedAt = new Map<string, number>();
   private floodAt = -1;
   /** The part of the day the modules were last told (`day:phase`). */
@@ -1700,10 +1710,16 @@ export class Kernel {
 
   /** The module running said an event the kernel does not take: its fault, with the reason (one fault a module, until a quiet second). */
   private eventRefused(reason: string): false {
+    return this.askedTooOften('emit', reason);
+  }
+
+  /** The module running asks more than the kernel gives it (`what`): its fault, one until a quiet second, not one a call. Always false. */
+  private askedTooOften(what: 'emit' | 'registries', reason: string): false {
     const id = this.luaModule;
     if (id === undefined) return false;
-    this.refusedAt.set(id, this.tickCount);
-    this.faults.raise(`module:${id}:emit`, reason);
+    const key = `module:${id}:${what}`;
+    this.refusedAt.set(key, this.tickCount);
+    this.faults.raise(key, reason);
     return false;
   }
 
@@ -1766,11 +1782,139 @@ export class Kernel {
       this.floodAt = -1;
       this.faults.clear('events:flood');
     }
-    for (const [id, at] of this.refusedAt) {
+    for (const [key, at] of this.refusedAt) {
       if (this.tickCount - at <= EVENT_QUIET) continue;
-      this.refusedAt.delete(id);
-      this.faults.clear(`module:${id}:emit`);
+      this.refusedAt.delete(key);
+      this.faults.clear(key);
     }
+  }
+
+  // --- What the modules read of the registries (T785, ADR-0422; registries.ts) ----------------------
+
+  /** The individuals as Lua sees them, read once for each time their file is written. */
+  private readonly peopleRead = new PeopleSeen();
+  /** The places written, loaded or not. */
+  private readonly written = new WrittenPlaces();
+  /** The places of the graph of the last commit, for the moments before the maps are read. */
+  private graphPlacesRead?: { text: string | undefined; places: Map<string, WrittenPlace> };
+  /** The readings of the registries of each module in the tick `at` (the lines of the carpet share one, `''`). */
+  private registryReads = { at: -1, by: new Map<string, number>() };
+  /** When each module last wrote in the chronicles, in seconds of the world: the lines of its last hour. */
+  private chronicleLines = new Map<string, number[]>();
+
+  /** Whether whoever is running may read a registry once more in this tick (rule 8e): a module past its share has its fault. The kernel's own calls are free. */
+  private registryRead(): boolean {
+    const by = this.luaModule ?? (this.lineRunning ? '' : undefined);
+    if (by === undefined) return true;
+    if (this.registryReads.at !== this.tickCount) this.registryReads = { at: this.tickCount, by: new Map() };
+    const n = (this.registryReads.by.get(by) ?? 0) + 1;
+    this.registryReads.by.set(by, n);
+    const most = LUA_LIMITS.registries.reads.value;
+    return n <= most || this.askedTooOften('registries', `più di ${most} letture dei registri in un tick: leggi una volta e tieni ciò che serve`);
+  }
+
+  /** The head of the keys of the plans of this world (`recordKey`), made again when what it says of the world changes (its settings, its bible). */
+  private worldKey(): string {
+    const bible = this.files['world/bible.json'], config = this.config;
+    if (this.worldKeyRead?.bible !== bible || this.worldKeyRead.config !== config) this.worldKeyRead = { bible, config, key: this.recordKey({ key: '' } as Chunk) };
+    return this.worldKeyRead.key;
+  }
+  private worldKeyRead?: { bible: string | undefined; config: UniverseConfig; key: string };
+
+  /** A plan was kept (T785): its place is written, whether anybody is there or not. */
+  private placeWritten(record: string, plan: ChunkPlan): void {
+    const world = this.worldKey();
+    const at = record.startsWith(world) ? /^(-?\d+),(-?\d+)$/.exec(record.slice(world.length)) : null;
+    if (at) this.written.save(world, writtenPlace(Number(at[1]), Number(at[2]), plan.place?.name, plan.layout));
+  }
+
+  /** The places the graph of the last commit knows (T785): only until the maps of the universe are read. */
+  private graphPlaces(): ReadonlyMap<string, WrittenPlace> {
+    const text = this.files[GRAPH_FILE];
+    if (!this.graphPlacesRead || this.graphPlacesRead.text !== text)
+      this.graphPlacesRead = { text, places: new Map(chunksOf(readGraph(this.files)).map((p) => [`${p.cx},${p.cy}`, writtenPlace(p.cx, p.cy, p.nome, p.ambiente)])) };
+    return this.graphPlacesRead.places;
+  }
+
+  /**
+   * What `world.places(x, y, r)` gives Lua (T785): the places written within r tiles of a point (its own place, and at most `reach` places
+   * around it), its own first and then the nearest, each with the fields the Contract names. Of what is written and not of what is loaded, so
+   * a module finds the same whoever is looking; the region is the world's (one the master holds is not said, as in `region_at`).
+   */
+  placesSeen(x: unknown, y: unknown, r?: unknown): Array<Seen<'places'>> {
+    // Past what a tile is counted in (`cx + 1` must be another place) there is no world.
+    if (this.mirror || typeof x !== 'number' || typeof y !== 'number' || !(Math.abs(x) < 1e12) || !(Math.abs(y) < 1e12)) return [];
+    const S = this.config.chunkSize, L = LUA_LIMITS.registries;
+    const reach = typeof r === 'number' && r > 0 ? Math.min(r, L.reach.value * S) : 0;
+    const world = this.worldKey();
+    const own = this.chunkKey(Math.floor(x / S), Math.floor(y / S));
+    const out: Array<{ p: WrittenPlace; key: string; d: number }> = [];
+    for (let cy = Math.floor((y - reach) / S); cy <= Math.floor((y + reach) / S); cy++)
+      for (let cx = Math.floor((x - reach) / S); cx <= Math.floor((x + reach) / S); cx++) {
+        const key = this.chunkKey(cx, cy);
+        const p = this.written.get(world, key, () => this.graphPlaces());
+        if (p) out.push({ p, key, d: key === own ? 0 : Math.hypot((cx + 0.5) * S - x, (cy + 0.5) * S - y) });
+      }
+    return out
+      .sort((a, b) => a.d - b.d || a.p.cx - b.p.cx || a.p.cy - b.p.cy)
+      .slice(0, L.places.value)
+      .map(({ p, key }) => named('places', { ...p, key, region: this.openRegionAt(p.cx, p.cy)?.name, loaded: this.chunks.get(key)?.stage === 'planned' }));
+  }
+
+  /** What `world.people(place)` gives Lua (T785): the individuals of a place by its key, or of all the world, the living first. */
+  peopleSeen(place?: unknown): ReadonlyArray<Seen<'people'>> {
+    const key = placeKey(place);
+    if (this.mirror || ((place !== undefined && place !== null) && key === undefined)) return [];
+    return this.peopleRead.list(this.files, key).slice(0, LUA_LIMITS.registries.people.value);
+  }
+
+  /** What `world.person(name)` gives Lua (T785): one individual by name, or undefined. */
+  personSeen(name: unknown): Seen<'people'> | undefined {
+    return this.mirror || typeof name !== 'string' ? undefined : this.peopleRead.get(this.files, name);
+  }
+
+  /** What `world.ventures(place)` gives Lua (T785): the ventures of a place by its key, or of all the world. */
+  venturesSeen(place?: unknown): Array<Seen<'ventures'>> {
+    const key = placeKey(place);
+    if (this.mirror || ((place !== undefined && place !== null) && key === undefined)) return [];
+    return this.npc.venturesNow().filter((v) => key === undefined || v.chunk === key).slice(0, LUA_LIMITS.registries.ventures.value).map(ventureRow);
+  }
+
+  /** What `world.knob(name)` gives Lua (T785): a knob of the lobby, of those the Contract names; never another setting. */
+  knobSeen(name: unknown): number | undefined {
+    const knob = LUA_KNOBS.find((k) => k === name);
+    return knob === undefined || this.mirror ? undefined : this.coefficients()[knob];
+  }
+
+  /**
+   * `world.chronicle(name, text)` (T785): the one thing Lua writes in a registry, a line in the chronicle of a living individual. The kernel
+   * checks it (rule 2): one clean line, that does not break the fourth wall (rule 0, the local filter), at most `lines` an hour of the world
+   * for a module. Only a module writes one, never a line of the carpet: what a wanderer writes there would be their words in the memory of
+   * an individual, and in what the Council reads of them. True, or why not.
+   */
+  private chronicleAsked(name: unknown, text: unknown): true | string {
+    const by = this.luaModule;
+    if (by === undefined) return 'solo un modulo scrive nella cronaca di qualcuno';
+    if (this.mirror) return 'solo il mondo scrive la cronaca dei suoi individui';
+    if (this.readOnly() !== undefined || this.foreignUniverse()) return 'questo universo si legge soltanto';
+    const L = LUA_LIMITS.registries;
+    if (typeof text !== 'string' || text.length > L.text.value * 4) return `la riga: un testo di al più ${L.text.value} caratteri`;
+    const line = cleanText(text, L.text.value, 'la riga');
+    if ('error' in line) return line.error;
+    const wall = metaBreak(line.text, wordsOf(this.files), languageOf(this.files));
+    if (wall) return `dentro il mondo non si dice «${wall}»`;
+    const who = this.personSeen(name);
+    if (!who) return 'nel registro nessuno si chiama così';
+    if (!who.alive) return `${who.name} non vive più`;
+    const hour = (this.chronicleLines.get(by) ?? []).filter((t) => this.time - t < CONTENT_HOUR);
+    if (hour.length >= L.lines.value) {
+      const why = `al più ${L.lines.value} righe di cronaca in un'ora del mondo`;
+      this.noteLimitGap('world.chronicle', by, why);
+      return why;
+    }
+    this.chronicleLines.set(by, [...hour, this.time]);
+    this.npc.chronicle(String(who.name), line.text);
+    return true;
   }
 
   /** The part of the day (T773): the modules hear when it changes, and the one the world opens in, one module a tick. */
@@ -2386,6 +2530,7 @@ export class Kernel {
       // What was said was of the world of before (T773): nothing waits, and the part of the day is told again.
       this.events.clear();
       this.phaseTold = undefined;
+      this.chronicleLines.clear();
     }
 
     const { modules, errors } = discoverModules(files, this.validator);
@@ -23771,6 +23916,12 @@ export class Kernel {
     }
   }
 
+  /** The region of a place the world knows: the first place is nobody's, and one the master holds (ADR-0201) is their plan, not the world's yet. */
+  private openRegionAt(cx: number, cy: number): Region | undefined {
+    const r = cx === 0 && cy === 0 ? undefined : regionAt(this.atlasNow(), cx, cy);
+    return r && !(r.master && r.kind === 'held') ? r : undefined;
+  }
+
   /**
    * What `world.region_at(x, y)` gives Lua (T441, ADR-0229): the region of the place of the tile (the Cartographer's or the master's; the first
    * place is nobody's, a region held is the master's plan and not the world's) and the island under the tile in an archipelago. A copy.
@@ -23779,8 +23930,7 @@ export class Kernel {
     if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y)) return undefined;
     const S = this.config.chunkSize;
     const cx = Math.floor(x / S), cy = Math.floor(y / S);
-    const r = cx === 0 && cy === 0 ? undefined : regionAt(this.atlasNow(), cx, cy);
-    const region = r && !(r.master && r.kind === 'held') ? r : undefined;
+    const region = this.openRegionAt(cx, cy);
     const lattice = this.lattice(cx);
     const island = lattice ? islandAtTile(this.config.seed, x, y, lattice) : undefined;
     if (!region && !island) return undefined;
@@ -26488,9 +26638,39 @@ export class Kernel {
     this.files = { ...this.files, [GRAPH_FILE]: this.repo.working[GRAPH_FILE]! };
   }
 
-  /** The places planned in earlier sessions that the graph does not have yet (from the universe's maps). */
-  private async seedGraphChunks(): Promise<void> {
-    const maps = (await this.repo.backend?.listMaps?.().catch(() => [])) ?? [];
+  /** The places planned in earlier sessions, from the universe's maps read once: for the graph, and as the places written (T785). */
+  private async seedPlaces(): Promise<void> {
+    const maps = await this.repo.backend?.listMaps?.().catch(() => undefined);
+    this.seedGraphChunks(maps ?? []);
+    await this.listWritten(maps);
+  }
+
+  /**
+   * The places written when the universe was opened (T785): its maps, with their names; where there are none (the browser without the server, a
+   * test), the plans of the store, each read for its name. Where neither says anything (a list that did not come reads as an empty one) the
+   * places stay those of the graph.
+   */
+  private async listWritten(maps: ReadonlyArray<{ file: string; name: string; layout: string }> | undefined): Promise<void> {
+    const world = this.worldKey();
+    const prefix = world.replace(/[:,]/g, '_');
+    const out = new Map<string, WrittenPlace>();
+    for (const m of maps ?? []) {
+      const at = m.file.startsWith(prefix) ? /^(-?\d+)_(-?\d+)$/.exec(m.file.slice(prefix.length)) : null;
+      if (at) out.set(this.chunkKey(Number(at[1]), Number(at[2])), writtenPlace(Number(at[1]), Number(at[2]), m.name, m.layout ? internalName('ambienti', m.layout) : undefined));
+    }
+    const keys = this.chunkStore.keys ? await this.chunkStore.keys().catch(() => undefined) : undefined;
+    if (!maps?.length && !keys) return;
+    for (const key of keys ?? []) {
+      const at = key.startsWith(world) ? /^(-?\d+),(-?\d+)$/.exec(key.slice(world.length)) : null;
+      if (!at || out.has(`${at[1]},${at[2]}`)) continue;
+      const plan = (await this.chunkStore.load(key).catch(() => undefined))?.plan;
+      if (plan?.place) out.set(`${at[1]},${at[2]}`, writtenPlace(Number(at[1]), Number(at[2]), plan.place.name, plan.layout));
+    }
+    this.written.list(world, out.values());
+  }
+
+  /** The places of the universe's maps the graph does not have yet. */
+  private seedGraphChunks(maps: ReadonlyArray<{ file: string; name: string; layout: string }>): void {
     if (!maps.length) return;
     const prefix = this.recordKey({ cx: 0, cy: 0, key: '' } as Chunk).replace(/[:,]/g, '_');
     const known = new Set(chunksOf(readGraph(this.files)).map((p) => `${p.cx},${p.cy}`));

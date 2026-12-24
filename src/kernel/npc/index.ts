@@ -259,6 +259,11 @@ export class Npc {
     return this.worksites.ventures();
   }
 
+  /** The same, not copied: for who reads and changes nothing (T785). */
+  venturesNow(): readonly Venture[] {
+    return this.worksites.venturesNow();
+  }
+
   // --- What the Narrator writes for the people (T245g) ------------------------------------------
 
   /** The Narrator writes the program of a trade now (`job.program`), whatever the queue: the program, or undefined. */

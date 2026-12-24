@@ -4119,6 +4119,24 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/sandbox.ts`; `docs/architettura/lua-sandbox.md`, `docs/design/confine-kernel-universo.md`
 - **Da non usare**: «tabella copiata», «snapshot» (per la copia data a Lua); «piana» per dire senza tabelle dentro (ne può avere, entro i suoi tetti)
 
+### Registri letti da Lua
+- **Inglese**: `LUA_REGISTRY_FIELDS`, `named`, `PeopleSeen`, `placesSeen`, `peopleSeen`, `venturesSeen`
+- **Definizione**: ciò che un modulo sa del mondo senza che sia caricato (ADR-0422, la primitiva `O` di T183): i luoghi scritti, gli individui, le imprese, con `world.places`, `world.people`, `world.person`, `world.ventures`. Per **elenchi di campi**: escono solo quelli che il registro del Contratto nomina, mai ricordi, schede, legami né parole di un viandante, e la risposta non dipende da chi guarda. In un registro un modulo scrive una cosa sola, una riga di cronaca (`world.chronicle`).
+- **Dove vive**: `src/kernel/registries.ts`, `src/kernel/contract.ts`, `src/kernel/kernel.ts`; `docs/architettura/contratto.md`
+- **Da non usare**: «database», «query» (per queste letture); «registro» da solo dove si può confondere col registro del Contratto o del Concilio
+
+### Luogo scritto
+- **Inglese**: `WrittenPlaces`, `WrittenPlace`, `writtenPlace`
+- **Definizione**: un luogo che ha un piano, sul disco dell'universo o salvato in questa sessione, che sia caricato o no e che qualcuno lo abbia visto o no (ADR-0422). Diverso da un luogo caricato, che ha le sue cose adesso, e da una bozza, che un piano non l'ha.
+- **Dove vive**: `src/kernel/registries.ts`
+- **Da non usare**: «luogo pianificato» (per dire che ha un piano sul disco: `planned` è lo stadio di un luogo caricato), «luogo esplorato»
+
+### Estrazione dell'universo
+- **Inglese**: `world.draw`, `steadyDraw`
+- **Definizione**: un numero da 0 a 1 che è di un universo e di una domanda (un testo e due numeri interi), dal suo seme: lo stesso ogni volta che si chiede e su ogni macchina, un altro in un altro universo (ADR-0422). Diverso da `math.random` dei moduli, che estrae di nuovo a ogni chiamata, e da `hash` e `hash_str`, uguali in ogni universo.
+- **Dove vive**: `src/kernel/rng.ts`, `src/kernel/prelude.lua`
+- **Da non usare**: «numero casuale» (è fermo), «sorte»
+
 ### Tetti di Lua
 - **Inglese**: `LUA_LIMITS`, `LuaLimit`
 - **Definizione**: la tabella sola dei limiti di ciò che Lua chiede al kernel (ADR-0421, regola 8e), nel registro del Contratto: quanti eventi un modulo ascolta e dice a tick, quanti ne aspettano, quanto grandi sono i loro dati. Ogni primitiva nuova ci scrive i suoi, e ognuno ha il suo test in `tests/sicurezza/`. I tetti delle funzioni di prima stanno ancora, a parole, nella loro riga (`limits`); quelli di istruzioni e memoria sono della sandbox (ADR-0105).
