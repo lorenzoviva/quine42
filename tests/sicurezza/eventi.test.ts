@@ -80,6 +80,7 @@ describe('V-065 · gli eventi in ascolto da Lua', () => {
   it('V-065 un’inondazione: un modulo che dice mille eventi in un tick si ferma alla sua quota, e ha il suo guasto', async () => {
     const k = await bootWith({ 'prova.piena': FLOODER, 'prova.conta': COUNTER });
     k.tick(DT);
+    while (k.events.size) k.tick(DT);
     // A thousand in one call: its share is taken, the rest is refused to its face.
     expect(k.runModule('prova.piena', 'flood', 1000).value).toBe(L.emits.value);
     expect(k.events.size).toBe(L.emits.value);
@@ -153,6 +154,7 @@ return M`,
     for (let i = 0; i < 9; i++) mods[`prova.piena${i}`] = { ...FLOODER, singleton: undefined };
     const k = await bootWith(mods);
     k.tick(DT);
+    while (k.events.size) k.tick(DT);
     let taken = 0;
     for (let i = 0; i < 9; i++) taken += k.runModule(`prova.piena${i}`, 'flood', L.emits.value).value as number;
     // Nine modules within their share are more than the modules' part of the queue: the rest is dropped, and the queue says so.
@@ -177,6 +179,7 @@ return M`,
   it('V-065 i dati: un NaN, un infinito, troppo grande, troppo profondo o non una tabella non partono; funzioni e cicli non attraversano', async () => {
     const k = await bootWith({ 'prova.piena': FLOODER, 'prova.conta': COUNTER, 'prova.orecchio': EAR });
     k.tick(DT);
+    while (k.events.size) k.tick(DT);
     const say = (what: string) => k.runModule('prova.piena', 'say', what).value;
     for (const [what, why] of [['nan', 'non è un numero finito'], ['inf', 'non è un numero finito'], ['big', 'caratteri di dati'], ['deep', 'livelli'], ['number', 'una tabella']] as const) {
       k.faults.clear('module:prova.piena:emit');

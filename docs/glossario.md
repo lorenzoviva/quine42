@@ -1499,9 +1499,9 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: `precinct.strands` e `precinct.fronts` nel piano, le reti `precinct.<id>.<anello>` di un luogo.
 
 ### Servizio di un impianto
-- **Inglese**: `PrecinctService`, `serviceTick`, `servicePoints`, `precinctPath`, il componente `service`
-- **Definizione**: ciò che corre sulla sede interna di un impianto a ore fisse (i cavalli di un ippodromo): dove sta ognuno è una funzione del tempo del mondo, una corsa di tanti giri ogni tanti secondi e poi fermi alla partenza; cose del luogo che il kernel mette e toglie, che nessuno monta (T742).
-- **Dove vive**: `src/kernel/precinct.ts`, `src/kernel/kernel.ts`
+- **Inglese**: `PrecinctService`, `net_ride`, `netRide`, `rideTick`, `readRideOptions`, `rideTarget`
+- **Definizione**: ciò che corre sulla sede interna di un impianto a ogni fase del giorno (i cavalli di un ippodromo): un modulo di base del seme (`world.precinct-service`, guidato solo da eventi senza `update`, ADR-0432) scopre l'anello con `world.net_route`, mette i corridori con tinta e corsia e li affida a `world.net_ride(who, via, { speed, laps, lane })` (`rideTick` nel kernel); cose del luogo che nessuno monta, tolte allo scarico (T742, T781).
+- **Dove vive**: `universe/modules/world.precinct-service/`, `src/kernel/netlua.ts`, `src/kernel/precinct.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «linea» (è una tratta delle reti), «corsa» per il servizio intero (la corsa è una delle sue)
 
 ### Ipogeo

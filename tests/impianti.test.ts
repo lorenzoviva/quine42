@@ -439,10 +439,11 @@ describe("l'ippodromo di aurora nel mondo (T742)", () => {
 
     // Both wanderers stand on the hippodrome together: server moves 4 runners, both mirrors show exactly 4, moving, with activity: run and no service/track_runner leaked.
     const hx = (hip.x + 1.5) * S, hy = (hip.y + 2.5) * S;
+    const shift = (k as unknown as { shiftWanderer(dx: number, dy: number): void }).shiftWanderer.bind(k);
     for (const id of ['anna', 'bruno']) {
       k.as(id, () => {
         const w = k.wandererPos();
-        k.shiftWanderer(hx - w.x, hy - w.y);
+        shift(hx - w.x, hy - w.y);
       });
     }
     step(20);
