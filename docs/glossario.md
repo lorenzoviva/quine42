@@ -2899,7 +2899,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Cronaca di un individuo
 - **Inglese**: `chronicle`, `ChronicleLine`, `addChronicle`, `CHRONICLE_MAX`, `newLines`
-- **Definizione**: ciò che un individuo ha fatto, una riga per volta col giorno del mondo, scritta dal kernel senza chiamate (un evento della sua vita, un bivio, un'impresa finita), al più 24 righe: la memoria di ciò che ha fatto, distinta dai ricordi (ciò che gli è stato detto). Una riflessione raccoglie le righe nella storia (T245i, ADR-0343).
+- **Definizione**: ciò che un individuo ha fatto, una riga per volta col giorno del mondo, scritta dal kernel senza chiamate (un evento della sua vita, un bivio, un'impresa finita) o chiesta da un modulo con `world.chronicle` (ADR-0422), al più 24 righe: la memoria di ciò che ha fatto, distinta dai ricordi (ciò che gli è stato detto). Una riflessione raccoglie le righe nella storia (T245i, ADR-0343).
 - **Dove vive**: `src/kernel/npc/society.ts`, `src/kernel/npc/lifetimes.ts`, `world/people.json`
 - **Da non usare**: `diario`, `log`, `storia` (la storia è il racconto dell'individuo che la riflessione riscrive), `Cronaca` da sola nel codice (è il grado 0 della manopola delle vite)
 - **Fermo**: `chronicle` in `world/people.json`, coi campi `day`, `text`, `weight`; `reflected`.
@@ -4118,6 +4118,24 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Definizione**: ciò che il kernel dà a Lua come **copia** e non come vista (ADR-0421): una tabella Lua vera coi soli dati di un oggetto del kernel, e tabelle dentro, fatta una volta nell'attraversamento. Lua la legge, la scorre con `pairs` e la tiene senza altri attraversamenti, e ciò che ci scrive è suo; una vista invece riattraversa a ogni campo letto. Per ciò che Lua legge più di una volta e non deve riscrivere: i dati di un evento, un elenco del kernel.
 - **Dove vive**: `src/kernel/sandbox.ts`; `docs/architettura/lua-sandbox.md`, `docs/design/confine-kernel-universo.md`
 - **Da non usare**: «tabella copiata», «snapshot» (per la copia data a Lua); «piana» per dire senza tabelle dentro (ne può avere, entro i suoi tetti)
+
+### Registri letti da Lua
+- **Inglese**: `LUA_REGISTRY_FIELDS`, `named`, `PeopleSeen`, `placesSeen`, `peopleSeen`, `venturesSeen`
+- **Definizione**: ciò che un modulo sa del mondo senza che sia caricato (ADR-0422, la primitiva `O` di T183): i luoghi scritti, gli individui, le imprese, con `world.places`, `world.people`, `world.person`, `world.ventures`. Per **elenchi di campi**: escono solo quelli che il registro del Contratto nomina, mai ricordi, schede, legami né parole di un viandante, e la risposta non dipende da chi guarda. In un registro un modulo scrive una cosa sola, una riga di cronaca (`world.chronicle`).
+- **Dove vive**: `src/kernel/registries.ts`, `src/kernel/contract.ts`, `src/kernel/kernel.ts`; `docs/architettura/contratto.md`
+- **Da non usare**: «database», «query» (per queste letture); «registro» da solo dove si può confondere col registro del Contratto o del Concilio
+
+### Luogo scritto
+- **Inglese**: `WrittenPlaces`, `WrittenPlace`, `writtenPlace`
+- **Definizione**: un luogo che ha un piano, sul disco dell'universo o salvato in questa sessione, che sia caricato o no e che qualcuno lo abbia visto o no (ADR-0422). Diverso da un luogo caricato, che ha le sue cose adesso, e da una bozza, che un piano non l'ha.
+- **Dove vive**: `src/kernel/registries.ts`
+- **Da non usare**: «luogo pianificato» (per dire che ha un piano sul disco: `planned` è lo stadio di un luogo caricato), «luogo esplorato»
+
+### Estrazione dell'universo
+- **Inglese**: `world.draw`, `steadyDraw`
+- **Definizione**: un numero da 0 a 1 che è di un universo e di una domanda (un testo e due numeri interi), dal suo seme: lo stesso ogni volta che si chiede e su ogni macchina, un altro in un altro universo (ADR-0422). Diverso da `math.random` dei moduli, che estrae di nuovo a ogni chiamata, e da `hash` e `hash_str`, uguali in ogni universo.
+- **Dove vive**: `src/kernel/rng.ts`, `src/kernel/prelude.lua`
+- **Da non usare**: «numero casuale» (è fermo), «sorte»
 
 ### Tetti di Lua
 - **Inglese**: `LUA_LIMITS`, `LuaLimit`

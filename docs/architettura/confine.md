@@ -110,7 +110,9 @@ Le otto risposte del 23/12/2026 a [`domande/T768.md`](../pipeline/domande/T768.m
 | 7 | l'Ingegnere a turni | tre livelli in lobby, e prima un banco a pagamento da 5 $ |
 | 8 | le parole di un mondo | un cricchetto: il conto non cresce, file per file, e le espressioni passano ai dati quando il loro file viene toccato |
 
-Il registro del Contratto, il suo test, le mancanze di primitive nel registro del Concilio ([ADR-0419](../adr/0419-le-mancanze-di-primitive-nel-registro-del-concilio.md)) e gli **eventi in ascolto** (`events`, `M.on_event`, [ADR-0421](../adr/0421-gli-eventi-in-ascolto-e-la-tabella-piana.md)), la prima delle primitive nuove e il perno delle altre, con la tabella piana e i tetti in `LUA_LIMITS` (→ [`contratto.md`](contratto.md#gli-eventi)), ci sono. Non ci sono ancora: le altre primitive (cose posate, pannelli ricchi, azioni di
-forma, effetti, input, ambiente, fuori vista, le domande al Concilio), le librerie `lib.*`, i cataloghi e i timbri nel seme, la gente del
+Il registro del Contratto, il suo test, le mancanze di primitive nel registro del Concilio ([ADR-0419](../adr/0419-le-mancanze-di-primitive-nel-registro-del-concilio.md)) e gli **eventi in ascolto** (`events`, `M.on_event`, [ADR-0421](../adr/0421-gli-eventi-in-ascolto-e-la-tabella-piana.md)), la prima delle primitive nuove e il perno delle altre, con la tabella piana e i tetti in `LUA_LIMITS` (→ [`contratto.md`](contratto.md#gli-eventi)), ci sono. C'è anche il **fuori vista** ([ADR-0422](../adr/0422-i-registri-del-mondo-letti-da-lua.md)): i luoghi, gli individui e le
+imprese letti per elenchi di campi, una riga di cronaca, il caso dell'universo, le manopole (→ [`contratto.md`](contratto.md#i-registri-letti-da-lua)).
+Non ci sono ancora: le altre primitive (cose posate, pannelli ricchi, azioni di
+forma, effetti, input, ambiente, le domande al Concilio), le librerie `lib.*`, i cataloghi e i timbri nel seme, la gente del
 mondo come dati e politica, l'Ingegnere a turni, un compito che scriva un impianto o
 un ipogeo. Sono la catena dello step 46, un task per voce.

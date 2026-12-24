@@ -9755,7 +9755,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T784`.
 - Dipende da: T773
 
-### T785 · `O`: i luoghi lontani, i registri per campi, la cronaca, il caso e le manopole (A12) — `da fare`
+### T785 · `O`: i luoghi lontani, i registri per campi, la cronaca, il caso e le manopole (A12) — `fatto` (`10d80fde`)
 - Pipeline: claude · sforzo extra · stima 4.5% · approvato · priorità 14
 - Step: 46
 - Contesto: studio § 5.9. Prerequisito della gente del mondo.
@@ -9768,6 +9768,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: test e typecheck verdi; commit su `task/T785`.
 - Dipende da: T773
+- Esito: primitiva `O` (ADR-0422, kernel 0.14.38): `world.places/people/person/ventures` per elenchi di campi (`LUA_REGISTRY_FIELDS`, filtro in `src/kernel/registries.ts`) come tabelle piane, uguali coi luoghi caricati o no salvo `loaded`; indice dei luoghi scritti dalle mappe lette all'apertura più ogni piano salvato; `world.chronicle` (riga pulita di al più 160 caratteri, quarta parete locale, 4 all'ora per modulo, mai dal tappeto); `world.draw`, `hash_str`, `world.knob` (`LUA_KNOBS`); tetti in `LUA_LIMITS.registries` col guasto `module:<id>:registries`; Contratto con la tabella dei registri, glossario, studio § 5.9 e dettagli aggiornati, `AGENTS.md` a 54 189 byte. Misure: individuo 7 µs, gente di un luogo 17, 25 luoghi 87, 121 luoghi 410. Scostamenti: `a` e `b` di `world.draw` sono sale e non un intervallo; le imprese danno anche `id`, `type`, `state`, `place`; chi è dichiarato e atteso non ha `home`. Test: suite intera una volta (`node node_modules/vitest/vitest.mjs run` nel turno), 6 072 verdi e 1 rosso solo per tempo scaduto (`tests/complex.test.ts`), verde da solo; nessun rosso dal merge di T773; dopo la suite è cambiata solo una riga del glossario; typecheck verde. In `tests/internal-names.test.ts` escluso `world.ventures`, nato inglese. Sicurezza: V-066 aggiunta e chiusa alla nascita (`tests/sicurezza/registri-lua.test.ts`; il numero può scontrarsi con altri task). Manca: un modulo del seme che la usi (la prova `tests/contratto/prova.registri`). Non provato: se l'Ingegnere la usa bene coi modelli veri, e il browser (non chiesto).
 
 ### T786 · `R`: chiedere al Concilio da Lua, scelte, battute e testi (A13) — `da fare`
 - Pipeline: fable · sforzo max · stima 6% · approvato · priorità 15

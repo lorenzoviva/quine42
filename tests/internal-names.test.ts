@@ -136,7 +136,8 @@ describe('la tabella della lingua interna', () => {
     // The components a client gets and the API of the ventures speak the contract 0.5 (T308b): nothing Italian is left.
     expect(ENTITY_PARTS.filter((p) => keys('componenti').includes(p))).toEqual([]);
     cover('componenti', ENTITY_PARTS.filter((p) => Object.values(domain('componenti').names).includes(p)));
-    cover('api-lua', LUA_API.world.filter((f) => f.startsWith('venture')).map((f) => `world.${f}`));
+    // `world.ventures` (T785) was born English: no name of before to port.
+    cover('api-lua', LUA_API.world.filter((f) => f.startsWith('venture') && f !== 'ventures').map((f) => `world.${f}`));
     expect(LUA_API.world.filter((f) => f.startsWith('impresa'))).toEqual([]);
     cover('agenti', fs.readdirSync(path.join(ROOT, 'universe/prompts/agents')).map((f) => f.replace(/\.md$/, '')));
   });

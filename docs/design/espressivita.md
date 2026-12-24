@@ -120,7 +120,7 @@ Gli scenari 35 e 36 non hanno un modulo di prova: li coprono gli effetti `terren
 | W | **Campi dei pannelli al client** | 15 | multigiocatore | I `campo` nominati dai `manifest.ui` viaggiano in `MyState`: un elenco, come vuole la regola 8f |
 | E | **Eventi** | 9 | eventi | `M.on_event(nome, dati)`: morte, rottura, azione, con chi è stato. Oggi `bus.emit` non ha ascoltatori in Lua. **Fatta** (ADR-0421): `events` nel manifest, diciotto eventi del kernel, quelli dei moduli come `lua:<nome>`, al tick dopo |
 | Q | **Corpi: quota, sedile, stazza** | 8 | movimento | Quota libera non cancellata da `settleHeights`; `body.portato_da`, valido anche sul client; corpi più larghi. Il sedile è il ponte del veicolo da T439 (ADR-0227: chi sta sul ponte è portato), sul client con T442; quota e stazza restano |
-| O | **Fuori vista** | 6 | fuori vista | `M.on_return(luogo, trascorso)` per recuperare al ritorno; caselle di un luogo non caricato |
+| O | **Fuori vista** | 6 | fuori vista | `M.on_return(luogo, trascorso)` per recuperare al ritorno; caselle di un luogo non caricato. **Fatta** (ADR-0149, ADR-0421, ADR-0422): `on_return`, `day:phase`, i luoghi, gli individui e le imprese letti anche dove nessuno è; non le caselle |
 | X | **Effetti e suono da Lua** | 6 | aspetto | `fx.play(id)`, `sound.play(id)`, un evento al client (ADR-0126: il suono resta del client) |
 | L | **Cose posate che durano** | 5 | stato durevole | `world.place(modulo, x, y)` scrive in `plan.objects`, con i componenti che dichiara `persist` |
 | K | **I comandi di ogni viandante** | 4 | multigiocatore | Tasti tenuti e posizione nel mondo di ognuno visibili a un sistema (`world.wanderers()`, `input.held(azione, id)`) |

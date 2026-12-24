@@ -53,6 +53,11 @@ export class Worksites {
     return structuredClone(this.ventureList);
   }
 
+  /** The ventures as they are now, for who only reads (T785: what Lua sees of them is made from here). */
+  venturesNow(): readonly Venture[] {
+    return this.ventureList;
+  }
+
   touchVentures(): void {
     this.venturesDirty = true;
   }

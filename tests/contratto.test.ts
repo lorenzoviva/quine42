@@ -22,6 +22,7 @@ import {
   LUA_HOOKS,
   LUA_LIMITS,
   LUA_PRIMITIVES,
+  LUA_REGISTRY_FIELDS,
   LUA_SECTIONS,
   LUA_TABLES,
   luaApi,
@@ -316,6 +317,14 @@ return M`;
           expect(Number.isInteger(l.value) && l.value > 0, `${group}.${name}`).toBe(true);
           expect(l.doc.length, `${group}.${name}`).toBeGreaterThan(10);
         }
+    });
+
+    it('i registri letti da Lua: il riferimento ne insegna ogni campo, col suo significato', () => {
+      const reference = engineerReference();
+      for (const [registry, fields] of Object.entries(LUA_REGISTRY_FIELDS)) {
+        expect(reference, registry).toContain(`{${Object.keys(fields).map((f) => `${f}=`).join(', ')}}`);
+        for (const [f, doc] of Object.entries(fields)) expect(reference, `${registry}.${f}`).toContain('`' + f + '` ' + doc);
+      }
     });
 
     it('i componenti che il pavimento tiene sono quelli del registro', () => {

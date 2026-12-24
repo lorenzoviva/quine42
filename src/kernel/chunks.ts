@@ -41,12 +41,15 @@ export class SealedChunks implements ChunkStore {
   constructor(
     private store: ChunkStore,
     private sealed: () => boolean,
+    /** Told of every plan kept, here or in the store (T785: the places written, for `world.places`). */
+    private onSave?: (key: string, record: ChunkRecord) => void,
   ) {}
   load(key: string): Promise<ChunkRecord | undefined> {
     const r = this.kept.get(key);
     return r ? Promise.resolve(r) : this.store.load(key);
   }
   save(key: string, record: ChunkRecord): Promise<void> {
+    this.onSave?.(key, record);
     if (!this.sealed()) return this.store.save(key, record);
     this.kept.set(key, record);
     return Promise.resolve();

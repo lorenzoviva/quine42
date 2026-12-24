@@ -28,6 +28,21 @@ export interface Host {
   venture(id: number): unknown;
   /** Brings to the venture nearby what `id` carries (an individual's `load`, a wanderer's bag): how many were taken. */
   venture_bring(id: number, item?: string | null): number;
+  /**
+   * The registries of the world for Lua (T785, ADR-0422; registries.ts), read only and copies (`flat`), loaded or not: the places written within
+   * r tiles of a point, the individuals of a place (its key, `cx,cy`; none: of the world), one by name, the ventures of a place. Only the fields
+   * the Contract names (`LUA_REGISTRY_FIELDS`): never a memory, a sheet, a bond nor a word of a wanderer.
+   */
+  places(x: unknown, y: unknown, r: unknown): unknown;
+  people(place?: unknown): unknown;
+  person(name: unknown): unknown;
+  ventures(place?: unknown): unknown;
+  /** A line in the chronicle of an individual (T785), of the module running: true, or why the kernel does not write it. */
+  chronicle(name: unknown, text: unknown): true | string;
+  /** A draw of the universe for a text and two whole numbers (T785, `steadyDraw`): 0..1, the same whenever it is asked. */
+  draw(key: string, a?: unknown, b?: unknown): number;
+  /** A knob of the lobby (T785, `LUA_KNOBS`), 0..1; undefined for what is no knob. */
+  knob(name: unknown): number | undefined;
   /** The centre of the nearest tile with this code within r of (x, y) (T245b), or undefined. */
   find_tile(code: string, x: number, y: number, r: number): { x: number; y: number } | undefined;
   /** What the module running keeps under a key in its lasting store (T245a, ADR-0138), or undefined. */
@@ -627,6 +642,13 @@ function emptyHost(): Host {
     act: () => undefined,
     venture: () => undefined,
     venture_bring: () => 0,
+    places: () => [],
+    people: () => [],
+    person: () => undefined,
+    ventures: () => [],
+    chronicle: () => 'il modulo non è ancora approvato',
+    draw: () => 0.5,
+    knob: () => 1,
     store_get: () => undefined,
     store_set: () => false,
     free: () => true,

@@ -22,6 +22,16 @@ export function hashStr(s: string): number {
   return h >>> 0;
 }
 
+/**
+ * A draw of a universe for a text and two whole numbers (T785, ADR-0422: `world.draw` of the modules), 0..1 with 1 never: the same whenever and
+ * wherever it is asked. The numbers go in apart, and the whole is mixed again: two texts that differ in their last sign only («rain|1»,
+ * «rain|2») have `hashStr` a few thousandths apart, and a draw made of it alone would rain ten days in a row.
+ */
+export function steadyDraw(seed: number, key: string, a?: unknown, b?: unknown): number {
+  const whole = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.floor(v) : 0);
+  return hash32(seed, hashStr(key), whole(a), whole(b)) / 0x100000000;
+}
+
 export function hex(n: number): string {
   return (n >>> 0).toString(16).padStart(8, '0');
 }

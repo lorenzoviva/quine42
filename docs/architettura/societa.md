@@ -143,7 +143,7 @@
   ci sono (le schede di prima non si riscrivono). Li cambia solo la riflessione (T245i).
 - **Le vite lunghe** (T245i, ADR-0343; `npc/lifetimes.ts`, i dati in `npc/life.ts`): la **cronaca** (`Individual.chronicle`, al più 24
   righe `{day, text, weight}`, `addChronicle`) la scrive il kernel senza chiamate: un evento della vita, un bivio (una riga al giorno),
-  un'impresa finita. Il **calendario** (`calendarDay`, puro, una volta al giorno del mondo, `world/life.json`: l'ultimo giorno vissuto,
+  un'impresa finita; e ciò che un modulo chiede con `world.chronicle` (ADR-0422: controllata, 4 righe all'ora per modulo, del peso più lieve). Il **calendario** (`calendarDay`, puro, una volta al giorno del mondo, `world/life.json`: l'ultimo giorno vissuto,
   da quando durano i legami che guarda, gli ultimi 60 eventi) decide al più **un evento al giorno nell'universo** fra fidanzamenti (due
   adulti liberi dello stesso luogo che non sono niente l'uno all'altra), nozze (dopo 30 giorni di fidanzamento), traslochi (gli sposi che
   non vivono insieme: `livesWith`, la casa e il letto dell'altro; in un altro luogo chi si sposta perde la sua origine ed è atteso là,

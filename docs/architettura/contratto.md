@@ -14,7 +14,7 @@ una o cambiarne il senso è un contratto nuovo. Ha quattro facce:
 
 | | Faccia | Il registro | Che cosa se ne genera | Che cosa si controlla |
 |---|---|---|---|---|
-| 1 | API Lua, hook, eventi, tetti, componenti, effetti | `LUA_PRIMITIVES`, `LUA_GLOBALS`, `LUA_HOOKS`, `LUA_EVENTS`, `LUA_LIMITS`, `LUA_COMPONENTS`, `EFFECTS` | `LUA_API` del validatore; il riferimento dell'API in coda al ruolo dell'Ingegnere; i componenti che `ecs.set` non sostituisce; gli eventi che un manifest può nominare (`eventErrors`) | la sandbox dà esattamente quelle funzioni; ogni hook chiamato è una riga, e viceversa; ogni effetto è validato e applicato |
+| 1 | API Lua, hook, eventi, registri letti, tetti, componenti, effetti | `LUA_PRIMITIVES`, `LUA_GLOBALS`, `LUA_HOOKS`, `LUA_EVENTS`, `LUA_REGISTRY_FIELDS`, `LUA_LIMITS`, `LUA_COMPONENTS`, `EFFECTS` | `LUA_API` del validatore; il riferimento dell'API in coda al ruolo dell'Ingegnere; i componenti che `ecs.set` non sostituisce; gli eventi che un manifest può nominare (`eventErrors`) | la sandbox dà esattamente quelle funzioni; ogni hook chiamato è una riga, e viceversa; ogni effetto è validato e applicato |
 | 2 | i campi di un manifest | `MANIFEST_FIELDS` | la tabella qui sotto | un campo di `Manifest` senza riga **non compila**; chi lo scrive è un compito, l'autore o il kernel |
 | 3 | i tag di MarkovJunior | `MJ_TAGS` | la tabella qui sotto | ogni tag che il parser legge è insegnato da un prompt del seme o è riservato col motivo |
 | 4 | i compiti del Concilio | `CENSUS`, con `shape` e `writes` | la tabella qui sotto | ogni compito chiesto dal codice è nel censimento col suo agente e la sua forma; ciò che scrive sta nei suoi `writes` |
@@ -86,6 +86,7 @@ motivo: una riga si può sempre togliere, aggiungerne una vuol dire scrivere per
 | un hook | la riga in `LUA_HOOKS` e la chiamata nel kernel | il riferimento, la tabella |
 | un evento del kernel | la riga in `LUA_EVENTS` e la chiamata `happened(nome, dati, chi)` (o `did`) dove la cosa succede | il riferimento, la tabella; chi lo nomina in `events` lo sente |
 | un tetto | la riga in `LUA_LIMITS`, il controllo nel kernel, il suo test in `tests/sicurezza/` | la tabella |
+| un campo di un registro che Lua legge | la riga in `LUA_REGISTRY_FIELDS` e l'elenco di `tests/sicurezza/registri-lua.test.ts`: mai una parola di un viandante | la firma, il riferimento, la tabella, il filtro (`named`) |
 | un componente che solo il kernel scrive | la riga in `LUA_COMPONENTS` con `set: 'no'` | `ecs.set` lo rifiuta, l'Ingegnere lo sa |
 | un effetto | il tipo in `Effect`, la riga in `EFFECTS`, il ramo in `validateEffects`, chi lo applica | la tabella |
 | un campo del manifest | il campo in `Manifest`, la riga in `MANIFEST_FIELDS`, il controllo nel validatore | la tabella |
@@ -131,6 +132,8 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.path(x, y, tx, ty, r)` | the next point `{x=, y=}` of the way, or `nil` | Ingegnere | 0.1 | the searches of a tick share 4 000 nodes: a long one goes on at the next ticks |
 | `world.say(text)` | — | Ingegnere | 0.1 | 300 characters |
 | `world.speak(id, text)` | — | Ingegnere | 0.1 | — |
+| `world.draw(key, a, b)` | a number, 0 to 1 (1 never) | Ingegnere | 0.14 | — |
+| `world.knob(name)` | a number, 0 to 1, or `nil` for a name that is no knob | Ingegnere | 0.14 | — |
 
 **Contenitori, inventari, oggetti**
 
@@ -158,6 +161,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 |---|---|---|---|---|
 | `world.nature()` | `{geography=, sky=, day=, gravity=, oxygen=}` | Ingegnere | 0.10 | — |
 | `world.region_at(x, y)` | `{name=, description=, island=}` or `nil` | Ingegnere | 0.10 | — |
+| `world.places(x, y, r)` | a list of `{key=, cx=, cy=, name=, region=, environment=, loaded=}` | Ingegnere | 0.14 | r at most 5 places, so 121 places; 8 readings of the registries a tick for a module |
 | `world.islands(x, y, r)` | a list of `{id=, name=, x=, y=, radius=, islet=, body=}` | Ingegnere | 0.10 | r at most 720 |
 | `world.air_at(x, y)` | `true` or `false` | Ingegnere | 0.10 | — |
 | `world.stratum_at(x, y, depth)` | `{code=, id=, name=, description=, color=}` or `nil` | Ingegnere | 0.10 | depth 0-5 |
@@ -205,6 +209,10 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.act(who, thing, action)` | the text, or `nil` | Ingegnere | 0.1 | within two and a half tiles |
 | `world.venture(id)` | `{does="carry"\|"work"\|"gather", x=, y=, …}` or `nil` | Ingegnere | 0.5 | — |
 | `world.venture_bring(id, item)` | how many were taken | Ingegnere | 0.5 | — |
+| `world.people(place)` | a list of `{name=, kind=, job=, home=, stage=, alive=}` | Ingegnere | 0.14 | 64 individuals; 8 readings of the registries a tick for a module |
+| `world.person(name)` | `{name=, kind=, job=, home=, stage=, alive=}` or `nil` | Ingegnere | 0.14 | 8 readings of the registries a tick for a module |
+| `world.ventures(place)` | a list of `{id=, title=, type=, state=, place=, phase=, progress=, x=, y=}` | Ingegnere | 0.14 | 40 ventures; 8 readings of the registries a tick for a module |
+| `world.chronicle(name, text)` | `true`, or `false, why` | Ingegnere | 0.14 | 4 lines an hour of the world for a module; 160 characters |
 
 **Tasti ed eventi**
 
@@ -220,7 +228,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `ui.slot(panel, slot)` | the item in that slot, or `nil` | Ingegnere | 0.1 | — |
 | `items.bonus(id, name)` | a number, 0 if none | Ingegnere | 0.1 | — |
 
-65 funzioni in 7 tabelle, 64 per l'Ingegnere.
+72 funzioni in 7 tabelle, 71 per l'Ingegnere.
 <!-- /contratto:api -->
 
 ### Ciò che un modulo vede oltre le tabelle
@@ -231,6 +239,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `log` | Ingegnere | `log(...)` writes a line in the log of the kernel (`print` is the same). |
 | `print` | Ingegnere | — |
 | `hash` | Ingegnere | `hash(a, b, c, d)`: deterministic, 0..1. |
+| `hash_str` | Ingegnere | `hash_str(text)`: a whole number from 0 to 4294967295, always the same for the same text and in every universe (`list[1 + hash_str(name) % #list]`); `world.draw` is the one that changes with the universe. |
 | `time` | Ingegnere | The seconds of the world, a number (a symbol, not a function). |
 | `math` | Ingegnere | `math.random` is fine: the kernel seeds it, the same in every kernel. |
 | `string` | Ingegnere | — |
@@ -336,6 +345,51 @@ eseguire niente, il validatore la controlla (`eventErrors`) e questa tabella la 
 18 eventi del kernel, 1 che il kernel ascolta dai moduli.
 <!-- /contratto:events -->
 
+### I registri letti da Lua
+
+Un modulo sa del mondo anche ciò che non è caricato (T785, [ADR-0422](../adr/0422-i-registri-del-mondo-letti-da-lua.md); `src/kernel/registries.ts`, il kernel in
+`placesSeen`, `peopleSeen`, `personSeen`, `venturesSeen`):
+
+- **Per elenchi di campi, mai i file**: escono i campi qui sotto e nessun altro, qualunque cosa il registro tenga; un campo nuovo resta a casa
+  finché non lo si nomina in `LUA_REGISTRY_FIELDS`. Mai ricordi, schede, legami, cose dette: tengono parole dei viandanti (regola 9).
+- **Di ciò che è scritto, mai di ciò che è caricato**: la risposta è la stessa chiunque guardi, salvo `loaded`. I luoghi scritti sono quelli che
+  hanno un piano: le mappe dell'universo lette all'apertura e ogni piano salvato da allora (`WrittenPlaces`); finché le mappe non sono lette
+  valgono i luoghi del grafo dell'ultimo commit. Il registro degli individui si legge una volta per ogni volta che è scritto (`PeopleSeen`).
+- **Ciò che è ancora del master non esce**: il nome di una regione trattenuta, dove sarà un individuo dichiarato e atteso.
+- **Una sola scrittura**, `world.chronicle(name, text)`: una riga pulita nella cronaca di un individuo vivo, col filtro locale della quarta parete,
+  4 all'ora del mondo per modulo; solo da un modulo, mai da una riga del tappeto. Risponde `true`, o `false` e il perché.
+- **I tetti**: 8 letture a tick per modulo in tutto (le righe del tappeto ne hanno una quota sola); oltre non torna niente e il guasto è
+  `module:<id>:registries`, uno, che passa dopo un secondo quieto. Uno specchio non risponde.
+- **Accanto**: `world.draw(key, a, b)`, il caso che è dell'universo (`steadyDraw`: dal seme, mai dal tick); `hash_str(text)`, l'`hashStr` del kernel sulle
+  unità UTF-16; `world.knob(name)`, le manopole della lobby che `LUA_KNOBS` nomina.
+
+<!-- contratto:registries -->
+| Registro | Lo legge | Campo | Che cos'è |
+|---|---|---|---|
+| i luoghi scritti | `world.places` | `key` | the key of the place, `"cx,cy"`, as the events and `on_return` name it |
+| i luoghi scritti | `world.places` | `cx` | the place counted from the first, eastward |
+| i luoghi scritti | `world.places` | `cy` | the same, southward |
+| i luoghi scritti | `world.places` | `name` | its name |
+| i luoghi scritti | `world.places` | `region` | the name of the region of the atlas it is in, when it is in one |
+| i luoghi scritti | `world.places` | `environment` | the id of its environment (`"village"`) |
+| i luoghi scritti | `world.places` | `loaded` | whether it has its things now: only a loaded place has entities |
+| gli individui | `world.people`, `world.person` | `name` | the name, which nobody else has |
+| gli individui | `world.people`, `world.person` | `kind` | the module of their body |
+| gli individui | `world.people`, `world.person` | `job` | the trade, in the words of the world |
+| gli individui | `world.people`, `world.person` | `home` | the key of the place they belong to |
+| gli individui | `world.people`, `world.person` | `stage` | `"child"`, `"adult"` or `"old"` |
+| gli individui | `world.people`, `world.person` | `alive` | false for the dead, whom the registry keeps |
+| le imprese | `world.ventures` | `id` | its id |
+| le imprese | `world.ventures` | `title` | its title |
+| le imprese | `world.ventures` | `type` | `"construction"`, `"harvest"`, `"feast"`, `"research"`, `"reclamation"`, `"journey"` or `"election"` |
+| le imprese | `world.ventures` | `state` | `"active"`, `"waiting"` (something is missing), `"stopped"` or `"finished"` |
+| le imprese | `world.ventures` | `place` | the key of its place |
+| le imprese | `world.ventures` | `phase` | the name of the phase it is at, none when it is finished |
+| le imprese | `world.ventures` | `progress` | how far along it is, 0 to 1 |
+| le imprese | `world.ventures` | `x` | where one works at it, a tile of the world |
+| le imprese | `world.ventures` | `y` | the same |
+<!-- /contratto:registries -->
+
 ### I tetti
 
 Una tabella sola (`LUA_LIMITS`, regola 8e): ogni primitiva nuova ci scrive i suoi, e ognuno ha il suo test in `tests/sicurezza/`. I tetti
@@ -352,6 +406,13 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `events.deliveries` | 64 | the deliveries of a tick (an event to a module): what is left waits for the next tick, in order |
 | `events.dataSize` | 2048 | the characters of the `data` of an event written as JSON |
 | `events.dataDepth` | 4 | how deep the tables of the `data` of an event go |
+| `registries.reads` | 8 | the readings of the registries (`world.places`, `people`, `person`, `ventures`) of a module in a tick: beyond, nothing comes back and the module has the fault `module:<id>:registries` |
+| `registries.reach` | 5 | how far `world.places` looks from the place of its point, in places |
+| `registries.places` | 121 | the places `world.places` gives |
+| `registries.people` | 64 | the individuals `world.people` gives |
+| `registries.ventures` | 40 | the ventures `world.ventures` gives |
+| `registries.lines` | 4 | the lines `world.chronicle` writes for a module in an hour of the world (3600 seconds) |
+| `registries.text` | 160 | the characters of a line of `world.chronicle` |
 <!-- /contratto:limits -->
 
 ### I componenti noti
@@ -694,7 +755,7 @@ testo lo aggiorna chi tocca il campo, e nessun test lo tiene.
 ### L'API Lua
 
 `ecs.each/get/set/spawn/destroy/first`; `world.free/free_real/tile/speed_at/spawn/player/player_pos/wanderers/path/find_tile/act/
-nearest/has_tag/break_entity/say/speak/set_tile/open/make_container/store_get/store_set` (il magazzino del modulo, ADR-0138), `world.nature()` (la natura del mondo, una copia, ADR-0224; `climates` dove il mondo ne restringe, ADR-0261), `world.region_at(x, y)` (la regione del luogo e l'isola sotto la casella) e `world.islands(x, y, r)` (le isole vicine col loro nome; ADR-0229, copie), `world.air_at(x, y)` (se vi si respira, ADR-0238), `world.stratum_at(x, y, depth)` (lo strato sotto la casella a `depth` caselle, una copia, ADR-0253), `world.border/net_at/net_near/net_route/net_spots` (le reti dei luoghi caricati, copie), `world.net_ask(net, da, a)` (una tratta chiesta, tenuta), `world.net_ride(id, via)` (portato lungo una via; ADR-0398), `world.hydro_at(x, y)` (l'idrografia della casella, copia `{kind, level}` o nil, ADR-0376), `world.cover_at(x, y)` (le istanze di copertura della casella, copie `{model, n, x, y}`, ADR-0269), `world.uncover(x, y, module, model?, n?)` (un'istanza di copertura diventa un'entità del modulo nel suo punto col suo aspetto, scritta nel piano, ADR-0269), `world.field(id, x, y)` (campione di un automa cellulare: copia di un vettore o numero, ADR-0254), `world.field_add(id, x, y, amount, amount_y?)` (sorgente o pozzo su eventi entro i tetti per chiamata e per tick, NaN ignorato, V-048, ADR-0254), `world.wind(x, y)` (il vento del mondo lì, una copia `{vx, vy, speed}` nelle unità del mondo, 1 il dominante più forte; nil senza vento, ADR-0255), `world.vehicle(id)` (un veicolo, una copia), `world.vehicle_set(id, {thrust, steer, power, anchored, helm})` (ciò che gli si chiede, entro i limiti, mai dove sta) `world.vehicle_of(id)` (il veicolo su cui sta un'entità; ADR-0227) e `world.vehicle_damage(id, amount)` (un colpo allo scafo, diviso per la robustezza; quanto resta, o nil; a 0 il relitto, ADR-0333), `world.carry(id, by, {lx, ly, lz, yaw, leave, trail})` (`id` portato da `by` nel punto del suo riferimento; il kernel controlla e porta; in molti solo il viandante che agisce), `world.release(id)`, `world.carrier(id)` (una copia) e `world.carrying(id)` (ADR-0298), `world.venture/venture_bring` (il passo dell'impresa e ciò che le si porta, ADR-0147; `impresa/impresa_porta` fino al contratto 0.4); `inventory.add/remove/count/equipped`; `items.find/def/bonus`; `ui.slot`;
+nearest/has_tag/break_entity/say/speak/set_tile/open/make_container/store_get/store_set` (il magazzino del modulo, ADR-0138), `world.places/people/person/ventures` (i registri del mondo per elenchi di campi, anche dove nessuno è, copie), `world.chronicle(name, text)` (una riga di cronaca), `world.draw(key, a, b)` (il caso dell'universo), `world.knob(name)` (una manopola della lobby; ADR-0422), `world.nature()` (la natura del mondo, una copia, ADR-0224; `climates` dove il mondo ne restringe, ADR-0261), `world.region_at(x, y)` (la regione del luogo e l'isola sotto la casella) e `world.islands(x, y, r)` (le isole vicine col loro nome; ADR-0229, copie), `world.air_at(x, y)` (se vi si respira, ADR-0238), `world.stratum_at(x, y, depth)` (lo strato sotto la casella a `depth` caselle, una copia, ADR-0253), `world.border/net_at/net_near/net_route/net_spots` (le reti dei luoghi caricati, copie), `world.net_ask(net, da, a)` (una tratta chiesta, tenuta), `world.net_ride(id, via)` (portato lungo una via; ADR-0398), `world.hydro_at(x, y)` (l'idrografia della casella, copia `{kind, level}` o nil, ADR-0376), `world.cover_at(x, y)` (le istanze di copertura della casella, copie `{model, n, x, y}`, ADR-0269), `world.uncover(x, y, module, model?, n?)` (un'istanza di copertura diventa un'entità del modulo nel suo punto col suo aspetto, scritta nel piano, ADR-0269), `world.field(id, x, y)` (campione di un automa cellulare: copia di un vettore o numero, ADR-0254), `world.field_add(id, x, y, amount, amount_y?)` (sorgente o pozzo su eventi entro i tetti per chiamata e per tick, NaN ignorato, V-048, ADR-0254), `world.wind(x, y)` (il vento del mondo lì, una copia `{vx, vy, speed}` nelle unità del mondo, 1 il dominante più forte; nil senza vento, ADR-0255), `world.vehicle(id)` (un veicolo, una copia), `world.vehicle_set(id, {thrust, steer, power, anchored, helm})` (ciò che gli si chiede, entro i limiti, mai dove sta) `world.vehicle_of(id)` (il veicolo su cui sta un'entità; ADR-0227) e `world.vehicle_damage(id, amount)` (un colpo allo scafo, diviso per la robustezza; quanto resta, o nil; a 0 il relitto, ADR-0333), `world.carry(id, by, {lx, ly, lz, yaw, leave, trail})` (`id` portato da `by` nel punto del suo riferimento; il kernel controlla e porta; in molti solo il viandante che agisce), `world.release(id)`, `world.carrier(id)` (una copia) e `world.carrying(id)` (ADR-0298), `world.venture/venture_bring` (il passo dell'impresa e ciò che le si porta, ADR-0147; `impresa/impresa_porta` fino al contratto 0.4); `inventory.add/remove/count/equipped`; `items.find/def/bonus`; `ui.slot`;
 `input.held(azione, id?)` (i tasti di ogni viandante, ADR-0139); `bus.emit(nome, dati)` (risponde `true` o `false`; chi ascolta `lua:<nome>` lo sente al tick dopo, ADR-0421); `log`; `hash`; `math string table utf8 pairs pcall…` (`math.random` seminato dal kernel, ADR-0055).
 Hook: `update(dt)` (sistemi), `generate_chunk`, `on_spawn(id)`, `on_interact(id, user)`,
 `on_act(id, user, action)`, `on_use(user, item)`, `on_action(user, target, item)`, `on_slot(user, slot, item, panel)`, `on_ui(user, azione)`, `on_return(luogo, trascorso)` (un luogo lasciato torna, ADR-0149), `on_event(name, data)` (un evento che il modulo ascolta, al tick dopo, con `data` tabella piana, ADR-0421); `core.items.use(user, item)`;
