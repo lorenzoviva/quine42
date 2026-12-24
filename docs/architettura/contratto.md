@@ -36,8 +36,8 @@ Ogni riga del censimento dice `writes`: i **percorsi** dell'universo che il kern
 qualunque tratto dentro un segmento, un `**` finale per tutto ciò che sta sotto; `inLane` in `src/kernel/paths.ts`). È la regola 8f
 più stretta: prima un commit del Concilio poteva toccare tutto ciò che `councilMayWrite` ammette, ora una scrittura che il kernel dice
 di un compito (`Repo.write(percorso, testo, by)`, o `host.write` nei moduli delle persone) **non avviene** fuori dai suoi percorsi. Il
-Concilio lo legge nel suo registro («non scrive qui»), il rapporto delle mancanze lo tiene (`npm run mancanze`, esito `invalid`), e chi
-scriveva prosegue col mondo com'era.
+Concilio lo legge nel suo registro («non scrive qui»), il rapporto delle mancanze lo tiene (`npm run mancanze`, esito `invalid`), e il
+mondo resta com'era: la Fucina, le meccaniche e i modelli dicono a chi ha chiesto che la richiesta non è riuscita.
 
 Tre cose da sapere:
 
