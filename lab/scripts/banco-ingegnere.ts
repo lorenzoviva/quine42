@@ -10,7 +10,8 @@
 //   npx vite-node lab/scripts/banco-ingegnere.ts -- --righe oltre,max-claude [--richieste mercato,legge] [--bracci singola,ciclo,contesto,revisione,avvertita,ciclo-avvertito,ciclo-corretto] [--paralleli 3]
 //   npx vite-node lab/scripts/banco-ingegnere.ts -- --prove [--righe …] [--parte 0/4] # the trial of what entered: no call
 //   npx vite-node lab/scripts/banco-ingegnere.ts -- --giudizio claude-opus-5-6 [--righe …] [--bracci …] [--gruppo <nome>]
-//   npx vite-node lab/scripts/banco-ingegnere.ts -- --rapporto                     # the tables of the README, and lab/banco/ingegnere/esiti.json
+//   … --giudizio <modello> --gruppo livelli --incrocio standard-claude:ciclo-corretto,strong-claude:avvertita   # ways of more than one row, seen together
+//   npx vite-node lab/scripts/banco-ingegnere.ts -- --rapporto [--tutte] [--scrivi]  # the tables of the README, and lab/banco/ingegnere/esiti.json
 //   … [--tetto 5] [--env <cartella col .env>] [--sforzo low]
 //
 // Google's models are paid with their own key (from the `.env` of the main checkout, never printed) and the brake stops before `--tetto` dollars
@@ -32,7 +33,7 @@ import { KERNEL_VERSION } from '../../src/kernel/version';
 import { BenchModels, Brake, LocalEngineer } from '../banco/ingegnere/modelli';
 import { judge, type Candidate, type GroupVerdict } from '../banco/ingegnere/giudice';
 import { bareTick, TRIAL_SAYS, trialText, tryInWorld, type TrialModule, type WorldTrial } from '../banco/ingegnere/prove';
-import { REQUESTS, requestOf, type BenchRequest } from '../banco/ingegnere/richieste';
+import { HELD_OUT, REQUESTS, requestOf, type BenchRequest } from '../banco/ingegnere/richieste';
 import { readKey } from './gemini';
 import { engineerLoop, revisedCall, runCases, singleCall, telling, TRAPS, type CaseRun, type Checked } from './ingegnere-ciclo';
 
@@ -114,7 +115,7 @@ const rows = (list('righe') ?? ROWS.map((r) => r.id)).map((id) => {
   if (!r) throw new Error(`riga sconosciuta «${id}»: ${ROWS.map((x) => x.id).join(', ')}`);
   return r;
 });
-const requests = (list('richieste') ?? REQUESTS.map((r) => r.id)).map(requestOf);
+const requests = (list('richieste') ?? (flag('tutte') ? [...REQUESTS, ...HELD_OUT] : REQUESTS).map((r) => r.id)).map(requestOf);
 const arms = (list('bracci') ?? [...ARMS]) as Arm[];
 const effort = (opt('sforzo') ?? 'low') as 'low' | 'medium' | 'high';
 
@@ -248,19 +249,22 @@ async function judging(model: string): Promise<void> {
     const run = readJson<RunFile>(runPath(row, request, arm));
     return run?.module ? { module: run.module, cases: run.cases ?? [], trial: readJson<WorldTrial>(trialPath(row, request, arm)) } : undefined;
   };
-  const jobs = rows.flatMap((row) => requests.map((request) => ({ row, request })));
+  // The ways of a row together, or (`--incrocio`) ways of more rows, each `<row>:<way>`.
+  const across = list('incrocio')?.map((x) => x.split(':') as [string, Arm]);
+  const jobs = (across ? [{ id: 'incrocio' }] : rows).flatMap((row) => requests.map((request) => ({ row, request })));
   await pool(jobs, Number(opt('paralleli') ?? 3), async ({ row, request }) => {
     const file = judgePath(place, row.id, request.id);
+    const ways: Array<[string, string, Arm]> = across ? across.map(([r, a]) => [`${r}:${a}`, r, a]) : arms.map((a) => [a, row.id, a]);
     // A group is judged once its runs are there, entered or not (`--bracci`: which ways the row has).
-    if (fs.existsSync(file) || !arms.every((arm) => fs.existsSync(runPath(row.id, request.id, arm)))) return;
-    const shown = Object.fromEntries(arms.flatMap((arm) => { const c = candidate(row.id, request.id, arm); return c ? [[arm, c]] : []; }));
+    if (fs.existsSync(file) || !ways.every(([, r, a]) => fs.existsSync(runPath(r, request.id, a)))) return;
+    const shown = Object.fromEntries(ways.flatMap(([name, r, a]) => { const c = candidate(r, request.id, a); return c ? [[name, c]] : []; }));
     if (!Object.keys(shown).length) return;
     let cost = 0;
     const counted: AiModels = { name: models.name, usage: models.usage, limits: models.limits, text: (call) => models.text({ ...call, onRecord: (r) => void (cost += callCost(r) ?? 0) }) };
     try {
       const v = await judge(counted, model, request, shown, `${place}|${row.id}|${request.id}`);
       writeJson(file, { judge: place, ...v, usd: cost } satisfies JudgeFile);
-      console.log(`${row.id} ${request.id}: ${arms.map((a) => `${a} ${v.verdicts[a]?.overall ?? '—'}`).join(', ')} (${v.ranking.join(' > ')})`);
+      console.log(`${row.id} ${request.id}: ${ways.map(([a]) => `${a} ${v.verdicts[a]?.overall ?? '—'}`).join(', ')} (${v.ranking.join(' > ')})`);
     } catch (e) {
       console.log(`${row.id} ${request.id}: nessun giudizio — ${(e as Error).message}`);
     }
@@ -298,6 +302,8 @@ export interface Entry {
   forgotten?: number;
   blank?: number;
   tickMs?: number;
+  /** Why the trial in the world ended before its end (it stood still). */
+  error?: string;
   judges: Record<string, { overall: number; correct: number; world: number; needs: number }>;
 }
 
@@ -310,6 +316,9 @@ function entries(): Entry[] {
         const run = readJson<RunFile>(runPath(row.id, request.id, arm));
         if (!run) continue;
         const t = readJson<WorldTrial>(trialPath(row.id, request.id, arm));
+        // What must last is a number (a price, a debt, a count): a line of words the panel says for a while may well be gone.
+        const last = t?.steps[t.steps.findIndex((x) => /closed and opened/.test(x.did)) - 1]?.panel ?? {};
+        const counts = (names: string[]) => names.filter((n) => typeof last[n] === 'number').length;
         const e: Entry = {
           row: row.id,
           level: row.level,
@@ -326,7 +335,7 @@ function entries(): Entry[] {
           prompt: run.calls.reduce((n, c) => n + c.prompt, 0),
           cached: run.calls.reduce((n, c) => n + c.cached, 0),
           output: run.calls.reduce((n, c) => n + c.output + c.thoughts, 0),
-          ...(t ? { faults: t.faults.alone.length + t.faults.reopened.length + t.faults.many.length, changed: t.changed.length, forgotten: t.forgotten.length, blank: t.blank.length, tickMs: Math.max(0, Math.round((t.tickMs.with - t.tickMs.without) * 100) / 100) } : {}),
+          ...(t ? { faults: t.faults.alone.length + t.faults.reopened.length + t.faults.many.length, changed: counts(t.changed), forgotten: counts(t.forgotten), blank: t.blank.length, tickMs: Math.max(0, Math.round((t.tickMs.with - t.tickMs.without) * 100) / 100), ...(t.error ? { error: t.error } : {}) } : {}),
           judges: {},
         };
         for (const j of judges) {
@@ -338,44 +347,78 @@ function entries(): Entry[] {
   return out;
 }
 
+/** The pairs of ways the bench is about, the one that costs more first. */
+const DUELS: ReadonlyArray<[Arm, Arm]> = [
+  ['ciclo', 'singola'],
+  ['contesto', 'singola'],
+  ['avvertita', 'singola'],
+  ['ciclo', 'avvertita'],
+  ['ciclo-avvertito', 'avvertita'],
+  ['revisione', 'avvertita'],
+  ['ciclo-corretto', 'avvertita'],
+  ['ciclo-corretto', 'revisione'],
+];
+
+/** The tables of the README: what each way did, then who wins between two ways, judge by judge (`<model>+<group>`: the ways it saw together). */
 function report(): void {
   const all = entries();
-  const judges = fs.existsSync(path.join(OUT, 'giudizi')) ? fs.readdirSync(path.join(OUT, 'giudizi')) : [];
+  const judges = fs.existsSync(path.join(OUT, 'giudizi')) ? fs.readdirSync(path.join(OUT, 'giudizi')).sort() : [];
+  const models = [...new Set(judges.map((j) => j.split('+')[0]))];
   const lines: string[] = [];
-  const score = (e: Entry): number | undefined => (e.entered ? mean(Object.values(e.judges).map((j) => j.overall)) : 0);
-  lines.push('| Riga | Modello | Braccio | Prove | Entra alla prima | Entra | Casi che passano | Senza guasti nel mondo | Ricorda dopo la riapertura | Voto cieco | Bisogni | Chiamate | Prompt (di cui cache) | Uscita | $ a richiesta | Secondi |');
-  lines.push('|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|');
+  /** The vote of a module by a model that judged it, over the groups it was seen in; 0 for what never entered, once its row was judged. */
+  const vote = (e: Entry, model: string): number | undefined => {
+    const own = Object.entries(e.judges).filter(([j]) => j.split('+')[0] === model).map(([, v]) => v.overall);
+    if (own.length) return mean(own);
+    return !e.entered && all.some((x) => x.row === e.row && x.arm === e.arm && Object.keys(x.judges).some((j) => j.split('+')[0] === model)) ? 0 : undefined;
+  };
+  const n = (x: number, of: number) => `${x}/${of}`;
+  lines.push(`| Riga | Braccio | Prove | Entra alla prima | Entra | Casi che passano | Senza guasti nel mondo | Ricorda | ${models.map((m) => `Voto di ${m}`).join(' | ')} | Chiamate | Prompt a richiesta | dalla cache | Uscita | $ a richiesta | Secondi |`);
+  lines.push(`|---|---|---:|---:|---:|---:|---:|---:|${models.map(() => '---:|').join('')}---:|---:|---:|---:|---:|---:|`);
   for (const row of rows)
     for (const arm of ARMS) {
       const es = all.filter((e) => e.row === row.id && e.arm === arm);
       if (!es.length) continue;
       const inn = es.filter((e) => e.entered);
       const tried = inn.filter((e) => e.faults !== undefined);
+      // Whether what a request says must last does: only where the play had changed something the panel shows.
       const lasting = tried.filter((e) => requestOf(e.request).lasts && e.changed);
-      const n = (x: number, of: number) => `${x}/${of}`;
+      const sum = (pick: (e: Entry) => number) => es.reduce((t, e) => t + pick(e), 0);
       lines.push(
-        `| ${row.id} | ${row.model} | ${arm} | ${es.length} | ${!isLoop(arm) ? n(es.filter((e) => e.firstEntered).length, es.length) : '—'} | ${n(inn.length, es.length)} | ${n(es.reduce((s, e) => s + e.cases[0], 0), es.reduce((s, e) => s + e.cases[1], 0))} | ${n(tried.filter((e) => !e.faults).length, tried.length)} | ${n(lasting.filter((e) => !e.forgotten).length, lasting.length)} | ${f1(mean(es.map(score).filter((x): x is number => x !== undefined)))} | ${f1((mean(inn.flatMap((e) => Object.values(e.judges).map((j) => j.needs))) ?? NaN) * 100, 0)} % | ${f1(mean(es.map((e) => e.calls)))} | ${Math.round((mean(es.map((e) => e.prompt)) ?? 0) / 1000)}k (${Math.round((100 * es.reduce((s, e) => s + e.cached, 0)) / Math.max(1, es.reduce((s, e) => s + e.prompt, 0)))} %) | ${f1((mean(es.map((e) => e.output)) ?? 0) / 1000)}k | ${f1(mean(es.map((e) => e.usd)), 3)} | ${Math.round(mean(es.map((e) => e.seconds)) ?? 0)} |`,
+        `| ${row.id} | ${arm} | ${es.length} | ${isLoop(arm) ? '—' : n(es.filter((e) => e.firstEntered).length, es.length)} | ${n(inn.length, es.length)} | ${n(sum((e) => e.cases[0]), sum((e) => e.cases[1]))} | ${n(tried.filter((e) => !e.faults && !e.error).length, tried.length)} | ${n(lasting.filter((e) => !e.forgotten).length, lasting.length)} | ${models.map((m) => f1(mean(es.map((e) => vote(e, m)).filter((x): x is number => x !== undefined)))).join(' | ')} | ${f1(sum((e) => e.calls) / es.length)} | ${Math.round(sum((e) => e.prompt) / es.length / 1000)}k | ${Math.round((100 * sum((e) => e.cached)) / Math.max(1, sum((e) => e.prompt)))} % | ${f1(sum((e) => e.output) / es.length / 1000)}k | ${f1(sum((e) => e.usd) / es.length, 3)} | ${Math.round(sum((e) => e.seconds) / es.length)} |`,
       );
     }
   for (const j of judges) {
-    lines.push('', `Giudice ${j}: il ciclo contro gli altri, richiesta per richiesta (chi non entra perde)`, '', '| Riga | Gruppi | Voto singola | Voto ciclo | Voto contesto | Voto revisione | Voto avvertita | Ciclo contro singola | Ciclo contro contesto | Ciclo contro revisione | Ciclo contro avvertita | Avvertita contro singola |', '|---|---:|---:|---:|---:|---:|---:|---|---|---|---|---|');
+    const seen = DUELS.filter(([a, b]) => rows.some((row) => requests.some((r) => { const g = readJson<JudgeFile>(judgePath(j, row.id, r.id)); return g?.verdicts[a] && g.verdicts[b]; })));
+    if (!seen.length) continue;
+    lines.push('', `Giudice ${j} (chi non entra perde; fra parentesi i voti medi)`, '', `| Riga | ${seen.map(([a, b]) => `${a} contro ${b}`).join(' | ')} |`, `|---|${seen.map(() => '---|').join('')}`);
     for (const row of rows) {
-      const groups = requests.map((r) => readJson<JudgeFile>(judgePath(j, row.id, r.id))).filter((x): x is JudgeFile => !!x);
+      const groups = requests.map((r) => ({ r, g: readJson<JudgeFile>(judgePath(j, row.id, r.id)) })).filter((x): x is { r: BenchRequest; g: JudgeFile } => !!x.g);
       if (!groups.length) continue;
-      const vote = (a: Arm) => mean(groups.map((g) => g.verdicts[a]?.overall ?? 0));
-      const place = (g: JudgeFile, a: Arm) => (g.ranking.includes(a) ? g.ranking.indexOf(a) : 9);
-      const duel = (a: Arm, b: Arm) => {
-        const won = groups.filter((g) => place(g, a) < place(g, b)).length, lost = groups.filter((g) => place(g, a) > place(g, b)).length;
-        return `${won} a ${lost}`;
-      };
-      lines.push(`| ${row.id} | ${groups.length} | ${ARMS.map((a) => (groups.some((g) => g.verdicts[a]) ? f1(vote(a)) : '—')).join(' | ')} | ${duel('ciclo', 'singola')} | ${duel('ciclo', 'contesto')} | ${duel('ciclo', 'revisione')} | ${duel('ciclo', 'avvertita')} | ${duel('avvertita', 'singola')} |`);
+      const cells = seen.map(([a, b]) => {
+        // Only the requests both ways were tried on.
+        const both = groups.filter(({ r }) => [a, b].every((arm) => all.some((e) => e.row === row.id && e.request === r.id && e.arm === arm)));
+        const place = (g: JudgeFile, arm: Arm) => (g.ranking.includes(arm) ? g.ranking.indexOf(arm) : 9);
+        const won = both.filter(({ g }) => place(g, a) < place(g, b)).length, lost = both.filter(({ g }) => place(g, a) > place(g, b)).length;
+        const votes = (arm: Arm) => f1(mean(both.map(({ g }) => g.verdicts[arm]?.overall ?? 0)));
+        return both.length ? `${won} a ${lost} (${votes(a)} e ${votes(b)})` : '—';
+      });
+      lines.push(`| ${row.id} | ${cells.join(' | ')} |`);
     }
   }
-  lines.push('', '| Richiesta | ' + rows.flatMap((r) => ARMS.map((a) => `${r.id} ${a}`)).join(' | ') + ' |', '|---|' + rows.flatMap(() => ARMS.map(() => '---:')).join('|') + '|');
-  for (const r of requests) lines.push(`| ${r.id} | ${rows.flatMap((row) => ARMS.map((arm) => { const e = all.find((x) => x.row === row.id && x.request === r.id && x.arm === arm); return e ? (e.entered ? f1(score(e)) : 'non entra') : '—'; })).join(' | ')} |`);
+  // Ways of more rows seen together: the mean votes, and how often each came first.
+  for (const j of judges) {
+    const groups = requests.map((r) => readJson<JudgeFile>(judgePath(j, 'incrocio', r.id))).filter((x): x is JudgeFile => !!x);
+    if (!groups.length) continue;
+    const ways = [...new Set(groups.flatMap((g) => Object.keys(g.verdicts)))];
+    lines.push('', `Giudice ${j}, ${groups.length} richieste`, '', '| Riga e braccio | Voto medio | Volte in testa |', '|---|---:|---:|');
+    for (const w of ways) lines.push(`| ${w.replace(':', ', ')} | ${f1(mean(groups.map((g) => g.verdicts[w]?.overall ?? 0)))} | ${groups.filter((g) => g.ranking[0] === w).length} |`);
+  }
   console.log(lines.join('\n'));
   if (flag('scrivi')) {
-    writeJson(path.resolve('lab/banco/ingegnere/esiti.json'), { kernel: KERNEL_VERSION, entries: all });
+    // A run a line; then, for the groups of ways of more rows, the votes request by request.
+    const across = judges.flatMap((j) => requests.flatMap((r) => { const g = readJson<JudgeFile>(judgePath(j, 'incrocio', r.id)); return g ? [{ judge: j, request: r.id, votes: Object.fromEntries(Object.entries(g.verdicts).map(([w, v]) => [w, v.overall])), ranking: g.ranking }] : []; }));
+    const rowsOf = (xs: unknown[]) => xs.map((x) => `  ${JSON.stringify(x)}`).join(',\n');
+    fs.writeFileSync('lab/banco/ingegnere/esiti.json', `{\n "kernel": "${KERNEL_VERSION}",\n "entries": [\n${rowsOf(all)}\n ],\n "across": [\n${rowsOf(across)}\n ]\n}\n`);
     console.log('\n→ lab/banco/ingegnere/esiti.json');
   }
 }

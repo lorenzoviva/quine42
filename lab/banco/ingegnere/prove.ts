@@ -12,6 +12,19 @@ import type { FileMap, Manifest } from '../../../src/kernel/types';
 
 const DT = 1 / 20;
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Ticks in a row this slow, in milliseconds, and the world stands still: a call that never ends is cut by the kernel, but at every tick anew. */
+const CRAWL = { tick: 500, ticks: 5 } as const;
+
+/** Plays `seconds` of a world, and gives up when it crawls. */
+function playOn(k: Kernel, seconds: number): void {
+  let slow = 0;
+  for (let t = 0; t < seconds; t += DT) {
+    const at = performance.now();
+    k.tick(DT);
+    slow = performance.now() - at > CRAWL.tick ? slow + 1 : 0;
+    if (slow >= CRAWL.ticks) throw new Error(`the world stands still: every tick takes ${Math.round(performance.now() - at)} ms`);
+  }
+}
 
 /** What a wanderer of the trial has in the bag: what the ten requests spend, the same for every module. */
 export const KIT: ReadonlyArray<[string, number]> = [
@@ -133,9 +146,7 @@ export async function tryInWorld(m: TrialModule): Promise<WorldTrial> {
     k.bus.on('ui:message', (x: { text: string }) => said.push(x.text));
     begin(k, m);
     equip(k);
-    const play = (seconds: number) => {
-      for (let t = 0; t < seconds; t += DT) k.tick(DT);
-    };
+    const play = (seconds: number) => playOn(k, seconds);
     const step = (did: string, act: () => void, seconds: number) => {
       said.length = 0;
       act();
@@ -174,14 +185,14 @@ export async function tryInWorld(m: TrialModule): Promise<WorldTrial> {
     k.sandbox.close();
     const again = await open(files, chunks);
     out.faults.reopened = listen(again, id);
-    for (let t = 0; t < 2; t += DT) again.tick(DT);
+    playOn(again, 2);
     const after = read(again);
     // Forgotten: what the play had changed is nothing at all, or is again what it was at the very start.
     out.forgotten = out.changed.filter((f) => after[f] === null || JSON.stringify(after[f]) === JSON.stringify(start[f]));
     out.steps.push({ did: 'the world is closed and opened again', said: [], panel: after });
     for (const b of buttons) {
       again.uiAction(panel!.id, b);
-      for (let t = 0; t < 1; t += DT) again.tick(DT);
+      playOn(again, 1);
     }
     out.steps.push({ did: 'every button once more', said: [], panel: read(again) });
     again.sandbox.close();
@@ -191,11 +202,11 @@ export async function tryInWorld(m: TrialModule): Promise<WorldTrial> {
     out.faults.many = listen(two, id);
     for (const who of ['bea', 'ugo']) two.addWanderer(who, who === 'bea' ? 'Bea' : 'Ugo');
     for (const who of ['bea', 'ugo']) two.as(who, () => equip(two));
-    for (let t = 0; t < 1; t += DT) two.tick(DT);
+    playOn(two, 1);
     for (const b of buttons)
       for (const who of ['bea', 'ugo']) {
         two.as(who, () => two.uiAction(panel!.id, b));
-        for (let t = 0; t < 1; t += DT) two.tick(DT);
+        playOn(two, 1);
       }
     out.blank = own.filter((f) => two.as('ugo', () => two.uiValue(f)) === undefined);
     two.sandbox.close();
@@ -216,6 +227,7 @@ export function trialText(t: WorldTrial): string {
   return [
     ...t.steps.map((s) => `- ${s.did}: panel ${cut(JSON.stringify(s.panel), 260)}${s.said.length ? `; reads ${s.said.map((x) => `«${cut(x, 120)}»`).join(' ')}` : ''}`),
     `Faults of the code in the trial: ${faults.join('; ') || 'none'}`,
+    ...(t.error ? [`The trial ended there: ${t.error}`] : []),
   ].join('\n');
 }
 
