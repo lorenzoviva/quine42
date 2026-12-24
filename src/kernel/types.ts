@@ -506,7 +506,7 @@ export interface Manifest {
    */
   delves?: import('./delve').DelveSpec[];
   /**
-   * The tables of the people of the world (T790, ADR-0424; `src/kernel/societydata.ts`), in a base data module (`world.society`): words by
+   * The tables of the people of the world (T790, ADR-0425; `src/kernel/societydata.ts`), in a base data module (`world.society`): words by
    * language, life constants, house phases and roles, fork defaults and leanings, routines for individuals without a job program.
    */
   society?: import('./societydata').SocietySpec;

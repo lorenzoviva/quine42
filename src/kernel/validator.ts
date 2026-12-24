@@ -589,7 +589,7 @@ export class Validator {
       if (m.kind !== 'data') err('precincts vale solo in un modulo data');
       for (const e of precinctErrors(m.precincts)) err(e);
     }
-    // The tables of the people of the world (T790, ADR-0424): only in a data module, plain words and bounded numbers (never regexes).
+    // The tables of the people of the world (T790, ADR-0425): only in a data module, plain words and bounded numbers (never regexes).
     if (m.society !== undefined) {
       if (m.kind !== 'data') err('society vale solo in un modulo data');
       for (const e of societyErrors(m.society)) err(e);

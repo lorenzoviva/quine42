@@ -1,4 +1,4 @@
-# ADR-0424 — La gente del mondo nei dati: `world.society`
+# ADR-0425 — La gente del mondo nei dati: `world.society`
 
 Data: 2026-12-24 · Stato: accettato · Riferimenti: ADR-0166 (`src/kernel/npc/`), ADR-0341 (bivi e tratti), ADR-0343 (vite lunghe), ADR-0415 (prima nel seme, poi nel kernel), ADR-0417 (il Contratto vivente), ADR-0423 (i moduli di base e il guasto `seed:<modulo>`), studio `docs/design/confine-kernel-universo.md` § 6.4 passo 1, T790
 

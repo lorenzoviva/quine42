@@ -1,4 +1,4 @@
-// The tables of the people of the world (T790, ADR-0424; docs/design/confine-kernel-universo.md § 6.4): words by language, life constants,
+// The tables of the people of the world (T790, ADR-0425; docs/design/confine-kernel-universo.md § 6.4): words by language, life constants,
 // house phases and roles, fork defaults and leanings, routines for individuals without a job program. The data live in the universe's
 // `world.society` module (`Manifest.society`); the kernel holds only the schema, the validator (`societyErrors`, K2), the bundled seed
 // fallback (`SEED_SOCIETY`), and plain-word matching helpers (never regexes in data).

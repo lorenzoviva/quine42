@@ -1,4 +1,4 @@
-// T790 (ADR-0424): the tables of the people of the world in `world.society` — validation (`societyErrors`, K2), fallback to the bundled seed
+// T790 (ADR-0425): the tables of the people of the world in `world.society` — validation (`societyErrors`, K2), fallback to the bundled seed
 // when missing or broken, custom `world.society` overrides, multilingual support (`en`), no text-used-as-data in `life.ts`, the three fixes for
 // the real length of a day (`forks`, `away`, `ventures`), and `readPeople` caching.
 

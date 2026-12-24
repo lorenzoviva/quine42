@@ -568,7 +568,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 - `netPremises`: the premises are the author's: the Council writes within them (ADR-0398)
 - `precincts`: no task of the Council writes a precinct yet: the kernel places those of the seed (ADR-0402)
 - `delves`: no task of the Council writes a delve yet: the kernel places those of the seed (ADR-0406)
-- `society`: the base module of the seed gives the tables of the society per language (ADR-0424); the Council writes the people and their trades, not the tables
+- `society`: the base module of the seed gives the tables of the society per language (ADR-0425); the Council writes the people and their trades, not the tables
 <!-- /contratto:manifest -->
 
 ## 3. I tag di MarkovJunior

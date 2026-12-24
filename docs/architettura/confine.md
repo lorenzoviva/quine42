@@ -27,7 +27,7 @@ aggiunge qualcosa al gioco.
   L'esempio da non ripetere: `serviceTick`, i cavalli di un ippodromo dentro `kernel.ts`.
 - **Il kernel non riconosce le cose di un mondo dal nome.** Legge un campo dichiarato (`role`, `tags`, `spot`, `vehicle`…), che il Concilio
   scrive e il validatore esige. Le espressioni regolari su parole italiane e inglesi che ci sono (111 in 26 file il 23/12/2026; 96 in 22 file dopo
-  `world.society`, ADR-0424) non crescono: le conta il test del Contratto, file per file, e chi ne porta nei dati abbassa la riga del suo file. Restano dove riparano un universo di prima.
+  `world.society`, ADR-0425) non crescono: le conta il test del Contratto, file per file, e chi ne porta nei dati abbassa la riga del suo file. Restano dove riparano un universo di prima.
 - **Nel seme, i dati prima di Lua.** Tre forme, in quest'ordine: **dati** (un modulo `data` col suo schema: nessun costo a tick, il motore che
   li legge resta TypeScript), **programma** (MarkovJunior, per ciò che ha una forma), **Lua** (per ciò che decide: a eventi o a ritmo lento).
   La soglia è misurata: un attraversamento fra Lua e il kernel costa 4-14 µs, mille volte una chiamata TypeScript; un sistema Lua che ne fa
@@ -119,7 +119,7 @@ Le otto risposte del 23/12/2026 a [`domande/T768.md`](../pipeline/domande/T768.m
 | 8 | le parole di un mondo | un cricchetto: il conto non cresce, file per file, e le espressioni passano ai dati quando il loro file viene toccato |
 
 Il registro del Contratto, il suo test, le mancanze di primitive nel registro del Concilio ([ADR-0419](../adr/0419-le-mancanze-di-primitive-nel-registro-del-concilio.md)) e gli **eventi in ascolto** (`events`, `M.on_event`, [ADR-0421](../adr/0421-gli-eventi-in-ascolto-e-la-tabella-piana.md)), la prima delle primitive nuove e il perno delle altre, con la tabella piana e i tetti in `LUA_LIMITS` (→ [`contratto.md`](contratto.md#gli-eventi)), ci sono. C'è anche il **fuori vista** ([ADR-0422](../adr/0422-i-registri-del-mondo-letti-da-lua.md)): i luoghi, gli individui e le
-imprese letti per elenchi di campi, una riga di cronaca, il caso dell'universo, le manopole (→ [`contratto.md`](contratto.md#i-registri-letti-da-lua)), il **seme che non segue più** ([ADR-0423](../adr/0423-il-seme-che-non-segue-piu.md)), e le **tabelle della società nei dati** (`world.society`, [ADR-0424](../adr/0424-la-gente-del-mondo-nei-dati.md), passo 1 del § 6.4).
+imprese letti per elenchi di campi, una riga di cronaca, il caso dell'universo, le manopole (→ [`contratto.md`](contratto.md#i-registri-letti-da-lua)), il **seme che non segue più** ([ADR-0423](../adr/0423-il-seme-che-non-segue-piu.md)), e le **tabelle della società nei dati** (`world.society`, [ADR-0425](../adr/0425-la-gente-del-mondo-nei-dati.md), passo 1 del § 6.4).
 Non ci sono ancora: le altre primitive (cose posate, pannelli ricchi, azioni di
 forma, effetti, input, ambiente, le domande al Concilio), le librerie `lib.*`, i cataloghi e i timbri nel seme, abiti/bivi/calendario in Lua, l'Ingegnere a turni, un compito che scriva un impianto o
 un ipogeo. Sono la catena dello step 46, un task per voce.
