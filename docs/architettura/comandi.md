@@ -158,6 +158,7 @@ npx vite-node lab/scripts/confine-costo-lua.ts  # lo stesso lavoro in Lua nella 
 npx vite-node lab/scripts/confine-tabella-piana.ts  # la vista contro la copia (`flat`) all'andata, il ritorno di una tabella di Lua, una consegna di evento in un kernel intero (ADR-0421)
 npx vite-node lab/scripts/confine-timbri.ts [-- --semi 4000] [--dati]  # ogni timbro nelle tre generazioni dei piani: griglia fissa, famiglia o procedura, e i dati riletti bit per bit
 npx vite-node lab/scripts/confine-ingegnere.ts -- [<cartella di universi>] [--turni 8] [--testa 19000] [--cresce 3000] [--uscita 1500]  # i token della Fucina da world/usage.json e il costo di un ciclo a turni dell'Ingegnere dai prezzi di prices.ts, per modello
+npx vite-node lab/scripts/banco-ingegnere.ts -- --locale | --righe <righe> [--richieste …] [--bracci singola,ciclo,contesto,revisione] [--paralleli 3] [--tetto 5] | --prove [--parte 0/4] | --giudizio <modello> | --rapporto [--scrivi]  # il banco dell'Ingegnere a turni (T787, lab/banco/ingegnere/README.md): dieci richieste del catalogo di T183 per livello, in una chiamata e in un ciclo; Claude dall'abbonamento, Google con la sua chiave entro il freno; senza `--locale` chiama i modelli
 ```
 
 ## Variabili d'ambiente (.env), URL e console
