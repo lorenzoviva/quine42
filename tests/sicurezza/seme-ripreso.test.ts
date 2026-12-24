@@ -52,7 +52,7 @@ async function until<T>(server: SessionServer, clients: ThinClient[], p: Promise
 }
 
 describe('riprendere un file dal seme in molti', () => {
-  it('chi non è il master non riprende niente; il master sì, e il mondo lo dice a tutti', async () => {
+  it('V-065 chi non è il master non riprende niente; il master sì, e il mondo lo dice a tutti', async () => {
     const world = await Kernel.boot({ files, seed: bundledFiles, store: memoryStore(), ai: new MockAiModels() });
     const server = new SessionServer(world);
     const master = await thin(server, 'me');

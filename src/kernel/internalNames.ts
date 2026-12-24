@@ -757,9 +757,9 @@ export const INTERNAL_NAMES: readonly NameDomain[] = [
       altro: 'other', chat: 'chat', dici: 'say', dai: 'give', oggetto: 'item', contenitore: 'container', fabbrica: 'craft', pannello: 'panel',
       casella: 'tile', ramo: 'branch', pubblica: 'publish', segui: 'follow', agente: 'agent', ricarica: 'recharge', ingresso: 'welcome',
       aggiorna: 'update', correzione: 'correction', esito: 'result', rifiuto: 'refusal', mondo: 'world', concilio: 'council', file: 'file',
-      carta: 'card', ritmo: 'pace', regione: 'region', salto: 'jump', scendi: 'release',
+      carta: 'card', ritmo: 'pace', regione: 'region', salto: 'jump', scendi: 'release', seme: 'seed',
     },
-    note: '`card` (T296, ADR-0172: il master toglie una carta portata), `pace` (T373, ADR-0196: il ritmo del mondo), `region` (T375, ADR-0201: le regioni del master), `jump` (T477, ADR-0252: il salto che il server fa) e `release` (T511, ADR-0298: lo sgancio di chi è portato) nascono inglesi; `carta`, `ritmo`, `regione`, `salto` e `scendi` sono solo le parole del concetto, nessun client le ha mandate',
+    note: '`seed` (T772, ADR-0420: il master riprende un file dal seme), `card` (T296, ADR-0172: il master toglie una carta portata), `pace` (T373, ADR-0196: il ritmo del mondo), `region` (T375, ADR-0201: le regioni del master), `jump` (T477, ADR-0252: il salto che il server fa) e `release` (T511, ADR-0298: lo sgancio di chi è portato) nascono inglesi; `carta`, `ritmo`, `regione`, `salto` e `scendi` sono solo le parole del concetto, nessun client le ha mandate',
   }),
   d({
     id: 'valori-filo',
