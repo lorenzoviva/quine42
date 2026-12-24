@@ -806,6 +806,11 @@ export class SessionServer {
         if (!k.isMaster(c.id)) return this.answer(c, seq, { ok: false, reason: 'solo il master toglie una carta dal suo universo' });
         if (msg.op !== 'remove' || typeof msg.id !== 'string') return this.answer(c, seq, { ok: false, reason: 'richiesta non valida' });
         return k.removeCard(msg.id.slice(0, 64), c.id).then((r) => this.answer(c, seq, { ok: r.ok, ...(r.ok ? { value: r.text, ...(r.commit ? { done: r.commit } : {}) } : { reason: r.reason }) }));
+      case 'seed':
+        // The master takes a file back from the seed (T772): the client says only which, the seed is the one of this process.
+        if (!k.isMaster(c.id)) return this.answer(c, seq, { ok: false, reason: 'solo il master riprende un file dal seme' });
+        if (typeof msg.path !== 'string' || msg.path.length > 200) return this.answer(c, seq, { ok: false, reason: 'richiesta non valida' });
+        return k.takeFromSeed(msg.path, c.id).then((r) => this.answer(c, seq, { ok: r.ok, ...(r.ok ? { value: r.text, ...(r.commit ? { done: r.commit } : {}) } : { reason: r.reason }) }));
       case 'pace': {
         // The master's alone (T373); the kernel repairs it and never goes above the lobby (`placesPerMinute`, ADR-0188 §3).
         const placesPerMinute = typeof msg.placesPerMinute === 'number' ? msg.placesPerMinute : undefined;

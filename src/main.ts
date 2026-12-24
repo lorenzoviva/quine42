@@ -117,7 +117,7 @@ async function bootAlone(client: UniverseClient | null, snap: UniverseSnapshot |
   const chunks = client ? new UniverseChunks(client, new IdbChunks()) : new IdbChunks();
   // The closed decisions (ADR-0157): Jev through the route of this machine, if the server has its key; otherwise the rule of today.
   const decisions = !params.has('offline') && (await JevDecisionModels.available()) ? new JevDecisionModels() : openrouter ? new OpenRouterDecisionModels({ fetchImpl: soloFetch }) : undefined;
-  const kernel = await Kernel.boot({ files, store: client ? memoryStore() : localStore, ai: models, decisions, chunks, forms: new WorkerRunner(), wasmUri, backend: client ?? undefined, past });
+  const kernel = await Kernel.boot({ files, seed: bundledFiles, store: client ? memoryStore() : localStore, ai: models, decisions, chunks, forms: new WorkerRunner(), wasmUri, backend: client ?? undefined, past });
   return { kernel, online, ...(online ? { via: gemini ? ('gemini' as const) : openrouter ? ('openrouter' as const) : ('anthropic' as const) } : {}) };
 }
 
@@ -149,7 +149,7 @@ async function joinMany(name: string, lobbyChoice?: LobbyResult): Promise<ThinCl
   });
   await session.ready;
   if (session.refused || !session.me) throw new Error(session.refused ?? 'il mondo non risponde');
-  const mirror = await Kernel.boot({ files: session.files, store: memoryStore(), ai: new MockAiModels(), forms: new WorkerRunner(), wasmUri, mirror: true });
+  const mirror = await Kernel.boot({ files: session.files, seed: bundledFiles, store: memoryStore(), ai: new MockAiModels(), forms: new WorkerRunner(), wasmUri, mirror: true });
   return new ThinClient(mirror, session);
 }
 

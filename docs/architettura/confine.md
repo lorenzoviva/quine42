@@ -64,8 +64,17 @@ aggiunge qualcosa al gioco.
 `upgradeFromSeed` (`src/kernel/universes.ts`) è una fusione a tre vie in cui l'universo vince: un file del seme segue il kernel finché
 l'universo non lo tocca, un file nuovo arriva, un file riscritto o cancellato resta com'è. Quindi:
 
+- **Ciò che non segue più si vede** ([ADR-0420](../adr/0420-il-seme-che-non-segue-piu.md), `src/kernel/seeddrift.ts`): `seed.json` tiene, di un
+  file riscritto, l'impronta del seme da cui è partito; `seedDrift` ne ricava i file `rewritten`, quelli `behind` (il seme li ha cambiati da
+  allora) e i `deleted`. Il master li legge nella Direzione, sotto il tavolo della situazione, e nella console (Universo) (`Kernel.seedView`,
+  `src/ui/seed.ts`), e ne riprende uno per volta con «Riprendi dal seme» (`Kernel.takeFromSeed`: solo il master, un commit del kernel; in molti
+  il messaggio `seed`). Un modulo che manca torna intero, un programma con la sua voce, un manifest tiene l'aspetto e le voci del mondo.
+  **Non si riprende** ciò che dice quale mondo è (`heldFromSeed`): `universe.json`, l'indice dei modelli, `world/`, il tema, i manifest da cui
+  si derivano i luoghi, gli esempi tolti dalla Genesi. Un tipo di dato nuovo da cui si derivano i luoghi va in `PLACE_FIELDS`.
+- **Un modulo di base che manca o non si carica è il guasto `seed:<modulo>`** (`Kernel.seedFaults`), col motivo e il rimedio; non trattiene commit.
+
 - **Un modulo di base non è un esempio.** La Genesi cancella ogni modulo con `origin: 'esempio'`, e un file cancellato non torna: ciò che
-  porta logica o dati di cui il kernel ha bisogno non ha `origin`.
+  porta logica o dati di cui il kernel ha bisogno non ha `origin` (`tests/seme-che-non-segue.test.ts`); nel seme l'unico `origin` è `esempio`.
 - **Niente di K1 o K2 va nel seme**: una correzione di sicurezza non raggiunge l'universo che ha riscritto quel file.
 - **I dati che entrano nella derivazione di un luogo** (un ambiente, un timbro) seguono la regola degli ambienti (ADR-0211): ciò che
   l'universo ha resta com'è, dal seme arrivano solo le voci nuove; le generazioni di prima le legge il kernel dal seme impacchettato.
@@ -89,7 +98,7 @@ sua riga nel registro nello stesso task, e chi aggiunge una funzione per Lua la 
 | Script | Che cosa dice |
 |---|---|
 | `node lab/scripts/confine-censimento.mjs [--file]` | classe e righe di ogni file di `src/kernel/`, le parole di un mondo e i moduli del seme che il kernel nomina; fallisce se un file non ha la sua classe |
-| `npx vite-node lab/scripts/confine-seme.ts -- <universi>` | i file del seme che un universo ha riscritto, cancellato, e quelli che non seguono più |
+| `npx vite-node lab/scripts/confine-seme.ts -- <universi>` | i file del seme che un universo ha riscritto, cancellato, e quelli che non seguono più, col motivo di quelli che non si riprendono; se `seedDrift` dà le stesse liste |
 | `npx vite-node lab/scripts/confine-costo-lua.ts` | lo stesso lavoro in Lua nella sandbox e in TypeScript |
 | `npx vite-node lab/scripts/confine-timbri.ts` | quali timbri sono dati, riletti bit per bit |
 | `npx vite-node lab/scripts/confine-ingegnere.ts -- <universi>` | i token della Fucina e il costo di un ciclo a turni dai prezzi di `prices.ts` |

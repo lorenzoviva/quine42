@@ -3,7 +3,6 @@
   "name": "Le premesse delle reti",
   "kind": "data",
   "version": "0.1.0",
-  "origin": "seme",
   "description": "The author's premises for the kinds of net of every setting (T732, ADR-0398): levels, routes and strips allowed, how many kinds at most, and the seed's kinds of the setting the Genesis writes when the Council's do not hold. Under the ground (T735, ADR-0404): the sewers under the streets and the underground railway under them, where the setting has them.",
   "netPremises": {
     "aurora": {

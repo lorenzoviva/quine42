@@ -3,7 +3,6 @@
   "name": "Il set strutturale di Aurora",
   "kind": "data",
   "version": "0.1.0",
-  "origin": "seme",
   "description": "Le stanze, la tromba delle scale, i soppalchi di legno, il profferlo, i vialetti e i giardini col recinto delle case di Aurora: la struttura soltanto.",
   "bricks": {
     "setting": "aurora",

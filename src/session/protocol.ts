@@ -315,6 +315,8 @@ export type ClientMsg =
   | { t: 'recharge'; seq: number; wanderer: string; count: number }
   /** The master takes a brought card away from the world (T296, ADR-0172): the card and its copies, with a commit of the kernel. */
   | { t: 'card'; seq: number; op: 'remove'; id: string }
+  /** The master takes a file of the universe back from the kernel's seed (T772, ADR-0420), with a commit of the kernel: only its path. */
+  | { t: 'seed'; seq: number; path: string }
   /**
    * The master sets the pace of the world (T373, ADR-0188 §3): `normal`, `slow` (`placesPerMinute`, never above the lobby's) or `hold`. Only the
    * master, at a pace of its own (`LIMITS.paceRate`); the answer's `text` is the pace as the world took it.

@@ -3,7 +3,6 @@
   "name": "Il set strutturale dello steampunk",
   "kind": "data",
   "version": "0.1.0",
-  "origin": "seme",
   "description": "Le stanze delle case strette a schiera, la tromba delle scale, i soppalchi di ferro, la scala d’emergenza di ferro scuro, i terrazzini con la ringhiera di ferro, i ponti ad arco di ferro battuto, i cortili: la struttura soltanto.",
   "bricks": {
     "setting": "steampunk",

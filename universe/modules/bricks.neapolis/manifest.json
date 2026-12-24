@@ -3,7 +3,6 @@
   "name": "Il set strutturale di Neapolis",
   "kind": "data",
   "version": "0.1.0",
-  "origin": "seme",
   "description": "Le stanze, i corridoi, la tromba delle scale, i soppalchi, i portici, i cortili, i giardini e i terrazzi dei palazzi di Neapolis: la struttura soltanto, l’aspetto lo dà la tipologia di ogni edificio.",
   "bricks": {
     "setting": "neapolis",
