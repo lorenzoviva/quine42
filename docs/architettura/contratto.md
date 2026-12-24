@@ -433,14 +433,14 @@ abbia scritto niente, quindi tutto ciò che la limita è del kernel:
 | `choose` | `lua.choose` | the key of one of the options | `options` | opzioni | 2 to 6 options, each a short key (lower-case letters, digits, `_`) and what it means in a sentence: `{ sell = "…", keep = "…" }` |
 | `choose` | `lua.choose` | the key of one of the options | `rule` | chiave di un’opzione | the key the module would choose by itself: it is the answer whenever no model is asked |
 | `choose` | `lua.choose` | the key of one of the options | `about` (facoltativo) | testo libero, al più 400 caratteri | what the choice depends on, in a sentence or two of your own |
-| `say` | `lua.say` | a line, at most 280 characters | `who` | riferimento | who speaks: the id of an entity, or the whole name of an individual of the world |
-| `say` | `lua.say` | a line, at most 280 characters | `to` (facoltativo) | riferimento | whom they speak to: the id of an entity, or the whole name of an individual of the world (the body of a wanderer too) |
+| `say` | `lua.say` | a line, at most 280 characters | `who` | riferimento | who speaks: an entity's id, or the whole name of an individual |
+| `say` | `lua.say` | a line, at most 280 characters | `to` (facoltativo) | riferimento | whom they speak to: an entity's id, or the whole name of an individual (the body of a wanderer too) |
 | `say` | `lua.say` | a line, at most 280 characters | `on` (facoltativo) | riferimento | what it is about: the id of an entity, the id of an item or of a module, the key of a place (`"3,-2"`), the name of an individual |
 | `say` | `lua.say` | a line, at most 280 characters | `mood` (facoltativo) | elenco chiuso: `plain`, `glad`, `sad`, `angry`, `afraid`, `solemn`, `mocking`, `urgent` | the mood of it |
 | `say` | `lua.say` | a line, at most 280 characters | `about` (facoltativo) | testo libero, al più 400 caratteri | what happened or what it is about, in a sentence of your own, in the language of the world: only for what the other fields cannot say |
 | `write` | `lua.write` | `{title=, text=}`, at most 80 and 600 characters | `what` | elenco chiuso: `notice`, `letter`, `news`, `sign`, `tale` | what is written |
-| `write` | `lua.write` | `{title=, text=}`, at most 80 and 600 characters | `by` (facoltativo) | riferimento | who writes it: the id of an entity, or the whole name of an individual of the world |
-| `write` | `lua.write` | `{title=, text=}`, at most 80 and 600 characters | `to` (facoltativo) | riferimento | whom it is for: the id of an entity, or the whole name of an individual of the world |
+| `write` | `lua.write` | `{title=, text=}`, at most 80 and 600 characters | `by` (facoltativo) | riferimento | who writes it: an entity's id, or the whole name of an individual |
+| `write` | `lua.write` | `{title=, text=}`, at most 80 and 600 characters | `to` (facoltativo) | riferimento | whom it is for: an entity's id, or the whole name of an individual |
 | `write` | `lua.write` | `{title=, text=}`, at most 80 and 600 characters | `on` (facoltativo) | riferimento | what it is about: the id of an entity, the id of an item or of a module, the key of a place (`"3,-2"`), the name of an individual |
 | `write` | `lua.write` | `{title=, text=}`, at most 80 and 600 characters | `mood` (facoltativo) | elenco chiuso: `plain`, `glad`, `sad`, `angry`, `afraid`, `solemn`, `mocking`, `urgent` | the mood of it |
 | `write` | `lua.write` | `{title=, text=}`, at most 80 and 600 characters | `about` (facoltativo) | testo libero, al più 400 caratteri | what happened or what it is about, in a sentence of your own, in the language of the world: only for what the other fields cannot say |

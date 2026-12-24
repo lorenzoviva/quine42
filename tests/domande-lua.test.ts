@@ -252,6 +252,15 @@ describe('chiedere al Concilio da Lua', () => {
     const a = readAsk('choose', { rule: 'b', options: { b: 'quello', a: 'questo' }, question: ' Che   fare? ' });
     const b = readAsk('choose', { question: 'Che fare?', options: { a: 'questo', b: 'quello' }, rule: 'b' });
     expect('question' in a && 'question' in b && askKey(a.question) === askKey(b.question)).toBe(true);
+    // A table of a hundred thousand fields, or of as many options, is refused by its count: nothing of it is measured, sorted or read.
+    const huge = Object.fromEntries(Array.from({ length: 100_000 }, (_, i) => [`k${i}`, 'x']));
+    const t0 = performance.now();
+    expect(readAsk('say', huge)).toMatchObject({ why: 'data' });
+    expect(readAsk('choose', { question: 'Che fare?', options: huge, rule: 'k1' })).toMatchObject({ why: 'data' });
+    expect(performance.now() - t0).toBeLessThan(500);
+    // What Lua cannot name: a payer, a model, a task, a prompt.
+    for (const field of ['chi', 'payer', 'model', 'task', 'prompt', 'system', 'agent', '__proto__', 'constructor'])
+      expect(readAsk('say', JSON.parse(`{"who": 1, "${field}": "x"}`)), field).toMatchObject({ why: 'data' });
     const book = new Asks();
     expect(book.refusal('m', 0, 0)).toBeUndefined();
     const t1 = book.issue('m', 'say', 'comune', 0, 0, 1);

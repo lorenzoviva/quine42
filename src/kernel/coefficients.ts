@@ -83,7 +83,7 @@ export const COEFFICIENT_INFO: Record<CoefficientKey, { nome: string; agente: st
   studio: { nome: 'Richieste nello studio', agente: 'liaison', modo: 'diretta', testo: 'la parte delle richieste al Referente e alle squadre, nella corona, che va ai modelli', minimo: 'nello studio non risponde nessuno' },
   interiors: { nome: 'Interni degli edifici', agente: 'scenographer', modo: 'diretta', testo: "un interno per ogni tipo di edificio che ne è senza: nessuna pausa a 1, un minuto a 0,5", minimo: 'gli edifici restano vuoti, validi e percorribili' },
   lives: { nome: 'Vite degli individui', agente: 'narrator', modo: 'diretta', testo: 'Cronaca a 0, Vita a 0,5, Teatro a 1: quanto spesso gli individui scelgono, riflettono e hanno mestieri e imprese scritti apposta', minimo: 'Cronaca: gli individui vivono dei loro mestieri come li sa il mondo, nessuno cambia idea' },
-  scripts: { nome: 'Richieste dei moduli', agente: 'narrator', modo: 'diretta', testo: 'la parte delle domande che il codice del mondo fa al Concilio (una scelta, una battuta, un testo) a cui risponde un modello: al più 6 l’ora per modulo e 12 l’ora per chi paga', minimo: 'nessuna: a una scelta risponde la regola del modulo, battute e testi non arrivano e il modulo fa senza' },
+  scripts: { nome: 'Richieste dei moduli', agente: 'narrator', modo: 'diretta', testo: 'la parte delle domande che il codice del mondo fa al Concilio (una scelta, una battuta, un testo) a cui risponde un modello: al più 6 l’ora per modulo e 12 l’ora per chi paga', minimo: 'nessuna domanda va a un modello; a una scelta risponde la regola del modulo, battute e testi non arrivano e il modulo fa senza' },
 };
 
 /**

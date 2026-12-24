@@ -409,7 +409,7 @@ export interface LuaAsk {
 }
 
 const ASK = LUA_LIMITS.council;
-const REF_WHO = 'the id of an entity, or the whole name of an individual of the world';
+const REF_WHO = "an entity's id, or the whole name of an individual";
 const ASK_MOOD: LuaAskField = { type: 'enum', of: ASK_MOODS, doc: 'the mood of it' };
 const ASK_ABOUT: LuaAskField = { type: 'text', max: ASK.about.value, doc: 'what happened or what it is about, in a sentence of your own, in the language of the world: only for what the other fields cannot say' };
 const ASK_ON: LuaAskField = { type: 'ref', doc: 'what it is about: the id of an entity, the id of an item or of a module, the key of a place (`"3,-2"`), the name of an individual' };
@@ -790,9 +790,19 @@ function askField(name: string, f: LuaAskField): string {
 /** The kinds of question of `council.ask` for the Engineer, made from `LUA_ASKS`: each with its fields, what comes back, and what holds for all. */
 export function askReference(): string[] {
   const L = LUA_LIMITS.council;
+  const kinds = Object.entries(LUA_ASKS) as Array<[AskKind, LuaAsk]>;
+  // A field that is the same in more than one kind is said once, after them: the reference goes with every call of the Engineer.
+  const same = new Map<string, number>();
+  for (const [, a] of kinds) for (const [n, f] of Object.entries(a.fields)) same.set(`${n}\n${JSON.stringify(f)}`, (same.get(`${n}\n${JSON.stringify(f)}`) ?? 0) + 1);
+  const shared = (n: string, f: LuaAskField): boolean => (same.get(`${n}\n${JSON.stringify(f)}`) ?? 0) > 1;
   const out = ['The kinds of question:'];
-  for (const [kind, a] of Object.entries(LUA_ASKS) as Array<[AskKind, LuaAsk]>)
-    out.push(`- \`council.ask("${kind}", {${Object.keys(a.fields).map((f) => `${f}=`).join(', ')}})\` → \`answer\` is ${a.answer}. ${a.doc} ${Object.entries(a.fields).map(([n, f]) => askField(n, f)).join('; ')}.`);
+  const common = new Map<string, LuaAskField>();
+  for (const [kind, a] of kinds) {
+    const own = Object.entries(a.fields).filter(([n, f]) => !shared(n, f));
+    for (const [n, f] of Object.entries(a.fields)) if (shared(n, f)) common.set(n, f);
+    out.push(`- \`council.ask("${kind}", {${Object.keys(a.fields).map((f) => `${f}=`).join(', ')}})\` → \`answer\` is ${a.answer}. ${a.doc} ${own.map(([n, f]) => askField(n, f)).join('; ')}.`);
+  }
+  if (common.size) out.push(`The fields more than one kind has, the same in each: ${[...common].map(([n, f]) => askField(n, f)).join('; ')}.`);
   out.push(
     `A reference (\`who\`, \`to\`, \`on\`, \`by\`) names something the world has: the kernel looks it up and tells the Council what it is, so you never describe it. A text of your own (\`question\`, the options, \`about\`) is treated as words a wanderer may have written: it is checked, and it leaves only where nothing of it is kept. Where that way is not there a \`choose\` is answered by its \`rule\` and a \`say\` or a \`write\` with \`ok = false, why = "route"\`: so a \`say\` or a \`write\` made of references and of a \`mood\` alone is answered in more worlds than one with \`about\`.`,
     `The same question of a module within ${L.same.value / 60} minutes of the world takes the answer it had, at no cost. A wanderer pays for at most ${L.payerHourly.value} questions an hour of the world.`,

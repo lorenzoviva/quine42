@@ -56,8 +56,11 @@ const isTable = (v: unknown): v is Record<string, unknown> => !!v && typeof v ==
 
 function readOptions(raw: unknown): { options: Record<string, string> } | { reason: string } {
   if (!isTable(raw)) return { reason: 'options: una tabella chiave → significato' };
-  const keys = Object.keys(raw).filter((k) => k !== '__proto__').sort();
-  if (keys.length < 2 || keys.length > L.options.value) return { reason: `options: da 2 a ${L.options.value} opzioni (sono ${keys.length})` };
+  // Counted before anything is done with them: a table of a million keys is refused, not sorted.
+  const all = Object.keys(raw);
+  if (all.length < 2 || all.length > L.options.value) return { reason: `options: da 2 a ${L.options.value} opzioni (sono ${all.length})` };
+  const keys = all.filter((k) => k !== '__proto__').sort();
+  if (keys.length < 2) return { reason: `options: da 2 a ${L.options.value} opzioni` };
   const options: Record<string, string> = {};
   for (const k of keys) {
     if (k.length > L.key.value || !OPTION_KEY.test(k)) return { reason: `options: la chiave «${k.slice(0, 40)}» non è una chiave (lettere minuscole, cifre, _, al più ${L.key.value} caratteri)` };
@@ -81,6 +84,12 @@ function readRef(name: string, raw: unknown): { ref: AskRef } | { reason: string
 export function readAsk(kind: unknown, data: unknown): { question: AskQuestion } | AskError {
   if (typeof kind !== 'string' || !(ASK_KINDS as readonly string[]).includes(kind)) return { why: 'kind', reason: `i generi di domanda sono ${ASK_KINDS.join(', ')}` };
   if (!isTable(data)) return { why: 'data', reason: 'i dati di una domanda sono una tabella' };
+  const spec: LuaAsk = LUA_ASKS[kind as AskKind];
+  const fields = spec.fields as Record<string, LuaAskField>;
+  // The fields first, by their names alone: what a kind does not have is refused before anything of it is read or measured.
+  const given = Object.keys(data);
+  if (given.length > Object.keys(fields).length) return { why: 'data', reason: `${kind}: ${given.length} campi, questa domanda ne ha al più ${Object.keys(fields).length} (${Object.keys(fields).join(', ')})` };
+  for (const name of given) if (!Object.prototype.hasOwnProperty.call(fields, name)) return { why: 'data', reason: `${kind}: «${name.slice(0, 40)}» non è un campo di questa domanda (${Object.keys(fields).join(', ')})` };
   let size: number;
   try {
     size = JSON.stringify(data).length;
@@ -88,11 +97,8 @@ export function readAsk(kind: unknown, data: unknown): { question: AskQuestion }
     return { why: 'data', reason: 'i dati di una domanda sono dati (numeri, testi, tabelle)' };
   }
   if (size > L.dataSize.value) return { why: 'data', reason: `${size} caratteri di dati, al più ${L.dataSize.value}` };
-  const spec: LuaAsk = LUA_ASKS[kind as AskKind];
-  const fields = spec.fields as Record<string, LuaAskField>;
   const q: AskQuestion = { kind: kind as AskKind, texts: {}, refs: {}, enums: {} };
   const bad = (reason: string): AskError => ({ why: 'data', reason: `${kind}: ${reason}` });
-  for (const name of Object.keys(data)) if (!Object.prototype.hasOwnProperty.call(fields, name)) return bad(`«${name.slice(0, 40)}» non è un campo di questa domanda (${Object.keys(fields).join(', ')})`);
   for (const [name, f] of Object.entries(fields)) {
     const raw = data[name];
     if (raw === undefined || raw === null) {
