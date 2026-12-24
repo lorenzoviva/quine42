@@ -4106,6 +4106,24 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Definizione**: i percorsi dell'universo che il kernel scrive con la risposta di un compito del Concilio, detti nella sua riga del censimento (ADR-0417, la regola 8f più stretta): famiglie di file, `*` dentro un segmento e `**` in fondo per tutto ciò che sta sotto (`modules/job.*/manifest.json`), sempre dentro `councilMayWrite`. Una scrittura che il kernel dice di un compito (`by`) non avviene fuori dai suoi percorsi; un file fatto da più risposte nomina tutti i suoi compiti.
 - **Dove vive**: `src/kernel/coefficients.ts`, `src/kernel/paths.ts`, `src/kernel/repo.ts`; `docs/architettura/contratto.md`
 - **Da non usare**: «permessi», «ACL», «corsie» (nei documenti: `lane` è il nome del codice); «percorsi ammessi» (quelli sono i percorsi che un universo può contenere, regola 8c)
+
+### Evento in ascolto
+- **Inglese**: `events`, `on_event`, `EventQueue`, `Pending`, `KERNEL_EVENTS`, `happened`, `hearEvents`
+- **Definizione**: ciò che succede nel mondo, detto a un modulo che lo ascolta (ADR-0421, la primitiva `E` di T183): il modulo nomina gli eventi nel campo `events` del suo manifest e ha `M.on_event(name, data)`. Gli **eventi del kernel** sono un elenco chiuso del registro del Contratto (una cosa rotta, un oggetto preso, un luogo caricato, la fase del giorno); ciò che un modulo dice con `bus.emit("nome")` un altro lo ascolta come `lua:nome`. Un evento si sente al tick dopo, nell'ordine in cui è stato detto, mai dentro la chiamata che lo dice, come il viandante che l'ha causato; `data` è una tabella piana. Non si salva e non esce a un client.
+- **Dove vive**: `src/kernel/eventqueue.ts`, `src/kernel/contract.ts`, `src/kernel/kernel.ts`, `src/kernel/prelude.lua`; `docs/architettura/contratto.md`
+- **Da non usare**: «callback», «segnale», «messaggio» (per un evento in ascolto); «evento» da solo dove si può confondere con gli eventi del bus del kernel (`EventBus`, che Lua non ascolta) o con quelli del calendario delle vite
+
+### Tabella piana
+- **Inglese**: `flat`, `Flat`
+- **Definizione**: ciò che il kernel dà a Lua come **copia** e non come vista (ADR-0421): una tabella Lua vera coi soli dati di un oggetto del kernel, e tabelle dentro, fatta una volta nell'attraversamento. Lua la legge, la scorre con `pairs` e la tiene senza altri attraversamenti, e ciò che ci scrive è suo; una vista invece riattraversa a ogni campo letto. Per ciò che Lua legge più di una volta e non deve riscrivere: i dati di un evento, un elenco del kernel.
+- **Dove vive**: `src/kernel/sandbox.ts`; `docs/architettura/lua-sandbox.md`, `docs/design/confine-kernel-universo.md`
+- **Da non usare**: «tabella copiata», «snapshot» (per la copia data a Lua); «piana» per dire senza tabelle dentro (ne può avere, entro i suoi tetti)
+
+### Tetti di Lua
+- **Inglese**: `LUA_LIMITS`, `LuaLimit`
+- **Definizione**: la tabella sola dei limiti di ciò che Lua chiede al kernel (ADR-0421, regola 8e), nel registro del Contratto: quanti eventi un modulo ascolta e dice a tick, quanti ne aspettano, quanto grandi sono i loro dati. Ogni primitiva nuova ci scrive i suoi, e ognuno ha il suo test in `tests/sicurezza/`. I tetti delle funzioni di prima stanno ancora, a parole, nella loro riga (`limits`); quelli di istruzioni e memoria sono della sandbox (ADR-0105).
+- **Dove vive**: `src/kernel/contract.ts`; `docs/architettura/contratto.md`
+- **Da non usare**: «quote», «rate limit» (per i tetti di Lua: il ritmo dei messaggi dei viandanti è `LIMITS` della sessione, regola 8e)
 ### Sandbox
 - **Inglese**: `Sandbox`, `Host`, `Crossing`
 - **Definizione**: dove gira il Lua dell'universo; passa solo da `Host`, e `Crossing` fa passare i dati.

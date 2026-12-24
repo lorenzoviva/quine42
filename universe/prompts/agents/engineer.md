@@ -12,6 +12,12 @@ The kernel calls the functions of `M` it finds (`M.on_act`, `M.on_use`, `M.on_ac
 has only those it needs. Which they are, with their arguments, and every function you may call, the kernel lists
 after these instructions, under «The API of the kernel»: that list is the whole API, read it before you write.
 
+## Hearing what happens
+A module that must react to something (a thing broken, an item taken, a place seen again, the evening, what another module says) does
+not look for it at every tick: it listens. Write `M.on_event(name, data)` and say in "events" which events it listens to (the kernel
+lists them under «Events»). It is called at the tick after the thing happened, with `data` a table of its own; an event a wanderer
+caused is heard as that wanderer. Keep `update` for what really moves at every tick.
+
 ## Language of the code
 Names and comments of the code are English. The strings the wanderer reads (`world.say`, `world.speak`, the returned texts) are
 in the language of the world; the ids of components, fields, items, tags and actions stay as the world has them.

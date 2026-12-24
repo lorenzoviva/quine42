@@ -112,6 +112,10 @@
   (`EntityView.vehicle`), che lo specchio porta avanti invece di inseguirla; il passo sul ponte nel riferimento del veicolo (`step.on`); gli altri
   a bordo dove stanno sul ponte (`OtherView.on`, `lx`, `ly`); timone, ancora e «Tuffati» dal menu dello specchio; le parole del mondo a un viandante
   fuori dai suoi messaggi con l'avviso `world`, il posto che il mondo gli dà con una correzione subito (`wanderer:pushed`). Il resto → `#veicoli`.
+- **Gli eventi in ascolto tra molti** (ADR-0421, T773; → [`contratto.md`](contratto.md#gli-eventi)): gli eventi che i moduli ascoltano sono del
+  server; uno specchio non ne dice e non ne sente, e nessun campo nuovo arriva a un client. Un evento che un viandante ha causato si sente
+  come lui (`as`), e `world.say` dentro `on_event` gli arriva fuori da ogni suo messaggio con lo stesso avviso `world` (`Kernel.tell` →
+  `wanderer:told`): sul suo client e su nessun altro. Prima le parole di un modulo dette fuori da un'azione non arrivavano a nessuno.
 - **Chi viaggia in piedi, col ritardo vero** (ADR-0416, T767): il server dice al viandante anche dove lo ha sul pianale (`Me.on`, `lx`, `ly`) e il
   client si confronta lì (`ThinClient.carried`), non nel mondo, dove il treno corre e l'ultimo passo letto resta sulla banchina. Con dei passi in
   viaggio vale il passo letto o l'ultima correzione (`corrected`), senza dov'è adesso; chi è su un pianale si confronta a ogni fotogramma con

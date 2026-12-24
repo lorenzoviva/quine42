@@ -39,7 +39,7 @@ Gli scenari provati in codice. Le colonne dicono se lo scenario regge lì, per i
 | Sport 1 contro 1 | `mech.partita` | ● | ○ | ○ | Contro un NPC gira. Tra due viandanti il sistema non sa i tasti né dove sia l'altro nel mondo. **Multigiocatore, input** | sì contro un NPC |
 | **Cantiere** (mesi) | `mech.cantiere` | ● | ● | ◐ | Vedi sotto. **Stato durevole, tempo, aspetto** | sì per caselle, se conosce il trucco |
 | Mercato | `mech.mercato` | ● | ○ | ◐ | Il prezzo torna a quello del manifest. **Stato durevole** | sì; `singleton` non può, serve `ecs.spawn` al primo uso |
-| Legge e fazioni | `mech.fazioni` | ● | ○ | ◐ | Il reato si vede contando a ogni tick: nessun evento dice cosa è successo né chi è stato. **Eventi** | sì |
+| Legge e fazioni | `mech.fazioni` | ● | ○ | ◐ | Il reato si vedeva contando a ogni tick: nessun evento diceva cosa era successo né chi era stato. **Eventi**: dal kernel 0.14.37 il modulo ascolta `entity:broken` (ADR-0421), il reato è di chi ha rotto, e ciò che crolla da sé non è di nessuno | sì |
 | Stagioni | `mech.stagioni` | ● | ● | ◐ | Il calendario è una funzione di `time`, che dura. La neve va messa casella per casella e resta per sempre in `plan.edits`. **Tempo, aspetto** | sì |
 | Torneo a turni | `mech.torneo` | ● | ○ | ◐ | Turni e tabellone di tutti funzionano; il tabellone non dura e non arriva al client. **Turni, stato condiviso** | sì |
 | Carro con più persone | `mech.carro` | ◐ | ○ | ◐ | Porta più corpi di quanto si sposta, ma solo un viandante ha i tasti. Il `passo` del client può contraddirlo: letto in `server.ts`, non provato. **Movimento, multigiocatore** | sì in parte |
@@ -118,7 +118,7 @@ Gli scenari 35 e 36 non hanno un modulo di prova: li coprono gli effetti `terren
 |---|---|---:|---|---|
 | D | **Magazzino durevole** | 20 | stato durevole | `world.store_get/set`: dati per modulo in un file del mondo, salvati con la partita; una versione per viandante |
 | W | **Campi dei pannelli al client** | 15 | multigiocatore | I `campo` nominati dai `manifest.ui` viaggiano in `MyState`: un elenco, come vuole la regola 8f |
-| E | **Eventi** | 9 | eventi | `M.on_event(nome, dati)`: morte, rottura, azione, con chi è stato. Oggi `bus.emit` non ha ascoltatori in Lua |
+| E | **Eventi** | 9 | eventi | `M.on_event(nome, dati)`: morte, rottura, azione, con chi è stato. Oggi `bus.emit` non ha ascoltatori in Lua. **Fatta** (ADR-0421): `events` nel manifest, diciotto eventi del kernel, quelli dei moduli come `lua:<nome>`, al tick dopo |
 | Q | **Corpi: quota, sedile, stazza** | 8 | movimento | Quota libera non cancellata da `settleHeights`; `body.portato_da`, valido anche sul client; corpi più larghi. Il sedile è il ponte del veicolo da T439 (ADR-0227: chi sta sul ponte è portato), sul client con T442; quota e stazza restano |
 | O | **Fuori vista** | 6 | fuori vista | `M.on_return(luogo, trascorso)` per recuperare al ritorno; caselle di un luogo non caricato |
 | X | **Effetti e suono da Lua** | 6 | aspetto | `fx.play(id)`, `sound.play(id)`, un evento al client (ADR-0126: il suono resta del client) |

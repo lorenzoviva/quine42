@@ -944,7 +944,8 @@ local function make_api()
   }
   -- Interfaces of modules: what sits in a slot of a panel.
   local ui = { slot = function(panel, slot) return host.slot_get(tostring(panel), tostring(slot)) end }
-  local bus = { emit = function(name, data) host.emit(tostring(name), data) end }
+  -- Events (T773, ADR-0421): the kernel hears the ones it knows at once; the modules that listen, at the next tick. True when it was taken.
+  local bus = { emit = function(name, data) return host.emit(tostring(name), data) == true end }
   local function log(...)
     local parts = {}
     for i = 1, select("#", ...) do
@@ -1054,6 +1055,34 @@ function K.run(id, fname, a, b, c, d, e)
     return nil
   end
   return r
+end
+
+-- A call with the seed of its random generator (T773): `K.seed` then `K.run` are two crossings from the kernel, and a crossing costs
+-- more than most calls do (30 µs measured, docs/architettura/lua-sandbox.md); here they are one. The same draws as before.
+function K.run_seeded(seed, id, fname, a, b, c, d, e)
+  randomseed(floor(seed))
+  return K.run(id, fname, a, b, c, d, e)
+end
+
+-- An event to a module (T773, ADR-0421): its `on_event(name, data)`, with `data` a table of its own. As `K.run`, but the kernel must
+-- know whether it was heard: false when the tick has not the budget of a whole call left (the event waits for the next tick), true
+-- otherwise, also when the module has no such function or it failed (its fault says so: an event is not said twice). A whole call, not
+-- any budget at all: a listener cut short by what the others spent would lose its event, half heard, for no fault of its own.
+-- `seed`: the seed of the call's random generator, set here and not in a crossing of its own (see `K.run_seeded`).
+function K.hear(id, name, data, seed)
+  local M = modules[id]
+  if not M then return true end
+  local f = M.on_event
+  if type(f) ~= "function" then return true end
+  local core = sub(id, 1, 5) == "core."
+  if tick_open and not core and tick_spent > TICK_BUDGET - BUDGET then return false end
+  if seed then randomseed(floor(seed)) end
+  local outer = exempt
+  exempt = core
+  local ok, r = guarded(f, name, data)
+  exempt = outer
+  if not ok then host.fault("module:" .. id .. ":on_event", reason(r)) end
+  return true
 end
 
 -- The tick's budget (ADR-0105): universe code from here to tick_end shares it. What comes after it is gone waits for the
