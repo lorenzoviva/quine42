@@ -12,6 +12,7 @@ import type { Coefficients } from '../coefficients';
 import type { Content } from '../content';
 import type { Forms } from '../forms';
 import type { Inventory } from '../inventory';
+import type { HouseBox } from './houses';
 import type { Lot } from '../layout';
 import type { Commit, Writer } from '../repo';
 import type { ShortfallNote } from '../shortfalls';
@@ -131,6 +132,8 @@ export interface NpcHost {
   free(x: number, y: number, r: number, z?: number): boolean;
   /** As `free`, for a way (T726): every door open, as who walks there opens what is shut on their way. */
   freeAsWay(x: number, y: number, r: number, z?: number): boolean;
+  /** The small house whose box a point is in (T807, `houses.ts`): a structure of a lot, not a complex. */
+  houseAt(x: number, y: number): HouseBox | undefined;
   /** Someone caught where something stops their body (T807) is put on the nearest free floor. */
   putOut(id: Id): void;
   floorAt(x: number, y: number, z?: number): number;

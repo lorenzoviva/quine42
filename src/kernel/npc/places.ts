@@ -8,6 +8,7 @@ import { hashStr } from '../rng';
 import { hasStem, SEED_SOCIETY } from '../societydata';
 import type { TerrainDef } from '../types';
 import type { NpcHost, NpcPlace } from './host';
+import { HouseWays, type HouseBox, type Point } from './houses';
 import { findRouteSteps, RouteCache, ROUTE_AHEAD, ROUTE_BODY, ROUTE_NEAR, ROUTE_NODES, ROUTE_PROBES, ROUTE_WAIT, type Cell, type Doorway } from './route';
 import type { Activity } from './society';
 
@@ -17,6 +18,10 @@ import type { Activity } from './society';
  */
 const ASIDE = [0.5, -0.5, 0.25, -0.25] as const;
 const ASIDE_FAR = 2;
+/** How long the ground of a house is kept (ticks): a chest put in it, one taken away, is seen after a while. */
+const HOUSE_TTL = 1200;
+/** How near the points of a way into a house one looks for them in sight (tiles). */
+const HOUSE_NEAR = 8;
 /** Out of line with a doorway by less than this one goes toward it already, coming into line on the way (tiles). */
 const ASIDE_LINE = 0.2;
 
@@ -42,6 +47,8 @@ export class Places {
   }
 
   private routes = new RouteCache();
+  /** The ground of the small houses, for the ways in and out of them (T807, `houses.ts`), by house and body; and the ways, by the point they are of. */
+  private houses = new Map<string, { at: number; ways: HouseWays; out: Map<string, Point[] | undefined> }>();
   /** The tests of tiles and steps the searches of this tick may still make (T658, `ROUTE_PROBES`), and the tick they are of. */
   private probes = 0;
   private probesTick = -1;
@@ -203,6 +210,24 @@ export class Places {
     // Who stands where the middle of their tile is not free (by a wall, against a bench, in a doorway) leaves it toward the tiles beside it one gets
     // to from where one is (T807: never the one beyond the wall); with none, from the nearest tile one walks to the middle of; or as the tiles allow.
     const h = this.host;
+    // Into a small house, and out of one (T807): on its own points as far as the open, from there by the tiles.
+    if (budgeted && !this.go()) return { x, y };
+    const inside = again ? h.houseAt(tx, ty) : undefined;
+    const home = inside && this.wayOut(inside, tx, ty, body);
+    if (home) {
+      const way = [...home].reverse().concat({ x: tx, y: ty });
+      const on = Math.hypot(way[0].x - x, way[0].y - y) < HOUSE_NEAR ? this.onward(x, y, way, body) : undefined;
+      if (on) return on;
+      ({ x: tx, y: ty } = way[0]);
+    }
+    // Not for a place of this house no way goes to (a bed behind a chest): as near to it as the tiles allow.
+    const here = h.houseAt(x, y);
+    const leave = here && (home || inside?.key !== here.key) ? this.wayOut(here, x, y, body) : undefined;
+    // Out as far as one sees the open; then by the tiles.
+    if (leave && !this.walkable(x, y, leave.at(-1)!.x, leave.at(-1)!.y, body, leave[0].z)) {
+      const on = this.onward(x, y, leave, body);
+      if (on) return on;
+    }
     let startFree = h.freeAsWay(from[0] + 0.5, from[1] + 0.5, body);
     const now = h.ticks;
     const kind = String(body);
@@ -248,6 +273,43 @@ export class Places {
     else if (way.length === 2 && ((!h.formOn(a[0], a[1]) && !h.formOn(b[0], b[1])) || clear({ x: tx, y: ty }))) return { x: tx, y: ty };
     else if (!clear(next)) next = (aside ? undefined : this.intoLine(x, y, a, b, body, startFree, doorway)) ?? mid(a);
     return ahead(x, y, Math.hypot(next.x - x, next.y - y) < 1e-3 ? mid(b) : next);
+  }
+
+  /** The way out of a small house from a point of it (T807, `HouseWays.out`), kept for a while; undefined where none goes out. */
+  private wayOut(box: HouseBox, x: number, y: number, body: number): Point[] | undefined {
+    const now = this.host.ticks, k = `${box.key}@${body}`;
+    let of = this.houses.get(k);
+    if (!of || now - of.at > HOUSE_TTL) {
+      for (const [old, o] of this.houses) if (this.houses.size >= 32 || now - o.at > HOUSE_TTL) this.houses.delete(old);
+      const ways = new HouseWays(box, { free: (px, py, z) => this.probe(px, py, body, z), floor: (px, py, z) => this.host.floorAt(px, py, z) });
+      this.houses.set(k, (of = { at: now, ways, out: new Map() }));
+    }
+    const at = `${x.toFixed(1)},${y.toFixed(1)}`;
+    if (of.out.has(at)) return of.out.get(at);
+    const out = of.ways.out(x, y, (a, b) => this.walkable(a.x, a.y, b.x, b.y, body, a.z));
+    of.out.set(at, out);
+    return out;
+  }
+
+  /**
+   * Where one goes on a way of points a quarter of a tile apart (T807): the farthest one in sight from the nearest one on, the end itself when it is in
+   * sight. Beside a point already, into the line of the next, which is not in sight yet: a doorway is little wider than a body. Undefined where
+   * one sees none of them.
+   */
+  private onward(x: number, y: number, way: readonly Point[], body: number): Point | undefined {
+    let near = 0;
+    for (let i = 1; i < way.length; i++) if (Math.hypot(way[i].x - x, way[i].y - y) < Math.hypot(way[near].x - x, way[near].y - y)) near = i;
+    const sees = (q: Point) => this.walkable(x, y, q.x, q.y, body, way[near].z);
+    let i = [near, near + 1, near - 1].find((k) => way[k] && sees(way[k]));
+    if (i === undefined) return undefined;
+    while (i + 1 < way.length && sees(way[i + 1])) i++;
+    if (i === way.length - 1) return { ...way[i] };
+    const to = way[i], then = way[i + 1];
+    if (Math.hypot(to.x - x, to.y - y) >= 0.25) return ahead(x, y, to);
+    const d = Math.max(1e-6, Math.hypot(then.x - to.x, then.y - to.y));
+    const ux = (then.x - to.x) / d, uy = (then.y - to.y) / d;
+    const on = (x - to.x) * ux + (y - to.y) * uy + 0.5;
+    return ahead(x, y, { x: to.x + ux * on, y: to.y + uy * on });
   }
 
   /**
@@ -325,11 +387,12 @@ export class Places {
 
   /**
    * Whether a body of half-size r walks in a straight line between two points (carpet space), from the floor under the first: `free`
-   * every tenth of a tile (the steps of `stepWanderer`) at the height of its feet, which follow the floor as in a walk (up a stair, on the platform).
+   * every tenth of a tile (the steps of `stepWanderer`) at the height of its feet, which follow the floor as in a walk (up a stair, on the platform);
+   * `feet`, their height where it is known.
    */
-  private walkable(x0: number, y0: number, x1: number, y1: number, r: number): boolean {
+  private walkable(x0: number, y0: number, x1: number, y1: number, r: number, feet?: number): boolean {
     const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 0.1));
-    let z = this.host.floorAt(x0, y0);
+    let z = this.host.floorAt(x0, y0, feet);
     for (let i = 1; i <= n; i++) {
       const x = x0 + ((x1 - x0) * i) / n, y = y0 + ((y1 - y0) * i) / n;
       if (!this.probe(x, y, r, z)) return false;

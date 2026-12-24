@@ -81,7 +81,7 @@ import { upgradeFromSeed, type PastCommit, type UniverseBackend } from './univer
 import { baseModules, fromSeed, seedRows, type BaseModule, type SeedView } from './seeddrift';
 import { safeReturn, SAFE_RETURN, type SafeHow, type SafeRegion, type SafeWorld, type Standing } from './safereturn';
 import { dayPhase, declaredFor, drawNucleus, foreignNucleus, nucleiWanted, readRepertoire, RESERVE_WRITE, reserveErrors, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPeopleView, readPlots, reserveHas, settleNucleus, unsettleNucleus, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Nucleus, type Plot, type RepertoireLine, type Species, type Venture } from './npc/model';
-import { Npc, type NpcHost } from './npc';
+import { HOUSE_HALF, Npc, type HouseBox, type NpcHost } from './npc';
 import { buildGraph, GRAPH_FILE, graphHash, mergeChunks, chunksOf, readGraph, slug as nodeSlug, waterNodeId, type GraphChunk, type WorldGraph } from './graph';
 import { situation as buildSituation, type PlayerSpot, type Situation } from './situation';
 import { ChainMeter, chainOf, type Chain } from './chain';
@@ -3600,6 +3600,17 @@ export class Kernel {
       }
     }
     return { x: x + ux * d, y: y + uy * d, z: feet(d), d, ...(hit ? { hit } : {}), ...(id !== undefined ? { id } : {}) };
+  }
+
+  /** The small house whose box a point is in, for the ways of the people (T807, `npc/houses.ts`): a structure, not a complex nor one wider than `HOUSE_HALF`. */
+  private houseAt(x: number, y: number): HouseBox | undefined {
+    for (const s of this.solidForms.get(`${Math.floor(x)},${Math.floor(y)}`) ?? []) {
+      const r = s.form.result;
+      if (!r || r.complex || r.doors?.length || !this.ecs.has(s.id, 'structure')) continue;
+      const half = Math.max(r.grid.X, r.grid.Y) / 2 / s.form.vpt;
+      if (half <= HOUSE_HALF && Math.abs(x - s.x) <= half && Math.abs(y - s.y) <= half) return { key: `${s.id}|${s.form.key}|${this.ecs.get(s.id, 'structure')?.stage ?? 1}`, x: s.x, y: s.y, half };
+    }
+    return undefined;
   }
 
   /** Whether `free` answers for the ways of the people (T726, `freeAsWay`): every door open. */
@@ -26845,6 +26856,7 @@ export class Kernel {
       pathCode: () => k.pathCode(),
       free: (x, y, r, z) => k.free(x, y, r, z),
       freeAsWay: (x, y, r, z) => k.freeAsWay(x, y, r, z),
+      houseAt: (x, y) => k.houseAt(x, y),
       putOut: (id) => k.putOut(id),
       floorAt: (x, y, z) => k.floorAt(x, y, z),
       formOn: (col, row) => k.solidForms.has(`${col},${row}`),

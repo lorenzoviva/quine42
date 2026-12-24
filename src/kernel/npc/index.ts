@@ -39,6 +39,7 @@ import { Worksites } from './worksites';
 
 export type { NpcHost, NpcPlace, NpcWanderer } from './host';
 export { AWAY_DEPOSIT_CAP, AWAY_WORK } from './away';
+export { HOUSE_HALF, type HouseBox } from './houses';
 
 export class Npc {
   private readonly people: People;

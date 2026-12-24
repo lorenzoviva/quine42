@@ -13,6 +13,7 @@ import { BODY_R } from '../src/kernel/forms';
 import { addItem, countItem, newInventory, removeItem, type Inventory } from '../src/kernel/inventory';
 import { Kernel } from '../src/kernel/kernel';
 import type { Individual } from '../src/kernel/npc/model';
+import { HouseWays, type Point } from '../src/kernel/npc/houses';
 import { findRoute, ROUTE_NEAR, type Cell } from '../src/kernel/npc/route';
 import { memoryStore } from '../src/kernel/repo';
 import type { FileMap, Manifest } from '../src/kernel/types';
@@ -272,6 +273,50 @@ describe('la via per le porte fuori dal mezzo delle caselle', () => {
         expect(tests).toBeLessThan(20_000);
       }
     }
+  });
+});
+
+describe('dentro e fuori da una casa piccola', () => {
+  // A house 3 × 3 around (10, 10): walls a third of a tile thick, a door a body and a bit wide in the south wall, off the middle of every tile; a chest
+  // fills the middle of the room, so that no tile of it has its middle free.
+  const R = 0.22, half = 1.5, door = { x: 10.25, half: 0.3 };
+  const solid = (x: number, y: number) => {
+    const dx = Math.abs(x - 10), dy = Math.abs(y - 10);
+    if (Math.abs(x - 10) < 0.45 && Math.abs(y - 10) < 0.45) return true;
+    if (dx > half || dy > half || (dx < half - 0.35 && dy < half - 0.35)) return false;
+    return !(y > 10 && Math.abs(x - door.x) <= door.half);
+  };
+  const free = (x: number, y: number) => {
+    for (let dx = -R; dx <= R + 1e-9; dx += R / 4) for (let dy = -R; dy <= R + 1e-9; dy += R / 4) if (solid(x + dx, y + dy)) return false;
+    return true;
+  };
+  const clear = (a: Point, b: Point) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.05));
+    return Array.from({ length: n + 1 }, (_, i) => free(a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n)).every(Boolean);
+  };
+  const box = { key: 'casa', x: 10, y: 10, half };
+
+  it('da ogni punto della stanza si esce per la porta, girando attorno a ciò che c’è; la via è fatta di passi che un corpo fa', () => {
+    let tests = 0;
+    const ways = new HouseWays(box, { free: (x, y) => (tests++, free(x, y)), floor: () => 0 });
+    // Behind the chest, on the side away from the door.
+    for (const from of [{ x: 9.15, y: 9.15 }, { x: 10.8, y: 9.1 }, { x: 9.2, y: 10.8 }]) {
+      const way = ways.out(from.x, from.y, clear)!;
+      expect(way.length).toBeGreaterThan(3);
+      expect(clear(from, way[0])).toBe(true);
+      for (let i = 1; i < way.length; i++) expect(clear(way[i - 1], way[i])).toBe(true);
+      // By the door, and out in the open.
+      expect(way.some((p) => Math.abs(p.x - door.x) < 0.1 && Math.abs(p.y - 11.3) < 0.15)).toBe(true);
+      expect(ways.holds(way.at(-1)!.x, way.at(-1)!.y)).toBe(false);
+    }
+    expect(tests).toBeLessThan(1500);
+  });
+
+  it('una casa senza porta non ha via, e un punto nel muro nemmeno', () => {
+    const shut = new HouseWays(box, { free: (x, y) => free(x, y) && !(y > 11 && y < 11.6 && Math.abs(x - 10) < 1.4), floor: () => 0 });
+    expect(shut.out(9.2, 9.2, clear)).toBeUndefined();
+    const ways = new HouseWays(box, { free, floor: () => 0 });
+    expect(ways.out(8.6, 10, clear)).toBeUndefined();
   });
 });
 
