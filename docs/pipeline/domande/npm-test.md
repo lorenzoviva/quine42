@@ -14,3 +14,8 @@ Il rischio è un task che si crede provato e non lo è.
    - C: lasciare com'è e scrivere il comando lungo nel README.
 
 Se la risposta è A prima del lancio di `T798`, entra lì (tocca già `package.json`); dopo, è un task piccolo suo.
+
+**Aggiunta del 24/12, da fare nello stesso task se la risposta è A:** `usageLimit` (`tools/pipeline/pipeline.mjs`) non legge «Resets in 2h15m20s», come lo dice
+`agy`, e segna un'ora di ripiego: per `T791` e `T781` il diario ha scritto «riprendo dopo» le 14:57 e il reset vero era alle 16:13. La ripresa non sbaglia,
+perché `fitsOn` guarda anche i contatori; sbaglierebbe solo se i contatori non si leggessero. Poche righe e un caso in `tests/pipeline.test.ts`; è codice
+della pipeline, quindi vale dal riavvio dopo.

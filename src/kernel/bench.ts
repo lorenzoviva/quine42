@@ -3,11 +3,13 @@
 // The Engineer writes the cases of the systems he forges; the kernel runs them before accepting them.
 
 import type { Kernel, KernelOptions } from './kernel';
-import type { BenchCase, BenchItem, BenchStep, BenchWay, FileMap, ItemDef, Manifest, UiPanel } from './types';
+import type { BenchCase, BenchItem, BenchStep, BenchWay, FileMap, ItemDef, Manifest, UiElement, UiPanel } from './types';
 import { ITEM_CATEGORIES } from './types';
 import { internalComponents, internalFieldPath, internalFields, internalName } from './internalNames';
 import { memoryStore } from './repo';
 import { MockAiModels } from './ai/mock';
+import { PANEL_KEYS } from './contract';
+import { lineWritten, panelsOf, type PanelUse } from './modulepanel';
 
 /** Side of the scene of a case, in tiles (the wanderer in the middle). */
 export const BENCH = 5;
@@ -107,15 +109,23 @@ function parseJson(v: unknown): Record<string, Record<string, unknown>> | undefi
   return Object.keys(out).length ? out : undefined;
 }
 
+/** The element a step of a case is about, and the panel it is in: the first of the module's panels that has one of that kind with that id (a key: any that hears the keys). */
+function elementFor(panels: readonly UiPanel[], type: UiElement['type'], id: string | undefined): { panel: UiPanel; element: UiElement } | undefined {
+  for (const panel of panels) {
+    const element = panel.elements.find((e) => e.type === type && (id === undefined ? !!e.keys : e.id === id));
+    if (element) return { panel, element };
+  }
+  return undefined;
+}
+
 /**
- * The cases as the kernel can run them: known steps, slots and buttons of the module's own panel, watched
+ * The cases as the kernel can run them: known steps, on the elements of the module's own panels (`ui` of its manifest), watched
  * fields as paths, at most 30 seconds. What can be mended is mended; a case without anything to watch is dropped.
  */
-export function cleanCases(raw: unknown, panel: UiPanel | undefined, lines: number): { cases: BenchCase[]; errors: string[] } {
+export function cleanCases(raw: unknown, ui: Manifest['ui'], lines: number): { cases: BenchCase[]; errors: string[] } {
   const errors: string[] = [];
   const cases: BenchCase[] = [];
-  const slots = new Set(panel?.elements.filter((e) => e.type === 'slot').map((e) => e.id!) ?? []);
-  const buttons = new Set(panel?.elements.filter((e) => e.type === 'button').map((e) => e.id!) ?? []);
+  const panels = panelsOf({ ui });
   const id = (s: unknown) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24);
   for (const r0 of (Array.isArray(raw) ? raw : []).slice(0, MAX_CASES) as Array<Record<string, any>>) {
     if (!r0 || typeof r0 !== 'object') continue;
@@ -140,7 +150,7 @@ export function cleanCases(raw: unknown, panel: UiPanel | undefined, lines: numb
       const tipo = typeof p?.type === 'string' ? internalName('passi-banco', p.type) : undefined;
       if (tipo === 'slot' || tipo === 'remove') {
         const slot = id(p.slot);
-        if (!slots.has(slot)) {
+        if (!elementFor(panels, 'slot', slot)) {
           errors.push(`«${titolo}»: lo slot «${p.slot}» non è nel pannello`);
           continue;
         }
@@ -149,8 +159,20 @@ export function cleanCases(raw: unknown, panel: UiPanel | undefined, lines: numb
         else errors.push(`«${titolo}»: il passo slot non dice quale oggetto`);
       } else if (tipo === 'button') {
         const azione = id(p.action ?? p.id);
-        if (buttons.has(azione)) passi.push({ type: tipo, action: azione });
+        if (elementFor(panels, 'button', azione)) passi.push({ type: tipo, action: azione });
         else errors.push(`«${titolo}»: il pulsante «${p.action}» non è nel pannello`);
+      } else if (tipo === 'select' || tipo === 'write' || tipo === 'cell') {
+        // On a list, an input, a grid (T782, ADR-0430), by the id of the element.
+        const action = id(p.action ?? p.id);
+        const on = elementFor(panels, tipo === 'select' ? 'list' : tipo === 'write' ? 'input' : 'grid', action)?.element;
+        if (!on) errors.push(`«${titolo}»: ${tipo === 'select' ? 'l\'elenco' : tipo === 'write' ? 'la riga' : 'la griglia'} «${p.action}» non è nel pannello`);
+        else if (tipo === 'select') passi.push({ type: tipo, action, row: Math.round(num(p.row, 1, 32, 1)) });
+        else if (tipo === 'write') passi.push({ type: tipo, action, text: lineWritten(p.text, on.max) ?? '' });
+        else passi.push({ type: tipo, action, row: Math.round(num(p.row, 1, on.rows!, 1)), col: Math.round(num(p.col, 1, on.cols!, 1)) });
+      } else if (tipo === 'key') {
+        const key = PANEL_KEYS.find((k) => k === String(p.key ?? '').toLowerCase().trim());
+        if (key && elementFor(panels, 'grid', undefined)) passi.push({ type: tipo, key });
+        else errors.push(`«${titolo}»: ${key ? 'nessuna griglia del pannello sente i tasti' : `«${p.key}» non è un tasto (${PANEL_KEYS.join(', ')})`}`);
       } else if (tipo === 'wait') passi.push({ type: tipo, seconds: num(p.seconds, 0.1, MAX_SECONDS, 1) });
       else if (tipo === 'walk') {
         const verso = internalName('passi-banco', id(p.toward).replace(/^sotto$/, 'giu').replace(/^sopra$/, 'su'));
@@ -320,20 +342,36 @@ export async function runCase(
   };
 
   const prima = snap();
-  const panel = manifest.ui?.id;
+  const panels = panelsOf(manifest);
+  /** The panel that has the element of a step, before the wanderer as when they open it (T782). */
+  const before = (type: UiElement['type'], id?: string): UiPanel | undefined => {
+    const panel = elementFor(panels, type, id)?.panel;
+    if (panel && k.panelOpen()?.panel !== panel.id) k.openPanel(panel.id);
+    return panel;
+  };
+  const use = (i: number, panel: UiPanel | undefined, what: PanelUse) => {
+    const done = panel ? k.usePanel(panel.id, what) : 'non è nel pannello';
+    if (done !== true) errori.push(`passo ${i + 1}: ${done}`);
+  };
   (c.steps ?? []).forEach((p, i) => {
     let ok = true;
     if (p.type === 'slot') {
       const it = item(p.item);
       const at = it ? k.inventory().slots.findIndex((s) => s?.item === it) : -1;
-      ok = !!panel && at >= 0 && k.equip(panel, p.slot, at);
+      const panel = before('slot', p.slot);
+      ok = !!panel && at >= 0 && k.equip(panel.id, p.slot, at);
       if (!ok) errori.push(`passo ${i + 1}: «${p.item}» non va nello slot «${p.slot}»${at < 0 ? ' (il viandante non lo porta)' : ''}`);
     } else if (p.type === 'remove') {
-      ok = !!panel && k.unequip(panel, p.slot);
+      const panel = before('slot', p.slot);
+      ok = !!panel && k.unequip(panel.id, p.slot);
       if (!ok) errori.push(`passo ${i + 1}: lo slot «${p.slot}» è vuoto`);
-    } else if (p.type === 'button') {
-      if (panel) k.uiAction(panel, p.action);
-    }
+    } else if (p.type === 'button') use(i, before('button', p.action), { op: 'button', id: p.action });
+    else if (p.type === 'select') use(i, before('list', p.action), { op: 'select', id: p.action, index: p.row });
+    else if (p.type === 'write') use(i, before('input', p.action), { op: 'text', id: p.action, text: p.text });
+    else if (p.type === 'cell') {
+      const cols = elementFor(panels, 'grid', p.action)?.element.cols ?? 1;
+      use(i, before('grid', p.action), { op: 'cell', id: p.action, index: (p.row - 1) * cols + p.col });
+    } else if (p.type === 'key') use(i, before('grid'), { op: 'key', key: p.key });
     if (p.type === 'wait') run(p.seconds);
     else if (p.type === 'walk') {
       k.input.setHeld(WAYS[p.toward], true);

@@ -14,6 +14,7 @@ import type { Manifest } from '../types';
 import { CLASSES, classOf, guessClass, landmarkClassOf, RARE_SIZES, sizeOf, SIZE_TIERS, thingClass } from '../../mj/classes';
 import { internalComponents, internalName, internalValues } from '../internalNames';
 import { saidEvents } from '../contract';
+import { PANELS_SCHEMA, saidPanels } from './panels';
 import { luaFor0_5, luaFor0_7 } from '../migrations';
 import { ownModelId } from '../modeldirector';
 import { AGENTS, type AgentId, type Council } from './council';
@@ -196,6 +197,8 @@ export interface CodeSpec {
   components_json?: string;
   /** The events its `on_event` listens to (T773, ADR-0421), as the Engineer names them: the kernel puts them in the manifest, the validator checks them. */
   events?: string[];
+  /** The panels its code opens (T782, ADR-0430), as the Engineer wrote them (`saidPanels`): the kernel puts them in the manifest, the validator checks them. */
+  panels?: unknown;
   note?: string;
   /** At most 3 missing capabilities self-reported by the Engineer (T776). */
   missing?: ReportedGap[];
@@ -313,6 +316,7 @@ const CODE_SCHEMA: Schema = {
     logic: { type: 'STRING' },
     components_json: { type: 'STRING' },
     events: { type: 'ARRAY', items: { type: 'STRING' }, description: 'only if the code has M.on_event(name, data): the events it listens to, those of the kernel by their name (e.g. "entity:broken"), those of other modules as "lua:<name>"' },
+    panels: PANELS_SCHEMA,
     note: { type: 'STRING' },
     missing: {
       type: 'ARRAY',
@@ -451,6 +455,9 @@ export function assembleManifest(id: string, concept: Concept, physics: PhysicsS
   // The events its code listens to (T773): said by the Engineer beside the code, checked by the validator.
   const events = saidEvents(code.events);
   if (events.length) m.events = events;
+  // The panels its code opens (T782), one or more: the same.
+  const panels = npc ? [] : saidPanels(code.panels);
+  if (panels.length) m.ui = panels.length === 1 ? panels[0] : panels;
   if (concept.unique) m.unique = true;
   if (npc) {
     m.interaction = { type: 'talk' };

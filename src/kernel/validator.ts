@@ -58,6 +58,7 @@ import { precinctErrors } from './precinct';
 import { delveModuleErrors } from './delve';
 import { biomeErrors, distributionsErrors, voiceErrors } from './distributions';
 import { societyErrors } from './societydata';
+import { panelErrors, panelsOf, usesOnUi } from './modulepanel';
 import { cutErrors } from './cut';
 import { alignErrors } from './align';
 import { driftErrors, windborneErrors } from './windborne';
@@ -781,6 +782,8 @@ export class Validator {
     if (existingIds.has(manifest.id)) errors.push(`id già esistente: ${manifest.id}`);
     // Systems only from the Forge of mechanics, and only with a panel (ADR-0028).
     if (manifest.kind !== 'entity' && manifest.kind !== 'item' && !(opts.system && manifest.kind === 'system' && manifest.ui)) errors.push(`la Fucina non può creare moduli di tipo ${manifest.kind}`);
+    // Its panels (T782, ADR-0430): of the kinds the kernel draws, within its ceilings. Only of what is written now: a universe that exists is read as it is.
+    if (manifest.ui !== undefined) errors.push(...panelErrors(manifest.ui).map((e) => `${path}: ${e}`));
     errors.push(...this.checkLua(`modules/${manifest.id}/logic.lua`, logic));
     errors.push(...this.checkApi(logic, { module: manifest.id, ...opts.gap }));
     if (!errors.length) {
@@ -793,6 +796,9 @@ export class Validator {
         const listens = (manifest.events?.length ?? 0) > 0;
         if (listens && !hears) errors.push(`il manifest ascolta ${manifest.events!.join(', ')} ma logic.lua non ha M.on_event(name, data)`);
         if (hears && !listens) errors.push('logic.lua ha M.on_event ma il modulo non dice quali eventi ascolta ("events"): non sarebbe mai chiamata');
+        // Who draws a button, a list one chooses in, a line, a board, hears what is done on it (T782): without `on_ui` it would do nothing, in silence.
+        const pressed = panelsOf(manifest).find(usesOnUi);
+        if (pressed && !this.sandbox.probed('on_ui')) errors.push(`il pannello «${pressed.title}» ha elementi che si usano ma logic.lua non ha M.on_ui(user, action, value, ctx)`);
         // Who asks the Council hears the answer (T786, ADR-0426): without it the question would cost and nobody would know what came back.
         if (ASKS_COUNCIL_RE.test(stripLuaText(logic)) && !manifest.events?.includes(COUNCIL_ANSWER)) errors.push(`logic.lua chiede al Concilio (council.ask) ma il modulo non ascolta "${COUNCIL_ANSWER}" ("events", e M.on_event): la risposta non arriverebbe mai`);
       }

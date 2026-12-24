@@ -14,7 +14,7 @@ una o cambiarne il senso è un contratto nuovo. Ha quattro facce:
 
 | | Faccia | Il registro | Che cosa se ne genera | Che cosa si controlla |
 |---|---|---|---|---|
-| 1 | API Lua, hook, eventi, registri letti, tetti, componenti, effetti | `LUA_PRIMITIVES`, `LUA_GLOBALS`, `LUA_HOOKS`, `LUA_EVENTS`, `LUA_REGISTRY_FIELDS`, `LUA_LIMITS`, `LUA_COMPONENTS`, `EFFECTS` | `LUA_API` del validatore; il riferimento dell'API in coda al ruolo dell'Ingegnere; i componenti che `ecs.set` non sostituisce; gli eventi che un manifest può nominare (`eventErrors`) | la sandbox dà esattamente quelle funzioni; ogni hook chiamato è una riga, e viceversa; ogni effetto è validato e applicato |
+| 1 | API Lua, hook, eventi, registri letti, elementi dei pannelli, tetti, componenti, effetti | `LUA_PRIMITIVES`, `LUA_GLOBALS`, `LUA_HOOKS`, `LUA_EVENTS`, `LUA_REGISTRY_FIELDS`, `PANEL_ELEMENTS`, `LUA_LIMITS`, `LUA_COMPONENTS`, `EFFECTS` | `LUA_API` del validatore; il riferimento dell'API in coda al ruolo dell'Ingegnere; i componenti che `ecs.set` non sostituisce; gli eventi che un manifest può nominare (`eventErrors`) | la sandbox dà esattamente quelle funzioni; ogni hook chiamato è una riga, e viceversa; ogni effetto è validato e applicato |
 | 2 | i campi di un manifest | `MANIFEST_FIELDS` | la tabella qui sotto | un campo di `Manifest` senza riga **non compila**; chi lo scrive è un compito, l'autore o il kernel |
 | 3 | i tag di MarkovJunior | `MJ_TAGS` | la tabella qui sotto | ogni tag che il parser legge è insegnato da un prompt del seme o è riservato col motivo |
 | 4 | i compiti del Concilio | `CENSUS`, con `shape` e `writes` | la tabella qui sotto | ogni compito chiesto dal codice è nel censimento col suo agente e la sua forma; ciò che scrive sta nei suoi `writes` |
@@ -88,6 +88,7 @@ motivo: una riga si può sempre togliere, aggiungerne una vuol dire scrivere per
 | un tetto | la riga in `LUA_LIMITS`, il controllo nel kernel, il suo test in `tests/sicurezza/` | la tabella |
 | un campo di un registro che Lua legge | la riga in `LUA_REGISTRY_FIELDS` e l'elenco di `tests/sicurezza/registri-lua.test.ts`: mai una parola di un viandante | la firma, il riferimento, la tabella, il filtro (`named`) |
 | una chiave dell'atmosfera, un cielo, ciò che cade | la riga in `LUA_AMBIENT` (o in `LUA_SKIES`, `LUA_PRECIPS`), `ambientValue` e `Ambience.look`, il disegno in `src/render/ambience.ts` o `windbornestep.ts`, l'elenco di `tests/sicurezza/ambiente.test.ts` | la riga della primitiva, il riferimento |
+| un elemento di un pannello | il tipo in `UiElement`, la riga in `PANEL_ELEMENTS` (senza, non compila), `readElement` ed `elementError`, `panelUse` se vi si fa qualcosa, il disegno in `PanelBody`, lo schema in `mechanics.ts`, i casi di `tests/sicurezza/pannelli.test.ts` | il riferimento, la tabella, il validatore |
 | un componente che solo il kernel scrive | la riga in `LUA_COMPONENTS` con `set: 'no'` | `ecs.set` lo rifiuta, l'Ingegnere lo sa |
 | un effetto | il tipo in `Effect`, la riga in `EFFECTS`, il ramo in `validateEffects`, chi lo applica | la tabella |
 | un campo del manifest | il campo in `Manifest`, la riga in `MANIFEST_FIELDS`, il controllo nel validatore | la tabella |
@@ -248,9 +249,11 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | Funzione | Torna | Per | Da | Tetti |
 |---|---|---|---|---|
 | `ui.slot(panel, slot)` | the item in that slot, or `nil` | Ingegnere | 0.1 | — |
+| `ui.open(user, panel, {entity=})` | `true`, or `false, why` | Ingegnere | 0.14 | 6 a minute of the world to a wanderer outside their own action |
+| `ui.close(user)` | `true`, or `false` when they have none of yours open | Ingegnere | 0.14 | — |
 | `items.bonus(id, name)` | a number, 0 if none | Ingegnere | 0.1 | — |
 
-83 funzioni in 8 tabelle, 82 per l'Ingegnere.
+85 funzioni in 8 tabelle, 84 per l'Ingegnere.
 <!-- /contratto:api -->
 
 ### Ciò che un modulo vede oltre le tabelle
@@ -298,8 +301,8 @@ Le funzioni di un modulo che il kernel chiama, se il modulo le ha.
 | `M.on_interact(id, user)` | Ingegnere | ogni modulo | 0.1 | For things with a single interaction: return the text to show. |
 | `M.on_use(user, item)` | Ingegnere | ogni modulo | 0.1 | When the wanderer uses the tool from the inventory: return the text. To consume it: `inventory.remove(user, item, 1)`. |
 | `M.on_action(user, target, item)` | Ingegnere | ogni modulo | 0.1 | When the tool is held and the wanderer presses F; `target` is the entity in front of them or `nil`. Return the text. |
-| `M.on_slot(user, slot, item, panel)` | Ingegnere | a system with a panel | 0.1 | When an item goes into a slot of the module's panel, or out of it (`item` is nil then). |
-| `M.on_ui(user, action)` | Ingegnere | a system with a panel | 0.1 | When the wanderer presses a button of the module's panel: `action` is the id of the button. |
+| `M.on_slot(user, slot, item, panel)` | Ingegnere | a module with a panel | 0.1 | When an item goes into a slot of the module's panel, or out of it (`item` is nil then). |
+| `M.on_ui(user, action, value, ctx)` | Ingegnere | a module with a panel | 0.1 | When the wanderer uses an element of a panel of the module: `action` is the id of the element, `value` what they chose or wrote (see the elements of a panel; nil for a button), `ctx` a table of its own, `{panel=, entity=, row=, col=, text=}`: the panel, the thing it was opened from, where the cell is, what the row says, each only where there is one. Return a text to say, or nothing. |
 | `M.on_return(place, elapsed)` | Ingegnere | ogni modulo | 0.1 | When a place nobody was seeing is seen again, with the seconds passed (there, meanwhile, Lua was not running). |
 | `M.on_event(name, data)` | Ingegnere | a module that says `events` | 0.14 | When something the module listens to happened: `name` is the event as its manifest names it, `data` a table of its own (a copy: read it, keep it, change it). It is called at the tick after, never while the thing happens; an event a wanderer caused is heard as that wanderer (`world.player()` is their body, `world.say` reaches them). Keep nothing in Lua variables between two events: what must last goes in a component or in the store. |
 | `M.update(dt)` | Ingegnere | a system | 0.1 | At every tick, only for systems. |
@@ -374,6 +377,8 @@ eseguire niente, il validatore la controlla (`eventErrors`) e questa tabella la 
 | `item:used` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, item=, time=}` | 0.14 | A wanderer used an item from the inventory. |
 | `item:given` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, target=, to=, item=, count=, time=}` | 0.14 | A wanderer gave an item to another: `target` is the body of who received it, `to` who they are. |
 | `container:opened` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, target=, x=, y=, time=}` | 0.14 | A wanderer opened a container (`target`). |
+| `panel:opened` | il kernel | il solo modulo per cui è, se lo nomina in `events`, al tick dopo | `{who=, chi=, panel=, target=, time=}` | 0.14 | A wanderer has a panel of the module before them, from its tab or from `ui.open`: `panel` is its id, `target` the thing it was opened from. Write now what it shows in their components. |
+| `panel:closed` | il kernel | il solo modulo per cui è, se lo nomina in `events`, al tick dopo | `{who=, chi=, panel=, target=, time=}` | 0.14 | That panel is before them no more: they closed it or went away, or another took its place. What moves by itself in it (a game) can stop. |
 | `action:done` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, target=, action=, x=, y=, time=}` | 0.14 | A wanderer did an action of the menu of a thing: `action` is its id, `target` the thing (gone already, if the action took it away). |
 | `spell:cast` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, name=, target=, x=, y=, time=}` | 0.14 | A wanderer cast a spell: `name` is its name in the world, `x`, `y` where it fell, `target` what stood there. |
 | `place:loaded` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{place=, x=, y=, away=, time=}` | 0.14 | A place has its things and is seen: `place` is its key (as in `on_return`), `x`, `y` its middle tile, `away` the seconds nobody saw it (only when it had been left). |
@@ -389,7 +394,7 @@ eseguire niente, il validatore la controlla (`eventErrors`) e questa tabella la 
 | `ventures:day` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{offer=, day=, candidates=, defaults=, time=}` | 0.14 | The venture rules computed the candidates of `day` on the loaded places: `offer` is a single-use token for `world.day_choose(offer, ids)`, `candidates` a list of `{id=, kind="house"\|"harvest", place=, name=, default=, …}` (`house`: `households`, `houses`, `excess`; `harvest`: `cells`, `season_day`, `year_days`, `in_season`), `defaults` the `id`s the kernel's rules would start. Leave it unanswered to start `defaults`. |
 | `council:answer` | il kernel | il solo modulo per cui è, se lo nomina in `events`, al tick dopo | `{ticket=, kind=, ok=, answer=, by=, why=, chi=, time=}` | 0.14 | The answer to a question the module asked with `council.ask`: `ticket` the one it was given, `kind` the kind of question. `ok` true: `answer` is there (see the kinds), and `by` says who gave it, `"council"` or `"rule"` (the rule of a `choose`). `ok` false: no answer, and `why` is `"off"` (the master turned the questions off), `"absent"` (no Council for it now), `"budget"` (the hour of who pays is spent), `"route"` (your free text could not leave: ask without `about`), `"guard"` (your free text was not of the world), `"wall"` (the answer was not of the world), `"failed"`, or `"lost"` (the world closed before the answer: it is never asked again by itself). `chi` when a wanderer pays. A ticket you do not know: ignore it. |
 
-21 eventi del kernel, 1 che il kernel ascolta dai moduli.
+23 eventi del kernel, 1 che il kernel ascolta dai moduli.
 <!-- /contratto:events -->
 
 ### I registri letti da Lua
@@ -524,6 +529,44 @@ tiene il calcolo dei candidati, gli invarianti e la scrittura dei registri (T792
   `council.ask("choose", …)` e rispondere quando arriva `council:answer`: l'offerta resta aperta finché arriva quella risposta o scade
   `LUA_LIMITS.calendar.timeout` (15 s del mondo), e all'esecuzione il kernel ricontrolla vivi, non consumati e fuori vista.
 
+### I pannelli
+
+Un modulo porta le sue interfacce nel campo `ui` del manifest e ne apre una davanti al viandante (T782, [ADR-0430](../adr/0430-i-pannelli-ricchi.md);
+`src/kernel/modulepanel.ts`, puro; il kernel in `panelAsked`, `showPanel`, `usePanel`, `panelFields`; la pagina in `src/ui/modulepanel.ts`):
+
+- **Di chi**: `ui` è un pannello o una lista (al più quattro), di un sistema, di una cosa o di un oggetto: un terminale ha il suo nel suo manifest. Quello di
+  un sistema è una scheda dell'inventario, a meno che dica `"tab": false`; quello di una cosa si apre solo da lei.
+- **Gli elementi** sono un elenco chiuso (`PANEL_ELEMENTS`, qui sotto). `panelsOf` legge ciò che un universo ha già, senza fidarsi e senza rifiutarlo;
+  `panelErrors` tiene al Contratto ciò che il Concilio scrive adesso. Una griglia è uno schermo a caratteri, con due campi in più per i colori: basta a
+  un terminale, a una scacchiera, a un gioco coi tasti. Solo testo e dati (regola 11).
+- **Che cosa mostra**: campi dei componenti di **chi guarda**, mai di un'entità comune. Un terminale di molti scrive lo schermo di ognuno nel componente di
+  ognuno; una scacchiera dà a ognuno la sua vista.
+- **`ui.open(user, panel, {entity=})`** apre solo al viandante di cui il codice in corso è cosa: chi sta agendo, o chi ha causato l'evento che si ascolta
+  (`doingOf`); mai nel turno di un sistema, mai a un altro. Se no, `false` e un perché di `PANEL_REASONS`.
+- **Uno alla volta, di questa sessione**: niente si salva. Con `entity` si chiude quando la cosa non c'è più o il viandante è a più di sei caselle (non da ciò
+  su cui sta o che lo porta). Il modulo lo sa da `panel:opened` e `panel:closed`, che sente solo lui.
+- **Ciò che vi si fa** passa da una porta sola (`Kernel.usePanel`), per la pagina, per un client e per il banco: il pannello dev'essere quello aperto a quel
+  viandante, l'elemento dev'esserci, la riga o la casella anche. Poi `M.on_ui(user, action, value, ctx)`, col testo di un `input` com'è stato scritto: una
+  riga sola, senza caratteri invisibili, mai verso un modello se il modulo non lo passa a `council.ask`, che lo tratta come testo di un viandante.
+- **Fuori da un'azione** (un evento) un modulo apre al più sei finestre al minuto a un viandante, contenitori compresi: `world.open` in un evento arriva ora
+  anche in molti, al solo viandante che l'ha causato.
+- **In molti** → [`multigiocatore.md`](multigiocatore.md); la sicurezza è V-072. **Come si usa**: `tests/espressivita/moduli/obj.terminal` e `obj.chessboard`.
+
+<!-- contratto:panels -->
+| Elemento | Deve avere | Può avere | Dà al modulo | Che cos'è |
+|---|---|---|---|---|
+| `slot` | `id` | `accepts` | — | one puts in it an item of the inventory whose place (`slot`: head, torso, legs, feet, hands, weapon, shield, ring, neck, back), category or tag is among those accepted; the kernel moves the item and calls `M.on_slot` |
+| `bar` | `field` | `max` | — | a number of the wanderer as a bar, full at `max` (100 unsaid) |
+| `text` | `field` | — | — | a value of the wanderer beside its label |
+| `button` | `id` | — | `on_ui(user, "rest", nil, ctx)` | a button |
+| `label` | `label` | — | — | a text that does not change |
+| `list` | `field` | `id` | `on_ui(user, "goods", 3, ctx)`: the row counted from 1, `ctx.text` what it says | up to 32 rows of 120 characters; the field holds a list of texts. With an `id` a row can be chosen |
+| `input` | `id` | `max` | `on_ui(user, "line", "their words", ctx)` | a line one writes, sent with Enter: a text of at most 80 characters (or `max`), as the wanderer wrote it |
+| `grid` | `cols`, `rows`, `field` | `id`, `ink`, `paper`, `palette`, `tall`, `keys` | with an `id`, a cell pressed: `on_ui(user, "board", 12, ctx)`, counted from 1 row after row, with `ctx.row` and `ctx.col`; with `"keys": true`, a key: `on_ui(user, "key", "up", ctx)`, one of `"up"`, `"down"`, `"left"`, `"right"`, `"use"`, `"alt"`, said again while it is held, at most 10 times a second | a screen of characters, at most 32 `cols` by 24 `rows`: a board, a terminal, a small game. The field holds one text, a character a cell, row after row, or the rows parted by line breaks (what is missing is blank). `ink` and `paper` are two more fields laid out the same, the colour of each character and of each cell: a digit `0` to `f` of the `palette` (up to 16 `"#rrggbb"`; without one, the sixteen of the old terminals, `0` black, `f` white). Where they say nothing the paper is the first colour, and the ink black or white, whichever reads on it. `"tall": true`: cells taller than wide, for a text |
+
+8 elementi, un elenco chiuso; `label` sta su ognuno. Quando non apre, `ui.open` dice perché: `user`, `panel`, `entity`, `often`.
+<!-- /contratto:panels -->
+
 ### I tetti
 
 Una tabella sola (`LUA_LIMITS`, regola 8e): ogni primitiva nuova ci scrive i suoi, e ognuno ha il suo test in `tests/sicurezza/`. I tetti
@@ -585,6 +628,20 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `calendar.candidates` | 10 | the candidates carried in a `"life:day"` or `"ventures:day"` event (the kernel's default is always included) |
 | `calendar.calls` | 8 | the `world.day_choose` calls of a module in a tick: beyond, they are refused and the module has the fault `module:<id>:calendar` |
 | `calendar.timeout` | 15 | the seconds of the world an open offer waits for a pending `council.ask` before the kernel falls back to its default |
+| `panels.panels` | 4 | the panels of a module |
+| `panels.elements` | 24 | the elements of a panel |
+| `panels.rows` | 32 | the rows of a `list` |
+| `panels.row` | 120 | the characters of a row of a `list` |
+| `panels.text` | 200 | the characters of a `label` and of what a `text` shows |
+| `panels.line` | 80 | the characters of a line written in an `input` |
+| `panels.cols` | 32 | the columns of a `grid` |
+| `panels.lines` | 24 | the rows of a `grid` |
+| `panels.palette` | 16 | the colours of a `grid` |
+| `panels.fields` | 4096 | the characters, written as JSON, of all that the panel open to a wanderer shows: a field with no room left is not shown |
+| `panels.reach` | 6 | how far from the thing a panel was opened from one may go, in tiles: beyond, it closes |
+| `panels.unasked` | 6 | the panels and the containers opened to a wanderer outside their own action (in an event they caused, by a line on the carpet) in a minute of the world: beyond, they are refused |
+| `panels.uses` | 10 | what a wanderer does on a panel in a second (a press, a row, a cell, a key): beyond, it goes no further than the server's door |
+| `panels.written` | 4 | the lines a wanderer writes in an `input` in a second: the same |
 <!-- /contratto:limits -->
 
 ### I componenti noti
@@ -719,7 +776,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `precincts` | data | `precinctErrors`, `provePrecinct` | autore | The precincts of the library: the large and special buildings of a setting. |
 | `delves` | data | `delveModuleErrors` | autore | The delves of the library: the mines and the dungeons of a setting. |
 | `society` | data | `societyErrors` | autore | The tables of the people of the world: words by language, life constants, house phases and roles, fork defaults and leanings, default routines. |
-| `ui` | system | `cleanPanel` | `mechanic.design` | A panel drawn by the kernel: `title`, `elements` (slots, bars, texts, buttons). |
+| `ui` | system, entity, item | `cleanPanel`, `panelErrors` | `mechanic.design`, `forge.code`, autore | The panels of the module, one or a list of at most 4: `id`, `title`, `description`, `elements` (at most 24, of the kinds of the panels), `tab` (`false`: a system's that is no tab of the inventory). |
 | `runes` | data | `validateNewRune` | `rune.invent` | The runes of magic, by token. |
 | `spells` | data | `validateEffects` | `spell.name` | The incantations, by sequence of tokens. |
 | `container` | entity | `parseManifest` | `forge.concept`, kernel | `size` and `loot`: filled the first time it is opened. |

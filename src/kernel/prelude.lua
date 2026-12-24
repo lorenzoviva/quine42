@@ -1014,8 +1014,23 @@ local function make_api()
     def = function(id) return host.item_def(tostring(id)) end,
     bonus = function(id, name) return host.item_bonus(tostring(id), tostring(name)) end,
   }
-  -- Interfaces of modules: what sits in a slot of a panel.
-  local ui = { slot = function(panel, slot) return host.slot_get(tostring(panel), tostring(slot)) end }
+  -- Interfaces of modules: what sits in a slot of a panel; a panel opened to the wanderer who acts, or closed (T782, ADR-0430): asked of the
+  -- kernel, which says to whom, from what and how often.
+  local ui = {
+    slot = function(panel, slot) return host.slot_get(tostring(panel), tostring(slot)) end,
+    open = function(user, panel, t)
+      if type(user) ~= "number" then return false, "user" end
+      if type(panel) ~= "string" then return false, "panel" end
+      if t ~= nil and type(t) ~= "table" and type(t) ~= "userdata" then return false, "entity" end
+      local r = host.panel_open(user, panel, t and t.entity)
+      if r == true then return true end
+      return false, r
+    end,
+    close = function(user)
+      if type(user) ~= "number" then return false end
+      return host.panel_close(user)
+    end,
+  }
   -- Events (T773, ADR-0421): the kernel hears the ones it knows at once; the modules that listen, at the next tick. True when it was taken.
   local bus = { emit = function(name, data) return host.emit(tostring(name), data) == true end }
   -- What a module asks the Council (T786, ADR-0426): a ticket at once, or nil and why; the answer is the event "council:answer", later, to
