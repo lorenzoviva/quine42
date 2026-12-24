@@ -103,8 +103,8 @@ export interface Host {
   net_spots(x: unknown, y: unknown, r: unknown, spot?: unknown): unknown;
   /** Asks a span of a kind between two nodes (T732): `{id}` of the ask the kernel keeps, or `{why}`; checked and counted in the contents of the hour. */
   net_ask(net: unknown, from: unknown, to: unknown): unknown;
-  /** Carries a body along a way of the nets (T732, as «carried by», ADR-0298): the kernel checks it and carries; who rides may always get off. */
-  net_ride(who: unknown, via: unknown): boolean;
+  /** Carries a body along a way of the nets (T732, T781, as «carried by», ADR-0298): optional `{speed, laps, lane}`; the kernel checks it and carries; who rides may always get off. */
+  net_ride(who: unknown, via: unknown, opts?: unknown): boolean;
   /**
    * An instance of cover becomes a thing of the world (T545, ADR-0269): of the tile at (x, y), the one said (`model` and `n`) or the
    * nearest to the point, as the module `module` (an entity), put by the kernel at its point with its look and written in its place's

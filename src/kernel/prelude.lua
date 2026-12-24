@@ -941,9 +941,10 @@ local function make_api()
       if r and r.id then return r.id end
       return nil, r and r.why
     end,
-    net_ride = function(who, via)
+    net_ride = function(who, via, opts)
       if type(who) ~= "number" or (type(via) ~= "table" and type(via) ~= "userdata") then return false end
-      return host.net_ride(who, via)
+      if opts ~= nil and type(opts) ~= "table" and type(opts) ~= "userdata" then return false end
+      return host.net_ride(who, via, opts)
     end,
     uncover = function(x, y, module, model, n)
       if type(x) ~= "number" or type(y) ~= "number" or type(module) ~= "string" then return nil end

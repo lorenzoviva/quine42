@@ -42,7 +42,6 @@
         "radius": 9
       },
       "premises": { "ring": true, "length": 54, "lots": 2 },
-      "service": { "module": "npc.cavallo", "count": 4, "speed": 5, "every": 120, "laps": 2 },
       "environments": ["stables", "fields", "village"],
       "tags": ["civic"]
     }

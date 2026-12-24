@@ -23,8 +23,9 @@ aggiunge qualcosa al gioco.
   | K4 | derivazione | ciò da cui si ridisegna il mondo già visto: il caso, gli hash, la posa dei layout, le generazioni di prima di una forma |
   | K5 | primitiva | un meccanismo generale, senza nomi di dominio, che almeno due contenuti usano, uno nel seme, con la sua riga nel Contratto |
 
-- **Mai logica o nomi di un dominio nel kernel.** L'esempio buono: i tubi pneumatici, un modulo fuori dal kernel che il kernel non cita.
-  L'esempio da non ripetere: `serviceTick`, i cavalli di un ippodromo dentro `kernel.ts`.
+- **Mai logica o nomi di un dominio nel kernel.** Gli esempi buoni: i tubi pneumatici, un modulo fuori dal kernel che il kernel non cita, e il
+  servizio degli impianti (`world.precinct-service`, [ADR-0432](../adr/0432-il-servizio-degli-impianti-nel-seme.md)), spostato fuori da `kernel.ts`
+  nel pilota di questa norma (prima era `serviceTick`, i cavalli dell'ippodromo nel kernel).
 - **Il kernel non riconosce le cose di un mondo dal nome.** Legge un campo dichiarato (`role`, `tags`, `spot`, `vehicle`…), che il Concilio
   scrive e il validatore esige. Le espressioni regolari su parole italiane e inglesi che ci sono (111 in 26 file il 23/12/2026; 96 in 22 file dopo
   `world.society`, ADR-0425) non crescono: le conta il test del Contratto, file per file, e chi ne porta nei dati abbassa la riga del suo file. Restano dove riparano un universo di prima.
@@ -102,6 +103,28 @@ sua riga nel registro nello stesso task, e chi aggiunge una funzione per Lua la 
 | `npx vite-node lab/scripts/confine-timbri.ts` | quali timbri sono dati, riletti bit per bit |
 | `npx vite-node lab/scripts/confine-ingegnere.ts -- <universi>` | i token della Fucina e il costo di un ciclo a turni dai prezzi di `prices.ts` |
 
+## Che cosa ha insegnato il pilota (T781, ADR-0432)
+
+Spostare il servizio dell'ippodromo da `kernel.ts` (`serviceTick`) al modulo di base `universe/modules/world.precinct-service/` ha messo alla prova
+le primitive vere in un universo reale (`aurora` e il multigiocatore) e ha mostrato cinque lezioni pratiche per i passi successivi:
+
+1. **Usare le primitive generali ne scopre subito i buchi.** `world.net_route` e `world.net_at` non vedevano ancora le sedi interne degli impianti
+   (`plan.precinct`), e `placeSeatOf` rifaceva `markField` prima di guardare la cache (854 µs/tick prima di fissare la cache su `ChunkPlan`, 88 µs
+   dopo). Collaudare una primitiva col suo primo modulo del seme ripaga subito anche tutti i moduli futuri.
+2. **Estendere in modo generale, mai con parole del dominio.** Al servizio mancavano velocità, giri su un anello e corsia laterale: sono entrati in
+   `world.net_ride(who, via, { speed, laps, lane })` con tetti espliciti (`NET_LUA.maxSpeed`, `maxLaps`, `maxLane`), controllo che ogni punto spostato
+   resti sulla sede entro `STEP` e `laps > 1` solo su vie chiuse (`isClosedWay`). Nessuna parola di corse o cavalli è rimasta nel kernel.
+3. **A eventi batte il tick anche rispetto a TypeScript.** Senza `update(dt)`, il modulo gira solo su `place:loaded`, `place:left`, `day:phase`,
+   `net:arrived` e `net:left` e lascia il moto a `rideTick`: fra due corse si è scesi da **82,1 µs/tick** (`serviceTick` nel kernel) a **0,12 µs/tick**
+   (e in corsa da **137,9** a **87,9 µs/tick**, con **0 µs/tick** in Lua).
+4. **Sulla griglia discreta serve margine e verifica di sede.** Una via di `world.net_route` passa per centri di caselle intere (quantizzazione ±0,5
+   rispetto al centro continuo della fascia): centrare i gomiti in `routeOn` (`centerRoute`) e verificare nel modulo che ogni segmento della corsia
+   stia sulla sede voluta ha azzerato gli sconfinamenti sul ciglio anche su `aurora` migrata (`offSand = 0`).
+5. **Ricariche e universi già nati vanno progettati dal principio.** Allineare la fase iniziale della corsa a `world.day()` / `day:phase` permette di
+   riprendere a metà corsa dopo una ricarica senza salvare posizioni a parte; mettere il servizio in un modulo di base senza `origin` fa sì che arrivi
+   con `upgradeFromSeed` anche agli universi che hanno riscritto `world.precincts/manifest.json`, mentre il validatore continua a tollerare la vecchia
+   voce `service` sul disco.
+
 ## Che cosa ha deciso l'autore, e che cosa non c'è ancora
 
 Le otto risposte del 23/12/2026 a [`domande/T768.md`](../pipeline/domande/T768.md), per intero in
@@ -124,6 +147,6 @@ Ci sono **le domande al Concilio** (`council.ask`, [ADR-0426](../adr/0426-chiede
 l'atmosfera** ([ADR-0427](../adr/0427-l-ora-la-luce-e-l-atmosfera-per-regione-da-lua.md)): il giorno e la luce letti, il tempo che fa e il colore del suolo chiesti per
 una regione e per un tempo (→ [`contratto.md`](contratto.md#latmosfera-chiesta-da-un-modulo)).
 E ci sono **le cose che restano e le azioni di forma** ([ADR-0428](../adr/0428-le-cose-che-restano-e-le-azioni-di-forma-da-lua.md)): `world.place` nel piano di un luogo, le azioni del menu da Lua, nessun
-corpo murato (→ [`contratto.md`](contratto.md#le-cose-che-restano-e-le-loro-forme)), **la politica del giorno nel seme** (`world.calendar`, `life:day`, `ventures:day`, [ADR-0429](../adr/0429-il-calendario-e-le-regole-del-giorno-come-politica.md), passo 3 del § 6.4), **i pannelli ricchi** ([ADR-0430](../adr/0430-i-pannelli-ricchi.md)): un elenco, una riga da scrivere, una griglia di caratteri, aperti da una cosa o da un evento a chi ne è la causa (→ [`contratto.md`](contratto.md#i-pannelli)), e **gli abiti e la via del seme dei bivi in Lua** (`world.outfits`, `world.forks`, `people:dress`, `people:fork`, `world.choose`, [ADR-0431](../adr/0431-abiti-e-via-del-seme-dei-bivi-in-lua.md), passo 2 del § 6.4, → [`societa.md`](societa.md)).
+corpo murato (→ [`contratto.md`](contratto.md#le-cose-che-restano-e-le-loro-forme)), **la politica del giorno nel seme** (`world.calendar`, `life:day`, `ventures:day`, `world.day_choose`, [ADR-0429](../adr/0429-il-calendario-e-le-regole-del-giorno-come-politica.md), passo 3 del § 6.4), **i pannelli ricchi** ([ADR-0430](../adr/0430-i-pannelli-ricchi.md)): un elenco, una riga da scrivere, una griglia di caratteri, aperti da una cosa o da un evento a chi ne è la causa (→ [`contratto.md`](contratto.md#i-pannelli)), **gli abiti e la via del seme dei bivi in Lua** (`world.outfits`, `world.forks`, `people:dress`, `people:fork`, `world.choose`, [ADR-0431](../adr/0431-abiti-e-via-del-seme-dei-bivi-in-lua.md), passo 2 del § 6.4, → [`societa.md`](societa.md)), e **il pilota del servizio degli impianti** (`world.precinct-service`, `world.net_ride` con `{speed, laps, lane}`, `world.net_route` sulle sedi degli impianti, [ADR-0432](../adr/0432-il-servizio-degli-impianti-nel-seme.md), → [`impianti.md`](impianti.md)).
 Non ci sono ancora: le altre primitive (effetti, input), le librerie `lib.*`, i cataloghi e i timbri nel seme, l'Ingegnere a turni, un compito che scriva un impianto o
 un ipogeo. Sono la catena dello step 46, un task per voce.

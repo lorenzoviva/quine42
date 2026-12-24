@@ -1,13 +1,8 @@
--- The proof of the Contract (T774, ADR-0427) for the hour and the ambience: the day the kernel counts, its light, and what a module asks of the
--- land around the wanderer, changes and takes back. No module of the seed asks for a weather yet.
+-- The proof of the Contract (T774, ADR-0427) for daylight and ambience: `world.day` is called by the seed (`world.precinct-service`, T781).
 local M = {}
 
 function M.probe()
   local out = {}
-  local d = world.day()
-  local phases = { morning = true, day = true, evening = true, night = true }
-  out["world.day"] = d.day >= 0 and phases[d.phase] == true and d.seconds >= 0 and d.seconds < d.length and d.length == world.nature().day
-
   local p = world.player_pos()
   local light = world.daylight(p.x, p.y)
   out["world.daylight"] = light >= 0 and light <= 1 and light == world.daylight()

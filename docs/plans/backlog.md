@@ -9718,7 +9718,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T780`.
 - Dipende da: T778, T779
 
-### T781 · Il servizio degli impianti in un modulo del seme: il pilota (A8) — `da fare`
+### T781 · Il servizio degli impianti in un modulo del seme: il pilota (A8) — `fatto` (`c5aa12ba`)
 - Pipeline: neon · sforzo extra · stima 4% · approvato · priorità 29
 - Step: 46
 - Contesto: studio § 6.3 (la tabella dice che cosa c'è già e che cosa manca), `docs/architettura/impianti.md` («Il servizio»), ADR-0402. È l'esempio da togliere della norma (ADR-0415): i cavalli di un ippodromo dentro `kernel.ts`.
@@ -9734,6 +9734,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no, `neon` non ce l'ha. L'esito dice `BROWSER: da verificare` e che cosa guardare: l'ippodromo con la corsa, da soli e in due schede. Lo guarda un task di verifica su `claude`.
 - Quando è fatto: test e typecheck verdi, `impianti.md`, ciò che il pilota insegna scritto in `confine.md`, righe `BROWSER:`, `CONFINE:` e Sicurezza; commit su `task/T781`.
 - Dipende da: T773, T774, T775
+- Esito: spostato il servizio degli impianti dal kernel al modulo di base a eventi `world.precinct-service` (ADR-0432, kernel 0.14.50), rese leggibili le sedi interne degli impianti a `world.net_at`/`net_near`/`net_route` e aggiunte le opzioni generali `{speed, laps, lane}` a `world.net_ride`, rimossi `serviceTick`, `precinctPath`, `pathsRead`, `servicePoints`, `SERVICE_TINTS` e il componente `service` (`ENTITY_PARTS` e renderer su `activity: run`); costo ridotto da 137,9 a 87,9 µs/tick in corsa e da 82,1 a 0,12 µs/tick fra due corse (0 µs/tick in Lua); provato su copia di `aurora` (`offSand = 0`, 0 guasti) e in multigiocatore con due `ThinClient`; sicurezza: allargata e chiusa V-060 (`tests/sicurezza/reti-lua.test.ts`); non provata la verifica visiva nel browser (ambiente senza strumento browser); su `3d` restano preesistenti gli errori di `typecheck`/`tests/banco-ingegnere.test.ts` su `lab/banco/ingegnere/prove.ts` e `lab/scripts/ingegnere-ciclo.ts` (T787/T782)
 
 ### T782 · `U`: pannelli ricchi, terminali e giochi nel gioco (A9) — `fatto` (`b984e6f0`)
 - Pipeline: claude · sforzo max · stima 6% · approvato · browser · priorità 30
