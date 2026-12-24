@@ -14,7 +14,7 @@
 //   POST /api/universe/<name>/merge           { branch, message }               the branch published, then gone
 //   POST /api/universe/<name>/clone           { nome, master, titolari }        → { nome, head }  (T42d: another master)
 //   GET|PUT /api/universe/<name>/map/<key>    JSON
-//   GET  /api/universe/<name>/maps            → [{ file, name, layout }] every place ever planned
+//   GET  /api/universe/<name>/maps            → [{ file, name, layout, placed }] every place ever planned (`placed`: how many things the modules put there to stay)
 //   GET  /api/universe/<name>/carte           → { exists, carte, files }      the cards measured here, what shows them (T104, T120)
 //   GET  /api/universe/<name>/kin             → { open, kin, handmade… }      the cards the master may bring before the start (T295, server/bring.ts)
 //   POST /api/universe/<name>/bring           { cards }                       → { head, brought, changes }
@@ -452,12 +452,12 @@ export function universeHandler(baseDir: string, opts: UniverseStoreOptions = {}
       // The atlas of what has been explored: names and environments of every planned place.
       const dir = path.join(root, 'maps');
       const files = await fs.readdir(dir).catch(() => [] as string[]);
-      const out: Array<{ file: string; name: string; layout: string }> = [];
+      const out: Array<{ file: string; name: string; layout: string; placed?: number }> = [];
       for (const f of files) {
         if (!f.endsWith('.json')) continue;
         try {
           const rec = JSON.parse(await fs.readFile(path.join(dir, f), 'utf8'));
-          out.push({ file: f.slice(0, -5), name: String(rec?.plan?.place?.name ?? ''), layout: String(rec?.plan?.layout ?? '') });
+          out.push({ file: f.slice(0, -5), name: String(rec?.plan?.place?.name ?? ''), layout: String(rec?.plan?.layout ?? ''), ...(Array.isArray(rec?.plan?.placed) ? { placed: rec.plan.placed.length } : {}) });
         } catch {
           /* a broken map is skipped */
         }

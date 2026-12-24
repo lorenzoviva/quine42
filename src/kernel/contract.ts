@@ -3,8 +3,8 @@
 // here each is written once:
 //
 //   1. the Lua API (`LUA_PRIMITIVES`), what the sandbox gives beside it (`LUA_GLOBALS`), the hooks the kernel calls (`LUA_HOOKS`), the events
-//      that cross (`LUA_EVENTS`), the fields of the registries Lua reads (`LUA_REGISTRY_FIELDS`), the components the kernel knows
-//      (`LUA_COMPONENTS`), the effects (`EFFECTS`);
+//      that cross (`LUA_EVENTS`), the fields of the registries Lua reads (`LUA_REGISTRY_FIELDS`), what a module may ask the Council
+//      (`LUA_ASKS`), the components the kernel knows (`LUA_COMPONENTS`), the effects (`EFFECTS`);
 //   2. the fields of a manifest (`MANIFEST_FIELDS`);
 //   3. the tags of the MarkovJunior of the game (`MJ_TAGS`);
 //   4. the tasks of the Council: `CENSUS` (coefficients.ts), each with its shape and the lanes it writes in.
@@ -25,7 +25,7 @@ import type { EffectType, Manifest } from './types';
 // ---------------------------------------------------------------------------------------------------------------- 1. The Lua API
 
 /** The tables of the API, in the order the validator names them. */
-export const LUA_TABLES = ['ecs', 'world', 'inventory', 'input', 'bus', 'items', 'ui'] as const;
+export const LUA_TABLES = ['ecs', 'world', 'inventory', 'input', 'bus', 'items', 'ui', 'council'] as const;
 export type LuaTable = (typeof LUA_TABLES)[number];
 
 /**
@@ -39,8 +39,14 @@ export const LUA_SECTIONS = [
   { id: 'entities', title: 'Entities and components' },
   { id: 'world', title: 'The world around' },
   { id: 'things', title: 'Containers, inventories, items' },
+  {
+    id: 'placed',
+    title: 'Things that stay, and their forms',
+    intro:
+      'What `world.spawn` and `ecs.spawn` make is gone when the world opens again. A thing put down with `world.place` stays: it is written in the place it stands in, goes and comes back with it, keeps what its container holds and the form it was given. Its id changes at every opening, `world.origin(id)` never does.',
+  },
   { id: 'store', title: 'What lasts' },
-  { id: 'land', title: 'The land: nature, regions, strata, waters, cover, fields, wind' },
+  { id: 'land', title: 'The land: nature, the hour, regions, strata, waters, cover, fields, wind, ambience' },
   {
     id: 'nets',
     title: 'The nets of the world',
@@ -60,6 +66,12 @@ export const LUA_SECTIONS = [
   },
   { id: 'people', title: 'People and their work' },
   { id: 'input', title: 'Keys and events' },
+  {
+    id: 'council',
+    title: 'Asking the Council',
+    intro:
+      'A module may ask the Council for a choice, a line or a short text while the world goes on. It costs somebody money, so the master may turn it off and the kernel rations it: write every module so that it does well without an answer. You never wait: `council.ask` gives a ticket at once, and the answer comes later as the event `"council:answer"`, to your module alone.',
+  },
   {
     id: 'panels',
     title: 'Panels',
@@ -129,24 +141,83 @@ export type LuaRegistry = keyof typeof LUA_REGISTRY_FIELDS;
 const rowOf = (r: LuaRegistry): string => `{${Object.keys(LUA_REGISTRY_FIELDS[r]).map((f) => `${f}=`).join(', ')}}`;
 const fieldsOf = (r: LuaRegistry): string => Object.entries(LUA_REGISTRY_FIELDS[r]).map(([f, doc]) => `\`${f}\` ${doc}`).join('; ');
 
+/** Why `world.place` puts nothing down (T775, ADR-0428): what it gives back beside `nil`, a closed list in English. */
+export const LUA_PLACE_REASONS = {
+  module: 'only a module puts things in the world',
+  often: 'asked too many times just now, whatever came of it: ask again later',
+  thing: 'no entity of the universe is called so, or it is a person, a vehicle, an item',
+  unique: 'there is one already, and only one there may be',
+  nowhere: 'the place is not loaded, or it has nothing to lean on',
+  ground: 'the water, the void',
+  taken: 'a wall, another thing, the works of a street',
+  lying: 'an item lies there',
+  rune: 'a rune is there',
+  someone: 'somebody stands there',
+  door: 'before a door',
+  split: 'it would close a way',
+  state: 'the state is not plain data, it is too much, or the module of the thing has no code to read it',
+  full: 'the place has as many as it may',
+  hour: 'the module has put as many as it may in this hour of the world',
+  world: 'the world has as many as it may',
+} as const;
+export type PlaceReason = keyof typeof LUA_PLACE_REASONS;
+const placeReasons = (): string => Object.entries(LUA_PLACE_REASONS).map(([k, doc]) => `\`"${k}"\` (${doc})`).join(', ');
+
 /**
  * The knobs of the lobby Lua reads (`world.knob`, T785), each a number from 0 to 1: how often the Council is asked for something, fixed while
  * the game goes on (ADR-0133). A knob added to the census does not compile until it is said here whether Lua reads it.
  */
-export const LUA_KNOBS = ['sessions', 'dialogues', 'plots', 'reviews', 'models', 'people', 'inhabitants', 'packs', 'entities', 'pieces', 'chunks', 'words', 'looks', 'actions', 'magic', 'death', 'repairs', 'studio', 'lives', 'interiors'] as const satisfies readonly CoefficientKey[];
+export const LUA_KNOBS = ['sessions', 'dialogues', 'plots', 'reviews', 'models', 'people', 'inhabitants', 'packs', 'entities', 'pieces', 'chunks', 'words', 'looks', 'actions', 'magic', 'death', 'repairs', 'studio', 'lives', 'interiors', 'scripts'] as const satisfies readonly CoefficientKey[];
 const KNOBS_WHOLE: [Exclude<CoefficientKey, (typeof LUA_KNOBS)[number]>] extends [never] ? true : { notSaid: Exclude<CoefficientKey, (typeof LUA_KNOBS)[number]> } = true;
 void KNOBS_WHOLE;
+
+/** The skies `world.ambient_set("sky", …)` knows (T774, ADR-0427): `clear` is the sky as the hour makes it. */
+export const LUA_SKIES = ['clear', 'overcast', 'storm', 'dusk'] as const;
+/** What falls or blows with `world.ambient_set("precip", …)` (T774): `none` keeps a region dry under the weather of the whole world. */
+export const LUA_PRECIPS = ['none', 'rain', 'snow', 'ash', 'dust'] as const;
+
+/** A key of the ambience: the values it takes, how strong it may be (`unsaid` and at most; none where the value says it), what one sees. */
+export interface AmbientKind {
+  value: string;
+  amount?: { unsaid: number; most: number };
+  doc: string;
+}
+
+const listed = (values: readonly string[]): string => values.map((v) => `\`"${v}"\``).join(', ');
+
+/**
+ * What a module may ask of the ambience of a region (T774, ADR-0427): the closed list of the keys of `world.ambient_set`. Only looks: no tile
+ * changes and nobody is slowed down (that is the physics of a terrain, the Physicist's).
+ */
+export const LUA_AMBIENT = {
+  tint: { value: '`"#rrggbb"`', amount: { unsaid: 0.25, most: 0.5 }, doc: 'a colour over the light, the sky and the air' },
+  fog: { value: '0 to 1', doc: 'how near the mist closes in' },
+  sky: { value: listed(LUA_SKIES), doc: 'the sky and the light under it' },
+  precip: { value: listed(LUA_PRECIPS), amount: { unsaid: 0.6, most: 1 }, doc: 'what falls, or what the wind drives (`"dust"`)' },
+  ground: {
+    value: '`"#rrggbb"`',
+    amount: { unsaid: 0.7, most: 1 },
+    doc: 'the colour that settles on the ground of the terrains in `tiles` (their codes in one text, `"gm"`; unsaid, all the land) without changing a tile: snow on the meadow, ash on the fields',
+  },
+} as const satisfies Record<string, AmbientKind>;
+export type AmbientKey = keyof typeof LUA_AMBIENT;
+
+/** The keys as the reference says them: `"tint"` (its values; its amount) what one sees. */
+const ambientKeys = (): string =>
+  (Object.entries(LUA_AMBIENT) as Array<[string, AmbientKind]>)
+    .map(([k, a]) => `\`"${k}"\` (${a.value}${a.amount ? `; \`amount\` 0 to ${a.amount.most}, ${a.amount.unsaid} unsaid` : ''}) ${a.doc}`)
+    .join('; ');
 
 export const LUA_PRIMITIVES = [
   // --- entities
   { name: 'ecs.get', since: '0.1', args: 'id, name', returns: 'the component, a table you can change, or `nil`', for: 'engineer', section: 'entities', host: ['get'], doc: 'The state lives here: `local w = ecs.get(id, "wander"); w.speed = 2` changes it. Never walk such a table with `pairs`: use lists of names you know (`for _, p in ipairs({"head","torso"}) do … end`). What only the kernel writes comes as a copy (see the components).' },
   { name: 'ecs.set', since: '0.1', args: 'id, name, table', returns: '`true`, or `false` when the kernel keeps that component', for: 'engineer', section: 'entities', host: ['set'], doc: 'Creates or replaces a component.' },
-  { name: 'ecs.spawn', since: '0.1', args: 'table_of_components', returns: 'the id of the new entity, or `nil`', for: 'engineer', section: 'entities', host: ['spawn'], doc: 'A bare entity from its components; a `pos` must have finite `x` and `y`.' },
+  { name: 'ecs.spawn', since: '0.1', args: 'table_of_components', returns: 'the id of the new entity, or `nil`', for: 'engineer', section: 'entities', host: ['spawn'], limits: '256 alive of a module, with those of `world.spawn`', doc: 'A bare entity from its components; a `pos` must have finite `x` and `y`.' },
   { name: 'ecs.destroy', since: '0.1', args: 'id', returns: '', for: 'engineer', section: 'entities', host: ['destroy'], doc: 'Removes an entity; never a wanderer nor what the kernel made for itself.' },
   { name: 'ecs.each', since: '0.1', args: '"a, b", function(id, a, b) ... end', returns: '', for: 'engineer', section: 'entities', host: ['query', 'get'], doc: 'Calls the function for every entity that has all those components.' },
   { name: 'ecs.first', since: '0.1', args: 'name', returns: 'the id of the first entity with that component, or `nil`', for: 'engineer', section: 'entities', host: ['first'], doc: '' },
   // --- the world around
-  { name: 'world.spawn', since: '0.1', args: 'module, x, y', returns: 'the id of the new entity, or `nil`', for: 'engineer', section: 'world', host: ['spawn_module'], doc: 'Creates an entity of a module (carpet coordinates); the id of an item of a pack makes the thing one picks up.' },
+  { name: 'world.spawn', since: '0.1', args: 'module, x, y', returns: 'the id of the new entity, or `nil`', for: 'engineer', section: 'world', host: ['spawn_module'], limits: '256 alive of a module, with those of `ecs.spawn`', doc: 'Creates an entity of a module (carpet coordinates), gone when the world opens again (`world.place` puts one that stays); the id of an item of a pack makes the thing one picks up.' },
   { name: 'world.player', since: '0.1', args: '', returns: 'the id of the wanderer who acts now', for: 'engineer', section: 'world', host: ['player_id'], doc: '' },
   { name: 'world.player_pos', since: '0.1', args: '', returns: '`{x=, y=}`', for: 'engineer', section: 'world', host: ['player_pos'], doc: 'Where that wanderer stands.' },
   { name: 'world.wanderers', since: '0.1', args: '', returns: 'a list of `{id=, chi=, x=, y=}`', for: 'engineer', section: 'world', host: ['wanderers'], doc: 'Each wanderer with their body and where they stand: in a game of many there is more than one, and a system runs once only, for all.' },
@@ -163,7 +234,7 @@ export const LUA_PRIMITIVES = [
   { name: 'world.say', since: '0.1', args: 'text', returns: '', for: 'engineer', section: 'world', host: ['say'], limits: '300 characters', doc: 'A message to the wanderer who acts now.' },
   { name: 'world.speak', since: '0.1', args: 'id, text', returns: '', for: 'engineer', section: 'world', host: ['speak'], doc: 'A speech bubble over an entity.' },
   { name: 'world.draw', since: '0.14', args: 'key, a, b', returns: 'a number, 0 to 1 (1 never)', for: 'engineer', section: 'world', host: ['draw'], doc: 'A draw of this universe: the same for the same `key` (a text) and the same whole numbers `a` and `b` (optional: a day, a place), whenever it is asked and on every machine, and another in another universe. For what must not change by asking again: whether it rains on that day (`world.draw("rain", day) < 0.3`), which song an inn sings. `math.random` draws anew each time.' },
-  { name: 'world.knob', since: '0.14', args: 'name', returns: 'a number, 0 to 1, or `nil` for a name that is no knob', for: 'engineer', section: 'world', host: ['knob'], doc: `A knob of the settings of the game, read only: how much of something the master wants (0: none). The knobs: ${LUA_KNOBS.map((k) => `\`"${k}"\``).join(', ')}. \`"lives"\` is how much the people live by themselves: a module that adds to their life does less where it is low.` },
+  { name: 'world.knob', since: '0.14', args: 'name', returns: 'a number, 0 to 1, or `nil` for a name that is no knob', for: 'engineer', section: 'world', host: ['knob'], doc: `A knob of the settings of the game, read only: how much of something the master wants (0: none). The knobs: ${LUA_KNOBS.map((k) => `\`"${k}"\``).join(', ')}. \`"lives"\` is how much the people live by themselves: a module that adds to their life does less where it is low; \`"scripts"\` how much of what the modules ask the Council a model answers (0: none).` },
   // --- containers, inventories, items
   { name: 'world.open', since: '0.1', args: 'id', returns: '`true` or `false`', for: 'engineer', section: 'things', host: ['open'], doc: 'Opens a container to the wanderer.' },
   { name: 'world.make_container', since: '0.1', args: 'id, capacity, loot', returns: '`true` or `false`', for: 'engineer', section: 'things', host: ['make_container'], limits: 'capacity 1-16', doc: 'Gives an entity an empty container, filled from the loot table `loot` the first time it is opened.' },
@@ -173,11 +244,20 @@ export const LUA_PRIMITIVES = [
   { name: 'inventory.equipped', since: '0.1', args: 'id', returns: 'the id of the item held, or `nil`', for: 'engineer', section: 'things', host: ['inv_equipped'], doc: '' },
   { name: 'items.find', since: '0.1', args: 'name', returns: 'the id of the item with that name, or `nil`', for: 'engineer', section: 'things', host: ['item_find'], doc: '' },
   { name: 'items.def', since: '0.1', args: 'id', returns: '`{id=, name=, category=, weight=, tags=, slot=, effects=}` or `nil`', for: 'engineer', section: 'things', host: ['item_def'], doc: 'A copy of what the world says of an item; `tags` is one text, the tags between commas.' },
+  // --- things that stay, and their forms
+  { name: 'world.place', since: '0.14', args: 'module, x, y, {yaw=, state=}', returns: 'the id of the thing, or `nil, why`', for: 'engineer', section: 'placed', host: ['place'], limits: '8 asks a tick and 120 a minute of the world for a module, refused or not; 60 things an hour of the world for a module, 48 in a place, 4 000 in the world; `state` at most 1 KB', doc: `Puts down a thing to stay (a bench, a fence, a stall): \`module\` is an entity of the universe, (x, y) a point of a loaded place, \`yaw\` its turn in radians (0 faces south; left out, as it falls). The world remembers which module put it there and which wanderer was acting. The kernel puts it only where it stands free and closes no way, so be ready for \`nil\` and say something in the world: \`why\` is one of ${placeReasons()}. \`state\` (plain data) goes in the store of the module of the thing, whose code reads it with \`world.store_get(world.origin(id))\` from \`on_spawn\` on, and it goes away with the thing; what you want to know of a thing yourself keep in your own store under that same key. Do it when something happens, never in \`update\` nor in \`on_spawn\` (a thing is born again each time its place comes back).` },
+  { name: 'world.unplace', since: '0.14', args: 'id', returns: '`true`, or `false` when it is not one your module put there', for: 'engineer', section: 'placed', host: ['unplace'], doc: 'Takes away for good a thing your module put down with `world.place`; what its container held stays on the ground. Not one a wanderer has carried elsewhere since. (`world.break_entity` is for good too, and leaves its `drops`; after `ecs.destroy` it comes back with its place.)' },
+  { name: 'world.origin', since: '0.14', args: 'id', returns: 'a text, or `nil`', for: 'engineer', section: 'placed', host: ['origin'], doc: 'Who a thing is, the same at every opening of the world: the key to keep something of it under, `world.store_set(world.origin(id), { owner = "Berta" })`. `nil` for what does not stay (an entity of `world.spawn`, a wanderer).' },
+  { name: 'world.form_do', since: '0.14', args: 'id, action', returns: '`true`, or `false` when nothing changes', for: 'engineer', section: 'placed', host: ['form_do'], limits: '8 a tick for a module, 240 a minute of the world for all of them; a building counts for more', doc: 'Does one of the actions of the program of a thing, as a wanderer does from its menu: the door opens, the sail is furled. A thing that stays keeps the form it was given. Whoever stood where the form is solid now is put on the nearest free floor. `false` when the thing has no such action, when it would change nothing (opening what is open), when its form is not ready yet, and for what is not changed so (a wanderer, a piece of the furniture of a building, a train on its line).' },
+  { name: 'world.form_actions', since: '0.14', args: 'id', returns: 'a list of names', for: 'engineer', section: 'placed', host: ['form_actions'], limits: '16 a tick for a module; a building counts for more', doc: 'The actions of the program of a thing that would change it now (`"open"` when it is shut, `"close"` when it is open), for `world.form_do`; empty when there are none, or its form is not ready yet.' },
+  { name: 'world.form_reset', since: '0.14', args: 'id', returns: '`true`, or `false` when nothing changes', for: 'engineer', section: 'placed', host: ['form_reset'], limits: 'as `world.form_do`', doc: 'Puts the form of a thing back as its program makes it, as if no action had ever been done on it, from Lua or from the menu.' },
   // --- what lasts
   { name: 'world.store_get', since: '0.1', args: 'key', returns: 'the value kept, or `nil`', for: 'engineer', section: 'store', host: ['store_get'], doc: 'The module\'s store, which lasts from one game to the next (prices, counters, boards, agreements: what is not a tile). Each module sees only its own; components and `singleton`s instead come back as they were at the start when the world opens again.' },
-  { name: 'world.store_set', since: '0.1', args: 'key, value', returns: '`false` if the key, the value or the room say no', for: 'engineer', section: 'store', host: ['store_set'], limits: '64 KB and 256 keys a module, 1 MB a universe', doc: 'Simple keys (letters, digits, `_ - . :`), values made of data (numbers, texts, tables); `nil` removes the key.' },
+  { name: 'world.store_set', since: '0.1', args: 'key, value', returns: '`false` if the key, the value or the room say no', for: 'engineer', section: 'store', host: ['store_set'], limits: '64 KB and 256 keys a module, 1 MB a universe', doc: 'Simple keys (letters, digits, `_ - . :`, or a `world.origin`), values made of data (numbers, texts, tables); `nil` removes the key.' },
   // --- the land
   { name: 'world.nature', since: '0.10', args: '', returns: '`{geography=, sky=, day=, gravity=, oxygen=}`', for: 'engineer', section: 'land', host: ['nature'], doc: 'The nature of the world, chosen when it was born and never changed (`day` the seconds of a day, `gravity` 1 as on the earth, `oxygen` whether bodies count their breath). Read it to fit what you write to this world (a jump to its gravity, a timer to its day); it cannot be changed, and the physics of the terrains (who walks, who swims, how fast) is the kernel\'s.' },
+  { name: 'world.day', since: '0.14', args: '', returns: '`{day=, phase=, seconds=, length=}`', for: 'engineer', section: 'land', host: ['day'], doc: 'The hour of the world, a copy: `day` which day it is (0 the first), `phase` `"morning"`, `"day"`, `"evening"` or `"night"`, `seconds` how far into the day (0 is dawn, the light at its half), `length` the seconds of a day. Never work the hour out from `time`. To be told when the phase changes, listen to `day:phase`.' },
+  { name: 'world.daylight', since: '0.14', args: 'x, y', returns: 'a number, 0 (deep night) to 1 (full day)', for: 'engineer', section: 'land', host: ['daylight'], doc: 'The light of the hour at that point now (a planet has a day of its own; without a point, the light of the world): for what works or grows by the sun, or comes out in the dark. Neither a roof nor `world.ambient_set` changes it.' },
   { name: 'world.region_at', since: '0.10', args: 'x, y', returns: '`{name=, description=, island=}` or `nil`', for: 'engineer', section: 'land', host: ['region_at'], doc: 'The region of the atlas the place of that tile belongs to, and the id of the island under the tile in a world of islands. Read only.' },
   { name: 'world.places', since: '0.14', args: 'x, y, r', returns: `a list of \`${rowOf('places')}\``, for: 'engineer', section: 'land', host: ['places'], limits: 'r at most 5 places, so 121 places; 8 readings of the registries a tick for a module', doc: `The places of the world written within \`r\` tiles of (x, y), the place of that point first and then the nearest, loaded or not: also where nobody is now (what somebody has seen, or a place ready to be seen). \`r\` left out: the place of that point. Of each: ${fieldsOf('places')}. The answer is the same whoever is looking, but for \`loaded\`. Read only, a copy.` },
   { name: 'world.islands', since: '0.10', args: 'x, y, r', returns: 'a list of `{id=, name=, x=, y=, radius=, islet=, body=}`', for: 'engineer', section: 'land', host: ['islands'], limits: 'r at most 720', doc: 'The islands within `r` tiles, the nearest first (`name` nil until the island is named; `islet` a cay between two far islands; in a world of the void the lands among the stars, `body` "station" or "asteroid"); empty where the world is not a world of islands nor of the void. Read only: a compass, a chart table, a lookout can point to a real island.' },
@@ -189,6 +269,7 @@ export const LUA_PRIMITIVES = [
   { name: 'world.field', since: '0.10', args: 'id, x, y', returns: 'a sample, or `nil`', for: 'engineer', section: 'land', host: ['field'], doc: 'A sample of a cellular automaton declared in this world (a fresh copy: `{depth=, surface=, vx=, vy=}` for `flow`, `{vx=, vy=}` for `wind`, a number for `diffuse`, `table` or `rules`; `nil` if absent or outside loaded places). Never step or loop over the cells of a field in Lua: the kernel steps the automata.' },
   { name: 'world.field_add', since: '0.10', args: 'id, x, y, amount, amount_y?', returns: '`true` or `false`', for: 'engineer', section: 'land', host: ['field_add'], limits: 'bounded per call and per tick; `NaN` ignored', doc: 'Places a source or a sink (or sets a discrete state index for `table`/`rules`, or adds a gust for `wind`) at `(x, y)` on an event (a spell, a spring, a fire, a mill).' },
   { name: 'world.wind', since: '0.10', args: 'x, y', returns: '`{vx=, vy=, speed=}` or `nil`', for: 'engineer', section: 'land', host: ['wind'], doc: 'The wind of the world there, a fresh copy (where it blows; a full prevailing wind is 1, a gust up to 1.5), or `nil` in a world without wind: a mill turns with `speed`, a flag points along `vx, vy`.' },
+  { name: 'world.ambient_set', since: '0.14', args: 'key, value, {x=, y=, seconds=, amount=, tiles=}', returns: '`true`, or `false, why`', for: 'engineer', section: 'land', host: ['ambient_set'], limits: '8 asks a tick for a module; 24 standing for a module, 64 in the world; at most 7 days of the world', doc: `The weather and the season as one sees them, over the whole region of the atlas (x, y) is in (\`world.region_at\`), or over all the land between the regions where the atlas has none there; without x, y over the whole world, only from a system. The keys: ${ambientKeys()}. It stands for \`seconds\` of the world (unsaid, a day of the world), then it is gone: ask again to keep it. The same module asking the same key there again changes what it asked, \`nil\` as the value takes it back. A region wins over the world, the last asked over the one before. It comes and goes slowly, and it only looks: whether it slows a body or ripens the wheat is yours to write. Ask when something changes (\`on_event\` of \`day:phase\`), never at every tick.` },
   // --- the nets
   { name: 'world.net_at', since: '0.14', args: 'x, y', returns: 'a list of `{net=, name=, strip=, level=, work=, node=, layer=, walk=}`', for: 'engineer', section: 'nets', host: ['net_at'], doc: 'The nets at that tile (`strip` is `"roadway"`, `"sidewalk"`, `"track"`, `"platform"`, `"verge"`, `"parking"`, `"channel"`, `"path"` or `"conduit"`; `layer` `"ground"`, `"above"`, `"under"` or `"deep"`; `walk` whether a body walks it).' },
   { name: 'world.net_near', since: '0.14', args: 'net, x, y, r', returns: '`{x=, y=, level=}` or `nil`', for: 'engineer', section: 'nets', host: ['net_near'], limits: 'r at most 24', doc: 'The nearest tile of that net one walks, within `r`.' },
@@ -218,6 +299,8 @@ export const LUA_PRIMITIVES = [
   // --- keys and events
   { name: 'input.held', since: '0.1', args: 'action, id', returns: '`true` or `false`', for: 'engineer', section: 'input', host: ['held'], doc: 'Whether the wanderer with that body holds `up`, `down`, `left` or `right` (without `id`, whoever acts now).' },
   { name: 'bus.emit', since: '0.1', args: 'name, data', returns: '`true`, or `false` when the kernel does not take it', for: 'engineer', section: 'input', host: ['emit'], limits: '32 events said or caused by a module in a tick; `data` at most 2 KB and 4 tables deep, its numbers finite', doc: 'Says an event: the kernel hears the ones it knows at once (see the events), and the modules that listen to `"lua:<name>"` hear it at the next tick, in the order the events were said, never inside this call. `data` (optional) is a table of plain data, which reaches them as a copy.' },
+  // --- asking the Council
+  { name: 'council.ask', since: '0.14', args: 'kind, data', returns: 'a ticket (a text), or `nil, why`', for: 'engineer', section: 'council', host: ['ask'], limits: '2 tickets open and 6 questions an hour of the world for a module; `data` at most 1 KB; one question may follow an answer, none after it', doc: 'Asks the Council one of the kinds of question below, with `data` a table of the fields of that kind. The module must name `"council:answer"` in its `events`: the answer comes there, at a later tick, with the ticket. `nil, why` when the question is not taken: `"kind"`, `"data"` (a field missing, unknown or too long: your fault says which), `"listen"` (the module does not listen to the answer), `"ref"` (a reference names nothing the world has now), `"open"` and `"hour"` (too many questions), `"hop"` (asked from the answer of a question that was itself asked from an answer). Who pays is the wanderer whose action or event your code is running for, else the world: you never say who. Never in `update` at every tick: ask when something happens, keep the ticket in the store or in a component, and do what you would have done without the Council when the answer says so.' },
   // --- panels
   { name: 'ui.slot', since: '0.1', args: 'panel, slot', returns: 'the item in that slot, or `nil`', for: 'engineer', section: 'panels', host: ['slot_get'], doc: '' },
   { name: 'items.bonus', since: '0.1', args: 'id, name', returns: 'a number, 0 if none', for: 'engineer', section: 'panels', host: ['item_bonus'], doc: 'A number of the item\'s bonus (`defense`, `attack`, `speed`, `weight`, `light`, `warmth`); `climb` is the kernel\'s: the levels of a cliff a rope or a pick lets one climb, never climb in Lua.' },
@@ -336,6 +419,23 @@ export const LUA_LIMITS = {
     dataSize: limit(2048, 'the characters of the `data` of an event written as JSON'),
     dataDepth: limit(4, 'how deep the tables of the `data` of an event go'),
   },
+  // What the modules put in the world, to stay or not (T775, ADR-0428).
+  things: {
+    asks: limit(8, 'the `world.place` of a module in a tick, those refused too: beyond, `nil, "often"` and the module has the fault `module:<id>:place`'),
+    minute: limit(120, 'the same in a minute of the world: to find that no way is closed is work also when the answer is no'),
+    hour: limit(60, 'the things a module puts down with `world.place` in an hour of the world (3600 seconds)'),
+    place: limit(48, 'the things the modules have put in one place'),
+    universe: limit(4000, 'the things the modules have put in the whole universe'),
+    state: limit(1024, 'the characters of the `state` of a thing written as JSON'),
+    alive: limit(256, 'the entities a module has made with `world.spawn` and `ecs.spawn` and that are still there: beyond, nothing is made and the module has the fault `module:<id>:spawn`'),
+  },
+  // The forms of the things changed from Lua (T775).
+  forms: {
+    changes: limit(8, 'the `world.form_do` and `world.form_reset` of a module in a tick: beyond, nothing changes and the module has the fault `module:<id>:form`'),
+    reads: limit(16, 'the `world.form_actions` of a module in a tick'),
+    minute: limit(240, 'the changes of form the modules make in a minute of the world, in the whole universe'),
+    voxels: limit(128_000, 'the voxels a change of form counts one for: a building, or a thing changed many times since it was made, counts for more (the first of a tick is always done)'),
+  },
   // What Lua reads and writes of the registries of the world (T785, ADR-0422).
   registries: {
     reads: limit(8, 'the readings of the registries (`world.places`, `people`, `person`, `ventures`) of a module in a tick: beyond, nothing comes back and the module has the fault `module:<id>:registries`'),
@@ -346,7 +446,131 @@ export const LUA_LIMITS = {
     lines: limit(4, 'the lines `world.chronicle` writes for a module in an hour of the world (3600 seconds)'),
     text: limit(160, 'the characters of a line of `world.chronicle`'),
   },
+  // What a module asks the Council (T786, ADR-0426): the one primitive that spends without a wanderer writing anything.
+  council: {
+    open: limit(2, 'the tickets of a module still waiting for their answer: beyond, `council.ask` gives `nil, "open"`'),
+    hourly: limit(6, 'the questions of a module in an hour of the world (3600 seconds): beyond, `nil, "hour"`'),
+    hops: limit(1, 'the questions that may follow one another through their answers: one asked while an answer is heard, none from the answer of that one (`nil, "hop"`)'),
+    payerHourly: limit(12, 'the questions a wanderer pays for in an hour of the world, whatever module asks them: beyond, no model is asked (`why = "budget"`)'),
+    payerCents: limit(5, 'the cents of a dollar the questions a wanderer pays for may cost in an hour of the world: beyond, no model is asked'),
+    running: limit(2, 'the questions of one payer the Council works at together: the others wait their turn'),
+    waiting: limit(8, 'the questions of one payer waiting their turn: beyond, no model is asked'),
+    dataSize: limit(1024, 'the characters of the `data` of a question written as JSON'),
+    options: limit(6, 'the options of a `choose` (at least 2)'),
+    key: limit(24, 'the characters of the key of an option'),
+    option: limit(120, 'the characters of what an option means'),
+    question: limit(300, 'the characters of the `question` of a `choose`'),
+    about: limit(400, 'the characters of `about`'),
+    line: limit(280, 'the characters of the line a `say` gives'),
+    title: limit(80, 'the characters of the title a `write` gives'),
+    text: limit(600, 'the characters of the text a `write` gives'),
+    same: limit(600, 'the seconds of the world the same question of a module takes the answer it had before, without a call'),
+  },
+  // What the modules ask of the ambience, and what a client draws of it (T774, ADR-0427).
+  ambient: {
+    asks: limit(8, 'the `world.ambient_set` of a module in a tick: beyond, they are refused and the module has the fault `module:<id>:ambient`'),
+    entries: limit(64, 'what stands asked of the ambience in the whole universe, each a key of a region, of the land between them or of the world'),
+    module: limit(24, 'of it, what one module may have standing'),
+    days: limit(7, 'how long one stands at most, in days of the world: past them it is asked again'),
+    tiles: limit(16, 'the codes of terrains in the `tiles` of a `"ground"`'),
+    fade: limit(2, 'the seconds a change of the light or of the ground takes on screen, at least: no module makes a screen flash'),
+    falling: limit(1400, 'the particles of what falls that a client draws at once'),
+  },
 } as const satisfies Record<string, Record<string, LuaLimit>>;
+
+/** The moods a line or a text may be asked in (`mood`): a closed list, so that it is no free text. */
+export const ASK_MOODS = ['plain', 'glad', 'sad', 'angry', 'afraid', 'solemn', 'mocking', 'urgent'] as const;
+/** What a `write` may be (`what`): a closed list. */
+export const ASK_FORMS = ['notice', 'letter', 'news', 'sign', 'tale'] as const;
+
+/** A field of the `data` of a question to the Council. */
+export interface LuaAskField {
+  /**
+   * `text`: a text of the module's own, which the kernel treats as words a wanderer may have written (rule 9); `ref`: something of the world
+   * the kernel looks up and names itself; `enum`: one of a closed list; `options` and `key`: the options of a `choose` and one of their keys.
+   */
+  type: 'text' | 'ref' | 'enum' | 'options' | 'key';
+  required?: true;
+  /** The closed list of an `enum`. */
+  of?: readonly string[];
+  /** The most characters of a `text`. */
+  max?: number;
+  /** What it says, in English, for the Engineer. */
+  doc: string;
+}
+
+/** A kind of question a module may ask the Council (`council.ask(kind, data)`). */
+export interface LuaAsk {
+  /** The task of the census it is: its agent, its knob, its row in the usage log. */
+  task: string;
+  /** What comes back in `answer`. */
+  answer: string;
+  /** What it is for, in English. */
+  doc: string;
+  fields: Readonly<Record<string, LuaAskField>>;
+}
+
+const ASK = LUA_LIMITS.council;
+const REF_WHO = "an entity's id, or the whole name of an individual";
+const ASK_MOOD: LuaAskField = { type: 'enum', of: ASK_MOODS, doc: 'the mood of it' };
+const ASK_ABOUT: LuaAskField = { type: 'text', max: ASK.about.value, doc: 'what happened or what it is about, in a sentence of your own, in the language of the world: only for what the other fields cannot say' };
+const ASK_ON: LuaAskField = { type: 'ref', doc: 'what it is about: the id of an entity, the id of an item or of a module, the key of a place (`"3,-2"`), the name of an individual' };
+
+/**
+ * What a module may ask the Council (T786, ADR-0426; primitive R of T183): three kinds, a closed list, each a task of the census with its
+ * schema. The prompt is the kernel's; the module gives data only. A field of type `text` is free text: the kernel cannot know whether a
+ * wanderer wrote it (a panel, the history of a conversation), so it is treated as theirs. Asking for a module is not here on purpose: a
+ * module that asks for modules is a loop without a floor.
+ */
+export const LUA_ASKS = {
+  choose: {
+    task: 'lua.choose',
+    answer: 'the key of one of the options',
+    doc: 'A decision among options you give: what an individual, a shop, a faction does. The answer is always one of your keys.',
+    fields: {
+      question: { type: 'text', required: true, max: ASK.question.value, doc: 'what is to be decided, in a sentence' },
+      options: { type: 'options', required: true, doc: `2 to ${ASK.options.value} options, each a short key (lower-case letters, digits, \`_\`) and what it means in a sentence: \`{ sell = "…", keep = "…" }\`` },
+      rule: { type: 'key', required: true, doc: 'the key the module would choose by itself: it is the answer whenever no model is asked' },
+      about: { ...ASK_ABOUT, doc: 'what the choice depends on, in a sentence or two of your own' },
+    },
+  },
+  say: {
+    task: 'lua.say',
+    answer: `a line, at most ${ASK.line.value} characters`,
+    doc: 'A line somebody of the world says: who comments on what happened, a crier, a sign that is read aloud.',
+    fields: {
+      who: { type: 'ref', required: true, doc: `who speaks: ${REF_WHO}` },
+      to: { type: 'ref', doc: `whom they speak to: ${REF_WHO} (the body of a wanderer too)` },
+      on: ASK_ON,
+      mood: ASK_MOOD,
+      about: ASK_ABOUT,
+    },
+  },
+  write: {
+    task: 'lua.write',
+    answer: `\`{title=, text=}\`, at most ${ASK.title.value} and ${ASK.text.value} characters`,
+    doc: 'A short text of the world: a notice, a letter, the news of the day.',
+    fields: {
+      what: { type: 'enum', required: true, of: ASK_FORMS, doc: 'what is written' },
+      by: { type: 'ref', doc: `who writes it: ${REF_WHO}` },
+      to: { type: 'ref', doc: `whom it is for: ${REF_WHO}` },
+      on: ASK_ON,
+      mood: ASK_MOOD,
+      about: ASK_ABOUT,
+    },
+  },
+} as const satisfies Record<string, LuaAsk>;
+export type AskKind = keyof typeof LUA_ASKS;
+export const ASK_KINDS = Object.keys(LUA_ASKS) as AskKind[];
+
+/**
+ * Why a question got no answer of a model, as the event says it (`why`): a closed list in English. `off`: the master's knob; `absent`: the
+ * Council is not there for it (no key, no credits, a universe read only, a world the local models do not write); `budget`: the hour of who
+ * pays is spent; `route`: its free text could leave only along a way that keeps it; `guard`: the guard stopped its free text; `wall`: the
+ * answer broke the fourth wall and was withdrawn; `failed`: the model did not answer; `lost`: the world closed before the answer.
+ */
+export const ASK_REASONS = ['off', 'absent', 'budget', 'route', 'guard', 'wall', 'failed', 'lost'] as const;
+export type AskReason = (typeof ASK_REASONS)[number];
 
 /** An event that crosses between a module and the kernel. */
 export interface LuaEvent {
@@ -359,6 +583,8 @@ export interface LuaEvent {
   doc: string;
   /** Heard by one module a tick and not by all at once: what many modules do work at (the part of the day), so that it is no jolt. */
   spread?: true;
+  /** Heard by one module only, the one it is for, of those that listen to it (the answer to a question it asked). */
+  own?: true;
 }
 
 /**
@@ -387,6 +613,7 @@ export const LUA_EVENTS = [
   { name: 'vehicle:left', since: '0.14', from: 'kernel', data: '{who=, chi=, target=, time=}', doc: 'A wanderer stepped off the deck of a vehicle (`target`).' },
   { name: 'net:arrived', since: '0.14', from: 'kernel', data: '{who=, chi=, x=, y=, time=}', doc: 'A body carried along a net (`world.net_ride`) reached the end of its way; `chi` when it is a wanderer.' },
   { name: 'net:left', since: '0.14', from: 'kernel', data: '{who=, chi=, x=, y=, time=}', doc: 'A body carried along a net got off before the end; `chi` when it is a wanderer.' },
+  { name: 'council:answer', since: '0.14', from: 'kernel', own: true, data: '{ticket=, kind=, ok=, answer=, by=, why=, chi=, time=}', doc: 'The answer to a question the module asked with `council.ask`: `ticket` the one it was given, `kind` the kind of question. `ok` true: `answer` is there (see the kinds), and `by` says who gave it, `"council"` or `"rule"` (the rule of a `choose`). `ok` false: no answer, and `why` is `"off"` (the master turned the questions off), `"absent"` (no Council for it now), `"budget"` (the hour of who pays is spent), `"route"` (your free text could not leave: ask without `about`), `"guard"` (your free text was not of the world), `"wall"` (the answer was not of the world), `"failed"`, or `"lost"` (the world closed before the answer: it is never asked again by itself). `chi` when a wanderer pays. A ticket you do not know: ignore it.' },
 ] as const satisfies readonly LuaEvent[];
 
 /** An event the kernel says: only these may be raised (`Kernel.happened`), and only these named bare in the `events` of a manifest. */
@@ -394,6 +621,8 @@ export type KernelEvent = Extract<(typeof LUA_EVENTS)[number], { from: 'kernel' 
 
 export const KERNEL_EVENTS: ReadonlySet<string> = new Set(LUA_EVENTS.filter((e) => e.from === 'kernel').map((e) => e.name));
 export const SPREAD_EVENTS: ReadonlySet<string> = new Set((LUA_EVENTS as readonly LuaEvent[]).filter((e) => e.spread).map((e) => e.name));
+/** The events only the module they are for hears (`own`): saying one without saying for whom reaches nobody. */
+export const OWN_EVENTS: ReadonlySet<string> = new Set((LUA_EVENTS as readonly LuaEvent[]).filter((e) => e.own).map((e) => e.name));
 
 /** How an event of a module is named where one listens to it, and what its own name is made of. */
 export const MODULE_EVENT = 'lua:';
@@ -655,6 +884,36 @@ export const REFERENCE_TITLE = '## The API of the kernel';
 const call = (p: Pick<LuaPrimitive, 'name' | 'args'>): string => `\`${p.name}(${p.args})\``;
 const line = (head: string, returns: string, doc: string, limits?: string): string => `- ${head}${returns ? ` → ${returns}` : ''}${doc || limits ? `: ${[doc, limits ? `Limit: ${limits}.` : ''].filter(Boolean).join(' ')}` : ''}`;
 
+/** How a field of a question is written in the reference: its type, what it may be, what it says. */
+function askField(name: string, f: LuaAskField): string {
+  const kind = f.type === 'text' ? `a text of your own, at most ${f.max} characters` : f.type === 'enum' ? (f.of ?? []).map((v) => `\`"${v}"\``).join(', ') : f.type === 'ref' ? 'a reference' : f.type === 'key' ? 'a key of `options`' : 'a table';
+  return `\`${name}\`${f.required ? '' : ' (optional)'}, ${kind}: ${f.doc}`;
+}
+
+/** The kinds of question of `council.ask` for the Engineer, made from `LUA_ASKS`: each with its fields, what comes back, and what holds for all. */
+export function askReference(): string[] {
+  const L = LUA_LIMITS.council;
+  const kinds = Object.entries(LUA_ASKS) as Array<[AskKind, LuaAsk]>;
+  // A field that is the same in more than one kind is said once, after them: the reference goes with every call of the Engineer.
+  const same = new Map<string, number>();
+  for (const [, a] of kinds) for (const [n, f] of Object.entries(a.fields)) same.set(`${n}\n${JSON.stringify(f)}`, (same.get(`${n}\n${JSON.stringify(f)}`) ?? 0) + 1);
+  const shared = (n: string, f: LuaAskField): boolean => (same.get(`${n}\n${JSON.stringify(f)}`) ?? 0) > 1;
+  const out = ['The kinds of question:'];
+  const common = new Map<string, LuaAskField>();
+  for (const [kind, a] of kinds) {
+    const own = Object.entries(a.fields).filter(([n, f]) => !shared(n, f));
+    for (const [n, f] of Object.entries(a.fields)) if (shared(n, f)) common.set(n, f);
+    out.push(`- \`council.ask("${kind}", {${Object.keys(a.fields).map((f) => `${f}=`).join(', ')}})\` → \`answer\` is ${a.answer}. ${a.doc} ${own.map(([n, f]) => askField(n, f)).join('; ')}.`);
+  }
+  if (common.size) out.push(`The fields more than one kind has, the same in each: ${[...common].map(([n, f]) => askField(n, f)).join('; ')}.`);
+  out.push(
+    `A reference (\`who\`, \`to\`, \`on\`, \`by\`) names something the world has: the kernel looks it up and tells the Council what it is, so you never describe it. A text of your own (\`question\`, the options, \`about\`) is treated as words a wanderer may have written: it is checked, and it leaves only where nothing of it is kept. Where that way is not there a \`choose\` is answered by its \`rule\` and a \`say\` or a \`write\` with \`ok = false, why = "route"\`: so a \`say\` or a \`write\` made of references and of a \`mood\` alone is answered in more worlds than one with \`about\`.`,
+    `The same question of a module within ${L.same.value / 60} minutes of the world takes the answer it had, at no cost. A wanderer pays for at most ${L.payerHourly.value} questions an hour of the world.`,
+    'Example, a thing that greets who touches it: in `on_act`, `local t = council.ask("say", { who = id, to = user, mood = "glad" }); if t then world.store_set("greeting", { ticket = t, who = id }) end`; and in `on_event`, `local g = world.store_get("greeting"); if name == "council:answer" and g and data.ticket == g.ticket then world.store_set("greeting", nil); if data.ok then world.speak(g.who, data.answer) end end`.',
+  );
+  return out;
+}
+
 /**
  * The reference of the API for the Engineer (T771, ADR-0417): the functions the kernel calls, every function for the Engineer section by
  * section, the components, the events, what else the sandbox gives. Made from the registry, so it is right in a universe that rewrote
@@ -671,6 +930,7 @@ export function engineerReference(): string {
     out.push(`### ${s.title}`);
     if ('intro' in s) out.push(s.intro);
     for (const p of rows) out.push(line(call(p), p.returns, p.doc, 'limits' in p ? p.limits : undefined));
+    if (s.id === 'council') out.push(...askReference());
   }
   out.push('### Components');
   out.push('The names of the components and of their fields are English. A module may have components of its own; these the kernel knows:');
@@ -682,7 +942,7 @@ export function engineerReference(): string {
   out.push(
     `A module hears what happens instead of looking for it at every tick: it names the events in "events" (at most ${LUA_LIMITS.events.subscriptions.value}) and has the function \`on_event(name, data)\` (see above). Prefer an event to a count in \`update\`. An event is heard at the tick after it happened, in order; \`data\` is a table of your own. In it \`who\` is the body that did it, \`chi\` the wanderer it is of (a text), \`target\` what it was done to, \`x\`, \`y\` where, \`time\` when: each only where it is known. The events of the kernel:`,
   );
-  for (const e of LUA_EVENTS) if (e.from === 'kernel') out.push(`- \`"${e.name}"\` \`${e.data}\`: ${e.doc}${'spread' in e ? ' Heard by one module a tick.' : ''}`);
+  for (const e of LUA_EVENTS) if (e.from === 'kernel') out.push(`- \`"${e.name}"\` \`${e.data}\`: ${e.doc}${'spread' in e ? ' Heard by one module a tick.' : ''}${'own' in e ? ' Heard only by the module it is for.' : ''}`);
   out.push(
     `What a module says with \`bus.emit("alarm", { x = 3 })\` another hears as \`"${MODULE_EVENT}alarm"\`, with a copy of that table: say with it what the listener needs (\`who = user\`), in at most ${LUA_LIMITS.events.dataSize.value} characters and ${LUA_LIMITS.events.dataDepth.value} tables deep, numbers finite. A module says or causes at most ${LUA_LIMITS.events.emits.value} events a tick: never one at every tick for each entity. The events the kernel itself hears:`,
   );

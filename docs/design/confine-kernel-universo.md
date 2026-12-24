@@ -9,7 +9,8 @@
 > *Dopo lo studio*: le risposte dell'autore sono in [ADR-0417](../adr/0417-il-contratto-vivente.md); il prototipo `contratto-matrice.ts` è stato
 > sostituito dal registro, dal suo test e da `npm run contratto` ([`contratto.md`](../architettura/contratto.md)). La tabella piana è stata
 > misurata e la primitiva `E` fatta da T773 ([ADR-0421](../adr/0421-gli-eventi-in-ascolto-e-la-tabella-piana.md)): i numeri sono in coda al
-> § 1.5, ciò che è cambiato rispetto alla specifica in coda al § 5.1.
+> § 1.5, ciò che è cambiato rispetto alla specifica in coda al § 5.1. La primitiva `R` l'ha fatta T786
+> ([ADR-0426](../adr/0426-chiedere-al-concilio-da-lua.md)): gli scostamenti e il costo misurato in coda al § 5.10.
 
 ## In breve
 
@@ -417,9 +418,9 @@ vuol dire scrivere perché. Chi espone una primitiva senza registro, prompt e do
 | Q | quota, sedile, stazza | a metà | il ponte del veicolo (ADR-0227), «portato da» con `lz` 0-4 (ADR-0298), la sella, le rotaie; `settleHeights` cancella ancora `pos.z` fuori dai modelli (`kernel.ts:26798`); il raggio resta 0,1-0,6 (`validator.ts:500`) |
 | O | fuori vista | a metà | `on_return(luogo, trascorso)` (ADR-0149), la contabilità serale in TypeScript (`npc/away.ts`); nessun giorno né fase in Lua, nessun registro, nessun luogo non caricato |
 | E | eventi in ascolto | aperta (**fatta da T773**, ADR-0421: § 5.1 in fondo) | `bus.emit` → `lua:<nome>` sul bus del kernel (`kernel.ts:1451`); l'unico che ascolta è il kernel, per `lua:death` (`:1273`) |
-| L | cose posate che durano | aperta | `world.spawn` senza `chunk` né `origin` (`kernel.ts:1457`); durano solo `uncover` (nel piano, 24 a luogo), ciò che il viandante posa (`placed`, `moved`) |
+| L | cose posate che durano | aperta (**fatta da T775**, ADR-0428: § 5.2 in fondo) | `world.spawn` senza `chunk` né `origin` (`kernel.ts:1457`); durano solo `uncover` (nel piano, 24 a luogo), ciò che il viandante posa (`placed`, `moved`) |
 | U | pannelli ricchi | aperta | 4 tipi di elemento, nella scheda dell'inventario, valori solo dai componenti del viandante; `ui.open` rifiutata |
-| F | azioni di forma | aperta | `doModelAction` (`kernel.ts:2298`) solo dal menu; un `form.done` scritto da Lua arriva ai client e non si salva |
+| F | azioni di forma | aperta (**fatta da T775**, ADR-0428: § 5.3 in fondo) | `doModelAction` (`kernel.ts:2298`) solo dal menu; un `form.done` scritto da Lua arriva ai client e non si salva |
 | X | effetti e suoni | aperta | nessun messaggio dal server a un client per un evento istantaneo; i suoni nascono da eventi del bus locale (`audio/director.ts`) |
 | Y | Fucina più larga | aperta | `forgeMechanic`: un sistema col suo pannello, due tentativi, casi al banco su un luogo mai pianificato |
 | I | input e mira | aperta | `HELD_ACTIONS` = quattro direzioni (`kernel.ts:854`); il cursore non lascia mai il client |
@@ -507,6 +508,21 @@ Per ognuna: la firma, che cosa si salva, in molti, i tetti, la sicurezza, il cos
 - **Insieme**: un tetto alle entità che un modulo crea con `world.spawn` e `ecs.spawn` (256 vive per modulo): oggi non ne hanno, e quelle
   create da Lua non si scaricano col luogo.
 
+**Com'è stata fatta (T775, [ADR-0428](../adr/0428-le-cose-che-restano-e-le-azioni-di-forma-da-lua.md)), e dove si è scostata da qui sopra.**
+
+- **Il controllo non è quello di `uncover`**, che non ne ha: è quello di ciò che posa un viandante (`spotFailure`, ADR-0168), che guarda i voxel e
+  prova che nessuna via si chiuda. Finché il modello non è pronto vale tutta la sua scatola: un modulo chiede nel mezzo di un tick e non può aspettare.
+- **I perché sono un elenco chiuso** in inglese (`LUA_PLACE_REASONS`), come quelli di `council.ask`.
+- **Lo `state`** sta nel magazzino del modulo **della cosa**, sotto la sua origine, e se ne va con lei; una cosa senza codice non ne prende. Ciò che sa
+  chi l'ha posata sta nel suo, sotto la stessa chiave: le chiavi di un magazzino ammettono un'origine.
+- **`moveRate` non c'entra**: il ritmo dei mobili conta i messaggi di un client, e l'azione che fa posare un modulo ne ha già uno; 60 cose all'ora per
+  modulo sono molto meno di 4 al secondo.
+- **Una quota a tick e una al minuto** (8 e 120 richieste, anche quelle rifiutate), che lo studio non aveva: provare che una cosa solida non chiude una
+  via costa 8 ms.
+- **Il tetto delle entità vive** non vale per `core.*`: `core.effects` crea ciò che dicono gli effetti di un'azione, e la frutta caduta e mai raccolta in
+  una lunga sessione l'avrebbe colmato.
+- **Presa da un viandante** la cosa esce dal piano: da lì è una cosa portata, poi spostata, e il modulo non la toglie più.
+
 ### 5.3 `F`: azioni di forma
 
 - **Firma.** `world.form_do(id, action)` → vero o falso; `world.form_actions(id)` → i nomi delle azioni che oggi cambiano la forma;
@@ -520,6 +536,15 @@ Per ognuna: la firma, che cosa si salva, in molti, i tetti, la sicurezza, il cos
   pavimento libero col rientro sicuro (`safereturn.ts`). Da verificare se il menu lo fa già: se no, è parte del task.
 - **Costo**: nel tick niente; la forma si rifà una volta.
 - **Versione**: `Z`.
+
+**Com'è stata fatta (T775, [ADR-0428](../adr/0428-le-cose-che-restano-e-le-azioni-di-forma-da-lua.md)), e dove si è scostata da qui sopra.**
+
+- **Il menu non rimetteva nessuno su un pavimento**: chiudere una porta dal menu murava chi stava sulla soglia (le porte dei complessi e le persone
+  no: lì una porta non si chiude su qualcuno). Il rientro ora sta in `doModelAction` e vale per tutti: menu, «Altro…», persone, moduli; per
+  un'azione appena imparata quando la forma nuova è pronta. Vale per i viandanti e per le persone; chi sta su un veicolo resta sul suo ponte.
+- **Una forma grande conta di più** nelle quote: un'azione su una casa di un milione di voxel costa una cinquantina di millisecondi, e otto a tick
+  fermavano il mondo. Una ogni 128 000 voxel passati (le azioni di prima si rifanno tutte), la prima di un tick sempre.
+- **Ciò che un'istanza offre si ricorda** (`actionsSeen`): chiedere ancora di una cosa che non è cambiata non costa, e il menu guadagna lo stesso.
 
 ### 5.4 `U`: pannelli ricchi
 
@@ -602,6 +627,19 @@ Per ognuna: la firma, che cosa si salva, in molti, i tetti, la sicurezza, il cos
 - **Costo**: niente nel tick.
 - **Versione**: `Z`.
 
+**Com'è stata fatta (T774, [ADR-0427](../adr/0427-l-ora-la-luce-e-l-atmosfera-per-regione-da-lua.md)), e dove si è scostata da qui sopra.**
+
+- **Dove l'atlante non ha una regione** lo studio non diceva niente, ed è il caso più comune (il primo luogo non è di nessuno, e nel seme le regioni sono
+  piccole e sparse): lì vale per tutta la terra fra le regioni, una sola.
+- **`amount` e `tiles`**: la forza sta fra le opzioni e non nel valore, e `ground` prende i codici di più terreni in un testo (`"gm"`); senza, tutta la terra. Più
+  colori su terreni diversi dello stesso modulo stanno insieme.
+- **Risponde `true`, o `false` e il perché**, come `world.chronicle`; `nil` toglie ciò che era stato chiesto; senza `seconds` dura un giorno del mondo.
+- **Un tetto per modulo** (24 su 64) e uno a tick (8), che lo studio non aveva: uno solo non prende il posto degli altri.
+- **I due secondi** valgono per ogni cambio, anche del suolo, e anche se si chiede altro a metà: è il disegno che li tiene, non chi chiede.
+- **Il campo ai client** è come appare ogni luogo, non le regioni: un client non sa dove finisce quella che il master trattiene.
+- **In italiano è «atmosfera»**: «ambiente» era già preso.
+- **Il costo**: 6 µs `world.day`, 7 `world.daylight`, 16 `world.ambient_set`.
+
 ### 5.9 `O`: fuori vista e registri
 
 Ciò che manca non è scrivere dove nessuno guarda: con `on_return` e un registro suo un modulo recupera al ritorno (il cantiere di T183). Manca
@@ -678,6 +716,33 @@ La più delicata: è l'unica che spende soldi senza che un viandante abbia scrit
   peggiore di un mondo con dieci moduli che chiedono al tetto è 0,04 $ l'ora.
 - **Versione**: `Z`; una manopola in più (assente = 0).
 - **Le mancanze**: una domanda rifiutata o fallita è una voce del registro.
+
+**Com'è stata fatta (T786, [ADR-0426](../adr/0426-chiedere-al-concilio-da-lua.md)), e dove si è scostata da qui sopra.**
+
+- **Riferimenti accanto al testo libero.** I dati di una domanda hanno quattro tipi di campo: ciò che si nomina per riferimento (`who`, `to`,
+  `on`, `by`: l'id di un'entità, il nome di un individuo, l'id di un oggetto o di un modulo, la chiave di un luogo), che il kernel cerca nel
+  mondo e dice lui; ciò che si sceglie da un elenco chiuso (`mood`, `what`); le opzioni e la regola di una scelta; e il testo libero
+  (`question`, il significato delle opzioni, `about`). Solo l'ultimo è trattato come di un viandante. È ciò che fa funzionare battute e
+  testi sulla sola chiave di Google: **verificato**, una battuta o un testo fatti di riferimenti partono, con `about` non partono mai.
+- **La via che non conserva**, per un modello che scrive, è OpenRouter con `provider.zdr` (oltre ai modelli locali): il modello lo dice di sé
+  (`AiModels.keepsNothing`), e `Council.write` rifà il controllo. La chiave di Google e la via diretta ad Anthropic non lo dicono.
+  **Coi modelli veri la via di OpenRouter non è provata** (la chiave dell'autore aveva finito il limite).
+- **La guardia**: per una scelta sta nella stessa chiamata a Jev (le sue cinque domande accanto alla scelta); per battute e testi ciò che vede
+  non del mondo non parte affatto (`guard`), invece di partire «restando nel mondo» come alle altre porte: la risposta la vedrebbero tutti.
+- **L'evento arriva sempre.** `nil` subito è solo per ciò che è del modulo (una domanda che non è una domanda, un riferimento che non c'è
+  più, i suoi due tetti, il salto); la manopola a 0, il Concilio che non c'è, la via che manca e **i tetti di chi paga** rispondono con
+  l'evento: la regola per una scelta, `ok = false` col perché per gli altri. Così un modulo ha una strada sola.
+- **Il salto segue gli eventi**: ciò che un modulo dice mentre sente una risposta porta la sua generazione, così `bus.emit` non la lava.
+  Un segno nel magazzino letto da `update` al tick dopo sì: lì valgono i tetti dell'ora.
+- **I tetti tarati**: i biglietti salvati sono quelli aperti (2 per modulo: i «16» di qui sopra non potevano esserci), e da un file se ne
+  leggono al più 256. «`heavy`» è un turno per pagante del kernel (2 in corso, 8 in attesa), non il secchio del server di sessione; il mezzo
+  secondo non c'è, perché 12 l'ora è molto sotto. **I 300 token non sono un tetto sul filo**: si tagliano i caratteri (280, 80, 600).
+- **Il costo, misurato**: una battuta su Flash-Lite 0,0017-0,0020 $, non 0,0007: il contesto corto del Narratore pesa 4 270 token (ruolo,
+  principi, canone, lessico) e l'uscita è quasi tutta ragionamento (550-900 token per una riga di 50). Un testo 0,0010-0,0022 $; una scelta su
+  Jev 1 040 token, 0,00004 $. Il caso peggiore di un viandante al tetto è 0,024 $ l'ora su Flash-Lite, e lo stesso per ciò che paga il
+  mondo, che sta dentro i «Contenuti nuovi all'ora» (12 se la lobby non dice altro) e lì toglie posto all'arricchimento della libreria.
+- **Il validatore** rifiuta il codice generato che chiede senza ascoltare `council:answer`; l'Attore, se acceso, recita le battute.
+- **Non fatto**: un modulo del seme che la usi; i nomi che un `write` introduce non sono dichiarati come promesse (ADR-0351).
 
 ### 5.11 `N`, `Q`, `C`: Fase I o Fase III
 

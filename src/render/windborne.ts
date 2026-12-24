@@ -12,12 +12,16 @@ import type { ParticleKind, ShedParticle } from '../kernel/windborne';
 import { clipped } from './materials';
 import { foamPhase } from './seawave';
 import { WATER_Y } from './terrainmesh';
-import { breaking, lighter, moteScale, moteStep, PARTICLE_LOOK, WINDBORNE, type Mote, type ParticleLook } from './windbornestep';
+import { breaking, FALL_LOOK, FALLING, fallSeconds, lighter, moteScale, moteStep, PARTICLE_LOOK, WINDBORNE, type FallKind, type Mote, type ParticleLook } from './windbornestep';
 
 /** A particle: the step's mote, its kind and look, its colour, its box, how it is turned, the tile it is over. */
 interface Particle extends Mote {
   look: ParticleLook;
-  kind: ParticleKind;
+  kind: ParticleKind | FallKind;
+  /** It fell from the sky (T774): it has a share of its own. */
+  fell: boolean;
+  /** A streak along its way. */
+  slant: boolean;
   flat: boolean;
   r: number;
   g: number;
@@ -31,7 +35,7 @@ interface Particle extends Mote {
 }
 
 /** The kinds that are flat and tumble as they go (a leaf, a petal, the chaff); the others are specks. */
-const FLAT: ReadonlySet<ParticleKind> = new Set(['leaf', 'petal', 'chaff']);
+const FLAT: ReadonlySet<ParticleKind | FallKind> = new Set(['leaf', 'petal', 'chaff', 'ash']);
 
 /** One InstancedMesh and its particles. */
 class Pool {
@@ -55,6 +59,9 @@ class Pool {
   }
 }
 
+/** What falls on a place, by its key, and how much (0-1): `AmbienceLayer.fallsOn`; undefined where nothing does. */
+export type FallsOn = (key: string) => readonly [FallKind, number] | undefined;
+
 export class WindborneLayer {
   private solid: Pool;
   private soft: Pool;
@@ -70,6 +77,11 @@ export class WindborneLayer {
   hidden = false;
   /** How many times the births (the measuring tools fill the cap with it): 1 in the game. */
   boost = 1;
+  /** What falls from the sky now (T774): beside what the wind carries, with a cap of its own (`FALLING.max`). */
+  falling = 0;
+  private fallBudget = 0;
+  /** The wanderer is in a building, whose roof is cut away: nothing falls on its floors, nor is taken there by the wind. */
+  private indoors = false;
   /** Particles drawn now, born in the last frame, how long the last frame's step took (ms). */
   drawn = 0;
   born = 0;
@@ -83,37 +95,47 @@ export class WindborneLayer {
     this.soft = new Pool(scene, true, room);
   }
 
-  /** One frame: new particles where the wind takes them, every one carried on, drawn at the scroll `ox, oy` (world → three). */
-  update(k: Kernel, dt: number, t: number, offset: { ox: number; oy: number }, center: { x: number; y: number }, shown: boolean): void {
+  /**
+   * One frame: new particles where the wind takes them, every one carried on, drawn at the scroll `ox, oy` (world → three). `falls` (T774): what
+   * falls on each place, when a module asked it, also in a world without wind; `inside` whether the wanderer is in a building, whose roof is cut
+   * away: nothing falls on its floors.
+   */
+  update(k: Kernel, dt: number, t: number, offset: { ox: number; oy: number }, center: { x: number; y: number }, shown: boolean, falls?: FallsOn, inside = false): void {
     const t0 = performance.now();
     const view = shown && !this.hidden ? k.windView() : undefined;
-    if (!view) {
+    // Nothing of it where the world is not shown (the corona, an interior), nor where neither a wind nor a module asks any.
+    if (!shown || this.hidden || (!view && !falls && !this.falling)) {
       this.clear();
       return;
     }
     if (this.bytes?.view !== view) {
-      const bytes = viewBytes(view);
-      this.bytes = bytes ? { view, bytes } : undefined;
+      const bytes = view && viewBytes(view);
+      this.bytes = view && bytes ? { view, bytes } : undefined;
     }
     const b = this.bytes;
+    const [px, py] = view?.p ?? FALLING.drift;
     // One pair for every particle of the frame: read before the next is asked.
     const here: [number, number] = [0, 0];
-    const windAt = (x: number, y: number): [number, number] => (b ? windInView(b.view, b.bytes, x, y, here) : ((here[0] = view.p[0]), (here[1] = view.p[1]), here));
+    const windAt = (x: number, y: number): [number, number] => (b ? windInView(b.view, b.bytes, x, y, here) : ((here[0] = px), (here[1] = py), here));
     const step = Math.min(0.1, Math.max(0, dt));
     const cap = Math.max(0, Math.min(this.room, Math.floor(this.cap)));
     // Births: candidates on the tiles around, each born as its terrain says and the wind there lets it.
     const side = 2 * WINDBORNE.reach;
     const boost = Number.isFinite(this.boost) ? Math.max(0, Math.min(100, this.boost)) : 1;
-    this.budget = Math.min(400 * Math.max(1, boost), this.budget + WINDBORNE.tries * side * side * step * boost);
+    this.budget = view ? Math.min(400 * Math.max(1, boost), this.budget + WINDBORNE.tries * side * side * step * boost) : 0;
     this.born = 0;
     while (this.budget >= 1) {
       this.budget -= 1;
-      if (this.solid.list.length + this.soft.list.length >= cap) {
+      if (this.solid.list.length + this.soft.list.length - this.falling >= cap) {
         this.budget = 0;
         break;
       }
       if (this.birth(k, center, t, windAt)) this.born++;
     }
+    this.indoors = inside;
+    if (falls) this.rainDown(k, center, t, step, falls, windAt);
+    else this.fallBudget = 0;
+    this.falling = 0;
     let n = 0;
     for (const pool of [this.solid, this.soft]) n += this.stepPool(k, pool, step, t, offset, center, windAt);
     this.drawn = n;
@@ -127,8 +149,69 @@ export class WindborneLayer {
       pool.list.length = 0;
       pool.mesh.count = 0;
     }
-    this.budget = 0;
-    this.drawn = this.born = 0;
+    this.budget = this.fallBudget = 0;
+    this.drawn = this.born = this.falling = 0;
+  }
+
+  /**
+   * What falls this frame (T774): candidate tiles within `FALLING.reach` of the wanderer, each with what its own place asks (the storm stops at
+   * the border of its region), as many as keep the window as full as the amount says.
+   */
+  private rainDown(k: Kernel, center: { x: number; y: number }, t: number, step: number, fall: FallsOn, windAt: (x: number, y: number) => [number, number]): void {
+    const S = k.config.chunkSize, R = FALLING.reach;
+    const seen = new Map<string, readonly [FallKind, number] | undefined>();
+    // Candidates for the shortest lived kind: the others take fewer of them.
+    this.fallBudget = Math.min(FALLING.max, this.fallBudget + (FALLING.max / FALL_TURN) * step);
+    let room = Math.min(FALLING.max - this.falling, this.room - Math.max(this.solid.list.length, this.soft.list.length));
+    while (this.fallBudget >= 1) {
+      this.fallBudget -= 1;
+      if (room <= 0) continue;
+      const x = center.x + (Math.random() * 2 - 1) * R, y = center.y + (Math.random() * 2 - 1) * R;
+      const key = `${Math.floor(x / S)},${Math.floor(y / S)}`;
+      if (!seen.has(key)) seen.set(key, fall(key));
+      const f = seen.get(key);
+      if (!f) continue;
+      const look = FALL_LOOK[f[0]];
+      if (Math.random() >= f[1] * (FALL_TURN / fallSeconds(look))) continue;
+      const col = Math.floor(x), row = Math.floor(y);
+      const here = this.tile(k, col, row, t);
+      if (here.code === undefined) continue;
+      if (this.indoors && this.roofed(k, col, row, here)) continue;
+      const w = windAt(x, y), follow = WINDBORNE.speed * look.follow;
+      const rgb = lighter(look.colors[Math.floor(Math.random() * look.colors.length)]!, Math.random() * 0.1);
+      const size = 0.75 + Math.random() * 0.5;
+      const p = this.spare.pop() ?? ({} as Particle);
+      Object.assign(p, {
+        look,
+        kind: f[0],
+        fell: true,
+        slant: look.slant === true,
+        flat: FLAT.has(f[0]),
+        x,
+        y,
+        h: here.ground + look.birth[0] + Math.random() * (look.birth[1] - look.birth[0]),
+        vx: w[0] * follow,
+        vy: w[1] * follow,
+        vh: look.lift,
+        age: 0,
+        life: look.life[0] + Math.random() * (look.life[1] - look.life[0]),
+        ground: here.ground,
+        lying: -1,
+        phase: Math.random() * Math.PI * 2,
+        r: rgb[0],
+        g: rgb[1],
+        b: rgb[2],
+        sx: look.size[0] * size,
+        sy: look.size[1] * size,
+        sz: look.size[2] * size,
+        yaw: Math.random() * Math.PI * 2,
+        col,
+        row,
+      } satisfies Particle);
+      (look.translucent ? this.soft : this.solid).list.push(p);
+      room--;
+      this.born++;
+    }
   }
 
   /**
@@ -153,6 +236,11 @@ export class WindborneLayer {
       this.tiles.set(key, e);
     }
     return e;
+  }
+
+  /** Whether a building stands over a tile, asked once for as long as the tile is kept. */
+  private roofed(k: Kernel, col: number, row: number, tile: TileSeen): boolean {
+    return (tile.roof ??= k.structureAt(col + 0.5, row + 0.5) !== undefined);
   }
 
   /** A candidate tile within reach: maybe a particle of what its terrain sheds, if the wind there takes it. Whether one was born. */
@@ -199,6 +287,8 @@ export class WindborneLayer {
     Object.assign(p, {
       look,
       kind: s.kind,
+      fell: false,
+      slant: false,
       flat: FLAT.has(s.kind),
       x,
       y,
@@ -252,7 +342,7 @@ export class WindborneLayer {
         p.col = Math.floor(p.x);
         p.row = Math.floor(p.y);
         const under = this.tile(k, p.col, p.row, t);
-        if (under.code === undefined) alive = false;
+        if (under.code === undefined || (p.fell && this.indoors && this.roofed(k, p.col, p.row, under))) alive = false;
         else {
           p.ground = under.ground;
           if (p.h < p.ground) p.h = p.ground;
@@ -263,11 +353,13 @@ export class WindborneLayer {
         continue;
       }
       list[n] = p;
+      if (p.fell) this.falling++;
       // Its matrix: turned about the vertical by its yaw, tumbling about its own across while it flies (flat on the ground once it lies),
       // scaled to its box; column by column as three.js keeps it.
       const s = moteScale(p, p.look);
-      const tumble = p.lying >= 0 ? 0 : p.flat ? p.phase + t * p.look.spin * Math.PI * 2 : 0;
-      const yaw = p.yaw + (p.flat ? 0 : t * p.look.spin);
+      // (A streak of rain lies along its way: turned where it goes, leaning as fast as it goes against how fast it falls.)
+      const tumble = p.slant ? Math.atan2(Math.hypot(p.vx, p.vy), Math.max(0.1, -p.vh)) * -1 : p.lying >= 0 ? 0 : p.flat ? p.phase + t * p.look.spin * Math.PI * 2 : 0;
+      const yaw = p.slant ? Math.atan2(p.vx, p.vy) : p.yaw + (p.flat ? 0 : t * p.look.spin);
       const ca = Math.cos(yaw), sa = Math.sin(yaw), cb = Math.cos(tumble), sb = Math.sin(tumble);
       const sx = p.sx * s, sy = p.sy * s, sz = p.sz * s;
       const o = n * 16;
@@ -312,7 +404,12 @@ interface TileSeen {
   code: string | undefined;
   ground: number;
   liquid: boolean;
+  /** Whether a building stands over it (asked only while one is in one). */
+  roof?: boolean;
 }
+
+/** The seconds the shortest lived of what falls is in the air: the pace of the births (`rainDown`). */
+const FALL_TURN = Math.min(...Object.values(FALL_LOOK).map(fallSeconds));
 
 const SIDES: ReadonlyArray<readonly [number, number]> = [
   [1, 0],

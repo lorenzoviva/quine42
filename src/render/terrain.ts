@@ -430,8 +430,8 @@ export function chunkView(k: Kernel, ch: Chunk, a: ChunkArrays, sig: string, kno
     slot.mats.push(m);
   }
   const group = new THREE.Group();
-  // A ground with grain (T547) is drawn by the material that reads it; one without, as before.
-  const g = new THREE.Mesh(meshGeometry(a.ground), a.ground.grain ? MAT.ground : MAT.world);
+  // A ground with grain (T547) is drawn by the material that reads it; both take the colour that settles on the ground (T774).
+  const g = new THREE.Mesh(meshGeometry(a.ground), a.ground.grain ? MAT.ground : MAT.land);
   g.receiveShadow = true;
   // One thing across the chunks, or the ink would draw their edges.
   g.userData.inkThing = TERRAIN_THING;

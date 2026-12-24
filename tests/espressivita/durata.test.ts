@@ -114,24 +114,38 @@ describe('what Lua can leave behind for the next opening of the world', () => {
     expect(second.ecs.get(second.wandererEntity, 'reputazione')).toBeUndefined();
   });
 
-  it('what a player builds: the wall lasts, the piece of furniture does not, and neither says who made it', async () => {
+  it('what a player builds: the wall and the piece of furniture both last, and the piece says who made it (T775, once a LIMIT)', async () => {
     const w = newLasting(universeWith('mech.posa'));
     const first = await open(w);
     first.wandererComp().facing = 'down';
     const at = first.wandererCarpet();
     const [col, row] = [Math.floor(at.x), Math.floor(at.y + 2)];
     first.uiAction('posa', 'muro');
-    first.uiAction('posa', 'mobile');
     expect(first.tileAt(col, row)).toBe('b');
-    const built = first.ecs.query('costruito_da');
-    expect(built.length).toBe(1);
+    // On the wall it does not go, and the kernel says so to the module; beside it, it does.
+    first.tick(DT);
+    first.uiAction('posa', 'mobile');
+    const built = (k: Kernel) => [...k.chunks.values()].flatMap((ch) => ch.plan?.placed ?? []);
+    expect(built(first)).toEqual([]);
+    for (const way of ['left', 'right', 'up']) {
+      first.wandererComp().facing = way;
+      if (!built(first).length) first.uiAction('posa', 'mobile');
+    }
+    expect(built(first)).toEqual([expect.objectContaining({ n: 0, module: 'object.crate', by: 'mech.posa', who: 'me' })]);
+    const [{ x, y }] = built(first);
     await closeWorld(first, w);
     const second = await open(w);
     expect(second.tileAt(col, row)).toBe('b');
-    expect(second.ecs.query('costruito_da')).toEqual([]);
+    const crate = second.ecs.query('origin', 'module').find((id) => second.ecs.get(id, 'module').id === 'object.crate' && /#p0$/.test(second.ecs.get(id, 'origin').key))!;
+    expect(crate).toBeDefined();
+    const at2 = second.ecs.get(crate, 'pos');
+    expect(Math.hypot(at2.x - x, at2.y - y)).toBeLessThan(0.5);
+    // Who made it: in the plan of the place, and in what the module kept under the key of the thing.
+    expect(built(second)[0].who).toBe('me');
+    expect(second.stores.get('mech.posa', second.ecs.get(crate, 'origin').key)).toEqual({ viandante: 'me' });
   });
 
-  it('LIMIT (lasting state): the shape of an instance written by Lua is not saved, only what the kernel did itself', async () => {
+  it('LIMIT (lasting state): the shape of an instance written by Lua in its component is not saved: a module asks the kernel for it (`world.form_do`, T775)', async () => {
     const w = newLasting(universeWith('mech.posa'));
     const first = await open(w);
     const pc = first.wandererCarpet();
@@ -280,12 +294,13 @@ describe('what a panel and the API cannot say', () => {
     const asked: Array<[string, string]> = [
       ['bus.on("death", f)', 'bus.on'],
       ['ui.open("terminale")', 'ui.open'],
-      ['world.daylight()', 'world.daylight'],
       ['world.store("mercato")', 'world.store'],
       ['input.pressed("action")', 'input.pressed'],
       ['ecs.save(id)', 'ecs.save'],
     ];
     for (const [code, name] of asked) expect(apiErrors(code).join()).toContain(`${name} non esiste`);
+    // One of them, the light of the hour, it has since T774 (ADR-0427).
+    expect(apiErrors('world.daylight()')).toEqual([]);
   });
 
   it('LIMIT (Council): Lua has no way to ask the Council for anything: what a module emits reaches the kernel\'s bus, and no agent listens', async () => {

@@ -131,7 +131,8 @@ describe('la tabella della lingua interna', () => {
     cover('comportamenti', JOB_BEHAVIOURS);
     cover('imprese', VENTURE_TYPES);
     cover('classi-scultore', SCULPTOR_CLASSES);
-    cover('coefficienti', COEFFICIENT_KEYS);
+    // `scripts` (T786, the questions of the modules to the Council) was born English: no name of before to port, and no Italian key turns it on.
+    cover('coefficienti', COEFFICIENT_KEYS.filter((k) => k !== 'scripts'));
     cover('parti', [...PARTS, ...VIEWS]);
     // The components a client gets and the API of the ventures speak the contract 0.5 (T308b): nothing Italian is left.
     expect(ENTITY_PARTS.filter((p) => keys('componenti').includes(p))).toEqual([]);

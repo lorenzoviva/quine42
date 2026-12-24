@@ -2121,7 +2121,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Rientro sicuro
 - **Inglese**: `safeReturn`, `nearestFree`, `SafeWorld`, `SAFE_RETURN`, `safeReturnWanderer`
-- **Definizione**: riportare un corpo sul libero più vicino quando il posto dov'era è cambiato mentre era via (un complesso rifatto sulla planimetria ha un muro lì): resta dov'è se è libero; se no va sul posto libero più vicino del suo piano; un viandante, se vicino non ce n'è, sulla casella più vicina della rete del suo luogo, poi dei luoghi accanto, l'origine in fondo. Vale per i viandanti, per le cose spostate da un viandante e per quelle posate sui mobili; le persone si posano a ogni caricamento sui pavimenti di oggi.
+- **Definizione**: riportare un corpo sul libero più vicino quando il posto dov'era è cambiato mentre era via (un complesso rifatto sulla planimetria ha un muro lì): resta dov'è se è libero; se no va sul posto libero più vicino del suo piano; un viandante, se vicino non ce n'è, sulla casella più vicina della rete del suo luogo, poi dei luoghi accanto, l'origine in fondo. Vale per i viandanti, per le cose spostate da un viandante, per quelle messe da un modulo e per quelle posate sui mobili; le persone si posano a ogni caricamento sui pavimenti di oggi. Vale anche quando a cambiare è la forma di una cosa sotto chi le sta dentro (una porta che si chiude, T775): lì per i viandanti e per le persone (`freeBodies`).
 - **Dove vive**: `src/kernel/safereturn.ts`, `src/kernel/kernel.ts` (`safeReturnWanderer`, `safeReturnThings`, `safeReturnIn`, `safeReturnAround`)
 - **Da non usare**: «rientro» da solo (è `inset`, l'aspetto della cima di un terreno), «teletrasporto», «respawn»
 - **Fermo**: nessuno (non scrive niente di suo: la posizione salvata è quella di sempre).
@@ -3147,6 +3147,27 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `trasferita`
 - **Fermo**: il campo `moved` di `world/state.json`.
 
+### Cosa messa da un modulo
+- **Inglese**: `world.place`, `world.unplace`, `PlacedThing`, `placeThing`, `placedOrigin`, `readPlacedThings`
+- **Definizione**: una cosa del mondo che un modulo ha messo in un luogo perché resti: scritta nel piano del luogo col modulo, il punto, il verso, chi l'ha messa e il viandante che agiva, va e torna col luogo come quelle con cui il luogo è nato, col suo contenitore, la sua forma e il suo stato. Presa da un viandante diventa una cosa portata, poi spostata, e non è più del modulo (T775, ADR-0428).
+- **Dove vive**: `src/kernel/placedthings.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «oggetto posato» (è ciò che un viandante mette su un mobile), «entità di Lua» (è ciò che `world.spawn` crea e che non resta)
+- **Fermo**: i campi `placed` e `placedNext` del piano di un luogo, l'origine `<luogo>#p<numero>`, i perché di `LUA_PLACE_REASONS`.
+
+### Origine di una cosa
+- **Inglese**: `origin`, `world.origin`, `originSeen`
+- **Definizione**: chi è una cosa a ogni apertura del mondo (`0,0#o3`, `3,-2#p7`), mentre il suo id cambia: sotto di lei il kernel tiene il contenitore, le azioni di forma, ciò che è stato preso, e un modulo tiene nel suo magazzino ciò che ne sa. Ciò che non resta non ne ha.
+- **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/placedthings.ts`, `src/kernel/store.ts` (la chiave di un magazzino può esserlo)
+- **Da non usare**: «id» (è il numero dell'entità in questa sessione), «chiave» da solo (è anche quella di un magazzino o di un modello)
+- **Fermo**: il componente `origin`, le chiavi di `world/state.json → containers, forms, consumed, moved`.
+
+### Azione di forma
+- **Inglese**: `doModelAction`, `resetForm`, `modelActions`, `world.form_do`, `world.form_actions`, `world.form_reset`
+- **Definizione**: una `<action>` del programma di un modello fatta su un'istanza: la porta si apre, la vela si ammaina. La fanno il menu, ciò che un viandante scrive in «Altro…», una persona a una porta e un modulo; resta per origine, e chi sta dove la forma diventa solida va sul pavimento libero più vicino (`freeBodies`, T775, ADR-0428).
+- **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/forms.ts` (`instanceGrid`, `withAction`)
+- **Da non usare**: «animazione» (è `<animation>`: si muove e torna), «azione» da solo per una di forma (è ciò che si fa a una cosa dal menu)
+- **Fermo**: il campo `forms` di `world/state.json`, `done` di una forma sul filo.
+
 ### Oggetto impugnato
 - **Inglese**: `heldBy`, `hold`, `Holding`, `held`
 - **Definizione**: ciò che una figura tiene in mano (la tasca `equipped` del suo inventario), disegnato sul suo corpo con la mesh che ha a terra, appeso al braccio del suo punto di aggancio; gli altri viandanti lo vedono (`OtherView.held`) (T288, ADR-0167).
@@ -4150,6 +4171,37 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Definizione**: un numero da 0 a 1 che è di un universo e di una domanda (un testo e due numeri interi), dal suo seme: lo stesso ogni volta che si chiede e su ogni macchina, un altro in un altro universo (ADR-0422). Diverso da `math.random` dei moduli, che estrae di nuovo a ogni chiamata, e da `hash` e `hash_str`, uguali in ogni universo.
 - **Dove vive**: `src/kernel/rng.ts`, `src/kernel/prelude.lua`
 - **Da non usare**: «numero casuale» (è fermo), «sorte»
+
+### Domanda di un modulo al Concilio
+- **Inglese**: `council.ask`, `LUA_ASKS`, `AskQuestion`, `Asks`, `askCouncil`
+- **Definizione**: ciò che un modulo chiede al Concilio mentre il mondo va (ADR-0426, la primitiva `R` di T183): una scelta fra opzioni sue (`choose`), una battuta di qualcuno del mondo (`say`), un testo breve (`write`); tre generi, un elenco chiuso, ognuno un compito del censimento. Il modulo dà dati e il prompt è del kernel; chi paga lo decide il kernel quando la domanda è fatta; la manopola è `scripts`, 0 se l'universo non la dice. La risposta arriva dopo, come evento `council:answer`, al solo modulo che ha chiesto.
+- **Dove vive**: `src/kernel/asks.ts`, `src/kernel/agents/asking.ts`, `src/kernel/contract.ts`, `src/kernel/kernel.ts`; `docs/architettura/contratto.md`
+- **Da non usare**: «prompt» (per i dati di una domanda: il prompt lo scrive il kernel), «query», «chiamata» (una domanda può non diventare una chiamata); «richiesta» da sola dove si può confondere con ciò che un viandante chiede al Referente
+
+### Biglietto
+- **Inglese**: `Ticket`, `ticket`, `SavedAsk`, `savedAsks`
+- **Definizione**: ciò che `council.ask` dà subito a un modulo: il nome di una domanda in attesa della sua risposta (ADR-0426). Porta il modulo che ha chiesto, il genere, chi paga e la generazione (quante risposte lo separano da ciò che ha dato inizio: oltre la prima il kernel rifiuta, «un salto solo»). Quelli aperti si salvano con la partita (`world/state.json → asks`); uno che il mondo trova aperto riaprendosi torna al suo modulo come perso (`lost`), e non si richiede da sé.
+- **Dove vive**: `src/kernel/asks.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «promessa» (è un'altra cosa: ciò che un testo del Concilio nomina, ADR-0351), «token», «id della richiesta»
+
+### Testo libero di un modulo
+- **Inglese**: `freeText`, `hasFreeText`, `keepsNothing`, `KeptRoute`
+- **Definizione**: ciò che un modulo scrive di suo in una domanda al Concilio (la domanda di una scelta, il significato delle opzioni, `about`), diverso da ciò che nomina per **riferimento** (un'entità, un individuo, un oggetto, un luogo: lo cerca il kernel e lo dice lui) e da ciò che sceglie da un elenco chiuso. Il kernel non sa se l'ha scritto un viandante, quindi lo tratta come suo (regola 9, ADR-0426): passa dalla guardia, va fra «» come dato, e parte solo su una via che non conserva niente di ciò che legge; dove non c'è, la domanda è risposta senza un modello.
+- **Dove vive**: `src/kernel/asks.ts`, `src/kernel/agents/asking.ts`, `src/kernel/agents/council.ts`, `src/kernel/ai/models.ts`
+- **Da non usare**: «input» (per il testo di un modulo), «testo del viandante» (per dire questo: può esserlo, non si sa)
+
+### Atmosfera
+- **Inglese**: `ambient`, `Ambience`, `AmbientAsk`, `AmbientLook`, `AmbientView`, `LUA_AMBIENT`, `world.ambient_set`, `ambientSeen`, `ambientViewAt`, `AmbienceLayer`
+- **Definizione**: come appare una regione per un tempo, chiesto da un modulo (ADR-0427, la primitiva `A` di T183): un colore sulla luce (`tint`), una nebbia (`fog`), un cielo (`sky`), ciò che cade (`precip`), il colore che si posa sul suolo (`ground`). Solo aspetto: nessuna casella cambia e nessuno rallenta. Vale per la regione dell'atlante sotto un punto, per la terra fra le regioni dove non ce n'è, o per tutto il mondo se la chiede un sistema; finisce da sé alla sua ora. Mai nella corona né nello studio.
+- **Dove vive**: `src/kernel/ambient.ts`, `src/kernel/contract.ts`, `src/kernel/kernel.ts`, `src/render/ambience.ts`; `docs/architettura/contratto.md`, `docs/architettura/cartone.md`
+- **Da non usare**: «ambiente» (è il programma che dà forma a un luogo), «meteo», «aria» (è se un corpo respira), «clima» (è della bozza di un luogo)
+- **Fermo**: `world/state.json → ambient` (`key`, `value`, `amount`, `tiles`, `region`, `land`, `until`, `by`), il campo `ambient` di `welcome` e `update` (`looks`, `at`), le chiavi e i valori di `world.ambient_set`.
+
+### Ora del mondo
+- **Inglese**: `world.day`, `hourNow`, `world.daylight`, `daylight`
+- **Definizione**: il giorno del mondo, la sua fase (mattina, giorno, sera, notte), i secondi dall'alba e quanto dura, letti insieme da un modulo; la luce dell'ora è un numero da 0 (notte fonda) a 1 (pieno giorno), del punto in cui si chiede dove un pianeta ha il suo giorno (ADR-0427). È il sole, non ciò che si vede: un'atmosfera non la cambia.
+- **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/npc/society.ts` (`dayPhase`)
+- **Da non usare**: «orario», «tempo» (per l'ora: `time` sono i secondi del mondo)
 
 ### Tetti di Lua
 - **Inglese**: `LUA_LIMITS`, `LuaLimit`

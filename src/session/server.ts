@@ -315,6 +315,8 @@ interface Client {
   /** The coarse wind as this client last heard of it (T484) and the slice of the world's time it was looked at in. */
   windSeen?: string;
   windSlice?: number;
+  /** The ambience around as this client last heard of it (T774). */
+  ambientSeen?: string;
   /** What the other wanderers did to this one since the last update (T43a). */
   notices: Notice[];
   /** Spending ceiling for this session in USD (T45d: lobby). */
@@ -584,6 +586,7 @@ export class SessionServer {
       ...(broken.length ? { broken } : {}),
       ...(pace.mode !== 'normal' ? { pace } : {}),
       ...(u.wind ? { wind: u.wind } : {}),
+      ...(u.ambient ? { ambient: u.ambient } : {}),
     });
     return c;
   }
@@ -652,7 +655,7 @@ export class SessionServer {
         if (Object.keys(mine).length) c.link.send({ t: 'file', files: mine });
       }
       const u = this.view(c);
-      if (u.me || u.state || u.chunks || u.entities || u.gone || u.wanderers || u.departed || u.notices || u.broken || u.pace || u.wind !== undefined) c.link.send(u);
+      if (u.me || u.state || u.chunks || u.entities || u.gone || u.wanderers || u.departed || u.notices || u.broken || u.pace || u.wind !== undefined || u.ambient !== undefined) c.link.send(u);
     }
   }
 
@@ -1237,6 +1240,12 @@ export class SessionServer {
       const windKey = wind ? `${wind.x},${wind.y},${wind.p.join(',')},${wind.data}` : '';
       if (windKey !== (c.windSeen ?? '')) out.wind = wind ?? null;
       c.windSeen = windKey;
+      // The ambience of the places around (T774, ADR-0427), at the same pace: only the look of each, when one changed. A place further than those
+      // the client gets, so that one it still draws does not lose its snow as it goes out of sight.
+      const ambient = k.ambientViewAt(centre.x, centre.y, this.near + k.config.chunkSize);
+      const ambientKey = ambient ? JSON.stringify(ambient) : '';
+      if (ambientKey !== (c.ambientSeen ?? '')) out.ambient = ambient ?? null;
+      c.ambientSeen = ambientKey;
     }
     if (k.isMaster(c.id)) {
       const players = [...this.clients.keys()].flatMap((id) => {

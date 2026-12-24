@@ -820,6 +820,21 @@ local function make_api()
     nearest = function(x, y, r, tag) return host.nearest(x, y, r or 1, tag) end,
     has_tag = function(id, tag) return host.has_tag(id, tostring(tag)) end,
     break_entity = function(id) host.break_entity(id) end,
+    -- Things that stay, and the forms of things (T775, ADR-0428): asked of the kernel, which finds whether they fit, writes and remembers.
+    place = function(module, x, y, t)
+      if type(module) ~= "string" then return nil, "thing" end
+      if type(x) ~= "number" or type(y) ~= "number" then return nil, "nowhere" end
+      if t ~= nil and type(t) ~= "table" and type(t) ~= "userdata" then return nil, "state" end
+      t = t or {}
+      local r = host.place(module, x, y, t.yaw, t.state)
+      if r.id then return r.id end
+      return nil, r.why
+    end,
+    unplace = function(id) return host.unplace(id) end,
+    origin = function(id) return host.origin(id) end,
+    form_do = function(id, action) return host.form_do(id, action) end,
+    form_actions = function(id) return host.form_actions(id) end,
+    form_reset = function(id) return host.form_reset(id) end,
     say = function(text) host.say(clipped(tostring(text))) end,
     speak = function(id, text) host.speak(id, clipped(tostring(text))) end,
     set_tile = function(x, y, code) return host.set_tile(x, y, tostring(code)) end,
@@ -852,6 +867,9 @@ local function make_api()
     store_set = function(key, value) return host.store_set(tostring(key), value) end,
     -- The nature of the world (T437, ADR-0224): a copy each call, read only.
     nature = function() return host.nature() end,
+    -- The hour of the world and its light (T774, ADR-0427): a copy, a number.
+    day = function() return host.day() end,
+    daylight = function(x, y) return host.daylight(x, y) end,
     -- The atlas and the islands (T441, ADR-0229): read only, copies.
     region_at = function(x, y)
       if type(x) ~= "number" or type(y) ~= "number" then return nil end
@@ -934,6 +952,15 @@ local function make_api()
       if type(x) ~= "number" or type(y) ~= "number" then return nil end
       return host.wind(x, y)
     end,
+    -- The ambience (T774, ADR-0427): a colour, a mist, a sky, what falls, the colour of the ground, for a region (or the world) and a while.
+    ambient_set = function(key, value, t)
+      if type(key) ~= "string" then return false, "key" end
+      if t ~= nil and type(t) ~= "table" and type(t) ~= "userdata" then return false, "{x=, y=, seconds=, amount=, tiles=}" end
+      t = t or {}
+      local r = host.ambient_set(key, value, t.x, t.y, t.seconds, t.amount, t.tiles)
+      if r == true then return true end
+      return false, r
+    end,
     islands = function(x, y, r)
       if type(x) ~= "number" or type(y) ~= "number" then return {} end
       return host.islands(x, y, type(r) == "number" and r or 200)
@@ -984,6 +1011,17 @@ local function make_api()
   local ui = { slot = function(panel, slot) return host.slot_get(tostring(panel), tostring(slot)) end }
   -- Events (T773, ADR-0421): the kernel hears the ones it knows at once; the modules that listen, at the next tick. True when it was taken.
   local bus = { emit = function(name, data) return host.emit(tostring(name), data) == true end }
+  -- What a module asks the Council (T786, ADR-0426): a ticket at once, or nil and why; the answer is the event "council:answer", later, to
+  -- the module that asked. The kernel reads the question, holds its ceilings and decides who pays: there is nothing here to say it with.
+  local council = {
+    ask = function(kind, data)
+      if type(kind) ~= "string" then return nil, "kind" end
+      if type(data) ~= "table" then return nil, "data" end
+      local r = host.ask(kind, data)
+      if r and r.ticket then return r.ticket end
+      return nil, r and r.why
+    end,
+  }
   local function log(...)
     local parts = {}
     for i = 1, select("#", ...) do
@@ -992,7 +1030,7 @@ local function make_api()
     end
     host.log(clipped(concat(parts, " ")))
   end
-  return ecs, input, world, bus, log, inventory, items, ui
+  return ecs, input, world, bus, log, inventory, items, ui, council
 end
 
 local function player_binding(key)
@@ -1016,13 +1054,13 @@ function K.reset()
     carpet = { get = function() return host.carpet() end },
     time = { get = function() return host.time() end },
   }
-  local ecs, input, world, bus, log, inventory, items, ui = make_api()
+  local ecs, input, world, bus, log, inventory, items, ui, council = make_api()
   local base = {
     math = copy(math), string = copy(string), table = copy(table), utf8 = copy(utf8),
     pairs = pairs, ipairs = ipairs, next = next, select = select, type = type,
     tostring = tostring, tonumber = safe_tonumber, pcall = safe_pcall, error = error, assert = assert,
     unpack = table.unpack, print = log, log = log, hash = hash, hash_str = hash_str,
-    ecs = ecs, input = input, world = world, bus = bus, inventory = inventory, items = items, ui = ui,
+    ecs = ecs, input = input, world = world, bus = bus, inventory = inventory, items = items, ui = ui, council = council,
   }
   -- Shared seeds (T35): the kernel reseeds before every call into universe code; reseeding from the
   -- universe is allowed, but never from the clock (Lua's randomseed() without arguments reads it).

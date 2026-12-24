@@ -87,6 +87,7 @@ motivo: una riga si può sempre togliere, aggiungerne una vuol dire scrivere per
 | un evento del kernel | la riga in `LUA_EVENTS` e la chiamata `happened(nome, dati, chi)` (o `did`) dove la cosa succede | il riferimento, la tabella; chi lo nomina in `events` lo sente |
 | un tetto | la riga in `LUA_LIMITS`, il controllo nel kernel, il suo test in `tests/sicurezza/` | la tabella |
 | un campo di un registro che Lua legge | la riga in `LUA_REGISTRY_FIELDS` e l'elenco di `tests/sicurezza/registri-lua.test.ts`: mai una parola di un viandante | la firma, il riferimento, la tabella, il filtro (`named`) |
+| una chiave dell'atmosfera, un cielo, ciò che cade | la riga in `LUA_AMBIENT` (o in `LUA_SKIES`, `LUA_PRECIPS`), `ambientValue` e `Ambience.look`, il disegno in `src/render/ambience.ts` o `windbornestep.ts`, l'elenco di `tests/sicurezza/ambiente.test.ts` | la riga della primitiva, il riferimento |
 | un componente che solo il kernel scrive | la riga in `LUA_COMPONENTS` con `set: 'no'` | `ecs.set` lo rifiuta, l'Ingegnere lo sa |
 | un effetto | il tipo in `Effect`, la riga in `EFFECTS`, il ramo in `validateEffects`, chi lo applica | la tabella |
 | un campo del manifest | il campo in `Manifest`, la riga in `MANIFEST_FIELDS`, il controllo nel validatore | la tabella |
@@ -107,7 +108,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 |---|---|---|---|---|
 | `ecs.get(id, name)` | the component, a table you can change, or `nil` | Ingegnere | 0.1 | — |
 | `ecs.set(id, name, table)` | `true`, or `false` when the kernel keeps that component | Ingegnere | 0.1 | — |
-| `ecs.spawn(table_of_components)` | the id of the new entity, or `nil` | Ingegnere | 0.1 | — |
+| `ecs.spawn(table_of_components)` | the id of the new entity, or `nil` | Ingegnere | 0.1 | 256 alive of a module, with those of `world.spawn` |
 | `ecs.destroy(id)` | — | Ingegnere | 0.1 | — |
 | `ecs.each("a, b", function(id, a, b) ... end)` | — | Ingegnere | 0.1 | — |
 | `ecs.first(name)` | the id of the first entity with that component, or `nil` | Ingegnere | 0.1 | — |
@@ -116,7 +117,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 
 | Funzione | Torna | Per | Da | Tetti |
 |---|---|---|---|---|
-| `world.spawn(module, x, y)` | the id of the new entity, or `nil` | Ingegnere | 0.1 | — |
+| `world.spawn(module, x, y)` | the id of the new entity, or `nil` | Ingegnere | 0.1 | 256 alive of a module, with those of `ecs.spawn` |
 | `world.player()` | the id of the wanderer who acts now | Ingegnere | 0.1 | — |
 | `world.player_pos()` | `{x=, y=}` | Ingegnere | 0.1 | — |
 | `world.wanderers()` | a list of `{id=, chi=, x=, y=}` | Ingegnere | 0.1 | — |
@@ -148,6 +149,17 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `items.find(name)` | the id of the item with that name, or `nil` | Ingegnere | 0.1 | — |
 | `items.def(id)` | `{id=, name=, category=, weight=, tags=, slot=, effects=}` or `nil` | Ingegnere | 0.1 | — |
 
+**Le cose che restano, e le loro forme**
+
+| Funzione | Torna | Per | Da | Tetti |
+|---|---|---|---|---|
+| `world.place(module, x, y, {yaw=, state=})` | the id of the thing, or `nil, why` | Ingegnere | 0.14 | 8 asks a tick and 120 a minute of the world for a module, refused or not; 60 things an hour of the world for a module, 48 in a place, 4 000 in the world; `state` at most 1 KB |
+| `world.unplace(id)` | `true`, or `false` when it is not one your module put there | Ingegnere | 0.14 | — |
+| `world.origin(id)` | a text, or `nil` | Ingegnere | 0.14 | — |
+| `world.form_do(id, action)` | `true`, or `false` when nothing changes | Ingegnere | 0.14 | 8 a tick for a module, 240 a minute of the world for all of them; a building counts for more |
+| `world.form_actions(id)` | a list of names | Ingegnere | 0.14 | 16 a tick for a module; a building counts for more |
+| `world.form_reset(id)` | `true`, or `false` when nothing changes | Ingegnere | 0.14 | as `world.form_do` |
+
 **Ciò che dura**
 
 | Funzione | Torna | Per | Da | Tetti |
@@ -155,11 +167,13 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.store_get(key)` | the value kept, or `nil` | Ingegnere | 0.1 | — |
 | `world.store_set(key, value)` | `false` if the key, the value or the room say no | Ingegnere | 0.1 | 64 KB and 256 keys a module, 1 MB a universe |
 
-**La terra: natura, regioni, strati, acque, copertura, campi, vento**
+**La terra: natura, ora del giorno, regioni, strati, acque, copertura, campi, vento, atmosfera**
 
 | Funzione | Torna | Per | Da | Tetti |
 |---|---|---|---|---|
 | `world.nature()` | `{geography=, sky=, day=, gravity=, oxygen=}` | Ingegnere | 0.10 | — |
+| `world.day()` | `{day=, phase=, seconds=, length=}` | Ingegnere | 0.14 | — |
+| `world.daylight(x, y)` | a number, 0 (deep night) to 1 (full day) | Ingegnere | 0.14 | — |
 | `world.region_at(x, y)` | `{name=, description=, island=}` or `nil` | Ingegnere | 0.10 | — |
 | `world.places(x, y, r)` | a list of `{key=, cx=, cy=, name=, region=, environment=, loaded=}` | Ingegnere | 0.14 | r at most 5 places, so 121 places; 8 readings of the registries a tick for a module |
 | `world.islands(x, y, r)` | a list of `{id=, name=, x=, y=, radius=, islet=, body=}` | Ingegnere | 0.10 | r at most 720 |
@@ -171,6 +185,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.field(id, x, y)` | a sample, or `nil` | Ingegnere | 0.10 | — |
 | `world.field_add(id, x, y, amount, amount_y?)` | `true` or `false` | Ingegnere | 0.10 | bounded per call and per tick; `NaN` ignored |
 | `world.wind(x, y)` | `{vx=, vy=, speed=}` or `nil` | Ingegnere | 0.10 | — |
+| `world.ambient_set(key, value, {x=, y=, seconds=, amount=, tiles=})` | `true`, or `false, why` | Ingegnere | 0.14 | 8 asks a tick for a module; 24 standing for a module, 64 in the world; at most 7 days of the world |
 
 **Le reti del mondo**
 
@@ -221,6 +236,12 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `input.held(action, id)` | `true` or `false` | Ingegnere | 0.1 | — |
 | `bus.emit(name, data)` | `true`, or `false` when the kernel does not take it | Ingegnere | 0.1 | 32 events said or caused by a module in a tick; `data` at most 2 KB and 4 tables deep, its numbers finite |
 
+**Chiedere al Concilio**
+
+| Funzione | Torna | Per | Da | Tetti |
+|---|---|---|---|---|
+| `council.ask(kind, data)` | a ticket (a text), or `nil, why` | Ingegnere | 0.14 | 2 tickets open and 6 questions an hour of the world for a module; `data` at most 1 KB; one question may follow an answer, none after it |
+
 **Pannelli**
 
 | Funzione | Torna | Per | Da | Tetti |
@@ -228,7 +249,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `ui.slot(panel, slot)` | the item in that slot, or `nil` | Ingegnere | 0.1 | — |
 | `items.bonus(id, name)` | a number, 0 if none | Ingegnere | 0.1 | — |
 
-72 funzioni in 7 tabelle, 71 per l'Ingegnere.
+82 funzioni in 8 tabelle, 81 per l'Ingegnere.
 <!-- /contratto:api -->
 
 ### Ciò che un modulo vede oltre le tabelle
@@ -292,6 +313,28 @@ Le funzioni di un modulo che il kernel chiama, se il modulo le ha.
 Un hook riceve al più 5 argomenti.
 <!-- /contratto:hooks -->
 
+### Le cose che restano, e le loro forme
+
+Ciò che `world.spawn` crea non è di nessun luogo e non c'è più alla prossima apertura; ciò che `world.place` mette resta (T775,
+[ADR-0428](../adr/0428-le-cose-che-restano-e-le-azioni-di-forma-da-lua.md); `src/kernel/placedthings.ts`, puro; il kernel in `placeThing`, `unplaceThing`, `formAsked`, `freeBodies`):
+
+- **Sta nel piano del luogo** (`ChunkPlan.placed`): il numero, il modulo, il punto, il verso, `by` (il modulo che l'ha messa) e `who` (il viandante che agiva,
+  quando era cosa di uno). Nasce col `chunk` e l'`origin` di ogni cosa del luogo, e da lì vale ciò che il kernel fa già per origine: va e torna, il
+  contenitore, la forma, si prende, si rompe. Ai client arriva come ogni entità, e chi l'ha messa non esce (regola 8f).
+- **La chiave è l'origine**: `world.origin(id)` è `"3,-2#p7"`, la stessa a ogni apertura, e il numero non si ridà mai. Vale per qualunque cosa che resta (`#o3`,
+  un mobile spostato) e un magazzino la ammette come chiave. Lo `state` di `world.place` sta nel magazzino del modulo **della cosa**, che lo legge da
+  `on_spawn` in poi, e se ne va con lei; ciò che ne sa chi l'ha messa sta nel suo, sotto la stessa chiave.
+- **Dove sta lo decide il kernel** (`spotFailure`, lo stesso controllo di ciò che posa un viandante, ADR-0168): il suolo che regge, niente e nessuno lì,
+  mai davanti a una porta né su un cantiere, e nessuna via chiusa (regola 10). Finché il modello non è pronto vale tutta la sua scatola. Se no, `nil` e un
+  perché di `LUA_PLACE_REASONS`: chi scrive il modulo ha sempre qualcosa da dire al viandante.
+- **La toglie solo chi l'ha messa** (`world.unplace`), e ciò che il contenitore teneva resta a terra. Presa da un viandante, è sua.
+- **Le azioni di forma** sono quelle del menu: `world.form_actions(id)` dice quali cambierebbero la cosa adesso, `form_do` ne fa una, `form_reset` la rimette come
+  il suo programma la fa. Durano se la cosa resta. Mai il corpo di un viandante, un pezzo d'interno, un treno in corsa.
+- **Nessun corpo murato**: chi sta dove la forma diventa solida va sul pavimento libero più vicino (`freeBodies` → `safereturn.ts`), chiunque l'abbia cambiata: un
+  modulo, il menu, «Altro…», una persona a una porta.
+- **I tetti** in `LUA_LIMITS.things` e `LUA_LIMITS.forms` (V-070), compreso quello alle **entità vive** di `world.spawn` e `ecs.spawn`, 256 per modulo (`madeByLua`; non `core.*`). I
+  guasti sono `module:<id>:place`, `:spawn`, `:form`, uno ciascuno, e passano dopo un secondo quieto. Una riga del tappeto non posa; uno specchio nemmeno.
+
 ### Gli eventi
 
 Un modulo **ascolta** ciò che succede invece di cercarlo a ogni tick (la primitiva `E` dello studio, § 5.1;
@@ -341,8 +384,9 @@ eseguire niente, il validatore la controlla (`eventErrors`) e questa tabella la 
 | `vehicle:left` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, target=, time=}` | 0.14 | A wanderer stepped off the deck of a vehicle (`target`). |
 | `net:arrived` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, x=, y=, time=}` | 0.14 | A body carried along a net (`world.net_ride`) reached the end of its way; `chi` when it is a wanderer. |
 | `net:left` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, x=, y=, time=}` | 0.14 | A body carried along a net got off before the end; `chi` when it is a wanderer. |
+| `council:answer` | il kernel | il solo modulo per cui è, se lo nomina in `events`, al tick dopo | `{ticket=, kind=, ok=, answer=, by=, why=, chi=, time=}` | 0.14 | The answer to a question the module asked with `council.ask`: `ticket` the one it was given, `kind` the kind of question. `ok` true: `answer` is there (see the kinds), and `by` says who gave it, `"council"` or `"rule"` (the rule of a `choose`). `ok` false: no answer, and `why` is `"off"` (the master turned the questions off), `"absent"` (no Council for it now), `"budget"` (the hour of who pays is spent), `"route"` (your free text could not leave: ask without `about`), `"guard"` (your free text was not of the world), `"wall"` (the answer was not of the world), `"failed"`, or `"lost"` (the world closed before the answer: it is never asked again by itself). `chi` when a wanderer pays. A ticket you do not know: ignore it. |
 
-18 eventi del kernel, 1 che il kernel ascolta dai moduli.
+19 eventi del kernel, 1 che il kernel ascolta dai moduli.
 <!-- /contratto:events -->
 
 ### I registri letti da Lua
@@ -390,6 +434,77 @@ Un modulo sa del mondo anche ciò che non è caricato (T785, [ADR-0422](../adr/0
 | le imprese | `world.ventures` | `y` | the same |
 <!-- /contratto:registries -->
 
+### Le domande al Concilio
+
+Un modulo chiede al Concilio una scelta, una battuta o un testo (T786, [ADR-0426](../adr/0426-chiedere-al-concilio-da-lua.md); `src/kernel/asks.ts`,
+`src/kernel/agents/asking.ts`, il kernel in `askCouncil`, `answerAsk`, `councilAnswers`). È la sola primitiva che spende senza che un viandante
+abbia scritto niente, quindi tutto ciò che la limita è del kernel:
+
+- **Non si aspetta mai**: `council.ask(kind, data)` dà subito un **biglietto** (o `nil` e il perché: `kind`, `data`, `listen`, `ref`, `open`,
+  `hour`, `hop`), e la risposta arriva dopo come evento `council:answer`, **al solo modulo che ha chiesto** (`own` in `LUA_EVENTS`,
+  `EventQueue.hearers`), che deve nominarlo nei suoi `events`.
+- **Tre generi, un elenco chiuso** (`LUA_ASKS`, qui sotto): ognuno un compito del censimento col suo schema. Il prompt è del kernel; il modulo
+  dà dati. Chiedere un modulo all'Ingegnere non c'è, per scelta.
+- **Riferimenti e testo libero**: ciò che una domanda nomina per riferimento (`who`, `to`, `on`, `by`: l'id di un'entità, il nome di un
+  individuo, l'id di un oggetto o di un modulo, la chiave di un luogo) lo cerca il kernel nel mondo e lo dice lui al Concilio (`askSubject`);
+  di un viandante mai il nome. Ciò che il modulo scrive di suo (`question`, le opzioni, `about`) è **testo libero**: il kernel non sa se
+  l'ha scritto un viandante, e lo tratta come suo (regola 9): passa dalla guardia (`text.guard`, porta `module`), va fra «» come dato e
+  **parte solo su una via che non conserva niente** (→ [`gemini.md`](gemini.md)).
+- **Chi paga** (regola 8i) lo decide il kernel quando la domanda è fatta e lo scrive nel biglietto (`askPayer`): dentro l'azione o l'evento
+  di un viandante è lui, altrimenti `comune` (anche nel turno di un sistema). Lua non ha un parametro per dirlo; oltre l'attesa ogni chiamata
+  porta il `chi` del biglietto, e chi è addebitato lo risolve `billedTo` (→ [`carte-crediti.md`](carte-crediti.md)).
+- **La manopola** `scripts` («Richieste dei moduli», regola 8b-bis): 0 se l'universo non la dice (→ [`lobby.md`](lobby.md)).
+- **Quando nessun modello risponde** l'evento arriva lo stesso: a un `choose` risponde la **regola** del modulo (`ok = true`, `by = "rule"`),
+  agli altri due `ok = false` col perché. Il kernel non richiede mai da sé: un biglietto aperto quando il mondo si chiude (`world/state.json →
+  asks`) torna `lost` alla riapertura.
+- **Contro i cicli**: un salto solo (una domanda fatta mentre si sente una risposta, o ciò che ne è nato per eventi, e nessuna dopo:
+  `Pending.hop`); la stessa domanda dello stesso modulo entro dieci minuti del mondo prende la risposta di prima, senza chiamata; i tetti
+  dell'ora valgono comunque.
+- **Ciò che torna** passa dalla quarta parete prima di arrivare al modulo (ciò che la rompe si ritira: `why = "wall"`), è ripulito e tagliato
+  ai suoi caratteri. Niente è scritto nell'universo: i tre compiti hanno `writes` vuoto.
+
+<!-- contratto:asks -->
+| Genere | Compito | Torna in `answer` | Campo | Tipo | Che cos'è |
+|---|---|---|---|---|---|
+| `choose` | `lua.choose` | the key of one of the options | `question` | testo libero, al più 300 caratteri | what is to be decided, in a sentence |
+| `choose` | `lua.choose` | the key of one of the options | `options` | opzioni | 2 to 6 options, each a short key (lower-case letters, digits, `_`) and what it means in a sentence: `{ sell = "…", keep = "…" }` |
+| `choose` | `lua.choose` | the key of one of the options | `rule` | chiave di un’opzione | the key the module would choose by itself: it is the answer whenever no model is asked |
+| `choose` | `lua.choose` | the key of one of the options | `about` (facoltativo) | testo libero, al più 400 caratteri | what the choice depends on, in a sentence or two of your own |
+| `say` | `lua.say` | a line, at most 280 characters | `who` | riferimento | who speaks: an entity's id, or the whole name of an individual |
+| `say` | `lua.say` | a line, at most 280 characters | `to` (facoltativo) | riferimento | whom they speak to: an entity's id, or the whole name of an individual (the body of a wanderer too) |
+| `say` | `lua.say` | a line, at most 280 characters | `on` (facoltativo) | riferimento | what it is about: the id of an entity, the id of an item or of a module, the key of a place (`"3,-2"`), the name of an individual |
+| `say` | `lua.say` | a line, at most 280 characters | `mood` (facoltativo) | elenco chiuso: `plain`, `glad`, `sad`, `angry`, `afraid`, `solemn`, `mocking`, `urgent` | the mood of it |
+| `say` | `lua.say` | a line, at most 280 characters | `about` (facoltativo) | testo libero, al più 400 caratteri | what happened or what it is about, in a sentence of your own, in the language of the world: only for what the other fields cannot say |
+| `write` | `lua.write` | `{title=, text=}`, at most 80 and 600 characters | `what` | elenco chiuso: `notice`, `letter`, `news`, `sign`, `tale` | what is written |
+| `write` | `lua.write` | `{title=, text=}`, at most 80 and 600 characters | `by` (facoltativo) | riferimento | who writes it: an entity's id, or the whole name of an individual |
+| `write` | `lua.write` | `{title=, text=}`, at most 80 and 600 characters | `to` (facoltativo) | riferimento | whom it is for: an entity's id, or the whole name of an individual |
+| `write` | `lua.write` | `{title=, text=}`, at most 80 and 600 characters | `on` (facoltativo) | riferimento | what it is about: the id of an entity, the id of an item or of a module, the key of a place (`"3,-2"`), the name of an individual |
+| `write` | `lua.write` | `{title=, text=}`, at most 80 and 600 characters | `mood` (facoltativo) | elenco chiuso: `plain`, `glad`, `sad`, `angry`, `afraid`, `solemn`, `mocking`, `urgent` | the mood of it |
+| `write` | `lua.write` | `{title=, text=}`, at most 80 and 600 characters | `about` (facoltativo) | testo libero, al più 400 caratteri | what happened or what it is about, in a sentence of your own, in the language of the world: only for what the other fields cannot say |
+
+3 generi, un elenco chiuso. Quando nessun modello risponde l'evento dice perché (`why`): `off`, `absent`, `budget`, `route`, `guard`, `wall`, `failed`, `lost`.
+<!-- /contratto:asks -->
+
+### L'atmosfera chiesta da un modulo
+
+Un modulo sa che ora è e chiede come appare una regione (T774, [ADR-0427](../adr/0427-l-ora-la-luce-e-l-atmosfera-per-regione-da-lua.md); `src/kernel/ambient.ts`,
+puro; il kernel in `hourNow`, `ambientAsked`, `ambientViewAt`, `ambientSeen`). «Atmosfera» e non «ambiente», che è il programma di un luogo:
+
+- **L'ora**: `world.day()` dà una copia col giorno (`Kernel.day`), la fase della gente (`dayPhase`, quella dell'evento `day:phase`), i secondi dall'alba e la
+  durata; `world.daylight(x, y)` la luce del sole in quel punto (un pianeta ha la sua), che né un tetto né una nuvola cambiano.
+- **Che cosa si chiede**: le chiavi di `LUA_AMBIENT` e nessun'altra (`tint`, `fog`, `sky`, `precip`, `ground`), coi valori e la forza che ognuna ammette
+  (`ambientValue`: una forza oltre il massimo è il massimo, ciò che non è un valore è rifiutato col perché). Solo aspetto: mai una casella, mai un passo più lento.
+- **Dove**: la regione dell'atlante sotto il punto (`openRegionAt`); dove non ce n'è, tutta la terra fra le regioni della stessa fascia, primo luogo
+  compreso; una regione trattenuta dal master è terra come quella attorno. Senza punto, il mondo intero, solo da un modulo `system`.
+- **Chi vince**: la regione sul mondo, l'ultima chiesta su quella di prima (`Ambience.look`), mai la somma. Lo stesso modulo, la stessa chiave, la
+  stessa terra e gli stessi `tiles` sono una voce sola: chiederla ancora la cambia, `nil` la toglie.
+- **Fino a quando**: `world/state.json → ambient`, ogni voce col modulo (`by`) e la fine (`until`, secondi del mondo): un giorno del mondo se non è detto, al più
+  sette. Una voce di un modulo che non c'è più non pesa e non si salva; un salvataggio scritto a mano passa dagli stessi controlli (`Ambience.read`).
+- **Mai nella corona né nello studio** (regola 8): `ambientSeen`, ciò che il renderer legge, è vuota appena la corona si mostra.
+- **In molti** chiede solo il server; ai client va `ambient` (`AmbientView`: `looks` e `at`), come appaiono i luoghi attorno e nient'altro (V-069).
+- Il disegno, → [`cartone.md`](cartone.md). **Come si usa**: `on_event` di `day:phase` chiede ciò che la stagione vuole per poco più di una fase, e quando nessuno lo
+  chiede più se ne va da sé (`tests/espressivita/moduli/mech.inverno`).
+
 ### I tetti
 
 Una tabella sola (`LUA_LIMITS`, regola 8e): ogni primitiva nuova ci scrive i suoi, e ognuno ha il suo test in `tests/sicurezza/`. I tetti
@@ -406,6 +521,17 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `events.deliveries` | 64 | the deliveries of a tick (an event to a module): what is left waits for the next tick, in order |
 | `events.dataSize` | 2048 | the characters of the `data` of an event written as JSON |
 | `events.dataDepth` | 4 | how deep the tables of the `data` of an event go |
+| `things.asks` | 8 | the `world.place` of a module in a tick, those refused too: beyond, `nil, "often"` and the module has the fault `module:<id>:place` |
+| `things.minute` | 120 | the same in a minute of the world: to find that no way is closed is work also when the answer is no |
+| `things.hour` | 60 | the things a module puts down with `world.place` in an hour of the world (3600 seconds) |
+| `things.place` | 48 | the things the modules have put in one place |
+| `things.universe` | 4000 | the things the modules have put in the whole universe |
+| `things.state` | 1024 | the characters of the `state` of a thing written as JSON |
+| `things.alive` | 256 | the entities a module has made with `world.spawn` and `ecs.spawn` and that are still there: beyond, nothing is made and the module has the fault `module:<id>:spawn` |
+| `forms.changes` | 8 | the `world.form_do` and `world.form_reset` of a module in a tick: beyond, nothing changes and the module has the fault `module:<id>:form` |
+| `forms.reads` | 16 | the `world.form_actions` of a module in a tick |
+| `forms.minute` | 240 | the changes of form the modules make in a minute of the world, in the whole universe |
+| `forms.voxels` | 128000 | the voxels a change of form counts one for: a building, or a thing changed many times since it was made, counts for more (the first of a tick is always done) |
 | `registries.reads` | 8 | the readings of the registries (`world.places`, `people`, `person`, `ventures`) of a module in a tick: beyond, nothing comes back and the module has the fault `module:<id>:registries` |
 | `registries.reach` | 5 | how far `world.places` looks from the place of its point, in places |
 | `registries.places` | 121 | the places `world.places` gives |
@@ -413,6 +539,30 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `registries.ventures` | 40 | the ventures `world.ventures` gives |
 | `registries.lines` | 4 | the lines `world.chronicle` writes for a module in an hour of the world (3600 seconds) |
 | `registries.text` | 160 | the characters of a line of `world.chronicle` |
+| `council.open` | 2 | the tickets of a module still waiting for their answer: beyond, `council.ask` gives `nil, "open"` |
+| `council.hourly` | 6 | the questions of a module in an hour of the world (3600 seconds): beyond, `nil, "hour"` |
+| `council.hops` | 1 | the questions that may follow one another through their answers: one asked while an answer is heard, none from the answer of that one (`nil, "hop"`) |
+| `council.payerHourly` | 12 | the questions a wanderer pays for in an hour of the world, whatever module asks them: beyond, no model is asked (`why = "budget"`) |
+| `council.payerCents` | 5 | the cents of a dollar the questions a wanderer pays for may cost in an hour of the world: beyond, no model is asked |
+| `council.running` | 2 | the questions of one payer the Council works at together: the others wait their turn |
+| `council.waiting` | 8 | the questions of one payer waiting their turn: beyond, no model is asked |
+| `council.dataSize` | 1024 | the characters of the `data` of a question written as JSON |
+| `council.options` | 6 | the options of a `choose` (at least 2) |
+| `council.key` | 24 | the characters of the key of an option |
+| `council.option` | 120 | the characters of what an option means |
+| `council.question` | 300 | the characters of the `question` of a `choose` |
+| `council.about` | 400 | the characters of `about` |
+| `council.line` | 280 | the characters of the line a `say` gives |
+| `council.title` | 80 | the characters of the title a `write` gives |
+| `council.text` | 600 | the characters of the text a `write` gives |
+| `council.same` | 600 | the seconds of the world the same question of a module takes the answer it had before, without a call |
+| `ambient.asks` | 8 | the `world.ambient_set` of a module in a tick: beyond, they are refused and the module has the fault `module:<id>:ambient` |
+| `ambient.entries` | 64 | what stands asked of the ambience in the whole universe, each a key of a region, of the land between them or of the world |
+| `ambient.module` | 24 | of it, what one module may have standing |
+| `ambient.days` | 7 | how long one stands at most, in days of the world: past them it is asked again |
+| `ambient.tiles` | 16 | the codes of terrains in the `tiles` of a `"ground"` |
+| `ambient.fade` | 2 | the seconds a change of the light or of the ground takes on screen, at least: no module makes a screen flash |
+| `ambient.falling` | 1400 | the particles of what falls that a client draws at once |
 <!-- /contratto:limits -->
 
 ### I componenti noti
@@ -705,8 +855,11 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `text.fourthwall` | Arbitro | Sessioni del Concilio (`sessions`) | — | decisione chiusa | — |
 | `text.guard` | Arbitro | Risposte degli individui (`words`) | — | decisione chiusa | — |
 | `items.earthNames` | Arbitro | Pacchetti di oggetti (`packs`) | — | decisione chiusa | — |
+| `lua.choose` | Narratore | Richieste dei moduli (`scripts`) | — | decisione chiusa | — |
+| `lua.say` | Narratore | Richieste dei moduli (`scripts`) | — | JSON | — |
+| `lua.write` | Narratore | Richieste dei moduli (`scripts`) | — | JSON | — |
 
-82 compiti: 74 rispondono con un JSON, 3 con un testo loro, 5 sono decisioni chiuse; 64 scrivono nell'universo.
+85 compiti: 76 rispondono con un JSON, 3 con un testo loro, 6 sono decisioni chiuse; 64 scrivono nell'universo.
 <!-- /contratto:council -->
 
 ## Gli scollamenti dello studio: che fine hanno fatto
