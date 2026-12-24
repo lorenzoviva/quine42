@@ -9770,6 +9770,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Cosa fare: le due richieste, l'elenco nominato `cues` ai client vicini, l'elenco chiuso degli effetti, i tetti e la frequenza massima dei lampi.
 - **Il conto dell'Ingegnere:** ogni riga nuova dell'API allunga il prompt di `forge.code` e `forge.fix`. A lavoro finito si rifà il conto in `CALL_TOKENS` (`src/kernel/coefficients.ts`) e nella tabella di `docs/architettura/costi.md` (`npm run contratto -- --riferimento`, 3,5 caratteri per token), con dentro ciò che hanno aggiunto i task di prima.
 - Da `T774` (ADR-0427): `world.ambient_set` dà pioggia, neve, cenere e polvere senza suono, che è di questo task. A schermo non sono ancora stati visti con `?classica` né in un mondo coi pianeti (`astra`): guardarli nella verifica di questo task.
+- Da `T782`, un difetto di `T774` da correggere qui: vista da dentro una casa, la pioggia non cade nella stanza, ma quattro o cinque strisce in primo piano, fra la camera e la casa, sembrano cadere sul pavimento (`docs/catture/T782/base-2-pioggia-dal-chiuso.jpg`; `src/render/windborne.ts`). Da una stanza la pioggia si vede solo fuori, anche con neve, cenere e polvere; una foto di prima e una di dopo.
 - Test: un suono solo da un programma validato della libreria; in `tests/sicurezza/` i tetti e i lampi.
 - Browser: sì — gli effetti in due schede; il suono lo ascolta l'autore, l'esito gli dice come.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T784`.
@@ -9829,6 +9830,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Cosa fare: il pacchetto fino a sei moduli in un commit solo, che si ritira insieme; il banco su un luogo pianificato; il ciclo coi cinque strumenti, i tetti di turni, token e dollari, il banco a passi nel processo del mondo (8g), la cache della testa stabile.
 - Test: tutto o niente; in `tests/sicurezza/` i tetti, i percorsi che non si leggono (viandanti, gente, magazzini, consumi, `universe.json`), i `writes` del pacchetto, il mondo che non tace mentre gira il banco.
 - Browser: sì, leggero — un pacchetto chiesto al Referente, usato e ritirato.
+- Da `T782` (ADR-0430): nessuno ha ancora provato se l'Ingegnere scrive bene i pannelli (il campo `panels` di `forge.code`) coi modelli veri. Il pacchetto della verifica ne apre uno, per esempio un terminale, e l'esito dice se è entrato al primo colpo e se si usa.
 - Quando è fatto: verifica nel browser, test e typecheck verdi, `concilio.md` e `sala-sistemi.md`; commit su `task/T788`.
 - Dipende da: T771, T776, T777, T787
 
