@@ -538,6 +538,39 @@ describe('V-068 · chiedere al Concilio da Lua', () => {
     expect(mirror.asks.count()).toBe(0);
   }, 120_000);
 
+  it('V-068 un biglietto aperto alla chiusura torna `lost` alla riapertura e non si richiede da sé; così dopo un ritorno indietro', async () => {
+    const store = memoryStore();
+    const slow = new Told();
+    slow.latency = 60_000;
+    const k = await bootAsking({ ai: slow, store });
+    const ticket = ask(k, 'say', k.wandererAt('me')!.entity, 'ha visto passare la carovana del sale', undefined, 'solemn');
+    for (let i = 0; i < 5; i++) k.tick(DT);
+    expect(k.saveState()).toBe(true);
+    // What is kept of a ticket is its name, its module and its kind: never the question, never who pays.
+    expect(JSON.parse(k.files['world/state.json']).asks).toEqual([{ id: ticket, by: ASKER, kind: 'say' }]);
+    expect(k.files['world/state.json']).not.toContain('carovana');
+    // The world opens again: the module is told, once, and no model is asked, however long the world goes on.
+    const ai = new Told();
+    const again = await bootAsking({ files: { ...k.repo.working }, ai, store });
+    for (let i = 0; i < 200; i++) again.tick(DT);
+    expect(lastAnswer(again)).toMatchObject({ ticket, kind: 'say', ok: false, why: 'lost' });
+    expect(heard(again).heard).toBe(1);
+    expect(ai.calls).toEqual([]);
+    expect(again.asks.count()).toBe(0);
+    // Going back (R) to a save that had a ticket open, after its answer came: the module of that save is told it was lost, not asked again.
+    const fast = new Told();
+    const w = await bootAsking({ ai: fast });
+    const asked = ask(w, 'say', w.wandererAt('me')!.entity, undefined, undefined, 'glad');
+    expect(w.saveState()).toBe(true);
+    await until(w, 1);
+    expect(lastAnswer(w)).toMatchObject({ ticket: asked, ok: true });
+    w.rollback();
+    for (let i = 0; i < 10; i++) w.tick(DT);
+    expect(lastAnswer(w)).toMatchObject({ ticket: asked, ok: false, why: 'lost' });
+    expect(heard(w).heard).toBe(1);
+    expect(fast.of('lua.say')).toHaveLength(1);
+  }, 120_000);
+
   it('V-068 i biglietti di uno stato scritto a mano: `lost` a chi ascolta, niente a chi non c’è, nessuna chiamata', async () => {
     const files = asking(1);
     const state = { asks: [{ id: 'q1a', by: ASKER, kind: 'say' }, { id: 'q2b', by: ASKER, kind: 'write' }, { id: 'q3c', by: 'modulo.che.non.esiste', kind: 'choose' }, { id: 'q4d', by: ASKER, kind: 'module' }, ...Array.from({ length: 2000 }, (_, i) => ({ id: `qz${i}`, by: 'modulo.che.non.esiste', kind: 'say' }))] };

@@ -102,8 +102,11 @@ describe('il Concilio con lo strato delle decisioni', () => {
     expect(keepsNothing(jev.layer)).toBe(false);
     expect(freeTextDecision('text.guard')).toBe(true);
     expect(freeTextDecision('text.fourthwall')).toBe(false);
-    // Only the guard carries a wanderer's text.
-    expect(CENSUS.filter((c) => c.freeText).map((c) => c.compito)).toEqual(['text.guard']);
+    // Only the guard carries a wanderer's text; and what a module asks (T786, ADR-0424), whose text may be a wanderer's and is treated as theirs.
+    expect(CENSUS.filter((c) => c.freeText).map((c) => c.compito)).toEqual(['text.guard', 'lua.choose', 'lua.say', 'lua.write']);
+    // Of those, the decisions: both leave only along a route that keeps nothing.
+    expect(freeTextDecision('lua.choose')).toBe(true);
+    expect(freeTextDecision('lua.say')).toBe(false);
     // Jev would say every text gives orders: it is never asked, the rule answers.
     answer = () => Object.fromEntries(GUARD_HAZARDS.map((h) => [h, h === 'steers']));
     const before = jev.calls.length;

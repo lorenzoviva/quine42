@@ -2093,7 +2093,8 @@ export class Kernel {
     }
     // A choice always has an answer: its rule.
     if (!a.ok && q.kind === 'choose') a = { ok: true, answer: q.rule, by: 'rule', ...(a.why ? { why: a.why } : {}) };
-    this.asks.remember(t.by, key, this.time, a);
+    // What a call gave (or refused, or failed to give) is the answer of the same question for a while; a Council that was not there may be back.
+    if (a.why !== 'absent' && a.why !== 'route') this.asks.remember(t.by, key, this.time, a);
     this.settleAsk(t, a);
   }
 
