@@ -583,7 +583,7 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 <!-- contratto:limits -->
 | Tetto | Valore | Che cosa limita |
 |---|---|---|
-| `events.subscriptions` | 24 | the events a module listens to (`events` of its manifest) |
+| `events.subscriptions` | 32 | the events a module listens to (`events` of its manifest) |
 | `events.name` | 40 | the characters of the name of an event of a module, after `lua:` |
 | `events.emits` | 32 | the events a module says or causes in a tick: beyond, they are dropped and the module has the fault `module:<id>:emit` |
 | `events.pending` | 256 | the events waiting to be heard, in the whole universe: beyond, an event is dropped and the fault is `events:flood` |
@@ -735,7 +735,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `description` | tutti | — | `forge.concept`, `mechanic.design`, kernel | What it is, in the language of the world. |
 | `logic` | tutti | `validateForged` | kernel | The file of its Lua beside the manifest; the code itself is `forge.code`, `mechanic.design` or `forge.fix`. |
 | `order` | system | — | kernel, autore | Systems run in ascending order each tick. |
-| `events` | system, entity, item, player, data | `eventErrors` | `forge.code`, `mechanic.design`, autore | The events its `on_event` listens to, at most 24: events of the kernel by their name, those of the modules as `lua:<name>`. |
+| `events` | system, entity, item, player, data | `eventErrors` | `forge.code`, `mechanic.design`, autore | The events its `on_event` listens to, at most 32: events of the kernel by their name, those of the modules as `lua:<name>`. |
 | `appearance` | entity, item, player | `parseManifest` | `forge.concept`, `genesis.style`, kernel | `glyph`, `color`, `look`, `model`, `class` (including `railcar` on rails), `size`. |
 | `physics` | entity, item, player | `parseManifest` | `forge.physics`, kernel | `solid`, `radius`, `pushable`, `mass`, `friction`, `speed`, `drift` (0-1, how the wind carries it). |
 | `components` | entity, item, player, system | — | `forge.code`, kernel | The components an entity of the module is born with. |
@@ -987,7 +987,7 @@ testo lo aggiorna chi tocca il campo, e nessun test lo tiene.
 
 ### I campi di un manifest
 
-`id`, `name`, `kind` (`system | entity | item | player | generator | data`), `logic`, `order`, `events` (gli eventi che il suo `on_event` ascolta, al più 24: quelli del kernel col loro nome, quelli dei moduli come `lua:<nome>`, ADR-0421),
+`id`, `name`, `kind` (`system | entity | item | player | generator | data`), `logic`, `order`, `events` (gli eventi che il suo `on_event` ascolta, al più 32: quelli del kernel col loro nome, quelli dei moduli come `lua:<nome>`, ADR-0421),
 `appearance` (`glyph`, `color`, `look`, `model`, `class` — `railcar` su rotaia, ADR-0420 —, `size`), `physics`
 (`solid`, `radius`, `pushable`, `mass`, `friction`, `speed`, `drift` 0-1, la deriva al vento, ADR-0294), `components`, `singleton`, `persist`,
 `interaction` (`talk | read | lua`), `actions` (`id`, `label`, `requires`, `effects`), `container` (`size`, `loot`),

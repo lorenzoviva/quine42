@@ -428,7 +428,7 @@ const limit = (value: number, doc: string): LuaLimit => ({ value, doc });
 
 export const LUA_LIMITS = {
   events: {
-    subscriptions: limit(24, 'the events a module listens to (`events` of its manifest)'),
+    subscriptions: limit(32, 'the events a module listens to (`events` of its manifest)'),
     name: limit(40, 'the characters of the name of an event of a module, after `lua:`'),
     emits: limit(32, 'the events a module says or causes in a tick: beyond, they are dropped and the module has the fault `module:<id>:emit`'),
     pending: limit(256, 'the events waiting to be heard, in the whole universe: beyond, an event is dropped and the fault is `events:flood`'),
@@ -840,7 +840,7 @@ export const MANIFEST_FIELDS = {
   description: { kinds: 'all', checks: '', writes: ['forge.concept', 'mechanic.design', 'kernel'], doc: 'What it is, in the language of the world.' },
   logic: { kinds: 'all', checks: 'validateForged', writes: ['kernel'], doc: 'The file of its Lua beside the manifest; the code itself is `forge.code`, `mechanic.design` or `forge.fix`.' },
   order: { kinds: 'system', checks: '', writes: ['kernel', 'author'], doc: 'Systems run in ascending order each tick.' },
-  events: { kinds: 'system, entity, item, player, data', checks: 'eventErrors', writes: ['forge.code', 'mechanic.design', 'author'], doc: 'The events its `on_event` listens to, at most 24: events of the kernel by their name, those of the modules as `lua:<name>`.' },
+  events: { kinds: 'system, entity, item, player, data', checks: 'eventErrors', writes: ['forge.code', 'mechanic.design', 'author'], doc: 'The events its `on_event` listens to, at most 32: events of the kernel by their name, those of the modules as `lua:<name>`.' },
   appearance: { kinds: 'entity, item, player', checks: 'parseManifest', writes: ['forge.concept', 'genesis.style', 'kernel'], doc: '`glyph`, `color`, `look`, `model`, `class` (including `railcar` on rails), `size`.' },
   physics: { kinds: 'entity, item, player', checks: 'parseManifest', writes: ['forge.physics', 'kernel'], doc: '`solid`, `radius`, `pushable`, `mass`, `friction`, `speed`, `drift` (0-1, how the wind carries it).' },
   components: { kinds: 'entity, item, player, system', checks: '', writes: ['forge.code', 'kernel'], doc: 'The components an entity of the module is born with.' },
