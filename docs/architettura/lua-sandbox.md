@@ -33,6 +33,9 @@
   di evento come le altre (`council:answer`, al solo modulo che ha chiesto). Una domanda che non è una domanda è il guasto `module:<id>:ask`
   (uno, che passa dopo un secondo quieto, come `emit` e `registries`); un tetto no: è una voce delle mancanze. Dal tappeto non si chiede
   (`luaModule` non c'è), da uno specchio nemmeno.
+- **Le cose che restano e le forme** (T775, [ADR-0428](../adr/0428-le-cose-che-restano-e-le-azioni-di-forma-da-lua.md); → [`contratto.md`](contratto.md#le-cose-che-restano-e-le-loro-forme)): `world.place` 0,6 ms per ciò che non ferma nessuno, 8-9 per
+  una cosa solida (la prova che nessuna via si chiude), `world.unplace` 0,2-0,5, `world.form_do` 5 ms su una cosa di 25 000 voxel e 15-25 su una casa, `world.form_actions` 0,2 su ciò
+  che non è cambiato: sono da eventi e da azioni, non da `update`, e i tetti le tengono lì. Ciò che `world.spawn` e `ecs.spawn` creano è contato per modulo (`madeByLua`): 256 vive.
 - **Le chiamate annidate** (T439, ADR-0227): il kernel che chiama Lua, che chiama l'Host, che chiama di nuovo Lua, al più `MAX_NESTING` (32) aperte
   insieme (`Sandbox.enter`); oltre, la chiamata è un guasto e non entra. Prima un rientro senza fine finiva solo quando una pila traboccava, e un
   trabocco nel mezzo del codice C della VM (l'interning delle stringhe) la lasciava rotta: la chiamata dopo non tornava più. Dipendeva dalla

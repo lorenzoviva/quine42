@@ -12,8 +12,8 @@ export const STORE_MODULE_BYTES = 64 * 1024;
 export const STORE_UNIVERSE_BYTES = 1024 * 1024;
 /** Keys of one module. */
 export const STORE_KEYS = 256;
-/** A key: letters, digits, `_ - . :`, at most 64. */
-export const STORE_KEY_RE = /^[A-Za-z0-9_.:-]{1,64}$/;
+/** A key: letters, digits, `_ - . :`, and what an origin is made of besides (`world.origin`, T775: `3,-2#p7`); as long as an origin at most. */
+export const STORE_KEY_RE = /^[A-Za-z0-9_.:,#@~-]{1,160}$/;
 /** A module's id as a file name (`paths.ts` admits the same letters). */
 const MODULE_RE = /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,80}$/;
 

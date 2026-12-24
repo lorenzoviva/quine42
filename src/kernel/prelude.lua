@@ -820,6 +820,21 @@ local function make_api()
     nearest = function(x, y, r, tag) return host.nearest(x, y, r or 1, tag) end,
     has_tag = function(id, tag) return host.has_tag(id, tostring(tag)) end,
     break_entity = function(id) host.break_entity(id) end,
+    -- Things that stay, and the forms of things (T775, ADR-0428): asked of the kernel, which finds whether they fit, writes and remembers.
+    place = function(module, x, y, t)
+      if type(module) ~= "string" then return nil, "thing" end
+      if type(x) ~= "number" or type(y) ~= "number" then return nil, "nowhere" end
+      if t ~= nil and type(t) ~= "table" and type(t) ~= "userdata" then return nil, "state" end
+      t = t or {}
+      local r = host.place(module, x, y, t.yaw, t.state)
+      if r.id then return r.id end
+      return nil, r.why
+    end,
+    unplace = function(id) return host.unplace(id) end,
+    origin = function(id) return host.origin(id) end,
+    form_do = function(id, action) return host.form_do(id, action) end,
+    form_actions = function(id) return host.form_actions(id) end,
+    form_reset = function(id) return host.form_reset(id) end,
     say = function(text) host.say(clipped(tostring(text))) end,
     speak = function(id, text) host.speak(id, clipped(tostring(text))) end,
     set_tile = function(x, y, code) return host.set_tile(x, y, tostring(code)) end,

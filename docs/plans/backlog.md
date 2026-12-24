@@ -10031,7 +10031,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: —
 - Esito: T786 e T774 integrati in `task/T801` con due commit di merge (kernel 0.14.44 poi 0.14.45, ADR-0426 e ADR-0427, V-068 e V-069), entrambi i lati tenuti, tabelle del Contratto e censimento rigenerati, `AGENTS.md` 54.733 byte. In più rispetto al merge: pesi di `forge.code` e `forge.fix` in `CALL_TOKENS` e tabella di `costi.md` rifatti sul riferimento dell'API di oggi (18.800 → 26.700 token di prompt, contati a 3,5 caratteri per token, non misurati); `confine.md` aggiornato; quattro test nuovi su `scripts` ed `engineerTier` insieme e su ciò che arriva a un client. Test: typecheck verde; suite intera verde al primo giro (524 file, 6.182 passati, 1 saltato), nessun rosso da attribuire né file da rilanciare. Sicurezza: nessuna superficie nuova oltre a V-068 e V-069, chiuse alla nascita nei loro task; `registro.test.ts` è verde. Manca: `docs/pipeline/domande/T786.md` resta aperta, la chiude l'orchestratore; chi allunga il riferimento dell'API deve rifare a mano il conto dei token (come, è in `costi.md`). Non provato: nessuna chiamata pagata, quindi OpenRouter con la ritenzione zero e l'Ingegnere coi modelli veri restano da provare; niente visto a schermo.
 
-### T802 · Integrare T775 sopra T801 — `da fare`
+### T802 · Integrare T775 sopra T801 — `fatto` (`112648e9`)
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 1
 - Step: —
 - Confine: quello di `T775` (kernel K5 e K2 → espone: `world.place`, `world.unplace`, `world.origin`, `world.form_do`, `world.form_actions`, `world.form_reset`); il merge non aggiunge altro
@@ -10053,3 +10053,4 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no (la verifica di T775 è fatta: `docs/catture/T775/`).
 - Quando è fatto: i commit di merge su `task/T802`; suite, test mirati e typecheck verdi; righe `CONFINE:` e Sicurezza.
 - Dipende da: —
+- Esito: uniti `task/T801` (`802ebd2a`) e `task/T775` (`112648e9`, kernel 0.14.46, ADR-0428, V-070), risolti i 13 conflitti, aggiornati `CALL_TOKENS` (`forge.code` 28 000 / 22 500, `forge.fix` 28 200 / 22 500 su 48 295 caratteri) e `docs/architettura/costi.md`, rigenerati Contratto e censimento del glossario; typecheck, 19 file mirati (324 test), `tests/sicurezza/` (56 file, 829 test, `registro.test.ts` senza buchi) e suite intera (526 file, 6 209 verdi, 1 saltato) tutti verdi; `T801` integrato in `3d` sullo stesso commit `350679a7`, nessun riallineamento aggiuntivo necessario; sicurezza: nessuna superficie nuova oltre V-070 già nel registro. Manca: nulla per l'integrazione. Non provato: browser (già verificato in T775, `docs/catture/T775/`).
