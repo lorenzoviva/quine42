@@ -9,7 +9,8 @@
 //   4. the tasks of the Council: `CENSUS` (coefficients.ts), each with its shape and the lanes it writes in.
 //
 // From it are made the validator's list (`LUA_API`), the reference of the API the kernel puts after the Engineer's role at every call
-// (`engineerReference`), the guard of the components (`GUARDED_COMPONENTS`) and the tables of the document (`npm run contratto`). What cannot
+// (`engineerReference`), the guard of the components (`GUARDED_COMPONENTS`), the events a module may listen to (`eventErrors`), the ceilings
+// (`LUA_LIMITS`) and the tables of the document (`npm run contratto`). What cannot
 // be made is checked: tests/contratto.test.ts holds every face to the code, and a row taken away, or a primitive given without its row, fails
 // `npm test`. A row says from which contract of the kernel it exists (`since`, the `X.Y` of version.ts): adding a row is an increment, taking
 // one away or changing what it means is a new contract.
@@ -158,7 +159,7 @@ export const LUA_PRIMITIVES = [
   { name: 'world.venture_bring', since: '0.5', args: 'id, item', returns: 'how many were taken', for: 'engineer', section: 'people', host: ['venture_bring'], doc: 'Brings to the nearby venture what `id` has in the component `load` (or, for a wanderer, in the bag) and what it needs.' },
   // --- keys and events
   { name: 'input.held', since: '0.1', args: 'action, id', returns: '`true` or `false`', for: 'engineer', section: 'input', host: ['held'], doc: 'Whether the wanderer with that body holds `up`, `down`, `left` or `right` (without `id`, whoever acts now).' },
-  { name: 'bus.emit', since: '0.1', args: 'name, data', returns: '', for: 'engineer', section: 'input', host: ['emit'], doc: 'Says an event to the kernel (see the events).' },
+  { name: 'bus.emit', since: '0.1', args: 'name, data', returns: '`true`, or `false` when the kernel does not take it', for: 'engineer', section: 'input', host: ['emit'], limits: '32 events said or caused by a module in a tick; `data` at most 2 KB and 4 tables deep, its numbers finite', doc: 'Says an event: the kernel hears the ones it knows at once (see the events), and the modules that listen to `"lua:<name>"` hear it at the next tick, in the order the events were said, never inside this call. `data` (optional) is a table of plain data, which reaches them as a copy.' },
   // --- panels
   { name: 'ui.slot', since: '0.1', args: 'panel, slot', returns: 'the item in that slot, or `nil`', for: 'engineer', section: 'panels', host: ['slot_get'], doc: '' },
   { name: 'items.bonus', since: '0.1', args: 'id, name', returns: 'a number, 0 if none', for: 'engineer', section: 'panels', host: ['item_bonus'], doc: 'A number of the item\'s bonus (`defense`, `attack`, `speed`, `weight`, `light`, `warmth`); `climb` is the kernel\'s: the levels of a cliff a rope or a pick lets one climb, never climb in Lua.' },
@@ -242,6 +243,7 @@ export const LUA_HOOKS: readonly LuaHook[] = [
   { name: 'on_slot', since: '0.1', args: 'user, slot, item, panel', for: 'engineer', of: 'a system with a panel', doc: 'When an item goes into a slot of the module\'s panel, or out of it (`item` is nil then).' },
   { name: 'on_ui', since: '0.1', args: 'user, action', for: 'engineer', of: 'a system with a panel', doc: 'When the wanderer presses a button of the module\'s panel: `action` is the id of the button.' },
   { name: 'on_return', since: '0.1', args: 'place, elapsed', for: 'engineer', doc: 'When a place nobody was seeing is seen again, with the seconds passed (there, meanwhile, Lua was not running).' },
+  { name: 'on_event', since: '0.14', args: 'name, data', for: 'engineer', of: 'a module that says `events`', doc: 'When something the module listens to happened: `name` is the event as its manifest names it, `data` a table of its own (a copy: read it, keep it, change it). It is called at the tick after, never while the thing happens; an event a wanderer caused is heard as that wanderer (`world.player()` is their body, `world.say` reaches them). Keep nothing in Lua variables between two events: what must last goes in a component or in the store.' },
   { name: 'update', since: '0.1', args: 'dt', for: 'engineer', of: 'a system', doc: 'At every tick, only for systems.' },
   { name: 'generate_chunk', since: '0.1', args: 'cx, cy, seed, size', for: 'generator', of: 'the module of the terrain', doc: 'The draft of a place: its rows of terrain codes.' },
   { name: 'generate_relief', since: '0.10', args: 'cx, cy, seed, size', for: 'generator', of: 'the module of the terrain', doc: 'The relief of a place where the world has a true one: its levels.' },
@@ -252,21 +254,112 @@ export const LUA_HOOKS: readonly LuaHook[] = [
   { name: 'use', since: '0.1', args: 'user, item', for: 'core', of: '`core.items`', doc: 'The use of an item that has no code of its own: its effects as data.' },
 ];
 
+/**
+ * The ceilings of what Lua asks of the kernel (T773, ADR-0418; rule 8e), in one table: a primitive writes its own here, each with its
+ * test in tests/sicurezza/. Those of the functions of before T773 are still said in words in their rows (`limits`).
+ */
+export interface LuaLimit {
+  value: number;
+  /** What it bounds, in English. */
+  doc: string;
+}
+
+const limit = (value: number, doc: string): LuaLimit => ({ value, doc });
+
+export const LUA_LIMITS = {
+  events: {
+    subscriptions: limit(24, 'the events a module listens to (`events` of its manifest)'),
+    name: limit(40, 'the characters of the name of an event of a module, after `lua:`'),
+    emits: limit(32, 'the events a module says or causes in a tick: beyond, they are dropped and the module has the fault `module:<id>:emit`'),
+    pending: limit(256, 'the events waiting to be heard, in the whole universe: beyond, an event is dropped and the fault is `events:flood`'),
+    fromModules: limit(192, 'of the events waiting, those the modules said: the rest of the room is kept for what the kernel says'),
+    deliveries: limit(64, 'the deliveries of a tick (an event to a module): what is left waits for the next tick, in order'),
+    dataSize: limit(2048, 'the characters of the `data` of an event written as JSON'),
+    dataDepth: limit(4, 'how deep the tables of the `data` of an event go'),
+  },
+} as const satisfies Record<string, Record<string, LuaLimit>>;
+
 /** An event that crosses between a module and the kernel. */
 export interface LuaEvent {
   name: string;
   since: string;
-  /** Who says it: a module with `bus.emit`, or the kernel on its own bus. */
+  /** Who says it: a module with `bus.emit` (and the kernel hears it), or the kernel (and the modules that listen hear it). */
   from: 'module' | 'kernel';
+  /** What its `data` holds. */
   data: string;
   doc: string;
+  /** Heard by one module a tick and not by all at once: what many modules do work at (the part of the day), so that it is no jolt. */
+  spread?: true;
 }
 
-export const LUA_EVENTS: readonly LuaEvent[] = [
+/**
+ * The events (T773, ADR-0418). Those `from: 'kernel'` are the closed list a module may name in the `events` of its manifest; what a
+ * module says with `bus.emit("alarm", data)` another hears as `"lua:alarm"`. Those `from: 'module'` are the ones the kernel itself hears.
+ * In the data of an event of the kernel `who` is the body that did it, `chi` the wanderer it is of, `target` what it was done to, `x` and
+ * `y` where (tiles of the world), `place` the key of the place, `time` the second of the world it happened at: each only where it is known.
+ */
+export const LUA_EVENTS = [
   { name: 'death', since: '0.1', from: 'module', data: '{hunger=, thirst=}', doc: 'The death of the wanderer: the kernel hears it and closes their life. `sys.needs` says it; `morte`, its name before the contract 0.5, is still heard.' },
-  { name: 'net:arrived', since: '0.14', from: 'kernel', data: '{id=}', doc: 'A body carried along a net (`world.net_ride`) reached the end of its way. No module hears the kernel\'s events yet.' },
-  { name: 'net:left', since: '0.14', from: 'kernel', data: '{id=}', doc: 'A body carried along a net got off before the end.' },
-];
+  { name: 'death', since: '0.14', from: 'kernel', data: '{who=, chi=, cause=, x=, y=, time=}', doc: 'A wanderer died: `cause` is `"thirst"`, `"hunger"`, `"wounds"`, `"drowned"` or `"asphyxiated"`. They may come back to life in the same world.' },
+  { name: 'entity:broken', since: '0.14', from: 'kernel', data: '{target=, module=, name=, tags=, x=, y=, place=, who=, chi=, time=}', doc: 'A thing of the world was broken and is gone: `target` the id it had (no entity any more), `module` the module it was of, `name` its name, `tags` those of its manifest (a list); `who` and `chi` only when a wanderer did it.' },
+  { name: 'item:taken', since: '0.14', from: 'kernel', data: '{who=, chi=, item=, count=, x=, y=, time=}', doc: 'A wanderer picked an item up from the ground.' },
+  { name: 'item:dropped', since: '0.14', from: 'kernel', data: '{who=, chi=, item=, count=, target=, x=, y=, time=}', doc: 'A wanderer put an item down: `target` is the thing lying there now.' },
+  { name: 'item:used', since: '0.14', from: 'kernel', data: '{who=, chi=, item=, time=}', doc: 'A wanderer used an item from the inventory.' },
+  { name: 'item:given', since: '0.14', from: 'kernel', data: '{who=, chi=, target=, to=, item=, count=, time=}', doc: 'A wanderer gave an item to another: `target` is the body of who received it, `to` who they are.' },
+  { name: 'container:opened', since: '0.14', from: 'kernel', data: '{who=, chi=, target=, x=, y=, time=}', doc: 'A wanderer opened a container (`target`).' },
+  { name: 'action:done', since: '0.14', from: 'kernel', data: '{who=, chi=, target=, action=, x=, y=, time=}', doc: 'A wanderer did an action of the menu of a thing: `action` is its id, `target` the thing (gone already, if the action took it away).' },
+  { name: 'spell:cast', since: '0.14', from: 'kernel', data: '{who=, chi=, name=, x=, y=, time=}', doc: 'A wanderer cast a spell: `name` is its name in the world, `x`, `y` where it fell.' },
+  { name: 'place:loaded', since: '0.14', from: 'kernel', data: '{place=, x=, y=, away=, time=}', doc: 'A place has its things and is seen: `place` is its key (as in `on_return`), `x`, `y` its middle tile, `away` the seconds nobody saw it (only when it had been left).' },
+  { name: 'place:left', since: '0.14', from: 'kernel', data: '{place=, x=, y=, time=}', doc: 'A place nobody sees any more went away with its things: what stood there is no entity any more.' },
+  { name: 'day:phase', since: '0.14', from: 'kernel', data: '{phase=, day=, time=}', spread: true, doc: 'The part of the day changed, or the world opened in it: `phase` is `"morning"`, `"day"`, `"evening"` or `"night"`, `day` counts the days of the world.' },
+  { name: 'wanderer:joined', since: '0.14', from: 'kernel', data: '{who=, chi=, x=, y=, time=}', doc: 'A wanderer entered the world.' },
+  { name: 'wanderer:left', since: '0.14', from: 'kernel', data: '{chi=, time=}', doc: 'A wanderer left the world: their body is gone.' },
+  { name: 'vehicle:boarded', since: '0.14', from: 'kernel', data: '{who=, chi=, target=, time=}', doc: 'A wanderer stepped on the deck of a vehicle (`target`).' },
+  { name: 'vehicle:left', since: '0.14', from: 'kernel', data: '{who=, chi=, target=, time=}', doc: 'A wanderer stepped off the deck of a vehicle (`target`).' },
+  { name: 'net:arrived', since: '0.14', from: 'kernel', data: '{who=, x=, y=, time=}', doc: 'A body carried along a net (`world.net_ride`) reached the end of its way.' },
+  { name: 'net:left', since: '0.14', from: 'kernel', data: '{who=, x=, y=, time=}', doc: 'A body carried along a net got off before the end.' },
+] as const satisfies readonly LuaEvent[];
+
+/** An event the kernel says: only these may be raised (`Kernel.happened`), and only these named bare in the `events` of a manifest. */
+export type KernelEvent = Extract<(typeof LUA_EVENTS)[number], { from: 'kernel' }>['name'];
+
+export const KERNEL_EVENTS: ReadonlySet<string> = new Set(LUA_EVENTS.filter((e) => e.from === 'kernel').map((e) => e.name));
+export const SPREAD_EVENTS: ReadonlySet<string> = new Set((LUA_EVENTS as readonly LuaEvent[]).filter((e) => e.spread).map((e) => e.name));
+
+/** How an event of a module is named where one listens to it, and what its own name is made of. */
+export const MODULE_EVENT = 'lua:';
+const EVENT_NAME_RE = /^[a-z0-9][a-z0-9_.:-]*$/;
+
+/**
+ * The events a module listens to as the Engineer said them (`forge.code`, `mechanic.design`): the texts of a list, each once. Whether
+ * they are events at all is the validator's to say (`eventErrors`), with the reason back to who wrote them.
+ */
+export function saidEvents(raw: unknown): string[] {
+  return Array.isArray(raw) ? [...new Set(raw.filter((e): e is string => typeof e === 'string').map((e) => e.trim()).filter(Boolean))] : [];
+}
+
+/** Whether `name` may be the name of an event of a module (what `bus.emit` is given): simple, within the ceiling. */
+export const moduleEventName = (name: string): boolean => name.length <= LUA_LIMITS.events.name.value && EVENT_NAME_RE.test(name);
+
+/**
+ * What is wrong with the `events` of a manifest (rule 2): a list of names within the ceiling, each an event of the kernel or `lua:<name>` for
+ * what a module says. The reasons go back to who wrote the manifest.
+ */
+export function eventErrors(events: unknown): string[] {
+  if (!Array.isArray(events)) return ['events deve essere una lista di nomi di eventi'];
+  const max = LUA_LIMITS.events.subscriptions.value;
+  const errors: string[] = [];
+  if (events.length > max) errors.push(`events: al più ${max} eventi per modulo (sono ${events.length})`);
+  const seen = new Set<string>();
+  for (const e of events.slice(0, max)) {
+    if (typeof e !== 'string') errors.push('events: ogni voce è il nome di un evento');
+    else if (seen.has(e)) errors.push(`events: «${e}» è scritto due volte`);
+    else if (e.startsWith(MODULE_EVENT) ? !moduleEventName(e.slice(MODULE_EVENT.length)) : !KERNEL_EVENTS.has(e))
+      errors.push(`events: «${e}» non è un evento del kernel (${[...KERNEL_EVENTS].join(', ')}); ciò che dice un modulo con bus.emit("nome") si ascolta come "${MODULE_EVENT}nome"`);
+    if (typeof e === 'string') seen.add(e);
+  }
+  return errors;
+}
 
 /** A component the kernel knows: its fields, who writes it, whether `ecs.set` may replace it. */
 export interface LuaComponent {
@@ -366,6 +459,7 @@ export const MANIFEST_FIELDS = {
   description: { kinds: 'all', checks: '', writes: ['forge.concept', 'mechanic.design', 'kernel'], doc: 'What it is, in the language of the world.' },
   logic: { kinds: 'system, entity, item, player, generator', checks: 'validateForged', writes: ['kernel'], doc: 'The file of its Lua beside the manifest; the code itself is `forge.code`, `mechanic.design` or `forge.fix`.' },
   order: { kinds: 'system', checks: '', writes: ['kernel', 'author'], doc: 'Systems run in ascending order each tick.' },
+  events: { kinds: 'system, entity, item, player', checks: 'eventErrors', writes: ['forge.code', 'mechanic.design', 'author'], doc: 'The events its `on_event` listens to, at most 24: events of the kernel by their name, those of the modules as `lua:<name>`.' },
   appearance: { kinds: 'entity, item, player', checks: 'parseManifest', writes: ['forge.concept', 'genesis.style', 'kernel'], doc: '`glyph`, `color`, `look`, `model`, `class`, `size`.' },
   physics: { kinds: 'entity, item, player', checks: 'parseManifest', writes: ['forge.physics', 'kernel'], doc: '`solid`, `radius`, `pushable`, `mass`, `friction`, `speed`, `drift` (0-1, how the wind carries it).' },
   components: { kinds: 'entity, item, player, system', checks: '', writes: ['forge.code', 'kernel'], doc: 'The components an entity of the module is born with.' },
@@ -515,6 +609,13 @@ export function engineerReference(): string {
   out.push('### Effects');
   out.push(`Ready effects: the module \`core.effects\` applies \`{ type = "fire" | "light" | "shield" | "terrain" | ... }\`. The types: ${(Object.keys(EFFECTS) as EffectType[]).map((t) => `\`${t}\``).join(', ')}.`);
   out.push('### Events');
+  out.push(
+    `A module hears what happens instead of looking for it at every tick: it names the events in "events" (at most ${LUA_LIMITS.events.subscriptions.value}) and has \`M.on_event(name, data)\`. Prefer an event to a count in \`update\`. An event is heard at the tick after it happened, in order; \`data\` is a table of your own. In it \`who\` is the body that did it, \`chi\` the wanderer it is of (a text), \`target\` what it was done to, \`x\`, \`y\` where, \`time\` when: each only where it is known. The events of the kernel:`,
+  );
+  for (const e of LUA_EVENTS) if (e.from === 'kernel') out.push(`- \`"${e.name}"\` \`${e.data}\`: ${e.doc}${'spread' in e ? ' Heard by one module a tick.' : ''}`);
+  out.push(
+    `What a module says with \`bus.emit("alarm", { x = 3 })\` another hears as \`"${MODULE_EVENT}alarm"\`, with a copy of that table: say with it what the listener needs (\`who = user\`), in at most ${LUA_LIMITS.events.dataSize.value} characters and ${LUA_LIMITS.events.dataDepth.value} tables deep, numbers finite. A module says or causes at most ${LUA_LIMITS.events.emits.value} events a tick: never one at every tick for each entity. The events the kernel itself hears:`,
+  );
   for (const e of LUA_EVENTS) if (e.from === 'module') out.push(`- \`bus.emit("${e.name}", ${e.data})\`: ${e.doc}`);
   out.push('### What else a module sees');
   const said = LUA_GLOBALS.filter((g) => g.for === 'engineer' && g.doc);

@@ -6,6 +6,7 @@ import type { Schema } from '../ai/models';
 import type { UiElement, UiPanel } from '../types';
 import type { Council } from './council';
 import { internalComponents, internalFields, internalName, internalValues } from '../internalNames';
+import { saidEvents } from '../contract';
 import { luaFor0_5, luaFor0_7 } from '../migrations';
 
 /** The places of the things (T310b, `posti`) and the bonuses (`bonus`), as the Engineer's schema names them. */
@@ -62,7 +63,8 @@ const MECHANIC_SCHEMA: Schema = {
     description: { type: 'STRING', description: 'what it adds to the game and what consequences it has' },
     panel: { type: 'OBJECT', properties: { title: { type: 'STRING' }, elements: { type: 'ARRAY', items: ELEMENT } }, required: ['title', 'elements'] },
     components_json: { type: 'STRING', description: 'initial components of the wanderer, as JSON (e.g. {"reputation":{"value":0}}), optional' },
-    logic: { type: 'STRING', description: 'logic.lua of the module (return M), with on_slot(user, slot, item, panel), on_ui(user, action) and/or update(dt)' },
+    logic: { type: 'STRING', description: 'logic.lua of the module (return M), with on_slot(user, slot, item, panel), on_ui(user, action), on_event(name, data) and/or update(dt)' },
+    events: { type: 'ARRAY', items: { type: 'STRING' }, description: 'only if the logic has on_event: the events it listens to, those of the kernel by their name (e.g. "entity:broken"), those of other modules as "lua:<name>"' },
     cases: { type: 'ARRAY', items: CASE, description: '1-3 use cases that the bench of the Systems Hall stages with the real code' },
   },
   required: ['name', 'description', 'panel', 'logic', 'cases'],
@@ -74,12 +76,14 @@ export interface MechanicDraft {
   panel: Omit<UiPanel, 'id'>;
   components?: Record<string, unknown>;
   logic: string;
+  /** The events its `on_event` listens to (T773, ADR-0418), as the Engineer names them. */
+  events: string[];
   /** The cases as the Engineer wrote them (the kernel cleans and runs them, T27). */
   cases: unknown[];
 }
 
 export async function designMechanic(c: Council, request: string, ctx: { items: string[]; mechanics: string[]; feedback?: string; chi?: string }): Promise<MechanicDraft> {
-  const r = await c.ask<{ name: string; description: string; panel: { title: string; elements: UiElement[] }; components_json?: string; logic: string; cases?: unknown[] }>(
+  const r = await c.ask<{ name: string; description: string; panel: { title: string; elements: UiElement[] }; components_json?: string; logic: string; events?: unknown; cases?: unknown[] }>(
     'engineer',
     'mechanic.design',
     [
@@ -109,6 +113,7 @@ export async function designMechanic(c: Council, request: string, ctx: { items: 
     components,
     // The names of the contract 0.5 in its Lua (T308b), and the bonuses of 0.7 (`items.bonus(it, "difesa")` → `"defense"`, T310b).
     logic: luaFor0_7(luaFor0_5(String(r.logic ?? ''))),
+    events: saidEvents(r.events),
     cases: Array.isArray(r.cases) ? r.cases : [],
   };
 }

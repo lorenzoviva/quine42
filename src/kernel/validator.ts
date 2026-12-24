@@ -41,7 +41,7 @@ import { FORM_LIMITS, MAX_FORM_TIME, MAX_FORM_XML, runMjx } from '../mj/run';
 import { MODEL_STEPS, StallWatch, unfinished } from '../mj/stall';
 import { analyzeSound } from '../mj/soundanalysis';
 import { reservedName } from './paths';
-import { luaApi } from './contract';
+import { eventErrors, luaApi } from './contract';
 import { CAMPAIGN_FILE, readCampaign } from './campaign';
 import { internalCardsIn, internalEffect, internalFields, internalManifest, internalManifest0_5, internalName, italianName, SOLO_BEFORE_0_4 } from './internalNames';
 import { strataErrors, strataPalette, strataProgramErrors } from './strata';
@@ -482,6 +482,8 @@ export class Validator {
     if (typeof m.name !== 'string' || !m.name) err('name mancante');
     if (!KINDS.includes(m.kind)) err(`kind deve essere uno tra ${KINDS.join(', ')}`);
     if (m.logic !== undefined && typeof m.logic !== 'string') err('logic deve essere un percorso relativo');
+    // The events its `on_event` listens to (T773, ADR-0418): of the kernel's closed list, or `lua:<name>` for what a module says.
+    if (m.events !== undefined) for (const e of eventErrors(m.events)) err(e);
     if (m.appearance) {
       if (typeof m.appearance.glyph !== 'string' || [...m.appearance.glyph].length !== 1) err('appearance.glyph deve essere un singolo carattere');
       if (typeof m.appearance.color !== 'string') err('appearance.color mancante');
@@ -740,6 +742,13 @@ export class Validator {
       // Dry load: the chunk must run and return a table, in a VM apart from the live universe.
       const err = this.sandbox.probe(logic, `modules/${manifest.id}/logic.lua`);
       if (err) errors.push(err);
+      // What the manifest says it listens to and what the code hears are one thing (T773): an `on_event` nobody calls, or events nobody hears, would fail in silence.
+      else {
+        const hears = this.sandbox.probed('on_event');
+        const listens = (manifest.events?.length ?? 0) > 0;
+        if (listens && !hears) errors.push(`il manifest ascolta ${manifest.events!.join(', ')} ma logic.lua non ha M.on_event(name, data)`);
+        if (hears && !listens) errors.push('logic.lua ha M.on_event ma il modulo non dice quali eventi ascolta ("events"): non sarebbe mai chiamata');
+      }
     }
     return errors;
   }

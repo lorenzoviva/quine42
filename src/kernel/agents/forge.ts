@@ -13,6 +13,7 @@ import { normName } from '../content';
 import type { Manifest } from '../types';
 import { CLASSES, classOf, guessClass, landmarkClassOf, RARE_SIZES, sizeOf, SIZE_TIERS, thingClass } from '../../mj/classes';
 import { internalComponents, internalName, internalValues } from '../internalNames';
+import { saidEvents } from '../contract';
 import { luaFor0_5, luaFor0_7 } from '../migrations';
 import { ownModelId } from '../modeldirector';
 import { AGENTS, type AgentId, type Council } from './council';
@@ -148,6 +149,8 @@ export interface PhysicsSpec {
 export interface CodeSpec {
   logic: string;
   components_json?: string;
+  /** The events its `on_event` listens to (T773, ADR-0418), as the Engineer names them: the kernel puts them in the manifest, the validator checks them. */
+  events?: string[];
   note?: string;
 }
 
@@ -246,7 +249,12 @@ const PHYSICS_SCHEMA: Schema = {
 
 const CODE_SCHEMA: Schema = {
   type: 'OBJECT',
-  properties: { logic: { type: 'STRING' }, components_json: { type: 'STRING' }, note: { type: 'STRING' } },
+  properties: {
+    logic: { type: 'STRING' },
+    components_json: { type: 'STRING' },
+    events: { type: 'ARRAY', items: { type: 'STRING' }, description: 'only if the code has M.on_event(name, data): the events it listens to, those of the kernel by their name (e.g. "entity:broken"), those of other modules as "lua:<name>"' },
+    note: { type: 'STRING' },
+  },
   required: ['logic'],
 };
 
@@ -375,6 +383,9 @@ export function assembleManifest(id: string, concept: Concept, physics: PhysicsS
     components: { ...extra },
     spawn: { tiles: tiles.length ? tiles : [paletteCodes[0] ?? 'g'], chance: clamp(concept.context?.rarity, 0.02, 0.5, 0.15), max: 1 },
   };
+  // The events its code listens to (T773): said by the Engineer beside the code, checked by the validator.
+  const events = saidEvents(code.events);
+  if (events.length) m.events = events;
   if (concept.unique) m.unique = true;
   if (npc) {
     m.interaction = { type: 'talk' };

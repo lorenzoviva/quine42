@@ -143,7 +143,11 @@ export interface Host {
   carrying(id: unknown): number[];
   time(): number;
   log(msg: string): void;
-  emit(name: string, data: unknown): void;
+  /**
+   * An event said by the module running (T773, ADR-0418): the kernel hears it at once, the modules that listen to it at the next tick.
+   * True when it was taken; false (or nothing) when its data is not plain data within the ceilings, the module said too many, or on a mirror.
+   */
+  emit(name: string, data: unknown): boolean | void;
   describe(value: unknown): string;
   fault(key: string, message: string): void;
   speed_at(x: number, y: number): number;
@@ -182,6 +186,7 @@ interface KernelLua {
   seed(n: number): void;
   has(id: string, fn: string): boolean;
   run(id: string, fn: string, a?: unknown, b?: unknown, c?: unknown, d?: unknown, e?: unknown): unknown;
+  hear(id: string, name: string, data: unknown): unknown;
   check(src: string, chunkname: string): string | null;
   rune_kind(src: string): string;
   set_line(key: string, src: string): string | null;
@@ -293,6 +298,53 @@ interface Reading {
 }
 
 /**
+ * A flat table (T773, ADR-0418): what the kernel gives Lua as a copy and not as a view. A JS object crosses as a view of its fields, and
+ * every field Lua reads crosses again (14 µs each, measured); wrapped in `flat` it becomes a Lua table of its own data, with tables in it,
+ * made once in the crossing: Lua reads it, walks it with `pairs` and keeps it at no further cost, and what it writes in it is its own.
+ * For what Lua reads more than once and never needs to write back: the data of an event, a list of the kernel. Only data crosses
+ * (numbers, texts, booleans, lists and objects of them): a function, a null, a cycle, what is deeper than `MAX_FLAT_DEPTH` or beyond
+ * `MAX_FLAT_SIZE` values is not there.
+ */
+export class Flat {
+  constructor(readonly value: unknown) {}
+}
+
+/** `value` as a flat table: `sandbox.run(id, 'on_event', name, flat(data))`, or what a function of the Host gives back. */
+export const flat = (value: unknown): Flat => new Flat(value);
+
+/** How deep a flat table goes, and how many values it holds in all: the kernel's own data never comes near, a cycle stops here. */
+const MAX_FLAT_DEPTH = 16;
+const MAX_FLAT_SIZE = 1 << 16;
+/** The bytes of a text that go through the buffer the crossing keeps; a longer one has a buffer of its own for the time of the copy. */
+const FLAT_SCRATCH = 4096;
+/** The names of fields the crossing keeps as C strings (the fields of the kernel's data are few and always the same), and how long one may be. */
+const FLAT_KEYS = 1024;
+const FLAT_KEY_LENGTH = 64;
+
+/**
+ * The C API of the VM as the wasm module exports it. wasmoon reaches the same functions by name at every call (`ccall`), which costs
+ * more than the call itself: a flat table is made of three calls a field, so they are made straight.
+ */
+interface RawLua {
+  _lua_createtable(L: number, narr: number, nrec: number): void;
+  _lua_pushnil(L: number): void;
+  _lua_pushnumber(L: number, n: number): void;
+  _lua_pushinteger(L: number, n: bigint): void;
+  _lua_pushboolean(L: number, b: number): void;
+  _lua_pushlstring(L: number, s: number, len: number): number;
+  _lua_setfield(L: number, idx: number, k: number): void;
+  _lua_rawset(L: number, idx: number): void;
+  _lua_rawseti(L: number, idx: number, n: bigint): void;
+  _lua_checkstack(L: number, n: number): number;
+  _lua_gettop(L: number): number;
+  _malloc(size: number): number;
+  _free(pointer: number): void;
+  stringToUTF8(text: string, pointer: number, max: number): number;
+  stringToNewUTF8(text: string): number;
+  lengthBytesUTF8(text: string): number;
+}
+
+/**
  * The only crossing between JS and Lua once the prelude has loaded (ADR-0101). It replaces wasmoon's proxy, whose metatable
  * gives Lua prototypes, methods and calls: a JS object becomes a view of its own data fields; a Lua table becomes plain data,
  * without functions, without the names of `Object.prototype`, without cycles and with a bounded depth, so no Lua function ever
@@ -300,10 +352,16 @@ interface Reading {
  */
 class Crossing extends LuaTypeExtension<unknown> {
   private gc: number;
+  private raw: RawLua;
+  /** Where the bytes of a text wait to be copied into Lua, and the names of fields kept as C strings (`pushFlat`). */
+  private scratch: number;
+  private keys = new Map<string, number>();
 
   constructor(global: LuaGlobal) {
     super(global, 'quine_view');
     const lua = global.lua;
+    this.raw = lua.module as unknown as RawLua;
+    this.scratch = this.raw._malloc(FLAT_SCRATCH);
     this.gc = lua.module.addFunction((L: number) => {
       const ud = lua.luaL_checkudata(L, 1, this.name);
       lua.unref(lua.module.getValue(ud, '*'));
@@ -362,7 +420,95 @@ class Crossing extends LuaTypeExtension<unknown> {
   pushValue(thread: LuaThread, value: Decoration<unknown>, userdata?: unknown): boolean {
     const target = value.target;
     if (typeof target !== 'object' || target === null) return false;
+    if (target instanceof Flat) {
+      this.pushFlat(thread.address, target.value, [], { left: MAX_FLAT_SIZE });
+      return true;
+    }
     return super.pushValue(thread, value, userdata);
+  }
+
+  /**
+   * One value of a flat table on the Lua stack (T773): a number, a text or a boolean as they are, a list or an object as a new table of
+   * what they hold. `open` are the objects being copied above this one (a cycle is not followed), `room` the values still allowed.
+   */
+  private pushFlat(L: number, v: unknown, open: object[], room: { left: number }): void {
+    const raw = this.raw;
+    room.left--;
+    switch (typeof v) {
+      case 'number':
+        // An integer stays one in Lua (`tostring(id)` is "12", not "12.0"); beyond what a double counts exactly it is a float.
+        if (Number.isSafeInteger(v)) raw._lua_pushinteger(L, BigInt(v));
+        else raw._lua_pushnumber(L, v);
+        return;
+      case 'string':
+        this.pushText(L, v);
+        return;
+      case 'boolean':
+        raw._lua_pushboolean(L, v ? 1 : 0);
+        return;
+      case 'object':
+        if (v !== null && room.left > 0 && open.length < MAX_FLAT_DEPTH && !open.includes(v) && raw._lua_checkstack(L, 4)) break;
+        raw._lua_pushnil(L);
+        return;
+      default:
+        raw._lua_pushnil(L);
+        return;
+    }
+    open.push(v);
+    if (Array.isArray(v)) {
+      raw._lua_createtable(L, v.length, 0);
+      const at = raw._lua_gettop(L);
+      for (let i = 0; i < v.length && room.left > 0; i++) {
+        this.pushFlat(L, v[i], open, room);
+        raw._lua_rawseti(L, at, BigInt(i + 1));
+      }
+    } else {
+      const names = Object.keys(v);
+      raw._lua_createtable(L, 0, names.length);
+      const at = raw._lua_gettop(L);
+      for (const name of names) {
+        if (room.left <= 0) break;
+        const value = (v as Record<string, unknown>)[name];
+        // What a view would not show is not copied either: no method, and no field that holds nothing.
+        if (value === undefined || value === null || typeof value === 'function' || typeof value === 'symbol' || typeof value === 'bigint') continue;
+        const key = this.keyOf(name);
+        if (key) {
+          this.pushFlat(L, value, open, room);
+          raw._lua_setfield(L, at, key);
+        } else {
+          this.pushText(L, name);
+          this.pushFlat(L, value, open, room);
+          raw._lua_rawset(L, at);
+        }
+      }
+    }
+    open.pop();
+  }
+
+  /** A text into Lua, with its length (a zero inside it stays). */
+  private pushText(L: number, text: string): void {
+    const raw = this.raw;
+    // Three bytes at most for each unit of a JS string, and the closing zero.
+    if (text.length * 3 + 1 <= FLAT_SCRATCH) {
+      raw._lua_pushlstring(L, this.scratch, raw.stringToUTF8(text, this.scratch, FLAT_SCRATCH));
+      return;
+    }
+    const own = raw.stringToNewUTF8(text);
+    try {
+      raw._lua_pushlstring(L, own, raw.lengthBytesUTF8(text));
+    } finally {
+      raw._free(own);
+    }
+  }
+
+  /** The name of a field as a C string the crossing keeps, or 0 when it is not kept (too long, too many, a zero inside it). */
+  private keyOf(name: string): number {
+    const known = this.keys.get(name);
+    if (known !== undefined) return known;
+    if (this.keys.size >= FLAT_KEYS || name.length > FLAT_KEY_LENGTH || name.includes('\0')) return 0;
+    const pointer = this.raw.stringToNewUTF8(name);
+    this.keys.set(name, pointer);
+    return pointer;
   }
 
   getValue(thread: LuaThread, index: number, reading?: unknown): unknown {
@@ -378,6 +524,9 @@ class Crossing extends LuaTypeExtension<unknown> {
 
   close(): void {
     this.thread.lua.module.removeFunction(this.gc);
+    this.raw._free(this.scratch);
+    for (const pointer of this.keys.values()) this.raw._free(pointer);
+    this.keys.clear();
   }
 
   private keyAt(thread: LuaThread): string | undefined {
@@ -513,7 +662,7 @@ function emptyHost(): Host {
     carrying: () => [],
     time: () => 0,
     log: () => {},
-    emit: () => {},
+    emit: () => false,
     describe: () => '',
     fault: () => {},
     speed_at: () => 1,
@@ -592,6 +741,11 @@ export class Sandbox {
     return K.load_module('prova', src, chunkname) ?? null;
   }
 
+  /** Whether the module tried last (`probe`) has a function of that name: what its manifest says of it can be held to its code. */
+  probed(fn: string): boolean {
+    return !!this.probeVm.K.has('prova', fn);
+  }
+
   /** Fresh universe environment: clears modules, rune lines and reassigned bindings. */
   reset(): void {
     this.enter('sandbox:reset', undefined, () => this.K.reset());
@@ -616,6 +770,15 @@ export class Sandbox {
 
   run(id: string, fn: string, ...args: unknown[]): unknown {
     return this.enter(`module:${id}:${fn}`, undefined, () => this.K.run(id, fn, ...args));
+  }
+
+  /**
+   * An event to a module (T773, ADR-0418): its `on_event(name, data)`, with `data` given as a flat table, a copy of its own for each
+   * listener. False when the tick's budget is gone and the call was not made: the event waits for the next tick. True otherwise, also
+   * when the module failed (its fault is raised) or the sandbox could not go in: an event is never said twice.
+   */
+  hear(id: string, name: string, data: unknown): boolean {
+    return this.enter(`module:${id}:on_event`, true, () => this.K.hear(id, name, flat(data)) !== false);
   }
 
   /** The tick's budget begins (ADR-0105): universe code from here to tickEnd shares it. */
