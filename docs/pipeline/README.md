@@ -204,6 +204,21 @@ muore, al riavvio `esegui` segue i task ancora vivi e riprende la conversazione 
 - se l'uscita dice che il limite è finito, il task è `sospeso` con la sua sessione; quando il limite si resetta
   (l'ora che la CLI dice, o `attesaLimiteMinuti`) lo script riprende la stessa conversazione con
   «Ti sei fermato in questo punto, riprendi.» (`--resume` / `--conversation`), senza intervento umano;
+- **limite in sottofondo su Claude** (ADR-0418, T794): con `claude -p`, se il turno finisce sul limite delle 5 ore o della
+  settimana mentre un comando in sottofondo (es. la suite in coda per il turno dei test) tiene viva la CLI, il processo non
+  esce e `finish` non scatterebbe. A ogni controllo `esegui` legge solo la coda (256 KB) del `.jsonl` di ogni task `in corso`
+  della CLI di Claude (`conversationFiles`): è fermo sul limite se l'ultima voce `assistant` (non sidechain) è scritta dalla
+  CLI (`model: "<synthetic>"`), il suo testo passa `usageLimit` e nessun lavoro del modello segue (mai dal testo scritto dal
+  modello o da un risultato di uno strumento, T423). L'ora del reset si calcola dal `timestamp` di quella voce, non da adesso.
+  Il task tiene il suo posto e resta `in corso`; la pipeline scrive una sola riga nel diario e in `stato`/`PIANO.md`
+  («`Txx: fermo sul limite, riprende dopo le …`»). Passato il reset più un margine (3 minuti su `resets 10pm`, 2 minuti su
+  un timestamp epoch, più al più `controlloSecondi` = 60 s del controllo periodico), se il modello non ha ripreso da solo e i
+  crediti non sono ancora a zero (né il provider è fermo), la pipeline ferma l'albero del processo (`killTree`), libera gli
+  eventuali turni (`turno test|browser|typecheck|build`) tenuti o attesi da quel task (`releaseTaskTurns`, anche processi figli
+  staccati su Windows) e rilancia con `--resume` nella stessa conversazione **senza passare dalla coda** (posto e conto
+  restano suoi anche se `limiti.conto` è pieno). Il `finish` del processo fermato viene ignorato; il comando in sottofondo e
+  gli eventuali sottoagenti di prima vengono fermati e il prompt della ripresa avvisa l'agente di rilanciarli se servono. Vale
+  anche dopo un riavvio di `orchestra` (processo seguito da `recoverRuns`);
 - **rete che cade** (ADR-0331, `tools/pipeline/rete.mjs`, `.pipeline/rete.json`): se una CLI esce senza `ESITO` per un errore
   di rete o di accesso (`ENOTFOUND`, `ECONNRESET`, `ETIMEDOUT`, certificato/SSL, pagina HTML del modem al posto dell'API,
   «Failed to connect», 5xx/overloaded), il task non diventa `fallito`: torna `sospeso` (`motivoSospensione: "rete"`) con la sua

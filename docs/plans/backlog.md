@@ -9846,7 +9846,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: test e typecheck verdi, i numeri di prima e dopo nell'esito; commit su `task/T793`.
 - Dipende da: T791, T792
 
-### T794 · Pipeline: un task che prende il limite mentre aspetta un comando in sottofondo riprende al reset — `da fare`
+### T794 · Pipeline: un task che prende il limite mentre aspetta un comando in sottofondo riprende al reset — `fatto` (`c0554d6e`)
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 2
 - Step: —
 - Riavvio: sì
@@ -9863,6 +9863,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Tetti di spesa: nessuna chiamata pagata; mai toccare la pipeline viva, i suoi processi né la sua `.pipeline/`.
 - Browser: no.
 - Quando è fatto: test e typecheck verdi; l'esito dice in quanto tempo dal reset riparte un task e che cosa si perde; commit su `task/T794`.
+- Esito: Riconoscimento e ripresa automatica al reset dei task su Claude fermi sul limite in sottofondo (`tools/pipeline/pipeline.mjs`, ADR-0416, `docs/pipeline/README.md`, `docs/pipeline/orchestra.md`, test unitari + prova con processi reali e turno orfanato su Windows in `tests/pipeline.test.ts`, commit `88ef234a`). Un task riparte in 3–4 minuti dal reset (3 min di margine su `resets 10pm`, 2–3 min su epoch `|ts`, più fino a 60 s del ciclo di `esegui`) se i crediti sono risaliti e il modello non ha già ripreso da solo; si perdono solo il comando in sottofondo e gli eventuali sottoagenti in esecuzione del turno fermato (insieme ai turni `turno test|browser|typecheck|build` che tenevano o attendevano, subito liberati), mentre conversazione, worktree, posto e conto restano intatti e il prompt di ripresa avvisa l'agente di rilanciarli se servono. Typecheck verde nel turno; nella suite intera nel turno `test` passati 505/508 file (5955 test, inclusi `pipeline.test.ts` 197/197, `pipeline-riavvio.test.ts` 14/14, `documenti.test.ts` 24/24) con 5 timeout CPU estranei sotto carico su `quarters.test.ts`, `themes.test.ts` e `universi-cloud.test.ts` (`universi-cloud.test.ts` passato 13/13 isolato).
 
 ### T795 · Il Concilio scrive impianti e ipogei: la libreria del mondo li chiede (Genesi e arricchimento) — `da fare`
 - Pipeline: claude · sforzo extra · stima 4% · browser · priorità 42

@@ -3694,3 +3694,508 @@ describe('il confine di ogni task (T769, ADR-0414)', () => {
     }
   }, 30_000);
 });
+
+describe('limite in sottofondo su Claude (T794, ADR-0418)', () => {
+  type StalledHit = { chiave: string; dal: string; reset: string; riprendiDopo: string; testo: string };
+  type StalledApi = {
+    RESUME_STALLED: string;
+    STALLED_LIMIT_MARGIN_MS: number;
+    readFileTail(file: string, maxBytes?: number): string;
+    syntheticLimitFromTail(text: string, opts?: { marginMs?: number; fallbackFrom?: Date }): StalledHit | undefined;
+    conversationLimit(file: string, opts?: { tailBytes?: number; marginMs?: number }): StalledHit | undefined;
+    formatLocalClock(iso: string, refMs?: number): string;
+    stalledLimitLines(runs: Record<string, any>, nowMs?: number): string[];
+    canResumeStalled(prov: string, budget: Record<string, any>, opts?: Record<string, unknown>): boolean;
+    checkStalledLimits(opts: Record<string, unknown>): Promise<{ budget: Record<string, any>; actions: { id: string; action: string; hit?: StalledHit }[] }>;
+    releaseTaskTurns(id: string, opts?: { dir?: string; kill?: (pid: number) => void; isAlive?: (pid: number) => boolean }): { kind: string; pid: number; ruolo: string; comando?: string }[];
+    tryTurn(kind: string, me: { chi: string; pid: number; comando: string; arrivo?: number }, opts?: Record<string, unknown>): { taken: boolean; holder?: any };
+    holderOf(kind: string, opts?: Record<string, unknown>): { chi: string; pid: number; comando?: string; dal: string } | undefined;
+    turnsOf(opts?: { dir?: string }): Record<string, { chi?: string; pid?: number; attesa: number }>;
+    launchArgs(t: unknown, run?: unknown, opts?: Record<string, unknown>): string[];
+    writePlan(queues: unknown, budget: unknown, opts?: Record<string, unknown>): void;
+    finish(run: Record<string, any>, r: { code: number | null; text: string; log: string }, runs: Record<string, any>, saveRuns: (...ids: string[]) => void, opts?: Record<string, unknown>): void;
+    alive(pid: number): boolean;
+    killTree(pid: number): void;
+  };
+  const S = () => P as unknown as StalledApi;
+  const script = path.resolve(__dirname, '../tools/pipeline/pipeline.mjs');
+  const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'quine-t794-'));
+  const jsonl = (...entries: unknown[]) => entries.map((e) => JSON.stringify(e)).join('\n') + '\n';
+  const syntheticEntry = (text: string, timestamp: string, uuid = 'u-limit-1') => ({
+    type: 'assistant',
+    uuid,
+    timestamp,
+    isApiErrorMessage: true,
+    message: { model: '<synthetic>', role: 'assistant', content: [{ type: 'text', text }] },
+  });
+  const modelEntry = (text: string, timestamp: string, uuid = 'u-model-1') => ({
+    type: 'assistant',
+    uuid,
+    timestamp,
+    message: { model: 'claude-opus-5-6', role: 'assistant', content: [{ type: 'text', text }] },
+  });
+  const toolResultEntry = (text: string, timestamp: string) => ({
+    type: 'user',
+    timestamp,
+    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'tu1', content: text }] },
+  });
+
+  it('readFileTail e syntheticLimitFromTail: legge solo la coda, calcola il reset dal timestamp (anche letto dopo le 22) e ignora testo del modello o risultati', () => {
+    vi.useFakeTimers();
+    // Alle 22:15 (dopo le 22:00!), la voce nel .jsonl era delle 21:39 con «resets 10pm»:
+    // il reset deve restare alle 22:01 di OGGI (+ margine 2 min → 22:03), mai domani!
+    const ts2139 = new Date(2026, 11, 23, 21, 39, 0).toISOString();
+    const after22 = new Date(2026, 11, 23, 22, 15, 0);
+    vi.setSystemTime(after22);
+
+    const dir = tmp();
+    try {
+      const file = path.join(dir, 'big.jsonl');
+      const filler = JSON.stringify(modelEntry('x'.repeat(2000), new Date(2026, 11, 23, 21, 0, 0).toISOString(), 'u-old'));
+      // File più grande del buffer di coda: `readFileTail` legge solo la fine senza caricare tutto.
+      const limitLine = JSON.stringify(syntheticEntry("You've hit your 5-hour limit · resets 10pm (Europe/Rome)", ts2139, 'u-syn-1'));
+      const bgNotify = JSON.stringify({ type: 'user', timestamp: new Date(2026, 11, 23, 21, 45, 0).toISOString(), message: { role: 'user', content: '<task-notification>still running</task-notification>' } });
+      fs.writeFileSync(file, `${Array.from({ length: 20 }, () => filler).join('\n')}\n${limitLine}\n${bgNotify}\n`);
+
+      const hit = S().conversationLimit(file, { tailBytes: 2048 });
+      expect(hit).toBeDefined();
+      expect(hit!.chiave).toBe('u-syn-1');
+      expect(hit!.dal).toBe(ts2139);
+      expect(new Date(hit!.reset)).toEqual(new Date(2026, 11, 23, 22, 1, 0));
+      expect(new Date(hit!.riprendiDopo)).toEqual(new Date(2026, 11, 23, 22, 3, 0));
+
+      // Frase identica scritta dal modello vero → ignorata (T423).
+      const fromModel = jsonl(modelEntry("You've hit your 5-hour limit · resets 10pm (Europe/Rome)", ts2139));
+      expect(S().syntheticLimitFromTail(fromModel)).toBeUndefined();
+
+      // Frase identica dentro un tool_result dopo un turno normale → ignorata (T423).
+      const fromTool = jsonl(
+        modelEntry('Controllo i log.', ts2139, 'u-m1'),
+        toolResultEntry("You've hit your 5-hour limit · resets 10pm (Europe/Rome)", ts2139),
+      );
+      expect(S().syntheticLimitFromTail(fromTool)).toBeUndefined();
+
+      // Voce <synthetic> non di limite → ignorata.
+      const otherSynthetic = jsonl(syntheticEntry('No response requested.', ts2139, 'u-other'));
+      expect(S().syntheticLimitFromTail(otherSynthetic)).toBeUndefined();
+
+      // Modello che ha già ripreso dopo il <synthetic> → non più fermo sul limite.
+      const resumed = jsonl(
+        syntheticEntry("You've hit your 5-hour limit · resets 10pm (Europe/Rome)", ts2139, 'u-syn-1'),
+        modelEntry('Riprendo il lavoro e lancio i test.', new Date(2026, 11, 23, 22, 2, 0).toISOString(), 'u-m2'),
+      );
+      expect(S().syntheticLimitFromTail(resumed)).toBeUndefined();
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('checkStalledLimits: segnala una volta sola, niente prima del reset, rispetta ripresa autonoma, aspetta con crediti a 0 o fermo, riprende una sola volta anche col conto pieno', async () => {
+    const dir = tmp();
+    try {
+      const home = path.join(dir, 'home');
+      const proj = path.join(home, '.claude', 'projects', 'proj-t771');
+      fs.mkdirSync(proj, { recursive: true });
+      const sess = 'sess-t771';
+      const convFile = path.join(proj, `${sess}.jsonl`);
+
+      const ts2139 = new Date(2026, 11, 23, 21, 39, 0).toISOString();
+      const t2140 = new Date(2026, 11, 23, 21, 40, 0).getTime();
+      const t2202 = new Date(2026, 11, 23, 22, 2, 0).getTime(); // dopo 22:01 ma prima del margine (22:03)
+      const t2204 = new Date(2026, 11, 23, 22, 4, 0).getTime(); // dopo 22:03
+
+      fs.writeFileSync(convFile, jsonl(
+        modelEntry('Avvio la suite in sottofondo.', new Date(2026, 11, 23, 21, 38, 0).toISOString(), 'u-m0'),
+        syntheticEntry("You've hit your 5-hour limit · resets 10pm (Europe/Rome)", ts2139, 'u-syn-771'),
+      ));
+
+      const config = {
+        ...JSON.parse(fs.readFileSync(path.resolve(__dirname, '../tools/pipeline/config.json'), 'utf8')),
+        limiti: { provider: { claude: 3, agy: 2 }, conto: { claude: 1 }, modello: { claude: 3 } },
+      };
+      // Conto claude GIÀ PIENO (T770 + T771 vivi sullo stesso conto con limiti.conto.claude = 1!).
+      const runs: Record<string, any> = {
+        T770: { id: 'T770', provider: 'claude', stato: 'in corso', pid: 4001, sessione: 'sess-t770', stima: 2, tentativi: 1 },
+        T771: { id: 'T771', provider: 'claude', stato: 'in corso', pid: 4002, sessione: sess, stima: 2, tentativi: 1, dir },
+      };
+      const said: string[] = [];
+      const relaunches: string[] = [];
+      const relaunchRun = async (run: any, { hit }: any) => {
+        relaunches.push(run.id);
+        delete run.limiteInCorso;
+        run.tentativi += 1;
+        run.pid = 5002;
+        run.limiteRipreso = { chiave: hit.chiave, dal: hit.dal, alle: new Date(t2204).toISOString(), tentativo: run.tentativi };
+        return true;
+      };
+      const baseOpts = () => ({
+        runs,
+        activeIds: ['T770', 'T771'],
+        config,
+        stateDir: dir,
+        lock: path.join(dir, 'lock'),
+        home,
+        isAlive: () => true,
+        sayFn: (line: string) => said.push(line),
+        relaunchRun,
+      });
+      const budgetOk = () => ({ claude: { residuo: 50, sessione: 100, letto: new Date(t2204).toISOString(), contatori: [{ nome: 'session', finestra: '5h', residuo: 100 }] } });
+
+      // 1) Prima del reset (21:40): segnala nel diario una volta sola, tiene il posto, non rilancia.
+      await S().checkStalledLimits({ ...baseOpts(), budget: budgetOk(), nowMs: t2140 });
+      expect(runs.T771.stato).toBe('in corso');
+      expect(runs.T771.limiteInCorso?.chiave).toBe('u-syn-771');
+      expect(said).toEqual([`T771: fermo sul limite, riprende dopo le ${S().formatLocalClock(runs.T771.limiteInCorso.fino, t2140)}`]);
+      expect(relaunches).toEqual([]);
+      // `stato` e `PIANO.md` mostrano il messaggio.
+      expect(S().stalledLimitLines(runs, t2140)).toEqual(said);
+      const q = { inCorso: [{ id: 'T771', title: 'Test', provider: 'claude', estimate: 2 }], daIntegrare: [], pronti: [], daApprovare: [], daStimare: [], bloccati: [], inAttesa: [] };
+      S().writePlan(q, budgetOk(), { stateDir: dir, config, runs });
+      expect(fs.readFileSync(path.join(dir, 'PIANO.md'), 'utf8')).toContain('fermo sul limite, riprende dopo le ');
+
+      // 2) Secondo controllo prima del margine (22:02): nessuna riga duplicata, nessun rilancio.
+      await S().checkStalledLimits({ ...baseOpts(), budget: budgetOk(), nowMs: t2202 });
+      expect(said).toHaveLength(1);
+      expect(relaunches).toEqual([]);
+
+      // 3) Al reset (22:04) ma crediti ancora a zero (sessione 0): aspetta, e chiama refreshBudget se `letto` era prima del reset.
+      let refreshed = 0;
+      const budgetZeroStale = { claude: { residuo: 50, sessione: 0, letto: new Date(2026, 11, 23, 21, 58, 0).toISOString(), contatori: [{ nome: 'session', finestra: '5h', residuo: 0 }] } };
+      const rZero = await S().checkStalledLimits({
+        ...baseOpts(),
+        budget: budgetZeroStale,
+        nowMs: t2204,
+        refreshBudget: () => { refreshed += 1; return { claude: { residuo: 50, sessione: 0, letto: new Date(t2204).toISOString(), contatori: [{ nome: 'session', finestra: '5h', residuo: 0 }] } }; },
+      });
+      expect(refreshed).toBe(1);
+      expect(rZero.actions).toEqual([expect.objectContaining({ id: 'T771', action: 'waiting_credits' })]);
+      expect(relaunches).toEqual([]);
+
+      // 4) Al reset (22:04) ma provider ancora fermo (`fermoFino` nel futuro): aspetta.
+      const budgetStopped = { claude: { residuo: 50, sessione: 80, fermoFino: new Date(2026, 11, 23, 22, 30, 0).toISOString(), letto: new Date(t2204).toISOString() } };
+      await S().checkStalledLimits({ ...baseOpts(), budget: budgetStopped, nowMs: t2204 });
+      expect(relaunches).toEqual([]);
+
+      // 5) Al reset (22:04) con crediti risaliti e CONTO PIENO (`T770` + `T771`, `limiti.conto.claude = 1`): riprende UNA sola volta!
+      await S().checkStalledLimits({ ...baseOpts(), budget: budgetOk(), nowMs: t2204 });
+      expect(relaunches).toEqual(['T771']);
+      expect(runs.T771.stato).toBe('in corso');
+      expect(runs.T771.limiteInCorso).toBeUndefined();
+      expect(runs.T771.limiteRipreso?.chiave).toBe('u-syn-771');
+
+      // 6) Controllo successivo subito dopo, prima che il modello scriva la nuova risposta nel .jsonl: NON riprende una seconda volta!
+      await S().checkStalledLimits({ ...baseOpts(), budget: budgetOk(), nowMs: t2204 + 60_000 });
+      expect(relaunches).toEqual(['T771']);
+      expect(said).toHaveLength(1);
+
+      // 7) `finish` del processo vecchio (pid 4002, sostituito da 5002) non segna né finito né fallito né interrotto.
+      S().finish(runs.T771, { code: 1, text: '', log: path.join(dir, 'old.log') }, runs, () => {}, { expectedPid: 4002, stateDir: dir, config });
+      expect(runs.T771.stato).toBe('in corso');
+      expect(runs.T771.pid).toBe(5002);
+      expect(runs.T771.esito).toBeUndefined();
+
+      // 8) Se un altro task aveva ripreso da solo prima del reset: pulisce `limiteInCorso` e non rilancia.
+      const sessAuto = 'sess-t772';
+      const convAuto = path.join(proj, `${sessAuto}.jsonl`);
+      fs.writeFileSync(convAuto, jsonl(syntheticEntry("You've hit your 5-hour limit · resets 10pm", ts2139, 'u-syn-772')));
+      runs.T772 = { id: 'T772', provider: 'claude', stato: 'in corso', pid: 4003, sessione: sessAuto, stima: 1, tentativi: 1, dir };
+      await S().checkStalledLimits({ ...baseOpts(), activeIds: ['T772'], budget: budgetOk(), nowMs: t2140 });
+      expect(runs.T772.limiteInCorso?.chiave).toBe('u-syn-772');
+      // Il modello riprende da solo prima delle 22:04:
+      fs.appendFileSync(convAuto, jsonl(modelEntry('Ripreso da solo!', new Date(2026, 11, 23, 22, 1, 0).toISOString(), 'u-auto')));
+      const autoRes = await S().checkStalledLimits({ ...baseOpts(), activeIds: ['T772'], budget: budgetOk(), nowMs: t2204 });
+      expect(autoRes.actions).toEqual([{ id: 'T772', action: 'cleared' }]);
+      expect(runs.T772.limiteInCorso).toBeUndefined();
+      expect(relaunches).toEqual(['T771']); // T772 mai toccato!
+
+      // 9) Argomenti della ripresa: `--resume` con il prompt che avvisa su comando in sottofondo e sottoagenti fermati.
+      const args = S().launchArgs({ id: 'T771', provider: 'claude' }, { sessione: sess }, { resume: true, resumePrompt: S().RESUME_STALLED, config });
+      expect(args).toContain('--resume');
+      expect(args).toContain(sess);
+      const pIdx = args.indexOf('-p');
+      expect(args[pIdx + 1]).toMatch(/comando in sottofondo/i);
+      expect(args[pIdx + 1]).toMatch(/sottoagenti/i);
+
+      // 10) `wakes` non sveglia inutilmente l'orchestratore sul fermo in sottofondo.
+      const O = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/orchestra.mjs')).href)) as { wakes(line: string): boolean };
+      expect(O.wakes(`[${ts2139}] ${said[0]}`)).toBe(false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('releaseTaskTurns: libera turni tenuti e attesi del task fermato senza toccare quelli degli altri task', () => {
+    const dir = tmp();
+    try {
+      const aliveSet = new Set([101, 102, 201, 202]);
+      const killed: number[] = [];
+      const isAlive = (pid: number) => aliveSet.has(pid);
+      const kill = (pid: number) => { killed.push(pid); aliveSet.delete(pid); };
+
+      // T771 tiene `test` (pid 101) e aspetta `build` (pid 102); T999 aspetta `test` (pid 201) e tiene `build` (pid 202).
+      expect(S().tryTurn('test', { chi: 'T771', pid: 101, comando: 'npm test', arrivo: 100 }, { dir, isAlive }).taken).toBe(true);
+      expect(S().tryTurn('test', { chi: 'T999', pid: 201, comando: 'npm test', arrivo: 200 }, { dir, isAlive }).taken).toBe(false);
+      expect(S().tryTurn('build', { chi: 'T999', pid: 202, comando: 'npm run build', arrivo: 100 }, { dir, isAlive }).taken).toBe(true);
+      expect(S().tryTurn('build', { chi: 'T771', pid: 102, comando: 'npm run build', arrivo: 200 }, { dir, isAlive }).taken).toBe(false);
+
+      const rel = S().releaseTaskTurns('T771', { dir, kill, isAlive });
+      expect(rel).toEqual(expect.arrayContaining([
+        expect.objectContaining({ kind: 'test', pid: 101, ruolo: 'titolare' }),
+        expect.objectContaining({ kind: 'build', pid: 102, ruolo: 'attesa' }),
+      ]));
+      expect(killed.sort((a, b) => a - b)).toEqual([101, 102]);
+      expect(S().holderOf('test', { dir, isAlive })).toBeUndefined();
+      // T999 ora può prendere subito `test` e tiene ancora `build`.
+      expect(S().tryTurn('test', { chi: 'T999', pid: 201, comando: 'npm test', arrivo: 200 }, { dir, isAlive }).taken).toBe(true);
+      expect(S().holderOf('build', { dir, isAlive })).toMatchObject({ chi: 'T999', pid: 202 });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // Prova vera con processi usa e getta in cartelle di stato, lock e home proprie (non tocca la `.pipeline/` viva):
+  // (A) CLI finta lanciata da `esegui` con un figlio che tiene `turno test`, conto pieno (`limiti.conto.finto: 1` con T0 vivo),
+  //     reset tra pochi secondi: prima del reset segnala in diario e `stato` senza fermarlo; al reset ferma CLI+figlio,
+  //     libera il turno `test`, rilancia con `--resume` e prompt di ripresa, finisce `fatto`.
+  // (B) Processo già vivo prima dell'avvio di `esegui` (come dopo un riavvio di `orchestra`, non figlio di chi controlla):
+  //     adottato da `recoverRuns`, rilevato fermo sul limite, fermato col figlio del turno, ripreso e chiuso `fatto`.
+  it('prova con processo vero (figlio vivo su turno test, conto pieno e riavvio di esegui)', async () => {
+    const { spawn, spawnSync } = await import('node:child_process');
+    const dir = tmp();
+    const lock = path.join(dir, 'lock');
+    const home = path.join(dir, 'home');
+    const proj = path.join(home, '.claude', 'projects', 'prova-t794');
+    fs.mkdirSync(proj, { recursive: true });
+    fs.mkdirSync(lock, { recursive: true });
+
+    const fakeCli = path.join(dir, 'fake-claude.cjs');
+    const sleeper = path.join(dir, 'sleeper.cjs');
+    fs.writeFileSync(sleeper, 'setTimeout(() => {}, 120000);\n');
+    // CLI finta:
+    // - se `--resume`: scrive gli argomenti ricevuti in `resume-<task>.json` ed esce con ESITO: fatto
+    // - altrimenti (primo giro): lancia un figlio reale `pipeline.mjs turno test -- node sleeper.cjs`,
+    //   scrive la voce `<synthetic>` nel `.jsonl` con reset `|${resetSec}`, e resta viva finché uccisa.
+    fs.writeFileSync(fakeCli, `
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const args = process.argv.slice(2);
+const task = process.env.PIPELINE_TASK || 'TX';
+const stateDir = process.env.PIPELINE_STATE;
+const projDir = ${JSON.stringify(proj)};
+const pipelineScript = ${JSON.stringify(script)};
+const sleeperScript = ${JSON.stringify(sleeper)};
+const resumeIdx = args.indexOf('--resume');
+if (resumeIdx >= 0) {
+  const sess = args[resumeIdx + 1];
+  const promptIdx = args.indexOf('-p');
+  fs.writeFileSync(path.join(stateDir, 'resume-' + task + '.json'), JSON.stringify({ sess, prompt: args[promptIdx + 1], args, pid: process.pid }));
+  console.log(JSON.stringify({ type: 'result', is_error: false, session_id: sess, result: 'ESITO: fatto — ripreso dopo limite\\nCONFINE: infrastruttura' }));
+  process.exit(0);
+}
+const sidIdx = args.indexOf('--session-id');
+const sess = sidIdx >= 0 ? args[sidIdx + 1] : 'sess-' + task;
+const delaySec = Number(process.env.FAKE_RESET_IN_SEC ?? '3');
+const resetSec = Math.floor(Date.now() / 1000) + delaySec;
+// Figlio che tiene davvero turno test (con FAKE_DETACH_TURN=1 nasce da un processo intermedio che esce, orfanato su Windows):
+const runTurnArgs = [pipelineScript, 'turno', 'test', '--', '"' + process.execPath + '"', '"' + sleeperScript + '"'];
+if (process.env.FAKE_DETACH_TURN === '1') {
+  const launcher = path.join(stateDir, 'launch-turn-' + task + '.cjs');
+  fs.writeFileSync(launcher, \`
+    const fs = require('node:fs');
+    const { spawn } = require('node:child_process');
+    const c = spawn(process.execPath, \${JSON.stringify(runTurnArgs)}, { detached: true, stdio: 'ignore', windowsHide: true, env: { ...process.env, PIPELINE_TURNO_OGNI: '100' } });
+    fs.writeFileSync(\${JSON.stringify(path.join(stateDir, 'child-' + task + '.json'))}, JSON.stringify({ cliPid: \${process.pid}, turnPid: c.pid, sess: \${JSON.stringify(sess)}, resetSec: \${resetSec} }));
+    c.unref();
+    process.exit(0);
+  \`);
+  spawn(process.execPath, [launcher], { stdio: 'ignore', windowsHide: true, env: process.env });
+} else {
+  const child = spawn(process.execPath, runTurnArgs, {
+    stdio: 'ignore',
+    windowsHide: true,
+    env: { ...process.env, PIPELINE_TURNO_OGNI: '100' },
+  });
+  fs.writeFileSync(path.join(stateDir, 'child-' + task + '.json'), JSON.stringify({ cliPid: process.pid, turnPid: child.pid, sess, resetSec }));
+}
+const conv = path.join(projDir, sess + '.jsonl');
+const lockFile = path.join(process.env.PIPELINE_LOCK, 'test.json');
+// Scrive il limite nel .jsonl solo dopo che il figlio ha davvero preso il turno test,
+// così sotto carico della suite completa il reset non scade prima che il turno sia stato acquisito.
+const writeWhenHeld = () => {
+  try {
+    const h = JSON.parse(fs.readFileSync(lockFile, 'utf8'));
+    if (h.chi === task) {
+      const actualReset = Math.floor(Date.now() / 1000) + delaySec;
+      const entry = {
+        type: 'assistant',
+        uuid: 'u-fake-' + task,
+        timestamp: new Date().toISOString(),
+        isApiErrorMessage: true,
+        message: { model: '<synthetic>', role: 'assistant', content: [{ type: 'text', text: 'Claude AI usage limit reached|' + actualReset }] },
+      };
+      fs.writeFileSync(conv, JSON.stringify(entry) + '\\n');
+      return;
+    }
+  } catch { /* aspetta che il figlio prenda il lock */ }
+  setTimeout(writeWhenHeld, 100);
+};
+writeWhenHeld();
+setInterval(() => {}, 1000);
+`);
+
+    const finto = {
+      cmd: process.execPath,
+      args: [fakeCli],
+      resume: ['--resume', '{sessione}'],
+      sessioneNuova: ['--session-id', '{sessione}'],
+      resetSettimanale: '',
+      browser: true,
+    };
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({
+      base: 'base-inesistente-t794',
+      orchestratore: 'nessuno',
+      maxParalleli: 4,
+      limiti: { provider: { [process.execPath]: 4 }, conto: { finto: 1 }, modello: { finto: 4 } },
+      riserva: 0,
+      sogliaUnSolo: 0,
+      attesaLimiteMinuti: 60,
+      controlloSecondi: 1,
+      usoSecondi: 3600,
+      intervalloLanciMinuti: 0,
+      approvazione: 'manuale',
+      prompt: 'prova {id}',
+      providers: { finto },
+    }));
+    const letto = new Date().toISOString();
+    fs.writeFileSync(path.join(dir, 'budget.json'), JSON.stringify({
+      finto: { residuo: 80, sessione: 80, letto, aggiornato: letto, contatori: [{ nome: 'session', finestra: '5h', residuo: 80 }] },
+    }));
+    fs.writeFileSync(path.join(dir, 'backlog.md'), [
+      '# Backlog', '',
+      '### T990 · Occupa il conto — `da fare`', '- Pipeline: finto · stima 1% · approvato · priorità 1', '',
+      '### T991 · Limite in sottofondo (figlio) — `da fare`', '- Pipeline: finto · stima 1% · approvato · priorità 1', '',
+      '### T992 · Limite in sottofondo (dopo riavvio) — `da fare`', '- Pipeline: finto · stima 1% · approvato · priorità 2', '',
+    ].join('\n'));
+
+    const env = {
+      ...process.env,
+      PIPELINE_STATE: dir,
+      PIPELINE_CONFIG: path.join(dir, 'config.json'),
+      PIPELINE_BACKLOG: path.join(dir, 'backlog.md'),
+      PIPELINE_LOCK: lock,
+      PIPELINE_TURNO: '',
+      PIPELINE_LIMITE_MARGINE_MS: '0',
+      USERPROFILE: home,
+      HOME: home,
+    };
+    const diary = () => { try { return fs.readFileSync(path.join(dir, 'diario.md'), 'utf8'); } catch { return ''; } };
+    const runs = () => JSON.parse(fs.readFileSync(path.join(dir, 'esecuzioni.json'), 'utf8'));
+    const until = async (ok: () => boolean, ms = 25_000) => {
+      for (const end = Date.now() + ms; !ok();) {
+        if (Date.now() > end) throw new Error(`tempo scaduto\nDIARIO:\n${diary()}\nRUNS:\n${JSON.stringify(runs(), null, 2)}`);
+        await new Promise((r) => setTimeout(r, 150));
+      }
+    };
+    const runCmd = (...args: string[]) => spawnSync(process.execPath, [script, ...args], { env, encoding: 'utf8' }).stdout;
+    const spawnedPids: number[] = [];
+
+    try {
+      // --- Scenario A: processo vivo + altro task T990 vivo sullo stesso conto (`limiti.conto.finto: 1`) ---
+      const holder = spawn(process.execPath, [sleeper], { detached: true, stdio: 'ignore', windowsHide: true });
+      spawnedPids.push(holder.pid!);
+      // T991 parte come sospeso senza sessione così `esegui` lo lancia direttamente (figlio diretto, senza creare un worktree git)
+      // usando `sessioneNuova` (`--session-id <uuid>`).
+      fs.writeFileSync(path.join(dir, 'esecuzioni.json'), JSON.stringify({
+        T991: { id: 'T991', provider: 'finto', stima: 1, tentativi: 0, stato: 'sospeso', inizio: letto, fermoFino: '2026-01-01T00:00:00.000Z', dir },
+      }));
+
+      let outA = '';
+      const childA = spawn(process.execPath, [script, 'esegui', '--sempre', '--task', 'T991', '--max', '2'], {
+        env: { ...env, FAKE_RESET_IN_SEC: '6' },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      childA.stdout.on('data', (d) => { outA += d; });
+      childA.stderr.on('data', (d) => { outA += d; });
+      const endedA = new Promise<number>((resolve) => childA.on('close', (c) => resolve(c ?? -1)));
+
+      // Aspettiamo che la CLI finta prenda `turno test` e che `esegui` rilevi il limite prima del reset.
+      await until(() => fs.existsSync(path.join(dir, 'child-T991.json')));
+      const infoA = JSON.parse(fs.readFileSync(path.join(dir, 'child-T991.json'), 'utf8'));
+      spawnedPids.push(infoA.cliPid, infoA.turnPid);
+      await until(() => S().holderOf('test', { dir: lock })?.chi === 'T991');
+      await until(() => diary().includes('T991: fermo sul limite, riprende dopo le '));
+
+      // Prima del reset: `stato` segnala il limite, il processo vecchio è ancora vivo.
+      const statoOut = runCmd('stato');
+      expect(statoOut).toContain('T991: fermo sul limite, riprende dopo le ');
+      expect(S().alive(infoA.cliPid)).toBe(true);
+
+      // Al reset: `esegui` ferma CLI+figlio, libera `turno test`, rilancia con `--resume` e conclude `fatto`.
+      await until(() => runs().T991?.stato === 'finito', 25_000);
+      expect(runs().T991.esito).toContain('ESITO: fatto — ripreso dopo limite');
+      expect(runs().T991.tentativi).toBe(2);
+      expect((diary().match(/T991: fermo sul limite/g) ?? []).length).toBe(1);
+      expect((diary().match(/riprendo T991 su finto .* dopo il limite in sottofondo/g) ?? []).length).toBe(1);
+      // Il vecchio processo e il figlio che teneva `turno test` sono morti, e il turno `test` è libero!
+      await until(() => !S().alive(infoA.cliPid) && !S().alive(infoA.turnPid), 5_000);
+      expect(S().holderOf('test', { dir: lock })).toBeUndefined();
+      expect(S().turnsOf({ dir: lock }).test.chi).toBeUndefined();
+      // La ripresa ha usato `--resume` con la stessa sessione e il prompt giusto.
+      const resumedA = JSON.parse(fs.readFileSync(path.join(dir, 'resume-T991.json'), 'utf8'));
+      expect(resumedA.sess).toBe(infoA.sess);
+      expect(resumedA.prompt).toMatch(/comando in sottofondo/i);
+      expect(resumedA.prompt).toMatch(/sottoagenti/i);
+
+      runCmd('ferma', '--ora');
+      expect(await Promise.race([endedA, new Promise<number>((r) => setTimeout(() => r(-2), 15_000))]), outA).toBe(0);
+
+      // --- Scenario B: processo già vivo prima dell'avvio di `esegui` (riavvio di `orchestra`) + turno orfanato + conto pieno (`T990` vivo) ---
+      const extSession = 'sess-t992-ext';
+      const extCli = spawn(process.execPath, [fakeCli, '--session-id', extSession], {
+        cwd: dir,
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true,
+        env: { ...env, PIPELINE_TASK: 'T992', FAKE_RESET_IN_SEC: '-2', FAKE_DETACH_TURN: '1' }, // reset già passato di 2s e turno orfanato!
+      });
+      spawnedPids.push(extCli.pid!);
+      await until(() => fs.existsSync(path.join(dir, 'child-T992.json')));
+      const infoB = JSON.parse(fs.readFileSync(path.join(dir, 'child-T992.json'), 'utf8'));
+      spawnedPids.push(infoB.turnPid);
+      await until(() => S().holderOf('test', { dir: lock })?.chi === 'T992');
+
+      // Sia T990 (vivo) sia T992 (vivo esterno, non figlio di `esegui`) stanno sul conto `finto` (tetto conto = 1!).
+      fs.writeFileSync(path.join(dir, 'esecuzioni.json'), JSON.stringify({
+        T990: { id: 'T990', provider: 'finto', stima: 1, tentativi: 1, stato: 'in corso', pid: holder.pid, sessione: 'sess-t990', inizio: letto, dir },
+        T992: { id: 'T992', provider: 'finto', stima: 1, tentativi: 1, stato: 'in corso', pid: extCli.pid, sessione: extSession, inizio: letto, dir },
+      }));
+
+      let outB = '';
+      const childB = spawn(process.execPath, [script, 'esegui', '--sempre', '--max', '4'], {
+        env,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      childB.stdout.on('data', (d) => { outB += d; });
+      childB.stderr.on('data', (d) => { outB += d; });
+      const endedB = new Promise<number>((resolve) => childB.on('close', (c) => resolve(c ?? -1)));
+
+      // `esegui` adotta T992, vede che è fermo oltre il reset, lo ferma col figlio, libera il turno e lo riprende anche con T990 vivo!
+      await until(() => runs().T992?.stato === 'finito', 25_000);
+      expect(runs().T992.esito).toContain('ESITO: fatto — ripreso dopo limite');
+      expect(runs().T992.tentativi).toBe(2);
+      expect(runs().T990.stato).toBe('in corso'); // l'altro task sul conto non è stato toccato
+      await until(() => !S().alive(extCli.pid!) && !S().alive(infoB.turnPid), 5_000);
+      expect(S().holderOf('test', { dir: lock })).toBeUndefined();
+      const resumedB = JSON.parse(fs.readFileSync(path.join(dir, 'resume-T992.json'), 'utf8'));
+      expect(resumedB.sess).toBe(extSession);
+
+      runCmd('ferma', '--ora');
+      expect(await Promise.race([endedB, new Promise<number>((r) => setTimeout(() => r(-2), 15_000))]), outB).toBe(0);
+    } finally {
+      spawnSync(process.execPath, [script, 'ferma', '--ora'], { env });
+      for (const pid of spawnedPids) if (S().alive(pid)) S().killTree(pid);
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }, 90_000);
+});
