@@ -4875,3 +4875,7 @@
     - T784 · `X`: effetti e suoni da Lua (A11) (p32, stima 4 %, costo 5 ore 48 %): sfora la finestra delle 5 ore: costo 48 %, avanzo 15 %, reset 2026-12-24T17:00Z: solo con --rischio
 - [2026-12-24T15:00:27.398Z] task/T787 integrato in 3d; worktree e branch tolti.
 - [2026-12-24T15:00:27.527Z] aspetta: nessun lancio per ora; la domanda torna al prossimo cambiamento (un task finito, un reset, un task nuovo pronto)
+- [2026-12-24T15:03:29.903Z] riavvia --dopo: niente lanci nuovi
+- [2026-12-24T15:03:36.335Z] riavvio della pipeline (riavvia --dopo)
+- [2026-12-24T15:03:53.726Z] pipeline riavviata col codice nuovo (processo 41400)
+- [2026-12-24T15:04:56.569Z] lancio T783 su claude (Opus 5.6, sforzo extra) in H:\projects\rune\.claude\worktrees\t783 — lancia, rischio preso: sfora la finestra delle 5 ore: costo 54 %, avanzo 15 %, reset 2026-12-24T17:00Z
