@@ -81,7 +81,7 @@ Provato il 24/12 con le chiavi dell'autore (`lab/scripts/domande-lua-prova.ts`, 
 |---|---|---|---|
 | chiave di Google (`GEMINI_API_KEY`) | **sì**, provato | **mai**: `route` | sempre la regola: senza OpenRouter Jev non ha una via che non conserva |
 | OpenRouter (di chi ospita o dei giocatori) | sì | sì, con `provider.zdr` | sì, Jev con `provider.zdr` |
-| via diretta ad Anthropic, coda degli abbonamenti | sì se sotto c'è un'altra via per il modello del testo | mai | come sopra |
+| via diretta ad Anthropic (da sola, o per un modello di Claude) | sì | mai | la regola |
 | modelli locali | nel mondo del seme parole di repertorio; altrove `absent` | come accanto | la regola |
 
 **La via di OpenRouter non è provata coi modelli veri**: la chiave dell'autore aveva finito il suo limite (403, «5,12 $ di 5,00»). L'elenco
@@ -98,6 +98,8 @@ direttamente, con un testo della prova (nel gioco quella via è chiusa apposta).
   stimava 0,0007 $ a battuta: il contesto corto del Narratore (ruolo, principi, canone, lessico) è il doppio del previsto, e il
   ragionamento è quasi tutta l'uscita. Al tetto, un viandante spende al più 0,024 $ l'ora su Flash-Lite; con un modello più caro lo
   fermano i 5 centesimi. La riga «Richieste dei moduli» della stima della lobby conta 12 domande l'ora a manopola 1, un'ipotesi.
+- **Il riferimento dell'Ingegnere cresce** di circa 5 600 caratteri (1 400 token: la funzione, i tre generi coi loro campi, l'evento),
+  che vanno con ogni sua chiamata, nella parte che la cache serve. I campi uguali in più generi sono detti una volta sola.
 - **Scostamenti dalla specifica** (§ 5.10): i riferimenti e gli elenchi chiusi accanto al testo libero (è ciò che fa funzionare battute e
   testi sulla sola chiave di Google); la guardia di una scelta nella stessa chiamata della scelta; ciò che la guardia ferma non parte, invece
   di partire «restando nel mondo»; i tetti di chi paga rispondono con l'evento (`budget`) e non con `nil`; il salto segue anche gli eventi;
