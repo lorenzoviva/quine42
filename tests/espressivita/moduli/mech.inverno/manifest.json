@@ -1,0 +1,16 @@
+{
+  "id": "mech.inverno",
+  "name": "L'inverno",
+  "kind": "system",
+  "logic": "logic.lua",
+  "order": 60,
+  "events": [
+    "day:phase"
+  ],
+  "singleton": {
+    "almanacco": {
+      "days": 12,
+      "winter": 9
+    }
+  }
+}

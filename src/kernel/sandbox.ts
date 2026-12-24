@@ -59,6 +59,10 @@ export interface Host {
   carpet(): unknown;
   /** The nature of the world (T437, ADR-0224): `{geography, sky, day, gravity, oxygen}`, a copy; Lua reads it, never writes it. */
   nature(): unknown;
+  /** The hour of the world (T774, ADR-0427): `{day, phase, seconds, length}`, a copy; the day the kernel counts, the phase its people live by. */
+  day(): unknown;
+  /** The light of the hour (T774), 0..1: at a point (a planet's own day), or the world's without one. */
+  daylight(x?: unknown, y?: unknown): number;
   /**
    * The atlas at a tile (T441, ADR-0229): `{name, description, island}`, the region of the place (the Cartographer's or the master's, never one
    * held) and the id of the island whose land, beach or shallows the tile is, a copy; undefined where there is neither.
@@ -121,6 +125,11 @@ export interface Host {
    */
   wind(x: number, y: number): unknown;
   /**
+   * What the module running asks of the ambience (T774, ADR-0427; ambient.ts): a key of the closed list (`LUA_AMBIENT`) for the region of a
+   * point, or for the whole world without one (a system only), for `seconds` of the world; no value takes it back. True, or why not.
+   */
+  ambient_set(key: unknown, value?: unknown, x?: unknown, y?: unknown, seconds?: unknown, amount?: unknown, tiles?: unknown): true | string;
+  /**
    * The islands of an archipelago within r tiles of (x, y) (T441), or the stations and asteroids of the void (T445, `body`): `{id, name, x, y,
    * radius, islet, body}` each, the nearest first, at most `MAX_ISLANDS_SEEN`; empty in a world that is neither. Read only: they are the kernel's.
    */
@@ -163,6 +172,12 @@ export interface Host {
    * True when it was taken; false (or nothing) when its data is not plain data within the ceilings, the module said too many, or on a mirror.
    */
   emit(name: string, data: unknown): boolean | void;
+  /**
+   * A question of the module running to the Council (T786, ADR-0426): `{ticket}` for a question the kernel took, whose answer the module
+   * hears later as the event `council:answer`; `{why}` when it is not one, the module does not listen, or it asked too many. Never a payer:
+   * the kernel decides who pays.
+   */
+  ask(kind: unknown, data: unknown): { ticket: string } | { why: string };
   describe(value: unknown): string;
   fault(key: string, message: string): void;
   speed_at(x: number, y: number): number;
@@ -658,6 +673,8 @@ function emptyHost(): Host {
     player_set: () => undefined,
     carpet: () => ({ strength: 1, rate: 6, active: true, ox: 0, oy: 0 }),
     nature: () => ({ geography: 'continent', sky: 'earth', day: 600, gravity: 1, oxygen: false }),
+    day: () => ({ day: 0, phase: 'day', seconds: 72, length: 600 }),
+    daylight: () => 1,
     region_at: () => undefined,
     air_at: () => true,
     stratum_at: () => undefined,
@@ -673,6 +690,7 @@ function emptyHost(): Host {
     uncover: () => undefined,
     field: () => undefined,
     wind: () => undefined,
+    ambient_set: () => 'il modulo non è ancora approvato',
     field_add: () => false,
     islands: () => [],
     vehicle: () => undefined,
@@ -686,6 +704,7 @@ function emptyHost(): Host {
     time: () => 0,
     log: () => {},
     emit: () => false,
+    ask: () => ({ why: 'module' }),
     describe: () => '',
     fault: () => {},
     speed_at: () => 1,

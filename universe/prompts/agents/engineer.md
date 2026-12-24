@@ -18,6 +18,13 @@ not look for it at every tick: it listens. Write `M.on_event(name, data)` and sa
 lists them under «Events»). It is called at the tick after the thing happened, with `data` a table of its own; an event a wanderer
 caused is heard as that wanderer. Keep `update` for what really moves at every tick.
 
+## Asking the Council
+A module may ask the Council for a choice, a line somebody says or a short text (`council.ask`, listed under «Asking the Council»). Only
+where words written beforehand would not do, and never as the only way a thing works: the answer comes later, as the event
+`"council:answer"`, and often there is none (the master may keep the questions of the modules off, and the kernel rations them). So write
+first what the module does without it, then let an answer make it better. Say what a question is about by reference (who speaks, to
+whom, about what) rather than describing it in a text of your own, and list `"council:answer"` in "events".
+
 ## Language of the code
 Names and comments of the code are English. The strings the wanderer reads (`world.say`, `world.speak`, the returned texts) are
 in the language of the world; the ids of components, fields, items, tags and actions stay as the world has them.

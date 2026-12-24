@@ -76,6 +76,16 @@ export interface CallOptions {
   specialty?: string;
   /** Hears what the call cost (T777: `EngineerRequest`). */
   onRecord?: TextCall['onRecord'];
+  /**
+   * Only the head of the world, as a task with a focus has it (T786): no whole bible and no catalogue, for a short task that needs the
+   * tone and the language and not the list of everything.
+   */
+  brief?: boolean;
+  /**
+   * The prompt carries free text a wanderer may have written and did not send to the Council themselves (T786, ADR-0426: what a module
+   * asks). The call is made only on models that keep nothing of it (`AiModels.keepsNothing`): else it is not made (`KeptRoute`).
+   */
+  freeText?: boolean;
 }
 
 /**
@@ -351,6 +361,17 @@ export class CouncilAbsent extends Error {
   }
 }
 
+/**
+ * A call the Council does not make because its free text would leave along a route that keeps what it reads (T786, rule 9): who asked
+ * does without.
+ */
+export class KeptRoute extends Error {
+  constructor(readonly task: string) {
+    super(`«${task}»: il testo libero parte solo su una via che non conserva niente`);
+    this.name = 'KeptRoute';
+  }
+}
+
 export class Council {
   readonly feed: FeedEntry[] = [];
   onFeed?: (e: FeedEntry) => void;
@@ -557,22 +578,51 @@ export class Council {
    * local models, as a call that writes gets them; a failure or an answer outside the options gets the rule, question by question. Never
    * throws: whoever asks always has an answer it can use.
    */
-  async decide(agent: AgentId, task: string, call: Pick<DecisionCall, 'state' | 'questions' | 'rule'> & { chi?: string }): Promise<Decisions> {
+  async decide(agent: AgentId, task: string, call: Pick<DecisionCall, 'state' | 'questions' | 'rule'> & { chi?: string; told?: (by: 'layer' | 'rule', failed?: string) => void }): Promise<Decisions> {
     const chi = call.chi ?? this.payer?.(task) ?? COMUNE;
     const full: DecisionCall = { agent, task, state: call.state, questions: call.questions, rule: call.rule, chi };
     try {
       if (decisionKnob(task) === undefined) {
         this.say('kernel', 'info', `«${task}» non è una decisione del censimento: vale la regola`, undefined, task);
+        call.told?.('rule');
         return ruleDecisions(full);
       }
-      const sealed = this.readOnly?.() !== undefined;
-      // The free text of a wanderer leaves only along a route that keeps nothing (D55.2, ADR-0204); along any other the local models answer.
-      const local = (freeTextDecision(task) && !keepsNothing(this.decisions)) || sealed || (!!this.hasCredits && !this.hasCredits(chi)) || !!this.rationed?.(task);
-      return settleDecisions(full, await (local ? this.localAiModels : this.decisions).decide(full));
+      const local = this.decidesLocally(task, chi, true);
+      const answers = await (local ? this.localAiModels : this.decisions).decide(full);
+      // Who answered (T786): the layer, or the rule (the local models answer with it).
+      call.told?.(local || this.decisions === this.localAiModels ? 'rule' : 'layer');
+      return settleDecisions(full, answers);
     } catch (e) {
       this.say('kernel', 'info', `«${task}»: ${(e as Error).message}; vale la regola`, undefined, task);
+      call.told?.('rule', (e as Error)?.message || 'nessuna risposta');
       return ruleDecisions(full);
     }
+  }
+
+  /**
+   * Whether a decision of a task is answered by the rule without the layer: its free text has no route that keeps nothing (D55.2,
+   * ADR-0204), the universe is read only, who pays has no credits, the master's knob keeps it (`draw`: its share is drawn, as a call).
+   */
+  private decidesLocally(task: string, chi: string, draw: boolean): boolean {
+    const sealed = this.readOnly?.() !== undefined;
+    // The free text of a wanderer leaves only along a route that keeps nothing; along any other the local models answer.
+    return (freeTextDecision(task) && !keepsNothing(this.decisions)) || sealed || (!!this.hasCredits && !this.hasCredits(chi)) || !!this.rationed?.(task, draw);
+  }
+
+  /**
+   * Whether a decision of a task would be asked of the layer now (T786), and not answered by the rule: a task the census names as a
+   * decision, a layer that is not the local models, and none of what keeps a call from it. A knob above 0 counts as open: nothing is drawn.
+   */
+  decides(task: string, chi?: string): boolean {
+    return decisionKnob(task) !== undefined && this.decisions !== this.localAiModels && !this.decidesLocally(task, chi ?? this.payer?.(task) ?? COMUNE, false);
+  }
+
+  /**
+   * Whether a call of `task` that carries free text nobody sent themselves (`CallOptions.freeText`, T786) would leave along a route that
+   * keeps nothing of it (rule 9): the models the call would reach say so (`AiModels.keepsNothing`). Where they do not, the call is not made.
+   */
+  freeTextGoes(agent: AgentId, task: string, chi?: string, model?: string): boolean {
+    return this.route(task, chi ?? this.payer?.(task) ?? COMUNE, false).models.keepsNothing?.({ agent, task, model }) === true;
   }
 
   /**
@@ -732,6 +782,11 @@ export class Council {
       this.say('kernel', 'info', `«${task}»: il Concilio non c'è per questo mondo, nessuna chiamata`, undefined, task);
       throw new CouncilAbsent(task);
     }
+    // Free text nobody sent to the Council themselves (T786, rule 9): only where nothing of it is kept, whatever the caller checked before.
+    if (opts.freeText && models.keepsNothing?.({ agent, task, model: opts.model }) !== true) {
+      this.say('kernel', 'info', `«${task}»: il testo libero parte solo su una via che non conserva niente, nessuna chiamata`, undefined, task);
+      throw new KeptRoute(task);
+    }
     if (sealed) this.say('kernel', 'info', `«${task}»: questo universo si legge soltanto, i modelli locali`, undefined, task);
     else if (useLocal && !noCredits) this.say('kernel', 'info', `«${task}»: i modelli locali, come ha regolato il master`, undefined, task);
     if (noCredits) {
@@ -741,7 +796,7 @@ export class Council {
     // changes at every call and opens the prompt instead.
     const cache = CACHED_AGENTS.has(agent);
     const parts = typeof opts.system === 'string' || opts.system === undefined ? [opts.system] : opts.system;
-    const { system, breaks } = systemOf([role, COUNCIL_PRINCIPLES, languageBlock(languageOf(this.files)), this.context(agent, !!focus)], parts, cache ? '' : focus);
+    const { system, breaks } = systemOf([role, COUNCIL_PRINCIPLES, languageBlock(languageOf(this.files)), this.context(agent, !!focus || !!opts.brief)], parts, cache ? '' : focus);
     return models.text({
       agent,
       task,
@@ -749,6 +804,7 @@ export class Council {
       ...(breaks.length ? { cacheBreaks: breaks } : {}),
       ...(opts.specialty ? { specialty: opts.specialty } : {}),
       ...(opts.onRecord ? { onRecord: opts.onRecord } : {}),
+      ...(opts.freeText ? { freeText: true } : {}),
       prompt: cache && focus ? `${focus}\n\n${prompt}` : prompt,
       ...(cache ? { cache } : {}),
       schema: opts.schema,

@@ -10002,7 +10002,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: —
 - Esito: merge di `task/T790` dopo `T777` (commit `045a405f`), versione kernel `0.14.43` in `package.json`, `src/kernel/version.ts`, `universe/universe.json` e ADR-0425; verificati gli auto-merge (`kernel.ts`, `types.ts`, `AGENTS.md` a 54 189 B, `struttura.md`, indice ADR 0424→0425), rigenerati Contratto (`npm run contratto`) e censimento del glossario (`tools/glossario/glossario.mjs`); `typecheck` (turno), 23 file mirati (292 test) e `tests/sicurezza/` (53 file, 790 test) tutti verdi al primo giro. Manca: nulla. Non provato: la suite intera non è stata rilanciata qui (la rifà `T774`). Sicurezza: nessuna superficie nuova (`checkRoles` e `checkWords` limitano già numero di voci e lunghezza di ogni testo, rifiutano metacaratteri regex e caratteri di controllo, `society` non esce ai client, e un modulo rifiutato ripiega sul seme senza fermare il mondo, regola 7).
 
-### T801 · Integrare T786 e T774 dopo T777 e T790 — `da fare`
+### T801 · Integrare T786 e T774 dopo T777 e T790 — `fatto` (`350679a7`)
 - Pipeline: claude · sforzo extra · stima 3% · approvato · priorità 1
 - Step: —
 - Confine: quello di `T786` (kernel K1 → espone: `council.ask`, l'evento `council:answer`, i compiti `lua.choose`, `lua.say`, `lua.write`, la manopola `scripts`) e di `T774` (kernel K5 → espone: `world.day`, `world.daylight`, `world.ambient_set`); il merge non aggiunge altro
@@ -10021,6 +10021,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no, perché un solo task alla volta verifica nel browser e ora è `T775`. L'esito dice `BROWSER: da verificare` e i due controlli a schermo li fa `T782`.
 - Quando è fatto: due commit di merge su `task/T801`; test e typecheck verdi; righe `BROWSER:`, `CONFINE:` e Sicurezza.
 - Dipende da: —
+- Esito: T786 e T774 integrati in `task/T801` con due commit di merge (kernel 0.14.44 poi 0.14.45, ADR-0426 e ADR-0427, V-068 e V-069), entrambi i lati tenuti, tabelle del Contratto e censimento rigenerati, `AGENTS.md` 54.733 byte. In più rispetto al merge: pesi di `forge.code` e `forge.fix` in `CALL_TOKENS` e tabella di `costi.md` rifatti sul riferimento dell'API di oggi (18.800 → 26.700 token di prompt, contati a 3,5 caratteri per token, non misurati); `confine.md` aggiornato; quattro test nuovi su `scripts` ed `engineerTier` insieme e su ciò che arriva a un client. Test: typecheck verde; suite intera verde al primo giro (524 file, 6.182 passati, 1 saltato), nessun rosso da attribuire né file da rilanciare. Sicurezza: nessuna superficie nuova oltre a V-068 e V-069, chiuse alla nascita nei loro task; `registro.test.ts` è verde. Manca: `docs/pipeline/domande/T786.md` resta aperta, la chiude l'orchestratore; chi allunga il riferimento dell'API deve rifare a mano il conto dei token (come, è in `costi.md`). Non provato: nessuna chiamata pagata, quindi OpenRouter con la ritenzione zero e l'Ingegnere coi modelli veri restano da provare; niente visto a schermo.
 
 ### T802 · Integrare T775 sopra T801 — `da fare`
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 1
