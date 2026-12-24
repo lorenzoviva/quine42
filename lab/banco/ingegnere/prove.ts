@@ -1,0 +1,212 @@
+// The trial of a mechanic of the Engineer's bench (T787) in a whole world, where the cases it wrote for itself do not look: every button is pressed
+// by a clumsy player, the days go by, the world closes and opens again, a second wanderer comes. Nothing of the module is known beforehand (each
+// model names its components as it likes): what is looked at is what every module has, its faults, the fields its panel shows, the words it says.
+// The same trial for every module, with the kernel's own pieces and no call to a model.
+
+import { MockAiModels } from '../../../src/kernel/ai/mock';
+import { bundledFiles } from '../../../src/kernel/bundle';
+import { MemoryChunks } from '../../../src/kernel/chunks';
+import { Kernel } from '../../../src/kernel/kernel';
+import { memoryStore } from '../../../src/kernel/repo';
+import type { FileMap, Manifest } from '../../../src/kernel/types';
+
+const DT = 1 / 20;
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** What a wanderer of the trial has in the bag: what the ten requests spend, the same for every module. */
+export const KIT: ReadonlyArray<[string, number]> = [
+  ['item.moneta', 60],
+  ['item.asse', 12],
+  ['item.chiodi', 12],
+  ['item.grano', 4],
+];
+
+export interface TrialModule {
+  manifest: Manifest;
+  logic: string;
+  components?: Record<string, unknown>;
+}
+
+export interface Step {
+  did: string;
+  said: string[];
+  panel: Record<string, unknown>;
+}
+
+export interface WorldTrial {
+  steps: Step[];
+  /** The faults of the module alone in the world, after it opened again, and with a second wanderer: each once. */
+  faults: { alone: string[]; reopened: string[]; many: string[] };
+  /** The fields of its own the panel shows that the play had changed, and of those the ones that came back as if nothing had been. */
+  changed: string[];
+  forgotten: string[];
+  /** The fields of its own the panel of the second wanderer shows as nothing at all. */
+  blank: string[];
+  /** A tick of the world with the module and without, in milliseconds (the median of a hundred). */
+  tickMs: { with: number; without: number };
+  error?: string;
+}
+
+/** The components of the kernel a panel may show: they last by themselves and are not the module's work. */
+const KERNEL_FIELDS = /^(?:needs|states|hand|player|pos|inventory)\./;
+
+const filesWith = (m: TrialModule, many = false): FileMap => {
+  const cfg = JSON.parse(bundledFiles['universe.json']);
+  return {
+    ...bundledFiles,
+    ...(many ? { 'universe.json': JSON.stringify({ ...cfg, game: { ...cfg.game, mode: 'multiplayer', master: 'me' } }, null, 2) } : {}),
+    [`modules/${m.manifest.id}/manifest.json`]: JSON.stringify(m.manifest),
+    [`modules/${m.manifest.id}/logic.lua`]: m.logic,
+  };
+};
+
+function localModels(): MockAiModels {
+  const ai = new MockAiModels();
+  ai.corruptRate = 0;
+  return ai;
+}
+
+/** A world as a restart opens it, its places laid. */
+async function open(files: FileMap, chunks: MemoryChunks): Promise<Kernel> {
+  const k = await Kernel.boot({ files, store: memoryStore(), ai: localModels(), chunks });
+  for (let i = 0; i < 80; i++) {
+    k.tick(DT);
+    await pause(20);
+    if ([...k.chunks.values()].every((c) => c.stage !== 'draft')) break;
+  }
+  k.tick(DT);
+  return k;
+}
+
+/** The faults of a module, each time one is raised: a fault may be cleared by the next call that goes well. */
+function listen(k: Kernel, id: string): string[] {
+  const out: string[] = [];
+  const add = (key: string, message: string) => {
+    if (!key.startsWith(`module:${id}:`) && !key.startsWith(`manifest:modules/${id}/`)) return;
+    const line = `${key.replace(`module:${id}:`, '')}: ${message}`;
+    if (!out.includes(line) && out.length < 12) out.push(line);
+  };
+  for (const f of k.faults.list()) add(f.key, f.message);
+  const prev = k.faults.onRaise;
+  k.faults.onRaise = (f, isNew) => {
+    add(f.key, f.message);
+    prev?.(f, isNew);
+  };
+  return out;
+}
+
+/** The starting components of the wanderer, as `Kernel.forgeMechanic` gives them. */
+function begin(k: Kernel, m: TrialModule): void {
+  for (const [name, data] of Object.entries(m.components ?? {})) if (data && typeof data === 'object' && !k.ecs.has(k.wandererEntity, name)) k.ecs.set(k.wandererEntity, name, structuredClone(data));
+}
+
+const equip = (k: Kernel): void => {
+  for (const [item, n] of KIT) k.give(item, n);
+};
+
+const median = (xs: number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
+
+function tickCost(k: Kernel): number {
+  const ms: number[] = [];
+  for (let i = 0; i < 100; i++) {
+    const t = performance.now();
+    k.tick(DT);
+    ms.push(performance.now() - t);
+  }
+  return Math.round(median(ms) * 100) / 100;
+}
+
+export async function tryInWorld(m: TrialModule): Promise<WorldTrial> {
+  const out: WorldTrial = { steps: [], faults: { alone: [], reopened: [], many: [] }, changed: [], forgotten: [], blank: [], tickMs: { with: 0, without: 0 } };
+  const panel = m.manifest.ui;
+  const buttons = (panel?.elements ?? []).filter((e) => e.type === 'button').map((e) => e.id!);
+  const fields = [...new Set((panel?.elements ?? []).map((e) => e.field).filter((f): f is string => !!f))];
+  const own = fields.filter((f) => !KERNEL_FIELDS.test(f));
+  const id = m.manifest.id;
+  const read = (k: Kernel): Record<string, unknown> => Object.fromEntries(fields.map((f) => [f, structuredClone(k.uiValue(f)) ?? null]));
+  try {
+    // --- alone
+    const chunks = new MemoryChunks();
+    const k = await open(filesWith(m), chunks);
+    out.faults.alone = listen(k, id);
+    const said: string[] = [];
+    k.bus.on('ui:message', (x: { text: string }) => said.push(x.text));
+    begin(k, m);
+    equip(k);
+    const play = (seconds: number) => {
+      for (let t = 0; t < seconds; t += DT) k.tick(DT);
+    };
+    const step = (did: string, act: () => void, seconds: number) => {
+      said.length = 0;
+      act();
+      play(seconds);
+      out.steps.push({ did, said: [...new Set(said)].slice(0, 4), panel: read(k) });
+    };
+    const day = k.daySeconds();
+    step('the world opens', () => undefined, 1);
+    const start = read(k);
+    for (const b of buttons) step(`button ${b}`, () => k.uiAction(panel!.id, b), 1);
+    step('ten seconds go by', () => undefined, 10);
+    step('walks to the right for two seconds', () => k.input.setHeld('right', true), 2);
+    k.input.releaseAll();
+    for (const b of buttons) step(`button ${b}, twice in a row`, () => (k.uiAction(panel!.id, b), k.uiAction(panel!.id, b)), 6);
+    // The things of the place break: a third of what stands around, by the hand of who plays (an event of the world for who listens).
+    step('breaks a thing nearby', () => {
+      const at = k.wandererCarpet();
+      const near = k.ecs.query('module', 'pos').filter((e) => e !== k.wandererEntity && !k.ecs.get(e, 'wander') && Math.hypot(k.ecs.get(e, 'pos').x - at.x, k.ecs.get(e, 'pos').y - at.y) < 30);
+      if (near.length) (k as unknown as { breakEntity(id: number, by?: string): void }).breakEntity(near[0], k.wanderer().id);
+    }, 2);
+    for (let q = 1; q <= 4; q++) step(`a quarter of a day goes by (${q})`, () => (k.time += day / 4), 2);
+    for (const b of buttons) step(`button ${b}, the day after`, () => k.uiAction(panel!.id, b), 3);
+    const before = read(k);
+    out.tickMs.with = tickCost(k);
+
+    // --- closed and opened again
+    out.changed = own.filter((f) => JSON.stringify(start[f]) !== JSON.stringify(before[f]));
+    k.saveState();
+    await pause(700);
+    const files = { ...k.files };
+    k.sandbox.close();
+    const again = await open(files, chunks);
+    out.faults.reopened = listen(again, id);
+    for (let t = 0; t < 2; t += DT) again.tick(DT);
+    const after = read(again);
+    // Forgotten: what the play had changed is nothing at all, or is again what it was at the very start.
+    out.forgotten = out.changed.filter((f) => after[f] === null || JSON.stringify(after[f]) === JSON.stringify(start[f]));
+    out.steps.push({ did: 'the world is closed and opened again', said: [], panel: after });
+    for (const b of buttons) {
+      again.uiAction(panel!.id, b);
+      for (let t = 0; t < 1; t += DT) again.tick(DT);
+    }
+    out.steps.push({ did: 'every button once more', said: [], panel: read(again) });
+    again.sandbox.close();
+
+    // --- two wanderers
+    const two = await open(filesWith(m, true), new MemoryChunks());
+    out.faults.many = listen(two, id);
+    for (const who of ['bea', 'ugo']) two.addWanderer(who, who === 'bea' ? 'Bea' : 'Ugo');
+    for (const who of ['bea', 'ugo']) two.as(who, () => equip(two));
+    for (let t = 0; t < 1; t += DT) two.tick(DT);
+    for (const b of buttons)
+      for (const who of ['bea', 'ugo']) {
+        two.as(who, () => two.uiAction(panel!.id, b));
+        for (let t = 0; t < 1; t += DT) two.tick(DT);
+      }
+    out.blank = own.filter((f) => two.as('ugo', () => two.uiValue(f)) === undefined);
+    two.sandbox.close();
+  } catch (e) {
+    out.error = (e as Error).message;
+  }
+  return out;
+}
+
+let bare: number | undefined;
+/** A tick of the seed's world without any mechanic, measured once a process, on the same machine. */
+export async function bareTick(): Promise<number> {
+  if (bare === undefined) {
+    const k = await open({ ...bundledFiles }, new MemoryChunks());
+    bare = tickCost(k);
+    k.sandbox.close();
+  }
+  return bare;
+}
