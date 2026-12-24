@@ -10114,7 +10114,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: —
 - Esito: uniti `task/T801` (`802ebd2a`) e `task/T775` (`112648e9`, kernel 0.14.46, ADR-0428, V-070), risolti i 13 conflitti, aggiornati `CALL_TOKENS` (`forge.code` 28 000 / 22 500, `forge.fix` 28 200 / 22 500 su 48 295 caratteri) e `docs/architettura/costi.md`, rigenerati Contratto e censimento del glossario; typecheck, 19 file mirati (324 test), `tests/sicurezza/` (56 file, 829 test, `registro.test.ts` senza buchi) e suite intera (526 file, 6 209 verdi, 1 saltato) tutti verdi; `T801` integrato in `3d` sullo stesso commit `350679a7`, nessun riallineamento aggiuntivo necessario; sicurezza: nessuna superficie nuova oltre V-070 già nel registro. Manca: nulla per l'integrazione. Non provato: browser (già verificato in T775, `docs/catture/T775/`).
 
-### T803 · Verifica nel browser di T791 e T781: la gente vestita secondo il mestiere, i bivi, la corsa dell'ippodromo — `da fare`
+### T803 · Verifica nel browser di T791 e T781: la gente vestita secondo il mestiere, i bivi, la corsa dell'ippodromo — `fatto` (`969ae059`)
 - Pipeline: claude · sforzo high · stima 2% · approvato · browser · priorità 17
 - Step: 46
 - Contesto: `T791` e `T781` li fa `neon`, che non ha il browser: i loro controlli a schermo sono qui (`traccia T791`, `traccia T781`, riga `BROWSER:`).
@@ -10129,3 +10129,4 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: sì.
 - Quando è fatto: le foto in `docs/catture/T803/` col loro `README.md`, riga `BROWSER:` nell'esito; commit su `task/T803`.
 - Dipende da: T781, T791
+- Esito: verificati a schermo T791, T781 e T775 in molti, con foto e README in `docs/catture/T803/` e banco in `lab/banco/verifica-t803/`; typecheck verde, nessun file del gioco cambiato. Cinque difetti da fare task: (1) T781, la corsa sparisce quando si scarica un luogo qualunque (`checks` è `userdata`, non `table`); (2) T781, anello avanti e indietro se la pista non è tutta caricata; (3) T781, due cavalli sovrapposti (corsie 0,33 e 0,4); (4) già prima, la gente generata è solida e non cammina; (5) già prima, un capo scelto non si indossa a tasche piene. Non provato: i modelli veri; lo sparire della corsa in due schede.
