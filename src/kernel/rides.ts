@@ -5,7 +5,12 @@
 // written by hand, one of its own on land and one on the water, which the Narrator names), the requests the Forge receives for them, and which of
 // them the library lacks (`ridesLacking`: a vehicle of the Council of the same medium whose name says it). The Genesis asks the Forge for the
 // ones its cast lacks; the director of the library (`rides`, library.ts) for those a world of before lacks.
+//
+// And what runs on the lines of the world's rails (T770, ADR-0417): never of a setting's list, but of the kind of net itself. A line that is
+// served (`net.service`) and has no car of its own lacks one (`lineCarsLacking`): its first car, then the one that follows it; the request is
+// made of what the kind of net says (`lineRequest`), so no word for what runs on rails is written here.
 
+import type { LineService } from './trains';
 import { themeOfText, type WorldTheme } from './themes';
 import type { VehicleMedium } from './vehicle';
 import { vehicleMediumIn, worldMedia } from './vehicleclaim';
@@ -31,7 +36,7 @@ const BOAT = ride('boat', 'water', 'barca a remi tirata a riva o legata a un pal
 
 /**
  * The vehicles of each theme of the Genesis (`WORLD_THEMES`), the most common first: what its people leave in the street, in the yard, on the
- * shore. Never what runs on rails or flies (the kernel moves neither: a tram, an airship, a flying car stay things).
+ * shore. Never what runs on rails (a line of the world asks for its own: `lineCarsLacking`) nor what flies (an airship, a flying car stay things).
  */
 export const SETTING_RIDES: Readonly<Record<WorldTheme['id'], readonly SettingRide[]>> = {
   moderno: [
@@ -120,3 +125,47 @@ export function ridesLacking(setting: readonly SettingRide[], library: ReadonlyA
  */
 export const asksRide = (r: SettingRide, request: string, media?: readonly VehicleMedium[]): boolean =>
   own(r) ? vehicleMediumIn(request, [], media) === r.medium : r.words.test(head(request));
+
+// --- What runs on the lines (T770, ADR-0417) ------------------------------------------------------------------------------------------
+
+/** A served line of the world's rails as its kind of net says it: its service, the name of the line, whether its rails lie in the street. */
+export interface ServedNet extends LineService {
+  name: string;
+  /** What its module says it is, where it says more than its name. */
+  about?: string;
+  street: boolean;
+}
+
+/** A car a line of the world lacks: what the Forge is asked, and which of the line's two cars it will be. */
+export interface LineCar {
+  /** The deficit of the library says it (`rides:<key>`): the id of the kind of net, with `COACH` for the car that follows. */
+  key: string;
+  line: ServedNet;
+  /** The module of the line's first car, for the car that follows it in its train; absent, this is the first. */
+  behind?: string;
+}
+
+/** What marks the key of the car that follows the first one. */
+export const COACH = ':coach';
+
+/** Whether the key of a ride is a line's (its kind of net, `net.<name>`), not one of a setting's (`SettingRide.key`). */
+export const isLineKey = (key: string): boolean => key.startsWith('net.');
+
+/**
+ * The cars the served lines of a world lack (T770), a line after the other: its first car, where the line says none that is there and the
+ * library has none that is no other line's; then, once the Council made it one, the car that follows it, where its train has more than one.
+ * `cars`: the vehicles on rails of the library long enough for a line (their module), and whether the Council made them. At most two a line.
+ */
+export function lineCarsLacking(lines: readonly ServedNet[], cars: ReadonlyMap<string, { council: boolean }>): LineCar[] {
+  const said = new Set(lines.flatMap((l) => [l.vehicle, l.coach]));
+  const free = [...cars.keys()].some((id) => !said.has(id));
+  return lines.flatMap((line): LineCar[] => {
+    const first = line.vehicle !== undefined ? cars.get(line.vehicle) : undefined;
+    if (!first) return free ? [] : [{ key: line.net, line }];
+    return line.cars > 1 && first.council && !(line.coach !== undefined && cars.has(line.coach)) ? [{ key: `${line.net}${COACH}`, line, behind: line.vehicle! }] : [];
+  });
+}
+
+/** What is asked for a line, in a line (the words of the kind of net; the shortfalls and the feed show it): what the Forge is told more is its own (`ForgeLine`). */
+export const lineRequest = (car: LineCar, first?: string): string =>
+  car.behind ? `la carrozza che segue «${first ?? car.behind}» sui binari di «${car.line.name}»` : `${car.line.ride ?? 'ciò che porta la gente'}, sui binari di «${car.line.name}»`;

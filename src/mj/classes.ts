@@ -47,7 +47,24 @@ export const CLASSES: AssetClass[] = [
   // the kernel brings it to every opening and turns it open. L the leaf (the building's colour), G glass, F its frame, K brass, R iron.
   { id: 'opening', taglia: 'medium', name: 'anta di una porta', tiles: [1, 0.2, 2], minHeight: 0.9, hint: 'a shut leaf filling its box' },
   { id: 'vessel', taglia: 'large', name: 'nave o barca', tiles: [2.5, 6, 4], minHeight: 0.3, hint: 'boat, ship, raft: the bow toward the front (large y), a hull under its waterline and a deck one walks on (see «Vessels»)' },
+  // What carries people on rails (T770, ADR-0417): long enough for more than one, never past what its track leaves it (`RAILCAR_ROOM`). Its box is the
+  // whole car, the bow toward the front; at Medium the cart of a mine.
+  { id: 'railcar', taglia: 'large', name: 'carrozza su rotaia', tiles: [1.5, 3.5, 2], minHeight: 0.2, hint: 'what runs on rails: the bow toward the front (large y), a floor at the height of the platforms, a gate on each long side (see «Railcars»)' },
 ];
+
+/**
+ * What a track leaves to a car, in tiles (T770, ADR-0417): `radius` the tightest curve of the nets (`NET_LIMITS.rail`), `half` from the middle of the
+ * track to where a platform begins (`STRIPS`: a track of 2). The corners of a car on that curve are `hypot(radius + width / 2, length / 2)` from its
+ * centre: the box of the class `railcar` at Large is the longest at its width that stays within `radius + half` (`railcarFits`).
+ */
+export const RAILCAR_ROOM = { radius: 6, half: 1 } as const;
+
+/** Whether a car of this width and length (tiles) stays within its track on the tightest curve, clear of the platforms on a straight (T770). */
+export const railcarFits = (width: number, length: number): boolean =>
+  width > 0 && length > 0 && width / 2 < RAILCAR_ROOM.half && Math.hypot(RAILCAR_ROOM.radius + width / 2, length / 2) <= RAILCAR_ROOM.radius + RAILCAR_ROOM.half;
+
+/** Whether a class is the railcars' (T770): what runs on rails, checked as a car people ride (`src/kernel/railcar.ts`). */
+export const isRailcar = (c: Pick<AssetClass, 'id'> | undefined): boolean => c?.id === 'railcar';
 
 /**
  * The boxes of the vessels in tiles (T440, `docs/design/acqua-spazio.md` § 1.6), size by size: long boxes, not the squares of D&D (a ship

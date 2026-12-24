@@ -90,7 +90,7 @@ e offline (`tests/via-sola.test.ts`). Un luogo composto non è una carta e conta
 luoghi pianificati prima restano. I veicoli del Concilio (ADR-0364, T678; prima uno, una volta su due): uno in ogni luogo abitato, in un porto e sulle strade
 larghe, uno in più sulle strade larghe e nel centro della sua terra, ogni tanto uno in più in un abitato, al più tre (`ridesWanted`,
 `PLACE_RIDES`), fra quelli che il kernel dice capaci di muoversi lì (`ridesFor`), parcheggiati lungo la strada senza tagliare la via
-(`parkingGround`, → `veicoli.md`); i mezzi della sua ambientazione li chiedono la Genesi e il genere `rides` dell'arricchimento (`growRides`). Ciò che solo il Cartografo metteva (le cose in un'enclave, sul fondale, in cantina, i nomi a terra, le cose nuove per
+(`parkingGround`, → `veicoli.md`); i mezzi della sua ambientazione, e ciò che corre sulle linee dei suoi binari (ADR-0417, → `reti-del-mondo.md`), li chiedono la Genesi e il genere `rides` dell'arricchimento (`growRides`). Ciò che solo il Cartografo metteva (le cose in un'enclave, sul fondale, in cantina, i nomi a terra, le cose nuove per
 la Fucina) non nasce più da un luogo: i piani di prima lo tengono, e ciò che chiedono ancora al Concilio (`asks`) aspetta il raggio (ADR-0245).
 `composeAt(cx, cy)` dà il piano che il kernel comporrebbe, senza caricarlo né salvarlo (console e test). Offline un universo del
 Concilio non ha più bozze; il personaggio senza individuo resta archetipo e il luogo composto non chiede niente ai modelli locali (ADR-0222). I pesi

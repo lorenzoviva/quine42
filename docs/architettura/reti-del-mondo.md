@@ -26,7 +26,8 @@ dei nodi a tre e quattro bracci, gli scambi, il veicolo su rotaia;
 servizio di una linea come funzione dell'ora;
 [ADR-0412](../adr/0412-le-stazioni-e-le-banchine-sui-binari.md) (C17, T739) per **le stazioni**;
 [ADR-0413](../adr/0413-le-vie-del-campo-i-tracciati-fuori-griglia.md) (C22, T744) per **le vie del campo**: fuori città le maestre e le
-ferrovie lasciano i confini su rettilinei e archi ampi.
+ferrovie lasciano i confini su rettilinei e archi ampi;
+[ADR-0417](../adr/0417-la-libreria-di-un-mondo-coi-binari-ha-cio-che-vi-corre.md) (T770) per **ciò che corre su una linea**: chi lo chiede, com'è fatto.
 Un universo di prima non ha tipi di rete finché non li riceve (`--rigenera reti`, il master): finché non ne ha, niente cambia.
 
 Il principio: **le reti stanno sui confini fra i luoghi, i lotti dentro i luoghi.** Un confine è l'unica cosa su cui due luoghi vicini sono
@@ -57,6 +58,7 @@ luoghi sono d'accordo è il **pezzo** della sua linea ([Le vie del campo](#le-vi
 | `tests/binario.test.ts`, `tests/tram.test.ts`, `tests/tram-molti.test.ts`, `tests/tram-criteri.ts`, `tests/sicurezza/binario.test.ts` | i binari: il percorso puro sui due rilievi di prova (nessun gomito, tangente continua, i pezzi sulle rotaie posate, ogni tratta un percorso, gli scambi, il filo); un tram su una linea di più di sei luoghi con la curva ampia e lo scambio, da soli e in molti; lo scambio a mano, il disegno, il salvataggio; V-061 |
 | `src/kernel/trains.ts` | i treni e il servizio (T738), puro: il servizio di un tipo di rete (`lineService`), l'orario (`timetable`, `runAt`, `nextAt`, `turnedBack`, `lateness`), le percorrenze (`stretchOf`, `spanServed`, `stretchesOn`) e la loro via con le fermate (`lineWay`), i tetti e le parole (`TRAIN_WORDS`) |
 | `tests/treno.test.ts`, `tests/corsa.test.ts`, `tests/treno-molti.test.ts`, `tests/treno-criteri.ts`, `tests/sicurezza/treno.test.ts`, [`lab/banco/treno/`](../../lab/banco/treno/README.md) | i treni e le corse: la curva con tre carrozze, da una fermata all'altra, l'ostacolo, in molti, ciò che un client non può (V-062), la prova nel browser |
+| `src/kernel/rides.ts` (`lineCarsLacking`, `lineRequest`), `src/kernel/railcar.ts`, `tests/treno-libreria.test.ts`, [`lab/banco/treno-concilio/`](../../lab/banco/treno-concilio/README.md) | ciò che corre su una linea (T770): che cosa manca a una linea servita, la richiesta alla Fucina, ciò che il kernel misura di una carrozza; la prova coi modelli veri |
 | `src/kernel/stations.ts`, `tests/stazioni.test.ts`, [`lab/banco/stazioni/`](../../lab/banco/stazioni/README.md) | le stazioni (T739): che cosa lo è dal nome (`railStop`), i lati con una banchina (`stopSides`), il luogo dell'edificio (`stationRivals`) e il suo lotto (`stationLot`), i posti (`stationSpots`), il tabellone (`departures`, `boardText`); i test, la prova nel browser |
 | `src/kernel/netlua.ts` | le primitive per Lua: le caselle di una sede (`seatTiles`), il punto più vicino (`nearestOn`), la via lungo la rete (`routeOn`), i punti di un viaggio (`readPoints`), le tratte chieste (`askErrors`, `readAsks`), i tetti (`NET_LUA`) |
 | `tests/reti-genesi.test.ts`, `tests/reti-lua.test.ts`, `tests/sicurezza/reti-lua.test.ts` | le premesse e i tipi del seme provati, la Genesi offline, il direttore, il Referente, il criterio 11; le primitive contro gli input che non reggono (V-060) |
@@ -101,7 +103,7 @@ Un modulo dati dell'universo che si chiama `net.<nome>`, col campo `net` nel man
 | `shared` | la sezione di un confine che divide con una rete di rango più alto (per id): la via col tram | al più 4 |
 | `spots` | le regole dei posti dell'arredo: `{ spot, name, every }` (dove, sull'asse chiuso `SPOT_PLACES`; il nome del posto; ogni quante caselle); un tipo che non ne dice ha quelle del kernel ([I posti](#i-posti-la-segnaletica-la-sosta)); i posti della riva (`mill`, `wash`, `jetty`) solo e soli di una rete lungo i fiumi; `manhole` (i tombini) solo di una rete sotto il suolo | `NET_LIMITS.spots` |
 | `supports` | i sostegni di una rete aerea: uno ogni quante caselle, su quale fascia | 2-18 |
-| `service` | il servizio di una linea ([I treni e le corse](#i-treni-e-le-corse-di-linea)), solo per binari a terra con `route` `line` o `wards`: `vehicle` (il modulo della prima carrozza; senza, uno su rotaia della libreria), `coach` (quello delle altre; senza, il primo), `cars` (3), `every` (una corsa ogni quanti secondi, per verso), `stop` (12, i secondi a una fermata, almeno 5) | `cars` 1-8, `every` 30-86400, `stop` 0-600 |
+| `service` | il servizio di una linea ([I treni e le corse](#i-treni-e-le-corse-di-linea)), solo per binari a terra con `route` `line` o `wards`: `vehicle` (il modulo della prima carrozza; senza, uno su rotaia della libreria), `coach` (quello delle altre; senza, il primo), `ride` (che cosa vi corre, nella lingua del mondo: il nome, poi l'aspetto; ciò che si chiede alla Fucina dove la linea non ha un mezzo), `cars` (3), `every` (una corsa ogni quanti secondi, per verso), `stop` (12, i secondi a una fermata, almeno 5) | `cars` 1-8, `every` 30-86400, `stop` 0-600, `ride` 160 caratteri |
 
 Le **sezioni per nome** (`SECTIONS`, lo studio § 6.1: le strade larghe il doppio, come ha chiesto l'autore): `street` 2 · 4 · 2 (marciapiede,
 carreggiata, marciapiede), `tramway` 2 · 1 · 2 · 1 · 2, `avenue` 2 · 1 · 6 · 1 · 2, `highroad` 1 · 4 · 1, `footpath` 2, `railway` 1 · 2 · 1,
@@ -565,7 +567,8 @@ ADR-0411 (lo studio di T679 § 8; la riga C16 della catena; D6 A: a orario, guid
   segue nessuno segue l'altro, mai uno ai cui comandi c'è qualcun altro. «Sgancia la carrozza» solo da ferma. Al più `MAX_CHAIN` (8) dietro la
   prima. Il salvataggio tiene il treno (`vehicles[].trail`). Per Lua `world.carry(id, by, { trail = true | caselle })`.
 - **Il servizio** (`net.service`, `lineService`, `Kernel.servedLines`): i moduli delle carrozze (quello che manca lo tira il seme fra i mezzi su
-  rotaia della libreria; se non ce n'è, **i binari restano vuoti**), quante, ogni quanto. La lunghezza di una carrozza è quella del suo modello
+  rotaia della libreria lunghi almeno `LINE_CAR`, due caselle, prima quelli che nessun'altra linea dice suoi; se non ce n'è, **i binari restano
+  vuoti** finché la libreria non lo ha: [Ciò che corre su una linea](#ciò-che-corre-su-una-linea)), quante, ogni quanto. La lunghezza di una carrozza è quella del suo modello
   (`Forms.modelTiles`), che la forma sia pronta o no.
 - **Le percorrenze** (`stretchOf`): le tratte di una linea a gruppi di `spansServed` (quante un treno ne fa, andata e ritorno, in `every`
   secondi, al più sei), da un punto tirato dal seme; di un gruppo, quelle servite di fila. Ogni percorrenza ha **un treno suo che fa la
@@ -589,8 +592,27 @@ ADR-0411 (lo studio di T679 § 8; la riga C16 della catena; D6 A: a orario, guid
 - **In molti**: `carrier.trail` e `vehicle.run` sul filo; lo specchio mette le carrozze agganciate dietro la prima come la ha lui
   (`trailHere`); quelle di una corsa vanno avanti ognuna sulle sue rotaie (`railFollow`), e a un deviatoio prendono il ramo su cui il server lo ha
   girato, senza aspettare di sentirlo (ADR-0416; un veicolo guidato aspetta: il ramo lo sceglie il timoniere passando).
-- **Che cosa non c'è ancora**: un mezzo su rotaia nella libreria di un universo vero (l'arricchimento non lo chiede), i treni sotto il suolo,
-  i treni in deposito, le persone del mondo a bordo, il gancio disegnato.
+- **Che cosa non c'è ancora**: i treni sotto il suolo, i treni in deposito, le persone del mondo a bordo, il gancio disegnato.
+
+## Ciò che corre su una linea
+
+ADR-0417 (T770): una linea servita senza un mezzo suo è una **mancanza della libreria**, e la chiede chi scrive la libreria.
+
+- **La mancanza** (`lineCarsLacking`, puro, `rides.ts`; `Kernel.lineCarsLacking`): per ogni tipo di rete con un servizio, la prima carrozza se
+  `service.vehicle` non dice un mezzo che c'è e la libreria non ne ha uno che nessun'altra linea dice suo; poi quella che la segue
+  (`service.coach`), se il treno ne ha più di una e la prima è del Concilio. Le chiavi: `net.<nome>` e `net.<nome>:coach`.
+- **Chi la chiede**: la Genesi, scritte le reti, oltre ai mezzi del suo tempo; in un mondo già nato il genere `rides` del direttore della
+  libreria (`LibraryState.linesLacking`, prima dei mezzi dell'ambientazione; `growRides` → `growLineCar`), entro `ai.maxForges`; il generatore
+  con `--rigenera libreria --generi rides`. Il modello subito (`sculptNow`), alla Genesi dopo il mondo; intanto veste la generica del seme.
+- **La richiesta** (`lineRequest`, `ForgeLine` in `forge.ts`) è fatta del tipo di rete: il nome, `ride`, quante carrozze e ogni quanto, se i
+  binari stanno in strada; alla seconda si dice la prima. Il kernel non ha una parola per ciò che corre su rotaia. Della risposta tiene il nome,
+  le parole, la fisica e il codice: classe, taglia, niente azioni né comparsa sono suoi (`lineConcept`, `lineManifest`).
+- **Il tipo di rete lo nomina** (`nameLineCar`): `service.vehicle` o `coach`, nello stesso commit del modulo.
+- **Com'è fatta** (la classe `railcar`, `RAILCAR_ROOM`, `railcarFits` in `src/mj/classes.ts`; `railcar.ts`): 1,5 × 3,5 × 2 caselle, la più lunga i cui
+  spigoli restano nel binario sulla curva di raggio sei; i controlli in [`veicoli.md`](veicoli.md).
+- **Dalla banchina al pianale** (`Kernel.sillOf`, `SILL`): il vuoto fra i due, un quarto di casella, si scavalca: il pianale di una carrozza ferma
+  arriva lì, per chi ha i piedi entro un gradino. A una fermata il binario può cambiare livello: una carrozza a cavallo sta al più alto
+  (`railHeight`), un quinto sopra la banchina del lato basso, e vi si sale lo stesso; dai binari di quel lato il fianco ferma (`underHull`).
 
 ## Le stazioni
 
@@ -847,7 +869,7 @@ aggiunge e vale per i luoghi composti da lì in poi.
   premesse sue ha quelle del kernel (`DEFAULT_NET_PREMISES`, a terra e sotto, sei tipi) e nessun tipo del seme.
 - **Il Cartografo li scrive** (`writeNets`): campi piatti (la chiave inglese, il nome nella lingua del mondo, il rango, il livello, il
   tracciato, la sezione per nome, la pendenza, il raggio, `every`, `density`, i ponti, i posti della riva per nome di posto, e di una
-  linea di binari ogni quanto passa un treno e di quante carrozze: `runs`, `cars` → `net.service`); il kernel
+  linea di binari ogni quanto passa un treno, di quante carrozze e che cosa vi corre: `runs`, `cars`, `ride` → `net.service`); il kernel
   assembla il modulo (`assembleNet`: i posti della riva si chiamano `bank.<posto>`), lo giudica (`judgeNet`: `netErrors` con la tavolozza
   e le reti del mondo, le premesse, un nome che non rompe la quarta parete, un id che il mondo non ha, il tracciato chiesto) e lo prova
   (`proveNet`); ciò che non regge torna una volta col motivo. I modelli locali rispondono i tipi del seme.
@@ -931,6 +953,12 @@ avanti e indietro, ogni carrozza sulle rotaie e alla sua distanza a ogni passo; 
 percorrenze (fuori dagli incroci) e le fermate stanno accanto ai nodi; una corsa arriva alla sua ora, si sale a una fermata e si scende
 all'altra dopo la curva, a ogni passo dov'è l'ora; un ostacolo la fa frenare, aspettare, tornare indietro e recuperare; in molti un treno è
 intero in ogni specchio e chi vi sta sopra non riceve correzioni. Il browser: [`lab/banco/treno/`](../../lab/banco/treno/README.md).
+
+`tests/treno-libreria.test.ts` (ADR-0417): la mancanza c'è con una linea servita e senza mezzo, sparisce quando arriva, non c'è senza binari; coi
+modelli locali una Genesi di `neapolis` finisce con le due carrozze e la linea servita; una risposta che dice altro resta una carrozza, una
+Fucina che non ci riesce lascia i binari vuoti; la carrozza generica passa i controlli e nove modi di sbagliarla tornano col motivo; tre
+carrozze della classe fanno la curva di raggio sei, **un corpo sale a piedi su ognuna da tutte e due le banchine**, anche dove il binario cambia
+livello, e scende alla fermata dopo.
 
 `tests/stazioni.test.ts` (ADR-0412): i nomi che sono una stazione e quelli che non lo sono; sul grafo dei due rilievi ogni fermata con la
 banchina per parte, un livello sopra i binari; nel mondo, con una libreria piena di stazioni, rimesse e pensiline del tram, **nessuna

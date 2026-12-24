@@ -1,0 +1,55 @@
+<!-- Open railcar, the generic of what runs on rails (T770, ADR-0417): what a car wears until the Sculptor gives it its own, in a world of any
+     age that has rails. Iron and planks: the underframe and the wheels fill the car from the rails to the floor, the floor at the height of the
+     platforms, a gate in the middle of each long side (open, close: the doors of a run of a line), low sides, a bench along each half, a
+     canopy on thin posts over the bow end, where its controls are; the rest open to the sky, so who rides it is seen. -->
+<sequence values="BRWFPSTDCKLd" size="30 70 40">
+  <!-- The underframe down to the rails, four pairs of wheels on its flanks, a buffer at each end. -->
+  <box at="14.5 34.5 0" size="28 66 3" color="R"/>
+  <box at="14.5 10 0" size="30 7 3" color="W" on="B"/>
+  <box at="14.5 20 0" size="30 7 3" color="W" on="B"/>
+  <box at="14.5 49 0" size="30 7 3" color="W" on="B"/>
+  <box at="14.5 59 0" size="30 7 3" color="W" on="B"/>
+  <box at="14.5 34.5 1" size="8 70 2" color="R" on="B"/>
+  <!-- The floor: planks across, some darker. -->
+  <box at="14.5 34.5 3" size="30 68 1" color="F"/>
+  <prl in="F" out="P" p="0.04" steps="1"/>
+  <all in="PF" out="PP" steps="9"/>
+  <!-- The sides, a rail of iron on top, the gates in the middle of the two long ones. -->
+  <box at="0.5 34.5 4" size="2 68 6" color="S"/>
+  <box at="28.5 34.5 4" size="2 68 6" color="S"/>
+  <box at="14.5 1.5 4" size="30 2 6" color="S"/>
+  <box at="14.5 67.5 4" size="30 2 6" color="S"/>
+  <box at="0.5 34.5 10" size="2 68 1" color="T"/>
+  <box at="28.5 34.5 10" size="2 68 1" color="T"/>
+  <box at="14.5 1.5 10" size="30 2 1" color="T"/>
+  <box at="14.5 67.5 10" size="30 2 1" color="T"/>
+  <box at="0.5 34.5 4" size="2 14 7" color="D"/>
+  <box at="28.5 34.5 4" size="2 14 7" color="D"/>
+  <!-- A bench along each half of a side, the backs against it. -->
+  <box at="4 14.5 4" size="5 18 4" color="C"/>
+  <box at="25 14.5 4" size="5 18 4" color="C"/>
+  <box at="4 51 4" size="5 14 4" color="C"/>
+  <box at="25 51 4" size="5 14 4" color="C"/>
+  <!-- The controls at the bow: a post, a wheel on it, a lamp before them; the canopy over them on four posts. -->
+  <box at="14.5 64 4" size="6 3 9" color="K"/>
+  <box at="14.5 62 12" size="6 1 6" color="K"/>
+  <box at="14.5 69 6" size="6 1 5" color="L"/>
+  <box at="0.5 67.5 10" size="2 2 26" color="T"/>
+  <box at="28.5 67.5 10" size="2 2 26" color="T"/>
+  <box at="0.5 48.5 10" size="2 2 26" color="T"/>
+  <box at="28.5 48.5 10" size="2 2 26" color="T"/>
+  <box at="14.5 58 36" size="30 22 2" color="S"/>
+  <color symbol="R" value="2f3136" name="telaio"/>
+  <color symbol="W" value="4a4d52" name="ruote"/>
+  <color symbol="F" value="8a6238" name="pianale"/>
+  <color symbol="P" value="75512c" name="assi scure"/>
+  <color symbol="S" value="7a2f2a" name="sponda"/>
+  <color symbol="T" value="3c3f45" name="ferro"/>
+  <color symbol="D" value="c79a3a" name="cancelletto"/>
+  <color symbol="C" value="a9834f" name="panca"/>
+  <color symbol="K" value="b5863a" name="comandi" area="helm"/>
+  <color symbol="L" value="f2d98a" name="fanale"/>
+  <color symbol="d" hidden="True" name="varco"/>
+  <action name="open" label="Apri i cancelletti"><all in="D" out="d"/></action>
+  <action name="close" label="Chiudi i cancelletti"><all in="d" out="D"/></action>
+</sequence>

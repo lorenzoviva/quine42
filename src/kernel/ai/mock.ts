@@ -5,7 +5,7 @@
 import { emptyUsage, type Limits, type AiModels, type TextCall } from './models';
 import { ruleDecisions, type DecisionCall, type DecisionModels, type Decisions } from './decisions';
 import { hashStr, Rng } from '../rng';
-import type { Concept, ForgeRequest, PhysicsSpec } from '../agents/forge';
+import type { Concept, ForgeLine, ForgeRequest, PhysicsSpec } from '../agents/forge';
 import type { NpcContext } from '../agents/minds';
 import { fallbackDeath } from '../gameSetup';
 import { italianName } from '../internalNames';
@@ -1238,6 +1238,7 @@ export class MockAiModels implements AiModels, DecisionModels {
   }
 
   private concept(req: ForgeRequest): Concept {
+    if (req.line) return this.lineCar(req.line);
     const ws = words(req.prompt);
     const noun = ws.find((w) => NPC_WORDS.includes(w) || ITEM_WORDS.includes(w)) ?? ws.find((w) => !STOP.has(w) && w.length > 2) ?? 'viandante';
     const type = req.kind ?? (NPC_WORDS.includes(noun) ? 'npc' : ITEM_WORDS.includes(noun) ? 'item' : 'object');
@@ -1270,6 +1271,14 @@ export class MockAiModels implements AiModels, DecisionModels {
       // A careful narrator (T292): furniture and small things are lifted and set down elsewhere; what is built in place is not.
       ...(type === 'object' ? { takeable: /madia|cassa|credenza|armadio|baule|cesta|scaffale|sgabello|panca|sedia|tavol|botte|forziere|cassett/.test(req.prompt.toLowerCase()) && !/pozzo|forno|statua|altare|fontana|colonna|torre/.test(req.prompt.toLowerCase()) } : {}),
     };
+  }
+
+  /** A car of a line of the rails (T770): named by the first word of what its kind of net says runs there, the one that follows by the first. */
+  private lineCar({ net, behind }: ForgeLine): Concept {
+    const [noun = 'vettura'] = words(net.ride ?? '');
+    const name = behind ? `Carrozza ${behind.name.toLowerCase()}` : noun[0].toUpperCase() + noun.slice(1);
+    const look = net.ride ?? `una carrozza aperta della linea ${net.name}`;
+    return { name, type: 'object', description: `${name}: ferma alle banchine di ${net.name}, si sale dai fianchi.`, lore: 'Chi abita lungo la linea ne riconosce il rumore.', look, class: 'railcar', context: { terrains: [], places: net.name, rarity: 0.02 }, interaction: 'none', controls: [], tags: [], vehicle: 'rail' };
   }
 
   /**
@@ -1416,7 +1425,7 @@ export class MockAiModels implements AiModels, DecisionModels {
     const item = c.type === 'item';
     const controls = c.controls ?? [];
     // A vehicle (T487): a barge's numbers, a cart's; the draught shallow, it floats on every water.
-    const ride = c.vehicle && c.vehicle !== 'none' ? { vehicle_speed: c.vehicle === 'land' ? 3 : 2.5, vehicle_accel: 1, vehicle_turn: 0.7, ...(c.vehicle === 'water' ? { draught: 'shallow' } : {}) } : {};
+    const ride = c.vehicle && c.vehicle !== 'none' ? { vehicle_speed: c.vehicle === 'rail' ? 4 : c.vehicle === 'land' ? 3 : 2.5, vehicle_accel: 1, vehicle_turn: 0.7, ...(c.vehicle === 'water' ? { draught: 'shallow' } : {}) } : {};
     // A careful physicist (T551): what the wind rolls (a tumbleweed) is light, pushed, and drifts.
     const rolls = c.type === 'object' && !(c.vehicle && c.vehicle !== 'none') && (saysDrift(c.name) || saysDrift(c.description));
     return { solid: !npc && !item && !rolls, pushable: rolls, mass: npc ? 70 : item ? 0.5 : rolls ? 0.4 : 40, friction: rolls ? 0.3 : 0.6, radius: npc ? 0.35 : item ? 0.25 : rolls ? 0.32 : 0.45, speed: npc ? 1.1 : 0, weight: item ? 1 : 0, stackable: item && EDIBLE.includes(words(c.name ?? '')[0] ?? ''), max_stack: 10, equippable: item && !controls.some((x) => x.action === 'use'), ...ride, ...(rolls ? { drift: 0.8 } : {}) };

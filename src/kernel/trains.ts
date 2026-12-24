@@ -29,6 +29,8 @@ export const COUPLE_REACH = 1.5;
 
 /** The kernel's limits of a service: the cars of a run, the spans of a stretch, the seconds a train stands at a stop at least, how near two stops may be (tiles). */
 export const SERVICE_LIMITS = { cars: [1, NET_LIMITS.cars], spans: 6, stand: 5, leg: 24 } as const;
+/** The least length of a car of a line, in tiles (T770): what a line that says none draws from the library, and what its library lacks. The cart of a mine is under it. */
+export const LINE_CAR = 2;
 /** What a service that does not say them has: the cars of a run, the seconds it stands at a stop. */
 export const SERVICE_DEFAULTS = { cars: 3, stop: 12 } as const;
 /** The cars of the runs in the world at once: beyond, one more does not come in. */
@@ -58,6 +60,8 @@ export interface LineService {
   vehicle?: string;
   /** The module of the others; none said: the first's. */
   coach?: string;
+  /** What runs on it, in the words of the world (T770): what the Forge is asked where no car is said. */
+  ride?: string;
   cars: number;
   every: number;
   stop: number;
@@ -76,6 +80,7 @@ export function lineService(t: NetType): LineService | undefined {
     net: t.id,
     ...(s.vehicle ? { vehicle: s.vehicle } : {}),
     ...(s.coach ? { coach: s.coach } : {}),
+    ...(s.ride ? { ride: s.ride } : {}),
     cars: Math.min(hi, Math.max(lo, Math.round(s.cars ?? SERVICE_DEFAULTS.cars))),
     every: Math.max(30, s.every),
     stop: Math.max(SERVICE_LIMITS.stand, s.stop ?? SERVICE_DEFAULTS.stop),

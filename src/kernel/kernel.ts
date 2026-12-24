@@ -28,7 +28,7 @@ import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parse
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
 import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, hasRails, netTypes, onBorders, sideBorder, workGallery, workLaid, type Border, type NetDensity, type NetLevel, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
 import { NO_LEVEL as NO_TRACK_LEVEL, RAIL_APART, RAIL_BESIDE, SWITCH_ACTION, SWITCH_BUSY, SWITCH_COURSE, SWITCH_HAND, SWITCH_REACH, TRACK_LIMITS, TrackIndex, headingOf, placeTrack, pointAt as trackPoint, readSwitches, readTrack, type PlaceTrack, type RailAt, type TrackPiece, type TrackSwitch } from './track';
-import { COUPLE_REACH, COUPLING, lateness, lineService, lineWay, MAX_RUN_CARS, nextAt, phaseOf, RUN_CREEP, RUN_HASTE, RUN_PATIENCE, RUN_PICKUP, runAt, SERVICE_SALTS, spansServed, stretchesOn, stretchKey, stretchOf, timetable, TRAIN_WORDS, turnedBack, type LineService, type LineWay, type RunNow, type Stretch, type Timetable } from './trains';
+import { LINE_CAR, COUPLE_REACH, COUPLING, lateness, lineService, lineWay, MAX_RUN_CARS, nextAt, phaseOf, RUN_CREEP, RUN_HASTE, RUN_PATIENCE, RUN_PICKUP, runAt, SERVICE_SALTS, spansServed, stretchesOn, stretchKey, stretchOf, timetable, TRAIN_WORDS, turnedBack, type LineService, type LineWay, type RunNow, type Stretch, type Timetable } from './trains';
 import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
 import { BORE_CLEAR, NO_WORK, deckTooLow, hasWork, pinnedLevels, spanTooLow, workFloor, type PlaceWorks, type UnderKind } from './seatworks';
 import { SPUR_REACH, UNDER_KINDS, boreUnder, boresAt, hasBore, placeUnder, spurOf, underKept, withDelve, withSpurs, type PlaceUnder, type Spur, type UnderAt } from './netunder';
@@ -87,7 +87,7 @@ import { callCost, hourlyPace, readSpend, USAGE_FILE, UsageLog, type CallRecord,
 import { SHORTFALLS_FILE, ShortfallLog, type ShortfallNote } from './shortfalls';
 import { addBudgetFromCap, costWithFee, DEFAULT_GRANT_CAP, DEFAULT_PLATFORM_FEE, MemoryLedger, splitCost, type KeyHolders, type KeyPolicy, type Ledger, type PaymentRecord } from './credits';
 import { MemoryChunks, SealedChunks, type ChunkStore } from './chunks';
-import { anyVisible, BODY_R, bodyFoot, bodyGround, formDeckAreas, Forms, holeCover, holesOf, InlineRunner, instanceGrid, isGhostModel, JUMP_FAR, JUMP_UP, levelAt, rampBlocks, solidAtGround, stepOf, toLocal, topUnder, type Form, type FormComp, type FormRunner, type Ground, type TileHole } from './forms';
+import { anyVisible, BODY_R, bodyFoot, bodyGround, formDeckAreas, Forms, holeCover, holesOf, InlineRunner, instanceGrid, isGhostModel, JUMP_FAR, JUMP_UP, levelAt, rampBlocks, solidAtGround, stepOf, toLocal, topUnder, underHull, type Form, type FormComp, type FormRunner, type Ground, type TileHole } from './forms';
 import { isHabitable } from '../mj/check';
 import { boxOf, classOf, groundJoined, growsByRules, guessClass, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, STRUCTURE_VPT, thingClass, TILE, tilesOf, type AssetClass, type SizeTier } from '../mj/classes';
 import { footprint, stageGrid } from '../mj/mesh';
@@ -114,7 +114,7 @@ import { composePlace, drawnEnvironments, wardEnvironment, REPEAT_RADIUS, type C
 import { alikeNames, drawHydroName, drawName, fitRegion, givenNet, givenWater, markTaken, NAME_SALTS, namePlace, namesErrors, NAMES_FILE, normalName, readNames, SIGN_ROLES, writeNames, type NameEntry, type SignComp } from './names';
 import { DISTRIBUTIONS_MODULE, distributionsErrors, madeBiome, placeBiome, readBiomes, readDistributions, readRole, readWeight, ROLE_NOTE, ROLES, wardOf, type BiomeId, type Distributions, type Role } from './distributions';
 import { DEEP, WaterFlow, WET, type WaterChange } from './water';
-import { forge, ForgeRejected, judgeCombination, repairLogic, slug, type ForgeKind, type ForgeOrigin, type ForgePiece } from './agents/forge';
+import { forge, ForgeRejected, judgeCombination, repairLogic, slug, type ForgeKind, type ForgeLine, type ForgeOrigin, type ForgePiece } from './agents/forge';
 import { agentReply, examine, narrate, NARRATOR_PLAYS, liaisonReply, type Interpreter, type NpcReply, type Turn } from './agents/minds';
 import { planGenesis, type GenesisBrought } from './agents/genesis';
 import { broughtModels, CAST_CLASSES, readIndex, sameName, withCardChoice, type BringAnswer, type BringRef, type KinView } from './bring';
@@ -128,7 +128,8 @@ import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, ty
 import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, PEOPLE_TASK, renameItems, writeRepertoires, type Identity, type Pack } from './agents/content';
 import { earthNameIssues, mergeWorldLexicon, readWorldLexicon, WORLD_LEXICON_FILE, worldOrigin, worldProperNames, writeWorldLexicon, type EarthNameIssue, type WorldWord } from './worldlexicon';
 import { CAST_FLOOR, COMMONS_TARGET, CONTENT_HOUR, floorAt, ITEMS_FLOOR, landDistance, REGION_CELL, THINGS_FLOOR, WATERS_TARGET, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
-import { ridesLacking, settingRides, type SettingRide } from './rides';
+import { SILL } from './railcar';
+import { COACH, isLineKey, lineCarsLacking, lineRequest, ridesLacking, settingRides, type LineCar, type ServedNet, type SettingRide } from './rides';
 import { ROOM_USES } from './brickfabric';
 import { FURNITURE_PIECE, furnitureKind, furnitureLacking, usedFunctions, wantedFurniture } from './furniture';
 import { garageSpots, homeUnitOf, inUnit, wayHome } from './homes';
@@ -288,8 +289,11 @@ interface LineRun {
   said?: string;
 }
 
-/** How near the feet must be to a deck's floor to stand on it (tiles, T439): the kernel puts them on it, so a little. */
-const DECK_SLACK = 0.05;
+/**
+ * How near the feet must be to a deck's floor to stand on it (tiles, T439): the kernel puts them on it, so a little; more than a platform is over the
+ * floor of a car (a twentieth, T770): on a curve the corner of a platform's tile comes up under the side of a wide one, and who stood there was left behind.
+ */
+const DECK_SLACK = 0.06;
 /**
  * How far over or under the feet a deck a foot goes onto is (T448): a step. Where the tile under a foot does not carry a body (the void
  * beside a land, the deep water for who carries too much) the deck there does, if it is within a step: from the edge into a capsule.
@@ -2439,7 +2443,8 @@ export class Kernel {
    * Carpet-space box (half-size r) blocked by the voxels of a solid entity (T53a): something at body height over
    * a column under it, or a rise of more than a step between two columns under it. A stair is a ramp. With the
    * height of the feet (`z`, tiles) the floors are those nearest to it (T53b): one walks under the floor above,
-   * and on it; without, the ground storey.
+   * and on it; without, the ground storey. A car on its rails stands at the highest level of the track under its length (T737): where the ground
+   * beside it is a level lower its floor is over a step up, and one is stopped by its side, never walks in under the floor (T770, rule 10).
    */
   private formBlocks(x: number, y: number, r: number, z?: number): boolean {
     // The box in the model's own frame (exact for quarter turns, a little larger otherwise). A model wholly under the
@@ -2451,6 +2456,7 @@ export class Kernel {
       const g = this.wayView ? this.wayGroundOf(s) : s;
       const at = this.levelIn(s, z);
       const beside = under.length > 1 || this.boresNear(x, y, r) ? (vx: number, vy: number) => this.floorBeside(s, vx, vy, z, under) : undefined;
+      if (at < 0 && s.vehicle && this.onRails(s.id) && underHull(s.form, g.levels, ...box, at)) return true;
       return at <= this.topOf(g.levels) + stepOf(s.form.vpt) && at + Math.ceil(0.7 * s.form.vpt) > 0 && rampBlocks(s.form, g, ...box, at, beside);
     });
   }
@@ -8465,6 +8471,8 @@ export class Kernel {
       rides: library.length,
       ridesWanted: setting.length ? floorAt(setting.length, c.entities) : 0,
       ridesLacking: ridesLacking(setting, library),
+      // What runs on the lines of its rails (T770): of no setting, at the knob of the things as every vehicle.
+      ...((cars) => (c.entities > 0 && cars.length ? { linesLacking: cars.map((x) => x.key) } : {}))(this.lineCarsLacking()),
       // The furniture of the rooms by function (T711): the kinds the world's rooms need against the library's pieces.
       furnitureKinds: furnitureWanted.length - furnitureMissing.length,
       furnitureKindsWanted: furnitureWanted.length ? floorAt(furnitureWanted.length, c.entities) : 0,
@@ -8594,9 +8602,12 @@ export class Kernel {
   }
   private ridesRead?: { theme: string | undefined; geography: unknown; rides: SettingRide[] };
 
-  /** The vehicles of the Council the places of the world can have (T678): forged by it, not the seed's capsule, on a medium of the world. */
+  /**
+   * The vehicles of the Council the places of the world can have (T678): forged by it, not the seed's capsule, on a medium of the world; what runs
+   * on rails is its line's, not of a place (T770), and never takes the place of a scooter in the count of the setting.
+   */
   private councilRides(): Array<{ name: string; medium: VehicleMedium }> {
-    const media = this.media();
+    const media: VehicleMedium[] = this.media().filter((m) => m !== 'rail');
     return [...this.modules.values()].flatMap((m) => {
       const spec = m.manifest.id === CAPSULE || !COUNCIL_ORIGINS.has(m.manifest.origin ?? '') ? undefined : this.vehicleSpecFor(m.manifest);
       return spec && media.includes(spec.medium) ? [{ name: m.manifest.name, medium: spec.medium }] : [];
@@ -8606,15 +8617,84 @@ export class Kernel {
   /**
    * A vehicle of the world's setting the library lacks (T678, ADR-0364): the Forge makes it from the setting's request, for the library, and the
    * places composed after park it. Within the Forge's cap of the session, as a new thing (`growThings`); true only if what came is a vehicle.
+   * The car of a line of its rails (T770, `growLineCar`) the same.
    */
   async growRides(key: string): Promise<boolean> {
     if (this.forgesUsed >= this.config.ai.maxForges || this.generationHeld || this.paceHeld() || this.ai.name === 'offline') return false;
+    if (isLineKey(key)) {
+      if (!this.lineCarsLacking().some((c) => c.key === key)) return false;
+      this.forgesUsed++;
+      return this.growLineCar(key, 'cartografo');
+    }
     const ride = this.settingRides().find((r) => r.key === key);
     if (!ride) return false;
     this.forgesUsed++;
     this.council.say('cartographer', 'propone', `ai luoghi del mondo mancano i mezzi del suo tempo: ${ride.request}`, undefined, 'forge.concept');
     const r = await this.forgeModule(ride.request, 'cartografo', 'object', false, COMUNE);
     return r.ok && !!r.id && !!this.vehicleSpecFor(this.modules.get(r.id)?.manifest);
+  }
+
+  /**
+   * The vehicles on rails of the library a line may run (T770): long enough for the people of a line (`LINE_CAR` tiles, their own model's or, until
+   * it is there, their class's at their size; the cart of a mine is not), whoever made them; and whether the Council did.
+   */
+  private lineCars(): Map<string, { council: boolean }> {
+    const out = new Map<string, { council: boolean }>();
+    for (const { manifest: m } of this.modules.values()) {
+      if (this.vehicleSpecFor(m)?.medium !== 'rail') continue;
+      const own = m.appearance?.model;
+      const long = (own && this.wears(m, own) ? this.forms.modelTiles(own)?.[1] : undefined) ?? this.vehicleBox(m)[1];
+      if (long >= LINE_CAR) out.set(m.id, { council: COUNCIL_ORIGINS.has(m.origin ?? '') });
+    }
+    return out;
+  }
+
+  /** What the served lines of this world lack to run (T770, ADR-0417; `lineCarsLacking`): none in a world without rails, in a mirror, on the bench. */
+  lineCarsLacking(): LineCar[] {
+    if (!this.netsWorld()) return [];
+    const lines = this.netKinds().flatMap((t): ServedNet[] => {
+      const s = lineService(t);
+      if (!s) return [];
+      const about = this.modules.get(t.id)?.manifest.description?.trim();
+      return [{ ...s, name: t.name, ...(about && about !== t.name ? { about: about.slice(0, 200) } : {}), street: t.section.some((x) => x.strip === 'roadway') }];
+    });
+    return lines.length ? lineCarsLacking(lines, this.lineCars()) : [];
+  }
+
+  /**
+   * A car a line of the world's rails lacks (T770, ADR-0417): the Forge makes it from what the kind of net says (`lineRequest`, `ForgeLine`), and
+   * the kind of net names it in the same commit (`nameLineCar`): from then on the runs of the line have it, whatever else the library has. Its model
+   * at once, as a piece of furniture's, but at the Genesis, whose models come after the world: where the Sculptor cannot, it runs in the look of the
+   * seed's. True only if the line has it now; where the Forge does not manage, its rails stay empty as they were.
+   */
+  private async growLineCar(key: string, origin: ForgeOrigin): Promise<boolean> {
+    const car = this.lineCarsLacking().find((c) => c.key === key);
+    if (!car) return false;
+    const first = car.behind ? this.modules.get(car.behind)?.manifest : undefined;
+    const request = lineRequest(car, first?.name);
+    this.council.say('cartographer', 'propone', `ai binari del mondo manca ciò che vi corre: ${request}`, undefined, 'forge.concept');
+    const r = await this.forgeModule(request, origin, 'object', false, COMUNE, undefined, undefined, { car, line: { net: car.line, ...(first ? { behind: { name: first.name, ...(first.appearance?.look ? { look: first.appearance.look } : {}) } } : {}) } });
+    if (!r.ok || this.lineCarsLacking().some((c) => c.key === key)) return false;
+    const model = this.modules.get(r.id!)?.manifest.appearance?.model;
+    if (origin !== 'genesi' && model && !this.councilAbsent('model.sculpt', COMUNE) && this.sculpting.blocked() === undefined && !this.sculpting.working) await this.sculptNow(model);
+    return true;
+  }
+
+  /** A model of something just made, now (what the library already has costs nothing; else the Sculptor), not after the places as the models of the generation. Whether it is there. */
+  private async sculptNow(model: string): Promise<boolean> {
+    if (this.forms.info(model)) return true;
+    const req = this.sculpting.missing(true).find((q) => q.id === model);
+    return !!req && (this.sculpting.free(req) || (await this.sculpting.make(req)));
+  }
+
+  /** The kind of net of a line names the module of its car (T770): `service.vehicle`, or `service.coach` for the one that follows. Only its service changes: nothing a place signed. */
+  private nameLineCar(car: LineCar, id: string): void {
+    const path = `modules/${car.line.net}/manifest.json`;
+    const man = JSON.parse(this.repo.working[path] ?? 'null') as { net?: { service?: Record<string, unknown> } } | null;
+    if (!man?.net?.service) return;
+    man.net.service = { ...man.net.service, [car.behind ? 'coach' : 'vehicle']: id };
+    const text = JSON.stringify(man, null, 2) + '\n';
+    if (!this.validator.validateFile(path, text).length) this.repo.write(path, text);
   }
 
   /**
@@ -8666,13 +8746,8 @@ export class Kernel {
     this.council.say('scenographer', 'propone', `alle stanze del mondo manca un mobile: ${kind.request}`, undefined, 'forge.concept');
     const r = await this.forgeModule(kind.request, 'cartografo', 'object', false, COMUNE, true, FURNITURE_PIECE);
     const model = r.ok && r.id ? this.modules.get(r.id)?.manifest.appearance?.model : undefined;
-    if (!model) return false;
-    // Its model now (what the library already has costs nothing; else the Sculptor), not after the places as the models of the generation.
-    if (!this.forms.info(model)) {
-      const req = this.sculpting.missing(true).find((q) => q.id === model);
-      if (!req || !(this.sculpting.free(req) || (await this.sculpting.make(req)))) return false;
-    }
-    return this.forms.furniture().includes(model);
+    // Its model at once: without one it would enter no room.
+    return !!model && (await this.sculptNow(model)) && this.forms.furniture().includes(model);
   }
 
   /** The names written in the world (T666): regions, waters, planets, people, the reserves; no new name may be like one of them. */
@@ -13038,7 +13113,12 @@ export class Kernel {
       const [lx, lz] = toLocal(x - s.x, y - s.y, s.yaw);
       const g = s.form.result!.grid;
       const vx = Math.floor(lx * s.form.vpt + g.X / 2), vy = Math.floor(lz * s.form.vpt + g.Y / 2);
-      if (vx < 0 || vy < 0 || vx >= g.X || vy >= g.Y) continue;
+      const out = vx < 0 || vy < 0 || vx >= g.X || vy >= g.Y;
+      if (s.vehicle && z !== undefined && Number.isFinite(z) && (out || s.levels.z[levelAt(s.levels, vx + vy * g.X, 0)] <= s.form.base)) {
+        const sill = this.sillOf(s, vx, vy, this.levelIn(s, z));
+        if (sill !== undefined) h = Math.max(h, this.standOf(s) + (sill - s.form.base) / s.form.vpt);
+      }
+      if (out) continue;
       const i = vx + vy * g.X;
       const at = this.levelIn(s, z);
       const f = s.levels.z[levelAt(s.levels, i, at)];
@@ -13056,6 +13136,24 @@ export class Kernel {
     // feet in its slab) the nearest floor over them, as the ground is elsewhere: never no floor at all (rule 7).
     if (cellar && h === -Infinity) return Number.isFinite(above) ? above : this.groundAt(x, y);
     return cellar ? h : Math.max(h, this.worksGround(x, y, z));
+  }
+
+  /**
+   * The gap between a platform and a car that stands beside it is stepped over (T770, ADR-0417): from a point within `SILL` tiles of the flank of a
+   * vehicle on rails that stands still, its floor there, if the feet are within a step of it (an open gate; a side is higher). Without it the
+   * feet went down on the rails between the two, and where the track under the car is a level lower they did not come up again. Voxels up the
+   * grid of the car; `at`, the feet.
+   */
+  private sillOf(s: SolidForm, vx: number, vy: number, at: number): number | undefined {
+    const g = s.form.result!.grid;
+    if (vy < 0 || vy >= g.Y || !this.onRails(s.id) || !(Math.abs(Number(this.ecs.get(s.id, 'vehicle')?.speed)) <= STILL)) return undefined;
+    const way = vx < g.X / 2 ? 1 : -1, reach = Math.ceil(SILL * s.form.vpt);
+    for (let x = way > 0 ? Math.max(0, vx) : Math.min(g.X - 1, vx); Math.abs(x - vx) <= reach; x += way) {
+      const l = levelAt(s.levels, x + vy * g.X, at);
+      if (s.levels.z[l] <= s.form.base) continue;
+      return !s.levels.block[l] && Math.abs(s.levels.z[l] - at) <= stepOf(s.form.vpt) + 1 ? s.levels.z[l] : undefined;
+    }
+    return undefined;
   }
 
   /**
@@ -18222,8 +18320,8 @@ export class Kernel {
 
   /**
    * The lines of this world that are served (T738): the kinds of net that say a service (`lineService`), each with the modules of its cars: the
-   * ones it says, where they run on rails, else a vehicle on rails of the library, drawn once by the seed; a line without one stays without
-   * runs. Read once for every set of modules and of models.
+   * ones it says, where they run on rails, else a vehicle on rails of the library (`lineCars`), drawn once by the seed; a line without one stays
+   * without runs, and the library lacks it (T770, `lineCarsLacking`). Read once for every set of modules and of models.
    */
   private servedLines(): readonly ServedLine[] {
     const hit = this.servedRead;
@@ -18232,7 +18330,12 @@ export class Kernel {
     const kinds = this.netKinds().map(lineService).filter((s): s is LineService => !!s);
     if (kinds.length) {
       const rail = (m: ModuleEntry | undefined): m is ModuleEntry => !!m && this.vehicleSpecFor(m.manifest)?.medium === 'rail';
-      const library = [...this.modules.values()].filter(rail).sort((a, b) => (a.manifest.id < b.manifest.id ? -1 : 1));
+      // Of the library what is long enough to be a car of a line (T770), first what no other line says is its own.
+      const said = new Set(kinds.flatMap((s) => [s.vehicle, s.coach]));
+      const long = this.lineCars();
+      const fit = [...this.modules.values()].filter((m) => long.has(m.manifest.id)).sort((a, b) => (a.manifest.id < b.manifest.id ? -1 : 1));
+      const free = fit.filter((m) => !said.has(m.manifest.id));
+      const library = free.length ? free : fit;
       for (const service of kinds) {
         const said = service.vehicle ? this.modules.get(service.vehicle) : undefined;
         const lead = rail(said) ? said : library[hash32(this.config.seed, hashStr(service.net), SERVICE_SALTS.vehicle) % Math.max(1, library.length)];
@@ -25463,7 +25566,7 @@ export class Kernel {
 
   /** Forges a module through the Council, then validates, commits and hot loads it; the Sculptor gives it a model. */
   /** `takeable` (T292): whether the thing can be taken and put down elsewhere, when who asks for it decided (the Cartographer). */
-  async forgeModule(prompt: string, origin: ForgeOrigin, kind?: ForgeKind, permissive = false, chi?: string, takeable?: boolean, piece?: ForgePiece): Promise<{ ok: boolean; id?: string; summary: string }> {
+  async forgeModule(prompt: string, origin: ForgeOrigin, kind?: ForgeKind, permissive = false, chi?: string, takeable?: boolean, piece?: ForgePiece, ride?: { car: LineCar; line: ForgeLine }): Promise<{ ok: boolean; id?: string; summary: string }> {
     // The Genesis is the world's; what the wanderer who transcended asks is theirs, and they wrote it (T36).
     if (origin === 'genesi') chi = COMUNE;
     const autore = permissive ? this.wanderer().id : 'narrator';
@@ -25474,7 +25577,7 @@ export class Kernel {
     try {
       const r = await forge(
         this.council,
-        { prompt, origin, kind, chi, existingIds: ids, paletteCodes: Object.keys(this.palette).filter((c) => c !== '?' && !this.palette[c].solid), permissive, existingNames: [...this.modules.values()].filter((m) => m.manifest.kind === 'entity' || m.manifest.kind === 'item').map((m) => m.manifest.name), media: this.media(), ...(takeable !== undefined ? { takeable } : {}), ...(piece ? { piece } : {}) },
+        { prompt, origin, kind, chi, existingIds: ids, paletteCodes: Object.keys(this.palette).filter((c) => c !== '?' && !this.palette[c].solid), permissive, existingNames: [...this.modules.values()].filter((m) => m.manifest.kind === 'entity' || m.manifest.kind === 'item').map((m) => m.manifest.name), media: this.media(), ...(takeable !== undefined ? { takeable } : {}), ...(piece ? { piece } : {}), ...(ride ? { line: ride.line } : {}) },
         (m, logic) => this.validator.validateForged(m, logic, new Set(ids), { media: this.media() }),
       );
       // What a character carries: existing items by name, new ones defined by the Narrator.
@@ -25487,6 +25590,7 @@ export class Kernel {
       const dir = `modules/${r.id}/`;
       this.repo.write(`${dir}manifest.json`, JSON.stringify(r.manifest, null, 2) + '\n');
       this.repo.write(`${dir}logic.lua`, r.logic.endsWith('\n') ? r.logic : r.logic + '\n');
+      if (ride) this.nameLineCar(ride.car, r.id);
       this.recordInBible(r.manifest);
       this.applyFiles({ ...this.repo.working });
       const c = this.commitContent(`${origin}: ${r.summary}`, 'forge.concept', autore, chi);
@@ -25807,11 +25911,17 @@ export class Kernel {
       }
       let done = 0;
       const queue = [...plan.cast];
+      const lines = this.lineCarsLacking();
       const worker = async () => {
         for (let next = queue.shift(); next; next = queue.shift()) {
           onProgress?.(`La Fucina crea: ${next.request}`);
           await this.forgeModule(next.request, 'genesi', next.type);
           done++;
+        }
+        // What runs on the lines of its rails (T770, ADR-0417): beside the vehicles of its age, the first car of each and the one that follows it.
+        for (let car = lines.shift(); car; car = lines.shift()) {
+          onProgress?.(`La Fucina crea: ${lineRequest(car)}`);
+          for (const key of [car.key, `${car.line.net}${COACH}`]) if (await this.growLineCar(key, 'genesi')) done++;
         }
       };
       await Promise.all([worker(), worker()]);

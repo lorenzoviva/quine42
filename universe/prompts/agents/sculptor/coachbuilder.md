@@ -1,5 +1,5 @@
 ## Your trade: the coachbuilder
-<!-- the coachbuilder's section (T468): read after the core and the style guide, for what carries people (the vessels) -->
+<!-- the coachbuilder's section (T468): read after the core and the style guide, for what carries people (the vessels, the railcars) -->
 You sculpt what carries people across the world. Your class and its box:
 @@CLASSES@@
 
@@ -28,3 +28,16 @@ its deck goes with it. Its box is long: the bow toward large y, the stern toward
 - Masts 2 × 2 voxels, a sail a skin of one voxel on its yard, rigging in lines of one voxel down to the rail; a bowsprit and a
   figurehead at the bow, the rudder at the stern under the transom.
 - One deck one walks from end to end: the poop and the forecastle up a stair, a step at a time; nothing across it lower than the head.
+
+## Railcars
+<!-- T770, ADR-0417: what runs on the rails of the world; the checks are src/kernel/railcar.ts -->
+A railcar (class `railcar`: one car of a train, a car that runs alone, the cart of a mine) stands on its rails, no waterline. Sculpt one car, never
+the rails nor a second one: the kernel couples the cars and drives them; the request says the box, the height of the floor and its numbers.
+- From z=0 up: the underframe and the wheels, dark, as long and wide as the car, no air under the floor (a wheel is a darker block on the
+  flank, a voxel out); the floor; low sides with a rail on top; benches along them, the aisle free from gate to gate.
+- A gate in the middle of each long side, one letter of its own for both, nothing behind it: `<action name="open" label="…"><all in="D" out="d"/></action>`
+  with `d` hidden, and `close` that puts it back.
+- It is seen from above and runs both ways: both ends say what they are (a lamp, a buffer), the floor lies open to the sky; a roof is a canopy on
+  thin posts, high over the heads, over one end.
+- The first car has its engine and its controls at the bow (a boiler and its funnel, a motor hood, a driver's post), `area="helm"` on the
+  controls' letter; a car that follows has neither.

@@ -18,6 +18,7 @@ import { ownModelId } from '../modeldirector';
 import { AGENTS, type AgentId, type Council } from './council';
 import { VEHICLE_LIMITS, VEHICLE_MEDIA, type VehicleMedium } from '../vehicle';
 import { vehicleClassFor, vehicleFor, vehicleMediumIn } from '../vehicleclaim';
+import type { ServedNet } from '../rides';
 import { DRIFT, readDrift } from '../windborne';
 
 export type ForgeOrigin = 'genesi' | 'agente' | 'cartografo' | 'combinazione';
@@ -54,6 +55,44 @@ export interface ForgeRequest {
    * kernel's, it is never a vehicle and has no rule of appearance in the places (the rooms' rules put it, not the composer).
    */
   piece?: ForgePiece;
+  /** A car for a line of the world's rails the kernel asked for (T770, the director's `rides`): what it runs on, its class and its size are the kernel's. */
+  line?: ForgeLine;
+}
+
+/** What the kernel knows of a car it asks the Forge for (T770, ADR-0417): the line it runs on, and the first car of its train where it follows one. */
+export interface ForgeLine {
+  net: ServedNet;
+  behind?: { name: string; look?: string };
+}
+
+/**
+ * The concept of a car of a line as the kernel keeps it (T770): a vehicle on rails of the class of the railcars at its own size, whatever the
+ * Narrator said; nothing one opens, takes or does with it but ride it (its gates are the kernel's, at the stops).
+ */
+export function lineConcept(x: Concept, line: ForgeLine | undefined): Concept {
+  if (!line) return x;
+  const { container: _c, size: _s, persona: _p, carries: _i, unique: _u, ...rest } = x;
+  return { ...rest, type: 'object', vehicle: 'rail', class: vehicleClassFor('rail', undefined), interaction: 'none', controls: [], actions: [], takeable: false };
+}
+
+/** The manifest of a car of a line (T770): no rule of appearance, since no place parks it (the runs of its line bring it). */
+export function lineManifest(m: Manifest, line: ForgeLine | undefined): Manifest {
+  if (!line) return m;
+  const { spawn: _spawn, ...rest } = m;
+  return rest;
+}
+
+/** What the Narrator is told of a car of a line (T770): from what its kind of net says, and what the kernel wants of a car; never what it is called. */
+function lineLine({ net, behind }: ForgeLine): string {
+  const train = net.cars > 1 ? `trains of ${net.cars} cars` : 'cars that run alone';
+  return [
+    `It runs on the rails of «${net.name}»${net.about ? ` (${net.about})` : ''}, a line that carries the people of this world from town to town${net.street ? ', its rails laid in the streets' : ', on a way of its own'}: ${train}, one every ${Math.round(net.every / 60) || 1} minutes, that stop beside the platforms.`,
+    net.ride ? `What runs there, as its people say it: ${net.ride}.` : 'What runs there is what the age of this world has on its rails.',
+    behind
+      ? `This is the car that follows «${behind.name}» in its train${behind.look ? ` («${behind.look}»)` : ''}: of the same make, materials and colours, for the people only, with no engine and no controls; its name says it is a car of that train.`
+      : `This is ${net.cars > 1 ? 'the first car of the train, that draws the others: its engine, if it has one, is in it,' : 'the whole of it: its engine, if it has one, is in it,'} the controls at the bow, room for the people behind them; its name is what its people call it.`,
+    '"vehicle" is "rail". One car, not the whole train nor the rails nor a station: about 3.5 metres long, 1.5 wide and 2 tall; its floor at the height of the platforms, a gate in the middle of each long side, places to sit and to stand, low sides, at most a roof over one end: the world is seen from above, and who rides it must be seen. Say all of this in "look". "actions" empty: one gets on and off when it stops, and the gates open by themselves.',
+  ].join(' ');
 }
 
 /** What the kernel decides of a piece of furniture it asks the Forge for (T711). */
@@ -166,7 +205,7 @@ export type ModuleValidator = (manifest: Manifest, logic: string) => string[];
  * the Cartographer's (its lots). A fountain asked for in the run of 26/11 became a structure, and its model failed on the storeys.
  */
 // A cover (T545) is the terrain's, never a thing the Forge makes: a thing of the world it becomes keeps the instance's look (`Kernel.uncover`).
-export const FORGE_CLASSES: string[] = internalValues('classi').filter((id) => id !== 'structure' && id !== 'cover' && id !== 'arm');
+export const FORGE_CLASSES: string[] = internalValues('classi').filter((id) => id !== 'structure' && id !== 'cover' && id !== 'arm' && id !== 'railcar');
 
 /**
  * Whether a concept stands where it is built (T515): its name says the built landscape (a fountain, a well, a statue) or its class is a building
@@ -443,6 +482,7 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
         'For an object: in "actions" 1-4 concrete things one can do with it (open, sit down, draw water, sleep, light, pray…), with "requires" if a tool is needed; if it is a piece of furniture that holds things, "container" with capacity and loot table (in Italian: cucina, cassa, bottega, comune, contadino); "takeable" true if a wanderer could lift it and set it down elsewhere (a cupboard, a chest, a stool), false if it is fixed or built in place (a well, an oven, a statue).',
         `For an object a wanderer rides and steers (a boat, a barge, a raft, a cart, a wagon, a sledge${(req.media ?? []).includes('void') ? ', a capsule' : ''}${(req.media ?? []).includes('rail') ? ', and on the rails of this world a tram, a train, a mine cart' : ''}): "vehicle" says what it moves on, and it is really ridden: a deck one stands on, a helm one steers by. "vehicle": "none" for everything else, and for what only looks like one: then say it in the name (a wreck, a model, a boat hauled out for good).`,
         req.piece ? `It is a piece of furniture one puts in a room of a house (class "${req.piece.class}", "vehicle": "none"): of this world's age, materials and craftsmen; its name begins with what it is.` : '',
+        req.line ? lineLine(req.line) : '',
         req.takeable !== undefined ? `Who asked for it decided: ${req.takeable ? 'a wanderer can lift it and set it down elsewhere ("takeable": true)' : 'it stays where it is built ("takeable": false)'}.` : '',
         'For an item list in "controls" at most two entries: "use" = effect on whoever uses it, or consumption (eat, drink, read, light); "action" = effect on what the wanderer has in front of them (cut, hit, open, dig).',
         'Do not create modules for elements of the terrain (paths, rivers, bridges, walls, meadows): those are the Cartographer\'s map. Create concrete things that stand on the terrain.',
@@ -476,6 +516,7 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
         `Write logic.lua for this module.\nConcept:\n${JSON.stringify(concept, null, 1)}\nPhysics:\n${JSON.stringify(physics)}`,
         `Required functions: ${requiredHooks(concept).join(', ') || 'none (return a table M anyway)'}.`,
         'In "components_json" any extra components as a JSON object (a string), e.g. {"light":{"lit":false}}. No state in Lua variables.',
+        req.line ? 'It is a car of a line: the kernel brings it, drives it, couples it to its train and opens its gates at the stops. The module does none of it: M with no function, unless the car itself makes something happen.' : '',
         feedback && `TO FIX: ${feedback}`,
       ]
         .filter(Boolean)
@@ -488,6 +529,8 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
   const decided = (x: Concept): Concept => (req.takeable === undefined ? x : { ...x, takeable: req.takeable });
   // The kind who asked for it said, but what stands where it is built is never a tool in the bag (T515): a fountain asked as an item is a thing of the world.
   const kindOf = (x: Concept): Concept => {
+    // A car of a line is one whatever the answer says (T770).
+    if (req.line) return lineConcept(x, req.line);
     if (!req.kind) return x;
     if (req.kind === 'item' && standsInPlace(x)) {
       c.say('kernel', 'corregge', `«${x.name}» sta dove è costruito: è una cosa del mondo, non uno strumento da portare`, 'narrator');
@@ -561,7 +604,8 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
 
   // The kernel's validator has the last word; its errors go back to the Engineer.
   const id = moduleId(concept, req.existingIds);
-  let manifest = pieceManifest(assembleManifest(id, concept, physics, code, req.paletteCodes, req.origin, req.media), req.piece);
+  const assemble = () => lineManifest(pieceManifest(assembleManifest(id, concept, physics, code, req.paletteCodes, req.origin, req.media), req.piece), req.line);
+  let manifest = assemble();
   for (let round = 0; ; round++) {
     const missing = requiredHooks(concept).filter((h) => !new RegExp(`function\\s+M\\.${h}\\b|M\\.${h}\\s*=\\s*function`).test(code.logic));
     const errors = [...validate(manifest, code.logic), ...missing.map((h) => `manca la funzione M.${h}`)];
@@ -570,7 +614,7 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
     if (round >= 2) throw new ForgeRejected(`modulo non valido: ${errors.join('; ')}`, 'engineer');
     code = await askCode(concept, physics, errors.join('; '));
     c.say('engineer', 'corregge', 'logic.lua corretto');
-    manifest = pieceManifest(assembleManifest(id, concept, physics, code, req.paletteCodes, req.origin, req.media), req.piece);
+    manifest = assemble();
   }
 
   return { id, manifest, logic: code.logic, concept, summary: `${concept.type === 'npc' ? 'Nuovo abitante' : concept.type === 'item' ? 'Nuovo strumento' : manifest.vehicle ? 'Nuovo mezzo' : 'Nuovo oggetto'} «${concept.name}» (${id})${manifest.takeable ? ', si può spostare' : ''}${manifest.vehicle ? `, si guida (${MEDIUM_SAID[manifest.vehicle.medium as VehicleMedium]})` : ''}` };

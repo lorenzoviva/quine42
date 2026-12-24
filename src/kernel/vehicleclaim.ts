@@ -152,20 +152,23 @@ const ENTERED: ReadonlySet<string> = new Set(['structure', 'building']);
 
 /**
  * Whether a vehicle of a medium may wear a model of a class (T573, the «gozzo» of the third run that looked like a house): on the water only
- * a vessel, whose hull the Sculptor of ships checks (ADR-0228: the waterline, the deck from the boarding, the helm); on land and in the void
- * never a building one enters. An unknown class (a model the library does not have) does not fit.
+ * a vessel, whose hull the Sculptor of ships checks (ADR-0228: the waterline, the deck from the boarding, the helm); on rails only a railcar
+ * (T770, ADR-0417: as long as people need and its track lets it, its floor at the platforms); on land and in the void never a building one
+ * enters. An unknown class (a model the library does not have) does not fit.
  */
 export function vehicleWears(medium: VehicleMedium, cls: string | undefined): boolean {
   if (typeof cls !== 'string' || !cls) return false;
-  return medium === 'water' ? cls === 'vessel' : !ENTERED.has(cls);
+  return medium === 'water' ? cls === 'vessel' : medium === 'rail' ? cls === 'railcar' : !ENTERED.has(cls);
 }
 
 /**
- * The class the manifest of a vehicle says (T573): on the water a vessel; on land and in the void what it said, unless that is a building one
- * enters (then a vessel in the void, as the seed's capsule, and a piece of furniture on land, as a cart of one tile).
+ * The class the manifest of a vehicle says (T573): on the water a vessel, on rails a railcar (T770: a piece of furniture is one tile long, and
+ * three of them are no train); on land and in the void what it said, unless that is a building one enters (then a vessel in the void, as the
+ * seed's capsule, and a piece of furniture on land, as a cart of one tile).
  */
 export function vehicleClassFor(medium: VehicleMedium, said: string | undefined): string {
   if (medium === 'water') return 'vessel';
+  if (medium === 'rail') return 'railcar';
   if (typeof said === 'string' && said && !ENTERED.has(said)) return said;
   return medium === 'void' ? 'vessel' : 'furniture';
 }

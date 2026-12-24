@@ -1,5 +1,5 @@
 // T738 (ADR-0411): what the tests of the trains and of the runs of a line share (tests/treno.test.ts, tests/corsa.test.ts,
-// tests/treno-molti.test.ts): the first car and the carriage of the tests (`fixtures/motrice-prova.xml`, `fixtures/carrozza-prova.xml`, two
+// tests/treno-molti.test.ts, tests/treno-libreria.test.ts): the first car and the carriage of the tests (`fixtures/motrice-prova.xml`, `fixtures/carrozza-prova.xml`, two
 // modules whose `vehicle` says `rail`), the universe of the tram of T737 with them, and the same whose railway says a service.
 import { readFileSync } from 'node:fs';
 import { bundledFiles } from '../src/kernel/bundle';
@@ -8,11 +8,12 @@ import { MemoryChunks } from '../src/kernel/chunks';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import { memoryStore } from '../src/kernel/repo';
 import { pointAt, type TrackIndex } from '../src/kernel/track';
+import { lineWay, nextAt, runAt, stretchKey, stretchOf } from '../src/kernel/trains';
 import { turnBetween } from '../src/kernel/vehicle';
 import { SessionServer } from '../src/session/server';
 import type { ThinClient } from '../src/session/thin';
 import { DT, thin } from './fleet';
-import { planAll } from './reti-luoghi-criteri';
+import { netsOf, planAll } from './reti-luoghi-criteri';
 import { railFiles, run } from './tram-criteri';
 
 export const MOTRICE = 'veicolo.motrice';
@@ -99,6 +100,57 @@ export function trainCheck(k: Kernel, index: TrackIndex, cars: readonly number[]
     apart = Math.max(apart, way ? Math.abs(Math.abs(way.d) - trail) : Infinity);
   }
   return { off, askew, apart };
+}
+
+/** What the tests of a run reach of the kernel beside its public part. */
+export type InsideRun = { servedLines(): Array<{ lead: { manifest: { id: string } }; coach: { manifest: { id: string } }; service: { net: string; cars: number }; n: number; long: number; offsets: number[] }>; time: number; runs: Map<string, { cars: Array<number | undefined>; clock: number }>; setAnchor(id: number, on: boolean): boolean; askVehicle(id: number, o: Record<string, unknown>): boolean; damageVehicle(id: number, n: number, whole?: boolean): number | undefined };
+
+/**
+ * A world whose railway has a service, the places along the first curve of the line of the start planned, the wanderer beside its first stop.
+ * `ready`: what the world gets before its line is read (T770: its cars, from the Forge).
+ */
+export async function lineWorld(files: Record<string, string> = trainFiles(42, SERVICE), ai: MockAiModels = new MockAiModels(), ready?: (k: Kernel) => Promise<void>) {
+  const k = await Kernel.boot({ files, store: memoryStore(), ai, chunks: new MemoryChunks() });
+  await ready?.(k);
+  const inside = k as unknown as InsideRun;
+  const nets = netsOf(k);
+  // As the kernel serves it: how many spans a run goes, how long its train is.
+  const line = inside.servedLines()[0];
+  const s = stretchOf(nets, 'net.rail', 0, 0, 0, line.n, 42)!;
+  const way = lineWay(nets, s, line.long, 6)!;
+  const places = new Set<string>();
+  for (let u = 0; u <= Math.min(way.path.len, way.stops[1] + 24); u += 6) {
+    const p = way.path.pose(u);
+    for (const ox of [-14, 0, 14]) for (const oy of [-14, 0, 14]) places.add(`${Math.floor((p.x + ox) / 18)},${Math.floor((p.y + oy) / 18)}`);
+  }
+  await planAll(k, [...places].map((p) => p.split(',').map(Number) as [number, number]));
+  k.carpet()!.active = false;
+  const settle = settler(k), standAt = stander(k, settle);
+  /** Beside a point of the way, `side` tiles off its middle. */
+  const beside = (u: number, side: number) => {
+    const p = way.path.pose(u);
+    return standAt(p.x + Math.cos(p.heading) * side, p.y - Math.sin(p.heading) * side);
+  };
+  await beside(way.stops[0], 2);
+  for (let i = 0; i < 60 && [...places].some((p) => k.chunks.get(p)?.stage !== 'planned' && Math.hypot(...(p.split(',').map((n, a) => +n * 18 + 9 - (a ? way.path.pose(way.stops[0]).y : way.path.pose(way.stops[0]).x)) as [number, number])) < 30); i++) await settle(10);
+  k.pumpLines(true);
+  const key = stretchKey(s);
+  const run = () => k.runsSeen().find((r) => r.key === key)!;
+  /** The hour of the world `secs` before the run next stands at a stop: a leap of the clock, its cars come in where they are due then. */
+  const before = async (secs: number, stop: number) => {
+    const tt = (inside.runs.get(key) as unknown as { plan: { tt: Parameters<typeof runAt>[0] } }).plan.tt;
+    inside.time += nextAt(tt, stop, inside.time + secs)!.wait;
+    await settle(1);
+    return tt;
+  };
+  const formsReady = async () => {
+    for (const id of k.ecs.query('vehicle', 'form')) {
+      const f = k.ecs.get(id, 'form');
+      await k.forms.wait(f.model, f.seed, f.tint);
+    }
+    await settle(1);
+  };
+  return { k, inside, way, key, run, settle, standAt, beside, before, formsReady };
 }
 
 // --- In a multiplayer game --------------------------------------------------------------------------------------------------------

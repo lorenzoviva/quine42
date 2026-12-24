@@ -46,7 +46,8 @@ const MARKS: Record<Trade, string[]> = {
 // Every trade 350 more since T535 (A1-10 of T500, ADR-0278): the core's nodes as the original runs them (the loops, `p` a coin of the `prl`
 // only, `path` that runs again, the map that ends the run, the shapes as anchors and the growth that varies), some 1 140 characters.
 // The landscaper 50 more since T565: its «Arms» (T549) and the core of T535 together measure some 4 452 tokens.
-const BUDGET: Record<Trade, number> = { landscaper: 4500, joiner: 4050, tailor: 4250, figurist: 4150, mason: 4250, coachbuilder: 4350 };
+// The coachbuilder 350 more since T770 (ADR-0417): its second class, `railcar`: its line in the section and how a car on rails is sculpted.
+const BUDGET: Record<Trade, number> = { landscaper: 4500, joiner: 4050, tailor: 4250, figurist: 4150, mason: 4250, coachbuilder: 4700 };
 const CHARS_PER_TOKEN = 3.3;
 
 /** A Council that keeps what it sent. */
@@ -81,6 +82,7 @@ const REQUESTS: SculptRequest[] = [
   r('pozzo', 'building', 'Pozzo', 'un pozzo di pietra'),
   r('capanno', 'structure', 'Capanno', 'una baracca di assi', { taglia: 'medium' }),
   r('barca', 'vessel', 'Barca da pesca', 'una barca a vela', { taglia: 'large' }),
+  r('corriera', 'railcar', 'Corriera', 'una carrozza aperta di ferro verde'),
   r('mulino', 'structure', 'Mulino', 'un mulino di pietra', { taglia: 'large' }),
 ];
 
