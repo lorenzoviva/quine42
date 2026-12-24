@@ -22,4 +22,16 @@
 - **Dove va il tempo** (T331, [`docs/design/gpu.md`](../design/gpu.md)): nel browser il frame sta in 5-8 ms su 16,7 (tick 2,6-3,5 ms, di cui Lua il 60 %; disegno 2,3-3,9 ms; GPU 2-4 ms su una RTX 2070), l'acqua non costa; nei worker l'83 % del tempo di un modello è la mesh (`meshVoxels`), non il programma, e gli edifici della corona sono i lavori più lunghi del caricamento. MarkovJunior su WebGPU non conviene ora. Si rimisura con `lab/scripts/misura-frame.mjs` e `lab/scripts/misura-mj.ts`.
 - Lezione ricorrente: i modelli non contano caratteri né caselle. Il kernel ripara le forme (griglie,
   regole dei programmi, nomi nelle ricette) e posiziona le cose; si scarta solo ciò che non si capisce.
+- **Una richiesta all'Ingegnere** (T777, ADR-0424): il codice e una correzione, coi pesi di `forge.code` e `forge.fix` in `CALL_TOKENS` (il prompt di 18 800
+  token misurato nello studio del confine, § 7.3; quello di prima, 4 600, era di quando il riferimento dell'API era un quarto). Al 24/12/2026, da
+  `engineerTiers`:
+
+  | Livello | Google | a richiesta | un'ora | OpenRouter | a richiesta | un'ora |
+  |---|---|---:|---:|---|---:|---:|
+  | `standard` | Flash-Lite | 0,010 $ | 1,44 $ | Flash-Lite | 0,010 $ | 1,66 $ |
+  | `strong` | Gemini 3.8 Flash | 0,037 $ | 1,49 $ | Sonnet 5.5 | 0,079 $ | 1,80 $ |
+  | `max` | Argon | 0,21 $ | 1,84 $ | Opus 5.6 | 0,16 $ | 1,95 $ |
+
+  Il tetto è 0,25 $ a `strong` e 0,60 $ a `max`, contato sulle chiamate vere (`EngineerRequest`). Gemini 3.8 Flash raddoppia dall'1/1/2027. Nella stima
+  oraria le righe della Fucina (tipi d'abitante, cose nuove, sessioni) contano due chiamate su cinque col modello del livello.
 - **Riepilogo stima oraria e consumo dichiarato**: la stima oraria della lobby e della Genesi conta il tetto; l'arricchimento della libreria ha la sua riga (ADR-0350: `ENRICHMENT_LINE`, ciò che un'ora di cammino chiede alla libreria, `HOUR.libreria` 10, entro «Contenuti nuovi all'ora» per la manopola dei luoghi, per le chiamate di un contenuto secondo `LIBRARY_MIX` e una su cinque rimandata, `LIBRARY_RESEND`; i tipi d'abitante, le cose nuove dei luoghi (`HOUR.cose`, entro `ai.maxForges`), i pacchetti e le sessioni prendono ciò che il tetto lascia, `KINDS_HOUR`, `PACKS_HOUR`, `sessionsAnHour`; da ADR-0352 i luoghi non hanno più una riga, li compone il kernel senza chiamate, e niente si conta più per luogo: gli individui di un'ora sono quelli dei personaggi dei luoghi di prima, `HOUR.individui`), provata contro un'ora del mondo rigiocata col direttore (`tests/arricchimento.test.ts`); la cache implicita misurata per modello (`IMPLICIT_CACHE`, `implicitCacheShare`; un modello non misurato 0,6) e i token di risposta del registro della run; **il consumo è sempre dichiarato** (ADR-0248): in gioco il costo dei modelli della sessione e il suo ritmo orario nel pannello `P` e nel pannello del Concilio (`Kernel.spendView`, `hourlyPace` dopo due minuti, `src/ui/spend.ts`), al master e da soli quello del mondo, agli altri il loro e le spese comuni, sul filo `MyState.spend`; solo nell'interfaccia, mai nel mondo

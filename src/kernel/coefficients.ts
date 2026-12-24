@@ -7,6 +7,7 @@
 
 import { cacheable, costOf, EXPLICIT_CACHE, priceOf } from './ai/prices';
 import { JEV_MODEL } from './ai/decisions';
+import { ENGINEER_CEILING, ENGINEER_TASKS, engineerModel, repairEngineerTier, type EngineerTier } from './agents/engineer';
 import { repairSculptorTier, sculptorsOn, type AiRoute, type SculptorAiModels, type SculptorTier } from './agents/sculptor';
 import type { AiConfig } from './types';
 import type { BudgetKey } from './universe';
@@ -459,10 +460,15 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   'council.session': { prompt: 8042, prefix: 7362, output: 1124, measured: true },
   'forge.concept': { prompt: 9354, prefix: 8152, output: 1687, measured: true },
   'forge.physics': { prompt: 2807, prefix: 2283, output: 404, measured: true },
-  'forge.code': { prompt: 4597, prefix: 4138, output: 2259, measured: true },
+  /**
+   * The prompt of the runs of six universes (T767, `docs/design/confine-kernel-universo.md` § 7.3: 18 600-19 000 tokens of Claude, 7 500-8 400 of
+   * them from the cache), four times T325's: the reference of the API grew with the primitives. The prefix is the one of which the cache served
+   * that much; the output is Flash-Lite's with its thinking (Claude's answers 900-1 250).
+   */
+  'forge.code': { prompt: 18800, prefix: 13300, output: 2259, measured: true },
   'forge.review': { prompt: 7877, prefix: 7359, output: 640, measured: true },
-  /** Not in the walk: the old guess. */
-  'forge.fix': { prompt: 3500, prefix: 0, output: 500 },
+  /** Never called in those universes: the same system as `forge.code`, the module to repair and its answer (T777), a guess. */
+  'forge.fix': { prompt: 19000, prefix: 13300, output: 1100 },
   'content.items': { prompt: 9405, prefix: 8157, output: 3590, measured: true },
   'content.physics': { prompt: 2460, prefix: 2253, output: 1393, measured: true },
   'content.review': { prompt: 7453, prefix: 7328, output: 1086, measured: true },
@@ -659,6 +665,26 @@ export function sculptorTiers(ai: Pick<AiConfig, 'sculptors'>, route: AiRoute = 
   });
 }
 
+/**
+ * The three tiers of the Engineer as the Genesis and the lobby show them (T777): on a route, on a day, the model a tier writes the code with, what
+ * a request costs (the code and a correction, as the hour counts them) and the most it spends on that model (none where it is the Council's own).
+ */
+export interface EngineerTierView {
+  tier: EngineerTier;
+  name: string;
+  model: string;
+  perRequest: number;
+  ceiling?: number;
+}
+export function engineerTiers(ai: Pick<AiConfig, 'textModel'>, route: AiRoute = 'google', date?: string): EngineerTierView[] {
+  return (Object.keys(TIER_NAMES) as EngineerTier[]).map((tier) => {
+    const own = engineerModel(ai.textModel, route, tier, date);
+    const model = own ?? ai.textModel;
+    const perRequest = callCost(model, 'forge.code', date) + callCost(model, 'forge.fix', date);
+    return { tier, name: TIER_NAMES[tier], model, perRequest, ...(tier === 'standard' || !own ? {} : { ceiling: ENGINEER_CEILING[tier] }) };
+  });
+}
+
 /** The new programs of the structures an hour (T495, ADR-0247): the lobby's `ai.newStructuresPerHour` as the kernel reads it, else 2. */
 export function newStructuresCeiling(ai: Pick<AiConfig, 'newStructuresPerHour'>): number {
   const n = ai.newStructuresPerHour;
@@ -682,6 +708,9 @@ export function hourlyEstimate(ai: AiConfig, date?: string, opts: { decisions?: 
   const sc: SculptorAiModels = sculptorsOn(internalSculptors(ai.sculptors ?? {}), opts.route ?? 'google', date, repairSculptorTier(ai.sculptorTier));
   const actor = repairActor(ai.actor);
   const text = (n: number, task: string | string[]) => n * callCost(ai.textModel, task, date);
+  // The Forge's calls (T777): the Engineer's share of them on the model of its tier, the others on the Council's.
+  const engineer = engineerModel(ai.textModel, opts.route ?? 'google', repairEngineerTier(ai.engineerTier), date) ?? ai.textModel;
+  const forged = (n: number) => (n * FORGE_TASKS.reduce((d, t) => d + callCost(ENGINEER_TASKS.includes(t) ? engineer : ai.textModel, t, date), 0)) / FORGE_TASKS.length;
   // Who plays the people: the Actor's model when the option is on (T157), else the text model.
   // With the Actor's explicit cache (T351) the stable part of its prompt is paid at the cache price.
   const actorCache = actor.on && cacheable(actor.model, date);
@@ -701,7 +730,7 @@ export function hourlyEstimate(ai: AiConfig, date?: string, opts: { decisions?: 
   let left = Math.max(0, ceiling - library);
   const kinds = Math.min(c.inhabitants > 0 ? KINDS_HOUR * Math.min(1, c.inhabitants) : 0, ai.maxCast ?? 3, left);
   left -= kinds;
-  add(COEFFICIENT_INFO.inhabitants.nome, 'indiretta', kinds * FORGE_CALLS, text(kinds * FORGE_CALLS, FORGE_TASKS));
+  add(COEFFICIENT_INFO.inhabitants.nome, 'indiretta', kinds * FORGE_CALLS, forged(kinds * FORGE_CALLS));
   // The new things of the places (T668): asked by the enrichment, within the Forge's cap of the session.
   const fresh = Math.min(c.entities > 0 ? H.cose * Math.min(1, c.entities) : 0, ai.maxForges, left);
   left -= fresh;
@@ -710,8 +739,8 @@ export function hourlyEstimate(ai: AiConfig, date?: string, opts: { decisions?: 
   add(COEFFICIENT_INFO.packs.nome, 'indiretta', packs * PACK_CALLS, text(packs * PACK_CALLS, PACK_TASKS));
   // At most four sessions a session of play (`Kernel.holdSession`): the first after three minutes, then one a day of the world.
   const sessions = Math.min(sessionsAnHour(c.sessions), MAX_SESSIONS, left);
-  add(COEFFICIENT_INFO.sessions.nome, 'diretta', sessions * (1 + FORGE_CALLS / 2), text(sessions, 'council.session') + text((sessions * FORGE_CALLS) / 2, FORGE_TASKS));
-  add(COEFFICIENT_INFO.entities.nome, 'indiretta', fresh * FORGE_CALLS, text(fresh * FORGE_CALLS, FORGE_TASKS));
+  add(COEFFICIENT_INFO.sessions.nome, 'diretta', sessions * (1 + FORGE_CALLS / 2), text(sessions, 'council.session') + forged((sessions * FORGE_CALLS) / 2));
+  add(COEFFICIENT_INFO.entities.nome, 'indiretta', fresh * FORGE_CALLS, forged(fresh * FORGE_CALLS));
   const people = H.individui * c.people;
   add(COEFFICIENT_INFO.people.nome, 'indiretta', people * 1.2, text(people * 1.2, 'npc.individuate'));
   const talks = c.dialogues <= 0 ? 0 : (H.vicini / (40 / c.dialogues)) * Math.min(1, c.people * 1.5);

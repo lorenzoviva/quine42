@@ -119,6 +119,9 @@
   dal kernel, in una partita di molti da `/api/openrouter/status` → `worlds`, la Genesi dal kernel). Il banco: `lab/scripts/scultore-gemini.ts --
   --modelli claude-opus-5-5 --via openrouter --tetto 4 --out lab/banco/taglie/modelli/openrouter` (`OPENROUTER_API_KEY` dal `.env`, `--offline`
   con un OpenRouter finto).
+- **Il modello dell'Ingegnere** (ADR-0424, T777): `Kernel.engineerModel()` = `engineerModel(ai.textModel, via, ai.engineerTier)`, per `forge.code`, `forge.fix` e
+  `mechanic.design`; `undefined` è il modello del Concilio. `TextCall.onRecord` dice a chi ha chiesto quanto è costata la chiamata, accanto a `onCall`. Dove
+  chi ospita manda `forge.code` a un endpoint compatibile (ADR-0336) vince la sua configurazione. I livelli e il tetto → [`lobby.md`](lobby.md).
 - **Le chiavi dei giocatori e il turno delle comuni** (ADR-0197, T363, kernel 0.7.8): **il varco** è `OpenRouterGate` (`server/openrouterProxy.ts`),
   gemello di `GeminiGate`. Le chiavi dei giocatori stanno nella memoria del processo del server, per id di viandante, mai su disco né in un log né in una
   risposta (altrove l'impronta SHA-256, `keyFingerprint`); quella di chi ospita è `OPENROUTER_API_KEY`, col tetto `OPENROUTER_TETTO_GIORNALIERO` (10 $,

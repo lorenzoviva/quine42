@@ -3,7 +3,7 @@
 // shared world knowledge it needs. They see each other's work and the Arbiter sends it back when
 // narrative, graphics, engine and physics disagree.
 
-import { parseJson, type AiModels, type Schema, type Thinking } from '../ai/models';
+import { parseJson, type AiModels, type Schema, type TextCall, type Thinking } from '../ai/models';
 import { MockAiModels } from '../ai/mock';
 import { keepsNothing, ruleDecisions, settleDecisions, type DecisionCall, type DecisionModels, type Decisions } from '../ai/decisions';
 import { decisionKnob, freeTextDecision } from '../coefficients';
@@ -74,6 +74,8 @@ export interface CallOptions {
   chi?: string;
   /** The Sculptor's specialty the call is for (T468, ADR-0239): it goes with the call into the usage log. */
   specialty?: string;
+  /** Hears what the call cost (T777: `EngineerRequest`). */
+  onRecord?: TextCall['onRecord'];
 }
 
 /**
@@ -746,6 +748,7 @@ export class Council {
       system,
       ...(breaks.length ? { cacheBreaks: breaks } : {}),
       ...(opts.specialty ? { specialty: opts.specialty } : {}),
+      ...(opts.onRecord ? { onRecord: opts.onRecord } : {}),
       prompt: cache && focus ? `${focus}\n\n${prompt}` : prompt,
       ...(cache ? { cache } : {}),
       schema: opts.schema,

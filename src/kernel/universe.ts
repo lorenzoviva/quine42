@@ -8,6 +8,7 @@ import { DEFAULT_NATURE, repairClimates, repairNature, type WorldNature } from '
 import { hydroPremisesOf } from './hydro';
 import { isSettingName, themeClimates, themeHydro } from './themes';
 import { COEFFICIENT_KEYS, pricedAiModels, type Coefficients } from './coefficients';
+import { ENGINEER_TIERS, repairEngineerTier } from './agents/engineer';
 import { DEFAULT_SCULPTORS, repairSculptorTier, SCULPTOR_TIERS, type SculptorAiModels } from './agents/sculptor';
 import { priceOf } from './ai/prices';
 import { internalCoefficients, internalFields, internalSculptors } from './internalNames';
@@ -118,6 +119,11 @@ export function repairAiSettings(raw: unknown): { settings: AiSettings; riparati
     if (typeof r.sculptorTier === 'string' && (SCULPTOR_TIERS as readonly string[]).includes(r.sculptorTier)) settings.sculptorTier = repairSculptorTier(r.sculptorTier);
     else riparati.push('Scultore delle strutture: scelta sconosciuta, resta quella di prima');
   }
+  // The Engineer (T777): one of the three tiers, never a model's name.
+  if (r.engineerTier !== undefined) {
+    if (typeof r.engineerTier === 'string' && (ENGINEER_TIERS as readonly string[]).includes(r.engineerTier)) settings.engineerTier = repairEngineerTier(r.engineerTier);
+    else riparati.push('Ingegnere: scelta sconosciuta, resta quella di prima');
+  }
   if (r.actor !== undefined) {
     const a = repairActor(r.actor);
     const m = model(a.model, "modello dell'Attore");
@@ -185,6 +191,7 @@ export function readConfig(files: FileMap): { config: UniverseConfig; error?: st
           actor: repairActor(parsed.ai?.actor),
           // Absent, or a word that is not a tier (a universe.json written by hand), is `standard` (T398).
           ...(parsed.ai?.sculptorTier !== undefined ? { sculptorTier: repairSculptorTier(parsed.ai.sculptorTier) } : {}),
+          ...(parsed.ai?.engineerTier !== undefined ? { engineerTier: repairEngineerTier(parsed.ai.engineerTier) } : {}),
         }),
         game: repairGameSetup(parsed.game),
         // The nature of the world (T437, ADR-0224): what this kernel can make true, the rest the world of today.

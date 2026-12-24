@@ -286,6 +286,7 @@ export class AnthropicAiModels implements AiModels {
       this.usage.cachedTokens += r.cached;
       this.usage.outputTokens += r.output;
       this.onCall?.(r);
+      call.onRecord?.(r);
     };
     let last: Error | undefined;
     let retries = 0;

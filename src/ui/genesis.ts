@@ -9,12 +9,14 @@ import { DEATH_LEVELS } from '../kernel/gameSetup';
 import type { AiConfig, GameSetup } from '../kernel/types';
 import { COEFFICIENT_INFO, COEFFICIENT_KEYS, CENSUS, FULL_DETAIL, hourlyEstimate, isLowDetail, LOW_DETAIL, pricedAiModels, type Coefficients } from '../kernel/coefficients';
 import { keepsNothing } from '../kernel/ai/decisions';
+import { repairEngineerTier } from '../kernel/agents/engineer';
 import { DEFAULT_SCULPTORS, repairSculptorTier, type SculptorAiModels } from '../kernel/agents/sculptor';
 import { usd } from '../kernel/ai/prices';
 import { themeOfText, WORLD_THEMES } from '../kernel/themes';
 import { feedLine } from './feed';
 import { CardChoicePanel } from './cardchoice';
 import { $, el } from './dom';
+import { engineerPicker } from './engineertier';
 import { tierPicker } from './sculptortier';
 
 export class GenesisScreen {
@@ -76,7 +78,7 @@ export class GenesisScreen {
    * The detail of generation (T45b): a preset, a coefficient per rhythm of the Council, the agents' models, and what an
    * hour of play costs with them. Unlike the game it can change, but only before a match (T247): the lobby. `read` gives what goes into universe.json → ai.
    */
-  private aiForm(): { form: HTMLElement; read: () => Pick<AiConfig, 'textModel' | 'sculptors' | 'sculptorTier' | 'coefficients' | 'actor'>; lock: (on: boolean) => void } {
+  private aiForm(): { form: HTMLElement; read: () => Pick<AiConfig, 'textModel' | 'sculptors' | 'sculptorTier' | 'engineerTier' | 'coefficients' | 'actor'>; lock: (on: boolean) => void } {
     const ai = this.k.config.ai;
     const coef: Coefficients = this.k.coefficients();
     const sculptors: SculptorAiModels = this.k.sculptors();
@@ -100,11 +102,14 @@ export class GenesisScreen {
     const estimate = el('div', { class: 'note' });
     // The structures' Sculptor (T398): three tiers, with the model and the cost of a structure on this world's route.
     const tier = tierPicker('genesi-scultore-livello', repairSculptorTier(ai.sculptorTier), this.k.aiRoute(), () => show());
-    const read = (): Pick<AiConfig, 'textModel' | 'sculptors' | 'sculptorTier' | 'coefficients' | 'actor'> => ({
+    // The Engineer (T777): the same three tiers, with the cost of a request and its ceiling.
+    const engineer = engineerPicker('genesi-ingegnere-livello', repairEngineerTier(ai.engineerTier), this.k.aiRoute(), () => show());
+    const read = (): Pick<AiConfig, 'textModel' | 'sculptors' | 'sculptorTier' | 'engineerTier' | 'coefficients' | 'actor'> => ({
       textModel: text.value,
       actor: { on: actorOn.checked, model: actorModel.value },
       sculptors: { ...Object.fromEntries([...sculpt].map(([k, s]) => [k, s.value])), importanteFino: sculptors.importanteFino } as Partial<SculptorAiModels>,
       sculptorTier: tier.value(),
+      engineerTier: engineer.value(),
       coefficients: Object.fromEntries([...sliders].map(([k, s]) => [k, Number(s.value)])) as Coefficients,
     });
     const show = () => {
@@ -113,6 +118,7 @@ export class GenesisScreen {
       preset.value = isLowDetail(c) ? 'low' : COEFFICIENT_KEYS.every((k) => c[k] === 1) ? 'pieno' : 'misura';
       for (const s of sliders.values()) (s.nextElementSibling as HTMLElement).textContent = Number(s.value).toFixed(2);
       tier.refresh(r, 'la paghi tu, che giochi questo mondo: con i tuoi crediti o la tua chiave; in una partita di molti, chi paga la partita.');
+      engineer.refresh({ textModel: r.textModel }, 'la paghi tu, che giochi questo mondo: con i tuoi crediti o la tua chiave; in una partita di molti, chi la fa o chi paga la partita.');
       const h = hourlyEstimate({ ...ai, ...r }, undefined, { decisions: this.k.council.decisions !== this.k.council.localAiModels, guards: keepsNothing(this.k.council.decisions), route: this.k.aiRoute() });
       estimate.replaceChildren(
         el('div', {}, `Un'ora di gioco costa circa ${usd(h.dollari)} (${h.chiamate} chiamate), con ${ai.maxText} chiamate al più per sessione.`),
@@ -134,8 +140,8 @@ export class GenesisScreen {
       for (const [k, s] of sliders) s.value = String(c[k]);
       const models: Partial<SculptorAiModels> = preset.value === 'low' ? LOW_DETAIL.sculptors : DEFAULT_SCULPTORS;
       for (const [k, s] of sculpt) if (models[k]) s.value = String(models[k]);
-      // Low Detail saves on the structures too: the tier goes back to standard (T398).
-      if (preset.value === 'low') tier.select.value = 'standard';
+      // Low Detail saves on the structures and on the code too: the tiers go back to standard (T398, T777).
+      if (preset.value === 'low') tier.select.value = engineer.select.value = 'standard';
       show();
     };
     for (const s of [text, actorModel, ...sculpt.values()]) s.onchange = show;
@@ -151,12 +157,14 @@ export class GenesisScreen {
       el('label', {}, 'Modello del Concilio', text),
       el('label', { for: 'genesi-scultore-livello' }, 'Scultore delle strutture', tier.select),
       tier.note,
+      el('label', { for: 'genesi-ingegnere-livello' }, 'Ingegnere (il codice)', engineer.select),
+      engineer.note,
       el('div', { class: 'row' }, ...classes.map(([k, name]) => el('label', {}, k === 'musician' ? name : `Scultore, ${name}`, sculpt.get(k)!))),
       el('div', { class: 'row' }, el('label', { for: 'genesi-attore' }, actorOn, "L'Attore interpreta gli individui (con le schede del Narratore)"), el('label', { for: 'genesi-attore-modello' }, "Modello dell'Attore", actorModel)),
       el('div', { class: 'note' }, "Spento, il Narratore interpreta gli individui come sempre e nessuna chiamata si aggiunge. Acceso, il Narratore scrive una scheda per individuo alla sua prima battuta e l'Attore la recita con il suo modello."),
       estimate,
     );
-    const lock = (on: boolean) => [preset, text, tier.select, actorOn, actorModel, ...sculpt.values(), ...sliders.values()].forEach((c) => (c.disabled = on || this.k.settingsLocked));
+    const lock = (on: boolean) => [preset, text, tier.select, engineer.select, actorOn, actorModel, ...sculpt.values(), ...sliders.values()].forEach((c) => (c.disabled = on || this.k.settingsLocked));
     lock(false);
     return { form, read, lock };
   }

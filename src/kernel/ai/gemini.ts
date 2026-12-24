@@ -116,7 +116,7 @@ export class GeminiAiModels implements AiModels {
     });
   }
 
-  private async post(model: string, body: unknown, call: { agent: string; task: string; chi?: string; specialty?: string }): Promise<any> {
+  private async post(model: string, body: unknown, call: Pick<TextCall, 'agent' | 'task' | 'chi' | 'specialty' | 'onRecord'>): Promise<any> {
     const report = (u: any, extra: Partial<CallRecord> = {}) => {
       const r: CallRecord = {
         model,
@@ -135,6 +135,7 @@ export class GeminiAiModels implements AiModels {
       this.usage.outputTokens += r.output;
       this.usage.thoughtTokens += r.thoughts;
       this.onCall?.(r);
+      call.onRecord?.(r);
     };
     let last = '';
     let lastStatus: number | undefined;

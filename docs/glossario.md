@@ -3711,6 +3711,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «Scultore premium», «qualità dello Scultore», «tier» nei testi italiani
 - **Fermo**: le parole `standard`, `strong`, `max` su disco.
 
+### Livello dell'Ingegnere
+- **Inglese**: `EngineerTier`, `engineerTier`, `ENGINEER_MODELS`, `ENGINEER_CEILING`, `engineerModel`, `EngineerRequest`, `engineerTiers`
+- **Definizione**: la manopola del master che sceglie chi scrive il codice del mondo (`forge.code`, `forge.fix`, `mechanic.design`; T777, ADR-0424): `standard` (il modello del Concilio), `strong` «performante» (Gemini 3.8 Flash o Sonnet 5.5), `max` «massimo» (Argon o Opus 5.6), ognuno sopra `standard` col **tetto a richiesta**: ciò che una richiesta con le sue correzioni spende al più su quel modello, poi continua quello del Concilio. In `universe.json → ai`, ferma a partita in corso.
+- **Dove vive**: `src/kernel/agents/engineer.ts`, `src/kernel/coefficients.ts`, `src/ui/engineertier.ts`
+- **Da non usare**: «Ingegnere premium», «tier» nei testi italiani, «budget della richiesta» (i budget sono della sessione)
+- **Fermo**: le parole `standard`, `strong`, `max` su disco.
+
 ### Via dei modelli
 - **Inglese**: `AiRoute`, `aiRoute`, `sculptorsOn`
 - **Definizione**: da dove passano le chiamate del Concilio di un mondo: la chiave di Google (`google`), OpenRouter (`openrouter`, `OpenRouterAiModels`) o, per Claude, la via diretta ad Anthropic (`anthropic`, `AiModels.modelsRoute`, ADR-0291); il kernel la sa da ciò con cui scrive e ne fa dipendere lo Scultore delle strutture (dall'1/12 Opus 5.5 su OpenRouter e Neon su Google, prima Argon; T397, ADR-0205, ADR-0293) e la stima oraria.
