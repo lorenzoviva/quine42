@@ -4937,3 +4937,5 @@
     - T784 · `X`: effetti e suoni da Lua (A11) (p32, stima 4 %, costo 5 ore 48 %): si può lanciare
     - T795 · Il Concilio scrive impianti e ipogei: la libreria del mondo… (p42, stima 4 %, costo 5 ore 48 %): si può lanciare
 - [2026-12-24T19:13:58.422Z] task/T803 integrato in 3d; worktree e branch tolti.
+- [2026-12-24T19:19:10.094Z] lancio T807 su claude (Opus 5.6, sforzo extra) in H:\projects\rune\.claude\worktrees\t807 — lancia
+- [2026-12-24T19:19:25.752Z] lancio T806 su neon (Gemini 4 Neon, sforzo extra) in H:\projects\rune\.claude\worktrees\t806 — lancia
