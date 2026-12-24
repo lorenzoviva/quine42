@@ -12,6 +12,7 @@ import { NORMAL_PACE, readPace, type WorldPace } from '../kernel/worldPace';
 import { isMove, type ClientLink, type ClientMsg, type ContainerView, type Dialog, type FileChanges, type FormView, type Me, type MyState, type Notice, type OtherView, type ChunkView, type ServerMsg, type EntityView } from './protocol';
 import { readWindView, type WindView } from '../kernel/wind';
 import { readAmbientView, type AmbientView } from '../kernel/ambient';
+import { readPanelView, type PanelView } from '../kernel/modulepanel';
 
 export interface Outcome {
   ok: boolean;
@@ -70,6 +71,8 @@ export class SessionClient {
   wind?: WindView;
   /** The ambience of the places around the wanderer (T774), as the server last said: read, never taken as it came. */
   ambient?: AmbientView;
+  /** The panel before this wanderer and all it shows (T782), as the server last said: read, never taken as it came; undefined when none is open. */
+  panel?: PanelView;
   /** What the other wanderers said to this one and gave them (T43a), oldest first. */
   readonly notices: Notice[] = [];
   /** Steps the server did not let through. */
@@ -150,11 +153,19 @@ export class SessionClient {
     this.link.send({ t: 'keys', held });
   }
 
-  /** Something the wanderer does; the answer is what came of it. */
-  act(a: WithoutSeq<Action>): Promise<Outcome> {
+  /** Something the wanderer does; the answer is what came of it. `heard` (T782) is called as the answer comes in, before any message after it. */
+  act(a: WithoutSeq<Action>, heard?: () => void): Promise<Outcome> {
     const seq = ++this.seq;
     return new Promise((done) => {
-      this.waiting.set(seq, done);
+      this.waiting.set(
+        seq,
+        heard
+          ? (o) => {
+              heard();
+              done(o);
+            }
+          : done,
+      );
       this.link.send({ ...a, seq } as ClientMsg);
     });
   }
@@ -182,6 +193,7 @@ export class SessionClient {
         this.pace = NORMAL_PACE;
         this.wind = undefined;
         this.ambient = undefined;
+        this.panel = undefined;
         this.chunks.clear();
         this.entities.clear();
         this.others.clear();
@@ -230,13 +242,19 @@ export class SessionClient {
     this.onMessage?.(m);
   }
 
-  private apply(m: { tick: number; time: number; chunks?: ChunkView[]; entities?: EntityView[]; gone?: number[]; wanderers?: OtherView[]; departed?: string[]; players?: PlayerSpot[]; broken?: unknown; pace?: unknown; wind?: unknown; ambient?: unknown }): void {
+  private apply(m: { tick: number; time: number; chunks?: ChunkView[]; entities?: EntityView[]; gone?: number[]; wanderers?: OtherView[]; departed?: string[]; players?: PlayerSpot[]; broken?: unknown; pace?: unknown; wind?: unknown; ambient?: unknown; panel?: unknown }): void {
     this.tick = m.tick;
     this.time = m.time;
     // The coarse wind (T484): read, never taken as it came; `null` forgets it.
     if (m.wind !== undefined) this.wind = m.wind === null ? undefined : readWindView(m.wind);
     // The ambience (T774): the same.
     if (m.ambient !== undefined) this.ambient = m.ambient === null ? undefined : readAmbientView(m.ambient);
+    // The panel (T782): another opening is all of it, the same one what changed on top of what was known; `null` closes it.
+    if (m.panel !== undefined) {
+      const said = m.panel === null ? undefined : readPanelView(m.panel);
+      const same = said && this.panel?.n === said.n ? this.panel.fields : {};
+      this.panel = said && { ...said, fields: Object.fromEntries(Object.entries({ ...same, ...said.fields }).filter(([, v]) => v !== null)) };
+    }
     if (m.players) this.players = m.players;
     if (m.broken !== undefined) this.broken = readBrokenCards(m.broken);
     if (m.pace !== undefined) this.pace = readPace(m.pace);

@@ -9735,7 +9735,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: test e typecheck verdi, `impianti.md`, ciò che il pilota insegna scritto in `confine.md`, righe `BROWSER:`, `CONFINE:` e Sicurezza; commit su `task/T781`.
 - Dipende da: T773, T774, T775
 
-### T782 · `U`: pannelli ricchi, terminali e giochi nel gioco (A9) — `da fare`
+### T782 · `U`: pannelli ricchi, terminali e giochi nel gioco (A9) — `fatto` (`b984e6f0`)
 - Pipeline: claude · sforzo max · stima 6% · approvato · browser · priorità 30
 - Step: 46
 - Contesto: studio § 5.4.
@@ -9748,6 +9748,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: sì — terminale e scacchiera, anche in due schede e a tocco. Prima, pochi minuti sul base, i due controlli a schermo che `T801` lascia, da soli e offline: Genesi e lobby con le manopole `scripts` (T786) ed `engineerTier` (T777) insieme (la stima cambia con ognuna delle due, i valori scelti alla Genesi si ritrovano nella lobby, entrati nel mondo non si cambiano più); una pioggia chiesta con `world.ambient_set` (T774) e guardata da dentro una casa, senza gocce dentro. Un difetto lì si scrive nell'esito, non si corregge in questo task.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T782`.
 - Dipende da: T773
+- Esito: pannelli ricchi, `ui.open`/`ui.close`, controlli e ritmi del server, terminale e scacchiera di prova (ADR-0430, V-072, kernel 0.14.48). Non provato: se l'Ingegnere scrive bene i pannelli coi modelli veri. Nessun modulo del seme ne apre ancora uno. Una riga tenuta in un magazzino e messa in cronaca in un'altra sessione non si riconosce. Resta il difetto della pioggia vista dal chiuso (T774).
 
 ### T783 · `I` e `N`: tasti, mira e linea di vista (A10) — `da fare`
 - Pipeline: claude · sforzo extra · stima 4.5% · approvato · browser · priorità 31

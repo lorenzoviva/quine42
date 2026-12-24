@@ -124,6 +124,8 @@ Ci sono **le domande al Concilio** (`council.ask`, [ADR-0426](../adr/0426-chiede
 l'atmosfera** ([ADR-0427](../adr/0427-l-ora-la-luce-e-l-atmosfera-per-regione-da-lua.md)): il giorno e la luce letti, il tempo che fa e il colore del suolo chiesti per
 una regione e per un tempo (→ [`contratto.md`](contratto.md#latmosfera-chiesta-da-un-modulo)).
 E ci sono **le cose che restano e le azioni di forma** ([ADR-0428](../adr/0428-le-cose-che-restano-e-le-azioni-di-forma-da-lua.md)): `world.place` nel piano di un luogo, le azioni del menu da Lua, nessun
-corpo murato (→ [`contratto.md`](contratto.md#le-cose-che-restano-e-le-loro-forme)), e **la politica del giorno nel seme** (`world.calendar`, `life:day`, `ventures:day`, `world.day_choose`, [ADR-0429](../adr/0429-il-calendario-e-le-regole-del-giorno-come-politica.md), passo 3 del § 6.4, → [`societa.md`](societa.md)).
-Non ci sono ancora: le altre primitive (pannelli ricchi, effetti, input), le librerie `lib.*`, i cataloghi e i timbri nel seme, abiti e bivi in Lua, l'Ingegnere a turni, un compito che scriva un impianto o
+corpo murato (→ [`contratto.md`](contratto.md#le-cose-che-restano-e-le-loro-forme)), **la politica del giorno nel seme** (`world.calendar`, `life:day`, `ventures:day`, `world.day_choose`, [ADR-0429](../adr/0429-il-calendario-e-le-regole-del-giorno-come-politica.md), passo 3 del § 6.4, → [`societa.md`](societa.md)), e
+**i pannelli ricchi** ([ADR-0430](../adr/0430-i-pannelli-ricchi.md)): un elenco, una riga da scrivere, una griglia di caratteri, aperti da una cosa o da un evento a chi ne è la
+causa (→ [`contratto.md`](contratto.md#i-pannelli)).
+Non ci sono ancora: le altre primitive (effetti, input), le librerie `lib.*`, i cataloghi e i timbri nel seme, abiti e bivi in Lua, l'Ingegnere a turni, un compito che scriva un impianto o
 un ipogeo. Sono la catena dello step 46, un task per voce.

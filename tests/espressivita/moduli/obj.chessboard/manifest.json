@@ -1,0 +1,30 @@
+{
+  "id": "obj.chessboard",
+  "name": "Scacchiera",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "esempio",
+  "description": "Una scacchiera di legno su un tavolino, coi pezzi già in fila.",
+  "logic": "logic.lua",
+  "tags": ["gioco"],
+  "context": "locande, piazze, salotti",
+  "appearance": {
+    "model": "banco",
+    "glyph": "♞",
+    "color": "#b08050",
+    "look": "un tavolino con una scacchiera di legno chiaro e scuro"
+  },
+  "physics": { "solid": true, "radius": 0.45 },
+  "actions": [{ "id": "play", "label": "Siediti alla scacchiera" }],
+  "events": ["panel:closed"],
+  "ui": {
+    "id": "chess",
+    "title": "Scacchiera",
+    "elements": [
+      { "type": "text", "label": "Tocca a", "field": "chess.turn" },
+      { "type": "grid", "id": "board", "cols": 8, "rows": 8, "field": "chess.pieces", "ink": "chess.ink", "paper": "chess.squares", "palette": ["#d9b98a", "#8a5c36", "#d8c24a", "#fff8ea", "#1a120c"] },
+      { "type": "text", "label": "Giochi", "field": "chess.seat" },
+      { "type": "button", "id": "again", "label": "Rimetti i pezzi" }
+    ]
+  }
+}

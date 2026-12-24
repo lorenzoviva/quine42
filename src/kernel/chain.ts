@@ -4,6 +4,7 @@
 // them live, red with the fault when one is open. Pure: the kernel feeds it.
 
 import type { Fault } from './faults';
+import { panelsOf } from './modulepanel';
 import type { ModuleEntry } from './types';
 
 /** The ticks per second of the loop (src/main.ts): the chain runs this many times a second. */
@@ -95,7 +96,7 @@ export function chainOf(systems: ModuleEntry[], meter: ChainMeter, faults: Fault
       kind: stationKind(id),
       ...(m.manifest.description ? { description: m.manifest.description } : {}),
       path: m.logicPath ?? m.manifestPath,
-      ...(m.manifest.ui?.title ? { panel: m.manifest.ui.title } : {}),
+      ...(panelsOf(m.manifest).length ? { panel: panelsOf(m.manifest).map((p) => p.title).join(', ') } : {}),
       ...(measure ? { measure } : {}),
       ...(f ? { fault: { message: f.message, count: f.count } } : {}),
     };

@@ -2,12 +2,18 @@
 
 > Livello 3 — [Indice dei dettagli](../architettura-dettagli.md) · [Panoramica](../panoramica.md) · Nucleo: [`AGENTS.md`](../../AGENTS.md)
 
-- **Meccaniche con interfacce** (ADR-0028): un modulo di sistema può avere un pannello (`manifest.ui`:
-  `slot barra testo pulsante`) che il kernel disegna come scheda dell'inventario; hook `on_slot`/`on_ui`,
-  componente `slots` del viandante; oggetti con `slot` (posto) e `bonus`. Le crea la Fucina delle meccaniche
-  (`forgeMechanic`), su richiesta delle sessioni del Concilio o del Referente: il kernel dà gli strumenti, non i contenuti.
+- **Meccaniche con interfacce** (ADR-0028): un modulo di sistema può avere un pannello (`manifest.ui`) che il kernel disegna come scheda
+  dell'inventario; hook `on_slot`/`on_ui`, componente `slots` del viandante; oggetti con `slot` (posto) e `bonus`. Le crea la Fucina delle
+  meccaniche (`forgeMechanic`), su richiesta delle sessioni del Concilio o del Referente: il kernel dà gli strumenti, non i contenuti.
+- **I pannelli ricchi** (ADR-0430, T782): gli elementi sono `slot bar text button label list input grid` (`PANEL_ELEMENTS` del Contratto → [`contratto.md`](contratto.md#i-pannelli)),
+  `ui` è un pannello o una lista (al più 4), e lo ha anche una cosa: un terminale, una scacchiera. `src/kernel/modulepanel.ts` è puro (la lettura di un manifest
+  `panelsOf`, i suoi difetti `panelErrors`, ciò che mostra `panelValues`, ciò che un uso dà al modulo `panelUse`, una griglia nelle sue caselle `gridView`); il kernel tiene il pannello
+  aperto di ogni viandante (`panelsOpen`: `openPanel` una scheda, `panelAsked` ciò che chiede `ui.open`, `usePanel` l'unica porta di ciò che vi si fa); la pagina lo
+  disegna in `src/ui/modulepanel.ts` (`PanelBody`: costruito una volta, poi cambia ciò che cambia; `KeyPresses` i tasti di una griglia), dentro la finestra dell'inventario
+  (`src/ui/inventory.ts`): una scheda, o da solo quando l'ha aperto un modulo. La Fucina li scrive con `mechanic.design` (uno, di un sistema) e con
+  `forge.code` (`panels`, di una cosa accanto al suo codice); ciò che ne scrive passa da `src/kernel/agents/panels.ts` (`cleanPanel`, `saidPanels`).
 - **Casi dei sistemi** (ADR-0052, T27): `Manifest.casi` (`BenchCase`: scena 5 × 5 col viandante al centro, cose, ciò che porta,
-  anche oggetti di prova, passi `slot togli pulsante attendi cammina`, durata, campi da guardare, righe del codice) gira con il codice
+  anche oggetti di prova, passi, durata, campi da guardare, righe del codice) gira con il codice
   vero in un **kernel in miniatura** (`kernel.runBenchCase` → `runCase` in `bench.ts`: un `Kernel` con `bench`, solo `core.*`, i
   moduli che non sono sistemi e quel sistema; generazione ferma, niente salvataggi né riparazioni) e dà prima, fotogrammi e
   dopo. L'Ingegnere scrive i casi di ogni meccanica in `mechanic.design`; il kernel li ripara (`cleanCases`), li esegue e tiene
@@ -27,4 +33,5 @@
   con il codice che il sistema ha adesso (in cache per caso e codice; `studio:bench` quando arriva). `src/render/bench.ts` lo ripete a
   ciclo: prima (fermo), la regola (i fotogrammi, le `righe` accese sullo schermo sopra la teca), dopo (ciò che è cambiato in verde);
   E o un clic → `ui:bench` (pannello in `studio.ts`: il caso in parole, prima → dopo, il codice con le righe accese, la stazione).
-  Passi dei casi: `slot togli pulsante attendi cammina` (`cammina`: verso e secondi, tiene premuti i tasti).
+  Passi dei casi: `slot remove button wait walk` (`walk`: verso e secondi, tiene premuti i tasti) e, sugli elementi nuovi dei pannelli, `select` (la riga di un elenco),
+  `write` (una riga scritta), `cell` (riga e colonna di una griglia), `key`; il banco apre il pannello che ha l'elemento, come farebbe chi gioca.

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { apiErrors } from '../../src/kernel/validator';
-import { cleanPanel } from '../../src/kernel/agents/mechanics';
+import { cleanPanel } from '../../src/kernel/agents/panels';
 import { fakeLink, type ServerMsg } from '../../src/session/protocol';
 import { SessionServer } from '../../src/session/server';
 import { SessionClient } from '../../src/session/client';
@@ -250,10 +250,12 @@ describe('a game on the server, seen from a client', () => {
     here.onMessage((m) => heard.push(m));
     const bea = new SessionClient(here, { id: 'bea' });
     await bea.ready;
+    // What she looks at (T782): until the panel is open, nothing of it travels.
+    await Promise.all([bea.act({ t: 'panel', panel: 'torneo', op: 'open' }), Promise.resolve().then(() => server.tick(DT))]);
     for (let i = 0; i < 30; i++) server.tick(DT);
     // On the server the value is there, and on the wire under the name the panel gives it; a field no panel names does not travel.
     expect(k.as('bea', () => k.uiValue('torneo_visto.tabellone'))).toBe('aperto');
-    expect(bea.state.fields?.['torneo_visto.tabellone']).toBe('aperto');
+    expect(bea.panel?.fields['torneo_visto.tabellone']).toBe('aperto');
     k.as('bea', () => (k.ecs.get(k.wandererEntity, 'torneo_visto').segreto = 'non nominato'));
     for (let i = 0; i < 5; i++) server.tick(DT);
     const wire = JSON.stringify(heard.filter((m) => m.t === 'welcome' || m.t === 'update').map((m) => ({ ...m, files: undefined })));
@@ -284,23 +286,27 @@ describe('what the Forge of mechanics can write', () => {
 });
 
 describe('what a panel and the API cannot say', () => {
-  it('LIMIT (panels): a board is not possible, sixteen elements at most; a text field is not an element', () => {
-    const board = Array.from({ length: 64 }, (_, i) => ({ tipo: 'pulsante', id: `c${i}`, etichetta: '' }));
-    expect(cleanPanel({ titolo: 'Scacchi', elementi: board }, 'scacchi').panel!.elements.length).toBe(16);
-    expect(cleanPanel({ titolo: 'x', elementi: [{ tipo: 'campo', id: 'riga', etichetta: 'Comando' }, { tipo: 'griglia', id: 'g', etichetta: '' }] }, 'x').errors).toEqual(['il pannello non ha elementi validi']);
+  it('a board is a grid and a command is a line (T782, once a LIMIT): sixty-four buttons are still not a board, at most twenty-four elements', () => {
+    const board = Array.from({ length: 64 }, (_, i) => ({ type: 'button', id: `c${i}`, label: '' }));
+    expect(cleanPanel({ title: 'Scacchi', elements: board }, 'scacchi').panel!.elements.length).toBe(24);
+    const { panel, errors } = cleanPanel({ title: 'x', elements: [{ type: 'input', id: 'riga', label: 'Comando' }, { type: 'grid', id: 'scacchiera', cols: 8, rows: 8, field: 'scacchi.pezzi' }] }, 'x');
+    expect(errors).toEqual([]);
+    expect(panel!.elements.map((e) => e.type)).toEqual(['input', 'grid']);
+    // A kind there is not, or a grid that shows nothing, still is not an element.
+    expect(cleanPanel({ title: 'x', elements: [{ type: 'canvas', id: 'c' }, { type: 'grid', id: 'g', cols: 8, rows: 8 }] }, 'x').panel).toBeUndefined();
   });
 
   it('LIMIT (events): what the API refuses, each a thing a scenario asked for', () => {
     const asked: Array<[string, string]> = [
       ['bus.on("death", f)', 'bus.on'],
-      ['ui.open("terminale")', 'ui.open'],
       ['world.store("mercato")', 'world.store'],
       ['input.pressed("action")', 'input.pressed'],
       ['ecs.save(id)', 'ecs.save'],
     ];
     for (const [code, name] of asked) expect(apiErrors(code).join()).toContain(`${name} non esiste`);
-    // One of them, the light of the hour, it has since T774 (ADR-0427).
+    // Two of them it has since: the light of the hour (T774, ADR-0427) and a panel opened from the world (T782, ADR-0430).
     expect(apiErrors('world.daylight()')).toEqual([]);
+    expect(apiErrors('ui.open(user, "terminale")')).toEqual([]);
   });
 
   it('LIMIT (Council): Lua has no way to ask the Council for anything: what a module emits reaches the kernel\'s bus, and no agent listens', async () => {

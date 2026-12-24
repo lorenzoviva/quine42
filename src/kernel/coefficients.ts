@@ -484,13 +484,14 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
    * The prompt of the runs of six universes (T767, `docs/design/confine-kernel-universo.md` § 7.3: 18 600-19 000 tokens of Claude, 7 500-8 400 of
    * them from the cache), four times T325's: the reference of the API grew with the primitives. The prefix is the one of which the cache served
    * that much; the output is Flash-Lite's with its thinking (Claude's answers 900-1 250). Then what the Engineer's role grew since those runs
-   * (T801, T802): 15 976 characters of theirs, 48 295 with the reference of today (`npm run contratto -- --riferimento`), some 9 230 tokens more at
-   * 3.5 characters each (T434), all of them in the stable prefix (`ROLE_TAILS`). Reckoned, not measured again.
+   * (T801, T802, T782): 15 976 characters of theirs, 54 909 with the reference of today (`npm run contratto -- --riferimento`), some 11 120 tokens
+   * more at 3.5 characters each (T434), all of them in the stable prefix (`ROLE_TAILS`); and the schema of the panels, 560. Reckoned, not measured
+   * again.
    */
-  'forge.code': { prompt: 28000, prefix: 22500, output: 2259, measured: true },
+  'forge.code': { prompt: 30500, prefix: 24400, output: 2259, measured: true },
   'forge.review': { prompt: 7877, prefix: 7359, output: 640, measured: true },
   /** Never called in those universes: the same system as `forge.code`, the module to repair and its answer (T777), a guess. */
-  'forge.fix': { prompt: 28200, prefix: 22500, output: 1100 },
+  'forge.fix': { prompt: 30700, prefix: 24400, output: 1100 },
   'content.items': { prompt: 9405, prefix: 8157, output: 3590, measured: true },
   'content.physics': { prompt: 2460, prefix: 2253, output: 1393, measured: true },
   'content.review': { prompt: 7453, prefix: 7328, output: 1086, measured: true },
