@@ -55,7 +55,7 @@ import { planErrors, type StoreyPlanSpec, type UnitTypeSpec } from './complexpla
 import { BAY, BRICK_LIMITS, type BrickProp, type BrickSpec } from './bricks';
 import { Repo, memoryStore, type Commit, type KeyValueStore, type Writer } from './repo';
 import { councilMayWrite } from './paths';
-import { GUARDED_COMPONENTS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AskReason, type KernelEvent } from './contract';
+import { GUARDED_COMPONENTS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AskReason, type KernelEvent, type PlaceReason } from './contract';
 import { askKey, Asks, hasFreeText, readAsk, savedAsks, type AskAnswer, type AskQuestion, type AskRef, type Ticket } from './asks';
 import { luaChoose, luaSay, luaWrite, MODULE_DOOR, type AskSubject } from './agents/asking';
 import { eventData, EventQueue, type EventData, type Pending } from './eventqueue';
@@ -76,7 +76,7 @@ import { defaultCodes, holdsMedium, LARGE_LOT, lotClass, lotHolds, lotSize, SMAL
 import { repairProgram, stampShapes, writtenCodes, type MjNode } from './mj';
 import { upgradeFromSeed, type PastCommit, type UniverseBackend } from './universes';
 import { baseModules, fromSeed, seedRows, type BaseModule, type SeedView } from './seeddrift';
-import { safeReturn, SAFE_RETURN, type SafeHow, type SafeWorld, type Standing } from './safereturn';
+import { safeReturn, SAFE_RETURN, type SafeHow, type SafeRegion, type SafeWorld, type Standing } from './safereturn';
 import { dayPhase, declaredFor, drawNucleus, foreignNucleus, nucleiWanted, readRepertoire, RESERVE_WRITE, reserveErrors, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPeopleView, readPlots, reserveHas, settleNucleus, unsettleNucleus, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Nucleus, type Plot, type RepertoireLine, type Species, type Venture } from './npc/model';
 import { Npc, type NpcHost } from './npc';
 import { buildGraph, GRAPH_FILE, graphHash, mergeChunks, chunksOf, readGraph, slug as nodeSlug, waterNodeId, type GraphChunk, type WorldGraph } from './graph';
@@ -95,7 +95,7 @@ import { callCost, hourlyPace, readSpend, USAGE_FILE, UsageLog, type CallRecord,
 import { MAX_MISSING, SHORTFALLS_FILE, ShortfallLog, type ReportedGap, type ShortfallNeed, type ShortfallNote } from './shortfalls';
 import { addBudgetFromCap, costWithFee, DEFAULT_GRANT_CAP, DEFAULT_PLATFORM_FEE, MemoryLedger, splitCost, type KeyHolders, type KeyPolicy, type Ledger, type PaymentRecord } from './credits';
 import { MemoryChunks, SealedChunks, type ChunkStore } from './chunks';
-import { anyVisible, BODY_R, bodyFoot, bodyGround, formDeckAreas, Forms, holeCover, holesOf, InlineRunner, instanceGrid, isGhostModel, JUMP_FAR, JUMP_UP, levelAt, rampBlocks, solidAtGround, stepOf, toLocal, topUnder, underHull, type Form, type FormComp, type FormRunner, type Ground, type TileHole } from './forms';
+import { anyVisible, BODY_R, bodyFoot, bodyGround, formDeckAreas, Forms, holeCover, holesOf, InlineRunner, instanceGrid, isGhostModel, JUMP_FAR, JUMP_UP, levelAt, rampBlocks, solidAtGround, stepOf, toLocal, topUnder, underHull, withAction, type Form, type FormComp, type FormRunner, type Ground, type TileHole } from './forms';
 import { isHabitable } from '../mj/check';
 import { boxOf, classOf, groundJoined, growsByRules, guessClass, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, STRUCTURE_VPT, thingClass, TILE, tilesOf, type AssetClass, type SizeTier } from '../mj/classes';
 import { footprint, stageGrid } from '../mj/mesh';
@@ -159,6 +159,7 @@ import { checkKernelVersion, KERNEL_VERSION, stampKernel } from './version';
 import { migratePlanRecord, migrateUniverse } from './migrations';
 import { internalComponent, internalEvent, internalFields, internalName, internalSculptors, internalValues, italianName, italianValues as italianFieldsOf } from './internalNames';
 import { ModuleStores } from './store';
+import { countPlaced, Lately, Made, nextPlaced, placedAt, placedOrigin, placedPoint, readPlacedThings, TickShare, turned, type PlacedThing } from './placedthings';
 import { CAMERA_AIM, CUT_ABOVE, cameraCutAt, hiddenFromCamera, UNDER_STEP, undergroundAt, underwaterAt, type CameraLine, type Cut, type Underground } from './underground';
 import { bedStratum, dominantCellarStratum, draftStrata, programStrata, readStrata, sampleLotStrata, STRATA_DEPTH, strataDepthOf, strataPalette, stratumRow, summarizePlaceStrata, type LotStratum } from './strata';
 import { addMoved, CLIMB, fallStops, JUMP, placeNetwork, readRoughness, roughnessOf, STEP, steepOf, type Network, type PlaceGround } from './network';
@@ -847,6 +848,10 @@ export const PUT_REACH = 2.6;
 const PUT_AHEAD = 1.2;
 export const MOVE_AREA = 10;
 const MOVE_BODY = 0.35;
+/** The points of the box of a model whose form is still to come (T775, `spotFailure`): one every quarter of a tile. */
+const BOX_STEP = 0.25;
+/** Why a module's thing does not go down (T775), from why a thing does not go down (T292): `you` and `someone` are the same to a module. */
+const PUT_REASONS: Readonly<Record<PutFailure, PlaceReason>> = { nothing: 'nowhere', nowhere: 'nowhere', down: 'nowhere', far: 'nowhere', ground: 'ground', taken: 'taken', you: 'someone', someone: 'someone', lying: 'lying', rune: 'rune', door: 'door', split: 'split' };
 
 /** Why something does not go on a piece of furniture, as the world says it (T291): no word of the game in it. */
 export function placeRefusal(why: SpotFailure, name: string, what: string): string {
@@ -1453,7 +1458,7 @@ export class Kernel {
         return true;
       },
       spawn: (c) => {
-        const id = this.spawnFromLua(c);
+        const id = this.madeByLua(() => this.spawnFromLua(c));
         if (id !== undefined) this.touching?.add(id);
         return id;
       },
@@ -1563,19 +1568,26 @@ export class Kernel {
       },
       spawn_module: (module, x, y) => {
         if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;
-        if (this.content.get(module) && !this.modules.has(module)) return this.spawnItem(module, x, y, 1);
+        if (this.content.get(module) && !this.modules.has(module)) return this.madeByLua(() => this.spawnItem(module, x, y, 1));
         const m = this.modules.get(module);
         if (!m || (m.manifest.kind !== 'entity' && m.manifest.kind !== 'item')) return undefined;
         // A rung ladder (T610) only where a face is near to lean it on (rule 10: what looks like a ladder is climbed).
         const ladder = ladderOf(m.manifest);
         if (ladder && !this.ladderSeat(x, y, ladder.reach)) return undefined;
-        return this.spawnModuleEntity(m, x, y);
+        return this.madeByLua(() => this.spawnModuleEntity(m, x, y));
       },
       player_id: () => this.wandererEntity,
       player_pos: () => this.wandererCarpet(),
       nearest: (x, y, r, tag) => this.nearest(x, y, r, tag ?? undefined) ?? undefined,
       has_tag: (id, tag) => this.hasTag(id, tag),
       break_entity: (id) => this.breakEntity(id),
+      // The things that stay and the forms of things (T775, ADR-0428): asked of the kernel, which finds whether they fit, writes and remembers.
+      place: (module, x, y, yaw, state) => this.placeThing(module, x, y, yaw, state),
+      unplace: (id) => this.unplaceThing(id),
+      origin: (id) => this.originSeen(id),
+      form_do: (id, action) => this.formAsked(id, (e) => typeof action === 'string' && this.doModelAction(e, action)),
+      form_actions: (id) => flat(this.formActionsSeen(id)),
+      form_reset: (id) => this.formAsked(id, (e) => this.resetForm(e)),
       // Inside an event a wanderer caused (T773) the words reach that wanderer, whoever is acting now: outside an action nobody heard them.
       say: (text) => (this.hearing?.chi !== undefined && this.wanderersById.has(this.hearing.chi) ? this.tell(this.hearing.chi, String(text).slice(0, 300)) : this.message(String(text).slice(0, 300))),
       speak: (id, text) => this.speak(id, String(text)),
@@ -1766,7 +1778,7 @@ export class Kernel {
   }
 
   /** The module running asks more than the kernel gives it (`what`): its fault, one until a quiet second, not one a call. Always false. */
-  private askedTooOften(what: 'emit' | 'registries' | 'ambient' | 'ask', reason: string): false {
+  private askedTooOften(what: 'emit' | 'registries' | 'ambient' | 'ask' | 'spawn' | 'place' | 'form', reason: string): false {
     const id = this.luaModule;
     if (id === undefined) return false;
     const key = `module:${id}:${what}`;
@@ -1877,7 +1889,7 @@ export class Kernel {
   private placeWritten(record: string, plan: ChunkPlan): void {
     const world = this.worldKey();
     const at = record.startsWith(world) ? /^(-?\d+),(-?\d+)$/.exec(record.slice(world.length)) : null;
-    if (at) this.written.save(world, writtenPlace(Number(at[1]), Number(at[2]), plan.place?.name, plan.layout));
+    if (at) this.written.save(world, writtenPlace(Number(at[1]), Number(at[2]), plan.place?.name, plan.layout, countPlaced(plan.placed, LUA_LIMITS.things.place.value)));
   }
 
   /** The places the graph of the last commit knows (T785): only until the maps of the universe are read. */
@@ -2960,26 +2972,42 @@ export class Kernel {
     return { model, seed: 1, yaw: 0, tint,...(d?.model && d.model !== model ? { wanted: d.model, classe: 'object' } : {}) };
   }
 
-  /** The actions of an entity's model that would change it now (open when closed, close when open). */
-  modelActions(id: Id): Array<{ name: string; label: string }> {
+  /** The form of an entity whose actions may be done on it, if it is ready and has any (T775). */
+  private formToChange(id: Id): { fc: FormComp; f: Form } | undefined {
     // A piece of an interior (T514) is voxels of its building: an action on its own model would change nothing one sees.
-    if (this.ecs.has(id, 'fitted')) return [];
+    if (this.ecs.has(id, 'fitted')) return undefined;
     // The shell of a promise (T667, ADR-0351): its door barred until the library has what was said; it does not open (rule 10).
-    if (this.ecs.get(id, 'structure')?.shut) return [];
+    if (this.ecs.get(id, 'structure')?.shut) return undefined;
     const fc: FormComp | undefined = this.ecs.get(id, 'form');
     const f = fc && this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);
-    if (!fc || !f?.result?.actions.length) return [];
-    const m = this.forms.compiled(fc.model);
-    const now = instanceGrid(this.forms, f, fc.done ?? [], fc.out);
+    return fc && f?.result?.actions.length ? { fc, f } : undefined;
+  }
+
+  /** What each form offers as it stands (`modelActions`), the last ones looked at: who asks again of a thing that did not change costs nothing. */
+  private actionsSeen = new Map<string, ReadonlyArray<{ name: string; label: string }>>();
+
+  /** The actions of an entity's model that would change it now (open when closed, close when open). */
+  modelActions(id: Id): ReadonlyArray<{ name: string; label: string }> {
+    const it = this.formToChange(id);
+    if (!it) return [];
+    const { fc, f } = it;
+    const key = `${f.key}|${fc.done?.join(',') ?? ''}|${fc.out?.join(',') ?? ''}`;
+    const seen = this.actionsSeen.get(key);
+    if (seen) return seen;
     const out: Array<{ name: string; label: string }> = [];
-    for (const a of f.result.actions) {
-      const after = instanceGrid(this.forms, f, [...(fc.done ?? []), a.name], fc.out);
-      if (m && after.cells.some((c, i) => c !== now.cells[i])) out.push({ name: a.name, label: a.label ?? a.name });
+    if (this.forms.compiled(fc.model)) {
+      const now = instanceGrid(this.forms, f, fc.done ?? [], fc.out);
+      for (const a of f.result!.actions) if (withAction(this.forms, f, now, a.name).cells.some((c, i) => c !== now.cells[i])) out.push({ name: a.name, label: a.label ?? a.name });
     }
+    if (this.actionsSeen.size >= 256) this.actionsSeen.delete(this.actionsSeen.keys().next().value!);
+    this.actionsSeen.set(key, out);
     return out;
   }
 
-  /** Does an action of an entity's model: the rule runs on its voxels (the door opens), and it is remembered. */
+  /**
+   * Does an action of an entity's model: the rule runs on its voxels (the door opens), and it is remembered. Whoever stood where it is solid
+   * now goes to the nearest free floor (`freeBodies`, T775), whoever asked: the menu, what the wanderer wrote, a module, someone at a door.
+   */
   doModelAction(id: Id, name: string): boolean {
     // The doors of a run of a line (T738) open and shut at its stops, by themselves.
     if (this.ecs.get(id, 'vehicle')?.run) return false;
@@ -2990,12 +3018,77 @@ export class Kernel {
     // Back to how it was made: nothing to remember. A long history keeps its last steps. Its pieces taken away (T514) stay away.
     const base = fc.out?.length ? instanceGrid(this.forms, f, [], fc.out).cells : f.result!.grid.cells;
     const g = instanceGrid(this.forms, f, done, fc.out);
-    fc.done = g.cells.every((c, i) => c === base[i]) ? [] : done.slice(-32);
-    const origin = this.ecs.get(id, 'origin')?.key;
-    if (origin) this.savedForms.set(origin, [...fc.done]);
-    this.instanceFeet.delete(id);
-    this.bus.emit('form:changed', { id });
+    this.setForm(id, fc, g.cells.every((c, i) => c === base[i]) ? [] : done.slice(-32));
     return true;
+  }
+
+  /** The form of an entity as its program makes it (T775): the actions done on it forgotten. False when none was, or its form is not changed so. */
+  resetForm(id: Id): boolean {
+    if (this.ecs.get(id, 'vehicle')?.run) return false;
+    const fc = this.formToChange(id)?.fc;
+    if (!fc?.done?.length) return false;
+    this.setForm(id, fc, []);
+    return true;
+  }
+
+  /** The actions done on an entity's form written (T775): kept by its origin for the save; nobody is left inside what is solid now. */
+  private setForm(id: Id, fc: FormComp, done: string[]): void {
+    fc.done = done;
+    const origin = this.ecs.get(id, 'origin')?.key;
+    if (origin) this.savedForms.set(origin, [...done]);
+    this.instanceFeet.delete(id);
+    this.freeBodies(id);
+    this.bus.emit('form:changed', { id });
+  }
+
+  // The shares of what the modules ask of the forms (T775, `LUA_LIMITS.forms`): the changes and the readings of a tick, the changes of a minute.
+  private readonly formChanges = new TickShare();
+  private readonly formReads = new TickShare();
+  private readonly formsLately = new Lately(60);
+
+  /** What a change of a thing's form counts for (T775): one every so many voxels its actions go over, the minute's whole share at most. */
+  private formCost(it: { fc: FormComp; f: Form }): number {
+    const L = LUA_LIMITS.forms;
+    const done = Array.isArray(it.fc.done) ? it.fc.done.length : 0;
+    return Math.min(L.minute.value, Math.ceil((it.f.result!.grid.cells.length * (done + 1)) / L.voxels.value));
+  }
+
+  /** The thing Lua asks the form of (T775), if it is one of this world whose form may change: never a wanderer, nor a train on its line. */
+  private formOf(id: unknown): { id: Id; fc: FormComp; f: Form } | undefined {
+    if (this.mirror || typeof id !== 'number' || !this.ecs.alive.has(id) || this.ecs.has(id, 'player') || this.ecs.has(id, 'remote') || this.ecs.get(id, 'vehicle')?.run) return undefined;
+    const it = this.formToChange(id);
+    return it && { id, ...it };
+  }
+
+  /**
+   * A change of form asked by Lua (T775: `world.form_do`, `world.form_reset`), within the share of the module in the tick and of all of them in
+   * the minute (rule 8e: each change makes the grid again here, and the mesh on every client).
+   */
+  private formAsked(id: unknown, change: (id: Id) => boolean): boolean {
+    const it = this.formOf(id);
+    if (!it) return false;
+    const L = LUA_LIMITS.forms, cost = this.formCost(it);
+    if (!this.formChanges.take(this.luaModule ?? '', this.tickCount, L.changes.value, cost)) return this.askedTooOften('form', `più di ${L.changes.value} forme cambiate in un tick: cambiale quando qualcosa succede`);
+    if (this.formsLately.spent('', this.time) + cost > L.minute.value) {
+      this.noteLimitGap('world.form_do', this.luaModule, `al più ${L.minute.value} forme cambiate dai moduli in un minuto del mondo`);
+      return false;
+    }
+    if (!change(it.id)) return false;
+    this.formsLately.note('', this.time, cost);
+    this.npc.forgetWays();
+    return true;
+  }
+
+  /** What `world.form_actions(id)` gives Lua (T775): the names of the actions that would change the thing now, within the share of the tick. */
+  private formActionsSeen(id: unknown): string[] {
+    const it = this.formOf(id);
+    if (!it) return [];
+    const L = LUA_LIMITS.forms;
+    if (!this.formReads.take(this.luaModule ?? '', this.tickCount, L.reads.value, this.formCost(it))) {
+      this.askedTooOften('form', `più di ${L.reads.value} letture delle azioni di forma in un tick: leggi una volta e tieni ciò che serve`);
+      return [];
+    }
+    return this.modelActions(it.id).map((a) => a.name);
   }
 
   /**
@@ -3042,6 +3135,8 @@ export class Kernel {
       const origin = this.ecs.get(id, 'origin')?.key;
       if (origin) this.savedForms.set(origin, [...fc.done]);
       this.instanceFeet.delete(id);
+      // Its new form is still to run: when it is ready nobody is left inside it (T775).
+      this.reshaped.add(id);
       this.bus.emit('form:changed', { id });
     }
     return name;
@@ -3897,6 +3992,8 @@ export class Kernel {
     const around = (x: number, y: number, r: number): void => box(x - cx * S - r, y - cy * S - r, x - cx * S + r, y - cy * S + r);
     for (const h of bare.houses ?? []) if (Number.isFinite(h?.x) && Number.isFinite(h?.y)) around(h.x, h.y, 4);
     for (const m of this.moved.values()) if (Number.isFinite(m.x) && Number.isFinite(m.y)) around(m.x, m.y, 1);
+    // And what a module put there to stay (T775).
+    for (const t of this.placedIn(cx, cy, bare)) around(t.x, t.y, 1);
     for (const id of this.ecs.query('vehicle', 'pos')) {
       // A car of a run (T738) passes: nobody left it there.
       if (this.ecs.get(id, 'vehicle')?.run) continue;
@@ -11659,6 +11756,8 @@ export class Kernel {
     }
     // The instances of cover that became things of the world (T545, ADR-0269): at their point, with their look.
     for (const u of readUncovered(plan.uncovered, S)) this.spawnUncovered(ch, u);
+    // What the modules put in it to stay (T775, ADR-0428), as it was put.
+    for (const t of this.placedIn(ch.cx, ch.cy, plan)) this.spawnPlaced(ch, t);
     // The things on the spots of its seats (T731): the furniture of the sidewalks, the signs of the streets, the parking lane.
     this.furnishSite(ch, plan);
     this.placeSpots(ch, plan, result);
@@ -13042,7 +13141,7 @@ export class Kernel {
     const at = this.tileOf(x, y);
     if (!at || at.ch.stage !== 'planned' || !at.ch.plan) return undefined;
     const m = this.modules.get(module);
-    if (!this.coverThing(m)) return undefined;
+    if (!this.plainThing(m)) return undefined;
     const list = this.coverAt(x, y);
     // From Lua a nil is null: only a program's name says which.
     const model = typeof which?.model === 'string' ? which.model : undefined;
@@ -13067,15 +13166,15 @@ export class Kernel {
     return id;
   }
 
-  /** What an instance of cover may become (T545): a thing of the world, an entity that is neither a person nor a vehicle. */
-  private coverThing(m: ModuleEntry | undefined): m is ModuleEntry {
+  /** What an instance of cover may become (T545) and a module may put down to stay (T775): a thing of the world, neither a person nor a vehicle. */
+  private plainThing(m: ModuleEntry | undefined): m is ModuleEntry {
     return !!m && m.manifest.kind === 'entity' && !m.manifest.persona && !this.vehicleSpecFor(m.manifest);
   }
 
   /** The thing an instance of cover became (T545), at the instance's point with its look; undefined if its module is not a thing any more. */
   private spawnUncovered(ch: Chunk, u: Uncovered): Id | undefined {
     const m = this.modules.get(u.module);
-    if (!this.coverThing(m)) return undefined;
+    if (!this.plainThing(m)) return undefined;
     const S = this.config.chunkSize;
     const origin = `${ch.key}#u${u.tile}.${u.model}.${u.n}`;
     if (this.consumed.has(origin)) return undefined;
@@ -14647,7 +14746,9 @@ export class Kernel {
     }
     const origin = this.ecs.get(id, 'origin')?.key;
     const box: Container | undefined = this.ecs.get(id, 'container');
-    if (origin) this.consumed.add(origin);
+    // What a module put there (T775) goes from the plan of its place, with what was kept of it; anything else the place is not to make again.
+    if (placedAt(origin)) this.forgetPlaced(origin, m?.id);
+    else if (origin) this.consumed.add(origin);
     // A thing moved that breaks is gone for good, wherever it stood (T292).
     if (origin) this.moved.delete(origin);
     // A building that falls is rebuilt (T245d): its lot becomes a venture of its place, once the building is gone.
@@ -14662,6 +14763,11 @@ export class Kernel {
       if (this.content.get(d)) this.spawnItem(d, p.x, p.y);
       else if (this.modules.get(d)) this.spawnModuleEntity(this.modules.get(d)!, p.x, p.y);
     }
+    this.spill(id, box, p);
+  }
+
+  /** What a container held lies on the ground around where it stood. */
+  private spill(id: Id, box: Container | undefined, p: { x: number; y: number }): void {
     const rng = this.rngFor(id, 77);
     for (const s of box?.inv.slots ?? []) if (s) this.spawnItem(s.item, p.x + (rng.next() - 0.5) * 0.6, p.y + (rng.next() - 0.5) * 0.6, s.count);
   }
@@ -17113,6 +17219,8 @@ export class Kernel {
     if (fc?.done?.length) this.savedForms.set(origin, [...fc.done]);
     this.consumed.add(origin);
     this.moved.delete(origin);
+    // What a module had put there (T775) is the wanderer's to put down from now on.
+    this.dropPlaced(origin);
     const inv = this.inventory();
     const at = inv.slots.indexOf(null);
     const item = thingItem(m.id);
@@ -17208,9 +17316,11 @@ export class Kernel {
   /**
    * Why a thing of the world does not go down at (x, y) as `fc` (T292), or undefined. Rule 10: the ground holds it, nothing is there
    * (terrain, a model, someone, something lying, a rune), and, if it is solid, it is not in front of a door and the place stays whole:
-   * every tile a body walked to from another, around it, it still walks to (ADR-0064).
+   * every tile a body walked to from another, around it, it still walks to (ADR-0064). `box` (T775): the tiles the box of its model takes,
+   * for who cannot wait for its form (a module asks in the middle of a tick): while the form is not ready the whole box stands for it, which
+   * holds whatever the program makes.
    */
-  private spotFailure(man: Manifest, fc: FormComp, x: number, y: number): PutFailure | undefined {
+  private spotFailure(man: Manifest, fc: FormComp, x: number, y: number, box?: readonly [number, number, number]): PutFailure | undefined {
     const f = this.forms.ready(fc.model, fc.seed, fc.tint);
     const solid = !!man.physics?.solid && !man.physics?.pushable;
     // Where it stands: the middle of every column of its model seen from above (its tile, without a model), and how tall it is.
@@ -17227,6 +17337,15 @@ export class Kernel {
           points.push({ x: x + lx * cos + ly * sin, y: y - lx * sin + ly * cos });
         }
       height = Math.max(0.1, (shape.height - f.base) / f.vpt);
+    } else if (box) {
+      const nx = Math.max(1, Math.ceil(box[0] / BOX_STEP)), ny = Math.max(1, Math.ceil(box[1] / BOX_STEP));
+      const cos = Math.cos(fc.yaw), sin = Math.sin(fc.yaw);
+      for (let j = 0; j < ny; j++)
+        for (let i = 0; i < nx; i++) {
+          const lx = ((i + 0.5) / nx - 0.5) * box[0], ly = ((j + 0.5) / ny - 0.5) * box[1];
+          points.push({ x: x + lx * cos + ly * sin, y: y - lx * sin + ly * cos });
+        }
+      height = Math.max(0.1, box[2]);
     } else points.push({ x, y });
     const ground = this.groundAt(x, y);
     const tiles = new Map<string, [number, number]>();
@@ -17247,7 +17366,8 @@ export class Kernel {
       if (this.formFills(p.x, p.y, ground, height)) return 'taken';
     }
     // Who and what is there now: the wanderer acting, the others, the figures, what lies on the ground, what moves.
-    const half = f ? 0.5 / f.vpt : 0.5;
+    const half = f ? 0.5 / f.vpt : box ? BOX_STEP / 2 : 0.5;
+    const span = f ? f.reach : box ? Math.hypot(box[0], box[1]) / 2 : 1;
     const covers = (bx: number, by: number, r: number) => points.some((p) => Math.abs(p.x - bx) < r + half && Math.abs(p.y - by) < r + half);
     const me = this.wanderer().id;
     for (const w of this.wanderersById.keys()) {
@@ -17260,7 +17380,7 @@ export class Kernel {
       if (this.ecs.has(id, 'player') || this.ecs.has(id, 'remote')) continue;
       const p = this.ecs.get(id, 'pos');
       const b = this.ecs.get(id, 'body');
-      if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y) || Math.hypot(p.x - x, p.y - y) > (f?.reach ?? 1) + 1.5) continue;
+      if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y) || Math.hypot(p.x - x, p.y - y) > span + 1.5) continue;
       if (typeof p.z === 'number' && Number.isFinite(p.z) && p.z >= ground + height) continue;
       const figure = this.ecs.has(id, 'mind') || this.ecs.has(id, 'wander') || this.ecs.has(id, 'identity');
       if (this.ecs.has(id, 'pickup')) {
@@ -17271,7 +17391,7 @@ export class Kernel {
     }
     if (!solid) return undefined;
     for (const [col, row] of tiles.values()) for (const [dc, dr] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (this.isDoor(col + dc, row + dr)) return 'door';
-    return this.wouldSplit(f?.result ? { ...fc, f } : undefined, x, y) ? 'split' : undefined;
+    return this.wouldSplit(f?.result ? { ...fc, f } : undefined, x, y, box && !f?.result ? [...tiles.values()] : undefined) ? 'split' : undefined;
   }
 
   /** Whether a model of the world fills a point of the simulation from a step above the ground at `ground` to `height` over it (tiles). */
@@ -17324,9 +17444,9 @@ export class Kernel {
   /**
    * Whether a solid thing standing at (x, y) splits the place around it (rule 10, ADR-0064): the groups of tiles a body walks
    * between in `MOVE_AREA` tiles each way, before and with the thing there (its model in the index of solids for a moment, or its
-   * tile while it has none). Only around it the tiles are walked again; elsewhere the first answer stands.
+   * tile while it has none, or the `tiles` said). Only around it the tiles are walked again; elsewhere the first answer stands.
    */
-  private wouldSplit(thing: (FormComp & { f: Form }) | undefined, x: number, y: number): boolean {
+  private wouldSplit(thing: (FormComp & { f: Form }) | undefined, x: number, y: number, tiles?: ReadonlyArray<readonly [number, number]>): boolean {
     const col = Math.floor(x), row = Math.floor(y);
     const area: TileArea = { col: col - MOVE_AREA, row: row - MOVE_AREA, cols: 2 * MOVE_AREA + 1, rows: 2 * MOVE_AREA + 1 };
     const memo = <K>(m: Map<K, boolean>, k: K, fn: () => boolean) => {
@@ -17342,28 +17462,29 @@ export class Kernel {
     };
     const a = walkGroups(area, before);
     const reach = thing ? thing.f.reach : 0;
-    const c0 = Math.floor(x - reach), c1 = Math.floor(x + reach), r0 = Math.floor(y - reach), r1 = Math.floor(y + reach);
-    return this.withSolid(thing, x, y, () => {
+    let c0 = Math.floor(x - reach), c1 = Math.floor(x + reach), r0 = Math.floor(y - reach), r1 = Math.floor(y + reach);
+    for (const [c, r] of tiles ?? []) (c0 = Math.min(c0, c)), (c1 = Math.max(c1, c)), (r0 = Math.min(r0, r)), (r1 = Math.max(r1, r));
+    const split = () => {
       const near = (c: number, r: number) => c >= c0 - 1 && c <= c1 + 1 && r >= r0 - 1 && r <= r1 + 1;
       const after: Walk = {
         passable: (c, r) => (near(c, r) ? passable(c, r) : before.passable(c, r)),
         step: (c, r, nc, nr) => (near(c, r) || near(nc, nr) ? this.stepsBetween(c, r, nc, nr, MOVE_BODY) : before.step(c, r, nc, nr)),
       };
       return splitBetween(a, walkGroups(area, after));
-    });
+    };
+    return this.withSolid(thing, x, y, split, tiles);
   }
 
   /**
    * Runs `fn` with a solid thing standing at (x, y) for a moment (ADR-0168, T513): its model in the index of solids, in every tile its collision
-   * may reach, or its tile while it has none; taken away after, whatever `fn` does.
+   * may reach, or its tile while it has none (or the `tiles` said); taken away after, whatever `fn` does.
    */
-  private withSolid<T>(thing: (FormComp & { f: Form }) | undefined, x: number, y: number, fn: () => T): T {
+  private withSolid<T>(thing: (FormComp & { f: Form }) | undefined, x: number, y: number, fn: () => T, tiles?: ReadonlyArray<readonly [number, number]>): T {
     const col = Math.floor(x), row = Math.floor(y);
     const reach = thing ? thing.f.reach : 0;
     const c0 = Math.floor(x - reach), c1 = Math.floor(x + reach), r0 = Math.floor(y - reach), r1 = Math.floor(y + reach);
     const added: Array<[string, SolidForm]> = [];
-    const tileKey = `${col},${row}`;
-    const hadTile = this.solidTiles.has(tileKey);
+    const stood = thing ? [] : (tiles ?? [[col, row] as const]).map(([c, r]) => `${c},${r}`).filter((key) => !this.solidTiles.has(key));
     if (thing) {
       const s: SolidForm = { id: -1, x, y, yaw: thing.yaw, form: thing.f, ...this.groundOf(-1, thing, thing.f) };
       for (let cy = r0; cy <= r1; cy++)
@@ -17372,7 +17493,7 @@ export class Kernel {
           (this.solidForms.get(key) ?? this.solidForms.set(key, []).get(key)!).push(s);
           added.push([key, s]);
         }
-    } else this.solidTiles.add(tileKey);
+    } else for (const key of stood) this.solidTiles.add(key);
     try {
       return fn();
     } finally {
@@ -17381,7 +17502,7 @@ export class Kernel {
         list.splice(list.indexOf(s), 1);
         if (!list.length) this.solidForms.delete(key);
       }
-      if (!thing && !hadTile) this.solidTiles.delete(tileKey);
+      for (const key of stood) this.solidTiles.delete(key);
       this.instanceFeet.delete(-1);
     }
   }
@@ -17460,6 +17581,183 @@ export class Kernel {
       const t = isThing(s?.item) ? thingOf(s) : undefined;
       if (t) this.consumed.add(t.origin);
     }
+  }
+
+  // --- What the modules put in the world (T775, ADR-0428; placedthings.ts) ----------------------------------------------------------
+
+  /** What the modules asked to put down in this tick and in the last minute, and what each put in the last hour of the world. */
+  private readonly placeAsks = new TickShare();
+  private readonly askedLately = new Lately(60);
+  private readonly placedLately = new Lately(CONTENT_HOUR);
+  /** What each module made with `world.spawn` and `ecs.spawn` and is still there. */
+  private readonly made = new Made();
+
+  /**
+   * An entity made by the Lua running (`world.spawn`, `ecs.spawn`), if it may make one more (T775, rule 8e): at most `things.alive` of a module
+   * are in the world at once (the lines of the carpet count as one module), beyond which nothing is made and the module has its fault. Nothing
+   * made so goes away with its place, so a loop filled the memory. Not `core.*`: the kernel calls them, and `core.effects` makes only what the
+   * effects of an action say, a wanderer's or an individual's, one at a time.
+   */
+  private madeByLua(make: () => Id | undefined): Id | undefined {
+    const by = this.luaModule ?? (this.lineRunning ? '' : undefined);
+    if (by === undefined || by.startsWith('core.')) return make();
+    const most = LUA_LIMITS.things.alive.value;
+    if (!this.made.room(by, most, (id) => this.ecs.alive.has(id))) {
+      const why = `al più ${most} entità create dallo stesso modulo e ancora nel mondo`;
+      this.noteLimitGap('world.spawn', this.luaModule, why);
+      this.askedTooOften('spawn', why);
+      return undefined;
+    }
+    const id = make();
+    if (id !== undefined) this.made.add(by, id);
+    return id;
+  }
+
+  /** The things the modules put in a place, as its plan says them. */
+  private placedIn(cx: number, cy: number, plan: ChunkPlan | undefined): PlacedThing[] {
+    const S = this.config.chunkSize;
+    return readPlacedThings(plan?.placed, { x: cx * S, y: cy * S, side: S }, LUA_LIMITS.things.place.value);
+  }
+
+  /** The entry of a placed thing in the plan of its place, by its origin: undefined when it is not one, or its place is not loaded. */
+  private placedEntry(origin: unknown): { ch: Chunk; things: PlacedThing[]; thing: PlacedThing } | undefined {
+    const at = placedAt(origin);
+    const ch = at && this.chunks.get(at.place);
+    if (!at || !ch?.plan) return undefined;
+    const things = this.placedIn(ch.cx, ch.cy, ch.plan);
+    const thing = things.find((t) => t.n === at.n);
+    return thing && { ch, things, thing };
+  }
+
+  /** The things of the modules in a place written: in its plan, on the disk soon, in the count of the universe now. */
+  private writePlaced(ch: Chunk, things: PlacedThing[]): void {
+    const plan = ch.plan!;
+    if (things.length) plan.placed = things;
+    else delete plan.placed;
+    this.placeWritten(this.recordKey(ch), plan);
+    this.saveChunkSoon(ch);
+  }
+
+  /**
+   * `world.place(module, x, y, {yaw, state})` (T775): the module running puts a thing of the world at a point, to stay. The kernel finds that it
+   * is a thing, that its place is loaded and planned, that it stands free there and closes no way (rule 10: `spotFailure`, as for what a
+   * wanderer puts down), within the ceilings (`LUA_LIMITS.things`); it writes it in the plan of its place with who asked, the module and the
+   * wanderer whose doing it was (rule 8b), and makes it with its place and its origin: from there it is a thing of its place as any other. The
+   * new thing's id, or why not (`LUA_PLACE_REASONS`). Only a module, and only in the world itself: never a line of the carpet, nor a mirror.
+   */
+  private placeThing(module: unknown, x: unknown, y: unknown, yaw: unknown, state: unknown): { id: Id } | { why: PlaceReason } {
+    const by = this.luaModule, L = LUA_LIMITS.things;
+    if (by === undefined || this.mirror) return { why: 'module' };
+    if (!this.placeAsks.take(by, this.tickCount, L.asks.value) || this.askedLately.spent(by, this.time) >= L.minute.value) {
+      this.askedTooOften('place', `più di ${L.asks.value} richieste di posare in un tick, o di ${L.minute.value} in un minuto: posa quando qualcosa succede`);
+      return { why: 'often' };
+    }
+    this.askedLately.note(by, this.time);
+    const m = typeof module === 'string' ? this.modules.get(module) : undefined;
+    if (!this.plainThing(m)) return { why: 'thing' };
+    if (this.uniqueTaken(m)) return { why: 'unique' };
+    if (typeof x !== 'number' || typeof y !== 'number' || !(Math.abs(x) < 1e12) || !(Math.abs(y) < 1e12)) return { why: 'nowhere' };
+    // A rung ladder (T610) leans on the face near it, or is not put (rule 10: what looks like a ladder is climbed).
+    const ladder = ladderOf(m.manifest);
+    const seat = ladder ? this.ladderSeat(x, y, ladder.reach) : undefined;
+    if (ladder && !seat) return { why: 'nowhere' };
+    const p = placedPoint(seat?.x ?? x, seat?.y ?? y);
+    const at = this.tileOf(p.x, p.y);
+    if (!at?.ch.plan || at.ch.stage !== 'planned') return { why: 'nowhere' };
+    const { ch } = at;
+    const things = this.placedIn(ch.cx, ch.cy, ch.plan);
+    const beyond = (why: PlaceReason, reason: string) => (this.noteLimitGap('world.place', by, reason), { why });
+    if (things.length >= L.place.value) return beyond('full', `al più ${L.place.value} cose posate dai moduli in un luogo`);
+    if (this.placedLately.spent(by, this.time) >= L.hour.value) return beyond('hour', `al più ${L.hour.value} cose posate da un modulo in un'ora del mondo`);
+    if (this.written.placed(this.worldKey()) >= L.universe.value) return beyond('world', `al più ${L.universe.value} cose posate dai moduli nell'universo`);
+    // Never on the works of a net under way (T733): the tiles there are the works'.
+    const stage = ch.site?.stage[at.tile];
+    if (stage !== undefined && stage !== NO_SITE && stage < SITE_DONE) return { why: 'taken' };
+    const n = nextPlaced(things, ch.plan!.placedNext);
+    const origin = placedOrigin(ch.key, n);
+    const fc = this.formFor(m.manifest, origin);
+    fc.yaw = turned(seat ? seat.yaw : typeof yaw === 'number' && Number.isFinite(yaw) ? yaw : fc.yaw);
+    const fits = this.spotFailure(m.manifest, fc, p.x, p.y, this.forms.modelTiles(fc.model) ?? [1, 1, 1]);
+    if (fits) return { why: PUT_REASONS[fits] };
+    if (state !== undefined && state !== null && !this.keepState(m, origin, state)) return { why: 'state' };
+    const thing: PlacedThing = { n, module: m.manifest.id, ...p, yaw: fc.yaw, by, ...(this.causing !== undefined ? { who: this.causing } : {}) };
+    ch.plan!.placedNext = n + 1;
+    this.placedLately.note(by, this.time);
+    this.writePlaced(ch, [...things, thing]);
+    const id = this.spawnPlaced(ch, thing);
+    this.solidsChanged(m);
+    // Its own code may have taken it away as it was born.
+    return id !== undefined && this.ecs.alive.has(id) ? { id } : { why: 'taken' };
+  }
+
+  /** The state a thing is put down with (T775), in the store of its module under its origin, where its code reads it: plain data, not too much of it. */
+  private keepState(m: ModuleEntry, origin: string, state: unknown): boolean {
+    if (!m.logicPath) return false;
+    try {
+      if (JSON.stringify(state).length > LUA_LIMITS.things.state.value) return false;
+    } catch {
+      return false;
+    }
+    return this.stores.set(m.manifest.id, origin, state);
+  }
+
+  /** What is solid or free changed by a thing put down or taken away (T775): the solids of this tick, the ways of the people. */
+  private solidsChanged(m: ModuleEntry | undefined): void {
+    if (this.isSolidModule(m)) this.rebuildSolids();
+    this.npc.forgetWays();
+  }
+
+  /** A thing a module put in a place (T775), made as its plan says; undefined when its module is no thing of the universe any more. */
+  private spawnPlaced(ch: Chunk, t: PlacedThing): Id | undefined {
+    const m = this.modules.get(t.module);
+    const origin = placedOrigin(ch.key, t.n);
+    if (!this.plainThing(m) || this.consumed.has(origin) || this.uniqueTaken(m)) return undefined;
+    const ladder = ladderOf(m.manifest);
+    if (ladder && !this.ladderSeat(t.x, t.y, ladder.reach)) return undefined;
+    const id = this.spawnModuleEntity(m, t.x, t.y, ch.key, origin);
+    const form: FormComp | undefined = this.ecs.get(id, 'form');
+    if (form && !ladder) form.yaw = t.yaw;
+    return id;
+  }
+
+  /** The entry of a placed thing taken out of the plan of its place (T775), if there was one. */
+  private dropPlaced(origin: unknown): void {
+    const e = this.placedEntry(origin);
+    if (e) this.writePlaced(e.ch, e.things.filter((t) => t !== e.thing));
+  }
+
+  /** A placed thing is gone for good (T775): out of the plan of its place, and what was kept of it, its form, its container, its state. */
+  private forgetPlaced(origin: string, module: string | undefined): void {
+    this.dropPlaced(origin);
+    this.savedForms.delete(origin);
+    this.savedContainers.delete(origin);
+    if (module !== undefined && this.stores.get(module, origin) !== undefined) this.stores.set(module, origin, undefined);
+  }
+
+  /**
+   * `world.unplace(id)` (T775): the module running takes away for good a thing it had put down; what its container held stays on the ground. False
+   * for what another module put there, what a wanderer has carried elsewhere since, what is no placed thing.
+   */
+  private unplaceThing(id: unknown): boolean {
+    const by = this.luaModule;
+    if (by === undefined || this.mirror || typeof id !== 'number' || !this.ecs.alive.has(id)) return false;
+    const origin = this.originSeen(id);
+    if (origin === undefined || this.placedEntry(origin)?.thing.by !== by) return false;
+    const m = this.modules.get(this.ecs.get(id, 'module')?.id);
+    const box: Container | undefined = this.ecs.get(id, 'container');
+    const p = this.ecs.get(id, 'pos');
+    this.forgetPlaced(origin, m?.manifest.id);
+    this.ecs.destroy(id);
+    this.instanceFeet.delete(id);
+    if (p) this.spill(id, box, p);
+    this.solidsChanged(m);
+    return true;
+  }
+
+  /** `world.origin(id)` (T775): who a thing is at every opening of the world, or undefined for what does not stay. */
+  private originSeen(id: unknown): string | undefined {
+    const origin = typeof id === 'number' ? this.ecs.get(id, 'origin')?.key : undefined;
+    return typeof origin === 'string' && origin ? origin : undefined;
   }
 
   // --- Vehicles (T439, ADR-0227) -------------------------------------------------------------------------------------------------
@@ -22781,6 +23079,14 @@ export class Kernel {
   private formReady(f: Form): void {
     // The safe return (T724): who and what stands where the walls of a structure now are.
     if (f.result && this.forms.current(f)) this.safeReturnAround(f);
+    // What an action just learnt made of a thing (T775).
+    if (f.result && this.reshaped.size && this.forms.current(f))
+      for (const id of [...this.reshaped]) {
+        const fc: FormComp | undefined = this.ecs.get(id, 'form');
+        if (fc && (fc.model !== f.model || fc.seed !== f.seed)) continue;
+        this.reshaped.delete(id);
+        if (fc) this.freeBodies(id);
+      }
     if (f.result?.complex && this.forms.current(f)) this.networksRenounced(f);
     // A complex with its underground ready (T635): the underpasses to the next ones, the seams they feed.
     if (f.result?.complex?.under && this.forms.current(f)) this.knitUnderground();
@@ -22810,14 +23116,15 @@ export class Kernel {
    * wall there, a place changed while they were away — goes to the nearest free floor of their storey; with none near, to the nearest tile
    * of the network of their place (what rule 10 gives for reached), then of the places beside it, the origin last: never farther than
    * their place, if it has a network. Only in a place already planned (one still to come says nothing of where a body stands), never who
-   * is carried, aboard a vehicle, climbing or under the water, never on a mirror (its world decides). Their client starts again from
-   * there (`wanderer:pushed`). How they went; undefined where nothing was asked.
+   * is carried, aboard a vehicle (but the one whose form changed, `changed`: then on its deck first, T775), climbing or under the water, never on
+   * a mirror (its world decides). Their client starts again from there (`wanderer:pushed`). How they went; undefined where nothing was asked.
    */
-  safeReturnWanderer(id: string): SafeHow | undefined {
+  safeReturnWanderer(id: string, changed?: Id): SafeHow | undefined {
     if (this.mirror || !this.wanderersById.has(id) || this.dying.has(id) || !this.inWorld(id)) return undefined;
     return this.as(id, () => {
       const me = this.wandererEntity;
-      if (this.ecs.has(me, 'carrier') || this.ecs.has(me, 'climb') || this.ecs.has(me, 'dive') || this.aboard() !== undefined) return undefined;
+      const deck = this.aboard();
+      if (this.ecs.has(me, 'carrier') || this.ecs.has(me, 'climb') || this.ecs.has(me, 'dive') || (deck !== undefined && deck !== changed)) return undefined;
       const c = this.wandererCarpet(), p = this.wandererPos();
       const here = this.chunkAt(Math.floor(c.x), Math.floor(c.y));
       if (!here || here.stage !== 'planned') return undefined;
@@ -22839,7 +23146,9 @@ export class Kernel {
         });
         if (to) got = { at: { x: to.x, y: to.y, z: this.floorAt(to.x, to.y, to.z) }, how: 'fallback' };
       }
-      got ??= safeReturn(world, { x: c.x, y: c.y, z: p.z }, { fallbacks: this.networkPlaces(here, c.x, c.y) });
+      const near: SafeRegion = { reach: SAFE_RETURN.near };
+      const regions = deck !== undefined ? [{ ...near, within: (x: number, y: number) => this.deckAt(x, y, this.floorAt(x, y, p.z)) === deck }, near] : [near];
+      got ??= safeReturn(world, { x: c.x, y: c.y, z: p.z }, { regions, fallbacks: this.networkPlaces(here, c.x, c.y) });
       if (got.how === 'stays' || got.how === 'nowhere') return got.how;
       this.shiftWanderer(got.at.x - c.x, got.at.y - c.y);
       if (got.at.z !== undefined && Number.isFinite(got.at.z)) p.z = got.at.z;
@@ -22897,8 +23206,8 @@ export class Kernel {
   }
 
   /**
-   * The safe return of the things of a structure whose form is ready (T724): what a wanderer moved and put down inside it (`moved`) and
-   * what lies on its furniture (`placed`) stood where the building was before. A thing now in a wall goes to the nearest free floor of
+   * The safe return of the things of a structure whose form is ready (T724): what a wanderer moved and put down inside it (`moved`), what a
+   * module put there to stay (T775) and what lies on its furniture (`placed`) stood where the building was before. A thing now in a wall goes to the nearest free floor of
    * its bay, then of the bays around, on its storey; a thing whose support went lies on the floor nearest to where it lay. How many went.
    */
   private safeReturnThings(sid: Id, reach: number): number {
@@ -22910,7 +23219,8 @@ export class Kernel {
       if (id === sid || this.ecs.has(id, 'player') || this.ecs.has(id, 'remote') || this.ecs.has(id, 'structure') || this.ecs.has(id, 'fitted')) continue;
       const laid = this.ecs.get(id, 'placed');
       const origin = this.ecs.get(id, 'origin')?.key;
-      if (!laid && !(typeof origin === 'string' && this.moved.has(origin))) continue;
+      const put = laid ? undefined : this.placedEntry(origin);
+      if (!laid && !put && !(typeof origin === 'string' && this.moved.has(origin))) continue;
       const p = this.ecs.get(id, 'pos');
       if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y) || Math.abs(p.x - at.x) > reach || Math.abs(p.y - at.y) > reach) continue;
       const was: number | undefined = laid && Number.isFinite(laid.z) ? laid.z : typeof p.z === 'number' && Number.isFinite(p.z) ? p.z : undefined;
@@ -22927,6 +23237,9 @@ export class Kernel {
         if (laid) laid.z = floor;
         if (laid || typeof p.z === 'number') p.z = floor;
       }
+      // Where its place makes it from now on, if it is still in it.
+      const spot = placedPoint(p.x, p.y);
+      if (put && this.chunkAt(spot.x, spot.y) === put.ch) this.writePlaced(put.ch, put.things.map((t) => (t === put.thing ? { ...t, ...spot } : t)));
       went++;
     }
     if (went) this.rebuildSolids();
@@ -22952,6 +23265,48 @@ export class Kernel {
         const c = this.wandererAt(w);
         if (c && Math.abs(c.x - at.x) <= reach && Math.abs(c.y - at.y) <= reach) this.safeReturnWanderer(w);
       }
+    }
+  }
+
+  /** The entities whose form learnt an action and is still to run again (T775, `learnShape`). */
+  private reshaped = new Set<Id>();
+
+  /**
+   * Nobody is left inside a form that changed (T775, ADR-0428, rule 10; a door that shuts, a thing that grows): the collision of the entity made
+   * again at once, then every wanderer near it goes back safely (`safeReturnWanderer`), and so everyone of the world whose body its voxels now
+   * stop, to the nearest free floor of their storey, else to the network of the place. Never on a mirror (its world decides).
+   */
+  private freeBodies(id: Id): void {
+    const fc: FormComp | undefined = this.ecs.get(id, 'form');
+    if (this.mirror || !fc || !this.ecs.get(id, 'body')?.solid) return;
+    const f = this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);
+    if (!f?.result) return;
+    let s = this.solidOwners.get(id);
+    if (s && typeof s === 'object' && s.form === f) Object.assign(s, this.groundOf(id, fc, f));
+    else {
+      this.rebuildSolids();
+      s = this.solidOwners.get(id);
+    }
+    if (!s || typeof s !== 'object') return;
+    const { x: sx, y: sy } = s, reach = f.reach + 1;
+    const near = (x: number, y: number) => Math.abs(x - sx) <= reach && Math.abs(y - sy) <= reach;
+    for (const w of this.wanderersById.keys()) {
+      const c = this.wandererAt(w);
+      if (c && near(c.x, c.y)) this.safeReturnWanderer(w, id);
+    }
+    for (const e of this.ecs.query('pos', 'body')) {
+      if (e === id || ['player', 'remote', 'carrier', 'pickup'].some((c) => this.ecs.has(e, c)) || !['mind', 'wander', 'identity'].some((c) => this.ecs.has(e, c))) continue;
+      const p = this.ecs.get(e, 'pos');
+      if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y) || !near(p.x, p.y)) continue;
+      const r = Number(this.ecs.get(e, 'body').r) || 0.3;
+      const z: number | undefined = Number.isFinite(p.z) ? p.z : undefined;
+      if (!this.structureBlocks(id, p.x, p.y, r, z)) continue;
+      const own = new Set([e]);
+      const here = this.chunkAt(p.x, p.y);
+      const world: SafeWorld = { free: (x, y, h) => this.withoutSolids(own, () => this.bodyFreeOf(x, y, r, h)), floorAt: (x, y, h) => this.floorAt(x, y, h) };
+      const got = safeReturn(world, { x: p.x, y: p.y, ...(z !== undefined ? { z } : {}) }, { fallbacks: here ? this.networkPlaces(here, p.x, p.y) : [] });
+      if (got.how === 'stays' || got.how === 'nowhere') continue;
+      Object.assign(p, { x: got.at.x, y: got.at.y, ...(z !== undefined && got.at.z !== undefined ? { z: got.at.z } : {}) });
     }
   }
 
@@ -27148,13 +27503,13 @@ export class Kernel {
    * test), the plans of the store, each read for its name. Where neither says anything (a list that did not come reads as an empty one) the
    * places stay those of the graph.
    */
-  private async listWritten(maps: ReadonlyArray<{ file: string; name: string; layout: string }> | undefined): Promise<void> {
+  private async listWritten(maps: ReadonlyArray<{ file: string; name: string; layout: string; placed?: number }> | undefined): Promise<void> {
     const world = this.worldKey();
     const prefix = world.replace(/[:,]/g, '_');
     const out = new Map<string, WrittenPlace>();
     for (const m of maps ?? []) {
       const at = m.file.startsWith(prefix) ? /^(-?\d+)_(-?\d+)$/.exec(m.file.slice(prefix.length)) : null;
-      if (at) out.set(this.chunkKey(Number(at[1]), Number(at[2])), writtenPlace(Number(at[1]), Number(at[2]), m.name, m.layout ? internalName('ambienti', m.layout) : undefined));
+      if (at) out.set(this.chunkKey(Number(at[1]), Number(at[2])), writtenPlace(Number(at[1]), Number(at[2]), m.name, m.layout ? internalName('ambienti', m.layout) : undefined, m.placed));
     }
     const keys = this.chunkStore.keys ? await this.chunkStore.keys().catch(() => undefined) : undefined;
     if (!maps?.length && !keys) return;
@@ -27162,7 +27517,7 @@ export class Kernel {
       const at = key.startsWith(world) ? /^(-?\d+),(-?\d+)$/.exec(key.slice(world.length)) : null;
       if (!at || out.has(`${at[1]},${at[2]}`)) continue;
       const plan = (await this.chunkStore.load(key).catch(() => undefined))?.plan;
-      if (plan?.place) out.set(`${at[1]},${at[2]}`, writtenPlace(Number(at[1]), Number(at[2]), plan.place.name, plan.layout));
+      if (plan?.place) out.set(`${at[1]},${at[2]}`, writtenPlace(Number(at[1]), Number(at[2]), plan.place.name, plan.layout, countPlaced(plan.placed, LUA_LIMITS.things.place.value)));
     }
     this.written.list(world, out.values());
   }

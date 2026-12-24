@@ -2261,6 +2261,17 @@ export function instanceGrid(forms: Forms, f: Form, done: string[], out?: readon
   return grid;
 }
 
+/**
+ * The grid of an instance with one more action done on it (T775), a copy: what `instanceGrid` gives with `name` after the others, without
+ * doing the others again (a house of a million voxels takes some fifty milliseconds an action).
+ */
+export function withAction(forms: Forms, f: Form, now: ReturnType<typeof instanceGrid>, name: string): ReturnType<typeof instanceGrid> {
+  const grid = { ...now, cells: new Uint8Array(now.cells), alphabet: [...now.alphabet], log: [...now.log] };
+  const clip = forms.compiled(f.model)?.actions.find((a) => a.name === name);
+  if (clip) act(grid, clip, f.seed);
+  return grid;
+}
+
 /** Whether a point (tile units, relative to the instance's centre, already turned into its frame) is blocked. */
 export function footBlocks(f: Form, foot: Uint8Array, lx: number, lz: number): boolean {
   const g = f.result!.grid;

@@ -39,6 +39,12 @@ export const LUA_SECTIONS = [
   { id: 'entities', title: 'Entities and components' },
   { id: 'world', title: 'The world around' },
   { id: 'things', title: 'Containers, inventories, items' },
+  {
+    id: 'placed',
+    title: 'Things that stay, and their forms',
+    intro:
+      'What `world.spawn` and `ecs.spawn` make is gone when the world opens again. A thing put down with `world.place` stays: it is written in the place it stands in, goes and comes back with it, keeps what its container holds and the form it was given. Its id changes at every opening, `world.origin(id)` never does.',
+  },
   { id: 'store', title: 'What lasts' },
   { id: 'land', title: 'The land: nature, the hour, regions, strata, waters, cover, fields, wind, ambience' },
   {
@@ -135,6 +141,28 @@ export type LuaRegistry = keyof typeof LUA_REGISTRY_FIELDS;
 const rowOf = (r: LuaRegistry): string => `{${Object.keys(LUA_REGISTRY_FIELDS[r]).map((f) => `${f}=`).join(', ')}}`;
 const fieldsOf = (r: LuaRegistry): string => Object.entries(LUA_REGISTRY_FIELDS[r]).map(([f, doc]) => `\`${f}\` ${doc}`).join('; ');
 
+/** Why `world.place` puts nothing down (T775, ADR-0428): what it gives back beside `nil`, a closed list in English. */
+export const LUA_PLACE_REASONS = {
+  module: 'only a module puts things in the world',
+  often: 'asked too many times just now, whatever came of it: ask again later',
+  thing: 'no entity of the universe is called so, or it is a person, a vehicle, an item',
+  unique: 'there is one already, and only one there may be',
+  nowhere: 'the place is not loaded, or it has nothing to lean on',
+  ground: 'the water, the void',
+  taken: 'a wall, another thing, the works of a street',
+  lying: 'an item lies there',
+  rune: 'a rune is there',
+  someone: 'somebody stands there',
+  door: 'before a door',
+  split: 'it would close a way',
+  state: 'the state is not plain data, it is too much, or the module of the thing has no code to read it',
+  full: 'the place has as many as it may',
+  hour: 'the module has put as many as it may in this hour of the world',
+  world: 'the world has as many as it may',
+} as const;
+export type PlaceReason = keyof typeof LUA_PLACE_REASONS;
+const placeReasons = (): string => Object.entries(LUA_PLACE_REASONS).map(([k, doc]) => `\`"${k}"\` (${doc})`).join(', ');
+
 /**
  * The knobs of the lobby Lua reads (`world.knob`, T785), each a number from 0 to 1: how often the Council is asked for something, fixed while
  * the game goes on (ADR-0133). A knob added to the census does not compile until it is said here whether Lua reads it.
@@ -184,12 +212,12 @@ export const LUA_PRIMITIVES = [
   // --- entities
   { name: 'ecs.get', since: '0.1', args: 'id, name', returns: 'the component, a table you can change, or `nil`', for: 'engineer', section: 'entities', host: ['get'], doc: 'The state lives here: `local w = ecs.get(id, "wander"); w.speed = 2` changes it. Never walk such a table with `pairs`: use lists of names you know (`for _, p in ipairs({"head","torso"}) do … end`). What only the kernel writes comes as a copy (see the components).' },
   { name: 'ecs.set', since: '0.1', args: 'id, name, table', returns: '`true`, or `false` when the kernel keeps that component', for: 'engineer', section: 'entities', host: ['set'], doc: 'Creates or replaces a component.' },
-  { name: 'ecs.spawn', since: '0.1', args: 'table_of_components', returns: 'the id of the new entity, or `nil`', for: 'engineer', section: 'entities', host: ['spawn'], doc: 'A bare entity from its components; a `pos` must have finite `x` and `y`.' },
+  { name: 'ecs.spawn', since: '0.1', args: 'table_of_components', returns: 'the id of the new entity, or `nil`', for: 'engineer', section: 'entities', host: ['spawn'], limits: '256 alive of a module, with those of `world.spawn`', doc: 'A bare entity from its components; a `pos` must have finite `x` and `y`.' },
   { name: 'ecs.destroy', since: '0.1', args: 'id', returns: '', for: 'engineer', section: 'entities', host: ['destroy'], doc: 'Removes an entity; never a wanderer nor what the kernel made for itself.' },
   { name: 'ecs.each', since: '0.1', args: '"a, b", function(id, a, b) ... end', returns: '', for: 'engineer', section: 'entities', host: ['query', 'get'], doc: 'Calls the function for every entity that has all those components.' },
   { name: 'ecs.first', since: '0.1', args: 'name', returns: 'the id of the first entity with that component, or `nil`', for: 'engineer', section: 'entities', host: ['first'], doc: '' },
   // --- the world around
-  { name: 'world.spawn', since: '0.1', args: 'module, x, y', returns: 'the id of the new entity, or `nil`', for: 'engineer', section: 'world', host: ['spawn_module'], doc: 'Creates an entity of a module (carpet coordinates); the id of an item of a pack makes the thing one picks up.' },
+  { name: 'world.spawn', since: '0.1', args: 'module, x, y', returns: 'the id of the new entity, or `nil`', for: 'engineer', section: 'world', host: ['spawn_module'], limits: '256 alive of a module, with those of `ecs.spawn`', doc: 'Creates an entity of a module (carpet coordinates), gone when the world opens again (`world.place` puts one that stays); the id of an item of a pack makes the thing one picks up.' },
   { name: 'world.player', since: '0.1', args: '', returns: 'the id of the wanderer who acts now', for: 'engineer', section: 'world', host: ['player_id'], doc: '' },
   { name: 'world.player_pos', since: '0.1', args: '', returns: '`{x=, y=}`', for: 'engineer', section: 'world', host: ['player_pos'], doc: 'Where that wanderer stands.' },
   { name: 'world.wanderers', since: '0.1', args: '', returns: 'a list of `{id=, chi=, x=, y=}`', for: 'engineer', section: 'world', host: ['wanderers'], doc: 'Each wanderer with their body and where they stand: in a game of many there is more than one, and a system runs once only, for all.' },
@@ -216,9 +244,16 @@ export const LUA_PRIMITIVES = [
   { name: 'inventory.equipped', since: '0.1', args: 'id', returns: 'the id of the item held, or `nil`', for: 'engineer', section: 'things', host: ['inv_equipped'], doc: '' },
   { name: 'items.find', since: '0.1', args: 'name', returns: 'the id of the item with that name, or `nil`', for: 'engineer', section: 'things', host: ['item_find'], doc: '' },
   { name: 'items.def', since: '0.1', args: 'id', returns: '`{id=, name=, category=, weight=, tags=, slot=, effects=}` or `nil`', for: 'engineer', section: 'things', host: ['item_def'], doc: 'A copy of what the world says of an item; `tags` is one text, the tags between commas.' },
+  // --- things that stay, and their forms
+  { name: 'world.place', since: '0.14', args: 'module, x, y, {yaw=, state=}', returns: 'the id of the thing, or `nil, why`', for: 'engineer', section: 'placed', host: ['place'], limits: '8 asks a tick and 120 a minute of the world for a module, refused or not; 60 things an hour of the world for a module, 48 in a place, 4 000 in the world; `state` at most 1 KB', doc: `Puts down a thing to stay (a bench, a fence, a stall): \`module\` is an entity of the universe, (x, y) a point of a loaded place, \`yaw\` its turn in radians (0 faces south; left out, as it falls). The world remembers which module put it there and which wanderer was acting. The kernel puts it only where it stands free and closes no way, so be ready for \`nil\` and say something in the world: \`why\` is one of ${placeReasons()}. \`state\` (plain data) goes in the store of the module of the thing, whose code reads it with \`world.store_get(world.origin(id))\` from \`on_spawn\` on, and it goes away with the thing; what you want to know of a thing yourself keep in your own store under that same key. Do it when something happens, never in \`update\` nor in \`on_spawn\` (a thing is born again each time its place comes back).` },
+  { name: 'world.unplace', since: '0.14', args: 'id', returns: '`true`, or `false` when it is not one your module put there', for: 'engineer', section: 'placed', host: ['unplace'], doc: 'Takes away for good a thing your module put down with `world.place`; what its container held stays on the ground. Not one a wanderer has carried elsewhere since. (`world.break_entity` is for good too, and leaves its `drops`; after `ecs.destroy` it comes back with its place.)' },
+  { name: 'world.origin', since: '0.14', args: 'id', returns: 'a text, or `nil`', for: 'engineer', section: 'placed', host: ['origin'], doc: 'Who a thing is, the same at every opening of the world: the key to keep something of it under, `world.store_set(world.origin(id), { owner = "Berta" })`. `nil` for what does not stay (an entity of `world.spawn`, a wanderer).' },
+  { name: 'world.form_do', since: '0.14', args: 'id, action', returns: '`true`, or `false` when nothing changes', for: 'engineer', section: 'placed', host: ['form_do'], limits: '8 a tick for a module, 240 a minute of the world for all of them; a building counts for more', doc: 'Does one of the actions of the program of a thing, as a wanderer does from its menu: the door opens, the sail is furled. A thing that stays keeps the form it was given. Whoever stood where the form is solid now is put on the nearest free floor. `false` when the thing has no such action, when it would change nothing (opening what is open), when its form is not ready yet, and for what is not changed so (a wanderer, a piece of the furniture of a building, a train on its line).' },
+  { name: 'world.form_actions', since: '0.14', args: 'id', returns: 'a list of names', for: 'engineer', section: 'placed', host: ['form_actions'], limits: '16 a tick for a module; a building counts for more', doc: 'The actions of the program of a thing that would change it now (`"open"` when it is shut, `"close"` when it is open), for `world.form_do`; empty when there are none, or its form is not ready yet.' },
+  { name: 'world.form_reset', since: '0.14', args: 'id', returns: '`true`, or `false` when nothing changes', for: 'engineer', section: 'placed', host: ['form_reset'], limits: 'as `world.form_do`', doc: 'Puts the form of a thing back as its program makes it, as if no action had ever been done on it, from Lua or from the menu.' },
   // --- what lasts
   { name: 'world.store_get', since: '0.1', args: 'key', returns: 'the value kept, or `nil`', for: 'engineer', section: 'store', host: ['store_get'], doc: 'The module\'s store, which lasts from one game to the next (prices, counters, boards, agreements: what is not a tile). Each module sees only its own; components and `singleton`s instead come back as they were at the start when the world opens again.' },
-  { name: 'world.store_set', since: '0.1', args: 'key, value', returns: '`false` if the key, the value or the room say no', for: 'engineer', section: 'store', host: ['store_set'], limits: '64 KB and 256 keys a module, 1 MB a universe', doc: 'Simple keys (letters, digits, `_ - . :`), values made of data (numbers, texts, tables); `nil` removes the key.' },
+  { name: 'world.store_set', since: '0.1', args: 'key, value', returns: '`false` if the key, the value or the room say no', for: 'engineer', section: 'store', host: ['store_set'], limits: '64 KB and 256 keys a module, 1 MB a universe', doc: 'Simple keys (letters, digits, `_ - . :`, or a `world.origin`), values made of data (numbers, texts, tables); `nil` removes the key.' },
   // --- the land
   { name: 'world.nature', since: '0.10', args: '', returns: '`{geography=, sky=, day=, gravity=, oxygen=}`', for: 'engineer', section: 'land', host: ['nature'], doc: 'The nature of the world, chosen when it was born and never changed (`day` the seconds of a day, `gravity` 1 as on the earth, `oxygen` whether bodies count their breath). Read it to fit what you write to this world (a jump to its gravity, a timer to its day); it cannot be changed, and the physics of the terrains (who walks, who swims, how fast) is the kernel\'s.' },
   { name: 'world.day', since: '0.14', args: '', returns: '`{day=, phase=, seconds=, length=}`', for: 'engineer', section: 'land', host: ['day'], doc: 'The hour of the world, a copy: `day` which day it is (0 the first), `phase` `"morning"`, `"day"`, `"evening"` or `"night"`, `seconds` how far into the day (0 is dawn, the light at its half), `length` the seconds of a day. Never work the hour out from `time`. To be told when the phase changes, listen to `day:phase`.' },
@@ -383,6 +418,23 @@ export const LUA_LIMITS = {
     deliveries: limit(64, 'the deliveries of a tick (an event to a module): what is left waits for the next tick, in order'),
     dataSize: limit(2048, 'the characters of the `data` of an event written as JSON'),
     dataDepth: limit(4, 'how deep the tables of the `data` of an event go'),
+  },
+  // What the modules put in the world, to stay or not (T775, ADR-0428).
+  things: {
+    asks: limit(8, 'the `world.place` of a module in a tick, those refused too: beyond, `nil, "often"` and the module has the fault `module:<id>:place`'),
+    minute: limit(120, 'the same in a minute of the world: to find that no way is closed is work also when the answer is no'),
+    hour: limit(60, 'the things a module puts down with `world.place` in an hour of the world (3600 seconds)'),
+    place: limit(48, 'the things the modules have put in one place'),
+    universe: limit(4000, 'the things the modules have put in the whole universe'),
+    state: limit(1024, 'the characters of the `state` of a thing written as JSON'),
+    alive: limit(256, 'the entities a module has made with `world.spawn` and `ecs.spawn` and that are still there: beyond, nothing is made and the module has the fault `module:<id>:spawn`'),
+  },
+  // The forms of the things changed from Lua (T775).
+  forms: {
+    changes: limit(8, 'the `world.form_do` and `world.form_reset` of a module in a tick: beyond, nothing changes and the module has the fault `module:<id>:form`'),
+    reads: limit(16, 'the `world.form_actions` of a module in a tick'),
+    minute: limit(240, 'the changes of form the modules make in a minute of the world, in the whole universe'),
+    voxels: limit(128_000, 'the voxels a change of form counts one for: a building, or a thing changed many times since it was made, counts for more (the first of a tick is always done)'),
   },
   // What Lua reads and writes of the registries of the world (T785, ADR-0422).
   registries: {
