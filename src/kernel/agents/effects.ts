@@ -5,6 +5,7 @@
 
 import type { Schema } from '../ai/models';
 import { internalName, internalValues } from '../internalNames';
+import { cleanNeed, NEED_KINDS, type ShortfallNeed } from '../shortfalls';
 import type { Council } from './council';
 
 export interface ActionContext {
@@ -39,6 +40,8 @@ export interface ActionJudgement {
   requires?: string;
   /** How the entity's look changes, if it does: the Sculptor writes it as an action of its model. */
   shape?: string;
+  /** When `possible` is false only because no effect of the closed list can express the action (T776). */
+  missing?: ShortfallNeed;
 }
 
 export const EFFECT_SCHEMA: Schema = {
@@ -86,6 +89,15 @@ const JUDGE_SCHEMA: Schema = {
     label: { type: 'STRING', description: 'the action as a menu entry, 1-3 words, in the language of the world (e.g. «Forza la serratura»)' },
     requires: { type: 'STRING', description: 'thing the wanderer must have to do it (optional, among the ones they carry)' },
     shape: { type: 'STRING', description: 'if the look of the thing itself changes, and it stays there: how it changes, in a few words (optional)' },
+    missing: {
+      type: 'OBJECT',
+      description: 'only when possible is false because the action makes sense in the world, but no effect in the closed list can express it (leave out when it is simply impossible in the world): what capability is missing',
+      properties: {
+        kind: { type: 'STRING', enum: [...NEED_KINDS], description: 'usually "primitive" (a missing effect or mechanic) or "limit"' },
+        name: { type: 'STRING', description: 'short English identifier of the missing effect or capability (e.g. effect.fly, effect.teleport)' },
+      },
+      required: ['kind', 'name'],
+    },
   },
   required: ['possible', 'story', 'effects', 'repeatable', 'label'],
 };
@@ -139,14 +151,16 @@ export async function judgeAction(c: Council, ctx: ActionContext, focus?: string
       ].join(' '),
     ctx.shape &&
       `If what the wanderer does changes the look of the thing, which stays there (it opens, chips, lights up, goes out, bends, gets stained), write in "shape" how it changes, in a few words: it will become a rule of its shape, for all the things of this kind. In that case no "destroy"; the effects are for what is not look (light, fire, needs, things).`,
+    `If the action makes sense in the world, but you must set "possible" to false only because no effect in the list can express it, still write an in-world "story" (never mention effects or rules) and fill "missing" with {kind, name} (e.g. {kind:"primitive", name:"effect.fly"}); leave "missing" out when the action is simply impossible in the world.`,
   ]
     .filter(Boolean)
     .join('\n\n');
-  const r = await c.ask<{ possible: boolean; story: string; effects?: unknown[]; repeatable?: boolean; label?: string; requires?: string; shape?: string }>('narrator', 'action.judge', prompt, JUDGE_SCHEMA, {
+  const r = await c.ask<{ possible: boolean; story: string; effects?: unknown[]; repeatable?: boolean; label?: string; requires?: string; shape?: string; missing?: unknown }>('narrator', 'action.judge', prompt, JUDGE_SCHEMA, {
     data: ctx,
     temperature: 0.5,
     focus,
   });
+  const missing = !r.possible ? cleanNeed(r.missing, 'primitive') : undefined;
   return {
     possible: !!r.possible,
     story: String(r.story ?? ''),
@@ -155,6 +169,7 @@ export async function judgeAction(c: Council, ctx: ActionContext, focus?: string
     label: String(r.label ?? ctx.text).slice(0, 40),
     requires: r.requires ? String(r.requires) : undefined,
     shape: ctx.shape && r.shape?.trim() ? String(r.shape).trim().slice(0, 200) : undefined,
+    ...(missing ? { missing } : {}),
   };
 }
 

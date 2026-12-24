@@ -7,6 +7,8 @@ import type { UiElement, UiPanel } from '../types';
 import type { Council } from './council';
 import { internalComponents, internalFields, internalName, internalValues } from '../internalNames';
 import { luaFor0_5, luaFor0_7 } from '../migrations';
+import { MAX_MISSING, readMissing, type ReportedGap } from '../shortfalls';
+import { MISSING_ITEM_SCHEMA } from './forge';
 
 /** The places of the things (T310b, `posti`) and the bonuses (`bonus`), as the Engineer's schema names them. */
 const SLOTS = internalValues('posti');
@@ -64,6 +66,11 @@ const MECHANIC_SCHEMA: Schema = {
     components_json: { type: 'STRING', description: 'initial components of the wanderer, as JSON (e.g. {"reputation":{"value":0}}), optional' },
     logic: { type: 'STRING', description: 'logic.lua of the module (return M), with on_slot(user, slot, item, panel), on_ui(user, action) and/or update(dt)' },
     cases: { type: 'ARRAY', items: CASE, description: '1-3 use cases that the bench of the Systems Hall stages with the real code' },
+    missing: {
+      type: 'ARRAY',
+      items: MISSING_ITEM_SCHEMA,
+      description: `optional, at most ${MAX_MISSING} items: primitives, panel/manifest fields, tasks or limits that were missing and would have made this mechanic work better; leave empty otherwise`,
+    },
   },
   required: ['name', 'description', 'panel', 'logic', 'cases'],
 };
@@ -76,10 +83,12 @@ export interface MechanicDraft {
   logic: string;
   /** The cases as the Engineer wrote them (the kernel cleans and runs them, T27). */
   cases: unknown[];
+  /** Missing primitives/schemas/tasks/limits reported by the Engineer (at most 3, T776). */
+  missing?: ReportedGap[];
 }
 
 export async function designMechanic(c: Council, request: string, ctx: { items: string[]; mechanics: string[]; feedback?: string; chi?: string }): Promise<MechanicDraft> {
-  const r = await c.ask<{ name: string; description: string; panel: { title: string; elements: UiElement[] }; components_json?: string; logic: string; cases?: unknown[] }>(
+  const r = await c.ask<{ name: string; description: string; panel: { title: string; elements: UiElement[] }; components_json?: string; logic: string; cases?: unknown[]; missing?: unknown }>(
     'engineer',
     'mechanic.design',
     [
@@ -88,6 +97,7 @@ export async function designMechanic(c: Council, request: string, ctx: { items: 
       `Mechanics already there: ${ctx.mechanics.join(', ') || 'none'}.`,
       'Write a system module with a panel (the kernel draws it as a tab of the inventory) and its Lua logic. See your role, section "Mechanics and interfaces", for the elements of the panel and the API (ui.slot, items.bonus, states of the wanderer). The mechanic must have real consequences in the game (e.g. armours give defence and weigh, weapons are held, a backpack gives weight).',
       'In "cases" 1-3 use cases, as examples for whoever visits the Systems Hall: the kernel runs them with your code in a miniature world (the wanderer, what they carry, the steps) and checks that the fields of "watch" really change.',
+      `If the API or panels are missing a primitive, schema field, task or ceiling you would have needed, list at most ${MAX_MISSING} in "missing" (otherwise leave it empty).`,
       ctx.feedback ? `THE PREVIOUS ATTEMPT DID NOT WORK: ${ctx.feedback}` : '',
     ]
       .filter(Boolean)
@@ -102,6 +112,7 @@ export async function designMechanic(c: Council, request: string, ctx: { items: 
   } catch {
     components = undefined;
   }
+  const missing = readMissing(r.missing, MAX_MISSING);
   return {
     name: String(r.name ?? request).slice(0, 40),
     description: String(r.description ?? '').slice(0, 300),
@@ -110,6 +121,7 @@ export async function designMechanic(c: Council, request: string, ctx: { items: 
     // The names of the contract 0.5 in its Lua (T308b), and the bonuses of 0.7 (`items.bonus(it, "difesa")` → `"defense"`, T310b).
     logic: luaFor0_7(luaFor0_5(String(r.logic ?? ''))),
     cases: Array.isArray(r.cases) ? r.cases : [],
+    ...(missing.length ? { missing } : {}),
   };
 }
 

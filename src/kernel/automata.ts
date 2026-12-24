@@ -2118,16 +2118,24 @@ export class AutomataEngine {
     return undefined;
   }
 
+  /** Set when `add()` returns false because of a per-tick ceiling (`FIELD_ADD_LIMITS`, T776). */
+  lastLimit?: string;
+
   /**
    * Adds a bounded source or sink at world coordinates `(x, y)` for `world.field_add(id, x, y, amount, amountY?)` (V-048).
    * Enforces per-call and per-tick caps; ignores NaN/Infinity/invalid types and out-of-window points.
    */
   add(id: string, x: number, y: number, amount: number, amountY?: number | null): boolean {
+    this.lastLimit = undefined;
     const ayOpt = amountY == null ? undefined : amountY;
     if (typeof id !== 'string' || !finite(x) || !finite(y) || !finite(amount)) return false;
     if (ayOpt !== undefined && !finite(ayOpt)) return false;
     const rt = this.byId.get(id);
-    if (!rt || rt.tickCalls >= FIELD_ADD_LIMITS.maxCallsPerTick) return false;
+    if (!rt) return false;
+    if (rt.tickCalls >= FIELD_ADD_LIMITS.maxCallsPerTick) {
+      this.lastLimit = `al più ${FIELD_ADD_LIMITS.maxCallsPerTick} chiamate a tick su ${id}`;
+      return false;
+    }
     const cx = Math.floor(x / rt.cell);
     const cy = Math.floor(y / rt.cell);
     let field: AnyField | undefined;
@@ -2146,7 +2154,10 @@ export class AutomataEngine {
     const fam = rt.spec.family;
     if (fam === 'flow') {
       const rem = FIELD_ADD_LIMITS.flow.perTick - rt.tickTotal;
-      if (rem <= 1e-9) return false;
+      if (rem <= 1e-9) {
+        this.lastLimit = `limite per tick di world.field_add su ${id} (flow)`;
+        return false;
+      }
       const clamped = Math.max(-FIELD_ADD_LIMITS.flow.perCall, Math.min(FIELD_ADD_LIMITS.flow.perCall, amount));
       const applied = Math.sign(clamped) * Math.min(Math.abs(clamped), rem);
       if (applied === 0) return false;
@@ -2157,7 +2168,10 @@ export class AutomataEngine {
     }
     if (fam === 'wind') {
       const rem = FIELD_ADD_LIMITS.wind.perTick - rt.tickTotal;
-      if (rem <= 1e-9) return false;
+      if (rem <= 1e-9) {
+        this.lastLimit = `limite per tick di world.field_add su ${id} (wind)`;
+        return false;
+      }
       const wf = field as WindField;
       let ax: number, ay: number;
       if (ayOpt !== undefined) {
@@ -2187,7 +2201,10 @@ export class AutomataEngine {
     }
     if (fam === 'diffuse') {
       const rem = FIELD_ADD_LIMITS.diffuse.perTick - rt.tickTotal;
-      if (rem <= 1e-9) return false;
+      if (rem <= 1e-9) {
+        this.lastLimit = `limite per tick di world.field_add su ${id} (diffuse)`;
+        return false;
+      }
       const clamped = Math.max(-FIELD_ADD_LIMITS.diffuse.perCall, Math.min(FIELD_ADD_LIMITS.diffuse.perCall, amount));
       const applied = Math.sign(clamped) * Math.min(Math.abs(clamped), rem);
       if (applied === 0) return false;
@@ -2197,7 +2214,10 @@ export class AutomataEngine {
       return true;
     }
     // Discrete families (`table`, `rules`): sets cell to integer state index, capped per tick.
-    if (rt.tickTotal >= FIELD_ADD_LIMITS.discrete.perTick) return false;
+    if (rt.tickTotal >= FIELD_ADD_LIMITS.discrete.perTick) {
+      this.lastLimit = `limite per tick di world.field_add su ${id} (${fam})`;
+      return false;
+    }
     if (!Number.isInteger(amount)) return false;
     const ok = fam === 'table' ? (field as TableField).add(lx, ly, amount) : (field as RulesField).add(lx, ly, amount);
     if (!ok) return false;

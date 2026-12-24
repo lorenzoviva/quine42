@@ -19,6 +19,7 @@ import { AGENTS, type AgentId, type Council } from './council';
 import { VEHICLE_LIMITS, VEHICLE_MEDIA, type VehicleMedium } from '../vehicle';
 import { vehicleClassFor, vehicleFor, vehicleMediumIn } from '../vehicleclaim';
 import { DRIFT, readDrift } from '../windborne';
+import { MAX_MISSING, NEED_KINDS, readMissing, type ReportedGap } from '../shortfalls';
 
 export type ForgeOrigin = 'genesi' | 'agente' | 'cartografo' | 'combinazione';
 
@@ -54,6 +55,8 @@ export interface ForgeRequest {
    * kernel's, it is never a vehicle and has no rule of appearance in the places (the rooms' rules put it, not the composer).
    */
   piece?: ForgePiece;
+  /** Called with any missing primitives/schemas/tasks/limits the Engineer reported (at most 3, T776). */
+  onMissing?: (gaps: ReportedGap[]) => void;
 }
 
 /** What the kernel decides of a piece of furniture it asks the Forge for (T711). */
@@ -149,6 +152,8 @@ export interface CodeSpec {
   logic: string;
   components_json?: string;
   note?: string;
+  /** At most 3 missing capabilities self-reported by the Engineer (T776). */
+  missing?: ReportedGap[];
 }
 
 export interface ForgeResult {
@@ -157,6 +162,8 @@ export interface ForgeResult {
   logic: string;
   summary: string;
   concept: Concept;
+  /** Missing capabilities reported by the Engineer during the forge (at most 3, T776). */
+  missing?: ReportedGap[];
 }
 
 export type ModuleValidator = (manifest: Manifest, logic: string) => string[];
@@ -244,9 +251,29 @@ const PHYSICS_SCHEMA: Schema = {
   required: ['solid', 'pushable', 'mass', 'friction', 'radius', 'speed', 'weight', 'stackable', 'max_stack', 'equippable'],
 };
 
+/** Schema of one missing capability reported by the Engineer (T776, ADR-0418). */
+export const MISSING_ITEM_SCHEMA: Schema = {
+  type: 'OBJECT',
+  properties: {
+    kind: { type: 'STRING', enum: [...NEED_KINDS], description: 'primitive (missing Lua API function/hook/event), schema (missing manifest/panel field), task (missing Council capability), or limit (kernel ceiling that got in the way)' },
+    name: { type: 'STRING', description: 'short identifier (Contract name if any, e.g. world.place, otherwise a short word)' },
+    reason: { type: 'STRING', description: 'why it was needed, in a few words (optional)' },
+  },
+  required: ['kind', 'name'],
+};
+
 const CODE_SCHEMA: Schema = {
   type: 'OBJECT',
-  properties: { logic: { type: 'STRING' }, components_json: { type: 'STRING' }, note: { type: 'STRING' } },
+  properties: {
+    logic: { type: 'STRING' },
+    components_json: { type: 'STRING' },
+    note: { type: 'STRING' },
+    missing: {
+      type: 'ARRAY',
+      items: MISSING_ITEM_SCHEMA,
+      description: `optional, at most ${MAX_MISSING} items: primitives, schema fields, tasks or limits that were missing from the API and would have made this module work better; leave empty if the existing API was enough`,
+    },
+  },
   required: ['logic'],
 };
 
@@ -476,6 +503,7 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
         `Write logic.lua for this module.\nConcept:\n${JSON.stringify(concept, null, 1)}\nPhysics:\n${JSON.stringify(physics)}`,
         `Required functions: ${requiredHooks(concept).join(', ') || 'none (return a table M anyway)'}.`,
         'In "components_json" any extra components as a JSON object (a string), e.g. {"light":{"lit":false}}. No state in Lua variables.',
+        `If the API is missing a primitive, schema field, task or ceiling you would have needed, list at most ${MAX_MISSING} in "missing" (otherwise leave it empty).`,
         feedback && `TO FIX: ${feedback}`,
       ]
         .filter(Boolean)
@@ -528,52 +556,73 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
   }
   let physics = await askPhysics(concept);
   c.say('physicist', 'propone', `${physics.solid ? 'solido' : 'attraversabile'}${physics.pushable ? ', spingibile' : ''}, ${physics.mass} kg, peso ${physics.weight}${physics.note ? ` — ${physics.note}` : ''}`);
+  const reportedMissing: ReportedGap[] = [];
+  const collectMissing = (items: ReportedGap[] | undefined) => {
+    for (const g of items ?? []) {
+      if (reportedMissing.length >= MAX_MISSING) break;
+      if (!reportedMissing.some((x) => x.kind === g.kind && x.name.toLowerCase() === g.name.toLowerCase())) reportedMissing.push(g);
+    }
+  };
   let code = await askCode(concept, physics);
+  collectMissing(code.missing);
   c.say('engineer', 'propone', `logic.lua, ${code.logic.split('\n').length} righe${code.note ? ` — ${code.note}` : ''}`);
 
   // The Arbiter checks that narrative, physics and code tell the same story.
-  const review = await c.ask<{ approved: boolean; problems: Array<{ agent: AgentId; problem: string }> }>(
-    'arbiter',
-    'forge.review',
-    `${req.permissive ? 'The wanderer has transcended: they are a member of the Council. Take their request as they want it; refuse only what would destroy the universe, themselves or the laws of the game. Do not object to the idea itself: only to technical inconsistencies that would break the game.\n' : ''}Check that the narrative, the look, the physics and the code of this module agree. Point out only concrete inconsistencies, naming the agent responsible.\nConcept:\n${JSON.stringify(concept, null, 1)}\nPhysics:\n${JSON.stringify(physics)}\nlogic.lua:\n${code.logic}`,
-    REVIEW_SCHEMA,
-    { chi: req.chi, data: { ...data, concept, physics, code }, temperature: 0.2 },
-  );
-  if (review.approved || !review.problems?.length) c.say('arbiter', 'approva', `«${concept.name}» è coerente.`);
-  else {
-    for (const p of review.problems.slice(0, 3)) c.say('arbiter', 'obietta', p.problem, p.agent);
-    const issues = (agent: AgentId) => review.problems.filter((p) => p.agent === agent).map((p) => p.problem).join('; ');
-    if (issues('narrator')) {
-      concept = kindOf(decided(await askConcept(issues('narrator'))));
-      // What the Arbiter's round gave back still behaves as it looks (T487): else the kernel's word, as for a name nobody gave a medium.
-      if (vehicleRefusal(concept, req.media)) concept = { ...concept, vehicle: undefined };
-      c.say('narrator', 'corregge', `«${concept.name}»: ${concept.description}`);
+  try {
+    const review = await c.ask<{ approved: boolean; problems: Array<{ agent: AgentId; problem: string }> }>(
+      'arbiter',
+      'forge.review',
+      `${req.permissive ? 'The wanderer has transcended: they are a member of the Council. Take their request as they want it; refuse only what would destroy the universe, themselves or the laws of the game. Do not object to the idea itself: only to technical inconsistencies that would break the game.\n' : ''}Check that the narrative, the look, the physics and the code of this module agree. Point out only concrete inconsistencies, naming the agent responsible.\nConcept:\n${JSON.stringify(concept, null, 1)}\nPhysics:\n${JSON.stringify(physics)}\nlogic.lua:\n${code.logic}`,
+      REVIEW_SCHEMA,
+      { chi: req.chi, data: { ...data, concept, physics, code }, temperature: 0.2 },
+    );
+    if (review.approved || !review.problems?.length) c.say('arbiter', 'approva', `«${concept.name}» è coerente.`);
+    else {
+      for (const p of review.problems.slice(0, 3)) c.say('arbiter', 'obietta', p.problem, p.agent);
+      const issues = (agent: AgentId) => review.problems.filter((p) => p.agent === agent).map((p) => p.problem).join('; ');
+      if (issues('narrator')) {
+        concept = kindOf(decided(await askConcept(issues('narrator'))));
+        // What the Arbiter's round gave back still behaves as it looks (T487): else the kernel's word, as for a name nobody gave a medium.
+        if (vehicleRefusal(concept, req.media)) concept = { ...concept, vehicle: undefined };
+        c.say('narrator', 'corregge', `«${concept.name}»: ${concept.description}`);
+      }
+      if (issues('physicist') || issues('narrator')) {
+        physics = await askPhysics(concept, issues('physicist'));
+        c.say('physicist', 'corregge', `${physics.solid ? 'solido' : 'attraversabile'}, ${physics.mass} kg, peso ${physics.weight}`);
+      }
+      if (issues('engineer') || issues('narrator') || issues('physicist')) {
+        code = await askCode(concept, physics, issues('engineer'));
+        collectMissing(code.missing);
+        c.say('engineer', 'corregge', `logic.lua riscritto (${code.logic.split('\n').length} righe)`);
+      }
     }
-    if (issues('physicist') || issues('narrator')) {
-      physics = await askPhysics(concept, issues('physicist'));
-      c.say('physicist', 'corregge', `${physics.solid ? 'solido' : 'attraversabile'}, ${physics.mass} kg, peso ${physics.weight}`);
-    }
-    if (issues('engineer') || issues('narrator') || issues('physicist')) {
-      code = await askCode(concept, physics, issues('engineer'));
-      c.say('engineer', 'corregge', `logic.lua riscritto (${code.logic.split('\n').length} righe)`);
-    }
-  }
 
-  // The kernel's validator has the last word; its errors go back to the Engineer.
-  const id = moduleId(concept, req.existingIds);
-  let manifest = pieceManifest(assembleManifest(id, concept, physics, code, req.paletteCodes, req.origin, req.media), req.piece);
-  for (let round = 0; ; round++) {
-    const missing = requiredHooks(concept).filter((h) => !new RegExp(`function\\s+M\\.${h}\\b|M\\.${h}\\s*=\\s*function`).test(code.logic));
-    const errors = [...validate(manifest, code.logic), ...missing.map((h) => `manca la funzione M.${h}`)];
-    if (!errors.length) break;
-    c.say('kernel', 'scarta', errors.join('; '), 'engineer');
-    if (round >= 2) throw new ForgeRejected(`modulo non valido: ${errors.join('; ')}`, 'engineer');
-    code = await askCode(concept, physics, errors.join('; '));
-    c.say('engineer', 'corregge', 'logic.lua corretto');
-    manifest = pieceManifest(assembleManifest(id, concept, physics, code, req.paletteCodes, req.origin, req.media), req.piece);
-  }
+    // The kernel's validator has the last word; its errors go back to the Engineer.
+    const id = moduleId(concept, req.existingIds);
+    let manifest = pieceManifest(assembleManifest(id, concept, physics, code, req.paletteCodes, req.origin, req.media), req.piece);
+    for (let round = 0; ; round++) {
+      const missing = requiredHooks(concept).filter((h) => !new RegExp(`function\\s+M\\.${h}\\b|M\\.${h}\\s*=\\s*function`).test(code.logic));
+      const errors = [...validate(manifest, code.logic), ...missing.map((h) => `manca la funzione M.${h}`)];
+      if (!errors.length) break;
+      c.say('kernel', 'scarta', errors.join('; '), 'engineer');
+      if (round >= 2) throw new ForgeRejected(`modulo non valido: ${errors.join('; ')}`, 'engineer');
+      code = await askCode(concept, physics, errors.join('; '));
+      collectMissing(code.missing);
+      c.say('engineer', 'corregge', 'logic.lua corretto');
+      manifest = pieceManifest(assembleManifest(id, concept, physics, code, req.paletteCodes, req.origin, req.media), req.piece);
+    }
 
-  return { id, manifest, logic: code.logic, concept, summary: `${concept.type === 'npc' ? 'Nuovo abitante' : concept.type === 'item' ? 'Nuovo strumento' : manifest.vehicle ? 'Nuovo mezzo' : 'Nuovo oggetto'} «${concept.name}» (${id})${manifest.takeable ? ', si può spostare' : ''}${manifest.vehicle ? `, si guida (${MEDIUM_SAID[manifest.vehicle.medium as VehicleMedium]})` : ''}` };
+    return {
+      id,
+      manifest,
+      logic: code.logic,
+      concept,
+      ...(reportedMissing.length ? { missing: reportedMissing } : {}),
+      summary: `${concept.type === 'npc' ? 'Nuovo abitante' : concept.type === 'item' ? 'Nuovo strumento' : manifest.vehicle ? 'Nuovo mezzo' : 'Nuovo oggetto'} «${concept.name}» (${id})${manifest.takeable ? ', si può spostare' : ''}${manifest.vehicle ? `, si guida (${MEDIUM_SAID[manifest.vehicle.medium as VehicleMedium]})` : ''}`,
+    };
+  } finally {
+    if (reportedMissing.length) req.onMissing?.(reportedMissing);
+  }
 }
 
 /** How the summary of a forge says where a vehicle goes (T487). */
@@ -587,7 +636,7 @@ function vehicleLine(m: VehicleMedium | undefined): string {
 }
 
 /** A generated module failed at runtime: the Engineer gets the code and the error, and fixes it. */
-export async function repairLogic(c: Council, manifest: Manifest, logic: string, error: string, feedback = ''): Promise<string> {
+export async function repairLogic(c: Council, manifest: Manifest, logic: string, error: string, feedback = '', onMissing?: (gaps: ReportedGap[]) => void): Promise<string> {
   const code = await c.ask<CodeSpec>(
     'engineer',
     'forge.fix',
@@ -596,6 +645,7 @@ export async function repairLogic(c: Council, manifest: Manifest, logic: string,
       `Runtime error: ${error}`,
       `Current logic.lua:\n${logic}`,
       'Fix it keeping the same intended behaviour. Use only the documented API.',
+      `If fixing it properly requires a missing API primitive, schema field, task or ceiling, list at most ${MAX_MISSING} in "missing" (otherwise leave it empty).`,
       feedback && `The validator refused the previous fix: ${feedback}`,
     ]
       .filter(Boolean)
@@ -603,7 +653,9 @@ export async function repairLogic(c: Council, manifest: Manifest, logic: string,
     CODE_SCHEMA,
     { data: { manifest, logic, error }, temperature: 0.2 },
   );
-  return internalCode(code).logic;
+  const cleaned = internalCode(code);
+  if (cleaned.missing?.length) onMissing?.(cleaned.missing);
+  return cleaned.logic;
 }
 
 /**
@@ -612,7 +664,8 @@ export async function repairLogic(c: Council, manifest: Manifest, logic: string,
  * is (`luaFor0_5`, `luaFor0_7`): its prompts are English since T310, the port stays a contract more.
  */
 function internalCode(code: CodeSpec): CodeSpec {
-  return { ...code, logic: luaFor0_7(luaFor0_5(String(code.logic ?? ''))) };
+  const missing = readMissing(code.missing, MAX_MISSING);
+  return { ...code, logic: luaFor0_7(luaFor0_5(String(code.logic ?? ''))), ...(missing.length ? { missing } : {}) };
 }
 
 

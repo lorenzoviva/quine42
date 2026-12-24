@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -96,12 +96,22 @@ describe('ciò che esce verso il giocatore', () => {
     expect(Object.keys(mirror.content.runes).length).toBeGreaterThan(0);
   });
 
-  it('V-012 il registro delle mancanze (T238) non esce: né al giocatore, né in pubblico, né come file cambiato', () => {
-    const files = { ...FILES, [SHORTFALLS_FILE]: JSON.stringify({ entries: [{ request: SECRET, outcome: 'refusal' }] }) };
+  it('V-012 il registro delle mancanze (T238, T776) non esce: né al giocatore, né in pubblico, né come file cambiato, e nessun elenco di files.ts lo nomina', () => {
+    const files = {
+      ...FILES,
+      [SHORTFALLS_FILE]: JSON.stringify({
+        entries: [
+          { request: SECRET, outcome: 'refusal' },
+          { request: SECRET, outcome: 'gap', needs: { kind: 'primitive', name: `world.${SECRET}` } },
+        ],
+      }),
+    };
     expect(JSON.stringify(playerFiles(files))).not.toContain(SECRET);
     expect(JSON.stringify(publicFiles(files))).not.toContain(SECRET);
     expect(playerChanges(files, [SHORTFALLS_FILE])).toEqual({});
     expect(playerChanges(FILES, [SHORTFALLS_FILE])).toEqual({});
+    const filesSrc = readFileSync(path.join(process.cwd(), 'src', 'session', 'files.ts'), 'utf8');
+    expect(filesSrc).not.toMatch(/shortfall|SHORTFALLS_FILE|mancanze/i);
   });
 
   it('V-012 alla scheda pubblica di ai resta ciò che la lobby mostra, non provider né agenti', () => {

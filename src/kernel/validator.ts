@@ -41,7 +41,7 @@ import { FORM_LIMITS, MAX_FORM_TIME, MAX_FORM_XML, runMjx } from '../mj/run';
 import { MODEL_STEPS, StallWatch, unfinished } from '../mj/stall';
 import { analyzeSound } from '../mj/soundanalysis';
 import { reservedName } from './paths';
-import { luaApi } from './contract';
+import { LUA_TABLES, luaApi } from './contract';
 import { CAMPAIGN_FILE, readCampaign } from './campaign';
 import { internalCardsIn, internalEffect, internalFields, internalManifest, internalManifest0_5, internalName, italianName, SOLO_BEFORE_0_4 } from './internalNames';
 import { strataErrors, strataPalette, strataProgramErrors } from './strata';
@@ -421,15 +421,40 @@ export function oddBuildings(program: MjNode, palette: Record<string, TerrainDef
   return [...out];
 }
 
+const API_CALL_RE = new RegExp(`\\b(${LUA_TABLES.join('|')})\\s*[.:]\\s*([A-Za-z_]\\w*)`, 'g');
+
+/** Strips Lua comments and string literals before scanning for API calls. */
+const stripLuaText = (logic: string): string => logic.replace(/--\[\[[\s\S]*?\]\]|--[^\n]*/g, '').replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
+
+/** Exact names of calls to nonexistent functions on the API tables (`world.place`, `ecs.move`…; T776). */
+export function unknownApiCalls(logic: string): string[] {
+  const code = stripLuaText(logic);
+  const missing = new Set<string>();
+  for (const m of code.matchAll(API_CALL_RE)) {
+    if (!LUA_API[m[1]].includes(m[2])) missing.add(`${m[1]}.${m[2]}`);
+  }
+  return [...missing];
+}
+
 /** Calls to functions that do not exist, or to what the sandbox forbids: caught before anything runs. */
 export function apiErrors(logic: string): string[] {
-  const code = logic.replace(/--\[\[[\s\S]*?\]\]|--[^\n]*/g, '').replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
+  const code = stripLuaText(logic);
   const errors = new Set<string>();
-  for (const m of code.matchAll(/\b(ecs|world|inventory|input|bus|items|ui)\s*[.:]\s*([A-Za-z_]\w*)/g)) {
-    if (!LUA_API[m[1]].includes(m[2])) errors.add(`${m[1]}.${m[2]} non esiste nell'API (disponibili: ${LUA_API[m[1]].join(', ')})`);
+  for (const name of unknownApiCalls(logic)) {
+    const table = name.split('.')[0];
+    errors.add(`${name} non esiste nell'API (disponibili: ${LUA_API[table].join(', ')})`);
   }
   for (const m of code.matchAll(/\b(os|io|debug|package)\s*\.|\b(require|load|loadstring|dofile|setfenv|getmetatable)\s*\(/g)) errors.add(`${m[1] ?? m[2]} non è disponibile nella sandbox`);
   return [...errors];
+}
+
+/** Context passed to `Validator.onApiGap` when validating generated Lua (T776). */
+export interface ApiGapContext {
+  module?: string;
+  request?: string;
+  task?: string;
+  who?: string;
+  seen?: Set<string>;
 }
 
 /** Symbols a generated identity statement (`a = a`) may touch: writing them back changes nothing. */
@@ -462,6 +487,8 @@ export class Validator {
   modelPart: (id: string) => boolean = () => false;
   /** The density at which a structure one enters is checked against `HABITABLE` (T719, TM3), or undefined for every other class and part. Set by the kernel. */
   modelHabitable: (id: string, xml: string) => number | undefined = () => undefined;
+  /** Called by the validator for every nonexistent API function found in generated Lua (T776, ADR-0418). Set by the kernel. */
+  onApiGap?: (name: string, ctx?: ApiGapContext) => void;
 
   constructor(private sandbox: Sandbox) {}
 
@@ -724,18 +751,26 @@ export class Validator {
     return [];
   }
 
+  /** Checks generated Lua for unknown API calls and sandbox-forbidden names, reporting every nonexistent API function to `onApiGap` (T776). */
+  checkApi(logic: string, ctx?: ApiGapContext): string[] {
+    if (this.onApiGap) {
+      for (const name of unknownApiCalls(logic)) this.onApiGap(name, ctx);
+    }
+    return apiErrors(logic);
+  }
+
   /**
    * A forged module: manifest shape, Lua that compiles, uses only the API and loads; and what looks like a vehicle is one (T487, ADR-0244:
    * `media` what the world's vehicles move on, the void only in a world of the void).
    */
-  validateForged(manifest: Manifest, logic: string, existingIds: Set<string>, opts: { system?: boolean; media?: readonly VehicleMedium[] } = {}): string[] {
+  validateForged(manifest: Manifest, logic: string, existingIds: Set<string>, opts: { system?: boolean; media?: readonly VehicleMedium[]; gap?: ApiGapContext } = {}): string[] {
     const path = `modules/${manifest.id}/manifest.json`;
     const errors = [...this.parseManifest(path, JSON.stringify(manifest)).errors, ...vehicleClaimErrors(manifest, opts.media).map((e) => `${path}: ${e}`)];
     if (existingIds.has(manifest.id)) errors.push(`id già esistente: ${manifest.id}`);
     // Systems only from the Forge of mechanics, and only with a panel (ADR-0028).
     if (manifest.kind !== 'entity' && manifest.kind !== 'item' && !(opts.system && manifest.kind === 'system' && manifest.ui)) errors.push(`la Fucina non può creare moduli di tipo ${manifest.kind}`);
     errors.push(...this.checkLua(`modules/${manifest.id}/logic.lua`, logic));
-    errors.push(...apiErrors(logic));
+    errors.push(...this.checkApi(logic, { module: manifest.id, ...opts.gap }));
     if (!errors.length) {
       // Dry load: the chunk must run and return a table, in a VM apart from the live universe.
       const err = this.sandbox.probe(logic, `modules/${manifest.id}/logic.lua`);
@@ -943,6 +978,8 @@ export interface EffectVerdict {
   dropped: string[];
   /** Items named by crea_oggetto that do not exist yet (the Narrator can define them, then validate again). */
   unknownItems: string[];
+  /** Effect types not in the closed set (T776). */
+  unknownEffects: string[];
 }
 
 const num = (v: unknown, lo: number, hi: number, def: number) => {
@@ -956,7 +993,7 @@ const num = (v: unknown, lo: number, hi: number, def: number) => {
  * Council still writes until its prompts change (T310), is made internal first (`{tipo: 'luce'}` → `{type: 'light'}`, T307a).
  */
 export function validateEffects(raw: unknown, ctx: EffectContext): EffectVerdict {
-  const out: EffectVerdict = { effects: [], dropped: [], unknownItems: [] };
+  const out: EffectVerdict = { effects: [], dropped: [], unknownItems: [], unknownEffects: [] };
   const list = Array.isArray(raw) ? raw.slice(0, 8) : [];
   // A terrain by its code, its id or its name (in the language of the world), then by a name that holds the word.
   const tileCode = (v: unknown): string | undefined => {
@@ -1086,6 +1123,7 @@ export function validateEffects(raw: unknown, ctx: EffectContext): EffectVerdict
       }
       default:
         out.dropped.push(`effetto sconosciuto «${type}»`);
+        if (type && !out.unknownEffects.includes(type)) out.unknownEffects.push(type);
     }
   }
   return out;
