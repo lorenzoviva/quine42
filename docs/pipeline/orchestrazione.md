@@ -4823,3 +4823,4 @@
 - [2026-12-24T07:08:14.400Z] task/T777 integrato in 3d; worktree e branch tolti.
 - [2026-12-24T07:09:51.699Z] lancio T774 su claude (Opus 5.6, sforzo extra) in H:\projects\rune\.claude\worktrees\t774 — lancia, rischio preso: conto claude pieno (1 di 1); sfora la finestra delle 5 ore: costo 48 %, avanzo 40 %, reset 2026-12-24T12:00Z
 - [2026-12-24T07:10:11.339Z] integra T790: conflitti in package.json, src/kernel/version.ts, universe/universe.json; il base è com'era
+- [2026-12-24T07:11:06.256Z] lancio T800 su neon (Gemini 4 Neon, sforzo high) in H:\projects\rune\.claude\worktrees\t800 — lancia
