@@ -2296,7 +2296,7 @@ export class Kernel {
   }
 
   /**
-   * A base module of the seed that is missing or broken is a fault with its name (T772, ADR-0420), not a world that behaves oddly: without
+   * A base module of the seed that is missing or broken is a fault with its name (T772, ADR-0423), not a world that behaves oddly: without
    * `sys.work` nobody works, and it shows why. It holds back no commit (the code that does not load has its own fault, which does). Not on the
    * bench nor in a universe of another contract, whose seed is not this one; on a mirror only the master's, which has the files whole.
    */
@@ -22391,7 +22391,7 @@ export class Kernel {
   }
 
   /**
-   * What of the seed this universe does not follow any more (T772, ADR-0420), as the master is shown it; undefined without a seed, and in a
+   * What of the seed this universe does not follow any more (T772, ADR-0423), as the master is shown it; undefined without a seed, and in a
    * universe of another contract, which takes nothing from this seed. A master's mirror answers for the world, not for their branch (thin.ts).
    */
   seedView(files: FileMap = this.files): SeedView | undefined {
@@ -22399,7 +22399,7 @@ export class Kernel {
   }
 
   /**
-   * The master takes a file of this universe back from the seed (T772, ADR-0420), with a commit of the kernel: from there it follows the seed
+   * The master takes a file of this universe back from the seed (T772, ADR-0423), with a commit of the kernel: from there it follows the seed
    * again. A module that is gone comes back whole; what says which world this is never goes (`heldFromSeed`). If the world would break, it stays
    * as it was. Only the master; a mirror asks its world; nothing for a universe that is only read.
    */

@@ -314,7 +314,7 @@ export class StudioPanel {
     );
   }
 
-  /** The files of the seed that are the world's now (T772, ADR-0420), with «Riprendi dal seme»; the same rows as the console's. */
+  /** The files of the seed that are the world's now (T772, ADR-0423), with «Riprendi dal seme»; the same rows as the console's. */
   private seedSection(): HTMLElement[] {
     const again = (said: string) => {
       this.seedSaid = said;

@@ -1,4 +1,4 @@
-// What no longer follows the seed, for the master (T772, ADR-0420): the files of the seed this universe rewrote or deleted, those that miss a
+// What no longer follows the seed, for the master (T772, ADR-0423): the files of the seed this universe rewrote or deleted, those that miss a
 // correction first, each with «Riprendi dal seme» (two clicks) or why it stays the world's. The same rows in the Direction and in the console;
 // the kernel decides and commits (on a mirror the world does). Only the master sees it.
 

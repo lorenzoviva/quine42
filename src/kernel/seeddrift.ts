@@ -1,4 +1,4 @@
-// What of the seed a universe does not follow any more (T772, ADR-0420). `upgradeFromSeed` is a three-way merge the universe always wins: a
+// What of the seed a universe does not follow any more (T772, ADR-0423). `upgradeFromSeed` is a three-way merge the universe always wins: a
 // file of the seed the universe rewrote or deleted never takes the seed's corrections again, and nobody said so. Here, without a kernel: which
 // files those are (`seedDrift`, from the hashes of `seed.json` alone), what the master is shown of them (`seedRows`), what taking one back from
 // the seed changes (`fromSeed`), and the modules every world stands on (`baseModules`), whose lack is a fault with a name (`seed:<module>`).

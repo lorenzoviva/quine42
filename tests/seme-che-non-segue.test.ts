@@ -1,4 +1,4 @@
-// What of the seed a universe does not follow any more (T772, ADR-0420): the list from the hashes of `seed.json`, the same the study counted on
+// What of the seed a universe does not follow any more (T772, ADR-0423): the list from the hashes of `seed.json`, the same the study counted on
 // the six copies; taking a file back from the seed, only the master and never what says which world this is; no base module is of the example
 // world, and one that is missing or broken is a fault with its name.
 

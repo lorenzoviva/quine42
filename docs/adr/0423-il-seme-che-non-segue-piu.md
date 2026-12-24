@@ -1,4 +1,4 @@
-# ADR-0420 — Il seme che non segue più: l'elenco, «Riprendi dal seme», il guasto di un modulo di base
+# ADR-0423 — Il seme che non segue più: l'elenco, «Riprendi dal seme», il guasto di un modulo di base
 
 Data: 2026-12-24 · Stato: accettato · Riferimenti: ADR-0021 (i due repository), ADR-0211 (gli ambienti restano dell'universo), ADR-0355 (l'epoca del tema), ADR-0172 (le carte guaste, il precedente per la forma), ADR-0415 (prima nel seme, poi nel kernel), studio `docs/design/confine-kernel-universo.md` § 1.6, T772
 

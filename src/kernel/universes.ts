@@ -128,7 +128,7 @@ export function upgradeFromSeed(files: FileMap, seed: FileMap): { files: FileMap
     out['universe.json'] = changes['universe.json'] = cfg;
     if (!updated.includes('universe.json')) updated.push('universe.json');
   }
-  // Of a file the universe rewrote the hash stays the one of the seed it was rewritten from (T772, ADR-0420): so what the seed changed since
+  // Of a file the universe rewrote the hash stays the one of the seed it was rewritten from (T772, ADR-0423): so what the seed changed since
   // is known at every load (`seedDrift`), not only at the one that brought it. Nothing else reads the difference: the file is not that one either.
   const prints = seedHashes(seed);
   for (const [p, content] of Object.entries(seed)) {

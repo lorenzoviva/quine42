@@ -47,7 +47,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Ciò che non segue più il seme
 - **Inglese**: `seedDrift`, `SeedDrift`, `driftOf`, `seedRows`, `SeedView`, `seedView`, `heldFromSeed`, `fromSeed`, `takeFromSeed`, `baseModules`, `BaseModule`, `seedFaults`
-- **Definizione**: i file del seme che un universo ha riscritto o cancellato, e che quindi non ricevono più le correzioni del kernel; `behind` quelli che il seme ha cambiato da allora. Il master ne **riprende** uno dal seme, con un commit. Un **modulo di base** è un modulo del seme senza `origin`: se manca o non si carica c'è il guasto `seed:<modulo>` (ADR-0420).
+- **Definizione**: i file del seme che un universo ha riscritto o cancellato, e che quindi non ricevono più le correzioni del kernel; `behind` quelli che il seme ha cambiato da allora. Il master ne **riprende** uno dal seme, con un commit. Un **modulo di base** è un modulo del seme senza `origin`: se manca o non si carica c'è il guasto `seed:<modulo>` (ADR-0423).
 - **Dove vive**: `src/kernel/seeddrift.ts`, `src/kernel/kernel.ts`, `src/ui/seed.ts`
 - **Da non usare**: «deriva» (è del vento e delle cose), «ripristinare» (un ritorno a un commit di prima), «ripartire dal seme» (è l'universo intero)
 - **Fermo**: il messaggio `seed` con `path`, la chiave del guasto `seed:<modulo>`, il formato di `seed.json`.

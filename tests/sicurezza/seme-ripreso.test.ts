@@ -1,4 +1,4 @@
-// Taking a file back from the seed in a world of many (T772, ADR-0420; rules 8b, 8f): the message carries only a path, the seed is the one of
+// Taking a file back from the seed in a world of many (T772, ADR-0423; rules 8b, 8f): the message carries only a path, the seed is the one of
 // the world's process, and only the master is heard; a player's client neither has the list nor the files it is made from.
 
 import { describe, expect, it, vi } from 'vitest';

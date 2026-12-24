@@ -736,7 +736,7 @@ Modello di una voce:
 - Contromisura: solo il master, controllato nel server prima del kernel e di nuovo nel kernel; dal filo arriva solo il percorso (testo, al più 200 caratteri), mai un contenuto: il seme è quello del processo del mondo. Il percorso deve essere una chiave propria del seme (`Object.hasOwn`) e non ciò che dice quale mondo è (`heldFromSeed`: `universe.json`, l'indice dei modelli, `world/`, il tema, i manifest dei luoghi). Un universo che si legge soltanto non riprende niente; se il mondo si romperebbe resta com'era. A un giocatore non arrivano né `seed.json` né l'elenco.
 - Task: T772
 - Test: `tests/sicurezza/seme-ripreso.test.ts`, `tests/seme-che-non-segue.test.ts`
-- Esito: chiusa da T772 (ADR-0420), 24/12/2026, branch `task/T772`, insieme alla superficie che la apre.
+- Esito: chiusa da T772 (ADR-0423), 24/12/2026, branch `task/T772`, insieme alla superficie che la apre.
 
 ## Le prove dell'autore
 
