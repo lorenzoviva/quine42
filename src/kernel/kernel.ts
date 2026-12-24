@@ -21733,8 +21733,8 @@ export class Kernel {
     };
     // Without a card it is the form an action of the wanderer leaves (`model.action`): the one caller that has none.
     const by = card?.task ?? 'model.action';
-    this.repo.write(path, xml, by);
-    this.repo.write(MODELS_INDEX, JSON.stringify(index, null, 1) + '\n', by);
+    // Outside the lanes of the models nothing is written (T771, ADR-0416): the model is not added.
+    if (!this.repo.write(path, xml, by) || !this.repo.write(MODELS_INDEX, JSON.stringify(index, null, 1) + '\n', by)) return false;
     this.applyFiles({ ...this.repo.working });
     const c = card ? this.commitContent(message, card.task, card.author, card.chi) : this.repo.commit(message, 'agent');
     this.council.say('kernel', 'approva', `modello «${info.name ?? id}» (${id}) → validato, commit ${c.id}`, undefined, card?.task ?? 'model.sculpt');
@@ -23811,8 +23811,11 @@ export class Kernel {
       }
       if (kept.length) manifest.cases = kept;
       const dir = `modules/${id}/`;
-      this.repo.write(`${dir}manifest.json`, JSON.stringify(manifest, null, 2) + '\n', 'mechanic.design');
-      this.repo.write(`${dir}logic.lua`, logic, 'mechanic.design');
+      if (!this.repo.write(`${dir}manifest.json`, JSON.stringify(manifest, null, 2) + '\n', 'mechanic.design') || !this.repo.write(`${dir}logic.lua`, logic, 'mechanic.design')) {
+        // Outside the lanes of the mechanics nothing is written (T771, ADR-0416).
+        feedback = `una meccanica non si scrive in ${dir}`;
+        break;
+      }
       // Starting components for the wanderer (e.g. a reputation at 0).
       for (const [name, data] of Object.entries(d.components ?? {})) if (data && typeof data === 'object' && !this.ecs.has(this.wandererEntity, name) && !GUARDED_COMPONENTS.has(name) && !WANDERER_COMPONENTS.has(name)) this.ecs.set(this.wandererEntity, name, clone(data));
       this.applyFiles({ ...this.repo.working });
@@ -25487,8 +25490,9 @@ export class Kernel {
         if (defs.length) r.manifest.inventory = defs.map((d) => d.id);
       }
       const dir = `modules/${r.id}/`;
-      this.repo.write(`${dir}manifest.json`, JSON.stringify(r.manifest, null, 2) + '\n', FORGE_WRITERS);
-      this.repo.write(`${dir}logic.lua`, r.logic.endsWith('\n') ? r.logic : r.logic + '\n', 'forge.code');
+      // Outside the lanes of the Forge nothing is written (T771, ADR-0416): the request ends as one that failed, never as a module half made.
+      const written = this.repo.write(`${dir}manifest.json`, JSON.stringify(r.manifest, null, 2) + '\n', FORGE_WRITERS) && this.repo.write(`${dir}logic.lua`, r.logic.endsWith('\n') ? r.logic : r.logic + '\n', 'forge.code');
+      if (!written) throw new Error(`la Fucina non scrive in ${dir}`);
       this.recordInBible(r.manifest);
       this.applyFiles({ ...this.repo.working });
       const c = this.commitContent(`${origin}: ${r.summary}`, 'forge.concept', autore, chi);
