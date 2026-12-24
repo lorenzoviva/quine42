@@ -9643,7 +9643,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T775`.
 - Dipende da: T771
 
-### T776 · Le mancanze di primitive nel registro del Concilio (A4) — `da fare`
+### T776 · Le mancanze di primitive nel registro del Concilio (A4) — `fatto` (`8346bbfa`)
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 24
 - Step: 46
 - Contesto: studio § 7.1. L'Ingegnere non fallisce: scrive qualcosa dentro l'API che conosce, e ciò che non può fare non lascia traccia.
@@ -9653,6 +9653,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: test e typecheck verdi; commit su `task/T776`.
 - Dipende da: T771
+- Esito: aggiunto l'esito `gap` e il campo `needs: { kind, name }` in `world/shortfalls.json` (`ShortfallLog`, `groupGaps`, `shortfallReport`), scritti dal validatore (`unknownApiCalls` / `onApiGap` su `forge.code`, `mechanic.design`, `forge.fix`), dall'Ingegnere (`missing`, max 3), dal Narratore su `action.judge` (`missing` + effetti sconosciuti) e dai tetti del kernel (`world.store_set`, `world.uncover`, `world.net_ask`, `world.net_ride`, `world.carry`, `world.field_add`, `automata.count`, `automata.load`), con ADR-0418, versione `0.14.35`, test e typecheck verdi; sicurezza: nessuna superficie nuova (`world/shortfalls.json` resta fuori da `src/session/files.ts` e testi sanificati per Markdown); committato su `task/T776` (`cf09e28b`)
 
 ### T777 · Il livello dell'Ingegnere in lobby, col consumo dichiarato (A5) — `da fare`
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 25

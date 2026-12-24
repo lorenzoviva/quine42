@@ -33,6 +33,8 @@ export class ModuleStores {
   private bytes = new Map<string, number>();
   private dirty = new Set<string>();
   private total = 0;
+  /** Set when `set()` returns false because of a storage ceiling (keys, module bytes, universe bytes; T776). */
+  lastLimit?: string;
 
   /** The stores of a universe's files (a reset: what was in memory and not saved goes). */
   load(files: FileMap): void {
@@ -66,16 +68,27 @@ export class ModuleStores {
 
   /** Keeps a value (undefined or null takes the key away). False, and nothing changes, when the key, the value or the caps say no. */
   set(module: string, key: unknown, value: unknown): boolean {
+    this.lastLimit = undefined;
     if (!MODULE_RE.test(module) || typeof key !== 'string' || !STORE_KEY_RE.test(key)) return false;
     if (value !== undefined && !plain(value)) return false;
     const old = this.data.get(module) ?? {};
     const next: Record<string, unknown> = { ...old };
     if (value === undefined || value === null) delete next[key];
     else next[key] = structuredClone(value);
-    if (Object.keys(next).length > STORE_KEYS) return false;
+    if (Object.keys(next).length > STORE_KEYS) {
+      this.lastLimit = `al più ${STORE_KEYS} chiavi nel deposito di un modulo`;
+      return false;
+    }
     const n = JSON.stringify(next).length;
     const before = this.bytes.get(module) ?? 0;
-    if (n > STORE_MODULE_BYTES || this.total - before + n > STORE_UNIVERSE_BYTES) return false;
+    if (n > STORE_MODULE_BYTES) {
+      this.lastLimit = `deposito del modulo oltre ${STORE_MODULE_BYTES} byte`;
+      return false;
+    }
+    if (this.total - before + n > STORE_UNIVERSE_BYTES) {
+      this.lastLimit = `depositi dell'universo oltre ${STORE_UNIVERSE_BYTES} byte`;
+      return false;
+    }
     this.data.set(module, next);
     this.bytes.set(module, n);
     this.total += n - before;

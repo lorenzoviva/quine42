@@ -6,7 +6,7 @@ import { World, type Id } from './ecs';
 import { EventBus } from './events';
 import { Faults } from './faults';
 import { Sandbox, type Host } from './sandbox';
-import { apiErrors, describeEffect, repairGameSetup, validateEffects, Validator } from './validator';
+import { describeEffect, repairGameSetup, validateEffects, Validator } from './validator';
 import { deathLevel, deathRule, fallbackDeath, type DeathVerdict } from './gameSetup';
 import { keptNature, crossingChanged, reshapedGravity, reshapedTerrain, reshapedWords, MAX_RESHAPED } from './reshape';
 import { askCover, COVER_TASK, namedKinds } from './agents/cover';
@@ -14,7 +14,7 @@ import { withAlignByName } from './align';
 import { COVER_PREFIX, coverErrors, coverInstance, coverOf, coverOnTile, coversGround, MAX_UNCOVERED, readCover, readUncovered, uncoveredKey, withCoverByName, type CoverInstance, type CoverKind, type Uncovered } from './cover';
 import { rolledBy, TERRAIN_REPAIR_FIELDS } from './terrainrepair';
 import { askAutomaton, askReshape, AUTOMATON_TASK, RESHAPE_TASK } from './agents/physicist';
-import { AutomataEngine, automatonWords, cloneAutomata, FLOW_BLOCK, FlowField, SHUT, validateAutomaton, type AutomatonSpec, type FieldSample, type FlowCell } from './automata';
+import { AutomataEngine, automatonWords, cloneAutomata, FLOW_BLOCK, FlowField, LOAD_BUDGET_MS, MAX_AUTOMATA, SHUT, validateAutomaton, type AutomatonSpec, type FieldSample, type FlowCell } from './automata';
 import { CURRENT, currentHere, tileWater, waterSays, waterSpecOf, type CurrentHere } from './currents';
 import { readWindView, relativeWind, sailPush, viewBytes, viewCorner, WIND_VIEW, windHere, windInView, windSpecOf, windViewOf, type WindHere, type WindView } from './wind';
 import { DRIFT, driftOf, driftWay, sheddingOf, thingsOnPlace, type Shedding } from './windborne';
@@ -85,7 +85,7 @@ import { BudgetError, type AiModels } from './ai/models';
 import type { DecisionModels } from './ai/decisions';
 import { billedModel } from './ai/prices';
 import { callCost, hourlyPace, readSpend, USAGE_FILE, UsageLog, type CallRecord, type SpendView } from './ai/usage';
-import { SHORTFALLS_FILE, ShortfallLog, type ShortfallNote } from './shortfalls';
+import { MAX_MISSING, SHORTFALLS_FILE, ShortfallLog, type ReportedGap, type ShortfallNeed, type ShortfallNote } from './shortfalls';
 import { addBudgetFromCap, costWithFee, DEFAULT_GRANT_CAP, DEFAULT_PLATFORM_FEE, MemoryLedger, splitCost, type KeyHolders, type KeyPolicy, type Ledger, type PaymentRecord } from './credits';
 import { MemoryChunks, SealedChunks, type ChunkStore } from './chunks';
 import { anyVisible, BODY_R, bodyFoot, bodyGround, formDeckAreas, Forms, holeCover, holesOf, InlineRunner, instanceGrid, isGhostModel, JUMP_FAR, JUMP_UP, levelAt, rampBlocks, solidAtGround, stepOf, toLocal, topUnder, type Form, type FormComp, type FormRunner, type Ground, type TileHole } from './forms';
@@ -165,7 +165,7 @@ import { MAX_WRECK_SLOTS, MAX_WRECKS, readWrecks, WRECK, WRECK_SHOWS, wreckHeigh
 import { COUNCIL_ORIGINS, PLACE_RIDES, repairVehicleClaims, spotTiles, vehicleClassFor, vehicleSpot, vehicleWears, worldMedia, type SpotGround, type VehicleSpot } from './vehicleclaim';
 import { isRoad, readStreet, sidewalkOf, STREET_WIDTH } from './streets';
 import { BOARD_REACH, carried, carries, discPoints, facingOf, HELM_REACH, HULL, hullAfter, hullPace, helmOrders, hullPoints, LEAVE_REACH, MAX_PARKED, MAX_VEHICLES, newVehicle, onDeck, PUSH_REACH, PUSH_STEP, RAIL_LOOK, railOrders, readVehicles, saneTrail, saneVehicle, SWITCH_WORDS, toWorld, TRAIL_LIMITS, turnBetween, underKeel, VEHICLE_WORDS, vehicleSpecOf, vehicleStep, type VehicleMedium, type VehiclePose, type VehicleRecord, type VehicleSpec, type VehicleState, type VehicleView } from './vehicle';
-import { askedOffset, CARRY_LIFT, CARRY_STEP, CARRY_WORDS, carriedAt, carrierChain, headingOfFacing, heightUnder, HOLD_REACH, leaveWords, MAX_CARRIED, MAX_CHAIN, MAX_LEAP, offsetOf, saneCarrier, type Carrier, type CarrierPose, type CarrierView } from './carrier';
+import { askedOffset, CARRY_LIFT, CARRY_REACH, CARRY_STEP, CARRY_WORDS, carriedAt, carrierChain, headingOfFacing, heightUnder, HOLD_REACH, leaveWords, MAX_CARRIED, MAX_CHAIN, MAX_LEAP, offsetOf, saneCarrier, type Carrier, type CarrierPose, type CarrierView } from './carrier';
 
 /** A solid entity with a model, as collision sees it: where it is, its form, where it blocks and its floors. */
 /** What a body walks in and around a structure (`Kernel.insideWalk`, T513): its cells, their groups, how a cell is walked again. */
@@ -888,6 +888,8 @@ export class Kernel {
   private usageWritten = -1;
   /** What the Council could not do (T238): world/shortfalls.json, written before every commit; it survives rollbacks. */
   readonly shortfalls = new ShortfallLog();
+  /** Throttle repeated kernel-ceiling gap notes from the same source within a minute of world time (T776). */
+  private limitNoted = new Map<string, number>();
   /** A kernel on the master's branch keeps nothing of its own: what it could not do goes to the world's. */
   private onShortfall?: (n: ShortfallNote) => void;
   /** The cards' uses and the places' cards (T36): world/cards.json, written before every commit. */
@@ -1264,6 +1266,22 @@ export class Kernel {
       const info = k.forms.info(id);
       return Kernel.isHabitableStructure(id, info) ? vptOf(withRoot(info!, xml)) : undefined;
     };
+    // Every nonexistent API function called by generated Lua is recorded as a `gap` with its exact name (T776, ADR-0419).
+    k.validator.onApiGap = (name, ctx) => {
+      if (ctx?.seen) {
+        if (ctx.seen.has(name)) return;
+        ctx.seen.add(name);
+      }
+      k.noteShortfall({
+        request: ctx?.request ?? ctx?.module ?? name,
+        ...(ctx?.who ? { who: ctx.who } : {}),
+        agent: 'engineer',
+        task: ctx?.task ?? 'forge.code',
+        outcome: 'gap',
+        needs: { kind: 'primitive', name },
+        reason: `${name} non esiste nell'API`,
+      });
+    };
     // A brought card that fails here is isolated (T296): a program that throws or stops its worker, a form with nothing to see.
     k.forms.onReady = (f) => k.formReady(f);
     k.forms.onFail = (f) => k.formFailed(f);
@@ -1406,7 +1424,12 @@ export class Kernel {
       venture_bring: (id, item) => (this.mirror ? 0 : this.npc.ventureBring(id, item)),
       // The lasting store (T245a, ADR-0138): the module running is the only one whose data a call sees. A rune, a mirror: nothing.
       store_get: (key) => (this.luaModule && !this.mirror ? this.stores.get(this.luaModule, key) : undefined),
-      store_set: (key, value) => !!this.luaModule && !this.mirror && this.stores.set(this.luaModule, key, value),
+      store_set: (key, value) => {
+        if (!this.luaModule || this.mirror) return false;
+        const ok = this.stores.set(this.luaModule, key, value);
+        if (!ok && this.stores.lastLimit) this.noteLimitGap('world.store_set', this.luaModule, this.stores.lastLimit);
+        return ok;
+      },
       free: (x, y, r, z) => this.free(x, y, r, typeof z === 'number' ? z : undefined),
       free_real: (x, y, r, z) => this.freeReal(x, y, r, typeof z === 'number' ? z : undefined),
       tile: (x, y) => this.tileAt(Math.floor(x), Math.floor(y)) ?? '',
@@ -12310,7 +12333,10 @@ export class Kernel {
     const { ch, tile } = at;
     const S = this.config.chunkSize;
     const kept = readUncovered(ch.plan!.uncovered, S);
-    if (kept.length >= MAX_UNCOVERED) return undefined;
+    if (kept.length >= MAX_UNCOVERED) {
+      this.noteLimitGap('world.uncover', this.luaModule ?? module, `al più ${MAX_UNCOVERED} elementi scoperti in un luogo`);
+      return undefined;
+    }
     const u: Uncovered = { tile, model: pick.model, n: pick.n, module, seed: pick.seed };
     ch.plan!.uncovered = [...kept, u];
     const id = this.spawnUncovered(ch, u);
@@ -19352,8 +19378,15 @@ export class Kernel {
     if (bearer !== undefined && !this.inWorld(bearer)) return false;
     // No circle and no chain beyond the kernel's: `by` and its carriers up, and the longest chain `id` carries down.
     const up = carrierChain(by, (e) => this.carrierOf(e)?.by);
-    if (!up || up.includes(id) || up.length + 1 + heightUnder(id, this.carriedIndex()) > MAX_CHAIN) return false;
-    if (!this.ecs.has(id, 'carrier') && this.ecs.query('carrier').length >= MAX_CARRIED) return false;
+    if (!up || up.includes(id)) return false;
+    if (up.length + 1 + heightUnder(id, this.carriedIndex()) > MAX_CHAIN) {
+      this.noteLimitGap('world.carry', this.luaModule, `catena di trasporto oltre ${MAX_CHAIN}`);
+      return false;
+    }
+    if (!this.ecs.has(id, 'carrier') && this.ecs.query('carrier').length >= MAX_CARRIED) {
+      this.noteLimitGap('world.carry', this.luaModule, `al più ${MAX_CARRIED} corpi portati insieme`);
+      return false;
+    }
     const pose = this.carrierPose(by), from = this.carrierPose(id);
     if (!pose || !from) return false;
     if (Math.hypot(from.x - pose.x, from.y - pose.y) > HOLD_REACH) return no('far');
@@ -19698,11 +19731,24 @@ export class Kernel {
     if (this.readOnly() !== undefined || this.foreignUniverse()) return { why: 'questo universo si legge soltanto' };
     if (typeof net !== 'string' || !/^net\.[a-z0-9-]{1,40}$/.test(net)) return { why: 'il nome di un tipo di rete del mondo (net.<nome>)' };
     const asks = this.netAsks();
-    const why = askErrors(this.netKinds().find((k) => k.id === net), readCorner(from), readCorner(to), asks, net);
-    if (why) return { why };
+    const fromCorner = readCorner(from), toCorner = readCorner(to);
     const by = this.luaModule ?? 'kernel';
-    if (asks.filter((a) => a.by === by && this.time - a.at < CONTENT_HOUR).length >= NET_LUA.hourly) return { why: `al più ${NET_LUA.hourly} tratte chieste in un'ora del mondo` };
-    if (this.enriching.overHour()) return { why: 'i contenuti nuovi di quest’ora del mondo sono finiti' };
+    const why = askErrors(this.netKinds().find((k) => k.id === net), fromCorner, toCorner, asks, net);
+    if (why) {
+      const spanLimit = !!fromCorner && !!toCorner && Math.max(Math.abs(fromCorner[0] - toCorner[0]), Math.abs(fromCorner[1] - toCorner[1])) > NET_LUA.reach;
+      if (spanLimit || asks.length >= NET_LUA.asks) this.noteLimitGap('world.net_ask', by, why);
+      return { why };
+    }
+    if (asks.filter((a) => a.by === by && this.time - a.at < CONTENT_HOUR).length >= NET_LUA.hourly) {
+      const msg = `al più ${NET_LUA.hourly} tratte chieste in un'ora del mondo`;
+      this.noteLimitGap('world.net_ask', by, msg);
+      return { why: msg };
+    }
+    if (this.enriching.overHour()) {
+      const msg = 'i contenuti nuovi di quest’ora del mondo sono finiti';
+      this.noteLimitGap('world.net_ask', by, msg);
+      return { why: msg };
+    }
     this.enriching.hour.note(this.time);
     const n = asks.reduce((m, a) => Math.max(m, Number(a.id.slice(4)) || 0), 0) + 1;
     const ask: NetAsk = { id: `ask-${n}`, net, from: readCorner(from)!, to: readCorner(to)!, by, at: this.time };
@@ -19731,7 +19777,10 @@ export class Kernel {
    */
   private netRide(who: unknown, via: unknown): boolean {
     if (this.mirror || typeof who !== 'number' || !Number.isInteger(who) || !this.ecs.alive.has(who)) return false;
-    if (!this.rides.has(who) && this.rides.size >= NET_LUA.riders) return false;
+    if (!this.rides.has(who) && this.rides.size >= NET_LUA.riders) {
+      this.noteLimitGap('world.net_ride', this.luaModule, `al più ${NET_LUA.riders} corpi in corsa sulle reti`);
+      return false;
+    }
     if (NOT_CARRIED.some((c) => this.ecs.has(who, c)) || this.ecs.has(who, 'carrier') || this.ecs.has(who, 'jump') || this.ecs.has(who, 'climb') || this.ecs.has(who, 'dive')) return false;
     const w = this.wandererOf(who);
     if (w !== undefined && ((this.manyPlayers() && !(this.acting > 0 && this.wanderer().id === w)) || !this.inWorld(w) || this.dying.has(w))) return false;
@@ -19843,7 +19892,12 @@ export class Kernel {
     // A car of a train (T738): after another along the track.
     if (trail !== undefined && trail !== null) return !this.mirror && this.coupleAsked(id, by, trail);
     const at = askedOffset(lx, ly, lz, yaw);
-    return at !== false && this.carry(id, by, { ...at, leave });
+    if (at === false) {
+      const nums = [lx, ly, lz, yaw].every((v) => v === undefined || v === null || (typeof v === 'number' && Number.isFinite(v)));
+      if (nums) this.noteLimitGap('world.carry', this.luaModule, `punto di trasporto oltre i limiti (${CARRY_REACH} caselle di raggio, ${CARRY_LIFT} di quota)`);
+      return false;
+    }
+    return this.carry(id, by, { ...at, leave });
   }
 
   /** What carries an entity, for Lua (T511, `world.carrier`): a copy `{by, lx, ly, lz, yaw, leave}`, or nothing. */
@@ -20803,7 +20857,8 @@ export class Kernel {
     // Who asks: after the await what happens is theirs (`as` never spans an await).
     const me = this.wanderer().id;
     const say = (t: string) => this.bus.emit('ui:dialog', { speaker: sub.name, text: t });
-    const lacking = (esito: 'refusal' | 'invalid' | 'error', motivo: string, agente: AgentId = 'narrator', compito = 'action.judge') => this.noteShortfall({ request: `«${text}» su ${sub.name}`, who: me, agent: agente, task: compito, outcome: esito, reason: motivo });
+    const lacking = (esito: 'refusal' | 'invalid' | 'error' | 'gap', motivo: string, agente: AgentId = 'narrator', compito = 'action.judge', needs?: ShortfallNeed) =>
+      this.noteShortfall({ request: `«${text}» su ${sub.name}`, who: me, agent: agente, task: compito, outcome: esito, reason: motivo, ...(needs ? { needs } : {}) });
     // What its model already knows how to do (an action of the program) happens without asking.
     const own = sub.entity !== undefined && !sub.wanderer ? this.modelActions(sub.entity).find((a) => normName(a.label) === normName(text) || normName(a.name) === normName(text)) : undefined;
     if (own && this.doModelAction(sub.entity!, own.name)) {
@@ -20881,8 +20936,13 @@ export class Kernel {
     // What changes the entity's look becomes a rule of its model (ADR-0044): the entity stays, changed.
     const shaped = j.possible && j.shape && sub.entity !== undefined ? await this.learnShape(sub.entity, j.label || text, text, j.shape) : undefined;
     if (j.possible && j.shape && sub.entity !== undefined && !shaped) lacking('invalid', this.lastDiscard('sculptor', 'model.action'), 'sculptor', 'model.action');
-    if (!j.possible) lacking('refusal', j.story);
-    else if (v.dropped.length) lacking('invalid', v.dropped.join('; '));
+    if (!j.possible) {
+      if (j.missing) lacking('gap', j.story || `nessun effetto: ${j.missing.name}`, 'narrator', 'action.judge', j.missing);
+      else lacking('refusal', j.story);
+    } else if (v.dropped.length) {
+      lacking('invalid', v.dropped.join('; '));
+      for (const name of v.unknownEffects) lacking('gap', `effetto sconosciuto «${name}»`, 'narrator', 'action.judge', { kind: 'primitive', name: `effect.${name}` });
+    }
     if (shaped) v.effects = v.effects.filter((e) => e.type !== 'destroy');
     if (v.dropped.length) this.council.say('kernel', 'scarta', `azione «${text}»: ${v.dropped.join('; ')}`, 'narrator', 'action.judge');
     this.council.say('narrator', j.possible ? 'approva' : 'obietta', `«${text}» su ${sub.name}: ${j.story}${v.effects.length ? ` [${v.effects.map((e) => e.type).join(', ')}]` : ''}`, undefined, 'action.judge');
@@ -23140,7 +23200,9 @@ export class Kernel {
     const ay = amountY == null ? undefined : amountY;
     if (ay !== undefined && typeof ay !== 'number') return false;
     this.automata.syncWindow();
-    return this.automata.add(id, x, y, amount, ay);
+    const ok = this.automata.add(id, x, y, amount, ay);
+    if (!ok && this.automata.lastLimit) this.noteLimitGap('world.field_add', this.luaModule, this.automata.lastLimit);
+    return ok;
   }
 
   /** The coarse wind the server last said (T484): a mirror runs no automaton, its renderer and `worldWind` read this. */
@@ -23791,6 +23853,8 @@ export class Kernel {
     const asker = chi ?? this.payerNow();
     const items = [...this.content.items.values()].filter((d) => d.equippable || d.slot || ['weapon', 'clothing'].includes(d.category)).map((d) => `${d.name}${d.slot ? ` [${d.slot}]` : ` (${d.category})`}${d.bonus ? ` ${JSON.stringify(d.bonus)}` : ''}`);
     const mechanics = this.uiPanels().map((p) => p.panel.title);
+    const seenApiGaps = new Set<string>();
+    const seenMissing = new Set<string>();
     let feedback = '';
     for (let attempt = 0; attempt < 2; attempt++) {
       let d;
@@ -23800,12 +23864,13 @@ export class Kernel {
         this.noteShortfall({ request: request, who: asker, agent: 'engineer', task: 'mechanic.design', outcome: 'error', reason: (e as Error).message });
         return { ok: false, summary: `L'Ingegnere non riesce: ${(e as Error).message}` };
       }
+      this.noteReportedGaps(d.missing, { request, who: asker, agent: 'engineer', task: 'mechanic.design', seen: seenMissing });
       let id = `mech.${slug(d.name)}`;
       while (this.modules.has(id)) id += '-2';
       const { panel, errors } = cleanPanel(d.panel, slug(d.name));
       const logic = d.logic.endsWith('\n') ? d.logic : `${d.logic}\n`;
       const manifest: Manifest = { id, name: d.name, kind: 'system', version: '0.1.0', origin: 'agente', description: d.description, logic: 'logic.lua', order: 60, ...(panel ? { ui: panel } : {}) };
-      const errs = [...errors, ...(panel ? [] : ['nessun pannello']), ...this.validator.validateForged(manifest, logic, new Set(this.modules.keys()), { system: true })];
+      const errs = [...errors, ...(panel ? [] : ['nessun pannello']), ...this.validator.validateForged(manifest, logic, new Set(this.modules.keys()), { system: true, gap: { request, task: 'mechanic.design', who: asker, seen: seenApiGaps } })];
       if (errs.length) {
         feedback = errs.join('; ');
         this.council.say('kernel', 'scarta', `meccanica «${d.name}»: ${feedback}`, 'engineer', 'mechanic.design');
@@ -24661,6 +24726,8 @@ export class Kernel {
       for (const why of checked.reasons) if (!refused.includes(why)) refused.push(why);
       this.council.say('kernel', 'scarta', sentBack, 'physicist', AUTOMATON_TASK);
     }
+    if (refused.some((r) => r.includes(`al più ${MAX_AUTOMATA} automi`))) this.noteLimitGap('automata.count', request, `al più ${MAX_AUTOMATA} automi in un mondo`, AUTOMATON_TASK, chi);
+    if (refused.some((r) => r.includes('supera il bilancio'))) this.noteLimitGap('automata.load', request, `carico automi oltre ${LOAD_BUDGET_MS.toFixed(2)} ms/tick`, AUTOMATON_TASK, chi);
     return lacking('invalid', refused.join('; ') || 'niente cambia');
   }
 
@@ -25493,11 +25560,25 @@ export class Kernel {
     const ids = [...this.modules.keys()];
     // The forges of the Genesis run together: the card of each takes its part of what they cost (T365).
     const end = this.cardCosts.begin('forge.concept');
+    const seenApiGaps = new Set<string>();
     try {
       const r = await forge(
         this.council,
-        { prompt, origin, kind, chi, existingIds: ids, paletteCodes: Object.keys(this.palette).filter((c) => c !== '?' && !this.palette[c].solid), permissive, existingNames: [...this.modules.values()].filter((m) => m.manifest.kind === 'entity' || m.manifest.kind === 'item').map((m) => m.manifest.name), media: this.media(), ...(takeable !== undefined ? { takeable } : {}), ...(piece ? { piece } : {}) },
-        (m, logic) => this.validator.validateForged(m, logic, new Set(ids), { media: this.media() }),
+        {
+          prompt,
+          origin,
+          kind,
+          chi,
+          existingIds: ids,
+          paletteCodes: Object.keys(this.palette).filter((c) => c !== '?' && !this.palette[c].solid),
+          permissive,
+          existingNames: [...this.modules.values()].filter((m) => m.manifest.kind === 'entity' || m.manifest.kind === 'item').map((m) => m.manifest.name),
+          media: this.media(),
+          ...(takeable !== undefined ? { takeable } : {}),
+          ...(piece ? { piece } : {}),
+          onMissing: (gaps) => this.noteReportedGaps(gaps, { request: prompt, who: asker, agent: 'engineer', task: 'forge.code' }),
+        },
+        (m, logic) => this.validator.validateForged(m, logic, new Set(ids), { media: this.media(), gap: { request: prompt, task: 'forge.code', who: asker, seen: seenApiGaps } }),
       );
       // What a character carries: existing items by name, new ones defined by the Narrator.
       if (r.concept.carries?.length) {
@@ -25548,11 +25629,16 @@ export class Kernel {
       unrepaired('le riparazioni sono regolate dal master');
       return false;
     }
+    const seenApiGaps = new Set<string>();
+    const seenMissing = new Set<string>();
+    const repairReq = `riparare ${m[1]}.${m[2]}: ${message}`;
     let feedback = '';
     for (let round = 0; round < 2; round++) {
       try {
-        const logic = await repairLogic(this.council, entry.manifest, this.repo.working[entry.logicPath] ?? '', message, feedback);
-        const errors = [...this.validator.checkLua(entry.logicPath, logic), ...apiErrors(logic)];
+        const logic = await repairLogic(this.council, entry.manifest, this.repo.working[entry.logicPath] ?? '', message, feedback, (gaps) =>
+          this.noteReportedGaps(gaps, { request: repairReq, agent: 'engineer', task: 'forge.fix', seen: seenMissing }),
+        );
+        const errors = [...this.validator.checkLua(entry.logicPath, logic), ...this.validator.checkApi(logic, { module: m[1], request: repairReq, task: 'forge.fix', seen: seenApiGaps })];
         if (errors.length) {
           feedback = errors.join('; ');
           this.council.say('kernel', 'scarta', feedback, 'engineer');
@@ -26109,6 +26195,45 @@ export class Kernel {
     const note = { ...n, who: n.who || COMUNE };
     if (this.mirror) this.onShortfall?.(note);
     else this.shortfalls.note(note);
+  }
+
+  /** Notes a kernel ceiling refusal as a `gap` with `needs: { kind: 'limit', name }`, throttled per source (T776, ADR-0419). */
+  private noteLimitGap(name: string, source: string | undefined, reason: string, task = 'kernel.limit', who?: string): void {
+    if (this.mirror || this.bench) return;
+    const key = `${task}|${name}|${source ?? ''}`;
+    const prev = this.limitNoted.get(key);
+    if (prev !== undefined && this.time - prev < 60) return;
+    this.limitNoted.set(key, this.time);
+    this.noteShortfall({
+      request: source ? `${source}: ${name}` : name,
+      ...(who ? { who } : {}),
+      agent: 'kernel',
+      task,
+      outcome: 'gap',
+      needs: { kind: 'limit', name },
+      reason,
+    });
+  }
+
+  /** Notes at most `MAX_MISSING` gaps self-reported by an agent (`missing` of the Engineer, T776). */
+  private noteReportedGaps(gaps: readonly ReportedGap[] | undefined, ctx: { request: string; who?: string; agent: AgentId; task: string; seen?: Set<string> }): void {
+    for (const g of (gaps ?? []).slice(0, MAX_MISSING)) {
+      const k = `${g.kind}:${g.name.toLowerCase()}`;
+      if (ctx.seen) {
+        if (ctx.seen.has(k)) continue;
+        if (ctx.seen.size >= MAX_MISSING) break;
+        ctx.seen.add(k);
+      }
+      this.noteShortfall({
+        request: ctx.request,
+        ...(ctx.who ? { who: ctx.who } : {}),
+        agent: ctx.agent,
+        task: ctx.task,
+        outcome: 'gap',
+        needs: { kind: g.kind, name: g.name },
+        reason: g.reason || `manca ${g.name}`,
+      });
+    }
   }
 
   /** The last thing the kernel threw out of an agent's task: an agent's own attempts end without saying why. */

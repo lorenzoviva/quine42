@@ -9,7 +9,9 @@ import { bundledFiles } from '../src/kernel/bundle';
 import { memoryStore } from '../src/kernel/repo';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import type { TextCall } from '../src/kernel/ai/models';
-import { readShortfalls, shortfallReport, ShortfallLog, SHORTFALLS_FILE, type ShortfallNote } from '../src/kernel/shortfalls';
+import { groupGaps, MAX_MISSING, readMissing, readShortfalls, shortfallReport, ShortfallLog, SHORTFALLS_FILE, type ShortfallNote } from '../src/kernel/shortfalls';
+import { unknownApiCalls } from '../src/kernel/validator';
+import { STORE_KEYS } from '../src/kernel/store';
 import { shortfallsOnDisk } from '../tools/mancanze/leggi';
 
 /** The offline models, but some tasks answer what the test says (or throw). */
@@ -206,5 +208,227 @@ describe('il rapporto', () => {
 
   it('senza cartella di universi non c\'è niente da dire', () => {
     expect(shortfallsOnDisk(path.join(tmpdir(), 'non-esiste-mancanze'))).toEqual([]);
+  });
+});
+
+describe('le mancanze di primitive (gap, T776)', () => {
+  it('il validatore registra ogni funzione inesistente col nome esatto, anche quando il modulo riesce al tentativo dopo', async () => {
+    expect(unknownApiCalls('-- world.fake()\nlocal s = "ecs.nope()"\nworld.place(1, 2)\necs:teleport(id)\nos.execute("x")\nworld.say("ok")')).toEqual(['world.place', 'ecs.teleport']);
+
+    let calls = 0;
+    const k = await boot({
+      'forge.code': () => {
+        calls++;
+        if (calls === 1) return { logic: 'local M = {}\nfunction M.on_act(id, u)\n  world.place(1, 2)\n  ecs.teleport(id, 3, 4)\n  return "ok"\nend\nreturn M', note: '' };
+        return { logic: 'local M = {}\nfunction M.on_act(id, u) return "ok" end\nreturn M', note: '' };
+      },
+    });
+    const r = await k.forgeModule('un altare portatile', 'agente', 'object', true);
+    expect(r.ok).toBe(true);
+    const gaps = k.shortfalls.list().filter((s) => s.outcome === 'gap');
+    expect(gaps).toHaveLength(2);
+    expect(gaps).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ request: 'un altare portatile', who: ['me'], agent: 'engineer', task: 'forge.code', outcome: 'gap', needs: { kind: 'primitive', name: 'world.place' }, times: 1 }),
+        expect.objectContaining({ request: 'un altare portatile', who: ['me'], agent: 'engineer', task: 'forge.code', outcome: 'gap', needs: { kind: 'primitive', name: 'ecs.teleport' }, times: 1 }),
+      ]),
+    );
+  });
+
+  it('se il modulo fallisce comunque per una funzione inesistente, il gap e l\'invalido convivono senza schiacciarsi', async () => {
+    const k = await boot({
+      'forge.code': () => ({ logic: 'local M = {}\nfunction M.on_act(id, u) world.place(1, 2) end\nreturn M', note: '' }),
+    });
+    const r = await k.forgeModule('un banco di pietra', 'agente', 'object', true);
+    expect(r.ok).toBe(false);
+    const list = k.shortfalls.list();
+    expect(list.some((s) => s.outcome === 'gap' && s.needs?.kind === 'primitive' && s.needs.name === 'world.place' && s.times === 1)).toBe(true);
+    expect(list.some((s) => s.outcome === 'invalid' && s.task === 'forge.concept')).toBe(true);
+  });
+
+  it('l\'Ingegnere dichiara fino a tre voci in missing (anche quando il modulo riesce), e le normalizza', async () => {
+    expect(
+      readMissing([
+        { kind: 'primitive', name: '`world.place(x, y)`', reason: 'posare un oggetto' },
+        { kind: 'schema', name: 'panel.input', reason: 'testo libero' },
+        { kind: 'limit', name: 'world.store_set' },
+        { kind: 'task', name: 'extra.fourth' },
+      ]),
+    ).toEqual([
+      { kind: 'primitive', name: 'world.place', reason: 'posare un oggetto' },
+      { kind: 'schema', name: 'panel.input', reason: 'testo libero' },
+      { kind: 'limit', name: 'world.store_set' },
+    ]);
+    expect(MAX_MISSING).toBe(3);
+
+    const k = await boot({
+      'forge.code': () => ({
+        logic: 'local M = {}\nfunction M.on_act(id, u) return "fatto" end\nreturn M',
+        note: '',
+        missing: [
+          { kind: 'primitive', name: 'world.place()', reason: 'manca posa persistente' },
+          { kind: 'schema', name: 'manifest.hooks', reason: 'ascolto eventi' },
+          { kind: 'task', name: 'lua.say' },
+          { kind: 'limit', name: 'ignored.fourth' },
+        ],
+      }),
+    });
+    const r = await k.forgeModule('una bacheca pubblica', 'agente', 'object', true);
+    expect(r.ok).toBe(true);
+    const gaps = k.shortfalls.list().filter((s) => s.outcome === 'gap');
+    expect(gaps).toHaveLength(3);
+    expect(gaps.map((g) => g.needs)).toEqual([
+      { kind: 'primitive', name: 'world.place' },
+      { kind: 'schema', name: 'manifest.hooks' },
+      { kind: 'task', name: 'lua.say' },
+    ]);
+  });
+
+  it('il validatore e missing funzionano anche su mechanic.design e forge.fix', async () => {
+    const k = await boot({
+      'mechanic.design': () => ({
+        name: 'Bussola',
+        description: 'Mostra il nord',
+        panel: { title: 'Bussola', elements: [{ type: 'text', label: 'Nord', field: 'compass.dir' }] },
+        logic: 'local M = {}\nfunction M.update(dt) world.compass_angle() end\nreturn M',
+        cases: [],
+        missing: [{ kind: 'schema', name: 'ui.canvas', reason: 'disegnare un ago' }],
+      }),
+      'forge.fix': () => ({
+        logic: 'local M = {}\nfunction M.on_act(id, u) world.missing_fix() end\nreturn M',
+        note: '',
+        missing: [{ kind: 'primitive', name: 'world.weather' }],
+      }),
+    });
+    const m = await k.forgeMechanic('una bussola sul pannello');
+    expect(m.ok).toBe(false);
+    expect(k.shortfalls.list()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ outcome: 'gap', task: 'mechanic.design', needs: { kind: 'primitive', name: 'world.compass_angle' } }),
+        expect.objectContaining({ outcome: 'gap', task: 'mechanic.design', needs: { kind: 'schema', name: 'ui.canvas' } }),
+      ]),
+    );
+
+    const f = await k.forgeModule('un lanternino', 'agente', 'object');
+    expect(f.ok).toBe(true);
+    expect(await k.repairGenerated(`module:${f.id}:on_act`, 'boom')).toBe(false);
+    expect(k.shortfalls.list()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ outcome: 'gap', task: 'forge.fix', needs: { kind: 'primitive', name: 'world.missing_fix' } }),
+        expect.objectContaining({ outcome: 'gap', task: 'forge.fix', needs: { kind: 'primitive', name: 'world.weather' } }),
+      ]),
+    );
+  });
+
+  it('il Narratore su azione libera registra un gap quando manca un effetto (mantenendo la storia dentro il mondo), e anche per effetti sconosciuti', async () => {
+    const k = await boot({
+      'action.judge': (call) => {
+        if (call.prompt.includes('volo sopra')) return { possible: false, story: 'I piedi restano ben piantati a terra.', effects: [], repeatable: false, label: '', missing: { kind: 'primitive', name: 'effect.fly' } };
+        return { possible: true, story: 'Svanisci in un lampo.', effects: [{ type: 'teleport', x: 10, y: 10 }], repeatable: false, label: 'Teletrasporto' };
+      },
+    });
+    const pc = k.wandererCarpet();
+    const npc = k.spawnModuleEntity(k.modules.get('npc.villager')!, pc.x + 2, pc.y, undefined, 'prova');
+    const story = await k.freeAction(npc, 'volo sopra le mura');
+    expect(story).toBe('I piedi restano ben piantati a terra.');
+    await k.freeAction(npc, 'mi teletrasporto lontano');
+
+    const gaps = k.shortfalls.list().filter((s) => s.outcome === 'gap');
+    expect(gaps).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ agent: 'narrator', task: 'action.judge', outcome: 'gap', needs: { kind: 'primitive', name: 'effect.fly' }, reason: 'I piedi restano ben piantati a terra.' }),
+        expect.objectContaining({ agent: 'narrator', task: 'action.judge', outcome: 'gap', needs: { kind: 'primitive', name: 'effect.teleport' } }),
+      ]),
+    );
+  });
+
+  it('il kernel registra un gap limit quando un tetto rifiuta (store_set e carry)', async () => {
+    const files = {
+      ...bundledFiles,
+      'modules/test.limits/manifest.json': JSON.stringify({ id: 'test.limits', name: 'Prova limiti', kind: 'system', logic: 'logic.lua', order: 99 }),
+      'modules/test.limits/logic.lua': `local M = {}
+local done = false
+function M.update(dt)
+  if done then return end
+  done = true
+  for i = 1, ${STORE_KEYS + 2} do world.store_set("k" .. i, i) end
+end
+function M.too_high(a, b)
+  return world.carry(a, b, { lz = 9 })
+end
+return M
+`,
+    };
+    const k = await boot({}, files);
+    k.tick(1 / 60);
+    const pc = k.wandererCarpet();
+    const a = k.spawnModuleEntity(k.modules.get('npc.villager')!, pc.x + 1, pc.y, undefined, 'prova-a');
+    const b = k.spawnModuleEntity(k.modules.get('npc.villager')!, pc.x + 1.5, pc.y, undefined, 'prova-b');
+    expect(k.sandbox.run('test.limits', 'too_high', a, b)).toBe(false);
+
+    const gaps = k.shortfalls.list().filter((s) => s.outcome === 'gap');
+    expect(gaps).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ request: 'test.limits: world.store_set', agent: 'kernel', task: 'kernel.limit', outcome: 'gap', needs: { kind: 'limit', name: 'world.store_set' }, times: 1 }),
+        expect.objectContaining({ agent: 'kernel', task: 'kernel.limit', outcome: 'gap', needs: { kind: 'limit', name: 'world.carry' }, times: 1 }),
+      ]),
+    );
+  });
+
+  it('il rapporto raggruppa i gap per needs.name su tutti gli universi, i più frequenti prima', () => {
+    const u1 = new ShortfallLog();
+    u1.note({ request: 'una torre', who: 'me', agent: 'engineer', task: 'forge.code', outcome: 'gap', needs: { kind: 'primitive', name: 'world.place' }, reason: "world.place non esiste nell'API" }, '2026-12-23');
+    u1.note({ request: 'un ponte', who: 'me', agent: 'engineer', task: 'forge.code', outcome: 'gap', needs: { kind: 'primitive', name: 'world.place' }, reason: "world.place non esiste nell'API" }, '2026-12-24');
+    u1.note({ request: 'un deposito', who: 'comune', agent: 'kernel', task: 'kernel.limit', outcome: 'gap', needs: { kind: 'limit', name: 'world.store_set' }, reason: 'al più 256 chiavi' }, '2026-12-22');
+
+    const u2 = new ShortfallLog();
+    u2.note({ request: 'una bacheca', who: 'anna', agent: 'engineer', task: 'mechanic.design', outcome: 'gap', needs: { kind: 'primitive', name: 'world.place' }, reason: 'manca posa' }, '2026-12-24');
+    u2.note({ request: 'una bacheca', who: 'anna', agent: 'engineer', task: 'mechanic.design', outcome: 'gap', needs: { kind: 'primitive', name: 'world.place' }, reason: 'manca posa' }, '2026-12-24');
+
+    const universes = [
+      { universo: 'alfa', voci: u1.list() },
+      { universo: 'beta', voci: u2.list() },
+    ];
+    expect(groupGaps(universes)).toEqual([
+      { name: 'world.place', kinds: ['primitive'], times: 4, requests: 3, universes: ['alfa', 'beta'], tasks: ['forge.code', 'mechanic.design'], last: '2026-12-24' },
+      { name: 'world.store_set', kinds: ['limit'], times: 1, requests: 1, universes: ['alfa'], tasks: ['kernel.limit'], last: '2026-12-22' },
+    ]);
+    const report = shortfallReport(universes);
+    expect(report).toContain('## Primitive e limiti mancanti');
+    expect(report).toContain('| world.place | primitive | 4 | 3 | alfa, beta | forge.code, mechanic.design | 2026-12-24 |');
+    expect(report).toContain('| world.store_set | limit | 1 | 1 | alfa | kernel.limit | 2026-12-22 |');
+    expect(report.indexOf('| world.place |')).toBeLessThan(report.indexOf('| world.store_set |'));
+  });
+
+  it('un file con voci di gap si legge anche senza conoscerle (compatibilità in avanti e indietro)', () => {
+    const log = new ShortfallLog();
+    log.note({ request: 'cancella il mondo', who: 'me', agent: 'liaison', task: 'referente.coordinate', outcome: 'refusal', reason: 'no' }, '2026-12-24');
+    log.note({ request: 'una sedia', who: 'me', agent: 'engineer', task: 'forge.code', outcome: 'gap', needs: { kind: 'primitive', name: 'world.place' }, reason: 'manca' }, '2026-12-24');
+    const json = log.toJson();
+
+    // This kernel round-trips both entries cleanly.
+    const round = new ShortfallLog();
+    round.load(json);
+    expect(round.toJson()).toBe(json);
+
+    // An older kernel that only knows the 4 previous outcomes discards `gap` entries and reads the rest intact.
+    const legacyOutcomes = new Set(['refusal', 'invalid', 'error', 'fault']);
+    const parsed = JSON.parse(json) as { entries: Array<{ request: string; outcome: string }> };
+    const legacyKept = parsed.entries.filter((e) => legacyOutcomes.has(e.outcome));
+    expect(legacyKept).toHaveLength(1);
+    expect(legacyKept[0]).toMatchObject({ request: 'cancella il mondo', outcome: 'refusal' });
+
+    // This kernel also skips unknown future outcomes and unknown `needs.kind` without failing.
+    const futureFile = JSON.stringify({
+      entries: [
+        ...parsed.entries,
+        { request: 'voce futura', who: ['me'], agent: 'engineer', task: 'forge.code', outcome: 'future_outcome', reason: 'boh', times: 1, first: '2026-12-24', last: '2026-12-24' },
+        { request: 'need futuro', who: ['me'], agent: 'engineer', task: 'forge.code', outcome: 'gap', needs: { kind: 'unknown_kind', name: 'x' }, reason: 'boh', times: 1, first: '2026-12-24', last: '2026-12-24' },
+      ],
+    });
+    const read = readShortfalls(futureFile);
+    expect(read.map((e) => e.request)).toEqual(['cancella il mondo', 'una sedia', 'need futuro']);
+    expect(read[1].needs).toEqual({ kind: 'primitive', name: 'world.place' });
+    expect(read[2].needs).toBeUndefined();
   });
 });

@@ -3641,11 +3641,11 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: `UsageLedger`, «ledger» (è dei saldi: per i consumi «usage log», per gli utilizzi delle carte `CardUses`)
 
 ### Mancanze
-- **Inglese**: `shortfalls`, `ShortfallLog`, `noteShortfall`, `shortfallReport`
-- **Definizione**: le richieste che il Concilio non è riuscito a soddisfare, con chi, agente, motivo e quante volte; da qui parte la Fase III. Non va ai client.
+- **Inglese**: `shortfalls`, `ShortfallLog`, `noteShortfall`, `shortfallReport`, `ShortfallNeed`, `groupGaps`
+- **Definizione**: le richieste che il Concilio non è riuscito a soddisfare e le primitive, gli schemi, i compiti o i tetti del kernel che mancano (`gap` con `needs: { kind, name }`), con chi, agente, motivo e quante volte; da qui parte la Fase III. Non va ai client.
 - **Dove vive**: `src/kernel/shortfalls.ts`, `world/shortfalls.json`, `tools/mancanze/rapporto.ts`
 - **Da non usare**: «registro dei fallimenti»
-- **Fermo**: `world/shortfalls.json` e i suoi campi (`voci`, `richiesta`, `chi`, `agente`, `compito`, `esito`, `motivo`, `volte`, `primo`, `ultimo`).
+- **Fermo**: `world/shortfalls.json` e i suoi campi (`entries`/`voci`, `request`, `who`, `agent`, `task`, `outcome` con `gap`, `reason`, `needs: { kind, name }`, `times`, `first`, `last`).
 
 ### Decisione chiusa
 - **Inglese**: `decision`, `decide`, `DecisionCall`, `DecisionModels`
