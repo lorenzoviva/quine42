@@ -153,7 +153,7 @@ const ENTERED: ReadonlySet<string> = new Set(['structure', 'building']);
 /**
  * Whether a vehicle of a medium may wear a model of a class (T573, the «gozzo» of the third run that looked like a house): on the water only
  * a vessel, whose hull the Sculptor of ships checks (ADR-0228: the waterline, the deck from the boarding, the helm); on rails only a railcar
- * (T770, ADR-0417: as long as people need and its track lets it, its floor at the platforms); on land and in the void never a building one
+ * (T770, ADR-0420: as long as people need and its track lets it, its floor at the platforms); on land and in the void never a building one
  * enters. An unknown class (a model the library does not have) does not fit.
  */
 export function vehicleWears(medium: VehicleMedium, cls: string | undefined): boolean {

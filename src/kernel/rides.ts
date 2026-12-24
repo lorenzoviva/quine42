@@ -6,7 +6,7 @@
 // them the library lacks (`ridesLacking`: a vehicle of the Council of the same medium whose name says it). The Genesis asks the Forge for the
 // ones its cast lacks; the director of the library (`rides`, library.ts) for those a world of before lacks.
 //
-// And what runs on the lines of the world's rails (T770, ADR-0417): never of a setting's list, but of the kind of net itself. A line that is
+// And what runs on the lines of the world's rails (T770, ADR-0420): never of a setting's list, but of the kind of net itself. A line that is
 // served (`net.service`) and has no car of its own lacks one (`lineCarsLacking`): its first car, then the one that follows it; the request is
 // made of what the kind of net says (`lineRequest`), so no word for what runs on rails is written here.
 
@@ -126,7 +126,7 @@ export function ridesLacking(setting: readonly SettingRide[], library: ReadonlyA
 export const asksRide = (r: SettingRide, request: string, media?: readonly VehicleMedium[]): boolean =>
   own(r) ? vehicleMediumIn(request, [], media) === r.medium : r.words.test(head(request));
 
-// --- What runs on the lines (T770, ADR-0417) ------------------------------------------------------------------------------------------
+// --- What runs on the lines (T770, ADR-0420) ------------------------------------------------------------------------------------------
 
 /** A served line of the world's rails as its kind of net says it: its service, the name of the line, whether its rails lie in the street. */
 export interface ServedNet extends LineService {

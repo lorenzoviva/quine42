@@ -1,4 +1,4 @@
-// What the kernel reads of a railcar's form and checks of it (T770, ADR-0417), as it reads a vessel's hull (`src/mj/vessel.ts`): the class
+// What the kernel reads of a railcar's form and checks of it (T770, ADR-0420), as it reads a vessel's hull (`src/mj/vessel.ts`): the class
 // `railcar` is what runs on the rails of the nets, one car of a train or a car alone. A run of a line stops beside a platform a quarter of a
 // tile high and opens its gates (ADR-0411, ADR-0412): the car must have a floor at that height one walks onto from either side, room on it for
 // more than one, no air under it (a body on the ground beside would walk in under the floor), and its whole box along the track, because the

@@ -1254,14 +1254,14 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Carrozza su rotaia
 - **Inglese**: `railcar` (la classe), `isRailcar`, `RAILCAR_ROOM`, `railcarFits`, `measureRailcar`, `railcarErrors`, `RAILCAR_LEAST`, `carriesLine`, `LINE_CAR`, `SILL`, `sillOf`
-- **Definizione**: la classe dei modelli di ciò che va su rotaia: una carrozza di un treno, un mezzo che corre da solo o, alla taglia Media, il carrello di una miniera. È lunga quanto la curva più stretta e le banchine le lasciano, col pianale alla loro quota e un cancelletto per fianco (T770, ADR-0417).
+- **Definizione**: la classe dei modelli di ciò che va su rotaia: una carrozza di un treno, un mezzo che corre da solo o, alla taglia Media, il carrello di una miniera. È lunga quanto la curva più stretta e le banchine le lasciano, col pianale alla loro quota e un cancelletto per fianco (T770, ADR-0420).
 - **Dove vive**: `src/mj/classes.ts`, `src/kernel/railcar.ts`, `src/kernel/vehicleclaim.ts`, `src/kernel/agents/sculptor.ts`, `universe/models/railcar.xml`
 - **Da non usare**: `carriage`, «carrozza» da sola per la classe (c'è quella di città, coi cavalli, un mezzo di terra), `wagon`
 - **Fermo**: `railcar` in `appearance.class` e in `models/index.json`.
 
 ### Ciò che manca a una linea
 - **Inglese**: `lineCarsLacking`, `LineCar`, `ServedNet`, `linesLacking`, `lineRequest`, `ForgeLine`, `growLineCar`, `nameLineCar`, `COACH`, `ride`
-- **Definizione**: la prima carrozza di una linea servita che non ha un mezzo suo, poi quella che la segue: una mancanza della libreria, che la Genesi e il direttore chiedono alla Fucina con le parole del tipo di rete (`ride`: che cosa vi corre, come lo dice la gente del mondo). Il tipo di rete poi nomina il modulo (T770, ADR-0417).
+- **Definizione**: la prima carrozza di una linea servita che non ha un mezzo suo, poi quella che la segue: una mancanza della libreria, che la Genesi e il direttore chiedono alla Fucina con le parole del tipo di rete (`ride`: che cosa vi corre, come lo dice la gente del mondo). Il tipo di rete poi nomina il modulo (T770, ADR-0420).
 - **Dove vive**: `src/kernel/rides.ts`, `src/kernel/library.ts`, `src/kernel/agents/forge.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «mezzo dell'ambientazione» per questi (sono di un elenco per tema, ADR-0364)
 - **Fermo**: `ride` in `net.service`; le chiavi `rides:net.<nome>` e `rides:net.<nome>:coach` nei passi del generatore.

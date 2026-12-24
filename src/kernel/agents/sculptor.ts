@@ -1203,7 +1203,7 @@ function vesselNotes(xml: string, result: RunResult, palette: Record<string, Pal
 }
 
 /**
- * What a railcar's request says (T770, ADR-0417): the body at its density, the height of the platforms, the gates and the numbers the kernel
+ * What a railcar's request says (T770, ADR-0420): the body at its density, the height of the platforms, the gates and the numbers the kernel
  * checks (`railcarErrors`), in the box it is sculpted in. The prompt's «Railcars» says how; this says how much.
  */
 function railcarLine(cls: AssetClass, taglia?: string): string {

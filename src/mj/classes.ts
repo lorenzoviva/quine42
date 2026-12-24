@@ -47,13 +47,13 @@ export const CLASSES: AssetClass[] = [
   // the kernel brings it to every opening and turns it open. L the leaf (the building's colour), G glass, F its frame, K brass, R iron.
   { id: 'opening', taglia: 'medium', name: 'anta di una porta', tiles: [1, 0.2, 2], minHeight: 0.9, hint: 'a shut leaf filling its box' },
   { id: 'vessel', taglia: 'large', name: 'nave o barca', tiles: [2.5, 6, 4], minHeight: 0.3, hint: 'boat, ship, raft: the bow toward the front (large y), a hull under its waterline and a deck one walks on (see «Vessels»)' },
-  // What carries people on rails (T770, ADR-0417): long enough for more than one, never past what its track leaves it (`RAILCAR_ROOM`). Its box is the
+  // What carries people on rails (T770, ADR-0420): long enough for more than one, never past what its track leaves it (`RAILCAR_ROOM`). Its box is the
   // whole car, the bow toward the front; at Medium the cart of a mine.
   { id: 'railcar', taglia: 'large', name: 'carrozza su rotaia', tiles: [1.5, 3.5, 2], minHeight: 0.2, hint: 'what runs on rails: the bow toward the front (large y), a floor at the height of the platforms, a gate on each long side (see «Railcars»)' },
 ];
 
 /**
- * What a track leaves to a car, in tiles (T770, ADR-0417): `radius` the tightest curve of the nets (`NET_LIMITS.rail`), `half` from the middle of the
+ * What a track leaves to a car, in tiles (T770, ADR-0420): `radius` the tightest curve of the nets (`NET_LIMITS.rail`), `half` from the middle of the
  * track to where a platform begins (`STRIPS`: a track of 2). The corners of a car on that curve are `hypot(radius + width / 2, length / 2)` from its
  * centre: the box of the class `railcar` at Large is the longest at its width that stays within `radius + half` (`railcarFits`).
  */

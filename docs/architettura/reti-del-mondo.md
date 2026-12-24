@@ -27,7 +27,7 @@ servizio di una linea come funzione dell'ora;
 [ADR-0412](../adr/0412-le-stazioni-e-le-banchine-sui-binari.md) (C17, T739) per **le stazioni**;
 [ADR-0413](../adr/0413-le-vie-del-campo-i-tracciati-fuori-griglia.md) (C22, T744) per **le vie del campo**: fuori città le maestre e le
 ferrovie lasciano i confini su rettilinei e archi ampi;
-[ADR-0417](../adr/0417-la-libreria-di-un-mondo-coi-binari-ha-cio-che-vi-corre.md) (T770) per **ciò che corre su una linea**: chi lo chiede, com'è fatto.
+[ADR-0420](../adr/0420-la-libreria-di-un-mondo-coi-binari-ha-cio-che-vi-corre.md) (T770) per **ciò che corre su una linea**: chi lo chiede, com'è fatto.
 Un universo di prima non ha tipi di rete finché non li riceve (`--rigenera reti`, il master): finché non ne ha, niente cambia.
 
 Il principio: **le reti stanno sui confini fra i luoghi, i lotti dentro i luoghi.** Un confine è l'unica cosa su cui due luoghi vicini sono
@@ -596,7 +596,7 @@ ADR-0411 (lo studio di T679 § 8; la riga C16 della catena; D6 A: a orario, guid
 
 ## Ciò che corre su una linea
 
-ADR-0417 (T770): una linea servita senza un mezzo suo è una **mancanza della libreria**, e la chiede chi scrive la libreria.
+ADR-0420 (T770): una linea servita senza un mezzo suo è una **mancanza della libreria**, e la chiede chi scrive la libreria.
 
 - **La mancanza** (`lineCarsLacking`, puro, `rides.ts`; `Kernel.lineCarsLacking`): per ogni tipo di rete con un servizio, la prima carrozza se
   `service.vehicle` non dice un mezzo che c'è e la libreria non ne ha uno che nessun'altra linea dice suo; poi quella che la segue
@@ -954,7 +954,7 @@ percorrenze (fuori dagli incroci) e le fermate stanno accanto ai nodi; una corsa
 all'altra dopo la curva, a ogni passo dov'è l'ora; un ostacolo la fa frenare, aspettare, tornare indietro e recuperare; in molti un treno è
 intero in ogni specchio e chi vi sta sopra non riceve correzioni. Il browser: [`lab/banco/treno/`](../../lab/banco/treno/README.md).
 
-`tests/treno-libreria.test.ts` (ADR-0417): la mancanza c'è con una linea servita e senza mezzo, sparisce quando arriva, non c'è senza binari; coi
+`tests/treno-libreria.test.ts` (ADR-0420): la mancanza c'è con una linea servita e senza mezzo, sparisce quando arriva, non c'è senza binari; coi
 modelli locali una Genesi di `neapolis` finisce con le due carrozze e la linea servita; una risposta che dice altro resta una carrozza, una
 Fucina che non ci riesce lascia i binari vuoti; la carrozza generica passa i controlli e nove modi di sbagliarla tornano col motivo; tre
 carrozze della classe fanno la curva di raggio sei, **un corpo sale a piedi su ognuna da tutte e due le banchine**, anche dove il binario cambia

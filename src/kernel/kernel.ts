@@ -8649,7 +8649,7 @@ export class Kernel {
     return out;
   }
 
-  /** What the served lines of this world lack to run (T770, ADR-0417; `lineCarsLacking`): none in a world without rails, in a mirror, on the bench. */
+  /** What the served lines of this world lack to run (T770, ADR-0420; `lineCarsLacking`): none in a world without rails, in a mirror, on the bench. */
   lineCarsLacking(): LineCar[] {
     if (!this.netsWorld()) return [];
     const lines = this.netKinds().flatMap((t): ServedNet[] => {
@@ -8662,7 +8662,7 @@ export class Kernel {
   }
 
   /**
-   * A car a line of the world's rails lacks (T770, ADR-0417): the Forge makes it from what the kind of net says (`lineRequest`, `ForgeLine`), and
+   * A car a line of the world's rails lacks (T770, ADR-0420): the Forge makes it from what the kind of net says (`lineRequest`, `ForgeLine`), and
    * the kind of net names it in the same commit (`nameLineCar`): from then on the runs of the line have it, whatever else the library has. Its model
    * at once, as a piece of furniture's, but at the Genesis, whose models come after the world: where the Sculptor cannot, it runs in the look of the
    * seed's. True only if the line has it now; where the Forge does not manage, its rails stay empty as they were.
@@ -13139,7 +13139,7 @@ export class Kernel {
   }
 
   /**
-   * The gap between a platform and a car that stands beside it is stepped over (T770, ADR-0417): from a point within `SILL` tiles of the flank of a
+   * The gap between a platform and a car that stands beside it is stepped over (T770, ADR-0420): from a point within `SILL` tiles of the flank of a
    * vehicle on rails that stands still, its floor there, if the feet are within a step of it (an open gate; a side is higher). Without it the
    * feet went down on the rails between the two, and where the track under the car is a level lower they did not come up again. Voxels up the
    * grid of the car; `at`, the feet.
@@ -25918,7 +25918,7 @@ export class Kernel {
           await this.forgeModule(next.request, 'genesi', next.type);
           done++;
         }
-        // What runs on the lines of its rails (T770, ADR-0417): beside the vehicles of its age, the first car of each and the one that follows it.
+        // What runs on the lines of its rails (T770, ADR-0420): beside the vehicles of its age, the first car of each and the one that follows it.
         for (let car = lines.shift(); car; car = lines.shift()) {
           onProgress?.(`La Fucina crea: ${lineRequest(car)}`);
           for (const key of [car.key, `${car.line.net}${COACH}`]) if (await this.growLineCar(key, 'genesi')) done++;

@@ -59,7 +59,7 @@ export interface ForgeRequest {
   line?: ForgeLine;
 }
 
-/** What the kernel knows of a car it asks the Forge for (T770, ADR-0417): the line it runs on, and the first car of its train where it follows one. */
+/** What the kernel knows of a car it asks the Forge for (T770, ADR-0420): the line it runs on, and the first car of its train where it follows one. */
 export interface ForgeLine {
   net: ServedNet;
   behind?: { name: string; look?: string };

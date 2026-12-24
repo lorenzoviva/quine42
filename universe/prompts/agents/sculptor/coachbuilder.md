@@ -30,7 +30,7 @@ its deck goes with it. Its box is long: the bow toward large y, the stern toward
 - One deck one walks from end to end: the poop and the forecastle up a stair, a step at a time; nothing across it lower than the head.
 
 ## Railcars
-<!-- T770, ADR-0417: what runs on the rails of the world; the checks are src/kernel/railcar.ts -->
+<!-- T770, ADR-0420: what runs on the rails of the world; the checks are src/kernel/railcar.ts -->
 A railcar (class `railcar`: one car of a train, a car that runs alone, the cart of a mine) stands on its rails, no waterline. Sculpt one car, never
 the rails nor a second one: the kernel couples the cars and drives them; the request says the box, the height of the floor and its numbers.
 - From z=0 up: the underframe and the wheels, dark, as long and wide as the car, no air under the floor (a wheel is a darker block on the

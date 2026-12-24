@@ -1,4 +1,4 @@
-# ADR-0417 — La libreria di un mondo coi binari ha ciò che vi corre: la mancanza di una linea, il tipo di rete che lo dice, la classe `railcar`
+# ADR-0420 — La libreria di un mondo coi binari ha ciò che vi corre: la mancanza di una linea, il tipo di rete che lo dice, la classe `railcar`
 
 Data: 2026-12-24 · Stato: accettato (task T770 del backlog; l'autore, `domande/dopo-T744.md`, 2 A) · Completa: ADR-0411 (il servizio di una
 linea), ADR-0412 (le banchine), ADR-0398 (la Genesi delle reti), ADR-0364 (i mezzi di un'ambientazione), ADR-0350 (l'arricchimento), ADR-0290

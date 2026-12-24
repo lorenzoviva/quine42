@@ -1,4 +1,4 @@
-// T770 (ADR-0417): the library of a world with rails has what runs on them. A line that is served and has no car of its own lacks one: the
+// T770 (ADR-0420): the library of a world with rails has what runs on them. A line that is served and has no car of its own lacks one: the
 // Genesis asks the Forge for it after it wrote its nets, the director of the library in a world already born; the request is made of what the kind
 // of net says, never of a word of the kernel. The car is a `railcar`: as long as people need and the tightest curve lets it, its floor at the
 // platforms, a gate on either side, and the Sculptor's checks want it so. Offline, the local models only.

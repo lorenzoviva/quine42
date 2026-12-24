@@ -257,7 +257,7 @@ export interface NetSpec {
   shared?: Record<string, string | Strip[]>;
   /**
    * The spots of its furniture, the supports of a net over the ground; the service of a line of rails on the ground (T738, ADR-0411; `trains.ts`):
-   * the module of its first car and of the others, how many, one every so many seconds, the seconds it stands at a stop; `ride` (T770, ADR-0417),
+   * the module of its first car and of the others, how many, one every so many seconds, the seconds it stands at a stop; `ride` (T770, ADR-0420),
    * what runs on it as the people of the world call it and how it looks, in their language: what the Forge is asked where the library has none.
    */
   spots?: SpotRule[];

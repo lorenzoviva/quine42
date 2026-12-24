@@ -94,7 +94,7 @@
   (`neapolis` lo slittino) e il compositore ne metteva uno in metà degli abitati. **I mezzi di un'ambientazione** (`src/kernel/rides.ts`,
   puro): `SETTING_RIDES` per ognuno dei sette temi della Genesi (moderno: motorino, moto, bicicletta, utilitaria, barca; medievale: carretto,
   carro, barca; steampunk: carrozza, velocipede, carretto, battello; futuristico: scooter, moto, taxi, motoscafo; western: carro, calesse,
-  diligenza, barca; pirati: scialuppa, gozzo, carretto; spazio: navetta, solo nel vuoto, e rover), al più `RIDES_FLOOR` (5), mai su rotaia (ciò che corre su una linea lo dice il suo tipo di rete, ADR-0417) né
+  diligenza, barca; pirati: scialuppa, gozzo, carretto; spazio: navetta, solo nel vuoto, e rover), al più `RIDES_FLOOR` (5), mai su rotaia (ciò che corre su una linea lo dice il suo tipo di rete, ADR-0420) né
   in volo; un tema scritto a mano `own-land` e `own-water`, che il Narratore nomina (`settingRides`, `Kernel.settingRides`). Ognuno ha la
   richiesta alla Fucina, che comincia col nome del mezzo nella lingua del mondo (anche i modelli locali lo chiamano così e gli danno
   `vehicle`: le parole nuove `velocipede`, `rover`, `fuoristrada` in `IT_HEADS` ed `EN_WORDS`), e le parole che lo riconoscono nelle prime
@@ -160,7 +160,7 @@
   **Il timone dov'è**: con l'area `helm` nella forma si prende solo entro `HELM_REACH` (1,5 caselle) da una sua casella (`nearHelm`, anche da
   Lua); il menu lo mostra spento con «Il timone è più in là.» Senza l'area, da ovunque sul ponte. Il banco: `lab/scripts/banco-navi.ts`,
   `lab/banco/navi/`; nel laboratorio 3D il gruppo «Navi alle taglie». I test: `tests/navi.test.ts`.
-- **La carrozza** (ADR-0417, T770, kernel 0.14.35): ogni mezzo su rotaia del Concilio ha la classe `railcar` (`vehicleClassFor`, `vehicleWears`), 1,5 × 3,5 × 2
+- **La carrozza** (ADR-0420, T770, kernel 0.14.35): ogni mezzo su rotaia del Concilio ha la classe `railcar` (`vehicleClassFor`, `vehicleWears`), 1,5 × 3,5 × 2
   caselle a 20 voxel: la più lunga, a quella larghezza, i cui spigoli non escono dai due di binario sulla curva più stretta (`railcarFits`); alla
   Media il carrello di una miniera. La generica del seme è `universe/models/railcar.xml`, un pianale aperto di ferro e assi che vale in ogni
   tempo con dei binari. La scolpisce il Carrozziere (la sezione «Railcars», la riga dei numeri `railcarLine`), e `checkProgram` la misura coi

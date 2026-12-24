@@ -1,6 +1,6 @@
 `# Il treno scritto dal Concilio (T770)
 `
-`Data: 2026-12-24 · kernel 0.14.35 · Decisione: [ADR-0417](../../../docs/adr/0417-la-libreria-di-un-mondo-coi-binari-ha-cio-che-vi-corre.md) ·
+`Data: 2026-12-24 · kernel 0.14.35 · Decisione: [ADR-0420](../../../docs/adr/0420-la-libreria-di-un-mondo-coi-binari-ha-cio-che-vi-corre.md) ·
 `Dettagli: [`docs/architettura/reti-del-mondo.md`](../../../docs/architettura/reti-del-mondo.md#ciò-che-corre-su-una-linea) · Prima di questa:
 `[`lab/banco/treno/`](../treno/README.md), [`lab/banco/stazioni/`](../stazioni/README.md)
 `
