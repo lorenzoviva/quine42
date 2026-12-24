@@ -4862,3 +4862,5 @@
 - [2026-12-24T12:32:19.608Z] lancio T781 su neon (Gemini 4 Neon, sforzo extra) in H:\projects\rune\.claude\worktrees\t781 — lancia
 - [2026-12-24T12:32:51.706Z] aspetta: nessun lancio per ora; la domanda torna al prossimo cambiamento (un task finito, un reset, un task nuovo pronto)
 - [2026-12-24T12:33:10.904Z] orchestratore: epoca 1247 su claude (contesto a 52 % della finestra)
+- [2026-12-24T12:57:59.838Z] T791: limite di neon, riprendo dopo 2026-12-24T13:57:56.835Z
+- [2026-12-24T12:58:21.390Z] T781: limite di neon, riprendo dopo 2026-12-24T13:58:18.828Z
