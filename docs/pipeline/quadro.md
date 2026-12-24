@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 24/12/2026 alle 08:35 CET, epoca 1242 (claude). Crediti: vedi `stato`.
+Aggiornato il 24/12/2026 alle 08:27 CET, epoca 1242 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
