@@ -8,16 +8,16 @@ import { hashStr } from '../rng';
 import { hasStem, SEED_SOCIETY } from '../societydata';
 import type { TerrainDef } from '../types';
 import type { NpcHost, NpcPlace } from './host';
-import { findRouteSteps, RouteCache, ROUTE_AHEAD, ROUTE_BODY, ROUTE_NEAR, ROUTE_NODES, ROUTE_PROBES, ROUTE_WAIT, type Cell, type Opening } from './route';
+import { findRouteSteps, RouteCache, ROUTE_AHEAD, ROUTE_BODY, ROUTE_NEAR, ROUTE_NODES, ROUTE_PROBES, ROUTE_WAIT, type Cell, type Doorway } from './route';
 import type { Activity } from './society';
 
 /**
- * How far aside of the middle of its tiles a way looks for an opening (T807, tiles), and how many tiles on: a way goes from the middle of a tile to the
+ * How far aside of the middle of its tiles a way looks for a doorway (T807, tiles), and how many tiles on: a way goes from the middle of a tile to the
  * next, and the doors of the houses stand where their walls do, on the edge between two tiles or a quarter off, in a wall up to a tile thick.
  */
 const ASIDE = [0.5, -0.5, 0.25, -0.25] as const;
 const ASIDE_FAR = 2;
-/** Out of line with an opening by less than this one goes toward it already, coming into line on the way (tiles). */
+/** Out of line with a doorway by less than this one goes toward it already, coming into line on the way (tiles). */
 const ASIDE_LINE = 0.2;
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
@@ -208,7 +208,7 @@ export class Places {
     const kind = String(body);
     const stands = (c: number, rr: number) => this.routes.tile(c, rr, kind, now, () => this.probe(c + 0.5, rr + 0.5, body));
     const to = this.routes.end(tx, ty, kind, now, () => this.endOf(tx, ty, body, stands));
-    const opening = (c: number, rr: number, dc: number, dr: number) => this.routes.opening(c, rr, dc, dr, kind, now, () => this.opening(c, rr, dc, dr, body, stands));
+    const doorway = (c: number, rr: number, dc: number, dr: number) => this.routes.doorway(c, rr, dc, dr, kind, now, () => this.doorway(c, rr, dc, dr, body, stands));
     const mid = ([c, rr]: Cell) => ({ x: c + 0.5, y: rr + 0.5 });
     const clear = (q: { x: number; y: number }) => this.walkable(x, y, q.x, q.y, body);
     const exits = startFree ? [] : SIDES.filter(([dc, dr]) => stands(from[0] + dc, from[1] + dr) && (clear(mid([from[0] + dc, from[1] + dr])) || clear(dc ? { x: from[0] + dc + 0.5, y } : { x, y: from[1] + dr + 0.5 })));
@@ -228,7 +228,7 @@ export class Places {
           (c, rr, nc, nr) => (!startFree && c === from[0] && rr === from[1] ? leaves(nc, nr) : this.routes.step(c, rr, nc, nr, kind, now, () => this.stepFree(c, rr, nc, nr, body))),
           ROUTE_NEAR,
           ROUTE_NODES,
-          (c, rr, dc, dr) => (c === from[0] && rr === from[1] && !startFree ? false : (opening(c, rr, dc, dr) || undefined)?.far ?? false),
+          (c, rr, dc, dr) => (c === from[0] && rr === from[1] && !startFree ? false : (doorway(c, rr, dc, dr) || undefined)?.far ?? false),
         ),
       budgeted ? this.go : always,
       exits.length ? `${kind}/${exits.join('/')}` : kind,
@@ -246,7 +246,7 @@ export class Places {
     let next = mid(b);
     if (way.length > 2 && clear(mid(way[2]))) next = mid(way[2]);
     else if (way.length === 2 && ((!h.formOn(a[0], a[1]) && !h.formOn(b[0], b[1])) || clear({ x: tx, y: ty }))) return { x: tx, y: ty };
-    else if (!clear(next)) next = (aside ? undefined : this.intoLine(x, y, a, b, body, startFree, opening)) ?? mid(a);
+    else if (!clear(next)) next = (aside ? undefined : this.intoLine(x, y, a, b, body, startFree, doorway)) ?? mid(a);
     return ahead(x, y, Math.hypot(next.x - x, next.y - y) < 1e-3 ? mid(b) : next);
   }
 
@@ -264,28 +264,28 @@ export class Places {
 
   /**
    * The tile a way to a point ends on (T807): its own, or, where a body stands at the point but not in the middle of its tile (a bed by a wall, whose
-   * tile is half in the wall), the tile beside it one walks to the point from: any tile beside would do, and the nearest was often outside.
+   * tile is half in the wall), the nearest tile one walks to the point from, straight or round a corner of what stands there: any tile beside
+   * would do, and it was often outside.
    */
   private endOf(tx: number, ty: number, body: number, stands: (c: number, r: number) => boolean): Cell {
     const c = Math.floor(tx), r = Math.floor(ty);
     if (stands(c, r) || !this.probe(tx, ty, body, this.host.floorAt(tx, ty))) return [c, r];
-    const beside: Array<[Cell, number]> = [];
-    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dc || dr) beside.push([[c + dc, r + dr], Math.hypot(c + dc + 0.5 - tx, r + dr + 0.5 - ty)]);
-    beside.sort((a, b) => a[1] - b[1]);
-    return beside.find(([[bc, br]]) => stands(bc, br) && this.walkable(bc + 0.5, br + 0.5, tx, ty, body))?.[0] ?? [c, r];
+    const walks = (x: number, y: number) =>
+      this.walkable(x, y, tx, ty, body) || (this.walkable(x, y, x, ty, body) && this.walkable(x, ty, tx, ty, body)) || (this.walkable(x, y, tx, y, body) && this.walkable(tx, y, tx, ty, body));
+    return around([c, r]).find(([bc, br]) => stands(bc, br) && walks(bc + 0.5, br + 0.5)) ?? [c, r];
   }
 
   /**
-   * Where one goes on a way whose next tile is not in sight of one's own (T807): in line with an opening, straight on through it; else into its line,
-   * aside, going toward it as soon as it is little out of it. Undefined where no opening is the reason. `stands`: whether a body stands in the
-   * middle of the tile one is on; if not it is the wall's own, and the opening the one of the tile behind.
+   * Where one goes on a way whose next tile is not in sight of one's own (T807): in line with a doorway, straight on through it; else into its line,
+   * aside, going toward it as soon as it is little out of it. Undefined where no doorway is the reason. `stands`: whether a body stands in the
+   * middle of the tile one is on; if not it is the wall's own, and the doorway the one of the tile behind.
    */
-  private intoLine(x: number, y: number, a: Cell, b: Cell, body: number, stands: boolean, opening: (c: number, r: number, dc: number, dr: number) => Opening | false): { x: number; y: number } | undefined {
+  private intoLine(x: number, y: number, a: Cell, b: Cell, body: number, stands: boolean, doorway: (c: number, r: number, dc: number, dr: number) => Doorway | false): { x: number; y: number } | undefined {
     const dc = Math.sign(b[0] - a[0]), dr = Math.sign(b[1] - a[1]);
     if (dc && dr) return undefined;
     const on = dc ? { x: b[0] + 0.5, y } : { x, y: b[1] + 0.5 };
     if (this.walkable(x, y, on.x, on.y, body)) return on;
-    const o = stands ? opening(a[0], a[1], dc, dr) : opening(a[0] - dc, a[1] - dr, dc, dr);
+    const o = stands ? doorway(a[0], a[1], dc, dr) : doorway(a[0] - dc, a[1] - dr, dc, dr);
     if (!o) return undefined;
     const line = (dc ? a[1] : a[0]) + 0.5 + o.aside;
     if (Math.abs(line - (dc ? y : x)) < ASIDE_LINE) return dc ? { x: x + dc / 2, y: line } : { x: line, y: y + dr / 2 };
@@ -294,20 +294,20 @@ export class Places {
     return dc ? { x: a[0] + 0.5, y: line } : { x: line, y: a[1] + 0.5 };
   }
 
-  /** Whether a way still goes on from a tile to the next one of its own: a step, or an opening (T807). */
+  /** Whether a way still goes on from a tile to the next one of its own: a step, or a doorway (T807). */
   private goesOn(a: Cell, b: Cell, body: number, stands: (c: number, r: number) => boolean): boolean {
     const far = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
     if (far === 1 && this.stepFree(a[0], a[1], b[0], b[1], body)) return true;
-    const o = a[0] === b[0] || a[1] === b[1] ? this.opening(a[0], a[1], Math.sign(b[0] - a[0]), Math.sign(b[1] - a[1]), body, stands) : false;
+    const o = a[0] === b[0] || a[1] === b[1] ? this.doorway(a[0], a[1], Math.sign(b[0] - a[0]), Math.sign(b[1] - a[1]), body, stands) : false;
     return !!o && o.far === far;
   }
 
   /**
-   * The opening a body goes through from the middle of a tile in a direction, where a step does not go (T807, `ASIDE`): aside, straight on, back to the
+   * The doorway a body goes through from the middle of a tile in a direction, where a step does not go (T807, `ASIDE`): aside, straight on, back to the
    * middle of the tile beyond. Asked at every wall a search meets: the line across it is tried first, every half tile, and no wall is thinner
    * than a body.
    */
-  private opening(c: number, r: number, dc: number, dr: number, body: number, stands: (c: number, r: number) => boolean): Opening | false {
+  private doorway(c: number, r: number, dc: number, dr: number, body: number, stands: (c: number, r: number) => boolean): Doorway | false {
     const h = this.host;
     if (!h.formOn(c, r) && !h.formOn(c + dc, r + dr)) return false;
     const x = c + 0.5, y = r + 0.5;

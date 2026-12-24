@@ -17,9 +17,10 @@ export const ROUTE_NODES = 4000;
 /**
  * Tests of a tile or of a step all the searches of a tick may make (T658), counted as the calls of `free` they make: beyond, a search waits for the
  * next tick where it got to, and who asked stands where they are. A goal no way reaches (a spot sealed in a block that has just come) was
- * 4000 tiles and 176 000 tests, a second of the world's process in one tick. Counted, not timed: the world goes as it would on any machine.
+ * 4000 tiles and 176 000 tests, a second of the world's process in one tick. Counted, not timed: the world goes as it would on any machine. Some
+ * twenty milliseconds inside a complex (T807: at every phase of the day a whole street looks for its way, and 4000 of them were fifty).
  */
-export const ROUTE_PROBES = 4000;
+export const ROUTE_PROBES = 1500;
 /**
  * After how many tiles looked at a search doubts there is a way (T807), and how many tiles sealed off around its goal it finds out: the inside of
  * a house with no door that opens, a yard. Without, the people whose home is one looked at `ROUTE_NODES` tiles every time they went there.
@@ -78,11 +79,11 @@ class Heap {
 /** Whether a body goes from the middle of one tile to the middle of the next (both passable already). */
 export type StepTest = (col: number, row: number, toCol: number, toRow: number) => boolean;
 /**
- * How many tiles on a body gets from the middle of a tile in one of the four directions through an opening that is not in the middle of the tiles (T807:
+ * How many tiles on a body gets from the middle of a tile in one of the four directions through a doorway that is not in the middle of the tiles (T807:
  * a door on the edge between two, or in a wall as thick as one), where a step does not go; `false` for none.
  */
 export type ThroughTest = (col: number, row: number, dc: number, dr: number) => number | false;
-/** What going through an opening costs more than walking as far. */
+/** What going through a doorway costs more than walking as far. */
 const THROUGH_COST = 0.5;
 
 /**
@@ -142,7 +143,7 @@ export function* findRouteSteps(from: Cell, to: Cell, passable: (col: number, ro
       for (const [dc, dr] of DIRS) {
         let pc = c + dc, pr = r + dr;
         if (!passable(pc, pr) || (dc && dr && (!passable(pc, r) || !passable(c, pr))) || (step && !step(pc, pr, c, r))) {
-          // An opening goes both ways.
+          // A doorway goes both ways.
           const far = dc && dr ? false : through?.(c, r, dc, dr);
           if (!far) continue;
           (pc = c + dc * far), (pr = r + dr * far);
@@ -209,8 +210,8 @@ export function* findRouteSteps(from: Cell, to: Cell, passable: (col: number, ro
   return bestH <= near ? wayTo(best) : undefined;
 }
 
-/** An opening a body goes through off the middle of the tiles (T807): so far aside of it (tiles), `far` tiles on. */
-export interface Opening {
+/** A doorway a body goes through off the middle of the tiles (T807): so far aside of it (tiles), `far` tiles on. */
+export interface Doorway {
   aside: number;
   far: number;
 }
@@ -225,8 +226,8 @@ export class RouteCache {
   /** The ways found to each goal (and body), the newest last: where a walker may already be. */
   private toGoal = new Map<string, Array<{ cells: Cell[]; at: number }>>();
   private steps = new Map<string, boolean>();
-  /** The openings off the middle of the tiles (T807), by tile and direction: how far aside, how many tiles on; or none. */
-  private openings = new Map<string, Opening | false>();
+  /** The doorways off the middle of the tiles (T807), by tile and direction: how far aside, how many tiles on; or none. */
+  private doorways = new Map<string, Doorway | false>();
   /** The tile a way to a point ends on (T807), by the point. */
   private ends = new Map<string, Cell>();
   /** Whether a body stands on a tile (T658), kept as the steps are: a search asked it up to sixteen times. */
@@ -318,7 +319,7 @@ export class RouteCache {
 
   /** The tests kept are forgotten after `ttl`, or when there are too many. */
   private fresh(now: number): void {
-    if (now - this.stepsAt > this.ttl || this.steps.size > 200_000 || this.tiles.size > 200_000) this.steps.clear(), this.tiles.clear(), this.openings.clear(), this.ends.clear(), (this.stepsAt = now);
+    if (now - this.stepsAt > this.ttl || this.steps.size > 200_000 || this.tiles.size > 200_000) this.steps.clear(), this.tiles.clear(), this.doorways.clear(), this.ends.clear(), (this.stepsAt = now);
   }
 
   /** Whether a body steps from one tile to the next, as `test` says, kept as long as the ways. */
@@ -330,12 +331,12 @@ export class RouteCache {
     return ok;
   }
 
-  /** The opening a body goes through from a tile in a direction, as `test` says, kept as the steps are. */
-  opening(c: number, r: number, dc: number, dr: number, body: string, now: number, test: () => Opening | false): Opening | false {
+  /** The doorway a body goes through from a tile in a direction, as `test` says, kept as the steps are. */
+  doorway(c: number, r: number, dc: number, dr: number, body: string, now: number, test: () => Doorway | false): Doorway | false {
     this.fresh(now);
     const k = `${c},${r}>${dc},${dr}@${body}`;
-    let o = this.openings.get(k);
-    if (o === undefined) this.openings.set(k, (o = test()));
+    let o = this.doorways.get(k);
+    if (o === undefined) this.doorways.set(k, (o = test()));
     return o;
   }
 
@@ -353,7 +354,7 @@ export class RouteCache {
     this.toGoal.clear();
     this.steps.clear();
     this.tiles.clear();
-    this.openings.clear();
+    this.doorways.clear();
     this.ends.clear();
     this.pending.clear();
   }

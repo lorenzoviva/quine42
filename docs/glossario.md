@@ -415,6 +415,18 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/network.ts`, `src/kernel/kernel.ts` (`free`, `bodyFree`, `freeReal`), `src/kernel/npc/places.ts`
 - **Da non usare**: «scalino», «pendenza» (un pendio di gradini si cammina; il salto è il movimento che supera un dirupo basso)
 
+### Chi cammina da sé
+- **Inglese**: `walksByItself`, `stopsWalkers`, `saidSolid`, `bodyRadius`
+- **Definizione**: ciò che si muove coi suoi passi: una persona, un animale (una `persona` nel manifest), una cosa con un `wander`; non un veicolo, che muove il kernel. Non ferma nessuno, sé stesso per primo, qualunque cosa dica `physics.solid`, e fino alla taglia Media è largo al più quanto il viandante (T807, ADR-0434).
+- **Dove vive**: `src/kernel/body.ts`, `src/kernel/kernel.ts` (`spawnModuleEntity`, `isSolidModule`)
+- **Da non usare**: «corpo solido» per una persona, «NPC mobile», «semovente»
+
+### Vano sulla via
+- **Inglese**: `Doorway`, `doorway`, `intoLine`
+- **Definizione**: il passaggio di una porta che non sta nel mezzo delle caselle, sul bordo fra due o a un quarto, in un muro largo fino a una casella: la via della gente lo prova di fianco, fino a due caselle più in là, e chi la cammina si mette in linea e va dritto (T807, ADR-0434). L'**apertura** è un'altra cosa: la voce con l'anta di un complesso.
+- **Dove vive**: `src/kernel/npc/places.ts`, `src/kernel/npc/route.ts`
+- **Da non usare**: `opening` (è l'apertura dei complessi), «varco» (è di un luogo, verso il luogo accanto)
+
 ### Arrampicarsi
 - **Inglese**: `climb`, `climbTo`, `climbOffer`, `climbReach`, `climbOf`, `climbLine`, `ClimbComp`, `ClimbRefusal`, `CLIMB_ACTION`, `CLIMB_WORDS`, `fallFromClimb`, `carriedBody`, `bonus.climb`
 - **Definizione**: il movimento del kernel che porta un corpo su o giù per un dirupo accanto, più alto di un gradino e al più di tre caselle, con un mezzo la cui portata basta: ciò che si indossa o si impugna (`bonus.climb`, la corda) o uno stato (`climb`, che «Altro…» dà); lento e faticoso, interrotto da un colpo, una spinta o l'energia a zero, e il corpo torna al piede della parete. «Arrampicati» e «Calati giù» nel menu della casella. In molti lo fa il server, che porta il corpo (T477, ADR-0252). Le persone non si arrampicano.

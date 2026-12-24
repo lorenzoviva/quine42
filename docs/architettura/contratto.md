@@ -132,7 +132,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.free_real(x, y, r, z)` | `true` or `false` | moduli `core.*` | 0.1 | — |
 | `world.set_tile(x, y, code)` | `true` or `false` | Ingegnere | 0.1 | — |
 | `world.find_tile(code, x, y, radius)` | the centre `{x=, y=}` of the nearest tile with that code, or `nil` | Ingegnere | 0.1 | — |
-| `world.path(x, y, tx, ty, r)` | the next point `{x=, y=}` of the way, or `nil` | Ingegnere | 0.1 | the searches of a tick share 4 000 nodes: a long one goes on at the next ticks |
+| `world.path(x, y, tx, ty, r)` | the next point `{x=, y=}` of the way, or `nil` | Ingegnere | 0.1 | the searches of a tick share 1 500 tests of the ground: a long one goes on at the next ticks |
 | `world.los(x0, y0, x1, y1, z0, z1)` | `true` or `false` | Ingegnere | 0.14 | 32 tiles; the lines of a module cross at most 1024 tiles a tick |
 | `world.cast(x, y, dx, dy, max, {tag=, z=})` | `{x=, y=, z=, d=, hit=, id=}` or `nil` | Ingegnere | 0.14 | as `world.los` |
 | `world.say(text)` | — | Ingegnere | 0.1 | 300 characters |

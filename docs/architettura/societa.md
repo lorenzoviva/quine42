@@ -102,6 +102,13 @@
   capo nella tasca in cui sta o aggiunto, il segno sulla zona) dopo ogni individuazione, anche di chi è già nel registro (rivisto dopo
   che un luogo è stato lasciato): il renderer li legge come quelli del viandante (`wornBy`), il filo li porta in `EntityView.worn`
   (`#multigiocatore`). La zona la dà la porta (`NpcHost.wornZone`). Gli individui non si cambiano: chi veste è l'individuazione.
+- **Il corpo e il passo della gente** (T807, ADR-0434; prima nessuno, nei mondi del Concilio, faceva un passo): chi ha una `persona`, o un `wander`, **non ferma
+  nessuno**, nemmeno sé stesso, qualunque cosa dica `physics.solid` del suo manifest (`stopsWalkers` in `src/kernel/body.ts`, letto da `spawnModuleEntity`, da chi posa le
+  cose e dall'indice dei solidi), ed è largo al più quanto il viandante (`bodyRadius`, `BODY_R`; una bestia e chi è Grande quanto dicono). Chi non ha un **programma** per il suo
+  mestiere va al posto della sua ora **lungo la via** (`npc/walks.ts`: la meta di `sys.wander` è il prossimo punto, chiesto ogni 0,05 s), è arrivato quando la meta è entro 1,3
+  caselle senza niente in mezzo o si è fermato due secondi il più vicino possibile, e dove nessuna via porta passeggia lì attorno e riprova dopo 20 s. Chi si trova dentro
+  qualcosa che gli è calato addosso (una slitta parcheggiata dal piano) ne è messo fuori (`Npc.free`, `Kernel.putOut`: due sguardi a un secondo l'uno dall'altro, mai chi è fermo). **I capi
+  scelti** si indossano anche a tasche piene: il capo ha un posto suo (`dressInventory`). Il banco è `lab/banco/gente-cammina/`; le prove `tests/gente-cammina.test.ts`.
 - **Vita degli NPC** (ADR-0024): attività visibili (`attivita {tipo, ferma}`), dialoghi tra individui,
   ricordi pesati, legami col viandante e figli (effetti `legame ricordo nascita`), trame e missioni
   (`world/plots.json`, diario nell'HUD). Ogni trama passa dal validatore (`reviewPlot` in `npc/plots.ts`): individui che
@@ -118,13 +125,14 @@
   cammina mettendo `goal` al prossimo punto di `world.path` (A* sulle caselle dei luoghi caricati, `npc/route.ts`, con la cache di `npc/places.ts`), che
   `sys.wander` segue. **Le porte sulla via** (ADR-0393, T726): la via vede ogni porta aperta (`freeAsWay`), e chi la cammina apre la porta chiusa
   che ha davanti entro un passo e la richiude dietro di sé appena passato (`DoorKeeper` del kernel, in `doorsTick`: le porte dei complessi e
-  quella di una casa dello Scultore), se nessuno sta sulla sua via; le vie trovate non cambiano quando una porta gira. **La via va dove va il passo** (T299, ADR-0154): una casella è libera se lo è un corpo al suo centro, e un passo
+  quella di una casa dello Scultore), se nessuno sta sulla sua via (ad aprirsi la ferma solo un viandante: chi sta lì, a dormire o al lavoro, si ritrova accanto all'anta, T807); le vie trovate non cambiano quando una porta gira. **La via va dove va il passo** (T299, ADR-0154): una casella è libera se lo è un corpo al suo centro, e un passo
   fra due caselle libere vale solo se il corpo ci cammina davvero (`stepFree`: senza modelli sulle caselle basta il terreno, altrimenti
   `free` ogni decimo di casella con i piedi sul pavimento, come `stepWanderer`), così un muro sottile sul bordo o il gradino di un modello
   più alto di un passo (una platea, un mobile) non si attraversano; il raggio è di chi chiede (`world.path(x, y, tx, ty, r)`, se no
   quello di un abitante, `ROUTE_BODY`); il punto dato è il più lontano dei due prossimi che si raggiunge dritti da dove si è, ad almeno
   `ROUTE_AHEAD`; una meta che nessuna via raggiunge (il centro di una bottega, un banco nel muro) si raggiunge il più vicino possibile,
-  entro `ROUTE_NEAR`; chi è già su una via verso la stessa meta ne prende il resto, e i passi provati restano quanto le vie (la cache
+  entro `ROUTE_NEAR`; **la via passa dalle porte** che non stanno nel mezzo di una casella (T807, ADR-0434: `Places.doorway`, mezza casella o un quarto di fianco, fino a due
+  caselle più in là; chi la cammina si mette in linea e va dritto, `intoLine`), e una meta chiusa da ogni parte si scopre dalla meta (`ROUTE_DOUBT`, `ROUTE_POCKET`); chi è già su una via verso la stessa meta ne prende il resto, e i passi provati restano quanto le vie (la cache
   si svuota quando un luogo si carica o si scarica, quando cambia una casella e quando il primo passo di una via non è più libero).
   Senza via `sys.work` fa fallire il compito subito (`failed:no_way`; gli esiti sono `done`, `ongoing`, `failed:<motivo>`, il dominio `esiti-lavoro`) e passa al prossimo: nessuno resta a spingere contro un
   dislivello. `transform` e `gather` cambiano davvero le caselle (`world.set_tile`, quindi `plan.edits`), senza chiamare i
