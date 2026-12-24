@@ -2899,7 +2899,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Cronaca di un individuo
 - **Inglese**: `chronicle`, `ChronicleLine`, `addChronicle`, `CHRONICLE_MAX`, `newLines`
-- **Definizione**: ciò che un individuo ha fatto, una riga per volta col giorno del mondo, scritta dal kernel senza chiamate (un evento della sua vita, un bivio, un'impresa finita), al più 24 righe: la memoria di ciò che ha fatto, distinta dai ricordi (ciò che gli è stato detto). Una riflessione raccoglie le righe nella storia (T245i, ADR-0343).
+- **Definizione**: ciò che un individuo ha fatto, una riga per volta col giorno del mondo, scritta dal kernel senza chiamate (un evento della sua vita, un bivio, un'impresa finita) o chiesta da un modulo con `world.chronicle` (ADR-0422), al più 24 righe: la memoria di ciò che ha fatto, distinta dai ricordi (ciò che gli è stato detto). Una riflessione raccoglie le righe nella storia (T245i, ADR-0343).
 - **Dove vive**: `src/kernel/npc/society.ts`, `src/kernel/npc/lifetimes.ts`, `world/people.json`
 - **Da non usare**: `diario`, `log`, `storia` (la storia è il racconto dell'individuo che la riflessione riscrive), `Cronaca` da sola nel codice (è il grado 0 della manopola delle vite)
 - **Fermo**: `chronicle` in `world/people.json`, coi campi `day`, `text`, `weight`; `reflected`.
