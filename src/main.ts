@@ -755,6 +755,7 @@ async function main() {
     // Upright on a phone the screen asks to be turned (T388): the world goes on, nothing is drawn behind it.
     if (!hud.rotating) renderer.render(elapsed);
     hud.update(elapsed);
+    inventory.update(now);
     touch.update(now);
     updateSound(now);
     requestAnimationFrame(frame);

@@ -1,4 +1,6 @@
 // T263 (ADR-0139, rule 8f): what a panel shows leaves the server as a list, and the keys a client says are only names of directions.
+// T782 (ADR-0430, V-072): what is done on a panel, and what is shown of it: only on the one open to that wanderer and only on what is in it, at
+// its own pace, to nobody else, and as text.
 
 import { describe, expect, it } from 'vitest';
 import { MockAiModels } from '../../src/kernel/ai/mock';
@@ -26,6 +28,9 @@ async function world() {
   client.onMessage((m) => got.push(m));
   server.connect(s);
   client.send({ t: 'join', id: 'bea' });
+  // What a panel shows travels to who is looking at it (T782).
+  client.send({ t: 'panel', seq: 1, panel: 'pannello', op: 'open' });
+  server.tick(1 / 60);
   return { k, server, send: (m: unknown) => client.send(m as never), got };
 }
 
@@ -48,8 +53,8 @@ describe('the fields of the panels on the wire', () => {
     expect(JSON.stringify(got)).not.toContain('una tabella intera');
     k.as('bea', () => k.ecs.set(k.wandererEntity, 'segreti', { mostrato: 'x'.repeat(5000) }));
     for (let i = 0; i < 10; i++) server.tick(1 / 60);
-    const last = got.filter((m) => m.t === 'update' && m.state?.fields).at(-1) as Extract<ServerMsg, { t: 'update' }>;
-    expect(String(last.state!.fields!['segreti.mostrato']).length).toBe(200);
+    const last = got.filter((m) => m.t === 'update' && m.panel?.fields['segreti.mostrato']).at(-1) as Extract<ServerMsg, { t: 'update' }>;
+    expect(String(last.panel!.fields['segreti.mostrato']).length).toBe(200);
   });
 });
 

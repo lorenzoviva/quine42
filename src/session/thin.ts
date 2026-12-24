@@ -129,6 +129,11 @@ export class ThinClient {
   private corrected?: Spot & { last: number };
   /** Where the server last said it has the wanderer (T767), and the step it had read: said only when it changes, and a deck here goes on meanwhile. */
   private lastSaid?: { me: { x: number; y: number } & OnDeck; ack?: number };
+  /**
+   * The openings and closings of a panel by this client the server has not answered yet (T782): meanwhile what its updates say of the panel was
+   * said before it heard, and is not taken; the first after the answer says how it is.
+   */
+  private panelTurns = 0;
   /** The world's files as the server last told them: the master's branch is what their mirror has that these do not. */
   private main: FileMap = {};
   /** The branch as the server has it (or will, once what was sent arrives). */
@@ -364,6 +369,10 @@ export class ThinClient {
           if (!this.myHook) this.k.ecs.remove(this.k.wandererEntity, 'carrier');
         }
         if (m.state || this.adopt) this.state();
+        // The panel before this wanderer (T782): opened by the world, or shown here already; what it shows; or none any more.
+        if (m.panel !== undefined && !this.panelTurns) this.k.takePanel(this.session.panel);
+        // A container the world opened to them outside what they do.
+        if (m.opened) this.container(m.opened);
         // What waited for the wanderer's state (T477): it has come.
         if (m.state) for (const w of this.waitingState.splice(0)) if (w.until >= this.clock) w.fn();
         for (const n of m.notices ?? []) this.notice(n);
@@ -417,6 +426,9 @@ export class ThinClient {
     this.stepsSent = [];
     this.corrected = undefined;
     this.lastSaid = undefined;
+    // No panel is open in a world that began again (T782).
+    this.panelTurns = 0;
+    k.takePanel(undefined);
     const changed: FileChanges = {};
     for (const [p, v] of Object.entries(files)) if (this.main[p] !== v) changed[p] = v;
     for (const p of Object.keys(this.main)) if (files[p] === undefined) changed[p] = null;
@@ -859,7 +871,6 @@ export class ThinClient {
       k.ecs.set(pid, 'needs', needs);
     }
     if (s.states) k.ecs.set(pid, 'states', structuredClone(s.states));
-    if (s.fields) k.takePanelFields(s.fields);
     if (s.spend !== undefined) k.setSpendSeen(s.spend);
     // The state comes whole: what the Council is not there for, or nothing missing (T665).
     k.setAbsentTasks(s.absent ?? []);
@@ -1140,6 +1151,8 @@ export class ThinClient {
       takeFromContainer: k.takeFromContainer.bind(k),
       putIntoContainer: k.putIntoContainer.bind(k),
       performMenu: k.performMenu.bind(k),
+      openPanel: k.openPanel.bind(k),
+      closePanel: k.closePanel.bind(k),
     };
     const words = async (r: Promise<Outcome>) => {
       const o = await r;
@@ -1201,7 +1214,24 @@ export class ThinClient {
       void this.carry({ t: 'panel', panel, op: 'remove', socket: slot });
       return true;
     };
-    k.uiAction = (panel, action) => void this.carry({ t: 'panel', panel, op: 'button', action });
+    k.openPanel = (id) => {
+      if (!here.openPanel(id)) return false;
+      this.turnPanel({ t: 'panel', panel: id, op: 'open' });
+      return true;
+    };
+    k.closePanel = (id) => {
+      const open = k.panelOpen()?.panel;
+      if (open === undefined || (id !== undefined && id !== open)) return;
+      here.closePanel();
+      this.turnPanel({ t: 'panel', panel: open, op: 'close' });
+    };
+    k.usePanel = (panel, use) => {
+      const { op, id, index, text, key } = use;
+      const answer = this.session.act({ t: 'panel', panel, op, ...(typeof id === 'string' ? { action: id } : {}), ...(typeof index === 'number' ? { index } : {}), ...(typeof text === 'string' ? { text } : {}), ...(typeof key === 'string' ? { key } : {}) });
+      // A key held is said again and again: one the server has no time for is no news.
+      void this.show(op === 'key' ? answer.then((r) => ({ ...r, ...(r.ok ? {} : { reason: undefined }) })) : answer);
+      return true;
+    };
     k.performMenu = async (option, entity, col, row) => {
       if (option.startsWith('e:') && entity >= 0) return this.perform(entity, option.slice(2));
       // «Altro…» on the tile opens its window here; the words go with freeTileAction.
@@ -1230,6 +1260,14 @@ export class ThinClient {
       this.afterState(() => k.climbReach() > before && !!k.climbOffer(col, row)?.climb && void k.performMenu(`t:${CLIMB_ACTION}`, -1, col, row));
       return said;
     };
+  }
+
+  /** A panel opened from its tab, or closed (T782): done here already, said to the server; refused, what the server last said of it holds. */
+  private turnPanel(msg: Act): void {
+    this.panelTurns++;
+    void this.show(this.session.act(msg, () => this.panelTurns--)).then((r) => {
+      if (!r.ok && !this.panelTurns) this.k.takePanel(this.session.panel);
+    });
   }
 
   /**

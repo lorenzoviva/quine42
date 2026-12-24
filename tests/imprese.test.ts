@@ -225,7 +225,8 @@ describe('the ventures in a world', () => {
     expect((dep['item.ciocco'] ?? 0) + (now.brought['item.ciocco'] ?? 0)).toBeLessThanOrEqual(40);
     expect((dep['item.ciocco'] ?? 0)).toBeLessThan(40);
 
-    // The panel of the site: the fields its manifest names travel with W (rule 8f), nothing else of the file.
+    // The panel of the site, open: the fields its manifest names travel with W (rule 8f), nothing else of the file.
+    expect(k.openPanel('worksite')).toBe(true);
     const fields = k.panelFields();
     expect(fields['worksite.title']).toBe(now.title);
     expect(String(fields['worksite.team'])).toMatch(/Baldo \(capomastro\)/);

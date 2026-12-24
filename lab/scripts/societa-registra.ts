@@ -419,6 +419,7 @@ async function recordRealDayProbe(dir: string) {
   const vNear: Venture = { ...v, id: 'i-panel-probe', spot: { x: pc.x + 1, y: pc.y + 1 }, brought: { 'item.ciocco': 4 }, worked: 0 };
   (k.npc as unknown as { worksites: { ventureList: Venture[] } }).worksites.ventureList.push(vNear);
   tickNpcOnly(k, 65, 1 / 20);
+  k.openPanel('worksite');
   const panelMissing = k.panelFields()['worksite.missing'] ?? '';
 
   // Probe 3: fork cooldown at lives=1 (600/4 = 150s vs 900/4 = 225s). Two forks 180s apart near the wanderer.

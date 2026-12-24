@@ -54,7 +54,7 @@ export const PANELS: readonly PanelEntry[] = [
   },
   { id: 'bag', name: 'borsa delle rune e le sacche', kind: 'window', root: '#inventory', window: '.window', file: 'src/ui/inventory.ts', opens: 'aprire una sacca o la borsa delle rune', before: 'come l\'inventario; «Chiudi» torna all\'inventario', closes: 'come l\'inventario', outside: 'unlessTyped', why: INVENTORY_WHY },
   { id: 'container', name: 'contenitori', kind: 'window', root: '#inventory', window: '.window', file: 'src/ui/inventory.ts', opens: 'E su una cassa, un mobile', before: 'come l\'inventario', closes: 'come l\'inventario', outside: 'unlessTyped', why: INVENTORY_WHY },
-  { id: 'module-panels', name: 'pannelli dei moduli (`ui`)', kind: 'window', root: '#inventory', window: '.window', file: 'src/ui/inventory.ts', opens: 'una scheda dell\'inventario', before: 'come l\'inventario', closes: 'come l\'inventario', outside: 'unlessTyped', why: INVENTORY_WHY },
+  { id: 'module-panels', name: 'pannelli dei moduli (`ui`)', kind: 'window', root: '#inventory', window: '.window', file: 'src/ui/inventory.ts', opens: 'una scheda dell\'inventario, o una cosa che ne ha uno (un terminale, una scacchiera: `ui.open`), da sola nella finestra', before: 'come l\'inventario', closes: 'come l\'inventario; allontanarsi dalla cosa', outside: 'unlessTyped', why: 'una riga scritta a metà andrebbe persa' },
   {
     id: 'actions',
     name: 'menu delle azioni (e «Altro…»)',

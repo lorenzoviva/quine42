@@ -55,7 +55,7 @@ import { planErrors, type StoreyPlanSpec, type UnitTypeSpec } from './complexpla
 import { BAY, BRICK_LIMITS, type BrickProp, type BrickSpec } from './bricks';
 import { Repo, memoryStore, type Commit, type KeyValueStore, type Writer } from './repo';
 import { councilMayWrite } from './paths';
-import { GUARDED_COMPONENTS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AskReason, type KernelEvent } from './contract';
+import { GUARDED_COMPONENTS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AskReason, type KernelEvent, type PanelReason } from './contract';
 import { askKey, Asks, hasFreeText, readAsk, savedAsks, type AskAnswer, type AskQuestion, type AskRef, type Ticket } from './asks';
 import { luaChoose, luaSay, luaWrite, MODULE_DOOR, type AskSubject } from './agents/asking';
 import { eventData, EventQueue, type EventData, type Pending } from './eventqueue';
@@ -133,6 +133,7 @@ import { councilSession, inventRune, judgeAction, judgeCraft, judgeDeath, nameSp
 import { canonWithRune, MAX_MAGIC_RUNES, validateNewRune } from './magic';
 import { ENGINEER_CEILING, engineerModel, EngineerRequest, repairEngineerTier } from './agents/engineer';
 import { cleanPanel, designMechanic } from './agents/mechanics';
+import { isTab, PANEL_WORDS, panelReads, panelsOf, panelUse, panelValues, type ModulePanel, type OpenPanel, type PanelUse, type PanelValue, type PanelView } from './modulepanel';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
 import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, PEOPLE_TASK, renameItems, writeRepertoires, type Identity, type Pack } from './agents/content';
 import { earthNameIssues, mergeWorldLexicon, readWorldLexicon, WORLD_LEXICON_FILE, worldOrigin, worldProperNames, writeWorldLexicon, type EarthNameIssue, type WorldWord } from './worldlexicon';
@@ -154,7 +155,7 @@ import { BandedRelief, chunkLevels, FlatOver, flatRelief, HILLS, HydroHills, lai
 import { CardCosts, CardUses, CARDS_FILE, readServer, COMUNE, allCards, collectionOf, moduleCardId, receivedBy, type Received, payerOf, stampFiles, cardHolderOf, type Card, type CardStamp } from './cards';
 import { playerFile, PLAYERS_DIR, readWandererState, repairProfile, SOLO, validWandererId, WANDERER_NAME, wandererColor, wandererOf, wanderersIn, type Profile, type ProfileRepair, type Wanderer, type WandererState, PER_WANDERER } from './wanderers';
 import { readPlaces, type WandererPlace } from './wandererIds';
-import type { ActionDef, AiSettings, BenchCase, Effect, EnvironmentDef, FileMap, Spell, UiPanel, ItemDef, ItemSpec, Manifest, ModuleEntry, GameSetup, GameExpenses, ChunkInfo, Recipe, RuneFragment, TerrainDef, UniverseConfig } from './types';
+import type { ActionDef, AiSettings, BenchCase, Effect, EnvironmentDef, FileMap, Spell, ItemDef, ItemSpec, Manifest, ModuleEntry, GameSetup, GameExpenses, ChunkInfo, Recipe, RuneFragment, TerrainDef, UniverseConfig } from './types';
 import { checkKernelVersion, KERNEL_VERSION, stampKernel } from './version';
 import { migratePlanRecord, migrateUniverse } from './migrations';
 import { internalComponent, internalEvent, internalFields, internalName, internalSculptors, internalValues, italianName, italianValues as italianFieldsOf } from './internalNames';
@@ -900,8 +901,6 @@ function unknownFields(src: string | undefined, known: ReadonlySet<string>): Rec
   }
 }
 
-/** A field a panel reads (T263): `componente.campo`, plain names. */
-const PANEL_FIELD_RE = /^[A-Za-z_][A-Za-z0-9_]{0,40}\.[A-Za-z_][A-Za-z0-9_]{0,40}$/;
 /** Components of the wanderer that the kernel keeps itself: a panel's field from the server never writes them on a mirror. */
 const KERNEL_COMPONENTS = new Set(['pos', 'player', 'carpet', 'hand', 'inventory', 'slots', 'needs', 'states', 'module', 'chunk', 'container', 'remote', 'body', 'form']);
 /** What a client may say it holds (T263): the four directions, in the world's terms. */
@@ -1604,8 +1603,11 @@ export class Kernel {
         return typeof v === 'number' && Number.isFinite(v) ? v : 0;
       },
       slot_get: (panel, slot) => this.slots()[panel]?.[slot]?.item ?? undefined,
+      // A panel opened to the wanderer who acts, or closed (T782, ADR-0430): the kernel says to whom, from what, how often.
+      panel_open: (user, panel, entity) => this.panelAsked(user, panel, entity),
+      panel_close: (user) => this.panelDropped(user),
       set_tile: (x, y, code) => this.setTile(Math.floor(x), Math.floor(y), code),
-      open: (id) => !!this.openContainer(id),
+      open: (id) => this.containerAsked(id),
       make_container: (id, size, loot) => {
         if (!this.ecs.alive.has(id) || id === this.wandererEntity || this.ecs.has(id, 'container') || this.ecs.has(id, 'pickup') || !this.content.loot[loot]) return false;
         this.ecs.set(id, 'container', { inv: newInventory(Math.max(1, Math.min(16, Math.floor(size) || 6))), loot, filled: false } satisfies Container);
@@ -1693,6 +1695,15 @@ export class Kernel {
     const at = HOOK_USER[fn];
     if (at !== undefined) return typeof args[at] === 'number' ? this.wandererOf(args[at]) : undefined;
     return fn === 'update' && this.acting > 0 && PER_WANDERER.has(id) ? this.wanderer().id : undefined;
+  }
+
+  /**
+   * The wanderer the Lua running now does something for (T786, T782): whose action it is, or who caused the event being heard. Undefined for the
+   * world's own, and in the turn of a system, also of one that runs for each wanderer: it is not their doing.
+   */
+  private doingOf(): string | undefined {
+    const w = this.runningSystem === undefined ? this.causing : undefined;
+    return w !== undefined && this.wanderersById.has(w) ? w : undefined;
   }
 
   /**
@@ -1980,8 +1991,7 @@ export class Kernel {
    * question is asked, and written in the ticket: Lua has no way to name a payer, and after the await nobody is asked again.
    */
   private askPayer(): string {
-    const w = this.runningSystem === undefined ? this.causing : undefined;
-    return w !== undefined && this.wanderersById.has(w) ? w : COMUNE;
+    return this.doingOf() ?? COMUNE;
   }
 
   /**
@@ -2532,6 +2542,9 @@ export class Kernel {
    */
   removeWanderer(id: string): boolean {
     const w = this.wanderersById.get(id);
+    // Nobody is before their panel any more (T782), nor the one who stays without a client.
+    this.shutPanel(id);
+    this.unasked.delete(id);
     if (!w || id === SOLO) return false;
     this.saveState();
     this.ecs.destroy(w.entity);
@@ -2811,6 +2824,9 @@ export class Kernel {
       this.events.clear();
       this.phaseTold = undefined;
       this.chronicleLines.clear();
+      // Nor is any panel open in it (T782).
+      this.panelsOpen.clear();
+      this.unasked.clear();
     }
 
     const { modules, errors } = discoverModules(files, this.validator);
@@ -20755,9 +20771,20 @@ export class Kernel {
   openContainer(id: Id): Container | undefined {
     const box = this.fillContainer(id);
     if (!box) return undefined;
-    this.bus.emit('ui:container', { id, name: this.nameOf(id) });
+    // `chi` (T782): for whom Lua opened it, where it was Lua; a session takes it to them when it is not in the answer of what they do.
+    this.bus.emit('ui:container', { id, name: this.nameOf(id), chi: this.doingOf() });
     this.did('container:opened', { target: id, x: this.ecs.get(id, 'pos')?.x, y: this.ecs.get(id, 'pos')?.y });
     return box;
+  }
+
+  /**
+   * `world.open(id)` (T782): to the wanderer who acts, or who caused the event being heard. In a game of many the world's own code (the turn of a
+   * system, a place that loads) opens nothing: nobody asked. Outside an action, so many in a minute and no more (`mayOpen`).
+   */
+  private containerAsked(id: Id): boolean {
+    const chi = this.doingOf();
+    if (chi === undefined && this.manyPlayers()) return false;
+    return this.mayOpen('world.open', chi ?? this.wanderer().id) && !!this.openContainer(id);
   }
 
   takeFromContainer(id: Id, slot: number): void {
@@ -21474,9 +21501,13 @@ export class Kernel {
             return say(out.join(' ') || `${a.label}: fatto.`);
           }
           if (!modId) return;
+          const before = this.panelOpen()?.n;
           const { value, failed } = this.runModule(modId, 'on_act', id, this.wandererEntity, a.id);
           if (!failed) this.did('action:done', done);
-          if (!failed) say(typeof value === 'string' && value ? value : `${a.label}: fatto.`);
+          // What opened a panel (T782) is seen by itself.
+          const opened = this.panelOpen();
+          if (!failed && typeof value === 'string' && value) say(value);
+          else if (!failed && (!opened || opened.n === before)) say(`${a.label}: fatto.`);
         }
     }
   }
@@ -24693,40 +24724,214 @@ export class Kernel {
 
   // --- Interfaces of modules (ADR-0028) -------------------------------------------------------
 
-  /** Panels modules bring into the game (drawn by the kernel as tabs of the inventory). */
   /**
-   * What the panels show of the wanderer acting (T263, ADR-0139): the value of every `campo` a manifest's `ui` names, and nothing
-   * else. It travels in `MyState` (rule 8f): a field of a component that no panel names never leaves the server.
+   * The panels the modules bring into the game (ADR-0028, ADR-0430), as `panelsOf` reads their manifests: a system's is a tab of the inventory,
+   * a thing's is opened from it (`ui.open`).
    */
-  panelFields(): Record<string, string | number | boolean> {
-    const out: Record<string, string | number | boolean> = {};
-    for (const { panel } of this.uiPanels()) {
-      for (const e of panel.elements) {
-        if (!e.field || !PANEL_FIELD_RE.test(e.field) || e.field in out) continue;
-        const v = this.uiValue(e.field);
-        if (typeof v === 'string') out[e.field] = v.slice(0, 200);
-        else if (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) out[e.field] = v;
-      }
-    }
+  uiPanels(): ModulePanel[] {
+    const out: ModulePanel[] = [];
+    for (const { manifest } of this.modules.values()) for (const panel of panelsOf(manifest)) out.push({ module: manifest.id, panel, tab: isTab(manifest, panel) });
     return out;
   }
 
-  /** The fields a server sent (T263): on a mirror they become the components the panels read. The kernel's own are never touched. */
-  takePanelFields(fields: unknown): void {
-    if (!fields || typeof fields !== 'object') return;
-    const named = new Set(this.uiPanels().flatMap(({ panel }) => panel.elements.map((e) => e.field).filter((c): c is string => !!c)));
-    for (const [campo, v] of Object.entries(fields as Record<string, unknown>)) {
-      if (!named.has(campo) || !PANEL_FIELD_RE.test(campo) || !['string', 'number', 'boolean'].includes(typeof v)) continue;
-      const [c, f] = campo.split('.');
-      if (KERNEL_COMPONENTS.has(c)) continue;
-      const comp = this.ecs.get(this.wandererEntity, c);
-      if (comp && typeof comp === 'object') comp[f] = v;
-      else this.ecs.set(this.wandererEntity, c, { [f]: v });
-    }
+  /**
+   * The panel open to each wanderer (T782, ADR-0430), one at a time: what they may act on, and what of their fields a session tells their client.
+   * Of this session only: a world opened again has none open.
+   */
+  private readonly panelsOpen = new Map<string, OpenPanel>();
+  private panelTurn = 0;
+  /** When something was opened to each wanderer outside what they do, in seconds of the world: the last minute's (`mayOpen`). */
+  private readonly unasked = new Map<string, number[]>();
+
+  /** The panel open to a wanderer now, the one acting if not said. */
+  panelOpen(id = this.wanderer().id): OpenPanel | undefined {
+    return this.panelsOpen.get(id);
   }
 
-  uiPanels(): Array<{ module: string; panel: UiPanel }> {
-    return [...this.modules.values()].filter((m) => m.manifest.ui?.elements?.length).map((m) => ({ module: m.manifest.id, panel: m.manifest.ui! }));
+  /** An open panel as its module has it now, if it still does. */
+  private panelOf(o: OpenPanel | undefined): ModulePanel | undefined {
+    const m = o && this.modules.get(o.module)?.manifest;
+    const panel = m && panelsOf(m).find((p) => p.id === o.panel);
+    return panel && { module: o.module, panel, tab: isTab(m, panel) };
+  }
+
+  /** The wanderer acting opens a tab of the inventory (T782): a panel that is no tab only its module opens. On the bench, any. */
+  openPanel(id: string): boolean {
+    const p = this.uiPanels().find((x) => x.panel.id === id && (x.tab || !!this.bench));
+    if (!p) return false;
+    this.showPanel(this.wanderer().id, p, {});
+    return true;
+  }
+
+  /** The wanderer acting closes the panel before them; with `id`, only if it is that one. */
+  closePanel(id?: string): void {
+    const o = this.panelOpen();
+    if (o && (id === undefined || o.panel === id)) this.shutPanel(this.wanderer().id);
+  }
+
+  /** A panel is before a wanderer: it takes the place of the other; the same one from the same thing stays as it is. */
+  private showPanel(chi: string, p: ModulePanel, how: { entity?: Id; by?: string }): void {
+    const was = this.panelsOpen.get(chi);
+    if (was && was.module === p.module && was.panel === p.panel.id && was.entity === how.entity) return;
+    if (was) this.happened('panel:closed', this.panelTold(chi, was), chi, this.panelHearer(was));
+    // A mirror's own number is below zero: what the server says of the same panel is another opening, and wins.
+    const o: OpenPanel = { module: p.module, panel: p.panel.id, n: ++this.panelTurn * (this.mirror ? -1 : 1), ...(how.entity !== undefined ? { entity: how.entity } : {}), ...(how.by !== undefined ? { by: how.by } : {}) };
+    this.panelsOpen.set(chi, o);
+    this.happened('panel:opened', this.panelTold(chi, o), chi, this.panelHearer(o));
+    this.bus.emit('ui:panel', { chi, ...o });
+  }
+
+  /** The panel before a wanderer is there no more. */
+  private shutPanel(chi: string): void {
+    const o = this.panelsOpen.get(chi);
+    if (!o) return;
+    this.panelsOpen.delete(chi);
+    this.happened('panel:closed', this.panelTold(chi, o), chi, this.panelHearer(o));
+    this.bus.emit('ui:panel', { chi });
+  }
+
+  /** What the events of a panel say (T782); and that its module hears them, and no other: what a wanderer looks at is told to nobody else. */
+  private panelTold(chi: string, o: OpenPanel): Record<string, unknown> {
+    return { who: this.wanderersById.get(chi)?.entity, panel: o.panel, target: o.entity };
+  }
+  private panelHearer(o: OpenPanel): { to: string; hop: number } {
+    return { to: o.module, hop: this.hearing?.hop ?? 0 };
+  }
+
+  /**
+   * `ui.open(user, panel, { entity = })` (T782, ADR-0430): only to the wanderer the Lua running is the doing of (`doingOf`), so that a module never
+   * puts a window before somebody who did nothing; the module's own panel of that name first, then another's; from a thing only if it is at
+   * hand. True, or why not.
+   */
+  private panelAsked(user: unknown, id: unknown, entity: unknown): true | PanelReason {
+    const chi = this.mirror ? undefined : this.doingOf();
+    if (chi === undefined || typeof user !== 'number' || this.wandererOf(user) !== chi) return 'user';
+    const named = this.uiPanels().filter((x) => x.panel.id === id);
+    const p = named.find((x) => x.module === this.luaModule) ?? named[0];
+    if (!p) return 'panel';
+    let from: Id | undefined;
+    if (entity !== undefined && entity !== null) {
+      if (typeof entity !== 'number' || !this.panelAtHand(chi, entity)) return 'entity';
+      from = entity;
+    }
+    const was = this.panelsOpen.get(chi);
+    if (was?.module === p.module && was.panel === p.panel.id && was.entity === from) return true;
+    if (!this.mayOpen('ui.open', chi)) return 'often';
+    this.showPanel(chi, p, { ...(from !== undefined ? { entity: from } : {}), ...(this.luaModule !== undefined ? { by: this.luaModule } : {}) });
+    return true;
+  }
+
+  /** `ui.close(user)` (T782): a module closes a panel of its own, or one it opened; never another's. Whether it did. */
+  private panelDropped(user: unknown): boolean {
+    const chi = typeof user === 'number' && !this.mirror ? this.wandererOf(user) : undefined;
+    const o = chi !== undefined ? this.panelsOpen.get(chi) : undefined;
+    if (!o || this.luaModule === undefined || (o.module !== this.luaModule && o.by !== this.luaModule)) return false;
+    this.shutPanel(chi!);
+    return true;
+  }
+
+  /**
+   * Whether a module may open something to a wanderer now (T782, rule 8e): in their own action always, they asked; in an event they caused only
+   * so many times in a minute of the world, or a module that hears its own window close would never let them go.
+   */
+  private mayOpen(what: 'ui.open' | 'world.open', chi: string): boolean {
+    if (!this.hearing) return true;
+    const L = LUA_LIMITS.panels.unasked.value;
+    const recent = (this.unasked.get(chi) ?? []).filter((t) => this.time - t < 60);
+    if (recent.length >= L) {
+      this.noteLimitGap(what, this.luaModule, `al più ${L} finestre in un minuto del mondo aperte a un viandante fuori da ciò che fa`);
+      return false;
+    }
+    this.unasked.set(chi, [...recent, this.time]);
+    return true;
+  }
+
+  /** Whether a thing a panel is opened from is at hand: there, within `reach` of the wanderer; or what they stand on or are carried by, wherever they are on it. */
+  private panelAtHand(chi: string, entity: Id): boolean {
+    const p = this.ecs.alive.has(entity) ? this.ecs.get(entity, 'pos') : undefined;
+    if (!p) return false;
+    return this.as(chi, () => {
+      const at = this.wandererCarpet();
+      return Math.hypot(p.x - at.x, p.y - at.y) <= LUA_LIMITS.panels.reach.value || this.aboard() === entity || this.carrierOf(this.wandererEntity)?.by === entity;
+    });
+  }
+
+  /** The panels that cannot stay open are closed (T782), a few times a second: the module or its panel is gone, or the thing is, or it is far. */
+  private panelsTick(): void {
+    if (!this.panelsOpen.size || this.tickCount % 10 !== 0) return;
+    for (const [chi, o] of [...this.panelsOpen]) if (!this.wanderersById.has(chi) || !this.panelOf(o) || (o.entity !== undefined && !this.panelAtHand(chi, o.entity))) this.shutPanel(chi);
+  }
+
+  /**
+   * What the wanderer acting does on the panel before them (T782): a button, a row, a line, a cell, a key. The panel must be the one open to them
+   * and its thing still at hand, the element must be in it (`panelUse`); then its module's `on_ui(user, action, value, ctx)`. True, or why it
+   * goes no further: the one door for the page, for what comes from a client and for the bench.
+   */
+  usePanel(id: string, use: PanelUse): true | string {
+    const o = this.panelOpen();
+    const p = o?.panel === id ? this.panelOf(o) : undefined;
+    if (!o || !p) return PANEL_WORDS.shut;
+    if (o.entity !== undefined && !this.panelAtHand(this.wanderer().id, o.entity)) {
+      this.shutPanel(this.wanderer().id);
+      return PANEL_WORDS.shut;
+    }
+    const got = panelUse(p.panel, use, (f) => this.uiValue(f));
+    if ('why' in got) return got.why;
+    if (!this.sandbox.has(p.module, 'on_ui')) return true;
+    const { value, failed } = this.runModule(p.module, 'on_ui', this.wandererEntity, got.action, got.value, flat({ panel: o.panel, entity: o.entity, ...got.ctx }));
+    if (!failed && typeof value === 'string' && value) this.message(value);
+    return true;
+  }
+
+  /** A button of a tab pressed by the wanderer acting, who opens it first if it is not before them (the bench): see `usePanel`. */
+  uiAction(id: string, action: string): void {
+    if (this.panelOpen()?.panel !== id) this.openPanel(id);
+    this.usePanel(id, { op: 'button', id: action });
+  }
+
+  /**
+   * What the panel before the wanderer acting shows (T263, ADR-0139; T782): the value of every field its elements name, and nothing else (rule
+   * 8f): a field of a component that the open panel does not name never leaves the server. Nothing without an open panel.
+   */
+  panelFields(): Record<string, PanelValue> {
+    const p = this.panelOf(this.panelOpen());
+    if (!p) return {};
+    const { fields, left } = panelValues(p.panel, (f) => this.uiValue(f));
+    if (left.length) this.noteLimitGap('ui.fields', p.module, `il pannello «${p.panel.id}» mostra più di ${LUA_LIMITS.panels.fields.value} caratteri: resta fuori ${left.join(', ')}`);
+    return fields;
+  }
+
+  /** The panel before the wanderer acting as a session tells their client (T782): which one, which opening, what it shows. */
+  panelSeen(): PanelView | undefined {
+    const o = this.panelOpen();
+    return o && { module: o.module, id: o.panel, n: o.n, fields: this.panelFields() };
+  }
+
+  /**
+   * What the server says of the panel before the wanderer of this mirror (T782): that one is open here, and all it shows goes in the components
+   * its elements read (`uiValue`), never in the kernel's own; undefined, or one this client's files do not have, and none is.
+   */
+  takePanel(v: PanelView | undefined): void {
+    if (!this.mirror) return;
+    const chi = this.wanderer().id;
+    const o: OpenPanel | undefined = v && { module: v.module, panel: v.id, n: v.n };
+    const p = this.panelOf(o);
+    if (!v || !o || !p) return this.shutPanel(chi);
+    for (const { field } of panelReads(p.panel)) {
+      const [c, f] = field.split('.');
+      if (KERNEL_COMPONENTS.has(c)) continue;
+      const now = v.fields[field] ?? undefined;
+      const comp = this.ecs.get(this.wandererEntity, c);
+      if (now === undefined) {
+        if (comp && typeof comp === 'object') delete comp[f];
+      } else if (comp && typeof comp === 'object') comp[f] = now;
+      else this.ecs.set(this.wandererEntity, c, { [f]: now });
+    }
+    const was = this.panelsOpen.get(chi);
+    this.panelsOpen.set(chi, o);
+    // The one opened here from its tab, now with the server's number: it is before them already.
+    if (was?.module === o.module && was.panel === o.panel && (was.n === o.n || was.n < 0)) return;
+    this.bus.emit('ui:panel', { chi, ...o });
   }
 
   /** What sits in the slots of every panel: player component `slots` (kernel-owned). */
@@ -24784,19 +24989,12 @@ export class Kernel {
     if (!failed && typeof value === 'string' && value) this.message(value);
   }
 
-  /** A button of a panel: the module's on_ui(user, action). */
-  uiAction(panelId: string, action: string): void {
-    const p = this.uiPanels().find((x) => x.panel.id === panelId);
-    if (!p || !this.sandbox.has(p.module, 'on_ui')) return;
-    const { value, failed } = this.runModule(p.module, 'on_ui', this.wandererEntity, action);
-    if (!failed && typeof value === 'string' && value) this.message(value);
-  }
-
-  /** A field of a player component for bars and texts ("needs.health"). */
-  uiValue(campo: string | undefined): unknown {
-    if (!campo) return undefined;
-    const [c, f] = campo.split('.');
-    return this.ecs.get(this.wandererEntity, c)?.[f];
+  /** A field of a component of the wanderer acting, as the elements of a panel name it ("needs.health"). */
+  uiValue(field: string | undefined): unknown {
+    if (!field) return undefined;
+    const [c, f] = field.split('.');
+    const comp = this.ecs.get(this.wandererEntity, c);
+    return comp && typeof comp === 'object' && Object.hasOwn(comp, f) ? comp[f] : undefined;
   }
 
   /**
@@ -27763,6 +27961,7 @@ export class Kernel {
     if (this.zone === 'corona') this.archive.meet(this.wandererPos().x, this.wandererPos().y);
     this.npc.tick();
     this.phaseTick();
+    this.panelsTick();
     if (this.repo.backend && this.tickCount % (60 * 120) === 0) this.saveState();
     // Transcended: nothing is lost any more (needs stay full, no death).
     if (this.exitedOnce) {

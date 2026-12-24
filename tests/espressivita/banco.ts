@@ -42,9 +42,11 @@ export async function expectForgeable(id: string, extras: string[] = []): Promis
   const k = await Kernel.boot({ files: universeWith(...extras), store: memoryStore(), ai: new MockAiModels() });
   const manifest = manifestOf(id);
   if (manifest.kind === 'system') {
-    const { panel, errors } = cleanPanel(manifest.ui ?? {}, manifest.ui?.id ?? 'x');
-    expect(errors).toEqual([]);
-    expect(panel?.elements.length).toBe(manifest.ui?.elements.length);
+    for (const ui of [manifest.ui ?? { id: 'x', title: '', elements: [] }].flat()) {
+      const { panel, errors } = cleanPanel(ui, ui.id);
+      expect(errors).toEqual([]);
+      expect(panel?.elements.length).toBe(ui.elements.length);
+    }
   }
   expect(k.validator.validateForged(manifest, logicOf(id), new Set(k.modules.keys()), { system: true })).toEqual([]);
   return k;

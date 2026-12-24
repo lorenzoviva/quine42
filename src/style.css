@@ -467,14 +467,56 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--neon-pink); }
 #graph .note { color: var(--dim); font-size: var(--text-13); min-height: 1.2em; }
 @media (max-width: 900px) { #graph .body { flex-direction: column; } #graph .side { width: auto; max-height: 30vh; } }
 
-#inventory .panel-ui { display: flex; flex-direction: column; gap: var(--space-5); }
+/* The panels of the modules (ADR-0028, ADR-0430), drawn by src/ui/modulepanel.ts. One a module opens has the window for itself, as wide as it needs. */
+#inventory .panel-ui { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+#inventory .window.alone { --panel-w: var(--measure-521); width: min(var(--panel-w), calc(100vw - var(--space-21))); }
+#inventory .window.alone .title { min-width: 0; overflow-wrap: anywhere; }
+#inventory .window.alone .cross { margin-left: auto; }
 #inventory .uirow { display: grid; grid-template-columns: var(--measure-89) var(--measure-47) 1fr; align-items: center; gap: var(--space-8); font-size: var(--text-13); }
 #inventory .uirow .l { color: var(--dim); }
+#inventory .uirow .v { min-width: 0; overflow-wrap: anywhere; }
+#inventory .uirow .l + .v { grid-column: 2 / -1; }
 #inventory .uirow .bar { grid-column: span 1; height: 8px; background: var(--comic-ink); border: 1px solid var(--line); position: relative; width: var(--measure-47); }
 #inventory .uirow .bar .fill { position: absolute; inset: 0 auto 0 0; background: var(--gold); }
 #inventory .uislot { width: var(--measure-47); height: var(--measure-47); border: 1px dashed var(--line); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 #inventory .uislot.full { border-style: solid; border-color: var(--gold); }
 #inventory .uislot .hint { color: var(--dim); }
+#inventory .uilabel { font-size: var(--text-13); white-space: pre-line; overflow-wrap: anywhere; }
+#inventory .uiblock { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+#inventory .uiblock > .l, #inventory .uiwrite > .l { color: var(--dim); font-size: var(--text-13); }
+#inventory .uilist { display: flex; flex-direction: column; max-height: 40vh; overflow: auto; background: var(--synth-bg); border: var(--border-ink-thick); }
+#inventory .uilist:empty { display: none; }
+#inventory .uiitem {
+  flex-shrink: 0; width: 100%; min-height: calc(var(--space-21) + var(--space-5)); padding: var(--space-3) var(--space-8); text-align: left; font-size: var(--text-13); white-space: pre-wrap; overflow-wrap: anywhere;
+  background: none; color: var(--fg); border: 0; border-bottom: 1px solid var(--line); box-shadow: none;
+}
+#inventory button.uiitem:hover, #inventory button.uiitem:focus-visible { background: var(--neon-cyan); color: var(--comic-ink); transform: none; box-shadow: none; outline: none; }
+#inventory .uiwrite { display: flex; align-items: center; gap: var(--space-5); }
+#inventory .uiline { flex: 1; min-width: 0; font: var(--text-13)/var(--leading-snug) var(--mono); padding: var(--space-5) var(--space-8); }
+/* A grid of characters: `--cols` cells a row, each `--cw` × `--ch` pixels as the page lets it. A figure of chess is a letter, not a picture. */
+#inventory .uigrid {
+  --cols: 8; --cw: var(--space-21); --ch: var(--space-21);
+  display: grid; grid-template-columns: repeat(var(--cols), var(--cw)); grid-auto-rows: var(--ch); align-self: center; overflow: hidden; text-align: center;
+  border: var(--border-ink-thick); box-shadow: 3px 3px 0 var(--neon-cyan); font: calc(var(--ch) * 0.74)/var(--ch) var(--mono); font-variant-emoji: text;
+  -webkit-user-select: none; user-select: none;
+}
+#inventory .uigrid.tall { font-size: calc(var(--cw) * 1.64); }
+#inventory .uigrid > span { overflow: hidden; white-space: pre; }
+#inventory .uigrid.pick > span { cursor: pointer; }
+#inventory .uigrid.pick > span:hover { outline: 2px solid var(--neon-yellow); outline-offset: -2px; }
+/* The keys of a grid, for a finger only: the directions as on a keyboard, «usa» and the other beside them. */
+#inventory .uikeys { display: none; }
+.touch #inventory .uikeys {
+  display: grid; align-self: center; gap: var(--space-5); grid-template-columns: repeat(3, var(--measure-55)) var(--space-13) var(--measure-55); grid-auto-rows: var(--measure-55);
+  grid-template-areas: '. up . . use' 'left down right . alt'; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.touch #inventory .uikeys button { width: 100%; height: 100%; padding: 0; font-size: var(--text-21); line-height: 1; touch-action: none; }
+#inventory .key-up { grid-area: up; }
+#inventory .key-left { grid-area: left; }
+#inventory .key-down { grid-area: down; }
+#inventory .key-right { grid-area: right; }
+#inventory .key-use { grid-area: use; }
+#inventory .key-alt { grid-area: alt; }
 
 #login {
   position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 80; width: min(var(--measure-377), calc(100vw - var(--space-34)));
@@ -549,11 +591,11 @@ input[type='checkbox'], input[type='radio'] { accent-color: var(--neon-pink); }
 .credit-exhausted-window .modal-actions { display: flex; gap: var(--space-13); flex-wrap: wrap; }
 
 /* --- The theme's windows (T106): ink outline, hard neon shadow, Ben-Day dots behind the words --- */
-#chat input, #profile input[type='text'], #profile textarea, #actions input, #inventory .freeline input,
+#chat input, #profile input[type='text'], #profile textarea, #actions input, #inventory .freeline input, #inventory .uiline,
 #genesis textarea, #genesis .game select, #genesis .window > label select, #lobby input[type='number'], #lobby select {
   background: var(--synth-bg); color: var(--fg); border: var(--border-ink-thick); box-shadow: 2px 2px 0 var(--neon-cyan); outline: none;
 }
-#chat input:focus, #profile input[type='text']:focus, #profile textarea:focus, #actions input:focus, #inventory .freeline input:focus,
+#chat input:focus, #profile input[type='text']:focus, #profile textarea:focus, #actions input:focus, #inventory .freeline input:focus, #inventory .uiline:focus,
 #genesis textarea:focus, #genesis .game select:focus, #lobby input[type='number']:focus, #lobby select:focus {
   border-color: var(--neon-yellow); box-shadow: 3px 3px 0 var(--neon-pink);
 }
@@ -726,10 +768,20 @@ li.touch-only { display: none; }
 .touch #touch.covered { z-index: 36; }
 .touch #inventory { justify-content: flex-start; padding-left: var(--space-8); }
 .touch #inventory .window { width: min(calc(var(--measure-843) + var(--measure-47)), calc(100vw - var(--space-8) - var(--space-21) - var(--measure-76) - var(--space-13))); }
+/* A module's panel with fingers: a row or a line as large as one, the text of a line at the size a phone does not zoom. */
+.touch #inventory .window.alone { width: min(max(var(--panel-w), var(--measure-377)), calc(100vw - var(--space-8) - var(--space-21) - var(--measure-76) - var(--space-13))); }
+.touch #inventory button.uiitem, .touch #inventory .uiline, .touch #inventory .uisend, .touch #inventory .panel-ui button.primary { min-height: var(--touch-target); }
+.touch #inventory .uisend { min-width: var(--touch-target); }
+.touch #inventory .uiline { font-size: var(--text-18); }
 @media (max-height: 520px) {
   #inventory .head { padding: var(--space-5) var(--space-8); gap: var(--space-8); }
   #inventory .body { padding: var(--space-8); gap: var(--space-8); }
   #inventory .details .big { padding: var(--space-2); }
+  /* A grid one plays with the fingers: its keys beside it, or one of the two would be out of the page. */
+  .touch #inventory .window.alone { width: calc(100vw - var(--space-8) - var(--space-21) - var(--measure-76) - var(--space-13)); }
+  .touch #inventory .panel-ui.keyed { flex-flow: row wrap; align-items: center; justify-content: center; gap: var(--space-5) var(--space-13); }
+  .touch #inventory .panel-ui.keyed > :not(.uiblock, .uikeys) { flex-basis: 100%; }
+  .touch #inventory .panel-ui.keyed > .uiblock { flex: 1 1 0; }
 }
 
 /* --- Every window has a way out by a finger (T393, the census in src/ui/panels.ts) --- */

@@ -86,6 +86,8 @@ export function fakeHost() {
     make_container: () => false,
     item_bonus: () => 0,
     slot_get: () => undefined,
+    panel_open: () => 'user',
+    panel_close: () => false,
     fault: (k, m) => {
       faults[k] = m;
     },

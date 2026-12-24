@@ -17,6 +17,7 @@ import type { CarrierView } from '../kernel/carrier';
 import type { SpendView } from '../kernel/ai/usage';
 import type { WindView } from '../kernel/wind';
 import type { AmbientView } from '../kernel/ambient';
+import type { PanelUse, PanelView } from '../kernel/modulepanel';
 import type { WorksView } from '../kernel/seatworks';
 import type { UnderView } from '../kernel/netunder';
 import type { TrackView } from '../kernel/track';
@@ -53,8 +54,6 @@ export interface MyState {
   credits?: number;
   /** What the models cost in this session as this wanderer is shown it (T496): the world's to the master, their own to the others (`SpendView`). */
   spend?: SpendView;
-  /** What the panels of the mechanics show (T263, ADR-0139): `component.field` → value, only the fields a manifest's `ui` names. */
-  fields?: Record<string, string | number | boolean>;
   /**
    * The wanderer's own requests the Council is not there for now (T665, ADR-0349; `WANDERER_TASKS`): the client's menu has no «Altro…», no
    * free crafting and no new combination where they are missing. Absent: the Council is there for all of them.
@@ -297,8 +296,12 @@ export type ClientMsg =
   | { t: 'container'; seq: number; entity: number; op: 'open' | 'take' | 'put'; slot?: number }
   /** Making something: a known recipe, a free description, or two things carried put together. */
   | { t: 'craft'; seq: number; recipe?: string; text?: string; combine?: [number, number] }
-  /** A panel of a mechanic (ADR-0028): something put into or taken from its slot `socket`, or a button. */
-  | { t: 'panel'; seq: number; panel: string; op: 'put' | 'remove' | 'button'; socket?: string; slot?: number; action?: string }
+  /**
+   * A panel of a module (ADR-0028, ADR-0430): opened from its tab, or closed; something put into or taken from its slot `socket`; what is done
+   * on it (`PanelUse`), by the id of the element (`action`): a button, a row of a list or a cell of a grid (`index`, from 1), a line
+   * written (`text`), a key (`key`). The server takes only what is done on the panel open to that wanderer, on an element it has.
+   */
+  | { t: 'panel'; seq: number; panel: string; op: 'open' | 'close' | 'put' | 'remove' | PanelUse['op']; socket?: string; slot?: number; action?: string; index?: number; text?: string; key?: string }
   /** An action learned on a kind of terrain, done on a tile (ADR-0029). */
   | { t: 'tile'; seq: number; col: number; row: number; action: string }
   /**
@@ -359,13 +362,16 @@ export type ServerMsg =
    * `ambient` (T774, ADR-0427): what the places around the wanderer look like of what the modules asked (`AmbientView`: the looks, and which one
    * each place has), as often as the wind and only when it changed; `null` when they look as the hour makes them again. Never who asked it, nor
    * until when (rule 8f, V-069).
+   * `panel` (T263, T782, ADR-0430): the panel open to this wanderer and what it shows, only the fields its elements name (`PanelView`), when it
+   * changed: at an opening all of them, then those that changed; `null` when none is open any more. Whatever opened it, theirs alone.
+   * `opened` (T782): a container the world opened to this wanderer outside what they do (`world.open` in an event they caused).
    * `pace` (T373): the pace of the world, to every client, in `welcome` when it is not `normal` and in `update` when it changes: the HUD says
    * that the world is held, outside the world (D54.4).
    * `broken` (T296, ADR-0172): the brought cards that do not work in the world, when the list changes: every client draws the generic of their
    * class in their place, as the world does, and the master's console shows why.
    */
   /** `ack` (T658): with `me`, the last step of this client the server had read when it had them there. */
-  | ({ t: 'update'; me?: Me; ack?: number; state?: MyState; chunks?: ChunkView[]; entities?: EntityView[]; gone?: number[]; wanderers?: OtherView[]; departed?: string[]; players?: PlayerSpot[]; notices?: Notice[]; broken?: BrokenCard[]; pace?: WorldPace; wind?: WindView | null; ambient?: AmbientView | null } & Clock)
+  | ({ t: 'update'; me?: Me; ack?: number; state?: MyState; chunks?: ChunkView[]; entities?: EntityView[]; gone?: number[]; wanderers?: OtherView[]; departed?: string[]; players?: PlayerSpot[]; notices?: Notice[]; broken?: BrokenCard[]; pace?: WorldPace; wind?: WindView | null; ambient?: AmbientView | null; panel?: PanelView | null; opened?: ContainerView } & Clock)
   /**
    * The step was not possible (too fast, through a wall), or the world moved them (T442: a hull's push, over the side): the wanderer is here; on a
    * deck, there on it too; and what carries them now (T511), or nothing: a correction that lets them go comes before the update that would say it.

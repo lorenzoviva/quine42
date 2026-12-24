@@ -4,7 +4,7 @@
 //
 //   1. the Lua API (`LUA_PRIMITIVES`), what the sandbox gives beside it (`LUA_GLOBALS`), the hooks the kernel calls (`LUA_HOOKS`), the events
 //      that cross (`LUA_EVENTS`), the fields of the registries Lua reads (`LUA_REGISTRY_FIELDS`), what a module may ask the Council
-//      (`LUA_ASKS`), the components the kernel knows (`LUA_COMPONENTS`), the effects (`EFFECTS`);
+//      (`LUA_ASKS`), the elements of a panel (`PANEL_ELEMENTS`), the components the kernel knows (`LUA_COMPONENTS`), the effects (`EFFECTS`);
 //   2. the fields of a manifest (`MANIFEST_FIELDS`);
 //   3. the tags of the MarkovJunior of the game (`MJ_TAGS`);
 //   4. the tasks of the Council: `CENSUS` (coefficients.ts), each with its shape and the lanes it writes in.
@@ -20,7 +20,7 @@
 
 import type { CoefficientKey } from './coefficients';
 import type { Host } from './sandbox';
-import type { EffectType, Manifest } from './types';
+import type { EffectType, Manifest, UiElement } from './types';
 
 // ---------------------------------------------------------------------------------------------------------------- 1. The Lua API
 
@@ -69,7 +69,8 @@ export const LUA_SECTIONS = [
   {
     id: 'panels',
     title: 'Panels',
-    intro: 'The fields of the panels (`field` of a `bar` or of a `text`) reach every wanderer from their own body: what the panel shows must be written in a component of the wanderer, not in a shared entity.',
+    intro:
+      'A module brings panels in the `ui` of its manifest: `{"id":"desk","title":"Lo scrittoio","elements":[…]}`, or a list of them. A panel of a system is a tab of the inventory (with `"tab": false` it is not); `ui.open` opens one from anything one uses. What an element shows (its `field`, `"component.field"`) is read from a component of the wanderer who looks, never from a shared entity: write to each wanderer their own, and a change shows by itself.',
   },
 ] as const;
 export type LuaSectionId = (typeof LUA_SECTIONS)[number]['id'];
@@ -142,6 +143,20 @@ const fieldsOf = (r: LuaRegistry): string => Object.entries(LUA_REGISTRY_FIELDS[
 export const LUA_KNOBS = ['sessions', 'dialogues', 'plots', 'reviews', 'models', 'people', 'inhabitants', 'packs', 'entities', 'pieces', 'chunks', 'words', 'looks', 'actions', 'magic', 'death', 'repairs', 'studio', 'lives', 'interiors', 'scripts'] as const satisfies readonly CoefficientKey[];
 const KNOBS_WHOLE: [Exclude<CoefficientKey, (typeof LUA_KNOBS)[number]>] extends [never] ? true : { notSaid: Exclude<CoefficientKey, (typeof LUA_KNOBS)[number]> } = true;
 void KNOBS_WHOLE;
+
+/** The keys a `grid` with `keys` gives its module (T782, ADR-0430): the four ways and two more, by the names of the actions of `input`. */
+export const PANEL_KEYS = ['up', 'down', 'left', 'right', 'use', 'alt'] as const;
+export type PanelKey = (typeof PANEL_KEYS)[number];
+
+/** Why `ui.open` opens nothing (T782): what it gives back beside `false`, a closed list in English. */
+export const PANEL_REASONS = {
+  user: 'not the wanderer your code is running for: they neither act now nor caused the event being heard',
+  panel: 'no module has a panel with that id',
+  entity: 'it is not there, or it is too far from them',
+  often: 'too many were opened to them lately outside what they do',
+} as const;
+export type PanelReason = keyof typeof PANEL_REASONS;
+const panelReasons = (): string => Object.entries(PANEL_REASONS).map(([k, doc]) => `\`"${k}"\` (${doc})`).join(', ');
 
 /** The skies `world.ambient_set("sky", …)` knows (T774, ADR-0427): `clear` is the sky as the hour makes it. */
 export const LUA_SKIES = ['clear', 'overcast', 'storm', 'dusk'] as const;
@@ -267,7 +282,9 @@ export const LUA_PRIMITIVES = [
   // --- asking the Council
   { name: 'council.ask', since: '0.14', args: 'kind, data', returns: 'a ticket (a text), or `nil, why`', for: 'engineer', section: 'council', host: ['ask'], limits: '2 tickets open and 6 questions an hour of the world for a module; `data` at most 1 KB; one question may follow an answer, none after it', doc: 'Asks the Council one of the kinds of question below, with `data` a table of the fields of that kind. The module must name `"council:answer"` in its `events`: the answer comes there, at a later tick, with the ticket. `nil, why` when the question is not taken: `"kind"`, `"data"` (a field missing, unknown or too long: your fault says which), `"listen"` (the module does not listen to the answer), `"ref"` (a reference names nothing the world has now), `"open"` and `"hour"` (too many questions), `"hop"` (asked from the answer of a question that was itself asked from an answer). Who pays is the wanderer whose action or event your code is running for, else the world: you never say who. Never in `update` at every tick: ask when something happens, keep the ticket in the store or in a component, and do what you would have done without the Council when the answer says so.' },
   // --- panels
-  { name: 'ui.slot', since: '0.1', args: 'panel, slot', returns: 'the item in that slot, or `nil`', for: 'engineer', section: 'panels', host: ['slot_get'], doc: '' },
+  { name: 'ui.slot', since: '0.1', args: 'panel, slot', returns: 'the item in that slot, or `nil`', for: 'engineer', section: 'panels', host: ['slot_get'], doc: 'What sits in the slots of a panel is the wanderer\'s, the same whatever thing the panel is opened from.' },
+  { name: 'ui.open', since: '0.14', args: 'user, panel, {entity=}', returns: '`true`, or `false, why`', for: 'engineer', section: 'panels', host: ['panel_open'], limits: '6 a minute of the world to a wanderer outside their own action', doc: `Opens a panel to the wanderer who acts: from \`on_act(id, user, action)\` of a thing (a terminal, a chessboard, a counter) with \`entity = id\`, or while your module hears an event they caused, with \`data.who\`; to them and to nobody else. \`panel\` is the id of a panel of this module, or else of another. It takes the place of the one before them; it closes when they close it, when they go away from \`entity\`, when that is gone. \`why\` is one of ${panelReasons()}.` },
+  { name: 'ui.close', since: '0.14', args: 'user', returns: '`true`, or `false` when they have none of yours open', for: 'engineer', section: 'panels', host: ['panel_close'], doc: 'Closes the panel open to a wanderer, if it is of this module or this module opened it (a game that is over).' },
   { name: 'items.bonus', since: '0.1', args: 'id, name', returns: 'a number, 0 if none', for: 'engineer', section: 'panels', host: ['item_bonus'], doc: 'A number of the item\'s bonus (`defense`, `attack`, `speed`, `weight`, `light`, `warmth`); `climb` is the kernel\'s: the levels of a cliff a rope or a pick lets one climb, never climb in Lua.' },
 ] as const satisfies readonly LuaPrimitive[];
 
@@ -347,8 +364,8 @@ export const LUA_HOOKS: readonly LuaHook[] = [
   { name: 'on_interact', since: '0.1', args: 'id, user', for: 'engineer', doc: 'For things with a single interaction: return the text to show.' },
   { name: 'on_use', since: '0.1', args: 'user, item', for: 'engineer', doc: 'When the wanderer uses the tool from the inventory: return the text. To consume it: `inventory.remove(user, item, 1)`.' },
   { name: 'on_action', since: '0.1', args: 'user, target, item', for: 'engineer', doc: 'When the tool is held and the wanderer presses F; `target` is the entity in front of them or `nil`. Return the text.' },
-  { name: 'on_slot', since: '0.1', args: 'user, slot, item, panel', for: 'engineer', of: 'a system with a panel', doc: 'When an item goes into a slot of the module\'s panel, or out of it (`item` is nil then).' },
-  { name: 'on_ui', since: '0.1', args: 'user, action', for: 'engineer', of: 'a system with a panel', doc: 'When the wanderer presses a button of the module\'s panel: `action` is the id of the button.' },
+  { name: 'on_slot', since: '0.1', args: 'user, slot, item, panel', for: 'engineer', of: 'a module with a panel', doc: 'When an item goes into a slot of the module\'s panel, or out of it (`item` is nil then).' },
+  { name: 'on_ui', since: '0.1', args: 'user, action, value, ctx', for: 'engineer', of: 'a module with a panel', doc: 'When the wanderer uses an element of a panel of the module: `action` is the id of the element, `value` what they chose or wrote (see the elements of a panel; nil for a button), `ctx` a table of its own, `{panel=, entity=, row=, col=, text=}`: the panel, the thing it was opened from, where the cell is, what the row says, each only where there is one. Return a text to say, or nothing.' },
   { name: 'on_return', since: '0.1', args: 'place, elapsed', for: 'engineer', doc: 'When a place nobody was seeing is seen again, with the seconds passed (there, meanwhile, Lua was not running).' },
   { name: 'on_event', since: '0.14', args: 'name, data', for: 'engineer', of: 'a module that says `events`', doc: 'When something the module listens to happened: `name` is the event as its manifest names it, `data` a table of its own (a copy: read it, keep it, change it). It is called at the tick after, never while the thing happens; an event a wanderer caused is heard as that wanderer (`world.player()` is their body, `world.say` reaches them). Keep nothing in Lua variables between two events: what must last goes in a component or in the store.' },
   { name: 'update', since: '0.1', args: 'dt', for: 'engineer', of: 'a system', doc: 'At every tick, only for systems.' },
@@ -424,7 +441,59 @@ export const LUA_LIMITS = {
     fade: limit(2, 'the seconds a change of the light or of the ground takes on screen, at least: no module makes a screen flash'),
     falling: limit(1400, 'the particles of what falls that a client draws at once'),
   },
+  // The panels of the modules (T782, ADR-0430).
+  panels: {
+    panels: limit(4, 'the panels of a module'),
+    elements: limit(24, 'the elements of a panel'),
+    rows: limit(32, 'the rows of a `list`'),
+    row: limit(120, 'the characters of a row of a `list`'),
+    text: limit(200, 'the characters of a `label` and of what a `text` shows'),
+    line: limit(80, 'the characters of a line written in an `input`'),
+    cols: limit(32, 'the columns of a `grid`'),
+    lines: limit(24, 'the rows of a `grid`'),
+    palette: limit(16, 'the colours of a `grid`'),
+    fields: limit(4096, 'the characters, written as JSON, of all that the panel open to a wanderer shows: a field with no room left is not shown'),
+    reach: limit(6, 'how far from the thing a panel was opened from one may go, in tiles: beyond, it closes'),
+    unasked: limit(6, 'the panels and the containers opened to a wanderer outside their own action, in an event they caused, in a minute of the world: beyond, they are refused'),
+    uses: limit(10, 'what a wanderer does on a panel in a second (a press, a row, a cell, a key): beyond, it goes no further than the server\'s door'),
+    written: limit(4, 'the lines a wanderer writes in an `input` in a second: the same'),
+  },
 } as const satisfies Record<string, Record<string, LuaLimit>>;
+
+/** A kind of element of a panel: what its use gives the module, what one sees, and one as a manifest writes it. */
+export interface PanelElementKind {
+  /** The fields it must have, beside `type`. */
+  needs: readonly (keyof UiElement)[];
+  /** The other fields it may have (`label` may stand on any). */
+  may: readonly (keyof UiElement)[];
+  /** What `on_ui(user, action, value, ctx)` receives, when its use gives the module something. */
+  gives?: string;
+  doc: string;
+  example: string;
+}
+
+const PANEL = LUA_LIMITS.panels;
+
+/**
+ * The elements of a panel (ADR-0028; T782, ADR-0430): a closed list. A kind the type does not have does not compile, nor one without its row:
+ * the reader of the manifests (`panelsOf`), what the Engineer may write (`mechanic.design`), the reference and the document are made of it.
+ */
+export const PANEL_ELEMENTS = {
+  slot: { needs: ['id'], may: ['accepts'], doc: 'one puts in it an item of the inventory whose place (`slot`: head, torso, legs, feet, hands, weapon, shield, ring, neck, back), category or tag is among those accepted; the kernel moves the item and calls `M.on_slot`', example: '{"type":"slot","id":"head","label":"Testa","accepts":["head"]}' },
+  bar: { needs: ['field'], may: ['max'], doc: 'a number of the wanderer as a bar, full at `max` (100 unsaid)', example: '{"type":"bar","label":"Salute","field":"needs.health","max":100}' },
+  text: { needs: ['field'], may: [], doc: 'a value of the wanderer beside its label', example: '{"type":"text","label":"Difesa","field":"defense.value"}' },
+  button: { needs: ['id'], may: [], gives: '`on_ui(user, "rest", nil, ctx)`', doc: 'a button', example: '{"type":"button","id":"rest","label":"Riposa"}' },
+  label: { needs: ['label'], may: [], doc: 'a text that does not change', example: '{"type":"label","label":"Si gioca a soldi veri."}' },
+  list: { needs: ['field'], may: ['id'], gives: '`on_ui(user, "goods", 3, ctx)`: the row counted from 1, `ctx.text` what it says', doc: `up to ${PANEL.rows.value} rows of ${PANEL.row.value} characters; the field holds a list of texts. With an \`id\` a row can be chosen`, example: '{"type":"list","id":"goods","label":"In vendita","field":"shop.goods"}' },
+  input: { needs: ['id'], may: ['max'], gives: '`on_ui(user, "line", "their words", ctx)`', doc: `a line one writes, sent with Enter: a text of at most ${PANEL.line.value} characters (or \`max\`), as the wanderer wrote it`, example: '{"type":"input","id":"line","label":"Comando"}' },
+  grid: {
+    needs: ['cols', 'rows', 'field'],
+    may: ['id', 'ink', 'paper', 'palette', 'tall', 'keys'],
+    gives: `with an \`id\`, a cell pressed: \`on_ui(user, "board", 12, ctx)\`, counted from 1 row after row, with \`ctx.row\` and \`ctx.col\`; with \`"keys": true\`, a key: \`on_ui(user, "key", "up", ctx)\`, one of ${PANEL_KEYS.map((k) => `\`"${k}"\``).join(', ')}, said again while it is held, at most ${PANEL.uses.value} times a second`,
+    doc: `a screen of characters, at most ${PANEL.cols.value} \`cols\` by ${PANEL.lines.value} \`rows\`: a board, a terminal, a small game. The field holds one text, a character a cell, row after row, or the rows parted by line breaks (what is missing is blank). \`ink\` and \`paper\` are two more fields laid out the same, the colour of each character and of each cell: a digit \`0\` to \`f\` of the \`palette\` (up to ${PANEL.palette.value} \`"#rrggbb"\`; without one, the sixteen of the old terminals, \`0\` black, \`f\` white). Where they say nothing the paper is the first colour, and the ink black or white, whichever reads on it. \`"tall": true\`: cells taller than wide, for a text`,
+    example: '{"type":"grid","id":"board","cols":8,"rows":8,"field":"chess.board","paper":"chess.squares","palette":["#e8d8b8","#8a6a4a","#c8b040"]}',
+  },
+} as const satisfies Record<UiElement['type'], PanelElementKind>;
 
 /** The moods a line or a text may be asked in (`mood`): a closed list, so that it is no free text. */
 export const ASK_MOODS = ['plain', 'glad', 'sad', 'angry', 'afraid', 'solemn', 'mocking', 'urgent'] as const;
@@ -550,6 +619,8 @@ export const LUA_EVENTS = [
   { name: 'item:used', since: '0.14', from: 'kernel', data: '{who=, chi=, item=, time=}', doc: 'A wanderer used an item from the inventory.' },
   { name: 'item:given', since: '0.14', from: 'kernel', data: '{who=, chi=, target=, to=, item=, count=, time=}', doc: 'A wanderer gave an item to another: `target` is the body of who received it, `to` who they are.' },
   { name: 'container:opened', since: '0.14', from: 'kernel', data: '{who=, chi=, target=, x=, y=, time=}', doc: 'A wanderer opened a container (`target`).' },
+  { name: 'panel:opened', since: '0.14', from: 'kernel', own: true, data: '{who=, chi=, panel=, target=, time=}', doc: 'A wanderer has a panel of the module before them, from its tab or from `ui.open`: `panel` is its id, `target` the thing it was opened from. Write now what it shows in their components.' },
+  { name: 'panel:closed', since: '0.14', from: 'kernel', own: true, data: '{who=, chi=, panel=, target=, time=}', doc: 'That panel is before them no more: they closed it or went away, or another took its place. What moves by itself in it (a game) can stop.' },
   { name: 'action:done', since: '0.14', from: 'kernel', data: '{who=, chi=, target=, action=, x=, y=, time=}', doc: 'A wanderer did an action of the menu of a thing: `action` is its id, `target` the thing (gone already, if the action took it away).' },
   { name: 'spell:cast', since: '0.14', from: 'kernel', data: '{who=, chi=, name=, target=, x=, y=, time=}', doc: 'A wanderer cast a spell: `name` is its name in the world, `x`, `y` where it fell, `target` what stood there.' },
   { name: 'place:loaded', since: '0.14', from: 'kernel', data: '{place=, x=, y=, away=, time=}', doc: 'A place has its things and is seen: `place` is its key (as in `on_return`), `x`, `y` its middle tile, `away` the seconds nobody saw it (only when it had been left).' },
@@ -755,7 +826,7 @@ export const MANIFEST_FIELDS = {
   precincts: { kinds: 'data', checks: 'precinctErrors, provePrecinct', writes: ['author'], doc: 'The precincts of the library: the large and special buildings of a setting.', why: 'no task of the Council writes a precinct yet: the kernel places those of the seed (ADR-0402)' },
   delves: { kinds: 'data', checks: 'delveModuleErrors', writes: ['author'], doc: 'The delves of the library: the mines and the dungeons of a setting.', why: 'no task of the Council writes a delve yet: the kernel places those of the seed (ADR-0406)' },
   society: { kinds: 'data', checks: 'societyErrors', writes: ['author'], doc: 'The tables of the people of the world: words by language, life constants, house phases and roles, fork defaults and leanings, default routines.', why: 'the base module of the seed gives the tables of the society per language (ADR-0425); the Council writes the people and their trades, not the tables' },
-  ui: { kinds: 'system', checks: 'cleanPanel', writes: ['mechanic.design'], doc: 'A panel drawn by the kernel: `title`, `elements` (slots, bars, texts, buttons).' },
+  ui: { kinds: 'system, entity, item', checks: 'cleanPanel, panelErrors', writes: ['mechanic.design', 'author'], doc: 'The panels of the module, one or a list of at most 4: `id`, `title`, `description`, `elements` (at most 24, of the kinds of the panels), `tab` (`false`: a system\'s that is no tab of the inventory).' },
   runes: { kinds: 'data', checks: 'validateNewRune', writes: ['rune.invent'], doc: 'The runes of magic, by token.' },
   spells: { kinds: 'data', checks: 'validateEffects', writes: ['spell.name'], doc: 'The incantations, by sequence of tokens.' },
   container: { kinds: 'entity', checks: 'parseManifest', writes: ['forge.concept', 'kernel'], doc: '`size` and `loot`: filled the first time it is opened.' },
@@ -862,6 +933,14 @@ export function askReference(): string[] {
   return out;
 }
 
+/** The elements of a panel for the Engineer, made from `PANEL_ELEMENTS`: each with an example, what one sees, what its use gives `on_ui`. */
+export function panelReference(): string[] {
+  return [
+    `The elements of a panel, at most ${PANEL.elements.value} (the labels in the language of the world, each \`id\` once, never \`"key"\`):`,
+    ...(Object.entries(PANEL_ELEMENTS) as Array<[UiElement['type'], PanelElementKind]>).map(([, e]) => `- \`${e.example}\`: ${e.doc}${e.gives ? ` → ${e.gives}` : ''}.`),
+  ];
+}
+
 /**
  * The reference of the API for the Engineer (T771, ADR-0417): the functions the kernel calls, every function for the Engineer section by
  * section, the components, the events, what else the sandbox gives. Made from the registry, so it is right in a universe that rewrote
@@ -879,6 +958,7 @@ export function engineerReference(): string {
     if ('intro' in s) out.push(s.intro);
     for (const p of rows) out.push(line(call(p), p.returns, p.doc, 'limits' in p ? p.limits : undefined));
     if (s.id === 'council') out.push(...askReference());
+    if (s.id === 'panels') out.push(...panelReference());
   }
   out.push('### Components');
   out.push('The names of the components and of their fields are English. A module may have components of its own; these the kernel knows:');
