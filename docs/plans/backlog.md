@@ -9610,7 +9610,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T768
 
 ### T773 · `E`: gli eventi in ascolto da Lua (A1) — `da fare`
-- Pipeline: claude · sforzo max · stima 4.5% · approvato · priorità 21
+- Pipeline: fable · sforzo max · stima 6% · approvato · priorità 13
 - Step: 46
 - Contesto: studio § 5.1 e § 4. È il perno della catena: la usano l'ambiente, i pannelli, il fuori vista, le domande al Concilio, il pilota e la gente del mondo.
 - Confine: kernel (K5 primitiva: `bus.emit` non arriva a nessun modulo) → espone: il campo `events`, l'hook `on_event`, l'elenco `LUA_EVENTS`
@@ -9745,7 +9745,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T773
 
 ### T785 · `O`: i luoghi lontani, i registri per campi, la cronaca, il caso e le manopole (A12) — `da fare`
-- Pipeline: claude · sforzo extra · stima 4.5% · approvato · priorità 33
+- Pipeline: claude · sforzo extra · stima 4.5% · approvato · priorità 14
 - Step: 46
 - Contesto: studio § 5.9. Prerequisito della gente del mondo.
 - Confine: kernel (K1 autorità: quali campi di un registro escono; K5 primitiva) → espone: `world.places`, `world.people`, `world.person`, `world.ventures`, `world.chronicle`, `world.draw`, `hash_str`, `world.knob`
@@ -9756,7 +9756,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T773
 
 ### T786 · `R`: chiedere al Concilio da Lua, scelte, battute e testi (A13) — `da fare`
-- Pipeline: fable · sforzo max · stima 6% · approvato · priorità 34
+- Pipeline: fable · sforzo max · stima 6% · approvato · priorità 15
 - Step: 46
 - Contesto: studio § 5.10; risposta 3 A dell'autore: tutti e tre i generi (`choose`, `say`, `write`) in Fase I. È la sola primitiva che spende senza che un viandante scriva.
 - Confine: kernel (K1 autorità: chi paga, i tetti, che cosa arriva a un modello) → espone: `council.ask`, l'evento `council:answer`, i compiti `lua.choose`, `lua.say`, `lua.write`, la manopola `scripts`
