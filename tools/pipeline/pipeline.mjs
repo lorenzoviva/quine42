@@ -2,7 +2,7 @@
 // The agentic pipeline (ADR-0072): reads the backlog, plans the runnable tasks on Claude Code and Gemini (Antigravity
 // CLI), runs them in parallel, one worktree each, within the usage budget, and resumes them after a usage limit.
 // No dependencies; state that is only local lives in `.pipeline/` (ignored by git). See docs/pipeline/README.md.
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
@@ -721,9 +721,17 @@ export function cliSaid(output) {
 
 /** Recognises the message of a usage limit in a CLI's output; gives when it resets, if it says so. Give it what the CLI said (`cliSaid`), not the answer. */
 export function usageLimit(output, from = new Date()) {
-  if (!/usage limit|limit reached|hit your (?:[\w-]+ )?limit|rate limit|quota|resource_exhausted|\b429\b/i.test(output)) return undefined;
+  if (!/usage limit|limit reached|hit your (?:[\w-]+ )?limit|rate limit|quota|resource_exhausted|capacity exhausted|\b429\b/i.test(output)) return undefined;
   const epoch = /\|(\d{10})\b/.exec(output);
   if (epoch) return new Date(Number(epoch[1]) * 1000);
+  // «Resets in 2h15m20s», «45m», «20s», «2d3h»: from now plus that duration, plus the margin minute.
+  const dur = /\bresets?\s+(?:in|after)\s+((?:\d+\s*[dhms](?![a-z])\s*)+)/i.exec(output);
+  if (dur) {
+    const unit = { d: 86_400_000, h: 3_600_000, m: 60_000, s: 1000 };
+    let ms = 0;
+    for (const [, n, u] of dur[1].matchAll(/(\d+)\s*([dhms])/gi)) ms += Number(n) * unit[u.toLowerCase()];
+    return new Date(from.getTime() + ms + 60_000);
+  }
   // «resets 10pm», «resets 9:30am», «resets Dec 24, 5pm»: the next time it is that hour (local time), a minute after.
   const at = /resets\s+(?:([A-Z][a-z]{2})\s+(\d{1,2}),?\s*)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i.exec(output);
   if (at) {
@@ -834,6 +842,52 @@ function worktrees(cwd = REPO) {
   return out.split(/\n\n/).map((b) => ({ path: /^worktree (.+)$/m.exec(b)?.[1], branch: /^branch refs\/heads\/(.+)$/m.exec(b)?.[1] })).filter((w) => w.path);
 }
 
+export const REQUIRED_BINS = ['vitest', 'vite', 'vite-node', 'tsc'];
+
+/** The base worktree directory (where the shared `node_modules` lives). */
+export function baseDir(cwd = REPO) {
+  try { return worktrees(cwd).find((w) => w.branch === CONFIG.base)?.path ?? cwd; } catch { return cwd; }
+}
+
+/**
+ * Ensures `node_modules/.bin` in the base directory exists and has `vitest`, `vite`, `vite-node` and `tsc`; if missing
+ * or incomplete, runs `npm rebuild --ignore-scripts` there and logs a diary line. Never runs in a worktree whose
+ * `node_modules` is a junction (npm could replace it), and never throws on failure.
+ */
+export function ensureBins(baseOrOpts, maybeOpts) {
+  const opts = typeof baseOrOpts === 'string' ? { base: baseOrOpts, ...maybeOpts } : (baseOrOpts ?? {});
+  const base = opts.base ?? baseDir();
+  const npm = opts.npm ?? 'npm';
+  const run = opts.run;
+  const report = opts.report ?? REPORT;
+  const nm = path.join(base, 'node_modules');
+  let stat;
+  try { stat = fs.lstatSync(nm); } catch { return { ok: true, skipped: 'no-node-modules' }; }
+  if (stat.isSymbolicLink()) return { ok: true, skipped: 'junction' };
+  if (!stat.isDirectory()) return { ok: true, skipped: 'not-directory' };
+  const binDir = path.join(nm, '.bin');
+  const hasBin = (name) => fs.existsSync(path.join(binDir, name)) || fs.existsSync(path.join(binDir, `${name}.cmd`));
+  const missing = REQUIRED_BINS.filter((b) => !hasBin(b));
+  if (!missing.length) return { ok: true, rebuilt: false };
+  try {
+    const res = run
+      ? run(npm, ['rebuild', '--ignore-scripts'], { cwd: base })
+      : spawnSync(`${/[\\/\s]/.test(npm) ? `"${npm}"` : npm} rebuild --ignore-scripts`, { cwd: base, encoding: 'utf8', shell: true, windowsHide: true });
+    if (res?.error) throw res.error;
+    if (typeof res?.status === 'number' && res.status !== 0) {
+      const msg = String(res.stderr || res.stdout || '').trim().split('\n')[0] || `codice ${res.status}`;
+      say(`ensureBins: npm rebuild --ignore-scripts non riuscito in ${base} (${msg})`, report);
+      return { ok: false, missing, error: msg };
+    }
+    say(`ensureBins: node_modules/.bin ricostruito in ${base} (mancavano: ${missing.join(', ')})`, report);
+    return { ok: true, rebuilt: true, missing };
+  } catch (e) {
+    const msg = String(e?.message ?? e).split('\n')[0];
+    say(`ensureBins: npm rebuild --ignore-scripts non riuscito in ${base} (${msg})`, report);
+    return { ok: false, missing, error: msg };
+  }
+}
+
 /** The worktree of a task: `.claude/worktrees/<id>` of the main repository, branch `task/<id>` from the base. */
 function taskWorktree(id) {
   const branch = `task/${id}`;
@@ -846,7 +900,8 @@ function taskWorktree(id) {
   const exists = git(['branch', '--list', branch]) !== '';
   git(['worktree', 'add', dir, ...(exists ? [branch] : ['-b', branch, CONFIG.base])]);
   // node_modules of the base, shared through a junction (no install per task).
-  const base = worktrees().find((w) => w.branch === CONFIG.base)?.path ?? REPO;
+  const base = baseDir();
+  ensureBins({ base });
   const nm = path.join(base, 'node_modules');
   if (fs.existsSync(nm) && !fs.existsSync(path.join(dir, 'node_modules'))) fs.symlinkSync(nm, path.join(dir, 'node_modules'), 'junction');
   return { dir, branch };

@@ -10281,7 +10281,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: —
 - Esito: integrato `task/T805` e `3d` (post-`T810`, versione `0.14.57`, `ADR-0437`), tarati i 79 tetti `maxOutputTokens` di `CENSUS` dai 1 302 consumi veri di `T743` (`MAX_OUTPUT_TOKENS = 64 000`, pavimento ragionamento `8 192`, fixture `tests/fixtures/tetti-risposta-misure.json` e test di guardia in `tests/contratto.test.ts`), verificato il taglio sulla CLI vera `Claude Code 2.1.332` con Haiku in abbonamento e corretta `readCliOutput` (ultimo `stop_reason` + `splitByLimit`), ripristinata la trattenuta tipica (`8 192`) su `GeminiGate`/`OpenRouterGate` con saldo al consumo vero, aggiornati ADR-0437, V-076, `gemini.md`, `costi.md` e `contratto.md`. Suite intera 541/541 (6 408 test) verde prima del merge di `T810` (`e6b01102`); dopo il riallineamento a `0.14.57`/`ADR-0437` verificati `typecheck` nel turno e 11 file di test (179 test, inclusi `porte-libere`, `kernel-version`, `documenti`, `contratto`, `abbonamenti`, `ingegnere-contesto` e `sicurezza/tetto-risposta`); la suite completa non è stata rilanciata una seconda volta sul solo commit di bump versione/ADR. Sicurezza: V-076 aggiornata e verificata, nessuna nuova superficie aperta.
 
-### T812 · Nei worktree i comandi usano le versioni del progetto, e l'ora dei limiti di agy è quella vera — `da fare`
+### T812 · Nei worktree i comandi usano le versioni del progetto, e l'ora dei limiti di agy è quella vera — `fatto` (`9af1eca5`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 10
 - Step: —
 - Riavvio: sì
@@ -10306,6 +10306,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: test mirati e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T812`.
 - Dipende da: —
+- Esito: aggiunti `ensureBins` (chiamato all'avvio di `orchestra` e in `taskWorktree` prima della giunzione, mai nelle giunzioni) e lettura delle durate (`2h15m20s`, `45m`, `20s`, `2d3h`) in `usageLimit`; aggiornati `docs/pipeline/README.md` (regole 7-8) e `docs/architettura/comandi.md` a `npm test -- <file>`; build Vite 7.3.7 nel turno `build` verde, `npm run typecheck` verde e test mirati verdi (253/253 in `pipeline`, `documenti`, `pipeline-riavvio`, `pipeline-rete`); non eseguita la suite intera (non richiesta, codice solo della pipeline) né modificato `node_modules` (la `.bin` del base la ricostruirà il processo nuovo al riavvio); sicurezza: nessuna superficie nuova.
 
 ### T813 · Che tempo fa: pioggia, neve e nebbia da un modulo del seme, e gli abitanti lo sanno — `da fare`
 - Pipeline: claude · sforzo high · stima 4% · browser · priorità 33

@@ -42,6 +42,7 @@ type Pipeline = {
   recordOutcome(text: string, id: string, hash: string, esito?: string): string;
   renameAdrRefs(text: string, renames: { from: string; to: string; fromFile: string; toFile: string }[], baseText?: string): string;
   integrateTask(id: string, opts?: unknown): { ok: boolean; message: string; conflicts?: string[] };
+  ensureBins(opts?: { base?: string; npm?: string; run?: unknown; report?: string }): { ok: boolean; rebuilt?: boolean; skipped?: string; missing?: string[]; error?: string };
   summarizeTurn(kind: string, output: string, code: number, logFile: string): string;
   runInTurn(kind: string, command: string[], o: { dir: string; logDir: string; every?: number }): Promise<number>;
 };
@@ -344,6 +345,112 @@ describe('usageLimit', () => {
     const from = new Date(2026, 9, 29, 20, 15);
     expect(P.usageLimit('You\'ve hit your 5-hour limit · resets 10pm (Europe/Rome)', from)).toEqual(new Date(2026, 9, 29, 22, 1));
     expect(P.usageLimit('You\'ve hit your limit · resets 9:30am', from)).toEqual(new Date(2026, 9, 30, 9, 31));
+  });
+
+  it('legge la durata di agy («Resets in 2h15m20s», `45m`, `20s`, `2d3h`) più il minuto di margine (T812)', () => {
+    const from = new Date(2026, 11, 25, 14, 13, 0);
+    expect(P.usageLimit('Error 429: Quota exceeded. Resets in 2h15m20s', from)).toEqual(new Date(2026, 11, 25, 16, 29, 20));
+    expect(P.usageLimit('Rate limit reached. Resets in 45m', from)).toEqual(new Date(2026, 11, 25, 14, 59, 0));
+    expect(P.usageLimit('Quota exhausted. Resets in 20s', from)).toEqual(new Date(2026, 11, 25, 14, 14, 20));
+    expect(P.usageLimit('Capacity exhausted. Resets in 2d3h', from)).toEqual(new Date(2026, 11, 27, 17, 14, 0));
+    expect(P.usageLimit('Usage limit: resets in 1h 5m 10s', from)).toEqual(new Date(2026, 11, 25, 15, 19, 10));
+    expect(P.usageLimit('Tutto bene. Resets in 2h15m20s', from)).toBeUndefined();
+  });
+});
+
+describe('ensureBins (T812)', () => {
+  const bins = ['vitest', 'vite', 'vite-node', 'tsc'];
+  const writeFakeNpm = (dir: string, { marker, fail = false }: { marker: string; fail?: boolean }) => {
+    const cmdPath = path.join(dir, process.platform === 'win32' ? 'fake-npm.cmd' : 'fake-npm.sh');
+    if (process.platform === 'win32') {
+      const body = fail
+        ? `@echo off\r\necho rebuild failed 1>&2\r\nexit /b 1\r\n`
+        : `@echo off\r\necho %CD%^|%* > "${marker}"\r\nexit /b 0\r\n`;
+      fs.writeFileSync(cmdPath, body);
+    } else {
+      const body = fail
+        ? `#!/bin/sh\necho "rebuild failed" >&2\nexit 1\n`
+        : `#!/bin/sh\necho "$(pwd)|$*" > "${marker}"\nexit 0\n`;
+      fs.writeFileSync(cmdPath, body, { mode: 0o755 });
+    }
+    return cmdPath;
+  };
+
+  it('lancia `npm rebuild --ignore-scripts` se `.bin` manca e scrive una riga nel diario', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'quine-bins-missing-'));
+    try {
+      fs.mkdirSync(path.join(dir, 'node_modules'), { recursive: true });
+      const marker = path.join(dir, 'called.txt');
+      const report = path.join(dir, 'diario.md');
+      const npm = writeFakeNpm(dir, { marker });
+
+      const res = P.ensureBins({ base: dir, npm, report });
+      expect(res).toMatchObject({ ok: true, rebuilt: true, missing: bins });
+      expect(fs.existsSync(marker)).toBe(true);
+      const logged = fs.readFileSync(marker, 'utf8').trim();
+      expect(logged).toContain('rebuild --ignore-scripts');
+      expect(fs.readFileSync(report, 'utf8')).toContain('ensureBins: node_modules/.bin ricostruito');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('non lancia npm se `.bin` ha già vitest, vite, vite-node e tsc', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'quine-bins-ok-'));
+    try {
+      const binDir = path.join(dir, 'node_modules', '.bin');
+      fs.mkdirSync(binDir, { recursive: true });
+      for (const b of bins) fs.writeFileSync(path.join(binDir, b), '');
+      const marker = path.join(dir, 'called.txt');
+      const report = path.join(dir, 'diario.md');
+      const npm = writeFakeNpm(dir, { marker });
+
+      const res = P.ensureBins({ base: dir, npm, report });
+      expect(res).toEqual({ ok: true, rebuilt: false });
+      expect(fs.existsSync(marker)).toBe(false);
+      expect(fs.existsSync(report)).toBe(false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('se npm fallisce lo dice nel diario e non ferma niente', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'quine-bins-fail-'));
+    try {
+      const binDir = path.join(dir, 'node_modules', '.bin');
+      fs.mkdirSync(binDir, { recursive: true });
+      for (const b of ['vite', 'vite-node', 'tsc']) fs.writeFileSync(path.join(binDir, b), '');
+      const marker = path.join(dir, 'called.txt');
+      const report = path.join(dir, 'diario.md');
+      const npm = writeFakeNpm(dir, { marker, fail: true });
+
+      const res = P.ensureBins({ base: dir, npm, report });
+      expect(res).toMatchObject({ ok: false, missing: ['vitest'] });
+      expect(fs.readFileSync(report, 'utf8')).toContain('non riuscito');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('non tocca un worktree dove `node_modules` è una giunzione', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'quine-bins-junc-'));
+    try {
+      const target = path.join(dir, 'base-nm');
+      const wt = path.join(dir, 'worktree');
+      fs.mkdirSync(target, { recursive: true });
+      fs.mkdirSync(wt, { recursive: true });
+      fs.symlinkSync(target, path.join(wt, 'node_modules'), 'junction');
+      const marker = path.join(dir, 'called.txt');
+      const report = path.join(dir, 'diario.md');
+      const npm = writeFakeNpm(dir, { marker });
+
+      const res = P.ensureBins({ base: wt, npm, report });
+      expect(res).toEqual({ ok: true, skipped: 'junction' });
+      expect(fs.existsSync(marker)).toBe(false);
+      expect(fs.existsSync(report)).toBe(false);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
