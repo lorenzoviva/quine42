@@ -24,6 +24,7 @@ import { execFileSync } from 'node:child_process';
 import { bundledFiles } from '../../src/kernel/bundle';
 import { Council } from '../../src/kernel/agents/council';
 import { EngineerRequest } from '../../src/kernel/agents/engineer';
+import type { CaseScene } from '../../src/kernel/agents/mechanics';
 import type { AiModels } from '../../src/kernel/ai/models';
 import { MockAiModels } from '../../src/kernel/ai/mock';
 import { callCost, type CallRecord } from '../../src/kernel/ai/usage';
@@ -35,7 +36,7 @@ import { judge, type Candidate, type GroupVerdict } from '../banco/ingegnere/giu
 import { bareTick, TRIAL_SAYS, trialText, tryInWorld, type TrialModule, type WorldTrial } from '../banco/ingegnere/prove';
 import { HELD_OUT, REQUESTS, requestOf, type BenchRequest } from '../banco/ingegnere/richieste';
 import { readKey } from './gemini';
-import { engineerLoop, revisedCall, runCases, singleCall, telling, TRAPS, type CaseRun, type Checked } from './ingegnere-ciclo';
+import { engineerLoop, revisedCall, runCases, singleCall, type CaseRun, type Checked } from './ingegnere-ciclo';
 
 const argv = process.argv.slice(2).filter((a) => a !== '--');
 const flag = (n: string) => argv.includes(`--${n}`);
@@ -62,8 +63,8 @@ export const ROWS: readonly Row[] = [
   { id: 'standard-google', level: 'standard', model: 'gemini-3.1-flash-lite', turns: 6, ceiling: 0.1 },
 ];
 
-export type Arm = 'singola' | 'ciclo' | 'contesto' | 'revisione' | 'avvertita' | 'ciclo-avvertito' | 'ciclo-corretto';
-const ARMS: readonly Arm[] = ['singola', 'ciclo', 'contesto', 'revisione', 'avvertita', 'ciclo-avvertito', 'ciclo-corretto'];
+export type Arm = 'prima' | 'singola' | 'ciclo' | 'contesto' | 'revisione' | 'avvertita' | 'ciclo-avvertito' | 'ciclo-corretto';
+const ARMS: readonly Arm[] = ['prima', 'singola', 'ciclo', 'contesto', 'revisione', 'avvertita', 'ciclo-avvertito', 'ciclo-corretto'];
 const isLoop = (arm: Arm): boolean => arm.startsWith('ciclo');
 
 export interface RunFile {
@@ -126,23 +127,40 @@ async function world(): Promise<Kernel> {
   return Kernel.boot({ files: { ...bundledFiles }, store: memoryStore(), ai });
 }
 
+function sceneOf(k: Kernel): CaseScene {
+  return {
+    terrains: Object.entries(k.palette).filter(([c]) => c !== '?').slice(0, 24).map(([c, t]) => `${c} ${t.name}`),
+    things: [...k.modules.values()].filter((m) => m.manifest.kind === 'entity').slice(0, 24).map((m) => m.manifest.id),
+  };
+}
+
 /**
- * What `Kernel.forgeMechanic` tells the Engineer of the world: the things one wears or wields, the mechanics there are. `told`: every item of the
- * world with its id and its category, in the same line of the prompt.
+ * What `Kernel.forgeMechanic` tells the Engineer of the world: `prima` is before T805 (wearables only, no placeables); `singola` and the rest
+ * pass `k.engineerContext(request).text` (all world items with exact ids + placeable modules within the ceiling) beside the case scene.
  */
-function contextOf(k: Kernel, told: boolean): { items: string[]; mechanics: string[] } {
-  if (told) return { items: [...k.content.items.values()].map((d) => `${d.name} = ${d.id}${d.slot ? ` [${d.slot}]` : ''} (${d.category})`), mechanics: k.uiPanels().map((p) => p.panel.title) };
+function contextOf(k: Kernel, arm: Arm, request: string): { items: string[]; mechanics: string[]; worldContext?: string; scene: CaseScene } {
+  const mechanics = k.uiPanels().map((p) => p.panel.title);
+  const scene = sceneOf(k);
   const items = [...k.content.items.values()]
     .filter((d) => d.equippable || d.slot || ['weapon', 'clothing'].includes(d.category))
     .map((d) => `${d.name}${d.slot ? ` [${d.slot}]` : ` (${d.category})`}${d.bonus ? ` ${JSON.stringify(d.bonus)}` : ''}`);
-  return { items, mechanics: k.uiPanels().map((p) => p.panel.title) };
+  if (arm === 'prima') return { items, mechanics, scene };
+  return { items, mechanics, worldContext: k.engineerContext(request).text, scene };
 }
+
+/** Strips the traps section added by T805 from `system`, so `prima` measures the pre-T805 call on the same kernel. */
+const withoutTraps = (models: AiModels): AiModels => ({
+  name: models.name,
+  usage: models.usage,
+  limits: models.limits,
+  text: (call) => models.text({ ...call, system: call.system.replace(/\n### What has tripped who wrote before you[\s\S]*?(?=\n## |\n# |$)/, '') }),
+});
 
 const moduleOf = (c: Checked): TrialModule => ({ manifest: c.manifest, logic: c.logic, ...(c.draft.components ? { components: c.draft.components } : {}) });
 
 async function oneRun(k: Kernel, models: AiModels, row: Row, request: BenchRequest, arm: Arm): Promise<RunFile> {
   const t0 = Date.now();
-  const council = new Council(models, () => k.council.world());
+  const council = new Council(arm === 'prima' ? withoutTraps(models) : models, () => k.council.world());
   const records: CallRecord[] = [];
   const engineer = new EngineerRequest(row.model, row.ceiling);
   // What every call cost, beside the count of the ceiling.
@@ -151,7 +169,7 @@ async function oneRun(k: Kernel, models: AiModels, row: Row, request: BenchReque
     const c = call();
     return c.onRecord ? { ...c, onRecord: (r) => (records.push(r), c.onRecord!(r)) } : c;
   };
-  const ctx = contextOf(k, arm !== 'singola' && arm !== 'ciclo');
+  const ctx = contextOf(k, arm, request.text);
   const run: RunFile = { row: row.id, level: row.level, model: row.model, request: request.id, arm, kernel: KERNEL_VERSION, effort, when: new Date().toISOString(), seconds: 0, usd: 0, calls: [] };
   let taken: Checked | undefined;
   if (arm === 'revisione') {
@@ -160,13 +178,13 @@ async function oneRun(k: Kernel, models: AiModels, row: Row, request: BenchReque
     run.first = { entered: !!r.first && !r.first.errors.length, feedback: r.saw };
     if (r.error) run.error = r.error;
   } else if (!isLoop(arm)) {
-    const r = await singleCall(arm === 'avvertita' ? telling(council, TRAPS) : council, k, request.text, { engineer, ctx, thinking: effort });
+    const r = await singleCall(council, k, request.text, { engineer, ctx, thinking: effort });
     taken = r.taken;
     run.first = { entered: !!r.taken && r.attempts.length === 1, feedback: r.attempts[0]?.feedback ?? '' };
     const error = r.attempts.find((a) => a.error)?.error;
     if (error) run.error = error;
   } else {
-    const r = await engineerLoop(council, k, request.text, { engineer, ctx, turns: row.turns, thinking: effort, ...(arm !== 'ciclo' ? { more: TRAPS } : {}), ...(arm === 'ciclo-corretto' ? { mended: true } : {}) });
+    const r = await engineerLoop(council, k, request.text, { engineer, ctx, turns: row.turns, thinking: effort, ...(arm === 'ciclo-corretto' ? { mended: true } : {}) });
     taken = r.taken;
     run.how = r.how;
     if (r.stopped) run.stopped = r.stopped;
@@ -349,6 +367,7 @@ function entries(): Entry[] {
 
 /** The pairs of ways the bench is about, the one that costs more first. */
 const DUELS: ReadonlyArray<[Arm, Arm]> = [
+  ['singola', 'prima'],
   ['ciclo', 'singola'],
   ['contesto', 'singola'],
   ['avvertita', 'singola'],

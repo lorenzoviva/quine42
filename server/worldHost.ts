@@ -413,7 +413,8 @@ export class WorldHost {
       if (op === 'verify' && this.o.verify && typeof args?.[0] === 'string') return reply(true, await this.o.verify(args[0]));
       if (op === 'gemini' && this.o.gemini) {
         const call = args?.[0] as GeminiCall;
-        const r = await this.o.gemini(String(call?.url), { method: call?.method ?? 'POST', body: String(call?.body ?? '') });
+        const task = typeof call?.task === 'string' && call.task.length <= 64 && TASK_ROUTE_RE.test(call.task) ? call.task : undefined;
+        const r = await this.o.gemini(String(call?.url), { method: call?.method ?? 'POST', ...(task ? { headers: { [TASK_HEADER]: task } } : {}), body: String(call?.body ?? '') });
         const out: GeminiAnswer = { status: r.status, text: await r.text() };
         return reply(true, out);
       }
@@ -425,7 +426,8 @@ export class WorldHost {
       }
       if (op === 'anthropic' && this.o.anthropic) {
         const call = args?.[0] as GeminiCall;
-        const r = await this.o.anthropic.fetch(String(call?.url), { method: 'POST', body: String(call?.body ?? '') });
+        const task = typeof call?.task === 'string' && call.task.length <= 64 && TASK_ROUTE_RE.test(call.task) ? call.task : undefined;
+        const r = await this.o.anthropic.fetch(String(call?.url), { method: 'POST', ...(task ? { headers: { [TASK_HEADER]: task } } : {}), body: String(call?.body ?? '') });
         const out: GeminiAnswer = { status: r.status, text: await r.text() };
         return reply(true, out);
       }

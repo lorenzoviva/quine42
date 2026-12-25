@@ -66,6 +66,8 @@ export interface ForgeRequest {
   line?: ForgeLine;
   /** The Engineer's model for this request and what it has spent (T777, the lobby's tier); without it, the Council's model. */
   engineer?: EngineerRequest;
+  /** World items (exact ids) and placeable modules (`world.place`) selected by the kernel within the ceiling, kept in the prompt. */
+  worldContext?: string;
 }
 
 /** What the kernel knows of a car it asks the Forge for (T770, ADR-0420): the line it runs on, and the first car of its train where it follows one. */
@@ -574,6 +576,7 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
       'forge.code',
       [
         `Write logic.lua for this module.\nConcept:\n${JSON.stringify(concept, null, 1)}\nPhysics:\n${JSON.stringify(physics)}`,
+        req.worldContext ?? '',
         `Required functions: ${requiredHooks(concept).join(', ') || 'none (return a table M anyway)'}.`,
         'In "components_json" any extra components as a JSON object (a string), e.g. {"light":{"lit":false}}. No state in Lua variables.',
         `If the API is missing a primitive, schema field, task or ceiling you would have needed, list at most ${MAX_MISSING} in "missing" (otherwise leave it empty).`,
@@ -713,7 +716,7 @@ function vehicleLine(m: VehicleMedium | undefined): string {
 }
 
 /** A generated module failed at runtime: the Engineer gets the code and the error, and fixes it. */
-export async function repairLogic(c: Council, manifest: Manifest, logic: string, error: string, feedback = '', onMissing?: (gaps: ReportedGap[]) => void, engineer?: EngineerRequest): Promise<string> {
+export async function repairLogic(c: Council, manifest: Manifest, logic: string, error: string, feedback = '', onMissing?: (gaps: ReportedGap[]) => void, engineer?: EngineerRequest, worldContext?: string): Promise<string> {
   const code = await c.ask<CodeSpec>(
     'engineer',
     'forge.fix',
@@ -721,6 +724,7 @@ export async function repairLogic(c: Council, manifest: Manifest, logic: string,
       `The module ${manifest.id} («${manifest.name}», ${manifest.description ?? ''}) entered the universe but fails during play.`,
       `Runtime error: ${error}`,
       `Current logic.lua:\n${logic}`,
+      worldContext ?? '',
       'Fix it keeping the same intended behaviour. Use only the documented API.',
       `If fixing it properly requires a missing API primitive, schema field, task or ceiling, list at most ${MAX_MISSING} in "missing" (otherwise leave it empty).`,
       feedback && `The validator refused the previous fix: ${feedback}`,

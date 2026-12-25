@@ -15,7 +15,8 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { answer, beat, type QueuedRequest } from '../../server/subscriptionQueue';
-import { parseJson } from '../../src/kernel/ai/models';
+import { clampMaxOutputTokens, parseJson } from '../../src/kernel/ai/models';
+import { maxOutputTokensFor } from '../../src/kernel/coefficients';
 import type { Provider, QueuedAnswer } from '../../src/kernel/ai/subscription';
 // @ts-expect-error pipeline.mjs is untyped plain JS
 import { cliSaid, usageLimit } from '../pipeline/pipeline.mjs';
@@ -94,6 +95,7 @@ export interface ServeStepResult {
   status?: 'ok' | 'error' | 'limit' | 'isolation' | 'billing' | 'cap';
   text?: string;
   errore?: string;
+  truncated?: boolean;
   reset?: Date;
   usage?: QueuedAnswer['usage'];
 }
@@ -279,24 +281,31 @@ export function extractUsage(rawJson: unknown): QueuedAnswer['usage'] | undefine
   return undefined;
 }
 
+/** Matches Claude CLI's own message when an answer exceeds `CLAUDE_CODE_MAX_OUTPUT_TOKENS`. */
+const TRUNCATED_RE = /exceeded.*output token maximum|CLAUDE_CODE_MAX_OUTPUT_TOKENS|stop_reason["':=\s]+max_tokens/i;
+
 /** Reads the JSON output produced by claude or agy with --output-format json. */
 export function readCliOutput(text: string): {
   result: string;
   error?: string | boolean;
+  truncated?: boolean;
   usage?: QueuedAnswer['usage'];
   rawJson?: unknown;
 } {
   let json: Record<string, unknown> | undefined;
+  let stopReason: string | undefined;
   // With its events the answer is the `result`, and something else may come after it.
   for (const line of text.trim().split('\n').reverse()) {
     try {
       const v = JSON.parse(line);
       if (v && typeof v === 'object') {
-        json ??= v;
-        if (v.type === 'result') {
-          json = v;
-          break;
+        if (!stopReason && v.type === 'result' && typeof v.stop_reason === 'string') stopReason = v.stop_reason;
+        if (!stopReason && v.type === 'assistant') {
+          const sr = (v.message as { stop_reason?: unknown } | undefined)?.stop_reason;
+          if (typeof sr === 'string') stopReason = sr;
         }
+        if (!json) json = v;
+        else if (v.type === 'result' && json.type !== 'result') json = v;
       }
     } catch {
       /* not JSON */
@@ -305,7 +314,10 @@ export function readCliOutput(text: string): {
   if (!json) {
     try {
       const v = JSON.parse(text);
-      if (v && typeof v === 'object') json = v;
+      if (v && typeof v === 'object') {
+        json = v;
+        if (typeof v.stop_reason === 'string') stopReason = v.stop_reason;
+      }
     } catch {
       json = undefined;
     }
@@ -313,10 +325,16 @@ export function readCliOutput(text: string): {
 
   const result = String(json?.result ?? json?.response ?? json?.text ?? text);
   const error = (json?.is_error as boolean) ?? json?.error ?? (json?.status === 'ERROR');
+  const truncated =
+    stopReason === 'max_tokens' ||
+    json?.subtype === 'max_tokens' ||
+    (typeof error === 'string' && TRUNCATED_RE.test(error)) ||
+    (error && TRUNCATED_RE.test(result));
 
   return {
     result,
     error: error ? (typeof error === 'string' ? error : true) : undefined,
+    ...(truncated ? { truncated: true } : {}),
     usage: extractUsage(json),
     rawJson: json,
   };
@@ -392,6 +410,7 @@ export interface IsolatedRun {
   status: 'ok' | 'error' | 'limit' | 'isolation' | 'billing';
   text?: string;
   errore?: string;
+  truncated?: boolean;
   reset?: Date;
   usage?: QueuedAnswer['usage'];
   raw?: unknown;
@@ -419,12 +438,13 @@ async function runChecked(
   opts: { cmd?: string; timeoutMs?: number; choice?: CliChoice; apiKey?: string; workspace?: string },
 ): Promise<IsolatedRun> {
   const check = new IsolationCheck(opts.apiKey ? 'ANTHROPIC_API_KEY' : 'none');
+  const maxTokens = clampMaxOutputTokens(req.maxOutputTokens, maxOutputTokensFor(req.task));
   const { root, empty } = await runFolders('quine-coda-');
   let run: CliRunResult;
   try {
     const command = buildCliCommand(provider, req, opts.cmd, opts.choice, root);
     await writeSystemPrompt(command);
-    run = await runCli({ cmd: command.cmd, args: command.args, stdin: command.stdin, cwd: empty, env: childEnv(cliEnv(process.env), opts.apiKey, opts.workspace), timeoutMs: opts.timeoutMs ?? 15 * 60_000, onLine: (l) => check.see(l) });
+    run = await runCli({ cmd: command.cmd, args: command.args, stdin: command.stdin, cwd: empty, env: childEnv(cliEnv(process.env), opts.apiKey, opts.workspace, maxTokens), timeoutMs: opts.timeoutMs ?? 15 * 60_000, onLine: (l) => check.see(l) });
   } finally {
     // The folders go with the system prompt, whatever happened.
     await fs.rm(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }).catch(() => undefined);
@@ -444,6 +464,16 @@ async function runChecked(
   const parsed = readCliOutput(run.stdout || run.stderr);
   const raw = parsed.rawJson;
   if (run.code === 0 && !check.confirmed) return { status: 'isolation', errore: 'isolamento della CLI non confermato: nessun evento di avvio' };
+  if (parsed.truncated || TRUNCATED_RE.test(run.stderr)) {
+    return {
+      status: 'error',
+      truncated: true,
+      errore: `risposta tagliata al tetto di ${maxTokens} token (${req.task ?? 'coda'}, ${check.model ?? opts.choice?.model ?? provider})`,
+      usage: parsed.usage,
+      raw,
+      ...model,
+    };
+  }
   if (run.code !== 0 || parsed.error) {
     // A `result` that says it is an error says why in its text (an unknown model, T391).
     const said = parsed.error === true && (raw as { type?: unknown } | undefined)?.type === 'result' ? parsed.result.trim() : '';
@@ -532,7 +562,7 @@ export async function serveOne(
       markLedger(dir, { fermo: { motivo: 'i crediti API sono finiti (lo dice l’API)', t: now().toISOString() } });
     }
   }
-  await answer(dir, req.id, r.status === 'ok' ? { text: r.text, usage: r.usage } : { errore: r.errore, ...(r.usage ? { usage: r.usage } : {}) });
+  await answer(dir, req.id, r.status === 'ok' ? { text: r.text, usage: r.usage } : { errore: r.errore, ...(r.truncated ? { truncated: true } : {}), ...(r.usage ? { usage: r.usage } : {}) });
   if (unrecorded) return { served: true, id: req.id, status: 'cap', errore: unrecorded, ...(r.text !== undefined ? { text: r.text } : {}), ...(r.usage ? { usage: r.usage } : {}) };
   return {
     served: true,
@@ -540,6 +570,7 @@ export async function serveOne(
     status,
     ...(r.text !== undefined ? { text: r.text } : {}),
     ...(r.errore ? { errore: r.errore } : {}),
+    ...(r.truncated ? { truncated: true } : {}),
     ...(r.reset ? { reset: r.reset } : {}),
     ...(r.usage ? { usage: r.usage } : {}),
   };

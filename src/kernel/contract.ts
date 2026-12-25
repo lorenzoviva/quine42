@@ -1087,5 +1087,15 @@ export function engineerReference(): string {
   for (const g of said) out.push(`- \`${g.name}\`: ${g.doc}`);
   out.push(`- ${LUA_GLOBALS.filter((g) => g.for === 'engineer' && !g.doc && g.name !== 'print').map((g) => `\`${g.name}\``).join(', ')}`);
   out.push(`The sandbox has no ${LUA_FORBIDDEN.map((n) => `\`${n}\``).join(', ')}.`);
+  out.push('### What has tripped who wrote before you');
+  out.push(
+    '- A component of a wanderer, those of "components_json" too, is gone when the world opens again, and a wanderer who comes later never had it. What must last goes in `world.store_set`, under a key with the `chi` of the wanderer if it is theirs; and in `update` give the component the panel shows to every wanderer of `world.wanderers()` who has none, filled from the store.',
+  );
+  out.push(
+    '- The id of your panel, for `ui.slot(panel, slot)`, is the `id` you gave it in "panels", or for a mechanic the name of the mechanic in lower case, without accents, with `-` in place of what is not a letter or a digit.',
+  );
+  out.push(
+    '- `world.say` reaches the wanderer who acts now: in `on_ui` it is `user`, in `update` it is nobody you can choose. To tell something to one of them later use `world.speak(id, text)` or a field of their panel.',
+  );
   return out.join('\n');
 }

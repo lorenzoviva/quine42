@@ -15,7 +15,8 @@
 // it, the rest. As the other adapters: a request with no answer is never repeated (it may have been billed); 429, 5xx and 529 are, a few times,
 // after `Retry-After`; the gate's cap (402) and an account without credit are a BudgetError; 401 says the key is not good.
 
-import { BudgetError, emptyUsage, Semaphore, type AiModels, type Limits, type Schema, type TextCall, type Thinking, type Usage } from './models';
+import { BudgetError, clampMaxOutputTokens, emptyUsage, Semaphore, TruncatedAnswer, type AiModels, type Limits, type Schema, type TextCall, type Thinking, type Usage } from './models';
+import { TASK_HEADER, taskRoute } from './compatible';
 import type { CallRecord } from './usage';
 import { anthropicCost } from './prices';
 import { retryWait, systemParts, toJsonSchema, type SystemPart } from './openrouter';
@@ -140,9 +141,10 @@ export function anthropicBody(call: TextCall, model: string, opts: { thinking?: 
   const format = call.schema && opts.structured !== false ? outputSchema(call.schema) : undefined;
   const prompt = call.schema && !format ? schemaInPrompt(call.prompt, call.schema) : call.prompt;
   const system: SystemPart[] | undefined = call.system?.trim() ? systemParts(call.system, call.cacheBreaks) : undefined;
+  const maxTokens = clampMaxOutputTokens(call.maxOutputTokens, ANTHROPIC_MODELS[model]?.maxTokens ?? 16_000);
   return {
     model,
-    max_tokens: ANTHROPIC_MODELS[model]?.maxTokens ?? 16_000,
+    max_tokens: maxTokens,
     ...(system ? { system } : {}),
     messages: [{ role: 'user', content: [...images, { type: 'text', text: prompt.trim() ? prompt : '…' }] }],
     output_config: { effort: opts.effort ?? effortOf(call.thinking ?? opts.thinking), ...(format ? { format: { type: 'json_schema', schema: format } } : {}) },
@@ -267,13 +269,19 @@ export class AnthropicAiModels implements AiModels {
     this.usage.text++;
     return this.textGate.run(async () => {
       const thinking = this.opts.thinking ?? 'low';
-      let j = await this.post(model, JSON.stringify(anthropicBody(call, model, { thinking, effort: this.opts.effort, structured: !this.unstructured.has(call.task) })), call, true);
+      const firstBody = anthropicBody(call, model, { thinking, effort: this.opts.effort, structured: !this.unstructured.has(call.task) });
+      const maxTokens = firstBody.max_tokens as number;
+      let j = await this.post(model, JSON.stringify(firstBody), call, true);
       if (j === SCHEMA_REFUSED) {
         this.unstructured.add(call.task);
         j = await this.post(model, JSON.stringify(anthropicBody(call, model, { thinking, effort: this.opts.effort, structured: false })), call, false);
       }
       const a = messageText(j);
       if ('error' in a) throw Object.assign(new Error(`Anthropic ${model}: ${a.status} ${a.error} (non ripetuta)`), { status: a.status });
+      if (a.stop === 'max_tokens') {
+        this.usage.failures++;
+        throw new TruncatedAnswer(call.task, model, maxTokens);
+      }
       if (!a.text) throw new Error(`risposta vuota (${a.stop ?? 'sconosciuto'})`);
       return a.text;
     });
@@ -290,12 +298,14 @@ export class AnthropicAiModels implements AiModels {
     };
     let last: Error | undefined;
     let retries = 0;
+    const route = taskRoute(call.task, call.specialty);
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', ...(route ? { [TASK_HEADER]: route } : {}) };
     for (let attempt = 0; attempt <= RETRIES; attempt++) {
       let r: Response;
       try {
         r = await this.fetchImpl(`${this.endpoint}/v1/messages`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body,
           signal: AbortSignal.timeout(Math.max(this.opts.timeout ?? 0, MIN_TIMEOUT)),
         });

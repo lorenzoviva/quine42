@@ -7,7 +7,7 @@
 // in memory, on a closed list of paths (`readable`); what it hands in is a bundle the validator and the bench judge as they judge today's.
 
 import { cleanCases, type BenchRun } from '../../src/kernel/bench';
-import { designMechanic, type MechanicDraft } from '../../src/kernel/agents/mechanics';
+import { designMechanic, type CaseScene, type MechanicDraft } from '../../src/kernel/agents/mechanics';
 import { cleanPanel } from '../../src/kernel/agents/panels';
 import { readsAim } from '../../src/kernel/aim';
 import type { Council } from '../../src/kernel/agents/council';
@@ -44,7 +44,7 @@ export interface CaseRun {
 }
 
 /** What `designMechanic` asks: its prompt and its schema, without a call (a Council that only listens). */
-export async function askedFor(request: string, ctx: { items: string[]; mechanics: string[]; feedback?: string }): Promise<{ prompt: string; schema: Schema }> {
+export async function askedFor(request: string, ctx: { items: string[]; mechanics: string[]; worldContext?: string; scene?: CaseScene; feedback?: string }): Promise<{ prompt: string; schema: Schema }> {
   let asked: { prompt: string; schema: Schema } | undefined;
   const listener = {
     ask: async (_agent: string, _task: string, prompt: string, schema: Schema) => {
@@ -237,7 +237,7 @@ export interface Outcome {
 export interface LoopOptions {
   turns: number;
   engineer: EngineerRequest;
-  ctx: { items: string[]; mechanics: string[] };
+  ctx: { items: string[]; mechanics: string[]; worldContext?: string; scene?: CaseScene };
   /** Something more the request says (`TRAPS`). */
   more?: string;
   /**
