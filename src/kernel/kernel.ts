@@ -56,8 +56,9 @@ import { BAY, BRICK_LIMITS, type BrickProp, type BrickSpec } from './bricks';
 import { Repo, memoryStore, type Commit, type KeyValueStore, type Writer } from './repo';
 import { councilMayWrite } from './paths';
 import { aimPoint, readAim, readsAim, type Aim } from './aim';
+import { CUE_SEEDS, flashOf, isPoint, readCues, soundNamed, StrongLights, worldSounds, type SeenCue, type WorldCue } from './cues';
 import { SIGHT_HEIGHT, sightLine, TILE_TALL, type Seen as SeenAlong, type SightForm, type SightTile, type SightWorld } from './sight';
-import { GUARDED_COMPONENTS, INPUT_ACTIONS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AskReason, type KernelEvent, type PanelReason, type PlaceReason, type SightHit } from './contract';
+import { GUARDED_COMPONENTS, INPUT_ACTIONS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AskReason, type CueReason, type KernelEvent, type PanelReason, type PlaceReason, type SightHit } from './contract';
 import { askKey, Asks, hasFreeText, readAsk, savedAsks, type AskAnswer, type AskQuestion, type AskRef, type Ticket } from './asks';
 import { luaChoose, luaSay, luaWrite, MODULE_DOOR, type AskSubject } from './agents/asking';
 import { eventData, EventQueue, type EventData, type Pending } from './eventqueue';
@@ -1536,6 +1537,9 @@ export class Kernel {
         const seen = this.castLine(x, y, dx, dy, max, tag, z);
         return seen && flat(seen);
       },
+      // A sound and an effect for who is near (T784, ADR-0439): asked of the kernel, which says them on its bus; nothing of them stays.
+      sound: (name, x, y) => this.soundAsked(name, x, y),
+      flash: (kind, x, y, color, size, seconds, z) => this.flashAsked(kind, x, y, color, size, seconds, z),
       tile: (x, y) => this.tileAt(Math.floor(x), Math.floor(y)) ?? '',
       speed_at: (x, y) => {
         const t = this.tileAt(Math.floor(x), Math.floor(y));
@@ -1830,7 +1834,7 @@ export class Kernel {
   }
 
   /** The module running asks more than the kernel gives it (`what`): its fault, one until a quiet second, not one a call. Always false. */
-  private askedTooOften(what: 'emit' | 'registries' | 'ambient' | 'ask' | 'spawn' | 'place' | 'form' | 'choose' | 'sight', reason: string): false {
+  private askedTooOften(what: 'emit' | 'registries' | 'ambient' | 'ask' | 'spawn' | 'place' | 'form' | 'choose' | 'sight' | 'cue', reason: string): false {
     const id = this.luaModule;
     if (id === undefined) return false;
     const key = `module:${id}:${what}`;
@@ -25336,6 +25340,93 @@ export class Kernel {
   /** The ambience the server last said (T774): a mirror asks nothing, its renderer reads this. */
   private ambientSaid?: AmbientView;
 
+  // --- The sounds and the effects of the modules (T784, ADR-0439; cues.ts) ---------------------------------------------------------------
+
+  /** The sounds and the effects each module asked for in this tick, and in the last second of the world (each module's own, and all of them). */
+  private readonly cueAsks = { sound: new TickShare(), flash: new TickShare() };
+  private readonly cuesLately = { sound: new Lately(1), flash: new Lately(1) };
+  /** The sounds of the library a module may play, read again when the files change. */
+  private soundsRead?: { files: FileMap; index?: string; by: ReturnType<typeof worldSounds> };
+  /** The strong lights whoever looks at this kernel's page was shown lately. */
+  private readonly strongLights = new StrongLights();
+
+  private worldSounds(): ReturnType<typeof worldSounds> {
+    const index = this.files[MODELS_INDEX];
+    if (this.soundsRead?.files !== this.files || this.soundsRead.index !== index) this.soundsRead = { files: this.files, index, by: worldSounds(this.files) };
+    return this.soundsRead.by;
+  }
+
+  /**
+   * Whether the module running may ask for one more sound or effect at a point (rule 8e): its share of the tick, whatever comes of it. Only a
+   * module, as for the ambience (T774): what a line of the carpet makes at every tick would take everybody's share. Undefined when it may.
+   */
+  private cueRefused(what: 'sound' | 'flash'): CueReason | undefined {
+    const by = this.luaModule, most = LUA_LIMITS.cues.asks.value;
+    if (by === undefined || this.mirror) return 'module';
+    if (this.cueAsks[what].take(by, this.tickCount, most)) return undefined;
+    this.askedTooOften('cue', `più di ${most} ${what === 'sound' ? 'suoni' : 'effetti'} chiesti in un tick (world.${what}): uno quando qualcosa succede`);
+    return 'often';
+  }
+
+  /**
+   * A cue is said to who is near: on the bus, where the page alone and the session of a game of many hear it. Where nobody is near it is said to
+   * nobody and costs nothing; else it is within the second's share of its module and of the universe.
+   */
+  private cueSaid(what: 'sound' | 'flash', cue: WorldCue): true | CueReason {
+    const by = this.luaModule!, L = LUA_LIMITS.cues, lately = this.cuesLately[what];
+    if (!this.wanderersInWorld().some((w) => Math.hypot(w.x - cue.x, w.y - cue.y) <= L.reach.value)) return true;
+    const full = lately.spent(`m:${by}`, this.time) >= L.module.value ? L.module.value : lately.spent('', this.time) >= L.universe.value ? L.universe.value : undefined;
+    if (full !== undefined) {
+      this.noteLimitGap(`world.${what}`, by, `al più ${full} ${what === 'sound' ? 'suoni' : 'effetti'} al secondo ${full === L.module.value ? 'per un modulo' : 'nel mondo'}`);
+      return 'often';
+    }
+    lately.note(`m:${by}`, this.time);
+    lately.note('', this.time);
+    this.bus.emit('world:cue', cue);
+    return true;
+  }
+
+  /**
+   * `world.sound(name, x, y)` (T784): one of the library's sounds, once around a point. Only a program that passed the validator: one the
+   * master forced past it (`unsaved`), or a brought card that does not work here (`broken`), is no sound. The instance is the kernel's draw.
+   */
+  private soundAsked(name: unknown, x: unknown, y: unknown): true | CueReason {
+    const no = this.cueRefused('sound');
+    if (no) return no;
+    const p = soundNamed(this.worldSounds(), name);
+    if (!p || this.broken.has(p.id) || this.unsaved.has(`models/${p.id}.xml`)) return 'name';
+    if (!isPoint(x, y)) return 'where';
+    const at = { x: Math.round((x as number) * 100) / 100, y: Math.round((y as number) * 100) / 100 };
+    const seed = 1 + (hash32(this.config.seed, this.tickCount, hashStr(p.id), Math.round(at.x * 100), Math.round(at.y * 100)) % CUE_SEEDS);
+    return this.cueSaid('sound', { sound: p.id, seed, ...at });
+  }
+
+  /** `world.flash(kind, x, y, {color, size, seconds, z})` (T784): an effect of the closed list at a point; without `z`, on the storey of the wanderer who stands there. */
+  private flashAsked(kind: unknown, x: unknown, y: unknown, color: unknown, size: unknown, seconds: unknown, z: unknown): true | CueReason {
+    const no = this.cueRefused('flash');
+    if (no) return no;
+    const f = flashOf(kind, x, y, color, size, seconds, z ?? (isPoint(x, y) ? this.feetAt(x as number, y as number) : undefined));
+    return 'ok' in f ? this.cueSaid('flash', f.ok) : f.why;
+  }
+
+  /** The cues the server says (T784), read without trusting them: a mirror hears them on its own bus, as the page alone does. */
+  applyCues(raw: unknown): void {
+    if (this.mirror) for (const c of readCues(raw)) this.bus.emit('world:cue', c);
+  }
+
+  /**
+   * A cue as whoever looks at this kernel's page hears or sees it (T784), `now` in seconds of their clock: how far and toward where; undefined
+   * when they do not. **Nothing once the corona shows** (rule 8), said here whoever plays or draws; and never more strong lights in a second
+   * than an eye should be shown (`StrongLights`), alone and in a mirror, whatever the world says.
+   */
+  cueSeen(cue: WorldCue, now: number): SeenCue | undefined {
+    if (this.coronaRevealed()) return undefined;
+    const c = this.watched() ?? this.wandererCarpet();
+    const dx = cue.x - c.x, dy = cue.y - c.y, d = Math.hypot(dx, dy);
+    if (!(d <= LUA_LIMITS.cues.reach.value) || ('flash' in cue && !this.strongLights.take(cue, now))) return undefined;
+    return { d, dx, dy };
+  }
+
   /** Whether the universe no longer has a module: what it had asked goes with it. One that is there and does not load may be repaired. */
   private moduleGone(id: string): boolean {
     return !this.modules.has(id) && this.files[`modules/${id}/manifest.json`] === undefined;
@@ -26211,7 +26302,8 @@ export class Kernel {
     const placeables = [...this.modules.values()]
       .filter((m) => this.plainThing(m) && !fromWanderer(m))
       .map((m) => ({ id: m.manifest.id, name: m.manifest.name, ...(m.manifest.unique ? { unique: true } : {}) }));
-    return buildEngineerContext(items, placeables, { hint });
+    const sounds = [...this.worldSounds()].filter(([, p]) => !this.isBrought(p.id) && !this.broken.has(p.id) && !this.unsaved.has(`models/${p.id}.xml`)).map(([name]) => name);
+    return buildEngineerContext(items, placeables, { hint, sounds });
   }
 
   /**

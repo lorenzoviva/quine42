@@ -124,7 +124,7 @@ peso 0 se un ruolo nominato ha voci e la distribuzione non lo dice, altrimenti 1
 **Le terre comuni e le contrade**: fuori dalle regioni del mondo di casa (fascia 0; mai sui pianeti senza una loro regione, T672) il luogo è nella contrada del punto più vicino di un reticolo di lato `WARD_SPACING` (4
 luoghi) spostato dal seme (`wardOf`); la contrada tira il suo ambiente una volta (`hash32(seme, i, j)`) fra gli ambienti liberi che stanno sul
 bioma del suo centro (`placeBiome` della bozza del generatore, mai di un luogo caricato), coi pesi di `commons.environments`; un luogo la cui
-bozza è di un bioma su cui quell'ambiente non sta tira il suo. **Un ambiente solo sul suo bioma** (ADR-0439, `biomePool`) ne copre metà, l'altra metà
+bozza è di un bioma su cui quell'ambiente non sta tira il suo. **Un ambiente solo sul suo bioma** (ADR-0440, `biomePool`) ne copre metà, l'altra metà
 quelli del prato coi loro pesi; dove nessuno ci sta, solo quelli, una contrada alla volta. La regione senza
 distribuzione, o con una che il mondo non ha, compone coi pesi di ripiego; il quartiere dei complessi è quello della regione, altrimenti quello
 della sua distribuzione. **Il ripiego** (ADR-0353, T673, kernel 0.13.37; § 9.4 dello studio): senza terre comuni, e sui pianeti, gli ambienti

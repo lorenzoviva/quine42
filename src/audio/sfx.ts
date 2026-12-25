@@ -3,6 +3,7 @@
 //   music (crossfades) ─→ music level ─┐
 //   effects ───────────→ effect level ─┴→ volume and mute → analyser → speakers
 
+import { LUA_LIMITS } from '../kernel/contract';
 import { SAMPLE_RATE } from '../mj/synth';
 import type { PreparedSound } from './prepare';
 
@@ -10,6 +11,11 @@ const MUSIC_LEVEL = 0.6;
 const EFFECT_LEVEL = 1;
 /** Effects at the same time: a burst of pickups must not pile up into noise. */
 const MAX_EFFECTS = 8;
+/** Of them, those the modules of the world may take (T784): the game's own always find a place. */
+const MAX_WORLD_EFFECTS = LUA_LIMITS.cues.voices.value;
+/** How long a sound of the world is heard at most (T784), and how long it takes to fade there. */
+const WORLD_SECONDS = LUA_LIMITS.cues.length.value;
+const WORLD_FADE = 0.4;
 /** How long a change of volume takes, against clicks. */
 const VOLUME_GLIDE = 0.03;
 
@@ -41,11 +47,18 @@ function loadPrefs(): SoundPrefs {
   }
 }
 
+/** From where a sound of the world comes (T784): how loud it is there, 0..1, and on which side, −1 left to 1 right. */
+export interface SoundPlace {
+  gain: number;
+  side: number;
+}
+
 /** What the director needs from the way out. */
 export interface SoundOut {
   playMusic(sound: PreparedSound, fade: number): void;
   stopMusic(fade: number): void;
-  playEffect(sound: PreparedSound): void;
+  /** `place`: a sound of the world (T784), as it is heard from here; without it, one of the game's own. */
+  playEffect(sound: PreparedSound, place?: SoundPlace): void;
 }
 
 interface MusicVoice {
@@ -65,6 +78,7 @@ export class Sfx implements SoundOut {
   private effectBus?: GainNode;
   private music?: MusicVoice;
   private effects = 0;
+  private worldEffects = 0;
   prefs = loadPrefs();
 
   /** After a gesture: browsers open audio only then. Safe to call at every one. */
@@ -151,15 +165,31 @@ export class Sfx implements SoundOut {
     v.src.onended = () => v.gain.disconnect();
   }
 
-  playEffect(sound: PreparedSound): void {
+  playEffect(sound: PreparedSound, place?: SoundPlace): void {
     if (!this.ctx || !this.effectBus || this.prefs.muted || this.effects >= MAX_EFFECTS) return;
+    if (place && (this.worldEffects >= MAX_WORLD_EFFECTS || !(place.gain > 0))) return;
     const src = this.ctx.createBufferSource();
     src.buffer = this.buffer(sound);
-    src.connect(this.effectBus);
+    const chain: AudioNode[] = [src];
+    if (place) {
+      const gain = this.ctx.createGain(), side = this.ctx.createStereoPanner();
+      const t = this.ctx.currentTime;
+      gain.gain.value = Math.min(1, place.gain);
+      side.pan.value = Math.max(-1, Math.min(1, place.side));
+      if (sound.samples.length / sound.sampleRate > WORLD_SECONDS) {
+        gain.gain.setValueAtTime(gain.gain.value, t + WORLD_SECONDS - WORLD_FADE);
+        gain.gain.linearRampToValueAtTime(0, t + WORLD_SECONDS);
+        src.stop(t + WORLD_SECONDS);
+      }
+      src.connect(gain).connect(side).connect(this.effectBus);
+      chain.push(gain, side);
+      this.worldEffects++;
+    } else src.connect(this.effectBus);
     this.effects++;
     src.onended = () => {
       this.effects--;
-      src.disconnect();
+      if (place) this.worldEffects--;
+      for (const n of chain) n.disconnect();
     };
     src.start();
   }

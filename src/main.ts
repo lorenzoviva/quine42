@@ -36,6 +36,7 @@ import { CreditExhaustedModal } from './ui/creditdialog';
 import { rechargesAvailable } from './ui/recharges';
 import { Sfx } from './audio/sfx';
 import { readPrograms, SoundDirector, type SoundCue } from './audio/director';
+import { loudness, sideOf, type WorldCue } from './kernel/cues';
 import { SoundRenders } from './audio/renders';
 import { bindSoundMenu } from './ui/soundmenu';
 import { TouchControls } from './ui/touch';
@@ -616,6 +617,13 @@ async function main() {
   kernel.bus.on('wanderer:jumped', () => sound.cue('jump'));
   kernel.bus.on('ui:death', () => sound.cue('death'));
   kernel.bus.on('ui:died', () => sound.cue('death'));
+  // What the modules make one hear and see (T784, ADR-0439): the kernel says whether it reaches whoever looks, here as in a game of many.
+  kernel.bus.on('world:cue', (cue: WorldCue) => {
+    const seen = kernel.cueSeen(cue, performance.now() / 1000);
+    if (!seen) return;
+    if ('sound' in cue) sound.play(cue.sound, cue.seed, { gain: loudness(seen.d), side: sideOf(seen, renderer.yaw) });
+    else renderer.flashes.add(cue);
+  });
 
   // What the music looks at, twice a second. The sound must not be able to stop the frame, whatever the world's state.
   let soundFiles: unknown;

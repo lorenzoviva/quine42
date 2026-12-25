@@ -1,4 +1,4 @@
-# ADR-0439 — Un mondo nuovo coi modelli veri: la gente nei complessi, la terra attorno alla partenza, gli impianti e le reti
+# ADR-0440 — Un mondo nuovo coi modelli veri: la gente nei complessi, la terra attorno alla partenza, gli impianti e le reti
 
 Data: 2026-12-25 · Stato: accettato · Applica: [ADR-0415](0415-prima-nel-seme-e-nell-universo-poi-nel-kernel.md) (K2 invarianti, K4 derivazione) · Estende: [ADR-0345](0345-le-distribuzioni-dei-pesi-le-terre-comuni-e-le-contrade.md) (le contrade),
 [ADR-0348](0348-la-riserva-degli-individui-il-repertorio-le-parole-gia-dette.md) (la riserva della gente), [ADR-0396](0396-la-sede-nei-luoghi-il-distretto-e-i-fronti.md) e [ADR-0402](0402-gli-impianti-centro-commerciale-e-ippodromo.md) (reti e impianti) · Task: T743
