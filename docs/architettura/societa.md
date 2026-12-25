@@ -106,7 +106,7 @@
   nessuno**, nemmeno sé stesso, qualunque cosa dica `physics.solid` del suo manifest (`stopsWalkers` in `src/kernel/body.ts`, letto da `spawnModuleEntity`, da chi posa le
   cose e dall'indice dei solidi), ed è largo al più quanto il viandante (`bodyRadius`, `BODY_R`; una bestia e chi è Grande quanto dicono). Chi non ha un **programma** per il suo
   mestiere va al posto della sua ora **lungo la via** (`npc/walks.ts`: la meta di `sys.wander` è il prossimo punto, chiesto ogni 0,05 s), è arrivato quando la meta è entro 1,3
-  caselle senza niente in mezzo o si è fermato due secondi il più vicino possibile, e dove nessuna via porta passeggia lì attorno e riprova dopo 20 s. Chi si trova dentro
+  caselle senza niente in mezzo (in casa 0,4: non sulla soglia) o si è fermato due secondi il più vicino possibile, e dove nessuna via porta passeggia lì attorno e riprova dopo 20 s. Chi si trova dentro
   qualcosa che gli è calato addosso (una slitta parcheggiata dal piano) ne è messo fuori (`Npc.free`, `Kernel.putOut`: due sguardi a un secondo l'uno dall'altro, anche chi dorme). **I capi
   scelti** si indossano anche a tasche piene: il capo ha un posto suo (`dressInventory`). Il banco è `lab/banco/gente-cammina/`; le prove `tests/gente-cammina.test.ts`.
 - **Vita degli NPC** (ADR-0024): attività visibili (`attivita {tipo, ferma}`), dialoghi tra individui,
@@ -132,7 +132,7 @@
   quello di un abitante, `ROUTE_BODY`); il punto dato è il più lontano dei due prossimi che si raggiunge dritti da dove si è, ad almeno
   `ROUTE_AHEAD`; una meta che nessuna via raggiunge (il centro di una bottega, un banco nel muro) si raggiunge il più vicino possibile,
   entro `ROUTE_NEAR`; **la via passa dalle porte** che non stanno nel mezzo di una casella (T807, ADR-0434: `Places.doorway`, mezza casella o un quarto di fianco, fino a due
-  caselle più in là; chi la cammina si mette in linea e va dritto, `intoLine`), e una meta chiusa da ogni parte si scopre dalla meta (`ROUTE_DOUBT`, `ROUTE_POCKET`); chi è già su una via verso la stessa meta ne prende il resto, e i passi provati restano quanto le vie (la cache
+  caselle più in là; chi la cammina si mette in linea e va dritto, `intoLine`), dentro e fuori da una casa piccola va sui punti a un quarto di casella (`HouseWays` di `npc/houses.ts`, tenuti 20 s per casa), e una meta chiusa da ogni parte si scopre dalla meta (`ROUTE_DOUBT`, `ROUTE_POCKET`); chi è già su una via verso la stessa meta ne prende il resto, e i passi provati restano quanto le vie (la cache
   si svuota quando un luogo si carica o si scarica, quando cambia una casella e quando il primo passo di una via non è più libero).
   Senza via `sys.work` fa fallire il compito subito (`failed:no_way`; gli esiti sono `done`, `ongoing`, `failed:<motivo>`, il dominio `esiti-lavoro`) e passa al prossimo: nessuno resta a spingere contro un
   dislivello. `transform` e `gather` cambiano davvero le caselle (`world.set_tile`, quindi `plan.edits`), senza chiamare i

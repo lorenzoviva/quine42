@@ -55,7 +55,7 @@ src/
     npc/                le persone del mondo come un oggetto solo (ADR-0166): tutto il comportamento degli individui dietro la facciata `Npc` (`index.ts`),
                         che ne possiede lo stato e vede il mondo solo dalla porta `NpcHost` (`host.ts`); dentro: chi sono (`people.ts`), dove vanno e la via
                         (`places.ts`), i mestieri e ciò che matura (`trades.ts`), le imprese al lavoro (`worksites.ts`), fuori vista (`away.ts`), le battute
-                        (`speech.ts`), la camminata di chi non ha un programma (`walks.ts`, ADR-0434), le trame (`stories.ts`), i dialoghi (`talk.ts`); i dati, puri, con la loro faccia `model.ts`: la società (`society.ts`:
+                        (`speech.ts`), la camminata di chi non ha un programma (`walks.ts`) e la via dentro e fuori dalle case piccole (`houses.ts`, ADR-0434), le trame (`stories.ts`), i dialoghi (`talk.ts`); i dati, puri, con la loro faccia `model.ts`: la società (`society.ts`:
                         individui, legami, routine, attività, ricordi), le trame e le missioni (`plots.ts`), i programmi dei mestieri (`jobs.ts`:
                         `validateJobProgram`, `matchJob`, `JOB_BEHAVIOURS`, ADR-0140), le imprese (`ventures.ts`: `world/ventures.json`, il progresso
                         derivato, la squadra, il passo, ADR-0147), la via tra due caselle (`route.ts`: `findRoute`, `RouteCache`), gli abiti

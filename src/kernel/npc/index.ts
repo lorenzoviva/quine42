@@ -4,7 +4,7 @@
 // again, left, a building fallen), and asks it what the Host gives Lua (`world.path`, `find_tile`, `act`, `venture`, `venture_bring`)
 // and what the wanderer does with the people (talk, quests). The other face, `npc/model.ts`, is the data: who only reads comes from there.
 //
-// Inside, one way only: the facade → talk → stories → people, places, walks, speech; walks → places; worksites → people, trades; away → worksites, trades;
+// Inside, one way only: the facade → talk → stories → people, places, walks, speech; walks → places; places → houses (the ways in and out of a small house), route; worksites → people, trades; away → worksites, trades;
 // trades → places; the Narrator's parts (T245g) jobDirector → trades and ventureplans → trades, worksites; the forks (T245h) → people, trades; the lives (T245i) lifetimes → people, trades, worksites; and all of them → the data (society, plots, jobs, ventures, route) and the port. Nothing of `npc/` imports the
 // kernel, the wanderers, the session, the renderer, the UI or the server (tests/npc-architecture.test.ts).
 

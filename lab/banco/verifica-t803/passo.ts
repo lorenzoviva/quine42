@@ -27,11 +27,11 @@ for (let i = 0; i < 20; i++) k.tick(1 / 20);
 const near = k.wandererCarpet();
 const FAR = [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]];
 for (const solid of [true, false]) for (const m of [...k.modules.values()].filter((x) => x.manifest.persona)) {
-  // An open spot: free for a person all around, two tiles each way.
+  // An open spot: free for a person two tiles ahead, and beside (T807: without it the spot of neapolis was along a rise, two ways out of four for anybody).
   let spot: { x: number; y: number } | undefined;
   for (let r = 1; r < 26 && !spot; r++) for (let a = 0; a < 40 && !spot; a++) {
     const x = Math.floor(near.x + Math.cos(a) * r) + 0.5, y = Math.floor(near.y + Math.sin(a) * r) + 0.5;
-    if (k.chunkAt(x, y) && [-0.6, 0, 0.6, 1.2, 1.8, 2.4].every((i) => k.free(x + i, y, 0.42))) spot = { x, y };
+    if (k.chunkAt(x, y) && [-0.6, 0, 0.6, 1.2, 1.8, 2.4].every((i) => k.free(x + i, y, 0.42)) && [-0.6, 0.6].every((i) => k.free(x, y + i, 0.42))) spot = { x, y };
   }
   if (!spot) { console.log(m.manifest.id, 'no open spot'); continue; }
   const id = k.spawnModuleEntity(m, spot.x, spot.y, undefined, `prova#${m.manifest.id}`);

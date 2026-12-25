@@ -422,9 +422,9 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «corpo solido» per una persona, «NPC mobile», «semovente»
 
 ### Vano sulla via
-- **Inglese**: `Doorway`, `doorway`, `intoLine`
-- **Definizione**: il passaggio di una porta che non sta nel mezzo delle caselle, sul bordo fra due o a un quarto, in un muro largo fino a una casella: la via della gente lo prova di fianco, fino a due caselle più in là, e chi la cammina si mette in linea e va dritto (T807, ADR-0434). L'**apertura** è un'altra cosa: la voce con l'anta di un complesso.
-- **Dove vive**: `src/kernel/npc/places.ts`, `src/kernel/npc/route.ts`
+- **Inglese**: `Doorway`, `doorway`, `intoLine`; dentro le case piccole `HouseWays`, `HouseBox`, `houseAt`, `HOUSE_HALF`
+- **Definizione**: il passaggio di una porta che non sta nel mezzo delle caselle, sul bordo fra due o a un quarto, in un muro largo fino a una casella: la via della gente lo prova di fianco, fino a due caselle più in là, e chi la cammina si mette in linea e va dritto; in una casa piccola la via va su punti a un quarto di casella (T807, ADR-0434). L'**apertura** è un'altra cosa: la voce con l'anta di un complesso.
+- **Dove vive**: `src/kernel/npc/places.ts`, `src/kernel/npc/route.ts`, `src/kernel/npc/houses.ts`
 - **Da non usare**: `opening` (è l'apertura dei complessi), «varco» (è di un luogo, verso il luogo accanto)
 
 ### Arrampicarsi
