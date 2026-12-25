@@ -1,6 +1,6 @@
 # D/tempo — pioggia, neve e nebbia nel mondo: un modulo del seme?
 
-Stato: aperta
+Stato: aperta. **Il task è scritto (`T813`, `claude`, circa 4 %, aspetta `T784`): approvarlo dalla pagina vale come risposta A.**
 
 Contesto: `T774` (ADR-0427) ha dato ai moduli Lua il giorno, la luce e l'atmosfera per regione: pioggia, neve, cenere, polvere, nebbia, la tinta del
 cielo e del suolo. È una primitiva: nessun modulo del seme la usa ancora, quindi in gioco non piove e non nevica. Gli abitanti e il Concilio non

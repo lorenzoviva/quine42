@@ -9874,10 +9874,10 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T804
 - Esito: contesto del mondo (oggetti e moduli posabili entro 4 800 caratteri nel prompt variabile, zero testo dei viandanti, `system` in cache invariato), tre trappole aperte in `engineerReference()`, tetto `maxOutputTokens` per compito in `CENSUS` imposto lato server sulle cinque vie con riconoscimento `TruncatedAnswer`, singolo ritentativo e mancanza `gap`, riconto `CALL_TOKENS`/`costi.md`, misura banco Sonnet 5.5 + giudice Opus 5.6 (9 a 1, voto 6,6 vs 4,3, Ricorda 4/5 vs 1/6, 74 % cache, 0,000 $ Google), ADR-0436, kernel `0.14.56`, sicurezza: V-076 (`tests/sicurezza/tetto-risposta.test.ts`), typecheck e suite verdi (537/541 nella corsa intera + i 4 file di versione del seme corretti e rilanciati verdi dopo aggiornamento `universe/universe.json`, commit `081b250a` su `task/T805`)
 
-### T788 · `Y`: il pacchetto di più moduli e l'Ingegnere a turni (A14, seconda parte) — `da fare`
+### T788 · `Y`: il pacchetto di più moduli e l'Ingegnere a turni (A14, seconda parte) — `in attesa`
 - Pipeline: fable · sforzo max · stima 5.5% · approvato · browser · priorità 36
 - Step: 46
-- Contesto: studio § 5.6 e § 7.2. **La forma la decide D/T787, aperta (`docs/pipeline/domande/T787.md`):** il banco di `T787` (`lab/banco/ingegnere/README.md`) dice che il ciclo del § 7.2 perde e che un ciclo corretto vince a `max` su Opus e a `standard` su Haiku, mai a `strong`. Non si lancia prima della risposta dell'autore.
+- Contesto: studio § 5.6 e § 7.2. **La forma la decide D/T787, aperta (`docs/pipeline/domande/T787.md`):** il banco di `T787` (`lab/banco/ingegnere/README.md`) dice che il ciclo del § 7.2 perde e che un ciclo corretto vince a `max` su Opus e a `standard` su Haiku, mai a `strong`. Resta `in attesa` finché l'autore non risponde: poi l'orchestratore scrive qui la forma scelta e lo rimette `da fare`.
 - Confine: Concilio (il compito dell'Ingegnere; K1 autorità: percorsi leggibili, `writes`, tetti) → espone: il campo `bundle`, i turni dei livelli `max` e `standard` (col consiglio A di D/T787)
 - Cosa fare: il pacchetto fino a sei moduli in un commit solo, che si ritira insieme; il banco su un luogo pianificato; il ciclo coi cinque strumenti, i tetti di turni, token e dollari, il banco a passi nel processo del mondo (8g), la cache della testa stabile.
 - Dal banco di `T787`, se il ciclo si fa: è quello corretto. Un pacchetto si può dire prova (`probe`), serve a quel turno e non entra mai; l'ultimo turno si annuncia anche quando i soldi bastano per uno e non per due; lo schema del primo turno vuole il modulo intero, perché Gemini lascia fuori i campi facoltativi; la prova nel mondo di `lab/banco/ingegnere/prove.ts` (ogni pulsante, un giorno, la riapertura, due viandanti) è uno strumento o un controllo del kernel. Sui modelli di Google resta la chiamata sola finché una prova non dice altro.
@@ -10280,3 +10280,45 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: nessuna delle risposte misurate sta oltre il suo tetto, salvo `model.sculpt` sopra i 64 000; test e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T811`.
 - Dipende da: —
 - Esito: integrato `task/T805` e `3d` (post-`T810`, versione `0.14.57`, `ADR-0437`), tarati i 79 tetti `maxOutputTokens` di `CENSUS` dai 1 302 consumi veri di `T743` (`MAX_OUTPUT_TOKENS = 64 000`, pavimento ragionamento `8 192`, fixture `tests/fixtures/tetti-risposta-misure.json` e test di guardia in `tests/contratto.test.ts`), verificato il taglio sulla CLI vera `Claude Code 2.1.332` con Haiku in abbonamento e corretta `readCliOutput` (ultimo `stop_reason` + `splitByLimit`), ripristinata la trattenuta tipica (`8 192`) su `GeminiGate`/`OpenRouterGate` con saldo al consumo vero, aggiornati ADR-0437, V-076, `gemini.md`, `costi.md` e `contratto.md`. Suite intera 541/541 (6 408 test) verde prima del merge di `T810` (`e6b01102`); dopo il riallineamento a `0.14.57`/`ADR-0437` verificati `typecheck` nel turno e 11 file di test (179 test, inclusi `porte-libere`, `kernel-version`, `documenti`, `contratto`, `abbonamenti`, `ingegnere-contesto` e `sicurezza/tetto-risposta`); la suite completa non è stata rilanciata una seconda volta sul solo commit di bump versione/ADR. Sicurezza: V-076 aggiornata e verificata, nessuna nuova superficie aperta.
+
+### T812 · Nei worktree i comandi usano le versioni del progetto, e l'ora dei limiti di agy è quella vera — `da fare`
+- Pipeline: hydrogen · sforzo high · stima 1% · priorità 10
+- Step: —
+- Riavvio: sì
+- Confine: infrastruttura
+- Contesto: nasce da D/npm-test (`docs/pipeline/domande/npm-test.md`). Il `node_modules` di `step8.2A-lab3d`, che i worktree dei task vedono con una giunzione, dal 27/11 non ha la cartella `.bin`: ogni `npm run …` e ogni `npx …` risale allora a quello di `H:\projects\rune`, più vecchio. Misurato il 25/12 con `npx --no-install <comando> --version`:
+
+  | Comando | Parte | Il progetto vuole |
+  |---|---|---|
+  | `vitest` | 2.1.4 | 4.1.12 |
+  | `vite` | 5.4.10 | 7.3.7 |
+  | `vite-node` | 2.1.4 | 5.3.0 |
+  | `tsc` | 5.6.3 | 5.6.3 |
+
+  `npm test` si ferma senza eseguire nessun test. Le build e le preview delle verifiche nel browser si fanno con Vite 5, mentre l'immagine per chi ospita fa `npm ci` e usa Vite 7. Il secondo difetto: un limite di `agy` («Resets in 2h15m20s») nel diario diventa un'ora di ripiego; il 25/12 ha scritto le 14:41 e le 15:50 invece delle 16:29.
+- Cosa fare:
+  1. In `tools/pipeline/pipeline.mjs` una funzione `ensureBins`: se nella cartella del base `node_modules/.bin` manca, o non ha `vitest`, `vite`, `vite-node` e `tsc`, lancia lì `npm rebuild --ignore-scripts` e scrive una riga nel diario. Mai in un worktree: lì `node_modules` è una giunzione, e npm potrebbe sostituirla. Se non riesce lo dice e non ferma niente. La chiama il processo dell'orchestratore quando parte, e chi prepara un worktree prima di fare la giunzione.
+  2. `usageLimit` legge anche una durata («Resets in 2h15m20s», `45m`, `20s`, `2d3h`): adesso più quella durata, più il minuto di margine degli altri casi.
+  3. Una build con Vite 7 chiamato per percorso (`node node_modules/vite/bin/vite.js build --outDir lab/out/t812/dist`, nel turno `build`) passa: dal riavvio la useranno tutti. Se qualcosa non torna, l'esito lo descrive.
+  4. `docs/pipeline/README.md` (regole 7 e 8) e `docs/architettura/comandi.md`: un file solo si prova con `npm test -- <file>`. L'avviso «`npm test` prende il vitest sbagliato» si toglie dai documenti vivi (`git grep`), non dai blocchi del backlog né dai registri.
+- **Non toccare `node_modules` durante il task:** `T743` lavora con quella cartella. La `.bin` la rifà il processo nuovo al riavvio, e l'esito lo ricorda.
+- Test: in `tests/pipeline.test.ts` un caso per ogni forma della durata, e `ensureBins` con una cartella finta e un `npm` finto (la cartella manca, c'è, npm fallisce); `documenti`. Si lanciano con `node node_modules/vitest/vitest.mjs run <file>`; niente suite intera, il codice toccato è solo della pipeline.
+- Browser: no.
+- Quando è fatto: test mirati e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T812`.
+- Dipende da: —
+
+### T813 · Che tempo fa: pioggia, neve e nebbia da un modulo del seme, e gli abitanti lo sanno — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · browser · priorità 33
+- Step: 46
+- Confine: seme (un modulo di sistema sulle primitive di ADR-0427) e Concilio (ciò che un abitante sa quando parla) → espone: niente; se manca una primitiva generale, l'esito dice quale e perché
+- Contesto: nasce da D/tempo (`docs/pipeline/domande/tempo-atmosferico.md`) e da `T774` (ADR-0427; `docs/architettura/contratto.md`, l'ora e l'atmosfera). `world.day`, `world.daylight` e `world.ambient_set` ci sono e nessun modulo del seme le usa: in gioco non piove e non nevica, e gli abitanti non sanno che tempo fa.
+- Cosa fare:
+  1. **Il modulo:** dà a ogni regione un tempo (sereno, coperto, pioggia, neve, nebbia; cenere o polvere dove il clima le vuole) dal clima della regione, dal giorno e dal seme del mondo, mai dall'orologio: uguale per tutti i viandanti e alla riapertura. Cambia nell'arco di qualche ora di mondo, sfumando. Niente nel vuoto dello spazio e niente sottoterra. Probabilità, durate e forze sono dati del modulo, che il master può cambiare; togliendo il modulo il tempo torna sereno.
+  2. **Il suono:** la pioggia ha il suo, con ciò che `T784` dà a Lua: un programma sonoro della libreria.
+  3. **Gli abitanti:** chi parla sa che tempo fa dove si trova (una riga nel contesto di `npc.reply` e `npc.dialogue`, in parole del mondo); quando piove forte chi può resta al coperto, se la politica del giorno (ADR-0429) basta a dirlo da Lua. Niente meta-gioco.
+  4. **Gli universi già nati** lo prendono solo se il master lo riprende dal seme (ADR-0423): si prova su una copia, e l'esito dice i passi.
+- Test: lo stesso giorno e lo stesso seme danno lo stesso tempo dopo una riapertura e per due viandanti; ogni clima dà solo ciò che gli spetta; vuoto e sotterranei sereni; entro i tetti di `world.ambient_set`; il conto dei token delle battute in `costi.md` se il contesto si allunga.
+- Browser: sì — pioggia, neve e nebbia in due regioni di clima diverso, da fuori e da dentro una casa, il passaggio dall'uno all'altro, un abitante a cui si chiede che tempo fa; due foto prima e due dopo. Il suono lo ascolta l'autore, l'esito gli dice come.
+- Versione: se tocca `src/kernel/` sale di uno da quella del base quando chiudi; ADR e voce di sicurezza i primi liberi in quel momento. **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1; ciò che è generato si rigenera.
+- Quando è fatto: verifica nel browser, suite intera e typecheck verdi nei loro turni; righe `CONFINE:` e Sicurezza; commit su `task/T813`.
+- Dipende da: T784
