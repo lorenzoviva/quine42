@@ -10182,7 +10182,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T803
 - Esito: la gente dei mondi generati cammina (corpo deciso in `src/kernel/body.ts`, vie per le porte e nelle case piccole, `npc/walks.ts`, `npc/houses.ts`), nelle sei copie ogni mestiere ha 4 vie su 4 e nessuno è senza un capo scelto; una persona ferma non chiude più una porta che si apre; tick di `neapolis` da 14,7 a 12,5 ms, filo +5 %; ADR-0434, kernel 0.14.53, `3d` fuso con T806; typecheck verde, suite intera con 5 rossi (versione nel seme, righe di `sys.work`) corretti e rilanciati nei loro file, non rilanciata per intero. Manca: le case della run 4 senza un'apertura che si passi (comuni di `neapolis`, molte di `sidera`, quattro di `aurora`), da fare task sui modelli. Non provato: i modelli veri col nuovo schema del Fisico. Sicurezza: nessuna superficie nuova.
 
-### T808 · Gli universi dell'autore dopo T807: in ogni casa si entra, e la gente torna a dormire dentro — `da fare`
+### T808 · Gli universi dell'autore dopo T807: in ogni casa si entra, e la gente torna a dormire dentro — `fatto` (`2f371c3d`)
 - Pipeline: neon · sforzo high · stima 1.5% · approvato · priorità 2
 - Step: —
 - Contesto: nasce da `T807` (`dossier T807`; `docs/catture/T807/README.md`, «Ciò che resta»; ADR-0434). Nelle copie della run 4 le case comuni di `neapolis` e `sidera` e quattro case Medie di `aurora` non hanno un'apertura da cui un corpo passi, nemmeno quello del viandante: chi vi abita dorme fuori, contro il muro. Quei programmi sono di prima dei controlli di oggi. Negli universi dell'autore il giro `taglia-minima` del generatore ne ha già riscritti (le voci `--tipi` di quel giro in `tools/pipeline/config.json`), ma nessuno ha misurato se lì si entra, né come va la gente da quando cammina.
@@ -10198,6 +10198,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: le tabelle, gli id da riscrivere, righe `CONFINE:` e Sicurezza; commit su `task/T808`.
 - Dipende da: T807
+- Esito: misurati i sei universi dell'autore (`passo.ts`, `addosso.ts`, `entra.ts`, `case.ts`, `gente.ts`) e registrate le tabelle in `lab/banco/gente-cammina/README.md`; corretti nel kernel `0.14.55` il riconoscimento delle porte multiple nelle strutture scolpite (`modelDoorBoxes`/`modelDoorsOf`, sbloccate 35 strutture valide) e la quota soglia a porta chiusa nelle vie (`floorAsWay` su `NpcHost.floorAt` e banco), con test in `tests/porte-vere.test.ts`; 0 modelli da riscrivere per porte chiuse (elencati i facoltativi pre-`HABITABLE` per universo); sicurezza: nessuna superficie nuova; typecheck verde e 537/537 file di test verdi (`tests/quarters.test.ts` confermato in singolo dopo timeout sotto carico nella suite intera).
 
 ### T809 · Integrare T808 sopra T804 — `fatto` (`4b495d97`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
