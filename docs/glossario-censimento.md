@@ -11,16 +11,16 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Universo | `realm` | 17 (5) | 0 (0) | 2 (2) | 0 (0) |
 | Base di una scrittura | `radice` | 20 (12) | 0 (0) | 145 (57) | 0 (0) |
 | Partita | `Partita` | 96 (24) | 0 (0) | 231 (100) | 8 (3) |
-| Luogo | `place` | 5615 (255) | 43 (13) | 408 (119) | 55 (10) |
+| Luogo | `place` | 5619 (255) | 43 (13) | 408 (119) | 55 (10) |
 | Luogo | `chunk` | 2091 (110) | 0 (0) | 424 (115) | 5 (1) |
-| Luogo | `Place` | 5615 (255) | 43 (13) | 408 (119) | 55 (10) |
+| Luogo | `Place` | 5619 (255) | 43 (13) | 408 (119) | 55 (10) |
 | Luogo | `miniature` | 66 (10) | 2 (2) | 10 (9) | 0 (0) |
 | Piano del luogo | `mappa` | 3 (3) | 0 (0) | 51 (33) | 1 (1) |
 | Piano del luogo | `piano` | 83 (22) | 0 (0) | 1139 (229) | 4 (4) |
-| Casella | `cell` | 3706 (138) | 66 (13) | 124 (49) | 98 (9) |
+| Casella | `cell` | 3708 (138) | 66 (13) | 124 (49) | 98 (9) |
 | Casella | `cella` | 43 (8) | 0 (0) | 269 (68) | 0 (0) |
-| Casella | `cell` | 3706 (138) | 66 (13) | 124 (49) | 98 (9) |
-| Casella | `cells` | 2172 (119) | 26 (7) | 46 (27) | 50 (7) |
+| Casella | `cell` | 3708 (138) | 66 (13) | 124 (49) | 98 (9) |
+| Casella | `cells` | 2174 (119) | 26 (7) | 46 (27) | 50 (7) |
 | Terreno | `tile` | 5286 (180) | 52 (13) | 258 (88) | 34 (4) |
 | Grana del suolo | `texture` | 121 (19) | 3 (2) | 30 (17) | 9 (5) |
 | Grana del suolo | `copertura` | 26 (11) | 0 (0) | 143 (35) | 0 (0) |
@@ -185,14 +185,14 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Corona | `crown` | 31 (11) | 7 (3) | 2 (2) | 0 (0) |
 | Corona | `anello` | 7 (5) | 0 (0) | 169 (65) | 4 (1) |
 | Edificio | `edificio` | 49 (21) | 0 (0) | 519 (114) | 0 (0) |
-| Piano | `Floor` | 3103 (194) | 30 (7) | 162 (54) | 29 (17) |
+| Piano | `Floor` | 3106 (194) | 30 (7) | 164 (55) | 29 (17) |
 | Piano | `floors` | 227 (41) | 5 (2) | 25 (14) | 0 (0) |
 | Cantina della radice | `sotto` | 67 (29) | 0 (0) | 1283 (269) | 21 (14) |
 | Cantina della radice | `profondità` | 7 (6) | 0 (0) | 107 (48) | 0 (0) |
 | Media dal metro | `building` | 1933 (104) | 69 (12) | 166 (49) | 0 (0) |
 | Tassello | `modulo` | 107 (29) | 0 (0) | 749 (153) | 0 (0) |
 | Tassello | `blocco` | 8 (3) | 0 (0) | 431 (123) | 1 (1) |
-| Tassello | `pezzo` | 9 (7) | 0 (0) | 233 (65) | 3 (2) |
+| Tassello | `pezzo` | 9 (7) | 0 (0) | 234 (65) | 3 (2) |
 | Tassello | `parte` | 80 (25) | 0 (0) | 589 (230) | 9 (5) |
 | Tassello | `tessera` | 14 (3) | 0 (0) | 5 (3) | 0 (0) |
 | Sotto (dove di una cosa) | `sotto` | 67 (29) | 0 (0) | 1283 (269) | 21 (14) |
@@ -260,7 +260,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Partitura | `spartito` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Direttore del suono | `jukebox` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Direttore del suono | `mixer` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
-| Ritocco | `patch` | 53 (8) | 0 (0) | 7 (7) | 0 (0) |
+| Ritocco | `patch` | 63 (8) | 0 (0) | 7 (7) | 0 (0) |
 | Ritocco | `correzione` | 2 (2) | 0 (0) | 54 (31) | 0 (0) |
 | Lavoro a passi | `fette` | 0 (0) | 0 (0) | 2 (2) | 0 (0) |
 | Lavoro a passi | `chunk` | 2091 (110) | 0 (0) | 424 (115) | 5 (1) |
@@ -354,7 +354,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Mobile | `furniture` | 474 (55) | 9 (3) | 70 (22) | 0 (0) |
 | Ripiano | `piano` | 83 (22) | 0 (0) | 1139 (229) | 4 (4) |
 | Ripiano | `superficie` | 6 (3) | 0 (0) | 240 (153) | 0 (0) |
-| Impronta di un oggetto | `footprint` | 84 (18) | 3 (2) | 4 (3) | 0 (0) |
+| Impronta di un oggetto | `footprint` | 85 (19) | 3 (2) | 4 (3) | 0 (0) |
 | Oggetto posato | `appoggiato` | 1 (1) | 0 (0) | 1 (1) | 0 (0) |
 | Cosa che si prende | `raccoglibile` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Cosa che si prende | `prendibile` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
@@ -389,7 +389,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Esempi di mxgmn | `campione` | 18 (6) | 0 (0) | 76 (31) | 0 (0) |
 | Specialità dello Scultore | `role` | 1368 (76) | 4 (3) | 72 (29) | 23 (10) |
 | Specialità dello Scultore | `classe` | 348 (51) | 10 (6) | 483 (122) | 8 (4) |
-| Parte del mondo | `pezzo` | 9 (7) | 0 (0) | 233 (65) | 3 (2) |
+| Parte del mondo | `pezzo` | 9 (7) | 0 (0) | 234 (65) | 3 (2) |
 | Parte del mondo | `modulo` | 107 (29) | 0 (0) | 749 (153) | 0 (0) |
 | Parte del mondo | `sottoprogramma` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Musicista | `Compositore` | 0 (0) | 0 (0) | 74 (32) | 0 (0) |
@@ -411,7 +411,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Vite degli individui | `realismo` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Gioco al tocco | `joystick` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Gioco al tocco | `mobile` | 22 (6) | 0 (0) | 169 (54) | 2 (2) |
-| Croce di una finestra | `X` | 11728 (259) | 57 (9) | 441 (148) | 212 (16) |
+| Croce di una finestra | `X` | 11755 (259) | 57 (9) | 441 (148) | 212 (16) |
 | Eredità | `Eredita` | 6 (2) | 0 (0) | 14 (11) | 5 (1) |
 | Eredità | `EREDITA` | 6 (2) | 0 (0) | 14 (11) | 5 (1) |
 | Eredità | `Origine` | 11 (4) | 0 (0) | 186 (82) | 2 (1) |
@@ -423,12 +423,12 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Riserva del file di spesa | `backup` | 2 (1) | 0 (0) | 12 (6) | 0 (0) |
 | Riserva del file di spesa | `copia` | 5 (3) | 0 (0) | 230 (122) | 3 (3) |
 | Primitiva | `builtin` | 0 (0) | 0 (0) | 1 (1) | 0 (0) |
-| Guasto | `fault` | 343 (36) | 1 (1) | 43 (26) | 1 (1) |
+| Guasto | `fault` | 347 (36) | 1 (1) | 43 (26) | 1 (1) |
 | Guasto | `errore` | 124 (42) | 0 (0) | 98 (59) | 3 (1) |
 | Versione del kernel | `release` | 82 (22) | 0 (0) | 28 (16) | 7 (2) |
 | Versione del kernel | `edizione` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
 | Intervallo dei kernel | `compatibilità` | 0 (0) | 0 (0) | 8 (7) | 0 (0) |
-| Intervallo dei kernel | `range` | 198 (51) | 0 (0) | 12 (7) | 16 (5) |
+| Intervallo dei kernel | `range` | 268 (51) | 0 (0) | 12 (7) | 16 (5) |
 | Migrazione | `conversione` | 0 (0) | 0 (0) | 4 (4) | 0 (0) |
 | Migrazione | `upgrade` | 13 (7) | 0 (0) | 45 (34) | 0 (0) |
 | Riparazione dei valori italiani | `traduzione` | 0 (0) | 0 (0) | 3 (3) | 0 (0) |
