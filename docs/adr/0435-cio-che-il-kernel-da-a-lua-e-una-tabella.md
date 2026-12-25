@@ -25,7 +25,7 @@ non accorciavano; `t[17]` scritto in una tabella di Lua e riletto dal magazzino 
 
 2. **Per il codice dell'universo una vista è una tabella.** `type` della sandbox dice `"table"`, gli errori di Lua anche (`__name`), `next` la scorre. `#`, `ipairs`, `pairs` e le funzioni di
    `table` rispondono come su una tabella: una lista ha i suoi numeri e nient'altro, `pairs` salta ciò che è `nil`, togliere l'ultimo elemento accorcia. Una lista del kernel cresce ancora di un
-   elemento alla volta (V-027), e i posti di un inventario restano anche vuoti: `slots[24] = nil` svuota un posto, non toglie lo zaino.
+   elemento alla volta (V-027), e i posti di un inventario restano anche vuoti: `slots[24] = nil` svuota un posto, non accorcia lo zaino.
    *Scartate*: tabelle vere anche per i componenti, copiate all'andata e riscritte al ritorno (due letture dello stesso componente non sarebbero più la stessa cosa, e il kernel non vedrebbe
    le scritture finché l'hook non finisce); una tabella vuota con la metatabella al posto dello userdata (più cara a ogni lettura, e `next` andrebbe comunque rifatto).
 
