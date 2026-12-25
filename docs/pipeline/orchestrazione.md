@@ -5021,3 +5021,4 @@
 - [2026-12-25T17:38:53.978Z] riavvia --dopo: niente lanci nuovi, aspetto T743
 - [2026-12-25T17:59:16.285Z] riavvia --dopo T814: niente lanci nuovi tranne T814 e ciò da cui dipende, aspetto T743
 - [2026-12-25T17:59:24.910Z] lancio T814 su neon (Gemini 4 Neon, sforzo high) in H:\projects\rune\.claude\worktrees\t814 — lancia
+- [2026-12-25T17:59:58.223Z] orchestratore: epoca 1268 su claude (contesto a 49 % della finestra)
