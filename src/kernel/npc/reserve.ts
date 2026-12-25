@@ -12,6 +12,7 @@ import {
   OCCASIONS,
   readReserve,
   REPERTOIRE_LIMITS,
+  sameFirstWord,
   similarNames,
   type Activity,
   type DayPhase,
@@ -59,6 +60,11 @@ export interface ReserveContext {
   /** The names already written (people, regions, places, planets): no individual's may be like one of them. */
   taken: readonly string[];
   /**
+   * Which of them are names of places (T743): a person is not mistaken for one, so only the same first word is refused. «Ornella» was like
+   * «Fornello dei Lumi», «Brando» like «Grande Serra», and a family came back whole.
+   */
+  places?: ReadonlySet<string>;
+  /**
    * The names said already (T674: a promise's people, as the bible or an individual said them): a member with one of them is that person, not a
    * new one, and is not checked against the names written; it still differs from the others of its nucleus.
    */
@@ -103,7 +109,7 @@ export function reserveErrors(raw: unknown, ctx: ReserveContext): { kept: Nucleu
     }
     const names = n.members.map((m) => m.name);
     const isSaid = (name: string) => (ctx.said ?? []).some((x) => alikeNames(x, name));
-    const alike = n.members.flatMap((m, i) => [...(isSaid(m.name) ? [] : written), ...names.filter((_, j) => j !== i)].filter((t) => similarNames(t, m.name)).map((t) => `${m.name} somiglia a ${t}`));
+    const alike = n.members.flatMap((m, i) => [...(isSaid(m.name) ? [] : written), ...names.filter((_, j) => j !== i)].filter((t) => (ctx.places?.has(t) ? sameFirstWord(t, m.name) : similarNames(t, m.name))).map((t) => `${m.name} somiglia a ${t}`));
     if (alike.length) {
       wrong(`${alike[0]}: un nome nuovo, anche nella prima parola`);
       continue;

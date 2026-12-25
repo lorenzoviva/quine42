@@ -121,6 +121,14 @@ describe('la riserva degli individui, pura (T664)', () => {
     expect(r.errors.join('\n')).toMatch(/Clarissa somiglia a Clarice|Clarice somiglia a Clarissa/);
   });
 
+  it('un nome di persona somiglia a quello di un luogo solo se comincia con la stessa parola (T743)', () => {
+    const with_ = (a: string) => reserveErrors([siblings(a, 'Severino')], ctx({ taken: ['Fornello dei Lumi', 'Palmira Neri'], places: new Set(['Fornello dei Lumi']) })).errors.join();
+    expect(with_('Ornella')).toBe('');
+    expect(with_('Fornello')).toMatch(/somiglia a Fornello dei Lumi/);
+    // Between two people, as before: one is mistaken for the other.
+    expect(with_('Palmiro')).toMatch(/somiglia a Palmira Neri/);
+  });
+
   it('un nucleo sta insieme: ognuno legato a un altro, i legami nei due versi; un tipo che il mondo non ha, un repertoire povero, la quarta parete tornano col motivo', () => {
     const loose: Nucleus = { world: TITLE, members: [member('Rosaura', 'female', 'fornaia', []), member('Ludovico', 'male', 'mugnaio', [])] };
     const half: Nucleus = { world: TITLE, members: [member('Palmira', 'female', 'fornaia', [['Severino', 'madre', 'parent']]), member('Severino', 'male', 'garzone', [])] };
@@ -385,10 +393,10 @@ describe('la riserva degli individui nel mondo (T664)', () => {
     ai.text = (call: TextCall) => {
       if (call.task !== 'genesis.people') return text(call);
       prompts.push(call.prompt);
-      // The first answer has an individual whose name is like a region's.
+      // The first answer has an individual whose name begins as a region's.
       if (n++ === 0) {
-        const region = readAtlas(k.repo.working).regions[0].name;
-        return Promise.resolve(JSON.stringify({ nuclei: [{ members: [{ ...siblings(`${region}a`, 'Ludovico').members[0], lines: LINES }, { ...siblings(`${region}a`, 'Ludovico').members[1], lines: LINES }] }] }));
+        const region = `${readAtlas(k.repo.working).regions[0].name.split(' ')[0]} Neri`;
+        return Promise.resolve(JSON.stringify({ nuclei: [{ members: [{ ...siblings(region, 'Ludovico').members[0], lines: LINES }, { ...siblings(region, 'Ludovico').members[1], lines: LINES }] }] }));
       }
       return text(call);
     };

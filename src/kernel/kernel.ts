@@ -9451,7 +9451,7 @@ export class Kernel {
       let answer = first[i];
       let got = 0;
       for (let attempt = 0; attempt < 2 && answer; attempt++) {
-        const { kept: held, errors } = reserveErrors(answer.map((n) => (n && typeof n === 'object' && land.region ? { ...(n as object), region: land.region } : n)), { ...ctx, taken: names() });
+        const { kept: held, errors } = reserveErrors(answer.map((n) => (n && typeof n === 'object' && land.region ? { ...(n as object), region: land.region } : n)), { ...ctx, taken: names(), places: new Set(places) });
         const take = held.slice(0, land.want - got);
         kept.push(...take);
         got += take.length;
@@ -9910,6 +9910,12 @@ export class Kernel {
     ];
   }
 
+  /** The names of places among them (T743): regions, waters, planets, the reserve of the names; a promise's only where it is a place or a structure. */
+  private placeNames(): Set<string> {
+    const atlas = this.atlasNow();
+    return new Set([...atlas.regions.map((r) => r.name), ...(atlas.waters ?? []).map((w) => w.name), ...(this.config.nature.planets ?? []).map((p) => p.name ?? '').filter(Boolean), ...this.nameReserve().map((n) => n.name), ...this.promises().filter((p) => p.kind !== 'person').map((p) => p.name)]);
+  }
+
   /** The places with a plan, on disk or loaded, and the places loaded (T666): the land somebody may have seen, which a new region keeps clear of. */
   private async seenPlaces(): Promise<Set<string>> {
     const seen = new Set<string>([...this.chunks.keys()]);
@@ -10178,7 +10184,7 @@ export class Kernel {
         this.noteShortfall({ request: what, who: chi, agent: 'narrator', task: LIBRARY_PEOPLE_TASK, outcome: 'error', reason: (e as Error).message });
         break;
       }
-      const { kept: read, errors } = reserveErrors(answer.map((n) => (n && typeof n === 'object' && region ? { ...(n as object), region: region.id } : n)), { ...ctx, taken, said: must.map((m) => m.name) });
+      const { kept: read, errors } = reserveErrors(answer.map((n) => (n && typeof n === 'object' && region ? { ...(n as object), region: region.id } : n)), { ...ctx, taken, places: this.placeNames(), said: must.map((m) => m.name) });
       const held = must.length ? read.filter(hasAll).map((n) => ({ ...n, ...(promised?.promise ? { promise: promised.promise } : {}), ...(promised?.fits ? { fits: promised.fits } : {}) })) : kind ? read.filter((n) => n.members.some((m) => m.kind === kind.id)) : read;
       if (must.length && !held.length) errors.push(`un nucleo deve avere ${must.map((m) => `«${m.name}»`).join(' e ')}, con questi nomi`);
       if (kind && !held.length) errors.push(`un nucleo deve avere qualcuno del tipo ${kind.id} («${kind.name}»)`);

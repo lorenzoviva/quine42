@@ -638,6 +638,12 @@ export function similarNames(a: string, b: string, society: SocietyData = SEED_S
   return !!x && !!y && closeWords(x, y);
 }
 
+/** Whether two names begin with the same word: what a person's name may not share with a place's (T743), where one is never mistaken for the other. */
+export function sameFirstWord(a: string, b: string, society: SocietyData = SEED_SOCIETY): boolean {
+  const [x] = nameWords(a, society);
+  return !!x && x === nameWords(b, society)[0];
+}
+
 /**
  * A name unlike every name taken, from the pool of `world.society` (deterministic for a seed); undefined when the pool has none left. The kernel
  * never coins a name of syllables any more (T662, ADR-0346): who has no name of their own is not born, or keeps the one they had.

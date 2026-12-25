@@ -153,7 +153,11 @@ export async function answer(dir: string, id: string, a: { text?: string; errore
 /** The serving process says it is alive. */
 export async function beat(dir: string, provider: Exclude<Provider, 'api'>, now = new Date()): Promise<void> {
   await fs.mkdir(dir, { recursive: true });
-  await writeAtomic(path.join(dir, `servitore-${provider}.json`), { tempo: now.toISOString(), pid: process.pid });
+  // One beat missed is nothing (whoever looks allows three): on Windows the file does not give way while another reads it, or another process that
+  // serves the same queue writes it, and a server died of it in the middle of a generation (T743).
+  await writeAtomic(path.join(dir, `servitore-${provider}.json`), { tempo: now.toISOString(), pid: process.pid }).catch((e: NodeJS.ErrnoException) => {
+    if (e.code !== 'EPERM' && e.code !== 'EBUSY' && e.code !== 'EACCES') throw e;
+  });
 }
 
 /** The providers a live process serves. */
