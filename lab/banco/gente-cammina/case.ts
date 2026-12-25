@@ -35,13 +35,13 @@ for (const id of k.ecs.query('structure', 'pos', 'origin')) {
     }
     const z = new Map<string, number>();
     const list = starts.slice();
-    for (const [i, j] of list) seen.add(key(i, j)), z.set(key(i, j), k.floorAt(i * D, j * D));
+    for (const [i, j] of list) seen.add(key(i, j)), z.set(key(i, j), k.floorAsWay(i * D, j * D));
     for (let n = 0; n < list.length && n < 200_000; n++) {
       const [i, j] = list[n], h = z.get(key(i, j))!;
       for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const q = key(i + di, j + dj);
         if (seen.has(q) || Math.hypot((i + di) * D - c.x, (j + dj) * D - c.y) > reach + 1 || !k.freeAsWay((i + di) * D, (j + dj) * D, r, h)) continue;
-        seen.add(q), z.set(q, k.floorAt((i + di) * D, (j + dj) * D, h)), list.push([i + di, j + dj]);
+        seen.add(q), z.set(q, k.floorAsWay((i + di) * D, (j + dj) * D, h)), list.push([i + di, j + dj]);
       }
     }
     let walked = 0, found = 0, arrived = 0;
@@ -52,7 +52,7 @@ for (const id of k.ecs.query('structure', 'pos', 'origin')) {
       const from = starts.map(([i, j]) => [Math.floor(i * D) + 0.5, Math.floor(j * D) + 0.5]).find(([x, y]) => k.freeAsWay(x, y, r)) ?? [c.x + reach, c.y];
       const way = places.routeStep(from[0], from[1], p.x, p.y, r);
       // The walk itself.
-      const q = { x: from[0], y: from[1], z: k.floorAt(from[0], from[1]) };
+      const q = { x: from[0], y: from[1], z: k.floorAsWay(from[0], from[1]) };
       for (let t = 0; way && t < 900; t++) {
         const n = places.routeStep(q.x, q.y, p.x, p.y, r);
         const d = n && Math.hypot(n.x - q.x, n.y - q.y);
@@ -60,7 +60,7 @@ for (const id of k.ecs.query('structure', 'pos', 'origin')) {
         const ux = ((n.x - q.x) / d) * Math.min(0.1, d), uy = ((n.y - q.y) / d) * Math.min(0.1, d);
         if (k.freeAsWay(q.x + ux, q.y, r, q.z)) q.x += ux;
         if (k.freeAsWay(q.x, q.y + uy, r, q.z)) q.y += uy;
-        q.z = k.floorAt(q.x, q.y, q.z);
+        q.z = k.floorAsWay(q.x, q.y, q.z);
         if (Math.hypot(q.x - p.x, q.y - p.y) < 0.4) break;
       }
       const there = Math.hypot(q.x - p.x, q.y - p.y) < 0.45;
