@@ -1,0 +1,26 @@
+// T743: takes back the places a universe of the proof has composed, so that the next run of the generator composes them again with today's kernel
+// (the people of the city, after `UNIT_ROLES`): its plans, the names they took (never those of the waters), the people they settled, the steps
+// `luogo:` and `interno:` of its progress. One commit in the universe. Only for a universe nobody has played.
+//   node lab/banco/prova-nuovi/ricomponi.mjs universes/<name>
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const dir = process.argv[2];
+const git = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8' });
+if (fs.existsSync(path.join(dir, 'world/state.json'))) throw new Error('somebody has played here');
+if (git('status', '--porcelain').trim()) throw new Error('the universe has something not committed');
+const people = JSON.parse(fs.readFileSync(path.join(dir, 'world/people.json'), 'utf8'));
+if (people.people?.length) throw new Error(`${people.people.length} people are settled already: they would be lost`);
+for (const f of fs.readdirSync(path.join(dir, 'maps'))) fs.rmSync(path.join(dir, 'maps', f));
+const file = path.join(dir, 'world/names.json');
+const names = JSON.parse(fs.readFileSync(file, 'utf8'));
+for (const n of Array.isArray(names) ? names : names.names) if (/^-?\d+,-?\d+$/.test(n.at ?? '')) delete n.at;
+fs.writeFileSync(file, JSON.stringify(names, null, 2) + '\n');
+git('add', '-A');
+git('-c', 'user.name=Kernel', '-c', 'user.email=kernel@rune.local', 'commit', '-qm', 'prova T743: i luoghi composti si rifanno col kernel di oggi');
+const progress = path.join(path.dirname(dir), '.generation', `${path.basename(dir)}.json`);
+const p = JSON.parse(fs.readFileSync(progress, 'utf8'));
+p.passi = p.passi.filter((s) => !/^(luogo|interno):/.test(s));
+fs.writeFileSync(progress, JSON.stringify(p, null, 1) + '\n');
+console.log(git('log', '-1', '--stat').split('\n').slice(-3).join('\n'));

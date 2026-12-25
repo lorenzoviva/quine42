@@ -26,7 +26,7 @@ import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AI
 import { themeHydro, themeOfText } from './themes';
 import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parseSheet, sameHydro, SHEET_PLACES, sheetFrame, sheetOfPlace, sheetPath, START_TILES, type HydroPremises, type HydroSheet, type Inflow, type Side } from './hydro';
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
-import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, hasRails, netTypes, onBorders, sideBorder, workGallery, workLaid, type Border, type NetDensity, type NetLevel, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
+import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, type StripKind, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, hasRails, netTypes, onBorders, sideBorder, workGallery, workLaid, type Border, type NetDensity, type NetLevel, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
 import { NO_LEVEL as NO_TRACK_LEVEL, RAIL_APART, RAIL_BESIDE, SWITCH_ACTION, SWITCH_BUSY, SWITCH_COURSE, SWITCH_HAND, SWITCH_REACH, TRACK_LIMITS, TrackIndex, headingOf, placeTrack, pointAt as trackPoint, readSwitches, readTrack, type PlaceTrack, type RailAt, type TrackPiece, type TrackSwitch } from './track';
 import { LINE_CAR, COUPLE_REACH, COUPLING, lateness, lineService, lineWay, MAX_RUN_CARS, nextAt, phaseOf, RUN_CREEP, RUN_HASTE, RUN_PATIENCE, RUN_PICKUP, runAt, SERVICE_SALTS, spansServed, stretchesOn, stretchKey, stretchOf, timetable, TRAIN_WORDS, turnedBack, type LineService, type LineWay, type RunNow, type Stretch, type Timetable } from './trains';
 import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
@@ -855,6 +855,9 @@ export const MOVE_AREA = 10;
 const MOVE_BODY = 0.35;
 /** The points of the box of a model whose form is still to come (T775, `spotFailure`): one every quarter of a tile. */
 const BOX_STEP = 0.25;
+/** The strips of a seat no vehicle of a place is left on (T743): where a run of the line passes, and where one waits for it. */
+const NO_PARKING: ReadonlySet<StripKind | undefined> = new Set<StripKind>(['track', 'platform']);
+
 /** How many terrains, and how many modules, the Engineer is told for the scenes of the cases of a mechanic (T804). */
 const CASE_SCENE = 40;
 /** Why a module's thing does not go down (T775), from why a thing does not go down (T292): `you` and `someone` are the same to a module. */
@@ -18952,6 +18955,8 @@ export class Kernel {
     }
     const b = land ? ch.blockLot : undefined;
     if (b) for (let r = Math.max(0, b.y0); r <= Math.min(S - 1, b.y1); r++) for (let c = Math.max(0, b.x0); c <= Math.min(S - 1, b.x1); c++) taken.add(c + r * S);
+    // Nor on the rails or the platform of a seat (T743): a tram's street is a road, and a moped was left on its track.
+    if (land && ch.seat) for (const i of ch.seat.held) if (NO_PARKING.has(STRIPS[ch.seat.strips[i] - 1])) taken.add(i);
     const x0 = ch.cx * S, y0 = ch.cy * S;
     for (const id of this.ecs.query('pos')) {
       const p = this.ecs.get(id, 'pos');
