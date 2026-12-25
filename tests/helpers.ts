@@ -35,6 +35,8 @@ export function fakeHost() {
     store_set: () => false,
     free: () => true,
     free_real: () => true,
+    sound: () => 'module',
+    flash: () => 'module',
     los: () => true,
     cast: () => ({ x: 0, y: 0, z: 0, d: 0 }),
     tile: () => 'g',

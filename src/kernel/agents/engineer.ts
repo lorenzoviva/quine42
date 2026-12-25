@@ -75,7 +75,7 @@ export class EngineerRequest {
   }
 }
 
-/** Hard character ceiling of the Engineer's world context block (items + placeable modules), kept in the prompt so the system head stays cached. */
+/** Hard character ceiling of the Engineer's world context block (items, placeable modules, sounds), kept in the prompt so the system head stays cached. */
 export const ENGINEER_CONTEXT_LIMIT = 4_800;
 
 export interface EngineerItemEntry {
@@ -96,11 +96,14 @@ export interface EngineerPlaceableEntry {
 export interface EngineerContext {
   items: string[];
   placeables: string[];
+  sounds: string[];
   text: string;
 }
 
 const ITEMS_HEAD = 'Items of the world (use these exact ids with inventory.* and items.*): ';
 const PLACES_HEAD = 'Placeable modules (use these exact ids with world.place): ';
+
+const SOUNDS_HEAD = 'Sounds of the world (use these exact names with world.sound): ';
 
 const flat = (s: unknown, max: number): string =>
   String(s ?? '')
@@ -157,14 +160,14 @@ function packLine(head: string, entries: readonly string[], budget: number): { k
 }
 
 /**
- * Selects the items and placeable modules (`world.place`) the Engineer sees in the changing part of `forge.code`, `forge.fix` and
+ * Selects the items, the placeable modules (`world.place`) and, where the world has any, the sounds (`world.sound`, T784) the Engineer sees in the changing part of `forge.code`, `forge.fix` and
  * `mechanic.design`, within a strict character ceiling (`ENGINEER_CONTEXT_LIMIT`). `hint` (e.g. the request) only ranks existing world entries
  * when a large world exceeds the ceiling and is never copied into the output; only sanitized kernel metadata enters the prompt.
  */
 export function buildEngineerContext(
   items: readonly EngineerItemEntry[],
   placeables: readonly EngineerPlaceableEntry[],
-  opts: { hint?: string; limit?: number } = {},
+  opts: { hint?: string; limit?: number; sounds?: readonly string[] } = {},
 ): EngineerContext {
   const limit = Math.max(200, Math.floor(opts.limit ?? ENGINEER_CONTEXT_LIMIT));
   const tokens = hintTokens(opts.hint);
@@ -218,10 +221,19 @@ export function buildEngineerContext(
     .sort((a, b) => b.score - a.score || Number(a.unique) - Number(b.unique) || a.id.localeCompare(b.id))
     .map((p) => p.formatted);
 
-  const avail = limit - 1; // '\n' between the two lines
+  // The sounds first, within a sixth of the room: short names, and few.
+  const orderedSounds = (opts.sounds ?? [])
+    .map((s) => flat(s, 64))
+    .filter(Boolean)
+    .map((s) => ({ s, score: relevance(s, tokens) }))
+    .sort((a, b) => b.score - a.score || a.s.localeCompare(b.s))
+    .map((e) => e.s);
+  const s1 = orderedSounds.length ? packLine(SOUNDS_HEAD, orderedSounds, Math.floor(limit / 6)) : undefined;
+
+  const avail = limit - 1 - (s1 ? s1.line.length + 1 : 0); // '\n' between the lines
   const placeShare = Math.max(PLACES_HEAD.length + 12, Math.floor(avail * 0.3));
   const p1 = packLine(PLACES_HEAD, orderedPlaceables, Math.min(placeShare, avail - ITEMS_HEAD.length - 12));
   const i1 = packLine(ITEMS_HEAD, orderedItems, avail - p1.line.length);
   const p2 = p1.kept.length < orderedPlaceables.length ? packLine(PLACES_HEAD, orderedPlaceables, avail - i1.line.length) : p1;
-  return { items: i1.kept, placeables: p2.kept, text: `${i1.line}\n${p2.line}` };
+  return { items: i1.kept, placeables: p2.kept, sounds: s1?.kept ?? [], text: `${i1.line}\n${p2.line}${s1 ? `\n${s1.line}` : ''}` };
 }

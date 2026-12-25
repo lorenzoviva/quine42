@@ -9771,7 +9771,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T773
 - Esito: `input.pressed`, `input.aim`, `world.los`, `world.cast`, azioni `use` (F) e `alt` (B), campo `aim` scritto dal kernel, `F` senza bersaglio che arriva al server (e non è più un guasto da soli), passi `press` e `aim` nel banco dei casi, il fucile di T183 che mira dove si punta; kernel 0.14.51, ADR-0433, `CALL_TOKENS` e `costi.md` rifatti; `3d` fuso prima della suite (dopo c'è solo un commit di documenti della pipeline); suite intera verde (6 331 test) e typecheck verde; sicurezza: V-074 aggiunta e chiusa alla nascita (T781 non ha usato la sua, V-075 resta libera). Manca: un modulo del seme che le usi. Non provato: l'Ingegnere coi modelli veri, la mira col dito su uno schermo vero.
 
-### T784 · `X`: effetti e suoni da Lua (A11) — `da fare`
+### T784 · `X`: effetti e suoni da Lua (A11) — `fatto` (`894803f7`)
 - Pipeline: claude · sforzo high · stima 3% · approvato · priorità 32
 - Step: 46
 - Contesto: studio § 5.5; ADR-0126 resta.
@@ -9785,6 +9785,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Accanto a te, su questo PC, `T743` genera e misura i suoi mondi fino a notte: ferma solo i processi che hai lanciato tu, mai tutti i `node`, e niente carichi lunghi fuori dai turni.
 - Quando è fatto: suite intera e typecheck verdi nei loro turni; righe `CONFINE:` e Sicurezza; commit su `task/T784`.
 - Dipende da: T773
+- Esito: `world.sound` e `world.flash` (kernel 0.14.58, ADR-0439 perché T816 ha preso 0438), campo `cues` in `update` ai client entro 24 caselle, elenco chiuso `LUA_FLASHES`, tetti in `LUA_LIMITS.cues` (4+4 a tick e 12+12 al secondo per modulo, 30+30 per universo, 16 ad aggiornamento, 6 voci su 8, 3 lampi forti al secondo contati nel client), suono con distanza e lato, disegno in `src/render/flashes.ts`, nomi dei suoni nel contesto dell'Ingegnere, conto rifatto in `CALL_TOKENS` e `costi.md`, banco `lab/banco/effetti/` coi comandi qui sopra per T817. Typecheck e suite intera verdi dopo il merge di `3d` con T816 (6 452 passati, 2 saltati). Manca: un modulo del seme che li usi; un suono che dura o gira; un muro che attutisca. Non provato: come appaiono e come suonano (T817), la build, l'Ingegnere coi modelli veri. Sicurezza: V-077 aggiunta e chiusa alla nascita (`tests/sicurezza/effetti.test.ts`); da sapere: il tetto dei lampi non copre la luce accesa e spenta col componente `light`, che c'era già.
 
 ### T785 · `O`: i luoghi lontani, i registri per campi, la cronaca, il caso e le manopole (A12) — `fatto` (`10d80fde`)
 - Pipeline: claude · sforzo extra · stima 4.5% · approvato · priorità 14

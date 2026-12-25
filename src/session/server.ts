@@ -31,6 +31,7 @@ import { underView } from '../kernel/netunder';
 import { siteView } from '../kernel/netsite';
 import { SWITCH_ACTION, trackView } from '../kernel/track';
 import { LUA_LIMITS } from '../kernel/contract';
+import type { WorldCue } from '../kernel/cues';
 import { PANEL_WORDS, type PanelUse, type PanelView } from '../kernel/modulepanel';
 
 export interface SessionOptions {
@@ -352,6 +353,8 @@ interface Client {
   panelSeen?: { n: number; fields: Map<string, string> };
   /** A container the world opened to them outside what they do (T782): with the next update. */
   opened?: number;
+  /** The sounds and the effects around them since the last update (T784). */
+  cues: WorldCue[];
   /** What the other wanderers did to this one since the last update (T43a). */
   notices: Notice[];
   /** Spending ceiling for this session in USD (T45d: lobby). */
@@ -433,6 +436,13 @@ export class SessionServer {
     kernel.bus.on('ui:container', (e: { id?: unknown; chi?: unknown }) => {
       const c = typeof e?.chi === 'string' ? this.clients.get(e.chi) : undefined;
       if (c && this.acting !== c.id && Number.isInteger(e.id)) c.opened = e.id as number;
+    });
+    // A sound or an effect of a module (T784, ADR-0439): to who is near it, or follows somebody who is, with the next update; so many and no more.
+    kernel.bus.on('world:cue', (cue: WorldCue) => {
+      for (const c of this.clients.values()) {
+        const at = (c.watch && kernel.wandererAt(c.watch)) || kernel.wandererAt(c.id);
+        if (at && c.cues.length < LUA_LIMITS.cues.update.value && Math.hypot(at.x - cue.x, at.y - cue.y) <= LUA_LIMITS.cues.reach.value) c.cues.push(cue);
+      }
     });
     // A wanderer who died in the world (T43c) wakes up where the verdict says, with the words of their new life.
     kernel.bus.on('wanderer:died', (e: { id?: unknown; causa?: unknown; testo?: unknown; perso?: unknown; dove?: unknown }) => {
@@ -594,7 +604,7 @@ export class SessionServer {
     // Who they say they are (T44a): repaired against everyone else in the world. A profile already saved stays (T44c): only
     // `profile` changes it, what a browser brings on entering may be another wanderer's.
     const fixed = profile && typeof profile === 'object' && !this.kernel.profileOf(id) ? this.kernel.setProfile(id, profile) : undefined;
-    const c: Client = { id, link, budget: this.kernel.paceOf(id) * BURST, stepSeq: 0, chunks: new Map(), things: new Map(), others: new Map(), notices: [], cap, pace: this.paceOf(id) };
+    const c: Client = { id, link, budget: this.kernel.paceOf(id) * BURST, stepSeq: 0, chunks: new Map(), things: new Map(), others: new Map(), cues: [], notices: [], cap, pace: this.paceOf(id) };
     this.clients.set(id, c);
     this.kernel.lockSettings();
     const u = this.view(c);
@@ -696,7 +706,7 @@ export class SessionServer {
         if (Object.keys(mine).length) c.link.send({ t: 'file', files: mine });
       }
       const u = this.view(c);
-      if (u.me || u.state || u.chunks || u.entities || u.gone || u.wanderers || u.departed || u.notices || u.broken || u.pace || u.wind !== undefined || u.ambient !== undefined || u.panel !== undefined || u.opened) c.link.send(u);
+      if (u.me || u.state || u.chunks || u.entities || u.gone || u.wanderers || u.departed || u.notices || u.broken || u.pace || u.wind !== undefined || u.ambient !== undefined || u.panel !== undefined || u.opened || u.cues) c.link.send(u);
     }
   }
 
@@ -1286,6 +1296,7 @@ export class SessionServer {
     const k = this.kernel;
     const out: Extract<ServerMsg, { t: 'update' }> = { t: 'update', tick: k.ticks, time: round(k.time) };
     if (c.notices.length) out.notices = c.notices.splice(0);
+    if (c.cues.length) out.cues = c.cues.splice(0);
     // The cards that do not work in the world (T296): every client draws in their place what the world uses; said again only when it changes.
     const broken = k.brokenCards();
     const brokenKey = JSON.stringify(broken);

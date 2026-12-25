@@ -15,6 +15,7 @@ import { aerial, CARTOON, CARTOON_BLOOM_RADIUS, CARTOON_HEMI, CARTOON_INDOORS, C
 import { CUT, cutBackOf, U, windToTexture } from './materials';
 import { Smoke } from './smoke';
 import { WindborneLayer } from './windborne';
+import { Flashes } from './flashes';
 import { AmbienceLayer, hourSeen, weather } from './ambience';
 import { Ripples } from './ripples';
 import { viewBytes, type WindView } from '../kernel/wind';
@@ -31,6 +32,8 @@ import { Stars, STAR_SKY } from './stars';
 import { Planets, PLACES_BELOW } from './planet';
 import { GLOBE_RADIUS, GLOBE_TOP, natureOfBand, ORBIT_TOP, planetPlace, transitView } from '../kernel/planets';
 
+/** The light of a spell cast: its colour, how far it goes. */
+const SPELL_LIGHT = { color: 0xfff2c0, reach: 8 } as const;
 /** The colour of the water's fog for who dives (T481), by day; darker by night. */
 const WATER_FOG = new THREE.Color('#1d6f7a');
 const SKY = { day: new THREE.Color('#9cc8e8'), dusk: new THREE.Color('#e8a070'), night: new THREE.Color('#0e1424'), studio: new THREE.Color('#07070f'), corona: new THREE.Color('#05060a') };
@@ -89,6 +92,8 @@ export class Renderer {
   private smoke: Smoke;
   /** What the wind carries (T551, ADR-0294): leaves, petals, pollen, fluff, chaff, dust, sand, snow, the spray of the shores. */
   readonly windborne: WindborneLayer;
+  /** The effects the modules show for a moment (T784, ADR-0439): sparks, smoke, dust, a splash, a glow, a shake of the view. */
+  readonly flashes: Flashes;
   /** The ambience the modules ask for (T774, ADR-0427): the light and the air of the place one is in, the colour of the ground in sight. */
   readonly ambience = new AmbienceLayer();
   /** The water's ripples (T485, ADR-0329): a field of waves on the GPU that the currents carry and the hulls and who swims stir. */
@@ -116,7 +121,8 @@ export class Renderer {
   /** Where the ring's meshes are drawn once before they are seen, so that they are on the GPU when the edge is crossed (T226). */
   private loader = { target: new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }), group: new THREE.Group() };
   private overlay: Overlay;
-  private flash = new THREE.PointLight(0xfff2c0, 0, 8, 1.4);
+  /** The light of a spell, and of the brightest glow of the modules (T784) when no spell has it. */
+  private flash = new THREE.PointLight(SPELL_LIGHT.color, 0, SPELL_LIGHT.reach, 1.4);
   private flashUntil = 0;
   private target = new THREE.Vector3();
   private ray = new THREE.Raycaster();
@@ -159,6 +165,7 @@ export class Renderer {
     this.lights = new Lights(this.scene);
     this.smoke = new Smoke(this.scene);
     this.windborne = new WindborneLayer(this.scene);
+    this.flashes = new Flashes(this.scene);
     this.ripples = new Ripples(this.gl);
     this.entities.sea.ripples = this.ripples.sources;
     this.wanderer.ripples = this.ripples.sources;
@@ -175,6 +182,8 @@ export class Renderer {
     kernel.bus.on('spell:cast', ({ at }: { at: { x: number; y: number } }) => {
       const { ox, oy } = this.offset();
       this.flash.position.set(at.x - ox, kernel.groundAt(at.x, at.y) + 1, at.y - oy);
+      this.flash.color.set(SPELL_LIGHT.color);
+      this.flash.distance = SPELL_LIGHT.reach;
       this.flashUntil = this.t + 0.6;
     });
     canvas.addEventListener('mousemove', (e) => (this.mouse = { x: e.offsetX, y: e.offsetY }));
@@ -555,6 +564,13 @@ export class Renderer {
     const falls = this.ambience.view && !under ? (key: string) => this.ambience.fallsOn(key) : undefined;
     this.windborne.update(k, dt, this.t, { ox, oy }, watch ?? k.wandererCarpet(), !interior && !revealed && !alone && k.zone === 'sim', falls, indoors);
     this.flash.intensity = this.flashUntil > this.t ? 6 * ((this.flashUntil - this.t) / 0.6) : 0;
+    const glow = this.flashes.update(k, dt, { ox, oy }, this.camera, !interior && !revealed && !alone && k.zone === 'sim', this.stillMotion?.matches ?? false);
+    if (glow && this.flashUntil <= this.t) {
+      this.flash.position.set(glow.x, glow.h, glow.y);
+      this.flash.color.set(glow.color);
+      this.flash.distance = glow.reach;
+      this.flash.intensity = 5 * glow.power;
+    }
 
     // The camera follows the wanderer, from above.
     // It looks at the wanderer's middle, up and down the hills with it.
@@ -599,6 +615,8 @@ export class Renderer {
     this.camera.position.set(this.target.x + Math.sin(this.yaw) * flat, this.target.y + Math.sin(this.pitch) * this.distance, this.target.z + Math.cos(this.yaw) * flat);
     if (g > 0.2) this.camera.position.x += (Math.random() - 0.5) * 0.15 * g;
     this.camera.lookAt(this.target);
+    // A shake a module asked for (T784): the whole view goes with it, turned as it was.
+    this.camera.position.add(this.flashes.shaken);
     // On a voyage the far plane follows the altitude (T449), the near one a little further from the eye: the depth keeps its precision.
     const far = voyage ? Math.min(3e4, Math.max(400, voyage.altitude * 1.5 + 400)) : 400;
     const near = voyage ? 1 : 0.1;
