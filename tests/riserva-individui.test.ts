@@ -317,9 +317,10 @@ describe('la riserva degli individui nel mondo (T664)', () => {
 
   it('un complesso e le case comuni hanno gente: chi è scritto per una casa o una bottega trova posto in città (T743)', async () => {
     const layout = Object.keys((JSON.parse(bundledFiles['modules/world.layouts/manifest.json']) as { layouts: Record<string, Parameters<typeof settles>[0]> }).layouts).find((id) => settles((JSON.parse(bundledFiles['modules/world.layouts/manifest.json']) as { layouts: Record<string, Parameters<typeof settles>[0]> }).layouts[id]))!;
-    const ask = async (fits: string, structures: Array<Record<string, unknown>>) => {
+    const ask = async (fits: string, structures: Array<Record<string, unknown>>, lots = 1) => {
       const reserve = [{ ...siblings('Rosaura', 'Ludovico', { fits }), world: TITLE }];
       const { k } = await boot(withConfig(abroad({ ...bundledFiles, 'world/people.json': JSON.stringify({ people: [], reserve }) }), { complexes: true }));
+      (k as unknown as { layoutOf(): unknown }).layoutOf = () => ({ result: { lots: Array(lots).fill({}) } });
       const plan = { place: { name: 'Largo di Prova' }, layout, objects: [], ground: [], fresh: [], runes: [], structures };
       const composed = (k as unknown as { peopleComposed(ch: { cx: number; cy: number; key: string }, p: typeof plan, keep: boolean): { objects: Array<{ individual?: string }> } }).peopleComposed({ cx: 60, cy: 60, key: '60,60' }, plan, false);
       return composed.objects.map((o) => o.individual).filter(Boolean);
@@ -331,6 +332,8 @@ describe('la riserva degli individui nel mondo (T664)', () => {
     expect(await ask('dwelling', [])).toEqual(['Rosaura', 'Ludovico']);
     expect(await ask('craft', [])).toEqual([]);
     expect(await ask('worship', complex)).toEqual([]);
+    // A square without a house: nobody is born there to sleep on the pavement.
+    expect(await ask('dwelling', [], 0)).toEqual([]);
   }, 120_000);
 
   it('i ricordi restano: le battute dette e i ricordi stanno nel registro, e aprono la conversazione dopo', async () => {

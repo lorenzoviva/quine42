@@ -6745,15 +6745,16 @@ export class Kernel {
    * names; with `keep` they leave the reserve for the registry with their origins (`settleNucleus`): once, in one place. No nucleus for it:
    * nobody is born there (its houses stay shut until the library writes who lives in them). A mirror never: its server composes.
    */
-  private peopleComposed(ch: Pick<Chunk, 'cx' | 'cy' | 'key'>, plan: ChunkPlan, keep: boolean): ChunkPlan {
+  private peopleComposed(ch: Chunk, plan: ChunkPlan, keep: boolean): ChunkPlan {
     if (this.mirror) return plan;
     const people = readPeople(this.files);
     if (!people.reserve?.length) return plan;
     const roles: string[] = (plan.structures ?? []).map((st) => this.reusable().find((r) => r.concept === st.concept)?.role).filter((r): r is NonNullable<typeof r> => !!r);
     // What a settlement is built of besides (T743): its complexes hold what their units are, its other lots the world's common houses. Neither says a
     // role, and the nuclei written for a home or a shop never found one: a city of complexes was born with nobody in it.
-    if (settles(this.content.layouts[plan.layout])) roles.push('dwelling');
+    // A square, a park, a street of the city have no house: who is written for one would sleep on the pavement.
     if ((plan.structures ?? []).some((st) => st.complex !== undefined)) roles.push(...this.complexRoles());
+    else if (settles(this.content.layouts[plan.layout]) && this.layoutOf(ch, plan, this.pathCode()).result.lots.length) roles.push('dwelling');
     // A station of the void is lived in everywhere (T674): its environments are its decks and cabins, interiors none of which «settles», and
     // its people would never come.
     const station = this.islandUnder(ch)?.island.body === 'station';
