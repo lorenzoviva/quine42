@@ -437,7 +437,7 @@ return M`;
       expect(maxOutputTokensFor('unknown.task')).toBe(DEFAULT_MAX_OUTPUT_TOKENS);
     });
 
-    it('i tetti ai token di risposta tengono almeno il doppio delle misure vere di T743 (ADR-0436 / T811)', () => {
+    it('i tetti ai token di risposta tengono almeno il doppio delle misure vere di T743 (ADR-0437 / T811)', () => {
       const fixture = JSON.parse(read('tests/fixtures/tetti-risposta-misure.json')) as {
         tiers: number[];
         reasoningFloor: number;

@@ -60,7 +60,7 @@ export interface TextCall {
 
 /** Fallback output token ceiling when a task is absent or unnamed on a gate (fits the assistant's 8 192 and caps unlabelled calls). */
 export const DEFAULT_MAX_OUTPUT_TOKENS = 8_192;
-/** Hard upper ceiling across all tasks and gates (ADR-0436 / T811: 64 000 from real consumptions; each model keeps its own upper bound). */
+/** Hard upper ceiling across all tasks and gates (ADR-0437 / T811: 64 000 from real consumptions; each model keeps its own upper bound). */
 export const MAX_OUTPUT_TOKENS = 64_000;
 
 /** Clamps a requested output token limit to a positive integer at or below `ceiling` (never above `MAX_OUTPUT_TOKENS`). */
