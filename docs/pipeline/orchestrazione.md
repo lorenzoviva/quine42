@@ -5026,3 +5026,4 @@
 - [2026-12-25T18:16:02.169Z] task/T814 integrato in 3d; worktree e branch tolti. Tocca il codice della pipeline: il riavvio già chiesto lo prende.
 - [2026-12-25T18:16:49.796Z] orchestratore: epoca 1269 su claude (contesto a 60 % della finestra)
 - [2026-12-25T18:25:56.386Z] nota: l'autore ha rifatto l'accesso della CLI di Claude alle 19:16 CET con T743 in corso: la coda e l'agente rispondono con quello nuovo (9 risposte e una chiamata dell'agente entro le 19:26), scade il 22/01/2027 alle 18:14 CET; dopo T743 i lanci su Claude non aspettano piu' il login
+- [2026-12-25T21:25:28.740Z] config.json riletto (limiti.conto): vale dal prossimo lancio e dal prossimo turno, i task in corso restano com'erano

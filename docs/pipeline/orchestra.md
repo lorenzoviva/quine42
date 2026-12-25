@@ -69,6 +69,18 @@ del provider, al più 85); oppure se la finestra si azzera entro 20 minuti, oppu
 per fare da cancello manuale**, né guardare il contatore per dosare i lanci: `approvato` vuol dire solo che il task è approvato. Per l'ordine
 tra task usa le dipendenze e le priorità; per fermare un provider `sospendi`.
 
+**Due task su Claude insieme, con parsimonia** (autore, 25/12/2026: «passa a due task alla volta su claude, ma gestiscilo con parsimonia, evita di far
+bloccare tutto»; `limiti.conto.claude: 2`). Il primo posto segue la regola qui sopra. Il secondo lo decidi tu ogni volta, perché la finestra delle 5 ore è una sola per i
+task, la coda di generazione e te: svuotata, si ferma tutto fino al reset.
+- **Il conto:** finestra di adesso − ore al reset × (punti l'ora che sta già scendendo + punti l'ora del nuovo) ≥ **20**. Il ritmo di ciò che gira lo leggi da due `stato`
+  distanti (15 a task se non lo sai); il nuovo ne vale 15 su `claude`, 40 su `fable`, per al più 3 ore. Se torna, `lancia Txx --rischio`: lo script conta la stima intera,
+  circa il doppio del vero, e direbbe quasi sempre no. Se non torna, `aspetta` il reset.
+- Di solito torna nelle ultime due ore prima di un reset, quasi mai a finestra appena aperta. Un `fable` sta da solo, o accanto a un task che finisce.
+- **Uno solo col browser** finché lo script non ne ammette due: il secondo è un task senza browser. Se in coda non ce n'è, un task si divide in codice e prova a schermo.
+- **A ogni tuo turno con due in corso** guarda `stato`: sotto il 25 % con più di mezz'ora al reset `interrompi` il secondo, e `riprendi` dopo il reset. Mai quello che
+  genera un mondo: l'interruzione uccide anche i suoi processi.
+- **La settimana** deve reggere ciò che è in programma fino al suo reset.
+
 **Gli step** (ADR-0128, [`docs/fasi.md`](../fasi.md)): quando l'autore dice «priorizza lo step N» dai `step N --priorita 1`, poi `step N` per vedere
 cosa resta e cosa manca di stima o approvazione. Non usare la priorità 0: scavalca la finestra delle 5 ore. La tabella è la fonte e il tag la sua copia: se pianifichi
 un task che serve a uno step lo scrivi nella riga della tabella, nello stesso commit, poi dai `step --da-tabella`.
