@@ -59,6 +59,8 @@ export interface EntityView {
   deck?: { id: Id; lx: number; ly: number };
   /** A thing the wind carries (T551): how its body has rolled, the height of its middle, how its own body stood, the way rolled (for the hop). */
   rolling?: { q: THREE.Quaternion; middle: number; base: THREE.Vector3; way: number };
+  /** Asleep, lying down: turned where there was room (T807, `roomToLie`). */
+  lying?: boolean;
   /** The leaves of a complex's doors as they stand (T726): one mesh on its body, made again when a door turns. */
   leaves?: { sig: string; mesh?: THREE.Mesh };
 }
@@ -180,6 +182,24 @@ export function turnTowards(v: { yaw: number; root: THREE.Object3D }, goal: numb
   d = Math.atan2(Math.sin(d), Math.cos(d));
   v.yaw += d * Math.min(1, dt * 10);
   v.root.rotation.y = v.yaw;
+}
+
+/** How long a sleeper is from their feet, which are where they stand (tiles). */
+const LIES = [0.4, 0.8, 1.2] as const;
+
+/**
+ * Which way one turns to lie down (T807): from their feet the body goes to the side of the yaw, `(-cos, sin)`. The first of the eight turns, from their
+ * own, with nothing under all of it; with none, the one with the most room. Who slept at home by a wall had their head out in the street.
+ */
+export function roomToLie(free: (x: number, y: number) => boolean, x: number, y: number, yaw: number): number {
+  let best = yaw, most = -1;
+  for (let i = 0; i < 8 && most < LIES.length; i++) {
+    const turn = yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 4);
+    let room = 0;
+    while (room < LIES.length && free(x - Math.cos(turn) * LIES[room], y + Math.sin(turn) * LIES[room])) room++;
+    if (room > most) (best = turn), (most = room);
+  }
+  return best;
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -407,7 +427,10 @@ export class Entities {
       v.root.position.set(p.x, climb(v.root, held ? onTop(k, p.x, p.y, p.z) : swims ? swimFloor(k, p.x, p.y) - under + (under > 0 ? 0 : seaLift(waterTop, p.x, p.y, t)) : onTop(k, p.x, p.y, k.floorAt(p.x, p.y, p.z)), dt), p.y);
       // What they are doing, seen: lying down to sleep.
       const att = k.ecs.get(id, 'activity');
-      v.root.rotation.z = att?.kind === 'sleep' && att.still ? Math.PI / 2.2 : 0;
+      const asleep = att?.kind === 'sleep' && !!att.still;
+      v.root.rotation.z = asleep ? Math.PI / 2.2 : 0;
+      if (asleep && !v.lying) v.root.rotation.y = v.yaw = roomToLie((x, y) => k.free(x, y, 0.12, p.z), p.x, p.y, v.yaw);
+      v.lying = asleep;
       // Another wanderer on a vehicle's deck (T442): the legs walk with what they walk on it, not with where the deck takes them.
       const deck = k.deckAt(p.x, p.y, p.z);
       const pose = deck !== undefined ? k.vehiclePose(deck) : undefined;

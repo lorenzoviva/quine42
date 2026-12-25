@@ -413,6 +413,56 @@ describe('nel mondo: un complesso con le sue porte', () => {
     expect(spotsOf(k, sid)[index].open).toBe(true);
   }, 600_000);
 
+  it('chi sta fermo dove va l’anta non chiude la porta agli altri: si apre, e lui si ritrova accanto; un viandante la tiene (T807)', async () => {
+    const { k, sid, leaves } = await complexWorld();
+    const kk = k as unknown as {
+      solidOwners: Map<number, unknown>;
+      doorFrameOf(s: unknown, box: { x0: number; y0: number; x1: number; y1: number }, floor: number): { x: number; y: number };
+      setComplexDoor(sid: number, key: string, open: boolean, by?: number): boolean;
+      structureBlocks(sid: number, x: number, y: number, r: number, z?: number): boolean;
+      bodyOver(s: unknown, body: { x: number; y: number; z: number; r: number }, box: unknown, floor: number): boolean;
+    };
+    const spots = spotsOf(k, sid);
+    const s = () => kk.solidOwners.get(sid);
+    /** A point where one stands with the leaf open over them (it leans on a wall: beside its middle). */
+    const place = (i: number): { x: number; y: number } | undefined => {
+      const mid = kk.doorFrameOf(s(), leafRect(leaves[i].open!), leaves[i].floor);
+      for (let d = 0; d <= 0.5; d += 0.05)
+        for (let a = 0; a < 16; a++) {
+          const q = { x: mid.x + Math.cos((a * Math.PI) / 8) * d, y: mid.y + Math.sin((a * Math.PI) / 8) * d };
+          const z = k.floorAt(q.x, q.y, spots[i].floor);
+          if (k.free(q.x, q.y, BODY_R, z) && kk.bodyOver(s(), { ...q, z, r: BODY_R }, leafRect(leaves[i].open!), spots[i].floor)) return q;
+        }
+      return undefined;
+    };
+    const index = leaves.findIndex((l, i) => !!l.open && !spots[i].open && !!place(i));
+    expect(index).toBeGreaterThanOrEqual(0);
+    const at = place(index)!, key = leaves[index].key, floor = spots[index].floor;
+    // The wanderer stands there: the door stays as it is, whoever asks.
+    const p = k.wandererPos();
+    const was = { ...k.carpet()! };
+    Object.assign(k.carpet()!, { ox: at.x - p.x, oy: at.y - p.y, active: false });
+    p.z = k.floorAt(at.x, at.y, floor);
+    k.tick(DT);
+    expect(kk.setComplexDoor(sid, key, true)).toBe(false);
+    Object.assign(k.carpet()!, was, { active: false });
+    delete p.z;
+    // Somebody of the world, asleep: it opens, and they are beside the leaf.
+    const id = person(k, at, floor);
+    k.ecs.get(id, 'body').r = BODY_R;
+    k.ecs.set(id, 'activity', { kind: 'sleep', still: true });
+    k.tick(DT);
+    expect(kk.setComplexDoor(sid, key, true, k.ecs.query('player')[0])).toBe(true);
+    expect(spotsOf(k, sid)[index].open).toBe(true);
+    const q = k.ecs.get(id, 'pos');
+    expect(kk.structureBlocks(sid, q.x, q.y, k.ecs.get(id, 'body').r, q.z)).toBe(false);
+    expect(Math.hypot(q.x - at.x, q.y - at.y)).toBeLessThan(1.6);
+    // On the threshold nobody is shut in: it does not close on them.
+    Object.assign(q, { x: spots[index].x, y: spots[index].y });
+    k.tick(DT);
+    expect(kk.setComplexDoor(sid, key, false)).toBe(false);
+  }, 600_000);
+
   it('le porte girate si salvano col gioco e tornano coi luoghi; le altre seguono la regola', async () => {
     const { k, sid, key, leaves } = await complexWorld();
     const kk = k as unknown as { setComplexDoor(sid: number, key: string, open: boolean): boolean };

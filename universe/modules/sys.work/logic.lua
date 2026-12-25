@@ -7,6 +7,7 @@ local M = {}
 
 local ARRIVATO = 1.3
 local VICINO_SOLIDO = 1.7
+local CASA = 0.4
 
 -- Still, doing what it does (the pose is drawn by the renderer).
 local function ferma(id, posa)
@@ -39,12 +40,23 @@ local MAX_WAY = 60
 -- A step towards (tx, ty): the goal of sys.wander is the next point of the way. True if it has arrived.
 -- T299: the way is for a body as large as this one; with no way (nor one near the goal) nobody pushes at the wall: the task fails at
 -- once, and the day goes on with the next one.
-local function cammina(id, p, tx, ty, solido)
+-- T807: near is there only with nothing in between, when the next point of the way is the place itself: beside the bed, not beyond the wall it
+-- stands against, out in the street. `presso`: how near one goes (home, up to the place: a tile from it one is still on the threshold).
+local function cammina(id, p, tx, ty, solido, presso)
   local dx, dy = tx - p.x, ty - p.y
   local d = math.sqrt(dx * dx + dy * dy)
-  if d < (solido and VICINO_SOLIDO or ARRIVATO) or fermo(id, p, d) then return true end
+  if (solido and d < VICINO_SOLIDO) or fermo(id, p, d) then return true end
   local b = ecs.get(id, "body")
   local q = world.path(p.x, p.y, tx, ty, b and b.r)
+  local dritto = q and math.abs(q.x - tx) < 0.01 and math.abs(q.y - ty) < 0.01
+  if d < (presso or ARRIVATO) and (dritto or not q) then return true end
+  -- The point one is on: a long way is still being looked for. One goes on as one was going.
+  if q and q.x == p.x and q.y == p.y then return false end
+  -- sys.wander takes a goal within a tile and more for reached: the place itself, close by, is told as one farther on.
+  if dritto and d < VICINO_SOLIDO then
+    local k = VICINO_SOLIDO / math.max(d, 0.001)
+    q = { x = p.x + dx * k, y = p.y + dy * k }
+  end
   if not q then
     if d <= MAX_WAY then
       local s = ecs.get(id, "work")
@@ -87,7 +99,7 @@ local B = {}
 function B.go(id, compito, s, m, p)
   local t = posto(m, p, compito.where)
   if not t then return "failed:no_place:" .. tostring(compito.where) end
-  if cammina(id, p, t.x, t.y) then return "done" end
+  if cammina(id, p, t.x, t.y, false, compito.where == "home" and CASA or nil) then return "done" end
   return "ongoing"
 end
 

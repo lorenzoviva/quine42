@@ -1441,7 +1441,8 @@ export class MockAiModels implements AiModels, DecisionModels {
     const ride = c.vehicle && c.vehicle !== 'none' ? { vehicle_speed: c.vehicle === 'rail' ? 4 : c.vehicle === 'land' ? 3 : 2.5, vehicle_accel: 1, vehicle_turn: 0.7, ...(c.vehicle === 'water' ? { draught: 'shallow' } : {}) } : {};
     // A careful physicist (T551): what the wind rolls (a tumbleweed) is light, pushed, and drifts.
     const rolls = c.type === 'object' && !(c.vehicle && c.vehicle !== 'none') && (saysDrift(c.name) || saysDrift(c.description));
-    return { solid: !npc && !item && !rolls, pushable: rolls, mass: npc ? 70 : item ? 0.5 : rolls ? 0.4 : 40, friction: rolls ? 0.3 : 0.6, radius: npc ? 0.35 : item ? 0.25 : rolls ? 0.32 : 0.45, speed: npc ? 1.1 : 0, weight: item ? 1 : 0, stackable: item && EDIBLE.includes(words(c.name ?? '')[0] ?? ''), max_stack: 10, equippable: item && !controls.some((x) => x.action === 'use'), ...ride, ...(rolls ? { drift: 0.8 } : {}) };
+    // Solid someone too (T807), as the real models said of 61 people out of 63, asked or not: the Forge knows better (`stopsWalkers`).
+    return { solid: !item && !rolls, pushable: rolls, mass: npc ? 70 : item ? 0.5 : rolls ? 0.4 : 40, friction: rolls ? 0.3 : 0.6, radius: npc ? 0.35 : item ? 0.25 : rolls ? 0.32 : 0.45, speed: npc ? 1.1 : 0, weight: item ? 1 : 0, stackable: item && EDIBLE.includes(words(c.name ?? '')[0] ?? ''), max_stack: 10, equippable: item && !controls.some((x) => x.action === 'use'), ...ride, ...(rolls ? { drift: 0.8 } : {}) };
   }
 
   private code(c: Concept): string {

@@ -6,11 +6,14 @@
 import { describe, expect, it } from 'vitest';
 import { findRoute, findRouteSteps, RouteCache, ROUTE_NEAR, ROUTE_WAIT, type Cell } from '../src/kernel/npc/route';
 
-/** A field of 80×80 with a walled square in the middle: its inside no way reaches. */
+/**
+ * A field of 80×80 with a walled square in the middle: its inside no way reaches. Wide (T807: of a small one, up to `ROUTE_POCKET` tiles, a search finds
+ * out from the goal, and it is not long: tests/gente-cammina.test.ts).
+ */
 const walled = (c: number, r: number) => {
   if (c < -40 || r < -40 || c > 40 || r > 40) return false;
   const ring = Math.max(Math.abs(c), Math.abs(r));
-  return ring !== 5;
+  return ring !== 12;
 };
 
 describe('le vie a passi (T658)', () => {

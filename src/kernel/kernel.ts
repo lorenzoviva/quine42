@@ -71,6 +71,7 @@ import { languageOf } from './language';
 import { societyOf, type SocietyData } from './societydata';
 import { cleanText } from './cleantext';
 import { biblePages, touchingNodes, type BibleShown } from './bible';
+import { bodyRadius, saidSolid, stopsWalkers } from './body';
 import { latheExecute, latheModels, type LatheModelEntry, type LatheShown } from './lathe';
 import type { Rule } from './types';
 import { ATLAS_FILE, COMPASS, defaultAtlas, direction, directionsFrom, directionWord, islandRegion, LAND_SHARE, MASTER_REGION_LIMITS, masterRegion, placeRegion, placeRegionOn, readAtlas, REGION_KIND_NAME, regionAir, regionAt, regionGravity, regionKind, regionRoughness, watersAt, waterSummary, withoutMasterRegion, writeAtlas, type Atlas, type AtlasWater, type Region, type RegionAnswer } from './atlas';
@@ -80,7 +81,7 @@ import { upgradeFromSeed, type PastCommit, type UniverseBackend } from './univer
 import { baseModules, fromSeed, seedRows, type BaseModule, type SeedView } from './seeddrift';
 import { safeReturn, SAFE_RETURN, type SafeHow, type SafeRegion, type SafeWorld, type Standing } from './safereturn';
 import { dayPhase, declaredFor, drawNucleus, foreignNucleus, nucleiWanted, readRepertoire, RESERVE_WRITE, reserveErrors, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPeopleView, readPlots, reserveHas, settleNucleus, unsettleNucleus, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Nucleus, type Plot, type RepertoireLine, type Species, type Venture } from './npc/model';
-import { Npc, type NpcHost } from './npc';
+import { HOUSE_HALF, Npc, type HouseBox, type NpcHost } from './npc';
 import { buildGraph, GRAPH_FILE, graphHash, mergeChunks, chunksOf, readGraph, slug as nodeSlug, waterNodeId, type GraphChunk, type WorldGraph } from './graph';
 import { situation as buildSituation, type PlayerSpot, type Situation } from './situation';
 import { ChainMeter, chainOf, type Chain } from './chain';
@@ -3599,6 +3600,17 @@ export class Kernel {
       }
     }
     return { x: x + ux * d, y: y + uy * d, z: feet(d), d, ...(hit ? { hit } : {}), ...(id !== undefined ? { id } : {}) };
+  }
+
+  /** The small house whose box a point is in, for the ways of the people (T807, `npc/houses.ts`): a structure, not a complex nor one wider than `HOUSE_HALF`. */
+  private houseAt(x: number, y: number): HouseBox | undefined {
+    for (const s of this.solidForms.get(`${Math.floor(x)},${Math.floor(y)}`) ?? []) {
+      const r = s.form.result;
+      if (!r || r.complex || r.doors?.length || !this.ecs.has(s.id, 'structure')) continue;
+      const half = Math.max(r.grid.X, r.grid.Y) / 2 / s.form.vpt;
+      if (half <= HOUSE_HALF && Math.abs(x - s.x) <= half && Math.abs(y - s.y) <= half) return { key: `${s.id}|${s.form.key}|${this.ecs.get(s.id, 'structure')?.stage ?? 1}`, x: s.x, y: s.y, half };
+    }
+    return undefined;
   }
 
   /** Whether `free` answers for the ways of the people (T726, `freeAsWay`): every door open. */
@@ -11757,10 +11769,9 @@ export class Kernel {
     return !lots.length && (where === 'inside' || where === 'under') && this.isSolidModule(m) && !m.manifest.persona;
   }
 
-  /** Whether a module entity represents a solid obstacle when placed in the world. */
+  /** Whether a module entity represents a solid obstacle when placed in the world: never who walks by themselves (T807, `stopsWalkers`). */
   isSolidModule(m?: ModuleEntry): boolean {
-    if (!m || m.manifest.kind === 'item') return false;
-    return !!m.manifest.physics?.solid && !m.manifest.physics?.pushable;
+    return !!m && stopsWalkers(m.manifest);
   }
 
   /**
@@ -11905,7 +11916,8 @@ export class Kernel {
       const w = o.where === 'underwater' && m?.manifest.persona ? 'outside' : o.where;
       const ladder = m ? ladderOf(m.manifest) : undefined;
       if (ladder) return { index, ...(pickLadder(ladder.reach) ?? {}) };
-      return { index, tile: m ? pick(w, this.isSolidModule(m)) : undefined };
+      // As its manifest says, somebody too (T807): the tiles of the things after it stay those of before.
+      return { index, tile: m ? pick(w, saidSolid(m.manifest)) : undefined };
     });
     // Things lying around: named by the Cartographer (those not known yet are introduced later), plus what the ground loot table yields.
     const ground = plan.ground.map((name, index) => {
@@ -14840,7 +14852,7 @@ export class Kernel {
       ...clone(readParts(parts) ?? {}),
       pos: { x, y },
       module: { id: man.id },
-      body: piece ? this.pieceBody(piece, man) : { r: man.physics?.radius ?? 0.35, solid: !!man.physics?.solid && !man.physics?.pushable, pushable: !!man.physics?.pushable, mass: man.physics?.mass ?? 1, friction: man.physics?.friction ?? 0.6 },
+      body: piece ? this.pieceBody(piece, man) : { r: bodyRadius(man), solid: stopsWalkers(man), pushable: !!man.physics?.pushable, mass: man.physics?.mass ?? 1, friction: man.physics?.friction ?? 0.6 },
     };
     if (man.appearance && !piece) comps.glyph = this.glyphOf(man.appearance);
     comps.form = piece ? { model: piece.model, seed: PIECE_SEED, yaw: piece.yaw } : this.formFor(man, origin ?? `${man.id}@${x.toFixed(2)},${y.toFixed(2)}`);
@@ -16964,11 +16976,13 @@ export class Kernel {
 
   /**
    * Whether a door may not turn now (T726): somebody stands where its leaf goes (who turns it too: no door shuts on oneself), or, but who
-   * turns it, in what the leaf sweeps between its two places.
+   * turns it, in what the leaf sweeps between its two places. Opened (`open`), only a wanderer holds it: the people and the animals step aside
+   * (T807, rule 10: nobody shuts a door to the others by standing there, asleep by it or at work; `setComplexDoor` puts them beside the leaf).
    */
-  private doorBlocked(s: SolidForm, sweep: DoorBox, target: DoorBox | undefined, floor: number, by?: Id): boolean {
+  private doorBlocked(s: SolidForm, sweep: DoorBox, target: DoorBox | undefined, floor: number, by?: Id, open = false): boolean {
     const mid = this.doorFrameOf(s, sweep, 0);
     for (const b of this.bodiesNear(mid.x, mid.y, mid.half + mid.thick + 2)) {
+      if (open && this.ecs.has(b.id, 'mind') && !this.ecs.has(b.id, 'remote') && !this.ecs.has(b.id, 'player')) continue;
       if (target && this.bodyOver(s, b, target, floor)) return true;
       if (b.id !== by && this.bodyOver(s, b, sweep, floor)) return true;
     }
@@ -16991,8 +17005,11 @@ export class Kernel {
     const said = readFlips(fc.doors);
     if (doorOpen(leaf, new Set(said ?? []), period) === open) return true;
     const target = open ? leaf.open : leaf.shut;
-    if (this.doorBlocked(s, leafSweep(leaf), target && leafRect(target), this.standOf(s) + (leaf.floor - s.form.base) / s.form.vpt, by)) return false;
+    const floor = this.standOf(s) + (leaf.floor - s.form.base) / s.form.vpt;
+    if (this.doorBlocked(s, leafSweep(leaf), target && leafRect(target), floor, by, open)) return false;
     this.writeDoors(sid, fc, withDoor(said, leaf, open, period));
+    // Somebody stood where the leaf went (T807): beside it.
+    if (open && target && !this.mirror && this.doorBlocked(s, leafRect(target), leafRect(target), floor)) this.freeBodies(sid);
     return true;
   }
 
@@ -17070,7 +17087,7 @@ export class Kernel {
   /**
    * The porter of the rule (T726): when the half of the day turns for a complex, its doors of the hour go as the rule says (open at dawn,
    * shut at dusk) and what someone turned in the half before goes back to the rule; but a door somebody stands in keeps its state, for this
-   * half, until its way is free (`doorsWaiting`, looked at once a second).
+   * half, until its way is free (`doorsWaiting`, looked at once a second); opening, only a wanderer holds it (T807, `doorBlocked`).
    */
   private porterTick(): void {
     for (const sid of this.ecs.query('structure', 'form', 'pos')) {
@@ -17085,16 +17102,23 @@ export class Kernel {
       const said = readFlips(fc.doors);
       const was = new Set(said ?? []);
       let flips = freshFlips(said, p);
+      let caught = false;
       for (const leaf of leaves) {
         if (!HOURLY_DOORS.has(leaf.type)) continue;
         const before = doorOpen(leaf, was, last), after = doorOpen(leaf, new Set(flips ?? []), p);
         if (before === after) continue;
         const target = after ? leaf.open : leaf.shut;
-        if (!this.doorBlocked(s, leafSweep(leaf), target && leafRect(target), this.standOf(s) + (leaf.floor - s.form.base) / s.form.vpt)) continue;
+        const floor = this.standOf(s) + (leaf.floor - s.form.base) / s.form.vpt;
+        if (!this.doorBlocked(s, leafSweep(leaf), target && leafRect(target), floor, undefined, after)) {
+          caught ||= after && !!target && this.doorBlocked(s, leafRect(target), leafRect(target), floor);
+          continue;
+        }
         flips = withDoor(flips, leaf, before, p);
         this.doorsWaiting.add(`${sid}|${leaf.key}`);
       }
       if ((flips ?? []).join() !== (said ?? []).join() || (fc.doors !== undefined && !said)) this.writeDoors(sid, fc, flips);
+      // Somebody who slept where a leaf opened (T807): beside it.
+      if (caught) this.freeBodies(sid);
     }
     if (this.tickCount % 60 !== 0 || !this.doorsWaiting.size) return;
     for (const w of [...this.doorsWaiting]) {
@@ -17621,7 +17645,7 @@ export class Kernel {
    */
   private spotFailure(man: Manifest, fc: FormComp, x: number, y: number, box?: readonly [number, number, number]): PutFailure | undefined {
     const f = this.forms.ready(fc.model, fc.seed, fc.tint);
-    const solid = !!man.physics?.solid && !man.physics?.pushable;
+    const solid = stopsWalkers(man);
     // Where it stands: the middle of every column of its model seen from above (its tile, without a model), and how tall it is.
     const shape = f?.result ? itemShape(f.result.grid, f.result.palette, f.vpt) : undefined;
     const points: Array<{ x: number; y: number }> = [];
@@ -23669,16 +23693,21 @@ export class Kernel {
       if (e === id || ['player', 'remote', 'carrier', 'pickup'].some((c) => this.ecs.has(e, c)) || !['mind', 'wander', 'identity'].some((c) => this.ecs.has(e, c))) continue;
       const p = this.ecs.get(e, 'pos');
       if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y) || !near(p.x, p.y)) continue;
-      const r = Number(this.ecs.get(e, 'body').r) || 0.3;
-      const z: number | undefined = Number.isFinite(p.z) ? p.z : undefined;
-      if (!this.structureBlocks(id, p.x, p.y, r, z)) continue;
-      const own = new Set([e]);
-      const here = this.chunkAt(p.x, p.y);
-      const world: SafeWorld = { free: (x, y, h) => this.withoutSolids(own, () => this.bodyFreeOf(x, y, r, h)), floorAt: (x, y, h) => this.floorAt(x, y, h) };
-      const got = safeReturn(world, { x: p.x, y: p.y, ...(z !== undefined ? { z } : {}) }, { fallbacks: here ? this.networkPlaces(here, p.x, p.y) : [] });
-      if (got.how === 'stays' || got.how === 'nowhere') continue;
-      Object.assign(p, { x: got.at.x, y: got.at.y, ...(z !== undefined && got.at.z !== undefined ? { z: got.at.z } : {}) });
+      if (this.structureBlocks(id, p.x, p.y, Number(this.ecs.get(e, 'body').r) || 0.3, Number.isFinite(p.z) ? p.z : undefined)) this.putOut(e);
     }
+  }
+
+  /** Someone of the world whose body something stops where it is goes to the nearest free floor of their storey, else to the network of the place. */
+  private putOut(e: Id): void {
+    const p = this.ecs.get(e, 'pos');
+    const r = Number(this.ecs.get(e, 'body')?.r) || 0.3;
+    const z: number | undefined = Number.isFinite(p.z) ? p.z : undefined;
+    const own = new Set([e]);
+    const here = this.chunkAt(p.x, p.y);
+    const world: SafeWorld = { free: (x, y, h) => this.withoutSolids(own, () => this.bodyFreeOf(x, y, r, h)), floorAt: (x, y, h) => this.floorAt(x, y, h) };
+    const got = safeReturn(world, { x: p.x, y: p.y, ...(z !== undefined ? { z } : {}) }, { fallbacks: here ? this.networkPlaces(here, p.x, p.y) : [] });
+    if (got.how === 'stays' || got.how === 'nowhere') return;
+    Object.assign(p, { x: got.at.x, y: got.at.y, ...(z !== undefined && got.at.z !== undefined ? { z: got.at.z } : {}) });
   }
 
   /**
@@ -26827,6 +26856,8 @@ export class Kernel {
       pathCode: () => k.pathCode(),
       free: (x, y, r, z) => k.free(x, y, r, z),
       freeAsWay: (x, y, r, z) => k.freeAsWay(x, y, r, z),
+      houseAt: (x, y) => k.houseAt(x, y),
+      putOut: (id) => k.putOut(id),
       floorAt: (x, y, z) => k.floorAt(x, y, z),
       formOn: (col, row) => k.solidForms.has(`${col},${row}`),
       riseOnStep: (col, row, toCol, toRow) => k.riseOnStep(col, row, toCol, toRow),
@@ -28847,7 +28878,8 @@ export class Kernel {
     for (const id of this.ecs.query('body', 'pos')) {
       if (id === this.wandererEntity) continue;
       const b = this.ecs.get(id, 'body');
-      if (!b.solid) continue;
+      // Who walks by themselves stops nobody, themselves first (T807, `stopsWalkers`): also a body Lua made, or made solid.
+      if (!b.solid || ((this.ecs.has(id, 'wander') || this.ecs.has(id, 'mind')) && !this.ecs.has(id, 'vehicle'))) continue;
       const p = this.ecs.get(id, 'pos');
       const fc: FormComp | undefined = this.ecs.get(id, 'form');
       const f = fc && this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);

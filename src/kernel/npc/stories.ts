@@ -19,6 +19,7 @@ import type { Places } from './places';
 import { activeQuests, plotFromRaw, plotText, PLOTS_FILE, readPlots, reviewPlot, writePlots, type Plot } from './plots';
 import { inferActivity, societySummary } from './society';
 import type { Speech } from './speech';
+import type { Walks } from './walks';
 
 /** A plot the Narrator wrote twice and still does not hold (a shortfall `invalid`, not an error). */
 class PlotRejected extends Error {}
@@ -28,6 +29,7 @@ export class Stories {
     private readonly host: NpcHost,
     private readonly people: People,
     private readonly places: Places,
+    private readonly walks: Walks,
     private readonly speech: Speech,
   ) {}
 
@@ -63,7 +65,7 @@ export class Stories {
           const soc = this.host.society?.() ?? SEED_SOCIETY;
           const identity: Identity = this.host.ecs.get(id, 'identity');
           const place = ['home', 'work', 'square'].includes(beat.where) ? this.places.placeFor(id, identity, beat.where, inferActivity(beat.what, beat.where, soc)) : undefined;
-          if (place) this.host.ecs.set(id, 'goal', place);
+          if (place) this.walks.to(id, place);
           this.speech.later(id, beat.line ? beat.line : `(${beat.what})`, this.host.time + 1);
           const p = this.host.ecs.get(id, 'pos');
           if (p && Math.hypot(p.x - pc.x, p.y - pc.y) < 12) this.host.message(`${beat.who} ${beat.what}${beat.clue ? ` — ${beat.clue}` : ''}`);

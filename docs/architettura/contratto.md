@@ -132,7 +132,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.free_real(x, y, r, z)` | `true` or `false` | moduli `core.*` | 0.1 | — |
 | `world.set_tile(x, y, code)` | `true` or `false` | Ingegnere | 0.1 | — |
 | `world.find_tile(code, x, y, radius)` | the centre `{x=, y=}` of the nearest tile with that code, or `nil` | Ingegnere | 0.1 | — |
-| `world.path(x, y, tx, ty, r)` | the next point `{x=, y=}` of the way, or `nil` | Ingegnere | 0.1 | the searches of a tick share 4 000 nodes: a long one goes on at the next ticks |
+| `world.path(x, y, tx, ty, r)` | the next point `{x=, y=}` of the way, or `nil` | Ingegnere | 0.1 | the searches of a tick share 1 500 tests of the ground: a long one goes on at the next ticks |
 | `world.los(x0, y0, x1, y1, z0, z1)` | `true` or `false` | Ingegnere | 0.14 | 32 tiles; the lines of a module cross at most 1024 tiles a tick |
 | `world.cast(x, y, dx, dy, max, {tag=, z=})` | `{x=, y=, z=, d=, hit=, id=}` or `nil` | Ingegnere | 0.14 | as `world.los` |
 | `world.say(text)` | — | Ingegnere | 0.1 | 300 characters |
@@ -773,7 +773,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `order` | system | — | kernel, autore | Systems run in ascending order each tick. |
 | `events` | system, entity, item, player, data | `eventErrors` | `forge.code`, `mechanic.design`, autore | The events its `on_event` listens to, at most 32: events of the kernel by their name, those of the modules as `lua:<name>`. |
 | `appearance` | entity, item, player | `parseManifest` | `forge.concept`, `genesis.style`, kernel | `glyph`, `color`, `look`, `model`, `class` (including `railcar` on rails), `size`. |
-| `physics` | entity, item, player | `parseManifest` | `forge.physics`, kernel | `solid`, `radius`, `pushable`, `mass`, `friction`, `speed`, `drift` (0-1, how the wind carries it). |
+| `physics` | entity, item, player | `parseManifest` | `forge.physics`, kernel | `solid` (never of who walks by itself, a `persona` or a `wander`: it stops nobody, whatever it says), `radius` (of a person at most that of the wanderer), `pushable`, `mass`, `friction`, `speed`, `drift` (0-1, how the wind carries it). |
 | `components` | entity, item, player, system | — | `forge.code`, kernel | The components an entity of the module is born with. |
 | `singleton` | system | — | autore | The components of the one entity the kernel makes at boot (the carpet). |
 | `persist` | system, player | — | autore | "component.field" entries kept across a rollback. |
