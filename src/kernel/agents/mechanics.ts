@@ -116,13 +116,15 @@ export interface CaseScene {
   things: string[];
 }
 
-export async function designMechanic(c: Council, request: string, ctx: { items: string[]; mechanics: string[]; scene?: CaseScene; feedback?: string; chi?: string }, engineer?: EngineerRequest): Promise<MechanicDraft> {
+export async function designMechanic(c: Council, request: string, ctx: { items: string[]; mechanics: string[]; worldContext?: string; scene?: CaseScene; feedback?: string; chi?: string }, engineer?: EngineerRequest): Promise<MechanicDraft> {
   const r = await c.ask<{ name: string; description: string; panel: { title: string; elements: UiElement[] }; components_json?: string; logic: string; events?: unknown; cases?: unknown[]; missing?: unknown }>(
     'engineer',
     'mechanic.design',
     [
       `The Council introduces a mechanic into the game: «${request}».`,
-      `Existing things (with the slot where they are worn, if any): ${ctx.items.slice(0, 60).join(', ') || 'none'}.`,
+      ctx.worldContext
+        ? ctx.worldContext
+        : `Existing things (with the slot where they are worn, if any): ${ctx.items.slice(0, 60).join(', ') || 'none'}.`,
       `Mechanics already there: ${ctx.mechanics.join(', ') || 'none'}.`,
       'Write a system module with a panel (the kernel draws it as a tab of the inventory) and its Lua logic. See your role, section "Mechanics and interfaces", and the elements of a panel under «Panels» of the API (slots, lists, a line one writes, a grid for a board or a small game; ui.slot, items.bonus, states of the wanderer). The mechanic must have real consequences in the game (e.g. armours give defence and weigh, weapons are held, a backpack gives weight).',
       'In "cases" 1-3 use cases, as examples for whoever visits the Systems Hall: the kernel runs them with your code in a miniature world (the wanderer, what they carry, the steps) and checks that the fields of "watch" really change.',

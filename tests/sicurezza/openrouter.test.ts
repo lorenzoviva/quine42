@@ -178,7 +178,7 @@ describe('V-040 il varco di OpenRouter: le chiavi dei giocatori', () => {
 
   it('V-040 i corpi si rifanno campo per campo: modelli a elenco, niente ripieghi su altri modelli, la ritenzione zero per Jev', () => {
     const ok = chatRequest(JSON.stringify({ model: 'google/gemini-3.8-flash', messages: [{ role: 'user', content: 'x' }], models: ['openai/gpt-5'], route: 'fallback', plugins: [{ id: 'web' }], provider: { data_collection: 'allow', allow_fallbacks: true }, transforms: ['middle-out'] }));
-    expect('body' in ok && JSON.parse(ok.body)).toEqual({ model: 'google/gemini-3.8-flash', messages: [{ role: 'user', content: 'x' }], provider: { require_parameters: true, data_collection: 'deny' } });
+    expect('body' in ok && JSON.parse(ok.body)).toEqual({ model: 'google/gemini-3.8-flash', messages: [{ role: 'user', content: 'x' }], max_tokens: 8192, provider: { require_parameters: true, data_collection: 'deny' } });
     for (const model of ['openrouter/auto', 'google/gemini-3.8-flash:nitro', '~google/gemini-latest', 'gemini-3.8-flash', '']) expect(chatRequest(JSON.stringify({ model, messages: [{ role: 'user', content: 'x' }] })), model).toMatchObject({ status: 403 });
     expect(chatRequest(JSON.stringify({ model: 'google/gemini-3.8-flash' }))).toMatchObject({ status: 400 });
     expect(chatRequest('no')).toMatchObject({ status: 400 });

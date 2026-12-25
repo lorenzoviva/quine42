@@ -54,6 +54,32 @@ export interface TextCall {
    * (`AiModels.keepsNothing`); OpenRouter's then ask for an endpoint of zero retention (`provider.zdr`).
    */
   freeText?: boolean;
+  /** Per-task ceiling on output tokens (thinking included), set by the Council from `CENSUS` and enforced again by every gate. */
+  maxOutputTokens?: number;
+}
+
+/** Fallback output token ceiling when a task is absent or unnamed on a gate (fits the assistant's 8 192 and caps unlabelled calls). */
+export const DEFAULT_MAX_OUTPUT_TOKENS = 8_192;
+/** Hard upper ceiling across all tasks and gates (matches the Sculptor's 32 000). */
+export const MAX_OUTPUT_TOKENS = 32_000;
+
+/** Clamps a requested output token limit to a positive integer at or below `ceiling` (never above `MAX_OUTPUT_TOKENS`). */
+export function clampMaxOutputTokens(asked: unknown, ceiling = DEFAULT_MAX_OUTPUT_TOKENS): number {
+  const cap = Number.isInteger(ceiling) && ceiling > 0 ? Math.min(ceiling, MAX_OUTPUT_TOKENS) : DEFAULT_MAX_OUTPUT_TOKENS;
+  return typeof asked === 'number' && Number.isInteger(asked) && asked > 0 ? Math.min(asked, cap) : cap;
+}
+
+/** The model stopped at its output token ceiling (`MAX_TOKENS` / `length` / `max_tokens`): Council retries once, then records a shortfall. */
+export class TruncatedAnswer extends Error {
+  constructor(
+    readonly task: string,
+    readonly model: string,
+    readonly limit: number,
+    message?: string,
+  ) {
+    super(message ?? `risposta tagliata al tetto di ${limit} token (${task}, ${model})`);
+    this.name = 'TruncatedAnswer';
+  }
 }
 
 /** Gemini 3 `thinkingLevel`; `off` sends nothing (the model's default). */

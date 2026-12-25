@@ -8,7 +8,7 @@
 // server/subscriptionQueue.ts) that a process using the CLIs serves (T68b); the answer comes back with the same
 // schema, and its tokens go to the same usage log (at the price of a subscription, zero dollars).
 
-import { emptyUsage, Semaphore, type Limits, type AiModels, type TextCall } from './models';
+import { clampMaxOutputTokens, DEFAULT_MAX_OUTPUT_TOKENS, emptyUsage, MAX_OUTPUT_TOKENS, Semaphore, TruncatedAnswer, type Limits, type AiModels, type TextCall } from './models';
 import type { CallRecord } from './usage';
 import { ANTHROPIC_PRICES } from './prices';
 import { internalAgent } from '../internalNames';
@@ -136,6 +136,8 @@ export interface QueuedAnswer {
   stato: 'in coda' | 'in corso' | 'fatta' | 'fallita';
   text?: string;
   errore?: string;
+  /** True when the CLI hit its output token ceiling (`stop_reason: "max_tokens"`). */
+  truncated?: boolean;
   /** The tokens the CLI says it used, when it says so. */
   usage?: { prompt?: number; cached?: number; output?: number; thoughts?: number };
 }
@@ -285,12 +287,14 @@ export class QueueAiModels implements AiModels {
       // when said (T411): a model of the CLI the call names, else the one of this queue; never an API model.
       const cliModel = cliModelOf(call.model) ?? cliModelOf(this.opts.model);
       const effort = cliEffortOf(this.opts.effort);
+      const maxOutputTokens = call.maxOutputTokens !== undefined ? clampMaxOutputTokens(call.maxOutputTokens, MAX_OUTPUT_TOKENS) : DEFAULT_MAX_OUTPUT_TOKENS;
       const request = {
         provider: this.opts.provider,
         agent: call.agent,
         task: call.task,
         system: call.system,
         prompt: call.prompt,
+        maxOutputTokens,
         ...(call.schema ? { schema: call.schema } : {}),
         ...(call.images?.length ? { images: call.images } : {}),
         ...(call.temperature !== undefined ? { temperature: call.temperature } : {}),
@@ -317,6 +321,11 @@ export class QueueAiModels implements AiModels {
           a = await r.json();
         } catch {
           continue; // the server restarting: the request is still on disk
+        }
+        if (a.truncated) {
+          this.usage.failures++;
+          report(a.usage, { failed: 'errore' });
+          throw new TruncatedAnswer(call.task, cliModel ?? model, maxOutputTokens, a.errore);
         }
         if (a.stato === 'fatta' && typeof a.text === 'string' && a.text) {
           report(a.usage);

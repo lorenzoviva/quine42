@@ -69,7 +69,7 @@ describe('il proxy di Gemini', () => {
     expect(calls[0].url).toContain(`/${MODEL}:generateContent`);
     expect(calls[0].url).not.toContain(KEY);
     expect((calls[0].init.headers as Record<string, string>)['x-goog-api-key']).toBe(KEY);
-    expect(calls[0].init.body).toBe('{"a":1}');
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ a: 1, generationConfig: { maxOutputTokens: 8192 } });
     expect(r.text).not.toContain(KEY);
   });
 

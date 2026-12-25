@@ -8,7 +8,8 @@
 // policy is in cache.ts, the write here (`cache.write` in the usage log, paid by the whole world: `comune`); a cache that is
 // gone sends the call whole, once.
 
-import { BudgetError, emptyUsage, Semaphore, type Limits, type AiModels, type TextCall, type Thinking } from './models';
+import { BudgetError, clampMaxOutputTokens, DEFAULT_MAX_OUTPUT_TOKENS, emptyUsage, MAX_OUTPUT_TOKENS, Semaphore, TruncatedAnswer, type Limits, type AiModels, type TextCall, type Thinking } from './models';
+import { TASK_HEADER, taskRoute } from './compatible';
 import type { CallRecord } from './usage';
 import { ExplicitCaches } from './cache';
 import { cacheable } from './prices';
@@ -86,10 +87,12 @@ export class GeminiAiModels implements AiModels {
       const parts: GeminiPart[] = [{ text: call.prompt }, ...(call.images ?? []).map(inline)];
       const thinking = call.thinking ?? this.opts.thinking ?? 'low';
       const model = call.model ?? this.opts.textModel;
+      const maxOutputTokens = call.maxOutputTokens !== undefined ? clampMaxOutputTokens(call.maxOutputTokens, MAX_OUTPUT_TOKENS) : DEFAULT_MAX_OUTPUT_TOKENS;
       const rest = {
         contents: [{ role: 'user', parts }],
         generationConfig: {
           temperature: call.temperature ?? 0.8,
+          maxOutputTokens,
           ...(call.schema ? { responseMimeType: 'application/json', responseSchema: call.schema } : {}),
           ...(thinking !== 'off' ? { thinkingConfig: { thinkingLevel: thinking } } : {}),
         },
@@ -110,8 +113,13 @@ export class GeminiAiModels implements AiModels {
           j = await this.post(model, whole, call);
         }
       } else j = await this.post(model, whole, call);
+      const finish = j.candidates?.[0]?.finishReason;
+      if (finish === 'MAX_TOKENS') {
+        this.usage.failures++;
+        throw new TruncatedAnswer(call.task, model, maxOutputTokens);
+      }
       const text = (j.candidates?.[0]?.content?.parts ?? []).map((p: GeminiPart) => p.text ?? '').join('');
-      if (!text) throw new Error(`risposta vuota (${j.candidates?.[0]?.finishReason ?? 'sconosciuto'})`);
+      if (!text) throw new Error(`risposta vuota (${finish ?? 'sconosciuto'})`);
       return text;
     });
   }
@@ -140,12 +148,14 @@ export class GeminiAiModels implements AiModels {
     let last = '';
     let lastStatus: number | undefined;
     let retries = 0;
+    const route = taskRoute(call.task, call.specialty);
+    const headers: Record<string, string> = { 'Content-Type': 'application/json', ...(route ? { [TASK_HEADER]: route } : {}) };
     for (let attempt = 0; attempt <= RETRIES; attempt++) {
       let r: Response;
       try {
         r = await this.fetchImpl(`${this.endpoint}/models/${model}:generateContent`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify(body),
           signal: AbortSignal.timeout(this.opts.timeout ?? 120_000),
         });

@@ -3,10 +3,10 @@
 // shared world knowledge it needs. They see each other's work and the Arbiter sends it back when
 // narrative, graphics, engine and physics disagree.
 
-import { parseJson, type AiModels, type Schema, type TextCall, type Thinking } from '../ai/models';
+import { parseJson, TruncatedAnswer, type AiModels, type Schema, type TextCall, type Thinking } from '../ai/models';
 import { MockAiModels } from '../ai/mock';
 import { keepsNothing, ruleDecisions, settleDecisions, type DecisionCall, type DecisionModels, type Decisions } from '../ai/decisions';
-import { decisionKnob, freeTextDecision } from '../coefficients';
+import { decisionKnob, freeTextDecision, maxOutputTokensFor } from '../coefficients';
 import { COMUNE } from '../cards';
 import { COUNCIL_PRINCIPLES, FOURTH_WALL_QUESTIONS, FOURTH_WALL_REASONS, FOURTH_WALL_RULE, GUARD_HAZARDS, GUARD_QUESTIONS, guardNote, guardRoute, guardRule, lexiconWords, metaBreak, quoteWanderer, type FourthWallBreak, type GuardDoor, type GuardHazard, type GuardRoute } from '../fourthwall';
 import type { FileMap, MagicRune, Spell, TerrainDef } from '../types';
@@ -401,6 +401,8 @@ export class Council {
   decisions: DecisionModels = this.localAiModels;
   /** The nodes of the graph a prompt carried as its focus (the kernel counts the cards' uses, T36). */
   onFocus?: (ids: string[]) => void;
+  /** Called when an answer is still truncated at its output token ceiling after the single retry (ADR-0130 shortfalls). */
+  onTruncated?: (info: { agent: AgentId; task: string; chi: string; error: TruncatedAnswer }) => void;
 
   constructor(
     public ai: AiModels,
@@ -797,7 +799,7 @@ export class Council {
     const cache = CACHED_AGENTS.has(agent);
     const parts = typeof opts.system === 'string' || opts.system === undefined ? [opts.system] : opts.system;
     const { system, breaks } = systemOf([role, COUNCIL_PRINCIPLES, languageBlock(languageOf(this.files)), this.context(agent, !!focus || !!opts.brief)], parts, cache ? '' : focus);
-    return models.text({
+    const call: TextCall = {
       agent,
       task,
       system,
@@ -814,6 +816,22 @@ export class Council {
       model: opts.model,
       thinking: opts.thinking ?? this.thinking?.(),
       chi,
-    });
+      maxOutputTokens: maxOutputTokensFor(task),
+    };
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await models.text(call);
+      } catch (e) {
+        if (!(e instanceof TruncatedAnswer)) throw e;
+        if (attempt === 0) {
+          this.say('kernel', 'info', `«${task}»: risposta tagliata al tetto di ${e.limit} token, ritento una volta`, agent, task);
+          continue;
+        }
+        this.say('kernel', 'errore', `«${task}»: ${e.message}`, agent, task);
+        this.onTruncated?.({ agent, task, chi, error: e });
+        throw e;
+      }
+    }
+    throw new Error(`«${task}»: nessuna risposta`);
   }
 }

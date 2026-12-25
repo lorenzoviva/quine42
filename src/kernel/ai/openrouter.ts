@@ -12,7 +12,7 @@
 // (it may have been billed); 429 and 5xx are, a few times, after `Retry-After` when it says; 402 (the credits or the limit of the key) is a
 // BudgetError; 401 (a key revoked or wrong) says so, with its status, and is not repeated.
 
-import { BudgetError, emptyUsage, Semaphore, type AiModels, type Limits, type Schema, type TextCall, type Thinking } from './models';
+import { BudgetError, clampMaxOutputTokens, DEFAULT_MAX_OUTPUT_TOKENS, emptyUsage, MAX_OUTPUT_TOKENS, Semaphore, TruncatedAnswer, type AiModels, type Limits, type Schema, type TextCall, type Thinking } from './models';
 import type { CallRecord } from './usage';
 import { JEV_MAX_BODY, JEV_MAX_QUESTIONS, JEV_MODEL, jevBody, readJevAnswers, type DecisionCall, type DecisionModels, type Decisions, type JevModel } from './decisions';
 import { compatibleModelOf, TASK_HEADER, taskRoute } from './compatible';
@@ -190,6 +190,10 @@ export function systemParts(system: string, breaks?: readonly number[]): SystemP
  */
 export function openRouterBody(call: TextCall, model: OpenRouterModel, thinking: Thinking): Record<string, unknown> {
   const images = (call.images ?? []).map(imagePart);
+  const maxTokens =
+    call.maxOutputTokens !== undefined
+      ? clampMaxOutputTokens(call.maxOutputTokens, model.maxTokens ?? MAX_OUTPUT_TOKENS)
+      : (model.maxTokens ?? DEFAULT_MAX_OUTPUT_TOKENS);
   return {
     model: model.id,
     messages: [
@@ -199,7 +203,7 @@ export function openRouterBody(call: TextCall, model: OpenRouterModel, thinking:
     ...(model.temperature ? { temperature: call.temperature ?? 0.8 } : {}),
     ...(call.schema ? { response_format: { type: 'json_schema', json_schema: { name: schemaName(call.task), strict: false, schema: toJsonSchema(call.schema) } } } : {}),
     ...(thinking !== 'off' ? { reasoning: { effort: thinking, exclude: true } } : {}),
-    ...(model.maxTokens ? { max_tokens: model.maxTokens } : {}),
+    max_tokens: maxTokens,
     // Free text nobody sent to the Council themselves (T786, `TextCall.freeText`): only an endpoint that keeps nothing may answer.
     provider: { require_parameters: true, data_collection: 'deny', ...(call.freeText ? { zdr: true } : {}) },
   };
@@ -226,7 +230,7 @@ export function chatTokens(usage: unknown): Pick<CallRecord, 'prompt' | 'cached'
 }
 
 /** The text of an answer, or an error: OpenRouter may say 200 and put the error in the body or in the choice. */
-export function answerText(j: any): { text: string; finish?: string } | { error: string; status: number } {
+export function answerText(j: any): { text: string; finish?: string; nativeFinish?: string } | { error: string; status: number } {
   const failure = j?.error ?? j?.choices?.[0]?.error;
   if (failure || j?.choices?.[0]?.finish_reason === 'error') {
     const status = typeof failure?.code === 'number' ? failure.code : 502;
@@ -235,7 +239,11 @@ export function answerText(j: any): { text: string; finish?: string } | { error:
   const choice = j?.choices?.[0];
   const c = choice?.message?.content;
   const text = typeof c === 'string' ? c : Array.isArray(c) ? c.map((p: any) => (typeof p?.text === 'string' ? p.text : '')).join('') : '';
-  return { text, finish: typeof choice?.finish_reason === 'string' ? choice.finish_reason : undefined };
+  return {
+    text,
+    finish: typeof choice?.finish_reason === 'string' ? choice.finish_reason : undefined,
+    nativeFinish: typeof choice?.native_finish_reason === 'string' ? choice.native_finish_reason : undefined,
+  };
 }
 
 /** What a refusal says, short: it goes to the feed. */
@@ -348,10 +356,16 @@ export class OpenRouterAiModels implements AiModels {
     if (this.usage.text >= this.limits.text) throw new BudgetError('il testo');
     this.usage.text++;
     return this.textGate.run(async () => {
-      const body = JSON.stringify(openRouterBody(call, model, call.thinking ?? this.opts.thinking ?? 'low'));
+      const payload = openRouterBody(call, model, call.thinking ?? this.opts.thinking ?? 'low');
+      const maxTokens = payload.max_tokens as number;
+      const body = JSON.stringify(payload);
       const j = await this.post(model.id, body, call);
       const a = answerText(j);
       if ('error' in a) throw Object.assign(new Error(`OpenRouter ${model.id}: ${a.status} ${a.error} (non ripetuta)`), { status: a.status });
+      if (a.finish === 'length' || a.nativeFinish === 'MAX_TOKENS' || a.nativeFinish === 'max_tokens') {
+        this.usage.failures++;
+        throw new TruncatedAnswer(call.task, compatibleModelOf(j) ?? model.id, maxTokens);
+      }
       if (!a.text) throw new Error(`risposta vuota (${a.finish ?? 'sconosciuto'})`);
       return a.text;
     });

@@ -9,9 +9,9 @@
 // the price is the environment's (`QUINE_MODELLI_PREZZO`, dollars a million tokens in and out, 0 if not said), and who pays stays whom the
 // kernel says (rule 8i): no key of a player is spent here.
 
-import { CENSUS } from '../src/kernel/coefficients';
+import { CENSUS, maxOutputTokensFor } from '../src/kernel/coefficients';
 import { SPECIALTIES } from '../src/kernel/agents/sculptor';
-import { COMPATIBLE_PREFIX, compatibleBody, OPEN_WEIGHT_TASKS, routeTaken, TASK_ROUTE_RE } from '../src/kernel/ai/compatible';
+import { COMPATIBLE_MAX_TOKENS, COMPATIBLE_PREFIX, compatibleBody, OPEN_WEIGHT_TASKS, routeTaken, TASK_ROUTE_RE } from '../src/kernel/ai/compatible';
 
 /** What the environment says of the compatible endpoint: the names, never their values in a message. */
 export const COMPATIBLE_ENV = {
@@ -158,14 +158,15 @@ export class CompatibleEndpoint {
    * redirect. A refusal is an answer (429 and 5xx the adapter tries again; a refused key is not a player's key, so not a 401 nor a 402); what
    * does not answer in time is 408, never repeated.
    */
-  async forward(body: string, signal?: AbortSignal | null): Promise<{ status: number; text: string }> {
+  async forward(body: string, signal?: AbortSignal | null, task?: string): Promise<{ status: number; text: string }> {
     let parsed: Record<string, unknown>;
     try {
       parsed = JSON.parse(body);
     } catch {
       return refusal(400, 'non è JSON');
     }
-    const out = JSON.stringify(compatibleBody(parsed, this.config.model));
+    const cap = task !== undefined ? Math.min(COMPATIBLE_MAX_TOKENS, maxOutputTokensFor(task)) : COMPATIBLE_MAX_TOKENS;
+    const out = JSON.stringify(compatibleBody(parsed, this.config.model, cap));
     let upstream: Response;
     try {
       upstream = await this.fetchImpl(`${this.config.base}/chat/completions`, {

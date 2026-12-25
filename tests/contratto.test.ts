@@ -8,7 +8,8 @@ import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { AGENTS, ROLE_TAILS } from '../src/kernel/agents/council';
 import { bundledFiles } from '../src/kernel/bundle';
-import { CENSUS, taskMayWrite, taskWrites } from '../src/kernel/coefficients';
+import { CENSUS, maxOutputTokensFor, taskMayWrite, taskWrites } from '../src/kernel/coefficients';
+import { DEFAULT_MAX_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS } from '../src/kernel/ai/models';
 import {
   EFFECTS,
   engineerReference,
@@ -425,6 +426,15 @@ return M`;
         expect(SHAPE_OF[a.by], `${a.task} a ${a.at}`).toBe(row.shape);
       }
       for (const c of CENSUS) expect(c.shape === 'choice', c.compito).toBe(c.via === 'decide');
+      for (const c of CENSUS) {
+        if (c.via === 'decide') expect(c.maxOutputTokens, c.compito).toBeUndefined();
+        else {
+          expect(Number.isInteger(c.maxOutputTokens) && c.maxOutputTokens! > 0 && c.maxOutputTokens! <= MAX_OUTPUT_TOKENS, c.compito).toBe(true);
+          expect(maxOutputTokensFor(c.compito), c.compito).toBe(c.maxOutputTokens);
+        }
+      }
+      expect(maxOutputTokensFor(undefined)).toBe(DEFAULT_MAX_OUTPUT_TOKENS);
+      expect(maxOutputTokensFor('unknown.task')).toBe(DEFAULT_MAX_OUTPUT_TOKENS);
     });
 
     it('ha la risposta dei modelli locali, o il motivo', () => {

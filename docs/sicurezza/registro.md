@@ -848,6 +848,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/tabelle-lua.test.ts`, `tests/tabelle-lua.test.ts`, `tests/sicurezza/uscita.test.ts`
 - Esito: chiusa da T804 (ADR-0435), 25/12/2026, branch `task/T804`. Da sapere: un componente resta scrivibile da ogni modulo, com'era; l'impronta dei testi di Lua ora è la stessa in ogni VM, quindi chi scrive un modulo può preparare chiavi che si scontrano, e lo ferma il tetto dei due secondi come ogni altro ciclo lento.
 
+### V-076 · Il tetto ai token di risposta non lo decide il client
+- Gravità: media
+- Stato: `chiusa`
+- Superficie: ogni via verso un modello che scrive: `GeminiGate` (`geminiRequest`, `geminiRoute`, `direct`), `OpenRouterGate` (`chatRequest`, `forward`), `AnthropicGate` (`messagesRequest`, `anthropicRoute`, `direct`), `CompatibleEndpoint` (`compatibleBody`, `forward`), la coda degli abbonamenti (`enqueue`, `serveOne`, `childEnv` con `CLAUDE_CODE_MAX_OUTPUT_TOKENS`), il canale dei mondi (`worldProcess.ts`, `worldHost.ts`) e le regolazioni dell'universo (`repairAiSettings`, `universe.json → ai`)
+- Proprietà violata: un client, un corpo manomesso o un file della coda non può alzare né togliere il tetto ai token di risposta di un compito (regola 9, K3 budget): prima di T805 i modelli di Google su Gemini e OpenRouter uscivano senza tetto e la coda CLI non passava `CLAUDE_CODE_MAX_OUTPUT_TOKENS`, così un modello impantanato poteva bruciare decine di migliaia di token in una chiamata
+- Prova: test (T805)
+- Contromisura: ogni riga non-decisione di `CENSUS` (`src/kernel/coefficients.ts`) fissa il suo `maxOutputTokens` (`maxOutputTokensFor`: 4 096, 8 192, 16 000, 32 000; predefinito `DEFAULT_MAX_OUTPUT_TOKENS` = 8 192, massimo assoluto `MAX_OUTPUT_TOKENS` = 32 000). Ogni varco riscrive il tetto sul server prima di inoltrare: `GeminiGate` scrive `generationConfig.maxOutputTokens` dal compito di `x-quine-task` (o predefinito se assente/sconosciuto), `OpenRouterGate` scrive `max_tokens` su tutti i modelli (compresi i modelli Google, finora senza tetto), `AnthropicGate` applica il minimo fra il tetto del modello e quello del compito, `CompatibleEndpoint` il minimo fra `COMPATIBLE_MAX_TOKENS` (16 000) e il compito, e la coda degli abbonamenti serra `maxOutputTokens` sia in `enqueue` sia in `serveOne`, rimuove un eventuale `CLAUDE_CODE_MAX_OUTPUT_TOKENS` ereditato dall'ambiente e passa solo il tetto del compito al figlio della CLI. Nessuna manopola in `universe.json → ai` o `repairAiSettings` espone questo tetto
+- Task: T805
+- Test: `tests/sicurezza/tetto-risposta.test.ts`, `tests/ingegnere-contesto.test.ts`
+- Esito: chiusa da T805 (ADR-0436), 25/12/2026, branch `task/T805`. Da sapere: su una rotta locale (`/api/gemini`, `/api/openrouter`, `/api/anthropic`, solo loopback in sviluppo) un processo locale che nomina `x-quine-task: model.sculpt` può arrivare fino a 32 000 token (il massimo del censimento), mai oltre né senza tetto, sempre entro il tetto di spesa giornaliero del varco.
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -929,6 +940,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-073 | — | — | `abiti-bivi.test.ts` | abiti e bivi da Lua (`people:dress`, `people:fork`, `world.choose`) si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/abiti-bivi.test.ts |
 | V-074 | — | — | `mira.test.ts` | i tasti, la mira e le linee di vista si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/mira.test.ts |
 | V-075 | — | — | `tabelle-lua.test.ts` | le tabelle che il kernel dà a un modulo si provano nella sandbox, con un `Host` che restituisce oggetti suoi, e su un kernel intero: tests/sicurezza/tabelle-lua.test.ts |
+| V-076 | — | — | `tetto-risposta.test.ts` | il tetto ai token di risposta per compito sui varchi (Gemini, OpenRouter, Anthropic, endpoint compatibile, coda degli abbonamenti) si prova coi fornitori finti e una CLI finta: tests/sicurezza/tetto-risposta.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 
