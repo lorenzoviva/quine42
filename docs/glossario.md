@@ -4259,7 +4259,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: `world.flash` coi suoi tipi e opzioni, il campo `cues` di `update` (`flash`, `x`, `y`, `z`, `color`, `size`, `seconds`).
 
 ### Lampo forte
-- **Inglese**: `StrongLights`, `strengthOf`, `LUA_LIMITS.cues.strong`
+- **Inglese**: `StrongLights`, `strengthOf`
 - **Definizione**: un bagliore grande o una scossa della vista: in un secondo un client ne mostra al più tre, chiunque li chieda, perché uno schermo che lampeggia fa male a qualcuno. Un bagliore sotto una casella conta quanto è grande (ADR-0438).
 - **Dove vive**: `src/kernel/cues.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «flash» in italiano
