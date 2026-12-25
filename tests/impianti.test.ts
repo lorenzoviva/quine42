@@ -24,6 +24,7 @@ import { SessionClient } from '../src/session/client';
 import { ThinClient } from '../src/session/thin';
 import type { Host } from '../src/kernel/sandbox';
 import type { FileMap } from '../src/kernel/types';
+import { borderPlaces, type Border } from '../src/kernel/worldnet';
 
 const S = 18;
 const hostOf = (k: Kernel): Host => (k as unknown as { sandbox: { host: Host } }).sandbox.host;
@@ -504,6 +505,23 @@ describe('il centro commerciale di neapolis nel mondo (T742)', () => {
 });
 
 describe('il centro commerciale a piedi dal piazzale della sosta (T742, regola 10)', () => {
+  it('nessuna rete del mondo passa dentro un impianto: i suoi confini di dentro sono tenuti, quelli di fuori no (T743)', async () => {
+    const bound = JSON.stringify({ precincts: [{ id: 'centro-commerciale', x: 20, y: 20, w: 2, h: 3, region: 'x' }] });
+    const k = await boot(worldOf('neapolis', { [PRECINCTS_FILE]: bound }));
+    const held = (b: Border) => (k as unknown as { borderHeld(b: Border): boolean }).borderHeld(b);
+    // Every border between two of its places, and none of those around it.
+    let inside = 0;
+    for (let x = 19; x <= 23; x++)
+      for (let y = 19; y <= 24; y++)
+        for (const axis of [0, 1] as const) {
+          const [p, q] = borderPlaces({ x, y, axis });
+          const both = [p, q].every(([a, b]) => a >= 20 && a < 22 && b >= 20 && b < 23);
+          expect(held({ x, y, axis }), `${axis} ${x},${y}`).toBe(both);
+          if (both) inside++;
+        }
+    expect(inside).toBe(7);
+  }, 60_000);
+
   it('dal piazzale si entra nella galleria del Girasole e in tre suoi negozi', async () => {
     const files = worldOf('neapolis');
     const atlas = { regions: [{ id: 'galleria-commerciale-9', name: 'Centro Commerciale Il Girasole', description: 'una galleria di negozi', environment: 'village', center: [7, -3], radius: 1 }] };

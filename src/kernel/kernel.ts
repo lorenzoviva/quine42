@@ -4412,11 +4412,19 @@ export class Kernel {
   /** The survey of a place planned before the nets, if it has one (`netsLand`). */
   private landAt = (cx: number, cy: number): Uint8Array | undefined => this.netsLand?.get(this.chunkKey(cx, cy));
 
-  /** Whether a border is of a place planned before the nets whose land was not surveyed (`netsBefore`, `netsLand`): no seat is laid on it. */
+  /** Whether two places beside each other are of one precinct (T742): its own seat runs between them, never a net of the world. */
+  private samePrecinct(p: readonly [number, number], q: readonly [number, number]): boolean {
+    return this.precinctsBound().some((b) => inBound(b, p[0], p[1]) && inBound(b, q[0], q[1]));
+  }
+
+  /** Whether no seat is laid on a border: inside a precinct, or of a place planned before the nets whose land was not surveyed (`netsBefore`, `netsLand`). */
   private borderHeld(b: Border): boolean {
+    const [p, q] = borderPlaces(b);
+    // Inside a precinct (T743): its places clear the sides between them (`innerCleared`), so a line laid there was cut at its edge and began again
+    // on the other side, the rails of neapolis under the shopping centre.
+    if (this.samePrecinct(p, q)) return true;
     const before = this.netsBefore;
     if (!before?.size) return false;
-    const [p, q] = borderPlaces(b);
     const held = (cx: number, cy: number) => before.has(this.chunkKey(cx, cy)) && !this.netsLand?.has(this.chunkKey(cx, cy));
     return held(p[0], p[1]) || held(q[0], q[1]);
   }
@@ -4481,7 +4489,7 @@ export class Kernel {
   }
 
   /** The graph of the nets of this world, while what it is made of stays the same (`worldNets`). */
-  private netsState?: { modules: Kernel['modules']; palette: Kernel['palette']; district: object; before: ReadonlySet<string> | undefined; nets: WorldNets; warm: Set<string> };
+  private netsState?: { modules: Kernel['modules']; palette: Kernel['palette']; district: object; before: ReadonlySet<string> | undefined; precincts: string | undefined; nets: WorldNets; warm: Set<string> };
 
   /** What the nets keep of the world is forgotten (T730): its ground is another (the hydrography made again, the seen land read), or its places are gone. */
   private netsForget(): void {
@@ -4501,7 +4509,7 @@ export class Kernel {
     if (!this.netsWorld()) return undefined;
     const district = this.districtState();
     const s = this.netsState;
-    if (s && s.modules === this.modules && s.palette === this.palette && s.district === district && s.before === this.netsBefore) return s.nets;
+    if (s && s.modules === this.modules && s.palette === this.palette && s.district === district && s.before === this.netsBefore && s.precincts === this.files[PRECINCTS_FILE]) return s.nets;
     const base = this.netSource();
     if (!base) return undefined;
     const S = this.config.chunkSize;
@@ -4527,7 +4535,8 @@ export class Kernel {
       },
       held: (b) => this.borderHeld(b),
       // A way of the field (T744) never crosses a place planned before the nets: its seats come with the ladder and its works sites.
-      open: (cx, cy) => !this.netsBefore?.has(this.chunkKey(cx, cy)),
+      // Nor a precinct (T743).
+      open: (cx, cy) => !this.netsBefore?.has(this.chunkKey(cx, cy)) && !this.precinctsBound().some((p) => inBound(p, cx, cy)),
       ...(base.bed ? { bed: (x: number, y: number) => base.bed!(x, y) } : {}),
       // The land already seen (T733, ADR-0403): the room its survey leaves on a border and at a corner; the ladder of the graph lays there
       // what fits (whole, narrow, round), on the ground as it is.
@@ -4553,7 +4562,7 @@ export class Kernel {
     // boat passes under (`seatworks.ts`). The fourth way of the ladder (over or under the land already seen) stays off: a bore under a
     // place already seen would pin the ground over it, and its lots with it.
     const nets = new WorldNets({ seed: this.config.seed, types: this.netKinds(), source, detour: true });
-    this.netsState = { modules: this.modules, palette: this.palette, district, before: this.netsBefore, nets, warm: new Set() };
+    this.netsState = { modules: this.modules, palette: this.palette, district, before: this.netsBefore, precincts: this.files[PRECINCTS_FILE], nets, warm: new Set() };
     this.worksAsked.clear();
     return nets;
   }
@@ -8443,25 +8452,25 @@ export class Kernel {
 
   /**
    * Whether the places of a footprint are land a precinct stands on (T742, rule 10): on the home band, never the start, a quarter of water or
-   * rock at most over all of it (the sea, a cliff, a mountain; a lot is ground over its water, a yard is paved round it), no void, and the
+   * rock at most on each (the sea, a cliff, a mountain; a lot is ground over its water, a yard is paved round it), no void, and the
    * relief over all of it within `PRECINCT_RISE` levels (it lies flat).
    */
   private precinctLand(x: number, y: number, w: number, h: number): boolean {
     const S = this.config.chunkSize;
-    let bad = 0, all = 0;
     for (let j = 0; j < h; j++)
       for (let i = 0; i < w; i++) {
         const cx = x + i, cy = y + j;
         if (this.bandOf(cx) !== 0 || (cx === 0 && cy === 0)) return false;
         const draft = this.genDraft(cx, cy);
+        let bad = 0;
         for (const c of draft) {
           const t = this.palette[c];
           if (isVoid(t)) return false;
           if (t?.layer === 'liquid' || t?.layer === 'rock') bad++;
         }
-        all += draft.length;
+        // Of each place (T743): a quarter over the whole footprint left a yard half a pond.
+        if (bad * 4 > draft.length) return false;
       }
-    if (bad * 4 > all) return false;
     let lo = Infinity, hi = -Infinity;
     for (let r = y * S; r < (y + h) * S; r += 3)
       for (let c = x * S; c < (x + w) * S; c += 3) {
