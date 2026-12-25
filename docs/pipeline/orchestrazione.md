@@ -4977,3 +4977,13 @@
 - [2026-12-25T06:01:08.336Z] T809: ESITO: fatto — integrato `task/T808` sopra `T804` su `task/T809` (commit `4b495d97`) con versione `0.14.55` in `package.json`, `src/kernel/version.ts` e `universe/universe.json`; aggiornati `docs/architettura/strutture-modulari.md`, `docs/architettura/societa.md`, `docs/glossario.md` e `docs/glossario-censimento.md`; typecheck (`turno typecheck`) e 96 file di test mirati (1318 test, inclusa `tests/sicurezza/`) verdi; la suite intera non è stata rilanciata come da istruzioni di task; sicurezza: nessuna superficie nuova · confine: kernel +90/-34 (3 file) · seme +1/-1 (1 file) · test/docs/lab +321/-25 (8 file) · altro +1/-1 (1 file) — CONFINE: kernel (invariante K2: la regola 10, ereditato da T808; il merge aggiunge solo documenti) → esposto: niente (riepilogo e conversazione: node tools/pipeline/pipeline.mjs traccia T809)
 - [2026-12-25T06:01:35.056Z] task/T809 integrato in 3d; worktree e branch tolti.
 - [2026-12-25T06:02:26.423Z] task/T808 integrato in 3d; worktree e branch tolti.
+- [2026-12-25T06:04:14.310Z] orchestratore: epoca 1262 su claude (contesto a 44 % della finestra)
+- [2026-12-25T10:24:55.453Z] decidi il lancio (modalità manuale): posti liberi su neon; in automatico partirebbe T805 (★). Rispondi con `lancia Txx` (`--rischio` per prenderti la finestra o la settimana) o `aspetta`.
+  - neon (Gemini 4 Neon): 2 posti liberi · 5 ore: avanzo 100 %, reset 2026-12-25T15:20Z · settimana: avanzo 90 %, reset 2026-12-29T05:08Z
+    - ★ T805 · L'Ingegnere sa che cosa c'è nel mondo: oggetti, trappole e … (p21, stima 3 % → 3.8 % col piano, costo 5 ore 13.1 %): partirebbe in automatico
+    - T810 · Davanti a ogni porta si passa: il mobile sulla soglia, il g… (p22, stima 3 % → 3.8 % col piano, costo 5 ore 13.1 %): si può lanciare
+  - claude (Opus 5.6): nessun posto (un altro task verifica già nel browser; slot pieni (1 di 1, tetto 3); conto claude pieno (1 di 1)) · 5 ore: avanzo 46 %, reset 2026-12-25T13:00Z · settimana: avanzo 85 %, reset 2026-12-31T16:00Z
+    - T784 · `X`: effetti e suoni da Lua (A11) (p32, stima 4 %, costo 5 ore 48 %): non si lancia: un altro task verifica già nel browser
+    - T795 · Il Concilio scrive impianti e ipogei: la libreria del mondo… (p42, stima 4 %, costo 5 ore 48 %): non si lancia: un altro task verifica già nel browser
+- [2026-12-25T10:29:12.991Z] lancio T805 su neon (Gemini 4 Neon, sforzo extra) in H:\projects\rune\.claude\worktrees\t805 — lancia
+- [2026-12-25T10:29:45.001Z] lancio T810 su neon (Gemini 4 Neon, sforzo extra) in H:\projects\rune\.claude\worktrees\t810 — lancia
