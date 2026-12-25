@@ -2,6 +2,7 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
+- **D/T808 (aperta, 25/12):** le case con qualcosa davanti alla porta: 1) `T810`, mobili, gradini e acqua lasciano libera la soglia (13 case su 209 nei sei universi), consiglio sì; 2) venti modelli vecchi un po' stretti ma percorribili, consiglio A, restano come sono: `domande/T808.md`.
 - **D/T787 (aperta in parte, 24/12):** il banco dell'Ingegnere: 1) `T804` (i difetti del kernel) approvato dall'autore e integrato il 25/12; **resta `T805`** (l'Ingegnere avvertito di oggetti e trappole, e un tetto ai token di risposta), consiglio sì: ora aspetta solo quel sì (colonna «Da approvare / stimare» della pagina); 2) la forma di `T788`, consiglio A, il ciclo corretto solo a `max` su Opus e a `standard` su Haiku, con una prova da circa 0,30 $ su Flash-Lite: `domande/T787.md`.
 - **D/T786 (aperta, 24/12):** 1) il testo libero che un modulo manda al Concilio parte solo su OpenRouter a ritenzione zero, mai sulla chiave di Google; consiglio A, resta così; 2) la chiave di OpenRouter ha finito il suo limite (403): alzarlo, poi la prova da pochi millesimi: `domande/T786.md`.
 - **D/tempo (aperta, 24/12):** `T774` ha dato pioggia, neve e nebbia ai moduli, ma nessuno le usa; consiglio A, un modulo del seme dopo `T784`, con gli abitanti che lo sanno (circa 4 %): `domande/tempo-atmosferico.md`.

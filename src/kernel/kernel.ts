@@ -174,7 +174,7 @@ import { inReach, KERNEL_REACH, nearestCentre, nextPace, squareDistance, type Re
 import { NORMAL_PACE, PACE_NAME, paceGap, readPace, samePace, type PaceAnswer, type WorldPace } from './worldPace';
 import { blockShape, cellsOf, discCells, findSpot, itemShape, turnsBetween, type ItemShape, type PlacedRecord, type SpotFailure, type Support } from './placing';
 import { outList, overPiece, PIECE_SEED, PIECE_STORE, pieceFrame, pieceKeys, pieceLevels, pieceModule, pieceOrigin, storeNamed, type FittedComp, type PlacedPiece } from './fitted';
-import { DOOR_ACTION, DOOR_REACH, DOOR_STOREY, DOOR_TICKS, DOOR_USE, DoorKeeper, doorGround, doorOpen, doorPeriod, doorRuleOpen, doorWords, freshFlips, HOURLY_DOORS, isDayPeriod, leafRect, leafSweep, MODEL_DOOR, readFlips, withDoor, type DoorBox, type DoorFrame, type DoorPerson, type DoorSpot, type DoorWorld } from './doors';
+import { DOOR_ACTION, DOOR_REACH, DOOR_STOREY, DOOR_TICKS, DOOR_USE, DoorKeeper, doorGround, doorOpen, doorPeriod, doorRuleOpen, doorWords, freshFlips, HOURLY_DOORS, isDayPeriod, isModelDoorKey, leafRect, leafSweep, MODEL_DOOR, modelDoorBoxes, readFlips, withDoor, type DoorBox, type DoorFrame, type DoorPerson, type DoorSpot, type DoorWorld } from './doors';
 import { bandOfPlace, bandOfTile, destinations, natureOfBand, environmentBand, onBand, PAD_BOX, padTiles, planetCalled, planetDock, planetLocal, planetPlace, planetSeed, TRAVEL_JUMP, TRAVEL_SECONDS, TRAVEL_WORDS, type Transit } from './planets';
 import { MAX_WRECK_SLOTS, MAX_WRECKS, readWrecks, WRECK, WRECK_SHOWS, wreckHeight, wreckOrigin, type WreckComp, type WreckRecord } from './wreck';
 import { COUNCIL_ORIGINS, PLACE_RIDES, repairVehicleClaims, spotTiles, vehicleClassFor, vehicleSpot, vehicleWears, worldMedia, type SpotGround, type VehicleSpot } from './vehicleclaim';
@@ -3402,7 +3402,7 @@ export class Kernel {
     const st = this.ecs.get(s.id, 'structure')?.stage;
     if (!fc || !f.result || (typeof st === 'number' && Number.isFinite(st) && st < 1)) return s;
     const leaves = f.result.doors;
-    const model = !leaves?.length && this.ecs.has(s.id, 'structure') ? this.modelDoorOf(f) : undefined;
+    const model = !leaves?.length && this.ecs.has(s.id, 'structure') && this.modelDoorsOf(f).length > 0;
     if (!leaves?.length && !model) return s;
     const bare = leaves?.length ? this.bareGroundOf(s.id, fc, f) : undefined;
     const key = `${f.key}|${fc.done?.join(',') ?? ''}|${fc.out?.join(',') ?? ''}`;
@@ -3624,6 +3624,17 @@ export class Kernel {
     this.wayView = true;
     try {
       return this.free(x, y, r, z);
+    } finally {
+      this.wayView = was;
+    }
+  }
+
+  /** `floorAt` as the ways of the people see the world (T808): every door open, so a shut doorway never reads as its lintel or roof. */
+  floorAsWay(x: number, y: number, z?: number): number {
+    const was = this.wayView;
+    this.wayView = true;
+    try {
+      return this.floorAt(x, y, z);
     } finally {
       this.wayView = was;
     }
@@ -14226,16 +14237,17 @@ export class Kernel {
       const [lx, lz] = toLocal(x - s.x, y - s.y, s.yaw);
       const g = s.form.result!.grid;
       const vx = Math.floor(lx * s.form.vpt + g.X / 2), vy = Math.floor(lz * s.form.vpt + g.Y / 2);
+      const gnd = this.wayView ? this.wayGroundOf(s) : s;
       const out = vx < 0 || vy < 0 || vx >= g.X || vy >= g.Y;
-      if (s.vehicle && z !== undefined && Number.isFinite(z) && (out || s.levels.z[levelAt(s.levels, vx + vy * g.X, 0)] <= s.form.base)) {
+      if (s.vehicle && z !== undefined && Number.isFinite(z) && (out || gnd.levels.z[levelAt(gnd.levels, vx + vy * g.X, 0)] <= s.form.base)) {
         const sill = this.sillOf(s, vx, vy, this.levelIn(s, z));
         if (sill !== undefined) h = Math.max(h, this.standOf(s) + (sill - s.form.base) / s.form.vpt);
       }
       if (out) continue;
       const i = vx + vy * g.X;
       const at = this.levelIn(s, z);
-      const f = s.levels.z[levelAt(s.levels, i, at)];
-      const hole = !!s.hole?.[i];
+      const f = gnd.levels.z[levelAt(gnd.levels, i, at)];
+      const hole = !!gnd.hole?.[i];
       cellar ||= hole;
       // A floor more than a step over the feet is not under them (T417): the top of a chest on the floor over a cellar, for who stands in it.
       if (z !== undefined && Number.isFinite(z) && f - at > stepOf(s.form.vpt) + 1) {
@@ -16868,30 +16880,22 @@ export class Kernel {
   }
 
   /** The door of each house the Sculptor made (T726), by its form: the box of the voxels its `open` action changes, or none. */
-  private modelDoors = new WeakMap<object, (DoorBox & { z0: number }) | null>();
+  private modelDoors = new WeakMap<object, ReadonlyArray<DoorBox & { z0: number }>>();
 
   /**
-   * The door of a house the Sculptor made (T726): where its `open` action changes the house, once per form: the box of the voxels it
-   * changes, which must be a door's (thinner than half a tile across, at most two tiles wide). Undefined for a model without one.
+   * The doors of a house the Sculptor made (T726, T808): each connected door leaf its `open` action changes, once per form (`modelDoorBoxes`).
+   * Empty for a model without one.
    */
-  private modelDoorOf(f: Form): (DoorBox & { z0: number }) | undefined {
+  private modelDoorsOf(f: Form): ReadonlyArray<DoorBox & { z0: number }> {
     const r = f.result;
-    if (!r || !r.actions.some((a) => a.name === 'open')) return undefined;
+    if (!r || !r.actions.some((a) => a.name === 'open')) return [];
     let got = this.modelDoors.get(r);
     if (got === undefined) {
       const shut = instanceGrid(this.forms, f, []), open = instanceGrid(this.forms, f, ['open']);
-      const XY = shut.X * shut.Y;
-      let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -1, y1 = -1;
-      for (let i = 0; i < shut.cells.length; i++) {
-        if (shut.cells[i] === open.cells[i]) continue;
-        const x = i % shut.X, y = Math.floor(i / shut.X) % shut.Y, z = Math.floor(i / XY);
-        (x0 = Math.min(x0, x)), (y0 = Math.min(y0, y)), (z0 = Math.min(z0, z)), (x1 = Math.max(x1, x)), (y1 = Math.max(y1, y));
-      }
-      const thin = x1 >= 0 && Math.min(x1 - x0, y1 - y0) + 1 <= f.vpt / 2 && Math.max(x1 - x0, y1 - y0) + 1 <= 2 * f.vpt;
-      got = thin ? { x0, y0, x1, y1, z0 } : null;
+      got = modelDoorBoxes(shut, open, f.vpt);
       this.modelDoors.set(r, got);
     }
-    return got ?? undefined;
+    return got;
   }
 
   /** Whether the door of a house the Sculptor made stands open (T726): the last of its `open` and `close` done on the instance. */
@@ -16925,8 +16929,8 @@ export class Kernel {
       const spots: DoorSpot[] = [];
       if (r.doors?.length) for (const leaf of r.doors) spots.push({ ...this.doorFrameOf(s, leafRect(leaf.shut), leaf.floor), sid: s.id, key: leaf.key, open: false });
       else if (this.ecs.has(s.id, 'structure') && (this.ecs.get(s.id, 'structure')?.stage ?? 1) >= 1 && !this.ecs.get(s.id, 'structure')?.shut) {
-        const d = this.modelDoorOf(s.form);
-        if (d) spots.push({ ...this.doorFrameOf(s, d, d.z0), sid: s.id, key: MODEL_DOOR, open: false });
+        const ds = this.modelDoorsOf(s.form);
+        ds.forEach((d, k) => spots.push({ ...this.doorFrameOf(s, d, d.z0), sid: s.id, key: ds.length === 1 ? MODEL_DOOR : `${MODEL_DOOR}#${k}`, open: false }));
       }
       this.doorPlaces.set(s.id, (p = { sig, spots }));
     }
@@ -16934,7 +16938,10 @@ export class Kernel {
       const period = this.doorPeriodOf(s.id);
       const flips = new Set(readFlips(fc.doors) ?? []);
       p.spots.forEach((sp, k) => (sp.open = doorOpen(r.doors![k], flips, period)));
-    } else if (p.spots.length) p.spots[0].open = this.modelDoorOpen(fc);
+    } else if (p.spots.length) {
+      const open = this.modelDoorOpen(fc);
+      for (const sp of p.spots) sp.open = open;
+    }
     return p.spots;
   }
 
@@ -17041,20 +17048,20 @@ export class Kernel {
     this.bus.emit('door:changed', { id: sid });
   }
 
-  /** The door of a house the Sculptor made set open or shut (T726): its own action, never shut on somebody in the doorway. */
+  /** The door(s) of a house the Sculptor made set open or shut (T726, T808): its own action, never shut on somebody in any doorway. */
   private setModelDoor(sid: Id, open: boolean, by?: Id): boolean {
     const fc: FormComp | undefined = this.ecs.get(sid, 'form');
     const s = this.solidOwners.get(sid);
     if (!fc || !s || typeof s !== 'object') return false;
     if (this.modelDoorOpen(fc) === open) return true;
-    const d = this.modelDoorOf(s.form);
-    if (!d || (!open && this.doorBlocked(s, d, d, this.standOf(s) + (d.z0 - s.form.base) / s.form.vpt, by))) return false;
+    const ds = this.modelDoorsOf(s.form);
+    if (!ds.length || (!open && ds.some((d) => this.doorBlocked(s, d, d, this.standOf(s) + (d.z0 - s.form.base) / s.form.vpt, by)))) return false;
     return this.doModelAction(sid, open ? 'open' : 'close');
   }
 
   /** A door of the world set open or shut (T726): a complex's leaf, or a sculpted house's own door. */
   private setDoorOf(spot: DoorSpot, open: boolean, by?: Id): boolean {
-    return spot.key === MODEL_DOOR ? this.setModelDoor(spot.sid, open, by) : this.setComplexDoor(spot.sid, spot.key, open, by);
+    return isModelDoorKey(spot.key) ? this.setModelDoor(spot.sid, open, by) : this.setComplexDoor(spot.sid, spot.key, open, by);
   }
 
   /** The people walking now, as the doors see them (T726): who has a mind, not a wanderer, not an animal, not carried. */
@@ -17164,7 +17171,7 @@ export class Kernel {
     const [dx, dy] = this.facingDelta();
     let best: DoorSpot | undefined, bestD = Infinity;
     for (const sp of this.doorsAround(pc.x, pc.y, this.feetNow())) {
-      if (sp.key === MODEL_DOOR || !this.reachesDoor(sp, pc.x, pc.y)) continue;
+      if (isModelDoorKey(sp.key) || !this.reachesDoor(sp, pc.x, pc.y)) continue;
       const t = (pc.x - sp.x) * sp.nx + (pc.y - sp.y) * sp.ny;
       if ((sp.x - pc.x) * dx + (sp.y - pc.y) * dy < -0.3 && Math.abs(t) > sp.thick + BODY_R) continue;
       const d = Math.hypot(sp.x - pc.x, sp.y - pc.y);
@@ -17202,7 +17209,7 @@ export class Kernel {
     const pc = this.wandererCarpet();
     const d = (sp: DoorSpot) => Math.hypot(sp.x - (col + 0.5), sp.y - (row + 0.5));
     return this.doorsAround(pc.x, pc.y, this.feetNow())
-      .filter((sp) => sp.key !== MODEL_DOOR && this.reachesDoor(sp, pc.x, pc.y) && d(sp) <= DOOR_USE.tile)
+      .filter((sp) => !isModelDoorKey(sp.key) && this.reachesDoor(sp, pc.x, pc.y) && d(sp) <= DOOR_USE.tile)
       .sort((a, b) => d(a) - d(b) || a.key.localeCompare(b.key))[0];
   }
 
@@ -26886,7 +26893,7 @@ export class Kernel {
       freeAsWay: (x, y, r, z) => k.freeAsWay(x, y, r, z),
       houseAt: (x, y) => k.houseAt(x, y),
       putOut: (id) => k.putOut(id),
-      floorAt: (x, y, z) => k.floorAt(x, y, z),
+      floorAt: (x, y, z) => k.floorAsWay(x, y, z),
       formOn: (col, row) => k.solidForms.has(`${col},${row}`),
       riseOnStep: (col, row, toCol, toRow) => k.riseOnStep(col, row, toCol, toRow),
       nearest: (x, y, r, tag) => k.nearest(x, y, r, tag),
@@ -28403,9 +28410,13 @@ export class Kernel {
    */
   private formsToSave(): Record<string, string[]> {
     const out = Object.fromEntries([...this.savedForms].filter(([, d]) => d.length));
+    const closed = new Set<string>();
     for (const { sid, key } of this.keeper.holding()) {
       const origin = this.ecs.get(sid, 'origin')?.key;
-      if (key === MODEL_DOOR && typeof origin === 'string' && out[origin]) out[origin] = [...out[origin], 'close'].slice(-32);
+      if (isModelDoorKey(key) && typeof origin === 'string' && out[origin] && !closed.has(origin)) {
+        closed.add(origin);
+        out[origin] = [...out[origin], 'close'].slice(-32);
+      }
     }
     return out;
   }
@@ -28415,7 +28426,7 @@ export class Kernel {
     const held = new Map<string, Set<string>>();
     for (const { sid, key } of this.keeper.holding()) {
       const origin = this.ecs.get(sid, 'origin')?.key;
-      if (key !== MODEL_DOOR && typeof origin === 'string') held.set(origin, (held.get(origin) ?? new Set()).add(key));
+      if (!isModelDoorKey(key) && typeof origin === 'string') held.set(origin, (held.get(origin) ?? new Set()).add(key));
     }
     const out: Record<string, string[]> = {};
     for (const [origin, flips] of [...this.savedDoors].slice(-MAX_SAVED_DOORS)) {

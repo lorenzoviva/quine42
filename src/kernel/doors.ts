@@ -399,8 +399,53 @@ export interface DoorSpot extends DoorFrame {
   open: boolean;
 }
 
-/** The key of the one door of a house the Sculptor made (its `open` and `close` actions). */
+/** The key of the door(s) of a house the Sculptor made (its `open` and `close` actions): `'model'` for one leaf, `'model#0'`, `'model#1'`… for several. */
 export const MODEL_DOOR = 'model';
+
+/** Whether a door spot key belongs to a house the Sculptor made (`MODEL_DOOR`, one leaf or several). */
+export const isModelDoorKey = (key: string): boolean => key === MODEL_DOOR || key.startsWith(`${MODEL_DOOR}#`);
+
+/**
+ * The door leaves of a house the Sculptor made (T726, T808): each 26-connected piece of voxels changed by its `open` action whose horizontal
+ * footprint is a door's (thinner than half a tile across, at most two tiles wide), sorted deterministically. Splitting by connected piece
+ * keeps multi-door houses (a front door and an inner or yard door) from collapsing into one bounding box wider than a door.
+ */
+export function modelDoorBoxes(
+  shut: { X: number; Y: number; Z: number; cells: Uint8Array; alphabet: readonly string[] },
+  open: { cells: Uint8Array; alphabet: readonly string[] },
+  vpt: number,
+): Array<DoorBox & { z0: number }> {
+  const { X, Y, Z } = shut;
+  const XY = X * Y;
+  const changed: number[] = [];
+  for (let i = 0; i < shut.cells.length; i++) if (shut.alphabet[shut.cells[i]] !== open.alphabet[open.cells[i]]) changed.push(i);
+  if (!changed.length) return [];
+  const set = new Set(changed);
+  const out: Array<DoorBox & { z0: number }> = [];
+  for (const start of changed) {
+    if (!set.has(start)) continue;
+    set.delete(start);
+    const stack = [start];
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -1, y1 = -1;
+    while (stack.length) {
+      const c = stack.pop()!;
+      const x = c % X, y = Math.floor(c / X) % Y, z = Math.floor(c / XY);
+      (x0 = Math.min(x0, x)), (y0 = Math.min(y0, y)), (z0 = Math.min(z0, z)), (x1 = Math.max(x1, x)), (y1 = Math.max(y1, y));
+      for (let dz = -1; dz <= 1; dz++)
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = x + dx, ny = y + dy, nz = z + dz;
+            if (nx < 0 || ny < 0 || nz < 0 || nx >= X || ny >= Y || nz >= Z) continue;
+            const n = nx + ny * X + nz * XY;
+            if (!set.has(n)) continue;
+            set.delete(n);
+            stack.push(n);
+          }
+    }
+    if (Math.min(x1 - x0, y1 - y0) + 1 <= vpt / 2 && Math.max(x1 - x0, y1 - y0) + 1 <= 2 * vpt) out.push({ x0, y0, x1, y1, z0 });
+  }
+  return out.sort((a, b) => a.z0 - b.z0 || a.y0 - b.y0 || a.x0 - b.x0);
+}
 
 /** A person as the doors see them: where they are, how high their feet, how wide, where they go now (the `goal` of their walk). */
 export interface DoorPerson {
