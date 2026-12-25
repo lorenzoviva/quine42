@@ -52,7 +52,7 @@ da sola, e il modulo la dichiara non solida o le dà un `wander`.
 - **Si vede** ([`docs/catture/T807/`](../catture/T807/README.md)): nei sei centri provati ognuno arriva dove la sua giornata dice, nessuno sta in un muro o in acqua, nessuno si ammucchia. Delle case in cui un corpo
   entra, la gente ne raggiunge l'interno in 62 punti su 62 in `aurora` (prima, larga com'era, 20), 148 su 162 in `thalassa` (8), 53 su 53 in `sidera` (18), 21 su 24 in `neapolis` (11), 69 su 72 in `astra`, 40 su 42 in `orichalcum`.
 - **Il costo** (`neapolis`, 27 luoghi, 11 persone, macchina libera, prima e dopo alternati): un tick 12,5 ms in media contro 14,7 di prima, il 99° percentile 20,5 contro 21,1: chi cammina costa meno di chi
-  spinge contro il proprio corpo. Sul filo, in dieci minuti di mondo in molti, @FILO@ byte al secondo contro 5 204.
+  spinge contro il proprio corpo. Sul filo, in dieci minuti di mondo in molti, 5 490 byte al secondo contro 5 204 (il 5 % in più, ed è la gente che si muove).
 - **Ciò che resta**: le case comuni di `neapolis` e `sidera` della run 4 non hanno un'apertura da cui un corpo passi, nemmeno quello del viandante: chi vi abita dorme accanto al muro. È dei loro programmi, non
   del passo. Un animale non apre le porte (ADR-0393): la notte aspetta sulla soglia.
 
