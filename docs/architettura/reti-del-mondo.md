@@ -342,7 +342,7 @@ Ogni piano che il kernel fa (composto, di un blocco, riempitivo, mare aperto) po
 - **Leggere il suolo costa** (sotto, [La sorgente del suolo](#la-sorgente-del-suolo-il-costo)). Il kernel tiene letto ciò che ha letto
   (`netGroundOf`) e legge avanti **nelle pause** (`pumpNets`): ogni `NET_EVERY` tick chiede al grafo il luogo voluto più vicino a un
   viandante (quelli entro `NET_AHEAD` luoghi da lui), con `NET_READS` letture nuove (il suolo di un
-  luogo, le sue acque) e poi finché la pausa ha tempo (`NET_MS`, 25 ms: `netReading`, ADR-0438); la lettura che ne vuole di più si ferma
+  luogo, le sue acque) e poi finché la pausa ha tempo (`NET_MS`, 25 ms: `netReading`, ADR-0439); la lettura che ne vuole di più si ferma
   (`NET_WAIT`) e riprende alla pausa dopo con ciò che ha già letto (il grafo tiene solo risultati interi). Un luogo in bozza aspetta le
   sue reti (`netsWarm`) come aspetta i fogli dell'idrografia; quello sotto i piedi di un viandante, e chi genera a mondo spento
   (`planAhead`), leggono subito.

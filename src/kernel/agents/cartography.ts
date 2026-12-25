@@ -174,7 +174,7 @@ export interface ChunkPlan {
    */
   metric?: boolean;
   /**
-   * The mark of an environment dug in the rock (T743, ADR-0438): true, written by the kernel on a new plan whose environment stamps a dungeon; its
+   * The mark of an environment dug in the rock (T743, ADR-0439): true, written by the kernel on a new plan whose environment stamps a dungeon; its
    * halls and corridors are a place one walks, never a lot a structure stands on (a house set over them was shut by the rock left between
    * the halls). Absent, a plan of before: it keeps its houses.
    */

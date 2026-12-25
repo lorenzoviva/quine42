@@ -241,7 +241,7 @@
   persone legate fra loro, per una regione o le terre comuni e ciò che gli sta, col `world` per cui sono scritti), che la Genesi scrive
   (`genesis.people`, → `concilio.md`) e il compositore posa una volta in un luogo abitato che compone (`Kernel.peopleComposed`: personaggi
   marcati `individual` come i dichiarati, gli individui nel registro con l'origine, il nucleo fuori dalla riserva; un complesso ha i ruoli delle
-  sue unità, `UNIT_ROLES`, un luogo abitato con dei lotti ha case, una piazza senza lotti no, ADR-0438); un nucleo non di questo
+  sue unità, `UNIT_ROLES`, un luogo abitato con dei lotti ha case, una piazza senza lotti no, ADR-0439); un nucleo non di questo
   mondo mai (`foreignNucleus`). Finita la riserva non nasce nessuno, e fuori dalle regioni senza gente non nasce un abitato. **Il
   repertorio** (`repertoire`, al più 12 righe `{ on, text }`; anche da `npc.individuate`): due legati che si incontrano si salutano con
   una riga ciascuno (i saluti scritti nel kernel, `greeting`, non ci sono più; chi non ha righe non dice niente). **Senza il Concilio**
