@@ -4973,3 +4973,7 @@
     - T784 · `X`: effetti e suoni da Lua (A11) (p32, stima 4 %, costo 5 ore 48 %): non si lancia: un altro task verifica già nel browser
     - T795 · Il Concilio scrive impianti e ipogei: la libreria del mondo… (p42, stima 4 %, costo 5 ore 48 %): non si lancia: un altro task verifica già nel browser
 - [2026-12-25T05:49:16.348Z] lancio T809 su hydrogen (Gemini 4 Hydrogen, sforzo high) in H:\projects\rune\.claude\worktrees\t809 — lancia
+- [2026-12-25T05:49:44.978Z] orchestratore: epoca 1261 su claude (contesto a 47 % della finestra)
+- [2026-12-25T06:01:08.336Z] T809: ESITO: fatto — integrato `task/T808` sopra `T804` su `task/T809` (commit `4b495d97`) con versione `0.14.55` in `package.json`, `src/kernel/version.ts` e `universe/universe.json`; aggiornati `docs/architettura/strutture-modulari.md`, `docs/architettura/societa.md`, `docs/glossario.md` e `docs/glossario-censimento.md`; typecheck (`turno typecheck`) e 96 file di test mirati (1318 test, inclusa `tests/sicurezza/`) verdi; la suite intera non è stata rilanciata come da istruzioni di task; sicurezza: nessuna superficie nuova · confine: kernel +90/-34 (3 file) · seme +1/-1 (1 file) · test/docs/lab +321/-25 (8 file) · altro +1/-1 (1 file) — CONFINE: kernel (invariante K2: la regola 10, ereditato da T808; il merge aggiunge solo documenti) → esposto: niente (riepilogo e conversazione: node tools/pipeline/pipeline.mjs traccia T809)
+- [2026-12-25T06:01:35.056Z] task/T809 integrato in 3d; worktree e branch tolti.
+- [2026-12-25T06:02:26.423Z] task/T808 integrato in 3d; worktree e branch tolti.

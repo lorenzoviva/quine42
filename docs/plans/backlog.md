@@ -9865,7 +9865,8 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
   3. **Un tetto ai token di risposta** per compito (`maxOutputTokens` e i suoi pari) su tutte le vie: Google, OpenRouter, Anthropic, l'endpoint compatibile, la coda. Una risposta tagliata dal tetto si riconosce, si richiede una volta sola e poi finisce fra le mancanze (ADR-0130). Oggi una risposta su dieci di Gemini 3.8 Flash non finisce mai.
 - **Il conto dell'Ingegnere:** a lavoro finito si rifà in `CALL_TOKENS` (`src/kernel/coefficients.ts`) e nella tabella di `docs/architettura/costi.md` (`npm run contratto -- --riferimento`, 3,5 caratteri per token).
 - **La misura:** il banco di `T787` sulle dieci richieste con Sonnet 5.5, la chiamata nuova contro quella di prima, dalla coda dell'abbonamento; mai OpenRouter né le chiavi API.
-- Test: coi modelli locali, il contesto entro il tetto e senza testo dei viandanti; una risposta tagliata su ogni via; in `tests/sicurezza/` il tetto non lo decide il client.
+- Versione: tocca `src/kernel/`, quindi il kernel sale di uno da quello del base quando chiudi; ADR e voce di sicurezza i primi liberi in quel momento. **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. `T743`, accanto, ritocca anche lui `src/kernel/agents/forge.ts`: due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera.
+- Test: coi modelli locali, il contesto entro il tetto e senza testo dei viandanti; una risposta tagliata su ogni via; in `tests/sicurezza/` il tetto non lo decide il client. Typecheck e suite intera nel suo turno con `node node_modules/vitest/vitest.mjs run` (`npm test` nei worktree prende un vitest sbagliato).
 - Browser: no.
 - Quando è fatto: test e typecheck verdi, `concilio.md`, `gemini.md` e `costi.md`; commit su `task/T805`.
 - Dipende da: T804
