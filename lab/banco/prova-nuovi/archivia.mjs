@@ -37,4 +37,4 @@ setInterval(() => {
       /* renamed or removed between the two reads: the next turn finds the next state */
     }
   }
-}, 100);
+}, 20);

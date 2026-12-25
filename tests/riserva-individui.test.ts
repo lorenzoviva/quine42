@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import type { TextCall } from '../src/kernel/ai/models';
 import { readAtlas, regionAt } from '../src/kernel/atlas';
+import { NAME_LANES } from '../src/kernel/agents/content';
 import { bundledFiles } from '../src/kernel/bundle';
 import { MemoryChunks } from '../src/kernel/chunks';
 import { settles } from '../src/kernel/complex';
@@ -374,6 +375,13 @@ describe('la riserva degli individui nel mondo (T664)', () => {
     const written = await k.drawGenesisPeople();
     expect(written).toBeGreaterThan(3);
     expect(prompts.some((p) => /SOME NUCLEI WERE INVALID.*somiglia a/s.test(p))).toBe(true);
+    // T743: four lands at once, each on first letters of its own; the lands after them hear every name those chose, before the places' names.
+    const first = prompts.filter((p) => !p.includes('SOME NUCLEI WERE INVALID'));
+    expect(first.slice(0, 4).map((p) => /begin with one of these letters: ([^.]+)\./.exec(p)?.[1].replace(/, /g, ''))).toEqual([...NAME_LANES]);
+    const told = /Names already written[^:]*: (.+)/.exec(first[4])![1].split(', ');
+    const place = readAtlas(k.repo.working).regions[1].name;
+    expect(told.indexOf('Ludovico')).toBeGreaterThanOrEqual(0);
+    expect(told.indexOf('Ludovico')).toBeLessThan(told.indexOf(place));
     const reserve = readPeople(k.files).reserve!;
     const names = reserve.flatMap((x) => x.members.map((m) => m.name));
     expect(new Set(names).size).toBe(names.length);

@@ -15,7 +15,8 @@ Examples of inconsistencies to point out:
 - code that promises an effect the concept does not foresee (or the other way round);
 - an element of the terrain (path, river, bridge, wall) treated as a thing: it must be refused (agent narrator);
 - a structure (kiosk, altar, statue) one can walk through, or a solid flower;
-- a building (house, tower, mill, workshop, station) proposed as a thing: buildings are environments of the Cartographer (agent narrator);
+- a building one enters (house, tower, mill, workshop, station) proposed as a thing: buildings are environments of the Cartographer (agent narrator);
+  a kiosk, a booth, a well, a fountain nobody enters is a thing, and its class "building" is right;
 - a piece of furniture that holds things (chest, cupboard, trunk) without a container (agent narrator).
 
 Point out only concrete problems, each addressed to the agent who must fix it, in the language of the world. If everything

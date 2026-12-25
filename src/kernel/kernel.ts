@@ -139,7 +139,7 @@ import { designMechanic, type CaseScene } from './agents/mechanics';
 import { cleanPanel } from './agents/panels';
 import { bareWords, isTab, PANEL_WORDS, panelReads, panelsOf, panelUse, panelValues, type ModulePanel, type OpenPanel, type PanelUse, type PanelValue, type PanelView } from './modulepanel';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
-import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, PEOPLE_TASK, renameItems, writeRepertoires, type Identity, type Pack } from './agents/content';
+import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, NAME_LANES, PEOPLE_TASK, renameItems, writeRepertoires, type Identity, type Pack } from './agents/content';
 import { earthNameIssues, mergeWorldLexicon, readWorldLexicon, WORLD_LEXICON_FILE, worldOrigin, worldProperNames, writeWorldLexicon, type EarthNameIssue, type WorldWord } from './worldlexicon';
 import { CAST_FLOOR, COMMONS_TARGET, CONTENT_HOUR, floorAt, ITEMS_FLOOR, landDistance, REGION_CELL, THINGS_FLOOR, WATERS_TARGET, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
 import { SILL } from './railcar';
@@ -9375,8 +9375,8 @@ export class Kernel {
       { name: 'le terre comuni', description: `fuori dalle regioni: ${free.map(([, l]) => l.name).join(', ')}`, settles: free.some(([, l]) => settles(l)), want: 2 },
     ];
     const people = readPeople(this.repo.working);
-    const written = [
-      ...people.people.map((p) => p.name),
+    const persons = people.people.map((p) => p.name);
+    const places = [
       ...atlas.regions.map((r) => r.name),
       ...(this.config.nature.planets ?? []).map((p) => p.name ?? '').filter(Boolean),
       ...this.nameReserve().map((n) => n.name),
@@ -9387,11 +9387,14 @@ export class Kernel {
     const ctx = { world, kinds: new Map(kinds.map((k) => [k.id, k.species])), regions: new Set(regions.map((r) => r.id)), fits: new Set(fits), meta: (t: string) => metaBreak(t, words, lang) };
     const common = [...this.content.items.values()].map((d) => d.name);
     const kept: Nucleus[] = [];
-    const names = () => [...written, ...kept.flatMap((n) => n.members.map((m) => m.name))];
+    // The people before the places: the request says only the first names of the list, and two people alike are what comes back most.
+    const names = () => [...persons, ...kept.flatMap((n) => n.members.map((m) => m.name)), ...places];
+    // The names of the answers not checked yet (T743): without them every land of the first round chose the same favourites, and came back.
+    const heard: string[] = [];
     let stopped = false;
-    const ask = async (land: (typeof lands)[number], want: number, feedback = ''): Promise<unknown[] | undefined> => {
+    const ask = async (land: (typeof lands)[number], want: number, feedback = '', initials?: string): Promise<unknown[] | undefined> => {
       try {
-        return await drawNuclei(this.council, { land, kinds, fits, common, taken: names(), want, feedback });
+        return await drawNuclei(this.council, { land, kinds, fits, common, taken: [...new Set([...persons, ...heard, ...names()])], want, feedback, ...(initials ? { initials } : {}) });
       } catch (e) {
         this.council.say('narrator', 'errore', `riserva degli individui (${land.name}): ${(e as Error).message}`, undefined, PEOPLE_TASK);
         if (e instanceof BudgetError) stopped = true;
@@ -9402,8 +9405,10 @@ export class Kernel {
     const first: Array<unknown[] | undefined> = new Array(lands.length);
     for (let i = 0; i < lands.length && !stopped; i += 4) {
       const batch = lands.slice(i, i + 4);
-      const answers = await Promise.all(batch.map((land) => ask(land, land.want)));
+      const answers = await Promise.all(batch.map((land, j) => ask(land, land.want, '', NAME_LANES[j])));
       answers.forEach((a, j) => (first[i + j] = a));
+      for (const n of answers.flatMap((a) => a ?? []) as Array<{ members?: unknown }>)
+        for (const m of Array.isArray(n?.members) ? n.members : []) if (typeof m?.name === 'string') heard.push(m.name);
     }
     for (const [i, land] of lands.entries()) {
       let answer = first[i];
@@ -27507,6 +27512,7 @@ export class Kernel {
           engineer: this.engineerRequest('forge.code'),
           existingIds: ids,
           paletteCodes: Object.keys(this.palette).filter((c) => c !== '?' && !this.palette[c].solid),
+          paletteNames: Object.keys(this.palette).filter((c) => c !== '?' && !this.palette[c].solid).map((c) => this.palette[c].name),
           permissive,
           existingNames: [...this.modules.values()].filter((m) => m.manifest.kind === 'entity' || m.manifest.kind === 'item').map((m) => m.manifest.name),
           media: this.media(),
