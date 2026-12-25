@@ -1,4 +1,4 @@
-// Il banco dei suoni e degli effetti da Lua (T784, ADR-0438): incollare nella console del gioco (da soli, su un universo di prova: scrive un modulo).
+// Il banco dei suoni e degli effetti da Lua (T784, ADR-0439): incollare nella console del gioco (da soli, su un universo di prova: scrive un modulo).
 // `EFFETTI.aiuto()` dice i comandi. Per una partita in molti il modulo lo mette `prepara.mjs`: gira da sé, un effetto ogni due secondi.
 (() => {
   const ID = 'prova.effetti';

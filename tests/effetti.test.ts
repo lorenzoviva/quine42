@@ -1,4 +1,4 @@
-// The sounds and the effects a module makes one hear and see (T784, ADR-0438): from Lua to the page alone and to the clients of a game of many, how
+// The sounds and the effects a module makes one hear and see (T784, ADR-0439): from Lua to the page alone and to the clients of a game of many, how
 // loud from where, what the renderer makes of an effect. What a module may not do with them is in `sicurezza/effetti.test.ts` (V-077).
 
 import * as THREE from 'three';

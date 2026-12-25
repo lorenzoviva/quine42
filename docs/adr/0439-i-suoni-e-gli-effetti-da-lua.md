@@ -1,4 +1,4 @@
-# ADR-0438 — I suoni e gli effetti da Lua: `world.sound`, `world.flash`
+# ADR-0439 — I suoni e gli effetti da Lua: `world.sound`, `world.flash`
 
 Data: 2026-12-25 · Stato: accettato · Applica: [ADR-0415](0415-prima-nel-seme-e-nell-universo-poi-nel-kernel.md) (K5 primitiva), [ADR-0417](0417-il-contratto-vivente.md) (ogni faccia nel registro), [ADR-0109](0109-cio-che-esce-e-cio-che-il-concilio-scrive.md) (ciò che esce è un elenco), [ADR-0009](0009-corona-nascosta.md) e [ADR-0124](0124-la-corona-si-disegna-solo-fuori-dal-cerchio.md) (la regola 8) · Tocca: [ADR-0126](0126-il-suono-nel-gioco-e-del-client.md) (il suono resta del client; qui il primo messaggio che dice *quale*), [ADR-0437](0437-contesto-trappole-e-tetto-risposta-dell-ingegnere.md) (il contesto dell'Ingegnere, `CALL_TOKENS`) · Riferimenti: lo studio [`docs/design/confine-kernel-universo.md`](../design/confine-kernel-universo.md) § 5.5, i dettagli [`docs/architettura/contratto.md`](../architettura/contratto.md#i-suoni-e-gli-effetti), la voce V-077 del [registro](../sicurezza/registro.md) (T784)
 

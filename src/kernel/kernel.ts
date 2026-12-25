@@ -1534,7 +1534,7 @@ export class Kernel {
         const seen = this.castLine(x, y, dx, dy, max, tag, z);
         return seen && flat(seen);
       },
-      // A sound and an effect for who is near (T784, ADR-0438): asked of the kernel, which says them on its bus; nothing of them stays.
+      // A sound and an effect for who is near (T784, ADR-0439): asked of the kernel, which says them on its bus; nothing of them stays.
       sound: (name, x, y) => this.soundAsked(name, x, y),
       flash: (kind, x, y, color, size, seconds, z) => this.flashAsked(kind, x, y, color, size, seconds, z),
       tile: (x, y) => this.tileAt(Math.floor(x), Math.floor(y)) ?? '',
@@ -25268,7 +25268,7 @@ export class Kernel {
   /** The ambience the server last said (T774): a mirror asks nothing, its renderer reads this. */
   private ambientSaid?: AmbientView;
 
-  // --- The sounds and the effects of the modules (T784, ADR-0438; cues.ts) ---------------------------------------------------------------
+  // --- The sounds and the effects of the modules (T784, ADR-0439; cues.ts) ---------------------------------------------------------------
 
   /** The sounds and the effects each module asked for in this tick, and in the last second of the world (each module's own, and all of them). */
   private readonly cueAsks = { sound: new TickShare(), flash: new TickShare() };

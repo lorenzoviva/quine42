@@ -1,4 +1,4 @@
-// The sounds and the effects the modules make one hear and see (T784, ADR-0438; primitive `X` of T183, docs/design/confine-kernel-universo.md
+// The sounds and the effects the modules make one hear and see (T784, ADR-0439; primitive `X` of T183, docs/design/confine-kernel-universo.md
 // § 5.5): `world.sound`, a program of the library once around a point; `world.flash`, an effect of a closed list for a moment. The world says
 // *which* one, with which seed and where, and only to who is near: the client makes the sound in its worker (ADR-0126) and draws the effect
 // (src/render/flashes.ts). Nothing of a cue is in the simulation, in the state nor in a file.

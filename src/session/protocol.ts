@@ -369,7 +369,7 @@ export type ServerMsg =
    * until when (rule 8f, V-069).
    * `panel` (T263, T782, ADR-0430): the panel open to this wanderer and what it shows, only the fields its elements name (`PanelView`), when it
    * changed: at an opening all of them, then those that changed; `null` when none is open any more. Whatever opened it, theirs alone.
-   * `cues` (T784, ADR-0438): the sounds and the effects the modules made around the wanderer since the last update (`WorldCue`: which one of the
+   * `cues` (T784, ADR-0439): the sounds and the effects the modules made around the wanderer since the last update (`WorldCue`: which one of the
    * library or of the closed list, its seed or its colour, size and seconds, where), at most `LUA_LIMITS.cues.update`. Once: never in
    * `welcome`, never said again. Not who asked, nor for whom (rule 8f, V-077).
    * `opened` (T782): a container the world opened to this wanderer outside what they do (`world.open` in an event they caused).

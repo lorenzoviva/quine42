@@ -187,7 +187,7 @@ Le righe per intero, con le funzioni, i file e i casi, e Registro, Luogo, Fucina
 - **L'ora e l'atmosfera da Lua** (ADR-0427): `world.day`, `world.daylight` e ciò che un modulo chiede per una regione e per un tempo (`ambient.ts`), solo aspetto, mai nella corona → `contratto.md`
 - **I pannelli dei moduli** (ADR-0430): `ui` di un sistema o di una cosa, elementi a elenco chiuso (anche `list`, `input`, `grid`), `ui.open` solo a chi agisce o ha causato l'evento, una porta sola (`usePanel`), al client solo quello aperto → `contratto.md`, `sala-sistemi.md`
 - **Tasti, mira e vista da Lua** (ADR-0433): `input.pressed`, `input.aim`, `world.los`, `world.cast` → `contratto.md`
-- **I suoni e gli effetti da Lua** (ADR-0438): `world.sound` (un effetto della libreria) e `world.flash` (elenco chiuso) a chi è vicino (`cues`), al più tre lampi forti al secondo a schermo, mai nella corona → `contratto.md`
+- **I suoni e gli effetti da Lua** (ADR-0439): `world.sound` (un effetto della libreria) e `world.flash` (elenco chiuso) a chi è vicino (`cues`), al più tre lampi forti al secondo a schermo, mai nella corona → `contratto.md`
 - **Il confine del kernel** (ADR-0415): le cinque ragioni per stare nel kernel, la riga `Confine:` dei task, il seme negli universi già nati, ciò che non lo segue più (ADR-0423) → `confine.md`
 - **Il Contratto** (ADR-0417): il registro, ciò che se ne genera, i `writes` di ogni compito, il collaudo, il cricchetto sulle parole → `contratto.md`
 - **Gemini, OpenRouter, Anthropic, Attore, coefficienti e Jev**: modelli, via diretta ad Anthropic (`AnthropicGate`, ADR-0291), cache esplicita dell'Attore (ADR-0186), decisioni chiuse (`decisions.ts`, ADR-0157), OpenRouter (ADR-0193) → `gemini.md`

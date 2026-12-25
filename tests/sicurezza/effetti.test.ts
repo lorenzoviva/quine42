@@ -1,4 +1,4 @@
-// V-077 (T784, ADR-0438): the sounds and the effects asked from Lua. What must hold: a screen never flashes past what an eye should be shown,
+// V-077 (T784, ADR-0439): the sounds and the effects asked from Lua. What must hold: a screen never flashes past what an eye should be shown,
 // whoever asks, however many they are, and whatever a server says; only a program of the library that passed the validator is played, never one
 // of the game's own nor a piece of music; a module that asks without end stops at its share and does not take the others' (rule 8e); nothing
 // with the corona (rule 8); a client gets which, where and nothing else (rule 8f), and believes only what is within the lists (rule 8i).

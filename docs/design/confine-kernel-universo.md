@@ -422,7 +422,7 @@ vuol dire scrivere perché. Chi espone una primitiva senza registro, prompt e do
 | L | cose posate che durano | aperta (**fatta da T775**, ADR-0428: § 5.2 in fondo) | `world.spawn` senza `chunk` né `origin` (`kernel.ts:1457`); durano solo `uncover` (nel piano, 24 a luogo), ciò che il viandante posa (`placed`, `moved`) |
 | U | pannelli ricchi | aperta (**fatta da T782**, ADR-0430: § 5.4 in fondo) | 4 tipi di elemento, nella scheda dell'inventario, valori solo dai componenti del viandante; `ui.open` rifiutata |
 | F | azioni di forma | aperta (**fatta da T775**, ADR-0428: § 5.3 in fondo) | `doModelAction` (`kernel.ts:2298`) solo dal menu; un `form.done` scritto da Lua arriva ai client e non si salva |
-| X | effetti e suoni | **fatta** (T784, ADR-0438) | `world.sound`, `world.flash`, il campo `cues` degli aggiornamenti |
+| X | effetti e suoni | **fatta** (T784, ADR-0439) | `world.sound`, `world.flash`, il campo `cues` degli aggiornamenti |
 | Y | Fucina più larga | aperta | `forgeMechanic`: un sistema col suo pannello, due tentativi, casi al banco su un luogo mai pianificato |
 | I | input e mira | **fatta** (T783, ADR-0433) | `INPUT_ACTIONS` (sei azioni), `input.pressed`, `input.aim`, il campo `aim` |
 | A | ambiente | aperta | `Kernel.daylight` c'è e non è esposta; nessuna tinta né meteo da dati; `plan.edits` cresce senza tetto |
@@ -601,7 +601,7 @@ Per ognuna: la firma, che cosa si salva, in molti, i tetti, la sicurezza, il cos
 - **Sicurezza**: 8e, 8f; niente audio non validato; i lampi hanno un tetto di frequenza perché uno schermo che lampeggia fa male a qualcuno.
 - **Costo**: niente nel tick.
 - **Versione**: `Z`; il protocollo cresce.
-- **Fatta** (T784, [ADR-0438](../adr/0438-i-suoni-e-gli-effetti-da-lua.md)). Che cosa è diverso da qui sopra: il tetto dei lampi sta nel client, dove si disegnano, e un bagliore conta quanto è
+- **Fatta** (T784, [ADR-0439](../adr/0439-i-suoni-e-gli-effetti-da-lua.md)). Che cosa è diverso da qui sopra: il tetto dei lampi sta nel client, dove si disegnano, e un bagliore conta quanto è
   grande invece di essere forte o no; c'è una quota al secondo per modulo (12), perché uno solo non prenda i 30 di tutti; delle 8 voci due restano al gioco; un evento solo del bus
   (`world:cue`) e non due; `flash` prende anche `z`; i suoni del gioco (`fault`, `rollback`, `threshold`) non si chiedono; l'Ingegnere riceve i nomi dei suoni del mondo.
 

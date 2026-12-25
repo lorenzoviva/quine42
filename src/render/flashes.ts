@@ -1,4 +1,4 @@
-// The effects the modules show for a moment (T784, ADR-0438; `world.flash`): sparks, smoke, dust, a splash, a glow, a shake of the view. Only
+// The effects the modules show for a moment (T784, ADR-0439; `world.flash`): sparks, smoke, dust, a splash, a glow, a shake of the view. Only
 // drawing: the kernel said which one, where and whether it reaches whoever looks (`Kernel.cueSeen`: never with the corona, never more strong
 // lights in a second than an eye should be shown); here it lasts its seconds and is gone. Voxels as the rest of the world: small cubes that
 // fly, rise or spread; a glow is a halo and the one light the spells already have, so no material is made again. Every client its own.

@@ -437,7 +437,7 @@ export class SessionServer {
       const c = typeof e?.chi === 'string' ? this.clients.get(e.chi) : undefined;
       if (c && this.acting !== c.id && Number.isInteger(e.id)) c.opened = e.id as number;
     });
-    // A sound or an effect of a module (T784, ADR-0438): to who is near it, or follows somebody who is, with the next update; so many and no more.
+    // A sound or an effect of a module (T784, ADR-0439): to who is near it, or follows somebody who is, with the next update; so many and no more.
     kernel.bus.on('world:cue', (cue: WorldCue) => {
       for (const c of this.clients.values()) {
         const at = (c.watch && kernel.wandererAt(c.watch)) || kernel.wandererAt(c.id);

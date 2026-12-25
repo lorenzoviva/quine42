@@ -1,6 +1,6 @@
 # Il banco dei suoni e degli effetti da Lua
 
-T784, [ADR-0438](../../../docs/adr/0438-i-suoni-e-gli-effetti-da-lua.md). Per vedere e ascoltare `world.sound` e `world.flash` nel browser (T817).
+T784, [ADR-0439](../../../docs/adr/0439-i-suoni-e-gli-effetti-da-lua.md). Per vedere e ascoltare `world.sound` e `world.flash` nel browser (T817).
 
 - **Da soli**: `?offline&skip` su un universo di prova, un clic nella pagina (l'audio si apre con un gesto), poi incollare `browser.js` nella console.
   `EFFETTI.mette()` scrive il modulo `prova.effetti`; poi:

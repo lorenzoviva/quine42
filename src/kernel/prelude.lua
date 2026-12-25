@@ -927,7 +927,7 @@ local function make_api()
     form_do = function(id, action) return host.form_do(id, action) end,
     form_actions = function(id) return host.form_actions(id) end,
     form_reset = function(id) return host.form_reset(id) end,
-    -- A sound of the world and an effect at a point (T784, ADR-0438): once, for who is near; asked of the kernel, nothing of them stays.
+    -- A sound of the world and an effect at a point (T784, ADR-0439): once, for who is near; asked of the kernel, nothing of them stays.
     sound = function(name, x, y)
       local r = host.sound(name, x, y)
       if r == true then return true end

@@ -240,7 +240,7 @@ const ambientKeys = (): string =>
     .map(([k, a]) => `\`"${k}"\` (${a.value}${a.amount ? `; \`amount\` 0 to ${a.amount.most}, ${a.amount.unsaid} unsaid` : ''}) ${a.doc}`)
     .join('; ');
 
-/** An effect of `world.flash` (T784, ADR-0438): its size (tiles) and how long it lasts, unsaid and at most; its colour unsaid, where it has one. */
+/** An effect of `world.flash` (T784, ADR-0439): its size (tiles) and how long it lasts, unsaid and at most; its colour unsaid, where it has one. */
 export interface FlashKind {
   size: { unsaid: number; most: number };
   seconds: { unsaid: number; most: number };
@@ -249,7 +249,7 @@ export interface FlashKind {
 }
 
 /**
- * The effects a module may show at a point (T784, ADR-0438; primitive `X` of T183): a closed list, those the renderer knows
+ * The effects a module may show at a point (T784, ADR-0439; primitive `X` of T183): a closed list, those the renderer knows
  * (src/render/flashes.ts). Only looks, and only for a moment: nothing of one is in the simulation, nor in a file.
  */
 export const LUA_FLASHES = {
@@ -580,7 +580,7 @@ export const LUA_LIMITS = {
     reach: limit(SIGHT_REACH, 'how long a line of `world.los` and `world.cast` is at most, in tiles: farther, one does not see'),
     tiles: limit(SIGHT_TILES, 'the tiles the lines of a module cross in a tick: beyond, one sees nothing, a line stops where it starts and the module has the fault `module:<id>:sight`'),
   },
-  // The sounds and the effects a module makes one hear and see (T784, ADR-0438).
+  // The sounds and the effects a module makes one hear and see (T784, ADR-0439).
   cues: {
     asks: limit(CUES_A_TICK, 'the `world.sound` of a module in a tick, and as many `world.flash`: beyond, they are refused and the module has the fault `module:<id>:cue`'),
     module: limit(CUES_A_SECOND, 'the same in a second of the world, of those somebody is near enough to hear or see'),

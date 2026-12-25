@@ -612,7 +612,7 @@ Che cosa preme chi gioca, dove punta, e che cosa c'è in mezzo (T783, [ADR-0433]
 
 ### I suoni e gli effetti
 
-Ciò che un modulo fa sentire e vedere per un momento (T784, [ADR-0438](../adr/0438-i-suoni-e-gli-effetti-da-lua.md); `src/kernel/cues.ts`, puro; il kernel in `soundAsked`,
+Ciò che un modulo fa sentire e vedere per un momento (T784, [ADR-0439](../adr/0439-i-suoni-e-gli-effetti-da-lua.md); `src/kernel/cues.ts`, puro; il kernel in `soundAsked`,
 `flashAsked`, `cueSaid`, `cueSeen`):
 
 - **`world.sound(name, x, y)`** suona una volta un effetto della libreria attorno a un punto. Il nome è l'id senza `sound-effect-` (`worldSounds`); i nomi del mondo l'Ingegnere li

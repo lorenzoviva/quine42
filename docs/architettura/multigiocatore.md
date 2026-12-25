@@ -179,7 +179,7 @@
   `looks`, ogni aspetto una volta, e `at`, quale ha ogni luogo entro la vista più un luogo; `null` quando non ce n'è più. Il server la fa con
   `Kernel.ambientViewAt` attorno a chi il client segue; il client la legge con `readAmbientView` e lo specchio la tiene (`applyAmbient`). Mai il modulo, la
   fine, la regione. Uno specchio non chiede: `world.ambient_set` lì risponde `false`.
-- **I suoni e gli effetti dei moduli** (T784, ADR-0438, V-077): `cues` in `update` (mai in `welcome`), ciò che i moduli hanno fatto sentire e vedere entro 24 caselle da chi il client segue
+- **I suoni e gli effetti dei moduli** (T784, ADR-0439, V-077): `cues` in `update` (mai in `welcome`), ciò che i moduli hanno fatto sentire e vedere entro 24 caselle da chi il client segue
   dall'aggiornamento prima, al più 16 (`WorldCue`): un suono con programma, seme e punto; un effetto con tipo, punto, colore, misura e secondi. Una volta sola: ciò che un client
   perde è perso. Mai il modulo. Il client li legge con `readCues` (`Kernel.applyCues`) e li ridice sul bus dello specchio, dove la pagina li sente come da soli; quanti lampi se ne
   mostrano lo decide lui (`cueSeen`). Uno specchio non chiede: `world.sound` lì risponde `false`.

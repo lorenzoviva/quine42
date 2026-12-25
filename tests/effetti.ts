@@ -1,4 +1,4 @@
-// The module of the tests of the sounds and the effects (T784, ADR-0438): it asks what it is told. Used by `effetti.test.ts` and by the suite of the
+// The module of the tests of the sounds and the effects (T784, ADR-0439): it asks what it is told. Used by `effetti.test.ts` and by the suite of the
 // vulnerabilities (`sicurezza/effetti.test.ts`).
 
 import { MockAiModels } from '../src/kernel/ai/mock';

@@ -92,7 +92,7 @@ export class Renderer {
   private smoke: Smoke;
   /** What the wind carries (T551, ADR-0294): leaves, petals, pollen, fluff, chaff, dust, sand, snow, the spray of the shores. */
   readonly windborne: WindborneLayer;
-  /** The effects the modules show for a moment (T784, ADR-0438): sparks, smoke, dust, a splash, a glow, a shake of the view. */
+  /** The effects the modules show for a moment (T784, ADR-0439): sparks, smoke, dust, a splash, a glow, a shake of the view. */
   readonly flashes: Flashes;
   /** The ambience the modules ask for (T774, ADR-0427): the light and the air of the place one is in, the colour of the ground in sight. */
   readonly ambience = new AmbienceLayer();

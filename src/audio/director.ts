@@ -197,7 +197,7 @@ export class SoundDirector {
   }
 
   /**
-   * A sound of the world (T784, ADR-0438): the program the world names, once, as loud as it is from here. Only an effect of this client's own
+   * A sound of the world (T784, ADR-0439): the program the world names, once, as loud as it is from here. Only an effect of this client's own
    * library: whatever the wire says, nothing else is played.
    */
   play(id: string, seed: number, place: SoundPlace): void {

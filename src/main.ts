@@ -617,7 +617,7 @@ async function main() {
   kernel.bus.on('wanderer:jumped', () => sound.cue('jump'));
   kernel.bus.on('ui:death', () => sound.cue('death'));
   kernel.bus.on('ui:died', () => sound.cue('death'));
-  // What the modules make one hear and see (T784, ADR-0438): the kernel says whether it reaches whoever looks, here as in a game of many.
+  // What the modules make one hear and see (T784, ADR-0439): the kernel says whether it reaches whoever looks, here as in a game of many.
   kernel.bus.on('world:cue', (cue: WorldCue) => {
     const seen = kernel.cueSeen(cue, performance.now() / 1000);
     if (!seen) return;
