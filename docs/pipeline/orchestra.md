@@ -63,11 +63,14 @@ non ne arriva un'altra. Un lancio che al momento di partire non regge più è «
 manuale la decide l'autore («passa in manuale», «torna automatica dopo T12», «in manuale fino alle 18»); in automatica valgono le regole qui
 sotto e `lancia` resta per le eccezioni che l'autore chiede.
 
-**La finestra delle 5 ore la protegge lo script** (ADR-0119): un task nuovo parte solo se la sessione, meno ciò che i task in corso
-sullo stesso conto dovrebbero ancora consumare, regge il suo costo (stima × `moltiplicatoreStima` del provider o, se manca, del piano × `ratioSessioneSettimana`
-del provider, al più 85); oppure se la finestra si azzera entro 20 minuti, oppure se ha priorità 0. **Non togliere mai più `· approvato`
+**La finestra delle 5 ore la protegge lo script** (ADR-0119, ADR-0438): sui conti con `limiti.avanzoFinestra` (`claude: 20`) un task nuovo parte solo se il conto fino al reset su ritmo del conto e ritmo/durata tipici del provider lascia almeno quell'avanzo (sugli altri conti vale la regola sulla stima scalata × `ratioSessioneSettimana`, al più 85); fanno eccezione il reset entro 20 minuti e la priorità 0. La guardia finestra (`limiti.guardiaFinestra.claude: 15`, oltre 20 minuti dal reset, con almeno due task vivi) sospende da sola l'ultimo lanciato (mai l'unico né priorità 0) tenendo la conversazione, liberando i turni e riprendendolo al reset (dove due task fermati ripartono entrambi senza farsi fermare dallo slot dinamico). **Non togliere mai più `· approvato`
 per fare da cancello manuale**, né guardare il contatore per dosare i lanci: `approvato` vuol dire solo che il task è approvato. Per l'ordine
 tra task usa le dipendenze e le priorità; per fermare un provider `sospendi`.
+
+**Due task su Claude insieme** (`limiti.conto.claude: 2`, `limiti.browser: 2`, ADR-0438): il conto fino al reset, la guardia, la ripresa di entrambi al reset e i due posti col browser (`turno browser` resta a uno alla volta) li gestisce lo script. A te resta da decidere:
+- **Quale coppia affiancare:** evita due task che toccano gli stessi file (conflitto in `integra`) e non affiancare un `fable` a un altro task lungo: `fable` sta bene da solo o accanto a un task che finisce.
+- **Quando prenderti `--rischio` in manuale:** se il conto dello script è appena sotto l'avanzo ma il task in corso sta per finire, oppure per lanciare un `fable` da solo a finestra appena aperta.
+- **La settimana e le eccezioni:** assicurati che il residuo settimanale regga il programma fino al reset (altrimenti dosa con `sospendi`), riserva la priorità 0 alle vere urgenze (scavalca finestra, conto e guardia) e non interrompere a mano un task per la finestra (ci pensa la guardia) né uno che genera un mondo.
 
 **Gli step** (ADR-0128, [`docs/fasi.md`](../fasi.md)): quando l'autore dice «priorizza lo step N» dai `step N --priorita 1`, poi `step N` per vedere
 cosa resta e cosa manca di stima o approvazione. Non usare la priorità 0: scavalca la finestra delle 5 ore. La tabella è la fonte e il tag la sua copia: se pianifichi

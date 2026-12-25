@@ -9772,21 +9772,18 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Esito: `input.pressed`, `input.aim`, `world.los`, `world.cast`, azioni `use` (F) e `alt` (B), campo `aim` scritto dal kernel, `F` senza bersaglio che arriva al server (e non è più un guasto da soli), passi `press` e `aim` nel banco dei casi, il fucile di T183 che mira dove si punta; kernel 0.14.51, ADR-0433, `CALL_TOKENS` e `costi.md` rifatti; `3d` fuso prima della suite (dopo c'è solo un commit di documenti della pipeline); suite intera verde (6 331 test) e typecheck verde; sicurezza: V-074 aggiunta e chiusa alla nascita (T781 non ha usato la sua, V-075 resta libera). Manca: un modulo del seme che le usi. Non provato: l'Ingegnere coi modelli veri, la mira col dito su uno schermo vero.
 
 ### T784 · `X`: effetti e suoni da Lua (A11) — `da fare`
-- Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 32
+- Pipeline: claude · sforzo high · stima 3% · approvato · priorità 32
 - Step: 46
 - Contesto: studio § 5.5; ADR-0126 resta.
 - Confine: kernel (K5 primitiva: nessun messaggio al client per un evento istantaneo) → espone: `world.sound`, `world.flash`
 - Cosa fare: le due richieste, l'elenco nominato `cues` ai client vicini, l'elenco chiuso degli effetti, i tetti e la frequenza massima dei lampi.
 - **Il conto dell'Ingegnere:** ogni riga nuova dell'API allunga il prompt di `forge.code` e `forge.fix`. A lavoro finito si rifà il conto in `CALL_TOKENS` (`src/kernel/coefficients.ts`) e nella tabella di `docs/architettura/costi.md` (`npm run contratto -- --riferimento`, 3,5 caratteri per token), con dentro ciò che hanno aggiunto i task di prima.
-- Da `T774` (ADR-0427): `world.ambient_set` dà pioggia, neve, cenere e polvere senza suono, che è di questo task. A schermo non sono ancora stati visti con `?classica` né in un mondo coi pianeti (`astra`): guardarli nella verifica di questo task.
-- Da `T782`, un difetto di `T774` da correggere qui: vista da dentro una casa, la pioggia non cade nella stanza, ma quattro o cinque strisce in primo piano, fra la camera e la casa, sembrano cadere sul pavimento (`docs/catture/T782/base-2-pioggia-dal-chiuso.jpg`; `src/render/windborne.ts`). Da una stanza la pioggia si vede solo fuori, anche con neve, cenere e polvere; una foto di prima e una di dopo.
-- Da `T810` (ADR-0436), che nessuno ha ancora visto a schermo, da guardare nella stessa verifica su copie dei mondi dell'autore: in `orichalcum` `2,0` la passerella di una casella davanti alla porta di `#s0` (casella `8,13`); in `sidera` `-3,1` e `aurora` `-3,1`, luoghi mai visti, una casa con la porta girata verso il lato asciutto. La porta disegnata sta dove si passa, si entra a piedi e nessun mobile sta sulla soglia. Un difetto si descrive nell'esito, non si corregge qui.
-- **In più, il nucleo:** accorciando `AGENTS.md` (ora 45 935 byte su 55 296) `T793` ha tolto due norme, da rimettere in un commit a parte: 1) in «La pipeline», chi esegue un task della pipeline segue le «Regole per chi esegue un task» di `docs/pipeline/README.md` al posto dei punti 1 e 3 del protocollo (niente to-do, niente prompt per la sessione successiva); 2) in «Modelli, sforzo e tetti», `sonnet`, `haiku`, `agy-opus` e `agy-sonnet` non orchestrano. E in «Comandi» i cinque di ogni giorno scritti per intero, da copiare (`npm install`, `npm run dev`, `npm test`, `npm run typecheck`, `npm run build`), al posto della riga `npm install / dev / test / typecheck / build`.
 - Versione: il kernel sale di uno da quello del base quando chiudi; ADR e voce di sicurezza i primi liberi in quel momento (`docs/adr/`, `docs/sicurezza/registro.md`).
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1, e risparmia un task d'integrazione. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera (`npm run contratto`, `node tools/glossario/glossario.mjs`), la versione è la più alta fra la tua e quella del base; poi typecheck e la suite intera, che in un worktree si lancia con `node node_modules/vitest/vitest.mjs run` nel suo turno (`npm test` prende un vitest sbagliato).
 - Test: un suono solo da un programma validato della libreria; in `tests/sicurezza/` i tetti e i lampi.
-- Browser: sì — gli effetti in due schede; il suono lo ascolta l'autore, l'esito gli dice come.
-- Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T784`.
+- Browser: no. Diviso il 25/12 perché due task di Claude girino insieme con uno solo a schermo: ciò che va visto e ascoltato è di `T817`. L'esito gli lascia i comandi da copiare in console per provocare ogni effetto e ogni suono, vicino e lontano.
+- Accanto a te, su questo PC, `T743` genera e misura i suoi mondi fino a notte: ferma solo i processi che hai lanciato tu, mai tutti i `node`, e niente carichi lunghi fuori dai turni.
+- Quando è fatto: suite intera e typecheck verdi nei loro turni; righe `CONFINE:` e Sicurezza; commit su `task/T784`.
 - Dipende da: T773
 
 ### T785 · `O`: i luoghi lontani, i registri per campi, la cronaca, il caso e le manopole (A12) — `fatto` (`10d80fde`)
@@ -10323,7 +10320,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: sì — pioggia, neve e nebbia in due regioni di clima diverso, da fuori e da dentro una casa, il passaggio dall'uno all'altro, un abitante a cui si chiede che tempo fa; due foto prima e due dopo. Il suono lo ascolta l'autore, l'esito gli dice come.
 - Versione: se tocca `src/kernel/` sale di uno da quella del base quando chiudi; ADR e voce di sicurezza i primi liberi in quel momento. **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1; ciò che è generato si rigenera.
 - Quando è fatto: verifica nel browser, suite intera e typecheck verdi nei loro turni; righe `CONFINE:` e Sicurezza; commit su `task/T813`.
-- Dipende da: T784
+- Dipende da: T784, T817
 
 ### T814 · La scheda «Generatore» nella pagina della pipeline: avanzamento, errori, riavvii e ritentativi — `fatto` (`3bd4b486`)
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 2
@@ -10383,3 +10380,42 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Test: i file toccati, `pipeline`, `pipeline-generatore`, `pipeline-web-scroll`; typecheck nel suo turno.
 - Quando è fatto: riga `BROWSER: verificato`, test e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T815`.
 - Dipende da: T814
+
+### T816 · Due task di Claude insieme senza svuotare la finestra: il conto fino al reset, la guardia, la ripresa — `fatto` (`7ca07093`)
+- Pipeline: neon · sforzo extra · stima 2% · approvato · priorità 2
+- Step: —
+- Riavvio: sì
+- Confine: infrastruttura
+- Contesto: richiesta dell'autore in chat, 25/12 alle 22:15: «passa a due task alla volta su claude, ma gestiscilo con parsimonia, evita di far bloccare tutto. Ora per esempio, com il reset di sessione (5h) tra 1 ora e quarantacinque minuti, anche con 2 task non rischiamo di sforare». `limiti.conto.claude` è già 2 in `tools/pipeline/config.json`. Nasce da `T692` (ADR-0356), dalla finestra di ADR-0119, dai turni di ADR-0088 e da `T794` (ADR-0418): leggili. Lo script oggi non lo sa fare da solo:
+  - conta la stima intera di ogni task (4 % → 48 punti di finestra) anche quando al reset manca poco, quindi ogni secondo lancio vuole `--rischio`. In `docs/pipeline/consumi.jsonl`, dal 20/12 e dove la finestra non si è azzerata in mezzo, un task `claude` ha consumato 12 punti l'ora (75° percentile 15) e uno `fable` a `max` 41; la durata mediana è 2 ore e un quarto;
+  - a finestra finita si fermano insieme i task, la coda di generazione e l'orchestratore, che stanno sullo stesso conto. Il 24/12 `T770`, per tre ore accanto a due task di `fable` (`T771`, poi `T773`), ha preso il limite 48 minuti prima del reset;
+  - in ripresa `capOf` usa `Math.max(slot, 1)`: con lo slot dinamico a 1, di due task `claude` fermati dal limite ne riparte uno, e l'altro aspetta che il primo finisca;
+  - `holdBack` e `launchCheck` non lanciano un task col browser se un altro in corso lo chiede: lo chiedono quasi tutti i task in coda su Claude, quindi il secondo posto resterebbe vuoto.
+- Cosa fare:
+  1. **Il conto fino al reset** (`windowAdmits`, `launchCheck`, `launchQuestion`): `sessione − ore al reset × ritmo del conto − min(ore al reset, durata tipica) × ritmo tipico del nuovo ≥ avanzo`. Il ritmo del conto sono i punti l'ora scesi nell'ultima ora o due (tutto compreso: task, orchestratore, generazione), dai contatori che la pipeline legge già; senza letture bastanti, il ritmo tipico per ogni task in corso. Il ritmo tipico e la durata vengono dalle ultime righe di `consumi.jsonl` dello stesso provider (75° percentile), con un predefinito in `config.json` se sono poche (15 `claude`, 40 `fable`). L'avanzo è `limiti.avanzoFinestra.claude: 20`; un conto senza quella chiave resta com'è oggi. La domanda di lancio, il rifiuto e la pagina dicono il conto in parole: «al reset delle 00:00 resterebbe il 28 %».
+  2. **La guardia:** a ogni lettura dei contatori, se sul conto ci sono almeno due task in corso, la finestra è sotto `limiti.guardiaFinestra.claude: 15` e al reset mancano più di 20 minuti, la pipeline ferma l'ultimo lanciato (mai l'unico, mai uno a priorità 0) come farebbe un limite: `sospeso`, conversazione tenuta, turni liberati, ripresa da solo al reset, motivo suo in `stato`, `PIANO.md` e nella pagina. Una riga nel diario che non sveglia l'orchestratore. Con contatori vecchi o la rete giù non ferma nessuno.
+  3. **La ripresa:** chi riprende ha già il suo posto. Valgono i tetti di `limiti`, non lo slot dinamico: due task `claude` fermati dal limite ripartono tutti e due al reset.
+  4. **Il browser:** `limiti.browser`, quanti task in corso possono chiederlo (senza la chiave 1; in `config.json` 2), letto da `holdBack` e `launchCheck`. A usarlo resta uno alla volta: `turno browser` non cambia, e le regole per chi esegue un task dicono di non scavalcarlo e di fare altro mentre si aspetta.
+  5. **I test che leggono la configurazione vera** (`tests/pipeline.test.ts`, dal caso «config.json dichiara limiti.conto.claude = 1», e quelli che aspettano «conto claude pieno (1 di 1)») sono rossi nel base da quando il tetto è 2. Il tetto si prova con una configurazione scritta nel test, così l'autore può cambiarlo senza rompere niente; sulla configurazione vera si prova solo che sia valida.
+  6. **I documenti:** un ADR nuovo (il primo numero libero); `docs/pipeline/README.md` (finestra, tetti, turni); in `docs/pipeline/orchestra.md` il paragrafo «Due task su Claude insieme» dice solo ciò che resta da decidere a chi orchestra; in `AGENTS.md`, «Piani, generatore e rete», il tetto a 2 con la guardia.
+  7. **In più, il nucleo** (era di `T784`): accorciando `AGENTS.md`, `T793` ha tolto due norme, da rimettere in un commit a parte: in «La pipeline», chi esegue un task della pipeline segue le «Regole per chi esegue un task» di `docs/pipeline/README.md` al posto dei punti 1 e 3 del protocollo (niente to-do, niente prompt per la sessione successiva); in «Modelli, sforzo e tetti», `sonnet`, `haiku`, `agy-opus` e `agy-sonnet` non orchestrano. In «Comandi» i cinque di ogni giorno scritti per intero, da copiare (`npm install`, `npm run dev`, `npm test`, `npm run typecheck`, `npm run build`), al posto della riga `npm install / dev / test / typecheck / build`. Il file resta sotto il suo tetto di byte (`tests/documenti.test.ts`).
+- Test: 67 punti, reset fra un'ora e tre quarti, conto che scende di 9 l'ora, un `claude` nuovo: passa senza `--rischio`; 69 punti, reset fra 3 ore e tre quarti, un `fable` in corso, un `claude` nuovo: rifiutato col conto scritto; la guardia ferma il secondo e non il primo, una volta sola, e non un task a priorità 0; la ripresa di due `claude` con lo slot a 1; due task col browser lanciati con `limiti.browser: 2` e rifiutati senza la chiave; `agy` non cambia. I file `pipeline`, `pipeline-riavvio`, `pipeline-rete`, `pipeline-generatore`, `documenti`; typecheck nel suo turno.
+- La pipeline è accesa mentre lavori, con altri task in corso: prova solo con `PIPELINE_STATE`, `PIPELINE_CONFIG`, `PIPELINE_BACKLOG` e `PIPELINE_LOCK` tuoi, mai con lo stato vero.
+- Quando è fatto: test e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T816`.
+- Dipende da: T814
+- Esito: ripristinate in commit separato (`19e05d72`) le norme e i comandi quotidiani di `AGENTS.md`; aggiunti in `7ca07093` conto fino al reset (`limiti.avanzoFinestra.claude: 20`, `storiaSessione`, 75° percentile da `consumi.jsonl` con predefiniti `ritmoSessione`/`durataSessioneOre`), guardia finestra (`limiti.guardiaFinestra.claude: 15`, `checkWindowGuard` con sospensione `guardia`, liberazione turni, diario silenzioso e motivo in `stato`/`PIANO.md`/pagina web), ripresa sui tetti di `limiti` in `capOf`, `limiti.browser: 2` in `holdBack`/`launchCheck`, disaccoppiamento dei test da `config.json` vera, `ADR-0438` e aggiornamenti di `docs/pipeline/README.md`, `docs/pipeline/orchestra.md` e `AGENTS.md`. Verdi tutte le 5 suite richieste + 2 suite UI pipeline (310/310 test) e `typecheck` nel turno; non eseguita la suite completa del gioco né aperta la pagina web nel browser (non richiesti). Sicurezza: nessuna superficie nuova.
+
+### T817 · A schermo: gli effetti e i suoni di T784, la pioggia vista da una stanza, le porte di T810 — `da fare`
+- Pipeline: claude · sforzo high · stima 1.5% · approvato · browser · priorità 32
+- Step: 46
+- Confine: verifica (niente primitive nuove; un difetto si corregge dove sta)
+- Contesto: nasce da `T784`, diviso il 25/12: là il codice, qui gli occhi. Raccoglie anche ciò che `T774`, `T782` e `T810` hanno lasciato da guardare.
+- Cosa fare:
+  1. **Gli effetti e i suoni di `T784`**, coi comandi del suo esito, in due schede (due viandanti dello stesso mondo): chi è vicino li vede, chi è lontano no; i tetti e la frequenza massima dei lampi tengono; un lampo non abbaglia. I suoni li ascolta l'autore: l'esito gli dice come, in tre righe.
+  2. **L'atmosfera di `T774`** (ADR-0427) dove nessuno l'ha vista: pioggia, neve, cenere e polvere con `?classica` e in un mondo coi pianeti (una copia di `astra`).
+  3. **Un difetto da correggere:** vista da dentro una casa la pioggia non cade nella stanza, ma quattro o cinque strisce in primo piano, fra la camera e la casa, sembrano cadere sul pavimento (`docs/catture/T782/base-2-pioggia-dal-chiuso.jpg`; `src/render/windborne.ts`). Da una stanza si vede solo fuori, anche con neve, cenere e polvere; una foto di prima e una di dopo.
+  4. **Le porte di `T810`** (ADR-0436), su copie dei mondi dell'autore: in `orichalcum` `2,0` la passerella di una casella davanti alla porta di `#s0` (casella `8,13`); in `sidera` `-3,1` e `aurora` `-3,1`, luoghi mai visti, una casa con la porta girata verso il lato asciutto. La porta disegnata sta dove si passa, si entra a piedi e nessun mobile sta sulla soglia. Qui un difetto si descrive nell'esito e non si corregge.
+- Browser: sì — tutto il task.
+- Versione: se tocca `src/kernel/` sale di uno da quella del base quando chiudi.
+- Quando è fatto: riga `BROWSER: verificato`, foto in `docs/catture/T817/`, test dei file toccati e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T817`.
+- Dipende da: T784

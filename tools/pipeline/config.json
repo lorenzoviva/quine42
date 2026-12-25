@@ -433,7 +433,14 @@
       "agy": 2
     },
     "conto": {
-      "claude": 1
+      "claude": 2
+    },
+    "browser": 2,
+    "avanzoFinestra": {
+      "claude": 20
+    },
+    "guardiaFinestra": {
+      "claude": 15
     },
     "modello": {
       "claude": 3,
@@ -498,7 +505,9 @@
       "browser": true,
       "abbonamento": "claude",
       "orchestrabile": true,
-      "ratioSessioneSettimana": 12
+      "ratioSessioneSettimana": 12,
+      "ritmoSessione": 15,
+      "durataSessioneOre": 2.25
     },
     "sonnet": {
       "modello": "Sonnet 5.5",
@@ -525,7 +534,9 @@
       "orchestrabile": false,
       "stessoContoDi": "claude",
       "abbonamento": "claude",
-      "ratioSessioneSettimana": 12
+      "ratioSessioneSettimana": 12,
+      "ritmoSessione": 15,
+      "durataSessioneOre": 2.25
     },
     "haiku": {
       "modello": "Haiku 5.5",
@@ -552,7 +563,9 @@
       "orchestrabile": false,
       "stessoContoDi": "claude",
       "abbonamento": "claude",
-      "ratioSessioneSettimana": 12
+      "ratioSessioneSettimana": 12,
+      "ritmoSessione": 15,
+      "durataSessioneOre": 2.25
     },
     "fable": {
       "modello": "Fable 5.2",
@@ -579,7 +592,9 @@
       "orchestrabile": false,
       "stessoContoDi": "claude",
       "abbonamento": "claude",
-      "ratioSessioneSettimana": 8
+      "ratioSessioneSettimana": 8,
+      "ritmoSessione": 40,
+      "durataSessioneOre": 2.25
     },
     "gemini": {
       "modello": "Gemini 3.8 Flash",

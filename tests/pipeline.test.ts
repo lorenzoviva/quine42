@@ -487,7 +487,12 @@ describe('Fable (ADR-0115)', () => {
 
 describe('piani e finestra delle 5 ore (ADR-0119)', () => {
   const real = () => JSON.parse(fs.readFileSync(path.resolve(__dirname, '../tools/pipeline/config.json'), 'utf8'));
-  const withPlans = (claude: string, google = 'ultra') => ({ ...real(), abbonamenti: { claude, google } });
+  const withPlans = (claude: string, google = 'ultra') => {
+    const c = real();
+    delete c.limiti?.avanzoFinestra;
+    delete c.limiti?.guardiaFinestra;
+    return { ...c, abbonamenti: { claude, google } };
+  };
   const NOW = Date.parse('2026-11-03T12:00:00Z');
   const counters = (residuo: number, reset: string) => [{ nome: 'session', finestra: '5h', residuo, reset }];
   const FAR = '2026-11-03T15:00:00Z';
@@ -1709,7 +1714,7 @@ type Turns = {
   leaveTurn(kind: string, pid: number, o: { dir: string }): void;
   coveredBy(kind: string, me: { chi: string }, o: { held?: string; dir: string; isAlive?: (pid: number) => boolean }): boolean;
   holderOf(kind: string, o: { dir: string; nowMs?: number; isAlive?: (pid: number) => boolean; minutes?: number }): { chi: string; pid: number; dal: string } | undefined;
-  holdBack(t: { needsBrowser?: boolean }, live: { needsBrowser?: boolean }[], o?: { resuming?: boolean; lastLaunch?: number; nowMs?: number; minutes?: number }): string | undefined;
+  holdBack(t: { needsBrowser?: boolean }, live: { needsBrowser?: boolean }[], o?: { resuming?: boolean; lastLaunch?: number; nowMs?: number; minutes?: number; config?: unknown }): string | undefined;
 };
 
 describe('i turni delle operazioni pesanti (T83)', () => {
@@ -1774,9 +1779,9 @@ describe('i turni delle operazioni pesanti (T83)', () => {
     expect(T.holderOf('test', { dir, isAlive })).toMatchObject({ chi: 'T1' });
   });
 
-  it('la pipeline non lancia insieme due task col browser e distanzia i lanci nuovi', () => {
+  it('la pipeline non lancia insieme due task col browser (senza limiti.browser) e distanzia i lanci nuovi', () => {
     const NOW = Date.parse('2026-10-30T12:00:00Z');
-    const o = { nowMs: NOW, minutes: 10 };
+    const o = { nowMs: NOW, minutes: 10, config: {} };
     expect(T.holdBack({ needsBrowser: true }, [{ needsBrowser: true }], { ...o, lastLaunch: NOW - 3_600_000 })).toMatch(/browser/);
     expect(T.holdBack({ needsBrowser: true }, [{ needsBrowser: true }], { ...o, resuming: true })).toMatch(/browser/);
     expect(T.holdBack({ needsBrowser: true }, [{ needsBrowser: false }], { ...o, lastLaunch: NOW - 3_600_000 })).toBeUndefined();
@@ -3083,7 +3088,17 @@ describe('la modalità manuale dei lanci (T641)', () => {
   const NOW = Date.parse('2026-12-01T10:00:00Z');
   const RESET_5H = '2026-12-01T13:00:00.000Z';
   const RESET_WEEK = '2026-12-04T08:00:00.000Z';
-  const config = () => ({ ...JSON.parse(fs.readFileSync(path.resolve(__dirname, '../tools/pipeline/config.json'), 'utf8')), abbonamenti: { claude: 'max5x', google: 'pro' }, riserva: 1, sogliaUnSolo: 2, intervalloLanciMinuti: 10 });
+  const config = () => {
+    const base = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../tools/pipeline/config.json'), 'utf8'));
+    return {
+      ...base,
+      abbonamenti: { claude: 'max5x', google: 'pro' },
+      limiti: { provider: { claude: 3, agy: 2 }, conto: { claude: 1 }, modello: { ...base.limiti.modello, claude: 3, gemini: 1 } },
+      riserva: 1,
+      sogliaUnSolo: 2,
+      intervalloLanciMinuti: 10,
+    };
+  };
   const counters = (residuo: number, sessione: number) => [{ nome: 'session', finestra: '5h', residuo: sessione, reset: RESET_5H }, { nome: 'week', finestra: 'settimana', residuo, reset: RESET_WEEK }];
   const budgetOf = (claude = { residuo: 60, sessione: 30, slot: 2 }, letto = new Date().toISOString()) => ({
     claude: { ...claude, tetto: 3, letto, aggiornato: letto, contatori: counters(claude.residuo, claude.sessione) },
@@ -3355,6 +3370,7 @@ describe('tetto per conto della sessione delle 5 ore (T692, ADR-0356)', () => {
   type AccountApi = {
     accountOf(provider: string, config?: unknown): string;
     accountCeilingOf(provider: string, config?: unknown): number | undefined;
+    configError(config: unknown): string | undefined;
     fitsOn(prov: string, t: unknown, o: Record<string, unknown>): boolean;
     automaticPicks(ready: unknown[], o: Record<string, unknown>): Array<{ id: string }>;
     launchCheck(t: unknown, o: Record<string, unknown>): { blocchi: string[]; posto: string[]; stima: string[]; rischi: string[]; ok: boolean };
@@ -3363,6 +3379,17 @@ describe('tetto per conto della sessione delle 5 ore (T692, ADR-0356)', () => {
   };
   const A = () => P as unknown as AccountApi;
   const realConfig = () => JSON.parse(fs.readFileSync(path.resolve(__dirname, '../tools/pipeline/config.json'), 'utf8'));
+  const cfgWithAccountCap = (cap = 1) => {
+    const base = realConfig();
+    return {
+      ...base,
+      limiti: {
+        provider: { claude: 3, agy: 2 },
+        conto: { claude: cap },
+        modello: { ...base.limiti.modello },
+      },
+    };
+  };
   const NOW = Date.parse('2026-12-05T22:00:00Z');
   const RESET_5H = '2026-12-06T02:00:00.000Z';
   const RESET_WEEK = '2026-12-10T09:00:00.000Z';
@@ -3380,16 +3407,17 @@ describe('tetto per conto della sessione delle 5 ore (T692, ADR-0356)', () => {
     };
   };
 
-  it('config.json dichiara limiti.conto.claude = 1 e mantiene limiti.provider.claude = 3', () => {
+  it('config.json vera è valida e applica limiti.conto a tutta la famiglia Claude (non ad agy)', () => {
     const c = realConfig();
-    expect(c.limiti.conto).toEqual({ claude: 1 });
-    expect(c.limiti.provider.claude).toBe(3);
-    for (const p of CLAUDE_FAMILY) expect(A().accountCeilingOf(p, c)).toBe(1);
+    expect(A().configError(c)).toBeUndefined();
+    const cap = c.limiti.conto.claude;
+    expect(Number.isInteger(cap) && cap >= 1 && cap <= c.limiti.provider.claude).toBe(true);
+    for (const p of CLAUDE_FAMILY) expect(A().accountCeilingOf(p, c)).toBe(cap);
     for (const p of ['neon', 'gemini', 'argon', 'agy-opus', 'agy-sonnet']) expect(A().accountCeilingOf(p, c)).toBeUndefined();
   });
 
-  it('fitsOn: con un claude vivo rifiuta fable, sonnet, haiku e un secondo claude; priorità 0 accetta; agy non è toccato', () => {
-    const c = realConfig();
+  it('fitsOn: con tetto di conto pieno rifiuta fable, sonnet, haiku e un altro claude; priorità 0 accetta; agy non è toccato', () => {
+    const c = cfgWithAccountCap(1);
     const budget = budgetAll();
     const normal = { estimate: 1, priority: 20 };
     const urgent = { estimate: 1, priority: 0 };
@@ -3417,7 +3445,7 @@ describe('tetto per conto della sessione delle 5 ore (T692, ADR-0356)', () => {
   });
 
   it('automaticPicks e la domanda della modalità manuale saltano la famiglia Claude quando il posto del conto è preso', () => {
-    const c = { ...realConfig(), intervalloLanciMinuti: 0 };
+    const c = { ...cfgWithAccountCap(1), intervalloLanciMinuti: 0 };
     const budget = budgetAll();
     const task = (id: string, provider: string, priority = 20) => ({ id, title: `Task ${id}`, status: 'da fare', deps: [], provider, estimate: 1, priority, approved: true });
     const claudeTasks = [task('T801', 'claude', 10), task('T802', 'fable', 11), task('T803', 'sonnet', 12), task('T804', 'haiku', 13)];
@@ -3446,14 +3474,14 @@ describe('tetto per conto della sessione delle 5 ore (T692, ADR-0356)', () => {
   it('stato (PIANO.md) e interfaccia web mostrano il tetto del conto', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'quine-t692-'));
     try {
-      const c = realConfig();
+      const c = cfgWithAccountCap(2);
       const empty = { inCorso: [], daIntegrare: [], pronti: [], daApprovare: [], daStimare: [], bloccati: [], inAttesa: [] };
       const budget = budgetAll();
       const planFile = path.join(dir, 'PIANO.md');
       A().writePlan(empty, budget, { stateDir: dir, plan: planFile, config: c });
       const text = fs.readFileSync(planFile, 'utf8');
-      expect(text).toContain('**claude** (Opus 5.6): settimana 80 %, 5 ore 80 %; tetto 3 (conto claude: 1)');
-      expect(text).toContain('**fable** (Fable 5.2): settimana 80 %, 5 ore 80 %; tetto 1 (conto claude: 1)');
+      expect(text).toContain('**claude** (Opus 5.6): settimana 80 %, 5 ore 80 %; tetto 3 (conto claude: 2)');
+      expect(text).toContain('**fable** (Fable 5.2): settimana 80 %, 5 ore 80 %; tetto 1 (conto claude: 2)');
       expect(text).toContain('**neon** (Gemini 4 Neon): settimana 80 %, 5 ore 80 %; tetto 2, slot 2');
       const W = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/web.mjs')).href)) as {
         buildStateSnapshot(o: Record<string, unknown>): Record<string, any>;
@@ -3462,7 +3490,7 @@ describe('tetto per conto della sessione delle 5 ore (T692, ADR-0356)', () => {
       fs.mkdirSync(path.join(dir, 'docs', 'plans'), { recursive: true });
       fs.writeFileSync(path.join(dir, 'docs', 'plans', 'backlog.md'), '# Backlog\n');
       const snap = W.buildStateSnapshot({ repo: dir, stateDir: dir, config: c });
-      expect(snap.config.limiti.conto).toEqual({ claude: 1 });
+      expect(snap.config.limiti.conto).toEqual({ claude: 2 });
       expect(snap.config.contoDi).toMatchObject({ claude: 'claude', fable: 'claude', sonnet: 'claude', haiku: 'claude', neon: 'gemini' });
       expect(W.renderHtml()).toContain('s.config.limiti?.conto?.[acc]');
     } finally {
@@ -4305,4 +4333,605 @@ setInterval(() => {}, 1000);
       fs.rmSync(dir, { recursive: true, force: true });
     }
   }, 90_000);
+});
+
+describe('due task Claude insieme: conto fino al reset, guardia, ripresa e browser (T816, ADR-0438)', () => {
+  type T816Api = {
+    browserLimitOf(config?: unknown): number;
+    windowMarginOf(provider: string, config?: unknown): number | undefined;
+    windowGuardOf(account: string, config?: unknown): number | undefined;
+    typicalSessionProfile(prov: string, o?: Record<string, unknown>): { ritmo: number; durataOre: number; campioniRitmo: number; campioniDurata: number; daConsumi: boolean };
+    accountSessionRate(prov: string, o?: Record<string, unknown>): { ritmo: number; fonte: string; campioni: number };
+    formatClockHM(iso: string, refMs?: number): string;
+    formatWindowForecast(resterebbe: number, resetIso: string, refMs?: number): string;
+    windowForecast(prov: string, t: unknown, o?: Record<string, unknown>): Record<string, any> | undefined;
+    windowAdmits(prov: string, t: unknown, o?: Record<string, unknown>): boolean;
+    capOf(o: Record<string, unknown>): number;
+    fitsOn(prov: string, t: unknown, o: Record<string, unknown>): boolean;
+    holdBack(t: unknown, live: unknown[], o?: Record<string, unknown>): string | undefined;
+    launchCheck(t: unknown, o: Record<string, unknown>): { blocchi: string[]; posto: string[]; stima: string[]; rischi: string[]; ok: boolean; finestra?: Record<string, any> };
+    launchQuestion(o: Record<string, unknown>): { chiave: string; testo: string; automatico: string[] } | undefined;
+    automaticPicks(ready: unknown[], o: Record<string, unknown>): Array<{ id: string }>;
+    guardSuspendedLines(runs: Record<string, any>, nowMs?: number): string[];
+    checkWindowGuard(o: Record<string, unknown>): Promise<{ actions: Array<Record<string, any>> }>;
+    writePlan(queues: unknown, budget: unknown, o?: Record<string, unknown>): void;
+    loadBudget(o?: Record<string, unknown>): Record<string, any>;
+    tryTurn(kind: string, me: { chi: string; pid: number; comando: string; arrivo?: number }, o?: Record<string, unknown>): { taken: boolean; holder?: any };
+    holderOf(kind: string, o?: Record<string, unknown>): { chi: string; pid: number } | undefined;
+    finish(run: Record<string, any>, r: { code: number | null; text: string; log: string }, runs: Record<string, any>, saveRuns: (...ids: string[]) => void, opts?: Record<string, unknown>): void;
+    taskContext(t: { id: string; deps?: string[] }, o?: Record<string, unknown>): string;
+    alive(pid: number): boolean;
+    killTree(pid: number): void;
+  };
+  const A = () => P as unknown as T816Api;
+  const script = path.resolve(__dirname, '../tools/pipeline/pipeline.mjs');
+  const realConfig = () => JSON.parse(fs.readFileSync(path.resolve(__dirname, '../tools/pipeline/config.json'), 'utf8'));
+  const makeConfig = (limitiOverrides: Record<string, unknown> = {}) => {
+    const base = realConfig();
+    return {
+      ...base,
+      abbonamenti: { claude: 'max5x', google: 'pro' },
+      riserva: 1,
+      sogliaUnSolo: 2,
+      usoSecondi: 300,
+      intervalloLanciMinuti: 0,
+      limiti: {
+        provider: { claude: 3, agy: 2 },
+        conto: { claude: 2 },
+        browser: 2,
+        avanzoFinestra: { claude: 20 },
+        guardiaFinestra: { claude: 15 },
+        modello: { ...base.limiti.modello, claude: 3, fable: 1, neon: 2, gemini: 1 },
+        ...limitiOverrides,
+      },
+    };
+  };
+  const emptyQueues = (pronti: unknown[] = [], inCorso: unknown[] = []) => ({
+    inCorso,
+    daIntegrare: [],
+    pronti,
+    daApprovare: [],
+    daStimare: [],
+    bloccati: [],
+    inAttesa: [],
+  });
+  const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'quine-t816-'));
+
+  it('conto fino al reset: 67 punti, reset fra 1h45m, conto a 9/h, nuovo claude passa senza --rischio col conto in parole', () => {
+    const c = makeConfig();
+    // 25/12 22:15 → reset 26/12 00:00 (1h45m = 1.75h, ora locale 00:00).
+    const nowMs = new Date(2026, 11, 25, 22, 15, 0).getTime();
+    const resetIso = new Date(2026, 11, 26, 0, 0, 0).toISOString();
+    const storiaSessione = [
+      { t: new Date(nowMs - 2 * 3_600_000).toISOString(), sessione: 85 },
+      { t: new Date(nowMs - 1 * 3_600_000).toISOString(), sessione: 76 },
+      { t: new Date(nowMs).toISOString(), sessione: 67 },
+    ];
+    const bClaude = {
+      residuo: 60,
+      sessione: 67,
+      slot: 2,
+      tetto: 3,
+      letto: new Date(nowMs).toISOString(),
+      storiaSessione,
+      contatori: [
+        { nome: 'session', finestra: '5h', residuo: 67, reset: resetIso },
+        { nome: 'week (all models)', finestra: 'settimana', residuo: 60, reset: new Date(nowMs + 4 * 86_400_000).toISOString() },
+      ],
+    };
+    const budget = { claude: bClaude };
+    const live = [{ id: 'T800', provider: 'claude', stima: 4, inizio: new Date(nowMs - 2 * 3_600_000).toISOString() }];
+    const taskNew = { id: 'T817', title: 'Nuovo task su Claude', status: 'da fare', deps: [], provider: 'claude', estimate: 4, priority: 2, approved: true };
+
+    // 67 − 1.75 × 9 − min(1.75, 2.25) × 15 = 67 − 15.75 − 26.25 = 25 ≥ 20.
+    const fc = A().windowForecast('claude', taskNew, { b: bClaude, budget, live, config: c, nowMs, consumi: [] })!;
+    expect(fc).toBeDefined();
+    expect(fc.ritmoConto).toBeCloseTo(9, 5);
+    expect(fc.fonteRitmo).toBe('contatori');
+    expect(fc.ritmoNuovo).toBe(15);
+    expect(fc.resterebbe).toBeCloseTo(25, 5);
+    expect(fc.ammette).toBe(true);
+    expect(fc.frase).toBe('al reset delle 00:00 resterebbe il 25 %');
+
+    expect(A().windowAdmits('claude', taskNew, { b: bClaude, budget, live, config: c, nowMs, consumi: [] })).toBe(true);
+    expect(A().fitsOn('claude', taskNew, { budget, live, orch: 'claude', config: c, nowMs, consumi: [] })).toBe(true);
+
+    const check = A().launchCheck(taskNew, { queues: emptyQueues([taskNew]), budget, live, orch: 'claude', config: c, nowMs, consumi: [] });
+    expect(check.ok).toBe(true);
+    expect(check.rischi).toEqual([]);
+    expect(check.finestra?.frase).toBe('al reset delle 00:00 resterebbe il 25 %');
+
+    const q = A().launchQuestion({ queues: emptyQueues([taskNew]), budget, live, orch: 'claude', config: c, nowMs, consumi: [] })!;
+    expect(q).toBeDefined();
+    expect(q.automatico).toEqual(['T817']);
+    expect(q.testo).toContain('al reset delle 00:00 resterebbe il 25 %');
+    expect(q.testo).toContain('★ T817');
+  });
+
+  it('conto fino al reset: 69 punti, reset fra 3h45m, un fable in corso, un claude nuovo rifiutato col conto scritto', () => {
+    const c = makeConfig();
+    const nowMs = new Date(2026, 11, 25, 20, 15, 0).getTime();
+    const resetIso = new Date(2026, 11, 26, 0, 0, 0).toISOString(); // 3h45m = 3.75h
+    const bClaude = {
+      residuo: 70,
+      sessione: 69,
+      slot: 2,
+      tetto: 3,
+      letto: new Date(nowMs).toISOString(),
+      contatori: [
+        { nome: 'session', finestra: '5h', residuo: 69, reset: resetIso },
+        { nome: 'week (all models)', finestra: 'settimana', residuo: 70, reset: new Date(nowMs + 4 * 86_400_000).toISOString() },
+      ],
+    };
+    const budget = { claude: bClaude, fable: { ...bClaude, slot: 1, tetto: 1 } };
+    const live = [{ id: 'T771', provider: 'fable', stima: 6, inizio: new Date(nowMs - 30 * 60_000).toISOString() }];
+    const taskNew = { id: 'T818', title: 'Secondo accanto a Fable', status: 'da fare', deps: [], provider: 'claude', estimate: 2, priority: 2, approved: true };
+
+    // Senza letture bastanti, il ritmo del conto viene dal ritmo tipico di Fable (40/h):
+    // 69 − 3.75 × 40 − 2.25 × 15 = 69 − 150 − 33.75 = −114.75 < 20.
+    const fc = A().windowForecast('claude', taskNew, { b: bClaude, budget, live, config: c, nowMs, consumi: [] })!;
+    expect(fc.fonteRitmo).toBe('tipico');
+    expect(fc.ritmoConto).toBe(40);
+    expect(fc.ammette).toBe(false);
+    expect(fc.frase).toBe('al reset delle 00:00 resterebbe il 0 % (sotto di 115 %)');
+
+    expect(A().windowAdmits('claude', taskNew, { b: bClaude, budget, live, config: c, nowMs, consumi: [] })).toBe(false);
+    expect(A().fitsOn('claude', taskNew, { budget, live, orch: 'claude', config: c, nowMs, consumi: [] })).toBe(false);
+
+    const check = A().launchCheck(taskNew, { queues: emptyQueues([taskNew]), budget, live, orch: 'claude', config: c, nowMs, consumi: [] });
+    expect(check.ok).toBe(false);
+    expect(check.blocchi).toEqual([]);
+    expect(check.stima[0]).toContain('al reset delle 00:00 resterebbe il 0 % (sotto di 115 %)');
+    expect(check.stima[0]).toContain('ritmo conto 40 %/h');
+
+    const q = A().launchQuestion({ queues: emptyQueues([taskNew]), budget, live, orch: 'claude', config: c, nowMs, consumi: [] })!;
+    expect(q).toBeDefined();
+    expect(q.automatico).toEqual([]);
+    expect(q.testo).toContain('al reset delle 00:00 resterebbe il 0 % (sotto di 115 %)');
+    expect(q.testo).toContain('solo con --rischio');
+  });
+
+  it('ritmo e durata tipici: 75° percentile da consumi.jsonl (senza reset in mezzo), predefiniti da config.json con poche righe, storiaSessione in loadBudget', () => {
+    const c = makeConfig();
+    // Con meno di 5 righe valide → predefiniti di config.json (15 claude, 40 fable, 2.25h).
+    expect(A().typicalSessionProfile('claude', { consumi: [], config: c })).toMatchObject({ ritmo: 15, durataOre: 2.25, daConsumi: false });
+    expect(A().typicalSessionProfile('fable', { consumi: [], config: c })).toMatchObject({ ritmo: 40, durataOre: 2.25, daConsumi: false });
+
+    // Con 5 righe valide di claude (più rumore: un reset in mezzo, una durata < 5 min, un altro piano, un altro provider).
+    const rows = [
+      // Scartate dal ritmo (e dalla durata dove fuori filtro):
+      { provider: 'claude', piano: 'max5x', minuti: 60, prima: { sessione: 10 }, dopo: { sessione: 80 }, tentativi: 2 }, // reset in mezzo e 2 tentativi
+      { provider: 'claude', piano: 'max5x', minuti: 2, prima: { sessione: 90 }, dopo: { sessione: 80 }, tentativi: 1 }, // troppo corta (< 5 min)
+      { provider: 'claude', piano: 'pro', minuti: 320, prima: { sessione: 90 }, dopo: { sessione: 10 }, tentativi: 1 }, // piano diverso e >= 300 min
+      { provider: 'fable', piano: 'max5x', minuti: 60, prima: { sessione: 90 }, dopo: { sessione: 40 }, tentativi: 1 }, // provider diverso
+      // 5 valide: ritmi [10, 12, 16, 20, 24], durate [60, 90, 120, 150, 180] min → [1, 1.5, 2, 2.5, 3] h.
+      // p75 (pos = 0.75 * 4 = 3): ritmo = 20, durataOre = 2.5.
+      { provider: 'claude', piano: 'max5x', minuti: 60, prima: { sessione: 90 }, dopo: { sessione: 80 }, tentativi: 1 },
+      { provider: 'claude', piano: 'max5x', minuti: 90, prima: { sessione: 90 }, dopo: { sessione: 72 }, tentativi: 1 },
+      { provider: 'claude', piano: 'max5x', minuti: 120, prima: { sessione: 90 }, dopo: { sessione: 58 }, tentativi: 1 },
+      { provider: 'claude', piano: 'max5x', minuti: 150, prima: { sessione: 90 }, dopo: { sessione: 40 }, tentativi: 1 },
+      { provider: 'claude', piano: 'max5x', minuti: 180, prima: { sessione: 90 }, dopo: { sessione: 18 }, tentativi: 1 },
+    ];
+    const prof = A().typicalSessionProfile('claude', { consumi: rows, config: c });
+    expect(prof.daConsumi).toBe(true);
+    expect(prof.ritmo).toBeCloseTo(20, 5);
+    expect(prof.durataOre).toBeCloseTo(2.5, 5);
+
+    // storiaSessione: ignora ciò che sta prima di un reset in mezzo, e un task appena lanciato aggiunge il proprio ritmo.
+    const nowMs = Date.parse('2026-12-25T22:00:00Z');
+    const afterReset = [
+      { t: new Date(nowMs - 90 * 60_000).toISOString(), sessione: 10 },
+      { t: new Date(nowMs - 60 * 60_000).toISOString(), sessione: 100 }, // reset!
+      { t: new Date(nowMs).toISOString(), sessione: 88 }, // 12 pts in 1h → 12/h
+    ];
+    expect(A().accountSessionRate('claude', { b: { storiaSessione: afterReset }, live: [], config: c, nowMs, consumi: [] })).toMatchObject({ ritmo: 12, fonte: 'contatori' });
+    // Con un task appena partito 5 minuti fa, si somma il suo ritmo tipico (15) evitando doppi lanci a freddo.
+    expect(A().accountSessionRate('claude', {
+      b: { storiaSessione: afterReset },
+      live: [{ id: 'T9', provider: 'claude', inizio: new Date(nowMs - 5 * 60_000).toISOString() }],
+      config: c,
+      nowMs,
+      consumi: [],
+    })).toMatchObject({ ritmo: 27, fonte: 'contatori+nuovi' });
+
+    // loadBudget salva storiaSessione a ogni lettura /usage dei provider con finestra 5h.
+    const dir = tmp();
+    try {
+      const budgetFile = path.join(dir, 'budget.json');
+      const b1 = A().loadBudget({
+        config: c,
+        budgetFile,
+        usageReader: (prov: string) => prov === 'claude'
+          ? { tutti: [], contatori: [{ nome: 'session', finestra: '5h', residuo: 77, reset: '2026-12-26T00:00:00Z' }, { nome: 'week', finestra: 'settimana', residuo: 60 }] }
+          : undefined,
+      });
+      expect(b1.claude.storiaSessione).toHaveLength(1);
+      expect(b1.claude.storiaSessione[0].sessione).toBe(77);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('la guardia ferma il secondo e non il primo, una volta sola, libera i turni, non ferma priorità 0 né con contatori vecchi o rete giù, e non sveglia l\'orchestratore', async () => {
+    const O = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/orchestra.mjs')).href)) as { wakes(line: string): boolean };
+    const R = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/rete.mjs')).href)) as {
+      recordNetworkDown(key: string, motivo: string, o?: Record<string, unknown>): unknown;
+    };
+    const c = makeConfig();
+    const nowMs = new Date(2026, 11, 25, 22, 15, 0).getTime();
+    const resetFar = new Date(nowMs + 90 * 60_000).toISOString(); // 1h30m (> 20 min)
+    const resetNear = new Date(nowMs + 15 * 60_000).toISOString(); // 15 min (<= 20 min)
+    const dir = tmp();
+    const lock = path.join(dir, 'lock');
+    const killed: number[] = [];
+    const living = new Set<number>([1001, 1002, 2001, 2002]);
+    const isAlive = (pid: number) => living.has(pid);
+    const kill = (pid: number) => { killed.push(pid); living.delete(pid); };
+
+    try {
+      // T1 (primo, 21:00) tiene turno build, T2 (secondo, 21:30) tiene turno test.
+      A().tryTurn('build', { chi: 'T1', pid: 2001, comando: 'npm run build', arrivo: 100 }, { dir: lock, nowMs, isAlive });
+      A().tryTurn('test', { chi: 'T2', pid: 2002, comando: 'npm test', arrivo: 200 }, { dir: lock, nowMs, isAlive });
+
+      const runs: Record<string, any> = {
+        T1: { id: 'T1', provider: 'claude', stato: 'in corso', pid: 1001, sessione: 'sess-1', stima: 2, tentativi: 1, inizio: new Date(nowMs - 75 * 60_000).toISOString() },
+        T2: { id: 'T2', provider: 'claude', stato: 'in corso', pid: 1002, sessione: 'sess-2', stima: 2, tentativi: 1, inizio: new Date(nowMs - 45 * 60_000).toISOString() },
+      };
+      const tasks = [
+        { id: 'T1', title: 'Primo', status: 'da fare', deps: [], provider: 'claude', estimate: 2, priority: 2 },
+        { id: 'T2', title: 'Secondo', status: 'da fare', deps: [], provider: 'claude', estimate: 2, priority: 2 },
+      ];
+      const budgetOf = (sessione: number, reset: string, lettoMs = nowMs) => ({
+        claude: {
+          residuo: 60,
+          sessione,
+          letto: new Date(lettoMs).toISOString(),
+          contatori: [{ nome: 'session', finestra: '5h', residuo: sessione, reset }],
+        },
+      });
+      const said: string[] = [];
+
+      // 1) Sopra o uguale a 15 % → non ferma nessuno.
+      expect((await A().checkWindowGuard({ runs, budget: budgetOf(15, resetFar), tasks, config: c, stateDir: dir, lock, nowMs, kill, isAlive, sayFn: (l: string) => said.push(l) })).actions).toEqual([]);
+      // 2) Reset entro 20 minuti → non ferma nessuno.
+      expect((await A().checkWindowGuard({ runs, budget: budgetOf(10, resetNear), tasks, config: c, stateDir: dir, lock, nowMs, kill, isAlive, sayFn: (l: string) => said.push(l) })).actions).toEqual([]);
+      // 3) Contatori vecchi (oltre 2 × usoSecondi = 10 min) → non ferma nessuno.
+      expect((await A().checkWindowGuard({ runs, budget: budgetOf(10, resetFar, nowMs - 15 * 60_000), tasks, config: c, stateDir: dir, lock, nowMs, kill, isAlive, sayFn: (l: string) => said.push(l) })).actions).toEqual([]);
+      // 4) Rete giù → non ferma nessuno.
+      const netDir = tmp();
+      R.recordNetworkDown('claude', 'ENOTFOUND', { stateDir: netDir, config: c, nowMs, say: () => {} });
+      expect((await A().checkWindowGuard({ runs, budget: budgetOf(10, resetFar), tasks, config: c, stateDir: netDir, lock, nowMs, kill, isAlive, sayFn: (l: string) => said.push(l) })).actions).toEqual([]);
+      fs.rmSync(netDir, { recursive: true, force: true });
+
+      // 5) Condizioni verificate (12 % < 15 %, reset fra 90 min, 2 task): ferma SOLO T2 (l'ultimo lanciato)!
+      const res = await A().checkWindowGuard({ runs, budget: budgetOf(12, resetFar), tasks, config: c, stateDir: dir, lock, nowMs, kill, isAlive, sayFn: (l: string) => said.push(l) });
+      expect(res.actions).toHaveLength(1);
+      expect(res.actions[0].id).toBe('T2');
+      expect(runs.T1.stato).toBe('in corso');
+      expect(runs.T1.pid).toBe(1001);
+      expect(runs.T2).toMatchObject({ stato: 'sospeso', motivoSospensione: 'guardia', fermoFino: resetFar, sessione: 'sess-2', sospesoFinestra: 12 });
+      expect(runs.T2.pid).toBeUndefined();
+      // Turno di T2 liberato, turno di T1 intatto!
+      expect(killed).toEqual([1002, 2002]);
+      expect(A().holderOf('test', { dir: lock, nowMs, isAlive })).toBeUndefined();
+      expect(A().holderOf('build', { dir: lock, nowMs, isAlive })?.chi).toBe('T1');
+      // Una sola riga nel diario che NON sveglia l'orchestratore.
+      expect(said).toHaveLength(1);
+      expect(said[0]).toContain('T2: guardia finestra su claude (12 % < 15 %)');
+      expect(O.wakes(`[${new Date(nowMs).toISOString()}] ${said[0]}`)).toBe(false);
+      // Motivo proprio in `stato` e `PIANO.md`.
+      expect(A().guardSuspendedLines(runs, nowMs)).toEqual([expect.stringContaining('T2: sospeso dalla guardia finestra (12 %)')]);
+      A().writePlan(emptyQueues([], tasks), budgetOf(12, resetFar), { stateDir: dir, config: c, runs, nowMs, consumi: [] });
+      const piano = fs.readFileSync(path.join(dir, 'PIANO.md'), 'utf8');
+      expect(piano).toContain('sospeso dalla guardia finestra, riprende al reset delle');
+
+      // 6) Secondo controllo subito dopo: resta solo T1 (l'unico) → NON ferma T1 (una volta sola)!
+      const res2 = await A().checkWindowGuard({ runs, budget: budgetOf(8, resetFar), tasks, config: c, stateDir: dir, lock, nowMs, kill, isAlive, sayFn: (l: string) => said.push(l) });
+      expect(res2.actions).toEqual([]);
+      expect(runs.T1.stato).toBe('in corso');
+      expect(said).toHaveLength(1);
+
+      // 7) `finish` del processo ucciso di T2 non lo segna finito né fallito.
+      A().finish(runs.T2, { code: 1, text: '', log: 'x.log' }, runs, () => {}, { stateDir: dir, config: c, runsFile: path.join(dir, 'esecuzioni.json') });
+      expect(runs.T2).toMatchObject({ stato: 'sospeso', motivoSospensione: 'guardia' });
+
+      // 8) Priorità 0: non ferma mai un task a priorità 0.
+      const runsP0: Record<string, any> = {
+        P1: { id: 'P1', provider: 'claude', stato: 'in corso', pid: 3001, sessione: 's-p1', inizio: new Date(nowMs - 60 * 60_000).toISOString() },
+        P2: { id: 'P2', provider: 'claude', stato: 'in corso', pid: 3002, sessione: 's-p2', inizio: new Date(nowMs - 30 * 60_000).toISOString() },
+      };
+      const tasksBothP0 = [
+        { id: 'P1', priority: 0, provider: 'claude' },
+        { id: 'P2', priority: 0, provider: 'claude' },
+      ];
+      expect((await A().checkWindowGuard({ runs: runsP0, budget: budgetOf(10, resetFar), tasks: tasksBothP0, config: c, stateDir: dir, lock, nowMs, kill: () => {}, isAlive: () => true, sayFn: () => {} })).actions).toEqual([]);
+      expect(runsP0.P1.stato).toBe('in corso');
+      expect(runsP0.P2.stato).toBe('in corso');
+      // Se solo il secondo è a priorità 0, il secondo non si ferma (si ferma il primo non urgente).
+      const tasksSecondP0 = [
+        { id: 'P1', priority: 2, provider: 'claude' },
+        { id: 'P2', priority: 0, provider: 'claude' },
+      ];
+      const resMix = await A().checkWindowGuard({ runs: runsP0, budget: budgetOf(10, resetFar), tasks: tasksSecondP0, config: c, stateDir: dir, lock, nowMs, kill: () => {}, isAlive: () => true, sayFn: () => {} });
+      expect(resMix.actions.map((x) => x.id)).toEqual(['P1']);
+      expect(runsP0.P2.stato).toBe('in corso');
+      expect(runsP0.P1).toMatchObject({ stato: 'sospeso', motivoSospensione: 'guardia' });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('la ripresa di due claude con lo slot dinamico a 1: valgono i tetti di limiti, non lo slot', () => {
+    const c = makeConfig();
+    const nowMs = Date.parse('2026-12-25T22:00:00Z');
+    const resetIso = '2026-12-26T03:00:00.000Z';
+    const budget = {
+      claude: {
+        residuo: 60,
+        sessione: 100,
+        slot: 1, // slot dinamico a 1!
+        tetto: 3,
+        contatori: [{ nome: 'session', finestra: '5h', residuo: 100, reset: resetIso }],
+      },
+    };
+    const t1 = { id: 'T1', estimate: 4, priority: 2 };
+    const t2 = { id: 'T2', estimate: 4, priority: 2 };
+    const t3 = { id: 'T3', estimate: 4, priority: 2 };
+
+    // capOf in ripresa restituisce il tetto (3), non Math.max(slot, 1) (1).
+    expect(A().capOf({ left: 60, session: 100, provider: 'claude', orchestrator: 'claude', slot: 1, tetto: 3, threshold: 2, resuming: true, config: c })).toBe(3);
+    // Due task claude ripartono entrambi anche con slot = 1!
+    expect(A().fitsOn('claude', t1, { budget, live: [], orch: 'claude', resuming: true, config: c, nowMs })).toBe(true);
+    expect(A().fitsOn('claude', t2, { budget, live: [{ id: 'T1', provider: 'claude', stima: 4 }], orch: 'claude', resuming: true, config: c, nowMs })).toBe(true);
+    // Il terzo si ferma al tetto di limiti.conto.claude (2).
+    expect(A().fitsOn('claude', t3, { budget, live: [{ id: 'T1', provider: 'claude', stima: 4 }, { id: 'T2', provider: 'claude', stima: 4 }], orch: 'claude', resuming: true, config: c, nowMs })).toBe(false);
+    // Un task nuovo (non in ripresa) obbedisce ancora allo slot dinamico (1).
+    expect(A().fitsOn('claude', t2, { budget, live: [{ id: 'T1', provider: 'claude', stima: 4 }], orch: 'claude', resuming: false, config: c, nowMs, consumi: [] })).toBe(false);
+  });
+
+  it('il browser: due task lanciati con limiti.browser: 2, rifiutati senza la chiave; turno browser resta uno alla volta', () => {
+    const nowMs = new Date(2026, 11, 25, 22, 15, 0).getTime();
+    const resetIso = new Date(2026, 11, 26, 0, 0, 0).toISOString();
+    const cfgTwo = makeConfig({ browser: 2 });
+    const cfgDefault = makeConfig();
+    delete (cfgDefault.limiti as Record<string, unknown>).browser;
+    expect(A().browserLimitOf(cfgTwo)).toBe(2);
+    expect(A().browserLimitOf(cfgDefault)).toBe(1);
+
+    const tB1 = { id: 'TB1', title: 'Browser 1', status: 'da fare', deps: [], provider: 'claude', estimate: 2, priority: 2, approved: true, needsBrowser: true };
+    const tB2 = { id: 'TB2', title: 'Browser 2', status: 'da fare', deps: [], provider: 'claude', estimate: 2, priority: 3, approved: true, needsBrowser: true };
+    const tB3 = { id: 'TB3', title: 'Browser 3', status: 'da fare', deps: [], provider: 'claude', estimate: 2, priority: 4, approved: true, needsBrowser: true };
+    const oneLive = [{ id: 'TB1', provider: 'claude', stima: 2, needsBrowser: true }];
+    const twoLive = [...oneLive, { id: 'TB2', provider: 'claude', stima: 2, needsBrowser: true }];
+
+    // holdBack: senza la chiave (1) rifiuta il secondo; con limiti.browser: 2 ammette il secondo e rifiuta il terzo.
+    expect(A().holdBack(tB2, oneLive, { nowMs, minutes: 0, config: cfgDefault })).toMatch(/browser/);
+    expect(A().holdBack(tB2, oneLive, { nowMs, minutes: 0, config: cfgTwo })).toBeUndefined();
+    expect(A().holdBack(tB3, twoLive, { nowMs, minutes: 0, config: cfgTwo })).toMatch(/2 task verificano già nel browser \(limite 2\)/);
+
+    const budget = {
+      claude: {
+        residuo: 80,
+        sessione: 85,
+        slot: 2,
+        tetto: 3,
+        letto: new Date(nowMs).toISOString(),
+        storiaSessione: [
+          { t: new Date(nowMs - 2 * 3_600_000).toISOString(), sessione: 95 },
+          { t: new Date(nowMs).toISOString(), sessione: 85 },
+        ],
+        contatori: [{ nome: 'session', finestra: '5h', residuo: 85, reset: resetIso }],
+      },
+    };
+    const q = emptyQueues([tB1, tB2, tB3]);
+
+    // launchCheck: senza limiti.browser rifiuta il secondo nei blocchi; con limiti.browser: 2 lo accetta.
+    expect(A().launchCheck(tB2, { queues: q, budget, live: oneLive, orch: 'claude', config: cfgDefault, nowMs, consumi: [] }).blocchi).toContain('un altro task verifica già nel browser');
+    expect(A().launchCheck(tB2, { queues: q, budget, live: oneLive, orch: 'claude', config: cfgTwo, nowMs, consumi: [] }).ok).toBe(true);
+    expect(A().launchCheck(tB3, { queues: q, budget, live: twoLive, orch: 'claude', config: cfgTwo, nowMs, consumi: [] }).blocchi).toContain('2 task verificano già nel browser (limite 2)');
+
+    // automaticPicks: con limiti.browser: 2 e finestra ampia lancia entrambi i browser task, senza la chiave solo uno.
+    expect(A().automaticPicks([tB1, tB2], { budget, live: [], orch: 'claude', config: cfgDefault, nowMs, consumi: [] }).map((t) => t.id)).toEqual(['TB1']);
+    expect(A().automaticPicks([tB1, tB2], { budget, live: [], orch: 'claude', config: cfgTwo, nowMs, consumi: [] }).map((t) => t.id)).toEqual(['TB1', 'TB2']);
+
+    // turno browser resta 1 alla volta, e le regole iniettate in .pipeline-task.md vietano di scavalcarlo.
+    const lock = path.join(tmp(), 'lock');
+    try {
+      const alive = () => true;
+      expect(A().tryTurn('browser', { chi: 'TB1', pid: 1, comando: 'npx vite preview', arrivo: 1 }, { dir: lock, nowMs, isAlive: alive }).taken).toBe(true);
+      expect(A().tryTurn('browser', { chi: 'TB2', pid: 2, comando: 'npx vite preview', arrivo: 2 }, { dir: lock, nowMs, isAlive: alive }).taken).toBe(false);
+    } finally {
+      fs.rmSync(path.dirname(lock), { recursive: true, force: true });
+    }
+    const readme = fs.readFileSync(path.resolve(__dirname, '../docs/pipeline/README.md'), 'utf8');
+    expect(readme).toMatch(/non scavalcare `turno browser`/i);
+    expect(readme).toMatch(/altro lavoro.*mentre aspetti il tuo turno/i);
+  });
+
+  it('agy non cambia: né conto fino al reset né guardia si applicano a conti senza avanzoFinestra / guardiaFinestra', async () => {
+    const c = makeConfig();
+    const nowMs = Date.parse('2026-12-25T22:15:00Z');
+    const resetIso = '2026-12-26T00:00:00.000Z';
+    const bNeon = {
+      residuo: 80,
+      sessione: 10,
+      slot: 2,
+      tetto: 2,
+      letto: new Date(nowMs).toISOString(),
+      contatori: [{ nome: 'Gemini Models', finestra: '5h', residuo: 10, reset: resetIso }],
+    };
+    const taskNeon = { id: 'TN1', title: 'Neon', status: 'da fare', deps: [], provider: 'neon', estimate: 2, priority: 2, approved: true };
+
+    // Nessuna previsione a ritmo per neon/gemini: resta il vecchio calcolo sulla stima scalata (2 × 1.25 × 3.5 = 8.75 ≤ 10 → passa!).
+    expect(A().windowForecast('neon', taskNeon, { b: bNeon, config: c, nowMs, consumi: [] })).toBeUndefined();
+    expect(A().windowAdmits('neon', taskNeon, { b: bNeon, config: c, nowMs, consumi: [] })).toBe(true);
+    expect(A().windowAdmits('neon', { ...taskNeon, estimate: 3 }, { b: bNeon, config: c, nowMs, consumi: [] })).toBe(false); // 3 × 1.25 × 3.5 = 13.125 > 10
+
+    // La guardia non ferma due task neon anche sotto il 15 %.
+    const runsNeon: Record<string, any> = {
+      N1: { id: 'N1', provider: 'neon', stato: 'in corso', pid: 4001, inizio: new Date(nowMs - 60 * 60_000).toISOString() },
+      N2: { id: 'N2', provider: 'neon', stato: 'in corso', pid: 4002, inizio: new Date(nowMs - 30 * 60_000).toISOString() },
+    };
+    const gRes = await A().checkWindowGuard({
+      runs: runsNeon,
+      budget: { neon: bNeon },
+      tasks: [{ id: 'N1', priority: 2 }, { id: 'N2', priority: 2 }],
+      config: c,
+      stateDir: tmp(),
+      nowMs,
+      kill: () => {},
+      isAlive: () => true,
+      sayFn: () => {},
+    });
+    expect(gRes.actions).toEqual([]);
+    expect(runsNeon.N1.stato).toBe('in corso');
+    expect(runsNeon.N2.stato).toBe('in corso');
+  });
+
+  it('pagina web: espone finestraPrevisione in parole e mostra il motivo della guardia finestra', async () => {
+    const W = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/web.mjs')).href)) as {
+      buildStateSnapshot(o: Record<string, unknown>): Record<string, any>;
+      renderHtml(): string;
+    };
+    const dir = tmp();
+    try {
+      const c = makeConfig();
+      const nowMs = new Date(2026, 11, 25, 22, 15, 0).getTime();
+      const resetIso = new Date(2026, 11, 26, 0, 0, 0).toISOString();
+      fs.mkdirSync(path.join(dir, 'docs', 'plans'), { recursive: true });
+      fs.mkdirSync(path.join(dir, '.pipeline'), { recursive: true });
+      fs.writeFileSync(path.join(dir, 'docs', 'plans', 'backlog.md'), '# Backlog\n\n### T820 · Sospeso guardia — `da fare`\n- Pipeline: claude · stima 2% · approvato · priorità 2\n');
+      fs.writeFileSync(path.join(dir, '.pipeline', 'esecuzioni.json'), JSON.stringify({
+        T820: { id: 'T820', provider: 'claude', stato: 'sospeso', motivoSospensione: 'guardia', sospesoFinestra: 12, fermoFino: resetIso, tentativi: 1, sessione: 's-820' },
+      }));
+      fs.writeFileSync(path.join(dir, '.pipeline', 'budget.json'), JSON.stringify({
+        claude: {
+          residuo: 60,
+          sessione: 67,
+          slot: 2,
+          tetto: 3,
+          letto: new Date(nowMs).toISOString(),
+          storiaSessione: [
+            { t: new Date(nowMs - 2 * 3_600_000).toISOString(), sessione: 85 },
+            { t: new Date(nowMs).toISOString(), sessione: 67 },
+          ],
+          contatori: [{ nome: 'session', finestra: '5h', residuo: 67, reset: resetIso }],
+        },
+        neon: {
+          residuo: 80,
+          sessione: 80,
+          slot: 2,
+          tetto: 2,
+          letto: new Date(nowMs).toISOString(),
+          contatori: [{ nome: 'Gemini Models', finestra: '5h', residuo: 80, reset: resetIso }],
+        },
+      }));
+      const snap = W.buildStateSnapshot({ repo: dir, config: c, nowMs });
+      expect(snap.finestraPrevisione.claude).toMatchObject({
+        ritmoConto: 9,
+        fonteRitmo: 'contatori',
+        avanzoMinimo: 20,
+        ammette: true,
+        frase: 'al reset delle 00:00 resterebbe il 25 %',
+      });
+      expect(snap.finestraPrevisione.neon).toBeUndefined();
+      expect(snap.config.browserLimite).toBe(2);
+      const html = W.renderHtml();
+      expect(html).toContain('function suspendNote');
+      expect(html).toContain('guardia finestra');
+      expect(html).toContain('s.finestraPrevisione?.[prov]');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('guardia in processo vero (esegui isolato): ferma l\'ultimo lanciato, libera il turno e tiene la conversazione', async () => {
+    const { spawn, spawnSync } = await import('node:child_process');
+    const dir = tmp();
+    const lock = path.join(dir, 'lock');
+    const sleeper = path.join(dir, 'sleep.cjs');
+    fs.writeFileSync(sleeper, 'setInterval(() => {}, 1000);\n');
+    const nowMs = Date.now();
+    const resetFar = new Date(nowMs + 45 * 60_000).toISOString();
+    const finto = { cmd: process.execPath, args: [sleeper], resume: ['--resume', '{sessione}'], resetSettimanale: '', browser: true, ritmoSessione: 15, durataSessioneOre: 2.25 };
+    fs.writeFileSync(path.join(dir, 'config.json'), JSON.stringify({
+      base: 'base-inesistente-t816',
+      orchestratore: 'nessuno',
+      maxParalleli: 4,
+      limiti: { provider: { [process.execPath]: 4 }, conto: { finto: 2 }, browser: 2, avanzoFinestra: { finto: 20 }, guardiaFinestra: { finto: 15 }, modello: { finto: 4 } },
+      riserva: 0,
+      sogliaUnSolo: 0,
+      attesaLimiteMinuti: 60,
+      controlloSecondi: 1,
+      usoSecondi: 3600,
+      intervalloLanciMinuti: 0,
+      approvazione: 'manuale',
+      prompt: 'prova {id}',
+      providers: { finto },
+    }));
+    const letto = new Date(nowMs).toISOString();
+    fs.writeFileSync(path.join(dir, 'budget.json'), JSON.stringify({
+      finto: { residuo: 70, sessione: 11, letto, aggiornato: letto, contatori: [{ nome: 'session', finestra: '5h', residuo: 11, reset: resetFar }] },
+    }));
+    fs.writeFileSync(path.join(dir, 'backlog.md'), [
+      '# Backlog', '',
+      '### T981 · Primo vivo — `da fare`', '- Pipeline: finto · stima 1% · approvato · priorità 2', '',
+      '### T982 · Secondo vivo — `da fare`', '- Pipeline: finto · stima 1% · approvato · priorità 2', '',
+    ].join('\n'));
+    const env = {
+      ...process.env,
+      PIPELINE_STATE: dir,
+      PIPELINE_CONFIG: path.join(dir, 'config.json'),
+      PIPELINE_BACKLOG: path.join(dir, 'backlog.md'),
+      PIPELINE_LOCK: lock,
+      PIPELINE_TURNO: '',
+    };
+    const diary = () => { try { return fs.readFileSync(path.join(dir, 'diario.md'), 'utf8'); } catch { return ''; } };
+    const runs = () => JSON.parse(fs.readFileSync(path.join(dir, 'esecuzioni.json'), 'utf8'));
+    const until = async (ok: () => boolean, ms = 15_000) => {
+      for (const end = Date.now() + ms; !ok();) {
+        if (Date.now() > end) throw new Error(`tempo scaduto\nDIARIO:\n${diary()}\nRUNS:\n${JSON.stringify(runs(), null, 2)}`);
+        await new Promise((r) => setTimeout(r, 150));
+      }
+    };
+    const pids: number[] = [];
+    try {
+      const p1 = spawn(process.execPath, [sleeper], { detached: true, stdio: 'ignore', windowsHide: true });
+      const p2 = spawn(process.execPath, [sleeper], { detached: true, stdio: 'ignore', windowsHide: true });
+      const turnChild = spawn(process.execPath, [script, 'turno', 'test', '--', `"${process.execPath}"`, `"${sleeper}"`], {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true,
+        env: { ...env, PIPELINE_TASK: 'T982', PIPELINE_TURNO_OGNI: '100' },
+      });
+      pids.push(p1.pid!, p2.pid!, turnChild.pid!);
+      await until(() => A().holderOf('test', { dir: lock })?.chi === 'T982');
+
+      fs.writeFileSync(path.join(dir, 'esecuzioni.json'), JSON.stringify({
+        T981: { id: 'T981', provider: 'finto', stima: 1, tentativi: 1, stato: 'in corso', pid: p1.pid, sessione: 's-981', inizio: new Date(nowMs - 60 * 60_000).toISOString(), dir },
+        T982: { id: 'T982', provider: 'finto', stima: 1, tentativi: 1, stato: 'in corso', pid: p2.pid, sessione: 's-982', inizio: new Date(nowMs - 20 * 60_000).toISOString(), dir },
+      }));
+
+      let out = '';
+      const child = spawn(process.execPath, [script, 'esegui', '--sempre', '--max', '4'], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+      child.stdout.on('data', (d) => { out += d; });
+      child.stderr.on('data', (d) => { out += d; });
+      const ended = new Promise<number>((resolve) => child.on('close', (c) => resolve(c ?? -1)));
+
+      await until(() => runs().T982?.stato === 'sospeso' && diary().includes('guardia finestra su finto'));
+      expect(runs().T982).toMatchObject({ stato: 'sospeso', motivoSospensione: 'guardia', fermoFino: resetFar, sessione: 's-982', sospesoFinestra: 11 });
+      expect(runs().T981.stato).toBe('in corso');
+      await until(() => !A().alive(p2.pid!) && !A().alive(turnChild.pid!), 5_000);
+      expect(A().alive(p1.pid!)).toBe(true);
+      expect(A().holderOf('test', { dir: lock })).toBeUndefined();
+      expect((diary().match(/guardia finestra su finto/g) ?? []).length).toBe(1);
+
+      spawnSync(process.execPath, [script, 'ferma', '--ora'], { env });
+      expect(await Promise.race([ended, new Promise<number>((r) => setTimeout(() => r(-2), 15_000))]), out).toBe(0);
+    } finally {
+      spawnSync(process.execPath, [script, 'ferma', '--ora'], { env });
+      for (const pid of pids) if (A().alive(pid)) A().killTree(pid);
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
 });
