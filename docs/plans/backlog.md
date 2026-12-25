@@ -10325,7 +10325,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: verifica nel browser, suite intera e typecheck verdi nei loro turni; righe `CONFINE:` e Sicurezza; commit su `task/T813`.
 - Dipende da: T784
 
-### T814 · La scheda «Generatore» nella pagina della pipeline: avanzamento, errori, riavvii e ritentativi — `da fare`
+### T814 · La scheda «Generatore» nella pagina della pipeline: avanzamento, errori, riavvii e ritentativi — `fatto` (`3bd4b486`)
 - Pipeline: neon · sforzo high · stima 2% · approvato · priorità 2
 - Step: —
 - Riavvio: sì
@@ -10367,6 +10367,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: qui no, la guarda `T815`: scrivi `BROWSER: da verificare`, e nell'esito come si apre la pagina con l'esempio finto.
 - Quando è fatto: test e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T814`.
 - Dipende da: —
+- Esito: aggiunte storia JSONL del generatore (`.pipeline/generatore-storia.jsonl`, max 2 000 righe) con ricostruzione una tantum dal passato, ora UTC senza millesimi in fondo ai registri di `genera.ts` e `servi.ts`, rotte read-only `GET /api/generatore` e `GET /api/generatore/<esecuzione>`, e scheda «Generatore» in `tools/pipeline/web.mjs` (aggiornamenti con `patchHtml`/`patchText`, richiesta solo a scheda aperta, ore locali); aggiornato `docs/pipeline/README.md`. Sicurezza: nessuna superficie nuova sul server di gioco (solo interfaccia locale `tools/pipeline/web.mjs`; nessun prompt/system/schema esposto dalla coda, `.presa.json` obsolete filtrate, id esecuzione cercato solo nella storia con controllo path in `logsDir`). Verificato con le 9 suite Vitest richieste (`321/321` verdi) e `typecheck` nel suo turno verde; non provato nel browser (affidato a T815: avviare con `PIPELINE_STATE=<cartella-finta> node tools/pipeline/pipeline.mjs web --porta <n>` su una porta diversa da 4242).
 
 ### T815 · La scheda «Generatore» vista a schermo — `da fare`
 - Pipeline: claude · sforzo high · stima 1% · approvato · browser · priorità 3

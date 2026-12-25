@@ -36,11 +36,12 @@ export const SHUTDOWN = path.join(STATE_DIR, 'spegnimento.json');
 // The restart asked for (`riavvia --dopo [Txx]`, ADR-0408): the running `orchestra` obeys it and starts itself again.
 export const RESTART = path.join(STATE_DIR, 'riavvio.json');
 export const PROCESS = path.join(STATE_DIR, 'processo.json');
-// The generator (T88, ADR-0177; outside the places, T569, ADR-0285): its state, and the author's switch, a file of its own.
+// The generator (T88, ADR-0177; outside the places, T569, ADR-0285): its state, history, and the author's switch, a file of its own.
 export const GENERATOR_STATE = path.join(STATE_DIR, 'generatore.json');
 export const GENERATOR_SWITCH = path.join(STATE_DIR, 'generatore-spento.json');
+export const GENERATOR_HISTORY = path.join(STATE_DIR, 'generatore-storia.jsonl');
 /** The generator of this pipeline (`opts` for the tests: another spawn, kill, liveness). */
-export const generatorOf = (opts = {}) => new Generator({ config: CONFIG, stateFile: GENERATOR_STATE, switchFile: GENERATOR_SWITCH, repo: REPO, logs: LOGS, kill: killTree, isAlive: alive, say, ...opts });
+export const generatorOf = (opts = {}) => new Generator({ config: CONFIG, stateFile: GENERATOR_STATE, switchFile: GENERATOR_SWITCH, historyFile: GENERATOR_HISTORY, reportFile: REPORT, repo: REPO, logs: LOGS, kill: killTree, isAlive: alive, say, ...opts });
 const RESUME = 'Ti sei fermato in questo punto, riprendi.';
 export const RESUME_STALLED = 'Ti sei fermato sul limite mentre aspettavi un comando in sottofondo o un sottoagente; al reset la pipeline ha fermato il processo di prima (il comando in sottofondo e i sottoagenti di prima sono stati fermati e vanno rilanciati se servono). Controlla lo stato del lavoro e riprendi.';
 export const CONVERSATION_TAIL_BYTES = 256 * 1024;
@@ -91,6 +92,10 @@ export function pathsOf(opts = {}) {
     shutdown: path.join(stateDir, 'spegnimento.json'),
     restart: path.join(stateDir, 'riavvio.json'),
     mode: path.join(stateDir, 'modalita.json'),
+    generatorState: path.join(stateDir, 'generatore.json'),
+    generatorSwitch: path.join(stateDir, 'generatore-spento.json'),
+    generatorHistory: path.join(stateDir, 'generatore-storia.jsonl'),
+    netState: path.join(stateDir, 'rete.json'),
     history: path.join(repo, 'docs', 'pipeline', 'consumi.jsonl'),
     plan: path.join(stateDir, 'PIANO.md'),
     report: customState ? path.join(stateDir, 'diario.md') : path.join(repo, 'docs', 'pipeline', 'orchestrazione.md'),
@@ -3506,7 +3511,7 @@ if (process.argv[1]?.endsWith('pipeline.mjs')) {
   else if (cmd === 'uso') { refreshUsage(); status(); }
   else if (cmd === 'generatore') {
     if (rest[0] === 'spegni' || rest[0] === 'accendi') {
-      setGeneratorSwitch(GENERATOR_SWITCH, rest[0] === 'spegni', flag('chi'));
+      setGeneratorSwitch(GENERATOR_SWITCH, rest[0] === 'spegni', flag('chi'), { historyFile: GENERATOR_HISTORY });
       say(`generatore: ${rest[0] === 'spegni' ? 'spento (la pipeline lo ferma al prossimo controllo, il lavoro fatto resta)' : 'acceso'}${flag('chi') ? `, ${flag('chi')}` : ''}`);
     } else if (rest[0]) console.log('Uso: generatore [spegni|accendi]');
     for (const line of generatorOf().describe(loadBudget({ read: false }))) console.log(line);

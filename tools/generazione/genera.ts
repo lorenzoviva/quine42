@@ -619,6 +619,15 @@ export function parseArgs(argv: string[], cwd = process.cwd()): ({ rigenera?: un
   return o;
 }
 
+/** Appends a UTC ISO timestamp without milliseconds at the end of each non-empty line, leaving leading tokens intact (T814). */
+export function stampLogLine(line: string, at: Date = new Date()): string {
+  const ts = at.toISOString().replace(/\.\d{3}Z$/, 'Z');
+  return String(line)
+    .split('\n')
+    .map((l) => (l ? `${l} [${ts}]` : l))
+    .join('\n');
+}
+
 async function main(): Promise<void> {
   const o = parseArgs(process.argv.slice(2));
   if (typeof o === 'string') {
@@ -635,9 +644,9 @@ async function main(): Promise<void> {
     stop = true;
     console.error('\nfermo dopo il passo in corso (di nuovo Ctrl+C per uscire subito: il passo non si scrive)');
   });
-  const common = { interrupted: () => stop, log: (l: string) => console.log(l) };
+  const common = { interrupted: () => stop, log: (l: string) => console.log(stampLogLine(l)) };
   const out = o.rigenera ? await regenerateUniverse({ ...o, ...common }) : await generateUniverse({ ...o, ...common });
-  console.log(`${out.esito}${out.motivo ? `: ${out.motivo}` : ''} — ${out.fatti.length} passi in questa esecuzione`);
+  console.log(stampLogLine(`${out.esito}${out.motivo ? `: ${out.motivo}` : ''} — ${out.fatti.length} passi in questa esecuzione`));
   process.exit(out.esito === 'errore' ? 1 : 0);
 }
 
