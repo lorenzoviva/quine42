@@ -214,6 +214,11 @@ function carvePath(cells: string[][], size: number, palette: Record<string, Terr
   return null;
 }
 
+/** Whether what is left inside the box of a lot, its walls apart, is not floor for a fifth and more (T743): halls and corridors dug in the rock, no building. */
+export function dugOut(l: Pick<Lot, 'floor' | 'x0' | 'y0' | 'x1' | 'y1'>): boolean {
+  return l.floor.length < 0.8 * Math.max(0, l.x1 - l.x0 - 1) * Math.max(0, l.y1 - l.y0 - 1);
+}
+
 export function findLots(grid: string[], size: number, palette: Record<string, TerrainDef>, exclude?: ReadonlySet<number>): Lot[] {
   const seen = new Set<number>();
   const out: Lot[] = [];

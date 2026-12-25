@@ -174,6 +174,12 @@ export interface ChunkPlan {
    */
   metric?: boolean;
   /**
+   * The mark of an environment dug in the rock (T743, ADR-0436): true, written by the kernel on a new plan whose environment stamps a dungeon; its
+   * halls and corridors are a place one walks, never a lot a structure stands on (a house set over them was shut by the rock left between
+   * the halls). Absent, a plan of before: it keeps its houses.
+   */
+  carved?: boolean;
+  /**
    * The mark of the nets of the world (T730, ADR-0396; `netsign.ts`): written by the kernel on every plan it makes in a world that has
    * kinds of net (on its home band), the texts of the seats of its four sides and of the nodes of its four corners as the place was laid
    * with them, and what the district made of the place (`role`). The place is laid again from these, whatever the graph of the nets says

@@ -114,7 +114,7 @@ import { PART_SEEDS, PART_TASK, sameGridErrors, type PartTaken } from './agents/
 import { isWorldPart, partsInUse, partUsers, WORLD_PART_RE, WORLD_PARTS, type ComposedPart } from './worldparts';
 import { cellarOf, cellarVoxels, entryBox, measureStructureFloor, MODELS_INDEX, readFloor, vptOf, withRoot, type HabitableFloor, type ModelInfo } from './forms';
 import { Content, isCategory, normName, specOf } from './content';
-import { gates, layout, type Lot, type LayoutResult, articulationPoints } from './layout';
+import { dugOut, gates, layout, type Lot, type LayoutResult, articulationPoints } from './layout';
 import { BAY_TILES, PIECE_MARK, UNDER_NET_TASK, borderPiece, localSide, underPiece, underpassesBetween, type UnderPiece, type Underpass, type WorldFed } from './undernet';
 import { askWithin, underNetsOf } from './complexunder';
 import { blockGates, blockKey, blockLevel, blockLot, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
@@ -6415,6 +6415,8 @@ export class Kernel {
     // And its buildings from the metre (T718, ADR-0377): its lots up to 6 hold the Medium structure of 4 × 4, the common house of a small lot the
     // Medium one, the huts of its stamps 4 × 4; a plan of before does not say it, and its lots keep their classes and their houses.
     plan.metric = true;
+    // And its halls dug in the rock (T743): no house stands over them.
+    if (this.carves(plan.layout)) plan.carved = true;
     // And its strata (T418), by its environment's program over the draft (T478): the plan keeps them, and says how they are made.
     plan.strataDepth = STRATA_DEPTH;
     // And how rough it is, where a region of the master says it (T474): a region changed later does not move the place.
@@ -7009,12 +7011,18 @@ export class Kernel {
   /** The biome of the centre of each ward met (T661): a function of the seed and the generator, kept until the places are cleared (`clearChunks`). */
   private wardBiomes = new Map<string, BiomeId>();
 
+  /** Whether an environment digs halls in the rock (T743): its program stamps a dungeon. */
+  private carves(layout: string): boolean {
+    const program = this.content.layouts[layout]?.program;
+    return !!program && stampShapes(program).has('dungeon');
+  }
+
   /**
    * What an environment lays out on a place (T660), as the plan will be laid: the codes its program leaves, and the structures of the library
    * the largest lot holds whole (`structuresHeld`).
    */
   private laidFor(ch: Chunk, layout: string, nets?: PlanNets): ComposeLaid {
-    const probe: ChunkPlan = { place: { name: '', description: '' }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, metric: true, ...(nets ? { nets } : {}) };
+    const probe: ChunkPlan = { place: { name: '', description: '' }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, metric: true, ...(this.carves(layout) ? { carved: true } : {}), ...(nets ? { nets } : {}) };
     const { result } = this.layoutOf(ch, probe, this.pathCode());
     const codes = new Set<string>();
     for (const row of result.grid) for (const c of row) codes.add(c);
@@ -11300,6 +11308,8 @@ export class Kernel {
     }
     // Its fords and footbridges (T703, ADR-0379): where its ways meet a brook, and where a water would divide the people who live there.
     if (plan.hydro === true) result = this.crossed(ch, plan, result, block);
+    // The halls of a dungeon are no lot (T743, `ChunkPlan.carved`): what fills its box is rock.
+    if (plan.carved === true) result = { ...result, lots: result.lots.filter((l) => !dugOut(l)) };
     let tiles = result.grid.join('');
     // The works sites of the nets on a place already seen (T733, ADR-0403): the tiles of their strips as far as each site has come, over the
     // layout (which ran as ever: the place is not composed again) and under what was written after it (a wanderer's change wins).
@@ -12092,7 +12102,7 @@ export class Kernel {
       const sid = side ? undefined : inLot(tile);
       // A thing the plan puts inside, in a place with no building to be inside of (T685), is not put down on the street: astra's station
       // places of a layout that lays no lot on its deck had their bunks on the floor. What stops a body only; the rest lies where it falls.
-      if (this.homeless(ch.lots, plan.objects[index].where, m)) continue;
+      if (plan.carved !== true && this.homeless(ch.lots, plan.objects[index].where, m)) continue;
       // A thing wider than a tile the plan puts inside (T676d: the press of sidera) stands only in its own structure, where it fits; never on the
       // street, in another house nor beside it. The plans of before had it in every printing house, the composer by the road.
       const wide = plan.objects[index].where === 'inside' && this.wideThing(m.manifest);
@@ -12600,7 +12610,7 @@ export class Kernel {
     for (const { index, tile } of place.objects) {
       const m = this.modules.get(plan.objects[index].module);
       const origin = `${ch.key}#o${index}`;
-      if (!m || tile === undefined || this.consumed.has(origin) || this.homeless(result.lots, plan.objects[index].where, m)) continue;
+      if (!m || tile === undefined || this.consumed.has(origin) || (plan.carved !== true && this.homeless(result.lots, plan.objects[index].where, m))) continue;
       const f = this.formFor(m.manifest, origin);
       entities.push({ ...local(tile), model: f.model, seed: f.seed, yaw: f.yaw, color: m.manifest.appearance?.color });
     }

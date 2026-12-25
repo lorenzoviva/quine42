@@ -184,9 +184,24 @@ function whereOf(codes: readonly string[], indoor: ReadonlySet<string>): Where {
 
 const stands = (e: ComposeEnvironment, b: BiomeId) => !e.biomes || e.biomes.includes(b);
 
-/** The environments that stand on a biome, each with its weight in the commons (at par where the world has none), those of no weight left out. */
+/** Whether a biome has fewer than two environments of those offered (T743): it is not a choice, and the other environments of the commons come on it too. */
+const lonely = (environments: readonly ComposeEnvironment[], c: NonNullable<ComposeInput['commons']>, b: BiomeId): boolean => standing(environments, c, b).length < 2;
+
+const weighed = (environments: readonly ComposeEnvironment[], c: NonNullable<ComposeInput['commons']>): Array<{ e: ComposeEnvironment; weight: number }> =>
+  environments.map((e) => ({ e, weight: c.environments ? (c.environments.get(e.id) ?? 0) : 1 })).filter((o) => o.weight > 0);
+const standing = (environments: readonly ComposeEnvironment[], c: NonNullable<ComposeInput['commons']>, b: BiomeId) => weighed(environments.filter((e) => stands(e, b)), c);
+
+/**
+ * The environments that stand on a biome, each with its weight in the commons (at par where the world has none), those of no weight left out.
+ * One alone on its biome covers half of it (T743, ADR-0436), the others of the commons by their weights the other half; where none stands there,
+ * they have it all: the Genesis of orichalcum wrote only its mines for the snow, and the land around its start, all snow, was one mine.
+ */
 function biomePool(environments: readonly ComposeEnvironment[], c: NonNullable<ComposeInput['commons']>, b: BiomeId): Array<{ e: ComposeEnvironment; weight: number }> {
-  return environments.filter((e) => stands(e, b)).map((e) => ({ e, weight: c.environments ? (c.environments.get(e.id) ?? 0) : 1 })).filter((o) => o.weight > 0);
+  const own = standing(environments, c, b);
+  if (own.length > 1) return own;
+  const rest = weighed(environments, c).filter((o) => o.e !== own[0]?.e);
+  const sum = rest.reduce((n, o) => n + o.weight, 0);
+  return own.length && sum > 0 ? [...own.map((o) => ({ ...o, weight: sum })), ...rest] : [...own, ...rest];
 }
 
 /**
@@ -221,7 +236,7 @@ function chooseEnvironment(input: ComposeInput, environments: readonly ComposeEn
   const c = input.commons;
   if (c && !input.start) {
     const ward = wardEnvironment(input.seed, c, environments);
-    if (ward && stands(ward, c.biome)) return ward;
+    if (ward && (stands(ward, c.biome) || lonely(environments, c, c.biome))) return ward;
     const own = pickWeighted(biomePool(environments, c, c.biome), draw(COMPOSE_SALTS.environment))?.e;
     if (own) return own;
   }

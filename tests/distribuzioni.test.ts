@@ -265,14 +265,30 @@ describe('le terre comuni e le contrade (T661)', () => {
     expect(seen.get('shore')).toBeUndefined();
   });
 
-  it('un luogo di un altro bioma tira il suo; un bioma che nessun ambiente pesato tiene, alla pari come L1', () => {
-    for (let cx = 0; cx < 300; cx++) {
-      const own = composePlace(base(cx, 0, 'forest', 'grassland'))!.layout;
-      expect(['grove', 'fields']).toContain(own);
-      // The beach: only `shore` stands on sand, and the commons do not weigh it: the free environments at par.
-      const free = composePlace(base(cx, 0, 'sand', 'sand'))!.layout;
-      expect(free).toBe(composePlace({ ...base(cx, 0, 'sand', 'sand'), commons: undefined })!.layout);
-    }
+  it('un luogo di un altro bioma tira il suo', () => {
+    for (let cx = 0; cx < 300; cx++) expect(['grove', 'fields']).toContain(composePlace(base(cx, 0, 'forest', 'grassland'))!.layout);
+  });
+
+  it('un bioma che un ambiente solo tiene, o nessuno, non è una scelta: lo coprono anche gli altri, una contrada alla volta (T743)', () => {
+    // The beach: only `shore` stands on sand, and the commons do not weigh it: the others by their weights. With a weight, it has half of the beach.
+    const among = (weights: Array<[string, number]>) => {
+      const seen = new Map<string, number>();
+      for (let i = 0; i < 2000; i++) {
+        const w = wardOf(11, i * WARD_SPACING * 3, 0);
+        const on = (x: number, y: number) => composePlace({ ...base(x, y, 'sand', 'sand'), commons: { ...base(x, y, 'sand', 'sand').commons!, environments: new Map(weights) } })!.layout;
+        const got = on(w.cx, w.cy);
+        tally(seen, got);
+        const near = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([dx, dy]) => [w.cx + dx, w.cy + dy]).find(([x, y]) => { const o = wardOf(11, x, y); return o.i === w.i && o.j === w.j; });
+        if (near) expect(on(near[0], near[1])).toBe(got);
+      }
+      return seen;
+    };
+    const none = among([['woods', 3], ['grove', 1], ['fields', 2]]);
+    expect(none.get('shore')).toBeUndefined();
+    expect(Math.abs(share(none, 'woods', 2000) - 0.5)).toBeLessThan(0.035);
+    const one = among([['woods', 3], ['grove', 1], ['fields', 2], ['shore', 1]]);
+    expect(Math.abs(share(one, 'shore', 2000) - 0.5)).toBeLessThan(0.035);
+    expect(Math.abs(share(one, 'woods', 2000) - 0.25)).toBeLessThan(0.035);
   });
 
   it('il bioma di un luogo è il più della sua bozza', () => {
