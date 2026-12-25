@@ -122,6 +122,10 @@ describe('config.json riletto a ogni giro (T765)', () => {
       ['providers.claude.args', (c) => { c.providers.claude.args = '--model x'; }],
       ['providers.claude.contatori', (c) => { c.providers.claude.contatori = '('; }],
       ['limiti.conto.claude', (c) => { c.limiti.conto = { claude: -1 }; }],
+      ['limiti.browser', (c) => { c.limiti.browser = -1; }],
+      ['limiti.avanzoFinestra.claude', (c) => { c.limiti.avanzoFinestra = { claude: -5 }; }],
+      ['limiti.guardiaFinestra.claude', (c) => { c.limiti.guardiaFinestra = { claude: 'x' }; }],
+      ['providers.claude.ritmoSessione', (c) => { c.providers.claude.ritmoSessione = -1; }],
       ['orchestra.sforzo', (c) => { c.orchestra.sforzo = 'extra'; }],
     ];
     for (const [what, spoil] of bad) {

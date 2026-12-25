@@ -10381,7 +10381,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: riga `BROWSER: verificato`, test e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T815`.
 - Dipende da: T814
 
-### T816 · Due task di Claude insieme senza svuotare la finestra: il conto fino al reset, la guardia, la ripresa — `da fare`
+### T816 · Due task di Claude insieme senza svuotare la finestra: il conto fino al reset, la guardia, la ripresa — `fatto` (`7ca07093`)
 - Pipeline: neon · sforzo extra · stima 2% · approvato · priorità 2
 - Step: —
 - Riavvio: sì
@@ -10403,6 +10403,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - La pipeline è accesa mentre lavori, con altri task in corso: prova solo con `PIPELINE_STATE`, `PIPELINE_CONFIG`, `PIPELINE_BACKLOG` e `PIPELINE_LOCK` tuoi, mai con lo stato vero.
 - Quando è fatto: test e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T816`.
 - Dipende da: T814
+- Esito: ripristinate in commit separato (`19e05d72`) le norme e i comandi quotidiani di `AGENTS.md`; aggiunti in `7ca07093` conto fino al reset (`limiti.avanzoFinestra.claude: 20`, `storiaSessione`, 75° percentile da `consumi.jsonl` con predefiniti `ritmoSessione`/`durataSessioneOre`), guardia finestra (`limiti.guardiaFinestra.claude: 15`, `checkWindowGuard` con sospensione `guardia`, liberazione turni, diario silenzioso e motivo in `stato`/`PIANO.md`/pagina web), ripresa sui tetti di `limiti` in `capOf`, `limiti.browser: 2` in `holdBack`/`launchCheck`, disaccoppiamento dei test da `config.json` vera, `ADR-0438` e aggiornamenti di `docs/pipeline/README.md`, `docs/pipeline/orchestra.md` e `AGENTS.md`. Verdi tutte le 5 suite richieste + 2 suite UI pipeline (310/310 test) e `typecheck` nel turno; non eseguita la suite completa del gioco né aperta la pagina web nel browser (non richiesti). Sicurezza: nessuna superficie nuova.
 
 ### T817 · A schermo: gli effetti e i suoni di T784, la pioggia vista da una stanza, le porte di T810 — `da fare`
 - Pipeline: claude · sforzo high · stima 1.5% · approvato · browser · priorità 32
