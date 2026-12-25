@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 25/12/2026 alle 16:42 CET, epoca 1263 (claude). Crediti: vedi `stato`.
+Aggiornato il 25/12/2026 alle 16:39 CET, epoca 1264 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -15,10 +15,10 @@ Aggiornato il 25/12/2026 alle 16:42 CET, epoca 1263 (claude). Crediti: vedi `sta
 ## Pronti e priorità
 
 - **In corso:**
-  - **`T743`** (`claude`, browser, dalle 06:04 del 25/12): Genesi nuove di `neapolis`, `orichalcum` e `aurora` in copia, una alla volta, dalla coda dell'abbonamento (tetto 10 % della settimana per universo). `neapolis` è nato (69 minuti, 193 chiamate, un punto della settimana), composto fino a raggio 4 e misurato; ora nasce `orichalcum` (alle 16:40 era ai modelli delle case e della gente). Coi modelli veri il Fisico non ha risposte tornate, e l'Ingegnere sul nuovo schema fa entrare 4 meccaniche su 4 alla prima. Correzioni già nel branch: i concetti della Fucina e i nomi della riserva che tornavano quasi tutti indietro, la coda che pagava due volte una richiesta, i complessi senza gente, chi nasceva in una piazza senza case, i mezzi lasciati sui binari, le reti dentro un impianto, il mondo fermo tre secondi a una linea nuova. A finestra finita si ferma e riprende da solo; alla consegna fonde `3d` e rifà la suite intera.
+  - **`T743`** (`claude`, browser, dalle 06:04 del 25/12): Genesi nuove di `neapolis`, `orichalcum` e `aurora` in copia, una alla volta, dalla coda dell'abbonamento (tetto 10 % della settimana per universo). `neapolis` è nato (69 minuti, 193 chiamate, un punto della settimana), composto fino a raggio 4 e misurato; ora nasce `orichalcum` (dalle 16:21 è al secondo giro, coi luoghi fino a raggio 4), poi `aurora`. Coi modelli veri il Fisico non ha risposte tornate, e l'Ingegnere sul nuovo schema fa entrare 4 meccaniche su 4 alla prima. Correzioni già nel branch: i concetti della Fucina e i nomi della riserva che tornavano quasi tutti indietro, la coda che pagava due volte una richiesta, i complessi senza gente, chi nasceva in una piazza senza case, i mezzi lasciati sui binari, le reti dentro un impianto, il mondo fermo tre secondi a una linea nuova. A finestra finita si ferma e riprende da solo; alla consegna fonde `3d` e rifà la suite intera.
   - **`T805`** (`neon`): **finito e non integrato, aspetta `T811`**. Il contesto e le trappole dell'Ingegnere vanno bene (9 confronti su 10 vinti, voto 6,6 contro 4,3, prezzo simile); i tetti ai token di risposta no: sulle 1 302 risposte vere archiviate da `T743` tagliano tutte e due quelle dei nomi del mondo (20 128 e 22 766 token contro 8 192), 8 su 48 della gente, quella degli ambienti e 6 modelli su 411. Integrato così, ogni mondo nuovo nascerebbe senza i suoi nomi.
   - **`T811`** (`neon`, senza browser, dalle 16:37): fonde `task/T805`, porta i tetti ad almeno il doppio della risposta più lunga misurata, verifica con la CLI vera che cosa succede a una risposta tagliata, controlla la trattenuta dei varchi. Quando finisce: `integra T811`, poi `integra T805` (chiude il suo worktree).
-  - **`T810`** (`neon`, senza browser, ripreso alle 16:30): codice e 6 test verdi; `case.ts` finito per `astra` e `aurora` (244 case aperte su 246), mancano gli altri universi, `entra.ts`, `gente.ts`, documenti, versione e suite.
+  - **`T810`** (`neon`, senza browser, ripreso alle 16:30): codice e 6 test verdi; `case.ts` finito per `astra` e `aurora` (244 case aperte su 246), alle 16:40 misurava `orichalcum` con `gente.ts`; mancano gli altri universi, i documenti, la versione e la suite.
   - Prima della suite `T810` e `T811` aspettano chi sta misurando (è nei blocchi). In comune fra i branch: `kernel.ts` e la versione; fra `T743` e `T805` anche `forge.ts` e `subscriptionQueue.ts`. Su un conflitto serve un «Integrare Txx» su `hydrogen`.
 - **Coda su Claude, dopo `T743`:** `T784`, `T788` (`fable`), `T778`, `T780`, `T789`, `T795`; su `neon` `T779` (vuole `T743`). Neon consuma da 2 a 6 volte la stima sulla settimana di Gemini (`T808` 9 %, `T802` 11 %, `T791` e `T781` insieme 22 %, `T805` e `T810` insieme 25 % e una finestra intera in due ore).
 - **Prima nel seme, poi nel kernel (step 46):** norma ADR-0415, studio `docs/design/confine-kernel-universo.md`. **D/T768 chiusa (autore 23/12: tutto in Fase I) → catena `T771`-`T793`, tutta approvata**, più `T795` (impianti e ipogei nel Concilio, per ultimo), `T803`-`T806`. `T778` e `T779` aspettano `T743`; **la forma di `T788` (`fable`) aspetta D/T787**. Ruolo e riferimento dell'API dell'Ingegnere costano 31 600 token a richiesta (`forge.code`, conto di `T783`): chi li allunga rifà il conto (`T784`, `T789` ce l'hanno nel blocco).
@@ -45,5 +45,5 @@ Aggiornato il 25/12/2026 alle 16:42 CET, epoca 1263 (claude). Crediti: vedi `sta
 
 ## Ultime 2 epoche
 
-- **1262 (claude):** l'autore ha approvato `T805` e `T810` dalla pagina: lanciati insieme su `neon`, coi blocchi che proteggono le misure di `T743`.
 - **1263 (claude):** `T805` finito ma non integrato: i suoi tetti ai token di risposta tagliano risposte vere; scritto, approvato (correzione di un task già approvato) e lanciato `T811`.
+- **1264 (claude):** aperta per il contesto della 1263; niente da decidere finché non finisce uno dei tre task in corso.

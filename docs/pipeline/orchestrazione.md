@@ -5000,3 +5000,4 @@
     - T784 · `X`: effetti e suoni da Lua (A11) (p32, stima 4 %, costo 5 ore 48 %): non si lancia: un altro task verifica già nel browser
     - T795 · Il Concilio scrive impianti e ipogei: la libreria del mondo… (p42, stima 4 %, costo 5 ore 48 %): non si lancia: un altro task verifica già nel browser
 - [2026-12-25T15:37:17.918Z] lancio T811 su neon (Gemini 4 Neon, sforzo extra) in H:\projects\rune\.claude\worktrees\t811 — lancia
+- [2026-12-25T15:38:27.888Z] orchestratore: epoca 1264 su claude (contesto a 62 % della finestra)
