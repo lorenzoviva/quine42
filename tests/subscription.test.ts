@@ -131,6 +131,17 @@ describe('la coda su disco (T68)', () => {
     expect(seen.filter((s) => s !== 'fatta')).toEqual([]);
   });
 
+  it('due che servono la stessa coda non prendono mai la stessa richiesta (T743)', async () => {
+    // With a rename both could have it on Windows (T743: the second request of a Genesis went to two CLIs, paid twice).
+    const d = dir();
+    for (let i = 0; i < 150; i++) {
+      const id = await enqueue(d, { provider: 'claude', agent: 'a', task: 't', system: '', prompt: String(i) });
+      const got = (await Promise.all([take(d, 'claude'), take(d, 'claude'), take(d, 'claude')])).filter(Boolean);
+      expect(got.map((r) => r!.id)).toEqual([id]);
+      await withdraw(d, id);
+    }
+  });
+
   it('rifiuta ciò che non è una richiesta, e sa chi serve', async () => {
     expect(checkRequest({ provider: 'api', agent: 'a', task: 't', system: '', prompt: '' })).toMatch(/provider/);
     expect(checkRequest({ provider: 'claude', agent: 'a', task: 't', prompt: '' })).toMatch(/system/);
