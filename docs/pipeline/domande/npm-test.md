@@ -1,6 +1,6 @@
 # D/npm-test — `npm test` nei worktree dei task parte col vitest sbagliato
 
-Stato: aperta. **Il task è scritto (`T812`, `hydrogen`, circa 1 %): approvarlo dalla pagina vale come risposta A.**
+Stato: chiusa (25/12/2026, autore: A, approvando `T812` dalla pagina). `T812` è su `hydrogen` dalle 18:32 del 25/12; vale dal riavvio della pipeline.
 
 Contesto: i worktree dei task hanno `node_modules` come collegamento a quello di `step8.2A-lab3d`, che dal 27/11 non ha la cartella `.bin`. `npm test`
 allora prende il vitest 2.1.4 di `H:\projects\rune\node_modules` e si ferma subito, senza eseguire nessun test. Il README della pipeline (regole 7 e 8) dice
