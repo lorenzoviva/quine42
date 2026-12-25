@@ -658,10 +658,22 @@ export function parseArgs(argv: string[]): ServeOptions {
   return { provider, dir, cmd, pollMs, beatMs, timeoutMs, once, apiAsk };
 }
 
+/** Appends a UTC ISO timestamp without milliseconds at the end of each non-empty line (T814). */
+export function stampLogLine(line: string, at: Date = new Date()): string {
+  const ts = at.toISOString().replace(/\.\d{3}Z$/, 'Z');
+  return String(line)
+    .split('\n')
+    .map((l) => (l ? `${l} [${ts}]` : l))
+    .join('\n');
+}
+
 /** The main serving loop: beats heartbeat every 10s and serves queued requests. */
 export async function serve(opts: ServeOptions): Promise<void> {
   const { provider, dir, beatMs = 10_000, pollMs = 1000, once = false, now = () => new Date() } = opts;
   let running = true;
+  const log = (msg: string) => console.log(stampLogLine(msg, now()));
+  const warn = (msg: string) => console.warn(stampLogLine(msg, now()));
+  const errLog = (msg: string) => console.error(stampLogLine(msg, now()));
 
   const api = opts.api;
   const cleanup = async () => {
@@ -677,7 +689,7 @@ export async function serve(opts: ServeOptions): Promise<void> {
   process.on('SIGINT', () => { cleanup().then(() => process.exit(0)); });
   process.on('SIGTERM', () => { cleanup().then(() => process.exit(0)); });
 
-  console.log(`[servi] Avvio servitore per «${provider}» su ${dir} (battito ogni ${Math.round(beatMs / 1000)}s)...`);
+  log(`[servi] Avvio servitore per «${provider}» su ${dir} (battito ogni ${Math.round(beatMs / 1000)}s)...`);
   const spent = () => {
     const l = readLedger(dir);
     return l.illeggibile ? 'spesa non nota: il registro non si legge' : `speso ${dollars(spentIn(l, now()).speso)} di ${dollars(api!.cap)} questo mese (la CLI dice ${dollars(spentIn(l, now()).spesoCli)})`;
@@ -685,13 +697,13 @@ export async function serve(opts: ServeOptions): Promise<void> {
   if (api) {
     const unreadable = readLedger(dir).illeggibile;
     if (unreadable) {
-      console.error(`[servi] Non servo: ${unreadable}.`);
+      errLog(`[servi] Non servo: ${unreadable}.`);
       return;
     }
     // Where the key comes from, never the key.
-    console.log(`[servi] Pagata coi crediti API di Anthropic (${API_KEY_NAME} da ${api.from}${api.workspace ? `, workspace ${api.workspace}` : ''}), ${spent()}`);
+    log(`[servi] Pagata coi crediti API di Anthropic (${API_KEY_NAME} da ${api.from}${api.workspace ? `, workspace ${api.workspace}` : ''}), ${spent()}`);
     if (capReached(readLedger(dir), api.cap, now())) {
-      console.warn('[servi] Il tetto dei crediti API è già raggiunto: non servo.');
+      warn('[servi] Il tetto dei crediti API è già raggiunto: non servo.');
       return;
     }
     markLedger(dir, { tetto: api.cap, servitore: { pid: process.pid, dal: now().toISOString() }, fermo: undefined });
@@ -709,13 +721,13 @@ export async function serve(opts: ServeOptions): Promise<void> {
 
     if (step.status === 'cap') {
       // Past the ceiling, or the credits are over: the queue stops serving, and whoever waits on it sees nobody serves it.
-      console.warn(`[servi] Mi fermo: ${step.errore ?? 'i crediti API sono finiti'}${api ? `, ${spent()}` : ''}.`);
+      warn(`[servi] Mi fermo: ${step.errore ?? 'i crediti API sono finiti'}${api ? `, ${spent()}` : ''}.`);
       if (api && !readLedger(dir).fermo) markLedger(dir, { fermo: { motivo: step.errore ?? 'tetto raggiunto', t: now().toISOString() } });
       await cleanup();
       return;
     }
     if (step.served) {
-      console.log(`[servi] Richiesta ${step.id}: ${step.status}${step.errore ? ` (${step.errore})` : ''}${api ? `, ${spent()}` : ''}`);
+      log(`[servi] Richiesta ${step.id}: ${step.status}${step.errore ? ` (${step.errore})` : ''}${api ? `, ${spent()}` : ''}`);
       if (step.status === 'isolation') {
         await cleanup();
         throw new Error(`mi fermo, non servo una CLI che può agire: ${step.errore}`);
@@ -727,7 +739,7 @@ export async function serve(opts: ServeOptions): Promise<void> {
       if (step.status === 'limit' && step.reset) {
         const pauseUntil = step.reset.getTime();
         const pauseSeconds = Math.max(0, Math.round((pauseUntil - Date.now()) / 1000));
-        console.warn(`[servi] Limite raggiunto per ${provider}. Pausa fino al reset: ${step.reset.toISOString()} (~${pauseSeconds}s)...`);
+        warn(`[servi] Limite raggiunto per ${provider}. Pausa fino al reset: ${step.reset.toISOString()} (~${pauseSeconds}s)...`);
 
         while (running && Date.now() < pauseUntil) {
           const waitChunk = Math.min(beatMs, pauseUntil - Date.now());
@@ -736,7 +748,7 @@ export async function serve(opts: ServeOptions): Promise<void> {
           await beat(dir, provider);
           lastBeat = Date.now();
         }
-        console.log(`[servi] Ripresa del servizio per ${provider}.`);
+        log(`[servi] Ripresa del servizio per ${provider}.`);
       }
       continue;
     }

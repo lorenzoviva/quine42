@@ -5,6 +5,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { captureScroll, patchHtml, patchText, patchValue, restoreScroll } from './domPatch.mjs';
+import { buildGeneratorSnapshot, generatorConf, generatorQuickStatus, readGeneratorRunLogs } from './generatore.mjs';
 import { markdownToHtml, taskRefsToHtml } from './markdown.mjs';
 import { badgeStyle, effortStyle, priorityStyle, stepStyle } from './tiles.mjs';
 export { captureScroll, patchHtml, patchText, patchValue, restoreScroll };
@@ -344,6 +345,15 @@ export function buildStateSnapshot(opts = {}) {
     domande,
     domandeAperte: domande.filter((d) => !d.answered).length,
     todo: readText(p.todo),
+    generatoreStato: generatorQuickStatus({
+      config: p.config,
+      stateFile: p.generatorState,
+      switchFile: p.generatorSwitch,
+      netStateFile: p.netState,
+      repo: p.repo,
+      ...(opts.isAlive ? { isAlive: opts.isAlive } : {}),
+      ...(opts.nowMs !== undefined ? { nowMs: opts.nowMs } : {}),
+    }),
   };
 }
 
@@ -394,6 +404,44 @@ export function handleApi(method, rawUrl, body = {}, opts = {}) {
 
     if (method === 'GET' && pathname === '/api/conversazioni') {
       return { status: 200, data: liveConversations(opts) };
+    }
+
+    if (method === 'GET' && pathname === '/api/generatore') {
+      const budget = readJson(p.budget, {});
+      return {
+        status: 200,
+        data: buildGeneratorSnapshot({
+          config: p.config,
+          stateFile: p.generatorState,
+          switchFile: p.generatorSwitch,
+          historyFile: p.generatorHistory,
+          netStateFile: p.netState,
+          reportFile: p.report,
+          repo: p.repo,
+          logs: p.logs,
+          budget,
+          ...(opts.isAlive ? { isAlive: opts.isAlive } : {}),
+          ...(opts.nowMs !== undefined ? { nowMs: opts.nowMs } : {}),
+        }),
+      };
+    }
+
+    const genRunMatch = /^\/api\/generatore\/(.+)$/.exec(pathname);
+    if (method === 'GET' && genRunMatch) {
+      let runId;
+      try { runId = decodeURIComponent(genRunMatch[1]); } catch { return { status: 400, data: { error: 'ID esecuzione non valido' } }; }
+      const maxLines = url.searchParams.get('righe');
+      const conf = generatorConf(p.config);
+      const logsData = readGeneratorRunLogs(runId, {
+        historyFile: p.generatorHistory,
+        stateFile: p.generatorState,
+        logsDir: p.logs,
+        reportFile: p.report,
+        provider: conf.provider,
+        ...(maxLines ? { maxLines: Number(maxLines) } : {}),
+      });
+      if (!logsData) return { status: 404, data: { error: `Esecuzione non trovata nella storia: ${runId}` } };
+      return { status: 200, data: logsData };
     }
 
     if (method === 'POST' && pathname === '/api/chat') {
@@ -1113,6 +1161,29 @@ export function renderHtml() {
     .conv-step.pensiero { border-left: 3px solid var(--purple); color: var(--muted); font-size: 12px; }
     .conv-step.strumento { border-left: 3px solid var(--amber); font-family: var(--mono); font-size: 12px; padding: 6px 10px; }
     .conv-step.agente { border-left: 3px solid var(--green); }
+    .gen-section { margin-bottom: 18px; }
+    .gen-section h3 { margin: 0 0 10px; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .gen-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+    .gen-card { background: var(--bg-panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .gen-phases { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .gen-phase { background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12px; min-width: 112px; }
+    .gen-phase.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+    .gen-phase.done { border-color: rgba(52, 211, 153, 0.45); }
+    .gen-phase-name { font-weight: 700; display: block; margin-bottom: 2px; }
+    .gen-phase-num { color: var(--muted); font-family: var(--mono); font-size: 11px; }
+    .gen-problem-item { background: var(--bg-card); border: 1px solid var(--border); border-left: 3px solid var(--red); border-radius: 8px; padding: 8px 11px; margin-bottom: 8px; font-size: 12.5px; }
+    .gen-problem-item.warn { border-left-color: var(--amber); }
+    .gen-row { cursor: pointer; }
+    .gen-row.selected td { background: rgba(56, 189, 248, 0.14); }
+    .gen-kind-ripresa { background: rgba(56, 189, 248, 0.16); color: var(--accent); border-color: rgba(56, 189, 248, 0.4); }
+    .gen-kind-ritentativo { background: rgba(248, 113, 113, 0.18); color: var(--red); border-color: rgba(248, 113, 113, 0.45); }
+    .gen-logs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+    @media (max-width: 1024px) { .gen-logs-grid { grid-template-columns: 1fr; } }
+    .gen-log-pre { max-height: 360px; overflow-y: auto; font-size: 11.5px; }
+    .gen-tab-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: middle; background: var(--muted); }
+    .gen-tab-dot.st-incorso { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+    .gen-tab-dot.st-errore { background: var(--red); box-shadow: 0 0 6px var(--red); }
+    .tab-btn.active .gen-tab-dot { background: #061018; box-shadow: none; }
     .toast {
       position: fixed;
       bottom: 18px;
@@ -1156,6 +1227,7 @@ export function renderHtml() {
       <button class="tab-btn" data-view="tabella">Tabella Task (<span id="count-all">0</span>)</button>
       <button class="tab-btn" data-view="domande">Domande &amp; To-Do (<span id="count-domande">0</span>)</button>
       <button class="tab-btn" data-view="consumi">Consumo &amp; Budget</button>
+      <button class="tab-btn" data-view="generatore">Generatore · <span id="gen-tab-dot" class="gen-tab-dot"></span><span id="gen-tab-status">fermo</span></button>
       <button class="tab-btn" data-view="conversazioni">Conversazioni in corso (<span id="count-conv">0</span>)</button>
       <button id="btn-md-source" aria-pressed="false" title="Mostra il testo Markdown com'è scritto, e permette di modificare to-do e domande">&lt;/&gt; Sorgente</button>
       <button id="btn-refresh" title="Ricarica stato adesso">↻ Aggiorna</button>
@@ -1362,7 +1434,95 @@ export function renderHtml() {
       </div>
     </section>
 
-    <!-- VISTA 5: CONVERSAZIONI IN CORSO (T86) -->
+    <!-- VISTA 5: GENERATORE (T814) -->
+    <section id="view-generatore" class="view">
+      <div class="gen-section">
+        <h3>Adesso <span id="gen-now-badge" class="badge st-dafare">fermo</span> <span id="gen-now-meta" style="font-size:12px; color:var(--muted); font-weight:400;"></span></h3>
+        <div id="gen-now"></div>
+      </div>
+
+      <div class="gen-section">
+        <h3>Errori e ritentativi aperti <span id="gen-problems-count" class="badge st-dafare">0</span></h3>
+        <div id="gen-problems"></div>
+      </div>
+
+      <div class="gen-section">
+        <h3>Lista di <code>generazione</code> (<span id="gen-list-count">0</span>)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Voce</th>
+                <th>Universo</th>
+                <th>Tipo</th>
+                <th>Stato</th>
+                <th>Settimana / Tetto</th>
+                <th>Passi</th>
+                <th>Dettagli / Riprova</th>
+              </tr>
+            </thead>
+            <tbody id="gen-list-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="gen-section">
+        <h3>Storia delle esecuzioni (<span id="gen-history-count">0</span>)</h3>
+        <div class="filter-bar">
+          <label>Universo:
+            <select id="gen-filter-universo" data-focus-key="gen-filter-universo">
+              <option value="">Tutti gli universi</option>
+            </select>
+          </label>
+          <span style="font-size:12px; color:var(--muted);">Un clic su una riga apre i due registri dell'esecuzione.</span>
+        </div>
+
+        <div id="gen-logs-panel" class="panel" style="display:none; margin-bottom:12px;">
+          <div class="panel-header">
+            <span id="gen-logs-title">Registri</span>
+            <button type="button" id="btn-gen-close-logs">✕ Chiudi registri</button>
+          </div>
+          <div style="padding:12px;">
+            <div class="gen-logs-grid">
+              <div>
+                <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">Registro generatore: <code id="gen-log-main-name">—</code></div>
+                <pre class="code-block gen-log-pre" id="gen-log-main" data-scroll-key="gen-log-main"></pre>
+              </div>
+              <div>
+                <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">Registro coda CLI: <code id="gen-log-coda-name">—</code></div>
+                <pre class="code-block gen-log-pre" id="gen-log-coda" data-scroll-key="gen-log-coda"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-wrap" data-scroll-key="gen-history-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Voce</th>
+                <th>Avvio</th>
+                <th>Inizio</th>
+                <th>Durata</th>
+                <th>Passi</th>
+                <th>Settimana</th>
+                <th>Esito</th>
+                <th>Motivo</th>
+              </tr>
+            </thead>
+            <tbody id="gen-history-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="gen-section">
+        <h3>Eventi di sistema (rete, accensioni e spegnimenti)</h3>
+        <div id="gen-sys-events"></div>
+      </div>
+    </section>
+
+    <!-- VISTA 6: CONVERSAZIONI IN CORSO (T86) -->
     <section id="view-conversazioni" class="view">
       <h3 style="margin:0 0 12px;">Conversazioni in corso: i task al lavoro e l'epoca dell'orchestratore</h3>
       <div class="budget-grid" id="conv-grid"></div>
@@ -1430,6 +1590,9 @@ export function renderHtml() {
 
   <script>
     let STATE = null;
+    let GEN_STATE = null;
+    let GEN_SELECTED_ID = null;
+    let GEN_FILTER_UNIVERSE = '';
     let OPEN_TASK_ID = null;
     let DOMANDE_CURRENT_ID = null;
     let TODO_DIRTY = false;
@@ -1498,12 +1661,14 @@ export function renderHtml() {
     }
 
     // Navigation Tabs
+    const isGenTabOpen = () => Boolean(document.getElementById('view-generatore')?.classList.contains('active'));
     for (const btn of document.querySelectorAll('.tab-btn[data-view]')) {
       btn.addEventListener('click', () => {
         for (const b of document.querySelectorAll('.tab-btn[data-view]')) b.classList.remove('active');
         for (const v of document.querySelectorAll('.view')) v.classList.remove('active');
         btn.classList.add('active');
         document.getElementById('view-' + btn.dataset.view).classList.add('active');
+        if (btn.dataset.view === 'generatore') loadGenerator();
       });
     }
 
@@ -1931,10 +2096,262 @@ export function renderHtml() {
       patchHtml(document.getElementById('conv-grid'), convHtml);
     }
 
+    const localTime = (iso) => {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    };
+    const fmtDuration = (ms) => {
+      if (ms === null || ms === undefined || !Number.isFinite(ms)) return '—';
+      const s = Math.max(0, Math.round(ms / 1000));
+      if (s < 60) return s + 's';
+      const m = Math.floor(s / 60);
+      const rs = s % 60;
+      if (m < 60) return rs ? m + 'm ' + rs + 's' : m + 'm';
+      const h = Math.floor(m / 60);
+      const rm = m % 60;
+      return rm ? h + 'h ' + rm + 'm' : h + 'h';
+    };
+    const genStatusClass = (st) => st === 'in corso' ? 'st-incorso' : st === 'errore' || st === 'rete' ? 'st-errore' : st === 'finito' ? 'st-fatto' : st === 'tetto' || st === 'fermato' ? 'st-attesa' : 'st-dafare';
+    const DA_LABEL = { finestra: 'finestra 5h', provider: 'provider fermo', spegnimento: 'spegnimento', rete: 'rete', tetto: 'tetto', slot: 'slot', errore: 'errore', altro: 'altro' };
+
+    function renderGeneratorTabBadge(stato) {
+      const label = stato || 'fermo';
+      const txtEl = document.getElementById('gen-tab-status');
+      const dotEl = document.getElementById('gen-tab-dot');
+      if (txtEl) patchText(txtEl, label);
+      if (dotEl) {
+        const cls = 'gen-tab-dot ' + (label === 'in corso' ? 'st-incorso' : label === 'errore' ? 'st-errore' : 'st-dafare');
+        if (dotEl.className !== cls) dotEl.className = cls;
+      }
+    }
+
+    function renderGenerator(g) {
+      if (!g) return;
+      renderGeneratorTabBadge(g.stato);
+      const nowMs = Date.parse(g.adesso) || Date.now();
+      const nowBadge = document.getElementById('gen-now-badge');
+      if (nowBadge) {
+        const cls = 'badge ' + genStatusClass(g.stato);
+        if (nowBadge.className !== cls) nowBadge.className = cls;
+        patchText(nowBadge, g.stato);
+      }
+      const modeText = g.spentoInConfig ? 'spento in config.json' : g.spento ? 'spento dall’autore' : 'acceso';
+      const payText = g.api ? 'crediti API' : (g.via === 'diretta' ? 'via diretta' : 'abbonamento (coda)');
+      patchText(document.getElementById('gen-now-meta'), \`\${g.provider} · \${payText} · \${modeText}\${g.controllo ? ' · controllo ' + localTime(g.controllo) : ''}\`);
+
+      const det = g.adessoDettaglio || {};
+      const cur = det.corrente;
+      const coda = det.coda || { servitore: null, inVolo: [], inAttesa: [] };
+      const b = det.budget || {};
+      const beatHtml = coda.servitore
+        ? (coda.servitore.vivo
+          ? \`<span class="badge st-fatto">coda attiva</span> <small style="color:var(--muted);">pid \${esc(coda.servitore.pid ?? '—')}, battito \${esc(coda.servitore.etaSecondi ?? 0)}s fa (\${esc(localTime(coda.servitore.battito))})</small>\`
+          : \`<span class="badge st-errore">servitore fermo</span> <small style="color:var(--muted);">ultimo battito \${esc(localTime(coda.servitore.battito))}</small>\`)
+        : \`<span class="badge st-dafare">nessun servitore attivo</span>\`;
+
+      const reqListHtml = (items, emptyText) => items && items.length
+        ? items.map((r) => \`<div style="font-size:12px; padding:3px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; gap:8px;">
+            <span><strong>\${esc(r.agente || '—')}</strong> · <code>\${esc(r.compito || '—')}</code></span>
+            <span style="color:var(--muted); white-space:nowrap;">\${esc(localTime(r.ora))}</span>
+          </div>\`).join('')
+        : \`<div style="font-size:12px; color:var(--muted);">\${esc(emptyText)}</div>\`;
+
+      let nowMainHtml = '';
+      if (det.inCorso && cur) {
+        const elapsed = fmtDuration(cur.dal ? Math.max(0, nowMs - Date.parse(cur.dal)) : cur.durataMs);
+        const stepElapsed = cur.passoCorrente?.dal ? fmtDuration(Math.max(0, nowMs - Date.parse(cur.passoCorrente.dal))) : null;
+        const pct = cur.tetto > 0 ? Math.max(0, Math.min(100, Math.round((100 * (cur.spesoSettimana ?? 0)) / cur.tetto))) : 0;
+        const phasesHtml = (cur.fasi || []).map((f) => \`<div class="gen-phase \${f.inCorso ? 'active' : (f.totale !== null && f.mancano === 0 ? 'done' : '')}">
+          <span class="gen-phase-name">\${esc(f.etichetta)}\${f.inCorso ? ' ⚙' : ''}</span>
+          <span class="gen-phase-num">\${f.totale !== null ? \`\${f.fatti} / \${f.totale} (mancano \${f.mancano})\` : \`\${f.fatti} fatti\`}</span>
+        </div>\`).join('');
+        nowMainHtml = \`<div class="gen-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+            <div><strong>\${esc(cur.voce)}</strong> <span class="badge st-incorso">pid \${esc(cur.pid)}</span></div>
+            <span style="font-size:12px; color:var(--muted);">dal \${esc(localTime(cur.dal))} · <strong>\${esc(elapsed)}</strong></span>
+          </div>
+          <div style="font-size:13px; margin:6px 0;">
+            Passo in corso: \${cur.passoCorrente
+              ? \`<code>\${esc(cur.passoCorrente.id)}</code>\${cur.passoCorrente.dal ? \` · dal \${esc(localTime(cur.passoCorrente.dal))} (\${esc(stepElapsed)})\` : ' · ora inizio non nel registro'}\`
+              : '<span style="color:var(--muted);">avvio in corso…</span>'}
+          </div>
+          \${cur.script
+            ? '<div style="font-size:12px; color:var(--muted);">Script locale di riparazione (nessuna chiamata AI).</div>'
+            : \`<div style="display:flex; justify-content:space-between; font-size:12px; margin-top:8px;">
+                <span>Settimana spesa (\${esc(cur.voce)})</span>
+                <strong>\${esc(cur.spesoSettimana ?? 0)}% / \${esc(cur.tetto ?? '—')}% (+\${esc(cur.spesoEsecuzione ?? 0)}% in questa corsa)</strong>
+              </div>
+              <div class="progress-bar"><div class="progress-fill" style="width:\${pct}%; background:var(--accent);"></div></div>\`}
+          \${phasesHtml ? \`<div class="gen-phases">\${phasesHtml}</div>\` : ''}
+        </div>\`;
+      } else {
+        const apiInfo = det.spesaApi
+          ? \`<div style="font-size:12px; margin-top:6px;">Crediti API questo mese: <strong>\${Number(det.spesaApi.speso || 0).toFixed(2)} $</strong>\${det.spesaApi.tetto ? ' / ' + Number(det.spesaApi.tetto).toFixed(2) + ' $' : ''} (\${det.spesaApi.chiamate || 0} chiamate)</div>\`
+          : '';
+        nowMainHtml = \`<div class="gen-card">
+          <div style="font-size:13px; margin-bottom:6px;"><strong>Motivo fermo:</strong> \${esc(det.attesa || 'in attesa')}</div>
+          \${det.riparte ? \`<div style="font-size:13px; margin-bottom:6px;"><strong>Riparte previsto:</strong> \${esc(localTime(det.riparte))} <span style="color:var(--muted);">(\${esc(det.riparteMotivo || '')})</span></div>\` : '<div style="font-size:12px; color:var(--muted); margin-bottom:6px;">Nessuna ripartenza programmata nota.</div>'}
+          <div style="font-size:12px; color:var(--muted);">
+            Finestra 5 ore: <strong>\${b.sessione !== null && b.sessione !== undefined ? b.sessione + '%' : '—'}</strong> (parte ≥ \${b.sessioneMinima ?? 30}%, ferma &lt; \${b.sessioneArresto ?? 15}%) ·
+            Settimana residua: <strong>\${b.residuo !== null && b.residuo !== undefined ? b.residuo + '%' : '—'}</strong>
+            \${b.resetSettimana ? ' · reset ' + esc(localTime(b.resetSettimana)) : ''}
+          </div>
+          \${apiInfo}
+        </div>\`;
+      }
+
+      const nowQueueHtml = \`<div class="gen-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <strong>Coda CLI</strong>
+          <span>\${beatHtml}</span>
+        </div>
+        <div style="font-size:12px; font-weight:600; color:var(--accent); margin-bottom:4px;">In volo (\${(coda.inVolo || []).length})</div>
+        \${reqListHtml(coda.inVolo, 'Nessuna richiesta in volo per questa esecuzione.')}
+        <div style="font-size:12px; font-weight:600; color:var(--amber); margin:8px 0 4px;">In attesa (\${(coda.inAttesa || []).length})</div>
+        \${reqListHtml(coda.inAttesa, 'Nessuna richiesta in attesa.')}
+      </div>\`;
+      patchHtml(document.getElementById('gen-now'), \`<div class="gen-cards">\${nowMainHtml}\${nowQueueHtml}</div>\`);
+
+      // Problems section
+      const pr = g.problemi || { vociInErrore: [], passiFalliti: [], passiLasciati: [], limiti: [], rete: null };
+      const probItems = [];
+      if (pr.rete) {
+        probItems.push(\`<div class="gen-problem-item">
+          <strong>Rete giù (\${esc(pr.rete.chiave)})</strong> — \${esc(pr.rete.motivo)} ·
+          dal \${esc(localTime(pr.rete.caduta))} · \${esc(pr.rete.tentativi)} tentativi ·
+          prossimo controllo: <strong>\${esc(localTime(pr.rete.prossimo))}</strong>
+        </div>\`);
+      }
+      for (const e of pr.vociInErrore || []) {
+        probItems.push(\`<div class="gen-problem-item">
+          <strong>Voce in errore: \${esc(e.voce)}</strong> — \${esc(e.motivo)}
+          <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">\${e.t ? 'alle ' + esc(localTime(e.t)) : ''}\${e.riprova ? ' · riprova alle <strong>' + esc(localTime(e.riprova)) + '</strong>' : ''}</div>
+        </div>\`);
+      }
+      for (const f of pr.passiFalliti || []) {
+        probItems.push(\`<div class="gen-problem-item warn">
+          <strong>Passo fallito (\${f.tentativi}/\${f.maxTentativi}):</strong> <code>\${esc(f.passo)}</code> in <strong>\${esc(f.voce)}</strong>
+        </div>\`);
+      }
+      for (const l of pr.passiLasciati || []) {
+        probItems.push(\`<div class="gen-problem-item">
+          <strong>Passo lasciato (\${l.tentativi}/\${l.maxTentativi}):</strong> <code>\${esc(l.passo)}</code> in <strong>\${esc(l.voce)}</strong>
+        </div>\`);
+      }
+      for (const lim of pr.limiti || []) {
+        probItems.push(\`<div class="gen-problem-item \${lim.attiva ? '' : 'warn'}">
+          <strong>Limite \${lim.attiva ? 'attivo' : 'recente'}</strong>\${lim.voce ? ' · ' + esc(lim.voce) : ''} — \${esc(lim.messaggio || '')}
+          <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">
+            \${lim.reset ? 'reset: <strong>' + esc(localTime(lim.reset)) + '</strong>' : ''}
+            \${lim.pausaSecondi ? ' · pausa ~' + esc(fmtDuration(lim.pausaSecondi * 1000)) : ''}
+            \${lim.t ? ' · preso alle ' + esc(localTime(lim.t)) : ''}
+          </div>
+        </div>\`);
+      }
+      patchText(document.getElementById('gen-problems-count'), String(probItems.length));
+      patchHtml(document.getElementById('gen-problems'), probItems.length ? probItems.join('') : '<div style="color:var(--muted); font-size:13px;">Nessun errore, ritentativo o limite aperto.</div>');
+
+      // Configured list in serving order
+      const list = g.lista || [];
+      patchText(document.getElementById('gen-list-count'), String(list.length));
+      const listHtml = list.length ? list.map((item) => \`<tr>
+        <td>\${item.indice}</td>
+        <td><code>\${esc(item.voce)}</code></td>
+        <td>\${esc(item.universo)}</td>
+        <td>\${esc(item.script ? 'script ' + item.script : item.rigenera ? 'rigenera ' + item.rigenera : 'genera')}\${item.giro ? ' <small style="color:var(--muted);">(' + esc(item.giro) + ')</small>' : ''}</td>
+        <td><span class="badge \${genStatusClass(item.stato)}">\${esc(item.stato)}</span></td>
+        <td>\${item.tettoSettimana !== null ? \`\${item.speso}% / \${item.tettoSettimana}%\` : '—'}</td>
+        <td>\${item.passiFatti}\${item.passiFalliti ? \` <span class="badge st-attesa">\${item.passiFalliti} fall.</span>\` : ''}\${item.passiLasciati ? \` <span class="badge st-errore">\${item.passiLasciati} lasc.</span>\` : ''}</td>
+        <td style="font-size:12px; color:var(--muted);">\${esc(item.motivo || '')}\${item.fino ? (item.motivo ? ' · ' : '') + 'fino al ' + esc(localTime(item.fino)) : ''}</td>
+      </tr>\`).join('') : '<tr><td colspan="8" style="color:var(--muted);">Nessuna voce in <code>generazione</code>.</td></tr>';
+      patchHtml(document.getElementById('gen-list-tbody'), listHtml);
+
+      // History filter options (only updated when universe set changes and select is unfocused)
+      const sel = document.getElementById('gen-filter-universo');
+      if (sel && document.activeElement !== sel) {
+        const optsHtml = '<option value="">Tutti gli universi</option>' + (g.universi || []).map((u) => \`<option value="\${esc(u)}"\${GEN_FILTER_UNIVERSE === u ? ' selected' : ''}>\${esc(u)}</option>\`).join('');
+        if (patchHtml(sel, optsHtml) && sel.value !== GEN_FILTER_UNIVERSE) sel.value = GEN_FILTER_UNIVERSE;
+      }
+
+      // History table
+      const allHistory = g.storia || [];
+      const filteredHistory = GEN_FILTER_UNIVERSE ? allHistory.filter((r) => r.universo === GEN_FILTER_UNIVERSE) : allHistory;
+      patchText(document.getElementById('gen-history-count'), \`\${filteredHistory.length}\${GEN_FILTER_UNIVERSE ? ' / ' + allHistory.length : ''}\`);
+      const kindBadge = (r) => {
+        if (r.tipo === 'ritentativo') return \`<span class="badge gen-kind-ritentativo" title="\${esc(r.daMotivo || '')}">⚠ ritentativo #\${r.tentativo ?? 1}</span>\`;
+        if (r.tipo === 'ripresa') return \`<span class="badge gen-kind-ripresa" title="\${esc(r.daMotivo || '')}">↻ ripresa\${r.da ? ' (' + esc(DA_LABEL[r.da] || r.da) + ')' : ''}</span>\`;
+        return '<span class="badge st-dafare">prima</span>';
+      };
+      const histHtml = filteredHistory.length ? filteredHistory.map((r) => \`<tr class="gen-row\${GEN_SELECTED_ID === r.id ? ' selected' : ''}" data-gen-run="\${esc(r.id)}" onclick="selectGenRun('\${esc(r.id)}')">
+        <td><code>\${esc(r.voce)}</code></td>
+        <td>\${kindBadge(r)}</td>
+        <td style="white-space:nowrap;">\${esc(localTime(r.inizio))}</td>
+        <td style="white-space:nowrap;">\${esc(fmtDuration(r.durataMs))}</td>
+        <td>\${r.passi !== null && r.passi !== undefined ? r.passi : '—'}</td>
+        <td>\${r.speso !== null && r.speso !== undefined ? r.speso + '%' : '—'}</td>
+        <td>\${r.esito ? \`<span class="badge \${genStatusClass(r.esito)}">\${esc(r.esito)}</span>\` : '<span class="badge st-dafare">—</span>'}</td>
+        <td style="font-size:12px; color:var(--muted);">\${esc(r.motivo || '')}\${r.riprova ? ' · riprova ' + esc(localTime(r.riprova)) : ''}</td>
+      </tr>\`).join('') : '<tr><td colspan="8" style="color:var(--muted);">Nessuna esecuzione registrata.</td></tr>';
+      patchHtml(document.getElementById('gen-history-tbody'), histHtml);
+
+      // System events (network drops/recoveries, author on/off)
+      const sys = g.eventiSistema || [];
+      const sysHtml = sys.length ? sys.slice(0, 20).map((e) => {
+        const cls = e.evento === 'rete_caduta' ? 'st-errore' : e.evento === 'rete_tornata' || e.evento === 'acceso' ? 'st-fatto' : 'st-attesa';
+        const desc = e.evento === 'rete_caduta' ? \`rete (\${e.rete || 'claude'}) caduta: \${e.motivo || ''}\`
+          : e.evento === 'rete_tornata' ? \`rete (\${e.rete || 'claude'}) tornata\${e.durataMs !== undefined ? ' dopo ' + fmtDuration(e.durataMs) : (e.dettaglio ? ' (' + e.dettaglio + ')' : '')}\`
+          : e.evento === 'spento' ? \`spento dall’autore\${e.chi ? ' (' + e.chi + ')' : ''}\`
+          : \`acceso dall’autore\${e.chi ? ' (' + e.chi + ')' : ''}\`;
+        return \`<div style="font-size:12px; padding:4px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; gap:8px;">
+          <span><span class="badge \${cls}">\${esc(e.evento)}</span> \${esc(desc)}</span>
+          <span style="color:var(--muted); white-space:nowrap;">\${esc(localTime(e.t))}</span>
+        </div>\`;
+      }).join('') : '<div style="color:var(--muted); font-size:12px;">Nessun evento di rete o accensione/spegnimento registrato.</div>';
+      patchHtml(document.getElementById('gen-sys-events'), sysHtml);
+    }
+
+    async function loadGeneratorLogs(id) {
+      const panel = document.getElementById('gen-logs-panel');
+      if (!id || !panel) return;
+      try {
+        const data = await api('GET', '/api/generatore/' + encodeURIComponent(id));
+        if (GEN_SELECTED_ID !== id) return;
+        panel.style.display = 'block';
+        patchText(document.getElementById('gen-logs-title'), \`Registri · \${data.voce} (\${data.id})\`);
+        patchText(document.getElementById('gen-log-main-name'), data.log ? \`\${data.log.nome} (\${data.log.righe.length}/\${data.log.totaleRighe} righe)\` : 'nessuno');
+        patchText(document.getElementById('gen-log-main'), data.log ? (data.log.righe.join('\\n') || '(vuoto)') : '(nessun registro generatore)');
+        patchText(document.getElementById('gen-log-coda-name'), data.logCoda ? \`\${data.logCoda.nome} (\${data.logCoda.righe.length}/\${data.logCoda.totaleRighe} righe)\` : 'nessuno');
+        patchText(document.getElementById('gen-log-coda'), data.logCoda ? (data.logCoda.righe.join('\\n') || '(vuoto)') : '(nessun registro coda)');
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    window.selectGenRun = async function(id) {
+      GEN_SELECTED_ID = id;
+      if (GEN_STATE) renderGenerator(GEN_STATE);
+      await loadGeneratorLogs(id);
+    };
+
+    async function loadGenerator() {
+      try {
+        GEN_STATE = await api('GET', '/api/generatore');
+        renderGenerator(GEN_STATE);
+        if (GEN_SELECTED_ID) await loadGeneratorLogs(GEN_SELECTED_ID);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    window.renderGenerator = renderGenerator;
+
     async function loadState() {
       try {
         STATE = await api('GET', '/api/stato');
         renderOrchestratorBar(STATE);
+        renderGeneratorTabBadge(STATE.generatoreStato);
         renderChatAndEvents(STATE);
         renderBoards(STATE);
         renderDone(STATE);
@@ -1942,6 +2359,7 @@ export function renderHtml() {
         renderDomandeAndTodo(STATE);
         renderConsumiAndBudget(STATE);
         renderConversations(await api('GET', '/api/conversazioni'));
+        if (isGenTabOpen()) await loadGenerator();
         if (OPEN_TASK_ID) await refreshOpenTask(OPEN_TASK_ID);
       } catch (e) {
         console.error(e);
@@ -2208,6 +2626,16 @@ export function renderHtml() {
       document.getElementById(id).addEventListener('input', () => STATE && renderTasksTable(STATE));
       document.getElementById(id).addEventListener('change', () => STATE && renderTasksTable(STATE));
     }
+    document.getElementById('gen-filter-universo').addEventListener('change', (e) => {
+      GEN_FILTER_UNIVERSE = e.target.value;
+      if (GEN_STATE) renderGenerator(GEN_STATE);
+    });
+    document.getElementById('btn-gen-close-logs').addEventListener('click', () => {
+      GEN_SELECTED_ID = null;
+      const panel = document.getElementById('gen-logs-panel');
+      if (panel) panel.style.display = 'none';
+      if (GEN_STATE) renderGenerator(GEN_STATE);
+    });
 
     // Domande & To-Do handlers
     document.getElementById('domande-select').addEventListener('change', (e) => {

@@ -575,11 +575,616 @@ export function directCommand(command, repo, { execPath = process.execPath } = {
   return file ? [execPath, file, ...words, ...extra] : command;
 }
 
+/** Maximum number of JSONL lines retained in `.pipeline/generatore-storia.jsonl` (T814). */
+export const MAX_HISTORY_LINES = 2000;
+const MAX_STEP_TRIES = 3;
+const DEFAULT_PLACES = 25;
+const GEN_LOG_NAME_RE = /^generatore-([a-z0-9][a-z0-9_-]*)-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z)\.log$/i;
+const SAFE_GEN_LOG_RE = /^generatore-[a-z0-9][a-z0-9._-]{0,160}\.log$/i;
+const LINE_TIME_RE = /\s+\[(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)\]\s*$/;
+const OUTCOME_STEPS_RE = /^(finito|tetto|interrotto|errore)(?::\s*(.*?))?\s+—\s+(\d+)\s+passi/gm;
+
+const stampToIso = (stamp) => stamp.replace(/^(\d{4}-\d{2}-\d{2}T\d{2})-(\d{2})-(\d{2})-(\d{3}Z)$/, '$1:$2:$3.$4');
+
+/** Classifies a halt/pause reason into a short cause tag for history resumes (`finestra`, `provider`, `spegnimento`, `rete`, `tetto`, `slot`, `altro`). */
+export function classifyStopReason(motivo = '') {
+  const s = String(motivo ?? '');
+  if (/finestra delle 5 ore/i.test(s)) return 'finestra';
+  if (/fermo o sospeso/i.test(s)) return 'provider';
+  if (/pipeline si spegne|ferma\b|spento dall[’']autore|arresto/i.test(s)) return 'spegnimento';
+  if (/\brete\b/i.test(s)) return 'rete';
+  if (/crediti API|tetto/i.test(s)) return 'tetto';
+  if (/slot/i.test(s)) return 'slot';
+  return 'altro';
+}
+
+/** Extracts the trailing ISO timestamp `[YYYY-MM-DDTHH:MM:SSZ]` written by `genera.ts` / `servi.ts`, or undefined. */
+export function parseLogLineTime(line = '') {
+  const m = LINE_TIME_RE.exec(String(line));
+  return m ? m[1] : undefined;
+}
+
+/** Counts completed steps and finds the last step (and its start timestamp, if stamped) in a generator log. */
+export function countLogSteps(text = '') {
+  const s = String(text ?? '');
+  let outcomeSteps;
+  for (const m of s.matchAll(OUTCOME_STEPS_RE)) outcomeSteps = Number(m[3]);
+  let passoCount = 0;
+  let ultimoPasso;
+  let ultimoPassoDal;
+  for (const line of s.split(/\r?\n/)) {
+    const pm = /^passo\s+(\S+)/.exec(line);
+    if (pm) {
+      passoCount++;
+      ultimoPasso = pm[1];
+      ultimoPassoDal = parseLogLineTime(line);
+    }
+  }
+  return {
+    fatti: outcomeSteps !== undefined ? outcomeSteps : (passoCount > 0 ? passoCount : undefined),
+    passiAvviati: passoCount,
+    ...(ultimoPasso ? { ultimoPasso } : {}),
+    ...(ultimoPassoDal ? { ultimoPassoDal } : {}),
+  };
+}
+
+/** Extracts subscription/API rate limits and fatal queue stops from a `generatore-coda-*.log` file. */
+export function parseQueueLog(text = '', meta = {}) {
+  const limiti = [];
+  const byReset = new Map();
+  let fermo;
+  for (const raw of String(text ?? '').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const t = parseLogLineTime(line);
+    const clean = line.replace(LINE_TIME_RE, '').trim();
+    const mReq = /^\[servi\]\s+Richiesta\s+\S+:\s+limit\s+\((.+?reset alle\s+(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z))\)/i.exec(clean);
+    if (mReq) {
+      const reset = mReq[2];
+      let item = byReset.get(reset);
+      if (!item) {
+        item = { ...(meta.id ? { id: meta.id } : {}), ...(meta.voce ? { voce: meta.voce } : {}), ...(meta.universo ? { universo: meta.universo } : {}), reset, messaggio: mReq[1], ...(t ? { t } : {}) };
+        byReset.set(reset, item);
+        limiti.push(item);
+      } else if (t && !item.t) item.t = t;
+      continue;
+    }
+    const mPause = /^\[servi\]\s+Limite raggiunto per\s+(\S+)\.\s+Pausa fino al reset:\s+(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)\s+\(~(\d+)s\)/i.exec(clean);
+    if (mPause) {
+      const reset = mPause[2];
+      const pausaSecondi = Number(mPause[3]);
+      let item = byReset.get(reset);
+      if (!item) {
+        item = { ...(meta.id ? { id: meta.id } : {}), ...(meta.voce ? { voce: meta.voce } : {}), ...(meta.universo ? { universo: meta.universo } : {}), reset, pausaSecondi, messaggio: `limite abbonamento ${mPause[1]} raggiunto`, ...(t ? { t } : {}) };
+        byReset.set(reset, item);
+        limiti.push(item);
+      } else {
+        item.pausaSecondi = pausaSecondi;
+        if (t && !item.t) item.t = t;
+      }
+      continue;
+    }
+    const mStop = /^\[servi\]\s+Mi fermo:\s+(.+?)\.?$/i.exec(clean);
+    if (mStop) {
+      fermo = { messaggio: mStop[1], ...(t ? { t } : {}) };
+    }
+  }
+  return { limiti, ...(fermo ? { fermo } : {}) };
+}
+
+/** Reads `.pipeline/generatore-storia.jsonl`, skipping broken or non-object lines. Never throws. */
+export function readGeneratorHistory(file) {
+  if (!file) return [];
+  let text;
+  try { text = fs.readFileSync(file, 'utf8'); } catch { return []; }
+  const out = [];
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      const obj = JSON.parse(trimmed);
+      if (obj && typeof obj === 'object' && !Array.isArray(obj) && typeof obj.evento === 'string') out.push(obj);
+    } catch { /* broken line skipped */ }
+  }
+  return out;
+}
+
+/** Writes the generator history JSONL trimmed to the last `maxLines` lines. Never throws. */
+export function writeGeneratorHistory(file, events, maxLines = MAX_HISTORY_LINES) {
+  if (!file) return false;
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const slice = events.length > maxLines ? events.slice(-maxLines) : events;
+    const text = slice.map((e) => JSON.stringify(e)).join('\n') + (slice.length ? '\n' : '');
+    const tmp = `${file}.${process.pid}.tmp`;
+    try {
+      fs.writeFileSync(tmp, text);
+      for (let i = 0; ; i++) {
+        try { fs.renameSync(tmp, file); return true; } catch (e) {
+          if (i >= 4 || !['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
+          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25 * (i + 1));
+        }
+      }
+    } catch {
+      try { fs.rmSync(tmp, { force: true }); } catch { /* ignore */ }
+      fs.writeFileSync(file, text);
+      return true;
+    }
+  } catch {
+    return false;
+  }
+}
+
+/** Appends one event to `.pipeline/generatore-storia.jsonl` and trims to `maxLines`. Never throws. */
+export function appendGeneratorHistory(file, event, maxLines = MAX_HISTORY_LINES) {
+  if (!file || !event || typeof event !== 'object') return false;
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const line = `${JSON.stringify(event)}\n`;
+    fs.appendFileSync(file, line);
+    // Keep at most `maxLines` non-empty lines.
+    const raw = fs.readFileSync(file, 'utf8').split(/\r?\n/).filter((l) => l.trim());
+    if (raw.length > maxLines) {
+      const kept = `${raw.slice(-maxLines).join('\n')}\n`;
+      const tmp = `${file}.${process.pid}.tmp`;
+      try {
+        fs.writeFileSync(tmp, kept);
+        fs.renameSync(tmp, file);
+      } catch {
+        try { fs.rmSync(tmp, { force: true }); } catch { /* ignore */ }
+        fs.writeFileSync(file, kept);
+      }
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Classifies a new start of `voce` against prior history events (`prima`, `ripresa`, or `ritentativo` with count). */
+export function classifyStart(events, voce) {
+  let last;
+  let errorCount = 0;
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i];
+    if (e.voce !== voce) continue;
+    if (e.evento !== 'fine' && e.evento !== 'fermata') continue;
+    if (!last) last = e;
+    if (e.evento === 'fine' && e.esito === 'errore') {
+      if (last.evento === 'fine' && last.esito === 'errore') errorCount++;
+      else break;
+    } else {
+      break;
+    }
+  }
+  if (!last || (last.evento === 'fine' && last.esito === 'finito')) return { tipo: 'prima' };
+  if (last.evento === 'fine' && last.esito === 'errore') {
+    return { tipo: 'ritentativo', tentativo: Math.max(1, errorCount), da: 'errore', ...(last.motivo ? { daMotivo: last.motivo } : {}) };
+  }
+  if (last.evento === 'fine' && last.esito === 'rete') {
+    return { tipo: 'ripresa', da: 'rete', ...(last.motivo ? { daMotivo: last.motivo } : {}) };
+  }
+  if (last.evento === 'fermata') {
+    return { tipo: 'ripresa', da: last.da ?? classifyStopReason(last.motivo), ...(last.motivo ? { daMotivo: last.motivo } : {}) };
+  }
+  if (last.evento === 'fine' && last.esito === 'tetto') {
+    return { tipo: 'ripresa', da: 'tetto', ...(last.motivo ? { daMotivo: last.motivo } : {}) };
+  }
+  if (last.evento === 'fine' && last.esito === 'interrotto') {
+    return { tipo: 'ripresa', da: 'spegnimento', ...(last.motivo ? { daMotivo: last.motivo } : {}) };
+  }
+  return { tipo: 'ripresa', da: 'altro' };
+}
+
+/** Parses `generatore:` and `rete (<provider>):` diary lines from `docs/pipeline/orchestrazione.md`. */
+function parseDiaryForGenerator(text = '', netKey = 'claude') {
+  const starts = [];
+  const ends = [];
+  const stops = [];
+  const sysEvents = [];
+  for (const line of String(text ?? '').split(/\r?\n/)) {
+    const m = /^-\s+\[([^\]]+)\]\s+(.+)$/.exec(line.trim());
+    if (!m) continue;
+    const [, t, msg] = m;
+    const ms = Date.parse(t);
+    if (!Number.isFinite(ms)) continue;
+    if (msg.startsWith('generatore:')) {
+      const body = msg.slice('generatore:'.length).trim();
+      if (/^spento\b/i.test(body)) { sysEvents.push({ t, ms, evento: 'spento' }); continue; }
+      if (/^acceso\b/i.test(body)) { sysEvents.push({ t, ms, evento: 'acceso' }); continue; }
+      // Halt: `fermo <u_name> (<motivo>), il lavoro fatto resta...`
+      const mf = /^fermo\s+([a-z0-9_-]+)\s+\((.+)\),\s+il lavoro fatto resta/i.exec(body);
+      if (mf) {
+        stops.push({ t, ms, universo: mf[1], motivo: mf[2], da: classifyStopReason(mf[2]) });
+        continue;
+      }
+      // End: `<u_name> <finito|tetto|interrotto|errore|uscito senza esito>[ (<motivo>)], speso <n> % in questa esecuzione`
+      const me = /^([a-z0-9_-]+)\s+(finito|tetto|interrotto|errore|uscito senza esito)(?:\s+\((.+)\))?,\s+speso\s+(-?\d+(?:\.\d+)?)\s+%\s+in questa esecuzione/i.exec(body);
+      if (me) {
+        const rawEsito = me[2].toLowerCase();
+        ends.push({
+          t, ms, universo: me[1],
+          esito: rawEsito === 'uscito senza esito' ? 'errore' : rawEsito,
+          motivo: me[3] || (rawEsito === 'uscito senza esito' ? 'uscito senza esito' : undefined),
+          speso: Number(me[4]),
+        });
+        continue;
+      }
+      // Start: `ripara <u_name> (script <script>)`
+      const mScript = /^ripara\s+([a-z0-9_-]+)\s+\(script\s+([a-z0-9_-]+)\)/i.exec(body);
+      if (mScript) {
+        starts.push({ t, ms, universo: mScript[1], script: mScript[2], voce: `${mScript[1]}:script-${mScript[2]}` });
+        continue;
+      }
+      // Start: `rigenera <i modelli|il terreno|la libreria|gli oggetti> di <u_name>[ (giro <giro>)] ...`
+      const mRegen = /^rigenera\s+(?:i\s+(modelli)|il\s+(terreno)|la\s+(libreria)|gli\s+(oggetti))\s+di\s+([a-z0-9_-]+)(?:\s+\(giro\s+([a-z0-9-]+)\))?/i.exec(body);
+      if (mRegen) {
+        const mode = (mRegen[1] || mRegen[2] || mRegen[3] || mRegen[4]).toLowerCase();
+        const u = mRegen[5];
+        const giro = mRegen[6];
+        const tettoM = /tetto\s+(\d+(?:\.\d+)?)\s+%/.exec(body);
+        const spesoM = /speso finora\s+(\d+(?:\.\d+)?)\s+%/.exec(body);
+        starts.push({
+          t, ms, universo: u, rigenera: mode, ...(giro ? { giro } : {}),
+          voce: `${u}:rigenera-${mode}${giro ? `-${giro}` : ''}`,
+          ...(tettoM ? { tetto: Number(tettoM[1]) } : {}),
+          ...(spesoM ? { speso0: Number(spesoM[1]) } : {}),
+        });
+        continue;
+      }
+      // Start: `genera <u_name> (<theme>)[ (giro <giro>)] ...`
+      const mGen = /^genera\s+([a-z0-9_-]+)\s+\([^)]*\)(?:\s+\(giro\s+([a-z0-9-]+)\))?/i.exec(body);
+      if (mGen) {
+        const u = mGen[1];
+        const giro = mGen[2];
+        const tettoM = /tetto\s+(\d+(?:\.\d+)?)\s+%/.exec(body);
+        const spesoM = /speso finora\s+(\d+(?:\.\d+)?)\s+%/.exec(body);
+        starts.push({
+          t, ms, universo: u, ...(giro ? { giro } : {}),
+          voce: giro ? `${u}:${giro}` : u,
+          ...(tettoM ? { tetto: Number(tettoM[1]) } : {}),
+          ...(spesoM ? { speso0: Number(spesoM[1]) } : {}),
+        });
+      }
+    } else if (msg.startsWith('rete (')) {
+      const md = /^rete\s+\(([^)]+)\):\s+caduta\s+\((.+?)\)(?:\s+—|$)/i.exec(msg);
+      if (md && (!netKey || md[1] === netKey)) {
+        sysEvents.push({ t, ms, evento: 'rete_caduta', rete: md[1], motivo: md[2] });
+        continue;
+      }
+      const mu = /^rete\s+\(([^)]+)\):\s+tornata\s+\((.+?)\)/i.exec(msg);
+      if (mu && (!netKey || mu[1] === netKey)) {
+        sysEvents.push({ t, ms, evento: 'rete_tornata', rete: mu[1], dettaglio: mu[2] });
+      }
+    }
+  }
+  return { starts, ends, stops, sysEvents };
+}
+
+/**
+ * Reconstructs historical generator events once from existing `.pipeline/log/generatore-*.log` files and
+ * `docs/pipeline/orchestrazione.md` (`generatore:` lines). What is unknown stays empty — never invented (T814).
+ */
+export function reconstructGeneratorHistory({ logsDir, reportFile, provider = 'claude', maxLines = MAX_HISTORY_LINES, excludeIds } = {}) {
+  const diary = parseDiaryForGenerator(reportFile ? readText(reportFile) : '', provider);
+  const usedStarts = new Set();
+  const usedEnds = new Set();
+  const usedStops = new Set();
+  const skipIds = new Set(excludeIds ?? []);
+
+  let names = [];
+  try { names = fs.readdirSync(logsDir); } catch { names = []; }
+  const codaSet = new Set(names.filter((n) => /^generatore-coda-.*\.log$/i.test(n)));
+
+  const logRuns = [];
+  for (const name of names) {
+    if (name.startsWith('generatore-coda-')) continue;
+    const m = GEN_LOG_NAME_RE.exec(name);
+    if (!m) continue;
+    const universo = m[1];
+    const stamp = m[2];
+    const id = `${universo}-${stamp}`;
+    if (skipIds.has(id)) continue;
+    const startIso = stampToIso(stamp);
+    const startMs = Date.parse(startIso);
+    if (!Number.isFinite(startMs)) continue;
+    const full = path.join(logsDir, name);
+    let mtimeMs = startMs;
+    try { mtimeMs = fs.statSync(full).mtimeMs; } catch { /* ignore */ }
+    const text = readText(full);
+    const codaName = `generatore-coda-${stamp}.log`;
+    const logCoda = codaSet.has(codaName) ? codaName : undefined;
+    logRuns.push({ id, universo, stamp, startIso, startMs, mtimeMs, log: name, logCoda, text });
+  }
+  logRuns.sort((a, b) => a.startMs - b.startMs);
+
+  const rawEvents = [];
+  for (let i = 0; i < logRuns.length; i++) {
+    const r = logRuns[i];
+    // Next run start for the same universe (upper bound when pairing diary end/stop lines).
+    let nextSameMs = Infinity;
+    for (let j = i + 1; j < logRuns.length; j++) {
+      if (logRuns[j].universo === r.universo) { nextSameMs = logRuns[j].startMs; break; }
+    }
+
+    // Match diary start within [-5s, +30s].
+    let dStart;
+    let bestStartDiff = Infinity;
+    for (let k = 0; k < diary.starts.length; k++) {
+      if (usedStarts.has(k)) continue;
+      const ds = diary.starts[k];
+      if (ds.universo !== r.universo) continue;
+      const diff = ds.ms - r.startMs;
+      if (diff >= -5_000 && diff <= 30_000 && Math.abs(diff) < bestStartDiff) {
+        bestStartDiff = Math.abs(diff);
+        dStart = { idx: k, ...ds };
+      }
+    }
+    if (dStart) usedStarts.add(dStart.idx);
+
+    const outcome = readOutcome(r.text);
+    const stepsInfo = countLogSteps(r.text);
+    const netErr = generatorNetworkError(r.text, outcome);
+    const codaInfo = r.logCoda ? parseQueueLog(readText(path.join(logsDir, r.logCoda))) : { limiti: [] };
+
+    let voce = dStart?.voce;
+    let rigenera = dStart?.rigenera;
+    if (!voce) {
+      if (/^rigenerazione dei modelli:|^passo rigenera:/m.test(r.text)) {
+        rigenera = 'modelli';
+        voce = `${r.universo}:rigenera-modelli`;
+      } else {
+        voce = r.universo;
+      }
+    }
+
+    rawEvents.push({
+      t: r.startIso,
+      ms: r.startMs,
+      ord: 0,
+      evento: 'partenza',
+      id: r.id,
+      voce,
+      universo: r.universo,
+      log: r.log,
+      ...(r.logCoda ? { logCoda: r.logCoda } : {}),
+      ...(rigenera ? { rigenera } : {}),
+      ...(dStart?.script ? { script: dStart.script } : {}),
+      ...(dStart?.giro ? { giro: dStart.giro } : {}),
+      ...(dStart?.tetto !== undefined ? { tetto: dStart.tetto } : {}),
+      ...(dStart?.speso0 !== undefined ? { speso0: dStart.speso0 } : {}),
+    });
+
+    // Match diary stop (`fermo`) or end line belonging to this run.
+    const upperBound = Math.min(nextSameMs, Math.max(r.mtimeMs, r.startMs) + 180_000);
+    let dStop;
+    for (let k = 0; k < diary.stops.length; k++) {
+      if (usedStops.has(k)) continue;
+      const ds = diary.stops[k];
+      if (ds.universo === r.universo && ds.ms >= r.startMs && ds.ms <= upperBound) {
+        dStop = { idx: k, ...ds };
+        break;
+      }
+    }
+    let dEnd;
+    for (let k = 0; k < diary.ends.length; k++) {
+      if (usedEnds.has(k)) continue;
+      const de = diary.ends[k];
+      if (de.universo === r.universo && de.ms >= r.startMs && de.ms <= upperBound) {
+        dEnd = { idx: k, ...de };
+        break;
+      }
+    }
+    // If both exist, pick whichever came first after startMs.
+    if (dStop && dEnd) {
+      if (dStop.ms <= dEnd.ms) dEnd = undefined;
+      else dStop = undefined;
+    }
+    if (dStop) {
+      usedStops.add(dStop.idx);
+      rawEvents.push({
+        t: dStop.t,
+        ms: dStop.ms,
+        ord: 1,
+        evento: 'fermata',
+        id: r.id,
+        voce,
+        universo: r.universo,
+        log: r.log,
+        ...(r.logCoda ? { logCoda: r.logCoda } : {}),
+        motivo: dStop.motivo,
+        da: dStop.da,
+        ...(stepsInfo.fatti !== undefined ? { passi: stepsInfo.fatti } : {}),
+      });
+    } else if (dEnd) {
+      usedEnds.add(dEnd.idx);
+      const esito = netErr ? 'rete' : (outcome?.esito ?? dEnd.esito);
+      const motivo = netErr ?? outcome?.motivo ?? dEnd.motivo ?? codaInfo.fermo?.messaggio;
+      rawEvents.push({
+        t: dEnd.t,
+        ms: dEnd.ms,
+        ord: 1,
+        evento: 'fine',
+        id: r.id,
+        voce,
+        universo: r.universo,
+        log: r.log,
+        ...(r.logCoda ? { logCoda: r.logCoda } : {}),
+        esito,
+        ...(motivo ? { motivo } : {}),
+        ...(stepsInfo.fatti !== undefined ? { passi: stepsInfo.fatti } : {}),
+        ...(dEnd.speso !== undefined ? { speso: dEnd.speso } : {}),
+      });
+    } else {
+      const endMs = Math.max(r.startMs, r.mtimeMs);
+      const esito = netErr ? 'rete' : outcome?.esito;
+      const motivo = netErr ?? outcome?.motivo ?? (!esito ? codaInfo.fermo?.messaggio : undefined);
+      rawEvents.push({
+        t: new Date(endMs).toISOString(),
+        ms: endMs,
+        ord: 1,
+        evento: 'fine',
+        id: r.id,
+        voce,
+        universo: r.universo,
+        log: r.log,
+        ...(r.logCoda ? { logCoda: r.logCoda } : {}),
+        ...(esito ? { esito } : {}),
+        ...(motivo ? { motivo } : {}),
+        ...(stepsInfo.fatti !== undefined ? { passi: stepsInfo.fatti } : {}),
+      });
+    }
+  }
+
+  for (const se of diary.sysEvents) {
+    rawEvents.push({ ...se, ord: 2 });
+  }
+
+  rawEvents.sort((a, b) => (a.ms - b.ms) || (a.ord - b.ord));
+
+  // Replay chronologically to annotate `tipo`, `da`, `daMotivo`, `tentativo` on every `partenza`.
+  const finalized = [];
+  for (const raw of rawEvents) {
+    const { ms: _ms, ord: _ord, ...ev } = raw;
+    if (ev.evento === 'partenza') {
+      const cls = classifyStart(finalized, ev.voce);
+      finalized.push({ ...ev, ...cls });
+    } else {
+      finalized.push(ev);
+    }
+  }
+  return finalized.length > maxLines ? finalized.slice(-maxLines) : finalized;
+}
+
+/**
+ * Returns the generator history, reconstructing it once from logs + diary if `historyFile` does not exist yet.
+ * Writes `historyFile` only if reconstructed events are non-empty; never throws if disk is read-only.
+ */
+export function ensureGeneratorHistory({ historyFile, logsDir, reportFile, provider = 'claude', maxLines = MAX_HISTORY_LINES, excludeIds } = {}) {
+  if (historyFile && fs.existsSync(historyFile)) return readGeneratorHistory(historyFile);
+  const events = reconstructGeneratorHistory({ logsDir, reportFile, provider, maxLines, excludeIds });
+  if (events.length > 0 && historyFile) writeGeneratorHistory(historyFile, events, maxLines);
+  return events;
+}
+
+/** Aggregates flat history events into execution rows and system events (both newest first). */
+export function aggregateGeneratorRuns(events = [], corrente = undefined, nowMs = Date.now()) {
+  const byId = new Map();
+  const order = [];
+  const systemEvents = [];
+  for (const e of events) {
+    if (e.evento === 'rete_caduta' || e.evento === 'rete_tornata' || e.evento === 'acceso' || e.evento === 'spento') {
+      systemEvents.push(e);
+      continue;
+    }
+    const id = e.id;
+    if (!id) continue;
+    if (e.evento === 'partenza') {
+      const row = {
+        id,
+        voce: e.voce ?? e.universo,
+        universo: e.universo ?? String(e.voce ?? '').split(':')[0],
+        inizio: e.t,
+        fine: null,
+        durataMs: null,
+        tipo: e.tipo ?? 'prima',
+        da: e.da ?? null,
+        daMotivo: e.daMotivo ?? null,
+        tentativo: e.tentativo ?? null,
+        passi: null,
+        speso: null,
+        esito: null,
+        motivo: null,
+        riprova: null,
+        log: e.log ?? null,
+        logCoda: e.logCoda ?? null,
+      };
+      byId.set(id, row);
+      order.push(row);
+    } else if (e.evento === 'fine' || e.evento === 'fermata') {
+      let row = byId.get(id);
+      if (!row) {
+        row = {
+          id,
+          voce: e.voce ?? e.universo,
+          universo: e.universo ?? String(e.voce ?? '').split(':')[0],
+          inizio: e.t,
+          fine: e.t,
+          durataMs: 0,
+          tipo: 'prima',
+          da: null,
+          daMotivo: null,
+          tentativo: null,
+          passi: null,
+          speso: null,
+          esito: null,
+          motivo: null,
+          riprova: null,
+          log: e.log ?? null,
+          logCoda: e.logCoda ?? null,
+        };
+        byId.set(id, row);
+        order.push(row);
+      }
+      row.fine = e.t;
+      const startMs = Date.parse(row.inizio);
+      const endMs = Date.parse(e.t);
+      row.durataMs = Number.isFinite(startMs) && Number.isFinite(endMs) ? Math.max(0, endMs - startMs) : null;
+      row.esito = e.evento === 'fermata' ? 'fermato' : (e.esito ?? null);
+      row.motivo = e.motivo ?? null;
+      if (e.passi !== undefined) row.passi = e.passi;
+      if (e.speso !== undefined) row.speso = e.speso;
+      if (e.riprova) row.riprova = e.riprova;
+      if (e.log && !row.log) row.log = e.log;
+      if (e.logCoda && !row.logCoda) row.logCoda = e.logCoda;
+    }
+  }
+  if (corrente) {
+    const cid = corrente.id ?? (corrente.log ? path.basename(corrente.log).replace(/^generatore-|\.log$/g, '') : undefined);
+    if (cid) {
+      let row = byId.get(cid);
+      if (!row) {
+        row = {
+          id: cid,
+          voce: corrente.chiave ?? entryKey(corrente) ?? corrente.universo,
+          universo: corrente.universo,
+          inizio: corrente.dal,
+          fine: null,
+          durataMs: null,
+          tipo: 'prima',
+          da: null,
+          daMotivo: null,
+          tentativo: null,
+          passi: null,
+          speso: null,
+          esito: 'in corso',
+          motivo: null,
+          riprova: null,
+          log: corrente.logNome ?? (corrente.log ? path.basename(corrente.log) : null),
+          logCoda: corrente.logCoda ?? null,
+        };
+        byId.set(cid, row);
+        order.push(row);
+      }
+      if (!row.fine) {
+        row.esito = 'in corso';
+        const sMs = Date.parse(row.inizio);
+        row.durataMs = Number.isFinite(sMs) ? Math.max(0, nowMs - sMs) : null;
+      }
+    }
+  }
+  return {
+    runs: order.slice().reverse(),
+    systemEvents: systemEvents.slice().reverse(),
+  };
+}
+
 /** The generator's processes and its state file. Every check calls `tick`; `stop` for the shutdown. */
 export class Generator {
-  constructor({ config, stateFile, switchFile, netStateFile, probe, repo, logs, spawnFn = spawn, kill, isAlive, say = () => {}, progressOf, tagFn = tagBackup, styleFn = ensureStyleLines } = {}) {
-    Object.assign(this, { config, stateFile, switchFile, probe, repo, logs, spawnFn, kill, isAlive, say, tagFn, styleFn });
+  constructor({ config, stateFile, switchFile, historyFile, reportFile, netStateFile, probe, repo, logs, spawnFn = spawn, kill, isAlive, say = () => {}, progressOf, tagFn = tagBackup, styleFn = ensureStyleLines } = {}) {
+    Object.assign(this, { config, stateFile, switchFile, reportFile, probe, repo, logs, spawnFn, kill, isAlive, say, tagFn, styleFn });
     this.netStateFile = netStateFile ?? (stateFile ? path.join(path.dirname(stateFile), 'rete.json') : undefined);
+    this.historyFile = historyFile ?? (stateFile ? path.join(path.dirname(stateFile), 'generatore-storia.jsonl') : undefined);
     this.progressOf = progressOf ?? ((name, kind) => readProgress(path.resolve(repo, generatorConf(config).cartellaUniversi), name, kind));
   }
 
@@ -596,10 +1201,60 @@ export class Generator {
   isOff() { return Boolean(readJson(this.switchFile, undefined)?.spento); }
   running(s = this.load()) { return Boolean(s.corrente?.pid && this.isAlive(s.corrente.pid)); }
 
+  ensureHistory(excludeIds) {
+    if (!this.historyFile) return [];
+    this._historyEnsured = true;
+    return ensureGeneratorHistory({ historyFile: this.historyFile, logsDir: this.logs, reportFile: this.reportFile, provider: this.netKey(), excludeIds });
+  }
+
+  recordHistory(event) {
+    if (!this.historyFile) return;
+    if (!this._historyEnsured && !fs.existsSync(this.historyFile)) this.ensureHistory(event?.id ? [event.id] : undefined);
+    appendGeneratorHistory(this.historyFile, event);
+  }
+
+  /** Keeps network outage drop/recovery events in `generatore-storia.jsonl` without duplicates. */
+  syncNetworkHistory(net, nowMs) {
+    if (!this.historyFile) return;
+    const key = this.netKey();
+    const history = readGeneratorHistory(this.historyFile);
+    let lastNet;
+    for (let i = history.length - 1; i >= 0; i--) {
+      const e = history[i];
+      if ((e.evento === 'rete_caduta' || e.evento === 'rete_tornata') && (!e.rete || e.rete === key)) {
+        lastNet = e;
+        break;
+      }
+    }
+    if (net?.stato === 'giu') {
+      if (lastNet?.evento !== 'rete_caduta' || (net.caduta && lastNet.caduta && lastNet.caduta !== net.caduta)) {
+        this.recordHistory({
+          t: net.caduta ?? new Date(nowMs).toISOString(),
+          evento: 'rete_caduta',
+          rete: key,
+          motivo: net.motivo ?? 'connessione fallita',
+          ...(net.caduta ? { caduta: net.caduta } : {}),
+        });
+      }
+    } else if (lastNet?.evento === 'rete_caduta' && (!net || (net.stato === 'verifica' && net.segnalataTornata))) {
+      const dropMs = Date.parse(lastNet.caduta ?? lastNet.t);
+      const durataMs = Number.isFinite(dropMs) ? Math.max(0, nowMs - dropMs) : undefined;
+      this.recordHistory({
+        t: new Date(nowMs).toISOString(),
+        evento: 'rete_tornata',
+        rete: key,
+        ...(lastNet.motivo ? { motivo: lastNet.motivo } : {}),
+        ...(lastNet.caduta ? { caduta: lastNet.caduta } : {}),
+        ...(durataMs !== undefined ? { durataMs } : {}),
+      });
+    }
+  }
+
   /** Async check with lightweight network probe before restarting after a network outage (T648, ADR-0331). */
   async tickAsync({ budget = {}, stopping = false, nowMs = Date.now(), probe = this.probe } = {}) {
     if (this.netStateFile && isNetworkDown(this.netKey(), { stateFile: this.netStateFile })) {
-      await checkNetwork(this.netKey(), { ...this.netOpts(nowMs), ...(probe ? { probe } : {}) });
+      const res = await checkNetwork(this.netKey(), { ...this.netOpts(nowMs), ...(probe ? { probe } : {}) });
+      if (res?.checked && res.ok) this.syncNetworkHistory(res.entry, nowMs);
     }
     return this.tick({ budget, stopping, nowMs });
   }
@@ -611,6 +1266,7 @@ export class Generator {
     const b = budget[conf.provider] ?? {};
     if (s.corrente && !this.isAlive(s.corrente.pid)) this.ended(s, b, nowMs);
     let net = this.netStateFile ? networkEntry(this.netKey(), { stateFile: this.netStateFile }) : undefined;
+    this.syncNetworkHistory(net, nowMs);
     // If a sync caller did not run `checkNetwork` / `tickAsync` and no probe is attached, let the retry run once due.
     if (net?.stato === 'giu' && nowMs >= Date.parse(net.prossimo) && !this.probe) net = { ...net, stato: 'verifica' };
     const d = generatorDecision({
@@ -631,7 +1287,21 @@ export class Generator {
     const conf = this.conf;
     const key = entryKey(u);
     const fail = (motivo) => {
-      s.universi = { ...s.universi, [key]: { stato: 'errore', motivo, t: new Date(nowMs).toISOString(), fino: new Date(nowMs + RETRY_MS).toISOString() } };
+      const t = new Date(nowMs).toISOString();
+      const fino = new Date(nowMs + RETRY_MS).toISOString();
+      s.universi = { ...s.universi, [key]: { stato: 'errore', motivo, t, fino } };
+      this.recordHistory({
+        t,
+        evento: 'fine',
+        id: `${u.universo}-${t.replace(/[:.]/g, '-')}`,
+        voce: key,
+        universo: u.universo,
+        esito: 'errore',
+        motivo,
+        passi: 0,
+        speso: 0,
+        riprova: fino,
+      });
       this.say(`generatore: voce ${key} fermata (${motivo})`);
     };
     const built = buildCommand(conf, u, d.tetto);
@@ -655,21 +1325,48 @@ export class Generator {
       const styled = this.styleFn(repoDir, u.righeStile);
       if (styled && typeof styled === 'object' && styled.errore) { fail(styled.errore); return; }
     }
+    // Ensure historical backfill runs BEFORE creating the new log file so the new run is never misread as past.
+    const history = this.ensureHistory();
     fs.mkdirSync(this.logs, { recursive: true });
     const stamp = new Date(nowMs).toISOString().replace(/[:.]/g, '-');
-    const log = path.join(this.logs, `generatore-${u.universo}-${stamp}.log`);
+    const id = `${u.universo}-${stamp}`;
+    const logName = `generatore-${u.universo}-${stamp}.log`;
+    const log = path.join(this.logs, logName);
+    const logCodaName = `generatore-coda-${stamp}.log`;
     const coda = built.script || conf.via === 'diretta' ? undefined : this.serveQueue(stamp, nowMs);
     const pid = this.spawnLogged(built.args, log);
     if (!pid) { if (coda) this.kill(coda); return; }
     const giro = giroOf(u);
+    const prog0 = u.script ? undefined : this.progressOf(u.universo, kindOf(u));
+    const passi0 = Array.isArray(prog0?.passi) ? prog0.passi.length : 0;
+    const startKind = classifyStart(history, key);
+    const dal = new Date(nowMs).toISOString();
     s.corrente = {
+      id,
       universo: u.universo,
       ...(u.rigenera ? { rigenera: u.rigenera } : {}),
       ...(u.script ? { script: u.script } : {}),
       ...(giro ? { giro } : {}),
       ...(key !== u.universo ? { chiave: key } : {}),
-      tettoSettimana: u.tettoSettimana ?? 10, tetto: d.tetto, speso0: u.speso, pid, ...(coda ? { coda } : {}), dal: new Date(nowMs).toISOString(), log,
+      tettoSettimana: u.tettoSettimana ?? 10, tetto: d.tetto, speso0: u.speso, passi0, pid,
+      ...(coda ? { coda, logCoda: logCodaName } : {}),
+      dal, log, logNome: logName,
     };
+    this.recordHistory({
+      t: dal,
+      evento: 'partenza',
+      id,
+      voce: key,
+      universo: u.universo,
+      log: logName,
+      ...(coda ? { logCoda: logCodaName } : {}),
+      ...(u.rigenera ? { rigenera: u.rigenera } : {}),
+      ...(u.script ? { script: u.script } : {}),
+      ...(giro ? { giro } : {}),
+      tetto: d.tetto,
+      speso0: u.speso,
+      ...startKind,
+    });
     const netEntry = this.netStateFile ? networkEntry(this.netKey(), { stateFile: this.netStateFile }) : undefined;
     const what = u.script ? `ripara ${u.universo} (script ${u.script})`
       : u.rigenera ? `${regenPhrase(u.rigenera)} ${u.universo}${giro ? ` (giro ${giro})` : ''}`
@@ -710,25 +1407,75 @@ export class Generator {
     if (run.coda) this.kill(run.coda);
     const logText = readText(run.log);
     const outcome = readOutcome(logText);
-    const speso = run.script ? 0 : weekSpent(this.progressOf(run.universo, kindOf(run)), b.resetSettimana);
+    const prog = run.script ? undefined : this.progressOf(run.universo, kindOf(run));
+    const speso = run.script ? 0 : weekSpent(prog, b.resetSettimana);
+    const stepInfo = countLogSteps(logText);
+    const passi = stepInfo.fatti ?? (Array.isArray(prog?.passi) && run.passi0 !== undefined ? Math.max(0, prog.passi.length - run.passi0) : 0);
+    const key = run.chiave ?? entryKey(run) ?? run.universo;
+    const runId = run.id ?? (run.log ? path.basename(run.log).replace(/^generatore-|\.log$/g, '') : `${run.universo}-${new Date(nowMs).toISOString().replace(/[:.]/g, '-')}`);
+    const logName = run.logNome ?? (run.log ? path.basename(run.log) : undefined);
     const net = generatorNetworkError(logText, outcome);
+    const t = new Date(nowMs).toISOString();
     if (net) {
       // Network / access failure (T648, ADR-0331): do not mark the universe in error for hours; wait and retry on recovery.
-      if (this.netStateFile) recordNetworkDown(this.netKey(), net, this.netOpts(nowMs));
+      const netRec = this.netStateFile ? recordNetworkDown(this.netKey(), net, this.netOpts(nowMs)) : undefined;
       s.ultimo = {
         universo: run.universo,
         ...(run.rigenera ? { rigenera: run.rigenera } : {}),
         ...(run.script ? { script: run.script } : {}),
         ...(run.giro ? { giro: run.giro } : {}),
-        esito: 'rete', motivo: net, fine: new Date(nowMs).toISOString(), speso: round(speso - (run.speso0 ?? 0)),
+        esito: 'rete', motivo: net, fine: t, speso: round(speso - (run.speso0 ?? 0)),
       };
+      this.recordHistory({
+        t,
+        evento: 'fine',
+        id: runId,
+        voce: key,
+        universo: run.universo,
+        ...(logName ? { log: logName } : {}),
+        ...(run.logCoda ? { logCoda: run.logCoda } : {}),
+        esito: 'rete',
+        motivo: net,
+        passi,
+        speso: s.ultimo.speso,
+      });
+      if (!netRec || netRec.first) {
+        this.recordHistory({
+          t: netRec?.caduta ?? t,
+          evento: 'rete_caduta',
+          rete: this.netKey(),
+          motivo: net,
+          ...(netRec?.caduta ? { caduta: netRec.caduta } : {}),
+        });
+      }
       s.corrente = undefined;
       return;
     }
     if (this.netStateFile && (outcome?.esito === 'finito' || outcome?.esito === 'tetto')) {
-      confirmNetworkUp(this.netKey(), this.netOpts(nowMs));
+      const before = networkEntry(this.netKey(), { stateFile: this.netStateFile });
+      const confirmed = confirmNetworkUp(this.netKey(), this.netOpts(nowMs));
+      if (confirmed && before && !before.segnalataTornata) {
+        this.syncNetworkHistory(undefined, nowMs);
+      }
     }
     settle(s, run, outcome, { speso, reset: b.resetSettimana, nowMs });
+    const esito = outcome?.esito ?? 'errore';
+    const motivo = outcome ? outcome.motivo : 'uscito senza esito';
+    const riprova = esito === 'errore' ? s.universi?.[key]?.fino : undefined;
+    this.recordHistory({
+      t,
+      evento: 'fine',
+      id: runId,
+      voce: key,
+      universo: run.universo,
+      ...(logName ? { log: logName } : {}),
+      ...(run.logCoda ? { logCoda: run.logCoda } : {}),
+      esito,
+      ...(motivo ? { motivo } : {}),
+      passi,
+      speso: s.ultimo.speso,
+      ...(riprova ? { riprova } : {}),
+    });
     s.corrente = undefined;
     this.say(`generatore: ${run.universo} ${outcome?.esito ?? 'uscito senza esito'}${outcome?.motivo ? ` (${outcome.motivo})` : ''}, speso ${s.ultimo.speso} % in questa esecuzione`);
   }
@@ -739,14 +1486,37 @@ export class Generator {
     if (!run) return;
     this.kill(run.pid);
     if (run.coda) this.kill(run.coda);
-    const speso = run.script ? 0 : weekSpent(this.progressOf(run.universo, kindOf(run)), b.resetSettimana);
+    const prog = run.script ? undefined : this.progressOf(run.universo, kindOf(run));
+    const speso = run.script ? 0 : weekSpent(prog, b.resetSettimana);
+    const logText = readText(run.log);
+    const stepInfo = countLogSteps(logText);
+    const passi = Array.isArray(prog?.passi) && run.passi0 !== undefined
+      ? Math.max(0, prog.passi.length - run.passi0)
+      : (stepInfo.fatti ?? Math.max(0, (stepInfo.passiAvviati ?? 0) - 1));
+    const key = run.chiave ?? entryKey(run) ?? run.universo;
+    const runId = run.id ?? (run.log ? path.basename(run.log).replace(/^generatore-|\.log$/g, '') : `${run.universo}-${new Date(nowMs).toISOString().replace(/[:.]/g, '-')}`);
+    const logName = run.logNome ?? (run.log ? path.basename(run.log) : undefined);
+    const t = new Date(nowMs).toISOString();
     s.ultimo = {
       universo: run.universo,
       ...(run.rigenera ? { rigenera: run.rigenera } : {}),
       ...(run.script ? { script: run.script } : {}),
       ...(run.giro ? { giro: run.giro } : {}),
-      esito: 'fermato', motivo, fine: new Date(nowMs).toISOString(), speso: round(speso - (run.speso0 ?? 0)),
+      esito: 'fermato', motivo, fine: t, speso: round(speso - (run.speso0 ?? 0)),
     };
+    this.recordHistory({
+      t,
+      evento: 'fermata',
+      id: runId,
+      voce: key,
+      universo: run.universo,
+      ...(logName ? { log: logName } : {}),
+      ...(run.logCoda ? { logCoda: run.logCoda } : {}),
+      motivo,
+      da: classifyStopReason(motivo),
+      passi,
+      speso: s.ultimo.speso,
+    });
     s.corrente = undefined;
     this.say(`generatore: fermo ${run.universo} (${motivo}), il lavoro fatto resta e riprende da lì`);
   }
@@ -792,7 +1562,470 @@ export class Generator {
 }
 
 /** The author's switch (`generatore spegni|accendi`): a file of its own, so it never races with the running pipeline. */
-export function setGeneratorSwitch(switchFile, spento, chi) {
-  if (spento) writeJson(switchFile, { spento: true, t: new Date().toISOString(), ...(chi ? { chi } : {}) });
+export function setGeneratorSwitch(switchFile, spento, chi, { historyFile, nowMs = Date.now() } = {}) {
+  if (spento) writeJson(switchFile, { spento: true, t: new Date(nowMs).toISOString(), ...(chi ? { chi } : {}) });
   else fs.rmSync(switchFile, { force: true });
+  const hFile = historyFile ?? (switchFile ? path.join(path.dirname(switchFile), 'generatore-storia.jsonl') : undefined);
+  if (hFile) {
+    appendGeneratorHistory(hFile, {
+      t: new Date(nowMs).toISOString(),
+      evento: spento ? 'spento' : 'acceso',
+      ...(chi ? { chi } : {}),
+    });
+  }
+}
+
+/** Classifies a deferred step id into one of the six generation phases. */
+export function stepPhaseOf(stepId = '') {
+  const s = String(stepId ?? '');
+  if (s === 'genesi') return 'genesi';
+  if (s.startsWith('libreria:') || s.startsWith('giro:')) return 'libreria';
+  if (s.startsWith('luogo:')) return 'luoghi';
+  if (s.startsWith('modello:') || s.startsWith('rigenera:') || s.startsWith('ambiente:') || s.startsWith('terreno:') || s.startsWith('oggetto:') || s.startsWith('oggetti:') || s.startsWith('rete:')) return 'modelli';
+  if (s.startsWith('brano:')) return 'brani';
+  if (s.startsWith('interno:')) return 'interni';
+  return 'modelli';
+}
+
+const PHASE_META = [
+  { id: 'genesi', etichetta: 'Genesi' },
+  { id: 'libreria', etichetta: 'Libreria' },
+  { id: 'luoghi', etichetta: 'Luoghi' },
+  { id: 'modelli', etichetta: 'Modelli' },
+  { id: 'brani', etichetta: 'Brani' },
+  { id: 'interni', etichetta: 'Interni' },
+];
+
+/** Extracts the flag value of an entry's `argomenti` (or command), if present. */
+function argValue(entry, flag) {
+  if (!Array.isArray(entry?.argomenti)) return undefined;
+  for (let i = 0; i < entry.argomenti.length - 1; i += 2) {
+    if (entry.argomenti[i] === flag) return entry.argomenti[i + 1];
+  }
+  return undefined;
+}
+
+/** Computes phase progress (`Genesi`, `Libreria`, `Luoghi`, `Modelli`, `Brani`, `Interni`) for an active or selected run. */
+function buildPhases(progress, entry, activeStepId, logText = '') {
+  const counts = { genesi: 0, libreria: 0, luoghi: 0, modelli: 0, brani: 0, interni: 0 };
+  for (const id of progress?.passi ?? []) {
+    const p = stepPhaseOf(id);
+    if (counts[p] !== undefined) counts[p]++;
+  }
+  const activePhase = activeStepId ? stepPhaseOf(activeStepId) : null;
+  const isPlain = !entry?.rigenera && !entry?.script;
+  const tipiRaw = argValue(entry, '--tipi');
+  const tipiTotal = tipiRaw ? tipiRaw.split(',').filter(Boolean).length : null;
+  const regenLogTotal = /rigenerazione dei modelli:\s+(\d+)\s+tipi/i.exec(logText);
+  const modelliTotal = tipiTotal ?? (regenLogTotal ? Number(regenLogTotal[1]) : null);
+  const placesArg = argValue(entry, '--luoghi');
+  const luoghiTotal = isPlain ? (placesArg && Number.isFinite(Number(placesArg)) ? Number(placesArg) : DEFAULT_PLACES) : null;
+
+  return PHASE_META.map(({ id, etichetta }) => {
+    const fatti = counts[id];
+    let totale = null;
+    if (id === 'genesi' && isPlain) totale = 1;
+    else if (id === 'luoghi' && luoghiTotal !== null) totale = luoghiTotal;
+    else if (id === 'modelli' && modelliTotal !== null) totale = modelliTotal;
+    const mancano = totale !== null ? Math.max(0, totale - fatti) : null;
+    return { id, etichetta, fatti, totale, mancano, inCorso: activePhase === id };
+  }).filter((p) => isPlain || p.fatti > 0 || p.inCorso || (entry?.rigenera === 'modelli' && (p.id === 'modelli' || p.id === 'interni')) || (entry?.rigenera === 'libreria' && p.id === 'libreria') || (entry?.rigenera === 'terreno' && p.id === 'modelli') || (entry?.rigenera === 'oggetti' && p.id === 'modelli'));
+}
+
+/**
+ * Reads the disk queue safely for monitoring (T814): returns ONLY `agente`, `compito`, `ora` — NEVER prompt, system,
+ * schema, or any other text. `*.presa.json` files born before `runStartMs` (or when no run is active) are leftovers
+ * from killed processes and are excluded.
+ */
+export function inspectQueue(universesDir, provider, { runStartMs, isAlive = pidAlive, nowMs = Date.now() } = {}) {
+  const qDir = fs.existsSync(path.join(universesDir, '.queue'))
+    ? path.join(universesDir, '.queue')
+    : path.join(universesDir, '.coda');
+  const beat = readJson(path.join(qDir, `servitore-${provider}.json`), undefined);
+  let servitore = null;
+  if (beat && typeof beat === 'object') {
+    const ageMs = nowMs - Date.parse(beat.tempo);
+    const vivo = Number.isFinite(ageMs) && ageMs < 30_000 && Boolean(isAlive(beat.pid));
+    servitore = {
+      vivo,
+      ...(Number.isInteger(beat.pid) ? { pid: beat.pid } : {}),
+      ...(typeof beat.tempo === 'string' ? { battito: beat.tempo } : {}),
+      ...(Number.isFinite(ageMs) ? { etaSecondi: Math.max(0, Math.round(ageMs / 1000)) } : {}),
+    };
+  }
+  const inVolo = [];
+  const inAttesa = [];
+  let names = [];
+  try { names = fs.readdirSync(qDir).sort(); } catch { names = []; }
+  for (const name of names) {
+    const isTaken = name.endsWith('.presa.json');
+    const isWait = name.endsWith('.richiesta.json');
+    if (!isTaken && !isWait) continue;
+    const full = path.join(qDir, name);
+    let stat;
+    try { stat = fs.statSync(full); } catch { continue; }
+    const req = readJson(full, undefined);
+    if (!req || typeof req !== 'object') continue;
+    if (provider && req.provider && req.provider !== provider) continue;
+    const createdMs = typeof req.creata === 'string' && Number.isFinite(Date.parse(req.creata)) ? Date.parse(req.creata) : stat.mtimeMs;
+    if (isTaken) {
+      // Stale `.presa.json` left by killed processes before the current run do not count.
+      if (!Number.isFinite(runStartMs) || createdMs < runStartMs) continue;
+    }
+    const item = {
+      agente: typeof req.agent === 'string' ? req.agent : '',
+      compito: typeof req.task === 'string' ? req.task : '',
+      ora: typeof req.creata === 'string' ? req.creata : new Date(stat.mtimeMs).toISOString(),
+    };
+    if (isTaken) inVolo.push(item);
+    else inAttesa.push(item);
+  }
+  return { servitore, inVolo, inAttesa };
+}
+
+/** Fast status for the pipeline web tab label (`in corso`, `fermo`, `errore`), without scanning logs or history. */
+export function generatorQuickStatus({ config = {}, stateFile, switchFile, netStateFile, repo, isAlive = pidAlive, nowMs = Date.now() } = {}) {
+  const conf = generatorConf(config);
+  const state = readJson(stateFile, {});
+  if (state.corrente?.pid && isAlive(state.corrente.pid)) return 'in corso';
+  const netKey = netKeyOf(conf.provider, config);
+  const net = netStateFile ? networkEntry(netKey, { stateFile: netStateFile }) : undefined;
+  if (net?.stato === 'giu') return 'errore';
+  const universesDir = repo ? path.resolve(repo, conf.cartellaUniversi) : undefined;
+  const spend = universesDir ? apiSpend(readApiLedger(path.join(universesDir, '.queue', API_LEDGER)), conf, nowMs) : undefined;
+  if (spend?.illeggibile || spend?.fermo) return 'errore';
+  const list = Array.isArray(config.generazione) ? config.generazione : [];
+  for (const u of list) {
+    if (entryError(u)) return 'errore';
+    const e = state.universi?.[entryKey(u)];
+    if (e?.stato === 'errore' && isOut(e, nowMs)) return 'errore';
+  }
+  return 'fermo';
+}
+
+/**
+ * Builds the full read-only snapshot for `GET /api/generatore` (T814): live progress, phases, current step, queue
+ * (without prompts), open errors/retries/limits/network outage, configured list in serving order, and execution history.
+ */
+export function buildGeneratorSnapshot({ config = {}, stateFile, switchFile, historyFile, netStateFile, reportFile, repo, logs, budget = {}, isAlive = pidAlive, nowMs = Date.now() } = {}) {
+  const conf = generatorConf(config);
+  const state = readJson(stateFile, {});
+  const switchInfo = readJson(switchFile, undefined);
+  const spento = Boolean(switchInfo?.spento);
+  const b = budget?.[conf.provider] ?? {};
+  const resetSettimana = b.resetSettimana;
+  const sessionCounter = (b.contatori ?? []).find((c) => c.finestra === '5 ore' || c.finestra === 'sessione');
+  const resetSessione = sessionCounter?.reset ?? null;
+  const netKey = netKeyOf(conf.provider, config);
+  const net = netStateFile ? networkEntry(netKey, { stateFile: netStateFile }) : undefined;
+  const universesDir = repo ? path.resolve(repo, conf.cartellaUniversi) : '';
+  const spend = universesDir ? apiSpend(readApiLedger(path.join(universesDir, '.queue', API_LEDGER)), conf, nowMs) : undefined;
+  const liveRun = state.corrente?.pid && isAlive(state.corrente.pid) ? state.corrente : null;
+
+  const list = Array.isArray(config.generazione) ? config.generazione : [];
+  const progressOf = (name, kind) => (universesDir ? readProgress(universesDir, name, kind) : undefined);
+
+  const liveId = liveRun ? (liveRun.id ?? (liveRun.log ? path.basename(liveRun.log).replace(/^generatore-|\.log$/g, '') : undefined)) : undefined;
+  const history = ensureGeneratorHistory({ historyFile, logsDir: logs, reportFile, provider: netKey, excludeIds: liveId ? [liveId] : undefined });
+  const { runs, systemEvents } = aggregateGeneratorRuns(history, liveRun ?? undefined, nowMs);
+
+  // Configured entries in serving order + open errors / step tries.
+  const vociInErrore = [];
+  const passiFalliti = [];
+  const passiLasciati = [];
+  const seenKeys = new Set();
+  const lista = list.map((u, indice) => {
+    const voce = entryKey(u) ?? u.universo;
+    seenKeys.add(voce);
+    const bad = entryError(u);
+    const st = state.universi?.[voce];
+    const prog = u.script !== undefined ? undefined : progressOf(u.universo, kindOf(u));
+    const speso = u.script !== undefined ? 0 : weekSpent(prog, resetSettimana);
+    const tettoSettimana = u.script !== undefined ? null : (u.tettoSettimana ?? 10);
+    const passiFatti = Array.isArray(prog?.passi) ? prog.passi.length : 0;
+    let falliti = 0;
+    let lasciati = 0;
+    const doneSet = new Set(prog?.passi ?? []);
+    for (const [passo, n] of Object.entries(prog?.tries ?? {})) {
+      if (!Number.isInteger(n) || n <= 0 || doneSet.has(passo)) continue;
+      if (n >= MAX_STEP_TRIES) {
+        lasciati++;
+        passiLasciati.push({ voce, universo: u.universo, passo, tentativi: n, maxTentativi: MAX_STEP_TRIES });
+      } else {
+        falliti++;
+        passiFalliti.push({ voce, universo: u.universo, passo, tentativi: n, maxTentativi: MAX_STEP_TRIES });
+      }
+    }
+    const isRunningThis = Boolean(liveRun && (liveRun.chiave ?? entryKey(liveRun) ?? liveRun.universo) === voce);
+    let statoVoce = 'in attesa';
+    let motivo = null;
+    let fino = null;
+    if (isRunningThis) {
+      statoVoce = 'in corso';
+    } else if (bad) {
+      statoVoce = 'errore';
+      motivo = bad;
+      vociInErrore.push({ voce, universo: u.universo, motivo: bad, t: st?.t ?? null, riprova: st?.fino ?? null });
+    } else if (st?.stato === 'finito') {
+      statoVoce = 'finito';
+    } else if (st?.stato === 'errore' && isOut(st, nowMs)) {
+      statoVoce = 'errore';
+      motivo = st.motivo ?? 'errore';
+      fino = st.fino ?? null;
+      vociInErrore.push({ voce, universo: u.universo, motivo, t: st.t ?? null, riprova: fino });
+    } else if ((st?.stato === 'tetto' && isOut(st, nowMs)) || (tettoSettimana !== null && !conf.api && speso >= tettoSettimana)) {
+      statoVoce = 'tetto';
+      fino = st?.fino ?? resetSettimana ?? null;
+    }
+    return {
+      indice: indice + 1,
+      voce,
+      universo: u.universo,
+      tipo: u.script !== undefined ? 'script' : u.rigenera ? 'rigenera' : 'genera',
+      ...(u.ambientazione ? { ambientazione: u.ambientazione } : {}),
+      ...(u.rigenera ? { rigenera: u.rigenera } : {}),
+      ...(u.script ? { script: u.script } : {}),
+      ...(giroOf(u) ? { giro: giroOf(u) } : {}),
+      ...(Array.isArray(u.argomenti) && u.argomenti.length ? { argomenti: u.argomenti } : {}),
+      stato: statoVoce,
+      motivo,
+      fino,
+      speso,
+      tettoSettimana,
+      passiFatti,
+      passiFalliti: falliti,
+      passiLasciati: lasciati,
+    };
+  });
+
+  // Also include active errors in state.universi for entries no longer in config.generazione (if still open).
+  for (const [voce, st] of Object.entries(state.universi ?? {})) {
+    if (seenKeys.has(voce)) continue;
+    if (st?.stato === 'errore' && isOut(st, nowMs)) {
+      vociInErrore.push({ voce, universo: voce.split(':')[0], motivo: st.motivo ?? 'errore', t: st.t ?? null, riprova: st.fino ?? null });
+    }
+  }
+
+  // Current run details (phases, current step, queue).
+  const runStartMs = liveRun?.dal ? Date.parse(liveRun.dal) : undefined;
+  const coda = universesDir ? inspectQueue(universesDir, conf.provider, { runStartMs, isAlive, nowMs }) : { servitore: null, inVolo: [], inAttesa: [] };
+
+  let liveDetail = null;
+  if (liveRun) {
+    const voce = liveRun.chiave ?? entryKey(liveRun) ?? liveRun.universo;
+    const matchedEntry = list.find((u) => entryKey(u) === voce) ?? liveRun;
+    const prog = liveRun.script ? undefined : progressOf(liveRun.universo, kindOf(liveRun));
+    const logPath = liveRun.log && fs.existsSync(liveRun.log)
+      ? liveRun.log
+      : (logs && liveRun.logNome ? path.join(logs, path.basename(liveRun.logNome)) : undefined);
+    const logText = logPath ? readText(logPath) : '';
+    const stepsInfo = countLogSteps(logText);
+    const doneSet = new Set(prog?.passi ?? []);
+    const activeStepId = stepsInfo.ultimoPasso && !doneSet.has(stepsInfo.ultimoPasso) ? stepsInfo.ultimoPasso : (stepsInfo.ultimoPasso ?? null);
+    const passoCorrente = activeStepId ? { id: activeStepId, dal: stepsInfo.ultimoPassoDal ?? null } : null;
+    const spesoSettimana = liveRun.script ? 0 : weekSpent(prog, resetSettimana);
+    const spesoEsecuzione = round(spesoSettimana - (liveRun.speso0 ?? 0));
+    liveDetail = {
+      id: liveRun.id ?? (logPath ? path.basename(logPath).replace(/^generatore-|\.log$/g, '') : voce),
+      voce,
+      universo: liveRun.universo,
+      ...(liveRun.rigenera ? { rigenera: liveRun.rigenera } : {}),
+      ...(liveRun.script ? { script: liveRun.script } : {}),
+      ...(liveRun.giro ? { giro: liveRun.giro } : {}),
+      pid: liveRun.pid,
+      dal: liveRun.dal,
+      durataMs: Number.isFinite(runStartMs) ? Math.max(0, nowMs - runStartMs) : null,
+      log: liveRun.logNome ?? (liveRun.log ? path.basename(liveRun.log) : null),
+      logCoda: liveRun.logCoda ?? null,
+      tetto: liveRun.tetto ?? null,
+      tettoSettimana: liveRun.tettoSettimana ?? null,
+      spesoSettimana,
+      spesoEsecuzione,
+      passiFatti: Array.isArray(prog?.passi) ? prog.passi.length : (stepsInfo.fatti ?? 0),
+      passoCorrente,
+      fasi: buildPhases(prog, matchedEntry, activeStepId, logText),
+    };
+  }
+
+  // Collect recent rate limits from current and last few queue logs.
+  const limiti = [];
+  const limitSeen = new Set();
+  const recentForLimits = runs.slice(0, 10);
+  for (const r of recentForLimits) {
+    if (!r.logCoda || !logs) continue;
+    const base = path.basename(r.logCoda);
+    if (!SAFE_GEN_LOG_RE.test(base)) continue;
+    const qText = readText(path.join(logs, base));
+    if (!qText) continue;
+    const parsed = parseQueueLog(qText, { id: r.id, voce: r.voce, universo: r.universo });
+    for (const lim of parsed.limiti) {
+      const k = `${r.id}|${lim.reset}`;
+      if (limitSeen.has(k)) continue;
+      limitSeen.add(k);
+      const resetMs = Date.parse(lim.reset);
+      const attiva = Number.isFinite(resetMs) && resetMs > nowMs;
+      // Show active limits, limits of the running job, or limits from the last 48h.
+      if (attiva || r.esito === 'in corso' || (Number.isFinite(resetMs) && nowMs - resetMs < 48 * 3_600_000)) {
+        limiti.push({ ...lim, attiva });
+      }
+    }
+  }
+  if (spend?.fermo) {
+    limiti.unshift({
+      id: null,
+      voce: null,
+      universo: null,
+      t: spend.fermo.t ?? null,
+      reset: null,
+      pausaSecondi: null,
+      attiva: true,
+      messaggio: spend.fermo.motivo,
+    });
+  }
+
+  // Determine stop reason and next expected restart when not running.
+  const decision = generatorDecision({
+    conf,
+    list,
+    state: { ...state, spento },
+    b,
+    stopping: false,
+    running: Boolean(liveRun),
+    nowMs,
+    progressOf: conf.api ? () => undefined : progressOf,
+    api: spend,
+    net,
+  });
+  const attesa = liveRun ? null : (state.attesa ?? (decision.azione === 'attende' ? decision.motivo : null));
+  let riparte = null;
+  let riparteMotivo = null;
+  if (!liveRun && conf.acceso && !spento) {
+    if (net?.stato === 'giu' && net.prossimo) {
+      riparte = net.prossimo;
+      riparteMotivo = 'prossimo controllo rete';
+    } else if (!conf.api && b.fermoFino && Date.parse(b.fermoFino) > nowMs) {
+      riparte = b.fermoFino;
+      riparteMotivo = `ripresa ${conf.provider}`;
+    } else if (!conf.api && typeof b.sospeso === 'string' && Number.isFinite(Date.parse(b.sospeso)) && Date.parse(b.sospeso) > nowMs) {
+      riparte = b.sospeso;
+      riparteMotivo = `fine sospensione ${conf.provider}`;
+    } else if (!conf.api && (b.sessione ?? b.residuo ?? 100) < conf.sessioneMinima && resetSessione) {
+      riparte = resetSessione;
+      riparteMotivo = 'reset finestra 5 ore';
+    } else if (attesa === 'nessun universo da generare' || decision.motivo === 'nessun universo da generare') {
+      let bestMs = Infinity;
+      for (const item of lista) {
+        if ((item.stato === 'errore' || item.stato === 'tetto') && item.fino) {
+          const ms = Date.parse(item.fino);
+          if (Number.isFinite(ms) && ms > nowMs && ms < bestMs) {
+            bestMs = ms;
+            riparte = item.fino;
+            riparteMotivo = item.stato === 'errore' ? `ritentativo ${item.voce}` : 'reset settimana';
+          }
+        }
+      }
+    }
+  }
+
+  const hasError = !liveRun && (vociInErrore.length > 0 || net?.stato === 'giu' || Boolean(spend?.illeggibile || spend?.fermo));
+  const stato = liveRun ? 'in corso' : hasError ? 'errore' : 'fermo';
+
+  const universeSet = new Set();
+  for (const item of lista) if (item.universo) universeSet.add(item.universo);
+  for (const r of runs) if (r.universo) universeSet.add(r.universo);
+
+  const logsRoot = logs ? path.resolve(logs) : null;
+  const storia = runs.map((r) => ({
+    ...r,
+    haLog: Boolean(logsRoot && ((r.log && fs.existsSync(path.join(logsRoot, path.basename(r.log)))) || (r.logCoda && fs.existsSync(path.join(logsRoot, path.basename(r.logCoda)))))),
+  }));
+
+  return {
+    adesso: new Date(nowMs).toISOString(),
+    stato,
+    acceso: conf.acceso && !spento,
+    spento,
+    spentoInConfig: !conf.acceso,
+    provider: conf.provider,
+    api: conf.api,
+    via: conf.via,
+    controllo: state.controllo ?? null,
+    adessoDettaglio: {
+      inCorso: Boolean(liveRun),
+      corrente: liveDetail,
+      coda,
+      spesaApi: spend ?? null,
+      attesa,
+      riparte,
+      riparteMotivo,
+      budget: {
+        sessione: b.sessione ?? null,
+        residuo: b.residuo ?? null,
+        sessioneMinima: conf.sessioneMinima,
+        sessioneArresto: conf.sessioneArresto,
+        resetSessione,
+        resetSettimana: resetSettimana ?? null,
+        fermoFino: b.fermoFino ?? null,
+        sospeso: b.sospeso ?? null,
+      },
+    },
+    problemi: {
+      vociInErrore,
+      passiFalliti,
+      passiLasciati,
+      limiti,
+      rete: net?.stato === 'giu' ? {
+        chiave: netKey,
+        stato: net.stato,
+        caduta: net.caduta ?? null,
+        motivo: net.motivo ?? 'connessione fallita',
+        tentativi: net.tentativi ?? 1,
+        prossimo: net.prossimo ?? null,
+      } : null,
+    },
+    lista,
+    storia,
+    eventiSistema: systemEvents.slice(0, 40),
+    universi: [...universeSet].sort(),
+  };
+}
+
+/**
+ * Reads the last lines of the two logs for an execution id looked up strictly in the generator history (or running
+ * state) — never from a client-supplied file path (T814). Returns null when the id is not in history.
+ */
+export function readGeneratorRunLogs(id, { historyFile, stateFile, logsDir, reportFile, provider = 'claude', maxLines = 200 } = {}) {
+  const cleanId = String(id ?? '').trim();
+  if (!cleanId || !logsDir) return null;
+  const state = stateFile ? readJson(stateFile, {}) : {};
+  const history = ensureGeneratorHistory({ historyFile, logsDir, reportFile, provider });
+  const { runs } = aggregateGeneratorRuns(history, state.corrente);
+  const run = runs.find((r) => r.id === cleanId);
+  if (!run) return null;
+
+  const limit = Math.max(1, Math.min(500, Math.floor(Number(maxLines) || 200)));
+  const root = path.resolve(logsDir);
+  const readSafe = (name) => {
+    if (!name || typeof name !== 'string') return null;
+    const base = path.basename(name);
+    if (!SAFE_GEN_LOG_RE.test(base)) return null;
+    const full = path.resolve(root, base);
+    if (!full.startsWith(root + path.sep)) return null;
+    if (!fs.existsSync(full)) return null;
+    const all = readText(full).replace(/\r\n/g, '\n').split('\n');
+    if (all.length && all.at(-1) === '') all.pop();
+    return {
+      nome: base,
+      totaleRighe: all.length,
+      righe: all.slice(-limit),
+    };
+  };
+
+  return {
+    id: run.id,
+    voce: run.voce,
+    universo: run.universo,
+    log: readSafe(run.log),
+    logCoda: readSafe(run.logCoda),
+  };
 }
