@@ -192,7 +192,7 @@ describe('tetto ai token di risposta: riconosciuto, ritentato una sola volta, po
       fetchImpl: (async (_u: unknown, init: RequestInit) => {
         n1++;
         const sent = JSON.parse(String(init.body));
-        expect(sent.generationConfig.maxOutputTokens).toBe(4_096);
+        expect(sent.generationConfig.maxOutputTokens).toBe(8_192);
         const finishReason = n1 === 1 ? 'MAX_TOKENS' : 'STOP';
         return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"reply":"ciao"}' }] }, finishReason }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 10 } }), { status: 200 });
       }) as typeof fetch,
@@ -209,7 +209,7 @@ describe('tetto ai token di risposta: riconosciuto, ritentato una sola volta, po
       apiKey: 'chiave-finta',
       fetchImpl: (async () => {
         n2++;
-        return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"part' }] }, finishReason: 'MAX_TOKENS' }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 4096 } }), { status: 200 });
+        return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"part' }] }, finishReason: 'MAX_TOKENS' }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 8192 } }), { status: 200 });
       }) as typeof fetch,
     });
     const k2 = await bootWith(new GeminiAiModels({ textModel: 'gemini-3.8-flash', limits: { text: 10 }, fetchImpl: g2.direct() }));
@@ -227,11 +227,11 @@ describe('tetto ai token di risposta: riconosciuto, ritentato una sola volta, po
       fetchImpl: (async (_u: unknown, init: RequestInit) => {
         calls++;
         const sent = JSON.parse(String(init.body));
-        expect(sent.max_tokens).toBe(16_000);
+        expect(sent.max_tokens).toBe(32_000);
         return new Response(
           JSON.stringify({
             choices: [{ index: 0, finish_reason: 'length', message: { role: 'assistant', content: '{"logic":"local M' } }],
-            usage: { prompt_tokens: 10, completion_tokens: 16000, cost: 0.01 },
+            usage: { prompt_tokens: 10, completion_tokens: 32000, cost: 0.01 },
           }),
           { status: 200 },
         );
@@ -252,6 +252,8 @@ describe('tetto ai token di risposta: riconosciuto, ritentato una sola volta, po
       fetchImpl: (async (_u: unknown, init: RequestInit) => {
         calls++;
         const sent = JSON.parse(String(init.body));
+        // Default textModel (flash-lite) maps via claudeFor to claude-haiku-5-5 whose model ceiling is 16 000 (< 32 000 of forge.code).
+        expect(sent.model).toBe('claude-haiku-5-5');
         expect(sent.max_tokens).toBe(16_000);
         return new Response(streamed('{"logic":"cut', { input_tokens: 20, output_tokens: 16000 }, 'max_tokens'), { status: 200 });
       }) as typeof fetch,
@@ -271,9 +273,9 @@ describe('tetto ai token di risposta: riconosciuto, ritentato una sola volta, po
       (async (_u: unknown, init: RequestInit) => {
         calls++;
         const sent = JSON.parse(String(init.body));
-        expect(sent.max_tokens).toBe(4_096);
+        expect(sent.max_tokens).toBe(8_192);
         return new Response(
-          JSON.stringify({ choices: [{ message: { content: 'mezzo testo' }, finish_reason: 'length' }], usage: { prompt_tokens: 10, completion_tokens: 4096 } }),
+          JSON.stringify({ choices: [{ message: { content: 'mezzo testo' }, finish_reason: 'length' }], usage: { prompt_tokens: 10, completion_tokens: 8192 } }),
           { status: 200 },
         );
       }) as typeof fetch,
@@ -298,7 +300,7 @@ describe('tetto ai token di risposta: riconosciuto, ritentato una sola volta, po
         `appendFileSync(${JSON.stringify(path.join(d, 'seen.log'))}, String(process.env.CLAUDE_CODE_MAX_OUTPUT_TOKENS) + '\\n');`,
         "console.log(JSON.stringify({ type: 'system', subtype: 'init', tools: [], mcp_servers: [], skills: [], slash_commands: [], plugins: [{ path: 'builtin' }] }));",
         "console.log(JSON.stringify({ type: 'assistant', message: { stop_reason: 'max_tokens', content: [{ type: 'text', text: '{\"cut' }] } }));",
-        "console.log(JSON.stringify({ type: 'result', result: '{\"cut', stop_reason: 'max_tokens', usage: { input_tokens: 10, output_tokens: 16000 } }));",
+        "console.log(JSON.stringify({ type: 'result', result: '{\"cut', stop_reason: 'max_tokens', usage: { input_tokens: 10, output_tokens: 32000 } }));",
       ].join('\n'),
       'utf8',
     );
@@ -319,7 +321,7 @@ describe('tetto ai token di risposta: riconosciuto, ritentato una sola volta, po
     await worker;
     seenLimits.push(...(await fs.readFile(path.join(d, 'seen.log'), 'utf8')).trim().split('\n'));
     expect(served).toBe(2);
-    expect(seenLimits).toEqual(['16000', '16000']);
+    expect(seenLimits).toEqual(['32000', '32000']);
     expect(k.shortfalls.list()).toEqual([
       expect.objectContaining({ agent: 'engineer', task: 'mechanic.design', outcome: 'gap', needs: { kind: 'limit', name: 'maxOutputTokens' } }),
     ]);

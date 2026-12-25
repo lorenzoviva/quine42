@@ -284,6 +284,9 @@ export function extractUsage(rawJson: unknown): QueuedAnswer['usage'] | undefine
 /** Matches Claude CLI's own message when an answer exceeds `CLAUDE_CODE_MAX_OUTPUT_TOKENS`. */
 const TRUNCATED_RE = /exceeded.*output token maximum|CLAUDE_CODE_MAX_OUTPUT_TOKENS|stop_reason["':=\s]+max_tokens/i;
 
+/** Synthetic user turn injected by Claude Code 2.1+ when a turn hits `CLAUDE_CODE_MAX_OUTPUT_TOKENS` and it tries to continue. */
+const RESUME_AFTER_LIMIT_RE = /^Output token limit hit\b/i;
+
 /** Reads the JSON output produced by claude or agy with --output-format json. */
 export function readCliOutput(text: string): {
   result: string;
@@ -292,25 +295,51 @@ export function readCliOutput(text: string): {
   usage?: QueuedAnswer['usage'];
   rawJson?: unknown;
 } {
-  let json: Record<string, unknown> | undefined;
-  let stopReason: string | undefined;
-  // With its events the answer is the `result`, and something else may come after it.
-  for (const line of text.trim().split('\n').reverse()) {
+  let resultJson: Record<string, unknown> | undefined;
+  let lastJson: Record<string, unknown> | undefined;
+  let lastAssistantId: string | undefined;
+  let lastAssistantStop: string | undefined;
+  let assistantEmittedText = false;
+  let splitByLimit = false;
+  // Walk events in chronological order so only the last turn's stop_reason counts (never an intermediate turn's)
+  // and multi-turn limit continuations after partial text are recognized (Claude Code puts only the last turn in `result`).
+  for (const line of text.trim().split('\n')) {
     try {
       const v = JSON.parse(line);
-      if (v && typeof v === 'object') {
-        if (!stopReason && v.type === 'result' && typeof v.stop_reason === 'string') stopReason = v.stop_reason;
-        if (!stopReason && v.type === 'assistant') {
-          const sr = (v.message as { stop_reason?: unknown } | undefined)?.stop_reason;
-          if (typeof sr === 'string') stopReason = sr;
+      if (!v || typeof v !== 'object') continue;
+      lastJson = v;
+      if (v.type === 'result') {
+        resultJson = v;
+      } else if (v.type === 'assistant') {
+        const msg = v.message as { id?: unknown; stop_reason?: unknown; content?: unknown } | undefined;
+        const id = typeof msg?.id === 'string' ? msg.id : undefined;
+        const sr = typeof msg?.stop_reason === 'string' ? msg.stop_reason : undefined;
+        if (id === undefined || id !== lastAssistantId) {
+          lastAssistantId = id;
+          lastAssistantStop = sr;
+        } else if (sr !== undefined) {
+          lastAssistantStop = sr;
         }
-        if (!json) json = v;
-        else if (v.type === 'result' && json.type !== 'result') json = v;
+        const content = Array.isArray(msg?.content) ? msg.content : [];
+        if (content.some((c: unknown) => (c as { type?: unknown; text?: unknown })?.type === 'text' && typeof (c as { text?: unknown }).text === 'string' && (c as { text: string }).text.trim().length > 0)) {
+          assistantEmittedText = true;
+        }
+      } else if (v.type === 'user' && assistantEmittedText) {
+        const content = (v.message as { content?: unknown } | undefined)?.content;
+        const userText =
+          typeof content === 'string'
+            ? content
+            : Array.isArray(content)
+              ? content.map((c: unknown) => (typeof (c as { text?: unknown })?.text === 'string' ? (c as { text: string }).text : '')).join('\n')
+              : '';
+        if (RESUME_AFTER_LIMIT_RE.test(userText.trim())) splitByLimit = true;
       }
     } catch {
       /* not JSON */
     }
   }
+  let json = resultJson ?? lastJson;
+  let stopReason = (typeof resultJson?.stop_reason === 'string' ? resultJson.stop_reason : undefined) ?? lastAssistantStop;
   if (!json) {
     try {
       const v = JSON.parse(text);
@@ -328,8 +357,9 @@ export function readCliOutput(text: string): {
   const truncated =
     stopReason === 'max_tokens' ||
     json?.subtype === 'max_tokens' ||
+    splitByLimit ||
     (typeof error === 'string' && TRUNCATED_RE.test(error)) ||
-    (error && TRUNCATED_RE.test(result));
+    (!!error && TRUNCATED_RE.test(result));
 
   return {
     result,

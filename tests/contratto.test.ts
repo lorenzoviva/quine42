@@ -437,6 +437,33 @@ return M`;
       expect(maxOutputTokensFor('unknown.task')).toBe(DEFAULT_MAX_OUTPUT_TOKENS);
     });
 
+    it('i tetti ai token di risposta tengono almeno il doppio delle misure vere di T743 (ADR-0436 / T811)', () => {
+      const fixture = JSON.parse(read('tests/fixtures/tetti-risposta-misure.json')) as {
+        tiers: number[];
+        reasoningFloor: number;
+        measured: Record<string, { answers: number; maxTokens: number }>;
+        analogies: Record<string, string>;
+      };
+      expect(MAX_OUTPUT_TOKENS).toBe(64_000);
+      for (const c of CENSUS) {
+        if (c.via === 'decide') continue;
+        expect(fixture.tiers, `${c.compito}: fascia non ammessa (${c.maxOutputTokens})`).toContain(c.maxOutputTokens);
+        expect(c.maxOutputTokens!, `${c.compito}: sotto la soglia del ragionamento`).toBeGreaterThanOrEqual(fixture.reasoningFloor);
+      }
+      for (const [task, { maxTokens }] of Object.entries(fixture.measured)) {
+        expect(censusTasks.has(task), task).toBe(true);
+        const cap = maxOutputTokensFor(task);
+        const floor = Math.min(MAX_OUTPUT_TOKENS, maxTokens * 2);
+        const tier = fixture.tiers.find((t) => t >= floor) ?? MAX_OUTPUT_TOKENS;
+        expect(cap, `${task}: tetto ${cap} sotto il doppio della misura (${maxTokens} × 2 = ${maxTokens * 2}, fascia ${tier})`).toBeGreaterThanOrEqual(tier);
+        if (maxTokens <= MAX_OUTPUT_TOKENS) expect(cap, `${task}: la risposta misurata (${maxTokens}) supera il tetto (${cap})`).toBeGreaterThan(maxTokens);
+      }
+      for (const [task, peer] of Object.entries(fixture.analogies)) {
+        expect(censusTasks.has(task), task).toBe(true);
+        expect(maxOutputTokensFor(task), `${task} >= ${peer}`).toBeGreaterThanOrEqual(maxOutputTokensFor(peer));
+      }
+    });
+
     it('ha la risposta dei modelli locali, o il motivo', () => {
       const mock = walk('src/kernel/ai', (n) => n.startsWith('mock')).map(read).join('\n');
       const without = CENSUS.filter((c) => c.via !== 'decide' && !mock.includes(`'${c.compito}'`)).map((c) => c.compito);

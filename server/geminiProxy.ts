@@ -157,7 +157,7 @@ export class GeminiGate {
     if (named) return named;
     this.roll();
     const day = this.day;
-    const hold = costOf(billedModel(model), { prompt: bytes / 4, output: Math.max(HELD_OUTPUT_TOKENS, req.maxTokens) }, day) ?? 0;
+    const hold = costOf(billedModel(model), { prompt: bytes / 4, output: Math.min(HELD_OUTPUT_TOKENS, req.maxTokens) }, day) ?? 0;
     if (this.spent + this.held + hold > this.cap) return refusal(STATUS_CAP, 'tetto di spesa del giorno raggiunto');
     this.held += hold;
     let cost = hold;

@@ -902,91 +902,91 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 <!-- contratto:council -->
 | Compito | Agente | Manopola | Tetto | Token | Forma | Scrive |
 |---|---|---|---|---|---|---|
-| `genesis.bible` | Narratore | nessuna: la Genesi | — | 8192 | JSON | `world/bible.json` |
+| `genesis.bible` | Narratore | nessuna: la Genesi | — | 16000 | JSON | `world/bible.json` |
 | `genesis.style` | Artista | nessuna: la Genesi | — | 8192 | JSON | `world/style.md`, `modules/world.*/manifest.json`, `modules/core.player/manifest.json` |
 | `genesis.terrain` | Cartografo | nessuna: la Genesi | — | 8192 | JSON | `modules/world.*/manifest.json` |
-| `genesis.physics` | Fisico | nessuna: la Genesi | — | 4096 | JSON | `modules/world.*/manifest.json` |
-| `genesis.cover` | Cartografo | nessuna: la Genesi | — | 4096 | JSON | `modules/world.*/manifest.json` |
-| `genesis.review` | Arbitro | nessuna: la Genesi | — | 4096 | JSON | — |
-| `genesis.massing` | Scultore | nessuna: la Genesi | — | 16000 | JSON | `modules/bricks.*/**` |
-| `genesis.under` | Scultore | nessuna: la Genesi | — | 16000 | JSON | `modules/bricks.*/**` |
+| `genesis.physics` | Fisico | nessuna: la Genesi | — | 8192 | JSON | `modules/world.*/manifest.json` |
+| `genesis.cover` | Cartografo | nessuna: la Genesi | — | 8192 | JSON | `modules/world.*/manifest.json` |
+| `genesis.review` | Arbitro | nessuna: la Genesi | — | 8192 | JSON | — |
+| `genesis.massing` | Scultore | nessuna: la Genesi | — | 32000 | JSON | `modules/bricks.*/**` |
+| `genesis.under` | Scultore | nessuna: la Genesi | — | 32000 | JSON | `modules/bricks.*/**` |
 | `genesis.nets` | Cartografo | nessuna: la Genesi | — | 8192 | JSON | `modules/net.*/**` |
-| `genesis.layouts` | Cartografo | nessuna: la Genesi | — | 16000 | JSON | `modules/world.*/manifest.json` |
-| `genesis.strata` | Cartografo | nessuna: la Genesi | — | 16000 | JSON | `modules/world.*/manifest.json` |
+| `genesis.layouts` | Cartografo | nessuna: la Genesi | — | 64000 | JSON | `modules/world.*/manifest.json` |
+| `genesis.strata` | Cartografo | nessuna: la Genesi | — | 32000 | JSON | `modules/world.*/manifest.json` |
 | `genesis.atlas` | Cartografo | nessuna: la Genesi | — | 8192 | JSON | `world/atlas.json` |
 | `genesis.distributions` | Cartografo | nessuna: la Genesi | — | 8192 | JSON | `modules/world.*/manifest.json`, `world/atlas.json` |
-| `genesis.names` | Cartografo | nessuna: la Genesi | — | 8192 | JSON | `world/names.json` |
-| `genesis.interiors` | Scenografo | nessuna: la Genesi | — | 4096 | JSON | `world/interiors.json` |
+| `genesis.names` | Cartografo | nessuna: la Genesi | — | 64000 | JSON | `world/names.json` |
+| `genesis.interiors` | Scenografo | nessuna: la Genesi | — | 8192 | JSON | `world/interiors.json` |
 | `genesis.cast` | Narratore | nessuna: la Genesi | — | 8192 | JSON | — |
-| `genesis.people` | Narratore | nessuna: la Genesi | — | 8192 | JSON | `world/people.json` |
+| `genesis.people` | Narratore | nessuna: la Genesi | — | 32000 | JSON | `world/people.json` |
 | `library.region` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `world/atlas.json`, `modules/world.*/manifest.json` |
-| `library.names` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `world/names.json` |
-| `library.people` | Narratore | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `world/people.json` |
-| `library.interiors` | Scenografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 4096 | JSON | `world/interiors.json` |
-| `library.structure` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 4096 | JSON | `models/index.json` |
+| `library.names` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `world/names.json` |
+| `library.people` | Narratore | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `world/people.json` |
+| `library.interiors` | Scenografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `world/interiors.json` |
+| `library.structure` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `models/index.json` |
 | `library.net` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `modules/net.*/**` |
-| `library.review` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `models/index.json` |
-| `library.repertoire` | Narratore | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `world/people.json` |
-| `library.renameItems` | Narratore | Pacchetti di oggetti (`packs`) | — | 8192 | JSON | `modules/items.*/manifest.json`, `world/lexicon.json` |
-| `cartographer.environment` | Cartografo | Richieste nello studio (`studio`) | — | 8192 | JSON | `modules/world.*/manifest.json`, `world/atlas.json` |
-| `environment.recut` | Cartografo | Modelli nuovi (`models`) | — | 8192 | JSON | `modules/world.*/manifest.json` |
+| `library.review` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `models/index.json` |
+| `library.repertoire` | Narratore | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 16000 | JSON | `world/people.json` |
+| `library.renameItems` | Narratore | Pacchetti di oggetti (`packs`) | — | 16000 | JSON | `modules/items.*/manifest.json`, `world/lexicon.json` |
+| `cartographer.environment` | Cartografo | Richieste nello studio (`studio`) | — | 64000 | JSON | `modules/world.*/manifest.json`, `world/atlas.json` |
+| `environment.recut` | Cartografo | Modelli nuovi (`models`) | — | 64000 | JSON | `modules/world.*/manifest.json` |
 | `forge.concept` | Narratore | Cose nuove nei luoghi (`entities`) | — | 8192 | JSON | `modules/npc.*/**`, `modules/item.*/**`, `modules/obj.*/**`, `world/bible.json` |
-| `forge.physics` | Fisico | Cose nuove nei luoghi (`entities`) | — | 4096 | JSON | `modules/npc.*/**`, `modules/item.*/**`, `modules/obj.*/**` |
-| `forge.code` | Ingegnere | Cose nuove nei luoghi (`entities`) | — | 16000 | JSON | `modules/npc.*/**`, `modules/item.*/**`, `modules/obj.*/**` |
-| `forge.review` | Arbitro | Cose nuove nei luoghi (`entities`) | — | 4096 | JSON | — |
-| `forge.fix` | Ingegnere | Riparazioni del codice (`repairs`) | — | 16000 | JSON | `modules/*/*.lua` |
-| `craft.judge` | Narratore | «Altro…» e fabbricazioni libere (`actions`) | — | 4096 | JSON | `world/rules.json`, `modules/items.*/manifest.json` |
-| `content.items` | Narratore | Pacchetti di oggetti (`packs`) | — | 8192 | JSON | `modules/items.*/manifest.json`, `world/lexicon.json` |
+| `forge.physics` | Fisico | Cose nuove nei luoghi (`entities`) | — | 8192 | JSON | `modules/npc.*/**`, `modules/item.*/**`, `modules/obj.*/**` |
+| `forge.code` | Ingegnere | Cose nuove nei luoghi (`entities`) | — | 32000 | JSON | `modules/npc.*/**`, `modules/item.*/**`, `modules/obj.*/**` |
+| `forge.review` | Arbitro | Cose nuove nei luoghi (`entities`) | — | 8192 | JSON | — |
+| `forge.fix` | Ingegnere | Riparazioni del codice (`repairs`) | — | 32000 | JSON | `modules/*/*.lua` |
+| `craft.judge` | Narratore | «Altro…» e fabbricazioni libere (`actions`) | — | 8192 | JSON | `world/rules.json`, `modules/items.*/manifest.json` |
+| `content.items` | Narratore | Pacchetti di oggetti (`packs`) | — | 32000 | JSON | `modules/items.*/manifest.json`, `world/lexicon.json` |
 | `content.physics` | Fisico | Pacchetti di oggetti (`packs`) | — | 8192 | JSON | `modules/items.*/manifest.json` |
-| `content.review` | Arbitro | Pacchetti di oggetti (`packs`) | — | 4096 | JSON | — |
-| `content.recipes` | Narratore | Pacchetti di oggetti (`packs`) | — | 8192 | JSON | `modules/items.*/manifest.json` |
-| `content.define` | Narratore | Cose nuove nei luoghi (`entities`) | — | 8192 | JSON | `modules/items.*/manifest.json`, `world/lexicon.json` |
-| `npc.individuate` | Narratore | Individui per luogo (`people`) | — | 8192 | JSON | `world/people.json` |
-| `npc.sheet` | Narratore | Individui per luogo (`people`) | — | 4096 | JSON | `world/people.json` |
-| `action.judge` | Narratore | «Altro…» e fabbricazioni libere (`actions`) | — | 4096 | JSON | `world/rules.json`, `modules/*/manifest.json` |
-| `craft.free` | Narratore | «Altro…» e fabbricazioni libere (`actions`) | — | 4096 | JSON | `world/rules.json`, `modules/items.*/manifest.json` |
-| `spell.name` | Narratore | Incantesimi e rune nuove (`magic`) | — | 4096 | JSON | `modules/magic.*/manifest.json` |
-| `rune.invent` | Narratore | Incantesimi e rune nuove (`magic`) | — | 4096 | JSON | `modules/magic.*/manifest.json`, `world/canon.md` |
-| `council.session` | Arbitro | Sessioni del Concilio (`sessions`) | — | 4096 | JSON | — |
-| `player.death` | Narratore | Racconto della morte (`death`) | — | 4096 | JSON | — |
-| `npc.reply` | Narratore | Risposte degli individui (`words`) | — | 4096 | JSON | — |
-| `npc.dialogue` | Narratore | Dialoghi tra individui (`dialogues`) | — | 4096 | JSON | — |
-| `plot.weave` | Narratore | Trame (`plots`) | — | 4096 | JSON | `world/plots.json` |
+| `content.review` | Arbitro | Pacchetti di oggetti (`packs`) | — | 8192 | JSON | — |
+| `content.recipes` | Narratore | Pacchetti di oggetti (`packs`) | — | 16000 | JSON | `modules/items.*/manifest.json` |
+| `content.define` | Narratore | Cose nuove nei luoghi (`entities`) | — | 16000 | JSON | `modules/items.*/manifest.json`, `world/lexicon.json` |
+| `npc.individuate` | Narratore | Individui per luogo (`people`) | — | 16000 | JSON | `world/people.json` |
+| `npc.sheet` | Narratore | Individui per luogo (`people`) | — | 8192 | JSON | `world/people.json` |
+| `action.judge` | Narratore | «Altro…» e fabbricazioni libere (`actions`) | — | 8192 | JSON | `world/rules.json`, `modules/*/manifest.json` |
+| `craft.free` | Narratore | «Altro…» e fabbricazioni libere (`actions`) | — | 8192 | JSON | `world/rules.json`, `modules/items.*/manifest.json` |
+| `spell.name` | Narratore | Incantesimi e rune nuove (`magic`) | — | 8192 | JSON | `modules/magic.*/manifest.json` |
+| `rune.invent` | Narratore | Incantesimi e rune nuove (`magic`) | — | 8192 | JSON | `modules/magic.*/manifest.json`, `world/canon.md` |
+| `council.session` | Arbitro | Sessioni del Concilio (`sessions`) | — | 8192 | JSON | — |
+| `player.death` | Narratore | Racconto della morte (`death`) | — | 8192 | JSON | — |
+| `npc.reply` | Narratore | Risposte degli individui (`words`) | — | 8192 | JSON | — |
+| `npc.dialogue` | Narratore | Dialoghi tra individui (`dialogues`) | — | 8192 | JSON | — |
+| `plot.weave` | Narratore | Trame (`plots`) | — | 8192 | JSON | `world/plots.json` |
 | `job.program` | Narratore | Vite degli individui (`lives`) | — | 8192 | JSON | `modules/job.*/manifest.json` |
-| `npc.decide` | Narratore | Vite degli individui (`lives`) | — | 4096 | JSON | — |
+| `npc.decide` | Narratore | Vite degli individui (`lives`) | — | 8192 | JSON | — |
 | `npc.choose` | Narratore | Vite degli individui (`lives`) | — | — | decisione chiusa | — |
-| `npc.reflect` | Narratore | Vite degli individui (`lives`) | — | 4096 | JSON | `world/people.json` |
-| `npc.life` | Narratore | Vite degli individui (`lives`) | — | 4096 | JSON | `world/people.json`, `world/life.json` |
-| `venture.plan` | Narratore | Vite degli individui (`lives`) | — | 4096 | JSON | — |
-| `text.examine` | Narratore | «Esamina» e «Leggi» (`looks`) | — | 4096 | JSON | `world/looks.json` |
-| `text.read` | Narratore | «Esamina» e «Leggi» (`looks`) | — | 4096 | JSON | `world/looks.json` |
-| `referente.coordinate` | Referente | Richieste nello studio (`studio`) | — | 4096 | JSON | `world/rules.json` |
-| `agent.chat` | Referente | Richieste nello studio (`studio`) | — | 4096 | JSON | — |
-| `model.sculpt` | Scultore | Modelli nuovi (`models`) | `newStructuresPerHour` | 32000 | testo | `models/*.xml`, `models/index.json` |
-| `model.judge` | Artista | Revisioni dei modelli (`reviews`) | — | 4096 | JSON | — |
-| `region.quarter` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 4096 | JSON | `modules/bricks.*/**`, `world/atlas.json` |
-| `typology.forms` | Scultore | Modelli nuovi (`models`) | `newStructuresPerHour` | 16000 | JSON | `modules/bricks.*/**` |
-| `typology.palette` | Artista | Modelli nuovi (`models`) | `newStructuresPerHour` | 4096 | JSON | `modules/bricks.*/**` |
-| `typology.plan` | Scultore | Modelli nuovi (`models`) | `newStructuresPerHour` | 16000 | JSON | `modules/bricks.*/**` |
-| `massing.write` | Scultore | Modelli nuovi (`models`) | `newStructuresPerHour` | 16000 | JSON | `modules/bricks.*/**` |
-| `set.brick` | Scultore | Modelli nuovi (`models`) | `newStructuresPerHour` | 16000 | JSON | `modules/bricks.*/**` |
-| `model.action` | Scultore | «Altro…» e fabbricazioni libere (`actions`) | — | 4096 | testo | `models/*.xml`, `models/index.json` |
-| `model.part` | Scultore | Modelli nuovi (`models`) | — | 4096 | testo | `models/*.xml`, `models/index.json` |
-| `physics.reshape` | Fisico | Richieste nello studio (`studio`) | — | 4096 | JSON | `modules/world.*/manifest.json` |
+| `npc.reflect` | Narratore | Vite degli individui (`lives`) | — | 8192 | JSON | `world/people.json` |
+| `npc.life` | Narratore | Vite degli individui (`lives`) | — | 8192 | JSON | `world/people.json`, `world/life.json` |
+| `venture.plan` | Narratore | Vite degli individui (`lives`) | — | 8192 | JSON | — |
+| `text.examine` | Narratore | «Esamina» e «Leggi» (`looks`) | — | 8192 | JSON | `world/looks.json` |
+| `text.read` | Narratore | «Esamina» e «Leggi» (`looks`) | — | 8192 | JSON | `world/looks.json` |
+| `referente.coordinate` | Referente | Richieste nello studio (`studio`) | — | 8192 | JSON | `world/rules.json` |
+| `agent.chat` | Referente | Richieste nello studio (`studio`) | — | 8192 | JSON | — |
+| `model.sculpt` | Scultore | Modelli nuovi (`models`) | `newStructuresPerHour` | 64000 | testo | `models/*.xml`, `models/index.json` |
+| `model.judge` | Artista | Revisioni dei modelli (`reviews`) | — | 8192 | JSON | — |
+| `region.quarter` | Cartografo | Luoghi nuovi (`chunks`) | `newContentsPerHour` | 8192 | JSON | `modules/bricks.*/**`, `world/atlas.json` |
+| `typology.forms` | Scultore | Modelli nuovi (`models`) | `newStructuresPerHour` | 32000 | JSON | `modules/bricks.*/**` |
+| `typology.palette` | Artista | Modelli nuovi (`models`) | `newStructuresPerHour` | 32000 | JSON | `modules/bricks.*/**` |
+| `typology.plan` | Scultore | Modelli nuovi (`models`) | `newStructuresPerHour` | 32000 | JSON | `modules/bricks.*/**` |
+| `massing.write` | Scultore | Modelli nuovi (`models`) | `newStructuresPerHour` | 32000 | JSON | `modules/bricks.*/**` |
+| `set.brick` | Scultore | Modelli nuovi (`models`) | `newStructuresPerHour` | 32000 | JSON | `modules/bricks.*/**` |
+| `model.action` | Scultore | «Altro…» e fabbricazioni libere (`actions`) | — | 16000 | testo | `models/*.xml`, `models/index.json` |
+| `model.part` | Scultore | Modelli nuovi (`models`) | — | 16000 | testo | `models/*.xml`, `models/index.json` |
+| `physics.reshape` | Fisico | Richieste nello studio (`studio`) | — | 8192 | JSON | `modules/world.*/manifest.json` |
 | `net.design` | Cartografo | Richieste nello studio (`studio`) | — | 8192 | JSON | `modules/net.*/**` |
-| `terrain.cover` | Cartografo | Richieste nello studio (`studio`) | — | 4096 | JSON | `modules/world.*/manifest.json` |
-| `physics.automaton` | Fisico | Richieste nello studio (`studio`) | — | 4096 | JSON | — |
-| `mechanic.design` | Ingegnere | Richieste nello studio (`studio`) | — | 16000 | JSON | `modules/mech.*/**` |
-| `review.fourthwall` | Arbitro | Sessioni del Concilio (`sessions`) | — | 4096 | JSON | — |
-| `sound.compose` | Musicista | Brani nuovi (`pieces`) | — | 8192 | JSON | `models/*.xml`, `models/index.json` |
-| `interior.design` | Scenografo | Interni degli edifici (`interiors`) | — | 4096 | JSON | `models/index.json` |
+| `terrain.cover` | Cartografo | Richieste nello studio (`studio`) | — | 8192 | JSON | `modules/world.*/manifest.json` |
+| `physics.automaton` | Fisico | Richieste nello studio (`studio`) | — | 8192 | JSON | — |
+| `mechanic.design` | Ingegnere | Richieste nello studio (`studio`) | — | 32000 | JSON | `modules/mech.*/**` |
+| `review.fourthwall` | Arbitro | Sessioni del Concilio (`sessions`) | — | 8192 | JSON | — |
+| `sound.compose` | Musicista | Brani nuovi (`pieces`) | — | 16000 | JSON | `models/*.xml`, `models/index.json` |
+| `interior.design` | Scenografo | Interni degli edifici (`interiors`) | — | 8192 | JSON | `models/index.json` |
 | `model.reuse` | Scultore | Modelli nuovi (`models`) | — | — | decisione chiusa | `models/*.xml`, `models/index.json` |
 | `text.fourthwall` | Arbitro | Sessioni del Concilio (`sessions`) | — | — | decisione chiusa | — |
 | `text.guard` | Arbitro | Risposte degli individui (`words`) | — | — | decisione chiusa | — |
 | `items.earthNames` | Arbitro | Pacchetti di oggetti (`packs`) | — | — | decisione chiusa | — |
 | `lua.choose` | Narratore | Richieste dei moduli (`scripts`) | — | — | decisione chiusa | — |
-| `lua.say` | Narratore | Richieste dei moduli (`scripts`) | — | 4096 | JSON | — |
-| `lua.write` | Narratore | Richieste dei moduli (`scripts`) | — | 4096 | JSON | — |
+| `lua.say` | Narratore | Richieste dei moduli (`scripts`) | — | 8192 | JSON | — |
+| `lua.write` | Narratore | Richieste dei moduli (`scripts`) | — | 8192 | JSON | — |
 
 85 compiti: 76 rispondono con un JSON, 3 con un testo loro, 6 sono decisioni chiuse; 64 scrivono nell'universo.
 <!-- /contratto:council -->
