@@ -4999,3 +4999,4 @@
   - claude (Opus 5.6): nessun posto (un altro task verifica già nel browser; slot pieni (1 di 1, tetto 3); conto claude pieno (1 di 1)) · 5 ore: avanzo 33 %, reset 2026-12-25T18:00Z · settimana: avanzo 81 %, reset 2026-12-31T16:00Z
     - T784 · `X`: effetti e suoni da Lua (A11) (p32, stima 4 %, costo 5 ore 48 %): non si lancia: un altro task verifica già nel browser
     - T795 · Il Concilio scrive impianti e ipogei: la libreria del mondo… (p42, stima 4 %, costo 5 ore 48 %): non si lancia: un altro task verifica già nel browser
+- [2026-12-25T15:37:17.918Z] lancio T811 su neon (Gemini 4 Neon, sforzo extra) in H:\projects\rune\.claude\worktrees\t811 — lancia
