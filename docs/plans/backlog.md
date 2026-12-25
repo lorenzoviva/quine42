@@ -10198,3 +10198,39 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: le tabelle, gli id da riscrivere, righe `CONFINE:` e Sicurezza; commit su `task/T808`.
 - Dipende da: T807
+
+### T809 · Integrare T808 sopra T804 — `da fare`
+- Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
+- Step: —
+- Confine: quello di `T808` (kernel K2 invariante: la regola 10 → espone: niente); il merge non aggiunge altro
+- Contesto: `T808` (`traccia T808`, `dossier T808`) è partito da `7ad219cf` (0.14.53) e lì ha fatto girare la suite intera. Nel base è poi entrato `T804` (`626951fb`, ADR-0435, **0.14.54**: ciò che il kernel dà a Lua è una tabella). Il merge a secco si ferma solo sulla riga della versione: `package.json`, `src/kernel/version.ts`, `universe/universe.json`. `src/kernel/kernel.ts` si unisce da solo. `T743` sta generando i mondi nuovi e aspetta questo merge per misurare le case.
+- Cosa fare:
+  1. Nel proprio worktree `git merge task/T808` (qui è permesso, in deroga alla regola 1). La versione è **0.14.55** nei tre file; 0.14.54 resta di `T804`, dove è scritta.
+  2. Rileggere ciò che git unisce da solo: `git diff 3d -- src/kernel/kernel.ts` deve dare le stesse righe di `git diff 7ad219cf task/T808 -- src/kernel/kernel.ts`, nessuna persa né doppia; `git grep -n modelDoorOf -- src lab tests` non trova niente.
+  3. **I documenti che `T808` non ha toccato** e che parlano ancora di una porta sola per una casa dello Scultore:
+     - `docs/architettura/strutture-modulari.md`, «Le vie delle persone»: `modelDoorOf` è ora `modelDoorsOf` (`modelDoorBoxes` di `doors.ts`): un'anta per ogni pezzo connesso di voxel che l'azione `open` cambia, così una casa può avere la porta sulla strada e quella sul cortile. Si aprono e si chiudono tutte insieme, e nessuna si chiude se qualcuno sta su una delle soglie;
+     - `docs/architettura/societa.md`, «Le porte sulla via»: anche la quota del pavimento si legge a porte aperte (`floorAsWay`), se no la soglia di una casa con la cantina si legge alta come il tetto e nessuno entra;
+     - `docs/glossario.md`, voce «Porta vera»: fra i nomi inglesi `modelDoorBoxes` e `floorAsWay`; poi `node tools/glossario/glossario.mjs`.
+- Test: typecheck col suo turno; mirati, senza il turno della suite (`node node_modules/vitest/vitest.mjs run <file>`: in questi worktree `npm test` prende il vitest sbagliato): `porte-vere`, `porte-molti`, `gente-cammina`, `vie-a-passi`, `npc-architecture`, `npc-talk`, `society`, `lavoro`, `mestieri`, `vite-lunghe`, `cellar`, `cellar-asked`, `cellar-furnished`, `cantine-grandi`, `storeys`, `lots`, `missione-porta`, `arredo-porte`, `mobili-interni`, `rientro`, `corsa`, `impianti`, `posare`, `cose-posate`, `tabelle-lua`, `eventi`, `bench`, `natura-generatore`, `contratto`, `kernel-version`, `migration-0.2`, `migration-0.3`, `seme-che-non-segue`, `internal-names`, `glossario`, `documenti` e tutta `tests/sicurezza/`. Un file rosso solo per tempo scaduto sotto carico si rilancia da solo, e l'esito lo dice.
+- **La suite intera qui non si rilancia:** `T743` genera i mondi nuovi su questa macchina, e sotto carico il seme di un complesso perde il tempo e la forma cambia. La fanno, con questo merge dentro, `T743` alla consegna (tocca già `src/kernel/`) e il primo task che parte dal base nuovo.
+- Browser: no.
+- Quando è fatto: commit di merge su `task/T809`; test mirati e typecheck verdi; l'esito dice che la suite intera non è stata rilanciata; righe `CONFINE:` e Sicurezza.
+- Dipende da: —
+
+### T810 · Davanti a ogni porta si passa: il mobile sulla soglia, il gradino, l'acqua — `da fare`
+- Pipeline: neon · sforzo extra · stima 3% · priorità 22
+- Step: —
+- Contesto: nasce da `T808` (`dossier T808`; `lab/banco/gente-cammina/README.md`, «Misura T808 sui sei universi dell'autore»: il punto 4 dei difetti e le tabelle). Nessuna casa è più chiusa dal suo programma, ma su 209 case misurate 13 restano senza una via fino dentro per ciò che hanno davanti alla porta: chi ci abita dorme fuori. La domanda per l'autore è `domande/T808.md`.
+- Confine: kernel (K2 invariante: la regola 10, la porta di una casa è parte della rete del luogo; K4 derivazione: dove si posa ciò che il luogo ha) → espone: niente
+- Cosa fare, una causa alla volta:
+  1. **Un mobile sulla soglia** (5: `astra` `1,-2#s0` e `-12,1#s0`, `aurora` `-3,1#s0`, `sidera` `-1,-2#s0` e `-1,2#s0`). `placeInside` e la sua ricaduta `beside` guardano `ch.lots.doors` ma non le porte di una casa dello Scultore (`doorSpotsOf`), e `insideWalk` cammina a porte chiuse. Davanti e dietro ogni porta resta libero il passaggio di un corpo, con ciò che l'anta spazza; un mobile che non ha un altro posto non si posa.
+  2. **Un gradino più alto di `STEP` davanti alla porta** (4: `thalassa` `0,0#s2`, `0,-1#s3`, `-2,9#s0`, `aurora` `-3,1#s2`; fra 0,69 e 0,75 caselle). La casella davanti alla porta si unisce alla rete del luogo entro un gradino, coi mezzi che la rete ha già (rampe, scavo del layout, ADR-0284).
+  3. **L'acqua davanti alla porta** (4: `orichalcum` `2,0#s0` e `2,1#s0`, `sidera` `-3,1#s0`, `thalassa` `-2,1#s0`). Il viandante ci arriva a nuoto, la gente no. In un luogo nuovo una casa sta solo dove dalla porta si raggiunge la rete a piedi: se no si gira, o il lotto resta vuoto. In un luogo già visto una passerella (ADR-0379) dove basta; dove non basta la casa resta com'è e nessuno ci va ad abitare.
+  4. **Piccolo:** un animale che si è allontanato più di 60 caselle dalla sua meta resta senza via (`Pepe` in `astra`, `Bricco` e `Bullone` in `sidera`; il limite è in `routeStep`). Se basta una tappa intermedia si corregge, se no si descrive.
+- **Un luogo già visto non cambia**, se non in ciò che apre la sua porta: stesse caselle, stesse case, stessi mobili al loro posto. Si prova sui sei universi clonati nel proprio worktree (gli originali si leggono soltanto), prima e dopo. Una correzione che cambierebbe altro, nei luoghi già visti non si applica, e l'esito lo dice. Se serve un contratto nuovo ci si ferma e si scrive la domanda.
+- La misura: `entra.ts`, `case.ts` e `gente.ts` negli stessi centri di `T808`, la stessa tabella prima e dopo; più una ventina di luoghi mai visti in due universi, dove nessuna casa nasce chiusa.
+- Versione: il kernel sale di uno da quello del base quando chiudi; ADR e voce di sicurezza i primi liberi in quel momento. **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1; ciò che è generato si rigenera.
+- Test: un caso per causa, rosso prima e verde alla fine; typecheck e suite intera nel suo turno con `node node_modules/vitest/vitest.mjs run` (`npm test` nei worktree prende un vitest sbagliato).
+- Browser: no.
+- Quando è fatto: le tabelle prima e dopo nel README del banco, `lotti.md` e `rete.md`; righe `CONFINE:` e Sicurezza; commit su `task/T810`.
+- Dipende da: T809

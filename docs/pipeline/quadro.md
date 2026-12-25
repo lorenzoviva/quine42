@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 25/12/2026 alle 06:04 CET, epoca 1259 (claude). Crediti: vedi `stato`.
+Aggiornato il 25/12/2026 alle 06:49 CET, epoca 1260 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -15,10 +15,10 @@ Aggiornato il 25/12/2026 alle 06:04 CET, epoca 1259 (claude). Crediti: vedi `sta
 ## Pronti e priorità
 
 - **In corso:**
-  - **`T743`** (`claude`, browser, dalle 06:04 del 25/12): Genesi nuove di `neapolis`, `orichalcum` e `aurora` in copia, una alla volta, dalla coda dell'abbonamento (tetto 10 % della settimana per universo). Lungo: circa 36 % di una finestra più le generazioni, che ne riempiono più d'una; a finestra finita si ferma e riprende da solo. Fonde `3d` da sé prima delle misure e della consegna.
-  - **`T808`** (`neon`, correzione nata da `T807`): misurati i sei universi veri su copie. Corregge nel kernel (0.14.55) due difetti: le case con più porte (35 modelli) che per la gente restavano murate, e la soglia delle case con la cantina. Nessun modello da riscrivere per porte chiuse. Suite intera in corso dalle 05:59.
-- **Quando chiude `T808`:** `integra T808`. È partito prima di `T804`, quindi le tre righe della versione (`package.json`, `src/kernel/version.ts`, `universe/universe.json`) vanno in conflitto: allora un task «Integrare T808» su `hydrogen`, sforzo `high`, con la suite intera, poi si integra quello. `T743` lo prende da sé con `git merge 3d`.
-- **Coda su Claude, dopo `T743`:** `T784`, `T788` (`fable`), `T778`, `T780`, `T789`, `T795`; su `neon` `T805` (pronto, aspetta solo il sì dell'autore) e `T779` (vuole `T743`).
+  - **`T743`** (`claude`, browser, dalle 06:04 del 25/12): Genesi nuove di `neapolis`, `orichalcum` e `aurora` in copia, una alla volta, dalla coda dell'abbonamento (tetto 10 % della settimana per universo); quella di `neapolis` è in corso. Lungo: circa 36 % di una finestra più le generazioni, che ne riempiono più d'una; a finestra finita si ferma e riprende da solo. Fonde `3d` da sé prima delle misure e della consegna. Corregge difetti piccoli in `src/kernel/`, quindi alla consegna fa la suite intera.
+  - **`T809`** (`hydrogen`, dalle 06:49): unisce `T808` (finito, 0.14.55) a `T804`; conflitto solo sulle tre righe della versione. Test mirati e typecheck, **non** la suite intera: sotto carico le forme dei complessi di `T743` cambierebbero.
+- **Quando chiude `T809`:** `integra T809` (toglie anche worktree e branch di `T808`). La suite intera del base unito la fa il primo fra `T743`, `T805` e `T810`.
+- **Coda su Claude, dopo `T743`:** `T784`, `T788` (`fable`), `T778`, `T780`, `T789`, `T795`; su `neon` `T805` e `T810` (aspettano solo il sì dell'autore; `T810` anche `T809`) e `T779` (vuole `T743`). Neon consuma da 3 a 6 volte la stima sulla settimana di Gemini (`T808` 9 %, `T802` 11 %, `T791` e `T781` una ventina).
 - **Prima nel seme, poi nel kernel (step 46):** norma ADR-0415, studio `docs/design/confine-kernel-universo.md`. **D/T768 chiusa (autore 23/12: tutto in Fase I) → catena `T771`-`T793`, tutta approvata**, più `T795` (impianti e ipogei nel Concilio, per ultimo), `T803`-`T806`. `T778` e `T779` aspettano `T743`; **`T805` e la forma di `T788` (`fable`) aspettano D/T787**. Ruolo e riferimento dell'API dell'Ingegnere costano 31 600 token a richiesta (`forge.code`, conto di `T783`): chi li allunga rifà il conto (`T784`, `T789` ce l'hanno nel blocco).
 - **Ordine approvato dall'autore (23/12, D/dopo-T744 chiusa):** `T743` (Genesi nuove di `neapolis`, `orichalcum`, `aurora` in copia; **solo abbonamento, `--via coda`, mai le API, tetto 10 % della settimana per universo**), poi la catena dello step 46 per priorità (19-41). Dopo `T743` si dà la libreria coi treni agli universi veri: da chiedere all'autore, oggi non hanno reti.
 - **Catene chiuse:** taglia minima abitabile (`T717`-`T722`, `T676d`); idrografia (`T701`-`T708`; restano riva dei laghi e chiuse); scale (`T723`-`T742`, `T744`, ADR-0390..0413; resta solo la prova `T743`).
@@ -26,7 +26,8 @@ Aggiornato il 25/12/2026 alle 06:04 CET, epoca 1259 (claude). Crediti: vedi `sta
 
 ## Attese dall'autore
 
-- **D/T787 (aperta in parte, `domande/T787.md`):** 1) `T804` è fatto; **resta `T805`** (`neon`, 3 %): l'Ingegnere avvertito degli oggetti del mondo e delle trappole dell'API, e un tetto ai token di risposta; consiglio sì; dal 25/12 06:00 è pronto e sulla pagina sta nella colonna «Da approvare / stimare». 2) la forma di `T788`, consiglio A: ciclo corretto solo a `max` su Opus e a `standard` su Haiku, con una prova da circa 0,30 $ su Flash-Lite; B: nessun ciclo.
+- **D/T808 (aperta il 25/12, `domande/T808.md`):** 1) `T810` (`neon`, 3 %): mobili, gradini e acqua davanti alla porta di 13 case su 209 nei sei universi; consiglio sì. 2) venti modelli vecchi un po' stretti ma percorribili: consiglio A, restano come sono.
+- **D/T787 (aperta in parte, `domande/T787.md`):** 1) `T804` è fatto; **resta `T805`** (`neon`, 3 %): l'Ingegnere avvertito degli oggetti del mondo e delle trappole dell'API, e un tetto ai token di risposta; consiglio sì; sulla pagina è nella colonna «Da approvare / stimare». 2) la forma di `T788`, consiglio A: ciclo corretto solo a `max` su Opus e a `standard` su Haiku, con una prova da circa 0,30 $ su Flash-Lite; B: nessun ciclo.
 - **D/T786 (aperta il 24/12, `domande/T786.md`):** 1) il testo libero dei moduli parte solo su OpenRouter a ritenzione zero, consiglio A (resta così); 2) **la chiave di OpenRouter dell'autore ha finito il limite (403): ogni chiamata su quella via fallisce**; quando la alza, un task piccolo rilancia `lab/scripts/domande-lua-prova.ts -- --via openrouter` (pochi millesimi).
 - **D/tempo (aperta il 24/12, `domande/tempo-atmosferico.md`):** pioggia, neve e nebbia in un modulo del seme dopo `T784`; consiglio A (circa 4 %).
 - **D/npm-test (aperta il 24/12, `domande/npm-test.md`):** `npm test` nei worktree dei task parte col vitest sbagliato e non esegue niente; consiglio A, tre righe di `package.json`; nello stesso task piccolo, l'ora giusta dei limiti di `agy`.
@@ -42,5 +43,5 @@ Aggiornato il 25/12/2026 alle 06:04 CET, epoca 1259 (claude). Crediti: vedi `sta
 
 ## Ultime 2 epoche
 
-- **1258 (claude):** integrato `T807`; l'autore ha approvato `T804` dalla pagina: lanciati `T804` e, su `neon`, `T808`.
 - **1259 (claude):** integrato `T804`, lanciato `T743` col blocco aggiornato (il base che si muove, la finestra, ciò che `T804` lascia da provare).
+- **1260 (claude):** `T808` finito (si entra in 197 case su 209 dei sei universi): lanciato `T809` per unirlo, proposto `T810` per ciò che resta davanti alle porte (D/T808).
