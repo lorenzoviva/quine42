@@ -9,6 +9,7 @@ $A -Name archivia -Line "node lab/banco/prova-nuovi/archivia.mjs universes/.queu
 $A -Name servi1 -Line "npx vite-node --script tools/abbonamenti/servi.ts"                    # chi serve la coda; due insieme si dividono le richieste
 $A -Name neapolis -Line "npx vite-node --script tools/generazione/genera.ts -- neapolis --tema moderno --via coda --tetto 10"
 node lab/banco/prova-nuovi/chiamate.mjs lab/out/t743/coda-neapolis --perche                  # chiamate, tempi, costo e perché le risposte sono tornate indietro
+node lab/banco/prova-nuovi/veicoli.mjs lab/out/t743/coda-neapolis universes/neapolis         # quanto è costato ogni mezzo, dal concetto al modello giudicato
 npx vite-node lab/banco/prova-nuovi/meccaniche.ts -- <copia> --richieste mercato,pesca        # l'Ingegnere vero su meccaniche nuove, e la prova di T787 (che cosa dimentica)
 ```
 

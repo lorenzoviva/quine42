@@ -8,21 +8,24 @@ originali dell'autore non sono stati aperti. Gli strumenti: [`lab/banco/prova-nu
 
 | Universo | Nato con | Misurato con |
 |---|---|---|
-| `neapolis` (tema «Moderno») | 0.14.54; la libreria e i modelli con 0.14.56; i luoghi composti di nuovo con lo 0.14.56 finale | 0.14.56 |
-| `orichalcum` (tema «Steampunk») | 0.14.56 | 0.14.56 |
-| `aurora` (tema «Medievale») | | |
+| `neapolis` (tema «Moderno») | 0.14.54; la libreria e i modelli con 0.14.56; i luoghi composti di nuovo con lo 0.14.58 | 0.14.58 |
+| `orichalcum` (tema «Steampunk») | 0.14.56; i luoghi composti di nuovo con lo 0.14.58 | 0.14.58 |
+| `aurora` (tema «Medievale») | 0.14.56; i luoghi composti di nuovo con lo 0.14.58 | 0.14.58 |
+
+I luoghi si sono rifatti (`ricomponi.mjs`, una copia pulita dell'universo, senza chiamate) ogni volta che una correzione di questo task cambiava la composizione: la libreria, i modelli, la gente e
+gli impianti restano quelli generati. I numeri di prima sono delle copie della run 4 della beta, misurate coi medesimi strumenti.
 
 ## La Genesi
 
-| | `neapolis` «Borgoleone, anni Novanta» | `orichalcum` «Le Città del Vapore» |
-|---|---:|---:|
-| minuti · chiamate · $ al listino | 69 · 193 · 15,7 | 51 · 176 · 14,1 |
-| concetti della Fucina tornati indietro almeno una volta | 18 su 18 | 12 su 17 |
-| la gente della riserva: chiamate · tornate · **nuclei rimasti** | 29 · 12 · **8** | 20 · 0 · **19** |
-| il Fisico sui moduli: risposte · tornate · che dicono se una persona è solida | 36 · 0 · 0 | 28 · 0 · 0 |
-| il codice dei moduli (`forge.code`): risposte · tornate | 36 · 0 | 34 · 6 |
+| | `neapolis` «Borgoleone, anni Novanta» | `orichalcum` «Le Città del Vapore» | `aurora` |
+|---|---:|---:|---:|
+| minuti · chiamate · $ al listino | 69 · 193 · 15,7 | 51 · 176 · 14,1 | 67 · 136 · 11,6 |
+| concetti della Fucina tornati indietro almeno una volta | 18 su 18 | 12 su 17 | 6 su 15 |
+| la gente della riserva: chiamate · tornate · **nuclei rimasti** | 29 · 12 · **8** | 20 · 0 · **19** | 16 · 0 · **17** |
+| il Fisico sui moduli: risposte · tornate · che dicono se una persona è solida | 36 · 0 · 0 | 28 · 0 · 0 | 21 · 1 · 0 |
+| il codice dei moduli (`forge.code`): risposte · tornate | 36 · 0 | 34 · 6 | 29 · 8 |
 
-`orichalcum` è nato dopo le prime correzioni di questo task, `neapolis` prima. Il Fisico vero con lo schema che non chiede più se una persona è solida: **nessuna risposta è tornata**, in nessuna Genesi, e le
+`orichalcum` è nato dopo le prime correzioni di questo task, `neapolis` prima. Il Fisico vero con lo schema che non chiede più se una persona è solida: **una risposta tornata su 85** nelle tre Genesi, e le
 persone hanno il corpo giusto. Il prezzo «al listino» è quello di T770 (4 $ e 20 $ al milione); la CLI ne conta un terzo in più, perché scrive la cache da un'ora. Sull'abbonamento non si paga a
 chiamata.
 
@@ -37,6 +40,12 @@ chiamata.
 | la ferrovia finiva dentro il centro commerciale | il grafo delle reti non sapeva degli impianti, che cancellano i lati fra i loro luoghi | `Kernel.borderHeld`, `netSource` |
 | il piazzale del centro commerciale per metà uno stagno | l'acqua si contava su tutta l'impronta, non luogo per luogo come dice il documento | `Kernel.precinctLand` |
 | la prima volta che si legge una linea vicina il mondo si ferma 3,5 secondi (sotto carico anche 50) | le quote delle acque di decine di luoghi si leggevano tutte insieme, fuori dal conto delle pause | `Kernel.hillsWater` |
+| 36 luoghi comuni su 44 di `orichalcum` erano miniere | un ambiente solo sul suo bioma copriva tutto ciò che di quel bioma c'è, e `orichalcum` nasce sulla neve, dove di ambienti ne aveva uno; ora copre la metà, e il resto lo danno gli ambienti dell'erba | `biomePool` di `compose.ts` |
+| case chiuse da un muro di roccia in un villaggio di minatori | i lotti cadevano sui pavimenti delle sale scavate (i timbri di un sotterraneo) | `dugOut` di `layout.ts`, `ChunkPlan.carved` |
+| `aurora` alla prima ricarica dopo la Genesi si riprendeva venti ambienti del seme | la fusione col seme rimette ciò che manca in un mondo «come il seme», e un mondo medievale lo sembra | `mergeKeyed` di `universes.ts` |
+| **un universo con più di trecento commit ricomincia la Genesi sopra il proprio mondo** | la storia che si dà al kernel è tagliata a 300 commit, e il commit «genesi:» ne resta fuori. Gli universi dell'autore sono già a 292 e 285 | `log` di `server/universeStore.ts` |
+| lo stesso cognome in un nome di luogo e in una persona, tre Ottavio nella stessa via | la gente si chiedeva senza dire i nomi già dati, e i luoghi pure | `content.ts` (`NAME_LANES`), `npc/reserve.ts` |
+| un servitore della coda muore nel mezzo di una notte | su Windows il battito che riscrive il proprio file può trovare il file occupato (`EPERM`) | `beat` di `server/subscriptionQueue.ts` |
 | la seconda richiesta della Genesi pagata due volte | due che servono la stessa coda la prendevano tutti e due: su Windows un `rename` riesce a entrambi | `server/subscriptionQueue.ts` |
 
 Quelli che una prova può mostrare ce l'hanno nei test. Nessun piano già scritto cambia: le correzioni valgono per gli universi nuovi, per i luoghi non ancora composti e per ciò che si rifà a ogni apertura (dove sta un mezzo, le linee).
@@ -55,3 +64,56 @@ Quattro meccaniche del banco di T787 chieste alla Fucina dentro `neapolis` appen
 Lo schema nuovo si usa dove serve: la pesca ha l'acqua, la furtività ha chi guarda. **Nessun modulo perde più i dati da un'azione all'altra** (`type(x) == "table"` ora dice il vero: il mercato
 lo controlla sul prezzo, e prima l'avrebbe buttato). Alla riapertura due su quattro perdono una cosa piccola, sempre per lo stesso motivo: l'hanno messa in un componente del viandante invece che nel
 magazzino. È la seconda trappola dell'avviso di T787, che `T805` porta all'Ingegnere. Nessun guasto, nemmeno con due viandanti.
+
+E dentro `orichalcum`, tre richieste (81 secondi l'una):
+
+| Richiesta | Entra | Casi scartati | Che cosa dimentica alla riapertura |
+|---|---|---|---|
+| legge | sì, alla prima | uno: il viandante della prova non può portare «Assi di legno» | niente |
+| banca | sì, alla prima | nessuno | niente |
+| costruire | sì, alla prima | uno, per lo stesso motivo | il pannello mostra i campi vuoti finché non si preme un tasto, poi riparte da 0 cose posate |
+
+In tutto **7 meccaniche su 7 entrano alla prima risposta**; tre casi scartati, sempre con il motivo; nessun dato perso fra due azioni.
+
+I moduli della Fucina tornano invece per ciò che dice l'Arbitro: 6 su 34 in `orichalcum`, 8 su 29 in `aurora` alla Genesi. I motivi sono di senso, non di API: la stufa che nasce spenta, l'olio che
+torna pieno posando la lanterna, uno stato senza fine, il secchio vuoto che riempie la tinozza; una volta sola per la sandbox (`load`) e una per la sintassi.
+
+## Quanto è costato
+
+| | `neapolis` | `orichalcum` | `aurora` |
+|---|---:|---:|---:|
+| chiamate · tornate indietro | 747 · 132 | 666 · 117 | COSTI_AURORA |
+| $ al listino · come li conta la CLI | 57,9 · 77,1 | 51,1 · 68,8 | USD_AURORA |
+| di cui la Genesi | 15,7 | 14,1 | 11,6 |
+| di cui scolpire (`model.sculpt`) | 30,8 | 27,6 | SCULPT_AURORA |
+
+Con le prove del Narratore sui mestieri (17 chiamate, 0,82 $) l'abbonamento ha segnato circa 13 punti della settimana dal principio alla fine, compresi questa sessione e gli altri task: **circa 4 punti
+a universo**, contro i 10 del tetto. Il conto di `aurora` comprende una Genesi di troppo (vedi i trecento commit), fermata prima che scrivesse qualcosa nel mondo. Oltre metà della spesa è lo Scultore, e un
+terzo delle sue risposte torna indietro (il motivo più frequente: «cantina: dalla porta non si scende in cantina»).
+
+**Lo sforzo dello Scultore.** Col predefinito della CLI una struttura chiede 6-14 minuti a chiamata, 25-30 in tutto e circa 3,6 $; con `--sforzo low` 6 minuti e 1,2 $. L'Artista ha dato 6 e 6 alle due
+strutture fatte col predefinito e in media 4,9 a quelle fatte con `low`: il campione è troppo piccolo per dire che conta, il tempo no. Le prove dopo la Genesi sono tutte con `low`.
+
+**Un mezzo del Concilio** (dal concetto al modello giudicato, `veicoli.mjs`): fra 0,31 e 0,92 $. I due treni:
+
+| Mezzo | Chiamate | $ |
+|---|---:|---:|
+| motrice e carrozza del regionale (`neapolis`) | 11 + 12 | 0,57 + 0,77 |
+| tram arancione (`neapolis`) | 12 | 0,68 |
+| vaporiera e carrozza verde (`orichalcum`) | 11 + 12 | 0,69 + 0,73 |
+
+## I treni, dal mezzo del Concilio a una corsa
+
+- **`neapolis`**: salito alla fermata (122,-18), sceso sulla banchina di (32,-72). Per tutta la corsa il viandante resta alla stessa distanza dal centro del vagone (0,49-0,50 caselle). Dal finestrino passa il
+  tram ([foto](n3-a-bordo-e-il-tram-che-passa.jpg)).
+- **`orichalcum`**: la vaporiera da (36,14) a (36,112), sempre a 0,5 dal centro ([in viaggio](o3-in-viaggio-sulla-carrozza.jpg)).
+- `aurora` è un mondo medievale: la sua Genesi non ha voluto ferrovie, e va bene così.
+- Il primo treno arriva dopo 25 secondi di mondo (`neapolis`; 89 prima della correzione delle quote) e 26 (`orichalcum`, 31,5 prima). Il blocco di tre secondi e mezzo alla prima lettura di una linea non c'è più:
+  i tick più lunghi sono di mezzo secondo, nell'arrivo in un luogo nuovo e sotto carico.
+- **Nella prima tornata i treni sono generici**: un giro di `genera` fa al più 40 modelli, e i vagoni stanno in fondo alla fila.
+
+## In molti: riprendere dal seme
+
+Una copia (`molti743`) con due viandanti. Il master nella console ha ripreso dal seme `sys.work/logic.lua` e `core.player/manifest.json`, e il kernel ha fatto un commit per ognuno
+([foto](m1-il-master-riprende-dal-seme.jpg)). Alla seconda viandante l'elenco non arriva, il tasto non c'è, e la richiesta mandata a mano riceve «solo il master riprende un file dal seme»
+([foto](m2-bea-non-vede-l-elenco.jpg)).
