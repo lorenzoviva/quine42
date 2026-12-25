@@ -1,5 +1,5 @@
-// The nature in the terrain generator (T541, from T510): `world.nature()` reaches Lua as a read-only copy, a userdata and not a table, so
-// the seed's generator checked it with `type(nature) == "table"` and never saw the true relief (ADR-0256) nor the archipelago (ADR-0229):
+// The nature in the terrain generator (T541, from T510): `world.nature()` reached Lua as a userdata and not as a table (until T804), so the
+// seed's generator, that checked it with `type(nature) == "table"`, never saw the true relief (ADR-0256) nor the archipelago (ADR-0229):
 // its drafts were the continent's of hills in every world. Now it reads them (`is_data`): in a world of true relief the massifs are bare
 // rock in the draft too, where the relief rises; in an archipelago the land inside the kernel's islands is land, no lagoon of the
 // continent's sea. The relief stays the continent's (the kernel lays its islands over it), and a plan of before (without `ChunkPlan.nature`)
@@ -43,12 +43,36 @@ function tilesOf(k: Kernel, R: number, step: number): Array<{ code: string; leve
 }
 
 describe('the nature in the terrain generator (T541)', () => {
-  it('Lua receives the nature as a userdata whose fields it reads', async () => {
+  it('Lua receives the nature as a table whose fields it reads (T804), and what it writes in it is its own', async () => {
     const k = await boot({ relief: 'true', geography: 'archipelago', climates: ['temperate'] });
     const sandbox = (k as unknown as { sandbox: { loadModule(id: string, src: string): string | null; run(id: string, fn: string): unknown } }).sandbox;
-    expect(sandbox.loadModule('probe', 'local M = {}\nfunction M.f() local n = world.nature(); return type(n) .. " " .. n.relief .. " " .. n.geography .. " " .. #n.climates end\nreturn M')).toBeNull();
-    expect(sandbox.run('probe', 'f')).toBe('userdata true archipelago 1');
+    expect(sandbox.loadModule('probe', 'local M = {}\nfunction M.f() local n = world.nature(); n.gravity = 9; n.climates[2] = "frozen"; return type(n) .. " " .. n.relief .. " " .. n.geography .. " " .. #world.nature().climates end\nreturn M')).toBeNull();
+    expect(sandbox.run('probe', 'f')).toBe('table true archipelago 1');
+    expect(k.config.nature).toMatchObject({ gravity: 1, climates: ['temperate'] });
   }, 60_000);
+
+  // A universe that rewrote its generator from the seed of before T541: the check that never saw the nature would begin to see it, now that
+  // `type` says "table" (T804), and the ground of its places would move. The kernel goes on not telling it.
+  it('a generator with the check of before T541 draws what it drew: the continent of hills, the same relief', async () => {
+    const nature = { relief: 'true', geography: 'archipelago', climates: WARM };
+    const path = 'modules/world.terrain/logic.lua';
+    const seeing = files(nature);
+    const old = seeing[path].replaceAll('is_data(nature) and nature.geography', 'type(nature) == "table" and nature.geography').replaceAll('is_data(nature) and nature.relief', 'type(nature) == "table" and nature.relief');
+    expect(old).not.toBe(seeing[path]);
+    const k = await Kernel.boot({ files: { ...seeing, [path]: old }, store: memoryStore(), ai: new MockAiModels() });
+    const today = await boot(nature);
+    type Draws = { drawDraft(cx: number, cy: number, before: { nature?: boolean }): string };
+    const draw = (of: Kernel, cx: number, cy: number, before: { nature?: boolean } = {}) => (of as unknown as Draws).drawDraft(cx, cy, before);
+    let other = 0;
+    for (const [cx, cy] of [[0, 0], [4, -3], [-6, 5], [9, 9], [-12, 2]]) {
+      expect(draw(k, cx, cy)).toBe(draw(k, cx, cy, { nature: true }));
+      if (draw(today, cx, cy) !== draw(k, cx, cy)) other++;
+    }
+    // The generator of today, that sees it, draws something else there: the test looks where it matters.
+    expect(other).toBeGreaterThan(0);
+    // To whoever is not that generator the nature is the world's.
+    expect(k.nature()).toMatchObject({ relief: 'true', geography: 'archipelago' });
+  }, 120_000);
 
   it('in a world of true relief the massifs are bare rock in the draft, where the relief rises; with hills the draft is the one of before', async () => {
     const hills = await boot({ climates: WARM });

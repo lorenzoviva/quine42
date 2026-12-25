@@ -434,11 +434,11 @@ export async function singleCall(council: Council, k: Kernel, request: string, o
 
 /**
  * What the reference of the API does not say and the first rows of the bench paid for (T787): general facts of the kernel, nothing of a request. The
- * strongest models trip on the first most of all, because they check what they read: `type(world.store_get(…))` is `"userdata"`.
+ * rows measured then had one more, the first, on which the strongest models tripped most of all, because they check what they read: `type` of
+ * what the kernel gives said `"userdata"`. It says `"table"` since T804 (ADR-0435), and telling the opposite would be a trap itself.
  */
 export const TRAPS = [
   '## What has tripped who wrote before you',
-  '- What the kernel gives you (a component of `ecs.get`, a value of `world.store_get`, the lists of `world`) is not a table for `type`: `type(x)` says `"userdata"`. Check it with `x ~= nil`, never with `type(x) == "table"`: a module that does throws its own data away. Read its fields, `#` and `ipairs` as on a table.',
   '- A component of a wanderer, those of "components_json" too, is gone when the world opens again, and a wanderer who comes later never had it. What must last goes in `world.store_set`, under a key with the `chi` of the wanderer if it is theirs; and in `update` give the component the panel shows to every wanderer of `world.wanderers()` who has none, filled from the store.',
   '- The id of your panel, for `ui.slot(panel, slot)`, is the name of the mechanic in lower case, without accents, with `-` in place of what is not a letter or a digit.',
   '- `world.say` reaches the wanderer who acts now: in `on_ui` it is `user`, in `update` it is nobody you can choose. To tell something to one of them later use `world.speak(id, text)` or a field of their panel.',

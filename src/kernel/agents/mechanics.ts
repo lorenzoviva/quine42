@@ -7,6 +7,7 @@ import type { Schema } from '../ai/models';
 import type { UiElement, UiPanel } from '../types';
 import type { Council } from './council';
 import type { EngineerRequest } from './engineer';
+import { BENCH } from '../bench';
 import { internalComponents, internalValues } from '../internalNames';
 import { PANEL_KEYS, saidEvents } from '../contract';
 import { PANEL_ELEMENT } from './panels';
@@ -29,6 +30,22 @@ const CASE: Schema = {
       type: 'ARRAY',
       description: 'what the wanderer carries: a thing that exists (by name) or a test one, with its slot and bonuses',
       items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, slot: { type: 'STRING', enum: SLOTS }, category: { type: 'STRING' }, bonus_json: { type: 'STRING', description: `e.g. {"defense":3} (bonuses: ${BONUSES.join(', ')})` } }, required: ['name'] },
+    },
+    // The scene (T804): what `cleanCases` always read and nobody told the Engineer, so that a pond, a wall or a guard had no case.
+    terrain: { type: 'ARRAY', items: { type: 'STRING' }, description: `the scene, only when the case needs a ground of its own: ${BENCH} rows of ${BENCH} terrain codes each, the wanderer on the middle one (e.g. ["ggggg","gwwwg","ggggg","ggggg","ggggg"]); without it, all of it plain ground` },
+    entities: {
+      type: 'ARRAY',
+      description: 'the things and the people of the scene, at most 6, only when the case needs them: each a module of the world',
+      items: {
+        type: 'OBJECT',
+        properties: {
+          module: { type: 'STRING', description: 'the id of its module (e.g. "object.bush")' },
+          x: { type: 'INTEGER', description: 'tiles from the wanderer, -2 to 2 (positive: right)' },
+          y: { type: 'INTEGER', description: 'tiles from the wanderer, -2 to 2 (positive: down)' },
+          components_json: { type: 'STRING', description: 'components it starts the case with, as JSON (e.g. {"needs":{"health":40}}), optional' },
+        },
+        required: ['module', 'x', 'y'],
+      },
     },
     steps: {
       type: 'ARRAY',
@@ -54,7 +71,7 @@ const CASE: Schema = {
       },
     },
     duration: { type: 'NUMBER', description: 'seconds after the steps (at most 30)' },
-    watch: { type: 'ARRAY', items: { type: 'STRING' }, description: 'the fields "component.field" of the wanderer that the case changes (e.g. defense.value)' },
+    watch: { type: 'ARRAY', items: { type: 'STRING' }, description: 'the fields "component.field" of the wanderer that the case changes (e.g. defense.value); of a thing of "entities", with its place in the list first, from 0 (e.g. 0:needs.health)' },
     lines: { type: 'ARRAY', items: { type: 'INTEGER' }, description: 'the lines of logic (from 1) that make the case' },
   },
   required: ['title', 'story', 'duration', 'watch'],
@@ -93,7 +110,13 @@ export interface MechanicDraft {
   missing?: ReportedGap[];
 }
 
-export async function designMechanic(c: Council, request: string, ctx: { items: string[]; mechanics: string[]; feedback?: string; chi?: string }, engineer?: EngineerRequest): Promise<MechanicDraft> {
+/** What a case may put in its scene (T804): the terrain codes with their names, the modules of the things and the people. */
+export interface CaseScene {
+  terrains: string[];
+  things: string[];
+}
+
+export async function designMechanic(c: Council, request: string, ctx: { items: string[]; mechanics: string[]; scene?: CaseScene; feedback?: string; chi?: string }, engineer?: EngineerRequest): Promise<MechanicDraft> {
   const r = await c.ask<{ name: string; description: string; panel: { title: string; elements: UiElement[] }; components_json?: string; logic: string; events?: unknown; cases?: unknown[]; missing?: unknown }>(
     'engineer',
     'mechanic.design',
@@ -103,6 +126,7 @@ export async function designMechanic(c: Council, request: string, ctx: { items: 
       `Mechanics already there: ${ctx.mechanics.join(', ') || 'none'}.`,
       'Write a system module with a panel (the kernel draws it as a tab of the inventory) and its Lua logic. See your role, section "Mechanics and interfaces", and the elements of a panel under «Panels» of the API (slots, lists, a line one writes, a grid for a board or a small game; ui.slot, items.bonus, states of the wanderer). The mechanic must have real consequences in the game (e.g. armours give defence and weigh, weapons are held, a backpack gives weight).',
       'In "cases" 1-3 use cases, as examples for whoever visits the Systems Hall: the kernel runs them with your code in a miniature world (the wanderer, what they carry, the steps) and checks that the fields of "watch" really change.',
+      ctx.scene ? `The scene of a case is the wanderer on plain ground, alone. Give it a "terrain" when the mechanic needs one (codes: ${ctx.scene.terrains.join(', ')}), and "entities" when it acts on something or someone (modules: ${ctx.scene.things.join(', ')}).` : '',
       `If the API or panels are missing a primitive, schema field, task or ceiling you would have needed, list at most ${MAX_MISSING} in "missing" (otherwise leave it empty).`,
       ctx.feedback ? `THE PREVIOUS ATTEMPT DID NOT WORK: ${ctx.feedback}` : '',
     ]

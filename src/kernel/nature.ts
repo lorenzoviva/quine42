@@ -232,6 +232,14 @@ export function repairClimates(raw: unknown): Climate[] | undefined {
   return said.length && said.length < CLIMATES.length ? said : undefined;
 }
 
+/**
+ * Whether a generator reads the nature with the line the seed had until T541 (ADR-0288). What `world.nature()` gives was no "table" for `type`
+ * then, so it never saw the archipelago nor the true relief, and a universe that rewrote its generator from that one laid every place on such a
+ * ground. Now that `type` says "table" (T804, ADR-0435) the line would begin to see, and the ground would move under those places: to a
+ * generator that has it the kernel goes on not telling them.
+ */
+export const blindToNature = (logic: string): boolean => /type\(nature\) == "table" and nature\.(?:geography|relief)\b/.test(logic);
+
 /** Whether a world (or a planet) uses the true relief of its generator (T475, ADR-0256). */
 export const hasTrueRelief = (n: Pick<WorldNature, 'relief'> | undefined): boolean => n?.relief === 'true';
 

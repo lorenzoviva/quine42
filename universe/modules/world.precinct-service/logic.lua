@@ -24,8 +24,8 @@ local SERVICES = {
 local BY_ID = {}
 for _, s in ipairs(SERVICES) do BY_ID[s.id] = s end
 
--- Kernel views (components, store values, host lists) arrive as `userdata` today and become real
--- Lua tables after T804: accept both (same convention as `world.terrain`).
+-- What the kernel gives is a table for `type` since 0.14.54 (T804); on a kernel of before it is a
+-- `userdata`: accept both (same convention as `world.terrain`).
 local function is_data(v)
   local t = type(v)
   return t == "table" or t == "userdata"

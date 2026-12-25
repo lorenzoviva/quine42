@@ -362,15 +362,15 @@ describe('le funzioni Lua non arrivano a JS', () => {
     expect(run('return 1 + 1').result).toBe(2);
   });
 
-  it("V-008 i campi di una tabella data all'Host restano com'erano", async () => {
+  it("V-008 i campi di una tabella data all'Host restano com'erano, e un numero non diventa un testo (T804)", async () => {
     let got: any;
     const { run } = await sandbox((h) => {
       h.emit = (_n, data) => {
         got = data;
       };
     });
-    run(`bus.emit('a', { n = 1.5, s = 'x', b = true, lista = { 1, 2, 3 }, vuota = {}, [7] = 'sette', mista = { 1, k = 2 } })`);
-    expect(got).toEqual({ n: 1.5, s: 'x', b: true, lista: [1, 2, 3], vuota: {}, 7: 'sette', mista: { 1: 1, k: 2 } });
+    run(`bus.emit('a', { n = 1.5, s = 'x', b = true, lista = { 1, 2, 3 }, vuota = {}, [7] = 'sette', ['7'] = 'testo', mista = { 1, k = 2 } })`);
+    expect(got).toEqual({ n: 1.5, s: 'x', b: true, lista: [1, 2, 3], vuota: {}, '[7]': 'sette', 7: 'testo', mista: { '[1]': 1, k: 2 } });
   });
 
   it("V-008 una vista data di nuovo all'Host è l'oggetto vero", async () => {

@@ -1,7 +1,8 @@
 // Host side of the Lua sandbox (wasmoon = Lua 5.4 compiled to WebAssembly).
 // The kernel talks to Lua only through the table returned by prelude.lua.
 
-import { LuaFactory, LuaMultiReturn, LuaType, LuaTypeExtension, type Decoration, type LuaEngine, type LuaGlobal, type LuaThread } from 'wasmoon';
+import { LUA_REGISTRYINDEX, LuaEngine, LuaFactory, LuaMultiReturn, LuaType, LuaTypeExtension, type Decoration, type LuaGlobal, type LuaThread } from 'wasmoon';
+import { keyNumber, lengthOf, numberField, numberKey } from './luatable';
 import prelude from './prelude.lua?raw';
 
 /**
@@ -346,10 +347,56 @@ function visible(self: object, key: string | number): boolean {
   return t !== 'function' && t !== 'symbol' && t !== 'bigint';
 }
 
+/**
+ * The lists whose places the kernel counts, an empty one too: the slots of an inventory (inventory.ts). A nil in the last place of any other
+ * list makes it shorter, as in Lua; here it empties the place, or a bag would lose it for good.
+ */
+const PLACES = new WeakSet<object>();
+
+/** What Lua reads of a view at a key (luatable.ts): of a list its numbers and nothing else, of an object a field, by its text or by its number. */
 function fieldOf(self: object, key: unknown): unknown {
-  const k = typeof key === 'number' ? key - 1 : key;
-  if ((typeof k !== 'string' && typeof k !== 'number') || !visible(self, k)) return undefined;
-  return (self as Record<string, unknown>)[k] ?? undefined;
+  let k: string | number;
+  if (Array.isArray(self)) {
+    if (typeof key !== 'number') return undefined;
+    k = key - 1;
+  } else if (typeof key === 'number') k = numberField(self, key);
+  else if (typeof key === 'string') k = key;
+  else return undefined;
+  if (!visible(self, k)) return undefined;
+  const v = (self as Record<string, unknown>)[k] ?? undefined;
+  if (k === 'slots' && Array.isArray(v) && 'equipped' in self) PLACES.add(v);
+  return v;
+}
+
+/** What Lua writes in a view at a key: nil is `null` here, a function (`undefined`) is no data and changes nothing. */
+function writeField(self: object, key: unknown, value: unknown): void {
+  if (value === undefined) return;
+  if (Array.isArray(self)) {
+    // A list grows by one at a time: `length` or an index far ahead is a list of billions of holes for whoever reads it next (V-027).
+    const at = typeof key === 'number' ? key - 1 : -1;
+    if (!Number.isInteger(at) || at < 0 || at > self.length) return;
+    if (value !== null) self[at] = value;
+    else if (at < self.length) {
+      self[at] = null;
+      if (at === self.length - 1 && !PLACES.has(self)) self.length = lengthOf(self);
+    }
+    return;
+  }
+  const number = typeof key === 'number' && Number.isFinite(key);
+  if (!number && typeof key !== 'string') return;
+  const o = self as Record<string, unknown>;
+  const k = number ? numberField(o, key) : (key as string);
+  // What is not its own comes from the prototype chain: never written, or written through (`__proto__`).
+  if (k in o && !Object.prototype.hasOwnProperty.call(o, k)) return;
+  // What a module keeps by number is a table of its own, and forgets; a field with a name may be one the kernel reads, and stays, empty.
+  if (value === null && number) delete o[k];
+  else o[k] = value;
+}
+
+/** The keys of a view for `pairs`: a list from its first to its last, an object as its fields were put, the numbers as numbers. */
+function keysOf(self: object): Array<string | number> {
+  if (Array.isArray(self)) return Array.from({ length: self.length }, (_, i) => i + 1);
+  return Object.getOwnPropertyNames(self).map((k) => keyNumber(k) ?? k);
 }
 
 interface Reading {
@@ -364,9 +411,9 @@ interface Reading {
  * A flat table (T773, ADR-0421): what the kernel gives Lua as a copy and not as a view. A JS object crosses as a view of its fields, and
  * every field Lua reads crosses again (14 µs each, measured); wrapped in `flat` it becomes a Lua table of its own data, with tables in it,
  * made once in the crossing: Lua reads it, walks it with `pairs` and keeps it at no further cost, and what it writes in it is its own.
- * For what Lua reads more than once and never needs to write back: the data of an event, a list of the kernel. Only data crosses
- * (numbers, texts, booleans, lists and objects of them): a function, a null, a cycle, what is deeper than `MAX_FLAT_DEPTH` or beyond
- * `MAX_FLAT_SIZE` values is not there.
+ * For all that Lua never needs to write back (T804, ADR-0435): the data of an event, and whatever a function of the Host gives but the live
+ * ones (`LIVE`). Only data crosses (numbers, texts, booleans, lists and objects of them): a function, a null, a cycle, what is deeper than
+ * `MAX_FLAT_DEPTH` or beyond `MAX_FLAT_SIZE` values is not there.
  */
 export class Flat {
   constructor(readonly value: unknown) {}
@@ -375,14 +422,17 @@ export class Flat {
 /** `value` as a flat table: `sandbox.run(id, 'on_event', name, flat(data))`, or what a function of the Host gives back. */
 export const flat = (value: unknown): Flat => new Flat(value);
 
-/** How deep a flat table goes, and how many values it holds in all: the kernel's own data never comes near, a cycle stops here. */
-const MAX_FLAT_DEPTH = 16;
+/** How deep a flat table goes (as deep as a store keeps, store.ts), and how many values it holds in all: a cycle stops here. */
+const MAX_FLAT_DEPTH = 17;
 const MAX_FLAT_SIZE = 1 << 16;
 /** The bytes of a text that go through the buffer the crossing keeps; a longer one has a buffer of its own for the time of the copy. */
 const FLAT_SCRATCH = 4096;
 /** The names of fields the crossing keeps as C strings (the fields of the kernel's data are few and always the same), and how long one may be. */
 const FLAT_KEYS = 1024;
 const FLAT_KEY_LENGTH = 64;
+/** A key of an object that a number of Lua may have been written under until 0.14.53 (`numberField`, luatable.ts), and the metatable that finds it. */
+const DIGITS = /^-?\d+$/;
+const OLD_NUMBERS = 'quine_old_numbers';
 
 /**
  * The C API of the VM as the wasm module exports it. wasmoon reaches the same functions by name at every call (`ccall`), which costs
@@ -398,6 +448,7 @@ interface RawLua {
   _lua_setfield(L: number, idx: number, k: number): void;
   _lua_rawset(L: number, idx: number): void;
   _lua_rawseti(L: number, idx: number, n: bigint): void;
+  _lua_setmetatable(L: number, idx: number): number;
   _lua_checkstack(L: number, n: number): number;
   _lua_gettop(L: number): number;
   _malloc(size: number): number;
@@ -423,6 +474,11 @@ class Crossing extends LuaTypeExtension<unknown> {
   constructor(global: LuaGlobal) {
     super(global, 'quine_view');
     const lua = global.lua;
+    // Made in the prelude, kept where no Lua finds it.
+    lua.lua_getglobal(global.address, '__old_numbers');
+    lua.lua_setfield(global.address, LUA_REGISTRYINDEX, OLD_NUMBERS);
+    lua.lua_pushnil(global.address);
+    lua.lua_setglobal(global.address, '__old_numbers');
     this.raw = lua.module as unknown as RawLua;
     this.scratch = this.raw._malloc(FLAT_SCRATCH);
     this.gc = lua.module.addFunction((L: number) => {
@@ -440,34 +496,30 @@ class Crossing extends LuaTypeExtension<unknown> {
       lua.lua_setfield(global.address, at, '__metatable');
       lua.lua_pushcclosure(global.address, this.gc, 0);
       lua.lua_setfield(global.address, at, '__gc');
+      // What an error says of one («attempt to call a table value»): for whoever wrote the module it is a table.
+      lua.lua_pushstring(global.address, 'table');
+      lua.lua_setfield(global.address, at, '__name');
       field('__index', fieldOf);
-      field('__newindex', (self: Record<string, unknown>, key: unknown, value: unknown) => {
-        const k = typeof key === 'number' ? key - 1 : key;
-        if ((typeof k !== 'string' && typeof k !== 'number') || value === undefined) return;
-        // A list grows by one at a time: `length` or an index far ahead is a list of billions of holes for whoever reads it next (V-027).
-        if (Array.isArray(self)) {
-          const at = Number(k);
-          if (!Number.isInteger(at) || at < 0 || at > self.length) return;
-        }
-        // What is not its own comes from the prototype chain: never written, or written through (`__proto__`).
-        if (k in self && !Object.prototype.hasOwnProperty.call(self, k)) return;
+      field('__newindex', (self: object, key: unknown, value: unknown) => {
         try {
-          self[k] = value;
+          writeField(self, key, value);
         } catch {
           // A frozen object stays as it is.
         }
       });
       field('__tostring', (self: object) => (Array.isArray(self) ? self.filter((x) => typeof x !== 'object' && typeof x !== 'function').join(',') : '[object Object]'));
-      field('__len', (self: object) => {
-        const n = fieldOf(self, 'length');
-        return typeof n === 'number' ? n : 0;
-      });
+      field('__len', (self: object) => (PLACES.has(self) ? (self as unknown[]).length : lengthOf(self)));
       field('__pairs', (self: object) => {
-        const keys = Object.getOwnPropertyNames(self).filter((k) => visible(self, k));
+        const keys = keysOf(self);
         let i = 0;
+        // What holds nothing is not there, as in Lua: neither what was nil from the start nor what the walk itself takes away.
         const next = () => {
-          const k = keys[i++];
-          return LuaMultiReturn.of(k, k === undefined ? undefined : (self as Record<string, unknown>)[k] ?? undefined);
+          while (i < keys.length) {
+            const k = keys[i++];
+            const v = fieldOf(self, k);
+            if (v !== undefined) return LuaMultiReturn.of(k, v);
+          }
+          return LuaMultiReturn.of(undefined);
         };
         return LuaMultiReturn.of(next, self);
       });
@@ -529,11 +581,20 @@ class Crossing extends LuaTypeExtension<unknown> {
       const names = Object.keys(v);
       raw._lua_createtable(L, 0, names.length);
       const at = raw._lua_gettop(L);
+      let old = false;
       for (const name of names) {
         if (room.left <= 0) break;
         const value = (v as Record<string, unknown>)[name];
         // What a view would not show is not copied either: no method, and no field that holds nothing.
         if (value === undefined || value === null || typeof value === 'function' || typeof value === 'symbol' || typeof value === 'bigint') continue;
+        const number = keyNumber(name);
+        if (number !== undefined) {
+          this.pushFlat(L, number, open, room);
+          this.pushFlat(L, value, open, room);
+          raw._lua_rawset(L, at);
+          continue;
+        }
+        old ||= DIGITS.test(name);
         const key = this.keyOf(name);
         if (key) {
           this.pushFlat(L, value, open, room);
@@ -543,6 +604,10 @@ class Crossing extends LuaTypeExtension<unknown> {
           this.pushFlat(L, value, open, room);
           raw._lua_rawset(L, at);
         }
+      }
+      if (old) {
+        this.thread.lua.luaL_getmetatable(L, OLD_NUMBERS);
+        raw._lua_setmetatable(L, at);
       }
     }
     open.pop();
@@ -592,9 +657,10 @@ class Crossing extends LuaTypeExtension<unknown> {
     this.keys.clear();
   }
 
-  private keyAt(thread: LuaThread): string | undefined {
+  private keyAt(thread: LuaThread): string | number | undefined {
     const t = thread.lua.lua_type(thread.address, -2);
-    return t === LuaType.String || t === LuaType.Number || t === LuaType.Boolean ? thread.indexToString(-2) : undefined;
+    if (t === LuaType.Number) return thread.lua.lua_tonumberx(thread.address, -2, null);
+    return t === LuaType.String || t === LuaType.Boolean ? thread.indexToString(-2) : undefined;
   }
 
   private readTable(thread: LuaThread, index: number, reading: Reading): unknown {
@@ -612,21 +678,26 @@ class Crossing extends LuaTypeExtension<unknown> {
     if (reading.open.has(id) || reading.depth >= MAX_TABLE_DEPTH || !lua.lua_checkstack(thread.address, 4)) return undefined;
     reading.open.add(id);
     reading.depth++;
-    const keys: (string | undefined)[] = [];
+    const keys: (string | number | undefined)[] = [];
     lua.lua_pushnil(thread.address);
     while (lua.lua_next(thread.address, index)) {
       keys.push(this.keyAt(thread));
       thread.pop();
     }
-    const list = keys.length > 0 && keys.every((k, i) => k === String(i + 1));
-    const out: unknown = list ? [] : {};
+    // A list has the numbers from 1 to how many it holds, in whatever order Lua keeps them; a number of any other table is not a text (luatable.ts).
+    const list = keys.length > 0 && keys.every((k) => typeof k === 'number' && Number.isInteger(k) && k >= 1 && k <= keys.length);
+    const out: unknown = list ? new Array(keys.length).fill(undefined) : {};
+    let i = 0;
     lua.lua_pushnil(thread.address);
     while (lua.lua_next(thread.address, index)) {
-      const key = this.keyAt(thread);
+      const at = keys[i++];
       reading.size++;
       const value = thread.getValue(-1, undefined, reading);
-      if (list) (out as unknown[]).push(value);
-      else if (key !== undefined && value !== undefined && !(key in Object.prototype)) (out as Record<string, unknown>)[key] = value;
+      if (list) (out as unknown[])[(at as number) - 1] = value;
+      else if (at !== undefined && value !== undefined) {
+        const key = typeof at === 'number' ? numberKey(at) : at;
+        if (!(key in Object.prototype)) (out as Record<string, unknown>)[key] = value;
+      }
       thread.pop();
     }
     reading.depth--;
@@ -636,10 +707,17 @@ class Crossing extends LuaTypeExtension<unknown> {
   }
 }
 
+/**
+ * What the Host gives as it is, a view Lua reads and writes in place (T804, ADR-0435): the components, where the state of the world lives, and the
+ * carpet. All the rest crosses as a table of the module's own, whatever the function gives back: a list, a store's value, a place.
+ */
+const LIVE: ReadonlySet<string> = new Set<keyof Host>(['get', 'carpet']);
+
 /** What Lua holds of the Host: its functions, each giving only data back and raising only text. */
 function hostFunctions(host: Host): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const name of Object.keys(host)) {
+    const live = LIVE.has(name);
     out[name] = (...args: unknown[]) => {
       let r: unknown;
       try {
@@ -647,7 +725,8 @@ function hostFunctions(host: Host): Record<string, unknown> {
       } catch (e) {
         throw String((e as Error)?.message ?? e);
       }
-      return r === null || typeof r === 'function' ? undefined : r;
+      if (r === null || typeof r === 'function') return undefined;
+      return live || typeof r !== 'object' || r instanceof Flat ? r : flat(r);
     };
   }
   return out;
@@ -659,10 +738,24 @@ interface Vm {
   meter: Meter;
 }
 
+/**
+ * `make()` with the clock stopped. Lua mixes the second it is born at in the hash of its texts, and the order `pairs` walks a table in comes from
+ * there: a world opened again, or two kernels with the same seed, would each walk the same table in an order of their own (ADR-0055).
+ */
+function outOfTime<T>(make: () => T): T {
+  const now = Date.now;
+  Date.now = () => 0;
+  try {
+    return make();
+  } finally {
+    Date.now = now;
+  }
+}
+
 /** A VM of its own: wasm instance, Lua state, the prelude, the crossing. */
 async function openVm(host: Host, wasmUri?: string): Promise<Vm> {
-  const factory = new LuaFactory(wasmUri);
-  const engine = await factory.createEngine({ openStandardLibs: true, injectObjects: false, enableProxy: false });
+  const lua = await new LuaFactory(wasmUri).getLuaModule();
+  const engine = outOfTime(() => new LuaEngine(lua, { openStandardLibs: true, injectObjects: false, enableProxy: false }));
   const meter = new Meter();
   meter.install(engine.global);
   engine.global.set('__meter', meter.toggle);

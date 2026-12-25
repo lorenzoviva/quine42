@@ -1,7 +1,7 @@
-// T773 (docs/design/confine-kernel-universo.md § 1.5 and § 5.1): what the kernel pays to give Lua a table. Today a JS object crosses as a
-// view (a userdata whose every field read crosses again); a flat table (`flat`, src/kernel/sandbox.ts) is a copy made once in the crossing,
-// a Lua table Lua reads at its own speed. The costs of every primitive that gives Lua data hang on this number: the data of an event, a
-// list of places, a row of a registry.
+// T773 (docs/design/confine-kernel-universo.md § 1.5 and § 5.1): what the kernel pays to give Lua a table. A JS object crosses as a view (its
+// every field read crosses again); a flat table (`flat`, src/kernel/sandbox.ts) is a copy made once in the crossing, a Lua table Lua reads at
+// its own speed. The costs of every primitive that gives Lua data hang on this number: the data of an event, a list of places, a row of a
+// registry. Since T804 (ADR-0435) only `ecs.get` and the carpet give a view, so the views of this measure are components.
 //
 //   1. a function of the Host that gives back the same data, as a view and as a flat table: the crossing alone, then with its fields read
 //   2. the same as an argument of a call from the kernel (`Sandbox.run`): what a delivery of `on_event` costs
@@ -63,12 +63,12 @@ end
 -- The same through a function of the Host, n times inside one call: the crossing with no call from the kernel around it.
 function M.host_view(n)
   local s = 0
-  for _ = 1, n do local d = world.nature(); s = s + 1 end
+  for _ = 1, n do local d = ecs.get(1, "event"); s = s + 1 end
   return s
 end
 function M.host_view_read(n)
   local s = 0
-  for _ = 1, n do local d = world.nature(); s = s + d.who + d.target + d.x + d.y + d.time + #d.chi + #d.place end
+  for _ = 1, n do local d = ecs.get(1, "event"); s = s + d.who + d.target + d.x + d.y + d.time + #d.chi + #d.place end
   return s
 end
 function M.host_flat(n)
@@ -84,7 +84,7 @@ end
 function M.host_route_view(n)
   local s = 0
   for _ = 1, n do
-    local r = world.islands(0, 0, 1)
+    local r = ecs.get(1, "route")
     for i = 1, #r do local p = r[i]; s = s + p.x + p.y end
   end
   return s
@@ -115,7 +115,7 @@ function M.call(n)
   return s
 end
 function M.field(n)
-  local d = world.nature()
+  local d = ecs.get(1, "event")
   local s = 0
   for _ = 1, n do s = s + d.x end
   return s
@@ -258,11 +258,10 @@ async function main(): Promise<void> {
   let heard = 0;
   const host: Host = {
     ...(fake.host as Host),
-    // Four functions of the Host lent to the measure: the same data as a view and as a flat table.
-    nature: () => EVENT,
-    region_at: () => flat(EVENT),
-    islands: () => ROUTE,
-    cover_at: () => flat(ROUTE),
+    // Three functions of the Host lent to the measure: the same data as a view and as a flat table.
+    get: (_id, name) => (name === 'route' ? ROUTE : EVENT),
+    region_at: () => EVENT,
+    cover_at: () => ROUTE,
     emit: (_name, data) => {
       if (data && typeof data === 'object') heard++;
       return true;

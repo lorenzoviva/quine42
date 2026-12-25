@@ -67,7 +67,8 @@ tutti tranne Opus, che se la cava; le trappole danno il resto.
 Il segno più netto non viene dal giudice. Fra i moduli a cui la richiesta chiede di durare, il numero che il pannello mostrava c'è ancora
 dopo aver chiuso e riaperto il mondo in **25 casi su 62** senza l'avviso, in **44 su 46** con l'avviso.
 
-L'avviso è `TRAPS` in [`lab/scripts/ingegnere-ciclo.ts`](../../scripts/ingegnere-ciclo.ts), 1 100 caratteri.
+L'avviso è `TRAPS` in [`lab/scripts/ingegnere-ciclo.ts`](../../scripts/ingegnere-ciclo.ts), 1 100 caratteri. Dal kernel 0.14.54 non ha più la prima voce, che non è più vera: i
+numeri di questa pagina l'avevano.
 
 ## Che cosa rovinava il ciclo
 
@@ -92,7 +93,8 @@ Altre cose viste, che `T788` deve sapere:
 
 ## Che cosa chiede al kernel
 
-Difetti e mancanze trovati qui, da pianificare. Questo task non ha toccato `src/`.
+Difetti e mancanze trovati qui, da pianificare. Questo task non ha toccato `src/`. I punti 1, 2 e 5 li ha corretti `T804`
+([ADR-0435](../../../docs/adr/0435-cio-che-il-kernel-da-a-lua-e-una-tabella.md), kernel 0.14.54): `type` dice `"table"`, una lista vuota resta una lista, il banco ha i luoghi e la scena.
 
 1. **Le tabelle del kernel in Lua**: `type` dovrebbe dire `"table"`. O le letture diventano tabelle vere, come gli eventi (ADR-0421), o il
    riferimento lo dice.
