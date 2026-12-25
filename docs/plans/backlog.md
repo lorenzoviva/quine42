@@ -10221,7 +10221,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: —
 - Esito: integrato `task/T808` sopra `T804` su `task/T809` (commit `4b495d97`) con versione `0.14.55` in `package.json`, `src/kernel/version.ts` e `universe/universe.json`; aggiornati `docs/architettura/strutture-modulari.md`, `docs/architettura/societa.md`, `docs/glossario.md` e `docs/glossario-censimento.md`; typecheck (`turno typecheck`) e 96 file di test mirati (1318 test, inclusa `tests/sicurezza/`) verdi; la suite intera non è stata rilanciata come da istruzioni di task; sicurezza: nessuna superficie nuova
 
-### T810 · Davanti a ogni porta si passa: il mobile sulla soglia, il gradino, l'acqua — `da fare`
+### T810 · Davanti a ogni porta si passa: il mobile sulla soglia, il gradino, l'acqua — `fatto` (`60543f9e`)
 - Pipeline: neon · sforzo extra · stima 3% · approvato · priorità 22
 - Step: —
 - Contesto: nasce da `T808` (`dossier T808`; `lab/banco/gente-cammina/README.md`, «Misura T808 sui sei universi dell'autore»: il punto 4 dei difetti e le tabelle). Nessuna casa è più chiusa dal suo programma, ma su 209 case misurate 13 restano senza una via fino dentro per ciò che hanno davanti alla porta: chi ci abita dorme fuori. La domanda per l'autore è `domande/T808.md`.
@@ -10239,6 +10239,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: le tabelle prima e dopo nel README del banco, `lotti.md` e `rete.md`; righe `CONFINE:` e Sicurezza; commit su `task/T810`.
 - Dipende da: T809
+- Esito: chiuse le 4 cause di porte bloccate e vie lunghe nel kernel 0.14.56 (ADR-0436): fascia di rispetto sulle porte reali (`DoorZone` in `moving.ts`, `placeInside` senza ripiego solido, `clearOutdoorDoor`, `spotFailure` `'door'`, `insideWalk`/`wouldSplit` a porte aperte), pareggiamento entro `STEP` sul fronte porta (`doorFronts` in `network.ts`), porta a piedi o lotto vuoto nei luoghi nuovi (`ensureFootDoors` con `footDoors`), passerella mirata (`doorFootbridges`) o casa intatta e disabitata (`lotOnFoot`/`tileOnFoot`, inclusi letti e `square`) nei luoghi già visti, e tappe intermedie oltre 60 caselle (`routeStep`). Sui sei universi dell'autore aperte 11/13 case chiuse di T808 (le sole 2 rimaste, `orichalcum 2,1#s0` e `thalassa -2,1#s0`, sono in luoghi già visti non bridgeabili e restano intatte e disabitate), 0/36 case nate chiuse su >50 luoghi mai visti, invarianza confermata su 158 luoghi salvati (0 strutture cambiate, solo 2 luoghi con passerella su `w` e 9 con livelli di soglia pareggiati); in `gente.ts` `Bullone` (`sidera 3,0`), `thalassa` e `orichalcum 3,3` arrivano a `no way 0 s`, restano solo `Pepe` (`astra 3,0`, oltre il vuoto `~`) e `Bricco` (`sidera 0,0`, oltre il raggio 5×5 caricato). `typecheck` e suite completa verdi (540/540 file, 6396 test). Sicurezza: nessuna superficie nuova.
 
 ### T811 · I tetti ai token di risposta presi dai consumi veri: quelli di T805 tagliano risposte buone — `da fare`
 - Pipeline: neon · sforzo extra · stima 2% · approvato · priorità 1

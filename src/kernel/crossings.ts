@@ -16,6 +16,7 @@
 
 import { JUMP, STEP } from './network';
 import { riverDepth } from './course';
+import type { Lot } from './layout';
 import type { TerrainDef } from './types';
 
 /** A brook, what a ford crosses: a river at most this wide (tiles). */
@@ -278,4 +279,117 @@ export function placeCrossings(g: CrossingGround, needs: CrossingNeeds): Crossin
   for (let i = 0; i < N; i++) if (laid[i] === 2) footbridges.push(i);
   else if (laid[i] === 1) fordTiles.push(i);
   return { fords: fordTiles, footbridges };
+}
+
+/**
+ * Footbridges laid in front of doors in an already-seen place (T810): when a lot's primary door faces swimmable water that separates it
+ * from the place's outdoor foot network, lays the shortest straight footbridge from the door out across the water (strictly interior, not
+ * over a fall, every step within `STEP`, at most `FOOTBRIDGE_SPAN` tiles) to land on the foot network. Where no such crossing suffices
+ * (a sheer bank, open sea to the border, a walled-in yard), lays nothing — the house stays untouched. Pure and deterministic.
+ */
+export function doorFootbridges(g: {
+  size: number;
+  levels: ArrayLike<number>;
+  lots: readonly Lot[];
+  gates: readonly number[];
+  walked(i: number): boolean;
+  water(i: number): boolean;
+  reserved?: ReadonlySet<number>;
+}): number[] {
+  const S = g.size, N = S * S;
+  if (!g.lots.length) return [];
+  const lv = new Int16Array(N);
+  for (let i = 0; i < N; i++) lv[i] = Math.round(Number(g.levels[i]) || 0);
+  const lotSet = new Set<number>();
+  for (const b of g.lots) for (const i of [...b.floor, ...b.walls, ...b.doors]) lotSet.add(i);
+  const atFall = new Uint8Array(N);
+  for (let i = 0; i < N; i++) {
+    if (!g.water(i)) continue;
+    const c = i % S, r = (i - c) / S;
+    for (const [dc, dr] of DIRS) {
+      const nc = c + dc, nr = r + dr;
+      if (nc < 0 || nr < 0 || nc >= S || nr >= S) continue;
+      const n = nr * S + nc;
+      if (g.water(n) && Math.abs(lv[i] - lv[n]) > JUMP) (atFall[i] = 1), (atFall[n] = 1);
+    }
+  }
+  const outdoor = (i: number) => !lotSet.has(i) && !g.reserved?.has(i) && g.walked(i);
+  // Outdoor walkable components (within STEP): the place's foot network is the union of components containing a walkable gate
+  // (or, on an island whose gates are all water, the largest outdoor walkable component).
+  const comp = new Int32Array(N).fill(-1);
+  const sizes: number[] = [];
+  const q: number[] = [];
+  for (let s = 0; s < N; s++) {
+    if (comp[s] >= 0 || !outdoor(s)) continue;
+    const id = sizes.length;
+    comp[s] = id;
+    q.length = 0;
+    q.push(s);
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h], c = i % S, r = (i - c) / S;
+      for (const [dc, dr] of DIRS) {
+        const nc = c + dc, nr = r + dr;
+        if (nc < 0 || nr < 0 || nc >= S || nr >= S) continue;
+        const n = nr * S + nc;
+        if (comp[n] >= 0 || !outdoor(n) || Math.abs(lv[i] - lv[n]) > STEP) continue;
+        comp[n] = id;
+        q.push(n);
+      }
+    }
+    sizes.push(q.length);
+  }
+  const mainComps = new Set<number>();
+  for (const gate of g.gates) if (gate >= 0 && gate < N && comp[gate] >= 0) mainComps.add(comp[gate]);
+  if (!mainComps.size && sizes.length) {
+    let best = 0;
+    for (let id = 1; id < sizes.length; id++) if (sizes[id] > sizes[best]) best = id;
+    if (sizes[best] >= 4) mainComps.add(best);
+  }
+  if (!mainComps.size) return [];
+  const footReach = (i: number) => comp[i] >= 0 && mainComps.has(comp[i]);
+  const inner = (c: number, r: number) => c > 0 && r > 0 && c < S - 1 && r < S - 1;
+  const laid = new Set<number>();
+  for (const b of g.lots) {
+    const d = b.doors[0];
+    if (d === undefined) continue;
+    const c0 = d % S, r0 = Math.floor(d / S);
+    const [dc, dr] = r0 === b.y1 ? [0, 1] : r0 === b.y0 ? [0, -1] : c0 === b.x0 ? [-1, 0] : [1, 0];
+    const fc = c0 + dc, fr = r0 + dr;
+    if (fc < 0 || fr < 0 || fc >= S || fr >= S) continue;
+    const front = fr * S + fc;
+    if (footReach(front) || !g.water(front)) continue;
+    const tryBridge = (startTile: number): number[] | undefined => {
+      const sc = startTile % S, sr = Math.floor(startTile / S);
+      const run: number[] = [];
+      let c = sc + dc, r = sr + dr, prev = lv[startTile];
+      while (c >= 0 && r >= 0 && c < S && r < S) {
+        const i = r * S + c;
+        if (footReach(i) || laid.has(i)) return run.length > 0 && Math.abs(lv[i] - prev) <= STEP ? run : undefined;
+        if (run.length >= FOOTBRIDGE_SPAN || !g.water(i) || atFall[i] || !inner(c, r) || Math.abs(lv[i] - prev) > STEP) return undefined;
+        run.push(i);
+        prev = lv[i];
+        c += dc;
+        r += dr;
+      }
+      return undefined;
+    };
+    const mainRun = tryBridge(d);
+    if (mainRun) {
+      for (const i of mainRun) laid.add(i);
+      // On small lots (<= 5 tiles wide) a sculpted house's door may be offset anywhere along the front face (even near the corner):
+      // bridge adjacent tiles on that same face when they cross the same water cleanly.
+      const spanSide = dc === 0 ? b.x1 - b.x0 + 1 : b.y1 - b.y0 + 1;
+      if (spanSide <= 5) {
+        const along = dc === 0 ? Array.from({ length: b.x1 - b.x0 + 1 }, (_, k) => r0 * S + b.x0 + k) : Array.from({ length: b.y1 - b.y0 + 1 }, (_, k) => (b.y0 + k) * S + c0);
+        for (const t of along) {
+          if (t === d) continue;
+          const tf = (Math.floor(t / S) + dr) * S + (t % S) + dc;
+          if (footReach(tf) || !g.water(tf)) continue;
+          const extra = tryBridge(t);
+          if (extra && extra.length <= mainRun.length) for (const i of extra) laid.add(i);
+        }
+      }
+    }
+  }
+  return [...laid].sort((a, b) => a - b);
 }
