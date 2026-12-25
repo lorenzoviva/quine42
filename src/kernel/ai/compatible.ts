@@ -63,7 +63,7 @@ export const COMPATIBLE_MAX_TOKENS = 16_000;
  * the temperature, the JSON Schema of `response_format` (vLLM and Ollama hold an answer to it), a ceiling of tokens. Nothing of OpenRouter's
  * routing (`provider`, `reasoning`): an endpoint that does not know a field may refuse it.
  */
-export function compatibleBody(body: Record<string, unknown>, model: string): Record<string, unknown> {
+export function compatibleBody(body: Record<string, unknown>, model: string, cap = COMPATIBLE_MAX_TOKENS): Record<string, unknown> {
   const messages = (Array.isArray(body.messages) ? body.messages : []).flatMap((m) => {
     if (!m || typeof m !== 'object') return [];
     const { role, content } = m as { role?: unknown; content?: unknown };
@@ -71,13 +71,14 @@ export function compatibleBody(body: Record<string, unknown>, model: string): Re
     if (role === 'user' || role === 'assistant') return [{ role, content: typeof content === 'string' || Array.isArray(content) ? content : '' }];
     return [];
   });
+  const limit = Number.isInteger(cap) && cap > 0 ? Math.min(cap, COMPATIBLE_MAX_TOKENS) : COMPATIBLE_MAX_TOKENS;
   const asked = body.max_tokens;
   return {
     model,
     messages,
     ...(typeof body.temperature === 'number' && Number.isFinite(body.temperature) ? { temperature: body.temperature } : {}),
     ...(body.response_format && typeof body.response_format === 'object' ? { response_format: body.response_format } : {}),
-    max_tokens: typeof asked === 'number' && Number.isInteger(asked) && asked > 0 ? Math.min(asked, COMPATIBLE_MAX_TOKENS) : COMPATIBLE_MAX_TOKENS,
+    max_tokens: typeof asked === 'number' && Number.isInteger(asked) && asked > 0 ? Math.min(asked, limit) : limit,
   };
 }
 

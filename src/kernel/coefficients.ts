@@ -6,6 +6,7 @@
 // models, as when the credits run out. Only the Genesis has no knob: it happens once, before the lobby. «Low Detail» is the game played to save.
 
 import { cacheable, costOf, EXPLICIT_CACHE, priceOf } from './ai/prices';
+import { DEFAULT_MAX_OUTPUT_TOKENS } from './ai/models';
 import { JEV_MODEL } from './ai/decisions';
 import { ENGINEER_CEILING, ENGINEER_TASKS, engineerModel, repairEngineerTier, type EngineerTier } from './agents/engineer';
 import { repairSculptorTier, sculptorsOn, type AiRoute, type SculptorAiModels, type SculptorTier } from './agents/sculptor';
@@ -121,6 +122,8 @@ export interface CensusRow {
    * with `by`) is refused outside them. Empty: its answer goes to a client, to the memory of the kernel or into what another task writes.
    */
   writes: readonly string[];
+  /** Output token ceiling (thinking included) for every non-decision task: sent on all routes and enforced by every server gate. */
+  maxOutputTokens?: number;
 }
 
 // The lanes more than one task writes in (T771). A lane is a family of files, never one id: what protects is the family (a trade never
@@ -158,106 +161,106 @@ const GENESIS_ONCE = "una volta, alla Genesi: la lobby viene dopo; chi non vuole
  * lanes of the universe the kernel writes with it.
  */
 export const CENSUS: CensusRow[] = [
-  { compito: 'genesis.bible', agente: 'narrator', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: ['world/bible.json'] },
-  { compito: 'genesis.style', agente: 'artist', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: ['world/style.md', WORLD_MODULES, 'modules/core.player/manifest.json'] },
-  { compito: 'genesis.terrain', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES] },
-  { compito: 'genesis.physics', agente: 'physicist', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES] },
+  { compito: 'genesis.bible', agente: 'narrator', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: ['world/bible.json'], maxOutputTokens: 16_000 },
+  { compito: 'genesis.style', agente: 'artist', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: ['world/style.md', WORLD_MODULES, 'modules/core.player/manifest.json'], maxOutputTokens: 8_192 },
+  { compito: 'genesis.terrain', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 8_192 },
+  { compito: 'genesis.physics', agente: 'physicist', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 8_192 },
   // T546: the cover of every terrain one walks on, from its name and description, once at the Genesis (ADR-0275); the new ones the Landscaper sculpts.
-  { compito: 'genesis.cover', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES] },
-  { compito: 'genesis.review', agente: 'arbiter', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: NOTHING },
+  { compito: 'genesis.cover', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 8_192 },
+  { compito: 'genesis.review', agente: 'arbiter', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
   // T594: the massing of the quarters of a world that builds complexes, once at the Genesis (ADR-0301): the Architect, the structures' Sculptor.
-  { compito: 'genesis.massing', agente: 'sculptor', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [COMPLEXES] },
+  { compito: 'genesis.massing', agente: 'sculptor', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [COMPLEXES], maxOutputTokens: 32_000 },
   // T614: the underground of that massing, within the author's premises for the undergrounds (ADR-0317): the Architect again.
-  { compito: 'genesis.under', agente: 'sculptor', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [COMPLEXES] },
+  { compito: 'genesis.under', agente: 'sculptor', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [COMPLEXES], maxOutputTokens: 32_000 },
   // T732 (ADR-0398): the kinds of net of the world, within the author's premises for its setting; the seed's where they do not hold.
-  { compito: 'genesis.nets', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [NETS] },
-  { compito: 'genesis.layouts', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES] },
+  { compito: 'genesis.nets', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [NETS], maxOutputTokens: 8_192 },
+  { compito: 'genesis.layouts', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 64_000 },
   // T478: the terrains of the strata and the program of the strata of each environment, once or twice at the Genesis (ADR-0249).
-  { compito: 'genesis.strata', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES] },
-  { compito: 'genesis.atlas', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [ATLAS] },
+  { compito: 'genesis.strata', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 32_000 },
+  { compito: 'genesis.atlas', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [ATLAS], maxOutputTokens: 8_192 },
   // T661: the distributions of the weights of the regions and the commons, once at the Genesis after the atlas (ADR-0345).
-  { compito: 'genesis.distributions', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES, ATLAS] },
+  { compito: 'genesis.distributions', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES, ATLAS], maxOutputTokens: 8_192 },
   // T662: the reserve of the names of the regions and the commons, once or twice at the Genesis after the distributions (ADR-0346).
-  { compito: 'genesis.names', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: ['world/names.json'] },
+  { compito: 'genesis.names', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: ['world/names.json'], maxOutputTokens: 64_000 },
   // T663: the interiors by role, one call a role of a building the world uses (at most eight), at the end of the Genesis (ADR-0347).
-  { compito: 'genesis.interiors', agente: 'scenographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: ['world/interiors.json'] },
-  { compito: 'genesis.cast', agente: 'narrator', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: NOTHING },
+  { compito: 'genesis.interiors', agente: 'scenographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: ['world/interiors.json'], maxOutputTokens: 8_192 },
+  { compito: 'genesis.cast', agente: 'narrator', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
   // T664: the reserve of the individuals, nuclei with their repertoire, one call a region and one for the commons, after the cast (ADR-0348).
-  { compito: 'genesis.people', agente: 'narrator', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [PEOPLE] },
+  { compito: 'genesis.people', agente: 'narrator', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [PEOPLE], maxOutputTokens: 32_000 },
   // T666 (ADR-0350): the enrichment of the library, what it lacks near the wanderers, one content at a time, within «Contenuti nuovi all'ora»
   // times the knob of the new places (its rhythm, the author's answer 5 A of T659); never paused, never without the Council, paid by the world.
-  { compito: 'library.region', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'una regione nuova dove un viandante entra nelle terre comuni lontano da ogni regione, o i pesi di una regione (o delle terre comuni) che non li ha', shape: 'json', writes: [ATLAS, WORLD_MODULES] },
-  { compito: 'library.names', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'i nomi di una terra vicina a un viandante la cui riserva sta finendo', shape: 'json', writes: ['world/names.json'] },
-  { compito: 'library.people', agente: 'narrator', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'i nuclei di una terra abitata vicina a un viandante la cui riserva sta finendo', shape: 'json', writes: [PEOPLE] },
-  { compito: 'library.interiors', agente: 'scenographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'l’interno di un ruolo che il mondo usa e non ne ha', shape: 'json', writes: ['world/interiors.json'] },
-  { compito: 'library.structure', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'una struttura di un ruolo che una distribuzione vicina pesa e la libreria non ha: il concetto, poi lo Scultore dentro «Strutture nuove all’ora»', shape: 'json', writes: [MODELS_INDEX] },
+  { compito: 'library.region', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'una regione nuova dove un viandante entra nelle terre comuni lontano da ogni regione, o i pesi di una regione (o delle terre comuni) che non li ha', shape: 'json', writes: [ATLAS, WORLD_MODULES], maxOutputTokens: 8_192 },
+  { compito: 'library.names', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'i nomi di una terra vicina a un viandante la cui riserva sta finendo', shape: 'json', writes: ['world/names.json'], maxOutputTokens: 16_000 },
+  { compito: 'library.people', agente: 'narrator', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'i nuclei di una terra abitata vicina a un viandante la cui riserva sta finendo', shape: 'json', writes: [PEOPLE], maxOutputTokens: 16_000 },
+  { compito: 'library.interiors', agente: 'scenographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'l’interno di un ruolo che il mondo usa e non ne ha', shape: 'json', writes: ['world/interiors.json'], maxOutputTokens: 8_192 },
+  { compito: 'library.structure', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'una struttura di un ruolo che una distribuzione vicina pesa e la libreria non ha: il concetto, poi lo Scultore dentro «Strutture nuove all’ora»', shape: 'json', writes: [MODELS_INDEX], maxOutputTokens: 8_192 },
   // T669 (ADR-0354): only in the round of the library over a universe of before (`npm run genera --rigenera libreria`), never in a world that plays.
-  { compito: 'library.net', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'un tipo di rete che una terra abitata vicina chiede e il mondo non ha (la strada maestra, le vie), entro le premesse dell’ambientazione; vale per i luoghi nuovi, mai per quelli scritti', shape: 'json', writes: [NETS] },
-  { compito: 'library.review', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'solo nel giro della libreria: il ruolo, il nome comune e se è unica di ogni struttura di prima che non dice il suo ruolo', shape: 'json', writes: [MODELS_INDEX] },
-  { compito: 'library.repertoire', agente: 'narrator', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'solo nel giro della libreria: il repertorio degli individui nati prima che lo avessero', shape: 'json', writes: [PEOPLE] },
+  { compito: 'library.net', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'un tipo di rete che una terra abitata vicina chiede e il mondo non ha (la strada maestra, le vie), entro le premesse dell’ambientazione; vale per i luoghi nuovi, mai per quelli scritti', shape: 'json', writes: [NETS], maxOutputTokens: 8_192 },
+  { compito: 'library.review', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'solo nel giro della libreria: il ruolo, il nome comune e se è unica di ogni struttura di prima che non dice il suo ruolo', shape: 'json', writes: [MODELS_INDEX], maxOutputTokens: 16_000 },
+  { compito: 'library.repertoire', agente: 'narrator', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'solo nel giro della libreria: il repertorio degli individui nati prima che lo avessero', shape: 'json', writes: [PEOPLE], maxOutputTokens: 16_000 },
   // ADR-0360: only in `--rigenera oggetti`, renaming terrestrial items of a non-Earth universe's library into its lexicon.
-  { compito: 'library.renameItems', agente: 'narrator', modo: 'diretta', coefficiente: 'packs', nota: 'solo nella rinomina degli oggetti (`--rigenera oggetti`): porta i nomi terrestri della libreria di un mondo non terrestre nel lessico del mondo', shape: 'json', writes: [PACKS, LEXICON] },
-  { compito: 'cartographer.environment', agente: 'cartographer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona', shape: 'json', writes: [WORLD_MODULES, ATLAS] },
+  { compito: 'library.renameItems', agente: 'narrator', modo: 'diretta', coefficiente: 'packs', nota: 'solo nella rinomina degli oggetti (`--rigenera oggetti`): porta i nomi terrestri della libreria di un mondo non terrestre nel lessico del mondo', shape: 'json', writes: [PACKS, LEXICON], maxOutputTokens: 16_000 },
+  { compito: 'cartographer.environment', agente: 'cartographer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona', shape: 'json', writes: [WORLD_MODULES, ATLAS], maxOutputTokens: 64_000 },
   // T422: only in the regeneration of the models (`npm run genera --rigenera modelli`, ADR-0216), never in a world that plays.
-  { compito: 'environment.recut', agente: 'cartographer', modo: 'diretta', coefficiente: 'models', nota: 'solo nella rigenerazione dei modelli: un ambiente di prima i cui edifici non tengono le strutture a 16 e il kernel non sa allargare', shape: 'json', writes: [WORLD_MODULES] },
-  { compito: 'forge.concept', agente: 'narrator', modo: 'indiretta', coefficiente: 'entities', nota: 'anche abitanti e sessioni', shape: 'json', writes: [...FORGED, 'world/bible.json'] },
-  { compito: 'forge.physics', agente: 'physicist', modo: 'indiretta', coefficiente: 'entities', shape: 'json', writes: FORGED },
-  { compito: 'forge.code', agente: 'engineer', modo: 'indiretta', coefficiente: 'entities', shape: 'json', writes: FORGED },
-  { compito: 'forge.review', agente: 'arbiter', modo: 'indiretta', coefficiente: 'entities', shape: 'json', writes: NOTHING },
-  { compito: 'forge.fix', agente: 'engineer', modo: 'diretta', coefficiente: 'repairs', nota: 'ripara il codice che fallisce', shape: 'json', writes: ['modules/*/*.lua'] },
-  { compito: 'craft.judge', agente: 'narrator', modo: 'diretta', coefficiente: 'actions', nota: 'combinazioni del viandante', shape: 'json', writes: [RULES, PACKS] },
-  { compito: 'content.items', agente: 'narrator', modo: 'indiretta', coefficiente: 'packs', shape: 'json', writes: [PACKS, LEXICON] },
-  { compito: 'content.physics', agente: 'physicist', modo: 'indiretta', coefficiente: 'packs', shape: 'json', writes: [PACKS] },
-  { compito: 'content.review', agente: 'arbiter', modo: 'indiretta', coefficiente: 'packs', shape: 'json', writes: NOTHING },
-  { compito: 'content.recipes', agente: 'narrator', modo: 'indiretta', coefficiente: 'packs', shape: 'json', writes: [PACKS] },
-  { compito: 'content.define', agente: 'narrator', modo: 'indiretta', coefficiente: 'entities', nota: 'anche ciò che il viandante fabbrica', shape: 'json', writes: [PACKS, LEXICON] },
-  { compito: 'npc.individuate', agente: 'narrator', modo: 'indiretta', coefficiente: 'people', shape: 'json', writes: [PEOPLE] },
-  { compito: 'npc.sheet', agente: 'narrator', modo: 'indiretta', coefficiente: 'people', nota: "solo con l'Attore acceso: una scheda per individuo, alla sua prima battuta", shape: 'json', writes: [PEOPLE] },
-  { compito: 'action.judge', agente: 'narrator', modo: 'diretta', coefficiente: 'actions', nota: '«Altro…» del viandante', shape: 'json', writes: [RULES, 'modules/*/manifest.json'] },
-  { compito: 'craft.free', agente: 'narrator', modo: 'diretta', coefficiente: 'actions', nota: 'fabbricazione libera', shape: 'json', writes: [RULES, PACKS] },
-  { compito: 'spell.name', agente: 'narrator', modo: 'diretta', coefficiente: 'magic', nota: 'un incantesimo nuovo, una volta', shape: 'json', writes: [MAGIC] },
-  { compito: 'rune.invent', agente: 'narrator', modo: 'diretta', coefficiente: 'magic', nota: 'una runa nuova: dalle sessioni o da una formula, al più 16 rune', shape: 'json', writes: [MAGIC, 'world/canon.md'] },
-  { compito: 'council.session', agente: 'arbiter', modo: 'diretta', coefficiente: 'sessions', shape: 'json', writes: NOTHING },
-  { compito: 'player.death', agente: 'narrator', modo: 'diretta', coefficiente: 'death', nota: 'a ogni morte', shape: 'json', writes: NOTHING },
-  { compito: 'npc.reply', agente: 'narrator', modo: 'diretta', coefficiente: 'words', nota: "quando il viandante parla; con l'Attore acceso la fa l'Attore", shape: 'json', writes: NOTHING },
-  { compito: 'npc.dialogue', agente: 'narrator', modo: 'diretta', coefficiente: 'dialogues', nota: "con l'Attore acceso la fa l'Attore", shape: 'json', writes: NOTHING },
-  { compito: 'plot.weave', agente: 'narrator', modo: 'diretta', coefficiente: 'plots', shape: 'json', writes: ['world/plots.json'] },
+  { compito: 'environment.recut', agente: 'cartographer', modo: 'diretta', coefficiente: 'models', nota: 'solo nella rigenerazione dei modelli: un ambiente di prima i cui edifici non tengono le strutture a 16 e il kernel non sa allargare', shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 64_000 },
+  { compito: 'forge.concept', agente: 'narrator', modo: 'indiretta', coefficiente: 'entities', nota: 'anche abitanti e sessioni', shape: 'json', writes: [...FORGED, 'world/bible.json'], maxOutputTokens: 8_192 },
+  { compito: 'forge.physics', agente: 'physicist', modo: 'indiretta', coefficiente: 'entities', shape: 'json', writes: FORGED, maxOutputTokens: 8_192 },
+  { compito: 'forge.code', agente: 'engineer', modo: 'indiretta', coefficiente: 'entities', shape: 'json', writes: FORGED, maxOutputTokens: 32_000 },
+  { compito: 'forge.review', agente: 'arbiter', modo: 'indiretta', coefficiente: 'entities', shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
+  { compito: 'forge.fix', agente: 'engineer', modo: 'diretta', coefficiente: 'repairs', nota: 'ripara il codice che fallisce', shape: 'json', writes: ['modules/*/*.lua'], maxOutputTokens: 32_000 },
+  { compito: 'craft.judge', agente: 'narrator', modo: 'diretta', coefficiente: 'actions', nota: 'combinazioni del viandante', shape: 'json', writes: [RULES, PACKS], maxOutputTokens: 8_192 },
+  { compito: 'content.items', agente: 'narrator', modo: 'indiretta', coefficiente: 'packs', shape: 'json', writes: [PACKS, LEXICON], maxOutputTokens: 32_000 },
+  { compito: 'content.physics', agente: 'physicist', modo: 'indiretta', coefficiente: 'packs', shape: 'json', writes: [PACKS], maxOutputTokens: 8_192 },
+  { compito: 'content.review', agente: 'arbiter', modo: 'indiretta', coefficiente: 'packs', shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
+  { compito: 'content.recipes', agente: 'narrator', modo: 'indiretta', coefficiente: 'packs', shape: 'json', writes: [PACKS], maxOutputTokens: 16_000 },
+  { compito: 'content.define', agente: 'narrator', modo: 'indiretta', coefficiente: 'entities', nota: 'anche ciò che il viandante fabbrica', shape: 'json', writes: [PACKS, LEXICON], maxOutputTokens: 16_000 },
+  { compito: 'npc.individuate', agente: 'narrator', modo: 'indiretta', coefficiente: 'people', shape: 'json', writes: [PEOPLE], maxOutputTokens: 16_000 },
+  { compito: 'npc.sheet', agente: 'narrator', modo: 'indiretta', coefficiente: 'people', nota: "solo con l'Attore acceso: una scheda per individuo, alla sua prima battuta", shape: 'json', writes: [PEOPLE], maxOutputTokens: 8_192 },
+  { compito: 'action.judge', agente: 'narrator', modo: 'diretta', coefficiente: 'actions', nota: '«Altro…» del viandante', shape: 'json', writes: [RULES, 'modules/*/manifest.json'], maxOutputTokens: 8_192 },
+  { compito: 'craft.free', agente: 'narrator', modo: 'diretta', coefficiente: 'actions', nota: 'fabbricazione libera', shape: 'json', writes: [RULES, PACKS], maxOutputTokens: 8_192 },
+  { compito: 'spell.name', agente: 'narrator', modo: 'diretta', coefficiente: 'magic', nota: 'un incantesimo nuovo, una volta', shape: 'json', writes: [MAGIC], maxOutputTokens: 8_192 },
+  { compito: 'rune.invent', agente: 'narrator', modo: 'diretta', coefficiente: 'magic', nota: 'una runa nuova: dalle sessioni o da una formula, al più 16 rune', shape: 'json', writes: [MAGIC, 'world/canon.md'], maxOutputTokens: 8_192 },
+  { compito: 'council.session', agente: 'arbiter', modo: 'diretta', coefficiente: 'sessions', shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
+  { compito: 'player.death', agente: 'narrator', modo: 'diretta', coefficiente: 'death', nota: 'a ogni morte', shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
+  { compito: 'npc.reply', agente: 'narrator', modo: 'diretta', coefficiente: 'words', nota: "quando il viandante parla; con l'Attore acceso la fa l'Attore", shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
+  { compito: 'npc.dialogue', agente: 'narrator', modo: 'diretta', coefficiente: 'dialogues', nota: "con l'Attore acceso la fa l'Attore", shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
+  { compito: 'plot.weave', agente: 'narrator', modo: 'diretta', coefficiente: 'plots', shape: 'json', writes: ['world/plots.json'], maxOutputTokens: 8_192 },
   // T245g (ADR-0339): the Narrator writes for the lives of the people, at the knob `lives` (0, Cronaca: only the seed's programs and the kernel's ventures).
-  { compito: 'job.program', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', nota: 'una volta per mestiere senza programma, una alla volta (il direttore dei mestieri), al più 40 nella vita di un universo; a 0 solo i programmi del seme', shape: 'json', writes: ['modules/job.*/manifest.json'] },
+  { compito: 'job.program', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', nota: 'una volta per mestiere senza programma, una alla volta (il direttore dei mestieri), al più 40 nella vita di un universo; a 0 solo i programmi del seme', shape: 'json', writes: ['modules/job.*/manifest.json'], maxOutputTokens: 8_192 },
   // T245h (ADR-0341): the forks of the people near a wanderer, at the same knob; at 0 the seed chooses, weighed by the traits.
-  { compito: 'npc.decide', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', nota: "un bivio di un individuo a meno di 10 caselle da un viandante: una scelta fra opzioni chiuse e una battuta; con l'Attore acceso la fa l'Attore; al più uno ogni 20 s e uno per individuo ogni fase a 1, ogni giorno a 0,5", shape: 'json', writes: NOTHING },
+  { compito: 'npc.decide', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', nota: "un bivio di un individuo a meno di 10 caselle da un viandante: una scelta fra opzioni chiuse e una battuta; con l'Attore acceso la fa l'Attore; al più uno ogni 20 s e uno per individuo ogni fase a 1, ogni giorno a 0,5", shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
   { compito: 'npc.choose', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', via: 'decide', nota: "il bivio come decisione chiusa di Jev, quando c'è e l'Attore è spento: la scelta senza battuta", shape: 'choice', writes: NOTHING },
   // T245i (ADR-0343): the long lives, at the same knob; at 0 the chronicle stays in lines and the calendar's events are said by the kernel.
-  { compito: 'npc.reflect', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', nota: "un individuo che un viandante incontra, con tre righe nuove di cronaca, ci pensa su: la storia le raccoglie, un'opinione o un tratto si muovono di poco; ogni tre giorni del mondo a 1, sei a 0,5, uno ogni 30 s in tutto", shape: 'json', writes: [PEOPLE] },
-  { compito: 'npc.life', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', nota: "un evento del calendario (nozze, nascite, traslochi, mestieri, morti, amicizie) raccontato in due righe e un ricordo: al più uno al giorno del mondo, raccontato una volta su `lives`", shape: 'json', writes: [PEOPLE, 'world/life.json'] },
-  { compito: 'venture.plan', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', nota: "un'impresa da una trama ogni tre giorni del mondo al più, e quelle che chiedono il master o un'azione; a 0 solo le imprese delle regole del kernel", shape: 'json', writes: NOTHING },
-  { compito: 'text.examine', agente: 'narrator', modo: 'diretta', coefficiente: 'looks', nota: '«Esamina»', shape: 'json', writes: ['world/looks.json'] },
-  { compito: 'text.read', agente: 'narrator', modo: 'diretta', coefficiente: 'looks', nota: '«Leggi»', shape: 'json', writes: ['world/looks.json'] },
-  { compito: 'referente.coordinate', agente: 'liaison', modo: 'diretta', coefficiente: 'studio', nota: 'nella corona', shape: 'json', writes: [RULES] },
-  { compito: 'agent.chat', agente: 'liaison', modo: 'diretta', coefficiente: 'studio', nota: 'nella corona', shape: 'json', writes: NOTHING },
+  { compito: 'npc.reflect', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', nota: "un individuo che un viandante incontra, con tre righe nuove di cronaca, ci pensa su: la storia le raccoglie, un'opinione o un tratto si muovono di poco; ogni tre giorni del mondo a 1, sei a 0,5, uno ogni 30 s in tutto", shape: 'json', writes: [PEOPLE], maxOutputTokens: 8_192 },
+  { compito: 'npc.life', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', nota: "un evento del calendario (nozze, nascite, traslochi, mestieri, morti, amicizie) raccontato in due righe e un ricordo: al più uno al giorno del mondo, raccontato una volta su `lives`", shape: 'json', writes: [PEOPLE, 'world/life.json'], maxOutputTokens: 8_192 },
+  { compito: 'venture.plan', agente: 'narrator', modo: 'diretta', coefficiente: 'lives', nota: "un'impresa da una trama ogni tre giorni del mondo al più, e quelle che chiedono il master o un'azione; a 0 solo le imprese delle regole del kernel", shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
+  { compito: 'text.examine', agente: 'narrator', modo: 'diretta', coefficiente: 'looks', nota: '«Esamina»', shape: 'json', writes: ['world/looks.json'], maxOutputTokens: 8_192 },
+  { compito: 'text.read', agente: 'narrator', modo: 'diretta', coefficiente: 'looks', nota: '«Leggi»', shape: 'json', writes: ['world/looks.json'], maxOutputTokens: 8_192 },
+  { compito: 'referente.coordinate', agente: 'liaison', modo: 'diretta', coefficiente: 'studio', nota: 'nella corona', shape: 'json', writes: [RULES], maxOutputTokens: 8_192 },
+  { compito: 'agent.chat', agente: 'liaison', modo: 'diretta', coefficiente: 'studio', nota: 'nella corona', shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
   // T495 (ADR-0247): the new programs of the structures a plan asks for, an hour of the world, for the whole world; the reuse never counts.
-  { compito: 'model.sculpt', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'e revisioni; delle strutture dei luoghi al più «Strutture nuove all’ora» programmi nuovi, il riuso con un seme nuovo non conta', shape: 'text', writes: MODELS },
-  { compito: 'model.judge', agente: 'artist', modo: 'diretta', coefficiente: 'reviews', shape: 'json', writes: NOTHING },
+  { compito: 'model.sculpt', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'e revisioni; delle strutture dei luoghi al più «Strutture nuove all’ora» programmi nuovi, il riuso con un seme nuovo non conta', shape: 'text', writes: MODELS, maxOutputTokens: 64_000 },
+  { compito: 'model.judge', agente: 'artist', modo: 'diretta', coefficiente: 'reviews', shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
   // T595 (ADR-0302): the quarter of a region, once, at its first complex; what a region asks to grow is within the new structures of the hour.
   // T668 (ADR-0352): asked by the enrichment, no longer by the first place of the region.
-  { compito: 'region.quarter', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'una volta per regione abitata di un mondo di complessi, chiesto dall’arricchimento: un quartiere del modulo o uno nuovo, coi pesi delle masse e delle tipologie', shape: 'json', writes: [COMPLEXES, ATLAS] },
-  { compito: 'typology.forms', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'una tipologia che una regione chiede: le forme, dall’Architetto; dentro «Strutture nuove all’ora»', shape: 'json', writes: [COMPLEXES] },
-  { compito: 'typology.palette', agente: 'artist', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'la tavolozza della tipologia che una regione chiede, dalla guida di stile', shape: 'json', writes: [COMPLEXES] },
-  { compito: 'typology.plan', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'la planimetria della tipologia che una regione chiede: i programmi dei piani e, se serve, un tipo di unità nuovo, dall’Architetto', shape: 'json', writes: [COMPLEXES] },
-  { compito: 'massing.write', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'una massa che una regione chiede, a mondo acceso; dentro «Strutture nuove all’ora»', shape: 'json', writes: [COMPLEXES] },
-  { compito: 'set.brick', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'un vano nuovo del set, una variante con le stesse facce, che una regione chiede; dentro «Strutture nuove all’ora»', shape: 'json', writes: [COMPLEXES] },
-  { compito: 'model.action', agente: 'sculptor', modo: 'diretta', coefficiente: 'actions', nota: '«Altro…» che cambia la forma', shape: 'text', writes: MODELS },
+  { compito: 'region.quarter', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'una volta per regione abitata di un mondo di complessi, chiesto dall’arricchimento: un quartiere del modulo o uno nuovo, coi pesi delle masse e delle tipologie', shape: 'json', writes: [COMPLEXES, ATLAS], maxOutputTokens: 8_192 },
+  { compito: 'typology.forms', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'una tipologia che una regione chiede: le forme, dall’Architetto; dentro «Strutture nuove all’ora»', shape: 'json', writes: [COMPLEXES], maxOutputTokens: 32_000 },
+  { compito: 'typology.palette', agente: 'artist', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'la tavolozza della tipologia che una regione chiede, dalla guida di stile', shape: 'json', writes: [COMPLEXES], maxOutputTokens: 32_000 },
+  { compito: 'typology.plan', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'la planimetria della tipologia che una regione chiede: i programmi dei piani e, se serve, un tipo di unità nuovo, dall’Architetto', shape: 'json', writes: [COMPLEXES], maxOutputTokens: 32_000 },
+  { compito: 'massing.write', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'una massa che una regione chiede, a mondo acceso; dentro «Strutture nuove all’ora»', shape: 'json', writes: [COMPLEXES], maxOutputTokens: 32_000 },
+  { compito: 'set.brick', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', tetto: 'newStructuresPerHour', nota: 'un vano nuovo del set, una variante con le stesse facce, che una regione chiede; dentro «Strutture nuove all’ora»', shape: 'json', writes: [COMPLEXES], maxOutputTokens: 32_000 },
+  { compito: 'model.action', agente: 'sculptor', modo: 'diretta', coefficiente: 'actions', nota: '«Altro…» che cambia la forma', shape: 'text', writes: MODELS, maxOutputTokens: 16_000 },
   // T472: a part of the world from a good model of a trade that has fewer than its parts, at most twice a session per trade (ADR-0243).
-  { compito: 'model.part', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', nota: 'dopo un modello con voto ≥ 6: una parte che i modelli del suo mestiere includono, presa se la griglia resta la stessa', shape: 'text', writes: MODELS },
-  { compito: 'physics.reshape', agente: 'physicist', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona (il Referente): la fisica di un terreno o la gravità del mondo, a mondo acceso (T452)', shape: 'json', writes: [WORLD_MODULES] },
-  { compito: 'net.design', agente: 'cartographer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta del master nella corona (il Referente): un tipo di rete nuovo entro le premesse dell’ambientazione, per i luoghi nuovi (T732)', shape: 'json', writes: [NETS] },
-  { compito: 'terrain.cover', agente: 'cartographer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona (il Referente): la copertura di un terreno fra quelle della libreria, a mondo acceso (T545)', shape: 'json', writes: [WORLD_MODULES] },
-  { compito: 'physics.automaton', agente: 'physicist', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona (il Referente): aggiunge, cambia o toglie un automa cellulare del mondo, entro il carico fisso (T482)', shape: 'json', writes: NOTHING },
-  { compito: 'mechanic.design', agente: 'engineer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta (sessioni e Referente)', shape: 'json', writes: ['modules/mech.*/**'] },
-  { compito: 'review.fourthwall', agente: 'arbiter', modo: 'indiretta', coefficiente: 'sessions', nota: 'una volta per universo, per ciò che era nato prima del filtro: a 0 restano i ritiri che il kernel decide da sé', shape: 'json', writes: NOTHING },
-  { compito: 'sound.compose', agente: 'musician', modo: 'diretta', coefficiente: 'pieces', nota: 'per gli ambienti senza musica; ciò che chiede il viandante non si dirada', shape: 'json', writes: MODELS },
+  { compito: 'model.part', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', nota: 'dopo un modello con voto ≥ 6: una parte che i modelli del suo mestiere includono, presa se la griglia resta la stessa', shape: 'text', writes: MODELS, maxOutputTokens: 16_000 },
+  { compito: 'physics.reshape', agente: 'physicist', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona (il Referente): la fisica di un terreno o la gravità del mondo, a mondo acceso (T452)', shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 8_192 },
+  { compito: 'net.design', agente: 'cartographer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta del master nella corona (il Referente): un tipo di rete nuovo entro le premesse dell’ambientazione, per i luoghi nuovi (T732)', shape: 'json', writes: [NETS], maxOutputTokens: 8_192 },
+  { compito: 'terrain.cover', agente: 'cartographer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona (il Referente): la copertura di un terreno fra quelle della libreria, a mondo acceso (T545)', shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 8_192 },
+  { compito: 'physics.automaton', agente: 'physicist', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona (il Referente): aggiunge, cambia o toglie un automa cellulare del mondo, entro il carico fisso (T482)', shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
+  { compito: 'mechanic.design', agente: 'engineer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta (sessioni e Referente)', shape: 'json', writes: ['modules/mech.*/**'], maxOutputTokens: 32_000 },
+  { compito: 'review.fourthwall', agente: 'arbiter', modo: 'indiretta', coefficiente: 'sessions', nota: 'una volta per universo, per ciò che era nato prima del filtro: a 0 restano i ritiri che il kernel decide da sé', shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
+  { compito: 'sound.compose', agente: 'musician', modo: 'diretta', coefficiente: 'pieces', nota: 'per gli ambienti senza musica; ciò che chiede il viandante non si dirada', shape: 'json', writes: MODELS, maxOutputTokens: 16_000 },
   // T410: the Scenografo's way of data, once per type of building that grows by rules.
-  { compito: 'interior.design', agente: 'scenographer', modo: 'diretta', coefficiente: 'interiors', nota: 'una volta per tipo di edificio: quali mobili della libreria in quale stanza; li posa il kernel con la sua guardia', shape: 'json', writes: [MODELS_INDEX] },
+  { compito: 'interior.design', agente: 'scenographer', modo: 'diretta', coefficiente: 'interiors', nota: 'una volta per tipo di edificio: quali mobili della libreria in quale stanza; li posa il kernel con la sua guardia', shape: 'json', writes: [MODELS_INDEX], maxOutputTokens: 8_192 },
   // The closed decisions (ADR-0157): the knob at 0 means today's rule, without a call.
   { compito: 'model.reuse', agente: 'sculptor', modo: 'diretta', coefficiente: 'models', via: 'decide', nota: 'prima di scolpire: un modello che c’è già va bene? Una scelta, non un testo', shape: 'choice', writes: MODELS },
   // T350: the fourth wall on what the Council writes for the world, with `metaBreak` in front; the knob of the Council's sessions, as `review.fourthwall`.
@@ -270,8 +273,8 @@ export const CENSUS: CensusRow[] = [
   // universe: the answer goes to the module as an event. Their free text is treated as a wanderer's: the choice to Jev only along a route that
   // keeps nothing (else the module's rule), the line and the text to a model only along such a route.
   { compito: 'lua.choose', agente: 'narrator', modo: 'diretta', coefficiente: 'scripts', via: 'decide', freeText: true, nota: 'una scelta fra le opzioni che un modulo dà, con la sua regola come pavimento: una decisione chiusa, con la guardia sul suo testo nella stessa chiamata', shape: 'choice', writes: NOTHING },
-  { compito: 'lua.say', agente: 'narrator', modo: 'diretta', coefficiente: 'scripts', freeText: true, nota: "una battuta di al più 280 caratteri che un modulo chiede per qualcuno del mondo; con l'Attore acceso la fa l'Attore; col testo libero solo su una via che non conserva niente", shape: 'json', writes: NOTHING },
-  { compito: 'lua.write', agente: 'narrator', modo: 'diretta', coefficiente: 'scripts', freeText: true, nota: 'un titolo e un testo di al più 600 caratteri che un modulo chiede (un avviso, una lettera, le notizie); col testo libero solo su una via che non conserva niente', shape: 'json', writes: NOTHING },
+  { compito: 'lua.say', agente: 'narrator', modo: 'diretta', coefficiente: 'scripts', freeText: true, nota: "una battuta di al più 280 caratteri che un modulo chiede per qualcuno del mondo; con l'Attore acceso la fa l'Attore; col testo libero solo su una via che non conserva niente", shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
+  { compito: 'lua.write', agente: 'narrator', modo: 'diretta', coefficiente: 'scripts', freeText: true, nota: 'un titolo e un testo di al più 600 caratteri che un modulo chiede (un avviso, una lettera, le notizie); col testo libero solo su una via che non conserva niente', shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
 ];
 
 /**
@@ -284,6 +287,13 @@ const CENSUS_BY_TASK = new Map(CENSUS.map((c) => [c.compito, c]));
 
 /** The lanes of a task (T771, ADR-0417), or undefined for a task the census does not name: such a task writes nowhere. */
 export const taskWrites = (task: string): readonly string[] | undefined => CENSUS_BY_TASK.get(task)?.writes;
+
+/** Output token ceiling for a task (strips any `:specialty` suffix); unknown or absent tasks fall back to `DEFAULT_MAX_OUTPUT_TOKENS` (8 192). */
+export function maxOutputTokensFor(task: string | undefined): number {
+  if (typeof task !== 'string' || !task) return DEFAULT_MAX_OUTPUT_TOKENS;
+  const base = task.split(':')[0];
+  return CENSUS_BY_TASK.get(base)?.maxOutputTokens ?? DEFAULT_MAX_OUTPUT_TOKENS;
+}
 
 /** Whether what the kernel writes with the answer of a task may go to a path of the universe: inside one of its lanes, and inside what the Council may change at all. */
 export const taskMayWrite = (task: string, path: string): boolean => inLanes(taskWrites(task) ?? NOTHING, path);
@@ -483,15 +493,16 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   /**
    * The prompt of the runs of six universes (T767, `docs/design/confine-kernel-universo.md` § 7.3: 18 600-19 000 tokens of Claude, 7 500-8 400 of
    * them from the cache), four times T325's: the reference of the API grew with the primitives. The prefix is the one of which the cache served
-   * that much; the output is Flash-Lite's with its thinking (Claude's answers 900-1 250). Then what the Engineer's role grew since those runs
-   * (T801, T802, T782, T791, T783): 15 976 characters of theirs, 58 779 with the reference of today (`npm run contratto -- --riferimento`), some 12 230 tokens
-   * more at 3.5 characters each (T434), all of them in the stable prefix (`ROLE_TAILS`); and the schema of the panels, 560. Reckoned, not measured
-   * again.
+   * that much; the output is Flash-Lite's with its thinking (Claude's answers 900-1 250). Then what the Engineer's role and reference grew since
+   * those runs (15 976 characters then, 60 415 with today's reference including the traps in `engineerReference`, `npm run contratto -- --riferimento`,
+   * some 12 700 tokens more at 3.5 characters each, all in the stable prefix `ROLE_TAILS`), the schema of the panels (560), and the changing world
+   * context in the prompt (`engineerContext`: 2 308 characters on the seed, ~660 tokens, up to 1 370 at the 4 800-character ceiling, never in the
+   * prefix). Reckoned, not measured again.
    */
-  'forge.code': { prompt: 31600, prefix: 25500, output: 2259, measured: true },
+  'forge.code': { prompt: 32700, prefix: 26000, output: 2259, measured: true },
   'forge.review': { prompt: 7877, prefix: 7359, output: 640, measured: true },
-  /** Never called in those universes: the same system as `forge.code`, the module to repair and its answer (T777), a guess. */
-  'forge.fix': { prompt: 31800, prefix: 25500, output: 1100 },
+  /** Never called in those universes: the same system and world context as `forge.code`, the module to repair and its answer (T777), a guess. */
+  'forge.fix': { prompt: 32900, prefix: 26000, output: 1100 },
   'content.items': { prompt: 9405, prefix: 8157, output: 3590, measured: true },
   'content.physics': { prompt: 2460, prefix: 2253, output: 1393, measured: true },
   'content.review': { prompt: 7453, prefix: 7328, output: 1086, measured: true },

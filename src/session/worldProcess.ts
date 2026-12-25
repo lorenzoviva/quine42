@@ -63,7 +63,7 @@ function ask<T>(op: 'gemini' | 'verify' | 'typesafe' | 'openrouter' | 'anthropic
 const overChannel = (op: 'gemini' | 'typesafe' | 'openrouter' | 'anthropic') => (async (input: RequestInfo | URL, init?: RequestInit) => {
   const headers = init?.headers as Record<string, string> | undefined;
   const payers = op === 'openrouter' ? payersIn(headers?.[PAYERS_HEADER]) : [];
-  const task = op === 'openrouter' ? headers?.[TASK_HEADER] : undefined;
+  const task = op === 'openrouter' || op === 'gemini' || op === 'anthropic' ? headers?.[TASK_HEADER] : undefined;
   const call: GeminiCall = { url: String(input), method: init?.method, body: typeof init?.body === 'string' ? init.body : undefined, ...(payers.length ? { payers } : {}), ...(typeof task === 'string' && TASK_ROUTE_RE.test(task) ? { task } : {}) };
   const answer = ask<GeminiAnswer>(op, [call]);
   const signal = init?.signal;

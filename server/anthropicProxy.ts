@@ -15,6 +15,9 @@ import type { ServerResponse } from 'node:http';
 import { accessRefusal, MAX_BODY, readBody, STATUS_CAP, TooLarge } from './geminiProxy';
 import { isJson } from './access';
 import { anthropicCost } from '../src/kernel/ai/prices';
+import { clampMaxOutputTokens } from '../src/kernel/ai/models';
+import { maxOutputTokensFor } from '../src/kernel/coefficients';
+import { TASK_HEADER } from '../src/kernel/ai/compatible';
 import { ANTHROPIC_API, ANTHROPIC_MODELS, ANTHROPIC_VERSION, EFFORTS, IMAGE_TYPES, isClaude, messageTokens } from '../src/kernel/ai/anthropic';
 
 /** USD a day, unless `.env` says otherwise (ANTHROPIC_TETTO_GIORNALIERO). */
@@ -95,7 +98,7 @@ function imagePart(p: Record<string, unknown>): Record<string, unknown> | undefi
  * text and images, the most tokens (never above the model's on the list), the effort and the schema of the structured output. Anything else
  * (tools, `mcp_servers`, `speed`, `service_tier`, `metadata`, `thinking`, sampling, `stream`) is dropped.
  */
-export function messagesRequest(body: string, fable = false): Rebuilt {
+export function messagesRequest(body: string, fable = false, task?: string): Rebuilt {
   let j: unknown;
   try {
     j = JSON.parse(body);
@@ -106,9 +109,8 @@ export function messagesRequest(body: string, fable = false): Rebuilt {
   const r = j as Record<string, unknown>;
   if (!isClaude(r.model as string) || (ANTHROPIC_MODELS[r.model as string].fable && !fable)) return { status: 403, error: 'modello non ammesso' };
   const model = r.model as string;
-  const most = ANTHROPIC_MODELS[model].maxTokens;
-  const asked = r.max_tokens;
-  const maxTokens = typeof asked === 'number' && Number.isInteger(asked) && asked > 0 ? Math.min(asked, most) : most;
+  const most = task !== undefined ? Math.min(ANTHROPIC_MODELS[model].maxTokens, maxOutputTokensFor(task)) : ANTHROPIC_MODELS[model].maxTokens;
+  const maxTokens = clampMaxOutputTokens(r.max_tokens, most);
   const marks = { n: 0 };
   const out: Record<string, unknown> = { model, max_tokens: maxTokens };
   if (r.system !== undefined) {
@@ -240,10 +242,10 @@ export class AnthropicGate {
    * One call to Anthropic. A refusal is an answer; a failed connection throws, so that each door says it in its own way. What fails with no answer
    * stays counted as what it held: it may have been generated and billed anyway.
    */
-  async forward(body: string, signal?: AbortSignal | null): Promise<AnthropicAnswer> {
+  async forward(body: string, signal?: AbortSignal | null, task?: string): Promise<AnthropicAnswer> {
     if (!this.opts.apiKey) return refusal(503, 'ANTHROPIC_API_KEY mancante in .env');
     if (Buffer.byteLength(body) > MAX_BODY) return refusal(413, 'richiesta troppo grande');
-    const req = messagesRequest(body, this.fable);
+    const req = messagesRequest(body, this.fable, task);
     if ('error' in req) return refusal(req.status, req.error);
     this.roll();
     const day = this.day;
@@ -283,7 +285,9 @@ export class AnthropicGate {
   direct(): typeof fetch | undefined {
     if (!this.available) return undefined;
     return (async (input: RequestInfo | URL, init?: RequestInit) => {
-      const r = MESSAGES_PATH.test(String(input)) ? await this.forward(String(init?.body ?? ''), init?.signal) : refusal(404, 'endpoint sconosciuto');
+      const headers = init?.headers as Record<string, string> | undefined;
+      const task = headers?.[TASK_HEADER];
+      const r = MESSAGES_PATH.test(String(input)) ? await this.forward(String(init?.body ?? ''), init?.signal, typeof task === 'string' ? task : undefined) : refusal(404, 'endpoint sconosciuto');
       return new Response(r.text, { status: r.status, headers: { 'Content-Type': 'application/json' } });
     }) as typeof fetch;
   }
@@ -358,8 +362,9 @@ export function anthropicRoute(gate: AnthropicGate): Connect.NextHandleFunction 
     if (route !== '/api/anthropic/v1/messages' || req.method !== 'POST') return send(res, 404, { error: { message: 'endpoint sconosciuto' } });
     // A form of another site cannot send this type without asking first.
     if (!isJson(req)) return send(res, 415, { error: { message: 'solo JSON' } });
+    const task = req.headers[TASK_HEADER];
     readBody(req)
-      .then((body) => gate.forward(body))
+      .then((body) => gate.forward(body, undefined, typeof task === 'string' ? task : undefined))
       .then((answer) => send(res, answer.status, answer.text))
       .catch((e: Error) => {
         if (e instanceof TooLarge) {

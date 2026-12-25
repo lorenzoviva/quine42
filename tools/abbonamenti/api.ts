@@ -154,16 +154,17 @@ export function apiSettings(o: { api?: boolean; cap?: number; envFile?: string; 
  * The environment of the child that serves a request, from the reduced one (`cliEnv`): with a key, the key and not the subscription's
  * token (the CLI would take the key anyway, ADR-0262); without, no key whatever the source had.
  */
-export function childEnv(reduced: NodeJS.ProcessEnv, key?: string, workspace?: string): NodeJS.ProcessEnv {
+export function childEnv(reduced: NodeJS.ProcessEnv, key?: string, workspace?: string, maxOutputTokens?: number): NodeJS.ProcessEnv {
   const out: NodeJS.ProcessEnv = {};
   for (const [k, v] of Object.entries(reduced)) {
     const K = k.toUpperCase();
-    if (K === API_KEY_VAR || K === 'ANTHROPIC_AUTH_TOKEN' || K === 'ANTHROPIC_CUSTOM_HEADERS' || (key && K === 'CLAUDE_CODE_OAUTH_TOKEN')) continue;
+    if (K === API_KEY_VAR || K === 'ANTHROPIC_AUTH_TOKEN' || K === 'ANTHROPIC_CUSTOM_HEADERS' || K === 'CLAUDE_CODE_MAX_OUTPUT_TOKENS' || (key && K === 'CLAUDE_CODE_OAUTH_TOKEN')) continue;
     out[k] = v;
   }
   if (key) out[API_KEY_VAR] = key;
   // The header of the workspace, as the CLI sends its custom headers: only with the key, and only a plain id.
   if (key && workspace && WORKSPACE_RE.test(workspace)) out.ANTHROPIC_CUSTOM_HEADERS = `anthropic-workspace-id: ${workspace}`;
+  if (typeof maxOutputTokens === 'number' && Number.isInteger(maxOutputTokens) && maxOutputTokens > 0) out.CLAUDE_CODE_MAX_OUTPUT_TOKENS = String(maxOutputTokens);
   return out;
 }
 

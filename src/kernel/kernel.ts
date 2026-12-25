@@ -134,7 +134,7 @@ import { COMPOSE_TASK } from './agents/composer';
 import { soundPrograms, SOUND_CLASS } from '../mj/sound';
 import { councilSession, inventRune, judgeAction, judgeCraft, judgeDeath, nameSpell } from './agents/effects';
 import { canonWithRune, MAX_MAGIC_RUNES, validateNewRune } from './magic';
-import { ENGINEER_CEILING, engineerModel, EngineerRequest, repairEngineerTier } from './agents/engineer';
+import { buildEngineerContext, ENGINEER_CEILING, engineerModel, EngineerRequest, repairEngineerTier, type EngineerContext } from './agents/engineer';
 import { designMechanic, type CaseScene } from './agents/mechanics';
 import { cleanPanel } from './agents/panels';
 import { bareWords, isTab, PANEL_WORDS, panelReads, panelsOf, panelUse, panelValues, type ModulePanel, type OpenPanel, type PanelUse, type PanelValue, type PanelView } from './modulepanel';
@@ -1357,6 +1357,17 @@ export class Kernel {
     k.council.onFeed = (e) => {
       k.archive.onFeed(e, (x) => k.pathForFeed(x));
       k.bus.emit('council', e);
+    };
+    k.council.onTruncated = ({ agent, task, chi, error }) => {
+      k.noteShortfall({
+        request: `${task} (${error.model})`,
+        who: chi,
+        agent,
+        task,
+        outcome: 'gap',
+        needs: { kind: 'limit', name: 'maxOutputTokens' },
+        reason: error.message,
+      });
     };
     const name = readConfig(opts.files).config.name;
     const { repo, synced } = Repo.open(name, opts.files, opts.store);
@@ -26105,12 +26116,40 @@ export class Kernel {
   }
 
   /**
+   * World items (exact ids) and placeable modules (`world.place`) the Engineer receives in the changing part of `forge.code`, `forge.fix` and
+   * `mechanic.design`. Reads only world definitions (never player files, wanderer text, handmade cards or player-edited modules), within
+   * `ENGINEER_CONTEXT_LIMIT`.
+   */
+  engineerContext(hint?: string): EngineerContext {
+    const fromWanderer = (m: ModuleEntry | undefined): boolean =>
+      !m || m.manifest.origin === 'disco' || this.repo.lastAuthorOf(m.manifestPath) === 'player';
+    const items = [...this.content.items.values()]
+      .filter((d) => {
+        const src = this.content.itemSource.get(d.id);
+        return !src || !fromWanderer(this.modules.get(src));
+      })
+      .map((d) => ({
+        id: d.id,
+        name: d.name,
+        category: d.category,
+        ...(d.slot ? { slot: d.slot } : {}),
+        ...(d.equippable ? { equippable: true } : {}),
+        ...(d.bonus ? { bonus: d.bonus } : {}),
+      }));
+    const placeables = [...this.modules.values()]
+      .filter((m) => this.plainThing(m) && !fromWanderer(m))
+      .map((m) => ({ id: m.manifest.id, name: m.manifest.name, ...(m.manifest.unique ? { unique: true } : {}) }));
+    return buildEngineerContext(items, placeables, { hint });
+  }
+
+  /**
    * The Forge of mechanics: the Council adds a mechanic (equipment, a quiver, a reputation…) as a
    * system module with a panel and Lua logic; validated (panel cleaned, code compiled, dry-loaded).
    */
   async forgeMechanic(request: string, chi?: string): Promise<{ ok: boolean; id?: string; summary: string }> {
     const asker = chi ?? this.payerNow();
     const items = [...this.content.items.values()].filter((d) => d.equippable || d.slot || ['weapon', 'clothing'].includes(d.category)).map((d) => `${d.name}${d.slot ? ` [${d.slot}]` : ` (${d.category})`}${d.bonus ? ` ${JSON.stringify(d.bonus)}` : ''}`);
+    const worldContext = this.engineerContext(request).text;
     const mechanics = this.uiPanels().map((p) => p.panel.title);
     const scene: CaseScene = {
       terrains: Object.entries(this.palette).filter(([c]) => c !== '?').slice(0, CASE_SCENE).map(([c, t]) => `${c} ${t.name}`),
@@ -26123,7 +26162,7 @@ export class Kernel {
     for (let attempt = 0; attempt < 2; attempt++) {
       let d;
       try {
-        d = await designMechanic(this.council, request, { items, mechanics, scene, feedback, chi }, engineer);
+        d = await designMechanic(this.council, request, { items, mechanics, worldContext, scene, feedback, chi }, engineer);
       } catch (e) {
         this.noteShortfall({ request: request, who: asker, agent: 'engineer', task: 'mechanic.design', outcome: 'error', reason: (e as Error).message });
         return { ok: false, summary: `L'Ingegnere non riesce: ${(e as Error).message}` };
@@ -27872,6 +27911,7 @@ export class Kernel {
           ...(takeable !== undefined ? { takeable } : {}),
           ...(piece ? { piece } : {}),
           ...(ride ? { line: ride.line } : {}),
+          worldContext: this.engineerContext(prompt).text,
           onMissing: (gaps) => this.noteReportedGaps(gaps, { request: prompt, who: asker, agent: 'engineer', task: 'forge.code' }),
         },
         (m, logic) => this.validator.validateForged(m, logic, new Set(ids), { media: this.media(), gap: { request: prompt, task: 'forge.code', who: asker, seen: seenApiGaps } }),
@@ -27930,12 +27970,15 @@ export class Kernel {
     const seenMissing = new Set<string>();
     const repairReq = `riparare ${m[1]}.${m[2]}: ${message}`;
     const engineer = this.engineerRequest('forge.fix');
+    const currentLogic = this.repo.working[entry.logicPath] ?? '';
+    const worldContext = this.engineerContext(`${entry.manifest.name} ${entry.manifest.description ?? ''} ${currentLogic}`).text;
     let feedback = '';
     for (let round = 0; round < 2; round++) {
       try {
-        const logic = await repairLogic(this.council, entry.manifest, this.repo.working[entry.logicPath] ?? '', message, feedback, (gaps) =>
+        const logic = await repairLogic(this.council, entry.manifest, currentLogic, message, feedback, (gaps) =>
           this.noteReportedGaps(gaps, { request: repairReq, agent: 'engineer', task: 'forge.fix', seen: seenMissing }),
           engineer,
+          worldContext,
         );
         const errors = [...this.validator.checkLua(entry.logicPath, logic), ...this.validator.checkApi(logic, { module: m[1], request: repairReq, task: 'forge.fix', seen: seenApiGaps })];
         if (errors.length) {

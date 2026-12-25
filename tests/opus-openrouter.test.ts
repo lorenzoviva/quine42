@@ -39,10 +39,10 @@ describe('Opus 5.5 nell’elenco di OpenRouter', () => {
     expect(body.max_tokens).toBe(32_000);
     expect(body.reasoning).toEqual({ effort: 'low', exclude: true });
     expect(body.response_format.json_schema.schema).toMatchObject({ type: 'object', required: ['xml'] });
-    // I modelli di Google restano come prima: il sistema come testo, nessun tetto.
+    // I modelli di Google hanno il tetto predefinito, il sistema resta testo semplice.
     const flash = openRouterBody(CALL, OPENROUTER_MODELS['gemini-3.8-flash'], 'low') as any;
     expect(flash.messages[0]).toEqual({ role: 'system', content: 'Sei lo Scultore.' });
-    expect(flash).not.toHaveProperty('max_tokens');
+    expect(flash.max_tokens).toBe(8_192);
   });
 
   it('il varco lo ammette e lascia passare il segno della cache; un altro modello di Anthropic no', () => {
