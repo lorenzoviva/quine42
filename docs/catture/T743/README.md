@@ -46,9 +46,79 @@ chiamata.
 | **un universo con più di trecento commit ricomincia la Genesi sopra il proprio mondo** | la storia che si dà al kernel è tagliata a 300 commit, e il commit «genesi:» ne resta fuori. Gli universi dell'autore sono già a 292 e 285 | `log` di `server/universeStore.ts` |
 | lo stesso cognome in un nome di luogo e in una persona, tre Ottavio nella stessa via | la gente si chiedeva senza dire i nomi già dati, e i luoghi pure | `content.ts` (`NAME_LANES`), `npc/reserve.ts` |
 | un servitore della coda muore nel mezzo di una notte | su Windows il battito che riscrive il proprio file può trovare il file occupato (`EPERM`) | `beat` di `server/subscriptionQueue.ts` |
+| una famiglia di pastori che dorme nel prato di un santuario | il luogo vuole un fienile, il terreno non gli dà un lotto, e la gente si chiamava per il fienile che non c'è | `Kernel.peopleComposed` |
 | la seconda richiesta della Genesi pagata due volte | due che servono la stessa coda la prendevano tutti e due: su Windows un `rename` riesce a entrambi | `server/subscriptionQueue.ts` |
 
 Quelli che una prova può mostrare ce l'hanno nei test. Nessun piano già scritto cambia: le correzioni valgono per gli universi nuovi, per i luoghi non ancora composti e per ciò che si rifà a ogni apertura (dove sta un mezzo, le linee).
+
+## Le misure, prima e dopo
+
+«Prima» è la copia della run 4 della beta (243, 111 e 119 luoghi), «dopo» l'universo nuovo (81 luoghi attorno alla partenza), con gli stessi strumenti dello studio
+([`catena-delle-scale.md`](../../design/catena-delle-scale.md) §§ 2.2 e 7.1) e il kernel 0.14.58.
+
+### I buchi di § 2.2
+
+| | `neapolis` | `orichalcum` | `aurora` |
+|---|---|---|---|
+| **le vie**: il tratto più lungo, in quanti luoghi | 425 caselle in 17 → **4 410 in 61** | 888 in 19 → **3 637 in 43** (e 3 588 in 34) | 470 in 10 → **3 599 in 44** |
+| le vie che al bordo di un luogo continuano di là | 62,9 → **95,2 %** | 69,1 → **93,8 %** | 67,0 → **90,9 %** |
+| **le abitazioni** dei complessi con cucina, bagno e camera (nello studio il 9 %) | **23 su 23** | **6 su 6** | **4 su 4** |
+| modelli di porte e finestre (le «aperture») | 0 → 18 | 0 → 18 | 0 → 18 |
+| **mezzi** del catalogo (di cui su rotaia) | 1 → **8** (3) | 0 → **6** (2) | 1 → **3** (0) |
+| mobili delle stanze che mancano, su 12 | **0** | camerino, distributore | camerino, distributore |
+| la metropolitana o le fogne scavate, sui luoghi che attraversano | 3 su 109 → **15 su 15** | 7 su 83 → **32 su 32**, 36 tombini | non ne ha |
+| **chi vive dove**: persone in quanti luoghi, su 81 | 30 in 10 | 35 in 12 | 21 in 6 |
+
+Le diciotto aperture sono quelle del seme: il Concilio non ne ha scritta nessuna di sua, e nessuno gliele chiede. I camerini e i distributori mancano dove il mondo non li ha. Le 33 abitazioni dei complessi visti hanno tutti i piani
+fatti da un programma, nessuno dalla regola del kernel.
+
+### Le fasce libere di § 7.1
+
+La larghezza libera sui confini fra due luoghi, all'asciutto (8 caselle o più è la via doppia):
+
+| | piena | media | stretta | corsia | chiusa |
+|---|---:|---:|---:|---:|---:|
+| `neapolis` prima → dopo | 87,5 → 69,2 % | 7,5 → 23,1 | 3,1 → 7,7 | 0,6 → 0 | 1,3 → **0** |
+| … coi vicoli dei complessi | 94,7 → 93,0 % | 1,3 → 6,3 | 2,2 → 0,7 | 0,6 → 0 | 1,3 → **0** |
+| `orichalcum` prima → dopo | 48,2 → 69,9 % | 38,8 → 20,3 | 7,6 → 9,1 | 0,6 → 0,7 | 4,7 → **0** |
+| … coi vicoli dei complessi | 58,2 → 79,0 % | 29,4 → 15,4 | 7,1 → 4,9 | 0,6 → 0,7 | 4,7 → **0** |
+| `aurora` prima → dopo | 65,9 → 66,4 % | 20,5 → 23,1 | 8,0 → 10,5 | 1,1 → 0 | 4,5 → **0** |
+| … coi vicoli dei complessi | 74,4 → 76,9 % | 13,6 → 19,6 | 6,3 → 3,5 | 1,1 → 0 | 4,5 → **0** |
+
+**Nessun confine è più chiuso**, in nessun mondo. `neapolis` ha meno confini «pieni» di prima perché adesso è una città: i complessi arrivano al bordo, e contando i loro vicoli torna uguale. Fra i nodi di due contrade
+vicine il tracciato diritto è pieno in 12, 15 e 11 tratte su 18 (il resto medio o stretto, mai chiuso); prima in 24 su 34, 4 su 18, 11 su 19.
+
+### Le case, le persone
+
+| | `neapolis` | `orichalcum` | `aurora` |
+|---|---|---|---|
+| lotti sotto la soglia del pavimento (`taglia-minima.ts`: 9 caselle², 3 di larghezza) | 4 su 10 → **0 su 6** | 1 su 20 → **0 su 28** | 5 su 20 → **1 su 17** |
+| punti delle case a cui una persona arriva a piedi (`case.ts`, corpo 0,22) | 21 su 68 → **90 su 90** | 40 su 78 → **131 su 132** | 62 su 90 → **147 su 156** |
+| case provate: quante non si entrano | 0 su 15 | 0 su 22 | 0 su 26 |
+| persone seguite dieci minuti (tre centri, chi sta fra due conta due volte): chi si muove | 15 su 15 | 17 su 17 | 13 su 15 |
+| secondi bloccati · dentro un muro o nell'acqua | 0 · 0 | 0 · 0 | 1 · 0 |
+
+- **Il lotto piccolo di `aurora`** è la casa contadina portata alla taglia Enorme dal programma della Grande: dentro ha un corridoio largo 2,2 caselle.
+- **I nove punti di `aurora` che mancano** stanno in case accanto a un'ansa del fiume: chi parte dall'altra riva deve fare un giro lungo, e la ricerca della via (`routeStep`) finisce i suoi nodi prima. La strada c'è (nessun
+  luogo abitato è diviso dall'acqua). Un cane, per lo stesso motivo, ha passato 282 secondi su 600 davanti a un punto a cinque caselle.
+- **Le due persone ferme** (Elsa la casara e il figlio Mirto) erano una famiglia di pastori in un santuario: il luogo voleva un fienile, il terreno non gli ha dato un lotto, e la casa e il lavoro erano la stessa casella di prato.
+  **Corretto qui**: dove l'edificio non ha trovato posto non ci va ad abitare nessuno (`peopleComposed`). `aurora` è stata misurata prima della correzione.
+- Un complesso di `orichalcum` (2,2), visto da due luoghi più in là, con la terra attorno caricata a metà, non dà una via per entrare; visto da dove sta, tutti i 66 punti.
+
+### L'acqua (`idrografia.ts`)
+
+| | `neapolis` | `orichalcum` | `aurora` |
+|---|---|---|---|
+| rive di un fiume da cui si esce con un gradino | 100 % | 100 % | 100 % |
+| rive di uno stagno | 100 % | 100 % (prima 97,4) | 95 %, il resto col salto |
+| luoghi abitati divisi dall'acqua | 3 → **0** su 27 | 12 → **0** su 30 | 8 → **0** su 30 |
+| luoghi con edifici su due lati di un'acqua senza passaggio | 0 → 0 | 2 → **0** | 2 → **0** |
+
+### Le mancanze e i voti
+
+- **«Due linee della metropolitana sotto lo stesso complesso»: mai**, in nessuno dei tre mondi. In `orichalcum` un complesso, a un seme, non trova una scala del blocco che raggiunga la rete sotterranea.
+- Le mancanze scritte sono 25, 29 e 34; quasi tutte dell'Ingegnere (22, 23 e 29), che chiede soprattutto una moneta del mondo, i dati di una singola cosa, un timer e l'elenco dell'inventario.
+- **I voti dell'Artista** (nel mondo, media): `neapolis` 5,2 → 5,3 su 90 modelli; `orichalcum` 5,0 → 5,2 su 88; `aurora` 5,2 → 5,3 su 76. Le strutture 5,2 · 5,0 · 4,2: sono ancora la parte debole, i vagoni (6,0 e 5,7) la forte.
 
 ## L'Ingegnere vero con la scena nei casi (T804)
 
@@ -142,3 +212,24 @@ Una copia (`molti743`) con due viandanti. Il master nella console ha ripreso dal
 6. **Il filtro della quarta parete prende «programma»** (quello della radio) per una parola del codice e rimanda indietro la bibbia.
 7. **Le cantine**: 51 delle 132 strutture rimandate allo Scultore (il 39 %) lo sono per «dalla porta non si scende in cantina». Allo Scultore serve un esempio, o una scala che posa il kernel.
 8. Un gradino sulle rotaie al confine di due luoghi (già noto), e il piazzale di un impianto già posato resta bagnato: le correzioni valgono per quelli nuovi.
+9. **La ricerca della via finisce i suoi nodi attorno a un'ansa**: la persona aspetta dall'altra parte del fiume. Un passaggio già noto (il ponte, il guado della rete) potrebbe essere una tappa, come i luoghi lontani di `T810`.
+
+## Le foto
+
+| | |
+|---|---|
+| ![](n1-il-centro-dall-alto.jpg) `neapolis`: il centro, con la ferrovia | ![](n2-il-treno-alla-stazione.jpg) il treno alla stazione |
+| ![](n3-a-bordo-e-il-tram-che-passa.jpg) a bordo, col tram che passa | ![](n4-la-fermata-sul-lago.jpg) la fermata sul lago, dove si scende |
+| ![](n5-dentro-un-appartamento.jpg) dentro un appartamento | ![](n6-il-centro-commerciale.jpg) il centro commerciale |
+| ![](o1-il-casermone-e-le-ferrovie.jpg) `orichalcum`: un casermone fra le ferrovie | ![](o2-la-vaporiera-alla-fermata.jpg) la vaporiera alla fermata |
+| ![](o3-in-viaggio-sulla-carrozza.jpg) in viaggio | ![](o4-le-case-e-le-vie.jpg) le case e le vie |
+| ![](o5-dentro-la-casa-operaia.jpg) dentro una casa operaia | ![](a1-il-borgo-e-la-selva.jpg) `aurora`: il borgo e la selva |
+| ![](a2-il-fiume-fra-le-case.jpg) il fiume fra le case | ![](a3-il-mulino-e-le-due-acque.jpg) il mulino |
+| ![](a4-l-ippodromo.jpg) l'ippodromo, posato intero | ![](a5-dentro-la-casa-a-graticcio.jpg) dentro una casa a graticcio |
+| ![](a6-dentro-la-casa-contadina.jpg) dentro la casa contadina | ![](m1-il-master-riprende-dal-seme.jpg) il master riprende dal seme |
+
+Nel browser, da soli, tutti e tre i mondi sono senza un guasto; `aurora` (0.14.58) a 60 fotogrammi al secondo.
+
+## Dove stanno i mondi
+
+In `universes/neapolis`, `universes/orichalcum` e `universes/aurora` di questo worktree, fuori da git: **chi toglie il worktree li perde**. Vanno copiati prima, se servono per giocare o per le prove che seguono.

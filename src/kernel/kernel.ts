@@ -6792,7 +6792,12 @@ export class Kernel {
     // A station of the void is lived in everywhere (T674): its environments are its decks and cabins, interiors none of which «settles», and
     // its people would never come.
     const station = this.islandUnder(ch)?.island.body === 'station';
-    if (!station && !settles(this.content.layouts[plan.layout]) && !roles.some((r) => Kernel.PEOPLED_ROLES.has(r))) return plan;
+    // Out of a settlement who comes lives in the building the plan wishes: where the ground gave it no lot nobody does (T743: a family of
+    // shepherds asleep in the field of a sanctuary, beside the barn that was never put up).
+    if (!station && !settles(this.content.layouts[plan.layout])) {
+      if (!roles.some((r) => Kernel.PEOPLED_ROLES.has(r))) return plan;
+      if (!(plan.structures ?? []).some((st) => st.complex !== undefined) && !this.layoutOf(ch, plan, this.pathCode()).result.lots.length) return plan;
+    }
     const found = ch.cx === 0 && ch.cy === 0 ? undefined : regionAt(this.atlasNow(), ch.cx, ch.cy);
     const region = found && found.environment === plan.layout && !found.master && found.island === undefined ? found : undefined;
     // The commons of the reserve belong to the home world (band 0): on a planet, only a region declared on it settles nuclei (T672).

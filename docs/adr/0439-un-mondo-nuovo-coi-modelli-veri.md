@@ -13,7 +13,7 @@ fatti di una sola miniera, la ferrovia dentro il centro commerciale.
 
 1. **Un complesso ha i ruoli delle sue unità.** Un nucleo della riserva dice il ruolo dell'edificio in cui vive (`dwelling`, `craft`, `shop`, `inn`…), e un complesso non ne diceva: ora vale quelli dei tipi
    di unità del suo modulo (`UNIT_ROLES`: un appartamento è una casa, un negozio una bottega o un'officina, una sala e una camera una locanda). Un luogo abitato con dei lotti ha case; una piazza o un parco senza
-   lotti no, e non vi nasce chi è scritto per una casa.
+   lotti no, e non vi nasce chi è scritto per una casa; fuori da un abitato non nasce nessuno dove l'edificio che il luogo vuole non ha trovato un lotto.
 2. **Un ambiente solo sul suo bioma non è una scelta.** La contrada tirava il suo ambiente fra quelli che stanno sul bioma del suo centro; dove ne sta uno solo, quello copre metà della terra e l'altra metà
    quelli delle terre comuni che stanno sul prato, coi loro pesi (mai una giungla sulla neve); dove non ne sta nessuno, solo quelli (prima alla pari, luogo per luogo, a pezze). Il distretto legge la stessa funzione.
 3. **Le sale scavate nella roccia non sono un lotto.** Un ambiente che timbra un sotterraneo (`dungeon`) si leggeva come un edificio, e una casa posata sopra restava chiusa dalla roccia fra le sale. Un piano nuovo di

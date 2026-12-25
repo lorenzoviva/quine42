@@ -1009,6 +1009,8 @@ scrive nel backlog è l'orchestratore. Fra parentesi da quale task dei due studi
 | C20 | **Gli impianti** (§ 4.7): la voce, il posto sulla terra libera come una promessa, il programma sul foglio del distretto, le sedi interne; il centro commerciale di `neapolis` nella sua regione, l'ippodromo di `aurora` | si entra nella galleria del Girasole e in tre suoi negozi; un giro di pista | C5, C8, C10 | sì | claude · max · 7 % |
 | C21 | **La prova pagata** (R13): la Genesi di un `neapolis`, di un `orichalcum` e di un'`aurora` nuovi con tutta la catena, il giro del generatore, le misure con gli script di oggi | i numeri dei §§ 2.2 e 7.1 sugli universi nuovi | tutti | sì | claude · high · 3 %, più il tetto del generatore |
 
+C21 è fatta (`T743`, 25/12/2026): i numeri di prima e dopo, i costi e i difetti trovati sono in [`docs/catture/T743/README.md`](../catture/T743/README.md).
+
 In tutto circa il **135 %**, più `T697` e `T698` già pianificati: 55 % su `fable` (C1, C2, C7, C8, C11, C13, C15), l'80 % su `claude`. Era il 108 % prima delle risposte (l'81 % di T679 e il 27 % di T680): la differenza sono i programmi e i minimi, le aperture dal pool,
 le porte vere, i balconi, i tipi a mondo acceso, la terra vista, gli impianti.
 
