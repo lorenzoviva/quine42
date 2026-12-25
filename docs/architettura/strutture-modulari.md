@@ -322,8 +322,10 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
     Salvato per origine (`state.json → doors`, `savedDoors`), rimesso coi lotti (`lotsOf`).
   - **La collisione** (`groundOf` → `doorGround`): il suolo della forma senza ante e ogni anta che blocca il pavimento del suo piano dove sta
     ora; rifatta quando una porta gira (`writeDoors` aggiorna anche il solido dell'istanza). **Le vie delle persone** (`freeAsWay`,
-    `wayGroundOf`, usato da `Places.probe`) vedono ogni porta aperta, anche quella di una casa dello Scultore (`modelDoorOf`: le voci che la
-    sua azione `open` cambia).
+    `wayGroundOf`, `floorAsWay`, usato da `Places.probe`) vedono ogni porta aperta, anche quelle di una casa dello Scultore
+    (`modelDoorsOf`, con `modelDoorBoxes` di `doors.ts`): un'anta per ogni pezzo connesso di voxel che l'azione `open` cambia, così una
+    casa può avere la porta sulla strada e quella sul cortile. Si aprono e si chiudono tutte insieme, e nessuna si chiude se qualcuno sta
+    su una delle soglie.
   - **Chi gira le porte**: il viandante con `E` (`doorInFront`, `doorBefore`, `useDoor`; nel menu della casella `t:_door` con `doorLabel`),
     le persone (`DoorKeeper` in `doorsTick`: `goesThrough` per aprire entro `DOOR_REACH`, `pastDoor` per richiudere dietro di sé), il
     portinaio (`porterTick`, `doorsWaiting`); mai su un corpo dove l'anta va, né, tranne chi la gira, in ciò che spazza (`doorBlocked`,

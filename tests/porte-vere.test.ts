@@ -17,10 +17,13 @@ import {
   freshFlips,
   goesThrough,
   isDayPeriod,
+  isModelDoorKey,
   leafCells,
   leafColumns,
   leafRect,
   leafSweep,
+  MODEL_DOOR,
+  modelDoorBoxes,
   readDoorLeaves,
   readFlips,
   withDoor,
@@ -33,7 +36,7 @@ import { MemoryChunks } from '../src/kernel/chunks';
 import { memoryStore } from '../src/kernel/repo';
 import { BODY_R } from '../src/kernel/forms';
 import type { FileMap } from '../src/kernel/types';
-import { asVillage, boot, bootComposing, DT } from './world';
+import { asVillage, boot, bootComposing, DT, steady } from './world';
 
 const forms = new Forms(new InlineRunner());
 forms.load(bundledFiles);
@@ -536,4 +539,144 @@ describe('le scatole delle ante', () => {
     expect(leafSweep(leaf)).toEqual({ x0: 9, y0: 20, x1: 23, y1: 35 });
     expect(leafSweep({ shut: leaf.shut })).toEqual(leafRect(leaf.shut));
   });
+
+  it('una casa dello Scultore con più porte: ogni anta connessa è una porta a sé (T808)', () => {
+    const X = 64, Y = 64, Z = 40, vpt = 16;
+    const shut = new Uint8Array(X * Y * Z);
+    const open = new Uint8Array(X * Y * Z);
+    const fill = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, val: number) => {
+      for (let z = z0; z <= z1; z++)
+        for (let y = y0; y <= y1; y++)
+          for (let x = x0; x <= x1; x++) shut[x + y * X + z * X * Y] = val;
+    };
+    // Front door leaf (15 × 5 × 30) and inner door leaf (11 × 5 × 30), separated across the room.
+    fill(24, 38, 56, 60, 1, 30, 1);
+    fill(26, 36, 20, 24, 1, 30, 1);
+    const boxes = modelDoorBoxes({ X, Y, Z, cells: shut, alphabet: ['B', 'O'] }, { cells: open, alphabet: ['B', 'O'] }, vpt);
+    expect(boxes).toEqual([
+      { x0: 26, y0: 20, x1: 36, y1: 24, z0: 1 },
+      { x0: 24, y0: 56, x1: 38, y1: 60, z0: 1 },
+    ]);
+    // A wide slab changed by `open` (not a thin door) is still ignored.
+    const bigShut = new Uint8Array(X * Y * Z);
+    for (let y = 10; y < 30; y++) for (let x = 10; x < 30; x++) bigShut[x + y * X + X * Y] = 1;
+    expect(modelDoorBoxes({ X, Y, Z, cells: bigShut, alphabet: ['B', 'O'] }, { cells: open, alphabet: ['B', 'O'] }, vpt)).toEqual([]);
+    expect(isModelDoorKey(MODEL_DOOR)).toBe(true);
+    expect(isModelDoorKey(`${MODEL_DOOR}#0`)).toBe(true);
+    expect(isModelDoorKey('1,2,0,1')).toBe(false);
+  });
+});
+
+describe('nel mondo: casa dello Scultore con due porte e cantina (T808)', () => {
+  it('due porte aperte da open sono riconosciute, viste aperte dalla via e aperte/richiuse da chi passa; floorAsWay legge la soglia anche a porta chiusa', async () => {
+    const twoDoorModel = `<sequence values="BHE" symmetry="(xy)" soil="E" origin="bottom">
+  <map scale="1/4 1/4 1" values="BHEhwjdn">
+    <rule in="E" out="E"/><rule in="H" out="H"/>
+    <all in="E/[Hh]" out="h/*" symmetry="()" steps="6"/>
+    <all in="[Hh]/E" out="*/h" symmetry="()" steps="6"/>
+    <all in="[Hh]E" out="*h" symmetry="(x)" steps="6"/>
+    <all in="hE" out="*w"/>
+    <all in="wE/*w" out="*w/**"/>
+    <all in="[Hj]h" out="*j" symmetry="(x)"/>
+    <prl in="H" out="j"/>
+    <one in="hhhhh/jjjjj/hhhhh" out="*****/**n**/*****" symmetry="()" steps="1"/>
+    <all in="j/h" out="*/d" symmetry="()" steps="1"/>
+    <all in="d/h" out="*/d" symmetry="()"/>
+    <all in="d/w" out="*/d" symmetry="()" steps="1"/>
+    <prl in="d/d" out="h/*" symmetry="()"/>
+    <all in="dw" out="*d" symmetry="(x)" steps="2"/>
+    <all in="nj" out="*n" symmetry="(x)" steps="2"/>
+    <map scale="4 4 1" values="BEhwjdnWFRO#20">
+      <rule in="E" out="EEEE/EEEE/EEEE/EEEE"/>
+      <rule in="h" out="hhhh/hhhh/hhhh/hhhh"/>
+      <rule in="w" out="wwww/wwww/wwww/wwww"/>
+      <rule in="j" out="jjjj/jjjj/jjjj/jjjj"/>
+      <rule in="d" out="dddd/dddd/dddd/dddd"/>
+      <rule in="n" out="nnnn/nnnn/nnnn/nnnn"/>
+      <all steps="1"><rule in="B h" out="h F"/><rule in="B w" out="w W"/><rule in="B j" out="j W"/><rule in="B d" out="d O"/><rule in="B n" out="n O"/></all>
+      <all steps="28"><rule in="B h" out="h B"/><rule in="B w" out="w W"/><rule in="B j" out="j W"/><rule in="B d" out="d O"/><rule in="B n" out="n O"/></all>
+      <all steps="4"><rule in="B h" out="h B"/><rule in="B w" out="w W"/><rule in="B j" out="j W"/><rule in="B d" out="d W"/><rule in="B n" out="n W"/></all>
+      <prl><rule in="h" out="R"/><rule in="w" out="R"/><rule in="j" out="R"/><rule in="d" out="R"/><rule in="n" out="R"/></prl>
+    </map>
+  </map>
+  <color symbol="B" hidden="True"/><color symbol="E" hidden="True"/>
+  <color symbol="H" value="#8a6a48"/><color symbol="h" value="#8a6a48"/>
+  <color symbol="w" value="#b9bcbf"/><color symbol="j" value="#b9bcbf"/>
+  <color symbol="d" value="#6b4a2e"/><color symbol="n" value="#6b4a2e"/>
+  <color symbol="F" value="#8a6a48" area="house"/><color symbol="W" value="#b9bcbf"/>
+  <color symbol="R" value="#4b4f55"/><color symbol="O" value="#6b4a2e"/>
+  <color symbol="#20" hidden="True"/>
+  <action name="open" label="Apri la porta"><all in="O" out="#20"/></action>
+  <action name="close" label="Chiudi la porta"><all in="#20" out="O"/></action>
+</sequence>`;
+    const idx = JSON.parse(bundledFiles['models/index.json']);
+    idx['casa-due-porte'] = { class: 'structure', size: 'medium', vpt: 16 };
+    const files: FileMap = {
+      ...bundledFiles,
+      'models/index.json': JSON.stringify(idx, null, 2) + '\n',
+      'models/casa-due-porte.xml': twoDoorModel,
+    };
+    const k = await Kernel.boot({ files, store: memoryStore(), ai: steady() });
+    await k.planAhead(0, 0);
+    for (let i = 0; i < 4; i++) k.tick(DT);
+    const at = k.wandererCarpet();
+    let spot: { x: number; y: number } | undefined;
+    for (let r = 3; r < 14 && !spot; r++)
+      for (let a = 0; a < 24 && !spot; a++) {
+        const x = Math.floor(at.x + Math.cos(a) * r) + 0.5, y = Math.floor(at.y + Math.sin(a) * r) + 0.5;
+        if ([-2, -1, 0, 1, 2].every((dx) => [-2, -1, 0, 1, 2].every((dy) => k.free(x + dx, y + dy, 0.35)))) spot = { x, y };
+      }
+    expect(spot).toBeDefined();
+    // 1) Multi-door sculpted structure: both leaves recognized, `freeAsWay` crosses them, `DoorKeeper` opens & closes.
+    const sid = k.ecs.spawn({
+      pos: { x: spot!.x, y: spot!.y },
+      body: { r: 0.5, solid: true },
+      structure: { concept: 'casa a due porte', class: 'structure', size: 'medium', model: 'casa-due-porte', stage: 1 },
+      form: { model: 'casa-due-porte', seed: 1, yaw: 0 },
+      origin: { key: 'test#due-porte' },
+    });
+    const f1 = await k.forms.settled('casa-due-porte', 1, undefined, 60_000);
+    expect(f1?.status, f1?.error).toBe('ready');
+    for (let i = 0; i < 4; i++) k.tick(DT);
+    const spots = spotsOf(k, sid);
+    expect(spots.length).toBeGreaterThanOrEqual(2);
+    expect(spots.every((s) => isModelDoorKey(s.key) && !s.open)).toBe(true);
+    // Walk through the front door (the outer one, farther from the house centre).
+    const front = [...spots].sort((a, b) => Math.hypot(b.x - spot!.x, b.y - spot!.y) - Math.hypot(a.x - spot!.x, a.y - spot!.y))[0];
+    const side = Math.sign((spot!.x - front.x) * front.nx + (spot!.y - front.y) * front.ny) || 1;
+    const outPt = { x: front.x - front.nx * side * 1.1, y: front.y - front.ny * side * 1.1 };
+    const inPt = { x: front.x + front.nx * side * 1.1, y: front.y + front.ny * side * 1.1 };
+    expect(k.freeAsWay(front.x, front.y, BODY_R, front.floor)).toBe(true);
+    expect(k.floorAsWay(front.x, front.y, front.floor)).toBeCloseTo(front.floor, 1);
+    const id = person(k, outPt, front.floor);
+    k.ecs.get(id, 'body').r = BODY_R;
+    const opened: boolean[] = [];
+    expect(walkTo(k, id, inPt, 6, () => opened.push(spotsOf(k, sid)[0].open))).toBe(true);
+    expect(opened.some(Boolean)).toBe(true);
+    // Walk back outside (clear of both outer and inner doorways): all leaves shut behind them.
+    expect(walkTo(k, id, outPt, 6)).toBe(true);
+    for (let t = 0; t < 30; t++) k.tick(DT);
+    expect(spotsOf(k, sid).every((s) => !s.open)).toBe(true);
+    k.ecs.destroy(id);
+    k.ecs.destroy(sid);
+
+    // 2) Cellar structure (`struttura-locanda`): on its shut doorway, `floorAsWay` returns the ground threshold (not the roof/lintel).
+    const locId = k.ecs.spawn({
+      pos: { x: spot!.x, y: spot!.y },
+      body: { r: 0.5, solid: true },
+      structure: { concept: 'locanda', class: 'structure', size: 'large', model: 'struttura-locanda', cellar: 1, stage: 1 },
+      form: { model: 'struttura-locanda', seed: 1, yaw: 0 },
+      origin: { key: 'test#locanda' },
+    });
+    const f2 = await k.forms.settled('struttura-locanda', 1, undefined, 60_000);
+    expect(f2?.status, f2?.error).toBe('ready');
+    for (let i = 0; i < 4; i++) k.tick(DT);
+    const locDoor = spotsOf(k, locId)[0];
+    expect(locDoor).toBeDefined();
+    expect(locDoor.open).toBe(false);
+    // Shut: `floorAt` jumps over the closed door leaf to the roof/lintel; `floorAsWay` stays on the threshold floor.
+    expect(Math.abs(k.floorAsWay(locDoor.x, locDoor.y, locDoor.floor) - locDoor.floor)).toBeLessThan(0.25);
+    expect(Math.abs(k.floorAsWay(locDoor.x, locDoor.y) - locDoor.floor)).toBeLessThan(0.25);
+    k.ecs.destroy(locId);
+  }, 120_000);
 });

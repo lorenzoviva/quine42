@@ -21,11 +21,11 @@ for (const id of k.ecs.query('structure', 'pos', 'origin')) {
     for (const r of [0.22, 0.3, 0.35]) {
       let best = 0;
       for (let u = -0.2; u <= 0.2001; u += 0.025) {
-        let z = k.floorAt(d.x - d.nx * side * 1.2, d.y - d.ny * side * 1.2), t = -1.2;
+        let z = k.floorAsWay(d.x - d.nx * side * 1.2, d.y - d.ny * side * 1.2), t = -1.2;
         for (; t <= 1.0; t += 0.05) {
           const x = d.x + d.nx * side * t + d.ux * u, y = d.y + d.ny * side * t + d.uy * u;
           if (!k.freeAsWay(x, y, r, z)) break;
-          z = k.floorAt(x, y, z);
+          z = k.floorAsWay(x, y, z);
         }
         best = Math.max(best, t);
       }

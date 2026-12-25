@@ -10199,7 +10199,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: le tabelle, gli id da riscrivere, righe `CONFINE:` e Sicurezza; commit su `task/T808`.
 - Dipende da: T807
 
-### T809 · Integrare T808 sopra T804 — `da fare`
+### T809 · Integrare T808 sopra T804 — `fatto` (`4b495d97`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
 - Step: —
 - Confine: quello di `T808` (kernel K2 invariante: la regola 10 → espone: niente); il merge non aggiunge altro
@@ -10216,6 +10216,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: commit di merge su `task/T809`; test mirati e typecheck verdi; l'esito dice che la suite intera non è stata rilanciata; righe `CONFINE:` e Sicurezza.
 - Dipende da: —
+- Esito: integrato `task/T808` sopra `T804` su `task/T809` (commit `4b495d97`) con versione `0.14.55` in `package.json`, `src/kernel/version.ts` e `universe/universe.json`; aggiornati `docs/architettura/strutture-modulari.md`, `docs/architettura/societa.md`, `docs/glossario.md` e `docs/glossario-censimento.md`; typecheck (`turno typecheck`) e 96 file di test mirati (1318 test, inclusa `tests/sicurezza/`) verdi; la suite intera non è stata rilanciata come da istruzioni di task; sicurezza: nessuna superficie nuova
 
 ### T810 · Davanti a ogni porta si passa: il mobile sulla soglia, il gradino, l'acqua — `da fare`
 - Pipeline: neon · sforzo extra · stima 3% · priorità 22
