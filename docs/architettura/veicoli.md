@@ -109,7 +109,7 @@
   centro della regione), +1 ogni tanto in un abitato (`EXTRA_RIDE`, 0,35); al più `PLACE_RIDES` (3, `vehicleclaim.ts`), quanti ne tiene
   `validatePlan`; per peso fra quelli che `Kernel.ridesFor` dice capaci di muoversi nella bozza (senza guardare quanti ne ha il mondo, così il
   piano è lo stesso su ogni kernel), diversi finché ce ne sono, in un porto prima una barca. **Dove parcheggia** (`vehicleSpot` con
-  `SpotGround.taken`, `street`, `way`; `Kernel.parkingGround` sul luogo steso, mai sulla bozza): fuori dalla scatola degli altri veicoli
+  `SpotGround.taken`, `street`, `way`; `Kernel.parkingGround` sul luogo steso, mai sulla bozza; mai sui binari né sulla banchina di una sede): fuori dalla scatola degli altri veicoli
   (`spotTiles`) e dalle cose solide del luogo; un mezzo di terra anche fuori dai lotti (pavimento, muri, porte e la soglia), dal lotto del
   blocco e dal bordo dei varchi; prima, fra i posti da cui si sale, la carreggiata lungo di essa e contro il marciapiede (`parking`: 3), poi la
   carreggiata lungo di essa, poi il marciapiede (il codice che l'ambiente dice, o quello del mondo il cui nome lo dice, anche se è il codice dei

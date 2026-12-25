@@ -12,9 +12,13 @@ if (git('status', '--porcelain').trim()) throw new Error('the universe has somet
 const people = JSON.parse(fs.readFileSync(path.join(dir, 'world/people.json'), 'utf8'));
 // Who was settled in those places goes back to the reserve: the registry as it was before the first of them.
 if (people.people?.length) {
-  const first = git('log', '-1', '--format=%H', '--grep=^luogo 0,0:').trim();
+  const first = git('log', '--reverse', '--format=%H', '--', 'maps').split(String.fromCharCode(10)).filter(Boolean).at(git('log', '--format=%s').includes('i luoghi composti si rifanno') ? -1 : 0);
   const before = JSON.parse(git('show', `${first}^:world/people.json`));
   if (before.people?.length) throw new Error(`${before.people.length} people were settled before the places: they would be lost`);
+  // With who was written after them, and is in no place yet.
+  const key = (n) => n.members.map((m) => m.name).join('|');
+  const had = new Set((before.reserve ?? []).map(key));
+  before.reserve = [...(before.reserve ?? []), ...(people.reserve ?? []).filter((n) => !had.has(key(n)))];
   fs.writeFileSync(path.join(dir, 'world/people.json'), JSON.stringify(before, null, 2) + String.fromCharCode(10));
 }
 for (const f of fs.readdirSync(path.join(dir, 'maps'))) fs.rmSync(path.join(dir, 'maps', f));

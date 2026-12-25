@@ -54,7 +54,7 @@ Il codice è in `src/kernel/precinct.ts` (puro) e in `src/kernel/kernel.ts` (il 
   i segni dei piani nuovi (`vpt`, `swim`, `climates`, `nature`, `hydro`, `streets`, `cuts`, `metric`, gli strati). Un complesso sta sul blocco
   dei suoi luoghi (`plan.block`), il suo primo luogo con la struttura del complesso (`complexSeed`), i blocchi noti al mondo come quelli del
   distretto (`blocks`, `blockAnchors`). Le firme delle reti tengono i lati di fuori (`signPlan`) e svuotano i lati e gli angoli dentro
-  (`innerCleared`). Un impianto di cui un luogo è già scritto, o il cui programma non regge, si rifiuta per la sessione
+  (`innerCleared`). Il grafo non fa passare nessuna rete dentro l'impronta (`borderHeld`, ADR-0436): una linea vi gira attorno o si ferma prima. Un impianto di cui un luogo è già scritto, o il cui programma non regge, si rifiuta per la sessione
   (`precinctRefused`): i suoi luoghi si compongono come gli altri.
 - **La posa** (`layoutOf`): su un luogo d'impianto non gira il programma dell'ambiente; un piazzale (`yard`, e il resto di un luogo `lot`
   col suo `tile`) è lastricato come una piazza (`LayoutOptions.seat.paved`: non l'acqua, la roccia, i muri) e anche sui confini dentro

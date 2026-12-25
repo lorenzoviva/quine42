@@ -306,6 +306,8 @@
   non si posa (`homeless`: resta nel piano). Le capsule a botte di `astra` (il ponte a un voxel da terra, il portello chiuso, 2,5 caselle su un
   lotto di 4) le sistema `lab/scripts/capsule-astra.ts` (ponte a terra, portello aperto che «Chiudi il portello» chiude, `vpt` 14: 3,6
   caselle, ruolo `dwelling`); il programma prima e dopo e la cuccetta in `lab/banco/capsule/`, la prova `tests/capsula-abitabile.test.ts`.
+- **Le sale scavate** (ADR-0436): un ambiente che timbra un `dungeon` non dà lotti (`ChunkPlan.carved`, `dugOut` in `layout.ts`): una casa posata sopra restava chiusa
+  dalla roccia fra le sale. Un piano di prima non ha il segno e tiene le sue case.
 - <a id="la-media-dal-metro"></a>**La Media dal metro** (ADR-0377, T718, contratto 0.14, kernel 0.14.0; passo TM2 dello studio
   [`taglia-minima-abitabile.md`](../design/taglia-minima-abitabile.md), assorbe T676a): una struttura Media è il monolocale di 4 × 4 × 4 caselle a
   16 voxel per casella (→ [`taglie.md`](taglie.md)). **I lotti dei piani dal metro**: ogni piano che il kernel fa ha il segno `metric: true`
