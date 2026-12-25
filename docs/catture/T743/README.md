@@ -69,9 +69,9 @@ E dentro `orichalcum`, tre richieste (81 secondi l'una):
 
 | Richiesta | Entra | Casi scartati | Che cosa dimentica alla riapertura |
 |---|---|---|---|
-| legge | sì, alla prima | uno: il viandante della prova non può portare «Assi di legno» | niente |
+| legge | sì, alla prima | uno: «non cambia nulla di ciò che guarda» | niente |
 | banca | sì, alla prima | nessuno | niente |
-| costruire | sì, alla prima | uno, per lo stesso motivo | il pannello mostra i campi vuoti finché non si preme un tasto, poi riparte da 0 cose posate |
+| costruire | sì, alla prima | uno: il viandante della prova non riesce a portare «Assi di legno» | il pannello mostra i campi vuoti finché non si preme un tasto, poi riparte da 0 cose posate |
 
 In tutto **7 meccaniche su 7 entrano alla prima risposta**; tre casi scartati, sempre con il motivo; nessun dato perso fra due azioni.
 
