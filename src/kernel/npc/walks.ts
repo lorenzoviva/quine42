@@ -95,6 +95,8 @@ export class Walks {
         ecs.set(id, 'goal', d < WALK_THERE ? { x: w.x, y: w.y } : { x: p.x, y: p.y });
         continue;
       }
+      // Where one is: the way is still being looked for (`ROUTE_WAIT`). They go on as they were going.
+      if (next && next.x === p.x && next.y === p.y) continue;
       if (!next) (w.state = 'lost'), (w.since = now);
       // `sys.wander` takes a goal within a tile and more for reached: the place itself, close by, is told as one farther on.
       const on = next && d < ROUTE_AHEAD && next.x === w.x && next.y === w.y ? ROUTE_AHEAD / Math.max(1e-6, d) : 1;

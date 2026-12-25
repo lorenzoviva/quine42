@@ -50,6 +50,8 @@ local function cammina(id, p, tx, ty, solido, presso)
   local q = world.path(p.x, p.y, tx, ty, b and b.r)
   local dritto = q and math.abs(q.x - tx) < 0.01 and math.abs(q.y - ty) < 0.01
   if d < (presso or ARRIVATO) and (dritto or not q) then return true end
+  -- The point one is on: a long way is still being looked for. One goes on as one was going.
+  if q and q.x == p.x and q.y == p.y then return false end
   -- sys.wander takes a goal within a tile and more for reached: the place itself, close by, is told as one farther on.
   if dritto and d < VICINO_SOLIDO then
     local k = VICINO_SOLIDO / math.max(d, 0.001)

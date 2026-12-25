@@ -211,9 +211,9 @@ export class Places {
     // to from where one is (T807: never the one beyond the wall); with none, from the nearest tile one walks to the middle of; or as the tiles allow.
     const h = this.host;
     // Into a small house, and out of one (T807): on its own points as far as the open, from there by the tiles.
-    if (budgeted && !this.go()) return { x, y };
     const inside = again ? h.houseAt(tx, ty) : undefined;
-    const home = inside && this.wayOut(inside, tx, ty, body);
+    const home = inside && this.wayOut(inside, tx, ty, body, budgeted);
+    if (home === ROUTE_WAIT) return { x, y };
     if (home) {
       const way = [...home].reverse().concat({ x: tx, y: ty });
       const on = Math.hypot(way[0].x - x, way[0].y - y) < HOUSE_NEAR ? this.onward(x, y, way, body) : undefined;
@@ -222,7 +222,8 @@ export class Places {
     }
     // Not for a place of this house no way goes to (a bed behind a chest): as near to it as the tiles allow.
     const here = h.houseAt(x, y);
-    const leave = here && (home || inside?.key !== here.key) ? this.wayOut(here, x, y, body) : undefined;
+    const leave = here && (home || inside?.key !== here.key) ? this.wayOut(here, x, y, body, budgeted) : undefined;
+    if (leave === ROUTE_WAIT) return { x, y };
     // Out as far as one sees the open; then by the tiles.
     if (leave && !this.walkable(x, y, leave.at(-1)!.x, leave.at(-1)!.y, body, leave[0].z)) {
       const on = this.onward(x, y, leave, body);
@@ -275,11 +276,15 @@ export class Places {
     return ahead(x, y, Math.hypot(next.x - x, next.y - y) < 1e-3 ? mid(b) : next);
   }
 
-  /** The way out of a small house from a point of it (T807, `HouseWays.out`), kept for a while; undefined where none goes out. */
-  private wayOut(box: HouseBox, x: number, y: number, body: number): Point[] | undefined {
+  /**
+   * The way out of a small house from a point of it (T807, `HouseWays.out`), kept for a while; undefined where none goes out. `budgeted`: the ground of a
+   * house not walked yet waits for a tick with tests left (`ROUTE_WAIT`).
+   */
+  private wayOut(box: HouseBox, x: number, y: number, body: number, budgeted: boolean): Point[] | undefined | typeof ROUTE_WAIT {
     const now = this.host.ticks, k = `${box.key}@${body}`;
     let of = this.houses.get(k);
     if (!of || now - of.at > HOUSE_TTL) {
+      if (budgeted && !this.go()) return ROUTE_WAIT;
       for (const [old, o] of this.houses) if (this.houses.size >= 32 || now - o.at > HOUSE_TTL) this.houses.delete(old);
       const ways = new HouseWays(box, { free: (px, py, z) => this.probe(px, py, body, z), floor: (px, py, z) => this.host.floorAt(px, py, z) });
       this.houses.set(k, (of = { at: now, ways, out: new Map() }));
