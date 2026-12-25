@@ -28,7 +28,7 @@ describe('le sale scavate nella roccia non sono un lotto (T743)', () => {
       expect(ch.plan).toMatchObject({ layout: 'dungeon', carved: true });
       expect(ch.lots).toEqual([]);
       expect((ch.plan!.structures ?? []).length).toBe(0);
-      const { carved: _, ...before } = ch.plan!;
+      const { carved: _, footDoors: _d, ...before } = ch.plan!;
       const laid = (k as unknown as { layoutOf(c: Chunk, p: ChunkPlan, path: string): { result: { lots: unknown[] } } }).layoutOf(ch, before as ChunkPlan, 'p');
       expect(laid.result.lots.length).toBeGreaterThan(0);
     }

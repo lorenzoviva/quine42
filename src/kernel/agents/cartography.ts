@@ -179,6 +179,7 @@ export interface ChunkPlan {
    * the halls). Absent, a plan of before: it keeps its houses.
    */
   carved?: boolean;
+  /**
    * The mark of doors onto the foot network (T810): true, written by the kernel on every new plan it makes; every lot stands only where its
    * door opens onto land reachable on foot (otherwise turned to a walkable side, or left empty). Absent on already-seen plans, whose layout
    * stays as it was, with a footbridge laid only where one suffices to open a door.
