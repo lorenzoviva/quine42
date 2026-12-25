@@ -144,6 +144,97 @@ describe('the bench of the Sala sistemi', () => {
   });
 });
 
+// T804: what the bench did not give the Engineer (the rows of T787): the registry of the places failed in the world in miniature, which has no
+// bible, and nobody told him that a case may have a ground and somebody on it, so that fishing had no water and stealth nobody to hide from.
+describe('the scene of a case', () => {
+  it('no function of `world` fails for being in the bench: the places are a list, with none in it', async () => {
+    const k = await boot();
+    const { manifest } = seed(k, 'sys.needs');
+    const logic = `local M = {}
+local SKIP = { break_entity = true }
+function M.update(dt)
+  local id, p = world.player(), world.player_pos()
+  if ecs.get(id, "tried") then return end
+  local bad, tried = {}, 0
+  local around, here = world.places(p.x, p.y, 60), world.places(p.x, p.y, 0)
+  for name, f in pairs(world) do
+    if not SKIP[name] then
+      for _, args in ipairs({ { p.x, p.y, 0 }, { p.x, p.y, 60 }, { id }, { "0,0" }, { "road", p.x, p.y, 8 }, { id, { { x = 1, y = 1 }, { x = 2, y = 1 } } } }) do
+        local ok, why = pcall(f, table.unpack(args))
+        tried = tried + 1
+        if not ok then bad[#bad + 1] = name .. ": " .. tostring(why) end
+      end
+    end
+  end
+  table.sort(bad)
+  ecs.set(id, "tried", { n = tried, bad = table.concat(bad, "; "), places = #around, kind = type(here) })
+end
+return M`;
+    const run = await k.runBenchCase(manifest, logic, { title: 'Tutto', story: '', duration: 0.2, watch: ['tried.bad', 'tried.places', 'tried.kind', 'tried.n'] });
+    // Asked so many times in a tick, the registries say so (T785): nothing else does.
+    expect(run.errori.filter((e) => !e.startsWith('registries: '))).toEqual([]);
+    expect(run.dopo).toMatchObject({ 'tried.bad': '', 'tried.places': 0, 'tried.kind': 'table' });
+    expect(run.dopo['tried.n'] as number).toBeGreaterThan(200);
+  });
+
+  it('the Engineer is told the ground and the things a case may have, by the codes and the modules of this world, and a case with them stays', async () => {
+    const models = new MockAiModels();
+    const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: models });
+    const calls: Array<{ prompt: string; schema: string }> = [];
+    const real = models.text.bind(models);
+    models.text = async (call) => {
+      const text = await real(call);
+      if (call.task !== 'mechanic.design') return text;
+      calls.push({ prompt: call.prompt, schema: JSON.stringify(call.schema) });
+      // Fishing, with somebody who watches: a pond before the wanderer, a villager beside them, a net in their hand.
+      return JSON.stringify({
+        name: 'Pesca',
+        description: 'Si getta la lenza nell’acqua vicina.',
+        panel: { title: 'Pesca', elements: [{ type: 'button', id: 'getta', label: 'Getta' }, { type: 'list', field: 'pesca.preso', label: 'Preso' }] },
+        logic: `local M = {}
+function M.on_ui(user, action)
+  local p = world.player_pos()
+  local c = ecs.get(user, "pesca")
+  if not c then ecs.set(user, "pesca", { preso = {}, occhi = 0 }) c = ecs.get(user, "pesca") end
+  for dx = -2, 2 do for dy = -2, 2 do
+    if world.tile(p.x + dx, p.y + dy) == "w" then c.preso[#c.preso + 1] = "trota" end
+  end end
+  ecs.each("identity, pos", function(id) if id ~= user then c.occhi = c.occhi + 1 end end)
+  return "Hai pescato."
+end
+return M`,
+        cases: [
+          {
+            title: 'Si pesca nello stagno',
+            story: 'Tre caselle d’acqua davanti, un passante accanto.',
+            terrain: ['ggggg', 'gwwwg', 'ggggg', 'ggggg', 'ggggg'],
+            entities: [{ module: 'npc.villager', x: 1, y: 1, components_json: '{"identity":{"name":"Berta"}}' }],
+            steps: [{ type: 'button', action: 'getta' }],
+            duration: 0.5,
+            watch: ['pesca.preso', 'pesca.occhi', '0:identity.name'],
+          },
+        ],
+      });
+    };
+    const r = await k.forgeMechanic('la pesca con la lenza');
+    expect(r.ok, r.summary).toBe(true);
+    expect(calls).toHaveLength(1);
+    for (const field of ['"terrain"', '"entities"', '"components_json"']) expect(calls[0].schema).toContain(field);
+    for (const word of ['w acqua', 'g prato', 'npc.villager', 'object.bush']) expect(calls[0].prompt, word).toContain(word);
+    const { manifest, logic } = seed(k, r.id!);
+    expect(manifest.cases?.[0]).toMatchObject({ terrain: ['ggggg', 'gwwwg', 'ggggg', 'ggggg', 'ggggg'], entities: [{ module: 'npc.villager', x: 1, y: 1, components: { identity: { name: 'Berta' } } }] });
+    const run = await k.runBenchCase(manifest, logic, manifest.cases![0]);
+    expect(run.errori).toEqual([]);
+    expect(run.dopo).toMatchObject({ 'pesca.preso': { '[1]': 'trota', '[2]': 'trota', '[3]': 'trota' }, 'pesca.occhi': 1, '0:identity.name': 'Berta' });
+  });
+
+  it('a ground that is not five rows of five is told, not dropped in silence', () => {
+    const { cases, errors } = cleanCases([{ title: 'A', story: '', terrain: ['ggg', 'gwg'], duration: 1, watch: ['needs.thirst'] }], undefined, 5);
+    expect(cases[0].terrain).toBeUndefined();
+    expect(errors).toEqual(['«A»: il terreno della scena è di 5 righe di 5 codici']);
+  });
+});
+
 // T27b: the bench of the Systems Room with the cases of the seed: a glass case in the middle of the room, «<» «>» across
 // the cases of all the systems, each run with the code the system has now.
 describe('the bench with the cases of the seed', () => {

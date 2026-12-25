@@ -34,7 +34,7 @@ function M.look(d)
     id = tostring(d.who), x = tostring(d.x), at = d.at.place, ok = d.yes, no = d.no, missing = d.nothing == nil, fn = d.fn == nil, text = d.name }
 end
 function M.kept() return { mine = kept.mine, who = kept.who } end
-function M.view(d) return type(d) end
+function M.view(d) d.mine = true return type(d) end
 return M`,
       ),
     ).toBeNull();
@@ -44,8 +44,9 @@ return M`,
     // What Lua wrote in it is its own: the kernel's object is as it was, and Lua still holds its copy after the call.
     expect((data as Record<string, unknown>).mine).toBeUndefined();
     expect(sandbox.run('prova.piana', 'kept')).toEqual({ mine: true, who: 12 });
-    // The same object without `flat` is a view, as before.
-    expect(sandbox.run('prova.piana', 'view', data)).toBe('userdata');
+    // The same object without `flat` is a view: a table for Lua too (T804), but what Lua writes in it is written in the kernel's.
+    expect(sandbox.run('prova.piana', 'view', data)).toBe('table');
+    expect((data as Record<string, unknown>).mine).toBe(true);
     sandbox.close();
   });
 

@@ -9,7 +9,7 @@
   `desert`, `jungle`, `frozen`, la neve `n` e la neve sulle cime); `universe.json → nature.climates` dice quelli che il mondo ammette
   (assente, tutti: il seme e un tema scritto a mano non cambiano), dalla sua ambientazione alla Genesi (il Far West, i Pirati e il
   Futuristico senza la neve; la giungla, il folto di ogni mondo, sempre), un pianeta i suoi (`Planet.climates`, `natureOfBand`: un pianeta
-  ghiacciato `['frozen']`, il quadrato del suo centro di neve). Il generatore legge `world.nature().climates` (una vista, `userdata`) e
+  ghiacciato `['frozen']`, il quadrato del suo centro di neve). Il generatore legge `world.nature().climates` (una copia, ADR-0435) e
   fa di un clima non ammesso il temperato o il primo ammesso; il kernel ha il pavimento (`offClimate`, `CLIMATE_CODES`: `n → g`,
   `j → t`) in `genDraft` e in `planetTile`. Un ambiente che scrive un codice di un clima non ammesso non si offre ai luoghi nuovi, la sua
   regione compresa (`offClimateWrites`, `environmentsFor`), e uno nuovo così torna al Cartografo col motivo (`climateErrors`: la Genesi,
@@ -18,7 +18,7 @@
   piano nuovo dice `climates: true` e uno che non lo dice si posa sulla bozza su cui è stato fatto, con tutti i climi (`genDraft(cx, cy,
   plan)`, `draftBefore`), così solo i luoghi nuovi cambiano. `lab/scripts/climi-bozze.ts` lo misura su un universo del disco.
   `tests/climi.test.ts`.
-- **La natura nella bozza** (ADR-0288, T541, kernel 0.12.1): `world.nature()` arriva a Lua come una vista (`userdata`), e il generatore
+- **La natura nella bozza** (ADR-0288, T541, kernel 0.12.1): fino al kernel 0.14.53 `world.nature()` non era una `table` per `type`, e il generatore
   la controllava con `type(nature) == "table"`: non vedeva né il rilievo vero né l'arcipelago, e la bozza era quella dei colli in ogni
   mondo. Ora la legge con `is_data`: col rilievo vero (anche di un pianeta) la bozza dei luoghi nuovi ha la roccia nuda `k` dei massicci
   dove il rilievo sale (le cime fredde di neve dove il clima la ammette), in un arcipelago la terra dentro le isole del kernel è terra e non

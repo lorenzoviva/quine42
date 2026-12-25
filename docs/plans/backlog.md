@@ -9831,7 +9831,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T771
 - Esito: prototipo del ciclo (`lab/scripts/ingegnere-ciclo.ts`) e banco (`lab/scripts/banco-ingegnere.ts`, `lab/banco/ingegnere/`) col rapporto e la raccomandazione livello per livello, sul kernel 0.14.46 (`3d` fuso dopo T802): 404 corse su sette modelli; oltre al chiesto, quattro modi in più (oggetti detti, avvertita, revisione unica, ciclo corretto) e cinque richieste mai viste. Il ciclo del § 7.2 non batte la chiamata sola avvertita; quello corretto vince a `max` su Opus e a `standard` su Haiku, non a `strong`: il testo di T788 va cambiato, e prima vanno pianificati i difetti del kernel elencati nel rapporto. Suite intera (527 file, 6225 test) e typecheck verdi; dopo la suite solo due frasi del README, coi test dei documenti rifatti. Non provati: Argon (soldi finiti), il ciclo corretto sui modelli di Google, Fable avvertito, i moduli a schermo; una corsa sola per richiesta. Sicurezza: nessuna superficie nuova.
 
-### T804 · Ciò che il kernel dà a Lua è una tabella vera: `type`, le liste vuote del magazzino — `da fare`
+### T804 · Ciò che il kernel dà a Lua è una tabella vera: `type`, le liste vuote del magazzino — `fatto` (`73e96df6`)
 - Pipeline: claude · sforzo extra · stima 2.5% · approvato · priorità 20
 - Step: 46
 - Contesto: nasce da `T787` (`dossier T787`; `lab/banco/ingegnere/README.md`, «Perché la chiamata di oggi è debole» e «Che cosa chiede al kernel», punti 1, 2 e 5). Sono difetti del kernel che rompono i moduli scritti bene: 8 moduli su 10 di Fable e 4 su 10 di Sonnet buttano via i propri dati, e un modulo con una lista vuota nel magazzino può fermare il mondo 2 secondi a ogni tick.
@@ -9848,6 +9848,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: test e typecheck verdi, l'ADR, `lua-sandbox.md` e `contratto.md`; commit su `task/T804`.
 - Dipende da: T787
+- Esito: ciò che il kernel dà a Lua è una tabella (ADR-0435, kernel 0.14.54): copie vere per tutto ciò che una funzione dell'`Host` restituisce, viste solo per `ecs.get` e il tappeto, con `type` che dice `"table"` e `#`, `ipairs`, `pairs`, `next`, `table.*` che ci lavorano; una lista vuota nel magazzino o in un componente resta una lista (il torneo da 2 s a tick a 2 ms); i magazzini di prima si leggono come prima, i numeri come chiave si salvano `"[17]"`; `world.places` risponde nel banco e lo schema dei casi offre `terrain` ed `entities`; in più l'ordine di `pairs` non dipende dall'orologio, un campo di un componente si legge in 1,3 µs invece di 11,3, il lavoro delle funzioni C su una vista pesa sul budget, un generatore di prima di T541 resta com'era, `TRAPS` del banco perde la prima voce, il tetto di un test di `quarters` passa da 90 a 240 s; `3d` fuso, typecheck, build e suite intera verdi (539 file, 6 388 test); sicurezza: V-075, chiusa; non provati: il gioco a schermo, l'Ingegnere coi modelli veri sul nuovo schema dei casi; resta: in un componente una lista ignora un campo col nome o un indice lontano, come prima
 
 ### T805 · L'Ingegnere sa che cosa c'è nel mondo: oggetti, trappole e un tetto ai token di risposta — `da fare`
 - Pipeline: neon · sforzo extra · stima 3% · priorità 21

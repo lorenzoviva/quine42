@@ -63,7 +63,8 @@ export function eventData(value: unknown): { data: EventData } | { reason: strin
     if (Array.isArray(v)) return v.map((x, i) => copy(x, depth + 1, `${where}[${i + 1}]`));
     const out: Record<string, unknown> = {};
     for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
-      if (x === undefined || k === '__proto__') continue;
+      // A field a module emptied (nil) is not there, as it is not for Lua.
+      if (x === undefined || x === null || k === '__proto__') continue;
       out[k] = copy(x, depth + 1, where ? `${where}.${k}` : k);
     }
     return out;

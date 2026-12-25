@@ -4198,9 +4198,15 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Tabella piana
 - **Inglese**: `flat`, `Flat`
-- **Definizione**: ciò che il kernel dà a Lua come **copia** e non come vista (ADR-0421): una tabella Lua vera coi soli dati di un oggetto del kernel, e tabelle dentro, fatta una volta nell'attraversamento. Lua la legge, la scorre con `pairs` e la tiene senza altri attraversamenti, e ciò che ci scrive è suo; una vista invece riattraversa a ogni campo letto. Per ciò che Lua legge più di una volta e non deve riscrivere: i dati di un evento, un elenco del kernel.
+- **Definizione**: ciò che il kernel dà a Lua come **copia** e non come vista (ADR-0421): una tabella Lua vera coi soli dati di un oggetto del kernel, e tabelle dentro, fatta una volta nell'attraversamento. Lua la legge, la scorre con `pairs` e la tiene senza altri attraversamenti, e ciò che ci scrive è suo. Dal kernel 0.14.54 (ADR-0435) lo è tutto ciò che una funzione dell'`Host` restituisce, tranne ciò che è vivo: per quello c'è la vista.
 - **Dove vive**: `src/kernel/sandbox.ts`; `docs/architettura/lua-sandbox.md`, `docs/design/confine-kernel-universo.md`
 - **Da non usare**: «tabella copiata», «snapshot» (per la copia data a Lua); «piana» per dire senza tabelle dentro (ne può avere, entro i suoi tetti)
+
+### Vista (di un oggetto del kernel)
+- **Inglese**: `view`, `Crossing`, `LIVE`
+- **Definizione**: un oggetto del kernel dato a Lua com'è, per essere scritto sul posto (ADR-0101, ADR-0435): un componente di `ecs.get`, il tappeto. Ogni campo letto o scritto riattraversa il confine; per un modulo è una tabella come le sue (`type` dice `"table"`), anche se per Lua è uno userdata.
+- **Dove vive**: `src/kernel/sandbox.ts`, `src/kernel/luatable.ts`; `docs/architettura/lua-sandbox.md`
+- **Da non usare**: «proxy», «riferimento» (per ciò che Lua tiene di un componente); «vista» da sola per la camera o per la linea di vista
 
 ### Registri letti da Lua
 - **Inglese**: `LUA_REGISTRY_FIELDS`, `named`, `PeopleSeen`, `placesSeen`, `peopleSeen`, `venturesSeen`

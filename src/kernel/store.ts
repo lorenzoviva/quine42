@@ -59,10 +59,14 @@ export class ModuleStores {
     }
   }
 
+  /** What a module keeps under a key as the store holds it, or undefined: to be read, or given to Lua, whose table is a copy (sandbox.ts). */
+  kept(module: string, key: unknown): unknown {
+    return typeof key === 'string' && STORE_KEY_RE.test(key) ? this.data.get(module)?.[key] : undefined;
+  }
+
   /** A copy of what a module keeps under a key, or undefined. */
   get(module: string, key: unknown): unknown {
-    if (typeof key !== 'string' || !STORE_KEY_RE.test(key)) return undefined;
-    const v = this.data.get(module)?.[key];
+    const v = this.kept(module, key);
     return v === undefined ? undefined : structuredClone(v);
   }
 

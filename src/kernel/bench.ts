@@ -192,6 +192,7 @@ export function cleanCases(raw: unknown, ui: Manifest['ui'], lines: number): { c
       continue;
     }
     const terreno = Array.isArray(r.terrain) && r.terrain.length === BENCH && r.terrain.every((row: unknown) => typeof row === 'string' && [...row].length === BENCH) ? (r.terrain as string[]) : undefined;
+    if (!terreno && Array.isArray(r.terrain) && r.terrain.length) errors.push(`«${titolo}»: il terreno della scena è di ${BENCH} righe di ${BENCH} codici`);
     const cose = (Array.isArray(r.entities) ? r.entities : [])
       .slice(0, 6)
       .filter((c: any) => c && typeof c.module === 'string')
@@ -297,6 +298,7 @@ export async function runCase(
 
   const player = k.wandererEntity;
   Object.assign(k.wandererPos(), { x: 0.5, y: 0.5 });
+  k.layScene();
   for (const [name, data] of Object.entries(c.wanderer?.components ?? {})) {
     if (['pos', 'module', 'player', 'inventory', 'hand', 'slots'].includes(name)) continue;
     const cur = k.ecs.get(player, name);

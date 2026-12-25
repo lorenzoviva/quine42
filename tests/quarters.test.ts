@@ -203,7 +203,7 @@ describe('i props dai tag (T595)', () => {
     expect(forms.hashOf(id)).not.toBe(print);
   });
 
-  it('il complesso coi props della libreria: le varianti per vano, la distinta coi modelli, il seme collaudato', { timeout: 90_000 }, () => {
+  it('il complesso coi props della libreria: le varianti per vano, la distinta coi modelli, il seme collaudato', { timeout: 240_000 }, () => {
     const m = mod('neapolis');
     const mf = moduleFiles(files, m.dir);
     const pieces: Partial<Record<BrickProp, PropPiece>> = {

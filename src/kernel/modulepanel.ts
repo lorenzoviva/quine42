@@ -6,6 +6,7 @@
 // `LUA_LIMITS.panels`).
 
 import { LUA_LIMITS, PANEL_ELEMENTS, PANEL_KEYS } from './contract';
+import { listed } from './luatable';
 import type { Manifest, UiElement, UiPanel } from './types';
 
 const L = LUA_LIMITS.panels;
@@ -221,9 +222,9 @@ export const usesOnUi = (panel: UiPanel): boolean => panel.elements.some((e) => 
 
 // ------------------------------------------------------------------------------------------------------------------- what is shown
 
-/** The rows of a list, as its field holds them: a list of texts and numbers, or one text whose lines they are; within the ceilings. */
+/** The rows of a list, as its field holds them: a list of texts and numbers (`listed`: also one a module filled from empty), or one text whose lines they are; within the ceilings. */
 export function listRows(v: unknown): string[] {
-  const rows = typeof v === 'string' ? (v === '' ? [] : v.slice(0, L.rows.value * L.row.value * 4).split('\n')) : Array.isArray(v) ? v : [];
+  const rows = typeof v === 'string' ? (v === '' ? [] : v.slice(0, L.rows.value * L.row.value * 4).split('\n')) : listed(v) ?? [];
   return rows.slice(0, L.rows.value).map((r) => (typeof r === 'string' ? cut(r, L.row.value) : typeof r === 'number' || typeof r === 'boolean' ? String(r) : ''));
 }
 

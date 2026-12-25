@@ -18,7 +18,7 @@ import { AutomataEngine, automatonWords, cloneAutomata, FLOW_BLOCK, FlowField, L
 import { CURRENT, currentHere, tileWater, waterSays, waterSpecOf, type CurrentHere } from './currents';
 import { readWindView, relativeWind, sailPush, viewBytes, viewCorner, WIND_VIEW, windHere, windInView, windSpecOf, windViewOf, type WindHere, type WindView } from './wind';
 import { DRIFT, driftOf, driftWay, sheddingOf, thingsOnPlace, type Shedding } from './windborne';
-import { climatesOf, clockDay, crossingOf, DEFAULT_NATURE, gaitOf, gravityOf, isVoid, leapOf, offClimate, PLANET_ACCEPTS, repairNature, sameNature, stillLight, terrainPhysics, VOID_CODE, voidTerrain, WATER_CODES, type WorldNature } from './nature';
+import { blindToNature, climatesOf, clockDay, crossingOf, DEFAULT_NATURE, gaitOf, gravityOf, isVoid, leapOf, offClimate, PLANET_ACCEPTS, repairNature, sameNature, stillLight, terrainPhysics, VOID_CODE, voidTerrain, WATER_CODES, type WorldNature } from './nature';
 import { DOCK_NEAR, dockOf, islandAtTile, islandOf, islandDraft, islandOfPlace, islandPlaces, islandRelief, groundAt as latticeGround, islandsNear, islandsOfPlace, ISLANDS_REACH, MAX_ISLANDS_SEEN, OPEN_SEA, OPEN_VOID, voidDraft, voidGates, type Dock, type Island, type Lattice } from './islands';
 import { DROWNED, SWIM_FEET, swimTick, TOO_LOADED, TOO_LOADED_EVERY, tooLoadedToSwim, WATERLINE } from './swim';
 import { DIVE_ACTION, DIVE_MIN_ENERGY, DIVE_MIN_OXYGEN, DIVE_WORDS, diveGrain, divesAt, diveStep, roomUnder, saneDive, SURFACE_ACTION, type DiveRefusal } from './dive';
@@ -135,7 +135,7 @@ import { soundPrograms, SOUND_CLASS } from '../mj/sound';
 import { councilSession, inventRune, judgeAction, judgeCraft, judgeDeath, nameSpell } from './agents/effects';
 import { canonWithRune, MAX_MAGIC_RUNES, validateNewRune } from './magic';
 import { ENGINEER_CEILING, engineerModel, EngineerRequest, repairEngineerTier } from './agents/engineer';
-import { designMechanic } from './agents/mechanics';
+import { designMechanic, type CaseScene } from './agents/mechanics';
 import { cleanPanel } from './agents/panels';
 import { bareWords, isTab, PANEL_WORDS, panelReads, panelsOf, panelUse, panelValues, type ModulePanel, type OpenPanel, type PanelUse, type PanelValue, type PanelView } from './modulepanel';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
@@ -855,6 +855,8 @@ export const MOVE_AREA = 10;
 const MOVE_BODY = 0.35;
 /** The points of the box of a model whose form is still to come (T775, `spotFailure`): one every quarter of a tile. */
 const BOX_STEP = 0.25;
+/** How many terrains, and how many modules, the Engineer is told for the scenes of the cases of a mechanic (T804). */
+const CASE_SCENE = 40;
 /** Why a module's thing does not go down (T775), from why a thing does not go down (T292): `you` and `someone` are the same to a module. */
 const PUT_REASONS: Readonly<Record<PutFailure, PlaceReason>> = { nothing: 'nowhere', nowhere: 'nowhere', down: 'nowhere', far: 'nowhere', ground: 'ground', taken: 'taken', you: 'someone', someone: 'someone', lying: 'lying', rune: 'rune', door: 'door', split: 'split' };
 
@@ -1456,8 +1458,8 @@ export class Kernel {
         // A line that may not move anyone reads the carpet and the positions, it does not hold them (T37). A vehicle (T439) is read,
         // never held: where it is and what it is now only the kernel writes (`world.vehicle_set` asks). So what carries an entity (T511),
         // and where a carried thing or someone of the world is (`world.carry` asks): the systems that walk the people do not move it.
-        if (c && (name === 'vehicle' || name === 'carrier' || name === 'wreck' || (name === 'pos' && (this.ecs.has(id, 'vehicle') || (this.ecs.has(id, 'carrier') && !this.ecs.has(id, 'player')))))) return clone(c);
-        return this.lockedLine && c && (name === 'carpet' || name === 'pos') ? clone(c) : c;
+        if (c && (name === 'vehicle' || name === 'carrier' || name === 'wreck' || (name === 'pos' && (this.ecs.has(id, 'vehicle') || (this.ecs.has(id, 'carrier') && !this.ecs.has(id, 'player')))))) return flat(c);
+        return this.lockedLine && c && (name === 'carpet' || name === 'pos') ? flat(c) : c;
       },
       set: (id, name, data) => {
         this.touching?.add(id);
@@ -1505,7 +1507,7 @@ export class Kernel {
       draw: (key, a, b) => steadyDraw(this.config.seed, key, a, b),
       knob: (name) => this.knobSeen(name),
       // The lasting store (T245a, ADR-0138): the module running is the only one whose data a call sees. A rune, a mirror: nothing.
-      store_get: (key) => (this.luaModule && !this.mirror ? this.stores.get(this.luaModule, key) : undefined),
+      store_get: (key) => (this.luaModule && !this.mirror ? this.stores.kept(this.luaModule, key) : undefined),
       store_set: (key, value) => {
         if (!this.luaModule || this.mirror) return false;
         const ok = this.stores.set(this.luaModule, key, value);
@@ -1536,7 +1538,7 @@ export class Kernel {
         else (this.wandererComp() as any)[key] = v;
         return undefined;
       },
-      carpet: () => (this.lockedLine && this.carpet() ? clone(this.carpet()) : this.carpet()),
+      carpet: () => (this.lockedLine && this.carpet() ? flat(this.carpet()) : this.carpet()),
       // A copy each time (T437, ADR-0224): what Lua changes of it is its own, the world's nature stays (rule 1, rule 7).
       nature: () => this.nature(),
       // The hour and its light (T774, ADR-0427): the day the kernel counts, the phase its people live by.
@@ -2023,7 +2025,7 @@ export class Kernel {
   /** The head of the keys of the plans of this world (`recordKey`), made again when what it says of the world changes (its settings, its bible). */
   private worldKey(): string {
     const bible = this.files['world/bible.json'], config = this.config;
-    if (this.worldKeyRead?.bible !== bible || this.worldKeyRead.config !== config) this.worldKeyRead = { bible, config, key: this.recordKey({ key: '' } as Chunk) };
+    if (!this.worldKeyRead || this.worldKeyRead.bible !== bible || this.worldKeyRead.config !== config) this.worldKeyRead = { bible, config, key: this.recordKey({ key: '' } as Chunk) };
     return this.worldKeyRead.key;
   }
   private worldKeyRead?: { bible: string | undefined; config: UniverseConfig; key: string };
@@ -5983,6 +5985,13 @@ export class Kernel {
 
   private alive(ch: Chunk): boolean {
     return this.chunks.get(ch.key) === ch;
+  }
+
+  /** The ground of the bench's scene (T804), laid before its case begins: the four places it lies across, that the ticks lay one after the other. */
+  layScene(): void {
+    if (!this.bench) return;
+    this.genBudget = Math.max(this.genBudget, 4);
+    for (const cy of [0, -1]) for (const cx of [0, -1]) this.ensureChunk(cx, cy, true);
   }
 
   /**
@@ -24751,8 +24760,9 @@ export class Kernel {
     // The draft of a plan of before the climates (T510) is drawn with all of them, as it was.
     if (this.draftBefore.climates) delete base.climates;
     else if (base.climates) base.climates = [...base.climates];
-    // And the one of a plan of before T541 without the relief and the archipelago, as the generator drew it then.
-    if (this.draftBefore.nature) {
+    // And the one of a plan of before T541 without the relief and the archipelago, as the generator drew it then; so any place of a generator
+    // that never saw them (T804).
+    if (this.draftBefore.nature || this.generatorBlind()) {
       delete base.relief;
       if (base.geography === 'archipelago') base.geography = DEFAULT_NATURE.geography;
     }
@@ -24762,6 +24772,15 @@ export class Kernel {
     else if (this.draftBand !== undefined && this.lateHydro() && this.hasHydro(this.draftBand)) base.hydro = true;
     return base.automata ? { ...base, automata: cloneAutomata(base.automata) } : base;
   }
+
+  /** Whether the Lua running is that of a generator that never saw the nature (T804, `blindToNature`). */
+  private generatorBlind(): boolean {
+    if (!this.terrain || this.luaModule !== this.terrain.manifest.id) return false;
+    const logic = this.files[this.terrain.logicPath ?? ''] ?? '';
+    if (this.blindRead.logic !== logic) this.blindRead = { logic, blind: blindToNature(logic) };
+    return this.blindRead.blind;
+  }
+  private blindRead = { logic: '', blind: false };
 
   /** Active cellular automata declared in `universe.json → nature.automata` (T482, copy). */
   automataSpecs(): AutomatonSpec[] {
@@ -25736,6 +25755,10 @@ export class Kernel {
     const asker = chi ?? this.payerNow();
     const items = [...this.content.items.values()].filter((d) => d.equippable || d.slot || ['weapon', 'clothing'].includes(d.category)).map((d) => `${d.name}${d.slot ? ` [${d.slot}]` : ` (${d.category})`}${d.bonus ? ` ${JSON.stringify(d.bonus)}` : ''}`);
     const mechanics = this.uiPanels().map((p) => p.panel.title);
+    const scene: CaseScene = {
+      terrains: Object.entries(this.palette).filter(([c]) => c !== '?').slice(0, CASE_SCENE).map(([c, t]) => `${c} ${t.name}`),
+      things: [...this.modules.values()].filter((m) => m.manifest.kind === 'entity').slice(0, CASE_SCENE).map((m) => m.manifest.id),
+    };
     const seenApiGaps = new Set<string>();
     const seenMissing = new Set<string>();
     const engineer = this.engineerRequest('mechanic.design');
@@ -25743,7 +25766,7 @@ export class Kernel {
     for (let attempt = 0; attempt < 2; attempt++) {
       let d;
       try {
-        d = await designMechanic(this.council, request, { items, mechanics, feedback, chi }, engineer);
+        d = await designMechanic(this.council, request, { items, mechanics, scene, feedback, chi }, engineer);
       } catch (e) {
         this.noteShortfall({ request: request, who: asker, agent: 'engineer', task: 'mechanic.design', outcome: 'error', reason: (e as Error).message });
         return { ok: false, summary: `L'Ingegnere non riesce: ${(e as Error).message}` };
@@ -26365,7 +26388,7 @@ export class Kernel {
         continue;
       }
       if (target !== undefined && !this.ecs.alive.has(target)) target = undefined;
-      const { value, failed } = this.runModule('core.effects', 'apply', target, this.wandererEntity, clone(e), at?.x, at?.y);
+      const { value, failed } = this.runModule('core.effects', 'apply', target, this.wandererEntity, flat(e), at?.x, at?.y);
       if (failed) break;
       // A state that climbs (T477): its reach is the kernel's to keep, whatever the world's core.effects copies of it.
       if (e.type === 'state' && e.climb) {

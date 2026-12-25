@@ -15,7 +15,7 @@ string.dump = nil
 local sethook = debug.sethook
 local load, pcall, error, assert, type, tostring, tonumber, next =
   load, pcall, error, assert, type, tostring, tonumber, next
-local setmetatable, rawset, pairs, ipairs, select = setmetatable, rawset, pairs, ipairs, select
+local setmetatable, rawget, rawset, rawlen, pairs, ipairs, select = setmetatable, rawget, rawset, rawlen, pairs, ipairs, select
 local gmatch, match, format, concat, pack, unpack =
   string.gmatch, string.match, string.format, table.concat, table.pack, table.unpack
 local mtype, floor = math.type, math.floor
@@ -47,6 +47,8 @@ local NATIVE_PATTERN = 16384
 local PATTERN_WEIGHT = 16
 local MAX_CAPTURES = 32
 local MAX_MATCH_DEPTH = 200
+-- What a field of a view costs where a C function reads or writes it, out of sight of the hook: each one crosses to JS and back (1 µs, 10 to write).
+local VIEW_WEIGHT = 16
 local MEMORY_ERROR = "not enough memory"
 local CLIP = 400
 
@@ -141,6 +143,58 @@ local function after_pcall(ok, ...)
   return ok, ...
 end
 local function safe_pcall(f, ...) return after_pcall(pcall(f, ...)) end
+
+-- Tables of the kernel ------------------------------------------------------------------------
+-- What the kernel gives a module is a table of its own, but for what lives in the kernel and is written in place (a component, the carpet): a
+-- view, that Lua calls a userdata (T804, ADR-0435; `Crossing`, sandbox.ts). For universe code the two are one thing: `type` says "table",
+-- `next` walks both, and the functions of `table` work on both.
+
+local function is_table(v)
+  local t = type(v)
+  return t == "table" or t == "userdata"
+end
+
+local function kind_of(v)
+  local t = type(v)
+  if t == "userdata" then return "table" end
+  return t
+end
+
+-- How much one field of a table weighs on the budget.
+local function weight(t) return type(t) == "userdata" and VIEW_WEIGHT or 1 end
+
+local function next_of(t, k)
+  if type(t) ~= "userdata" then return next(t, k) end
+  local step, s, at = pairs(t)
+  if k ~= nil then
+    repeat at = step(s, at) until at == nil or at == k
+    if at == nil then error("invalid key to 'next'", 2) end
+  end
+  return step(s, at)
+end
+
+-- Until 0.14.53 the number k a module wrote in a value of its store that was no list was kept as the text of k - 1 (`numberField`,
+-- luatable.ts). A table that has such texts still answers to the number, where it has none of its own: a store saved then reads as it did.
+local function old_text(t, k)
+  local n = mtype(k) and floor(k)
+  if n ~= k or mtype(n) ~= "integer" then return nil end
+  local text = format("%d", n - 1)
+  if rawget(t, text) ~= nil then return text end
+  return nil
+end
+__old_numbers = {
+  __index = function(t, k)
+    local text = old_text(t, k)
+    if text then return rawget(t, text) end
+    return nil
+  end,
+  __newindex = function(t, k, v) rawset(t, old_text(t, k) or k, v) end,
+  __len = function(t)
+    local n = rawlen(t)
+    while t[n + 1] ~= nil do n = n + 1 end
+    return n
+  end,
+}
 
 -- Patterns ------------------------------------------------------------------------------------
 -- The C matcher backtracks with no way to stop it: its cost is bounded here before it runs. A pattern that could cost too
@@ -621,6 +675,10 @@ end
 
 function string.gsub(s, p, repl, limit)
   s, p, repl, limit = str(s), str(p), str(repl), num(limit)
+  if type(repl) == "userdata" then
+    local view = repl
+    repl = function(k) return view[k] end
+  end
   local kind = type(repl)
   if type(s) ~= "string" or type(p) ~= "string" or (kind ~= "string" and kind ~= "table" and kind ~= "function") or not is_int(limit) or native_pattern(s, p) then
     return native.gsub(s, p, repl, limit)
@@ -661,28 +719,27 @@ end
 function table.unpack(t, i, j)
   i, j = num(i), num(j)
   if is_int(i) and is_int(j) then
-    local kind = type(t)
-    local count = (j or ((kind == "table" or kind == "string") and #t or 0)) - (i or 1) + 1.0
+    local count = (j or ((is_table(t) or type(t) == "string") and #t or 0)) - (i or 1) + 1.0
     if count > MAX_RESULTS then error("table.unpack: troppi valori", 2) end
-    if count > 0 then charge(floor(count)) end
+    if count > 0 then charge(floor(count) * weight(t)) end
   end
   return native.unpack(t, i, j)
 end
 
 function table.concat(t, sep, i, j)
   i, j = num(i), num(j)
-  if type(t) == "table" and is_int(i) and is_int(j) then
+  if is_table(t) and is_int(i) and is_int(j) then
     local count = (j or #t) - (i or 1) + 1.0
-    if count > 0 then charge(count >= MAX_MOVE and MAX_MOVE or floor(count)) end
+    if count > 0 then charge((count >= MAX_MOVE and MAX_MOVE or floor(count)) * weight(t)) end
   end
   return native.concat(t, sep, i, j)
 end
 
 local function shifting(t, pos)
   pos = num(pos)
-  if type(t) == "table" and mtype(pos) then
+  if is_table(t) and mtype(pos) then
     local shift = #t - pos
-    if shift > 0 then charge(shift) end
+    if shift > 0 then charge(shift * weight(t)) end
   end
 end
 
@@ -701,16 +758,16 @@ function table.move(a, f, e, t, b)
   if mtype(from) and mtype(to) then
     local count = (to + 0.0) - from + 1
     if count > MAX_MOVE then error("table.move: troppi elementi", 2) end
-    if count > 0 then charge(floor(count)) end
+    if count > 0 then charge(floor(count) * (type(b) == "userdata" and VIEW_WEIGHT or weight(a))) end
   end
   return tmove(a, f, e, t, b)
 end
 
 function table.sort(t, f)
-  if type(t) == "table" then
+  if is_table(t) then
     local n, log = #t, 1
     while (1 << log) < n do log = log + 1 end
-    charge(n * log)
+    charge(n * log * weight(t))
   end
   return tsort(t, f)
 end
@@ -732,6 +789,28 @@ local function copy(t)
   return c
 end
 
+-- What a line of the log or of the carpet says of a table: its first plain fields, as `Kernel.describe` says those of a component.
+local function brief(t)
+  local keys, seen = {}, 0
+  for k, v in pairs(t) do
+    seen = seen + 1
+    if (type(k) == "string" or mtype(k)) and (type(v) == "string" or type(v) == "boolean" or mtype(v)) then keys[#keys + 1] = k end
+    if seen >= 64 then break end
+  end
+  tsort(keys, function(a, b)
+    if type(a) == type(b) then return a < b end
+    return type(a) == "number"
+  end)
+  local parts = {}
+  for i = 1, #keys < 5 and #keys or 5 do
+    local v = t[keys[i]]
+    if mtype(v) == "float" then v = format("%.14g", floor(v * 100 + 0.5) / 100) end
+    v = tostring(v)
+    parts[i] = tostring(keys[i]) .. "=" .. (#v > CLIP and sub(v, 1, CLIP) or v)
+  end
+  return "{" .. tconcat(parts, ", ") .. "}"
+end
+
 local function fmt(v)
   local t = type(v)
   if t == "number" then
@@ -742,6 +821,8 @@ local function fmt(v)
     return format("%q", v)
   elseif t == "userdata" then
     return host.describe(v)
+  elseif t == "table" then
+    return brief(v)
   end
   return tostring(v)
 end
@@ -820,7 +901,7 @@ local function make_api()
     -- The line of sight, and where a line stops (T783, ADR-0433): one question for all of a line.
     los = function(x0, y0, x1, y1, z0, z1) return host.los(x0, y0, x1, y1, z0, z1) end,
     cast = function(x, y, dx, dy, max, t)
-      if t ~= nil and type(t) ~= "table" and type(t) ~= "userdata" then return nil end
+      if t ~= nil and not is_table(t) then return nil end
       return host.cast(x, y, dx, dy, max, t and t.tag, t and t.z)
     end,
     tile = function(x, y) return host.tile(x, y) end,
@@ -835,7 +916,7 @@ local function make_api()
     place = function(module, x, y, t)
       if type(module) ~= "string" then return nil, "thing" end
       if type(x) ~= "number" or type(y) ~= "number" then return nil, "nowhere" end
-      if t ~= nil and type(t) ~= "table" and type(t) ~= "userdata" then return nil, "state" end
+      if t ~= nil and not is_table(t) then return nil, "state" end
       t = t or {}
       local r = host.place(module, x, y, t.yaw, t.state)
       if r.id then return r.id end
@@ -875,7 +956,7 @@ local function make_api()
     choose = function(offer, choice)
       if type(offer) ~= "string" then return false, "offer" end
       local n
-      if type(choice) == "table" then
+      if is_table(choice) then
         n = 0
         for _ in pairs(choice) do
           n = n + 1
@@ -947,14 +1028,14 @@ local function make_api()
     end,
     net_ask = function(net, from, to)
       if type(net) ~= "string" then return nil, "net" end
-      if (type(from) ~= "table" and type(from) ~= "userdata") or (type(to) ~= "table" and type(to) ~= "userdata") then return nil, "from, to" end
+      if not is_table(from) or not is_table(to) then return nil, "from, to" end
       local r = host.net_ask(net, from, to)
       if r and r.id then return r.id end
       return nil, r and r.why
     end,
     net_ride = function(who, via, opts)
-      if type(who) ~= "number" or (type(via) ~= "table" and type(via) ~= "userdata") then return false end
-      if opts ~= nil and type(opts) ~= "table" and type(opts) ~= "userdata" then return false end
+      if type(who) ~= "number" or not is_table(via) then return false end
+      if opts ~= nil and not is_table(opts) then return false end
       return host.net_ride(who, via, opts)
     end,
     uncover = function(x, y, module, model, n)
@@ -981,7 +1062,7 @@ local function make_api()
     -- The ambience (T774, ADR-0427): a colour, a mist, a sky, what falls, the colour of the ground, for a region (or the world) and a while.
     ambient_set = function(key, value, t)
       if type(key) ~= "string" then return false, "key" end
-      if t ~= nil and type(t) ~= "table" and type(t) ~= "userdata" then return false, "{x=, y=, seconds=, amount=, tiles=}" end
+      if t ~= nil and not is_table(t) then return false, "{x=, y=, seconds=, amount=, tiles=}" end
       t = t or {}
       local r = host.ambient_set(key, value, t.x, t.y, t.seconds, t.amount, t.tiles)
       if r == true then return true end
@@ -994,7 +1075,7 @@ local function make_api()
     -- The vehicle (T439, ADR-0227): read, asked for power, course, anchor and helm; never moved by Lua (the kernel moves it).
     vehicle = function(id) return host.vehicle(id) end,
     vehicle_set = function(id, t)
-      if type(t) ~= "table" then return false end
+      if not is_table(t) then return false end
       return host.vehicle_set(id, t.thrust, t.steer, t.power, t.anchored, t.helm)
     end,
     vehicle_of = function(id) return host.vehicle_of(id) end,
@@ -1003,8 +1084,7 @@ local function make_api()
     -- Carried by (T511, ADR-0298): asked of the kernel, which checks it and carries; never where it goes after.
     carry = function(id, by, t)
       if type(id) ~= "number" or type(by) ~= "number" then return false end
-      -- A table, or a copy the kernel gave (`world.carrier` of another): its fields are read one by one.
-      if t ~= nil and type(t) ~= "table" and type(t) ~= "userdata" then return false end
+      if t ~= nil and not is_table(t) then return false end
       t = t or {}
       -- `trail` (T738, ADR-0411): a car of a train, so many tiles behind `by` along the track (true: coupled where it stands).
       return host.carry(id, by, t.lx, t.ly, t.lz, t.yaw, t.leave, t.trail)
@@ -1040,7 +1120,7 @@ local function make_api()
     open = function(user, panel, t)
       if type(user) ~= "number" then return false, "user" end
       if type(panel) ~= "string" then return false, "panel" end
-      if t ~= nil and type(t) ~= "table" and type(t) ~= "userdata" then return false, "entity" end
+      if t ~= nil and not is_table(t) then return false, "entity" end
       local r = host.panel_open(user, panel, t and t.entity)
       if r == true then return true end
       return false, r
@@ -1057,7 +1137,7 @@ local function make_api()
   local council = {
     ask = function(kind, data)
       if type(kind) ~= "string" then return nil, "kind" end
-      if type(data) ~= "table" then return nil, "data" end
+      if not is_table(data) then return nil, "data" end
       local r = host.ask(kind, data)
       if r and r.ticket then return r.ticket end
       return nil, r and r.why
@@ -1098,7 +1178,7 @@ function K.reset()
   local ecs, input, world, bus, log, inventory, items, ui, council = make_api()
   local base = {
     math = copy(math), string = copy(string), table = copy(table), utf8 = copy(utf8),
-    pairs = pairs, ipairs = ipairs, next = next, select = select, type = type,
+    pairs = pairs, ipairs = ipairs, next = next_of, select = select, type = kind_of,
     tostring = tostring, tonumber = safe_tonumber, pcall = safe_pcall, error = error, assert = assert,
     unpack = table.unpack, print = log, log = log, hash = hash, hash_str = hash_str,
     ecs = ecs, input = input, world = world, bus = bus, inventory = inventory, items = items, ui = ui, council = council,

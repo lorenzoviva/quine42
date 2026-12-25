@@ -824,4 +824,5 @@ export const UNCOVERED = {
   'V-072': "i pannelli dei moduli si provano sul kernel, sul server di sessione coi collegamenti finti e su una pagina finta che rifiuta l'HTML: tests/sicurezza/pannelli.test.ts",
   'V-073': 'abiti e bivi da Lua (`people:dress`, `people:fork`, `world.choose`) si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/abiti-bivi.test.ts',
   'V-074': 'i tasti, la mira e le linee di vista si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/mira.test.ts',
+  'V-075': 'le tabelle che il kernel dà a un modulo si provano nella sandbox, con un `Host` che restituisce oggetti suoi, e su un kernel intero: tests/sicurezza/tabelle-lua.test.ts',
 };
