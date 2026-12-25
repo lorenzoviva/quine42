@@ -5027,3 +5027,7 @@
 - [2026-12-25T18:16:49.796Z] orchestratore: epoca 1269 su claude (contesto a 60 % della finestra)
 - [2026-12-25T18:25:56.386Z] nota: l'autore ha rifatto l'accesso della CLI di Claude alle 19:16 CET con T743 in corso: la coda e l'agente rispondono con quello nuovo (9 risposte e una chiamata dell'agente entro le 19:26), scade il 22/01/2027 alle 18:14 CET; dopo T743 i lanci su Claude non aspettano piu' il login
 - [2026-12-25T21:25:28.740Z] config.json riletto (limiti.conto): vale dal prossimo lancio e dal prossimo turno, i task in corso restano com'erano
+- [2026-12-25T21:25:48.592Z] riavvio annullato: i lanci riprendono
+- [2026-12-25T21:26:20.707Z] lancio T784 su claude (Opus 5.6, sforzo high) in H:\projects\rune\.claude\worktrees\t784 — lancia, rischio preso: slot pieni (1 di 1, tetto 3); sfora la finestra delle 5 ore: costo 36 %, avanzo 29 %, reset 2026-12-25T23:00Z
+- [2026-12-25T21:26:49.080Z] riavvia --dopo T816: niente lanci nuovi tranne T816 e ciò da cui dipende, aspetto T743, T784
+- [2026-12-25T21:27:00.810Z] lancio T816 su neon (Gemini 4 Neon, sforzo extra) in H:\projects\rune\.claude\worktrees\t816 — lancia
