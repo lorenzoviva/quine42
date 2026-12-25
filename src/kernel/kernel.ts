@@ -42,7 +42,7 @@ import { FACING_TURN, NO_SIGN, PRECINCT_MARK, PRECINCT_NET, PRECINCT_SALTS, PREC
 import { DISTRICT_SALTS, DISTRICT_SHARES, blockCell, blockDrawn, drawnRole, gridOf, readGrid, type PlaceRole } from './district';
 import { HydroSheets } from './hydroworld';
 import { courseRelief, DEEP_WATER, DELTA, DRY, isWater, LAKE, LAND, leveeOf, NO_LEVEL, placeCourse, RIVER, SPRING, type PlaceCourse } from './course';
-import { crossingCodes, footbridgeTerrain, FORD_DEPTH, fordTerrain, isCrossingTerrain, placeCrossings } from './crossings';
+import { crossingCodes, doorFootbridges, footbridgeTerrain, FORD_DEPTH, fordTerrain, isCrossingTerrain, placeCrossings } from './crossings';
 import { GROUND_BAYS, underpassModelId, bandQuarterRule, complexBaseId, openMask, turnMask, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
 import { UNDER_GUIDE_PATH, UNDER_TASK, writeUnder } from './agents/undermassing';
@@ -114,7 +114,7 @@ import { PART_SEEDS, PART_TASK, sameGridErrors, type PartTaken } from './agents/
 import { isWorldPart, partsInUse, partUsers, WORLD_PART_RE, WORLD_PARTS, type ComposedPart } from './worldparts';
 import { cellarOf, cellarVoxels, entryBox, measureStructureFloor, MODELS_INDEX, readFloor, vptOf, withRoot, type HabitableFloor, type ModelInfo } from './forms';
 import { Content, isCategory, normName, specOf } from './content';
-import { dugOut, gates, layout, type Lot, type LayoutResult, articulationPoints } from './layout';
+import { dugOut, ensureFootDoors, gates, layout, type Lot, type LayoutResult, articulationPoints } from './layout';
 import { BAY_TILES, PIECE_MARK, UNDER_NET_TASK, borderPiece, localSide, underPiece, underpassesBetween, type UnderPiece, type Underpass, type WorldFed } from './undernet';
 import { askWithin, underNetsOf } from './complexunder';
 import { blockGates, blockKey, blockLevel, blockLot, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
@@ -134,7 +134,7 @@ import { COMPOSE_TASK } from './agents/composer';
 import { soundPrograms, SOUND_CLASS } from '../mj/sound';
 import { councilSession, inventRune, judgeAction, judgeCraft, judgeDeath, nameSpell } from './agents/effects';
 import { canonWithRune, MAX_MAGIC_RUNES, validateNewRune } from './magic';
-import { ENGINEER_CEILING, engineerModel, EngineerRequest, repairEngineerTier } from './agents/engineer';
+import { buildEngineerContext, ENGINEER_CEILING, engineerModel, EngineerRequest, repairEngineerTier, type EngineerContext } from './agents/engineer';
 import { designMechanic, type CaseScene } from './agents/mechanics';
 import { cleanPanel } from './agents/panels';
 import { bareWords, isTab, PANEL_WORDS, panelReads, panelsOf, panelUse, panelValues, type ModulePanel, type OpenPanel, type PanelUse, type PanelValue, type PanelView } from './modulepanel';
@@ -154,7 +154,7 @@ import { markedPacks, useWords, usesOf, type DeclaredUse, type UseWorld } from '
 import { addItem, CARRY_CAPACITY, countItem, HOTBAR, emptied, EMPTY_HANDED, equippedItem, isWorn, moveSlot, newInventory, putSlot, readInventory, removeItem, takeFromSlot, takeOff, thingOf, totalWeight, type Inventory, type Slot } from './inventory';
 import { keepWornMarks, wornItems, wornZoneOf, ZONE_WORDS, type WornZone } from './wearing';
 import { isWornZone, wornSections } from '../mj/worn';
-import { facingYaw, isThing, MAX_MOVED, PUT_DOWN, putRefusal, readMoved, readParts, splitBetween, takeRefusal, thingItem, thingModule, walkGroups, type MovedRecord, type PutFailure, type TakeFailure, type ThingParts, type TileArea, type Walk } from './moving';
+import { DOOR_CLEAR, facingYaw, isThing, MAX_MOVED, PUT_DOWN, putRefusal, readMoved, readParts, splitBetween, takeRefusal, thingItem, thingModule, touchesDoorZone, walkGroups, type DoorZone, type MovedRecord, type PutFailure, type TakeFailure, type ThingParts, type TileArea, type Walk } from './moving';
 import { BandedRelief, chunkLevels, FlatOver, flatRelief, HILLS, HydroHills, laidStill, LEVEL, parseRelief, Relief, RELIEF_DEPTH, RELIEF_PATH, SEA_DRAFT, TrueRelief, worldLevels, type ChunkReliefData, type LotBox, type ReliefFlats, type TileReliefSource } from './relief';
 import { CardCosts, CardUses, CARDS_FILE, readServer, COMUNE, allCards, collectionOf, moduleCardId, receivedBy, type Received, payerOf, stampFiles, cardHolderOf, type Card, type CardStamp } from './cards';
 import { playerFile, PLAYERS_DIR, readWandererState, repairProfile, SOLO, validWandererId, WANDERER_NAME, wandererColor, wandererOf, wanderersIn, type Profile, type ProfileRepair, type Wanderer, type WandererState, PER_WANDERER } from './wanderers';
@@ -1360,6 +1360,17 @@ export class Kernel {
     k.council.onFeed = (e) => {
       k.archive.onFeed(e, (x) => k.pathForFeed(x));
       k.bus.emit('council', e);
+    };
+    k.council.onTruncated = ({ agent, task, chi, error }) => {
+      k.noteShortfall({
+        request: `${task} (${error.model})`,
+        who: chi,
+        agent,
+        task,
+        outcome: 'gap',
+        needs: { kind: 'limit', name: 'maxOutputTokens' },
+        reason: error.message,
+      });
     };
     const name = readConfig(opts.files).config.name;
     const { repo, synced } = Repo.open(name, opts.files, opts.store);
@@ -3779,12 +3790,15 @@ export class Kernel {
     const own = withAlignByName(covered, (m) => this.isArmModel(m));
     const language = languageOf(this.files);
     // A thin client has them always (T704): the server may lay them in a universe born before the hydrography, whose nature does not say it.
+    // Any world with swimmable water also carries the footbridge at the same code (T810), so an already-seen place can bridge a door over water.
     const crossing = this.hydroWorld() || this.mirror ? crossingCodes(own) : undefined;
+    const footbridge = !crossing && Object.values(own).some((t) => crossingOf(t) === 'swim') ? crossingCodes(own)?.footbridge : undefined;
     return {
       '?': VOID_TERRAIN,
       ...own,
       ...(this.config.nature.geography === 'void' ? { [VOID_CODE]: voidTerrain(language) } : {}),
       ...(crossing ? { [crossing.ford]: fordTerrain(language), [crossing.footbridge]: footbridgeTerrain(language) } : {}),
+      ...(footbridge ? { [footbridge]: footbridgeTerrain(language) } : {}),
     };
   }
 
@@ -3799,10 +3813,16 @@ export class Kernel {
       else footbridge = code;
     }
     const codes = ford && footbridge ? { ford, footbridge } : undefined;
-    this.crossingCache = { palette: this.palette, codes };
+    this.crossingCache = { palette: this.palette, codes, footbridge };
     return codes;
   }
-  private crossingCache?: { palette: Record<string, TerrainDef>; codes?: { ford: string; footbridge: string } };
+
+  /** The code of the footbridge in this world's palette (T810): present in every world with swimmable water (and every hydro/mirror world). */
+  private footbridgeCodeOf(): string | undefined {
+    if (this.crossingCache?.palette !== this.palette) this.crossingCodesOf();
+    return this.crossingCache?.footbridge;
+  }
+  private crossingCache?: { palette: Record<string, TerrainDef>; codes?: { ford: string; footbridge: string }; footbridge?: string };
 
   /** Whether the library has a program of the class `arm` with this id (T549): an arm of a line. */
   isArmModel(model: string): boolean {
@@ -6417,6 +6437,8 @@ export class Kernel {
     plan.metric = true;
     // And its halls dug in the rock (T743): no house stands over them.
     if (this.carves(plan.layout)) plan.carved = true;
+    // And its doors onto the foot network (T810): a new place turns or drops lots whose door faces water or another building; a plan of before keeps its layout.
+    plan.footDoors = true;
     // And its strata (T418), by its environment's program over the draft (T478): the plan keeps them, and says how they are made.
     plan.strataDepth = STRATA_DEPTH;
     // And how rough it is, where a region of the master says it (T474): a region changed later does not move the place.
@@ -7022,7 +7044,7 @@ export class Kernel {
    * the largest lot holds whole (`structuresHeld`).
    */
   private laidFor(ch: Chunk, layout: string, nets?: PlanNets): ComposeLaid {
-    const probe: ChunkPlan = { place: { name: '', description: '' }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, metric: true, ...(this.carves(layout) ? { carved: true } : {}), ...(nets ? { nets } : {}) };
+    const probe: ChunkPlan = { place: { name: '', description: '' }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, metric: true, footDoors: true, ...(this.carves(layout) ? { carved: true } : {}), ...(nets ? { nets } : {}) };
     const { result } = this.layoutOf(ch, probe, this.pathCode());
     const codes = new Set<string>();
     for (const row of result.grid) for (const c of row) codes.add(c);
@@ -8063,7 +8085,7 @@ export class Kernel {
    * else of its own (no thing, rune or structure asked: it is the ring of the structure), the block's mark. The kernel's, without a call.
    */
   private blockPlan(b: BlockMark, anchor: ChunkPlan): ChunkPlan {
-    return { place: { name: anchor.place.name, description: anchor.place.description }, layout: anchor.layout, objects: [], ground: [], fresh: [], runes: [], block: markOf(b), vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(anchor.hydro === true ? { hydro: true } : {}), streets: true, cuts: true, metric: true, strataDepth: STRATA_DEPTH };
+    return { place: { name: anchor.place.name, description: anchor.place.description }, layout: anchor.layout, objects: [], ground: [], fresh: [], runes: [], block: markOf(b), vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(anchor.hydro === true ? { hydro: true } : {}), streets: true, cuts: true, metric: true, footDoors: true, strataDepth: STRATA_DEPTH };
   }
 
   /**
@@ -8928,7 +8950,7 @@ export class Kernel {
       const mark: PlanPrecinct = { v: PRECINCT_MARK, id: voice.id, at: [bound.x, bound.y], part: letter, ...(inner ? { inner } : {}) };
       const field = seatField(read, voice, i, j, S, level);
       if (field) Object.assign(mark, { strands: field.strands.map(strandText), fronts: field.fronts.map(frontText), level });
-      const plan: ChunkPlan = { place: { name, description: voice.concept.slice(0, 300) }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.hydroWorld() ? { hydro: true } : {}), streets: true, cuts: true, metric: true, strataDepth: STRATA_DEPTH };
+      const plan: ChunkPlan = { place: { name, description: voice.concept.slice(0, 300) }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.hydroWorld() ? { hydro: true } : {}), streets: true, cuts: true, metric: true, footDoors: true, strataDepth: STRATA_DEPTH };
       // A yard paved whole, and the rest of a lot's place where its voice says its terrain.
       if (part.part === 'yard' || (part.part === 'lot' && part.tile)) mark.yard = this.yardCode(part.tile);
       // The vehicles parked on a yard (the parking of a shopping centre): of the world's that move on its land, each by its weight, a different
@@ -9017,7 +9039,7 @@ export class Kernel {
     const description = region.description || this.content.layouts[region.environment]?.description || '';
     // The roughness the master said for the region (T474) is the plan's, as for a place the kernel composes there.
     const roughness = regionRoughness(region);
-    return { place: { name: region.name, description }, layout: region.environment, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.hydroWorld() ? { hydro: true } : {}), streets: true, cuts: true, metric: true, strataDepth: STRATA_DEPTH, ...(roughness ? { roughness } : {}) };
+    return { place: { name: region.name, description }, layout: region.environment, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.hydroWorld() ? { hydro: true } : {}), streets: true, cuts: true, metric: true, footDoors: true, strataDepth: STRATA_DEPTH, ...(roughness ? { roughness } : {}) };
   }
 
   /** Whether a draft is all open sea (T441): every tile deep water one swims. */
@@ -9090,7 +9112,7 @@ export class Kernel {
 
   /** The plan of a place of open sea (T441), or of the void (T445): its name in the language of the world, no environment, nothing in it; the kernel's. */
   private seaPlan(empty = false): ChunkPlan {
-    return { place: { ...(empty ? OPEN_VOID : OPEN_SEA)[languageOf(this.files)] }, layout: '', objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.hydroWorld() ? { hydro: true } : {}), streets: true, cuts: true, metric: true, strataDepth: STRATA_DEPTH };
+    return { place: { ...(empty ? OPEN_VOID : OPEN_SEA)[languageOf(this.files)] }, layout: '', objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.hydroWorld() ? { hydro: true } : {}), streets: true, cuts: true, metric: true, footDoors: true, strataDepth: STRATA_DEPTH };
   }
 
   /** The island a place stands on in an archipelago (T441), or its station or asteroid in the void (T445), with its region of the atlas if the Cartographer has named it. */
@@ -11310,6 +11332,10 @@ export class Kernel {
     if (plan.hydro === true) result = this.crossed(ch, plan, result, block);
     // The halls of a dungeon are no lot (T743, `ChunkPlan.carved`): what fills its box is rock.
     if (plan.carved === true) result = { ...result, lots: result.lots.filter((l) => !dugOut(l)) };
+    // Its doors onto the foot network (T810, rule 10): new places turn or drop lots whose door faces water or another building;
+    // already-seen places keep their layout and lay a footbridge only where one suffices to open a door.
+    if (plan.footDoors === true) result = this.footDoorsOf(ch, plan, result, block, opts.reserved);
+    else result = this.doorBridgesOf(ch, plan, result, block, opts.reserved);
     let tiles = result.grid.join('');
     // The works sites of the nets on a place already seen (T733, ADR-0403): the tiles of their strips as far as each site has come, over the
     // layout (which ran as ever: the place is not composed again) and under what was written after it (a wanderer's change wins).
@@ -11800,6 +11826,52 @@ export class Kernel {
     return { ...result, grid, piers: new Set([...result.piers, ...crossings]), crossings };
   }
 
+  /**
+   * Ensures every lot of a new place opens onto the outdoor foot network (T810, `ensureFootDoors`): turns a door onto a foot-reachable side,
+   * or leaves the lot empty where no side reaches the foot network. Only for new plans (`ChunkPlan.footDoors`).
+   */
+  private footDoorsOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: ChunkPlan, result: LayoutResult, block: BlockMark | undefined, reserved?: ReadonlySet<number>): LayoutResult {
+    if (!result.lots.length) return result;
+    const S = this.config.chunkSize;
+    let levels: Int16Array | undefined;
+    if (this.relief.hasCliffs(ch.cx * S)) {
+      const own = block ? undefined : this.precinctLotBox(ch, plan);
+      const lots: LotBox[] = [...(block ? [this.blockLotBox(block, ch)] : own ? [own] : []), ...result.lots];
+      levels = this.aloneLevels(ch, result.grid.join(''), lots, this.pinsOf(ch, plan));
+    }
+    return ensureFootDoors(result, ch.draft, this.palette, this.pathCode(), reserved, levels, plan.swim === true);
+  }
+
+  /**
+   * Footbridges in front of doors in an already-seen place (T810, `doorFootbridges`): where a lot's primary door faces swimmable water and a
+   * straight footbridge suffices to join it to the outdoor foot network within `STEP`, lays only that footbridge. Unrelated tiles stay untouched.
+   */
+  private doorBridgesOf(ch: Pick<Chunk, 'cx' | 'cy' | 'draft'>, plan: ChunkPlan, result: LayoutResult, block: BlockMark | undefined, reserved?: ReadonlySet<number>): LayoutResult {
+    if (!result.lots.length) return result;
+    const bridge = this.footbridgeCodeOf();
+    if (!bridge) return result;
+    const S = this.config.chunkSize;
+    const tiles = result.grid.join('');
+    const pal = this.palette;
+    const own = block ? undefined : this.precinctLotBox(ch, plan);
+    const lots: LotBox[] = [...(block ? [this.blockLotBox(block, ch)] : own ? [own] : []), ...result.lots];
+    const levels = this.aloneLevels(ch, tiles, lots, this.pinsOf(ch, plan));
+    const got = doorFootbridges({
+      size: S,
+      levels,
+      lots: result.lots,
+      gates: result.gates,
+      walked: (i) => pal[tiles[i]]?.solid === false,
+      water: (i) => crossingOf(pal[tiles[i]]) === 'swim',
+      reserved,
+    });
+    if (!got.length) return result;
+    const cells = [...tiles];
+    for (const i of got) cells[i] = bridge;
+    const grid = Array.from({ length: S }, (_, r) => cells.slice(r * S, (r + 1) * S).join(''));
+    return { ...result, grid, piers: new Set([...result.piers, ...got]), doorBridges: got };
+  }
+
   /** What a tile of a lot becomes (ADR-0043): its draft if that is ground one walks on, else the path. */
   private lotGround(draft: string, pathCode: string): string {
     const d = this.palette[draft];
@@ -11860,8 +11932,9 @@ export class Kernel {
     const rng = new Rng(hash32(this.config.seed, ch.cx, ch.cy, 991));
     const occupied = new Set<number>(result.gates);
     for (const b of result.lots) for (const d of b.doors) occupied.add(d);
-    // Nothing stands on a ford or a footbridge (T703).
+    // Nothing stands on a ford or a footbridge (T703, T810).
     for (const i of result.crossings ?? []) occupied.add(i);
+    for (const i of result.doorBridges ?? []) occupied.add(i);
     // Nor on a seat of the nets (T730): what stands on a street is put on its spots, by who comes next.
     for (const i of this.seatOf(ch, plan)?.held ?? []) occupied.add(i);
     // Nor on the mouth of a stair of the nets under the ground, nor before it (T735).
@@ -12123,6 +12196,9 @@ export class Kernel {
           const pos = this.ecs.get(eid, 'pos');
           if (pos) pos.z = bedZ;
           this.ecs.set(eid, 'below', { z: bedZ });
+        } else if (this.isSolidModule(m) && !m.manifest.persona && !side && structures.some((s) => s !== undefined)) {
+          // T810: an outdoor solid thing that lands right outside a real house door moves clear (or is removed if nowhere fits).
+          void this.clearOutdoorDoor(ch, eid, m, origin, structures);
         }
       }
     }
@@ -12760,6 +12836,85 @@ export class Kernel {
     return undefined;
   }
 
+  /** Cached outdoor foot-reach map per chunk (T810): which lots and tiles are reachable on foot from the place's outdoor network. */
+  private footReachCache = new WeakMap<Chunk, { tiles: string; lots: readonly Lot[]; ramps: Chunk['ramps']; levels: number | undefined; rise: Rise | undefined; lotOk: boolean[]; tileOk: Uint8Array }>();
+
+  private footReachOf(ch: Chunk): { lotOk: boolean[]; tileOk: Uint8Array } {
+    const hit = this.footReachCache.get(ch);
+    if (hit && hit.tiles === ch.tiles && hit.lots === ch.lots && hit.ramps === ch.ramps && hit.levels === ch.levels && hit.rise === this.rise) return hit;
+    const S = this.config.chunkSize, N = S * S;
+    const levels = this.placeLevels(ch).levels;
+    const lotSet = new Set<number>();
+    for (const b of ch.lots) for (const i of [...b.floor, ...b.walls, ...b.doors]) lotSet.add(i);
+    const outdoor = (i: number) => !lotSet.has(i) && this.palette[ch.tiles[i]]?.solid === false;
+    const comp = new Int32Array(N).fill(-1);
+    const sizes: number[] = [];
+    const q: number[] = [];
+    const dirs: ReadonlyArray<readonly [number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (let s = 0; s < N; s++) {
+      if (comp[s] >= 0 || !outdoor(s)) continue;
+      const id = sizes.length;
+      comp[s] = id;
+      q.length = 0;
+      q.push(s);
+      for (let h = 0; h < q.length; h++) {
+        const i = q[h], c = i % S, r = (i - c) / S;
+        for (const [dc, dr] of dirs) {
+          const nc = c + dc, nr = r + dr;
+          if (nc < 0 || nr < 0 || nc >= S || nr >= S) continue;
+          const n = nr * S + nc;
+          if (comp[n] >= 0 || !outdoor(n) || Math.abs(levels[i] - levels[n]) > STEP) continue;
+          comp[n] = id;
+          q.push(n);
+        }
+      }
+      sizes.push(q.length);
+    }
+    const main = new Set<number>();
+    for (let i = 0; i < S; i++) {
+      for (const b of [i, (S - 1) * S + i, i * S, i * S + S - 1]) if (comp[b] >= 0) main.add(comp[b]);
+    }
+    if (!main.size && sizes.length) {
+      let best = 0;
+      for (let id = 1; id < sizes.length; id++) if (sizes[id] > sizes[best]) best = id;
+      if (sizes[best] >= 4) main.add(best);
+    }
+    const lotOk = ch.lots.map((b) => {
+      if (!main.size) return true;
+      const d = b.doors[0];
+      if (d === undefined) return true;
+      const c0 = d % S, r0 = Math.floor(d / S);
+      const [dc, dr] = r0 === b.y1 ? [0, 1] : r0 === b.y0 ? [0, -1] : c0 === b.x0 ? [-1, 0] : [1, 0];
+      const fc = c0 + dc, fr = r0 + dr;
+      if (fc < 0 || fr < 0 || fc >= S || fr >= S) return false;
+      const front = fr * S + fc;
+      return comp[front] >= 0 && main.has(comp[front]) && Math.abs(levels[front] - levels[d]) <= STEP;
+    });
+    const tileOk = new Uint8Array(N);
+    if (!main.size) tileOk.fill(1);
+    else {
+      for (let i = 0; i < N; i++) if (comp[i] >= 0 && main.has(comp[i])) tileOk[i] = 1;
+      ch.lots.forEach((b, idx) => {
+        if (lotOk[idx]) for (const i of [...b.floor, ...b.walls, ...b.doors]) tileOk[i] = 1;
+      });
+    }
+    const entry = { tiles: ch.tiles, lots: ch.lots, ramps: ch.ramps, levels: ch.levels, rise: this.rise, lotOk, tileOk };
+    this.footReachCache.set(ch, entry);
+    return entry;
+  }
+
+  /** Whether a lot of a place is reachable on foot from its outdoor foot network (T810). */
+  private lotOnFoot(ch: Chunk, lotIndex: number): boolean {
+    if (lotIndex < 0 || lotIndex >= ch.lots.length) return true;
+    return this.footReachOf(ch).lotOk[lotIndex] ?? true;
+  }
+
+  /** Whether a tile of a place belongs to its outdoor foot network or an on-foot lot (T810). */
+  private tileOnFoot(ch: Chunk, tile: number): boolean {
+    const ok = this.footReachOf(ch).tileOk;
+    return tile >= 0 && tile < ok.length ? ok[tile] === 1 : true;
+  }
+
   /**
    * Points of a structure's cellar (T417, ADR-0091 point 4), for what goes under: the middle of a window of INDOOR_REACH voxels each way
    * where every column is the cellar's floor (the most common floor under the ground a body stands on, reached from the ground storey, its
@@ -12841,10 +12996,25 @@ export class Kernel {
     const S = this.config.chunkSize;
     const doorPositions = solid ? ch.lots.flatMap((b) => b.doors).map((d) => ({ x: ch.cx * S + (d % S) + 0.5, y: ch.cy * S + Math.floor(d / S) + 0.5 })) : [];
     // Down in the cellar (T417): a point of its floor where nothing stands, away from what is there, at the height of that floor.
+    const squaredThing = solid && thing ? { ...thing, yaw: Math.round(thing.yaw / (Math.PI / 2)) * (Math.PI / 2) } : undefined;
+    const clearsRealDoors = (q: { x: number; y: number }, z?: number) => {
+      if (!solid) return true;
+      const fp = squaredThing ? this.footprintOf(squaredThing, q.x, q.y) : { points: [q], half: 0.45, height: 1, span: 0.5 };
+      return !this.touchesAnyDoor(fp.points, fp.half, q.x, q.y, fp.span, z ?? this.floorAsWay(q.x, q.y));
+    };
+    const isNew = ch.plan?.footDoors === true;
     if (under) {
-      const down = this.cellarPoints(sid).filter((q) => !this.formBlocks(q.x, q.y, INDOOR_R, q.z) && taken.every((t) => Math.hypot(t.x - q.x, t.y - q.y) > 0.9 || Math.abs((t.z ?? this.floorAt(t.x, t.y)) - q.z) > 0.5));
-      if (down.length) {
-        const q = down[hash32(sid, down.length, this.ecs.query('pos').length) % down.length];
+      const baseDown = this.cellarPoints(sid).filter((q) => !this.formBlocks(q.x, q.y, INDOOR_R, q.z) && taken.every((t) => Math.hypot(t.x - q.x, t.y - q.y) > 0.9 || Math.abs((t.z ?? this.floorAt(t.x, t.y)) - q.z) > 0.5));
+      let q: { x: number; y: number; z: number } | undefined;
+      if (!isNew && baseDown.length) {
+        const q0 = baseDown[hash32(sid, baseDown.length, this.ecs.query('pos').length) % baseDown.length];
+        if (clearsRealDoors(q0, q0.z)) q = q0;
+      }
+      if (!q) {
+        const down = baseDown.filter((pt) => clearsRealDoors(pt, pt.z));
+        if (down.length) q = down[hash32(sid, down.length, this.ecs.query('pos').length) % down.length];
+      }
+      if (q) {
         const id = spawn(q.x, q.y);
         if (solid && id !== undefined) this.squareIndoors(id);
         const pos = id !== undefined ? this.ecs.get(id, 'pos') : undefined;
@@ -12858,19 +13028,33 @@ export class Kernel {
     // tile from it, a thing a tile long could still close the way off the top tread.
     const keep = solid ? DOOR_KEEP : WELL_KEEP;
     const inside = this.interiorPoints(sid, keep, solid ? DOOR_KEEP : 0);
-    // A solid thing never shuts what a body reached in the structure (T513, rule 10): its door, the room behind it, the foot of a stair.
+    // A solid thing never shuts what a body reached in the structure (T513, T810, rule 10): its door (checked open), the room behind it, the foot of a stair.
     const shape = solid && thing ? this.forms.ready(thing.model, thing.seed, thing.tint) : undefined;
-    const ways = new Map<Id, InsideWalk | undefined>();
-    const keepsWay = (house: Id, q: { x: number; y: number }) => {
+    const waysOpen = new Map<Id, InsideWalk | undefined>();
+    const waysLegacy = new Map<Id, InsideWalk | undefined>();
+    const keepsWay = (house: Id, q: { x: number; y: number }, openDoors = true) => {
       if (!shape?.result) return true;
-      if (!ways.has(house)) ways.set(house, this.insideWalk(house));
-      const w = ways.get(house);
-      return !w || !this.shutsInside(w, { ...thing!, yaw: Math.round(thing!.yaw / (Math.PI / 2)) * (Math.PI / 2), f: shape }, q.x, q.y);
+      const cache = openDoors ? waysOpen : waysLegacy;
+      if (!cache.has(house)) cache.set(house, this.insideWalk(house, openDoors));
+      const w = cache.get(house);
+      return !w || !this.shutsInside(w, { ...squaredThing!, f: shape }, q.x, q.y);
     };
+    const roomyLegacy = (points: Array<{ x: number; y: number }>, near = taken, house = sid) =>
+      points.filter((q) => this.free(q.x, q.y, INDOOR_R) && near.every((t) => Math.hypot(t.x - q.x, t.y - q.y) > 0.9) && (!solid || doorPositions.every((dp) => Math.hypot(dp.x - q.x, dp.y - q.y) > DOOR_KEEP)) && (!solid || keepsWay(house, q, false)));
     const roomyOf = (points: Array<{ x: number; y: number }>, near = taken, house = sid) =>
-      points.filter((q) => this.free(q.x, q.y, INDOOR_R) && near.every((t) => Math.hypot(t.x - q.x, t.y - q.y) > 0.9) && (!solid || doorPositions.every((dp) => Math.hypot(dp.x - q.x, dp.y - q.y) > DOOR_KEEP)) && (!solid || keepsWay(house, q)));
+      points.filter((q) => this.free(q.x, q.y, INDOOR_R) && near.every((t) => Math.hypot(t.x - q.x, t.y - q.y) > 0.9) && (!solid || doorPositions.every((dp) => Math.hypot(dp.x - q.x, dp.y - q.y) > DOOR_KEEP)) && (!solid || (clearsRealDoors(q) && keepsWay(house, q, true))));
     const open = inside.filter((q) => this.free(q.x, q.y, INDOOR_R));
-    let roomy = roomyOf(inside);
+    // In already-seen places (`!isNew`), preserve the legacy pick when it already clears every real door and open-door walk (T810:
+    // nothing moves in a seen place except furniture that actually blocked a doorway).
+    let preserved: { x: number; y: number } | undefined;
+    if (solid && !isNew) {
+      const leg = roomyLegacy(inside);
+      if (leg.length) {
+        const p0 = leg[hash32(sid, leg.length, this.ecs.query('pos').length) % leg.length];
+        if (clearsRealDoors(p0) && keepsWay(sid, p0, true)) preserved = p0;
+      }
+    }
+    let roomy = preserved ? [preserved] : roomyOf(inside);
     if (own && !roomy.length) return;
     // A solid thing with no room in its structure goes into another of the place that has some (T407), never where the plan said:
     // that tile may be inside the walls, or under the roof. So does any thing whose structure has no floor inside at all (T685: the bunks
@@ -12888,7 +13072,7 @@ export class Kernel {
       }
     }
     const pool = roomy.length ? roomy : solid ? [] : open.length ? open : inside;
-    let p = pool.length ? pool[hash32(sid, pool.length, this.ecs.query('pos').length) % pool.length] : undefined;
+    let p = preserved ?? (pool.length ? pool[hash32(sid, pool.length, this.ecs.query('pos').length) % pool.length] : undefined);
     if (!p && solid && beside) {
       // The nearest tiles of the place outside every lot, by distance from the structure, then by index: the first where it may stand.
       const at = this.ecs.get(sid, 'pos');
@@ -12904,9 +13088,92 @@ export class Kernel {
       const now = this.ecs.query('pos').filter((e) => e !== sid).map((e) => this.ecs.get(e, 'pos'));
       p = tiles.find(({ q }) => now.every((t) => Math.hypot(t.x - q.x, t.y - q.y) > 0.9) && beside(q.x, q.y))?.q;
     }
+    // T810: a solid piece of furniture with no valid spot is not placed (never falls back onto a doorway or inside a wall).
+    if (!p && solid) return;
     p ??= fallback;
     const id = spawn(p.x, p.y);
     if (solid && roomy.length && id !== undefined) this.squareIndoors(id);
+  }
+
+  /**
+   * Moves an outdoor solid thing clear if it landed across the real door of a structure in its place (T810, rule 10): waits for nearby
+   * structures and the thing itself to settle, does nothing when clear (preserving seen places), otherwise moves it to the nearest free spot
+   * (`spotFailure` clean) or removes it if no spot fits.
+   */
+  private async clearOutdoorDoor(ch: Chunk, eid: Id, m: ModuleEntry, origin: string, structures: readonly Id[]): Promise<void> {
+    const pos0 = this.ecs.get(eid, 'pos');
+    if (!pos0) return;
+    const S = this.config.chunkSize;
+    const nearSids = structures.filter((sid, idx) => {
+      if (sid === undefined || !this.ecs.alive.has(sid)) return false;
+      const b = ch.lots[idx];
+      if (b) {
+        const x0 = ch.cx * S + b.x0 - 3, x1 = ch.cx * S + b.x1 + 4;
+        const y0 = ch.cy * S + b.y0 - 3, y1 = ch.cy * S + b.y1 + 4;
+        return pos0.x >= x0 && pos0.x <= x1 && pos0.y >= y0 && pos0.y <= y1;
+      }
+      const sp = this.ecs.get(sid, 'pos');
+      return !!sp && Math.hypot(sp.x - pos0.x, sp.y - pos0.y) <= 6;
+    });
+    if (!nearSids.length) return;
+    for (const sid of nearSids) {
+      const sfc: FormComp | undefined = this.ecs.get(sid, 'form');
+      if (sfc) await this.forms.settled(sfc.model, sfc.seed, sfc.tint, undefined, { stratum: sfc.stratum });
+    }
+    const fc: FormComp | undefined = this.ecs.get(eid, 'form');
+    if (fc) await this.forms.settled(fc.model, fc.seed, fc.tint);
+    if (!this.alive(ch) || !this.ecs.alive.has(eid) || this.moved.has(origin)) return;
+    const p = this.ecs.get(eid, 'pos');
+    const body = this.ecs.get(eid, 'body');
+    if (!p || !body?.solid || !fc) return;
+    this.rebuildSolids();
+    const fp = this.footprintOf(fc, p.x, p.y);
+    const ground = this.groundAt(p.x, p.y);
+    let blocks = this.touchesAnyDoor(fp.points, fp.half, p.x, p.y, fp.span, ground);
+    if (!blocks && fp.f?.result) {
+      // Also check if a large outdoor solid wedges across a nearby small/medium structure's open-door access just beyond `DOOR_CLEAR`.
+      const closeSids = nearSids.filter((sid) => {
+        const s = this.solidOwners.get(sid);
+        return s && typeof s === 'object' && !s.form.result?.doors?.length && s.form.reach <= 6 && this.doorZonesOf(s).some((z) => Math.hypot(z.frame.x - p.x, z.frame.y - p.y) <= fp.span + 2.0);
+      });
+      if (closeSids.length) {
+        body.solid = false;
+        this.rebuildSolids();
+        for (const sid of closeSids) {
+          const w = this.insideWalk(sid, true);
+          if (w && this.shutsInside(w, { ...fc, f: fp.f }, p.x, p.y)) {
+            blocks = true;
+            break;
+          }
+        }
+        body.solid = true;
+        this.rebuildSolids();
+      }
+    }
+    if (!blocks) return;
+    // Relocate to the nearest clear outdoor tile in the chunk, or remove if nowhere fits.
+    body.solid = false;
+    this.rebuildSolids();
+    const lots = new Set(ch.lots.flatMap((b) => [...b.floor, ...b.walls, ...b.doors]));
+    const hang = ch.plan ? overhangCells(this.structureBoxes(ch, ch.plan), S) : new Set<number>();
+    const now = this.ecs.query('pos').filter((e) => e !== eid).map((e) => this.ecs.get(e, 'pos'));
+    const tiles = Array.from({ length: S * S }, (_, i) => i)
+      .filter((i) => {
+        const c = i % S, r = Math.floor(i / S);
+        return c > 0 && r > 0 && c < S - 1 && r < S - 1 && !lots.has(i) && !hang.has(i) && this.palette[ch.tiles[i]]?.solid === false;
+      })
+      .map((i) => ({ x: ch.cx * S + (i % S) + 0.5, y: ch.cy * S + Math.floor(i / S) + 0.5, i }))
+      .map((q) => ({ ...q, d: Math.hypot(q.x - p.x, q.y - p.y) }))
+      .sort((a, b) => a.d - b.d || a.i - b.i);
+    const chosen = tiles.find((q) => now.every((t) => Math.hypot(t.x - q.x, t.y - q.y) > 0.9) && !this.spotFailure(m.manifest, fc, q.x, q.y));
+    if (chosen) {
+      p.x = chosen.x;
+      p.y = chosen.y;
+      body.solid = true;
+    } else {
+      this.ecs.destroy(eid);
+    }
+    this.rebuildSolids();
   }
 
   /**
@@ -12914,11 +13181,11 @@ export class Kernel {
    * other way its box is larger than the thing (`formsUnder`), and a counter across the room closed the way between two others.
    */
   /**
-   * What a body walks in and around a structure (T513), on a grid finer than a tile (`INSIDE_STEP`, a door is narrower than a tile): the
+   * What a body walks in and around a structure (T513, T810), on a grid finer than a tile (`INSIDE_STEP`, a door is narrower than a tile): the
    * window of its form and a tile more each way, every cell where the world's collision lets a body's middle stand on the ground storey
-   * (`free`, `BODY_R`), in groups (`walkGroups`). Undefined while its form is not ready.
+   * (`freeAsWay` by default so closed doors open to the walk, `BODY_R`), in groups (`walkGroups`). Undefined while its form is not ready.
    */
-  private insideWalk(sid: Id): InsideWalk | undefined {
+  private insideWalk(sid: Id, openDoors = true): InsideWalk | undefined {
     const fc: FormComp | undefined = this.ecs.get(sid, 'form');
     const f = fc && this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);
     const p = this.ecs.get(sid, 'pos');
@@ -12929,7 +13196,7 @@ export class Kernel {
     const x0 = p.x - half, y0 = p.y - half;
     const area: TileArea = { col: 0, row: 0, cols: n, rows: n };
     const passes = new Map<number, boolean>();
-    const at = (c: number, r: number) => this.free(x0 + (c + 0.5) * d, y0 + (r + 0.5) * d, BODY_R);
+    const at = (c: number, r: number) => (openDoors ? this.freeAsWay(x0 + (c + 0.5) * d, y0 + (r + 0.5) * d, BODY_R) : this.free(x0 + (c + 0.5) * d, y0 + (r + 0.5) * d, BODY_R));
     const before: Walk = {
       passable: (c, r) => {
         let v = passes.get(c + r * n);
@@ -14188,7 +14455,43 @@ export class Kernel {
     const open = this.groundOfPlace(tiles, levels, lots, plan.swim === true, fixed);
     // The fences of a works site (T733) are walls while they stand: nobody walks a tile of them; nor a mast of a span (T740).
     const masts = seat?.works?.masts ? seat.works.mast : undefined;
-    const ground: PlaceGround = { ...open, ...(fence || masts ? { walked: (i: number) => !fence?.[i] && (!masts || masts[i] === NO_WORK) && open.walked(i) } : {}), ...(plan.cuts === true ? { cut: (i: number) => (seat?.held.has(i) ? 0 : cutOf(this.palette[tiles[i]], tiles[i])) } : {}) };
+    // The front apron of every house lot (T810): tiles immediately outside the lot's front face join the lot within `STEP` and reach the network outside the lot's walls.
+    const lotTiles = new Set<number>();
+    for (const b of lots) for (let r = Math.max(0, b.y0); r <= Math.min(S - 1, b.y1); r++) for (let c = Math.max(0, b.x0); c <= Math.min(S - 1, b.x1); c++) lotTiles.add(r * S + c);
+    for (const b of result.lots) for (const i of [...b.floor, ...b.walls, ...b.doors]) lotTiles.add(i);
+    const doorFronts: Array<[number, number]> = [];
+    for (const b of result.lots) {
+      const door = b.doors[0];
+      if (door === undefined) continue;
+      const dc = door % S, dr = Math.floor(door / S);
+      if (dr === b.y1 && b.y1 + 1 < S) {
+        for (let c = b.x0; c <= b.x1; c++) {
+          const front = (b.y1 + 1) * S + c;
+          if (!lotTiles.has(front)) doorFronts.push([front, b.y1 * S + c]);
+        }
+      } else if (dr === b.y0 && b.y0 - 1 >= 0) {
+        for (let c = b.x0; c <= b.x1; c++) {
+          const front = (b.y0 - 1) * S + c;
+          if (!lotTiles.has(front)) doorFronts.push([front, b.y0 * S + c]);
+        }
+      } else if (dc === b.x0 && b.x0 - 1 >= 0) {
+        for (let r = b.y0; r <= b.y1; r++) {
+          const front = r * S + (b.x0 - 1);
+          if (!lotTiles.has(front)) doorFronts.push([front, r * S + b.x0]);
+        }
+      } else if (dc === b.x1 && b.x1 + 1 < S) {
+        for (let r = b.y0; r <= b.y1; r++) {
+          const front = r * S + (b.x1 + 1);
+          if (!lotTiles.has(front)) doorFronts.push([front, r * S + b.x1]);
+        }
+      }
+    }
+    const ground: PlaceGround = {
+      ...open,
+      ...(fence || masts ? { walked: (i: number) => !fence?.[i] && (!masts || masts[i] === NO_WORK) && open.walked(i) } : {}),
+      ...(plan.cuts === true ? { cut: (i: number) => (seat?.held.has(i) ? 0 : cutOf(this.palette[tiles[i]], tiles[i])) } : {}),
+      ...(doorFronts.length ? { doorFronts, lotTiles } : {}),
+    };
     const codes = defaultCodes(this.palette, this.pathCode());
     const ways: number[] = [];
     // Border gates are already in `result.mustReach`; only interior road/pier tiles are added here so a draft road touching a border cliff is not an immovable non-gate target.
@@ -14199,8 +14502,8 @@ export class Kernel {
         // Nor the seats of the nets (T730): the gate of a side that carries one is on it, and the seat is walked whole.
         if ((tiles[i] === codes.road || tiles[i] === codes.pier) && !result.widened?.has(i) && !seat?.held.has(i)) ways.push(i);
       }
-    // The fords and the footbridges (T703) are ways too: the network joins their ends, as a door's.
-    for (const i of result.crossings ?? []) if (tiles[i] === result.grid[Math.floor(i / S)][i % S]) ways.push(i);
+    // The fords and the footbridges (T703, T810) are ways too: the network joins their ends, as a door's.
+    for (const i of [...(result.crossings ?? []), ...(result.doorBridges ?? [])]) if (tiles[i] === result.grid[Math.floor(i / S)][i % S]) ways.push(i);
     // The start of the world (0, 0) is the corner of the four places around it.
     const corner = ch.cx === 0 && ch.cy === 0 ? 0 : ch.cx === -1 && ch.cy === 0 ? S - 1 : ch.cx === 0 && ch.cy === -1 ? (S - 1) * S : ch.cx === -1 && ch.cy === -1 ? S * S - 1 : -1;
     const targets = [...result.mustReach, ...ways, ...(corner >= 0 ? [corner] : [])];
@@ -16994,6 +17297,29 @@ export class Kernel {
     return p.spots;
   }
 
+  private doorZoneCache = new Map<Id, { sig: string; zones: DoorZone[] }>();
+
+  /** The door zones of a solid entity (T810): every real door (complex leaves with their sweep, or sculpted house doors), cached per instance pose. */
+  private doorZonesOf(s: SolidForm): DoorZone[] {
+    const r = s.form.result;
+    if (!r || s.vehicle) return [];
+    const sig = `${s.form.key}|${s.x}|${s.y}|${s.yaw}|${this.standOf(s)}|${this.ecs.get(s.id, 'structure')?.stage ?? 1}|${this.ecs.get(s.id, 'structure')?.shut ?? ''}`;
+    const hit = this.doorZoneCache.get(s.id);
+    if (hit && hit.sig === sig) return hit.zones;
+    const zones: DoorZone[] = [];
+    if (r.doors?.length) {
+      for (const leaf of r.doors) {
+        const frame = this.doorFrameOf(s, leafRect(leaf.shut), leaf.floor);
+        const sweep = leaf.open ? this.doorFrameOf(s, leafSweep(leaf), leaf.floor) : undefined;
+        zones.push({ frame, ...(sweep ? { sweep } : {}) });
+      }
+    } else if (this.ecs.has(s.id, 'structure') && (this.ecs.get(s.id, 'structure')?.stage ?? 1) >= 1 && !this.ecs.get(s.id, 'structure')?.shut) {
+      for (const d of this.modelDoorsOf(s.form)) zones.push({ frame: this.doorFrameOf(s, d, d.z0) });
+    }
+    this.doorZoneCache.set(s.id, { sig, zones });
+    return zones;
+  }
+
   /** The doors near a point on the storey of feet `z` high (T726): within reach of a body there. */
   private doorsAround(x: number, y: number, z: number): DoorSpot[] {
     const out: DoorSpot[] = [];
@@ -17151,7 +17477,7 @@ export class Kernel {
     if (this.tickCount % DOOR_TICKS === 0) this.keeper.tick(this.doorWorld, this.time);
     // The places and grounds of what is gone.
     if (this.tickCount % 600 === 0)
-      for (const m of [this.doorPlaces, this.doorFeet, this.wayFeet, this.doorPeriods] as Array<Map<Id, unknown>>) for (const id of [...m.keys()]) if (!this.ecs.alive.has(id)) m.delete(id);
+      for (const m of [this.doorPlaces, this.doorZoneCache, this.doorFeet, this.wayFeet, this.doorPeriods] as Array<Map<Id, unknown>>) for (const id of [...m.keys()]) if (!this.ecs.alive.has(id)) m.delete(id);
   }
 
   /**
@@ -17706,18 +18032,20 @@ export class Kernel {
     return said;
   }
 
-  /**
-   * Why a thing of the world does not go down at (x, y) as `fc` (T292), or undefined. Rule 10: the ground holds it, nothing is there
-   * (terrain, a model, someone, something lying, a rune), and, if it is solid, it is not in front of a door and the place stays whole:
-   * every tile a body walked to from another, around it, it still walks to (ADR-0064). `box` (T775): the tiles the box of its model takes,
-   * for who cannot wait for its form (a module asks in the middle of a tick): while the form is not ready the whole box stands for it, which
-   * holds whatever the program makes.
-   */
-  private spotFailure(man: Manifest, fc: FormComp, x: number, y: number, box?: readonly [number, number, number]): PutFailure | undefined {
+  private itemShapeCache = new WeakMap<object, ItemShape | null>();
+
+  private itemShapeOf(f: Form): ItemShape | undefined {
+    const r = f.result;
+    if (!r) return undefined;
+    let s = this.itemShapeCache.get(r);
+    if (s === undefined) this.itemShapeCache.set(r, (s = itemShape(r.grid, r.palette, f.vpt) ?? null));
+    return s ?? undefined;
+  }
+
+  /** Footprint points and extents of a thing standing at (x, y) as `fc` (and optional fallback `box`), shared by `spotFailure` and door clearance (T810). */
+  private footprintOf(fc: FormComp, x: number, y: number, box?: readonly [number, number, number]): { points: Array<{ x: number; y: number }>; half: number; height: number; span: number; f?: Form } {
     const f = this.forms.ready(fc.model, fc.seed, fc.tint);
-    const solid = stopsWalkers(man);
-    // Where it stands: the middle of every column of its model seen from above (its tile, without a model), and how tall it is.
-    const shape = f?.result ? itemShape(f.result.grid, f.result.palette, f.vpt) : undefined;
+    const shape = f ? this.itemShapeOf(f) : undefined;
     const points: Array<{ x: number; y: number }> = [];
     let height = 1;
     if (f?.result && shape) {
@@ -17740,6 +18068,40 @@ export class Kernel {
         }
       height = Math.max(0.1, box[2]);
     } else points.push({ x, y });
+    const half = f ? 0.5 / f.vpt : box ? BOX_STEP / 2 : 0.5;
+    const span = f ? f.reach : box ? Math.hypot(box[0], box[1]) / 2 : 1;
+    return { points, half, height, span, f };
+  }
+
+  /** Whether a solid footprint at (x, y) intrudes into any real door zone (or leaf sweep) on the same storey (T810). */
+  private touchesAnyDoor(points: ReadonlyArray<{ x: number; y: number }>, half: number, x: number, y: number, span: number, z?: number): boolean {
+    const R = Math.ceil(span + 2);
+    const c0 = Math.floor(x), r0 = Math.floor(y);
+    const seen = new Set<SolidForm>();
+    for (let row = r0 - R; row <= r0 + R; row++)
+      for (let col = c0 - R; col <= c0 + R; col++)
+        for (const s of this.solidForms.get(`${col},${row}`) ?? []) {
+          if (seen.has(s)) continue;
+          seen.add(s);
+          for (const zone of this.doorZonesOf(s)) {
+            if (Math.hypot(zone.frame.x - x, zone.frame.y - y) > span + zone.frame.half + zone.frame.thick + DOOR_CLEAR + 1) continue;
+            if (points.some((pt) => touchesDoorZone(zone, pt.x, pt.y, half, z))) return true;
+          }
+        }
+    return false;
+  }
+
+  /**
+   * Why a thing of the world does not go down at (x, y) as `fc` (T292), or undefined. Rule 10: the ground holds it, nothing is there
+   * (terrain, a model, someone, something lying, a rune), and, if it is solid, it is not in front of a door and the place stays whole:
+   * every tile a body walked to from another, around it, it still walks to (ADR-0064). `box` (T775): the tiles the box of its model takes,
+   * for who cannot wait for its form (a module asks in the middle of a tick): while the form is not ready the whole box stands for it, which
+   * holds whatever the program makes.
+   */
+  private spotFailure(man: Manifest, fc: FormComp, x: number, y: number, box?: readonly [number, number, number]): PutFailure | undefined {
+    const solid = stopsWalkers(man);
+    // Where it stands: the middle of every column of its model seen from above (its tile, without a model), and how tall it is.
+    const { points, half, height, span, f } = this.footprintOf(fc, x, y, box);
     const ground = this.groundAt(x, y);
     const tiles = new Map<string, [number, number]>();
     for (const p of points) {
@@ -17759,8 +18121,6 @@ export class Kernel {
       if (this.formFills(p.x, p.y, ground, height)) return 'taken';
     }
     // Who and what is there now: the wanderer acting, the others, the figures, what lies on the ground, what moves.
-    const half = f ? 0.5 / f.vpt : box ? BOX_STEP / 2 : 0.5;
-    const span = f ? f.reach : box ? Math.hypot(box[0], box[1]) / 2 : 1;
     const covers = (bx: number, by: number, r: number) => points.some((p) => Math.abs(p.x - bx) < r + half && Math.abs(p.y - by) < r + half);
     const me = this.wanderer().id;
     for (const w of this.wanderersById.keys()) {
@@ -17784,6 +18144,7 @@ export class Kernel {
     }
     if (!solid) return undefined;
     for (const [col, row] of tiles.values()) for (const [dc, dr] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (this.isDoor(col + dc, row + dr)) return 'door';
+    if (this.touchesAnyDoor(points, half, x, y, span, ground)) return 'door';
     return this.wouldSplit(f?.result ? { ...fc, f } : undefined, x, y, box && !f?.result ? [...tiles.values()] : undefined) ? 'split' : undefined;
   }
 
@@ -17821,15 +18182,15 @@ export class Kernel {
    * tiles say it all where no model stands; else free halfway and at the end, from the floor under the start (the boxes of the three
    * points cover the way, so an edge or a rise anywhere on it is in one of them).
    */
-  private stepsBetween(c: number, r: number, nc: number, nr: number, body: number): boolean {
+  private stepsBetween(c: number, r: number, nc: number, nr: number, body: number, asWay = false): boolean {
     // Where no model stands the tiles and the rise of the ground between them say it (T474).
     if (!this.solidForms.has(`${c},${r}`) && !this.solidForms.has(`${nc},${nr}`)) return !this.riseOnStep(c, r, nc, nr);
     const x0 = c + 0.5, y0 = r + 0.5;
-    let z = this.floorAt(x0, y0);
+    let z = asWay ? this.floorAsWay(x0, y0) : this.floorAt(x0, y0);
     for (const t of [0.5, 1]) {
       const x = x0 + (nc - c) * t, y = y0 + (nr - r) * t;
-      if (!this.free(x, y, body, z)) return false;
-      z = this.floorAt(x, y, z);
+      if (!(asWay ? this.freeAsWay(x, y, body, z) : this.free(x, y, body, z))) return false;
+      z = asWay ? this.floorAsWay(x, y, z) : this.floorAt(x, y, z);
     }
     return true;
   }
@@ -17848,10 +18209,10 @@ export class Kernel {
       return v;
     };
     const passes = new Map<string, boolean>(), steps = new Map<string, boolean>();
-    const passable = (c: number, r: number) => this.tileAt(c, r) !== undefined && this.free(c + 0.5, r + 0.5, MOVE_BODY);
+    const passable = (c: number, r: number) => this.tileAt(c, r) !== undefined && this.freeAsWay(c + 0.5, r + 0.5, MOVE_BODY);
     const before: Walk = {
       passable: (c, r) => memo(passes, `${c},${r}`, () => passable(c, r)),
-      step: (c, r, nc, nr) => memo(steps, `${c},${r},${nc},${nr}`, () => this.stepsBetween(c, r, nc, nr, MOVE_BODY)),
+      step: (c, r, nc, nr) => memo(steps, `${c},${r},${nc},${nr}`, () => this.stepsBetween(c, r, nc, nr, MOVE_BODY, true)),
     };
     const a = walkGroups(area, before);
     const reach = thing ? thing.f.reach : 0;
@@ -17861,7 +18222,7 @@ export class Kernel {
       const near = (c: number, r: number) => c >= c0 - 1 && c <= c1 + 1 && r >= r0 - 1 && r <= r1 + 1;
       const after: Walk = {
         passable: (c, r) => (near(c, r) ? passable(c, r) : before.passable(c, r)),
-        step: (c, r, nc, nr) => (near(c, r) || near(nc, nr) ? this.stepsBetween(c, r, nc, nr, MOVE_BODY) : before.step(c, r, nc, nr)),
+        step: (c, r, nc, nr) => (near(c, r) || near(nc, nr) ? this.stepsBetween(c, r, nc, nr, MOVE_BODY, true) : before.step(c, r, nc, nr)),
       };
       return splitBetween(a, walkGroups(area, after));
     };
@@ -25811,12 +26172,40 @@ export class Kernel {
   }
 
   /**
+   * World items (exact ids) and placeable modules (`world.place`) the Engineer receives in the changing part of `forge.code`, `forge.fix` and
+   * `mechanic.design`. Reads only world definitions (never player files, wanderer text, handmade cards or player-edited modules), within
+   * `ENGINEER_CONTEXT_LIMIT`.
+   */
+  engineerContext(hint?: string): EngineerContext {
+    const fromWanderer = (m: ModuleEntry | undefined): boolean =>
+      !m || m.manifest.origin === 'disco' || this.repo.lastAuthorOf(m.manifestPath) === 'player';
+    const items = [...this.content.items.values()]
+      .filter((d) => {
+        const src = this.content.itemSource.get(d.id);
+        return !src || !fromWanderer(this.modules.get(src));
+      })
+      .map((d) => ({
+        id: d.id,
+        name: d.name,
+        category: d.category,
+        ...(d.slot ? { slot: d.slot } : {}),
+        ...(d.equippable ? { equippable: true } : {}),
+        ...(d.bonus ? { bonus: d.bonus } : {}),
+      }));
+    const placeables = [...this.modules.values()]
+      .filter((m) => this.plainThing(m) && !fromWanderer(m))
+      .map((m) => ({ id: m.manifest.id, name: m.manifest.name, ...(m.manifest.unique ? { unique: true } : {}) }));
+    return buildEngineerContext(items, placeables, { hint });
+  }
+
+  /**
    * The Forge of mechanics: the Council adds a mechanic (equipment, a quiver, a reputation…) as a
    * system module with a panel and Lua logic; validated (panel cleaned, code compiled, dry-loaded).
    */
   async forgeMechanic(request: string, chi?: string): Promise<{ ok: boolean; id?: string; summary: string }> {
     const asker = chi ?? this.payerNow();
     const items = [...this.content.items.values()].filter((d) => d.equippable || d.slot || ['weapon', 'clothing'].includes(d.category)).map((d) => `${d.name}${d.slot ? ` [${d.slot}]` : ` (${d.category})`}${d.bonus ? ` ${JSON.stringify(d.bonus)}` : ''}`);
+    const worldContext = this.engineerContext(request).text;
     const mechanics = this.uiPanels().map((p) => p.panel.title);
     const scene: CaseScene = {
       terrains: Object.entries(this.palette).filter(([c]) => c !== '?').slice(0, CASE_SCENE).map(([c, t]) => `${c} ${t.name}`),
@@ -25829,7 +26218,7 @@ export class Kernel {
     for (let attempt = 0; attempt < 2; attempt++) {
       let d;
       try {
-        d = await designMechanic(this.council, request, { items, mechanics, scene, feedback, chi }, engineer);
+        d = await designMechanic(this.council, request, { items, mechanics, worldContext, scene, feedback, chi }, engineer);
       } catch (e) {
         this.noteShortfall({ request: request, who: asker, agent: 'engineer', task: 'mechanic.design', outcome: 'error', reason: (e as Error).message });
         return { ok: false, summary: `L'Ingegnere non riesce: ${(e as Error).message}` };
@@ -26950,6 +27339,8 @@ export class Kernel {
       nearest: (x, y, r, tag) => k.nearest(x, y, r, tag),
       interiorPoints: (structure) => k.interiorPoints(structure),
       homePoints: (place) => k.homePoints(place),
+      lotOnFoot: (place, lotIndex) => k.lotOnFoot(place as Chunk, lotIndex),
+      tileOnFoot: (place, tile) => k.tileOnFoot(place as Chunk, tile),
       // A place of the people is always one of the kernel's chunks: the port hands out no other.
       saveChunkSoon: (ch) => k.saveChunkSoon(ch as Chunk),
       spawnLot: (ch, origin, stage) => k.spawnLot(ch as Chunk, origin, stage),
@@ -27569,14 +27960,15 @@ export class Kernel {
           chi,
           engineer: this.engineerRequest('forge.code'),
           existingIds: ids,
-          paletteCodes: Object.keys(this.palette).filter((c) => c !== '?' && !this.palette[c].solid),
-          paletteNames: Object.keys(this.palette).filter((c) => c !== '?' && !this.palette[c].solid).map((c) => this.palette[c].name),
+          paletteCodes: Object.keys(this.palette).filter((c) => c !== '?' && !this.palette[c].solid && !isCrossingTerrain(this.palette[c])),
+          paletteNames: Object.keys(this.palette).filter((c) => c !== '?' && !this.palette[c].solid && !isCrossingTerrain(this.palette[c])).map((c) => this.palette[c].name),
           permissive,
           existingNames: [...this.modules.values()].filter((m) => m.manifest.kind === 'entity' || m.manifest.kind === 'item').map((m) => m.manifest.name),
           media: this.media(),
           ...(takeable !== undefined ? { takeable } : {}),
           ...(piece ? { piece } : {}),
           ...(ride ? { line: ride.line } : {}),
+          worldContext: this.engineerContext(prompt).text,
           onMissing: (gaps) => this.noteReportedGaps(gaps, { request: prompt, who: asker, agent: 'engineer', task: 'forge.code' }),
         },
         (m, logic) => this.validator.validateForged(m, logic, new Set(ids), { media: this.media(), gap: { request: prompt, task: 'forge.code', who: asker, seen: seenApiGaps } }),
@@ -27635,12 +28027,15 @@ export class Kernel {
     const seenMissing = new Set<string>();
     const repairReq = `riparare ${m[1]}.${m[2]}: ${message}`;
     const engineer = this.engineerRequest('forge.fix');
+    const currentLogic = this.repo.working[entry.logicPath] ?? '';
+    const worldContext = this.engineerContext(`${entry.manifest.name} ${entry.manifest.description ?? ''} ${currentLogic}`).text;
     let feedback = '';
     for (let round = 0; round < 2; round++) {
       try {
-        const logic = await repairLogic(this.council, entry.manifest, this.repo.working[entry.logicPath] ?? '', message, feedback, (gaps) =>
+        const logic = await repairLogic(this.council, entry.manifest, currentLogic, message, feedback, (gaps) =>
           this.noteReportedGaps(gaps, { request: repairReq, agent: 'engineer', task: 'forge.fix', seen: seenMissing }),
           engineer,
+          worldContext,
         );
         const errors = [...this.validator.checkLua(entry.logicPath, logic), ...this.validator.checkApi(logic, { module: m[1], request: repairReq, task: 'forge.fix', seen: seenApiGaps })];
         if (errors.length) {

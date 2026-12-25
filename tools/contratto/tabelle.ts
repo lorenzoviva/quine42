@@ -174,8 +174,8 @@ export function contractTables(): Record<string, string> {
 
   const council = [
     table(
-      ['Compito', 'Agente', 'Manopola', 'Tetto', 'Forma', 'Scrive'],
-      CENSUS.map((c) => [code(c.compito), agentName(c.agente), c.coefficiente ? `${COEFFICIENT_INFO[c.coefficiente].nome} (${code(c.coefficiente)})` : 'nessuna: la Genesi', c.tetto ? code(c.tetto) : '—', SHAPE[c.shape], c.writes.length ? c.writes.map(code).join(', ') : '—']),
+      ['Compito', 'Agente', 'Manopola', 'Tetto', 'Token', 'Forma', 'Scrive'],
+      CENSUS.map((c) => [code(c.compito), agentName(c.agente), c.coefficiente ? `${COEFFICIENT_INFO[c.coefficiente].nome} (${code(c.coefficiente)})` : 'nessuna: la Genesi', c.tetto ? code(c.tetto) : '—', c.maxOutputTokens ? String(c.maxOutputTokens) : '—', SHAPE[c.shape], c.writes.length ? c.writes.map(code).join(', ') : '—']),
     ),
     '',
     `${CENSUS.length} compiti: ${CENSUS.filter((c) => c.shape === 'json').length} rispondono con un JSON, ${CENSUS.filter((c) => c.shape === 'text').length} con un testo loro, ${CENSUS.filter((c) => c.shape === 'choice').length} sono decisioni chiuse; ${CENSUS.filter((c) => c.writes.length).length} scrivono nell'universo.`,

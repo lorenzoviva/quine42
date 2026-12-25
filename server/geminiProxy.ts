@@ -11,6 +11,9 @@ import path from 'node:path';
 import type { Connect, Plugin } from 'vite';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { billedModel, cacheable, costOf, ESTIMATED, EXPLICIT_CACHE, PRICES } from '../src/kernel/ai/prices';
+import { clampMaxOutputTokens, DEFAULT_MAX_OUTPUT_TOKENS } from '../src/kernel/ai/models';
+import { maxOutputTokensFor } from '../src/kernel/coefficients';
+import { TASK_HEADER } from '../src/kernel/ai/compatible';
 import { dailySpend, restoreDaily, writeSpendFile } from './spendFile';
 
 const UPSTREAM = 'https://generativelanguage.googleapis.com/v1beta/models';
@@ -54,6 +57,28 @@ export interface GateAnswer {
 }
 
 const refusal = (status: number, message: string): GateAnswer => ({ status, text: JSON.stringify({ error: { message } }) });
+
+/**
+ * Rewrites `generationConfig.maxOutputTokens` server-side so a client never decides or removes the ceiling: clamped to `maxOutputTokensFor(task)`
+ * when a task is named, else `DEFAULT_MAX_OUTPUT_TOKENS` (8 192).
+ */
+export function geminiRequest(body: string, task?: string): { body: string; maxTokens: number } | { error: string; status: number } {
+  let j: unknown;
+  try {
+    j = JSON.parse(body);
+  } catch {
+    return { status: 400, error: 'corpo non leggibile' };
+  }
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return { status: 400, error: 'non è una richiesta' };
+  const r = j as Record<string, unknown>;
+  const cap = task !== undefined ? maxOutputTokensFor(task) : DEFAULT_MAX_OUTPUT_TOKENS;
+  const gen = r.generationConfig && typeof r.generationConfig === 'object' && !Array.isArray(r.generationConfig) ? (r.generationConfig as Record<string, unknown>) : {};
+  const maxTokens = clampMaxOutputTokens(gen.maxOutputTokens, cap);
+  return {
+    maxTokens,
+    body: JSON.stringify({ ...r, generationConfig: { ...gen, maxOutputTokens: maxTokens } }),
+  };
+}
 
 /** The models a `universe.json` names: its text model and the Sculptor's. */
 export function modelsOfConfig(json: string): string[] {
@@ -121,16 +146,18 @@ export class GeminiGate {
    * One call to Google. A refusal is an answer; a failed connection throws, so that each door says it in its own way.
    * What fails with no answer stays counted: Gemini may have generated and billed it anyway.
    */
-  async forward(model: string, body: string, signal?: AbortSignal | null): Promise<GateAnswer> {
+  async forward(model: string, body: string, signal?: AbortSignal | null, task?: string): Promise<GateAnswer> {
     if (!this.opts.apiKey) return refusal(503, 'GEMINI_API_KEY mancante in .env');
     if (!this.allows(model)) return refusal(403, 'modello non ammesso');
     const bytes = Buffer.byteLength(body);
     if (bytes > MAX_BODY) return refusal(413, 'richiesta troppo grande');
-    const named = this.namedCacheRefusal(model, body);
+    const req = geminiRequest(body, task);
+    if ('error' in req) return refusal(req.status, req.error);
+    const named = this.namedCacheRefusal(model, req.body);
     if (named) return named;
     this.roll();
     const day = this.day;
-    const hold = costOf(billedModel(model), { prompt: bytes / 4, output: HELD_OUTPUT_TOKENS }, day) ?? 0;
+    const hold = costOf(billedModel(model), { prompt: bytes / 4, output: Math.min(HELD_OUTPUT_TOKENS, req.maxTokens) }, day) ?? 0;
     if (this.spent + this.held + hold > this.cap) return refusal(STATUS_CAP, 'tetto di spesa del giorno raggiunto');
     this.held += hold;
     let cost = hold;
@@ -138,7 +165,7 @@ export class GeminiGate {
       const upstream = await this.fetchImpl(`${UPSTREAM}/${model}:generateContent`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': this.opts.apiKey },
-        body,
+        body: req.body,
         ...(signal ? { signal } : {}),
       });
       const text = await upstream.text();
@@ -244,7 +271,9 @@ export class GeminiGate {
         return new Response(w.text, { status: w.status, headers: { 'Content-Type': 'application/json' } });
       }
       const model = MODEL_IN_PATH.exec(String(input))?.[1] ?? '';
-      const r = await this.forward(model, String(init?.body ?? ''), init?.signal);
+      const headers = init?.headers as Record<string, string> | undefined;
+      const task = headers?.[TASK_HEADER];
+      const r = await this.forward(model, String(init?.body ?? ''), init?.signal, typeof task === 'string' ? task : undefined);
       return new Response(r.text, { status: r.status, headers: { 'Content-Type': 'application/json' } });
     }) as typeof fetch;
   }
@@ -363,8 +392,9 @@ export function geminiRoute(gate: GeminiGate): Connect.NextHandleFunction {
     if ((!m && !caches) || req.method !== 'POST') return send(res, 404, { error: { message: 'endpoint sconosciuto' } });
     // A form of another site cannot send this type without asking first.
     if (!/^application\/json\b/i.test(req.headers['content-type'] ?? '')) return send(res, 415, { error: { message: 'solo JSON' } });
+    const task = req.headers[TASK_HEADER];
     readBody(req)
-      .then((body) => (m ? gate.forward(m[1], body) : gate.writeCache(body)))
+      .then((body) => (m ? gate.forward(m[1], body, undefined, typeof task === 'string' ? task : undefined) : gate.writeCache(body)))
       .then((answer) => send(res, answer.status, answer.text))
       .catch((e: Error) => {
         if (e instanceof TooLarge) {

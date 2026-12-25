@@ -74,3 +74,154 @@ export class EngineerRequest {
     this.dearest = Math.max(this.dearest, usd);
   }
 }
+
+/** Hard character ceiling of the Engineer's world context block (items + placeable modules), kept in the prompt so the system head stays cached. */
+export const ENGINEER_CONTEXT_LIMIT = 4_800;
+
+export interface EngineerItemEntry {
+  id: string;
+  name: string;
+  category: string;
+  slot?: string;
+  equippable?: boolean;
+  bonus?: Record<string, number>;
+}
+
+export interface EngineerPlaceableEntry {
+  id: string;
+  name: string;
+  unique?: boolean;
+}
+
+export interface EngineerContext {
+  items: string[];
+  placeables: string[];
+  text: string;
+}
+
+const ITEMS_HEAD = 'Items of the world (use these exact ids with inventory.* and items.*): ';
+const PLACES_HEAD = 'Placeable modules (use these exact ids with world.place): ';
+
+const flat = (s: unknown, max: number): string =>
+  String(s ?? '')
+    .replace(/[\s\u0000-\u001f\u007f]+/g, ' ')
+    .trim()
+    .slice(0, max);
+
+const hintTokens = (text: string | undefined): string[] =>
+  !text
+    ? []
+    : [
+        ...new Set(
+          text
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .split(/[^a-z0-9]+/)
+            .filter((w) => w.length >= 3),
+        ),
+      ];
+
+function relevance(haystack: string, tokens: readonly string[]): number {
+  if (!tokens.length) return 0;
+  const norm = haystack
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  let score = 0;
+  for (const t of tokens) if (norm.includes(t)) score++;
+  return score;
+}
+
+function packLine(head: string, entries: readonly string[], budget: number): { kept: string[]; line: string } {
+  if (!entries.length) {
+    const none = `${head}none.`;
+    return { kept: [], line: none.length <= budget ? none : none.slice(0, Math.max(0, budget)) };
+  }
+  const kept: string[] = [];
+  let used = head.length;
+  for (let i = 0; i < entries.length; i++) {
+    const e = entries[i];
+    const rem = entries.length - (i + 1);
+    const sep = kept.length ? 2 : 0;
+    const suffix = rem > 0 ? ` (+${rem} more)` : '';
+    if (used + sep + e.length + suffix.length <= budget) {
+      kept.push(e);
+      used += sep + e.length;
+    } else break;
+  }
+  const dropped = entries.length - kept.length;
+  const body = kept.length ? `${kept.join(', ')}${dropped > 0 ? ` (+${dropped} more)` : ''}` : dropped > 0 ? `(+${dropped} more)` : 'none.';
+  const line = `${head}${body}`;
+  return { kept, line: line.length <= budget ? line : line.slice(0, Math.max(0, budget)) };
+}
+
+/**
+ * Selects the items and placeable modules (`world.place`) the Engineer sees in the changing part of `forge.code`, `forge.fix` and
+ * `mechanic.design`, within a strict character ceiling (`ENGINEER_CONTEXT_LIMIT`). `hint` (e.g. the request) only ranks existing world entries
+ * when a large world exceeds the ceiling and is never copied into the output; only sanitized kernel metadata enters the prompt.
+ */
+export function buildEngineerContext(
+  items: readonly EngineerItemEntry[],
+  placeables: readonly EngineerPlaceableEntry[],
+  opts: { hint?: string; limit?: number } = {},
+): EngineerContext {
+  const limit = Math.max(200, Math.floor(opts.limit ?? ENGINEER_CONTEXT_LIMIT));
+  const tokens = hintTokens(opts.hint);
+
+  const cleanItems = items
+    .map((d) => {
+      const id = flat(d.id, 64);
+      const name = flat(d.name, 64);
+      const category = flat(d.category || 'misc', 24);
+      const slot = d.slot ? flat(d.slot, 24) : '';
+      const bonusEntries = d.bonus ? Object.entries(d.bonus).filter(([, v]) => typeof v === 'number' && Number.isFinite(v)) : [];
+      const bonus = bonusEntries.length ? ` ${JSON.stringify(Object.fromEntries(bonusEntries))}` : '';
+      const formatted = `${name} = ${id}${slot ? ` [${slot}]` : ''} (${category})${bonus}`;
+      return { id, name, category, worn: !!(d.equippable || slot || bonusEntries.length), score: relevance(`${id} ${name} ${category} ${slot}`, tokens), formatted };
+    })
+    .filter((d) => d.id && d.name);
+
+  // Order: (1) hint matches, (2) wearable/equipped/bonus items, (3) round-robin across categories so no single category crowds out the rest.
+  const matchedItems = cleanItems.filter((d) => d.score > 0).sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+  const wornItems = cleanItems.filter((d) => d.score === 0 && d.worn).sort((a, b) => a.id.localeCompare(b.id));
+  const byCat = new Map<string, typeof cleanItems>();
+  for (const d of cleanItems) {
+    if (d.score > 0 || d.worn) continue;
+    const list = byCat.get(d.category) ?? [];
+    list.push(d);
+    byCat.set(d.category, list);
+  }
+  const cats = [...byCat.keys()].sort();
+  for (const cat of cats) byCat.get(cat)!.sort((a, b) => a.id.localeCompare(b.id));
+  const restItems: typeof cleanItems = [];
+  for (let round = 0; ; round++) {
+    let added = false;
+    for (const cat of cats) {
+      const entry = byCat.get(cat)![round];
+      if (entry) {
+        restItems.push(entry);
+        added = true;
+      }
+    }
+    if (!added) break;
+  }
+  const orderedItems = [...matchedItems, ...wornItems, ...restItems].map((d) => d.formatted);
+
+  const orderedPlaceables = placeables
+    .map((p) => {
+      const id = flat(p.id, 64);
+      const name = flat(p.name, 64);
+      return { id, name, unique: !!p.unique, score: relevance(`${id} ${name}`, tokens), formatted: `${name} = ${id}${p.unique ? ' (unique)' : ''}` };
+    })
+    .filter((p) => p.id && p.name)
+    .sort((a, b) => b.score - a.score || Number(a.unique) - Number(b.unique) || a.id.localeCompare(b.id))
+    .map((p) => p.formatted);
+
+  const avail = limit - 1; // '\n' between the two lines
+  const placeShare = Math.max(PLACES_HEAD.length + 12, Math.floor(avail * 0.3));
+  const p1 = packLine(PLACES_HEAD, orderedPlaceables, Math.min(placeShare, avail - ITEMS_HEAD.length - 12));
+  const i1 = packLine(ITEMS_HEAD, orderedItems, avail - p1.line.length);
+  const p2 = p1.kept.length < orderedPlaceables.length ? packLine(PLACES_HEAD, orderedPlaceables, avail - i1.line.length) : p1;
+  return { items: i1.kept, placeables: p2.kept, text: `${i1.line}\n${p2.line}` };
+}

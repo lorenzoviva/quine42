@@ -3,8 +3,10 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
-import { parseArgs } from '../tools/generazione/genera';
+import { parseArgs, stampLogLine as stampGeneraLine } from '../tools/generazione/genera';
+import { stampLogLine as stampServiLine } from '../tools/abbonamenti/servi';
 import { BEFORE_TAG, enlargeByDensity, isDirectRun } from '../lab/scripts/taglia-minima';
 import { bundledFiles } from '../src/kernel/bundle';
 import { Kernel } from '../src/kernel/kernel';
@@ -15,7 +17,7 @@ import { regenerationTargets, requestOf } from '../src/kernel/regenerate';
 
 // The generator (T88; outside the places of the tasks since T569, ADR-0285): plain `.mjs`, imported by a computed URL so tsc does not look for a declaration.
 type Storia = { t: string; residuo: number }[];
-type Budget = Record<string, { residuo: number; sessione?: number; storia?: Storia; resetSettimana?: string; slot?: number; tetto?: number; fermoFino?: string; sospeso?: boolean }>;
+type Budget = Record<string, { residuo: number; sessione?: number; storia?: Storia; resetSettimana?: string; slot?: number; tetto?: number; fermoFino?: string; sospeso?: boolean; contatori?: Array<{ nome: string; finestra: string; residuo: number; reset?: string }> }>;
 type Decision = { azione: string; motivo?: string; tetto?: number; universo?: { universo: string } };
 type Gen = {
   REGEN_MODES: string[];
@@ -36,17 +38,34 @@ type Gen = {
   directCommand(cmd: string[], repo: string, o?: { execPath?: string }): string[];
   Generator: new (o: Record<string, unknown>) => {
     tick(o: { budget: Budget; stopping?: boolean; nowMs?: number }): Decision;
+    tickAsync(o: { budget: Budget; stopping?: boolean; nowMs?: number; probe?: unknown }): Promise<Decision>;
     load(): Record<string, any>;
     running(): boolean;
     stop(motivo: string, budget?: Budget): void;
     describe(budget?: Budget): string[];
     spawnLogged(cmd: string[], log: string): number | undefined;
   };
-  setGeneratorSwitch(file: string, spento: boolean, chi?: string): void;
+  setGeneratorSwitch(file: string, spento: boolean, chi?: string, opts?: { historyFile?: string; nowMs?: number }): void;
   generatorConf(config: Record<string, unknown>): Record<string, unknown>;
+  MAX_HISTORY_LINES: number;
+  readGeneratorHistory(file: string): Array<Record<string, any>>;
+  appendGeneratorHistory(file: string, event: Record<string, unknown>, maxLines?: number): boolean;
+  reconstructGeneratorHistory(o: Record<string, unknown>): Array<Record<string, any>>;
+  ensureGeneratorHistory(o: Record<string, unknown>): Array<Record<string, any>>;
+  countLogSteps(text: string): { fatti?: number; passiAvviati: number; ultimoPasso?: string; ultimoPassoDal?: string };
+  parseQueueLog(text: string, meta?: Record<string, unknown>): { limiti: Array<Record<string, any>>; fermo?: Record<string, any> };
+  generatorNetworkError(logText: string, outcome?: { esito: string; motivo?: string }): string | undefined;
+  inspectQueue(universesDir: string, provider: string, opts?: Record<string, unknown>): { servitore: Record<string, any> | null; inVolo: Array<Record<string, any>>; inAttesa: Array<Record<string, any>> };
+  buildGeneratorSnapshot(o: Record<string, unknown>): Record<string, any>;
+  readGeneratorRunLogs(id: string, o: Record<string, unknown>): Record<string, any> | null;
+};
+type WebMod = {
+  handleApi(method: string, rawUrl: string, body?: unknown, opts?: Record<string, unknown>): { status: number; data: Record<string, any> };
+  renderHtml(): string;
 };
 const G = (await import(pathToFileURL(path.resolve('tools/pipeline/generatore.mjs')).href)) as Gen;
 const P = (await import(pathToFileURL(path.resolve('tools/pipeline/pipeline.mjs')).href)) as Record<string, unknown>;
+const W = (await import(pathToFileURL(path.resolve('tools/pipeline/web.mjs')).href)) as WebMod;
 
 const NOW = Date.parse('2026-11-08T12:00:00.000Z');
 const H = 3_600_000;
@@ -699,5 +718,588 @@ describe('le riparazioni dal generatore: argomenti a elenco, libreria/oggetti, s
     expect(legacyTarget!.request.aspetto).toMatch(/a building one enters, with the door at the front/);
     // Un landmark o un `obj-*` di classe `building` resta `building` senza porta.
     expect(requestOf('obj-fornace-da-calce', { class: 'building', name: 'Fornace da calce' }, []).classe).toBe('building');
+  });
+});
+
+describe('scheda Generatore, storia, ricostruzione del passato, ora nei registri e rotte (T814)', () => {
+  const dirs: string[] = [];
+  afterEach(() => { for (const d of dirs.splice(0)) fs.rmSync(d, { recursive: true, force: true }); });
+
+  const T0 = Date.parse('2026-12-25T10:00:00.000Z');
+  const RESET_T = new Date(T0 + 48 * H).toISOString();
+  const makeBudget = (o: Partial<Budget[string]> = {}): Budget => ({
+    claude: {
+      residuo: 60,
+      sessione: 80,
+      resetSettimana: RESET_T,
+      contatori: [
+        { nome: 'Current session', finestra: '5 ore', residuo: o.sessione ?? 80, reset: new Date(T0 + 2 * H).toISOString() },
+        { nome: 'Current week', finestra: 'settimana', residuo: o.residuo ?? 60, reset: RESET_T },
+      ],
+      ...o,
+    },
+  });
+
+  const makeWorld = (generazione?: Record<string, unknown>[]) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gen-t814-'));
+    dirs.push(dir);
+    const stateDir = path.join(dir, '.pipeline');
+    const logs = path.join(stateDir, 'log');
+    const progressDir = path.join(dir, 'universes', '.generation');
+    const queueDir = path.join(dir, 'universes', '.queue');
+    fs.mkdirSync(logs, { recursive: true });
+    fs.mkdirSync(progressDir, { recursive: true });
+    fs.mkdirSync(queueDir, { recursive: true });
+    const procs: Array<{ pid: number; args: string[]; alive: boolean }> = [];
+    let nextPid = 5000;
+    const spawnFn = (cmd: string, args: string[]) => {
+      const p = { pid: nextPid++, args: [cmd, ...args], alive: true };
+      procs.push(p);
+      return { pid: p.pid, on() {}, unref() {} };
+    };
+    const config = {
+      riserva: 2,
+      sogliaUnSolo: 2,
+      maxParalleli: 2,
+      approvazione: 'manuale',
+      orchestratore: 'claude',
+      providers: { claude: { cmd: 'claude', modello: 'Opus' } },
+      limiti: { provider: { claude: 3 } },
+      generatore: { provider: 'claude', sessioneMinima: 30, sessioneArresto: 15, comando: ['genera', '{universo}', '--tema', '{ambientazione}', '--tetto', '{tetto}'], coda: ['npm', 'run', 'abbonamento'] },
+      generazione: generazione ?? [
+        { universo: 'orichalcum', ambientazione: 'steampunk', tettoSettimana: 25 },
+        { universo: 'neapolis', ambientazione: 'moderno', tettoSettimana: 25 },
+      ],
+    };
+    const stateFile = path.join(stateDir, 'generatore.json');
+    const switchFile = path.join(stateDir, 'generatore-spento.json');
+    const historyFile = path.join(stateDir, 'generatore-storia.jsonl');
+    const netStateFile = path.join(stateDir, 'rete.json');
+    const reportFile = path.join(stateDir, 'diario.md');
+    const isAlive = (pid: number) => Boolean(procs.find((x) => x.pid === pid)?.alive);
+    const kill = (pid: number) => { const p = procs.find((x) => x.pid === pid); if (p) p.alive = false; };
+    const gen = new G.Generator({
+      config, repo: dir, logs, stateFile, switchFile, historyFile, reportFile, netStateFile,
+      spawnFn, kill, isAlive,
+    });
+    const end = (line: string) => {
+      const run = gen.load().corrente;
+      fs.writeFileSync(run.log, `${line}\n`);
+      procs.find((p) => p.pid === run.pid)!.alive = false;
+    };
+    return { dir, stateDir, logs, progressDir, queueDir, procs, config, stateFile, switchFile, historyFile, netStateFile, reportFile, isAlive, kill, gen, end };
+  };
+
+  it('storia: partenza, errore, ritentativo a sei ore, fermata e ripresa, rete, accensione/spegnimento e riavvio con processo vivo', async () => {
+    const w = makeWorld([{ universo: 'orichalcum', ambientazione: 'steampunk', tettoSettimana: 25 }]);
+
+    // 1. Prima partenza
+    w.gen.tick({ budget: makeBudget(), nowMs: T0 });
+    const run1 = w.gen.load().corrente;
+    expect(run1.id).toBeTruthy();
+    expect(run1.logCoda).toMatch(/^generatore-coda-.*\.log$/);
+
+    // 2. Riavvio della pipeline con la generazione ancora viva: NON è una ripresa, nessun nuovo evento!
+    const genRestarted = new G.Generator({
+      config: w.config, repo: w.dir, logs: w.logs, stateFile: w.stateFile, switchFile: w.switchFile,
+      historyFile: w.historyFile, reportFile: w.reportFile, netStateFile: w.netStateFile,
+      spawnFn: () => { throw new Error('non deve rilanciare un processo vivo'); },
+      kill: w.kill, isAlive: w.isAlive,
+    });
+    expect(genRestarted.tick({ budget: makeBudget(), nowMs: T0 + 60_000 }).azione).toBe('continua');
+    let hist = G.readGeneratorHistory(w.historyFile);
+    expect(hist).toHaveLength(1);
+    expect(hist[0]).toMatchObject({ evento: 'partenza', tipo: 'prima', voce: 'orichalcum', id: run1.id });
+
+    // 3. Fermata per finestra 5 ore -> ripresa con da='finestra'
+    w.gen.tick({ budget: makeBudget({ sessione: 10 }), nowMs: T0 + 5 * 60_000 });
+    w.gen.tick({ budget: makeBudget({ sessione: 80 }), nowMs: T0 + 10 * 60_000 });
+    hist = G.readGeneratorHistory(w.historyFile);
+    expect(hist[1]).toMatchObject({ evento: 'fermata', da: 'finestra', id: run1.id });
+    expect(hist[2]).toMatchObject({ evento: 'partenza', tipo: 'ripresa', da: 'finestra', voce: 'orichalcum' });
+
+    // 4. Fine in errore -> ritentativo dopo 6 ore col numero 1
+    w.end('passo modello:m1 [2026-12-25T10:12:00Z]\nerrore: modello:m1: claude: risposta vuota dalla CLI (non ripetuta) — 0 passi in questa esecuzione [2026-12-25T10:13:00Z]');
+    w.gen.tick({ budget: makeBudget(), nowMs: T0 + 15 * 60_000 });
+    hist = G.readGeneratorHistory(w.historyFile);
+    const errEv = hist.at(-1)!;
+    expect(errEv).toMatchObject({ evento: 'fine', esito: 'errore', passi: 0 });
+    expect(errEv.riprova).toBe(new Date(T0 + 15 * 60_000 + 6 * H).toISOString());
+
+    // Dopo 6 ore e 1 minuto: parte il ritentativo #1
+    w.gen.tick({ budget: makeBudget(), nowMs: T0 + 6 * H + 16 * 60_000 });
+    hist = G.readGeneratorHistory(w.historyFile);
+    expect(hist.at(-1)).toMatchObject({ evento: 'partenza', tipo: 'ritentativo', tentativo: 1, da: 'errore', voce: 'orichalcum' });
+
+    // 5. Caduta rete e ritorno rete (con durata), poi ripresa da 'rete'
+    w.end('errore: fetch failed ECONNRESET — 0 passi in questa esecuzione');
+    const dropAt = T0 + 6 * H + 20 * 60_000;
+    w.gen.tick({ budget: makeBudget(), nowMs: dropAt });
+    hist = G.readGeneratorHistory(w.historyFile);
+    expect(hist.some((e) => e.evento === 'fine' && e.esito === 'rete')).toBe(true);
+    expect(hist.some((e) => e.evento === 'rete_caduta')).toBe(true);
+
+    // Sonda rete fallita, poi riuscita: registra rete_tornata con durata e riparte con da='rete'
+    await w.gen.tickAsync({ budget: makeBudget(), nowMs: dropAt + 2 * 60_000, probe: async () => ({ ok: false, motivo: 'ECONNRESET' }) });
+    await w.gen.tickAsync({ budget: makeBudget(), nowMs: dropAt + 5 * 60_000, probe: async () => ({ ok: true }) });
+    hist = G.readGeneratorHistory(w.historyFile);
+    const back = hist.find((e) => e.evento === 'rete_tornata');
+    expect(back).toBeDefined();
+    expect(back!.durataMs).toBeGreaterThanOrEqual(5 * 60_000);
+    expect(hist.at(-1)).toMatchObject({ evento: 'partenza', tipo: 'ripresa', da: 'rete' });
+
+    // 6. Autore spegne e riaccende
+    G.setGeneratorSwitch(w.switchFile, true, 'autore', { historyFile: w.historyFile, nowMs: dropAt + 6 * 60_000 });
+    w.gen.tick({ budget: makeBudget(), nowMs: dropAt + 7 * 60_000 });
+    G.setGeneratorSwitch(w.switchFile, false, 'autore', { historyFile: w.historyFile, nowMs: dropAt + 8 * 60_000 });
+    hist = G.readGeneratorHistory(w.historyFile);
+    expect(hist.some((e) => e.evento === 'spento' && e.chi === 'autore')).toBe(true);
+    expect(hist.some((e) => e.evento === 'acceso' && e.chi === 'autore')).toBe(true);
+  });
+
+  it('storia: tiene al più 2 000 righe, salta righe rotte e non ferma il generatore se il file non si scrive', () => {
+    const w = makeWorld([{ universo: 'orichalcum', ambientazione: 'steampunk', tettoSettimana: 25 }]);
+    // 2005 righe -> ne restano 2000 (le ultime)
+    const lines = Array.from({ length: 2004 }, (_, i) => JSON.stringify({ t: new Date(T0 + i * 1000).toISOString(), evento: 'acceso', n: i }));
+    fs.writeFileSync(w.historyFile, `${lines.join('\n')}\n`);
+    G.appendGeneratorHistory(w.historyFile, { t: new Date(T0 + 2004 * 1000).toISOString(), evento: 'spento', n: 2004 });
+    const trimmed = G.readGeneratorHistory(w.historyFile);
+    expect(trimmed).toHaveLength(G.MAX_HISTORY_LINES);
+    expect(trimmed[0].n).toBe(5);
+    expect(trimmed.at(-1)!.n).toBe(2004);
+
+    // Righe rotte e non-oggetti vengono saltate senza eccezioni
+    fs.writeFileSync(w.historyFile, `{"evento":"acceso","t":"${new Date(T0).toISOString()}"}\n{rotta!!\n123\n[]\n{"evento":"spento","t":"${new Date(T0 + 1000).toISOString()}"}\n`);
+    expect(G.readGeneratorHistory(w.historyFile).map((e) => e.evento)).toEqual(['acceso', 'spento']);
+
+    // File non scrivibile (una cartella al posto del file): il generatore continua normalmente
+    const badPath = path.join(w.stateDir, 'storia-bloccata');
+    fs.mkdirSync(badPath, { recursive: true });
+    const genUnwritable = new G.Generator({
+      config: w.config, repo: w.dir, logs: w.logs, stateFile: w.stateFile, switchFile: w.switchFile,
+      historyFile: badPath, reportFile: w.reportFile, netStateFile: w.netStateFile,
+      spawnFn: (cmd: string, args: string[]) => {
+        const p = { pid: 9001, args: [cmd, ...args], alive: true };
+        w.procs.push(p);
+        return { pid: p.pid, on() {}, unref() {} };
+      },
+      kill: w.kill, isAlive: w.isAlive,
+    });
+    expect(() => genUnwritable.tick({ budget: makeBudget(), nowMs: T0 })).not.toThrow();
+    expect(genUnwritable.load().corrente?.pid).toBe(9001);
+  });
+
+  it('ricostruzione del passato una volta sola su esempi veri dai registri e dal diario', () => {
+    const w = makeWorld();
+    const writeLog = (name: string, content: string, mtimeIso: string) => {
+      const f = path.join(w.logs, name);
+      fs.writeFileSync(f, content);
+      const t = new Date(mtimeIso);
+      fs.utimesSync(f, t, t);
+    };
+
+    // 1. Esempio vero: tempo scaduto su orichalcum (rigenera modelli)
+    writeLog(
+      'generatore-orichalcum-2026-11-28T15-43-00-171Z.log',
+      [
+        'rigenerazione dei modelli: 30 tipi (7 mobili, 16 strutture, 3 edifici, 4 figure) su 25 luoghi pianificati',
+        'passo rigenera:struttura-il-capannone-dei-telai-a-vapor',
+        'errore: rigenera:struttura-il-capannone-dei-telai-a-vapor: claude: tempo scaduto (non ripetuta) — 19 passi in questa esecuzione',
+      ].join('\n'),
+      '2026-11-28T17:26:49.000Z',
+    );
+    // 2. Esempio vero: risposta vuota dalla CLI su sidera
+    writeLog(
+      'generatore-sidera-2026-11-28T17-26-48-772Z.log',
+      [
+        'passo rigenera:obj-panca-della-tettoia-dei',
+        'passo rigenera:sidera-capsula-criogenica',
+        'passo rigenera:sidera-estrattore-plasma',
+        'errore: rigenera:sidera-estrattore-plasma: claude: risposta vuota dalla CLI (non ripetuta) — 2 passi in questa esecuzione',
+      ].join('\n'),
+      '2026-11-28T17:33:32.000Z',
+    );
+    writeLog(
+      'generatore-coda-2026-11-28T17-26-48-772Z.log',
+      '[servi] Richiesta 00mx0ou8qw-0djem0: error (risposta vuota dalla CLI), speso 27.82 $ di 100.00 $ questo mese (la CLI dice 27.82 $)\n',
+      '2026-11-28T17:33:31.000Z',
+    );
+    // 3. Esempio vero: Credit balance is too low + la Genesi non è riuscita su aurora
+    writeLog(
+      'generatore-aurora-2026-11-30T22-22-00-919Z.log',
+      [
+        'passo genesi',
+        '  Il Concilio si riunisce',
+        'errore: genesi: la Genesi non è riuscita (1 scritture del passo non scritte) — 0 passi in questa esecuzione',
+      ].join('\n'),
+      '2026-11-30T22:22:30.000Z',
+    );
+    writeLog(
+      'generatore-coda-2026-11-30T22-22-00-919Z.log',
+      '[servi] Mi fermo: errore CLI (claude): Credit balance is too low, speso 74.13 $ di 86.01 $ questo mese (la CLI dice 74.13 $).\n',
+      '2026-11-30T22:22:25.000Z',
+    );
+    // 4. Esempio vero: limite abbonamento claude raggiunto + fermata dal diario + ripresa
+    writeLog(
+      'generatore-orichalcum-2026-12-18T11-01-31-460Z.log',
+      'passo libreria:structure:forno\n',
+      '2026-12-18T11:46:24.000Z',
+    );
+    writeLog(
+      'generatore-coda-2026-12-18T11-01-31-460Z.log',
+      [
+        '[servi] Richiesta 00mxsx8oyy-1cb8dk: limit (limite abbonamento claude raggiunto, reset alle 2026-12-18T15:00:00.000Z)',
+        '[servi] Limite raggiunto per claude. Pausa fino al reset: 2026-12-18T15:00:00.000Z (~13000s)...',
+      ].join('\n'),
+      '2026-12-18T11:46:20.000Z',
+    );
+    writeLog(
+      'generatore-orichalcum-2026-12-18T15-02-46-039Z.log',
+      'passo libreria:structure:mulino\nfinito — 1 passi in questa esecuzione\n',
+      '2026-12-18T15:35:59.000Z',
+    );
+
+    fs.writeFileSync(w.reportFile, [
+      '- [2026-11-28T15:43:00.500Z] generatore: rigenera i modelli di orichalcum su claude, tetto 25 % della settimana (speso finora 0 %)',
+      '- [2026-11-28T17:26:49.073Z] generatore: orichalcum errore (rigenera:struttura-il-capannone-dei-telai-a-vapor: claude: tempo scaduto (non ripetuta)), speso 0 % in questa esecuzione',
+      '- [2026-11-28T17:26:49.200Z] generatore: rigenera i modelli di sidera su claude, tetto 25 % della settimana (speso finora 0 %)',
+      '- [2026-11-28T17:33:32.081Z] generatore: sidera errore (rigenera:sidera-estrattore-plasma: claude: risposta vuota dalla CLI (non ripetuta)), speso 0 % in questa esecuzione',
+      '- [2026-12-18T11:01:31.695Z] generatore: rigenera la libreria di orichalcum (giro voci-sole) su claude, tetto 10 % della settimana (speso finora 0 %)',
+      '- [2026-12-18T11:46:24.530Z] generatore: fermo orichalcum (claude è fermo o sospeso), il lavoro fatto resta e riprende da lì',
+      '- [2026-12-18T15:02:46.039Z] generatore: rigenera la libreria di orichalcum (giro voci-sole) su claude, tetto 10 % della settimana (speso finora 6 %)',
+      '- [2026-12-18T15:35:59.686Z] generatore: orichalcum finito, speso 3 % in questa esecuzione',
+    ].join('\n') + '\n');
+
+    expect(fs.existsSync(w.historyFile)).toBe(false);
+    const events = G.ensureGeneratorHistory({ historyFile: w.historyFile, logsDir: w.logs, reportFile: w.reportFile, provider: 'claude' });
+    expect(fs.existsSync(w.historyFile)).toBe(true);
+
+    const byId = (id: string) => events.filter((e) => e.id === id);
+    expect(byId('orichalcum-2026-11-28T15-43-00-171Z')[1]).toMatchObject({ esito: 'errore', passi: 19, motivo: expect.stringMatching(/tempo scaduto/) });
+    expect(byId('sidera-2026-11-28T17-26-48-772Z')[1]).toMatchObject({ esito: 'errore', passi: 2, motivo: expect.stringMatching(/risposta vuota dalla CLI/), logCoda: 'generatore-coda-2026-11-28T17-26-48-772Z.log' });
+    // Aurora senza riga del diario: la spesa resta vuota (non inventata), l'esito viene dal log
+    const auroraEnd = byId('aurora-2026-11-30T22-22-00-919Z')[1];
+    expect(auroraEnd).toMatchObject({ esito: 'errore', passi: 0, motivo: expect.stringMatching(/la Genesi non è riuscita/) });
+    expect(auroraEnd.speso).toBeUndefined();
+    // Queue log parsing per Credit balance e limite abbonamento
+    expect(G.parseQueueLog(fs.readFileSync(path.join(w.logs, 'generatore-coda-2026-11-30T22-22-00-919Z.log'), 'utf8')).fermo?.messaggio).toMatch(/Credit balance is too low/);
+    expect(G.parseQueueLog(fs.readFileSync(path.join(w.logs, 'generatore-coda-2026-12-18T11-01-31-460Z.log'), 'utf8')).limiti).toEqual([
+      expect.objectContaining({ reset: '2026-12-18T15:00:00.000Z', pausaSecondi: 13000 }),
+    ]);
+    // Orichalcum voci-sole: prima fermata (provider), poi ripresa (da='provider'), poi finito con speso=3
+    expect(byId('orichalcum-2026-12-18T11-01-31-460Z')[1]).toMatchObject({ evento: 'fermata', voce: 'orichalcum:rigenera-libreria-voci-sole', da: 'provider' });
+    expect(byId('orichalcum-2026-12-18T15-02-46-039Z')[0]).toMatchObject({ evento: 'partenza', tipo: 'ripresa', da: 'provider', voce: 'orichalcum:rigenera-libreria-voci-sole' });
+    expect(byId('orichalcum-2026-12-18T15-02-46-039Z')[1]).toMatchObject({ evento: 'fine', esito: 'finito', passi: 1, speso: 3 });
+
+    // Seconda chiamata: legge il file senza ricostruire di nuovo (anche se un log viene tolto)
+    fs.rmSync(path.join(w.logs, 'generatore-aurora-2026-11-30T22-22-00-919Z.log'));
+    const cached = G.ensureGeneratorHistory({ historyFile: w.historyFile, logsDir: w.logs, reportFile: w.reportFile, provider: 'claude' });
+    expect(cached).toHaveLength(events.length);
+  });
+
+  it('ora in fondo ai registri di genera.ts e servi.ts: senza millesimi, e readOutcome / generatorNetworkError / countLogSteps leggono nuovi e vecchi', () => {
+    const at = new Date('2026-12-25T18:30:05.789Z');
+    const stepLine = stampGeneraLine('passo modello:casa-comune', at);
+    const outcomeLine = stampGeneraLine('tetto: usato 5 % della settimana, il tetto è 5 % — 16 passi in questa esecuzione', at);
+    const errNetLine = stampGeneraLine('errore: fetch failed ECONNRESET — 0 passi in questa esecuzione', at);
+    const serviLine = stampServiLine('[servi] Limite raggiunto per claude. Pausa fino al reset: 2026-12-25T22:00:00.000Z (~12000s)...', at);
+
+    expect(stepLine).toBe('passo modello:casa-comune [2026-12-25T18:30:05Z]');
+    expect(outcomeLine).toMatch(/^tetto: .* — 16 passi in questa esecuzione \[2026-12-25T18:30:05Z\]$/);
+    expect(serviLine).toMatch(/\[2026-12-25T18:30:05Z\]$/);
+    expect(stepLine).not.toContain('.789');
+
+    // Nuovi registri con ora
+    expect(G.readOutcome(`${stepLine}\n${outcomeLine}\n`)).toEqual({ esito: 'tetto', motivo: 'usato 5 % della settimana, il tetto è 5 %' });
+    expect(G.generatorNetworkError(errNetLine)).toMatch(/ECONNRESET/);
+    expect(G.countLogSteps(`${stepLine}\n`)).toMatchObject({ ultimoPasso: 'modello:casa-comune', ultimoPassoDal: '2026-12-25T18:30:05Z' });
+    expect(G.parseQueueLog(serviLine).limiti[0]).toMatchObject({ t: '2026-12-25T18:30:05Z', reset: '2026-12-25T22:00:00.000Z', pausaSecondi: 12000 });
+
+    // Vecchi registri senza ora
+    expect(G.readOutcome('passo genesi\nfinito — 1 passi in questa esecuzione\n')).toEqual({ esito: 'finito' });
+    expect(G.countLogSteps('passo genesi\n')).toMatchObject({ ultimoPasso: 'genesi' });
+    expect(G.countLogSteps('passo genesi\n').ultimoPassoDal).toBeUndefined();
+  });
+
+  it('rotte /api/generatore e /api/generatore/<id>: tutti gli stati, nessun prompt, *.presa.json vecchie ignorate, nessun path traversal', () => {
+    const w = makeWorld([
+      { universo: 'orichalcum', ambientazione: 'steampunk', tettoSettimana: 25 },
+      { universo: 'neapolis', ambientazione: 'moderno', tettoSettimana: 10 },
+    ]);
+    const apiOpts = (extra: Record<string, unknown> = {}) => ({
+      repo: w.dir, stateDir: w.stateDir, config: w.config, isAlive: w.isAlive, nowMs: T0, ...extra,
+    });
+
+    // Caso 1: senza nessun file
+    const emptyDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gen-empty-'));
+    dirs.push(emptyDir);
+    const emptyRes = W.handleApi('GET', '/api/generatore', {}, { repo: emptyDir, stateDir: path.join(emptyDir, '.pipeline'), config: { providers: { claude: { cmd: 'claude' } }, generatore: {}, generazione: [] }, nowMs: T0 });
+    expect(emptyRes.status).toBe(200);
+    expect(emptyRes.data).toMatchObject({ stato: 'fermo', lista: [], storia: [] });
+    expect(emptyRes.data.problemi).toMatchObject({ vociInErrore: [], passiFalliti: [], passiLasciati: [], limiti: [], rete: null });
+
+    // Caso 2: in corso (fasi, passo in corso con ora, coda con beat vivo, presa vecchia esclusa, niente prompt)
+    fs.writeFileSync(path.join(w.stateDir, 'budget.json'), JSON.stringify(makeBudget()));
+    fs.writeFileSync(path.join(w.progressDir, 'orichalcum.json'), JSON.stringify({
+      passi: ['genesi', 'libreria:weights:a', 'luogo:0,0', 'luogo:1,0', 'modello:m1'],
+      tetto: 25,
+      consumo: { reset: RESET_T, ultimo: 40, speso: 6 },
+      tries: { 'modello:m2': 2, 'modello:m3': 3 },
+    }));
+    w.gen.tick({ budget: makeBudget(), nowMs: T0 });
+    const run = w.gen.load().corrente;
+    fs.writeFileSync(run.log, 'passo genesi [2026-12-25T10:00:05Z]\npasso luogo:0,1 [2026-12-25T10:01:00Z]\n');
+    fs.writeFileSync(path.join(w.logs, run.logCoda), '[servi] Avvio servitore per «claude» [2026-12-25T10:00:01Z]\n[servi] Richiesta r1: limit (limite abbonamento claude raggiunto, reset alle 2026-12-25T14:00:00.000Z) [2026-12-25T10:01:30Z]\n[servi] Limite raggiunto per claude. Pausa fino al reset: 2026-12-25T14:00:00.000Z (~14300s)... [2026-12-25T10:01:30Z]\n');
+    // Heartbeat vivo del servitore
+    const beatPid = w.procs[0].pid;
+    fs.writeFileSync(path.join(w.queueDir, 'servitore-claude.json'), JSON.stringify({ pid: beatPid, tempo: new Date(T0 + 2 * 60_000 - 5000).toISOString() }));
+    // Richiesta presa VECCHIA (nata prima dell'esecuzione -> resto di processo ucciso, non conta!)
+    fs.writeFileSync(path.join(w.queueDir, '00old.presa.json'), JSON.stringify({
+      id: '00old', provider: 'claude', agent: 'narrator', task: 'old.task', system: 'SEGRETO_OLD', prompt: 'PROMPT_SEGRETO_OLD', creata: new Date(T0 - 60_000).toISOString(),
+    }));
+    // Richiesta presa NUOVA (in volo) e richiesta IN ATTESA (con prompt che NON deve mai uscire!)
+    fs.writeFileSync(path.join(w.queueDir, '00live.presa.json'), JSON.stringify({
+      id: '00live', provider: 'claude', agent: 'sculptor', task: 'model.sculpt', system: 'SYS_SEGRETO', prompt: 'PROMPT_SEGRETO_VOLO', creata: new Date(T0 + 30_000).toISOString(),
+    }));
+    fs.writeFileSync(path.join(w.queueDir, '00wait.richiesta.json'), JSON.stringify({
+      id: '00wait', provider: 'claude', agent: 'cartographer', task: 'place.plan', system: 'SYS_SEGRETO', prompt: 'PROMPT_SEGRETO_ATTESA', creata: new Date(T0 + 45_000).toISOString(),
+    }));
+
+    const liveRes = W.handleApi('GET', '/api/generatore', {}, apiOpts({ nowMs: T0 + 2 * 60_000 }));
+    expect(liveRes.status).toBe(200);
+    const liveJson = JSON.stringify(liveRes.data);
+    expect(liveJson).not.toContain('PROMPT_SEGRETO');
+    expect(liveJson).not.toContain('SYS_SEGRETO');
+    expect(liveJson).not.toContain('old.task');
+    expect(liveRes.data.stato).toBe('in corso');
+    expect(liveRes.data.adessoDettaglio.corrente).toMatchObject({
+      id: run.id,
+      voce: 'orichalcum',
+      passoCorrente: { id: 'luogo:0,1', dal: '2026-12-25T10:01:00Z' },
+    });
+    const luoghiPhase = liveRes.data.adessoDettaglio.corrente.fasi.find((f: any) => f.id === 'luoghi');
+    expect(luoghiPhase).toMatchObject({ fatti: 2, totale: 25, mancano: 23, inCorso: true });
+    expect(liveRes.data.adessoDettaglio.coda.servitore?.vivo).toBe(true);
+    expect(liveRes.data.adessoDettaglio.coda.inVolo).toEqual([{ agente: 'sculptor', compito: 'model.sculpt', ora: new Date(T0 + 30_000).toISOString() }]);
+    expect(liveRes.data.adessoDettaglio.coda.inAttesa).toEqual([{ agente: 'cartographer', compito: 'place.plan', ora: new Date(T0 + 45_000).toISOString() }]);
+    expect(liveRes.data.problemi.passiFalliti).toEqual([{ voce: 'orichalcum', universo: 'orichalcum', passo: 'modello:m2', tentativi: 2, maxTentativi: 3 }]);
+    expect(liveRes.data.problemi.passiLasciati).toEqual([{ voce: 'orichalcum', universo: 'orichalcum', passo: 'modello:m3', tentativi: 3, maxTentativi: 3 }]);
+    expect(liveRes.data.problemi.limiti).toHaveLength(1);
+    expect(liveRes.data.problemi.limiti[0]).toMatchObject({ attiva: true, pausaSecondi: 14300, reset: '2026-12-25T14:00:00.000Z' });
+
+    // GET /api/generatore/<id>: legge i due registri dell'esecuzione nota, rifiuta percorsi / id sconosciuti
+    const logsOk = W.handleApi('GET', `/api/generatore/${encodeURIComponent(run.id)}`, {}, apiOpts());
+    expect(logsOk.status).toBe(200);
+    expect(logsOk.data.log.righe.join('\n')).toContain('passo luogo:0,1');
+    expect(logsOk.data.logCoda.righe.join('\n')).toContain('Limite raggiunto');
+    expect(W.handleApi('GET', '/api/generatore/..%2F..%2F.env', {}, apiOpts()).status).toBe(404);
+    expect(W.handleApi('GET', '/api/generatore/non-esiste', {}, apiOpts()).status).toBe(404);
+    // Anche un file reale in logsDir non presente nella storia viene rifiutato
+    fs.writeFileSync(path.join(w.logs, 'generatore-segreto-2026-12-25T00-00-00-000Z.log'), 'segreto');
+    expect(W.handleApi('GET', '/api/generatore/segreto-2026-12-25T00-00-00-000Z', {}, apiOpts()).status).toBe(404);
+
+    // Caso 3: in errore (voce fallita, riprova a +6h)
+    w.end('errore: modello:m2: claude: tempo scaduto — 0 passi in questa esecuzione');
+    w.gen.tick({ budget: makeBudget({ sessione: 10 }), nowMs: T0 + 3 * 60_000 });
+    const errRes = W.handleApi('GET', '/api/generatore', {}, apiOpts({ nowMs: T0 + 4 * 60_000 }));
+    expect(errRes.data.stato).toBe('errore');
+    expect(errRes.data.problemi.vociInErrore).toHaveLength(1);
+    expect(errRes.data.problemi.vociInErrore[0]).toMatchObject({ voce: 'orichalcum', motivo: expect.stringMatching(/tempo scaduto/) });
+    expect(errRes.data.adessoDettaglio.coda.inVolo).toEqual([]); // nessun processo in corso -> nessuna .presa.json conta
+
+    // Caso 4: rete giù
+    fs.writeFileSync(w.netStateFile, JSON.stringify({
+      claude: { stato: 'giu', caduta: new Date(T0).toISOString(), motivo: 'rete (ECONNRESET)', tentativi: 3, prossimo: new Date(T0 + 10 * 60_000).toISOString() },
+    }));
+    const netRes = W.handleApi('GET', '/api/generatore', {}, apiOpts({ nowMs: T0 + 4 * 60_000 }));
+    expect(netRes.data.stato).toBe('errore');
+    expect(netRes.data.problemi.rete).toMatchObject({ chiave: 'claude', motivo: 'rete (ECONNRESET)', tentativi: 3 });
+    expect(netRes.data.adessoDettaglio.riparteMotivo).toBe('prossimo controllo rete');
+
+    // Caso 5: al tetto settimanale (tutte le voci al tetto -> fermo con riparte al reset)
+    fs.rmSync(w.netStateFile, { force: true });
+    fs.writeFileSync(w.stateFile, JSON.stringify({
+      universi: {
+        orichalcum: { stato: 'tetto', t: new Date(T0).toISOString(), fino: RESET_T },
+        neapolis: { stato: 'tetto', t: new Date(T0).toISOString(), fino: RESET_T },
+      },
+      attesa: 'nessun universo da generare',
+    }));
+    const capRes = W.handleApi('GET', '/api/generatore', {}, apiOpts({ nowMs: T0 + 5 * 60_000 }));
+    expect(capRes.data.stato).toBe('fermo');
+    expect(capRes.data.adessoDettaglio.riparte).toBe(RESET_T);
+    expect(capRes.data.lista.every((x: any) => x.stato === 'tetto')).toBe(true);
+
+    // Caso 6: fermo (spento dall'autore)
+    G.setGeneratorSwitch(w.switchFile, true, 'autore', { historyFile: w.historyFile, nowMs: T0 + 6 * 60_000 });
+    const offRes = W.handleApi('GET', '/api/generatore', {}, apiOpts({ nowMs: T0 + 7 * 60_000 }));
+    expect(offRes.data.stato).toBe('fermo');
+    expect(offRes.data.spento).toBe(true);
+    expect(offRes.data.adessoDettaglio.riparte).toBeNull();
+
+    // GET /api/stato riporta generatoreStato leggero per il badge della scheda
+    const stRes = W.handleApi('GET', '/api/stato', {}, apiOpts({ nowMs: T0 + 7 * 60_000 }));
+    expect(stRes.status).toBe(200);
+    expect(stRes.data.generatoreStato).toBe('fermo');
+  });
+
+  it('pagina web: lo script compila, chiede /api/generatore solo a scheda aperta e disegna tutti i 6 casi senza errori', async () => {
+    const html = W.renderHtml();
+    expect(html).toContain('data-view="generatore"');
+    expect(html).toContain('id="view-generatore"');
+    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+    expect(scripts).toHaveLength(1);
+    const script = scripts[0][1];
+    expect(() => new vm.Script(script)).not.toThrow();
+
+    // DOM minimale per eseguire lo script della pagina in sandbox vm e verificare il rendering dei 6 casi
+    const els = new Map<string, any>();
+    const makeEl = (id = '', tag = 'DIV') => {
+      const classes = new Set<string>();
+      const listeners = new Map<string, Array<(e?: any) => void>>();
+      const el: any = {
+        id, tagName: tag, dataset: {}, style: {}, value: '', checked: false,
+        innerHTML: '', textContent: '', className: '', title: '',
+        scrollTop: 0, scrollLeft: 0, scrollHeight: 0, clientHeight: 0,
+        parentElement: null, children: [],
+        classList: {
+          add: (...cs: string[]) => cs.forEach((c) => classes.add(c)),
+          remove: (...cs: string[]) => cs.forEach((c) => classes.delete(c)),
+          toggle: (c: string, force?: boolean) => (force === undefined ? (classes.has(c) ? classes.delete(c) : classes.add(c)) : (force ? classes.add(c) : classes.delete(c))),
+          contains: (c: string) => classes.has(c),
+        },
+        setAttribute() {},
+        getAttribute() { return null; },
+        contains: () => false,
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        addEventListener(ev: string, fn: (e?: any) => void) {
+          if (!listeners.has(ev)) listeners.set(ev, []);
+          listeners.get(ev)!.push(fn);
+        },
+        click() { for (const fn of listeners.get('click') ?? []) fn({}); },
+      };
+      if (id) els.set(id, el);
+      return el;
+    };
+    const getEl = (id: string) => els.get(id) ?? makeEl(id);
+    const genBtn = makeEl('tab-gen', 'BUTTON');
+    genBtn.dataset.view = 'generatore';
+    const viewGen = makeEl('view-generatore', 'SECTION');
+
+    const fetched: string[] = [];
+    const sandbox: Record<string, any> = {
+      console, Date, Math, Number, String, Boolean, Array, Object, Map, Set, JSON, RegExp, Error, Promise,
+      encodeURIComponent, decodeURIComponent, isNaN, isFinite,
+      setTimeout: () => 1, clearTimeout: () => {}, setInterval: () => 1,
+      localStorage: { getItem: () => null, setItem: () => {} },
+      getSelection: () => '',
+      fetch: async (url: string) => {
+        fetched.push(url);
+        const emptyState = {
+          orchestratore: { provider: 'claude', stato: {}, inCoda: [], sforzo: 'high' },
+          config: { orchestrabili: ['claude'], piani: {}, abbonamenti: {}, abilitati: ['claude'], permessoOrchestrare: {} },
+          modalita: { modo: 'automatica', descrizione: 'automatica' },
+          budget: {}, code: { inCorso: [], daIntegrare: [], pronti: [], daApprovare: [], daStimare: [], bloccati: [], inAttesa: [] },
+          tasks: [], chat: [], eventi: [], finiti: [], consumi: [], domande: [], domandeAperte: 0, generatoreStato: 'fermo',
+        };
+        if (url === '/api/stato') return { ok: true, json: async () => emptyState };
+        if (url === '/api/conversazioni') return { ok: true, json: async () => [] };
+        if (url === '/api/generatore') return { ok: true, json: async () => ({ stato: 'fermo', adesso: new Date(T0).toISOString(), lista: [], storia: [], problemi: {}, adessoDettaglio: {} }) };
+        return { ok: true, json: async () => ({}) };
+      },
+      document: {
+        activeElement: null,
+        scrollingElement: makeEl('root', 'HTML'),
+        documentElement: makeEl('doc', 'HTML'),
+        getElementById: (id: string) => getEl(id),
+        querySelector: (sel: string) => (sel === '.tab-btn[data-view="generatore"]' ? genBtn : null),
+        querySelectorAll: (sel: string) => (sel === '.tab-btn[data-view]' ? [genBtn] : sel === '.view' ? [viewGen] : []),
+        addEventListener() {},
+      },
+    };
+    sandbox.window = sandbox;
+    vm.runInNewContext(script, sandbox);
+    await new Promise((r) => setTimeout(r, 20));
+    // Al caricamento iniziale (scheda Lavagne attiva) /api/generatore NON viene chiesta!
+    expect(fetched).toContain('/api/stato');
+    expect(fetched).not.toContain('/api/generatore');
+    // Aprendo la scheda Generatore viene chiesta /api/generatore
+    genBtn.click();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(fetched).toContain('/api/generatore');
+
+    // Disegna tutti e 6 i casi (in corso, fermo, errore, al tetto, rete giù, senza file)
+    const cases: Array<Record<string, any>> = [
+      {
+        adesso: new Date(T0).toISOString(), stato: 'in corso', acceso: true, spento: false, provider: 'claude', api: false, via: 'coda',
+        adessoDettaglio: {
+          inCorso: true,
+          corrente: { id: 'ori-1', voce: 'orichalcum', universo: 'orichalcum', pid: 123, dal: new Date(T0 - 60_000).toISOString(), tetto: 25, spesoSettimana: 5, spesoEsecuzione: 2, passoCorrente: { id: 'luogo:0,1', dal: new Date(T0 - 20_000).toISOString() }, fasi: [{ id: 'luoghi', etichetta: 'Luoghi', fatti: 2, totale: 25, mancano: 23, inCorso: true }] },
+          coda: { servitore: { vivo: true, pid: 124, battito: new Date(T0 - 5000).toISOString(), etaSecondi: 5 }, inVolo: [{ agente: 'sculptor', compito: 'model.sculpt', ora: new Date(T0 - 10_000).toISOString() }], inAttesa: [] },
+          budget: { sessione: 80, residuo: 50, sessioneMinima: 30, sessioneArresto: 15 },
+        },
+        problemi: { vociInErrore: [], passiFalliti: [], passiLasciati: [], limiti: [], rete: null },
+        lista: [{ indice: 1, voce: 'orichalcum', universo: 'orichalcum', tipo: 'genera', stato: 'in corso', speso: 5, tettoSettimana: 25, passiFatti: 3, passiFalliti: 0, passiLasciati: 0 }],
+        storia: [{ id: 'ori-1', voce: 'orichalcum', universo: 'orichalcum', inizio: new Date(T0 - 60_000).toISOString(), durataMs: 60_000, tipo: 'prima', passi: 3, speso: 2, esito: 'in corso' }],
+        eventiSistema: [], universi: ['orichalcum'],
+      },
+      {
+        adesso: new Date(T0).toISOString(), stato: 'fermo', acceso: false, spento: true, provider: 'claude', api: false, via: 'coda',
+        adessoDettaglio: { inCorso: false, attesa: 'spento dall’autore', riparte: null, coda: { servitore: null, inVolo: [], inAttesa: [] }, budget: { sessione: 70, residuo: 50 } },
+        problemi: { vociInErrore: [], passiFalliti: [], passiLasciati: [], limiti: [], rete: null },
+        lista: [], storia: [], eventiSistema: [{ t: new Date(T0).toISOString(), evento: 'spento', chi: 'autore' }], universi: [],
+      },
+      {
+        adesso: new Date(T0).toISOString(), stato: 'errore', acceso: true, spento: false, provider: 'claude', api: false, via: 'coda',
+        adessoDettaglio: { inCorso: false, attesa: 'nessun universo da generare', riparte: new Date(T0 + 6 * H).toISOString(), riparteMotivo: 'ritentativo orichalcum', coda: { servitore: null, inVolo: [], inAttesa: [] }, budget: {} },
+        problemi: {
+          vociInErrore: [{ voce: 'orichalcum', universo: 'orichalcum', motivo: 'risposta vuota dalla CLI', t: new Date(T0).toISOString(), riprova: new Date(T0 + 6 * H).toISOString() }],
+          passiFalliti: [{ voce: 'orichalcum', universo: 'orichalcum', passo: 'modello:m1', tentativi: 2, maxTentativi: 3 }],
+          passiLasciati: [{ voce: 'orichalcum', universo: 'orichalcum', passo: 'modello:m2', tentativi: 3, maxTentativi: 3 }],
+          limiti: [{ voce: 'orichalcum', reset: new Date(T0 + H).toISOString(), pausaSecondi: 3600, attiva: true, messaggio: 'limite abbonamento claude raggiunto' }],
+          rete: null,
+        },
+        lista: [{ indice: 1, voce: 'orichalcum', universo: 'orichalcum', tipo: 'genera', stato: 'errore', motivo: 'risposta vuota dalla CLI', speso: 0, tettoSettimana: 25, passiFatti: 0, passiFalliti: 1, passiLasciati: 1 }],
+        storia: [{ id: 'ori-err', voce: 'orichalcum', universo: 'orichalcum', inizio: new Date(T0 - 60_000).toISOString(), durataMs: 30_000, tipo: 'ritentativo', tentativo: 1, da: 'errore', passi: 0, speso: 0, esito: 'errore', motivo: 'risposta vuota dalla CLI' }],
+        eventiSistema: [], universi: ['orichalcum'],
+      },
+      {
+        adesso: new Date(T0).toISOString(), stato: 'fermo', acceso: true, spento: false, provider: 'claude', api: false, via: 'coda',
+        adessoDettaglio: { inCorso: false, attesa: 'nessun universo da generare', riparte: RESET_T, riparteMotivo: 'reset settimana', coda: { servitore: null, inVolo: [], inAttesa: [] }, budget: { sessione: 80, residuo: 30, resetSettimana: RESET_T } },
+        problemi: { vociInErrore: [], passiFalliti: [], passiLasciati: [], limiti: [], rete: null },
+        lista: [{ indice: 1, voce: 'orichalcum', universo: 'orichalcum', tipo: 'genera', stato: 'tetto', fino: RESET_T, speso: 25, tettoSettimana: 25, passiFatti: 10, passiFalliti: 0, passiLasciati: 0 }],
+        storia: [{ id: 'ori-cap', voce: 'orichalcum', universo: 'orichalcum', inizio: new Date(T0 - 120_000).toISOString(), durataMs: 60_000, tipo: 'ripresa', da: 'finestra', passi: 4, speso: 5, esito: 'tetto' }],
+        eventiSistema: [], universi: ['orichalcum'],
+      },
+      {
+        adesso: new Date(T0).toISOString(), stato: 'errore', acceso: true, spento: false, provider: 'claude', api: false, via: 'coda',
+        adessoDettaglio: { inCorso: false, attesa: 'rete giù (ECONNRESET)', riparte: new Date(T0 + 5 * 60_000).toISOString(), riparteMotivo: 'prossimo controllo rete', coda: { servitore: null, inVolo: [], inAttesa: [] }, budget: {} },
+        problemi: { vociInErrore: [], passiFalliti: [], passiLasciati: [], limiti: [], rete: { chiave: 'claude', stato: 'giu', caduta: new Date(T0 - 60_000).toISOString(), motivo: 'rete (ECONNRESET)', tentativi: 2, prossimo: new Date(T0 + 5 * 60_000).toISOString() } },
+        lista: [], storia: [], eventiSistema: [{ t: new Date(T0 - 60_000).toISOString(), evento: 'rete_caduta', rete: 'claude', motivo: 'rete (ECONNRESET)' }], universi: [],
+      },
+      {
+        adesso: new Date(T0).toISOString(), stato: 'fermo', acceso: true, spento: false, provider: 'claude', api: false, via: 'coda',
+        adessoDettaglio: { inCorso: false, attesa: 'nessun universo da generare', riparte: null, coda: { servitore: null, inVolo: [], inAttesa: [] }, budget: {} },
+        problemi: { vociInErrore: [], passiFalliti: [], passiLasciati: [], limiti: [], rete: null },
+        lista: [], storia: [], eventiSistema: [], universi: [],
+      },
+    ];
+    for (const c of cases) {
+      expect(() => sandbox.renderGenerator(c)).not.toThrow();
+      expect(getEl('gen-tab-status').textContent).toBe(c.stato);
+    }
+    // Verifica rendering di elementi chiave dell'ultimo caso e del caso errore
+    sandbox.renderGenerator(cases[0]);
+    expect(getEl('gen-now').innerHTML).toContain('luogo:0,1');
+    expect(getEl('gen-now').innerHTML).toContain('mancano 23');
+    expect(getEl('gen-now').innerHTML).toContain('model.sculpt');
+    sandbox.renderGenerator(cases[2]);
+    expect(getEl('gen-problems').innerHTML).toContain('risposta vuota dalla CLI');
+    expect(getEl('gen-problems').innerHTML).toContain('2/3');
+    expect(getEl('gen-problems').innerHTML).toContain('3/3');
+    expect(getEl('gen-history-tbody').innerHTML).toContain('ritentativo #1');
+    sandbox.renderGenerator(cases[3]);
+    expect(getEl('gen-history-tbody').innerHTML).toContain('ripresa (finestra 5h)');
   });
 });

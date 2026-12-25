@@ -2,11 +2,11 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
-- **D/T808 (aperta, 25/12):** le case con qualcosa davanti alla porta: 1) `T810`, mobili, gradini e acqua lasciano libera la soglia (13 case su 209 nei sei universi), consiglio sì; 2) venti modelli vecchi un po' stretti ma percorribili, consiglio A, restano come sono: `domande/T808.md`.
-- **D/T787 (aperta in parte, 24/12):** il banco dell'Ingegnere: 1) `T804` (i difetti del kernel) approvato dall'autore e integrato il 25/12; **resta `T805`** (l'Ingegnere avvertito di oggetti e trappole, e un tetto ai token di risposta), consiglio sì: ora aspetta solo quel sì (colonna «Da approvare / stimare» della pagina); 2) la forma di `T788`, consiglio A, il ciclo corretto solo a `max` su Opus e a `standard` su Haiku, con una prova da circa 0,30 $ su Flash-Lite: `domande/T787.md`.
+- **D/T808 (aperta in parte, 25/12):** le case con qualcosa davanti alla porta: 1) `T810` approvato dall'autore e integrato il 25/12; 2) venti modelli vecchi un po' stretti ma percorribili, consiglio A, restano come sono (senza risposta non cambia niente): `domande/T808.md`.
+- **D/T787 (chiusa, autore 25/12: 1 A → `T804`, `T805`; 2 A → `T788`, il pacchetto più il ciclo corretto solo a `max` su Opus e a `standard` su Haiku, con una prova da circa 0,30 $ su Flash-Lite):** `domande/T787.md`.
 - **D/T786 (aperta, 24/12):** 1) il testo libero che un modulo manda al Concilio parte solo su OpenRouter a ritenzione zero, mai sulla chiave di Google; consiglio A, resta così; 2) la chiave di OpenRouter ha finito il suo limite (403): alzarlo, poi la prova da pochi millesimi: `domande/T786.md`.
-- **D/tempo (aperta, 24/12):** `T774` ha dato pioggia, neve e nebbia ai moduli, ma nessuno le usa; consiglio A, un modulo del seme dopo `T784`, con gli abitanti che lo sanno (circa 4 %): `domande/tempo-atmosferico.md`.
-- **D/npm-test (aperta, 24/12):** `npm test` nei worktree dei task parte col vitest sbagliato e non esegue niente; consiglio A, tre righe di `package.json`, e nello stesso task l'ora giusta dei limiti di `agy`: `domande/npm-test.md`.
+- **D/tempo (chiusa, autore 25/12: A → `T813`, il tempo atmosferico in un modulo del seme, con gli abitanti che lo sanno):** `domande/tempo-atmosferico.md`.
+- **D/npm-test (chiusa, autore 25/12: A → `T812`, integrato il 25/12, vale dal riavvio a fine `T743`: la pipeline rifà da sé `node_modules/.bin` e legge l'ora giusta dei limiti di `agy`):** `domande/npm-test.md`.
 - **D/due-Claude (chiusa, autore 23/12: A → due task di Claude insieme fino al 24/12 17:00 CET, `T770` subito; poi di nuovo uno):** `domande/due-claude-fino-al-reset.md`.
 - **D/T768 (chiusa, autore 23/12: tutte A, tranne 5 B → catena `T771`-`T793`, step 46, tutta in Fase I; 3 A coi tre generi):** `domande/T768.md`, studio `docs/design/confine-kernel-universo.md`.
 - **D/dopo-T744 (chiusa, autore 23/12: tutte A → `T767`, poi `T770` il treno nella libreria, poi `T743` sull'abbonamento, tetto 10 % della settimana per universo):** `domande/dopo-T744.md`.

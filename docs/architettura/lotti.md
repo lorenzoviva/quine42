@@ -8,7 +8,7 @@
   (`placeInside`, `floorAt`, `structureAt`); il renderer taglia la struttura in cui si è (un complesso solo sotto un tetto suo, T644, → `strutture-modulari.md`). I punti di quel pavimento
   (`interiorPoints`, anche le case degli individui) sono il centro di finestre di `INDOOR_REACH` voxel per lato, ogni colonna
   guardata, dove un corpo sta sul piano terra con le regole di `free` (`block` e `rampBlocks`, T281); `placeInside` scarta quelli
-  dove `free(x, y, INDOOR_R)` trova ciò che c'è già (un banco, un forziere). Aspetta la forma finché il suo programma corre (`Forms.settled`, al più `SETTLE_CAP_MS`): nel browser una struttura arriva dal worker in decine di secondi. Le scale sono rampe (T53a):
+  dove `free(x, y, INDOOR_R)` trova ciò che c'è già (un banco, un forziere) e, da ADR-0436, rispetta le porte reali del modello (`doorSpotsOf`, fascia `DOOR_CLEAR` 0,65 × `DOOR_BESIDE` 0,25 in `moving.ts` così l'impronta della cache forme di `doors.ts` non cambia) e verifica `insideWalk` a porte aperte sulle case piccole: un mobile già posato che non tocca nessuna porta resta dov'è, uno che ostruisce cerca un altro posto e se nessuno regge un solido non si posa; lo stesso vale all'aperto (`clearOutdoorDoor` in `applyPlan`, `spotFailure` `'door'` con `wouldSplit` a porte aperte e `footprintOf`). Aspetta la forma finché il suo programma corre (`Forms.settled`, al più `SETTLE_CAP_MS`): nel browser una struttura arriva dal worker in decine di secondi. Le scale sono rampe (T53a):
   ogni colonna di voxel ha il suo pavimento, ci si sale se è più alta al più di un gradino (0,2 caselle) di quelle vicine
   (`bodyGround`, `rampBlocks` in `forms.ts`); un muro resta un muro. Le strutture hanno più piani (T53b): una colonna ha un
   pavimento per ogni tratto di pieno (`surfaces`, `Form.levels`), il corpo sta su quello più vicino all'altezza dei suoi piedi,
@@ -306,7 +306,7 @@
   non si posa (`homeless`: resta nel piano). Le capsule a botte di `astra` (il ponte a un voxel da terra, il portello chiuso, 2,5 caselle su un
   lotto di 4) le sistema `lab/scripts/capsule-astra.ts` (ponte a terra, portello aperto che «Chiudi il portello» chiude, `vpt` 14: 3,6
   caselle, ruolo `dwelling`); il programma prima e dopo e la cuccetta in `lab/banco/capsule/`, la prova `tests/capsula-abitabile.test.ts`.
-- **Le sale scavate** (ADR-0436): un ambiente che timbra un `dungeon` non dà lotti (`ChunkPlan.carved`, `dugOut` in `layout.ts`): una casa posata sopra restava chiusa
+- **Le sale scavate** (ADR-0438): un ambiente che timbra un `dungeon` non dà lotti (`ChunkPlan.carved`, `dugOut` in `layout.ts`): una casa posata sopra restava chiusa
   dalla roccia fra le sale. Un piano di prima non ha il segno e tiene le sue case.
 - <a id="la-media-dal-metro"></a>**La Media dal metro** (ADR-0377, T718, contratto 0.14, kernel 0.14.0; passo TM2 dello studio
   [`taglia-minima-abitabile.md`](../design/taglia-minima-abitabile.md), assorbe T676a): una struttura Media è il monolocale di 4 × 4 × 4 caselle a

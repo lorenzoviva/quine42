@@ -15,7 +15,8 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { answer, beat, type QueuedRequest } from '../../server/subscriptionQueue';
-import { parseJson } from '../../src/kernel/ai/models';
+import { clampMaxOutputTokens, parseJson } from '../../src/kernel/ai/models';
+import { maxOutputTokensFor } from '../../src/kernel/coefficients';
 import type { Provider, QueuedAnswer } from '../../src/kernel/ai/subscription';
 // @ts-expect-error pipeline.mjs is untyped plain JS
 import { cliSaid, usageLimit } from '../pipeline/pipeline.mjs';
@@ -94,6 +95,7 @@ export interface ServeStepResult {
   status?: 'ok' | 'error' | 'limit' | 'isolation' | 'billing' | 'cap';
   text?: string;
   errore?: string;
+  truncated?: boolean;
   reset?: Date;
   usage?: QueuedAnswer['usage'];
 }
@@ -279,33 +281,72 @@ export function extractUsage(rawJson: unknown): QueuedAnswer['usage'] | undefine
   return undefined;
 }
 
+/** Matches Claude CLI's own message when an answer exceeds `CLAUDE_CODE_MAX_OUTPUT_TOKENS`. */
+const TRUNCATED_RE = /exceeded.*output token maximum|CLAUDE_CODE_MAX_OUTPUT_TOKENS|stop_reason["':=\s]+max_tokens/i;
+
+/** Synthetic user turn injected by Claude Code 2.1+ when a turn hits `CLAUDE_CODE_MAX_OUTPUT_TOKENS` and it tries to continue. */
+const RESUME_AFTER_LIMIT_RE = /^Output token limit hit\b/i;
+
 /** Reads the JSON output produced by claude or agy with --output-format json. */
 export function readCliOutput(text: string): {
   result: string;
   error?: string | boolean;
+  truncated?: boolean;
   usage?: QueuedAnswer['usage'];
   rawJson?: unknown;
 } {
-  let json: Record<string, unknown> | undefined;
-  // With its events the answer is the `result`, and something else may come after it.
-  for (const line of text.trim().split('\n').reverse()) {
+  let resultJson: Record<string, unknown> | undefined;
+  let lastJson: Record<string, unknown> | undefined;
+  let lastAssistantId: string | undefined;
+  let lastAssistantStop: string | undefined;
+  let assistantEmittedText = false;
+  let splitByLimit = false;
+  // Walk events in chronological order so only the last turn's stop_reason counts (never an intermediate turn's)
+  // and multi-turn limit continuations after partial text are recognized (Claude Code puts only the last turn in `result`).
+  for (const line of text.trim().split('\n')) {
     try {
       const v = JSON.parse(line);
-      if (v && typeof v === 'object') {
-        json ??= v;
-        if (v.type === 'result') {
-          json = v;
-          break;
+      if (!v || typeof v !== 'object') continue;
+      lastJson = v;
+      if (v.type === 'result') {
+        resultJson = v;
+      } else if (v.type === 'assistant') {
+        const msg = v.message as { id?: unknown; stop_reason?: unknown; content?: unknown } | undefined;
+        const id = typeof msg?.id === 'string' ? msg.id : undefined;
+        const sr = typeof msg?.stop_reason === 'string' ? msg.stop_reason : undefined;
+        if (id === undefined || id !== lastAssistantId) {
+          lastAssistantId = id;
+          lastAssistantStop = sr;
+        } else if (sr !== undefined) {
+          lastAssistantStop = sr;
         }
+        const content = Array.isArray(msg?.content) ? msg.content : [];
+        if (content.some((c: unknown) => (c as { type?: unknown; text?: unknown })?.type === 'text' && typeof (c as { text?: unknown }).text === 'string' && (c as { text: string }).text.trim().length > 0)) {
+          assistantEmittedText = true;
+        }
+      } else if (v.type === 'user' && assistantEmittedText) {
+        const content = (v.message as { content?: unknown } | undefined)?.content;
+        const userText =
+          typeof content === 'string'
+            ? content
+            : Array.isArray(content)
+              ? content.map((c: unknown) => (typeof (c as { text?: unknown })?.text === 'string' ? (c as { text: string }).text : '')).join('\n')
+              : '';
+        if (RESUME_AFTER_LIMIT_RE.test(userText.trim())) splitByLimit = true;
       }
     } catch {
       /* not JSON */
     }
   }
+  let json = resultJson ?? lastJson;
+  let stopReason = (typeof resultJson?.stop_reason === 'string' ? resultJson.stop_reason : undefined) ?? lastAssistantStop;
   if (!json) {
     try {
       const v = JSON.parse(text);
-      if (v && typeof v === 'object') json = v;
+      if (v && typeof v === 'object') {
+        json = v;
+        if (typeof v.stop_reason === 'string') stopReason = v.stop_reason;
+      }
     } catch {
       json = undefined;
     }
@@ -313,10 +354,17 @@ export function readCliOutput(text: string): {
 
   const result = String(json?.result ?? json?.response ?? json?.text ?? text);
   const error = (json?.is_error as boolean) ?? json?.error ?? (json?.status === 'ERROR');
+  const truncated =
+    stopReason === 'max_tokens' ||
+    json?.subtype === 'max_tokens' ||
+    splitByLimit ||
+    (typeof error === 'string' && TRUNCATED_RE.test(error)) ||
+    (!!error && TRUNCATED_RE.test(result));
 
   return {
     result,
     error: error ? (typeof error === 'string' ? error : true) : undefined,
+    ...(truncated ? { truncated: true } : {}),
     usage: extractUsage(json),
     rawJson: json,
   };
@@ -392,6 +440,7 @@ export interface IsolatedRun {
   status: 'ok' | 'error' | 'limit' | 'isolation' | 'billing';
   text?: string;
   errore?: string;
+  truncated?: boolean;
   reset?: Date;
   usage?: QueuedAnswer['usage'];
   raw?: unknown;
@@ -419,12 +468,13 @@ async function runChecked(
   opts: { cmd?: string; timeoutMs?: number; choice?: CliChoice; apiKey?: string; workspace?: string },
 ): Promise<IsolatedRun> {
   const check = new IsolationCheck(opts.apiKey ? 'ANTHROPIC_API_KEY' : 'none');
+  const maxTokens = clampMaxOutputTokens(req.maxOutputTokens, maxOutputTokensFor(req.task));
   const { root, empty } = await runFolders('quine-coda-');
   let run: CliRunResult;
   try {
     const command = buildCliCommand(provider, req, opts.cmd, opts.choice, root);
     await writeSystemPrompt(command);
-    run = await runCli({ cmd: command.cmd, args: command.args, stdin: command.stdin, cwd: empty, env: childEnv(cliEnv(process.env), opts.apiKey, opts.workspace), timeoutMs: opts.timeoutMs ?? 15 * 60_000, onLine: (l) => check.see(l) });
+    run = await runCli({ cmd: command.cmd, args: command.args, stdin: command.stdin, cwd: empty, env: childEnv(cliEnv(process.env), opts.apiKey, opts.workspace, maxTokens), timeoutMs: opts.timeoutMs ?? 15 * 60_000, onLine: (l) => check.see(l) });
   } finally {
     // The folders go with the system prompt, whatever happened.
     await fs.rm(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }).catch(() => undefined);
@@ -444,6 +494,16 @@ async function runChecked(
   const parsed = readCliOutput(run.stdout || run.stderr);
   const raw = parsed.rawJson;
   if (run.code === 0 && !check.confirmed) return { status: 'isolation', errore: 'isolamento della CLI non confermato: nessun evento di avvio' };
+  if (parsed.truncated || TRUNCATED_RE.test(run.stderr)) {
+    return {
+      status: 'error',
+      truncated: true,
+      errore: `risposta tagliata al tetto di ${maxTokens} token (${req.task ?? 'coda'}, ${check.model ?? opts.choice?.model ?? provider})`,
+      usage: parsed.usage,
+      raw,
+      ...model,
+    };
+  }
   if (run.code !== 0 || parsed.error) {
     // A `result` that says it is an error says why in its text (an unknown model, T391).
     const said = parsed.error === true && (raw as { type?: unknown } | undefined)?.type === 'result' ? parsed.result.trim() : '';
@@ -532,7 +592,7 @@ export async function serveOne(
       markLedger(dir, { fermo: { motivo: 'i crediti API sono finiti (lo dice l’API)', t: now().toISOString() } });
     }
   }
-  await answer(dir, req.id, r.status === 'ok' ? { text: r.text, usage: r.usage } : { errore: r.errore, ...(r.usage ? { usage: r.usage } : {}) });
+  await answer(dir, req.id, r.status === 'ok' ? { text: r.text, usage: r.usage } : { errore: r.errore, ...(r.truncated ? { truncated: true } : {}), ...(r.usage ? { usage: r.usage } : {}) });
   if (unrecorded) return { served: true, id: req.id, status: 'cap', errore: unrecorded, ...(r.text !== undefined ? { text: r.text } : {}), ...(r.usage ? { usage: r.usage } : {}) };
   return {
     served: true,
@@ -540,6 +600,7 @@ export async function serveOne(
     status,
     ...(r.text !== undefined ? { text: r.text } : {}),
     ...(r.errore ? { errore: r.errore } : {}),
+    ...(r.truncated ? { truncated: true } : {}),
     ...(r.reset ? { reset: r.reset } : {}),
     ...(r.usage ? { usage: r.usage } : {}),
   };
@@ -597,10 +658,22 @@ export function parseArgs(argv: string[]): ServeOptions {
   return { provider, dir, cmd, pollMs, beatMs, timeoutMs, once, apiAsk };
 }
 
+/** Appends a UTC ISO timestamp without milliseconds at the end of each non-empty line (T814). */
+export function stampLogLine(line: string, at: Date = new Date()): string {
+  const ts = at.toISOString().replace(/\.\d{3}Z$/, 'Z');
+  return String(line)
+    .split('\n')
+    .map((l) => (l ? `${l} [${ts}]` : l))
+    .join('\n');
+}
+
 /** The main serving loop: beats heartbeat every 10s and serves queued requests. */
 export async function serve(opts: ServeOptions): Promise<void> {
   const { provider, dir, beatMs = 10_000, pollMs = 1000, once = false, now = () => new Date() } = opts;
   let running = true;
+  const log = (msg: string) => console.log(stampLogLine(msg, now()));
+  const warn = (msg: string) => console.warn(stampLogLine(msg, now()));
+  const errLog = (msg: string) => console.error(stampLogLine(msg, now()));
 
   const api = opts.api;
   const cleanup = async () => {
@@ -616,7 +689,7 @@ export async function serve(opts: ServeOptions): Promise<void> {
   process.on('SIGINT', () => { cleanup().then(() => process.exit(0)); });
   process.on('SIGTERM', () => { cleanup().then(() => process.exit(0)); });
 
-  console.log(`[servi] Avvio servitore per «${provider}» su ${dir} (battito ogni ${Math.round(beatMs / 1000)}s)...`);
+  log(`[servi] Avvio servitore per «${provider}» su ${dir} (battito ogni ${Math.round(beatMs / 1000)}s)...`);
   const spent = () => {
     const l = readLedger(dir);
     return l.illeggibile ? 'spesa non nota: il registro non si legge' : `speso ${dollars(spentIn(l, now()).speso)} di ${dollars(api!.cap)} questo mese (la CLI dice ${dollars(spentIn(l, now()).spesoCli)})`;
@@ -624,13 +697,13 @@ export async function serve(opts: ServeOptions): Promise<void> {
   if (api) {
     const unreadable = readLedger(dir).illeggibile;
     if (unreadable) {
-      console.error(`[servi] Non servo: ${unreadable}.`);
+      errLog(`[servi] Non servo: ${unreadable}.`);
       return;
     }
     // Where the key comes from, never the key.
-    console.log(`[servi] Pagata coi crediti API di Anthropic (${API_KEY_NAME} da ${api.from}${api.workspace ? `, workspace ${api.workspace}` : ''}), ${spent()}`);
+    log(`[servi] Pagata coi crediti API di Anthropic (${API_KEY_NAME} da ${api.from}${api.workspace ? `, workspace ${api.workspace}` : ''}), ${spent()}`);
     if (capReached(readLedger(dir), api.cap, now())) {
-      console.warn('[servi] Il tetto dei crediti API è già raggiunto: non servo.');
+      warn('[servi] Il tetto dei crediti API è già raggiunto: non servo.');
       return;
     }
     markLedger(dir, { tetto: api.cap, servitore: { pid: process.pid, dal: now().toISOString() }, fermo: undefined });
@@ -648,13 +721,13 @@ export async function serve(opts: ServeOptions): Promise<void> {
 
     if (step.status === 'cap') {
       // Past the ceiling, or the credits are over: the queue stops serving, and whoever waits on it sees nobody serves it.
-      console.warn(`[servi] Mi fermo: ${step.errore ?? 'i crediti API sono finiti'}${api ? `, ${spent()}` : ''}.`);
+      warn(`[servi] Mi fermo: ${step.errore ?? 'i crediti API sono finiti'}${api ? `, ${spent()}` : ''}.`);
       if (api && !readLedger(dir).fermo) markLedger(dir, { fermo: { motivo: step.errore ?? 'tetto raggiunto', t: now().toISOString() } });
       await cleanup();
       return;
     }
     if (step.served) {
-      console.log(`[servi] Richiesta ${step.id}: ${step.status}${step.errore ? ` (${step.errore})` : ''}${api ? `, ${spent()}` : ''}`);
+      log(`[servi] Richiesta ${step.id}: ${step.status}${step.errore ? ` (${step.errore})` : ''}${api ? `, ${spent()}` : ''}`);
       if (step.status === 'isolation') {
         await cleanup();
         throw new Error(`mi fermo, non servo una CLI che può agire: ${step.errore}`);
@@ -666,7 +739,7 @@ export async function serve(opts: ServeOptions): Promise<void> {
       if (step.status === 'limit' && step.reset) {
         const pauseUntil = step.reset.getTime();
         const pauseSeconds = Math.max(0, Math.round((pauseUntil - Date.now()) / 1000));
-        console.warn(`[servi] Limite raggiunto per ${provider}. Pausa fino al reset: ${step.reset.toISOString()} (~${pauseSeconds}s)...`);
+        warn(`[servi] Limite raggiunto per ${provider}. Pausa fino al reset: ${step.reset.toISOString()} (~${pauseSeconds}s)...`);
 
         while (running && Date.now() < pauseUntil) {
           const waitChunk = Math.min(beatMs, pauseUntil - Date.now());
@@ -675,7 +748,7 @@ export async function serve(opts: ServeOptions): Promise<void> {
           await beat(dir, provider);
           lastBeat = Date.now();
         }
-        console.log(`[servi] Ripresa del servizio per ${provider}.`);
+        log(`[servi] Ripresa del servizio per ${provider}.`);
       }
       continue;
     }

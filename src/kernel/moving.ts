@@ -6,6 +6,8 @@
 // Pure functions: the item, what a thing takes with it, what a save of it keeps, and whether a solid thing put down splits the tiles
 // a body walks (rule 10, ADR-0064). The world says why it does not go, with no word of the game.
 
+import { DOOR_STOREY, type DoorFrame } from './doors';
+
 /** The items that are things of the world while they are carried: `thing:` and the id of their module. */
 export const THING_PREFIX = 'thing:';
 
@@ -280,3 +282,31 @@ export function splitBetween(before: Int32Array, after: Int32Array): boolean {
 
 /** The same on two ways of walking an area that do not change meanwhile (the tests' worlds by hand). */
 export const splits = (area: TileArea, before: Walk, after: Walk): boolean => splitBetween(walkGroups(area, before), walkGroups(area, after));
+
+/**
+ * Margin around a door opening that solid furniture must keep clear on both sides of the wall (T810, tiles): wide enough for a body
+ * (`BODY_R` 0.22) to walk straight through and turn into the room; and beside its jambs along the wall.
+ */
+export const DOOR_CLEAR = 0.65;
+export const DOOR_BESIDE = 0.25;
+
+/**
+ * The zone around a door that stays clear of solid furniture (T810): its opening (with `DOOR_CLEAR` on both sides and `DOOR_BESIDE` past
+ * its jambs), plus what its leaf sweeps between shut and open (`sweep`, for complex doors).
+ */
+export interface DoorZone {
+  frame: DoorFrame;
+  sweep?: DoorFrame;
+}
+
+/** Whether a point (x, y) on storey `z` (if given) intrudes into a door zone, with half-extent `pad` (tiles). */
+export function touchesDoorZone(zone: DoorZone, x: number, y: number, pad = 0, z?: number): boolean {
+  if (z !== undefined && Math.abs(zone.frame.floor - z) >= DOOR_STOREY) return false;
+  const hit = (f: DoorFrame, across: number, along: number) => {
+    const t = Math.abs((x - f.x) * f.nx + (y - f.y) * f.ny);
+    const u = Math.abs((x - f.x) * f.ux + (y - f.y) * f.uy);
+    return t < f.thick + across + pad && u < f.half + along + pad;
+  };
+  if (hit(zone.frame, DOOR_CLEAR, DOOR_BESIDE)) return true;
+  return !!zone.sweep && hit(zone.sweep, 0.1, 0.1);
+}

@@ -7,7 +7,7 @@
 ```bash
 npm install          # dipendenze
 npm run dev          # gioco su http://localhost:5173 (proxy Gemini; hot reload anche di universe/)
-npm test             # test (kernel, Concilio offline, MarkovJunior, layout, validatore, contenuti, sandbox)
+npm test [-- <file>] # test (kernel, Concilio offline, MarkovJunior, layout, validatore, contenuti, sandbox; un file solo: npm test -- <file>)
 npm run typecheck    # tsc --noEmit
 npm run build        # typecheck + build (npx vite preview la serve, proxy incluso)
 npm run test:sicurezza # solo la suite delle vulnerabilità (tests/sicurezza/, già dentro npm test; ADR-0098)

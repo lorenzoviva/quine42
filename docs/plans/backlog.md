@@ -9780,6 +9780,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Il conto dell'Ingegnere:** ogni riga nuova dell'API allunga il prompt di `forge.code` e `forge.fix`. A lavoro finito si rifà il conto in `CALL_TOKENS` (`src/kernel/coefficients.ts`) e nella tabella di `docs/architettura/costi.md` (`npm run contratto -- --riferimento`, 3,5 caratteri per token), con dentro ciò che hanno aggiunto i task di prima.
 - Da `T774` (ADR-0427): `world.ambient_set` dà pioggia, neve, cenere e polvere senza suono, che è di questo task. A schermo non sono ancora stati visti con `?classica` né in un mondo coi pianeti (`astra`): guardarli nella verifica di questo task.
 - Da `T782`, un difetto di `T774` da correggere qui: vista da dentro una casa, la pioggia non cade nella stanza, ma quattro o cinque strisce in primo piano, fra la camera e la casa, sembrano cadere sul pavimento (`docs/catture/T782/base-2-pioggia-dal-chiuso.jpg`; `src/render/windborne.ts`). Da una stanza la pioggia si vede solo fuori, anche con neve, cenere e polvere; una foto di prima e una di dopo.
+- Da `T810` (ADR-0436), che nessuno ha ancora visto a schermo, da guardare nella stessa verifica su copie dei mondi dell'autore: in `orichalcum` `2,0` la passerella di una casella davanti alla porta di `#s0` (casella `8,13`); in `sidera` `-3,1` e `aurora` `-3,1`, luoghi mai visti, una casa con la porta girata verso il lato asciutto. La porta disegnata sta dove si passa, si entra a piedi e nessun mobile sta sulla soglia. Un difetto si descrive nell'esito, non si corregge qui.
 - **In più, il nucleo:** accorciando `AGENTS.md` (ora 45 935 byte su 55 296) `T793` ha tolto due norme, da rimettere in un commit a parte: 1) in «La pipeline», chi esegue un task della pipeline segue le «Regole per chi esegue un task» di `docs/pipeline/README.md` al posto dei punti 1 e 3 del protocollo (niente to-do, niente prompt per la sessione successiva); 2) in «Modelli, sforzo e tetti», `sonnet`, `haiku`, `agy-opus` e `agy-sonnet` non orchestrano. E in «Comandi» i cinque di ogni giorno scritti per intero, da copiare (`npm install`, `npm run dev`, `npm test`, `npm run typecheck`, `npm run build`), al posto della riga `npm install / dev / test / typecheck / build`.
 - Versione: il kernel sale di uno da quello del base quando chiudi; ADR e voce di sicurezza i primi liberi in quel momento (`docs/adr/`, `docs/sicurezza/registro.md`).
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1, e risparmia un task d'integrazione. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera (`npm run contratto`, `node tools/glossario/glossario.mjs`), la versione è la più alta fra la tua e quella del base; poi typecheck e la suite intera, che in un worktree si lancia con `node node_modules/vitest/vitest.mjs run` nel suo turno (`npm test` prende un vitest sbagliato).
@@ -9854,8 +9855,8 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T787
 - Esito: ciò che il kernel dà a Lua è una tabella (ADR-0435, kernel 0.14.54): copie vere per tutto ciò che una funzione dell'`Host` restituisce, viste solo per `ecs.get` e il tappeto, con `type` che dice `"table"` e `#`, `ipairs`, `pairs`, `next`, `table.*` che ci lavorano; una lista vuota nel magazzino o in un componente resta una lista (il torneo da 2 s a tick a 2 ms); i magazzini di prima si leggono come prima, i numeri come chiave si salvano `"[17]"`; `world.places` risponde nel banco e lo schema dei casi offre `terrain` ed `entities`; in più l'ordine di `pairs` non dipende dall'orologio, un campo di un componente si legge in 1,3 µs invece di 11,3, il lavoro delle funzioni C su una vista pesa sul budget, un generatore di prima di T541 resta com'era, `TRAPS` del banco perde la prima voce, il tetto di un test di `quarters` passa da 90 a 240 s; `3d` fuso, typecheck, build e suite intera verdi (539 file, 6 388 test); sicurezza: V-075, chiusa; non provati: il gioco a schermo, l'Ingegnere coi modelli veri sul nuovo schema dei casi; resta: in un componente una lista ignora un campo col nome o un indice lontano, come prima
 
-### T805 · L'Ingegnere sa che cosa c'è nel mondo: oggetti, trappole e un tetto ai token di risposta — `da fare`
-- Pipeline: neon · sforzo extra · stima 3% · priorità 21
+### T805 · L'Ingegnere sa che cosa c'è nel mondo: oggetti, trappole e un tetto ai token di risposta — `fatto` (`081b250a`)
+- Pipeline: neon · sforzo extra · stima 3% · approvato · priorità 21
 - Step: 46
 - Contesto: nasce da `T787` (`lab/banco/ingegnere/README.md`, «Che cosa chiede al kernel», punti 3 e 4). Dire all'Ingegnere gli oggetti del mondo e le trappole dell'API, nella stessa chiamata e a un prezzo simile, vince 53 confronti a 10 su cinque modelli; i moduli che ritrovano i loro numeri alla riapertura del mondo passano da 25 su 62 a 44 su 46.
 - Confine: Concilio (ciò che l'Ingegnere riceve; K3 budget: il tetto ai token) → espone: niente a Lua
@@ -9864,20 +9865,23 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
   2. **Le trappole che restano** dal lavoro di `T804`, in inglese nel ruolo o nel riferimento dell'API: l'id del pannello, ciò che sta in un componente del viandante e sparisce alla riapertura, `world.say` dentro `update`. Il testo provato è `TRAPS` in `lab/scripts/ingegnere-ciclo.ts`; quelle che `T804` ha corretto non si dicono.
   3. **Un tetto ai token di risposta** per compito (`maxOutputTokens` e i suoi pari) su tutte le vie: Google, OpenRouter, Anthropic, l'endpoint compatibile, la coda. Una risposta tagliata dal tetto si riconosce, si richiede una volta sola e poi finisce fra le mancanze (ADR-0130). Oggi una risposta su dieci di Gemini 3.8 Flash non finisce mai.
 - **Il conto dell'Ingegnere:** a lavoro finito si rifà in `CALL_TOKENS` (`src/kernel/coefficients.ts`) e nella tabella di `docs/architettura/costi.md` (`npm run contratto -- --riferimento`, 3,5 caratteri per token).
-- **La misura:** il banco di `T787` sulle dieci richieste con Sonnet 5.5, la chiamata nuova contro quella di prima, dalla coda dell'abbonamento; mai OpenRouter né le chiavi API.
+- **La misura:** il banco di `T787` sulle dieci richieste con Sonnet 5.5, la chiamata nuova contro quella di prima, sull'abbonamento della CLI di Claude: `--righe strong-claude`, giudice `claude-opus-5-6` (i comandi sono in fondo a `lab/banco/ingegnere/README.md`). Mai OpenRouter né le chiavi API, quindi mai le righe `*-google`, che pagano con la chiave di Google. Se la CLI di Claude non risponde dal tuo ambiente, finisci il resto e scrivi nell'esito che la misura manca.
 - Versione: tocca `src/kernel/`, quindi il kernel sale di uno da quello del base quando chiudi; ADR e voce di sicurezza i primi liberi in quel momento. **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. `T743`, accanto, ritocca anche lui `src/kernel/agents/forge.ts`: due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera.
+- **Accanto lavorano `T743` e `T810`.** `T743` misura i complessi, che sotto il carico di una suite intera cambiano forma: prima di lanciare la suite guarda se sta misurando (un `node.exe` con `vite-node` e `lab/out/t743` nella riga di comando) e aspetta che finisca, al più un'ora, poi lanciala comunque. Nel suo branch `T743` ha già toccato `src/kernel/agents/forge.ts`, `src/kernel/agents/content.ts` e `server/subscriptionQueue.ts`: leggi `git diff 3d...task/T743` prima di scrivere lì.
 - Test: coi modelli locali, il contesto entro il tetto e senza testo dei viandanti; una risposta tagliata su ogni via; in `tests/sicurezza/` il tetto non lo decide il client. Typecheck e suite intera nel suo turno con `node node_modules/vitest/vitest.mjs run` (`npm test` nei worktree prende un vitest sbagliato).
 - Browser: no.
 - Quando è fatto: test e typecheck verdi, `concilio.md`, `gemini.md` e `costi.md`; commit su `task/T805`.
 - Dipende da: T804
+- Esito: contesto del mondo (oggetti e moduli posabili entro 4 800 caratteri nel prompt variabile, zero testo dei viandanti, `system` in cache invariato), tre trappole aperte in `engineerReference()`, tetto `maxOutputTokens` per compito in `CENSUS` imposto lato server sulle cinque vie con riconoscimento `TruncatedAnswer`, singolo ritentativo e mancanza `gap`, riconto `CALL_TOKENS`/`costi.md`, misura banco Sonnet 5.5 + giudice Opus 5.6 (9 a 1, voto 6,6 vs 4,3, Ricorda 4/5 vs 1/6, 74 % cache, 0,000 $ Google), ADR-0436, kernel `0.14.56`, sicurezza: V-076 (`tests/sicurezza/tetto-risposta.test.ts`), typecheck e suite verdi (537/541 nella corsa intera + i 4 file di versione del seme corretti e rilanciati verdi dopo aggiornamento `universe/universe.json`, commit `081b250a` su `task/T805`)
 
 ### T788 · `Y`: il pacchetto di più moduli e l'Ingegnere a turni (A14, seconda parte) — `da fare`
 - Pipeline: fable · sforzo max · stima 5.5% · approvato · browser · priorità 36
 - Step: 46
-- Contesto: studio § 5.6 e § 7.2. **La forma la decide D/T787, aperta (`docs/pipeline/domande/T787.md`):** il banco di `T787` (`lab/banco/ingegnere/README.md`) dice che il ciclo del § 7.2 perde e che un ciclo corretto vince a `max` su Opus e a `standard` su Haiku, mai a `strong`. Non si lancia prima della risposta dell'autore.
-- Confine: Concilio (il compito dell'Ingegnere; K1 autorità: percorsi leggibili, `writes`, tetti) → espone: il campo `bundle`, i turni dei livelli `max` e `standard` (col consiglio A di D/T787)
+- Contesto: studio § 5.6 e § 7.2. **La forma è decisa (D/T787, autore 25/12, risposta A):** il pacchetto di più moduli, più il ciclo corretto solo dove nel banco ha reso di più, cioè a `max` su Opus (tetto 0,60 $ a richiesta) e a `standard` su Haiku (6 turni). A `strong` e sui modelli di Google resta la chiamata sola avvertita, quella di `T805`. Il ciclo com'è scritto nel § 7.2 perde contro la chiamata sola: non si fa. I numeri: `lab/banco/ingegnere/README.md`.
+- Confine: Concilio (il compito dell'Ingegnere; K1 autorità: percorsi leggibili, `writes`, tetti) → espone: il campo `bundle`, i turni dei livelli `max` e `standard`
 - Cosa fare: il pacchetto fino a sei moduli in un commit solo, che si ritira insieme; il banco su un luogo pianificato; il ciclo coi cinque strumenti, i tetti di turni, token e dollari, il banco a passi nel processo del mondo (8g), la cache della testa stabile.
-- Dal banco di `T787`, se il ciclo si fa: è quello corretto. Un pacchetto si può dire prova (`probe`), serve a quel turno e non entra mai; l'ultimo turno si annuncia anche quando i soldi bastano per uno e non per due; lo schema del primo turno vuole il modulo intero, perché Gemini lascia fuori i campi facoltativi; la prova nel mondo di `lab/banco/ingegnere/prove.ts` (ogni pulsante, un giorno, la riapertura, due viandanti) è uno strumento o un controllo del kernel. Sui modelli di Google resta la chiamata sola finché una prova non dice altro.
+- Il ciclo è quello corretto del banco di `T787`. Un pacchetto si può dire prova (`probe`), serve a quel turno e non entra mai; l'ultimo turno si annuncia anche quando i soldi bastano per uno e non per due; lo schema del primo turno vuole il modulo intero, perché Gemini lascia fuori i campi facoltativi; la prova nel mondo di `lab/banco/ingegnere/prove.ts` (ogni pulsante, un giorno, la riapertura, due viandanti) è uno strumento o un controllo del kernel.
+- **La prova su Flash-Lite**, approvata dall'autore: sulle dieci richieste del banco, il ciclo corretto contro la chiamata avvertita, circa 0,30 $ sulla chiave di Google e mai oltre 0,40 $. Se vince, i turni si accendono anche lì a `standard`; se no resta la chiamata sola. I numeri nel README del banco e nell'esito. Gemini 3.8 Flash e Argon restano sulla chiamata sola.
 - Test: tutto o niente; in `tests/sicurezza/` i tetti, i percorsi che non si leggono (viandanti, gente, magazzini, consumi, `universe.json`), i `writes` del pacchetto, il mondo che non tace mentre gira il banco.
 - Browser: sì, leggero — un pacchetto chiesto al Referente, usato e ritirato.
 - Da `T782` (ADR-0430): nessuno ha ancora provato se l'Ingegnere scrive bene i pannelli (il campo `panels` di `forge.code`) coi modelli veri. Il pacchetto della verifica ne apre uno, per esempio un terminale, e l'esito dice se è entrato al primo colpo e se si usa.
@@ -10220,8 +10224,8 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: —
 - Esito: integrato `task/T808` sopra `T804` su `task/T809` (commit `4b495d97`) con versione `0.14.55` in `package.json`, `src/kernel/version.ts` e `universe/universe.json`; aggiornati `docs/architettura/strutture-modulari.md`, `docs/architettura/societa.md`, `docs/glossario.md` e `docs/glossario-censimento.md`; typecheck (`turno typecheck`) e 96 file di test mirati (1318 test, inclusa `tests/sicurezza/`) verdi; la suite intera non è stata rilanciata come da istruzioni di task; sicurezza: nessuna superficie nuova
 
-### T810 · Davanti a ogni porta si passa: il mobile sulla soglia, il gradino, l'acqua — `da fare`
-- Pipeline: neon · sforzo extra · stima 3% · priorità 22
+### T810 · Davanti a ogni porta si passa: il mobile sulla soglia, il gradino, l'acqua — `fatto` (`60543f9e`)
+- Pipeline: neon · sforzo extra · stima 3% · approvato · priorità 22
 - Step: —
 - Contesto: nasce da `T808` (`dossier T808`; `lab/banco/gente-cammina/README.md`, «Misura T808 sui sei universi dell'autore»: il punto 4 dei difetti e le tabelle). Nessuna casa è più chiusa dal suo programma, ma su 209 case misurate 13 restano senza una via fino dentro per ciò che hanno davanti alla porta: chi ci abita dorme fuori. La domanda per l'autore è `domande/T808.md`.
 - Confine: kernel (K2 invariante: la regola 10, la porta di una casa è parte della rete del luogo; K4 derivazione: dove si posa ciò che il luogo ha) → espone: niente
@@ -10233,7 +10237,149 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Un luogo già visto non cambia**, se non in ciò che apre la sua porta: stesse caselle, stesse case, stessi mobili al loro posto. Si prova sui sei universi clonati nel proprio worktree (gli originali si leggono soltanto), prima e dopo. Una correzione che cambierebbe altro, nei luoghi già visti non si applica, e l'esito lo dice. Se serve un contratto nuovo ci si ferma e si scrive la domanda.
 - La misura: `entra.ts`, `case.ts` e `gente.ts` negli stessi centri di `T808`, la stessa tabella prima e dopo; più una ventina di luoghi mai visti in due universi, dove nessuna casa nasce chiusa.
 - Versione: il kernel sale di uno da quello del base quando chiudi; ADR e voce di sicurezza i primi liberi in quel momento. **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1; ciò che è generato si rigenera.
+- **Accanto lavorano `T743` e `T805`.** `T743` misura i complessi, che sotto il carico di una suite intera cambiano forma: prima di lanciare la suite guarda se sta misurando (un `node.exe` con `vite-node` e `lab/out/t743` nella riga di comando) e aspetta che finisca, al più un'ora, poi lanciala comunque. Vale anche per te: le tue misure si fanno col turno `test` libero (`node tools/pipeline/pipeline.mjs turno`). Nel suo branch `T743` ha già cambiato chi trova posto in un complesso e nelle case comuni (`src/kernel/homes.ts`, `src/kernel/kernel.ts`): leggi `git diff 3d...task/T743` prima del punto 3.
 - Test: un caso per causa, rosso prima e verde alla fine; typecheck e suite intera nel suo turno con `node node_modules/vitest/vitest.mjs run` (`npm test` nei worktree prende un vitest sbagliato).
 - Browser: no.
 - Quando è fatto: le tabelle prima e dopo nel README del banco, `lotti.md` e `rete.md`; righe `CONFINE:` e Sicurezza; commit su `task/T810`.
 - Dipende da: T809
+- Esito: chiuse le 4 cause di porte bloccate e vie lunghe nel kernel 0.14.56 (ADR-0436): fascia di rispetto sulle porte reali (`DoorZone` in `moving.ts`, `placeInside` senza ripiego solido, `clearOutdoorDoor`, `spotFailure` `'door'`, `insideWalk`/`wouldSplit` a porte aperte), pareggiamento entro `STEP` sul fronte porta (`doorFronts` in `network.ts`), porta a piedi o lotto vuoto nei luoghi nuovi (`ensureFootDoors` con `footDoors`), passerella mirata (`doorFootbridges`) o casa intatta e disabitata (`lotOnFoot`/`tileOnFoot`, inclusi letti e `square`) nei luoghi già visti, e tappe intermedie oltre 60 caselle (`routeStep`). Sui sei universi dell'autore aperte 11/13 case chiuse di T808 (le sole 2 rimaste, `orichalcum 2,1#s0` e `thalassa -2,1#s0`, sono in luoghi già visti non bridgeabili e restano intatte e disabitate), 0/36 case nate chiuse su >50 luoghi mai visti, invarianza confermata su 158 luoghi salvati (0 strutture cambiate, solo 2 luoghi con passerella su `w` e 9 con livelli di soglia pareggiati); in `gente.ts` `Bullone` (`sidera 3,0`), `thalassa` e `orichalcum 3,3` arrivano a `no way 0 s`, restano solo `Pepe` (`astra 3,0`, oltre il vuoto `~`) e `Bricco` (`sidera 0,0`, oltre il raggio 5×5 caricato). `typecheck` e suite completa verdi (540/540 file, 6396 test). Sicurezza: nessuna superficie nuova.
+
+### T811 · I tetti ai token di risposta presi dai consumi veri: quelli di T805 tagliano risposte buone — `fatto` (`b4bcb91e`)
+- Pipeline: neon · sforzo extra · stima 2% · approvato · priorità 1
+- Step: —
+- Contesto: nasce da `T805` (`dossier T805`, `traccia T805`, `docs/adr/0436-*.md` nel suo branch), finito e **non ancora integrato**: aspetta questo task. Tutto il resto di `T805` va bene; i tetti di `CENSUS` invece sono stati scelti a occhio. L'orchestratore li ha confrontati con le 1 302 risposte vere che `T743` ha archiviato generando due mondi nuovi (coda dell'abbonamento, modelli Claude, token d'uscita col ragionamento compreso):
+
+  | Compito | Risposte | La più lunga | Tetto di `T805` | Oltre il tetto |
+  |---|---:|---:|---:|---:|
+  | `genesis.names` | 2 | 22 766 (l'altra 20 128) | 8 192 | 2 |
+  | `genesis.people` | 48 | 12 969 | 8 192 | 8 |
+  | `genesis.layouts` | 1 | 16 308 | 16 000 | 1 |
+  | `model.sculpt` | 411 | 79 453 | 32 000 | 6 |
+  | `content.items` | 4 | 8 121 | 8 192 | 0 |
+  | `genesis.massing` | 2 | 13 722 | 16 000 | 0 |
+  | `mechanic.design` | 7 | 11 870 | 16 000 | 0 |
+  | `library.people` | 23 | 6 009 | 8 192 | 0 |
+  | `forge.review` | 50 | 2 663 | 4 096 | 0 |
+  | `genesis.bible` | 3 | 4 948 | 8 192 | 0 |
+  | `content.recipes` | 4 | 4 428 | 8 192 | 0 |
+  | `forge.code` | 100 | 8 086 | 16 000 | 0 |
+
+  Il solo testo di `genesis.names` è di 31 000-33 000 caratteri: con quel tetto ogni mondo nuovo nascerebbe senza la riserva dei nomi, e una richiesta di gente su sei andrebbe persa. Un taglio si paga due volte e poi diventa una mancanza. Gli altri compiti misurati stanno sotto la metà del loro tetto.
+- Confine: Concilio (K3 budget: il tetto ai token di risposta) → espone: niente a Lua
+- Cosa fare:
+  1. Nel proprio worktree `git merge task/T805` (qui è permesso, in deroga alla regola 1), poi si lavora lì sopra.
+  2. **I tetti.** Servono a fermare un modello impantanato, che arriva al massimo del modello, non a stringere una risposta lunga. Per ogni compito misurato il tetto è **almeno il doppio della risposta più lunga**, arrotondato alla fascia sopra: 4 096, 8 192, 16 000, 32 000, 64 000 (il nuovo `MAX_OUTPUT_TOKENS`; il massimo di ogni modello resta quello di oggi). I 39 compiti senza una misura prendono quello del compito misurato che più gli somiglia (`environment.recut` e `cartographer.environment` da `genesis.layouts`, `forge.fix` da `forge.code`, `massing.write`, `typology.*` e `set.brick` da `genesis.massing`), e mai meno di 8 192 dove il modello ragiona: su Gemini il ragionamento conta nel tetto (lo dice già `server/assistant.ts`).
+  3. **Il taglio sulla coda.** Verificare con la CLI vera, su Haiku e con un tetto basso (per esempio 1 000), con e senza schema, che cosa fa Claude Code 2.1.332 quando ci arriva: se continua da sé in altri turni la risposta è buona, e `usage` ne è la somma. `readCliOutput` oggi prende il primo `stop_reason` che incontra, anche di un messaggio intermedio: conta solo l'ultimo. Si scrive nell'ADR che cosa si è visto.
+  4. **La trattenuta dei varchi** ora segue il tetto (`hold` in `geminiProxy.ts`, `openrouterProxy.ts`, `anthropicProxy.ts`): coi tetti nuovi, le chiamate insieme di una Genesi non devono essere rifiutate dal tetto al giorno di fabbrica quando la spesa vera ci sta. Se succede, si trattiene una misura tipica e si salda alla fine, come prima di `T805`, e la voce V-076 lo dice.
+  5. **Una prova che lo tiene fermo:** la tabella delle misure in un file di `tests/fixtures/`, e un test che fallisce se il tetto di un compito scende sotto il doppio della sua misura.
+  6. ADR-0436, V-076, `gemini.md`, `costi.md` coi numeri nuovi; `contratto.md` si rigenera (`npm run contratto`).
+- Non si rifà la misura del banco dell'Ingegnere. Niente chiamate a pagamento: né chiavi API né OpenRouter, solo la CLI di Claude in abbonamento per il punto 3.
+- Versione: resta la 0.14.56 di `T805`; se nel frattempo il base ci è già arrivato (`T810`), si sale di uno. **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1; ciò che è generato si rigenera.
+- **Accanto lavorano `T743` e `T810`**, che misurano case e complessi: sotto il carico di una suite intera cambiano forma. Prima di lanciarla guarda se uno dei due sta misurando (un `node.exe` con `vite-node` e `lab/out/t743`, o `case.ts`, `entra.ts`, `gente.ts` nella riga di comando) e aspetta che finisca, al più un'ora, poi lanciala comunque.
+- Test: i mirati toccati, `tests/sicurezza/`, `contratto`, `documenti`; typecheck e suite intera nel suo turno con `node node_modules/vitest/vitest.mjs run` (`npm test` nei worktree prende un vitest sbagliato).
+- Browser: no.
+- Quando è fatto: nessuna delle risposte misurate sta oltre il suo tetto, salvo `model.sculpt` sopra i 64 000; test e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T811`.
+- Dipende da: —
+- Esito: integrato `task/T805` e `3d` (post-`T810`, versione `0.14.57`, `ADR-0437`), tarati i 79 tetti `maxOutputTokens` di `CENSUS` dai 1 302 consumi veri di `T743` (`MAX_OUTPUT_TOKENS = 64 000`, pavimento ragionamento `8 192`, fixture `tests/fixtures/tetti-risposta-misure.json` e test di guardia in `tests/contratto.test.ts`), verificato il taglio sulla CLI vera `Claude Code 2.1.332` con Haiku in abbonamento e corretta `readCliOutput` (ultimo `stop_reason` + `splitByLimit`), ripristinata la trattenuta tipica (`8 192`) su `GeminiGate`/`OpenRouterGate` con saldo al consumo vero, aggiornati ADR-0437, V-076, `gemini.md`, `costi.md` e `contratto.md`. Suite intera 541/541 (6 408 test) verde prima del merge di `T810` (`e6b01102`); dopo il riallineamento a `0.14.57`/`ADR-0437` verificati `typecheck` nel turno e 11 file di test (179 test, inclusi `porte-libere`, `kernel-version`, `documenti`, `contratto`, `abbonamenti`, `ingegnere-contesto` e `sicurezza/tetto-risposta`); la suite completa non è stata rilanciata una seconda volta sul solo commit di bump versione/ADR. Sicurezza: V-076 aggiornata e verificata, nessuna nuova superficie aperta.
+
+### T812 · Nei worktree i comandi usano le versioni del progetto, e l'ora dei limiti di agy è quella vera — `fatto` (`9af1eca5`)
+- Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 10
+- Step: —
+- Riavvio: sì
+- Confine: infrastruttura
+- Contesto: nasce da D/npm-test (`docs/pipeline/domande/npm-test.md`). Il `node_modules` di `step8.2A-lab3d`, che i worktree dei task vedono con una giunzione, dal 27/11 non ha la cartella `.bin`: ogni `npm run …` e ogni `npx …` risale allora a quello di `H:\projects\rune`, più vecchio. Misurato il 25/12 con `npx --no-install <comando> --version`:
+
+  | Comando | Parte | Il progetto vuole |
+  |---|---|---|
+  | `vitest` | 2.1.4 | 4.1.12 |
+  | `vite` | 5.4.10 | 7.3.7 |
+  | `vite-node` | 2.1.4 | 5.3.0 |
+  | `tsc` | 5.6.3 | 5.6.3 |
+
+  `npm test` si ferma senza eseguire nessun test. Le build e le preview delle verifiche nel browser si fanno con Vite 5, mentre l'immagine per chi ospita fa `npm ci` e usa Vite 7. Il secondo difetto: un limite di `agy` («Resets in 2h15m20s») nel diario diventa un'ora di ripiego; il 25/12 ha scritto le 14:41 e le 15:50 invece delle 16:29.
+- Cosa fare:
+  1. In `tools/pipeline/pipeline.mjs` una funzione `ensureBins`: se nella cartella del base `node_modules/.bin` manca, o non ha `vitest`, `vite`, `vite-node` e `tsc`, lancia lì `npm rebuild --ignore-scripts` e scrive una riga nel diario. Mai in un worktree: lì `node_modules` è una giunzione, e npm potrebbe sostituirla. Se non riesce lo dice e non ferma niente. La chiama il processo dell'orchestratore quando parte, e chi prepara un worktree prima di fare la giunzione.
+  2. `usageLimit` legge anche una durata («Resets in 2h15m20s», `45m`, `20s`, `2d3h`): adesso più quella durata, più il minuto di margine degli altri casi.
+  3. Una build con Vite 7 chiamato per percorso (`node node_modules/vite/bin/vite.js build --outDir lab/out/t812/dist`, nel turno `build`) passa: dal riavvio la useranno tutti. Se qualcosa non torna, l'esito lo descrive.
+  4. `docs/pipeline/README.md` (regole 7 e 8) e `docs/architettura/comandi.md`: un file solo si prova con `npm test -- <file>`. L'avviso «`npm test` prende il vitest sbagliato» si toglie dai documenti vivi (`git grep`), non dai blocchi del backlog né dai registri.
+- **Non toccare `node_modules` durante il task:** `T743` lavora con quella cartella. La `.bin` la rifà il processo nuovo al riavvio, e l'esito lo ricorda.
+- Test: in `tests/pipeline.test.ts` un caso per ogni forma della durata, e `ensureBins` con una cartella finta e un `npm` finto (la cartella manca, c'è, npm fallisce); `documenti`. Si lanciano con `node node_modules/vitest/vitest.mjs run <file>`; niente suite intera, il codice toccato è solo della pipeline.
+- Browser: no.
+- Quando è fatto: test mirati e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T812`.
+- Dipende da: —
+- Esito: aggiunti `ensureBins` (chiamato all'avvio di `orchestra` e in `taskWorktree` prima della giunzione, mai nelle giunzioni) e lettura delle durate (`2h15m20s`, `45m`, `20s`, `2d3h`) in `usageLimit`; aggiornati `docs/pipeline/README.md` (regole 7-8) e `docs/architettura/comandi.md` a `npm test -- <file>`; build Vite 7.3.7 nel turno `build` verde, `npm run typecheck` verde e test mirati verdi (253/253 in `pipeline`, `documenti`, `pipeline-riavvio`, `pipeline-rete`); non eseguita la suite intera (non richiesta, codice solo della pipeline) né modificato `node_modules` (la `.bin` del base la ricostruirà il processo nuovo al riavvio); sicurezza: nessuna superficie nuova.
+
+### T813 · Che tempo fa: pioggia, neve e nebbia da un modulo del seme, e gli abitanti lo sanno — `da fare`
+- Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 33
+- Step: 46
+- Confine: seme (un modulo di sistema sulle primitive di ADR-0427) e Concilio (ciò che un abitante sa quando parla) → espone: niente; se manca una primitiva generale, l'esito dice quale e perché
+- Contesto: nasce da D/tempo (`docs/pipeline/domande/tempo-atmosferico.md`) e da `T774` (ADR-0427; `docs/architettura/contratto.md`, l'ora e l'atmosfera). `world.day`, `world.daylight` e `world.ambient_set` ci sono e nessun modulo del seme le usa: in gioco non piove e non nevica, e gli abitanti non sanno che tempo fa.
+- Cosa fare:
+  1. **Il modulo:** dà a ogni regione un tempo (sereno, coperto, pioggia, neve, nebbia; cenere o polvere dove il clima le vuole) dal clima della regione, dal giorno e dal seme del mondo, mai dall'orologio: uguale per tutti i viandanti e alla riapertura. Cambia nell'arco di qualche ora di mondo, sfumando. Niente nel vuoto dello spazio e niente sottoterra. Probabilità, durate e forze sono dati del modulo, che il master può cambiare; togliendo il modulo il tempo torna sereno.
+  2. **Il suono:** la pioggia ha il suo, con ciò che `T784` dà a Lua: un programma sonoro della libreria.
+  3. **Gli abitanti:** chi parla sa che tempo fa dove si trova (una riga nel contesto di `npc.reply` e `npc.dialogue`, in parole del mondo); quando piove forte chi può resta al coperto, se la politica del giorno (ADR-0429) basta a dirlo da Lua. Niente meta-gioco.
+  4. **Gli universi già nati** lo prendono solo se il master lo riprende dal seme (ADR-0423): si prova su una copia, e l'esito dice i passi.
+- Test: lo stesso giorno e lo stesso seme danno lo stesso tempo dopo una riapertura e per due viandanti; ogni clima dà solo ciò che gli spetta; vuoto e sotterranei sereni; entro i tetti di `world.ambient_set`; il conto dei token delle battute in `costi.md` se il contesto si allunga.
+- Browser: sì — pioggia, neve e nebbia in due regioni di clima diverso, da fuori e da dentro una casa, il passaggio dall'uno all'altro, un abitante a cui si chiede che tempo fa; due foto prima e due dopo. Il suono lo ascolta l'autore, l'esito gli dice come.
+- Versione: se tocca `src/kernel/` sale di uno da quella del base quando chiudi; ADR e voce di sicurezza i primi liberi in quel momento. **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1; ciò che è generato si rigenera.
+- Quando è fatto: verifica nel browser, suite intera e typecheck verdi nei loro turni; righe `CONFINE:` e Sicurezza; commit su `task/T813`.
+- Dipende da: T784
+
+### T814 · La scheda «Generatore» nella pagina della pipeline: avanzamento, errori, riavvii e ritentativi — `fatto` (`3bd4b486`)
+- Pipeline: neon · sforzo high · stima 2% · approvato · priorità 2
+- Step: —
+- Riavvio: sì
+- Confine: infrastruttura
+- Contesto: richiesta dell'autore, in chat il 25/12: «una tab per il monitoraggio del generatore nella pagina web della pipeline. Vorrei poter monitorare l'avanzamento ed eventuali errori, restart e retry». Serve per il prossimo giro lungo: se l'autore lo approva, il generatore rifà dei mondi interi. Oggi ne parlano solo `stato` e il diario, e i dati sono sparsi:
+
+  | Dove | Che cosa dice | Che cosa manca |
+  |---|---|---|
+  | `.pipeline/generatore.json` | che cosa gira (`corrente`), perché aspetta (`attesa`), l'esito di ogni voce e quando si riprova (`universi`) | le esecuzioni passate: tiene solo `ultimo` |
+  | `universes/.generation/<nome>[.<giro>].json` | i passi fatti, quante volte un passo è fallito (`tries`; alla terza si lascia), la settimana spesa | quando è partito il passo in corso |
+  | `.pipeline/log/generatore-<universo>-<ora>.log` e `generatore-coda-<ora>.log` | i passi di un'esecuzione e il suo esito; le richieste alla CLI con esito, limiti e pause | l'ora di ogni riga |
+  | `.pipeline/rete.json` | la rete caduta e la prossima prova | quanto sono durate le cadute di prima |
+
+- Cosa fare:
+  1. **La storia.** `Generator` (`tools/pipeline/generatore.mjs`) aggiunge una riga JSON a `.pipeline/generatore-storia.jsonl` per ogni evento, con l'ora, la voce (`entryKey`), l'id dell'esecuzione e i nomi dei suoi due registri:
+     - partenza, che può essere la prima, una **ripresa** (e da che cosa: finestra delle 5 ore, provider fermo, spegnimento, rete) o un **ritentativo** di una voce finita in errore, col numero;
+     - fine, con esito, motivo, passi fatti e settimana spesa; se è un errore, l'ora in cui si riprova;
+     - fermata e perché; rete caduta e tornata; generatore acceso o spento dall'autore.
+
+     Restano le ultime 2 000 righe. Una riga rotta si salta, e se il file non si scrive il generatore va avanti lo stesso. Un riavvio della pipeline con la generazione viva non è una ripresa: il processo è lo stesso.
+  2. **Il passato**, una volta sola, quando il file non c'è: le circa 100 esecuzioni già fatte si ricostruiscono dai registri (partenza dal nome, fine dall'ora del file, passi ed esito dal testo) e dalle righe `generatore:` del diario (`docs/pipeline/orchestrazione.md`: la voce, le fermate, la settimana spesa). Ciò che non si sa resta vuoto, non si inventa.
+  3. **L'ora nei registri.** `tools/generazione/genera.ts` e `tools/abbonamenti/servi.ts` la scrivono in fondo a ogni riga, senza millesimi: chi cerca `^passo` o l'esito (`readOutcome`, `generatorNetworkError`) legge come prima, e i registri vecchi si leggono ancora.
+  4. **La rotta** `GET /api/generatore`, e `GET /api/generatore/<esecuzione>` per le ultime righe dei suoi due registri. Di una richiesta in coda escono solo agente, compito e ora, mai il prompt né altro testo; l'id dell'esecuzione si cerca nella storia, mai un percorso preso dal client. Le `*.presa.json` nate prima dell'esecuzione in corso sono resti di processi uccisi: non contano.
+  5. **La scheda «Generatore»**, accanto a «Consumo & Budget». L'etichetta dice già lo stato («in corso», «fermo», «errore»). Dall'alto:
+     - **adesso:** che cosa fa e da quanto tempo; la fase (Genesi, libreria, luoghi, modelli, brani, interni) coi passi fatti in ognuna e, dove si sa, quanti ne mancano (i luoghi sì); il passo in corso e da quanto; le richieste alla CLI in volo e in attesa; la settimana spesa e il tetto; se chi serve la coda batte ancora. Se è fermo: perché, e quando riparte se si sa;
+     - **errori e ritentativi aperti:** le voci in errore col motivo e l'ora in cui si riprova, i passi falliti con le volte su tre, quelli lasciati, i limiti presi con la loro pausa, la rete giù;
+     - **la lista** di `generazione` nell'ordine in cui la serve, con lo stato di ogni voce;
+     - **la storia:** una riga per esecuzione (voce, inizio, durata, passi, settimana spesa, esito, motivo), con riprese e ritentativi riconoscibili a colpo d'occhio e un filtro per universo; un clic apre i registri.
+
+     Le ore sono quelle locali del PC. La rotta si chiede solo a scheda aperta, e un aggiornamento non perde scorrimento, filtro né selezione (`patchHtml`, T399).
+- È di sola lettura: `generatore spegni|accendi` resta com'è.
+- Le cartelle vive del base (`.pipeline/`, `universes/`) si leggono e basta: si prova su copie e cartelle finte. La pagina si apre anche da sola: `PIPELINE_STATE=<cartella> node tools/pipeline/pipeline.mjs web --porta <n>` (la 4242 è quella viva).
+- Test:
+  - in `tests/pipeline-generatore.test.ts` la storia (partenza, errore, ritentativo a sei ore, fermata e ripresa, rete, riavvio con la generazione viva, limite delle righe, riga rotta, file che non si scrive) e il passato, su esempi veri presi dai registri: «risposta vuota dalla CLI», «tempo scaduto», «limite abbonamento claude raggiunto, reset alle …», «Credit balance is too low», «la Genesi non è riuscita»;
+  - la rotta nei casi in corso, fermo, in errore, al tetto, con la rete giù e senza nessun file; nessun prompt in uscita, nessun file fuori dalle sue cartelle;
+  - la pagina: il suo script si legge, e la scheda si disegna da ognuno di quei casi.
+- Si lanciano i file toccati più `pipeline`, `pipeline-web-scroll`, `pipeline-riavvio`, `pipeline-rete`, `abbonamenti`, `abbonamenti-api`, `generazione-ripresa` e `documenti`, con `node node_modules/vitest/vitest.mjs run <file>`: finché la pipeline non si riavvia, `npm test` nei worktree non esegue niente. Il typecheck nel suo turno. Niente suite intera.
+- Documenti: `docs/pipeline/README.md` (le schede della pagina, la storia del generatore).
+- Browser: qui no, la guarda `T815`: scrivi `BROWSER: da verificare`, e nell'esito come si apre la pagina con l'esempio finto.
+- Quando è fatto: test e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T814`.
+- Dipende da: —
+- Esito: aggiunte storia JSONL del generatore (`.pipeline/generatore-storia.jsonl`, max 2 000 righe) con ricostruzione una tantum dal passato, ora UTC senza millesimi in fondo ai registri di `genera.ts` e `servi.ts`, rotte read-only `GET /api/generatore` e `GET /api/generatore/<esecuzione>`, e scheda «Generatore» in `tools/pipeline/web.mjs` (aggiornamenti con `patchHtml`/`patchText`, richiesta solo a scheda aperta, ore locali); aggiornato `docs/pipeline/README.md`. Sicurezza: nessuna superficie nuova sul server di gioco (solo interfaccia locale `tools/pipeline/web.mjs`; nessun prompt/system/schema esposto dalla coda, `.presa.json` obsolete filtrate, id esecuzione cercato solo nella storia con controllo path in `logsDir`). Verificato con le 9 suite Vitest richieste (`321/321` verdi) e `typecheck` nel suo turno verde; non provato nel browser (affidato a T815: avviare con `PIPELINE_STATE=<cartella-finta> node tools/pipeline/pipeline.mjs web --porta <n>` su una porta diversa da 4242).
+
+### T815 · La scheda «Generatore» vista a schermo — `da fare`
+- Pipeline: claude · sforzo high · stima 1% · approvato · browser · priorità 3
+- Step: —
+- Riavvio: sì
+- Confine: infrastruttura
+- Contesto: la scheda l'ha scritta un agente senza browser (`T814`). La richiesta dell'autore, in chat il 25/12: poter seguire l'avanzamento del generatore, gli errori, i riavvii e i ritentativi.
+- Cosa fare:
+  1. **La pagina viva** (`http://127.0.0.1:4242`), coi dati veri: la scheda, la lista, la storia ricostruita delle circa 100 esecuzioni passate, confrontata in cinque punti coi registri e col diario.
+  2. **La stessa pagina dal proprio worktree**, nel turno `browser`, con una cartella finta (`PIPELINE_STATE=<cartella> node tools/pipeline/pipeline.mjs web --porta <n>`): una generazione in corso che avanza mentre la si guarda, un passo fallito due volte, una voce in errore che aspetta, una fermata per la finestra delle 5 ore e la sua ripresa, la rete giù, niente da fare. In dieci secondi si deve capire che cosa fa, a che punto è, che cosa è andato storto e quando riparte.
+  3. Scorrimento, filtro e registri aperti restano fermi agli aggiornamenti; in una finestra stretta niente esce dai bordi.
+  4. I difetti si correggono qui, ognuno con la sua prova. In `docs/catture/T815/` una foto di prima e una di dopo per ogni difetto corretto, e due foto della scheda finita.
+- Test: i file toccati, `pipeline`, `pipeline-generatore`, `pipeline-web-scroll`; typecheck nel suo turno.
+- Quando è fatto: riga `BROWSER: verificato`, test e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T815`.
+- Dipende da: T814

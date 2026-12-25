@@ -18,6 +18,8 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { constants, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { CLI_EFFORTS, CLI_MODELS, QUEUE_SECRET_HEADER, SUBSCRIPTIONS, type Provider, type QueuedAnswer } from '../src/kernel/ai/subscription';
+import { clampMaxOutputTokens } from '../src/kernel/ai/models';
+import { maxOutputTokensFor } from '../src/kernel/coefficients';
 import { accessRefusal } from './geminiProxy';
 
 const MAX_BODY = 24 * 1024 * 1024;
@@ -40,6 +42,8 @@ export interface QueuedRequest {
   model?: string;
   /** The effort of the CLI (`--effort`): one of `CLI_EFFORTS`; absent, the CLI's own. */
   effort?: string;
+  /** Output token ceiling for this task, clamped server-side on enqueue and again by the serving CLI process. */
+  maxOutputTokens?: number;
   /** ISO time it entered the queue. */
   creata: string;
 }
@@ -79,7 +83,8 @@ export async function enqueue(dir: string, raw: Omit<QueuedRequest, 'id' | 'crea
   await fs.mkdir(dir, { recursive: true });
   const id = `${now.getTime().toString(36).padStart(10, '0')}-${(counter++ % 1296).toString(36).padStart(2, '0')}${Math.random().toString(36).slice(2, 6)}`;
   const { provider, agent, task, system, prompt, schema, images, temperature, thinking, chi, model, effort } = raw;
-  const req: QueuedRequest = { id, provider, agent, task, system, prompt, schema, images, temperature, thinking, chi, model, effort, creata: now.toISOString() };
+  const maxOutputTokens = clampMaxOutputTokens(raw.maxOutputTokens, maxOutputTokensFor(task));
+  const req: QueuedRequest = { id, provider, agent, task, system, prompt, schema, images, temperature, thinking, chi, model, effort, maxOutputTokens, creata: now.toISOString() };
   await writeAtomic(file(dir, id, 'richiesta'), req);
   return id;
 }
@@ -98,13 +103,14 @@ export async function look(dir: string, id: string): Promise<QueuedAnswer> {
   if (await exists(file(dir, id, 'presa'))) return { stato: 'in corso' };
   const answer = file(dir, id, 'risposta');
   if (await exists(answer)) {
-    let a: { text?: unknown; errore?: unknown; usage?: QueuedAnswer['usage'] } = {};
+    let a: { text?: unknown; errore?: unknown; truncated?: unknown; usage?: QueuedAnswer['usage'] } = {};
     try {
       a = JSON.parse(await fs.readFile(answer, 'utf8'));
     } catch {
       a = { errore: 'risposta illeggibile' };
     }
     await withdraw(dir, id);
+    if (a.truncated === true) return { stato: 'fallita', truncated: true, errore: typeof a.errore === 'string' ? a.errore : 'risposta tagliata dal tetto', ...(a.usage ? { usage: a.usage } : {}) };
     if (typeof a.text === 'string' && a.text) return { stato: 'fatta', text: a.text, ...(a.usage ? { usage: a.usage } : {}) };
     return { stato: 'fallita', errore: typeof a.errore === 'string' ? a.errore : 'risposta vuota', ...(a.usage ? { usage: a.usage } : {}) };
   }
@@ -143,7 +149,7 @@ export async function take(dir: string, provider: Exclude<Provider, 'api'>): Pro
 }
 
 /** The serving process: the answer of a taken request (dropped if the game withdrew it meanwhile). */
-export async function answer(dir: string, id: string, a: { text?: string; errore?: string; usage?: QueuedAnswer['usage'] }): Promise<boolean> {
+export async function answer(dir: string, id: string, a: { text?: string; errore?: string; truncated?: boolean; usage?: QueuedAnswer['usage'] }): Promise<boolean> {
   if (!safeId(id) || !(await exists(file(dir, id, 'presa')))) return false;
   await writeAtomic(file(dir, id, 'risposta'), a);
   await fs.rm(file(dir, id, 'presa'), { force: true });

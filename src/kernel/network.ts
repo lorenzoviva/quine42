@@ -78,6 +78,14 @@ export interface PlaceGround {
    * digs. The network cuts first (`cutLevels`), then joins.
    */
   cut?(i: number): number;
+  /**
+   * Pairs `[front, lotTile]` of walkable tiles immediately outside a lot's front face (T810): each movable `front` tile is graded to within
+   * `STEP` of `lotTile` (propagating gently to previously joined neighbours so no new cliff opens) and joined to the place's network without
+   * walking through `lotTiles`.
+   */
+  doorFronts?: ReadonlyArray<readonly [number, number]>;
+  /** Tiles covered by house lots (T810): used when verifying that `doorFronts` reach the network outside the buildings' own walls. */
+  lotTiles?: ReadonlySet<number>;
 }
 
 /** The ground of a place as the cut reads it (T550): its levels, how many levels each tile digs, and what a body does on it. */
@@ -315,6 +323,55 @@ export function placeNetwork(g: PlaceGround, start: number, targets: readonly nu
   const dug = g.cut ? cutLevels({ size: S, levels: base, cut: g.cut, open, swum: g.swum, fixed: g.fixed }) : undefined;
   const lv = dug ? dug.levels : Int16Array.from(base);
   const cut = dug?.moved ?? {};
+  // The step in front of a lot's door (T810): every movable walked tile immediately outside a lot's front face joins the lot within `STEP`,
+  // propagating gently to neighbours it was already within `STEP` of so no new cliff is created. Inert where already within `STEP`.
+  const doorFrontTargets: number[] = [];
+  if (g.doorFronts?.length) {
+    const pre = Int16Array.from(lv);
+    const seedUp: number[] = [];
+    const seedDown: number[] = [];
+    for (const [front, lotTile] of g.doorFronts) {
+      if (front < 0 || front >= N || lotTile < 0 || lotTile >= N || !g.walked(front)) continue;
+      doorFrontTargets.push(front);
+      if (g.fixed(front)) continue;
+      const target = lv[lotTile];
+      if (lv[front] < target - STEP) {
+        lv[front] = target - STEP;
+        seedUp.push(front);
+      } else if (lv[front] > target + STEP) {
+        lv[front] = target + STEP;
+        seedDown.push(front);
+      }
+    }
+    const propagate = (seeds: number[], up: boolean) => {
+      if (!seeds.length) return;
+      const queued = new Uint8Array(N);
+      const q = [...seeds];
+      for (const s of q) queued[s] = 1;
+      for (let h = 0; h < q.length; h++) {
+        const i = q[h];
+        queued[i] = 0;
+        const c = i % S, r = (i - c) / S;
+        for (const [dc, dr] of DIRS) {
+          const nc = c + dc, nr = r + dr;
+          if (nc < 0 || nr < 0 || nc >= S || nr >= S) continue;
+          const n = nr * S + nc;
+          if (!g.walked(n) || g.fixed(n) || g.lotTiles?.has(n)) continue;
+          // Only neighbours that were already within `STEP` of `i` before grading follow it.
+          if (Math.abs(pre[i] - pre[n]) > STEP) continue;
+          if (up && lv[n] < lv[i] - STEP) {
+            lv[n] = lv[i] - STEP;
+            if (!queued[n]) (queued[n] = 1), q.push(n);
+          } else if (!up && lv[n] > lv[i] + STEP) {
+            lv[n] = lv[i] + STEP;
+            if (!queued[n]) (queued[n] = 1), q.push(n);
+          }
+        }
+      }
+    };
+    propagate(seedUp, true);
+    propagate(seedDown, false);
+  }
   // Two swum tiles join whatever their levels; with the falls of the rivers (T703) only within the jump, where the place has a fall.
   let fall = false;
   if (rules.falls)
@@ -328,7 +385,7 @@ export function placeNetwork(g: PlaceGround, start: number, targets: readonly nu
   const joined = (a: number, b: number) => (g.swum(a) && g.swum(b) && Math.abs(lv[a] - lv[b]) <= swumMost) || Math.abs(lv[a] - lv[b]) <= STEP;
   // What the network joins where the water joins at any level (T703): what of it the falls leave out lies behind them, never stranded.
   const before = fall ? placeNetwork(g, start, targets, { ...rules, falls: false }) : undefined;
-  const wanted = [...new Set(targets)].filter((t) => t >= 0 && t < N && open(t));
+  const wanted = [...new Set([...targets, ...doorFrontTargets])].filter((t) => t >= 0 && t < N && open(t));
   const first = start >= 0 && start < N && open(start) ? start : wanted[0];
   /** The earth moved, the cut and the ramps: tile → levels from the levels given. */
   const movedOf = () => {
@@ -559,6 +616,65 @@ export function placeNetwork(g: PlaceGround, start: number, targets: readonly nu
       continue;
     }
     if (ramps.length < MAX_RAMPS && join(part, cells)) markBehind();
+  }
+  // Ensure every graded door front reaches the network outside the buildings' own walls (T810): a house whose back wall sits on a road
+  // could otherwise appear reached through its lot tiles while its front doorstep sits stranded on a cliff.
+  if (doorFrontTargets.length && g.lotTiles?.size && !g.lotTiles.has(first)) {
+    const lotSet = g.lotTiles;
+    const outTiles = flood([first], (i) => !lotSet.has(i), true);
+    let outReach = flood([first], (i) => !lotSet.has(i));
+    const doorFixed = new Set(doorFrontTargets);
+    for (const front of doorFrontTargets) {
+      if (outReach[front] || !outTiles[front] || kept[front] || ramps.length >= MAX_RAMPS) continue;
+      const seenOut = new Uint8Array(N);
+      const prevOut = new Int32Array(N).fill(-1);
+      const anc = new Int16Array(N);
+      const since = new Int32Array(N);
+      const q = [front];
+      seenOut[front] = 1;
+      anc[front] = lv[front];
+      since[front] = 0;
+      const withinOut = (x: number, n: number) =>
+        (since[x] === 0 && g.swum(x) && g.swum(n) && Math.abs(lv[n] - anc[x]) <= swumMost) || Math.abs(lv[n] - anc[x]) <= STEP * (since[x] + 1);
+      for (let h = 0; h < q.length; h++) {
+        const x = q[h];
+        let done = false;
+        for (let m = near(x, nb), k = 0; k < m; k++) {
+          const n = nb[k];
+          if (!open(n) || lotSet.has(n) || seenOut[n] || blocked[n]) continue;
+          if (outReach[n]) {
+            if (!withinOut(x, n)) continue;
+            const path = [n];
+            for (let c = x; c >= 0; c = prevOut[c]) path.push(c);
+            path.reverse();
+            let from = 0;
+            for (let i = 1; i < path.length; i++) {
+              if (i < path.length - 1 && !g.fixed(path[i]) && !doorFixed.has(path[i])) continue;
+              evenRamp(lv, path.slice(from, i + 1), false);
+              from = i;
+            }
+            ramps.push(path);
+            reach = flood([first]);
+            outReach = flood([first], (i) => !lotSet.has(i));
+            markBehind();
+            done = true;
+            break;
+          }
+          if (g.fixed(n) || doorFixed.has(n)) {
+            if (!withinOut(x, n)) continue;
+            anc[n] = lv[n];
+            since[n] = 0;
+          } else {
+            anc[n] = anc[x];
+            since[n] = since[x] + 1;
+          }
+          seenOut[n] = 1;
+          prevOut[n] = x;
+          q.push(n);
+        }
+        if (done) break;
+      }
+    }
   }
   // Each ramp as the levels now are (T671): a later regrade (T475) may even again the tiles of a ramp laid before, keeping joined all it
   // reached; the ramp it crossed is then listed as the way the steps now walk from its first tile to its last (the shortest, through the

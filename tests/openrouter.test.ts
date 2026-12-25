@@ -111,6 +111,7 @@ describe('lo schema e la richiesta', () => {
       temperature: 0.8,
       response_format: { type: 'json_schema', json_schema: { name: 'chunk_plan', strict: false, schema: toJsonSchema(SCHEMA) } },
       reasoning: { effort: 'low', exclude: true },
+      max_tokens: 8192,
       provider: { require_parameters: true, data_collection: 'deny' },
     });
     // Without photos the prompt is a text; without a schema no format; `off` asks nothing of the reasoning (the model's own, as from Google).
@@ -295,9 +296,11 @@ describe('gli errori', () => {
     expect(inChoice.asked).toHaveLength(1);
   });
 
-  it('una risposta vuota lo dice, con il motivo', async () => {
-    const { impl } = fakeOpenRouter(() => json({ ...completion(''), choices: [{ index: 0, finish_reason: 'length', message: { role: 'assistant', content: '' } }] }));
-    await expect(models(impl).text(CALL)).rejects.toThrow(/risposta vuota \(length\)/);
+  it('una risposta vuota lo dice, con il motivo; una tagliata dal tetto è TruncatedAnswer', async () => {
+    const { impl } = fakeOpenRouter(() => json({ ...completion(''), choices: [{ index: 0, finish_reason: 'content_filter', message: { role: 'assistant', content: '' } }] }));
+    await expect(models(impl).text(CALL)).rejects.toThrow(/risposta vuota \(content_filter\)/);
+    const cut = fakeOpenRouter(() => json({ ...completion(''), choices: [{ index: 0, finish_reason: 'length', message: { role: 'assistant', content: '' } }] }));
+    await expect(models(cut.impl).text(CALL)).rejects.toThrow(/risposta tagliata al tetto/);
   });
 });
 

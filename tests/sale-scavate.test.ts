@@ -1,4 +1,4 @@
-// T743 (ADR-0436): an environment that stamps a dungeon digs halls and corridors in the rock; its box was read as the lot of a building, and a house set
+// T743 (ADR-0438): an environment that stamps a dungeon digs halls and corridors in the rock; its box was read as the lot of a building, and a house set
 // over it was shut by the rock left between the halls (four houses in eleven of the first places of a new orichalcum).
 import { describe, expect, it } from 'vitest';
 import { MockAiModels } from '../src/kernel/ai/mock';

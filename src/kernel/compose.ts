@@ -193,7 +193,7 @@ const standing = (environments: readonly ComposeEnvironment[], c: NonNullable<Co
 
 /**
  * The environments that stand on a biome, each with its weight in the commons (at par where the world has none), those of no weight left out.
- * One alone on its biome covers half of it (T743, ADR-0436), those of plain ground by their weights the other half; where none stands there,
+ * One alone on its biome covers half of it (T743, ADR-0438), those of plain ground by their weights the other half; where none stands there,
  * they have it all: the Genesis of orichalcum wrote only its mines for the snow, and the land around its start, all snow, was one mine.
  */
 function biomePool(environments: readonly ComposeEnvironment[], c: NonNullable<ComposeInput['commons']>, b: BiomeId): Array<{ e: ComposeEnvironment; weight: number }> {

@@ -100,6 +100,54 @@ describe('servi (T68b) — parsing output e token usage', () => {
     const out = readCliOutput(JSON.stringify({ status: 'ERROR', error: 'Quota exceeded' }));
     expect(out.error).toBe('Quota exceeded');
   });
+
+  it('readCliOutput (T811): conta solo l’ultimo stop_reason, accetta i turni di solo ragionamento e riconosce il taglio su testo o su errore CLI', () => {
+    // 1. Intermediate assistant hit max_tokens (thinking only), later turn finished with end_turn (or null stop_reason on assistant) -> good answer, summed usage.
+    const multiThinking = [
+      JSON.stringify({ type: 'assistant', message: { id: 'm1', stop_reason: 'max_tokens', content: [{ type: 'thinking', thinking: '' }] } }),
+      JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text: 'Output token limit hit. Resume directly — no apology.' }] } }),
+      JSON.stringify({ type: 'assistant', message: { id: 'm2', stop_reason: null, content: [{ type: 'text', text: '{"ok":true}' }] } }),
+      JSON.stringify({ type: 'result', is_error: false, stop_reason: 'end_turn', result: '{"ok":true}', usage: { input_tokens: 4, cache_creation_input_tokens: 1000, output_tokens: 1800 } }),
+    ].join('\n');
+    const out1 = readCliOutput(multiThinking);
+    expect(out1.result).toBe('{"ok":true}');
+    expect(out1.truncated).toBeUndefined();
+    expect(out1.error).toBeUndefined();
+    expect(out1.usage).toEqual({ prompt: 1004, output: 1800 });
+
+    // Even when `result` omits `stop_reason`, a later assistant message supersedes an earlier intermediate `max_tokens`.
+    const noResultStop = [
+      JSON.stringify({ type: 'assistant', message: { id: 'm1', stop_reason: 'max_tokens', content: [{ type: 'thinking', thinking: '' }] } }),
+      JSON.stringify({ type: 'assistant', message: { id: 'm2', stop_reason: null, content: [{ type: 'text', text: 'fatto' }] } }),
+      JSON.stringify({ type: 'result', is_error: false, result: 'fatto', usage: { input_tokens: 10, output_tokens: 500 } }),
+    ].join('\n');
+    const out1b = readCliOutput(noResultStop);
+    expect(out1b.result).toBe('fatto');
+    expect(out1b.truncated).toBeUndefined();
+    expect(out1b.error).toBeUndefined();
+
+    // 2. Earlier turn emitted partial text BEFORE "Output token limit hit." -> Claude Code puts only the last turn's fragment in `result` -> truncated.
+    const splitText = [
+      JSON.stringify({ type: 'assistant', message: { id: 'm1', stop_reason: null, content: [{ type: 'text', text: '{"items":[{"id":1},{"id":2' }] } }),
+      JSON.stringify({ type: 'user', message: { role: 'user', content: [{ type: 'text', text: 'Output token limit hit. Resume directly — no apology.' }] } }),
+      JSON.stringify({ type: 'assistant', message: { id: 'm2', stop_reason: null, content: [{ type: 'text', text: '{"id":2}]}' }] } }),
+      JSON.stringify({ type: 'result', is_error: false, stop_reason: 'end_turn', result: '{"id":2}]}', usage: { input_tokens: 6, output_tokens: 2500 } }),
+    ].join('\n');
+    const out2 = readCliOutput(splitText);
+    expect(out2.truncated).toBe(true);
+    expect(out2.usage).toEqual({ prompt: 6, output: 2500 });
+
+    // 3. Claude Code 2.1.332 hits 4 turns of CLAUDE_CODE_MAX_OUTPUT_TOKENS -> is_error: true, stop_reason: 'stop_sequence', API Error message -> truncated.
+    const exhausted = [
+      JSON.stringify({ type: 'assistant', message: { id: 'm4', stop_reason: 'stop_sequence', content: [{ type: 'text', text: "API Error: Claude's response exceeded the 1000 output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable." }] } }),
+      JSON.stringify({ type: 'result', is_error: true, stop_reason: 'stop_sequence', result: "API Error: Claude's response exceeded the 1000 output token maximum. To configure this behavior, set the CLAUDE_CODE_MAX_OUTPUT_TOKENS environment variable.", usage: { input_tokens: 8, cache_creation_input_tokens: 3356, output_tokens: 4000 } }),
+    ].join('\n');
+    const out3 = readCliOutput(exhausted);
+    expect(out3.error).toBe(true);
+    expect(out3.result).toContain('exceeded the 1000 output token maximum');
+    expect(out3.truncated).toBe(true);
+    expect(out3.usage).toEqual({ prompt: 3364, output: 4000 });
+  });
 });
 
 describe('servi (T68b) — esecuzione con una CLI finta', () => {

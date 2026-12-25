@@ -147,7 +147,7 @@ describe('il varco', () => {
     expect(sent({ model: 'anthropic/claude-fable-5.1', messages: msg }).max_tokens).toBe(32_000);
     expect(sent({ model: 'anthropic/claude-fable-5.1', messages: msg, max_tokens: 'tanti' }).max_tokens).toBe(32_000);
     expect(sent({ model: 'anthropic/claude-opus-5.5', messages: msg, max_tokens: 4000 }).max_tokens).toBe(4000);
-    // I modelli di Google restano come prima.
-    expect(sent({ model: 'google/gemini-3.8-flash', messages: msg })).not.toHaveProperty('max_tokens');
+    // Anche i modelli di Google hanno un tetto ai token riscritto dal varco.
+    expect(sent({ model: 'google/gemini-3.8-flash', messages: msg }).max_tokens).toBe(8_192);
   });
 });

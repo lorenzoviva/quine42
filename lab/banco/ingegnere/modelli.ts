@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { GeminiAiModels } from '../../../src/kernel/ai/gemini';
-import { emptyUsage, Semaphore, type AiModels, type Limits, type TextCall } from '../../../src/kernel/ai/models';
+import { emptyUsage, Semaphore, TruncatedAnswer, type AiModels, type Limits, type TextCall } from '../../../src/kernel/ai/models';
 import { MockAiModels } from '../../../src/kernel/ai/mock';
 import { anthropicCost, priceOf } from '../../../src/kernel/ai/prices';
 import { callCost, type CallRecord } from '../../../src/kernel/ai/usage';
@@ -158,7 +158,7 @@ export class BenchModels implements AiModels {
   private async claude(call: TextCall, model: string): Promise<string> {
     const over = this.over.get(model);
     if (over) throw over;
-    const run = await runIsolated('claude', { system: call.system, prompt: call.prompt, schema: call.schema }, { cmd: this.opts.cmd, timeoutMs: this.opts.timeoutMs ?? 15 * 60_000, choice: { model, effort: call.thinking && call.thinking !== 'off' ? call.thinking : (this.opts.effort ?? 'low') } });
+    const run = await runIsolated('claude', { task: call.task, system: call.system, prompt: call.prompt, schema: call.schema, ...(call.maxOutputTokens ? { maxOutputTokens: call.maxOutputTokens } : {}) }, { cmd: this.opts.cmd, timeoutMs: this.opts.timeoutMs ?? 15 * 60_000, choice: { model, effort: call.thinking && call.thinking !== 'off' ? call.thinking : (this.opts.effort ?? 'low') } });
     if (run.status === 'limit') {
       const e = new SubscriptionLimit(run.errore ?? 'limite', run.reset);
       this.over.set(model, e);
@@ -171,6 +171,7 @@ export class BenchModels implements AiModels {
     const record: CallRecord = { model, agent: call.agent, task: call.task, prompt: p.input + p.written5m + p.written1h + p.read, cached: p.read, output: p.output, thoughts: 0, usd, ...(run.status === 'ok' ? {} : { failed: 'errore' as const }) };
     this.onCall?.(record);
     call.onRecord?.(record);
+    if (run.truncated) throw new TruncatedAnswer(call.task, model, call.maxOutputTokens ?? MOST_OUTPUT, run.errore);
     // An answer that is no JSON is an answer all the same: who asked reads it and says so, as with any other route of the game.
     const said = (run.raw as { result?: unknown } | undefined)?.result;
     if (run.status === 'error' && /JSON valido/.test(run.errore ?? '') && typeof said === 'string' && said) return said;

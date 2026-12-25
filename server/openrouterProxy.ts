@@ -20,6 +20,8 @@ import { accessRefusal, MAX_BODY, readBody, STATUS_CAP, TooLarge } from './gemin
 import { callerOf, isJson, type Access } from './access';
 import { Rates, type Pace } from './rates';
 import { costOf } from '../src/kernel/ai/prices';
+import { clampMaxOutputTokens, DEFAULT_MAX_OUTPUT_TOKENS, MAX_OUTPUT_TOKENS } from '../src/kernel/ai/models';
+import { maxOutputTokensFor } from '../src/kernel/coefficients';
 import { TASK_HEADER } from '../src/kernel/ai/compatible';
 import type { CompatibleEndpoint } from './compatibleModels';
 import { type KeyLimits, OPENROUTER_API, OPENROUTER_JEV, OPENROUTER_MODELS, PAID_BY_HEADER, PAYERS_HEADER, reportedCost } from '../src/kernel/ai/openrouter';
@@ -110,8 +112,8 @@ const refusal = (status: number, message: string): OpenRouterAnswer => ({ status
 /** The SHA-256 of a key, in hex: the only thing of it that leaves this module. */
 export const keyFingerprint = (key: string): string => createHash('sha256').update(key).digest('hex');
 
-/** The chat body as it goes to OpenRouter, made again from what arrived: a model on the list and the fields a call has, the routing this gate's (zero retention kept where asked). */
-export function chatRequest(body: string): { model: string; body: string } | { error: string; status: number } {
+/** The chat body as it goes to OpenRouter, made again from what arrived: a model on the list, the fields a call has, `max_tokens` clamped server-side for every model, and the routing this gate's (zero retention kept where asked). */
+export function chatRequest(body: string, task?: string): { model: string; maxTokens: number; body: string } | { error: string; status: number } {
   let j: unknown;
   try {
     j = JSON.parse(body);
@@ -124,15 +126,14 @@ export function chatRequest(body: string): { model: string; body: string } | { e
   if (!Array.isArray(r.messages) || !r.messages.length) return { status: 400, error: 'messaggi mancanti' };
   const out: Record<string, unknown> = {};
   for (const k of CHAT_FIELDS) if (r[k] !== undefined) out[k] = r[k];
-  const most = CHAT_MAX_TOKENS.get(r.model);
-  if (most !== undefined) {
-    const asked = out.max_tokens;
-    out.max_tokens = typeof asked === 'number' && Number.isInteger(asked) && asked > 0 ? Math.min(asked, most) : most;
-  }
+  const modelCap = CHAT_MAX_TOKENS.get(r.model);
+  const cap = task !== undefined ? Math.min(modelCap ?? MAX_OUTPUT_TOKENS, maxOutputTokensFor(task)) : (modelCap ?? DEFAULT_MAX_OUTPUT_TOKENS);
+  const maxTokens = clampMaxOutputTokens(out.max_tokens, cap);
+  out.max_tokens = maxTokens;
   // Zero retention (T626, ADR-0204) only narrows who may answer: a body that asks it keeps it; nothing else of its routing is kept.
   const zdr = !!r.provider && typeof r.provider === 'object' && (r.provider as Record<string, unknown>).zdr === true;
   out.provider = { require_parameters: true, data_collection: 'deny', ...(zdr ? { zdr: true } : {}) };
-  return { model: r.model, body: JSON.stringify(out) };
+  return { model: r.model, maxTokens, body: JSON.stringify(out) };
 }
 
 /**
@@ -377,13 +378,13 @@ export class OpenRouterGate {
   async forward(door: 'chat' | 'decisions', body: string, payers: string[] = [], signal?: AbortSignal | null, task?: string): Promise<OpenRouterAnswer> {
     const max = door === 'chat' ? MAX_BODY : JEV_MAX_BODY;
     if (Buffer.byteLength(body) > max) return refusal(413, 'richiesta troppo grande');
-    const req = door === 'chat' ? chatRequest(body) : decisionRequest(body);
+    const req = door === 'chat' ? chatRequest(body, task) : decisionRequest(body);
     if ('error' in req) return refusal(req.status, req.error);
     // A task an open model holds (T369): to the endpoint of who hosts, the body made again here; no key of OpenRouter's is spent, whoever pays.
     const compatible = this.opts.compatible;
     if (door === 'chat' && compatible?.takes(task)) {
       if (!this.calls.take(COMPATIBLE_PACE_KEY)) return refusal(429, 'troppe chiamate: riprova tra poco');
-      return compatible.forward(req.body, signal);
+      return compatible.forward(req.body, signal, task);
     }
     const url = `${OPENROUTER_API}/${door === 'chat' ? 'v1/chat/completions' : 'alpha/decisions'}`;
     for (const id of payers) {
@@ -406,7 +407,8 @@ export class OpenRouterGate {
       return { status: upstream.status, text, paidBy: id };
     }
     if (payers.length) return refusal(STATUS_CAP, 'nessuna chiave con credito fra chi paga');
-    return this.withServerKey(req.model, url, req.body, signal);
+    const heldOutput = 'maxTokens' in req && typeof req.maxTokens === 'number' ? req.maxTokens : HELD_OUTPUT_TOKENS;
+    return this.withServerKey(req.model, url, req.body, signal, heldOutput);
   }
 
   private headers(key: string): Record<string, string> {
@@ -414,12 +416,12 @@ export class OpenRouterGate {
   }
 
   /** The server's key, under its daily cap (as GeminiGate): what a call holds is its prompt and an answer, what it spends is what OpenRouter said. */
-  private async withServerKey(model: string, url: string, body: string, signal?: AbortSignal | null): Promise<OpenRouterAnswer> {
+  private async withServerKey(model: string, url: string, body: string, signal?: AbortSignal | null, heldOutput = HELD_OUTPUT_TOKENS): Promise<OpenRouterAnswer> {
     if (!this.opts.apiKey) return refusal(503, 'nessuna chiave di OpenRouter: collega la tua, o OPENROUTER_API_KEY in .env');
     if (!this.calls.take('')) return refusal(429, 'troppe chiamate: riprova tra poco');
     this.roll();
     const day = this.day;
-    const hold = costOf(model, { prompt: Buffer.byteLength(body) / 4, output: HELD_OUTPUT_TOKENS }, day) ?? 0;
+    const hold = costOf(model, { prompt: Buffer.byteLength(body) / 4, output: Math.min(HELD_OUTPUT_TOKENS, heldOutput) }, day) ?? 0;
     if (this.spent + this.held + hold > this.cap) return refusal(STATUS_CAP, 'tetto di spesa del giorno raggiunto');
     this.held += hold;
     let cost = hold;

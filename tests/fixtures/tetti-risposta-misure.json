@@ -1,0 +1,32 @@
+{
+  "source": "T743 (25/12/2026): 1 302 risposte vere archiviate generando due mondi nuovi (neapolis, orichalcum) dalla coda dell'abbonamento su modelli Claude (token di uscita col ragionamento compreso); gli altri compiti misurati stanno sotto la meta del loro tetto di T805",
+  "measuredOn": "2026-12-25",
+  "totalAnswers": 1302,
+  "tiers": [4096, 8192, 16000, 32000, 64000],
+  "reasoningFloor": 8192,
+  "measured": {
+    "genesis.names": { "answers": 2, "maxTokens": 22766 },
+    "genesis.people": { "answers": 48, "maxTokens": 12969 },
+    "genesis.layouts": { "answers": 1, "maxTokens": 16308 },
+    "model.sculpt": { "answers": 411, "maxTokens": 79453 },
+    "content.items": { "answers": 4, "maxTokens": 8121 },
+    "genesis.massing": { "answers": 2, "maxTokens": 13722 },
+    "mechanic.design": { "answers": 7, "maxTokens": 11870 },
+    "library.people": { "answers": 23, "maxTokens": 6009 },
+    "forge.review": { "answers": 50, "maxTokens": 2663 },
+    "genesis.bible": { "answers": 3, "maxTokens": 4948 },
+    "content.recipes": { "answers": 4, "maxTokens": 4428 },
+    "forge.code": { "answers": 100, "maxTokens": 8086 }
+  },
+  "analogies": {
+    "environment.recut": "genesis.layouts",
+    "cartographer.environment": "genesis.layouts",
+    "forge.fix": "forge.code",
+    "massing.write": "genesis.massing",
+    "typology.forms": "genesis.massing",
+    "typology.palette": "genesis.massing",
+    "typology.plan": "genesis.massing",
+    "set.brick": "genesis.massing",
+    "genesis.under": "genesis.massing"
+  }
+}
