@@ -10239,3 +10239,40 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: le tabelle prima e dopo nel README del banco, `lotti.md` e `rete.md`; righe `CONFINE:` e Sicurezza; commit su `task/T810`.
 - Dipende da: T809
+
+### T811 · I tetti ai token di risposta presi dai consumi veri: quelli di T805 tagliano risposte buone — `da fare`
+- Pipeline: neon · sforzo extra · stima 2% · approvato · priorità 1
+- Step: —
+- Contesto: nasce da `T805` (`dossier T805`, `traccia T805`, `docs/adr/0436-*.md` nel suo branch), finito e **non ancora integrato**: aspetta questo task. Tutto il resto di `T805` va bene; i tetti di `CENSUS` invece sono stati scelti a occhio. L'orchestratore li ha confrontati con le 1 302 risposte vere che `T743` ha archiviato generando due mondi nuovi (coda dell'abbonamento, modelli Claude, token d'uscita col ragionamento compreso):
+
+  | Compito | Risposte | La più lunga | Tetto di `T805` | Oltre il tetto |
+  |---|---:|---:|---:|---:|
+  | `genesis.names` | 2 | 22 766 (l'altra 20 128) | 8 192 | 2 |
+  | `genesis.people` | 48 | 12 969 | 8 192 | 8 |
+  | `genesis.layouts` | 1 | 16 308 | 16 000 | 1 |
+  | `model.sculpt` | 411 | 79 453 | 32 000 | 6 |
+  | `content.items` | 4 | 8 121 | 8 192 | 0 |
+  | `genesis.massing` | 2 | 13 722 | 16 000 | 0 |
+  | `mechanic.design` | 7 | 11 870 | 16 000 | 0 |
+  | `library.people` | 23 | 6 009 | 8 192 | 0 |
+  | `forge.review` | 50 | 2 663 | 4 096 | 0 |
+  | `genesis.bible` | 3 | 4 948 | 8 192 | 0 |
+  | `content.recipes` | 4 | 4 428 | 8 192 | 0 |
+  | `forge.code` | 100 | 8 086 | 16 000 | 0 |
+
+  Il solo testo di `genesis.names` è di 31 000-33 000 caratteri: con quel tetto ogni mondo nuovo nascerebbe senza la riserva dei nomi, e una richiesta di gente su sei andrebbe persa. Un taglio si paga due volte e poi diventa una mancanza. Gli altri compiti misurati stanno sotto la metà del loro tetto.
+- Confine: Concilio (K3 budget: il tetto ai token di risposta) → espone: niente a Lua
+- Cosa fare:
+  1. Nel proprio worktree `git merge task/T805` (qui è permesso, in deroga alla regola 1), poi si lavora lì sopra.
+  2. **I tetti.** Servono a fermare un modello impantanato, che arriva al massimo del modello, non a stringere una risposta lunga. Per ogni compito misurato il tetto è **almeno il doppio della risposta più lunga**, arrotondato alla fascia sopra: 4 096, 8 192, 16 000, 32 000, 64 000 (il nuovo `MAX_OUTPUT_TOKENS`; il massimo di ogni modello resta quello di oggi). I 39 compiti senza una misura prendono quello del compito misurato che più gli somiglia (`environment.recut` e `cartographer.environment` da `genesis.layouts`, `forge.fix` da `forge.code`, `massing.write`, `typology.*` e `set.brick` da `genesis.massing`), e mai meno di 8 192 dove il modello ragiona: su Gemini il ragionamento conta nel tetto (lo dice già `server/assistant.ts`).
+  3. **Il taglio sulla coda.** Verificare con la CLI vera, su Haiku e con un tetto basso (per esempio 1 000), con e senza schema, che cosa fa Claude Code 2.1.332 quando ci arriva: se continua da sé in altri turni la risposta è buona, e `usage` ne è la somma. `readCliOutput` oggi prende il primo `stop_reason` che incontra, anche di un messaggio intermedio: conta solo l'ultimo. Si scrive nell'ADR che cosa si è visto.
+  4. **La trattenuta dei varchi** ora segue il tetto (`hold` in `geminiProxy.ts`, `openrouterProxy.ts`, `anthropicProxy.ts`): coi tetti nuovi, le chiamate insieme di una Genesi non devono essere rifiutate dal tetto al giorno di fabbrica quando la spesa vera ci sta. Se succede, si trattiene una misura tipica e si salda alla fine, come prima di `T805`, e la voce V-076 lo dice.
+  5. **Una prova che lo tiene fermo:** la tabella delle misure in un file di `tests/fixtures/`, e un test che fallisce se il tetto di un compito scende sotto il doppio della sua misura.
+  6. ADR-0436, V-076, `gemini.md`, `costi.md` coi numeri nuovi; `contratto.md` si rigenera (`npm run contratto`).
+- Non si rifà la misura del banco dell'Ingegnere. Niente chiamate a pagamento: né chiavi API né OpenRouter, solo la CLI di Claude in abbonamento per il punto 3.
+- Versione: resta la 0.14.56 di `T805`; se nel frattempo il base ci è già arrivato (`T810`), si sale di uno. **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1; ciò che è generato si rigenera.
+- **Accanto lavorano `T743` e `T810`**, che misurano case e complessi: sotto il carico di una suite intera cambiano forma. Prima di lanciarla guarda se uno dei due sta misurando (un `node.exe` con `vite-node` e `lab/out/t743`, o `case.ts`, `entra.ts`, `gente.ts` nella riga di comando) e aspetta che finisca, al più un'ora, poi lanciala comunque.
+- Test: i mirati toccati, `tests/sicurezza/`, `contratto`, `documenti`; typecheck e suite intera nel suo turno con `node node_modules/vitest/vitest.mjs run` (`npm test` nei worktree prende un vitest sbagliato).
+- Browser: no.
+- Quando è fatto: nessuna delle risposte misurate sta oltre il suo tetto, salvo `model.sculpt` sopra i 64 000; test e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T811`.
+- Dipende da: —
