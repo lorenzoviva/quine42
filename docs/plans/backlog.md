@@ -9874,13 +9874,14 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T804
 - Esito: contesto del mondo (oggetti e moduli posabili entro 4 800 caratteri nel prompt variabile, zero testo dei viandanti, `system` in cache invariato), tre trappole aperte in `engineerReference()`, tetto `maxOutputTokens` per compito in `CENSUS` imposto lato server sulle cinque vie con riconoscimento `TruncatedAnswer`, singolo ritentativo e mancanza `gap`, riconto `CALL_TOKENS`/`costi.md`, misura banco Sonnet 5.5 + giudice Opus 5.6 (9 a 1, voto 6,6 vs 4,3, Ricorda 4/5 vs 1/6, 74 % cache, 0,000 $ Google), ADR-0436, kernel `0.14.56`, sicurezza: V-076 (`tests/sicurezza/tetto-risposta.test.ts`), typecheck e suite verdi (537/541 nella corsa intera + i 4 file di versione del seme corretti e rilanciati verdi dopo aggiornamento `universe/universe.json`, commit `081b250a` su `task/T805`)
 
-### T788 · `Y`: il pacchetto di più moduli e l'Ingegnere a turni (A14, seconda parte) — `in attesa`
+### T788 · `Y`: il pacchetto di più moduli e l'Ingegnere a turni (A14, seconda parte) — `da fare`
 - Pipeline: fable · sforzo max · stima 5.5% · approvato · browser · priorità 36
 - Step: 46
-- Contesto: studio § 5.6 e § 7.2. **La forma la decide D/T787, aperta (`docs/pipeline/domande/T787.md`):** il banco di `T787` (`lab/banco/ingegnere/README.md`) dice che il ciclo del § 7.2 perde e che un ciclo corretto vince a `max` su Opus e a `standard` su Haiku, mai a `strong`. Resta `in attesa` finché l'autore non risponde: poi l'orchestratore scrive qui la forma scelta e lo rimette `da fare`.
-- Confine: Concilio (il compito dell'Ingegnere; K1 autorità: percorsi leggibili, `writes`, tetti) → espone: il campo `bundle`, i turni dei livelli `max` e `standard` (col consiglio A di D/T787)
+- Contesto: studio § 5.6 e § 7.2. **La forma è decisa (D/T787, autore 25/12, risposta A):** il pacchetto di più moduli, più il ciclo corretto solo dove nel banco ha reso di più, cioè a `max` su Opus (tetto 0,60 $ a richiesta) e a `standard` su Haiku (6 turni). A `strong` e sui modelli di Google resta la chiamata sola avvertita, quella di `T805`. Il ciclo com'è scritto nel § 7.2 perde contro la chiamata sola: non si fa. I numeri: `lab/banco/ingegnere/README.md`.
+- Confine: Concilio (il compito dell'Ingegnere; K1 autorità: percorsi leggibili, `writes`, tetti) → espone: il campo `bundle`, i turni dei livelli `max` e `standard`
 - Cosa fare: il pacchetto fino a sei moduli in un commit solo, che si ritira insieme; il banco su un luogo pianificato; il ciclo coi cinque strumenti, i tetti di turni, token e dollari, il banco a passi nel processo del mondo (8g), la cache della testa stabile.
-- Dal banco di `T787`, se il ciclo si fa: è quello corretto. Un pacchetto si può dire prova (`probe`), serve a quel turno e non entra mai; l'ultimo turno si annuncia anche quando i soldi bastano per uno e non per due; lo schema del primo turno vuole il modulo intero, perché Gemini lascia fuori i campi facoltativi; la prova nel mondo di `lab/banco/ingegnere/prove.ts` (ogni pulsante, un giorno, la riapertura, due viandanti) è uno strumento o un controllo del kernel. Sui modelli di Google resta la chiamata sola finché una prova non dice altro.
+- Il ciclo è quello corretto del banco di `T787`. Un pacchetto si può dire prova (`probe`), serve a quel turno e non entra mai; l'ultimo turno si annuncia anche quando i soldi bastano per uno e non per due; lo schema del primo turno vuole il modulo intero, perché Gemini lascia fuori i campi facoltativi; la prova nel mondo di `lab/banco/ingegnere/prove.ts` (ogni pulsante, un giorno, la riapertura, due viandanti) è uno strumento o un controllo del kernel.
+- **La prova su Flash-Lite**, approvata dall'autore: sulle dieci richieste del banco, il ciclo corretto contro la chiamata avvertita, circa 0,30 $ sulla chiave di Google e mai oltre 0,40 $. Se vince, i turni si accendono anche lì a `standard`; se no resta la chiamata sola. I numeri nel README del banco e nell'esito. Gemini 3.8 Flash e Argon restano sulla chiamata sola.
 - Test: tutto o niente; in `tests/sicurezza/` i tetti, i percorsi che non si leggono (viandanti, gente, magazzini, consumi, `universe.json`), i `writes` del pacchetto, il mondo che non tace mentre gira il banco.
 - Browser: sì, leggero — un pacchetto chiesto al Referente, usato e ritirato.
 - Da `T782` (ADR-0430): nessuno ha ancora provato se l'Ingegnere scrive bene i pannelli (il campo `panels` di `forge.code`) coi modelli veri. Il pacchetto della verifica ne apre uno, per esempio un terminale, e l'esito dice se è entrato al primo colpo e se si usa.
@@ -10309,7 +10310,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Esito: aggiunti `ensureBins` (chiamato all'avvio di `orchestra` e in `taskWorktree` prima della giunzione, mai nelle giunzioni) e lettura delle durate (`2h15m20s`, `45m`, `20s`, `2d3h`) in `usageLimit`; aggiornati `docs/pipeline/README.md` (regole 7-8) e `docs/architettura/comandi.md` a `npm test -- <file>`; build Vite 7.3.7 nel turno `build` verde, `npm run typecheck` verde e test mirati verdi (253/253 in `pipeline`, `documenti`, `pipeline-riavvio`, `pipeline-rete`); non eseguita la suite intera (non richiesta, codice solo della pipeline) né modificato `node_modules` (la `.bin` del base la ricostruirà il processo nuovo al riavvio); sicurezza: nessuna superficie nuova.
 
 ### T813 · Che tempo fa: pioggia, neve e nebbia da un modulo del seme, e gli abitanti lo sanno — `da fare`
-- Pipeline: claude · sforzo high · stima 4% · browser · priorità 33
+- Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 33
 - Step: 46
 - Confine: seme (un modulo di sistema sulle primitive di ADR-0427) e Concilio (ciò che un abitante sa quando parla) → espone: niente; se manca una primitiva generale, l'esito dice quale e perché
 - Contesto: nasce da D/tempo (`docs/pipeline/domande/tempo-atmosferico.md`) e da `T774` (ADR-0427; `docs/architettura/contratto.md`, l'ora e l'atmosfera). `world.day`, `world.daylight` e `world.ambient_set` ci sono e nessun modulo del seme le usa: in gioco non piove e non nevica, e gli abitanti non sanno che tempo fa.
@@ -10323,3 +10324,61 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Versione: se tocca `src/kernel/` sale di uno da quella del base quando chiudi; ADR e voce di sicurezza i primi liberi in quel momento. **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1; ciò che è generato si rigenera.
 - Quando è fatto: verifica nel browser, suite intera e typecheck verdi nei loro turni; righe `CONFINE:` e Sicurezza; commit su `task/T813`.
 - Dipende da: T784
+
+### T814 · La scheda «Generatore» nella pagina della pipeline: avanzamento, errori, riavvii e ritentativi — `da fare`
+- Pipeline: neon · sforzo high · stima 2% · approvato · priorità 2
+- Step: —
+- Riavvio: sì
+- Confine: infrastruttura
+- Contesto: richiesta dell'autore, in chat il 25/12: «una tab per il monitoraggio del generatore nella pagina web della pipeline. Vorrei poter monitorare l'avanzamento ed eventuali errori, restart e retry». Serve per il prossimo giro lungo: se l'autore lo approva, il generatore rifà dei mondi interi. Oggi ne parlano solo `stato` e il diario, e i dati sono sparsi:
+
+  | Dove | Che cosa dice | Che cosa manca |
+  |---|---|---|
+  | `.pipeline/generatore.json` | che cosa gira (`corrente`), perché aspetta (`attesa`), l'esito di ogni voce e quando si riprova (`universi`) | le esecuzioni passate: tiene solo `ultimo` |
+  | `universes/.generation/<nome>[.<giro>].json` | i passi fatti, quante volte un passo è fallito (`tries`; alla terza si lascia), la settimana spesa | quando è partito il passo in corso |
+  | `.pipeline/log/generatore-<universo>-<ora>.log` e `generatore-coda-<ora>.log` | i passi di un'esecuzione e il suo esito; le richieste alla CLI con esito, limiti e pause | l'ora di ogni riga |
+  | `.pipeline/rete.json` | la rete caduta e la prossima prova | quanto sono durate le cadute di prima |
+
+- Cosa fare:
+  1. **La storia.** `Generator` (`tools/pipeline/generatore.mjs`) aggiunge una riga JSON a `.pipeline/generatore-storia.jsonl` per ogni evento, con l'ora, la voce (`entryKey`), l'id dell'esecuzione e i nomi dei suoi due registri:
+     - partenza, che può essere la prima, una **ripresa** (e da che cosa: finestra delle 5 ore, provider fermo, spegnimento, rete) o un **ritentativo** di una voce finita in errore, col numero;
+     - fine, con esito, motivo, passi fatti e settimana spesa; se è un errore, l'ora in cui si riprova;
+     - fermata e perché; rete caduta e tornata; generatore acceso o spento dall'autore.
+
+     Restano le ultime 2 000 righe. Una riga rotta si salta, e se il file non si scrive il generatore va avanti lo stesso. Un riavvio della pipeline con la generazione viva non è una ripresa: il processo è lo stesso.
+  2. **Il passato**, una volta sola, quando il file non c'è: le circa 100 esecuzioni già fatte si ricostruiscono dai registri (partenza dal nome, fine dall'ora del file, passi ed esito dal testo) e dalle righe `generatore:` del diario (`docs/pipeline/orchestrazione.md`: la voce, le fermate, la settimana spesa). Ciò che non si sa resta vuoto, non si inventa.
+  3. **L'ora nei registri.** `tools/generazione/genera.ts` e `tools/abbonamenti/servi.ts` la scrivono in fondo a ogni riga, senza millesimi: chi cerca `^passo` o l'esito (`readOutcome`, `generatorNetworkError`) legge come prima, e i registri vecchi si leggono ancora.
+  4. **La rotta** `GET /api/generatore`, e `GET /api/generatore/<esecuzione>` per le ultime righe dei suoi due registri. Di una richiesta in coda escono solo agente, compito e ora, mai il prompt né altro testo; l'id dell'esecuzione si cerca nella storia, mai un percorso preso dal client. Le `*.presa.json` nate prima dell'esecuzione in corso sono resti di processi uccisi: non contano.
+  5. **La scheda «Generatore»**, accanto a «Consumo & Budget». L'etichetta dice già lo stato («in corso», «fermo», «errore»). Dall'alto:
+     - **adesso:** che cosa fa e da quanto tempo; la fase (Genesi, libreria, luoghi, modelli, brani, interni) coi passi fatti in ognuna e, dove si sa, quanti ne mancano (i luoghi sì); il passo in corso e da quanto; le richieste alla CLI in volo e in attesa; la settimana spesa e il tetto; se chi serve la coda batte ancora. Se è fermo: perché, e quando riparte se si sa;
+     - **errori e ritentativi aperti:** le voci in errore col motivo e l'ora in cui si riprova, i passi falliti con le volte su tre, quelli lasciati, i limiti presi con la loro pausa, la rete giù;
+     - **la lista** di `generazione` nell'ordine in cui la serve, con lo stato di ogni voce;
+     - **la storia:** una riga per esecuzione (voce, inizio, durata, passi, settimana spesa, esito, motivo), con riprese e ritentativi riconoscibili a colpo d'occhio e un filtro per universo; un clic apre i registri.
+
+     Le ore sono quelle locali del PC. La rotta si chiede solo a scheda aperta, e un aggiornamento non perde scorrimento, filtro né selezione (`patchHtml`, T399).
+- È di sola lettura: `generatore spegni|accendi` resta com'è.
+- Le cartelle vive del base (`.pipeline/`, `universes/`) si leggono e basta: si prova su copie e cartelle finte. La pagina si apre anche da sola: `PIPELINE_STATE=<cartella> node tools/pipeline/pipeline.mjs web --porta <n>` (la 4242 è quella viva).
+- Test:
+  - in `tests/pipeline-generatore.test.ts` la storia (partenza, errore, ritentativo a sei ore, fermata e ripresa, rete, riavvio con la generazione viva, limite delle righe, riga rotta, file che non si scrive) e il passato, su esempi veri presi dai registri: «risposta vuota dalla CLI», «tempo scaduto», «limite abbonamento claude raggiunto, reset alle …», «Credit balance is too low», «la Genesi non è riuscita»;
+  - la rotta nei casi in corso, fermo, in errore, al tetto, con la rete giù e senza nessun file; nessun prompt in uscita, nessun file fuori dalle sue cartelle;
+  - la pagina: il suo script si legge, e la scheda si disegna da ognuno di quei casi.
+- Si lanciano i file toccati più `pipeline`, `pipeline-web-scroll`, `pipeline-riavvio`, `pipeline-rete`, `abbonamenti`, `abbonamenti-api`, `generazione-ripresa` e `documenti`, con `node node_modules/vitest/vitest.mjs run <file>`: finché la pipeline non si riavvia, `npm test` nei worktree non esegue niente. Il typecheck nel suo turno. Niente suite intera.
+- Documenti: `docs/pipeline/README.md` (le schede della pagina, la storia del generatore).
+- Browser: qui no, la guarda `T815`: scrivi `BROWSER: da verificare`, e nell'esito come si apre la pagina con l'esempio finto.
+- Quando è fatto: test e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T814`.
+- Dipende da: —
+
+### T815 · La scheda «Generatore» vista a schermo — `da fare`
+- Pipeline: claude · sforzo high · stima 1% · approvato · browser · priorità 3
+- Step: —
+- Riavvio: sì
+- Confine: infrastruttura
+- Contesto: la scheda l'ha scritta un agente senza browser (`T814`). La richiesta dell'autore, in chat il 25/12: poter seguire l'avanzamento del generatore, gli errori, i riavvii e i ritentativi.
+- Cosa fare:
+  1. **La pagina viva** (`http://127.0.0.1:4242`), coi dati veri: la scheda, la lista, la storia ricostruita delle circa 100 esecuzioni passate, confrontata in cinque punti coi registri e col diario.
+  2. **La stessa pagina dal proprio worktree**, nel turno `browser`, con una cartella finta (`PIPELINE_STATE=<cartella> node tools/pipeline/pipeline.mjs web --porta <n>`): una generazione in corso che avanza mentre la si guarda, un passo fallito due volte, una voce in errore che aspetta, una fermata per la finestra delle 5 ore e la sua ripresa, la rete giù, niente da fare. In dieci secondi si deve capire che cosa fa, a che punto è, che cosa è andato storto e quando riparte.
+  3. Scorrimento, filtro e registri aperti restano fermi agli aggiornamenti; in una finestra stretta niente esce dai bordi.
+  4. I difetti si correggono qui, ognuno con la sua prova. In `docs/catture/T815/` una foto di prima e una di dopo per ogni difetto corretto, e due foto della scheda finita.
+- Test: i file toccati, `pipeline`, `pipeline-generatore`, `pipeline-web-scroll`; typecheck nel suo turno.
+- Quando è fatto: riga `BROWSER: verificato`, test e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T815`.
+- Dipende da: T814
