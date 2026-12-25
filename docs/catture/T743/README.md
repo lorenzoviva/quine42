@@ -8,32 +8,38 @@ originali dell'autore non sono stati aperti. Gli strumenti: [`lab/banco/prova-nu
 
 | Universo | Nato con | Misurato con |
 |---|---|---|
-| `neapolis` (tema «Moderno») | 0.14.54 | |
+| `neapolis` (tema «Moderno») | 0.14.54; la libreria e i modelli con 0.14.56; i luoghi composti di nuovo con lo 0.14.56 finale | 0.14.56 |
+| `orichalcum` (tema «Steampunk») | 0.14.56 | 0.14.56 |
+| `aurora` (tema «Medievale») | | |
 
-## La Genesi di `neapolis`
+## La Genesi
 
-«Borgoleone, anni Novanta», 69 minuti, 193 chiamate, 15,7 $ al listino (21,1 $ come li conta la CLI, che scrive la cache da un'ora), un punto della settimana e una
-quindicina della finestra delle 5 ore (con dentro questa conversazione).
+| | `neapolis` «Borgoleone, anni Novanta» | `orichalcum` «Le Città del Vapore» |
+|---|---:|---:|
+| minuti · chiamate · $ al listino | 69 · 193 · 15,7 | 51 · 176 · 14,1 |
+| concetti della Fucina tornati indietro almeno una volta | 18 su 18 | 12 su 17 |
+| la gente della riserva: chiamate · tornate · **nuclei rimasti** | 29 · 12 · **8** | 20 · 0 · **19** |
+| il Fisico sui moduli: risposte · tornate · che dicono se una persona è solida | 36 · 0 · 0 | 28 · 0 · 0 |
+| il codice dei moduli (`forge.code`): risposte · tornate | 36 · 0 | 34 · 6 |
 
-| Compito | Chiamate | Tornate | $ |
-|---|---:|---:|---:|
-| la riserva della gente (`genesis.people`) | 29 | 12 | 4,79 |
-| il codice dei moduli (`forge.code`) | 36 | 0 | 3,14 |
-| i concetti dei moduli (`forge.concept`) | 36 | 18 | 2,24 |
-| l'Arbitro sui moduli (`forge.review`) | 18 | 0 | 1,33 |
-| il resto, 23 compiti | 74 | 4 | 4,24 |
+`orichalcum` è nato dopo le prime correzioni di questo task, `neapolis` prima. Il Fisico vero con lo schema che non chiede più se una persona è solida: **nessuna risposta è tornata**, in nessuna Genesi, e le
+persone hanno il corpo giusto. Il prezzo «al listino» è quello di T770 (4 $ e 20 $ al milione); la CLI ne conta un terzo in più, perché scrive la cache da un'ora. Sull'abbonamento non si paga a
+chiamata.
 
-Che cosa si è visto:
+## I difetti trovati e corretti qui
 
-- **Ogni concetto della Fucina tornava indietro** (18 su 18), e con lui si rifacevano fisica e codice. Due motivi, sempre gli stessi: nell'aspetto c'erano scritte o cose che
-  brillano, che la guida di stile vieta; e il terreno era sbagliato (la meccanica nel guado, il letto sulla banchina), perché al Narratore si davano i **codici** dei terreni
-  (`g, p, l, x…`) senza dire che cosa sono. Corretto: ora ha i nomi e i limiti di una figura. `orichalcum` e `aurora` sono nati dopo la correzione.
-- **La gente della riserva si sceglieva gli stessi nomi** (Ottavio, Ilaria, Amedeo…): le terre si chiedono quattro alla volta senza sapere che cosa hanno scelto le altre, e i nomi delle
-  persone già scritte stavano in fondo a un elenco tagliato a 150. 12 risposte su 17 sono tornate, e della riserva sono rimasti **8 nuclei**. Corretto: le persone prima dei luoghi, ogni terra sente i nomi
-  delle altre, e quattro terre insieme hanno iniziali diverse.
-- **Due che servono la stessa coda prendevano la stessa richiesta** (su Windows un `rename` riesce a tutti e due): la seconda richiesta della Genesi è stata pagata due volte. Corretto
-  in `server/subscriptionQueue.ts`, con la sua prova.
-- **Il Fisico** (36 risposte, 9 su persone o animali): nessuna tornata, e nessuna dice più se una persona è solida.
+| Che cosa si vedeva | Perché | Dove |
+|---|---|---|
+| ogni concetto della Fucina tornava indietro, e con lui si rifacevano fisica e codice | al Narratore si davano i **codici** dei terreni (`g, p, l, x…`) senza dire che cosa sono (la meccanica nel guado, il letto sulla banchina), e nessuno gli diceva che una figura non ha scritte né brilla | `agents/forge.ts`, il ruolo dell'Arbitro |
+| nella riserva della gente restavano 8 nuclei su 17 terre | le terre si chiedono quattro alla volta senza sapere i nomi scelti dalle altre (tutti Ottavio, Ilaria, Amedeo), e le persone già scritte stavano in fondo a un elenco tagliato a 150 | `Kernel.drawGenesisPeople`, `drawNuclei` |
+| **nei primi 25 luoghi di `neapolis` nessuna persona, in tutta la città** | un complesso non dice un ruolo, e i nuclei scritti per una casa o una bottega non trovavano mai un posto che stesse loro: una città di complessi nasceva vuota | `Kernel.peopleComposed`, `UNIT_ROLES` di `homes.ts` |
+| una Vespa sui binari del tram | la via del tram è una strada, e un mezzo si parcheggiava lungo il bordo | `Kernel.parkingGround` |
+| la ferrovia finiva dentro il centro commerciale | il grafo delle reti non sapeva degli impianti, che cancellano i lati fra i loro luoghi | `Kernel.borderHeld`, `netSource` |
+| il piazzale del centro commerciale per metà uno stagno | l'acqua si contava su tutta l'impronta, non luogo per luogo come dice il documento | `Kernel.precinctLand` |
+| la prima volta che si legge una linea vicina il mondo si ferma 3,5 secondi (sotto carico anche 50) | le quote delle acque di decine di luoghi si leggevano tutte insieme, fuori dal conto delle pause | `Kernel.hillsWater` |
+| la seconda richiesta della Genesi pagata due volte | due che servono la stessa coda la prendevano tutti e due: su Windows un `rename` riesce a entrambi | `server/subscriptionQueue.ts` |
+
+Ognuno ha la sua prova nei test. L'ultimo tranne la coda tocca solo i luoghi e gli universi nuovi, o ciò che si rifà a ogni apertura; nessun piano già scritto cambia.
 
 ## L'Ingegnere vero con la scena nei casi (T804)
 
