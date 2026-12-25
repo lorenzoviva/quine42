@@ -14,7 +14,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { withoutApiKeys } from './generatore.mjs';
 import {
-  alive, bus, BUDGET, cancelRestart, canOrchestrate, cliSaid, CONFIG, describeMode, execute, killTree, loadBudget, modeOf, now, orchestratorEffort, parseRestartArgs, pathsOf, PROCESS, readJson,
+  alive, bus, BUDGET, cancelRestart, canOrchestrate, cliSaid, CONFIG, describeMode, ensureBins, execute, killTree, loadBudget, modeOf, now, orchestratorEffort, parseRestartArgs, pathsOf, PROCESS, readJson,
   readOutput, refreshConfig, REPO, requestRestart, requestStop, resumeProvider, say, setOrchestrator, SHUTDOWN, shutdownRecord, shutdownSummary, STATE_DIR, STOP, suspendProvider,
   updateConfig, usageLimit, withEffort, writeJson,
 } from './pipeline.mjs';
@@ -619,6 +619,7 @@ export async function orchestra({ agente, porta } = {}) {
 
   bus.on('diario', (line) => queue(line, wakes(line)));
   bus.on('messaggio', () => void pump());
+  ensureBins();
   run(true);
 
   // What the last shutdown left (the start of `execute` above has already resumed or finished its runs): the new epoch's

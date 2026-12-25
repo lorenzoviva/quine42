@@ -198,7 +198,7 @@ muore, al riavvio `esegui` segue i task ancora vivi e riprende la conversazione 
   loro suite finali non arrivano tutte insieme;
 - i provider girano **in parallelo** tra loro (ognuno con i suoi contatori e i suoi slot), al più `maxParalleli` in tutto;
 - ogni task ha un worktree `.claude/worktrees/<txx>` sul branch `task/<Txx>` nato dal base, con il
-  `node_modules` del base collegato (junction); il prompt è quello di `config.json`, e prima di avviare la CLI la pipeline scrive nel worktree `.pipeline-task.md` (ignorato da git): il blocco del task, i dossier dei task da cui dipende o nasce, le regole qui sotto;
+  `node_modules` del base collegato (junction); prima della giunzione e all'avvio dell'orchestratore, `ensureBins` controlla che nel base `node_modules/.bin` abbia `vitest`, `vite`, `vite-node` e `tsc` (se manca lancia lì `npm rebuild --ignore-scripts`, mai in un worktree); il prompt è quello di `config.json`, e prima di avviare la CLI la pipeline scrive nel worktree `.pipeline-task.md` (ignorato da git): il blocco del task, i dossier dei task da cui dipende o nasce, le regole qui sotto;
 - `claude -p … --output-format json` / `agy -p … --output-format json`; ogni `controlloSecondi` guarda chi ha finito
   e lancia il prossimo;
 - se l'uscita dice che il limite è finito, il task è `sospeso` con la sua sessione; quando il limite si resetta
@@ -289,9 +289,8 @@ Altri agenti, di altri provider, lavorano nello stesso repository nello stesso m
 6. Se il task chiede una verifica nel browser, falla (`docs/architettura-dettagli.md#convalida-browser`: porta libera, scheda tua, chiudi
    tutto alla fine) nel suo turno: la preview con `node tools/pipeline/pipeline.mjs turno browser -- npx vite preview --port <n> --strictPort`
    in background; il browser è tuo finché la preview vive, fermarla lo lascia.
-7. La suite intera dei test nel suo turno: `node tools/pipeline/pipeline.mjs turno test -- npm test` (un solo file di test, `npx vitest run
-   <file>`, anche senza); il typecheck con `turno typecheck -- npm run typecheck`, la build con `turno build -- npm run build`. Aspettare il turno è normale: non aggirarlo.
-8. Chiudi con `npm test` e `npm run typecheck` verdi, un commit sul tuo branch, la riga
+7. La suite intera dei test nel suo turno: `node tools/pipeline/pipeline.mjs turno test -- npm test` (un solo file di test, `npm test -- <file>`, anche senza); il typecheck con `turno typecheck -- npm run typecheck`, la build con `turno build -- npm run build`. Aspettare il turno è normale: non aggirarlo.
+8. Chiudi con `npm test` (o `npm test -- <file>` per i soli test mirati) e `npm run typecheck` verdi, un commit sul tuo branch, la riga
    `ESITO: fatto|in attesa|fallito — <cosa è cambiato>` (e `BROWSER: verificato|da verificare — …` se il task la chiede) e una riga `CONFINE:` nel formato:
    - `CONFINE: solo seme/universo`
    - oppure `CONFINE: kernel (<perché non bastavano le primitive>) → esposto: <primitiva/schema/compito del Concilio>`
