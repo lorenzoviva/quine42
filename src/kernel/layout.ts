@@ -20,6 +20,7 @@ import { resolveStamps, run, type MjNode } from './mj';
 import { defaultCodes, stampGround } from './stamps';
 import { STRUCTURE_VPT } from '../mj/classes';
 import { crossingOf, isVoid } from './nature';
+import { STEP } from './network';
 import { streetOf, widenStreets } from './streets';
 import type { TerrainDef } from './types';
 
@@ -51,6 +52,11 @@ export interface LayoutResult {
    * put on them; in `piers` too. None where the plan lacks the mark of the hydrography.
    */
   crossings?: readonly number[];
+  /**
+   * Footbridges laid in front of doors in an already-seen place (T810, `doorFootbridges`): in `piers` and joined by the network, kept separate
+   * from `crossings` so `placementsOf` does not shift unrelated outdoor things in places already seen.
+   */
+  doorBridges?: readonly number[];
   steps: number;
   /** The tile the connectivity starts from (T474): the first gate the lot of a block does not cover, or the land nearest the middle. */
   start: number;
@@ -440,5 +446,187 @@ export function articulationPoints(freeTiles: Set<number>, size: number): Set<nu
   }
 
   return result;
+}
+
+/**
+ * Ensures every lot of a new place opens onto the place's outdoor foot network (T810, rule 10):
+ * - If a lot's primary door already opens onto outdoor walkable ground in `footReach` (not water, not another lot, not an unreachable
+ *   enclosure, and not a fixed border cliff > `STEP`), it stays untouched.
+ * - Otherwise, the lot's door is turned to a wall side whose tiles aligned with its indoor floor open onto `footReach` (preferring an
+ *   existing door on that side, or the cleanest side with the most foot-reachable apron tiles).
+ * - If no side of the lot opens onto `footReach`, the lot is left empty (reverted to the draft terrain and dropped from `lots`).
+ * Pure and deterministic.
+ */
+export function ensureFootDoors(
+  result: LayoutResult,
+  draft: string,
+  palette: Record<string, TerrainDef>,
+  pathCode: string,
+  reserved?: ReadonlySet<number>,
+  levels?: ArrayLike<number>,
+  swim = false,
+): LayoutResult {
+  if (!result.lots.length) return result;
+  const S = result.grid.length;
+  const N = S * S;
+  const cells = result.grid.map((r) => [...r]);
+  const lotSet = new Set<number>();
+  for (const b of result.lots) for (const i of [...b.floor, ...b.walls, ...b.doors]) lotSet.add(i);
+
+  const walkable = (i: number) => palette[cells[Math.floor(i / S)][i % S]]?.solid === false;
+  const outdoor = (i: number) => !lotSet.has(i) && !reserved?.has(i) && walkable(i);
+  const comp = new Int32Array(N).fill(-1);
+  const sizes: number[] = [];
+  const q: number[] = [];
+  for (let s = 0; s < N; s++) {
+    if (comp[s] >= 0 || !outdoor(s)) continue;
+    const id = sizes.length;
+    comp[s] = id;
+    q.length = 0;
+    q.push(s);
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h], c = i % S, r = (i - c) / S;
+      for (const [dc, dr] of DIRS) {
+        const nc = c + dc, nr = r + dr;
+        if (nc < 0 || nr < 0 || nc >= S || nr >= S) continue;
+        const n = nr * S + nc;
+        if (comp[n] >= 0 || !outdoor(n)) continue;
+        comp[n] = id;
+        q.push(n);
+      }
+    }
+    sizes.push(q.length);
+  }
+  const mainComps = new Set<number>();
+  for (const g of result.gates) if (g >= 0 && g < N && comp[g] >= 0) mainComps.add(comp[g]);
+  if (!mainComps.size && sizes.length) {
+    let best = 0;
+    for (let id = 1; id < sizes.length; id++) if (sizes[id] > sizes[best]) best = id;
+    if (sizes[best] >= 4) mainComps.add(best);
+  }
+  const footReach = (i: number) => i >= 0 && i < N && comp[i] >= 0 && mainComps.has(comp[i]);
+  const isBorder = (c: number, r: number) => c === 0 || r === 0 || c === S - 1 || r === S - 1;
+  const codes = defaultCodes(palette, pathCode);
+  // Pick the world's door/wall codes from existing lots first so the grid stays consistent with the environment.
+  let doorCode = codes.door;
+  let wallCode = codes.wall;
+  for (const b of result.lots) {
+    if (b.doors.length) {
+      const c = cells[Math.floor(b.doors[0] / S)][b.doors[0] % S];
+      if (palette[c]?.layer === 'door') doorCode = c;
+    }
+    if (b.walls.length) {
+      const c = cells[Math.floor(b.walls[0] / S)][b.walls[0] % S];
+      if (palette[c]?.layer === 'wall') wallCode = c;
+    }
+  }
+
+  /** Outward direction of a perimeter tile on lot `b`, matching `Kernel.lotsOf`. */
+  const outwardOf = (b: Lot, tile: number): [number, number] => {
+    const c = tile % S, r = Math.floor(tile / S);
+    return r === b.y1 ? [0, 1] : r === b.y0 ? [0, -1] : c === b.x0 ? [-1, 0] : [1, 0];
+  };
+  const stepTile = (tile: number, dx: number, dy: number): number => {
+    const c = (tile % S) + dx, r = Math.floor(tile / S) + dy;
+    return c >= 0 && r >= 0 && c < S && r < S ? r * S + c : -1;
+  };
+  const borderCliff = (front: number, lotTile: number): boolean => {
+    if (!levels || front < 0) return false;
+    const fc = front % S, fr = Math.floor(front / S);
+    return isBorder(fc, fr) && Math.abs((levels[front] ?? 0) - (levels[lotTile] ?? 0)) > STEP;
+  };
+  const okFront = (front: number, lotTile: number): boolean => footReach(front) && !borderCliff(front, lotTile);
+
+  const sides: Array<{ dx: number; dy: number; wallTiles(b: Lot): number[] }> = [
+    { dx: 0, dy: 1, wallTiles: (b) => Array.from({ length: b.x1 - b.x0 + 1 }, (_, k) => b.y1 * S + b.x0 + k) },
+    { dx: 0, dy: -1, wallTiles: (b) => Array.from({ length: b.x1 - b.x0 + 1 }, (_, k) => b.y0 * S + b.x0 + k) },
+    { dx: -1, dy: 0, wallTiles: (b) => Array.from({ length: b.y1 - b.y0 + 1 }, (_, k) => (b.y0 + k) * S + b.x0) },
+    { dx: 1, dy: 0, wallTiles: (b) => Array.from({ length: b.y1 - b.y0 + 1 }, (_, k) => (b.y0 + k) * S + b.x1) },
+  ];
+
+  let changed = false;
+  const kept: Lot[] = [];
+  const dropped: Lot[] = [];
+  const oldDoorsToClose: Array<{ tile: number; owner: Lot }> = [];
+  const primaryDoors = new Set<number>();
+
+  for (const b of result.lots) {
+    const d0 = b.doors[0];
+    if (d0 === undefined) {
+      kept.push(b);
+      continue;
+    }
+    const floorSet = new Set(b.floor);
+    const perimeterSet = new Set([...b.walls, ...b.doors]);
+    const evalSide = (dx: number, dy: number, wallTiles: number[]) => {
+      // Tiles on this side that belong to `b` and have indoor floor immediately behind them (where a real door can stand).
+      const candidates = wallTiles.filter((t) => perimeterSet.has(t) && floorSet.has(stepTile(t, -dx, -dy)));
+      const open = candidates.filter((t) => okFront(stepTile(t, dx, dy), t));
+      const allApron = wallTiles.filter((t) => perimeterSet.has(t) && okFront(stepTile(t, dx, dy), t)).length;
+      return { candidates, open, allApron, clean: candidates.length > 0 && open.length === candidates.length };
+    };
+    const [dx0, dy0] = outwardOf(b, d0);
+    const s0 = sides.find((s) => s.dx === dx0 && s.dy === dy0)!;
+    const cur = evalSide(dx0, dy0, s0.wallTiles(b));
+    const d0Front = stepTile(d0, dx0, dy0);
+    // Already good: primary door opens onto `footReach` and every tile opposite indoor floor on that side does too.
+    if (okFront(d0Front, d0) && (cur.clean || cur.open.length >= Math.max(1, Math.ceil(cur.candidates.length / 2)))) {
+      kept.push(b);
+      primaryDoors.add(d0);
+      continue;
+    }
+    // Look for a better side among the 4 sides: prefer clean sides, then existing doors on that side, then most foot-reachable apron tiles.
+    let best: { tile: number; clean: boolean; existing: boolean; score: number } | undefined;
+    for (const side of sides) {
+      const ev = evalSide(side.dx, side.dy, side.wallTiles(b));
+      if (!ev.open.length) continue;
+      // Prefer an existing door of `b` on this side if it opens onto `footReach`, else the middle open tile.
+      const existing = b.doors.find((d) => ev.open.includes(d));
+      const tile = existing ?? ev.open[Math.floor(ev.open.length / 2)];
+      const score = (ev.clean ? 1000 : 0) + (existing !== undefined ? 100 : 0) + ev.open.length * 10 + ev.allApron;
+      if (!best || score > best.score) best = { tile, clean: ev.clean, existing: existing !== undefined, score };
+    }
+    if (best) {
+      changed = true;
+      const newDoor = best.tile;
+      for (const old of b.doors) if (old !== newDoor) oldDoorsToClose.push({ tile: old, owner: b });
+      const walls = [...new Set([...b.walls.filter((w) => w !== newDoor), ...b.doors.filter((d) => d !== newDoor)])];
+      const nextLot: Lot = { ...b, walls, doors: [newDoor] };
+      kept.push(nextLot);
+      primaryDoors.add(newDoor);
+      cells[Math.floor(newDoor / S)][newDoor % S] = doorCode;
+    } else {
+      changed = true;
+      dropped.push(b);
+    }
+  }
+
+  if (!changed) return result;
+
+  // Turn closed old doors back into walls only when no other kept lot relies on that tile as its primary door.
+  for (const { tile } of oldDoorsToClose) {
+    if (!primaryDoors.has(tile)) cells[Math.floor(tile / S)][tile % S] = wallCode;
+  }
+  // Revert dropped lots to the draft terrain (preserving any tile shared with a kept lot).
+  if (dropped.length) {
+    const keptTiles = new Set<number>();
+    for (const b of kept) for (const i of [...b.floor, ...b.walls, ...b.doors]) keptTiles.add(i);
+    for (const b of dropped) {
+      for (const i of [...b.floor, ...b.walls, ...b.doors]) {
+        if (keptTiles.has(i)) continue;
+        const c = i % S, r = Math.floor(i / S);
+        const dCode = draft[i];
+        cells[r][c] = dCode && palette[dCode] ? dCode : pathCode;
+      }
+    }
+  }
+
+  const grid = cells.map((r) => r.join(''));
+  const droppedDoors = new Set(dropped.flatMap((b) => b.doors));
+  const mustReach = [...new Set([...result.mustReach.filter((t) => !droppedDoors.has(t)), ...kept.flatMap((b) => b.doors)])];
+  // Recompute reachable tiles (matching `layout`: walkable tiles reachable from `start` via `swim` when the plan swims).
+  const reachAll = flood(grid, S, palette, [result.start], reserved, swim);
+  const reachable = new Set([...reachAll].filter((i) => palette[grid[Math.floor(i / S)][i % S]]?.solid === false));
+  return { ...result, grid, lots: kept, mustReach, reachable };
 }
 

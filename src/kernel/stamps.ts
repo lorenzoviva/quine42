@@ -5,6 +5,7 @@
 // The harbour (T443, ADR-0230) is not a pattern: it finds a shore, lays a pier from it out to where the water is deep and sets reefs off it.
 
 import { MEDIUM_OVERHANG, STRUCTURE_VPT, TILE, type SizeTier } from '../mj/classes';
+import { isCrossingTerrain } from './crossings';
 import { crossingOf, terrainPhysics } from './nature';
 import { onTerrace } from './relief';
 import type { Rng } from './rng';
@@ -38,7 +39,7 @@ export const STAMP_ROLES: Array<keyof StampCodes> = ['wall', 'floor', 'door', 'w
  * other languages are T239's).
  */
 export function defaultCodes(palette: Record<string, TerrainDef>, pathCode = 'p'): StampCodes {
-  const codes = Object.entries(palette).filter(([c]) => c !== '?');
+  const codes = Object.entries(palette).filter(([c, t]) => c !== '?' && !isCrossingTerrain(t));
   const by = (pred: (t: TerrainDef) => boolean, fallback: string) => codes.find(([, t]) => pred(t))?.[0] ?? fallback;
   const named = (ids: string[], re: RegExp, fallback: string) => codes.find(([, t]) => (t.id !== undefined && ids.includes(t.id)) || re.test(t.name))?.[0] ?? fallback;
   const wall = by((t) => t.layer === 'wall', 'h');

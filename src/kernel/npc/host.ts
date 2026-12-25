@@ -147,6 +147,10 @@ export interface NpcHost {
   interiorPoints(structure: Id): Array<{ x: number; y: number }>;
   /** Where the household of a place lives in a complex (T727): its dwelling of the plan; undefined where the place is no complex's. */
   homePoints(place: NpcPlace): Array<{ x: number; y: number }> | undefined;
+  /** Whether a lot of a place is reachable on foot from its outdoor foot network (T810): false for isolated houses in already-seen places where no footbridge suffices. */
+  lotOnFoot?(place: NpcPlace, lotIndex: number): boolean;
+  /** Whether a tile of a place belongs to its outdoor foot network or an on-foot lot (T810). */
+  tileOnFoot?(place: NpcPlace, tile: number): boolean;
   /** A plan changed: saved soon. */
   saveChunkSoon(ch: NpcPlace): void;
   /** The structure of a lot of a loaded place, laid again at a stage (1: whole). */
