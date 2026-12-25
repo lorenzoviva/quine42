@@ -188,3 +188,53 @@ Prima del fix 4 modelli multi-porta risultavano `0 doors` (`0,0` `open 135/180 �
   - `sidera`: `struttura-una-fontana-monumentale-di-vet`
   - `thalassa`: `struttura-una-cisterna-comune-coperta-co,struttura-un-capanno-del-molo-per-le-bar,struttura-una-cappella-di-marinai-in-pie,struttura-una-colonna-votiva-di-corallo-`
 
+## Misura T810: prima e dopo sui sei universi dell'autore e luoghi mai visti (25/12/2026)
+
+Kernel `0.14.56` (ADR-0436), stesse copie in sola lettura da `H:/projects/rune/.claude/worktrees/step8.2A-lab3d/universes/` (`astra`, `aurora`, `neapolis`, `orichalcum`, `sidera`, `thalassa`), negli stessi 19 centri di T808 più `astra 3,0` e oltre 50 luoghi mai visti (`sidera 8,0`, `aurora 6,0`, luoghi nuovi di `thalassa -1,8`).
+
+### Le 13 case chiuse di T808: prima (`0.14.55`) vs dopo (`0.14.56`)
+
+| Universo e casa | Causa in T808 | Prima (`case.ts r 0.22`) | Dopo (`case.ts r 0.22` / `entra.ts`) | Come si risolve |
+|---|---|---|---|---|
+| `astra 1,-2#s0` | mobile sulla soglia (`fornello-a-spirale`) | `open 6/6, arr 0` · `entra` fermo a `0.00` | `open 6/6, arr 6` · `entra` OK | `clearOutdoorDoor` sposta il fornello fuori dalla zona porta |
+| `astra -12,1#s0` | mobile sulla soglia (`banco-da-officina`) | `open 0/6, arr 0` · `entra` fermo a `0.00` | `open 6/6, arr 6` · passaggio est libero (`entra` parte a `-1,2` sul muro di terreno a `y=28`) | `clearOutdoorDoor` libera il corridoio davanti alla porta |
+| `aurora -3,1#s0` | mobile sulla soglia (`telaio-a-pedali`) | `open 0/6, arr 0` · `entra` fermo a `0.00` | `open 6/6, arr 6` · `entra` OK | `placeInside` rispetta `doorSpotsOf` e `insideWalk` a porte aperte |
+| `sidera -1,-2#s0` | mobile sulla soglia (`torchio-da-stampa`) | `open 0/6, arr 0` | `open 5/6, arr 3` · `entra` OK | `placeInside` sposta il torchio fuori dalla fascia di porta |
+| `sidera -1,2#s0` | mobile sulla soglia (`torchio-da-stampa`) | `open 0/6, arr 0` | `open 6/6, arr 5` · `entra` OK | `placeInside` sposta il torchio fuori dalla fascia di porta |
+| `aurora -3,1#s2` | gradino > `STEP` + casa davanti | `open 0/6, arr 0` · `entra` fermo a `0.00` | `open 6/6, arr 5` · ruotata a sud sul prato | luogo nuovo (`footDoors`): porta girata sul fronte percorribile |
+| `thalassa 0,0#s2` | gradino 0,75 > `STEP` davanti alla porta | `open 0/6, arr 0` · `entra` fermo a `0.00` | `open 6/6, arr 6` · `entra` OK | `placeNetwork` (`doorFronts`) pareggia il fronte porta entro `STEP` |
+| `thalassa 0,-1#s3` | gradino 0,75 > `STEP` davanti alla porta | `open 0/6, arr 0` · `entra` fermo a `0.00` | `open 6/6, arr 6` · `entra` OK | `placeNetwork` (`doorFronts`) pareggia il fronte porta entro `STEP` |
+| `thalassa -2,9#s0` | gradino 0,75 > `STEP` davanti alla porta | `open 0/6, arr 0` · `entra` fermo a `0.00` | `open 6/6, arr 6` · `entra` OK | `placeNetwork` (`doorFronts`) pareggia il fronte porta entro `STEP` |
+| `orichalcum 2,0#s0` | acqua `w` davanti alla porta (già visto) | `open 0/6, arr 0` | `open 6/6, found 6, arr 2` | `doorFootbridges` posa 1 casella di passerella `:` a `(8,13)` |
+| `sidera -3,1#s0` | acqua davanti alla porta (luogo nuovo) | `open 0/6, arr 0` | `open 6/6, arr 6` · `entra` OK | `ensureFootDoors` gira la porta a ovest sul marciapiede |
+| `orichalcum 2,1#s0` | acqua/argine (già visto, non bridgeabile) | `open 0/6, arr 0` | **intatta** (`open 0/6`), **disabitata** | nessuna passerella basta: resta com'è, `lotOnFoot=false` (`Vecchia lampionaia` → `no way 0 s`) |
+| `thalassa -2,1#s0` | mare `m` attorno all'isolotto (già visto) | `open 0/6, arr 0` | **intatta** (`open 0/6`), **disabitata** | nessuna passerella basta: resta com'è, `lotOnFoot=false` |
+
+### Riepilogo prima vs dopo nei sei universi (`case.ts --r 0.22` e `gente.ts --minuti 10`)
+
+| Universo (centri) | Case aperte (`open > 0`) prima → dopo | `gente.ts --minuti 10` (dopo `0.14.56`) |
+|---|---|---|
+| `astra` (`0,0`, `0,-3`, `9,9`, `-11,0`; `3,0`) | 46/47 → **47/47** (`282/282 pt`, `arr 278`) | `0,0`, `0,-3`, `9,9`, `-11,0`: 0 s `stuck`, 0 s `no way`, 0 s muro/acqua; `3,0`: 4/5 `no way 0 s`, solo `Pepe` (gatto) ha `no way 110 s` verso `11.5,13.5` (92 caselle oltre il vuoto `~`, 10 luoghi caricati) |
+| `aurora` (`0,0`, `0,3`, `-3,0`) | 22/24 → **24/24** (`0` chiuse; `0,0` 86/90, `0,3` 27/30, `-3,0` 77/78) | `0,0` (11) e `-3,0` (8): tutti 0 s `stuck`, 0 s `no way`; `0,3` (10): 9/10 `no way 0 s` (solo `Tancredi` su un punto di pascolo oltre il complesso) |
+| `neapolis` (`0,0`, `3,0`, `-3,0`) | 15/15 → **15/15** (`0` chiuse; `143/144 pt`, `arr 139`) | `0,0` (11), `3,0` (8), `-3,0` (6): tutti 0 s `stuck`, 0 s `no way`, 0 s muro/acqua |
+| `orichalcum` (`0,0`, `3,0`, `3,3`) | 29/31 → **29/30** (1 lotto nuovo circondato d'acqua lasciato vuoto da `ensureFootDoors`; `2,0#s0` aperta `6/6`; solo `2,1#s0` resta intatta/disabitata; `3,1#s0` è `open 5/6` ed `entra` OK, `case.ts` parte oltre il canale come in T808) | `3,3` (6/6 menti): tutti `no way 0 s` (`Vecchia lampionaia` da 95 s → **0 s**); `3,0` (11 menti): `Vecchia lampionaia` da 94 s → **0 s**; nessuno manda mai qualcuno in `2,1#s0`; 0 s muro/acqua |
+| `sidera` (`0,0`, `3,0`, `-4,0`) | 46/49 → **49/49** (`0` chiuse; `0,0` `open 175/180`, `3,0` `77/78`, `-4,0` `99/102`) | **`3,0` (12/12 menti): tutti `stuck 0 s, no way 0 s`** (`Bullone` oltre 60 caselle ora arriva a **`no way 0 s`**); `0,0` (11 menti): 10/11 `no way 0 s`, solo `Bricco` ha `no way 262 s` (vaga a 105 caselle fuori dal bordo 5×5 dei luoghi caricati); `-4,0` (8): 7/8 `stuck 0 s, no way 0 s` (resta `Ines Locatelli` su un punto di cucina interno) |
+| `thalassa` (`0,0`, `3,0`, `-1,8`) | 38/42 → **41/42** (`0,0` `open 204/222 → 216/222, arr 192 → 203`; `3,0` `36/36`; `-1,8` `30/36 → 36/36`; unica chiusa `-2,1#s0` intatta/disabitata; `0,0#s3` e `-1,9#s0` sono `open 6/6` ed `entra` OK, il loro `from` in `case.ts` cade su una scogliera come in T808) | `0,0` (10), `3,0` (6), `-1,8` (9): **25/25 menti `stuck 0 s, no way 0 s, in a wall 0 s, in water 0 s`** (`Zampalta` e `Agata Gherra` → **0 s**) |
+
+### Luoghi mai visti (`case.ts --r 0.22` e `entra.ts`)
+
+| Universo e centro mai visto | Luoghi composti | Case / complessi | Aperte (`open > 0`) | Punti (`open` / `arrived`) | Case nate chiuse |
+|---|---:|---:|---:|---|---:|
+| `sidera 8,0` | 25 | 28 case (9 tipi) | **28/28** | `167/168 pt`, `arr 165` (`missed 2`) | **0** |
+| `aurora 6,0` | 25 | 2 complessi | **2/2** | `12/12 pt`, `arr 12` (`missed 0`) | **0** |
+| `thalassa -1,8` (luoghi nuovi del 5×5) | 25 | 6 case | **6/6** | `36/36 pt`, `arr 30` | **0** |
+| **Totale** | **> 50 nuovi** | **36** | **36/36** | — | **0** |
+
+### Invarianza dei luoghi già visti (diff prima/dopo su tutti i 158 luoghi salvati)
+
+- **Strutture cambiate**: **0** (stessi lotti, stessi modelli, stesse rotazioni).
+- **Caselle cambiate**: solo **2 luoghi salvati** su 158 — `orichalcum 2,0` `(8,13): w → :` (1 casella di passerella per `2,0#s0`) e `orichalcum 1,1` `(9,15..16): w → :` (2 caselle di passerella davanti alla porta).
+- **Livelli cambiati**: **9 luoghi salvati** su 158 — 8 in `thalassa` (`-1,-2`, `-1,-1`, `-1,0`, `-1,1`, `0,-1`, `0,0`, `0,1`, `1,-1`) per portare il fronte della porta entro `STEP` sul rilievo vero, più 3 caselle d'acqua accanto alla nuova passerella di `orichalcum 2,0`.
+- **Mobili all'aperto/soglia spostati**: solo quelli che ostruivano una porta o tagliavano l'accesso a porta aperta (`astra 1,-2#o2`, `sidera -1,-2#o0`, `sidera -1,2#o0`, più 4 mobili larghi `beside` in `orichalcum -2,0#o2`, `thalassa -1,-2#o0`, `1,0#o2`, `1,0#o5`).
+
+

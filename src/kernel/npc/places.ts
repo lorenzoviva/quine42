@@ -24,6 +24,12 @@ const HOUSE_TTL = 1200;
 const HOUSE_NEAR = 8;
 /** Out of line with a doorway by less than this one goes toward it already, coming into line on the way (tiles). */
 const ASIDE_LINE = 0.2;
+/** Direct A* horizon (tiles) and farthest distance for chunk-quantized intermediate waypoints (T810). */
+const ROUTE_MAX = 60;
+const ROUTE_FAR = 180;
+const WAYPOINT_LEGS = [36, 26, 44, 18] as const;
+const WAYPOINT_LATS = [0, 6, -6, 12, -12, 18, -18] as const;
+const WAYPOINT_SPIRAL: ReadonlyArray<readonly [number, number]> = Array.from({ length: 49 }, (_, i): [number, number] => [(i % 7) - 3, Math.floor(i / 7) - 3]).sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 /** The tiles around one, the nearest first, two away at most. */
@@ -82,20 +88,26 @@ export class Places {
     const hh = identity.livesWith ? hashStr(identity.livesWith) : h;
     const tile = (i: number) => ({ x: ch.cx * S + (i % S) + 0.5, y: ch.cy * S + Math.floor(i / S) + 0.5 });
     const free = (i: number) => !this.host.palette[ch.tiles[i]]?.solid;
+    const onFootTile = (i: number) => this.host.tileOnFoot?.(ch, i) !== false;
+    const onFootLot = (lotIndex: number) => this.host.lotOnFoot?.(ch, lotIndex) !== false;
     const around = (i: number, pred: (t: TerrainDef | undefined) => boolean) => [i - 1, i + 1, i - S, i + S].some((n) => n >= 0 && n < S * S && pred(this.host.palette[ch.tiles[n]]));
     const pickTile = (pred: (i: number) => boolean) => {
       const list: number[] = [];
-      for (let i = 0; i < S * S; i++) if (free(i) && pred(i)) list.push(i);
+      for (let i = 0; i < S * S; i++) if (free(i) && onFootTile(i) && pred(i)) list.push(i);
+      if (!list.length) for (let i = 0; i < S * S; i++) if (free(i) && pred(i)) list.push(i);
       return list.length ? tile(list[h % list.length]) : undefined;
     };
     const soc = this.host.society?.() ?? SEED_SOCIETY;
     const placeWords = soc.words.places;
     if (activity === 'sleep') {
-      // A bed of their place, always the same one.
+      // A bed of their place, always the same one (T810: never inside a house unreachable on foot).
       const beds = this.host.ecs.query('module', 'pos').filter((e) => {
         const m = this.host.modules.get(this.host.ecs.get(e, 'module').id)?.manifest;
         const ep = this.host.ecs.get(e, 'pos');
-        return !!m && hasStem(`${m.name} ${(m.tags ?? []).join(' ')}`, placeWords.beds) && this.host.chunkAt(ep.x, ep.y) === ch;
+        if (!m || !hasStem(`${m.name} ${(m.tags ?? []).join(' ')}`, placeWords.beds) || this.host.chunkAt(ep.x, ep.y) !== ch) return false;
+        const col = Math.floor(ep.x) - ch.cx * S, row = Math.floor(ep.y) - ch.cy * S;
+        const idx = row * S + col;
+        return col >= 0 && row >= 0 && col < S && row < S && onFootTile(idx);
       });
       if (beds.length) {
         const bp = this.host.ecs.get(beds[hh % beds.length], 'pos');
@@ -121,7 +133,8 @@ export class Places {
         const home = this.host.homePoints(ch);
         if (home?.length) return home[(identity.livesWith ? hh + 1 : h) % home.length];
       }
-      const bs = ch.lots.filter((b) => b.floor.some(free));
+      // T810: never assign a resident to live, sleep or work inside a house unreachable on foot.
+      const bs = ch.lots.filter((b, idx) => onFootLot(idx) && b.floor.some(free));
       if (bs.length) {
         // The lot of the work is the next one; home is the lot of whom they live with (the same as before when they live alone).
         const k = where !== 'work' && identity.livesWith ? hh + 1 : h;
@@ -139,10 +152,16 @@ export class Places {
       const hasPath = !!this.host.palette[path] && ch.tiles.includes(path);
       const centre = (S * S) / 2 + S / 2;
       let best = -1;
-      for (let i = 0; i < S * S; i++) if ((hasPath ? ch.tiles[i] === path : free(i)) && (best < 0 || Math.abs(i - centre) < Math.abs(best - centre))) best = i;
+      if (hasPath) for (let i = 0; i < S * S; i++) if (onFootTile(i) && ch.tiles[i] === path && (best < 0 || Math.abs(i - centre) < Math.abs(best - centre))) best = i;
+      if (best < 0) for (let i = 0; i < S * S; i++) if (onFootTile(i) && free(i) && (best < 0 || Math.abs(i - centre) < Math.abs(best - centre))) best = i;
+      if (best < 0) for (let i = 0; i < S * S; i++) if ((hasPath ? ch.tiles[i] === path : free(i)) && (best < 0 || Math.abs(i - centre) < Math.abs(best - centre))) best = i;
       if (best >= 0) return tile(best);
     }
-    // Work outdoors (fields, woods, flock): a free spot of their place, always the same.
+    // Work outdoors (fields, woods, flock): a free spot of their place on the foot network, always the same.
+    for (let k = 0; k < 40; k++) {
+      const i = (h + k * 7919) % (S * S);
+      if (free(i) && onFootTile(i)) return tile(i);
+    }
     for (let k = 0; k < 40; k++) {
       const i = (h + k * 7919) % (S * S);
       if (free(i)) return tile(i);
@@ -202,14 +221,61 @@ export class Places {
    * kernel's own callers), the search goes to its end at once, as ever.
    */
   routeStep(x: number, y: number, tx: number, ty: number, r?: number, budgeted = false, again = true): { x: number; y: number } | undefined {
-    if (![x, y, tx, ty].every(Number.isFinite) || Math.hypot(tx - x, ty - y) > 60) return undefined;
+    if (![x, y, tx, ty].every(Number.isFinite)) return undefined;
+    const dist = Math.hypot(tx - x, ty - y);
+    if (dist > ROUTE_FAR) return undefined;
     const body = Math.min(0.5, Math.max(0.1, typeof r === 'number' && Number.isFinite(r) ? r : ROUTE_BODY));
+    const h = this.host;
+    // Beyond the single A* horizon (T810: e.g. an animal that strolled > 60 tiles from its home), route via a chunk-quantized intermediate
+    // waypoint inside the loaded world so the waypoint stays stable across ticks and `RouteCache` hits on every step.
+    if (dist > ROUTE_MAX) {
+      if (h.chunkAt(tx, ty)?.stage !== 'planned') return undefined;
+      const S = h.config.chunkSize;
+      const ax = (Math.floor(x / S) + 0.5) * S, ay = (Math.floor(y / S) + 0.5) * S;
+      const da = Math.hypot(tx - ax, ty - ay);
+      const ux = da > 1 ? (tx - ax) / da : (tx - x) / dist;
+      const uy = da > 1 ? (ty - ay) / da : (ty - y) / dist;
+      const px = -uy, py = ux;
+      const now = h.ticks;
+      const kind = String(body);
+      const stands = (c: number, rr: number) => this.routes.tile(c, rr, kind, now, () => this.probe(c + 0.5, rr + 0.5, body));
+      const cands: Array<{ x: number; y: number }> = [];
+      const seenCell = new Set<string>();
+      for (const leg of WAYPOINT_LEGS) {
+        for (const lat of WAYPOINT_LATS) {
+          if (cands.length >= 4) break;
+          const bx = Math.floor(ax + ux * leg + px * lat);
+          const by = Math.floor(ay + uy * leg + py * lat);
+          const dFrom = Math.hypot(bx + 0.5 - x, by + 0.5 - y);
+          const dTo = Math.hypot(tx - (bx + 0.5), ty - (by + 0.5));
+          if (dFrom < 8 || dFrom > ROUTE_MAX - 5 || dTo >= dist - 6) continue;
+          if (h.chunkAt(bx, by)?.stage !== 'planned') continue;
+          const bucket = `${Math.floor(bx / 6)},${Math.floor(by / 6)}`;
+          if (seenCell.has(bucket)) continue;
+          for (const [dc, dr] of WAYPOINT_SPIRAL) {
+            const c = bx + dc, rr = by + dr;
+            if (Math.hypot(c + 0.5 - x, rr + 0.5 - y) > ROUTE_MAX - 2 || Math.hypot(tx - (c + 0.5), ty - (rr + 0.5)) >= dist - 4) continue;
+            if (h.chunkAt(c, rr)?.stage !== 'planned') continue;
+            if (budgeted && !this.go()) return { x, y };
+            if (!stands(c, rr)) continue;
+            seenCell.add(bucket);
+            cands.push({ x: c + 0.5, y: rr + 0.5 });
+            break;
+          }
+        }
+        if (cands.length >= 4) break;
+      }
+      for (const w of cands) {
+        const step = this.routeStep(x, y, w.x, w.y, r, budgeted, again);
+        if (step) return step;
+      }
+      return undefined;
+    }
     let from: Cell = [Math.floor(x), Math.floor(y)];
     // Passable as walking is (T299): the tile and the models standing on it (a wall of a house is a model, not a tile), and a step
     // only where the body passes between the two middles, as `free` sees a walk: what stands on the edge, a rise of more than a step.
     // Who stands where the middle of their tile is not free (by a wall, against a bench, in a doorway) leaves it toward the tiles beside it one gets
     // to from where one is (T807: never the one beyond the wall); with none, from the nearest tile one walks to the middle of; or as the tiles allow.
-    const h = this.host;
     // Into a small house, and out of one (T807): on its own points as far as the open, from there by the tiles.
     const inside = again ? h.houseAt(tx, ty) : undefined;
     const home = inside && this.wayOut(inside, tx, ty, body, budgeted);
