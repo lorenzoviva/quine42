@@ -269,8 +269,8 @@ describe('le terre comuni e le contrade (T661)', () => {
     for (let cx = 0; cx < 300; cx++) expect(['grove', 'fields']).toContain(composePlace(base(cx, 0, 'forest', 'grassland'))!.layout);
   });
 
-  it('un bioma che un ambiente solo tiene, o nessuno, non è una scelta: lo coprono anche gli altri, una contrada alla volta (T743)', () => {
-    // The beach: only `shore` stands on sand, and the commons do not weigh it: the others by their weights. With a weight, it has half of the beach.
+  it('un bioma che un ambiente solo tiene, o nessuno, non è una scelta: lo coprono anche quelli del prato, una contrada alla volta (T743)', () => {
+    // The beach: only `shore` stands on sand, and the commons do not weigh it: those of the plain ground by their weights. With a weight, it has half of the beach.
     const among = (weights: Array<[string, number]>) => {
       const seen = new Map<string, number>();
       for (let i = 0; i < 2000; i++) {
@@ -285,10 +285,12 @@ describe('le terre comuni e le contrade (T661)', () => {
     };
     const none = among([['woods', 3], ['grove', 1], ['fields', 2]]);
     expect(none.get('shore')).toBeUndefined();
-    expect(Math.abs(share(none, 'woods', 2000) - 0.5)).toBeLessThan(0.035);
+    // Never what stands on another ground alone: no wood on the beach, no jungle on the snow.
+    expect(none.get('woods')).toBeUndefined();
+    expect(Math.abs(share(none, 'fields', 2000) - 2 / 3)).toBeLessThan(0.035);
     const one = among([['woods', 3], ['grove', 1], ['fields', 2], ['shore', 1]]);
     expect(Math.abs(share(one, 'shore', 2000) - 0.5)).toBeLessThan(0.035);
-    expect(Math.abs(share(one, 'woods', 2000) - 0.25)).toBeLessThan(0.035);
+    expect(Math.abs(share(one, 'fields', 2000) - 1 / 3)).toBeLessThan(0.035);
   });
 
   it('il bioma di un luogo è il più della sua bozza', () => {

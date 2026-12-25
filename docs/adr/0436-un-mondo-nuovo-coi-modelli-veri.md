@@ -15,7 +15,7 @@ fatti di una sola miniera, la ferrovia dentro il centro commerciale.
    di unità del suo modulo (`UNIT_ROLES`: un appartamento è una casa, un negozio una bottega o un'officina, una sala e una camera una locanda). Un luogo abitato con dei lotti ha case; una piazza o un parco senza
    lotti no, e non vi nasce chi è scritto per una casa.
 2. **Un ambiente solo sul suo bioma non è una scelta.** La contrada tirava il suo ambiente fra quelli che stanno sul bioma del suo centro; dove ne sta uno solo, quello copre metà della terra e l'altra metà
-   gli altri ambienti delle terre comuni, coi loro pesi; dove non ne sta nessuno, tutti coi loro pesi (prima alla pari, luogo per luogo, a pezze). Il distretto legge la stessa funzione.
+   quelli delle terre comuni che stanno sul prato, coi loro pesi (mai una giungla sulla neve); dove non ne sta nessuno, solo quelli (prima alla pari, luogo per luogo, a pezze). Il distretto legge la stessa funzione.
 3. **Le sale scavate nella roccia non sono un lotto.** Un ambiente che timbra un sotterraneo (`dungeon`) si leggeva come un edificio, e una casa posata sopra restava chiusa dalla roccia fra le sale. Un piano nuovo di
    quell'ambiente ha il segno `carved`: ciò che è pavimento per meno di quattro quinti dentro i suoi muri non è un lotto. Un piano di prima non ha il segno e tiene le sue case.
 4. **Una rete non passa dentro un impianto**: i confini fra due suoi luoghi sono tenuti (`borderHeld`) e nessuna via del campo lo attraversa. L'acqua e la roccia si contano luogo per luogo (un quarto al più), non su
@@ -24,6 +24,9 @@ fatti di una sola miniera, la ferrovia dentro il centro commerciale.
 6. **Un nome di persona somiglia a quello di un luogo solo se comincia con la stessa parola**; fra due persone resta la somiglianza larga di prima. Le terre che si chiedono insieme per la riserva hanno iniziali diverse e
    sentono i nomi già scelti.
 7. **Al Narratore si dicono i terreni col nome**, non solo il codice, e che cosa una figura non può avere (scritte, luce propria).
+
+8. **Gli ambienti che la Genesi ha scelto restano i soli**, anche in un mondo dell'epoca del seme: dove non ne ha tenuto nessuno del seme, nessun caricamento glieli riporta (`mergeKeyed`). In `aurora` il primo
+   caricamento dopo la Genesi rimetteva i venti ambienti di Valmora, e tutta la terra fuori dalle regioni era fatta di quelli: un deserto accanto a un villaggio, una tana di drago.
 
 ## Perché nel kernel
 
