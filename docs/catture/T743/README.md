@@ -39,7 +39,7 @@ chiamata.
 | la prima volta che si legge una linea vicina il mondo si ferma 3,5 secondi (sotto carico anche 50) | le quote delle acque di decine di luoghi si leggevano tutte insieme, fuori dal conto delle pause | `Kernel.hillsWater` |
 | la seconda richiesta della Genesi pagata due volte | due che servono la stessa coda la prendevano tutti e due: su Windows un `rename` riesce a entrambi | `server/subscriptionQueue.ts` |
 
-Ognuno ha la sua prova nei test. L'ultimo tranne la coda tocca solo i luoghi e gli universi nuovi, o ciò che si rifà a ogni apertura; nessun piano già scritto cambia.
+Quelli che una prova può mostrare ce l'hanno nei test. Nessun piano già scritto cambia: le correzioni valgono per gli universi nuovi, per i luoghi non ancora composti e per ciò che si rifà a ogni apertura (dove sta un mezzo, le linee).
 
 ## L'Ingegnere vero con la scena nei casi (T804)
 

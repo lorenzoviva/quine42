@@ -15,7 +15,7 @@ import { Kernel } from '../../../src/kernel/kernel';
 import { memoryStore } from '../../../src/kernel/repo';
 import type { FileMap, Manifest } from '../../../src/kernel/types';
 import { prepareUniverse } from '../../../src/kernel/universes';
-import { REQUESTS } from '../ingegnere/richieste';
+import { HELD_OUT, REQUESTS } from '../ingegnere/richieste';
 import { trialText, tryInWorld, type WorldTrial } from '../ingegnere/prove';
 
 const argv = process.argv.slice(2).filter((a) => a !== '--');
@@ -44,7 +44,8 @@ const k = await Kernel.boot({ files, store: memoryStore(), ai: new DeferredModel
 k.council.hasCredits = undefined;
 
 interface Row { request: string; id?: string; ok: boolean; summary: string; said: string[]; manifest?: Manifest; logic?: string; trial?: WorldTrial }
-const rows: Row[] = [];
+// Without `--richieste`, the rows of a run before: only their trial.
+const rows: Row[] = !asked.length && fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, 'utf8')) : [];
 const said: string[] = [];
 const say = k.council.say.bind(k.council);
 k.council.say = ((...a: Parameters<typeof say>) => {
@@ -53,7 +54,7 @@ k.council.say = ((...a: Parameters<typeof say>) => {
 }) as typeof say;
 const save = () => fs.writeFileSync(out, JSON.stringify(rows, null, 1));
 for (const id of asked) {
-  const r = REQUESTS.find((x) => x.id === id);
+  const r = [...REQUESTS, ...HELD_OUT].find((x) => x.id === id);
   if (!r) throw new Error(`no request «${id}»`);
   said.length = 0;
   const got = await k.forgeMechanic(r.text);

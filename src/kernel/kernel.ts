@@ -4183,7 +4183,7 @@ export class Kernel {
     let k = this.netGround.get(key);
     if (!k) {
       // In a pause of the world (`pumpNets`) only so many places are read: the rest at the next one.
-      if (this.netBudget && this.netBudget.left-- <= 0) throw Kernel.NET_WAIT;
+      this.netReading();
       const S = this.config.chunkSize;
       const draft = this.genDraft(cx, cy);
       k = new Uint8Array(S * S);
@@ -4199,7 +4199,12 @@ export class Kernel {
   /** The places whose ground the nets keep read, at most. */
   static NET_GROUND = 8192;
   /** While the nets are read in a pause of the world (`pumpNets`): how many places of ground may still be read in it. */
-  private netBudget?: { left: number };
+  private netBudget?: { left: number; until: number };
+  /** A reading the nets make in a pause (T743): the ground of a place, its waters. The first ones always, then as long as the pause has time; past it, at the next. */
+  private netReading(): void {
+    const b = this.netBudget;
+    if (b && b.left-- <= 0 && performance.now() >= b.until) throw Kernel.NET_WAIT;
+  }
   /** What stops a reading of the nets in a pause where the ground it needs is not read yet: the reading is taken up again at the next pause. */
   private static readonly NET_WAIT = new Error('il suolo delle reti si legge nelle pause');
 
@@ -5175,6 +5180,8 @@ export class Kernel {
   /** A reading of the nets taken up every so many ticks, in the pauses of the world, and the places of ground it may read each time. */
   static NET_EVERY = 2;
   static NET_READS = 1;
+  /** How long the readings of a pause go on, in milliseconds (T743): what is read stays read, what was being weighed is weighed again. */
+  static NET_MS = 25;
 
   /**
    * Whether the nets of a place are read (T730): what the graph lays on its sides and at its corners was asked already, so composing it
@@ -5219,7 +5226,7 @@ export class Kernel {
     }
     if (best === undefined) return;
     const [cx, cy] = best.split(',').map(Number);
-    this.netBudget = { left: Kernel.NET_READS };
+    this.netBudget = { left: Kernel.NET_READS, until: performance.now() + Kernel.NET_MS };
     try {
       signOf(nets, cx, cy);
       // A block of the district there is asked with it: its places are read together.
@@ -5837,7 +5844,7 @@ export class Kernel {
     if (hit?.course === own) return hit.data ?? undefined;
     // In a pause of the world (`pumpNets`, the lines of the trains) the waters of a place are a reading as its ground is (T743): a way of the field
     // asks the level of dozens of places, and made all at once they held a tick for three seconds when a city's line was first read.
-    if (this.netBudget && this.netBudget.left-- <= 0) throw Kernel.NET_WAIT;
+    this.netReading();
     const S = this.config.chunkSize;
     const around: Array<PlaceCourse | undefined> = [];
     let any = false;
@@ -11726,7 +11733,7 @@ export class Kernel {
     }
     if (!best) return;
     let units: Array<ReturnType<Kernel['worksUnit']>> | undefined;
-    this.netBudget = { left: Kernel.NET_READS };
+    this.netBudget = { left: Kernel.NET_READS, until: performance.now() + Kernel.NET_MS };
     try {
       units = this.worksUnitsAt(best.cx, best.cy, best.plan);
     } catch (e) {
@@ -19797,7 +19804,7 @@ export class Kernel {
     while (this.lineWant.size) {
       const [key, want] = this.lineWant.entries().next().value!;
       const line = served.find((l) => l.service.net === want.net)!;
-      if (!whole) this.netBudget = { left: Kernel.NET_READS };
+      if (!whole) this.netBudget = { left: Kernel.NET_READS, until: performance.now() + Kernel.NET_MS };
       try {
         const on = want.b ? stretchesOn(nets, want.net, want.b, line.n, this.config.seed) : this.stretchOfSpan(nets, want.net, want.span, line.n);
         for (const s of on) if (!read.plans.has(stretchKey(s))) read.plans.set(stretchKey(s), this.planLine(nets, line, s));
