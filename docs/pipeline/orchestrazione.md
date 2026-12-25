@@ -4972,3 +4972,4 @@
   - claude (Opus 5.6): nessun posto (un altro task verifica già nel browser; conto claude pieno (1 di 1)) · 5 ore: avanzo 50 %, reset 2026-12-25T08:00Z · settimana: avanzo 88 %, reset 2026-12-31T16:00Z
     - T784 · `X`: effetti e suoni da Lua (A11) (p32, stima 4 %, costo 5 ore 48 %): non si lancia: un altro task verifica già nel browser
     - T795 · Il Concilio scrive impianti e ipogei: la libreria del mondo… (p42, stima 4 %, costo 5 ore 48 %): non si lancia: un altro task verifica già nel browser
+- [2026-12-25T05:49:16.348Z] lancio T809 su hydrogen (Gemini 4 Hydrogen, sforzo high) in H:\projects\rune\.claude\worktrees\t809 — lancia
