@@ -82,13 +82,14 @@ torna pieno posando la lanterna, uno stato senza fine, il secchio vuoto che riem
 
 | | `neapolis` | `orichalcum` | `aurora` |
 |---|---:|---:|---:|
-| chiamate · tornate indietro | 747 · 132 | 666 · 117 | COSTI_AURORA |
-| $ al listino · come li conta la CLI | 57,9 · 77,1 | 51,1 · 68,8 | USD_AURORA |
+| chiamate · tornate indietro | 747 · 132 | 666 · 117 | 661 · 100 |
+| $ al listino · come li conta la CLI | 57,9 · 77,1 | 51,1 · 68,8 | 44,6 · 61,7 |
 | di cui la Genesi | 15,7 | 14,1 | 11,6 |
-| di cui scolpire (`model.sculpt`) | 30,8 | 27,6 | SCULPT_AURORA |
+| di cui scolpire (`model.sculpt`) | 30,8 | 27,6 | 20,1 |
 
-Con le prove del Narratore sui mestieri (17 chiamate, 0,82 $) l'abbonamento ha segnato circa 13 punti della settimana dal principio alla fine, compresi questa sessione e gli altri task: **circa 4 punti
-a universo**, contro i 10 del tetto. Il conto di `aurora` comprende una Genesi di troppo (vedi i trecento commit), fermata prima che scrivesse qualcosa nel mondo. Oltre metà della spesa è lo Scultore, e un
+Con le prove del Narratore sui mestieri (63 chiamate, 3,2 $) fanno **circa 157 $ al listino**, e l'abbonamento ha segnato circa 13 punti della settimana dal principio alla fine, compresi questa
+sessione e gli altri task: **circa 4 punti a universo**, contro i 10 del tetto. Il conto di `aurora` comprende il principio di una Genesi di troppo di `neapolis` (vedi i trecento commit), fermata prima che scrivesse
+qualcosa nel mondo. Oltre metà della spesa è lo Scultore, e un
 terzo delle sue risposte torna indietro (il motivo più frequente: «cantina: dalla porta non si scende in cantina»).
 
 **Lo sforzo dello Scultore.** Col predefinito della CLI una struttura chiede 6-14 minuti a chiamata, 25-30 in tutto e circa 3,6 $; con `--sforzo low` 6 minuti e 1,2 $. L'Artista ha dato 6 e 6 alle due
@@ -101,6 +102,18 @@ strutture fatte col predefinito e in media 4,9 a quelle fatte con `low`: il camp
 | motrice e carrozza del regionale (`neapolis`) | 11 + 12 | 0,57 + 0,77 |
 | tram arancione (`neapolis`) | 12 | 0,68 |
 | vaporiera e carrozza verde (`orichalcum`) | 11 + 12 | 0,69 + 0,73 |
+
+## I mestieri
+
+| | `neapolis` | `orichalcum` | `aurora` |
+|---|---:|---:|---:|
+| mestieri della gente senza un programma del seme | 15 | 25 | 16 |
+| che il Narratore ha scritto (programma suo · altro nome di uno che c'è) | 12 · 3 | 21 · 4 | 12 · 4 |
+| rifiutati per sempre · tornati una volta | 0 · 0 | 0 · 1 | 0 · 0 |
+| imprese chieste · nate | 2 · 2 | 2 · 1 | 2 · 1 |
+
+**Ogni mestiere ha un programma buono**; ne è tornato uno solo su 56 (il cane di casa: «la posa «rest» non è un'attività»), ed è entrato alla seconda. Le due imprese che non nascono sono il ponte, «non c'è terreno
+libero per costruirlo». I programmi dei mestieri si scrivono a mondo acceso, uno alla volta, quando la persona è vicina: nel mondo appena generato la gente senza programma vive della sua routine.
 
 ## I treni, dal mezzo del Concilio a una corsa
 
@@ -117,3 +130,15 @@ strutture fatte col predefinito e in media 4,9 a quelle fatte con `low`: il camp
 Una copia (`molti743`) con due viandanti. Il master nella console ha ripreso dal seme `sys.work/logic.lua` e `core.player/manifest.json`, e il kernel ha fatto un commit per ognuno
 ([foto](m1-il-master-riprende-dal-seme.jpg)). Alla seconda viandante l'elenco non arriva, il tasto non c'è, e la richiesta mandata a mano riceve «solo il master riprende un file dal seme»
 ([foto](m2-bea-non-vede-l-elenco.jpg)).
+
+## Difetti grandi, da fare task
+
+1. **Il tetto delle cose della Fucina (`ai.maxForges`, 3 a sessione) vale anche per il generatore differito.** La libreria chiede tre mobili per giro: per avere la vasca e il divano ci vogliono tre giri, cioè
+   tre riprese a mano (`--rigenera libreria --giro mobili`). Il generatore ha già il suo tetto, in punti della settimana.
+2. **Quaranta modelli a giro, e i mezzi in fondo.** Dopo il primo giro i vagoni e parte dei mobili sono ancora generici: il mondo si può aprire, ma la prima ferrovia che si vede è quella del seme.
+3. **Un nucleo per luogo.** Un isolato di dodici appartamenti ha tre abitanti, e gli altri undici sono vuoti. È la densità decisa quando un luogo era una casa.
+4. **Il luogo di partenza può non avere nessuno vicino**: a `neapolis` i primi abitanti sono due luoghi più in là.
+5. **`author` dice il modello del gioco (`gemini-…`)** anche sui modelli e gli interni scritti dalla CLI (Opus 5.5): chi confronta i voti per modello dai file si sbaglia.
+6. **Il filtro della quarta parete prende «programma»** (quello della radio) per una parola del codice e rimanda indietro la bibbia.
+7. **Le cantine**: 51 delle 132 strutture rimandate allo Scultore (il 39 %) lo sono per «dalla porta non si scende in cantina». Allo Scultore serve un esempio, o una scala che posa il kernel.
+8. Un gradino sulle rotaie al confine di due luoghi (già noto), e il piazzale di un impianto già posato resta bagnato: le correzioni valgono per quelli nuovi.
