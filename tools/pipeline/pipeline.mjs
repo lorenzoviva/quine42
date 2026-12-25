@@ -96,7 +96,7 @@ export function pathsOf(opts = {}) {
     generatorSwitch: path.join(stateDir, 'generatore-spento.json'),
     generatorHistory: path.join(stateDir, 'generatore-storia.jsonl'),
     netState: path.join(stateDir, 'rete.json'),
-    history: path.join(repo, 'docs', 'pipeline', 'consumi.jsonl'),
+    history: opts.history ?? (customState ? path.join(stateDir, 'consumi.jsonl') : path.join(repo, 'docs', 'pipeline', 'consumi.jsonl')),
     plan: path.join(stateDir, 'PIANO.md'),
     report: customState ? path.join(stateDir, 'diario.md') : path.join(repo, 'docs', 'pipeline', 'orchestrazione.md'),
     backlog: opts.backlog ?? (opts.repo ? path.join(repo, 'docs', 'plans', 'backlog.md') : BACKLOG_FILE),
@@ -165,6 +165,24 @@ export const accountOf = (provider, config = CONFIG) => config.providers?.[provi
 /** The ceiling of concurrent tasks for a provider's account (`limiti.conto`, shared 5-hour session), or undefined. */
 export const accountCeilingOf = (provider, config = CONFIG) => config.limiti?.conto?.[accountOf(provider, config)];
 
+/** How many running tasks may require browser verification at once (`limiti.browser`, 1 if omitted; `turno browser` stays 1). */
+export function browserLimitOf(config = CONFIG) {
+  const v = config?.limiti?.browser;
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 1;
+}
+
+/** Minimum % of the 5-hour window to keep at reset for a provider's account (`limiti.avanzoFinestra`), or undefined (classic rule). */
+export function windowMarginOf(provider, config = CONFIG) {
+  const v = config?.limiti?.avanzoFinestra?.[accountOf(provider, config)];
+  return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+}
+
+/** 5-hour window guard threshold for an account (`limiti.guardiaFinestra`), or undefined when disabled. */
+export function windowGuardOf(account, config = CONFIG) {
+  const v = config?.limiti?.guardiaFinestra?.[account];
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined;
+}
+
 export const EFFORTS = ['low', 'medium', 'high', 'extra', 'xhigh', 'max'];
 
 export function normalizeEffort(value) {
@@ -191,19 +209,199 @@ export const orchestratorEffort = (config = CONFIG) => config.orchestra?.sforzo 
 
 const RESET_NEAR_MS = 20 * 60_000;
 const MAX_SESSION_NEEDED = 85;
+const SESSION_HISTORY_MS = 6 * 3_600_000;
+const ACCOUNT_PACE_WINDOW_MS = 2 * 3_600_000;
+const ACCOUNT_PACE_MIN_SPAN_MS = 30 * 60_000;
+const ACCOUNT_PACE_MAX_STALE_MS = 30 * 60_000;
+const TYPICAL_WINDOW = 20;
+const TYPICAL_MIN_SAMPLES = 5;
+const DEFAULT_TYPICAL_RATE = 15;
+const DEFAULT_TYPICAL_HOURS = 2.25;
+
+const historyCache = new Map(); // file → { stamp, rows }
+
+/** Reads `consumi.jsonl` rows, cached by `(mtimeMs, size)` so checks stay O(1) when the file has not changed. */
+function readHistoryRows(file = HISTORY) {
+  if (!file) return [];
+  let stat;
+  try { stat = fs.statSync(file); } catch { return []; }
+  const stamp = `${stat.mtimeMs}:${stat.size}`;
+  const cached = historyCache.get(file);
+  if (cached && cached.stamp === stamp) return cached.rows;
+  const rows = [];
+  try {
+    for (const raw of fs.readFileSync(file, 'utf8').split('\n')) {
+      const line = raw.trim();
+      if (!line.startsWith('{')) continue;
+      try { rows.push(JSON.parse(line)); } catch { /* skip broken row */ }
+    }
+  } catch { /* unreadable */ }
+  historyCache.set(file, { stamp, rows });
+  return rows;
+}
+
+/** Linear-interpolation percentile (`p` in `[0, 1]`) over numeric samples. */
+function percentile(values, p = 0.75) {
+  if (!values.length) return undefined;
+  const s = [...values].sort((a, b) => a - b);
+  const pos = p * (s.length - 1);
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  return s[lo] + (s[hi] - s[lo]) * (pos - lo);
+}
 
 /**
- * Whether a new task can start without dying on the 5-hour limit, which would lose its prompt cache (ADR-0119): the window,
- * minus what the running tasks of the same account should still take, holds its cost (at most `MAX_SESSION_NEEDED`, or an
- * estimate over it would never start); or the window resets within 20 minutes and the task crosses the reset; or it is
- * an urgency of the author (priority 0). Weekly-only providers have no window to protect.
+ * Typical 5-hour session burn rate (points/hour) and duration (hours) of a provider (ADR-0438):
+ * 75th percentile of its recent valid runs in `consumi.jsonl` (same active plan if recorded, duration 5..299 min,
+ * no 5-hour reset in between for rate), falling back to `config.json` defaults (`ritmoSessione`, `durataSessioneOre`)
+ * when fewer than `TYPICAL_MIN_SAMPLES` rows are available.
  */
-export function windowAdmits(prov, t, { b, live = [], config = CONFIG, nowMs = Date.now() } = {}) {
+export function typicalSessionProfile(prov, { consumi, historyFile, config = CONFIG } = {}) {
+  const conf = config.providers?.[prov];
+  const accConf = config.providers?.[accountOf(prov, config)];
+  const mult = conf?.moltiplicatoreStima ?? planOf(prov, config)?.moltiplicatoreStima ?? 1;
+  const defaultRate = (conf?.ritmoSessione ?? accConf?.ritmoSessione ?? DEFAULT_TYPICAL_RATE) * mult;
+  const defaultHours = conf?.durataSessioneOre ?? accConf?.durataSessioneOre ?? DEFAULT_TYPICAL_HOURS;
+  const rows = Array.isArray(consumi) ? consumi : readHistoryRows(historyFile ?? HISTORY);
+  const activePlan = planOf(prov, config)?.nome;
+  const validRate = rows
+    .filter((r) => r && r.provider === prov
+      && (!activePlan || !r.piano || r.piano === activePlan)
+      && typeof r.minuti === 'number' && Number.isFinite(r.minuti) && r.minuti >= 5 && r.minuti < 300
+      && typeof r.prima?.sessione === 'number' && typeof r.dopo?.sessione === 'number'
+      && r.prima.sessione > r.dopo.sessione)
+    .slice(-TYPICAL_WINDOW);
+  const validDur = rows
+    .filter((r) => r && r.provider === prov
+      && typeof r.minuti === 'number' && Number.isFinite(r.minuti) && r.minuti >= 5 && r.minuti < 300
+      && (r.tentativi ?? 1) === 1)
+    .slice(-TYPICAL_WINDOW);
+  const ritmo = validRate.length >= TYPICAL_MIN_SAMPLES
+    ? percentile(validRate.map((r) => (r.prima.sessione - r.dopo.sessione) / (r.minuti / 60)), 0.75)
+    : defaultRate;
+  const durataOre = validDur.length >= TYPICAL_MIN_SAMPLES
+    ? percentile(validDur.map((r) => r.minuti / 60), 0.75)
+    : defaultHours;
+  return {
+    ritmo,
+    durataOre,
+    campioniRitmo: validRate.length,
+    campioniDurata: validDur.length,
+    daConsumi: validRate.length >= TYPICAL_MIN_SAMPLES,
+  };
+}
+
+/**
+ * Current 5-hour burn rate (points/hour) of a provider's account (ADR-0438): points dropped per hour over the last
+ * 1–2 hours from `storiaSessione` (covering tasks, orchestrator and generator together, since the last reset); any
+ * running task on the same account launched too recently to be measured in that span adds its typical rate. Without
+ * enough fresh readings, falls back to the sum of typical rates of the running tasks on the account.
+ */
+export function accountSessionRate(prov, { b, budget, live = [], config = CONFIG, nowMs = Date.now(), consumi, historyFile } = {}) {
+  const acc = accountOf(prov, config);
+  const accountLive = live.filter((r) => accountOf(r.provider, config) === acc);
+  const raw = Array.isArray(b?.storiaSessione) && b.storiaSessione.length
+    ? b.storiaSessione
+    : (Array.isArray(budget?.[acc]?.storiaSessione) ? budget[acc].storiaSessione : []);
+  const recent = raw
+    .filter((s) => s && typeof s.sessione === 'number' && Number.isFinite(s.sessione) && typeof s.t === 'string')
+    .map((s) => ({ ms: Date.parse(s.t), sessione: s.sessione }))
+    .filter((s) => !Number.isNaN(s.ms) && s.ms <= nowMs && nowMs - s.ms <= ACCOUNT_PACE_WINDOW_MS)
+    .sort((x, y) => x.ms - y.ms);
+  let start = 0;
+  for (let i = 1; i < recent.length; i++) if (recent[i].sessione > recent[i - 1].sessione) start = i;
+  const seg = recent.slice(start);
+  if (seg.length >= 2) {
+    const first = seg[0], last = seg.at(-1);
+    const spanMs = last.ms - first.ms;
+    if (spanMs >= ACCOUNT_PACE_MIN_SPAN_MS && nowMs - last.ms <= ACCOUNT_PACE_MAX_STALE_MS) {
+      const observed = Math.max(0, (first.sessione - last.sessione) / (spanMs / 3_600_000));
+      const recentAdded = accountLive
+        .filter((r) => r.inizio && !Number.isNaN(Date.parse(r.inizio)) && Date.parse(r.inizio) > last.ms - ACCOUNT_PACE_MIN_SPAN_MS)
+        .reduce((sum, r) => sum + typicalSessionProfile(r.provider, { consumi, historyFile, config }).ritmo, 0);
+      return {
+        ritmo: observed + recentAdded,
+        fonte: recentAdded > 0 ? 'contatori+nuovi' : 'contatori',
+        campioni: seg.length,
+        oreOsservate: spanMs / 3_600_000,
+      };
+    }
+  }
+  const fallback = accountLive.reduce((sum, r) => sum + typicalSessionProfile(r.provider, { consumi, historyFile, config }).ritmo, 0);
+  return { ritmo: fallback, fonte: 'tipico', campioni: seg.length };
+}
+
+/** Local `HH:MM` clock for a near reset (within 12 hours), otherwise `DD/MM HH:MM`. */
+export function formatClockHM(iso, refMs = Date.now()) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  if (Math.abs(d.getTime() - refMs) > 12 * 3_600_000) return formatLocalClock(iso, refMs);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** Human-readable projection of what would remain of the 5-hour window at reset: «al reset delle 00:00 resterebbe il 28 %». */
+export function formatWindowForecast(resterebbe, resetIso, refMs = Date.now()) {
+  const ora = formatClockHM(resetIso, refMs);
+  const pct = Math.round(resterebbe);
+  if (pct >= 0) return `al reset delle ${ora} resterebbe il ${pct} %`;
+  return `al reset delle ${ora} resterebbe il 0 % (sotto di ${-pct} %)`;
+}
+
+/**
+ * Projects the 5-hour session remaining at reset (ADR-0438) for accounts with `limiti.avanzoFinestra`:
+ * `sessione − ore al reset × ritmo del conto − min(ore al reset, durata tipica) × ritmo tipico del nuovo ≥ avanzo`.
+ * Returns undefined for weekly-only providers, accounts without `limiti.avanzoFinestra`, or without a future 5h reset.
+ */
+export function windowForecast(prov, t, { b, budget, live = [], config = CONFIG, nowMs = Date.now(), consumi, historyFile } = {}) {
+  if (config.providers?.[prov]?.finestra5h === false) return undefined;
+  const avanzoMinimo = windowMarginOf(prov, config);
+  if (avanzoMinimo === undefined) return undefined;
+  const binding = (b?.contatori ?? []).filter((c) => c.finestra === '5h').sort((x, y) => x.residuo - y.residuo)[0];
+  const untilResetMs = binding?.reset ? Date.parse(binding.reset) - nowMs : NaN;
+  if (!(untilResetMs > 0)) return undefined;
+  const oreAlReset = untilResetMs / 3_600_000;
+  const sessione = b?.sessione ?? binding?.residuo ?? b?.residuo ?? 100;
+  const pace = accountSessionRate(prov, { b, budget, live, config, nowMs, consumi, historyFile });
+  const typical = typicalSessionProfile(prov, { consumi, historyFile, config });
+  const consumoConto = oreAlReset * pace.ritmo;
+  const consumoNuovo = t ? Math.min(oreAlReset, typical.durataOre) * typical.ritmo : 0;
+  const resterebbeSenzaNuovo = sessione - consumoConto;
+  const resterebbe = sessione - consumoConto - consumoNuovo;
+  return {
+    sessione,
+    reset: binding.reset,
+    oreAlReset,
+    ritmoConto: pace.ritmo,
+    fonteRitmo: pace.fonte,
+    ritmoNuovo: typical.ritmo,
+    durataOre: typical.durataOre,
+    consumoConto,
+    consumoNuovo,
+    avanzoMinimo,
+    resterebbe,
+    resterebbeSenzaNuovo,
+    ammette: resterebbe >= avanzoMinimo,
+    frase: formatWindowForecast(resterebbe, binding.reset, nowMs),
+    fraseSenzaNuovo: formatWindowForecast(resterebbeSenzaNuovo, binding.reset, nowMs),
+  };
+}
+
+/**
+ * Whether a new task can start without dying on the 5-hour limit, which would lose its prompt cache (ADR-0119, ADR-0438):
+ * when the account configures `limiti.avanzoFinestra` and has a future 5h reset, projects remaining session at reset from
+ * the account's burn rate and the new task's typical rate/duration; otherwise the window minus committed estimates holds its
+ * cost (at most `MAX_SESSION_NEEDED`). Always admits within 20 minutes of reset or for priority 0; weekly-only providers
+ * have no window to protect.
+ */
+export function windowAdmits(prov, t, { b, budget, live = [], config = CONFIG, nowMs = Date.now(), consumi, historyFile } = {}) {
   if (config.providers?.[prov]?.finestra5h === false) return true;
   if (t.priority === 0) return true;
   const binding = (b?.contatori ?? []).filter((c) => c.finestra === '5h').sort((x, y) => x.residuo - y.residuo)[0];
   const untilReset = binding?.reset ? Date.parse(binding.reset) - nowMs : NaN;
   if (untilReset > 0 && untilReset <= RESET_NEAR_MS) return true;
+  const fc = windowForecast(prov, t, { b, budget, live, config, nowMs, consumi, historyFile });
+  if (fc) return fc.ammette;
   const committed = live.filter((r) => accountOf(r.provider, config) === accountOf(prov, config)).reduce((sum, r) => sum + sessionCost(r.provider, r.stima, config), 0);
   return (b?.sessione ?? b?.residuo ?? 100) - committed >= Math.min(MAX_SESSION_NEEDED, sessionCost(prov, t.estimate, config));
 }
@@ -213,16 +411,17 @@ export function capOf({ left, session, provider, orchestrator: orch, slot = 1, t
   const isWeeklyOnly = conf?.finestra5h === false;
   const sess = isWeeklyOnly ? left : (session ?? left);
   if (left < threshold || sess < threshold) return resuming && accountOf(provider, config) !== accountOf(orch, config) ? 1 : 0;
-  return Math.min(tetto, resuming ? Math.max(slot, 1) : slot + (urgent ? 1 : 0));
+  // A resumed task already has its place (ADR-0438): `limiti` ceilings hold, not the dynamic weekly slot.
+  return resuming ? tetto : Math.min(tetto, slot + (urgent ? 1 : 0));
 }
 
 /**
- * Whether a provider can take one more task now: under its slots and ceiling, its CLI under its own (`limiti.provider`),
- * and its account under its 5-hour session ceiling (`limiti.conto`, overridden by priority 0); a new task also needs its
- * scaled estimate to fit the week and its cost to fit the 5-hour window. A resumed run only needs the provider not to be
- * stopped (and its slot, CLI and account ceilings).
+ * Whether a provider can take one more task now: under its slots and ceiling (for resumed runs: its ceiling, not dynamic slot),
+ * its CLI under its own (`limiti.provider`), and its account under its 5-hour session ceiling (`limiti.conto`, overridden by
+ * priority 0); a new task also needs its scaled estimate to fit the week and its cost to fit the 5-hour window. A resumed run
+ * only needs the provider not to be stopped (and its `limiti` ceilings).
  */
-export function fitsOn(prov, t, { budget, live = [], orch, resuming = false, config = CONFIG, nowMs = Date.now() }) {
+export function fitsOn(prov, t, { budget, live = [], orch, resuming = false, config = CONFIG, nowMs = Date.now(), consumi, historyFile }) {
   const b = budget[prov];
   // A provider config.json no longer has (it is reread while runs wait) takes nothing.
   if (!b || !config.providers?.[prov] || (b.fermoFino && Date.parse(b.fermoFino) > nowMs)) return false;
@@ -236,7 +435,7 @@ export function fitsOn(prov, t, { budget, live = [], orch, resuming = false, con
   const accountLimit = accountCeilingOf(prov, config) ?? Infinity;
   if (mine.length >= cap || cli >= (config.limiti?.provider?.[cmd] ?? Infinity)) return false;
   if (t.priority !== 0 && account.length >= accountLimit) return false;
-  return resuming || (scaledEstimate(prov, t.estimate, config) <= left - config.riserva && windowAdmits(prov, t, { b, live, config, nowMs }));
+  return resuming || (scaledEstimate(prov, t.estimate, config) <= left - config.riserva && windowAdmits(prov, t, { b, budget, live, config, nowMs, consumi, historyFile }));
 }
 
 /**
@@ -409,9 +608,17 @@ export function configError(c) {
     if (!isTexts(conf.resume)) return `providers.${name}.resume non è un elenco di testi`;
     for (const k of ['sessioneNuova', 'livelli']) if (conf[k] !== undefined && !isTexts(conf[k])) return `providers.${name}.${k} non è un elenco di testi`;
     if (conf.sforzo !== undefined && !EFFORTS.includes(conf.sforzo)) return `providers.${name}.sforzo non è uno sforzo`;
+    for (const k of ['ritmoSessione', 'durataSessioneOre']) if (conf[k] !== undefined && !isAmount(conf[k])) return `providers.${name}.${k} non è un numero`;
     try { new RegExp(conf.contatori ?? ''); } catch { return `providers.${name}.contatori non è un'espressione`; }
   }
-  for (const [kind, list] of Object.entries(c.limiti ?? {})) for (const [k, v] of Object.entries(list ?? {})) if (!isAmount(v)) return `limiti.${kind}.${k} non è un numero`;
+  for (const [kind, list] of Object.entries(c.limiti ?? {})) {
+    if (kind === 'browser') {
+      if (!isAmount(list)) return 'limiti.browser non è un numero';
+      continue;
+    }
+    if (!list || typeof list !== 'object' || Array.isArray(list)) return `limiti.${kind} non è un oggetto`;
+    for (const [k, v] of Object.entries(list)) if (!isAmount(v)) return `limiti.${kind}.${k} non è un numero`;
+  }
   if (c.orchestra?.sforzo !== undefined && !ORCHESTRATOR_EFFORTS.includes(c.orchestra.sforzo)) return `orchestra.sforzo non è uno fra ${ORCHESTRATOR_EFFORTS.join(', ')}`;
   if (c.orchestra?.ordine !== undefined && !isTexts(c.orchestra.ordine)) return 'orchestra.ordine non è un elenco di testi';
   return undefined;
@@ -593,7 +800,15 @@ export function loadBudget({ read = true, config = CONFIG, budgetFile = BUDGET, 
       const usage = usageReader(prov, cache, config);
       if (usage) {
         const { residuo, sessione } = computeBudget(prov, conf, usage.contatori);
-        Object.assign(b, { ...usage, letto: now(), residuo, sessione });
+        const letto = now();
+        Object.assign(b, { ...usage, letto, residuo, sessione });
+        const has5h = conf.finestra5h !== false && (usage.contatori ?? []).some((c) => c.finestra === '5h');
+        if (has5h) {
+          const lettoMs = Date.parse(letto);
+          const storia5h = Array.isArray(b.storiaSessione) ? b.storiaSessione : [];
+          if (!storia5h.length || storia5h.at(-1).t !== letto) storia5h.push({ t: letto, sessione });
+          b.storiaSessione = storia5h.filter((s) => lettoMs - Date.parse(s.t) <= SESSION_HISTORY_MS);
+        }
       }
     }
     const isWeeklyOnly = conf.finestra5h === false || (b.contatori && !b.contatori.some((c) => c.finestra === '5h'));
@@ -824,14 +1039,25 @@ const describe = (b, prov, config = CONFIG) => {
 export function writePlan(queues, budget, opts) {
   const p = pathsOf(opts);
   const runs = opts?.runs ?? readJson(p.runs, {});
-  const stalledNote = (t) => {
+  const nowMs = opts?.nowMs ?? Date.now();
+  const liveRuns = Object.values(runs).filter((r) => r?.stato === 'in corso');
+  const runNote = (t) => {
     const r = runs[t.id];
-    return r?.stato === 'in corso' && r.limiteInCorso?.fino ? ` (fermo sul limite, riprende dopo le ${formatLocalClock(r.limiteInCorso.fino)})` : '';
+    if (r?.stato === 'in corso' && r.limiteInCorso?.fino) return ` (fermo sul limite, riprende dopo le ${formatLocalClock(r.limiteInCorso.fino, nowMs)})`;
+    if (r?.stato === 'sospeso' && r.motivoSospensione === 'guardia') {
+      const when = r.fermoFino ? ` al reset delle ${formatClockHM(r.fermoFino, nowMs)}` : ' al reset';
+      return ` (sospeso dalla guardia finestra, riprende${when})`;
+    }
+    return '';
   };
-  const line = (t, inCorso = false) => `- **${t.id}** ${t.title}${t.provider ? ` — ${t.provider} (${modelOf(t.provider, p.config)})${t.sforzo ? `, sforzo ${t.sforzo}` : ''}, ${t.estimate ?? '?'} %` : ''}${t.missing ? ` (aspetta ${t.missing.join(', ')})` : ''}${inCorso ? stalledNote(t) : ''}`;
+  const line = (t, inCorso = false) => `- **${t.id}** ${t.title}${t.provider ? ` — ${t.provider} (${modelOf(t.provider, p.config)})${t.sforzo ? `, sforzo ${t.sforzo}` : ''}, ${t.estimate ?? '?'} %` : ''}${t.missing ? ` (aspetta ${t.missing.join(', ')})` : ''}${inCorso ? runNote(t) : ''}`;
   const section = (title, list, inCorso = false) => `## ${title} (${list.length})\n\n${list.map((t) => line(t, inCorso)).join('\n') || '_nessuno_'}\n`;
+  const forecastNote = (prov, b) => {
+    const fc = windowForecast(prov, { estimate: 1, priority: 10 }, { b, budget, live: liveRuns, config: p.config, nowMs, consumi: opts?.consumi, historyFile: p.history });
+    return fc ? `\n  - previsione 5h (con un nuovo ${prov}): ${fc.frase} (ritmo conto ${round1(fc.ritmoConto)} %/h, avanzo minimo ${fc.avanzoMinimo} %)` : '';
+  };
   const budgets = Object.entries(budget).map(([prov, b]) => `- **${prov}** (${modelOf(prov, p.config)}): ${describe(b, prov, p.config)}${b.letto ? ` (letto da /usage il ${b.letto})` : ' (impostato a mano)'}` +
-    (b.contatori ?? []).map((c) => `\n  - ${c.nome}, ${c.finestra}: ${c.residuo} % residuo, reset ${c.reset}`).join('')).join('\n');
+    (b.contatori ?? []).map((c) => `\n  - ${c.nome}, ${c.finestra}: ${c.residuo} % residuo, reset ${c.reset}`).join('') + forecastNote(prov, b)).join('\n');
   const text = `# Il piano della pipeline\n\n> Generato da \`node tools/pipeline/pipeline.mjs stato\` il ${now()}: non modificarlo a mano,\n> la fonte è \`docs/plans/backlog.md\` (righe \`- Pipeline:\`).\n\n## Budget\n\nOrchestratore: **${orchestrator(opts)}** (sotto il ${p.config.sogliaUnSolo} % nessun task su di lui; si cambia con \`orchestratore <provider>\`).\n\nModalità dei lanci: **${describeMode(modeOf(opts))}** (\`modalita manuale|automatica\`, T641).\n\n${budgets}\n\n` +
     [['In corso', queues.inCorso, true], ['Finiti, da guardare e integrare (`integra Txx`)', queues.daIntegrare], ['Pronti, in ordine di priorità', queues.pronti], ['Da approvare (provider e stima proposti)', queues.daApprovare],
       ['Da stimare (manca la riga `- Pipeline:`)', queues.daStimare], ['Bloccati da dipendenze', queues.bloccati], ['In attesa dell\'autore', queues.inAttesa]]
@@ -1432,6 +1658,97 @@ export function stalledLimitLines(runs = {}, nowMs = Date.now()) {
     .map((r) => `${r.id}: fermo sul limite, riprende dopo le ${formatLocalClock(r.limiteInCorso.fino, nowMs)}`);
 }
 
+/** Lines printed by `stato` for tasks suspended by the 5-hour window guard (`motivoSospensione === 'guardia'`, ADR-0438). */
+export function guardSuspendedLines(runs = {}, nowMs = Date.now()) {
+  return Object.values(runs)
+    .filter((r) => r?.stato === 'sospeso' && r.motivoSospensione === 'guardia')
+    .map((r) => {
+      const pct = r.sospesoFinestra !== undefined ? ` (${r.sospesoFinestra} %)` : '';
+      const when = r.fermoFino ? ` al reset delle ${formatClockHM(r.fermoFino, nowMs)}` : ' al reset';
+      return `${r.id}: sospeso dalla guardia finestra${pct}, riprende${when}`;
+    });
+}
+
+/**
+ * 5-hour window guard (ADR-0438): at each counter read, for every account with `limiti.guardiaFinestra[acc]`, if at least
+ * two tasks are running on that account, the 5-hour window is below the threshold and more than 20 minutes remain before
+ * reset, stops the most recently launched eligible task (never the only one, never priority 0) like a usage limit:
+ * `sospeso` (`motivoSospensione: 'guardia'`), conversation kept, turns released, automatic resume at reset, one diary line
+ * that does not wake the orchestrator. Does nothing when counters are stale or the network is down.
+ */
+export async function checkWindowGuard({
+  runs = {},
+  activeIds,
+  budget = {},
+  tasks = [],
+  config = CONFIG,
+  stateDir = STATE_DIR,
+  lock = lockDir(),
+  nowMs = Date.now(),
+  kill = killTree,
+  isAlive = alive,
+  sayFn = say,
+  saveRuns = () => {},
+  suspendRun,
+} = {}) {
+  const actions = [];
+  const guards = config.limiti?.guardiaFinestra ?? {};
+  const maxAgeMs = Math.max(60_000, (config.usoSecondi ?? 300) * 2000);
+  const ids = activeIds ? [...activeIds] : Object.values(runs).filter((r) => r?.stato === 'in corso').map((r) => r.id);
+  const priorityOf = (r) => tasks.find((t) => t.id === r.id)?.priority ?? r.priorita ?? 100;
+
+  for (const [acc, threshold] of Object.entries(guards)) {
+    if (typeof threshold !== 'number' || !Number.isFinite(threshold) || threshold <= 0) continue;
+    const provs = Object.keys(config.providers ?? {}).filter((p) => accountOf(p, config) === acc);
+    const netProv = config.providers?.[acc] ? acc : provs[0];
+    if (netProv && isNetworkDown(netKeyOf(netProv, config), { stateDir })) continue;
+    const candidatesB = [budget[acc], ...provs.map((p) => budget[p])]
+      .filter((x) => x && typeof x.letto === 'string' && !Number.isNaN(Date.parse(x.letto)))
+      .sort((x, y) => Date.parse(y.letto) - Date.parse(x.letto));
+    const b = candidatesB[0];
+    if (!b) continue;
+    const ageMs = nowMs - Date.parse(b.letto);
+    if (ageMs > maxAgeMs || ageMs < -60_000) continue;
+    const binding = (b.contatori ?? []).filter((c) => c.finestra === '5h').sort((x, y) => x.residuo - y.residuo)[0];
+    const resetIso = binding?.reset;
+    const untilResetMs = resetIso ? Date.parse(resetIso) - nowMs : NaN;
+    if (!(untilResetMs > RESET_NEAR_MS)) continue;
+    const sessione = b.sessione ?? binding?.residuo;
+    if (typeof sessione !== 'number' || !Number.isFinite(sessione) || sessione >= threshold) continue;
+    const accountLive = ids
+      .map((id) => runs[id])
+      .filter((r) => r && r.stato === 'in corso' && accountOf(r.provider, config) === acc);
+    if (accountLive.length < 2) continue;
+    const eligible = accountLive.filter((r) => priorityOf(r) !== 0);
+    if (!eligible.length) continue;
+    const stamp = (r) => Date.parse(r.ultimoAvvio ?? r.inizio) || 0;
+    const startStamp = (r) => Date.parse(r.inizio) || 0;
+    const victim = [...eligible].sort((a, z) => (stamp(z) - stamp(a)) || (startStamp(z) - startStamp(a)) || z.id.localeCompare(a.id))[0];
+    if (suspendRun) {
+      const ok = await suspendRun(victim, { acc, threshold, sessione, resetIso, lock, saveRuns, sayFn, nowMs });
+      if (ok !== false) actions.push({ id: victim.id, acc, sessione, threshold, reset: resetIso });
+    } else {
+      const oldPid = victim.pid;
+      Object.assign(victim, {
+        stato: 'sospeso',
+        motivoSospensione: 'guardia',
+        fermoFino: resetIso,
+        sospesoAlle: new Date(nowMs).toISOString(),
+        sospesoFinestra: sessione,
+        pid: undefined,
+      });
+      delete victim.limiteInCorso;
+      saveRuns(victim.id);
+      if (oldPid && kill) kill(oldPid);
+      const released = releaseTaskTurns(victim.id, { dir: lock, ...(kill ? { kill } : {}), isAlive });
+      const turnsNote = released.length ? `, liberati turni: ${released.map((x) => x.kind).join(', ')}` : '';
+      sayFn(`${victim.id}: guardia finestra su ${acc} (${sessione} % < ${threshold} %), sospeso fino al reset delle ${formatClockHM(resetIso, nowMs)} (conversazione tenuta${turnsNote})`);
+      actions.push({ id: victim.id, acc, sessione, threshold, reset: resetIso, released });
+    }
+  }
+  return { actions };
+}
+
 /**
  * Whether a provider's credits allow waking a task that is already `in corso` and stuck on a background limit.
  * Does not check slots, `limiti.conto`, `maxParalleli`, `sospeso` or manual mode: the task already owns its place.
@@ -1714,6 +2031,43 @@ export async function execute({ max: maxAsked, only, task, always = false, coman
       relaunchRun: relaunchStalled,
     });
     budget = stalledRes.budget;
+    // 5-hour window guard (ADR-0438): if an account with `limiti.guardiaFinestra` drops below threshold with >= 2 live
+    // tasks and > 20 min before reset, suspend the most recently launched non-priority-0 task until reset.
+    await checkWindowGuard({
+      runs,
+      activeIds: active.keys(),
+      budget,
+      tasks,
+      config: CONFIG,
+      stateDir: STATE_DIR,
+      lock: lockDir(),
+      sayFn: say,
+      saveRuns,
+      suspendRun: async (victim, { acc, threshold, sessione, resetIso, lock: curLock }) => {
+        const id = victim.id;
+        const oldPid = victim.pid;
+        active.delete(id);
+        Object.assign(victim, {
+          stato: 'sospeso',
+          motivoSospensione: 'guardia',
+          fermoFino: resetIso,
+          sospesoAlle: now(),
+          sospesoFinestra: sessione,
+          pid: undefined,
+        });
+        delete victim.limiteInCorso;
+        saveRuns(id);
+        if (oldPid) {
+          killTree(oldPid);
+          await waitGone(oldPid);
+        }
+        const released = releaseTaskTurns(id, { dir: curLock });
+        for (const x of released) if (x.pid) await waitGone(x.pid, 2000);
+        const turnsNote = released.length ? `, liberati turni: ${released.map((x) => x.kind).join(', ')}` : '';
+        say(`${id}: guardia finestra su ${acc} (${sessione} % < ${threshold} %), sospeso fino al reset delle ${formatClockHM(resetIso)} (conversazione tenuta${turnsNote})`);
+        return true;
+      },
+    });
     const queues = plan(tasks, runs, budget, only);
     const awaited = restart?.dopo ? restartPath(restart.dopo, tasks) : new Set();
     /** Whether a shutdown or a restart keeps a task from starting: every task, but the one a restart waits for and what it needs. */
@@ -1724,7 +2078,10 @@ export async function execute({ max: maxAsked, only, task, always = false, coman
     // Suspended runs whose limit or network wait has elapsed come first; then ready tasks within the budget.
     const candidates = [
       ...Object.values(runs).filter((r) => r.stato === 'sospeso' && !r.integrato && !active.has(r.id) && new Date(r.fermoFino) <= new Date() && !isNetworkDown(netKeyOf(r.provider, CONFIG), { stateDir: STATE_DIR }))
-        .map((r) => ({ ...tasks.find((t) => t.id === r.id), id: r.id, provider: r.provider, estimate: r.stima, ...(r.sforzo ? { sforzo: r.sforzo } : {}) })),
+        .map((r) => {
+          const fromBacklog = tasks.find((t) => t.id === r.id);
+          return { ...fromBacklog, id: r.id, provider: r.provider, estimate: r.stima, ...(r.sforzo ? { sforzo: r.sforzo } : {}), needsBrowser: Boolean(fromBacklog?.needsBrowser ?? r.needsBrowser) };
+        }),
       ...queues.pronti.filter((t) => (!runs[t.id] || startsOver(runs[t.id], t)) && (!task || t.id === task)),
     ];
     // The generator runs outside the places (T569, ADR-0285): no place under the ceiling of its CLI, none given back to a task.
@@ -1736,10 +2093,14 @@ export async function execute({ max: maxAsked, only, task, always = false, coman
       const b = budget[prov];
       const past = !resuming && runs[t.id] ? retireRun(runs[t.id]).precedenti : undefined;
       const sforzo = t.sforzo ?? runs[t.id]?.sforzo ?? CONFIG.providers[prov]?.sforzo;
-      const run = resuming ? runs[t.id] : { id: t.id, provider: prov, ...(sforzo ? { sforzo } : {}), stima: t.estimate, tentativi: 0, inizio: now(), ...(past ? { precedenti: past } : {}), ...(() => { const w = taskWorktree(t.id); return { dir: w.dir, branch: w.branch }; })() };
+      const startedAt = now();
+      const run = resuming ? runs[t.id] : { id: t.id, provider: prov, ...(sforzo ? { sforzo } : {}), stima: t.estimate, tentativi: 0, inizio: startedAt, ...(past ? { precedenti: past } : {}), ...(() => { const w = taskWorktree(t.id); return { dir: w.dir, branch: w.branch }; })() };
       const wasNetRetry = resuming && run.motivoSospensione === 'rete';
       delete run.motivoSospensione;
       delete run.fermoFino;
+      delete run.sospesoAlle;
+      delete run.sospesoFinestra;
+      run.ultimoAvvio = startedAt;
       if (sforzo) run.sforzo = sforzo;
       run.tentativi += 1;
       run.needsBrowser = Boolean(t.needsBrowser);
@@ -1789,7 +2150,7 @@ export async function execute({ max: maxAsked, only, task, always = false, coman
       if (isNetworkDown(netKeyOf(prov, CONFIG), { stateDir: STATE_DIR })) continue;
       if (!allowedProviders(t, CONFIG).includes(prov)) continue;
       if (!fitsOn(prov, t, { budget, live: live(), orch, resuming })) continue;
-      if (holdBack(t, live(), { resuming, lastLaunch })) continue;
+      if (holdBack(t, live(), { resuming, lastLaunch, config: CONFIG })) continue;
       start(t, { resuming });
     }
     // Manual mode: a free place with a ready task makes one question for the orchestrator, until it answers (T641).
@@ -1819,8 +2180,9 @@ export async function execute({ max: maxAsked, only, task, always = false, coman
         // Once per wait, and only on the console: the diary is for events.
         if (next !== waitingUntil) {
           const onlyNet = waiting.every((r) => r.motivoSospensione === 'rete');
+          const onlyGuard = waiting.every((r) => r.motivoSospensione === 'guardia');
           const anyNet = waiting.some((r) => r.motivoSospensione === 'rete');
-          const why = onlyNet ? 'per la rete' : anyNet ? 'per limiti o rete' : 'per i limiti';
+          const why = onlyNet ? 'per la rete' : onlyGuard ? 'dalla guardia finestra' : anyNet ? 'per limiti o rete' : 'per i limiti';
           console.log(`[${now()}] tutti fermi ${why}; riprendo il ${new Date(next).toISOString()}`);
         }
         waitingUntil = next;
@@ -2013,6 +2375,9 @@ export function finish(run, { code, text, log }, runs, saveRuns, opts = {}) {
     keepInterruption(run, disk?.stato === 'interrotto' ? disk : run);
     sayFn(`${run.id}: interrotto (${run.spegnimento ? 'riprende al riavvio' : `riprende con riprendi ${run.id}`})`);
     saveRuns(run.id);
+    return;
+  }
+  if ((disk?.stato === 'sospeso' && disk?.motivoSospensione === 'guardia') || (run.stato === 'sospeso' && run.motivoSospensione === 'guardia')) {
     return;
   }
   const said = out.error || code !== 0 ? cliSaid(text) : '';
@@ -2265,12 +2630,15 @@ export async function runInTurn(kind, command, { dir = lockDir(), every = Number
 }
 
 /**
- * Whether the pipeline may start a task now, given the live runs (ADR-0088): never two that verify in the browser together,
- * and new tasks spaced by `intervalloLanciMinuti`, so their full test suites do not land at the same time. A resumed run only
- * waits for the browser. The reason, or undefined.
+ * Whether the pipeline may start a task now, given the live runs (ADR-0088, ADR-0438): at most `limiti.browser` tasks
+ * that verify in the browser together (default 1; `turno browser` still serializes Chrome to one at a time), and new
+ * tasks spaced by `intervalloLanciMinuti`, so their full test suites do not land at the same time. A resumed run only
+ * waits for the browser limit. The reason, or undefined.
  */
-export function holdBack(t, live, { resuming = false, lastLaunch = 0, nowMs = Date.now(), minutes = CONFIG.intervalloLanciMinuti ?? 0 } = {}) {
-  if (t.needsBrowser && live.some((r) => r.needsBrowser)) return 'un altro task verifica già nel browser';
+export function holdBack(t, live, { resuming = false, lastLaunch = 0, nowMs = Date.now(), minutes = CONFIG.intervalloLanciMinuti ?? 0, config = CONFIG } = {}) {
+  const maxBrowser = browserLimitOf(config);
+  const browsers = live.filter((r) => r.needsBrowser).length;
+  if (t.needsBrowser && browsers >= maxBrowser) return maxBrowser === 1 ? 'un altro task verifica già nel browser' : `${browsers} task verificano già nel browser (limite ${maxBrowser})`;
   if (!resuming && live.length && nowMs - lastLaunch < minutes * 60_000) return `un lancio ogni ${minutes} minuti`;
   return undefined;
 }
@@ -2399,7 +2767,11 @@ function notReady(t, queues, runs) {
   if (run && !startsOver(run, t)) {
     if (run.stato === 'finito') return `è finito${run.integrato ? '' : ', da integrare'}`;
     if (run.stato === 'interrotto') return `è interrotto (riprendi ${t.id})`;
-    if (run.stato === 'sospeso') return run.motivoSospensione === 'rete' ? 'è fermo per la rete e riprende da solo' : 'è fermo per un limite e riprende da solo';
+    if (run.stato === 'sospeso') {
+      if (run.motivoSospensione === 'rete') return 'è fermo per la rete e riprende da solo';
+      if (run.motivoSospensione === 'guardia') return `è sospeso dalla guardia finestra e riprende${run.fermoFino ? ` al reset delle ${formatClockHM(run.fermoFino)}` : ' al reset'}`;
+      return 'è fermo per un limite e riprende da solo';
+    }
     return `è già ${run.stato}`;
   }
   if (queues.pronti.some((x) => x.id === t.id)) return undefined;
@@ -2420,7 +2792,7 @@ function notReady(t, queues, runs) {
  * which `lancia --rischio` takes on. With none of them it would start in automatic too (`fitsOn`), bar the spacing of the launches.
  * `finestra` and `settimana` say the cost, what is left and the reset.
  */
-export function launchCheck(t, { queues, runs = {}, budget = {}, live = [], orch, max = Infinity, config = CONFIG, nowMs = Date.now() } = {}) {
+export function launchCheck(t, { queues, runs = {}, budget = {}, live = [], orch, max = Infinity, config = CONFIG, nowMs = Date.now(), consumi, historyFile } = {}) {
   const prov = t.provider;
   const conf = config.providers?.[prov];
   const blocchi = [];
@@ -2438,7 +2810,9 @@ export function launchCheck(t, { queues, runs = {}, budget = {}, live = [], orch
   if (cli >= cliLimit) blocchi.push(`la CLI ${conf.cmd} ha già ${cli} task in corso, il suo tetto (${cliLimit})`);
   if (live.length >= max) blocchi.push(`la pipeline ha già ${live.length} task in corso, il suo massimo (${max})`);
   if (isSuspended(b, nowMs)) blocchi.push(`${prov} è sospeso (riattiva ${prov})`);
-  if (t.needsBrowser && live.some((r) => r.needsBrowser)) blocchi.push('un altro task verifica già nel browser');
+  const maxBrowser = browserLimitOf(config);
+  const browsers = live.filter((r) => r.needsBrowser).length;
+  if (t.needsBrowser && browsers >= maxBrowser) blocchi.push(maxBrowser === 1 ? 'un altro task verifica già nel browser' : `${browsers} task verificano già nel browser (limite ${maxBrowser})`);
   // The controls `fitsOn` makes, one by one, with what they measure.
   if (b.fermoFino && Date.parse(b.fermoFino) > nowMs) posto.push(`${prov} è fermo fino a ${minute(b.fermoFino)} (limite raggiunto)`);
   const account = live.filter((r) => accountOf(r.provider, config) === accountOf(prov, config));
@@ -2460,10 +2834,31 @@ export function launchCheck(t, { queues, runs = {}, budget = {}, live = [], orch
   if (scaled > weekLeft) stima.push(`sfora la settimana: stima ${settimana.stima} %, avanzo ${settimana.avanzo} % (riserva tolta)${resetText(settimana.reset)}`);
   let finestra;
   if (!weeklyOnly) {
-    const binding = (b.contatori ?? []).filter((c) => c.finestra === '5h').sort((x, y) => x.residuo - y.residuo)[0];
-    const committed = account.reduce((sum, r) => sum + sessionCost(r.provider, r.stima, config), 0);
-    finestra = { costo: round1(sessionCost(prov, t.estimate, config)), avanzo: round1((b.sessione ?? b.residuo ?? 100) - committed), reset: binding?.reset };
-    if (!windowAdmits(prov, t, { b, live, config, nowMs })) stima.push(`sfora la finestra delle 5 ore: costo ${finestra.costo} %, avanzo ${finestra.avanzo} %${resetText(finestra.reset)}`);
+    const fc = windowForecast(prov, t, { b, budget, live, config, nowMs, consumi, historyFile });
+    if (fc) {
+      finestra = {
+        costo: round1(fc.consumoNuovo),
+        avanzo: round1(fc.resterebbe),
+        reset: fc.reset,
+        sessione: round1(fc.sessione),
+        oreAlReset: round1(fc.oreAlReset),
+        ritmoConto: round1(fc.ritmoConto),
+        fonteRitmo: fc.fonteRitmo,
+        ritmoNuovo: round1(fc.ritmoNuovo),
+        durataOre: round1(fc.durataOre),
+        avanzoMinimo: fc.avanzoMinimo,
+        resterebbe: round1(fc.resterebbe),
+        frase: fc.frase,
+      };
+      if (!windowAdmits(prov, t, { b, budget, live, config, nowMs, consumi, historyFile }))
+        stima.push(`sfora la finestra delle 5 ore: ${fc.frase} (minimo ${fc.avanzoMinimo} %, sessione ${finestra.sessione} %, ritmo conto ${finestra.ritmoConto} %/h, nuovo ${finestra.ritmoNuovo} %/h per ${finestra.durataOre} h)`);
+    } else {
+      const binding = (b.contatori ?? []).filter((c) => c.finestra === '5h').sort((x, y) => x.residuo - y.residuo)[0];
+      const committed = account.reduce((sum, r) => sum + sessionCost(r.provider, r.stima, config), 0);
+      finestra = { costo: round1(sessionCost(prov, t.estimate, config)), avanzo: round1((b.sessione ?? b.residuo ?? 100) - committed), reset: binding?.reset };
+      if (!windowAdmits(prov, t, { b, budget, live, config, nowMs, consumi, historyFile }))
+        stima.push(`sfora la finestra delle 5 ore: costo ${finestra.costo} %, avanzo ${finestra.avanzo} %${resetText(finestra.reset)}`);
+    }
   }
   const rischi = [...posto, ...stima];
   return { blocchi, posto, stima, rischi, ok: !blocchi.length && !rischi.length, finestra, settimana };
@@ -2473,17 +2868,17 @@ export function launchCheck(t, { queues, runs = {}, budget = {}, live = [], orch
  * The tasks automatic mode would start now, in its order (T641): what `esegui` does with the ready ones (its provider, `fitsOn`,
  * `holdBack`), each launch counted for the next.
  */
-export function automaticPicks(ready, { budget, live = [], orch, max = Infinity, lastLaunch = 0, config = CONFIG, nowMs = Date.now() } = {}) {
+export function automaticPicks(ready, { budget, live = [], orch, max = Infinity, lastLaunch = 0, config = CONFIG, nowMs = Date.now(), consumi, historyFile } = {}) {
   const sim = [...live];
   let last = lastLaunch;
   const picks = [];
   for (const t of ready) {
     if (sim.length >= max) break;
     if (!allowedProviders(t, config).includes(t.provider)) continue;
-    if (!fitsOn(t.provider, t, { budget, live: sim, orch, config, nowMs })) continue;
-    if (holdBack(t, sim, { lastLaunch: last, nowMs, minutes: config.intervalloLanciMinuti ?? 0 })) continue;
+    if (!fitsOn(t.provider, t, { budget, live: sim, orch, config, nowMs, consumi, historyFile })) continue;
+    if (holdBack(t, sim, { lastLaunch: last, nowMs, minutes: config.intervalloLanciMinuti ?? 0, config })) continue;
     picks.push(t);
-    sim.push({ id: t.id, provider: t.provider, stima: t.estimate, needsBrowser: Boolean(t.needsBrowser) });
+    sim.push({ id: t.id, provider: t.provider, stima: t.estimate, needsBrowser: Boolean(t.needsBrowser), inizio: new Date(nowMs).toISOString() });
     last = nowMs;
   }
   return picks;
@@ -2497,16 +2892,16 @@ const QUESTION_TASKS = 8;
  * and the reset. `chiave` says the situation (free places, ready tasks), `reset` the first reset to come: the question comes back
  * when one of them changes. Undefined when there is nothing to decide.
  */
-export function launchQuestion({ queues, runs = {}, budget = {}, live = [], orch, max = Infinity, lastLaunch = 0, task, config = CONFIG, nowMs = Date.now() } = {}) {
+export function launchQuestion({ queues, runs = {}, budget = {}, live = [], orch, max = Infinity, lastLaunch = 0, task, config = CONFIG, nowMs = Date.now(), consumi, historyFile } = {}) {
   const ready = queues.pronti.filter((t) => (!runs[t.id] || startsOver(runs[t.id], t)) && (!task || t.id === task));
   if (!ready.length) return undefined;
-  const ctx = { queues, runs, budget, live, orch, max, config, nowMs };
+  const ctx = { queues, runs, budget, live, orch, max, config, nowMs, consumi, historyFile };
   const checks = new Map(ready.map((t) => [t.id, launchCheck(t, ctx)]));
   const placed = (t) => !checks.get(t.id).blocchi.length && !checks.get(t.id).posto.length;
   const providers = [...new Set(ready.map((t) => t.provider))];
   const open = providers.filter((prov) => ready.some((t) => t.provider === prov && placed(t)));
   if (!open.length) return undefined;
-  const auto = automaticPicks(ready, { budget, live, orch, max, lastLaunch, config, nowMs }).map((t) => t.id);
+  const auto = automaticPicks(ready, { budget, live, orch, max, lastLaunch, config, nowMs, consumi, historyFile }).map((t) => t.id);
   // The free places of a provider for a task of ordinary priority: what is left under its slots, its CLI, its account and the pipeline.
   const places = (prov) => {
     const b = budget[prov];
@@ -2528,7 +2923,12 @@ export function launchQuestion({ queues, runs = {}, budget = {}, live = [], orch
     const head = open.includes(prov)
       ? `${n} ${n === 1 ? 'posto libero' : 'posti liberi'}${n ? '' : ' (uno solo per la priorità 0)'}`
       : `nessun posto (${[...first.blocchi.filter((x) => !/^(dipende|non |è |aspetta)/.test(x)), ...first.posto].join('; ') || 'nessuno dei suoi pronti si lancia'})`;
-    const money = [first.finestra && `5 ore: avanzo ${first.finestra.avanzo} %${resetText(first.finestra.reset)}`, first.settimana && `settimana: avanzo ${first.settimana.avanzo} %${resetText(first.settimana.reset)}`].filter(Boolean).join(' · ');
+    const h5Summary = first.finestra
+      ? (first.finestra.frase
+          ? `5 ore: sessione ${first.finestra.sessione} %, ritmo conto ${first.finestra.ritmoConto} %/h, reset ${formatClockHM(first.finestra.reset, nowMs)}`
+          : `5 ore: avanzo ${first.finestra.avanzo} %${resetText(first.finestra.reset)}`)
+      : '';
+    const money = [h5Summary, first.settimana && `settimana: avanzo ${first.settimana.avanzo} %${resetText(first.settimana.reset)}`].filter(Boolean).join(' · ');
     lines.push(`  - ${prov} (${modelOf(prov, config)}): ${head}${money ? ` · ${money}` : ''}`);
     if (open.includes(prov)) for (const r of [first.finestra?.reset, first.settimana?.reset]) if (r && Date.parse(r) > nowMs) resets.push(r);
     for (const t of mine.slice(0, QUESTION_TASKS)) {
@@ -2539,7 +2939,8 @@ export function launchQuestion({ queues, runs = {}, budget = {}, live = [], orch
           : c.rischi.length ? `${c.rischi.join('; ')}: solo con --rischio`
             : 'si può lanciare';
       const title = t.title.length > 60 ? `${t.title.slice(0, 59)}…` : t.title;
-      lines.push(`    - ${auto.includes(t.id) ? '★ ' : ''}${t.id} · ${title} (p${t.priority}, stima ${t.estimate} %${scaled}${c.finestra ? `, costo 5 ore ${c.finestra.costo} %` : ''}): ${what}`);
+      const h5Task = c.finestra ? (c.finestra.frase ? `, ${c.finestra.frase}` : `, costo 5 ore ${c.finestra.costo} %`) : '';
+      lines.push(`    - ${auto.includes(t.id) ? '★ ' : ''}${t.id} · ${title} (p${t.priority}, stima ${t.estimate} %${scaled}${h5Task}): ${what}`);
     }
     if (mine.length > QUESTION_TASKS) lines.push(`    - … e altri ${mine.length - QUESTION_TASKS} (indice)`);
   }
@@ -2581,10 +2982,10 @@ export function requestLaunch(id, { rischio = false, chi, nowMs = Date.now(), ..
   const budget = loadBudget({ read: false, config: p.config, budgetFile: p.budget });
   // The launches already asked for count as running: two `lancia` on one free place, the second is refused now, not when it starts.
   const asked = modeOf(opts).lanci;
-  const pending = asked.map((l) => tasks.find((x) => x.id === l.id)).filter((x) => x?.provider).map((x) => ({ id: x.id, provider: x.provider, stima: x.estimate, needsBrowser: Boolean(x.needsBrowser) }));
+  const pending = asked.map((l) => ({ req: l, task: tasks.find((x) => x.id === l.id) })).filter((x) => x.task?.provider).map(({ req, task: x }) => ({ id: x.id, provider: x.provider, stima: x.estimate, needsBrowser: Boolean(x.needsBrowser), inizio: req.t ?? new Date(nowMs).toISOString() }));
   const live = [...Object.values(runs).filter((r) => r.stato === 'in corso'), ...pending];
   const t = tasks.find((x) => x.id === id) ?? { id, status: '?', deps: [] };
-  const check = launchCheck(t, { queues: plan(tasks, runs, budget), runs, budget, live, orch: orchestrator(opts), max: p.config.maxParalleli ?? Infinity, config: p.config, nowMs });
+  const check = launchCheck(t, { queues: plan(tasks, runs, budget), runs, budget, live, orch: orchestrator(opts), max: p.config.maxParalleli ?? Infinity, config: p.config, nowMs, consumi: opts.consumi, historyFile: p.history });
   if (asked.some((l) => l.id === id)) return { ok: false, id, motivi: ['già chiesto: parte al prossimo controllo'], check };
   const motivi = check.blocchi.length ? check.blocchi : !rischio && check.rischi.length ? check.rischi : [];
   if (motivi.length) return { ok: false, id, motivi, rischiabile: !check.blocchi.length, check };
@@ -2631,12 +3032,17 @@ function status() {
   writePlan(queues, budget, { runs });
   for (const [k, l] of Object.entries(queues)) console.log(`${k}: ${l.map((t) => t.id).join(' ') || '—'}`);
   for (const line of stalledLimitLines(runs)) console.log(line);
+  for (const line of guardSuspendedLines(runs)) console.log(line);
   console.log(`modalità dei lanci: ${describeMode(modeOf())}`);
   const restart = readJson(RESTART, undefined);
   if (restart) console.log(`riavvio in sospeso: ${describeRestart(restart, readJson(RUNS, {}), loadTasks())}`);
   console.log(`sforzo dell'orchestratore: ${orchestratorEffort()}`);
-  for (const [p, b] of Object.entries(budget))
-    console.log(`${p} (${modelOf(p)}): ${describe(b, p, CONFIG)}${(b.contatori ?? []).map((c) => `\n  ${c.nome} (${c.finestra}): ${c.residuo} %, reset ${c.reset}`).join('')}`);
+  const liveRuns = Object.values(runs).filter((r) => r?.stato === 'in corso');
+  for (const [p, b] of Object.entries(budget)) {
+    const fc = windowForecast(p, { estimate: 1, priority: 10 }, { b, budget, live: liveRuns, config: CONFIG });
+    const fcLine = fc ? `\n  previsione 5h (con un nuovo ${p}): ${fc.frase} (ritmo conto ${round1(fc.ritmoConto)} %/h, avanzo minimo ${fc.avanzoMinimo} %)` : '';
+    console.log(`${p} (${modelOf(p)}): ${describe(b, p, CONFIG)}${(b.contatori ?? []).map((c) => `\n  ${c.nome} (${c.finestra}): ${c.residuo} %, reset ${c.reset}`).join('')}${fcLine}`);
+  }
   const others = new Map();
   for (const b of Object.values(budget)) for (const c of b.tutti ?? []) others.set(`${c.nome} (${c.finestra})`, c);
   for (const b of Object.values(budget)) for (const c of b.contatori ?? []) others.delete(`${c.nome} (${c.finestra})`);
@@ -2938,7 +3344,7 @@ export function resumeTasks(ids, opts) {
     if ((run.integrato && (!t || isDone(t.status))) || (noWorktree && t && isDone(t.status))) { console.log(`${id}: è chiuso, nulla cambia`); continue; }
     const why = run.integrato ? ': già integrato' : noWorktree ? ': il suo worktree non c\'è più' : '';
     const again = Boolean(run.sessione) && !why;
-    if (again) Object.assign(run, { stato: 'sospeso', fermoFino: now(), motivoSospensione: undefined, reteTentativi: undefined, limiteInCorso: undefined, esito: undefined, fine: undefined, pid: undefined });
+    if (again) Object.assign(run, { stato: 'sospeso', fermoFino: now(), motivoSospensione: undefined, sospesoAlle: undefined, sospesoFinestra: undefined, reteTentativi: undefined, limiteInCorso: undefined, esito: undefined, fine: undefined, pid: undefined });
     else runs[id] = retireRun(run);
     writeJson(p.runs, runs);
     say(`${id}: rimesso in coda (${again ? 'riprende la sua conversazione' : `riparte da capo${why}`})`, p.report);

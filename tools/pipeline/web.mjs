@@ -14,6 +14,7 @@ import {
   approveTasks,
   assignTask,
   boundaryCheck,
+  browserLimitOf,
   cancelRestart,
   canOrchestrate,
   CONFIG,
@@ -49,6 +50,7 @@ import {
   suspendProvider,
   traceOf,
   updateConfig,
+  windowForecast,
   writeJson,
   writePlan,
 } from './pipeline.mjs';
@@ -291,6 +293,29 @@ export function buildStateSnapshot(opts = {}) {
 
   const reportLines = readText(p.report).split('\n').filter((l) => l.startsWith('- [')).map((l) => l.slice(2));
   const consumi = readJsonl(p.history);
+  const nowMs = opts.nowMs ?? Date.now();
+  const liveRuns = Object.values(runs).filter((r) => r?.stato === 'in corso');
+  const finestraPrevisione = {};
+  for (const prov of Object.keys(p.config.providers)) {
+    const fc = windowForecast(prov, { estimate: 1, priority: 10 }, { b: budget[prov], budget, live: liveRuns, config: p.config, nowMs, consumi });
+    if (fc) {
+      finestraPrevisione[prov] = {
+        sessione: Math.round(fc.sessione * 10) / 10,
+        reset: fc.reset,
+        oreAlReset: Math.round(fc.oreAlReset * 100) / 100,
+        ritmoConto: Math.round(fc.ritmoConto * 10) / 10,
+        fonteRitmo: fc.fonteRitmo,
+        ritmoNuovo: Math.round(fc.ritmoNuovo * 10) / 10,
+        durataOre: Math.round(fc.durataOre * 10) / 10,
+        avanzoMinimo: fc.avanzoMinimo,
+        resterebbeSenzaNuovo: Math.round(fc.resterebbeSenzaNuovo * 10) / 10,
+        resterebbe: Math.round(fc.resterebbe * 10) / 10,
+        ammette: fc.ammette,
+        fraseSenzaNuovo: fc.fraseSenzaNuovo,
+        frase: fc.frase,
+      };
+    }
+  }
 
   return {
     adesso: now(),
@@ -320,6 +345,7 @@ export function buildStateSnapshot(opts = {}) {
       riserva: p.config.riserva,
       maxParalleli: p.config.maxParalleli,
       limiti: p.config.limiti ?? {},
+      browserLimite: browserLimitOf(p.config),
       contoDi: Object.fromEntries(Object.keys(p.config.providers).map((k) => [k, accountOf(k, p.config)])),
       approvazione: p.config.approvazione,
       ordine: p.config.orchestra?.ordine ?? ['claude', 'argon', 'gemini'],
@@ -330,6 +356,7 @@ export function buildStateSnapshot(opts = {}) {
       orchestrabili: Object.keys(p.config.providers).filter((k) => canOrchestrate(k, p.config)),
     },
     budget,
+    finestraPrevisione,
     contatoriNonUsati: [...others.values()],
     code: queues,
     tasks,
@@ -1804,6 +1831,20 @@ export function renderHtml() {
       return btns.join('');
     }
 
+    function suspendNote(r) {
+      if (!r) return '';
+      if (r.stato === 'sospeso' && r.motivoSospensione === 'guardia') {
+        const at = r.fermoFino ? new Date(r.fermoFino).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '?';
+        return 'guardia finestra' + (r.sospesoFinestra !== undefined ? ' (' + r.sospesoFinestra + '%)' : '') + ' · riprende alle ' + at;
+      }
+      if (r.stato === 'sospeso' && r.motivoSospensione === 'rete') return 'rete giù';
+      if (r.stato === 'in corso' && r.limiteInCorso && r.limiteInCorso.fino) {
+        const at = new Date(r.limiteInCorso.fino).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        return 'fermo sul limite · riprende dopo le ' + at;
+      }
+      return '';
+    }
+
     function renderBoards(s) {
       const cols = [
         { key: 'inCorso', title: 'In corso', list: s.code.inCorso },
@@ -1845,6 +1886,7 @@ export function renderHtml() {
               \${full.missing?.length ? \`<span style="color:var(--amber)">aspetta \${esc(full.missing.join(', '))}</span>\` : ''}
               \${r ? \`<span>· \${esc(r.stato)} (\${r.tentativi} tent.)</span>\` : ''}
             </div>
+            \${suspendNote(r) ? \`<div style="font-size:11px; color:var(--amber);">\${esc(suspendNote(r))}</div>\` : ''}
             \${r?.esito ? \`<div style="font-size:11px; color:var(--green);">\${esc(r.esito)}</div>\` : ''}
             \${r?.browser ? \`<div style="font-size:11px; color:var(--accent);">\${esc(r.browser)}</div>\` : ''}
             \${r?.confine?.dichiarato ? \`<div style="font-size:11px; color:var(--muted);">\${esc(r.confine.dichiarato)}</div>\` : ''}
@@ -1931,8 +1973,9 @@ export function renderHtml() {
       const tbodyHtml = filtered.map((t) => {
         const r = t.esecuzione;
         const deps = (t.deps || []).map((d) => \`<a class="task-id" style="font-size:11px; margin-right:4px;" onclick="openTask('\${esc(d)}')">\${esc(d)}</a>\`).join('') || '—';
+        const sn = suspendNote(r);
         const execInfo = r
-          ? \`\${statusBadge(r.stato)} <small>\${r.tentativi} tent.\${r.esito ? ' · ' + esc(r.esito.slice(0, 48)) : ''}</small>\`
+          ? \`\${statusBadge(r.stato)} <small>\${r.tentativi} tent.\${sn ? ' · <span style="color:var(--amber);">' + esc(sn) + '</span>' : ''}\${r.esito ? ' · ' + esc(r.esito.slice(0, 48)) : ''}</small>\`
           : '—';
         return \`<tr data-task-row="\${esc(t.id)}">
           <td><a class="task-id" onclick="openTask('\${esc(t.id)}')">\${esc(t.id)}</a></td>
@@ -2012,6 +2055,8 @@ export function renderHtml() {
         const isOrch = s.orchestratore.provider === prov;
         const acc = s.config.contoDi?.[prov] ?? prov;
         const accCap = s.config.limiti?.conto?.[acc];
+        const guardCap = s.config.limiti?.guardiaFinestra?.[acc];
+        const fp = s.finestraPrevisione?.[prov];
         const counters = (b.contatori || []).map((c) =>
           \`<div style="font-size:12px; color:var(--muted); display:flex; justify-content:space-between;">
             <span>\${esc(c.nome)} (\${esc(c.finestra)})</span>
@@ -2031,6 +2076,10 @@ export function renderHtml() {
           <div class="progress-bar"><div class="progress-fill" style="width:\${Math.max(0, Math.min(100, w))}%; background:\${wColor};"></div></div>
           <div style="display:flex; justify-content:space-between; font-size:12px;"><span>Finestra 5 ore</span><strong>\${b.sessione ?? '—'}% residuo</strong></div>
           <div class="progress-bar"><div class="progress-fill" style="width:\${Math.max(0, Math.min(100, h5))}%; background:\${hColor};"></div></div>
+          \${fp ? \`<div style="font-size:11px; color:\${fp.ammette ? 'var(--muted)' : 'var(--amber)'}; margin:4px 0 6px;">
+            <div>Conto (\${esc(fp.ritmoConto)}%/h, \${esc(fp.fonteRitmo)}): \${esc(fp.fraseSenzaNuovo)}</div>
+            <div>Con nuovo \${esc(prov)} (\${esc(fp.ritmoNuovo)}%/h): <strong>\${esc(fp.frase)}</strong> (avanzo ≥ \${esc(fp.avanzoMinimo)}%\${guardCap !== undefined ? \`, guardia &lt; \${esc(guardCap)}%\` : ''})</div>
+          </div>\` : ''}
           <div style="margin:8px 0;">\${counters}</div>
           <div style="font-size:12px; color:var(--muted);">Slot <strong>\${b.slot ?? '?'}</strong> / tetto \${b.tetto ?? '?'}\${accCap !== undefined ? \` · conto \${esc(acc)}: \${accCap}\` : ''} · in programma \${b.domanda ?? '?'} · esaurimento \${b.previsione ? esc(b.previsione.slice(0, 16).replace('T', ' ')) : '—'} · reset \${b.resetSettimana ? esc(b.resetSettimana.slice(0, 16).replace('T', ' ')) : '—'}</div>
           <div style="display:flex; gap:6px; align-items:center; margin-top:10px;">
@@ -2419,7 +2468,7 @@ export function renderHtml() {
       const conv = tr?.conversazione || [];
       patchText(document.getElementById('modal-conv-count'), String(conv.length));
       patchHtml(document.getElementById('modal-trace-meta'), tr
-        ? \`Panoramica: <strong style="color:\${tr.overview ? 'var(--green)' : 'var(--amber)'}">\${tr.overview ? 'letta ✓' : 'non rilevata'}</strong> · AGENTS.md: <strong style="color:\${tr.agents ? 'var(--green)' : 'var(--amber)'}">\${tr.agents ? 'letto ✓' : 'non rilevato'}</strong> · stato: <strong>\${esc(tr.run?.stato || '—')}</strong>\`
+        ? \`Panoramica: <strong style="color:\${tr.overview ? 'var(--green)' : 'var(--amber)'}">\${tr.overview ? 'letta ✓' : 'non rilevata'}</strong> · AGENTS.md: <strong style="color:\${tr.agents ? 'var(--green)' : 'var(--amber)'}">\${tr.agents ? 'letto ✓' : 'non rilevato'}</strong> · stato: <strong>\${esc(tr.run?.stato || '—')}</strong>\${suspendNote(tr.run) ? \` · <strong style="color:var(--amber);">\${esc(suspendNote(tr.run))}</strong>\` : ''}\`
         : 'Nessuna esecuzione registrata');
 
       const convEl = document.getElementById('mtab-conv');
