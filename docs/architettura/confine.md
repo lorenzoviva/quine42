@@ -31,7 +31,7 @@ aggiunge qualcosa al gioco.
   `world.society`, ADR-0425) non crescono: le conta il test del Contratto, file per file, e chi ne porta nei dati abbassa la riga del suo file. Restano dove riparano un universo di prima.
 - **Nel seme, i dati prima di Lua.** Tre forme, in quest'ordine: **dati** (un modulo `data` col suo schema: nessun costo a tick, il motore che
   li legge resta TypeScript), **programma** (MarkovJunior, per ciò che ha una forma), **Lua** (per ciò che decide: a eventi o a ritmo lento).
-  La soglia è misurata: un attraversamento fra Lua e il kernel costa 4-14 µs, mille volte una chiamata TypeScript; un sistema Lua che ne fa
+  La soglia è misurata: un attraversamento fra Lua e il kernel costa 3-10 µs (leggere un campo di un componente 1, ADR-0435), centinaia di volte una chiamata TypeScript; un sistema Lua che ne fa
   più di duecento a tick è del kernel (K3).
 
 ## La regola di processo

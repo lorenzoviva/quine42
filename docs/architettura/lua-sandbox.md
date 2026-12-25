@@ -4,24 +4,45 @@
 
 - **Lua 5.4 via wasmoon** (WebAssembly), sandbox gestita dal kernel. Il confine (ADR-0101, T122): il proxy di wasmoon è spento e tutto passa da `Crossing` (`sandbox.ts`): a Lua arriva una vista dei soli campi di dati propri di un oggetto (niente prototipi, metodi, chiamate), a JS solo dati (niente funzioni Lua, cicli, nomi di `Object.prototype`; al più 64 livelli). La prova di caricamento (`Sandbox.probe`) gira in una VM a parte con un `Host` vuoto. I limiti (ADR-0105, T126): 2 milioni di istruzioni per chiamata e 12 per tick (`tickBegin`, `tickEnd`: chi viene dopo salta il tick, il guasto è `tick:budget`, `core.*` gira comunque), il lavoro delle funzioni C addebitato, i pattern costosi nel matcher scritto in Lua del prelude, memoria (64 MB), stringhe (1 MiB) e byte allocati nell'allocatore (`Meter`), 2 s di rete per chiamata; i modelli del gioco con `FORM_LIMITS`, `MAX_FORM_TIME`, `MAX_FORM_XML` (`src/mj/run.ts`).
 - **Ciò che Lua vede è il registro del Contratto** (T771, ADR-0417; → [`contratto.md`](contratto.md)): le funzioni delle tabelle, ciò che sta accanto (`log`, `hash`, `time`…), gli hook e i componenti che `ecs.set` non sostituisce sono righe di `src/kernel/contract.ts`; `LUA_API` del validatore ne è generato, e `tests/contratto.test.ts` chiede a una VM vera che la sandbox dia quelle funzioni e nessun'altra. Un hook riceve al più cinque argomenti (`HOOK_ARGS`): prima erano quattro, e la `y` di `core.effects.apply(target, user, effect, x, y)` si perdeva.
-- **La tabella piana** (T773, [ADR-0421](../adr/0421-gli-eventi-in-ascolto-e-la-tabella-piana.md)): un oggetto del kernel attraversa come **vista** (una userdata i cui campi riattraversano a ogni lettura: serve dove Lua scrive nello stato, `ecs.get`); avvolto in `flat(valore)` (`sandbox.ts`) attraversa come **copia**, una tabella Lua vera con tabelle dentro, fatta una volta: Lua la legge, la scorre con `pairs`, la tiene e ci scrive senza altri attraversamenti, e `type()` dice `table`. Vale per gli argomenti di `Sandbox.run` e per ciò che una funzione dell'`Host` restituisce. Solo dati: una funzione, un `null`, un ciclo non passano; oltre 16 livelli e 65 536 valori non c'è niente; un intero resta intero. La copia chiama le funzioni C della VM dalle esportazioni del modulo wasm (`RawLua`), non per nome come wasmoon (`ccall`): 2,4 µs contro 17 per sette campi. Per ciò che Lua legge più di una volta e non riscrive: i dati di un evento, un elenco del kernel.
-- **Quanto costa attraversare, misurato** (`node node_modules/vite-node/dist/cli.mjs lab/scripts/confine-tabella-piana.ts`, 24/12/2026, la macchina dello studio di T768 con le sue due misure di riferimento rifatte nella stessa corsa: 3,7 µs una chiamata dell'`Host` che torna un numero, 14,3 µs un campo di una vista):
+- **Ciò che il kernel dà è una tabella** (T804, [ADR-0435](../adr/0435-cio-che-il-kernel-da-a-lua-e-una-tabella.md), kernel 0.14.54), in due forme che per un modulo sono una cosa sola:
+  - **la copia**, la tabella piana di T773 ([ADR-0421](../adr/0421-gli-eventi-in-ascolto-e-la-tabella-piana.md)): una tabella Lua vera con tabelle dentro, fatta una volta nell'attraversamento; Lua la legge, la
+    scorre, la tiene e ci scrive senza altri attraversamenti, e ciò che ci scrive è suo. **Tutto ciò che una funzione dell'`Host` restituisce** attraversa così, senza che la funzione lo chieda (`hostFunctions`); un
+    argomento di `Sandbox.run` e i dati di un evento quando il kernel li avvolge in `flat(valore)`. Solo dati: una funzione, un `null`, un ciclo non passano; oltre 17 livelli (quelli che un magazzino tiene) e 65 536 valori non
+    c'è niente; un intero resta intero.
+  - **la vista**, per le due cose che un modulo riscrive sul posto (`LIVE`): i componenti di `ecs.get` e il tappeto. È uno userdata i cui campi riattraversano a ogni lettura, ma `type` dice `"table"`, gli errori di Lua
+    anche, e `#`, `ipairs`, `pairs`, `next`, `table.*` e `string.gsub` ci lavorano come su una tabella. Una lista cresce di un elemento alla volta (V-027) e si accorcia togliendo l'ultimo, tranne i posti di
+    un inventario, che restano; un campo messo a `nil` è `null` per il kernel e non c'è per Lua. Ciò che solo il kernel scrive (`vehicle`, `carrier`, `wreck`) arriva come copia.
+- **Una tabella di Lua in JS** (`src/kernel/luatable.ts`, ADR-0435): una lista è un array, il resto un oggetto. Un numero che non è di una lista si scrive `"[17]"`, come lo scrive Lua, anche nei file del magazzino: `t[17]` e
+  `t["17"]` sono due campi. `{}` resta `{}`, e un oggetto coi numeri 1, 2, 3… è una lista per chi lo conta (`lengthOf`) o lo mostra (`listed`: un pannello). Fino a 0.14.53 un numero scritto attraverso una vista finiva sotto il
+  testo del numero prima (`"16"` per 17): dove c'è quello e non quello di oggi risponde ancora quello, in un componente (`numberField`) e in una copia (`__old_numbers` del preludio).
+- **L'ordine di `pairs`** è lo stesso a ogni apertura e in ogni kernel (ADR-0435): Lua mescola nell'impronta dei testi il secondo in cui nasce, e la VM nasce con l'orologio fermo (`outOfTime`).
+- **Come attraversa in fretta**: la copia e la lettura di un campo di una vista (`Crossing.index`, una funzione C sola) chiamano la VM dalle esportazioni del modulo wasm (`RawLua`), non per nome come wasmoon (`ccall`). Ciò che le funzioni C
+  di `table` leggono e scrivono su una vista pesa sul budget sedici volte un elemento di una tabella (`VIEW_WEIGHT`): il contatore non le vede.
+- **Quanto costa, misurato** (`node node_modules/vite-node/dist/cli.mjs lab/scripts/letture-da-lua.ts`, 25/12/2026, quattro giri alternati col codice di prima, mediane in µs):
 
-  | Che cosa | Vista (µs) | Tabella piana (µs) | |
-  |---|---:|---:|---:|
-  | una funzione dell'`Host` che torna 7 campi, non letti | 9,7 | 11,5 | 0,8× |
-  | la stessa, coi 7 campi letti una volta | 116 | 13,0 | 8,9× |
-  | una funzione dell'`Host` che torna una via di 16 punti, letta tutta | 806 | 37,9 | 21× |
-  | `Sandbox.run` con 7 campi, non letti | 33,4 | 31,0 | 1,1× |
-  | la stessa, coi 7 campi letti una volta | 132 | 35,2 | 3,8× |
-  | la stessa, coi 7 campi letti tre volte | 365 | 35,8 | 10× |
-  | `Sandbox.run` con 1 239 byte su 4 livelli, letti tutti | 2 794 | 111 | 25× |
+  | Che cosa | 0.14.53 | 0.14.54 |
+  |---|---:|---:|
+  | `ecs.get`, niente letto | 8,7 | 7,7 |
+  | `ecs.get` e due campi letti (un sistema che muove qualcosa) | 30,7 | 14,7 |
+  | un campo di un componente già avuto | 11,3 | 1,3 |
+  | un campo scritto di un componente già avuto | 10,7 | 11,6 |
+  | una lista di 16 numeri in un componente, con `#` e l'indice | 208 | 46,8 |
+  | la stessa con `pairs` | 373 | 317 |
+  | `type` | 0,25 | 0,38 |
+  | `world.store_get` di 7 campi, letti tutti | 104 | 8,2 |
+  | `world.store_get` di una lista di 50 righe, letta tutta | 1 560 | 76 |
+  | `world.store_set` di 7 campi | 87 | 73 |
+  | `world.wanderers`, letti tutti | 81 | 6,8 |
+  | `world.player_pos`, coi due campi | 30 | 4,4 |
+  | un tick del mondo del seme | 1 160 | 940 |
 
-  La copia conviene dal primo campo letto. Tre altri numeri della stessa corsa: **una chiamata dal kernel a Lua costa 29 µs qualunque cosa faccia** (wasmoon apre un thread a ogni chiamata e spinge gli argomenti uno a uno); `bus.emit(nome)` 7 µs, con una tabella di 7 campi **81 µs** (il ritorno, una tabella di Lua letta dal kernel con `Crossing.readTable`, passa ancora per `ccall`: 11 µs a campo, non toccato da T773); in un kernel intero una consegna di `on_event` 52 µs, dire un evento che qualcuno ascolta 6,6 µs, uno che nessuno ascolta 0,1 µs. I tempi sono di una macchina che intanto lavorava ad altro: contano i rapporti.
+  Tre altri numeri, da `lab/scripts/confine-tabella-piana.ts` (T773): **una chiamata dal kernel a Lua costa 23-29 µs qualunque cosa faccia** (wasmoon apre un thread a ogni chiamata e spinge gli argomenti uno a uno); il ritorno, una
+  tabella di Lua letta dal kernel (`Crossing.readTable`), passa ancora per `ccall`: `bus.emit(nome)` 5 µs, con una tabella di 7 campi 45; in un kernel intero una consegna di `on_event` 32-52 µs, dire un evento che qualcuno
+  ascolta 4-7 µs, uno che nessuno ascolta 0,1 µs. I tempi sono di una macchina che intanto lavorava ad altro: contano i rapporti.
 - **Il seme della chiamata nello stesso attraversamento** (T773): `runModule` faceva due chiamate dal kernel a Lua per ogni hook, una per seminare `math.random` (`K.seed`, ADR-0055) e una per l'hook; ora il seme entra con la chiamata (`Sandbox.runSeeded` → `K.run_seeded`, e il quarto argomento di `K.hear`). Le estrazioni sono le stesse; ogni hook e ogni `update` di un sistema costa 30 µs in meno. Le righe del tappeto e il generatore seminano ancora a parte.
 - **Gli eventi in ascolto** (T773, ADR-0421; → [`contratto.md`](contratto.md#gli-eventi)): la coda sta in `src/kernel/eventqueue.ts` (`EventQueue`, pura), il kernel dice (`happened`, `did`, `emitted`) e consegna (`hearEvents`, dopo le righe del tappeto e prima dei sistemi). `Sandbox.hear(id, nome, dati, seme)` chiama `K.hear`, che è `K.run` per `on_event` con due differenze: i dati vanno come tabella piana, una copia per ascoltatore, e la risposta dice se la chiamata è avvenuta. **Non avviene se nel tick non resta il budget di una chiamata intera** (`TICK_BUDGET - BUDGET`): l'evento aspetta il tick dopo, così un ascoltatore non è troncato a metà da ciò che hanno speso gli altri. I tetti sono `LUA_LIMITS.events`; i guasti `module:<id>:emit` (dati non validi, più di 32 a tick), `events:flood` (la fila piena), `module:<id>:on_event` (l'ascoltatore che fallisce). `tests/eventi.test.ts`, `tests/sicurezza/eventi.test.ts`.
 - **L'ora e l'atmosfera** (T774, [ADR-0427](../adr/0427-l-ora-la-luce-e-l-atmosfera-per-regione-da-lua.md); → [`contratto.md`](contratto.md#latmosfera-chiesta-da-un-modulo)): `world.day` 6 µs coi
-  campi letti (una tabella piana), `world.daylight` 7, `world.ambient_set` 16; `world.nature`, che è ancora una vista, 23.
+  campi letti (una tabella piana), `world.daylight` 7, `world.ambient_set` 16.
 - **I registri del mondo** (T785, [ADR-0422](../adr/0422-i-registri-del-mondo-letti-da-lua.md); → [`contratto.md`](contratto.md#i-registri-letti-da-lua)): `world.places`, `people`, `person` e
   `ventures` tornano come tabelle piane. Misurati (la macchina di T773, un registro di 200 individui): un individuo 7 µs, coi sei campi letti lo
   stesso; gli individui di un luogo (5) 17, 64 individui 154; il luogo di un punto 12, 25 luoghi 87, 121 luoghi 410; un'impresa 11;

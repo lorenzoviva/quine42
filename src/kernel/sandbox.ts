@@ -409,7 +409,7 @@ interface Reading {
 
 /**
  * A flat table (T773, ADR-0421): what the kernel gives Lua as a copy and not as a view. A JS object crosses as a view of its fields, and
- * every field Lua reads crosses again (14 µs each, measured); wrapped in `flat` it becomes a Lua table of its own data, with tables in it,
+ * every field Lua reads crosses again (1 µs each, 10 to write); wrapped in `flat` it becomes a Lua table of its own data, with tables in it,
  * made once in the crossing: Lua reads it, walks it with `pairs` and keeps it at no further cost, and what it writes in it is its own.
  * For all that Lua never needs to write back (T804, ADR-0435): the data of an event, and whatever a function of the Host gives but the live
  * ones (`LIVE`). Only data crosses (numbers, texts, booleans, lists and objects of them): a function, a null, a cycle, what is deeper than
@@ -501,8 +501,8 @@ class Crossing extends LuaTypeExtension<unknown> {
       lua.unref(lua.module.getValue(ud, '*'));
       return 0;
     }, 'ii');
-    // The read of a field of a view, what a system does most at every tick: made on the stack of Lua itself, where a function given to wasmoon has
-    // its arguments read and its answer written by name (`ccall`), five times the cost.
+    // The read of a field of a view, what a system does most at every tick: made on the stack of Lua itself. A function given to wasmoon has
+    // its arguments read and its answer written by name (`ccall`): nine tenths of what a read cost.
     this.index = lua.module.addFunction((L: number) => {
       const self = this.viewAt(L, 1);
       const type = this.raw._lua_type(L, 2);

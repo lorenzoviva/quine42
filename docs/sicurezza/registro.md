@@ -837,6 +837,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/mira.test.ts`, `tests/mira.test.ts`, `tests/linea-di-vista.test.ts`
 - Esito: chiusa da T783 (ADR-0433), 24/12/2026, branch `task/T783`: le contromisure nascono con le primitive. Da sapere: un modulo del mondo legge i tasti e la mira di ogni viandante, come leggeva già le direzioni, e può metterne in scena ciò che vuole (un mirino che tutti vedono); un client che mente sulla mira spara dove dice, cioè dove avrebbe potuto puntare.
 
+### V-075 · Le tabelle che il kernel dà a un modulo: un oggetto vivo per distrazione, un componente che C scorre senza fine, una lista vuota che ferma il mondo
+- Gravità: media
+- Stato: `chiusa`
+- Superficie: ciò che ogni funzione dell'`Host` restituisce (`hostFunctions`, `flat`, `LIVE`), la vista di un componente e del tappeto (`Crossing`: `__index` sulla pila di Lua, `__newindex`, `__len`, `__pairs`), `type`, `next`, `table.*` e `string.gsub` del preludio, le chiavi di numero in `world/stores/*.json` (`luatable.ts`), la metatabella dei magazzini di prima (`__old_numbers`), la VM che nasce con l'orologio fermo (`outOfTime`)
+- Proprietà violata: da Lua non si raggiunge niente di JS né dell'`Host` oltre ai dati (ADR-0101); un modulo scrive nel mondo solo attraverso un componente o il tappeto, mai in ciò che una funzione gli ha dato; nessun lavoro né memoria sfugge ai tetti perché una tabella è una vista (regola 7, ADR-0105); un magazzino non ferma il mondo
+- Prova: test (T804)
+- Contromisura: tutto ciò che una funzione restituisce attraversa come copia, deciso nel confine e non dalla funzione: chi ne aggiunge una non può dare un oggetto vivo. `__index` legge l'oggetto solo da uno userdata con la metatabella delle viste (`luaL_testudata`), poi passa dallo stesso elenco dei campi visibili (propri, mai funzioni) di prima; `__metatable` resta protetta, e `rawget`, `rawset`, `setmetatable`, `getmetatable` e `__old_numbers` non si vedono. La lunghezza di una vista si conta dai suoi elementi e mai da un campo `length`, che poteva valere un miliardo e far girare `table.insert` altrettante volte; ciò che le funzioni di C leggono e scrivono su una vista pesa sul budget (`VIEW_WEIGHT`). Le copie stanno nella memoria della VM e nei byte allocati di una chiamata. Una lista vuota cresce, quindi `while #s.names < 4` finisce: prima erano due secondi a ogni tick, per sempre. Una lista del kernel non prende buchi (V-027) e i posti di un inventario non si accorciano
+- Task: T804
+- Test: `tests/sicurezza/tabelle-lua.test.ts`, `tests/tabelle-lua.test.ts`, `tests/sicurezza/uscita.test.ts`
+- Esito: chiusa da T804 (ADR-0435), 25/12/2026, branch `task/T804`. Da sapere: un componente resta scrivibile da ogni modulo, com'era; l'impronta dei testi di Lua ora è la stessa in ogni VM, quindi chi scrive un modulo può preparare chiavi che si scontrano, e lo ferma il tetto dei due secondi come ogni altro ciclo lento.
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -917,6 +928,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-072 | — | — | `pannelli.test.ts` | i pannelli dei moduli si provano sul kernel, sul server di sessione coi collegamenti finti e su una pagina finta che rifiuta l'HTML: tests/sicurezza/pannelli.test.ts |
 | V-073 | — | — | `abiti-bivi.test.ts` | abiti e bivi da Lua (`people:dress`, `people:fork`, `world.choose`) si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/abiti-bivi.test.ts |
 | V-074 | — | — | `mira.test.ts` | i tasti, la mira e le linee di vista si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/mira.test.ts |
+| V-075 | — | — | `tabelle-lua.test.ts` | le tabelle che il kernel dà a un modulo si provano nella sandbox, con un `Host` che restituisce oggetti suoi, e su un kernel intero: tests/sicurezza/tabelle-lua.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 
