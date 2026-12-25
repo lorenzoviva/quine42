@@ -63,6 +63,10 @@ export interface Host {
   los(x0: unknown, y0: unknown, x1: unknown, y1: unknown, z0?: unknown, z1?: unknown): boolean;
   /** Where a line stops (T783): `{x, y, z, d, hit, id}`, a copy; undefined when what is asked is no line. */
   cast(x: unknown, y: unknown, dx: unknown, dy: unknown, max: unknown, tag?: unknown, z?: unknown): unknown;
+  /** A sound of the library heard once around a point (T784, ADR-0438; cues.ts): true, or why not (`CUE_REASONS`). */
+  sound(name: unknown, x: unknown, y: unknown): true | string;
+  /** An effect of the closed list (`LUA_FLASHES`) seen for a moment at a point (T784): true, or why not. */
+  flash(kind: unknown, x: unknown, y: unknown, color?: unknown, size?: unknown, seconds?: unknown, z?: unknown): true | string;
   tile(x: number, y: number): string;
   player_get(key: string): unknown;
   /** Returns an error message to raise in Lua, or undefined. */
@@ -851,6 +855,8 @@ function emptyHost(): Host {
     store_set: () => false,
     free: () => true,
     free_real: () => true,
+    sound: () => 'module',
+    flash: () => 'module',
     los: () => true,
     cast: () => ({ x: 0, y: 0, z: 0, d: 0 }),
     tile: () => '',

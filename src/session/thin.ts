@@ -389,6 +389,8 @@ export class ThinClient {
           if (!this.myHook) this.k.ecs.remove(this.k.wandererEntity, 'carrier');
         }
         if (m.state || this.adopt) this.state();
+        // The sounds and the effects around (T784): on the mirror's bus, where the page hears them as alone.
+        if (m.cues) this.k.applyCues(m.cues);
         // The panel before this wanderer (T782): opened by the world, or shown here already; what it shows; or none any more.
         if (m.panel !== undefined && !this.panelTurns) this.k.takePanel(this.session.panel);
         // A container the world opened to them outside what they do.

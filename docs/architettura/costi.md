@@ -22,16 +22,16 @@
 - **Dove va il tempo** (T331, [`docs/design/gpu.md`](../design/gpu.md)): nel browser il frame sta in 5-8 ms su 16,7 (tick 2,6-3,5 ms, di cui Lua il 60 %; disegno 2,3-3,9 ms; GPU 2-4 ms su una RTX 2070), l'acqua non costa; nei worker l'83 % del tempo di un modello è la mesh (`meshVoxels`), non il programma, e gli edifici della corona sono i lavori più lunghi del caricamento. MarkovJunior su WebGPU non conviene ora. Si rimisura con `lab/scripts/misura-frame.mjs` e `lab/scripts/misura-mj.ts`.
 - Lezione ricorrente: i modelli non contano caratteri né caselle. Il kernel ripara le forme (griglie,
   regole dei programmi, nomi nelle ricette) e posiziona le cose; si scarta solo ciò che non si capisce.
-- **Una richiesta all'Ingegnere** (T777, ADR-0424; ricontata in T805, ADR-0437): il codice e una correzione, coi pesi di `forge.code` e `forge.fix` in `CALL_TOKENS` (un prompt di
-  32 700 token per `forge.code`, 32 900 per `forge.fix`, con `prefix` stabile a 26 000: i 18 800 misurati nello studio del confine, § 7.3, più ciò di cui il ruolo e il riferimento dell'API sono cresciuti da allora, da
-  15 976 a 60 415 caratteri con `council.ask`, l'atmosfera, le cose che restano, la politica del giorno, i pannelli, gli abiti coi bivi, la mira con la vista e le tre trappole del riferimento di T805, a 3,5 caratteri per token = +12 697 token stabili, più 560 dello schema dei pannelli e ~660 token del contesto del mondo sul seme — 2 308 caratteri, tetto 4 800 — che entra nel prompt variabile e mai in `prefix`; contati, non misurati di nuovo). Chi allunga il
+- **Una richiesta all'Ingegnere** (T777, ADR-0424; ricontata in T805, ADR-0437, e in T784, ADR-0438): il codice e una correzione, coi pesi di `forge.code` e `forge.fix` in `CALL_TOKENS` (un prompt di
+  33 300 token per `forge.code`, 33 500 per `forge.fix`, con `prefix` stabile a 26 400: i 18 800 misurati nello studio del confine, § 7.3, più ciò di cui il ruolo e il riferimento dell'API sono cresciuti da allora, da
+  15 976 a 61 962 caratteri con `council.ask`, l'atmosfera, le cose che restano, la politica del giorno, i pannelli, gli abiti coi bivi, la mira con la vista, le tre trappole del riferimento di T805, i suoni e gli effetti di T784 (+1 547), a 3,5 caratteri per token = +13 139 token stabili, più 560 dello schema dei pannelli e ~770 token del contesto del mondo sul seme — 2 691 caratteri coi nomi dei suoni, tetto 4 800 — che entra nel prompt variabile e mai in `prefix`; contati, non misurati di nuovo). Chi allunga il
   riferimento (`npm run contratto -- --riferimento`) rifà quel conto. Al 25/12/2026, da `engineerTiers`:
 
   | Livello | Google | a richiesta | un'ora | OpenRouter | a richiesta | un'ora |
   |---|---|---:|---:|---|---:|---:|
   | `standard` | Flash-Lite | 0,012 $ | 1,44 $ | Flash-Lite | 0,012 $ | 1,66 $ |
-  | `strong` | Gemini 3.8 Flash | 0,053 $ | 1,52 $ | Sonnet 5.5 | 0,11 $ | 1,85 $ |
-  | `max` | Argon | 0,32 $ | 2,06 $ | Opus 5.6 | 0,21 $ | 2,06 $ |
+  | `strong` | Gemini 3.8 Flash | 0,054 $ | 1,53 $ | Sonnet 5.5 | 0,11 $ | 1,85 $ |
+  | `max` | Argon | 0,32 $ | 2,07 $ | Opus 5.6 | 0,21 $ | 2,07 $ |
 
   Il tetto è 0,25 $ a `strong` e 0,60 $ a `max`, contato sulle chiamate vere (`EngineerRequest`). Gemini 3.8 Flash raddoppia dall'1/1/2027. Nella stima
   oraria le righe della Fucina (tipi d'abitante, cose nuove, sessioni) contano due chiamate su cinque col modello del livello.

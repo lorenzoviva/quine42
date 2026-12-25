@@ -88,6 +88,7 @@ motivo: una riga si può sempre togliere, aggiungerne una vuol dire scrivere per
 | un tetto | la riga in `LUA_LIMITS`, il controllo nel kernel, il suo test in `tests/sicurezza/` | la tabella |
 | un campo di un registro che Lua legge | la riga in `LUA_REGISTRY_FIELDS` e l'elenco di `tests/sicurezza/registri-lua.test.ts`: mai una parola di un viandante | la firma, il riferimento, la tabella, il filtro (`named`) |
 | una chiave dell'atmosfera, un cielo, ciò che cade | la riga in `LUA_AMBIENT` (o in `LUA_SKIES`, `LUA_PRECIPS`), `ambientValue` e `Ambience.look`, il disegno in `src/render/ambience.ts` o `windbornestep.ts`, l'elenco di `tests/sicurezza/ambiente.test.ts` | la riga della primitiva, il riferimento |
+| un effetto di `world.flash` | la riga in `LUA_FLASHES`, il disegno in `src/render/flashes.ts` (`LOOKS`), quanto conta come lampo (`strengthOf` in `cues.ts`), l'elenco di `tests/sicurezza/effetti.test.ts` | la riga della primitiva, il riferimento |
 | un elemento di un pannello | il tipo in `UiElement`, la riga in `PANEL_ELEMENTS` (senza, non compila), `readElement` ed `elementError`, `panelUse` se vi si fa qualcosa, il disegno in `PanelBody`, lo schema in `mechanics.ts`, i casi di `tests/sicurezza/pannelli.test.ts` | il riferimento, la tabella, il validatore |
 | un’azione della tastiera che Lua legge | il nome in `INPUT_ACTIONS`, il tasto in `HOLD` (`src/kernel/input.ts`), il pulsante in `src/ui/touch.ts`, la riga nell’aiuto (`index.html`) | `input.held`, `input.pressed`, i tasti di una griglia, ciò che il server ammette |
 | un componente che solo il kernel scrive | la riga in `LUA_COMPONENTS` con `set: 'no'` | `ecs.set` lo rifiuta, l'Ingegnere lo sa |
@@ -137,6 +138,8 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.cast(x, y, dx, dy, max, {tag=, z=})` | `{x=, y=, z=, d=, hit=, id=}` or `nil` | Ingegnere | 0.14 | as `world.los` |
 | `world.say(text)` | — | Ingegnere | 0.1 | 300 characters |
 | `world.speak(id, text)` | — | Ingegnere | 0.1 | — |
+| `world.sound(name, x, y)` | `true`, or `false, why` | Ingegnere | 0.14 | 4 a tick and 12 a second for a module |
+| `world.flash(kind, x, y, {color=, size=, seconds=, z=})` | `true`, or `false, why` | Ingegnere | 0.14 | 4 a tick and 12 a second for a module, apart from its sounds |
 | `world.draw(key, a, b)` | a number, 0 to 1 (1 never) | Ingegnere | 0.14 | — |
 | `world.knob(name)` | a number, 0 to 1, or `nil` for a name that is no knob | Ingegnere | 0.14 | — |
 
@@ -258,7 +261,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `ui.close(user)` | `true`, or `false` when they have none of yours open | Ingegnere | 0.14 | — |
 | `items.bonus(id, name)` | a number, 0 if none | Ingegnere | 0.1 | — |
 
-89 funzioni in 8 tabelle, 88 per l'Ingegnere.
+91 funzioni in 8 tabelle, 90 per l'Ingegnere.
 <!-- /contratto:api -->
 
 ### Ciò che un modulo vede oltre le tabelle
@@ -607,6 +610,22 @@ Che cosa preme chi gioca, dove punta, e che cosa c'è in mezzo (T783, [ADR-0433]
   stessa camminata con `world.free` 200-680 (`lab/scripts/linea-di-vista.ts`).
 - **In molti** → [`multigiocatore.md`](multigiocatore.md); la sicurezza è V-074.
 
+### I suoni e gli effetti
+
+Ciò che un modulo fa sentire e vedere per un momento (T784, [ADR-0438](../adr/0438-i-suoni-e-gli-effetti-da-lua.md); `src/kernel/cues.ts`, puro; il kernel in `soundAsked`,
+`flashAsked`, `cueSaid`, `cueSeen`):
+
+- **`world.sound(name, x, y)`** suona una volta un effetto della libreria attorno a un punto. Il nome è l'id senza `sound-effect-` (`worldSounds`); i nomi del mondo l'Ingegnere li
+  ha nel suo contesto. Né un brano, né un preset del SoundLab, né i suoni del gioco (`fault`, `rollback`, `threshold`), né un programma che non ha passato il validatore
+  (scritto a forza dal master, o una carta portata che non funziona).
+- **`world.flash(kind, x, y, {color=, size=, seconds=, z=})`** mostra un effetto di `LUA_FLASHES` (`spark`, `smoke`, `dust`, `splash`, `glow`, `shake`); oltre il massimo è il massimo
+  (`flashOf`). `z` è quella di `world.cast`: una scintilla dove il colpo si è fermato è `world.flash("spark", hit.x, hit.y, {z = hit.z})`.
+- **La risposta** è `true`, o `false` e il perché (`CUE_REASONS`). Lontano da tutti (24 caselle) è `true` e non parte niente.
+- **Che cosa succede**: il kernel dice `world:cue` sul suo bus; la pagina, da soli, e la sessione, in molti, lo sentono lì. Non resta in nessun file.
+- **Che cosa si sente e si vede** lo decide `Kernel.cueSeen` per chi guarda: niente con la corona (regola 8), niente oltre 24 caselle, e in un secondo al più tre fra bagliori forti e
+  scosse (`StrongLights`), qualunque cosa chieda un modulo o dica un server.
+- Il suono, → [`suono.md`](suono.md); il disegno, → [`mondo3d.md`](mondo3d.md); in molti, → [`multigiocatore.md`](multigiocatore.md); la sicurezza è V-077. Nel browser, `lab/banco/effetti/`.
+
 ### I tetti
 
 Una tabella sola (`LUA_LIMITS`, regola 8e): ogni primitiva nuova ci scrive i suoi, e ognuno ha il suo test in `tests/sicurezza/`. I tetti
@@ -675,6 +694,16 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `input.aims` | 10 | how often a second a client says where its wanderer points, and once more with each press; the server hears twice as many |
 | `sight.reach` | 32 | how long a line of `world.los` and `world.cast` is at most, in tiles: farther, one does not see |
 | `sight.tiles` | 1024 | the tiles the lines of a module cross in a tick: beyond, one sees nothing, a line stops where it starts and the module has the fault `module:<id>:sight` |
+| `cues.asks` | 4 | the `world.sound` of a module in a tick, and as many `world.flash`: beyond, they are refused and the module has the fault `module:<id>:cue` |
+| `cues.module` | 12 | the same in a second of the world, of those somebody is near enough to hear or see |
+| `cues.universe` | 30 | the sounds of all the modules in a second of the world, and as many effects, of those somebody is near enough to hear or see |
+| `cues.reach` | 24 | how far from a sound or an effect one hears or sees it, in tiles |
+| `cues.update` | 16 | the sounds and the effects an update brings a client: those beyond are lost |
+| `cues.voices` | 6 | the sounds of the modules a client plays at once, of the 8 it mixes: the others are the game's own |
+| `cues.length` | 8 | the seconds a sound of a module is heard at most: past them it fades |
+| `cues.strong` | 3 | the strong glows and the shakes a client is shown in a second, together: a glow under a tile counts for its size. The others are not shown: no module makes a screen flash |
+| `cues.glows` | 6 | the glows a client draws at once |
+| `cues.pieces` | 400 | the sparks, the puffs and the drops a client draws at once |
 | `panels.panels` | 4 | the panels of a module |
 | `panels.elements` | 24 | the elements of a panel |
 | `panels.rows` | 32 | the rows of a `list` |

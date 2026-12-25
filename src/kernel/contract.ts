@@ -240,12 +240,49 @@ const ambientKeys = (): string =>
     .map(([k, a]) => `\`"${k}"\` (${a.value}${a.amount ? `; \`amount\` 0 to ${a.amount.most}, ${a.amount.unsaid} unsaid` : ''}) ${a.doc}`)
     .join('; ');
 
-/** The numbers of `LUA_LIMITS` (`input`, `sight`) the rows say: the table is further down, and is made of these. */
+/** An effect of `world.flash` (T784, ADR-0438): its size (tiles) and how long it lasts, unsaid and at most; its colour unsaid, where it has one. */
+export interface FlashKind {
+  size: { unsaid: number; most: number };
+  seconds: { unsaid: number; most: number };
+  color?: string;
+  doc: string;
+}
+
+/**
+ * The effects a module may show at a point (T784, ADR-0438; primitive `X` of T183): a closed list, those the renderer knows
+ * (src/render/flashes.ts). Only looks, and only for a moment: nothing of one is in the simulation, nor in a file.
+ */
+export const LUA_FLASHES = {
+  spark: { size: { unsaid: 0.6, most: 3 }, seconds: { unsaid: 0.5, most: 1.5 }, color: '#ffc860', doc: 'sparks that fly and fall' },
+  smoke: { size: { unsaid: 1, most: 4 }, seconds: { unsaid: 2.5, most: 3 }, color: '#c8c8c8', doc: 'puffs that rise, and go with the wind' },
+  dust: { size: { unsaid: 1, most: 4 }, seconds: { unsaid: 1, most: 3 }, color: '#c8b48c', doc: 'dust that spreads low' },
+  splash: { size: { unsaid: 0.8, most: 3 }, seconds: { unsaid: 0.7, most: 1.5 }, color: '#bfe2f0', doc: 'drops thrown up' },
+  glow: { size: { unsaid: 1, most: 4 }, seconds: { unsaid: 0.6, most: 3 }, color: '#ffe0a0', doc: 'a light that flares and dies' },
+  shake: { size: { unsaid: 1, most: 4 }, seconds: { unsaid: 0.4, most: 1 }, doc: 'the view shakes, less the farther one is; `size` how strongly' },
+} as const satisfies Record<string, FlashKind>;
+export type FlashName = keyof typeof LUA_FLASHES;
+const flashKinds = (): string => (Object.entries(LUA_FLASHES) as Array<[string, FlashKind]>).map(([k, f]) => `\`"${k}"\` (${f.doc}; ${f.size.unsaid}, ${f.seconds.unsaid} s)`).join(', ');
+
+/** Why `world.sound` and `world.flash` give nothing (T784): what comes back beside `false`, a closed list in English. */
+export const CUE_REASONS = {
+  module: 'only a module asks for them',
+  often: 'too many just now',
+  name: 'the world has no sound, or there is no effect, with that name',
+  where: 'x, y are no point of the world',
+  value: 'the color is no `"#rrggbb"`, or the size, the seconds or z no number',
+} as const;
+export type CueReason = keyof typeof CUE_REASONS;
+const cueReasons = (): string => Object.entries(CUE_REASONS).map(([k, doc]) => `\`"${k}"\` (${doc})`).join(', ');
+
+/** The numbers of `LUA_LIMITS` (`input`, `sight`, `cues`) the rows say: the table is further down, and is made of these. */
 const PRESSES_KEPT = 4;
 const AIM_REACH = 12;
 const AIM_AHEAD = 3;
 const SIGHT_REACH = 32;
 const SIGHT_TILES = 1024;
+const CUE_REACH = 24;
+const CUES_A_TICK = 4;
+const CUES_A_SECOND = 12;
 
 export const LUA_PRIMITIVES = [
   // --- entities
@@ -274,6 +311,8 @@ export const LUA_PRIMITIVES = [
   { name: 'world.cast', since: '0.14', args: 'x, y, dx, dy, max, {tag=, z=}', returns: '`{x=, y=, z=, d=, hit=, id=}` or `nil`', for: 'engineer', section: 'world', host: ['cast'], limits: 'as `world.los`', doc: `A straight line from a point toward (\`dx\`, \`dy\`), at most \`max\` tiles: where it stops, after \`d\` tiles, and at what: \`hit\` is ${sightHits()}, or \`nil\` when nothing stopped it. What hides from \`world.los\` stops it; with \`tag\` so does the first thing with that tag it meets, solid or not (never a wanderer: see \`world.wanderers\`). For a shot, a beam, a throw: start from the middle of the body, a point ahead of it may be past a wall. What flies asks it once a tick for the stretch of that tick, and passes back as \`z\` the one it got, so it stays on its storey.` },
   { name: 'world.say', since: '0.1', args: 'text', returns: '', for: 'engineer', section: 'world', host: ['say'], limits: '300 characters', doc: 'A message to the wanderer who acts now.' },
   { name: 'world.speak', since: '0.1', args: 'id, text', returns: '', for: 'engineer', section: 'world', host: ['speak'], doc: 'A speech bubble over an entity.' },
+  { name: 'world.sound', since: '0.14', args: 'name, x, y', returns: '`true`, or `false, why`', for: 'engineer', section: 'world', host: ['sound'], limits: `${CUES_A_TICK} a tick and ${CUES_A_SECOND} a second for a module`, doc: `Plays a sound of the world once at a point (a blow, a door, a bell): who is within ${CUE_REACH} tiles hears it, fainter the farther. \`name\` is one of the sounds of the world, never invented. Nothing of it stays. \`why\` is one of ${cueReasons()}. Do it when something happens, never at every tick.` },
+  { name: 'world.flash', since: '0.14', args: 'kind, x, y, {color=, size=, seconds=, z=}', returns: '`true`, or `false, why`', for: 'engineer', section: 'world', host: ['flash'], limits: `${CUES_A_TICK} a tick and ${CUES_A_SECOND} a second for a module, apart from its sounds`, doc: `Shows an effect at a point for a moment, to who is within ${CUE_REACH} tiles. \`kind\` (its size in tiles and its seconds when unsaid): ${flashKinds()}. \`color\` is \`"#rrggbb"\`; \`z\` is the height of the feet, as \`world.cast\` gives it (unsaid, the ground). It only looks: what it does to anybody is yours to write. \`why\` as for \`world.sound\`. Nobody is shown more than three strong glows or shakes a second, so nothing must hang on one being seen.` },
   { name: 'world.draw', since: '0.14', args: 'key, a, b', returns: 'a number, 0 to 1 (1 never)', for: 'engineer', section: 'world', host: ['draw'], doc: 'A draw of this universe: the same for the same `key` (a text) and the same whole numbers `a` and `b` (optional: a day, a place), whenever it is asked and on every machine, and another in another universe. For what must not change by asking again: whether it rains on that day (`world.draw("rain", day) < 0.3`), which song an inn sings. `math.random` draws anew each time.' },
   { name: 'world.knob', since: '0.14', args: 'name', returns: 'a number, 0 to 1, or `nil` for a name that is no knob', for: 'engineer', section: 'world', host: ['knob'], doc: `A knob of the settings of the game, read only: how much of something the master wants (0: none). The knobs: ${LUA_KNOBS.map((k) => `\`"${k}"\``).join(', ')}. \`"lives"\` is how much the people live by themselves: a module that adds to their life does less where it is low; \`"scripts"\` how much of what the modules ask the Council a model answers (0: none).` },
   // --- containers, inventories, items
@@ -540,6 +579,19 @@ export const LUA_LIMITS = {
   sight: {
     reach: limit(SIGHT_REACH, 'how long a line of `world.los` and `world.cast` is at most, in tiles: farther, one does not see'),
     tiles: limit(SIGHT_TILES, 'the tiles the lines of a module cross in a tick: beyond, one sees nothing, a line stops where it starts and the module has the fault `module:<id>:sight`'),
+  },
+  // The sounds and the effects a module makes one hear and see (T784, ADR-0438).
+  cues: {
+    asks: limit(CUES_A_TICK, 'the `world.sound` of a module in a tick, and as many `world.flash`: beyond, they are refused and the module has the fault `module:<id>:cue`'),
+    module: limit(CUES_A_SECOND, 'the same in a second of the world, of those somebody is near enough to hear or see'),
+    universe: limit(30, 'the sounds of all the modules in a second of the world, and as many effects, of those somebody is near enough to hear or see'),
+    reach: limit(CUE_REACH, 'how far from a sound or an effect one hears or sees it, in tiles'),
+    update: limit(16, 'the sounds and the effects an update brings a client: those beyond are lost'),
+    voices: limit(6, 'the sounds of the modules a client plays at once, of the 8 it mixes: the others are the game\'s own'),
+    length: limit(8, 'the seconds a sound of a module is heard at most: past them it fades'),
+    strong: limit(3, 'the strong glows and the shakes a client is shown in a second, together: a glow under a tile counts for its size. The others are not shown: no module makes a screen flash'),
+    glows: limit(6, 'the glows a client draws at once'),
+    pieces: limit(400, 'the sparks, the puffs and the drops a client draws at once'),
   },
   // The panels of the modules (T782, ADR-0430).
   panels: {

@@ -927,6 +927,19 @@ local function make_api()
     form_do = function(id, action) return host.form_do(id, action) end,
     form_actions = function(id) return host.form_actions(id) end,
     form_reset = function(id) return host.form_reset(id) end,
+    -- A sound of the world and an effect at a point (T784, ADR-0438): once, for who is near; asked of the kernel, nothing of them stays.
+    sound = function(name, x, y)
+      local r = host.sound(name, x, y)
+      if r == true then return true end
+      return false, r
+    end,
+    flash = function(kind, x, y, t)
+      if t ~= nil and not is_table(t) then return false, "value" end
+      t = t or {}
+      local r = host.flash(kind, x, y, t.color, t.size, t.seconds, t.z)
+      if r == true then return true end
+      return false, r
+    end,
     say = function(text) host.say(clipped(tostring(text))) end,
     speak = function(id, text) host.speak(id, clipped(tostring(text))) end,
     set_tile = function(x, y, code) return host.set_tile(x, y, tostring(code)) end,

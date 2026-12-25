@@ -4251,6 +4251,26 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «ambiente» (è il programma che dà forma a un luogo), «meteo», «aria» (è se un corpo respira), «clima» (è della bozza di un luogo)
 - **Fermo**: `world/state.json → ambient` (`key`, `value`, `amount`, `tiles`, `region`, `land`, `until`, `by`), il campo `ambient` di `welcome` e `update` (`looks`, `at`), le chiavi e i valori di `world.ambient_set`.
 
+### Effetto di un modulo
+- **Inglese**: `flash`, `LUA_FLASHES`, `WorldFlash`, `WorldCue`, `cues`, `world.flash`, `Flashes`, `cueSeen`
+- **Definizione**: ciò che un modulo mostra a chi è vicino per un momento, in un punto: scintille, fumo, polvere, uno schizzo, un bagliore, una scossa (ADR-0438, la primitiva `X` di T183). Solo aspetto: non è nella simulazione e non resta. Coi suoni che un modulo chiede forma ciò che va a un client una volta sola (`cues`).
+- **Dove vive**: `src/kernel/cues.ts`, `src/kernel/contract.ts`, `src/kernel/kernel.ts`, `src/render/flashes.ts`; `docs/architettura/contratto.md`, `docs/architettura/mondo3d.md`
+- **Da non usare**: «effetto» da solo dove si può confondere con gli effetti chiusi di un oggetto o di una regola (`EFFECTS`), «particella» (è ciò che il vento porta)
+- **Fermo**: `world.flash` coi suoi tipi e opzioni, il campo `cues` di `update` (`flash`, `x`, `y`, `z`, `color`, `size`, `seconds`).
+
+### Lampo forte
+- **Inglese**: `StrongLights`, `strengthOf`, `LUA_LIMITS.cues.strong`
+- **Definizione**: un bagliore grande o una scossa della vista: in un secondo un client ne mostra al più tre, chiunque li chieda, perché uno schermo che lampeggia fa male a qualcuno. Un bagliore sotto una casella conta quanto è grande (ADR-0438).
+- **Dove vive**: `src/kernel/cues.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «flash» in italiano
+
+### Suono del mondo
+- **Inglese**: `WorldSound`, `worldSounds`, `world.sound`, `SoundPlace`, `loudness`
+- **Definizione**: un effetto sonoro della libreria che un modulo fa suonare una volta attorno a un punto: lo sente chi è entro 24 caselle, più piano da lontano. Il server dice quale, il client lo rende (ADR-0438, ADR-0126).
+- **Dove vive**: `src/kernel/cues.ts`, `src/kernel/kernel.ts`, `src/audio/director.ts`, `src/audio/sfx.ts`; `docs/architettura/suono.md`
+- **Da non usare**: «rumore», «jingle»
+- **Fermo**: `world.sound`, il campo `cues` di `update` (`sound`, `seed`, `x`, `y`), il nome di un suono senza `sound-effect-`.
+
 ### Ora del mondo
 - **Inglese**: `world.day`, `hourNow`, `world.daylight`, `daylight`
 - **Definizione**: il giorno del mondo, la sua fase (mattina, giorno, sera, notte), i secondi dall'alba e quanto dura, letti insieme da un modulo; la luce dell'ora è un numero da 0 (notte fonda) a 1 (pieno giorno), del punto in cui si chiede dove un pianeta ha il suo giorno (ADR-0427). È il sole, non ciò che si vede: un'atmosfera non la cambia.

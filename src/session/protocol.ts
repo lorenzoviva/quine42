@@ -17,6 +17,7 @@ import type { CarrierView } from '../kernel/carrier';
 import type { SpendView } from '../kernel/ai/usage';
 import type { WindView } from '../kernel/wind';
 import type { AmbientView } from '../kernel/ambient';
+import type { WorldCue } from '../kernel/cues';
 import type { PanelUse, PanelView } from '../kernel/modulepanel';
 import type { WorksView } from '../kernel/seatworks';
 import type { UnderView } from '../kernel/netunder';
@@ -368,6 +369,9 @@ export type ServerMsg =
    * until when (rule 8f, V-069).
    * `panel` (T263, T782, ADR-0430): the panel open to this wanderer and what it shows, only the fields its elements name (`PanelView`), when it
    * changed: at an opening all of them, then those that changed; `null` when none is open any more. Whatever opened it, theirs alone.
+   * `cues` (T784, ADR-0438): the sounds and the effects the modules made around the wanderer since the last update (`WorldCue`: which one of the
+   * library or of the closed list, its seed or its colour, size and seconds, where), at most `LUA_LIMITS.cues.update`. Once: never in
+   * `welcome`, never said again. Not who asked, nor for whom (rule 8f, V-077).
    * `opened` (T782): a container the world opened to this wanderer outside what they do (`world.open` in an event they caused).
    * `pace` (T373): the pace of the world, to every client, in `welcome` when it is not `normal` and in `update` when it changes: the HUD says
    * that the world is held, outside the world (D54.4).
@@ -375,7 +379,7 @@ export type ServerMsg =
    * class in their place, as the world does, and the master's console shows why.
    */
   /** `ack` (T658): with `me`, the last step of this client the server had read when it had them there. */
-  | ({ t: 'update'; me?: Me; ack?: number; state?: MyState; chunks?: ChunkView[]; entities?: EntityView[]; gone?: number[]; wanderers?: OtherView[]; departed?: string[]; players?: PlayerSpot[]; notices?: Notice[]; broken?: BrokenCard[]; pace?: WorldPace; wind?: WindView | null; ambient?: AmbientView | null; panel?: PanelView | null; opened?: ContainerView } & Clock)
+  | ({ t: 'update'; me?: Me; ack?: number; state?: MyState; chunks?: ChunkView[]; entities?: EntityView[]; gone?: number[]; wanderers?: OtherView[]; departed?: string[]; players?: PlayerSpot[]; notices?: Notice[]; broken?: BrokenCard[]; pace?: WorldPace; wind?: WindView | null; ambient?: AmbientView | null; panel?: PanelView | null; opened?: ContainerView; cues?: WorldCue[] } & Clock)
   /**
    * The step was not possible (too fast, through a wall), or the world moved them (T442: a hull's push, over the side): the wanderer is here; on a
    * deck, there on it too; and what carries them now (T511), or nothing: a correction that lets them go comes before the update that would say it.

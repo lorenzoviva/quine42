@@ -6,7 +6,7 @@ import type { DayPhase } from '../kernel/npc/model';
 import { namesEnvironment, soundPrograms, type SoundProgram } from '../mj/sound';
 import type { SoundRequest } from './prepare';
 import type { SoundRenders } from './renders';
-import type { SoundOut } from './sfx';
+import type { SoundOut, SoundPlace } from './sfx';
 
 /** All that the choice looks at. */
 export interface SoundState {
@@ -193,11 +193,25 @@ export class SoundDirector {
     if (!program) return;
     const n = this.played.get(name) ?? 0;
     this.played.set(name, n + 1);
+    this.playOnce(program, seeds[n % seeds.length]);
+  }
+
+  /**
+   * A sound of the world (T784, ADR-0438): the program the world names, once, as loud as it is from here. Only an effect of this client's own
+   * library: whatever the wire says, nothing else is played.
+   */
+  play(id: string, seed: number, place: SoundPlace): void {
+    if (!this.unlocked || !(place.gain > 0)) return;
+    const program = this.programs.find((p) => p.id === id && p.sound?.use === 'effect');
+    if (program) this.playOnce(program, seed, place);
+  }
+
+  private playOnce(program: SoundProgram, seed: number, place?: SoundPlace): void {
     const asked = this.clock();
-    const req: SoundRequest = { xml: program.xml, seed: seeds[n % seeds.length], use: 'effect' };
+    const req: SoundRequest = { xml: program.xml, seed, use: 'effect' };
     void this.renders.get(req).then((sound) => {
       if (!sound) return this.failed(program.id, req);
-      if (this.clock() - asked <= EFFECT_PATIENCE_MS) this.out.playEffect(sound);
+      if (this.clock() - asked <= EFFECT_PATIENCE_MS) this.out.playEffect(sound, ...(place ? [place] : []));
     });
   }
 }

@@ -826,4 +826,5 @@ export const UNCOVERED = {
   'V-074': 'i tasti, la mira e le linee di vista si provano sul kernel, nella sandbox e sul server di sessione coi collegamenti finti: tests/sicurezza/mira.test.ts',
   'V-075': 'le tabelle che il kernel dà a un modulo si provano nella sandbox, con un `Host` che restituisce oggetti suoi, e su un kernel intero: tests/sicurezza/tabelle-lua.test.ts',
   'V-076': 'il tetto ai token di risposta per compito sui varchi (Gemini, OpenRouter, Anthropic, endpoint compatibile, coda degli abbonamenti) si prova coi fornitori finti e una CLI finta: tests/sicurezza/tetto-risposta.test.ts',
+  'V-077': 'i suoni e gli effetti chiesti da Lua si provano sul kernel, sulle funzioni pure e sul server di sessione coi collegamenti finti: tests/sicurezza/effetti.test.ts',
 };

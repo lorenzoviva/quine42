@@ -39,6 +39,7 @@ const FILES = {
   'air.ts': ['P', 'il respiro: fisica dei corpi'],
   'align.ts': ['M', 'bracci dei terreni allineati'],
   'ambient.ts': ['P', 'l’atmosfera chiesta dai moduli: elenchi chiusi, tetti e vista dei luoghi'],
+  'cues.ts': ['P', 'i suoni e gli effetti chiesti dai moduli: elenchi chiusi, tetti, i lampi di un secondo'],
   'archive.ts': ['S', 'il Concilio in carne e ossa'],
   'asks.ts': ['P', 'le domande dei moduli al Concilio: biglietti, tetti e un salto solo'],
   'atlas.ts': ['M', 'la geografia del mondo'],
