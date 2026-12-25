@@ -47,7 +47,7 @@ local NATIVE_PATTERN = 16384
 local PATTERN_WEIGHT = 16
 local MAX_CAPTURES = 32
 local MAX_MATCH_DEPTH = 200
--- What a field of a view costs where a C function reads or writes it, out of sight of the hook: each one crosses to JS and back (13 µs).
+-- What a field of a view costs where a C function reads or writes it, out of sight of the hook: each one crosses to JS and back (1 µs, 10 to write).
 local VIEW_WEIGHT = 16
 local MEMORY_ERROR = "not enough memory"
 local CLIP = 400

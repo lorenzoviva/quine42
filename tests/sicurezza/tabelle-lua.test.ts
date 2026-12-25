@@ -158,6 +158,18 @@ describe('V-075 le tabelle che il kernel dà a un modulo', () => {
     expect(run('return #world.store_get("k").rows + 1').result).toBe(1501);
   }, 60_000);
 
+  it('V-075 le viste tenute senza fine, e i testi lunghi letti da un componente, finiscono nella memoria: la VM resta sana', async () => {
+    const component = { inner: { a: 1 }, text: 'x'.repeat(900_000), huge: 'x'.repeat(3_000_000), 'chiave più lunga di quelle che si tengono da parte, con un accento': 'sì' };
+    const { run } = await sandbox((h) => {
+      h.get = () => component;
+    });
+    expect(run('local c, kept = ecs.get(1, "c"), {} for i = 1, 100000000 do kept[i] = c.inner end').fault).toMatch(/memoria|budget|tempo/);
+    expect(run('local c, kept = ecs.get(1, "c"), {} for i = 1, 1000 do kept[i] = c.text .. i end').fault).toMatch(/memoria/);
+    // A text over the ceiling of a string does not enter, whoever holds it.
+    expect(run('return #ecs.get(1, "c").huge').fault).toMatch(/memoria/);
+    expect(run('local c = ecs.get(1, "c") return c.inner.a .. #c.text .. c["chiave più lunga di quelle che si tengono da parte, con un accento"]').result).toBe('1900000sì');
+  }, 60_000);
+
   it('V-075 un modulo che riempie da vuota la sua lista del magazzino non ferma più il mondo a ogni tick', async () => {
     const logic = `local M = {}
 function M.update(dt)

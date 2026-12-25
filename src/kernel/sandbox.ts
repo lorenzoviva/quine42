@@ -449,6 +449,12 @@ interface RawLua {
   _lua_rawset(L: number, idx: number): void;
   _lua_rawseti(L: number, idx: number, n: bigint): void;
   _lua_setmetatable(L: number, idx: number): number;
+  _lua_newuserdatauv(L: number, size: number, values: number): number;
+  _lua_getfield(L: number, idx: number, k: number): number;
+  _lua_type(L: number, idx: number): number;
+  _luaL_testudata(L: number, idx: number, name: number): number;
+  _lua_tonumberx(L: number, idx: number, isnum: number): number;
+  _lua_tolstring(L: number, idx: number, len: number): number;
   _lua_checkstack(L: number, n: number): number;
   _lua_gettop(L: number): number;
   _malloc(size: number): number;
@@ -456,7 +462,12 @@ interface RawLua {
   stringToUTF8(text: string, pointer: number, max: number): number;
   stringToNewUTF8(text: string): number;
   lengthBytesUTF8(text: string): number;
+  /** The memory of the VM: another array when it grows, so never kept. */
+  HEAPU8: Uint8Array;
+  HEAPU32: Uint32Array;
 }
+
+const utf8 = new TextDecoder('utf-8', { ignoreBOM: true });
 
 /**
  * The only crossing between JS and Lua once the prelude has loaded (ADR-0101). It replaces wasmoon's proxy, whose metatable
@@ -466,10 +477,13 @@ interface RawLua {
  */
 class Crossing extends LuaTypeExtension<unknown> {
   private gc: number;
+  private index: number;
   private raw: RawLua;
   /** Where the bytes of a text wait to be copied into Lua, and the names of fields kept as C strings (`pushFlat`). */
   private scratch: number;
   private keys = new Map<string, number>();
+  /** The name of the metatable of the views, as a C string. */
+  private own: number;
 
   constructor(global: LuaGlobal) {
     super(global, 'quine_view');
@@ -481,10 +495,22 @@ class Crossing extends LuaTypeExtension<unknown> {
     lua.lua_setglobal(global.address, '__old_numbers');
     this.raw = lua.module as unknown as RawLua;
     this.scratch = this.raw._malloc(FLAT_SCRATCH);
+    this.own = this.raw.stringToNewUTF8(this.name);
     this.gc = lua.module.addFunction((L: number) => {
       const ud = lua.luaL_checkudata(L, 1, this.name);
       lua.unref(lua.module.getValue(ud, '*'));
       return 0;
+    }, 'ii');
+    // The read of a field of a view, what a system does most at every tick: made on the stack of Lua itself, where a function given to wasmoon has
+    // its arguments read and its answer written by name (`ccall`), five times the cost.
+    this.index = lua.module.addFunction((L: number) => {
+      const self = this.viewAt(L, 1);
+      const type = this.raw._lua_type(L, 2);
+      const key = type === LuaType.String ? this.textAt(L, 2) : type === LuaType.Number ? this.raw._lua_tonumberx(L, 2, 0) : undefined;
+      const v = self === undefined || key === undefined ? undefined : fieldOf(self, key);
+      if (typeof v === 'object' && v !== null) this.pushView(L, v);
+      else if (!this.pushScalar(L, v)) this.raw._lua_pushnil(L);
+      return 1;
     }, 'ii');
     if (lua.luaL_newmetatable(global.address, this.name)) {
       const at = lua.lua_gettop(global.address);
@@ -499,7 +525,8 @@ class Crossing extends LuaTypeExtension<unknown> {
       // What an error says of one («attempt to call a table value»): for whoever wrote the module it is a table.
       lua.lua_pushstring(global.address, 'table');
       lua.lua_setfield(global.address, at, '__name');
-      field('__index', fieldOf);
+      lua.lua_pushcclosure(global.address, this.index, 0);
+      lua.lua_setfield(global.address, at, '__index');
       field('__newindex', (self: object, key: unknown, value: unknown) => {
         try {
           writeField(self, key, value);
@@ -532,14 +559,55 @@ class Crossing extends LuaTypeExtension<unknown> {
     return type === LuaType.Table || type === LuaType.Function || type === LuaType.Userdata;
   }
 
-  pushValue(thread: LuaThread, value: Decoration<unknown>, userdata?: unknown): boolean {
+  pushValue(thread: LuaThread, value: Decoration<unknown>): boolean {
     const target = value.target;
     if (typeof target !== 'object' || target === null) return false;
-    if (target instanceof Flat) {
-      this.pushFlat(thread.address, target.value, [], { left: MAX_FLAT_SIZE });
-      return true;
+    if (target instanceof Flat) this.pushFlat(thread.address, target.value, [], { left: MAX_FLAT_SIZE });
+    else this.pushView(thread.address, target);
+    return true;
+  }
+
+  /** An object of the kernel on the Lua stack as the view it is: a userdata that holds its reference, given back when Lua forgets it (`gc`). */
+  private pushView(L: number, v: object): void {
+    const raw = this.raw;
+    const at = raw._lua_newuserdatauv(L, 4, 0);
+    raw.HEAPU32[at >> 2] = this.thread.lua.ref(v);
+    raw._lua_getfield(L, LUA_REGISTRYINDEX, this.own);
+    raw._lua_setmetatable(L, -2);
+  }
+
+  /** The object a view on the Lua stack stands for, or undefined where there is no view. */
+  private viewAt(L: number, index: number): object | undefined {
+    const at = this.raw._luaL_testudata(L, index, this.own);
+    return at ? (this.thread.lua.getRef(this.raw.HEAPU32[at >> 2]!) as object | undefined) : undefined;
+  }
+
+  /** A text on the Lua stack, up to its first zero as wasmoon reads one. */
+  private textAt(L: number, index: number): string {
+    const from = this.raw._lua_tolstring(L, index, 0);
+    const bytes = this.raw.HEAPU8;
+    let to = from, plain = true;
+    for (; bytes[to]; to++) if (bytes[to]! > 127) plain = false;
+    return plain && to - from <= FLAT_KEY_LENGTH ? String.fromCharCode(...bytes.subarray(from, to)) : utf8.decode(bytes.subarray(from, to));
+  }
+
+  /** A number, a text or a boolean on the Lua stack; false, and nothing there, for the rest. */
+  private pushScalar(L: number, v: unknown): boolean {
+    switch (typeof v) {
+      case 'number':
+        // An integer stays one in Lua (`tostring(id)` is "12", not "12.0"); beyond what a double counts exactly it is a float.
+        if (Number.isSafeInteger(v)) this.raw._lua_pushinteger(L, BigInt(v));
+        else this.raw._lua_pushnumber(L, v);
+        return true;
+      case 'string':
+        this.pushText(L, v);
+        return true;
+      case 'boolean':
+        this.raw._lua_pushboolean(L, v ? 1 : 0);
+        return true;
+      default:
+        return false;
     }
-    return super.pushValue(thread, value, userdata);
   }
 
   /**
@@ -549,25 +617,10 @@ class Crossing extends LuaTypeExtension<unknown> {
   private pushFlat(L: number, v: unknown, open: object[], room: { left: number }): void {
     const raw = this.raw;
     room.left--;
-    switch (typeof v) {
-      case 'number':
-        // An integer stays one in Lua (`tostring(id)` is "12", not "12.0"); beyond what a double counts exactly it is a float.
-        if (Number.isSafeInteger(v)) raw._lua_pushinteger(L, BigInt(v));
-        else raw._lua_pushnumber(L, v);
-        return;
-      case 'string':
-        this.pushText(L, v);
-        return;
-      case 'boolean':
-        raw._lua_pushboolean(L, v ? 1 : 0);
-        return;
-      case 'object':
-        if (v !== null && room.left > 0 && open.length < MAX_FLAT_DEPTH && !open.includes(v) && raw._lua_checkstack(L, 4)) break;
-        raw._lua_pushnil(L);
-        return;
-      default:
-        raw._lua_pushnil(L);
-        return;
+    if (this.pushScalar(L, v)) return;
+    if (typeof v !== 'object' || v === null || room.left <= 0 || open.length >= MAX_FLAT_DEPTH || open.includes(v) || !raw._lua_checkstack(L, 4)) {
+      raw._lua_pushnil(L);
+      return;
     }
     open.push(v);
     if (Array.isArray(v)) {
@@ -652,7 +705,9 @@ class Crossing extends LuaTypeExtension<unknown> {
 
   close(): void {
     this.thread.lua.module.removeFunction(this.gc);
+    this.thread.lua.module.removeFunction(this.index);
     this.raw._free(this.scratch);
+    this.raw._free(this.own);
     for (const pointer of this.keys.values()) this.raw._free(pointer);
     this.keys.clear();
   }

@@ -18,7 +18,7 @@ import { LEVEL } from '../src/kernel/relief';
 const S = 18;
 const WARM = ['temperate', 'desert', 'jungle'];
 
-function files(nature: Record<string, unknown>) {
+function files(nature: Record<string, unknown>): Record<string, string> {
   const cfg = JSON.parse(bundledFiles['universe.json']);
   return { ...bundledFiles, 'universe.json': JSON.stringify({ ...cfg, nature: { ...DEFAULT_NATURE, ...nature } }, null, 2) + '\n' };
 }
