@@ -4987,3 +4987,4 @@
     - T795 · Il Concilio scrive impianti e ipogei: la libreria del mondo… (p42, stima 4 %, costo 5 ore 48 %): non si lancia: un altro task verifica già nel browser
 - [2026-12-25T10:29:12.991Z] lancio T805 su neon (Gemini 4 Neon, sforzo extra) in H:\projects\rune\.claude\worktrees\t805 — lancia
 - [2026-12-25T10:29:45.001Z] lancio T810 su neon (Gemini 4 Neon, sforzo extra) in H:\projects\rune\.claude\worktrees\t810 — lancia
+- [2026-12-25T12:41:45.096Z] T805: limite di neon, riprendo dopo 2026-12-25T13:41:42.621Z
