@@ -11342,6 +11342,17 @@ export class Kernel {
     if (plan.footDoors === true) result = this.footDoorsOf(ch, plan, result, block, opts.reserved);
     else result = this.doorBridgesOf(ch, plan, result, block, opts.reserved);
     let tiles = result.grid.join('');
+    // The mouth of a stair under the ground (T735) opens on the draft, frozen for the program: where that was a wood its trees stood on the steps, and
+    // nobody came out (T743). Laid after the layout, so nothing else of a place already seen moves.
+    if (kept) {
+      const under = this.underOf(ch, plan);
+      const shut = [...Object.keys(under?.pits ?? {}).map(Number), ...(under?.mouths ?? [])].filter((i) => this.palette[tiles[i]]?.solid);
+      if (shut.length) {
+        const cells = [...tiles];
+        for (const i of shut) cells[i] = pathCode;
+        tiles = cells.join('');
+      }
+    }
     // The works sites of the nets on a place already seen (T733, ADR-0403): the tiles of their strips as far as each site has come, over the
     // layout (which ran as ever: the place is not composed again) and under what was written after it (a wanderer's change wins).
     const site = plan.works ? this.siteOf(ch, plan, result, tiles) : undefined;

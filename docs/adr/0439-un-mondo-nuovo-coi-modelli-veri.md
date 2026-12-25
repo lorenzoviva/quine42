@@ -30,6 +30,8 @@ fatti di una sola miniera, la ferrovia dentro il centro commerciale.
 
 9. **Un mondo sa di avere la sua Genesi quanti che siano i suoi commit.** Il server dà al kernel gli ultimi 300, e il commit «genesi:» ne restava fuori: il mondo ne chiedeva un'altra, sopra. Ora lo porta sempre
    (`log` di `server/universeStore.ts`).
+10. **I gradini di una bocca sotto il suolo, e la casella che hanno davanti, si camminano**: dove la bozza ci metteva un bosco o un altro terreno pieno, va il codice della via. Si mette dopo il layout, così in un
+   luogo già visto non si sposta nient'altro.
 
 ## Perché nel kernel
 

@@ -82,7 +82,8 @@ async function ride() {
     }
   await run(12);
   const line = () => k.runsSeen().find((r) => r.key === key)!;
-  for (let n = 0; n < 900 && !line().now.open; n++) await run(1);
+  // Its cars too: one whose form was still to come is tried again a moment later (the lines are read sooner than they were, T743).
+  for (let n = 0; n < 900 && !(line().now.open && line().cars.every((c) => c !== undefined)); n++) await run(1);
   await run(20);
   const cars = line().cars as number[];
   // A step toward the train, on their own feet: the last one the server reads of them before the ride.

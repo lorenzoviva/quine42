@@ -143,6 +143,12 @@ describe('le reti sotto il suolo nei luoghi di una città (T735)', () => {
     }
     expect(over).toBeGreaterThan(100);
 
+    // The steps of a mouth and the tile before it are ground one walks: where the draft was a wood its trees stood on the stair (T743).
+    for (const [cx, cy] of one) {
+      const ch = chunkOf(k, cx, cy)!;
+      for (const i of [...Object.keys(ch.under?.pits ?? {}).map(Number), ...(ch.under?.mouths ?? [])]) expect(k.palette[ch.tiles[i]!]?.solid, `la bocca in ${cx},${cy} casella ${i}`).toBeFalsy();
+    }
+
     // A manhole: down its rungs from the street, into the sewer.
     let hole: { x: number; y: number; floor: number } | undefined;
     for (const [cx, cy] of one) {
@@ -176,16 +182,18 @@ describe('le reti sotto il suolo nei luoghi di una città (T735)', () => {
     expect(walked.off).toBeLessThanOrEqual(1);
     // From the platform up the stair to the street: out of the mouth, on the ground of the sidewalk.
     const [px, py, pf] = way![way!.length - 1];
-    const up = wayUnder(k, [px, py, pf], (x, y, f) => kindAt(k, x, y, f) === 'pit' && floorsAt(k, x, y).length > 0 && Math.round(k.groundAt(x + 0.5, y + 0.5) / LEVEL) - f === 0 && k.groundAt(x + 0.5, y + 0.5) / LEVEL >= Math.round(top / LEVEL) - 3);
+    // The highest step is the one with the sidewalk before it, wherever the street of the mouth lies.
+    const before = (x: number, y: number, f: number) => ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).map(([dx, dy]) => [x + dx, y + dy] as const).find(([c, r]) => {
+      const g = Math.round(k.groundAt(c + 0.5, r + 0.5) / LEVEL);
+      return floorsAt(k, c, r).every((q) => q !== g) && g - f > 0 && g - f <= STEP && chunkOf(k, Math.floor(c / S), Math.floor(r / S))!.under!.mouths.includes((r - Math.floor(r / S) * S) * S + (c - Math.floor(c / S) * S));
+    });
+    const up = wayUnder(k, [px, py, pf], (x, y, f) => kindAt(k, x, y, f) === 'pit' && Math.round(k.groundAt(x + 0.5, y + 0.5) / LEVEL) === f && !!before(x, y, f));
     expect(up, 'nessuna via dalla banchina alla bocca').toBeDefined();
     const out = walkWay(k, up!);
     expect(out.stopped).toBeUndefined();
     // The last step: from the highest pit onto the sidewalk beside it, on the ground.
     const [mx, my, mf] = up![up!.length - 1];
-    const beside = ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).map(([dx, dy]) => [mx + dx, my + dy] as const).find(([x, y]) => {
-      const g = Math.round(k.groundAt(x + 0.5, y + 0.5) / LEVEL);
-      return floorsAt(k, x, y).every((f) => f !== g) && g - mf > 0 && g - mf <= STEP && chunkOf(k, Math.floor(x / S), Math.floor(y / S))!.under!.mouths.includes((y - Math.floor(y / S) * S) * S + (x - Math.floor(x / S) * S));
-    });
+    const beside = before(mx, my, mf);
     expect(beside, 'nessuna casella di marciapiede davanti alla bocca').toBeDefined();
     for (let n = 0; n < 40; n++) k.stepWanderer(SOLO, { x: beside![0] + 0.5, y: beside![1] + 0.5 }, 0.1);
     const at = k.wandererCarpet();

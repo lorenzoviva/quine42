@@ -46,6 +46,7 @@ chiamata.
 | **un universo con più di trecento commit ricomincia la Genesi sopra il proprio mondo** | la storia che si dà al kernel è tagliata a 300 commit, e il commit «genesi:» ne resta fuori. Gli universi dell'autore sono già a 292 e 285 | `log` di `server/universeStore.ts` |
 | lo stesso cognome in un nome di luogo e in una persona, tre Ottavio nella stessa via | la gente si chiedeva senza dire i nomi già dati, e i luoghi pure | `content.ts` (`NAME_LANES`), `npc/reserve.ts` |
 | un servitore della coda muore nel mezzo di una notte | su Windows il battito che riscrive il proprio file può trovare il file occupato (`EPERM`) | `beat` di `server/subscriptionQueue.ts` |
+| gli alberi sui gradini di una bocca della metropolitana: nessuno esce | la bocca si apre sul suolo della bozza, fermo per il programma, e dove c'era un bosco il bosco restava | `Kernel` (la stesura del luogo, dopo `underKept`) |
 | una famiglia di pastori che dorme nel prato di un santuario | il luogo vuole un fienile, il terreno non gli dà un lotto, e la gente si chiamava per il fienile che non c'è | `Kernel.peopleComposed` |
 | la seconda richiesta della Genesi pagata due volte | due che servono la stessa coda la prendevano tutti e due: su Windows un `rename` riesce a entrambi | `server/subscriptionQueue.ts` |
 

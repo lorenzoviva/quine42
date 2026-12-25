@@ -462,7 +462,8 @@ mancare, mai qualcosa deciso a mondo acceso.
   poi la scala sotto il marciapiede, un gradino a casella, fino alla banchina (i gradini bassi prendono il posto della banchina sotto di
   loro). Nei pozzi e sulle caselle davanti non cresce copertura (`coverBare`, T736). Dove una fogna corre sopra la linea un
   **passaggio** (`link`) la unisce alla scala alla sua quota. Dove due linee si
-  incrociano i binari si incrociano nel quadrato e le banchine stanno negli angoli: lo scambio. Davanti a una bocca non si posa niente.
+  incrociano i binari si incrociano nel quadrato e le banchine stanno negli angoli: lo scambio. Davanti a una bocca non si posa niente,
+  e sui suoi gradini non resta il bosco della bozza (ADR-0439: il codice della via al posto di un terreno pieno).
 - **I tombini** (`spot: 'manhole'`, `sewer.manhole` ogni 9 caselle fra le regole del kernel): sopra una galleria dello strato di sopra,
   al passo della regola sulla coordinata del mondo, sulla fila del luogo che dà il nome al confine, mai in un nodo né su un ponte. Si
   scendono e si salgono come quelli dei complessi (`Kernel.manholesAround`, `climbOffer`); `world.net_spots` li dice.
