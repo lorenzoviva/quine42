@@ -8,10 +8,15 @@ import path from 'node:path';
 
 const dir = process.argv[2];
 const git = (...a) => execFileSync('git', a, { cwd: dir, encoding: 'utf8' });
-if (fs.existsSync(path.join(dir, 'world/state.json'))) throw new Error('somebody has played here');
 if (git('status', '--porcelain').trim()) throw new Error('the universe has something not committed');
 const people = JSON.parse(fs.readFileSync(path.join(dir, 'world/people.json'), 'utf8'));
-if (people.people?.length) throw new Error(`${people.people.length} people are settled already: they would be lost`);
+// Who was settled in those places goes back to the reserve: the registry as it was before the first of them.
+if (people.people?.length) {
+  const first = git('log', '-1', '--format=%H', '--grep=^luogo 0,0:').trim();
+  const before = JSON.parse(git('show', `${first}^:world/people.json`));
+  if (before.people?.length) throw new Error(`${before.people.length} people were settled before the places: they would be lost`);
+  fs.writeFileSync(path.join(dir, 'world/people.json'), JSON.stringify(before, null, 2) + String.fromCharCode(10));
+}
 for (const f of fs.readdirSync(path.join(dir, 'maps'))) fs.rmSync(path.join(dir, 'maps', f));
 const file = path.join(dir, 'world/names.json');
 const names = JSON.parse(fs.readFileSync(file, 'utf8'));

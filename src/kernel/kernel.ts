@@ -5835,6 +5835,9 @@ export class Kernel {
     if (!own) return undefined;
     const hit = this.hillsWaters.get(key);
     if (hit?.course === own) return hit.data ?? undefined;
+    // In a pause of the world (`pumpNets`, the lines of the trains) the waters of a place are a reading as its ground is (T743): a way of the field
+    // asks the level of dozens of places, and made all at once they held a tick for three seconds when a city's line was first read.
+    if (this.netBudget && this.netBudget.left-- <= 0) throw Kernel.NET_WAIT;
     const S = this.config.chunkSize;
     const around: Array<PlaceCourse | undefined> = [];
     let any = false;
