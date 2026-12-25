@@ -315,6 +315,24 @@ describe('la riserva degli individui nel mondo (T664)', () => {
     expect(await settledOutside(reserveWorld(NAMES.length))).toBeGreaterThan(0);
   }, 300_000);
 
+  it('un complesso e le case comuni hanno gente: chi è scritto per una casa o una bottega trova posto in città (T743)', async () => {
+    const layout = Object.keys((JSON.parse(bundledFiles['modules/world.layouts/manifest.json']) as { layouts: Record<string, Parameters<typeof settles>[0]> }).layouts).find((id) => settles((JSON.parse(bundledFiles['modules/world.layouts/manifest.json']) as { layouts: Record<string, Parameters<typeof settles>[0]> }).layouts[id]))!;
+    const ask = async (fits: string, structures: Array<Record<string, unknown>>) => {
+      const reserve = [{ ...siblings('Rosaura', 'Ludovico', { fits }), world: TITLE }];
+      const { k } = await boot(withConfig(abroad({ ...bundledFiles, 'world/people.json': JSON.stringify({ people: [], reserve }) }), { complexes: true }));
+      const plan = { place: { name: 'Largo di Prova' }, layout, objects: [], ground: [], fresh: [], runes: [], structures };
+      const composed = (k as unknown as { peopleComposed(ch: { cx: number; cy: number; key: string }, p: typeof plan, keep: boolean): { objects: Array<{ individual?: string }> } }).peopleComposed({ cx: 60, cy: 60, key: '60,60' }, plan, false);
+      return composed.objects.map((o) => o.individual).filter(Boolean);
+    };
+    const complex = [{ concept: 'un isolato di case', seed: 1, complex: 'lot' }];
+    expect(await ask('dwelling', complex)).toEqual(['Rosaura', 'Ludovico']);
+    expect(await ask('craft', complex)).toEqual(['Rosaura', 'Ludovico']);
+    // Its other lots are the world's common houses: a home, never a workshop; what fits nothing here stays in the reserve.
+    expect(await ask('dwelling', [])).toEqual(['Rosaura', 'Ludovico']);
+    expect(await ask('craft', [])).toEqual([]);
+    expect(await ask('worship', complex)).toEqual([]);
+  }, 120_000);
+
   it('i ricordi restano: le battute dette e i ricordi stanno nel registro, e aprono la conversazione dopo', async () => {
     // A world of the Council whose models are there (they answer `npc.reply`), then the same world offline.
     const files = withReserve(abroad(seedNoPlaces()), NAMES.map(([a, b]) => siblings(a, b)));

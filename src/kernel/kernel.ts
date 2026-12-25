@@ -146,7 +146,7 @@ import { SILL } from './railcar';
 import { COACH, isLineKey, lineCarsLacking, lineRequest, ridesLacking, settingRides, type LineCar, type ServedNet, type SettingRide } from './rides';
 import { ROOM_USES } from './brickfabric';
 import { FURNITURE_PIECE, furnitureKind, furnitureLacking, usedFunctions, wantedFurniture } from './furniture';
-import { garageSpots, homeUnitOf, inUnit, wayHome } from './homes';
+import { garageSpots, homeUnitOf, inUnit, wayHome, UNIT_ROLES } from './homes';
 import { OPENING_TYPES, OPENING_WORDS, openingModelId, openingPool, openingsLacking, type OpeningHow, type OpeningType } from './openings';
 import { biblePlaceRole, namedAlready, freeInRegion, freeLand, graphNames, knownNames, largestLot, structureSlot, nextPromiseId, NOTABLE_MAX, PROMISE_SALTS, PROMISES_FILE, PROMISES_PER_HOUR, promiseEnvironment, promisesInHour, readPlanPromise, readPromises, readSeen, UNSEEN_NEAR, unseenHost, withSeen, worldNames, writePromises, type Declared, type KnownNames, type NamingFrame, type Notable, type PromiseEntry, type SeenParts } from './promises';
 import { LibraryDirector } from './librarydirector';
@@ -6719,6 +6719,12 @@ export class Kernel {
     return typeof t === 'string' && t.trim() ? t.trim() : undefined;
   }
 
+  /** The roles the complexes of this world are lived and worked in for (T743), from the kinds of unit its module has: homes, shops and workshops, inns. */
+  private complexRoles(): string[] {
+    const units = this.complexModule()?.units ?? [];
+    return [...new Set(['dwelling', ...units.flatMap((u) => UNIT_ROLES[u.unit] ?? [])])];
+  }
+
   /**
    * The people of a place the kernel composed (T664, ADR-0348; docs/design/mondo-dalla-libreria.md § 8): an inhabited place (its environment a
    * settlement, or the structure of its largest lot one that people live or work in) takes a nucleus of the reserve of its land (its region's
@@ -6731,7 +6737,11 @@ export class Kernel {
     if (this.mirror) return plan;
     const people = readPeople(this.files);
     if (!people.reserve?.length) return plan;
-    const roles = (plan.structures ?? []).map((st) => this.reusable().find((r) => r.concept === st.concept)?.role).filter((r): r is NonNullable<typeof r> => !!r);
+    const roles: string[] = (plan.structures ?? []).map((st) => this.reusable().find((r) => r.concept === st.concept)?.role).filter((r): r is NonNullable<typeof r> => !!r);
+    // What a settlement is built of besides (T743): its complexes hold what their units are, its other lots the world's common houses. Neither says a
+    // role, and the nuclei written for a home or a shop never found one: a city of complexes was born with nobody in it.
+    if (settles(this.content.layouts[plan.layout])) roles.push('dwelling');
+    if ((plan.structures ?? []).some((st) => st.complex !== undefined)) roles.push(...this.complexRoles());
     // A station of the void is lived in everywhere (T674): its environments are its decks and cabins, interiors none of which «settles», and
     // its people would never come.
     const station = this.islandUnder(ch)?.island.body === 'station';
