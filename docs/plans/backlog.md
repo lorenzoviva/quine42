@@ -9855,7 +9855,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T787
 - Esito: ciò che il kernel dà a Lua è una tabella (ADR-0435, kernel 0.14.54): copie vere per tutto ciò che una funzione dell'`Host` restituisce, viste solo per `ecs.get` e il tappeto, con `type` che dice `"table"` e `#`, `ipairs`, `pairs`, `next`, `table.*` che ci lavorano; una lista vuota nel magazzino o in un componente resta una lista (il torneo da 2 s a tick a 2 ms); i magazzini di prima si leggono come prima, i numeri come chiave si salvano `"[17]"`; `world.places` risponde nel banco e lo schema dei casi offre `terrain` ed `entities`; in più l'ordine di `pairs` non dipende dall'orologio, un campo di un componente si legge in 1,3 µs invece di 11,3, il lavoro delle funzioni C su una vista pesa sul budget, un generatore di prima di T541 resta com'era, `TRAPS` del banco perde la prima voce, il tetto di un test di `quarters` passa da 90 a 240 s; `3d` fuso, typecheck, build e suite intera verdi (539 file, 6 388 test); sicurezza: V-075, chiusa; non provati: il gioco a schermo, l'Ingegnere coi modelli veri sul nuovo schema dei casi; resta: in un componente una lista ignora un campo col nome o un indice lontano, come prima
 
-### T805 · L'Ingegnere sa che cosa c'è nel mondo: oggetti, trappole e un tetto ai token di risposta — `da fare`
+### T805 · L'Ingegnere sa che cosa c'è nel mondo: oggetti, trappole e un tetto ai token di risposta — `fatto` (`081b250a`)
 - Pipeline: neon · sforzo extra · stima 3% · approvato · priorità 21
 - Step: 46
 - Contesto: nasce da `T787` (`lab/banco/ingegnere/README.md`, «Che cosa chiede al kernel», punti 3 e 4). Dire all'Ingegnere gli oggetti del mondo e le trappole dell'API, nella stessa chiamata e a un prezzo simile, vince 53 confronti a 10 su cinque modelli; i moduli che ritrovano i loro numeri alla riapertura del mondo passano da 25 su 62 a 44 su 46.
@@ -9872,6 +9872,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: test e typecheck verdi, `concilio.md`, `gemini.md` e `costi.md`; commit su `task/T805`.
 - Dipende da: T804
+- Esito: contesto del mondo (oggetti e moduli posabili entro 4 800 caratteri nel prompt variabile, zero testo dei viandanti, `system` in cache invariato), tre trappole aperte in `engineerReference()`, tetto `maxOutputTokens` per compito in `CENSUS` imposto lato server sulle cinque vie con riconoscimento `TruncatedAnswer`, singolo ritentativo e mancanza `gap`, riconto `CALL_TOKENS`/`costi.md`, misura banco Sonnet 5.5 + giudice Opus 5.6 (9 a 1, voto 6,6 vs 4,3, Ricorda 4/5 vs 1/6, 74 % cache, 0,000 $ Google), ADR-0436, kernel `0.14.56`, sicurezza: V-076 (`tests/sicurezza/tetto-risposta.test.ts`), typecheck e suite verdi (537/541 nella corsa intera + i 4 file di versione del seme corretti e rilanciati verdi dopo aggiornamento `universe/universe.json`, commit `081b250a` su `task/T805`)
 
 ### T788 · `Y`: il pacchetto di più moduli e l'Ingegnere a turni (A14, seconda parte) — `da fare`
 - Pipeline: fable · sforzo max · stima 5.5% · approvato · browser · priorità 36
