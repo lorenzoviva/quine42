@@ -5270,3 +5270,5 @@
     - T813 · Che tempo fa: pioggia, neve e nebbia da un modulo del seme,… (p13, stima 4 %, al reset delle 20:00 resterebbe il 0 % (sotto di 64 %)): sfora la finestra delle 5 ore: al reset delle 20:00 resterebbe il 0 % (sotto di 64 %) (minimo 20 %, sessione 17 %, ritmo conto 18.8 %/h, nuovo 15.1 %/h per 2.5 h): solo con --rischio
     - T789 · `lib.*`: le funzioni nel preludio e le librerie del seme (A… (p37, stima 2.5 %, al reset delle 20:00 resterebbe il 0 % (sotto di 64 %)): sfora la finestra delle 5 ore: al reset delle 20:00 resterebbe il 0 % (sotto di 64 %) (minimo 20 %, sessione 17 %, ritmo conto 18.8 %/h, nuovo 15.1 %/h per 2.5 h): solo con --rischio
 - [2026-12-26T16:37:38.689Z] aspetta: nessun lancio per ora; la domanda torna al prossimo cambiamento (un task finito, un reset, un task nuovo pronto)
+- [2026-12-26T16:37:45.181Z] orchestratore: epoca 1295 su claude (contesto a 52 % della finestra)
+- [2026-12-26T16:42:11.997Z] ferma --dopo: niente lanci nuovi, aspetto T844
