@@ -9892,6 +9892,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Contesto: studio § 5.12; risposta 4 A.
 - Confine: kernel (K5 primitiva: due moduli non possono condividere codice) → espone: `lib.*`, il tipo di modulo `library`, il campo `uses`
 - Cosa fare: le poche funzioni pure nel preludio; il tipo `library`, in un ambiente senza Host, dato in sola lettura a chi lo dichiara; il Concilio ne scrive solo dentro un suo pacchetto; una libreria del seme usata da due moduli; il seme che smette di riscriversi `clamp`.
+- **Da `T743`, le mancanze dei tre mondi veri** (25, 29 e 34, quasi tutte dell'Ingegnere): chiede soprattutto una moneta del mondo, i dati di una singola cosa, un timer e l'elenco dell'inventario (`npm run mancanze -- <universo>` su una copia di quelli in `H:/projects/rune/.claude/worktrees/mondi-t743/universes/`). Per ognuna delle quattro l'esito dice se c'è già, e allora si scrive nel riferimento che l'Ingegnere legge, se è una funzione pura, che entra in `lib.*`, o se serve una primitiva, che diventa un task.
 - **Il conto dell'Ingegnere:** ogni riga nuova dell'API allunga il prompt di `forge.code` e `forge.fix`. A lavoro finito si rifà il conto in `CALL_TOKENS` (`src/kernel/coefficients.ts`) e nella tabella di `docs/architettura/costi.md` (`npm run contratto -- --riferimento`, 3,5 caratteri per token), con dentro ciò che hanno aggiunto i task di prima.
 - Test: in `tests/sicurezza/` una libreria che non raggiunge l'Host, non si scrive da fuori e non ne usa un'altra; il validatore su un `uses` che non esiste.
 - Browser: no.
@@ -10407,7 +10408,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Esito: ripristinate in commit separato (`19e05d72`) le norme e i comandi quotidiani di `AGENTS.md`; aggiunti in `7ca07093` conto fino al reset (`limiti.avanzoFinestra.claude: 20`, `storiaSessione`, 75° percentile da `consumi.jsonl` con predefiniti `ritmoSessione`/`durataSessioneOre`), guardia finestra (`limiti.guardiaFinestra.claude: 15`, `checkWindowGuard` con sospensione `guardia`, liberazione turni, diario silenzioso e motivo in `stato`/`PIANO.md`/pagina web), ripresa sui tetti di `limiti` in `capOf`, `limiti.browser: 2` in `holdBack`/`launchCheck`, disaccoppiamento dei test da `config.json` vera, `ADR-0438` e aggiornamenti di `docs/pipeline/README.md`, `docs/pipeline/orchestra.md` e `AGENTS.md`. Verdi tutte le 5 suite richieste + 2 suite UI pipeline (310/310 test) e `typecheck` nel turno; non eseguita la suite completa del gioco né aperta la pagina web nel browser (non richiesti). Sicurezza: nessuna superficie nuova.
 
 ### T817 · A schermo: gli effetti e i suoni di T784, la pioggia vista da una stanza, le porte di T810 — `da fare`
-- Pipeline: claude · sforzo high · stima 1.5% · approvato · browser · priorità 32
+- Pipeline: claude · sforzo high · stima 2% · approvato · browser · priorità 32
 - Step: 46
 - Confine: verifica (niente primitive nuove; un difetto si corregge dove sta)
 - Contesto: nasce da `T784`, diviso il 25/12: là il codice, qui gli occhi. Raccoglie anche ciò che `T774`, `T782` e `T810` hanno lasciato da guardare.
@@ -10416,7 +10417,76 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
   2. **L'atmosfera di `T774`** (ADR-0427) dove nessuno l'ha vista: pioggia, neve, cenere e polvere con `?classica` e in un mondo coi pianeti (una copia di `astra`).
   3. **Un difetto da correggere:** vista da dentro una casa la pioggia non cade nella stanza, ma quattro o cinque strisce in primo piano, fra la camera e la casa, sembrano cadere sul pavimento (`docs/catture/T782/base-2-pioggia-dal-chiuso.jpg`; `src/render/windborne.ts`). Da una stanza si vede solo fuori, anche con neve, cenere e polvere; una foto di prima e una di dopo.
   4. **Le porte di `T810`** (ADR-0436), su copie dei mondi dell'autore: in `orichalcum` `2,0` la passerella di una casella davanti alla porta di `#s0` (casella `8,13`); in `sidera` `-3,1` e `aurora` `-3,1`, luoghi mai visti, una casa con la porta girata verso il lato asciutto. La porta disegnata sta dove si passa, si entra a piedi e nessun mobile sta sulla soglia. Qui un difetto si descrive nell'esito e non si corregge.
+  5. **Le luci che V-077 lascia fuori** (`docs/sicurezza/registro.md`, «Da sapere»): il tetto dei tre lampi forti al secondo vale per `world.flash`, non per una luce che un modulo accende e spegne a ogni tick col componente `light`, né per il bagliore di un incantesimo. A schermo si guarda quanto lampeggiano; se passano i tre al secondo entrano nello stesso conto (`StrongLights`), o una luce che si riaccende sfuma invece di scattare, con la prova in `tests/sicurezza/effetti.test.ts` e la voce aggiornata.
 - Browser: sì — tutto il task.
 - Versione: se tocca `src/kernel/` sale di uno da quella del base quando chiudi.
 - Quando è fatto: riga `BROWSER: verificato`, foto in `docs/catture/T817/`, test dei file toccati e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T817`.
 - Dipende da: T784
+
+### T818 · Una generazione differita finisce il mondo in un giro: i tetti di una partita non la fermano, e prima si fa ciò che si vede alla partenza — `da fare`
+- Pipeline: claude · sforzo high · stima 2% · priorità 22
+- Step: —
+- Confine: kernel (K3 budget: i tetti di sessione e l'ordine dei modelli stanno nel direttore della libreria, `src/kernel/kernel.ts`) → espone: niente
+- Contesto: nasce da `T743` (`docs/catture/T743/README.md`, «Difetti grandi» 1, 2, 5 e 6). Dopo il suo giro di `npm run genera` un universo nuovo ha ancora vagoni e mobili generici: la Fucina si ferma a tre cose (`ai.maxForges`, un tetto pensato per una sessione di gioco), un giro fa al più 40 modelli, e i mezzi stanno in fondo alla fila. Per la vasca e il divano ci sono volute tre riprese a mano. I tre mondi e tutte le risposte vere delle loro Genesi stanno in `H:/projects/rune/.claude/worktrees/mondi-t743/` (`universes/`, `coda-*`): si leggono e si copiano, mai si scrivono.
+- Cosa fare:
+  1. **I tetti.** In una generazione differita `maxForges`, `maxModels`, `maxPieces`, `maxPacks`, `maxCast` e `maxText` non fermano il giro: lo fermano la fine di ciò che manca o la spesa (`--tetto`, in punti della settimana). In partita non cambia niente. `--modelli`, `--brani` e `--libreria` scritti a mano valgono come oggi.
+  2. **L'ordine.** Prima ciò che si vede attorno alla partenza e sulle linee che ci passano: case, mezzi, vagoni, mobili delle stanze; poi per distanza. Se la spesa finisce prima, ciò che resta generico è lontano.
+  3. **`author`** dice il modello che ha risposto (quello della CLI o della via usata), non quello scritto nelle regolazioni: per modelli, interni e ogni altra voce che lo porta. Le voci già scritte restano come sono.
+  4. **La quarta parete** non prende «programma» quando è quello della radio, della festa o del teatro, e continua a prendere quello che si esegue. Lo stesso per le altre parole che nelle risposte vere di `coda-*` hanno rimandato indietro un testo buono.
+- Nessuna chiamata pagata: si rigiocano le risposte salvate.
+- Test: una generazione finta con cinque mobili e sessanta modelli mancanti finisce in un giro solo e si ferma alla spesa; la stessa libreria in partita si ferma ai tetti di oggi; l'ordine attorno alla partenza; `author` da ogni via; le frasi prese per errore e quelle da prendere ancora. I file `generazione*`, `abbonamenti*`, `text-guards`, `riserva-individui`; poi suite intera e typecheck nei loro turni.
+- Browser: no.
+- Versione: sale di uno da quella del base quando chiudi.
+- Quando è fatto: test e typecheck verdi; `abbonamenti.md` e `concilio.md`; righe `CONFINE:` e Sicurezza; commit su `task/T818`.
+- Dipende da: T743
+
+### T819 · Un quartiere ha la gente delle sue case: più famiglie dove ci sono più case, e qualcuno vicino alla partenza — `da fare`
+- Pipeline: claude · sforzo extra · stima 3% · browser · priorità 20
+- Step: —
+- Confine: kernel (K4 derivazione: quale gente della riserva sta in un luogo; K3 budget: quanta se ne regge) e Concilio (quanti nuclei chiedere) → espone: niente
+- Contesto: nasce da `T743` («Difetti grandi» 3 e 4, «Chi vive dove»). Su 81 luoghi ciascuno, i tre mondi nuovi hanno 30, 35 e 21 persone in 10, 12 e 6 luoghi: un luogo prende al più un nucleo di due-quattro persone (`Kernel.peopleComposed`, `src/kernel/npc/reserve.ts`, ADR-0348), come quando un luogo era una casa. Un isolato di dodici appartamenti ha tre abitanti, e a `neapolis` i primi vicini sono due luoghi più in là della partenza. I tre mondi stanno in `H:/projects/rune/.claude/worktrees/mondi-t743/universes/`: si copiano nel proprio `universes/` con lo stesso nome, mai si scrivono.
+- Cosa fare:
+  1. **Prima le misure**, coi banchi di `lab/banco/gente-cammina/` (`gente.ts`, `filo.ts`): quante abitazioni e quanta gente ha ogni luogo dei tre mondi, e quanto costa un abitante in più (il tick da soli, il tick del server e i byte in molti, i fotogrammi).
+  2. **La regola:** i nuclei di un luogo crescono con le sue abitazioni, contando le unità di un complesso. Proposta da tarare sulle misure: uno ogni quattro abitazioni, da uno a quattro a luogo, entro un tetto di persone vicine che regge anche in molti e sul telefono. Stesso seme, stessa gente, online e offline. Ogni famiglia ha una casa sua, e due famiglie dello stesso isolato non hanno lo stesso cognome.
+  3. **La partenza:** nel primo luogo o in uno accanto vive sempre qualcuno, se il mondo ha gente.
+  4. **La riserva:** Genesi e arricchimento chiedono i nuclei che servono ai luoghi attorno alla partenza (oggi 17-19), con i nomi diversi che `T743` ha ottenuto. Quanto costano in più sta nell'esito e in `costi.md`.
+  5. **I luoghi già composti:** in quelli mai visti le famiglie che mancano arrivano quando la riserva ne ha, come i nomi che arrivano dopo (`nameLate`); in quelli già visti non cambia niente.
+- Nessuna chiamata pagata: i nuclei in più per le prove si scrivono a mano o coi modelli locali.
+- Test: stesso seme e stessa gente due volte, da soli e in molti; il tetto per luogo e quello vicino; la partenza; un luogo già visto che resta uguale; una riserva finita che non inventa nessuno; `riserva-individui`, `npc-talk`, `society`. Poi suite intera e typecheck nei loro turni.
+- Browser: sì, leggero — il centro di `neapolis` con i luoghi rifatti (`lab/banco/prova-nuovi/ricomponi.mjs`, senza chiamate), prima e dopo: la strada a mezzogiorno, la sera chi rientra, i fotogrammi al secondo.
+- Versione: sale di uno da quella del base quando chiudi.
+- Quando è fatto: verifica nel browser, suite e typecheck verdi; `societa.md`, `concilio.md`, `costi.md`; un ADR se la densità cambia ADR-0348; righe `CONFINE:` e Sicurezza; commit su `task/T819`.
+- Dipende da: T743
+
+### T820 · Dalla porta si scende in cantina: il kernel apre la via che il programma ha lasciato chiusa — `da fare`
+- Pipeline: claude · sforzo extra · stima 3% · browser · priorità 21
+- Step: —
+- Confine: kernel (K4 derivazione, accanto a `widenCellar` di `src/kernel/cellar.ts`; K2 invariante: la regola 10) → espone: niente
+- Contesto: nasce da `T743` («Difetti grandi» 7): 51 delle 132 strutture rimandate allo Scultore, il 39 %, tornano per «cantina: dalla porta non si scende in cantina» (`cellarError`, `src/kernel/agents/sculptor.ts`). Una struttura costa in tutto 25-30 minuti e circa 3,6 $ al listino (6 minuti e 1,2 $ con lo sforzo basso), e lo Scultore è più della metà della spesa di un universo. Le risposte vere, buone e rimandate, stanno in `H:/projects/rune/.claude/worktrees/mondi-t743/coda-*`: si leggono soltanto.
+- Cosa fare:
+  1. **Il banco, senza chiamate:** i programmi rimandati per quel motivo si rigiocano e si dice, per ognuno, perché la cantina non si raggiunge (la scala dietro un muro, in una stanza senza porta, fuori dalla casa, coperta da un mobile, sbucata in un piano diviso).
+  2. **La regola:** dove il programma ha scavato una cantina e la porta non ci arriva, il kernel apre la via dopo il programma e prima dei controlli: una porta nel muro che divide, o la scala della cantina posata dove si arriva. Uguale a ogni seme, senza togliere stanze né cambiare la facciata. Allo Scultore torna solo ciò che così non si apre.
+  3. **Il prompt dell'Architetto:** dove i 51 sbagliano nello stesso modo, un esempio giusto al posto della riga che non è bastata, senza allungare il prompt.
+  4. **Il conto:** quanti dei 51 entrano adesso senza un'altra risposta, e quanto sarebbero costate in meno le tre Genesi.
+- Le strutture già nei mondi non cambiano. Nessuna chiamata pagata.
+- Test: i casi del punto 1 ridotti a programmi piccoli, a più semi; una casa già giusta che resta identica voxel per voxel; una casa senza spazio per la scala che torna allo Scultore col motivo; la cantina arredata (ADR-0368) che regge ancora. Poi suite intera e typecheck nei loro turni.
+- Browser: sì, leggero — tre case dei 51: si entra, si scende, si risale.
+- Versione: sale di uno da quella del base quando chiudi.
+- Quando è fatto: verifica nel browser, suite e typecheck verdi; `sotterranei.md` e `costi.md`; righe `CONFINE:` e Sicurezza; commit su `task/T820`.
+- Dipende da: T743
+
+### T821 · Chi ha il fiume in mezzo passa dal ponte: le vie lunghe a tappe — `da fare`
+- Pipeline: claude · sforzo high · stima 2% · priorità 30
+- Step: —
+- Confine: kernel (K3 budget: la ricerca della via; K2 invariante: la regola 10) → espone: niente
+- Contesto: nasce da `T743` («Difetti grandi» 8 e 9) e dalle tappe di `T810` (ADR-0436). `routeStep` finisce i suoi nodi attorno a un'ansa del fiume: nella nuova `aurora` 9 punti delle case su 156 restano senza via, e un cane passa 282 secondi su 600 fermo davanti a un punto a cinque caselle, sull'altra riva. La strada c'è sempre. I mondi stanno in `H:/projects/rune/.claude/worktrees/mondi-t743/universes/`: si copiano nel proprio `universes/` con lo stesso nome.
+- Cosa fare:
+  1. **I passaggi come tappe:** ponti, guadi e passerelle che il mondo conosce (ADR-0379, le reti) si provano quando la via diritta finisce i nodi, dal più comodo per chi cammina e per la meta.
+  2. **Il costo:** il tick non sale (`gente.ts` prima e dopo, a macchina libera), e una via che non c'è non si cerca di nuovo a ogni passo.
+  3. **Chi non ha una via** passa al prossimo impegno della giornata, invece di stare fermo sulla riva.
+  4. **Piccolo:** il gradino sulle rotaie al confine di due luoghi (`docs/architettura/reti-del-mondo.md`). Se costa poco si corregge, se no l'esito dice dove sta e quanto costa.
+- Test: un'ansa con un ponte, una con un guado, una senza passaggi; la stessa via due volte; i 9 punti di `aurora`; `gente.ts` sui tre mondi: nessuno fermo più di prima. Poi suite intera e typecheck nei loro turni.
+- Browser: no.
+- Versione: sale di uno da quella del base quando chiudi.
+- Quando è fatto: test e typecheck verdi; `rete.md` e `societa.md`; righe `CONFINE:` e Sicurezza; commit su `task/T821`.
+- Dipende da: T743
