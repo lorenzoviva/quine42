@@ -399,8 +399,8 @@ const BUILT: ReadonlySet<string> = new Set(['building', 'monument']);
 const RIDES: ReadonlySet<string> = new Set(['vessel', 'railcar']);
 
 /**
- * The models the world lacks in the order the generation makes them (T818): what is seen from the start first, and of it the houses, the vehicles
- * and the cars of the lines that pass there, the furniture of the rooms, then the rest; past `START_SIGHT` the nearest place first, in the same
+ * The models the world lacks in the order the generation makes them (T818): what is seen from the start first, and of it the houses, what stands
+ * as a building, the vehicles and the cars of the lines that pass there, the furniture of the rooms, then the rest; past `START_SIGHT` the nearest place first, in the same
  * order of kinds; what no place shows last. Among equals the order of before (`ModelDirector.missing`: by trade, while the cache keeps its prefix).
  */
 export function fromStart(reqs: readonly SculptRequest[], seen: ReadonlyMap<string, SeenModel>): SculptRequest[] {

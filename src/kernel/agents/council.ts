@@ -812,10 +812,15 @@ export class Council {
       system,
       ...(breaks.length ? { cacheBreaks: breaks } : {}),
       ...(opts.specialty ? { specialty: opts.specialty } : {}),
-      onRecord: (r) => {
-        by = answeredBy(r);
-        opts.onRecord?.(r);
-      },
+      // Heard only for who asks: what the call cost, or who answered it.
+      ...(opts.onRecord || opts.onAnswered
+        ? {
+            onRecord: (r) => {
+              by = answeredBy(r);
+              opts.onRecord?.(r);
+            },
+          }
+        : {}),
       ...(opts.freeText ? { freeText: true } : {}),
       prompt: cache && focus ? `${focus}\n\n${prompt}` : prompt,
       ...(cache ? { cache } : {}),
