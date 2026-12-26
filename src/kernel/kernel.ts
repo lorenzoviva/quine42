@@ -15768,8 +15768,8 @@ export class Kernel {
    * is not drawn), its body stops nobody, it stands on its storey and its look is the piece's model at the seed it has in the building.
    */
   spawnModuleEntity(m: ModuleEntry, x: number, y: number, chunkKey?: string, origin?: string, parts?: ThingParts, piece?: FittedComp): Id {
-    // Somebody of the registry is of the kind it says (T830): the plan of a place keeps the module they were written with, a dog's for a cat.
-    if (m.manifest.persona && origin) m = this.modules.get(this.npc.kindOfOrigin(origin) ?? '') ?? m;
+    // An animal of the registry is of the kind it says (T830): the plan of a place keeps the module it was written with, a dog's for a cat.
+    if (m.manifest.persona && origin) m = this.modules.get(this.npc.kindOfOrigin(origin, m.manifest.id) ?? '') ?? m;
     const man = m.manifest;
     if (man.kind === 'item') return this.spawnItem(man.id, x, y, 1, chunkKey, origin);
     // A vehicle (T439): of no place (its place does not make it again, nor takes it away), with an origin that says who it is; at most

@@ -11,6 +11,7 @@ import { DOOR_CLEAR, pickSpot, type Bedground, type Spot } from '../src/kernel/n
 import { Doings } from '../src/kernel/npc/doing';
 import type { NpcHost } from '../src/kernel/npc/host';
 import { animalKind, animalKindFor, animalOf, isStockAnimal, occasionOf, pickLine, readPeople, repairSociety, reserveErrors, type Individual, type ReserveContext, type RoutineStep } from '../src/kernel/npc/model';
+import { Places } from '../src/kernel/npc/places';
 import type { Walks } from '../src/kernel/npc/walks';
 import { memoryStore } from '../src/kernel/repo';
 import { SEED_SOCIETY, SEED_SOCIETY_SPEC, societyErrors, societyForLang } from '../src/kernel/societydata';
@@ -126,6 +127,40 @@ describe('dove si dorme senza letto', () => {
   it('una casa tutta porta: il più lontano, mai niente', () => {
     expect(pickSpot([{ x: 0, y: 0 }, { x: 0.5, y: 0 }], { free: () => true, door: (x) => 0.2 + x }, [], 0)).toEqual({ x: 0.5, y: 0 });
     expect(pickSpot([], ground, [], 0)).toBeUndefined();
+  });
+
+  it('un letto è di uno, una coppia ci sta dai due lati; una moto sul cavalletto e un letto di sopra non sono letti; il cane sta accanto', () => {
+    const ecs = new World();
+    const S = 18;
+    const modules = new Map(Object.entries({ bed: { name: 'Letto a castello', tags: [] }, bike: { name: 'Vespa sul cavalletto', tags: [] } }).map(([id, m]) => [id, { manifest: { id, ...m } }]));
+    const ch = { key: '0,0', cx: 0, cy: 0, stage: 'planned', tiles: 'g'.repeat(S * S), lots: [] };
+    const host = {
+      ecs, modules, config: { seed: 1, chunkSize: S }, palette: { g: { name: 'prato' } }, chunks: new Map([['0,0', ch]]), chunkAt: () => ch, pathCode: () => '#', homePoints: () => undefined, houseAt: () => undefined,
+      freeAsWay: () => true, floorAt: () => 0, ticks: 0,
+    } as unknown as NpcHost;
+    const thing = (id: string, x: number, y: number, more: object = {}) => ecs.spawn({ module: { id }, pos: { x, y, z: 0 }, chunk: { key: '0,0' }, ...more });
+    thing('bike', 3, 3);
+    thing('bed', 9, 9, { pos: { x: 9, y: 9, z: 4 }, fitted: {} });
+    const names = ['Ada', 'Bruno', 'Carla', 'Fido'];
+    const ids = names.map((name) => ecs.spawn({ pos: { x: 5, y: 5 }, chunk: { key: '0,0' }, body: { r: 0.22 }, identity: { name, family: name === 'Fido' ? [{ name: 'Ada', bond: 'cane', kind: 'pet' }] : [] } }));
+    const at = (n: number) => ecs.get(ids[n], 'identity');
+    const places = new Places(host, { animal: (id) => id === ids[3], peopleOf: () => [ids[0]], couple: (a, b) => [a?.name, b?.name].sort().join() === 'Ada,Bruno' });
+    const bed = (n: number) => places.placeFor(ids[n], at(n), 'home', 'sleep')!;
+    const near = (p: Spot, x: number, y: number) => Math.hypot(p.x - x, p.y - y) < 0.7;
+    // Neither the bike nor the bed upstairs: on the ground.
+    const first = bed(0);
+    expect(near(first, 3, 3) || near(first, 9, 9)).toBe(false);
+    const down = thing('bed', 12, 12);
+    const [ada, bruno, carla, fido] = [0, 1, 2, 3].map(bed);
+    expect(near(ada, 12, 12) && near(bruno, 12, 12)).toBe(true);
+    expect(Math.hypot(ada.x - bruno.x, ada.y - bruno.y)).toBeGreaterThan(1);
+    expect(near(carla, 12, 12)).toBe(false);
+    // Out of doors one lies in the middle of a tile: the next one but the bed itself.
+    expect(Math.hypot(fido.x - ada.x, fido.y - ada.y)).toBeLessThan(1.6);
+    // Each keeps their own, the night after.
+    expect([0, 1, 2, 3].map(bed)).toEqual([ada, bruno, carla, fido]);
+    ecs.destroy(down);
+    expect(near(bed(0), 12, 12)).toBe(false);
   });
 
   it('una notte in tre case senza letti: nessuno vicino a una porta né in due sullo stesso punto, il cane accanto al suo padrone', async () => {

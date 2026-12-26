@@ -62,7 +62,7 @@ export interface Household {
 }
 
 /** Whether a name says a bed, by its words, one or many («bed», «beds»): not a motorbike on its stand («cavalletto», T830). */
-const namesBed = (text: string, beds: readonly string[]): boolean => text.toLowerCase().split(/[^p{L}]+/u).some((w) => beds.some((b) => w.startsWith(b) && w.length <= b.length + 1));
+const namesBed = (text: string, beds: readonly string[]): boolean => text.toLowerCase().split(/[^\p{L}]+/u).some((w) => beds.some((b) => w.startsWith(b) && w.length <= b.length + 1));
 
 /** Where one stands beside a bed (tiles from its middle), the first side first. */
 const BEDSIDES = [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]] as const;
