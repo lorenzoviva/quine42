@@ -5174,3 +5174,6 @@
 - [2026-12-26T13:24:36.862Z] orchestratore: epoca 1288 su claude (contesto a 54 % della finestra)
 - [2026-12-26T14:00:39.129Z] riprendo T788 su fable (Fable 5.2, sforzo max) in H:\projects\rune\.claude\worktrees\t788
 - [2026-12-26T14:31:09.205Z] lancio T829 su neon (Gemini 4 Neon, sforzo high) in H:\projects\rune\.claude\worktrees\t829 — lancia
+- [2026-12-26T14:32:03.407Z] nota: le note della run 5 (autore, 26/12) pianificate in T828-T842, step 47; D/T743 e D/T828 chiuse; run 5 costata 8,41 $; la run 6 va pronta entro la sera del 30, il credito API scade il 1° gennaio
+- [2026-12-26T14:32:17.088Z] orchestratore: epoca 1289 su claude (contesto a 67 % della finestra)
+- [2026-12-26T14:36:03.667Z] nota: domanda 10 approvata dall'autore (A): T828, priorità 11, dopo T821; T788 avvisato di fare la suite dopo l'ingresso di T780 e T821 (0.14.67, ADR-0447, V-080)

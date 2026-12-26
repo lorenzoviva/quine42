@@ -2,7 +2,7 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
-- **D/T828 (chiusa, 26/12: le note della run 5 chiedono le rotaie intere nella stazione della metropolitana → `T828` allargato e approvato, la pendenza ci sta dentro):** `domande/T828.md`.
+- **D/T828 (chiusa, autore 26/12: A → `T828`, allargato alla stazione della metropolitana dalle note della run 5: le rotaie intere e la pendenza):** `domande/T828.md`.
 - **D/T778 (chiusa, autore 26/12: A a tutte e due → `T823`, il Concilio scrive mezzi, mobili e stanze di un mondo col tema scritto a mano; `T824`, il contatore delle parole vede tutti i file):** `domande/T778.md`.
 - **D/T743 (chiusa, autore 26/12 dopo la run 5: 1 A → `T840`, i tre mondi nuovi al posto dei vecchi, col seme di oggi; 2 A quando i task che modificano il seme sono nel base → `T841`; 3 A; 4 cade: i punti della settimana vanno ai task della run 5 e alle Genesi; 5 B: il credito API serve a un’altra run di prova → `T842`):** `domande/T743.md`.
 - **D/T808 (chiusa, autore 25/12 e 26/12: 1 A → `T810`, integrato; 2 A → i venti modelli stretti restano come sono):** `domande/T808.md`.
