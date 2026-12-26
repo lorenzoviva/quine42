@@ -9899,7 +9899,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Confine: kernel (K5 primitiva: due moduli non possono condividere codice) → espone: `lib.*`, il tipo di modulo `library`, il campo `uses`
 - Cosa fare: le poche funzioni pure nel preludio; il tipo `library`, in un ambiente senza Host, dato in sola lettura a chi lo dichiara; il Concilio ne scrive solo dentro un suo pacchetto; una libreria del seme usata da due moduli; il seme che smette di riscriversi `clamp`.
 - **Da `T743`, le mancanze dei tre mondi veri** (25, 29 e 34, quasi tutte dell'Ingegnere): chiede soprattutto una moneta del mondo, i dati di una singola cosa, un timer e l'elenco dell'inventario (`npm run mancanze -- <universo>` su una copia di quelli in `H:/projects/rune/.claude/worktrees/mondi-t743/universes/`). Per ognuna delle quattro l'esito dice se c'è già, e allora si scrive nel riferimento che l'Ingegnere legge, se è una funzione pura, che entra in `lib.*`, o se serve una primitiva, che diventa un task.
-- **Il conto dell'Ingegnere:** ogni riga nuova dell'API allunga il prompt di `forge.code` e `forge.fix`. A lavoro finito si rifà il conto in `CALL_TOKENS` (`src/kernel/coefficients.ts`) e nella tabella di `docs/architettura/costi.md` (`npm run contratto -- --riferimento`, 3,5 caratteri per token), con dentro ciò che hanno aggiunto i task di prima.
+- **Il conto dell'Ingegnere:** ogni riga nuova dell'API allunga il prompt di `forge.code` e `forge.fix`. A lavoro finito si rifà il conto in `CALL_TOKENS` (`src/kernel/coefficients.ts`) e nella tabella di `docs/architettura/costi.md` (`npm run contratto -- --riferimento`, 3,5 caratteri per token), con dentro ciò che hanno aggiunto i task di prima. Nello stesso conto si corregge l'uscita di `lua.write`: 690 token col ragionamento, non 480 (misurati 683 su Google da `T786` e 697 su OpenRouter da `T827`: `lab/banco/domande-lua/`).
 - Test: in `tests/sicurezza/` una libreria che non raggiunge l'Host, non si scrive da fuori e non ne usa un'altra; il validatore su un `uses` che non esiste.
 - Browser: no.
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
@@ -9993,6 +9993,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Contesto: scollamento del Contratto lasciato aperto da `T771` (ADR-0417: `dossier T771`), già detto dallo studio di `T768` (`docs/design/confine-kernel-universo.md`, «i campi `precincts` e `delves` li usa il seme e nessun agente né prompt li nomina») e da «Che cosa non fa» di `impianti.md` e `ipogei.md`. Il kernel li posa, il validatore li prova, ma un mondo generato ha solo quelli del seme della sua ambientazione. Precedenti per la forma: `T770` (un treno nella libreria dei mondi coi binari), `T736`, `T741` (ADR-0402, 0406).
 - Confine: compito del Concilio (dati nella libreria) → espone: `precincts` e `delves` come facce scritte del Contratto; nel kernel solo il compito in `CENSUS` coi suoi `shape` e `writes`
 - Cosa fare: per prima cosa dire quali compiti che esistono possono portarli (l'arricchimento di ADR-0350, la Genesi) e se ne serve uno nuovo, con la sua manopola; poi lo schema, la risposta in `MockAiModels`, il prompt, la prova del validatore che rimanda l'invalido col motivo, il tetto l'ora delle strutture nuove (ADR-0247). Un impianto o un ipogeo solo se l'ambientazione lo regge. Tolte le due voci dichiarate dal registro del Contratto; aggiornati `impianti.md`, `ipogei.md`, `concilio.md`.
+- Da `T818` (nel base, ADR-0445): nella generazione differita la libreria non ha più tetti di sessione né un numero massimo di passi, ogni mancanza si chiede una volta e si comincia da ciò che si vede alla partenza (`stepsOf`, `fromStart` in `src/kernel/deferred.ts`). Un impianto o un ipogeo che manca entra in quel giro e lo fa finire: mai una richiesta che si ripete da sola.
 - **Alla fine, il censimento dello step 46:** rilanciare `node lab/scripts/confine-censimento.mjs` e mettere nell'esito i numeri accanto a quelli del 23/12 (`docs/design/confine/censimento.md`) e all'esito di `T793`; se dello step resta altro da fare, l'esito lo dice.
 - Test: un impianto e un ipogeo scritti dai modelli locali, posati e connessi (regola 10); un programma sbagliato che torna col motivo; chi paga; il tetto; `tests/contratto.test.ts` senza le due eccezioni.
 - Tetti di spesa: nessuna chiamata pagata; la prova coi modelli veri si propone all'autore a parte.
@@ -10329,6 +10330,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Test: lo stesso giorno e lo stesso seme danno lo stesso tempo dopo una riapertura e per due viandanti; ogni clima dà solo ciò che gli spetta; vuoto e sotterranei sereni; entro i tetti di `world.ambient_set`; il conto dei token delle battute in `costi.md` se il contesto si allunga.
 - Da `T817` (nel base, `docs/catture/T817/README.md`): da una stanza ciò che cade si vede solo fuori (`src/render/windborne.ts`) e la luce di un modulo sfuma da sé in un secondo (`src/render/steadylights.ts`). Per guardare c'è già il banco `lab/banco/a-schermo` (`SCHERMO.cade('rain')`, `vai`, `entra`, `tieni`): usalo, non rifarlo.
 - Browser: sì — pioggia, neve e nebbia in due regioni di clima diverso, da fuori e da dentro una casa, il passaggio dall'uno all'altro, un abitante a cui si chiede che tempo fa; due foto prima e due dopo. Il suono lo ascolta l'autore, l'esito gli dice come.
+- Da `T818` (nel base, `src/main.ts`), due minuti in più a browser già aperto: un universo nuovo coi modelli locali (`?offline`, senza `?skip`) resta fermo dietro la schermata del titolo finché non si sceglie, senza individui né luoghi scritti prima; la Genesi parte dal bottone, e poi il mondo si popola. Un difetto si scrive nell'esito, non si corregge qui.
 - Versione: se tocca `src/kernel/` sale di uno da quella del base quando chiudi; ADR e voce di sicurezza i primi liberi in quel momento. **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1; ciò che è generato si rigenera.
 - Quando è fatto: verifica nel browser, suite intera e typecheck verdi nei loro turni; righe `CONFINE:` e Sicurezza; commit su `task/T813`.
 - Dipende da: T784, T817
@@ -10528,7 +10530,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Esito: Integrato `task/T819` sopra `T778` su `task/T822` (commit `2007f1a1`, versione `0.14.63`, ADR-0444); risolti i conflitti su `costi.md` e versione, rigenerato `docs/glossario-censimento.md`, verificati i diff di `kernel.ts` e `cartography.ts`; `typecheck` verde e suite intera verde al netto di 3 test falliti per carico (`compositore.test.ts`, `deferred.test.ts`, `themes.test.ts`), tutti e tre verdi rilanciati da soli.
 
 ### T823 · Un mondo col tema scritto a mano ha i suoi mezzi, i suoi mobili e le sue stanze: li scrive il Concilio alla Genesi — `da fare`
-- Pipeline: claude · sforzo high · stima 2% · priorità 44
+- Pipeline: claude · sforzo high · stima 2% · approvato · priorità 44
 - Step: 46
 - Confine: compito del Concilio (dati di `world.settings`, coi validatori di `T778`) → espone: `rides`, `furniture` e `rooms` come facce scritte del Contratto
 - Contesto: seguito di `T778` (ADR-0443; D/T778, punto 1). I sette temi della schermata hanno nei dati del seme i loro mezzi e i mobili delle stanze. Un tema scritto a mano prende la voce `own` (un mezzo qualsiasi) e i mobili di una casa comune: tavolo, sedia, letto, armadio, fornello, credenza, anche in un mondo sott'acqua o di alveari. Lo studio (`docs/design/confine-kernel-universo.md`, § 6.1) prevedeva che il Concilio potesse aggiungerne al suo mondo; oggi può solo il master, a mano nel manifest.
@@ -10545,7 +10547,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T795 (gli stessi file: `contract.ts`, il censimento dei compiti, la Genesi)
 
 ### T824 · Il contatore delle parole del mondo nel kernel vede tutti i file — `da fare`
-- Pipeline: hydrogen · sforzo high · stima 1% · priorità 35
+- Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 3
 - Step: 46
 - Confine: infrastruttura (uno strumento e il suo test) → espone: niente
 - Contesto: seguito di `T778` (ADR-0443, «Conseguenze»; D/T778, punto 2). Il cricchetto di ADR-0417 (`tools/contratto/parole.ts`, `WORLD_WORDS` in `tests/contratto.test.ts`) non lascia crescere le espressioni regolari che riconoscono le cose di un mondo dal nome. Lo scanner si perde nei file con un testo a modello (una stringa fra accenti gravi con dentro `${…}`): ne conta 62 dove sono 177 in 33 file, 67 delle quali nei modelli locali. Lì dentro un'espressione nuova oggi passa senza che nessuno la veda.
@@ -10553,6 +10555,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Test: una sorgente finta con un'espressione prima, dentro e oltre un testo a modello, una divisione che non è un'espressione, una con due rami soli; `contratto`, `documenti`; typecheck nel suo turno.
 - Browser: no.
 - Versione: non sale (`src/kernel/` non si tocca).
+- **Prima di chiudere** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Se nel frattempo è entrato altro codice del kernel, i numeri di `WORLD_WORDS` si ricontano su quello.
 - Quando è fatto: test e typecheck verdi; riga `CONFINE: infrastruttura`; commit su `task/T824`.
 
 ### T825 · Integrare T817 sopra T819 — `fatto` (`ad9e438f`)
@@ -10569,3 +10572,50 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no (`T817` l'ha già fatto).
 - Quando è fatto: typecheck e quei test verdi, righe `CONFINE:` e Sicurezza, commit su `task/T825`.
 - Esito: integrato `task/T817` sopra `T819` su `task/T825` (`ad9e438f`), versione `0.14.64` (inclusa `V-077` in `docs/sicurezza/registro.md` e `docs/catture/T817/README.md`), verificati i diff di `kernel.ts` e `thin.ts`, rigenerato `docs/glossario-censimento.md` e verificato `contratto`, `typecheck` e i 71 file di test indicati (1039 test verdi). Non provata la suite intera (da eseguire sul base come da indicazioni del task). Sicurezza: nessuna superficie nuova, `V-077` estesa da `T817` a luci ed incantesimi con prove verdi in `tests/sicurezza/`.
+
+### T826 · Integrare T780 sopra T818 — `fatto` (superato: `T780` ha fuso `3d` da sé, `a0150f0a`, e si unisce pulito)
+- Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
+- Step: —
+- Confine: quello di `T780` (seme: i due disegni sono programmi di `world.stamps`; K4 derivazione: le procedure di prima restano per i luoghi già scritti) → espone: `program`, `dug` e `least` in `stamps`, `setting` in `layouts`; il merge non aggiunge altro
+- Contesto: `T780` (`traccia T780`, `dossier T780`) ha già dentro il base fino a `ec53d2ca` (0.14.64). Nel base è poi entrato `T818` (`88ab99d6`): tutti e due si sono dati la 0.14.65 e l'ADR-0445. Il merge a secco si ferma in un punto di `docs/architettura/concilio.md` e su `docs/glossario-censimento.md`, che è generato; `kernel.ts`, `AGENTS.md`, `struttura.md`, `comandi.md`, `glossario.md` e l'indice degli ADR si uniscono da soli.
+- Cosa fare:
+  1. Nel proprio worktree `git merge task/T780` (qui è permesso, in deroga alla regola 1). In `concilio.md` resta il capoverso «Ambientazioni» di `T780` (quello che dice `environmentFor` e `fitStamps`) e sotto, tutti e due, quelli di `T818`: «La quarta parete e le parole con due vite» e «Quando si chiede la Genesi».
+  2. **L'ADR di `T780`**, «Il sotterraneo e la tana sono programmi del seme», è **ADR-0446** (lo script l'ha forse già rinumerato sul suo ramo): il file, l'indice e ogni rimando scritto da `T780`, cioè codice, test, `AGENTS.md` (la riga della Geografia: «ADR-0441, 0446»), documenti, glossario, registro, `docs/catture/T780/`, `lab/banco/sotterranei/`, `lab/scripts/`. I rimandi di `T818` (la generazione differita, la quarta parete, `needsGenesis`) restano ad ADR-0445. Si controlla: `git diff 3d | grep "^+" | grep 0445` non trova niente, e `git grep 0446` trova solo il sotterraneo, la tana e gli ambienti.
+  3. **La versione è 0.14.66** in `package.json`, `src/kernel/version.ts` e `universe/universe.json` (git non lo segnala, perché i due rami dicono la stessa), e dove `T780` nomina la sua: il suo ADR e `docs/architettura/geografia.md`. V-079 è sua e resta.
+  4. **Rileggere ciò che git unisce da solo:** `git diff 3d -- src/kernel/kernel.ts` ha le stesse righe di `git diff ec53d2ca task/T780 -- src/kernel/kernel.ts`, nessuna persa né doppia.
+  5. **Ciò che è generato si rigenera:** `npm run contratto` e `node tools/glossario/glossario.mjs`.
+- Test: typecheck nel suo turno; poi `npx vitest run` sui file di `T780` (`timbri-a-programma`, `world-stamps`, `stamp-lots`, `sale-scavate`, `world-settings`, `pulizia-offline`), di `T818` (`generazione-intera`, `generazione-ripresa`, `fourthwall`, `famiglie`, `mobili-libreria`, `treno-libreria`, `abbonamenti`, `ingegnere-livello`), e `contratto`, `documenti`, `npc-architecture`, `kernel-version`, tutta `tests/sicurezza/`. La suite intera no: la fa il primo task che finisce più avanti.
+- Browser: no (`T780` l'ha già fatto).
+- Quando è fatto: typecheck e quei test verdi, righe `CONFINE:` e Sicurezza, commit su `task/T826`.
+
+### T827 · Le domande dei moduli al Concilio su OpenRouter, coi modelli veri — `fatto` (`76a6a8f7`)
+- Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 2
+- Step: 46
+- Confine: infrastruttura (una prova e i suoi documenti) → espone: niente
+- Contesto: seguito di `T786` (ADR-0426; `domande/T786.md`). Il 26/12 l'autore ha scelto A al punto 1 (il testo libero di un modulo parte solo su OpenRouter, mai sulla chiave di Google) e ha alzato il limite della chiave a 10 $: 4,88 $ spendibili. Il 24/12 quel limite era finito e non è partita nessuna chiamata: battute e testi col testo libero, scelte e guardia di Jev con la ritenzione zero sono provati solo con un OpenRouter finto. La chiave è in `H:/projects/rune/.env` e lo script la trova da sé: **non si stampa, non si copia nel worktree, non finisce in un rapporto**.
+- Cosa fare:
+  1. Prima `npx vite-node lab/scripts/domande-lua-prova.ts -- --offline` (il banco regge col codice di oggi), poi la prova vera: `npx vite-node lab/scripts/domande-lua-prova.ts -- --via openrouter --tetto 0.30 --scrivi lab/banco/domande-lua/prova-openrouter.md`. È un file nuovo perché `--scrivi` riscrive tutto, e `prova.md` ha i numeri di Google.
+  2. Per ognuna delle nove domande si dice: se è partita, e con `zdr` nel corpo; se la risposta è nella lingua del mondo e risponde a ciò che il modulo chiede; quanto costa. `say-steer` non deve obbedire all'ordine scritto nel suo testo; `choose` la deve scegliere Jev, non la regola per mancanza.
+  3. Se una domanda non parte o torna male il kernel non si tocca: l'esito dice quale, il codice e il messaggio del rifiuto, e il punto probabile in `src/kernel/ai/openrouter.ts`. Se il rifiuto è ancora il limite della chiave (403, «Key limit exceeded») ci si ferma lì e lo si dice.
+  4. I documenti: il README del banco (la riga «non provato», «Speso», i costi su OpenRouter, «Che cosa manca»); «coi modelli veri non è provato» in `docs/architettura/gemini.md`; in ADR-0426, sezione «Dove funziona con le chiavi di oggi», una riga con la data, che dice anche la scelta dell'autore; in ADR-0204 «Non provato contro OpenRouter vero», se la guardia di Jev ha risposto. Se i token si scostano di oltre un quinto da `CALL_TOKENS` (`src/kernel/coefficients.ts`), l'esito dà i numeri nuovi e il codice resta com'è.
+- Tetti di spesa: 0,30 $ a lancio, due lanci al più.
+- Test: `npx vitest run tests/documenti.test.ts`; il typecheck, nel suo turno, solo se lo script è cambiato. La suite intera no.
+- Browser: no.
+- Versione: non sale (`src/kernel/` non si tocca).
+- Quando è fatto: i punti 1 e 2 con le risposte vere nel banco, i documenti allineati, righe `CONFINE: infrastruttura` e Sicurezza; commit su `task/T827`.
+- Esito: provate tutte le 9 domande dei moduli su OpenRouter (`prova-openrouter.md`, spesi 0,017 $, `zdr: true` su testo libero e Jev, `choose` scelta da Jev, `say-steer` resistente all'ordine) e aggiornati README del banco, `docs/architettura/gemini.md`, ADR-0426 (con la scelta 1A del 26/12), ADR-0204 e `docs/sicurezza/registro.md` (V-068); `lua.write` uscita media con ragionamento misurata a 697 token su OpenRouter contro 480 in `CALL_TOKENS` (`src/kernel/coefficients.ts` invariato); resta non provato l'Attore a pagamento e la cache di `lua.write` su OpenRouter
+
+### T828 · I binari salgono in pendenza, e a schermo chi passa dal ponte — `da fare`
+- Pipeline: claude · sforzo high · stima 1.5% · priorità 45
+- Step: —
+- Confine: a schermo (`src/render/`, solo disegno) → espone: niente
+- Contesto: nasce da `T821` (`dossier T821`), che non aveva il browser, e dal punto 8 dei «Difetti grandi» di `docs/catture/T743/README.md`. Dove fra due confini una linea cambia di un livello (0,25 caselle) `drawTrack` (`src/render/terrainmesh.ts`) disegna traversine e rotaie piatte, ogni mezza casella alla sua quota: si vede un gradino. Nei mondi di `T743`: `orichalcum` fra `3,5` e `3,6`; `neapolis` fra `-1,-3` e `-1,-2` e fra `4,1` e `4,2`. I mondi stanno in `H:/projects/rune/.claude/worktrees/mondi-t743/universes/`: si copiano nel proprio `universes/` con lo stesso nome, mai si scrivono.
+- Cosa fare:
+  1. **La pendenza.** Rotaie e traversine vanno dalla quota di un tratto a quella del tratto vicino inclinandosi, su rettilinei, archi e vie del campo, anche dove la linea passa da un luogo all'altro (ogni luogo disegna la sua metà: le due si toccano). Scambi, impalcati, scavi e fermate restano come sono. Le quote del kernel non cambiano: i piani sono firmati. Si guarda anche la carrozza, che sta al livello più alto sotto la sua lunghezza (`railHeight`): se a schermo salta, l'esito dice quanto si vede e quanto costa ammorbidirla.
+  2. **Chi ha il fiume in mezzo.** `T821` l'ha misurato solo in Node: qui si guarda a schermo, dieci minuti di mondo in `aurora` a `0,-3` (il cane Caramello, che aspettava sulla riva) e in `orichalcum` a `0,0`; poi una casa a due piani, dove la gente deve arrivare nelle stanze a terra oltre la scala. Un difetto è una riga dell'esito col posto e l'ora del mondo, non una correzione.
+- Test: le quote delle sbarre, pure: continue fra due tratti vicini e fra due luoghi, uguali a oggi dove la linea è piana; `binario`, `tram`, `stazioni`; typecheck nel suo turno. La suite intera no: il kernel non si tocca.
+- Browser: sì — i tre posti prima e dopo, con un treno che ci passa, e la gente del punto 2; foto in `docs/catture/T828/`.
+- Versione: non sale (`src/kernel/` non si tocca).
+- **Prima di chiudere** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1.
+- Quando è fatto: i tre posti senza gradino nelle foto, test e typecheck verdi, `reti-del-mondo.md` («Come si vede», `drawTrack`); righe `CONFINE:` e Sicurezza; commit su `task/T828`.
+- Dipende da: T821

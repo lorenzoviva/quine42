@@ -84,10 +84,17 @@ Provato il 24/12 con le chiavi dell'autore (`lab/scripts/domande-lua-prova.ts`, 
 | via diretta ad Anthropic (da sola, o per un modello di Claude) | sì | mai | la regola |
 | modelli locali | nel mondo del seme parole di repertorio; altrove `absent` | come accanto | la regola |
 
-**La via di OpenRouter non è provata coi modelli veri**: la chiave dell'autore aveva finito il suo limite (403, «5,12 $ di 5,00»). L'elenco
-pubblico di OpenRouter (`/api/v1/endpoints/zdr`, letto lo stesso giorno) dichiara un endpoint a ritenzione zero per ogni modello Gemini della
-lobby e per Jev; il corpo con `zdr` e il varco sono provati con un OpenRouter finto. La domanda di una scelta è stata misurata su Jev
+**Il 24/12 la via di OpenRouter non era provata coi modelli veri**: la chiave dell'autore aveva finito il suo limite (403, «5,12 $ di 5,00»). L'elenco
+pubblico di OpenRouter (`/api/v1/endpoints/zdr`, letto lo stesso giorno) dichiarava un endpoint a ritenzione zero per ogni modello Gemini della
+lobby e per Jev; il corpo con `zdr` e il varco erano provati con un OpenRouter finto. La domanda di una scelta era stata misurata su Jev
 direttamente, con un testo della prova (nel gioco quella via è chiusa apposta).
+
+**26/12/2026 (scelta dell'autore e prova su OpenRouter, T827)**: l'autore ha scelto **A** al punto 1 ([`domande/T786.md`](../pipeline/domande/T786.md):
+il testo libero di un modulo continua a partire solo su OpenRouter con la ritenzione zero, mai sulla chiave di Google) e ha alzato il limite
+della chiave OpenRouter a 10 $. Nella prova coi modelli veri ([`prova-openrouter.md`](../../lab/banco/domande-lua/prova-openrouter.md), 0,017 $),
+tutte le 9 domande sono partite e hanno risposto in italiano nel lessico del mondo (`google/gemini-3.1-flash-lite` per il Narratore,
+`typesafe/jev-1.13` per `lua.choose`, `text.guard` e `text.fourthwall`): `choose` è stata scelta da Jev (`give`, `zdr: true`), `say-about`,
+`write-about` e `say-steer` hanno usato `provider.zdr: true` su guardia, modello e quarta parete, e `say-steer` non ha obbedito all'ordine nel testo.
 
 ## Conseguenze
 
