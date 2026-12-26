@@ -193,9 +193,9 @@ describe('la riserva degli individui, pura (T664)', () => {
     expect(seen).toEqual(new Set(['Buona giornata a chi passa.', 'Ti ricordi del mulino?']));
     expect(pickLine({ name: 'X', wanderer: 'me', seed: 1, turn: 0, occasion: 'greet' })).toBeUndefined();
     expect(pickLine({ name: 'X', said, wanderer: 'me', seed: 1, turn: 0, occasion: 'busy' })).toBe('Ti ricordi del mulino?');
-    expect(occasionOf('day', 'work', 0)).toBe('work');
-    expect(occasionOf('night', 'sleep', 0)).toBe('rest');
-    expect(occasionOf('morning', 'stroll', 2)).toBe('bye');
+    expect(occasionOf({ activity: 'work', still: true }, 0)).toBe('work');
+    expect(occasionOf({ activity: 'sleep', still: true }, 0)).toBe('rest');
+    expect(occasionOf({ activity: 'stroll', still: false }, 2)).toBe('bye');
   });
 
   it('fuori dalle regioni un abitato non entra nel sorteggio senza gente nella riserva; all’inizio sì, e se il mondo non ha altro', () => {

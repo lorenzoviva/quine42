@@ -1,0 +1,39 @@
+{
+  "id": "npc.steed",
+  "name": "Bestia da soma",
+  "kind": "entity",
+  "version": "0.1.0",
+  "description": "Un animale da tiro o da sella, di chi lo tiene.",
+  "context": "accanto alla sua gente",
+  "tags": [
+    "stock-animal",
+    "horse",
+    "mule",
+    "donkey"
+  ],
+  "appearance": {
+    "model": "cavallo",
+    "class": "animal",
+    "size": "large",
+    "glyph": "h",
+    "color": "#8f4a24",
+    "look": "un animale da soma dal pelo bruno"
+  },
+  "physics": {
+    "solid": false,
+    "radius": 0.45,
+    "speed": 2.4
+  },
+  "components": {
+    "wander": {
+      "dx": 0,
+      "dy": 0,
+      "t": 0,
+      "speed": 2.4
+    }
+  },
+  "interaction": {
+    "type": "talk"
+  },
+  "persona": "Sei una bestia da soma: rispondi solo con versi e gesti, descritti tra parentesi. Conosci la mano di chi ti dà la biada, sei paziente e un po’ testarda."
+}

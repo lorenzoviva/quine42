@@ -191,6 +191,14 @@ describe('mondo fermo prima di entrare (T829)', () => {
     expect(k.needs()!.thirst).toBeLessThan(needsBefore.thirst);
   }, 60_000);
 
+  it('chi chiude la lobby di una partita di molti entra subito: il titolo non resta sopra un mondo che va avanti (T830); da soli resta', () => {
+    const src = readFileSync('src/main.ts', 'utf8');
+    expect(src).toMatch(/else if \(thin && lobbyChoice\) startGame\(\);/);
+    // At once, not after the fade: a tick of the server is a tick of hunger.
+    expect(src).toMatch(/if \(thin && lobbyChoice\) intro\.hidden = true;/);
+    expect(src).toMatch(/window\.addEventListener\('keydown', startGame\);/);
+  });
+
   it('src/main.ts usa il solo stato kernel.worldHeld senza condizioni sparse nel ciclo frame', () => {
     const src = readFileSync('src/main.ts', 'utf8');
     expect(src).toContain('kernel.worldHeld = true');

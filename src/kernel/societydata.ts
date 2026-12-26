@@ -160,8 +160,27 @@ export interface SocietyForksSpec {
   minWeight: number;
 }
 
+/** Where somebody on their way is going, for the words of `SocietyDoing.ways`. */
+export const WAYS = ['home', 'work', 'square', 'bed', 'about'] as const;
+export type WayId = (typeof WAYS)[number];
+
+/** What one is seen doing now (T830), in the third person: a gesture they are at, the way they are on, who follows, waits, rides. */
+export interface SocietyDoing {
+  activities: Record<ActivityId, string>;
+  ways: Record<WayId, string>;
+  /** The gesture of who talks (`chat`) with nobody beside. */
+  alone: string;
+  follow: string;
+  stay: string;
+  aboard: string;
+}
+
 export interface SocietyWords {
   activities: ActivityRuleSpec[];
+  /** Since 0.2.0 of the module (T830): without them, the seed's of the language. */
+  doing?: SocietyDoing;
+  /** The words of each kind of animal, by its id (`cat`, `dog`…). */
+  animals?: Record<string, string[]>;
   relations: Record<string, RelationWordEntry>;
   traits: {
     axes: Record<TraitId, [string, string]>;
@@ -313,6 +332,10 @@ export interface SocietyData {
   readonly ventures: SocietyVenturesSpec;
   readonly forks: SocietyForksSpec;
   readonly words: SocietyWords;
+  /** What one is seen doing (T830): the module's words, or the seed's of the language. */
+  readonly doing: SocietyDoing;
+  /** Lowercased word of an animal → its kind (`cat`, `dog`…). */
+  readonly animalByWord: ReadonlyMap<string, string>;
   /** Lowercased relation word → relation kind id (`RELATION_GRAPH`). */
   readonly relationByWord: ReadonlyMap<string, string>;
   /** All lowercased words of binding relations (not loose). */
@@ -597,6 +620,24 @@ function checkWords(raw: unknown, at: string, errs: string[]): void {
     for (const k of ['askWandererItem', 'askWandererHelp', 'askNeighbourItem', 'askNeighbourHelp', 'situationItem', 'situationOther', 'chronicleItem', 'chronicleOther'])
       checkText(raw.forks[k], `${at}.forks.${k}`, 1, 160, errs);
   }
+  // what one is seen doing, the kinds of animal (T830)
+  if (raw.doing !== undefined) {
+    const d = raw.doing;
+    if (!isObj(d) || !isObj(d.activities) || !isObj(d.ways)) errs.push(`${at}.doing: activities e ways richiesti`);
+    else {
+      for (const a of ACTIVITIES) checkText(d.activities[a], `${at}.doing.activities.${a}`, 1, 60, errs);
+      for (const w of WAYS) checkText(d.ways[w], `${at}.doing.ways.${w}`, 1, 60, errs);
+      for (const k of ['alone', 'follow', 'stay', 'aboard']) checkText(d[k], `${at}.doing.${k}`, 1, 60, errs);
+    }
+  }
+  if (raw.animals !== undefined) {
+    if (!isObj(raw.animals) || Object.keys(raw.animals).length > 40) errs.push(`${at}.animals: al più 40 specie`);
+    else
+      for (const [id, words] of Object.entries(raw.animals)) {
+        if (!SIMPLE_ID.test(id)) errs.push(`${at}.animals: «${id.slice(0, 30)}» non è un id semplice`);
+        else checkPlainList(words, `${at}.animals.${id}`, 1, 24, 30, errs);
+      }
+  }
   // routines
   if (!isObj(raw.routines)) errs.push(`${at}.routines: oggetto richiesto`);
   else {
@@ -775,6 +816,9 @@ export function societyForLang(spec: SocietySpec, lang: WorldLanguage = DEFAULT_
     for (const end of words.plots.humanVerbs.endings) humanVerbSet.add(`${stem}${end}`.toLowerCase());
   }
   for (const w of words.plots.humanVerbs.words ?? []) humanVerbSet.add(w.toLowerCase());
+  const seed = SEED_SOCIETY_SPEC.words[lang] ?? SEED_SOCIETY_SPEC.words[DEFAULT_LANGUAGE]!;
+  const animalByWord = new Map<string, string>();
+  for (const [id, list] of Object.entries(words.animals ?? seed.animals ?? {})) for (const w of list) if (!animalByWord.has(w.toLowerCase())) animalByWord.set(w.toLowerCase(), id);
   const data: SocietyData = {
     spec,
     language: lang,
@@ -782,6 +826,8 @@ export function societyForLang(spec: SocietySpec, lang: WorldLanguage = DEFAULT_
     ventures: spec.ventures,
     forks: spec.forks,
     words,
+    doing: words.doing ?? seed.doing!,
+    animalByWord,
     relationByWord,
     bindingWords: [...new Set(bindingWords)],
     humanVerbSet,

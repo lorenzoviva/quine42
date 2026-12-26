@@ -7,7 +7,7 @@ local M = {}
 
 local ARRIVATO = 1.3
 local VICINO_SOLIDO = 1.7
-local CASA = 0.4
+local CASA = 0.2
 
 -- Still, doing what it does (the pose is drawn by the renderer).
 local function ferma(id, posa)

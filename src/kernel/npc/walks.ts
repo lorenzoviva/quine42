@@ -18,6 +18,8 @@ const WALK_EVERY = 0.05;
 const WALK_THERE = 1.3;
 /** In a small house one goes up to the place itself: a tile and more from it is still on the threshold, or outside, seen through the door. */
 const WALK_HOME = 0.4;
+/** Who goes to sleep (T830) goes nearer still: two beside each other have little between them. */
+const WALK_BED = 0.2;
 const WALK_BESIDE = 3;
 const WALK_BESIDE_WAIT = 2;
 /** Who has not moved for so long is stuck, and how long before the way is looked for again (seconds). */
@@ -30,6 +32,8 @@ interface Walk {
   /** The place they go to. */
   x: number;
   y: number;
+  /** Up to the place itself, and never settled in a doorway: who goes to sleep (T830). */
+  close?: boolean;
   /** On the way; there (or as near as one gets); no way goes there. */
   state: 'going' | 'there' | 'lost';
   /** Whether `'lost'` followed physical stalling (`WALK_STUCK`) rather than immediate lack of a route (T821). */
@@ -53,10 +57,10 @@ export class Walks {
   private readonly walks = new Map<Id, Walk>();
 
   /** Someone goes to a place; who has a trade with a program is walked by it (`sys.work`): only the goal, which it takes over. */
-  to(id: Id, place: { x: number; y: number }): void {
+  to(id: Id, place: { x: number; y: number }, close = false): void {
     this.host.ecs.set(id, 'goal', { x: place.x, y: place.y });
     if (this.host.ecs.has(id, 'job')) this.walks.delete(id);
-    else this.walks.set(id, { x: place.x, y: place.y, state: 'going', asked: -Infinity, px: NaN, py: NaN, since: this.host.time });
+    else this.walks.set(id, { x: place.x, y: place.y, ...(close ? { close } : {}), state: 'going', asked: -Infinity, px: NaN, py: NaN, since: this.host.time });
   }
 
   /** Someone goes nowhere: they walk about where they are. */
@@ -106,9 +110,12 @@ export class Walks {
       const stood = now - w.since;
       const next = stood < WALK_STUCK ? this.places.routeStep(p.x, p.y, w.x, w.y, ecs.get(id, 'body')?.r, true, true, p.z) : undefined;
       // The place itself is the next point only for who has nothing between it and them.
-      const near = d < WALK_THERE && this.host.houseAt(w.x, w.y) ? WALK_HOME : WALK_THERE;
-      if ((d < near && (!next || (next.x === w.x && next.y === w.y))) || (d < WALK_BESIDE && stood >= WALK_BESIDE_WAIT)) {
+      const near = w.close || (d < WALK_THERE && this.places.atDoor(p.x, p.y)) ? WALK_BED : d < WALK_THERE && this.host.houseAt(w.x, w.y) ? WALK_HOME : WALK_THERE;
+      if ((d < near && (!next || (next.x === w.x && next.y === w.y))) || (d < WALK_BESIDE && stood >= WALK_BESIDE_WAIT && !(w.close && this.places.atDoor(p.x, p.y)))) {
         w.state = 'there';
+        // In bed at once (T830): until the society's next second `sys.wander` would walk them about.
+        const act = w.close ? ecs.get(id, 'activity') : undefined;
+        if (act?.kind === 'sleep') act.still = true;
         ecs.set(id, 'goal', d < WALK_THERE ? { x: w.x, y: w.y } : { x: p.x, y: p.y });
         continue;
       }

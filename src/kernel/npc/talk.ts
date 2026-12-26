@@ -11,6 +11,7 @@ import { stretch } from '../coefficients';
 import { normName } from '../content';
 import { removeItem, type Inventory } from '../inventory';
 import { SOLO } from '../wandererIds';
+import type { Doings } from './doing';
 import type { NpcHost } from './host';
 import type { Mind, Relation } from './model';
 import type { People } from './people';
@@ -26,6 +27,7 @@ export class Talk {
     private readonly people: People,
     private readonly stories: Stories,
     private readonly speech: Speech,
+    private readonly doings: Pick<Doings, 'of'>,
   ) {}
 
   private greeted = new Map<string, number>();
@@ -40,11 +42,11 @@ export class Talk {
   /**
    * The line an individual says now without the Council (T664, § 8 point 7): one of their repertoire for the moment (asleep or in the evening at
    * rest, at work at work, else a greeting; now and then a farewell), or one of the words they already said to this wanderer; undefined when
-   * they have nothing of their own.
+   * they have nothing of their own. The moment is what they are doing (T830), whatever the hour.
    */
   lineOf(id: Id, identity: Pick<Identity, 'name' | 'repertoire'>, wanderer: string, turn: number): string | undefined {
     const said = this.people.individualOf(identity.name)?.said;
-    const occasion = occasionOf(this.host.phase(), this.host.ecs.get(id, 'activity')?.kind, turn);
+    const occasion = occasionOf(this.doings.of(id), turn);
     return pickLine({ name: identity.name, repertoire: identity.repertoire, said, wanderer, occasion, seed: this.host.config.seed, turn: turn + this.host.day() * 7 });
   }
 
@@ -54,6 +56,12 @@ export class Talk {
     const lb = this.lineOf(b, ib, ia.name, 0);
     if (la) this.host.speak(a, la);
     if (lb) this.speech.later(b, lb, this.host.time + 2.2);
+  }
+
+  /** Asleep, not on the way to bed (T830). */
+  private asleep(id: Id): boolean {
+    const a = this.host.ecs.get(id, 'activity');
+    return a?.kind === 'sleep' && a.still === true;
   }
 
   /** People who meet talk: by their relation, what they remember, the plots they are in. */
@@ -68,7 +76,7 @@ export class Talk {
         if (Math.hypot(pa.x - pb.x, pa.y - pb.y) > 2.4) continue;
         const ia: Identity = this.host.ecs.get(a, 'identity');
         const ib: Identity = this.host.ecs.get(b, 'identity');
-        if (this.host.ecs.get(a, 'activity')?.kind === 'sleep' || this.host.ecs.get(b, 'activity')?.kind === 'sleep') continue;
+        if (this.asleep(a) || this.asleep(b)) continue;
         const rel = ia.family?.find((f) => f.name === ib.name);
         const key = [ia.name, ib.name].sort().join('|');
         if ((this.greeted.get(key) ?? -1e9) > this.host.time - (rel ? 90 : 240)) continue;
@@ -90,12 +98,12 @@ export class Talk {
     this.lastTalk = this.host.time;
     const plots = readPlots(this.host.files());
     const day = this.host.day();
-    const as = (who: Identity, other: Identity, sheet: string | undefined, l?: Relation) => ({
+    const as = (id: Id, who: Identity, other: Identity, sheet: string | undefined, l?: Relation) => ({
       name: who.name,
       job: who.job ?? '',
       sheet,
       bond: l?.bond ?? who.family?.find((f) => f.name === other.name)?.bond,
-      does: this.people.routineNow(who)?.does ?? '',
+      does: this.host.ecs.alive.has(id) ? this.doings.of(id).text : '',
       memories: memorySummary(this.people.individualOf(who.name)?.memories?.filter((m) => !m.with || m.with === other.name || m.weight >= 3), 6),
       secrets: secretsOf(plots, who.name, day),
     });
@@ -103,7 +111,7 @@ export class Talk {
       // The Actor plays both from their sheets (T157); a dialogue is common, and so are the sheets it needs.
       const by = this.host.interpreter();
       const [sa, sb] = by.agent === 'actor' ? await Promise.all([this.people.ensureSheet(ia.name, COMUNE), this.people.ensureSheet(ib.name, COMUNE)]) : [undefined, undefined];
-      const r = await npcDialogue(this.host.council, as(ia, ib, sa, rel), as(ib, ia, sb), this.host.chunkAt(this.host.ecs.get(a, 'pos')?.x ?? 0, this.host.ecs.get(a, 'pos')?.y ?? 0)?.place?.name ?? 'qui', this.host.focusOn([ia.name, ib.name], this.host.ecs.get(a, 'pos')), by);
+      const r = await npcDialogue(this.host.council, as(a, ia, ib, sa, rel), as(b, ib, ia, sb), this.host.chunkAt(this.host.ecs.get(a, 'pos')?.x ?? 0, this.host.ecs.get(a, 'pos')?.y ?? 0)?.place?.name ?? 'qui', this.host.focusOn([ia.name, ib.name], this.host.ecs.get(a, 'pos')), by);
       r.lines.forEach((l, i) => this.speech.later(l.who === 'a' ? a : b, l.say, this.host.time + i * 2.6));
       if (r.memoryA) this.people.rememberAbout(ia.name, r.memoryA, ib.name, 1);
       if (r.memoryB) this.people.rememberAbout(ib.name, r.memoryB, ia.name, 1);
@@ -144,9 +152,8 @@ export class Talk {
     const name = identity?.name ?? m.name;
     let reply: NpcReply;
     try {
-      const now = this.people.routineNow(identity);
       const social = identity
-        ? `\nIl tuo mestiere: ${identity.job ?? '—'}. La tua famiglia: ${(identity.family ?? []).map((f) => `${f.bond} ${f.name}`).join(', ') || 'nessuno'}.${identity.story ? ` La tua storia: ${identity.story}` : ''}${now ? ` Adesso (${now.when}) stai: ${now.does}.` : ''}`
+        ? `\nIl tuo mestiere: ${identity.job ?? '—'}. La tua famiglia: ${(identity.family ?? []).map((f) => `${f.bond} ${f.name}`).join(', ') || 'nessuno'}.${identity.story ? ` La tua storia: ${identity.story}` : ''} Adesso (${this.host.phase()}): ${this.doings.of(id).text}.`
         : '';
       // The Actor plays from the Narrator's sheet (T157): written at the first line, paid by who talks.
       const by = this.host.interpreter();
