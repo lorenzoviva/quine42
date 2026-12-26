@@ -3,25 +3,25 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 26/12/2026 alle 17:46 CET, epoca 1295 (claude). Crediti: vedi `stato`.
+Aggiornato il 26/12/2026 alle 20:39 CET, epoca 1296 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
-- **Orchestratore su `claude`**: Claude `week (all models)` **60 %** (reset 31/12 17:00 CET), 5h **18 %** alle 17:28 (reset **20:00 CET**); `Gemini Models` settimana **9 %** (reset 29/12 06:08 CET); modalità **manuale** dal 23/12 00:46 CET: **due task su Claude insieme, con parsimonia** («Regole attive»).
-- **Il conto della settimana, rifatto sui dollari veri** (un punto vale circa 8 $, una finestra di 5 ore circa 60 $): un punto stimato ne costa 0,5 a sforzo `high`, 0,6 a `extra`, 1,2 a `max`. Fino al 31/12 servono circa 60 punti e ne restano 60: 36 i task (20 i quattro a `max`: `T832`, `T833`, `T837`, `T839`), 21 le Genesi e il giro sui tre mondi nuovi, il resto l'orchestratore. Se non bastano vanno a dopo il reset, in quest'ordine, `T823`, `T789`, `T839` (7 punti): non fermano le Genesi. Niente task su `fable`.
+- **Orchestratore su `claude`**: Claude `week (all models)` **59 %** (reset 31/12 17:00 CET), 5h **96 %** alle 20:35 (reset **01:20 CET** del 27/12); `Gemini Models` settimana **7 %** (reset 29/12 06:08 CET); modalità **manuale** dal 23/12 00:46 CET: **due task su Claude insieme, con parsimonia** («Regole attive»).
+- **Il conto della settimana, rifatto sulla giornata del 26/12:** 274 $ (196 di task, 77 di orchestratore) per 18 punti, cioè circa 15 $ a punto e non 8. Un punto stimato ne costa circa 0,4 a sforzo `high` e `extra`, 0,9 a `max`. Fino al 31/12 servono circa 55 punti e ne restano 59: 27 i task, con `T839` e `T789`; 21 le Genesi e il giro sui tre mondi nuovi; 6 l'orchestratore (un turno costa circa 2 $: chiudilo presto). Se non bastano vanno a dopo il reset, in quest'ordine, `T823`, `T789`, `T839`: non fermano le Genesi. Niente task su `fable`.
 - **Generatore (`claude`, abbonamento `api: false`):** acceso ma fermo, la sua lista è finita; le generazioni di `T840` e `T841` le lancia il task stesso con `npm run genera -- … --via coda`.
 - **Base `3d`:** kernel **0.14.67** (`T788`, ADR-0447, V-080); i primi liberi sono 0.14.68, ADR-0448, V-081. Suite intera fatta da `T788` sull'albero unito: 6 609 verdi; l'unico rosso del base (`lab/tests/ottima.test.ts`) l'ha tolto `T843`. Solo in questo worktree: 1 `docs/.tmp` in `documenti.test.ts` e, a una domanda di lancio aperta, «avvio.md d'esempio» di `pipeline.test.ts` (legge lo stato vivo).
 - **I mondi di `T743`** (fuori da git) sono in `.claude/worktrees/mondi-t743/universes/`: si leggono e si copiano, **mai si scrivono**. Le copie giocate dall'autore sono in `.claude/worktrees/beta-run-5/universes/` (tag `prima-della-run-5`): si leggono, servono a riprodurre le sue note.
 - **Gli universi dell'autore in `universes/` si riaprono tutti.** Le cartelle `beta-run-*` hanno il codice di prima: lì il `neapolis` della run 4 ha 306 commit e non va aperto col suo server.
 - **Il forte dell'autore** è `lab/mjx/models/handmade/forte-handmade-mj.xml` (detto da lui il 26/12: la traduzione corretta dal nostro vecchio MJ); `forte-handmade.xml` e le altre copie sono precedenti, e nessuno le tocca.
-- **Piattaforma:** col codice di `T815` dal 26/12 alle 17:22; spenta alle 17:42 con `ferma --dopo` perché l'autore riavvia il computer. Riparte con `node tools/pipeline/pipeline.mjs orchestra --porta 4242`. `npx vitest` va in ogni worktree. `AGENTS.md` a circa 47 KB su 54. **Accesso della CLI di Claude** valido fino al 22/01/2027 alle 18:14 CET, da ricordare all'autore dal 18/01.
+- **Piattaforma:** col codice di `T815` dal 26/12 alle 17:22; riaccesa alle 20:28 dopo il riavvio del computer (pagina su 4242, Chrome aperto). `npx vitest` va in ogni worktree. `AGENTS.md` a circa 47 KB su 54. **Accesso della CLI di Claude** valido fino al 22/01/2027 alle 18:14 CET, da ricordare all'autore dal 18/01.
 
 ## Pronti e priorità
 
 - **Lo step 47 è la priorità** (`T828`-`T842`, tutti approvati, dalle note della run 5: `docs/userchats/to-do-2026-12-26.md`), con una scadenza: **la run 6 pronta entro la sera del 30**, perché il credito API scade il 1° gennaio. Le cause lette nei file stanno già nei blocchi.
-- **Su `hydrogen`:** niente in corso. `T844` è nel base (il metro dell'«ottima» è alla `v2`, misurata sul forte giusto) e ha sbloccato `T837`. Lì niente altro fino al reset della settimana di Gemini.
-- **Su Claude, fino alle 20:00, `aspetta`** (risposto alle 17:38): i pronti più corti (2 %, `high`) durano da 75 a 110 minuti a 8-10 punti l'ora, e coi 18 rimasti, orchestratore compreso, la finestra può finire prima di loro. Aspettare non costa: di qui al 31 le finestre valgono circa tre volte i punti rimasti della settimana. **Al reset** `lancia T830` e `lancia T831 --rischio`; `T831` porta anche il tetto dell'Ingegnere a `max` da 0,60 a 1 $ (domanda 12, autore: B).
-- **L'ordine su Claude:** `T830` → `T832` (le pose) → `T833` (i mezzi di terra) → `T839` (il traffico); sull'altro posto `T831`, `T834`, `T837`, `T835`, `T838`, `T836`, `T828`, poi `T795` e `T813`. Tutto ciò che cambia quel che scrive una Genesi (`T831`, `T833`-`T838`, `T795`, `T813`) entra entro il **29 a mezzogiorno**; poi `T840` (i tre mondi nuovi al posto dei vecchi), `T841` (le altre tre Genesi, 6 ore l'una), `T842` (la run 6). Di tempo ce n'è: circa 25 ore di lavoro sul posto più lungo contro 66; il limite è la settimana.
+- **Su `hydrogen`:** niente fino al reset della settimana di Gemini. `T844` (il metro dell'«ottima» alla `v2`, sul forte giusto) è nel base e ha sbloccato `T837`.
+- **Su Claude, in corso dalle 20:31:** `T830` e `T831`, tutti e due col browser; task così durano di solito da 75 a 110 minuti. **Finito `T830`** `lancia T832 --rischio`; **finito `T831`** `lancia T834 --rischio`, non prima (stessi file). `T831` porta anche il tetto dell'Ingegnere a `max` da 0,60 a 1 $ (domanda 12, autore: B).
+- **L'ordine su Claude:** `T830` → `T832` (le pose) → `T833` (i mezzi di terra) → `T839` (il traffico); sull'altro posto `T831`, `T834`, `T837`, `T835`, `T838`, `T836`, `T828`, poi `T795` e `T813`. Tutto ciò che cambia quel che scrive una Genesi (`T831`, `T833`-`T838`, `T795`, `T813`) entra entro il **29 a mezzogiorno**; poi `T840` (i tre mondi nuovi al posto dei vecchi), `T841` (le altre tre Genesi, 6 ore l'una), `T842` (la run 6). Di tempo ce n'è: circa 25 ore di lavoro sul posto più lungo contro 63 (alle 20:30 del 26); il limite è la settimana.
 - **Gli arredi sono di ogni universo** (autore, 26/12): l'elenco lo scrive il Concilio alla Genesi, il tema del seme è solo il punto di partenza; semaforo, cartelli, idrante, parchimetro e cartellone valgono solo per `neapolis`. **Lo stesso per mezzi, mobili e stanze** (`T823`, in fondo alla coda): ai sei mondi dell'autore li dà poi il generatore, la run 6 non li aspetta.
 - **Se il tempo stringe:** la run 6 parte coi mondi pronti; si toglie `T841` dalle dipendenze di `T842`, poi `T813` e `T795` da quelle di `T841`.
 - **Coppie da evitare** (stessi file): `T834` con `T837` (`complex.ts`), con `T836`, `T831`, `T838` e `T795` (la Genesi e il censimento dei compiti); `T835` con `T833`, `T836` e `T838`; `T795` con `T838` (`contract.ts`, il censimento dei compiti); `T813` con `T830` (`minds.ts`).
@@ -33,6 +33,7 @@ Aggiornato il 26/12/2026 alle 17:46 CET, epoca 1295 (claude). Crediti: vedi `sta
 ## Attese dall'autore
 
 - Il credito API di Anthropic per la run 6 (`T842`): la run 5 ha speso 8,41 $ (`beta-run-5/universes/.anthropic-spend.json`), ne restano circa 80, fino al 31/12.
+- **Il disco C: ha 7,4 GB liberi** (26/12): 14 GB sono le cache vecchie del gioco nel suo Chrome (129 porte di `localhost` in `IndexedDB`, la causa che trovò `T177`). Gli ho dato in chat il comando per toglierle a Chrome chiuso, mentre nessun task usa il browser.
 - **Aperte a lungo termine:** D3.4 (Fase VI), `T45f` (`domande/T45f.md`), V1-V12 di D35 prima del lancio.
 
 ## Regole attive
@@ -45,5 +46,5 @@ Aggiornato il 26/12/2026 alle 17:46 CET, epoca 1295 (claude). Crediti: vedi `sta
 
 ## Ultime 2 epoche
 
-- **1294 (claude):** `T824` e `T843` nel base; domanda 12 chiusa (B, in `T831`); il forte giusto detto dall'autore: `T844` nuovo, su `hydrogen`; su Claude `aspetta` fino al reset delle 20:00.
-- **1295 (claude):** `ferma --dopo` chiesta dall'autore per riavviare il computer, con il solo `T844` in corso; `T844` è finito prima dello spegnimento ed è nel base: al riavvio niente da integrare, su Claude si aspettano le 20:00.
+- **1295 (claude):** `ferma --dopo` chiesta dall'autore per riavviare il computer; `T844` finito prima dello spegnimento e nel base.
+- **1296 (claude):** pipeline riaccesa alle 20:28, niente da integrare; lanciati `T830` e `T831`; rifatto il conto della settimana (15 $ a punto).
