@@ -2,7 +2,7 @@
      (A), the heights (B), the full scale (C). What changes: the courtyard grows with the box (its arms stop at random, not after a
      number of cells), barracks stand against the walls, and the detail at full scale runs a piece at a time: stairs, battlements,
      arrow slits look at most as far as a stair is long. -->
-<sequence values="BNE" size="500 500 150" symmetry="(xy)" ground="E" origin="bottom">
+<sequence values="BNE" size="500 500 170" symmetry="(xy)" ground="E" origin="bottom">
   <map scale="1/4 1/4 1/4" values="BNEaxWOTtGKkvrfRFCsedPpcijunbhHwzIlog">
     <rule in="E" out="E"/>
     <rule in="N" out="N"/>
@@ -10,6 +10,9 @@
     <!-- the lot: z where the courtyard may grow, five cells from the edge (walls and towers take the rest) -->
     <prl in="***/*E*/***" out="***/*z*/***"/>
     <prl in="Ez" out="*E" steps="4"/>
+    <prl in="* E" out="E B" steps="4"/>
+    <prl in="* z" out="z B" steps="4"/>
+    <prl in="* N" out="N B" steps="4"/>
 
 
     <!-- the courtyard: a rectangle with random sides around the centre -->
@@ -138,7 +141,7 @@
     <one steps="4" in="WWWWWWWWWW/xxxxxxxxxx/xxxxxxxxxx/xxxxxxxxxx/xxxxxxxxxx/xxxxxxxxxx/xxxxxxxxxx" out="**********/*IIIIIIII*/*IIIIIIII*/*IIIIIIII*/*IIIIIIII*/**********/**********"/>
     
     <!-- two towers at the gate's corners-->
-    <all in="OOOG" out="TOOG" simmetry="(x)"/>
+    <all in="OOOG" out="TOOG"/>
 
     <!-- towers on the outer corners, 5 x 5, and along the long walls one every twenty cells at least -->
     <all in="EEEEEEEE/EOOOOOOO/EO******/EO******/EO******/EO******/EO******/EO******" out="EEEEEEEE/ETOOOOOO/EO******/EO******/EO******/EO******/EO******/EO******" steps="1" symmetry="(xy)"/>
@@ -246,7 +249,7 @@
         <prl in="#4" out="D"/>
         <prl in="#5" out="k"/>
         <!-- raises floor for upper floor --> 
-        <prl in="BBBBBB/BBBBBB/BBBBBB/BBBBBB FFFFFFF/FBBBBBF/FBBBBBF/FBBBBBF" out="BrrrrrB/BrrrrrB/BrrrrrB/BrrrrrB FFFFFFF/FRRRRRF/FRRRRRF/FRRRRRF" steps="1" symmetry="(xy)"/>
+        <prl in="BBBBBBB/BBBBBBB/BBBBBBB/BBBBBBB FFFFFFF/FBBBBBF/FBBBBBF/FBBBBBF" out="BrrrrrB/BrrrrrB/BrrrrrB/BrrrrrB FFFFFFF/FRRRRRF/FRRRRRF/FRRRRRF" steps="1" symmetry="(xy)"/>
         <prl in="B F" out="r F" steps="1" symmetry="()"/>
         <prl in="B r" out="r R" steps="4" symmetry="()"/>
       </sequence>
@@ -289,15 +292,12 @@
       <rule in="D" out="DDDD/DDDD/DDDD/DDDD DDDD/DDDD/DDDD/DDDD DDDD/DDDD/DDDD/DDDD DDDD/DDDD/DDDD/DDDD"/>
 
 
-      <!-- C. The detail at full scale, a piece at a time: two stairs (22 and 34 voxels), the margin is as wide -->
-      <pieces piece="128" margin="40">
-        <!-- the long stairs: climbs 17 steps (34 voxels) start on the second row of i, then 2 up and 1 forward; under them solid -->
-        <all in="BBB iij" out="UY* ***" steps="1"/>
-        <all in="*BB *B* UY*" out="*UY *Q* QQ*" steps="17"/>
-        <all in="Q B" out="* Q" symmetry="()"/>
-        <!-- cleaning -->
-        <prl><rule in="i" out="A"/><rule in="j" out="A"/><rule in="Y" out="Q"/><rule in="U" out="Q"/></prl>
-      </pieces>
+      <!-- the long stairs: climbs 17 steps (34 voxels) start on the second row of i, then 2 up and 1 forward; under them solid -->
+      <all in="BBB iij" out="UY* ***" steps="1"/>
+      <all in="*BB *B* UY*" out="*UY *Q* QQ*" steps="17"/>
+      <all in="Q B" out="* Q" symmetry="()"/>
+      <!-- cleaning -->
+      <prl><rule in="i" out="A"/><rule in="j" out="A"/><rule in="Y" out="Q"/><rule in="U" out="Q"/></prl>
 
       <!-- enlarge the wall inner corridor -->
       <all in="SSSSSSSSSSSS/SSSSSSSSSSSS/SSSSSSSSSSSS/SSSSSSSSSSSS/SSSSzzzzzzzz/SSSSzzzzzzzz/SSSSzzzzzzzz/SSSSzzzzzzzz/SSSSzzzzSSSS/SSSSzzzzSSSS/SSSSzzzzSSSS/SSSSzzzzSSSS"
@@ -329,45 +329,41 @@
       <prl in="TTTTTTTTTTTT TTTTTTTTTTTT TTTTTTTTTTTT TTTTTTTTTTTT TzzzzzzzzzzT" out="TTTTTzzTTTTT TTTzzzzzzTTT TTzzzzzzzzTT TTzzzzzzzzTT TzzzzzzzzzzT" symmetry="(xy)"/>
       
       <!-- creates the wall stairs -->
-      <pieces piece="128" margin="40">
-        <!-- the short stairs: climbs 11 steps (22 voxels) start on the second row of s, then 2 up and 1 forward; under them solid -->
-        <all in="BBB sse" out="UY* ***" steps="1"/>
-        <all in="*BB *B* UY*" out="*UY *Q* QQ*" steps="11"/>
-        <all in="Q B" out="* Q" symmetry="()"/>
-        <!-- battlements: a parapet one voxel thick on the outer edge of walls, towers, gatehouse and keep -->
-        <all in="B* [OTGKS]B" out="M* **" steps="1"/>
-        <all in="B M" out="M *" steps="3" symmetry="()"/>
-        <all in="MMMMMM MMMMMM MMMMMM MMMMMM" out="BBMMBB BBMMBB MMMMMM MMMMMM"/> 
-        <!-- cleaning -->
-        <prl><rule in="E" out="B"/><rule in="s" out="A"/><rule in="e" out="A"/><rule in="Y" out="Q"/><rule in="U" out="Q"/></prl>
-      </pieces>
+      <!-- the short stairs: climbs 11 steps (22 voxels) start on the second row of s, then 2 up and 1 forward; under them solid -->
+      <all in="BBB sse" out="UY* ***" steps="1"/>
+      <all in="*BB *B* UY*" out="*UY *Q* QQ*" steps="11"/>
+      <all in="Q B" out="* Q" symmetry="()"/>
+      <!-- cleaning -->
+      <prl><rule in="E" out="B"/><rule in="s" out="A"/><rule in="e" out="A"/><rule in="Y" out="Q"/><rule in="U" out="Q"/></prl>
       
-        <!-- fill the missing voxel gap in stairs -->
-        <all in="SBQ" out="SQQ" steps="1" symmetry="(xy)"/>
-        <all in="SBBQ" out="SQQQ" steps="1" symmetry="(xy)"/>
+      <!-- battlements: a parapet one voxel thick on the outer edge of walls, towers, gatehouse and keep -->
+      <all in="B* [OTGKS]B" out="M* **" steps="1"/>
+      <all in="B M" out="M *" steps="3" symmetry="()"/>
+      <all in="MMMMMM MMMMMM MMMMMM MMMMMM" out="BBMMBB BBMMBB MMMMMM MMMMMM"/> 
 
-        <!-- remove the in front of the stairs -->    
-        <all in="B/M Q/S" out="B/B Q/S" steps="1" symmetry="(xy)"/>
-        <all in="M B" out="B B" steps="4" symmetry="()"/>
+      <!-- fill the missing voxel gap in stairs -->
+      <all in="SBQ" out="SQQ" steps="1" symmetry="(xy)"/>
+      <all in="SBBQ" out="SQQQ" steps="1" symmetry="(xy)"/>
+
+      <!-- remove the in front of the stairs -->    
+      <all in="B/M Q/S" out="B/B Q/S" steps="1" symmetry="(xy)"/>
+      <all in="M B" out="B B" steps="4" symmetry="()"/>
 
 
-      <!-- creates the internal wooden stairs -->
-      <pieces piece="128" margin="40">
-        <!-- the short stairs: climbs 11 steps (22 voxels) start on the second row of s, then 2 up and 1 forward; under them solid -->
-        <all in="BBB #8#8#9" out="UY* ***" steps="1"/>
-        <all in="*BB *B* UY*" out="*UY *f* ff*" steps="11"/>
-        <all in="f B" out="* f" symmetry="()"/>
-        <!-- cleaning -->
-        <prl><rule in="#8" out="f"/><rule in="#9" out="f"/><rule in="Y" out="f"/><rule in="U" out="f"/></prl>
-        <!-- connects the stairs with the upper floor and enlarge the base -->
-        <all in="BBBBBB BBBBff BBBBBf" 
-            out="BBBBBB #9#9#9#9#9f BBBBBf" steps="1"/>
-        <all in="#9#9#9#9#9f BBBBBf" 
-            out="#9#9#9#9#9f #9#9#9#9#9f" steps="22"/>
-        <prl in="#9" out="f" />
-      </pieces>
+      <!-- the short stairs: climbs 11 steps (22 voxels) start on the second row of s, then 2 up and 1 forward; under them solid -->
+      <all in="BBB #8#8#9" out="UY* ***" steps="1"/>
+      <all in="*BB *B* UY*" out="*UY *f* ff*" steps="11"/>
+      <all in="f B" out="* f" symmetry="()"/>
+      <!-- cleaning -->
+      <prl><rule in="#8" out="f"/><rule in="#9" out="f"/><rule in="Y" out="f"/><rule in="U" out="f"/></prl>
+      <!-- connects the stairs with the upper floor and enlarge the base -->
+      <all in="BBBBBBB BBBBBff BBBBBBf" 
+          out="BBBBBBB #9#9#9#9#9#9f BBBBBBf" steps="1"/>
+      <all in="#9#9#9#9#9#9f BBBBBBf" 
+          out="#9#9#9#9#9#9f #9#9#9#9#9#9f" steps="22"/>
+      <prl in="#9" out="f" />
      
-       <!-- places floor on top of walls -->
+      <!-- places floor on top of walls -->
       <all in="B z" out="B D"/>
       <!-- places floor on top of towers -->
       <all in="B g" out="B D"/>
@@ -384,81 +380,14 @@
       <all in="g" out="B" steps="1" symmetry="()"/>
 
 
-      <!-- arrow slits on the outer faces: a one in pieces picks in its piece, its steps are the piece's (5 in each of nine pieces, as the 40 of the whole fort) -->
-        <prl p="0.0002" in="
-          BTB/BTB/BTB/BTB 
-          BTB/BTB/BTB/BTB 
-          BTB/BTB/BTB/BTB 
-          BTB/BTB/BTB/BTB 
-          BTB/BTB/BTB/BTB 
-          BTB/BTB/BTB/BTB 
-          BTB/BTB/BTB/BTB 
-          BTB/BTB/BTB/BTB 
-          BTB/BTB/BTB/BTB 
-          BTB/BTB/BTB/BTB 
-          **B/**B/**B/**B" 
-          out="
-          ***/*L*/*L*/*** 
-          ***/*L*/*L*/*** 
-          ***/*L*/*L*/*** 
-          ***/*L*/*L*/*** 
-          ***/*L*/*L*/*** 
-          ***/*L*/*L*/*** 
-          ***/***/***/*** 
-          ***/***/***/*** 
-          ***/***/***/*** 
-          ***/***/***/*** 
-          ***/***/***/***"/>
-        <prl  p="0.0002" in="
-          BTB/BTB/BTB/BTB 
-          BTB/BTB/BTB/BTB 
-          BTB/BTB/BTB/BTB 
-          BTB/BTB/BTB/BTB 
-          BTB/BTB/BTB/BTB 
-          BTB/BTB/BTB/BTB 
-          BTB/BTB/BTB/BTB 
-          BTB/BTB/BTB/BTB 
-          BTB/BTB/BTB/BTB 
-          BTB/BTB/BTB/BTB 
-          D**/D**/D**/D**" 
-          out="
-          ***/*L*/*L*/*** 
-          ***/*L*/*L*/*** 
-          ***/*L*/*L*/*** 
-          ***/*L*/*L*/*** 
-          ***/*L*/*L*/*** 
-          ***/*L*/*L*/*** 
-          ***/***/***/*** 
-          ***/***/***/*** 
-          ***/***/***/*** 
-          ***/***/***/*** 
-          ***/***/***/***"/>
-           <prl  p="0.012" in="
-          BKKKKB/BKKKKB/BKKKKB/BKKKKB 
-          BKKKKB/BKKKKB/BKKKKB/BKKKKB 
-          BKKKKB/BKKKKB/BKKKKB/BKKKKB 
-          BKKKKB/BKKKKB/BKKKKB/BKKKKB 
-          BKKKKB/BKKKKB/BKKKKB/BKKKKB 
-          BKKKKB/BKKKKB/BKKKKB/BKKKKB 
-          BKKKKB/BKKKKB/BKKKKB/BKKKKB 
-          BKKKKB/BKKKKB/BKKKKB/BKKKKB 
-          BKKKKB/BKKKKB/BKKKKB/BKKKKB 
-          BKKKKB/BKKKKB/BKKKKB/BKKKKB 
-          [ADF]*****/[ADF]*****/[ADF]*****/[ADF]*****" 
-          out="
-          ******/*LLLL*/*LLLL*/****** 
-          ******/*LLLL*/*LLLL*/****** 
-          ******/*LLLL*/*LLLL*/****** 
-          ******/*LLLL*/*LLLL*/****** 
-          ******/*LLLL*/*LLLL*/****** 
-          ******/*LLLL*/*LLLL*/****** 
-          ******/******/******/******
-          ******/******/******/******
-          ******/******/******/******
-          ******/******/******/******
-          ******/******/******/******"/>
+      <!-- arrow slits on the outer faces -->
+      <prl p="0.0002" in="BTB/BTB/BTB/BTB BTB/BTB/BTB/BTB BTB/BTB/BTB/BTB BTB/BTB/BTB/BTB BTB/BTB/BTB/BTB BTB/BTB/BTB/BTB BTB/BTB/BTB/BTB BTB/BTB/BTB/BTB BTB/BTB/BTB/BTB BTB/BTB/BTB/BTB **B/**B/**B/**B"
+         out="***/*L*/*L*/*** ***/*L*/*L*/*** ***/*L*/*L*/*** ***/*L*/*L*/*** ***/*L*/*L*/*** ***/*L*/*L*/*** ***/***/***/*** ***/***/***/*** ***/***/***/*** ***/***/***/*** ***/***/***/***"/>
+      <prl p="0.0002" in="BTB/BTB/BTB/BTB BTB/BTB/BTB/BTB BTB/BTB/BTB/BTB BTB/BTB/BTB/BTB BTB/BTB/BTB/BTB BTB/BTB/BTB/BTB BTB/BTB/BTB/BTB BTB/BTB/BTB/BTB BTB/BTB/BTB/BTB BTB/BTB/BTB/BTB D**/D**/D**/D**" 
+         out="***/*L*/*L*/*** ***/*L*/*L*/*** ***/*L*/*L*/*** ***/*L*/*L*/*** ***/*L*/*L*/*** ***/*L*/*L*/*** ***/***/***/*** ***/***/***/*** ***/***/***/*** ***/***/***/*** ***/***/***/***"/>
+      <prl p="0.012" in="BKKKKB/BKKKKB/BKKKKB/BKKKKB BKKKKB/BKKKKB/BKKKKB/BKKKKB BKKKKB/BKKKKB/BKKKKB/BKKKKB BKKKKB/BKKKKB/BKKKKB/BKKKKB BKKKKB/BKKKKB/BKKKKB/BKKKKB BKKKKB/BKKKKB/BKKKKB/BKKKKB BKKKKB/BKKKKB/BKKKKB/BKKKKB BKKKKB/BKKKKB/BKKKKB/BKKKKB BKKKKB/BKKKKB/BKKKKB/BKKKKB BKKKKB/BKKKKB/BKKKKB/BKKKKB [ADF]*****/[ADF]*****/[ADF]*****/[ADF]*****" 
+         out="******/*LLLL*/*LLLL*/****** ******/*LLLL*/*LLLL*/****** ******/*LLLL*/*LLLL*/****** ******/*LLLL*/*LLLL*/****** ******/*LLLL*/*LLLL*/****** ******/*LLLL*/*LLLL*/****** ******/******/******/****** ******/******/******/****** ******/******/******/****** ******/******/******/****** ******/******/******/******"/>
       <all in="#10" out="B"/>
-      <!-- <prl in="*LL*" out="LBBL"/> -->
       <prl in="L" out="B"/>
     </map>
   </map>
@@ -466,13 +395,13 @@
 <color symbol="g" value="00ff00" name="tmp"/>
 
   <color symbol="A" value="a89c84" name="selciato"/>
-  <color symbol="D" value="ada799" name="pavimento terrazze e camminatoio"/>
+  <color symbol="D" value="ada799" alpha="0.45" name="pavimento terrazze e camminatoio"/>
   <color symbol="V" value="c2b391" name="strada"/>
   <color symbol="S" value="8a8a86" name="mura"/>
   <color symbol="O" value="77776f" name="mura esterne"/>
   <color symbol="T" value="6e6c66" name="torre"/>
   <color symbol="G" value="5d5a52" name="torre porta"/>
-  <color symbol="K" value="9a958a" name="mastio"/>
+  <color symbol="K" value="9a958a" alpha="0.45" name="mastio"/>
   <color symbol="M" value="b0aca2" name="merli"/>
   <color symbol="f" value="7a5a3c" name="pavimento di legno"/>
   <color symbol="F" value="5e4630" name="solaio"/>
