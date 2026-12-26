@@ -10552,7 +10552,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Versione: non sale (`src/kernel/` non si tocca).
 - Quando è fatto: test e typecheck verdi; riga `CONFINE: infrastruttura`; commit su `task/T824`.
 
-### T825 · Integrare T817 sopra T819 — `da fare`
+### T825 · Integrare T817 sopra T819 — `fatto` (`ad9e438f`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
 - Step: —
 - Confine: bugfix, quello di `T817` (il disegno di pioggia, luci e incantesimi) → espone: niente; il merge non aggiunge altro
@@ -10565,3 +10565,4 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Test: typecheck nel suo turno; poi `npx vitest run` sui file di `T817` (`ambiente`, `thin`, `sicurezza/effetti`), di `T819` (`famiglie`, `offline-altrove`), e `contratto`, `documenti`, `npc-architecture`, `kernel-version`, tutta `tests/sicurezza/`. La suite intera no: la fa sul base il primo task che finisce dopo questo. I rossi per file fuori da git del worktree del base (`forte-handmade`, `docs/.tmp`) qui non ci sono.
 - Browser: no (`T817` l'ha già fatto).
 - Quando è fatto: typecheck e quei test verdi, righe `CONFINE:` e Sicurezza, commit su `task/T825`.
+- Esito: integrato `task/T817` sopra `T819` su `task/T825` (`ad9e438f`), versione `0.14.64` (inclusa `V-077` in `docs/sicurezza/registro.md` e `docs/catture/T817/README.md`), verificati i diff di `kernel.ts` e `thin.ts`, rigenerato `docs/glossario-censimento.md` e verificato `contratto`, `typecheck` e i 71 file di test indicati (1039 test verdi). Non provata la suite intera (da eseguire sul base come da indicazioni del task). Sicurezza: nessuna superficie nuova, `V-077` estesa da `T817` a luci ed incantesimi con prove verdi in `tests/sicurezza/`.

@@ -50,6 +50,11 @@
   alone (al più 6) più `flash`, la luce degli incantesimi, che il più forte prende quando nessun incantesimo la usa; una scossa sposta la camera di al più 0,25 caselle (`SHAKE_MOST`), meno da lontano,
   mai con `prefers-reduced-motion`. L'alone non tocca l'alfa, che è la maschera del bloom. Nei primi tre fotogrammi ogni materiale disegna un niente, perché il primo effetto non aspetti i programmi. Con la
   corona, in uno studio e in viaggio lo strato si svuota.
+- **Le luci non scattano** (T817, V-077; `src/render/steadylights.ts`, puro): le otto luci puntiformi di lampade, fuochi e incantesimi (`light`, `Lights` in `entities.ts`)
+  sono posti che vanno da niente a tutto in un secondo e tornano in altrettanto, e prendono un'altra lampada solo da spenti; allo stesso passo cambiano colore e portata, e seguono la
+  loro lampada fino a 14 caselle al secondo. Un modulo che accende e spegne a ogni tick, cambia colore, sposta o rifà la sua luce non fa lampeggiare lo schermo: tre volte al secondo la luce si
+  muove di un sesto, più in fretta di meno. Misurato (`lab/banco/a-schermo/`, la luminanza media del centro dello schermo, di notte): prima 30 lampi al secondo, dopo nessuno. Il bagliore di
+  un incantesimo (`spell:cast`) entra nel conto dei lampi forti (`Kernel.strongLight`).
 - **Bozze di prova**: `kernel.sampleDrafts()` (una boscosa, una aperta, una con acqua, scelte in modo deterministico) è dove il
   validatore prova i programmi degli ambienti e dove il campionario li mostra.
 - **Mappa** (ADR-0011, 0040): caselle colorate per terreno, strati `ground floor wall door liquid vegetation rock`: l'acqua è
