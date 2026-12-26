@@ -1,0 +1,100 @@
+{
+ "version": "v2",
+ "file": "lab/mjx/models/handmade/forte-handmade-mj.xml",
+ "sha256": "baf301d91c0e1b77de8f102db5709324b1d7c50f8892859d7ca0bd8a0ae87430",
+ "commit": "09f7eb49",
+ "date": "2026-12-26",
+ "vpt": 10,
+ "box": [
+  500,
+  500,
+  148
+ ],
+ "seeds": [
+  {
+   "seed": 1,
+   "ms": 5682,
+   "traits": {
+    "footprintTiles": 1163,
+    "courtyard": 0.4325829658853562,
+    "courtyardBends": 22,
+    "wallBends": 50,
+    "corners": 54,
+    "cornerTowers": 0.9629629629629629,
+    "towers": 14,
+    "wallHeight": 1.6888889312744142,
+    "topHeight": 7.466666666666666,
+    "skyline": 4,
+    "storeys": 5,
+    "upperStoreys": 4,
+    "roomFloors": 12,
+    "crenels": 0.8139462163852408,
+    "openings": 0.15447154471544716,
+    "keepFromGate": 0.28767236212676983
+   }
+  },
+  {
+   "seed": 2,
+   "ms": 5332,
+   "traits": {
+    "footprintTiles": 1409,
+    "courtyard": 0.5831045271694018,
+    "courtyardBends": 27,
+    "wallBends": 52,
+    "corners": 56,
+    "cornerTowers": 0.9464285714285714,
+    "towers": 17,
+    "wallHeight": 1.674074045817057,
+    "topHeight": 5.866666666666667,
+    "skyline": 6,
+    "storeys": 4,
+    "upperStoreys": 3,
+    "roomFloors": 9,
+    "crenels": 0.8326023391812866,
+    "openings": 0.10282651072124756,
+    "keepFromGate": 0.21239115945507991
+   }
+  },
+  {
+   "seed": 3,
+   "ms": 5307,
+   "traits": {
+    "footprintTiles": 1377,
+    "courtyard": 0.4900999803960008,
+    "courtyardBends": 23,
+    "wallBends": 45,
+    "corners": 49,
+    "cornerTowers": 0.8979591836734694,
+    "towers": 13,
+    "wallHeight": 1.6888889312744142,
+    "topHeight": 4.266666666666667,
+    "skyline": 6,
+    "storeys": 3,
+    "upperStoreys": 2,
+    "roomFloors": 6,
+    "crenels": 0.8325110360945209,
+    "openings": 0.098415995845235,
+    "keepFromGate": 0.1675336385570099
+   }
+  }
+ ],
+ "traits": {
+  "footprintTiles": 1316.333,
+  "courtyard": 0.502,
+  "courtyardBends": 24,
+  "wallBends": 49,
+  "corners": 53,
+  "cornerTowers": 0.936,
+  "towers": 14.667,
+  "wallHeight": 1.684,
+  "topHeight": 5.867,
+  "skyline": 5.333,
+  "storeys": 4,
+  "upperStoreys": 3,
+  "roomFloors": 9,
+  "crenels": 0.826,
+  "openings": 0.119,
+  "keepFromGate": 0.223
+ },
+ "variety": 0.835
+}

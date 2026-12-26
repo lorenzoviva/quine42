@@ -10886,7 +10886,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: il test verde col forte di oggi; il README del banco dice la regola nuova, e in fondo ad ADR-0210 una riga con la data (l'ADR non si riscrive); righe `CONFINE: infrastruttura` e Sicurezza; commit su `task/T843`.
 - Esito: `lab/tests/ottima.test.ts` e il banco leggono la copia ferma `forte-<version>.xml` (`referenceXmlPath` in `lab/banco/riferimento/ottima.ts`), estratto `forte-v1.xml` da `394783b5` in LF con SHA-256 `55a918f7…`, `banco-ottima.ts --riferimento` salva la copia accanto alle misure e `--solo` avvisa senza fallire; verdi i 34 test mirati (anche con modifica temporanea poi annullata su `forte-handmade.xml`) e `npm run typecheck` nel turno; non eseguite la suite intera né una `--versione v2`.
 
-### T844 · Il metro dell'«ottima», versione 2: il forte giusto è `forte-handmade-mj.xml` — `da fare`
+### T844 · Il metro dell'«ottima», versione 2: il forte giusto è `forte-handmade-mj.xml` — `fatto` (`14a974f3`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
 - Step: 47
 - Confine: infrastruttura (il riferimento e il suo banco, in `lab/`) → espone: niente
@@ -10901,3 +10901,4 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Versione: non sale (`src/kernel/` non si tocca).
 - Quando è fatto: il test verde sulla `v2`; README, `lotti.md` («Il riferimento dell'ottima») e, in fondo ad ADR-0210, una riga con la data; `git status` pulito su `lab/mjx/models/handmade/`; righe `CONFINE: infrastruttura` e Sicurezza; commit su `task/T844`.
 - Dipende da: T843
+- Esito: aggiornato il riferimento dell'ottima alla v2 su `lab/mjx/models/handmade/forte-handmade-mj.xml` (`forte-v2.json/.xml/.png/-viste.txt`, `REFERENCE_VERSION = 'v2'`), confrontati i tratti di v1 e v2 nel README del banco (in v2 salgono cortile 50,2 % vs 45,8 %, torri 14.7 vs 9.7, piani raggiunti 4 vs 3.3, in quota 3 vs 2.3, con stanze 9 vs 6.3; scendono `keepFromGate` 0,223 vs 0,573, `skyline` 5.3 vs 7.3 e `variety` 0.835 vs 0.929), rifatti `giudizi.json` e `tabella.md` contro v2 (tutti e 16 i forti finiscono, Scultori 4,5–6,2/10), aggiornati `lotti.md` e `ADR-0210`, `forte-v1.*` e `forte-v1-lab3d.png` lasciati come storia e `lab/mjx/models/handmade/` pulito; verdi i 29 test di `lab/tests/ottima.test.ts` e `tests/documenti.test.ts` e `npm run typecheck` nel turno; non eseguite la suite intera né la foto 3D della v2
