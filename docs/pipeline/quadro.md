@@ -3,27 +3,27 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 26/12/2026 alle 02:00 CET, epoca 1273 (claude). Crediti: vedi `stato`.
+Aggiornato il 26/12/2026 alle 02:20 CET, epoca 1274 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
-- **Orchestratore su `claude`**: Claude `week (all models)` **78 %** (reset 31/12 17:00 CET), 5h **93 %** alle 02:00 (reset **05:00 CET**); `Gemini Models` settimana **42 %** (reset 29/12 06:08 CET) e 5h **72 %** (reset **03:27 CET**); `agy-opus`/`agy-sonnet` **100 %**; modalità **manuale** dal 23/12 00:46 CET: **due task su Claude insieme, con parsimonia** («Regole attive»).
+- **Orchestratore su `claude`**: Claude `week (all models)` **78 %** (reset 31/12 17:00 CET), 5h **90 %** alle 02:17 (reset **05:00 CET**); `Gemini Models` settimana **37 %** (reset 29/12 06:08 CET) e 5h **54 %** (reset **03:27 CET**); `agy-opus`/`agy-sonnet` **100 %**; modalità **manuale** dal 23/12 00:46 CET: **due task su Claude insieme, con parsimonia** («Regole attive»).
 - **Generatore (`claude`, abbonamento `api: false`):** acceso ma fermo, la sua lista è finita; `orichalcum (giro modelli-mancanti)` è al tetto del 5 % fino al 31/12 17:00 CET.
 - **Base `3d`:** kernel **0.14.59** (`T743`, `73e60cd0`, ADR-0440); suite intera verde nel suo ramo con `T784` e `T816` dentro (6 462 test). Primi liberi **ADR-0441**, **V-078**. Rossi solo locali di questo worktree, da file dell'autore: 2 `forte-handmade`, 1 `docs/.tmp` in `documenti.test.ts`; a una domanda di lancio aperta anche «avvio.md d'esempio» di `pipeline.test.ts` (legge lo stato vivo).
 - **I mondi di `T743`** sono salvi in `.claude/worktrees/mondi-t743/` (fuori da git, confrontati con gli originali prima di integrare): `universes/neapolis` 463 commit, `orichalcum` 421, `aurora` 403; `coda-*` (le risposte vere), `copie/neapolis-genesi` (subito dopo la Genesi), `genesi-*.json`. Si leggono e si copiano, **mai si scrivono né si tolgono**: li usano `T789` e `T818`-`T821`, e sono i mondi della domanda D/T743.
 - **Il difetto dei trecento commit è corretto nel base** (`server/universeStore.ts`): gli universi dell'autore in `universes/` si riaprono, **tranne `aurora-012`**: è di ottobre e nella sua storia un commit «genesi:» non c'è, quindi la chiederebbe ancora (punto 5 di `T818`; detto all'autore). Resta anche nelle cartelle `beta-run-*`, che hanno il codice di prima: lì il `neapolis` della run 4 ha 306 commit e non va aperto col suo server.
-- **Piattaforma:** riavviata alle 01:57 del 26/12 col codice di `T812`, `T814` e `T816`, tutto a posto: `.bin` rifatto (nel base e nei worktree `npx vitest` è 4.1.12, `tsc` 5.6.3; nota di memoria corretta), pagina su 4242 viva. `T648` (ADR-0331), `T692` (ADR-0356), `T693` (`.pipeline/PIANO.md`), `T794` (ADR-0418), `T799` attivi; graphify tolto (`T766`). `AGENTS.md` a circa 47 KB su 54. **Accesso della CLI di Claude** valido fino al 22/01/2027 alle 18:14 CET, da ricordare all'autore dal 18/01.
+- **Piattaforma:** riavviata alle 01:57 del 26/12 col codice di `T812`, `T814` e `T816`; **`T815` è nel base ma vale dal prossimo riavvio** («Pronti e priorità»). Tutto a posto: `.bin` rifatto (nel base e nei worktree `npx vitest` è 4.1.12, `tsc` 5.6.3; nota di memoria corretta), pagina su 4242 viva. `T648` (ADR-0331), `T692` (ADR-0356), `T693` (`.pipeline/PIANO.md`), `T794` (ADR-0418), `T799` attivi; graphify tolto (`T766`). `AGENTS.md` a circa 47 KB su 54. **Accesso della CLI di Claude** valido fino al 22/01/2027 alle 18:14 CET, da ricordare all'autore dal 18/01.
 - **Chiusi:** catena di T659 (ADR-0342), step 44 e 45, catena delle scale (con la prova `T743`), assistente dell'editor, Spazio (S6, non provato su Gemini reale), taglia minima abitabile, idrografia (restano riva dei laghi e chiuse).
 
 ## Pronti e priorità
 
-- **In corso:** `T815` su Claude dalle 01:57 (la scheda «Generatore» a schermo) e `T779` su `neon` dalle 01:58 (i timbri nei dati del seme). Da integrare: niente.
-- **Dopo `T815`** `integra` chiederà un riavvio (`Riavvio: sì`): riguarda la pagina, non i lanci, quindi si dà in una pausa: finché aspetta i task in corso non parte altro.
-- **Il prossimo su Claude è `T819`**, appena `T815` finisce, poi `T820`. Chiesto alle 02:00 è stato rifiutato: con due task al reset delle 05:00 resterebbe l'8 %, il minimo è 20. Alla domanda di lancio delle 01:58 ho risposto `aspetta`: torna alla fine di un task o alle 05:00, e allora si può affiancare `T820` a `T819`.
-- **Coda su Claude, tutta approvata, per priorità:** `T819`, `T820`, `T818` (approvati dall'autore dalla pagina il 26/12; i tre vanno prima di ogni Genesi nuova), `T778`, `T780` (vuole `T778` e `T779`), `T821`, `T817` (a schermo `T784`, `T774`, `T810`, le luci che V-077 lascia fuori), `T813` (vuole `T817`), `T788` (`fable`: da solo), `T789`, `T795`: circa 37 % della settimana, che ne ha 78 e scade il 31/12 alle 17:00. Su `neon` `T779`: consuma da 2 a 6 volte la stima sulla settimana di Gemini.
-- **Coppie da evitare** (stessi file): `T818` con `T819` (`kernel.ts`, la libreria e la riserva), `T819` con `T821` (`societa.md`, le vie della gente), `T778` con `T818` (la Genesi e il generatore) e con `T779` in corso (i dati del seme, il Contratto). Vanno bene `T815` con chiunque, `T819` con `T820`, `T778` con `T820` o `T821`.
+- **In corso:** `T819` su Claude dalle 02:17 (la gente dei quartieri) e `T779` su `neon` dalle 01:58 (i timbri nei dati del seme), già all'ultima suite. Da integrare: niente.
+- **Il riavvio che `T815` chiede** (`riavvia --dopo`) si dà quando `T819` finisce, se non gira altro: riguarda solo la pagina (la scheda «Generatore»), e finché aspetta i task in corso non parte niente. Se in quel momento gira ancora un task, prima si lancia il prossimo su Claude e il riavvio va alla pausa dopo.
+- **Il prossimo su Claude è `T820`**, da affiancare a `T819` alle 05:00: prima la finestra non lo regge (al reset resterebbe l'11 %, il minimo è 20). Poi `T818`, dopo `T819`.
+- **Coda su Claude, tutta approvata, per priorità:** `T820`, `T818` (approvati dall'autore dalla pagina il 26/12; con `T819` vanno prima di ogni Genesi nuova), `T778`, `T780` (vuole `T778` e `T779`), `T821`, `T817` (a schermo `T784`, `T774`, `T810`, le luci che V-077 lascia fuori), `T813` (vuole `T817`), `T788` (`fable`: da solo), `T789`, `T795`: circa 34 % della settimana, che ne ha 78 e scade il 31/12 alle 17:00. Su `neon` `T779`: consuma da 2 a 6 volte la stima sulla settimana di Gemini.
+- **Coppie da evitare** (stessi file): `T818` con `T819` (`kernel.ts`, la libreria e la riserva), `T819` con `T821` (`societa.md`, le vie della gente), `T778` con `T818` (la Genesi e il generatore) e con `T779` in corso (i dati del seme, il Contratto). Vanno bene `T819` con `T820`, `T778` con `T820` o `T821`.
 - **Prima nel seme, poi nel kernel (step 46):** norma ADR-0415, studio `docs/design/confine-kernel-universo.md`; D/T768 chiusa, catena `T771`-`T793` approvata, più `T795` per ultimo. `T788` ha la forma scelta (D/T787, A: turni solo a `max` su Opus e a `standard` su Haiku, più una prova da 0,30 $ su Flash-Lite). Il prompt dell'Ingegnere costa 33 300 token a richiesta (`forge.code`, conto di `T784`): chi lo allunga rifà il conto (`T789` ce l'ha nel blocco).
-- **Integrati di recente:** `T743` (`73e60cd0`, 0.14.59, ADR-0440: tre universi nuovi coi modelli veri, rapporto in `docs/catture/T743/README.md`), `T784` (`8cbc465f`, 0.14.58, ADR-0439: suoni ed effetti da Lua; nessun modulo del seme li usa ancora, lo farà `T813`), `T816` (`cc462a86`, ADR-0438), `T814` (`cdf8749c`), `T812` (`3472700e`). I precedenti: `dossier Txx`.
+- **Integrati di recente:** `T815` (`ec8a3076`: la scheda «Generatore» corretta a schermo, foto in `docs/catture/T815/`), `T743` (`73e60cd0`, 0.14.59, ADR-0440: tre universi nuovi coi modelli veri, rapporto in `docs/catture/T743/README.md`), `T784` (`8cbc465f`, 0.14.58, ADR-0439: suoni ed effetti da Lua; nessun modulo del seme li usa ancora, lo farà `T813`), `T816` (`cc462a86`, ADR-0438), `T814` (`cdf8749c`), `T812` (`3472700e`). I precedenti: `dossier Txx`.
 
 ## Attese dall'autore
 
@@ -42,5 +42,5 @@ Aggiornato il 26/12/2026 alle 02:00 CET, epoca 1273 (claude). Crediti: vedi `sta
 
 ## Ultime 2 epoche
 
-- **1272 (claude):** mondi di `T743` salvati e confrontati, `T743` integrato; chiesti `T815` e `T779`; D/T743 fatta all'autore.
-- **1273 (claude):** riavvio riuscito e controllato; partiti `T815` e `T779`; `T819` aspetta la finestra.
+- **1273 (claude):** riavvio riuscito e controllato; partiti `T815` e `T779`.
+- **1274 (claude):** `T815` integrato, `T819` lanciato; il riavvio per `T815` aspetta la fine di `T819`.
