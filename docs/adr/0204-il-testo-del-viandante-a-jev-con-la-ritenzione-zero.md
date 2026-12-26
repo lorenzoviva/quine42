@@ -36,8 +36,10 @@ ha deciso che lì il testo può andare; verso TypeSafe diretto mai.
 - Da soli con la chiave di TypeSafe la via è TypeSafe diretto, e le guardie restano alla regola: chi ha entrambe non manda il testo fuori.
 - Il riconoscimento nei varchi si basa sulle domande e sullo stato che il kernel scrive: una decisione nuova con `freeText` nel censimento è tenuta dal
   kernel; perché la tengano anche i varchi va aggiunta a `carriesWandererText` (lo dice il suo commento).
-- Non provato contro OpenRouter vero: se l'endpoint di Jev esce dall'elenco della ritenzione zero, le guardie tornano alla regola da sole (il rifiuto
-  di OpenRouter).
+- Provato contro OpenRouter vero il 26/12/2026 (T827, [`lab/banco/domande-lua/prova-openrouter.md`](../../lab/banco/domande-lua/prova-openrouter.md)):
+  `typesafe/jev-1.13` ha risposto con `provider.zdr: true` a `text.guard` (3 chiamate, 806-816 token di ingresso), `text.fourthwall` (8 chiamate,
+  643-756 token) e `lua.choose` (1 chiamata, 1 087 token). Se l'endpoint di Jev esce dall'elenco della ritenzione zero, le guardie tornano alla
+  regola da sole (al rifiuto di OpenRouter).
 
 ## Alternative scartate
 
