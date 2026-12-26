@@ -608,9 +608,24 @@ export function relationKind(rel: RelationLike, society: SocietyData = SEED_SOCI
 // Rossa", "Vecchia Elara" and "Elara del Pozzo", "Ombra" and "Ombroso", "Elia" and "Elias"); a
 // shared family or place name ("Isolde del Riflesso", "Lyra del Riflesso") is fine.
 function nameWords(name: string, society: SocietyData = SEED_SOCIETY): string[] {
+  let of = nameWordsRead.get(society);
+  if (!of) nameWordsRead.set(society, (of = new Map()));
+  const known = of.get(name);
+  if (known) return known;
   const all = name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().split(/[^a-z]+/).filter(Boolean);
   const core = all.filter((w) => !society.fillerSet.has(w));
-  return core.length ? core : all;
+  const words = core.length ? core : all;
+  if (of.size >= 4096) of.clear();
+  of.set(name, words);
+  return words;
+}
+/** The words of the names read (T819): a place of four families compares each of its names with everyone's, several times over. */
+const nameWordsRead = new WeakMap<SocietyData, Map<string, string[]>>();
+
+/** The surname of a person (T819): the last word of a name of more than one («Il professor Aldo Restelli»: restelli); undefined for who has one name only. */
+export function surnameOf(name: string, society: SocietyData = SEED_SOCIETY): string | undefined {
+  const words = nameWords(name, society);
+  return words.length > 1 ? words[words.length - 1] : undefined;
 }
 
 function distance(a: string, b: string): number {

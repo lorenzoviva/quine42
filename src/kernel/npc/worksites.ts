@@ -373,7 +373,7 @@ export class Worksites {
       // Families without a house and free ground: a common house (ADR-0134: the house of the world).
       if (!open.some((v) => v.area)) {
         const households = this.householdsOf(ch.key);
-        const houses = ch.lots.length + this.ventureList.filter((v) => v.chunk === ch.key && v.area).length;
+        const houses = (this.host.homesIn?.(ch) ?? ch.lots.length) + this.ventureList.filter((v) => v.chunk === ch.key && v.area).length;
         const excess = households - houses;
         if (excess >= 1) {
           const area = this.freeArea(ch, vc.commonHouse.side);

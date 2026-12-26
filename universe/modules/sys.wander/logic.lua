@@ -24,12 +24,15 @@ end
 
 function M.update(dt)
   local tick = math.floor(time * 10)
-  ecs.each("wander, pos, body", function(id, w, p, b)
-    local mind = ecs.get(id, "mind")
-    if mind and mind.mode ~= "wander" then return end
+  -- Who is still, most of a town at any hour, is asked nothing else (T819).
+  ecs.each("wander", function(id, w)
     -- Arrived, it does what it must: sleeps in the bed, hoes the field, fishes from the bank. Still.
     local att = ecs.get(id, "activity")
     if att and att.still then return end
+    local mind = ecs.get(id, "mind")
+    if mind and mind.mode ~= "wander" then return end
+    local p, b = ecs.get(id, "pos"), ecs.get(id, "body")
+    if not p or not b then return end
     local meta = ecs.get(id, "goal")
     if meta and meta.x then
       if (w.scansa or 0) > 0 then

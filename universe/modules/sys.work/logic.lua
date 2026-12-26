@@ -353,8 +353,17 @@ M.comportamenti = B
 -- that failure is no fork of the program. If nobody chooses within the wait, the day goes on by itself.
 local ATTESA_BIVIO = 30
 
+-- Every worker is looked after every third tick, a third of them at each (T819): the steps are sys.wander's, toward the point said here, and in
+-- a twentieth of a second one goes less than a tenth of a tile. Asking the way of everyone at every tick was half of what a town cost.
+local OGNI = 3
+
 function M.update(dt)
-  ecs.each("job, pos", function(id, m, p)
+  local ogni = dt < 0.03 and OGNI or 1
+  local giro = math.floor(time / dt + 0.5) % ogni
+  ecs.each("job", function(id, m)
+    if id % ogni ~= giro then return end
+    local p = ecs.get(id, "pos")
+    if not p then return end
     local mind = ecs.get(id, "mind")
     if mind and mind.mode ~= "wander" then return end
     local s = ecs.get(id, "work")

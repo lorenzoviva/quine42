@@ -182,10 +182,13 @@ describe('una regione senza nuclei suoi prende quelli delle terre comuni che le 
   it('il villaggio di capanne senza nuclei suoi ha la gente delle terre comuni; con un nucleo suo, il suo', async () => {
     const k = await Kernel.boot({ files: withReserve([pair('Rosaura', 'Ludovica')]), store: memoryStore(), ai: new MockAiModels() });
     const huts = readAtlas(k.files).regions.find((r) => r.environment === 'huts')!;
-    expect(regionAt(readAtlas(k.files), huts.center[0], huts.center[1])?.id).toBe(huts.id);
-    expect(peopleAt(await k.composeAt(huts.center[0], huts.center[1]))).toEqual(['Rosaura', 'Ludovica']);
+    // A place of it that has a hut (T819: where there is no home nobody lives).
+    const near: Array<[number, number]> = [-1, 0, 1].flatMap((y) => [-1, 0, 1].map((x): [number, number] => [huts.center[0] + x, huts.center[1] + y]));
+    const [x, y] = (await Promise.all(near.map(async (at) => ({ at, lots: k.structureLotSizes(at[0], at[1], (await k.composeAt(at[0], at[1]))!).length })))).find((p) => p.lots > 0)!.at;
+    expect(regionAt(readAtlas(k.files), x, y)?.id).toBe(huts.id);
+    expect(peopleAt(await k.composeAt(x, y))).toEqual(['Rosaura', 'Ludovica']);
     const own = await Kernel.boot({ files: withReserve([pair('Rosaura', 'Ludovica'), pair('Palmira', 'Severina', { region: huts.id })]), store: memoryStore(), ai: new MockAiModels() });
-    expect(peopleAt(await own.composeAt(huts.center[0], huts.center[1]))).toEqual(['Palmira', 'Severina']);
+    expect(peopleAt(await own.composeAt(x, y))).toEqual(['Palmira', 'Severina']);
     // Nothing was taken: composing is only looking.
     expect(readPeople(own.files).reserve).toHaveLength(2);
   }, 120_000);

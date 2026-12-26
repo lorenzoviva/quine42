@@ -14,6 +14,7 @@ import {
   REPERTOIRE_LIMITS,
   sameFirstWord,
   similarNames,
+  surnameOf,
   type Activity,
   type DayPhase,
   type Individual,
@@ -47,6 +48,21 @@ export const RESERVE_WRITE = { lines: 4, members: [2, 4] } as const;
 export function nucleiWanted(settles: boolean, radius: number): number {
   return settles ? 2 + (radius >= 2 ? 1 : 0) : 1;
 }
+
+/**
+ * The people the Genesis writes for the places around the start (T819, ADR-0444): the places within `reach` of it count for their land,
+ * `settled` households each where it is a settlement, `open` where it is not (measured on the three worlds of T743); at most `land` nuclei a land,
+ * asked `ask` at a time (an answer of three was up to 13 000 tokens).
+ */
+export const START_PEOPLE = { reach: 4, settled: 0.8, open: 0.2, land: 12, ask: 3 } as const;
+
+/** The nuclei a land asks at the Genesis with `near` of its places around the start (T819): what those places will want, never less than before. */
+export function startNuclei(settles: boolean, radius: number, near: number): number {
+  return Math.max(nucleiWanted(settles, radius), Math.min(START_PEOPLE.land, Math.ceil(near * (settles ? START_PEOPLE.settled : START_PEOPLE.open))));
+}
+
+/** The nuclei the enrichment keeps in the reserve of a land (T819): twice the Genesis's for a settlement, whose places take more than one each. */
+export const nucleiKept = (settles: boolean, radius: number): number => nucleiWanted(settles, radius) * (settles ? 2 : 1);
 
 /** What a nucleus written now is checked against: the world, its kinds of inhabitant, its regions, what a nucleus may fit, the names written. */
 export interface ReserveContext {
@@ -160,7 +176,20 @@ export interface NucleusQuery {
   kinds: ReadonlySet<string>;
   /** The names of the registry: a nucleus with a name like one of them is not drawn. */
   taken: readonly string[];
+  /** The surnames of who lives there already (T819): two families of one place never share one. */
+  surnames?: ReadonlySet<string>;
+  /** False where the place has no house (T819): only who is written for what it has comes, never a nucleus that fits anything. */
+  any?: boolean;
+  /** Which of the households of the place it is (T819), from 0. */
+  nth?: number;
 }
+
+/** The surnames of the people of a nucleus (T819, `surnameOf`): an animal has none. */
+export const surnamesOf = (members: ReadonlyArray<Pick<Individual, 'name' | 'species'>>): string[] =>
+  members.flatMap((m) => {
+    const s = m.species === 'animal' ? undefined : surnameOf(m.name);
+    return s ? [s] : [];
+  });
 
 /**
  * The nucleus a place takes (T664, § 8 point 2), its index in the reserve or undefined: among those of its land and of this world whose names
@@ -171,11 +200,12 @@ export function drawNucleus(reserve: readonly Nucleus[], q: NucleusQuery): numbe
   const key = (n: Nucleus) => n.members.map((m) => m.name).join('|');
   const free = reserve
     .map((n, i) => ({ n, i }))
-    .filter(({ n }) => n.promise === undefined && (n.region ?? undefined) === (q.region ?? undefined) && !foreignNucleus(n, q.world, q.kinds) && !n.members.some((m) => q.taken.some((t) => similarNames(t, m.name))));
-  const fitting = free.filter(({ n }) => n.fits !== undefined && q.fits.includes(n.fits));
-  const pool = (fitting.length ? fitting : free.filter(({ n }) => n.fits === undefined)).sort((a, b) => (key(a.n) < key(b.n) ? -1 : key(a.n) > key(b.n) ? 1 : 0));
+    .filter(({ n }) => n.promise === undefined && (n.region ?? undefined) === (q.region ?? undefined) && (n.fits === undefined ? q.any !== false : q.fits.includes(n.fits)))
+    .filter(({ n }) => !foreignNucleus(n, q.world, q.kinds) && !surnamesOf(n.members).some((s) => q.surnames?.has(s)) && !n.members.some((m) => q.taken.some((t) => similarNames(t, m.name))));
+  const fitting = free.filter(({ n }) => n.fits !== undefined);
+  const pool = (fitting.length ? fitting : free).sort((a, b) => (key(a.n) < key(b.n) ? -1 : key(a.n) > key(b.n) ? 1 : 0));
   if (!pool.length) return undefined;
-  return pool[hash32(q.seed, q.cx, q.cy, RESERVE_SALT) % pool.length].i;
+  return pool[(q.nth ? hash32(q.seed, q.cx, q.cy, RESERVE_SALT, q.nth) : hash32(q.seed, q.cx, q.cy, RESERVE_SALT)) % pool.length].i;
 }
 
 /** Whether the reserve has a nucleus for a land (a region, or the commons) of this world. */
@@ -224,8 +254,10 @@ export function addSaid(list: readonly SaidLine[] | undefined, line: SaidLine): 
 
 /** The individuals of a nucleus as they enter the registry: the origin of their character in the place and the place's name. */
 export function settledMembers(n: Nucleus, origins: readonly string[], place: string): Individual[] {
-  // The family's card goes to its individuals (T666): who paid for it paid for them.
-  return n.members.map((m, i) => ({ ...m, origin: origins[i], place, ...(n.card ? { card: n.card } : {}) }) as Individual);
+  // The family's card goes to its individuals (T666): who paid for it paid for them, once: what it cost is shared among them (T819), a
+  // millionth of a dollar the least (as the cards keep it), never more than it was.
+  const card = n.card && typeof n.card.usd === 'number' ? { ...n.card, usd: Math.floor((n.card.usd / n.members.length) * 1e6) / 1e6 } : n.card;
+  return n.members.map((m, i) => ({ ...m, origin: origins[i], place, ...(card ? { card } : {}) }) as Individual);
 }
 
 /**

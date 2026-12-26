@@ -5,8 +5,12 @@ local M = {}
 
 function M.update(dt)
   local pl = world.player_pos()
-  ecs.each("vel, pos, body", function(id, v, p, b)
-    if not b.pushable then return end
+  -- What cannot be pushed, most of what stands in a town, is asked nothing else (T819).
+  ecs.each("vel", function(id, v)
+    local b = ecs.get(id, "body")
+    if not b or not b.pushable then return end
+    local p = ecs.get(id, "pos")
+    if not p then return end
     local dx, dy = p.x - pl.x, p.y - pl.y
     local d = math.sqrt(dx * dx + dy * dy)
     local reach = b.r + 0.3
