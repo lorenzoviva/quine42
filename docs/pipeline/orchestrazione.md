@@ -5148,3 +5148,4 @@
   - claude (Opus 5.6): nessun posto (2 task verificano già nel browser (limite 2); slot pieni (1 di 1, tetto 3); conto claude pieno (2 di 2)) · 5 ore: sessione 21 %, ritmo conto 32.8 %/h, reset 15:00 · settimana: avanzo 57 %, reset 2026-12-31T16:00Z
     - T813 · Che tempo fa: pioggia, neve e nebbia da un modulo del seme,… (p33, stima 4 %, al reset delle 15:00 resterebbe il 0 % (sotto di 37 %)): non si lancia: 2 task verificano già nel browser (limite 2)
     - T795 · Il Concilio scrive impianti e ipogei: la libreria del mondo… (p42, stima 4 %, al reset delle 15:00 resterebbe il 0 % (sotto di 37 %)): non si lancia: 2 task verificano già nel browser (limite 2)
+- [2026-12-26T12:47:43.853Z] lancio T827 su hydrogen (Gemini 4 Hydrogen, sforzo high) in H:\projects\rune\.claude\worktrees\t827 — lancia
