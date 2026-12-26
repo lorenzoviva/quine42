@@ -82,7 +82,7 @@ import { repairProgram, stampShapes, writtenCodes, type MjNode } from './mj';
 import { upgradeFromSeed, type PastCommit, type UniverseBackend } from './universes';
 import { baseModules, fromSeed, seedRows, type BaseModule, type SeedView } from './seeddrift';
 import { safeReturn, SAFE_RETURN, type SafeHow, type SafeRegion, type SafeWorld, type Standing } from './safereturn';
-import { dayPhase, declaredFor, drawNucleus, foreignNucleus, nucleiKept, START_PEOPLE, startNuclei, surnamesOf, readRepertoire, RESERVE_WRITE, reserveErrors, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPeopleView, readPlots, reserveHas, settleNucleus, unsettleNucleus, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Nucleus, type Plot, type RepertoireLine, type Species, type Venture } from './npc/model';
+import { dayPhase, declaredFor, isStockAnimal, drawNucleus, foreignNucleus, nucleiKept, START_PEOPLE, startNuclei, surnamesOf, readRepertoire, RESERVE_WRITE, reserveErrors, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPeopleView, readPlots, reserveHas, settleNucleus, unsettleNucleus, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Nucleus, type Plot, type RepertoireLine, type Species, type Venture } from './npc/model';
 import { HOUSE_HALF, Npc, type HouseBox, type NpcHost } from './npc';
 import { buildGraph, GRAPH_FILE, graphHash, mergeChunks, chunksOf, readGraph, slug as nodeSlug, waterNodeId, type GraphChunk, type WorldGraph } from './graph';
 import { situation as buildSituation, type PlayerSpot, type Situation } from './situation';
@@ -832,6 +832,8 @@ export const MAX_PLACED = 4000;
  * `Kernel.free` finds free of what already stands there.
  */
 export const INDOOR_REACH = 6;
+/** The label of what has no name. */
+const NAMELESS = '???';
 export const INDOOR_R = 0.15;
 /** How far (tiles) the middle of what goes indoors stays from the cellar's stairwell (T417), and a solid thing from a door and from it (T429). */
 const WELL_KEEP = 0.75;
@@ -2984,7 +2986,7 @@ export class Kernel {
   catalog(): CatalogEntry[] {
     const windy = !!this.windId();
     return [...this.modules.values()]
-      .filter((m) => m.manifest.kind === 'entity' && m.manifest.id !== WRECK && !keptExample(m.manifest) && !this.vehicleSpecFor(m.manifest) && (windy || !(driftOf(m.manifest) > 0)))
+      .filter((m) => m.manifest.kind === 'entity' && m.manifest.id !== WRECK && !keptExample(m.manifest) && !isStockAnimal(m.manifest) && !this.vehicleSpecFor(m.manifest) && (windy || !(driftOf(m.manifest) > 0)))
       .map((m) => ({ id: m.manifest.id, name: m.manifest.name, kind: m.manifest.persona ? 'npc' : m.manifest.container ? 'furniture' : ladderOf(m.manifest) ? 'ladder' : 'object', tiles: m.manifest.spawn?.tiles ?? [], context: m.manifest.context ?? m.manifest.description ?? '' }));
   }
 
@@ -3755,6 +3757,16 @@ export class Kernel {
       if (half <= HOUSE_HALF && Math.abs(x - s.x) <= half && Math.abs(y - s.y) <= half) return { key: `${s.id}|${s.form.key}|${this.ecs.get(s.id, 'structure')?.stage ?? 1}`, x: s.x, y: s.y, half };
     }
     return undefined;
+  }
+
+  /** How far the nearest door is from a point, on the storey of the ground there (T830, tiles, to the doorway's nearest point): what stands within a tile and more; else Infinity. */
+  private doorDistance(x: number, y: number): number {
+    let best = Infinity;
+    for (const d of this.doorsAround(x, y, this.floorAt(x, y))) {
+      const along = Math.max(-d.half, Math.min(d.half, (x - d.x) * d.ux + (y - d.y) * d.uy));
+      best = Math.min(best, Math.hypot(x - d.x - along * d.ux, y - d.y - along * d.uy));
+    }
+    return best;
   }
 
   /** Whether `free` answers for the ways of the people (T726, `freeAsWay`): every door open. */
@@ -9933,7 +9945,7 @@ export class Kernel {
     const world = typeof said === 'string' && said.trim() ? said.trim() : undefined;
     const kinds = [...this.modules.values()]
       .map((m) => m.manifest)
-      .filter((m) => m.kind === 'entity' && !!m.persona)
+      .filter((m) => m.kind === 'entity' && !!m.persona && !isStockAnimal(m))
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
       .map((m) => ({ id: m.id, name: m.name, description: m.description ?? '', species: this.npc.speciesOf(m.id) ?? 'person' }));
     if (!world || !kinds.some((k) => k.species === 'person')) {
@@ -9970,7 +9982,7 @@ export class Kernel {
     const words = wordsOf(this.repo.working);
     const lang = languageOf(this.repo.working);
     const fits = [...new Set<string>([...ROLES, ...Object.keys(this.content.layouts)])];
-    const ctx = { world, kinds: new Map(kinds.map((k) => [k.id, k.species])), regions: new Set(regions.map((r) => r.id)), fits: new Set(fits), meta: (t: string) => metaBreak(t, words, lang) };
+    const ctx = { world, kinds: new Map(kinds.map((k) => [k.id, k.species])), regions: new Set(regions.map((r) => r.id)), fits: new Set(fits), fit: (m: Individual) => this.npc.fitted(m), meta: (t: string) => metaBreak(t, words, lang) };
     const common = [...this.content.items.values()].map((d) => d.name);
     const kept: Nucleus[] = [];
     // The people before the places: the request says only the first names of the list, and two people alike are what comes back most.
@@ -10707,7 +10719,7 @@ export class Kernel {
     const world = this.worldTitle();
     const kinds = [...this.modules.values()]
       .map((m) => m.manifest)
-      .filter((m) => m.kind === 'entity' && !!m.persona)
+      .filter((m) => m.kind === 'entity' && !!m.persona && !isStockAnimal(m))
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
       .map((m) => ({ id: m.id, name: m.name, description: m.description ?? '', species: this.npc.speciesOf(m.id) ?? 'person' }));
     if (!world || !kinds.some((k) => k.species === 'person')) return false;
@@ -10723,7 +10735,7 @@ export class Kernel {
     const words = wordsOf(this.repo.working);
     const lang = languageOf(this.repo.working);
     const fits = [...new Set<string>([...ROLES, ...Object.keys(this.content.layouts)])];
-    const ctx = { world, kinds: new Map(kinds.map((k) => [k.id, k.species])), regions: new Set(regions.map((r) => r.id)), fits: new Set(fits), meta: (t: string) => metaBreak(t, words, lang) };
+    const ctx = { world, kinds: new Map(kinds.map((k) => [k.id, k.species])), regions: new Set(regions.map((r) => r.id)), fits: new Set(fits), fit: (m: Individual) => this.npc.fitted(m), meta: (t: string) => metaBreak(t, words, lang) };
     const common = [...this.content.items.values()].map((d) => d.name);
     const what = promised ? `${promised.must.map((m) => `«${m.name}»`).join(', ')}, come era stato detto` : kind ? `chi è «${kind.name}»` : `gli individui di ${region ? `«${region.name}»` : 'le terre comuni'}`;
     const goal = promised ? 1 : Math.max(1, Math.min(4, Math.round(want)));
@@ -10782,7 +10794,7 @@ export class Kernel {
     const have = new Set([...people.people.map((p) => p.kind), ...(people.reserve ?? []).flatMap((n) => n.members.map((m) => m.kind))]);
     return [...this.modules.values()]
       .map((m) => m.manifest)
-      .filter((m) => m.kind === 'entity' && !!m.persona && !have.has(m.id))
+      .filter((m) => m.kind === 'entity' && !!m.persona && !isStockAnimal(m) && !have.has(m.id))
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
       .map((m) => ({ id: m.id, name: m.name }));
   }
@@ -11606,7 +11618,7 @@ export class Kernel {
       return at < 0 ? [text.trim(), ''] : [text.slice(0, at).trim(), text.slice(at).replace(/^( — |[,:] )/, '').trim()];
     };
     const head = (line: unknown) => split(line)[0];
-    const kinds = [...this.modules.values()].filter((m) => !!m.manifest.persona).map((m) => m.manifest.name);
+    const kinds = [...this.modules.values()].filter((m) => !!m.manifest.persona && !isStockAnimal(m.manifest)).map((m) => m.manifest.name);
     const reserve = this.nameReserve().map((n) => n.name);
     // What the world has in some form (T669): its names, the reserve, the structures of its library and its models by their names, the places
     // planned (the graph); a line of the bible that names one of them by its distinctive words is no promise.
@@ -15625,7 +15637,7 @@ export class Kernel {
     const wearable = [...this.content.items.values()].filter((d) => d.equippable || d.slot || ['weapon', 'clothing'].includes(d.category)).length;
     const panels = this.uiPanels().map((p) => p.panel.title);
     const mech = `Mechanics with an interface: ${panels.join(', ') || 'none'}.${wearable && !this.uiPanels().some((p) => p.panel.elements.some((e) => e.type === 'slot')) ? ` MANCA: there are ${wearable} things to wear or hold but no slot to do it.` : ''}`;
-    const summary = `${mech}\nRules born from play:\n${rules || '(none)'}\nPeople met:\n${people || '(none)'}\nPlaces seen:\n${chunks || '(none)'}\nExisting things: ${this.content.items.size}; kinds of inhabitants: ${[...this.modules.values()].filter((m) => m.manifest.persona).length}.`;
+    const summary = `${mech}\nRules born from play:\n${rules || '(none)'}\nPeople met:\n${people || '(none)'}\nPlaces seen:\n${chunks || '(none)'}\nExisting things: ${this.content.items.size}; kinds of inhabitants: ${[...this.modules.values()].filter((m) => m.manifest.persona && !isStockAnimal(m.manifest)).length}.`;
     let s;
     try {
       s = await councilSession(this.council, summary);
@@ -15645,7 +15657,7 @@ export class Kernel {
   async growCast(chunk?: ChunkInfo, force = false): Promise<boolean> {
     const max = this.budgetCap('maxCast');
     if (!force && (this.castUsed >= max || this.generationHeld || this.paceHeld() || this.ai.name === 'offline')) return false;
-    const people = [...this.modules.values()].filter((m) => m.manifest.persona);
+    const people = [...this.modules.values()].filter((m) => m.manifest.persona && !isStockAnimal(m.manifest));
     if (people.length >= 14) return false;
     this.castUsed++;
     const known = people.map((m) => m.manifest.name).join(', ') || 'nessuno';
@@ -15828,6 +15840,8 @@ export class Kernel {
    * is not drawn), its body stops nobody, it stands on its storey and its look is the piece's model at the seed it has in the building.
    */
   spawnModuleEntity(m: ModuleEntry, x: number, y: number, chunkKey?: string, origin?: string, parts?: ThingParts, piece?: FittedComp): Id {
+    // An animal of the registry is of the kind it says (T830): the plan of a place keeps the module it was written with, a dog's for a cat.
+    if (m.manifest.persona && origin) m = this.modules.get(this.npc.kindOfOrigin(origin, m.manifest.id) ?? '') ?? m;
     const man = m.manifest;
     if (man.kind === 'item') return this.spawnItem(man.id, x, y, 1, chunkKey, origin);
     // A vehicle (T439): of no place (its place does not make it again, nor takes it away), with an origin that says who it is; at most
@@ -18068,7 +18082,7 @@ export class Kernel {
     return isModelDoorKey(spot.key) ? this.setModelDoor(spot.sid, open, by) : this.setComplexDoor(spot.sid, spot.key, open, by);
   }
 
-  /** The people walking now, as the doors see them (T726): who has a mind, not a wanderer, not an animal, not carried. */
+  /** The people walking now, as the doors see them (T726): who has a mind, not a wanderer, not carried; an animal only where its people let it through (T830). */
   private doorPeople(): DoorPerson[] {
     const out: DoorPerson[] = [];
     for (const id of this.ecs.query('mind', 'pos')) {
@@ -18082,7 +18096,7 @@ export class Kernel {
   private doorPerson(id: Id): DoorPerson | undefined {
     if (!this.ecs.alive.has(id) || !this.ecs.has(id, 'mind')) return undefined;
     const p = this.ecs.get(id, 'pos');
-    if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y) || this.npc.speciesOf(this.ecs.get(id, 'module')?.id ?? '') === 'animal') return undefined;
+    if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y) || (this.npc.speciesOf(this.ecs.get(id, 'module')?.id ?? '') === 'animal' && !this.npc.letIn(id))) return undefined;
     const g = this.ecs.get(id, 'goal');
     const goal = g && Number.isFinite(g.x) && Number.isFinite(g.y) ? { x: Number(g.x), y: Number(g.y) } : undefined;
     return { id, x: p.x, y: p.y, z: Number.isFinite(p.z) ? p.z : this.groundAt(p.x, p.y), ...(goal ? { goal } : {}) };
@@ -23638,7 +23652,7 @@ export class Kernel {
   private declaredKind(facts: string): string | undefined {
     const words = (s: string) => new Set(s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/[^\p{L}]+/u).filter((x) => x.length >= 4));
     const said = words(facts);
-    const kinds = [...this.modules.values()].map((m) => m.manifest).filter((m) => m.kind === 'entity' && m.persona).sort((a, b) => a.id.localeCompare(b.id));
+    const kinds = [...this.modules.values()].map((m) => m.manifest).filter((m) => m.kind === 'entity' && m.persona && !isStockAnimal(m)).sort((a, b) => a.id.localeCompare(b.id));
     const score = (m: (typeof kinds)[number]) => [...words(`${m.name} ${m.description ?? ''} ${m.id}`)].filter((x) => said.has(x)).length * 2 + (this.npc.speciesOf(m.id) === 'animal' ? 0 : 1);
     return kinds.reduce<(typeof kinds)[number] | undefined>((best, m) => (!best || score(m) > score(best) ? m : best), undefined)?.id;
   }
@@ -28311,6 +28325,14 @@ export class Kernel {
       free: (x, y, r, z) => k.free(x, y, r, z),
       freeAsWay: (x, y, r, z) => k.freeAsWay(x, y, r, z),
       houseAt: (x, y) => k.houseAt(x, y),
+      doorDistance: (x, y) => k.doorDistance(x, y),
+      houseComing: (place) => {
+        const anchor = k.blockOfPlace(place.cx, place.cy)?.anchor ?? place.key;
+        return k.ecs.query('structure', 'form', 'origin').some((e) => {
+          const f: FormComp = k.ecs.get(e, 'form');
+          return String(k.ecs.get(e, 'origin').key).startsWith(`${anchor}#s`) && !k.forms.ready(f.model, f.seed, f.tint, f.stratum);
+        });
+      },
       putOut: (id) => k.putOut(id),
       floorAt: (x, y, z) => k.floorAsWay(x, y, z),
       formOn: (col, row) => k.solidForms.has(`${col},${row}`),
@@ -28888,18 +28910,22 @@ export class Kernel {
       const m = this.modules.get(this.ecs.get(eid, 'module')?.id)?.manifest;
       const mind: Mind | undefined = this.ecs.get(eid, 'mind');
       const identity: Identity | undefined = this.ecs.get(eid, 'identity');
-      const doing = this.npc.routineNow(identity)?.does;
-      const extra = mind ? `${doing ? `${doing} · ` : ''}umore: ${mind.mood}` : this.ecs.has(eid, 'container') ? 'E per aprire' : m?.actions?.length ? `E: ${m.actions.map((a) => a.label).join(', ')}` : undefined;
+      // What they are doing, not what the hour says (T830). A mirror knows neither their mood nor, of who has no name yet, more than the gesture.
+      const doing = identity ? this.npc.doing(eid).text : undefined;
+      const extra = mind ? [doing, mind.mood && `umore: ${mind.mood}`].filter(Boolean).join(' · ') || undefined : this.ecs.has(eid, 'container') ? 'E per aprire' : m?.actions?.length ? `E: ${m.actions.map((a) => a.label).join(', ')}` : undefined;
       const fam = identity?.family?.length ? ` ${identity.family.map((f) => `${f.bond[0].toUpperCase()}${f.bond.slice(1)} di ${f.name}`).join(', ')}.` : '';
       const sign: SignComp | undefined = this.ecs.get(eid, 'sign');
       if (sign?.text && !identity) return { kind: 'entity', name: m?.name ?? '???', description: `«${sign.text}»`, extra };
-      return { kind: 'entity', name: identity?.name ?? m?.name ?? this.ecs.get(eid, 'fitted')?.name ?? (this.ecs.get(eid, 'spot') as SpotComp | undefined)?.name ?? '???', description: identity ? `${identity.job ? identity.job[0].toUpperCase() + identity.job.slice(1) : m?.name}.${fam} ${identity.look}` : (m?.description ?? ''), extra };
+      return { kind: 'entity', name: identity?.name ?? m?.name ?? this.ecs.get(eid, 'fitted')?.name ?? (this.ecs.get(eid, 'spot') as SpotComp | undefined)?.name ?? NAMELESS, description: identity ? `${identity.job ? identity.job[0].toUpperCase() + identity.job.slice(1) : m?.name}.${fam} ${identity.look}` : (m?.description ?? ''), extra };
     };
     for (const eid of this.ecs.query('pos', 'glyph')) {
       if (eid === this.wandererEntity) continue;
       const ep = this.ecs.get(eid, 'pos');
       if (Math.hypot(ep.x - cx, ep.y - cy) >= 0.6 || !this.onFloor(eid, feet)) continue;
-      return describe(eid);
+      const said = describe(eid);
+      // What has no name of its own, a building, hides nobody (T830): in its middle one read «???» over who slept there.
+      if (said.kind === 'entity' && said.name === NAMELESS) continue;
+      return said;
     }
     // A thing by its model, where its middle is not under the cursor (the end of a counter, T431), on this storey.
     const built = this.builtAt(cx, cy, 0.05, feet);

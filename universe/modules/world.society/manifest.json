@@ -2,7 +2,7 @@
   "id": "world.society",
   "name": "La società del mondo",
   "kind": "data",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Le tabelle della gente del mondo: parole per lingua, legami, tratti, nomi di riserva, costanti delle vite lunghe, fasi e ruoli delle imprese, bivi e routine di chi non ha un programma.",
   "society": {
     "life": {
@@ -316,6 +316,30 @@
           "chronicleItem": "senza {item}, {meaning}",
           "chronicleOther": "col lavoro fermo, {meaning}"
         },
+        "doing": {
+          "activities": { "sleep": "dorme", "hoe": "lavora la terra", "work": "lavora", "cook": "cucina", "eat": "mangia", "pray": "prega", "trade": "sta al banco", "patrol": "fa la guardia", "chat": "chiacchiera", "read": "legge", "fish": "pesca", "chop_wood": "fa legna", "graze": "bada alle bestie", "stroll": "gira lì attorno" },
+          "ways": { "home": "torna a casa", "work": "va al lavoro", "square": "va in piazza", "bed": "va a dormire", "about": "è in cammino" },
+          "alone": "se ne sta lì", "follow": "accompagna qualcuno", "stay": "aspetta lì", "aboard": "è a bordo"
+        },
+        "animals": {
+          "cat": ["gatto", "gatta", "gatti", "gattino", "gattina", "gattone", "micio", "micia"],
+          "dog": ["cane", "cagna", "cagnolino", "cagnolina", "cagnetto", "cagnetta", "cagnaccio", "segugio", "mastino", "levriero", "bracco"],
+          "horse": ["cavallo", "cavalla", "cavallino", "puledro", "puledra", "giumenta", "stallone", "ronzino"],
+          "mule": ["mulo", "mula"],
+          "donkey": ["asino", "asina", "asinello", "somaro", "ciuco"],
+          "goat": ["capra", "capretta", "capretto", "caprone"],
+          "sheep": ["pecora", "agnello", "montone", "ariete"],
+          "cow": ["mucca", "vacca", "bue", "toro", "vitello", "giovenca"],
+          "pig": ["maiale", "maialino", "scrofa", "porco", "porcello"],
+          "hen": ["gallina", "gallo", "pollo", "pulcino"],
+          "goose": ["oca", "anatra", "papera", "papero"],
+          "bird": ["corvo", "cornacchia", "gazza", "falco", "civetta", "gufo", "piccione", "colomba", "merlo", "passero", "gabbiano", "pappagallo", "uccello", "uccellino"],
+          "rabbit": ["coniglio", "coniglia", "lepre"],
+          "mouse": ["topo", "topolino", "ratto"],
+          "fox": ["volpe"],
+          "wolf": ["lupo", "lupa"],
+          "monkey": ["scimmia"]
+        },
         "routines": {
           "default": [
             { "when": "morning", "does": "si prepara per la giornata", "where": "home", "activity": "eat" },
@@ -548,6 +572,30 @@
           "situationOther": "the work cannot go on as usual",
           "chronicleItem": "without {item}, {meaning}",
           "chronicleOther": "with work stalled, {meaning}"
+        },
+        "doing": {
+          "activities": { "sleep": "sleeps", "hoe": "works the soil", "work": "works", "cook": "cooks", "eat": "eats", "pray": "prays", "trade": "minds the stall", "patrol": "keeps watch", "chat": "chats", "read": "reads", "fish": "fishes", "chop_wood": "cuts wood", "graze": "tends the beasts", "stroll": "wanders about" },
+          "ways": { "home": "goes home", "work": "goes to work", "square": "goes to the square", "bed": "goes to sleep", "about": "is on the way" },
+          "alone": "lingers there", "follow": "goes along with someone", "stay": "waits there", "aboard": "is aboard"
+        },
+        "animals": {
+          "cat": ["cat", "tomcat", "kitten", "kitty"],
+          "dog": ["dog", "hound", "puppy", "pup", "mastiff", "greyhound", "mutt"],
+          "horse": ["horse", "mare", "foal", "pony", "stallion", "colt", "filly"],
+          "mule": ["mule"],
+          "donkey": ["donkey", "ass", "jenny"],
+          "goat": ["goat", "kid"],
+          "sheep": ["sheep", "lamb", "ram", "ewe"],
+          "cow": ["cow", "ox", "bull", "calf", "heifer"],
+          "pig": ["pig", "sow", "piglet", "hog"],
+          "hen": ["hen", "rooster", "cockerel", "chicken", "chick"],
+          "goose": ["goose", "duck", "gander"],
+          "bird": ["crow", "raven", "magpie", "falcon", "hawk", "owl", "pigeon", "dove", "blackbird", "sparrow", "gull", "parrot", "bird"],
+          "rabbit": ["rabbit", "hare"],
+          "mouse": ["mouse", "rat"],
+          "fox": ["fox", "vixen"],
+          "wolf": ["wolf"],
+          "monkey": ["monkey", "ape"]
         },
         "routines": {
           "default": [
@@ -782,6 +830,30 @@
           "chronicleItem": "sans {item}, {meaning}",
           "chronicleOther": "le travail bloqué, {meaning}"
         },
+        "doing": {
+          "activities": { "sleep": "dort", "hoe": "travaille la terre", "work": "travaille", "cook": "cuisine", "eat": "mange", "pray": "prie", "trade": "tient son étal", "patrol": "monte la garde", "chat": "bavarde", "read": "lit", "fish": "pêche", "chop_wood": "coupe du bois", "graze": "garde les bêtes", "stroll": "se promène par là" },
+          "ways": { "home": "rentre à la maison", "work": "va au travail", "square": "va sur la place", "bed": "va dormir", "about": "est en chemin" },
+          "alone": "reste là", "follow": "accompagne quelqu’un", "stay": "attend là", "aboard": "est à bord"
+        },
+        "animals": {
+          "cat": ["chat", "chatte", "chaton", "matou", "minet"],
+          "dog": ["chien", "chienne", "chiot", "mâtin", "lévrier"],
+          "horse": ["cheval", "jument", "poulain", "pouliche", "étalon", "poney"],
+          "mule": ["mulet", "mule"],
+          "donkey": ["âne", "ânesse", "baudet"],
+          "goat": ["chèvre", "bouc", "chevreau"],
+          "sheep": ["mouton", "brebis", "agneau", "bélier"],
+          "cow": ["vache", "bœuf", "boeuf", "taureau", "veau", "génisse"],
+          "pig": ["cochon", "porc", "truie", "porcelet"],
+          "hen": ["poule", "coq", "poulet", "poussin"],
+          "goose": ["oie", "canard", "cane", "jars"],
+          "bird": ["corbeau", "corneille", "pie", "faucon", "chouette", "hibou", "pigeon", "colombe", "merle", "moineau", "mouette", "perroquet", "oiseau"],
+          "rabbit": ["lapin", "lapine", "lièvre"],
+          "mouse": ["souris", "rat"],
+          "fox": ["renard", "renarde"],
+          "wolf": ["loup", "louve"],
+          "monkey": ["singe", "guenon"]
+        },
         "routines": {
           "default": [
             { "when": "morning", "does": "se prépare pour la journée", "where": "home", "activity": "eat" },
@@ -1014,6 +1086,30 @@
           "situationOther": "el trabajo no puede seguir como de costumbre",
           "chronicleItem": "sin {item}, {meaning}",
           "chronicleOther": "con el trabajo parado, {meaning}"
+        },
+        "doing": {
+          "activities": { "sleep": "duerme", "hoe": "trabaja la tierra", "work": "trabaja", "cook": "cocina", "eat": "come", "pray": "reza", "trade": "atiende el puesto", "patrol": "hace guardia", "chat": "charla", "read": "lee", "fish": "pesca", "chop_wood": "corta leña", "graze": "cuida de los animales", "stroll": "pasea por ahí" },
+          "ways": { "home": "vuelve a casa", "work": "va al trabajo", "square": "va a la plaza", "bed": "se va a dormir", "about": "va de camino" },
+          "alone": "se queda ahí", "follow": "acompaña a alguien", "stay": "espera ahí", "aboard": "está a bordo"
+        },
+        "animals": {
+          "cat": ["gato", "gata", "gatito", "gatita", "minino"],
+          "dog": ["perro", "perra", "perrito", "perrita", "cachorro", "sabueso", "mastín", "galgo"],
+          "horse": ["caballo", "yegua", "potro", "potra", "semental"],
+          "mule": ["mulo", "mula"],
+          "donkey": ["burro", "burra", "asno", "borrico"],
+          "goat": ["cabra", "cabrito", "chivo"],
+          "sheep": ["oveja", "cordero", "carnero"],
+          "cow": ["vaca", "buey", "toro", "ternero", "ternera"],
+          "pig": ["cerdo", "cerda", "cochino", "lechón"],
+          "hen": ["gallina", "gallo", "pollo", "polluelo"],
+          "goose": ["ganso", "oca", "pato", "pata"],
+          "bird": ["cuervo", "corneja", "urraca", "halcón", "lechuza", "búho", "paloma", "mirlo", "gorrión", "gaviota", "loro", "pájaro"],
+          "rabbit": ["conejo", "coneja", "liebre"],
+          "mouse": ["ratón", "rata"],
+          "fox": ["zorro", "zorra"],
+          "wolf": ["lobo", "loba"],
+          "monkey": ["mono", "mona"]
         },
         "routines": {
           "default": [

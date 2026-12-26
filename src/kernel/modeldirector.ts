@@ -3,6 +3,7 @@
 // items a common shape, the Genesis a model to each terrain that has entities standing on it, and a cover to each it chose one for, T546):
 // until the Sculptor writes it, the entity shows the generic model of its class (a cover is not drawn). Within a budget per session.
 
+import { isStockAnimal } from './npc/model';
 import type { Kernel } from './kernel';
 import { EXAMPLE_SCORE, procedural, requestSpecialty, sculpt, shareableProgram, STRUCTURE_SEEDS, type SculptorSpecialty, type SculptRequest, type SculptResult } from './agents/sculptor';
 import { extractPart, PART_TASK, PART_TRIES } from './agents/parts';
@@ -203,7 +204,8 @@ export class ModelDirector {
       const ride = COUNCIL_ORIGINS.has(String(man.origin)) ? vehicleSpecOf(man.vehicle)?.medium : undefined;
       // A vehicle of the Council whose model is of another class (T573, the «gozzo» sculpted as a house) asks for its own anew, under the same id.
       const misfit = !!ride && !!app?.model && !!k.forms.info(app.model) && !k.wears(man, app.model) && !this.skip.has(app.model) && !out.some((r) => r.id === app.model);
-      if (!app || !(lacks(app.model) || misfit)) continue;
+      // The seed's stock of animals (T830) wears the seed's models, or the generic of its class: never one paid for.
+      if (!app || isStockAnimal(man) || !(lacks(app.model) || misfit)) continue;
       // A thing of the world is never a structure one enters (T515): a fountain a manifest of before calls one is the class its name says.
       const said = thingClass(app.class, man.name, () => guessClass(`${man.name} ${man.description ?? ''} ${app.look ?? ''}`, man.persona ? 'figure' : undefined)).id;
       // A vehicle is drawn as what it is (T573): on the water a vessel, whose hull the Sculptor's checks want.

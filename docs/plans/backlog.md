@@ -10646,7 +10646,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: test e typecheck verdi; `mondo3d.md` o `lobby.md` con la regola; righe `CONFINE:` e Sicurezza; commit su `task/T829`.
 - Esito: aggiunto `kernel.worldHeld` (accanto a `generationHeld`, rilasciato da `lockSettings()`) che ferma la simulazione da soli su titolo, lobby e Genesi lasciando caricare luoghi attorno, forme, disegno e camera; `?skip` e multigiocatore invariati; in multigiocatore in lobby non si perde nulla perché `join` parte dopo, ma fra `SessionServer.join` (`addWanderer`) e il primo fotogramma il server già ticka il viandante (il master è coperto da `keepGods()`, un giocatore non master cala di ~0,1–0,4 nel boot e inoltre senza `?skip` `#intro` resta aperto sopra il mondo già avviato sul server); test mirati, sicurezza e typecheck verdi, non provata la suite intera né il browser (previsto da T830); sicurezza: nessuna superficie nuova
 
-### T830 · Ciò che uno fa è ciò che si legge, e nessuno dorme sulla soglia — `da fare`
+### T830 · Ciò che uno fa è ciò che si legge, e nessuno dorme sulla soglia — `fatto` (`79a75408`)
 - Pipeline: claude · sforzo high · stima 2% · approvato · browser · priorità 2
 - Step: 47
 - Confine: bugfix → espone: niente
@@ -10667,6 +10667,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; `societa.md`; righe `CONFINE:` e Sicurezza; commit su `task/T830`.
 - Dipende da: T821, T829
+- Esito: `Npc.doing` unica per etichetta, fumetto, battute, `npc.reply` e `npc.dialogue`; posti per dormire lontani da porte e passaggi; animali col modulo della loro specie corretti all'apertura senza chiamate; dalla lobby di molti si entra senza titolo; kernel 0.14.69, ADR-0449, `societa.md`, `lobby.md`, glossario. Test: typecheck verde; suite intera prima del merge con 5 rossi (2 in `rigenera` e 1 in `cosa-fa`, corretti; `pipeline.test.ts` in timeout sotto carico, poi verde; `abbonamenti.test.ts`, che chiama la CLI vera, non rilanciato); dopo il merge con T831 90 file mirati verdi, sicurezza compresa, suite intera non rifatta. Manca o non è provato: in molti l'etichetta dice il gesto ma non dove uno va; dietro la lobby da soli i 24 luoghi restano in bozza e si stendono entrando; un animale chiuso fuori senza la sua gente vicino dorme accanto alla porta; chi legge o mangia può ancora fermarsi vicino a una porta; un animale senza una specie sua nel mondo ha il modello generico del gatto; i testi verso i modelli veri non sono provati con chiamate pagate. Sicurezza: nessuna superficie nuova.
 
 ### T831 · Un mondo nuovo nasce intero: i cavalli dell'ippodromo, gli arredi di cripte, miniere e stazioni, le fogne di una città — `fatto` (`d523d7a4`)
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 4

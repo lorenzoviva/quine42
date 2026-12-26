@@ -18,6 +18,7 @@ import { fillTemplate, SEED_SOCIETY, type SocietyData } from '../societydata';
 import type { ItemDef } from '../types';
 import { SOLO, WANDERER_NAME, wandererOf } from '../wandererIds';
 import { dressInventory, WORN_ZONES, type WornZone } from '../wearing';
+import { animalKind, fitAnimal, type AnimalKind } from './animals';
 import type { NpcHost, NpcWanderer } from './host';
 import { fitDressPayload, outfitOf, type Garment, type Outfit } from './outfits';
 import { PLOTS_FILE, readPlots, reviewPlot, writePlots, type Plot } from './plots';
@@ -358,6 +359,21 @@ export class People {
     return classe === 'animal' || classe === 'beast' ? 'animal' : 'person';
   }
 
+  /** The animals an individual of this world may be (T830): its kinds with a sheet, the world's and the seed's stock. */
+  private animalKinds(): AnimalKind[] {
+    const soc = this.soc();
+    return [...this.host.modules.values()]
+      .map((m) => m.manifest)
+      .filter((m) => m.kind === 'entity' && !!m.persona && this.speciesOf(m.id) === 'animal')
+      .sort((a, b) => (a.id < b.id ? -1 : 1))
+      .map((m) => animalKind(m, soc));
+  }
+
+  /** An individual about to be written, with the kind of their species (T830): a person, or an animal that has it already, as they are. */
+  fitted<T extends Individual>(p: T): T {
+    return this.speciesOf(p.kind) === 'animal' ? fitAnimal(p, this.animalKinds(), this.soc()) : p;
+  }
+
   /**
    * The society is kept coherent (npc/society.ts): at boot the registry is checked and, if
    * something is wrong (relations impossible for the species or the gender, one side only, names
@@ -365,9 +381,19 @@ export class People {
    */
   reviewSociety(): string[] {
     const soc = this.soc();
-    const people = readPeopleView(this.host.working(), soc);
-    if (!people.people.length) return [];
-    const { people: fixed, fixes, renames } = repairSociety(people, (t) => this.speciesOf(t), soc);
+    const read = readPeopleView(this.host.working(), soc);
+    // The animals first (T830): each with a kind of its species, in the registry and in the reserve; the places bring them as the registry says.
+    const kinds = this.animalKinds();
+    const wrong: string[] = [];
+    const fit = (p: Individual): Individual => {
+      const q = fitAnimal(p, kinds, soc);
+      if (q !== p) wrong.push(`${p.name}: ${p.kind} → ${q.kind}`);
+      return q;
+    };
+    const people = { ...read, people: read.people.map(fit), ...(read.reserve ? { reserve: read.reserve.map((n) => ({ ...n, members: n.members.map(fit) })) } : {}) };
+    if (!people.people.length && !wrong.length) return [];
+    const { people: fixed, fixes: found, renames } = repairSociety(people, (t) => this.speciesOf(t), soc);
+    const fixes = [...wrong, ...found];
     if (!fixes.length) return [];
     this.host.write('world/people.json', JSON.stringify(fixed, null, 2) + '\n');
     if (renames.length && this.host.working()[PLOTS_FILE]) this.host.write(PLOTS_FILE, writePlots(applyRenames(readPlots(this.host.working()), renames, soc)));
@@ -445,12 +471,12 @@ export class People {
     const wall = metaBreak(`${identity.persona}\n${identity.story ?? ''}\n${identity.job ?? ''}\n${identity.look}`, wordsOf(this.host.files()), soc.language);
     if (wall) return { ok: false, reason: `l'individuo scritto rompe la quarta parete («${wall}»)` };
     identity.gender ??= guessGender({ name: identity.name, job: identity.job ?? '', family: identity.family ?? [] }, soc);
-    const individual: Individual = {
+    const individual: Individual = this.fitted({
       name: identity.name, kind: d.kind, species: specie, gender: identity.gender, job: identity.job || m.name, age: identity.age, family: identity.family ?? [], routine: identity.routine ?? defaultRoutine(identity.job ?? '', soc),
       story: identity.story, place: d.place.place, persona: identity.persona, look: identity.look, carries: identity.carrying,
       ...(identity.wearing.length ? { wears: identity.wearing } : {}),
       declared: d.place,
-    };
+    });
     const next = addIndividual(this.registry(), individual, (t) => this.speciesOf(t), soc);
     this.host.write('world/people.json', JSON.stringify(next, null, 2) + '\n', 'npc.individuate');
     this.host.applyWorking();

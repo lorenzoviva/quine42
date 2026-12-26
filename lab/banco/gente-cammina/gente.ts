@@ -58,7 +58,7 @@ for (let n = 0; n < steps; n++) {
     const def = k.palette[k.tileAt(Math.floor(p.x), Math.floor(p.y)) ?? ''];
     if (def?.layer === 'liquid' && def.solid) row.inWater++;
     // The end of the walk: the task's place, or the goal of the routine.
-    const phase = k.npc.routineNow(who1)?.when ?? '';
+    const phase = (k.npc as unknown as { people: { routineNow(i: unknown): { when: string } | undefined } }).people.routineNow(who1)?.when ?? '';
     const doing = job ? `${job.phase}#${work?.step}:${job.tasks?.[work?.step - 1]?.does ?? '-'}` : `${phase}:${act?.kind}`;
     const goalKey = goal && Number.isFinite(goal.x) ? `${r2(goal.x)},${r2(goal.y)}` : '-';
     const d = goal && Number.isFinite(goal.x) ? Math.hypot(goal.x - p.x, goal.y - p.y) : 0;

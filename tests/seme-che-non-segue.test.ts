@@ -135,7 +135,7 @@ describe('riprendere un file dal seme (T772)', () => {
 describe('i moduli di base (T772)', () => {
   it('nessuno ha un `origin`; ciò che ne ha uno è un esempio, e il kernel non ci conta', () => {
     // What the kernel looks for by its kind or by its id, and the data it derives the world from: never of the example world.
-    const mustBeBase = (m: Record<string, any>) => ['system', 'generator', 'player'].includes(m.kind) || /^(core|sys|job|magic|runes|world|bricks|lib)\./.test(m.id) || ['jobs', 'tiles', 'layouts', 'stamps', 'bricks', 'precincts', 'delves', 'netPremises', 'society', 'themes', 'timeless', 'rides', 'furniture', 'rooms'].some((f) => m[f] !== undefined);
+    const mustBeBase = (m: Record<string, any>) => ['system', 'generator', 'player'].includes(m.kind) || /^(core|sys|job|magic|runes|world|bricks|lib)\./.test(m.id) || ['jobs', 'tiles', 'layouts', 'stamps', 'bricks', 'precincts', 'delves', 'netPremises', 'society', 'themes', 'timeless', 'rides', 'furniture', 'rooms'].some((f) => m[f] !== undefined) || m.tags?.includes('stock-animal');
     const base = new Set(baseModules(bundledFiles).map((m) => m.id));
     let seen = 0;
     for (const [p, src] of Object.entries(bundledFiles)) {
