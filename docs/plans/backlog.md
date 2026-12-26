@@ -10604,3 +10604,18 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Versione: non sale (`src/kernel/` non si tocca).
 - Quando è fatto: i punti 1 e 2 con le risposte vere nel banco, i documenti allineati, righe `CONFINE: infrastruttura` e Sicurezza; commit su `task/T827`.
 - Esito: provate tutte le 9 domande dei moduli su OpenRouter (`prova-openrouter.md`, spesi 0,017 $, `zdr: true` su testo libero e Jev, `choose` scelta da Jev, `say-steer` resistente all'ordine) e aggiornati README del banco, `docs/architettura/gemini.md`, ADR-0426 (con la scelta 1A del 26/12), ADR-0204 e `docs/sicurezza/registro.md` (V-068); `lua.write` uscita media con ragionamento misurata a 697 token su OpenRouter contro 480 in `CALL_TOKENS` (`src/kernel/coefficients.ts` invariato); resta non provato l'Attore a pagamento e la cache di `lua.write` su OpenRouter
+
+### T828 · I binari salgono in pendenza, e a schermo chi passa dal ponte — `da fare`
+- Pipeline: claude · sforzo high · stima 1.5% · priorità 45
+- Step: —
+- Confine: a schermo (`src/render/`, solo disegno) → espone: niente
+- Contesto: nasce da `T821` (`dossier T821`), che non aveva il browser, e dal punto 8 dei «Difetti grandi» di `docs/catture/T743/README.md`. Dove fra due confini una linea cambia di un livello (0,25 caselle) `drawTrack` (`src/render/terrainmesh.ts`) disegna traversine e rotaie piatte, ogni mezza casella alla sua quota: si vede un gradino. Nei mondi di `T743`: `orichalcum` fra `3,5` e `3,6`; `neapolis` fra `-1,-3` e `-1,-2` e fra `4,1` e `4,2`. I mondi stanno in `H:/projects/rune/.claude/worktrees/mondi-t743/universes/`: si copiano nel proprio `universes/` con lo stesso nome, mai si scrivono.
+- Cosa fare:
+  1. **La pendenza.** Rotaie e traversine vanno dalla quota di un tratto a quella del tratto vicino inclinandosi, su rettilinei, archi e vie del campo, anche dove la linea passa da un luogo all'altro (ogni luogo disegna la sua metà: le due si toccano). Scambi, impalcati, scavi e fermate restano come sono. Le quote del kernel non cambiano: i piani sono firmati. Si guarda anche la carrozza, che sta al livello più alto sotto la sua lunghezza (`railHeight`): se a schermo salta, l'esito dice quanto si vede e quanto costa ammorbidirla.
+  2. **Chi ha il fiume in mezzo.** `T821` l'ha misurato solo in Node: qui si guarda a schermo, dieci minuti di mondo in `aurora` a `0,-3` (il cane Caramello, che aspettava sulla riva) e in `orichalcum` a `0,0`; poi una casa a due piani, dove la gente deve arrivare nelle stanze a terra oltre la scala. Un difetto è una riga dell'esito col posto e l'ora del mondo, non una correzione.
+- Test: le quote delle sbarre, pure: continue fra due tratti vicini e fra due luoghi, uguali a oggi dove la linea è piana; `binario`, `tram`, `stazioni`; typecheck nel suo turno. La suite intera no: il kernel non si tocca.
+- Browser: sì — i tre posti prima e dopo, con un treno che ci passa, e la gente del punto 2; foto in `docs/catture/T828/`.
+- Versione: non sale (`src/kernel/` non si tocca).
+- **Prima di chiudere** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1.
+- Quando è fatto: i tre posti senza gradino nelle foto, test e typecheck verdi, `reti-del-mondo.md` («Come si vede», `drawTrack`); righe `CONFINE:` e Sicurezza; commit su `task/T828`.
+- Dipende da: T821
