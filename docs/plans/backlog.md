@@ -10416,7 +10416,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T814
 - Esito: ripristinate in commit separato (`19e05d72`) le norme e i comandi quotidiani di `AGENTS.md`; aggiunti in `7ca07093` conto fino al reset (`limiti.avanzoFinestra.claude: 20`, `storiaSessione`, 75° percentile da `consumi.jsonl` con predefiniti `ritmoSessione`/`durataSessioneOre`), guardia finestra (`limiti.guardiaFinestra.claude: 15`, `checkWindowGuard` con sospensione `guardia`, liberazione turni, diario silenzioso e motivo in `stato`/`PIANO.md`/pagina web), ripresa sui tetti di `limiti` in `capOf`, `limiti.browser: 2` in `holdBack`/`launchCheck`, disaccoppiamento dei test da `config.json` vera, `ADR-0438` e aggiornamenti di `docs/pipeline/README.md`, `docs/pipeline/orchestra.md` e `AGENTS.md`. Verdi tutte le 5 suite richieste + 2 suite UI pipeline (310/310 test) e `typecheck` nel turno; non eseguita la suite completa del gioco né aperta la pagina web nel browser (non richiesti). Sicurezza: nessuna superficie nuova.
 
-### T817 · A schermo: gli effetti e i suoni di T784, la pioggia vista da una stanza, le porte di T810 — `da fare`
+### T817 · A schermo: gli effetti e i suoni di T784, la pioggia vista da una stanza, le porte di T810 — `fatto` (`3c95d877`)
 - Pipeline: claude · sforzo high · stima 2% · approvato · browser · priorità 32
 - Step: 46
 - Confine: verifica (niente primitive nuove; un difetto si corregge dove sta)
@@ -10431,6 +10431,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Versione: se tocca `src/kernel/` sale di uno da quella del base quando chiudi.
 - Quando è fatto: riga `BROWSER: verificato`, foto in `docs/catture/T817/`, test dei file toccati e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T817`.
 - Dipende da: T784
+- Esito: da una stanza si vede solo fuori con pioggia, neve, cenere e polvere (`windborne.ts`); le luci del componente `light` sfumano in un secondo (`src/render/steadylights.ts`, da 30 lampi al secondo a nessuno); il bagliore di un incantesimo è nel conto di `StrongLights`; in molti `spell:cast` dice dove cade (prima il disegno andava in errore e il suono non partiva); V-077 aggiornata con le prove in `tests/sicurezza/effetti.test.ts`; banco `lab/banco/a-schermo/`; kernel 0.14.63. Sicurezza: nessuna superficie nuova, V-077 estesa a luci e incantesimi; resta fuori un corpo grande e chiaro mostrato e tolto a ogni tick. Difetti descritti e non corretti: `gente-cammina/mondo.ts` apre `aurora` senza idrografia e nei luoghi mai visti compone altro dal gioco (`aurora` `-3,1`: tre case in Node, nessuna nel gioco), quindi le misure di T808 e T810 su quei luoghi non valgono per il gioco; `sidera` `-6,-3#s0` ha un banco a 1,3 caselle davanti alla porta; in `aurora` `-5,7#s0` si raggiungono 32 punti del pavimento su 50. Non provato: la suite intera (turno occupato da T822), i suoni all'orecchio (li ascolta l'autore), l'incantesimo in molti a schermo (solo test).
 
 ### T818 · Una generazione differita finisce il mondo in un giro: i tetti di una partita non la fermano, e prima si fa ciò che si vede alla partenza — `da fare`
 - Pipeline: claude · sforzo high · stima 2% · approvato · priorità 22
