@@ -5100,3 +5100,4 @@
   - fable (Fable 5.2): 1 posto libero · 5 ore: sessione 99 %, ritmo conto 15.1 %/h, reset 10:00 · settimana: avanzo 73 %, reset 2026-12-31T16:00Z
     - T788 · `Y`: il pacchetto di più moduli e l'Ingegnere a turni (A14,… (p36, stima 5.5 %, al reset delle 10:00 resterebbe il 0 % (sotto di 183 %)): sfora la finestra delle 5 ore: al reset delle 10:00 resterebbe il 0 % (sotto di 183 %) (minimo 20 %, sessione 99 %, ritmo conto 15.1 %/h, nuovo 86.3 %/h per 2.5 h): solo con --rischio
 - [2026-12-26T04:26:10.841Z] task/T820 integrato in 3d; worktree e branch tolti.
+- [2026-12-26T04:28:35.280Z] lancio T778 su claude (Opus 5.6, sforzo extra) in H:\projects\rune\.claude\worktrees\t778 — lancia, rischio preso: slot pieni (1 di 1, tetto 3); sfora la finestra delle 5 ore: al reset delle 10:00 resterebbe il 0 % (sotto di 7 %) (minimo 20 %, sessione 99 %, ritmo conto 15.1 %/h, nuovo 15.1 %/h per 2.5 h)
