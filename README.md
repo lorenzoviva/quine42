@@ -18,7 +18,7 @@ dell'universo, e riscriverlo.
 
 | Una persona con la chat | L'inventario con le icone dei modelli | Oltre il tappeto: la corona |
 |---|---|---|
-| ![chat](docs/img/3d/chat.png) | ![inventario](docs/img/3d/inventory.png) | ![corona](docs/img/3d/corona.png) |
+| ![chat](docs/img/3d/chat.png) | ![inventario](docs/img/3d/inventory.png) | ![corona](docs/img/corona-26-12-26.png) |
 
 ## Avvio
 
