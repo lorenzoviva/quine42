@@ -8,20 +8,18 @@ D61 (A2): **10 voxel per casella, 50 × 50 caselle** (`REFERENCE_VPT`); il progr
 nella libreria è di T404. La decisione è [ADR-0210](../../../../docs/adr/0210-il-forte-dell-autore-riferimento-dell-ottima.md).
 
 ```bash
-npx vite-node lab/scripts/banco-ottima.ts -- --riferimento [--versione v2] [--semi 1,2,3]   # il forte: forte-<v>.json (i tratti, l'impronta), .png (i quattro lati), -viste.txt; 7-8 s a seme
+npx vite-node lab/scripts/banco-ottima.ts -- --riferimento [--versione v2] [--semi 1,2,3]   # il forte: forte-<v>.json (i tratti, l'impronta), .xml (la copia ferma), .png (i quattro lati), -viste.txt; 7-8 s a seme
 npx vite-node lab/scripts/banco-ottima.ts -- [--solo argon-giro2,rocca] [--semi 1,2,3] [--taglia gargantuan] --json giudizi.json --tabella tabella.md   # ogni forte contro il riferimento
 npx vite build --mode development --outDir .tmp/dist-dev && npx vite preview --outDir .tmp/dist-dev --port <n> --strictPort
 node lab/scripts/foto-ottima.mjs --url http://localhost:<n>/lab/3d/ [--versione v1] [--vpt 10]   # la foto nel laboratorio 3D, Chrome headless sulla GPU (localhost: la preview non ascolta su 127.0.0.1)
 npx vitest run lab/tests/ottima.test.ts
 ```
 
-Nessuna chiamata ai modelli: costo in dollari zero. **Una versione nuova del forte**: `--riferimento --versione v2` scrive `forte-v2.*`, poi
-`REFERENCE_VERSION` in `../ottima.ts` passa a `v2` (il test controlla che l'impronta SHA-256 salvata sia quella del file su disco: un forte
-cambiato senza una versione nuova non passa) e la tabella si rifà; `forte-v1.*` resta come storia.
+Nessuna chiamata ai modelli: costo in dollari zero. **Una versione nuova del forte**: `--riferimento --versione v2` prende `lab/mjx/models/handmade/forte-handmade.xml` com'è in quel momento e scrive `forte-v2.*` insieme alla sua copia ferma `forte-v2.xml`, poi `REFERENCE_VERSION` in `../ottima.ts` passa a `v2` e la tabella si rifà; `forte-v1.*` resta come storia. **Il test e il banco leggono la copia ferma** della versione corrente (`referenceXmlPath` in `../ottima.ts`, mai il file vivo su cui l'autore lavora): che `forte-handmade.xml` cambi resta un avviso del banco, mai un rosso della suite.
 
 ## Il forte v1
 
-`forte-v1.json`: `lab/mjx/models/handmade/forte-handmade.xml` al commit `394783b5` (15/11), 500 × 500 × 148 voxel, tre semi (6-7 s l'uno in
+`forte-v1.json` e `forte-v1.xml`: `lab/mjx/models/handmade/forte-handmade.xml` al commit `394783b5` (15/11), 500 × 500 × 148 voxel, tre semi (6-7 s l'uno in
 Node), i tratti di ognuno e la media; la varietà fra i semi (`planDistance`, la misura che il kernel rimanda allo Scultore) è **0,93**: a ogni
 seme il cortile, il mastio e le torri sono altrove, è un altro forte, ben oltre la fascia 0,15-0,6 che il prompt dice a chi scrive.
 

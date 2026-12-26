@@ -10869,7 +10869,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: il server parte col comando della guida, i mondi si aprono senza Genesi né guasti; commit della guida sul branch della run e una riga nell'esito col comando.
 - Dipende da: T840, T841
 
-### T843 · Il metro dell'«ottima» è una copia ferma del forte, non il file su cui l'autore lavora — `da fare`
+### T843 · Il metro dell'«ottima» è una copia ferma del forte, non il file su cui l'autore lavora — `fatto` (`d30dd2c2`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
 - Step: —
 - Confine: infrastruttura (un test, il suo riferimento e il banco che lo misura, in `lab/`) → espone: niente
@@ -10882,3 +10882,4 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Versione: non sale (`src/kernel/` non si tocca).
 - Quando è fatto: il test verde col forte di oggi; il README del banco dice la regola nuova, e in fondo ad ADR-0210 una riga con la data (l'ADR non si riscrive); righe `CONFINE: infrastruttura` e Sicurezza; commit su `task/T843`.
+- Esito: `lab/tests/ottima.test.ts` e il banco leggono la copia ferma `forte-<version>.xml` (`referenceXmlPath` in `lab/banco/riferimento/ottima.ts`), estratto `forte-v1.xml` da `394783b5` in LF con SHA-256 `55a918f7…`, `banco-ottima.ts --riferimento` salva la copia accanto alle misure e `--solo` avvisa senza fallire; verdi i 34 test mirati (anche con modifica temporanea poi annullata su `forte-handmade.xml`) e `npm run typecheck` nel turno; non eseguite la suite intera né una `--versione v2`.
