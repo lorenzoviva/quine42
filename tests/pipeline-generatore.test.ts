@@ -54,6 +54,7 @@ type Gen = {
   ensureGeneratorHistory(o: Record<string, unknown>): Array<Record<string, any>>;
   countLogSteps(text: string): { fatti?: number; passiAvviati: number; ultimoPasso?: string; ultimoPassoDal?: string };
   parseQueueLog(text: string, meta?: Record<string, unknown>): { limiti: Array<Record<string, any>>; fermo?: Record<string, any> };
+  runSpent(speso: number, speso0?: number): number;
   generatorNetworkError(logText: string, outcome?: { esito: string; motivo?: string }): string | undefined;
   inspectQueue(universesDir: string, provider: string, opts?: Record<string, unknown>): { servitore: Record<string, any> | null; inVolo: Array<Record<string, any>>; inAttesa: Array<Record<string, any>> };
   buildGeneratorSnapshot(o: Record<string, unknown>): Record<string, any>;
@@ -733,7 +734,7 @@ describe('scheda Generatore, storia, ricostruzione del passato, ora nei registri
       sessione: 80,
       resetSettimana: RESET_T,
       contatori: [
-        { nome: 'Current session', finestra: '5 ore', residuo: o.sessione ?? 80, reset: new Date(T0 + 2 * H).toISOString() },
+        { nome: 'Current session', finestra: '5h', residuo: o.sessione ?? 80, reset: new Date(T0 + 2 * H).toISOString() },
         { nome: 'Current week', finestra: 'settimana', residuo: o.residuo ?? 60, reset: RESET_T },
       ],
       ...o,
@@ -1219,7 +1220,7 @@ describe('scheda Generatore, storia, ricostruzione del passato, ora nei registri
       },
     };
     sandbox.window = sandbox;
-    vm.runInNewContext(script, sandbox);
+    vm.runInNewContext(`${script}\nwindow.localTime2 = localTime;`, sandbox);
     await new Promise((r) => setTimeout(r, 20));
     // Al caricamento iniziale (scheda Lavagne attiva) /api/generatore NON viene chiesta!
     expect(fetched).toContain('/api/stato');
@@ -1301,5 +1302,166 @@ describe('scheda Generatore, storia, ricostruzione del passato, ora nei registri
     expect(getEl('gen-history-tbody').innerHTML).toContain('ritentativo #1');
     sandbox.renderGenerator(cases[3]);
     expect(getEl('gen-history-tbody').innerHTML).toContain('ripresa (finestra 5h)');
+
+    // (T815) Una voce in errore che aspetta le sue sei ore non fa un guasto di ciò che succede adesso; la rete giù sì.
+    sandbox.renderGenerator(cases[2]);
+    expect(getEl('gen-tab-status').textContent).toBe('errore');
+    expect(getEl('gen-now-badge').textContent).toBe('fermo');
+    sandbox.renderGenerator(cases[4]);
+    expect(getEl('gen-now-badge').textContent).toBe('errore');
+    // Le ore dentro i testi della pipeline sono UTC: sulla pagina sono quelle del PC, come le altre.
+    sandbox.renderGenerator({ ...cases[4], adessoDettaglio: { ...cases[4].adessoDettaglio, attesa: 'rete giù (rete (ENOTFOUND)), prossimo controllo il 2026-12-26T01:03:47.553Z' } });
+    expect(getEl('gen-now').innerHTML).not.toContain('2026-12-26T');
+    expect(getEl('gen-now').innerHTML).toContain(sandbox.localTime2('2026-12-26T01:03:47.553Z'));
+    // Il servitore della coda fermo è un guasto solo mentre si genera; il passo che ci riprova dice a che tentativo è.
+    const still = { servitore: { vivo: false, pid: 9, battito: new Date(T0 - H).toISOString() }, inVolo: [], inAttesa: [] };
+    sandbox.renderGenerator({ ...cases[5], adessoDettaglio: { ...cases[5].adessoDettaglio, coda: still } });
+    expect(getEl('gen-now').innerHTML).toContain('<span class="badge st-dafare">servitore fermo</span>');
+    const live = cases[0].adessoDettaglio;
+    sandbox.renderGenerator({ ...cases[0], adessoDettaglio: { ...live, coda: still, corrente: { ...live.corrente, passoCorrente: { ...live.corrente.passoCorrente, tentativo: 3, maxTentativi: 3 } } } });
+    expect(getEl('gen-now').innerHTML).toContain('<span class="badge st-errore">servitore fermo</span>');
+    expect(getEl('gen-now').innerHTML).toContain('tentativo 3 di 3');
+    expect(getEl('gen-list-summary').textContent).toBe('1 in corso');
+
+    // Ciò che si guarda resta dov'è quando sopra compare una riga: la pagina scorre di quanto si è mossa.
+    let top = 400;
+    const seenRow = { dataset: { genRun: 'r1' }, getBoundingClientRect: () => ({ top, bottom: top + 30 }) };
+    const scrolled: number[] = [];
+    Object.assign(sandbox, { scrollY: 900, innerHeight: 800, scrollBy: (_x: number, y: number) => scrolled.push(y) });
+    const all = sandbox.document.querySelectorAll;
+    sandbox.document.querySelectorAll = (sel: string) => (sel.includes('data-gen-run') ? [seenRow] : all(sel));
+    sandbox.keepGenInView(() => { top += 37; });
+    expect(scrolled).toEqual([37]);
+    sandbox.scrollY = 0; // in cima non si tocca niente
+    sandbox.keepGenInView(() => { top += 37; });
+    expect(scrolled).toEqual([37]);
+
+    // In una finestra stretta le schede vanno a capo; i registri stanno sotto la storia, in fondo alla finestra, e aprirli non sposta righe.
+    expect(html).toMatch(/\.nav-tabs \{\s+display: flex;\s+flex-wrap: wrap;/);
+    expect(html).toMatch(/#gen-logs-panel \{ position: sticky; bottom: 0;/);
+    expect(html.indexOf('id="gen-logs-panel"')).toBeGreaterThan(html.indexOf('id="gen-history-tbody"'));
+    // Prima della risposta la scheda non dice «fermo» né «0».
+    expect(html).toContain('<span id="gen-now-badge" class="badge st-dafare">…</span>');
+    expect(html).toContain('Leggo lo stato del generatore…');
+  });
+
+  it('ricostruzione (T815): ogni esecuzione ha la fine sua, anche con un ultimo passo lungo e con la fine di prima scritta dopo la partenza', () => {
+    const w = makeWorld();
+    const log = (name: string, content: string, mtime: string) => {
+      fs.writeFileSync(path.join(w.logs, name), content);
+      fs.utimesSync(path.join(w.logs, name), new Date(mtime), new Date(mtime));
+    };
+    const steps = (n: number) => Array.from({ length: n }, (_, i) => `passo libreria:structure:s${i}`).join('\n') + '\n';
+    // Veri, del 18 e 19/12: la fine del giro di prima è scritta 142 ms dopo la partenza del nuovo; l'ultima scrittura è cinque minuti prima della fermata.
+    log('generatore-orichalcum-2026-12-18T10-57-17-750Z.log', 'passo rigenera:casa\nfinito — 1 passi in questa esecuzione\n', '2026-12-18T11:00:53Z');
+    log('generatore-orichalcum-2026-12-18T11-01-31-460Z.log', steps(8), '2026-12-18T11:45:24Z');
+    log('generatore-neapolis-2026-12-19T01-11-21-763Z.log', steps(10), '2026-12-19T02:09:56Z');
+    log('generatore-neapolis-2026-12-19T06-02-38-698Z.log', `${steps(4)}finito — 4 passi in questa esecuzione\n`, '2026-12-19T06:28:00Z');
+    log('generatore-coda-2026-12-19T06-02-38-698Z.log', '[servi] Mi fermo: errore CLI (claude): Credit balance is too low.\n', '2026-12-19T06:28:00Z');
+    fs.writeFileSync(w.reportFile, [
+      '- [2026-12-18T10:57:18.045Z] generatore: rigenera i modelli di orichalcum (giro taglia-minima) su claude, tetto 10 % della settimana (speso finora 0 %)',
+      '- [2026-12-18T11:01:31.602Z] generatore: orichalcum finito, speso -2 % in questa esecuzione',
+      '- [2026-12-18T11:01:31.695Z] generatore: rigenera la libreria di orichalcum (giro voci-sole) su claude, tetto 10 % della settimana (speso finora 0 %)',
+      '- [2026-12-18T11:46:24.530Z] generatore: fermo orichalcum (claude è fermo o sospeso), il lavoro fatto resta e riprende da lì',
+      '- [2026-12-19T01:11:22.132Z] generatore: rigenera la libreria di neapolis (giro voci-sole) su claude, tetto 10 % della settimana (speso finora 0 %)',
+      '- [2026-12-19T02:14:47.864Z] generatore: fermo neapolis (claude è fermo o sospeso), il lavoro fatto resta e riprende da lì',
+      '- [2026-12-19T06:02:38.770Z] generatore: rigenera la libreria di neapolis (giro voci-sole) su claude, tetto 10 % della settimana (speso finora 9 %)',
+      '- [2026-12-19T06:28:24.316Z] generatore: neapolis finito, speso 0 % in questa esecuzione',
+    ].join('\n'));
+    const opts = { historyFile: w.historyFile, logsDir: w.logs, reportFile: w.reportFile, provider: 'claude' };
+    const check = (events: Array<Record<string, any>>) => {
+      const endOf = (id: string) => events.find((e) => e.id?.startsWith(id) && e.evento !== 'partenza')!;
+      const first = endOf('orichalcum-2026-12-18T10');
+      expect(first).toMatchObject({ evento: 'fine', esito: 'finito', passi: 1, t: '2026-12-18T11:01:31.460Z' });
+      expect(first.speso).toBeUndefined(); // sotto zero la settimana era girata: non si sa
+      expect(endOf('orichalcum-2026-12-18T11')).toMatchObject({ evento: 'fermata', da: 'provider', passi: 7, t: '2026-12-18T11:46:24.530Z' });
+      expect(endOf('neapolis-2026-12-19T01')).toMatchObject({ evento: 'fermata', da: 'provider', passi: 9 });
+      expect(events.find((e) => e.id?.startsWith('neapolis-2026-12-19T06') && e.evento === 'partenza')).toMatchObject({ tipo: 'ripresa', da: 'provider' });
+      const last = endOf('neapolis-2026-12-19T06');
+      expect(last).toMatchObject({ evento: 'fine', esito: 'finito', passi: 4 });
+      expect(last.motivo).toBeUndefined(); // perché si è fermata la coda non è il motivo di chi ha finito
+    };
+    check(G.ensureGeneratorHistory(opts));
+
+    // La storia ricostruita da T814 si rifà una volta; ciò che è stato registrato dal vivo resta com'era.
+    const vivo = [
+      { t: '2026-12-26T03:00:00.000Z', evento: 'partenza', id: 'astra-x', voce: 'astra', universo: 'astra', tipo: 'prima' },
+      { t: '2026-12-26T03:10:00.000Z', evento: 'fermata', id: 'astra-x', voce: 'astra', universo: 'astra', motivo: 'la pipeline si spegne', da: 'spegnimento', passi: 2, speso: 1 },
+      { t: '2026-12-26T04:00:00.000Z', evento: 'spento', chi: 'autore' },
+    ];
+    const vecchia = [
+      { t: '2026-12-18T11:01:31.460Z', evento: 'partenza', id: 'orichalcum-2026-12-18T11-01-31-460Z', voce: 'orichalcum', universo: 'orichalcum', tipo: 'prima' },
+      { t: '2026-12-18T11:01:31.602Z', evento: 'fine', id: 'orichalcum-2026-12-18T11-01-31-460Z', voce: 'orichalcum', universo: 'orichalcum', esito: 'finito', passi: 8, speso: 0 },
+      { t: '2026-12-18T12:00:00.000Z', evento: 'fermata', id: 'mesa-senza-registro', voce: 'mesa', universo: 'mesa', motivo: 'claude è fermo o sospeso', da: 'provider' },
+      ...vivo,
+    ];
+    fs.writeFileSync(w.historyFile, vecchia.map((e) => JSON.stringify(e)).join('\n') + '\n');
+    const repaired = G.ensureGeneratorHistory(opts);
+    check(repaired);
+    expect(repaired.slice(-3)).toEqual(vivo);
+    expect(repaired.filter((e) => e.id === 'mesa-senza-registro')).toHaveLength(1);
+    const written = fs.readFileSync(w.historyFile, 'utf8');
+    fs.rmSync(w.reportFile);
+    G.ensureGeneratorHistory(opts); // non ci torna più
+    expect(fs.readFileSync(w.historyFile, 'utf8')).toBe(written);
+  });
+
+  it('i passi di un registro senza esito: l’ultimo era in corso, uno lasciato non è un passo (T815)', () => {
+    expect(G.countLogSteps('passo a lasciato: fallito 3 volte\npasso b\npasso c [2026-12-25T18:30:05Z]\n')).toMatchObject({ fatti: 1, ultimoPasso: 'c' });
+    expect(G.countLogSteps('passo b\npasso a lasciato: fallito 3 volte\n')).toMatchObject({ fatti: 0, ultimoPasso: 'b' });
+    expect(G.countLogSteps('passo b\nfinito — 1 passi in questa esecuzione\n').fatti).toBe(1);
+    // La settimana è girata durante l'esecuzione: ciò che ha speso della nuova, mai sotto zero.
+    expect(G.runSpent(9, 7)).toBe(2);
+    expect(G.runSpent(1, 7)).toBe(1);
+  });
+
+  it('la rotta (T815): finestra delle 5 ore col suo reset, crediti API che non contano sull’abbonamento, tentativo del passo, limite detto una volta, registro ancorato', () => {
+    const w = makeWorld();
+    const opts = (nowMs: number, config: Record<string, unknown> = w.config) => ({ repo: w.dir, stateDir: w.stateDir, config, isAlive: w.isAlive, nowMs });
+    const get = (nowMs: number, config?: Record<string, unknown>) => W.handleApi('GET', '/api/generatore', {}, opts(nowMs, config)).data;
+    fs.writeFileSync(path.join(w.progressDir, 'orichalcum.json'), JSON.stringify({ passi: ['genesi'], tetto: 25, consumo: { reset: RESET_T, speso: 6 }, tries: { 'luogo:1,2': 2 } }));
+    w.gen.tick({ budget: makeBudget(), nowMs: T0 });
+    const first = w.gen.load().corrente;
+    fs.writeFileSync(first.log, 'passo luogo:1,2 [2026-12-25T10:00:05Z]\n');
+    const limit = '[servi] Richiesta r1: limit (limite abbonamento claude raggiunto, reset alle 2026-12-25T12:00:00.000Z) [2026-12-25T10:01:30Z]\n';
+    fs.writeFileSync(path.join(w.logs, first.logCoda), limit);
+    const live = get(T0 + 60_000);
+    expect(live.adessoDettaglio.corrente.passoCorrente).toMatchObject({ id: 'luogo:1,2', tentativo: 3, maxTentativi: 3 });
+    expect(live.storia[0]).toMatchObject({ esito: 'in corso', passi: 0, speso: 0 });
+
+    // Le 5 ore finite: si sa quando riparte, dal contatore vero («5h»).
+    const low = makeBudget({ sessione: 9 });
+    fs.writeFileSync(path.join(w.stateDir, 'budget.json'), JSON.stringify(low));
+    w.gen.tick({ budget: low, nowMs: T0 + 2 * 60_000 });
+    expect(get(T0 + 3 * 60_000).adessoDettaglio).toMatchObject({ riparte: new Date(T0 + 2 * H).toISOString(), riparteMotivo: 'reset finestra 5 ore' });
+
+    // La ripresa incontra lo stesso limite: è uno solo.
+    w.gen.tick({ budget: makeBudget(), nowMs: T0 + 4 * 60_000 });
+    fs.writeFileSync(path.join(w.logs, w.gen.load().corrente.logCoda), limit);
+    expect(get(T0 + 5 * 60_000).problemi.limiti).toHaveLength(1);
+
+    // I crediti API finiti il mese scorso: niente sull'abbonamento, un errore se è con quelli che si paga.
+    w.end('finito — 1 passi in questa esecuzione');
+    w.gen.tick({ budget: low, nowMs: T0 + 6 * 60_000 });
+    fs.writeFileSync(path.join(w.queueDir, 'spesa-api-claude.json'), JSON.stringify({ mesi: {}, tetto: 86, fermo: { motivo: 'i crediti API sono finiti (lo dice l’API)', t: '2026-11-30T22:23:21.891Z' } }));
+    const calm = get(T0 + 3 * H);
+    expect(calm).toMatchObject({ stato: 'fermo', adessoDettaglio: { spesaApi: null } });
+    expect(calm.problemi.limiti.some((l: any) => /crediti API/.test(l.messaggio))).toBe(false);
+    expect(W.handleApi('GET', '/api/stato', {}, opts(T0 + 3 * H)).data.generatoreStato).toBe('fermo');
+    const onApi = { ...w.config, generatore: { ...w.config.generatore, api: true } };
+    expect(get(T0 + 3 * H, onApi)).toMatchObject({ stato: 'errore' });
+    expect(W.handleApi('GET', '/api/stato', {}, opts(T0 + 3 * H, onApi)).data.generatoreStato).toBe('errore');
+
+    // Il registro aperto cresce dalla riga da cui lo si legge, entro un limite; un'altra «dalla» non apre altro.
+    const righe = (n: number) => Array.from({ length: n }, (_, i) => `riga ${i}`).join('\n');
+    const read = (q = '') => W.handleApi('GET', `/api/generatore/${encodeURIComponent(first.id)}${q}`, {}, opts(T0 + 3 * H)).data.log;
+    fs.writeFileSync(first.log, righe(300));
+    expect(read()).toMatchObject({ dalla: 100, totaleRighe: 300 });
+    fs.writeFileSync(first.log, righe(350));
+    expect(read('?dalla=100,0')).toMatchObject({ dalla: 100, totaleRighe: 350 });
+    expect(read('?dalla=100,0').righe).toHaveLength(250);
+    expect(read('?dalla=../..,0').righe).toHaveLength(200);
+    fs.writeFileSync(first.log, righe(5000));
+    expect(read('?dalla=100,0').righe).toHaveLength(200);
   });
 });
