@@ -10424,7 +10424,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T784
 
 ### T818 · Una generazione differita finisce il mondo in un giro: i tetti di una partita non la fermano, e prima si fa ciò che si vede alla partenza — `da fare`
-- Pipeline: claude · sforzo high · stima 2% · priorità 22
+- Pipeline: claude · sforzo high · stima 2% · approvato · priorità 22
 - Step: —
 - Confine: kernel (K3 budget: i tetti di sessione e l'ordine dei modelli stanno nel direttore della libreria, `src/kernel/kernel.ts`) → espone: niente
 - Contesto: nasce da `T743` (`docs/catture/T743/README.md`, «Difetti grandi» 1, 2, 5 e 6). Dopo il suo giro di `npm run genera` un universo nuovo ha ancora vagoni e mobili generici: la Fucina si ferma a tre cose (`ai.maxForges`, un tetto pensato per una sessione di gioco), un giro fa al più 40 modelli, e i mezzi stanno in fondo alla fila. Per la vasca e il divano ci sono volute tre riprese a mano. I tre mondi e tutte le risposte vere delle loro Genesi stanno in `H:/projects/rune/.claude/worktrees/mondi-t743/` (`universes/`, `coda-*`): si leggono e si copiano, mai si scrivono.
@@ -10441,7 +10441,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T743
 
 ### T819 · Un quartiere ha la gente delle sue case: più famiglie dove ci sono più case, e qualcuno vicino alla partenza — `da fare`
-- Pipeline: claude · sforzo extra · stima 3% · browser · priorità 20
+- Pipeline: claude · sforzo extra · stima 3% · approvato · browser · priorità 20
 - Step: —
 - Confine: kernel (K4 derivazione: quale gente della riserva sta in un luogo; K3 budget: quanta se ne regge) e Concilio (quanti nuclei chiedere) → espone: niente
 - Contesto: nasce da `T743` («Difetti grandi» 3 e 4, «Chi vive dove»). Su 81 luoghi ciascuno, i tre mondi nuovi hanno 30, 35 e 21 persone in 10, 12 e 6 luoghi: un luogo prende al più un nucleo di due-quattro persone (`Kernel.peopleComposed`, `src/kernel/npc/reserve.ts`, ADR-0348), come quando un luogo era una casa. Un isolato di dodici appartamenti ha tre abitanti, e a `neapolis` i primi vicini sono due luoghi più in là della partenza. I tre mondi stanno in `H:/projects/rune/.claude/worktrees/mondi-t743/universes/`: si copiano nel proprio `universes/` con lo stesso nome, mai si scrivono.
@@ -10459,7 +10459,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T743
 
 ### T820 · Dalla porta si scende in cantina: il kernel apre la via che il programma ha lasciato chiusa — `da fare`
-- Pipeline: claude · sforzo extra · stima 3% · browser · priorità 21
+- Pipeline: claude · sforzo extra · stima 3% · approvato · browser · priorità 21
 - Step: —
 - Confine: kernel (K4 derivazione, accanto a `widenCellar` di `src/kernel/cellar.ts`; K2 invariante: la regola 10) → espone: niente
 - Contesto: nasce da `T743` («Difetti grandi» 7): 51 delle 132 strutture rimandate allo Scultore, il 39 %, tornano per «cantina: dalla porta non si scende in cantina» (`cellarError`, `src/kernel/agents/sculptor.ts`). Una struttura costa in tutto 25-30 minuti e circa 3,6 $ al listino (6 minuti e 1,2 $ con lo sforzo basso), e lo Scultore è più della metà della spesa di un universo. Le risposte vere, buone e rimandate, stanno in `H:/projects/rune/.claude/worktrees/mondi-t743/coda-*`: si leggono soltanto.
@@ -10476,7 +10476,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T743
 
 ### T821 · Chi ha il fiume in mezzo passa dal ponte: le vie lunghe a tappe — `da fare`
-- Pipeline: claude · sforzo high · stima 2% · priorità 30
+- Pipeline: claude · sforzo high · stima 2% · approvato · priorità 30
 - Step: —
 - Confine: kernel (K3 budget: la ricerca della via; K2 invariante: la regola 10) → espone: niente
 - Contesto: nasce da `T743` («Difetti grandi» 8 e 9) e dalle tappe di `T810` (ADR-0436). `routeStep` finisce i suoi nodi attorno a un'ansa del fiume: nella nuova `aurora` 9 punti delle case su 156 restano senza via, e un cane passa 282 secondi su 600 fermo davanti a un punto a cinque caselle, sull'altra riva. La strada c'è sempre. I mondi stanno in `H:/projects/rune/.claude/worktrees/mondi-t743/universes/`: si copiano nel proprio `universes/` con lo stesso nome.
