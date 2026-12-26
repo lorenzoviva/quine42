@@ -20,7 +20,7 @@ Carota ha il modulo `npc.animal` (all'apertura: `npc.tobia-cane-di-quartiere →
 [`palazzo-night-4.jpg`](palazzo-night-4.jpg): i Galli nel loro appartamento, ognuno col suo fumetto una volta sola, quando ci è arrivato. La forma di un complesso arriva dopo minuti: chi va a casa prima dorme fuori e rientra
 quando la casa si vede (visto coi Ferrante).
 
-Trovato guardando: i `letti` si riconoscevano da un pezzo di parola, e in `neapolis` la gente dormiva accanto alle moto «sul ca**valletto**»; un letto ai piani di sopra mandava a dormire sul pavimento sotto; il centro di una casa
+Trovato guardando: i `letti` si riconoscevano da un pezzo di parola, e in `neapolis` la gente dormiva accanto alle moto «sul caval**letto**»; un letto ai piani di sopra mandava a dormire sul pavimento sotto; il centro di una casa
 diceva «???» sopra chi ci dormiva; una bestia di casa restava chiusa fuori.
 
 ## Le due porte del gioco
