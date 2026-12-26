@@ -12,6 +12,8 @@ import { HouseWays, type HouseBox, type Point } from './houses';
 import { findRouteSteps, RouteCache, ROUTE_AHEAD, ROUTE_BODY, ROUTE_NEAR, ROUTE_NODES, ROUTE_PROBES, ROUTE_WAIT, type Cell, type Doorway } from './route';
 import type { Activity } from './society';
 
+/** How far a bed may be from a point one stands on in a home to be of that home (T819, tiles): the body beside it, never the room beyond the wall. */
+const HOME_REACH = 0.9;
 /**
  * How far aside of the middle of its tiles a way looks for a doorway (T807, tiles), and how many tiles on: a way goes from the middle of a tile to the
  * next, and the doors of the houses stand where their walls do, on the edge between two tiles or a quarter off, in a wall up to a tile thick.
@@ -86,6 +88,9 @@ export class Places {
     const h = hashStr(identity.name);
     // Home and bed are those of whom they live with (T245i: a spouse who moved in).
     const hh = identity.livesWith ? hashStr(identity.livesWith) : h;
+    // The home of their household (T819), where the plan of their place says it: a lot, or one of the dwellings of a complex; a spouse who moved in has
+    // the other's.
+    const own = this.host.homeOf?.((identity.livesWith ? this.host.originOf?.(identity.livesWith) : undefined) ?? this.host.ecs.get(id, 'origin')?.key);
     const tile = (i: number) => ({ x: ch.cx * S + (i % S) + 0.5, y: ch.cy * S + Math.floor(i / S) + 0.5 });
     const free = (i: number) => !this.host.palette[ch.tiles[i]]?.solid;
     const onFootTile = (i: number) => this.host.tileOnFoot?.(ch, i) !== false;
@@ -100,6 +105,13 @@ export class Places {
     const soc = this.host.society?.() ?? SEED_SOCIETY;
     const placeWords = soc.words.places;
     if (activity === 'sleep') {
+      const flat = own !== undefined ? this.host.homePoints(ch, own) : undefined;
+      // Of a household with a home of its own only the beds that are in it (T819): on the floor they walk, in its lot, beside a point of its dwelling.
+      const theirs = (e: Id, at: { x: number; y: number; z?: number }, idx: number): boolean => {
+        if (own === undefined) return true;
+        if (typeof at.z === 'number' && this.host.ecs.has(e, 'fitted') && at.z - this.host.floorAt(at.x, at.y) > 1) return false;
+        return flat ? flat.some((q) => Math.hypot(q.x - at.x, q.y - at.y) <= HOME_REACH) : !!ch.lots[own]?.floor.includes(idx);
+      };
       // A bed of their place, always the same one (T810: never inside a house unreachable on foot).
       const beds = this.host.ecs.query('module', 'pos').filter((e) => {
         const m = this.host.modules.get(this.host.ecs.get(e, 'module').id)?.manifest;
@@ -107,7 +119,7 @@ export class Places {
         if (!m || !hasStem(`${m.name} ${(m.tags ?? []).join(' ')}`, placeWords.beds) || this.host.chunkAt(ep.x, ep.y) !== ch) return false;
         const col = Math.floor(ep.x) - ch.cx * S, row = Math.floor(ep.y) - ch.cy * S;
         const idx = row * S + col;
-        return col >= 0 && row >= 0 && col < S && row < S && onFootTile(idx);
+        return col >= 0 && row >= 0 && col < S && row < S && onFootTile(idx) && theirs(e, ep, idx);
       });
       if (beds.length) {
         const bp = this.host.ecs.get(beds[hh % beds.length], 'pos');
@@ -128,9 +140,9 @@ export class Places {
     }
     if (where === 'about') return undefined;
     if (where === 'home' || activity === 'sleep' || activity === 'pray' || (where === 'work' && hasStem(identity.job ?? '', placeWords.indoorJobs))) {
-      // In a complex (T727): the household of the place lives in its dwelling of the plan, entered from its own door.
+      // In a complex (T727): each household of the place lives in its dwelling of the plan, entered from its own door.
       if (where !== 'work') {
-        const home = this.host.homePoints(ch);
+        const home = this.host.homePoints(ch, own);
         if (home?.length) return home[(identity.livesWith ? hh + 1 : h) % home.length];
       }
       // T810: never assign a resident to live, sleep or work inside a house unreachable on foot.
@@ -138,7 +150,9 @@ export class Places {
       if (bs.length) {
         // The lot of the work is the next one; home is the lot of whom they live with (the same as before when they live alone).
         const k = where !== 'work' && identity.livesWith ? hh + 1 : h;
-        const b = bs[(where === 'work' ? h + 1 : hh) % bs.length];
+        // A household's is the one its plan says (T819), the whole family in it.
+        const theirs = where !== 'work' && own !== undefined ? bs.find((x) => x === ch.lots[own]) : undefined;
+        const b = theirs ?? bs[(where === 'work' ? h + 1 : hh) % bs.length];
         // Home is the floor of the house's model, inside its walls (its lot, until the model is ready).
         const sid = this.host.ecs.query('structure', 'origin').find((e) => this.host.ecs.get(e, 'origin').key === `${ch.key}#s${ch.lots.indexOf(b)}`);
         const inside = sid !== undefined ? this.host.interiorPoints(sid) : [];

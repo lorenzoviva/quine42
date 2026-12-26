@@ -18,6 +18,7 @@ import type { FileMap } from './types';
 import type { UniverseBackend } from './universes';
 import type { Kernel } from './kernel';
 import type { LibraryGenre } from './library';
+import { START_PEOPLE } from './npc/model';
 
 type Subscription = Exclude<Provider, 'api'>;
 
@@ -294,6 +295,49 @@ export async function* libraryDirectorSteps(k: Kernel, max: number, done: Set<st
   }
 }
 
+/** The calls the deferred generation makes at most for the people its places still wait for (T819), over the runs of a universe. */
+export const HOUSEHOLD_STEPS = 12;
+const HOUSEHOLD_STEP = 'gente:';
+
+/**
+ * The people the places composed and loaded wait for (T819): the land with the most households missing first, a few nuclei a step (`gente:<land>:<n>`),
+ * who come in at once (`Kernel.welcomeHouseholds`); a land that got nobody new, or nobody for its places, is not asked again in this run. At most
+ * `max` steps, those done in the runs before counted.
+ */
+export async function* householdSteps(k: Kernel, r: Pick<DeferredRun, 'gate' | 'log'>, max: number, done: ReadonlySet<string>): AsyncGenerator<DeferredStep> {
+  if (max <= 0 || k.enriching.blocked() !== undefined) return;
+  const asked = new Set([...done].filter((id) => id.startsWith(HOUSEHOLD_STEP)));
+  const spent = new Set<string>();
+  const deficit = (land: string, want: number) => ({ genre: 'people' as const, target: land, key: `people:${land}`, distance: 0, want, lack: 1 });
+  while (asked.size < max) {
+    const next = [...k.householdsAwaited()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).find(([land]) => !spent.has(land) && k.enriching.askable(deficit(land, 1)));
+    if (!next) return;
+    const [land, wanted] = next;
+    const id = `${HOUSEHOLD_STEP}${land}:${[...asked].filter((x) => x.startsWith(`${HOUSEHOLD_STEP}${land}:`)).length}`;
+    asked.add(id);
+    yield {
+      id,
+      run: async () => {
+        const written = await k.enrich(deficit(land, Math.min(START_PEOPLE.ask, wanted)));
+        if (!written || !(await welcome(k, r))) spent.add(land);
+        return true;
+      },
+    };
+  }
+}
+
+/** The households of the reserve come to the places that wait for them, committed (T819): how many came. */
+async function welcome(k: Kernel, r: Pick<DeferredRun, 'gate' | 'log'>): Promise<number> {
+  const came = await k.welcomeHouseholds();
+  r.log?.(`  ${came} famiglie nei luoghi che le aspettavano`);
+  if (came) {
+    const message = `${came} famiglie nei luoghi che le aspettavano`;
+    k.repo.commit(message, 'kernel');
+    void r.gate?.commit({}, message, 'kernel');
+  }
+  return came;
+}
+
 /** The steps, in order, as the state of the world says them now (a step already done is not in the list twice). Exported for the tests. */
 export async function* stepsOf(k: Kernel, r: DeferredRun, done: Set<string>): AsyncGenerator<DeferredStep> {
   if (k.needsGenesis())
@@ -328,6 +372,11 @@ export async function* stepsOf(k: Kernel, r: DeferredRun, done: Set<string>): As
       },
     };
   }
+  // Who lives in the places (T819, ADR-0441): those of a run before took who the reserve had for them as they were loaded; the households the reserve
+  // had nobody for are asked now, a land at a time, and come in at once: nobody has seen the places yet.
+  await reloadPlaces(k, r);
+  if (r.gate?.waiting) yield { id: 'famiglie', run: async () => (await welcome(k, r), true) };
+  yield* householdSteps(k, r, r.libreria === 0 ? 0 : HOUSEHOLD_STEPS, done);
   // The places a run before this one planned are not in this process (T640): loaded from their plans, at no cost, or what their lots ask
   // for (the common houses, the structures, the complexes' props) would never be asked, and the interiors after them neither.
   await reloadPlaces(k, r);

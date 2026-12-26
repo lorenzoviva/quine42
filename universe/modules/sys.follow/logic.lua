@@ -3,8 +3,11 @@ local M = {}
 
 function M.update(dt)
   local target = world.player_pos()
-  ecs.each("mind, pos, body", function(id, mind, p, b)
+  -- Only the mind of everyone (T819): their place and their body are asked of who follows, one in a town.
+  ecs.each("mind", function(id, mind)
     if mind.mode ~= "follow" then return end
+    local p, b = ecs.get(id, "pos"), ecs.get(id, "body")
+    if not p or not b then return end
     local dx, dy = target.x - p.x, target.y - p.y
     local d = math.sqrt(dx * dx + dy * dy)
     if d < 1.4 then return end
