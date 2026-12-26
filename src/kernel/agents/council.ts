@@ -92,6 +92,11 @@ export interface CallOptions {
    * asks). The call is made only on models that keep nothing of it (`AiModels.keepsNothing`): else it is not made (`KeptRoute`).
    */
   freeText?: boolean;
+  /**
+   * Fewer tokens of answer than the ceiling of the task (T788: a turn of a request in turns, whose money sizes the answer). An answer cut
+   * at a ceiling of its own is not asked again, as one cut at the task's is: it would be cut again and paid again; nor is it a shortfall.
+   */
+  maxOutputTokens?: number;
 }
 
 /**
@@ -805,6 +810,9 @@ export class Council {
     const cache = CACHED_AGENTS.has(agent);
     const parts = typeof opts.system === 'string' || opts.system === undefined ? [opts.system] : opts.system;
     const { system, breaks } = systemOf([role, COUNCIL_PRINCIPLES, languageBlock(languageOf(this.files)), this.context(agent, !!focus || !!opts.brief)], parts, cache ? '' : focus);
+    // The ceiling of the answer: the task's, or a lower one of the call's own (a whole number of tokens, at least one).
+    const most = maxOutputTokensFor(task);
+    const own = typeof opts.maxOutputTokens === 'number' && opts.maxOutputTokens >= 1 && opts.maxOutputTokens < most;
     let by: string | undefined;
     const call: TextCall = {
       agent,
@@ -831,7 +839,7 @@ export class Council {
       model: opts.model,
       thinking: opts.thinking ?? this.thinking?.(),
       chi,
-      maxOutputTokens: maxOutputTokensFor(task),
+      maxOutputTokens: own ? Math.floor(opts.maxOutputTokens!) : most,
     };
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
@@ -840,7 +848,8 @@ export class Council {
         if (who) opts.onAnswered?.(who);
         return text;
       } catch (e) {
-        if (!(e instanceof TruncatedAnswer)) throw e;
+        // Cut at the call's own ceiling: whoever set it hears it, and decides.
+        if (!(e instanceof TruncatedAnswer) || own) throw e;
         if (attempt === 0) {
           this.say('kernel', 'info', `«${task}»: risposta tagliata al tetto di ${e.limit} token, ritento una volta`, agent, task);
           continue;

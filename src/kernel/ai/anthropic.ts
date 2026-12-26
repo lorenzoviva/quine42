@@ -157,7 +157,7 @@ const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(
  * The tokens and the dollars of an answer, from its `usage`: the prompt is the part not cached, the part written to the cache (five minutes or an
  * hour) and the part read from it; the output has the reasoning in it (the API does not say it apart). The dollars at Anthropic's list.
  */
-export function messageTokens(model: string, usage: unknown): Pick<CallRecord, 'prompt' | 'cached' | 'output' | 'thoughts'> & { usd?: number } {
+export function messageTokens(model: string, usage: unknown): Pick<CallRecord, 'prompt' | 'cached' | 'written' | 'output' | 'thoughts'> & { usd?: number } {
   const u = usage && typeof usage === 'object' ? (usage as Record<string, any>) : {};
   const input = count(u.input_tokens);
   const written = count(u.cache_creation_input_tokens);
@@ -165,7 +165,7 @@ export function messageTokens(model: string, usage: unknown): Pick<CallRecord, '
   const hour = Math.min(written, count(u.cache_creation?.ephemeral_1h_input_tokens));
   const output = count(u.output_tokens);
   const usd = anthropicCost(model, { input, written5m: written - hour, written1h: hour, read, output });
-  return { prompt: input + written + read, cached: read, output, thoughts: 0, ...(usd !== undefined ? { usd } : {}) };
+  return { prompt: input + written + read, cached: read, ...(written ? { written } : {}), output, thoughts: 0, ...(usd !== undefined ? { usd } : {}) };
 }
 
 /** The text of an answer, or why there is none: an error in the body, a refusal of the model's. */

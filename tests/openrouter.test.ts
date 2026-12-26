@@ -224,6 +224,9 @@ describe('le risposte e il registro', () => {
   it('i token: il ragionamento fuori dalla risposta, la cache non oltre l’ingresso', () => {
     expect(chatTokens({ prompt_tokens: 10, completion_tokens: 5, prompt_tokens_details: { cached_tokens: 40 }, completion_tokens_details: { reasoning_tokens: 9 } })).toEqual({ prompt: 10, cached: 10, output: 0, thoughts: 9 });
     expect(chatTokens(undefined)).toEqual({ prompt: 0, cached: 0, output: 0, thoughts: 0 });
+    // What a Claude wrote to the cache, where the provider says it (T788): never more than the prompt that was not read.
+    expect(chatTokens({ prompt_tokens: 30_000, completion_tokens: 500, prompt_tokens_details: { cached_tokens: 0, cache_write_tokens: 27_500 } })).toEqual({ prompt: 30_000, cached: 0, written: 27_500, output: 500, thoughts: 0 });
+    expect(chatTokens({ prompt_tokens: 30_000, completion_tokens: 500, prompt_tokens_details: { cached_tokens: 27_500, cache_write_tokens: 90_000 } })).toMatchObject({ cached: 27_500, written: 2_500 });
     expect(answerText({ choices: [{ message: { content: [{ type: 'text', text: 'a' }, { type: 'text', text: 'b' }] }, finish_reason: 'stop' }] })).toEqual({ text: 'ab', finish: 'stop' });
   });
 });

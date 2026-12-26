@@ -56,6 +56,16 @@ chiamata sola avvertita; corretto in due punti vince a `max` su Opus 5.6 (12 con
    bastano per uno e non per due**; il primo turno vuole il modulo intero, e a un modello che lascia fuori ciò che lo schema non chiede
    (`draft`) lo vuole sul banco. Una risposta che è il modulo e basta viene provata e consegnata. Finiti i turni, i soldi o lo spazio entra
    l'ultimo pacchetto validato, se regge la prova; **oltre il tetto non continua nessun altro modello**.
+   **I soldi di un turno** (`EngineerRequest.room`): una chiamata sola conta «una in più, cara quanto la più cara» (ADR-0424), ma il primo
+   turno scrive la testa in cache ed è il più caro di tutti, e quelli dopo la leggono a un venticinquesimo. Prima di ogni turno il kernel
+   stima il suo prompt: quello dell'ultima chiamata, con ciò che ha letto dalla cache e ciò che vi ha scritto (`CallRecord.written`, che
+   la via diretta e OpenRouter dicono) al prezzo della cache, il resto e la conversazione cresciuta (un token ogni due caratteri,
+   `CHARS_PER_TOKEN`) al prezzo dell'ingresso, nella misura in cui l'ultima chiamata è costata più del listino. **Ciò che resta del tetto
+   è lo spazio della risposta**: la chiamata è tagliata lì (`CallOptions.maxOutputTokens`), così un turno non passa il tetto qualunque
+   cosa risponda, e all'Ingegnere si dice quanto spazio ha. Sotto 2 000 token, o sotto metà della risposta più lunga finora, il turno non
+   parte. Una risposta tagliata lì non si richiede (sarebbe tagliata e pagata di nuovo) e non è una mancanza: la richiesta finisce al
+   suo tetto con ciò che era valido. Dove la via non dice che cosa ha scritto niente si conta come letto; dove il modello non ha un
+   prezzo vale la chiamata più cara.
 10. **Ciò che legge** (`readable`): `modules/<id>/manifest.json` e `logic.lua`, `models/index.json`, `world/canon.md`, `lexicon.md`,
     `style.md`, `world/rules.json`, `prompts/theme.md`, dalla mappa dei file in memoria. Mai i viandanti, la gente, i magazzini, i consumi,
     `universe.json`, i prompt degli agenti; né un modulo scritto o toccato a mano da un viandante, né le carte portate nell'indice (regola 9).
@@ -81,11 +91,12 @@ Gemini 3.8 Flash e Argon. I numeri per intero in `lab/banco/ingegnere/README.md`
 
 Per controllo, le stesse dieci richieste su Haiku 5.5 col codice del gioco (sull'abbonamento, 0,22 $ al listino): il ciclo vince 6 a 4 (voti
 5,2 e 4,2), entra 10 volte su 10 contro 8; dove entrano tutti e due sono pari. È meno dei 13 a 2 del banco di T787, e dentro il rumore di una
-corsa sola: la chiamata sola è cresciuta, perché la prova del kernel le rimanda la prima risposta. Opus a `max` non è stato rimisurato.
+corsa sola: la chiamata sola è cresciuta, perché la prova del kernel le rimanda la prima risposta. Opus a `max` è stato misurato su quattro
+richieste, senza giudice (sotto, nelle conseguenze).
 
 **I pannelli di una cosa coi modelli veri** (la domanda lasciata da T782): una richiesta in più, una bacheca degli avvisi in piazza. Opus 5.6
-a turni: entra al primo turno, un sistema senza scheda che posa la bacheca e la bacheca col suo pannello (elenco, riga, testi), tre casi su
-tre; nel browser si usa. Haiku 5.5 a turni: entra al quarto turno, ma come scheda dell'inventario, senza cosa nel mondo. Flash-Lite in una
+a turni: valida alla prima stesura, un sistema senza scheda che posa la bacheca e la bacheca col suo pannello (elenco, riga, testi), tre
+casi su tre; nel browser si usa. Haiku 5.5 a turni: entra al quarto turno, ma come scheda dell'inventario, senza cosa nel mondo. Flash-Lite in una
 chiamata: non entra in due risposte (un elenco senza `field`, `on_event` senza `events`).
 
 ## Conseguenze
@@ -93,9 +104,17 @@ chiamata: non entra in due risposte (un elenco senza `field`, `on_event` senza `
 - Una meccanica può avere il suo banco in piazza. Nella prova, col ciclo quattro richieste su dieci sono arrivate come pacchetto; con la
   chiamata sola le due che ci hanno provato non sono entrate (un id sbagliato, un errore di Lua in una cosa): tutto o niente costa, a chi sbaglia.
 - La chiamata sola ha un controllo in più, la prova: una prima risposta con guasti torna una volta, senza chiamate in più quando non ce ne sono.
-- **A `max` un pacchetto lascia a Opus un turno solo**: la prima risposta con la bacheca è costata 0,33 $ al listino, e una seconda cara quanto
-  la prima passerebbe il tetto di 0,60 $; il ciclo si chiude lì con ciò che ha validato. Qui era valido; se la prima stesura non lo è, non entra
-  niente. Con una meccanica sola i turni erano 2,4. Il tetto è dell'autore (ADR-0424): alzarlo per i pacchetti è una sua decisione.
+- **A `max` il ciclo fa due turni, e ci è voluta la regola dei soldi di un turno.** Misurato a cache fredda, che è il caso di una meccanica
+  chiesta ogni tanto: il primo turno di Opus costa 0,30-0,36 $ al listino (37 000 token di prompt, 27 600 dei quali scritti in cache, e
+  5 600-8 600 di risposta), il secondo 0,09-0,18 $. Con la regola delle chiamate sole il ciclo si chiudeva dopo il primo turno, quattro
+  richieste su quattro: entrava la prima stesura, senza che l'Ingegnere leggesse mai che cosa ne dicevano il banco e la prova. Stimando il
+  turno dopo con una risposta lunga quanto la più lunga, il secondo partiva una volta su quattro. Con lo spazio della risposta dato dai
+  soldi, quattro richieste su quattro consegnano al secondo turno, fra 0,43 e 0,48 $ (0,457 di media; 12 casi su 12, nessun guasto nella
+  prova nel mondo); in una l'Ingegnere ha riscritto codice e casi, perché la sua prova non provava niente. Un terzo turno nei 0,60 $ non
+  ci sta quasi mai: alzare il tetto è una decisione dell'autore. A cache calda (la stessa testa entro pochi minuti) i turni sono 2-3 e
+  la richiesta costa 0,31-0,42 $. Al banco di T787 i turni erano 2,4 perché la testa (26 000 token) era quasi sempre già in cache.
+- Il tetto di una richiesta a turni è duro dal secondo turno in poi, finché la cache serve la testa: se è scaduta (cinque minuti senza
+  chiamate) quel turno costa fino a 0,13 $ in più su Opus. La prima chiamata parte sempre, come per ogni richiesta dell'Ingegnere.
 - `forge.code` e `forge.fix` restano a una chiamata: il banco ha misurato solo le meccaniche.
 - La lobby dice i turni dove il modello del livello li ha (`EngineerTierView.turns`); dove al modello del Concilio risponde Haiku per rango
   (la via diretta ad Anthropic da sola) il kernel li fa e la lobby non lo sa.

@@ -3,14 +3,15 @@
 // too, the first turn wants the whole module. With a scripted Engineer: no model is called. The ceilings are in tests/sicurezza/.
 
 import { describe, expect, it } from 'vitest';
-import { ENGINEER_CEILING, ENGINEER_TURNS, engineerTurns } from '../src/kernel/agents/engineer';
+import { ENGINEER_CEILING, ENGINEER_TURNS, EngineerRequest, engineerTurns } from '../src/kernel/agents/engineer';
 import { contractTool, CONTRACT_SECTIONS, LOOP_LIMITS, loopRules, onWorkbench, turnSchema } from '../src/kernel/agents/engineerloop';
 import { mechanicRequest } from '../src/kernel/agents/mechanics';
 import { claudeFor } from '../src/kernel/ai/anthropic';
 import { MockAiModels } from '../src/kernel/ai/mock';
-import type { TextCall } from '../src/kernel/ai/models';
+import { TruncatedAnswer, type TextCall } from '../src/kernel/ai/models';
+import type { CallRecord } from '../src/kernel/ai/usage';
 import { bundledFiles } from '../src/kernel/bundle';
-import { engineerTiers } from '../src/kernel/coefficients';
+import { engineerTiers, maxOutputTokensFor } from '../src/kernel/coefficients';
 import { REFERENCE_TITLE } from '../src/kernel/contract';
 import { Kernel } from '../src/kernel/kernel';
 import { memoryStore } from '../src/kernel/repo';
@@ -24,7 +25,10 @@ const HAIKU = 'claude-haiku-5-5';
 class Scripted extends MockAiModels {
   readonly modelsRoute = 'anthropic' as const;
   calls: TextCall[] = [];
-  usd = 0.01;
+  /** A route that costs nothing: these tests are of the turns, and the money never ends them unless a test says what a call used. */
+  usd = 0;
+  /** What the n-th call says it used, where a test says it: the tokens, what was written to the cache, the dollars. */
+  used?: (n: number, call: TextCall) => Partial<CallRecord>;
   turns: unknown[] = [];
   /** As the direct route alone: a call for a model of Google's is answered by the Claude of its rank. */
   ranked = false;
@@ -32,7 +36,10 @@ class Scripted extends MockAiModels {
   override async text(call: TextCall): Promise<string> {
     if (call.task !== 'mechanic.design') return super.text(call);
     this.calls.push(call);
-    call.onRecord?.({ model: this.modelOf(call), agent: call.agent, task: call.task, prompt: 100, cached: 0, output: 10, thoughts: 0, usd: this.usd });
+    const record: CallRecord = { model: this.modelOf(call), agent: call.agent, task: call.task, prompt: 100, cached: 0, output: 10, thoughts: 0, usd: this.usd, ...this.used?.(this.calls.length, call) };
+    call.onRecord?.(record);
+    // As every route: an answer longer than the call may have is cut there, paid, and said cut.
+    if (record.output >= (call.maxOutputTokens ?? Infinity)) throw new TruncatedAnswer(call.task, record.model, call.maxOutputTokens!);
     if (!this.turns.length) return super.text(call);
     const a = this.turns.shift();
     return typeof a === 'string' ? a : JSON.stringify(a);
@@ -152,7 +159,9 @@ describe('una richiesta a turni', () => {
 
   it('una prova serve al suo turno e non entra mai; l’ultimo turno si annuncia anche coi soldi, e oltre il tetto nessun altro modello continua', async () => {
     const { k, ai } = await world('max');
-    ai.usd = 0.25;
+    // As Opus on a cold cache: the first turn writes the head of the prompt to the cache (27 500 tokens at 5 $ a million) and answers at
+    // length, 0.34 $; the second reads the head (at 0.20 $ a million), the little the conversation grew by (a thousand characters, 250 tokens), and answers less, 0.08 $.
+    ai.used = (n) => (n === 1 ? { prompt: 37_000, written: 27_500, output: 8_000, usd: 0.3355 } : { prompt: 37_250, cached: 27_500, output: 2_000, usd: 0.0845 });
     ai.turns = [
       { plan: 'La stesura.', calls: [{ tool: 'validate' }], bundle: counter(true) },
       { plan: 'Guardo come si comporta un magazzino.', probe: true, calls: [{ tool: 'validate' }, { tool: 'bench' }, { tool: 'submit' }], bundle: counter(false, 'Sonda') },
@@ -160,15 +169,104 @@ describe('una richiesta a turni', () => {
     ];
     const r = await k.forgeMechanic('un contatore');
     expect(r.ok, r.summary).toBe(true);
-    // 0.25 spent and one more as dear fits, two do not: the second turn is the last, and is told so.
+    // 0.34 spent: one more turn fits (the head is read now: about 0.21 with an answer as long), two do not. The second turn is the last, and
+    // is told so. One more call as dear as the first would not have fitted: a turn is not estimated as a single call is.
     expect(ai.calls.length).toBe(2);
     expect(ai.calls[0].prompt).not.toContain('THE LAST ONE');
     expect(ai.calls[1].prompt).toMatch(/# Turn 2 of 8: THE LAST ONE, hand in the module now/);
     for (const c of ai.calls) expect(c.model).toBe(OPUS);
+    // The money left sizes the answer of that turn: the call is cut where the ceiling would be passed, and the Engineer knows the room.
+    const most = maxOutputTokensFor('mechanic.design');
+    expect(ai.calls[0].maxOutputTokens).toBe(most);
+    expect(ai.calls[0].prompt).not.toContain('leaves room for an answer');
+    const room = Number(/leaves room for an answer of about (\d+) tokens: put in "bundle" only the fields that change/.exec(ai.calls[1].prompt)?.[1]);
+    // 0.6 − 0.3355 − the prompt of the turn (27 500 read, 9 500 and the little the conversation grew by at the price of the input), at 20 $ a million.
+    expect(room).toBeGreaterThan(10_000);
+    expect(room).toBeLessThan(11_100);
+    expect(ai.calls[1].maxOutputTokens).toBeGreaterThanOrEqual(room);
+    expect(ai.calls[1].maxOutputTokens).toBeLessThan(room + 100);
+    // Whatever that turn answers, the request stays within its ceiling.
+    expect(0.3355 + (27_500 * 0.2 + 9_750 * 4 + ai.calls[1].maxOutputTokens! * 20) / 1e6).toBeLessThanOrEqual(0.6);
     // What entered is the module on the workbench, never the probe, which could not be handed in.
     expect(r.id).toBe('mech.conta-che-resta');
     expect(k.modules.has('mech.sonda')).toBe(false);
     expect(k.council.feed.some((e) => /a turni: 2 di 8, .* al tetto di 0,60 \$/.test(e.text))).toBe(true);
+  });
+
+  it('i soldi del turno dopo: la testa scritta in cache al primo si legge al secondo; ciò che la via non dice scritto non si conta letto', () => {
+    const record = (o: Partial<CallRecord>): CallRecord => ({ model: OPUS, agent: 'engineer', task: 'mechanic.design', prompt: 37_000, cached: 0, output: 8_000, thoughts: 0, ...o });
+    const after = (r: CallRecord, ceiling = 0.6, model = OPUS): EngineerRequest => {
+      const e = new EngineerRequest(model, ceiling);
+      e.call().onRecord!(r);
+      return e;
+    };
+    // The first turn of Opus on a cold cache: 27 500 × 5 + 9 500 × 4 + 8 000 × 20, a million: 0.3355 $.
+    const cold = after(record({ written: 27_500, usd: 0.3355 }));
+    expect(cold.spent).toBeCloseTo(0.3355, 9);
+    // A single call counts one more as dear as the dearest: it would not fit.
+    expect(cold.short()).toBe(true);
+    // A turn: the head read (27 500 × 0.2), the request and 6 000 characters of conversation more, a token every two (12 500 × 4), an
+    // answer as long (8 000 × 20): 0.2155 $, and 0.551 with what is spent. Two of them would not fit.
+    expect(cold.short(1, 6_000)).toBe(false);
+    expect(cold.short(2, 6_000)).toBe(true);
+    // The conversation counts: ninety thousand characters more of it and the turn does not fit.
+    expect(cold.short(1, 90_000)).toBe(true);
+    // A route that does not say what it wrote: nothing is taken as read, the whole prompt is at the price of the input (0.32 $, and more
+    // in the measure of what the call cost above the list).
+    expect(after(record({ usd: 0.3355 })).short(1, 6_000)).toBe(true);
+    // A turn after the first: what it read is read again.
+    expect(after(record({ prompt: 39_000, cached: 27_500, output: 2_000, usd: 0.0915 })).short(1, 3_000)).toBe(false);
+    // A route dearer than the list keeps its measure: the same tokens at twice the price, and the turn that fitted does not.
+    expect(after(record({ written: 27_500, usd: 0.3355 }), 0.8).short(1, 6_000)).toBe(false);
+    expect(after(record({ written: 27_500, usd: 0.671 }), 0.8).short(1, 6_000)).toBe(true);
+    // A model without a price: the dearest call so far, as for a single call. A subscription costs nothing and never ends for the money.
+    expect(after(record({ model: 'modello-senza-listino', written: 27_500, usd: 0.3355 }), 0.6, 'modello-senza-listino').short(1, 6_000)).toBe(true);
+    expect(after(record({ model: 'abbonamento-claude', written: 27_500 })).short(8, 600_000)).toBe(false);
+    // What a call says it wrote is never more than its prompt.
+    expect(after(record({ prompt: 1_000, written: 50_000, output: 100, usd: 0.007 })).short(1, 0)).toBe(false);
+
+    // The room of the answer of the next turn: what is left after its prompt, in tokens of output. 0.6 − 0.3355 − 0.0555, at 20 $ a million.
+    expect(Math.abs(cold.room(6_000) - 10_450)).toBeLessThanOrEqual(1);
+    expect(cold.longestAnswer).toBe(8_000);
+    // No room at all where the prompt alone passes what is left; never a negative room.
+    expect(cold.room(400_000)).toBe(0);
+    // Dearer than the list, every token of the answer costs more too: less room.
+    expect(after(record({ written: 27_500, usd: 0.671 }), 0.8).room(6_000)).toBeLessThan(500);
+    // Where the money cannot be told from the tokens the dearest call decides: room for any answer, or for none.
+    expect(after(record({ model: 'modello-senza-listino', usd: 0.3355 }), 0.6, 'modello-senza-listino').room(6_000)).toBe(0);
+    expect(after(record({ model: 'modello-senza-listino', usd: 0.2 }), 0.6, 'modello-senza-listino').room(6_000)).toBe(Infinity);
+    expect(after(record({ model: 'abbonamento-claude' })).room(600_000)).toBe(Infinity);
+    expect(after(record({ usd: 0 })).room(600_000)).toBe(Infinity);
+    expect(new EngineerRequest(OPUS, 0.6).room(0)).toBe(Infinity);
+    // Without a ceiling, as at `standard` in a single call: any answer.
+    expect(after(record({ written: 27_500, usd: 0.3355 }), Infinity).room(6_000)).toBe(Infinity);
+  });
+
+  it('una risposta tagliata dove finiscono i soldi chiude la richiesta al suo tetto: non si richiede, entra ciò che era valido', async () => {
+    const { k, ai } = await world('max');
+    // The first turn as above; at the second the Engineer writes the whole module again, longer than the room the money left.
+    // The route cuts it there and is paid for what it wrote.
+    const paid: number[] = [];
+    ai.used = (n, call) => {
+      const output = n === 1 ? 8_000 : Math.min(12_000, call.maxOutputTokens!);
+      const usd = n === 1 ? 0.3355 : (27_500 * 0.2 + 9_750 * 4 + output * 20) / 1e6;
+      paid.push(usd);
+      return n === 1 ? { prompt: 37_000, written: 27_500, output, usd } : { prompt: 37_250, cached: 27_500, output, usd };
+    };
+    ai.turns = [{ plan: 'La stesura.', calls: [{ tool: 'validate' }, { tool: 'bench' }], bundle: counter(true) }, { plan: 'Riscrivo tutto.', calls: [{ tool: 'submit' }], bundle: counter(false, 'Riscritta') }];
+    const shortfalls = k.shortfalls.list().length;
+    const r = await k.forgeMechanic('un contatore');
+    // Two calls: the cut one is not asked again (it would be cut again, and paid again), and it is no shortfall of the task.
+    expect(ai.calls.length).toBe(2);
+    expect(ai.calls[1].maxOutputTokens).toBeLessThan(12_000);
+    expect(paid[0] + paid[1]).toBeLessThanOrEqual(0.6);
+    expect(paid[0] + paid[1]).toBeGreaterThan(0.58);
+    expect(r.ok, r.summary).toBe(true);
+    expect(r.id).toBe('mech.conta-che-resta');
+    expect(k.modules.has('mech.riscritta')).toBe(false);
+    expect(k.council.feed.some((e) => /a turni: 1 di 8, .* al tetto di 0,60 \$/.test(e.text))).toBe(true);
+    expect(k.council.feed.some((e) => /ritento una volta/.test(e.text))).toBe(false);
+    expect(k.shortfalls.list().length).toBe(shortfalls);
   });
 
   it('una risposta che non è JSON è un turno perso, e glielo si dice; una che è il modulo e basta viene provata e consegnata', async () => {

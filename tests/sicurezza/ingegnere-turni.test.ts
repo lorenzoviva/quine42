@@ -7,12 +7,14 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bundleFiles, checkBundle, type BundleWorld } from '../../src/kernel/agents/bundles';
-import { ENGINEER_TURNS } from '../../src/kernel/agents/engineer';
+import { CHARS_PER_TOKEN, ENGINEER_TURNS, EngineerRequest } from '../../src/kernel/agents/engineer';
 import { LOOP_LIMITS, loopFiles, readable, readTool } from '../../src/kernel/agents/engineerloop';
 import { mechanicDraft, type MechanicAnswer } from '../../src/kernel/agents/mechanics';
 import { claudeFor } from '../../src/kernel/ai/anthropic';
 import { MockAiModels } from '../../src/kernel/ai/mock';
-import type { TextCall } from '../../src/kernel/ai/models';
+import { TruncatedAnswer, type TextCall } from '../../src/kernel/ai/models';
+import { anthropicCost } from '../../src/kernel/ai/prices';
+import type { CallRecord } from '../../src/kernel/ai/usage';
 import { BENCH_SLICE_MS, BENCH_STILL, BENCH_WORK_MS, cleanCases } from '../../src/kernel/bench';
 import { bundledFiles } from '../../src/kernel/bundle';
 import { maxOutputTokensFor, taskMayWrite } from '../../src/kernel/coefficients';
@@ -23,11 +25,16 @@ import type { FileMap, Manifest } from '../../src/kernel/types';
 
 const LITE = 'gemini-3.1-flash-lite';
 const OPUS = 'claude-opus-5-6';
+const HAIKU = 'claude-haiku-5-5';
 
 class Scripted extends MockAiModels {
   readonly modelsRoute = 'anthropic' as const;
   calls: TextCall[] = [];
   usd = 0.01;
+  /** What the n-th call says it used, where a test says it: the tokens, what was written to the cache, the dollars. */
+  used?: (n: number, call: TextCall) => Partial<CallRecord>;
+  /** What every call cost, as its record said. */
+  paid: number[] = [];
   /** What it answers at every turn, by the number of the call. */
   script: (n: number) => unknown = () => undefined;
   ranked = false;
@@ -35,7 +42,11 @@ class Scripted extends MockAiModels {
   override async text(call: TextCall): Promise<string> {
     if (call.task !== 'mechanic.design') return super.text(call);
     this.calls.push(call);
-    call.onRecord?.({ model: this.modelOf(call), agent: call.agent, task: call.task, prompt: 100, cached: 0, output: 10, thoughts: 0, usd: this.usd });
+    const record: CallRecord = { model: this.modelOf(call), agent: call.agent, task: call.task, prompt: 100, cached: 0, output: 10, thoughts: 0, usd: this.usd, ...this.used?.(this.calls.length, call) };
+    this.paid.push(record.usd ?? 0);
+    call.onRecord?.(record);
+    // As every route: an answer as long as the call may have is cut there, paid, and said cut.
+    if (record.output >= (call.maxOutputTokens ?? Infinity)) throw new TruncatedAnswer(call.task, record.model, call.maxOutputTokens!);
     const a = this.script(this.calls.length);
     return a === undefined ? super.text(call) : typeof a === 'string' ? a : JSON.stringify(a);
   }
@@ -80,6 +91,35 @@ describe('V-079 · l’Ingegnere a turni e il pacchetto di moduli', () => {
   });
 
   it('V-079 i dollari hanno un tetto: la richiesta non lo passa mai, e oltre non continua nessun altro modello', async () => {
+    // A route that says what it used as Anthropic's does, at the list or dearer: the first turn writes the head of the prompt to the cache,
+    // the turns after read it. The Engineer never hands in, and wants to answer at length every time: the route cuts it where the call says.
+    for (const [tier, ranked, model, ceiling, dearer] of [['max', false, OPUS, 0.6, 1], ['max', false, OPUS, 0.6, 1.4], ['standard', true, HAIKU, 0.1, 1], ['standard', true, HAIKU, 0.1, 5]] as const) {
+      const ai = new Scripted();
+      ai.ranked = ranked;
+      ai.used = (n, call) => {
+        const head = Math.ceil(call.system.length / 3.3);
+        const rest = Math.ceil(call.prompt.length / 3.3);
+        const output = Math.min(8_000, call.maxOutputTokens!);
+        const usd = dearer * anthropicCost(model, n === 1 ? { input: rest, written5m: head, output } : { input: rest, read: head, output })!;
+        return { prompt: head + rest, ...(n === 1 ? { written: head } : { cached: head }), output, usd };
+      };
+      ai.script = () => ({ plan: 'Riscrivo e riprovo.', calls: [{ tool: 'validate' }, { tool: 'bench' }, { tool: 'read', argument: 'modules/' }], bundle: counter() });
+      const { k } = await world(tier, bundledFiles, ai);
+      await k.forgeMechanic('un contatore');
+      const what = `${tier} × ${dearer}: ${ai.paid.map((p) => p.toFixed(3)).join(' + ')}`;
+      expect(ai.paid.reduce((a, b) => a + b, 0), what).toBeLessThanOrEqual(ceiling + 1e-9);
+      // At `max` and at the list the second turn starts, the one that reads what the kernel said of the first draft: a turn is not taken
+      // as dear as the first, which wrote the head to the cache. If this fails with one call, the head has grown past what the ceiling holds.
+      if (model === OPUS && dearer === 1) expect(ai.calls.length, what).toBeGreaterThanOrEqual(2);
+      // Haiku at the list ends its turns first; five times dearer, the money ends before them.
+      if (model === HAIKU) dearer === 1 ? expect(ai.calls.length, what).toBe(6) : expect(ai.calls.length, what).toBeLessThan(6);
+      // A call the money sizes is never asked again when it is cut, and each asks for no more than the task may have.
+      for (const c of ai.calls) expect(c.maxOutputTokens, what).toBeLessThanOrEqual(maxOutputTokensFor('mechanic.design'));
+      expect(k.council.feed.some((e) => /ritento una volta/.test(e.text)), what).toBe(false);
+      // Never a call on another model once the ceiling is near: the request ends there.
+      expect(new Set(ai.calls.map((c) => c.model)).size, what).toBe(1);
+    }
+    // A route whose dollars do not follow its tokens: the measure of the last call holds, and the ceiling with it.
     for (const [tier, ranked, usd, ceiling] of [['max', false, 0.25, 0.6], ['max', false, 0.5, 0.6], ['standard', true, 0.04, 0.1], ['standard', true, 0.09, 0.1]] as const) {
       const ai = new Scripted();
       ai.ranked = ranked;
@@ -87,12 +127,50 @@ describe('V-079 · l’Ingegnere a turni e il pacchetto di moduli', () => {
       const { k } = await world(tier, bundledFiles, ai);
       ai.script = () => ({ plan: 'Leggo ancora.', calls: [{ tool: 'read', argument: 'modules/' }] });
       await k.forgeMechanic('un contatore');
-      const spent = ai.calls.length * usd;
-      expect(spent, `${tier} ${usd}`).toBeLessThanOrEqual(ceiling + 1e-9);
-      expect(ai.calls.length, `${tier} ${usd}`).toBe(Math.max(1, Math.floor(ceiling / usd + 1e-9)));
-      // Never a call on another model once the ceiling is near: the request ends there.
+      expect(ai.calls.length, `${tier} ${usd}`).toBeGreaterThanOrEqual(1);
+      expect(ai.calls.length * usd, `${tier} ${usd}`).toBeLessThanOrEqual(ceiling + 1e-9);
       expect(new Set(ai.calls.map((c) => c.model)).size, `${tier} ${usd}`).toBe(1);
     }
+  });
+
+  it('V-079 un turno non passa mai il tetto, qualunque cosa risponda: la risposta è tagliata dove finirebbero i soldi', () => {
+    // Whatever a turn used, whatever the route charges against the list, however long the Engineer would answer: a turn that reads again
+    // what the last read or wrote, with a conversation grown by what was said, ends within the ceiling, because its answer has the room
+    // the request says and no more.
+    let seed = 20261226;
+    const rnd = (): number => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+    let started = 0;
+    let cut = 0;
+    for (let i = 0; i < 600; i++) {
+      const model = i % 2 ? OPUS : HAIKU;
+      const ceiling = model === OPUS ? 0.6 : 0.1;
+      const dearer = 0.5 + rnd() * 2;
+      const head = Math.round(5_000 + rnd() * 40_000);
+      let rest = Math.round(500 + rnd() * 15_000);
+      const request = new EngineerRequest(model, ceiling);
+      let spent = 0;
+      for (let n = 1; n <= 8; n++) {
+        const grown = n === 1 ? 0 : Math.round(rnd() * 40_000);
+        const room = n === 1 ? Infinity : request.room(grown);
+        if (room < LOOP_LIMITS.answer) break;
+        if (n > 1) started++;
+        // The tokens of what was added are never more than its characters by `CHARS_PER_TOKEN`.
+        rest += Math.floor((grown / CHARS_PER_TOKEN) * rnd());
+        const wanted = Math.round(200 + rnd() * 30_000);
+        const output = Math.min(wanted, room, maxOutputTokensFor('mechanic.design'));
+        if (output < wanted) cut++;
+        const usd = dearer * anthropicCost(model, n === 1 ? { input: rest, written5m: head, output } : { input: rest, read: head, output })!;
+        const record: CallRecord = { model, agent: 'engineer', task: 'mechanic.design', prompt: head + rest, cached: n === 1 ? 0 : head, ...(n === 1 ? { written: head } : {}), output, thoughts: 0, usd };
+        request.turn().onRecord!(record);
+        spent += usd;
+        // The first call is always made, whatever it costs: a single answer cannot be stopped halfway.
+        if (n > 1) expect(spent, `${model} × ${dearer.toFixed(2)}, turno ${n}`).toBeLessThanOrEqual(ceiling + 1e-9);
+      }
+      expect(request.spent).toBeCloseTo(spent, 9);
+    }
+    // The property is not empty: hundreds of turns after the first were let start, and many answers were cut.
+    expect(started).toBeGreaterThan(300);
+    expect(cut).toBeGreaterThan(100);
   });
 
   it('V-079 la conversazione ha un tetto: turni enormi la chiudono prima dei turni', async () => {

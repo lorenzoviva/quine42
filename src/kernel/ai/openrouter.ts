@@ -221,12 +221,17 @@ export function reportedCost(usage: unknown): number | undefined {
   return u.cost + (u.is_byok === true ? count(u.cost_details?.upstream_inference_cost) : 0);
 }
 
-/** The tokens of an answer of `/v1/chat/completions`: the reasoning apart from the answer (OpenRouter counts it in `completion_tokens`). */
-export function chatTokens(usage: unknown): Pick<CallRecord, 'prompt' | 'cached' | 'output' | 'thoughts'> {
+/**
+ * The tokens of an answer of `/v1/chat/completions`: the reasoning apart from the answer (OpenRouter counts it in `completion_tokens`), and
+ * what of the prompt was read from a cache and written to one (`cache_write_tokens`, where the provider says it: T788).
+ */
+export function chatTokens(usage: unknown): Pick<CallRecord, 'prompt' | 'cached' | 'written' | 'output' | 'thoughts'> {
   const u = usage && typeof usage === 'object' ? (usage as Record<string, any>) : {};
   const prompt = count(u.prompt_tokens);
   const thoughts = count(u.completion_tokens_details?.reasoning_tokens);
-  return { prompt, cached: Math.min(prompt, count(u.prompt_tokens_details?.cached_tokens)), output: Math.max(0, count(u.completion_tokens) - thoughts), thoughts };
+  const cached = Math.min(prompt, count(u.prompt_tokens_details?.cached_tokens));
+  const written = Math.min(prompt - cached, count(u.prompt_tokens_details?.cache_write_tokens));
+  return { prompt, cached, ...(written ? { written } : {}), output: Math.max(0, count(u.completion_tokens) - thoughts), thoughts };
 }
 
 /** The text of an answer, or an error: OpenRouter may say 200 and put the error in the body or in the choice. */

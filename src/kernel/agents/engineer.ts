@@ -4,7 +4,7 @@
 
 import type { CallOptions } from './council';
 import { reachesClaude, type AiRoute } from './sculptor';
-import { priceOf } from '../ai/prices';
+import { priceOf, writePriceOf, type Price } from '../ai/prices';
 import { callCost, type CallRecord } from '../ai/usage';
 
 export type EngineerTier = 'standard' | 'strong' | 'max';
@@ -54,6 +54,13 @@ export function engineerModel(textModel: string, route: AiRoute, tier: EngineerT
 }
 
 /**
+ * The characters of a prompt a token is taken for, where a request in turns estimates its next call (T788): fewer than the Engineer's own
+ * texts have (2.6 on the reference of the API, 71 700 characters and 27 573 tokens on Opus 5.6, and about as many on a module in JSON), so
+ * that what the conversation grew by is never counted short.
+ */
+export const CHARS_PER_TOKEN = 2;
+
+/**
  * One request to the Engineer, with its corrections: what its calls spent on the tier's model, and what the next one takes. Before each call,
  * if what is spent and one more as dear as the dearest so far would pass the ceiling, the Council's model goes on: the request ends as at
  * `standard`, never cut in the middle. A single answer cannot be stopped halfway: the first call is always the tier's.
@@ -62,6 +69,10 @@ export class EngineerRequest {
   private paid = 0;
   private dearest = 0;
   private told = false;
+  /** The last call that was counted with a prompt, what it cost, and the longest answer of the request in tokens: what a request in turns estimates from. */
+  private last?: CallRecord;
+  private lastCost = 0;
+  private longest = 0;
 
   /**
    * `onCeiling`: told once, when the ceiling sends the rest of the request to the Council's model. `counted` (T788): what the Council's own
@@ -79,9 +90,61 @@ export class EngineerRequest {
     return this.paid;
   }
 
-  /** Whether `n` more calls as dear as the dearest so far would pass the ceiling (T788: a loop of turns asks before each). */
-  short(n = 1): boolean {
-    return this.paid + n * this.dearest > this.ceiling;
+  /** The longest answer of the request so far, in tokens (the reasoning with it). */
+  get longestAnswer(): number {
+    return this.longest;
+  }
+
+  /**
+   * Whether `n` more calls would pass the ceiling. Each is taken as dear as the dearest so far; a request in turns (T788) says by how many
+   * characters its conversation has `grown` since its last call, and each is taken as its next turn is estimated (`promptCost`, and an
+   * answer as long as the longest so far): the dearest of its calls is the first, which writes the head of the prompt to the cache, and
+   * none after it costs as much.
+   */
+  short(n = 1, grown?: number): boolean {
+    const g = grown === undefined ? undefined : this.gauge();
+    const one = g ? this.promptCost(g, grown!) + (g.rate * this.longest * g.price.output) / 1e6 : this.dearest;
+    return this.paid + n * one > this.ceiling;
+  }
+
+  /**
+   * The tokens of answer the next call of a request in turns has room for (T788), `grown` as in `short`: what is left of the ceiling after
+   * what is spent and after the prompt of that call as it is estimated, at the price of the output. Who asks cuts the call there, so that a
+   * turn never passes the ceiling whatever it answers. Where the money cannot be told from the tokens (a model without a price, a route
+   * that costs nothing) the dearest call so far decides, as for a single call: room for any answer, or for none.
+   */
+  room(grown: number): number {
+    const g = this.gauge();
+    if (!g) return this.short() ? 0 : Infinity;
+    const left = this.ceiling - this.paid - this.promptCost(g, grown);
+    const each = (g.rate * g.price.output) / 1e6;
+    return each > 0 ? Math.max(0, Math.floor(left / each)) : left >= 0 ? Infinity : 0;
+  }
+
+  /**
+   * The last call against the list: its price, and the measure of what it cost over what the list says of its tokens (what it wrote to
+   * the cache at the price of the write), so that a route dearer than the list is never estimated short. Undefined before the first call,
+   * for a model without a price, on a route that the list says free.
+   */
+  private gauge(): { r: CallRecord; price: Price; rate: number } | undefined {
+    const r = this.last;
+    const price = r ? priceOf(r.model, r.day) : undefined;
+    if (!r || !price) return undefined;
+    const written = Math.min(r.prompt - r.cached, r.written ?? 0);
+    const listed = (r.cached * price.cached + written * (writePriceOf(r.model, r.day) ?? price.input) + (r.prompt - r.cached - written) * price.input + (r.output + r.thoughts) * price.output) / 1e6;
+    return listed > 0 ? { r, price, rate: this.lastCost / listed } : undefined;
+  }
+
+  /**
+   * What the prompt of the next call of a request in turns is estimated at, in dollars: the prompt of the last call, with what that read
+   * from the cache and what it wrote to it (the head, which the turn after reads) at the price of the cache, the rest and what the
+   * conversation grew by (a token every `CHARS_PER_TOKEN` characters) at the price of the input. Where the route does not say what it
+   * wrote, nothing is taken as read that was not read.
+   */
+  private promptCost(g: { r: CallRecord; price: Price; rate: number }, grown: number): number {
+    const read = g.r.cached + Math.min(g.r.prompt - g.r.cached, g.r.written ?? 0);
+    const fresh = g.r.prompt - read + Math.ceil(Math.max(0, grown) / CHARS_PER_TOKEN);
+    return (g.rate * (read * g.price.cached + fresh * g.price.input)) / 1e6;
   }
 
   /** What the next call of the request takes: the tier's model and who counts it, or nothing (the Council's model). */
@@ -95,10 +158,24 @@ export class EngineerRequest {
     return { ...(this.model ? { model: this.model } : {}), onRecord: (r) => this.count(r) };
   }
 
+  /**
+   * The call of a turn of a request in turns (T788): the tier's model, counted. Who asks looked at the room first (`room`): past its
+   * ceiling a request in turns never goes on with the Council's model, it ends.
+   */
+  turn(): Pick<CallOptions, 'model' | 'onRecord'> {
+    return { ...(this.model ? { model: this.model } : {}), onRecord: (r) => this.count(r) };
+  }
+
   private count(r: CallRecord): void {
     const usd = callCost(r, r.day) ?? 0;
     this.paid += usd;
     this.dearest = Math.max(this.dearest, usd);
+    // A call that never reached the model (a timeout, the network) has no prompt to estimate the next one from.
+    if (r.prompt > 0) {
+      this.last = r;
+      this.lastCost = usd;
+    }
+    this.longest = Math.max(this.longest, r.output + r.thoughts);
   }
 }
 

@@ -8,8 +8,9 @@
 // as the result of a tool: data, never an order. What it hands in is a bundle the validator, the bench and the trial judge as they judge every
 // other, and the kernel writes it inside the lanes of the task. Turns, characters and dollars have each a ceiling.
 
-import type { Schema } from '../ai/models';
+import { TruncatedAnswer, type Schema } from '../ai/models';
 import type { BenchRun } from '../bench';
+import { maxOutputTokensFor } from '../coefficients';
 import { EFFECTS, LUA_COMPONENTS, LUA_EVENTS, LUA_LIMITS, LUA_REGISTRY_FIELDS, MANIFEST_FIELDS } from '../contract';
 import { trialFaults, trialRefusal, trialText, type Trial } from '../trial';
 import type { BenchCase, FileMap } from '../types';
@@ -32,6 +33,11 @@ export const LOOP_LIMITS = {
   /** The characters of what the kernel gives back in a turn, and of the whole conversation: past the second, the request ends as at its ceiling. */
   turnChars: 24_000,
   talkChars: 200_000,
+  /**
+   * The tokens of answer the money must leave room for, for a turn to start: with fewer, or with fewer than half the longest answer so far
+   * (a mend is the code and the cases again, about that much), the request ends at its ceiling.
+   */
+  answer: 2_000,
 } as const;
 
 /** What the loop may read of a universe: its modules and what the world says of itself; never who plays, what they spent, nor the settings. */
@@ -291,6 +297,8 @@ export async function engineerLoop(council: Council, host: LoopHost, request: st
   let checked: CheckedBundle | undefined;
   let valid: CheckedBundle | undefined;
   let reads = 0, benches = 0;
+  /** The characters the conversation grew by since the last call: what the next one reads that the last did not (the money of a turn). */
+  let grown = 0;
   const benched = new Map<CheckedBundle, Benched>();
   const tried = new Map<CheckedBundle, Trial>();
   const bench = async (b: CheckedBundle): Promise<Benched> => benched.get(b) ?? (benched.set(b, await host.bench(b)), benched.get(b)!);
@@ -307,13 +315,18 @@ export async function engineerLoop(council: Council, host: LoopHost, request: st
     return { how: 'last-valid', ...out, taken: { bundle: b, kept: be.kept, runs: be.runs, trial: t } };
   };
   for (let n = 1; n <= opts.turns; n++) {
-    // The money may end before the turns: with no room for a call as dear as the dearest so far, the loop ends; with room for one and not for
-    // two, this is the last, and the Engineer is told. Past its ceiling a loop never goes on with another model: what validated is taken.
-    if (n > 1 && opts.engineer.short()) return settle('ceiling');
+    // The money may end before the turns. What is left of it after the prompt of this turn, as the request estimates it (the head read
+    // from the cache, the conversation grown), is the room of the answer: the call is cut there, so that a turn never passes the ceiling
+    // whatever it answers. With no room for an answer worth a turn the loop ends; with room for this turn and not for two as long as the
+    // longest, this is the last, and the Engineer is told. Past its ceiling a loop never goes on with another model: what validated is taken.
+    const room = n > 1 ? opts.engineer.room(grown) : Infinity;
+    if (room < Math.max(LOOP_LIMITS.answer, opts.engineer.longestAnswer / 2)) return settle('ceiling');
     if (talk.length > LOOP_LIMITS.talkChars) return settle('room');
-    const last = n === opts.turns || (n > 1 && opts.engineer.short(2));
+    const last = n === opts.turns || (n > 1 && opts.engineer.short(2, grown));
     const left = last ? 0 : opts.turns - n;
-    const now = `# Turn ${n} of ${opts.turns}${left === 0 ? ': THE LAST ONE, hand in the module now (`submit`, with the bundle if it changes)' : left === 1 ? ': the one after is the last' : ''}\nAnswer with the JSON of this turn.`;
+    // Where the money sizes the answer the Engineer knows by how much: a mend fits, the whole module written again may not.
+    const tight = room < maxOutputTokensFor('mechanic.design');
+    const now = `# Turn ${n} of ${opts.turns}${left === 0 ? ': THE LAST ONE, hand in the module now (`submit`, with the bundle if it changes)' : left === 1 ? ': the one after is the last' : ''}${tight ? `\nThe money of this request leaves room for an answer of about ${Math.floor(room / 100) * 100} tokens: put in "bundle" only the fields that change.` : ''}\nAnswer with the JSON of this turn.`;
     const whole = missing(bundle).length > 0;
     let said: { plan?: unknown; calls?: unknown; bundle?: unknown; probe?: unknown };
     try {
@@ -322,19 +335,24 @@ export async function engineerLoop(council: Council, host: LoopHost, request: st
           system: rules,
           temperature: 0.4,
           ...(opts.thinking ? { thinking: opts.thinking } : {}),
-          ...opts.engineer.call(),
+          ...opts.engineer.turn(),
+          ...(tight ? { maxOutputTokens: Math.floor(room) } : {}),
           chi: opts.ctx.chi,
           data: { request, ...opts.ctx, turn: n },
         }),
       );
     } catch (e) {
+      // An answer cut at the room the money left: the request ends at its ceiling, with what validated before.
+      if (tight && e instanceof TruncatedAnswer) return settle('ceiling');
       // An answer that is no JSON is a turn lost, and the Engineer is told; anything else (the network, a ceiling of the gate) ends the request.
       if (!(e instanceof SyntaxError)) return settle('error', (e as Error)?.message ?? String(e));
       const gave = `your answer was not a JSON object: ${(e as Error).message}`;
       const turn: Turn = { plan: '', calls: [], wrote: [], gave };
       turns.push(turn);
       opts.onTurn?.(n, turn);
-      talk += `\n\n# Turn ${n}: the kernel\n${gave}`;
+      const added = `\n\n# Turn ${n}: the kernel\n${gave}`;
+      talk += added;
+      grown = added.length;
       continue;
     }
     if (!said || typeof said !== 'object') said = {};
@@ -433,7 +451,9 @@ export async function engineerLoop(council: Council, host: LoopHost, request: st
     turns.push(turn);
     opts.onTurn?.(n, turn);
     if (handed) return { how: 'submitted', turns, taken: handed };
-    talk += `\n\n# Turn ${n}: you\n${JSON.stringify({ plan: said.plan, calls: said.calls, ...(probe ? { probe } : {}), ...(put.wrote.length ? { bundle: said.bundle } : {}) })}\n\n# Turn ${n}: the kernel\n${told}`;
+    const added = `\n\n# Turn ${n}: you\n${JSON.stringify({ plan: said.plan, calls: said.calls, ...(probe ? { probe } : {}), ...(put.wrote.length ? { bundle: said.bundle } : {}) })}\n\n# Turn ${n}: the kernel\n${told}`;
+    talk += added;
+    grown = added.length;
     if (last && n < opts.turns) return settle('ceiling');
   }
   return settle('turns');

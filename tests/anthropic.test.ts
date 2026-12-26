@@ -78,7 +78,9 @@ describe('l’adattatore di Anthropic', () => {
 
   it('il costo dall’usage al listino di Anthropic: scritto in cache, letto, il resto', () => {
     const t = messageTokens('claude-opus-5-5', { input_tokens: 1000, cache_creation_input_tokens: 2000, cache_read_input_tokens: 10_000, output_tokens: 500, cache_creation: { ephemeral_5m_input_tokens: 2000, ephemeral_1h_input_tokens: 0 } });
-    expect(t).toMatchObject({ prompt: 13_000, cached: 10_000, output: 500 });
+    // What it wrote to the cache is said apart (T788): a request in turns estimates its next call with it. Nothing written, no field.
+    expect(t).toMatchObject({ prompt: 13_000, cached: 10_000, written: 2000, output: 500 });
+    expect('written' in messageTokens('claude-opus-5-5', { input_tokens: 1000, cache_read_input_tokens: 10_000, output_tokens: 500 })).toBe(false);
     // 1000 × 4 + 2000 × 5 + 10 000 × 0,2 + 500 × 20, al milione.
     expect(t.usd).toBeCloseTo((4000 + 10_000 + 2000 + 10_000) / 1e6, 9);
     expect(messageText({ stop_reason: 'refusal', stop_details: { category: 'cyber' }, content: [] })).toMatchObject({ status: 422 });
