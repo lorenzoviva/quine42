@@ -86,12 +86,18 @@ export class MasterTools {
     return this.editor.isOpen || this.konsole.isOpen || this.genesis.isOpen || this.studio.isOpen || this.atlas.isOpen || this.graph.isOpen;
   }
 
-  /** The Genesis: generation waits for it, the windows hold the keys meanwhile. */
+  /** The Genesis: generation and the world wait for it, the windows hold the keys meanwhile. */
   async runGenesis(online: boolean, onFocus: () => void, local = false): Promise<void> {
+    const wasHeld = this.kernel.worldHeld;
     this.kernel.generationHeld = true;
+    this.kernel.worldHeld = true;
     onFocus();
-    await this.genesis.show(online, local);
-    this.kernel.generationHeld = false;
-    onFocus();
+    try {
+      await this.genesis.show(online, local);
+    } finally {
+      this.kernel.generationHeld = false;
+      this.kernel.worldHeld = wasHeld;
+      onFocus();
+    }
   }
 }
