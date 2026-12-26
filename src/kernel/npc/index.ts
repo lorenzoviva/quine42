@@ -80,6 +80,8 @@ export class Npc {
     this.lives.reset();
     this.forks.reset();
     this.people.reset();
+    this.lastPhase.clear();
+    this.routineState.clear();
   }
 
   /** `world/ventures.json` to save when something moved since the last save (undefined: nothing). */
@@ -112,6 +114,11 @@ export class Npc {
   /** `world.path`: the next point of the way. */
   routeStep(x: number, y: number, tx: number, ty: number, r?: number, budgeted = false): { x: number; y: number } | undefined {
     return this.places.routeStep(x, y, tx, ty, r, budgeted);
+  }
+
+  /** Pathfinding counters since boot (T821, internal — for benches and tests). */
+  routeStats() {
+    return this.places.routeStats();
   }
 
   /** `world.find_tile`: the nearest tile of a terrain. */
@@ -359,6 +366,8 @@ export class Npc {
   // --- The beat ---------------------------------------------------------------------------------
 
   private lastPhase = new Map<Id, string>();
+  /** Per-phase routine progression (T821): tracks which commitments were tried when a destination has no way. */
+  private routineState = new Map<Id, { phase: string; stepIndex: number; tried: Set<number>; failedSpots: Set<string> }>();
 
   /** Who the last look found where something stops their body. */
   private readonly caught = new Set<Id>();
@@ -415,14 +424,22 @@ export class Npc {
       }
       const mind: Mind = this.host.ecs.get(id, 'mind');
       // A trade with a program (T245b): sys.work carries out its day; the kernel says which phase it is and where home is.
-      if (this.workTick(id, identity, mind, workers)) continue;
+      if (this.workTick(id, identity, mind, workers)) {
+        this.routineState.delete(id);
+        continue;
+      }
       const now = this.people.routineNow(identity);
       if (!now) continue;
       const soc = this.host.society?.() ?? SEED_SOCIETY;
-      const activity: Activity = (now as { activity?: Activity }).activity ?? inferActivity(now.does, now.where, soc);
+      const routine = identity.routine ?? [];
       const phaseKey = `${now.when}`;
-      if (this.lastPhase.get(id) !== phaseKey) {
+      let rState = this.routineState.get(id);
+      if (this.lastPhase.get(id) !== phaseKey || !rState) {
         this.lastPhase.set(id, phaseKey);
+        const idx = routine.indexOf(now);
+        rState = { phase: phaseKey, stepIndex: idx, tried: new Set(idx >= 0 ? [idx] : []), failedSpots: new Set() };
+        this.routineState.set(id, rState);
+        const activity: Activity = (now as { activity?: Activity }).activity ?? inferActivity(now.does, now.where, soc);
         this.host.ecs.set(id, 'activity', { kind: activity, still: false });
         if (mind.mode === 'wander') {
           const place = this.places.placeFor(id, identity, now.where, activity);
@@ -430,7 +447,47 @@ export class Npc {
           else this.walks.nowhere(id);
         }
         if (Math.hypot(p.x - pc.x, p.y - pc.y) < 10) this.host.speak(id, `(${now.does})`);
+      } else if (mind.mode === 'wander' && this.walks.stateOf(id) === 'lost' && routine.length > 1) {
+        // No way to this commitment (T821): advance to the next untried commitment of the day rather than waiting on the bank.
+        const g = this.walks.goalOf(id);
+        if (g) rState.failedSpots.add(`${Math.floor(g.x)},${Math.floor(g.y)}`);
+        const blocked = this.walks.blockedDir(id);
+        const bodyR = this.host.ecs.get(id, 'body')?.r;
+        const base = rState.stepIndex >= 0 ? rState.stepIndex : 0;
+        for (let off = 1; off < routine.length; off++) {
+          const j = (base + off) % routine.length;
+          if (rState.tried.has(j)) continue;
+          const step = routine[j];
+          const actJ: Activity = (step as { activity?: Activity }).activity ?? inferActivity(step.does, step.where, soc);
+          const placeJ = this.places.placeFor(id, identity, step.where, actJ);
+          if (placeJ && rState.failedSpots.has(`${Math.floor(placeJ.x)},${Math.floor(placeJ.y)}`)) {
+            rState.tried.add(j);
+            continue;
+          }
+          if (placeJ && blocked) {
+            const stepJ = this.places.routeStep(p.x, p.y, placeJ.x, placeJ.y, bodyR, true, true, p.z);
+            if (!stepJ) {
+              rState.tried.add(j);
+              continue;
+            }
+            const nd = Math.hypot(stepJ.x - p.x, stepJ.y - p.y);
+            // Budgeted search still running (`ROUTE_WAIT`): retry on the next tick before committing to this step.
+            if (nd <= 1e-3 && Math.hypot(placeJ.x - p.x, placeJ.y - p.y) > 1e-3) break;
+            if ((stepJ.x - p.x) * blocked.x + (stepJ.y - p.y) * blocked.y > 0.7 * nd) {
+              rState.tried.add(j);
+              continue;
+            }
+          }
+          rState.tried.add(j);
+          rState.stepIndex = j;
+          this.host.ecs.set(id, 'activity', { kind: actJ, still: false });
+          if (placeJ) this.walks.to(id, placeJ);
+          else this.walks.nowhere(id);
+          break;
+        }
       }
+      const activeStep = rState.stepIndex >= 0 && routine[rState.stepIndex] ? routine[rState.stepIndex] : now;
+      const activity: Activity = (activeStep as { activity?: Activity }).activity ?? inferActivity(activeStep.does, activeStep.where, soc);
       // Arrived: they do it, there, visibly (lying in bed, hoeing the field, fishing on the bank).
       const meta = this.host.ecs.get(id, 'goal');
       const att = this.host.ecs.get(id, 'activity');

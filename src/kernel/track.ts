@@ -230,6 +230,10 @@ function nodeRails(node: NetNode | undefined, layer: NetLevel): NodeRails {
 /** How far from the corner the straight of an arm ends: where the widest of its arcs is tangent to it; at the corner where it has none. */
 const stopOf = (rails: NodeRails, side: NetSide): number => rails.curves.reduce((d, c) => (c.h === side || c.v === side ? Math.max(d, c.r) : d), 0);
 
+/** Whether two border seats carry the same rail net (T821): two different nets turning whole at a corner never connect straight across. */
+const sameNet = (a: BorderSeat, b: BorderSeat): boolean =>
+  a.net === b.net || (!!a.also && a.also === b.net) || (!!b.also && (a.net === b.also || a.also === b.also));
+
 /**
  * The tracks of a place (the header): on every level, the straights along its four sides between the nodes at their ends, and at each of
  * its four corners the straights of the arms through the node and the arcs of its curves. `nets`, the graph of the world or the texts a
@@ -264,7 +268,8 @@ export function placeTrack(nets: NetsView, cx: number, cy: number): PlaceTrack |
         const stops = [...new Set(r.curves.filter((c) => c.h === side || c.v === side).map((c) => c.r))].sort((a, b) => b - a);
         if (!stops.length) continue;
         // (A way of the field that leaves the corner the other way is where the track goes on, too.)
-        if (r.arms.has((side ^ 1) as NetSide) || (layer === 'ground' && joined.has(`${px},${py}:${side ^ 1}`))) stops.push(0);
+        const opp = r.arms.get((side ^ 1) as NetSide);
+        if ((opp && sameNet(seat, opp)) || (layer === 'ground' && joined.has(`${px},${py}:${side ^ 1}`))) stops.push(0);
         for (let k = 0; k + 1 < stops.length; k++) {
           const far = stops[k], near = stops[k + 1];
           const levels: number[] = [];
