@@ -3,7 +3,7 @@
 // would see), and every fort the Sculptors wrote on the bench of the sizes, with those of the bench itself, held against it with the scale
 // of `lab/banco/riferimento/ottima.ts`: a number out of 10 and every item beside the reference's. No model is called: cost in dollars zero.
 //
-//   npx vite-node lab/scripts/banco-ottima.ts -- --riferimento [--versione v1] [--semi 1,2,3]          # the author's fort: forte-<v>.json, .png, -viste.txt (8 s a seed)
+//   npx vite-node lab/scripts/banco-ottima.ts -- --riferimento [--versione v1] [--semi 1,2,3]          # the author's fort: forte-<v>.json, .xml, .png, -viste.txt (8 s a seed)
 //   npx vite-node lab/scripts/banco-ottima.ts -- [--solo argon-giro2,rocca] [--cartella lab/banco/taglie/modelli/gemini-4-neon] [--semi 1,2,3] [--taglia gargantuan] [--json f] [--tabella f]
 
 import { execSync } from 'node:child_process';
@@ -17,7 +17,7 @@ import { planDistance, sectionHeights, viewsText } from '../../src/mj/views';
 import { SIZE_TIERS, structureVoxels, classOf, type SizeTier } from '../../src/mj/classes';
 import { vptOf } from '../../src/kernel/forms';
 import { MOCK_STRUCTURE_PROGRAM } from '../../src/kernel/ai/mockStructure';
-import { fortTraits, meanTraits, REFERENCE_DIR, REFERENCE_FILE, REFERENCE_VERSION, REFERENCE_VPT, referencePath, scoreHead, scoreOf, scoreRow, sha256, type FortTraits, type Reference } from '../banco/riferimento/ottima';
+import { fortTraits, meanTraits, REFERENCE_DIR, REFERENCE_FILE, REFERENCE_VERSION, REFERENCE_VPT, referencePath, referenceXmlPath, scoreHead, scoreOf, scoreRow, sha256, type FortTraits, type Reference } from '../banco/riferimento/ottima';
 import { png } from './png';
 
 const args = process.argv.slice(2).filter((a) => a !== '--');
@@ -53,10 +53,10 @@ function measure(xml: string, box: Vec3 | undefined, vpt: number, seeds: number[
   return { runs, traits: meanTraits(runs.map((r) => r.traits)), variety: d.length ? d.reduce((a, b) => a + b, 0) / d.length : 0, box: [g.X, g.Y, g.Z], grids, palette: model.program.palette, actions: model.actions };
 }
 
-/** The author's fort as the reference: measured, photographed, shown in text, saved under its version. */
+/** The author's fort as the reference: measured, photographed, shown in text, saved under its version alongside a frozen XML copy. */
 function reference(): void {
   const version = opt('versione') ?? REFERENCE_VERSION;
-  const xml = fs.readFileSync(REFERENCE_FILE, 'utf8');
+  const xml = fs.readFileSync(REFERENCE_FILE, 'utf8').replace(/\r\n/g, '\n');
   fs.mkdirSync(REFERENCE_DIR, { recursive: true });
   console.log(`il forte dell'autore (${REFERENCE_FILE}, ${version}) a ${REFERENCE_VPT} voxel per casella, semi ${SEEDS.join(', ')}`);
   const m = measure(xml, undefined, REFERENCE_VPT, SEEDS, 600_000);
@@ -69,7 +69,8 @@ function reference(): void {
   }
   const ref: Reference = { version, file: REFERENCE_FILE, sha256: sha256(xml), ...(commit ? { commit } : {}), date: new Date().toISOString().slice(0, 10), vpt: REFERENCE_VPT, box: m.box, seeds: m.runs, traits: m.traits, variety: Math.round(m.variety * 1000) / 1000 };
   fs.writeFileSync(referencePath(version), JSON.stringify(ref, null, 1) + '\n');
-  console.log(`scritto ${referencePath(version)} (varietà fra i semi ${ref.variety})`);
+  fs.writeFileSync(referenceXmlPath(version), xml, 'utf8');
+  console.log(`scritti ${referencePath(version)} e ${referenceXmlPath(version)} (varietà fra i semi ${ref.variety})`);
   // The four sides at cartoon, a pixel a voxel (500 wide each), the first seed.
   const g = m.grids[0].grid;
   const lati = [0, 1, 2, 3].map((v) => render(g, m.palette, v, cartoonRender(1)));
@@ -129,7 +130,12 @@ function fortsIn(dirs: string[]): typeof FORTS {
 function judge(): void {
   const ref = JSON.parse(fs.readFileSync(referencePath(), 'utf8')) as Reference;
   FORTS.push(...fortsIn(opt('cartella')?.split(',').filter(Boolean) ?? []));
-  if (ref.sha256 !== sha256(fs.readFileSync(REFERENCE_FILE, 'utf8'))) console.log(`attenzione: ${REFERENCE_FILE} non è più il forte di ${ref.version}: rifai il riferimento con --riferimento --versione <nuova>`);
+  if (!fs.existsSync(referenceXmlPath()) || ref.sha256 !== sha256(fs.readFileSync(referenceXmlPath(), 'utf8'))) {
+    console.log(`attenzione: ${referenceXmlPath()} non corrisponde alle misure di ${referencePath()}`);
+  }
+  if (fs.existsSync(REFERENCE_FILE) && ref.sha256 !== sha256(fs.readFileSync(REFERENCE_FILE, 'utf8').replace(/\r\n/g, '\n'))) {
+    console.log(`attenzione: ${REFERENCE_FILE} non è più il forte di ${ref.version}: rifai il riferimento con --riferimento --versione <nuova>`);
+  }
   const solo = opt('solo')?.split(',');
   const taglia = opt('taglia') as SizeTier | undefined;
   const out: Record<string, unknown> = {};

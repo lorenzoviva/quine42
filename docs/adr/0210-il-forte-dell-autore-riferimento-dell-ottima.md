@@ -62,3 +62,4 @@ Opus, Sonnet, Fable: 5-9 dall'Artista) sono giudicati solo dai controlli del ker
   nuovo è una decisione da verificare su Gemini e Claude.
 - Una v2 del forte: una riga di `REFERENCE_VERSION`, un comando, una tabella rifatta.
 - Sicurezza: nessuna superficie nuova (il banco e il prompt; niente server, sessione, sandbox, validatore, crediti).
+- **2026-12-26**: il test e il banco leggono la copia ferma della versione corrente (`forte-<version>.xml`, `referenceXmlPath` in `lab/banco/riferimento/ottima.ts`; per `v1`, `forte-v1.xml` dal commit `394783b5`), salvata da `--riferimento`; le modifiche al file vivo `lab/mjx/models/handmade/forte-handmade.xml` restano un avviso del banco, mai un rosso della suite.

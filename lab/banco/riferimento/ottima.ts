@@ -4,8 +4,8 @@
 // read from the voxels alone (what is built, what is enclosed, what rises, where one walks), never from the letters of its palette, so that a
 // fort written by Gemini, by Claude or by hand is measured the same way; and the scale that says how close a program comes to the
 // reference, item by item and as one number out of 10. The reference is versioned: `REFERENCE_VERSION` names the measures saved in
-// `lab/banco/riferimento/ottima/forte-<version>.json` (`lab/scripts/banco-ottima.ts -- --riferimento`), with the hash of the file they come
-// from; a new version of the fort replaces the measures and keeps the scale.
+// `lab/banco/riferimento/ottima/forte-<version>.json` beside its frozen XML copy `forte-<version>.xml` (`lab/scripts/banco-ottima.ts -- --riferimento`),
+// with the hash of the file they come from; a new version of the fort replaces the measures and keeps the scale.
 
 import { createHash } from 'node:crypto';
 import { habitableParts } from '../../../src/kernel/forms';
@@ -26,6 +26,7 @@ export const REFERENCE_DIR = 'lab/banco/riferimento/ottima';
 export const WANDERER_TILES = 1.5;
 
 export const referencePath = (version = REFERENCE_VERSION): string => `${REFERENCE_DIR}/forte-${version}.json`;
+export const referenceXmlPath = (version = REFERENCE_VERSION): string => `${REFERENCE_DIR}/forte-${version}.xml`;
 export const sha256 = (text: string): string => createHash('sha256').update(text).digest('hex');
 
 /** The traits of a fort, read from its voxels: shares, counts and heights in wanderers, the same at every density. */

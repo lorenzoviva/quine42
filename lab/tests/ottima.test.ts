@@ -7,18 +7,19 @@ import { describe, expect, it } from 'vitest';
 import { compileMjx, mjxIncludes } from '../../src/mj/model';
 import { runMjx } from '../../src/mj/run';
 import { classOf, structureVoxels, STRUCTURE_VPT } from '../../src/mj/classes';
-import { facing, fortTraits, REFERENCE_FILE, REFERENCE_VERSION, referencePath, SCALE, scoreOf, sha256, type FortTraits, type Reference } from '../banco/riferimento/ottima';
+import { facing, fortTraits, REFERENCE_FILE, REFERENCE_VERSION, referencePath, referenceXmlPath, SCALE, scoreOf, sha256, type FortTraits, type Reference } from '../banco/riferimento/ottima';
 
 const seedFiles = (xml: string) => mjxIncludes(xml, (f) => (fs.existsSync(`universe/models/${f}`) ? fs.readFileSync(`universe/models/${f}`, 'utf8') : undefined));
 const reference = (): Reference => JSON.parse(fs.readFileSync(referencePath(), 'utf8')) as Reference;
 
 describe('il riferimento dell’ottima (T371)', () => {
-  it('le misure salvate sono quelle del forte dell’autore su disco, alla versione corrente', () => {
+  it('le misure salvate sono quelle della copia ferma del forte su disco, alla versione corrente', () => {
     const ref = reference();
     expect(ref.version).toBe(REFERENCE_VERSION);
     expect(ref.file).toBe(REFERENCE_FILE);
     // A new fort is a new version: `banco-ottima.ts -- --riferimento --versione v2`, then REFERENCE_VERSION.
-    expect(ref.sha256, 'il forte è cambiato: rifai il riferimento con una versione nuova').toBe(sha256(fs.readFileSync(REFERENCE_FILE, 'utf8')));
+    // The test checks the frozen copy beside the JSON, never the author's live file in `lab/mjx/models/handmade/`.
+    expect(ref.sha256, 'la copia ferma del forte non corrisponde alle misure salvate').toBe(sha256(fs.readFileSync(referenceXmlPath(), 'utf8')));
     expect(ref.vpt).toBe(10);
     expect(ref.seeds.length).toBeGreaterThanOrEqual(3);
     // What the standard has: a courtyard of many rectangles, towers on the corners, several storeys reached on foot, walks in height.
