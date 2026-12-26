@@ -10506,13 +10506,13 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T743, T819 (gli stessi file: `src/kernel/npc/places.ts`, `societa.md`)
 
 ### T822 · Integrare T819 sopra T778 — `da fare`
-- Pipeline: hydrogen · sforzo high · stima 1% · priorità 1
+- Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
 - Step: —
 - Confine: quello di `T819` (kernel K4 derivazione e K3 budget → espone: niente); il merge non aggiunge altro
-- Contesto: `T819` (`traccia T819`, `dossier T819`) è partito da `ec8a3076` (0.14.59). Nel base sono poi entrati `T779` (ADR-0441, 0.14.60), `T820` (ADR-0442, 0.14.61) e `T778` (ADR-0443, **0.14.62**), e lì la suite intera è verde (6 505 test). Il merge a secco si ferma solo su `docs/architettura/costi.md`; `kernel.ts`, `cartography.ts`, `AGENTS.md`, `concilio.md` e il glossario si uniscono da soli.
+- Contesto: `T819` (`traccia T819`, `dossier T819`) è partito da `ec8a3076` (0.14.59). Nel base sono poi entrati `T779` (ADR-0441, 0.14.60), `T820` (ADR-0442, 0.14.61) e `T778` (ADR-0443, **0.14.62**), e lì la suite intera è verde (6 505 test). Il suo ultimo commit è `be095d70`. Il merge a secco si ferma su `docs/architettura/costi.md` e sul numero di versione di tre file; `kernel.ts`, `cartography.ts`, `AGENTS.md`, `concilio.md` e il glossario si uniscono da soli.
 - Cosa fare:
   1. Nel proprio worktree `git merge task/T819` (qui è permesso, in deroga alla regola 1). In `costi.md` restano entrambi i lati: la voce «Le strutture tornate per la cantina» (di `T820`) e le due di `T819`, «Quanto costa una persona» e «La gente della Genesi».
-  2. **La versione è 0.14.63** in `package.json`, `src/kernel/version.ts` e `universe/universe.json`. `T819` si è chiamato 0.14.62, che è di `T778`: dove i suoi documenti, commenti e test dicono 0.14.62 per il proprio lavoro diventa 0.14.63; dove lo dice `T778` resta.
+  2. **La versione è 0.14.63** in `package.json`, `src/kernel/version.ts` e `universe/universe.json`: è quella che `T819` si è già dato, contro la 0.14.62 del base. In `package-lock.json` resta com'è nel base se lì non segue la versione.
   3. **L'ADR** «Un quartiere ha la gente delle sue case» diventa **ADR-0444**: il file, l'indice, ogni rimando scritto da `T819` (codice, test, documenti, `docs/catture/T819/`, `lab/banco/abitanti/`). L'ADR-0441 del base è di `T779` («I timbri nei dati del seme») e i suoi rimandi non si toccano. Si controlla con `git diff 3d | grep "^+" | grep ADR-0441`: non trova niente.
   4. **Rileggere ciò che git unisce da solo:** `git diff 3d -- src/kernel/kernel.ts` ha le stesse righe di `git diff ec8a3076 task/T819 -- src/kernel/kernel.ts`, nessuna persa né doppia; lo stesso per `src/kernel/agents/cartography.ts`.
   5. **Ciò che è generato si rigenera:** `npm run contratto` e `node tools/glossario/glossario.mjs`.
