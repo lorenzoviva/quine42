@@ -10529,22 +10529,24 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: suite e typecheck verdi, righe `CONFINE:` e Sicurezza, commit su `task/T822`.
 - Esito: Integrato `task/T819` sopra `T778` su `task/T822` (commit `2007f1a1`, versione `0.14.63`, ADR-0444); risolti i conflitti su `costi.md` e versione, rigenerato `docs/glossario-censimento.md`, verificati i diff di `kernel.ts` e `cartography.ts`; `typecheck` verde e suite intera verde al netto di 3 test falliti per carico (`compositore.test.ts`, `deferred.test.ts`, `themes.test.ts`), tutti e tre verdi rilanciati da soli.
 
-### T823 · Un mondo col tema scritto a mano ha i suoi mezzi, i suoi mobili e le sue stanze: li scrive il Concilio alla Genesi — `da fare`
-- Pipeline: claude · sforzo high · stima 2% · approvato · priorità 44
+### T823 · I mezzi, i mobili e le stanze sono di ogni universo: li scrive il Concilio alla Genesi — `da fare`
+- Pipeline: claude · sforzo high · stima 2.5% · approvato · priorità 44
 - Step: 46
-- Confine: compito del Concilio (dati di `world.settings`, coi validatori di `T778`) → espone: `rides`, `furniture` e `rooms` come facce scritte del Contratto
-- Contesto: seguito di `T778` (ADR-0443; D/T778, punto 1). I sette temi della schermata hanno nei dati del seme i loro mezzi e i mobili delle stanze. Un tema scritto a mano prende la voce `own` (un mezzo qualsiasi) e i mobili di una casa comune: tavolo, sedia, letto, armadio, fornello, credenza, anche in un mondo sott'acqua o di alveari. Lo studio (`docs/design/confine-kernel-universo.md`, § 6.1) prevedeva che il Concilio potesse aggiungerne al suo mondo; oggi può solo il master, a mano nel manifest.
+- Confine: compito del Concilio (dati dell'universo in `world.settings`, coi validatori di `T778`) e seme (l'elenco del tema, punto di partenza e ripiego) → espone: `rides`, `furniture` e `rooms` come facce scritte del Contratto
+- Contesto: seguito di `T778` (ADR-0443; D/T778, punto 1) e della domanda 11 (`docs/pipeline/domande/T823.md`, autore 26/12: A, vale per ogni universo). **La regola (autore, 26/12):** «ogni universo deve avere i propri». Oggi questi elenchi sono **per tema**: due città moderne hanno lo stesso motorino, la stessa moto e la stessa bicicletta. Un tema scritto a mano prende la voce `own` (un mezzo qualsiasi) e i mobili di una casa comune, anche in un mondo sott'acqua o di alveari. Lo studio (`docs/design/confine-kernel-universo.md`, § 6.1) prevedeva che il Concilio li scrivesse; oggi può solo il master, a mano nel manifest. Arredi di strada e dei complessi e ornamenti delle case sono già di ogni universo con `T834`, `T835` e `T836`: qui si fa lo stesso, nella stessa forma.
 - Cosa fare:
-  1. Alla Genesi, solo se il tema non è uno dei sette (`themeOfText`), un compito scrive i cataloghi del suo mondo: prima si guarda quale compito che c'è può portarli, uno nuovo solo se serve, con la sua manopola. Le parole che riconoscono una cosa sono nella lingua del mondo e in inglese; ciò che il catalogo non dice resta quello del seme.
-  2. L'invalido torna col motivo dei validatori che ci sono (`ridesErrors`, `furnitureErrors`, `roomsErrors`); alla seconda risposta sbagliata resta il seme, e il registro delle mancanze lo dice.
-  3. La generazione differita di un universo già nato col suo tema può chiederli, una volta; ciò che è già posato non cambia.
+  1. **Alla Genesi, in ogni universo**, il Concilio scrive i suoi mezzi, i suoi mobili e le sue stanze partendo dall'elenco del suo tema (`own` se il tema è scritto a mano): tiene ciò che ci sta, toglie ciò che quel mondo non ha, aggiunge ciò che ha di suo, dalla bibbia e dalla guida di stile. Un tetto di voci per elenco, che va in `costi.md`; ciò che una funzione chiede per forza (`essential`) resta coperto. Due universi con lo stesso tema hanno ognuno il suo.
+     - Prima si guarda se li porta il compito che `T834` usa per gli arredi; un compito nuovo solo se serve, con la sua manopola. Le parole che riconoscono una cosa sono nella lingua del mondo e in inglese.
+     - **Togliere una voce del tema** oggi non si può: `furnishingOf` e la fusione (`KEYED`) mettono la copia dell'universo *sopra* quella del seme, voce per voce, e una voce tolta torna. Serve un modo di dire che l'elenco è intero, che regga alla fusione all'apertura e nel client (`FURNISHING_FIELDS`).
+  2. L'invalido torna col motivo dei validatori che ci sono (`ridesErrors`, `furnitureErrors`, `roomsErrors`); alla seconda risposta sbagliata resta l'elenco del tema, e il registro delle mancanze lo dice.
+  3. **Un universo già nato** li chiede una volta col generatore, come gli arredi di `T834`: i sei mondi dell'autore, nati coi soli elenchi del tema (`T840`, `T841`), li prendono così. Ciò che è già posato non cambia, e una voce che il mondo ha già scolpito o posato non si toglie.
   4. Tolte le tre voci `author` dal Contratto; `concilio.md`, `costi.md` (quanto pesa la chiamata), `contratto.md`.
-- Test: una Genesi offline col tema a mano e una con uno dei sette, che non chiama niente; la libreria che chiede i mezzi e i mobili del catalogo nuovo; un catalogo sbagliato due volte; chi paga; `tests/contratto.test.ts`. Poi suite intera e typecheck nei loro turni.
-- Tetti di spesa: nessuna chiamata pagata; la prova coi modelli veri si fa alla prima Genesi con un tema a mano.
+- Test: due Genesi offline con lo stesso tema e risposte diverse, ognuna col suo elenco, e niente dell'una nell'altra; una col tema a mano; la libreria che chiede i mezzi e i mobili dell'elenco nuovo; una voce del tema tolta che non torna alla riapertura, né in un client; un elenco sbagliato due volte; un universo già nato che lo chiede una volta sola e tiene ciò che ha già; chi paga; `tests/world-settings.test.ts`, `tests/contratto.test.ts`. Poi suite intera e typecheck nei loro turni.
+- Tetti di spesa: nessuna chiamata pagata; la prova coi modelli veri è una chiamata sola dalla coda dell'abbonamento (`--via coda`, mai le API), sulla copia di un universo già nato.
 - Browser: no.
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: test e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T823`.
-- Dipende da: T795 (gli stessi file: `contract.ts`, il censimento dei compiti, la Genesi)
+- Dipende da: T795, T834, T836 (gli stessi file: `contract.ts`, il censimento dei compiti, la Genesi, e il compito di `T834` che scrive gli elenchi di un universo)
 
 ### T824 · Il contatore delle parole del mondo nel kernel vede tutti i file — `da fare`
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 3

@@ -5178,3 +5178,5 @@
 - [2026-12-26T14:32:17.088Z] orchestratore: epoca 1289 su claude (contesto a 67 % della finestra)
 - [2026-12-26T14:36:03.667Z] nota: domanda 10 approvata dall'autore (A): T828, priorità 11, dopo T821; T788 avvisato di fare la suite dopo l'ingresso di T780 e T821 (0.14.67, ADR-0447, V-080)
 - [2026-12-26T14:45:57.119Z] nota: gli arredi sono di ogni universo, non del tema (autore, 26/12): corretti T834, T835, T836, T840, T841; domanda 11 (D/T823) su mezzi, mobili e stanze
+- [2026-12-26T14:46:23.510Z] orchestratore: epoca 1290 su claude (contesto a 51 % della finestra)
+- [2026-12-26T14:53:32.836Z] nota: domanda 11 chiusa (autore, 26/12: A): T823 riscritto, mezzi, mobili e stanze di ogni universo; dipende da T795, T834, T836; 2,5 %, in fondo alla coda, la run 6 non lo aspetta
