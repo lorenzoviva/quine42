@@ -13,7 +13,8 @@ originali dell'autore non sono stati aperti. Gli strumenti: [`lab/banco/prova-nu
 | `aurora` (tema «Medievale») | 0.14.56; i luoghi composti di nuovo con lo 0.14.58 | 0.14.58 |
 
 I luoghi si sono rifatti (`ricomponi.mjs`, una copia pulita dell'universo, senza chiamate) ogni volta che una correzione di questo task cambiava la composizione: la libreria, i modelli, la gente e
-gli impianti restano quelli generati. I numeri di prima sono delle copie della run 4 della beta, misurate coi medesimi strumenti.
+gli impianti restano quelli generati. Il ramo si consegna con lo 0.14.59: dopo le misure sono entrate la fusione con `3d` (`T784`),
+la famiglia senza casa e gli alberi sulle bocche, che toccano solo i luoghi ancora da comporre e i gradini di una stazione. I numeri di prima sono delle copie della run 4 della beta, misurate coi medesimi strumenti.
 
 ## La Genesi
 
