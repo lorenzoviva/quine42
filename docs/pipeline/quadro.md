@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 26/12/2026 alle 15:55 CET, epoca 1290 (claude). Crediti: vedi `stato`.
+Aggiornato il 26/12/2026 alle 16:00 CET, epoca 1291 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -18,15 +18,15 @@ Aggiornato il 26/12/2026 alle 15:55 CET, epoca 1290 (claude). Crediti: vedi `sta
 ## Pronti e priorità
 
 - **Lo step 47 è la priorità** (`T828`-`T842`, tutti approvati, dalle note della run 5: `docs/userchats/to-do-2026-12-26.md`), con una scadenza: **la run 6 pronta entro la sera del 30**, perché il credito API scade il 1° gennaio. Le cause lette nei file stanno già nei blocchi.
-- **In corso:** su Claude `T780` (suite finale dalle 15:20, circa 50 minuti) e `T788` (`fable`, browser già fatto, ultimi ritocchi: la suite la fa dopo l'ingresso di `T780` e `T821`, che aspetta fino alle 16:45); su `neon` `T829` (la lobby ferma il mondo), lanciato alle 15:30.
-- **Appena `T780` finisce, nello stesso turno:** `integra T780`, `integra T821` (finito, si unisce pulito a tutti e due; `T788` li aspetta), `lancia T824` su `hydrogen`. Il posto libero su Claude va a `T830`.
+- **In corso:** su Claude `T780` (suite finale dalle 15:20, circa 50 minuti) e `T788` (`fable`, browser già fatto, ultimi ritocchi: la suite la fa dopo l'ingresso di `T780` e `T821`, che aspetta fino alle 16:45). **Finiti, da integrare dietro `T780`:** `T821` e `T829` (da soli il mondo sta fermo fino all'ingresso; il suo resto in molti è il punto 5 di `T830`).
+- **Appena `T780` finisce, nello stesso turno:** `integra T780`, `integra T829`, **per ultimo** `integra T821` (`T788` aspetta lui: quando lo vede deve trovare anche gli altri due), `lancia T824` su `hydrogen`. In quest'ordine si uniscono puliti (provato a secco); `T788` ha quattro conflitti suoi, tutti di documenti e cataloghi, che risolve lui. Il posto libero su Claude va a `T830`.
 - **L'ordine su Claude:** `T830` → `T832` (le pose) → `T833` (i mezzi di terra) → `T839` (il traffico); sull'altro posto `T831`, `T834`, `T837`, `T835`, `T838`, `T836`, `T828`, poi `T795` e `T813`. Tutto ciò che cambia quel che scrive una Genesi (`T831`, `T833`-`T838`, `T795`, `T813`) entra entro il **29 a mezzogiorno**; poi `T840` (i tre mondi nuovi al posto dei vecchi), `T841` (le altre tre Genesi, 6 ore l'una), `T842` (la run 6). `T789`, `T823` e `T839` non fermano le Genesi: ciò che nel seme è dati o Lua un mondo lo prende da sé alla prima apertura.
 - **Gli arredi sono di ogni universo** (autore, 26/12): l'elenco lo scrive il Concilio alla Genesi, il tema del seme è solo il punto di partenza; semaforo, cartelli, idrante, parchimetro e cartellone valgono solo per `neapolis`. Corretti `T834` (ora 4 %, scrive anche chi compila l'elenco), `T835`, `T836`, `T840`, `T841`. **Lo stesso per mezzi, mobili e stanze** (domanda 11, autore: A): `T823` riscritto, 2,5 %, in fondo alla coda dopo `T795`, `T834`, `T836`; ai sei mondi dell'autore li dà poi il generatore, la run 6 non li aspetta.
 - **Se il tempo stringe:** la run 6 parte coi mondi pronti; si toglie `T841` dalle dipendenze di `T842`, poi `T813` e `T795` da quelle di `T841`.
 - **Coppie da evitare** (stessi file): `T834` con `T837` (`complex.ts`), con `T836` e, da oggi, con `T831`, `T838` e `T795` (la Genesi e il censimento dei compiti); `T835` con `T833`, `T836` e `T838`; `T795` con `T788` e `T838` (`contract.ts`, il censimento dei compiti); `T813` con `T830` (`minds.ts`).
 - **Il riavvio che `T815` chiede** riguarda solo la scheda «Generatore» della pagina: in una pausa, quando capita.
 - **Il turno dei test è la strozzatura:** una suite intera sotto carico dura 50 minuti; i task piccoli (`T829`, `T836`, `T828`) fanno i test mirati e la lasciano al primo grande che finisce più avanti.
-- **`neon`** consuma da 2 a 6 volte la stima sulla settimana di Gemini: con 9 punti ci stanno `T829` (in corso) e `T824`, poi basta fino al 29.
+- **`neon`** consuma da 2 a 6 volte la stima sulla settimana di Gemini: `T829` ne ha presi 3 su 1 di stima, ne restano 9. Ci sta `T824`, poi basta fino al reset del 29 alle 06:08.
 - **Prima nel seme, poi nel kernel (step 46):** norma ADR-0415; restano `T780`, `T788`, `T789`, `T795`, `T813`, `T823`, `T824`. Il prompt dell'Ingegnere costa 33 300 token a richiesta (`forge.code`): chi lo allunga rifà il conto (`T789` ce l'ha nel blocco). Finiti gli step 46 e 47, della Fase I restano il server di beta (`T45f`), la guida (`T237`) e la 1.0.0 (`T401`).
 - **Integrati di recente:** `T827` (`bfa72a34`), `T818` (`88ab99d6`, ADR-0445), `T817` (`59dba58b`; i suoni da far ascoltare all'autore con `lab/banco/effetti/`), `T819` (ADR-0444), `T778` (ADR-0443), `T820` (ADR-0442), `T779` (ADR-0441), `T743` (ADR-0440), `T784` (ADR-0439). I precedenti: `dossier Txx`.
 
@@ -45,5 +45,5 @@ Aggiornato il 26/12/2026 alle 15:55 CET, epoca 1290 (claude). Crediti: vedi `sta
 
 ## Ultime 2 epoche
 
-- **1289 (claude):** domanda 10 approvata dall'autore (`T828`); avvisati `T780` (a suite verde chiude, nel base solo documenti) e `T788` (la suite dopo l'ingresso degli altri due), per non fare una suite doppia; gli arredi diventano di ogni universo, domanda 11 aperta.
 - **1290 (claude):** domanda 11 chiusa (A): `T823` riscritto, mezzi, mobili e stanze di ogni universo come gli arredi.
+- **1291 (claude):** `T829` finito; si integra dietro `T780` per non far rifare la suite; il titolo che in molti resta sopra il mondo passa a `T830`.

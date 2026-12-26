@@ -10653,12 +10653,13 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
   2. **La battuta segue il gesto**, non l'ora: il riposo solo a chi riposa.
   3. **Dove si dorme senza letto:** lungo un muro, mai a meno di un passo da una porta o in un passaggio, mai due nello stesso punto; un animale accanto alla sua gente. Sul letto ci si sdraia con `T832`: qui non serve.
   4. **Un animale prende un modulo della sua specie**, se no il generico; chi nel mondo ne ha già uno sbagliato si corregge all'apertura, senza chiamate.
-- Test: l'etichetta di chi cammina, di chi dorme, di chi è fermo lontano dal suo impegno; una notte in tre case senza letti, nessuno vicino a una porta né in due sullo stesso punto; gatto e cane col proprio modulo; le battute di sera. Suite intera e typecheck nei loro turni.
-- Browser: sì — copie di `neapolis` e `orichalcum` da `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (si copiano, mai si scrivono): un gatto di giorno e di notte, tre case di notte; e, se `T829` è nel base, dieci minuti a lobby aperta e poi l'ingresso. Foto in `docs/catture/T830/`.
+  5. **Piccolo, da `T829`, in una partita di molti:** chiusa la lobby, la schermata del titolo («premi un tasto», `#intro`) resta sopra un mondo che sul server va già avanti: a chi non è il master fame, sete e pericoli calano dietro il titolo, fino a morirne. Chi è passato dalla lobby entra subito (`src/main.ts`, quando c'è `lobbyChoice`: il suo clic sblocca già il suono). Da soli il titolo resta com'è.
+- Test: l'etichetta di chi cammina, di chi dorme, di chi è fermo lontano dal suo impegno; una notte in tre case senza letti, nessuno vicino a una porta né in due sullo stesso punto; gatto e cane col proprio modulo; le battute di sera; chi chiude la lobby di molti non rivede il titolo. Suite intera e typecheck nei loro turni.
+- Browser: sì — copie di `neapolis` e `orichalcum` da `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (si copiano, mai si scrivono): un gatto di giorno e di notte, tre case di notte; da soli, dieci minuti a lobby aperta (`T829`, mai visto a schermo: bisogni e ora fermi, lo sfondo che si carica) e poi l'ingresso; in molti, una scheda che non è del master dalla lobby al mondo. Foto in `docs/catture/T830/`.
 - Versione: sale di uno da quella del base quando chiudi.
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; `societa.md`; righe `CONFINE:` e Sicurezza; commit su `task/T830`.
-- Dipende da: T821
+- Dipende da: T821, T829
 
 ### T831 · Un mondo nuovo nasce intero: i cavalli dell'ippodromo, gli arredi di cripte, miniere e stazioni, le fogne di una città — `da fare`
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 4
