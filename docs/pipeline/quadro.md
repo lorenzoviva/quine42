@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 26/12/2026 alle 20:39 CET, epoca 1296 (claude). Crediti: vedi `stato`.
+Aggiornato il 26/12/2026 alle 20:43 CET, epoca 1297 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -46,5 +46,5 @@ Aggiornato il 26/12/2026 alle 20:39 CET, epoca 1296 (claude). Crediti: vedi `sta
 
 ## Ultime 2 epoche
 
-- **1295 (claude):** `ferma --dopo` chiesta dall'autore per riavviare il computer; `T844` finito prima dello spegnimento e nel base.
 - **1296 (claude):** pipeline riaccesa alle 20:28, niente da integrare; lanciati `T830` e `T831`; rifatto il conto della settimana (15 $ a punto).
+- **1297 (claude):** solo il cambio di epoca: to-do vuoto, nessuna domanda aperta, `T830` e `T831` al lavoro alle 20:42.
