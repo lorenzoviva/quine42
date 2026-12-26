@@ -100,8 +100,8 @@ describe('riprendere un file dal seme (T772)', () => {
   });
 
   it('ciò che dice quale mondo è non si riprende, né gli esempi tolti, né ciò che il seme non ha', () => {
-    const files = { ...without(born(), 'modules/items.base/'), 'world/style.md': 'mio', 'prompts/theme.md': 'mio', 'models/index.json': '{}', 'modules/world.layouts/manifest.json': '{}', 'modules/world.terrain/manifest.json': '{}', 'modules/bricks.neapolis/manifest.json': '{}' };
-    for (const p of ['universe.json', 'world/style.md', 'prompts/theme.md', 'models/index.json', 'modules/world.layouts/manifest.json', 'modules/world.terrain/manifest.json', 'modules/bricks.neapolis/manifest.json', 'modules/items.base/manifest.json', 'modules/sys.work/manifest.json', 'models/mai.xml', '__proto__', 'constructor', '../universe.json', ''])
+    const files = { ...without(born(), 'modules/items.base/'), 'world/style.md': 'mio', 'prompts/theme.md': 'mio', 'models/index.json': '{}', 'modules/world.layouts/manifest.json': '{}', 'modules/world.stamps/manifest.json': '{}', 'modules/world.terrain/manifest.json': '{}', 'modules/bricks.neapolis/manifest.json': '{}' };
+    for (const p of ['universe.json', 'world/style.md', 'prompts/theme.md', 'models/index.json', 'modules/world.layouts/manifest.json', 'modules/world.stamps/manifest.json', 'modules/world.terrain/manifest.json', 'modules/bricks.neapolis/manifest.json', 'modules/items.base/manifest.json', 'modules/sys.work/manifest.json', 'models/mai.xml', '__proto__', 'constructor', '../universe.json', ''])
       expect(heldFromSeed(files, bundledFiles, p), p).toEqual(expect.any(String));
     // The lands are taken back when there are none left: nothing of the world is lost.
     expect(heldFromSeed(without(born(), 'modules/world.terrain/'), bundledFiles, 'modules/world.terrain/manifest.json')).toBeUndefined();
@@ -135,7 +135,7 @@ describe('riprendere un file dal seme (T772)', () => {
 describe('i moduli di base (T772)', () => {
   it('nessuno ha un `origin`; ciò che ne ha uno è un esempio, e il kernel non ci conta', () => {
     // What the kernel looks for by its kind or by its id, and the data it derives the world from: never of the example world.
-    const mustBeBase = (m: Record<string, any>) => ['system', 'generator', 'player'].includes(m.kind) || /^(core|sys|job|magic|runes|world|bricks|lib)\./.test(m.id) || ['jobs', 'tiles', 'layouts', 'bricks', 'precincts', 'delves', 'netPremises', 'society'].some((f) => m[f] !== undefined);
+    const mustBeBase = (m: Record<string, any>) => ['system', 'generator', 'player'].includes(m.kind) || /^(core|sys|job|magic|runes|world|bricks|lib)\./.test(m.id) || ['jobs', 'tiles', 'layouts', 'stamps', 'bricks', 'precincts', 'delves', 'netPremises', 'society'].some((f) => m[f] !== undefined);
     const base = new Set(baseModules(bundledFiles).map((m) => m.id));
     let seen = 0;
     for (const [p, src] of Object.entries(bundledFiles)) {

@@ -17,6 +17,7 @@ import { readStreet } from '../streets';
 import type { PlacedThing } from '../placedthings';
 import { BIOMES, NO_STRUCTURE, OTHER_ROLE, readBiomes, readRole, ROLE_NOTE, ROLES, type CommonsSpec, type DistributionSpec, type Role } from '../distributions';
 import { NAME_KIND_NOTE, NAME_KINDS, SIGN_ROLES, type NameKind } from '../names';
+import { knownStampShapes, MEDIUM_LOT, STAMP_LIMITS, type StampDef } from '../stamps';
 import { readWorldLexicon, worldOrigin } from '../worldlexicon';
 
 /**
@@ -318,10 +319,45 @@ export const environmentTypeOf = (t: unknown): EnvironmentDef['environment'] => 
   return (ENVIRONMENT_TYPES as string[]).includes(said) ? (said as EnvironmentDef['environment']) : 'outdoor';
 };
 
+/** Schema of a new stamp shape written by the Cartographer (`new_stamps`, T779): a grid of role letters within `STAMP_LIMITS`. */
+const NEW_STAMP_SCHEMA: Schema = {
+  type: 'OBJECT',
+  properties: {
+    id: { type: 'STRING', description: 'short English lower-case id (2-32 chars, letters/digits/-/_), never an existing stamp' },
+    description: { type: 'STRING', description: 'one short line describing what the shape draws' },
+    rows: {
+      type: 'ARRAY',
+      items: { type: 'STRING' },
+      description: `rectangular grid of 1-${STAMP_LIMITS.maxSide} rows × 1-${STAMP_LIMITS.maxSide} cols of role letters (W wall, F indoor floor, D door, ~ water, B bridge, G ground, R road, K rock, X fence, P pier, E reef, . leave ground as is); every building at least ${MEDIUM_LOT}×${MEDIUM_LOT} walls included, every indoor floor enclosed with a door reachable from outside`,
+    },
+  },
+  required: ['id', 'rows'],
+};
+
+/** Parses candidate new stamp shapes from a Cartographer answer without trusting them (validated by `stampShapeErrors`). */
+function readNewStamps(raw: unknown, max: number): Array<{ id: string; def: StampDef }> {
+  if (!Array.isArray(raw)) return [];
+  return raw.slice(0, max).map((s: any) => {
+    const id = typeof s?.id === 'string' ? s.id.trim().toLowerCase() : '';
+    const desc = typeof s?.description === 'string' && s.description.trim() ? s.description.trim().slice(0, STAMP_LIMITS.maxDesc) : undefined;
+    const def: StampDef = {
+      ...(desc ? { description: desc } : {}),
+      ...(s?.rows !== undefined ? { rows: s.rows } : {}),
+      ...(s?.house !== undefined ? { house: s.house } : {}),
+    };
+    return { id, def };
+  });
+}
+
 /** The schema of the environments of the Genesis; with planets (T713) each says the band of the world its places are on. */
 const layoutsSchema = (planets: number): Schema => ({
   type: 'OBJECT',
   properties: {
+    new_stamps: {
+      type: 'ARRAY',
+      items: NEW_STAMP_SCHEMA,
+      description: 'optional: up to 3 new stamp shapes when this world needs a recurrent structure none of the existing stamps gives; environments below may then use {"type":"stamp","shape":"<id>"}',
+    },
     environments: {
       type: 'ARRAY',
       items: {
@@ -353,7 +389,12 @@ function streetField(width: unknown): { street?: { width: number } } {
   return w !== undefined ? { street: { width: w } } : {};
 }
 
-/** Genesis: the Cartographer writes the environments of this world as rewrite programs. */
+export interface DesignedEnvironments {
+  environments: Array<{ id: string; def: EnvironmentDef } | { id: string; error: string }>;
+  stamps: Array<{ id: string; def: StampDef }>;
+}
+
+/** Genesis: the Cartographer writes the environments of this world as rewrite programs (and optional new stamp shapes). */
 export async function designEnvironments(
   c: Council,
   palette: Record<string, TerrainDef>,
@@ -362,18 +403,20 @@ export async function designEnvironments(
   geography?: Geography,
   breath = false,
   planets: readonly Planet[] = [],
-): Promise<Array<{ id: string; def: EnvironmentDef } | { id: string; error: string }>> {
+  stamps?: Readonly<Record<string, StampDef>>,
+): Promise<DesignedEnvironments> {
   const planetHint =
     planets.length > 0
       ? `Planets below the orbit (${planets.length}): ${planets.map((p, i) => `planet ${i + 1} (${p.climates?.join('/') || 'all climates'}, gravity ${p.gravity}×)`).join('; ')}. Say the band of each environment: 0 for the orbit's stations and asteroids, the planet's number for its surface; every planet needs some of its own, and the orbit never has a planet's.`
       : '';
-  const raw = await c.ask<{ environments: Array<{ id: string; name: string; description: string; type: string; program_json: string; air?: unknown; street_width?: unknown; biome?: unknown; band?: unknown }> }>(
+  const availableStamps = knownStampShapes(stamps);
+  const raw = await c.ask<{ new_stamps?: unknown; environments: Array<{ id: string; name: string; description: string; type: string; program_json: string; air?: unknown; street_width?: unknown; biome?: unknown; band?: unknown }> }>(
     'cartographer',
     'genesis.layouts',
     [
       'Write 10-14 environments for the places of this world, each as a MarkovJunior rewrite program (see your role for the syntax) that transforms the procedural draft.',
       'Variety, in the age of the bible! Needed: where people live (more than one kind: from the stone village to the quarter of blocks of flats, as the world has it), where they work and farm, the nature that remains in this world (woods, jungles, deserts, mountains, lakes and coasts, or what they made of them), and special places with the kernel\'s stamps. Plus one big interior with several rooms. The draft is nature: a densely built environment clears it first.',
-      `Available stamps: {"type":"stamp","shape":…} with shape among ${internalValues('timbri').join(', ')} (see the role). A stamp is a shape, not an age: its id stays in the program, the name and description of the environment are yours to decide and "codes" gives it the materials of this world.`,
+      `Available stamps: {"type":"stamp","shape":…} with shape among ${availableStamps.join(', ')} (see the role). A stamp is a shape, not an age: its id stays in the program, the name and description of the environment are yours to decide and "codes" gives it the materials of this world. If this world needs a recurrent structure shape none of them gives (a ziggurat, a frontier block, an amphitheatre), you may define up to 3 new shapes in "new_stamps" (rows of role letters, see the role) and use them here.`,
       // An archipelago (T443, ADR-0230): its shores are most of its places, and what is made on them.
       geography === 'archipelago' && ARCHIPELAGO_ENVIRONMENTS,
       // The void (T450, § 2.9): stations, asteroids and planetary surfaces.
@@ -390,7 +433,7 @@ export async function designEnvironments(
     layoutsSchema(planets.length),
     { data: { palette, geography, breath, planets }, temperature: 0.7 },
   );
-  return (raw.environments ?? []).map((a) => {
+  const environments = (raw.environments ?? []).map((a) => {
     const id = String(a.id ?? '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').slice(0, 24) || 'ambiente';
     try {
       const program = JSON.parse(a.program_json) as MjNode;
@@ -402,6 +445,7 @@ export async function designEnvironments(
       return { id, error: `${id}: program_json non è JSON valido (${(e as Error).message})` };
     }
   });
+  return { environments, stamps: readNewStamps(raw.new_stamps, 3) };
 }
 
 /** The directions of the compass as the Cartographer writes them (T310b, `direzioni`): never `here`. */
@@ -1001,6 +1045,11 @@ const ENV_SCHEMA: Schema = {
     description: { type: 'STRING' },
     type: { type: 'STRING', enum: ENVIRONMENT_TYPES },
     program_json: { type: 'STRING', description: 'the MarkovJunior program as JSON (it may use the stamps)' },
+    new_stamps: {
+      type: 'ARRAY',
+      items: NEW_STAMP_SCHEMA,
+      description: 'optional: up to 2 new stamp shapes if this request needs a shape none of the existing stamps gives; program_json may then use {"type":"stamp","shape":"<id>"}',
+    },
     air: { type: 'BOOLEAN', description: 'false only for a place with no air to breathe (a flooded shaft, a toxic cavern, the open rock of an airless body); leave it out otherwise' },
     new_terrains: {
       type: 'ARRAY',
@@ -1038,10 +1087,12 @@ export interface EnvironmentDraft {
   /** False only when the environment has no breathable air (T446, T450). */
   air?: false;
   terrains: Array<{ code: string; terrain: TerrainDef }>;
+  /** Optional new stamp shapes proposed for `world.stamps` (T779), validated before writing. */
+  stamps: Array<{ id: string; def: StampDef }>;
   region: RegionDraft;
 }
 
-/** On request: a new environment (program + new terrains if needed), placed on the map. */
+/** On request: a new environment (program + new terrains/stamps if needed), placed on the map. */
 export async function designEnvironment(
   c: Council,
   request: string,
@@ -1054,7 +1105,7 @@ export async function designEnvironment(
       `You are asked: «${request}». The wanderer is at «${ctx.here}».`,
       `Existing environments:\n${ctx.layouts.map((l) => `- ${l.id}: ${l.name} — ${l.description}`).join('\n')}`,
       `Terrains:\n${paletteSummary(ctx.palette)}`,
-      `If needed, write a new environment as a program (you may use the stamps: ${ctx.stamps.join(', ')}) and add new terrains (one character each, never one already used, with their physics: cross walk/swim/none, speed, fatigue/depth if swum, air false if unbreathable). Set "air": false on the environment itself only if its places have no breathable air. Then place it in the atlas: a region with a proper name, a direction and a distance in places from where the wanderer is (in a zone not explored yet, 3-8 places).`,
+      `If needed, write a new environment as a program (you may use the stamps: ${ctx.stamps.join(', ')}; or define a new stamp shape in "new_stamps" as rows of role letters, see your role) and add new terrains (one character each, never one already used, with their physics: cross walk/swim/none, speed, fatigue/depth if swum, air false if unbreathable). Set "air": false on the environment itself only if its places have no breathable air. Then place it in the atlas: a region with a proper name, a direction and a distance in places from where the wanderer is (in a zone not explored yet, 3-8 places).`,
       ctx.feedback ? `THE PREVIOUS ATTEMPT DID NOT WORK: ${ctx.feedback}` : '',
     ]
       .filter(Boolean)
@@ -1094,6 +1145,7 @@ export async function designEnvironment(
     program,
     ...(raw.air === false ? { air: false as const } : {}),
     terrains,
+    stamps: readNewStamps(raw.new_stamps, 2),
     region: { name: String(r.name ?? raw.name ?? request).slice(0, 40), description: String(r.description ?? raw.description ?? '').slice(0, 200), environment: '', direction: internalName('direzioni', String(r.direction ?? 'north')), distance: Math.max(2, Math.min(12, Math.round(Number(r.distance) || 4))), radius: Math.max(1, Math.min(3, Math.round(Number(r.radius) || 1))) },
   };
 }

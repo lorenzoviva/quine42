@@ -465,6 +465,11 @@ export interface Manifest {
   loot?: Record<string, LootTable>;
   layouts?: Record<string, EnvironmentDef>;
   /**
+   * The stamp shapes of the environments (data modules, T779; `src/kernel/stamps.ts`): ten shapes of the seed in their three generations
+   * (earlier generations `at20` and `at16` read from the bundled seed, K4) and custom shapes written by the Cartographer.
+   */
+  stamps?: Record<string, import('./stamps').StampDef>;
+  /**
    * The distributions of the weights (data modules, T661, ADR-0345; `src/kernel/distributions.ts`): each one the weights of the roles of the
    * structures and of the things of a region, by its id (`region.distribution`); never changed once written.
    */

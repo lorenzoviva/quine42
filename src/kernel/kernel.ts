@@ -76,7 +76,7 @@ import { bodyRadius, saidSolid, stopsWalkers } from './body';
 import { latheExecute, latheModels, type LatheModelEntry, type LatheShown } from './lathe';
 import type { Rule } from './types';
 import { ATLAS_FILE, COMPASS, defaultAtlas, direction, directionsFrom, directionWord, islandRegion, LAND_SHARE, MASTER_REGION_LIMITS, masterRegion, placeRegion, placeRegionOn, readAtlas, REGION_KIND_NAME, regionAir, regionAt, regionGravity, regionKind, regionRoughness, watersAt, waterSummary, withoutMasterRegion, writeAtlas, type Atlas, type AtlasWater, type Region, type RegionAnswer } from './atlas';
-import { defaultCodes, holdsMedium, LARGE_LOT, lotClass, lotHolds, lotSize, SMALL_LOT, STAMP_SHAPES } from './stamps';
+import { defaultCodes, holdsMedium, knownStampShapes, LARGE_LOT, lotClass, lotHolds, lotSize, SEED_STAMPS, SMALL_LOT, stampShapeErrors, type StampDef } from './stamps';
 import { repairProgram, stampShapes, writtenCodes, type MjNode } from './mj';
 import { upgradeFromSeed, type PastCommit, type UniverseBackend } from './universes';
 import { baseModules, fromSeed, seedRows, type BaseModule, type SeedView } from './seeddrift';
@@ -343,6 +343,7 @@ const GENESIS_PLAN_WRITERS: Readonly<Record<string, readonly string[]>> = {
   'world/style.md': ['genesis.style'],
   'modules/world.terrain/manifest.json': ['genesis.terrain', 'genesis.physics', 'genesis.cover', 'genesis.strata', 'genesis.style'],
   'modules/world.layouts/manifest.json': ['genesis.layouts', 'genesis.strata'],
+  'modules/world.stamps/manifest.json': ['genesis.layouts'],
 };
 /** The bump of a hull pressing against the shore is said again only after this many seconds without one (T439). */
 const BUMP_EVERY = 2;
@@ -3117,6 +3118,7 @@ export class Kernel {
     this.strata = strataPalette(this.terrain?.manifest.strata);
     this.fragments = modules.flatMap((m) => m.manifest.fragments ?? []);
     this.content.rebuild(modules);
+    this.stampsMap = Object.keys(this.content.stamps).length ? { ...SEED_STAMPS, ...this.content.stamps } : SEED_STAMPS;
     this.seedFaults();
 
     this.ensureCoreEntities(opts.reset ?? false);
@@ -6307,7 +6309,7 @@ export class Kernel {
   setEnvironmentProgram(id: string, program: MjNode, message: string, by?: Writer): string | undefined {
     const m = [...this.modules.values()].find((x) => x.manifest.layouts?.[id]);
     if (!m) return `ambiente sconosciuto: ${id}`;
-    const errs = this.validator.validateEnvironment(id, { ...m.manifest.layouts![id], program }, this.palette, this.sampleDrafts(), this.strata);
+    const errs = this.validator.validateEnvironment(id, { ...m.manifest.layouts![id], program }, this.palette, this.sampleDrafts(), this.strata, this.stampCatalog());
     if (errs.length) return errs.join('; ');
     let man: { layouts?: Record<string, Record<string, unknown>> };
     try {
@@ -7019,7 +7021,8 @@ export class Kernel {
    * once for every set of environments. Undefined where it makes none: it stands on every biome.
    */
   private madeBiomes(id: string): BiomeId[] | undefined {
-    if (this.madeRead?.layouts !== this.content.layouts || this.madeRead.palette !== this.palette) this.madeRead = { layouts: this.content.layouts, palette: this.palette, made: new Map() };
+    const stamps = this.stampCatalog();
+    if (this.madeRead?.layouts !== this.content.layouts || this.madeRead.palette !== this.palette || this.madeRead.stamps !== stamps) this.madeRead = { layouts: this.content.layouts, palette: this.palette, stamps, made: new Map() };
     const made = this.madeRead.made;
     if (!made.has(id)) {
       const S = this.config.chunkSize;
@@ -7028,7 +7031,7 @@ export class Kernel {
       if (program && this.palette.g)
         try {
           const rows = Array.from({ length: S }, () => 'g'.repeat(S));
-          const { grid } = layout(rows, this.palette, { cx: 0, cy: 0, seed: this.config.seed, pathCode: this.pathCode(), vpt: STRUCTURE_VPT, program });
+          const { grid } = layout(rows, this.palette, { cx: 0, cy: 0, seed: this.config.seed, pathCode: this.pathCode(), vpt: STRUCTURE_VPT, program, stamps });
           biome = madeBiome(grid.join(''), this.palette);
         } catch {
           biome = undefined;
@@ -7038,7 +7041,13 @@ export class Kernel {
     const biome = made.get(id);
     return biome ? [biome] : undefined;
   }
-  private madeRead?: { layouts: Kernel['content']['layouts']; palette: Kernel['palette']; made: Map<string, BiomeId | undefined> };
+  private madeRead?: { layouts: Kernel['content']['layouts']; palette: Kernel['palette']; stamps: Readonly<Record<string, StampDef>>; made: Map<string, BiomeId | undefined> };
+  private stampsMap: Readonly<Record<string, StampDef>> = SEED_STAMPS;
+
+  /** The universe's stamp definitions (`world.stamps`, T779), falling back to the bundled seed (`SEED_STAMPS`) for missing entries. */
+  stampCatalog(): Readonly<Record<string, StampDef>> {
+    return this.stampsMap;
+  }
   /** The biome of the centre of each ward met (T661): a function of the seed and the generator, kept until the places are cleared (`clearChunks`). */
   private wardBiomes = new Map<string, BiomeId>();
 
@@ -11178,10 +11187,12 @@ export class Kernel {
     const band = this.bandOf(here[0]);
     const layouts = Object.entries(this.layoutsOfBand(band)).map(([id, l]) => ({ id, name: l.name, description: l.description }));
     let feedback = '';
+    const baseStamps = this.stampCatalog();
+    const stampNames = knownStampShapes(baseStamps);
     for (let attempt = 0; attempt < 2; attempt++) {
       let d;
       try {
-        d = await designEnvironment(this.council, request, { palette: this.palette, layouts, here: this.chunkHere()?.name ?? 'qui', stamps: STAMP_SHAPES, feedback });
+        d = await designEnvironment(this.council, request, { palette: this.palette, layouts, here: this.chunkHere()?.name ?? 'qui', stamps: stampNames, feedback });
       } catch (e) {
         this.noteShortfall({ request: request, who: chi, agent: 'cartographer', task: 'cartographer.environment', outcome: 'error', reason: (e as Error).message });
         return { ok: false, summary: `Il Cartografo non riesce: ${(e as Error).message}` };
@@ -11198,15 +11209,33 @@ export class Kernel {
         // A model's own code for the terrain may appear in its program: map it to the one assigned.
         if (t.code && t.code !== code && d.program) d.program = JSON.parse(JSON.stringify(d.program).split(`"${t.code}"`).join(`"${code}"`));
       }
+      // New stamp shapes (T779): validated before they touch the universe; invalid ones go back with the reason.
+      const addedStamps: Record<string, StampDef> = {};
+      const stampProblems: string[] = [];
+      for (const s of d.stamps) {
+        if (Object.hasOwn(baseStamps, s.id) || Object.hasOwn(addedStamps, s.id)) {
+          stampProblems.push(`timbro «${s.id}»: esiste già`);
+          continue;
+        }
+        const se = stampShapeErrors(s.id, s.def);
+        if (se.length) stampProblems.push(...se);
+        else addedStamps[s.id] = s.def;
+      }
+      if (stampProblems.length) {
+        feedback = stampProblems.join('; ');
+        this.council.say('kernel', 'scarta', `timbri «${d.name}»: ${feedback}`, 'cartographer', 'cartographer.environment');
+        continue;
+      }
+      const nextStamps = Object.keys(addedStamps).length ? { ...baseStamps, ...addedStamps } : baseStamps;
       let layoutId = d.reuse;
       if (!layoutId) {
         const notes: string[] = [];
-        const program = repairProgram(d.program, notes);
+        const program = repairProgram(d.program, notes, 0, nextStamps);
         let id = d.id;
         while (this.content.layouts[id]) id += '_';
         // In a world with planets it is of the band where it is asked (T713): its region is placed from here.
         const def = program ? { name: d.name, description: d.description, environment: d.environment, program, ...(d.air === false ? { air: false as const } : {}), ...(this.planets().length ? { band } : {}) } : undefined;
-        const errs = def ? [...this.climateErrors(id, def.program, palette), ...this.validator.validateEnvironment(id, def, palette, this.sampleDrafts(), this.strata)] : ['programma mancante o incomprensibile'];
+        const errs = def ? [...this.climateErrors(id, def.program, palette), ...this.validator.validateEnvironment(id, def, palette, this.sampleDrafts(), this.strata, nextStamps)] : ['programma mancante o incomprensibile'];
         if (errs.length) {
           feedback = errs.join('; ');
           this.council.say('kernel', 'scarta', `ambiente «${d.name}»: ${feedback}`, 'cartographer', 'cartographer.environment');
@@ -11218,6 +11247,12 @@ export class Kernel {
           const tm = JSON.parse(this.repo.working[tp]);
           tm.tiles = { ...tm.tiles, ...added };
           this.repo.write(tp, JSON.stringify(tm, null, 2) + '\n', 'cartographer.environment');
+        }
+        if (Object.keys(addedStamps).length) {
+          const sp = [...this.modules.values()].find((m) => m.manifest.stamps)?.manifestPath ?? 'modules/world.stamps/manifest.json';
+          const sm = JSON.parse(this.repo.working[sp] ?? '{"id":"world.stamps","name":"Timbri","kind":"data","version":"0.1.0","stamps":{}}');
+          sm.stamps = { ...(sm.stamps ?? {}), ...addedStamps };
+          this.repo.write(sp, JSON.stringify(sm, null, 2) + '\n', 'cartographer.environment');
         }
         const lp = [...this.modules.values()].find((m) => m.manifest.layouts)?.manifestPath ?? 'modules/world.layouts/manifest.json';
         const lm = JSON.parse(this.repo.working[lp] ?? '{"id":"world.layouts","name":"Ambienti","kind":"data","layouts":{}}');
@@ -11233,7 +11268,7 @@ export class Kernel {
       const dist = Math.max(Math.abs(centro[0] - here[0]), Math.abs(centro[1] - here[1]));
       const where = `${directionWord(direction(centro[0] - here[0], centro[1] - here[1]))}, a ${dist} luoghi da qui`;
       const c = this.commitContent(`cartografo: ${region.name} (${where})`, 'cartographer.environment', 'cartographer');
-      const summary = `«${region.name}» — ${region.description.replace(/\.$/, '')}. Si trova a ${where}.${Object.keys(added).length ? ` Terreni nuovi: ${Object.values(added).map((t) => t.name).join(', ')}.` : ''}`;
+      const summary = `«${region.name}» — ${region.description.replace(/\.$/, '')}. Si trova a ${where}.${Object.keys(added).length ? ` Terreni nuovi: ${Object.values(added).map((t) => t.name).join(', ')}.` : ''}${Object.keys(addedStamps).length ? ` Timbri nuovi: ${Object.keys(addedStamps).join(', ')}.` : ''}`;
       this.council.say('cartographer', 'approva', `${summary} (commit ${c.id})`, undefined, 'cartographer.environment');
       return { ok: true, summary };
     }
@@ -11330,7 +11365,7 @@ export class Kernel {
     }
     // The nets under its ground (T735): no building stands over a gallery nor on the mouth of a stair.
     const kept = underKept(this.underOf(ch, plan));
-    const opts = { cx: ch.cx, cy: ch.cy, seed: this.config.seed, pathCode, stages: quiet, vpt: plan.vpt === STRUCTURE_VPT ? STRUCTURE_VPT : TILE, swim: plan.swim === true, ...(plan.metric === true ? { metric: true } : {}), ...(plan.streets === true ? { street: this.content.layouts[plan.layout] ?? {} } : {}), ...voidAt, ...(blockAt ?? {}), ...apron, ...(lotAt ?? {}), ...trueLv, ...(water ? { water } : {}), ...netAt, ...(kept.size ? { kept } : {}) };
+    const opts = { cx: ch.cx, cy: ch.cy, seed: this.config.seed, pathCode, stages: quiet, vpt: plan.vpt === STRUCTURE_VPT ? STRUCTURE_VPT : TILE, swim: plan.swim === true, ...(plan.metric === true ? { metric: true } : {}), ...(plan.streets === true ? { street: this.content.layouts[plan.layout] ?? {} } : {}), stamps: this.stampCatalog(), ...voidAt, ...(blockAt ?? {}), ...apron, ...(lotAt ?? {}), ...trueLv, ...(water ? { water } : {}), ...netAt, ...(kept.size ? { kept } : {}) };
     try {
       result = layout(this.rows(ch.draft), this.palette, { ...opts, program });
     } catch (e) {
@@ -23150,7 +23185,7 @@ export class Kernel {
     let error: string | undefined;
     drafts.forEach((draft, i) => {
       try {
-        const r = layout(draft, this.palette, { cx: 100 + i, cy: -100, seed: 1, program: def.program, pathCode: this.pathCode(), swim: true });
+        const r = layout(draft, this.palette, { cx: 100 + i, cy: -100, seed: 1, program: def.program, pathCode: this.pathCode(), swim: true, stamps: this.stampCatalog() });
         const before = draft.join(''), tiles = r.grid.join('');
         const changed = [...tiles].filter((c, j) => c !== before[j]).length;
         if (!best || changed > best.changed) best = { draft: i, changed, tiles };
@@ -28331,7 +28366,7 @@ export class Kernel {
         this.council,
         theme,
         this.repo.working,
-        (id, def, palette, strata) => [...this.climateErrors(id, def.program, palette), ...this.validator.validateEnvironment(id, def, palette, this.sampleDrafts(), strata ?? this.strata)],
+        (id, def, palette, strata, stamps) => [...this.climateErrors(id, def.program, palette), ...this.validator.validateEnvironment(id, def, palette, this.sampleDrafts(), strata ?? this.strata, stamps ?? this.stampCatalog())],
         this.broughtForGenesis(),
         this.config.nature.geography,
         this.config.nature.oxygen,

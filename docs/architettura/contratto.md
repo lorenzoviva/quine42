@@ -837,6 +837,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `recipes` | data | — | `content.recipes`, `content.define`, `craft.free`, `craft.judge` | The recipes. |
 | `loot` | data | — | `content.recipes`, `rune.invent` | The loot tables. |
 | `layouts` | data | `validateEnvironment` | `genesis.layouts`, `genesis.strata`, `cartographer.environment`, `environment.recut` | The environments: each its program and, where it has them, `strata`, `street`, `biome`, `band`, `grid`, `air`. |
+| `stamps` | data | `stampsErrors` | autore, `genesis.layouts`, `cartographer.environment` | The stamp shapes of the environments: fixed grids of role letters (`rows`) or parametric houses (`house`), with the earlier generations (`at20`, `at16`) read from the bundled seed. |
 | `distributions` | data | `distributionsErrors` | `genesis.distributions`, `library.region` | The weights of the roles of a region. |
 | `commons` | data | `distributionsErrors` | `genesis.distributions`, `library.region` | The commons: the free environments outside the regions. |
 | `bricks` | data | `brickSetErrors` | autore, `set.brick` | A structural set: the bricks a complex is woven of, each its program in `bricks/`. |
@@ -862,7 +863,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `actions` | entity | `parseManifest`, `validateEffects` | `forge.concept`, `action.judge` | What one can do to it from the menu: `id`, `label`, `requires`, `effects`. |
 | `cases` | system | `cleanCases` | `mechanic.design` | The cases of a system: small scenes the bench runs with the real code. |
 
-64 campi. Quelli che nessun compito del Concilio scrive, col motivo:
+65 campi. Quelli che nessun compito del Concilio scrive, col motivo:
 
 - `singleton`: only the modules the kernel calls by name have one
 - `persist`: what lasts for a generated module is its store (`world.store_set`): the rollback of the seed's own state is not the Council's to say

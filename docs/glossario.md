@@ -1736,11 +1736,11 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: il campo `vpt` in `models/index.json` (la migrazione 0.8 → 0.9 lo scrive, 20, nelle voci di prima).
 
 ### Timbro
-- **Inglese**: `stamp`, `StampShape`, `STAMP_SIZES`, `StampCut`
-- **Definizione**: una struttura che il kernel disegna nel programma di un ambiente (castello, fortezza, torre, tempio, capanne…), con i codici del mondo per ogni ruolo; dal T407 (ADR-0211) ogni suo edificio tiene la struttura della taglia che `STAMP_SIZES` dice, nei due versi, i timbri di un luogo non si coprono e i loro ingressi danno su caselle raggiungibili; un piano di prima (senza `vpt`) ha i timbri di prima.
-- **Dove vive**: `src/kernel/stamps.ts`, `src/kernel/mj.ts`, `src/kernel/layout.ts`
+- **Inglese**: `stamp`, `StampShape`, `StampDef`, `SEED_STAMPS`, `STAMP_SIZES`, `StampCut`, `stampsErrors`, `stampShapeErrors`
+- **Definizione**: una struttura che il kernel disegna nel programma di un ambiente (castello, fortezza, torre, tempio, capanne…), con i codici del mondo per ogni ruolo; dal T407 (ADR-0211) ogni suo edificio tiene la struttura della taglia che `STAMP_SIZES` dice, nei due versi, i timbri di un luogo non si coprono e i loro ingressi danno su caselle raggiungibili; un piano di prima (senza `vpt`) ha i timbri di prima. Dal T779 (ADR-0441) le dieci forme non procedurali vivono come dati nel modulo di base `world.stamps` (`Manifest.stamps`) nelle loro tre generazioni (`metric`, `at16`, `at20`, con le generazioni di prima lette dal seme impacchettato, K4) e il Cartografo può scrivere forme nuove (`new_stamps`, validate da `stampShapeErrors`); `dungeon`, `lair` e `harbour` restano procedure del kernel.
+- **Dove vive**: `universe/modules/world.stamps/manifest.json`, `src/kernel/stamps.ts`, `src/kernel/mj.ts`, `src/kernel/layout.ts`
 - **Da non usare**: «stampo», «prefabbricato»
-- **Fermo**: i nomi delle forme (`castle`, `fortress`…) nei programmi degli ambienti; il campo `vpt` dei piani dei luoghi (`maps/`, scritto dal kernel, 16).
+- **Fermo**: i nomi delle forme (`castle`, `fortress`…) nei programmi degli ambienti; il campo `vpt` dei piani dei luoghi (`maps/`, scritto dal kernel, 16); le lettere-ruolo (`W F D ~ B G R K X P E .`) e il campo `stamps` in `world.stamps`.
 
 ### Edificio né casetta né Grande
 - **Inglese**: `oddLot`, `oddBuildings`, `SMALL_LOT`, `LARGE_LOT`

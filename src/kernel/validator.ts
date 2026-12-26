@@ -24,7 +24,7 @@ import type { ChunkPlan, Where } from './agents/cartography';
 import { lex, TOKEN_RE, tokenize } from './runes';
 import { compile, writtenCodes, MjError, type MjNode } from './mj';
 import { layout } from './layout';
-import { LARGE_LOT, MEDIUM_LOT, narrowLot } from './stamps';
+import { LARGE_LOT, MEDIUM_LOT, narrowLot, stampsErrors, type StampDef } from './stamps';
 import { analyse, habitableErrors } from '../mj/check';
 import { habitableFloor, readFloor, walkIn, type HabitableFloor } from './forms';
 export { repairCoefficients, repairActor } from './coefficients';
@@ -602,6 +602,11 @@ export class Validator {
       if (m.kind !== 'data') err('society vale solo in un modulo data');
       for (const e of societyErrors(m.society)) err(e);
     }
+    // The stamp shapes of the environments (T779): only in a data module, validated grids or houses obeying rule 10 and metre lots.
+    if (m.stamps !== undefined) {
+      if (m.kind !== 'data') err('stamps vale solo in un modulo data');
+      for (const e of stampsErrors(m.stamps)) err(e);
+    }
     // Only a thing of the world is taken (T292): not someone, not an item (it is one already), not what the world is made of.
     if (m.takeable === true && (m.kind !== 'entity' || m.persona !== undefined)) err('takeable vale solo per le cose del mondo (kind entity, senza persona)');
     // A vehicle (T439, ADR-0227): a thing of the world that carries, within the kernel's limits; not someone, not a thing one takes.
@@ -842,7 +847,14 @@ export class Validator {
    * real drafts (enough walkable ground once the kernel has carved its paths); the program of its strata, if it has one (T478), is tried on
    * the same drafts (`strataProgramErrors`), with `strata` the terrains of the strata it may write (the seed's if not said).
    */
-  validateEnvironment(id: string, def: EnvironmentDef, palette: Record<string, TerrainDef>, drafts: string[][], strata: Record<string, TerrainDef> = strataPalette(undefined)): string[] {
+  validateEnvironment(
+    id: string,
+    def: EnvironmentDef,
+    palette: Record<string, TerrainDef>,
+    drafts: string[][],
+    strata: Record<string, TerrainDef> = strataPalette(undefined),
+    stamps?: Readonly<Record<string, StampDef>>,
+  ): string[] {
     const errors: string[] = [];
     if (!def || typeof def.name !== 'string' || typeof def.description !== 'string') return [`${id}: name e description obbligatori`];
     // The air of its places (T446): only false says.
@@ -860,7 +872,7 @@ export class Validator {
     const band = (def as { band?: unknown }).band;
     if (band !== undefined && !(typeof band === 'number' && Number.isInteger(band) && band >= 0 && band <= MAX_PLANETS)) return [`${id}: band, la fascia dei suoi luoghi: 0 l'orbita, da 1 a ${MAX_PLANETS} un pianeta`];
     try {
-      compile(def.program);
+      compile(def.program, 0, stamps);
     } catch (e) {
       return [`${id}: ${(e as Error).message}`];
     }
@@ -884,7 +896,7 @@ export class Validator {
     };
     drafts.forEach((draft, i) => {
       try {
-        const r = layout(draft, palette, { cx: 100 + i, cy: -100, seed: 1, program: def.program, pathCode: 'p', swim: true, metric: true });
+        const r = layout(draft, palette, { cx: 100 + i, cy: -100, seed: 1, program: def.program, pathCode: 'p', swim: true, metric: true, ...(stamps ? { stamps } : {}) });
         const open = (rows: string[]) => rows.join('').split('').filter((c) => palette[c]?.solid === false).length;
         // Judged against what the draft offered: a forest draft is allowed to stay mostly forest.
         const cells = draft.length * draft.length;
@@ -899,7 +911,7 @@ export class Validator {
         }
         lots += r.lots.length;
         if (sides && palette.p) {
-          const laid = layout(draft, palette, { cx: 100 + i, cy: -100, seed: 1, program: def.program, pathCode: 'p', swim: true, metric: true, seat: strip(draft.length) });
+          const laid = layout(draft, palette, { cx: 100 + i, cy: -100, seed: 1, program: def.program, pathCode: 'p', swim: true, metric: true, seat: strip(draft.length), ...(stamps ? { stamps } : {}) });
           if (laid.steps >= 4000) errors.push(`${id}: non termina (troppi passi) con la fascia delle vie: usa "steps"`);
           for (const l of laid.lots) {
             const w = l.x1 - l.x0 + 1, h = l.y1 - l.y0 + 1;

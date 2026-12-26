@@ -17,7 +17,7 @@
 
 import { hash32 } from './rng';
 import { resolveStamps, run, type MjNode } from './mj';
-import { defaultCodes, stampGround } from './stamps';
+import { defaultCodes, stampGround, type StampDef } from './stamps';
 import { STRUCTURE_VPT } from '../mj/classes';
 import { crossingOf, isVoid } from './nature';
 import { STEP } from './network';
@@ -124,6 +124,8 @@ export interface LayoutOptions {
    * the program as the border is, so no building stands over a gallery nor on a mouth. Only for the plans whose mark digs them.
    */
   kept?: ReadonlySet<number>;
+  /** The universe's stamp definitions (`world.stamps`, T779): used for metric places and custom shapes. */
+  stamps?: Readonly<Record<string, StampDef>>;
 }
 
 const DIRS: Array<[number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -309,7 +311,7 @@ export function layout(draft: string[], palette: Record<string, TerrainDef>, opt
   if (opts.program) {
     // The stamps keep off each other and off the buildings the rules drew (T407): one lot, one structure.
     const built = Object.entries(palette).filter(([, t]) => t.layer === 'wall' || t.layer === 'door' || t.indoor).map(([c]) => c).join('');
-    const cut = { vpt: opts.vpt ?? STRUCTURE_VPT, built, claimed: new Set<number>(), piers, ground: stampGround(palette), ...(opts.levels ? { levels: opts.levels } : {}), ...(opts.metric ? { metric: true } : {}) };
+    const cut = { vpt: opts.vpt ?? STRUCTURE_VPT, built, claimed: new Set<number>(), piers, ground: stampGround(palette), ...(opts.levels ? { levels: opts.levels } : {}), ...(opts.metric ? { metric: true } : {}), ...(opts.stamps ? { stamps: opts.stamps } : {}) };
     const grid = { w: size, h: size, cells: cells.flat(), fixed: reserved.size || apron.length || opts.water?.size || held.size || opts.kept?.size ? new Set([...border, ...reserved, ...apron, ...(opts.water ?? []), ...held, ...(opts.kept ?? [])]) : border, cut };
     steps = run(resolveStamps(opts.program, codes), grid, hash32(opts.seed, opts.cx, opts.cy, 77));
     for (let i = 0; i < size * size; i++) cells[Math.floor(i / size)][i % size] = palette[grid.cells[i]] ? grid.cells[i] : draft[Math.floor(i / size)][i % size];

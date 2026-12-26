@@ -9699,7 +9699,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: verifica nel browser, test e typecheck verdi, il cricchetto delle parole abbassato; commit su `task/T778`.
 - Dipende da: T771, T743
 
-### T779 · I timbri nei dati del seme: dieci forme, tre generazioni (A7) — `da fare`
+### T779 · I timbri nei dati del seme: dieci forme, tre generazioni (A7) — `fatto` (`f23d6b29`)
 - Pipeline: neon · sforzo extra · stima 3.5% · approvato · priorità 27
 - Step: 46
 - Contesto: studio § 6.2; risposta 5 B, prima parte. Il lettore di prova c'è: `lab/scripts/confine-timbri.ts` rilegge le dieci forme identiche su 4 000 semi.
@@ -9709,6 +9709,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: test e typecheck verdi; commit su `task/T779`.
 - Dipende da: T771, T743
+- Esito: dieci forme di timbro in tre generazioni (30 voci) spostate nel modulo di base `universe/modules/world.stamps/manifest.json` senza `origin`, generazioni di prima (`at20`, `at16`) lette dal seme impacchettato (K4), regola degli ambienti su `stamps` (`keepEnvironments`, `mergeKeyed`, `PLACE_FIELDS`), validatore (`stampsErrors`/`stampShapeErrors`, regola 2 e regola 10), `new_stamps` dal Cartografo in `genesis.layouts` e `cartographer.environment` col prompt e la riga `MANIFEST_FIELDS.stamps` del Contratto, ADR-0441 e kernel `0.14.60`; parità verificata a 0 differenze sui 277 luoghi con timbro delle sei copie (`lab/scripts/timbri-registra.ts`) e su 4 000 semi in tutte e tre le generazioni (`tests/world-stamps.test.ts`), `dungeon`, `lair` e `harbour` non toccati; non provato coi modelli veri a pagamento (solo `MockAiModels`); sicurezza: nessuna superficie nuova
 
 ### T780 · Il sotterraneo e la tana come programmi del seme, per le ambientazioni che li vogliono (A7b) — `da fare`
 - Pipeline: claude · sforzo max · stima 3.5% · approvato · browser · priorità 28

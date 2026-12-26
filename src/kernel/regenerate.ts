@@ -470,7 +470,7 @@ export function regenerationPlan(k: Kernel, chunks: readonly PlannedChunk[], tar
     const why: string[] = forced ? ['chiesto dal comando'] : [];
     for (const c of candidates) {
       if (c.program) {
-        const errs = k.validator.validateEnvironment(id, { ...k.content.layouts[id], program: c.program }, k.palette, k.sampleDrafts(), k.strata);
+        const errs = k.validator.validateEnvironment(id, { ...k.content.layouts[id], program: c.program }, k.palette, k.sampleDrafts(), k.strata, k.stampCatalog());
         if (errs.length) {
           why.push(`${c.how}: ${errs[0]}`);
           continue;
@@ -600,8 +600,8 @@ async function recutStep(k: Kernel, e: EnvironmentRedo, all: readonly PlannedChu
   let why = '';
   for (let attempt = 1; attempt <= RECUT_TRIES; attempt++) {
     const r = await recutEnvironment(k.council, { id: e.id, def, palette: k.palette, need: e.need ?? LEAST_LOT, least: LEAST_LOT, small: STRUCTURE_LOT, places: told, ...(feedback ? { feedback } : {}) });
-    const program = r.program ? repairProgram(r.program, []) : null;
-    const errs = !program ? [r.error ?? 'programma mancante o incomprensibile'] : k.validator.validateEnvironment(e.id, { ...def, program }, k.palette, k.sampleDrafts(), k.strata);
+    const program = r.program ? repairProgram(r.program, [], 0, k.stampCatalog()) : null;
+    const errs = !program ? [r.error ?? 'programma mancante o incomprensibile'] : k.validator.validateEnvironment(e.id, { ...def, program }, k.palette, k.sampleDrafts(), k.strata, k.stampCatalog());
     // A program that runs but draws buildings neither a small house's nor a Large's (T651) is also told what its places would miss.
     const faults = program && errs.every((x) => /edifici di .* caselle: un edificio è una casetta/.test(x)) ? recutFaults(k, chunks, program, targets) : [];
     if (program && !errs.length && !faults.length) {
