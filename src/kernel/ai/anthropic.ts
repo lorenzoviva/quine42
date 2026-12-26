@@ -402,6 +402,11 @@ export class ClaudeRoutedAiModels implements AiModels {
     return this.direct(call) ? this.claude.text(call) : this.base.text(call);
   }
 
+  /** The model that answers a call (T788): Claude's on the direct route, else the base's own. */
+  modelOf(call: Pick<TextCall, 'model'>): string {
+    return this.direct(call) ? this.claude.modelOf(call) : (this.base.modelOf?.(call) ?? call.model ?? this.base.textModel ?? '');
+  }
+
   /** Free text nobody sent themselves (T786): never on the direct route (Anthropic keeps what it reads for a while); else as the other models say. */
   keepsNothing(call: Pick<TextCall, 'agent' | 'task' | 'model'>): boolean {
     return !this.direct(call) && this.base.keepsNothing?.(call) === true;

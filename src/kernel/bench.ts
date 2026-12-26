@@ -17,6 +17,15 @@ export const BENCH = 5;
 const HZ = 20;
 const MAX_SECONDS = 30;
 const MAX_CASES = 3;
+/**
+ * How long the work of a case may hold the turn before it gives it back (T788, rule 8g): in the process of a world the ticks of the world go on
+ * between two slices, so a silence is one tick of the miniature, never a case. And the most a case may work in all: a module that takes a second
+ * a tick would hold a bench for ten minutes.
+ */
+export const BENCH_SLICE_MS = 8;
+export const BENCH_WORK_MS = 12_000;
+/** Ticks of the miniature in a row this slow, in milliseconds, and what is on the bench holds the world still: it is stopped there. */
+export const BENCH_STILL = { tick: 400, ticks: 3 } as const;
 /** The keys a walk of a case holds: the ways are the keys' own names (T307a). */
 const WAYS: Record<BenchWay, 'up' | 'down' | 'left' | 'right'> = { up: 'up', down: 'down', left: 'left', right: 'right' };
 
@@ -82,6 +91,8 @@ export function textKey(s: string): string {
 }
 
 const PATH_RE =/^(?:(\d+):)?([a-z_][a-z0-9_]*)\.([a-z_][a-z0-9_]*)$/i;
+/** A tile of the scene a case watches (T788): `tile:x,y`, in tiles from where the wanderer starts; what is read is the code of its terrain. */
+const TILE_RE = /^tile:(-?[0-2]),(-?[0-2])$/;
 
 const slugOf = (s: string) =>
   s
@@ -120,14 +131,15 @@ function elementFor(panels: readonly UiPanel[], type: UiElement['type'], id: str
 
 /**
  * The cases as the kernel can run them: known steps, on the elements of the module's own panels (`ui` of its manifest), watched
- * fields as paths, at most 30 seconds. What can be mended is mended; a case without anything to watch is dropped.
+ * fields as paths, at most 30 seconds. What can be mended is mended; a case without anything to watch is dropped. `most`: how many cases are
+ * read (three; five for a bundle, T788), and `ui` the panels its steps may act on (those of every module of a bundle).
  */
-export function cleanCases(raw: unknown, ui: Manifest['ui'], lines: number): { cases: BenchCase[]; errors: string[] } {
+export function cleanCases(raw: unknown, ui: Manifest['ui'], lines: number, most = MAX_CASES): { cases: BenchCase[]; errors: string[] } {
   const errors: string[] = [];
   const cases: BenchCase[] = [];
   const panels = panelsOf({ ui });
   const id = (s: unknown) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 24);
-  for (const r0 of (Array.isArray(raw) ? raw : []).slice(0, MAX_CASES) as Array<Record<string, any>>) {
+  for (const r0 of (Array.isArray(raw) ? raw : []).slice(0, most) as Array<Record<string, any>>) {
     if (!r0 || typeof r0 !== 'object') continue;
     // A case as the Engineer writes it (English fields since T310b; one of before reads with those of 0.4, T308a), or as a manifest keeps it.
     const r = internalFields('bench', r0) as Record<string, any>;
@@ -179,6 +191,8 @@ export function cleanCases(raw: unknown, ui: Manifest['ui'], lines: number): { c
         if (key === 'use' || key === 'alt') passi.push({ type: tipo, key, seconds: num(p.seconds, 0.1, MAX_SECONDS, 0.1) });
         else errors.push(`«${titolo}»: «${p.key}» non è un tasto che si preme fuori da un pannello (use, alt)`);
       } else if (tipo === 'aim') passi.push({ type: tipo, x: num(p.x, -BENCH, BENCH, 1), y: num(p.y, -BENCH, BENCH, 0) });
+      // The wanderer uses a thing of the scene (T788): an action of its menu by its id, as the manifest keeps it, or its one interaction.
+      else if (tipo === 'act') passi.push({ type: tipo, entity: Math.round(num(p.entity, 0, 5, 0)), ...(typeof p.action === 'string' && p.action.trim() ? { action: slugOf(p.action) } : {}) });
       else if (tipo === 'wait') passi.push({ type: tipo, seconds: num(p.seconds, 0.1, MAX_SECONDS, 1) });
       else if (tipo === 'walk') {
         const verso = internalName('passi-banco', id(p.toward).replace(/^sotto$/, 'giu').replace(/^sopra$/, 'su'));
@@ -186,9 +200,9 @@ export function cleanCases(raw: unknown, ui: Manifest['ui'], lines: number): { c
         else errors.push(`«${titolo}»: «${p.toward}» non è una direzione (su, giu, sinistra, destra)`);
       }
     }
-    const guarda = [...new Set((Array.isArray(r.watch) ? r.watch : []).map((g: unknown) => internalFieldPath(String(g).trim())).filter((g: string) => PATH_RE.test(g)))].slice(0, 6) as string[];
+    const guarda = [...new Set((Array.isArray(r.watch) ? r.watch : []).map((g: unknown) => (TILE_RE.test(String(g).trim()) ? String(g).trim() : internalFieldPath(String(g).trim()))).filter((g: string) => PATH_RE.test(g) || TILE_RE.test(g)))].slice(0, 6) as string[];
     if (!guarda.length) {
-      errors.push(`«${titolo}»: "guarda" non ha campi del tipo componente.campo`);
+      errors.push(`«${titolo}»: "guarda" non ha campi del tipo componente.campo né caselle del tipo tile:x,y`);
       continue;
     }
     const terreno = Array.isArray(r.terrain) && r.terrain.length === BENCH && r.terrain.every((row: unknown) => typeof row === 'string' && [...row].length === BENCH) ? (r.terrain as string[]) : undefined;
@@ -232,9 +246,10 @@ export const trialId = (nome: string) => `item.prova-${slugOf(nome)}`;
 /**
  * The files of the kernel in miniature: the configuration, `core.*`, the content (data, items, entities, the
  * player, the terrain's palette) and the system of the case; no other system, no models, no world files.
- * Objects of the case the universe lacks become trial objects of a pack of the bench.
+ * Objects of the case the universe lacks become trial objects of a pack of the bench. `extra` (T788): the other modules of the system's
+ * bundle, its things, its tools and its pack, as files.
  */
-export function benchFiles(files: FileMap, manifest: Manifest, logic: string, c: BenchCase, known: (name: string) => string | undefined): FileMap {
+export function benchFiles(files: FileMap, manifest: Manifest, logic: string, c: BenchCase, known: (name: string) => string | undefined, extra: FileMap = {}): FileMap {
   const out: FileMap = {};
   const kinds = new Map<string, string>();
   for (const [path, text] of Object.entries(files)) {
@@ -255,6 +270,7 @@ export function benchFiles(files: FileMap, manifest: Manifest, logic: string, c:
   }
   out[`modules/${manifest.id}/manifest.json`] = JSON.stringify(manifest);
   out[`modules/${manifest.id}/logic.lua`] = logic;
+  Object.assign(out, extra);
   const trial: ItemDef[] = (c.wanderer?.items ?? [])
     .filter((o) => !known(o.name))
     .map((o) => ({
@@ -274,27 +290,79 @@ export function benchFiles(files: FileMap, manifest: Manifest, logic: string, c:
   return out;
 }
 
-/** Runs a case in a kernel in miniature: before, the steps, after; what changed and what went wrong. */
-export async function runCase(
-  files: FileMap,
-  manifest: Manifest,
-  logic: string,
-  c: BenchCase,
-  opts: { wasmUri?: string; boot: (o: KernelOptions) => Promise<Kernel>; known: (name: string) => string | undefined },
-): Promise<BenchRun> {
-  const k = await opts.boot({ files: benchFiles(files, manifest, logic, c, opts.known), store: memoryStore(), ai: new MockAiModels(), wasmUri: opts.wasmUri, bench: { terreno: c.terrain } });
+/**
+ * The work of a bench in slices (T788, rule 8g): what it has worked so far, and when the slice under way began. Who works calls `breathe`
+ * between two ticks of the miniature: past `BENCH_SLICE_MS` the turn goes back to who hosts the bench, and the time away is not counted.
+ */
+export class BenchWork {
+  private worked = 0;
+  private slice = performance.now();
+
+  constructor(
+    private readonly most: number,
+    private readonly turn?: () => Promise<void>,
+  ) {}
+
+  /** Whether the work is over its ceiling. */
+  late(): boolean {
+    return this.worked + (performance.now() - this.slice) > this.most;
+  }
+
+  async breathe(): Promise<void> {
+    const now = performance.now();
+    if (now - this.slice < BENCH_SLICE_MS) return;
+    this.worked += now - this.slice;
+    if (this.turn) await this.turn();
+    this.slice = performance.now();
+  }
+
+  /** After waiting for something that is not the bench's work (a miniature that boots): the slice begins again. */
+  resume(): void {
+    this.worked += Math.min(BENCH_SLICE_MS, performance.now() - this.slice);
+    this.slice = performance.now();
+  }
+}
+
+/** What a run of a case is given: the kernel that boots its miniature, the items the universe knows by name, and (T788) what a bundle adds. */
+export interface CaseRunOptions {
+  wasmUri?: string;
+  boot: (o: KernelOptions) => Promise<Kernel>;
+  known: (name: string) => string | undefined;
+  /** The other modules of the system's bundle, as files of the miniature. */
+  extra?: FileMap;
+  /** The panels the steps may act on, when they are more than the system's own: those of every module of its bundle. */
+  panels?: readonly UiPanel[];
+  /** Gives the turn back to who hosts the bench (the event loop of a world's process, rule 8g), every `BENCH_SLICE_MS` of work; without, at once. */
+  turn?: () => Promise<void>;
+  /** The most a case may work, in milliseconds (`BENCH_WORK_MS`). */
+  workMs?: number;
+}
+
+/**
+ * Runs a case in a kernel in miniature: before, the steps, after; what changed and what went wrong. Its scene is a place planned (T788), so
+ * what a module does to the ground is done. It stops when it holds the world still (`BENCH_STILL`: a function the kernel cuts at every tick
+ * would hold the bench for minutes) and when its work is over the ceiling; between two slices it gives the turn back.
+ */
+export async function runCase(files: FileMap, manifest: Manifest, logic: string, c: BenchCase, opts: CaseRunOptions): Promise<BenchRun> {
+  const extra = opts.extra ?? {};
+  const k = await opts.boot({ files: benchFiles(files, manifest, logic, c, opts.known, extra), store: memoryStore(), ai: new MockAiModels(), wasmUri: opts.wasmUri, bench: { terreno: c.terrain } });
   const errori: string[] = [];
   const messaggi: string[] = [];
   const faults = new Map<string, string>();
-  const prefix = `module:${manifest.id}:`;
+  // The modules the case is about: the system and, of a bundle, the others.
+  const own = [manifest.id, ...Object.keys(extra).map((p) => /^modules\/([^/]+)\/manifest\.json$/.exec(p)?.[1]).filter((x): x is string => !!x)];
+  const mine = (key: string): string | undefined => own.map((id) => `module:${id}:`).find((p) => key.startsWith(p));
   const prev = k.faults.onRaise;
   k.faults.onRaise = (f, isNew) => {
-    if (f.key.startsWith(prefix)) faults.set(f.key, f.message);
+    if (mine(f.key)) faults.set(f.key, f.message);
     prev?.(f, isNew);
   };
   k.bus.on('ui:message', (m: { text: string }) => messaggi.push(m.text));
-  const load = [...k.faults.list()].find((f) => f.key.startsWith(prefix) || f.key.startsWith(`manifest:modules/${manifest.id}/`));
-  if (load) return { prima: {}, dopo: {}, cambiati: [], frames: [], messaggi, errori: [`il modulo non si carica: ${load.message}`] };
+  const load = [...k.faults.list()].find((f) => mine(f.key) || own.some((id) => f.key.startsWith(`manifest:modules/${id}/`)));
+  if (load) {
+    k.sandbox.close();
+    return { prima: {}, dopo: {}, cambiati: [], frames: [], messaggi, errori: [`il modulo non si carica: ${load.message}`] };
+  }
 
   const player = k.wandererEntity;
   Object.assign(k.wandererPos(), { x: 0.5, y: 0.5 });
@@ -322,6 +390,9 @@ export async function runCase(
   });
 
   const read = (path: string): unknown => {
+    // A tile of the scene (T788): the code of its terrain, from where the wanderer started.
+    const tile = TILE_RE.exec(path);
+    if (tile) return k.tileAt(Number(tile[1]), Number(tile[2])) ?? null;
     const [, n, comp, field] = PATH_RE.exec(path)!;
     const id = n === undefined ? player : things[Number(n)];
     if (!id || !k.ecs.alive.has(id)) return 'assente';
@@ -340,17 +411,34 @@ export async function runCase(
     frames.push({ t: Math.round(t * 100) / 100, ...(passo === undefined ? {} : { passo }), valori, pos: [where(player), ...things.map(where)] });
     return valori;
   };
-  const run = (seconds: number) => {
+  const most = opts.workMs ?? BENCH_WORK_MS;
+  const work = new BenchWork(most, opts.turn);
+  const late = () => work.late();
+  // Ticks in a row this slow and the case holds the world still: a function that never ends is cut by the kernel, but at every tick anew.
+  let slow = 0;
+  let still: number | undefined;
+  /** Whether the case goes no further: it holds the world still, or its work is over the ceiling. */
+  const over = () => still !== undefined || late();
+  const breathe = () => work.breathe();
+  const tick = () => {
+    const at = performance.now();
+    k.tick(1 / HZ);
+    t += 1 / HZ;
+    const ms = performance.now() - at;
+    slow = ms > BENCH_STILL.tick ? slow + 1 : 0;
+    if (slow >= BENCH_STILL.ticks) still = ms;
+  };
+  const run = async (seconds: number) => {
     const ticks = Math.round(seconds * HZ);
-    for (let i = 1; i <= ticks; i++) {
-      k.tick(1 / HZ);
-      t += 1 / HZ;
+    for (let i = 1; i <= ticks && !over(); i++) {
+      tick();
       if (i % (HZ / 2) === 0 || i === ticks) snap();
+      await breathe();
     }
   };
 
   const prima = snap();
-  const panels = panelsOf(manifest);
+  const panels = opts.panels ?? panelsOf(manifest);
   /** The panel that has the element of a step, before the wanderer as when they open it (T782). */
   const before = (type: UiElement['type'], id?: string): UiPanel | undefined => {
     const panel = elementFor(panels, type, id)?.panel;
@@ -364,7 +452,8 @@ export async function runCase(
   // The cursor of the scene (T783): where the last `aim` put it, so many tiles from the wanderer wherever they are.
   let cursor: { x: number; y: number } | undefined;
   k.pointer = () => cursor && { x: k.wandererPos().x + cursor.x, y: k.wandererPos().y + cursor.y };
-  (c.steps ?? []).forEach((p, i) => {
+  for (const [i, p] of (c.steps ?? []).entries()) {
+    if (over()) break;
     let ok = true;
     if (p.type === 'aim') cursor = { x: p.x, y: p.y };
     if (p.type === 'slot') {
@@ -384,27 +473,40 @@ export async function runCase(
       const cols = elementFor(panels, 'grid', p.action)?.element.cols ?? 1;
       use(i, before('grid', p.action), { op: 'cell', id: p.action, index: (p.row - 1) * cols + p.col });
     } else if (p.type === 'key') use(i, before('grid'), { op: 'key', key: p.key });
-    if (p.type === 'wait') run(p.seconds);
+    else if (p.type === 'act') {
+      // A thing of the scene used as from its menu (T788): one of its actions, or its one interaction.
+      const id = things[p.entity];
+      const acts = id ? (k.modules.get(k.ecs.get(id, 'module')?.id)?.manifest.actions ?? []) : [];
+      if (!id || !k.ecs.alive.has(id)) errori.push(`passo ${i + 1}: nella scena non c'è la cosa ${p.entity}`);
+      else if (p.action && !acts.some((a) => a.id === p.action)) errori.push(`passo ${i + 1}: «${p.action}» non è un'azione di quella cosa (${acts.map((a) => a.id).join(', ') || 'non ne ha'})`);
+      else await k.perform(id, p.action ? `act:${p.action}` : 'usa');
+    }
+    if (p.type === 'wait') await run(p.seconds);
     else if (p.type === 'walk') {
       k.input.setHeld(WAYS[p.toward], true);
-      run(p.seconds);
+      await run(p.seconds);
       k.input.releaseAll();
     } else if (p.type === 'press') {
       k.input.setHeld(p.key as InputAction, true);
-      run(p.seconds);
+      await run(p.seconds);
       k.input.releaseAll();
-    }
-    else {
-      k.tick(1 / HZ);
-      t += 1 / HZ;
+    } else {
+      tick();
       snap(i);
+      await breathe();
     }
-  });
-  run(c.duration);
+  }
+  await run(c.duration);
   const dopo = frames[frames.length - 1].valori;
   const cambiati = c.watch.filter((g) => JSON.stringify(prima[g]) !== JSON.stringify(dopo[g]));
-  for (const [key, message] of faults) errori.push(`${key.slice(prefix.length)}: ${message}`);
-  if (!cambiati.length && !faults.size) errori.push(`non cambia nulla di ciò che guarda (${c.watch.join(', ')})`);
+  for (const [key, message] of faults) {
+    // Of the system as ever (`update: …`); of another module of its bundle, with its name.
+    const from = mine(key)!;
+    errori.push(`${from === `module:${manifest.id}:` ? '' : `${from.slice('module:'.length, -1)}.`}${key.slice(from.length)}: ${message}`);
+  }
+  if (still !== undefined) errori.push(`il caso tiene fermo il mondo: ogni tick dura ${Math.round(still)} ms (una funzione che non finisce, tagliata a ogni tick)`);
+  else if (late()) errori.push(`il caso costa troppo: oltre ${Math.round(most / 1000)} secondi di lavoro per ${Math.round(t)} secondi simulati`);
+  if (!cambiati.length && !faults.size && still === undefined && !late()) errori.push(`non cambia nulla di ciò che guarda (${c.watch.join(', ')})`);
   k.sandbox.close();
   return { prima, dopo, cambiati, frames, messaggi, errori };
 }
@@ -427,6 +529,8 @@ const FIELD_NAME: Record<string, string> = {
 
 /** «salute», «Rovo: c’è», «Abitante: x»: what a watched field is, with the name of its entity. */
 export function fieldLabel(path: string, scene?: BenchScene): string {
+  const tile = TILE_RE.exec(path);
+  if (tile) return `terreno (${tile[1]}, ${tile[2]})`;
   const m = PATH_RE.exec(path);
   if (!m) return path;
   const name = FIELD_NAME[`${m[2]}.${m[3]}`] ?? `${m[2]}.${m[3]}`;

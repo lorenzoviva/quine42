@@ -128,6 +128,11 @@ export interface AiModels {
   keepsNothing?(call: Pick<TextCall, 'agent' | 'task' | 'model'>): boolean;
   /** Every call, with its tokens (the kernel's usage log listens). */
   onCall?: (r: CallRecord) => void;
+  /**
+   * The model that answers a call, where it is not the one the call names (T788): on the direct route to Anthropic a call for a model of
+   * Google's is answered by the Claude of its rank. Absent: the model named, or the text model.
+   */
+  modelOf?(call: Pick<TextCall, 'model'>): string;
   text(call: TextCall): Promise<string>;
 }
 

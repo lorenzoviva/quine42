@@ -22,6 +22,23 @@ export const ENGINEER_MODELS: Readonly<Record<Exclude<EngineerTier, 'standard'>,
 /** The most a request (a thing forged, a repair, a mechanic) spends on the tier's model, in dollars; `standard` has none, as ever. */
 export const ENGINEER_CEILING: Readonly<Record<Exclude<EngineerTier, 'standard'>, number>> = { strong: 0.25, max: 0.6 };
 
+/**
+ * Where a request for a mechanic is answered in turns (T788, ADR-0446), by the model that answers and its tier: the turns it has and the most
+ * the request spends. Only where the Engineer's bench (T787, lab/banco/ingegnere/README.md) found the mended loop better than one warned call:
+ * at `max` on Opus 5.6 (12 comparisons to 3, the ceiling of the tier) and at `standard` on Haiku 5.5 (13 to 2). At `strong` it lost
+ * (Sonnet 5.5, 4 to 11) and on Google's models it was not better (Flash-Lite, T788): there the request is one warned call, as before.
+ */
+export const ENGINEER_TURNS: Readonly<Record<string, { tier: EngineerTier; turns: number; ceiling: number }>> = {
+  'claude-opus-5-6': { tier: 'max', turns: 8, ceiling: ENGINEER_CEILING.max },
+  'claude-haiku-5-5': { tier: 'standard', turns: 6, ceiling: 0.1 },
+};
+
+/** The turns of a request at a tier when `model` answers it, or undefined: one call. */
+export function engineerTurns(tier: EngineerTier, model: string | undefined): { turns: number; ceiling: number } | undefined {
+  const row = model ? ENGINEER_TURNS[model] : undefined;
+  return row && row.tier === tier ? { turns: row.turns, ceiling: row.ceiling } : undefined;
+}
+
 /** A tier as it came (universe.json, the wire): one of the three, else `standard`. */
 export const repairEngineerTier = (v: unknown): EngineerTier => (typeof v === 'string' && (ENGINEER_TIERS as readonly string[]).includes(v) ? (v as EngineerTier) : 'standard');
 
@@ -45,11 +62,15 @@ export class EngineerRequest {
   private dearest = 0;
   private told = false;
 
-  /** `onCeiling`: told once, when the ceiling sends the rest of the request to the Council's model. */
+  /**
+   * `onCeiling`: told once, when the ceiling sends the rest of the request to the Council's model. `counted` (T788): what the Council's own
+   * model spends is counted too, for a request in turns at `standard`, which has a ceiling where a single call has none.
+   */
   constructor(
     readonly model: string | undefined,
     readonly ceiling = Infinity,
     private onCeiling?: () => void,
+    private readonly counted = false,
   ) {}
 
   /** The dollars spent on the tier's model. */
@@ -57,15 +78,20 @@ export class EngineerRequest {
     return this.paid;
   }
 
+  /** Whether `n` more calls as dear as the dearest so far would pass the ceiling (T788: a loop of turns asks before each). */
+  short(n = 1): boolean {
+    return this.paid + n * this.dearest > this.ceiling;
+  }
+
   /** What the next call of the request takes: the tier's model and who counts it, or nothing (the Council's model). */
   call(): Pick<CallOptions, 'model' | 'onRecord'> {
-    if (!this.model) return {};
-    if (this.paid + this.dearest > this.ceiling) {
+    if (!this.model && !this.counted) return {};
+    if (this.short()) {
       if (!this.told) this.onCeiling?.();
       this.told = true;
       return {};
     }
-    return { model: this.model, onRecord: (r) => this.count(r) };
+    return { ...(this.model ? { model: this.model } : {}), onRecord: (r) => this.count(r) };
   }
 
   private count(r: CallRecord): void {

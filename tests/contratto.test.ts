@@ -421,7 +421,8 @@ return M`;
       for (const a of asked) {
         const row = CENSUS.find((c) => c.compito === a.task)!;
         if (a.agent) expect(a.agent, `${a.task} a ${a.at}`).toBe(row.agente);
-        expect(SHAPE_OF[a.by], `${a.task} a ${a.at}`).toBe(row.shape);
+        // A task that also works by turns (`loop`, T788) is asked with a schema, in one call or a turn at a time.
+        expect(SHAPE_OF[a.by], `${a.task} a ${a.at}`).toBe(row.shape === 'loop' ? 'json' : row.shape);
       }
       for (const c of CENSUS) expect(c.shape === 'choice', c.compito).toBe(c.via === 'decide');
       for (const c of CENSUS) {

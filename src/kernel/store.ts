@@ -100,6 +100,14 @@ export class ModuleStores {
     return true;
   }
 
+  /** What a module kept is forgotten (T788): its module is withdrawn from the universe, and its file with it. */
+  forget(module: string): void {
+    this.total -= this.bytes.get(module) ?? 0;
+    this.data.delete(module);
+    this.bytes.delete(module);
+    this.dirty.delete(module);
+  }
+
   /** The files of the stores changed since the last save, and forgets they changed. */
   takeChanged(): FileMap {
     const out: FileMap = {};

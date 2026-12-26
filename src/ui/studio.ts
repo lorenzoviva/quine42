@@ -533,6 +533,7 @@ export class StudioPanel {
       key: (p) => `preme il tasto «${p.key}»`,
       press: (p) => `tiene ${p.key === 'alt' ? 'B' : 'F'} per ${valueText(p.seconds)} s`,
       aim: (p) => `mira a ${valueText(p.x)}, ${valueText(p.y)} caselle da sé`,
+      act: (p) => `usa ${scene.entities[p.entity]?.name ? `«${scene.entities[p.entity].name}»` : `la cosa ${p.entity}`}${p.action ? ` («${p.action}»)` : ''}`,
       wait: (p) => `aspetta ${valueText(p.seconds)} s`,
       walk: (p) => `cammina verso ${WAY_WORDS[p.toward as BenchWay] ?? p.toward} per ${valueText(p.seconds)} s`,
     };
