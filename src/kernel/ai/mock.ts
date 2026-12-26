@@ -3,6 +3,7 @@
 // answer badly on purpose, so the discard-and-regenerate path is always exercised.
 
 import { emptyUsage, type Limits, type AiModels, type TextCall } from './models';
+import { SEED_WORLD } from '../lived';
 import { ruleDecisions, type DecisionCall, type DecisionModels, type Decisions } from './decisions';
 import { hashStr, Rng } from '../rng';
 import type { Concept, ForgeLine, ForgeRequest, PhysicsSpec } from '../agents/forge';
@@ -197,7 +198,7 @@ const VOID_CAST = [
 export const CELLAR_FURNITURE = ['cellar-shelf', 'cellar-rack', 'barile', 'furniture'];
 
 /** The world the local models write (T433): the seed's, Valmora; the title of the bible of their Genesis. */
-export const LOCAL_WORLD = 'Il Regno di Valmora';
+export const LOCAL_WORLD = SEED_WORLD;
 
 export class MockAiModels implements AiModels, DecisionModels {
   readonly name = 'offline';

@@ -1,4 +1,4 @@
-// T780 (ADR-0445): the shapes of the stamps a program draws (`StampDef.program`, src/kernel/stampprogram.ts), looked at while one writes them. Read only.
+// T780 (ADR-0446): the shapes of the stamps a program draws (`StampDef.program`, src/kernel/stampprogram.ts), looked at while one writes them. Read only.
 //
 //   npx vite-node lab/scripts/timbri-a-programma.ts -- [--forma dungeon] [--file prova.xml] [--semi 1000] [--mostra 6] [--terra aperta]
 //       the drawing on seven lands (open, a river's bed across, a brook, a street on one side, on two, on four, a shore): how often, its box, its halls, the

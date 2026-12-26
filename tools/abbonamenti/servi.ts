@@ -17,7 +17,7 @@ import path from 'node:path';
 import { answer, beat, type QueuedRequest } from '../../server/subscriptionQueue';
 import { clampMaxOutputTokens, parseJson } from '../../src/kernel/ai/models';
 import { maxOutputTokensFor } from '../../src/kernel/coefficients';
-import type { Provider, QueuedAnswer } from '../../src/kernel/ai/subscription';
+import { answeringModelOf, type Provider, type QueuedAnswer } from '../../src/kernel/ai/subscription';
 // @ts-expect-error pipeline.mjs is untyped plain JS
 import { cliSaid, usageLimit } from '../pipeline/pipeline.mjs';
 import { serverPath } from '../../server/folders';
@@ -592,7 +592,7 @@ export async function serveOne(
       markLedger(dir, { fermo: { motivo: 'i crediti API sono finiti (lo dice l’API)', t: now().toISOString() } });
     }
   }
-  await answer(dir, req.id, r.status === 'ok' ? { text: r.text, usage: r.usage } : { errore: r.errore, ...(r.truncated ? { truncated: true } : {}), ...(r.usage ? { usage: r.usage } : {}) });
+  await answer(dir, req.id, r.status === 'ok' ? { text: r.text, usage: r.usage, ...(answeringModelOf(r.model) ? { model: answeringModelOf(r.model) } : {}) } : { errore: r.errore, ...(r.truncated ? { truncated: true } : {}), ...(r.usage ? { usage: r.usage } : {}) });
   if (unrecorded) return { served: true, id: req.id, status: 'cap', errore: unrecorded, ...(r.text !== undefined ? { text: r.text } : {}), ...(r.usage ? { usage: r.usage } : {}) };
   return {
     served: true,

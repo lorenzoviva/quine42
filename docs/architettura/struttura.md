@@ -73,7 +73,7 @@ src/
     wind.ts             il vento del mondo (ADR-0255, T484): il primo automa `wind` (`windSpecOf`), le unità del mondo (`relativeWind`, `windHere`, `WIND_MAX`), la vela (`sailPolar`, `sailPush`), la vista grossolana ai client (`WindView`, `windViewOf`, `viewCorner`, `WIND_VIEW`, `readWindView`, `windInView`, la base64); puro
     automata.ts         la primitiva degli automi cellulari (ADR-0254, D3): cinque famiglie deterministiche (`flow` a 2 celle per lato di casella, `wind` D2Q9, `diffuse` con advezione, `table`, `rules` MarkovJunior su `Stepper`), tetti statici (`MAX_AUTOMATA`, `MAX_CELLS_PER_AUTOMATON`, `LOAD_BUDGET_MS` 2,0 ms/tick), finestre per cluster (`clusterChunks`), `world.field`/`world.field_add` (V-048), fermati da `pace: hold`
     stamps.ts           timbri di strutture (castelli, torri, templi, piramidi, sotterranei…), tagliati per le strutture a 16 (`STAMP_SIZES`, `StampCut`; i piani di prima coi timbri di prima, ADR-0211), letti da `world.stamps` (`SEED_STAMPS`, `StampDef`, `stampsErrors`, ADR-0441); il porto, che posa un molo da una riva fino all'acqua profonda e le secche al largo (`harbour`, `pierTouches`, `stampGround`, ADR-0230); le due procedure che ridisegnano i sotterranei e le tane di prima
-    stampprogram.ts     i timbri disegnati da un programma del seme sulla terra del luogo (ADR-0445): la terra (`stampLand`), l'esecuzione e la prova (`drawProgram`, `readDrawing`), la posa (`drawStamp`), lo schema e i tetti (`stampProgramErrors`, `STAMP_PROGRAM_LIMITS`); puro
+    stampprogram.ts     i timbri disegnati da un programma del seme sulla terra del luogo (ADR-0446): la terra (`stampLand`), l'esecuzione e la prova (`drawProgram`, `readDrawing`), la posa (`drawStamp`), lo schema e i tetti (`stampProgramErrors`, `STAMP_PROGRAM_LIMITS`); puro
     universes.ts        client del repository dell'universo, aggiornamenti dal seme
     fourthwall.ts       principi del Concilio (due tavoli) e filtro della quarta parete, una tabella per lingua (ADR-0165)
     language.ts         la lingua del mondo (`universe.json → language`, `it` se manca), il blocco «Lingua» di ogni richiesta, il rilevatore (ADR-0165)
@@ -81,7 +81,7 @@ src/
     layout.ts           bozza → varchi → programma → sentieri garantiti → edifici
     content.ts          registro di oggetti, ricette, bottino, ambienti
     forms.ts            libreria dei modelli, forme (programma + seme → griglia, impronta, pavimenti, azioni); la cache delle forme del processo (`sharedForms`, ADR-0108)
-    modeldirector.ts    i modelli che mancano, uno alla volta, entro `ai.maxModels`
+    modeldirector.ts    i modelli che mancano, uno alla volta, entro `ai.maxModels` (in partita)
     scoredirector.ts    i brani che mancano e quelli chiesti, uno alla volta, entro `ai.maxPieces` e il coefficiente `brani` (ADR-0127)
     chunks.ts           archivio dei piani dei luoghi
     bench.ts            il banco della Sala sistemi: i casi dei sistemi in un kernel in miniatura (ADR-0052)
@@ -220,7 +220,7 @@ universe/
                         effetti (core.effects), fuoco (sys.fire), rune magiche e incantesimi (magic.runes, magic.spells),
                         il lavoro (sys.work), i programmi dei mestieri (job.<trade>, `kind: data` con `jobs`, ADR-0140),
                         i dati della società (world.society, ADR-0425), la politica del giorno (world.calendar, ADR-0429) e gli abiti e i bivi (world.outfits, world.forks, ADR-0431),
-                        le forme dei timbri (world.stamps, ADR-0441, 0445), i cataloghi delle ambientazioni (world.settings, ADR-0443)
+                        le forme dei timbri (world.stamps, ADR-0441, 0446), i cataloghi delle ambientazioni (world.settings, ADR-0443)
 ```
 
 ## tools/

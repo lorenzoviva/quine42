@@ -183,7 +183,7 @@ export class ModelDirector {
   blocked(): string | undefined {
     if (this.k.ai.name === 'offline') return 'i modelli sono locali: lo Scultore non scrive';
     if (this.stopped) return 'il budget dei modelli è finito';
-    const max = this.k.config.ai.maxModels ?? 40;
+    const max = this.k.budgetCap('maxModels');
     if (this.used >= max) return `lo Scultore ha già scritto i ${max} modelli di questa sessione`;
     if (this.k.coefficients().models <= 0) return 'il master ha spento i modelli nuovi';
     return undefined;
@@ -410,7 +410,7 @@ export class ModelDirector {
     // In reach or not (T488); never the request the Sculptor is sculpting now, which its own model will answer.
     if (this.k.readOnly() === undefined) for (const r of this.missing(true)) if (r.id !== this.sculpting && this.free(r)) return;
     if (!this.active || this.busy) return;
-    if (this.used >= (this.k.config.ai.maxModels ?? 40) || this.k.time < this.nextAt || this.k.coefficients().models <= 0) return;
+    if (this.used >= this.k.budgetCap('maxModels') || this.k.time < this.nextAt || this.k.coefficients().models <= 0) return;
     // Over the ceiling of the hour (T495) a structure of a plan waits for its program: the generic of its class meanwhile; the rest goes on.
     const req = this.missing().find((r) => !this.overHour(r));
     if (req) void this.make(req);
@@ -426,7 +426,7 @@ export class ModelDirector {
 
   /** Whether a request waits for the hour (T495): a structure of a plan, its program new, the hour's ceiling reached; the deferred generation has none. */
   overHour(req: SculptRequest): boolean {
-    return ModelDirector.planStructure(req) && this.k.ai.name !== 'differita' && !this.programs.allows(this.k.time, this.k.newStructuresPerHour());
+    return ModelDirector.planStructure(req) && !this.k.deferred && !this.programs.allows(this.k.time, this.k.newStructuresPerHour());
   }
 
   /** A new program of a structure of a plan begins (T495): it counts in the hour. What the library gave (`reuse`, `free`) never does. */
@@ -456,7 +456,7 @@ export class ModelDirector {
         return false;
       }
       // Its cellar (T417): the one the program holds, which the entry says, so the library runs it under the ground.
-      const added = this.k.addModel(req.id, r.xml, { class: req.classe, ...modelSize(req), name: req.nome, author: r.model, ...(cls && procedural(cls, req.taglia) ? { seeds: STRUCTURE_SEEDS } : {}), ...(r.score !== undefined ? { score: r.score } : {}), ...(req.tinta ? { tint: 'C' } : {}), ...(r.cellar ? { cellar: r.cellar } : {}), ...(req.opening ? { opening: req.opening } : {}) }, `scultore: ${req.nome}`, SCULPTED);
+      const added = this.k.addModel(req.id, r.xml, { class: req.classe, ...modelSize(req), name: req.nome, author: r.by, ...(cls && procedural(cls, req.taglia) ? { seeds: STRUCTURE_SEEDS } : {}), ...(r.score !== undefined ? { score: r.score } : {}), ...(req.tinta ? { tint: 'C' } : {}), ...(r.cellar ? { cellar: r.cellar } : {}), ...(req.opening ? { opening: req.opening } : {}) }, `scultore: ${req.nome}`, SCULPTED);
       if (!added) this.lacking(req, 'invalid', this.k.lastDiscard('sculptor', 'model.sculpt'));
       // A good model of a trade that lacks its parts may give one (T472): while the cache still keeps the trade's prefix.
       else await this.part(req, r);
@@ -497,7 +497,7 @@ export class ModelDirector {
     if (!specialty || !xml) return false;
     this.partTries.set(specialty, (this.partTries.get(specialty) ?? 0) + 1);
     try {
-      const out = await extractPart(this.k.council, { id: req.id, xml, nome: req.nome, classe: req.classe, ...(req.taglia ? { taglia: req.taglia } : {}), ...(req.worn ? { worn: req.worn } : {}), score: r.score! }, r.model, (made) => this.k.addWorldPart(req.id, made, { specialty, author: r.model }), this.k.worldParts(specialty));
+      const out = await extractPart(this.k.council, { id: req.id, xml, nome: req.nome, classe: req.classe, ...(req.taglia ? { taglia: req.taglia } : {}), ...(req.worn ? { worn: req.worn } : {}), score: r.score! }, r.model, (made, _answer, by) => this.k.addWorldPart(req.id, made, { specialty, author: by }), this.k.worldParts(specialty));
       if (!out.id) return false;
       this.partsTaken++;
       return true;

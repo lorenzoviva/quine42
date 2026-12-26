@@ -1,4 +1,4 @@
-// V-079 (T780, ADR-0445): a shape of `world.stamps` may be a MarkovJunior program, run by the kernel at every place that lays it, in a file the
+// V-079 (T780, ADR-0446): a shape of `world.stamps` may be a MarkovJunior program, run by the kernel at every place that lays it, in a file the
 // master writes and the seed brings. What must hold: how long a place takes does not depend on what the file says; a program reads nothing, and makes
 // the sheet no larger; it writes only on the land the kernel gives it; whatever it draws, one can walk from a gate to the others; what is refused
 // leaves the seed's shapes, whole; the Council, which writes shapes, never writes a program; no program goes out to a client (rule 8f).

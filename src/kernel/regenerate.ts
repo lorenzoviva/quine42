@@ -648,7 +648,7 @@ export function regeneratedEntry(t: RegenTarget, r: SculptResult, vpt?: number):
     ...modelSize(req),
     ...(vpt !== undefined ? { vpt } : {}),
     name: t.info.name ?? req.nome,
-    author: r.model,
+    author: r.by,
     ...(proc ? { seeds: STRUCTURE_SEEDS } : t.info.seeds !== undefined ? { seeds: t.info.seeds } : {}),
     ...(r.score !== undefined ? { score: r.score } : {}),
     ...(req.tinta ? { tint: 'C' } : {}),
@@ -763,7 +763,7 @@ export async function* regenerationSteps(k: Kernel, o: RegenOptions, done: Set<s
             log(`  «${name}»: il validatore non l'ha preso, resta quello di prima; ${spent}`);
             return true;
           }
-          log(`  «${name}»: riscolpito da ${r.model}${r.score !== undefined ? `, l'Artista ${r.score}/10` : ''}${r.cellar ? `, con la cantina` : ''}${vpt ? ', a 20 voxel per casella' : ''}; ${spent}`);
+          log(`  «${name}»: riscolpito da ${r.by}${r.score !== undefined ? `, l'Artista ${r.score}/10` : ''}${r.cellar ? `, con la cantina` : ''}${vpt ? ', a 20 voxel per casella' : ''}; ${spent}`);
           return true;
         },
       };

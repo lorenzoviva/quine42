@@ -1,4 +1,4 @@
-# ADR-0445 — Il sotterraneo e la tana sono programmi del seme
+# ADR-0446 — Il sotterraneo e la tana sono programmi del seme
 
 Data: 2026-12-26 · Stato: accettato (task T780) · Riferimenti: ADR-0211 (timbri e ambienti a 16), ADR-0386 (il foglio e i programmi della catena
 delle scale), ADR-0406 (gli ipogei), ADR-0415 (prima nel seme, poi nel kernel), ADR-0440 (le sale scavate non sono un lotto), ADR-0441 (i timbri nei
@@ -62,7 +62,7 @@ Il vincolo è K4: un luogo non è salvato a caselle, si ridisegna dal piano e da
   (`lab/scripts/timbri-a-programma.ts --universo`).
 - Che cosa manca al programma: non vede le quote (non sa entrare nel fianco di un colle), né i varchi del luogo; non posa cose, come fanno i posti di un
   ipogeo; ha un piano solo.
-- Sicurezza: V-079. Contratto: `program`, `dug`, `least` in `stamps`, `setting` in `layouts`; sale la `Z` (0.14.65).
+- Sicurezza: V-079. Contratto: `program`, `dug`, `least` in `stamps`, `setting` in `layouts`; sale la `Z` (0.14.66).
 
 ## Alternative scartate
 

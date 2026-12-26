@@ -186,7 +186,7 @@ export interface ChunkPlan {
    */
   carved?: boolean;
   /**
-   * The mark of the stamps drawn by a program (T780, ADR-0445): true, written by the kernel on every plan it makes; its dungeon and its lair are
+   * The mark of the stamps drawn by a program (T780, ADR-0446): true, written by the kernel on every plan it makes; its dungeon and its lair are
    * drawn by the programs of `world.stamps` on the land the place has (stampprogram.ts); absent, a plan of before, drawn again as it was by the two
    * procedures of the kernel (its things and its edits are per tile).
    */

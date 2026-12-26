@@ -75,7 +75,7 @@
   in `genesis.layouts` e `cartographer.environment` (insegnate in `cartographer.md`, riga `MANIFEST_FIELDS.stamps` nel Contratto).
   Parità verificata sulle sei copie (`lab/scripts/timbri-registra.ts`, 277 luoghi con timbro su 995 mappe: 0 differenze) e su 4 000 semi per
   generazione (`tests/world-stamps.test.ts`, `lab/scripts/confine-timbri.ts`).
-- <a id="timbri-a-programma"></a>**I timbri a programma: il sotterraneo e la tana** (ADR-0445, T780, kernel 0.14.65): una forma di `world.stamps` può essere un
+- <a id="timbri-a-programma"></a>**I timbri a programma: il sotterraneo e la tana** (ADR-0446, T780, kernel 0.14.66): una forma di `world.stamps` può essere un
   **programma** MarkovJunior (`StampDef.program`, le sue righe; `dug: true`, ciò che se ne cammina è scavato nella roccia; `least: [larghezza, altezza]`, la
   scatola che ha dove la terra è aperta). Una griglia sta dove la sua scatola entra intera; un programma **segue la terra del luogo**.
   - **La terra** (`stampLand` in `src/kernel/stampprogram.ts`): il pezzo più grande, in uno, delle caselle che nessuno tiene; mai il bordo, un varco, la sede di
@@ -97,6 +97,6 @@
   - **Per guardarli**: `npx vite-node lab/scripts/timbri-a-programma.ts -- --forma dungeon --mostra 6 --terra ruscello` (con `--file`, un programma non ancora nel seme), e
     `-- --universo <cartella> --ambiente <id>` su un mondo vero, che dice più dei mille semi. Prove: `tests/timbri-a-programma.test.ts`, `tests/sicurezza/timbri-a-programma.test.ts`
     (V-079); le misure e le foto in [`docs/catture/T780/README.md`](../catture/T780/README.md). Un sotterraneo a cielo aperto non è un ipogeo: [`ipogei.md`](ipogei.md#il-sotterraneo).
-- **Gli ambienti di un'ambientazione** (`EnvironmentDef.setting`, ADR-0445): uno o più nomi di `universe.json → setting`, come in impianti e ipogei. Nel seme il sotterraneo è di
+- **Gli ambienti di un'ambientazione** (`EnvironmentDef.setting`, ADR-0446): uno o più nomi di `universe.json → setting`, come in impianti e ipogei. Nel seme il sotterraneo è di
   `aurora` e `steampunk`, la tana del drago di `aurora`; chi non lo dice, e non è fra i `timeless`, è dell'epoca del seme. Chi li riceve: [`concilio.md`](concilio.md) («Ambientazioni»).
 - **I fiumi e i laghi della bozza** (T702, ADR-0376): dove la natura del mondo dice l'idrografia (`nature.hydro`, scritta dalla Genesi) il generatore non disegna più fiumi, stagni né oasi (`world.nature().hydro`), solo il mare e l'acqua della sua costa; il corso di ogni luogo lo posa il kernel dal foglio idrografico, come le isole (`courseDraft`), e il generatore lo legge casella per casella (`world.hydro_at`). Un universo nato prima, e un piano senza il segno `hydro`, hanno la bozza di prima → [`idrografia.md`](idrografia.md).

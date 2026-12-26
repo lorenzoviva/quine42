@@ -1,6 +1,6 @@
 # T780 — il sotterraneo e la tana come programmi del seme
 
-Lavoro del 26/12/2026 ([ADR-0445](../../adr/0445-il-sotterraneo-e-la-tana-sono-programmi-del-seme.md)). Nessuna chiamata pagata: un mondo offline salvato col kernel 0.14.62 prima di cominciare, un mondo
+Lavoro del 26/12/2026 ([ADR-0446](../../adr/0446-il-sotterraneo-e-la-tana-sono-programmi-del-seme.md)). Nessuna chiamata pagata: un mondo offline salvato col kernel 0.14.62 prima di cominciare, un mondo
 offline nuovo, e una copia dell'`orichalcum` nato coi modelli veri in T743. Gli aiuti per la console: [`lab/banco/sotterranei/`](../../../lab/banco/sotterranei/README.md).
 
 ## I luoghi già scritti non si sono mossi

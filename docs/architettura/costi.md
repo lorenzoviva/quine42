@@ -25,8 +25,8 @@
   e `sys.physics` chiedono il corpo e il posto solo a chi serve, `sys.work` guarda un lavoratore ogni tre passi, 0,3 ms l'uno invece di 0,7), 1,3 KB al secondo sul filo per chi la vede, circa mezzo punto di
   fotogrammi su cento. Il tetto è 60 persone nei 7 × 7 luoghi attorno a uno (`HOUSEHOLDS.near`).
 - **La gente della Genesi** (ADR-0444): un nucleo della riserva sono circa 6 500 token di risposta e 9 000 di richiesta nuovi (13 000 dalla cache), misurati sui mondi di T743: 0,17 $ al listino con Opus, un
-  centesimo con Flash-Lite. La Genesi ne chiede 38-51 invece di 18-26, in 5-7 chiamate in più al primo giro: circa 3-4 $ in più con Opus su 12-16, 0,3 $ con Flash-Lite. Il generatore differito ne aggiunge al
-  più dodici chiamate, per chi manca nei luoghi composti.
+  centesimo con Flash-Lite. La Genesi ne chiede 38-51 invece di 18-26, in 5-7 chiamate in più al primo giro: circa 3-4 $ in più con Opus su 12-16, 0,3 $ con Flash-Lite. Il generatore differito ne aggiunge quante
+  ne servono a chi manca nei luoghi composti (ADR-0445; nei mondi di T743 19, 13 e 8 famiglie, tre o quattro nuclei a chiamata), sempre sotto `--tetto`.
 - Lezione ricorrente: i modelli non contano caratteri né caselle. Il kernel ripara le forme (griglie,
   regole dei programmi, nomi nelle ricette) e posiziona le cose; si scarta solo ciò che non si capisce.
 - **Una richiesta all'Ingegnere** (T777, ADR-0424; ricontata in T805, ADR-0437, e in T784, ADR-0439): il codice e una correzione, coi pesi di `forge.code` e `forge.fix` in `CALL_TOKENS` (un prompt di

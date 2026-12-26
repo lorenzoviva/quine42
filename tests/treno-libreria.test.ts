@@ -255,8 +255,10 @@ describe('la Genesi e il direttore della libreria la chiedono (T770)', () => {
     expect(served(poor)).toEqual([]);
     expect(poor.libraryState().linesLacking).toEqual(['net.rail']);
     expect(poor.shortfalls.list().map((s) => s.request).join()).toContain('sui binari di «');
-    // Within the cap of the Forge of a session, like every vehicle.
+    // Within the cap of the Forge of a session, like every vehicle; the deferred generation has none (T818).
     other.spoil = undefined;
+    expect(poor.budgetCap('maxForges')).toBe(Infinity);
+    (other as { name: string }).name = 'prova';
     for (let i = 1; i < poor.config.ai.maxForges; i++) await poor.growRides(poor.libraryState().linesLacking![0]);
     expect(await poor.growRides('net.rail')).toBe(false);
     expect(poor.rhythmLeft('rides')).toBe(false);

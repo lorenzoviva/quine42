@@ -206,7 +206,10 @@ export interface Critique {
 
 export interface SculptResult {
   xml: string;
+  /** The model it was asked of (the plan's). */
   model: string;
+  /** The model that wrote it (T818): the CLI's, the route's; else the one asked. What its entry says as `author`. */
+  by: string;
   score?: number;
   calls: number;
   /** The cellar it has (T417): the request's, if the program holds it; absent if none was asked or it came in without. */
@@ -1440,7 +1443,8 @@ export async function judge(c: Council, req: SculptRequest, cls: AssetClass, che
  * One program that passes the kernel's checks, or the last error. `previous` turns the request into a
  * revision (the program, the photographs, the Artist's words).
  */
-async function write(c: Council, req: SculptRequest, cls: AssetClass, model: string, previous?: { checked: Checked; critique: Critique }, retries = 2): Promise<{ checked?: Checked; calls: number; error?: string }> {
+async function write(c: Council, req: SculptRequest, cls: AssetClass, model: string, previous?: { checked: Checked; critique: Critique }, retries = 2): Promise<{ checked?: Checked; calls: number; error?: string; by?: string }> {
+  let by: string | undefined;
   const proc = procedural(cls, req.taglia);
   // The trade's prompt (T468, ADR-0239): the core first (the architect its own), then, after the principles, the «Lingua» and the style guide,
   // its section and the examples, each a stable part of its own that the cache serves.
@@ -1478,7 +1482,7 @@ async function write(c: Council, req: SculptRequest, cls: AssetClass, model: str
     images.push(views(previous.checked));
   }
   const call = async (p: string) => {
-    const raw = await c.write('sculptor', 'model.sculpt', p, { role, system, images, model, temperature: 0.7, specialty, data: { request: req, classe: cls.id, example: proc ? MOCK_STRUCTURE_PROGRAM : examples[0], ...(req.worn ? { worn: req.worn } : {}) } });
+    const raw = await c.write('sculptor', 'model.sculpt', p, { role, system, images, model, temperature: 0.7, specialty, onAnswered: (m) => (by = m), data: { request: req, classe: cls.id, example: proc ? MOCK_STRUCTURE_PROGRAM : examples[0], ...(req.worn ? { worn: req.worn } : {}) } });
     return extractXml(raw);
   };
   let calls = 0;
@@ -1506,7 +1510,7 @@ async function write(c: Council, req: SculptRequest, cls: AssetClass, model: str
     if (!last.error) {
       // The variance between seeds (T537): said, and in the revision's request if there is one; it comes in all the same.
       if (last.warning) c.say('kernel', 'info', `«${req.nome}»: ${last.warning.slice(0, 160)}`, 'sculptor', 'model.sculpt');
-      return { checked: last, calls };
+      return { checked: last, calls, ...(by ? { by } : {}) };
     }
     c.say('kernel', 'scarta', `«${req.nome}»: ${last.error.slice(0, 160)}`, 'sculptor', 'model.sculpt');
   }
@@ -1515,7 +1519,7 @@ async function write(c: Council, req: SculptRequest, cls: AssetClass, model: str
     const without = checkProgram(last.xml, cls, req.taglia, filesOf(last.xml, c.files), { dwelling: dwellingOf(req), ...(req.storeys ? { storeys: req.storeys.max } : {}) });
     if (!without.error) {
       c.say('kernel', 'scarta', `«${req.nome}»: la cantina non regge, entra senza`, 'sculptor', 'model.sculpt');
-      return { checked: { ...without, cellarless: true }, calls };
+      return { checked: { ...without, cellarless: true }, calls, ...(by ? { by } : {}) };
     }
   }
   return { calls, error: last?.error };
@@ -1535,17 +1539,17 @@ export async function sculpt(c: Council, req: SculptRequest, m: SculptorAiModels
   const cat = categoryOf(cls);
   c.say('sculptor', 'propone', `«${req.nome}» (${cls.name}, ${SPECIALTY_NAMES[specialtyOf(cls, req)]}, ${model})`, undefined, 'model.sculpt');
   let calls = 0;
-  const candidates: Array<{ checked: Checked; critique?: Critique }> = [];
+  const candidates: Array<{ checked: Checked; critique?: Critique; by?: string }> = [];
   // Simple things: two independent programs. Figures and structures: one, and a revision if needed.
   for (let n = 0; n < (cat === 'simple' && !req.previous ? plan.semplici : 1); n++) {
     const w = await write(c, req, cls, model);
     calls += w.calls;
-    if (w.checked) candidates.push({ checked: w.checked, critique: plan.giudizio ? await judge(c, req, cls, w.checked, m.artist) : undefined });
+    if (w.checked) candidates.push({ checked: w.checked, critique: plan.giudizio ? await judge(c, req, cls, w.checked, m.artist) : undefined, by: w.by });
   }
   if (plan.revisione && cat !== 'simple' && candidates[0]?.critique && candidates[0].critique.score < 7) {
     const w = await write(c, req, cls, model, { checked: candidates[0].checked, critique: candidates[0].critique }, 1);
     calls += w.calls;
-    if (w.checked) candidates.push({ checked: w.checked, critique: await judge(c, req, cls, w.checked, m.artist) });
+    if (w.checked) candidates.push({ checked: w.checked, critique: await judge(c, req, cls, w.checked, m.artist), by: w.by });
   }
   if (!candidates.length) {
     c.say('sculptor', 'errore', `«${req.nome}»: nessun programma valido`, undefined, 'model.sculpt');
@@ -1555,13 +1559,14 @@ export async function sculpt(c: Council, req: SculptRequest, m: SculptorAiModels
   const rank = (k: (typeof candidates)[number]) => (k.critique?.score ?? -1) * 2 + (k.checked.warning ? 0 : 1);
   const best = candidates.reduce((a, b) => (rank(b) > rank(a) ? b : a));
   const score = best.critique?.score;
+  const by = best.by ?? model;
   // A procedural structure keeps no box of its own: every size that shares it runs it in its own (ADR-0160).
   const place = (x: string) => (procedural(cls, req.taglia) ? withoutSize(x) : withSize(x, boxOf(cls, req.taglia)));
   if (best.critique) c.say('artist', score !== undefined && score >= 7 ? 'approva' : 'obietta', `«${req.nome}»: ${score}/10${best.critique.problems.length ? ` — ${best.critique.problems[0]}` : ''}`, 'sculptor', 'model.judge');
-  const xml = `<!-- ${req.nome}: sculpted by ${model} (step 9)${score !== undefined ? `, the Artist's vote ${score}/10` : ''} -->\n${place(best.checked.xml.replace(/^\s*<!--[\s\S]*?-->\s*/, ''))}\n`;
+  const xml = `<!-- ${req.nome}: sculpted by ${by} (step 9)${score !== undefined ? `, the Artist's vote ${score}/10` : ''} -->\n${place(best.checked.xml.replace(/^\s*<!--[\s\S]*?-->\s*/, ''))}\n`;
   // Its cellar (T417): the request's, unless the program came in without it.
   const cellar = cellarOfRequest(cls, req.taglia, req.cellar) && !best.checked.cellarless ? req.cellar : undefined;
-  return { xml, model, score, calls, ...(cellar ? { cellar } : {}) };
+  return { xml, model, by, score, calls, ...(cellar ? { cellar } : {}) };
 }
 
 // Actions as rules (ADR-0044): what the wanderer does to an entity that changes its shape (it opens, cracks,

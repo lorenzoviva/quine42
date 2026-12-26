@@ -1751,14 +1751,14 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Timbro a programma
 - **Inglese**: `StampProgram`, `drawProgram`, `drawStamp`, `StampDrawing`, `stampProgramOf`, `stampProgramErrors`, `STAMP_PROGRAM_LETTERS`, `STAMP_PROGRAM_LIMITS`, `ChunkPlan.stampPrograms`
-- **Definizione**: un timbro che non è una griglia: un programma MarkovJunior di `world.stamps` che disegna sulla terra che il luogo ha, girando attorno al fiume e alla via; il kernel prepara la terra (`stampLand`), prova il disegno (un ingresso, tutto raggiunto) e gli dà i codici dell'ambiente. Nel seme il sotterraneo (`dungeon`) e la tana (`lair`); i piani senza il segno `stampPrograms` hanno le due procedure di prima (T780, ADR-0445).
+- **Definizione**: un timbro che non è una griglia: un programma MarkovJunior di `world.stamps` che disegna sulla terra che il luogo ha, girando attorno al fiume e alla via; il kernel prepara la terra (`stampLand`), prova il disegno (un ingresso, tutto raggiunto) e gli dà i codici dell'ambiente. Nel seme il sotterraneo (`dungeon`) e la tana (`lair`); i piani senza il segno `stampPrograms` hanno le due procedure di prima (T780, ADR-0446).
 - **Dove vive**: `universe/modules/world.stamps/manifest.json`, `src/kernel/stampprogram.ts`, `src/kernel/stamps.ts`, `src/kernel/layout.ts`
 - **Da non usare**: «timbro procedurale» (è il porto), «ipogeo» per il sotterraneo di un luogo
 - **Fermo**: `program`, `dug`, `least` in `world.stamps`, `stampPrograms` nei piani, le lettere dei ruoli (quelle delle griglie, l'acqua `L`) e quelle del kernel (`H`, `L`).
 
 ### Sale scavate
 - **Inglese**: `dug`, `isDugStamp`, `halls`, `dugOut`, `ChunkPlan.carved`
-- **Definizione**: ciò che si cammina di un disegno scavato nella roccia, fuori dagli ingressi: non è mai il lotto di una struttura, ed è dove stanno le cose che il piano mette dentro (T743, ADR-0440; T780, ADR-0445).
+- **Definizione**: ciò che si cammina di un disegno scavato nella roccia, fuori dagli ingressi: non è mai il lotto di una struttura, ed è dove stanno le cose che il piano mette dentro (T743, ADR-0440; T780, ADR-0446).
 - **Dove vive**: `src/kernel/stampprogram.ts`, `src/kernel/layout.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «stanza» (è di un edificio), «sala» da sola dove c'è un ipogeo (le sue sono unità, `hall`)
 - **Fermo**: `carved` nei piani, `dug` in `world.stamps`.
@@ -2161,7 +2161,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Ambientazione del mondo
 - **Inglese**: `setting`, `setSetting`, `settingFor0_13`, `isSettingName`, `THEME_SETTINGS`
-- **Definizione**: di quale set strutturale sono i complessi di un universo (`aurora`, `neapolis`, `steampunk`: il `setting` del set, `bricks.<ambientazione>`), detta una volta in `universe.json → setting`: la scrive la Genesi coi complessi per un tema dell’elenco, la migrazione 0.12 → 0.13 per un universo di prima dal suo nome o dal titolo del suo tema, e la sceglie il master; il kernel la legge prima del nome e del testo del tema (`complexModuleOf`) (T620, ADR-0310). Con gli stessi nomi un impianto, un ipogeo e un ambiente del seme dicono per quali mondi sono (`EnvironmentDef.setting`, `settingsOf`, `environmentFor`, T780, ADR-0445).
+- **Definizione**: di quale set strutturale sono i complessi di un universo (`aurora`, `neapolis`, `steampunk`: il `setting` del set, `bricks.<ambientazione>`), detta una volta in `universe.json → setting`: la scrive la Genesi coi complessi per un tema dell’elenco, la migrazione 0.12 → 0.13 per un universo di prima dal suo nome o dal titolo del suo tema, e la sceglie il master; il kernel la legge prima del nome e del testo del tema (`complexModuleOf`) (T620, ADR-0310). Con gli stessi nomi un impianto, un ipogeo e un ambiente del seme dicono per quali mondi sono (`EnvironmentDef.setting`, `settingsOf`, `environmentFor`, T780, ADR-0446).
 - **Dove vive**: `src/kernel/complex.ts`, `src/kernel/migrations.ts`, `src/kernel/kernel.ts`, `src/kernel/themes.ts`
 - **Da non usare**: «tema» (il testo della Genesi, `prompts/theme.md`), «stile» (della guida dell’Artista)
 - **Fermo**: `universe.json → setting`, i `setting` dei set del seme.
@@ -3619,9 +3619,15 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/agents/genesis.ts`, `src/ui/genesis.ts`
 - **Da non usare**: nessuno
 
+### Mondo vissuto
+- **Inglese**: `livedIn`, `LIVED_FILES`, `needsGenesis`
+- **Definizione**: un universo dove il Concilio ha già scritto qualcosa che il seme non ha (un'altra bibbia, un individuo, un luogo), anche senza una Genesi nella sua storia: non gliene si chiede una (ADR-0445).
+- **Dove vive**: `src/kernel/lived.ts`, `Kernel.needsGenesis`, `server/bring.ts`, `tools/generazione/genera.ts`
+- **Da non usare**: `universo giocato` (può esserlo senza che il Concilio abbia scritto)
+
 ### Generazione differita
-- **Inglese**: `runDeferred`, `DeferredModels`, `StepGate`, `planAhead`
-- **Definizione**: un universo generato prima che qualcuno lo giochi, senza browser, passo dopo passo e solo dalla coda degli abbonamenti (ADR-0143).
+- **Inglese**: `runDeferred`, `DeferredModels`, `StepGate`, `planAhead`, `fromStart`, `seenFromStart`, `START_SIGHT`
+- **Definizione**: un universo generato prima che qualcuno lo giochi, senza browser, passo dopo passo e solo dalla coda degli abbonamenti (ADR-0143), intero in un giro e da ciò che si vede alla partenza (ADR-0445).
 - **Dove vive**: `src/kernel/deferred.ts`, `tools/generazione/genera.ts`, `server/generation.ts`, `universes/.generation/`
 - **Da non usare**: `pregenerazione`, `generazione offline` («offline» sono i modelli locali)
 - **Fermo**: il file `universes/.generation/<nome>.json` (passi, tetto, partita, consumo) e il segno `universes/.running/<nome>.json`.

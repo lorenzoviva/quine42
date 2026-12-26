@@ -91,7 +91,7 @@ export function settingErrors(raw: unknown): string[] {
 }
 
 /**
- * Whether an environment of the seed is for the world being born (T780, ADR-0445), when its Cartographer wrote too few: one of no age is for every
+ * Whether an environment of the seed is for the world being born (T780, ADR-0446), when its Cartographer wrote too few: one of no age is for every
  * world, one that says its settings for a world of one of them, the others (the castles of Valmora) for none.
  */
 export function environmentFor(id: string, def: { setting?: unknown } | undefined, setting: string | undefined): boolean {

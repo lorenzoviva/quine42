@@ -16,9 +16,11 @@ import type { ChunkRecord, ChunkStore } from './chunks';
 import type { Author } from './repo';
 import type { FileMap } from './types';
 import type { UniverseBackend } from './universes';
-import type { Kernel } from './kernel';
-import type { LibraryGenre } from './library';
+import type { SculptRequest } from './agents/sculptor';
+import type { Kernel, SeenModel } from './kernel';
+import type { Deficit, LibraryGenre } from './library';
 import { START_PEOPLE } from './npc/model';
+import { COMMON_HOUSE } from './forms';
 
 type Subscription = Exclude<Provider, 'api'>;
 
@@ -252,10 +254,10 @@ export interface DeferredRun {
   partita?: 'single' | 'multiplayer';
   /** How many places from the centre. */
   luoghi: number;
-  /** Models and pieces at most in this run (default the universe's `ai.maxModels`, `ai.maxPieces`). */
+  /** Models and pieces at most in this run (default all those the world lacks, T818: the ceiling stops it). */
   modelli?: number;
   brani?: number;
-  /** What the library lacks, at most this many steps of its director in this run (T666; default `LIBRARY_STEPS`, 0 none). */
+  /** What the library lacks, at most this many steps of its director in this run (T666; default all of it, T818; 0 none). */
   libreria?: number;
   /** True once whoever started it asked to stop (Ctrl+C): the step under way is not written. */
   interrupted?: () => boolean;
@@ -274,52 +276,105 @@ export interface DeferredOutcome {
   fatti: string[];
 }
 
-/** The steps of the library in a generation (T666): `libreria:<genre>:<target>`, at most this many a run. */
+/**
+ * What one sees from the start without a step, in places (T818): the circle of the simulation (42 tiles) holds two places of eighteen on every
+ * side. Within it everything is «near», and the generation makes the kinds in their order; past it, the nearest place first.
+ */
+export const START_SIGHT = 2;
+
+/** The steps of the library in a generation (T666): `libreria:<genre>:<target>`. */
 export const LIBRARY_STEP = 'libreria:';
-export const LIBRARY_STEPS = 80;
 
 /**
- * The steps of the director of the library over the whole world (T666), at most `max`: each deficit once (`libreria:<genre>:<target>`, a step
- * done in a run before is not asked again), never a session of the Council. Shared by the generation and the round of the library (T669).
+ * The genres of one target that lack many things (T818): a thing of the catalogue, a kind of inhabitant, a pack. In a game each is asked again
+ * hour after hour; the generation asks it again in the same run, as long as what comes makes it lack less, until nothing lacks:
+ * `libreria:things:world`, then `…:2`. What comes twice the same is not asked for ever.
  */
-export async function* libraryDirectorSteps(k: Kernel, max: number, done: Set<string>, genres?: ReadonlySet<LibraryGenre>): AsyncGenerator<DeferredStep> {
-  if (max <= 0 || k.enriching.blocked() !== undefined) return;
-  const asked = new Set<string>([...done].filter((id) => id.startsWith(LIBRARY_STEP)).map((id) => id.slice(LIBRARY_STEP.length)));
-  for (let made = 0; made < max; made++) {
-    // Only the genres asked (T678: `--generi rides`, the vehicles of the setting), else what lacks first.
-    const d = genres ? k.enriching.deficits(Infinity).find((x) => genres.has(x.genre) && !asked.has(x.key) && k.enriching.askable(x)) : k.enriching.next(asked, Infinity);
-    if (!d) break;
-    asked.add(d.key);
-    if (d.genre === 'session') continue;
-    yield { id: `${LIBRARY_STEP}${d.key}`, run: async () => ((await k.enriching.make(d)), true) };
-  }
+const REPEATED: ReadonlySet<LibraryGenre> = new Set(['things', 'cast', 'items']);
+
+/**
+ * How soon the generation writes something the library lacks (T818), 0 first: what the land of the start lacks and the promises near it (and the
+ * nets, whose roads cross every place composed after them); the vehicles, those of the lines before; the furniture of the rooms and the doors; the
+ * rest that has no place, which the places composed after may draw; the lands far from the start last. Inside a rank, the director's order.
+ */
+export function librarySooner(d: Pick<Deficit, 'genre' | 'distance'>): number {
+  if (d.genre === 'nets') return 0;
+  if (Number.isFinite(d.distance)) return d.distance <= START_SIGHT ? 0 : 4;
+  return d.genre === 'promise' ? 0 : d.genre === 'rides' ? 1 : d.genre === 'furniture' || d.genre === 'openings' ? 2 : 3;
 }
 
-/** The calls the deferred generation makes at most for the people its places still wait for (T819), over the runs of a universe. */
-export const HOUSEHOLD_STEPS = 12;
+/** What a run asked and gave up on (T818): the two turns of `stepsOf` share it, so that what did not come near the start is not paid for again after. */
+export interface Asked {
+  /** The deficits of the library asked, and how many times those of `REPEATED`. */
+  library: Set<string>;
+  times: Map<string, number>;
+  /** The steps of the people asked, and the lands that got nobody. */
+  people: Set<string>;
+  spent: Set<string>;
+}
+const nothingAsked = (): Asked => ({ library: new Set(), times: new Map(), people: new Set(), spent: new Set() });
+
+/**
+ * The steps of the director of the library over the whole world (T666), at most `max`, what is seen from the start first (`librarySooner`): each
+ * deficit once (`libreria:<genre>:<target>`, a step done in a run before is not asked again; those of `REPEATED` until nothing lacks), never a
+ * session of the Council. `only` leaves out what the generation asks later. How many were asked. Shared by the generation and the round of the
+ * library (T669).
+ */
+export async function* libraryDirectorSteps(k: Kernel, max: number, done: ReadonlySet<string>, genres?: ReadonlySet<LibraryGenre>, only: (d: Deficit) => boolean = () => true, run: Asked = nothingAsked()): AsyncGenerator<DeferredStep, number> {
+  if (max <= 0 || k.enriching.blocked() !== undefined) return 0;
+  const before = [...done].filter((id) => id.startsWith(LIBRARY_STEP)).map((id) => id.slice(LIBRARY_STEP.length));
+  const { library: asked, times } = run;
+  for (const key of before) if (!REPEATED.has(key.split(':')[0] as LibraryGenre)) asked.add(key);
+  let made = 0;
+  while (made < max) {
+    // Only the genres asked (T678: `--generi rides`, the vehicles of the setting), else what lacks first.
+    const d = k.enriching
+      .deficits(Infinity)
+      .filter((x) => x.genre !== 'session' && (!genres || genres.has(x.genre)) && !asked.has(x.key) && only(x) && k.enriching.askable(x))
+      .reduce<Deficit | undefined>((best, x) => (!best || librarySooner(x) < librarySooner(best) ? x : best), undefined);
+    if (!d) break;
+    // Not asked twice, nor while its step has not run; one of `REPEATED` is asked again once it came.
+    asked.add(d.key);
+    const n = times.get(d.key) ?? before.filter((key) => key === d.key || key.startsWith(`${d.key}:`)).length;
+    times.set(d.key, n + 1);
+    made++;
+    yield {
+      id: `${LIBRARY_STEP}${d.key}${REPEATED.has(d.genre) && n ? `:${n + 1}` : ''}`,
+      run: async () => {
+        const came = await k.enriching.make(d);
+        if (came && REPEATED.has(d.genre) && (k.enriching.deficits(Infinity).find((x) => x.key === d.key)?.lack ?? 0) < d.lack) asked.delete(d.key);
+        return true;
+      },
+    };
+  }
+  return made;
+}
+
 const HOUSEHOLD_STEP = 'gente:';
 
 /**
  * The people the places composed and loaded wait for (T819): the land with the most households missing first, a few nuclei a step (`gente:<land>:<n>`),
  * who come in at once (`Kernel.welcomeHouseholds`); a land that got nobody new, or nobody for its places, is not asked again in this run. At most
- * `max` steps, those done in the runs before counted.
+ * `max` steps in this run (T818: until then twelve over all the runs of a universe, which left the worlds of T743 short of 8 to 19 households).
  */
-export async function* householdSteps(k: Kernel, r: Pick<DeferredRun, 'gate' | 'log'>, max: number, done: ReadonlySet<string>): AsyncGenerator<DeferredStep> {
+export async function* householdSteps(k: Kernel, r: Pick<DeferredRun, 'gate' | 'log'>, max: number, done: ReadonlySet<string>, run: Asked = nothingAsked()): AsyncGenerator<DeferredStep> {
   if (max <= 0 || k.enriching.blocked() !== undefined) return;
-  const asked = new Set([...done].filter((id) => id.startsWith(HOUSEHOLD_STEP)));
-  const spent = new Set<string>();
+  const { people: asked, spent } = run;
+  for (const id of done) if (id.startsWith(HOUSEHOLD_STEP)) asked.add(id);
   const deficit = (land: string, want: number) => ({ genre: 'people' as const, target: land, key: `people:${land}`, distance: 0, want, lack: 1 });
-  while (asked.size < max) {
+  for (let made = 0; made < max; made++) {
     const next = [...k.householdsAwaited()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).find(([land]) => !spent.has(land) && k.enriching.askable(deficit(land, 1)));
     if (!next) return;
     const [land, wanted] = next;
     const id = `${HOUSEHOLD_STEP}${land}:${[...asked].filter((x) => x.startsWith(`${HOUSEHOLD_STEP}${land}:`)).length}`;
     asked.add(id);
+    // Asked again only once its step has run and somebody came.
+    spent.add(land);
     yield {
       id,
       run: async () => {
         const written = await k.enrich(deficit(land, Math.min(START_PEOPLE.ask, wanted)));
-        if (!written || !(await welcome(k, r))) spent.add(land);
+        if (written && (await welcome(k, r))) spent.delete(land);
         return true;
       },
     };
@@ -338,20 +393,77 @@ async function welcome(k: Kernel, r: Pick<DeferredRun, 'gate' | 'log'>): Promise
   return came;
 }
 
-/** The steps, in order, as the state of the world says them now (a step already done is not in the list twice). Exported for the tests. */
+/** What stands as a building and is not a house (T656: a well, a pump, a phone booth): right after the houses, its generic is a cottage of the seed. */
+const BUILT: ReadonlySet<string> = new Set(['building', 'monument']);
+/** The classes of the vehicles: what floats, what runs on rails; what goes by land says so in its manifest (`SeenModel.ride`). */
+const RIDES: ReadonlySet<string> = new Set(['vessel', 'railcar']);
+
+/**
+ * The models the world lacks in the order the generation makes them (T818): what is seen from the start first, and of it the houses, what stands
+ * as a building, the vehicles and the cars of the lines that pass there, the furniture of the rooms, then the rest; past `START_SIGHT` the nearest place first, in the same
+ * order of kinds; what no place shows last. Among equals the order of before (`ModelDirector.missing`: by trade, while the cache keeps its prefix).
+ */
+export function fromStart(reqs: readonly SculptRequest[], seen: ReadonlyMap<string, SeenModel>): SculptRequest[] {
+  const rank = (q: SculptRequest): [number, number] => {
+    const at = seen.get(q.id);
+    const away = at?.away ?? Infinity;
+    return [away <= START_SIGHT ? 0 : away, q.classe === 'structure' || q.id.startsWith(COMMON_HOUSE) ? 0 : at?.ride || RIDES.has(q.classe) ? 2 : BUILT.has(q.classe) ? 1 : q.classe === 'furniture' ? 3 : 4];
+  };
+  return reqs
+    .map((q, i) => ({ q, i, rank: rank(q) }))
+    .sort((a, b) => (a.rank[0] === b.rank[0] ? 0 : a.rank[0] - b.rank[0]) || a.rank[1] - b.rank[1] || a.i - b.i)
+    .map((x) => x.q);
+}
+
+/**
+ * The steps, in order, as the state of the world says them now (a step already done is not in the list twice). Twice the same way (T818): first what
+ * one sees from the start, whole (its lands in the library, its places, who lives there, the models and the interiors they show), then the rest of
+ * the world from there outward, so that a run its ceiling stops leaves generic only what is far. Exported for the tests.
+ */
 export async function* stepsOf(k: Kernel, r: DeferredRun, done: Set<string>): AsyncGenerator<DeferredStep> {
   if (k.needsGenesis())
     yield {
       id: 'genesi',
       run: async () => ((await k.runGenesis(r.theme, (s) => r.log?.(`  ${s}`), { mode: r.partita ?? 'single' })) ? true : 'la Genesi non è riuscita'),
     };
-  // First the library, then the places (T668, ADR-0352): the kernel composes the places of the spiral from it, at no cost, so they are born
-  // with the names, the people and the structures just written.
-  // The library (T666, ADR-0350): what it lacks over the whole world, by the director of the game without the ceiling of the hour (the weights of
-  // the regions and of the commons, the names, the people, the interiors and the structures of the roles, the kinds and the items); never a session
-  // of the Council, which is play. A step that wrote nothing is a shortfall, and the generation goes on.
-  yield* libraryDirectorSteps(k, r.libreria ?? LIBRARY_STEPS, done);
-  for (const [cx, cy] of spiral(r.luoghi)) {
+  const cells = spiral(r.luoghi);
+  const inSight = ([x, y]: readonly [number, number]) => Math.max(Math.abs(x), Math.abs(y)) <= START_SIGHT;
+  const left = { library: r.libreria ?? Infinity, models: r.modelli ?? Infinity };
+  const asked = nothingAsked();
+  const tried = new Set<string>(), furnished = new Set<string>();
+  for (const [places, first] of [[cells.filter(inSight), true], [cells.filter((c) => !inSight(c)), false]] as const) {
+    // First the library, then the places (T668, ADR-0352): the kernel composes the places of the spiral from it, at no cost, so they are born
+    // with the names, the people and the structures just written. The library (T666, ADR-0350): what it lacks, by the director of the game
+    // without the ceiling of the hour; never a session of the Council, which is play. A step that wrote nothing is a shortfall, and the
+    // generation goes on. The lands far from the start wait for what is seen from it.
+    left.library -= yield* libraryDirectorSteps(k, left.library, done, undefined, first ? (d) => librarySooner(d) < 4 : undefined, asked);
+    yield* placeSteps(k, r, places, done);
+    // Who lives in the places (T819, ADR-0444): those of a run before took who the reserve had for them as they were loaded; the households the
+    // reserve had nobody for are asked now, a land at a time, and come in at once: nobody has seen the places yet.
+    // The places a run before this one planned are not in this process (T640): loaded from their plans, at no cost, or what their lots ask
+    // for (the common houses, the structures, the complexes' props) would never be asked, and the interiors after them neither.
+    await reloadPlaces(k, r);
+    if (r.gate?.waiting) yield { id: 'famiglie', run: async () => (await welcome(k, r), true) };
+    yield* householdSteps(k, r, r.libreria === 0 ? 0 : Infinity, done, asked);
+    await reloadPlaces(k, r);
+    yield* modelSteps(k, left, tried, first);
+    if (first) yield* interiorSteps(k, furnished, true);
+  }
+  const composed = new Set<string>();
+  for (let made = 0; made < (r.brani ?? Infinity); made++) {
+    const what = (q: { ambienti?: string[]; nome?: string; richiesta: string }) => q.ambienti?.[0] ?? q.nome ?? q.richiesta;
+    const req = k.composing.missing().find((q) => !composed.has(what(q)));
+    if (!req) break;
+    composed.add(what(req));
+    yield { id: `brano:${what(req)}`, run: async () => ((await k.composing.make(req)), true) };
+  }
+  await reloadPlaces(k, r);
+  yield* interiorSteps(k, furnished, false);
+}
+
+/** The places given, each composed by the kernel and committed, those of a run before left as they are (T668). */
+async function* placeSteps(k: Kernel, r: DeferredRun, cells: ReadonlyArray<[number, number]>, done: ReadonlySet<string>): AsyncGenerator<DeferredStep> {
+  for (const [cx, cy] of cells) {
     const id = `luogo:${cx},${cy}`;
     if (done.has(id)) continue;
     yield {
@@ -372,37 +484,31 @@ export async function* stepsOf(k: Kernel, r: DeferredRun, done: Set<string>): As
       },
     };
   }
-  // Who lives in the places (T819, ADR-0444): those of a run before took who the reserve had for them as they were loaded; the households the reserve
-  // had nobody for are asked now, a land at a time, and come in at once: nobody has seen the places yet.
-  await reloadPlaces(k, r);
-  if (r.gate?.waiting) yield { id: 'famiglie', run: async () => (await welcome(k, r), true) };
-  yield* householdSteps(k, r, r.libreria === 0 ? 0 : HOUSEHOLD_STEPS, done);
-  // The places a run before this one planned are not in this process (T640): loaded from their plans, at no cost, or what their lots ask
-  // for (the common houses, the structures, the complexes' props) would never be asked, and the interiors after them neither.
-  await reloadPlaces(k, r);
-  const tried = new Set<string>();
-  for (let made = 0; made < (r.modelli ?? k.config.ai.maxModels ?? 40); made++) {
+}
+
+/** The models the places loaded show and the library lacks, in the order of `fromStart`, within what is `left`; `near`, only those seen from the start. */
+async function* modelSteps(k: Kernel, left: { models: number }, tried: Set<string>, near: boolean): AsyncGenerator<DeferredStep> {
+  const seen = k.seenFromStart();
+  for (; left.models > 0; left.models--) {
     // Every loaded structure, with nobody near (T488: the reach is the game's, not the generation's).
-    const req = k.sculpting.missing(true).find((q) => !tried.has(q.id));
-    if (!req) break;
+    const req = fromStart(k.sculpting.missing(true), seen).find((q) => !tried.has(q.id));
+    if (!req || (near && (seen.get(req.id)?.away ?? Infinity) > START_SIGHT)) return;
     tried.add(req.id);
     // What costs nothing (another size, a card brought before the Genesis, T295) is not sculpted again.
     yield { id: `modello:${req.id}`, run: async () => (k.sculpting.free(req) || (await k.sculpting.make(req)), true) };
   }
-  const composed = new Set<string>();
-  for (let made = 0; made < (r.brani ?? k.config.ai.maxPieces ?? 8); made++) {
-    const what = (q: { ambienti?: string[]; nome?: string; richiesta: string }) => q.ambienti?.[0] ?? q.nome ?? q.richiesta;
-    const req = k.composing.missing().find((q) => !composed.has(what(q)));
-    if (!req) break;
-    composed.add(what(req));
-    yield { id: `brano:${what(req)}`, run: async () => ((await k.composing.make(req)), true) };
-  }
-  // The interiors of the buildings sculpted (T410, ADR-0214): one per type, on the queue like everything else here.
-  await reloadPlaces(k, r);
-  const furnished = new Set<string>();
+}
+
+/** The interiors of the buildings sculpted (T410, ADR-0214), one per type, the nearest to the start first; `near`, only those seen from it. */
+async function* interiorSteps(k: Kernel, furnished: Set<string>, near: boolean): AsyncGenerator<DeferredStep> {
+  const seen = k.seenFromStart();
+  const away = (m: string) => seen.get(m)?.away ?? Infinity;
   for (;;) {
-    const model = k.furnishing.missing().find((m) => !furnished.has(m));
-    if (!model) break;
+    const model = k.furnishing
+      .missing()
+      .filter((m) => !furnished.has(m) && (!near || away(m) <= START_SIGHT))
+      .reduce<string | undefined>((best, m) => (best === undefined || away(m) < away(best) ? m : best), undefined);
+    if (!model) return;
     furnished.add(model);
     yield { id: `interno:${model}`, run: async () => ((await k.furnishing.make(model)), true) };
   }

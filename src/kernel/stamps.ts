@@ -303,7 +303,7 @@ export interface StampDef {
   rows?: string[];
   /** Parametric rectangular house with south-centre door, width and height drawn in order (`w` then `h`). */
   house?: { w: [number, number]; h: [number, number] };
-  /** The lines of a MarkovJunior program that draws it on the land of its place, a letter a role (T780, ADR-0445; stampprogram.ts). */
+  /** The lines of a MarkovJunior program that draws it on the land of its place, a letter a role (T780, ADR-0446; stampprogram.ts). */
   program?: string[];
   /** With `program`: what one walks of it is dug in the rock: halls and corridors, never the lot of a building. */
   dug?: true;

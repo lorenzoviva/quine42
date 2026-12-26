@@ -80,6 +80,10 @@ export function withinMinimums(ai: AiConfig): AiConfig {
 /** The Sculptor's classes that have a model of their own (the rest of `SculptorAiModels` is not a model). */
 export const SCULPTOR_CLASSES = ['simple', 'figure', 'structure', 'important', 'artist', 'musician'] as const;
 
+/** The budgets of a session of play (`ai`), and what each is where the universe says none: what the directors stop at (`Kernel.budgetCap`). */
+export const SESSION_CAPS = { maxText: 800, maxForges: 3, maxPacks: 4, maxCast: 3, maxModels: 40, maxPieces: 8 } as const;
+export type SessionCap = keyof typeof SESSION_CAPS;
+
 /** What every budget of `ai` may be, [least, most]. `placesPerMinute` is of before T668 (ADR-0352): repaired as ever, it rules nothing and has no row in the lobby. */
 export const BUDGET_SCALE = { maxText: [0, 20000], maxForges: [0, 50], maxPacks: [0, 50], maxCast: [0, 50], maxModels: [0, 400], maxPieces: [0, 100], placesPerMinute: [1, 120], newStructuresPerHour: [0, 60], newContentsPerHour: [0, 120] } as const;
 export type BudgetKey = keyof typeof BUDGET_SCALE;

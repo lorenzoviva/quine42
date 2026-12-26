@@ -69,7 +69,7 @@ export type PartTaken = { id: string } | { error: string; final?: boolean };
  * `take` (the kernel's `addWorldPart`); what does not pass goes back once with the reason. The core of the trade and its section in the system,
  * as when it sculpts; the parts the world has of the trade in the request, so that it takes no second one of the same.
  */
-export async function extractPart(c: Council, req: PartRequest, model: string, take: (made: ComposedPart, answer: PartAnswer) => Promise<PartTaken>, others: ReadonlyArray<{ id: string; xml: string }> = [], retries = 1): Promise<PartOutcome> {
+export async function extractPart(c: Council, req: PartRequest, model: string, take: (made: ComposedPart, answer: PartAnswer, by: string) => Promise<PartTaken>, others: ReadonlyArray<{ id: string; xml: string }> = [], retries = 1): Promise<PartOutcome> {
   const cls = classOf(req.classe) ?? classOf('object')!;
   const specialty = specialtyOf(cls, req);
   const role = sculptorRole(c.files, specialty);
@@ -77,11 +77,13 @@ export async function extractPart(c: Council, req: PartRequest, model: string, t
   const prompt = partPrompt(req, specialty, others);
   c.say('sculptor', 'propone', `«${req.nome}» (${SPECIALTY_NAMES[specialty]}, ${req.score}/10): una parte da condividere?`, undefined, PART_TASK);
   let calls = 0;
+  // Who wrote it (T818): the model that answered, else the one asked.
+  let by = model;
   let last: { said: string; error: string } | undefined;
   for (let i = 0; i <= retries; i++) {
     const p = last ? `${prompt}\n\nYou answered:\n${last.said}\nIt does not pass: ${last.error}\nFix it and answer with the <part> only, or <none/>.` : prompt;
     calls++;
-    const raw = await c.write('sculptor', PART_TASK, p, { role, system: [section], model, temperature: 0.4, specialty, data: { request: { id: req.id, nome: req.nome, classe: req.classe, ...(req.taglia ? { taglia: req.taglia } : {}) }, xml: req.xml, score: req.score } });
+    const raw = await c.write('sculptor', PART_TASK, p, { role, system: [section], model, temperature: 0.4, specialty, onAnswered: (m) => (by = m), data: { request: { id: req.id, nome: req.nome, classe: req.classe, ...(req.taglia ? { taglia: req.taglia } : {}) }, xml: req.xml, score: req.score } });
     const said = (/<part\b[\s\S]*?<\/part\s*>/i.exec(raw)?.[0] ?? raw).slice(0, 1200);
     const answer = readPartAnswer(raw);
     if (answer === 'none') {
@@ -99,7 +101,7 @@ export async function extractPart(c: Council, req: PartRequest, model: string, t
       c.say('kernel', 'scarta', `parte di «${req.nome}»: ${made.error.slice(0, 160)}`, 'sculptor', PART_TASK);
       continue;
     }
-    const took = await take(made, answer);
+    const took = await take(made, answer, by);
     if ('id' in took) return { id: took.id, calls };
     if (took.final) return { error: took.error, calls };
     last = { said, error: took.error };

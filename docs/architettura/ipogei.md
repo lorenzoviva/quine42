@@ -103,7 +103,7 @@ in `src/kernel/kernel.ts` (il legame, la firma, le cose, i pozzi); gli strati so
   e di nuovo buona dopo dieci minuti del mondo, lo stato nel componente `vein`), `object.mine-cart` (`delve.cart`, il carrello,
   contenitore). I modelli
   `sarcofago`, `torcia`, `vena`, `carrello`.
-- <a id="il-sotterraneo"></a>**Il sotterraneo non è un ipogeo** (ADR-0445). Il «Sotterraneo» del seme (`dungeon`), la «Tana del drago» e le miniere che il Cartografo ne fa sono
+- <a id="il-sotterraneo"></a>**Il sotterraneo non è un ipogeo** (ADR-0446). Il «Sotterraneo» del seme (`dungeon`), la «Tana del drago» e le miniere che il Cartografo ne fa sono
   **ambienti**: sale scavate in un masso di roccia al livello del suolo, a cielo aperto per chi guarda, disegnate da un timbro sulla terra di un luogo
   ([`geografia.md`](geografia.md#timbri-a-programma)). Costano niente, stanno in ogni luogo che ha quell'ambiente, e danno a una regione il suo aspetto. Un ipogeo è **uno**: sta sotto,
   su più piani e più luoghi, ha una bocca, un registro, posti per le cose. I due convivono e non si conoscono: un ipogeo può legarsi sotto una regione di sotterranei, le caselle

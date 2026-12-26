@@ -104,7 +104,7 @@ export interface LayoutOptions {
    */
   metric?: boolean;
   /**
-   * The dungeon and the lair are drawn by their programs of `world.stamps` (T780, ADR-0445, `StampCut.programs`), which follow the land of the
+   * The dungeon and the lair are drawn by their programs of `world.stamps` (T780, ADR-0446, `StampCut.programs`), which follow the land of the
    * place. Only for the plans with the mark (`ChunkPlan.stampPrograms`) and the environments written from now: a plan of before keeps the
    * drawing of the kernel's procedures it was laid out with.
    */

@@ -1,6 +1,6 @@
 # Il banco dei sotterranei e delle tane (T780)
 
-Per guardare e percorrere i luoghi scavati nella roccia: i timbri a programma di [ADR-0445](../../../docs/adr/0445-il-sotterraneo-e-la-tana-sono-programmi-del-seme.md). Niente chiamate ai modelli, e solo
+Per guardare e percorrere i luoghi scavati nella roccia: i timbri a programma di [ADR-0446](../../../docs/adr/0446-il-sotterraneo-e-la-tana-sono-programmi-del-seme.md). Niente chiamate ai modelli, e solo
 su copie degli universi nel proprio `universes/`. Le foto e le misure: [`docs/catture/T780/`](../../../docs/catture/T780/README.md).
 
 **Senza browser**, che è il modo più rapido di giudicare un disegno (le caselle stampate, a sei per riga):

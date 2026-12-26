@@ -1,4 +1,4 @@
-// T780 (ADR-0445): the dungeon and the lair are programs of the seed (`world.stamps`), drawn on the land a place has, with the codes of their
+// T780 (ADR-0446): the dungeon and the lair are programs of the seed (`world.stamps`), drawn on the land a place has, with the codes of their
 // environment; the two procedures of the kernel draw again, tile by tile, the places drawn with them, and nothing written since can ask for them.
 // And whose they are: an environment of the seed says its settings, a Genesis of another world does not take it, a universe that has it keeps it.
 import { describe, expect, it } from 'vitest';

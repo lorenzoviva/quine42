@@ -301,7 +301,7 @@ export interface EnvironmentDef {
    */
   grid?: 'every' | 'sparse' | 'none';
   /**
-   * The settings it is for (T780, ADR-0445), as a precinct and a delve say theirs: one or more names of `universe.json → setting` (`aurora`,
+   * The settings it is for (T780, ADR-0446), as a precinct and a delve say theirs: one or more names of `universe.json → setting` (`aurora`,
    * `steampunk`, `neapolis`). Only of an environment of the seed: a Genesis that wrote too few takes it where the world is of one of them, and no
    * load brings it into a world of another (`environmentFor`, themes.ts). Absent, and not of the `timeless`, it is of the seed's own age.
    */

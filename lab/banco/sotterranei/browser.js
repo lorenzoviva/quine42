@@ -1,4 +1,4 @@
-// T780 (ADR-0445): the places dug in the rock (dungeons, lairs, mines), looked at and walked with the keys in the browser. Loaded from the page's own
+// T780 (ADR-0446): the places dug in the rock (dungeons, lairs, mines), looked at and walked with the keys in the browser. Loaded from the page's own
 // origin (README.md): the CSP lets no eval in. Positions are tiles of the world; a place is said by its key, `cx,cy`.
 (() => {
   const S = 18;
