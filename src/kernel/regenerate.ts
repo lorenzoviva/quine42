@@ -25,6 +25,7 @@ import { vehicleSpecOf, type VehicleMedium } from './vehicle';
 import { COUNCIL_ORIGINS, vehicleClassFor, vehicleWears } from './vehicleclaim';
 import type { Usage } from './ai/models';
 import { structureStoreys } from './massing';
+import { keptExample } from './seedthings';
 
 /**
  * The modes of a regeneration: the models (`--rigenera modelli`, T411), the terrains (`--rigenera terreno`, T553, ADR-0296: the cover, the
@@ -124,7 +125,8 @@ export function wearersOf(k: Kernel, chunks: readonly PlannedChunk[]): Map<strin
   };
   for (const m of k.modules.values()) {
     const man = m.manifest;
-    if (man.kind === 'player') continue;
+    // Nor the seed's things a world keeps for its base modules (T831): written by hand for their spots, never sculpted again at a price.
+    if (man.kind === 'player' || keptExample(man)) continue;
     const app = man.appearance;
     // A vehicle of the Council (T573); what is written by hand keeps the class its author gave it.
     const ride = COUNCIL_ORIGINS.has(String(man.origin)) ? vehicleSpecOf(man.vehicle)?.medium : undefined;

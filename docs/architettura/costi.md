@@ -40,9 +40,9 @@
   | `strong` | Gemini 3.8 Flash | 0,054 $ | 1,53 $ | Sonnet 5.5 | 0,11 $ | 1,85 $ |
   | `max` | Argon | 0,32 $ | 2,07 $ | Opus 5.6 | 0,21 $ | 2,07 $ |
 
-  Il tetto è 0,25 $ a `strong` e 0,60 $ a `max`, contato sulle chiamate vere (`EngineerRequest`). Gemini 3.8 Flash raddoppia dall'1/1/2027. Nella stima
+  Il tetto è 0,25 $ a `strong` e 1 $ a `max` (0,60 $ fino a T831), contato sulle chiamate vere (`EngineerRequest`). Gemini 3.8 Flash raddoppia dall'1/1/2027. Nella stima
   oraria le righe della Fucina (tipi d'abitante, cose nuove, sessioni) contano due chiamate su cinque col modello del livello.
-  **Una meccanica a turni** (T788, ADR-0447) costa di più, e solo dove il ciclo rende: al banco di T787 0,43 $ su Opus 5.6 (2,4 turni, tetto 0,60 $)
+  **Una meccanica a turni** (T788, ADR-0447) costa di più, e solo dove il ciclo rende: al banco di T787 0,43 $ su Opus 5.6 (2,4 turni col tetto a 0,60 $; ora è 1 $)
   contro 0,25 $ in una chiamata, e 0,014 $ su Haiku 5.5 (3,9 turni, tetto 0,10 $) contro 0,004 $. Una testa di 27 600 token è la stessa a ogni
   turno e la serve la cache; la conversazione no. Nel gioco, a cache fredda, su Opus sono due turni e 0,46 $: il primo scrive la testa in cache
   (0,30-0,36 $), il secondo la legge (0,09-0,18 $), e la sua risposta ha lo spazio che i soldi lasciano (`EngineerRequest.room`). Su Flash-Lite, provato con 0,35 $: 0,022 $ a turni contro 0,012 $ in una chiamata, senza moduli

@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bundleFiles, checkBundle, type BundleWorld } from '../../src/kernel/agents/bundles';
-import { CHARS_PER_TOKEN, ENGINEER_TURNS, EngineerRequest } from '../../src/kernel/agents/engineer';
+import { CHARS_PER_TOKEN, ENGINEER_CEILING, ENGINEER_TURNS, EngineerRequest } from '../../src/kernel/agents/engineer';
 import { LOOP_LIMITS, loopFiles, readable, readTool } from '../../src/kernel/agents/engineerloop';
 import { mechanicDraft, type MechanicAnswer } from '../../src/kernel/agents/mechanics';
 import { claudeFor } from '../../src/kernel/ai/anthropic';
@@ -93,7 +93,7 @@ describe('V-080 · l’Ingegnere a turni e il pacchetto di moduli', () => {
   it('V-080 i dollari hanno un tetto: la richiesta non lo passa mai, e oltre non continua nessun altro modello', async () => {
     // A route that says what it used as Anthropic's does, at the list or dearer: the first turn writes the head of the prompt to the cache,
     // the turns after read it. The Engineer never hands in, and wants to answer at length every time: the route cuts it where the call says.
-    for (const [tier, ranked, model, ceiling, dearer] of [['max', false, OPUS, 0.6, 1], ['max', false, OPUS, 0.6, 1.4], ['standard', true, HAIKU, 0.1, 1], ['standard', true, HAIKU, 0.1, 5]] as const) {
+    for (const [tier, ranked, model, ceiling, dearer] of [['max', false, OPUS, ENGINEER_CEILING.max, 1], ['max', false, OPUS, ENGINEER_CEILING.max, 1.4], ['standard', true, HAIKU, 0.1, 1], ['standard', true, HAIKU, 0.1, 5]] as const) {
       const ai = new Scripted();
       ai.ranked = ranked;
       ai.used = (n, call) => {
@@ -108,9 +108,9 @@ describe('V-080 · l’Ingegnere a turni e il pacchetto di moduli', () => {
       await k.forgeMechanic('un contatore');
       const what = `${tier} × ${dearer}: ${ai.paid.map((p) => p.toFixed(3)).join(' + ')}`;
       expect(ai.paid.reduce((a, b) => a + b, 0), what).toBeLessThanOrEqual(ceiling + 1e-9);
-      // At `max` and at the list the second turn starts, the one that reads what the kernel said of the first draft: a turn is not taken
-      // as dear as the first, which wrote the head to the cache. If this fails with one call, the head has grown past what the ceiling holds.
-      if (model === OPUS && dearer === 1) expect(ai.calls.length, what).toBeGreaterThanOrEqual(2);
+      // At `max` and at the list the second and the third turn start (T831), those that read what the kernel said of the first draft: a turn is not taken
+      // as dear as the first, which wrote the head to the cache. If this fails with fewer, the head has grown past what the ceiling holds.
+      if (model === OPUS && dearer === 1) expect(ai.calls.length, what).toBeGreaterThanOrEqual(3);
       // Haiku at the list ends its turns first; five times dearer, the money ends before them.
       if (model === HAIKU) dearer === 1 ? expect(ai.calls.length, what).toBe(6) : expect(ai.calls.length, what).toBeLessThan(6);
       // A call the money sizes is never asked again when it is cut, and each asks for no more than the task may have.
@@ -120,7 +120,7 @@ describe('V-080 · l’Ingegnere a turni e il pacchetto di moduli', () => {
       expect(new Set(ai.calls.map((c) => c.model)).size, what).toBe(1);
     }
     // A route whose dollars do not follow its tokens: the measure of the last call holds, and the ceiling with it.
-    for (const [tier, ranked, usd, ceiling] of [['max', false, 0.25, 0.6], ['max', false, 0.5, 0.6], ['standard', true, 0.04, 0.1], ['standard', true, 0.09, 0.1]] as const) {
+    for (const [tier, ranked, usd, ceiling] of [['max', false, 0.25, ENGINEER_CEILING.max], ['max', false, 0.5, ENGINEER_CEILING.max], ['standard', true, 0.04, 0.1], ['standard', true, 0.09, 0.1]] as const) {
       const ai = new Scripted();
       ai.ranked = ranked;
       ai.usd = usd;

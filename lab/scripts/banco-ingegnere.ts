@@ -55,8 +55,8 @@ export interface Row {
 /** The levels of the lobby (T777) with their two models, and one above them. */
 export const ROWS: readonly Row[] = [
   { id: 'oltre', level: 'oltre max', model: 'claude-fable-5-2', turns: 8, ceiling: 1.5 },
-  { id: 'max-claude', level: 'max', model: 'claude-opus-5-6', turns: 8, ceiling: 0.6 },
-  { id: 'max-google', level: 'max', model: 'gemini-4-argon', turns: 8, ceiling: 0.6 },
+  { id: 'max-claude', level: 'max', model: 'claude-opus-5-6', turns: 8, ceiling: 1 },
+  { id: 'max-google', level: 'max', model: 'gemini-4-argon', turns: 8, ceiling: 1 },
   { id: 'strong-claude', level: 'strong', model: 'claude-sonnet-5-5', turns: 6, ceiling: 0.25 },
   { id: 'strong-google', level: 'strong', model: 'gemini-3.8-flash', turns: 6, ceiling: 0.25 },
   { id: 'standard-claude', level: 'standard', model: 'claude-haiku-5-5', turns: 6, ceiling: 0.1 },

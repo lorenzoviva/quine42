@@ -10667,7 +10667,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: verifica nel browser, test e typecheck verdi; `societa.md`; righe `CONFINE:` e Sicurezza; commit su `task/T830`.
 - Dipende da: T821, T829
 
-### T831 · Un mondo nuovo nasce intero: i cavalli dell'ippodromo, gli arredi di cripte, miniere e stazioni, le fogne di una città — `da fare`
+### T831 · Un mondo nuovo nasce intero: i cavalli dell'ippodromo, gli arredi di cripte, miniere e stazioni, le fogne di una città — `fatto` (`d523d7a4`)
 - Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 4
 - Step: 47
 - Confine: bugfix del kernel (la Genesi toglie ciò che il seme nomina) e seme (i cavalli nelle stalle) → espone: niente
@@ -10687,6 +10687,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; `impianti.md`, `ipogei.md`, `reti-del-mondo.md`, `concilio.md`; righe `CONFINE:` e Sicurezza; commit su `task/T831`.
 - Dipende da: T780
+- Esito: la Genesi tiene gli esempi che i moduli di base nominano o che hanno un posto vuoto (`src/kernel/seedthings.ts`), i mondi già nati li riprendono all'apertura con cripte, miniere e banchine arredate; cavalli nei box di notte e fra due corse, anche quelli del Concilio; fogne sempre in `neapolis` e `steampunk` (`always` in `netPremises`), anche con `--rigenera reti`; tetto dell'Ingegnere a `max` 1 $; ADR-0448, kernel 0.14.68. Sicurezza: nessuna superficie nuova (aggiornata la cifra di V-080). Suite: 6628 passati, 2 falliti non dovuti al task (`abbonamenti`: errore momentaneo della CLI vera, poi passato; `themes` steampunk: oltre i 120 s per il carico, anche sul base, passa col limite alzato). Manca: l'impianto nelle regioni «Ippodromo» di `neapolis` e `orichalcum`, tavoli e sedie nei box, nomi delle linee e insegne. Non provato: coi modelli veri, il comando `npm run genera` da riga di comando, in molti nel browser (solo nei test).
 
 ### T832 · Le pose: ci si siede, ci si sdraia, si sta alla guida — `da fare`
 - Pipeline: claude · sforzo max · stima 4% · approvato · browser · priorità 3

@@ -65,6 +65,7 @@ aggiunge qualcosa al gioco.
 `upgradeFromSeed` (`src/kernel/universes.ts`) è una fusione a tre vie in cui l'universo vince: un file del seme segue il kernel finché
 l'universo non lo tocca, un file nuovo arriva, un file riscritto o cancellato resta com'è. Quindi:
 
+- **Ciò che un modulo di base cerca torna da sé** ([ADR-0448](../adr/0448-un-mondo-nasce-intero-gli-esempi-che-i-moduli-di-base-nominano.md), `src/kernel/seedthings.ts`): gli esempi del seme che i moduli di base nominano, o fatti per un posto vuoto, restano alla Genesi e tornano all'apertura.
 - **Ciò che non segue più si vede** ([ADR-0423](../adr/0423-il-seme-che-non-segue-piu.md), `src/kernel/seeddrift.ts`): `seed.json` tiene, di un
   file riscritto, l'impronta del seme da cui è partito; `seedDrift` ne ricava i file `rewritten`, quelli `behind` (il seme li ha cambiati da
   allora) e i `deleted`. Il master li legge nella Direzione, sotto il tavolo della situazione, e nella console (Universo) (`Kernel.seedView`,

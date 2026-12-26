@@ -46,6 +46,9 @@ const placesOf = (b: { x: number; y: number; w: number; h: number }): Array<[num
 
 const runnersIn = (k: Kernel) => k.ecs.query('module', 'pos').filter((e) => k.ecs.get(e, 'module')?.id === 'npc.cavallo');
 
+/** Whether a runner is on its race: when it is run it walks back to its stall, off the sand (T831). */
+const racing = (k: Kernel, e: number): boolean => k.ecs.get(e, 'track_runner')?.running === true;
+
 const keepNear = (k: Kernel, x: number, y: number) => {
   const c = k.carpet()!;
   c.active = false;
@@ -161,6 +164,7 @@ function runTwoLapsAndCheck(
   const checkFrame = (step: number) => {
     const cur = horses.map((e) => k.ecs.get(e, 'pos') as { x: number; y: number });
     for (let i = 0; i < cur.length; i++) {
+      if (!racing(k, horses[i])) continue;
       const p = cur[i];
       expect(tileCodeAt(k, p.x, p.y), `${label} corridore ${i} fuori sabbia a (${p.x.toFixed(2)},${p.y.toFixed(2)}) passo ${step}`).toBe('s');
       seenPlaces[i].add(`${Math.floor(p.x / S) - hip.x},${Math.floor(p.y / S) - hip.y}`);
@@ -181,6 +185,7 @@ function runTwoLapsAndCheck(
     }
     for (let i = 0; i < cur.length; i++) {
       for (let j = i + 1; j < cur.length; j++) {
+        if (!racing(k, horses[i]) || !racing(k, horses[j])) continue;
         const d = Math.hypot(cur[i].x - cur[j].x, cur[i].y - cur[j].y);
         if (d < minPairDist) minPairDist = d;
         expect(d, `${label} corridori ${i} e ${j} troppo vicini (${d.toFixed(3)} caselle) al passo ${step}`).toBeGreaterThanOrEqual(0.5);
@@ -193,7 +198,7 @@ function runTwoLapsAndCheck(
   for (let step = 1; step <= 2200 && !allStopped; step++) {
     k.tick(0.05);
     checkFrame(step);
-    if (step > 40 && horses.every((e) => k.ecs.get(e, 'activity')?.kind === 'stand')) allStopped = true;
+    if (step > 40 && horses.every((e) => !racing(k, e))) allStopped = true;
   }
   expect(allStopped, `${label} corsa finita entro i passi`).toBe(true);
   const turns = swept.map((a) => a / (2 * Math.PI));
@@ -292,7 +297,8 @@ describe("la corsa dell'ippodromo (T806)", () => {
     k.tick(0.05);
     k.tick(0.05);
     expect(runnersIn(k)).toHaveLength(4);
-    for (const e of runnersIn(k)) expect(k.ecs.get(e, 'activity')).toEqual({ kind: 'run', still: false });
+    // At night they stand in the stables (T831).
+    for (const e of runnersIn(k)) expect(k.ecs.get(e, 'activity')).toEqual({ kind: 'stand', still: true });
     expect(k.faults.list()).toEqual([]);
   }, 120_000);
 
@@ -402,18 +408,18 @@ describe("la corsa dell'ippodromo (T806)", () => {
       keepNear(k, (hip.x + 1.5) * S, (hip.y + 1.5) * S);
       k.tick(0.05);
 
-      // Check initial lanes are distinct and evenly spaced, and runners start staggered (~0.6 tiles apart along the south straight).
+      // Check initial lanes are distinct and evenly spaced, and runners start staggered (~0.6 tiles apart along the north straight, before the stables: T831).
       const byK = [...runnersIn(k)].sort((a, b) => Number(k.ecs.get(a, 'track_runner')?.k) - Number(k.ecs.get(b, 'track_runner')?.k));
       const lanes = byK.map((e) => Number(k.ecs.get(e, 'track_runner')?.lane));
       expect(lanes).toHaveLength(4);
       const gaps = [lanes[1] - lanes[0], lanes[2] - lanes[1], lanes[3] - lanes[2]];
       for (const g of gaps) expect(g, `seed ${seed} distanza tra corsie`).toBeGreaterThanOrEqual(0.6);
       expect(Math.max(...gaps) - Math.min(...gaps), `seed ${seed} corsie equidistanti`).toBeLessThan(0.05);
-      // South straight runs west (-x): each runner k starts ~0.6 tiles east (+x) of k - 1.
+      // North straight runs east (+x): each runner k starts ~0.6 tiles west (-x) of k - 1.
       const xs = byK.map((e) => (k.ecs.get(e, 'pos') as { x: number }).x);
       for (let i = 1; i < xs.length; i++) {
-        expect(xs[i] - xs[i - 1], `seed ${seed} sfalsamento partenza ${i - 1}..${i}`).toBeGreaterThan(0.35);
-        expect(xs[i] - xs[i - 1], `seed ${seed} sfalsamento partenza ${i - 1}..${i}`).toBeLessThan(0.85);
+        expect(xs[i - 1] - xs[i], `seed ${seed} sfalsamento partenza ${i - 1}..${i}`).toBeGreaterThan(0.35);
+        expect(xs[i - 1] - xs[i], `seed ${seed} sfalsamento partenza ${i - 1}..${i}`).toBeLessThan(0.85);
       }
 
       runTwoLapsAndCheck(k, hip, `seed=${seed}`);
@@ -431,9 +437,9 @@ describe("la corsa dell'ippodromo (T806)", () => {
         for (let step = 0; step < 1800 && !done; step++) {
           const cur = midHorses.map((e) => kMid.ecs.get(e, 'pos') as { x: number; y: number });
           for (let i = 0; i < cur.length; i++) {
-            expect(tileCodeAt(kMid, cur[i].x, cur[i].y), `ricarica corridore ${i} passo ${step}`).toBe('s');
+            if (racing(kMid, midHorses[i])) expect(tileCodeAt(kMid, cur[i].x, cur[i].y), `ricarica corridore ${i} passo ${step}`).toBe('s');
             for (let j = i + 1; j < cur.length; j++) {
-              expect(Math.hypot(cur[i].x - cur[j].x, cur[i].y - cur[j].y), `ricarica coppia ${i},${j} passo ${step}`).toBeGreaterThanOrEqual(0.5);
+              if (racing(kMid, midHorses[i]) && racing(kMid, midHorses[j])) expect(Math.hypot(cur[i].x - cur[j].x, cur[i].y - cur[j].y), `ricarica coppia ${i},${j} passo ${step}`).toBeGreaterThanOrEqual(0.5);
             }
           }
           kMid.tick(0.05);
@@ -478,7 +484,7 @@ describe("la corsa dell'ippodromo (T806)", () => {
       }
     };
 
-    const hx = (hip.x + 1.5) * S, hy = (hip.y + 2.5) * S;
+    const hx = (hip.x + 1.5) * S, hy = (hip.y + 0.7) * S;
     const shift = (k as unknown as { shiftWanderer(dx: number, dy: number): void }).shiftWanderer.bind(k);
     const moveTo = (id: string, x: number, y: number) =>
       k.as(id, () => {

@@ -4,8 +4,11 @@
   "kind": "entity",
   "version": "0.1.0",
   "origin": "esempio",
-  "description": "Un cavallo da corsa delle scuderie dell’ippodromo: all’ora delle corse gira la pista di sabbia, poi torna alla paglia.",
+  "description": "Un cavallo da corsa delle scuderie dell’ippodromo: all’ora delle corse gira la pista di sabbia, poi torna alla paglia del suo box.",
   "context": "la pista di sabbia dell’ippodromo e le sue scuderie",
+  "spot": [
+    "race.runner"
+  ],
   "tags": [
     "cavallo",
     "ippodromo"

@@ -20,7 +20,7 @@ export const ENGINEER_MODELS: Readonly<Record<Exclude<EngineerTier, 'standard'>,
 };
 
 /** The most a request (a thing forged, a repair, a mechanic) spends on the tier's model, in dollars; `standard` has none, as ever. */
-export const ENGINEER_CEILING: Readonly<Record<Exclude<EngineerTier, 'standard'>, number>> = { strong: 0.25, max: 0.6 };
+export const ENGINEER_CEILING: Readonly<Record<Exclude<EngineerTier, 'standard'>, number>> = { strong: 0.25, max: 1 };
 
 /**
  * Where a request for a mechanic is answered in turns (T788, ADR-0447), by the model that answers and its tier: the turns it has and the most
