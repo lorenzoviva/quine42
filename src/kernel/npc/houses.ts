@@ -23,6 +23,10 @@ export interface Point {
 const GRID = 4;
 const AROUND = 0.75;
 export const HOUSE_HALF = 4;
+/** Vertical separation (tiles) below which two visits to the same 2D cell belong to the same storey (T821: slightly over STEP = 0.5). */
+const SAME_FLOOR = 0.6;
+/** Maximum distinct storeys tracked per 2D cell (cellar + ground + upper floors). */
+const MAX_STOREYS = 4;
 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 
@@ -32,51 +36,78 @@ export interface Footing {
   floor(x: number, y: number, z: number | undefined): number;
 }
 
+interface FloorNode {
+  cell: number;
+  parent: number;
+  z: number;
+}
+
 export class HouseWays {
   private readonly x0: number;
   private readonly y0: number;
   private readonly n: number;
-  /** Of every point the next one toward the open: itself where it is already (the edge), -1 where no way out goes. */
-  private readonly next: Int32Array;
-  /** The floor at every point. */
-  private readonly z: Float32Array;
+  private readonly foot: Footing;
+  /** Storey-aware BFS nodes (T821): a staircase up to an upper floor no longer overwrites the ground-floor passage underneath. */
+  private readonly nodes: FloorNode[] = [];
+  /** Indices into `nodes` for each 2D cell (usually 0 or 1; 2+ only where upper floors/cellars overlap). */
+  private readonly buckets: Array<number[] | undefined>;
 
   constructor(
     readonly box: HouseBox,
     foot: Footing,
   ) {
+    this.foot = foot;
     // On the lines of the tiles, whatever the middle of the house: the doors stand on them, or a quarter off.
     this.x0 = Math.floor((box.x - box.half - AROUND) * GRID) / GRID;
     this.y0 = Math.floor((box.y - box.half - AROUND) * GRID) / GRID;
     const n = (this.n = Math.ceil((2 * (box.half + AROUND)) * GRID) + 2);
-    this.next = new Int32Array(n * n).fill(-1);
-    const z = (this.z = new Float32Array(n * n));
-    const list: number[] = [];
+    this.buckets = new Array(n * n);
+    const add = (cell: number, parent: number, z: number): number => {
+      const id = this.nodes.length;
+      this.nodes.push({ cell, parent, z });
+      const b = this.buckets[cell];
+      if (b) b.push(id);
+      else this.buckets[cell] = [id];
+      return id;
+    };
+    const hasNear = (cell: number, z: number): boolean => {
+      const b = this.buckets[cell];
+      return !!b && b.some((id) => Math.abs(this.nodes[id].z - z) < SAME_FLOOR);
+    };
     for (let i = 0; i < n * n; i++) {
       const c = i % n, r = Math.floor(i / n);
       if (c && r && c < n - 1 && r < n - 1) continue;
-      const p = this.at(i);
+      const p = this.xy(i);
       if (!foot.free(p.x, p.y, undefined)) continue;
-      this.next[i] = i;
-      z[i] = foot.floor(p.x, p.y, undefined);
-      list.push(i);
+      const z = foot.floor(p.x, p.y, undefined);
+      add(i, this.nodes.length, z);
     }
-    for (let k = 0; k < list.length; k++) {
-      const i = list[k], c = i % n, r = Math.floor(i / n);
+    for (let k = 0; k < this.nodes.length; k++) {
+      const { cell: i, z } = this.nodes[k];
+      const c = i % n, r = Math.floor(i / n);
       for (const [dc, dr] of SIDES) {
-        const j = i + dc + dr * n;
-        if (c + dc < 0 || c + dc >= n || r + dr < 0 || r + dr >= n || this.next[j] >= 0) continue;
-        const p = this.at(j);
-        if (!foot.free(p.x, p.y, z[i])) continue;
-        this.next[j] = i;
-        z[j] = foot.floor(p.x, p.y, z[i]);
-        list.push(j);
+        const nc = c + dc, nr = r + dr;
+        if (nc < 0 || nc >= n || nr < 0 || nr >= n) continue;
+        const j = nc + nr * n;
+        const b = this.buckets[j];
+        if (b && (b.length >= MAX_STOREYS || hasNear(j, z))) continue;
+        const p = this.xy(j);
+        if (!foot.free(p.x, p.y, z)) continue;
+        const nz = foot.floor(p.x, p.y, z);
+        if (hasNear(j, nz)) continue;
+        add(j, k, nz);
       }
     }
   }
 
-  private at(i: number): Point {
-    return { x: this.x0 + (i % this.n) / GRID, y: this.y0 + Math.floor(i / this.n) / GRID, z: this.z[i] };
+  private xy(cell: number): { x: number; y: number } {
+    return { x: this.x0 + (cell % this.n) / GRID, y: this.y0 + Math.floor(cell / this.n) / GRID };
+  }
+
+  private atNode(id: number): Point {
+    const node = this.nodes[id];
+    const p = this.xy(node.cell);
+    return { x: p.x, y: p.y, z: node.z };
   }
 
   /** Whether a point is in the box of the house: inside it, or between its walls and the edge of its box. */
@@ -86,24 +117,31 @@ export class HouseWays {
 
   /**
    * The way from a point out to the open, a quarter of a tile at a time, the last point on the edge; undefined where none goes out (a closed house, a
-   * point no body reaches). `clear`: whether a body walks straight between two points.
+   * point no body reaches). `clear`: whether a body walks straight between two points. `targetZ`: preferred storey height when known.
    */
-  out(x: number, y: number, clear: (a: Point, b: Point) => boolean): Point[] | undefined {
+  out(x: number, y: number, clear: (a: Point, b: Point) => boolean, targetZ?: number): Point[] | undefined {
     const c = Math.round((x - this.x0) * GRID), r = Math.round((y - this.y0) * GRID);
-    // The nearest of the points around that a body gets to from there.
-    const around: Array<[number, number]> = [];
+    const wantZ = targetZ ?? this.foot.floor(x, y, undefined);
+    // The nearest of the points around on the same storey that a body gets to from there.
+    const around: Array<{ id: number; d: number; dz: number; same: number }> = [];
     for (let dr = -1; dr <= 1; dr++)
       for (let dc = -1; dc <= 1; dc++) {
-        const i = c + dc + (r + dr) * this.n;
-        if (c + dc < 0 || r + dr < 0 || c + dc >= this.n || r + dr >= this.n || this.next[i] < 0) continue;
-        const p = this.at(i);
-        around.push([i, Math.hypot(p.x - x, p.y - y)]);
+        const nc = c + dc, nr = r + dr;
+        if (nc < 0 || nr < 0 || nc >= this.n || nr >= this.n) continue;
+        const b = this.buckets[nc + nr * this.n];
+        if (!b) continue;
+        for (const id of b) {
+          const p = this.atNode(id);
+          const dz = Math.abs((p.z ?? 0) - wantZ);
+          if (dz >= SAME_FLOOR) continue;
+          around.push({ id, d: Math.hypot(p.x - x, p.y - y), dz, same: 0 });
+        }
       }
-    around.sort((a, b) => a[1] - b[1]);
-    const start = around.find(([i]) => clear({ x, y, z: this.z[i] }, this.at(i)))?.[0];
+    around.sort((a, b) => a.same - b.same || (a.same ? a.dz - b.dz : a.d - b.d) || a.d - b.d);
+    const start = around.find(({ id }) => clear({ x, y, z: this.nodes[id].z }, this.atNode(id)))?.id;
     if (start === undefined) return undefined;
-    const chain = [this.at(start)];
-    for (let i = start; this.next[i] !== i; i = this.next[i]) chain.push(this.at(this.next[i]));
+    const chain = [this.atNode(start)];
+    for (let id = start; this.nodes[id].parent !== id; id = this.nodes[id].parent) chain.push(this.atNode(this.nodes[id].parent));
     return chain;
   }
 }

@@ -9,7 +9,7 @@ import { hasStem, SEED_SOCIETY } from '../societydata';
 import type { TerrainDef } from '../types';
 import type { NpcHost, NpcPlace } from './host';
 import { HouseWays, type HouseBox, type Point } from './houses';
-import { findRouteSteps, RouteCache, ROUTE_AHEAD, ROUTE_BODY, ROUTE_NEAR, ROUTE_NODES, ROUTE_PROBES, ROUTE_WAIT, type Cell, type Doorway } from './route';
+import { findRouteSteps, RouteCache, ROUTE_AHEAD, ROUTE_BODY, ROUTE_NEAR, ROUTE_NODES, ROUTE_PROBES, ROUTE_WAIT, type Cell, type Doorway, type RouteOutcome, type RouteStats, type StepTest, type ThroughTest } from './route';
 import type { Activity } from './society';
 
 /** How far a bed may be from a point one stands on in a home to be of that home (T819, tiles): the body beside it, never the room beyond the wall. */
@@ -29,6 +29,11 @@ const ASIDE_LINE = 0.2;
 /** Direct A* horizon (tiles) and farthest distance for chunk-quantized intermediate waypoints (T810). */
 const ROUTE_MAX = 60;
 const ROUTE_FAR = 180;
+/** Crossing-waypoint fallback when direct A* exhausts its node cap around a river bend (T821). */
+const CROSSING_REACH = 80;
+const CROSSING_MAX = 8;
+const CROSSING_NODES = 2500;
+const CROSSING_DEDUP = 4;
 const WAYPOINT_LEGS = [36, 26, 44, 18] as const;
 const WAYPOINT_LATS = [0, 6, -6, 12, -12, 18, -18] as const;
 const WAYPOINT_SPIRAL: ReadonlyArray<readonly [number, number]> = Array.from({ length: 49 }, (_, i): [number, number] => [(i % 7) - 3, Math.floor(i / 7) - 3]).sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
@@ -52,6 +57,11 @@ export class Places {
   /** The ways found go: the ground under them changed (a place laid, left, a tile changed). */
   forgetWays(): void {
     this.routes.clear();
+  }
+
+  /** Pathfinding counters since boot (T821, for benches and tests). */
+  routeStats(): RouteStats {
+    return { ...this.routes.stats };
   }
 
   private routes = new RouteCache();
@@ -234,15 +244,15 @@ export class Places {
    * are spent (`ROUTE_PROBES`) is where the body is: it stands, and the search goes on at the next tick where it got to. Not budgeted (the
    * kernel's own callers), the search goes to its end at once, as ever.
    */
-  routeStep(x: number, y: number, tx: number, ty: number, r?: number, budgeted = false, again = true): { x: number; y: number } | undefined {
+  routeStep(x: number, y: number, tx: number, ty: number, r?: number, budgeted = false, again = true, fromZ?: number): { x: number; y: number } | undefined {
     if (![x, y, tx, ty].every(Number.isFinite)) return undefined;
     const dist = Math.hypot(tx - x, ty - y);
     if (dist > ROUTE_FAR) return undefined;
     const body = Math.min(0.5, Math.max(0.1, typeof r === 'number' && Number.isFinite(r) ? r : ROUTE_BODY));
     const h = this.host;
     // Beyond the single A* horizon (T810: e.g. an animal that strolled > 60 tiles from its home), route via a chunk-quantized intermediate
-    // waypoint inside the loaded world so the waypoint stays stable across ticks and `RouteCache` hits on every step.
-    if (dist > ROUTE_MAX) {
+    // waypoint inside the loaded world unless a cached stitched path (e.g. around a river bend, T821) already covers this tile.
+    if (dist > ROUTE_MAX && !this.routes.hasPath([Math.floor(x), Math.floor(y)], [Math.floor(tx), Math.floor(ty)], h.ticks, String(body))) {
       if (h.chunkAt(tx, ty)?.stage !== 'planned') return undefined;
       const S = h.config.chunkSize;
       const ax = (Math.floor(x / S) + 0.5) * S, ay = (Math.floor(y / S) + 0.5) * S;
@@ -280,7 +290,24 @@ export class Places {
         if (cands.length >= 4) break;
       }
       for (const w of cands) {
-        const step = this.routeStep(x, y, w.x, w.y, r, budgeted, again);
+        const step = this.routeStep(x, y, w.x, w.y, r, budgeted, again, fromZ);
+        if (step) return step;
+      }
+      // If geometric waypoints all failed (e.g. a river bends across the straight line), try known crossings within reach (T821).
+      const crossCands = (h.crossings?.() ?? [])
+        .map((c) => ({ x: c.x, y: c.y, dFrom: Math.hypot(c.x - x, c.y - y), dTo: Math.hypot(tx - c.x, ty - c.y) }))
+        .filter((c) => c.dFrom >= 6 && c.dFrom <= ROUTE_MAX - 2 && c.dTo < dist - 2)
+        .sort((a, b) => a.dFrom + a.dTo - (b.dFrom + b.dTo));
+      const triedCross: Array<{ x: number; y: number }> = [];
+      for (const c of crossCands) {
+        if (triedCross.length >= 4) break;
+        if (triedCross.some((p) => Math.hypot(p.x - c.x, p.y - c.y) < CROSSING_DEDUP)) continue;
+        const cc = Math.floor(c.x), cr = Math.floor(c.y);
+        if (h.chunkAt(cc, cr)?.stage !== 'planned') continue;
+        if (budgeted && !this.go()) return { x, y };
+        if (!stands(cc, cr)) continue;
+        triedCross.push(c);
+        const step = this.routeStep(x, y, c.x, c.y, r, budgeted, again, fromZ);
         if (step) return step;
       }
       return undefined;
@@ -292,7 +319,7 @@ export class Places {
     // to from where one is (T807: never the one beyond the wall); with none, from the nearest tile one walks to the middle of; or as the tiles allow.
     // Into a small house, and out of one (T807): on its own points as far as the open, from there by the tiles.
     const inside = again ? h.houseAt(tx, ty) : undefined;
-    const home = inside && this.wayOut(inside, tx, ty, body, budgeted);
+    const home = inside && this.wayOut(inside, tx, ty, body, budgeted, h.floorAt(tx, ty));
     if (home === ROUTE_WAIT) return { x, y };
     if (home) {
       const way = [...home].reverse().concat({ x: tx, y: ty });
@@ -302,7 +329,7 @@ export class Places {
     }
     // Not for a place of this house no way goes to (a bed behind a chest): as near to it as the tiles allow.
     const here = h.houseAt(x, y);
-    const leave = here && (home || inside?.key !== here.key) ? this.wayOut(here, x, y, body, budgeted) : undefined;
+    const leave = here && (home || inside?.key !== here.key) ? this.wayOut(here, x, y, body, budgeted, Number.isFinite(fromZ) ? fromZ : h.floorAt(x, y)) : undefined;
     if (leave === ROUTE_WAIT) return { x, y };
     // Out as far as one sees the open; then by the tiles.
     if (leave && !this.walkable(x, y, leave.at(-1)!.x, leave.at(-1)!.y, body, leave[0].z)) {
@@ -322,29 +349,24 @@ export class Places {
     const aside = startFree || exits.length ? undefined : around(from).find((c) => stands(c[0], c[1]) && clear(mid(c)));
     if (aside) (from = aside), (startFree = true);
     const leaves = (nc: number, nr: number) => !exits.length || exits.some(([dc, dr]) => nc === from[0] + dc && nr === from[1] + dr);
+    const stepFn: StepTest = (c, rr, nc, nr) => (!startFree && c === from[0] && rr === from[1] ? leaves(nc, nr) : this.routes.step(c, rr, nc, nr, kind, now, () => this.stepFree(c, rr, nc, nr, body)));
+    const throughFn: ThroughTest = (c, rr, dc, dr) => (c === from[0] && rr === from[1] && !startFree ? false : (doorway(c, rr, dc, dr) || undefined)?.far ?? false);
+    const fail: { outcome?: RouteOutcome } = {};
     const found = this.routes.seek(
       from,
       to,
       now,
-      () =>
-        findRouteSteps(
-          from,
-          to,
-          stands,
-          (c, rr, nc, nr) => (!startFree && c === from[0] && rr === from[1] ? leaves(nc, nr) : this.routes.step(c, rr, nc, nr, kind, now, () => this.stepFree(c, rr, nc, nr, body))),
-          ROUTE_NEAR,
-          ROUTE_NODES,
-          (c, rr, dc, dr) => (c === from[0] && rr === from[1] && !startFree ? false : (doorway(c, rr, dc, dr) || undefined)?.far ?? false),
-        ),
+      () => this.searchWay(from, to, stands, stepFn, throughFn, fail),
       budgeted ? this.go : always,
       exits.length ? `${kind}/${exits.join('/')}` : kind,
+      fail,
     );
     if (found === ROUTE_WAIT) return { x, y };
     const way: Cell[] | undefined = found;
     // A way kept that something now stops at its first step (a building gone up a stage, a thing put down): the ways are found again.
     if (again && startFree && way && way.length > 1 && !this.goesOn(way[0], way[1], body, stands)) {
       this.routes.clear();
-      return this.routeStep(x, y, tx, ty, r, budgeted, false);
+      return this.routeStep(x, y, tx, ty, r, budgeted, false, fromZ);
     }
     if (!way) return undefined;
     if (way.length < 2) return aside && !clear({ x: tx, y: ty }) ? ahead(x, y, mid(way[0])) : { x: tx, y: ty };
@@ -357,10 +379,69 @@ export class Places {
   }
 
   /**
+   * Direct A* first; when it exhausts `ROUTE_NODES` with open frontier left (e.g. around a river bend, T821), tries crossings known by the world
+   * (fords, footbridges, net bridges) ordered by total detour distance for walker and goal, reusing the explored bank from the direct search and
+   * stitching both legs into one cached path.
+   */
+  private *searchWay(
+    from: Cell,
+    to: Cell,
+    stands: (c: number, r: number) => boolean,
+    step: StepTest,
+    through: ThroughTest,
+    fail: { outcome?: RouteOutcome },
+  ): Generator<void, Cell[] | undefined, void> {
+    const directOut: RouteOutcome = { status: 'disconnected' };
+    const direct = yield* findRouteSteps(from, to, stands, step, ROUTE_NEAR, ROUTE_NODES, through, this.routes.stats, directOut);
+    if (direct) return direct;
+    if (directOut.status !== 'exhausted') {
+      fail.outcome = directOut;
+      return undefined;
+    }
+    const crossings = this.host.crossings?.() ?? [];
+    if (crossings.length) {
+      const scored: Array<{ c: number; r: number; score: number }> = [];
+      for (const pt of crossings) {
+        const cc = Math.floor(pt.x), cr = Math.floor(pt.y);
+        const dFrom = Math.hypot(cc - from[0], cr - from[1]);
+        const dTo = Math.hypot(to[0] - cc, to[1] - cr);
+        if (dFrom <= 2 || dTo <= 2 || dFrom > CROSSING_REACH || dTo > CROSSING_REACH) continue;
+        scored.push({ c: cc, r: cr, score: dFrom + dTo });
+      }
+      scored.sort((a, b) => a.score - b.score);
+      const picked: Cell[] = [];
+      for (const s of scored) {
+        if (picked.length >= CROSSING_MAX) break;
+        if (picked.some(([pc, pr]) => Math.hypot(pc - s.c, pr - s.r) < CROSSING_DEDUP)) continue;
+        picked.push([s.c, s.r]);
+      }
+      for (const [cc, cr] of picked) {
+        const mid: Cell | undefined = stands(cc, cr) ? [cc, cr] : SIDES.map(([dc, dr]): Cell => [cc + dc, cr + dr]).find(([nc, nr]) => stands(nc, nr));
+        if (!mid) continue;
+        this.routes.stats.crossingTries++;
+        const leg1 = directOut.explored?.wayTo(mid[0], mid[1]) ?? (yield* findRouteSteps(from, mid, stands, step, 0, CROSSING_NODES, through, this.routes.stats));
+        if (!leg1) continue;
+        const leg2Out: RouteOutcome = { status: 'disconnected' };
+        const leg2 = yield* findRouteSteps(mid, to, stands, step, ROUTE_NEAR, CROSSING_NODES, through, this.routes.stats, leg2Out);
+        if (leg2Out.status === 'sealed') {
+          fail.outcome = leg2Out;
+          return directOut.nearWay;
+        }
+        if (leg2) {
+          this.routes.stats.crossingWins++;
+          return leg1.concat(leg2.slice(1));
+        }
+      }
+    }
+    fail.outcome = directOut;
+    return directOut.nearWay;
+  }
+
+  /**
    * The way out of a small house from a point of it (T807, `HouseWays.out`), kept for a while; undefined where none goes out. `budgeted`: the ground of a
    * house not walked yet waits for a tick with tests left (`ROUTE_WAIT`).
    */
-  private wayOut(box: HouseBox, x: number, y: number, body: number, budgeted: boolean): Point[] | undefined | typeof ROUTE_WAIT {
+  private wayOut(box: HouseBox, x: number, y: number, body: number, budgeted: boolean, targetZ?: number): Point[] | undefined | typeof ROUTE_WAIT {
     const now = this.host.ticks, k = `${box.key}@${body}`;
     let of = this.houses.get(k);
     if (!of || now - of.at > HOUSE_TTL) {
@@ -369,9 +450,9 @@ export class Places {
       const ways = new HouseWays(box, { free: (px, py, z) => this.probe(px, py, body, z), floor: (px, py, z) => this.host.floorAt(px, py, z) });
       this.houses.set(k, (of = { at: now, ways, out: new Map() }));
     }
-    const at = `${x.toFixed(1)},${y.toFixed(1)}`;
+    const at = `${x.toFixed(1)},${y.toFixed(1)}${targetZ !== undefined ? `@${targetZ.toFixed(1)}` : ''}`;
     if (of.out.has(at)) return of.out.get(at);
-    const out = of.ways.out(x, y, (a, b) => this.walkable(a.x, a.y, b.x, b.y, body, a.z));
+    const out = of.ways.out(x, y, (a, b) => this.walkable(a.x, a.y, b.x, b.y, body, a.z), targetZ);
     of.out.set(at, out);
     return out;
   }

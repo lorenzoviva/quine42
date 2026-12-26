@@ -3654,6 +3654,92 @@ export class Kernel {
     return { x: x + ux * d, y: y + uy * d, z: feet(d), d, ...(hit ? { hit } : {}), ...(id !== undefined ? { id } : {}) };
   }
 
+  /** Cached crossing anchor points per chunk (fords, footbridges, net bridges, T821), invalidated when `ch.version` or `palette` changes. */
+  private chunkCrossings = new WeakMap<Chunk, { version: number; palette: Record<string, TerrainDef>; points: Array<{ x: number; y: number }> }>();
+
+  /** Crossings known by a loaded place (T821): fords, footbridges (ADR-0379, ADR-0436), net bridges (`seat.bridges`, `works.deck` over water), and bridges spanning swimmable water. */
+  private crossingsOf(ch: Chunk): Array<{ x: number; y: number }> {
+    if (ch.stage !== 'planned') return [];
+    const hit = this.chunkCrossings.get(ch);
+    if (hit && hit.version === ch.version && hit.palette === this.palette) return hit.points;
+    const S = this.config.chunkSize;
+    const N = S * S;
+    const mark = new Uint8Array(N);
+    const swim = (i: number): boolean => {
+      const t = this.palette[ch.tiles[i]];
+      return !!t && t.layer === 'liquid' && crossingOf(t) === 'swim';
+    };
+    let count = 0;
+    for (let i = 0; i < N; i++) {
+      const t = this.palette[ch.tiles[i]];
+      if (!t) continue;
+      if (isCrossingTerrain(t) || t.id === 'drawbridge') {
+        mark[i] = 1;
+        count++;
+        continue;
+      }
+      if (!t.solid && t.layer !== 'liquid' && crossingOf(t) === 'walk') {
+        const c = i % S, r = Math.floor(i / S);
+        if ((c > 0 && c < S - 1 && swim(i - 1) && swim(i + 1)) || (r > 0 && r < S - 1 && swim(i - S) && swim(i + S))) {
+          mark[i] = 1;
+          count++;
+        }
+      }
+    }
+    if (ch.seat?.bridges.length) {
+      for (const i of ch.seat.bridges) if (i >= 0 && i < N && !mark[i]) (mark[i] = 1), count++;
+    }
+    if (ch.works?.decks) {
+      for (let i = 0; i < N; i++) {
+        if (!mark[i] && ch.works.deck[i] !== NO_WORK && this.palette[ch.tiles[i]]?.layer === 'liquid') (mark[i] = 1), count++;
+      }
+    }
+    const points: Array<{ x: number; y: number }> = [];
+    if (count) {
+      const seen = new Uint8Array(N);
+      const q: number[] = [];
+      for (let i = 0; i < N; i++) {
+        if (!mark[i] || seen[i]) continue;
+        q.length = 0;
+        seen[i] = 1;
+        q.push(i);
+        let sc = 0, sr = 0;
+        for (let k = 0; k < q.length; k++) {
+          const cur = q[k], cc = cur % S, cr = Math.floor(cur / S);
+          sc += cc;
+          sr += cr;
+          for (let dr = -1; dr <= 1; dr++)
+            for (let dc = -1; dc <= 1; dc++) {
+              if (!dc && !dr) continue;
+              const nc = cc + dc, nr = cr + dr;
+              if (nc < 0 || nc >= S || nr < 0 || nr >= S) continue;
+              const ni = nr * S + nc;
+              if (mark[ni] && !seen[ni]) (seen[ni] = 1), q.push(ni);
+            }
+        }
+        const mc = sc / q.length, mr = sr / q.length;
+        let best = q[0], bestD = Infinity;
+        for (const idx of q) {
+          const d = Math.hypot((idx % S) - mc, Math.floor(idx / S) - mr);
+          if (d < bestD) (bestD = d), (best = idx);
+        }
+        points.push({ x: ch.cx * S + (best % S) + 0.5, y: ch.cy * S + Math.floor(best / S) + 0.5 });
+      }
+    }
+    this.chunkCrossings.set(ch, { version: ch.version, palette: this.palette, points });
+    return points;
+  }
+
+  /** All crossings across loaded planned places (T821). */
+  private loadedCrossings(): Array<{ x: number; y: number }> {
+    const out: Array<{ x: number; y: number }> = [];
+    for (const ch of this.chunks.values()) {
+      const pts = this.crossingsOf(ch);
+      if (pts.length) out.push(...pts);
+    }
+    return out;
+  }
+
   /** The small house whose box a point is in, for the ways of the people (T807, `npc/houses.ts`): a structure, not a complex nor one wider than `HOUSE_HALF`. */
   private houseAt(x: number, y: number): HouseBox | undefined {
     for (const s of this.solidForms.get(`${Math.floor(x)},${Math.floor(y)}`) ?? []) {
@@ -27880,6 +27966,7 @@ export class Kernel {
       homesIn: (place) => k.homesIn(place as Chunk),
       lotOnFoot: (place, lotIndex) => k.lotOnFoot(place as Chunk, lotIndex),
       tileOnFoot: (place, tile) => k.tileOnFoot(place as Chunk, tile),
+      crossings: () => k.loadedCrossings(),
       // A place of the people is always one of the kernel's chunks: the port hands out no other.
       saveChunkSoon: (ch) => k.saveChunkSoon(ch as Chunk),
       spawnLot: (ch, origin, stage) => k.spawnLot(ch as Chunk, origin, stage),

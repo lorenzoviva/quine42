@@ -90,7 +90,9 @@ for (let n = 0; n < steps; n++) {
 }
 costs.sort((a, b) => a - b);
 const mean = costs.reduce((a, b) => a + b, 0) / costs.length;
+const rs = (k.npc as unknown as { routeStats?: () => Record<string, number> }).routeStats?.();
 console.log(`tick: mean ${mean.toFixed(3)} ms, median ${costs[costs.length >> 1].toFixed(3)}, p95 ${costs[Math.floor(costs.length * 0.95)].toFixed(3)}, p99 ${costs[Math.floor(costs.length * 0.99)].toFixed(3)}, max ${costs.at(-1)!.toFixed(1)}, over 50 ms ${slow}${slow ? ` (at the seconds ${[...new Set(slowAt)].slice(0, 30).join(' ')})` : ''}`);
+if (rs) console.log(`routes: searches ${rs.searches}, nodes ${rs.nodes}, hits ${rs.hits}, negHits ${rs.negHits}, crossingTries ${rs.crossingTries}, crossingWins ${rs.crossingWins}`);
 for (const r of [...rows.values()].sort((a, b) => b.stuckS - a.stuckS)) {
   console.log(`${r.name} (${r.job.slice(0, 40)}; ${r.kind}; r ${r.r}${r.programmed ? '; con programma' : ''}): path ${r.path.toFixed(0)}, still ${r.arrivals} times, stuck ${r.stuckS} s in ${r.stuck.length} spots, no way for ${r.lostS} s, in a wall ${r.inWall} s, in the water ${r.inWater} s, ${JSON.stringify(r.reasons)}`);
   for (const l of [...r.lost].slice(0, 6)) console.log(`    no way: ${l}`);

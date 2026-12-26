@@ -32,6 +32,11 @@ interface Walk {
   y: number;
   /** On the way; there (or as near as one gets); no way goes there. */
   state: 'going' | 'there' | 'lost';
+  /** Whether `'lost'` followed physical stalling (`WALK_STUCK`) rather than immediate lack of a route (T821). */
+  stuck?: boolean;
+  /** Unit direction of the last step attempted before stalling, so routine fallback does not push into the same wall (T821). */
+  dirX?: number;
+  dirY?: number;
   /** When the next point was last asked, where they were when they last moved and when (or when the state began). */
   asked: number;
   px: number;
@@ -65,6 +70,18 @@ export class Walks {
     return this.walks.get(id)?.state;
   }
 
+  /** Where someone's current walk is headed, or undefined if none (T821). */
+  goalOf(id: Id): { x: number; y: number } | undefined {
+    const w = this.walks.get(id);
+    return w ? { x: w.x, y: w.y } : undefined;
+  }
+
+  /** Unit direction of the last blocked step when `'lost'` followed `WALK_STUCK`, or undefined otherwise (T821). */
+  blockedDir(id: Id): { x: number; y: number } | undefined {
+    const w = this.walks.get(id);
+    return w?.state === 'lost' && w.stuck && w.dirX !== undefined && w.dirY !== undefined ? { x: w.dirX, y: w.dirY } : undefined;
+  }
+
   /** The beat, at every tick: the next point of each one's way. */
   tick(): void {
     const ecs = this.host.ecs, now = this.host.time;
@@ -84,10 +101,10 @@ export class Walks {
       const d = Math.hypot(w.x - p.x, w.y - p.y);
       // There, unless somebody took them elsewhere since; lost, until it is time to look again.
       if (w.state === 'there' ? d < WALK_BESIDE + WALK_THERE : w.state === 'lost' && now - w.since < WALK_AGAIN && now >= w.since) continue;
-      if (w.state !== 'going') (w.state = 'going'), (w.px = NaN);
+      if (w.state !== 'going') (w.state = 'going'), (w.stuck = false), (w.dirX = undefined), (w.dirY = undefined), (w.px = NaN);
       if (!(Math.abs(p.x - w.px) + Math.abs(p.y - w.py) < WALK_MOVED)) (w.px = p.x), (w.py = p.y), (w.since = now);
       const stood = now - w.since;
-      const next = stood < WALK_STUCK ? this.places.routeStep(p.x, p.y, w.x, w.y, ecs.get(id, 'body')?.r, true) : undefined;
+      const next = stood < WALK_STUCK ? this.places.routeStep(p.x, p.y, w.x, w.y, ecs.get(id, 'body')?.r, true, true, p.z) : undefined;
       // The place itself is the next point only for who has nothing between it and them.
       const near = d < WALK_THERE && this.host.houseAt(w.x, w.y) ? WALK_HOME : WALK_THERE;
       if ((d < near && (!next || (next.x === w.x && next.y === w.y))) || (d < WALK_BESIDE && stood >= WALK_BESIDE_WAIT)) {
@@ -97,7 +114,11 @@ export class Walks {
       }
       // Where one is: the way is still being looked for (`ROUTE_WAIT`). They go on as they were going.
       if (next && next.x === p.x && next.y === p.y) continue;
-      if (!next) (w.state = 'lost'), (w.since = now);
+      if (!next) (w.state = 'lost'), (w.stuck = stood >= WALK_STUCK), (w.since = now);
+      else {
+        const nd = Math.hypot(next.x - p.x, next.y - p.y);
+        if (nd > 1e-3) (w.dirX = (next.x - p.x) / nd), (w.dirY = (next.y - p.y) / nd);
+      }
       // `sys.wander` takes a goal within a tile and more for reached: the place itself, close by, is told as one farther on.
       const on = next && d < ROUTE_AHEAD && next.x === w.x && next.y === w.y ? ROUTE_AHEAD / Math.max(1e-6, d) : 1;
       ecs.set(id, 'goal', next ? { x: p.x + (next.x - p.x) * on, y: p.y + (next.y - p.y) * on } : { x: p.x, y: p.y });

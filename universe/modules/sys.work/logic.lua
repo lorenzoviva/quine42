@@ -34,8 +34,8 @@ local function fermo(id, p, d)
   return d < VICINO_FERMO and da >= FERMO
 end
 
--- How far a way is looked for (world.path looks no farther): beyond, one walks straight.
-local MAX_WAY = 60
+-- How far a way is looked for (world.path looks up to ROUTE_FAR = 180): beyond, one walks straight.
+local MAX_WAY = 180
 
 -- A step towards (tx, ty): the goal of sys.wander is the next point of the way. True if it has arrived.
 -- T299: the way is for a body as large as this one; with no way (nor one near the goal) nobody pushes at the wall: the task fails at

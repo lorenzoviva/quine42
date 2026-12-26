@@ -131,18 +131,21 @@ return M
       }));
     },
     /** Every quarter of a tile one reaches on foot from a point within 9 tiles, the doors open, no step over the walkable one nor water: from it, the way to one. */
-    onda(from, r = 0.22, most = 6000) {
-      const K = k(), q = 4, key = (a, b) => a + ',' + b, a0 = Math.round(from.x * q), b0 = Math.round(from.y * q);
+    onda(from, r = 0.22, most = 12000) {
+      const K = k(), q = 4, key = (a, b, z) => a + ',' + b + ',' + Math.round(z * 2), a0 = Math.round(from.x * q), b0 = Math.round(from.y * q);
+      const z0 = K.floorAsWay(from.x, from.y);
       const dry = (x, y) => K.palette[K.tileAt(Math.floor(x), Math.floor(y))]?.layer !== 'liquid';
-      const open = [[a0, b0, K.floorAsWay(from.x, from.y)]], came = new Map([[key(a0, b0), undefined]]);
+      const open = [[a0, b0, z0]], came = new Map([[key(a0, b0, z0), undefined]]);
       for (let n = 0; n < open.length && n < most; n++) {
         const [a, b, z] = open[n];
         for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const c = key(a + da, b + db), x = (a + da) / q, y = (b + db) / q;
-          if (came.has(c) || Math.hypot(x - from.x, y - from.y) > 9 || !dry(x, y) || !K.freeAsWay(x, y, r, z)) continue;
+          const x = (a + da) / q, y = (b + db) / q;
+          if (Math.hypot(x - from.x, y - from.y) > 9 || !dry(x, y) || !K.freeAsWay(x, y, r, z)) continue;
           const h = K.floorAsWay(x, y, z);
           if (Math.abs(h - z) > 0.55) continue;
-          came.set(c, key(a, b));
+          const c = key(a + da, b + db, h);
+          if (came.has(c)) continue;
+          came.set(c, key(a, b, z));
           open.push([a + da, b + db, h]);
         }
       }

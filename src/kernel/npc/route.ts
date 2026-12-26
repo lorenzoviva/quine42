@@ -6,6 +6,18 @@
 
 export type Cell = readonly [number, number];
 
+/** Pathfinding search counters for cost benchmarking (T821, internal — never exposed to Lua). */
+export interface RouteStats {
+  searches: number;
+  nodes: number;
+  hits: number;
+  negHits: number;
+  crossingTries: number;
+  crossingWins: number;
+}
+
+export const emptyRouteStats = (): RouteStats => ({ searches: 0, nodes: 0, hits: 0, negHits: 0, crossingTries: 0, crossingWins: 0 });
+
 /** The half-size of a body a way is for when who asks does not say (a person's, `BODY_R` of forms.ts: T299, T807), and how far ahead of it the next point is. */
 export const ROUTE_BODY = 0.22;
 export const ROUTE_AHEAD = 1.6;
@@ -100,12 +112,24 @@ export function findRoute(from: Cell, to: Cell, passable: (col: number, row: num
   }
 }
 
+/** Why a direct A* search stopped (T821): lets callers try crossing waypoints on node exhaustion and cache unreachable regions. */
+export interface RouteOutcome {
+  status: 'reached' | 'near' | 'sealed' | 'disconnected' | 'exhausted';
+  nearWay?: Cell[];
+  explored?: {
+    g: Map<string, number>;
+    wayTo: (col: number, row: number) => Cell[] | undefined;
+  };
+  closed?: Set<string>;
+}
+
 /**
  * `findRoute` a tile at a time (T658): it yields after every tile looked at, so that a search may go on at the next tick where it got to. A long one
  * looks from the goal too (T807, `ROUTE_DOUBT`): where the goal is sealed off it ends at the nearest tile to it that is not, which is where
  * looking at every tile would have ended. With `through`, two tiles of a way may be two apart, a door between them.
  */
-export function* findRouteSteps(from: Cell, to: Cell, passable: (col: number, row: number) => boolean, step?: StepTest, near = 0, maxNodes = ROUTE_NODES, through?: ThroughTest): Generator<void, Cell[] | undefined, void> {
+export function* findRouteSteps(from: Cell, to: Cell, passable: (col: number, row: number) => boolean, step?: StepTest, near = 0, maxNodes = ROUTE_NODES, through?: ThroughTest, stats?: RouteStats, outcome?: RouteOutcome): Generator<void, Cell[] | undefined, void> {
+  if (stats) stats.searches++;
   const [gc, gr] = to;
   const goalOk = passable(gc, gr);
   const isGoal = (c: number, r: number) => (goalOk ? c === gc && r === gr : Math.max(Math.abs(c - gc), Math.abs(r - gr)) === 1);
@@ -115,7 +139,10 @@ export function* findRouteSteps(from: Cell, to: Cell, passable: (col: number, ro
     return Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy);
   };
   const start = key(from[0], from[1]);
-  if (isGoal(from[0], from[1])) return [from];
+  if (isGoal(from[0], from[1])) {
+    if (outcome) outcome.status = 'reached';
+    return [from];
+  }
   const g = new Map<string, number>([[start, 0]]);
   const came = new Map<string, string>();
   const cells = new Map<string, Cell>([[start, from]]);
@@ -176,17 +203,30 @@ export function* findRouteSteps(from: Cell, to: Cell, passable: (col: number, ro
           enough = d;
           break;
         }
-        if (enough > near) return undefined;
-        if (bestH <= enough) return wayTo(best);
+        if (enough > near) {
+          if (outcome) (outcome.status = 'sealed'), (outcome.closed = closed);
+          return undefined;
+        }
+        if (bestH <= enough) {
+          if (outcome) outcome.status = 'near';
+          return wayTo(best);
+        }
       }
     }
     const k = open.pop();
     const [c, r] = cells.get(k)!;
     seen++;
-    if (isGoal(c, r)) return wayTo(k);
+    if (stats) stats.nodes++;
+    if (isGoal(c, r)) {
+      if (outcome) outcome.status = 'reached';
+      return wayTo(k);
+    }
     const hk = h(c, r);
     if (hk < bestH) (best = k), (bestH = hk);
-    if (bestH <= enough) return wayTo(best);
+    if (bestH <= enough) {
+      if (outcome) outcome.status = 'near';
+      return wayTo(best);
+    }
     const base = g.get(k)!;
     for (const [dc, dr, w] of DIRS) {
       let nc = c + dc;
@@ -207,7 +247,28 @@ export function* findRouteSteps(from: Cell, to: Cell, passable: (col: number, ro
     }
     yield;
   }
-  return bestH <= near ? wayTo(best) : undefined;
+  const wayToCell = (col: number, row: number): Cell[] | undefined => {
+    const tk = key(col, row);
+    return g.has(tk) ? wayTo(tk) : undefined;
+  };
+  if (open.size > 0 && seen >= maxNodes) {
+    if (outcome) {
+      outcome.status = 'exhausted';
+      outcome.nearWay = bestH <= near ? wayTo(best) : undefined;
+      outcome.explored = { g, wayTo: wayToCell };
+      return undefined;
+    }
+    return bestH <= near ? wayTo(best) : undefined;
+  }
+  if (bestH <= near) {
+    if (outcome) outcome.status = 'near';
+    return wayTo(best);
+  }
+  if (outcome) {
+    outcome.status = 'disconnected';
+    outcome.explored = { g, wayTo: wayToCell };
+  }
+  return undefined;
 }
 
 /** A doorway a body goes through off the middle of the tiles (T807): so far aside of it (tiles), `far` tiles on. */
@@ -221,10 +282,17 @@ export interface Doorway {
  * on a way it was given to the same goal goes on with the rest of it, with no search (T299: a search for each tile walked costs); the
  * steps tried are kept as long, since the next search near there tries them again.
  */
+/** Negative cache radius (steps on the same bank from an exhausted search start, T821). */
+const FAIL_AREA_RADIUS = 8;
+
 export class RouteCache {
   private ways = new Map<string, { cells: Cell[] | undefined; at: number }>();
   /** The ways found to each goal (and body), the newest last: where a walker may already be. */
   private toGoal = new Map<string, Array<{ cells: Cell[]; at: number }>>();
+  /** Goals proven sealed inside a closed pocket (T821): unreachable from any tile outside `closed`. */
+  private sealedGoals = new Map<string, { closed: Set<string>; at: number }>();
+  /** Start regions proven unable to reach a goal (T821): whole disconnected component, or near-start core on an exhausted bank. */
+  private failedAreas = new Map<string, Array<{ tiles: Set<string>; at: number }>>();
   private steps = new Map<string, boolean>();
   /** The doorways off the middle of the tiles (T807), by tile and direction: how far aside, how many tiles on; or none. */
   private doorways = new Map<string, Doorway | false>();
@@ -234,11 +302,16 @@ export class RouteCache {
   private tiles = new Map<string, boolean>();
   private stepsAt = 0;
   /** The searches under way (T658), by start and goal: each goes on where it got to at the next tick that has tests left. */
-  private pending = new Map<string, { search: Generator<void, Cell[] | undefined, void>; at: number }>();
+  private pending = new Map<string, { search: Generator<void, Cell[] | undefined, void>; at: number; fail?: { outcome?: RouteOutcome } }>();
+  /** Searches, nodes visited, cache hits and crossing fallbacks since boot (T821). */
+  readonly stats: RouteStats = emptyRouteStats();
+  private readonly failTtl: number;
   constructor(
     private ttl = 600,
     private max = 512,
-  ) {}
+  ) {
+    this.failTtl = Math.max(ttl * 2, 1200);
+  }
 
   /** `body` tells apart the ways of bodies of different sizes. */
   get(from: Cell, to: Cell, now: number, find: () => Cell[] | undefined, body = ''): Cell[] | undefined {
@@ -249,9 +322,9 @@ export class RouteCache {
 
   /**
    * As `get`, with the search in steps (T658): it goes on while `go` says there are tests left in this tick, and where it has not finished it waits
-   * for the next one (`ROUTE_WAIT`), kept where it got to.
+   * for the next one (`ROUTE_WAIT`), kept where it got to. Optional `fail` receives the failure proof when the search returns `undefined` (T821).
    */
-  seek(from: Cell, to: Cell, now: number, search: () => Generator<void, Cell[] | undefined, void>, go: () => boolean, body = ''): Cell[] | undefined | typeof ROUTE_WAIT {
+  seek(from: Cell, to: Cell, now: number, search: () => Generator<void, Cell[] | undefined, void>, go: () => boolean, body = '', fail?: { outcome?: RouteOutcome }): Cell[] | undefined | typeof ROUTE_WAIT {
     const { k, goal, known, cells } = this.remembered(from, to, now, body);
     if (cells !== ROUTE_WAIT) return cells;
     let p = this.pending.get(k);
@@ -259,7 +332,7 @@ export class RouteCache {
       if (!go()) return ROUTE_WAIT;
       // The oldest under way go first, beyond a few: who asked them has moved on, or will ask again.
       for (const [old, q] of this.pending) if (this.pending.size >= 64 || now - q.at > this.ttl) this.pending.delete(old);
-      p = { search: search(), at: now };
+      p = { search: search(), at: now, fail };
       this.pending.set(k, p);
     }
     p.at = now;
@@ -267,27 +340,75 @@ export class RouteCache {
       const r = p.search.next();
       if (!r.done) continue;
       this.pending.delete(k);
+      if (r.value === undefined && p.fail?.outcome) this.keepFailure(goal, p.fail.outcome, now);
       return this.keep(k, goal, known, r.value, now);
     }
     return ROUTE_WAIT;
   }
 
+  /** Whether a cached positive path (or slice of one in `toGoal`) already covers `(from, to, body)` (T821). */
+  hasPath(from: Cell, to: Cell, now: number, body = ''): boolean {
+    const goal = `${to[0]},${to[1]}${body && `@${body}`}`;
+    const hit = this.ways.get(`${key(from[0], from[1])}>${goal}`);
+    if (hit && hit.cells && now - hit.at <= this.ttl) return true;
+    const known = this.toGoal.get(goal);
+    return !!known?.some((w) => now - w.at <= this.ttl && w.cells.some(([c, r]) => c === from[0] && r === from[1]));
+  }
+
   /** What is kept for a start and a goal: the way, or the rest of a way already found to the goal that passes there; `ROUTE_WAIT` if nothing. */
   private remembered(from: Cell, to: Cell, now: number, body: string) {
     const goal = `${to[0]},${to[1]}${body && `@${body}`}`;
-    const k = `${from[0]},${from[1]}>${goal}`;
+    const startKey = key(from[0], from[1]);
+    const k = `${startKey}>${goal}`;
     const known = (this.toGoal.get(goal) ?? []).filter((w) => now - w.at <= this.ttl);
     const hit = this.ways.get(k);
-    if (hit && now - hit.at <= this.ttl) return { k, goal, known, cells: hit.cells };
+    if (hit && now - hit.at <= (hit.cells ? this.ttl : this.failTtl)) {
+      if (hit.cells) this.stats.hits++;
+      else this.stats.negHits++;
+      return { k, goal, known, cells: hit.cells };
+    }
+    const sealed = this.sealedGoals.get(goal);
+    if (sealed && now - sealed.at <= this.failTtl && !sealed.closed.has(startKey)) {
+      this.stats.negHits++;
+      return { k, goal, known, cells: undefined };
+    }
+    const areas = this.failedAreas.get(goal);
+    if (areas?.some((a) => now - a.at <= this.failTtl && a.tiles.has(startKey))) {
+      this.stats.negHits++;
+      return { k, goal, known, cells: undefined };
+    }
     for (let j = known.length - 1; j >= 0; j--) {
       const i = known[j].cells.findIndex(([c, r]) => c === from[0] && r === from[1]);
       if (i >= 0) {
         const cells = known[j].cells.slice(i);
         this.remember(k, cells, now);
+        this.stats.hits++;
         return { k, goal, known, cells };
       }
     }
     return { k, goal, known, cells: ROUTE_WAIT as Cell[] | undefined | typeof ROUTE_WAIT };
+  }
+
+  /** Records a negative proof so strolling walkers near the same bank do not re-run a failed search at every step (T821). */
+  private keepFailure(goal: string, outcome: RouteOutcome, now: number): void {
+    if (outcome.status === 'sealed' && outcome.closed) {
+      if (this.sealedGoals.size >= 128) this.sealedGoals.delete(this.sealedGoals.keys().next().value!);
+      this.sealedGoals.set(goal, { closed: outcome.closed, at: now });
+      return;
+    }
+    if ((outcome.status === 'disconnected' || outcome.status === 'exhausted') && outcome.explored) {
+      const tiles = new Set<string>();
+      for (const [tk, cost] of outcome.explored.g) {
+        if (outcome.status === 'disconnected' || cost <= FAIL_AREA_RADIUS) tiles.add(tk);
+      }
+      if (!tiles.size) return;
+      const list = (this.failedAreas.get(goal) ?? []).filter((a) => now - a.at <= this.failTtl);
+      list.push({ tiles, at: now });
+      if (list.length > 4) list.shift();
+      this.failedAreas.delete(goal);
+      if (this.failedAreas.size >= 128) this.failedAreas.delete(this.failedAreas.keys().next().value!);
+      this.failedAreas.set(goal, list);
+    }
   }
 
   private remember(k: string, cells: Cell[] | undefined, now: number): void {
@@ -352,6 +473,8 @@ export class RouteCache {
   clear(): void {
     this.ways.clear();
     this.toGoal.clear();
+    this.sealedGoals.clear();
+    this.failedAreas.clear();
     this.steps.clear();
     this.tiles.clear();
     this.doorways.clear();
