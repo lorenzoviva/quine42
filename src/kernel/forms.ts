@@ -34,6 +34,8 @@ import { OPENING_SEEDS, openingPool, type OpeningEntry, type OpeningPiece, type 
 import { complexDoors, type DoorLeaf } from './doors';
 import { BRICK_VPT, type BrickProp } from './bricks';
 import { COMPLEX_SEED_AUTHOR, completeUseRules, complexSeedInterior, furnishComplexSteps } from './complexinterior';
+import { SEED_FURNISHING, type Furnishing } from './furniture';
+import { furnishingOf } from './settingsdata';
 import { CELLAR_RULE, CELLAR_SEED_AUTHOR, cellarSeedRule, houseCellar } from './cellar';
 import { readRoleInteriors, roleAuthor } from './roleinteriors';
 import { readRole, type Role } from './distributions';
@@ -1585,6 +1587,11 @@ export class Forms {
   private offered?: string[];
   /** The interiors by role of the world (T663, `world/interiors.json`), read without trusting them on every load of the files. */
   private byRole = new Map<Role, InteriorSpec>();
+  /**
+   * The furniture of this world, its kinds and what every function of a room takes (T778, `world.settings`): what the rules of the rooms read,
+   * here and on every client, and what the director of the library asks the Forge for.
+   */
+  furnishing: Furnishing = SEED_FURNISHING;
   /** Whether the world is of the void (T683, `nature.geography`): the kernel's cellar rule is the storeroom's. */
   private voidWorld = false;
   /** The setting whose generic houses this universe wears (T712, `genericSettingOf`). */
@@ -1605,6 +1612,7 @@ export class Forms {
     this.interiors.clear();
     this.offered = undefined;
     this.byRole = readRoleInteriors(files);
+    this.furnishing = furnishingOf(files);
     try {
       this.voidWorld = (JSON.parse(files['universe.json'] ?? '{}') as { nature?: { geography?: unknown } })?.nature?.geography === 'void';
     } catch {
@@ -1973,7 +1981,7 @@ export class Forms {
   /** The kernel's interior of a complex without the Scenografo's (T646), from the library's furniture; undefined for any other model. */
   private seedInterior(model: string): InteriorSpec | undefined {
     if (!this.complexAt(model)) return undefined;
-    return complexSeedInterior(this.catalogue());
+    return complexSeedInterior(this.catalogue(), this.furnishing);
   }
 
   /** The furniture the library offers now with its names (`furniture`), as the kernel's rules read it. */
@@ -2026,7 +2034,7 @@ export class Forms {
       const below = cellar && !spec.rules.some((r) => r.room === 'cellar' && !r.stratum) ? [cellar] : [];
       // The Scenografo's rules of a complex take what a function must have from the library as it is now (T711, `completeUseRules`): the
       // table and the chairs of a kitchen it chose before the library had them.
-      const own = fallback.length && this.complexAt(model) ? completeUseRules(spec.rules, this.catalogue(), fallback) : spec.rules;
+      const own = fallback.length && this.complexAt(model) ? completeUseRules(spec.rules, this.catalogue(), fallback, this.furnishing) : spec.rules;
       const rules = [...own, ...fallback, ...below];
       const furniture: Record<string, FormRequest> = {};
       for (const id of furnitureOf(rules)) {

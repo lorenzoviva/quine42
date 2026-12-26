@@ -28,7 +28,7 @@ aggiunge qualcosa al gioco.
   nel pilota di questa norma (prima era `serviceTick`, i cavalli dell'ippodromo nel kernel).
 - **Il kernel non riconosce le cose di un mondo dal nome.** Legge un campo dichiarato (`role`, `tags`, `spot`, `vehicle`…), che il Concilio
   scrive e il validatore esige. Le espressioni regolari su parole italiane e inglesi che ci sono (111 in 26 file il 23/12/2026; 96 in 22 file dopo
-  `world.society`, ADR-0425) non crescono: le conta il test del Contratto, file per file, e chi ne porta nei dati abbassa la riga del suo file. Restano dove riparano un universo di prima.
+  `world.society`, ADR-0425; 62 in 20 dopo `world.settings`, ADR-0443) non crescono: le conta il test del Contratto, file per file, e chi ne porta nei dati abbassa la riga del suo file. Restano dove riparano un universo di prima.
 - **Nel seme, i dati prima di Lua.** Tre forme, in quest'ordine: **dati** (un modulo `data` col suo schema: nessun costo a tick, il motore che
   li legge resta TypeScript), **programma** (MarkovJunior, per ciò che ha una forma), **Lua** (per ciò che decide: a eventi o a ritmo lento).
   La soglia è misurata: un attraversamento fra Lua e il kernel costa 3-10 µs (leggere un campo di un componente 1, ADR-0435), centinaia di volte una chiamata TypeScript; un sistema Lua che ne fa
@@ -78,8 +78,10 @@ l'universo non lo tocca, un file nuovo arriva, un file riscritto o cancellato re
 - **Niente di K1 o K2 va nel seme**: una correzione di sicurezza non raggiunge l'universo che ha riscritto quel file.
 - **I dati che entrano nella derivazione di un luogo** (un ambiente, un timbro) seguono la regola degli ambienti (ADR-0211): ciò che
   l'universo ha resta com'è, dal seme arrivano solo le voci nuove; le generazioni di prima le legge il kernel dal seme impacchettato.
-- **Un catalogo che il kernel legge prima che un universo esista** (i temi della Genesi) lo legge dal seme impacchettato (`bundledFiles`).
-- **Mai un'espressione regolare in un dato** che il Concilio può scrivere: liste di parole, confrontate dal kernel.
+- **Un catalogo che il kernel legge prima che un universo esista** (i temi della Genesi) lo legge dal seme impacchettato (`themes.ts` importa il solo
+  JSON di `world.settings`).
+- **Mai un'espressione regolare in un dato** che il Concilio può scrivere: liste di parole, confrontate dal kernel (`src/kernel/wordlists.ts`:
+  `words` parole intere e `stems` radici, per lingua; `wordsErrors`, `WORD_LIMITS`).
 
 ## Il Contratto fra il kernel e gli universi
 
@@ -187,5 +189,6 @@ corpo murato (→ [`contratto.md`](contratto.md#le-cose-che-restano-e-le-loro-fo
 E ci sono **i tasti, la mira e la linea di vista** (`input.pressed`, `input.aim`, `world.los`, `world.cast`, il campo `aim`, [ADR-0433](../adr/0433-i-tasti-la-mira-e-la-linea-di-vista.md), → [`contratto.md`](contratto.md#i-tasti-la-mira-e-la-linea-di-vista)).
 E ci sono **i suoni e gli effetti** (`world.sound`, `world.flash`, [ADR-0439](../adr/0439-i-suoni-e-gli-effetti-da-lua.md), → [`contratto.md`](contratto.md#i-suoni-e-gli-effetti)): con loro ogni primitiva della fase I c'è.
 E ci sono **i timbri nei dati del seme** (`world.stamps`, 10 forme × 3 generazioni, generazioni di prima dal seme impacchettato K4, regola degli ambienti, schema nel validatore e forme nuove `new_stamps` dal Cartografo, [ADR-0441](../adr/0441-i-timbri-nei-dati-del-seme.md), → [`geografia.md`](geografia.md)).
-Non ci sono ancora: le librerie `lib.*`, i cataloghi e le procedure `dungeon`/`lair` come programmi nel seme, l'Ingegnere a turni, un compito che scriva un impianto o
+E ci sono **i cataloghi delle ambientazioni** (`world.settings`: i temi della Genesi, letti sempre dal seme impacchettato; i mezzi, i mobili e ciò che ogni stanza prende, dell'universo; liste di parole per lingua al posto di 34 espressioni, [ADR-0443](../adr/0443-i-cataloghi-nei-dati-del-seme.md), → [`concilio.md`](concilio.md)).
+Non ci sono ancora: le librerie `lib.*`, le procedure `dungeon`/`lair` come programmi nel seme, l'Ingegnere a turni, un compito che scriva un impianto o
 un ipogeo. Sono la catena dello step 46, un task per voce.

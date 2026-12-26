@@ -54,6 +54,11 @@ const MANIFEST = JSON.stringify({
   loot: { comune: { segreto: SECRET } },
   layouts: { bosco: { name: 'Bosco', description: 'Alberi.', program: SECRET, card: { author: 'a', payer: 'b', holder: 'c' } } },
   cases: [{ title: SECRET }],
+  themes: { medievale: { name: SECRET, text: [SECRET] } },
+  timeless: [SECRET],
+  rides: { own: [{ key: 'own-land', medium: 'land', request: SECRET }] },
+  furniture: { table: { words: { it: { stems: ['tavol'] } }, essential: ['kitchen'], uses: ['kitchen'], home: true, request: SECRET, segreto: SECRET } },
+  rooms: { kitchen: { use: 'kitchen', count: 1, things: ['table'], segreto: SECRET } },
   campoNuovo: SECRET,
 });
 const FILES = { 'universe.json': CONFIG, 'modules/npc.sonda/manifest.json': MANIFEST, 'modules/npc.sonda/logic.lua': `-- ${SECRET}\nreturn {}\n` };
@@ -72,7 +77,10 @@ describe('ciò che esce verso il giocatore', () => {
     expect(m.items[0].actions[0].effects).toEqual([{ type: 'message' }]);
     expect(m.tiles.g).toEqual({ name: 'Prato', color: '#00ff00', solid: false, actions: [{ id: 'scava', label: 'Scava', effects: [{ type: 'message' }] }] });
     expect(m.spells['luce fuoco']).toEqual({ name: 'Lampo', description: 'Un lampo.', cost: 2 });
-    for (const field of ['logic', 'persona', 'lore', 'context', 'spawn', 'inventory', 'drops', 'fragments', 'interaction', 'container', 'components', 'loot', 'layouts', 'casi', 'origin', 'prompts', 'campoNuovo']) expect(m[field], field).toBeUndefined();
+    // The furniture of the rooms (T778): the words that name it and what a room takes, never what is asked of the Forge.
+    expect(m.furniture).toEqual({ table: { words: { it: { stems: ['tavol'] } }, essential: ['kitchen'] } });
+    expect(m.rooms).toEqual({ kitchen: { use: 'kitchen', count: 1, things: ['table'] } });
+    for (const field of ['themes', 'timeless', 'rides', 'logic', 'persona', 'lore', 'context', 'spawn', 'inventory', 'drops', 'fragments', 'interaction', 'container', 'components', 'loot', 'layouts', 'casi', 'origin', 'prompts', 'campoNuovo']) expect(m[field], field).toBeUndefined();
   });
 
   it('V-012 un file che non si legge non esce com\'è', () => {

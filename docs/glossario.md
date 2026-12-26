@@ -731,18 +731,18 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: `vehicle` nei manifest e come componente, `vehicles` in `world/state.json`, `medium` `water`/`land`/`void`/`rail` (T737), l'azione `board` («Sali a bordo», T448).
 
 ### Mezzi dell'ambientazione
-- **Inglese**: `SETTING_RIDES`, `SettingRide`, `settingRides`, `ridesLacking`, `isRide`, `asksRide`, `RIDES_FLOOR`, `GENESIS_RIDES`, `growRides`, il genere `rides` della libreria
+- **Inglese**: `SETTING_RIDES`, `SEED_RIDES`, `SettingRide`, `settingRides`, `ridesOf`, `ridesLacking`, `isRide`, `asksRide`, `RIDES_FLOOR`, `GENESIS_RIDES`, `growRides`, il genere `rides` della libreria
 - **Definizione**: i veicoli che la gente di un mondo usa, come il suo tempo li ha: per ognuno dei sette temi della Genesi un elenco (la città moderna motorino, moto, bicicletta, utilitaria, barca; il medioevo carretto, carro, barca…), per un tema scritto a mano uno suo su terra e uno sull'acqua. La Genesi chiede alla Fucina i primi tre che il cast non chiede, l'arricchimento della libreria quelli che una libreria di prima non ha; il compositore li parcheggia dove la gente vive (T678, ADR-0364).
-- **Dove vive**: `src/kernel/rides.ts`, `src/kernel/library.ts`, `src/kernel/agents/genesis.ts`, `src/kernel/kernel.ts`
+- **Dove vive**: `universe/modules/world.settings/manifest.json` (`rides`, dal T778), `src/kernel/rides.ts`, `src/kernel/settingsdata.ts`, `src/kernel/library.ts`, `src/kernel/agents/genesis.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: `parco veicoli`, `flotta` (un mondo non ha una flotta: ha i mezzi del suo tempo), `mezzi d'epoca`
-- **Fermo**: niente su disco né sul filo: le chiavi (`scooter`, `cart`…) solo nelle mancanze della libreria.
+- **Fermo**: `rides` in `world.settings` con `key`, `medium`, `request`, `words` e la chiave `own`; niente sul filo: le chiavi (`scooter`, `cart`…) anche nelle mancanze della libreria.
 
 ### Mobili per funzione
-- **Inglese**: `FURNITURE_KINDS`, `FurnitureKind`, `wantedFurniture`, `furnitureLacking`, `ESSENTIAL_FURNITURE`, `FURNITURE_PIECE`, `ForgePiece`, `growFurniture`, `completeUseRules`, il genere `furniture` della libreria
+- **Inglese**: `FURNITURE_KINDS`, `FurnitureKind`, `FurnitureSpec`, `Furnishing`, `furnishingOf`, `wantedFurniture`, `furnitureLacking`, `essentials`, `FURNITURE_PIECE`, `ForgePiece`, `growFurniture`, `completeUseRules`, il genere `furniture` della libreria
 - **Definizione**: le cose che una stanza di una funzione chiede (il tavolo, la sedia, il letto, l'armadio, il fornello, la credenza; in un mondo di complessi anche il bancone e lo scaffale), lette nei nomi dei mobili della libreria. Quelle che la libreria non ha le chiede l'arricchimento: la Fucina forgia il mobile nel tempo del mondo, lo Scultore (il Mobiliere) il suo modello; le regole del kernel per funzione, e quelle dello Scenografo completate con ciò che una funzione deve avere, lo mettono nelle stanze appena c'è (T711, ADR-0389).
-- **Dove vive**: `src/kernel/furniture.ts`, `src/kernel/complexinterior.ts`, `src/kernel/library.ts`, `src/kernel/kernel.ts`
+- **Dove vive**: `universe/modules/world.settings/manifest.json` (`furniture`, `rooms`, dal T778), `src/kernel/furniture.ts`, `src/kernel/settingsdata.ts`, `src/kernel/complexinterior.ts`, `src/kernel/library.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: `arredamento` per il genere (è ciò che le regole fanno), `mobilio`
-- **Fermo**: `role: "furniture"` nei manifest dei mobili forgiati; le chiavi (`table`, `chair`…) solo nelle mancanze della libreria e nei passi del generatore (`libreria:furniture:table`).
+- **Fermo**: `role: "furniture"` nei manifest dei mobili forgiati; `furniture` e `rooms` in `world.settings`; le chiavi (`table`, `chair`…) anche nelle mancanze della libreria e nei passi del generatore (`libreria:furniture:table`).
 
 ### Ormeggio
 - **Inglese**: `berths`, `atBerth`, `leaveBerth`, `placeVehicle`, `vehicleSpot`, `parkingGround`, `MAX_PARKED`, `parkedCount`
@@ -3653,10 +3653,18 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: nessuno
 
 ### Ambientazione
-- **Inglese**: `WorldTheme`, `WORLD_THEMES`, `themeOfText`
-- **Definizione**: uno dei testi di tema tra cui si sceglie alla Genesi, con la natura del mondo che porta; di una Genesi restano il tema e la natura.
-- **Dove vive**: `src/kernel/themes.ts`, `src/ui/genesis.ts`
+- **Inglese**: `WorldTheme`, `ThemeSpec`, `WORLD_THEMES`, `themeOfText`, `SETTINGS_MODULE`
+- **Definizione**: uno dei testi di tema tra cui si sceglie alla Genesi, con la natura del mondo che porta; di una Genesi restano il tema e la natura. Dal T778 (ADR-0443) i temi sono dati del modulo di base `world.settings`, letti sempre dal seme impacchettato, coi mezzi e i mobili di ogni ambientazione accanto.
+- **Dove vive**: `universe/modules/world.settings/manifest.json` (`themes`, `timeless`), `src/kernel/themes.ts`, `src/kernel/settingsdata.ts`, `src/ui/genesis.ts`
 - **Da non usare**: nessuno
+- **Fermo**: gli id dei temi (`medievale`, `steampunk`, `moderno`, `futuristico`, `western`, `pirates`, `space`), chiavi anche di `rides`; i loro testi, da cui un universo si riconosce.
+
+### Lista di parole
+- **Inglese**: `WordsByLanguage`, `WordList` (`words`, `stems`), `namesOne`, `tokensOf`, `wordsErrors`, `WORD_LIMITS`
+- **Definizione**: le parole che riconoscono una cosa del mondo dal suo nome, scritte in un dato: per lingua, parole intere (`words`) e radici (`stems`), anche frasi. Il kernel spezza il nome in parole e le confronta, entro un tetto a quante e a quanto lunghe; mai un'espressione regolare, che un file del Concilio non può contenere (T778, ADR-0443).
+- **Dove vive**: `src/kernel/wordlists.ts`, `universe/modules/world.settings/manifest.json`
+- **Da non usare**: «espressione», «modello» (di ricerca), «lessico» (sono le parole del mondo, `world/lexicon.md`)
+- **Fermo**: `words` e `stems` nei dati.
 
 ### Natura del mondo
 - **Inglese**: `nature`, `WorldNature`, `DEFAULT_NATURE`, `NATURE_ACCEPTS`, `repairNature`, `keepNature`, `chooseNature`, `world.nature`; i campi `geography` (`Geography`), `sky` (`Sky`), `day`, `gravity`, `oxygen`; il segno `nature` dei piani (la bozza disegnata col rilievo e la geografia del mondo, ADR-0288)

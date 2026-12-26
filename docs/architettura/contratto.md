@@ -838,6 +838,11 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `loot` | data | — | `content.recipes`, `rune.invent` | The loot tables. |
 | `layouts` | data | `validateEnvironment` | `genesis.layouts`, `genesis.strata`, `cartographer.environment`, `environment.recut` | The environments: each its program and, where it has them, `strata`, `street`, `biome`, `band`, `grid`, `air`. |
 | `stamps` | data | `stampsErrors` | autore, `genesis.layouts`, `cartographer.environment` | The stamp shapes of the environments: fixed grids of role letters (`rows`) or parametric houses (`house`), with the earlier generations (`at20`, `at16`) read from the bundled seed. |
+| `themes` | data (`world.settings`) | `themesErrors` | autore | The themes of the Genesis by id: `name`, `text` (its lines), `nature`, `hydro`. The first is the seed's own. |
+| `timeless` | data (`world.settings`) | `timelessErrors` | autore | The environments of the seed that belong to no age. |
+| `rides` | data (`world.settings`) | `ridesErrors` | autore | What the people of a setting ride, by the id of its theme (`own`: a theme written by hand), the most common first: `key`, `medium`, `request` (what the Forge is asked), `words` (whole words and stems by language that recognise one by its name). |
+| `furniture` | data (`world.settings`) | `furnitureErrors` | autore | The kinds of furniture by key, the most needed first: `uses`, `essential`, `home`, `used`, `request` (without it, only recognised), `words`. |
+| `rooms` | data (`world.settings`) | `roomsErrors` | autore | What a function of a room (`use`) or a zone (`zone`) of a complex takes: `things` (kinds of `furniture`, or words), `count`. |
 | `distributions` | data | `distributionsErrors` | `genesis.distributions`, `library.region` | The weights of the roles of a region. |
 | `commons` | data | `distributionsErrors` | `genesis.distributions`, `library.region` | The commons: the free environments outside the regions. |
 | `bricks` | data | `brickSetErrors` | autore, `set.brick` | A structural set: the bricks a complex is woven of, each its program in `bricks/`. |
@@ -863,7 +868,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `actions` | entity | `parseManifest`, `validateEffects` | `forge.concept`, `action.judge` | What one can do to it from the menu: `id`, `label`, `requires`, `effects`. |
 | `cases` | system | `cleanCases` | `mechanic.design` | The cases of a system: small scenes the bench runs with the real code. |
 
-65 campi. Quelli che nessun compito del Concilio scrive, col motivo:
+70 campi. Quelli che nessun compito del Concilio scrive, col motivo:
 
 - `singleton`: only the modules the kernel calls by name have one
 - `persist`: what lasts for a generated module is its store (`world.store_set`): the rollback of the seed's own state is not the Council's to say
@@ -871,6 +876,11 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 - `spot`: the furniture of the nets is the seed's; a kind of net of the Council names the spots, not the things
 - `drops`: a generated thing leaves what its code says
 - `fragments`: the canon of the runes is the kernel's language: the Council invents runes of magic (`rune.invent`), not lines of code
+- `themes`: the kernel reads them from the seed it is made of, before a universe exists; the theme of a world is its `prompts/theme.md`
+- `timeless`: only a Genesis reads them, from the seed the kernel is made of
+- `rides`: the Council fills the library with what this says it lacks (`forge.concept`); what a world should have is its author's
+- `furniture`: the Council fills the library with what this says it lacks (`forge.concept`); what a world should have is its author's
+- `rooms`: the Scenografo chooses the furniture of a building or of a role (`interior.design`); this is what the kernel puts where it has not
 - `under`: the Architect writes the underground of a massing (`genesis.under`), inside the set the author gave
 - `premises`: the premises are the author's: the Council writes within them (ADR-0301)
 - `underPremises`: the premises are the author's: the Council writes within them (ADR-0317)
@@ -1065,6 +1075,9 @@ testo lo aggiorna chi tocca il campo, e nessun test lo tiene.
 `ui` (pannello: `title`, `elements`), `spawn`, `persona`, `unique`, `takeable` (si prende e si sposta, ADR-0168), `vehicle` (`medium` `water|land|void|rail`, `speed`, `accel`, `turn`, `draught` `shallow|deep`, ADR-0227; `sail` 0-1 sull'acqua, la spinta dal vento, ADR-0255; `toughness` 0,25-4 e `sink` 2-30 s, lo scafo e l'affondare, ADR-0333), `ladder` (`true` o `{ reach }`, ADR-0305), `net` (un tipo di rete, ADR-0390; `service.ride`, `service.vehicle`/`coach`, ADR-0420), `inventory` (id di oggetti), `item`, `context`, `lore`, `tags`, `role` e `weight` (il ruolo su un asse chiuso e il peso fra le cose del ruolo, anche nell'indice dei modelli, ADR-0345), `spot` (i posti, ADR-0399), `drops`,
 `origin`; generatori: `tiles` (`id` interno dal contratto 0.2, `name` nella lingua del mondo, `color`, `solid`, `layer`, `indoor`, `speed`, `model`, `actions`, `ripens`; dal contratto 0.10 `cross` `walk|swim|none`, e dove si nuota `depth` `shallow|deep|reef` (la secca, ADR-0230) e `fatigue`; `air`, ADR-0224; `grain` (le macchie del suolo, ADR-0267), `cover` (la copertura, ADR-0269; solo aspetto, → `mondo3d.md`); `name` e `look` di un tipo ancora da scolpire, ADR-0275; `inset` (il rientro della cima, ADR-0271), `align` (i bracci verso i vicini, ADR-0280), solo aspetto; `cut` 1-2, i livelli che scende dove il layout lo scrive, un dislivello vero entro il gradino, solo il suolo che si cammina, mai `g`, nei piani col segno `cuts`, ADR-0284; `windborne`, ciò che il vento ne stacca, particelle o cose con la deriva, ADR-0294 → `automi.md`),
 `roof`, `commonHouse`, `strata` (i terreni sotto il suolo, `layer: 'stratum'`, ADR-0091), `coverByName` (`false`: niente copertura dal nome per i terreni che non la dicono, l'interruttore del master, ADR-0275); dati: `items` (anche `model`, `look`, `container`, `actions`, `slot`, `bonus`, effetti `mana`, `decoration`, da tenere, ADR-0251), `recipes`, `loot`, `bricks` (il set strutturale: le lettere, i tasselli coi ruoli della massa, i `tags`, i `props` e il `program` in `bricks/<nome>.xml`, ADR-0295; `storey`, l'altezza dei piani dei suoi complessi, ADR-0297), `under` accanto (il set del sottosuolo, `layer: "under"`, i programmi in `under/`, ADR-0306; `underPremises`, le reti che i suoi sottosuoli scavano e la quota delle cantine, ADR-0317), `massings` e `typologies` accanto (le masse dei complessi coi programmi in `massings/`, ciò che un edificio sceglie, ADR-0297; `typologies[].massings`, le masse che una tipologia del Concilio veste; `massings[].landmark`, la torre a sé, ADR-0313; `premises.storeyShares`, le quote dei piani, `premises.attic`, gli attici (ADR-0395), e `typologies[].storeys`, ADR-0365; gli ornamenti e `palette.glass`, solo aspetto, ADR-0318), `units` e `plans` (tipi di unità coi minimi e programmi dei piani in `plans/`, `typologies[].plan`, ADR-0386), `quarters` (i quartieri delle regioni: i pesi delle masse, delle tipologie e delle varianti dei vani, `bricks[].variantOf`, ADR-0302), `layouts` (ognuno col suo `program` e, facoltativi, `strata`, il programma degli strati, ADR-0249, `street` `{ width, sidewalk }`, le strade larghe, ADR-0271, `biome`, i biomi della bozza su cui sta, ADR-0345, `band`, la fascia, ADR-0384, `grid`, le vie, ADR-0396), `distributions` e `commons` (i pesi dei ruoli di una regione, `region.distribution`, e le terre comuni a contrade, ADR-0345), `fragments`, `runes`, `spells`, `jobs` (ADR-0140), `precincts` (gli impianti, ADR-0402), `delves` (gli ipogei, coi loro `units` e `plans`, ADR-0406).
+
+I cataloghi delle ambientazioni (`themes`, `timeless`, `rides`, `furniture`, `rooms`, ADR-0443) stanno solo nel modulo dati `world.settings`: ovunque altrove il
+validatore li rifiuta (→ [`concilio.md`](concilio.md)).
 
 ### L'API Lua
 

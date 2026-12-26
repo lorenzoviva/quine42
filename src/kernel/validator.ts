@@ -59,6 +59,8 @@ import { netPremisesFieldErrors } from './netgenesis';
 import { precinctErrors } from './precinct';
 import { delveModuleErrors } from './delve';
 import { biomeErrors, distributionsErrors, voiceErrors } from './distributions';
+import { SETTINGS_FIELDS } from './settingsdata';
+import { SETTINGS_MODULE } from './themes';
 import { societyErrors } from './societydata';
 import { panelErrors, panelsOf, usesOnUi } from './modulepanel';
 import { cutErrors } from './cut';
@@ -604,6 +606,13 @@ export class Validator {
     if (m.society !== undefined) {
       if (m.kind !== 'data') err('society vale solo in un modulo data');
       for (const e of societyErrors(m.society)) err(e);
+    }
+    // The catalogues of the settings (T778, ADR-0443): only in their module, closed values and plain words within their ceilings (never regexes).
+    for (const [field, errorsOf] of Object.entries(SETTINGS_FIELDS)) {
+      const said = (m as Record<string, unknown>)[field];
+      if (said === undefined) continue;
+      if (m.kind !== 'data' || m.id !== SETTINGS_MODULE) err(`${field} vale solo nel modulo data ${SETTINGS_MODULE}`);
+      for (const e of errorsOf(said, m.furniture)) err(e);
     }
     // The stamp shapes of the environments (T779): only in a data module, validated grids or houses obeying rule 10 and metre lots.
     if (m.stamps !== undefined) {

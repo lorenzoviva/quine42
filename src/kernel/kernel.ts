@@ -144,7 +144,8 @@ import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, L
 import { earthNameIssues, mergeWorldLexicon, readWorldLexicon, WORLD_LEXICON_FILE, worldOrigin, worldProperNames, writeWorldLexicon, type EarthNameIssue, type WorldWord } from './worldlexicon';
 import { CAST_FLOOR, COMMONS_TARGET, CONTENT_HOUR, floorAt, ITEMS_FLOOR, landDistance, REGION_CELL, THINGS_FLOOR, WATERS_TARGET, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
 import { SILL } from './railcar';
-import { COACH, isLineKey, lineCarsLacking, lineRequest, ridesLacking, settingRides, type LineCar, type ServedNet, type SettingRide } from './rides';
+import { COACH, isLineKey, lineCarsLacking, lineRequest, ridesLacking, settingRides, type LineCar, type RidesBySetting, type ServedNet, type SettingRide } from './rides';
+import { ridesOf } from './settingsdata';
 import { ROOM_USES } from './brickfabric';
 import { FURNITURE_PIECE, furnitureKind, furnitureLacking, usedFunctions, wantedFurniture } from './furniture';
 import { garageSpots, homeUnitOf, inUnit, wayHome, UNIT_ROLES } from './homes';
@@ -9647,7 +9648,7 @@ export class Kernel {
     const setting = this.settingRides();
     const commonsLive = free.some(([, l]) => settles(l));
     // A function the kinds of unit of its complexes use without furniture (T727): the bath, the sofa, the fitting booth, the vending machine.
-    const furnitureWanted = this.mirror ? [] : wantedFurniture(this.config.complexes === true, this.config.complexes === true ? usedFunctions(this.complexModule()?.units ?? [], ROOM_USES) : undefined);
+    const furnitureWanted = this.mirror ? [] : wantedFurniture(this.config.complexes === true, this.config.complexes === true ? usedFunctions(this.complexModule()?.units ?? [], ROOM_USES) : undefined, this.forms.furnishing.kinds);
     const furnitureMissing = furnitureLacking(furnitureWanted, this.forms.catalogue());
     // A name of the commons that fits a planet's environment is never given (T713): the commons are the orbit's.
     const orbit = this.layoutsOfBand(0);
@@ -9788,14 +9789,16 @@ export class Kernel {
 
   /**
    * The vehicles of the world's setting (T678, `settingRides`): those of its theme of the Genesis, else one of its own on land and one on the
-   * water; once for every set of files.
+   * water, as its module `world.settings` says them (T778, `ridesOf`: the seed's without it); once for every set of files.
    */
   settingRides(): SettingRide[] {
     const theme = this.files[this.config.theme];
-    if (this.ridesRead?.theme !== theme || this.ridesRead.geography !== this.config.nature.geography) this.ridesRead = { theme, geography: this.config.nature.geography, rides: settingRides(theme, this.config.nature.geography) };
+    const geography = this.config.nature.geography;
+    const catalogue = ridesOf(this.files);
+    if (this.ridesRead?.theme !== theme || this.ridesRead.geography !== geography || this.ridesRead.catalogue !== catalogue) this.ridesRead = { theme, geography, catalogue, rides: settingRides(theme, geography, catalogue) };
     return this.ridesRead.rides;
   }
-  private ridesRead?: { theme: string | undefined; geography: unknown; rides: SettingRide[] };
+  private ridesRead?: { theme: string | undefined; geography: unknown; catalogue: RidesBySetting; rides: SettingRide[] };
 
   /**
    * The vehicles of the Council the places of the world can have (T678): forged by it, not the seed's capsule, on a medium of the world; what runs
@@ -9939,7 +9942,7 @@ export class Kernel {
 
   async growFurniture(key: string): Promise<boolean> {
     if (this.forgesUsed >= this.config.ai.maxForges || this.generationHeld || this.paceHeld() || this.ai.name === 'offline') return false;
-    const kind = furnitureKind(key);
+    const kind = furnitureKind(key, this.forms.furnishing.kinds);
     if (!kind) return false;
     this.forgesUsed++;
     this.council.say('scenographer', 'propone', `alle stanze del mondo manca un mobile: ${kind.request}`, undefined, 'forge.concept');

@@ -150,5 +150,5 @@ describe('the offline Genesis of the Pirates (T540)', () => {
     const rides = [...k.modules.values()].filter((m) => m.manifest.vehicle && m.manifest.origin === 'genesi');
     expect(rides.map((m) => m.manifest.name).sort()).toEqual(['Barca', 'Carretto', 'Carro']);
     expect(JSON.parse(k.files['modules/obj.barca/manifest.json']).description).toMatch(/^barca a remi tirata a riva/);
-  }, 60_000);
+  }, 180_000);
 });

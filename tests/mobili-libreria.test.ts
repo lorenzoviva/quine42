@@ -10,7 +10,7 @@ import { bundledFiles } from '../src/kernel/bundle';
 import { completeUseRules, complexSeedInterior } from '../src/kernel/complexinterior';
 import { LIBRARY_STEP } from '../src/kernel/deferred';
 import { FormCache, Forms, InlineRunner } from '../src/kernel/forms';
-import { ESSENTIAL_FURNITURE, FURNITURE_KINDS, furnitureKind, furnitureLacking, isKind, wantedFurniture } from '../src/kernel/furniture';
+import { essentials, FURNITURE_KINDS, furnitureKind, furnitureLacking, isKind, wantedFurniture } from '../src/kernel/furniture';
 import { Kernel } from '../src/kernel/kernel';
 import { libraryDeficits, orderDeficits, type LibraryState } from '../src/kernel/library';
 import { libraryRoundSteps } from '../src/kernel/libraryround';
@@ -85,7 +85,7 @@ describe('i mobili che la libreria non ha (T711)', () => {
     expect(done[2]).toEqual({ use: 'living', furniture: ['credenza', 'prop-neapolis-bench', 'obj-tavolo', 'obj-sedia'], count: 5 });
     // What has its own, or no function, stays as it was.
     for (const i of [0, 3, 4, 5]) expect(done[i]).toBe(rules[i]);
-    expect(Object.keys(ESSENTIAL_FURNITURE)).toContain('kitchen');
+    expect(essentials('kitchen').map((k) => k.key)).toEqual(['table', 'chair']);
   });
 
   it('una funzione senza regola sua, che una regola generica prenderebbe prima, ha prima quella del kernel se ha il tavolo o la sedia', () => {

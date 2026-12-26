@@ -1,0 +1,501 @@
+{
+  "id": "world.settings",
+  "name": "Le ambientazioni del mondo",
+  "kind": "data",
+  "version": "0.1.0",
+  "description": "I cataloghi delle ambientazioni: i temi della Genesi, i mezzi che la gente di ogni ambientazione guida, i mobili di ogni stanza e le parole con cui si riconoscono in una libreria.",
+  "themes": {
+    "medievale": {
+      "name": "Medievale",
+      "text": [
+        "# Theme: The Kingdom of Valmora",
+        "",
+        "A quiet medieval kingdom: meadows, woods, lakes, hills, villages of simple folk, distant castles,",
+        "roads that lead to ever more different lands. Farmers, craftsmen, merchants, guards, village",
+        "mages, brigands in the woods, animals of the house and of the wood.",
+        "",
+        "Tone: concrete, warm, with a pinch of wonder. The world is alive and consistent, and for those who live in it, it is real.",
+        "Stories are born from the people: work, families, loves, debts, feasts, rivalries, journeys, beasts, magic.",
+        "Here and there, on the ground, lie the runes: slabs carved with a sign that gives off a faint light. People",
+        "pick them up, study them, sell them, fear them; what they really do is written in the canon of the runes."
+      ]
+    },
+    "steampunk": {
+      "name": "Steampunk",
+      "text": [
+        "# Theme: The Cities of Steam",
+        "",
+        "An age of steam and brass: brick cities under a sky of soot, railways on the viaducts, airships",
+        "moored to the towers, workshops that never sleep; outside, mines, countryside with boiler threshers, ports of",
+        "steamships. Engine drivers, stokers, watchmakers, loom girls, penniless inventors, newsboys, copper thieves,",
+        "draught horses and factory cats.",
+        "",
+        "Tone: concrete, warm, with a pinch of wonder. The world is alive and consistent, and for those who live in it, it is real.",
+        "Stories are born from the people: work, families, loves, debts, strikes, patents, rivalries, journeys.",
+        "Here and there, on the ground, lie the runes: slabs carved with a sign that gives off a faint light. Inventors try to",
+        "understand them, collectors pay well for them, the old fear them; some call what they do magic, others a science",
+        "yet to be written. What they really do is written in the canon of the runes."
+      ]
+    },
+    "moderno": {
+      "name": "Moderno",
+      "text": [
+        "# Theme: The Big City, the Nineties",
+        "",
+        "A big city in the nineties: blocks of flats and palazzi, avenues of plane trees, trams and the underground, building sites, shopping",
+        "centres; at the edges the ring road, the fields, the harbour, the hills where people go on Sundays. Barmen, tram drivers,",
+        "plumbers, shop girls, nurses, students, traffic wardens, taxi drivers, small-time swindlers, neighbourhood dogs and cats. Phone",
+        "boxes, local radio stations, video cassettes, mopeds.",
+        "",
+        "Tone: concrete, warm, with a pinch of wonder. The world is alive and consistent, and for those who live in it, it is real.",
+        "Stories are born from the people: work, families, loves, debts, evictions, neighbourhood feasts, rivalries, journeys.",
+        "Here and there, on the ground, lie the runes: slabs carved with a sign that gives off a faint light, on the lawn as",
+        "on the pavement. On the radio they laugh about them; kids pick them up, flea markets sell them, a professor or two",
+        "studies them, and whoever has spoken one tells it under their breath. What they really do is written in the canon of the runes."
+      ]
+    },
+    "futuristico": {
+      "name": "Futuristico",
+      "text": [
+        "# Theme: Neon on the Rain",
+        "",
+        "A metropolis of the future: glass towers, neon signs under a rain that never stops, suspended trains, markets",
+        "under the viaducts, vertical greenhouses; beyond the walls, flooded coasts and stretches of scrap. Repairers of automatons, shuttle",
+        "pilots, street cooks, unlicensed doctors, couriers, company guards, rooftop cats and crows.",
+        "",
+        "Tone: concrete, warm under the rain, with a pinch of wonder. The world is alive and consistent, and for those who live in it, it is real.",
+        "Stories are born from the people: work, families, loves, debts, shifts, smuggling, rivalries, journeys.",
+        "Here and there, on the ground, lie the runes: slabs carved with a sign that gives off a faint light, in the mud as",
+        "on the asphalt. The companies buy them, couriers smuggle them, street sellers sell fake ones; on the street",
+        "some call what they do magic, unashamed. What they really do is written in the canon of the runes."
+      ],
+      "nature": { "climates": ["temperate", "desert", "jungle"] }
+    },
+    "western": {
+      "name": "Far West",
+      "text": [
+        "# Theme: Dust and Rails",
+        "",
+        "The far west of the frontier: prairies of yellow grass, red canyons and mesas, rivers with fords, a railway that",
+        "is still being laid; towns of planks along a single street, with the saloon, the general store, the sheriff's office,",
+        "the stable and the church with a bell; around, ranches with corrals, mining camps in the hills, wagon trails, the",
+        "desert. Cowhands, ranchers, sheriffs and deputies, saloon keepers, farriers, prospectors, telegraph clerks, preachers,",
+        "schoolteachers, cardsharps, outlaws, horses, cattle, mules and coyotes. Revolvers and rifles are tools of the world, with their weight.",
+        "",
+        "Tone: concrete, warm, dusty, with a pinch of wonder. The world is alive and consistent, and for those who live in it, it is real.",
+        "Stories are born from the people: work, families, loves, debts, cattle drives, land claims, feuds, robberies, journeys.",
+        "Here and there, on the ground, lie the runes: slabs carved with a sign that gives off a faint light, in the dust as",
+        "in the riverbed. Prospectors pick them up with the nuggets, the store buys them by weight, the preacher warns against them;",
+        "whoever has spoken one does not boast of it at the bar. What they really do is written in the canon of the runes."
+      ],
+      "nature": { "relief": "true", "climates": ["temperate", "desert", "jungle"] },
+      "hydro": { "rain": 0.55, "evaporation": 1.3, "stream": 8, "dryBeds": true }
+    },
+    "pirates": {
+      "name": "Pirati",
+      "text": [
+        "# Theme: The Islands of the Brethren",
+        "",
+        "An archipelago of warm seas in the age of sail: islands scattered over open water, a long swim from one another,",
+        "with cays and sandbanks between the farthest; harbour towns of timber and coral stone, quays with ships at anchor in the bay,",
+        "shipyards, taverns of the port, a fort on the headland, plantations, palm beaches, jungle in the heart of the islands,",
+        "wrecks on the shoals. Sailors, boatswains, ship's cooks, carpenters, fishermen, smugglers, harbour masters, tavern",
+        "keepers, governors' soldiers, freebooters, parrots, goats, crabs and ship's cats. Pistols and cutlasses are tools of the world, with their weight.",
+        "",
+        "Tone: concrete, warm, salty, with a pinch of wonder. The world is alive and consistent, and for those who live in it, it is real.",
+        "Stories are born from the people: work, crews, families, loves, debts, shares of a prize, mutinies, rivalries, voyages told on the quay.",
+        "Here and there, on the ground, lie the runes: slabs carved with a sign that gives off a faint light, in the sand as",
+        "in the jungle. Sailors keep them for luck, smugglers trade them, harbour masters tax them; whoever has spoken",
+        "one tells it only to their own crew. What they really do is written in the canon of the runes."
+      ],
+      "nature": { "geography": "archipelago", "relief": "true", "climates": ["temperate", "desert", "jungle"] }
+    },
+    "space": {
+      "name": "Spazio",
+      "text": [
+        "# Theme: The Routes Among the Stars",
+        "",
+        "Stations of riveted plating, docking bays, corridors and glass greenhouses hanging in the void among the stars;",
+        "around them, airless asteroids of rock, regolith and ice worked by miners; at every docking edge, capsules and",
+        "shuttles moored over the void to cross between stations and asteroids or descend to the planets below — ochre",
+        "frontier worlds, frozen moons and warm low-gravity seas. Inside the stations, domes and capsules the air is warm",
+        "and breathable; outside on the asteroids and open outer gratings there is no air, so crews carry oxygen canisters",
+        "and wear pressurized suits. Dockhands, shuttle pilots, hull mechanics, greenhouse growers, asteroid miners, medics,",
+        "quartermasters, salvage traders, signal operators, station wardens and ship's cats.",
+        "",
+        "Words of this world: instruments and trade have concrete names — navigation uses course, chart and compass-dial;",
+        "panels have screens, gauges, switches and relays; stations talk by radio, beacon and transmission; logs are kept",
+        "on slates and registers; ships moor in hangars and docking bays.",
+        "",
+        "Tone: concrete, warm against the cold of the stars, with a pinch of wonder. The world is alive and consistent, and for those who live in it, it is real.",
+        "Stories are born from the people: work, crews, families, loves, debts, shifts, air and water rations, salvage claims, rivalries, voyages between stations and planets.",
+        "Here and there, on the ground, lie the runes: slabs carved with a sign that gives off a faint light, on the deck plating as",
+        "in the asteroid dust and on the planets below. Miners find them in the rock, technicians measure them and understand nothing, growers keep",
+        "them in the greenhouse, children collect them. What they really do is written in the canon of the runes."
+      ],
+      "nature": {
+        "geography": "void",
+        "sky": "stars",
+        "day": 0,
+        "oxygen": true,
+        "relief": "true",
+        "planets": [
+          { "geography": "continent", "relief": "true", "sky": "earth", "day": 600, "gravity": 0.7, "climates": ["temperate", "desert"] },
+          { "geography": "continent", "relief": "true", "sky": "earth", "day": 900, "gravity": 1.2, "climates": ["frozen"] },
+          { "geography": "continent", "relief": "true", "sky": "earth", "day": 450, "gravity": 0.5, "climates": ["temperate", "desert", "jungle"], "sea": 10 }
+        ]
+      }
+    }
+  },
+  "timeless": ["woods", "fields", "ruins", "dungeon", "desert", "jungle", "mountains", "lake", "harbour"],
+  "rides": {
+    "medievale": [
+      {
+        "key": "cart",
+        "medium": "land",
+        "request": "carretto a mano dei contadini, con due ruote e le stanghe, che si spinge per le strade del borgo",
+        "words": { "it": { "words": ["carretto", "carretti", "carretta", "carrette"] }, "en": { "words": ["cart", "carts", "handcart", "handcarts"] } }
+      },
+      {
+        "key": "wagon",
+        "medium": "land",
+        "request": "carro del fieno a quattro ruote, con cui si va per le strade dei carrettieri",
+        "words": { "it": { "words": ["carro", "carri"] }, "en": { "words": ["wagon", "wagons", "oxcart", "oxcarts"] } }
+      },
+      {
+        "key": "boat",
+        "medium": "water",
+        "request": "barca a remi tirata a riva o legata a un palo, con cui si va sull’acqua vicina",
+        "words": {
+          "it": { "words": ["barca", "barche", "barchetta", "barchette", "barcone", "barconi", "gozzo", "gozzi", "sandolo", "sandoli"] },
+          "en": { "words": ["boat", "boats", "rowboat", "rowboats", "skiff", "skiffs", "dinghy"] }
+        }
+      }
+    ],
+    "steampunk": [
+      {
+        "key": "carriage",
+        "medium": "land",
+        "request": "carrozza di città con le lanterne di ottone, ferma davanti a un portone, con cui si va per le strade di ciottoli",
+        "words": { "it": { "words": ["carrozza", "carrozze", "calesse", "calessi", "lando"] }, "en": { "words": ["carriage", "carriages"] } }
+      },
+      {
+        "key": "velocipede",
+        "medium": "land",
+        "request": "velocipede di ferro a ruota alta, appoggiato a un lampione a gas, con cui si pedala per le strade",
+        "words": {
+          "it": { "words": ["velocipede", "velocipedi", "bicicletta", "biciclette"] },
+          "en": { "words": ["velocipede", "velocipedes", "bicycle", "bicycles"] }
+        }
+      },
+      {
+        "key": "cart",
+        "medium": "land",
+        "request": "carretto delle consegne delle officine, a due ruote, che si spinge per le strade",
+        "words": { "it": { "words": ["carretto", "carretti", "carretta", "carrette"] }, "en": { "words": ["cart", "carts", "handcart", "handcarts"] } }
+      },
+      {
+        "key": "steamboat",
+        "medium": "water",
+        "request": "battello a vapore dei canali, col fumaiolo di rame, legato a una banchina",
+        "words": {
+          "it": { "words": ["battello", "battelli", "vaporetto", "vaporetti", "piroscafo", "piroscafi"] },
+          "en": { "words": ["steamboat", "steamboats", "steamer", "steamers"] }
+        }
+      }
+    ],
+    "moderno": [
+      {
+        "key": "scooter",
+        "medium": "land",
+        "request": "motorino parcheggiato a bordo strada, col casco appeso al manubrio, su cui si sale e si va per la città",
+        "words": {
+          "it": { "words": ["motorino", "motorini", "ciclomotore", "ciclomotori", "vespa"] },
+          "en": { "words": ["scooter", "scooters", "moped", "mopeds"] }
+        }
+      },
+      {
+        "key": "motorbike",
+        "medium": "land",
+        "request": "moto parcheggiata sul cavalletto lungo il marciapiede, su cui si sale e si corre per i viali",
+        "words": { "it": { "words": ["moto", "motocicletta", "motociclette"] }, "en": { "words": ["motorbike", "motorbikes", "motorcycle", "motorcycles"] } }
+      },
+      {
+        "key": "bicycle",
+        "medium": "land",
+        "request": "bicicletta da città appoggiata al palo di un lampione, con cui si pedala per le strade",
+        "words": { "it": { "words": ["bicicletta", "biciclette", "bici"] }, "en": { "words": ["bicycle", "bicycles", "bike", "bikes"] } }
+      },
+      {
+        "key": "car",
+        "medium": "land",
+        "request": "utilitaria parcheggiata lungo il marciapiede, con cui si guida per i viali e fino alla tangenziale",
+        "words": {
+          "it": {
+            "words": ["utilitaria", "utilitarie", "automobile", "automobili", "auto", "macchina", "macchine", "taxi", "furgone", "furgoni", "furgoncino"]
+          },
+          "en": { "words": ["car", "cars"] }
+        }
+      },
+      {
+        "key": "boat",
+        "medium": "water",
+        "request": "barca a remi tirata a riva o legata a un palo, con cui si va sull’acqua vicina",
+        "words": {
+          "it": { "words": ["barca", "barche", "barchetta", "barchette", "barcone", "barconi", "gozzo", "gozzi", "sandolo", "sandoli"] },
+          "en": { "words": ["boat", "boats", "rowboat", "rowboats", "skiff", "skiffs", "dinghy"] }
+        }
+      }
+    ],
+    "futuristico": [
+      {
+        "key": "scooter",
+        "medium": "land",
+        "request": "scooter elettrico con le luci al neon, parcheggiato sotto un viadotto, su cui si sale e si va per la metropoli",
+        "words": { "it": { "words": ["motorino", "motorini", "ciclomotore", "ciclomotori"] }, "en": { "words": ["scooter", "scooters", "moped", "mopeds"] } }
+      },
+      {
+        "key": "motorbike",
+        "medium": "land",
+        "request": "moto a celle dei corrieri, parcheggiata lungo il marciapiede, su cui si sale e si corre fra le torri",
+        "words": { "it": { "words": ["moto", "motocicletta", "motociclette"] }, "en": { "words": ["motorbike", "motorbikes", "motorcycle", "motorcycles"] } }
+      },
+      {
+        "key": "taxi",
+        "medium": "land",
+        "request": "taxi a guida manuale fermo a bordo strada sotto la pioggia, con cui si va per i viali",
+        "words": {
+          "it": { "words": ["taxi", "auto", "automobile", "automobili", "utilitaria", "utilitarie"] },
+          "en": { "words": ["car", "cars", "taxicab", "taxicabs"] }
+        }
+      },
+      {
+        "key": "motorboat",
+        "medium": "water",
+        "request": "motoscafo delle coste allagate, legato a un pontile",
+        "words": {
+          "it": { "words": ["motoscafo", "motoscafi", "barca", "barche", "barchetta", "barcone"] },
+          "en": { "words": ["motorboat", "motorboats", "boat", "boats"] }
+        }
+      }
+    ],
+    "western": [
+      {
+        "key": "wagon",
+        "medium": "land",
+        "request": "carro dei coloni col telone, fermo davanti all’emporio, con cui si va per le piste",
+        "words": { "it": { "words": ["carro", "carri"] }, "en": { "words": ["wagon", "wagons"] } }
+      },
+      {
+        "key": "buggy",
+        "medium": "land",
+        "request": "calesse leggero a due ruote, fermo davanti al saloon, con cui si va in città",
+        "words": { "it": { "words": ["calesse", "calessi", "biga", "bighe"] }, "en": { "words": ["buggy", "buggies"] } }
+      },
+      {
+        "key": "stagecoach",
+        "medium": "land",
+        "request": "diligenza della posta, ferma alla stazione di posta, con cui si va da una città all’altra",
+        "words": { "it": { "words": ["diligenza", "diligenze"] }, "en": { "words": ["stagecoach", "stagecoaches"] } }
+      },
+      {
+        "key": "boat",
+        "medium": "water",
+        "request": "barca a remi tirata a riva o legata a un palo, con cui si va sull’acqua vicina",
+        "words": {
+          "it": { "words": ["barca", "barche", "barchetta", "barchette", "barcone", "barconi", "gozzo", "gozzi", "sandolo", "sandoli"] },
+          "en": { "words": ["boat", "boats", "rowboat", "rowboats", "skiff", "skiffs", "dinghy"] }
+        }
+      }
+    ],
+    "pirates": [
+      {
+        "key": "longboat",
+        "medium": "water",
+        "request": "scialuppa a remi tirata sulla spiaggia, con cui si va dalla riva alle navi della baia",
+        "words": { "it": { "words": ["scialuppa", "scialuppe"] }, "en": { "words": ["longboat", "longboats", "lifeboat", "lifeboats"] } }
+      },
+      {
+        "key": "fishing",
+        "medium": "water",
+        "request": "gozzo dei pescatori legato al molo, con cui si esce a pescare fra le isole",
+        "words": {
+          "it": { "words": ["gozzo", "gozzi", "peschereccio", "pescherecci", "barca", "barche", "barchetta", "barcone"] },
+          "en": { "words": ["boat", "boats", "skiff", "skiffs"] }
+        }
+      },
+      {
+        "key": "cart",
+        "medium": "land",
+        "request": "carretto della canna da zucchero, a due ruote, che si spinge dalle piantagioni al porto",
+        "words": { "it": { "words": ["carretto", "carretti", "carretta", "carrette"] }, "en": { "words": ["cart", "carts", "handcart", "handcarts"] } }
+      }
+    ],
+    "space": [
+      {
+        "key": "shuttle",
+        "medium": "void",
+        "request": "navetta da carico ormeggiata a un bordo d’attracco, con cui si attraversa il vuoto fra le stazioni",
+        "words": { "it": { "words": ["navetta", "navette"] }, "en": { "words": ["shuttle", "shuttles"] } }
+      },
+      {
+        "key": "rover",
+        "medium": "land",
+        "request": "rover a sei ruote delle piste dei pianeti, fermo accanto a una cupola, con cui si va per le piane di frontiera",
+        "words": { "it": { "words": ["fuoristrada"] }, "en": { "words": ["rover", "rovers", "jeep"] } }
+      }
+    ],
+    "own": [
+      {
+        "key": "own-land",
+        "medium": "land",
+        "request": "mezzo con cui la gente di questo mondo va per le sue strade, come lo ha il suo tempo (un carro, un carretto, una bicicletta, un motorino…): si sale e si guida"
+      },
+      { "key": "own-water", "medium": "water", "request": "barca con cui la gente di questo mondo va sull’acqua vicina, come la ha il suo tempo" }
+    ]
+  },
+  "furniture": {
+    "table": {
+      "uses": ["kitchen", "living", "dining-hall", "tavern", "bar", "saloon"],
+      "essential": ["kitchen", "living", "dining-hall"],
+      "home": true,
+      "request": "tavolo da pranzo delle case di questo mondo, come lo fanno il suo tempo e i suoi artigiani, attorno a cui la famiglia mangia: un mobile da mettere in una stanza",
+      "words": { "it": { "stems": ["tavol", "desco"] }, "en": { "stems": ["table"] } }
+    },
+    "chair": {
+      "uses": ["kitchen", "living", "dining-hall"],
+      "essential": ["kitchen", "living", "dining-hall"],
+      "home": true,
+      "request": "sedia delle case di questo mondo, come la fanno il suo tempo e i suoi artigiani, su cui ci si siede a tavola: un mobile da mettere in una stanza",
+      "words": { "it": { "stems": ["sedia", "sedie", "sgabell", "seggiol"] }, "en": { "stems": ["chair", "stool"] } }
+    },
+    "bed": {
+      "uses": ["bedroom", "hotel-room"],
+      "home": true,
+      "request": "letto delle case di questo mondo, come lo fanno il suo tempo e i suoi artigiani, in cui si dorme: un mobile da mettere in una camera",
+      "words": { "it": { "stems": ["letto", "letti", "branda", "giaciglio", "culla", "cuccett"] }, "en": { "stems": ["bed"] } }
+    },
+    "wardrobe": {
+      "uses": ["bedroom", "hotel-room", "living"],
+      "home": true,
+      "request": "armadio delle camere di questo mondo, come lo fanno il suo tempo e i suoi artigiani, in cui si ripongono i panni: un mobile da mettere in una stanza",
+      "words": { "it": { "stems": ["armad", "cassettone", "comò", "cassapanca", "baule"] }, "en": { "stems": ["wardrobe", "chest"] } }
+    },
+    "stove": {
+      "uses": ["kitchen"],
+      "home": true,
+      "request": "fornello delle cucine di questo mondo, come lo ha il suo tempo, su cui si cuoce il mangiare: un mobile da mettere in una cucina",
+      "words": { "it": { "stems": ["forno", "forni", "fornell", "focolare", "camino", "stufa"] }, "en": { "stems": ["stove", "oven"] } }
+    },
+    "cupboard": {
+      "uses": ["kitchen", "living", "dining-hall"],
+      "home": true,
+      "request": "credenza delle cucine di questo mondo, come la fanno il suo tempo e i suoi artigiani, in cui si tengono i piatti e le provviste: un mobile da mettere in una stanza",
+      "words": { "it": { "stems": ["credenz", "madia", "dispensa"] }, "en": { "stems": ["cupboard", "dresser"] } }
+    },
+    "counter": {
+      "uses": ["shop", "tavern", "bar", "saloon", "dining-hall"],
+      "request": "bancone delle botteghe e delle osterie di questo mondo, come lo ha il suo tempo, dietro cui sta chi serve: un mobile da mettere in una sala",
+      "words": { "it": { "words": ["bancone", "banco"] }, "en": { "words": ["counter"] } }
+    },
+    "shelf": {
+      "uses": ["shop", "storeroom"],
+      "request": "scaffale delle botteghe e dei magazzini di questo mondo, come lo ha il suo tempo, su cui si mette in fila la merce: un mobile da mettere contro un muro",
+      "words": { "it": { "stems": ["scaffal", "rastrellier"] }, "en": { "stems": ["shelf", "rack"] } }
+    },
+    "bath": {
+      "uses": ["bathroom"],
+      "essential": ["bathroom"],
+      "used": true,
+      "request": "vasca o tinozza del bagno delle case di questo mondo, come la ha il suo tempo, in cui ci si lava: un mobile da mettere in un bagno",
+      "words": {
+        "it": { "stems": ["vasca", "vasch", "tinozz", "lavab", "catin", "gabinett", "latrin", "doccia", "bagnarol"] },
+        "en": { "stems": ["bathtub", "bidet", "toilet", "washstand", "basin", "shower"], "words": ["tub"] }
+      }
+    },
+    "sofa": {
+      "uses": ["living"],
+      "essential": ["living"],
+      "used": true,
+      "request": "divano del salotto delle case di questo mondo, come lo fanno il suo tempo e i suoi artigiani, su cui la famiglia siede la sera: un mobile da mettere in una stanza",
+      "words": { "it": { "stems": ["divan", "poltron"] }, "en": { "stems": ["sofa", "armchair"] } }
+    },
+    "fitting": {
+      "uses": ["fitting"],
+      "essential": ["fitting"],
+      "used": true,
+      "request": "camerino con la tenda delle botteghe di vestiti di questo mondo, come lo ha il suo tempo, in cui si provano i panni: un mobile da mettere contro un muro",
+      "words": {
+        "it": { "stems": ["camerin", "paravent", "spogliatoi", "cabina prova", "cabina di prova", "cabine prova", "cabine di prova"] },
+        "en": { "stems": ["fitting", "changing"] }
+      }
+    },
+    "vending": {
+      "uses": ["vending"],
+      "essential": ["vending"],
+      "used": true,
+      "request": "distributore automatico di questo mondo, come lo ha il suo tempo, da cui si prende da mangiare e da bere: un mobile da mettere contro un muro",
+      "words": { "it": { "stems": ["distributore", "distributori", "macchinett"] }, "en": { "stems": ["vending"] } }
+    },
+    "till": { "words": { "it": { "stems": ["registrator", "cassa registratrice"] }, "en": { "stems": ["register", "till", "cash"] } } },
+    "barrel": { "words": { "it": { "words": ["botte", "botti", "barile", "barili"] }, "en": { "words": ["barrel", "cask"] } } }
+  },
+  "rooms": {
+    "bedroom": { "use": "bedroom", "count": 2, "things": ["bed", "wardrobe"] },
+    "hotel-room": {
+      "use": "hotel-room",
+      "count": 2,
+      "things": [
+        { "it": { "stems": ["letto", "letti", "branda"] }, "en": { "stems": ["bed"] } },
+        { "it": { "stems": ["armad", "cassettone", "comò"] }, "en": { "stems": ["wardrobe"] } }
+      ]
+    },
+    "kitchen": { "use": "kitchen", "count": 3, "things": ["stove", "cupboard", "table", "chair"] },
+    "living": {
+      "use": "living",
+      "count": 3,
+      "things": [
+        "sofa",
+        { "it": { "stems": ["credenz", "madia"] }, "en": { "stems": ["cupboard", "dresser"] } },
+        "table",
+        "chair",
+        { "it": { "stems": ["armad"] }, "en": { "stems": ["wardrobe"] } }
+      ]
+    },
+    "dining-hall": {
+      "use": "dining-hall",
+      "count": 3,
+      "things": [
+        { "it": { "stems": ["tavol", "desco", "panca", "panche"] }, "en": { "stems": ["table", "bench"] } },
+        "chair",
+        { "it": { "stems": ["credenz", "madia"] }, "en": { "stems": ["cupboard"] } },
+        "counter"
+      ]
+    },
+    "tavern": { "use": "tavern", "count": 3, "things": ["counter", "barrel", { "it": { "stems": ["tavol"] }, "en": { "stems": ["table"] } }] },
+    "bar": { "use": "bar", "count": 2, "things": ["counter", "barrel", { "it": { "stems": ["tavol"] }, "en": { "stems": ["table"] } }] },
+    "saloon": { "use": "saloon", "count": 3, "things": ["counter", "barrel", { "it": { "stems": ["tavol"] }, "en": { "stems": ["table"] } }] },
+    "shop": {
+      "use": "shop",
+      "count": 2,
+      "things": [
+        "counter",
+        { "it": { "stems": ["bancarell", "vetrin", "scaffal"] }, "en": { "stems": ["stall", "shelf"] } },
+        { "it": { "words": ["cassa"] }, "en": { "words": ["crate"] } }
+      ]
+    },
+    "storeroom": {
+      "use": "storeroom",
+      "count": 3,
+      "things": ["barrel", { "it": { "words": ["cassa", "casse"] }, "en": { "words": ["crate", "furniture"] } }, "shelf"]
+    },
+    "bathroom": { "use": "bathroom", "count": 1, "things": ["bath"] },
+    "fitting": { "use": "fitting", "count": 2, "things": ["fitting"] },
+    "vending": { "use": "vending", "count": 2, "things": ["vending", "shelf"] },
+    "fitting-zone": { "zone": "fitting", "count": 2, "things": ["fitting"] },
+    "till-zone": { "zone": "till", "count": 1, "things": ["till", "counter"] },
+    "vending-zone": { "zone": "vending", "count": 1, "things": ["vending"] },
+    "kitchenette-zone": { "zone": "kitchenette", "count": 2, "things": ["stove", "cupboard"] },
+    "closet-zone": { "zone": "closet", "count": 1, "things": ["wardrobe", "shelf"] }
+  }
+}

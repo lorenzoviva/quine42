@@ -870,6 +870,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/effetti.test.ts`, `tests/effetti.test.ts`
 - Esito: chiusa alla nascita da T784 (ADR-0439), 25/12/2026, branch `task/T784`. Da sapere: (1) il tetto dei lampi vale per `world.flash`: la luce accesa e spenta di un modulo (il componente `light`) e il bagliore di un incantesimo sono di prima e non ci passano; (2) quattro moduli insieme possono prendersi i 30 suoni al secondo di tutto il mondo: chi ne chiede altri riceve `false`, e niente si rompe.
 
+### V-078 · I cataloghi delle ambientazioni nei dati: un'espressione al posto di una parola, un catalogo enorme, ciò che ne esce
+- Gravità: bassa
+- Stato: `chiusa`
+- Superficie: `universe/modules/world.settings/manifest.json` (`themes`, `timeless`, `rides`, `furniture`, `rooms`) nella copia di un universo, in una cartella che il Concilio può scrivere (`modules/world.*`) e il master pure; chi lo legge (`ridesOf`, `furnishingOf`, `Validator.parseManifest`); chi confronta i nomi della libreria con le sue parole (`isRide`, `asksRide`, `isKind`, `complexSeedInterior`); `playerFiles` e `publicFiles`, che ne mandano una parte
+- Proprietà violata: ciò che un universo scrive non ferma il kernel (regola 7) e passa dal validatore (regola 2); a un client solo i campi nominati (regola 8f). Un'espressione regolare in un dato, eseguita su ogni nome, si prenderebbe il tempo di un mondo intero: il motore di JavaScript non ha un tetto
+- Prova: test (T778)
+- Contromisura: nei dati solo liste di parole (`src/kernel/wordlists.ts`): minuscole, cifre e uno spazio fra le parole di una frase, al più 48 per lista, 40 caratteri, quattro parole, una radice di almeno tre lettere; il kernel spezza il nome una volta e confronta (uguaglianza, `startsWith`), quindi il tempo lo tiene il tetto. `themesErrors`, `ridesErrors`, `furnitureErrors`, `roomsErrors` (`SETTINGS_LIMITS`): valori chiusi, ciò che si chiede alla Fucina entro 240 caratteri, i conti prima delle voci (un catalogo di 50 000 voci dà un motivo solo, senza leggerle); quei campi solo in `world.settings`. Ciò che non regge lascia interi i dati del seme, col guasto `seed:world.settings`. Al client solo `words`, `essential` e `used` dei mobili e le stanze: richieste, mezzi e temi restano a casa, e server e client decidono sugli stessi campi se la copia vale
+- Task: T778
+- Test: `tests/sicurezza/cataloghi.test.ts`, `tests/sicurezza/uscite.test.ts`, `tests/world-settings.test.ts`
+- Esito: chiusa alla nascita da T778 (ADR-0443), 26/12/2026, branch `task/T778`. Da sapere: ciò che si chiede alla Fucina per un mezzo o un mobile che manca lo dice il catalogo dell'universo, quindi il suo master: resta dentro i tetti della Fucina e della partita, come ogni testo del mondo.
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -953,6 +964,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-075 | — | — | `tabelle-lua.test.ts` | le tabelle che il kernel dà a un modulo si provano nella sandbox, con un `Host` che restituisce oggetti suoi, e su un kernel intero: tests/sicurezza/tabelle-lua.test.ts |
 | V-076 | — | — | `tetto-risposta.test.ts` | il tetto ai token di risposta per compito sui varchi (Gemini, OpenRouter, Anthropic, endpoint compatibile, coda degli abbonamenti) si prova coi fornitori finti e una CLI finta: tests/sicurezza/tetto-risposta.test.ts |
 | V-077 | — | — | `effetti.test.ts` | i suoni e gli effetti chiesti da Lua si provano sul kernel, sulle funzioni pure e sul server di sessione coi collegamenti finti: tests/sicurezza/effetti.test.ts |
+| V-078 | — | — | `cataloghi.test.ts` | i cataloghi delle ambientazioni si provano sul kernel, sulle funzioni pure e sui file che escono: tests/sicurezza/cataloghi.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 

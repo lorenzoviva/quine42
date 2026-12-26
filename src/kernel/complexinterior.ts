@@ -16,10 +16,11 @@ import type { RoomUse } from './brickfabric';
 import { complexStoreyAt, furnishingRooms, roomUseAt, type BayAt, type ComplexInfo } from './complex';
 import type { UnitKind, ZoneKind } from './complexplan';
 import { furnishable, furnishWithRulesSteps, interiorPieces, INTERIOR_LIMITS, nearestLetter, type InteriorData, type InteriorRule, type InteriorSpec, type RoomsOf } from './furnish';
-import { BATH_WORDS, BED_WORDS, CHAIR_WORDS, COUNTER_WORDS, CUPBOARD_WORDS, ESSENTIAL_FURNITURE, FITTING_WORDS, furnitureKind, isKind, SHELF_WORDS, SOFA_WORDS, STOVE_WORDS, TABLE_WORDS, TILL_WORDS, VENDING_WORDS, WARDROBE_WORDS } from './furniture';
+import { essentials, isKind, pieceText, SEED_FURNISHING, type Furnishing } from './furniture';
 import { InteriorGuard, interiorPlan, type Furnished } from './interior';
 import { drain, type Steps } from './steps';
 import { walkIn } from './forms';
+import { namesOne, tokensOf } from './wordlists';
 
 /**
  * The places of a bay a body stands in that make it one it stands in (T725): a patch of a quarter of a tile by a quarter (the walk's places
@@ -475,45 +476,6 @@ function* keepStanding(info: ComplexInfo, bare: VoxelGrid, barePalette: Record<s
 /** The rounds of `keepStanding`: a walk of the whole complex each. */
 const KEEP_ROUNDS = 5;
 
-/**
- * The furniture of each function of a room, when the Scenografo has not furnished a complex yet (T646): words of the pieces' ids and names
- * (the seed's English and Italian ones), the first that the library has first, and how many of them a room takes. The entrance and the
- * bathroom stay bare: the one is a passage, the other has no piece of the library that would be one.
- */
-/** The barrels, whole words: «bottega» is not a «botte». */
-const BARRELS = /\b(botte|botti|barile|barili|barrel|cask)\b/;
-
-const SEED_ROOMS: ReadonlyArray<{ use: RoomUse; words: readonly RegExp[]; count: number }> = [
-  { use: 'bedroom', words: [BED_WORDS, WARDROBE_WORDS], count: 2 },
-  { use: 'hotel-room', words: [/\b(lett[oi]|bed|branda)/, /\b(armad|wardrobe|cassettone|comò)/], count: 2 },
-  { use: 'kitchen', words: [STOVE_WORDS, CUPBOARD_WORDS, TABLE_WORDS, CHAIR_WORDS], count: 3 },
-  // The living room's sofa first (T727): a living room of one bay holds one piece, and a cupboard alone was no living room.
-  { use: 'living', words: [SOFA_WORDS, /\b(credenz|madia|cupboard|dresser)/, TABLE_WORDS, CHAIR_WORDS, /\b(armad|wardrobe)/], count: 3 },
-  { use: 'dining-hall', words: [/\b(tavol|table|desco|pan(c|ch)[ae]|bench)/, CHAIR_WORDS, /\b(credenz|madia|cupboard)/, /\b(banco|bancone|counter)\b/], count: 3 },
-  { use: 'tavern', words: [/\b(bancone|banco|counter)\b/, BARRELS, /\b(tavol|table)/], count: 3 },
-  { use: 'bar', words: [/\b(bancone|banco|counter)\b/, BARRELS, /\b(tavol|table)/], count: 2 },
-  { use: 'saloon', words: [/\b(bancone|banco|counter)\b/, BARRELS, /\b(tavol|table)/], count: 3 },
-  { use: 'shop', words: [/\b(bancone|banco|counter)\b/, /\b(bancarell|stall|vetrin|scaffal|shelf)/, /\b(cassa|crate)\b/], count: 2 },
-  { use: 'storeroom', words: [BARRELS, /\b(cassa|casse|crate|furniture)\b/, /\b(scaffal|shelf|rastrellier|rack)/], count: 3 },
-  // The functions the plan gives since T727 (C5): the bathroom, the fitting rooms, the vending machines. The garage stays free for its
-  // vehicle, the common hall is a passage.
-  { use: 'bathroom', words: [BATH_WORDS], count: 1 },
-  { use: 'fitting', words: [FITTING_WORDS], count: 2 },
-  { use: 'vending', words: [VENDING_WORDS, SHELF_WORDS], count: 2 },
-];
-
-/**
- * The furniture of each zone (T727, catena § 4.6): the fitting booths, the till's counter and register, a vending machine, the stove and the
- * cupboard of a corner where one cooks, the wardrobe or the shelf of a closet. A zone of any room (the rule names no function).
- */
-const SEED_ZONES: ReadonlyArray<{ zone: ZoneKind; words: readonly RegExp[]; count: number }> = [
-  { zone: 'fitting', words: [FITTING_WORDS], count: 2 },
-  { zone: 'till', words: [TILL_WORDS, COUNTER_WORDS], count: 1 },
-  { zone: 'vending', words: [VENDING_WORDS], count: 1 },
-  { zone: 'kitchenette', words: [STOVE_WORDS, CUPBOARD_WORDS], count: 2 },
-  { zone: 'closet', words: [WARDROBE_WORDS, SHELF_WORDS], count: 1 },
-];
-
 /** A piece of the library the seed's rules may name: its id and its name in the world's language. */
 export interface CataloguedPiece {
   id: string;
@@ -521,30 +483,27 @@ export interface CataloguedPiece {
 }
 
 /**
- * The interior a complex wears while its entry has none of the Scenografo's (T646): one rule a function of a room, with the pieces of the
- * library whose id or name say a thing of that room (`SEED_ROOMS`), in the order of the catalogue (the same on every machine). Undefined
- * when the library has nothing for any room. Its author is `kernel`: the Scenografo is still asked for the complex wherever it may be.
+ * The interior a complex wears while its entry has none of the Scenografo's (T646): one rule a function of a room, then one a zone (T727: the
+ * fitting booths, the till's counter, the corner where one cooks, the closet; a zone of any room, the rule names no function), with the pieces of
+ * the library whose id or name say a thing of that room (`Furnishing.rooms`, of the world's module `world.settings`: the entrance is a passage
+ * and stays bare, the garage stays free for its vehicle), in the order of the catalogue (the same on every machine). Undefined when the library
+ * has nothing for any room. Its author is `kernel`: the Scenografo is still asked for the complex wherever it may be.
  */
-export function complexSeedInterior(catalogue: readonly CataloguedPiece[]): InteriorSpec | undefined {
+export function complexSeedInterior(catalogue: readonly CataloguedPiece[], furnishing: Furnishing = SEED_FURNISHING): InteriorSpec | undefined {
   // The parts of the library (`part-*`) are pieces of models, not things one puts in a room.
-  const list = catalogue.filter((p) => !p.id.startsWith('part-')).map((p) => ({ id: p.id, text: `${p.id.replace(/[-_]/g, ' ')} ${p.name}`.toLowerCase() }));
+  const list = catalogue.filter((p) => !p.id.startsWith('part-')).map((p) => ({ id: p.id, tokens: tokensOf(pieceText(p)) }));
   const rules: InteriorRule[] = [];
-  for (const room of SEED_ROOMS) {
-    // The first piece of every word, then the second of every word… (T682): the room is furnished first with one of each (`USE_ROUND`),
+  for (const room of furnishing.rooms) {
+    // The first piece of every thing, then the second of every thing… (T682): the room is furnished first with one of each (`USE_ROUND`),
     // the bed and the wardrobe, not two beds of the library.
-    const byWord = room.words.map((w) => list.filter((p) => w.test(p.text)).map((p) => p.id));
+    const byThing = room.things.map((words) => list.filter((p) => namesOne(p.tokens, words)).map((p) => p.id));
     const furniture: string[] = [];
-    for (let n = 0; byWord.some((ids) => n < ids.length); n++) for (const ids of byWord) if (n < ids.length && !furniture.includes(ids[n])) furniture.push(ids[n]);
+    for (let n = 0; byThing.some((ids) => n < ids.length); n++) for (const ids of byThing) if (n < ids.length && !furniture.includes(ids[n])) furniture.push(ids[n]);
+    if (!furniture.length) continue;
+    const named = furniture.slice(0, INTERIOR_LIMITS.furniture);
     // One of each thing the function asks first (T711): a kitchen with its stove, cupboard, table and chair takes four, not three.
-    const kinds = byWord.filter((ids) => ids.length).length;
-    if (furniture.length) rules.push({ use: room.use, furniture: furniture.slice(0, INTERIOR_LIMITS.furniture), count: Math.min(INTERIOR_LIMITS.count, Math.max(room.count, kinds)) });
-  }
-  // The zones (T727): the first piece of each of their words first, as the rooms'.
-  for (const z of SEED_ZONES) {
-    const byWord = z.words.map((w) => list.filter((p) => w.test(p.text)).map((p) => p.id));
-    const furniture: string[] = [];
-    for (let n = 0; byWord.some((ids) => n < ids.length); n++) for (const ids of byWord) if (n < ids.length && !furniture.includes(ids[n])) furniture.push(ids[n]);
-    if (furniture.length) rules.push({ zone: z.zone, furniture: furniture.slice(0, INTERIOR_LIMITS.furniture), count: z.count });
+    const kinds = byThing.filter((ids) => ids.length).length;
+    rules.push(room.zone ? { zone: room.zone, furniture: named, count: room.count } : { use: room.use, furniture: named, count: Math.min(INTERIOR_LIMITS.count, Math.max(room.count, kinds)) });
   }
   return rules.length ? { rules: rules.slice(0, INTERIOR_LIMITS.rules), author: COMPLEX_SEED_AUTHOR } : undefined;
 }
@@ -554,24 +513,20 @@ export const COMPLEX_SEED_AUTHOR = 'kernel';
 
 /**
  * The Scenografo's rules of a complex completed with what a function must have (T711, ADR-0389): a rule of a room's function (`use`, never the
- * cellar) that names no piece of a kind `ESSENTIAL_FURNITURE` says for it (the table and the chair of a kitchen and of a living room, the bed of a
- * bedroom) takes the library's first of that kind, after its own, within `INTERIOR_LIMITS.furniture`, and its count grows by one for each.
+ * cellar) that names no piece of a kind that function must have (`essentials`: the table and the chair of a kitchen and of a living room)
+ * takes the library's first of that kind, after its own, within `INTERIOR_LIMITS.furniture`, and its count grows by one for each.
  * The Scenografo chose among what the library had then: what the library has since (the director's `furniture`) enters without asking it
  * again. And a function none of its rules names, whose rooms a rule without a function would take first (a kitchen furnished with the
  * cupboard, the bed and the wardrobe of «every room»), takes the kernel's rule for it (`seed`, `complexSeedInterior`) before that rule, when
  * the kernel's has a piece of such a kind. A library without such a piece leaves the rules as they are (the same form, the same key).
  */
-export function completeUseRules(rules: readonly InteriorRule[], catalogue: readonly CataloguedPiece[], seed: readonly InteriorRule[] = []): InteriorRule[] {
+export function completeUseRules(rules: readonly InteriorRule[], catalogue: readonly CataloguedPiece[], seed: readonly InteriorRule[] = [], furnishing: Furnishing = SEED_FURNISHING): InteriorRule[] {
   const name = new Map(catalogue.map((p) => [p.id, p.name]));
-  const essentialIn = (rule: InteriorRule) =>
-    (ESSENTIAL_FURNITURE[rule.use!] ?? []).some((key) => {
-      const kind = furnitureKind(key);
-      return !!kind && rule.furniture.some((id) => isKind(kind, { id, name: name.get(id) ?? id }));
-    });
+  const essentialIn = (rule: InteriorRule) => essentials(rule.use, furnishing.kinds).some((kind) => rule.furniture.some((id) => isKind(kind, { id, name: name.get(id) ?? id })));
   const named = new Set(rules.flatMap((r) => (r.use ? [r.use] : [])));
-  const ahead = seed.filter((r) => r.use && !named.has(r.use) && ESSENTIAL_FURNITURE[r.use] && essentialIn(r));
+  const ahead = seed.filter((r) => r.use && !named.has(r.use) && essentialIn(r));
   const generic = rules.findIndex((r) => !r.use && r.room !== 'cellar');
-  const own = completed(rules, catalogue, name);
+  const own = completed(rules, catalogue, name, furnishing);
   return ahead.length && generic >= 0 ? [...own.slice(0, generic), ...ahead, ...own.slice(generic)] : own;
 }
 
@@ -579,17 +534,16 @@ export function completeUseRules(rules: readonly InteriorRule[], catalogue: read
  * The rules of a function with what it must have (T711), each a new rule only where something was added. A part of a model (`part-*`) a rule
  * names is no thing for a room (T727: the Scenografo of the run 4 put the lids of a test cupboard in every bathroom of neapolis's block): it
  * goes where the rule names something else. The piece of a function the plan gives since T727 (the bath, the booth, the vending machine,
- * `FurnitureKind.used`) comes first: in a room of one bay one piece stands, and it is that one; the table and the chair after the rule's own.
+ * `FurnitureSpec.used`) comes first: in a room of one bay one piece stands, and it is that one; the table and the chair after the rule's own.
  */
-function completed(rules: readonly InteriorRule[], catalogue: readonly CataloguedPiece[], name: ReadonlyMap<string, string>): InteriorRule[] {
+function completed(rules: readonly InteriorRule[], catalogue: readonly CataloguedPiece[], name: ReadonlyMap<string, string>, furnishing: Furnishing): InteriorRule[] {
   return rules.map((rule) => {
-    const essential = rule.use && rule.room !== 'cellar' ? ESSENTIAL_FURNITURE[rule.use] ?? [] : [];
+    const essential = rule.room !== 'cellar' ? essentials(rule.use, furnishing.kinds) : [];
     const things = rule.furniture.filter((id) => !id.startsWith('part-'));
     let furniture = things.length && things.length < rule.furniture.length ? things : rule.furniture;
     let count = rule.count;
-    for (const key of essential) {
-      const kind = furnitureKind(key);
-      if (!kind || furniture.length >= INTERIOR_LIMITS.furniture || furniture.some((id) => isKind(kind, { id, name: name.get(id) ?? id }))) continue;
+    for (const kind of essential) {
+      if (furniture.length >= INTERIOR_LIMITS.furniture || furniture.some((id) => isKind(kind, { id, name: name.get(id) ?? id }))) continue;
       const piece = catalogue.find((p) => isKind(kind, p));
       if (!piece) continue;
       furniture = kind.used ? [piece.id, ...furniture] : [...furniture, piece.id];
