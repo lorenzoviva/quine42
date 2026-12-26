@@ -3,11 +3,11 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 26/12/2026 alle 13:49 CET, epoca 1284 (claude). Crediti: vedi `stato`.
+Aggiornato il 26/12/2026 alle 13:56 CET, epoca 1286 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
-- **Orchestratore su `claude`**: Claude `week (all models)` **67 %** (reset 31/12 17:00 CET), 5h **21 %** alle 13:43 (reset **15:00 CET**); `Gemini Models` settimana **13 %** (reset 29/12 06:08 CET); `agy-opus`/`agy-sonnet` **100 %**; modalità **manuale** dal 23/12 00:46 CET: **due task su Claude insieme, con parsimonia** («Regole attive»).
+- **Orchestratore su `claude`**: Claude `week (all models)` **67 %** (reset 31/12 17:00 CET), 5h **13 %** alle 13:53 (reset **15:00 CET**); `Gemini Models` settimana **13 %** (reset 29/12 06:08 CET); `agy-opus`/`agy-sonnet` **100 %**; modalità **manuale** dal 23/12 00:46 CET: **due task su Claude insieme, con parsimonia** («Regole attive»).
 - **Generatore (`claude`, abbonamento `api: false`):** acceso ma fermo, la sua lista è finita; `orichalcum (giro modelli-mancanti)` è al tetto del 5 % fino al 31/12 17:00 CET.
 - **Base `3d`:** kernel **0.14.65** (`T818`, `88ab99d6`, ADR-0445); l'ultima suite intera è quella di `T818` su questo codice: 6 534 verdi e un rosso, corretto e riprovato coi file toccati. **ADR-0446**, **V-079** e la 0.14.66 sono di `T780`, che entra per primo; anche `T788` si è dato 0446: `integra` rinumera l'ADR, la versione no. Rossi solo locali di questo worktree, da file dell'autore: 2 `forte-handmade`, 1 `docs/.tmp` in `documenti.test.ts`; a una domanda di lancio aperta anche «avvio.md d'esempio» di `pipeline.test.ts` (legge lo stato vivo).
 - **I mondi di `T743`** sono salvi in `.claude/worktrees/mondi-t743/` (fuori da git): `universes/neapolis`, `orichalcum`, `aurora`; `coda-*` (le risposte vere), `copie/neapolis-genesi`, `genesi-*.json`. Si leggono e si copiano, **mai si scrivono né si tolgono**: li usano `T780`, `T789` e `T821`, e sono i mondi della domanda D/T743.
@@ -17,15 +17,15 @@ Aggiornato il 26/12/2026 alle 13:49 CET, epoca 1284 (claude). Crediti: vedi `sta
 
 ## Pronti e priorità
 
-- **In corso:** su Claude `T780` dalle 09:07 (ha già fuso `3d` da sé, `a0150f0a`: merge a secco pulito, sta chiudendo) e `T788` dalle 12:17 (`fable`, il pacchetto di più moduli e l'Ingegnere a turni); su `neon` `T821` (il ponte), suite finale dalle 12:59; su `hydrogen` `T827` dalle 13:47 (le domande dei moduli su OpenRouter, pochi minuti).
+- **In corso:** su Claude `T780` dalle 09:07 (ha già fuso `3d` da sé, `a0150f0a`: merge a secco pulito; aspetta il turno dei test per la suite finale) e `T788` dalle 12:17 (`fable`, il pacchetto di più moduli e l'Ingegnere a turni), **sospeso dalla guardia alle 13:49, riprende da sé alle 15:00**; su `neon` `T821` (il ponte), suite finale dalle 12:59; `hydrogen` libero.
 - **Appena `T780` finisce:** `integra T780`, poi `lancia T824` su `hydrogen` (approvato dall'autore; aspetta perché tocca `confine.md` e `confine-censimento.mjs` come `T780`). Il posto libero su Claude va a `T813`. `T826` è chiuso, superato.
 - **I prossimi lanci su Claude**, tutti approvati: `T813` accanto a `T788`, se al ritmo misurato alle 15:00 resta almeno il 20 %; poi `T789` (vuole `T788`), `T795` e per ultimo `T823` (vuole `T795`). La coda chiede circa 12 punti della settimana e può finire nella giornata del 27.
 - **Il riavvio che `T815` chiede** (`riavvia --dopo`) riguarda solo la pagina (la scheda «Generatore») e finché aspetta i task in corso non parte niente: si dà in una pausa, comunque prima di riaccendere il generatore per D/T743 (entro il 28 sera).
 - **Coppie da evitare** (stessi file): `T795` con `T788` (`contract.ts`, il censimento dei compiti) e con `T780` (gli ipogei); `T824` con `T780`. `T813` va bene con tutti.
 - **Il turno dei test è la strozzatura:** una suite intera sotto carico dura 50 minuti, e `T780`, `T821`, `T788` e `T813` ne vogliono una ciascuno. Un merge piccolo fa i test mirati e lascia la suite al primo che finisce più avanti.
 - **`neon`** consuma da 2 a 6 volte la stima sulla settimana di Gemini. In fondo ai blocchi c'è il permesso di fare `git merge 3d` prima della suite finale: chi parte adesso non vuole più un task «Integrare».
-- **Prima nel seme, poi nel kernel (step 46):** norma ADR-0415, studio `docs/design/confine-kernel-universo.md`; catena `T771`-`T793` approvata, più `T795`, `T823`, `T824` e `T827`. `T788` ha la forma scelta (D/T787, A: turni solo a `max` su Opus e a `standard` su Haiku, più una prova da 0,30 $ su Flash-Lite). Il prompt dell'Ingegnere costa 33 300 token a richiesta (`forge.code`, conto di `T784`): chi lo allunga rifà il conto (`T789` ce l'ha nel blocco). Finito lo step, della Fase I restano il server di beta (`T45f`), la guida (`T237`) e la 1.0.0 (`T401`).
-- **Integrati di recente:** `T818` (`88ab99d6`, ADR-0445: un giro di `genera` scrive tutto ciò che manca e lo ferma solo `--tetto`; non provati: un giro pagato intero, e nel browser l'attesa della Genesi coi modelli locali, che guarda `T813`), `T817` (`59dba58b`: pioggia e luci da una stanza; restano i suoni, da far ascoltare all'autore con `lab/banco/effetti/`), `T819` (ADR-0444: una famiglia ogni quattro case), `T778` (ADR-0443), `T820` (ADR-0442), `T779` (ADR-0441), `T743` (ADR-0440, `docs/catture/T743/README.md`), `T784` (ADR-0439). I precedenti: `dossier Txx`.
+- **Prima nel seme, poi nel kernel (step 46):** norma ADR-0415, studio `docs/design/confine-kernel-universo.md`; catena `T771`-`T793` approvata, più `T795`, `T823` e `T824`. `T788` ha la forma scelta (D/T787, A: turni solo a `max` su Opus e a `standard` su Haiku, più una prova da 0,30 $ su Flash-Lite). Il prompt dell'Ingegnere costa 33 300 token a richiesta (`forge.code`, conto di `T784`): chi lo allunga rifà il conto (`T789` ce l'ha nel blocco). Finito lo step, della Fase I restano il server di beta (`T45f`), la guida (`T237`) e la 1.0.0 (`T401`).
+- **Integrati di recente:** `T827` (`bfa72a34`: le nove domande dei moduli rispondono tutte su OpenRouter, 0,017 $; il numero che ne viene lo corregge `T789`), `T818` (`88ab99d6`, ADR-0445: un giro di `genera` scrive tutto ciò che manca e lo ferma solo `--tetto`; non provati: un giro pagato intero, e nel browser l'attesa della Genesi coi modelli locali, che guarda `T813`), `T817` (`59dba58b`: pioggia e luci da una stanza; restano i suoni, da far ascoltare all'autore con `lab/banco/effetti/`), `T819` (ADR-0444: una famiglia ogni quattro case), `T778` (ADR-0443), `T820` (ADR-0442), `T779` (ADR-0441), `T743` (ADR-0440, `docs/catture/T743/README.md`), `T784` (ADR-0439). I precedenti: `dossier Txx`.
 
 ## Attese dall'autore
 
@@ -43,5 +43,5 @@ Aggiornato il 26/12/2026 alle 13:49 CET, epoca 1284 (claude). Crediti: vedi `sta
 
 ## Ultime 2 epoche
 
-- **1283 (claude):** preparata la run 5; le nove domande rifatte in chat; chiuse otto domande vecchie rimaste «aperte» nei file.
 - **1284 (claude):** l'autore ha scelto A alle domande 5-9: `T823` e `T824` approvati, `T827` scritto e lanciato, `T826` superato.
+- **1286 (claude):** `T827` integrato; `aspetta` alla domanda di lancio (`T824` vuole prima `T780`, su Claude niente fino alle 15:00).
