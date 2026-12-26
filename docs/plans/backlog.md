@@ -10494,10 +10494,12 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Confine: kernel (K3 budget: la ricerca della via; K2 invariante: la regola 10) → espone: niente
 - Contesto: nasce da `T743` («Difetti grandi» 8 e 9) e dalle tappe di `T810` (ADR-0436). `routeStep` finisce i suoi nodi attorno a un'ansa del fiume: nella nuova `aurora` 9 punti delle case su 156 restano senza via, e un cane passa 282 secondi su 600 fermo davanti a un punto a cinque caselle, sull'altra riva. La strada c'è sempre. I mondi stanno in `H:/projects/rune/.claude/worktrees/mondi-t743/universes/`: si copiano nel proprio `universes/` con lo stesso nome.
 - Cosa fare:
+  0. **Prima il banco** (trovato da `T817`, `lab/banco/a-schermo/README.md`): `lab/banco/gente-cammina/mondo.ts` apre un universo senza l'elenco dei luoghi già visti (`ChunkStore.keys`) e come se aspettasse la Genesi (`needsGenesis`), quindi senza l'idrografia oltre il visto (ADR-0381). Nei luoghi nuovi di un universo nato prima compone altro dal gioco: nella `aurora` dell'autore (`H:/projects/rune/.claude/worktrees/step8.2A-lab3d/universes/aurora`, si copia e non si scrive) a `-3,1` mette tre case, nel gioco nessuna. Si danno al banco quei due dati come li dà il server e si prova su quel luogo. Poi si rifanno i 9 punti su 156 da cui parte questo task: i mondi di `T743` nascono con l'idrografia, quindi non dovrebbero cambiare, e l'esito lo dice.
   1. **I passaggi come tappe:** ponti, guadi e passerelle che il mondo conosce (ADR-0379, le reti) si provano quando la via diritta finisce i nodi, dal più comodo per chi cammina e per la meta.
   2. **Il costo:** il tick non sale, e una via che non c'è non si cerca di nuovo a ogni passo. Si misura con `gente.ts` prima e dopo, sulla gente di `T819`; accanto girano altri task, quindi contano i nodi visitati e le ricerche fatte, non solo i millisecondi.
   3. **Chi non ha una via** passa al prossimo impegno della giornata, invece di stare fermo sulla riva.
   4. **Piccolo:** il gradino sulle rotaie al confine di due luoghi (`docs/architettura/reti-del-mondo.md`). Se costa poco si corregge, se no l'esito dice dove sta e quanto costa.
+  5. **Piccolo, col banco corretto:** nella locanda di `aurora` dell'autore a `-5,7#s0` (un luogo mai visto) dalla soglia si raggiungono 32 punti del pavimento su 50 (`docs/catture/T817/README.md`). L'esito dice che cosa sono gli altri 18: il posto di un mobile va bene; una stanza che non si raggiunge è contro la regola 10, e vale come il punto 4.
 - Test: un'ansa con un ponte, una con un guado, una senza passaggi; la stessa via due volte; i 9 punti di `aurora`; `gente.ts` sui tre mondi: nessuno fermo più di prima. Poi suite intera e typecheck nei loro turni.
 - Browser: no.
 - Versione: sale di uno da quella del base quando chiudi.
@@ -10547,3 +10549,17 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Versione: non sale (`src/kernel/` non si tocca).
 - Quando è fatto: test e typecheck verdi; riga `CONFINE: infrastruttura`; commit su `task/T824`.
+
+### T825 · Integrare T817 sopra T819 — `da fare`
+- Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
+- Step: —
+- Confine: bugfix, quello di `T817` (il disegno di pioggia, luci e incantesimi) → espone: niente; il merge non aggiunge altro
+- Contesto: `T817` (`traccia T817`, `dossier T817`) è partito da `e3109f86` (0.14.62) e il suo commit è `3c95d877`. Nel base è poi entrato `T819`, con `T822` (ADR-0444): tutti e due si sono dati la 0.14.63. Il merge a secco si ferma solo su `docs/glossario-censimento.md`, che è generato; `kernel.ts`, `struttura.md` e gli altri si uniscono da soli.
+- Cosa fare:
+  1. Nel proprio worktree `git merge task/T817` (qui è permesso, in deroga alla regola 1).
+  2. **La versione è 0.14.64** in `package.json`, `src/kernel/version.ts` e `universe/universe.json`; diventa 0.14.64 anche dove `T817` nomina la sua: `docs/sicurezza/registro.md` (voce V-077) e `docs/catture/T817/README.md`. Le altre righe con 0.14.63 sono di `T819` e restano.
+  3. **Rileggere ciò che git unisce da solo:** `git diff 3d -- src/kernel/kernel.ts` ha le stesse righe di `git diff e3109f86 task/T817 -- src/kernel/kernel.ts`, nessuna persa né doppia; lo stesso per `src/session/thin.ts`.
+  4. **Ciò che è generato si rigenera:** `npm run contratto` e `node tools/glossario/glossario.mjs`.
+- Test: typecheck nel suo turno; poi `npx vitest run` sui file di `T817` (`ambiente`, `thin`, `sicurezza/effetti`), di `T819` (`famiglie`, `offline-altrove`), e `contratto`, `documenti`, `npc-architecture`, `kernel-version`, tutta `tests/sicurezza/`. La suite intera no: la fa sul base il primo task che finisce dopo questo. I rossi per file fuori da git del worktree del base (`forte-handmade`, `docs/.tmp`) qui non ci sono.
+- Browser: no (`T817` l'ha già fatto).
+- Quando è fatto: typecheck e quei test verdi, righe `CONFINE:` e Sicurezza, commit su `task/T825`.
