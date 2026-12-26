@@ -80,12 +80,16 @@ export function letterAt(s: Sheet, x: number, y: number, z: number): string {
 
 const programs = new Map<string, ReturnType<typeof compileMjx>>();
 
+/** Why a run did not hold when the program did not end within its steps: no other seed is worth its cost. */
+export const ENDLESS = 'il programma non finisce';
+
 /**
  * Runs a program of the library on a sheet at a seed, in place: the engine of the game under the contract's semantics, within the ceilings
  * (`SHEET_LIMITS`). Says why it did not hold (the program does not compile, does not end within its steps), or nothing. `deadline` only for
- * who counts its own time (a form): a run the clock cut is not the program's fault, and who gave the clock must say so.
+ * who counts its own time (a form): a run the clock cut is not the program's fault, and who gave the clock must say so. `steps`, a ceiling lower
+ * than the sheet's.
  */
-export function runSheet(s: Sheet, xml: string, seed: number, o: { deadline?: number } = {}): string | undefined {
+export function runSheet(s: Sheet, xml: string, seed: number, o: { deadline?: number; steps?: number } = {}): string | undefined {
   if (xml.length > SHEET_LIMITS.program) return `il programma è lungo ${xml.length} caratteri, al più ${SHEET_LIMITS.program}`;
   const key = `${s.X},${s.Y},${s.Z}|${xml}`;
   let p = programs.get(key);
@@ -96,10 +100,10 @@ export function runSheet(s: Sheet, xml: string, seed: number, o: { deadline?: nu
       programs.set(key, p);
     }
     const grid: Grid3 = { X: s.X, Y: s.Y, Z: s.Z, cells: s.cells, alphabet: s.alphabet, log: [], epoch: 0 };
-    const r = runOn(grid, p.program, seed >>> 0, SHEET_LIMITS.steps, { side: SHEET_LIMITS.side, cells: SHEET_LIMITS.cells }, { semantics: 'mj', ...(o.deadline !== undefined ? { deadline: o.deadline } : {}) });
+    const r = runOn(grid, p.program, seed >>> 0, Math.min(SHEET_LIMITS.steps, o.steps ?? Infinity), { side: SHEET_LIMITS.side, cells: SHEET_LIMITS.cells }, { semantics: 'mj', ...(o.deadline !== undefined ? { deadline: o.deadline } : {}) });
     s.alphabet = grid.alphabet;
     if (grid.X !== s.X || grid.Y !== s.Y || grid.Z !== s.Z) return 'il programma cambia la griglia';
-    if (!r.finished) return 'il programma non finisce';
+    if (!r.finished) return ENDLESS;
   } catch (e) {
     return `il programma non gira: ${(e as Error).message.slice(0, 160)}`;
   }
@@ -210,9 +214,9 @@ export function sheetProgramErrors(xml: unknown, own: readonly string[], prepare
   if (typeof xml !== 'string' || !xml.trim()) return [`${at}: manca`];
   if (xml.length > SHEET_LIMITS.program) return [`${at}: lungo ${xml.length} caratteri, al più ${SHEET_LIMITS.program}`];
   const out: string[] = [];
-  const m = /^(?:\s*<!--[\s\S]*?-->)*\s*<(\w+)\b[^>]*?\bvalues="([^"]*)"/.exec(xml);
+  const m = /^(?:\s*<!--[\s\S]*?-->)*\s*<(\w+)\b[^>]*?\bvalues=(?:"([^"]*)"|'([^']*)')/.exec(xml);
   if (!m) return [`${at}: comincia con un nodo radice con values="…" (la prima lettera è la cella vuota)`];
-  const values = m[2];
+  const values = m[2] ?? m[3];
   for (const l of own) if (!values.includes(l)) out.push(`${at}: i valori non hanno la lettera "${l}" che la voce dice`);
   for (const l of own) if (prepared.includes(l) || l === values[0]) out.push(`${at}: "${l}" è una lettera che prepara il kernel, non una che il programma decide`);
   const extra = [...new Set(values.slice(1))].filter((l) => !prepared.includes(l)).length;

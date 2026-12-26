@@ -17,7 +17,8 @@
 // and mirrors of each rule.
 
 import { Rng } from './rng';
-import { hasStampShape, knownStampShapes, stamp, STAMP_ROLES, type StampCodes, type StampCut, type StampDef, type StampShape } from './stamps';
+import { fittingCodes, hasStampShape, knownStampShapes, stamp, STAMP_ROLES, type StampCodes, type StampCut, type StampDef, type StampShape } from './stamps';
+import type { TerrainDef } from './types';
 import { internalName } from './internalNames';
 import { onTerrace } from './relief';
 
@@ -382,6 +383,15 @@ export function resolveStamps(node: MjNode, codes: StampCodes): MjNode {
   if (node.type === 'sequence' || node.type === 'markov') return { ...node, children: node.children.map((c) => resolveStamps(c, codes)) };
   if (node.type === 'stamp') return { ...node, codes: { ...codes, ...(node.codes ?? {}) } };
   return node;
+}
+
+/** A program with the codes of its stamps that mean what they say in a palette (T780, `fittingCodes`): an environment of the seed in another world. */
+export function fitStamps(node: MjNode, palette: Readonly<Record<string, TerrainDef>>): MjNode {
+  if (node.type === 'sequence' || node.type === 'markov') return { ...node, children: node.children.map((c) => fitStamps(c, palette)) };
+  if (node.type !== 'stamp' || !node.codes) return node;
+  const codes = fittingCodes(node.codes, palette);
+  const { codes: _, ...bare } = node;
+  return Object.keys(codes).length ? { ...node, codes } : bare;
 }
 
 const cellsOf = (row: string) => row.match(/\[[^\]]*\]|./g) ?? [];

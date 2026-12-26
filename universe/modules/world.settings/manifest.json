@@ -147,7 +147,7 @@
       }
     }
   },
-  "timeless": ["woods", "fields", "ruins", "dungeon", "desert", "jungle", "mountains", "lake", "harbour"],
+  "timeless": ["woods", "fields", "ruins", "desert", "jungle", "mountains", "lake", "harbour"],
   "rides": {
     "medievale": [
       {

@@ -1,5 +1,6 @@
 // T743 (ADR-0440): an environment that stamps a dungeon digs halls and corridors in the rock; its box was read as the lot of a building, and a house set
-// over it was shut by the rock left between the halls (four houses in eleven of the first places of a new orichalcum).
+// over it was shut by the rock left between the halls (four houses in eleven of the first places of a new orichalcum). Since T780 the halls are a
+// program's, and the layout knows them by itself (tests/timbri-a-programma.test.ts); the places T743 marked keep the drawing they had and its rule.
 import { describe, expect, it } from 'vitest';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import { bundledFiles } from '../src/kernel/bundle';
@@ -25,12 +26,14 @@ describe('le sale scavate nella roccia non sono un lotto (T743)', () => {
     for (const [cx, cy] of [[0, -4], [1, -4], [-1, -3]] as const) {
       await k.planAhead(cx, cy);
       const ch = k.chunks.get(`${cx},${cy}`) as Chunk;
-      expect(ch.plan).toMatchObject({ layout: 'dungeon', carved: true });
+      expect(ch.plan).toMatchObject({ layout: 'dungeon', carved: true, stampPrograms: true });
       expect(ch.lots).toEqual([]);
       expect((ch.plan!.structures ?? []).length).toBe(0);
-      const { carved: _, footDoors: _d, ...before } = ch.plan!;
-      const laid = (k as unknown as { layoutOf(c: Chunk, p: ChunkPlan, path: string): { result: { lots: unknown[] } } }).layoutOf(ch, before as ChunkPlan, 'p');
-      expect(laid.result.lots.length).toBeGreaterThan(0);
+      const lotsOf = (plan: Partial<ChunkPlan>) => (k as unknown as { layoutOf(c: Chunk, p: ChunkPlan, path: string): { result: { lots: unknown[] } } }).layoutOf(ch, plan as ChunkPlan, 'p').result.lots;
+      const { stampPrograms: _p, ...marked } = ch.plan!;
+      expect(lotsOf(marked)).toEqual([]);
+      const { carved: _, footDoors: _d, ...before } = marked;
+      expect(lotsOf(before).length).toBeGreaterThan(0);
     }
   }, 120_000);
 });

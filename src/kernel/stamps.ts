@@ -2,26 +2,37 @@
 // hut villages, stables, barracks, dungeons, dragon lairs, and custom shapes written by the Cartographer.
 // Models cannot draw a castle cell by cell (they cannot count); the Cartographer only says "a castle here"
 // in its layout program ({type: "stamp", shape: "castle"}) and the kernel draws it with the world's own tile codes.
-// Ten shapes live as data in the seed module `world.stamps` (T779; earlier generations `at20` and `at16` are read from
-// the bundled seed, K4); `dungeon`, `lair` and `harbour` (T443, ADR-0230) remain procedures in the kernel.
+// Twelve shapes live in the seed module `world.stamps`: ten grids and houses (T779; earlier generations `at20` and `at16` are read from
+// the bundled seed, K4), and `dungeon` and `lair`, each a program that follows the land of its place (T780, stampprogram.ts). What the
+// kernel draws itself is `harbour` (T443, ADR-0230); the two procedures the dungeon and the lair were stay here only to draw again the
+// places drawn with them.
 
 import seedStampsManifest from '../../universe/modules/world.stamps/manifest.json';
 import { MEDIUM_OVERHANG, STRUCTURE_VPT, TILE, type SizeTier } from '../mj/classes';
 import { isCrossingTerrain } from './crossings';
-import { crossingOf, terrainPhysics } from './nature';
+import { crossingOf, isVoid, terrainPhysics } from './nature';
 import { reservedName } from './paths';
 import { onTerrace } from './relief';
 import type { Rng } from './rng';
+import { drawStamp, stampProgramErrors, type StampProgram } from './stampprogram';
 import type { TerrainDef } from './types';
 
-/** The three procedural stamps that stay in the kernel (`dungeon`, `lair`, `harbour`): never redefined as data. */
-export const PROCEDURAL_STAMPS = ['dungeon', 'lair', 'harbour'] as const;
+/** The stamp that is a procedure of the kernel (`harbour`: its pier is looked for on the shores of its place): never redefined as data. */
+export const PROCEDURAL_STAMPS = ['harbour'] as const;
 export type ProceduralStampShape = (typeof PROCEDURAL_STAMPS)[number];
 
-/** The ten data shapes shipped in the seed module `world.stamps` (T779). */
+/** The ten shapes of the seed module `world.stamps` that are grids or houses (T779). */
 export const DATA_STAMP_SHAPES = ['house', 'castle', 'fortress', 'tower', 'temple', 'pyramid', 'huts', 'pen', 'barracks', 'well'] as const;
 
-/** All built-in stamp shapes of the seed, in canonical order (data shapes + procedural shapes). */
+/**
+ * The shapes of the seed a program draws (T780). Up to the plans without the mark (`ChunkPlan.stampPrograms`, `StampCut.programs`) they were two
+ * procedures of the kernel, which draw those places again as they were; nothing written since can ask for them.
+ */
+export const PROGRAM_STAMP_SHAPES = ['dungeon', 'lair'] as const;
+export type ProgramStampShape = (typeof PROGRAM_STAMP_SHAPES)[number];
+const wasProcedure = (shape: string): shape is ProgramStampShape => shape === 'dungeon' || shape === 'lair';
+
+/** All built-in stamp shapes of the seed, in canonical order (the shapes of `world.stamps` and the kernel's own). */
 export const STAMP_SHAPES = ['house', 'castle', 'fortress', 'tower', 'temple', 'pyramid', 'huts', 'pen', 'barracks', 'dungeon', 'lair', 'well', 'harbour'] as const;
 export type BuiltinStampShape = (typeof STAMP_SHAPES)[number];
 /** Any stamp shape id: built-in or a custom shape defined in a universe's `world.stamps` module. */
@@ -94,6 +105,25 @@ export function defaultCodes(palette: Record<string, TerrainDef>, pathCode = 'p'
   };
 }
 
+/** What the terrain of a role is, where a role has one kind of terrain: a code of an environment written for another world may be anything here. */
+const ROLE_TERRAIN: Partial<Record<keyof StampCodes, (t: TerrainDef) => boolean>> = {
+  wall: (t) => t.layer === 'wall',
+  floor: (t) => t.layer === 'floor' && t.indoor === true,
+  door: (t) => t.layer === 'door',
+  water: (t) => t.layer === 'liquid',
+  ground: (t) => t.layer === 'ground' && !t.solid,
+  rock: (t) => t.layer === 'rock',
+};
+
+/**
+ * The codes of a stamp that mean what they say in a palette (T780): a role whose code is no terrain there, or a terrain that cannot play it (the
+ * `l` of the seed's stone floor in a world where it is a hedge), says nothing, and the layout takes the world's own (`defaultCodes`). For the
+ * environments of the seed a Genesis keeps.
+ */
+export function fittingCodes(codes: Partial<StampCodes>, palette: Readonly<Record<string, TerrainDef>>): Partial<StampCodes> {
+  return Object.fromEntries(Object.entries(codes).filter(([role, c]) => palette[c] && (ROLE_TERRAIN[role as keyof StampCodes]?.(palette[c]) ?? true)));
+}
+
 type Pat = Array<Array<keyof StampCodes | null>>;
 
 const grid = (w: number, h: number, fill: keyof StampCodes | null = null): Pat => Array.from({ length: h }, () => Array<keyof StampCodes | null>(w).fill(fill));
@@ -141,6 +171,16 @@ export interface StampCut {
    * earlier generations (`at20`, `at16`) of the seed's ten shapes are always read from the bundled seed (`SEED_STAMPS`, K4).
    */
   stamps?: Readonly<Record<string, StampDef>>;
+  /** The plan is of T780 or later (`ChunkPlan.stampPrograms`): the dungeon and the lair are their programs' (`stampProgramOf`); absent, the procedures they were. */
+  programs?: boolean;
+  /** What the shapes with a program tell the layout (T780, `drawStamp`): the tiles they drew, which no path cuts while there is another way. */
+  drawn?: Set<number>;
+  /** The tiles of the land their ways in open onto, joined to the place first. */
+  fronts?: Set<number>;
+  /** The tiles one walks of the shapes dug in the rock (`StampDef.dug`): halls and corridors, never the lot of a building. */
+  dug?: Set<number>;
+  /** Of those, the ones inside, neither a door nor beside the land: where the things a plan puts inside go. */
+  halls?: Set<number>;
 }
 
 /** The codes of a world by how a body crosses them (T443): the harbour lays its pier from what is walked over what is swum. */
@@ -151,6 +191,8 @@ export interface StampGround {
   swum: string;
   /** Codes of deep water, where a ship of any draught floats. */
   deep: string;
+  /** Codes of the void (T445), which no stamp draws on. */
+  none?: string;
 }
 
 /** The ground of a palette as the harbour reads it (T443). */
@@ -161,6 +203,7 @@ export function stampGround(palette: Record<string, TerrainDef>): StampGround {
     walked: of((t) => crossingOf(t) === 'walk'),
     swum: of((t) => crossingOf(t) === 'swim'),
     deep: of((t) => crossingOf(t) === 'swim' && terrainPhysics(t).depth === 'deep'),
+    none: of(isVoid),
   };
 }
 
@@ -252,14 +295,20 @@ export type StampPatternSpec =
   | { rows: string[] }
   | { house: { w: [number, number]; h: [number, number] } };
 
-/** A stamp shape entry in `Manifest.stamps` (`world.stamps/manifest.json`, T779). */
+/** A stamp shape entry in `Manifest.stamps` (`world.stamps/manifest.json`, T779): one of `rows`, `house`, `program`. */
 export interface StampDef {
   /** Short description of the shape (shown to the Cartographer). */
   description?: string;
-  /** Fixed grid of role letters (`STAMP_LETTERS`, `.` leaves ground as is). Mutually exclusive with `house`. */
+  /** Fixed grid of role letters (`STAMP_LETTERS`, `.` leaves ground as is). */
   rows?: string[];
-  /** Parametric rectangular house with south-centre door, width and height drawn in order (`w` then `h`). Mutually exclusive with `rows`. */
+  /** Parametric rectangular house with south-centre door, width and height drawn in order (`w` then `h`). */
   house?: { w: [number, number]; h: [number, number] };
+  /** The lines of a MarkovJunior program that draws it on the land of its place, a letter a role (T780, ADR-0444; stampprogram.ts). */
+  program?: string[];
+  /** With `program`: what one walks of it is dug in the rock: halls and corridors, never the lot of a building. */
+  dug?: true;
+  /** With `program`: the box in tiles, [width, height], its drawing has where the land is open; on a narrow land it has what fits. */
+  least?: [number, number];
   /** Earlier generations (K4): read only from the bundled seed (`SEED_STAMPS`) for plans before T407 (`at20`) and before T718 (`at16`). */
   at20?: StampPatternSpec;
   at16?: StampPatternSpec;
@@ -279,14 +328,13 @@ export const STAMP_ID_RE = /^[a-z][a-z0-9_-]{1,31}$/;
 const STAMP_CTRL_RE = /[\r\n\t<>]/;
 const WALKABLE_ROLES: ReadonlySet<keyof StampCodes> = new Set(['ground', 'road', 'bridge', 'door', 'pier', 'floor']);
 
-/** The seed's ten stamp shapes in their three generations, read once from the bundled manifest (single source of truth, K4). */
+/** The seed's stamp shapes, the ten grids and houses in their three generations, read once from the bundled manifest (single source of truth, K4). */
 export const SEED_STAMPS: Readonly<Record<string, StampDef>> = (seedStampsManifest as unknown as { stamps: Record<string, StampDef> }).stamps;
 
-/** Whether `shape` is one of the kernel's procedural stamps (`dungeon`, `lair`, `harbour`). */
-export const isProceduralStamp = (shape: string): shape is ProceduralStampShape =>
-  shape === 'dungeon' || shape === 'lair' || shape === 'harbour';
+/** Whether `shape` is the kernel's own procedure (`harbour`). */
+export const isProceduralStamp = (shape: string): shape is ProceduralStampShape => shape === 'harbour';
 
-/** Whether `shape` is known: a procedural kernel stamp, one of the seed's ten shapes, or a custom shape in `stamps`. */
+/** Whether `shape` is known: the kernel's own, one of the seed's, or a custom shape in `stamps`. */
 export const hasStampShape = (shape: string, stamps?: Readonly<Record<string, StampDef>>): boolean =>
   isProceduralStamp(shape) || Object.hasOwn(SEED_STAMPS, shape) || (!!stamps && Object.hasOwn(stamps, shape));
 
@@ -298,6 +346,20 @@ export function knownStampShapes(stamps?: Readonly<Record<string, StampDef>>): s
   }
   return out;
 }
+
+/** What a universe says of a shape: its own entry, else the seed's. */
+const stampDefOf = (shape: string, stamps?: Readonly<Record<string, StampDef>>): StampDef | undefined =>
+  stamps && Object.hasOwn(stamps, shape) ? stamps[shape] : Object.hasOwn(SEED_STAMPS, shape) ? SEED_STAMPS[shape] : undefined;
+
+/** The program a shape is drawn by on this plan, if it is: not the dungeon nor the lair of a plan of before, which keep the drawing they had (K4). */
+export function stampProgramOf(shape: string, cut?: Pick<StampCut, 'programs' | 'stamps'>): StampProgram | undefined {
+  if (wasProcedure(shape) && !cut?.programs) return undefined;
+  const def = stampDefOf(shape, cut?.stamps);
+  return def?.program ? (def as StampProgram) : undefined;
+}
+
+/** Whether a shape is dug in the rock (`StampDef.dug`): what one walks of it is no lot of a building. */
+export const isDugStamp = (shape: string, stamps?: Readonly<Record<string, StampDef>>): boolean => stampDefOf(shape, stamps)?.dug === true;
 
 /** Reads a data stamp pattern into a role grid, consuming the exact RNG draws declared (`0` for `rows`, `2` for `house`: `w` then `h`). */
 export function patternFromData(spec: StampPatternSpec | StampDef, rng: Rng): Pat {
@@ -320,16 +382,19 @@ const isPlainObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v
 const letterHelp = (): string => `${Object.entries(STAMP_LETTERS).map(([r, l]) => `${l}=${r}`).join(', ')}, .=lascia`;
 
 /**
- * Validates one stamp pattern (`rows` or `house`). Unless `historical` is true (for `at20`/`at16`), enforces rule 10 and metre-scale lot
+ * Validates one stamp pattern (`rows`, `house` or `program`; a generation of before is never a program). Unless `historical` is true (for `at20`/`at16`), enforces rule 10 and metre-scale lot
  * invariants: every indoor floor cell enclosed by walls/doors, every building lot at least `MEDIUM_LOT × MEDIUM_LOT` with at least one
  * door, and every door and indoor floor reachable on foot from outside the stamp box.
  */
 export function stampPatternErrors(raw: unknown, at: string, opts: { historical?: boolean } = {}): string[] {
-  if (!isPlainObj(raw)) return [`${at}: deve essere un oggetto con "rows" o "house"`];
+  if (!isPlainObj(raw)) return [`${at}: deve essere un oggetto con "rows", "house" o "program"`];
   const hasRows = raw.rows !== undefined;
   const hasHouse = raw.house !== undefined;
-  if (hasRows && hasHouse) return [`${at}: usa "rows" oppure "house", non entrambi`];
-  if (!hasRows && !hasHouse) return [`${at}: richiede "rows" (griglia di lettere) oppure "house"`];
+  const hasProgram = raw.program !== undefined;
+  if (Number(hasRows) + Number(hasHouse) + Number(hasProgram) > 1) return [`${at}: usa una sola fra "rows", "house" e "program"`];
+  if (!hasRows && !hasHouse && !hasProgram) return [`${at}: richiede "rows" (griglia di lettere), "house" oppure "program"`];
+  if (!hasProgram && (raw.dug !== undefined || raw.least !== undefined)) return [`${at}: "dug" e "least" valgono solo con "program"`];
+  if (hasProgram) return opts.historical ? [`${at}: una generazione di prima è una griglia o una casa, mai un programma`] : stampProgramErrors(raw, at);
 
   if (hasHouse) {
     const h = raw.house;
@@ -524,7 +589,7 @@ export function stampsErrors(raw: unknown): string[] {
   return errs.slice(0, 12);
 }
 
-// --- Procedural patterns (`dungeon`, `lair`) — untouched by T779 ----------------------------------------------------------------------
+// --- The procedures of before T780 (`dungeon`, `lair`): only for the plans drawn with them (K4), never touched ---------------------------
 
 function dungeonPattern(rng: Rng, vpt: number): Pat {
   const at20 = vpt === TILE;
@@ -564,8 +629,8 @@ function lairPattern(rng: Rng): Pat {
 }
 
 /**
- * The pattern of a shape (role per cell; null = leave the ground as it is):
- * - `harbour`, `dungeon`, `lair` are procedures in the kernel;
+ * The pattern of a shape (role per cell; null = leave the ground as it is), where it has one: a shape a program draws has none (`drawStamp`).
+ * - `harbour` is a procedure of the kernel, and so are `dungeon` and `lair` in a plan without the mark of the programs (T780, `programs`);
  * - earlier generations (`vpt === TILE`, or `!metric`) of the seed's ten shapes are read from the bundled seed (`SEED_STAMPS`, K4);
  * - current (`metric`) places and custom shapes written by the Cartographer read from `stamps` (`world.stamps`), falling back to `SEED_STAMPS`.
  */
@@ -575,10 +640,11 @@ export function shapePattern(
   vpt: number = STRUCTURE_VPT,
   metric = false,
   stamps?: Readonly<Record<string, StampDef>>,
+  programs = false,
 ): Pat {
   if (shape === 'harbour') return grid(1, 1);
-  if (shape === 'dungeon') return dungeonPattern(rng, vpt);
-  if (shape === 'lair') return lairPattern(rng);
+  if (shape === 'dungeon' && !programs) return dungeonPattern(rng, vpt);
+  if (shape === 'lair' && !programs) return lairPattern(rng);
   const seed = Object.hasOwn(SEED_STAMPS, shape) ? SEED_STAMPS[shape] : undefined;
   const own = stamps && Object.hasOwn(stamps, shape) ? stamps[shape] : undefined;
   let spec: StampPatternSpec | StampDef | undefined;
@@ -593,12 +659,14 @@ export function shapePattern(
  * cells, over cells it may cover (`on`, default: anything not solid-liquid), and keeps the first fit.
  * At `STRUCTURE_VPT` (T407) its whole box stays off what the stamps before it took and off the buildings of the program (`StampCut`), its
  * walls and fences off the border and the fixed cells (the gates are reached around it), and every way in on its edge opens onto a tile
- * one can reach.
+ * one can reach. A shape with a program (T780) has no box: it is drawn on the land the place gives it (`drawStamp`).
  */
 export function stamp(cells: string[], w: number, h: number, fixed: Set<number> | undefined, shape: StampShape, codes: StampCodes, rng: Rng, on?: string, cut?: StampCut): boolean {
   if (shape === 'harbour') return !!harbour(cells, w, h, fixed, codes, rng, cut);
+  const program = stampProgramOf(shape, cut);
+  if (program) return drawStamp(cells, w, h, fixed, program, codes, rng, on, cut);
   const vpt = cut?.vpt ?? STRUCTURE_VPT;
-  const pat = shapePattern(shape, rng, vpt, cut?.metric === true, cut?.stamps);
+  const pat = shapePattern(shape, rng, vpt, cut?.metric === true, cut?.stamps, cut?.programs === true);
   const apart = vpt !== TILE;
   const ph = pat.length;
   const pw = pat[0].length;

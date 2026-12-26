@@ -133,7 +133,7 @@ describe('il modulo delle ambientazioni nel seme (T778)', () => {
     expect(WORLD_THEMES.find((t) => t.id === 'space')?.nature?.planets).toHaveLength(3);
     // Every environment of no age is one of the seed's.
     const layouts = JSON.parse(bundledFiles['modules/world.layouts/manifest.json']).layouts;
-    expect(TIMELESS_LAYOUTS.size).toBe(9);
+    expect(TIMELESS_LAYOUTS.size).toBe(8);
     for (const id of TIMELESS_LAYOUTS) expect(layouts[id], id).toBeDefined();
   });
 });

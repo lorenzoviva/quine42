@@ -60,7 +60,7 @@ import { precinctErrors } from './precinct';
 import { delveModuleErrors } from './delve';
 import { biomeErrors, distributionsErrors, voiceErrors } from './distributions';
 import { SETTINGS_FIELDS } from './settingsdata';
-import { SETTINGS_MODULE } from './themes';
+import { settingErrors, SETTINGS_MODULE } from './themes';
 import { societyErrors } from './societydata';
 import { panelErrors, panelsOf, usesOnUi } from './modulepanel';
 import { cutErrors } from './cut';
@@ -877,6 +877,9 @@ export class Validator {
     // The biomes it stands on (T661): of the closed axis.
     const biome = biomeErrors((def as { biome?: unknown }).biome).map((e) => `${id}: ${e}`);
     if (biome.length) return biome;
+    // The settings it is for (T780): names, an environment of the seed's.
+    const setting = settingErrors((def as { setting?: unknown }).setting).map((e) => `${id}: ${e}`);
+    if (setting.length) return setting;
     // The band it stands on (T713): the orbit or a planet, a whole number.
     // How dense the grid of its streets is (T730): one of the three.
     const grid = gridErrors(id, (def as { grid?: unknown }).grid);
@@ -908,7 +911,7 @@ export class Validator {
     };
     drafts.forEach((draft, i) => {
       try {
-        const r = layout(draft, palette, { cx: 100 + i, cy: -100, seed: 1, program: def.program, pathCode: 'p', swim: true, metric: true, ...(stamps ? { stamps } : {}) });
+        const r = layout(draft, palette, { cx: 100 + i, cy: -100, seed: 1, program: def.program, pathCode: 'p', swim: true, metric: true, stampPrograms: true, ...(stamps ? { stamps } : {}) });
         const open = (rows: string[]) => rows.join('').split('').filter((c) => palette[c]?.solid === false).length;
         // Judged against what the draft offered: a forest draft is allowed to stay mostly forest.
         const cells = draft.length * draft.length;
@@ -923,7 +926,7 @@ export class Validator {
         }
         lots += r.lots.length;
         if (sides && palette.p) {
-          const laid = layout(draft, palette, { cx: 100 + i, cy: -100, seed: 1, program: def.program, pathCode: 'p', swim: true, metric: true, seat: strip(draft.length), ...(stamps ? { stamps } : {}) });
+          const laid = layout(draft, palette, { cx: 100 + i, cy: -100, seed: 1, program: def.program, pathCode: 'p', swim: true, metric: true, stampPrograms: true, seat: strip(draft.length), ...(stamps ? { stamps } : {}) });
           if (laid.steps >= 4000) errors.push(`${id}: non termina (troppi passi) con la fascia delle vie: usa "steps"`);
           for (const l of laid.lots) {
             const w = l.x1 - l.x0 + 1, h = l.y1 - l.y0 + 1;
