@@ -20,6 +20,7 @@ import type { SculptRequest } from './agents/sculptor';
 import type { Kernel, SeenModel } from './kernel';
 import type { Deficit, LibraryGenre } from './library';
 import { START_PEOPLE } from './npc/model';
+import { COMMON_HOUSE } from './forms';
 
 type Subscription = Exclude<Provider, 'api'>;
 
@@ -392,8 +393,8 @@ async function welcome(k: Kernel, r: Pick<DeferredRun, 'gate' | 'log'>): Promise
   return came;
 }
 
-/** The classes of what stands as a building: the lots of a place show them before anything else (T656). */
-const HOUSES: ReadonlySet<string> = new Set(['structure', 'building', 'monument']);
+/** What stands as a building and is not a house (T656: a well, a pump, a phone booth): right after the houses, its generic is a cottage of the seed. */
+const BUILT: ReadonlySet<string> = new Set(['building', 'monument']);
 /** The classes of the vehicles: what floats, what runs on rails; what goes by land says so in its manifest (`SeenModel.ride`). */
 const RIDES: ReadonlySet<string> = new Set(['vessel', 'railcar']);
 
@@ -406,7 +407,7 @@ export function fromStart(reqs: readonly SculptRequest[], seen: ReadonlyMap<stri
   const rank = (q: SculptRequest): [number, number] => {
     const at = seen.get(q.id);
     const away = at?.away ?? Infinity;
-    return [away <= START_SIGHT ? 0 : away, HOUSES.has(q.classe) ? 0 : at?.ride || RIDES.has(q.classe) ? 1 : q.classe === 'furniture' ? 2 : 3];
+    return [away <= START_SIGHT ? 0 : away, q.classe === 'structure' || q.id.startsWith(COMMON_HOUSE) ? 0 : at?.ride || RIDES.has(q.classe) ? 2 : BUILT.has(q.classe) ? 1 : q.classe === 'furniture' ? 3 : 4];
   };
   return reqs
     .map((q, i) => ({ q, i, rank: rank(q) }))

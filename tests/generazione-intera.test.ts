@@ -150,6 +150,7 @@ describe('prima ciò che si vede alla partenza (T818)', () => {
     const seen = new Map<string, SeenModel>([
       ['casa-lontana', { away: 6, ride: false }],
       ['casa', { away: 2, ride: false }],
+      ['pozzo', { away: 0, ride: false }],
       ['vespa', { away: 1, ride: true }],
       ['vagone', { away: 0, ride: true }],
       ['divano', { away: 1, ride: false }],
@@ -157,8 +158,8 @@ describe('prima ciò che si vede alla partenza (T818)', () => {
       ['tram-lontano', { away: 4, ride: true }],
       ['albero-lontano', { away: 4, ride: false }],
     ]);
-    const asked = [req('chiave', 'object'), req('fontana', 'object'), req('albero-lontano', 'tree'), req('tram-lontano', 'railcar'), req('casa-lontana', 'structure'), req('divano', 'furniture'), req('vespa', 'object'), req('vagone', 'railcar'), req('casa', 'structure')];
-    expect(fromStart(asked, seen).map((r) => r.id)).toEqual(['casa', 'vespa', 'vagone', 'divano', 'fontana', 'tram-lontano', 'albero-lontano', 'casa-lontana', 'chiave']);
+    const asked = [req('chiave', 'object'), req('fontana', 'object'), req('albero-lontano', 'tree'), req('tram-lontano', 'railcar'), req('casa-lontana', 'structure'), req('divano', 'furniture'), req('vespa', 'object'), req('vagone', 'railcar'), req('pozzo', 'building'), req('casa', 'structure')];
+    expect(fromStart(asked, seen).map((r) => r.id)).toEqual(['casa', 'pozzo', 'vespa', 'vagone', 'divano', 'fontana', 'tram-lontano', 'albero-lontano', 'casa-lontana', 'chiave']);
     // The same place and the same kind: the order of before, which groups the trades for the cache.
     expect(fromStart([req('b', 'object'), req('a', 'object')], new Map()).map((r) => r.id)).toEqual(['b', 'a']);
   });
