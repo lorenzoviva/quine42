@@ -10451,7 +10451,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: test e typecheck verdi; `abbonamenti.md` e `concilio.md`; righe `CONFINE:` e Sicurezza; commit su `task/T818`.
 - Dipende da: T743, T819 (gli stessi file: `kernel.ts`, la libreria e la riserva)
 
-### T819 · Un quartiere ha la gente delle sue case: più famiglie dove ci sono più case, e qualcuno vicino alla partenza — `da fare`
+### T819 · Un quartiere ha la gente delle sue case: più famiglie dove ci sono più case, e qualcuno vicino alla partenza — `fatto` (`be095d70`)
 - Pipeline: claude · sforzo extra · stima 3% · approvato · browser · priorità 20
 - Step: —
 - Confine: kernel (K4 derivazione: quale gente della riserva sta in un luogo; K3 budget: quanta se ne regge) e Concilio (quanti nuclei chiedere) → espone: niente
@@ -10468,6 +10468,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Versione: sale di uno da quella del base quando chiudi.
 - Quando è fatto: verifica nel browser, suite e typecheck verdi; `societa.md`, `concilio.md`, `costi.md`; un ADR se la densità cambia ADR-0348; righe `CONFINE:` e Sicurezza; commit su `task/T819`.
 - Dipende da: T743
+- Esito: Un luogo ha una famiglia ogni quattro case (da una a quattro, tetto di 60 persone nei 7 × 7 luoghi attorno), ognuna in una casa sua e senza cognomi ripetuti nello stesso luogo. Qualcuno vive sempre alla partenza o accanto; chi manca arriva solo nei luoghi mai visti. La Genesi e l'arricchimento chiedono i nuclei che servono e il generatore quelli che mancano (`gente:<terra>:<n>`). Corretti anche: i tipi `unique` che lasciavano fuori quasi tutti, chi non trovava una casella attorno a un complesso, le famiglie assegnate a complessi mai posati, il costo della carta di una famiglia contato una volta per membro. Alleggeriti `sys.follow`, `sys.wander`, `sys.physics` e `sys.work`. ADR-0441 (nel base il numero è già preso, va rinumerato), kernel 0.14.63, misure e foto in `docs/catture/T819/`. Manca: i mondi di T743 hanno poca riserva finché non la scrivono l'arricchimento o il generatore. Non provato: la Genesi nuova coi modelli veri, un telefono vero, e in molti la gente è misurata solo in Node. Nella prova con un processore quattro volte più lento, a macchina occupata, `neapolis` non reggeva già prima (3,6 → 2,4 fotogrammi al secondo). Sicurezza: nessuna superficie nuova.
 
 ### T820 · Dalla porta si scende in cantina: il kernel apre la via che il programma ha lasciato chiusa — `fatto` (`c96d7d67`)
 - Pipeline: claude · sforzo extra · stima 3% · approvato · browser · priorità 21
