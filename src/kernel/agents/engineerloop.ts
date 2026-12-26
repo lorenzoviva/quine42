@@ -162,7 +162,7 @@ export function turnSchema(bundle: Schema, whole: boolean, draft = false): Schem
           required: ['tool'],
         },
       },
-      bundle: { ...open, description: `the mechanic on your workbench, with the things, the tools and the pack it comes with, put there before the calls of this turn: ${whole ? 'the whole of it, its code too' : 'its code and its cases whole; the other fields only if they change, else they stay as they are'}` },
+      bundle: { ...open, description: `the mechanic on your workbench, with the things, the tools and the pack it comes with, put there before the calls of this turn: ${whole ? 'the whole of it, its code too' : 'its code and its cases whole; the other fields only if they change, else they stay as they are (a list, "things", "tools" or "pack", is given whole or not at all: what you give takes the place of the list that was there)'}` },
       probe: { type: 'BOOLEAN', description: 'true when the "bundle" of this turn is only an experiment to see how something behaves: it serves the calls of this turn and never enters; your module stays on the workbench as it was' },
     },
     required: draft ? ['plan', 'calls', 'bundle'] : ['plan', 'calls'],

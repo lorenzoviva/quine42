@@ -27,7 +27,7 @@ quindici richieste, per Google su dieci (nove per Flash avvertita); un modulo ch
 | Livello | Modello | Oggi | Avvertita | Ciclo corretto | Che cosa fare |
 |---|---|---:|---:|---:|---|
 | `standard` | Haiku 5.5 | 2,2 · 0,003 $ | 3,6 · 0,004 $ | **6,3 · 0,014 $** | **ciclo corretto**, 6 turni: è il guadagno più grande e resta sotto i due centesimi |
-| `standard` | Gemini 3.1 Flash-Lite | 1,5 · 0,018 $ | **4,3 · 0,009 $** | non provato | **chiamata sola avvertita**; il ciclo del § 7.2 fa 2,3. Quello corretto va provato prima di accenderlo (circa 0,30 $) |
+| `standard` | Gemini 3.1 Flash-Lite | 1,5 · 0,018 $ | **4,3 · 0,009 $** | provato in `T788`: perde | **chiamata sola avvertita**; il ciclo del § 7.2 fa 2,3, quello corretto col codice del gioco perde 4 confronti a 6 al doppio del prezzo ([sotto](#il-ciclo-nel-gioco-e-flash-lite-t788)) |
 | `strong` | Sonnet 5.5 | 3,5 · 0,061 $ | **6,1 · 0,061 $** | 5,9 · 0,103 $ | **chiamata sola avvertita**: il ciclo costa 1,7 volte tanto e perde 4 a 11 |
 | `strong` | Gemini 3.8 Flash | 2,1 · 0,026 $ | **5,0 · 0,034 $** | non provato | **chiamata sola avvertita**: il ciclo del § 7.2 fa 3,3 a 0,104 $, e Flash non serve quasi niente dalla cache |
 | `max` | Opus 5.6 | 6,1 · 0,275 $ | 7,3 · 0,248 $ | **7,7 · 0,433 $** | **ciclo corretto**, tetto 0,60 $: mezzo punto in più al 75 % di spesa in più, 12 confronti a 3. Se se ne fa una sola, l'avvertita |
@@ -108,6 +108,53 @@ Difetti e mancanze trovati qui, da pianificare. Questo task non ha toccato `src/
 5. **Il banco**: `world.places` vi fallisce (`Cannot read properties of undefined (reading 'config')`). E lo schema dei casi non offre all'Ingegnere il
    terreno né le cose della scena, che `cleanCases` già accetta (`terrain`, `entities`): la pesca non ha acqua e la furtività non ha abitanti. Va con il
    «banco su un luogo pianificato» di `T788`.
+
+## Il ciclo nel gioco, e Flash-Lite (T788)
+
+Data: 2026-12-26 · kernel 0.14.66 · [ADR-0446](../../../docs/adr/0446-il-pacchetto-di-moduli-e-l-ingegnere-a-turni.md). Il ciclo corretto è entrato nel kernel
+(`src/kernel/agents/engineerloop.ts`), acceso a `max` su Opus 5.6 e a `standard` su Haiku 5.5, con tre cose che questo banco non aveva: una meccanica può arrivare in un
+**pacchetto** con le sue cose, i suoi strumenti e i suoi oggetti, tutto o niente; il kernel **prova** da sé ciò che sta per entrare (la prova nel mondo di `prove.ts`, portata nel
+kernel in miniatura: `src/kernel/trial.ts`) e la dà all'Ingegnere col banco; e la chiamata sola rimanda una volta la prima risposta che in quella prova ha guasti. Due bracci nuovi
+passano dal codice del gioco (`Kernel.forgeMechanic`): `gioco` (una chiamata, e una seconda coi motivi) e `gioco-turni` (il ciclo). Le prime dieci richieste, una corsa ciascuna;
+il giudice cieco è Opus 5.6 e vede i due moduli di ogni richiesta, con le cose e gli oggetti che portano.
+
+| Riga | Braccio | Entra (alla prima) | In un pacchetto | Casi che passano | Ricorda | Voto | Chiamate | Prompt (dalla cache) | Uscita | $ a richiesta |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `standard`, Flash-Lite 3.1 | gioco | 8 (4) | 0 | 7/10 | 2/3 | 4,1 | 1,7 | 37k (81 %) | 6,5k | 0,012 |
+| | gioco-turni | 10 | 4 | 9/12 | 3/4 | 3,4 | 4,1 | 100k (84 %) | 10,9k | 0,022 |
+| `standard`, Haiku 5.5 | gioco | 8 (4) | 2 | 13/17 | 2/3 | 4,2 | 1,6 | 56k (65 %) | 10,1k | 0,008 |
+| | gioco-turni | 10 | 1 | 18/18 | 4/4 | 5,2 | 4,0 | 168k (64 %) | 11,2k | 0,014 |
+
+| | Flash-Lite | Haiku |
+|---|---:|---:|
+| gioco-turni contro gioco (chi non entra perde) | 4 a 6 | 6 a 4 |
+| dove entrano tutti e due | 2 a 6 | 4 a 4 |
+
+- **Su Flash-Lite il ciclo non vince**, ed era la domanda approvata dall'autore: entra sempre (10 su 10 contro 8), ma dove entrano tutti e due il giudice sceglie la chiamata
+  sola sei volte su otto. Per far passare i controlli Flash-Lite semplifica: una ruota che non gira mai, chi è acquattato che non rallenta, stagioni che non cambiano il cielo.
+  Costa quasi il doppio. **Lì resta la chiamata sola**, come su Gemini 3.8 Flash e su Argon.
+- **Su Haiku vince ancora, di meno**: 6 a 4, dove al banco di prima erano 13 a 2. Il vantaggio che resta è che col ciclo entra sempre; dove entrano tutti e due sono pari. La
+  chiamata sola è cresciuta (da 3,6 a 4,2; 5,3 fra quelli entrati): la prova del kernel le rimanda la prima risposta. Dieci richieste e una corsa: sei a quattro sta dentro il
+  rumore di un voto, e non smentisce né conferma i 13 a 2. I voti di questa tabella non si confrontano con quelli delle tabelle di prima (gruppi diversi).
+- **Tutto o niente costa a chi sbaglia.** Le quattro richieste non entrate con la chiamata sola: due volte un id che il codice nomina e che non esiste né nel mondo né nel
+  pacchetto, una volta `on_event` senza `events`, una volta un errore di Lua in una cosa. Col ciclo il motivo torna e si corregge. Nessuno dei 36 moduli entrati ha guasti nella prova nel mondo di `prove.ts`: li ferma prima la
+  prova del kernel.
+- **I pannelli di una cosa** (la domanda lasciata da `T782`): una richiesta in più, `bacheca` (una bacheca degli avvisi in piazza col suo elenco e la sua riga; `BUNDLE_REQUESTS`
+  in [`richieste.ts`](richieste.ts)). Opus 5.6 a turni: entra al primo turno, un sistema senza scheda che posa la bacheca e la bacheca col suo pannello, tre casi su tre; giocata
+  nel browser, funziona (`docs/catture/T788/`). Haiku 5.5 a turni: entra al quarto turno, ma come scheda dell'inventario, senza la cosa nel mondo. Flash-Lite in una chiamata: non
+  entra in due risposte (un elenco senza `field`, `on_event` senza `events`).
+- **A `max` un pacchetto lascia a Opus un turno solo.** La prima risposta con la bacheca è costata 0,33 $ al listino (7 500 token d'uscita): una seconda cara quanto la prima
+  passerebbe il tetto di 0,60 $, e il ciclo si chiude lì con ciò che ha validato. Qui era valido; se la prima stesura non lo è, non entra niente. Con una meccanica sola i turni
+  erano 2,4.
+- **Quanto è costato**: 0,362 $ veri sulla chiave di Google (le venti corse 0,346 $, la bacheca 0,016 $; tetto 0,40 $ nel registro del freno). Claude sull'abbonamento: al
+  listino 0,22 $ di Haiku, 0,33 $ di Opus, 1,45 $ di giudizi.
+
+```sh
+npx vite-node lab/scripts/banco-ingegnere.ts -- --righe standard-google --bracci gioco,gioco-turni --tetto 0.40   # le corse, col codice del gioco
+npx vite-node lab/scripts/banco-ingegnere.ts -- --prove --righe standard-google --bracci gioco,gioco-turni
+npx vite-node lab/scripts/banco-ingegnere.ts -- --giudizio claude-opus-5-6 --righe standard-google --bracci gioco,gioco-turni --gruppo t788
+npx vite-node lab/scripts/banco-ingegnere.ts -- --righe max-claude --bracci gioco-turni --richieste bacheca                # un pacchetto con una cosa e il suo pannello
+```
 
 ## Come si è misurato
 

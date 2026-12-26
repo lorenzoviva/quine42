@@ -99,12 +99,12 @@ export async function tryBundle(files: FileMap, system: Required<TrialModule>, o
   }
   const base = benchFiles(files, system.manifest, system.logic, { title: '', story: '', duration: 0, watch: [] }, () => undefined, extra);
   const work = new BenchWork(opts.workMs ?? TRIAL_WORK_MS, opts.turn);
-  const store = memoryStore();
-  const chunks = new MemoryChunks();
-  const open = async (f: FileMap): Promise<Kernel> => {
+  // The world that opens again is the one that closed: the same store, the same places. The one of the two wanderers is another.
+  const first = { store: memoryStore(), chunks: new MemoryChunks() };
+  const open = async (f: FileMap, world = first): Promise<Kernel> => {
     const ai = new MockAiModels();
     ai.corruptRate = 0;
-    const k = await opts.boot({ files: f, store, chunks, ai, wasmUri: opts.wasmUri, bench: {} });
+    const k = await opts.boot({ files: f, ...world, ai, wasmUri: opts.wasmUri, bench: {} });
     work.resume();
     return k;
   };
@@ -221,8 +221,7 @@ export async function tryBundle(files: FileMap, system: Required<TrialModule>, o
     } catch {
       /* a universe whose configuration does not read is tried alone */
     }
-    k = await opts.boot({ files: many, store: memoryStore(), chunks: new MemoryChunks(), ai: new MockAiModels(), wasmUri: opts.wasmUri, bench: {} });
-    work.resume();
+    k = await open(many, { store: memoryStore(), chunks: new MemoryChunks() });
     const two = k;
     two.layScene();
     out.faults.many = listen(two);

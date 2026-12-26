@@ -79,11 +79,23 @@ Il ciclo **non vince**: entra sempre, ma dove entrano tutti e due il giudice sce
 controlli Flash-Lite semplifica (una ruota che non gira, chi è acquattato che non rallenta). **Su Flash-Lite resta la chiamata sola**, come su
 Gemini 3.8 Flash e Argon. I numeri per intero in `lab/banco/ingegnere/README.md`.
 
+Per controllo, le stesse dieci richieste su Haiku 5.5 col codice del gioco (sull'abbonamento, 0,22 $ al listino): il ciclo vince 6 a 4 (voti
+5,2 e 4,2), entra 10 volte su 10 contro 8; dove entrano tutti e due sono pari. È meno dei 13 a 2 del banco di T787, e dentro il rumore di una
+corsa sola: la chiamata sola è cresciuta, perché la prova del kernel le rimanda la prima risposta. Opus a `max` non è stato rimisurato.
+
+**I pannelli di una cosa coi modelli veri** (la domanda lasciata da T782): una richiesta in più, una bacheca degli avvisi in piazza. Opus 5.6
+a turni: entra al primo turno, un sistema senza scheda che posa la bacheca e la bacheca col suo pannello (elenco, riga, testi), tre casi su
+tre; nel browser si usa. Haiku 5.5 a turni: entra al quarto turno, ma come scheda dell'inventario, senza cosa nel mondo. Flash-Lite in una
+chiamata: non entra in due risposte (un elenco senza `field`, `on_event` senza `events`).
+
 ## Conseguenze
 
 - Una meccanica può avere il suo banco in piazza. Nella prova, col ciclo quattro richieste su dieci sono arrivate come pacchetto; con la
   chiamata sola le due che ci hanno provato non sono entrate (un id sbagliato, un errore di Lua in una cosa): tutto o niente costa, a chi sbaglia.
 - La chiamata sola ha un controllo in più, la prova: una prima risposta con guasti torna una volta, senza chiamate in più quando non ce ne sono.
+- **A `max` un pacchetto lascia a Opus un turno solo**: la prima risposta con la bacheca è costata 0,33 $ al listino, e una seconda cara quanto
+  la prima passerebbe il tetto di 0,60 $; il ciclo si chiude lì con ciò che ha validato. Qui era valido; se la prima stesura non lo è, non entra
+  niente. Con una meccanica sola i turni erano 2,4. Il tetto è dell'autore (ADR-0424): alzarlo per i pacchetti è una sua decisione.
 - `forge.code` e `forge.fix` restano a una chiamata: il banco ha misurato solo le meccaniche.
 - La lobby dice i turni dove il modello del livello li ha (`EngineerTierView.turns`); dove al modello del Concilio risponde Haiku per rango
   (la via diretta ad Anthropic da sola) il kernel li fa e la lobby non lo sa.
