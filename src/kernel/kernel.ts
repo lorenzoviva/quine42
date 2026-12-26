@@ -13,7 +13,7 @@ import { askCover, COVER_TASK, namedKinds } from './agents/cover';
 import { withAlignByName } from './align';
 import { COVER_PREFIX, coverErrors, coverInstance, coverOf, coverOnTile, coversGround, MAX_UNCOVERED, readCover, readUncovered, uncoveredKey, withCoverByName, type CoverInstance, type CoverKind, type Uncovered } from './cover';
 import { rolledBy, TERRAIN_REPAIR_FIELDS } from './terrainrepair';
-import { EXAMPLE_ORIGIN, neededExamples, spotsOf, standsFor } from './seedthings';
+import { EXAMPLE_ORIGIN, keptExample, neededExamples, spotsOf, standsFor } from './seedthings';
 import { askAutomaton, askReshape, AUTOMATON_TASK, RESHAPE_TASK } from './agents/physicist';
 import { AutomataEngine, automatonWords, cloneAutomata, FLOW_BLOCK, FlowField, LOAD_BUDGET_MS, MAX_AUTOMATA, SHUT, validateAutomaton, type AutomatonSpec, type FieldSample, type FlowCell } from './automata';
 import { CURRENT, currentHere, tileWater, waterSays, waterSpecOf, type CurrentHere } from './currents';
@@ -2977,21 +2977,14 @@ export class Kernel {
   }
 
   /**
-   * Whether a module is one of the seed's things that stand on their spots alone (T831: a sarcophagus, the board of the trains, the horse of the
-   * races): with no rule of appearance no place draws it, and in a world whose age has none of it the Council is not told of it.
-   */
-  private onlyForSpots(m: Manifest): boolean {
-    return m.origin === EXAMPLE_ORIGIN && !m.spawn && spotsOf(m).length > 0;
-  }
-
-  /**
    * Placeable world modules (people, animals, furniture, things), for the Cartographer. Not a vehicle (T439): a place would put a boat on its
    * ground; who makes them is Lua, and the ports (T443). What the wind carries (T551) only in a world with wind: elsewhere it would lie still.
+   * Not what of the example world stands on its spot alone (T831, `keptExample`): no place draws it, most worlds have no use for it.
    */
   catalog(): CatalogEntry[] {
     const windy = !!this.windId();
     return [...this.modules.values()]
-      .filter((m) => m.manifest.kind === 'entity' && m.manifest.id !== WRECK && !this.onlyForSpots(m.manifest) && !this.vehicleSpecFor(m.manifest) && (windy || !(driftOf(m.manifest) > 0)))
+      .filter((m) => m.manifest.kind === 'entity' && m.manifest.id !== WRECK && !keptExample(m.manifest) && !this.vehicleSpecFor(m.manifest) && (windy || !(driftOf(m.manifest) > 0)))
       .map((m) => ({ id: m.manifest.id, name: m.manifest.name, kind: m.manifest.persona ? 'npc' : m.manifest.container ? 'furniture' : ladderOf(m.manifest) ? 'ladder' : 'object', tiles: m.manifest.spawn?.tiles ?? [], context: m.manifest.context ?? m.manifest.description ?? '' }));
   }
 

@@ -15,7 +15,8 @@ aveva scelto sei tipi di rete senza le fogne.
 1. **Ciò che i moduli di base nominano resta** (`src/kernel/seedthings.ts`, `neededExamples`, pura: file → id). Un modulo d'esempio resta alla Genesi se
    un modulo di base lo nomina nel suo Lua o nel suo manifest (non nei `cases`, le scene della Sala sistemi, che non sono il mondo), se è fatto per un
    **posto** (`spot`) che nessuna cosa del mondo riempie, o se lo fa il kernel (il relitto). L'elenco si ricava, non si scrive. Al Concilio non si dice
-   di ciò che sta solo sul suo posto (`Kernel.catalog`): nessun luogo lo pesca, e un mondo senza cripte non sa che il suo seme ha un sarcofago.
+   di ciò che sta solo sul suo posto (`Kernel.catalog`): nessun luogo lo pesca, e un mondo senza cripte non sa che il suo seme ha un sarcofago. Né `--rigenera modelli` li
+   riscolpisce a pagamento: sono modelli scritti a mano per il loro posto (`keptExample`).
 2. **Una cosa del mondo prende il posto di quella del seme**: `madeFor` sceglie fra le cose del mondo e solo in mancanza fra gli esempi, per ogni posto.
 3. **I mondi già nati**: all'apertura `upgradeFromSeed` rende i moduli che mancano (`lackingExamples`), con le loro impronte in `seed.json`. È **l'unica
    cosa cancellata che torna da sé**, un'eccezione ad ADR-0423: il master che non la vuole mette una cosa sua in quel posto. Un ipogeo legato senza cose

@@ -28,6 +28,12 @@ export function spotsOf(m: Partial<Manifest>): string[] {
   return said && !out.includes(said) ? [...out, said] : out;
 }
 
+/**
+ * Whether a module is one of the example world's that a world keeps for its base modules alone (what `neededExamples` keeps): the seed's own thing,
+ * by hand, on its spot or made by the kernel. No place draws it, the Council is not told of it, and no regeneration sculpts it again at a price.
+ */
+export const keptExample = (m: Partial<Manifest>): boolean => m.origin === EXAMPLE_ORIGIN && !m.spawn && (spotsOf(m).length > 0 || KERNEL_MAKES.includes(String(m.id)));
+
 const plain = (v: unknown): string => (typeof v === 'string' ? v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim() : '');
 
 /** The classes of the creatures: what the Council writes of them says what they are in its tags. */
