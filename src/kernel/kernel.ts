@@ -6948,8 +6948,8 @@ export class Kernel {
   private mayWelcome(ch: Pick<Chunk, 'cx' | 'cy' | 'key'>, plan: ChunkPlan): boolean {
     if (this.mirror || plan.awaits === 0 || plan.promise || plan.precinct) return false;
     if (plan.awaits === undefined && (!this.sightsKept || plan.seen !== undefined || plan.seenParts !== undefined)) return false;
-    // The other places of a block have no home of their own, a filler of the master nobody.
-    return !(plan.block && this.blockOfPlace(ch.cx, ch.cy)?.anchor !== ch.key) && !this.masterRegionOf(ch);
+    // The other places of a block (the kernel's own plans, without a structure) have no home, a filler of the master nobody.
+    return !(plan.block && !plan.structures?.length) && !this.masterRegionOf(ch);
   }
 
   /**

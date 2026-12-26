@@ -230,6 +230,11 @@ describe('le famiglie nel mondo (T819)', () => {
     expect(waiting()).toBeGreaterThan(0);
     (k as unknown as { noteSights(w: Array<{ x: number; y: number; vx: number; vy: number }>): void }).noteSights([{ x: S / 2, y: S / 2, vx: 0, vy: 0 }]);
     for (const ch of k.chunks.values()) if (Math.hypot(ch.cx, ch.cy) * S < k.config.circleRadius) expect(ch.plan!.awaits ?? 0, ch.key).toBe(0);
+    // The place with the complex of a block may still take some, as soon as the world opens (its block is not known yet); its ring never.
+    const may = (plan: Partial<ChunkPlan>) => (k as unknown as { mayWelcome(ch: { cx: number; cy: number; key: string }, plan: unknown): boolean }).mayWelcome({ cx: 40, cy: 40, key: '40,40' }, plan);
+    expect(may({ awaits: 2, block: { x: 40, y: 40 }, structures: [{ concept: 'un isolato', complex: 'block', seed: 1 }] })).toBe(true);
+    expect(may({ block: { x: 40, y: 40 } })).toBe(false);
+    expect([may({ awaits: 0 }), may({ awaits: 2, promise: { id: 'p1' } }), may({ seen: 12 }), may({})]).toEqual([false, false, false, true]);
     k.saveState();
     expect(json(k.files['world/state.json']).sights).toBe(true);
     // A universe played before the kernel marked them does not say it, and its plans of before stay as they are.
