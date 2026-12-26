@@ -186,9 +186,8 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Famiglia
 - **Inglese**: `household`, `householdName`, `householdCardId`
-- **Definizione**: la carta di un nucleo della riserva degli individui: chi l'ha scritto e chi l'ha pagato (la risposta 4 A dell'autore a T659: la carta passa a ciò che l'IA scrive, la regione coi suoi pesi e i suoi nomi, la struttura, la famiglia). Quando il nucleo è posato, i suoi individui la prendono (T666, ADR-0350).
+- **Definizione**: la carta di un nucleo della riserva degli individui: chi l'ha scritto e chi l'ha pagato (la risposta 4 A dell'autore a T659: la carta passa a ciò che l'IA scrive, la regione coi suoi pesi e i suoi nomi, la struttura, la famiglia). Quando il nucleo è posato, i suoi individui la prendono (T666, ADR-0350). Nel mondo, la famiglia di un luogo è un nucleo posato in una casa sua (`PlacedObject.home`): chi ci dorme insieme, parenti o no (T819, ADR-0441, `householdsWanted`, `Kernel.settleHouseholds`).
 - **Dove vive**: `src/kernel/cards.ts`, `world/people.json → reserve`
-- **Nel mondo**: la famiglia di un luogo (T819, ADR-0441, `householdsWanted`, `Kernel.settleHouseholds`) è un nucleo posato in una casa sua (`PlacedObject.home`): chi ci dorme insieme, parenti o no
 - **Da non usare**: «famiglia» per un nucleo ancora nella riserva (un nucleo può essere una bottega)
 - **Fermo**: le carte `household:<nomi>` e `region:<id>`.
 

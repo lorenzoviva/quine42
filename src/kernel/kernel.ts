@@ -3008,6 +3008,9 @@ export class Kernel {
     if (identity) return identity.name;
     const pk = this.ecs.get(id, 'pickup');
     if (pk) return this.itemInfo(pk.item).name;
+    // Someone of the registry nobody has come near yet (T819): never the name of their kind, another person's where the Forge made it of one.
+    const who = this.characterOf(this.ecs.get(id, 'origin')?.key)?.individual;
+    if (who) return who;
     // A piece of an interior no module wears (T514): its name in the library.
     return this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest.name ?? this.ecs.get(id, 'fitted')?.name ?? 'qualcosa';
   }
@@ -13120,9 +13123,14 @@ export class Kernel {
    * before the households, for who the master declared, for who is of no plan.
    */
   private homeOfOrigin(origin: unknown): number | undefined {
-    const at = typeof origin === 'string' ? /^([^#]+)#o(\d+)(?:#|$)/.exec(origin) : null;
-    const home = at ? this.chunks.get(at[1])?.plan?.objects[Number(at[2])]?.home : undefined;
+    const home = this.characterOf(typeof origin === 'string' ? /^[^#]+#o\d+(?=#|$)/.exec(origin)?.[0] : undefined)?.home;
     return Number.isInteger(home) && home! >= 0 ? home : undefined;
+  }
+
+  /** The thing of a plan an origin names (T819, `x,y#o<n>`), where its place is loaded. */
+  private characterOf(origin: unknown): ChunkPlan['objects'][number] | undefined {
+    const at = typeof origin === 'string' ? /^([^#]+)#o(\d+)$/.exec(origin) : null;
+    return at ? this.chunks.get(at[1])?.plan?.objects[Number(at[2])] : undefined;
   }
 
   /**

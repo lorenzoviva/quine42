@@ -305,5 +305,11 @@ describe('le famiglie nel mondo (T819)', () => {
     expect(planned.length).toBeGreaterThan(4);
     const there = new Set(k.ecs.query('mind', 'origin').map((id) => k.ecs.get(id, 'origin').key as string));
     expect(planned.filter((o) => !there.has(o))).toEqual([]);
+    // Seen from afar, before anyone came near them, they are called by their own name, never by their kind's.
+    for (const id of k.ecs.query('mind', 'origin')) {
+      const [at, n] = (k.ecs.get(id, 'origin').key as string).split('#o');
+      const who = k.chunks.get(at)?.plan?.objects[Number(n)]?.individual;
+      if (who) expect(k.nameOf(id)).toBe(who);
+    }
   }, 240_000);
 });
