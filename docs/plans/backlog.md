@@ -10680,7 +10680,8 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
   3. **I cavalli:** di giorno corrono come oggi; di notte e fra una corsa e l'altra stanno nelle stalle delle scuderie, e si vedono. Un cavallo scritto dal Concilio vale quanto quello del seme.
   4. **Le fogne:** una città (moderno, steampunk) le ha sempre: il kernel le aggiunge se il Cartografo le lascia fuori, oltre i sei tipi. Come le prende un mondo già nato (`npm run genera -- <universo> --rigenera reti`, le terre non ancora viste) si prova su una copia di `neapolis`.
   5. Le regioni che si chiamano «Ippodromo» in `neapolis` e `orichalcum` non hanno l'impianto: l'esito dice che cosa ci si trova oggi e quanto costa dargliene uno.
-- Test: una Genesi offline di ogni tema coi posti `station.*`, `delve.*` e la corsa riempiti; una cosa del mondo che prende il posto di quella del seme; un mondo già nato che le riprende; la notte nelle stalle; le fogne quando il Cartografo ne sceglie altri sei. Suite intera e typecheck nei loro turni.
+  6. **Piccolo, dalla risposta alla domanda 12** (`docs/pipeline/domande/T788.md`, autore 26/12: B): il tetto di una richiesta all'Ingegnere al livello `max` è 1 $, non 0,60. È `ENGINEER_CEILING.max` in `src/kernel/agents/engineer.ts`, da cui leggono la lobby e il kernel. Con lui: le prove scritte sui 0,60 (`ingegnere-livello`, `ingegnere-turni`) e una che dice che adesso ci sta il terzo turno, il banco (`lab/scripts/banco-ingegnere.ts`), la stima oraria della lobby, i documenti che dicono la cifra (`concilio.md`, `costi.md`, `lobby.md`) e una riga con la data in fondo ad ADR-0447. Nessuna chiamata ai modelli.
+- Test: una Genesi offline di ogni tema coi posti `station.*`, `delve.*` e la corsa riempiti; una cosa del mondo che prende il posto di quella del seme; un mondo già nato che le riprende; la notte nelle stalle; le fogne quando il Cartografo ne sceglie altri sei; il tetto nuovo dell'Ingegnere. Suite intera e typecheck nei loro turni.
 - Browser: sì — copie da `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (mai si scrivono): `aurora`, una corsa di giorno e le stalle di notte, una cripta; `orichalcum`, una miniera e un tabellone; `neapolis`, un tombino e la fogna sotto. Foto in `docs/catture/T831/`.
 - Versione: sale di uno da quella del base quando chiudi.
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
@@ -10783,19 +10784,20 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Pipeline: claude · sforzo max · stima 4% · approvato · browser · priorità 7
 - Step: 47
 - Confine: seme (massa, tipologie, quartiere e planimetrie di `bricks.aurora`); nel kernel solo ciò che al motore dei complessi manca per mura e torri, senza nomi di dominio (K5) → espone: ciò che aggiunge alle tipologie
-- Contesto: note dell'autore sulla run 5 (`docs/userchats/to-do-2026-12-26.md`): «i castelli sono brutti, sono tornati quelli ad edificio moderno […] il mio esempio (forte-handmade-mj) è un megacastello, si può riadattare al nuovo metodo architetturale?». Letto nel mondo: a Roccaserena, il castello di `aurora` attorno a `-6,-6`, un castello non c'è. La libreria ha una sola struttura di difesa, «una caserma delle guardie a due piani», e il compositore ripete quella; lo stesso per «Castello sull'altura» e «Rocca di Pietrafiera». Il forte è `lab/mjx/models/handmade/forte-handmade-mj.xml`: si legge e non si tocca, e nel base ci sono altre copie con modifiche dell'autore, da lasciare come sono.
+- Contesto: note dell'autore sulla run 5 (`docs/userchats/to-do-2026-12-26.md`): «i castelli sono brutti, sono tornati quelli ad edificio moderno […] il mio esempio (forte-handmade-mj) è un megacastello, si può riadattare al nuovo metodo architetturale?». Letto nel mondo: a Roccaserena, il castello di `aurora` attorno a `-6,-6`, un castello non c'è. La libreria ha una sola struttura di difesa, «una caserma delle guardie a due piani», e il compositore ripete quella; lo stesso per «Castello sull'altura» e «Rocca di Pietrafiera». Il forte è `lab/mjx/models/handmade/forte-handmade-mj.xml`, confermato dall'autore il 26/12 come il file giusto: si legge e non si tocca, e nel base ci sono altre copie sue, da lasciare come sono.
 - Cosa fare:
   1. **La massa** dal piano del forte (la sua parte A, a un quarto di scala): cortili a bracci irregolari, la cortina, le torri agli angoli, il portone fra due torri, il mastio lontano dal portone, i corpi contro le mura; sulla griglia dei vani, per un lotto e per un blocco di luoghi.
   2. **Le tipologie:** cortina col camminatoio che si percorre, torre, mastio a più piani, corpo di guardia, sala; pietra, merli, feritoie, grata; mai file di finestre né facciate di palazzo.
   3. **Gli interni** dalle planimetrie: sala grande, cucina, cappella, dormitorio delle guardie, armeria; le segrete sotto.
   4. **Chi lo prende:** le regioni e gli ambienti che chiedono una grande difesa, da un campo dichiarato e non dal nome; un borgo si accontenta della torre di guardia. La caserma resta una caserma.
-  5. **La misura:** i tratti del forte (`fortTraits`, `lab/banco/riferimento/`) dicono quanto ci somiglia; foto accanto al forte.
+  5. **La misura:** i tratti del forte (`fortTraits`, `lab/banco/riferimento/`; il riferimento è la `v2`, misurata su questo file) dicono quanto ci somiglia; foto accanto al forte.
   6. **Un mondo già nato** il cui Concilio ha arricchito il set (`aurora` ha due quartieri suoi) non segue più il seme: come ci entra il quartiere nuovo, provato su una copia.
 - Test: ogni piano e il camminatoio raggiunti a piedi dal portone su cento semi; nessun merlo né feritoia su un edificio che non difende niente; i complessi che ci sono uguali a prima, voxel per voxel; la scelta del quartiere. Suite intera e typecheck nei loro turni.
 - Browser: sì — una copia di `aurora` da `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (mai si scrive): Roccaserena a piedi, dal portone al cortile, il camminatoio, il mastio, le segrete; foto in `docs/catture/T837/`.
 - Versione: sale di uno da quella del base quando chiudi.
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `strutture-modulari.md`, `lotti.md`; righe `CONFINE:` e Sicurezza; commit su `task/T837`.
+- Dipende da: T844
 
 ### T838 · Ciò che si legge nel gioco è un testo suo, separato da aspetto, storia e scheda — `da fare`
 - Pipeline: claude · sforzo extra · stima 3% · approvato · priorità 9
@@ -10883,3 +10885,19 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Versione: non sale (`src/kernel/` non si tocca).
 - Quando è fatto: il test verde col forte di oggi; il README del banco dice la regola nuova, e in fondo ad ADR-0210 una riga con la data (l'ADR non si riscrive); righe `CONFINE: infrastruttura` e Sicurezza; commit su `task/T843`.
 - Esito: `lab/tests/ottima.test.ts` e il banco leggono la copia ferma `forte-<version>.xml` (`referenceXmlPath` in `lab/banco/riferimento/ottima.ts`), estratto `forte-v1.xml` da `394783b5` in LF con SHA-256 `55a918f7…`, `banco-ottima.ts --riferimento` salva la copia accanto alle misure e `--solo` avvisa senza fallire; verdi i 34 test mirati (anche con modifica temporanea poi annullata su `forte-handmade.xml`) e `npm run typecheck` nel turno; non eseguite la suite intera né una `--versione v2`.
+
+### T844 · Il metro dell'«ottima», versione 2: il forte giusto è `forte-handmade-mj.xml` — `da fare`
+- Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
+- Step: 47
+- Confine: infrastruttura (il riferimento e il suo banco, in `lab/`) → espone: niente
+- Contesto: l'autore, il 26/12: «Il file del forte corretto tradotto dal vecchio linguaggio MJ (nostro) a quello riutilizzabile è forte-handmade-mj.xml». È la copia che `T533` ha portato alla semantica dell'originale (ADR-0278, punto 6) e che dal 28/11 aspettava la sua approvazione. Il riferimento `v1` (`T371`, ADR-0210) misura invece `forte-handmade.xml`, scritto per la semantica di prima; il file di oggi con quel nome è una copia precedente (`33e98775`). `T843` (`dossier T843`) ha messo accanto alle misure la copia ferma `forte-<versione>.xml`. La `v2` serve a `T837`, il castello, che misura quanto somiglia al forte.
+- Cosa fare:
+  1. **La `v2`:** `REFERENCE_FILE` (`lab/banco/riferimento/ottima.ts`) diventa `lab/mjx/models/handmade/forte-handmade-mj.xml`; `npx vite-node lab/scripts/banco-ottima.ts -- --riferimento --versione v2` scrive `forte-v2.json`, `.xml`, `.png` e `-viste.txt`; `REFERENCE_VERSION` passa a `v2`. La scala non cambia, `forte-v1.*` resta come storia.
+  2. **La `v2` accanto alla `v1`**, tratto per tratto, in una tabella del README del banco. Se la traduzione ha perso qualcosa (un piano che non si raggiunge più, il cortile chiuso, torri in meno) l'esito lo dice coi numeri di tutti e due. Nessun file dell'autore si corregge.
+  3. **I giudizi** dei forti del banco si rifanno contro la `v2`, come dice il README (`giudizi.json` e la tabella). Se un programma vecchio non gira più con la semantica di oggi, la sua riga lo dice.
+  4. La foto nel laboratorio 3D vuole il browser: resta quella della `v1`, e il README lo dice.
+- Test: `npx vitest run lab/tests/ottima.test.ts tests/documenti.test.ts`. Una soglia del test che la `v2` non regge si cambia solo scrivendo perché. Typecheck nel suo turno. La suite intera no.
+- Browser: no.
+- Versione: non sale (`src/kernel/` non si tocca).
+- Quando è fatto: il test verde sulla `v2`; README, `lotti.md` («Il riferimento dell'ottima») e, in fondo ad ADR-0210, una riga con la data; `git status` pulito su `lab/mjx/models/handmade/`; righe `CONFINE: infrastruttura` e Sicurezza; commit su `task/T844`.
+- Dipende da: T843

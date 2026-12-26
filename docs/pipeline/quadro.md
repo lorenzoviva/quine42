@@ -3,37 +3,36 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 26/12/2026 alle 17:33 CET, epoca 1294 (claude). Crediti: vedi `stato`.
+Aggiornato il 26/12/2026 alle 17:42 CET, epoca 1294 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
 - **Orchestratore su `claude`**: Claude `week (all models)` **60 %** (reset 31/12 17:00 CET), 5h **18 %** alle 17:28 (reset **20:00 CET**); `Gemini Models` settimana **9 %** (reset 29/12 06:08 CET); modalità **manuale** dal 23/12 00:46 CET: **due task su Claude insieme, con parsimonia** («Regole attive»).
 - **Il conto della settimana, rifatto sui dollari veri** (un punto vale circa 8 $, una finestra di 5 ore circa 60 $): un punto stimato ne costa 0,5 a sforzo `high`, 0,6 a `extra`, 1,2 a `max`. Fino al 31/12 servono circa 60 punti e ne restano 60: 36 i task (20 i quattro a `max`: `T832`, `T833`, `T837`, `T839`), 21 le Genesi e il giro sui tre mondi nuovi, il resto l'orchestratore. Se non bastano vanno a dopo il reset, in quest'ordine, `T823`, `T789`, `T839` (7 punti): non fermano le Genesi. Niente task su `fable`.
 - **Generatore (`claude`, abbonamento `api: false`):** acceso ma fermo, la sua lista è finita; le generazioni di `T840` e `T841` le lancia il task stesso con `npm run genera -- … --via coda`.
-- **Base `3d`:** kernel **0.14.67** (`T788`, ADR-0447, V-080); i primi liberi sono 0.14.68, ADR-0448, V-081. Suite intera fatta da `T788` sull'albero unito: 6 609 verdi e un rosso del base, `lab/tests/ottima.test.ts` (il forte dell'autore cambiato con `33e98775`), che toglie `T843`. Solo in questo worktree: 1 `docs/.tmp` in `documenti.test.ts` e, a una domanda di lancio aperta, «avvio.md d'esempio» di `pipeline.test.ts` (legge lo stato vivo).
+- **Base `3d`:** kernel **0.14.67** (`T788`, ADR-0447, V-080); i primi liberi sono 0.14.68, ADR-0448, V-081. Suite intera fatta da `T788` sull'albero unito: 6 609 verdi; l'unico rosso del base (`lab/tests/ottima.test.ts`) l'ha tolto `T843`. Solo in questo worktree: 1 `docs/.tmp` in `documenti.test.ts` e, a una domanda di lancio aperta, «avvio.md d'esempio» di `pipeline.test.ts` (legge lo stato vivo).
 - **I mondi di `T743`** (fuori da git) sono in `.claude/worktrees/mondi-t743/universes/`: si leggono e si copiano, **mai si scrivono**. Le copie giocate dall'autore sono in `.claude/worktrees/beta-run-5/universes/` (tag `prima-della-run-5`): si leggono, servono a riprodurre le sue note.
 - **Gli universi dell'autore in `universes/` si riaprono tutti.** Le cartelle `beta-run-*` hanno il codice di prima: lì il `neapolis` della run 4 ha 306 commit e non va aperto col suo server.
+- **Il forte dell'autore** è `lab/mjx/models/handmade/forte-handmade-mj.xml` (detto da lui il 26/12: la traduzione corretta dal nostro vecchio MJ); `forte-handmade.xml` e le altre copie sono precedenti, e nessuno le tocca.
 - **Piattaforma:** riavviata il 26/12 alle 17:22 col codice di `T815` (pagina su 4242 e lanci provati). `npx vitest` va in ogni worktree. `AGENTS.md` a circa 47 KB su 54. **Accesso della CLI di Claude** valido fino al 22/01/2027 alle 18:14 CET, da ricordare all'autore dal 18/01.
 
 ## Pronti e priorità
 
 - **Lo step 47 è la priorità** (`T828`-`T842`, tutti approvati, dalle note della run 5: `docs/userchats/to-do-2026-12-26.md`), con una scadenza: **la run 6 pronta entro la sera del 30**, perché il credito API scade il 1° gennaio. Le cause lette nei file stanno già nei blocchi.
-- **Su `hydrogen`:** `T843` (il rosso del base) è in corso dalle 17:29, l'unico; quando finisce, `integra T843`, poi lì niente altro fino al reset della settimana di Gemini.
-- **Su Claude, fino alle 20:00, `aspetta`** (risposto alle 17:29): i pronti più corti (2 %, `high`) durano da 75 a 110 minuti a 8-10 punti l'ora, e coi 18 rimasti, orchestratore compreso, la finestra può finire prima di loro. Aspettare non costa: di qui al 31 le finestre valgono circa tre volte i punti rimasti della settimana. **Al reset** `lancia T830` e `lancia T831 --rischio`.
+- **Su `hydrogen`:** `T844` (la `v2` del metro dell'«ottima», misurata sul forte giusto) è in corso dalle 17:42, l'unico; quando finisce, `integra T844`, che sblocca `T837`. Poi lì niente altro fino al reset della settimana di Gemini.
+- **Su Claude, fino alle 20:00, `aspetta`** (risposto alle 17:29): i pronti più corti (2 %, `high`) durano da 75 a 110 minuti a 8-10 punti l'ora, e coi 18 rimasti, orchestratore compreso, la finestra può finire prima di loro. Aspettare non costa: di qui al 31 le finestre valgono circa tre volte i punti rimasti della settimana. **Al reset** `lancia T830` e `lancia T831 --rischio`; `T831` porta anche il tetto dell'Ingegnere a `max` da 0,60 a 1 $ (domanda 12, autore: B).
 - **L'ordine su Claude:** `T830` → `T832` (le pose) → `T833` (i mezzi di terra) → `T839` (il traffico); sull'altro posto `T831`, `T834`, `T837`, `T835`, `T838`, `T836`, `T828`, poi `T795` e `T813`. Tutto ciò che cambia quel che scrive una Genesi (`T831`, `T833`-`T838`, `T795`, `T813`) entra entro il **29 a mezzogiorno**; poi `T840` (i tre mondi nuovi al posto dei vecchi), `T841` (le altre tre Genesi, 6 ore l'una), `T842` (la run 6). Di tempo ce n'è: circa 25 ore di lavoro sul posto più lungo contro 66; il limite è la settimana.
 - **Gli arredi sono di ogni universo** (autore, 26/12): l'elenco lo scrive il Concilio alla Genesi, il tema del seme è solo il punto di partenza; semaforo, cartelli, idrante, parchimetro e cartellone valgono solo per `neapolis`. **Lo stesso per mezzi, mobili e stanze** (`T823`, in fondo alla coda): ai sei mondi dell'autore li dà poi il generatore, la run 6 non li aspetta.
 - **Se il tempo stringe:** la run 6 parte coi mondi pronti; si toglie `T841` dalle dipendenze di `T842`, poi `T813` e `T795` da quelle di `T841`.
 - **Coppie da evitare** (stessi file): `T834` con `T837` (`complex.ts`), con `T836`, `T831`, `T838` e `T795` (la Genesi e il censimento dei compiti); `T835` con `T833`, `T836` e `T838`; `T795` con `T838` (`contract.ts`, il censimento dei compiti); `T813` con `T830` (`minds.ts`).
 - **Il turno dei test è la strozzatura:** una suite intera sotto carico dura 50 minuti; i task piccoli (`T836`, `T828`) fanno i test mirati e la lasciano al primo grande che finisce più avanti.
-- **La settimana di Gemini:** `neon` consuma da 2 a 6 volte la stima, `hydrogen` 1-2 punti a task: ci sta `T843`, poi basta fino al reset del 29 alle 06:08.
+- **La settimana di Gemini:** `neon` consuma da 2 a 6 volte la stima, `hydrogen` 1-2 punti a task: ci sta `T844`, poi basta fino al reset del 29 alle 06:08.
 - **Prima nel seme, poi nel kernel (step 46):** norma ADR-0415; restano `T789`, `T795`, `T813`, `T823`. Le espressioni che nel kernel riconoscono le cose di un mondo dal nome, contate bene da `T824`, sono 110 in 32 file (più 67 nei modelli locali) e non 57: `tests/contratto.test.ts` non le lascia crescere, chi le porta nei dati abbassa la riga. Il prompt dell'Ingegnere costa 33 300 token a richiesta (`forge.code`): chi lo allunga rifà il conto (`T789` ce l'ha nel blocco). Finiti gli step 46 e 47, della Fase I restano il server di beta (`T45f`), la guida (`T237`) e la 1.0.0 (`T401`).
-- **Integrati di recente:** `T824` (`49df5622`, senza versione), `T788` (`554a3500`, ADR-0447), `T780` (`ce235317`, ADR-0446), `T829` (`29787940`), `T821` (`3f2b4cb7`), `T827` (`bfa72a34`), `T818` (`88ab99d6`, ADR-0445), `T817` (`59dba58b`; i suoni da far ascoltare all'autore con `lab/banco/effetti/`), `T819` (ADR-0444), `T778` (ADR-0443). I precedenti: `dossier Txx`.
+- **Integrati di recente:** `T843` (`a69615fb`) e `T824` (`49df5622`), senza versione, `T788` (`554a3500`, ADR-0447), `T780` (`ce235317`, ADR-0446), `T829` (`29787940`), `T821` (`3f2b4cb7`), `T827` (`bfa72a34`), `T818` (`88ab99d6`, ADR-0445), `T817` (`59dba58b`; i suoni da far ascoltare all'autore con `lab/banco/effetti/`), `T819` (ADR-0444), `T778` (ADR-0443). I precedenti: `dossier Txx`.
 
 ## Attese dall'autore
 
-- **Domanda 12 (dal 26/12, non ferma niente):** il tetto di una richiesta all'Ingegnere al livello `max`, 0,60 $ (A, consiglio) o 1 $ (B): `domande/T788.md`. Senza risposta resta 0,60 $.
 - Il credito API di Anthropic per la run 6 (`T842`): la run 5 ha speso 8,41 $ (`beta-run-5/universes/.anthropic-spend.json`), ne restano circa 80, fino al 31/12.
-- **Il forte dell'autore** (`forte-handmade.xml`) è cambiato il 26/12: il metro dell'«ottima» resta la `v1` finché non dice che il nuovo è finito.
 - **Aperte a lungo termine:** D3.4 (Fase VI), `T45f` (`domande/T45f.md`), V1-V12 di D35 prima del lancio.
 
 ## Regole attive
@@ -47,4 +46,4 @@ Aggiornato il 26/12/2026 alle 17:33 CET, epoca 1294 (claude). Crediti: vedi `sta
 ## Ultime 2 epoche
 
 - **1293 (claude):** riavvio fatto col codice di `T815`, niente da integrare; `T824` partito su `hydrogen`; su Claude `aspetta`.
-- **1294 (claude):** `T824` nel base; `T843` partito su `hydrogen`; su Claude `aspetta` fino al reset delle 20:00.
+- **1294 (claude):** `T824` e `T843` nel base; domanda 12 chiusa (B, in `T831`); il forte giusto detto dall'autore: `T844` nuovo, su `hydrogen`; su Claude `aspetta` fino al reset delle 20:00.
