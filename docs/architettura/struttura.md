@@ -80,7 +80,7 @@ src/
     layout.ts           bozza → varchi → programma → sentieri garantiti → edifici
     content.ts          registro di oggetti, ricette, bottino, ambienti
     forms.ts            libreria dei modelli, forme (programma + seme → griglia, impronta, pavimenti, azioni); la cache delle forme del processo (`sharedForms`, ADR-0108)
-    modeldirector.ts    i modelli che mancano, uno alla volta, entro `ai.maxModels`
+    modeldirector.ts    i modelli che mancano, uno alla volta, entro `ai.maxModels` (in partita)
     scoredirector.ts    i brani che mancano e quelli chiesti, uno alla volta, entro `ai.maxPieces` e il coefficiente `brani` (ADR-0127)
     chunks.ts           archivio dei piani dei luoghi
     bench.ts            il banco della Sala sistemi: i casi dei sistemi in un kernel in miniatura (ADR-0052)

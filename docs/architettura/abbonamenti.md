@@ -10,17 +10,26 @@
 
   **La generazione differita** (ADR-0137, T207): `npm run genera -- <universo>` genera un universo prima che qualcuno lo giochi, senza browser e solo
   dalla coda: ogni compito, anche i veloci, va all'abbonamento (`DeferredModels`), uno che andrebbe alle API ferma il comando. I passi (Genesi; ciò che manca alla libreria, dal direttore senza tetto, ADR-0350; poi i luoghi a
-  spirale da `(0, 0)`, che da ADR-0352 il kernel compone dalla libreria appena scritta senza chiamate, ognuno chiuso da un commit, poi la gente che i luoghi aspettano, `gente:<terra>:<n>`, ADR-0444; modelli, brani, interni) si scrivono solo se finiscono validi (`StepGate`); il progresso e il tetto in percentuale
+  spirale da `(0, 0)`, che da ADR-0352 il kernel compone dalla libreria appena scritta senza chiamate, ognuno chiuso da un commit, poi la gente che i luoghi aspettano, `gente:<terra>:<n>`, ADR-0444; modelli, brani, interni; in due turni, qui sotto) si scrivono solo se finiscono validi (`StepGate`); il progresso e il tetto in percentuale
   della settimana (riletto a ogni passo, misurato da `/usage`) stanno in `universes/.generation/<nome>.json`; il comando non parte su un universo con
   un mondo acceso (`universes/.running/`, `server/generation.ts`) e un mondo non si accende su un universo che si genera. Un universo di un'altra `X.Y` del kernel non si genera.
   Un passo che finisce in errore si conta nel progresso (`tries`) e dopo `MAX_STEP_TRIES` (3) giri si lascia, così una cosa che non viene non ferma il resto (T411).
   Una generazione ripresa in un altro processo (T640) non ha in memoria i luoghi fatti prima: prima dei modelli e prima degli interni li ricarica dai
   loro piani (`Kernel.reloadPlanned`, senza chiamate: niente richieste del luogo al Concilio, mai un luogo nuovo), così `missing(true)` vede le case
   comuni, le strutture e i props dei complessi dei loro lotti e `furnishing.missing()` i loro edifici.
-  I modelli di una corsa sono al più `ai.maxModels` (40), e `missing()` li chiede in quest'ordine (T656): le case comuni, poi ciò che si
-  disegna come un edificio (le strutture dei piani, gli edifici e i monumenti della Fucina, i props di classe `building`), poi il resto per
-  specialità; prima i 40 posti finivano su oggetti, terreni e forme, e la stazione, la stalla e le pompe di orichalcum restavano col generico
-  del seme (la «Casa a graticcio» e la «Casetta»). Uno scolpito che fallisce non è perso: la corsa dopo lo chiede di nuovo.
+  **Il mondo intero in un giro** (ADR-0445, T818): i tetti di una sessione (`ai.maxForges`, `maxModels`, `maxPieces`, `maxPacks`, `maxCast`, `maxText`)
+  sono di chi gioca (`Kernel.budgetCap`: nessuno nella generazione differita); un giro lo fermano la fine di ciò che manca o la spesa (`--tetto`).
+  `--modelli`, `--brani` e `--libreria` scritti a mano valgono ancora. Ogni mancanza si chiede una volta, le cose del catalogo, i tipi d'abitante e i
+  pacchetti di nuovo finché mancano di meno (`libreria:things:world:2`), una terra che non ha avuto gente nella corsa non si richiede.
+  **L'ordine** (`stepsOf`): prima, intero, ciò che si vede dalla partenza, cioè i luoghi entro due (`START_SIGHT`): le loro terre nella libreria, i
+  mezzi e le carrozze, i mobili e le porte, ciò che non ha un luogo (`librarySooner`), poi i luoghi, la gente, i modelli e gli interni; dopo, il resto
+  del mondo allo stesso modo, dal più vicino. I modelli (`fromStart`, coi posti di `Kernel.seenFromStart`): entro il cerchio le case, i mezzi e i vagoni
+  delle linee che ci passano, i mobili delle stanze, il resto; poi per distanza; in fondo ciò che nessun luogo mostra (gli oggetti dei contenitori). Fra
+  pari l'ordine di `missing()` (T656: le case comuni, ciò che si disegna come un edificio, il resto per specialità). Se la spesa finisce prima, ciò che
+  resta generico è lontano. Uno scolpito che fallisce non è perso: la corsa dopo lo chiede di nuovo.
+  **`author`** di una voce (modelli, parti, brani, interni) è il modello che ha risposto: quello che la CLI dice nel suo `init` (la risposta della coda
+  lo porta, `model`), o quello chiesto; sulla via diretta e su OpenRouter quello a cui la chiamata è andata; `offline` per i modelli locali
+  (`CallRecord.by`, `answeredBy`, `CallOptions.onAnswered`). Il registro dei consumi tiene `abbonamento-claude`.
 
   **Le carte di prima nella rigenerazione dal seme** (ADR-0319, T638): `npm run genera -- <universo> --porta <vecchio>[,<vecchio>…] [--voto 6] [--porta-max n] [--prova]`
   porta in un universo nato dal seme, dopo la nascita e prima della Genesi, le carte migliori degli universi di prima (cartelle di `--universi`, es.
