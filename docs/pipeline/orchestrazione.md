@@ -5057,3 +5057,4 @@
     - T795 · Il Concilio scrive impianti e ipogei: la libreria del mondo… (p42, stima 4 %, al reset delle 05:00 resterebbe il 10 %): slot pieni (1 di 1, tetto 3); sfora la finestra delle 5 ore: al reset delle 05:00 resterebbe il 10 % (minimo 20 %, sessione 95 %, ritmo conto 15.4 %/h, nuovo 15.4 %/h per 2.5 h): solo con --rischio
   - fable (Fable 5.2): 1 posto libero · 5 ore: sessione 95 %, ritmo conto 18.5 %/h, reset 05:00 · settimana: avanzo 76 %, reset 2026-12-31T16:00Z
     - T788 · `Y`: il pacchetto di più moduli e l'Ingegnere a turni (A14,… (p36, stima 5.5 %, al reset delle 05:00 resterebbe il 0 % (sotto di 174 %)): sfora la finestra delle 5 ore: al reset delle 05:00 resterebbe il 0 % (sotto di 174 %) (minimo 20 %, sessione 95 %, ritmo conto 18.5 %/h, nuovo 86.3 %/h per 2.5 h): solo con --rischio
+- [2026-12-26T01:01:01.944Z] aspetta: nessun lancio per ora; la domanda torna al prossimo cambiamento (un task finito, un reset, un task nuovo pronto)
