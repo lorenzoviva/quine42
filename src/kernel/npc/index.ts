@@ -218,9 +218,10 @@ export class Npc {
     return this.doings.of(id);
   }
 
-  /** The step of their day one is at: the one their walk fell back on where no way goes to the other (T821), or the hour's. */
+  /** The step of their day one is at (none who sleeps outside a door that stayed shut: it is not what their day says): the one their walk fell back on where no way goes to the other (T821), or the hour's. */
   private stepOf(id: Id, identity: Identity | undefined): RoutineStep | undefined {
     const now = this.people.routineNow(identity) as RoutineStep | undefined;
+    if (now?.activity === 'sleep' && this.places.sleepsAstray(id)) return undefined;
     const at = this.routineState.get(id);
     return (now && at?.phase === now.when && !this.host.ecs.has(id, 'job') ? identity?.routine?.[at.stepIndex] : undefined) ?? now;
   }
@@ -529,10 +530,10 @@ export class Npc {
         att.still = arrived && activity !== 'stroll' && activity !== 'patrol';
         att.kind = walk === 'lost' ? 'stroll' : activity;
       } else if (att) att.still = false;
-      // Whoever went to bed before their house could be seen (T830): the place is chosen again, now and then.
-      if (activity === 'sleep' && mind.mode === 'wander' && this.places.sleepsAnyhow(id) && this.host.ticks % SOFT_AGAIN === 0) {
+      // Whoever went home before their house could be seen (T830): the place is chosen again, now and then.
+      if ((activity === 'sleep' || activeStep.where === 'home') && mind.mode === 'wander' && this.places.waitsForHome(id) && this.host.ticks % SOFT_AGAIN === 0) {
         const place = this.places.placeFor(id, identity, activeStep.where, activity);
-        if (place) this.walks.to(id, place, true);
+        if (place && !this.places.waitsForHome(id)) this.walks.to(id, place, activity === 'sleep');
       }
       const aside = this.offTheDoor(id);
       if (aside) this.walks.to(id, aside, true);
@@ -584,9 +585,12 @@ export class Npc {
     const venture = fase === 'day' ? this.worksites.ventureWorkable(identity.name) : undefined;
     if (had?.id === program.id && had.phase === fase && had.venture === venture?.id) {
       // Their place to sleep was chosen before the house could be seen (T830): again, and to bed anew who lay down already.
-      if (this.places.sleepsAnyhow(id) && this.host.ticks % SOFT_AGAIN === 0) {
-        had.home = this.places.placeFor(id, identity, 'home', 'sleep') ?? had.home;
-        if (this.host.ecs.get(id, 'activity')?.kind === 'sleep') this.host.ecs.remove(id, 'work');
+      if (this.places.waitsForHome(id) && this.host.ticks % SOFT_AGAIN === 0) {
+        const home = this.places.placeFor(id, identity, 'home', 'sleep');
+        if (home && !this.places.waitsForHome(id)) {
+          had.home = home;
+          if (this.host.ecs.get(id, 'activity')?.kind === 'sleep') this.host.ecs.remove(id, 'work');
+        }
       }
       const aside = this.offTheDoor(id);
       if (aside) (had.home = aside), this.host.ecs.remove(id, 'work');

@@ -831,6 +831,8 @@ export const MAX_PLACED = 4000;
  * `Kernel.free` finds free of what already stands there.
  */
 export const INDOOR_REACH = 6;
+/** The label of what has no name. */
+const NAMELESS = '???';
 export const INDOOR_R = 0.15;
 /** How far (tiles) the middle of what goes indoors stays from the cellar's stairwell (T417), and a solid thing from a door and from it (T429). */
 const WELL_KEEP = 0.75;
@@ -28236,9 +28238,12 @@ export class Kernel {
       freeAsWay: (x, y, r, z) => k.freeAsWay(x, y, r, z),
       houseAt: (x, y) => k.houseAt(x, y),
       doorDistance: (x, y) => k.doorDistance(x, y),
-      formReady: (structure) => {
-        const f: FormComp | undefined = k.ecs.get(structure, 'form');
-        return !!f && !!k.forms.ready(f.model, f.seed, f.tint, f.stratum);
+      houseComing: (place) => {
+        const anchor = k.blockOfPlace(place.cx, place.cy)?.anchor ?? place.key;
+        return k.ecs.query('structure', 'form', 'origin').some((e) => {
+          const f: FormComp = k.ecs.get(e, 'form');
+          return String(k.ecs.get(e, 'origin').key).startsWith(`${anchor}#s`) && !k.forms.ready(f.model, f.seed, f.tint, f.stratum);
+        });
       },
       putOut: (id) => k.putOut(id),
       floorAt: (x, y, z) => k.floorAsWay(x, y, z),
@@ -28823,13 +28828,16 @@ export class Kernel {
       const fam = identity?.family?.length ? ` ${identity.family.map((f) => `${f.bond[0].toUpperCase()}${f.bond.slice(1)} di ${f.name}`).join(', ')}.` : '';
       const sign: SignComp | undefined = this.ecs.get(eid, 'sign');
       if (sign?.text && !identity) return { kind: 'entity', name: m?.name ?? '???', description: `«${sign.text}»`, extra };
-      return { kind: 'entity', name: identity?.name ?? m?.name ?? this.ecs.get(eid, 'fitted')?.name ?? (this.ecs.get(eid, 'spot') as SpotComp | undefined)?.name ?? '???', description: identity ? `${identity.job ? identity.job[0].toUpperCase() + identity.job.slice(1) : m?.name}.${fam} ${identity.look}` : (m?.description ?? ''), extra };
+      return { kind: 'entity', name: identity?.name ?? m?.name ?? this.ecs.get(eid, 'fitted')?.name ?? (this.ecs.get(eid, 'spot') as SpotComp | undefined)?.name ?? NAMELESS, description: identity ? `${identity.job ? identity.job[0].toUpperCase() + identity.job.slice(1) : m?.name}.${fam} ${identity.look}` : (m?.description ?? ''), extra };
     };
     for (const eid of this.ecs.query('pos', 'glyph')) {
       if (eid === this.wandererEntity) continue;
       const ep = this.ecs.get(eid, 'pos');
       if (Math.hypot(ep.x - cx, ep.y - cy) >= 0.6 || !this.onFloor(eid, feet)) continue;
-      return describe(eid);
+      const said = describe(eid);
+      // What has no name of its own, a building, hides nobody (T830): in its middle one read «???» over who slept there.
+      if (said.kind === 'entity' && said.name === NAMELESS) continue;
+      return said;
     }
     // A thing by its model, where its middle is not under the cursor (the end of a counter, T431), on this storey.
     const built = this.builtAt(cx, cy, 0.05, feet);

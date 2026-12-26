@@ -138,8 +138,8 @@ export interface NpcHost {
   putOut(id: Id): void;
   /** How far the nearest door of a building is from a point on its storey (T830, tiles, to the nearest point of the doorway); Infinity where none is near. */
   doorDistance?(x: number, y: number): number;
-  /** Whether the form of a structure is there to be walked (T830): until it is, its rooms are not known. */
-  formReady?(structure: Id): boolean;
+  /** Whether a place has a building, of its own or of its block, whose form is not there to be walked yet (T830): its rooms are not known. */
+  houseComing?(place: NpcPlace): boolean;
   floorAt(x: number, y: number, z?: number): number;
   /** Whether a solid model stands on a tile (else the tiles say it all). */
   formOn(col: number, row: number): boolean;

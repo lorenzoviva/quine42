@@ -19,6 +19,7 @@ export interface Bedground {
 
 /** How far one lies from a door and from a passage (tiles), and from anybody else; what is asked in a house too small for that. */
 export const DOOR_CLEAR = 1;
+const APART_WIDE = 1.6;
 const APART = 0.9;
 const APART_SMALL = 0.6;
 const APART_LEAST = 0.45;
@@ -95,6 +96,7 @@ export function pickSpot(points: readonly Spot[], ground: Bedground, taken: read
   // The dear questions last: they are asked of few.
   const stands = (p: Spot) => ground.free(p.x, p.y) && ground.reached?.(p.x, p.y) !== false;
   const found =
+    (beside ? undefined : clear.find((q) => q.room >= APART_WIDE && floor.byWall(q.p) && !floor.byGap(q.p) && stands(q.p))) ??
     clear.find((q) => q.room >= (beside ? APART_SMALL : APART) && (beside || floor.byWall(q.p)) && !floor.byGap(q.p) && stands(q.p)) ??
     clear.find((q) => q.room >= APART_SMALL && !floor.byGap(q.p) && stands(q.p)) ??
     clear.find((q) => q.room >= APART_LEAST && !floor.byGap(q.p) && stands(q.p)) ??
@@ -109,6 +111,8 @@ export function pickSpot(points: readonly Spot[], ground: Bedground, taken: read
 export interface Lying extends Spot {
   bed?: Id;
   soft?: boolean;
+  /** Not at home: beside the doorway the way ended in. */
+  astray?: boolean;
 }
 
 /** Who lies where, in the world loaded. */
@@ -137,6 +141,6 @@ export class Bedding {
   /** The place one had, while it is on this floor. */
   kept(id: Id, points: readonly Spot[]): Spot | undefined {
     const s = this.by.get(id);
-    return s && s.bed === undefined && !s.soft && points.some((p) => Math.hypot(p.x - s.x, p.y - s.y) < SAME) ? { x: s.x, y: s.y } : undefined;
+    return s && s.bed === undefined && !s.soft && !s.astray && points.some((p) => Math.hypot(p.x - s.x, p.y - s.y) < SAME) ? { x: s.x, y: s.y } : undefined;
   }
 }

@@ -76,9 +76,10 @@ export class Places {
   /** Who sleeps where (T830). */
   private readonly bedding = new Bedding();
 
-  /** Whether one's place to sleep was chosen before their house could be seen (T830): it is to be chosen again. */
-  sleepsAnyhow(id: Id): boolean {
-    return this.bedding.of(id)?.soft === true;
+  /** Whose place at home was chosen before their house could be seen (T830: the form of a complex takes minutes): it is to be chosen again. */
+  private readonly unhoused = new Set<Id>();
+  waitsForHome(id: Id): boolean {
+    return this.unhoused.has(id);
   }
 
   /** Whether a point is in a doorway or before one (T830): nobody settles there. A little nearer than where one lies down: one stops a step short of it. */
@@ -99,7 +100,12 @@ export class Places {
     for (let dy = -3; dy <= 3; dy += 0.5) for (let dx = -3; dx <= 3; dx += 0.5) if (Math.hypot(dx, dy) >= 0.5 && goes(p.x + dx, p.y + dy)) points.push({ x: p.x + dx, y: p.y + dy });
     const ground = { free: (x: number, y: number) => host.free(x, y, r, p.z), door: (x: number, y: number) => host.doorDistance?.(x, y) ?? Infinity };
     const spot = pickSpot(points, ground, this.bedding.others(id, (e) => host.ecs.alive.has(e)), 0, { x: p.x, y: p.y });
-    return spot && this.bedding.take(id, spot);
+    return spot && this.bedding.take(id, { ...spot, astray: true });
+  }
+
+  /** Whether one sleeps where their way ended, not at home (T830). */
+  sleepsAstray(id: Id): boolean {
+    return this.bedding.of(id)?.astray === true;
   }
 
   /**
@@ -109,7 +115,7 @@ export class Places {
   private lieDown(id: Id, identity: Identity, points: readonly Spot[], seed: number, doors: readonly Spot[] = [], soft = false): Spot {
     const { host } = this;
     const kept = this.bedding.kept(id, points);
-    if (kept) return kept;
+    if (kept && !this.household?.animal(id)) return kept;
     let beside: Spot | undefined;
     if (this.household?.animal(id)) {
       const near = (s: Spot | undefined) => (s && points.some((p) => Math.hypot(p.x - s.x, p.y - s.y) < 2) ? s : undefined);
@@ -119,6 +125,8 @@ export class Places {
         beside = theirs && !this.household.animal(who) ? near(this.bedding.of(who) ?? this.placeFor(who, theirs, 'home', 'sleep')) : undefined;
         if (beside) break;
       }
+      // Its people lie elsewhere than when it chose: beside them again.
+      if (kept && (!beside || Math.hypot(kept.x - beside.x, kept.y - beside.y) < 1.5)) return kept;
     }
     const r = Math.min(0.5, Math.max(0.1, host.ecs.get(id, 'body')?.r ?? ROUTE_BODY));
     const ground = {
@@ -193,6 +201,9 @@ export class Places {
    */
   placeFor(id: Id, identity: Identity, where: string, activity?: Activity): { x: number; y: number } | undefined {
     if (where === 'about' && !activity) return undefined;
+    const homing = where === 'home' || activity === 'sleep';
+    if (homing) this.unhoused.delete(id);
+    if (this.unhoused.size > 200) for (const e of this.unhoused) if (!this.host.ecs.alive.has(e)) this.unhoused.delete(e);
     const S = this.host.config.chunkSize;
     const key: string | undefined = this.host.ecs.get(id, 'chunk')?.key;
     const p = this.host.ecs.get(id, 'pos');
@@ -218,6 +229,12 @@ export class Places {
     const soc = this.host.society?.() ?? SEED_SOCIETY;
     const placeWords = soc.words.places;
     const asleep = activity === 'sleep';
+    /** Their house, or any of the place, is not there to be walked yet. */
+    const coming = () => {
+      const soft = this.host.houseComing?.(ch) === true;
+      if (soft) this.unhoused.add(id);
+      return soft;
+    };
     // An animal has no bed of its own (T830): it lies beside its people.
     if (asleep && !this.household?.animal(id)) {
       const flat = own !== undefined ? this.host.homePoints(ch, own) : undefined;
@@ -272,7 +289,8 @@ export class Places {
         const inside = sid !== undefined ? this.host.interiorPoints(sid) : [];
         if (inside.length) return asleep ? this.lieDown(id, identity, inside, h) : this.offDoors(inside, k);
         const floor = b.floor.filter(free);
-        if (asleep) return this.lieDown(id, identity, floor.map(tile), h, b.doors.map(tile), sid !== undefined && this.host.formReady?.(sid) === false);
+        const soft = where !== 'work' && sid !== undefined && coming();
+        if (asleep) return this.lieDown(id, identity, floor.map(tile), h, b.doors.map(tile), soft);
         return tile(floor[k % floor.length]);
       }
     }
@@ -286,12 +304,13 @@ export class Places {
       if (best < 0) for (let i = 0; i < S * S; i++) if ((hasPath ? ch.tiles[i] === path : free(i)) && (best < 0 || Math.abs(i - centre) < Math.abs(best - centre))) best = i;
       if (best >= 0) return tile(best);
     }
+    const soft = homing && coming();
     // Who has no house sleeps outdoors (T830), along a wall if there is one, off the way.
     if (asleep) {
       const path = this.host.pathCode();
       const ground: Spot[] = [];
       for (let i = 0; i < S * S; i++) if (free(i) && onFootTile(i) && ch.tiles[i] !== path) ground.push(tile(i));
-      if (ground.length) return this.lieDown(id, identity, ground, h);
+      if (ground.length) return this.lieDown(id, identity, ground, h, [], soft);
     }
     // Work outdoors (fields, woods, flock): a free spot of their place on the foot network, always the same.
     for (let k = 0; k < 40; k++) {
