@@ -446,5 +446,6 @@ se una decisione cambia, se ne scrive uno nuovo che sostituisce il precedente (e
 | [0439](0439-i-suoni-e-gli-effetti-da-lua.md) | I suoni e gli effetti da Lua: `world.sound`, `world.flash` | accettato |
 | [0440](0440-un-mondo-nuovo-coi-modelli-veri.md) | Un mondo nuovo coi modelli veri: un complesso ha i ruoli delle sue unità e quindi la sua gente, un ambiente solo sul suo bioma non copre tutta la terra, le sale scavate non sono un lotto, nessuna rete dentro un impianto, le pause delle reti a tempo (T743) | accettato |
 | [0441](0441-i-timbri-nei-dati-del-seme.md) | I timbri nei dati del seme (`world.stamps`): le dieci forme in tre generazioni (30 voci) senza `origin`, le generazioni di prima (`at20`, `at16`) dal seme impacchettato (K4), la regola degli ambienti, il validatore (`stampsErrors`), `new_stamps` dal Cartografo e la riga del Contratto | accettato |
+| [0442](0442-dalla-porta-si-scende-in-cantina.md) | Dalla porta si scende in cantina: dopo il programma e prima dei controlli il kernel apre la via alla cantina (`houseCellar`: il piede della scala, un vano nel muro che divide, la scala posata dove si arriva), e controlli, validatore e mondo guardano la stessa casa | accettato |
 
 Modello: copia un ADR esistente, numero successivo; nella riga qui solo il titolo e lo stato in poche parole (es. `accettato`, `sostituito da NNNN`).

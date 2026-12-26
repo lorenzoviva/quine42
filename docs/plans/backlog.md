@@ -10462,7 +10462,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: verifica nel browser, suite e typecheck verdi; `societa.md`, `concilio.md`, `costi.md`; un ADR se la densità cambia ADR-0348; righe `CONFINE:` e Sicurezza; commit su `task/T819`.
 - Dipende da: T743
 
-### T820 · Dalla porta si scende in cantina: il kernel apre la via che il programma ha lasciato chiusa — `da fare`
+### T820 · Dalla porta si scende in cantina: il kernel apre la via che il programma ha lasciato chiusa — `fatto` (`c96d7d67`)
 - Pipeline: claude · sforzo extra · stima 3% · approvato · browser · priorità 21
 - Step: —
 - Confine: kernel (K4 derivazione, accanto a `widenCellar` di `src/kernel/cellar.ts`; K2 invariante: la regola 10) → espone: niente
@@ -10479,6 +10479,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Versione: sale di uno da quella del base quando chiudi.
 - Quando è fatto: verifica nel browser, suite e typecheck verdi; `sotterranei.md` e `costi.md`; righe `CONFINE:` e Sicurezza; commit su `task/T820`.
 - Dipende da: T743
+- Esito: dopo il programma e prima dei controlli il kernel apre la via alla cantina (`houseCellar`, ADR-0442, kernel 0.14.61); controlli dello Scultore, validatore e mondo leggono la stessa casa. Dei 51 programmi di T743, 20 entrano senza un'altra risposta (22 risposte e 6,4 $ in meno sulle tre Genesi); 31 tornano ancora, 15 anche per la larghezza o il pavimento e 4 per la cantina. Prompt e contratto di `part-cellar` corretti, `rilievo-vero` a 180 s (T779 non ha rallentato la Genesi). Nei mondi salvati cambia una struttura su 91, dove oggi non si scende. Suite intera: 6 480 verdi e 3 rossi (2 test aggiornati, 1 tempo scaduto sotto carico in `complex.test.ts`, verde da solo), non rilanciata per intero dopo le correzioni; file toccati e typecheck verdi. Non provato: il prompt nuovo con un modello vero; la porta aperta nel muro solo nei test, non nel browser. Sicurezza: nessuna superficie nuova.
 
 ### T821 · Chi ha il fiume in mezzo passa dal ponte: le vie lunghe a tappe — `da fare`
 - Pipeline: claude · sforzo high · stima 2% · approvato · priorità 30

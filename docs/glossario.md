@@ -1693,6 +1693,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «cantina grande» come campo o taglia (non è una scelta del Concilio), «scantinato»
 - **Fermo**: niente su disco: la cantina allargata è una funzione della forma.
 
+### Via della cantina
+- **Inglese**: `houseCellar`, `CellarWay` (`foot`, `door`, `stair`), `cellarSeat`
+- **Definizione**: ciò che il kernel apre, dopo il programma di un edificio e prima dei controlli, perché dalla porta si scenda nella cantina che il programma ha scavato: il piede della scala libero, un vano nel muro che divide, la scala posata dove si arriva; una casa la cui via regge resta com'è (T820, ADR-0442).
+- **Dove vive**: `src/kernel/cellar.ts`; la usano `src/kernel/forms.ts`, `src/kernel/validator.ts`, `src/kernel/agents/sculptor.ts`
+- **Da non usare**: «porta della cantina» (il vano è in un muro della casa), «riparazione»
+- **Fermo**: niente su disco: è una funzione della forma.
+
 ### Struttura procedurale
 - **Inglese**: `procedural`, `growsByRules`, `shareableProgram`, `structureModel`, `STRUCTURE_SEEDS`, `ModelInfo.seeds`, `STRUCTURE_SIDE`, `densityFor`, `entryBox`
 - **Definizione**: una struttura grande (classe `structure`, da Grande in su) il cui programma cresce a regole, senza una scatola sua: un seme è un altro edificio dello stesso genere, e lo stesso programma serve più taglie, una voce della libreria per taglia.

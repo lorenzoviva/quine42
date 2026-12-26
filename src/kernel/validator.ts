@@ -26,6 +26,7 @@ import { compile, writtenCodes, MjError, type MjNode } from './mj';
 import { layout } from './layout';
 import { LARGE_LOT, MEDIUM_LOT, narrowLot, stampsErrors, type StampDef } from './stamps';
 import { analyse, habitableErrors } from '../mj/check';
+import { houseCellar } from './cellar';
 import { habitableFloor, readFloor, walkIn, type HabitableFloor } from './forms';
 export { repairCoefficients, repairActor } from './coefficients';
 export { repairMinimums } from './universe';
@@ -165,7 +166,9 @@ export function modelErrors(
     if (baseErrors.length) return baseErrors.map((e) => `${path}: ${e}`);
     // Every new structure one enters passes `HABITABLE` on seed 1, whatever way it arrives (T719, TM3).
     if (opts.habitable && opts.habitable > 0) {
-      const floor = habitableFloor(walkIn(r.grid, m.program.palette, opts.habitable, groundBase, m.actions, 1), opts.habitable, groundBase);
+      // The house as the world makes it, with the way down to its cellar (T820).
+      const house = groundBase ? (houseCellar(r.grid, m.program.palette, opts.habitable, groundBase, m.actions, 1)?.grid ?? r.grid) : r.grid;
+      const floor = habitableFloor(walkIn(house, m.program.palette, opts.habitable, groundBase, m.actions, 1), opts.habitable, groundBase);
       const floorErrs = habitableErrors(floor, opts.habitable);
       if (floorErrs.length) return floorErrs.map((e) => `${path}: ${e}`);
       opts.onFloor?.(floor);

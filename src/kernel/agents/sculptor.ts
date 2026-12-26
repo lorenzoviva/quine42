@@ -22,6 +22,7 @@ import { isNoteLine, symbolName } from '../../mj/symbols';
 import { traceText } from '../../mj/trace';
 import { fillDistance, planDistance, planView, sectionHeights, shapeDistance, sideBySide, viewsText } from '../../mj/views';
 import { meshVoxels } from '../../mj/mesh';
+import { cellarSeat, houseCellar } from '../cellar';
 import { cellarVoxels, classSeeds, enteredFloor, groundOfForm, habitableFloor, habitablePartsOf, holesOf, isSettingGeneric, vptOf, walkIn, waterlineOf, type ModelInfo } from '../forms';
 import { measureVessel, vesselErrors, VESSEL_LEAST } from '../../mj/vessel';
 import { roomsReached, SMALL_STOREY, storeyFloors } from '../interior';
@@ -981,7 +982,11 @@ const checkBox = (cls: AssetClass, taglia: string | undefined, base = 0): Vec3 =
 function cellarError(result: RunResult, palette: Record<string, PaletteEntry>, vpt: number, base: number, reached: number[]): string | undefined {
   if (!holesOf(result.grid, palette, base)) return 'cantina: niente sotto il suolo (D sotto il pavimento e <import file="part-cellar"/>)';
   if (!groundOfForm(result.grid, palette, vpt, base).hole) return 'cantina: un pavimento sotto il suolo non si raggiunge dal piano terra';
-  if (!reached.length) return 'cantina: dalla porta non si scende in cantina';
+  // The kernel opens the way where it can (`houseCellar`, T820): what comes back has no wall to cut and no seat for a stair.
+  if (!reached.length) {
+    const s = cellarSeat(vpt, base);
+    return `cantina: dalla porta non si scende in cantina, e il kernel non trova dove posare una scala: servono al piano terra ${s.floor} × ${s.wide} voxel liberi di pavimento che la porta raggiunge, e sotto, nella stessa fila, ${s.under} di cantina`;
+  }
   return undefined;
 }
 
@@ -996,7 +1001,10 @@ function checkOnce(xml: string, cls: AssetClass, taglia: string | undefined, see
     // Watched (T534): what does not finish says why, under MarkovJunior's semantics where a loop is easy to write.
     const watch = new StallWatch(model.program.program, { maxSteps: MODEL_STEPS, deadline: 8_000 });
     // The game's seed mixed, as the world runs it (T570, ADR-0286).
-    const result = runMjx(model, instanceSeed(seed), { deadline: 8_000, ceilings: WORLD_NODE_LIMITS, watch });
+    const written = runMjx(model, instanceSeed(seed), { deadline: 8_000, ceilings: WORLD_NODE_LIMITS, watch });
+    // The house the world makes of it (T820): its cellar under all of it and the way down to it, before anyone judges it.
+    const wide = written.finished && base ? houseCellar(written.grid, model.program.palette, densityFor(cls, taglia), base, model.actions, seed) : undefined;
+    const result = wide ? { ...written, grid: { ...written.grid, cells: wide.grid.cells } } : written;
     if (!result.finished) return { xml, model, error: unfinished('il programma non finisce in 8 secondi', result, watch, model, 'ogni crescita deve avere steps') };
     // A structure that grows by rules is a whole of parts on the ground (T370, ADR-0206): what rests on the bottom is one body.
     const a = analyse(result, model.program.palette, { grounded: true, minHeight: leastHeight(cls, taglia), groundJoins: groundJoined(cls, taglia), base });
@@ -1139,7 +1147,7 @@ function cellarLine(req: SculptRequest, cls: AssetClass): string | undefined {
   const base = cellarOfRequest(cls, req.taglia, req.cellar);
   if (!base) return undefined;
   const vpt = densityFor(cls, req.taglia);
-  return `It has a cellar under it: the box goes ${base} voxels (${(base / vpt).toFixed(2)} tiles) under the soil, which the kernel writes at z=${base}; z=0 to ${base - 1} are under the ground. Dig it with part-cellar: mark D under the floor of a room on the soil, away from the door and from the foot of the stair, then include part-cellar after the floors rise and before part-stair, and give D, V and k your colours. The cellar must hold: a body goes down to it on foot from the door, and every floor down there is reached; if it does not, the building comes in without it.`;
+  return `It has a cellar under it: the box goes ${base} voxels (${(base / vpt).toFixed(2)} tiles) under the soil, which the kernel writes at z=${base}; z=0 to ${base - 1} are under the ground. Dig it with part-cellar: mark D under the whole floor of a room on the soil (45 × 25 voxels at least), away from the door and from the foot of the stair, then include part-cellar after the floors rise and before part-stair, and give D, V and k your colours. The cellar must hold: a body goes down to it from the door and reaches every floor there; else the building comes in without it.`;
 }
 
 /**
@@ -1234,7 +1242,7 @@ function bodyLine(cls: AssetClass, taglia?: string): string {
   const larger = sizeRank(next) > sizeRank(own);
   return [
     `Body: ${body(own)}; the area is ${area(own)} tiles.`,
-    `Parts that never shrink, at every size: a door at least ${p.door.width} × ${p.door.height}, a room at least ${p.room.side} a side under a ceiling at least ${p.storey.clear} up, a lean-to at least ${p.shelter.clear} clear and ${p.shelter.depth} deep (${PARTS.room.side} tiles a room). Ground storey reached on foot from the door: at least ${HABITABLE.floor} tiles² of walkable floor, at least ${HABITABLE.side} tiles wide inside the walls (for every building one enters, dwelling or not). Build what fits at their measure: if the whole building does not fit, build less of it, not a smaller one (a small fort is one tower with a wide base, a small farm a house with a lean-to and the hay behind).`,
+    `Parts that never shrink, at every size: a door at least ${p.door.width} × ${p.door.height}, a room at least ${p.room.side} a side under a ceiling at least ${p.storey.clear} up, a lean-to at least ${p.shelter.clear} clear and ${p.shelter.depth} deep (${PARTS.room.side} tiles a room). Ground storey reached on foot from the door: at least ${HABITABLE.floor} tiles² of walkable floor, at least ${HABITABLE.side} tiles wide inside the walls (${HABITABLE.side * densityFor(cls, own)} voxels: ${Math.ceil((HABITABLE.side * densityFor(cls, own)) / 5)} cells of the plan), in every building one enters. Build what fits at their measure: if the whole building does not fit, build less of it, not a smaller one (a small fort is one tower with a wide base, a small farm a house with a lean-to and the hay behind).`,
     `The same program also serves the size ${next} (box ${boxOf(cls, next).join(' × ')}, ${area(next)} tiles, ${body(next)}): ${larger ? 'there it must contain more' : 'here it must contain more than there'}, another kind of part or a quarter more parts (an annex, a fence, fields, a wall, towers), not the same building bigger. It runs with ${STRUCTURE_SEEDS} seeds: each one is another building of the same kind.`,
   ].join('\n');
 }

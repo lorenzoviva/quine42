@@ -34,7 +34,7 @@ import { OPENING_SEEDS, openingPool, type OpeningEntry, type OpeningPiece, type 
 import { complexDoors, type DoorLeaf } from './doors';
 import { BRICK_VPT, type BrickProp } from './bricks';
 import { COMPLEX_SEED_AUTHOR, completeUseRules, complexSeedInterior, furnishComplexSteps } from './complexinterior';
-import { CELLAR_RULE, CELLAR_SEED_AUTHOR, cellarSeedRule, widenCellar } from './cellar';
+import { CELLAR_RULE, CELLAR_SEED_AUTHOR, cellarSeedRule, houseCellar } from './cellar';
 import { readRoleInteriors, roleAuthor } from './roleinteriors';
 import { readRole, type Role } from './distributions';
 import { PIECE_MARK, readPieceCode, type UnderPiece } from './undernet';
@@ -984,7 +984,8 @@ export function measureStructureFloor(
     const r = runMjx(m, instanceSeed(1), { deadline: Math.min(info.time ?? MODEL_TIME, MAX_FORM_TIME), limits: FORM_RUN_LIMITS });
     if (!r.finished) return undefined;
     const groundBase = under < r.grid.Z ? under : 0;
-    const out = habitableFloor(walkIn(r.grid, m.program.palette, vpt, groundBase, m.actions, 1), vpt, groundBase);
+    const house = groundBase ? (houseCellar(r.grid, m.program.palette, vpt, groundBase, m.actions, 1)?.grid ?? r.grid) : r.grid;
+    const out = habitableFloor(walkIn(house, m.program.palette, vpt, groundBase, m.actions, 1), vpt, groundBase);
     if (floorMemo.size >= FLOOR_MEMO_LIMIT) floorMemo.delete(floorMemo.keys().next().value!);
     floorMemo.set(key, out);
     return out;
@@ -1366,7 +1367,7 @@ export function runForm(q: FormRequest): RunForm {
   const r = runMjx(m, q.seed, { deadline: Math.min(q.tempo ?? MODEL_TIME, MAX_FORM_TIME), limits: FORM_RUN_LIMITS });
   const g = r.grid;
   // The cellar as large as the house (T683, ADR-0368): the kernel digs it under the covered floor of the ground storey, where it holds.
-  const wide = r.finished && typeof q.base === 'number' && q.base > 0 ? widenCellar({ X: g.X, Y: g.Y, Z: g.Z, cells: g.cells, alphabet: g.alphabet }, m.program.palette, q.vpt, q.base, m.actions, q.seed) : undefined;
+  const wide = r.finished && typeof q.base === 'number' && q.base > 0 ? houseCellar({ X: g.X, Y: g.Y, Z: g.Z, cells: g.cells, alphabet: g.alphabet }, m.program.palette, q.vpt, q.base, m.actions, q.seed) : undefined;
   const out = {
     model: m,
     finished: r.finished,
