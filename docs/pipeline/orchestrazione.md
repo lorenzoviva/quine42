@@ -5275,3 +5275,16 @@
 - [2026-12-26T16:45:09.762Z] T844: ESITO: fatto — aggiornato il riferimento dell'ottima alla v2 su `lab/mjx/models/handmade/forte-handmade-mj.xml` (`forte-v2.json/.xml/.png/-viste.txt`, `REFERENCE_VERSION = 'v2'`), confrontati i tratti di v1 e v2 nel README del banco (in v2 salgono cortile 50,2 % vs 45,8 %, torri 14.7 vs 9.7, piani raggiunti 4 vs 3.3, in quota 3 vs 2.3, con stanze 9 vs 6.3; scendono `keepFromGate` 0,223 vs 0,573, `skyline` 5.3 vs 7.3 e `variety` 0.835 vs 0.929), rifatti `giudizi.json` e `tabella.md` contro v2 (tutti e 16 i forti finiscono, Scultori 4,5–6,2/10), aggiornati `lotti.md` e `ADR-0210`, `forte-v1.*` e `forte-v1-lab3d.png` lasciati come storia e `lab/mjx/models/handmade/` pulito; verdi i 29 test di `lab/tests/ottima.test.ts` e `tests/documenti.test.ts` e `npm run typecheck` nel turno; non eseguite la suite intera né la foto 3D della v2 · confine: kernel +0/-0 (0 file) · seme +0/-0 (0 file) · test/docs/lab +1595/-653 (10 file, 1 binari) · altro +0/-0 (0 file) — CONFINE: infrastruttura (riepilogo e conversazione: node tools/pipeline/pipeline.mjs traccia T844)
 - [2026-12-26T16:45:16.797Z] pipeline spenta (ferma --dopo)
 - [2026-12-26T16:45:33.853Z] task/T844 integrato in 3d; worktree e branch tolti.
+- [2026-12-26T19:29:25.944Z] decidi il lancio (modalità manuale): posti liberi su claude; in automatico partirebbe T830 (★). Rispondi con `lancia Txx` (`--rischio` per prenderti la finestra o la settimana) o `aspetta`.
+  - claude (Opus 5.6): 1 posto libero · 5 ore: avanzo 59 % · settimana: avanzo 58 %, reset 2026-12-31T16:00Z
+    - ★ T830 · Ciò che uno fa è ciò che si legge, e nessuno dorme sulla so… (p2, stima 2 %, costo 5 ore 24 %): partirebbe in automatico
+    - T831 · Un mondo nuovo nasce intero: i cavalli dell'ippodromo, gli … (p4, stima 2.5 %, costo 5 ore 30 %): si può lanciare
+    - T834 · Gli arredi dei complessi sono del loro mondo, lunghi quanto… (p6, stima 4 %, costo 5 ore 48 %): si può lanciare
+    - T837 · Il castello: il forte dell'autore come massa, mura e mastio… (p7, stima 4 %, costo 5 ore 48 %): si può lanciare
+    - T828 · I binari interi: la stazione della metropolitana, la penden… (p11, stima 2 %, costo 5 ore 24 %): si può lanciare
+    - T795 · Il Concilio scrive impianti e ipogei: la libreria del mondo… (p12, stima 4 %, costo 5 ore 48 %): si può lanciare
+    - T813 · Che tempo fa: pioggia, neve e nebbia da un modulo del seme,… (p13, stima 4 %, costo 5 ore 48 %): si può lanciare
+    - T789 · `lib.*`: le funzioni nel preludio e le librerie del seme (A… (p37, stima 2.5 %, costo 5 ore 30 %): si può lanciare
+- [2026-12-26T19:31:07.423Z] lancio T830 su claude (Opus 5.6, sforzo high) in H:\projects\rune\.claude\worktrees\t830 — lancia
+- [2026-12-26T19:31:59.928Z] lancio T831 su claude (Opus 5.6, sforzo high) in H:\projects\rune\.claude\worktrees\t831 — lancia, rischio preso: slot pieni (1 di 1, tetto 3)
+- [2026-12-26T19:39:02.639Z] orchestratore: epoca 1297 su claude (contesto a 38 % della finestra)
