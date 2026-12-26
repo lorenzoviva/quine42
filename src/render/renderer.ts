@@ -14,7 +14,7 @@ import type { CoronaView, StudioRoom } from './coronaview';
 import { aerial, CARTOON, CARTOON_BLOOM_RADIUS, CARTOON_HEMI, CARTOON_INDOORS, CARTOON_STUDIO, cartoonLight, SHADE, SHADOW_INTENSITY, SHADOW_RADIUS, SUN_FROM } from './cartoon';
 import { CUT, cutBackOf, U, windToTexture } from './materials';
 import { Smoke } from './smoke';
-import { WindborneLayer } from './windborne';
+import { WindborneLayer, type Room } from './windborne';
 import { Flashes } from './flashes';
 import { AmbienceLayer, hourSeen, weather } from './ambience';
 import { Ripples } from './ripples';
@@ -180,6 +180,8 @@ export class Renderer {
       this.fitView();
     };
     kernel.bus.on('spell:cast', ({ at }: { at: { x: number; y: number } }) => {
+      // Its light is a strong one, counted with those of the modules (T817, V-077).
+      if (!kernel.strongLight(1, performance.now() / 1000)) return;
       const { ox, oy } = this.offset();
       this.flash.position.set(at.x - ox, kernel.groundAt(at.x, at.y) + 1, at.y - oy);
       this.flash.color.set(SPELL_LIGHT.color);
@@ -439,7 +441,7 @@ export class Renderer {
     this.world.position.set(-ox, 0, -oy);
     U.clipR.value = revealed ? k.config.circleRadius : 1e9;
     let under: Underground | undefined;
-    let indoors = false;
+    let room: Room | undefined;
     const ix = Math.floor(ox), iy = Math.floor(oy);
     this.ripples.sources.begin();
     if (!interior) {
@@ -449,8 +451,10 @@ export class Renderer {
       // Inside a structure what is above the floor one is on is cut away, so the wanderer is seen (T53b).
       const pc = watch ?? { ...k.wandererCarpet(), z: k.wandererPos().z };
       const inside = k.structureAt(pc.x, pc.y, pc.z);
-      indoors = inside !== undefined;
-      CUT.constant = inside !== undefined ? 1.15 + k.floorAt(pc.x, pc.y, pc.z) : 1e9;
+      const feet = k.floorAt(pc.x, pc.y, pc.z);
+      CUT.constant = inside !== undefined ? 1.15 + feet : 1e9;
+      // (The eye is where the last frame left it: the camera is moved further on.)
+      if (inside !== undefined) room = { id: inside, feet, cut: CUT.constant, eye: this.camera.position };
       // Under the ground (T416): what stands over the head in a disc around is cut, terrain too; the corona has nothing of it.
       under = watch ? k.underground(watch) : k.underground();
       // Where the ground in front hides the wanderer from the camera (T476, the true relief): the same disc, at the head, on the camera's side.
@@ -557,12 +561,12 @@ export class Renderer {
       this.fog.near = haze.near + up;
       this.fog.far = haze.far + up * 1.25;
     }
-    this.lights.update(k, studio ? 0 : night, { ox, oy }, this.t, watch ? { x: 0, y: 0 } : p);
+    this.lights.update(k, dt, studio ? 0 : night, { ox, oy }, this.t, watch ? { x: 0, y: 0 } : p);
     this.smoke.update(k, dt, { ox, oy }, !interior && !revealed && k.zone === 'sim');
     // Not on a voyage alone among the stars (T449): the places are hidden, and so is what their wind carries.
     // What falls (T774) falls on the ground: under it one sees none.
     const falls = this.ambience.view && !under ? (key: string) => this.ambience.fallsOn(key) : undefined;
-    this.windborne.update(k, dt, this.t, { ox, oy }, watch ?? k.wandererCarpet(), !interior && !revealed && !alone && k.zone === 'sim', falls, indoors);
+    this.windborne.update(k, dt, this.t, { ox, oy }, watch ?? k.wandererCarpet(), !interior && !revealed && !alone && k.zone === 'sim', falls, room);
     this.flash.intensity = this.flashUntil > this.t ? 6 * ((this.flashUntil - this.t) / 0.6) : 0;
     const glow = this.flashes.update(k, dt, { ox, oy }, this.camera, !interior && !revealed && !alone && k.zone === 'sim', this.stillMotion?.matches ?? false);
     if (glow && this.flashUntil <= this.t) {

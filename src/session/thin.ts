@@ -1097,7 +1097,8 @@ export class ThinClient {
       }
       this.syncPhrase();
       const r = await this.sent(this.session.act({ t: 'cast' }));
-      if (r.ok) k.bus.emit('spell:cast', {});
+      // Where it fell, for its light (T817): without it whoever draws it failed, and the sound after it with it.
+      if (r.ok) k.bus.emit('spell:cast', { at: k.spellSpot() });
       return r.ok;
     };
     k.action = (target) => {
