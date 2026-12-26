@@ -31,6 +31,7 @@ const json = (v: unknown) => JSON.stringify(v, null, 2) + '\n';
 /** The local models as the queue of a subscription: they answer at once, and every call says who wrote it. */
 class Queue extends MockAiModels {
   readonly name = 'abbonamento-claude' as 'offline';
+  onCall?: AiModels['onCall'];
   constructor() {
     super();
     this.latency = 0;
