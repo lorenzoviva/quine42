@@ -10443,7 +10443,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Versione: sale di uno da quella del base quando chiudi.
 - Quando è fatto: test e typecheck verdi; `abbonamenti.md` e `concilio.md`; righe `CONFINE:` e Sicurezza; commit su `task/T818`.
-- Dipende da: T743
+- Dipende da: T743, T819 (gli stessi file: `kernel.ts`, la libreria e la riserva)
 
 ### T819 · Un quartiere ha la gente delle sue case: più famiglie dove ci sono più case, e qualcuno vicino alla partenza — `da fare`
 - Pipeline: claude · sforzo extra · stima 3% · approvato · browser · priorità 20
@@ -10483,17 +10483,17 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Esito: dopo il programma e prima dei controlli il kernel apre la via alla cantina (`houseCellar`, ADR-0442, kernel 0.14.61); controlli dello Scultore, validatore e mondo leggono la stessa casa. Dei 51 programmi di T743, 20 entrano senza un'altra risposta (22 risposte e 6,4 $ in meno sulle tre Genesi); 31 tornano ancora, 15 anche per la larghezza o il pavimento e 4 per la cantina. Prompt e contratto di `part-cellar` corretti, `rilievo-vero` a 180 s (T779 non ha rallentato la Genesi). Nei mondi salvati cambia una struttura su 91, dove oggi non si scende. Suite intera: 6 480 verdi e 3 rossi (2 test aggiornati, 1 tempo scaduto sotto carico in `complex.test.ts`, verde da solo), non rilanciata per intero dopo le correzioni; file toccati e typecheck verdi. Non provato: il prompt nuovo con un modello vero; la porta aperta nel muro solo nei test, non nel browser. Sicurezza: nessuna superficie nuova.
 
 ### T821 · Chi ha il fiume in mezzo passa dal ponte: le vie lunghe a tappe — `da fare`
-- Pipeline: claude · sforzo high · stima 2% · approvato · priorità 30
+- Pipeline: neon · sforzo extra · stima 2% · approvato · priorità 30
 - Step: —
 - Confine: kernel (K3 budget: la ricerca della via; K2 invariante: la regola 10) → espone: niente
 - Contesto: nasce da `T743` («Difetti grandi» 8 e 9) e dalle tappe di `T810` (ADR-0436). `routeStep` finisce i suoi nodi attorno a un'ansa del fiume: nella nuova `aurora` 9 punti delle case su 156 restano senza via, e un cane passa 282 secondi su 600 fermo davanti a un punto a cinque caselle, sull'altra riva. La strada c'è sempre. I mondi stanno in `H:/projects/rune/.claude/worktrees/mondi-t743/universes/`: si copiano nel proprio `universes/` con lo stesso nome.
 - Cosa fare:
   1. **I passaggi come tappe:** ponti, guadi e passerelle che il mondo conosce (ADR-0379, le reti) si provano quando la via diritta finisce i nodi, dal più comodo per chi cammina e per la meta.
-  2. **Il costo:** il tick non sale (`gente.ts` prima e dopo, a macchina libera), e una via che non c'è non si cerca di nuovo a ogni passo.
+  2. **Il costo:** il tick non sale, e una via che non c'è non si cerca di nuovo a ogni passo. Si misura con `gente.ts` prima e dopo, sulla gente di `T819`; accanto girano altri task, quindi contano i nodi visitati e le ricerche fatte, non solo i millisecondi.
   3. **Chi non ha una via** passa al prossimo impegno della giornata, invece di stare fermo sulla riva.
   4. **Piccolo:** il gradino sulle rotaie al confine di due luoghi (`docs/architettura/reti-del-mondo.md`). Se costa poco si corregge, se no l'esito dice dove sta e quanto costa.
 - Test: un'ansa con un ponte, una con un guado, una senza passaggi; la stessa via due volte; i 9 punti di `aurora`; `gente.ts` sui tre mondi: nessuno fermo più di prima. Poi suite intera e typecheck nei loro turni.
 - Browser: no.
 - Versione: sale di uno da quella del base quando chiudi.
 - Quando è fatto: test e typecheck verdi; `rete.md` e `societa.md`; righe `CONFINE:` e Sicurezza; commit su `task/T821`.
-- Dipende da: T743
+- Dipende da: T743, T819 (gli stessi file: `src/kernel/npc/places.ts`, `societa.md`)

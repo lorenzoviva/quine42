@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 26/12/2026 alle 05:32 CET, epoca 1276 (claude). Crediti: vedi `stato`.
+Aggiornato il 26/12/2026 alle 05:40 CET, epoca 1277 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -17,11 +17,11 @@ Aggiornato il 26/12/2026 alle 05:32 CET, epoca 1276 (claude). Crediti: vedi `sta
 
 ## Pronti e priorità
 
-- **In corso, tutti e due su Claude:** `T819` dalle 02:17 (la gente dei quartieri; alle 05:25 codice e test scritti, sta misurando) e `T778` dalle 05:28 (temi, mezzi e mobili nei dati del seme; segue la strada di `T779`). Su `neon` non c'è niente di assegnato. Da integrare: niente.
+- **In corso, tutti e due su Claude:** `T819` dalle 02:17 (la gente dei quartieri; alle 05:25 codice e test scritti, sta misurando) e `T778` dalle 05:28 (temi, mezzi e mobili nei dati del seme; segue la strada di `T779`). Su `neon` niente finché gira `T819`. Da integrare: niente.
 - **Il riavvio che `T815` chiede** (`riavvia --dopo`) si dà quando `T819` finisce, se non gira altro: riguarda solo la pagina (la scheda «Generatore»), e finché aspetta i task in corso non parte niente. Con due task accavallati la pausa non arriva da sola: se l'autore vuole vedere la scheda, si dà quando uno finisce e l'altro è alla fine.
-- **Il prossimo su Claude**, quando si libera un posto: se finisce prima `T819`, `T818` ma solo se il diff di `T778` (`git -C ../t778 diff --stat 3d`) non tocca il direttore della libreria né `tools/generazione/`, altrimenti `T821`; se finisce prima `T778`, `T817` (né `T818` né `T821` insieme a `T819`).
-- **Coda su Claude, tutta approvata, per priorità:** `T818` (con `T819` va prima di ogni Genesi nuova), `T780` (vuole `T778`), `T821`, `T817` (a schermo `T784`, `T774`, `T810`, le luci che V-077 lascia fuori), `T813` (vuole `T817`), `T788` (`fable`: da solo), `T789`, `T795`. Le stime sommano circa 28 punti della settimana, ma due task insieme ne costano circa mezzo l'ora: a conti fatti 10-15, e la coda finisce verso il 27 sera. `neon` consuma da 2 a 6 volte la stima sulla settimana di Gemini.
-- **Coppie da evitare** (stessi file): `T818` con `T819` (`kernel.ts`, la libreria e la riserva), `T819` con `T821` (`societa.md`, le vie della gente), `T778` con `T818` (la Genesi e il generatore). `T778` con `T821` va bene.
+- **I prossimi lanci.** Integrato `T819`: su `neon` **`T821`**, accanto ai due di Claude (kernel senza browser, 3-10 punti della settimana di Gemini, che ne ha 34 in scadenza il 29/12 alle 06:08); su Claude `T818`, ma solo se il diff di `T778` (`git -C ../t778 diff --stat 3d`) non tocca il direttore della libreria né `tools/generazione/`, altrimenti `T817`. Se finisce prima `T778`: `T817`. `T818` e `T821` hanno `T819` fra le dipendenze: prima non partono.
+- **Coda su Claude, tutta approvata, per priorità:** `T818` (con `T819` va prima di ogni Genesi nuova), `T780` (vuole `T778`), `T817` (a schermo `T784`, `T774`, `T810`, le luci che V-077 lascia fuori), `T813` (vuole `T817`), `T788` (`fable`: da solo), `T789`, `T795`. Le stime sommano circa 28 punti della settimana, ma due task insieme ne costano circa mezzo l'ora: a conti fatti 10-15, e la coda finisce verso il 27 sera. `neon` consuma da 2 a 6 volte la stima sulla settimana di Gemini.
+- **Coppie da evitare** (stessi file): `T778` con `T818` (la Genesi e il generatore). `T778` con `T821` va bene.
 - **Prima nel seme, poi nel kernel (step 46):** norma ADR-0415, studio `docs/design/confine-kernel-universo.md`; D/T768 chiusa, catena `T771`-`T793` approvata, più `T795` per ultimo. `T788` ha la forma scelta (D/T787, A: turni solo a `max` su Opus e a `standard` su Haiku, più una prova da 0,30 $ su Flash-Lite). Il prompt dell'Ingegnere costa 33 300 token a richiesta (`forge.code`, conto di `T784`): chi lo allunga rifà il conto (`T789` ce l'ha nel blocco).
 - **Integrati di recente:** `T820` (`9e2de6ee`, 0.14.61, ADR-0442: la via alla cantina la apre il kernel; dei 51 programmi rimandati di `T743` 20 entrano da soli, 31 no, quasi sempre perché la casa è stretta dentro i muri; il prompt nuovo dell'Architetto si misura alla prossima Genesi), `T779` (`91021171`, 0.14.60, ADR-0441: i timbri in `world.stamps`; coi modelli veri non provato), `T815` (`ec8a3076`: la scheda «Generatore»), `T743` (`73e60cd0`, 0.14.59, ADR-0440: tre universi nuovi coi modelli veri, `docs/catture/T743/README.md`), `T784` (`8cbc465f`, ADR-0439: suoni ed effetti da Lua; nessun modulo del seme li usa ancora, lo farà `T813`). I precedenti: `dossier Txx`.
 
@@ -42,5 +42,5 @@ Aggiornato il 26/12/2026 alle 05:32 CET, epoca 1276 (claude). Crediti: vedi `sta
 
 ## Ultime 2 epoche
 
-- **1275 (claude):** `T779` integrato; `T820` affiancato a `T819` alle 03:13 con `--rischio`.
 - **1276 (claude):** `T820` integrato; `T778` affiancato a `T819` alle 05:28 con `--rischio`; il punto 4 di D/T743 (i crediti che avanzano).
+- **1277 (claude):** nessun lancio; `T821` passa da Claude a `neon`, dopo `T819`.
