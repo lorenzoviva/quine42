@@ -7034,6 +7034,7 @@ export class Kernel {
       let biome: BiomeId | undefined;
       if (program && this.palette.g)
         try {
+          // Without the marks of a new plan (`metric`, `stampPrograms`): the answer it always gave, or the wards of a born world would move.
           const rows = Array.from({ length: S }, () => 'g'.repeat(S));
           const { grid } = layout(rows, this.palette, { cx: 0, cy: 0, seed: this.config.seed, pathCode: this.pathCode(), vpt: STRUCTURE_VPT, program, stamps });
           biome = madeBiome(grid.join(''), this.palette);

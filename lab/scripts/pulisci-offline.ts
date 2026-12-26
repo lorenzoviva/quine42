@@ -82,13 +82,16 @@ export function isLocalPerson(p: PersonLike): boolean {
   return p.story === LOCAL_STORY || (day.length === LOCAL_DAY.length && day.every((d, i) => d === LOCAL_DAY[i]));
 }
 
-/** The seed's environments of an age (all but `TIMELESS_LAYOUTS`): what a universe of another age does not keep. */
+/** Of no age until T780, since then of the medieval and of the steam settings: a universe of another age born before has it from its Genesis, and keeps it. */
+const TIMELESS_BEFORE: ReadonlySet<string> = new Set(['dungeon']);
+
+/** The seed's environments of an age (all but `TIMELESS_LAYOUTS`, and what was one of them): what a universe of another age does not keep. */
 export function agedSeedLayouts(seed: Record<string, string> = bundledFiles): string[] {
   const ids = new Set<string>();
   for (const [p, text] of Object.entries(seed)) {
     if (!p.endsWith('manifest.json')) continue;
     try {
-      for (const id of Object.keys(JSON.parse(text).layouts ?? {})) if (!TIMELESS_LAYOUTS.has(id)) ids.add(id);
+      for (const id of Object.keys(JSON.parse(text).layouts ?? {})) if (!TIMELESS_LAYOUTS.has(id) && !TIMELESS_BEFORE.has(id)) ids.add(id);
     } catch {
       /* not a manifest that reads */
     }

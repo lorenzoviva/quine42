@@ -3,7 +3,7 @@
   "name": "Timbri",
   "kind": "data",
   "version": "0.1.0",
-  "description": "Le forme di timbro degli ambienti: dieci forme del seme nelle loro tre generazioni (a 20 voxel, a 16, dal metro) e le forme nuove scritte dal Cartografo.",
+  "description": "Le forme di timbro degli ambienti: dieci forme del seme nelle loro tre generazioni (a 20 voxel, a 16, dal metro), il sotterraneo e la tana disegnati da un programma sulla terra del luogo, e le forme nuove scritte dal Cartografo.",
   "stamps": {
     "house": {
       "description": "una casa rettangolare (7-8 caselle per lato) con la porta sul lato sud",

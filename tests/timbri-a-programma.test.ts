@@ -354,7 +354,8 @@ describe('di chi sono (T780): il layout dice le ambientazioni', () => {
   });
 
   it('in un altro mondo i codici di un ambiente del seme che non ci sono, o sono altro, lasciano il posto a quelli del mondo', () => {
-    const { l: _l, ...other } = { ...palette, b: { ...palette.t, name: 'siepe' } };
+    const other: Record<string, TerrainDef> = { ...palette, b: { ...palette.t, name: 'siepe' } };
+    delete other.l;
     const fit = fitStamps(layouts.dungeon.program, other) as { codes?: Record<string, string> };
     expect(fit.codes).toEqual({ rock: 'k' });
     expect(fitStamps(layouts.dungeon.program, palette)).toEqual(layouts.dungeon.program);

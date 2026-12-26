@@ -76,13 +76,18 @@ what it is is told by the name of the environment and by the materials of `codes
 
 - `{"type":"stamp","shape":"castle"}` — moat, walls with towers at the corners, a bridge, a keep.
 - Built-in shapes: `house`, `castle`, `fortress`, `tower`, `temple`, `pyramid`, `huts`, `pen`
-  (riding ground with a stable), `barracks`, `well` (all stored as data in `world.stamps`), plus three procedural shapes:
-  `dungeon` (rooms and tunnels in the rock), `lair` (cave), `harbour`
+  (riding ground with a stable), `barracks`, `well`, each a grid with a box of its own; `dungeon` and `lair`, which follow the land of
+  the place, round its river and beside its street, as large as the land it has; and `harbour`
   (a pier from a shore straight out over the water to where it is deep enough for a ship to moor alongside, a few reefs off it:
   only where the place has a shore; elsewhere it draws nothing).
-  The building of a `temple` holds a huge structure; those of a `house`, `tower`, `pyramid`, `dungeon`, the keep of a `castle`,
+  The building of a `temple` holds a huge structure; those of a `house`, `tower`, `pyramid`, the keep of a `castle`,
   the barracks of a `fortress` and the two halls of the `barracks` a large one; `huts` (4 × 4) and the stable of a `pen` a medium one.
   Stamps never cover each other nor the buildings your rules drew: ask only for as many as the place holds.
+- A `dungeon` is halls, cells and tunnels dug in an outcrop of rock behind one door; a `lair` is a cave behind its mouth, with a pool and a
+  few pillars of rock. One of them is the whole of a place: no house stands on it (its halls hold things, never a building), and an environment
+  that lays one needs few rules more. Their materials are `codes`: `rock` what they are dug in, `floor` the halls, `road` the tunnels, `wall`
+  the masonry around the halls of crypts, cellars, a prison; for a mine, whose halls are bare rock, give `wall` the code of its `rock`. Of a lair:
+  `rock`, `ground` its floor, `water` its pool (sea water in a smugglers' cave, lava under a volcano).
 - `"count": N` puts N of them (e.g. 5 huts); `"codes"` chooses the terrains for each role: `wall`,
   `floor`, `door`, `water`, `bridge`, `ground`, `road`, `rock`, `fence`, `pier`, `reef`
   (e.g. huts with `{"wall":"a"}` = straw, a castle with `{"wall":"b","bridge":"z"}`). Without `codes` the kernel chooses.

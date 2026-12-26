@@ -67,6 +67,8 @@ describe('la pulizia dei modelli locali (T454)', () => {
     expect(aged).toContain('castle');
     expect(aged).toContain('dragon_lair');
     for (const id of TIMELESS_LAYOUTS) expect(aged).not.toContain(id);
+    // Of no age until T780: a city born before has it from its Genesis.
+    expect(aged).not.toContain('dungeon');
     const gone = new Set(aged);
     expect(planGoes({ place: { name: 'Caserma del Porto', description: 'Una caserma vera.' }, layout: 'barracks' }, gone)).toBe(true);
     expect(planGoes({ place: { name: 'Fonderie Ramelli', description: 'Forni d’oricalco.' }, layout: 'fonderia' }, gone)).toBe(false);
