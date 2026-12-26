@@ -1,4 +1,4 @@
-// The bundle (T788, ADR-0446; docs/design/confine-kernel-universo.md § 5.6): a mechanic the Engineer writes with what it needs to work. Its
+// The bundle (T788, ADR-0447; docs/design/confine-kernel-universo.md § 5.6): a mechanic the Engineer writes with what it needs to work. Its
 // system and, beside it, things that stand in the world, tools with their code and a pack of plain items: up to six modules written, checked
 // and accepted together, in one commit or not at all. Every manifest says its bundle (`bundle`), so they are withdrawn together.
 // The kernel, not the Engineer, makes every manifest (rule 5: the shape is guaranteed); what the Engineer writes is their content. Nothing here

@@ -1,4 +1,4 @@
-// The Engineer in turns (T788, ADR-0446): where the lobby's tier and the model that answers say so, a mechanic is written in a loop of turns
+// The Engineer in turns (T788, ADR-0447): where the lobby's tier and the model that answers say so, a mechanic is written in a loop of turns
 // with the tools of the kernel, the loop the Engineer's bench mended (T787): a bundle may be a probe, the last turn is announced by the money
 // too, the first turn wants the whole module. With a scripted Engineer: no model is called. The ceilings are in tests/sicurezza/.
 

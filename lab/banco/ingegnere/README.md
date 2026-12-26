@@ -111,7 +111,7 @@ Difetti e mancanze trovati qui, da pianificare. Questo task non ha toccato `src/
 
 ## Il ciclo nel gioco, e Flash-Lite (T788)
 
-Data: 2026-12-26 · kernel 0.14.66 · [ADR-0446](../../../docs/adr/0446-il-pacchetto-di-moduli-e-l-ingegnere-a-turni.md). Il ciclo corretto è entrato nel kernel
+Data: 2026-12-26 · kernel 0.14.67 · [ADR-0447](../../../docs/adr/0447-il-pacchetto-di-moduli-e-l-ingegnere-a-turni.md). Il ciclo corretto è entrato nel kernel
 (`src/kernel/agents/engineerloop.ts`), acceso a `max` su Opus 5.6 e a `standard` su Haiku 5.5, con tre cose che questo banco non aveva: una meccanica può arrivare in un
 **pacchetto** con le sue cose, i suoi strumenti e i suoi oggetti, tutto o niente; il kernel **prova** da sé ciò che sta per entrare (la prova nel mondo di `prove.ts`, portata nel
 kernel in miniatura: `src/kernel/trial.ts`) e la dà all'Ingegnere col banco; e la chiamata sola rimanda una volta la prima risposta che in quella prova ha guasti. Due bracci nuovi

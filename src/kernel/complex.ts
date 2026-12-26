@@ -34,6 +34,7 @@ import { numberedSymbol, symbolName } from '../mj/symbols';
 import { CONTRADICTORY_START, DX, DY, DZ, waveBytes, WfcSolver } from '../mj/wfc';
 import { WAVE_WHY, waveWhy, waveWhyText } from './wavewhy';
 import { hash32, hashStr, Rng } from './rng';
+import { THEME_SETTINGS } from './themes';
 import type { FileMap } from './types';
 import { BAY, BODY_H, BRICK_VPT, MASSING_ROLES, STOREY, brickSetErrors, goes, reachedBays, rolesOf, sidesMeet, stacks, stretchVoxels, structuralSet, transform, underSetErrors, walkable, type Brick, type BrickProp, type BrickSet, type BrickSetSpec, type Fabric, type Pattern } from './bricks';
 import { dressProps, PROP_TALL, type PropPiece, type PropsRun } from './complexprops';
@@ -771,9 +772,6 @@ export function settles(env: { name?: string; description?: string; environment?
   const t = `${env.name ?? ''} ${env.description ?? ''}`.toLowerCase();
   return SETTLEMENT_WORDS.yes.some((re) => re.test(t)) && !SETTLEMENT_WORDS.no.some((re) => re.test(t));
 }
-
-/** The setting of the seed's sets each theme of the Genesis builds with (`WORLD_THEMES`): a theme written by hand, none. */
-export const THEME_SETTINGS: Readonly<Record<string, string>> = { medievale: 'aurora', steampunk: 'steampunk', moderno: 'neapolis' };
 
 /**
  * The module of complexes of a universe (T592): the one of the setting it says (`universe.json → setting`, T620: said once, never guessed

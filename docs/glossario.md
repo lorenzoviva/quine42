@@ -1744,10 +1744,24 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Timbro
 - **Inglese**: `stamp`, `StampShape`, `StampDef`, `SEED_STAMPS`, `STAMP_SIZES`, `StampCut`, `stampsErrors`, `stampShapeErrors`
-- **Definizione**: una struttura che il kernel disegna nel programma di un ambiente (castello, fortezza, torre, tempio, capanne…), con i codici del mondo per ogni ruolo; dal T407 (ADR-0211) ogni suo edificio tiene la struttura della taglia che `STAMP_SIZES` dice, nei due versi, i timbri di un luogo non si coprono e i loro ingressi danno su caselle raggiungibili; un piano di prima (senza `vpt`) ha i timbri di prima. Dal T779 (ADR-0441) le dieci forme non procedurali vivono come dati nel modulo di base `world.stamps` (`Manifest.stamps`) nelle loro tre generazioni (`metric`, `at16`, `at20`, con le generazioni di prima lette dal seme impacchettato, K4) e il Cartografo può scrivere forme nuove (`new_stamps`, validate da `stampShapeErrors`); `dungeon`, `lair` e `harbour` restano procedure del kernel.
+- **Definizione**: una struttura che il kernel disegna nel programma di un ambiente (castello, fortezza, torre, tempio, capanne…), con i codici del mondo per ogni ruolo; dal T407 (ADR-0211) ogni suo edificio tiene la struttura della taglia che `STAMP_SIZES` dice, nei due versi, i timbri di un luogo non si coprono e i loro ingressi danno su caselle raggiungibili; un piano di prima (senza `vpt`) ha i timbri di prima. Dal T779 (ADR-0441) le dieci forme non procedurali vivono come dati nel modulo di base `world.stamps` (`Manifest.stamps`) nelle loro tre generazioni (`metric`, `at16`, `at20`, con le generazioni di prima lette dal seme impacchettato, K4) e il Cartografo può scrivere forme nuove (`new_stamps`, validate da `stampShapeErrors`); `dungeon` e `lair` sono timbri a programma, `harbour` resta una procedura del kernel.
 - **Dove vive**: `universe/modules/world.stamps/manifest.json`, `src/kernel/stamps.ts`, `src/kernel/mj.ts`, `src/kernel/layout.ts`
 - **Da non usare**: «stampo», «prefabbricato»
 - **Fermo**: i nomi delle forme (`castle`, `fortress`…) nei programmi degli ambienti; il campo `vpt` dei piani dei luoghi (`maps/`, scritto dal kernel, 16); le lettere-ruolo (`W F D ~ B G R K X P E .`) e il campo `stamps` in `world.stamps`.
+
+### Timbro a programma
+- **Inglese**: `StampProgram`, `drawProgram`, `drawStamp`, `StampDrawing`, `stampProgramOf`, `stampProgramErrors`, `STAMP_PROGRAM_LETTERS`, `STAMP_PROGRAM_LIMITS`, `ChunkPlan.stampPrograms`
+- **Definizione**: un timbro che non è una griglia: un programma MarkovJunior di `world.stamps` che disegna sulla terra che il luogo ha, girando attorno al fiume e alla via; il kernel prepara la terra (`stampLand`), prova il disegno (un ingresso, tutto raggiunto) e gli dà i codici dell'ambiente. Nel seme il sotterraneo (`dungeon`) e la tana (`lair`); i piani senza il segno `stampPrograms` hanno le due procedure di prima (T780, ADR-0446).
+- **Dove vive**: `universe/modules/world.stamps/manifest.json`, `src/kernel/stampprogram.ts`, `src/kernel/stamps.ts`, `src/kernel/layout.ts`
+- **Da non usare**: «timbro procedurale» (è il porto), «ipogeo» per il sotterraneo di un luogo
+- **Fermo**: `program`, `dug`, `least` in `world.stamps`, `stampPrograms` nei piani, le lettere dei ruoli (quelle delle griglie, l'acqua `L`) e quelle del kernel (`H`, `L`).
+
+### Sale scavate
+- **Inglese**: `dug`, `isDugStamp`, `halls`, `dugOut`, `ChunkPlan.carved`
+- **Definizione**: ciò che si cammina di un disegno scavato nella roccia, fuori dagli ingressi: non è mai il lotto di una struttura, ed è dove stanno le cose che il piano mette dentro (T743, ADR-0440; T780, ADR-0446).
+- **Dove vive**: `src/kernel/stampprogram.ts`, `src/kernel/layout.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «stanza» (è di un edificio), «sala» da sola dove c'è un ipogeo (le sue sono unità, `hall`)
+- **Fermo**: `carved` nei piani, `dug` in `world.stamps`.
 
 ### Edificio né casetta né Grande
 - **Inglese**: `oddLot`, `oddBuildings`, `SMALL_LOT`, `LARGE_LOT`
@@ -2147,7 +2161,7 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Ambientazione del mondo
 - **Inglese**: `setting`, `setSetting`, `settingFor0_13`, `isSettingName`, `THEME_SETTINGS`
-- **Definizione**: di quale set strutturale sono i complessi di un universo (`aurora`, `neapolis`, `steampunk`: il `setting` del set, `bricks.<ambientazione>`), detta una volta in `universe.json → setting`: la scrive la Genesi coi complessi per un tema dell’elenco, la migrazione 0.12 → 0.13 per un universo di prima dal suo nome o dal titolo del suo tema, e la sceglie il master; il kernel la legge prima del nome e del testo del tema (`complexModuleOf`) (T620, ADR-0310).
+- **Definizione**: di quale set strutturale sono i complessi di un universo (`aurora`, `neapolis`, `steampunk`: il `setting` del set, `bricks.<ambientazione>`), detta una volta in `universe.json → setting`: la scrive la Genesi coi complessi per un tema dell’elenco, la migrazione 0.12 → 0.13 per un universo di prima dal suo nome o dal titolo del suo tema, e la sceglie il master; il kernel la legge prima del nome e del testo del tema (`complexModuleOf`) (T620, ADR-0310). Con gli stessi nomi un impianto, un ipogeo e un ambiente del seme dicono per quali mondi sono (`EnvironmentDef.setting`, `settingsOf`, `environmentFor`, T780, ADR-0446).
 - **Dove vive**: `src/kernel/complex.ts`, `src/kernel/migrations.ts`, `src/kernel/kernel.ts`, `src/kernel/themes.ts`
 - **Da non usare**: «tema» (il testo della Genesi, `prompts/theme.md`), «stile» (della guida dell’Artista)
 - **Fermo**: `universe.json → setting`, i `setting` dei set del seme.
@@ -3810,20 +3824,20 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Pacchetto di moduli
 - **Inglese**: `bundle`, `CheckedBundle`, `checkBundle`, `BUNDLE_LIMITS`, `bundleOf`, `withdrawBundle`
-- **Definizione**: una meccanica con ciò che le serve per funzionare, scritta dall'Ingegnere in una risposta sola (T788, ADR-0446): il suo sistema e, accanto, al più tre cose che stanno nel mondo, tre strumenti col loro codice e un pacchetto di oggetti semplici; al più sei moduli e seicento righe di Lua. Il kernel ne fa i manifest, li controlla uno per uno e insieme (i rimandi fra loro), li prova sul banco ed entrano in un commit solo o per niente. Ogni manifest dice il nome del suo pacchetto (`bundle`): il master lo **ritira** intero, per nome.
+- **Definizione**: una meccanica con ciò che le serve per funzionare, scritta dall'Ingegnere in una risposta sola (T788, ADR-0447): il suo sistema e, accanto, al più tre cose che stanno nel mondo, tre strumenti col loro codice e un pacchetto di oggetti semplici; al più sei moduli e seicento righe di Lua. Il kernel ne fa i manifest, li controlla uno per uno e insieme (i rimandi fra loro), li prova sul banco ed entrano in un commit solo o per niente. Ogni manifest dice il nome del suo pacchetto (`bundle`): il master lo **ritira** intero, per nome.
 - **Dove vive**: `src/kernel/agents/bundles.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: «pacchetto» da solo dove può voler dire il pacchetto di oggetti del Narratore (`items.*`, la manopola `packs`), «mod», «plugin», «espansione»
 - **Fermo**: il campo `bundle` dei manifest.
 
 ### Ingegnere a turni
 - **Inglese**: `engineerLoop`, `ENGINEER_TURNS`, `engineerTurns`, `LOOP_LIMITS`, `turnSchema`, `LoopHost`
-- **Definizione**: il modo in cui l'Ingegnere scrive una meccanica dove il banco ha detto che rende (a `max` su Opus 5.6, a `standard` su Haiku 5.5; T788, ADR-0446): non una risposta sola ma un **turno** dopo l'altro, ognuno un JSON che mette una stesura sul **banco** e chiede al kernel i suoi cinque strumenti (`read`, `contract`, `validate`, `bench`, `submit`). Una stesura detta **prova** (`probe`) serve a quel turno e non entra mai. Turni, caratteri e dollari hanno ciascuno un tetto; oltre non continua nessun altro modello.
+- **Definizione**: il modo in cui l'Ingegnere scrive una meccanica dove il banco ha detto che rende (a `max` su Opus 5.6, a `standard` su Haiku 5.5; T788, ADR-0447): non una risposta sola ma un **turno** dopo l'altro, ognuno un JSON che mette una stesura sul **banco** e chiede al kernel i suoi cinque strumenti (`read`, `contract`, `validate`, `bench`, `submit`). Una stesura detta **prova** (`probe`) serve a quel turno e non entra mai. Turni, caratteri e dollari hanno ciascuno un tetto; oltre non continua nessun altro modello.
 - **Dove vive**: `src/kernel/agents/engineerloop.ts`, `src/kernel/agents/engineer.ts`
 - **Da non usare**: «agente autonomo», «loop» nei testi italiani, «tool use» (gli strumenti sono funzioni del kernel, il modello risponde solo un JSON)
 
 ### Prova del kernel
 - **Inglese**: `tryBundle`, `Trial`, `trialRefusal`, `trialFaults`, `TRIAL_TICK_MS`
-- **Definizione**: ciò che il kernel fa da sé con una meccanica prima che entri, nel kernel in miniatura del banco e senza chiamate (T788, ADR-0446; nata nel banco di T787): un giocatore maldestro preme ogni pulsante e usa ogni cosa del pacchetto, passa un giorno, il mondo si chiude e si riapre, arriva un secondo viandante. Guarda ciò che ogni modulo ha: i guasti del codice, i campi che i pannelli mostrano, quanto costa un tick. Ciò che tiene fermo il mondo non entra; i guasti e ciò che si dimentica alla riapertura tornano all'Ingegnere.
+- **Definizione**: ciò che il kernel fa da sé con una meccanica prima che entri, nel kernel in miniatura del banco e senza chiamate (T788, ADR-0447; nata nel banco di T787): un giocatore maldestro preme ogni pulsante e usa ogni cosa del pacchetto, passa un giorno, il mondo si chiude e si riapre, arriva un secondo viandante. Guarda ciò che ogni modulo ha: i guasti del codice, i campi che i pannelli mostrano, quanto costa un tick. Ciò che tiene fermo il mondo non entra; i guasti e ciò che si dimentica alla riapertura tornano all'Ingegnere.
 - **Dove vive**: `src/kernel/trial.ts`
 - **Da non usare**: «test» (i casi li scrive l'Ingegnere, la prova no), «collaudo» (è quello delle primitive del Contratto, ADR-0417)
 

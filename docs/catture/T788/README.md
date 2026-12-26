@@ -1,6 +1,6 @@
-# T788 — il pacchetto di moduli e l'Ingegnere a turni (ADR-0446), 26/12/2026
+# T788 — il pacchetto di moduli e l'Ingegnere a turni (ADR-0447), 26/12/2026
 
-Build di produzione, da soli e offline (`?skip&offline`), kernel 0.14.66, universo del seme. Il kernel dalla console (`window.quine`), il menu e i
+Build di produzione, da soli e offline (`?skip&offline`), kernel 0.14.67, universo del seme. Il kernel dalla console (`window.quine`), il menu e i
 pannelli col mouse e coi tasti.
 
 **Un pacchetto chiesto al Referente, usato e ritirato** (coi modelli locali: `talkToAgent('liaison', 'una meccanica: la lotteria del borgo')`).

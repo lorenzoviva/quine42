@@ -307,7 +307,8 @@
   lotto di 4) le sistema `lab/scripts/capsule-astra.ts` (ponte a terra, portello aperto che «Chiudi il portello» chiude, `vpt` 14: 3,6
   caselle, ruolo `dwelling`); il programma prima e dopo e la cuccetta in `lab/banco/capsule/`, la prova `tests/capsula-abitabile.test.ts`.
 - **Le sale scavate** (ADR-0440): un ambiente che timbra un `dungeon` non dà lotti (`ChunkPlan.carved`, `dugOut` in `layout.ts`): una casa posata sopra restava chiusa
-  dalla roccia fra le sale. Un piano di prima non ha il segno e tiene le sue case.
+  dalla roccia fra le sale. Un piano di prima non ha il segno e tiene le sue case. Dai timbri a programma (ADR-0446) lo dice la forma (`StampDef.dug`: il sotterraneo e la tana), il
+  layout esclude le sue sale e basta, così le case di un ambiente che ha anche uno scavo restano lotti, e ciò che il piano mette dentro sta nelle sale (`LayoutResult.halls`).
 - <a id="la-media-dal-metro"></a>**La Media dal metro** (ADR-0377, T718, contratto 0.14, kernel 0.14.0; passo TM2 dello studio
   [`taglia-minima-abitabile.md`](../design/taglia-minima-abitabile.md), assorbe T676a): una struttura Media è il monolocale di 4 × 4 × 4 caselle a
   16 voxel per casella (→ [`taglie.md`](taglie.md)). **I lotti dei piani dal metro**: ogni piano che il kernel fa ha il segno `metric: true`

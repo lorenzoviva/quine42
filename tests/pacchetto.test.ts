@@ -1,4 +1,4 @@
-// The bundle (T788, ADR-0446): a mechanic that comes with what it needs, its things, its tools, its pack of items. Up to six modules written,
+// The bundle (T788, ADR-0447): a mechanic that comes with what it needs, its things, its tools, its pack of items. Up to six modules written,
 // checked and accepted together, in one commit or not at all; every manifest says its bundle, and the master withdraws them together. With the
 // local models (no call): what is proved is what the kernel does with an answer, whoever wrote it.
 

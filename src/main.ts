@@ -485,7 +485,7 @@ async function main() {
 
   let soloLobby: LobbyScreen | undefined;
   const syncFocus = () => {
-    kernel.input.enabled = !soloLobby?.isOpen && !tools?.isOpen && !inventory.isOpen && !chat.isOpen && !actions.isOpen && !profile.isOpen && !kernel.dead;
+    kernel.input.enabled = !kernel.worldHeld && !soloLobby?.isOpen && !tools?.isOpen && !inventory.isOpen && !chat.isOpen && !actions.isOpen && !profile.isOpen && !kernel.dead;
     if (!kernel.input.enabled) kernel.input.releaseAll();
   };
   inventory.onClose = syncFocus;
@@ -503,6 +503,11 @@ async function main() {
   // Genesis too (T818): an individual written behind the title screen would say the world was lived in, and no Genesis would be offered.
   const entersWithLobby = !thin && !params.has('skip') && !kernel.needsGenesis() && (online || params.has('lobby'));
   if (!thin) kernel.generationHeld = (kernel.needsGenesis() && !params.has('skip')) || entersWithLobby;
+  // Alone, before entering (title screen, lobby, Genesis, up to `lockSettings`), the world stands still (T829).
+  if (!thin && !params.has('skip')) {
+    kernel.worldHeld = true;
+    syncFocus();
+  }
   // With `?skip` there is no screen before the world: the match starts now.
   if (!thin && params.has('skip')) kernel.lockSettings();
   if (tools) tools.konsole.onGenesis = () => void runGenesis();
@@ -549,9 +554,16 @@ async function main() {
     setTimeout(() => (intro.hidden = true), 700);
     unlockSound();
     sound.cue('start');
-    if (!thin && kernel.needsGenesis() && !params.has('skip')) void runGenesis().then(() => kernel.lockSettings());
+    if (!thin && kernel.needsGenesis() && !params.has('skip'))
+      void runGenesis().then(() => {
+        kernel.lockSettings();
+        syncFocus();
+      });
     else if (entersWithLobby) void enterAlone();
-    else if (!thin) kernel.lockSettings();
+    else if (!thin) {
+      kernel.lockSettings();
+      syncFocus();
+    }
   };
   // Alone (T247): the same lobby, without what is about other people; it comes back with every new load of the page, which is what ends a match alone.
   const enterAlone = async () => {

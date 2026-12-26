@@ -6,7 +6,7 @@
   dell'inventario; hook `on_slot`/`on_ui`, componente `slots` del viandante; oggetti con `slot` (posto) e `bonus`. Le crea la Fucina delle
   meccaniche (`forgeMechanic`), su richiesta delle sessioni del Concilio o del Referente: il kernel dà gli strumenti, non i contenuti.
   Una meccanica può arrivare in un **pacchetto** con le sue cose, i suoi strumenti e i suoi oggetti, tutto o niente, e il master la ritira
-  con tutto ciò che era venuto con lei; a `max` su Opus e a `standard` su Haiku l'Ingegnere la scrive a turni, provandola (ADR-0446, → [`concilio.md`](concilio.md)).
+  con tutto ciò che era venuto con lei; a `max` su Opus e a `standard` su Haiku l'Ingegnere la scrive a turni, provandola (ADR-0447, → [`concilio.md`](concilio.md)).
 - **I pannelli ricchi** (ADR-0430, T782): gli elementi sono `slot bar text button label list input grid` (`PANEL_ELEMENTS` del Contratto → [`contratto.md`](contratto.md#i-pannelli)),
   `ui` è un pannello o una lista (al più 4), e lo ha anche una cosa: un terminale, una scacchiera. `src/kernel/modulepanel.ts` è puro (la lettura di un manifest
   `panelsOf`, i suoi difetti `panelErrors`, ciò che mostra `panelValues`, ciò che un uso dà al modulo `panelUse`, una griglia nelle sue caselle `gridView`); il kernel tiene il pannello
@@ -26,7 +26,7 @@
   Una meccanica può **ascoltare eventi** (ADR-0421): l'Ingegnere li dice in `events` accanto al codice, il manifest li porta, e nel
   kernel in miniatura la consegna gira come nel mondo (un caso può guardare ciò che cambia al tick dopo l'evento); i luoghi del banco li
   pianifica il kernel quando posa la scena, senza dirlo a nessuno, quindi `place:loaded` lì non arriva.
-  **La scena è un luogo pianificato** ([ADR-0446](../adr/0446-il-pacchetto-di-moduli-e-l-ingegnere-a-turni.md), T788, `Kernel.planScene`): i quattro luoghi su cui sta hanno un piano loro, nudo, nella
+  **La scena è un luogo pianificato** ([ADR-0447](../adr/0447-il-pacchetto-di-moduli-e-l-ingegnere-a-turni.md), T788, `Kernel.planScene`): i quattro luoghi su cui sta hanno un piano loro, nudo, nella
   memoria della miniatura; così `world.set_tile` e `world.place` fanno lì ciò che fanno nel mondo, e un caso può guardare il terreno di una
   casella (`watch: "tile:1,0"`, in caselle da dove parte il viandante: il codice del terreno). Il passo `act` usa una cosa della scena
   (`entity`: il suo posto fra le `entities`; `action`: una delle sue azioni, o niente per la sua interazione). Una meccanica che arriva in un

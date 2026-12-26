@@ -1,4 +1,4 @@
-// The trial of a bundle (T788, ADR-0446): what the cases the Engineer wrote for itself do not look at. A clumsy player presses every button of
+// The trial of a bundle (T788, ADR-0447): what the cases the Engineer wrote for itself do not look at. A clumsy player presses every button of
 // its panels and uses every thing of it, the days go by, the world closes and opens again, a second wanderer comes. In the kernel in miniature
 // of the bench (`bench.ts`: only `core.*`, the content and the bundle), with no call to a model and in slices, as a case. Nothing of the bundle
 // is known beforehand (each Engineer names its components as it likes): what is looked at is what every module has, its faults, the fields

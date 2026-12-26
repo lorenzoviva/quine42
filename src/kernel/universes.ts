@@ -12,7 +12,7 @@ import { hashStr, hex } from './rng';
 import { runsOnThisKernel } from './version';
 import { migrateUniverse, MIGRATIONS } from './migrations';
 import { internalPath } from './internalNames';
-import { seedAged } from './themes';
+import { SEED_SETTING, seedAged, settingsOf } from './themes';
 import type { ChunkRecord, ChunkStore } from './chunks';
 import type { BringAnswer, BringRef, KinView } from './bring';
 
@@ -215,8 +215,15 @@ export function mergeEntries(mine: string, seed: string, taken: readonly string[
   }
 }
 
-/** A manifest with the entries (`KEYED`, the plans of its storeys) the other has and it lacks, never replacing one it has. */
+/**
+ * A manifest with the entries (`KEYED`, the plans of its storeys) the other has and it lacks, never replacing one it has. An environment of the seed
+ * that says its settings (T780) never comes into a world of the seed's age that is of none of them.
+ */
 export function mergeKeyed(mine: string, seed: string, aged = true): string | undefined {
+  const elsewhere = (def: unknown): boolean => {
+    const said = settingsOf(def as { setting?: unknown } | undefined);
+    return said.length > 0 && !said.includes(SEED_SETTING ?? '');
+  };
   try {
     const m = JSON.parse(mine);
     const s = JSON.parse(seed);
@@ -228,7 +235,7 @@ export function mergeKeyed(mine: string, seed: string, aged = true): string | un
       // seed's own age, the first load after the Genesis put Valmora's castles, its lair and its desert on all the land outside the regions.
       const chosen = k === 'layouts' && Object.keys(m[k]).length > 0 && !Object.keys(m[k]).some((id) => id in s[k]);
       for (const [id, v] of Object.entries(s[k])) {
-        if (id in m[k] || (k === 'layouts' && (!aged || chosen))) continue;
+        if (id in m[k] || (k === 'layouts' && (!aged || chosen || elsewhere(v)))) continue;
         m[k][id] = v;
         changed = true;
       }

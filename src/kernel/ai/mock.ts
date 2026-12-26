@@ -21,7 +21,7 @@ import { saysDrift } from '../windborne';
 import { STRATA_EXAMPLE } from '../strata';
 
 /**
- * A mechanic as a bundle (T788, ADR-0446), as a careful engineer writes one: a lottery. Its system keeps in its store how many tickets were
+ * A mechanic as a bundle (T788, ADR-0447), as a careful engineer writes one: a lottery. Its system keeps in its store how many tickets were
  * played and shows it to every wanderer; its stall is a thing of the world that sells the tickets and opens a board of its own; its ticket is
  * a plain item of its pack. The ids the code names are those the kernel gives (`obj.<name>`, `item.<name>`).
  */

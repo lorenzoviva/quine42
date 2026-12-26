@@ -1,4 +1,4 @@
-# ADR-0446 — Il pacchetto di più moduli e l'Ingegnere a turni: una meccanica entra con ciò che le serve, tutto o niente, e dove rende la si scrive provandola
+# ADR-0447 — Il pacchetto di più moduli e l'Ingegnere a turni: una meccanica entra con ciò che le serve, tutto o niente, e dove rende la si scrive provandola
 
 Data: 2026-12-26 · Stato: accettato · Riferimenti: ADR-0028 (le meccaniche con interfacce), ADR-0052 (il banco di prova), ADR-0110 (un mondo che
 tace muore), ADR-0417 (il Contratto e i `writes` di ogni compito), ADR-0424 (il livello dell'Ingegnere), ADR-0428 (le cose che restano), ADR-0430
@@ -121,4 +121,4 @@ chiamata: non entra in due risposte (un elenco senza `field`, `on_event` senza `
 - La prova non usa gli strumenti col loro codice (li dà soltanto), e nella miniatura non c'è il resto del mondo: né gente né altri sistemi.
 - Confine: Concilio (il compito dell'Ingegnere; K1 autorità: i percorsi leggibili, i `writes`, i tetti; K2 invariante: il banco non ferma il
   mondo) → espone: il campo `bundle`, i turni dei livelli `max` e `standard`, il passo `act` e `tile:x,y` dei casi. A Lua non arriva niente
-  di nuovo. Sicurezza: V-079. Kernel 0.14.66, il contratto non cambia: un universo di prima si legge come prima.
+  di nuovo. Sicurezza: V-080. Kernel 0.14.67, il contratto non cambia: un universo di prima si legge come prima.

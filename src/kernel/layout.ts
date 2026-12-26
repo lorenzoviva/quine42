@@ -57,6 +57,8 @@ export interface LayoutResult {
    * from `crossings` so `placementsOf` does not shift unrelated outdoor things in places already seen.
    */
   doorBridges?: readonly number[];
+  /** The halls the stamps dug in the rock (T780, `StampDef.dug`), what one walks of them inside: where a plan's things go when it says inside; no lot is there. Absent, none. */
+  halls?: ReadonlySet<number>;
   steps: number;
   /** The tile the connectivity starts from (T474): the first gate the lot of a block does not cover, or the land nearest the middle. */
   start: number;
@@ -101,6 +103,12 @@ export interface LayoutOptions {
    * (`StampCut.metric`). Only for the plans with the mark (`ChunkPlan.metric`) and the environments written from now (`validateEnvironment`).
    */
   metric?: boolean;
+  /**
+   * The dungeon and the lair are drawn by their programs of `world.stamps` (T780, ADR-0446, `StampCut.programs`), which follow the land of the
+   * place. Only for the plans with the mark (`ChunkPlan.stampPrograms`) and the environments written from now: a plan of before keeps the
+   * drawing of the kernel's procedures it was laid out with.
+   */
+  stampPrograms?: boolean;
   /**
    * Base relief levels of the place (T475, ADR-0256, only in true-relief worlds): stamps and building rules sit on flat terraces and never
    * straddle a cliff. Absent in hills worlds, where no two neighbours differ by more than a step.
@@ -185,8 +193,11 @@ function flood(grid: string[], size: number, palette: Record<string, TerrainDef>
   return seen;
 }
 
-/** Cheapest path (Dijkstra) from `start` to any cell of `targets`, through solid cells if needed. */
-function carvePath(cells: string[][], size: number, palette: Record<string, TerrainDef>, start: number, targets: Set<number>, frozen: Set<number>, swim = false): number[] | null {
+/** What a solid tile a shape with a program drew costs more to a path (T780): more than the longest way round it, through a wood. */
+const DRAWN_COST = 200;
+
+/** Cheapest path (Dijkstra) from `start` to any cell of `targets`, through solid cells if needed; through those of `drawn` (T780) only where there is no other way. */
+function carvePath(cells: string[][], size: number, palette: Record<string, TerrainDef>, start: number, targets: Set<number>, frozen: Set<number>, swim = false, drawn?: ReadonlySet<number>): number[] | null {
   const dist = new Map<number, number>([[start, 0]]);
   const prev = new Map<number, number>();
   const open: Array<[number, number]> = [[0, start]];
@@ -211,7 +222,7 @@ function carvePath(cells: string[][], size: number, palette: Record<string, Terr
       const t = palette[cells[ny][nx]];
       // Nothing is carved through the void (T445): no way goes over it.
       if (isVoid(t)) continue;
-      const nd = d + (swim && crossingOf(t) === 'swim' ? 1 : solidCost(t));
+      const nd = d + (swim && crossingOf(t) === 'swim' ? 1 : solidCost(t) + (t?.solid && drawn?.has(n) ? DRAWN_COST : 0));
       if (nd < (dist.get(n) ?? Infinity)) {
         dist.set(n, nd);
         prev.set(n, cur);
@@ -307,11 +318,13 @@ export function layout(draft: string[], palette: Record<string, TerrainDef>, opt
   // The layout program shapes the interior; the border ring stays exactly as the draft.
   const codes = defaultCodes(palette, opts.pathCode);
   const piers = new Set<number>();
+  // What the shapes with a program say of what they drew (T780): its tiles, their ways in, what they dug, the halls of it.
+  const drawn = new Set<number>(), fronts = new Set<number>(), dug = new Set<number>(), halls = new Set<number>();
   let steps = 0;
   if (opts.program) {
     // The stamps keep off each other and off the buildings the rules drew (T407): one lot, one structure.
     const built = Object.entries(palette).filter(([, t]) => t.layer === 'wall' || t.layer === 'door' || t.indoor).map(([c]) => c).join('');
-    const cut = { vpt: opts.vpt ?? STRUCTURE_VPT, built, claimed: new Set<number>(), piers, ground: stampGround(palette), ...(opts.levels ? { levels: opts.levels } : {}), ...(opts.metric ? { metric: true } : {}), ...(opts.stamps ? { stamps: opts.stamps } : {}) };
+    const cut = { vpt: opts.vpt ?? STRUCTURE_VPT, built, claimed: new Set<number>(), piers, ground: stampGround(palette), ...(opts.levels ? { levels: opts.levels } : {}), ...(opts.metric ? { metric: true } : {}), ...(opts.stamps ? { stamps: opts.stamps } : {}), ...(opts.stampPrograms ? { programs: true } : {}), drawn, fronts, dug, halls };
     const grid = { w: size, h: size, cells: cells.flat(), fixed: reserved.size || apron.length || opts.water?.size || held.size || opts.kept?.size ? new Set([...border, ...reserved, ...apron, ...(opts.water ?? []), ...held, ...(opts.kept ?? [])]) : border, cut };
     steps = run(resolveStamps(opts.program, codes), grid, hash32(opts.seed, opts.cx, opts.cy, 77));
     for (let i = 0; i < size * size; i++) cells[Math.floor(i / size)][i % size] = palette[grid.cells[i]] ? grid.cells[i] : draft[Math.floor(i / size)][i % size];
@@ -330,7 +343,8 @@ export function layout(draft: string[], palette: Record<string, TerrainDef>, opt
   const live = gateTiles.filter((g) => !voided(g));
   const first = live.length ? Math.max(0, live.findIndex((g) => !reserved.has(g))) : -1;
   const start = first >= 0 ? live[first] : landNearMiddle(cells, size, palette, reserved);
-  const mustReach = [...live.filter((_, i) => i !== first), ...doorTiles, ...apron].filter((i) => !reserved.has(i) && !voided(i));
+  // The land before a dungeon's door (T780) is joined first: from there the way goes round the rock, never through it.
+  const mustReach = [...live.filter((_, i) => i !== first), ...fronts, ...doorTiles, ...apron].filter((i) => !reserved.has(i) && !voided(i));
   let reach = flood(rows(), size, palette, [start], reserved, swim);
   const frozen = new Set([...border].filter((b) => !gateTiles.includes(b)));
   for (const r of reserved) frozen.add(r);
@@ -339,7 +353,7 @@ export function layout(draft: string[], palette: Record<string, TerrainDef>, opt
   // On the border a seat is a way through, as a gate is: the place beyond has the other half of it.
   for (const h of held) if (!seat!.closed.has(h)) frozen.delete(h);
   const join = (from: number) => {
-    const path = carvePath(cells, size, palette, from, reach, frozen, swim);
+    const path = carvePath(cells, size, palette, from, reach, frozen, swim, drawn);
     if (!path) return;
     for (const c of path) {
       const x = c % size;
@@ -377,7 +391,8 @@ export function layout(draft: string[], palette: Record<string, TerrainDef>, opt
   }
   // Where entities may be placed is what is walked (T438): nothing is set on the water, even where it joins the place.
   const reachable = swim ? new Set([...reach].filter((i) => palette[grid[Math.floor(i / size)][i % size]]?.solid === false)) : reach;
-  return { grid, lots: findLots(grid, size, palette, piers), gates: gateTiles, reachable, piers, carved, ...(widened?.size ? { widened } : {}), steps, start, mustReach, ...(stages ? { stages } : {}) };
+  const inside = [...halls].filter((i) => reachable.has(i));
+  return { grid, lots: findLots(grid, size, palette, dug.size ? new Set([...piers, ...dug]) : piers), gates: gateTiles, reachable, piers, carved, ...(widened?.size ? { widened } : {}), ...(inside.length ? { halls: new Set(inside) } : {}), steps, start, mustReach, ...(stages ? { stages } : {}) };
 }
 
 /** The walked cell nearest the middle of a place (T445: where a place of the void with no gate is joined from); 0 if none. */

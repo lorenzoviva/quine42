@@ -1,4 +1,4 @@
-// The Engineer in turns (T788, ADR-0446; docs/design/confine-kernel-universo.md § 7.2): the request the Forge of mechanics makes of the
+// The Engineer in turns (T788, ADR-0447; docs/design/confine-kernel-universo.md § 7.2): the request the Forge of mechanics makes of the
 // Engineer (`mechanic.design`), answered in a loop of turns with five tools of the kernel instead of in one go: `read`, `contract`,
 // `validate`, `bench`, `submit`. It is the loop the Engineer's bench mended (T787, lab/banco/ingegnere/README.md): a bundle may be said a
 // probe, that serves its turn and never enters; the last turn is announced by the money too; the first turn wants the whole module.

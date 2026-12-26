@@ -9713,7 +9713,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T771, T743
 - Esito: dieci forme di timbro in tre generazioni (30 voci) spostate nel modulo di base `universe/modules/world.stamps/manifest.json` senza `origin`, generazioni di prima (`at20`, `at16`) lette dal seme impacchettato (K4), regola degli ambienti su `stamps` (`keepEnvironments`, `mergeKeyed`, `PLACE_FIELDS`), validatore (`stampsErrors`/`stampShapeErrors`, regola 2 e regola 10), `new_stamps` dal Cartografo in `genesis.layouts` e `cartographer.environment` col prompt e la riga `MANIFEST_FIELDS.stamps` del Contratto, ADR-0441 e kernel `0.14.60`; parità verificata a 0 differenze sui 277 luoghi con timbro delle sei copie (`lab/scripts/timbri-registra.ts`) e su 4 000 semi in tutte e tre le generazioni (`tests/world-stamps.test.ts`), `dungeon`, `lair` e `harbour` non toccati; non provato coi modelli veri a pagamento (solo `MockAiModels`); sicurezza: nessuna superficie nuova
 
-### T780 · Il sotterraneo e la tana come programmi del seme, per le ambientazioni che li vogliono (A7b) — `da fare`
+### T780 · Il sotterraneo e la tana come programmi del seme, per le ambientazioni che li vogliono (A7b) — `fatto` (`5ab4a0e8`)
 - Pipeline: claude · sforzo max · stima 3.5% · approvato · browser · priorità 28
 - Step: 46
 - Contesto: studio § 6.2; risposta 5 B dell'autore: «credo sia una separazione concettualmente più valida […] con A "dungeon" resterebbe nel kernel, invece di essere specifico di aurora/orichalcum». Oggi `dungeon` e `lair` sono procedure di `stamps.ts`, e i layout che le usano stanno nel seme di tutti: `dungeon` è fra gli ambienti senza epoca (`TIMELESS_LAYOUTS`).
@@ -9727,6 +9727,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T780`.
 - Dipende da: T778, T779
+- Esito: sotterraneo e tana come programmi del seme (`program`, `dug`, `least` in `world.stamps`) col segno `stampPrograms` nei piani nuovi, `setting` negli ambienti, `dungeon` fuori da `timeless`; ADR-0446, kernel 0.14.66. Sicurezza: V-079, chiusa alla nascita. Manca: il Cartografo scrive ancora solo griglie, non programmi; un programma non vede le quote né i varchi e non posa cose. Non provato: coi modelli veri (il prompt del Cartografo è cambiato) e in molti nel browser.
 
 ### T781 · Il servizio degli impianti in un modulo del seme: il pilota (A8) — `fatto` (`c5aa12ba`)
 - Pipeline: neon · sforzo extra · stima 4% · approvato · priorità 29
@@ -9988,12 +9989,13 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Esito: Riconoscimento e ripresa automatica al reset dei task su Claude fermi sul limite in sottofondo (`tools/pipeline/pipeline.mjs`, ADR-0416, `docs/pipeline/README.md`, `docs/pipeline/orchestra.md`, test unitari + prova con processi reali e turno orfanato su Windows in `tests/pipeline.test.ts`, commit `88ef234a`). Un task riparte in 3–4 minuti dal reset (3 min di margine su `resets 10pm`, 2–3 min su epoch `|ts`, più fino a 60 s del ciclo di `esegui`) se i crediti sono risaliti e il modello non ha già ripreso da solo; si perdono solo il comando in sottofondo e gli eventuali sottoagenti in esecuzione del turno fermato (insieme ai turni `turno test|browser|typecheck|build` che tenevano o attendevano, subito liberati), mentre conversazione, worktree, posto e conto restano intatti e il prompt di ripresa avvisa l'agente di rilanciarli se servono. Typecheck verde nel turno; nella suite intera nel turno `test` passati 505/508 file (5955 test, inclusi `pipeline.test.ts` 197/197, `pipeline-riavvio.test.ts` 14/14, `documenti.test.ts` 24/24) con 5 timeout CPU estranei sotto carico su `quarters.test.ts`, `themes.test.ts` e `universi-cloud.test.ts` (`universi-cloud.test.ts` passato 13/13 isolato).
 
 ### T795 · Il Concilio scrive impianti e ipogei: la libreria del mondo li chiede (Genesi e arricchimento) — `da fare`
-- Pipeline: claude · sforzo extra · stima 4% · approvato · browser · priorità 42
+- Pipeline: claude · sforzo extra · stima 4% · approvato · browser · priorità 12
 - Step: 46
 - Contesto: scollamento del Contratto lasciato aperto da `T771` (ADR-0417: `dossier T771`), già detto dallo studio di `T768` (`docs/design/confine-kernel-universo.md`, «i campi `precincts` e `delves` li usa il seme e nessun agente né prompt li nomina») e da «Che cosa non fa» di `impianti.md` e `ipogei.md`. Il kernel li posa, il validatore li prova, ma un mondo generato ha solo quelli del seme della sua ambientazione. Precedenti per la forma: `T770` (un treno nella libreria dei mondi coi binari), `T736`, `T741` (ADR-0402, 0406).
 - Confine: compito del Concilio (dati nella libreria) → espone: `precincts` e `delves` come facce scritte del Contratto; nel kernel solo il compito in `CENSUS` coi suoi `shape` e `writes`
 - Cosa fare: per prima cosa dire quali compiti che esistono possono portarli (l'arricchimento di ADR-0350, la Genesi) e se ne serve uno nuovo, con la sua manopola; poi lo schema, la risposta in `MockAiModels`, il prompt, la prova del validatore che rimanda l'invalido col motivo, il tetto l'ora delle strutture nuove (ADR-0247). Un impianto o un ipogeo solo se l'ambientazione lo regge. Tolte le due voci dichiarate dal registro del Contratto; aggiornati `impianti.md`, `ipogei.md`, `concilio.md`.
 - Da `T818` (nel base, ADR-0445): nella generazione differita la libreria non ha più tetti di sessione né un numero massimo di passi, ogni mancanza si chiede una volta e si comincia da ciò che si vede alla partenza (`stepsOf`, `fromStart` in `src/kernel/deferred.ts`). Un impianto o un ipogeo che manca entra in quel giro e lo fa finire: mai una richiesta che si ripete da sola.
+- Da `T780` (nel base, ADR-0446): il prompt del Cartografo è cambiato (ogni ambiente dice le sue ambientazioni con `setting`, i disegni a programma non li scrive lui) e nessuno l'ha provato coi modelli veri. Una richiesta sola di `genesis.layouts`, dalla coda dell'abbonamento (`--via coda`, mai le API), per un mondo moderno: l'esito dice se entra al primo colpo e se il `setting` ha senso. Le tre Genesi di `T841` partono da lì.
 - **Alla fine, il censimento dello step 46:** rilanciare `node lab/scripts/confine-censimento.mjs` e mettere nell'esito i numeri accanto a quelli del 23/12 (`docs/design/confine/censimento.md`) e all'esito di `T793`; se dello step resta altro da fare, l'esito lo dice.
 - Test: un impianto e un ipogeo scritti dai modelli locali, posati e connessi (regola 10); un programma sbagliato che torna col motivo; chi paga; il tetto; `tests/contratto.test.ts` senza le due eccezioni.
 - Tetti di spesa: nessuna chiamata pagata; la prova coi modelli veri si propone all'autore a parte.
@@ -10318,7 +10320,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Esito: aggiunti `ensureBins` (chiamato all'avvio di `orchestra` e in `taskWorktree` prima della giunzione, mai nelle giunzioni) e lettura delle durate (`2h15m20s`, `45m`, `20s`, `2d3h`) in `usageLimit`; aggiornati `docs/pipeline/README.md` (regole 7-8) e `docs/architettura/comandi.md` a `npm test -- <file>`; build Vite 7.3.7 nel turno `build` verde, `npm run typecheck` verde e test mirati verdi (253/253 in `pipeline`, `documenti`, `pipeline-riavvio`, `pipeline-rete`); non eseguita la suite intera (non richiesta, codice solo della pipeline) né modificato `node_modules` (la `.bin` del base la ricostruirà il processo nuovo al riavvio); sicurezza: nessuna superficie nuova.
 
 ### T813 · Che tempo fa: pioggia, neve e nebbia da un modulo del seme, e gli abitanti lo sanno — `da fare`
-- Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 33
+- Pipeline: claude · sforzo high · stima 4% · approvato · browser · priorità 13
 - Step: 46
 - Confine: seme (un modulo di sistema sulle primitive di ADR-0427) e Concilio (ciò che un abitante sa quando parla) → espone: niente; se manca una primitiva generale, l'esito dice quale e perché
 - Contesto: nasce da D/tempo (`docs/pipeline/domande/tempo-atmosferico.md`) e da `T774` (ADR-0427; `docs/architettura/contratto.md`, l'ora e l'atmosfera). `world.day`, `world.daylight` e `world.ambient_set` ci sono e nessun modulo del seme le usa: in gioco non piove e non nevica, e gli abitanti non sanno che tempo fa.
@@ -10494,7 +10496,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T743
 - Esito: dopo il programma e prima dei controlli il kernel apre la via alla cantina (`houseCellar`, ADR-0442, kernel 0.14.61); controlli dello Scultore, validatore e mondo leggono la stessa casa. Dei 51 programmi di T743, 20 entrano senza un'altra risposta (22 risposte e 6,4 $ in meno sulle tre Genesi); 31 tornano ancora, 15 anche per la larghezza o il pavimento e 4 per la cantina. Prompt e contratto di `part-cellar` corretti, `rilievo-vero` a 180 s (T779 non ha rallentato la Genesi). Nei mondi salvati cambia una struttura su 91, dove oggi non si scende. Suite intera: 6 480 verdi e 3 rossi (2 test aggiornati, 1 tempo scaduto sotto carico in `complex.test.ts`, verde da solo), non rilanciata per intero dopo le correzioni; file toccati e typecheck verdi. Non provato: il prompt nuovo con un modello vero; la porta aperta nel muro solo nei test, non nel browser. Sicurezza: nessuna superficie nuova.
 
-### T821 · Chi ha il fiume in mezzo passa dal ponte: le vie lunghe a tappe — `da fare`
+### T821 · Chi ha il fiume in mezzo passa dal ponte: le vie lunghe a tappe — `fatto` (`18e8c3f1`)
 - Pipeline: neon · sforzo extra · stima 2% · approvato · priorità 30
 - Step: —
 - Confine: kernel (K3 budget: la ricerca della via; K2 invariante: la regola 10) → espone: niente
@@ -10512,6 +10514,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: test e typecheck verdi; `rete.md` e `societa.md`; righe `CONFINE:` e Sicurezza; commit su `task/T821`.
 - Dipende da: T743, T819 (gli stessi file: `src/kernel/npc/places.ts`, `societa.md`)
+- Esito: banco `mondo.ts` allineato al server (`ChunkStore.keys`, `gitLog`, `listMaps`: `aurora` dell'autore `-3,1` torna a 0 case come nel gioco; `aurora` T743 nata con `hydro: true` invariata a 74/77 aperti a `0,0`, 113/114 a `0,-3`, 91/100 a `3,-2`); vie lunghe a tappe sui passaggi noti (`NpcHost.crossings` → `Places.searchWay`, riuso ramo esplorato, `RouteCache.hasPath`, `MAX_WAY = 180` in `sys.work`); cache negativa (`sealedGoals`, `failedAreas`) e contatori interni `Npc.routeStats()` (`neapolis-t819`: ricerche 412→411, `no way` 155 s→1 s; `aurora 0,-3`: 164→164, `no way` 60 s→1 s; `orichalcum 0,0`: 646→631 ricerche e 13 923→13 385 nodi, `no way` 125 s→3 s; 106/106 menti sui 3 mondi T743 + `neapolis-t819` con `stuck 0 s`); salto ciclico all'impegno successivo su `'lost'` (`Npc.tick` + `Walks.blockedDir`); corretto `sameNet` all'angolo in `track.ts` (0 pezzi fantasma fra reti su rotaia diverse; restano fuori scope i dislivelli di 1 livello disegnati piani in `src/render/terrainmesh.ts:957-964`, ~50 righe con verifica browser, e le fermate ADR-0420); diagnosticata la locanda `-5,7#s0` di `aurora` (tutti i 50/50 punti di `struttura-locanda` e 42/42 di `struttura-fucina` sono percorribili a piano terra: il buco era la BFS 2D che saliva le scale) e resi multipiano `HouseWays` (con `fromZ`) e `SCHERMO.onda` (`routeStep` 42/42 e 50/50); test `tests/vie-passaggi.test.ts`, `rete.md`, `societa.md`, kernel `0.14.66`, typecheck e suite verdi (3 test da carico parallelo confermati verdi isolati). Manca: correzione visiva dei binari inclinati in `terrainmesh.ts` (richiede browser). Non provato: verifica nel browser (`Browser: no`).
 
 ### T822 · Integrare T819 sopra T778 — `fatto` (`2007f1a1`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
@@ -10529,22 +10532,24 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: suite e typecheck verdi, righe `CONFINE:` e Sicurezza, commit su `task/T822`.
 - Esito: Integrato `task/T819` sopra `T778` su `task/T822` (commit `2007f1a1`, versione `0.14.63`, ADR-0444); risolti i conflitti su `costi.md` e versione, rigenerato `docs/glossario-censimento.md`, verificati i diff di `kernel.ts` e `cartography.ts`; `typecheck` verde e suite intera verde al netto di 3 test falliti per carico (`compositore.test.ts`, `deferred.test.ts`, `themes.test.ts`), tutti e tre verdi rilanciati da soli.
 
-### T823 · Un mondo col tema scritto a mano ha i suoi mezzi, i suoi mobili e le sue stanze: li scrive il Concilio alla Genesi — `da fare`
-- Pipeline: claude · sforzo high · stima 2% · approvato · priorità 44
+### T823 · I mezzi, i mobili e le stanze sono di ogni universo: li scrive il Concilio alla Genesi — `da fare`
+- Pipeline: claude · sforzo high · stima 2.5% · approvato · priorità 44
 - Step: 46
-- Confine: compito del Concilio (dati di `world.settings`, coi validatori di `T778`) → espone: `rides`, `furniture` e `rooms` come facce scritte del Contratto
-- Contesto: seguito di `T778` (ADR-0443; D/T778, punto 1). I sette temi della schermata hanno nei dati del seme i loro mezzi e i mobili delle stanze. Un tema scritto a mano prende la voce `own` (un mezzo qualsiasi) e i mobili di una casa comune: tavolo, sedia, letto, armadio, fornello, credenza, anche in un mondo sott'acqua o di alveari. Lo studio (`docs/design/confine-kernel-universo.md`, § 6.1) prevedeva che il Concilio potesse aggiungerne al suo mondo; oggi può solo il master, a mano nel manifest.
+- Confine: compito del Concilio (dati dell'universo in `world.settings`, coi validatori di `T778`) e seme (l'elenco del tema, punto di partenza e ripiego) → espone: `rides`, `furniture` e `rooms` come facce scritte del Contratto
+- Contesto: seguito di `T778` (ADR-0443; D/T778, punto 1) e della domanda 11 (`docs/pipeline/domande/T823.md`, autore 26/12: A, vale per ogni universo). **La regola (autore, 26/12):** «ogni universo deve avere i propri». Oggi questi elenchi sono **per tema**: due città moderne hanno lo stesso motorino, la stessa moto e la stessa bicicletta. Un tema scritto a mano prende la voce `own` (un mezzo qualsiasi) e i mobili di una casa comune, anche in un mondo sott'acqua o di alveari. Lo studio (`docs/design/confine-kernel-universo.md`, § 6.1) prevedeva che il Concilio li scrivesse; oggi può solo il master, a mano nel manifest. Arredi di strada e dei complessi e ornamenti delle case sono già di ogni universo con `T834`, `T835` e `T836`: qui si fa lo stesso, nella stessa forma.
 - Cosa fare:
-  1. Alla Genesi, solo se il tema non è uno dei sette (`themeOfText`), un compito scrive i cataloghi del suo mondo: prima si guarda quale compito che c'è può portarli, uno nuovo solo se serve, con la sua manopola. Le parole che riconoscono una cosa sono nella lingua del mondo e in inglese; ciò che il catalogo non dice resta quello del seme.
-  2. L'invalido torna col motivo dei validatori che ci sono (`ridesErrors`, `furnitureErrors`, `roomsErrors`); alla seconda risposta sbagliata resta il seme, e il registro delle mancanze lo dice.
-  3. La generazione differita di un universo già nato col suo tema può chiederli, una volta; ciò che è già posato non cambia.
+  1. **Alla Genesi, in ogni universo**, il Concilio scrive i suoi mezzi, i suoi mobili e le sue stanze partendo dall'elenco del suo tema (`own` se il tema è scritto a mano): tiene ciò che ci sta, toglie ciò che quel mondo non ha, aggiunge ciò che ha di suo, dalla bibbia e dalla guida di stile. Un tetto di voci per elenco, che va in `costi.md`; ciò che una funzione chiede per forza (`essential`) resta coperto. Due universi con lo stesso tema hanno ognuno il suo.
+     - Prima si guarda se li porta il compito che `T834` usa per gli arredi; un compito nuovo solo se serve, con la sua manopola. Le parole che riconoscono una cosa sono nella lingua del mondo e in inglese.
+     - **Togliere una voce del tema** oggi non si può: `furnishingOf` e la fusione (`KEYED`) mettono la copia dell'universo *sopra* quella del seme, voce per voce, e una voce tolta torna. Serve un modo di dire che l'elenco è intero, che regga alla fusione all'apertura e nel client (`FURNISHING_FIELDS`).
+  2. L'invalido torna col motivo dei validatori che ci sono (`ridesErrors`, `furnitureErrors`, `roomsErrors`); alla seconda risposta sbagliata resta l'elenco del tema, e il registro delle mancanze lo dice.
+  3. **Un universo già nato** li chiede una volta col generatore, come gli arredi di `T834`: i sei mondi dell'autore, nati coi soli elenchi del tema (`T840`, `T841`), li prendono così. Ciò che è già posato non cambia, e una voce che il mondo ha già scolpito o posato non si toglie.
   4. Tolte le tre voci `author` dal Contratto; `concilio.md`, `costi.md` (quanto pesa la chiamata), `contratto.md`.
-- Test: una Genesi offline col tema a mano e una con uno dei sette, che non chiama niente; la libreria che chiede i mezzi e i mobili del catalogo nuovo; un catalogo sbagliato due volte; chi paga; `tests/contratto.test.ts`. Poi suite intera e typecheck nei loro turni.
-- Tetti di spesa: nessuna chiamata pagata; la prova coi modelli veri si fa alla prima Genesi con un tema a mano.
+- Test: due Genesi offline con lo stesso tema e risposte diverse, ognuna col suo elenco, e niente dell'una nell'altra; una col tema a mano; la libreria che chiede i mezzi e i mobili dell'elenco nuovo; una voce del tema tolta che non torna alla riapertura, né in un client; un elenco sbagliato due volte; un universo già nato che lo chiede una volta sola e tiene ciò che ha già; chi paga; `tests/world-settings.test.ts`, `tests/contratto.test.ts`. Poi suite intera e typecheck nei loro turni.
+- Tetti di spesa: nessuna chiamata pagata; la prova coi modelli veri è una chiamata sola dalla coda dell'abbonamento (`--via coda`, mai le API), sulla copia di un universo già nato.
 - Browser: no.
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: test e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T823`.
-- Dipende da: T795 (gli stessi file: `contract.ts`, il censimento dei compiti, la Genesi)
+- Dipende da: T795, T834, T836 (gli stessi file: `contract.ts`, il censimento dei compiti, la Genesi, e il compito di `T834` che scrive gli elenchi di un universo)
 
 ### T824 · Il contatore delle parole del mondo nel kernel vede tutti i file — `da fare`
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 3
@@ -10605,17 +10610,259 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: i punti 1 e 2 con le risposte vere nel banco, i documenti allineati, righe `CONFINE: infrastruttura` e Sicurezza; commit su `task/T827`.
 - Esito: provate tutte le 9 domande dei moduli su OpenRouter (`prova-openrouter.md`, spesi 0,017 $, `zdr: true` su testo libero e Jev, `choose` scelta da Jev, `say-steer` resistente all'ordine) e aggiornati README del banco, `docs/architettura/gemini.md`, ADR-0426 (con la scelta 1A del 26/12), ADR-0204 e `docs/sicurezza/registro.md` (V-068); `lua.write` uscita media con ragionamento misurata a 697 token su OpenRouter contro 480 in `CALL_TOKENS` (`src/kernel/coefficients.ts` invariato); resta non provato l'Attore a pagamento e la cache di `lua.write` su OpenRouter
 
-### T828 · I binari salgono in pendenza, e a schermo chi passa dal ponte — `da fare`
-- Pipeline: claude · sforzo high · stima 1.5% · priorità 45
-- Step: —
-- Confine: a schermo (`src/render/`, solo disegno) → espone: niente
+### T828 · I binari interi: la stazione della metropolitana, la pendenza fra due tratti; e a schermo chi passa dal ponte — `da fare`
+- Pipeline: claude · sforzo high · stima 2% · approvato · browser · priorità 11
+- Step: 47
+- Confine: bugfix, a schermo (`src/render/`); nel kernel solo se la galleria finisce davvero dove finiscono le rotaie → espone: niente
 - Contesto: nasce da `T821` (`dossier T821`), che non aveva il browser, e dal punto 8 dei «Difetti grandi» di `docs/catture/T743/README.md`. Dove fra due confini una linea cambia di un livello (0,25 caselle) `drawTrack` (`src/render/terrainmesh.ts`) disegna traversine e rotaie piatte, ogni mezza casella alla sua quota: si vede un gradino. Nei mondi di `T743`: `orichalcum` fra `3,5` e `3,6`; `neapolis` fra `-1,-3` e `-1,-2` e fra `4,1` e `4,2`. I mondi stanno in `H:/projects/rune/.claude/worktrees/mondi-t743/universes/`: si copiano nel proprio `universes/` con lo stesso nome, mai si scrivono.
+- Dalla run 5 (note dell’autore del 26/12, `docs/userchats/to-do-2026-12-26.md`; le ha scritte provando `neapolis`): «stazione della metro: mi sembra che le rotaglie siano tronche in entrambe le dimensioni». Per questo il task è approvato e viene prima.
 - Cosa fare:
+  0. **La stazione della metropolitana.** Si guarda da dentro, a `neapolis`: le rotaie si vedono intere in larghezza e continuano nella galleria oltre la banchina dai due lati, fino al buio, anche dove la linea passa nel luogo vicino (`drawUnder`, `drawTrack`, `src/kernel/netunder.ts`). Se la galleria è finta oltre la stazione, o la linea lì non prosegue, l’esito dice perché e che cosa ci vuole. Si guarda anche il treno che arriva e riparte.
   1. **La pendenza.** Rotaie e traversine vanno dalla quota di un tratto a quella del tratto vicino inclinandosi, su rettilinei, archi e vie del campo, anche dove la linea passa da un luogo all'altro (ogni luogo disegna la sua metà: le due si toccano). Scambi, impalcati, scavi e fermate restano come sono. Le quote del kernel non cambiano: i piani sono firmati. Si guarda anche la carrozza, che sta al livello più alto sotto la sua lunghezza (`railHeight`): se a schermo salta, l'esito dice quanto si vede e quanto costa ammorbidirla.
   2. **Chi ha il fiume in mezzo.** `T821` l'ha misurato solo in Node: qui si guarda a schermo, dieci minuti di mondo in `aurora` a `0,-3` (il cane Caramello, che aspettava sulla riva) e in `orichalcum` a `0,0`; poi una casa a due piani, dove la gente deve arrivare nelle stanze a terra oltre la scala. Un difetto è una riga dell'esito col posto e l'ora del mondo, non una correzione.
-- Test: le quote delle sbarre, pure: continue fra due tratti vicini e fra due luoghi, uguali a oggi dove la linea è piana; `binario`, `tram`, `stazioni`; typecheck nel suo turno. La suite intera no: il kernel non si tocca.
-- Browser: sì — i tre posti prima e dopo, con un treno che ci passa, e la gente del punto 2; foto in `docs/catture/T828/`.
-- Versione: non sale (`src/kernel/` non si tocca).
+- Test: le quote delle sbarre, pure: continue fra due tratti vicini e fra due luoghi, uguali a oggi dove la linea è piana; le rotaie di una stazione intere dai due lati; `binario`, `tram`, `stazioni`; typecheck nel suo turno. La suite intera solo se tocchi il kernel.
+- Browser: sì — la stazione e i tre posti prima e dopo, con un treno che ci passa, e la gente del punto 2; foto in `docs/catture/T828/`.
+- Versione: se tocca `src/kernel/` sale di uno da quella del base quando chiudi.
 - **Prima di chiudere** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1.
 - Quando è fatto: i tre posti senza gradino nelle foto, test e typecheck verdi, `reti-del-mondo.md` («Come si vede», `drawTrack`); righe `CONFINE:` e Sicurezza; commit su `task/T828`.
 - Dipende da: T821
+
+### T829 · Prima di «Entra nel mondo» il mondo sta fermo: in lobby niente fame né sete — `fatto` (`3118a3ac`)
+- Pipeline: neon · sforzo high · stima 1% · approvato · priorità 1
+- Step: 47
+- Confine: bugfix → espone: niente
+- Contesto: note dell'autore sulla run 5 (`docs/userchats/to-do-2026-12-26.md`): da soli, con la schermata del titolo o la lobby aperte, fame e sete scendono; è morto mentre prendeva appunti, senza aver premuto niente. La causa è letta: in `src/main.ts` il ciclo `frame` chiama `kernel.tick(DT)` dal primo fotogramma, e `kernel.generationHeld` trattiene solo ciò che si scrive coi modelli, non il mondo.
+- Cosa fare:
+  1. Da soli, finché non si è entrati (il titolo, la lobby, la Genesi in corso, fino a `lockSettings`), il mondo non va avanti: bisogni, ora, tempo, gente, pericoli, morte. Lo dice **un solo stato del kernel**, accanto a `generationHeld`, non condizioni sparse nella pagina. Ciò che serve allo sfondo (i luoghi che si caricano, le forme, il disegno, la camera) continua.
+  2. `?skip` parte subito e la partita di molti resta com'è. Nell'esito: che cosa succede a chi entra in una partita di molti fra il `join` e il primo fotogramma, e se anche lì si perde qualcosa.
+  3. Chi è già morto così in un mondo salvato riprende come oggi: niente riparazioni.
+- Test: dieci minuti di fotogrammi a lobby aperta con bisogni, ora del mondo e gente fermi, e i luoghi attorno pronti; all'ingresso ripartono; con `?skip` subito; una Genesi offline che finisce. Poi `npx vitest run` sui file toccati e su `contratto`, `documenti`, `kernel-version`, `tests/sicurezza`; typecheck nel suo turno. La suite intera no: la fa il primo task grande che finisce più avanti.
+- Browser: no (lo guarda `T830` nel suo giro).
+- Versione: sale di uno da quella del base quando chiudi.
+- **Prima di chiudere** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1.
+- Quando è fatto: test e typecheck verdi; `mondo3d.md` o `lobby.md` con la regola; righe `CONFINE:` e Sicurezza; commit su `task/T829`.
+- Esito: aggiunto `kernel.worldHeld` (accanto a `generationHeld`, rilasciato da `lockSettings()`) che ferma la simulazione da soli su titolo, lobby e Genesi lasciando caricare luoghi attorno, forme, disegno e camera; `?skip` e multigiocatore invariati; in multigiocatore in lobby non si perde nulla perché `join` parte dopo, ma fra `SessionServer.join` (`addWanderer`) e il primo fotogramma il server già ticka il viandante (il master è coperto da `keepGods()`, un giocatore non master cala di ~0,1–0,4 nel boot e inoltre senza `?skip` `#intro` resta aperto sopra il mondo già avviato sul server); test mirati, sicurezza e typecheck verdi, non provata la suite intera né il browser (previsto da T830); sicurezza: nessuna superficie nuova
+
+### T830 · Ciò che uno fa è ciò che si legge, e nessuno dorme sulla soglia — `da fare`
+- Pipeline: claude · sforzo high · stima 2% · approvato · browser · priorità 2
+- Step: 47
+- Confine: bugfix → espone: niente
+- Contesto: note dell'autore sulla run 5 (`docs/userchats/to-do-2026-12-26.md`): i gatti di `neapolis` «non fanno altro che (dorme...)» mentre passeggiano; a `orichalcum` la gente dorme in mezzo alle porte. Le cause sono lette:
+  - l'etichetta (`hoverAt` in `src/kernel/kernel.ts`) scrive `npc.routineNow(identity).does`, l'impegno dell'orario, non ciò che l'individuo sta facendo; lo stesso testo va a `npc.reply` e `npc.dialogue`;
+  - `occasionOf` (`src/kernel/npc/reserve.ts`) dà la battuta di riposo a chiunque sia sera o notte, anche in cammino;
+  - senza un letto raggiungibile `placeFor` (`src/kernel/npc/places.ts`) dà un punto qualunque del pavimento (`inside[k % inside.length]`), anche quello davanti a una porta;
+  - Carota, un gatto di `neapolis`, ha il modulo di `npc.tobia-cane-di-quartiere`, che scodinzola e fa la guardia al bar.
+- Cosa fare:
+  1. **Una funzione sola dice che cosa fa adesso** uno: il gesto vero (`activity`, fermo o in cammino, verso dove), con le parole del suo orario solo quando sta davvero facendo quello. La usano l'etichetta, le battute e i due compiti dei modelli.
+  2. **La battuta segue il gesto**, non l'ora: il riposo solo a chi riposa.
+  3. **Dove si dorme senza letto:** lungo un muro, mai a meno di un passo da una porta o in un passaggio, mai due nello stesso punto; un animale accanto alla sua gente. Sul letto ci si sdraia con `T832`: qui non serve.
+  4. **Un animale prende un modulo della sua specie**, se no il generico; chi nel mondo ne ha già uno sbagliato si corregge all'apertura, senza chiamate.
+  5. **Piccolo, da `T829`, in una partita di molti:** chiusa la lobby, la schermata del titolo («premi un tasto», `#intro`) resta sopra un mondo che sul server va già avanti: a chi non è il master fame, sete e pericoli calano dietro il titolo, fino a morirne. Chi è passato dalla lobby entra subito (`src/main.ts`, quando c'è `lobbyChoice`: il suo clic sblocca già il suono). Da soli il titolo resta com'è.
+- Test: l'etichetta di chi cammina, di chi dorme, di chi è fermo lontano dal suo impegno; una notte in tre case senza letti, nessuno vicino a una porta né in due sullo stesso punto; gatto e cane col proprio modulo; le battute di sera; chi chiude la lobby di molti non rivede il titolo. Suite intera e typecheck nei loro turni.
+- Browser: sì — copie di `neapolis` e `orichalcum` da `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (si copiano, mai si scrivono): un gatto di giorno e di notte, tre case di notte; da soli, dieci minuti a lobby aperta (`T829`, mai visto a schermo: bisogni e ora fermi, lo sfondo che si carica) e poi l'ingresso; in molti, una scheda che non è del master dalla lobby al mondo. Foto in `docs/catture/T830/`.
+- Versione: sale di uno da quella del base quando chiudi.
+- **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; `societa.md`; righe `CONFINE:` e Sicurezza; commit su `task/T830`.
+- Dipende da: T821, T829
+
+### T831 · Un mondo nuovo nasce intero: i cavalli dell'ippodromo, gli arredi di cripte, miniere e stazioni, le fogne di una città — `da fare`
+- Pipeline: claude · sforzo high · stima 2.5% · approvato · browser · priorità 4
+- Step: 47
+- Confine: bugfix del kernel (la Genesi toglie ciò che il seme nomina) e seme (i cavalli nelle stalle) → espone: niente
+- Contesto: note dell'autore sulla run 5 (`docs/userchats/to-do-2026-12-26.md`): all'ippodromo di `aurora` né corse né cavalli, in pista o nelle stalle; a `neapolis` niente fogne. Le cause sono lette, e la prima è più larga dell'ippodromo:
+  - alla Genesi il kernel toglie ogni modulo del seme con `origin: "esempio"` (`src/kernel/kernel.ts`, «Example content shipped on disk makes room for the generated world»; si salvano solo ciò che il vento porta e la capsula). Fra questi c'è ciò che i moduli di base cercano: `npc.cavallo` (lo nomina `world.precinct-service`: senza, nessuna corsa), `object.wall-torch`, `object.sarcophagus`, `object.mine-cart`, `object.ore-vein` (i posti `delve.*` di `world.delves`), `object.timetable` e `object.shelter` (i posti `station.*`). Nei tre mondi di `T743` nessuna cosa ha uno di questi posti: cripte e miniere vuote, stazioni senza tabellone né pensilina;
+  - la Genesi chiede al più sei tipi di rete (`src/kernel/netgenesis.ts`) e il Cartografo di `neapolis` ne ha scelti sei senza le fogne, che il seme dà a una città moderna (`world.nets`).
+- Cosa fare:
+  1. **Resta ciò che serve:** alla Genesi un modulo d'esempio che un modulo di base nomina, o che ha un posto che nessuna cosa del mondo riempie, rimane finché la libreria non ne ha uno suo. L'elenco si ricava dai manifest e dal Lua di base, non si scrive a mano.
+  2. **I mondi già nati** li riprendono: all'apertura o con «Riprendi dal seme», il modo che regge ADR-0423; l'esito lo dice.
+  3. **I cavalli:** di giorno corrono come oggi; di notte e fra una corsa e l'altra stanno nelle stalle delle scuderie, e si vedono. Un cavallo scritto dal Concilio vale quanto quello del seme.
+  4. **Le fogne:** una città (moderno, steampunk) le ha sempre: il kernel le aggiunge se il Cartografo le lascia fuori, oltre i sei tipi. Come le prende un mondo già nato (`npm run genera -- <universo> --rigenera reti`, le terre non ancora viste) si prova su una copia di `neapolis`.
+  5. Le regioni che si chiamano «Ippodromo» in `neapolis` e `orichalcum` non hanno l'impianto: l'esito dice che cosa ci si trova oggi e quanto costa dargliene uno.
+- Test: una Genesi offline di ogni tema coi posti `station.*`, `delve.*` e la corsa riempiti; una cosa del mondo che prende il posto di quella del seme; un mondo già nato che le riprende; la notte nelle stalle; le fogne quando il Cartografo ne sceglie altri sei. Suite intera e typecheck nei loro turni.
+- Browser: sì — copie da `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (mai si scrivono): `aurora`, una corsa di giorno e le stalle di notte, una cripta; `orichalcum`, una miniera e un tabellone; `neapolis`, un tombino e la fogna sotto. Foto in `docs/catture/T831/`.
+- Versione: sale di uno da quella del base quando chiudi.
+- **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; `impianti.md`, `ipogei.md`, `reti-del-mondo.md`, `concilio.md`; righe `CONFINE:` e Sicurezza; commit su `task/T831`.
+- Dipende da: T780
+
+### T832 · Le pose: ci si siede, ci si sdraia, si sta alla guida — `da fare`
+- Pipeline: claude · sforzo max · stima 4% · approvato · browser · priorità 3
+- Step: 47
+- Confine: kernel (K5 primitiva: una posa dello scheletro e un posto dove starci; oggi ci sono solo il cammino, il gesto del lavoro e il corpo inclinato di chi dorme) → espone: la posa e i posti dichiarati da un modello, nel Contratto
+- Contesto: note dell'autore sulla run 5 (`docs/userchats/to-do-2026-12-26.md`): con «Altro…» ha chiesto di sedersi in una carrozza del treno di `orichalcum` ed è finito in piedi sul tetto; al volante si sta in piedi, col busto fuori dal tettuccio. «Introduciamo delle nuove posizioni dello scheletro». Oggi: chi dorme è un corpo inclinato (`root.rotation.z` in `src/render/entities.ts`) accanto al letto (`placeFor` dà il letto più 0,6); chi è portato o sta in sella (`saddleOf`, l'effetto `carry`) va in cima alla forma (`topUnder`), che in un mezzo chiuso è il tetto.
+- Cosa fare:
+  1. **Le pose** (elenco chiuso, nomi inglesi, glossario): in piedi, seduto, a cavalcioni, alla guida, sdraiato. Le muove lo scheletro (`src/mj/rig.ts`), con ciò che si ha addosso e in mano (`dressed.ts`, `held.ts`); anche per figure senza gambe dichiarate, e un animale si accuccia.
+  2. **I posti:** un modello può dire dove ci si siede e dove ci si sdraia, con una lettera d'area come `area="helm"` delle navi. Dove non lo dice, il kernel lo ricava dalla forma (una superficie libera all'altezza giusta di una sedia, una panca, un letto): i mobili che ci sono non si riscolpiscono. Un posto è di uno solo.
+  3. **Chi le usa:** chi dorme sta sul materasso; chi mangia, legge o chiacchiera si siede se accanto c'è un posto libero; il viandante dal menu («Siediti», «Sdraiati», «Alzati») e da «Altro…». Alzandosi si va dove il corpo sta (regola 10). Se sedersi o dormire rende qualcosa ai bisogni, lo dice il seme.
+  4. **In un mezzo coi pavimenti si sta dentro:** il posto o il punto più vicino del pianale, mai il tetto, se chi agisce non chiede proprio quello.
+  5. **In molti** la posa si vede nello specchio (il campo entra negli elenchi, regola 8f); da Lua si legge e si chiede, con le sue righe nel Contratto e un modulo del seme che la usa.
+- Test: ogni posa su figure con e senza parti dichiarate, vestite e con qualcosa in mano; i posti ricavati da sedie, panche e letti del seme e dei tre mondi; due sullo stesso posto; la carrozza; alzarsi contro un muro; lo specchio; `tests/contratto.test.ts`, `tests/sicurezza`. Suite intera e typecheck nei loro turni.
+- Browser: sì — copie da `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (mai si scrivono): una notte in una casa coi letti, una cena, il viandante seduto su una panchina e in una carrozza di `orichalcum` in corsa, sdraiato; foto in `docs/catture/T832/`.
+- Versione: sale di uno da quella del base quando chiudi.
+- **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `mondo3d.md`, `societa.md`, `contratto.md`, glossario; righe `CONFINE:` e Sicurezza; commit su `task/T832`.
+- Dipende da: T830 (gli stessi file: `src/kernel/npc/places.ts`)
+
+### T833 · Un mezzo di terra è un mezzo: la sua classe, la misura vera, il muso in avanti, il posto di guida — `da fare`
+- Pipeline: claude · sforzo max · stima 4% · approvato · browser · priorità 5
+- Step: 47
+- Confine: kernel (K2 invariante: ciò che sembra un veicolo si guida, regola 10) e Concilio (il Carrozziere scolpisce ciò che va su ruote) → espone: la classe di modello dei mezzi di terra
+- Contesto: note dell'autore sulla run 5 (`docs/userchats/to-do-2026-12-26.md`): auto, bici e carrozze vanno indietro e di lato col tasto avanti, la bicicletta corre di traverso alle sue ruote, un'auto è più piccola di una persona e chi la guida ne esce dal tettuccio. La causa è letta: i mezzi di terra del Concilio sono scolpiti **come mobili** (classe `furniture`, una o due caselle, il fronte verso y piccolo), mentre il kernel mette la prua verso y grande (`heading` 0). Nella `neapolis` di `T743` bici, moto e Vespa hanno le ruote lungo x, e l'utilitaria è lunga 34 voxel (1,7 caselle) col muso a sud. Barche e vagoni non hanno il difetto: il Carrozziere ne ha il verso e la misura (`SPECIALTY_CLASSES.coachbuilder: ['vessel', 'railcar']`), le ruote no.
+- Cosa fare:
+  1. **La classe** (nome inglese, glossario) con le scatole per genere, in caselle: bici e moto circa 1 × 2, auto 2 × 4, carro e carrozza 2 × 4 o 5, furgone e autobus fino a 3 × 8. Il muso verso y grande; il posto di guida e quelli dei passeggeri con le lettere d'area di `T832`; chi guida è seduto dentro, la testa sotto il tetto. La prova del modello rimanda allo Scultore, col motivo, un mezzo di traverso, corto o senza posto.
+  2. **La guida:** avanti è dove punta il tasto, provata a camera girata e in retromarcia; l'impronta vera urta, si parcheggia, passa nelle strade; dove non ci sta non nasce (`parkingGround`, `keepsWay`, il posto `road.parking`).
+  3. **Il seme** ha un generico per genere (bici, auto, carro, carrozza), scritto a mano e bello: lo veste ogni mezzo il cui modello non è ancora della classe, così un mondo già nato si guida bene da subito; poi il generatore riscolpisce i suoi (`npm run genera -- <universo> --rigenera modelli --tipi …`).
+  4. **Il prompt** del Carrozziere con la sezione delle ruote, e gli esempi.
+- Prova coi modelli veri: sull'abbonamento (`--via coda`, mai le API), al più sei mezzi, su copie dei tre mondi; voto e foto nell'esito.
+- Test: verso, misura e posto su ogni generico e su un modello di traverso; la guida nelle quattro direzioni con la camera girata; il parcheggio in una strada di città e in un vicolo; un mondo di `T743` aperto coi generici; in molti, chi guida e chi guarda. Suite intera e typecheck nei loro turni.
+- Browser: sì — copie da `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (mai si scrivono): un'auto e una bici a `neapolis`, una carrozza a `orichalcum`, guidate per un isolato intero; foto in `docs/catture/T833/`.
+- Versione: sale di uno da quella del base quando chiudi.
+- **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `veicoli.md`, `markovjunior-modelli.md`, `contratto.md`; righe `CONFINE:` e Sicurezza; commit su `task/T833`.
+- Dipende da: T832
+
+### T834 · Gli arredi dei complessi sono del loro mondo, lunghi quanto serve, e sono cose — `da fare`
+- Pipeline: claude · sforzo extra · stima 4% · approvato · browser · priorità 6
+- Step: 47
+- Confine: compito del Concilio (l'elenco degli arredi lo scrive lui alla Genesi, nei dati dell'universo) e seme (l'elenco di partenza di ogni tema, in `world.settings` accanto a mezzi e mobili); nel kernel resta chi li posa (K3) → espone: la voce dell'elenco e chi la scrive, nel Contratto
+- Contesto: note dell'autore sulla run 5 (`docs/userchats/to-do-2026-12-26.md`): pozzi in una città degli anni Novanta; una bella panchina molto corta, che il gioco non riconosce come cosa; i lampioni dei complessi di `orichalcum` spenti. Letto nel codice: `PROP_CLASS`, `PROP_WORDS` e `PROP_VARIANTS` di `src/kernel/complexprops.ts` sono **un elenco solo, uguale per tutti i mondi** (pozzo, lavatoio, carretto, panni stesi): di suo un mondo ha solo l'aspetto, e `neapolis`, `orichalcum` e `aurora` di `T743` hanno tutti e tre un pozzo e un lavatoio, scolpiti tre volte (`prop-<ambientazione>-well`, `-washhouse`); un arredo è scalato dentro un vano; è fatto di voxel della forma, quindi sotto il puntatore non c'è niente. I lampioni della strada fanno luce perché sono entità; quelli dei complessi no, e quello di `orichalcum` ha per giunta la fiamma dentro una gabbia di vetro: due cause da provare.
+- **La regola (autore, 26/12):** «quelli che ho scritto di esempio (colonnina pompieri, colonnina parcheggio, segnaletica stradale, semafori etc.) sono soltanto per Neapolis, ogni universo deve avere i propri».
+- Cosa fare:
+  1. **L'elenco è dell'universo**, non del kernel e nemmeno del tema: quali arredi ha quel mondo, col nome, l'aspetto per lo Scultore, dove stanno (tetto, cortile, giardino, vicolo, strada), quante caselle misurano e i pesi. Lo scrive il Concilio alla Genesi, dalla bibbia e dalla guida di stile di quel mondo, e a mondo acceso ne può aggiungere. Al più una ventina di voci, strada compresa: ognuna è un modello da scolpire.
+     - Prima si guarda se lo porta `genesis.style`, che scrive già com'è la casa comune (`commonHouse`); un compito nuovo solo se serve, con la sua manopola. Quanto pesa nella risposta va nell'esito e in `costi.md`.
+     - I generi sono parole del mondo. `BRICK_PROPS` resta per i set già scritti, ma dice solo che lì c'è un posto: che cosa ci sta lo dice l'elenco.
+     - Nel seme resta un elenco di partenza per tema: esempio nella richiesta, e ripiego coi modelli locali o alla seconda risposta sbagliata (una mancanza nel registro). In una città moderna panchine, cestini, fioriere, rastrelliere, cassonetti, antenne; niente pozzi.
+     - Niente passa da un mondo all'altro: due universi con lo stesso tema hanno ognuno il suo. Un universo già nato chiede il suo una volta, col generatore.
+  2. **Più lunghi di una casella:** una panchina da tre posti, un pergolato, dove il vano o due vani in fila li tengono e i passaggi restano (`walkBrick`). Mai rimpiccioliti: se non ci stanno se ne sceglie un altro.
+  3. **Sono cose:** nome e descrizione sotto il puntatore, «Esamina», «Altro…», come i mobili degli interni (`pieceAt`, `furnitureAt`); su una panchina ci si siede, se `T832` è nel base.
+  4. **Di notte fanno luce**, coi tetti di luci che il renderer ha già (`steadylights.ts`), anche con la fiamma dietro un vetro.
+  5. I complessi già visti tengono la loro forma o si rifanno uguali con gli arredi nuovi: quale dei due, e perché, nell'esito.
+- Test: due Genesi con lo stesso tema e risposte diverse hanno ognuna il suo elenco, e un arredo dell'una non esce mai nell'altra; un universo già nato che lo chiede una volta sola; chi paga; nessun pozzo dove l'elenco non lo dice; una panchina lunga in un cortile che si attraversa; il nome di ogni arredo sotto il puntatore; le luci di notte e di giorno; l'elenco sbagliato rimandato col motivo, e la seconda volta il ripiego; `tests/props-complessi.test.ts`, `tests/contratto.test.ts`. Suite intera e typecheck nei loro turni.
+- Browser: sì — copie da `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (mai si scrivono): un cortile di `neapolis` e uno di `orichalcum`, di giorno e di notte; foto in `docs/catture/T834/`.
+- Versione: sale di uno da quella del base quando chiudi.
+- **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; `strutture-modulari.md`, `concilio.md`, `costi.md`, `contratto.md`; righe `CONFINE:` e Sicurezza; commit su `task/T834`.
+
+### T835 · L'arredo di strada di ogni mondo, e i cartelli che dicono dove si va — `da fare`
+- Pipeline: claude · sforzo extra · stima 3% · approvato · browser · priorità 8
+- Step: 47
+- Confine: seme e Concilio (cose della libreria per i posti delle reti, che ci sono già); nel kernel solo ciò che un cartello deve sapere dell'atlante (K5) → espone: i posti nuovi, nel Contratto
+- Contesto: note dell'autore sulla run 5 (`docs/userchats/to-do-2026-12-26.md`): «mancano i semafori e altri props stradali: semaforo, segnaletica verticale, colonnina pompieri, colonnina parcheggio, cartellone pubblicitario». E due segnali che nel mondo non ci si orienta: la metropolitana trovata a fatica, l'ippodromo solo con una seconda scheda aperta sulla corona. I posti lungo le strade ci sono (`src/kernel/netspots.ts`, ADR-0399: `road.lamp`, `road.furniture`, `road.sign` col nome della via, `road.parking`), ma nessuno chiede alla libreria che cosa metterci. **La regola (autore, 26/12):** i cinque arredi delle sue note «sono soltanto per Neapolis, ogni universo deve avere i propri».
+- Cosa fare:
+  1. **Gli arredi di strada stanno nell'elenco dell'universo**, quello di `T834`, col posto «strada». In `neapolis` ci sono i cinque dell'autore (semaforo, segnaletica verticale, colonnina dei pompieri, colonnina del parcheggio, cartellone pubblicitario) e valgono **solo per lei**, più ciò che il Concilio aggiunge. Ogni altro mondo ha i suoi, dalla sua bibbia: un orologio su palo può nascere a `orichalcum`, un abbeveratoio ad `aurora`, ma sono esempi, non un elenco da copiare. Ogni genere dell'elenco che manca è una mancanza della libreria come un mezzo (`ridesLacking`): lo chiedono la Genesi, l'arricchimento e il generatore, una volta ciascuno. Un generico del seme finché non c'è.
+  2. **Il semaforo funziona**, nei soli mondi che ne hanno uno nel loro elenco: sta agli angoli dove si incrociano due strade carrabili, cambia da sé a ritmo di mondo, uguale per tutti; è un modulo Lua del seme, e il suo stato lo può leggere chi guida.
+  3. **Dove si va:** agli incroci un palo coi nomi di ciò che c'è vicino (stazione, metropolitana, impianti, ipogei, i luoghi col nome), la freccia e la distanza in passi, scritti dal kernel con ciò che il mondo sa già, senza chiamate; la bocca della metropolitana ha un'insegna alta che si vede da lontano. Chi abita lì sa indicare la strada (una riga nel contesto di `npc.reply`).
+  4. **Un cartellone** può essere largo due o tre caselle dove il ciglio lo tiene; le garanzie dei posti non cambiano (`SPOT_FREE`, mai davanti a una porta, a un varco o in carreggiata).
+- Test: ogni mondo coi generi del suo elenco e nessuno degli altri; il semaforo uguale per due viandanti e a una riapertura; i cartelli che dicono il vero (la direzione e la distanza misurate a piedi); un incrocio senza niente di notevole; il conto dei token se il contesto si allunga (`costi.md`). Suite intera e typecheck nei loro turni.
+- Browser: sì — copie da `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (mai si scrivono): un incrocio di `neapolis` e uno di `orichalcum`; in `aurora` dalla partenza all'ippodromo seguendo solo i cartelli; foto in `docs/catture/T835/`.
+- Versione: sale di uno da quella del base quando chiudi.
+- **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; `reti-del-mondo.md`, `concilio.md`, `contratto.md`; righe `CONFINE:` e Sicurezza; commit su `task/T835`.
+- Dipende da: T834, T831
+
+### T836 · Le case singole portano il segno del loro mondo — `da fare`
+- Pipeline: claude · sforzo high · stima 1.5% · approvato · priorità 10
+- Step: 47
+- Confine: Concilio (gli ornamenti li scrive con l'elenco degli arredi, nei dati dell'universo; il Capomastro e l'Architetto li chiedono) e seme (quelli di partenza di ogni tema, i pezzi condivisi come programmi) → espone: la voce degli ornamenti, nel Contratto
+- Contesto: note dell'autore sulla run 5 (`docs/userchats/to-do-2026-12-26.md`): a `orichalcum` i complessi sono molto belli, le case singole hanno il camino e poco altro di steampunk («tubi, orologi, cappelle, ciminiere»). Nei complessi quei segni ci sono perché la tipologia li dice (`stacks`, `clock`, `gears`, `pipes`); alle case dei lotti piccoli e alle strutture scolpite nessuno li chiede: la sezione del Capomastro nomina solo il comignolo, e la guida di stile di `orichalcum` li frena («accenti rari», «gli ingranaggi sono pochi e grandi»). La guida è dell'Artista e resta: gli ornamenti la rispettano, pochi e grandi.
+- Cosa fare:
+  1. Gli ornamenti sono **dell'universo**, come gli arredi (autore, 26/12: «ogni universo deve avere i propri»): da quattro a otto segni, con dove stanno e come si vedono, scritti dallo stesso compito e nella stessa forma di `T834`; nel seme solo quelli di partenza di ogni tema. Un universo già nato li chiede col suo elenco. La richiesta di una casa ne nomina due o tre, scelti dal seme della casa, così un quartiere non è fatto di copie; mai su ciò che il concetto non regge.
+  2. I pezzi condivisi come programmi del seme da includere, dove servono (`partResources`): il comignolo col cappello, il tubo con le flange, l'orologio.
+  3. L'Artista guarda se il tema si riconosce, col suo voto di sempre.
+- Prova coi modelli veri: sull'abbonamento (`--via coda`, mai le API), quattro case di `orichalcum` e due di `neapolis` su copie da `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (mai si scrivono), prima e dopo: foto, voto, tempo.
+- Test: la richiesta coi segni di quel mondo e senza quelli degli altri; due case dello stesso concetto con segni diversi; il prompt entro la sua misura; `tests/contratto.test.ts` e i test dello Scultore; typecheck nel suo turno. La suite intera no.
+- Browser: no (le foto dei modelli bastano).
+- Versione: se tocca `src/kernel/` sale di uno da quella del base quando chiudi.
+- **Prima di chiudere** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1.
+- Quando è fatto: test e typecheck verdi, le foto in `docs/catture/T836/`; `lotti.md`, `markovjunior-modelli.md`; righe `CONFINE:` e Sicurezza; commit su `task/T836`.
+- Dipende da: T834 (gli stessi file: `world.settings`, `settingsdata.ts`)
+
+### T837 · Il castello: il forte dell'autore come massa, mura e mastio del set medievale — `da fare`
+- Pipeline: claude · sforzo max · stima 4% · approvato · browser · priorità 7
+- Step: 47
+- Confine: seme (massa, tipologie, quartiere e planimetrie di `bricks.aurora`); nel kernel solo ciò che al motore dei complessi manca per mura e torri, senza nomi di dominio (K5) → espone: ciò che aggiunge alle tipologie
+- Contesto: note dell'autore sulla run 5 (`docs/userchats/to-do-2026-12-26.md`): «i castelli sono brutti, sono tornati quelli ad edificio moderno […] il mio esempio (forte-handmade-mj) è un megacastello, si può riadattare al nuovo metodo architetturale?». Letto nel mondo: a Roccaserena, il castello di `aurora` attorno a `-6,-6`, un castello non c'è. La libreria ha una sola struttura di difesa, «una caserma delle guardie a due piani», e il compositore ripete quella; lo stesso per «Castello sull'altura» e «Rocca di Pietrafiera». Il forte è `lab/mjx/models/handmade/forte-handmade-mj.xml`: si legge e non si tocca, e nel base ci sono altre copie con modifiche dell'autore, da lasciare come sono.
+- Cosa fare:
+  1. **La massa** dal piano del forte (la sua parte A, a un quarto di scala): cortili a bracci irregolari, la cortina, le torri agli angoli, il portone fra due torri, il mastio lontano dal portone, i corpi contro le mura; sulla griglia dei vani, per un lotto e per un blocco di luoghi.
+  2. **Le tipologie:** cortina col camminatoio che si percorre, torre, mastio a più piani, corpo di guardia, sala; pietra, merli, feritoie, grata; mai file di finestre né facciate di palazzo.
+  3. **Gli interni** dalle planimetrie: sala grande, cucina, cappella, dormitorio delle guardie, armeria; le segrete sotto.
+  4. **Chi lo prende:** le regioni e gli ambienti che chiedono una grande difesa, da un campo dichiarato e non dal nome; un borgo si accontenta della torre di guardia. La caserma resta una caserma.
+  5. **La misura:** i tratti del forte (`fortTraits`, `lab/banco/riferimento/`) dicono quanto ci somiglia; foto accanto al forte.
+  6. **Un mondo già nato** il cui Concilio ha arricchito il set (`aurora` ha due quartieri suoi) non segue più il seme: come ci entra il quartiere nuovo, provato su una copia.
+- Test: ogni piano e il camminatoio raggiunti a piedi dal portone su cento semi; nessun merlo né feritoia su un edificio che non difende niente; i complessi che ci sono uguali a prima, voxel per voxel; la scelta del quartiere. Suite intera e typecheck nei loro turni.
+- Browser: sì — una copia di `aurora` da `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (mai si scrive): Roccaserena a piedi, dal portone al cortile, il camminatoio, il mastio, le segrete; foto in `docs/catture/T837/`.
+- Versione: sale di uno da quella del base quando chiudi.
+- **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `strutture-modulari.md`, `lotti.md`; righe `CONFINE:` e Sicurezza; commit su `task/T837`.
+
+### T838 · Ciò che si legge nel gioco è un testo suo, separato da aspetto, storia e scheda — `da fare`
+- Pipeline: claude · sforzo extra · stima 3% · approvato · priorità 9
+- Step: 47
+- Confine: Concilio (un campo in più nelle risposte che ci sono già) e kernel (K2 invariante: la quarta parete su ciò che si mostra) → espone: il campo nuovo di persone, cose, luoghi e regioni, nel Contratto
+- Contesto: note dell'autore sulla run 5 (`docs/userchats/to-do-2026-12-26.md`): le descrizioni sono «troppo meta», e vuole separati «apparenza, storia, descrizione e descrizione in game», anche per i luoghi. Ha ragione sulla causa: `hoverAt` ed «Esamina» mostrano i testi scritti per generare. Di un individuo l'aspetto per lo Scultore (la fioraia di `neapolis`: «Figura in stile chibi, testa grande, donna anziana minuta…»), di una cosa la descrizione del modulo («Si apre la portiera, si gira la chiave, si mette la prima…»), di un luogo il testo del Cartografo.
+- Cosa fare:
+  1. **Quattro testi, ognuno col suo lettore:** l'aspetto (lo Scultore e l'Artista, mai a schermo), la storia (chi parla e «Esamina»: si scopre), la descrizione (il Concilio), e uno nuovo, ciò che si vede: una o due frasi, ciò che coglierebbe un passante, senza ciò che non può sapere, senza istruzioni, senza parole del mestiere (stile, figura, modello, voxel).
+  2. **Lo scrive chi già scrive** quella persona, cosa, regione o luogo, nella stessa risposta: nessuna chiamata in più. Il validatore rimanda ciò che è lungo, che rompe la quarta parete o che parla il gergo della scultura.
+  3. **Dove si legge:** l'etichetta, «Esamina», il luogo in alto, la borsa. Ai client esce il campo nuovo e non più l'aspetto (regola 8f).
+  4. **I mondi già nati:** senza il campo, una regola locale toglie il gergo e tiene la prima frase; e un giro di `npm run genera` li chiede in blocco a un modello leggero, una volta, su persone, cose e regioni.
+- Prova coi modelli veri: sull'abbonamento (`--via coda`, mai le API), il giro del punto 4 su una copia di `neapolis` da `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (mai si scrive); venti testi prima e dopo nell'esito, col costo.
+- Test: nessun testo mostrato viene dall'aspetto; il gergo rimandato; un mondo di prima che si apre e si legge; ciò che esce a un client; una Genesi offline; `tests/contratto.test.ts`, `tests/sicurezza`. Suite intera e typecheck nei loro turni.
+- Browser: no (lo guarda `T840` nel suo giro).
+- Versione: sale di uno da quella del base quando chiudi.
+- **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
+- Quando è fatto: test e typecheck verdi; ADR; `concilio.md`, `contratto.md`, `costi.md`, glossario; righe `CONFINE:` e Sicurezza; commit su `task/T838`.
+- Dipende da: T830, T788 (gli stessi file: `hoverAt`, la Fucina, `contract.ts`)
+
+### T839 · Per le strade girano auto guidate dalla gente, e passa l'autobus — `da fare`
+- Pipeline: claude · sforzo max · stima 4% · approvato · browser · priorità 20
+- Step: 47
+- Confine: seme (un modulo a eventi su `world.net_ride` e sui posti delle reti, come `world.precinct-service`); nel kernel solo la primitiva che manca per fermarsi dietro chi sta davanti (K5) → espone: quella, se serve
+- Contesto: note dell'autore sulla run 5 (`docs/userchats/to-do-2026-12-26.md`): «non ci sono macchine guidate da NPC, potremmo introdurle, magari anche mezzi pubblici». I treni corrono già sui binari a orario e ci si sale (ADR-0411); i cavalli dell'ippodromo li muove un modulo del seme a eventi (ADR-0432). Le strade a due corsie, i posti auto e i semafori ci sono.
+- Cosa fare:
+  1. **Il traffico:** vicino a chi gioca passano pochi mezzi, dal catalogo del mondo (auto, carri, carrozze secondo il tema), ognuno con qualcuno seduto alla guida; quanti lo dicono dati del modulo, per tema e per ora del giorno. Tengono la destra, rallentano in curva, si fermano al rosso, dietro chi è fermo e davanti a chi attraversa; mai addosso a nessuno. Escono dal raggio o parcheggiano.
+  2. **L'autobus** (l'omnibus, la diligenza): una linea sulle strade maestre, con le fermate e l'orario; ci si sale e ci si siede come sul treno.
+  3. **I costi:** Lua a eventi, mai a tick; un tetto di mezzi vivi; il tick non sale oltre ciò che `docs/architettura/costi.md` concede. In molti li muove il server e tutti vedono gli stessi.
+- Test: mille secondi di mondo in una città senza urti né ingorghi che non si sciolgono; il rosso e chi attraversa; una fermata; lo stesso traffico per due viandanti; il tetto; un mondo senza strade carrabili. Suite intera e typecheck nei loro turni.
+- Browser: sì — una copia di `neapolis` e una di `orichalcum` da `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (mai si scrivono): un incrocio per dieci minuti, una corsa in autobus fra due fermate; foto in `docs/catture/T839/`.
+- Versione: sale di uno da quella del base quando chiudi.
+- **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `veicoli.md`, `reti-del-mondo.md`; righe `CONFINE:` e Sicurezza; commit su `task/T839`.
+- Dipende da: T833, T835
+
+### T840 · I tre mondi nuovi al posto dei vecchi, con tutto ciò che il seme ha cambiato — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 30
+- Step: 47
+- Confine: infrastruttura (universi e generazione) → espone: niente
+- Contesto: D/T743 (autore, 26/12): i tre mondi di `T743` prendono il posto di `neapolis`, `orichalcum` e `aurora`; e «controlliamo ciò che è stato fatto dall'inizio di T743 ad ora, che ha cambiato il codice del seme, e vediamo come portarlo all'interno di questi semi». Il primo controllo è fatto: fra `5e05e676` (25/12, 04:48) e lo 0.14.65 il seme è cambiato in 15 file, e un mondo di `T743` li prende **da sé alla prima apertura** (il commit «aggiornamento dal kernel» nelle copie della run 5: `world.settings`, `world.stamps`, il Lua di `sys.work`, `sys.wander`, `sys.follow` e `sys.physics`, i prompt del Cartografo e dell'Architetto, la parte della cantina). Non entrano da sé ciò che scrivono i modelli e i file che il Concilio ha arricchito, che non seguono più il seme (ADR-0423).
+- Cosa fare:
+  1. **La tabella**, dal vero: ogni cambiamento di `universe/` da `5e05e676` a oggi (`git diff --stat 5e05e676 3d -- universe`) per ognuno dei tre mondi: entra da sé, si fonde, si genera, non serve.
+  2. **Su copie** di `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (gli originali non si scrivono mai), con lo stesso nome: l'apertura col kernel di oggi, le fusioni, poi `npm run genera -- <universo> --via coda` sull'abbonamento, mai le API, coi giri che servono: le famiglie che mancano (circa 40), mobili e vagoni generici, i mezzi della classe nuova, l'elenco degli arredi e degli ornamenti, che ogni mondo si scrive da sé (`T834`, `T836`), e poi i modelli che ne mancano, in strada e nei complessi; le case coi loro segni, il castello di `aurora`, le fogne di `neapolis`, i testi che si leggono. Tetto 5 % della settimana a universo; un universo alla volta; prima ciò che si vede alla partenza. Nell'elenco di `neapolis` ci sono i cinque arredi dell'autore (`T835`): se la risposta ne lascia fuori uno lo aggiunge questo task.
+  3. **Le misure** di `T743` prima e dopo (`lab/banco/prova-nuovi/`), e un giro nel browser in ognuno: le note della run 5 una per una, risolta o no.
+  4. **Lo scambio**, a server spenti: i tre vecchi interi in `H:/projects/rune/.claude/worktrees/archivio-universi-2026-12/` con lo stesso nome (rinominato, un universo perde le mappe) e un file che dice come si rimettono; i nuovi in `H:/projects/rune/.claude/worktrees/step8.2A-lab3d/universes/`. I saldi (`.balances`) e le chiavi non si toccano. Prima di togliere qualcosa si controlla che la copia si apra.
+- Test: i tre mondi si aprono dal posto definitivo senza Genesi né guasti; i vecchi dall'archivio pure. Se cambia `src/` typecheck e suite intera; se no `tests/documenti.test.ts`.
+- Browser: sì — il giro del punto 3; foto in `docs/catture/T840/`.
+- Quando è fatto: la tabella e il rapporto in `docs/catture/T840/README.md`, i tre elenchi degli arredi scritti nell'esito perché l'autore li legga prima della run 6, i tre mondi al loro posto; righe `CONFINE:` e Sicurezza; commit su `task/T840`.
+- Dipende da: T831, T833, T835, T836, T837, T838
+
+### T841 · `sidera`, `astra` e `thalassa` rinascono dal seme — `da fare`
+- Pipeline: claude · sforzo high · stima 3% · approvato · browser · priorità 31
+- Step: 47
+- Confine: infrastruttura (universi e generazione) → espone: niente
+- Contesto: D/T743, punto 2 (autore, 26/12): sì, quando i task che modificano il seme sono tutti nel base. Il metodo è quello di `T743` (`dossier T743`, `docs/catture/T743/README.md`): circa 4 punti della settimana e 6 ore a universo.
+- Cosa fare: una Genesi per universo, uno alla volta, `sidera`, `astra`, `thalassa`, col tema che ognuno ha oggi, sull'abbonamento (`--via coda`, mai le API), tetto 8 % della settimana ciascuno; si portano le carte migliori di adesso (`--porta`, voto da 6 in su, solo prima della Genesi), tranne mezzi di terra e arredi, che hanno classi nuove; poi il giro che finisce ciò che manca. Le misure e il giro nel browser di `T743`, in breve. I vecchi in archivio e i nuovi al loro posto come in `T840`. Ogni mondo finito si consegna subito, senza aspettare gli altri: la run 6 può partire anche con uno in meno.
+- Il credito della settimana si azzera il 31/12 alle 17:00: se non basta per tutti e tre si finisce quello in corso, e l'esito dice che cosa manca.
+- Test: i mondi si aprono dal posto definitivo senza Genesi né guasti; `tests/documenti.test.ts`. Se cambia `src/` typecheck e suite intera.
+- Browser: sì — la partenza, un abitato, un mezzo e una casa di ognuno; foto in `docs/catture/T841/`.
+- Quando è fatto: rapporto in `docs/catture/T841/README.md`, l'elenco degli arredi di ogni mondo scritto nell'esito; righe `CONFINE:` e Sicurezza; commit su `task/T841`.
+- Dipende da: T840, T795, T813
+
+### T842 · La run 6: i sei mondi sulla via diretta ad Anthropic — `da fare`
+- Pipeline: claude · sforzo high · stima 1% · approvato · browser · priorità 32
+- Step: 47
+- Confine: infrastruttura → espone: niente
+- Contesto: l'autore (26/12) vuole spendere il credito omaggio di Anthropic in un'altra run di prova. **Il credito scade il 1° gennaio:** la run va pronta entro la sera del 30.
+- Cosa fare: come la run 5 (branch `beta/run-5`, `docs/beta/run-5.md` in `H:/projects/rune/.claude/worktrees/beta-run-5`): il worktree `beta-run-6` sul branch `beta/run-6` dalla testa di `3d`, le copie dei sei mondi dal loro posto definitivo col tag `prima-della-run-6`, il `.env` con la via diretta e il tetto di 30 $ al giorno, la build, la porta 4860, la prova di tre chiamate da pochi token, ogni mondo aperto in un Chrome headless coi modelli locali, la guida `docs/beta/run-6.md` con ciò che è cambiato dalle note della run 5 e dove guardarlo. Le copie della run 5 non si toccano. La chiave non si stampa e non finisce in `dist/`.
+- Test: nessuno; il codice non cambia.
+- Browser: sì — l'apertura di ogni mondo.
+- Quando è fatto: il server parte col comando della guida, i mondi si aprono senza Genesi né guasti; commit della guida sul branch della run e una riga nell'esito col comando.
+- Dipende da: T840, T841

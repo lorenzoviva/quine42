@@ -23,7 +23,7 @@ export const ENGINEER_MODELS: Readonly<Record<Exclude<EngineerTier, 'standard'>,
 export const ENGINEER_CEILING: Readonly<Record<Exclude<EngineerTier, 'standard'>, number>> = { strong: 0.25, max: 0.6 };
 
 /**
- * Where a request for a mechanic is answered in turns (T788, ADR-0446), by the model that answers and its tier: the turns it has and the most
+ * Where a request for a mechanic is answered in turns (T788, ADR-0447), by the model that answers and its tier: the turns it has and the most
  * the request spends. Only where the Engineer's bench (T787, lab/banco/ingegnere/README.md) found the mended loop better than one warned call:
  * at `max` on Opus 5.6 (12 comparisons to 3, the ceiling of the tier) and at `standard` on Haiku 5.5 (13 to 2). At `strong` it lost
  * (Sonnet 5.5, 4 to 11) and on Google's models it was not better (Flash-Lite, T788): there the request is one warned call, as before.

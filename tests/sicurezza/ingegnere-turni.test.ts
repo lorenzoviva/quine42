@@ -1,4 +1,4 @@
-// V-079 (T788, ADR-0446): the Engineer in turns and the bundle of modules. What must hold: a loop never spends without an end (turns, room
+// V-080 (T788, ADR-0447): the Engineer in turns and the bundle of modules. What must hold: a loop never spends without an end (turns, room
 // and dollars each have a ceiling, and past them no other model goes on); what it reads of the universe is on a closed list, never who plays,
 // what they said, what they spent, the settings, nor what a wanderer wrote by hand; what it hands in is written only inside the lanes of the
 // task, in the folders of its own new modules, all of it or none; and the world never falls silent while a bench works (rule 8g: a world
@@ -71,8 +71,8 @@ const counter = (logic?: string) => ({
 /** A system whose `update` never ends: the kernel cuts it, at every tick anew. */
 const ENDLESS = 'local M = {}\nfunction M.on_ui(user) ecs.set(user, "tally", { n = 1 }) end\nfunction M.update(dt)\n  local n = 0\n  while true do n = n + 1 end\nend\nreturn M';
 
-describe('V-079 · l’Ingegnere a turni e il pacchetto di moduli', () => {
-  it('V-079 i turni hanno un tetto: un Ingegnere che non consegna mai fa al più le chiamate del suo livello, e niente entra', async () => {
+describe('V-080 · l’Ingegnere a turni e il pacchetto di moduli', () => {
+  it('V-080 i turni hanno un tetto: un Ingegnere che non consegna mai fa al più le chiamate del suo livello, e niente entra', async () => {
     for (const [tier, ranked] of [['max', false], ['standard', true]] as const) {
       const ai = new Scripted();
       ai.ranked = ranked;
@@ -90,7 +90,7 @@ describe('V-079 · l’Ingegnere a turni e il pacchetto di moduli', () => {
     }
   });
 
-  it('V-079 i dollari hanno un tetto: la richiesta non lo passa mai, e oltre non continua nessun altro modello', async () => {
+  it('V-080 i dollari hanno un tetto: la richiesta non lo passa mai, e oltre non continua nessun altro modello', async () => {
     // A route that says what it used as Anthropic's does, at the list or dearer: the first turn writes the head of the prompt to the cache,
     // the turns after read it. The Engineer never hands in, and wants to answer at length every time: the route cuts it where the call says.
     for (const [tier, ranked, model, ceiling, dearer] of [['max', false, OPUS, 0.6, 1], ['max', false, OPUS, 0.6, 1.4], ['standard', true, HAIKU, 0.1, 1], ['standard', true, HAIKU, 0.1, 5]] as const) {
@@ -133,7 +133,7 @@ describe('V-079 · l’Ingegnere a turni e il pacchetto di moduli', () => {
     }
   });
 
-  it('V-079 un turno non passa mai il tetto, qualunque cosa risponda: la risposta è tagliata dove finirebbero i soldi', () => {
+  it('V-080 un turno non passa mai il tetto, qualunque cosa risponda: la risposta è tagliata dove finirebbero i soldi', () => {
     // Whatever a turn used, whatever the route charges against the list, however long the Engineer would answer: a turn that reads again
     // what the last read or wrote, with a conversation grown by what was said, ends within the ceiling, because its answer has the room
     // the request says and no more.
@@ -173,7 +173,7 @@ describe('V-079 · l’Ingegnere a turni e il pacchetto di moduli', () => {
     expect(cut).toBeGreaterThan(100);
   });
 
-  it('V-079 la conversazione ha un tetto: turni enormi la chiudono prima dei turni', async () => {
+  it('V-080 la conversazione ha un tetto: turni enormi la chiudono prima dei turni', async () => {
     const { k, ai } = await world('max');
     ai.usd = 0;
     const huge = `-- ${'x'.repeat(120_000)}\nlocal M = {}\nfunction M.on_ui(user) world.nope(user) end\nreturn M`;
@@ -185,7 +185,7 @@ describe('V-079 · l’Ingegnere a turni e il pacchetto di moduli', () => {
     expect(k.council.feed.some((e) => /al tetto della conversazione/.test(e.text))).toBe(true);
   });
 
-  it('V-079 in un turno al più cinque strumenti, in una richiesta sei letture di dodicimila caratteri e cinque banchi', async () => {
+  it('V-080 in un turno al più cinque strumenti, in una richiesta sei letture di dodicimila caratteri e cinque banchi', async () => {
     const big = { ...bundledFiles, 'world/canon.md': `# Canone\n${'riga del canone\n'.repeat(2000)}` };
     const { k, ai } = await world('max', big);
     ai.usd = 0;
@@ -209,7 +209,7 @@ describe('V-079 · l’Ingegnere a turni e il pacchetto di moduli', () => {
     expect(all).toMatch(/no more benches: at most 5/);
   });
 
-  it('V-079 legge solo l’elenco chiuso: mai chi gioca, la gente, i magazzini, i consumi, le regolazioni, i prompt degli agenti', async () => {
+  it('V-080 legge solo l’elenco chiuso: mai chi gioca, la gente, i magazzini, i consumi, le regolazioni, i prompt degli agenti', async () => {
     for (const p of ['modules/sys.needs/logic.lua', 'modules/sys.needs/manifest.json', 'models/index.json', 'world/canon.md', 'world/lexicon.md', 'world/style.md', 'world/rules.json', 'prompts/theme.md']) expect(readable(p), p).toBe(true);
     const never = [
       'universe.json', 'seed.json', 'world/players/anna.json', 'world/people.json', 'world/stores/mech.conta.json', 'world/usage.json', 'world/cards.json', 'world/shortfalls.json', 'world/campaign.md', 'world/bible.json',
@@ -240,7 +240,7 @@ describe('V-079 · l’Ingegnere a turni e il pacchetto di moduli', () => {
     expect(told).not.toMatch(/"ai"\s*:/);
   });
 
-  it('V-079 ciò che un viandante ha scritto a mano non si legge né si elenca (regola 9)', async () => {
+  it('V-080 ciò che un viandante ha scritto a mano non si legge né si elenca (regola 9)', async () => {
     const { k, ai } = await world('max');
     ai.usd = 0;
     // A module of the Council, then rewritten by the player and not committed: its last author is the player.
@@ -262,7 +262,7 @@ describe('V-079 · l’Ingegnere a turni e il pacchetto di moduli', () => {
     expect(told).toMatch(/## read modules\/sys\.wander\/logic\.lua\n--/);
   });
 
-  it('V-079 i percorsi del compito: i moduli di un pacchetto, mai il resto dell’universo', () => {
+  it('V-080 i percorsi del compito: i moduli di un pacchetto, mai il resto dell’universo', () => {
     for (const p of ['modules/mech.mercato/manifest.json', 'modules/mech.mercato/logic.lua', 'modules/obj.banco/manifest.json', 'modules/obj.banco/logic.lua', 'modules/item.lenza/logic.lua', 'modules/items.mercato/manifest.json']) expect(taskMayWrite('mechanic.design', p), p).toBe(true);
     for (const p of [
       'universe.json', 'seed.json', 'prompts/agents/engineer.md', 'prompts/theme.md', 'world/people.json', 'world/rules.json', 'world/players/anna.json', 'world/stores/mech.mercato.json', 'world/usage.json',
@@ -272,7 +272,7 @@ describe('V-079 · l’Ingegnere a turni e il pacchetto di moduli', () => {
       expect(taskMayWrite('mechanic.design', p), p).toBe(false);
   });
 
-  it('V-079 un pacchetto scrive solo nelle cartelle dei suoi moduli nuovi, qualunque nome gli si dia', () => {
+  it('V-080 un pacchetto scrive solo nelle cartelle dei suoi moduli nuovi, qualunque nome gli si dia', () => {
     const w: BundleWorld = { ids: new Set(['sys.needs']), named: new Set(), fits: new Set(), validate: () => [], manifestErrors: () => [], wall: () => undefined };
     const evil = ['../../universe', 'core.player', 'sys.needs', '..\\..\\seed', 'world/people', 'a'.repeat(200), '.git', 'CON', '/etc/passwd'];
     const draft = (names: string[]): MechanicAnswer => ({
@@ -299,7 +299,7 @@ describe('V-079 · l’Ingegnere a turni e il pacchetto di moduli', () => {
     }
   });
 
-  it('V-079 tutto o niente: mai sopra un file che c’è, e ciò che è già scritto torna indietro', async () => {
+  it('V-080 tutto o niente: mai sopra un file che c’è, e ciò che è già scritto torna indietro', async () => {
     // A folder the universe has, whose manifest does not read: the kernel does not know the module, and a bundle would name it.
     const files = { ...bundledFiles, 'modules/obj.banco-della-lotteria/manifest.json': '{ questo non è un manifest' };
     const models = new MockAiModels();
@@ -315,7 +315,7 @@ describe('V-079 · l’Ingegnere a turni e il pacchetto di moduli', () => {
     expect(k.repo.working['modules/obj.banco-della-lotteria/manifest.json']).toBe('{ questo non è un manifest');
   });
 
-  it('V-079 solo chi guida il mondo ritira un pacchetto; mai uno specchio, mai un universo che si legge soltanto, mai un modulo del seme', async () => {
+  it('V-080 solo chi guida il mondo ritira un pacchetto; mai uno specchio, mai un universo che si legge soltanto, mai un modulo del seme', async () => {
     const cfg = JSON.parse(bundledFiles['universe.json']);
     const many = { ...bundledFiles, 'universe.json': JSON.stringify({ ...cfg, game: { ...cfg.game, mode: 'multiplayer', master: 'bea' } }, null, 2) };
     const models = new MockAiModels();
@@ -337,7 +337,7 @@ describe('V-079 · l’Ingegnere a turni e il pacchetto di moduli', () => {
     expect(k.modules.has('mech.lotteria')).toBe(false);
   });
 
-  it('V-079 il mondo non tace mentre gira il banco: un caso lavora a fette, e fra due fette il turno torna a chi lo ospita', async () => {
+  it('V-080 il mondo non tace mentre gira il banco: un caso lavora a fette, e fra due fette il turno torna a chi lo ospita', async () => {
     const models = new MockAiModels();
     models.corruptRate = 0;
     const k = await Kernel.boot({ files: { ...bundledFiles }, store: memoryStore(), ai: models });
@@ -364,7 +364,7 @@ describe('V-079 · l’Ingegnere a turni e il pacchetto di moduli', () => {
     expect((await k.runBenchCase(manifest, c.logic, long)).dopo).toEqual(run.dopo);
   });
 
-  it('V-079 un modulo che non finisce mai non tiene il banco: il caso e la prova si fermano dopo pochi tick, e non entra', async () => {
+  it('V-080 un modulo che non finisce mai non tiene il banco: il caso e la prova si fermano dopo pochi tick, e non entra', async () => {
     const models = new MockAiModels();
     models.corruptRate = 0;
     const k = await Kernel.boot({ files: { ...bundledFiles }, store: memoryStore(), ai: models });
@@ -392,7 +392,7 @@ describe('V-079 · l’Ingegnere a turni e il pacchetto di moduli', () => {
     expect(trialRefusal(good)).toBeUndefined();
   }, 120_000);
 
-  it('V-079 nel processo di un mondo il banco restituisce il turno al ciclo degli eventi', () => {
+  it('V-080 nel processo di un mondo il banco restituisce il turno al ciclo degli eventi', () => {
     const host = readFileSync('src/session/host.ts', 'utf8');
     expect(host).toMatch(/kernel\.benchTurn = \(\) => new Promise<void>\(\(r\) => setImmediate\(r\)\);/);
     const kernel = readFileSync('src/kernel/kernel.ts', 'utf8');

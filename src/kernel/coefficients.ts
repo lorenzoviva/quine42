@@ -97,7 +97,7 @@ export const ABSENT: Partial<Record<CoefficientKey, number>> = { lives: 0, scrip
 
 /**
  * How the answer of a task comes (T771, ADR-0417): `json`, one call whose answer follows a schema; `text`, one call whose answer is a text of its
- * own (a MarkovJunior program); `choice`, a closed decision (`via: 'decide'`, ADR-0157); `loop` (T788, ADR-0446), a task answered in one call
+ * own (a MarkovJunior program); `choice`, a closed decision (`via: 'decide'`, ADR-0157); `loop` (T788, ADR-0447), a task answered in one call
  * with a schema or, where the tier and the model that answers say so (`ENGINEER_TURNS`), in turns of such calls with the tools of the kernel.
  */
 export type TaskShape = 'json' | 'text' | 'choice' | 'loop';
@@ -257,7 +257,7 @@ export const CENSUS: CensusRow[] = [
   { compito: 'net.design', agente: 'cartographer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta del master nella corona (il Referente): un tipo di rete nuovo entro le premesse dell’ambientazione, per i luoghi nuovi (T732)', shape: 'json', writes: [NETS], maxOutputTokens: 8_192 },
   { compito: 'terrain.cover', agente: 'cartographer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona (il Referente): la copertura di un terreno fra quelle della libreria, a mondo acceso (T545)', shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 8_192 },
   { compito: 'physics.automaton', agente: 'physicist', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona (il Referente): aggiunge, cambia o toglie un automa cellulare del mondo, entro il carico fisso (T482)', shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
-  // T788 (ADR-0446): a mechanic may come as a bundle, its system with the things, the tools and the pack of items it needs; at `max` on Opus and
+  // T788 (ADR-0447): a mechanic may come as a bundle, its system with the things, the tools and the pack of items it needs; at `max` on Opus and
   // at `standard` on Haiku the Engineer writes it in turns.
   { compito: 'mechanic.design', agente: 'engineer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta (sessioni e Referente): una meccanica, da sola o in un pacchetto di al più sei moduli; a turni dove il livello e il modello lo dicono', shape: 'loop', writes: ['modules/mech.*/**', ...FORGED.filter((l) => !l.startsWith('modules/npc.')), PACKS], maxOutputTokens: 32_000 },
   { compito: 'review.fourthwall', agente: 'arbiter', modo: 'indiretta', coefficiente: 'sessions', nota: 'una volta per universo, per ciò che era nato prima del filtro: a 0 restano i ritiri che il kernel decide da sé', shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },

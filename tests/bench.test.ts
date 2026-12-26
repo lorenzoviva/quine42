@@ -326,7 +326,7 @@ describe('the bench with the cases of the seed', () => {
     expect(run.run!.errori.join()).toMatch(/non cambia nulla/);
   });
 
-  // T788 (ADR-0446): the scene of a case is a place planned. Before, `world.set_tile` and `world.place` answered no on the bench, and a case that
+  // T788 (ADR-0447): the scene of a case is a place planned. Before, `world.set_tile` and `world.place` answered no on the bench, and a case that
   // looked at the ground showed nothing.
   it('the scene is a place planned: what a module does to the ground is done, a thing is put down, and a case watches a tile', async () => {
     const k = await boot();

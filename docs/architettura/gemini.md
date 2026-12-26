@@ -152,7 +152,7 @@
 - **Il modello dell'Ingegnere** (ADR-0424, T777): `Kernel.engineerModel()` = `engineerModel(ai.textModel, via, ai.engineerTier)`, per `forge.code`, `forge.fix` e
   `mechanic.design`; `undefined` è il modello del Concilio. `TextCall.onRecord` dice a chi ha chiesto quanto è costata la chiamata, accanto a `onCall`. Dove
   chi ospita manda `forge.code` a un endpoint compatibile (ADR-0336) vince la sua configurazione. I livelli e il tetto → [`lobby.md`](lobby.md).
-  **Chi risponde davvero** (ADR-0446, T788): `AiModels.modelOf(call)` dice il modello che risponde a una chiamata dove non è quello che la chiamata
+  **Chi risponde davvero** (ADR-0447, T788): `AiModels.modelOf(call)` dice il modello che risponde a una chiamata dove non è quello che la chiamata
   nomina (sulla via diretta ad Anthropic da sola un Gemini è il Claude del suo rango, `claudeFor`); `Kernel.engineerAnswers()` lo usa per decidere se
   una meccanica va a turni (`engineerTurns`: Opus 5.6 a `max`, Haiku 5.5 a `standard`). A ogni turno la stessa testa (`system`) coi suoi segni di cache.
   **Ciò che una chiamata scrive in cache** (`CallRecord.written`): la via diretta (`cache_creation_input_tokens`) e OpenRouter (`cache_write_tokens`)
