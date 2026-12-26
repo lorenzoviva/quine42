@@ -52,7 +52,7 @@ export function nucleiWanted(settles: boolean, radius: number): number {
 /**
  * The people the Genesis writes for the places around the start (T819, ADR-0441): the places within `reach` of it count for their land,
  * `settled` households each where it is a settlement, `open` where it is not (measured on the three worlds of T743); at most `land` nuclei a land,
- * asked `ask` at a time (an answer of three is 13 000 tokens of the 16 000 it may be).
+ * asked `ask` at a time (an answer of three was up to 13 000 tokens).
  */
 export const START_PEOPLE = { reach: 4, settled: 0.8, open: 0.2, land: 12, ask: 3 } as const;
 

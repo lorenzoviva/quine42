@@ -241,8 +241,7 @@
   persone legate fra loro, per una regione o le terre comuni e ciò che gli sta, col `world` per cui sono scritti), che la Genesi scrive
   (`genesis.people`, → `concilio.md`) e il compositore posa una volta in un luogo abitato che compone (`Kernel.peopleComposed`: personaggi
   marcati `individual` come i dichiarati, gli individui nel registro con l'origine, il nucleo fuori dalla riserva; un complesso ha i ruoli delle
-  sue unità, `UNIT_ROLES`, un luogo abitato con dei lotti ha case, una piazza senza lotti no, e nemmeno un luogo il cui edificio non ha trovato un lotto, ADR-0440); un nucleo non di questo
-  mondo mai (`foreignNucleus`). Finita la riserva non nasce nessuno, e fuori dalle regioni senza gente non nasce un abitato. **Il
+  sue unità, `UNIT_ROLES`), tanti quante case ha (le famiglie, qui sotto); un nucleo non di questo mondo mai (`foreignNucleus`). Finita la riserva non nasce nessuno, e fuori dalle regioni senza gente non nasce un abitato. **Il
   repertorio** (`repertoire`, al più 12 righe `{ on, text }`; anche da `npc.individuate`): due legati che si incontrano si salutano con
   una riga ciascuno (i saluti scritti nel kernel, `greeting`, non ci sono più; chi non ha righe non dice niente). **Senza il Concilio**
   (`NpcHost.councilAbsent`, `Kernel.councilAbsent`: i modelli locali fuori dal loro mondo, o una chiamata che va ai locali per sola lettura,
@@ -255,8 +254,24 @@
   Una regione del mondo di casa senza nuclei suoi nella riserva prende quelli delle terre comuni che le stanno; una stazione del vuoto è
   abitata ovunque (i suoi interni contano come abitato); il nome di una persona promessa non si confronta coi nomi scritti prima
   (`ReserveContext.said`): è già detto (ADR-0355, T674). **In un complesso** (ADR-0394, T727) chi abita il luogo torna a casa in una casa
-  della planimetria con la sua porta (`homeUnitOf` in `homes.ts`, una per luogo del blocco; `Kernel.homePoints` → `Places.placeFor`); di
+  della planimetria con la sua porta (`homeUnitOf` in `homes.ts`, una per famiglia; `Kernel.homePoints` → `Places.placeFor`); di
   sopra aspetta nell'androne o nella sala del suo edificio (`wayHome`): le persone non salgono ancora ai piani.
+- **Le famiglie di un luogo** (ADR-0441, T819; `homes.ts`, `Kernel.peopleComposed`): una ogni quattro case, da una a quattro (`HOUSEHOLDS`,
+  `householdsWanted`), scelte quando il luogo ha preso il suo lotto (`settleHouseholds`: un complesso che non trova posto non ha gente). **Le case**
+  (`homesOf`, `PlaceHome`): le abitazioni di un complesso, contate dalla massa e dalla planimetria al suo seme senza tesserlo (`complexHomes`,
+  30-60 ms); in un abitato i lotti, meno quelli di un edificio dove non si vive (`post`: ci sta solo chi è scritto per lui); fuori da un abitato gli
+  edifici di `PEOPLED_ROLES` col loro lotto; dove non ce n'è nessuna non vive nessuno. **La casa di ognuna** è nel piano (`PlacedObject.home`: il
+  lotto, o quale abitazione del complesso; `homeFor`): quella del mestiere, poi una casa comune, poi quella che resta. `Places.placeFor` la legge
+  dall'origine (`NpcHost.homeOf`), anche per i figli e per chi vi si sposa: la famiglia dorme e torna lì, nei letti che stanno lì; senza (i piani di
+  prima, i dichiarati dal master) la casa la dice ancora il nome. Due famiglie di un luogo non hanno lo stesso cognome (`surnameOf`). **Il tetto**: 60
+  persone nei piani dei 7 × 7 luoghi attorno (`HOUSEHOLDS.near`), poi non ne arrivano più. **La partenza**: nel primo luogo o in uno accanto vive
+  qualcuno, se la riserva ha qualcuno (`homelyStart` ridà una casa alla partenza che non ne ha, coi vicini senza; `peopleByStart`: se nessuno sta a
+  quelle case viene chi era scritto per altro). **Chi manca** (`ChunkPlan.awaits`) arriva quando il luogo si ricarica e la riserva ha chi gli sta
+  (`householdsLate`), finché un viandante non ha avuto il luogo dentro il cerchio (`noteSights`: `awaits` a 0, per sempre). Un piano senza segno (di
+  prima di T819) vale come mai visto solo in un universo mai giocato, che da lì in poi lo dice (`world/state.json → sights`). **Chi ha un nome c'è**
+  sempre: un tipo `unique` non tiene fuori gli altri individui di quel tipo, e chi non trova una casella libera attorno a un complesso sta accanto
+  agli altri. Una famiglia in più non fa costruire una casa comune in un complesso (`NpcHost.homesIn`). Quanto costa una persona: `costi.md`. Il
+  banco: [`lab/banco/abitanti/`](../../lab/banco/abitanti/README.md); prove: `tests/famiglie.test.ts`.
 - **Individui e trame dichiarati dal master** (ADR-0192, T376; ADR-0188 § 5.2-5.3): l'incarico `individual` del Referente porta al Narratore
   i fatti del master (`npc.individuate` con `facts` e il nome detto, una chiamata, la manopola `people`), solo per il master, puliti
   (`cleanText`) e col filtro locale (`metaBreak`, mai Jev); il luogo è un luogo pianificato per nome o una regione dell'atlante, il tipo
