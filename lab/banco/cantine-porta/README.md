@@ -36,4 +36,13 @@ muri e la scala, giù resta una striscia di un voxel. Il kernel quella cantina l
 
 ## Nel browser
 
-VERIFICA
+Una copia di `neapolis` di T743 con tre dei 51 programmi nella libreria (`prepara.mjs`), la preview e gli aiuti della console (`browser.js`, con quelli di T714). Le tre case prendono il posto di una
+struttura Grande con la cantina vicino alla partenza; il viandante va col passo del kernel dalla strada alla cantina e torna fuori.
+
+| Casa | Che cosa apre il kernel | Scende | Risale |
+|---|---|---|---|
+| l'emporio di quartiere | la cantina allargata: scaffale, rastrelliera, botte e credenza ([foto](browser/emporio-cantina.jpg)) | 1,19 caselle | sì |
+| la caserma dei carabinieri ([da fuori](browser/caserma-fuori.jpg)) | la scala spostata: la tromba ora è lungo il muro, a destra ([pian terreno](browser/caserma-pian-terreno.jpg)), il pavimento di prima è chiuso ([cantina](browser/caserma-cantina.jpg)) | 1,19 | sì |
+| la latteria-drogheria | il piede della scala: i muri vecchi restano accanto alle pedate alte ([foto](browser/latteria-cantina.jpg)) | 1,19 | sì |
+
+Nessun punto del cammino si è discostato dalla via trovata, nessun errore del gioco in console. La porta nel muro è provata dai test, non nel browser.
