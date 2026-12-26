@@ -188,10 +188,10 @@ A wall with a walk on top: 24 (`steps="23"`); a tower 40; a parapet one more tha
   used under half; `name` in the language of the world.
 
 ## Under the ground: a cellar
-Only when the request asks for one (it says how deep the box goes under the soil). Before a room on the soil rises (one the door reaches,
-away from the door and from the stair's foot), mark D on the layer under its floor, `<all in="h B" out="* D"/>`; include
-`<import file="part-cellar"/>` after the floors have risen and before part-stair; give D, V and k your colours. It must hold: something
-under the ground, every floor there reached, a body walking down from the door; else the building comes in without it.
+Only when the request asks for one (it says how deep). Before a room on the soil rises (one the door reaches, away from the door
+and from the stair's foot), mark D under all of it, `<all in="h B" out="* D"/>` with h 9 cells × 5 at least: 9 × 3 are its stair and nowhere
+to stand; include `<import file="part-cellar"/>` after the floors have risen and before part-stair; give D, V and k your
+colours. It must hold: every floor there reached, a body walking down from the door; else the house has none.
 
 ## A Gargantuan's full scale in pieces
 At Gargantuan (500 × 500) level C may run in pieces, in the world each in its own time (in the checks within the 8 seconds, like the rest):

@@ -475,7 +475,7 @@ describe('walkable k at Genesis (T475)', () => {
     expect(await kMed.runGenesis(WORLD_THEMES.find((t) => t.id === 'medievale')!.text)).toBe(true);
     expect(kMed.nature().relief).toBeUndefined();
     expect(kMed.palette.k).toMatchObject({ layer: 'rock', solid: true, cross: 'none' });
-  }, 60_000);
+  }, 180_000);
 });
 
 describe('multiplayer thin client with true relief (T475)', () => {

@@ -221,7 +221,7 @@ function cellar() {
     `The cellar (part-cellar): a part one lives in under the ground, included with <import file="part-cellar"/> after your floors have risen
 and before part-stair, when the request asks for a cellar: the box then has that many voxels under the soil. You mark with D the first
 layer under the soil, under the floor of the rooms the cellar goes under, before anything else is written there: <all in="h B" out="* D"/>
-under a plan letter h on the soil, before it rises. D must hold ${L + 4} × ${CELLAR_WIDTH + 4} at least (${L + 4} along x) and room beside the stair, and stay
+under a plan letter h on the soil, before it rises. D must hold ${L + 4} × ${CELLAR_WIDTH + 14} at least (${L + 4} along x; ${CELLAR_WIDTH + 4} are its stair and walls alone), and stay
 10 voxels back from your front wall: the floor opens over the upper treads (${4 * T} × ${CELLAR_WIDTH} for a cellar of one tile), and one walks between them and the door. It digs the cellar down to the bottom of the box: D is its floor, V its
 walls, two thick along its edge; from a landing of ${CELLAR_LANDING}, its stair climbs along its front wall (the side of large y) toward large x by treads of ${T} and risers of ${CELLAR_RISE} until your floor, with ${CELLAR_TOP} of floor past its top (a
 deeper cellar needs a longer room: a tread more for every ${CELLAR_RISE} voxels). Without room under the soil it does nothing. Its letters: D (yours, then
