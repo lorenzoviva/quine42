@@ -59,6 +59,17 @@ class Pool {
   }
 }
 
+/**
+ * The building the wanderer is in, cut away above them so that one sees in (T817): which, how high their feet are and where it is cut (heights),
+ * the eye (three's space, as the particles are drawn).
+ */
+export interface Room {
+  id: number;
+  feet: number;
+  cut: number;
+  eye: { x: number; y: number; z: number };
+}
+
 /** What falls on a place, by its key, and how much (0-1): `AmbienceLayer.fallsOn`; undefined where nothing does. */
 export type FallsOn = (key: string) => readonly [FallKind, number] | undefined;
 
@@ -80,8 +91,12 @@ export class WindborneLayer {
   /** What falls from the sky now (T774): beside what the wind carries, with a cap of its own (`FALLING.max`). */
   falling = 0;
   private fallBudget = 0;
-  /** The wanderer is in a building, whose roof is cut away: nothing falls on its floors, nor is taken there by the wind. */
-  private indoors = false;
+  /** The building the wanderer is in, whose roof is cut away: nothing falls on its floors, is taken there by the wind, nor is seen in front of them. */
+  private inside?: Room;
+  /** The tiles that building covers, as they are asked (kept for three seconds, and as long as the building is the same). */
+  private covers = new Map<number, boolean>();
+  private coversOf = '';
+  private coversAt = 0;
   /** Particles drawn now, born in the last frame, how long the last frame's step took (ms). */
   drawn = 0;
   born = 0;
@@ -97,10 +112,10 @@ export class WindborneLayer {
 
   /**
    * One frame: new particles where the wind takes them, every one carried on, drawn at the scroll `ox, oy` (world → three). `falls` (T774): what
-   * falls on each place, when a module asked it, also in a world without wind; `inside` whether the wanderer is in a building, whose roof is cut
-   * away: nothing falls on its floors.
+   * falls on each place, when a module asked it, also in a world without wind; `room` the building the wanderer is in, whose roof is cut
+   * away: outside is seen only outside of it.
    */
-  update(k: Kernel, dt: number, t: number, offset: { ox: number; oy: number }, center: { x: number; y: number }, shown: boolean, falls?: FallsOn, inside = false): void {
+  update(k: Kernel, dt: number, t: number, offset: { ox: number; oy: number }, center: { x: number; y: number }, shown: boolean, falls?: FallsOn, room?: Room): void {
     const t0 = performance.now();
     const view = shown && !this.hidden ? k.windView() : undefined;
     // Nothing of it where the world is not shown (the corona, an interior), nor where neither a wind nor a module asks any.
@@ -132,7 +147,13 @@ export class WindborneLayer {
       }
       if (this.birth(k, center, t, windAt)) this.born++;
     }
-    this.indoors = inside;
+    this.inside = room;
+    const of = room ? `${room.id}|${Math.round(room.feet * 2)}` : '';
+    if (of !== this.coversOf || t - this.coversAt > 3 || t < this.coversAt) {
+      this.coversOf = of;
+      this.coversAt = t;
+      this.covers.clear();
+    }
     if (falls) this.rainDown(k, center, t, step, falls, windAt);
     else this.fallBudget = 0;
     this.falling = 0;
@@ -176,7 +197,7 @@ export class WindborneLayer {
       const col = Math.floor(x), row = Math.floor(y);
       const here = this.tile(k, col, row, t);
       if (here.code === undefined) continue;
-      if (this.indoors && this.roofed(k, col, row, here)) continue;
+      if (this.covered(k, col, row)) continue;
       const w = windAt(x, y), follow = WINDBORNE.speed * look.follow;
       const rgb = lighter(look.colors[Math.floor(Math.random() * look.colors.length)]!, Math.random() * 0.1);
       const size = 0.75 + Math.random() * 0.5;
@@ -238,9 +259,25 @@ export class WindborneLayer {
     return e;
   }
 
-  /** Whether a building stands over a tile, asked once for as long as the tile is kept. */
-  private roofed(k: Kernel, col: number, row: number, tile: TileSeen): boolean {
-    return (tile.roof ??= k.structureAt(col + 0.5, row + 0.5) !== undefined);
+  /** Whether the building the wanderer is in covers a tile, or a part of it (its middle, its quarters): its walls do not lie on the tiles' edges. */
+  private covered(k: Kernel, col: number, row: number): boolean {
+    const room = this.inside;
+    if (!room) return false;
+    const key = col * 4194304 + row;
+    let e = this.covers.get(key);
+    if (e === undefined) this.covers.set(key, (e = PARTS.some(([dx, dy]) => k.structureAt(col + dx, row + dy, room.feet) === room.id)));
+    return e;
+  }
+
+  /**
+   * Whether a point (three's space) is between the eye and the inside of the building one is in (T817): its walls stand up to the cut, so one sees
+   * in only where the line of sight crosses the height of the cut over it.
+   */
+  private before(k: Kernel, offset: { ox: number; oy: number }, x: number, h: number, z: number): boolean {
+    const { eye, cut } = this.inside!;
+    if (h <= cut || h >= eye.y) return false;
+    const u = (eye.y - cut) / (eye.y - h);
+    return this.covered(k, Math.floor(eye.x + (x - eye.x) * u + offset.ox), Math.floor(eye.z + (z - eye.z) * u + offset.oy));
   }
 
   /** A candidate tile within reach: maybe a particle of what its terrain sheds, if the wind there takes it. Whether one was born. */
@@ -332,7 +369,8 @@ export class WindborneLayer {
     const list = pool.list;
     const m = pool.mesh.instanceMatrix.array as Float32Array;
     const c = pool.mesh.instanceColor!.array as Float32Array;
-    let n = 0;
+    // How many live, how many are drawn: what is in front of the room one is in lives on unseen.
+    let kept = 0, n = 0;
     for (let i = 0; i < list.length; i++) {
       const p = list[i]!;
       // What lies on the ground the wind no longer takes: its wind is not asked.
@@ -342,7 +380,7 @@ export class WindborneLayer {
         p.col = Math.floor(p.x);
         p.row = Math.floor(p.y);
         const under = this.tile(k, p.col, p.row, t);
-        if (under.code === undefined || (p.fell && this.indoors && this.roofed(k, p.col, p.row, under))) alive = false;
+        if (under.code === undefined || (p.fell && this.covered(k, p.col, p.row))) alive = false;
         else {
           p.ground = under.ground;
           if (p.h < p.ground) p.h = p.ground;
@@ -352,7 +390,7 @@ export class WindborneLayer {
         this.spare.push(p);
         continue;
       }
-      list[n] = p;
+      list[kept++] = p;
       if (p.fell) this.falling++;
       // Its matrix: turned about the vertical by its yaw, tumbling about its own across while it flies (flat on the ground once it lies),
       // scaled to its box; column by column as three.js keeps it.
@@ -379,12 +417,17 @@ export class WindborneLayer {
       m[o + 13] = p.h + sy * 0.5;
       m[o + 14] = p.y - offset.oy;
       m[o + 15] = 1;
+      // Seen from a room, it is outside only (T817): not what is over its floor, nor in front of it, by the middle of its box and by its two ends.
+      if (this.inside) {
+        const x = m[o + 12]!, h = m[o + 13]!, z = m[o + 14]!, ex = m[o + 4]! / 2, eh = m[o + 5]! / 2, ez = m[o + 6]! / 2;
+        if (this.covered(k, Math.floor(p.x), Math.floor(p.y)) || this.before(k, offset, x, h, z) || this.before(k, offset, x + ex, h + eh, z + ez) || this.before(k, offset, x - ex, h - eh, z - ez)) continue;
+      }
       c[n * 3] = p.r;
       c[n * 3 + 1] = p.g;
       c[n * 3 + 2] = p.b;
       n++;
     }
-    list.length = n;
+    list.length = kept;
     pool.mesh.count = n;
     // Only what is drawn goes to the GPU, not the whole room of the mesh.
     if (n) for (const [attr, size] of [[pool.mesh.instanceMatrix, 16], [pool.mesh.instanceColor!, 3]] as const) {
@@ -404,9 +447,16 @@ interface TileSeen {
   code: string | undefined;
   ground: number;
   liquid: boolean;
-  /** Whether a building stands over it (asked only while one is in one). */
-  roof?: boolean;
 }
+
+/** Where a tile is asked whether a building covers it. */
+const PARTS: ReadonlyArray<readonly [number, number]> = [
+  [0.5, 0.5],
+  [0.1, 0.1],
+  [0.9, 0.1],
+  [0.1, 0.9],
+  [0.9, 0.9],
+];
 
 /** The seconds the shortest lived of what falls is in the air: the pace of the births (`rainDown`). */
 const FALL_TURN = Math.min(...Object.values(FALL_LOOK).map(fallSeconds));

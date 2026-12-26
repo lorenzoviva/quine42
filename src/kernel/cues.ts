@@ -140,7 +140,11 @@ export class StrongLights {
 
   /** Whether an effect may be shown now (seconds, of a clock that only goes on); one that may is counted. */
   take(f: WorldFlash, now: number): boolean {
-    const strength = strengthOf(f);
+    return this.takeStrength(strengthOf(f), now);
+  }
+
+  /** The same for a strong light that is no effect of a module: that of a spell (T817). */
+  takeStrength(strength: number, now: number): boolean {
     if (!strength) return true;
     this.shown = this.shown.filter((s) => now - s.at < 1);
     if (this.shown.reduce((n, s) => n + s.strength, 0) + strength > LIMITS.strong.value + 1e-9) return false;

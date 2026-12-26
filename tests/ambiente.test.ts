@@ -464,7 +464,7 @@ describe('the ground and what falls, on screen', () => {
     expect(Math.max(...xs)).toBeLessThan(4 + 12);
     const roofed = { ...k, structureAt: () => 7 } as unknown as Kernel;
     const inside = new WindborneLayer(new THREE.Scene());
-    for (let i = 0; i < 120; i++) inside.update(roofed, DT, i * DT, { ox: 0, oy: 0 }, at, true, (key) => layer.fallsOn(key), true);
+    for (let i = 0; i < 120; i++) inside.update(roofed, DT, i * DT, { ox: 0, oy: 0 }, at, true, (key) => layer.fallsOn(key), { id: 7, feet: 0, cut: 1.15, eye: { x: 2, y: 14, z: 10 } });
     expect(inside.falling).toBe(0);
     // Everywhere, at the full amount: the window fills up to the ceiling and no further.
     const all = new WindborneLayer(new THREE.Scene());
@@ -472,6 +472,49 @@ describe('the ground and what falls, on screen', () => {
     expect(all.falling).toBeGreaterThan(FALLING.max * 0.5);
     expect(all.falling).toBeLessThanOrEqual(FALLING.max);
     for (const look of Object.values(FALL_LOOK)) expect(fallSeconds(look)).toBeGreaterThan(0.3);
+  });
+
+  it('from a room one sees what falls only outside: not over its floor, nor between the eye and it, whatever falls; another house hides nothing', () => {
+    // A house of six tiles by six, its middle at 0, 0, and one like it further east; the camera to the south, as in the game.
+    const house = (x: number, y: number, z?: number) => (z === 0 && Math.abs(x) <= 3 && Math.abs(y) <= 3 ? 7 : Math.abs(x - 10) <= 3 && Math.abs(y) <= 3 ? 8 : undefined);
+    const k = { ...stage(), tileAt: () => 'g', structureAt: house } as unknown as Kernel;
+    const eye = { x: 0, y: 12.3, z: 8.6 }, CUT = 1.15, who = { x: 0, y: 0 };
+    for (const kind of ['rain', 'snow', 'ash', 'dust'] as const) {
+      const scene = new THREE.Scene(), layer = new WindborneLayer(scene);
+      /** How many boxes are drawn with a point of theirs (the middle, the ends) seen over the room, over the ground around it, over the other house. */
+      const seen = () => {
+        const n = { room: 0, out: 0, other: 0 };
+        for (const m of scene.children as THREE.InstancedMesh[]) {
+          const a = m.instanceMatrix.array as Float32Array;
+          for (let i = 0; i < m.count; i++) for (const e of [0, 0.5, -0.5]) {
+            const o = i * 16, x = a[o + 12]! + a[o + 4]! * e, h = a[o + 13]! + a[o + 5]! * e, z = a[o + 14]! + a[o + 6]! * e;
+            if (h <= CUT || h >= eye.y) continue;
+            const u = (eye.y - CUT) / (eye.y - h), sx = eye.x + (x - eye.x) * u, sz = eye.z + (z - eye.z) * u;
+            const id = house(sx, sz, 0);
+            if (id === 7) n.room++;
+            else if (id === 8) n.other++;
+            else n.out++;
+          }
+        }
+        return n;
+      };
+      const run = (room?: { id: number; feet: number; cut: number; eye: typeof eye }) => {
+        const sum = { room: 0, out: 0, other: 0, hidden: 0 };
+        for (let i = 0; i < 60 * 12; i++) {
+          layer.update(k, DT, i * DT, { ox: 0, oy: 0 }, who, true, () => [kind, 1], room);
+          if (i > 60 * 8 && i % 10 === 0) for (const [f, v] of Object.entries(seen())) sum[f as 'room'] += v;
+          sum.hidden += layer.falling - layer.drawn;
+        }
+        return sum;
+      };
+      const open = run(), inside = run({ id: 7, feet: 0, cut: CUT, eye });
+      expect(open.room, kind).toBeGreaterThan(0);
+      expect(inside.room, kind).toBe(0);
+      expect(inside.out, kind).toBeGreaterThan(open.out * 0.6);
+      expect(inside.other, kind).toBeGreaterThan(0);
+      // What is not drawn lives on: going out one finds it.
+      expect(inside.hidden, kind).toBeGreaterThan(0);
+    }
   });
 
   it('the ground’s materials read the colour over their grain, with the cut and the clip of the world', () => {

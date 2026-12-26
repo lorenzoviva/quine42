@@ -25834,6 +25834,11 @@ export class Kernel {
     return { d, dx, dy };
   }
 
+  /** Whether a strong light that is no cue (a spell's) may be shown now: one count with the effects of the modules (T817, V-077). */
+  strongLight(strength: number, now: number): boolean {
+    return this.strongLights.takeStrength(strength, now);
+  }
+
   /** Whether the universe no longer has a module: what it had asked goes with it. One that is there and does not load may be repaired. */
   private moduleGone(id: string): boolean {
     return !this.modules.has(id) && this.files[`modules/${id}/manifest.json`] === undefined;
@@ -27182,9 +27187,7 @@ export class Kernel {
       const hand = this.phrase();
       hand.tokens = hand.tokens.filter((t) => !this.content.runes[t]);
       hand.sel = Math.max(0, Math.min(hand.sel, hand.tokens.length - 1));
-      const pc = this.wandererCarpet();
-      const [dx, dy] = this.facingDelta();
-      const at = { x: pc.x + dx * 1.5, y: pc.y + dy * 1.5 };
+      const at = this.spellSpot();
       const target = this.nearest(at.x, at.y, 1.2);
       const out = this.applyEffects(effects, target, at);
       this.bus.emit('spell:cast', { name: spell.name, at, color: this.content.runes[seq[0]].color });
@@ -27194,6 +27197,13 @@ export class Kernel {
     } finally {
       this.castingNow = false;
     }
+  }
+
+  /** Where a spell said now falls: a tile and a half in front of the wanderer. */
+  spellSpot(): { x: number; y: number } {
+    const pc = this.wandererCarpet();
+    const [dx, dy] = this.facingDelta();
+    return { x: pc.x + dx * 1.5, y: pc.y + dy * 1.5 };
   }
 
   private async inventSpell(seq: string[]): Promise<Spell | undefined> {
