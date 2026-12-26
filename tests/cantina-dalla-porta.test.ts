@@ -160,8 +160,8 @@ describe('dalla porta si scende in cantina (T820)', () => {
     expect(h?.way).toBeUndefined();
     expect(down(b, h?.grid ?? b.grid)).toBe(false);
     const why = checkSeed(xml, structure, undefined, 1, filesOf(xml, bundledFiles), { cellar: 1 })!;
-    expect(cellarSeat(VPT)).toEqual([29, 10]);
-    expect(why).toMatch(/cantina: dalla porta non si scende in cantina, e il kernel non trova dove posare una scala: servono 29 × 10 voxel liberi/);
+    expect(cellarSeat(VPT, BASE)).toEqual({ floor: 29, wide: 10, under: 39 });
+    expect(why).toMatch(/cantina: dalla porta non si scende in cantina, e il kernel non trova dove posare una scala: servono al piano terra 29 × 10 voxel liberi .* 39 di cantina/);
   }, 120_000);
 
   it('una casa già giusta resta identica, voxel per voxel, e uguale a ogni giro', () => {

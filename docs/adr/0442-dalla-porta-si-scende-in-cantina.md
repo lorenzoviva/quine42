@@ -35,7 +35,7 @@ I programmi rigiocati senza chiamate (`lab/banco/cantine-porta/`) dicono un'altr
 4. **Il collaudo è il cammino di sempre**: la regola delle cantine (`groundOfForm`), gli stessi piani della casa senza cantina, una stanza, nessuna
    stanza chiusa in più. Al più sei posti provati a piedi, scelti sulla pianta; niente dadi: la stessa casa a ogni seme e su ogni macchina.
    `CELLAR_RULE` 2 nella chiave delle forme.
-5. **Allo Scultore torna solo ciò che così non si apre**, col posto che serve (`cellarSeat`: 29 × 10 voxel liberi).
+5. **Allo Scultore torna solo ciò che così non si apre**, col posto che serve (`cellarSeat`: 29 × 10 voxel liberi al piano terra, 39 di cantina nella stessa fila).
 6. **Il prompt dell'Architetto** dice la misura giusta al posto di quella che ingannava (9 celle × 5: tre sono la sola scala), nella sezione, nella richiesta e
    nel contratto della parte, senza crescere; la richiesta dice in celle anche la larghezza minima dentro i muri (48 voxel, dieci celle), che
    dodici programmi su 91 mancavano di una cella.

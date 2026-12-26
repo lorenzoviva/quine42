@@ -77,7 +77,8 @@ describe('the Sculptor with a cellar', () => {
   }, 120_000);
 
   it('a cellar too deep for its room does not hold: only the cellar is wrong, and the reason says what it measures', () => {
-    const c = checkProgram(MOCK_STRUCTURE_PROGRAM, structure, undefined, files, { cellar: 2 });
+    // Of two tiles the kernel lays a stair long enough (T820); of three no room of the house holds one.
+    const c = checkProgram(MOCK_STRUCTURE_PROGRAM, structure, undefined, files, { cellar: 3 });
     expect(c.error).toMatch(/^taglia Grande, seme 1: cantina: /);
     expect(c.cellarOnly).toBe(true);
     expect(withMeaning(c.error!)).toMatch(/— the cellar under the ground/);
@@ -96,7 +97,7 @@ describe('the Sculptor with a cellar', () => {
     const one = await sculpt(c, { id: structureModel('una casa'), nome: 'una casa', aspetto: 'una casa con la cantina', classe: 'structure', cellar: 1 }, undefined, plan);
     expect(one?.cellar).toBe(1);
     expect(calls[0].prompt).toMatch(/It has a cellar under it: the box goes 20 voxels \(1\.25 tiles\) under the soil/);
-    const two = await sculpt(c, { id: structureModel('un forte'), nome: 'un forte', aspetto: 'un forte con la cripta', classe: 'structure', cellar: 2 }, undefined, plan);
+    const two = await sculpt(c, { id: structureModel('un forte'), nome: 'un forte', aspetto: 'un forte con la cripta', classe: 'structure', cellar: 3 }, undefined, plan);
     expect(two).toBeDefined();
     expect(two!.cellar).toBeUndefined();
   }, 240_000);

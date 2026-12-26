@@ -983,7 +983,10 @@ function cellarError(result: RunResult, palette: Record<string, PaletteEntry>, v
   if (!holesOf(result.grid, palette, base)) return 'cantina: niente sotto il suolo (D sotto il pavimento e <import file="part-cellar"/>)';
   if (!groundOfForm(result.grid, palette, vpt, base).hole) return 'cantina: un pavimento sotto il suolo non si raggiunge dal piano terra';
   // The kernel opens the way where it can (`houseCellar`, T820): what comes back has no wall to cut and no seat for a stair.
-  if (!reached.length) return `cantina: dalla porta non si scende in cantina, e il kernel non trova dove posare una scala: servono ${cellarSeat(vpt).join(' × ')} voxel liberi di pavimento che la porta raggiunge, al piano terra, sopra la cantina`;
+  if (!reached.length) {
+    const s = cellarSeat(vpt, base);
+    return `cantina: dalla porta non si scende in cantina, e il kernel non trova dove posare una scala: servono al piano terra ${s.floor} × ${s.wide} voxel liberi di pavimento che la porta raggiunge, e sotto, nella stessa fila, ${s.under} di cantina`;
+  }
   return undefined;
 }
 

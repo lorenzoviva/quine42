@@ -297,8 +297,14 @@ const halfOf = (vpt: number) => Math.ceil(BODY_R * vpt);
 /** The treads of the kernel's stair, how long and how wide: 5 and 10 at 16 voxels a tile, as `part-cellar`'s; the body always has room on them. */
 const stairOf = (vpt: number) => ({ tread: Math.max(halfOf(vpt) + 1, Math.round((5 * vpt) / 16)), wide: Math.max(2 * halfOf(vpt) + 2, Math.round((5 * vpt) / 8)) });
 
-/** The free floor a stair of the kernel's wants on the ground storey, voxels: its stairwell (four treads) and a body past its top, by its width. */
-export const cellarSeat = (vpt: number): [number, number] => [4 * stairOf(vpt).tread + 2 * halfOf(vpt) + 1, stairOf(vpt).wide];
+/**
+ * What a stair of the kernel's wants, voxels: the free floor of the ground storey (its stairwell, four treads, and a body past its top) by its width,
+ * and how long the cellar under it is (a body at its foot and all its treads) for a cellar `base` voxels deep.
+ */
+export const cellarSeat = (vpt: number, base: number): { floor: number; wide: number; under: number } => {
+  const { tread, wide } = stairOf(vpt), body = 2 * halfOf(vpt) + 1;
+  return { floor: 4 * tread + body, wide, under: (Math.ceil(base / stepOf(vpt)) - 1) * tread + body };
+};
 
 /** The most seats of the stair the kernel walks (T820): each is a walk of the whole house. */
 const SEATS_WALKED = 6;
