@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 26/12/2026 alle 17:42 CET, epoca 1294 (claude). Crediti: vedi `stato`.
+Aggiornato il 26/12/2026 alle 17:38 CET, epoca 1294 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -19,8 +19,8 @@ Aggiornato il 26/12/2026 alle 17:42 CET, epoca 1294 (claude). Crediti: vedi `sta
 ## Pronti e priorità
 
 - **Lo step 47 è la priorità** (`T828`-`T842`, tutti approvati, dalle note della run 5: `docs/userchats/to-do-2026-12-26.md`), con una scadenza: **la run 6 pronta entro la sera del 30**, perché il credito API scade il 1° gennaio. Le cause lette nei file stanno già nei blocchi.
-- **Su `hydrogen`:** `T844` (la `v2` del metro dell'«ottima», misurata sul forte giusto) è in corso dalle 17:42, l'unico; quando finisce, `integra T844`, che sblocca `T837`. Poi lì niente altro fino al reset della settimana di Gemini.
-- **Su Claude, fino alle 20:00, `aspetta`** (risposto alle 17:29): i pronti più corti (2 %, `high`) durano da 75 a 110 minuti a 8-10 punti l'ora, e coi 18 rimasti, orchestratore compreso, la finestra può finire prima di loro. Aspettare non costa: di qui al 31 le finestre valgono circa tre volte i punti rimasti della settimana. **Al reset** `lancia T830` e `lancia T831 --rischio`; `T831` porta anche il tetto dell'Ingegnere a `max` da 0,60 a 1 $ (domanda 12, autore: B).
+- **Su `hydrogen`:** `T844` (la `v2` del metro dell'«ottima», misurata sul forte giusto) è in corso dalle 17:37, l'unico; quando finisce, `integra T844`, che sblocca `T837`. Poi lì niente altro fino al reset della settimana di Gemini.
+- **Su Claude, fino alle 20:00, `aspetta`** (risposto alle 17:38): i pronti più corti (2 %, `high`) durano da 75 a 110 minuti a 8-10 punti l'ora, e coi 18 rimasti, orchestratore compreso, la finestra può finire prima di loro. Aspettare non costa: di qui al 31 le finestre valgono circa tre volte i punti rimasti della settimana. **Al reset** `lancia T830` e `lancia T831 --rischio`; `T831` porta anche il tetto dell'Ingegnere a `max` da 0,60 a 1 $ (domanda 12, autore: B).
 - **L'ordine su Claude:** `T830` → `T832` (le pose) → `T833` (i mezzi di terra) → `T839` (il traffico); sull'altro posto `T831`, `T834`, `T837`, `T835`, `T838`, `T836`, `T828`, poi `T795` e `T813`. Tutto ciò che cambia quel che scrive una Genesi (`T831`, `T833`-`T838`, `T795`, `T813`) entra entro il **29 a mezzogiorno**; poi `T840` (i tre mondi nuovi al posto dei vecchi), `T841` (le altre tre Genesi, 6 ore l'una), `T842` (la run 6). Di tempo ce n'è: circa 25 ore di lavoro sul posto più lungo contro 66; il limite è la settimana.
 - **Gli arredi sono di ogni universo** (autore, 26/12): l'elenco lo scrive il Concilio alla Genesi, il tema del seme è solo il punto di partenza; semaforo, cartelli, idrante, parchimetro e cartellone valgono solo per `neapolis`. **Lo stesso per mezzi, mobili e stanze** (`T823`, in fondo alla coda): ai sei mondi dell'autore li dà poi il generatore, la run 6 non li aspetta.
 - **Se il tempo stringe:** la run 6 parte coi mondi pronti; si toglie `T841` dalle dipendenze di `T842`, poi `T813` e `T795` da quelle di `T841`.
