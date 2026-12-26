@@ -10588,7 +10588,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no (`T780` l'ha già fatto).
 - Quando è fatto: typecheck e quei test verdi, righe `CONFINE:` e Sicurezza, commit su `task/T826`.
 
-### T827 · Le domande dei moduli al Concilio su OpenRouter, coi modelli veri — `da fare`
+### T827 · Le domande dei moduli al Concilio su OpenRouter, coi modelli veri — `fatto` (`76a6a8f7`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 2
 - Step: 46
 - Confine: infrastruttura (una prova e i suoi documenti) → espone: niente
@@ -10603,3 +10603,4 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Versione: non sale (`src/kernel/` non si tocca).
 - Quando è fatto: i punti 1 e 2 con le risposte vere nel banco, i documenti allineati, righe `CONFINE: infrastruttura` e Sicurezza; commit su `task/T827`.
+- Esito: provate tutte le 9 domande dei moduli su OpenRouter (`prova-openrouter.md`, spesi 0,017 $, `zdr: true` su testo libero e Jev, `choose` scelta da Jev, `say-steer` resistente all'ordine) e aggiornati README del banco, `docs/architettura/gemini.md`, ADR-0426 (con la scelta 1A del 26/12), ADR-0204 e `docs/sicurezza/registro.md` (V-068); `lua.write` uscita media con ragionamento misurata a 697 token su OpenRouter contro 480 in `CALL_TOKENS` (`src/kernel/coefficients.ts` invariato); resta non provato l'Attore a pagamento e la cache di `lua.write` su OpenRouter

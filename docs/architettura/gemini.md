@@ -85,13 +85,16 @@
   passa dalla guardia (`Council.guard` con la porta `module`: ciò che non è del mondo non parte, `guard`; ciò che dà ordini parte fra «»
   con la nota, `guardNote`); dopo, la risposta è ripulita e tagliata (`tidyAnswer`: 280 caratteri una battuta, 80 e 600 un testo) e passa
   dalla quarta parete (`Council.fourthWall`; se la domanda aveva testo libero e chi decide conserva, solo `metaBreak`: la risposta può
-  ripetere quel testo); ciò che la rompe si ritira (`wall`), senza una seconda chiamata. **Dove funziona con le chiavi di oggi** (la prova:
+  ripetere quel testo); ciò che la rompe si ritira (`wall`), senza una seconda chiamata. **Dove funziona con le chiavi di oggi** (le prove:
   [`lab/banco/domande-lua/`](../../lab/banco/domande-lua/README.md)): sulla sola chiave di Google partono le battute e i testi fatti di
   riferimenti e di un tono (`who`, `to`, `on`, `by`, `mood`, `what`), mai quelli con `about`, e una scelta ha sempre la regola; su OpenRouter
-  parte tutto, ma **coi modelli veri non è provato** (la chiave dell'autore aveva finito il limite; l'elenco di OpenRouter dichiara un
-  endpoint a ritenzione zero per ogni Gemini della lobby e per Jev). **Costo misurato** su Flash-Lite diretto: una battuta 0,0017-0,0020 $
-  (4 270 token di prompt, 2 300 dalla cache, 40-60 di risposta e 550-900 di ragionamento), un testo 0,0010-0,0022 $, una scelta su Jev
-  1 040 token e 0,00004 $ (`CALL_TOKENS`, `ASK_CHOOSE_WEIGHT`). La risposta ha un tetto di 8 192 token sul filo (ADR-0437, T811) oltre al taglio dei caratteri.
+  **è provato coi modelli veri** (26/12/2026, [`prova-openrouter.md`](../../lab/banco/domande-lua/prova-openrouter.md), 0,017 $): partono tutte
+  le 9 domande (incluse `about` e `say-steer` col testo libero, che risponde nel lessico del mondo senza obbedire all'ordine, e `choose` scelto da
+  Jev `typesafe/jev-1.13`), tutte le chiamate con testo libero e quelle di Jev con `provider.zdr: true`. **Costo misurato** su Flash-Lite diretto:
+  una battuta 0,0017-0,0020 $ (4 270 token di prompt, 2 300 dalla cache, 40-60 di risposta e 550-900 di ragionamento), un testo 0,0010-0,0022 $,
+  una scelta su Jev 1 040 token e 0,00004 $ (`CALL_TOKENS`, `ASK_CHOOSE_WEIGHT`); su OpenRouter una battuta 0,0014-0,0025 $ (media 0,0021 $;
+  4 345 ingresso, 817 uscita con ragionamento), un testo 0,0015-0,0026 $ (media 0,0021 $; 4 343 ingresso, 697 uscita con ragionamento — sopra i
+  480 di `CALL_TOKENS`), `lua.choose`, `text.guard` e `text.fourthwall` su Jev 0,0000 $. La risposta ha un tetto di 8 192 token sul filo (ADR-0437, T811) oltre al taglio dei caratteri.
 - **La cache esplicita dell'Attore** (ADR-0186, T351, kernel 0.6.11, D45.7): 3.8 Flash non usa la cache implicita (T325), così le istruzioni di
   sistema dell'Attore vanno in una cache esplicita di Gemini. Gli agenti con la cache sono `CACHED_AGENTS` (`council.ts`, solo `actor`): per loro
   `Council.write` mette il focus del grafo in testa al prompt e chiede `TextCall.cache`; il prefisso (ruolo, principi, «Lingua», contesto) è lo
