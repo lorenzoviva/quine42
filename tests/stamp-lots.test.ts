@@ -1,7 +1,8 @@
 // The stamps and the environments of the seed cut for the structures at 16 voxels a tile (T407, ADR-0211): since T405 a Large structure is
 // 6.25 tiles (ADR-0209), and every lot a stamp or an environment of the seed draws holds the structure it is for, both ways, without going
 // down a size or jutting out of it; no two lots share a tile; their doors are reached (rule 10). The plans of before keep the stamps they
-// were drawn with, and a universe keeps the programs of the environments it has.
+// were drawn with, and a universe keeps the programs of the environments it has. The dungeon here is the kernel's procedure, of the plans of before
+// T780: its programs, which are no lot, are in tests/timbri-a-programma.test.ts.
 
 import { describe, expect, it } from 'vitest';
 import { layout, type Lot } from '../src/kernel/layout';

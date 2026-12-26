@@ -23,7 +23,7 @@ import { Council } from '../../src/kernel/agents/council';
 import { LIBRARY_NET_TASK, NETS_GENESIS_TASK, writeNets } from '../../src/kernel/agents/nets';
 import { netPremisesOf } from '../../src/kernel/netgenesis';
 import { WORLD_THEMES } from '../../src/kernel/themes';
-import { THEME_SETTINGS } from '../../src/kernel/complex';
+import { THEME_SETTINGS } from '../../src/kernel/themes';
 
 const argv = process.argv.slice(2);
 const flag = (n: string) => argv.includes(`--${n}`);

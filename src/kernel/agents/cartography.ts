@@ -180,11 +180,17 @@ export interface ChunkPlan {
    */
   metric?: boolean;
   /**
-   * The mark of an environment dug in the rock (T743, ADR-0440): true, written by the kernel on a new plan whose environment stamps a dungeon; its
-   * halls and corridors are a place one walks, never a lot a structure stands on (a house set over them was shut by the rock left between
-   * the halls). Absent, a plan of before: it keeps its houses.
+   * The mark of an environment dug in the rock (T743, ADR-0440): true, written by the kernel on a new plan whose environment lays a stamp that is
+   * (`StampDef.dug`: the dungeon, the lair); its halls and corridors are a place one walks, never a lot a structure stands on (a house set over
+   * them was shut by the rock left between the halls). Absent, a plan of before: it keeps its houses.
    */
   carved?: boolean;
+  /**
+   * The mark of the stamps drawn by a program (T780, ADR-0446): true, written by the kernel on every plan it makes; its dungeon and its lair are
+   * drawn by the programs of `world.stamps` on the land the place has (stampprogram.ts); absent, a plan of before, drawn again as it was by the two
+   * procedures of the kernel (its things and its edits are per tile).
+   */
+  stampPrograms?: boolean;
   /**
    * The mark of doors onto the foot network (T810): true, written by the kernel on every new plan it makes; every lot stands only where its
    * door opens onto land reachable on foot (otherwise turned to a walkable side, or left empty). Absent on already-seen plans, whose layout

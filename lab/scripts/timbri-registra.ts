@@ -5,6 +5,9 @@
 //
 //   npx vite-node lab/scripts/timbri-registra.ts -- --universi ../beta-run-4/universes --salva lab/out/timbri/prima.json
 //   npx vite-node lab/scripts/timbri-registra.ts -- --universi ../beta-run-4/universes --confronta lab/out/timbri/prima.json
+//
+// T780 (il sotterraneo e la tana come programmi): `--ogni` prende ogni luogo salvato, non solo quelli con un timbro; `--nomi a,b,c` altri universi che
+// non le sei copie (i tre mondi di T743: `--universi ../mondi-t743/universes --nomi aurora,neapolis,orichalcum`).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -77,7 +80,7 @@ interface RecordedUniverse {
   places: RecordedPlace[];
 }
 
-async function recordUniverse(dir: string): Promise<RecordedUniverse> {
+async function recordUniverse(dir: string, every = false): Promise<RecordedUniverse> {
   const raw = readUniverseFiles(dir);
   const up = prepareUniverse(raw, bundledFiles).files;
   const cfg = JSON.parse(up['universe.json']);
@@ -110,9 +113,9 @@ async function recordUniverse(dir: string): Promise<RecordedUniverse> {
     const plan = rec?.plan;
     if (!plan?.layout) continue;
     const env = k.content.layouts[plan.layout];
-    if (!env?.program) continue;
-    const shapes = [...stampShapes(env.program)].sort();
-    if (!shapes.length) continue;
+    if (!env?.program && !every) continue;
+    const shapes = env?.program ? [...stampShapes(env.program)].sort() : [];
+    if (!shapes.length && !every) continue;
     const gen: RecordedPlace['gen'] = plan.vpt !== STRUCTURE_VPT ? 'at20' : plan.metric === true ? 'metric' : 'at16';
     for (const s of shapes) byShape[s] = (byShape[s] ?? 0) + 1;
     byGen[gen] = (byGen[gen] ?? 0) + 1;
@@ -136,7 +139,7 @@ async function recordUniverse(dir: string): Promise<RecordedUniverse> {
     });
   }
   places.sort((a, b) => a.cy - b.cy || a.cx - b.cx);
-  return { totalMaps, stampedMaps: places.length, byShape, byGen, places };
+  return { totalMaps, stampedMaps: places.filter((p) => p.shapes.length).length, byShape, byGen, places };
 }
 
 function diffValues(a: unknown, b: unknown, at: string, out: string[], limit = 80): void {
@@ -174,7 +177,8 @@ async function main(): Promise<void> {
   const saveTo = opt('salva');
   const compareTo = opt('confronta');
   const only = opt('solo');
-  const list = only ? [only] : [...UNIVERSES];
+  const list = only ? [only] : (opt('nomi')?.split(',') ?? [...UNIVERSES]);
+  const every = argv.includes('--ogni');
 
   const universes: Record<string, RecordedUniverse> = {};
   let totalMaps = 0;
@@ -182,7 +186,7 @@ async function main(): Promise<void> {
   for (const u of list) {
     const dir = path.join(root, u);
     if (!fs.existsSync(path.join(dir, 'universe.json'))) throw new Error(`copia mancante: ${dir}`);
-    const r = await recordUniverse(dir);
+    const r = await recordUniverse(dir, every);
     universes[u] = r;
     totalMaps += r.totalMaps;
     totalStamped += r.stampedMaps;
@@ -193,7 +197,7 @@ async function main(): Promise<void> {
     const gens = Object.entries(r.byGen)
       .map(([g, n]) => `${g} ${n}`)
       .join(', ');
-    console.log(`${u}: ${r.stampedMaps}/${r.totalMaps} luoghi con timbro (${gens || '—'}) — ${shapes || 'nessuno'}`);
+    console.log(`${u}: ${r.stampedMaps}/${r.totalMaps} luoghi con timbro (${gens || '—'}) — ${shapes || 'nessuno'}${every ? `; registrati ${r.places.length}` : ''}`);
   }
   console.log(`Totale: ${totalStamped}/${totalMaps} luoghi con timbro nelle ${list.length} copie.`);
 

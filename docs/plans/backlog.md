@@ -9713,7 +9713,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T771, T743
 - Esito: dieci forme di timbro in tre generazioni (30 voci) spostate nel modulo di base `universe/modules/world.stamps/manifest.json` senza `origin`, generazioni di prima (`at20`, `at16`) lette dal seme impacchettato (K4), regola degli ambienti su `stamps` (`keepEnvironments`, `mergeKeyed`, `PLACE_FIELDS`), validatore (`stampsErrors`/`stampShapeErrors`, regola 2 e regola 10), `new_stamps` dal Cartografo in `genesis.layouts` e `cartographer.environment` col prompt e la riga `MANIFEST_FIELDS.stamps` del Contratto, ADR-0441 e kernel `0.14.60`; parità verificata a 0 differenze sui 277 luoghi con timbro delle sei copie (`lab/scripts/timbri-registra.ts`) e su 4 000 semi in tutte e tre le generazioni (`tests/world-stamps.test.ts`), `dungeon`, `lair` e `harbour` non toccati; non provato coi modelli veri a pagamento (solo `MockAiModels`); sicurezza: nessuna superficie nuova
 
-### T780 · Il sotterraneo e la tana come programmi del seme, per le ambientazioni che li vogliono (A7b) — `da fare`
+### T780 · Il sotterraneo e la tana come programmi del seme, per le ambientazioni che li vogliono (A7b) — `fatto` (`5ab4a0e8`)
 - Pipeline: claude · sforzo max · stima 3.5% · approvato · browser · priorità 28
 - Step: 46
 - Contesto: studio § 6.2; risposta 5 B dell'autore: «credo sia una separazione concettualmente più valida […] con A "dungeon" resterebbe nel kernel, invece di essere specifico di aurora/orichalcum». Oggi `dungeon` e `lair` sono procedure di `stamps.ts`, e i layout che le usano stanno nel seme di tutti: `dungeon` è fra gli ambienti senza epoca (`TIMELESS_LAYOUTS`).
@@ -9727,6 +9727,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; commit su `task/T780`.
 - Dipende da: T778, T779
+- Esito: sotterraneo e tana come programmi del seme (`program`, `dug`, `least` in `world.stamps`) col segno `stampPrograms` nei piani nuovi, `setting` negli ambienti, `dungeon` fuori da `timeless`; ADR-0446, kernel 0.14.66. Sicurezza: V-079, chiusa alla nascita. Manca: il Cartografo scrive ancora solo griglie, non programmi; un programma non vede le quote né i varchi e non posa cose. Non provato: coi modelli veri (il prompt del Cartografo è cambiato) e in molti nel browser.
 
 ### T781 · Il servizio degli impianti in un modulo del seme: il pilota (A8) — `fatto` (`c5aa12ba`)
 - Pipeline: neon · sforzo extra · stima 4% · approvato · priorità 29

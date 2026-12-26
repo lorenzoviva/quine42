@@ -7,12 +7,12 @@ import type { FileMap, EnvironmentDef, TerrainDef, TerrainLayer } from '../types
 import type { AgentId, Bible, Council } from './council';
 import { wordsOf } from './council';
 import { designEnvironments } from './cartography';
-import { repairProgram } from '../mj';
+import { fitStamps, repairProgram } from '../mj';
 import { SEED_STAMPS, stampShapeErrors, type StampDef } from '../stamps';
 import { bibleBreaks, cleanBible, metaBreak } from '../fourthwall';
 import { internalFields, internalName } from '../internalNames';
 import { FORGE_KINDS, type ForgeKind } from './forge';
-import { themeOfText, TIMELESS_LAYOUTS } from '../themes';
+import { environmentFor, THEME_SETTINGS, themeOfText } from '../themes';
 import { asksRide, GENESIS_RIDES, settingRides } from '../rides';
 import { ridesOf } from '../settingsdata';
 import { worldMedia } from '../vehicleclaim';
@@ -710,8 +710,15 @@ async function bornGenesis(
   if (Object.keys(layouts).length >= 1) {
     const lp = 'modules/world.layouts/manifest.json';
     const lm = JSON.parse(base[lp]);
-    // Too few environments make a monotonous world: previous ones that fit any age and the new terrains stay.
-    const keep = Object.keys(layouts).length < 3 ? Object.entries<EnvironmentDef>(lm.layouts ?? {}).filter(([id, def]) => TIMELESS_LAYOUTS.has(id) && !layouts[id] && !checkEnvironment(id, def, palette, undefined, finalStamps).length) : [];
+    // Too few environments make a monotonous world: of the previous ones stay those of no age, and those for the setting of this world (T780: the
+    // dungeon of the medieval worlds and of the steam ones), that fit the new terrains, their stamps with the terrains that play their roles here.
+    const setting = THEME_SETTINGS[themeOfText(theme)?.id ?? ''];
+    const keep = Object.keys(layouts).length < 3
+      ? Object.entries<EnvironmentDef>(lm.layouts ?? {})
+          .filter(([id, def]) => environmentFor(id, def, setting) && !layouts[id])
+          .map(([id, def]): [string, EnvironmentDef] => [id, { ...def, program: fitStamps(def.program, palette) }])
+          .filter(([id, def]) => !checkEnvironment(id, def, palette, undefined, finalStamps).length)
+      : [];
     lm.layouts = { ...layouts, ...Object.fromEntries(keep) };
     files[lp] = JSON.stringify(lm, null, 2) + '\n';
   }

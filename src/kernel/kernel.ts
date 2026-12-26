@@ -76,7 +76,7 @@ import { bodyRadius, saidSolid, stopsWalkers } from './body';
 import { latheExecute, latheModels, type LatheModelEntry, type LatheShown } from './lathe';
 import type { Rule } from './types';
 import { ATLAS_FILE, COMPASS, defaultAtlas, direction, directionsFrom, directionWord, islandRegion, LAND_SHARE, MASTER_REGION_LIMITS, masterRegion, placeRegion, placeRegionOn, readAtlas, REGION_KIND_NAME, regionAir, regionAt, regionGravity, regionKind, regionRoughness, watersAt, waterSummary, withoutMasterRegion, writeAtlas, type Atlas, type AtlasWater, type Region, type RegionAnswer } from './atlas';
-import { defaultCodes, holdsMedium, knownStampShapes, LARGE_LOT, lotClass, lotHolds, lotSize, SEED_STAMPS, SMALL_LOT, stampShapeErrors, type StampDef } from './stamps';
+import { defaultCodes, holdsMedium, isDugStamp, knownStampShapes, LARGE_LOT, lotClass, lotHolds, lotSize, SEED_STAMPS, SMALL_LOT, stampShapeErrors, type StampDef } from './stamps';
 import { repairProgram, stampShapes, writtenCodes, type MjNode } from './mj';
 import { upgradeFromSeed, type PastCommit, type UniverseBackend } from './universes';
 import { baseModules, fromSeed, seedRows, type BaseModule, type SeedView } from './seeddrift';
@@ -6520,6 +6520,9 @@ export class Kernel {
     // And its buildings from the metre (T718, ADR-0377): its lots up to 6 hold the Medium structure of 4 × 4, the common house of a small lot the
     // Medium one, the huts of its stamps 4 × 4; a plan of before does not say it, and its lots keep their classes and their houses.
     plan.metric = true;
+    // And its dungeon and its lair by their programs (T780, ADR-0446), which follow the land it has; a plan of before does not say it, and keeps
+    // the drawing of the kernel's procedures.
+    plan.stampPrograms = true;
     // And its halls dug in the rock (T743): no house stands over them.
     if (this.carves(plan.layout)) plan.carved = true;
     // And its doors onto the foot network (T810): a new place turns or drops lots whose door faces water or another building; a plan of before keeps its layout.
@@ -7299,6 +7302,7 @@ export class Kernel {
       let biome: BiomeId | undefined;
       if (program && this.palette.g)
         try {
+          // Without the marks of a new plan (`metric`, `stampPrograms`): the answer it always gave, or the wards of a born world would move.
           const rows = Array.from({ length: S }, () => 'g'.repeat(S));
           const { grid } = layout(rows, this.palette, { cx: 0, cy: 0, seed: this.config.seed, pathCode: this.pathCode(), vpt: STRUCTURE_VPT, program, stamps });
           biome = madeBiome(grid.join(''), this.palette);
@@ -7320,15 +7324,15 @@ export class Kernel {
   /** The biome of the centre of each ward met (T661): a function of the seed and the generator, kept until the places are cleared (`clearChunks`). */
   private wardBiomes = new Map<string, BiomeId>();
 
-  /** Whether an environment digs halls in the rock (T743): its program stamps a dungeon. */
+  /** Whether an environment digs halls in the rock (T743): its program lays a stamp that says so (T780, `StampDef.dug`). */
   private carves(layout: string): boolean {
     const program = this.content.layouts[layout]?.program;
-    return !!program && stampShapes(program).has('dungeon');
+    return !!program && [...stampShapes(program)].some((shape) => isDugStamp(shape, this.stampCatalog()));
   }
 
   /** The plan of a place of an environment, with the marks of a new one and nothing in it: what its layout is tried with before it is composed. */
   private probeOf(layout: string, nets?: PlanNets): ChunkPlan {
-    return { place: { name: '', description: '' }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, metric: true, footDoors: true, ...(this.carves(layout) ? { carved: true } : {}), ...(nets ? { nets } : {}) };
+    return { place: { name: '', description: '' }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, metric: true, stampPrograms: true, footDoors: true, ...(this.carves(layout) ? { carved: true } : {}), ...(nets ? { nets } : {}) };
   }
 
   /**
@@ -8400,7 +8404,7 @@ export class Kernel {
    * else of its own (no thing, rune or structure asked: it is the ring of the structure), the block's mark. The kernel's, without a call.
    */
   private blockPlan(b: BlockMark, anchor: ChunkPlan): ChunkPlan {
-    return { place: { name: anchor.place.name, description: anchor.place.description }, layout: anchor.layout, objects: [], ground: [], fresh: [], runes: [], block: markOf(b), vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(anchor.hydro === true ? { hydro: true } : {}), streets: true, cuts: true, metric: true, footDoors: true, strataDepth: STRATA_DEPTH };
+    return { place: { name: anchor.place.name, description: anchor.place.description }, layout: anchor.layout, objects: [], ground: [], fresh: [], runes: [], block: markOf(b), vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(anchor.hydro === true ? { hydro: true } : {}), streets: true, cuts: true, metric: true, stampPrograms: true, ...(this.carves(anchor.layout) ? { carved: true } : {}), footDoors: true, strataDepth: STRATA_DEPTH };
   }
 
   /**
@@ -9266,7 +9270,7 @@ export class Kernel {
       const mark: PlanPrecinct = { v: PRECINCT_MARK, id: voice.id, at: [bound.x, bound.y], part: letter, ...(inner ? { inner } : {}) };
       const field = seatField(read, voice, i, j, S, level);
       if (field) Object.assign(mark, { strands: field.strands.map(strandText), fronts: field.fronts.map(frontText), level });
-      const plan: ChunkPlan = { place: { name, description: voice.concept.slice(0, 300) }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.hydroWorld() ? { hydro: true } : {}), streets: true, cuts: true, metric: true, footDoors: true, strataDepth: STRATA_DEPTH };
+      const plan: ChunkPlan = { place: { name, description: voice.concept.slice(0, 300) }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.hydroWorld() ? { hydro: true } : {}), streets: true, cuts: true, metric: true, stampPrograms: true, footDoors: true, strataDepth: STRATA_DEPTH };
       // A yard paved whole, and the rest of a lot's place where its voice says its terrain.
       if (part.part === 'yard' || (part.part === 'lot' && part.tile)) mark.yard = this.yardCode(part.tile);
       // The vehicles parked on a yard (the parking of a shopping centre): of the world's that move on its land, each by its weight, a different
@@ -9355,7 +9359,7 @@ export class Kernel {
     const description = region.description || this.content.layouts[region.environment]?.description || '';
     // The roughness the master said for the region (T474) is the plan's, as for a place the kernel composes there.
     const roughness = regionRoughness(region);
-    return { place: { name: region.name, description }, layout: region.environment, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.hydroWorld() ? { hydro: true } : {}), streets: true, cuts: true, metric: true, footDoors: true, strataDepth: STRATA_DEPTH, ...(roughness ? { roughness } : {}) };
+    return { place: { name: region.name, description }, layout: region.environment, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.hydroWorld() ? { hydro: true } : {}), streets: true, cuts: true, metric: true, stampPrograms: true, ...(this.carves(region.environment) ? { carved: true } : {}), footDoors: true, strataDepth: STRATA_DEPTH, ...(roughness ? { roughness } : {}) };
   }
 
   /** Whether a draft is all open sea (T441): every tile deep water one swims. */
@@ -9428,7 +9432,7 @@ export class Kernel {
 
   /** The plan of a place of open sea (T441), or of the void (T445): its name in the language of the world, no environment, nothing in it; the kernel's. */
   private seaPlan(empty = false): ChunkPlan {
-    return { place: { ...(empty ? OPEN_VOID : OPEN_SEA)[languageOf(this.files)] }, layout: '', objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.hydroWorld() ? { hydro: true } : {}), streets: true, cuts: true, metric: true, footDoors: true, strataDepth: STRATA_DEPTH };
+    return { place: { ...(empty ? OPEN_VOID : OPEN_SEA)[languageOf(this.files)] }, layout: '', objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, ...(this.hydroWorld() ? { hydro: true } : {}), streets: true, cuts: true, metric: true, stampPrograms: true, footDoors: true, strataDepth: STRATA_DEPTH };
   }
 
   /** The island a place stands on in an archipelago (T441), or its station or asteroid in the void (T445), with its region of the atlas if the Cartographer has named it. */
@@ -11682,7 +11686,7 @@ export class Kernel {
     }
     // The nets under its ground (T735): no building stands over a gallery nor on the mouth of a stair.
     const kept = underKept(this.underOf(ch, plan));
-    const opts = { cx: ch.cx, cy: ch.cy, seed: this.config.seed, pathCode, stages: quiet, vpt: plan.vpt === STRUCTURE_VPT ? STRUCTURE_VPT : TILE, swim: plan.swim === true, ...(plan.metric === true ? { metric: true } : {}), ...(plan.streets === true ? { street: this.content.layouts[plan.layout] ?? {} } : {}), stamps: this.stampCatalog(), ...voidAt, ...(blockAt ?? {}), ...apron, ...(lotAt ?? {}), ...trueLv, ...(water ? { water } : {}), ...netAt, ...(kept.size ? { kept } : {}) };
+    const opts = { cx: ch.cx, cy: ch.cy, seed: this.config.seed, pathCode, stages: quiet, vpt: plan.vpt === STRUCTURE_VPT ? STRUCTURE_VPT : TILE, swim: plan.swim === true, ...(plan.metric === true ? { metric: true } : {}), ...(plan.stampPrograms === true ? { stampPrograms: true } : {}), ...(plan.streets === true ? { street: this.content.layouts[plan.layout] ?? {} } : {}), stamps: this.stampCatalog(), ...voidAt, ...(blockAt ?? {}), ...apron, ...(lotAt ?? {}), ...trueLv, ...(water ? { water } : {}), ...netAt, ...(kept.size ? { kept } : {}) };
     try {
       result = layout(this.rows(ch.draft), this.palette, { ...opts, program });
     } catch (e) {
@@ -11691,8 +11695,9 @@ export class Kernel {
     }
     // Its fords and footbridges (T703, ADR-0379): where its ways meet a brook, and where a water would divide the people who live there.
     if (plan.hydro === true) result = this.crossed(ch, plan, result, block);
-    // The halls of a dungeon are no lot (T743, `ChunkPlan.carved`): what fills its box is rock.
-    if (plan.carved === true) result = { ...result, lots: result.lots.filter((l) => !dugOut(l)) };
+    // The halls of a dungeon are no lot (T743, `ChunkPlan.carved`): what fills its box is rock. Those of its program (T780) the layout knows by
+    // itself, a hall within its own walls too.
+    if (plan.carved === true && plan.stampPrograms !== true) result = { ...result, lots: result.lots.filter((l) => !dugOut(l)) };
     // Its doors onto the foot network (T810, rule 10): new places turn or drop lots whose door faces water or another building;
     // already-seen places keep their layout and lay a footbridge only where one suffices to open a door.
     if (plan.footDoors === true) result = this.footDoorsOf(ch, plan, result, block, opts.reserved);
@@ -12327,12 +12332,14 @@ export class Kernel {
     const reachable = net ? new Set([...result.reachable].filter((i) => net.apart[i] !== 1)) : result.reachable;
     const enclave = net ? net.enclaves.filter((e) => e.kept).flatMap((e) => e.cells).filter((i) => result.reachable.has(i) && !indoorSet.has(i)) : [];
     const reach = [...reachable];
+    // The halls dug in the rock (T780) are the inside of a place that has no building.
+    const halls = result.halls ? reach.filter((i) => result.halls!.has(i)) : [];
     const indoor = reach.filter((i) => indoorSet.has(i));
     // What goes under (T417): on the floor of a lot whose structure has a cellar; else inside, as without one.
     const cellars = this.cellarLots({ ...ch, lots: result.lots }, plan);
     const belowSet = new Set(result.lots.flatMap((b, i) => (cellars.has(i) ? b.floor : [])));
     const below = indoor.filter((i) => belowSet.has(i));
-    const outdoor = reach.filter((i) => !indoorSet.has(i) && this.palette[result.grid[Math.floor(i / S)][i % S]]?.layer !== 'door');
+    const outdoor = reach.filter((i) => !indoorSet.has(i) && !result.halls?.has(i) && this.palette[result.grid[Math.floor(i / S)][i % S]]?.layer !== 'door');
     // Interior swimmable water tiles for `where: 'underwater'` in true-relief worlds (T480, ADR-0259): prefer depth >= 2 levels.
     const hasBed = this.relief.hasCliffs(ch.cx * S);
     const underwaterAll: number[] = [];
@@ -12366,7 +12373,7 @@ export class Kernel {
         }
       }
       const kept = where === 'enclave' ? enclave.filter((i) => !occupied.has(i)) : [];
-      let pool = (kept.length ? kept : where === 'under' && below.length ? below : (where === 'inside' || where === 'under') && indoor.length ? indoor : (where === 'outside' || where === 'underwater') && outdoor.length ? outdoor : reach).filter((i) => !occupied.has(i));
+      let pool = (kept.length ? kept : where === 'under' && below.length ? below : (where === 'inside' || where === 'under') && indoor.length ? indoor : (where === 'inside' || where === 'under') && halls.length ? halls : (where === 'outside' || where === 'underwater') && outdoor.length ? outdoor : reach).filter((i) => !occupied.has(i));
       // Rule 10 (ADR-0064, ADR-0230, T505): no solid obstacle on articulation points nor on any tile of a pier (including its head, a leaf of `freeTiles`).
       if (solid) pool = pool.filter((i) => !arts.has(i) && !piers.has(i));
       // Past the box of the structures beside it (T676b); only where the place has nothing else, as before.
@@ -23557,7 +23564,7 @@ export class Kernel {
     let error: string | undefined;
     drafts.forEach((draft, i) => {
       try {
-        const r = layout(draft, this.palette, { cx: 100 + i, cy: -100, seed: 1, program: def.program, pathCode: this.pathCode(), swim: true, stamps: this.stampCatalog() });
+        const r = layout(draft, this.palette, { cx: 100 + i, cy: -100, seed: 1, program: def.program, pathCode: this.pathCode(), swim: true, metric: true, stampPrograms: true, stamps: this.stampCatalog() });
         const before = draft.join(''), tiles = r.grid.join('');
         const changed = [...tiles].filter((c, j) => c !== before[j]).length;
         if (!best || changed > best.changed) best = { draft: i, changed, tiles };

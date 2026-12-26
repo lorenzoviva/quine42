@@ -22,6 +22,7 @@ import {
   knownStampShapes,
   patternFromData,
   PROCEDURAL_STAMPS,
+  PROGRAM_STAMP_SHAPES,
   SEED_STAMPS,
   shapePattern,
   stamp,
@@ -201,14 +202,14 @@ function born(): FileMap {
 }
 
 describe('world.stamps: modulo di base del seme e 4 000 semi (T779)', () => {
-  it('il modulo del seme esiste, non ha origin, contiene 10 forme × 3 generazioni (30 voci) ed è valido', () => {
+  it('il modulo del seme esiste, non ha origin, contiene 10 forme × 3 generazioni (30 voci) e le due a programma (T780), ed è valido', () => {
     const raw = bundledFiles[STAMPS_MANIFEST];
     expect(raw).toBeDefined();
     const parsed = JSON.parse(raw);
     expect(parsed.id).toBe('world.stamps');
     expect(parsed.kind).toBe('data');
     expect(parsed.origin).toBeUndefined();
-    expect(Object.keys(parsed.stamps).sort()).toEqual([...DATA_STAMP_SHAPES].sort());
+    expect(Object.keys(parsed.stamps).sort()).toEqual([...DATA_STAMP_SHAPES, ...PROGRAM_STAMP_SHAPES].sort());
     let voices = 0;
     for (const id of DATA_STAMP_SHAPES) {
       const def = parsed.stamps[id] as StampDef;
@@ -274,7 +275,7 @@ describe('world.stamps: modulo di base del seme e 4 000 semi (T779)', () => {
     delete missing[STAMPS_MANIFEST];
     const km = await Kernel.boot({ files: missing, seed: bundledFiles, store: memoryStore(), ai: new MockAiModels() });
     expect(km.faults.get('seed:world.stamps')?.message).toMatch(/manca/);
-    expect(Object.keys(km.stampCatalog()).sort()).toEqual([...DATA_STAMP_SHAPES].sort());
+    expect(Object.keys(km.stampCatalog()).sort()).toEqual([...DATA_STAMP_SHAPES, ...PROGRAM_STAMP_SHAPES].sort());
 
     const broken = born();
     broken[STAMPS_MANIFEST] = JSON.stringify({ id: 'world.stamps', name: 'Timbri', kind: 'data', version: '0.1.0', stamps: { bad: { rows: ['WWW', 'WFW', 'WWW'] } } });
@@ -366,8 +367,8 @@ describe('validatore e posa di forme nuove (T779)', () => {
     expect(stampShapeErrors('castle', VALID_ZIGGURAT).join()).toMatch(/forma del seme/);
 
     // Missing or conflicting pattern fields.
-    expect(stampPatternErrors({}, 't').join()).toMatch(/richiede "rows" .* "house"/);
-    expect(stampPatternErrors({ rows: ['RRR'], house: { w: [4, 4], h: [4, 4] } }, 't').join()).toMatch(/non entrambi/);
+    expect(stampPatternErrors({}, 't').join()).toMatch(/richiede "rows" .* "house" oppure "program"/);
+    expect(stampPatternErrors({ rows: ['RRR'], house: { w: [4, 4], h: [4, 4] } }, 't').join()).toMatch(/una sola fra/);
 
     // Jagged, empty, oversized, unknown role letter.
     expect(stampShapeErrors('jagged', { rows: ['RRRR', 'RRR'] }).join()).toMatch(/stessa lunghezza/);

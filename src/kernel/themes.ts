@@ -47,8 +47,9 @@ const SEED = seedManifest as unknown as { themes: Record<WorldTheme['id'], Theme
 export const WORLD_THEMES: readonly WorldTheme[] = (Object.entries(SEED.themes) as Array<[WorldTheme['id'], ThemeSpec]>).map(([id, t]) => ({ ...t, id, text: t.text.join('\n') }));
 
 /**
- * The seed's environments that belong to no age (ADR-0134): a Genesis that wrote too few keeps these, not a castle in a city of neon. A
- * universe of another theme no longer receives them from the seed at a load (T674, ADR-0355: `upgradeFromSeed`): only its Genesis chooses.
+ * The seed's environments that belong to no age (ADR-0134): a Genesis that wrote too few keeps these, and those that say they are for its setting
+ * (`environmentFor`), not a castle in a city of neon. A universe of another theme no longer receives them from the seed at a load (T674, ADR-0355:
+ * `upgradeFromSeed`): only its Genesis chooses.
  */
 export const TIMELESS_LAYOUTS: ReadonlySet<string> = new Set(SEED.timeless);
 
@@ -69,6 +70,34 @@ export function themeOfText(text: string): WorldTheme | undefined {
 
 /** A setting as `universe.json → setting` says it (T620): a simple name, as a structural set's (`bricks.setting`, bricks.ts). */
 export const isSettingName = (v: unknown): v is string => typeof v === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(v);
+
+/** The setting of the seed's sets each theme of the Genesis builds with (`WORLD_THEMES`): a theme written by hand, none. */
+export const THEME_SETTINGS: Readonly<Record<string, string>> = { medievale: 'aurora', steampunk: 'steampunk', moderno: 'neapolis' };
+
+/** The setting of the seed's own world: the one a universe of its age (`seedAged`) is of. */
+export const SEED_SETTING: string | undefined = THEME_SETTINGS[WORLD_THEMES[0].id];
+
+/** The settings an environment says it is for (`EnvironmentDef.setting`, T780), read without trusting it; none where it says none. */
+export function settingsOf(def: { setting?: unknown } | undefined): string[] {
+  const said = def?.setting;
+  return (Array.isArray(said) ? said : [said]).filter(isSettingName);
+}
+
+/** Why the settings an environment says are written badly: one name or a few, each once. */
+export function settingErrors(raw: unknown): string[] {
+  if (raw === undefined) return [];
+  const said = Array.isArray(raw) ? raw : [raw];
+  return said.length > 0 && said.length <= 8 && new Set(said).size === said.length && said.every(isSettingName) ? [] : ["setting: il nome di un'ambientazione, o da 1 a 8 nomi diversi"];
+}
+
+/**
+ * Whether an environment of the seed is for the world being born (T780, ADR-0446), when its Cartographer wrote too few: one of no age is for every
+ * world, one that says its settings for a world of one of them, the others (the castles of Valmora) for none.
+ */
+export function environmentFor(id: string, def: { setting?: unknown } | undefined, setting: string | undefined): boolean {
+  const said = settingsOf(def);
+  return said.length ? setting !== undefined && said.includes(setting) : TIMELESS_LAYOUTS.has(id);
+}
 
 /**
  * The climates a universe of before takes from its theme (T510, ADR-0261), when its nature does not say them: its `prompts/theme.md` is a
