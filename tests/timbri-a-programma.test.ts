@@ -29,10 +29,14 @@ const palette: Record<string, TerrainDef> = JSON.parse(bundledFiles['modules/wor
 const layouts: Record<string, EnvironmentDef> = JSON.parse(bundledFiles[LAYOUTS]).layouts;
 const SIDES = [1, -1, S, -S];
 
-/** The lands a place may have: open, a river across, a street on one side, on two, on four, a shore. What is not the stamp's is a road; the sea is a water it may cover. */
+/**
+ * The lands a place may have: open, a river's bed across, a brook, a street on one side, on two, on four, a shore. What is not the stamp's is a road;
+ * the sea and the brook are waters it may cover, and the brook parts its land in two.
+ */
 const LANDS: Record<string, (x: number, y: number, seed: number) => 'g' | 'w' | 'held'> = {
   open: () => 'g',
   river: (x, y, seed) => (Math.abs(y - (8 + Math.round(3 * Math.sin((x + seed) / 4)))) <= 1 ? 'held' : 'g'),
+  brook: (x, y, seed) => (Math.abs(x + ((seed % 3) - 1) * (y - 9) - 7 - (seed % 5)) <= 1 ? 'w' : 'g'),
   street: (x) => (x < 5 ? 'held' : 'g'),
   corner: (x, y) => (x < 5 || y < 5 ? 'held' : 'g'),
   block: (x, y) => (x < 5 || y < 5 || x > 12 || y > 12 ? 'held' : 'g'),
@@ -148,7 +152,7 @@ describe('i due disegni come programmi del seme', () => {
     expect(Math.min(...doors)).toBeGreaterThanOrEqual(3);
   }, 240_000);
 
-  it('dove la terra è stretta il disegno la segue: attorno a un fiume, accanto a una via, sulla riva; mai su ciò che non è suo', () => {
+  it('dove la terra è stretta il disegno la segue: attorno a un fiume, di qua da un ruscello, accanto a una via, sulla riva; mai su ciò che non è suo', () => {
     for (const kind of Object.keys(LANDS)) {
       const sizes = new Map<string, number>();
       for (let seed = 1; seed <= 60; seed++) {
@@ -159,8 +163,8 @@ describe('i due disegni come programmi del seme', () => {
           sizes.set(shape, Math.max(sizes.get(shape) ?? 0, d.walked.length));
         }
       }
-      // A cell and a den at least, in the ten tiles by ten the streets leave of a block.
-      for (const shape of PROGRAM_STAMP_SHAPES) expect(sizes.get(shape), `${shape} ${kind}`).toBeGreaterThanOrEqual(6);
+      // A hall of three tiles by three and a den at least, in the eight by eight the streets leave of a block.
+      for (const shape of PROGRAM_STAMP_SHAPES) expect(sizes.get(shape), `${shape} ${kind}`).toBeGreaterThanOrEqual(9);
     }
     // No land for it: nothing, never a drawing that does not fit.
     const none = new Uint8Array(S * S);

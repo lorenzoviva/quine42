@@ -35,8 +35,8 @@ const BUILT: ReadonlySet<StampRole> = new Set<StampRole>(['wall', 'floor', 'door
 /** How far apart, in levels, the highest and the lowest tile of the land of a drawing may be in a world with cliffs (`onTerrace` allows a stamp of 12 tiles or more the same). */
 const LAND_SPAN = 8;
 
-/** The ceilings of a shape with a program (rule 2): its lines, the characters of one (the text whole within `SHEET_LIMITS.program`), the steps of a run (those of the seed take 40 to 80). */
-export const STAMP_PROGRAM_LIMITS = { lines: 120, line: 400, steps: 2000, kept: 256 } as const;
+/** The ceilings of a shape with a program (rule 2): its lines, the characters of one (the text whole within `SHEET_LIMITS.program`), the steps of a run (those of the seed take 20 to 85: what a place may wait for one is this). */
+export const STAMP_PROGRAM_LIMITS = { lines: 120, line: 400, steps: 500, kept: 256 } as const;
 /** What a program is made of: rules and their order, ways and automata, all on the tiles of the sheet. Nothing that reads files, infers, scales the grid or makes waves. */
 const NODES: ReadonlySet<Node3['type']> = new Set<Node3['type']>(['one', 'all', 'prl', 'sequence', 'markov', 'path', 'conv']);
 

@@ -103,6 +103,12 @@ in `src/kernel/kernel.ts` (il legame, la firma, le cose, i pozzi); gli strati so
   e di nuovo buona dopo dieci minuti del mondo, lo stato nel componente `vein`), `object.mine-cart` (`delve.cart`, il carrello,
   contenitore). I modelli
   `sarcofago`, `torcia`, `vena`, `carrello`.
+- <a id="il-sotterraneo"></a>**Il sotterraneo non è un ipogeo** (ADR-0445). Il «Sotterraneo» del seme (`dungeon`), la «Tana del drago» e le miniere che il Cartografo ne fa sono
+  **ambienti**: sale scavate in un masso di roccia al livello del suolo, a cielo aperto per chi guarda, disegnate da un timbro sulla terra di un luogo
+  ([`geografia.md`](geografia.md#timbri-a-programma)). Costano niente, stanno in ogni luogo che ha quell'ambiente, e danno a una regione il suo aspetto. Un ipogeo è **uno**: sta sotto,
+  su più piani e più luoghi, ha una bocca, un registro, posti per le cose. I due convivono e non si conoscono: un ipogeo può legarsi sotto una regione di sotterranei, le caselle
+  della sua bocca sono tenute, e il timbro disegna attorno. Dicono tutti e due per quali ambientazioni sono (`setting`). Per un mondo che vuole una miniera da esplorare si scrive un ipogeo;
+  per una contrada di cave, un ambiente.
 - **I test**: `tests/ipogei.test.ts` (le voci e i loro motivi; la composizione pura su 24 semi, coi programmi del seme su ogni piano, le sale
   entro i loro vani, le scale e i pozzi; la regola senza programmi, criterio 10; una voce nuova che non cambia il composto, criterio 11;
   le cripte di aurora legate sotto la regione del castello, ogni casella raggiunta dalla bocca, il corpo del kernel che scende fino al

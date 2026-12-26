@@ -144,7 +144,7 @@ Le righe per intero, con le funzioni, i file e i casi, e Registro, Luogo, Fucina
 - **Società, NPC, personaggi**: individui, legami, trame, mestieri (`sys.work`), imprese, bivi e vite lunghe (ADR-0339, 0341, 0343), riserva e famiglie (ADR-0348, 0444), `world.society`/`calendar`/`outfits`/`forks` (ADR-0425, 0429, 0431), stadi, fuori vista, in `npc/` (ADR-0166) → `societa.md`
 - **Corona e interni dello studio**: campus, edifici, vetrine, plastico, Nucleo, Biblioteca, Direzione, Galleria, Sala del Concilio → `corona.md`
 - **Meccaniche, casi dei sistemi, catena, banco di prova** (Sala sistemi) → `sala-sistemi.md`
-- **Geografia**: biomi, ambienti, timbri a 16 (ADR-0211) e nei dati (`world.stamps`, ADR-0441), atlante, strade larghe (`streets.ts`, ADR-0271), climi della bozza (ADR-0261), regioni del master (`master: true`, `filler`/`held`, ADR-0201) → `geografia.md`
+- **Geografia**: biomi, ambienti, timbri a 16 (ADR-0211) e nei dati, anche a programma (`world.stamps`, ADR-0441, 0445), atlante, strade larghe (`streets.ts`, ADR-0271), climi della bozza (ADR-0261), regioni del master (`master: true`, `filler`/`held`, ADR-0201) → `geografia.md`
 - **La partita, i viandanti, le rune per ruolo**: scelte alla Genesi e fisse, `as(id, fn)` sincrono, il master, il rientro sicuro (ADR-0391) → `partita-viandanti.md`
 - **Semi condivisi**: la simulazione non estrae mai dall'orologio → `semi.md`
 - **Chi paga, carte, crediti**: `chi` su ogni chiamata, `commitContent`, costo carte (`usd`/`server`, ADR-0195), commissione dal server, spese comuni, chiavi OpenRouter (`payWithKeys`), `game.expenses = master`, carte fatte a mano e laboratori → `carte-crediti.md`

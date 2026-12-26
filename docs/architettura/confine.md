@@ -103,6 +103,7 @@ sua riga nel registro nello stesso task, e chi aggiunge una funzione per Lua la 
 | `npx vite-node lab/scripts/confine-seme.ts -- <universi>` | i file del seme che un universo ha riscritto, cancellato, e quelli che non seguono più, col motivo di quelli che non si riprendono; se `seedDrift` dà le stesse liste |
 | `npx vite-node lab/scripts/confine-costo-lua.ts` | lo stesso lavoro in Lua nella sandbox e in TypeScript |
 | `npx vite-node lab/scripts/confine-timbri.ts` | quali timbri sono dati, riletti bit per bit |
+| `npx vite-node lab/scripts/timbri-registra.ts -- --universi <cartella> --ogni --salva f.json \| --confronta f.json` | le caselle di ogni luogo già scritto, prima e dopo un cambiamento che non deve muoverle (K4) |
 | `npx vite-node lab/scripts/confine-ingegnere.ts -- <universi>` | i token della Fucina e il costo di un ciclo a turni dai prezzi di `prices.ts` |
 
 ## Che cosa ha insegnato il pilota (T781, ADR-0432)
@@ -174,7 +175,7 @@ Le otto risposte del 23/12/2026 a [`domande/T768.md`](../pipeline/domande/T768.m
 | 2 | la gente del mondo | dati e politica: le tabelle nel seme, le decisioni a eventi; registro, validatori, chiamate e pathfinding restano nel kernel |
 | 3 | chiedere al Concilio da Lua | `choose`, `say` e `write` in Fase I, con la manopola a 0 se l'universo non la accende |
 | 4 | le librerie `lib.*` | poche funzioni pure nel preludio, e un tipo di modulo `library` nel seme senza accesso al mondo |
-| 5 | i timbri | le dieci forme nei dati, e `dungeon` e `lair` come programmi del seme; le due procedure restano nel kernel solo per ridisegnare i luoghi già scritti |
+| 5 | i timbri | le dieci forme nei dati, e `dungeon` e `lair` come programmi del seme; le due procedure restano nel kernel solo per ridisegnare i luoghi già scritti: fatto (T779, T780) |
 | 6 | il Contratto | un registro e il suo test; «Manifest» e «API Lua» fuori dal nucleo, il cui tetto scende a 54 KB |
 | 7 | l'Ingegnere a turni | tre livelli in lobby, e prima un banco a pagamento da 5 $: fatto (T787), [`lab/banco/ingegnere/README.md`](../../lab/banco/ingegnere/README.md) |
 | 8 | le parole di un mondo | un cricchetto: il conto non cresce, file per file, e le espressioni passano ai dati quando il loro file viene toccato |
@@ -190,5 +191,6 @@ E ci sono **i tasti, la mira e la linea di vista** (`input.pressed`, `input.aim`
 E ci sono **i suoni e gli effetti** (`world.sound`, `world.flash`, [ADR-0439](../adr/0439-i-suoni-e-gli-effetti-da-lua.md), → [`contratto.md`](contratto.md#i-suoni-e-gli-effetti)): con loro ogni primitiva della fase I c'è.
 E ci sono **i timbri nei dati del seme** (`world.stamps`, 10 forme × 3 generazioni, generazioni di prima dal seme impacchettato K4, regola degli ambienti, schema nel validatore e forme nuove `new_stamps` dal Cartografo, [ADR-0441](../adr/0441-i-timbri-nei-dati-del-seme.md), → [`geografia.md`](geografia.md)).
 E ci sono **i cataloghi delle ambientazioni** (`world.settings`: i temi della Genesi, letti sempre dal seme impacchettato; i mezzi, i mobili e ciò che ogni stanza prende, dell'universo; liste di parole per lingua al posto di 34 espressioni, [ADR-0443](../adr/0443-i-cataloghi-nei-dati-del-seme.md), → [`concilio.md`](concilio.md)).
-Non ci sono ancora: le librerie `lib.*`, le procedure `dungeon`/`lair` come programmi nel seme, l'Ingegnere a turni, un compito che scriva un impianto o
-un ipogeo. Sono la catena dello step 46, un task per voce.
+E ci sono **il sotterraneo e la tana come programmi del seme** (`program` in `world.stamps`, disegnati sulla terra del luogo; `setting` negli ambienti, che dice di quali ambientazioni sono; `dungeon` non è più senza epoca, [ADR-0445](../adr/0445-il-sotterraneo-e-la-tana-sono-programmi-del-seme.md), → [`geografia.md`](geografia.md#timbri-a-programma)).
+Non ci sono ancora: le librerie `lib.*`, l'Ingegnere a turni, un compito che scriva un impianto o
+un ipogeo, o una forma a programma. Sono la catena dello step 46, un task per voce.

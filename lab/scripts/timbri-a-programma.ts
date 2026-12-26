@@ -1,7 +1,7 @@
 // T780 (ADR-0445): the shapes of the stamps a program draws (`StampDef.program`, src/kernel/stampprogram.ts), looked at while one writes them. Read only.
 //
 //   npx vite-node lab/scripts/timbri-a-programma.ts -- [--forma dungeon] [--file prova.xml] [--semi 1000] [--mostra 6] [--terra aperta]
-//       the drawing on six lands (open, a river across, a street on one side, on two, on four, a shore): how often it draws, its box, its halls, the
+//       the drawing on seven lands (open, a river's bed across, a brook, a street on one side, on two, on four, a shore): how often, its box, its halls, the
 //       time of one; with --mostra some of them, tile by tile, on the land of --terra. --file, a program not in the seed yet, in place of the shape's.
 //   npx vite-node lab/scripts/timbri-a-programma.ts -- --universo ../mondi-t743/universes/orichalcum --ambiente miniere-valle-bruna [--raggio 5]
 //       an environment of a universe laid, as if composed now, on its places around the start: where it draws, the doors nobody reaches, the halls a
@@ -32,6 +32,7 @@ const opt = (n: string, d: string) => (argv.includes(`--${n}`) ? argv[argv.index
 const LANDS: Record<string, (x: number, y: number, seed: number) => 'g' | 'w' | 'h'> = {
   aperta: () => 'g',
   fiume: (x, y, seed) => (Math.abs(y - (8 + Math.round(3 * Math.sin((x + seed) / 4)))) <= 1 ? 'h' : 'g'),
+  ruscello: (x, y, seed) => (Math.abs(x + ((seed % 3) - 1) * (y - 9) - 7 - (seed % 5)) <= 1 ? 'w' : 'g'),
   via: (x) => (x < 5 ? 'h' : 'g'),
   incrocio: (x, y) => (x < 5 || y < 5 ? 'h' : 'g'),
   isolato: (x, y) => (x < 5 || y < 5 || x > 12 || y > 12 ? 'h' : 'g'),

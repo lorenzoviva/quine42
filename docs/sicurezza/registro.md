@@ -881,6 +881,17 @@ Modello di una voce:
 - Test: `tests/sicurezza/cataloghi.test.ts`, `tests/sicurezza/uscite.test.ts`, `tests/world-settings.test.ts`
 - Esito: chiusa alla nascita da T778 (ADR-0443), 26/12/2026, branch `task/T778`. Da sapere: ciò che si chiede alla Fucina per un mezzo o un mobile che manca lo dice il catalogo dell'universo, quindi il suo master: resta dentro i tetti della Fucina e della partita, come ogni testo del mondo.
 
+### V-079 · I disegni dei timbri come programmi nei dati: un programma senza fine, che legge un file, che scrive dove la terra non è sua
+- Gravità: bassa
+- Stato: `chiusa`
+- Superficie: il campo `program` di una forma in `universe/modules/world.stamps/manifest.json`, nella copia di un universo (una cartella che il Concilio può scrivere, `modules/world.*`, e il master pure): chi lo legge (`stampProgramErrors`, da `stampsErrors` in `Validator.parseManifest`) e chi lo esegue ogni volta che un luogo posa quella forma (`drawProgram`, `drawStamp`, da `layout`), nel filo del mondo
+- Proprietà violata: ciò che un universo scrive non ferma il kernel (regola 7), passa dal validatore (regola 2) e non chiude un luogo (regola 10); a un client solo i campi nominati (regola 8f). Un programma di riscrittura può non finire mai, leggere un file della libreria, allargare la griglia, cercare con un albero di prove
+- Prova: test (T780)
+- Contromisura: un elenco di nodi (`one`, `all`, `prl`, `sequence`, `markov`, `path`, `convolution`: niente che legga file, inferisca tessere, cambi scala o cerchi) e i tetti di `STAMP_PROGRAM_LIMITS` (120 righe di 400 caratteri, 6 000 in tutto, 500 passi: quelli del seme ne fanno da 20 a 85), contati prima di compilare; il validatore lo prova su due luoghi e rifiuta chi non finisce, chi non disegna niente che si cammini, chi non ha un ingresso. In gioco ferma i passi, mai l'orologio; al più quattro tentativi, uno solo se non finisce, e il risultato si tiene per la stessa terra e lo stesso seme. Il kernel legge solo le lettere dei ruoli e solo sulla terra che ha dato: ciò che scrive sul bordo, su una via, su un altro edificio non si prende. Poi prova il disegno, e i varchi del luogo li unisce il layout come sempre, attraverso la roccia se non c'è altro. Un modulo rifiutato lascia intere le forme del seme, col guasto `seed:world.stamps`. Il Concilio scrive forme e non programmi: `new_stamps` prende solo la griglia, la casa e la descrizione. Nessuna forma esce ai client
+- Task: T780
+- Test: `tests/sicurezza/timbri-a-programma.test.ts`, `tests/timbri-a-programma.test.ts`
+- Esito: chiusa alla nascita da T780 (ADR-0445), 26/12/2026, branch `task/T780`. Da sapere: dentro i tetti il programma più pesante che ho scritto prende 1,2 secondi a luogo (il sotterraneo del seme da 6 a 30 millisecondi); lo può scrivere solo il master nel suo universo, e il validatore rifiuta quello perché non finisce.
+
 ## Le prove dell'autore
 
 Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm run sicurezza:prove`, `tools/sicurezza/catalogo.mjs`) e di [`prove-f12.md`](prove-f12.md); i test stanno in `tests/sicurezza/`. Le misure in [`esiti/`](esiti/). `tests/sicurezza-kit.test.ts` controlla che la tabella e il catalogo dicano le stesse prove: una voce nuova ha qui la sua riga.
@@ -965,6 +976,7 @@ Chi prova ogni voce (T137). Le lettere sono le prove `V-NNN.x`: del kit (`npm ru
 | V-076 | — | — | `tetto-risposta.test.ts` | il tetto ai token di risposta per compito sui varchi (Gemini, OpenRouter, Anthropic, endpoint compatibile, coda degli abbonamenti) si prova coi fornitori finti e una CLI finta: tests/sicurezza/tetto-risposta.test.ts |
 | V-077 | — | — | `effetti.test.ts` | i suoni e gli effetti chiesti da Lua si provano sul kernel, sulle funzioni pure e sul server di sessione coi collegamenti finti: tests/sicurezza/effetti.test.ts |
 | V-078 | — | — | `cataloghi.test.ts` | i cataloghi delle ambientazioni si provano sul kernel, sulle funzioni pure e sui file che escono: tests/sicurezza/cataloghi.test.ts |
+| V-079 | — | — | `timbri-a-programma.test.ts` | i disegni dei timbri come programmi si provano sul motore, sul layout, sul validatore, sul kernel e sui file che escono: tests/sicurezza/timbri-a-programma.test.ts |
 
 ## Ciò che nessuna voce copre ancora
 
