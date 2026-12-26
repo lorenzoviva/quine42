@@ -69,14 +69,15 @@ buildings (3 × 3, 3 × 5), where no room fits and the house would jut out of it
 
 ## Structures: the kernel's stamps
 
-Big structures are not drawn by hand (nobody can count the tiles): you ask the kernel for a **stamp**, which
+Big structures are not drawn by hand in rules (nobody can count tiles across rules): you ask the kernel for a **stamp**, which
 draws them with the codes of this world. A stamp is a **shape**, not an age: its id stays in the program, and
 what it is is told by the name of the environment and by the materials of `codes` (a `fortress` can be an armoured depot, a
 `tower` a lighthouse or a skyscraper, the `huts` tin shacks, the `castle` a block of palazzi girded by a canal).
 
 - `{"type":"stamp","shape":"castle"}` — moat, walls with towers at the corners, a bridge, a keep.
-- Shapes: `house`, `castle`, `fortress`, `tower`, `temple`, `pyramid`, `huts`, `pen`
-  (riding ground with a stable), `barracks`, `dungeon` (rooms and tunnels in the rock), `lair` (cave), `well`, `harbour`
+- Built-in shapes: `house`, `castle`, `fortress`, `tower`, `temple`, `pyramid`, `huts`, `pen`
+  (riding ground with a stable), `barracks`, `well` (all stored as data in `world.stamps`), plus three procedural shapes:
+  `dungeon` (rooms and tunnels in the rock), `lair` (cave), `harbour`
   (a pier from a shore straight out over the water to where it is deep enough for a ship to moor alongside, a few reefs off it:
   only where the place has a shore; elsewhere it draws nothing).
   The building of a `temple` holds a huge structure; those of a `house`, `tower`, `pyramid`, `dungeon`, the keep of a `castle`,
@@ -86,6 +87,18 @@ what it is is told by the name of the environment and by the materials of `codes
   `floor`, `door`, `water`, `bridge`, `ground`, `road`, `rock`, `fence`, `pier`, `reef`
   (e.g. huts with `{"wall":"a"}` = straw, a castle with `{"wall":"b","bridge":"z"}`). Without `codes` the kernel chooses.
 - They combine with the rules: first clear (`prl` trees → meadow), then the stamps, then the details.
+- **Writing a new stamp shape (`new_stamps`)**: when this world needs a recurrent structure none of the available stamps gives
+  (a ziggurat, a frontier block, an amphitheatre, a starport bay), define it in `new_stamps` with a short English `id`
+  (2-32 lower-case letters, digits, `-` or `_`, never an existing stamp), a one-line `description`, and `rows`: a rectangular grid
+  of 1-16 rows by 1-16 columns, one letter per role (`W` wall, `F` indoor floor, `D` door, `~` water, `B` bridge, `G` ground,
+  `R` road, `K` rock, `X` fence, `P` pier, `E` reef, `.` leave ground as is). Every indoor floor (`F`) must be enclosed by walls (`W`)
+  and doors (`D`), every building at least 4 × 4 walls included (for a medium structure; 7 × 7 for a large one), and every door
+  reachable on foot from outside the stamp (leave a gate, road or bridge through walls, fences and moats). Example — a 9 × 9 ziggurat:
+```json
+{"id":"ziggurat","description":"stepped shrine with a 7×7 hall and south approach","rows":[
+  "GGGGGGGGG","GWWWWWWWG","GWFFFFFWG","GWFFFFFWG","GWFFFFFWG","GWFFFFFWG","GWFFFFFWG","GWWWDWWWG","GGGGRGGGG"
+]}
+```
 
 ## The atlas
 

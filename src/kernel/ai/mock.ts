@@ -1010,6 +1010,35 @@ export class MockAiModels implements AiModels, DecisionModels {
       }
       case 'cartographer.environment': {
         const t = String(d.request ?? '');
+        const low = t.toLowerCase();
+        if (low.includes('ziggurat')) {
+          return {
+            id: 'ziggurat_sabbie',
+            name: 'Ziggurat delle Sabbie',
+            description: 'gradoni di pietra intorno a un santuario centrale con un viale d\'accesso',
+            type: 'outdoor',
+            new_stamps: [
+              {
+                id: 'ziggurat',
+                description: 'santuario a gradoni di 9×9 con cella interna di 5×5 e accesso a sud',
+                rows: [
+                  'GGGGGGGGG',
+                  'GWWWWWWWG',
+                  'GWFFFFFWG',
+                  'GWFFFFFWG',
+                  'GWFFFFFWG',
+                  'GWFFFFFWG',
+                  'GWFFFFFWG',
+                  'GWWWDWWWG',
+                  'GGGGRGGGG',
+                ],
+              },
+            ],
+            program_json: JSON.stringify({ type: 'sequence', children: [{ type: 'prl', rules: [{ in: 't', out: 'g', p: 0.7 }] }, { type: 'stamp', shape: 'ziggurat' }] }),
+            new_terrains: [],
+            region: { name: 'Ziggurat delle Sabbie', description: 'un santuario a gradoni visibile da lontano', direction: 'south-east', distance: 5, radius: 1 },
+          };
+        }
         const elves = /elf|fat|incant/i.test(t);
         const airless = /senz['’]?aria|senza aria|allagat|tossic|vuoto/i.test(t);
         return {

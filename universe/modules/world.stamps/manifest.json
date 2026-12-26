@@ -1,0 +1,376 @@
+{
+  "id": "world.stamps",
+  "name": "Timbri",
+  "kind": "data",
+  "version": "0.1.0",
+  "description": "Le forme di timbro degli ambienti: dieci forme del seme nelle loro tre generazioni (a 20 voxel, a 16, dal metro) e le forme nuove scritte dal Cartografo.",
+  "stamps": {
+    "house": {
+      "description": "una casa rettangolare (7-8 caselle per lato) con la porta sul lato sud",
+      "house": {
+        "w": [7, 8],
+        "h": [7, 8]
+      },
+      "at16": {
+        "house": {
+          "w": [7, 8],
+          "h": [7, 8]
+        }
+      },
+      "at20": {
+        "house": {
+          "w": [5, 6],
+          "h": [4, 5]
+        }
+      }
+    },
+    "castle": {
+      "description": "fossato, mura con torri agli angoli, ponte levatoio e mastio di 7×7",
+      "rows": [
+        "~~~~~~~~~~~~~~~",
+        "~WWWWWWWWWWWWW~",
+        "~WWGGGGGGGGGWW~",
+        "~WGGWWWWWWWGGW~",
+        "~WGGWFFFFFWGGW~",
+        "~WGGWFFFFFWGGW~",
+        "~WGGWFFFFFWGGW~",
+        "~WGGWFFFFFWGGW~",
+        "~WGGWFFFFFWGGW~",
+        "~WGGWWWDWWWGGW~",
+        "~WGGGGGRGGGGGW~",
+        "~WGGGGGRGGGGGW~",
+        "~WWGGGGRGGGGWW~",
+        "~WWWWWWDWWWWWW~",
+        "~~~~~~~B~~~~~~~"
+      ],
+      "at16": {
+        "rows": [
+          "~~~~~~~~~~~~~~~",
+          "~WWWWWWWWWWWWW~",
+          "~WWGGGGGGGGGWW~",
+          "~WGGWWWWWWWGGW~",
+          "~WGGWFFFFFWGGW~",
+          "~WGGWFFFFFWGGW~",
+          "~WGGWFFFFFWGGW~",
+          "~WGGWFFFFFWGGW~",
+          "~WGGWFFFFFWGGW~",
+          "~WGGWWWDWWWGGW~",
+          "~WGGGGGRGGGGGW~",
+          "~WGGGGGRGGGGGW~",
+          "~WWGGGGRGGGGWW~",
+          "~WWWWWWDWWWWWW~",
+          "~~~~~~~B~~~~~~~"
+        ]
+      },
+      "at20": {
+        "rows": [
+          "~~~~~~~~~~~~~~~",
+          "~WWWWWWWWWWWWW~",
+          "~WWGGGGGGGGGWW~",
+          "~WGGGGGGGGGGGW~",
+          "~WGGGWWWWWGGGW~",
+          "~WGGGWFFFWGGGW~",
+          "~WGGGWFFFWGGGW~",
+          "~WGGGWFFFWGGGW~",
+          "~WGGGWWDWWGGGW~",
+          "~WGGGGGRGGGGGW~",
+          "~WGGGGGRGGGGGW~",
+          "~WGGGGGRGGGGGW~",
+          "~WWGGGGRGGGGWW~",
+          "~WWWWWWDWWWWWW~",
+          "~~~~~~~B~~~~~~~"
+        ]
+      }
+    },
+    "fortress": {
+      "description": "doppia cinta di mura con porte, cortile e caserma interna di 7×7",
+      "rows": [
+        "WWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWW",
+        "WWWWWWWWWWGWWW",
+        "WWWWFFFFFWGWWW",
+        "WWWWFFFFFWGWWW",
+        "WWWWFFFFFWGWWW",
+        "WWWWFFFFFWGWWW",
+        "WWWWFFFFFWGWWW",
+        "WWWWWWDWWWGWWW",
+        "WWWGGGGGGGGWWW",
+        "WWWWWWDWWWWWWW",
+        "WWWWWWRWWWWWWW",
+        "WWWWWWDWWWWWWW"
+      ],
+      "at16": {
+        "rows": [
+          "WWWWWWWWWWWWWW",
+          "WWWWWWWWWWWWWW",
+          "WWWWWWWWWWWWWW",
+          "WWWWWWWWWWGWWW",
+          "WWWWFFFFFWGWWW",
+          "WWWWFFFFFWGWWW",
+          "WWWWFFFFFWGWWW",
+          "WWWWFFFFFWGWWW",
+          "WWWWFFFFFWGWWW",
+          "WWWWWWDWWWGWWW",
+          "WWWGGGGGGGGWWW",
+          "WWWWWWDWWWWWWW",
+          "WWWWWWRWWWWWWW",
+          "WWWWWWDWWWWWWW"
+        ]
+      },
+      "at20": {
+        "rows": [
+          "WWWWWWWWWWWWW",
+          "WWWWWWWWWWWWW",
+          "WWWWWWWWWWWWW",
+          "WWWGWWWWWGWWW",
+          "WWWGWFFFWGWWW",
+          "WWWGWFFFWGWWW",
+          "WWWGWWDWWGWWW",
+          "WWWGGGGGGGWWW",
+          "WWWGGGGGGGWWW",
+          "WWWGGGGGGGWWW",
+          "WWWWWWDWWWWWW",
+          "WWWWWWRWWWWWW",
+          "WWWWWWDWWWWWW"
+        ]
+      }
+    },
+    "tower": {
+      "description": "torre circolare di 7×7 con ingresso a sud",
+      "rows": [
+        "..WWW..",
+        ".WWFWW.",
+        "WWFFFWW",
+        "WFFFFFW",
+        "WWFFFWW",
+        ".WWFWW.",
+        "..WDW.."
+      ],
+      "at16": {
+        "rows": [
+          "..WWW..",
+          ".WWFWW.",
+          "WWFFFWW",
+          "WFFFFFW",
+          "WWFFFWW",
+          ".WWFWW.",
+          "..WDW.."
+        ]
+      },
+      "at20": {
+        "rows": [
+          "..WWW..",
+          ".WWFWW.",
+          "WWFFFWW",
+          "WFFFFFW",
+          "WWFFFWW",
+          ".WWFWW.",
+          "..WDW.."
+        ]
+      }
+    },
+    "temple": {
+      "description": "sala colonnata di 10×10 con doppia porta a sud",
+      "rows": [
+        "WWWWWWWWWW",
+        "WFFFFFFFFW",
+        "WFFFFFFFFW",
+        "WFFWFFWFFW",
+        "WFFFFFFFFW",
+        "WFFFFFFFFW",
+        "WFFWFFWFFW",
+        "WFFFFFFFFW",
+        "WFFFFFFFFW",
+        "WWWWDDWWWW"
+      ],
+      "at16": {
+        "rows": [
+          "WWWWWWWWWW",
+          "WFFFFFFFFW",
+          "WFFFFFFFFW",
+          "WFFWFFWFFW",
+          "WFFFFFFFFW",
+          "WFFFFFFFFW",
+          "WFFWFFWFFW",
+          "WFFFFFFFFW",
+          "WFFFFFFFFW",
+          "WWWWDDWWWW"
+        ]
+      },
+      "at20": {
+        "rows": [
+          "WWWWWWWWW",
+          "WFFFFFFFW",
+          "WFWFWFWFW",
+          "WFFFFFFFW",
+          "WFFFFFFFW",
+          "WFWFWFWFW",
+          "WFFFFFFFW",
+          "WWWDDWWWW"
+        ]
+      }
+    },
+    "pyramid": {
+      "description": "masso di pietra di 11×11 con camera interna di 5×5 e corridoio d'accesso",
+      "rows": [
+        "WWWWWWWWWWW",
+        "WWWWWWWWWWW",
+        "WWWWWWWWWWW",
+        "WWWFFFFFWWW",
+        "WWWFFFFFWWW",
+        "WWWFFFFFWWW",
+        "WWWFFFFFWWW",
+        "WWWFFFFFWWW",
+        "WWWWWFWWWWW",
+        "WWWWWFWWWWW",
+        "WWWWWDWWWWW"
+      ],
+      "at16": {
+        "rows": [
+          "WWWWWWWWWWW",
+          "WWWWWWWWWWW",
+          "WWWWWWWWWWW",
+          "WWWFFFFFWWW",
+          "WWWFFFFFWWW",
+          "WWWFFFFFWWW",
+          "WWWFFFFFWWW",
+          "WWWFFFFFWWW",
+          "WWWWWFWWWWW",
+          "WWWWWFWWWWW",
+          "WWWWWDWWWWW"
+        ]
+      },
+      "at20": {
+        "rows": [
+          "WWWWWWWWWWW",
+          "WWWWWWWWWWW",
+          "WWWWWWWWWWW",
+          "WWWWWWWWWWW",
+          "WWWWFFFWWWW",
+          "WWWWFFFWWWW",
+          "WWWWFFFWWWW",
+          "WWWWWFWWWWW",
+          "WWWWWFWWWWW",
+          "WWWWWFWWWWW",
+          "WWWWWDWWWWW"
+        ]
+      }
+    },
+    "huts": {
+      "description": "capanna di 4×4 con porta a sud",
+      "rows": [
+        "WWWW",
+        "WFFW",
+        "WFFW",
+        "WWDW"
+      ],
+      "at16": {
+        "rows": [
+          "WWW",
+          "WFW",
+          "WDW"
+        ]
+      },
+      "at20": {
+        "rows": [
+          "WWW",
+          "WFW",
+          "WDW"
+        ]
+      }
+    },
+    "pen": {
+      "description": "recinto di 10×9 con ingresso doppio e stalla di 4×4 in un angolo",
+      "rows": [
+        "XXXXXXXXXX",
+        "XWWWWGGGGX",
+        "XWFFWGGGGX",
+        "XWFFWGGGGX",
+        "XWWDWGGGGX",
+        "XGGGGGGGGX",
+        "XGGGGGGGGX",
+        "XGGGGGGGGX",
+        "XXXXRRXXXX"
+      ],
+      "at16": {
+        "rows": [
+          "XXXXXXXXXX",
+          "XWWWWGGGGX",
+          "XWFFWGGGGX",
+          "XWWDWGGGGX",
+          "XGGGGGGGGX",
+          "XGGGGGGGGX",
+          "XGGGGGGGGX",
+          "XXXXRRXXXX"
+        ]
+      },
+      "at20": {
+        "rows": [
+          "XXXXXXXXXX",
+          "XWWWWGGGGX",
+          "XWFFWGGGGX",
+          "XWWDWGGGGX",
+          "XGGGGGGGGX",
+          "XGGGGGGGGX",
+          "XGGGGGGGGX",
+          "XXXXRRXXXX"
+        ]
+      }
+    },
+    "barracks": {
+      "description": "due sale di 7×7 affiancate, ciascuna con la propria porta a sud",
+      "rows": [
+        "WWWWWWWWWWWWWW",
+        "WFFFFFWWFFFFFW",
+        "WFFFFFWWFFFFFW",
+        "WFFFFFWWFFFFFW",
+        "WFFFFFWWFFFFFW",
+        "WFFFFFWWFFFFFW",
+        "WWWDWWWWWWDWWW"
+      ],
+      "at16": {
+        "rows": [
+          "WWWWWWWWWWWWWW",
+          "WFFFFFWWFFFFFW",
+          "WFFFFFWWFFFFFW",
+          "WFFFFFWWFFFFFW",
+          "WFFFFFWWFFFFFW",
+          "WFFFFFWWFFFFFW",
+          "WWWDWWWWWWDWWW"
+        ]
+      },
+      "at20": {
+        "rows": [
+          "WWWWWWWWWWW",
+          "WFFFFWFFFFW",
+          "WFFFFDFFFFW",
+          "WFFFFWFFFFW",
+          "WWDWWWWWDWW"
+        ]
+      }
+    },
+    "well": {
+      "description": "pozzo di 3×3 lastricato attorno a una casella d'acqua",
+      "rows": [
+        "RRR",
+        "R~R",
+        "RRR"
+      ],
+      "at16": {
+        "rows": [
+          "RRR",
+          "R~R",
+          "RRR"
+        ]
+      },
+      "at20": {
+        "rows": [
+          "RRR",
+          "R~R",
+          "RRR"
+        ]
+      }
+    }
+  }
+}

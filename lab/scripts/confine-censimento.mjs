@@ -175,7 +175,7 @@ const FILES = {
   'sight.ts': ['P', 'la linea di vista nel terreno e nei voxel'],
   'situation.ts': ['S', 'il tavolo della Direzione'],
   'societydata.ts': ['P', 'lo schema, il validatore e il ripiego sul seme di world.society'],
-  'stamps.ts': [{ D: 262, M: 384 }, 'timbri: le forme e i nomi dei ruoli sono dominio, la posa, i lotti e il porto motore', r],
+  'stamps.ts': [{ D: 48, P: 215, M: 530 }, 'timbri: le 10 forme sono nel seme (world.stamps, ADR-0441); qui schema/validatore, posa, lotti, porto e procedure dungeon/lair', r],
   'stations.ts': ['M', 'le stazioni'],
   'steps.ts': ['P', 'il lavoro a passi'],
   'store.ts': ['P', 'il magazzino dei moduli'],

@@ -6,6 +6,7 @@ import { Rng } from './rng';
 import { runeGlyph } from './runes';
 import { internalName, italianName } from './internalNames';
 import { isThing, thingItem, thingModule, thingWeight } from './moving';
+import type { StampDef } from './stamps';
 import type { ItemDef, ItemSpec, EnvironmentDef, LootTable, MagicRune, ModuleEntry, Recipe, Spell } from './types';
 
 export const CATEGORY_GLYPHS: Record<string, string> = {
@@ -38,6 +39,8 @@ export class Content {
   recipes: Recipe[] = [];
   loot: Record<string, LootTable> = {};
   layouts: Record<string, EnvironmentDef> = {};
+  /** Stamp shapes from data modules (`world.stamps`, T779): current shapes and custom shapes written by the Cartographer. */
+  stamps: Record<string, StampDef> = {};
   /** Magic runes by token, incantations by sequence of tokens ("fuoco luce"). */
   runes: Record<string, MagicRune> = {};
   spells: Record<string, Spell> = {};
@@ -56,6 +59,7 @@ export class Content {
     this.recipes = [];
     this.loot = {};
     this.layouts = {};
+    this.stamps = {};
     this.runes = {};
     this.spells = {};
     for (const m of modules) {
@@ -107,6 +111,7 @@ export class Content {
       this.recipes.push(...(man.recipes ?? []));
       Object.assign(this.loot, man.loot ?? {});
       Object.assign(this.layouts, man.layouts ?? {});
+      Object.assign(this.stamps, man.stamps ?? {});
       Object.assign(this.runes, man.runes ?? {});
       Object.assign(this.spells, man.spells ?? {});
     }

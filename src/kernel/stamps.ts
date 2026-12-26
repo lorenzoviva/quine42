@@ -1,18 +1,31 @@
 // Structure stamps: castles with moats and drawbridges, fortresses, wizard towers, temples, pyramids,
-// hut villages, stables, barracks, dungeons, dragon lairs. Models cannot draw a castle cell by cell
-// (they cannot count); the Cartographer only says "a castle here" in its layout program
-// ({type: "stamp", shape: "castle"}) and the kernel draws it with the world's own tile codes.
-// The harbour (T443, ADR-0230) is not a pattern: it finds a shore, lays a pier from it out to where the water is deep and sets reefs off it.
+// hut villages, stables, barracks, dungeons, dragon lairs, and custom shapes written by the Cartographer.
+// Models cannot draw a castle cell by cell (they cannot count); the Cartographer only says "a castle here"
+// in its layout program ({type: "stamp", shape: "castle"}) and the kernel draws it with the world's own tile codes.
+// Ten shapes live as data in the seed module `world.stamps` (T779; earlier generations `at20` and `at16` are read from
+// the bundled seed, K4); `dungeon`, `lair` and `harbour` (T443, ADR-0230) remain procedures in the kernel.
 
+import seedStampsManifest from '../../universe/modules/world.stamps/manifest.json';
 import { MEDIUM_OVERHANG, STRUCTURE_VPT, TILE, type SizeTier } from '../mj/classes';
 import { isCrossingTerrain } from './crossings';
 import { crossingOf, terrainPhysics } from './nature';
+import { reservedName } from './paths';
 import { onTerrace } from './relief';
 import type { Rng } from './rng';
 import type { TerrainDef } from './types';
 
+/** The three procedural stamps that stay in the kernel (`dungeon`, `lair`, `harbour`): never redefined as data. */
+export const PROCEDURAL_STAMPS = ['dungeon', 'lair', 'harbour'] as const;
+export type ProceduralStampShape = (typeof PROCEDURAL_STAMPS)[number];
+
+/** The ten data shapes shipped in the seed module `world.stamps` (T779). */
+export const DATA_STAMP_SHAPES = ['house', 'castle', 'fortress', 'tower', 'temple', 'pyramid', 'huts', 'pen', 'barracks', 'well'] as const;
+
+/** All built-in stamp shapes of the seed, in canonical order (data shapes + procedural shapes). */
 export const STAMP_SHAPES = ['house', 'castle', 'fortress', 'tower', 'temple', 'pyramid', 'huts', 'pen', 'barracks', 'dungeon', 'lair', 'well', 'harbour'] as const;
-export type StampShape = (typeof STAMP_SHAPES)[number];
+export type BuiltinStampShape = (typeof STAMP_SHAPES)[number];
+/** Any stamp shape id: built-in or a custom shape defined in a universe's `world.stamps` module. */
+export type StampShape = BuiltinStampShape | (string & {});
 
 /** Roles a stamp draws with (ids since T310b, `ruoli-timbri`); resolved from the palette when the program does not say. */
 export interface StampCodes {
@@ -32,6 +45,26 @@ export interface StampCodes {
 }
 
 export const STAMP_ROLES: Array<keyof StampCodes> = ['wall', 'floor', 'door', 'water', 'bridge', 'ground', 'road', 'rock', 'fence', 'pier', 'reef'];
+
+/** One letter per role in a data stamp's `rows` grid (`.` leaves the ground unchanged). */
+export const STAMP_LETTERS: Readonly<Record<keyof StampCodes, string>> = {
+  wall: 'W',
+  floor: 'F',
+  door: 'D',
+  water: '~',
+  bridge: 'B',
+  ground: 'G',
+  road: 'R',
+  rock: 'K',
+  fence: 'X',
+  pier: 'P',
+  reef: 'E',
+};
+
+/** Reverse lookup from a single character in `rows` to its stamp role. */
+export const STAMP_LETTER_ROLE: Readonly<Record<string, keyof StampCodes>> = Object.fromEntries(
+  Object.entries(STAMP_LETTERS).map(([role, ch]) => [ch, role as keyof StampCodes]),
+);
 
 /**
  * The codes of this world that play each role: by layer, by the terrain's id (the seed's, English since the contract 0.2) and by its
@@ -103,6 +136,11 @@ export interface StampCut {
    * and hold a Medium structure whole; absent, those of before, of 3 × 3 and 4 × 3, as the places of before were drawn.
    */
   metric?: boolean;
+  /**
+   * The universe's stamp definitions (`world.stamps`, T779): used for new/metric places and custom shapes written by the Cartographer;
+   * earlier generations (`at20`, `at16`) of the seed's ten shapes are always read from the bundled seed (`SEED_STAMPS`, K4).
+   */
+  stamps?: Readonly<Record<string, StampDef>>;
 }
 
 /** The codes of a world by how a body crosses them (T443): the harbour lays its pier from what is walked over what is swum. */
@@ -186,12 +224,12 @@ export const lotHolds = (tiles: readonly number[], side: number, t: SizeTier, me
   Math.max(tiles[0] ?? 0, tiles[1] ?? 0) <= side + (metric && t === 'medium' ? 2 * MEDIUM_OVERHANG : 0);
 
 /**
- * The size of the structure the lot of each shape holds at `STRUCTURE_VPT` (T407): the tiles of that size (`tilesOf`) fit in the lot,
+ * The size of the structure the lot of each built-in shape holds at `STRUCTURE_VPT` (T407): the tiles of that size (`tilesOf`) fit in the lot,
  * walls included, both ways; a structure the Cartographer asks larger goes down to it (`claimSizes`). `building`: lots under 5 tiles, the
  * class `building` of a small house (2.5 tiles), in a plan of before; in a plan from the metre (T718, `StampCut.metric`) the huts and the
  * stable of a pen are 4 × 4 and hold the Medium structure. The shapes without a lot have none.
  */
-export const STAMP_SIZES: Readonly<Record<StampShape, SizeTier | 'building' | undefined>> = {
+export const STAMP_SIZES: Readonly<Record<BuiltinStampShape, SizeTier | 'building' | undefined>> = {
   house: 'large',
   castle: 'large',
   fortress: 'large',
@@ -207,239 +245,347 @@ export const STAMP_SIZES: Readonly<Record<StampShape, SizeTier | 'building' | un
   harbour: undefined,
 };
 
-/**
- * The pattern of a shape (role per cell; null = leave the ground as it is): at `STRUCTURE_VPT` the buildings hold the structure of
- * `STAMP_SIZES` (T407), at TILE the patterns of before (`patternAt20`). `metric` (T718, a plan from the metre): the huts and the stable of a
- * pen are 4 × 4, the Medium structure's least lot (`MEDIUM_LOT`).
- */
-export function shapePattern(shape: StampShape, rng: Rng, vpt: number = STRUCTURE_VPT, metric = false): Pat {
-  // The harbour has no pattern: it is laid on the shore it finds (`harbour`).
-  if (shape === 'harbour') return grid(1, 1);
-  if (vpt === TILE) return patternAt20(shape, rng);
-  switch (shape) {
-    case 'huts': {
-      if (!metric) return patternAt20(shape, rng);
-      // A hut that holds the Medium structure, the one-room house of 4 × 4 (T718).
-      const p = grid(MEDIUM_LOT, MEDIUM_LOT);
-      house(p, 0, 0, MEDIUM_LOT, MEDIUM_LOT);
-      return p;
-    }
-    case 'pen': {
-      if (!metric) return patternAt20(shape, rng);
-      // A paddock fenced in, with a stable of 4 × 4 in a corner (T718): the Medium structure stands on it whole.
-      const p = grid(10, 9, 'ground');
-      rect(p, 0, 0, 9, 8, 'fence', 'ground');
-      p[8][4] = 'road';
-      p[8][5] = 'road';
-      house(p, 1, 1, MEDIUM_LOT, MEDIUM_LOT);
-      return p;
-    }
-    case 'house': {
-      // A Large structure is 6.25 tiles at 16: a building of 7 or 8 a side, walls included.
-      const p = grid(7 + rng.int(2), 7 + rng.int(2));
-      house(p, 0, 0, p[0].length, p.length);
-      return p;
-    }
-    case 'castle': {
-      // Moat, curtain wall with corner towers, a drawbridge at the gate, a keep of 7 × 7 in the courtyard.
-      const p = grid(15, 15, 'ground');
-      rect(p, 0, 0, 14, 14, 'water');
-      rect(p, 1, 1, 13, 13, 'wall', 'ground');
-      for (const [x, y] of [[1, 1], [12, 1], [1, 12], [12, 12]]) rect(p, x, y, x + 1, y + 1, 'wall', 'wall');
-      house(p, 4, 3, 7, 7);
-      p[13][7] = 'door';
-      p[14][7] = 'bridge';
-      for (let y = 10; y <= 12; y++) p[y][7] = 'road';
-      return p;
-    }
-    case 'fortress': {
-      // Two rings of walls, a courtyard of 8 × 8 with a barracks of 7 × 7 in its corner, a gate in each ring. 14 a side: its walls keep
-      // off the border of the place (`stamp`), so the gates of the place are reached around it.
-      const p = grid(14, 14, 'ground');
-      rect(p, 0, 0, 13, 13, 'wall', 'wall');
-      rect(p, 2, 2, 11, 11, 'wall', 'ground');
-      p[13][6] = 'door';
-      p[12][6] = 'road';
-      p[11][6] = 'door';
-      house(p, 3, 3, 7, 7);
-      return p;
-    }
-    case 'temple': {
-      // A hall of 10 × 10 with two rows of columns: a Huge structure is 9.375 tiles at 16.
-      const p = grid(10, 10);
-      rect(p, 0, 0, 9, 9, 'wall', 'floor');
-      for (const y of [3, 6]) for (const x of [3, 6]) p[y][x] = 'wall';
-      p[9][4] = 'door';
-      p[9][5] = 'door';
-      return p;
-    }
-    case 'pyramid': {
-      // The chamber of 5 × 5 and its corridor: a building of 7 × 9 inside the stone.
-      const p = grid(11, 11, 'wall');
-      for (let y = 3; y <= 7; y++) for (let x = 3; x <= 7; x++) p[y][x] = 'floor';
-      for (let y = 8; y <= 9; y++) p[y][5] = 'floor';
-      p[10][5] = 'door';
-      return p;
-    }
-    case 'barracks': {
-      // Two halls of 7 × 7 wall to wall, a door each on the yard: two lots, one structure each.
-      const p = grid(14, 7);
-      house(p, 0, 0, 7, 7);
-      house(p, 7, 0, 7, 7);
-      return p;
-    }
-    case 'dungeon': {
-      // Rock with four rooms dug out, one towards each corner, and corridors between them; one way in from the south. Rooms towards the
-      // corners keep the dug floor 7 tiles or more each way, what a Large structure needs.
-      const p = grid(14, 14, 'rock');
-      const rooms: Array<[number, number, number, number]> = [];
-      for (let k = 0; k < 4; k++) {
-        const w = 3 + rng.int(2);
-        const h = 3 + rng.int(2);
-        const x = k % 2 === 0 ? 1 + rng.int(3) : 13 - w - rng.int(3);
-        const y = k < 2 ? 1 + rng.int(3) : 12 - h - rng.int(3);
-        rooms.push([x, y, w, h]);
-        for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) p[yy][xx] = 'floor';
-      }
-      const centre = (r: [number, number, number, number]) => [r[0] + (r[2] >> 1), r[1] + (r[3] >> 1)];
-      const dig = (a: number[], b: number[]) => {
-        for (let x = Math.min(a[0], b[0]); x <= Math.max(a[0], b[0]); x++) p[a[1]][x] = 'floor';
-        for (let y = Math.min(a[1], b[1]); y <= Math.max(a[1], b[1]); y++) p[y][b[0]] = 'floor';
-      };
-      for (let k = 1; k < rooms.length; k++) dig(centre(rooms[k - 1]), centre(rooms[k]));
-      const last = centre(rooms[rooms.length - 1]);
-      dig(last, [last[0], 12]);
-      p[13][last[0]] = 'door';
-      return p;
-    }
-    default:
-      return patternAt20(shape, rng);
-  }
+// --- Stamp data schema, bundled seed (K4) and validator (T779) ------------------------------------------------------------------------
+
+/** A data pattern for one generation: a fixed grid of role letters (`rows`), or a rectangular house of drawn size (`w` then `h`). */
+export type StampPatternSpec =
+  | { rows: string[] }
+  | { house: { w: [number, number]; h: [number, number] } };
+
+/** A stamp shape entry in `Manifest.stamps` (`world.stamps/manifest.json`, T779). */
+export interface StampDef {
+  /** Short description of the shape (shown to the Cartographer). */
+  description?: string;
+  /** Fixed grid of role letters (`STAMP_LETTERS`, `.` leaves ground as is). Mutually exclusive with `house`. */
+  rows?: string[];
+  /** Parametric rectangular house with south-centre door, width and height drawn in order (`w` then `h`). Mutually exclusive with `rows`. */
+  house?: { w: [number, number]; h: [number, number] };
+  /** Earlier generations (K4): read only from the bundled seed (`SEED_STAMPS`) for plans before T407 (`at20`) and before T718 (`at16`). */
+  at20?: StampPatternSpec;
+  at16?: StampPatternSpec;
 }
 
-/** The patterns of before T407, for the plans of before (`ChunkPlan.vpt` absent): their buildings were cut for structures at 20. */
-function patternAt20(shape: StampShape, rng: Rng): Pat {
-  switch (shape) {
-    case 'house': {
-      const p = grid(5 + rng.int(2), 4 + rng.int(2));
-      house(p, 0, 0, p[0].length, p.length);
-      return p;
-    }
-    case 'castle': {
-      // Moat, curtain wall with corner towers, a drawbridge at the gate, a keep in the courtyard.
-      const p = grid(15, 15, 'ground');
-      rect(p, 0, 0, 14, 14, 'water');
-      rect(p, 1, 1, 13, 13, 'wall', 'ground');
-      for (const [x, y] of [[1, 1], [12, 1], [1, 12], [12, 12]]) rect(p, x, y, x + 1, y + 1, 'wall', 'wall');
-      house(p, 5, 4, 5, 5);
-      p[13][7] = 'door';
-      p[14][7] = 'bridge';
-      for (let y = 9; y <= 12; y++) p[y][7] = 'road';
-      return p;
-    }
-    case 'fortress': {
-      const p = grid(13, 13, 'ground');
-      rect(p, 0, 0, 12, 12, 'wall', 'wall');
-      rect(p, 2, 2, 10, 10, 'wall', 'ground');
-      for (let y = 3; y <= 9; y++) for (let x = 3; x <= 9; x++) p[y][x] = 'ground';
-      p[12][6] = 'door';
-      p[11][6] = 'road';
-      p[10][6] = 'door';
-      house(p, 4, 3, 5, 4);
-      return p;
-    }
-    case 'tower': {
-      const p = grid(7, 7);
-      for (let y = 0; y < 7; y++)
-        for (let x = 0; x < 7; x++) {
-          const d = Math.hypot(x - 3, y - 3);
-          if (d <= 3.2) p[y][x] = d > 2.2 ? 'wall' : 'floor';
-        }
-      p[6][3] = 'door';
-      return p;
-    }
-    case 'temple': {
-      const p = grid(9, 8);
-      rect(p, 0, 0, 8, 7, 'wall', 'floor');
-      for (const y of [2, 5]) for (const x of [2, 4, 6]) p[y][x] = 'wall';
-      p[7][4] = 'door';
-      p[7][3] = 'door';
-      return p;
-    }
-    case 'pyramid': {
-      const p = grid(11, 11, 'wall');
-      for (let y = 4; y <= 6; y++) for (let x = 4; x <= 6; x++) p[y][x] = 'floor';
-      for (let y = 7; y <= 9; y++) p[y][5] = 'floor';
-      p[10][5] = 'door';
-      return p;
-    }
-    case 'huts': {
-      const p = grid(3, 3);
-      rect(p, 0, 0, 2, 2, 'wall', 'floor');
-      p[2][1] = 'door';
-      return p;
-    }
-    case 'pen': {
-      // A paddock fenced in, with a small stable in a corner.
-      const p = grid(10, 8, 'ground');
-      rect(p, 0, 0, 9, 7, 'fence', 'ground');
-      p[7][4] = 'road';
-      p[7][5] = 'road';
-      house(p, 1, 1, 4, 3);
-      return p;
-    }
-    case 'barracks': {
-      const p = grid(11, 5);
-      rect(p, 0, 0, 10, 4, 'wall', 'floor');
-      for (let y = 1; y < 4; y++) p[y][5] = 'wall';
-      p[2][5] = 'door';
-      p[4][2] = 'door';
-      p[4][8] = 'door';
-      return p;
-    }
-    case 'dungeon': {
-      // Rock with rooms dug out and corridors between them; one way in from the south.
-      const p = grid(14, 14, 'rock');
-      const rooms: Array<[number, number, number, number]> = [];
-      for (let k = 0; k < 4; k++) {
-        const w = 3 + rng.int(2);
-        const h = 3 + rng.int(2);
-        const x = 1 + rng.int(14 - w - 2);
-        const y = 1 + rng.int(14 - h - 3);
-        rooms.push([x, y, w, h]);
-        for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) p[yy][xx] = 'floor';
-      }
-      const centre = (r: [number, number, number, number]) => [r[0] + (r[2] >> 1), r[1] + (r[3] >> 1)];
-      const dig = (a: number[], b: number[]) => {
-        for (let x = Math.min(a[0], b[0]); x <= Math.max(a[0], b[0]); x++) p[a[1]][x] = 'floor';
-        for (let y = Math.min(a[1], b[1]); y <= Math.max(a[1], b[1]); y++) p[y][b[0]] = 'floor';
-      };
-      for (let k = 1; k < rooms.length; k++) dig(centre(rooms[k - 1]), centre(rooms[k]));
-      const last = centre(rooms[rooms.length - 1]);
-      dig(last, [last[0], 12]);
-      p[13][last[0]] = 'door';
-      return p;
-    }
-    case 'lair': {
-      // A cave in the rock: an irregular hollow and a mouth.
-      const p = grid(12, 10, 'rock');
-      for (let y = 1; y < 9; y++)
-        for (let x = 1; x < 11; x++) {
-          const d = Math.hypot((x - 5.5) / 4.5, (y - 4.5) / 3.6);
-          if (d < 0.75 + rng.next() * 0.25) p[y][x] = 'ground';
-        }
-      for (let y = 5; y < 10; y++) p[y][5] = 'ground';
-      p[9][6] = 'ground';
-      return p;
-    }
-    case 'well': {
-      const p = grid(3, 3, 'road');
-      p[1][1] = 'water';
-      return p;
-    }
-    case 'harbour':
-      return grid(1, 1);
+/** Ceilings enforced by the validator on `Manifest.stamps` (K2, rule 2). */
+export const STAMP_LIMITS = {
+  maxShapes: 64,
+  minSide: 1,
+  maxSide: 16,
+  minHouse: MEDIUM_LOT,
+  maxHouse: 16,
+  maxDesc: 160,
+} as const;
+
+export const STAMP_ID_RE = /^[a-z][a-z0-9_-]{1,31}$/;
+const STAMP_CTRL_RE = /[\r\n\t<>]/;
+const WALKABLE_ROLES: ReadonlySet<keyof StampCodes> = new Set(['ground', 'road', 'bridge', 'door', 'pier', 'floor']);
+
+/** The seed's ten stamp shapes in their three generations, read once from the bundled manifest (single source of truth, K4). */
+export const SEED_STAMPS: Readonly<Record<string, StampDef>> = (seedStampsManifest as unknown as { stamps: Record<string, StampDef> }).stamps;
+
+/** Whether `shape` is one of the kernel's procedural stamps (`dungeon`, `lair`, `harbour`). */
+export const isProceduralStamp = (shape: string): shape is ProceduralStampShape =>
+  shape === 'dungeon' || shape === 'lair' || shape === 'harbour';
+
+/** Whether `shape` is known: a procedural kernel stamp, one of the seed's ten shapes, or a custom shape in `stamps`. */
+export const hasStampShape = (shape: string, stamps?: Readonly<Record<string, StampDef>>): boolean =>
+  isProceduralStamp(shape) || Object.hasOwn(SEED_STAMPS, shape) || (!!stamps && Object.hasOwn(stamps, shape));
+
+/** All known stamp shape ids for a universe (built-ins first, then any custom shapes from `stamps`). */
+export function knownStampShapes(stamps?: Readonly<Record<string, StampDef>>): string[] {
+  const out: string[] = [...STAMP_SHAPES];
+  if (stamps) {
+    for (const id of Object.keys(stamps)) if (!out.includes(id)) out.push(id);
   }
+  return out;
+}
+
+/** Reads a data stamp pattern into a role grid, consuming the exact RNG draws declared (`0` for `rows`, `2` for `house`: `w` then `h`). */
+export function patternFromData(spec: StampPatternSpec | StampDef, rng: Rng): Pat {
+  if ('rows' in spec && Array.isArray(spec.rows)) {
+    return spec.rows.map((row) => [...row].map((ch) => (ch === '.' ? null : (STAMP_LETTER_ROLE[ch] ?? null))));
+  }
+  if ('house' in spec && spec.house) {
+    const [w0, w1] = spec.house.w;
+    const [h0, h1] = spec.house.h;
+    const w = w0 + rng.int(w1 - w0 + 1);
+    const h = h0 + rng.int(h1 - h0 + 1);
+    const p = grid(w, h);
+    house(p, 0, 0, w, h);
+    return p;
+  }
+  return grid(1, 1);
+}
+
+const isPlainObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const letterHelp = (): string => `${Object.entries(STAMP_LETTERS).map(([r, l]) => `${l}=${r}`).join(', ')}, .=lascia`;
+
+/**
+ * Validates one stamp pattern (`rows` or `house`). Unless `historical` is true (for `at20`/`at16`), enforces rule 10 and metre-scale lot
+ * invariants: every indoor floor cell enclosed by walls/doors, every building lot at least `MEDIUM_LOT × MEDIUM_LOT` with at least one
+ * door, and every door and indoor floor reachable on foot from outside the stamp box.
+ */
+export function stampPatternErrors(raw: unknown, at: string, opts: { historical?: boolean } = {}): string[] {
+  if (!isPlainObj(raw)) return [`${at}: deve essere un oggetto con "rows" o "house"`];
+  const hasRows = raw.rows !== undefined;
+  const hasHouse = raw.house !== undefined;
+  if (hasRows && hasHouse) return [`${at}: usa "rows" oppure "house", non entrambi`];
+  if (!hasRows && !hasHouse) return [`${at}: richiede "rows" (griglia di lettere) oppure "house"`];
+
+  if (hasHouse) {
+    const h = raw.house;
+    if (!isPlainObj(h)) return [`${at}.house: deve essere { w: [min, max], h: [min, max] }`];
+    const errs: string[] = [];
+    const minAllowed = opts.historical ? 3 : STAMP_LIMITS.minHouse;
+    for (const axis of ['w', 'h'] as const) {
+      const pair = h[axis];
+      if (!Array.isArray(pair) || pair.length !== 2 || !Number.isInteger(pair[0]) || !Number.isInteger(pair[1])) {
+        errs.push(`${at}.house.${axis}: coppia di interi [min, max]`);
+        continue;
+      }
+      const [lo, hi] = pair as [number, number];
+      if (lo < minAllowed || hi > STAMP_LIMITS.maxHouse || lo > hi) {
+        errs.push(`${at}.house.${axis}: intervallo non valido (${lo}..${hi}, ammesso ${minAllowed}..${STAMP_LIMITS.maxHouse})`);
+      }
+    }
+    return errs;
+  }
+
+  // Fixed grid: `rows`.
+  const rows = raw.rows;
+  if (!Array.isArray(rows) || rows.length < STAMP_LIMITS.minSide || rows.length > STAMP_LIMITS.maxSide) {
+    return [`${at}.rows: lista di ${STAMP_LIMITS.minSide}..${STAMP_LIMITS.maxSide} righe (un luogo è 18×18 con 1 casella di bordo)`];
+  }
+  const ph = rows.length;
+  let pw = 0;
+  const pat: Pat = [];
+  let nonEmpty = 0;
+  for (let y = 0; y < ph; y++) {
+    if (typeof rows[y] !== 'string') return [`${at}.rows[${y}]: deve essere una stringa`];
+    const chars = [...rows[y]];
+    if (y === 0) {
+      pw = chars.length;
+      if (pw < STAMP_LIMITS.minSide || pw > STAMP_LIMITS.maxSide) {
+        return [`${at}.rows: larghezza ${pw} fuori intervallo (${STAMP_LIMITS.minSide}..${STAMP_LIMITS.maxSide})`];
+      }
+    } else if (chars.length !== pw) {
+      return [`${at}.rows: riga ${y + 1} lunga ${chars.length}, attesa ${pw} (tutte le righe devono avere la stessa lunghezza)`];
+    }
+    const row: Array<keyof StampCodes | null> = [];
+    for (let x = 0; x < pw; x++) {
+      const ch = chars[x];
+      if (ch === '.') {
+        row.push(null);
+      } else if (Object.hasOwn(STAMP_LETTER_ROLE, ch)) {
+        row.push(STAMP_LETTER_ROLE[ch]);
+        nonEmpty++;
+      } else {
+        return [`${at}.rows: lettera sconosciuta «${ch}» alla riga ${y + 1}, colonna ${x + 1} (ammesse: ${letterHelp()})`];
+      }
+    }
+    pat.push(row);
+  }
+  if (!nonEmpty) return [`${at}.rows: griglia vuota (solo ".")`];
+  if (opts.historical) return [];
+
+  const errs: string[] = [];
+  const DIRS4: Array<[number, number]> = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const DIRS8: Array<[number, number]> = [...DIRS4, [1, 1], [-1, -1], [1, -1], [-1, 1]];
+
+  // 1. Every indoor floor cell must be enclosed by walls/doors/floor (never on the outer edge or adjacent to outdoor cells).
+  let unenclosed = false;
+  for (let y = 0; y < ph && !unenclosed; y++) {
+    for (let x = 0; x < pw && !unenclosed; x++) {
+      if (pat[y][x] !== 'floor') continue;
+      if (x === 0 || y === 0 || x === pw - 1 || y === ph - 1) {
+        errs.push(`${at}: pavimento interno (F) sul bordo in (${x + 1},${y + 1}): deve essere chiuso da muri (W) o porte (D)`);
+        unenclosed = true;
+        break;
+      }
+      for (const [dx, dy] of DIRS4) {
+        const nb = pat[y + dy][x + dx];
+        if (nb !== 'floor' && nb !== 'wall' && nb !== 'door') {
+          errs.push(`${at}: pavimento interno (F) non chiuso da muri (W) o porte (D) in (${x + 1},${y + 1})`);
+          unenclosed = true;
+          break;
+        }
+      }
+    }
+  }
+
+  // 2. Every connected component of indoor floor (building lot) must have a door and be at least MEDIUM_LOT × MEDIUM_LOT walls included.
+  const seenFloor = new Set<number>();
+  for (let y = 0; y < ph; y++) {
+    for (let x = 0; x < pw; x++) {
+      const start = y * pw + x;
+      if (pat[y][x] !== 'floor' || seenFloor.has(start)) continue;
+      const q = [start];
+      seenFloor.add(start);
+      let x0 = x, y0 = y, x1 = x, y1 = y;
+      let hasDoor = false;
+      while (q.length) {
+        const cur = q.pop()!;
+        const cx = cur % pw, cy = (cur - cx) / pw;
+        for (const [dx, dy] of DIRS8) {
+          const nx = cx + dx, ny = cy + dy;
+          if (nx < 0 || ny < 0 || nx >= pw || ny >= ph) continue;
+          const r = pat[ny][nx];
+          const n = ny * pw + nx;
+          if (r === 'floor') {
+            if (!seenFloor.has(n) && Math.abs(dx) + Math.abs(dy) === 1) {
+              seenFloor.add(n);
+              q.push(n);
+            }
+            x0 = Math.min(x0, nx); y0 = Math.min(y0, ny); x1 = Math.max(x1, nx); y1 = Math.max(y1, ny);
+          } else if (r === 'wall' || r === 'door') {
+            if (r === 'door' && Math.abs(dx) + Math.abs(dy) === 1) hasDoor = true;
+            x0 = Math.min(x0, nx); y0 = Math.min(y0, ny); x1 = Math.max(x1, nx); y1 = Math.max(y1, ny);
+          }
+        }
+      }
+      if (!hasDoor) errs.push(`${at}: edificio senza porta (D) accanto al pavimento interno (F)`);
+      const lw = x1 - x0 + 1, lh = y1 - y0 + 1;
+      if (narrowLot(lw, lh)) {
+        errs.push(`${at}: edificio di ${lw}×${lh} caselle (almeno ${MEDIUM_LOT}×${MEDIUM_LOT} muri compresi, per una struttura Media)`);
+      }
+    }
+  }
+
+  // 3. Rule 10: every door and every indoor floor cell must be reachable on foot from outside the stamp's bounding box.
+  const gw = pw + 2, gh = ph + 2;
+  const reached = new Uint8Array(gw * gh);
+  const walkableCell = (gx: number, gy: number): boolean => {
+    if (gx === 0 || gy === 0 || gx === gw - 1 || gy === gh - 1) return true;
+    const role = pat[gy - 1][gx - 1];
+    return role === null || WALKABLE_ROLES.has(role);
+  };
+  const bfs = [0];
+  reached[0] = 1;
+  for (let head = 0; head < bfs.length; head++) {
+    const cur = bfs[head];
+    const gx = cur % gw, gy = (cur - gx) / gw;
+    for (const [dx, dy] of DIRS4) {
+      const nx = gx + dx, ny = gy + dy;
+      if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+      const ni = ny * gw + nx;
+      if (reached[ni] || !walkableCell(nx, ny)) continue;
+      reached[ni] = 1;
+      bfs.push(ni);
+    }
+  }
+  let shut = false;
+  for (let y = 0; y < ph && !shut; y++) {
+    for (let x = 0; x < pw && !shut; x++) {
+      const role = pat[y][x];
+      if ((role === 'door' || role === 'floor') && !reached[(y + 1) * gw + (x + 1)]) {
+        errs.push(`${at}: una porta o un interno non è raggiungibile dall'esterno del timbro (lascia un varco, una strada o un ponte nei muri, recinti e fossati)`);
+        shut = true;
+      }
+    }
+  }
+
+  return errs;
+}
+
+/** Validates one stamp shape definition (id + pattern + optional description and historical generations). */
+export function stampShapeErrors(id: string, raw: unknown, opts: { allowBuiltin?: boolean } = {}): string[] {
+  const errs: string[] = [];
+  if (typeof id !== 'string' || !STAMP_ID_RE.test(id) || reservedName(id)) {
+    return [`timbro «${String(id)}»: id non valido (2-32 caratteri: lettere minuscole, cifre, "-" o "_")`];
+  }
+  if (isProceduralStamp(id)) {
+    return [`timbro «${id}»: è una procedura del kernel e non si definisce nei dati`];
+  }
+  if (!opts.allowBuiltin && Object.hasOwn(SEED_STAMPS, id)) {
+    return [`timbro «${id}»: è già una forma del seme`];
+  }
+  const at = `timbro «${id}»`;
+  if (!isPlainObj(raw)) return [`${at}: deve essere un oggetto`];
+  if (raw.description !== undefined) {
+    if (typeof raw.description !== 'string' || !raw.description.trim() || raw.description.length > STAMP_LIMITS.maxDesc || STAMP_CTRL_RE.test(raw.description)) {
+      errs.push(`${at}.description: testo breve tra 1 e ${STAMP_LIMITS.maxDesc} caratteri`);
+    }
+  }
+  errs.push(...stampPatternErrors(raw, at));
+  if (raw.at20 !== undefined) errs.push(...stampPatternErrors(raw.at20, `${at}.at20`, { historical: true }));
+  if (raw.at16 !== undefined) errs.push(...stampPatternErrors(raw.at16, `${at}.at16`, { historical: true }));
+  return errs;
+}
+
+/** Validates `Manifest.stamps` (K2, rule 2): map of shape id → `StampDef` within `STAMP_LIMITS`. */
+export function stampsErrors(raw: unknown): string[] {
+  if (!isPlainObj(raw)) return ['stamps: deve essere un oggetto (id → forma di timbro)'];
+  const entries = Object.entries(raw);
+  if (entries.length > STAMP_LIMITS.maxShapes) return [`stamps: al più ${STAMP_LIMITS.maxShapes} forme (sono ${entries.length})`];
+  const errs: string[] = [];
+  for (const [id, def] of entries) {
+    errs.push(...stampShapeErrors(id, def, { allowBuiltin: true }));
+    if (errs.length >= 12) break;
+  }
+  return errs.slice(0, 12);
+}
+
+// --- Procedural patterns (`dungeon`, `lair`) — untouched by T779 ----------------------------------------------------------------------
+
+function dungeonPattern(rng: Rng, vpt: number): Pat {
+  const at20 = vpt === TILE;
+  const p = grid(14, 14, 'rock');
+  const rooms: Array<[number, number, number, number]> = [];
+  for (let k = 0; k < 4; k++) {
+    const w = 3 + rng.int(2);
+    const h = 3 + rng.int(2);
+    const x = at20 ? 1 + rng.int(14 - w - 2) : k % 2 === 0 ? 1 + rng.int(3) : 13 - w - rng.int(3);
+    const y = at20 ? 1 + rng.int(14 - h - 3) : k < 2 ? 1 + rng.int(3) : 12 - h - rng.int(3);
+    rooms.push([x, y, w, h]);
+    for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) p[yy][xx] = 'floor';
+  }
+  const centre = (r: [number, number, number, number]) => [r[0] + (r[2] >> 1), r[1] + (r[3] >> 1)];
+  const dig = (a: number[], b: number[]) => {
+    for (let x = Math.min(a[0], b[0]); x <= Math.max(a[0], b[0]); x++) p[a[1]][x] = 'floor';
+    for (let y = Math.min(a[1], b[1]); y <= Math.max(a[1], b[1]); y++) p[y][b[0]] = 'floor';
+  };
+  for (let k = 1; k < rooms.length; k++) dig(centre(rooms[k - 1]), centre(rooms[k]));
+  const last = centre(rooms[rooms.length - 1]);
+  dig(last, [last[0], 12]);
+  p[13][last[0]] = 'door';
+  return p;
+}
+
+function lairPattern(rng: Rng): Pat {
+  // A cave in the rock: an irregular hollow and a mouth.
+  const p = grid(12, 10, 'rock');
+  for (let y = 1; y < 9; y++)
+    for (let x = 1; x < 11; x++) {
+      const d = Math.hypot((x - 5.5) / 4.5, (y - 4.5) / 3.6);
+      if (d < 0.75 + rng.next() * 0.25) p[y][x] = 'ground';
+    }
+  for (let y = 5; y < 10; y++) p[y][5] = 'ground';
+  p[9][6] = 'ground';
+  return p;
+}
+
+/**
+ * The pattern of a shape (role per cell; null = leave the ground as it is):
+ * - `harbour`, `dungeon`, `lair` are procedures in the kernel;
+ * - earlier generations (`vpt === TILE`, or `!metric`) of the seed's ten shapes are read from the bundled seed (`SEED_STAMPS`, K4);
+ * - current (`metric`) places and custom shapes written by the Cartographer read from `stamps` (`world.stamps`), falling back to `SEED_STAMPS`.
+ */
+export function shapePattern(
+  shape: StampShape,
+  rng: Rng,
+  vpt: number = STRUCTURE_VPT,
+  metric = false,
+  stamps?: Readonly<Record<string, StampDef>>,
+): Pat {
+  if (shape === 'harbour') return grid(1, 1);
+  if (shape === 'dungeon') return dungeonPattern(rng, vpt);
+  if (shape === 'lair') return lairPattern(rng);
+  const seed = Object.hasOwn(SEED_STAMPS, shape) ? SEED_STAMPS[shape] : undefined;
+  const own = stamps && Object.hasOwn(stamps, shape) ? stamps[shape] : undefined;
+  let spec: StampPatternSpec | StampDef | undefined;
+  if (vpt === TILE) spec = seed?.at20 ?? own;
+  else if (!metric) spec = seed?.at16 ?? own;
+  else spec = own ?? seed;
+  return spec ? patternFromData(spec, rng) : grid(1, 1);
 }
 
 /**
@@ -452,7 +598,7 @@ function patternAt20(shape: StampShape, rng: Rng): Pat {
 export function stamp(cells: string[], w: number, h: number, fixed: Set<number> | undefined, shape: StampShape, codes: StampCodes, rng: Rng, on?: string, cut?: StampCut): boolean {
   if (shape === 'harbour') return !!harbour(cells, w, h, fixed, codes, rng, cut);
   const vpt = cut?.vpt ?? STRUCTURE_VPT;
-  const pat = shapePattern(shape, rng, vpt, cut?.metric === true);
+  const pat = shapePattern(shape, rng, vpt, cut?.metric === true, cut?.stamps);
   const apart = vpt !== TILE;
   const ph = pat.length;
   const pw = pat[0].length;

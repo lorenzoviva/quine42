@@ -17,7 +17,7 @@
 // and mirrors of each rule.
 
 import { Rng } from './rng';
-import { stamp, STAMP_ROLES, STAMP_SHAPES, type StampCodes, type StampCut, type StampShape } from './stamps';
+import { hasStampShape, knownStampShapes, stamp, STAMP_ROLES, type StampCodes, type StampCut, type StampDef, type StampShape } from './stamps';
 import { internalName } from './internalNames';
 import { onTerrace } from './relief';
 
@@ -310,10 +310,15 @@ class SequenceRunner extends Runner {
 }
 
 class StampRunner extends Runner {
-  constructor(private node: { shape: StampShape; codes?: Partial<StampCodes>; on?: string; count?: number }) {
+  constructor(
+    private node: { shape: StampShape; codes?: Partial<StampCodes>; on?: string; count?: number },
+    stamps?: Readonly<Record<string, StampDef>>,
+  ) {
     super(Math.max(1, Math.min(6, node.count ?? 1)));
-    this.node = { ...node, shape: stampShape(node.shape) as StampShape };
-    if (!(STAMP_SHAPES as readonly string[]).includes(this.node.shape)) throw new MjError(`stamp: forma sconosciuta "${node.shape}" (note: ${STAMP_SHAPES.join(', ')})`);
+    this.node = { ...node, shape: stampShape(node.shape) };
+    if (!hasStampShape(this.node.shape, stamps)) {
+      throw new MjError(`stamp: forma sconosciuta "${node.shape}" (note: ${knownStampShapes(stamps).join(', ')})`);
+    }
   }
   go(g: MjGrid, rng: Rng): boolean {
     if (this.count >= (this.limit ?? 1)) return false;
@@ -338,7 +343,7 @@ class MarkovRunner extends Runner {
   }
 }
 
-export function compile(node: MjNode, depth = 0): Runner {
+export function compile(node: MjNode, depth = 0, stamps?: Readonly<Record<string, StampDef>>): Runner {
   if (depth > 12) throw new MjError('programma troppo annidato');
   if (!node || typeof node !== 'object') throw new MjError('nodo non valido');
   switch (node.type) {
@@ -350,11 +355,11 @@ export function compile(node: MjNode, depth = 0): Runner {
     case 'path':
       return new PathRunner(node, node.steps);
     case 'stamp':
-      return new StampRunner(node);
+      return new StampRunner(node, stamps);
     case 'sequence':
     case 'markov': {
       if (!Array.isArray(node.children) || !node.children.length) throw new MjError(`nodo ${node.type} senza figli`);
-      const children = node.children.map((c) => compile(c, depth + 1));
+      const children = node.children.map((c) => compile(c, depth + 1, stamps));
       return node.type === 'sequence' ? new SequenceRunner(children) : new MarkovRunner(children);
     }
     default:
@@ -364,7 +369,7 @@ export function compile(node: MjNode, depth = 0): Runner {
 
 /** Runs a program on the grid (in place). Returns the number of steps taken. */
 export function run(node: MjNode, g: MjGrid, seed: number, maxSteps = 4000): number {
-  const root = compile(node);
+  const root = compile(node, 0, g.cut?.stamps);
   root.reset();
   const rng = new Rng(seed);
   let steps = 0;
@@ -386,16 +391,16 @@ const cellsOf = (row: string) => row.match(/\[[^\]]*\]|./g) ?? [];
  * types that do not exist. Small mistakes are mended (missing output cells become '*' = keep,
  * extra ones are cut); what cannot be understood is dropped. Returns null if nothing is left.
  */
-export function repairProgram(node: unknown, notes: string[] = [], depth = 0): MjNode | null {
+export function repairProgram(node: unknown, notes: string[] = [], depth = 0, stamps?: Readonly<Record<string, StampDef>>): MjNode | null {
   const n = node as any;
   if (!n || typeof n !== 'object' || depth > 12) return null;
   if (n.type === 'sequence' || n.type === 'markov') {
-    const children = (Array.isArray(n.children) ? n.children : []).map((c: unknown) => repairProgram(c, notes, depth + 1)).filter(Boolean);
+    const children = (Array.isArray(n.children) ? n.children : []).map((c: unknown) => repairProgram(c, notes, depth + 1, stamps)).filter(Boolean);
     return children.length ? { type: n.type, children } : null;
   }
   if (n.type === 'stamp') {
-    const shape = stampShape(n.shape) as StampShape;
-    if (!(STAMP_SHAPES as readonly string[]).includes(shape)) return notes.push(`forma sconosciuta "${n.shape}" rimossa`), null;
+    const shape = stampShape(n.shape);
+    if (!hasStampShape(shape, stamps)) return notes.push(`forma sconosciuta "${n.shape}" rimossa`), null;
     // A role in the Italian of before T310b (`muro`) is the one it means (`wall`).
     const codes = Object.fromEntries(Object.entries(n.codes ?? {}).map(([k, v]) => [internalName('ruoli-timbri', k), v]).filter(([k, v]) => (STAMP_ROLES as string[]).includes(k as string) && typeof v === 'string' && v.length === 1));
     return { type: 'stamp', shape, ...(Object.keys(codes).length ? { codes } : {}), ...(typeof n.on === 'string' ? { on: n.on } : {}), ...(Number.isInteger(n.count) ? { count: Math.max(1, Math.min(6, n.count)) } : {}) };

@@ -8,6 +8,7 @@ import type { AgentId, Bible, Council } from './council';
 import { wordsOf } from './council';
 import { designEnvironments } from './cartography';
 import { repairProgram } from '../mj';
+import { SEED_STAMPS, stampShapeErrors, type StampDef } from '../stamps';
 import { bibleBreaks, cleanBible, metaBreak } from '../fourthwall';
 import { internalFields, internalName } from '../internalNames';
 import { FORGE_KINDS, type ForgeKind } from './forge';
@@ -413,8 +414,14 @@ async function genesisCover(c: Council, palette: Record<string, TerrainDef>, bas
   }
 }
 
-/** How the kernel tries an environment (`validateEnvironment` on the drafts of trial); `strata`, the terrains of the strata its program may write (T478). */
-export type EnvironmentCheck = (id: string, def: EnvironmentDef, palette: Record<string, TerrainDef>, strata?: Record<string, TerrainDef>) => string[];
+/** How the kernel tries an environment (`validateEnvironment` on the drafts of trial); `strata` and `stamps` are those written alongside it (T478, T779). */
+export type EnvironmentCheck = (
+  id: string,
+  def: EnvironmentDef,
+  palette: Record<string, TerrainDef>,
+  strata?: Record<string, TerrainDef>,
+  stamps?: Readonly<Record<string, StampDef>>,
+) => string[];
 
 /**
  * What came with the cards before the Genesis (T295, ADR-0170), as its agents are told: the Artist every model and sound by name and class
@@ -605,36 +612,58 @@ async function bornGenesis(
     }
   }
 
-  // Environments: the Cartographer writes them as rewrite programs; the kernel test-runs each one.
+  // Environments: the Cartographer writes them as rewrite programs (and optional new stamp shapes, T779); the kernel test-runs each one.
   const layouts: Record<string, EnvironmentDef> = {};
+  const stampsPath = 'modules/world.stamps/manifest.json';
+  const baseStamps: Record<string, StampDef> = (() => {
+    try {
+      const parsed = JSON.parse(base[stampsPath] ?? '{}');
+      return parsed?.stamps && typeof parsed.stamps === 'object' ? { ...SEED_STAMPS, ...parsed.stamps } : { ...SEED_STAMPS };
+    } catch {
+      return { ...SEED_STAMPS };
+    }
+  })();
+  const addedStamps: Record<string, StampDef> = {};
   let feedback = '';
   for (let round = 0; round < 2 && Object.keys(layouts).length < 4; round++) {
-    const designed = await designEnvironments(c, palette, feedback, brought?.music, geography, breath, opts.planets);
+    const activeStamps = Object.keys(addedStamps).length ? { ...baseStamps, ...addedStamps } : baseStamps;
+    const designed = await designEnvironments(c, palette, feedback, brought?.music, geography, breath, opts.planets, activeStamps);
     const problems: string[] = [];
-    for (const d of designed) {
+    for (const s of designed.stamps) {
+      if (Object.hasOwn(baseStamps, s.id) || Object.hasOwn(addedStamps, s.id)) {
+        problems.push(`timbro «${s.id}»: esiste già`);
+        continue;
+      }
+      const se = stampShapeErrors(s.id, s.def);
+      if (se.length) problems.push(...se);
+      else addedStamps[s.id] = s.def;
+    }
+    const trialStamps = Object.keys(addedStamps).length ? { ...baseStamps, ...addedStamps } : baseStamps;
+    for (const d of designed.environments) {
       if ('error' in d) {
         problems.push(d.error);
         continue;
       }
       const notes: string[] = [];
-      const repaired = repairProgram(d.def.program, notes);
+      const repaired = repairProgram(d.def.program, notes, 0, trialStamps);
       if (!repaired) {
         problems.push(`${d.id}: nessuna regola comprensibile`);
         continue;
       }
       if (notes.length) c.say('kernel', 'corregge', `${d.id}: ${notes.slice(0, 3).join('; ')}`, 'cartographer');
       d.def.program = repaired;
-      const e = checkEnvironment(d.id, d.def, palette);
+      const e = checkEnvironment(d.id, d.def, palette, undefined, trialStamps);
       if (e.length) problems.push(...e);
       else layouts[d.id] = d.def;
     }
     feedback = problems.join('; ');
-    c.say('cartographer', 'propone', `ambienti: ${Object.values(layouts).map((l) => l.name).join(', ') || 'nessuno valido'}`);
+    c.say('cartographer', 'propone', `ambienti: ${Object.values(layouts).map((l) => l.name).join(', ') || 'nessuno valido'}${Object.keys(addedStamps).length ? `; timbri nuovi: ${Object.keys(addedStamps).join(', ')}` : ''}`);
     if (problems.length) c.say('kernel', 'scarta', problems.slice(0, 3).join('; '), 'cartographer');
   }
 
   // What lies under the ground (T478, ADR-0249): the terrains of the strata and, for each environment, the program of its strata.
-  const under = Object.keys(layouts).length ? await designStrata(c, layouts, palette, checkEnvironment, theme) : { strata: {}, programs: {} };
+  const finalStamps = Object.keys(addedStamps).length ? { ...baseStamps, ...addedStamps } : baseStamps;
+  const under = Object.keys(layouts).length ? await designStrata(c, layouts, palette, checkEnvironment, theme, finalStamps) : { strata: {}, programs: {} };
   for (const [id, program] of Object.entries(under.programs)) layouts[id]!.strata = program;
 
   const cast = await c.ask<{ modules: Array<{ type?: string; request?: string }> }>(
@@ -681,9 +710,14 @@ async function bornGenesis(
     const lp = 'modules/world.layouts/manifest.json';
     const lm = JSON.parse(base[lp]);
     // Too few environments make a monotonous world: previous ones that fit any age and the new terrains stay.
-    const keep = Object.keys(layouts).length < 3 ? Object.entries<EnvironmentDef>(lm.layouts ?? {}).filter(([id, def]) => TIMELESS_LAYOUTS.has(id) && !layouts[id] && !checkEnvironment(id, def, palette).length) : [];
+    const keep = Object.keys(layouts).length < 3 ? Object.entries<EnvironmentDef>(lm.layouts ?? {}).filter(([id, def]) => TIMELESS_LAYOUTS.has(id) && !layouts[id] && !checkEnvironment(id, def, palette, undefined, finalStamps).length) : [];
     lm.layouts = { ...layouts, ...Object.fromEntries(keep) };
     files[lp] = JSON.stringify(lm, null, 2) + '\n';
+  }
+  if (Object.keys(addedStamps).length) {
+    const sm = JSON.parse(base[stampsPath] ?? '{"id":"world.stamps","name":"Timbri","kind":"data","version":"0.1.0","stamps":{}}');
+    sm.stamps = { ...(sm.stamps ?? {}), ...addedStamps };
+    files[stampsPath] = JSON.stringify(sm, null, 2) + '\n';
   }
   return { files, cast: [...moduli.slice(0, 14), ...rides], wandererPrompt: style.protagonist, palette, ...(naturePatch ? { naturePatch } : {}) };
 }
@@ -779,6 +813,7 @@ export async function designStrata(
   palette: Record<string, TerrainDef>,
   checkEnvironment: EnvironmentCheck,
   theme: string,
+  stamps?: Readonly<Record<string, StampDef>>,
 ): Promise<{ strata: Record<string, TerrainDef>; programs: Record<string, string> }> {
   let own: Record<string, TerrainDef> = {};
   const programs: Record<string, string> = {};
@@ -817,7 +852,7 @@ export async function designStrata(
     for (const e of Array.isArray(raw.environments) ? raw.environments : []) {
       const id = typeof e?.id === 'string' ? e.id : '';
       if (!wanted.includes(id) || programs[id] || typeof e.program !== 'string') continue;
-      const errs = checkEnvironment(id, { ...layouts[id]!, strata: e.program }, palette, all);
+      const errs = checkEnvironment(id, { ...layouts[id]!, strata: e.program }, palette, all, stamps);
       if (errs.length) problems.push(...errs.slice(0, 2));
       else programs[id] = e.program;
     }

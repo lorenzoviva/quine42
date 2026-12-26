@@ -154,23 +154,27 @@ export function prepareUniverse(files: FileMap, seed: FileMap): { files: FileMap
   return { files: up.files, changes, updated: up.updated, applied: ported.applied };
 }
 
-const KEYED = ['tiles', 'layouts', 'runes', 'spells'] as const;
+const KEYED = ['tiles', 'layouts', 'runes', 'spells', 'stamps'] as const;
+const KEPT_PLACE_MAPS = ['layouts', 'stamps'] as const;
 
 /**
- * The seed's manifest as a universe takes it (T407, ADR-0211): an environment it already has stays as it is (its places were laid out
- * with its program, their plans keep their edits per tile), the rest is the seed's. What is not JSON, or has no environments, is the seed's.
+ * The seed's manifest as a universe takes it (T407, ADR-0211; T779 for `stamps`): an environment or a stamp shape it already has stays
+ * as it is (its places were laid out with it, their plans keep their edits per tile), only the new entries arrive from the seed.
+ * What is not JSON, or has neither environments nor stamps, is the seed's.
  */
 export function keepEnvironments(mine: string, seed: string): string {
   try {
     const m = JSON.parse(mine);
     const s = JSON.parse(seed);
-    const own = m?.layouts, next = s?.layouts;
-    if (!own || typeof own !== 'object' || !next || typeof next !== 'object') return seed;
     let kept = false;
-    for (const [id, v] of Object.entries(own)) {
-      if (!(id in next) || JSON.stringify(next[id]) === JSON.stringify(v)) continue;
-      next[id] = v;
-      kept = true;
+    for (const field of KEPT_PLACE_MAPS) {
+      const own = m?.[field], next = s?.[field];
+      if (!own || typeof own !== 'object' || Array.isArray(own) || !next || typeof next !== 'object' || Array.isArray(next)) continue;
+      for (const [id, v] of Object.entries(own)) {
+        if (!(id in next) || JSON.stringify(next[id]) === JSON.stringify(v)) continue;
+        next[id] = v;
+        kept = true;
+      }
     }
     if (!kept) return seed;
     const out = JSON.stringify(s, null, 2) + '\n';

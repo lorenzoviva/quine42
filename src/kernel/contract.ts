@@ -967,6 +967,7 @@ export const MANIFEST_FIELDS = {
   recipes: { kinds: 'data', checks: '', writes: ['content.recipes', 'content.define', 'craft.free', 'craft.judge'], doc: 'The recipes.' },
   loot: { kinds: 'data', checks: '', writes: ['content.recipes', 'rune.invent'], doc: 'The loot tables.' },
   layouts: { kinds: 'data', checks: 'validateEnvironment', writes: ['genesis.layouts', 'genesis.strata', 'cartographer.environment', 'environment.recut'], doc: 'The environments: each its program and, where it has them, `strata`, `street`, `biome`, `band`, `grid`, `air`.' },
+  stamps: { kinds: 'data', checks: 'stampsErrors', writes: ['author', 'genesis.layouts', 'cartographer.environment'], doc: 'The stamp shapes of the environments: fixed grids of role letters (`rows`) or parametric houses (`house`), with the earlier generations (`at20`, `at16`) read from the bundled seed.' },
   distributions: { kinds: 'data', checks: 'distributionsErrors', writes: ['genesis.distributions', 'library.region'], doc: 'The weights of the roles of a region.' },
   commons: { kinds: 'data', checks: 'distributionsErrors', writes: ['genesis.distributions', 'library.region'], doc: 'The commons: the free environments outside the regions.' },
   bricks: { kinds: 'data', checks: 'brickSetErrors', writes: ['author', 'set.brick'], doc: 'A structural set: the bricks a complex is woven of, each its program in `bricks/`.' },
