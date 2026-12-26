@@ -326,6 +326,62 @@ describe('the bench with the cases of the seed', () => {
     expect(run.run!.errori.join()).toMatch(/non cambia nulla/);
   });
 
+  // T788 (ADR-0447): the scene of a case is a place planned. Before, `world.set_tile` and `world.place` answered no on the bench, and a case that
+  // looked at the ground showed nothing.
+  it('the scene is a place planned: what a module does to the ground is done, a thing is put down, and a case watches a tile', async () => {
+    const k = await boot();
+    const manifest: Manifest = { id: 'mech.selciato', name: 'Selciato', kind: 'system', logic: 'logic.lua', ui: { id: 'selciato', title: 'Selciato', elements: [{ type: 'button', id: 'posa', label: 'Posa' }, { type: 'text', label: 'Fatto', field: 'paving.done' }] } };
+    const logic = [
+      'local M = {}',
+      'function M.on_ui(user, action)',
+      '  local p = world.player_pos()',
+      '  local x, y = math.floor(p.x), math.floor(p.y)',
+      '  local laid = world.set_tile(x + 1, y, "p")',
+      '  local id, why = world.place("object.crate", x + 0.5, y + 1.5)',
+      '  ecs.set(user, "paving", { done = laid, crate = id ~= nil, why = why or "" })',
+      'end',
+      'return M',
+    ].join('\n');
+    const { cases, errors } = cleanCases([{ title: 'Si posa il selciato', story: 'Un pulsante, una casella di sentiero e una cassa.', steps: [{ type: 'button', action: 'posa' }], duration: 0.5, watch: ['tile:1,0', 'paving.done', 'paving.crate', 'paving.why', 'tile:9,9', 'niente'] }], manifest.ui, 9);
+    expect(errors).toEqual([]);
+    // A tile out of the scene and a word that is no field are left out.
+    expect(cases[0].watch).toEqual(['tile:1,0', 'paving.done', 'paving.crate', 'paving.why']);
+    const before = JSON.stringify(k.files);
+    const run = await k.runBenchCase(manifest, logic, cases[0]);
+    expect(run.errori).toEqual([]);
+    expect(run.prima['tile:1,0']).toBe('g');
+    expect(run.dopo).toMatchObject({ 'tile:1,0': 'p', 'paving.done': true, 'paving.crate': true, 'paving.why': '' });
+    expect(run.cambiati).toContain('tile:1,0');
+    // Nothing of it reaches the universe: the place of the scene is the miniature's own.
+    expect(JSON.stringify(k.files)).toBe(before);
+    expect(k.tileAt(1, 0)).not.toBe('p');
+    expect(fieldLabel('tile:1,0')).toBe('terreno (1, 0)');
+  });
+
+  it('a step uses a thing of the scene: one of its actions by its id, or what the kernel says when it has none', async () => {
+    const k = await boot();
+    const manifest: Manifest = { id: 'mech.more', name: 'More', kind: 'system', logic: 'logic.lua', ui: { id: 'more', title: 'More', elements: [{ type: 'text', label: 'Salute', field: 'needs.health' }] } };
+    // The bramble of the seed: «Raccogli le more» is `gather`, and what it leaves on the bush is `harvested.yes`.
+    const action = seed(k, 'object.bush').manifest.actions![0].id;
+    const { cases, errors } = cleanCases(
+      [
+        { title: 'Si raccolgono le more', story: 'x', entities: [{ module: 'object.bush', x: 1, y: 0 }], steps: [{ type: 'act', entity: 0, action }], duration: 0.5, watch: ['0:harvested.yes'] },
+        { title: 'Un’azione che non c’è', story: 'x', entities: [{ module: 'object.bush', x: 1, y: 0 }], steps: [{ type: 'act', entity: 0, action: 'vola' }, { type: 'act', entity: 3 }], duration: 0.5, watch: ['0:harvested.yes'] },
+      ],
+      manifest.ui,
+      1,
+    );
+    expect(errors).toEqual([]);
+    expect(cases[0].steps).toEqual([{ type: 'act', entity: 0, action }]);
+    const picked = await k.runBenchCase(manifest, 'return {}', cases[0]);
+    expect(picked.errori).toEqual([]);
+    expect(picked.prima['0:harvested.yes']).toBe(null);
+    expect(picked.dopo['0:harvested.yes']).toBe(true);
+    const wrong = await k.runBenchCase(manifest, 'return {}', cases[1]);
+    expect(wrong.errori.join(' · ')).toMatch(/passo 1: «vola» non è un'azione di quella cosa \(gather\)/);
+    expect(wrong.errori.join(' · ')).toMatch(/passo 2: nella scena non c'è la cosa 3/);
+  });
+
   it('says the watched fields in words', () => {
     const scene = { tiles: [], entities: [{ name: 'Rovo', color: '#0f0', radius: 0.45, individual: false, fire: false }] };
     expect(fieldLabel('needs.health')).toBe('salute');

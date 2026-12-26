@@ -36,6 +36,8 @@ export function engineerPicker(id: string, value: EngineerTier, route: AiRoute |
       `Ingegnere ${chosen.name}: il codice delle cose nuove, le riparazioni e le meccaniche le scrive ${modelName(chosen.model)}${chosen.ceiling === undefined ? ', il modello del Concilio' : ''}. ` +
       `Una richiesta, con una correzione, costa circa ${usd(chosen.perRequest)}` +
       (chosen.ceiling === undefined ? '' : `; arrivata al tetto di ${dollars(chosen.ceiling)}, continua il modello del Concilio`) +
+      // A mechanic in turns (T788): its own cost and its own ceiling, past which nobody goes on.
+      (chosen.turns ? `. Una meccanica la scrive a turni, fino a ${chosen.turns.turns}, provandola sul banco: circa ${usd(chosen.turns.usual)}, al più ${dollars(chosen.turns.ceiling)}` : '') +
       `; ${payer}`;
   };
   select.onchange = onChange;

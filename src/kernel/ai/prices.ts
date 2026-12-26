@@ -126,13 +126,26 @@ export const SUBSCRIPTION_PRICES: Record<string, Price> = {
   'abbonamento-antigravity': { input: 0, output: 0, cached: 0, note: 'abbonamento (Antigravity)' },
 };
 
+/**
+ * A model as the lists name it. Google's name (`models/…`) and OpenRouter's (`google/…`) of the same model: the same price.
+ * Anthropic's on OpenRouter (`anthropic/claude-opus-5.5`, T397) has a dot where ours has a hyphen.
+ */
+const listed = (model: string): string => model.replace(/^(models|google)\//, '').replace(/^anthropic\/(claude-[a-z]+-\d+)\.(\d+)$/, '$1-$2');
+
 export function priceOf(model: string, date = new Date().toISOString().slice(0, 10)): Price | undefined {
-  // Google's name (`models/…`) and OpenRouter's (`google/…`) of the same model: the same price.
-  // Anthropic's on OpenRouter (`anthropic/claude-opus-5.5`, T397) has a dot where ours has a hyphen.
-  const id = model.replace(/^(models|google)\//, '').replace(/^anthropic\/(claude-[a-z]+-\d+)\.(\d+)$/, '$1-$2');
+  const id = listed(model);
   const p = PRICES[id] ?? ESTIMATED[id] ?? DECISION_PRICES[id] ?? SUBSCRIPTION_PRICES[id];
   if (!p) return undefined;
   return p.until && p.next && date >= p.until ? { ...p.next } : p;
+}
+
+/**
+ * What a token of the prompt costs when a call writes it to the cache, per million (T788): Anthropic's list for a Claude (five minutes),
+ * for any other model as the input (no other route says what it wrote). Undefined for a model without a price.
+ */
+export function writePriceOf(model: string, date?: string): number | undefined {
+  // `ANTHROPIC_PRICES` is declared below: read when called, never while the module loads.
+  return ANTHROPIC_PRICES[listed(model)]?.write ?? priceOf(model, date)?.input;
 }
 
 export interface Tokens {

@@ -212,6 +212,9 @@ export async function openUniverse(opts: {
   const turns = new TurnRunner(undefined, slices);
   const runner = opts.forms?.(turns) ?? turns;
   const kernel = await Kernel.boot({ files: up.files, seed: bundledFiles, store: memoryStore(), ai: models, decisions, forms: runner, chunks: new UniverseChunks(client), backend: client, past: snap.log ?? [], wasmUri: opts.wasmUri, ledger: opts.ledger, grantCap: opts.grantCap, platformFee: opts.platformFee, server: opts.server });
+  // A bench of the Forge of mechanics works in slices (T788, rule 8g): between two of them the world's own ticks have their turn, so the watcher
+  // hears them through a case, a trial, a whole request in turns.
+  kernel.benchTurn = () => new Promise<void>((r) => setImmediate(r));
   // Private or not, by value (ADR-0194): an anonymous guest is the master's to pay for only in a private universe (ADR-0188).
   kernel.privateWorld = opts.private === true;
   // Whose keys pay (T363, ADR-0197): the policy and who holds a key, by value; the kernel sorts the turn of the commons for every call.

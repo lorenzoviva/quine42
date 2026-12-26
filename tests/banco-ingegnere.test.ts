@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BenchModels, Brake, BrakeError, LocalEngineer, MOST_OUTPUT, worstCost } from '../lab/banco/ingegnere/modelli';
+import { BenchModels, Brake, BrakeError, LocalEngineer, MOST_OUTPUT, systemWritten, worstCost } from '../lab/banco/ingegnere/modelli';
 import { judge, shownOrder } from '../lab/banco/ingegnere/giudice';
 import { tryInWorld } from '../lab/banco/ingegnere/prove';
 import { REQUESTS } from '../lab/banco/ingegnere/richieste';
@@ -106,6 +106,17 @@ describe('the brake', () => {
     const call: TextCall = { agent: 'engineer', task: 'mechanic.design', system: 's', prompt: 'p', model: 'gemini-4-argon' };
     await expect(new BenchModels({ brake: new Brake(0.01), googleKey: 'finta' }).text(call)).rejects.toThrow(/freno/);
     await expect(new BenchModels({ brake: new Brake(5) }).text(call)).rejects.toThrow(/chiave/);
+  });
+
+  it('says written to the cache only the system, as the routes of the game write it (T788)', () => {
+    // A first turn: the CLI wrote the whole prompt, 37 000 tokens; the system is 71 698 characters, 27 576 tokens of them.
+    expect(systemWritten(37_000, 0, 71_698)).toBe(27_576);
+    // A turn after: the system was read, what the CLI wrote is the conversation, which the game does not write.
+    expect(systemWritten(15_500, 27_573, 71_698)).toBe(3);
+    expect(systemWritten(15_500, 27_600, 71_698)).toBe(0);
+    // Never more than what was written, and nothing without a prompt.
+    expect(systemWritten(5_000, 0, 71_698)).toBe(5_000);
+    expect(systemWritten(0, 0, 0)).toBe(0);
   });
 });
 

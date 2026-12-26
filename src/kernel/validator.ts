@@ -43,7 +43,7 @@ import { MODEL_STEPS, StallWatch, unfinished } from '../mj/stall';
 import { analyzeSound } from '../mj/soundanalysis';
 import { reservedName } from './paths';
 import { readsAim } from './aim';
-import { LUA_TABLES, eventErrors, luaApi } from './contract';
+import { BUNDLE_RE, LUA_TABLES, eventErrors, luaApi } from './contract';
 import { CAMPAIGN_FILE, readCampaign } from './campaign';
 import { internalCardsIn, internalEffect, internalFields, internalManifest, internalManifest0_5, internalName, italianName, SOLO_BEFORE_0_4 } from './internalNames';
 import { strataErrors, strataPalette, strataProgramErrors } from './strata';
@@ -525,6 +525,8 @@ export class Validator {
     if (m.events !== undefined) for (const e of eventErrors(m.events)) err(e);
     // Whether its code reads where a wanderer points (T783, ADR-0433).
     if (m.aim !== undefined && typeof m.aim !== 'boolean') err('aim deve essere true o false');
+    // The bundle it was written in (T788, ADR-0447): a plain name, the one the kernel gave.
+    if (m.bundle !== undefined && (typeof m.bundle !== 'string' || !BUNDLE_RE.test(m.bundle))) err('bundle deve essere il nome di un pacchetto (lettere minuscole, cifre e -)');
     if (m.appearance) {
       if (typeof m.appearance.glyph !== 'string' || [...m.appearance.glyph].length !== 1) err('appearance.glyph deve essere un singolo carattere');
       if (typeof m.appearance.color !== 'string') err('appearance.color mancante');
@@ -796,12 +798,13 @@ export class Validator {
    * A forged module: manifest shape, Lua that compiles, uses only the API and loads; and what looks like a vehicle is one (T487, ADR-0244:
    * `media` what the world's vehicles move on, the void only in a world of the void).
    */
-  validateForged(manifest: Manifest, logic: string, existingIds: Set<string>, opts: { system?: boolean; media?: readonly VehicleMedium[]; gap?: ApiGapContext } = {}): string[] {
+  validateForged(manifest: Manifest, logic: string, existingIds: Set<string>, opts: { system?: boolean; bare?: boolean; media?: readonly VehicleMedium[]; gap?: ApiGapContext } = {}): string[] {
     const path = `modules/${manifest.id}/manifest.json`;
     const errors = [...this.parseManifest(path, JSON.stringify(manifest)).errors, ...vehicleClaimErrors(manifest, opts.media).map((e) => `${path}: ${e}`)];
     if (existingIds.has(manifest.id)) errors.push(`id già esistente: ${manifest.id}`);
-    // Systems only from the Forge of mechanics, and only with a panel (ADR-0028).
-    if (manifest.kind !== 'entity' && manifest.kind !== 'item' && !(opts.system && manifest.kind === 'system' && manifest.ui)) errors.push(`la Fucina non può creare moduli di tipo ${manifest.kind}`);
+    // Systems only from the Forge of mechanics, and only with a panel (ADR-0028); or without one (`bare`, T788) where what one uses is a
+    // thing or a tool of its bundle.
+    if (manifest.kind !== 'entity' && manifest.kind !== 'item' && !(opts.system && manifest.kind === 'system' && (manifest.ui || opts.bare))) errors.push(`la Fucina non può creare moduli di tipo ${manifest.kind}`);
     // Its panels (T782, ADR-0430): of the kinds the kernel draws, within its ceilings. Only of what is written now: a universe that exists is read as it is.
     if (manifest.ui !== undefined) errors.push(...panelErrors(manifest.ui).map((e) => `${path}: ${e}`));
     errors.push(...this.checkLua(`modules/${manifest.id}/logic.lua`, logic));

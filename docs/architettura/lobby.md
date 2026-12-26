@@ -30,6 +30,11 @@
   lobby (`src/ui/engineertier.ts`: `#genesi-ingegnere-livello`, `#lobby-ingegnere-livello`) mostrano modello, costo di una richiesta, tetto e chi la
   paga (da soli chi gioca, il master se paga la partita, altrimenti chi la fa e, per quelle del mondo, le spese comuni: `chi` non cambia); Low
   Detail rimette `standard`. I due livelli arrivano anche a chi entra (`LOBBY_AI_FIELDS` in `src/session/files.ts`).
+  **I turni** (ADR-0447, T788): una meccanica (`mechanic.design`) si scrive a turni, provandola sul banco, solo a `max` dove risponde Opus 5.6
+  (fino a 8 turni, di solito 0,43 $, al più 0,60 $) e a `standard` dove risponde Haiku 5.5 (fino a 6, di solito 0,014 $, al più 0,10 $):
+  `ENGINEER_TURNS`, per il modello che risponde davvero (`Kernel.engineerAnswers`). Oltre quel tetto non continua nessun modello: entra l'ultima
+  stesura valida, o niente. La nota del livello lo dice dove il suo modello li ha (`EngineerTierView.turns`). A `strong` e sui modelli di Google
+  resta una chiamata, e una seconda coi motivi (→ [`concilio.md`](concilio.md)).
 
   **Il ritmo del mondo** (ADR-0188 punto 3, ADR-0196, T373): l'eccezione «solo verso il basso» alla partita in corso. Il master, in ogni momento, può
   rallentare (`slow`: la metà dei «Contenuti nuovi all'ora» dell'arricchimento, ADR-0352; le pause dello Scultore e

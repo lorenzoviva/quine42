@@ -20,6 +20,12 @@ export interface CallRecord {
   prompt: number;
   /** Of the prompt, the tokens served from the cache. */
   cached: number;
+  /**
+   * Of the prompt, the tokens this call wrote to a cache, where the route says them (T788: Anthropic's `cache_creation_input_tokens`,
+   * OpenRouter's `cache_write_tokens`): a call that follows within the life of that cache reads them at the `cached` price. Not in the
+   * file nor in the tallies: a request in turns estimates its next call with it (`EngineerRequest`).
+   */
+  written?: number;
   output: number;
   /** Reasoning tokens, billed as output. */
   thoughts: number;

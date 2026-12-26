@@ -20,6 +20,101 @@ import { vehicleMediumIn } from '../vehicleclaim';
 import { saysDrift } from '../windborne';
 import { STRATA_EXAMPLE } from '../strata';
 
+/**
+ * A mechanic as a bundle (T788, ADR-0447), as a careful engineer writes one: a lottery. Its system keeps in its store how many tickets were
+ * played and shows it to every wanderer; its stall is a thing of the world that sells the tickets and opens a board of its own; its ticket is
+ * a plain item of its pack. The ids the code names are those the kernel gives (`obj.<name>`, `item.<name>`).
+ */
+const LOTTERY_BUNDLE = {
+  name: 'Lotteria',
+  description: 'Al banco si comprano i biglietti; dalla scheda si giocano, e il borgo tiene il conto di quanti ne sono stati giocati.',
+  panel: {
+    title: 'Lotteria',
+    elements: [
+      { type: 'text', label: 'Biglietti', field: 'lottery.tickets' },
+      { type: 'text', label: 'Giocati nel borgo', field: 'lottery.played' },
+      { type: 'button', id: 'gioca', label: 'Gioca un biglietto' },
+    ],
+  },
+  logic: [
+    '-- Lotteria: i biglietti comprati al banco si giocano dalla scheda; il conto dei giocati resta nel magazzino.',
+    'local M = {}',
+    'local TICKET = "item.biglietto-della-lotteria"',
+    'local function shown(user)',
+    '  ecs.set(user, "lottery", { tickets = inventory.count(user, TICKET), played = world.store_get("played") or 0 })',
+    'end',
+    'function M.on_ui(user, action)',
+    '  if action ~= "gioca" then return nil end',
+    '  if inventory.count(user, TICKET) < 1 then',
+    '    shown(user)',
+    '    return "Non hai biglietti: si comprano al banco."',
+    '  end',
+    '  inventory.remove(user, TICKET, 1)',
+    '  world.store_set("played", (world.store_get("played") or 0) + 1)',
+    '  shown(user)',
+    '  return "Hai giocato un biglietto."',
+    'end',
+    'function M.update(dt)',
+    '  for _, w in ipairs(world.wanderers()) do shown(w.id) end',
+    'end',
+    'return M',
+  ].join('\n'),
+  cases: [
+    {
+      title: 'Si compra un biglietto',
+      story: 'Il viandante compra un biglietto al banco: la scheda ne conta uno.',
+      entities: [{ module: 'obj.banco-della-lotteria', x: 1, y: 0 }],
+      steps: [{ type: 'act', entity: 0, action: 'buy' }],
+      duration: 1,
+      watch: ['lottery.tickets'],
+      lines: [4, 5, 19],
+    },
+    {
+      title: 'Si gioca un biglietto',
+      story: 'Il viandante ha un biglietto e lo gioca: i giocati nel borgo salgono a uno.',
+      items: [{ name: 'Biglietto della lotteria' }],
+      steps: [{ type: 'button', action: 'gioca' }],
+      duration: 1,
+      watch: ['lottery.played'],
+      lines: [13, 14],
+    },
+  ],
+  things: [
+    {
+      name: 'Banco della lotteria',
+      description: 'Un banco di legno con una cassetta per i biglietti e un tabellone appeso.',
+      look: 'un banco basso di legno chiaro con una cassetta di latta sopra e una tavola scura appesa dietro, larga quanto il banco',
+      solid: true,
+      takeable: false,
+      actions: [
+        { id: 'buy', label: 'Compra un biglietto' },
+        { id: 'board', label: 'Guarda il tabellone' },
+      ],
+      logic: [
+        '-- Banco della lotteria: vende i biglietti e mostra il tabellone.',
+        'local M = {}',
+        'function M.on_act(id, user, action)',
+        '  if action == "buy" then',
+        '    inventory.add(user, "item.biglietto-della-lotteria", 1)',
+        '    return "Ecco il tuo biglietto."',
+        '  end',
+        '  if action == "board" then ui.open(user, "tabellone", { entity = id }) end',
+        '  return nil',
+        'end',
+        'function M.on_ui(user, action, value, ctx)',
+        '  if action == "chiudi" then ui.close(user) end',
+        '  return nil',
+        'end',
+        'return M',
+      ].join('\n'),
+      panels_json: JSON.stringify([
+        { id: 'tabellone', title: 'Tabellone', elements: [{ type: 'label', label: 'I biglietti giocati finora nel borgo' }, { type: 'text', label: 'Giocati', field: 'lottery.played' }, { type: 'button', id: 'chiudi', label: 'Chiudi' }] },
+      ]),
+    },
+  ],
+  pack: [{ name: 'Biglietto della lotteria', description: 'Un rettangolo di carta spessa con un numero stampato a mano.', category: 'misc', weight: 0.1, stack: 20, tags: ['biglietto'], look: 'un cartoncino color crema grande quanto un palmo' }],
+};
+
 /** Offline planet names for `genesis.atlas` (T450). */
 const PLANET_NAMES = ['Aldora', 'Crios', 'Vespera', 'Talia', 'Orione', 'Nereide', 'Solaria', 'Aurelia'];
 const SUFFIX = ['di Valmora', 'dei Sussurri', 'del Re Muto', 'delle Lanterne', 'Senza Ritorno', "dell'Eco", 'del Primo Passo', 'delle Rune', 'del Nastro', 'Immobile'];
@@ -722,6 +817,9 @@ export class MockAiModels implements AiModels, DecisionModels {
       case 'action.judge':
         return this.judgeAction(d);
       case 'mechanic.design':
+        // A mechanic that needs more than a system (T788): a lottery, with the stall that sells the tickets (a thing with a panel of its own)
+        // and the ticket (a plain item of its pack). Only where the request says a lottery: every other mechanic is the equipment below.
+        if (/lotteria/i.test(String(d.request ?? ''))) return LOTTERY_BUNDLE;
         // A careful engineer: equipment slots whose bonuses become a state of the wanderer (the slots' ids are its own words, the
         // places and the bonuses the ids of T310b; the components of 0.4 in its Lua are ported by the kernel, luaFor0_5).
         return {
@@ -803,6 +901,9 @@ export class MockAiModels implements AiModels, DecisionModels {
           const target = /\b(?:a|ad|in|nel|nella)\s+«?(\p{Lu}[^«»,.;]*?)»?\s*(?:[,.;]|$)/u.exec(t)?.[1]?.trim();
           return { reply: 'Lo dico al Narratore: la gente ci metterà mano.', task: 'venture', request: t, ...(target ? { target } : {}) };
         }
+        // A mechanic the master takes away (T788), and one asked for: «ritira la lotteria», «una meccanica: la lotteria del borgo».
+        if (/\britira\b/i.test(t)) return { reply: 'La ritiro, con ciò che era venuto con lei.', task: 'withdraw', target: t.replace(/.*\britira\s+(?:la |il |lo |l['’])?(?:meccanica |pacchetto )?(?:del |della |dello |dell['’]|di )?/i, '').replace(/[.!?]+$/, '').trim() || t, request: t };
+        if (/\bmeccanica\b/i.test(t)) return { reply: "La porto all'Ingegnere.", task: 'mechanic', request: t.replace(/^.*?\bmeccanica\b\s*:?\s*/i, '') || t };
         if (/riscolp/i.test(t)) return { reply: 'Lo dico allo Scultore.', task: 'resculpt', target: t.replace(/.*riscolpisci\s+(il |la |lo |l')?/i, '').split(' ')[0], request: t };
         if (/\brun[ae]\b/i.test(t)) return { reply: 'Eccole.', task: 'rune', runes: [t.replace(/.*\brun[ae]\s+/i, '')] };
         if (/musica|brano|canzone|melodia/i.test(t)) return { reply: 'Lo porto al Musicista.', task: 'music', request: t };

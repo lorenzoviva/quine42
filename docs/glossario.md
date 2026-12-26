@@ -3822,6 +3822,25 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «Ingegnere premium», «tier» nei testi italiani, «budget della richiesta» (i budget sono della sessione)
 - **Fermo**: le parole `standard`, `strong`, `max` su disco.
 
+### Pacchetto di moduli
+- **Inglese**: `bundle`, `CheckedBundle`, `checkBundle`, `BUNDLE_LIMITS`, `bundleOf`, `withdrawBundle`
+- **Definizione**: una meccanica con ciò che le serve per funzionare, scritta dall'Ingegnere in una risposta sola (T788, ADR-0447): il suo sistema e, accanto, al più tre cose che stanno nel mondo, tre strumenti col loro codice e un pacchetto di oggetti semplici; al più sei moduli e seicento righe di Lua. Il kernel ne fa i manifest, li controlla uno per uno e insieme (i rimandi fra loro), li prova sul banco ed entrano in un commit solo o per niente. Ogni manifest dice il nome del suo pacchetto (`bundle`): il master lo **ritira** intero, per nome.
+- **Dove vive**: `src/kernel/agents/bundles.ts`, `src/kernel/kernel.ts`
+- **Da non usare**: «pacchetto» da solo dove può voler dire il pacchetto di oggetti del Narratore (`items.*`, la manopola `packs`), «mod», «plugin», «espansione»
+- **Fermo**: il campo `bundle` dei manifest.
+
+### Ingegnere a turni
+- **Inglese**: `engineerLoop`, `ENGINEER_TURNS`, `engineerTurns`, `LOOP_LIMITS`, `turnSchema`, `LoopHost`
+- **Definizione**: il modo in cui l'Ingegnere scrive una meccanica dove il banco ha detto che rende (a `max` su Opus 5.6, a `standard` su Haiku 5.5; T788, ADR-0447): non una risposta sola ma un **turno** dopo l'altro, ognuno un JSON che mette una stesura sul **banco** e chiede al kernel i suoi cinque strumenti (`read`, `contract`, `validate`, `bench`, `submit`). Una stesura detta **prova** (`probe`) serve a quel turno e non entra mai. Turni, caratteri e dollari hanno ciascuno un tetto; oltre non continua nessun altro modello.
+- **Dove vive**: `src/kernel/agents/engineerloop.ts`, `src/kernel/agents/engineer.ts`
+- **Da non usare**: «agente autonomo», «loop» nei testi italiani, «tool use» (gli strumenti sono funzioni del kernel, il modello risponde solo un JSON)
+
+### Prova del kernel
+- **Inglese**: `tryBundle`, `Trial`, `trialRefusal`, `trialFaults`, `TRIAL_TICK_MS`
+- **Definizione**: ciò che il kernel fa da sé con una meccanica prima che entri, nel kernel in miniatura del banco e senza chiamate (T788, ADR-0447; nata nel banco di T787): un giocatore maldestro preme ogni pulsante e usa ogni cosa del pacchetto, passa un giorno, il mondo si chiude e si riapre, arriva un secondo viandante. Guarda ciò che ogni modulo ha: i guasti del codice, i campi che i pannelli mostrano, quanto costa un tick. Ciò che tiene fermo il mondo non entra; i guasti e ciò che si dimentica alla riapertura tornano all'Ingegnere.
+- **Dove vive**: `src/kernel/trial.ts`
+- **Da non usare**: «test» (i casi li scrive l'Ingegnere, la prova no), «collaudo» (è quello delle primitive del Contratto, ADR-0417)
+
 ### Via dei modelli
 - **Inglese**: `AiRoute`, `aiRoute`, `sculptorsOn`
 - **Definizione**: da dove passano le chiamate del Concilio di un mondo: la chiave di Google (`google`), OpenRouter (`openrouter`, `OpenRouterAiModels`) o, per Claude, la via diretta ad Anthropic (`anthropic`, `AiModels.modelsRoute`, ADR-0291); il kernel la sa da ciò con cui scrive e ne fa dipendere lo Scultore delle strutture (dall'1/12 Opus 5.5 su OpenRouter e Neon su Google, prima Argon; T397, ADR-0205, ADR-0293) e la stima oraria.

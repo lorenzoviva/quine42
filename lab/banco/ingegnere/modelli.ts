@@ -96,12 +96,40 @@ export interface BenchModelsOptions {
   /** The CLI (a fake one in the tests). */
   cmd?: string;
   timeoutMs?: number;
+  /**
+   * A cold cache for every request of Claude (T788): a word at the head of the system that no call before had, the same in every turn of a
+   * request. The CLI keeps its cache an hour and a run next to another reads its head; the game asks for a mechanic now and then, and
+   * finds it cold. Without it the calls are as they are.
+   */
+  cold?: string;
+}
+
+/** The head of the system for a cold cache: one line with a word made of the launch and of the request, so that its turns read what the first wrote. */
+export function coldHead(cold: string, request: unknown): string {
+  let h = 2166136261;
+  for (const c of `${cold}\n${typeof request === 'string' ? request : ''}`) h = Math.imul(h ^ c.codePointAt(0)!, 16777619);
+  return `Session ${(h >>> 0).toString(36)}.`;
 }
 
 /** The body of a call to Gemini with the most tokens it may answer with. */
 function capped(body: BodyInit | null | undefined): string {
   const b = JSON.parse(String(body)) as { generationConfig?: Record<string, unknown> };
   return JSON.stringify({ ...b, generationConfig: { ...b.generationConfig, maxOutputTokens: MOST_OUTPUT } });
+}
+
+/**
+ * The characters a token of the Engineer's system has, as the CLI counted them (T788): 71 698 characters, 27 573 tokens read from the cache
+ * at every turn after the first, on Opus 5.6 and on Haiku 5.5 alike. The share of the prompt by characters would not do: the CLI adds the
+ * schema and its own frame to the rest, which no character of the call counts.
+ */
+export const SYSTEM_CHARS_PER_TOKEN = 2.6;
+
+/**
+ * Of the tokens a call of the CLI wrote to the cache, those of the system: its tokens by its characters, less what the call read from the
+ * cache (the system, written by a turn before), never more than what was written.
+ */
+export function systemWritten(written: number, read: number, system: number): number {
+  return Math.max(0, Math.min(written, Math.round(system / SYSTEM_CHARS_PER_TOKEN) - read));
 }
 
 /** Every call of the bench by its model: `claude-…` to the subscription, the rest to Google within the brake. */
@@ -158,7 +186,8 @@ export class BenchModels implements AiModels {
   private async claude(call: TextCall, model: string): Promise<string> {
     const over = this.over.get(model);
     if (over) throw over;
-    const run = await runIsolated('claude', { task: call.task, system: call.system, prompt: call.prompt, schema: call.schema, ...(call.maxOutputTokens ? { maxOutputTokens: call.maxOutputTokens } : {}) }, { cmd: this.opts.cmd, timeoutMs: this.opts.timeoutMs ?? 15 * 60_000, choice: { model, effort: call.thinking && call.thinking !== 'off' ? call.thinking : (this.opts.effort ?? 'low') } });
+    const system = this.opts.cold ? `${coldHead(this.opts.cold, (call.data as { request?: unknown } | undefined)?.request)}\n\n${call.system}` : call.system;
+    const run = await runIsolated('claude', { task: call.task, system, prompt: call.prompt, schema: call.schema, ...(call.maxOutputTokens ? { maxOutputTokens: call.maxOutputTokens } : {}) }, { cmd: this.opts.cmd, timeoutMs: this.opts.timeoutMs ?? 15 * 60_000, choice: { model, effort: call.thinking && call.thinking !== 'off' ? call.thinking : (this.opts.effort ?? 'low') } });
     if (run.status === 'limit') {
       const e = new SubscriptionLimit(run.errore ?? 'limite', run.reset);
       this.over.set(model, e);
@@ -168,7 +197,12 @@ export class BenchModels implements AiModels {
     // What it would cost on Anthropic's API, the subscription pays it and the brake does not count it: at the list, with the head written to
     // the cache of five minutes the game's route asks for (the CLI writes one of an hour, twice the price of the prompt).
     const usd = anthropicCost(model, { input: p.input, written5m: p.written5m + p.written1h, read: p.read, output: p.output }) ?? p.usd ?? p.usdCli ?? 0;
-    const record: CallRecord = { model, agent: call.agent, task: call.task, prompt: p.input + p.written5m + p.written1h + p.read, cached: p.read, output: p.output, thoughts: 0, usd, ...(run.status === 'ok' ? {} : { failed: 'errore' as const }) };
+    // The game's routes write to the cache only the system, the stable head of the prompt; the CLI writes the whole prompt. What the record
+    // says written is the system alone, less what was read of it: so a request in turns estimates its next call here as it does in the
+    // game (T788).
+    const prompt = p.input + p.written5m + p.written1h + p.read;
+    const written = systemWritten(p.written5m + p.written1h, p.read, system.length);
+    const record: CallRecord = { model, agent: call.agent, task: call.task, prompt, cached: p.read, ...(written ? { written } : {}), output: p.output, thoughts: 0, usd, ...(run.status === 'ok' ? {} : { failed: 'errore' as const }) };
     this.onCall?.(record);
     call.onRecord?.(record);
     if (run.truncated) throw new TruncatedAnswer(call.task, model, call.maxOutputTokens ?? MOST_OUTPUT, run.errore);

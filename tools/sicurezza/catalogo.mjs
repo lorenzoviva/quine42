@@ -829,4 +829,5 @@ export const UNCOVERED = {
   'V-077': 'i suoni e gli effetti chiesti da Lua si provano sul kernel, sulle funzioni pure e sul server di sessione coi collegamenti finti: tests/sicurezza/effetti.test.ts',
   'V-078': 'i cataloghi delle ambientazioni si provano sul kernel, sulle funzioni pure e sui file che escono: tests/sicurezza/cataloghi.test.ts',
   'V-079': 'i disegni dei timbri come programmi si provano sul motore, sul layout, sul validatore, sul kernel e sui file che escono: tests/sicurezza/timbri-a-programma.test.ts',
+  'V-080': "l'Ingegnere a turni e il pacchetto di moduli si provano sul kernel con un Ingegnere a copione, sulle funzioni pure e sul banco in miniatura (nessun modello è chiamato): tests/sicurezza/ingegnere-turni.test.ts",
 };

@@ -36,7 +36,7 @@ const REGISTRY: Record<keyof typeof LUA_REGISTRY_FIELDS, [title: string, by: str
   people: ['gli individui', 'world.people, world.person'],
   ventures: ['le imprese', 'world.ventures'],
 };
-const SHAPE = { json: 'JSON', text: 'testo', choice: 'decisione chiusa' } as const;
+const SHAPE = { json: 'JSON', text: 'testo', choice: 'decisione chiusa', loop: 'JSON, a turni dove il livello lo dice' } as const;
 const MJ_KIND = { node: 'nodo', rule: 'regola', aside: 'accanto al programma', tileset: 'tileset', sound: 'suono' } as const;
 
 /** A cell of a table: a bar would close it. */
@@ -178,7 +178,7 @@ export function contractTables(): Record<string, string> {
       CENSUS.map((c) => [code(c.compito), agentName(c.agente), c.coefficiente ? `${COEFFICIENT_INFO[c.coefficiente].nome} (${code(c.coefficiente)})` : 'nessuna: la Genesi', c.tetto ? code(c.tetto) : '—', c.maxOutputTokens ? String(c.maxOutputTokens) : '—', SHAPE[c.shape], c.writes.length ? c.writes.map(code).join(', ') : '—']),
     ),
     '',
-    `${CENSUS.length} compiti: ${CENSUS.filter((c) => c.shape === 'json').length} rispondono con un JSON, ${CENSUS.filter((c) => c.shape === 'text').length} con un testo loro, ${CENSUS.filter((c) => c.shape === 'choice').length} sono decisioni chiuse; ${CENSUS.filter((c) => c.writes.length).length} scrivono nell'universo.`,
+    `${CENSUS.length} compiti: ${CENSUS.filter((c) => c.shape === 'json').length} rispondono con un JSON, ${CENSUS.filter((c) => c.shape === 'text').length} con un testo loro, ${CENSUS.filter((c) => c.shape === 'choice').length} sono decisioni chiuse, ${CENSUS.filter((c) => c.shape === 'loop').length} lavora anche a turni; ${CENSUS.filter((c) => c.writes.length).length} scrivono nell'universo.`,
   ].join('\n');
 
   return { api: api.join('\n'), globals, hooks, events, registries, asks, panels, limits, components, effects, manifest, mj, council };

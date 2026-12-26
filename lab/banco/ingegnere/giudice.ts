@@ -66,6 +66,26 @@ const SYSTEM = [
   'Answer only with JSON that matches the requested schema.',
 ].join('\n\n');
 
+/** The other modules a mechanic came with (T788: its bundle), each with what it is and its code. */
+function others(m: TrialModule): string[] {
+  const out: string[] = [];
+  for (const [path, text] of Object.entries(m.extra ?? {})) {
+    if (!path.endsWith('/manifest.json')) continue;
+    const man = JSON.parse(text) as { id: string; name: string; kind: string; description?: string; actions?: unknown; ui?: unknown; items?: Array<{ id: string; name: string }> };
+    const lua = m.extra![path.replace('manifest.json', 'logic.lua')];
+    out.push(
+      [
+        `It came with \`${man.id}\` («${man.name}», ${man.kind}): ${man.description ?? ''}`,
+        ...(man.actions ? [`Actions: ${JSON.stringify(man.actions)}`] : []),
+        ...(man.ui ? [`Panels: ${JSON.stringify(man.ui)}`] : []),
+        ...(man.items ? [`Items: ${man.items.map((i) => `${i.name} = ${i.id}`).join(', ')}`] : []),
+        ...(lua ? [`\`\`\`lua\n${lua}\n\`\`\``] : []),
+      ].join('\n'),
+    );
+  }
+  return out;
+}
+
 function said(name: string, c: Candidate): string {
   const m = c.module.manifest;
   const t = c.trial;
@@ -76,6 +96,7 @@ function said(name: string, c: Candidate): string {
     ...(m.events?.length ? [`Events it listens to: ${m.events.join(', ')}`] : []),
     ...(c.module.components && Object.keys(c.module.components).length ? [`Components the wanderer is given when the module enters: ${JSON.stringify(c.module.components)}`] : []),
     `\`\`\`lua\n${c.module.logic}\n\`\`\``,
+    ...others(c.module),
     `Its cases:\n${c.cases.map((r) => `- «${r.title}»: ${r.ok ? 'passes' : `fails (${r.errors.join('; ')})`}, before ${JSON.stringify(r.before)}, after ${JSON.stringify(r.after)}`).join('\n') || '- none'}`,
     ...(t ? [`The trial in a whole world:\n${trialText(t)}`] : []),
   ].join('\n\n');

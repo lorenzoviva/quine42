@@ -8,7 +8,7 @@
 import { cacheable, costOf, EXPLICIT_CACHE, priceOf } from './ai/prices';
 import { DEFAULT_MAX_OUTPUT_TOKENS } from './ai/models';
 import { JEV_MODEL } from './ai/decisions';
-import { ENGINEER_CEILING, ENGINEER_TASKS, engineerModel, repairEngineerTier, type EngineerTier } from './agents/engineer';
+import { ENGINEER_CEILING, ENGINEER_TASKS, engineerModel, engineerTurns, repairEngineerTier, type EngineerTier } from './agents/engineer';
 import { repairSculptorTier, sculptorsOn, type AiRoute, type SculptorAiModels, type SculptorTier } from './agents/sculptor';
 import type { AiConfig } from './types';
 import type { BudgetKey } from './universe';
@@ -97,9 +97,10 @@ export const ABSENT: Partial<Record<CoefficientKey, number>> = { lives: 0, scrip
 
 /**
  * How the answer of a task comes (T771, ADR-0417): `json`, one call whose answer follows a schema; `text`, one call whose answer is a text of its
- * own (a MarkovJunior program); `choice`, a closed decision (`via: 'decide'`, ADR-0157). A task that works by turns will say `loop`.
+ * own (a MarkovJunior program); `choice`, a closed decision (`via: 'decide'`, ADR-0157); `loop` (T788, ADR-0447), a task answered in one call
+ * with a schema or, where the tier and the model that answers say so (`ENGINEER_TURNS`), in turns of such calls with the tools of the kernel.
  */
-export type TaskShape = 'json' | 'text' | 'choice';
+export type TaskShape = 'json' | 'text' | 'choice' | 'loop';
 
 /** A row of the census: a task of the Council. */
 export interface CensusRow {
@@ -256,7 +257,9 @@ export const CENSUS: CensusRow[] = [
   { compito: 'net.design', agente: 'cartographer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta del master nella corona (il Referente): un tipo di rete nuovo entro le premesse dell’ambientazione, per i luoghi nuovi (T732)', shape: 'json', writes: [NETS], maxOutputTokens: 8_192 },
   { compito: 'terrain.cover', agente: 'cartographer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona (il Referente): la copertura di un terreno fra quelle della libreria, a mondo acceso (T545)', shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 8_192 },
   { compito: 'physics.automaton', agente: 'physicist', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta nella corona (il Referente): aggiunge, cambia o toglie un automa cellulare del mondo, entro il carico fisso (T482)', shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
-  { compito: 'mechanic.design', agente: 'engineer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta (sessioni e Referente)', shape: 'json', writes: ['modules/mech.*/**'], maxOutputTokens: 32_000 },
+  // T788 (ADR-0447): a mechanic may come as a bundle, its system with the things, the tools and the pack of items it needs; at `max` on Opus and
+  // at `standard` on Haiku the Engineer writes it in turns.
+  { compito: 'mechanic.design', agente: 'engineer', modo: 'diretta', coefficiente: 'studio', nota: 'su richiesta (sessioni e Referente): una meccanica, da sola o in un pacchetto di al più sei moduli; a turni dove il livello e il modello lo dicono', shape: 'loop', writes: ['modules/mech.*/**', ...FORGED.filter((l) => !l.startsWith('modules/npc.')), PACKS], maxOutputTokens: 32_000 },
   { compito: 'review.fourthwall', agente: 'arbiter', modo: 'indiretta', coefficiente: 'sessions', nota: 'una volta per universo, per ciò che era nato prima del filtro: a 0 restano i ritiri che il kernel decide da sé', shape: 'json', writes: NOTHING, maxOutputTokens: 8_192 },
   { compito: 'sound.compose', agente: 'musician', modo: 'diretta', coefficiente: 'pieces', nota: 'per gli ambienti senza musica; ciò che chiede il viandante non si dirada', shape: 'json', writes: MODELS, maxOutputTokens: 16_000 },
   // T410: the Scenografo's way of data, once per type of building that grows by rules.
@@ -722,13 +725,16 @@ export interface EngineerTierView {
   model: string;
   perRequest: number;
   ceiling?: number;
+  /** Where a mechanic is written in turns at this tier with this model (T788): how many at most, what it usually costs and the most it spends. */
+  turns?: { turns: number; ceiling: number; usual: number };
 }
 export function engineerTiers(ai: Pick<AiConfig, 'textModel'>, route: AiRoute = 'google', date?: string): EngineerTierView[] {
   return (Object.keys(TIER_NAMES) as EngineerTier[]).map((tier) => {
     const own = engineerModel(ai.textModel, route, tier, date);
     const model = own ?? ai.textModel;
     const perRequest = callCost(model, 'forge.code', date) + callCost(model, 'forge.fix', date);
-    return { tier, name: TIER_NAMES[tier], model, perRequest, ...(tier === 'standard' || !own ? {} : { ceiling: ENGINEER_CEILING[tier] }) };
+    const turns = engineerTurns(tier, model);
+    return { tier, name: TIER_NAMES[tier], model, perRequest, ...(tier === 'standard' || !own ? {} : { ceiling: ENGINEER_CEILING[tier] }), ...(turns ? { turns } : {}) };
   });
 }
 

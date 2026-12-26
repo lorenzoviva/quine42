@@ -925,6 +925,9 @@ export interface ManifestField {
   why?: string;
 }
 
+/** The name of a bundle (T788, ADR-0447), as the manifests of its modules say it (`bundle`): the name of its system without the family. */
+export const BUNDLE_RE = /^[a-z0-9][a-z0-9-]{0,40}$/;
+
 /** Every field of `Manifest`: a field without its row does not compile, nor a row for a field the type does not have. */
 export const MANIFEST_FIELDS = {
   id: { kinds: 'all', checks: 'parseManifest', writes: ['kernel'], doc: 'The id of the module: its family, a dot, its name (`npc.fabbro`). The kernel makes it from the name a task gave.' },
@@ -957,6 +960,7 @@ export const MANIFEST_FIELDS = {
   spot: { kinds: 'entity', checks: 'spotNamesErrors', writes: ['author'], doc: 'The spots of the nets it is made for (`road.lamp`).', why: 'the furniture of the nets is the seed\'s; a kind of net of the Council names the spots, not the things' },
   drops: { kinds: 'entity', checks: '', writes: ['author'], doc: 'The items it leaves when an item action destroys it.', why: 'a generated thing leaves what its code says' },
   origin: { kinds: 'all', checks: '', writes: ['kernel'], doc: 'Who made it: `genesi | agente | cartografo | combinazione | disco`, a task, `esempio` in the seed.' },
+  bundle: { kinds: 'system, entity, item, data', checks: 'parseManifest', writes: ['kernel'], doc: 'The bundle it was written in (`mechanic.design`): the modules that say the same name entered in one commit and are withdrawn together.' },
   tiles: { kinds: 'generator', checks: 'parseManifest, terrainErrors', writes: ['genesis.terrain', 'genesis.physics', 'genesis.cover', 'cartographer.environment', 'terrain.cover', 'physics.reshape', 'action.judge'], doc: 'The terrains: code → `id`, `name`, `color`, `solid`, `layer`, `speed`, `cross`, `depth`, `cover`, `grain`, `inset`, `align`, `cut`, `windborne`, `actions`…' },
   strata: { kinds: 'generator', checks: 'strataErrors', writes: ['genesis.strata'], doc: 'The terrains under the ground.' },
   roof: { kinds: 'generator', checks: '', writes: ['genesis.terrain'], doc: 'The colour of the roofs.' },

@@ -827,6 +827,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `spot` | entity | `spotNamesErrors` | autore | The spots of the nets it is made for (`road.lamp`). |
 | `drops` | entity | — | autore | The items it leaves when an item action destroys it. |
 | `origin` | tutti | — | kernel | Who made it: `genesi \| agente \| cartografo \| combinazione \| disco`, a task, `esempio` in the seed. |
+| `bundle` | system, entity, item, data | `parseManifest` | kernel | The bundle it was written in (`mechanic.design`): the modules that say the same name entered in one commit and are withdrawn together. |
 | `tiles` | generator | `parseManifest`, `terrainErrors` | `genesis.terrain`, `genesis.physics`, `genesis.cover`, `cartographer.environment`, `terrain.cover`, `physics.reshape`, `action.judge` | The terrains: code → `id`, `name`, `color`, `solid`, `layer`, `speed`, `cross`, `depth`, `cover`, `grain`, `inset`, `align`, `cut`, `windborne`, `actions`… |
 | `strata` | generator | `strataErrors` | `genesis.strata` | The terrains under the ground. |
 | `roof` | generator | — | `genesis.terrain` | The colour of the roofs. |
@@ -868,7 +869,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `actions` | entity | `parseManifest`, `validateEffects` | `forge.concept`, `action.judge` | What one can do to it from the menu: `id`, `label`, `requires`, `effects`. |
 | `cases` | system | `cleanCases` | `mechanic.design` | The cases of a system: small scenes the bench runs with the real code. |
 
-70 campi. Quelli che nessun compito del Concilio scrive, col motivo:
+71 campi. Quelli che nessun compito del Concilio scrive, col motivo:
 
 - `singleton`: only the modules the kernel calls by name have one
 - `persist`: what lasts for a generated module is its store (`world.store_set`): the rollback of the seed's own state is not the Council's to say
@@ -1016,7 +1017,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `net.design` | Cartografo | Richieste nello studio (`studio`) | — | 8192 | JSON | `modules/net.*/**` |
 | `terrain.cover` | Cartografo | Richieste nello studio (`studio`) | — | 8192 | JSON | `modules/world.*/manifest.json` |
 | `physics.automaton` | Fisico | Richieste nello studio (`studio`) | — | 8192 | JSON | — |
-| `mechanic.design` | Ingegnere | Richieste nello studio (`studio`) | — | 32000 | JSON | `modules/mech.*/**` |
+| `mechanic.design` | Ingegnere | Richieste nello studio (`studio`) | — | 32000 | JSON, a turni dove il livello lo dice | `modules/mech.*/**`, `modules/item.*/**`, `modules/obj.*/**`, `modules/items.*/manifest.json` |
 | `review.fourthwall` | Arbitro | Sessioni del Concilio (`sessions`) | — | 8192 | JSON | — |
 | `sound.compose` | Musicista | Brani nuovi (`pieces`) | — | 16000 | JSON | `models/*.xml`, `models/index.json` |
 | `interior.design` | Scenografo | Interni degli edifici (`interiors`) | — | 8192 | JSON | `models/index.json` |
@@ -1028,7 +1029,7 @@ che scrive un altro (la revisione dell'Arbitro rimanda, non scrive).
 | `lua.say` | Narratore | Richieste dei moduli (`scripts`) | — | 8192 | JSON | — |
 | `lua.write` | Narratore | Richieste dei moduli (`scripts`) | — | 8192 | JSON | — |
 
-85 compiti: 76 rispondono con un JSON, 3 con un testo loro, 6 sono decisioni chiuse; 64 scrivono nell'universo.
+85 compiti: 75 rispondono con un JSON, 3 con un testo loro, 6 sono decisioni chiuse, 1 lavora anche a turni; 64 scrivono nell'universo.
 <!-- /contratto:council -->
 
 ## Gli scollamenti dello studio: che fine hanno fatto

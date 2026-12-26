@@ -27,10 +27,10 @@ quindici richieste, per Google su dieci (nove per Flash avvertita); un modulo ch
 | Livello | Modello | Oggi | Avvertita | Ciclo corretto | Che cosa fare |
 |---|---|---:|---:|---:|---|
 | `standard` | Haiku 5.5 | 2,2 · 0,003 $ | 3,6 · 0,004 $ | **6,3 · 0,014 $** | **ciclo corretto**, 6 turni: è il guadagno più grande e resta sotto i due centesimi |
-| `standard` | Gemini 3.1 Flash-Lite | 1,5 · 0,018 $ | **4,3 · 0,009 $** | non provato | **chiamata sola avvertita**; il ciclo del § 7.2 fa 2,3. Quello corretto va provato prima di accenderlo (circa 0,30 $) |
+| `standard` | Gemini 3.1 Flash-Lite | 1,5 · 0,018 $ | **4,3 · 0,009 $** | provato in `T788`: perde | **chiamata sola avvertita**; il ciclo del § 7.2 fa 2,3, quello corretto col codice del gioco perde 4 confronti a 6 al doppio del prezzo ([sotto](#il-ciclo-nel-gioco-e-flash-lite-t788)) |
 | `strong` | Sonnet 5.5 | 3,5 · 0,061 $ | **6,1 · 0,061 $** | 5,9 · 0,103 $ | **chiamata sola avvertita**: il ciclo costa 1,7 volte tanto e perde 4 a 11 |
 | `strong` | Gemini 3.8 Flash | 2,1 · 0,026 $ | **5,0 · 0,034 $** | non provato | **chiamata sola avvertita**: il ciclo del § 7.2 fa 3,3 a 0,104 $, e Flash non serve quasi niente dalla cache |
-| `max` | Opus 5.6 | 6,1 · 0,275 $ | 7,3 · 0,248 $ | **7,7 · 0,433 $** | **ciclo corretto**, tetto 0,60 $: mezzo punto in più al 75 % di spesa in più, 12 confronti a 3. Se se ne fa una sola, l'avvertita |
+| `max` | Opus 5.6 | 6,1 · 0,275 $ | 7,3 · 0,248 $ | **7,7 · 0,433 $** | **ciclo corretto**, tetto 0,60 $: mezzo punto in più al 75 % di spesa in più, 12 confronti a 3. Se se ne fa una sola, l'avvertita. Nel gioco, a cache fredda, sono due turni e 0,46 $, con la regola dei soldi di un turno ([sotto](#il-ciclo-nel-gioco-e-flash-lite-t788)) |
 | `max` | Gemini 4 Argon | — | — | — | **non provato**, i soldi non bastavano. Dai token di Flash al suo prezzo: circa 0,18 $ la chiamata, 0,40 $ il ciclo corretto. Partire con la chiamata avvertita |
 
 Per `T788`: la regola della risposta 7 A, alla lettera, dice di fermarsi (il ciclo del § 7.2 non batte la chiamata sola). Il ciclo corretto sì, a `max` e su
@@ -108,6 +108,74 @@ Difetti e mancanze trovati qui, da pianificare. Questo task non ha toccato `src/
 5. **Il banco**: `world.places` vi fallisce (`Cannot read properties of undefined (reading 'config')`). E lo schema dei casi non offre all'Ingegnere il
    terreno né le cose della scena, che `cleanCases` già accetta (`terrain`, `entities`): la pesca non ha acqua e la furtività non ha abitanti. Va con il
    «banco su un luogo pianificato» di `T788`.
+
+## Il ciclo nel gioco, e Flash-Lite (T788)
+
+Data: 2026-12-26 · kernel 0.14.67 · [ADR-0447](../../../docs/adr/0447-il-pacchetto-di-moduli-e-l-ingegnere-a-turni.md). Il ciclo corretto è entrato nel kernel
+(`src/kernel/agents/engineerloop.ts`), acceso a `max` su Opus 5.6 e a `standard` su Haiku 5.5, con tre cose che questo banco non aveva: una meccanica può arrivare in un
+**pacchetto** con le sue cose, i suoi strumenti e i suoi oggetti, tutto o niente; il kernel **prova** da sé ciò che sta per entrare (la prova nel mondo di `prove.ts`, portata nel
+kernel in miniatura: `src/kernel/trial.ts`) e la dà all'Ingegnere col banco; e la chiamata sola rimanda una volta la prima risposta che in quella prova ha guasti. Due bracci nuovi
+passano dal codice del gioco (`Kernel.forgeMechanic`): `gioco` (una chiamata, e una seconda coi motivi) e `gioco-turni` (il ciclo). Le prime dieci richieste, una corsa ciascuna;
+il giudice cieco è Opus 5.6 e vede i due moduli di ogni richiesta, con le cose e gli oggetti che portano.
+
+| Riga | Braccio | Entra (alla prima) | In un pacchetto | Casi che passano | Ricorda | Voto | Chiamate | Prompt (dalla cache) | Uscita | $ a richiesta |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `standard`, Flash-Lite 3.1 | gioco | 8 (4) | 0 | 7/10 | 2/3 | 4,1 | 1,7 | 37k (81 %) | 6,5k | 0,012 |
+| | gioco-turni | 10 | 4 | 9/12 | 3/4 | 3,4 | 4,1 | 100k (84 %) | 10,9k | 0,022 |
+| `standard`, Haiku 5.5 | gioco | 8 (4) | 2 | 13/17 | 2/3 | 4,2 | 1,6 | 56k (65 %) | 10,1k | 0,008 |
+| | gioco-turni | 10 | 1 | 18/18 | 4/4 | 5,2 | 4,0 | 168k (64 %) | 11,2k | 0,014 |
+
+| | Flash-Lite | Haiku |
+|---|---:|---:|
+| gioco-turni contro gioco (chi non entra perde) | 4 a 6 | 6 a 4 |
+| dove entrano tutti e due | 2 a 6 | 4 a 4 |
+
+- **Su Flash-Lite il ciclo non vince**, ed era la domanda approvata dall'autore: entra sempre (10 su 10 contro 8), ma dove entrano tutti e due il giudice sceglie la chiamata
+  sola sei volte su otto. Per far passare i controlli Flash-Lite semplifica: una ruota che non gira mai, chi è acquattato che non rallenta, stagioni che non cambiano il cielo.
+  Costa quasi il doppio. **Lì resta la chiamata sola**, come su Gemini 3.8 Flash e su Argon.
+- **Su Haiku vince ancora, di meno**: 6 a 4, dove al banco di prima erano 13 a 2. Il vantaggio che resta è che col ciclo entra sempre; dove entrano tutti e due sono pari. La
+  chiamata sola è cresciuta (da 3,6 a 4,2; 5,3 fra quelli entrati): la prova del kernel le rimanda la prima risposta. Dieci richieste e una corsa: sei a quattro sta dentro il
+  rumore di un voto, e non smentisce né conferma i 13 a 2. I voti di questa tabella non si confrontano con quelli delle tabelle di prima (gruppi diversi).
+- **Tutto o niente costa a chi sbaglia.** Le quattro richieste non entrate con la chiamata sola: due volte un id che il codice nomina e che non esiste né nel mondo né nel
+  pacchetto, una volta `on_event` senza `events`, una volta un errore di Lua in una cosa. Col ciclo il motivo torna e si corregge. Nessuno dei 36 moduli entrati ha guasti nella prova nel mondo di `prove.ts`: li ferma prima la
+  prova del kernel.
+- **I pannelli di una cosa** (la domanda lasciata da `T782`): una richiesta in più, `bacheca` (una bacheca degli avvisi in piazza col suo elenco e la sua riga; `BUNDLE_REQUESTS`
+  in [`richieste.ts`](richieste.ts)). Opus 5.6 a turni: valida alla prima stesura, un sistema senza scheda che posa la bacheca e la bacheca col suo pannello, tre casi su tre; giocata
+  nel browser, funziona (`docs/catture/T788/`). Haiku 5.5 a turni: entra al quarto turno, ma come scheda dell'inventario, senza la cosa nel mondo. Flash-Lite in una chiamata: non
+  entra in due risposte (un elenco senza `field`, `on_event` senza `events`).
+- **A `max` il ciclo fa due turni, non uno: i soldi di un turno.** La prima misura, quattro richieste col ciclo del gioco (mercato, banca, furtività e la bacheca), ognuna
+  a cache fredda: il primo turno costa 0,31-0,38 $ al listino (37 000 token di prompt, 27 600 dei quali sono la testa scritta in cache, e una risposta di 6 000-9 600), e la
+  regola delle chiamate sole, «una in più cara quanto la più cara», chiudeva lì il ciclo quattro volte su quattro: entrava la prima stesura, e l'Ingegnere non leggeva mai che
+  cosa ne dicevano il banco e la prova. Al banco di prima i turni erano 2,4 perché la testa (26 000 token) era quasi sempre già in cache dalle corse accanto: lì il primo turno
+  costava 0,20 $. Nel gioco una meccanica si chiede ogni tanto, e la cache è fredda. Ora il kernel **stima il prompt del turno dopo** (la testa letta dalla cache a un
+  venticinquesimo, la conversazione cresciuta a un token ogni due caratteri) e **ciò che resta del tetto è lo spazio della risposta**: la chiamata è tagliata lì, e
+  all'Ingegnere si dice quanto spazio ha. Le misure a cache fredda (`--fredda`), sulle stesse quattro richieste:
+
+  | La regola | Consegnano al secondo turno | $ a richiesta | Che cosa entra |
+  |---|---:|---:|---|
+  | una in più, cara quanto la più cara (ADR-0424) | 0 su 4 | 0,34 | la prima stesura, mai riletta |
+  | il turno dopo stimato con una risposta lunga quanto la più lunga | 1 su 4 | 0,39 | la prima stesura tre volte su quattro |
+  | **lo spazio della risposta dato dai soldi** (quella del kernel) | **4 su 4** | **0,457** (0,43-0,48) | ciò che l'Ingegnere consegna dopo aver letto banco e prova |
+
+  Con l'ultima: 12 casi su 12, nessun guasto nella prova nel mondo, due pacchetti di tre moduli; il secondo turno costa 0,09-0,18 $ e in tre richieste è un `submit` (la
+  stesura reggeva), in una riscrive codice e casi («la mia prova del muro non provava niente: quell'abitante non aveva `mind`»). Un terzo turno nei 0,60 $ non ci sta quasi
+  mai: con 1 $ ce ne starebbero tre, ed è una decisione dell'autore. A cache calda (le stesse richieste rifatte entro l'ora) i turni sono 2-3 e la richiesta costa
+  0,31-0,42 $. Niente giudice su queste quattro: dicono che il ciclo gira, non di quanto è migliore. Una misura in mezzo non è in tabella: una stima che contava corti i token
+  della conversazione (tre caratteri a token: nei testi dell'Ingegnere sono 2,6) e larga la testa in cache aveva lasciato partire il secondo turno tre volte su quattro.
+- **Quanto è costato**: 0,362 $ veri sulla chiave di Google (le venti corse 0,346 $, la bacheca 0,016 $; tetto 0,40 $ nel registro del freno). Claude sull'abbonamento: al
+  listino 0,22 $ di Haiku, 7,85 $ di Opus (le quattro richieste cinque volte: la prima misura, una a cache calda, tre a cache fredda), 1,45 $ di giudizi.
+
+```sh
+npx vite-node lab/scripts/banco-ingegnere.ts -- --righe standard-google --bracci gioco,gioco-turni --tetto 0.40   # le corse, col codice del gioco
+npx vite-node lab/scripts/banco-ingegnere.ts -- --prove --righe standard-google --bracci gioco,gioco-turni
+npx vite-node lab/scripts/banco-ingegnere.ts -- --giudizio claude-opus-5-6 --righe standard-google --bracci gioco,gioco-turni --gruppo t788
+npx vite-node lab/scripts/banco-ingegnere.ts -- --righe max-claude --bracci gioco-turni --richieste bacheca                # un pacchetto con una cosa e il suo pannello
+npx vite-node lab/scripts/banco-ingegnere.ts -- --righe max-claude --bracci gioco-turni --richieste mercato,banca,furtivo,bacheca --paralleli 4 --fredda --out lab/out/ingegnere-fredda   # Opus a cache fredda
+npx vite-node lab/scripts/banco-ingegnere.ts -- --rapporto --righe standard-google,standard-claude,max-claude --bracci gioco,gioco-turni --scrivi --esiti lab/banco/ingegnere/esiti-t788.json
+```
+
+I numeri di ogni corsa di questa sezione stanno in [`esiti-t788.json`](esiti-t788.json) (46 righe: le venti su Flash-Lite, le venti su Haiku, la bacheca sui tre modelli, le tre
+richieste di Opus a `max`; le quattro di Opus sono quelle dell'ultima misura a cache fredda), accanto all'[`esiti.json`](esiti.json) di T787, che non è toccato.
 
 ## Come si è misurato
 

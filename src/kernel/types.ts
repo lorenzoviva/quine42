@@ -452,6 +452,11 @@ export interface Manifest {
   drops?: string[];
   /** Who generated it: genesi | agente | cartografo | combinazione | disco. */
   origin?: string;
+  /**
+   * The bundle it was written in (T788, ADR-0447; `src/kernel/agents/bundles.ts`): the modules the Engineer wrote for one mechanic, its system,
+   * its things, its tools and its pack of items, say the same name; they entered in one commit and the master withdraws them together.
+   */
+  bundle?: string;
   tiles?: Record<string, TerrainDef>;
   /** The strata under the ground (generator modules, T418, ADR-0091): code → terrain of layer `stratum`; the seed's where it lacks them. */
   strata?: Record<string, TerrainDef>;
@@ -585,7 +590,7 @@ export interface BenchCase {
   steps?: BenchStep[];
   /** Seconds the case lasts after its steps (at most 30). */
   duration: number;
-  /** What changes: "component.field" of the wanderer, or "<n>:component.field" of the n-th entity (from 0). */
+  /** What changes: "component.field" of the wanderer, "<n>:component.field" of the n-th entity (from 0), or "tile:x,y", the terrain of a tile of the scene (T788). */
   watch: string[];
   /** The lines of logic.lua that matter (from 1), lit on the screen above the bench. */
   lines?: number[];
@@ -612,7 +617,9 @@ export type BenchStep =
   | { type: 'walk'; toward: BenchWay; seconds: number }
   // What Lua reads of whoever plays (T783, ADR-0433): the key of the use or of the other use held so long, the cursor so many tiles from the body.
   | { type: 'press'; key: string; seconds: number }
-  | { type: 'aim'; x: number; y: number };
+  | { type: 'aim'; x: number; y: number }
+  // The wanderer uses a thing of the scene (T788): the n-th of `entities`, one of its actions by its id, or its one interaction.
+  | { type: 'act'; entity: number; action?: string };
 
 /** Where the wanderer walks in a case (T27b): the world's directions, held like the keys. */
 export type BenchWay = 'up' | 'down' | 'left' | 'right';

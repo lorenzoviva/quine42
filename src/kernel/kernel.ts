@@ -6,7 +6,7 @@ import { World, type Id } from './ecs';
 import { EventBus } from './events';
 import { Faults, type Fault } from './faults';
 import { flat, Sandbox, type Host } from './sandbox';
-import { describeEffect, repairGameSetup, validateEffects, Validator } from './validator';
+import { describeEffect, repairGameSetup, validateEffects, Validator, type ApiGapContext } from './validator';
 import { deathLevel, deathRule, fallbackDeath, type DeathVerdict } from './gameSetup';
 import { keptNature, crossingChanged, reshapedGravity, reshapedTerrain, reshapedWords, MAX_RESHAPED } from './reshape';
 import { askCover, COVER_TASK, namedKinds } from './agents/cover';
@@ -55,7 +55,7 @@ import { planErrors, type StoreyPlanSpec, type UnitTypeSpec } from './complexpla
 import { BAY, BRICK_LIMITS, type BrickProp, type BrickSpec } from './bricks';
 import { Repo, memoryStore, type Commit, type KeyValueStore, type Writer } from './repo';
 import { councilMayWrite } from './paths';
-import { aimPoint, readAim, readsAim, type Aim } from './aim';
+import { aimPoint, readAim, type Aim } from './aim';
 import { CUE_SEEDS, flashOf, isPoint, readCues, soundNamed, StrongLights, worldSounds, type SeenCue, type WorldCue } from './cues';
 import { SIGHT_HEIGHT, sightLine, TILE_TALL, type Seen as SeenAlong, type SightForm, type SightTile, type SightWorld } from './sight';
 import { GUARDED_COMPONENTS, INPUT_ACTIONS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AskReason, type CueReason, type KernelEvent, type PanelReason, type PlaceReason, type SightHit } from './contract';
@@ -136,9 +136,11 @@ import { COMPOSE_TASK } from './agents/composer';
 import { soundPrograms, SOUND_CLASS } from '../mj/sound';
 import { councilSession, inventRune, judgeAction, judgeCraft, judgeDeath, nameSpell } from './agents/effects';
 import { canonWithRune, MAX_MAGIC_RUNES, validateNewRune } from './magic';
-import { buildEngineerContext, ENGINEER_CEILING, engineerModel, EngineerRequest, repairEngineerTier, type EngineerContext } from './agents/engineer';
-import { designMechanic, type CaseScene } from './agents/mechanics';
-import { cleanPanel } from './agents/panels';
+import { buildEngineerContext, ENGINEER_CEILING, engineerModel, EngineerRequest, engineerTurns, repairEngineerTier, type EngineerContext } from './agents/engineer';
+import { BUNDLE_LIMITS, bundleFiles, bundleOf, bundlePanels, bundleTexts, checkBundle, slotFits, type BundleWorld, type CheckedBundle } from './agents/bundles';
+import { caseRun, engineerLoop, loopFiles, type CaseRun, type ForgeReport, type ForgeWay, type LoopHost, type Taken } from './agents/engineerloop';
+import { trialFaults, trialRefusal, tryBundle } from './trial';
+import { designMechanic, mechanicDraft, type CaseScene, type MechanicContext, type MechanicDraft } from './agents/mechanics';
 import { bareWords, isTab, PANEL_WORDS, panelReads, panelsOf, panelUse, panelValues, type ModulePanel, type OpenPanel, type PanelUse, type PanelValue, type PanelView } from './modulepanel';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
 import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, NAME_LANES, PEOPLE_TASK, renameItems, writeRepertoires, type Identity, type Pack } from './agents/content';
@@ -166,7 +168,7 @@ import type { ActionDef, AiSettings, BenchCase, Effect, EnvironmentDef, FileMap,
 import { checkKernelVersion, KERNEL_VERSION, stampKernel } from './version';
 import { migratePlanRecord, migrateUniverse } from './migrations';
 import { internalComponent, internalEvent, internalFields, internalName, internalSculptors, internalValues, italianName, italianValues as italianFieldsOf } from './internalNames';
-import { ModuleStores } from './store';
+import { ModuleStores, storePath } from './store';
 import { countPlaced, Lately, Made, nextPlaced, placedAt, placedOrigin, placedPoint, readPlacedThings, TickShare, turned, type PlacedThing } from './placedthings';
 import { CAMERA_AIM, CUT_ABOVE, cameraCutAt, hiddenFromCamera, UNDER_STEP, undergroundAt, underwaterAt, type CameraLine, type Cut, type Underground } from './underground';
 import { bedStratum, dominantCellarStratum, draftStrata, programStrata, readStrata, sampleLotStrata, STRATA_DEPTH, strataDepthOf, strataPalette, stratumRow, summarizePlaceStrata, type LotStratum } from './strata';
@@ -6166,7 +6168,27 @@ export class Kernel {
   layScene(): void {
     if (!this.bench) return;
     this.genBudget = Math.max(this.genBudget, 4);
-    for (const cy of [0, -1]) for (const cx of [0, -1]) this.ensureChunk(cx, cy, true);
+    for (const cy of [0, -1])
+      for (const cx of [0, -1]) {
+        const ch = this.ensureChunk(cx, cy, true);
+        if (ch?.stage === 'draft') this.planScene(ch);
+      }
+  }
+
+  /**
+   * A place of the bench's scene as a place planned (T788, ADR-0447; docs/design/confine-kernel-universo.md § 5.6): a plan of its own, bare
+   * (nothing asked of anyone, nothing put: the scene is the case's), so that what a module does to the ground is done as in the world
+   * (`world.set_tile`, `world.place`), where before the kernel answered no and a case that looked at the ground showed nothing. In the memory
+   * of the miniature only: its store of the places is its own, and goes with it.
+   */
+  private planScene(ch: Chunk): void {
+    const plan: ChunkPlan = { ...this.seaPlan(), place: { name: 'Banco di prova', description: '' } };
+    ch.plan = plan;
+    ch.place = plan.place;
+    ch.tiles = ch.draft;
+    ch.lots = [];
+    ch.stage = 'planned';
+    ch.version++;
   }
 
   /**
@@ -24969,7 +24991,7 @@ export class Kernel {
       return { say: r.say, forged: `Il Concilio rifiuta: ${r.refusal}` };
     }
     const req = r.request ?? text;
-    this.council.say('liaison', 'info', `il viandante chiede: «${text}» → ${r.task}`, r.task === 'environment' || r.task === 'cover' || r.task === 'net' ? 'cartographer' : r.task === 'resculpt' ? 'artist' : r.task === 'music' ? 'musician' : r.task === 'rule' ? 'arbiter' : r.task === 'physics' || r.task === 'automaton' ? 'physicist' : r.task === 'none' ? undefined : 'narrator', 'referente.coordinate');
+    this.council.say('liaison', 'info', `il viandante chiede: «${text}» → ${r.task}`, r.task === 'environment' || r.task === 'cover' || r.task === 'net' ? 'cartographer' : r.task === 'resculpt' ? 'artist' : r.task === 'music' ? 'musician' : r.task === 'rule' ? 'arbiter' : r.task === 'physics' || r.task === 'automaton' ? 'physicist' : r.task === 'mechanic' || r.task === 'withdraw' ? 'engineer' : r.task === 'none' ? undefined : 'narrator', 'referente.coordinate');
     switch (r.task) {
       case 'item':
       case 'thing': {
@@ -24987,6 +25009,15 @@ export class Kernel {
         return { say: r.say, forged: (await this.growContent(`richiesta del viandante: ${req}`, 12, true, chi)) ? 'Il Narratore ha scritto un pacchetto di oggetti nuovi.' : 'Il pacchetto non è venuto.' };
       case 'mechanic':
         return { say: r.say, forged: (await this.forgeMechanic(req)).summary };
+      case 'withdraw': {
+        // A mechanic of the Council taken away with what came with it (T788, ADR-0447): only who leads the world (rule 8b), and no call.
+        const made = this.withdrawBundle(r.target ?? req);
+        if (!made.ok) {
+          lacking('invalid', made.reason, 'engineer');
+          return { say: r.say, forged: `Non si ritira: ${made.reason}` };
+        }
+        return { say: r.say, forged: made.text };
+      }
       case 'rule': {
         this.recordRule({ key: `regola|${normName(req).slice(0, 60)}`, text: req, possible: true, story: 'stabilito dal viandante trasceso, accolto dal Concilio', effects: ['regola'] }, true, { task: 'referente.coordinate', author: this.wanderer().id });
         return { say: r.say, forged: `Nuova regola del mondo: ${req}` };
@@ -26816,10 +26847,13 @@ export class Kernel {
   }
 
   /**
-   * The Forge of mechanics: the Council adds a mechanic (equipment, a quiver, a reputation…) as a
-   * system module with a panel and Lua logic; validated (panel cleaned, code compiled, dry-loaded).
+   * The Forge of mechanics (ADR-0028), wider (T788, ADR-0447): the Council adds a mechanic (equipment, a quiver, a market, a board game) as
+   * a system module with its Lua and, where it needs them, the things, the tools and the plain items it comes with: a bundle of up to six
+   * modules, checked one by one and together (`checkBundle`), tried on the bench and by the kernel itself (`tryBundle`), entered in one
+   * commit or not at all. Where the lobby's tier and the model that answers say so (`engineerTurns`) the Engineer works in turns
+   * (`engineerLoop`); elsewhere in one call, and one more with the kernel's reasons.
    */
-  async forgeMechanic(request: string, chi?: string): Promise<{ ok: boolean; id?: string; summary: string }> {
+  async forgeMechanic(request: string, chi?: string, way?: ForgeWay): Promise<{ ok: boolean; id?: string; bundle?: string; summary: string; report?: ForgeReport }> {
     const asker = chi ?? this.payerNow();
     const items = [...this.content.items.values()].filter((d) => d.equippable || d.slot || ['weapon', 'clothing'].includes(d.category)).map((d) => `${d.name}${d.slot ? ` [${d.slot}]` : ` (${d.category})`}${d.bonus ? ` ${JSON.stringify(d.bonus)}` : ''}`);
     const worldContext = this.engineerContext(request).text;
@@ -26828,71 +26862,306 @@ export class Kernel {
       terrains: Object.entries(this.palette).filter(([c]) => c !== '?').slice(0, CASE_SCENE).map(([c, t]) => `${c} ${t.name}`),
       things: [...this.modules.values()].filter((m) => m.manifest.kind === 'entity').slice(0, CASE_SCENE).map((m) => m.manifest.id),
     };
-    const seenApiGaps = new Set<string>();
+    const ctx: MechanicContext = { items, mechanics, worldContext, scene, chi };
     const seenMissing = new Set<string>();
-    const engineer = this.engineerRequest('mechanic.design');
-    let feedback = '';
-    for (let attempt = 0; attempt < 2; attempt++) {
-      let d;
-      try {
-        d = await designMechanic(this.council, request, { items, mechanics, worldContext, scene, feedback, chi }, engineer);
-      } catch (e) {
-        this.noteShortfall({ request: request, who: asker, agent: 'engineer', task: 'mechanic.design', outcome: 'error', reason: (e as Error).message });
-        return { ok: false, summary: `L'Ingegnere non riesce: ${(e as Error).message}` };
+    const host = this.forgeHost(request, asker, seenMissing);
+    const failed = (outcome: 'error' | 'invalid', reason: string): { ok: boolean; summary: string } => {
+      this.noteShortfall({ request, who: asker, agent: 'engineer', task: 'mechanic.design', outcome, reason });
+      return { ok: false, summary: outcome === 'error' ? `L'Ingegnere non riesce: ${reason}` : `L'Ingegnere non è riuscito a scrivere una meccanica valida: ${reason}` };
+    };
+    const tier = repairEngineerTier(this.config.ai.engineerTier);
+    const answers = this.engineerAnswers();
+    // `way`: only who measures says it (the Engineer's bench); the game goes by the tier and by who answers.
+    const turns = way === undefined ? engineerTurns(tier, answers) : way === 'single' ? undefined : way;
+    let taken: Taken | undefined;
+    let report: ForgeReport;
+    if (turns) {
+      // In turns (T788): the tier's model, the tools of the kernel, the ceiling of the request; what it hands in, or the last that validated.
+      const engineer = new EngineerRequest(this.engineerModel(), turns.ceiling, undefined, true);
+      const r = await engineerLoop(this.council, host, request, {
+        turns: turns.turns,
+        engineer,
+        ctx,
+        draft: !answers.startsWith('claude-'),
+        onTurn: (n, t) => this.council.say('engineer', 'propone', `turno ${n} di ${turns.turns}: ${t.calls.map((c) => c.tool).join(', ') || 'nessuno strumento'}${t.wrote.length ? ` (scrive ${t.wrote.join(', ')})` : ''}${t.plan ? ` — ${t.plan.slice(0, 160)}` : ''}`, undefined, 'mechanic.design'),
+      });
+      const how = r.how === 'submitted' ? 'consegnato' : r.stopped === 'ceiling' ? `al tetto di ${turns.ceiling.toFixed(2).replace('.', ',')} $` : r.stopped === 'room' ? 'al tetto della conversazione' : r.stopped === 'error' ? `interrotto (${r.error})` : 'a turni finiti';
+      this.council.say('kernel', r.taken ? 'info' : 'scarta', `«mechanic.design» a turni: ${r.turns.length} di ${turns.turns}, ${engineer.spent.toFixed(3).replace('.', ',')} $, ${how}${r.taken ? '' : `: non entra niente (${r.reason ?? 'nessun pacchetto valido'})`}`, 'engineer', 'mechanic.design');
+      report = { way: 'turns', calls: r.turns.length, how: r.how, ...(r.stopped ? { stopped: r.stopped } : {}), runs: r.taken?.runs ?? [] };
+      if (!r.taken) return { ...failed(r.stopped === 'error' && !r.turns.length ? 'error' : 'invalid', r.reason ?? r.error ?? 'nessun pacchetto valido'), report };
+      taken = r.taken;
+    } else {
+      const engineer = this.engineerRequest('mechanic.design');
+      let feedback = '';
+      // A first answer that is valid and has faults when the kernel tries it: kept, if the answer with the reasons is no better.
+      let first: Taken | undefined;
+      let attempts = 0;
+      for (let attempt = 0; attempt < 2 && !taken; attempt++) {
+        attempts++;
+        let b: CheckedBundle;
+        try {
+          b = host.checkDraft(await designMechanic(this.council, request, { ...ctx, feedback }, engineer));
+        } catch (e) {
+          if (first) break;
+          return failed('error', (e as Error).message);
+        }
+        if (b.errors.length) {
+          feedback = b.errors.join('; ');
+          this.council.say('kernel', 'scarta', `meccanica «${b.draft.name}»: ${feedback}`, 'engineer', 'mechanic.design');
+          continue;
+        }
+        // Its cases run with the real code in a kernel in miniature (T27): only those that show it working stay.
+        const { runs, kept, dropped } = await host.bench(b);
+        const bad = [...dropped, ...runs.filter((r) => !r.ok).map((r) => `«${r.title}»: ${r.errors.join('; ')}`), ...(runs.length ? [] : ['nessun caso d’uso da mettere in scena'])];
+        if (bad.length) this.council.say('kernel', 'scarta', `casi di «${b.draft.name}»: ${bad.join('; ')}`, 'engineer', 'mechanic.design');
+        if (!kept.length && (attempt === 0 || first)) {
+          feedback = `i casi d'uso non mostrano la meccanica: ${bad.join('; ')}`;
+          continue;
+        }
+        // The kernel tries it by itself (T788): what holds the world still never enters; a fault of its code goes back once, with the first kept.
+        const trial = await host.trial(b);
+        const still = trialRefusal(trial);
+        const faults = trialFaults(trial);
+        if (still) {
+          feedback = still;
+          this.council.say('kernel', 'scarta', `meccanica «${b.draft.name}»: ${still}`, 'engineer', 'mechanic.design');
+          continue;
+        }
+        const wall = await host.wall(b);
+        if (wall) {
+          feedback = `rompe la quarta parete (${wall}): dentro il mondo nessuno sa di codice, simulazioni o del Concilio`;
+          this.council.say('kernel', 'scarta', `meccanica «${b.draft.name}»: ${feedback}`, 'engineer', 'mechanic.design');
+          continue;
+        }
+        if (faults.length && attempt === 0) {
+          first = { bundle: b, kept, runs, trial };
+          feedback = `nella prova del kernel (ogni pulsante, un giorno, il mondo chiuso e riaperto, due viandanti) il codice ha guasti: ${faults.join('; ')}`;
+          this.council.say('kernel', 'scarta', `meccanica «${b.draft.name}»: ${feedback}`, 'engineer', 'mechanic.design');
+          continue;
+        }
+        // The answer with the reasons is taken if it has fewer faults than the first, never more.
+        if (!first || faults.length < trialFaults(first.trial!).length) taken = { bundle: b, kept, runs, trial };
       }
-      this.noteReportedGaps(d.missing, { request, who: asker, agent: 'engineer', task: 'mechanic.design', seen: seenMissing });
-      let id = `mech.${slug(d.name)}`;
-      while (this.modules.has(id)) id += '-2';
-      const { panel, errors } = cleanPanel(d.panel, slug(d.name));
-      const logic = d.logic.endsWith('\n') ? d.logic : `${d.logic}\n`;
-      const manifest: Manifest = { id, name: d.name, kind: 'system', version: '0.1.0', origin: 'agente', description: d.description, logic: 'logic.lua', order: 60, ...(d.events.length ? { events: d.events } : {}), ...(readsAim(logic) ? { aim: true } : {}), ...(panel ? { ui: panel } : {}) };
-      const errs = [...errors, ...(panel ? [] : ['nessun pannello']), ...this.validator.validateForged(manifest, logic, new Set(this.modules.keys()), { system: true, gap: { request, task: 'mechanic.design', who: asker, seen: seenApiGaps } })];
-      if (errs.length) {
-        feedback = errs.join('; ');
-        this.council.say('kernel', 'scarta', `meccanica «${d.name}»: ${feedback}`, 'engineer', 'mechanic.design');
-        continue;
-      }
-      // Its cases run with the real code in a kernel in miniature (T27): only those that show it working stay.
-      const { cases, errors: caseErrors } = cleanCases(d.cases, panel, logic.split('\n').length);
-      const failed = [...caseErrors];
-      const kept: BenchCase[] = [];
-      for (const c of cases) {
-        const run = await this.runBenchCase(manifest, logic, c);
-        if (run.errori.length) failed.push(`«${c.title}»: ${run.errori.join('; ')}`);
-        else kept.push(c);
-      }
-      if (!cases.length) failed.push('nessun caso d’uso da mettere in scena');
-      if (failed.length) this.council.say('kernel', 'scarta', `casi di «${d.name}»: ${failed.join('; ')}`, 'engineer', 'mechanic.design');
-      if (!kept.length && attempt === 0) {
-        feedback = `i casi d'uso non mostrano la meccanica: ${failed.join('; ')}`;
-        continue;
-      }
-      if (kept.length) manifest.cases = kept;
-      const dir = `modules/${id}/`;
-      if (!this.repo.write(`${dir}manifest.json`, JSON.stringify(manifest, null, 2) + '\n', 'mechanic.design') || !this.repo.write(`${dir}logic.lua`, logic, 'mechanic.design')) {
-        // Outside the lanes of the mechanics nothing is written (T771, ADR-0417).
-        feedback = `una meccanica non si scrive in ${dir}`;
-        break;
-      }
-      // Starting components for the wanderer (e.g. a reputation at 0).
-      for (const [name, data] of Object.entries(d.components ?? {})) if (data && typeof data === 'object' && !this.ecs.has(this.wandererEntity, name) && !GUARDED_COMPONENTS.has(name) && !WANDERER_COMPONENTS.has(name)) this.ecs.set(this.wandererEntity, name, clone(data));
-      this.applyFiles({ ...this.repo.working });
-      const c = this.commitContent(`meccanica: ${d.name}`, 'mechanic.design', 'engineer', chi);
-      this.council.say('engineer', 'approva', `nuova meccanica «${d.name}»: ${d.description} (pannello «${panel!.title}», commit ${c.id})`, undefined, 'mechanic.design');
-      return { ok: true, id, summary: `Nuova meccanica: ${d.name} — ${d.description} (la trovi nell'inventario, scheda «${panel!.title}»).` };
+      taken ??= first;
+      report = { way: 'single', calls: attempts, runs: taken?.runs ?? [] };
+      if (!taken) return { ...failed('invalid', feedback), report };
     }
-    this.noteShortfall({ request: request, who: asker, agent: 'engineer', task: 'mechanic.design', outcome: 'invalid', reason: feedback });
-    return { ok: false, summary: `L'Ingegnere non è riuscito a scrivere una meccanica valida: ${feedback}` };
+    if (taken.bundle.draft.components) report.components = taken.bundle.draft.components;
+    return { ...this.enterBundle(taken, request, chi, asker), report };
+  }
+
+  /** The model that answers the Engineer (T788): the tier's, or the Council's own, as the route of the world's models gives it (on the direct route to Anthropic a Gemini is answered by the Claude of its rank). */
+  engineerAnswers(): string {
+    const asked = this.engineerModel() ?? this.config.ai.textModel;
+    return this.ai.modelOf?.({ model: asked }) ?? asked;
+  }
+
+  /** What the kernel knows of this universe for a bundle (`checkBundle`): its ids, what a code may name, the validator. */
+  private bundleWorld(gap?: ApiGapContext): BundleWorld {
+    const ids = new Set(this.modules.keys());
+    const named = new Set<string>([...this.content.items.keys(), ...[...this.modules.values()].filter((m) => m.manifest.kind === 'entity' || m.manifest.kind === 'item').map((m) => m.manifest.id)]);
+    return {
+      ids,
+      named,
+      fits: slotFits(this.content.items.values()),
+      validate: (manifest, logic, o) => this.validator.validateForged(manifest, logic, ids, { ...o, media: this.media(), ...(gap ? { gap } : {}) }),
+      manifestErrors: (manifest) => this.validator.parseManifest(`modules/${manifest.id}/manifest.json`, JSON.stringify(manifest)).errors,
+      wall: (text) => metaBreak(text, wordsOf(this.files), languageOf(this.files)),
+    };
+  }
+
+  /**
+   * What the kernel gives the Forge of mechanics, in one call or in turns (`LoopHost`): the files a turn may read, from the map in memory and
+   * never what a wanderer wrote by hand (a module of the disk, or one a player edited: rule 9), nor a card brought into the library; the check
+   * of a bundle, its bench and its trial in the miniature, the fourth wall. Nothing of it writes in the universe.
+   */
+  private forgeHost(request: string, asker: string, seenMissing: Set<string>): LoopHost & { checkDraft(d: MechanicDraft): CheckedBundle } {
+    const seenApiGaps = new Set<string>();
+    const byHand = (path: string): boolean => {
+      const m = /^modules\/([^/]+)\//.exec(path);
+      if (!m) return false;
+      const entry = this.modules.get(m[1]);
+      return !entry || entry.manifest.origin === 'disco' || this.repo.lastAuthorOf(entry.manifestPath) === 'player' || (!!entry.logicPath && this.repo.lastAuthorOf(entry.logicPath) === 'player');
+    };
+    const seen = loopFiles(this.files, byHand);
+    const checkDraft = (d: MechanicDraft): CheckedBundle => {
+      this.noteReportedGaps(d.missing, { request, who: asker, agent: 'engineer', task: 'mechanic.design', seen: seenMissing });
+      return checkBundle(d, this.bundleWorld({ request, task: 'mechanic.design', who: asker, seen: seenApiGaps }));
+    };
+    return {
+      paths: seen.paths,
+      file: (path) => {
+        const text = seen.file(path);
+        if (path !== 'models/index.json' || text === undefined) return text;
+        try {
+          return JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(text) as Record<string, unknown>).filter(([id]) => !this.isBrought(id))));
+        } catch {
+          return undefined;
+        }
+      },
+      checkDraft,
+      check: (answer, said) => checkDraft(mechanicDraft(answer, said)),
+      bench: async (b, raw = b.draft.cases) => {
+        const system = b.modules[0];
+        const { cases, errors } = cleanCases(raw, bundlePanels(b), system.logic!.split('\n').length, b.modules.length > 1 ? BUNDLE_LIMITS.cases : undefined);
+        const runs: CaseRun[] = [];
+        const kept: BenchCase[] = [];
+        for (const c of cases) {
+          const run = caseRun(c, await this.runBenchCase(system.manifest, system.logic!, c, b));
+          runs.push(run);
+          if (run.ok) kept.push(c);
+        }
+        return { runs, kept, dropped: errors };
+      },
+      trial: (b) => {
+        const [system, ...others] = b.modules;
+        return tryBundle(this.files, { manifest: system.manifest, logic: system.logic! }, others, b.draft.components, { wasmUri: this.wasmUri, boot: (o) => Kernel.boot(o), ...(this.benchTurn ? { turn: this.benchTurn } : {}) });
+      },
+      wall: (b) => this.council.fourthWall(bundleTexts(b), asker),
+    };
+  }
+
+  /**
+   * A bundle enters the universe (T788, § 5.6): all its files inside the lanes of the task, or none (rule 8f); never over a file that is there;
+   * loaded, and withdrawn whole if a module of it does not load; one commit. Its things the code does not put down itself are put where who
+   * asked stands, as a thing asked of the Referente is.
+   */
+  private enterBundle(t: Taken, request: string, chi: string | undefined, asker: string): { ok: boolean; id?: string; bundle?: string; summary: string } {
+    const b = t.bundle;
+    const d = b.draft;
+    const system = b.modules[0];
+    if (t.kept.length) system.manifest.cases = t.kept;
+    const files = bundleFiles(b);
+    const written: string[] = [];
+    const undo = (why: string): { ok: boolean; summary: string } => {
+      for (const p of written) this.repo.write(p, null);
+      this.applyFiles({ ...this.repo.working });
+      this.council.say('kernel', 'scarta', `meccanica «${d.name}»: ${why}`, 'engineer', 'mechanic.design');
+      this.noteShortfall({ request, who: asker, agent: 'engineer', task: 'mechanic.design', outcome: 'invalid', reason: why });
+      return { ok: false, summary: `L'Ingegnere non è riuscito a scrivere una meccanica valida: ${why}` };
+    };
+    for (const [path, text] of Object.entries(files)) {
+      // Outside the lanes of the mechanics nothing is written (T771, ADR-0417), nor over what the universe has.
+      if (this.repo.working[path] !== undefined || !this.repo.write(path, text, 'mechanic.design')) return undo(`un pacchetto non si scrive in ${path}`);
+      written.push(path);
+    }
+    this.applyFiles({ ...this.repo.working });
+    const broken = b.modules.map((m) => this.faults.get(`module:${m.id}:load`)?.message ?? this.faults.get(`manifest:modules/${m.id}/manifest.json`)?.message ?? (this.modules.has(m.id) ? undefined : `${m.id} non si carica`)).find((x) => x !== undefined);
+    if (broken) return undo(`un modulo del pacchetto non si carica (${broken})`);
+    // Starting components for the wanderer (e.g. a reputation at 0).
+    for (const [name, data] of Object.entries(d.components ?? {})) if (data && typeof data === 'object' && !this.ecs.has(this.wandererEntity, name) && !GUARDED_COMPONENTS.has(name) && !WANDERER_COMPONENTS.has(name)) this.ecs.set(this.wandererEntity, name, clone(data));
+    const others = b.modules.slice(1);
+    const c = this.commitContent(`meccanica: ${d.name}${others.length ? ` (pacchetto di ${b.modules.length} moduli)` : ''}`, 'mechanic.design', 'engineer', chi);
+    // Its things: where its own code puts them (`world.place`), or where who asked stands.
+    const code = b.modules.map((m) => m.logic ?? '').join('\n');
+    const put: string[] = [];
+    for (const m of others) {
+      if (m.part !== 'thing' || (code.includes('world.place') && (code.includes(`"${m.id}"`) || code.includes(`'${m.id}'`)))) continue;
+      const where = this.placeAsked(m.id);
+      if (where) put.push(`«${m.manifest.name}» a «${where}»`);
+    }
+    const panel = panelsOf(system.manifest)[0];
+    const with_ = others.map((m) => (m.part === 'pack' ? (m.manifest.items ?? []).map((it) => it.name).join(', ') : m.manifest.name)).filter(Boolean);
+    this.council.say('engineer', 'approva', `nuova meccanica «${d.name}»: ${d.description}${panel ? ` (pannello «${panel.title}»` : ' (senza scheda'}${others.length ? `, pacchetto «${b.id}»: ${b.modules.map((m) => m.id).join(', ')}` : ''}, commit ${c.id})`, undefined, 'mechanic.design');
+    return { ok: true, id: system.id, bundle: b.id, summary: `Nuova meccanica: ${d.name} — ${d.description}${panel ? ` (la trovi nell'inventario, scheda «${panel.title}»)` : ''}${with_.length ? ` Con: ${with_.join(', ')}.` : ''}${put.length ? ` ${put.join('; ')}.` : ''}` };
+  }
+
+  /** The bundles of this universe (T788): the mechanics the Council wrote, each with the modules that came with it. */
+  bundles(): Array<{ id: string; name: string; modules: string[] }> {
+    const out = new Map<string, { id: string; name: string; modules: string[] }>();
+    for (const m of this.modules.values()) {
+      const id = bundleOf(m.manifest);
+      if (id === undefined || m.manifest.origin !== 'agente') continue;
+      const b = out.get(id) ?? { id, name: m.manifest.name, modules: [] };
+      if (m.manifest.kind === 'system') b.name = m.manifest.name;
+      b.modules.push(m.manifest.id);
+      out.set(id, b);
+    }
+    return [...out.values()];
+  }
+
+  /**
+   * The master withdraws a bundle from this universe (T788, ADR-0447): every module that says it, in one commit of the kernel; what stood in the
+   * world of them goes, what they kept is forgotten, what the wanderers carried of them leaves their bags. By its name or the name of its
+   * mechanic. Only the master (rule 8b); a mirror asks its world; nothing in a universe that is only read. It stays in the universe's history.
+   */
+  withdrawBundle(said: string, by: string = this.wanderer().id): { ok: true; bundle: string; removed: string[]; commit: string; text: string } | { ok: false; reason: string } {
+    const no = (reason: string): { ok: false; reason: string } => ({ ok: false, reason });
+    if (this.mirror) return no('i pacchetti li ritira il mondo, non uno specchio');
+    if (!this.isMaster(by)) return no('solo chi guida il mondo ritira una meccanica');
+    if (this.readOnly() !== undefined) return no('questo universo si legge soltanto');
+    const want = normName(String(said ?? ''));
+    const all = this.bundles();
+    const found = want ? (all.find((x) => x.id === String(said).trim() || normName(x.name) === want) ?? all.find((x) => normName(x.name).includes(want) || want.includes(normName(x.name)))) : undefined;
+    if (!found) return no(`nessuna meccanica del Concilio si chiama «${String(said ?? '').slice(0, 60)}»${all.length ? ` (ci sono: ${all.map((x) => `«${x.name}»`).join(', ')})` : ''}`);
+    const ids = new Set(found.modules);
+    const items = new Set<string>(found.modules);
+    for (const id of ids) for (const it of this.modules.get(id)?.manifest.items ?? []) items.add(it.id);
+    // What stands in the world of it goes first, while the kernel still knows what it is.
+    let solid = false;
+    for (const e of this.ecs.query('module')) {
+      const mod = this.ecs.get(e, 'module')?.id;
+      if (!ids.has(mod)) continue;
+      const origin = this.ecs.get(e, 'origin')?.key;
+      if (typeof origin === 'string') this.forgetPlaced(origin, mod);
+      solid ||= this.isSolidModule(this.modules.get(mod));
+      this.ecs.destroy(e);
+      this.instanceFeet.delete(e);
+    }
+    for (const e of this.ecs.query('pickup')) if (items.has(this.ecs.get(e, 'pickup')?.item)) this.ecs.destroy(e);
+    // What the loaded places keep of what its modules put down, and what the wanderers carry of it.
+    for (const ch of this.chunks.values()) {
+      if (ch.stage !== 'planned' || !ch.plan?.placed) continue;
+      const things = this.placedIn(ch.cx, ch.cy, ch.plan);
+      const left = things.filter((t) => !ids.has(t.module) && !ids.has(t.by));
+      if (left.length !== things.length) this.writePlaced(ch, left);
+    }
+    for (const w of this.wanderersById.keys())
+      this.as(w, () => {
+        const inv = this.inventory();
+        for (const item of items) removeItem(inv, item, Infinity);
+      });
+    for (const id of ids) {
+      for (const p of Object.keys(this.repo.working)) if (p.startsWith(`modules/${id}/`)) this.repo.write(p, null);
+      if (this.repo.working[storePath(id)] !== undefined) this.repo.write(storePath(id), null);
+      this.stores.forget(id);
+    }
+    this.applyFiles({ ...this.repo.working });
+    if (solid) this.rebuildSolids();
+    this.npc.forgetWays();
+    const c = this.repo.commit(`il master ritira la meccanica «${found.name}» (${found.modules.join(', ')})`, 'kernel');
+    this.council.say('kernel', 'scarta', `meccanica ritirata dal master: «${found.name}» (${found.modules.join(', ')}) → commit ${c.id}`, 'engineer', 'bundle.withdraw');
+    this.bus.emit('bundle:withdrawn', { id: found.id, modules: found.modules });
+    return { ok: true, bundle: found.id, removed: found.modules, commit: c.id, text: `«${found.name}» è ritirata${found.modules.length > 1 ? ` con ciò che era venuto con lei (${found.modules.length} moduli)` : ''}, commit ${c.id}.` };
   }
 
   /**
    * Runs a case of a system in a kernel in miniature (T27): only `core.*`, the content and that system, on the
    * case's scene; objects the universe lacks become trial objects. Nothing of this universe changes.
    */
-  runBenchCase(manifest: Manifest, logic: string, c: BenchCase): Promise<BenchRun> {
-    const known = (name: string) => this.content.byName(name)?.id ?? (this.content.get(name) ? name : undefined);
-    return runCase(this.files, manifest, logic, c, { wasmUri: this.wasmUri, boot: (o) => Kernel.boot(o), known });
+  runBenchCase(manifest: Manifest, logic: string, c: BenchCase, of?: CheckedBundle): Promise<BenchRun> {
+    const here = (name: string) => this.content.byName(name)?.id ?? (this.content.get(name) ? name : undefined);
+    // Of a bundle (T788): its other modules are in the miniature too, its panels are those its steps act on, its items are known by name.
+    const others = of?.modules.filter((m) => m.id !== manifest.id) ?? [];
+    const own = new Map<string, string>();
+    for (const m of others) {
+      if (m.part === 'tool') own.set(normName(m.manifest.name), m.id);
+      for (const it of m.manifest.items ?? []) own.set(normName(it.name), it.id);
+    }
+    const known = (name: string) => here(name) ?? own.get(normName(name)) ?? ([...own.values()].includes(name) ? name : undefined);
+    const extra: FileMap = {};
+    for (const m of others) {
+      extra[`modules/${m.id}/manifest.json`] = JSON.stringify(m.manifest);
+      if (m.logic !== undefined) extra[`modules/${m.id}/logic.lua`] = m.logic;
+    }
+    return runCase(this.files, manifest, logic, c, { wasmUri: this.wasmUri, boot: (o) => Kernel.boot(o), known, ...(of ? { extra, panels: bundlePanels(of) } : {}), ...(this.benchTurn ? { turn: this.benchTurn } : {}) });
   }
+
+  /**
+   * Gives the turn back to who hosts this kernel while a bench works (T788, rule 8g): the process of a world sets it to a turn of its event
+   * loop, so its ticks go on between two slices of a case and the watcher hears them. Without it a bench works in one go, as in the tests.
+   */
+  benchTurn?: () => Promise<void>;
 
   /** The cases of the bench (T27b): those of every system, in the order of the tick. */
   benchCases(): BenchEntry[] {
