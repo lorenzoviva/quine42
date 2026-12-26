@@ -10507,7 +10507,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: test e typecheck verdi; `rete.md` e `societa.md`; righe `CONFINE:` e Sicurezza; commit su `task/T821`.
 - Dipende da: T743, T819 (gli stessi file: `src/kernel/npc/places.ts`, `societa.md`)
 
-### T822 · Integrare T819 sopra T778 — `da fare`
+### T822 · Integrare T819 sopra T778 — `fatto` (`2007f1a1`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
 - Step: —
 - Confine: quello di `T819` (kernel K4 derivazione e K3 budget → espone: niente); il merge non aggiunge altro
@@ -10521,6 +10521,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Test: typecheck e suite intera (`npm test`), ognuno nel suo turno. Un rosso si rilancia da solo: se passa era il carico e si dice; se resta si corregge solo quando la causa è il merge, se no si scrive nell'esito col nome del test e il messaggio. Nessun tetto si alza per farlo passare.
 - Browser: no (`T819` l'ha già fatto).
 - Quando è fatto: suite e typecheck verdi, righe `CONFINE:` e Sicurezza, commit su `task/T822`.
+- Esito: Integrato `task/T819` sopra `T778` su `task/T822` (commit `2007f1a1`, versione `0.14.63`, ADR-0444); risolti i conflitti su `costi.md` e versione, rigenerato `docs/glossario-censimento.md`, verificati i diff di `kernel.ts` e `cartography.ts`; `typecheck` verde e suite intera verde al netto di 3 test falliti per carico (`compositore.test.ts`, `deferred.test.ts`, `themes.test.ts`), tutti e tre verdi rilanciati da soli.
 
 ### T823 · Un mondo col tema scritto a mano ha i suoi mezzi, i suoi mobili e le sue stanze: li scrive il Concilio alla Genesi — `da fare`
 - Pipeline: claude · sforzo high · stima 2% · priorità 44

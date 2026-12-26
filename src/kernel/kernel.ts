@@ -43,7 +43,7 @@ import { DISTRICT_SALTS, DISTRICT_SHARES, blockCell, blockDrawn, drawnRole, grid
 import { HydroSheets } from './hydroworld';
 import { courseRelief, DEEP_WATER, DELTA, DRY, isWater, LAKE, LAND, leveeOf, NO_LEVEL, placeCourse, RIVER, SPRING, type PlaceCourse } from './course';
 import { crossingCodes, doorFootbridges, footbridgeTerrain, FORD_DEPTH, fordTerrain, isCrossingTerrain, placeCrossings } from './crossings';
-import { GROUND_BAYS, underpassModelId, bandQuarterRule, complexBaseId, openMask, turnMask, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
+import { GROUND_BAYS, underpassModelId, bandQuarterRule, complexBaseId, openMask, turnMask, COMPLEX_DRAW, COMPLEX_LIMITS, complexDrawn, complexErrors, complexModelId, isComplexModel, complexModuleOf, complexModules, complexHomes, complexSeed, groundTiles, massingFor, moduleFiles, quarterOf, quartersOfBand, settles, type ComplexInfo, type ComplexModule, type MassingSpec, type QuarterSpec } from './complex';
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
 import { UNDER_GUIDE_PATH, UNDER_TASK, writeUnder } from './agents/undermassing';
 import { LIBRARY_NET_TASK, NET_DESIGN_TASK, NETS_GENESIS_TASK, roomFor, writeNets, type NetsTask } from './agents/nets';
@@ -81,7 +81,7 @@ import { repairProgram, stampShapes, writtenCodes, type MjNode } from './mj';
 import { upgradeFromSeed, type PastCommit, type UniverseBackend } from './universes';
 import { baseModules, fromSeed, seedRows, type BaseModule, type SeedView } from './seeddrift';
 import { safeReturn, SAFE_RETURN, type SafeHow, type SafeRegion, type SafeWorld, type Standing } from './safereturn';
-import { dayPhase, declaredFor, drawNucleus, foreignNucleus, nucleiWanted, readRepertoire, RESERVE_WRITE, reserveErrors, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPeopleView, readPlots, reserveHas, settleNucleus, unsettleNucleus, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Nucleus, type Plot, type RepertoireLine, type Species, type Venture } from './npc/model';
+import { dayPhase, declaredFor, drawNucleus, foreignNucleus, nucleiKept, START_PEOPLE, startNuclei, surnamesOf, readRepertoire, RESERVE_WRITE, reserveErrors, housePhases, masterPlot, plotText, PLOTS_FILE, readPeople, readPeopleView, readPlots, reserveHas, settleNucleus, unsettleNucleus, VENTURES_FILE, writePlots, type DeclaredPlace, type Individual, type JobProgram, type Mind, type Nucleus, type Plot, type RepertoireLine, type Species, type Venture } from './npc/model';
 import { HOUSE_HALF, Npc, type HouseBox, type NpcHost } from './npc';
 import { buildGraph, GRAPH_FILE, graphHash, mergeChunks, chunksOf, readGraph, slug as nodeSlug, waterNodeId, type GraphChunk, type WorldGraph } from './graph';
 import { situation as buildSituation, type PlayerSpot, type Situation } from './situation';
@@ -148,7 +148,7 @@ import { COACH, isLineKey, lineCarsLacking, lineRequest, ridesLacking, settingRi
 import { ridesOf } from './settingsdata';
 import { ROOM_USES } from './brickfabric';
 import { FURNITURE_PIECE, furnitureKind, furnitureLacking, usedFunctions, wantedFurniture } from './furniture';
-import { garageSpots, homeUnitOf, inUnit, wayHome, UNIT_ROLES } from './homes';
+import { garageSpots, homeFor, homeUnitOf, homeUnits, HOUSEHOLDS, householdsWanted, inUnit, PEOPLED_ROLES, wayHome, UNIT_ROLES, type PlaceHome } from './homes';
 import { OPENING_TYPES, OPENING_WORDS, openingModelId, openingPool, openingsLacking, type OpeningHow, type OpeningType } from './openings';
 import { biblePlaceRole, namedAlready, freeInRegion, freeLand, graphNames, knownNames, largestLot, structureSlot, nextPromiseId, NOTABLE_MAX, PROMISE_SALTS, PROMISES_FILE, PROMISES_PER_HOUR, promiseEnvironment, promisesInHour, readPlanPromise, readPromises, readSeen, UNSEEN_NEAR, unseenHost, withSeen, worldNames, writePromises, type Declared, type KnownNames, type NamingFrame, type Notable, type PromiseEntry, type SeenParts } from './promises';
 import { LibraryDirector } from './librarydirector';
@@ -891,7 +891,7 @@ export function placeRefusal(why: SpotFailure, name: string, what: string): stri
 // ledger (`crediti`, ADR-0104).
 /** The most structures whose doors the save keeps turned from the rule (T726). */
 const MAX_SAVED_DOORS = 5000;
-const STATE_FIELDS: ReadonlySet<string> = new Set(['consumed', 'containers', 'forms', 'doors', 'rares', 'blocks', 'time', 'important', 'wanderer', 'placed', 'moved', 'vehicles', 'wrecks', 'switches', 'asks', 'ambient', ...italianFieldsOf('campi-stato')]);
+const STATE_FIELDS: ReadonlySet<string> = new Set(['consumed', 'containers', 'forms', 'doors', 'rares', 'blocks', 'time', 'important', 'wanderer', 'placed', 'moved', 'vehicles', 'wrecks', 'switches', 'asks', 'ambient', 'sights', ...italianFieldsOf('campi-stato')]);
 const WANDERER_FIELDS: ReadonlySet<string> = new Set(['name', 'profile', 'pos', 'inventory', 'needs', 'hand', 'states', 'slots', 'transcended', 'anonymous', 'credits', ...italianFieldsOf('campi-viandante')]);
 
 /**
@@ -3010,6 +3010,9 @@ export class Kernel {
     if (identity) return identity.name;
     const pk = this.ecs.get(id, 'pickup');
     if (pk) return this.itemInfo(pk.item).name;
+    // Someone of the registry nobody has come near yet (T819): never the name of their kind, another person's where the Forge made it of one.
+    const who = this.characterOf(this.ecs.get(id, 'origin')?.key)?.individual;
+    if (who) return who;
     // A piece of an interior no module wears (T514): its name in the library.
     return this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest.name ?? this.ecs.get(id, 'fitted')?.name ?? 'qualcosa';
   }
@@ -6346,6 +6349,8 @@ export class Kernel {
       let plan = rec.plan.unnamed ? await this.nameLate(ch, rec.plan) : rec.plan;
       // A building laid shut whose promise has been written since (T667): it opens, its people come in, the outside as it was.
       plan = await this.openShell(ch, plan);
+      // The households its reserve did not have, where nobody has seen it yet (T819).
+      plan = await this.householdsLate(ch, plan);
       if (!this.alive(ch)) return;
       this.applyPlan(ch, plan);
       this.keepPromise(plan);
@@ -6520,6 +6525,8 @@ export class Kernel {
     ch.held = false;
     if (block) plan.block = markOf(block);
     else await this.claimBlock(ch, plan);
+    // Who lives there, once its buildings are known (T819): a complex that finds no free lot is not there, and nobody lives in it.
+    await this.settleHouseholds(ch, plan);
     this.usePlace(plan);
     await this.chunkStore.save(this.recordKey(ch), { plan }).finally(() => {
       if (this.placesComposing.get(ch.key) === plan) this.placesComposing.delete(ch.key);
@@ -6559,7 +6566,9 @@ export class Kernel {
     this.finishPlan(ch, plan, keep);
     if (plan.structures?.some((s) => s.complex !== undefined)) plan.structures = plan.structures.filter((s) => s.complex !== undefined);
     // Nobody lives in a station (T739): its place takes a name, no people of its own.
-    const done = promised ? (promised.state === 'open' ? plan : this.promisedPeople(ch, plan, promised, keep)) : station ? this.nameComposed(ch, plan, keep) : this.peopleComposed(ch, this.nameComposed(ch, plan, keep), keep);
+    // Those of a place that will be saved come once its lot is taken (`settleHouseholds`, T819); here only who would, in a plan that is not kept.
+    const named = promised ? undefined : this.nameComposed(ch, plan, keep);
+    const done = promised ? (promised.state === 'open' ? plan : this.promisedPeople(ch, plan, promised, keep)) : station || keep ? named! : this.peopleComposed(ch, named!, false, around);
     // Until it is saved, the places composed after it count its structures as written (T676d).
     if (keep) this.placesComposing.set(ch.key, done);
     return done;
@@ -6758,9 +6767,6 @@ export class Kernel {
     this.files = { ...this.files, [NAMES_FILE]: text };
   }
 
-  /** The roles of a building people live or work in (T664): a place whose largest structure is one of them is inhabited. */
-  static readonly PEOPLED_ROLES: ReadonlySet<string> = new Set(['dwelling', 'shop', 'craft', 'inn', 'farm', 'harbour']);
-
   /** The kinds of inhabitant of the world (T664): the modules with a persona. */
   private inhabitantKinds(): Set<string> {
     return new Set([...this.modules.values()].filter((m) => !!m.manifest.persona).map((m) => m.manifest.id));
@@ -6778,65 +6784,252 @@ export class Kernel {
     return [...new Set(['dwelling', ...units.flatMap((u) => UNIT_ROLES[u.unit] ?? [])])];
   }
 
-  /**
-   * The people of a place the kernel composed (T664, ADR-0348; docs/design/mondo-dalla-libreria.md § 8): an inhabited place (its environment a
-   * settlement, or the structure of its largest lot one that people live or work in) takes a nucleus of the reserve of its land (its region's
-   * when its environment is the region's, else the commons'), one that fits its environment or its structures first, by the place's seed
-   * (`drawNucleus`); a nucleus not of this world is never taken (`foreignNucleus`). Its individuals are characters of the plan marked with their
-   * names; with `keep` they leave the reserve for the registry with their origins (`settleNucleus`): once, in one place. No nucleus for it:
-   * nobody is born there (its houses stay shut until the library writes who lives in them). A mirror never: its server composes.
-   */
-  private peopleComposed(ch: Chunk, plan: ChunkPlan, keep: boolean): ChunkPlan {
-    if (this.mirror) return plan;
-    const people = readPeople(this.files);
-    if (!people.reserve?.length) return plan;
-    const roles: string[] = (plan.structures ?? []).map((st) => this.reusable().find((r) => r.concept === st.concept)?.role).filter((r): r is NonNullable<typeof r> => !!r);
-    // What a settlement is built of besides (T743): its complexes hold what their units are, its other lots the world's common houses. Neither says a
-    // role, and the nuclei written for a home or a shop never found one: a city of complexes was born with nobody in it.
-    // A square, a park, a street of the city have no house: who is written for one would sleep on the pavement.
-    if ((plan.structures ?? []).some((st) => st.complex !== undefined)) roles.push(...this.complexRoles());
-    else if (settles(this.content.layouts[plan.layout]) && this.layoutOf(ch, plan, this.pathCode()).result.lots.length) roles.push('dwelling');
-    // A station of the void is lived in everywhere (T674): its environments are its decks and cabins, interiors none of which «settles», and
-    // its people would never come.
-    const station = this.islandUnder(ch)?.island.body === 'station';
-    // Out of a settlement who comes lives in the building the plan wishes: where the ground gave it no lot nobody does (T743: a family of
-    // shepherds asleep in the field of a sanctuary, beside the barn that was never put up).
-    if (!station && !settles(this.content.layouts[plan.layout])) {
-      if (!roles.some((r) => Kernel.PEOPLED_ROLES.has(r))) return plan;
-      if (!(plan.structures ?? []).some((st) => st.complex !== undefined) && !this.layoutOf(ch, plan, this.pathCode()).result.lots.length) return plan;
+  /** The homes of the complexes read (T819, `complexHomes`), of one module: what a massing at a seed has, by its print. */
+  private complexHomesRead?: { mod: ComplexModule; made: Map<string, number> };
+
+  /** How many homes a complex of a plan has (T819): its storeys laid out at its seed, before it is woven; one where its module is not there. */
+  private complexHomesOf(structure: PlanStructure): number {
+    const mod = this.complexModule();
+    if (!mod || structure.complex === undefined) return 1;
+    if (this.complexHomesRead?.mod !== mod) this.complexHomesRead = { mod, made: new Map() };
+    const { made } = this.complexHomesRead;
+    const seed = structure.seed ?? 0;
+    const key = `${structure.complex}|${seed}|${structure.quarter ?? ''}`;
+    let n = made.get(key);
+    if (n === undefined) {
+      n = complexHomes(mod, this.files, structure.complex, seed, quarterOf(mod, structure.quarter));
+      if (made.size >= 256) made.clear();
+      made.set(key, n);
     }
-    const found = ch.cx === 0 && ch.cy === 0 ? undefined : regionAt(this.atlasNow(), ch.cx, ch.cy);
-    const region = found && found.environment === plan.layout && !found.master && found.island === undefined ? found : undefined;
-    // The commons of the reserve belong to the home world (band 0): on a planet, only a region declared on it settles nuclei (T672).
-    if (!region && this.bandOf(ch.cx) > 0) return plan;
-    // A region of the home world with no nucleus of its own left in the reserve takes one of the commons that fits it (T674): the station of a
-    // world of the void, whose every place is in a region, had all its people in the commons and none came.
-    const own = !region || reserveHas(people.reserve, region.id, this.worldTitle(), this.inhabitantKinds());
-    if (!own && this.bandOf(ch.cx) > 0) return plan;
-    const index = drawNucleus(people.reserve, { ...(region && own ? { region: region.id } : {}), fits: [plan.layout, ...roles], seed: this.config.seed, cx: ch.cx, cy: ch.cy, world: this.worldTitle(), kinds: this.inhabitantKinds(), taken: people.people.map((p) => p.name) });
-    if (index === undefined) return plan;
-    const nucleus = people.reserve[index];
-    const objects = [...plan.objects];
-    const origins = nucleus.members.map((m) => {
-      objects.push({ module: m.kind, where: 'outside', individual: m.name });
-      return `${ch.key}#o${objects.length - 1}`;
-    });
-    const next: ChunkPlan = { ...plan, objects };
-    if (!keep) return next;
-    this.writePeople(settleNucleus(people, index, origins, plan.place.name, (k) => this.npc.speciesOf(k)));
-    this.peopleHeld.set(next, { nucleus, origins });
-    this.council.say('kernel', 'info', `luogo ${ch.key}: ${nucleus.members.map((m) => `${m.name}, ${m.job}`).join('; ')}, dalla riserva degli individui`, 'narrator', 'npc.individuate');
-    return next;
+    return n;
   }
-  /** The nucleus a composed plan took from the reserve, until it is saved or dropped (T664). */
-  private peopleHeld = new WeakMap<ChunkPlan, { nucleus: Nucleus; origins: string[] }>();
+
+  /**
+   * The homes of a place (T819, ADR-0444): the dwellings of its complex; in a settlement its lots, each with the role of the structure on it (none, the
+   * world's common house; a church, a storehouse is no home, but who is written for it lives by it: `post`); out of a settlement only the buildings
+   * people live or work in, where the ground gave them a lot (T743: a family of shepherds asleep in the field beside the barn that was never
+   * put up). A square, a park, a street have none, and nobody sleeps on the pavement.
+   */
+  private homesOf(ch: Pick<Chunk, 'cx' | 'cy' | 'key' | 'draft'>, plan: ChunkPlan): PlaceHome[] {
+    const complex = plan.structures?.find((st) => st.complex !== undefined);
+    if (complex) return Array.from({ length: this.complexHomesOf(complex) }, (_, home) => ({ home, role: 'dwelling' }));
+    const settled = settles(this.content.layouts[plan.layout]) || this.livedStation(ch);
+    if (!settled && !plan.structures?.length) return [];
+    const lots = this.layoutOf(ch, plan, this.pathCode()).result.lots;
+    return lots.flatMap((_, home): PlaceHome[] => {
+      const st = plan.structures?.[structureSlot(lots, home)];
+      const role = st && (st.role ?? this.reusable().find((r) => r.concept === st.concept)?.role);
+      if (role && !PEOPLED_ROLES.has(role)) return settled ? [{ home, role, post: true }] : [];
+      return role || settled ? [{ home, ...(role ? { role } : {}) }] : [];
+    });
+  }
+
+  /** A station of the void is lived in everywhere (T674): its environments are its decks and cabins, interiors none of which «settles». */
+  private livedStation(ch: Pick<Chunk, 'cx' | 'cy'>): boolean {
+    return this.islandUnder(ch as Chunk)?.island.body === 'station';
+  }
+
+  /** The individuals of the plans of the places around one, itself not counted (T819): of those within `radius` places, as `structureUses` reads them. */
+  private peopleAround(ch: Pick<Chunk, 'cx' | 'cy'>, around: ReadonlyMap<string, ChunkPlan>, radius: number): number {
+    let n = 0;
+    for (let dy = -radius; dy <= radius; dy++)
+      for (let dx = -radius; dx <= radius; dx++) {
+        if (!dx && !dy) continue;
+        const key = this.chunkKey(ch.cx + dx, ch.cy + dy);
+        const plan = this.placesComposing.get(key) ?? this.chunks.get(key)?.plan ?? around.get(key);
+        for (const o of plan?.objects ?? []) if (o.individual) n++;
+      }
+    return n;
+  }
+
+  /**
+   * The people of a place the kernel composed (T664, ADR-0348; T819, ADR-0444): as many households as its homes want (`homesOf`, `householdsWanted`),
+   * each a nucleus of the reserve of its land (its region's when its environment is the region's, and where none of those fits it the commons',
+   * on the home world), one that fits its environment or its buildings first, by the place's seed (`drawNucleus`); a nucleus not of this world is
+   * never taken (`foreignNucleus`), two of one place never share a surname, and with those of the places around (`around`, their plans) the people are
+   * never more than `HOUSEHOLDS.near`. Its individuals are characters of the plan marked with their names and their home (`homeFor`); with `keep`
+   * they leave the reserve for the registry with their origins (`settleNucleus`): once, in one place. Nobody left for it: nobody is born there, and
+   * the plan says how many it still waits for (`awaits`). By the start of the world somebody lives whatever they were written for, while the reserve
+   * has anyone. The plan given, changed. A mirror never: its server composes.
+   */
+  private peopleComposed(ch: Pick<Chunk, 'cx' | 'cy' | 'key' | 'draft'>, plan: ChunkPlan, keep: boolean, around: ReadonlyMap<string, ChunkPlan> = new Map()): ChunkPlan {
+    if (this.mirror) return plan;
+    let people = readPeople(this.files);
+    // Nobody in the reserve: how many it waits for is counted when there is somebody to come.
+    if (!people.reserve?.length) {
+      plan.awaits ??= settles(this.content.layouts[plan.layout]) || plan.structures?.length || this.livedStation(ch) ? 1 : 0;
+      return plan;
+    }
+    const homes = this.homesOf(ch, plan);
+    // On a station whose hall laid no lot who comes has no house of their own (T674).
+    let need = homes.length ? householdsWanted(homes.length) : this.livedStation(ch) ? 1 : 0;
+    // Who is there already (a plan completed later): their homes are taken, one household where the plan does not say.
+    const there = plan.objects.filter((o) => o.individual !== undefined);
+    const taken = new Set(there.flatMap((o) => (o.home !== undefined ? [o.home] : [])));
+    const homeless = there.filter((o) => o.home === undefined);
+    if (homeless.length && homes.length) {
+      const home = homeFor(homes, taken)!;
+      for (const o of homeless) o.home = home;
+      taken.add(home);
+    }
+    need = Math.max(0, need - taken.size);
+    plan.awaits = need;
+    if (!need) return plan;
+    const roles = [...new Set([...homes.flatMap((h) => (h.role ? [h.role] : ['dwelling'])), ...((plan.structures ?? []).some((st) => st.complex !== undefined) ? this.complexRoles() : [])])];
+    const lived = homes.some((h) => !h.post) || !homes.length;
+    const found = ch.cx === 0 && ch.cy === 0 ? undefined : regionAt(this.atlasNow(), ch.cx, ch.cy);
+    const region = found && found.environment === plan.layout && !found.master && found.island === undefined ? found.id : undefined;
+    // The commons of the reserve belong to the home world (band 0): on a planet, only a region declared on it settles nuclei (T672). A region of the
+    // home world with nobody of its own left who fits takes one of the commons (T674): the station of a world of the void, whose every place is in
+    // a region, had all its people in the commons and none came.
+    const lands: Array<string | undefined> = [...(region !== undefined ? [region] : []), ...(this.bandOf(ch.cx) === 0 ? [undefined] : [])];
+    const world = this.worldTitle(), kinds = this.inhabitantKinds();
+    // The first place of the world, or one beside it, has somebody (T819): whoever the reserve has, where nobody lives there yet.
+    const hearth = Math.max(Math.abs(ch.cx), Math.abs(ch.cy)) <= 1 && !taken.size && !this.peopleByStart(around);
+    let near = this.peopleAround(ch, around, HOUSEHOLDS.radius) + there.length;
+    const surnames = new Set(surnamesOf(there.flatMap((o) => people.people.filter((p) => p.name === o.individual))));
+    const came: Array<{ nucleus: Nucleus; origins: string[] }> = [];
+    for (let nth = taken.size; need > 0; nth++) {
+      const reserve = people.reserve ?? [];
+      const draw = (land: string | undefined, fits: readonly string[], any: boolean) =>
+        drawNucleus(reserve, { ...(land !== undefined ? { region: land } : {}), fits, seed: this.config.seed, cx: ch.cx, cy: ch.cy, world, kinds, taken: people.people.map((p) => p.name), surnames, any, nth });
+      let index: number | undefined;
+      for (const land of lands) index ??= draw(land, [plan.layout, ...roles], lived);
+      if (index === undefined && hearth && !came.length) {
+        const all = [...new Set(reserve.map((n) => n.region))].sort((a, b) => ((a ?? '') < (b ?? '') ? -1 : 1));
+        for (const fits of [[...PEOPLED_ROLES], reserve.flatMap((n) => (n.fits ? [n.fits] : []))]) for (const land of [...lands, ...all.filter((r) => !lands.includes(r))]) index ??= draw(land, fits, true);
+      }
+      if (index === undefined) break;
+      const nucleus = reserve[index];
+      // Past what the places around may have in all nobody else comes, not even later.
+      if (near + nucleus.members.length > HOUSEHOLDS.near) {
+        plan.awaits = 0;
+        break;
+      }
+      const home = homeFor(homes, taken, nucleus.fits);
+      if (home !== undefined) taken.add(home);
+      const objects = [...plan.objects];
+      const origins = nucleus.members.map((m) => {
+        objects.push({ module: m.kind, where: 'outside', individual: m.name, ...(home !== undefined ? { home } : {}) });
+        return `${ch.key}#o${objects.length - 1}`;
+      });
+      plan.objects = objects;
+      people = settleNucleus(people, index, origins, plan.place.name, (k) => this.npc.speciesOf(k));
+      for (const x of surnamesOf(nucleus.members)) surnames.add(x);
+      near += nucleus.members.length;
+      came.push({ nucleus, origins });
+      plan.awaits = --need;
+    }
+    if (!keep || !came.length) return plan;
+    this.writePeople(people);
+    this.peopleHeld.set(plan, [...(this.peopleHeld.get(plan) ?? []), ...came]);
+    this.council.say('kernel', 'info', `luogo ${ch.key}: ${came.map(({ nucleus }) => nucleus.members.map((m) => `${m.name}, ${m.job}`).join('; ')).join(' · ')}, dalla riserva degli individui`, 'narrator', 'npc.individuate');
+    return plan;
+  }
+
+  /** Whether somebody lives in the first place of the world or in one beside it (T819), in the plans there are. */
+  private peopleByStart(around: ReadonlyMap<string, ChunkPlan>): boolean {
+    for (let y = -1; y <= 1; y++)
+      for (let x = -1; x <= 1; x++) {
+        const key = this.chunkKey(x, y);
+        if ((this.placesComposing.get(key) ?? this.chunks.get(key)?.plan ?? around.get(key))?.objects.some((o) => o.individual)) return true;
+      }
+    return false;
+  }
+
+  /** The people of a place composed now (T819), once its buildings are the ones it will have: `peopleComposed`, with the places around read. A place promised, a precinct's, a station's has its own. */
+  private async settleHouseholds(ch: Pick<Chunk, 'cx' | 'cy' | 'key' | 'draft'>, plan: ChunkPlan): Promise<void> {
+    if (this.mirror || plan.promise || plan.precinct) return;
+    const around = !this.reserveOf().length ? undefined : await this.plansAround(ch, HOUSEHOLDS.radius);
+    this.peopleComposed(ch, plan, true, around);
+  }
+
+  /**
+   * Whether households may still come to a place planned already (T819): it waits for some, or it is a plan of before in a universe whose kernel marks
+   * what its wanderers see (`sightsKept`) and nobody saw it; a place the library composed, never one a wanderer has seen.
+   */
+  private mayWelcome(ch: Pick<Chunk, 'cx' | 'cy' | 'key'>, plan: ChunkPlan): boolean {
+    if (this.mirror || plan.awaits === 0 || plan.promise || plan.precinct) return false;
+    if (plan.awaits === undefined && (!this.sightsKept || plan.seen !== undefined || plan.seenParts !== undefined)) return false;
+    // The other places of a block (the kernel's own plans, without a structure) have no home, a filler of the master nobody.
+    return !(plan.block && !plan.structures?.length) && !this.masterRegionOf(ch);
+  }
+
+  /**
+   * The households that come after (T819, as the names of T662, `nameLate`): a place nobody has seen takes those it still waits for when it is loaded with
+   * the reserve having somebody for them. Returns the plan, completed or as it was.
+   */
+  private async householdsLate(ch: Chunk, plan: ChunkPlan): Promise<ChunkPlan> {
+    if (!this.reserveOf().length || !this.mayWelcome(ch, plan)) return plan;
+    const around = await this.plansAround(ch, HOUSEHOLDS.radius);
+    if (!this.alive(ch)) return plan;
+    const was = plan.awaits, had = plan.objects.length;
+    this.peopleComposed(ch, plan, true, around);
+    if (plan.awaits !== was || plan.objects.length !== had) await this.chunkStore.save(this.recordKey(ch), { plan });
+    return plan;
+  }
+
+  /** The reserve of the individuals as the files have it (T664), to read only. */
+  reserveOf(): readonly Nucleus[] {
+    return readPeopleView(this.files).reserve ?? [];
+  }
+
+  /** Whether the kernel has marked what its wanderers see since the first session of this universe (T819; `world/state.json → sights`): a plan without a mark is of a place nobody saw. */
+  private sightsKept = false;
+
+  /** The places a wanderer has before their eyes (T819: a tile of them within the circle): from now on nobody else comes to live there. */
+  private noteSights(walkers: readonly Walker[]): void {
+    const S = this.config.chunkSize;
+    for (const ch of this.chunks.values()) {
+      const plan = ch.plan;
+      if (!plan || ch.stage !== 'planned' || plan.awaits === 0 || !this.mayWelcome(ch, plan)) continue;
+      if (!walkers.some((w) => squareDistance(w.x, w.y, ch.cx, ch.cy, S) <= this.config.circleRadius)) continue;
+      plan.awaits = 0;
+      this.saveChunkSoon(ch);
+    }
+  }
+
+  /**
+   * The lands whose places planned and loaded wait for households (T819), with how many: a region's id, or the commons. What the enrichment adds to
+   * what it keeps in their reserve, and what the deferred generation asks once its places are composed.
+   */
+  householdsAwaited(): Map<string, number> {
+    const out = new Map<string, number>();
+    for (const ch of this.chunks.values()) {
+      const plan = ch.plan;
+      if (!plan?.awaits || ch.stage !== 'planned' || !this.mayWelcome(ch, plan)) continue;
+      const found = ch.cx === 0 && ch.cy === 0 ? undefined : regionAt(this.atlasNow(), ch.cx, ch.cy);
+      const land = found && found.environment === plan.layout && found.island === undefined ? found.id : COMMONS_TARGET;
+      out.set(land, (out.get(land) ?? 0) + plan.awaits);
+    }
+    return out;
+  }
+
+  /**
+   * The people written for a land come to its places at once (T819, the deferred generation: nobody is there to see): every place planned and loaded
+   * that waits for households takes those there are, and its new characters stand in it. How many households came.
+   */
+  async welcomeHouseholds(): Promise<number> {
+    let came = 0;
+    for (const ch of [...this.chunks.values()].sort((a, b) => Math.max(Math.abs(a.cx), Math.abs(a.cy)) - Math.max(Math.abs(b.cx), Math.abs(b.cy)) || a.cy - b.cy || a.cx - b.cx)) {
+      if (!ch.plan?.awaits || ch.stage !== 'planned' || !this.alive(ch)) continue;
+      const was = ch.plan.awaits, had = ch.plan.objects.length;
+      await this.householdsLate(ch, ch.plan);
+      came += was - (ch.plan.awaits ?? 0);
+      this.spawnPlanned(ch, ch.plan.objects.map((_, i) => i).slice(had));
+    }
+    return came;
+  }
+
+  /** The nuclei a composed plan took from the reserve, until it is saved or dropped (T664). */
+  private peopleHeld = new WeakMap<ChunkPlan, Array<{ nucleus: Nucleus; origins: string[] }>>();
 
   /** A composed plan that is not saved (T664): the people it took go back to the reserve, as they were. */
   private releasePeople(plan: ChunkPlan): void {
     const held = this.peopleHeld.get(plan);
     if (!held || this.mirror) return;
     this.peopleHeld.delete(plan);
-    this.writePeople(unsettleNucleus(readPeople(this.files), held.nucleus, held.origins));
+    this.writePeople(held.reduce((people, { nucleus, origins }) => unsettleNucleus(people, nucleus, origins), readPeople(this.files)));
   }
 
   /** The registry written by the kernel (T664): in the universe with the world's other files, committed with the next commit. */
@@ -6921,7 +7114,7 @@ export class Kernel {
     let sea = 0;
     for (const c of ch.draft) if (crossingOf(this.palette[c]) === 'swim') sea++;
     const coast = !!under && !under.island.body && sea >= 0.15 * ch.draft.length && sea <= 0.95 * ch.draft.length;
-    const raw = composePlace({
+    const input: ComposeInput = {
       seed: this.config.seed,
       cx: ch.cx,
       cy: ch.cy,
@@ -6942,7 +7135,9 @@ export class Kernel {
       ...(uses?.size ? { uses } : {}),
       // Outside the regions of the home world (band 0) a settlement needs people of the commons' reserve (T664, T672): without, countryside.
       ...(region || this.bandOf(ch.cx) > 0 ? {} : { peopled: reserveHas(readPeople(this.files).reserve, undefined, this.worldTitle(), this.inhabitantKinds()) }),
-    });
+    };
+    const drawn = composePlace(input);
+    const raw = drawn && input.start && this.reserveOf().length ? this.homelyStart(ch, input, drawn) : drawn;
     if (!raw) return undefined;
     const verdict = this.validator.validatePlan(raw, new Set(environments.map((l) => l.id)), placeable, rides);
     if (verdict.errors.length) {
@@ -7058,13 +7253,41 @@ export class Kernel {
     return !!program && stampShapes(program).has('dungeon');
   }
 
+  /** The plan of a place of an environment, with the marks of a new one and nothing in it: what its layout is tried with before it is composed. */
+  private probeOf(layout: string, nets?: PlanNets): ChunkPlan {
+    return { place: { name: '', description: '' }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, metric: true, footDoors: true, ...(this.carves(layout) ? { carved: true } : {}), ...(nets ? { nets } : {}) };
+  }
+
+  /**
+   * The start of a world that has people (T819, ADR-0444), where somebody lives there or in one of the places beside it: the plan drawn where one of
+   * them has a home; else the start drawn again, among the settlements first, in an environment that gives it one (the centre of a city all of
+   * complexes, which stand farther on, is a bare square). The plan drawn where none does.
+   */
+  private homelyStart(ch: Chunk, input: ComposeInput, drawn: ChunkPlan): ChunkPlan {
+    const lived = (at: Chunk, plan: ChunkPlan | undefined) => !!plan && this.homesOf(at, { ...this.probeOf(plan.layout, plan.nets), ...(plan.structures ? { structures: plan.structures } : {}) }).some((h) => !h.post);
+    if (lived(ch, drawn)) return drawn;
+    for (let y = -1; y <= 1; y++)
+      for (let x = -1; x <= 1; x++) {
+        if (!x && !y) continue;
+        const draft = this.chunks.get(this.chunkKey(x, y))?.draft ?? this.genDraft(x, y);
+        const at: Chunk = { cx: x, cy: y, key: this.chunkKey(x, y), draft, tiles: draft, version: 0, stage: 'draft', lots: [] };
+        const sign = this.signNets(x, y);
+        if (lived(at, this.composedRaw(at, undefined, sign && { v: NETS_MARK, ...sign }))) return drawn;
+      }
+    const order = [...input.environments].sort((a, b) => Number(!!b.settles) - Number(!!a.settles) || hash32(input.seed, hashStr(a.id)) - hash32(input.seed, hashStr(b.id)));
+    for (const e of order) {
+      const plan = composePlace({ ...input, environments: [e] });
+      if (lived(ch, plan)) return plan!;
+    }
+    return drawn;
+  }
+
   /**
    * What an environment lays out on a place (T660), as the plan will be laid: the codes its program leaves, and the structures of the library
    * the largest lot holds whole (`structuresHeld`).
    */
   private laidFor(ch: Chunk, layout: string, nets?: PlanNets): ComposeLaid {
-    const probe: ChunkPlan = { place: { name: '', description: '' }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, metric: true, footDoors: true, ...(this.carves(layout) ? { carved: true } : {}), ...(nets ? { nets } : {}) };
-    const { result } = this.layoutOf(ch, probe, this.pathCode());
+    const { result } = this.layoutOf(ch, this.probeOf(layout, nets), this.pathCode());
     const codes = new Set<string>();
     for (const row of result.grid) for (const c of row) codes.add(c);
     const largest = result.lots
@@ -8443,6 +8666,7 @@ export class Kernel {
     const block: Block = { ...mark, anchor: anchorKey };
     this.blocks.set(blockKey(block), block);
     this.blockAnchors.set(blockKey(block), plan);
+    await this.settleHouseholds(anchor, plan);
     this.usePlace(plan);
     await Promise.all(places.map(([cx, cy]) => this.chunkStore.save(this.recordKey({ cx, cy, key: this.chunkKey(cx, cy) } as Chunk), { plan: plans.get(this.chunkKey(cx, cy))! }).catch(() => undefined)));
     if (this.placesComposing.get(anchorKey) === plan) this.placesComposing.delete(anchorKey);
@@ -9433,8 +9657,8 @@ export class Kernel {
 
   /**
    * Genesis (T664, ADR-0348; docs/design/mondo-dalla-libreria.md § 8): the Narrator writes the reserve of the individuals (`drawNuclei`), nuclei of
-   * two to four people bound to each other with their repertoire, for every region of the atlas (a settled one a few, `nucleiWanted`) and for the
-   * commons, of the kinds of inhabitant the world has now. Each nucleus passes the checks of the reserve (`reserveErrors`: of a kind of the world,
+   * two to four people bound to each other with their repertoire, for every region of the atlas (a settled one a few, `nucleiWanted`; as many as its
+   * places around the start will want, T819, `startNuclei`) and for the commons, a few a call, of the kinds of inhabitant the world has now. Each nucleus passes the checks of the reserve (`reserveErrors`: of a kind of the world,
    * bound together, names like none written, a repertoire, inside the fourth wall); what does not goes back once with the reasons, and what holds
    * of both answers is kept, up to what the land asks. The reserve is the world's, written whole: a reserve of before goes. Only with the Council
    * (never the local models over a world not theirs: nobody is born of them). The nuclei written.
@@ -9460,12 +9684,21 @@ export class Kernel {
     const regions = atlas.regions.filter((r) => !r.master && r.island === undefined);
     const regional = new Set(regions.filter((r) => r.promise === undefined).map((r) => r.environment));
     const free = Object.entries(this.layoutsOfBand(0)).filter(([id]) => !regional.has(id));
+    // The places around the start (T819), by the land they are of: their homes want more than a nucleus each.
+    const near = new Map<string, number>();
+    for (let cy = -START_PEOPLE.reach; cy <= START_PEOPLE.reach; cy++)
+      for (let cx = -START_PEOPLE.reach; cx <= START_PEOPLE.reach; cx++) {
+        const found = cx || cy ? regionAt(atlas, cx, cy) : undefined;
+        const land = found && !found.master && found.island === undefined ? found.id : COMMONS_TARGET;
+        near.set(land, (near.get(land) ?? 0) + 1);
+      }
+    const commonsLive = free.some(([, l]) => settles(l));
     const lands: Array<{ region?: string; name: string; description: string; environment?: string; settles: boolean; want: number }> = [
       ...regions.map((r) => {
         const settled = settles(this.content.layouts[r.environment]);
-        return { region: r.id, name: r.name, description: r.description ?? '', environment: r.environment, settles: settled, want: nucleiWanted(settled, r.radius) };
+        return { region: r.id, name: r.name, description: r.description ?? '', environment: r.environment, settles: settled, want: startNuclei(settled, r.radius, near.get(r.id) ?? 0) };
       }),
-      { name: 'le terre comuni', description: `fuori dalle regioni: ${free.map(([, l]) => l.name).join(', ')}`, settles: free.some(([, l]) => settles(l)), want: 2 },
+      { name: 'le terre comuni', description: `fuori dalle regioni: ${free.map(([, l]) => l.name).join(', ')}`, settles: commonsLive, want: Math.max(2, startNuclei(commonsLive, 1, near.get(COMMONS_TARGET) ?? 0)) },
     ];
     const people = readPeople(this.repo.working);
     const persons = people.people.map((p) => p.name);
@@ -9494,27 +9727,32 @@ export class Kernel {
         return undefined;
       }
     };
+    // A land of many is asked in more calls (T819): an answer holds a few whole people. Every land once before any is asked again, so what is left
+    // out when the budget ends is the second family of a town, never the only one of a farm.
+    const asks = Array.from({ length: Math.ceil(START_PEOPLE.land / START_PEOPLE.ask) }, (_, n) => n * START_PEOPLE.ask).flatMap((from) =>
+      lands.flatMap((land) => (land.want > from ? [{ land, want: Math.min(START_PEOPLE.ask, land.want - from) }] : [])),
+    );
     // The first answers four at a time; each is checked in the order of the lands, against what the lands before it kept.
-    const first: Array<unknown[] | undefined> = new Array(lands.length);
-    for (let i = 0; i < lands.length && !stopped; i += 4) {
-      const batch = lands.slice(i, i + 4);
-      const answers = await Promise.all(batch.map((land, j) => ask(land, land.want, '', NAME_LANES[j])));
+    const first: Array<unknown[] | undefined> = new Array(asks.length);
+    for (let i = 0; i < asks.length && !stopped; i += 4) {
+      const batch = asks.slice(i, i + 4);
+      const answers = await Promise.all(batch.map(({ land, want }, j) => ask(land, want, '', NAME_LANES[j])));
       answers.forEach((a, j) => (first[i + j] = a));
       for (const n of answers.flatMap((a) => a ?? []) as Array<{ members?: unknown }>)
         for (const m of Array.isArray(n?.members) ? n.members : []) if (typeof m?.name === 'string') heard.push(m.name);
     }
-    for (const [i, land] of lands.entries()) {
+    for (const [i, { land, want }] of asks.entries()) {
       let answer = first[i];
       let got = 0;
       for (let attempt = 0; attempt < 2 && answer; attempt++) {
         const { kept: held, errors } = reserveErrors(answer.map((n) => (n && typeof n === 'object' && land.region ? { ...(n as object), region: land.region } : n)), { ...ctx, taken: names(), places: new Set(places) });
-        const take = held.slice(0, land.want - got);
+        const take = held.slice(0, want - got);
         kept.push(...take);
         got += take.length;
-        if (!errors.length || got >= land.want || stopped) break;
+        if (!errors.length || got >= want || stopped) break;
         const feedback = errors.slice(0, 8).join('; ');
         this.council.say('kernel', 'scarta', `riserva degli individui (${land.name}): ${feedback}`, 'narrator', PEOPLE_TASK);
-        answer = attempt === 0 ? await ask(land, land.want - got, feedback) : undefined;
+        answer = attempt === 0 ? await ask(land, want - got, feedback) : undefined;
       }
     }
     if (!kept.length) {
@@ -9631,12 +9869,14 @@ export class Kernel {
     const rolesOf = (w: { structures?: ReadonlyMap<string, number> } | undefined): Role[] => ROLES.filter((r) => (w?.structures?.get(r) ?? 0) > 0);
     const regional = new Set(regions.filter((r) => r.promise === undefined).map((r) => r.environment));
     const free = Object.entries(this.layoutsOfBand(0)).filter(([id]) => !regional.has(id));
+    // The households the places loaded wait for (T819), over what the reserve of a land keeps.
+    const awaited = this.mirror ? new Map<string, number>() : this.householdsAwaited();
     const lands: LandState[] = regions.map((r) => {
       const dist = r.distribution ? d.byId.get(r.distribution) : undefined;
       const lives = settles(this.content.layouts[r.environment]);
       // A settled region of a world of complexes with no quarter of its own (T668): neither the atlas's nor its distribution's.
       const quarterless = lives && !!complexes && !(quarterOf(complexes, r.quarter) ?? quarterOf(complexes, dist?.quarter)) && this.quarterBand(r.center[0]) === undefined;
-      return { region: r.id, center: r.center, radius: r.radius, settles: lives, weighed: !!dist, names: names.filter((n) => n.region === r.id).length, namesWanted: namesWanted(r.radius).place, nuclei: reserve.filter((n) => n.region === r.id).length, nucleiWanted: nucleiWanted(lives, r.radius), roles: rolesOf(dist?.weights), ...(quarterless ? { quarterless } : {}) };
+      return { region: r.id, center: r.center, radius: r.radius, settles: lives, weighed: !!dist, names: names.filter((n) => n.region === r.id).length, namesWanted: namesWanted(r.radius).place, nuclei: reserve.filter((n) => n.region === r.id).length, nucleiWanted: nucleiKept(lives, r.radius) + (awaited.get(r.id) ?? 0), roles: rolesOf(dist?.weights), ...(quarterless ? { quarterless } : {}) };
     });
     // A planet a wanderer stands on whose towns have no quarter of their own (T668, T597).
     const cells = this.wandererCells();
@@ -9653,7 +9893,7 @@ export class Kernel {
     // A name of the commons that fits a planet's environment is never given (T713): the commons are the orbit's.
     const orbit = this.layoutsOfBand(0);
     const homeName = (n: { fits?: string }) => !n.fits || !this.content.layouts[n.fits] || !!orbit[n.fits];
-    lands.push({ settles: commonsLive, weighed: !!d.commons, names: names.filter((n) => n.region === undefined && homeName(n)).length, namesWanted: COMMONS_NAMES, nuclei: reserve.filter((n) => n.region === undefined).length, nucleiWanted: commonsLive ? 2 : 0, roles: rolesOf(d.commons?.weights) });
+    lands.push({ settles: commonsLive, weighed: !!d.commons, names: names.filter((n) => n.region === undefined && homeName(n)).length, namesWanted: COMMONS_NAMES, nuclei: reserve.filter((n) => n.region === undefined).length, nucleiWanted: commonsLive ? nucleiKept(true, 1) + (awaited.get(COMMONS_TARGET) ?? 0) : 0, roles: rolesOf(d.commons?.weights) });
     // The structures the composer can draw again in many places: of a role, whole, not unique.
     const structures: Partial<Record<Role, number>> = {};
     for (const r of this.reusable()) if (r.role && !r.unique && this.wholeStructure(r) && !this.ofRails(r.concept)) structures[r.role] = (structures[r.role] ?? 0) + 1;
@@ -11002,7 +11242,7 @@ export class Kernel {
     const next: ChunkPlan = { ...plan, objects };
     if (!keep) return next;
     this.writePeople(settleNucleus(people, index, origins, plan.place.name, (k) => this.npc.speciesOf(k)));
-    this.peopleHeld.set(next, { nucleus, origins });
+    this.peopleHeld.set(next, [{ nucleus, origins }]);
     this.council.say('kernel', 'info', `luogo ${ch.key}: ${nucleus.members.map((m) => m.name).join(', ')}, come era stato detto («${p.name}»)`, 'narrator', 'npc.individuate');
     return next;
   }
@@ -11145,6 +11385,7 @@ export class Kernel {
   private noteSeen(walkers: readonly Walker[]): void {
     if (this.mirror || !walkers.length || this.time - this.seenAt < 0.5) return;
     this.seenAt = this.time;
+    this.noteSights(walkers);
     const S = this.config.chunkSize;
     for (const w of walkers) {
       const ch = this.chunkAt(w.x, w.y);
@@ -12116,13 +12357,22 @@ export class Kernel {
       occupied.add(f.tile);
       return { tile: f.tile, side: f.side };
     };
+    // A person stops nobody (T807): beside the others on the ground outside, off the seats of the nets and the mouths where there is other ground.
+    const standing = (index: number): number | undefined => {
+      const held = new Set([...(this.seatOf(ch, plan)?.held ?? []), ...(this.underOf(ch, plan)?.mouths ?? []), ...(result.crossings ?? []), ...(result.doorBridges ?? [])]);
+      const off = outdoor.filter((i) => !held.has(i));
+      const pool = off.length ? off : outdoor;
+      return pool.length ? pool[hash32(this.config.seed, ch.cx, ch.cy, 992, index) % pool.length] : undefined;
+    };
     const objects = plan.objects.map((o, index) => {
       const m = this.modules.get(o.module);
       const w = o.where === 'underwater' && m?.manifest.persona ? 'outside' : o.where;
       const ladder = m ? ladderOf(m.manifest) : undefined;
       if (ladder) return { index, ...(pickLadder(ladder.reach) ?? {}) };
       // As its manifest says, somebody too (T807): the tiles of the things after it stay those of before.
-      return { index, tile: m ? pick(w, saidSolid(m.manifest)) : undefined };
+      const tile = m ? pick(w, saidSolid(m.manifest)) : undefined;
+      // Who lives there is there where no tile is left too (T819): around a complex the ground is the ring of its lot, and most of its families were never seen.
+      return { index, tile: tile ?? (m && o.individual !== undefined ? standing(index) : undefined) };
     });
     // Things lying around: named by the Cartographer (those not known yet are introduced later), plus what the ground loot table yields.
     const ground = plan.ground.map((name, index) => {
@@ -12215,9 +12465,11 @@ export class Kernel {
         tile = this.offSite(ch, ch.site, tile, offWorks) ?? tile;
         offWorks.add(tile);
       }
-      if (!m || tile === undefined || this.consumed.has(origin) || this.uniqueTaken(m)) continue;
-      // Someone the master declared (T376) is there whatever the variety and the knob of the people say.
+      // Someone the master declared (T376) is there whatever the variety and the knob of the people say. And whoever has a name of their own, whatever
+      // their kind (T819): the kinds the Forge makes of the cast are one person each (`unique`), and of all the families of a kind only one ever stood
+      // in the world loaded.
       const declared = !!plan.objects[index].individual;
+      if (!m || tile === undefined || this.consumed.has(origin) || (!declared && this.uniqueTaken(m))) continue;
       // Variety: not the same kind of individual in every place.
       if (m.manifest.persona && !declared && loadedOf(m.manifest.id) >= Kernel.NPC_CAP) continue;
       // Fewer people per place (T45b): fewer individuals, words and dialogues.
@@ -12871,9 +13123,10 @@ export class Kernel {
    * Where the household of a place lives in a complex (T727, C5): its dwelling of the plan (`homeUnitOf`, a dwelling of its own for each
    * place of a block, by the place's order in it), entered from its own door. Points of its floor on the ground; for a home upstairs, the
    * common hall of its building on the ground (`wayHome`), the way to its stair and its door (the people do not climb to the storeys yet). Undefined where
-   * the place is no complex's, its form is not ready or its plan has no dwelling with its door: the people go home as before.
+   * the place is no complex's, its form is not ready or its plan has no dwelling with its door: the people go home as before. `home` (T819):
+   * which of the households of the place, each in a dwelling of its own while there are as many.
    */
-  homePoints(ch: Pick<Chunk, 'cx' | 'cy' | 'key'>): Array<{ x: number; y: number }> | undefined {
+  homePoints(ch: Pick<Chunk, 'cx' | 'cy' | 'key'>, home = 0): Array<{ x: number; y: number }> | undefined {
     const b = this.blockOfPlace(ch.cx, ch.cy);
     const anchor = b?.anchor ?? ch.key;
     const side = b ? sideOf(b) : 1;
@@ -12884,14 +13137,53 @@ export class Kernel {
       const fc: FormComp = this.ecs.get(sid, 'form');
       const plan = this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum)?.result?.complex?.plan;
       if (!plan) continue;
-      const unit = homeUnitOf(plan, slot);
+      const unit = homeUnitOf(plan, slot + home * side * side);
       if (unit === undefined) return undefined;
+      // Read once for all who go home at the same hour (T819): the floor of a whole complex is walked for it.
+      if (this.homesWalked.at !== this.ticks) this.homesWalked = { at: this.ticks, by: new Map() };
+      const read = `${sid}|${unit}`;
+      if (this.homesWalked.by.has(read)) return this.homesWalked.by.get(read);
       const u = plan.units[unit];
       const hall = u.storey === 0 ? [] : wayHome(plan, unit);
       const points = this.interiorPoints(sid, WELL_KEEP, 0, (vx, vy) => (u.storey === 0 ? inUnit(plan, unit, vx, vy, 0) : hall.some((k) => inUnit(plan, k, vx, vy, 0))));
-      return points.length ? points : undefined;
+      const walked = points.length ? points : undefined;
+      this.homesWalked.by.set(read, walked);
+      return walked;
     }
     return undefined;
+  }
+
+  /** The floors of the homes read in this tick (T819), by structure and dwelling. */
+  private homesWalked: { at: number; by: Map<string, Array<{ x: number; y: number }> | undefined> } = { at: -1, by: new Map() };
+
+  /**
+   * The home of a character of a plan, by the origin of their entity (T819, `PlacedObject.home`): a child of someone has theirs. Undefined for who came
+   * before the households, for who the master declared, for who is of no plan.
+   */
+  private homeOfOrigin(origin: unknown): number | undefined {
+    const home = this.characterOf(typeof origin === 'string' ? /^[^#]+#o\d+(?=#|$)/.exec(origin)?.[0] : undefined)?.home;
+    return Number.isInteger(home) && home! >= 0 ? home : undefined;
+  }
+
+  /** The thing of a plan an origin names (T819, `x,y#o<n>`), where its place is loaded. */
+  private characterOf(origin: unknown): ChunkPlan['objects'][number] | undefined {
+    const at = typeof origin === 'string' ? /^([^#]+)#o(\d+)$/.exec(origin) : null;
+    return at ? this.chunks.get(at[1])?.plan?.objects[Number(at[2])] : undefined;
+  }
+
+  /**
+   * How many homes a place planned has (T819), what the ventures count before they build another house: its lots; a complex, which has none, as many
+   * as its form's plan says, and until it is ready those of the most households it may have (nobody builds a hut in the yard of a block of flats).
+   */
+  private homesIn(ch: Chunk): number {
+    if (!ch.plan?.structures?.some((st) => st.complex !== undefined)) return ch.lots.length;
+    for (const sid of this.ecs.query('structure', 'form', 'origin')) {
+      if (!String(this.ecs.get(sid, 'origin')?.key).startsWith(`${ch.key}#s`)) continue;
+      const fc: FormComp = this.ecs.get(sid, 'form');
+      const plan = this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum)?.result?.complex?.plan;
+      if (plan) return homeUnits(plan).length;
+    }
+    return HOUSEHOLDS.homes * HOUSEHOLDS.most;
   }
 
   /** Cached outdoor foot-reach map per chunk (T810): which lots and tiles are reachable on foot from the place's outdoor network. */
@@ -23100,23 +23392,27 @@ export class Kernel {
   /** The places loaded and planned take in their declared individuals now (T376): they appear where the plan puts them. Who came in. */
   private settleLoaded(): string[] {
     const came: string[] = [];
-    const S = this.config.chunkSize;
     for (const ch of this.chunks.values()) {
       if (ch.stage !== 'planned' || !ch.plan) continue;
-      const added = this.settleDeclared(ch, ch.plan);
-      if (!added.length) continue;
-      const { result } = this.layoutOf(ch, ch.plan, this.pathCode(), true);
-      const place = this.placementsOf(ch, ch.plan, result, ch.network);
-      for (const i of added) {
-        const o = ch.plan.objects[i];
-        const m = this.modules.get(o.module);
-        const tile = place.objects[i]?.tile;
-        if (!m || tile === undefined) continue;
-        this.spawnModuleEntity(m, ch.cx * S + (tile % S) + 0.5, ch.cy * S + Math.floor(tile / S) + 0.5, ch.key, `${ch.key}#o${i}`);
-        came.push(o.individual!);
-      }
+      came.push(...this.spawnPlanned(ch, this.settleDeclared(ch, ch.plan)));
     }
     return came;
+  }
+
+  /** The characters of a loaded place just added to its plan, by their number among its objects: they appear where the plan puts them. Who came in. */
+  private spawnPlanned(ch: Chunk, added: readonly number[]): string[] {
+    if (!added.length || !ch.plan) return [];
+    const S = this.config.chunkSize;
+    const { result } = this.layoutOf(ch, ch.plan, this.pathCode(), true);
+    const place = this.placementsOf(ch, ch.plan, result, ch.network);
+    return added.flatMap((i) => {
+      const o = ch.plan!.objects[i];
+      const m = this.modules.get(o.module);
+      const tile = place.objects[i]?.tile;
+      if (!m || tile === undefined) return [];
+      this.spawnModuleEntity(m, ch.cx * S + (tile % S) + 0.5, ch.cy * S + Math.floor(tile / S) + 0.5, ch.key, `${ch.key}#o${i}`);
+      return [o.individual!];
+    });
   }
 
   /**
@@ -27484,7 +27780,10 @@ export class Kernel {
       riseOnStep: (col, row, toCol, toRow) => k.riseOnStep(col, row, toCol, toRow),
       nearest: (x, y, r, tag) => k.nearest(x, y, r, tag),
       interiorPoints: (structure) => k.interiorPoints(structure),
-      homePoints: (place) => k.homePoints(place),
+      homePoints: (place, home) => k.homePoints(place, home),
+      homeOf: (origin) => k.homeOfOrigin(origin),
+      originOf: (name) => k.npc.individualOf(name)?.origin,
+      homesIn: (place) => k.homesIn(place as Chunk),
       lotOnFoot: (place, lotIndex) => k.lotOnFoot(place as Chunk, lotIndex),
       tileOnFoot: (place, tile) => k.tileOnFoot(place as Chunk, tile),
       // A place of the people is always one of the kernel's chunks: the port hands out no other.
@@ -28425,6 +28724,7 @@ export class Kernel {
       this.runs.clear();
       this.railOn.clear();
       this.repo.write('world/state.json', null);
+      this.sightsKept = true;
       // And its weather (T774).
       this.ambience.clear();
       if (this.repo.working[WORLD_LEXICON_FILE] !== undefined) this.repo.write(WORLD_LEXICON_FILE, null);
@@ -28568,6 +28868,8 @@ export class Kernel {
       ...(Object.keys(switches).length ? { switches } : {}),
       ...(asks.length ? { asks } : {}),
       ...(ambient.length ? { ambient } : {}),
+      // What the wanderers see is marked from the first session (T819).
+      ...(this.sightsKept ? { sights: true } : {}),
     };
     // Each wanderer in their own file (T34); the world's state no longer carries one.
     const players = Object.fromEntries([...this.wanderersById.values()].map((w) => [playerFile(w.id), this.as(w.id, () => this.wandererState(w))]));
@@ -29085,6 +29387,8 @@ export class Kernel {
       if (Number.isFinite(v.pos?.x)) this.savedAt.set(w.id, typeof v.at === 'number' && Number.isFinite(v.at) ? v.at : -Infinity);
       if (w.id === SOLO && v.transcended) this.exitedOnce = true;
     }
+    // A universe nobody has played yet marks what is seen from now on; one played before it did says it in its state (T819).
+    this.sightsKept = st ? st.sights === true : !Object.keys(this.files).some((p) => p.startsWith(PLAYERS_DIR));
     if (!st) return;
     for (const k of st.consumed ?? []) this.consumed.add(String(k));
     for (const [k, c] of Object.entries(st.containers ?? {})) this.savedContainers.set(k, c as { inv: Inventory; filled: boolean });

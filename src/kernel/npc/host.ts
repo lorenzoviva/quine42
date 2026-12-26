@@ -145,8 +145,14 @@ export interface NpcHost {
   nearest(x: number, y: number, r: number, tag?: string): Id | undefined;
   /** Where one stands inside a structure, on its floor. */
   interiorPoints(structure: Id): Array<{ x: number; y: number }>;
-  /** Where the household of a place lives in a complex (T727): its dwelling of the plan; undefined where the place is no complex's. */
-  homePoints(place: NpcPlace): Array<{ x: number; y: number }> | undefined;
+  /** Where a household of a place lives in a complex (T727; `home` which of them, T819): its dwelling of the plan; undefined where the place is no complex's. */
+  homePoints(place: NpcPlace, home?: number): Array<{ x: number; y: number }> | undefined;
+  /** The home of a character by the origin of their entity (T819): a lot of their place, or, in a complex, which of its households; undefined where their plan does not say. */
+  homeOf?(origin: unknown): number | undefined;
+  /** The origin of an individual of the registry, by name (T819: whose home a spouse shares). */
+  originOf?(name: string): string | undefined;
+  /** How many homes a place has (T819): its lots, or the dwellings of its complex. */
+  homesIn?(place: NpcPlace): number;
   /** Whether a lot of a place is reachable on foot from its outdoor foot network (T810): false for isolated houses in already-seen places where no footbridge suffices. */
   lotOnFoot?(place: NpcPlace, lotIndex: number): boolean;
   /** Whether a tile of a place belongs to its outdoor foot network or an on-foot lot (T810). */
