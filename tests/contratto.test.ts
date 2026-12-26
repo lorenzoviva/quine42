@@ -42,7 +42,7 @@ import { Sandbox, type Host } from '../src/kernel/sandbox';
 import { EFFECT_TYPES, type FileMap } from '../src/kernel/types';
 import { apiErrors, LUA_API } from '../src/kernel/validator';
 import { agentCommits, attributedWrites, contentCommits, effectTypesIn, hooksCalled, kernelSays, kernelSources, luaCode, luaEventsHeard, luaHooks, luaUses, parserTags, preludeEnvironment, read, ROOT, seedLua, tasksAsked, walk } from '../tools/contratto/codice';
-import { kernelWordLists } from '../tools/contratto/parole';
+import { kernelWordLists, wordLists } from '../tools/contratto/parole';
 import { CONTRACT_DOC, renderContract } from '../tools/contratto/tabelle';
 import { fakeHost } from './helpers';
 import { DT } from './world';
@@ -91,28 +91,45 @@ const DECLARED = {
 /**
  * The words of a world in the kernel (rule 10, the author's answer 8 A of T768): how many regular expressions of each file list them. A
  * ratchet: no file gains one (a new thing is recognised by a declared field), and whoever moves some to the data lowers its line.
+ *
+ * Raised once from 62 in 20 files to 177 in 33 files (67 in `ai/mock.ts`) when `wordLists` switched from the lexical scanner to the
+ * TypeScript syntax tree (`RegularExpressionLiteral`): the scanner lost track after template literals with `${…}` and hid the expressions
+ * written after them (ADR-0443).
  */
 const WORLD_WORDS: Record<string, number> = {
-  'ai/mock.ts': 5,
+  'agents/forge.ts': 4,
+  'agents/genesis.ts': 1,
+  'agents/sculptor.ts': 2,
+  'ai/anthropic.ts': 2,
+  'ai/mock.ts': 67,
   'ai/subscription.ts': 1,
   'align.ts': 6,
+  'atlas.ts': 2,
   'cards.ts': 1,
   'cellar.ts': 11,
   'coherence.ts': 1,
   'complex.ts': 4,
+  'complexprops.ts': 1,
   'cover.ts': 5,
+  'distributions.ts': 4,
+  'fitted.ts': 1,
   'grain.ts': 3,
+  'graph.ts': 1,
   'inset.ts': 3,
   'interior.ts': 1,
-  'kernel.ts': 1,
+  'kernel.ts': 2,
+  'modeldirector.ts': 2,
   'npc/jobs.ts': 1,
+  'promises.ts': 10,
+  'regenerate.ts': 1,
   'screens.ts': 1,
   'stamps.ts': 5,
-  'stations.ts': 6,
+  'stations.ts': 9,
   'streets.ts': 1,
   'validator.ts': 1,
-  'vehicleclaim.ts': 2,
+  'vehicleclaim.ts': 4,
   'wearing.ts': 3,
+  'windborne.ts': 16,
 };
 
 const ENGINEER = LUA_PRIMITIVES.filter((p) => p.for === 'engineer');
@@ -549,7 +566,23 @@ return M`;
       const now: Record<string, number> = {};
       for (const l of kernelWordLists()) now[l.file] = (now[l.file] ?? 0) + 1;
       expect(now, 'una cosa nuova si riconosce da un campo dichiarato (`role`, `tags`, `spot`), non dal nome; chi ne ha tolte abbassa la riga in WORLD_WORDS').toEqual(WORLD_WORDS);
-      expect(Object.values(WORLD_WORDS).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(62);
+      expect(Object.values(WORLD_WORDS).reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(177);
+    });
+
+    it('legge dall’albero sintattico prima, dentro e oltre un testo a modello, ignorando divisioni ed espressioni con due rami', () => {
+      const sample = [
+        'const prima = /albero|pietra|fiume/i;',
+        'const div = a / b / c;',
+        'const divParole = x / albero | pietra | fiume / y;',
+        'const corta = /casa|torre/;',
+        'const msg = `qui ${/sedia|tavolo|panca/.test(x)} e ${n / 2}`;',
+        'const oltre = /barca|nave|vela/u;',
+      ].join('\n');
+      expect(wordLists(sample, 'finto.ts')).toEqual([
+        { file: 'finto.ts', line: 1, words: 3, src: '/albero|pietra|fiume/i' },
+        { file: 'finto.ts', line: 5, words: 3, src: '/sedia|tavolo|panca/' },
+        { file: 'finto.ts', line: 6, words: 3, src: '/barca|nave|vela/u' },
+      ]);
     });
   });
 });
