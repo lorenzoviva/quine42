@@ -14,6 +14,7 @@ import { internalFields, internalName } from '../internalNames';
 import { FORGE_KINDS, type ForgeKind } from './forge';
 import { themeOfText, TIMELESS_LAYOUTS } from '../themes';
 import { asksRide, GENESIS_RIDES, settingRides } from '../rides';
+import { ridesOf } from '../settingsdata';
 import { worldMedia } from '../vehicleclaim';
 import { CLIMATES, DEPTHS, NATURE_ACCEPTS, physicsOf, STILL_DAY, TERRAIN_LIMITS, WATER_CODES, type Climate, type Crossing, type Geography, type Planet, type Sky, type WorldNature } from '../nature';
 import { SEED_STRATA, STRATA_DEPTH, STRATA_EXAMPLE, strataErrors, strataPalette, STRATUM_ROLES } from '../strata';
@@ -682,7 +683,7 @@ async function bornGenesis(
   // The vehicles of its age (T678, ADR-0364): those of its theme that the cast does not ask for, the most common first; a theme written by hand
   // asks the Narrator for two of its own (above), and the director of the library asks for the rest.
   const rides: CastEntry[] = themeOfText(theme)
-    ? settingRides(theme, geography)
+    ? settingRides(theme, geography, ridesOf(base))
         .filter((r) => !moduli.some((m) => m.type === 'object' && asksRide(r, m.request, worldMedia(geography))))
         .slice(0, GENESIS_RIDES)
         .map((r) => ({ type: 'object', request: r.request }))

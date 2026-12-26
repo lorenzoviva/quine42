@@ -2,95 +2,113 @@
 // and names (the seed's English and the Italian of today's universes), and which of them a library lacks. After T682 (ADR-0362) every room of a
 // complex is furnished by its function, but only with what the library has: neapolis had no table and no chair, so its kitchens had a stove
 // and a cupboard and its living rooms a bench of the street. Nothing added furniture to a library after its Genesis (`--rigenera modelli`
-// sculpts again only the kinds there are, `--porta` comes before the Genesis). Here, pure: the kinds (`FURNITURE_KINDS`, the most needed
-// first), those a world wants (`wantedFurniture`: the rooms of a home everywhere, those of shops and taverns in a world of complexes), those its
-// library lacks (`furnitureLacking`), and the ones a room of a function must have when the library has them (`ESSENTIAL_FURNITURE`). The
-// director of the library asks the Forge and the Sculptor for those it lacks (`furniture`, library.ts); the kernel's rules by function and
-// the completion of the Scenografo's (complexinterior.ts) put them in the rooms as soon as they are there.
+// sculpts again only the kinds there are, `--porta` comes before the Genesis). Here, pure: the kinds a world asks for (`FURNITURE_KINDS`, the
+// most needed first), those a world wants (`wantedFurniture`: the rooms of a home everywhere, those of shops and taverns in a world of
+// complexes), those its library lacks (`furnitureLacking`), and the ones a room of a function must have when the library has them
+// (`essentials`). The director of the library asks the Forge and the Sculptor for those it lacks (`furniture`, library.ts); the kernel's rules
+// by function and the completion of the Scenografo's (complexinterior.ts) put them in the rooms as soon as they are there.
+//
+// The kinds and what each function of a room takes are data of the seed's base module `world.settings` (T778, ADR-0443): `Manifest.furniture`
+// and `Manifest.rooms`, with lists of words (wordlists.ts), never expressions. A universe has its own copy of them (`settingsdata.ts`,
+// `furnishingOf`: the director and the rooms read the same, on the server and on every client); without it, or with one that does not hold, the
+// seed's.
 
+import seedManifest from '../../universe/modules/world.settings/manifest.json';
 import type { RoomUse } from './brickfabric';
+import type { ZoneKind } from './complexplan';
+import { namesOne, tokensOf, type WordsByLanguage } from './wordlists';
 
-/** A kind of furniture a room of a function needs. */
-export interface FurnitureKind {
-  /** Its own key, stable: the deficit of the library says it (`furniture:<key>`). */
-  key: string;
-  /** The words of a piece's id or name that are this kind (lower case), as the kernel's rules by function read them. */
-  words: RegExp;
+/** A kind of furniture as the module says it (`Manifest.furniture`, by its key: stable, the deficit of the library says it, `furniture:<key>`). */
+export interface FurnitureSpec {
+  /** The words of a piece's id or name that are this kind (lower case, with their accents), as the kernel's rules by function read them. */
+  words: WordsByLanguage;
   /** The functions of a room it is for. */
-  uses: readonly RoomUse[];
+  uses?: RoomUse[];
+  /**
+   * The functions whose rooms must have one when the library has it (T711): the Scenografo's rule of that function gets it from the kernel.
+   * The table and the chairs, which no library had when the Scenografo chose (a bedroom it furnished with a cupboard alone stays so); and the
+   * kinds of the functions the plan gives since T727, which no Scenografo named before (the bath, the booth, the vending machine, the sofa).
+   */
+  essential?: RoomUse[];
   /**
    * What the Forge is asked, in the language of the world as the Genesis's cast (the Italian of today's universes): its first word the noun
-   * its name begins with, so even the local models name it as what it is; the Narrator makes it of the world's age and materials.
+   * its name begins with, so even the local models name it as what it is; the Narrator makes it of the world's age and materials. Without
+   * it a kind is only recognised (the till, the barrels), never asked for.
    */
-  request: string;
+  request?: string;
   /** Whether a world without complexes wants it too (the rooms of a home). */
-  home: boolean;
+  home?: boolean;
   /**
    * Whether it is wanted only where the world uses a function it is for (T727, C5: «a function used without furniture»): the bathroom, the
    * living room, the fitting rooms and the vending machines of the kinds of unit of a world of complexes (`usedFunctions`).
    */
-  used?: true;
+  used?: boolean;
 }
 
-/** The words of each kind (T646, T682; T711 split the table from the chair and gave the chair its own). */
-export const BED_WORDS = /\b(lett[oi]|bed|branda|giaciglio|culla|cuccett)/;
-export const WARDROBE_WORDS = /\b(armad|wardrobe|cassettone|comò|cassapanca|baule|chest)/;
-export const STOVE_WORDS = /\b(forn[oi]|stove|oven|fornell|focolare|camino|stufa)/;
-export const CUPBOARD_WORDS = /\b(credenz|madia|cupboard|dresser|dispensa)/;
-export const TABLE_WORDS = /\b(tavol|table|desco)/;
-export const CHAIR_WORDS = /\b(sedi[ae]|chairs?|sgabell|stools?|seggiol)/;
-export const SOFA_WORDS = /\b(divan|sofa|poltron|armchair)/;
-export const COUNTER_WORDS = /\b(bancone|banco|counter)\b/;
-export const SHELF_WORDS = /\b(scaffal|shelf|rastrellier|rack)/;
-/** The bathroom's (T727): the tub, the basin, the washstand, the privy, as an age has them. */
-export const BATH_WORDS = /\b(vasc[ah]|tinozz|lavab|catin|bidet|gabinett|latrin|toilet|bathtub|tub\b|washstand|basin|doccia|shower|bagnarol)/;
-/** The fitting rooms' (T727): the booth with its curtain, the screen. */
-export const FITTING_WORDS = /\b(camerin|paravent|spogliatoi|fitting|changing|cabin[ae] (di )?prova)/;
-/** The vending machines' (T727). */
-export const VENDING_WORDS = /\b(distributor[ei]|vending|macchinett)/;
-/** The till's (T727): the register on its counter. */
-export const TILL_WORDS = /\b(registrator|cassa registratrice|register|till|cash)/;
+/** What a function of a room (`use`) or a zone of any room (`zone`) takes (`Manifest.rooms`): one of each thing first, then the second of each. */
+export interface RoomSpec {
+  use?: RoomUse;
+  zone?: ZoneKind;
+  /** The things it takes, in order: a kind of `furniture` by its key, or words of its own. */
+  things: Array<string | WordsByLanguage>;
+  /** How many pieces a room takes. */
+  count: number;
+}
 
-const kind = (key: string, words: RegExp, uses: readonly RoomUse[], home: boolean, request: string, used?: true): FurnitureKind => ({ key, words, uses, home, request, ...(used ? { used } : {}) });
+/** A kind of furniture a room of a function needs. */
+export interface FurnitureKind extends Readonly<FurnitureSpec> {
+  key: string;
+  uses: RoomUse[];
+  essential: RoomUse[];
+}
+
+/** What a room of a function takes, its things as the words that name them. */
+export interface RoomThings {
+  use?: RoomUse;
+  zone?: ZoneKind;
+  things: readonly WordsByLanguage[];
+  count: number;
+}
+
+/** The furniture of a world: its kinds, the most needed first, and what every function of a room takes. */
+export interface Furnishing {
+  kinds: readonly FurnitureKind[];
+  rooms: readonly RoomThings[];
+}
+
+/** The furniture of a world from what its module says; a thing of a room no kind has is left out. */
+export function furnishing(furniture: Readonly<Record<string, FurnitureSpec>>, rooms: Readonly<Record<string, RoomSpec>>): Furnishing {
+  return {
+    kinds: Object.entries(furniture).map(([key, k]) => ({ ...k, key, uses: k.uses ?? [], essential: k.essential ?? [] })),
+    rooms: Object.values(rooms).map((r) => ({
+      ...(r.use ? { use: r.use } : {}),
+      ...(r.zone ? { zone: r.zone } : {}),
+      count: r.count,
+      things: r.things.flatMap((t) => (typeof t !== 'string' ? [t] : Object.hasOwn(furniture, t) ? [furniture[t].words] : [])),
+    })),
+  };
+}
+
+/** What the bundled seed says, whatever universe is there. */
+export const SEED_FURNITURE = seedManifest as unknown as { furniture: Readonly<Record<string, FurnitureSpec>>; rooms: Readonly<Record<string, RoomSpec>> };
+export const SEED_FURNISHING: Furnishing = furnishing(SEED_FURNITURE.furniture, SEED_FURNITURE.rooms);
+
+/** A kind the director of the library may ask the Forge for: one with a request. */
+export type AskedKind = FurnitureKind & { request: string };
+const asked = (kinds: readonly FurnitureKind[]): AskedKind[] => kinds.filter((k): k is AskedKind => k.request !== undefined);
 
 /**
- * The kinds the director of the library asks for, the most needed first: the table and the chairs (a kitchen and a living room without them
- * were the author's complaint), the bed and the wardrobe, the stove and the cupboard, then the counter and the shelves of shops and taverns.
- * Never a sofa: an old age has none, and a name of its own would never say it.
+ * The kinds of the seed the director of the library asks for, the most needed first: the table and the chairs (a kitchen and a living room
+ * without them were the author's complaint), the bed and the wardrobe, the stove and the cupboard, then the counter and the shelves of shops and
+ * taverns, then those of a function the world uses (`used`).
  */
-export const FURNITURE_KINDS: readonly FurnitureKind[] = [
-  kind('table', TABLE_WORDS, ['kitchen', 'living', 'dining-hall', 'tavern', 'bar', 'saloon'], true, 'tavolo da pranzo delle case di questo mondo, come lo fanno il suo tempo e i suoi artigiani, attorno a cui la famiglia mangia: un mobile da mettere in una stanza'),
-  kind('chair', CHAIR_WORDS, ['kitchen', 'living', 'dining-hall'], true, 'sedia delle case di questo mondo, come la fanno il suo tempo e i suoi artigiani, su cui ci si siede a tavola: un mobile da mettere in una stanza'),
-  kind('bed', BED_WORDS, ['bedroom', 'hotel-room'], true, 'letto delle case di questo mondo, come lo fanno il suo tempo e i suoi artigiani, in cui si dorme: un mobile da mettere in una camera'),
-  kind('wardrobe', WARDROBE_WORDS, ['bedroom', 'hotel-room', 'living'], true, 'armadio delle camere di questo mondo, come lo fanno il suo tempo e i suoi artigiani, in cui si ripongono i panni: un mobile da mettere in una stanza'),
-  kind('stove', STOVE_WORDS, ['kitchen'], true, 'fornello delle cucine di questo mondo, come lo ha il suo tempo, su cui si cuoce il mangiare: un mobile da mettere in una cucina'),
-  kind('cupboard', CUPBOARD_WORDS, ['kitchen', 'living', 'dining-hall'], true, 'credenza delle cucine di questo mondo, come la fanno il suo tempo e i suoi artigiani, in cui si tengono i piatti e le provviste: un mobile da mettere in una stanza'),
-  kind('counter', COUNTER_WORDS, ['shop', 'tavern', 'bar', 'saloon', 'dining-hall'], false, 'bancone delle botteghe e delle osterie di questo mondo, come lo ha il suo tempo, dietro cui sta chi serve: un mobile da mettere in una sala'),
-  kind('shelf', SHELF_WORDS, ['shop', 'storeroom'], false, 'scaffale delle botteghe e dei magazzini di questo mondo, come lo ha il suo tempo, su cui si mette in fila la merce: un mobile da mettere contro un muro'),
-  // A function used without furniture (T727, C5): asked only where the kinds of unit of the world have rooms of that function.
-  kind('bath', BATH_WORDS, ['bathroom'], false, 'vasca o tinozza del bagno delle case di questo mondo, come la ha il suo tempo, in cui ci si lava: un mobile da mettere in un bagno', true),
-  kind('sofa', SOFA_WORDS, ['living'], false, 'divano del salotto delle case di questo mondo, come lo fanno il suo tempo e i suoi artigiani, su cui la famiglia siede la sera: un mobile da mettere in una stanza', true),
-  kind('fitting', FITTING_WORDS, ['fitting'], false, 'camerino con la tenda delle botteghe di vestiti di questo mondo, come lo ha il suo tempo, in cui si provano i panni: un mobile da mettere contro un muro', true),
-  kind('vending', VENDING_WORDS, ['vending'], false, 'distributore automatico di questo mondo, come lo ha il suo tempo, da cui si prende da mangiare e da bere: un mobile da mettere contro un muro', true),
-];
+export const FURNITURE_KINDS: readonly AskedKind[] = asked(SEED_FURNISHING.kinds);
 
-/**
- * The kinds a room of a function must have when the library has them (T711): the Scenografo's rule of that function gets them from the kernel.
- * Only the table and the chairs, which no library had when the Scenografo chose: a bedroom it furnished with a cupboard alone stays so.
- */
-export const ESSENTIAL_FURNITURE: Readonly<Partial<Record<RoomUse, readonly string[]>>> = {
-  kitchen: ['table', 'chair'],
-  living: ['table', 'chair', 'sofa'],
-  'dining-hall': ['table', 'chair'],
-  // The functions the plan gives since T727, which no Scenografo named before: the kernel's rule for them before a rule of «every room»;
-  // the sofa of a living room (T727, a kind `used`: first in the rule, a living room of one bay holds one piece).
-  bathroom: ['bath'],
-  fitting: ['fitting'],
-  vending: ['vending'],
-};
+/** The kinds a room of a function must have when the library has them (`FurnitureSpec.essential`). */
+export const essentials = (use: RoomUse | undefined, kinds: readonly FurnitureKind[] = SEED_FURNISHING.kinds): FurnitureKind[] => (use ? kinds.filter((k) => k.essential.includes(use)) : []);
 
-/** A kind by its key. */
-export const furnitureKind = (key: string): FurnitureKind | undefined => FURNITURE_KINDS.find((k) => k.key === key);
+/** A kind one asks for, by its key. */
+export const furnitureKind = (key: string, kinds: readonly FurnitureKind[] = SEED_FURNISHING.kinds): AskedKind | undefined => asked(kinds).find((k) => k.key === key);
 
 /** A piece of the library as the rules read it: its id and its name in the world's language. */
 export interface FurniturePiece {
@@ -102,15 +120,15 @@ export interface FurniturePiece {
 export const pieceText = (p: FurniturePiece): string => `${p.id.replace(/[-_]/g, ' ')} ${p.name}`.toLowerCase();
 
 /** Whether a piece of the library is of a kind. */
-export const isKind = (k: Pick<FurnitureKind, 'words'>, p: FurniturePiece): boolean => !p.id.startsWith('part-') && k.words.test(pieceText(p));
+export const isKind = (k: Pick<FurnitureSpec, 'words'>, p: FurniturePiece): boolean => !p.id.startsWith('part-') && namesOne(tokensOf(pieceText(p)), k.words);
 
 /**
  * The kinds a world wants (T711): the rooms of a home in every world, those of shops, taverns and storerooms in a world of complexes; and
  * (T727) those of a function the world uses (`used`, `usedFunctions`): the bath where its homes have bathrooms, the fitting booth where a shop
- * has fitting rooms.
+ * has fitting rooms. A kind without a request is never asked for.
  */
-export function wantedFurniture(complexes: boolean, used?: ReadonlySet<RoomUse>): FurnitureKind[] {
-  return FURNITURE_KINDS.filter((k) => (complexes || k.home) && (!k.used || (!!used && k.uses.some((u) => used.has(u)))));
+export function wantedFurniture(complexes: boolean, used?: ReadonlySet<RoomUse>, kinds: readonly FurnitureKind[] = SEED_FURNISHING.kinds): AskedKind[] {
+  return asked(kinds).filter((k) => (complexes || k.home) && (!k.used || (!!used && k.uses.some((u) => used.has(u)))));
 }
 
 /**

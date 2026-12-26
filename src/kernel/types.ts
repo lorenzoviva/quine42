@@ -470,6 +470,16 @@ export interface Manifest {
    */
   stamps?: Record<string, import('./stamps').StampDef>;
   /**
+   * The catalogues of the settings (the data module `world.settings` alone, T778, ADR-0443; `src/kernel/settingsdata.ts`): the themes of the Genesis
+   * by id and the environments of no age, both read from the bundled seed only; the vehicles by theme (`own`: a theme written by hand), the kinds of
+   * furniture by key and what every function of a room takes, a universe's own over the seed's.
+   */
+  themes?: Record<string, import('./themes').ThemeSpec>;
+  timeless?: string[];
+  rides?: Record<string, import('./rides').SettingRide[]>;
+  furniture?: Record<string, import('./furniture').FurnitureSpec>;
+  rooms?: Record<string, import('./furniture').RoomSpec>;
+  /**
    * The distributions of the weights (data modules, T661, ADR-0345; `src/kernel/distributions.ts`): each one the weights of the roles of the
    * structures and of the things of a region, by its id (`region.distribution`); never changed once written.
    */

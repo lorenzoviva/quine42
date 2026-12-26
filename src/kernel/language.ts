@@ -55,6 +55,12 @@ const FUNCTION_WORDS: Readonly<Record<WorldLanguage, readonly string[]>> = {
 };
 
 /**
+ * The words that link the name of a thing to what it belongs to («motorino **del** fornaio», «cart **with** two wheels»), of the languages the
+ * names of the libraries are written in (T778; an expression of rides.ts before): the first words of a name end there (`rideHead`).
+ */
+export const LINK_WORDS: ReadonlySet<string> = new Set(['of', 'with', 'for', 'from', 'del', 'della', 'dello', 'dei', 'degli', 'delle', 'di', 'da', 'con', 'per']);
+
+/**
  * The language a text is written in, or undefined when it is too short to say (fewer than `min` function words) or two languages tie.
  * Deterministic: the language whose function words the text uses most.
  */

@@ -48,6 +48,13 @@ const COMPLEX_PROGRAM = /^modules\/[^/]+\/(?:bricks|massings|under|plans)\/[a-z0
 const VEHICLE_FIELDS = ['medium', 'speed', 'accel', 'turn', 'draught'];
 /** What a client reads of a rung ladder (T610, ADR-0305): how high it reaches; the client finds the face it leans on and makes its menu with it. */
 const LADDER_FIELDS = ['reach'];
+/**
+ * What a client reads of the furniture of the world (T778, ADR-0443, `FURNISHING_FIELDS` of settingsdata.ts): the words that name a kind and the
+ * rooms that must have it, and what every function of a room takes. The rooms of the complexes it weaves are furnished by them as the server's
+ * are; what is asked of the Forge, the vehicles of the settings and the themes stay home.
+ */
+const FURNITURE_FIELDS = ['words', 'essential', 'used'];
+const ROOM_FIELDS = ['use', 'zone', 'things', 'count'];
 /** Only for the modules that make up the client's own wanderer and carpet: the others' entities come from the server. */
 const OWN_FIELDS = ['components', 'singleton', 'persist'];
 const APPEARANCE_FIELDS = ['glyph', 'color', 'model', 'class', 'size'];
@@ -108,6 +115,8 @@ function manifestShown(m: Fields, logic: boolean): Fields {
     ['recipes', eachOf(m.recipes, (r) => only(r, RECIPE_FIELDS))],
     ['runes', eachValue(m.runes, (r) => only(r, RUNE_FIELDS))],
     ['spells', eachValue(m.spells, (s) => only(s, SPELL_FIELDS))],
+    ['furniture', eachValue(m.furniture, (k) => only(k, FURNITURE_FIELDS))],
+    ['rooms', eachValue(m.rooms, (r) => only(r, ROOM_FIELDS))],
     ['vehicle', m.vehicle === undefined ? undefined : only(m.vehicle, VEHICLE_FIELDS)],
     ['ladder', m.ladder === true ? true : m.ladder === undefined ? undefined : only(m.ladder, LADDER_FIELDS)],
   ];

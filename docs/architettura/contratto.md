@@ -838,6 +838,11 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `loot` | data | — | `content.recipes`, `rune.invent` | The loot tables. |
 | `layouts` | data | `validateEnvironment` | `genesis.layouts`, `genesis.strata`, `cartographer.environment`, `environment.recut` | The environments: each its program and, where it has them, `strata`, `street`, `biome`, `band`, `grid`, `air`. |
 | `stamps` | data | `stampsErrors` | autore, `genesis.layouts`, `cartographer.environment` | The stamp shapes of the environments: fixed grids of role letters (`rows`) or parametric houses (`house`), with the earlier generations (`at20`, `at16`) read from the bundled seed. |
+| `themes` | data (`world.settings`) | `themesErrors` | autore | The themes of the Genesis by id: `name`, `text` (its lines), `nature`, `hydro`. The first is the seed's own. |
+| `timeless` | data (`world.settings`) | `timelessErrors` | autore | The environments of the seed that belong to no age. |
+| `rides` | data (`world.settings`) | `ridesErrors` | autore | What the people of a setting ride, by the id of its theme (`own`: a theme written by hand), the most common first: `key`, `medium`, `request` (what the Forge is asked), `words` (whole words and stems by language that recognise one by its name). |
+| `furniture` | data (`world.settings`) | `furnitureErrors` | autore | The kinds of furniture by key, the most needed first: `uses`, `essential`, `home`, `used`, `request` (without it, only recognised), `words`. |
+| `rooms` | data (`world.settings`) | `roomsErrors` | autore | What a function of a room (`use`) or a zone (`zone`) of a complex takes: `things` (kinds of `furniture`, or words), `count`. |
 | `distributions` | data | `distributionsErrors` | `genesis.distributions`, `library.region` | The weights of the roles of a region. |
 | `commons` | data | `distributionsErrors` | `genesis.distributions`, `library.region` | The commons: the free environments outside the regions. |
 | `bricks` | data | `brickSetErrors` | autore, `set.brick` | A structural set: the bricks a complex is woven of, each its program in `bricks/`. |
@@ -863,7 +868,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `actions` | entity | `parseManifest`, `validateEffects` | `forge.concept`, `action.judge` | What one can do to it from the menu: `id`, `label`, `requires`, `effects`. |
 | `cases` | system | `cleanCases` | `mechanic.design` | The cases of a system: small scenes the bench runs with the real code. |
 
-65 campi. Quelli che nessun compito del Concilio scrive, col motivo:
+70 campi. Quelli che nessun compito del Concilio scrive, col motivo:
 
 - `singleton`: only the modules the kernel calls by name have one
 - `persist`: what lasts for a generated module is its store (`world.store_set`): the rollback of the seed's own state is not the Council's to say
@@ -871,6 +876,11 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 - `spot`: the furniture of the nets is the seed's; a kind of net of the Council names the spots, not the things
 - `drops`: a generated thing leaves what its code says
 - `fragments`: the canon of the runes is the kernel's language: the Council invents runes of magic (`rune.invent`), not lines of code
+- `themes`: the kernel reads them from the seed it is made of, before a universe exists; the theme of a world is its `prompts/theme.md`
+- `timeless`: only a Genesis reads them, from the seed the kernel is made of
+- `rides`: the Council fills the library with what this says it lacks (`forge.concept`); what a world should have is its author's
+- `furniture`: the Council fills the library with what this says it lacks (`forge.concept`); what a world should have is its author's
+- `rooms`: the Scenografo chooses the furniture of a building or of a role (`interior.design`); this is what the kernel puts where it has not
 - `under`: the Architect writes the underground of a massing (`genesis.under`), inside the set the author gave
 - `premises`: the premises are the author's: the Council writes within them (ADR-0301)
 - `underPremises`: the premises are the author's: the Council writes within them (ADR-0317)
