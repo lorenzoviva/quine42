@@ -10552,7 +10552,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: test e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T823`.
 - Dipende da: T795, T834, T836 (gli stessi file: `contract.ts`, il censimento dei compiti, la Genesi, e il compito di `T834` che scrive gli elenchi di un universo)
 
-### T824 · Il contatore delle parole del mondo nel kernel vede tutti i file — `da fare`
+### T824 · Il contatore delle parole del mondo nel kernel vede tutti i file — `fatto` (`51c517e4`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 3
 - Step: 46
 - Confine: infrastruttura (uno strumento e il suo test) → espone: niente
@@ -10563,6 +10563,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Versione: non sale (`src/kernel/` non si tocca).
 - **Prima di chiudere** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Se nel frattempo è entrato altro codice del kernel, i numeri di `WORLD_WORDS` si ricontano su quello.
 - Quando è fatto: test e typecheck verdi; riga `CONFINE: infrastruttura`; commit su `task/T824`.
+- Esito: contatore `wordLists` passato da scanner lessicale ad AST (`ts.createSourceFile` / `RegularExpressionLiteral`) in `tools/contratto/parole.ts` e `lab/scripts/confine-censimento.mjs`, `WORLD_WORDS` riallineato a 177 in 33 file (67 in `ai/mock.ts`) con test su sorgente finta in `tests/contratto.test.ts`, aggiornata la frase in `docs/architettura/confine.md`; verificati `npm run contratto`, `tests/contratto.test.ts`, `tests/documenti.test.ts` e `typecheck` (non lanciata la suite intera).
 
 ### T825 · Integrare T817 sopra T819 — `fatto` (`ad9e438f`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1

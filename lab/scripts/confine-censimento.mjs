@@ -192,6 +192,7 @@ const FILES = {
   'themes.ts': ['P', 'i temi della Genesi dal seme impacchettato (world.settings, ADR-0443), e a quale tema un universo appartiene', r],
   'track.ts': ['M', 'i binari'],
   'trains.ts': ['M', 'i treni e il servizio a orario'],
+  'trial.ts': ['P', 'la prova di un pacchetto sul banco'],
   'types.ts': ['P', 'gli schemi dei manifest'],
   'underground.ts': ['M', 'vedere sotto terra'],
   'undernet.ts': ['M', 'le reti sotterranee del mondo'],
@@ -316,22 +317,27 @@ function kernelMembers(text) {
   return { members: out, span };
 }
 
-/** The regular expressions of a file that list words of a world: three or more branches of four letters or more. */
+/** The regular expressions of a file that list words of a world: three or more branches of four letters or more, read from the syntax tree. */
 function wordLists(text, file) {
   if (!file.endsWith('.ts')) return [];
   const out = [];
-  const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, text);
-  let prev = ts.SyntaxKind.Unknown;
-  for (let t = scanner.scan(); t !== ts.SyntaxKind.EndOfFileToken; t = scanner.scan()) {
-    if ((t === ts.SyntaxKind.SlashToken || t === ts.SyntaxKind.SlashEqualsToken) && ![ts.SyntaxKind.Identifier, ts.SyntaxKind.NumericLiteral, ts.SyntaxKind.CloseParenToken, ts.SyntaxKind.CloseBracketToken, ts.SyntaxKind.CloseBraceToken, ts.SyntaxKind.StringLiteral].includes(prev)) {
-      t = scanner.reScanSlashToken();
-      const src = scanner.getTokenText();
+  const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const visit = (n) => {
+    if (ts.isRegularExpressionLiteral(n)) {
+      const src = n.getText(sf);
       const body = src.slice(1, src.lastIndexOf('/'));
       const words = body.split('|').filter((b) => /[a-zà-ù]{4,}/i.test(b.replace(/\\[a-zA-Z]/g, ''))).length;
-      if (words >= 3) out.push({ line: text.slice(0, scanner.getTokenPos()).split('\n').length, words, src: src.length > 90 ? `${src.slice(0, 90)}…` : src });
+      if (words >= 3) {
+        out.push({
+          line: sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1,
+          words,
+          src: src.length > 90 ? `${src.slice(0, 90)}…` : src,
+        });
+      }
     }
-    if (t !== ts.SyntaxKind.NewLineTrivia && t !== ts.SyntaxKind.WhitespaceTrivia) prev = t;
-  }
+    ts.forEachChild(n, visit);
+  };
+  visit(sf);
   return out;
 }
 

@@ -28,7 +28,8 @@ aggiunge qualcosa al gioco.
   nel pilota di questa norma (prima era `serviceTick`, i cavalli dell'ippodromo nel kernel).
 - **Il kernel non riconosce le cose di un mondo dal nome.** Legge un campo dichiarato (`role`, `tags`, `spot`, `vehicle`…), che il Concilio
   scrive e il validatore esige. Le espressioni regolari su parole italiane e inglesi che ci sono (111 in 26 file il 23/12/2026; 96 in 22 file dopo
-  `world.society`, ADR-0425; 62 in 20 dopo `world.settings`, ADR-0443) non crescono: le conta il test del Contratto, file per file, e chi ne porta nei dati abbassa la riga del suo file. Restano dove riparano un universo di prima.
+  `world.society`, ADR-0425; 62 in 20 dopo `world.settings` col vecchio scanner, **177 in 33 file** — di cui 67 nei modelli locali —
+  contate dall'albero del codice, ADR-0443) non crescono: le conta il test del Contratto, file per file, e chi ne porta nei dati abbassa la riga del suo file. Restano dove riparano un universo di prima.
 - **Nel seme, i dati prima di Lua.** Tre forme, in quest'ordine: **dati** (un modulo `data` col suo schema: nessun costo a tick, il motore che
   li legge resta TypeScript), **programma** (MarkovJunior, per ciò che ha una forma), **Lua** (per ciò che decide: a eventi o a ritmo lento).
   La soglia è misurata: un attraversamento fra Lua e il kernel costa 3-10 µs (leggere un campo di un componente 1, ADR-0435), centinaia di volte una chiamata TypeScript; un sistema Lua che ne fa
