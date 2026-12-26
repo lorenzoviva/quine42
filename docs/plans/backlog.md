@@ -10625,7 +10625,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: i tre posti senza gradino nelle foto, test e typecheck verdi, `reti-del-mondo.md` («Come si vede», `drawTrack`); righe `CONFINE:` e Sicurezza; commit su `task/T828`.
 - Dipende da: T821
 
-### T829 · Prima di «Entra nel mondo» il mondo sta fermo: in lobby niente fame né sete — `da fare`
+### T829 · Prima di «Entra nel mondo» il mondo sta fermo: in lobby niente fame né sete — `fatto` (`3118a3ac`)
 - Pipeline: neon · sforzo high · stima 1% · approvato · priorità 1
 - Step: 47
 - Confine: bugfix → espone: niente
@@ -10639,6 +10639,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Versione: sale di uno da quella del base quando chiudi.
 - **Prima di chiudere** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1.
 - Quando è fatto: test e typecheck verdi; `mondo3d.md` o `lobby.md` con la regola; righe `CONFINE:` e Sicurezza; commit su `task/T829`.
+- Esito: aggiunto `kernel.worldHeld` (accanto a `generationHeld`, rilasciato da `lockSettings()`) che ferma la simulazione da soli su titolo, lobby e Genesi lasciando caricare luoghi attorno, forme, disegno e camera; `?skip` e multigiocatore invariati; in multigiocatore in lobby non si perde nulla perché `join` parte dopo, ma fra `SessionServer.join` (`addWanderer`) e il primo fotogramma il server già ticka il viandante (il master è coperto da `keepGods()`, un giocatore non master cala di ~0,1–0,4 nel boot e inoltre senza `?skip` `#intro` resta aperto sopra il mondo già avviato sul server); test mirati, sicurezza e typecheck verdi, non provata la suite intera né il browser (previsto da T830); sicurezza: nessuna superficie nuova
 
 ### T830 · Ciò che uno fa è ciò che si legge, e nessuno dorme sulla soglia — `da fare`
 - Pipeline: claude · sforzo high · stima 2% · approvato · browser · priorità 2

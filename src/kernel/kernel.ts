@@ -1164,6 +1164,9 @@ export class Kernel {
 
   /** While true no chunk is planned and nothing is painted (e.g. during genesis). */
   generationHeld = false;
+  /** While true the world stands still before entering (title screen, lobby, genesis): no needs, time, people, hazards or death; chunks and forms still load for the background. */
+  worldHeld = false;
+  private heldTicks = 0;
   /** Terrain generation is Lua and costs a few ms: at most this many new chunks per tick. */
   static CHUNKS_PER_TICK = 1;
   /** How far beyond the circle (tiles) the world stays loaded as it is inside: a second's walk, for who comes back (T226). */
@@ -5255,15 +5258,15 @@ export class Kernel {
    * and is taken up again at the next pause with what it read. So a place is composed with its seats without the world standing still;
    * only the place under a wanderer's feet, and who generates with nobody in the world, reads at once.
    */
-  private pumpNets(): void {
+  private pumpNets(step = this.tickCount): void {
     if (!this.netsWorld()) return;
     const S = this.config.chunkSize;
-    if (this.tickCount % 30 === 0)
+    if (step % 30 === 0)
       for (const w of this.walkersNow) {
         const cx = Math.floor(w.x / S), cy = Math.floor(w.y / S);
         for (let dy = -Kernel.NET_AHEAD; dy <= Kernel.NET_AHEAD; dy++) for (let dx = -Kernel.NET_AHEAD; dx <= Kernel.NET_AHEAD; dx++) this.netsWarm(cx + dx, cy + dy);
       }
-    if (!this.netWant.size || this.tickCount % Kernel.NET_EVERY) return;
+    if (!this.netWant.size || step % Kernel.NET_EVERY) return;
     const nets = this.worldNets();
     const warm = this.netsState?.warm;
     if (!nets || !warm) return;
@@ -5813,10 +5816,10 @@ export class Kernel {
    * (`HYDRO_AHEAD` places before the side), a row of the one being made is sampled every `HYDRO_EVERY` ticks, and what was written is
    * committed, as the game is saved.
    */
-  private pumpHydro(): void {
+  private pumpHydro(step = this.tickCount): void {
     if (!this.hydroWorld() || this.mirror) return;
     const S = this.config.chunkSize;
-    if (this.tickCount % 30 === 0) {
+    if (step % 30 === 0) {
       const A = Kernel.HYDRO_AHEAD;
       for (const w of this.wanderersById.keys())
         this.as(w, () => {
@@ -5826,8 +5829,8 @@ export class Kernel {
           for (const [dx, dy] of [[-A, 0], [A, 0], [0, -A], [0, A]] as const) this.hydroReady(cx + dx, cy + dy, false);
         });
     }
-    if (this.hydroSheets?.sheets.busy && this.tickCount % Kernel.HYDRO_EVERY === 0) this.hydroSheets.sheets.step();
-    if (this.sheetsUnsaved.length && !this.generationHeld && !this.foreignUniverse()) {
+    if (this.hydroSheets?.sheets.busy && step % Kernel.HYDRO_EVERY === 0) this.hydroSheets.sheets.step();
+    if (this.sheetsUnsaved.length && !this.generationHeld && !this.worldHeld && !this.foreignUniverse()) {
       const names = this.sheetsUnsaved.map((p) => p.slice(HYDRO_DIR.length).replace(/\.json$/, ''));
       this.sheetsUnsaved = [];
       this.repo.commit(`idrografia: ${names.length === 1 ? `il foglio ${names[0]}` : `i fogli ${names.join(', ')}`}`, 'kernel');
@@ -6140,7 +6143,7 @@ export class Kernel {
     const walkers = this.measurePaces();
     this.pumpAsks();
     // What the wanderers see of the places (T667): the buildings entered, the individuals met.
-    this.noteSeen(walkers);
+    if (!this.worldHeld) this.noteSeen(walkers);
     // Three at a time; one more only for the place under a wanderer's feet, which never waits for the others (T488).
     if (this.generationHeld || this.developers > Kernel.DEVELOPERS || !walkers.length) return;
     const S = this.config.chunkSize;
@@ -6164,7 +6167,7 @@ export class Kernel {
 
   /** What the loaded places ask the Council for, asked now for those in reach (T488): a place asks once a load. */
   private pumpAsks(): void {
-    if (!this.asking.size) return;
+    if (!this.asking.size || this.worldHeld || this.generationHeld) return;
     for (const key of [...this.asking]) {
       const ch = this.chunks.get(key);
       if (!ch?.asks || ch.stage !== 'planned') {
@@ -26180,6 +26183,7 @@ export class Kernel {
 
   /** Entering: the settings are fixed from here (a wanderer enters a multiplayer world, or the one who plays alone closes the lobby). */
   lockSettings(): void {
+    this.worldHeld = false;
     if (this.settingsLocked) return;
     // Whoever enters first closes the choice of the cards (T295, ADR-0170): from now on the world is played, not prepared.
     this.closeCardChoice('si entra nel mondo');
@@ -28924,7 +28928,7 @@ export class Kernel {
   saveState(): boolean {
     // A fault invalidates code, not the data of the game (T262, ADR-0137): what is broken is withheld from every commit
     // (`unsaved`), the rest is saved. Only a universe that is not this world's (its configuration, another kernel) saves nothing.
-    if (this.generationHeld || this.mirror || this.foreignUniverse()) return false;
+    if (this.generationHeld || this.worldHeld || this.mirror || this.foreignUniverse()) return false;
     const containers: Record<string, { inv: Inventory; filled: boolean }> = Object.fromEntries(this.savedContainers);
     for (const id of this.ecs.query('container', 'origin')) {
       const c: Container = this.ecs.get(id, 'container');
@@ -29712,6 +29716,7 @@ export class Kernel {
     // Dead: the world waits for the choice (continue or start again).
     if (this.dead) return;
     if (this.mirror) return this.mirrorTick(dt);
+    if (this.worldHeld) return this.heldTick();
     this.time += dt;
     this.usage.played += dt;
     for (const w of this.wanderersById.keys()) this.as(w, () => this.paceTick());
@@ -29830,6 +29835,24 @@ export class Kernel {
     this.settleHeights();
     this.updateZone();
     for (const [id, b] of this.bubbles) if (b.until < this.time || !this.ecs.alive.has(id)) this.bubbles.delete(id);
+  }
+
+  /**
+   * Before entering (title screen, lobby, Genesis; T829): the simulation stands still (no time, play time,
+   * needs, people, automata, vehicles, hazards, Lua or death), while what draws the background continues
+   * (chunks loading around the wanderer, hydrography and nets warming, forms, solids and heights).
+   */
+  private heldTick(): void {
+    this.heldTicks++;
+    if (this.campusVersion !== this.forms.version) this.placeCampus();
+    this.pumpHydro(this.heldTicks);
+    this.pumpNets(this.heldTicks);
+    this.updateChunks();
+    this.syncFitted();
+    this.pumpDevelopment();
+    this.rebuildSolids();
+    if (this.runesDirty) this.runeTiles = tileIndex(this.runeList());
+    this.settleHeights();
   }
 
   /**
@@ -30003,6 +30026,7 @@ export class Kernel {
           settle(p, c.x, c.y);
         }
         // The deck under them now is theirs until they walk off it (T767).
+        if (this.worldHeld) return;
         const deck = this.decks.length ? this.aboard() : undefined;
         // Who steps on a deck or off it (T773): the modules hear it.
         const was = this.underfoot.get(w);
