@@ -6,6 +6,7 @@
 // ventures (`venture.plan`); every call with its tokens and the dollars of its usage. It stops past a cap (`--tetto`, 0.50 $ by default).
 //
 //   npx vite-node lab/scripts/mestieri-narratore.ts -- <universes/nome> [--mestieri 4] [--env <file>] [--tetto 0.5] [--modello <id>] [--scrivi <md>]
+//   … --via coda      # the same models on the subscription's queue (T743), no key
 //   npx vite-node lab/scripts/mestieri-narratore.ts -- <universes/nome> --offline      # the local models: nothing spent, the plumbing checked
 
 import { execFileSync } from 'node:child_process';
@@ -21,6 +22,10 @@ import { bundledFiles } from '../../src/kernel/bundle';
 import { COMUNE } from '../../src/kernel/cards';
 import type { ChunkRecord, ChunkStore } from '../../src/kernel/chunks';
 import { COEFFICIENT_KEYS } from '../../src/kernel/coefficients';
+import { DeferredModels, deferredTable } from '../../src/kernel/deferred';
+import { QueueAiModels } from '../../src/kernel/ai/subscription';
+import { diskQueueFetch } from '../../server/subscriptionQueue';
+import { serverPath } from '../../server/folders';
 import { Kernel } from '../../src/kernel/kernel';
 import { matchJob, normalTrade, readPeople } from '../../src/kernel/npc/model';
 import { memoryStore } from '../../src/kernel/repo';
@@ -71,6 +76,8 @@ async function main(): Promise<void> {
   let gate: AnthropicGate | undefined;
   let models: AiModels;
   if (offline) models = new MockAiModels();
+  // The subscription's queue (T743), served by `npm run abbonamento`: nothing on a key.
+  else if (opt('via') === 'coda') models = new DeferredModels(deferredTable(undefined, 'claude'), { claude: new QueueAiModels({ provider: 'claude', fetchImpl: diskQueueFetch(serverPath(path.resolve('universes'), 'queue')), poll: 1000, timeout: 60 * 60_000, parallel: 2 }) });
   else {
     const env = readEnv();
     if (!env.ANTHROPIC_API_KEY) {
@@ -90,7 +97,7 @@ async function main(): Promise<void> {
 
   const k = await Kernel.boot({ files: up, store: memoryStore(), ai: models, chunks: store });
   // The kernel keeps its usage log on the models' `onCall`: the measure listens beside it.
-  if (models instanceof AnthropicAiModels) {
+  if (models instanceof AnthropicAiModels || models instanceof DeferredModels) {
     const log = models.onCall;
     models.onCall = (r) => {
       records.push(r);
@@ -112,7 +119,7 @@ async function main(): Promise<void> {
   };
   const spent = () => gate?.spentToday() ?? 0;
   say(`# Il Narratore scrive mestieri e imprese: la misura (T245g)\n`);
-  say(`Data: ${new Date().toISOString().slice(0, 10)} · universo \`${path.basename(dir)}\` (una copia in memoria) · ${offline ? '**offline** (i modelli locali: niente speso)' : `via diretta ad Anthropic, \`${(models as AnthropicAiModels).modelOf({ model: config.ai.textModel })}\` per \`${config.ai.textModel}\``} · tetto ${usd(cap)}\n`);
+  say(`Data: ${new Date().toISOString().slice(0, 10)} · universo \`${path.basename(dir)}\` (una copia in memoria) · ${offline ? '**offline** (i modelli locali: niente speso)' : opt('via') === 'coda' ? '**dalla coda dell’abbonamento** (il modello della CLI)' : `via diretta ad Anthropic, \`${(models as AnthropicAiModels).modelOf({ model: config.ai.textModel })}\` per \`${config.ai.textModel}\``} · tetto ${usd(cap)}\n`);
 
   const programs = k.npc.jobPrograms();
   const trades = [...new Set(readPeople(k.files).people.map((p) => normalTrade(p.job ?? '')).filter((t) => t && !matchJob(t, programs)))].slice(0, Number(opt('mestieri') ?? 4));

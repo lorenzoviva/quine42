@@ -185,6 +185,14 @@ describe('il Concilio con lo strato delle decisioni', () => {
     expect(k.feed().some((e) => /un ruolo astratto sul mondo/.test(e.text))).toBe(true);
   });
 
+  it('la Fucina dice al Narratore i terreni col nome, non solo il codice, e che cosa una figura non può avere (T743)', async () => {
+    const before = ai.prompts.length;
+    await forge(k.council, { prompt: 'una lanterna da pescatore', origin: 'agente', existingIds: [], paletteCodes: ['g', 'l'], paletteNames: ['prato', 'marciapiede'] }, () => []);
+    const asked = ai.prompts.slice(before).find((p) => p.task === 'forge.concept')!.prompt;
+    expect(asked).toContain('g prato, l marciapiede');
+    expect(asked).toMatch(/no writing, letters, numbers nor symbols/);
+  });
+
   it('senza la chiave la quarta parete è il filtro di parole di prima', async () => {
     const plain = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels() });
     expect(await plain.council.fourthWall('Il fornaio sforna il pane alle quattro.')).toBeUndefined();

@@ -341,7 +341,8 @@ Ogni piano che il kernel fa (composto, di un blocco, riempitivo, mare aperto) po
 
 - **Leggere il suolo costa** (sotto, [La sorgente del suolo](#la-sorgente-del-suolo-il-costo)). Il kernel tiene letto ciò che ha letto
   (`netGroundOf`) e legge avanti **nelle pause** (`pumpNets`): ogni `NET_EVERY` tick chiede al grafo il luogo voluto più vicino a un
-  viandante (quelli entro `NET_AHEAD` luoghi da lui), con al più `NET_READS` bozze nuove; la lettura che ne vuole di più si ferma
+  viandante (quelli entro `NET_AHEAD` luoghi da lui), con `NET_READS` letture nuove (il suolo di un
+  luogo, le sue acque) e poi finché la pausa ha tempo (`NET_MS`, 25 ms: `netReading`, ADR-0440); la lettura che ne vuole di più si ferma
   (`NET_WAIT`) e riprende alla pausa dopo con ciò che ha già letto (il grafo tiene solo risultati interi). Un luogo in bozza aspetta le
   sue reti (`netsWarm`) come aspetta i fogli dell'idrografia; quello sotto i piedi di un viandante, e chi genera a mondo spento
   (`planAhead`), leggono subito.
@@ -461,7 +462,8 @@ mancare, mai qualcosa deciso a mondo acceso.
   poi la scala sotto il marciapiede, un gradino a casella, fino alla banchina (i gradini bassi prendono il posto della banchina sotto di
   loro). Nei pozzi e sulle caselle davanti non cresce copertura (`coverBare`, T736). Dove una fogna corre sopra la linea un
   **passaggio** (`link`) la unisce alla scala alla sua quota. Dove due linee si
-  incrociano i binari si incrociano nel quadrato e le banchine stanno negli angoli: lo scambio. Davanti a una bocca non si posa niente.
+  incrociano i binari si incrociano nel quadrato e le banchine stanno negli angoli: lo scambio. Davanti a una bocca non si posa niente,
+  e sui suoi gradini non resta il bosco della bozza (ADR-0440: il codice della via al posto di un terreno pieno).
 - **I tombini** (`spot: 'manhole'`, `sewer.manhole` ogni 9 caselle fra le regole del kernel): sopra una galleria dello strato di sopra,
   al passo della regola sulla coordinata del mondo, sulla fila del luogo che dà il nome al confine, mai in un nodo né su un ponte. Si
   scendono e si salgono come quelli dei complessi (`Kernel.manholesAround`, `climbOffer`); `world.net_spots` li dice.

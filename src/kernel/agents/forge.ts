@@ -43,6 +43,8 @@ export interface ForgeRequest {
   origin: ForgeOrigin;
   existingIds: string[];
   paletteCodes: string[];
+  /** Their names, in the same order (T743): the Narrator chooses where a thing stands, and a code alone says nothing. */
+  paletteNames?: string[];
   /** Restrict the kind (e.g. combinations always produce items). */
   kind?: ForgeKind;
   /** Asked by the wanderer who transcended (in the corona): the Council goes along with it. */
@@ -524,7 +526,7 @@ export class ForgeRejected extends Error {
 
 export async function forge(c: Council, req: ForgeRequest, validate: ModuleValidator): Promise<ForgeResult> {
   const data = { request: req };
-  const codes = req.paletteCodes.join(', ');
+  const codes = req.paletteCodes.map((code, i) => (req.paletteNames?.[i] ? `${code} ${req.paletteNames[i]}` : code)).join(', ');
 
   const askConcept = (feedback = '') =>
     c.ask<Concept>(
@@ -534,7 +536,8 @@ export async function forge(c: Council, req: ForgeRequest, validate: ModuleValid
         `Request (${req.origin}): ${req.prompt}`,
         req.permissive ? 'The wanderer has transcended: they are a member of the Council. Take their request as they want it; refuse only what would destroy the universe, themselves or the laws of the game. Stay faithful to their request, even if it is unusual.' : '',
         req.kind ? `It must be of type "${req.kind}".` : 'Choose the type: npc (a simulated person), object (stands in the world, inert or interactive), item (it is picked up and goes into the inventory).',
-        `Valid terrains for "context.terrains": ${codes}. "rarity" between 0.02 and 0.5.`,
+        `Valid terrains for "context.terrains" (only the code goes in the answer): ${codes}. Choose the ground of the places you say it stands in. "rarity" between 0.02 and 0.5.`,
+        'The "look" is a figure of voxels: no writing, letters, numbers nor symbols on it (a sign, a label, a dial, a screen is a clean patch of colour; what is written there is said in the texts), and nothing of it shines by itself but a lamp or a fire.',
         'For an npc: a concrete trade or role of the world (baker, guard, shepherd, healer, brigand, merchant…), never abstract roles; in "persona" the sheet of the kind of character (every individual will then have a name and a story of their own), in the language of the world: how they speak, what they want, what they know and believe of their world; in "carries" 3-6 common things of their trade.',
         req.existingNames?.length ? `They exist already (no doubles, neither of name nor of role): ${req.existingNames.slice(0, 80).join(', ')}.` : '',
         'For an object: in "actions" 1-4 concrete things one can do with it (open, sit down, draw water, sleep, light, pray…), with "requires" if a tool is needed; if it is a piece of furniture that holds things, "container" with capacity and loot table (in Italian: cucina, cassa, bottega, comune, contadino); "takeable" true if a wanderer could lift it and set it down elsewhere (a cupboard, a chest, a stool), false if it is fixed or built in place (a well, an oven, a statue).',

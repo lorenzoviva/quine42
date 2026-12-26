@@ -20,6 +20,7 @@ import { isRoad } from '../src/kernel/streets';
 import { settles } from '../src/kernel/complex';
 import { MAX_PARKED } from '../src/kernel/vehicle';
 import type { FileMap } from '../src/kernel/types';
+import { STRIPS } from '../src/kernel/worldnet';
 import { leggiUniverso } from '../lab/banco/universi-cloud/strumenti/carica';
 import { libraryRoundSteps } from '../src/kernel/libraryround';
 import { LIBRARY_STEP } from '../src/kernel/deferred';
@@ -251,6 +252,22 @@ describe('la Genesi chiede i mezzi del suo tempo (T678)', () => {
 class Queue extends MockAiModels {
   readonly name = 'differita' as 'offline';
 }
+
+describe('dove si lascia un mezzo in città', () => {
+  it('mai sui binari né sulla banchina di una sede, anche se la via del tram è una strada (T743)', async () => {
+    const k = await Kernel.boot({ files: bundledFiles, store: memoryStore(), ai: new MockAiModels(), chunks: new MemoryChunks() });
+    const S = k.config.chunkSize;
+    const strips = new Uint8Array(S * S);
+    const at = { road: 5 * S + 5, track: 6 * S + 5, platform: 7 * S + 5 };
+    strips[at.road] = STRIPS.indexOf('roadway') + 1;
+    strips[at.track] = STRIPS.indexOf('track') + 1;
+    strips[at.platform] = STRIPS.indexOf('platform') + 1;
+    const ch = { cx: 50, cy: 50, key: '50,50', lots: [], seat: { held: new Set(Object.values(at)), strips } };
+    const ground = (k as unknown as { parkingGround(c: typeof ch, spec: { medium: string }, code: () => string): { taken(c: number, r: number): boolean } }).parkingGround(ch, { medium: 'land' }, () => 'p');
+    const taken = (i: number) => ground.taken(i % S, Math.floor(i / S));
+    expect([taken(at.road), taken(at.track), taken(at.platform)]).toEqual([false, true, true]);
+  });
+});
 
 describe('il generatore chiede solo i mezzi (T678, --rigenera libreria --generi rides)', () => {
   it('i passi del direttore dei soli mezzi che mancano, senza i quattro passi del giro; scritti, la libreria li ha', async () => {

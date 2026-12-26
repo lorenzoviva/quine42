@@ -60,6 +60,25 @@ describe('il commit che fallisce, con un server vero (T211)', () => {
     rmSync(dir, { recursive: true, force: true, maxRetries: 5 });
   });
 
+  it('la Genesi resta nella storia che il kernel legge, dopo trecento commit e più (T743)', async () => {
+    // `needsGenesis` reads it: past three hundred commits a world lived in was asked for a Genesis again, over itself.
+    const at = path.join(dir, 'vissuto');
+    mkdirSync(at);
+    const run = (args: string[], input?: string) => execFileSync('git', args, { cwd: at, encoding: 'utf8', ...(input !== undefined ? { input } : {}) });
+    run(['init', '-q', '-b', 'main']);
+    const file = '{"name":"vissuto"}';
+    const commit = (n: number, message: string) => ['commit refs/heads/main', `mark :${n + 1}`, `committer Kernel <kernel@rune.local> ${1_700_000_000 + n} +0000`, `data ${Buffer.byteLength(message)}`, message, ...(n > 1 ? [`from :${n}`] : ['M 100644 :1 universe.json']), ''].join(String.fromCharCode(10));
+    const lines = [`blob`, `mark :1`, `data ${file.length}`, file, ''].join(String.fromCharCode(10));
+    run(['fast-import', '--quiet'], lines + commit(1, 'genesi: La Prova') + Array.from({ length: 340 }, (_, i) => commit(i + 2, `luogo ${i},0`)).join(''));
+    run(['reset', '-q', '--hard']);
+    globalThis.fetch = realFetch;
+    const client = (await UniverseClient.connect('vissuto', base, {}, { storage: null }))!;
+    const log = (await client.load()).log!;
+    expect(log.length).toBe(301);
+    expect(log.at(-1)!.message).toBe('genesi: La Prova');
+    client.close();
+  }, 30_000);
+
   it('un fetch che fallisce una volta: su disco alla fine c’è tutto, in ordine', async () => {
     let requests = 0;
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {

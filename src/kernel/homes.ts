@@ -5,6 +5,11 @@
 
 import { BAY } from './bricks';
 import type { BayAt, PlanInfo } from './complex';
+import type { UnitKind } from './complexplan';
+import type { Role } from './distributions';
+
+/** What a unit of a complex is lived or worked in for (T743), as the roles of a building say it: how a nucleus of the reserve finds a place in a complex. */
+export const UNIT_ROLES: Partial<Record<UnitKind, readonly Role[]>> = { dwelling: ['dwelling'], lodging: ['inn'], shop: ['shop', 'craft'], hall: ['inn'] };
 
 /**
  * The homes of a plan a household may live in, in the order they are given: those with their own door (an entrance and a door of the plan

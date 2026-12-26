@@ -591,6 +591,9 @@ export async function individuate(c: Council, archetype: { name: string; descrip
 /** The task of the reserve of the individuals at the Genesis (T664, ADR-0348): the Narrator writes nuclei ahead, for a region and the commons. */
 export const PEOPLE_TASK = 'genesis.people';
 
+/** The first letters of the names of the lands asked at once (T743), one lane each: the common ones of a name shared out evenly. */
+export const NAME_LANES: readonly string[] = ['AFLPV', 'BEMRZ', 'CGNSH', 'DIOTUJ'];
+
 /** The task of the enrichment that writes nuclei for a land whose reserve is ending (T666, ADR-0350). */
 export const LIBRARY_PEOPLE_TASK = 'library.people';
 
@@ -622,6 +625,8 @@ export async function drawNuclei(
     must?: ReadonlyArray<{ name: string; line?: string }>;
     /** A kind of inhabitant nobody of the world is yet (T669, the author's answer 2 A of T659): the first nucleus has one of them among its members. */
     kind?: { id: string; name: string };
+    /** Asked together with other lands (T743): the first letters its names begin with, so that two answers at once do not choose the same. */
+    initials?: string;
   },
   opts: { task?: string; chi?: string } = {},
 ): Promise<unknown[]> {
@@ -661,6 +666,7 @@ export async function drawNuclei(
       input.must?.length ? `People already named in the world, who live here and are awaited: the first nucleus has them among its members, with EXACTLY these names (the others of the nucleus are their family or their household): ${input.must.map((m) => `«${m.name}»${m.line ? ` (${m.line})` : ''}`).join(', ')}.` : '',
       input.kind ? `Nobody of the kind ${input.kind.id} («${input.kind.name}») lives in the world yet: the first nucleus has one of them among its members (kind "${input.kind.id}"), with a proper name of their own; the others of the nucleus are their family, their household or their companions at work.` : '',
       input.taken.length ? `Names already written, NOT to use nor to echo (also in their first word): ${input.taken.slice(0, 150).join(', ')}.` : '',
+      input.initials ? `Other lands are written at this very moment: here the first names begin with one of these letters: ${[...input.initials].join(', ')}.` : '',
       `Prefer common things that exist already when they make sense: ${input.common.slice(0, 60).join(', ')}.`,
       input.feedback ? `SOME NUCLEI WERE INVALID, write others in their place: ${input.feedback}` : '',
     ]

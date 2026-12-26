@@ -138,7 +138,7 @@ async function measure(dir: string): Promise<Json> {
 
   // --- The world composed so far ----------------------------------------------------------------------------------------------------
   // The plans of this world: the kernel reads only those saved under its name, its seed and the print of its bible's title (`recordKey`).
-  const mine = `maps/${config.name}_${config.seed}_${hex(hashStr(String(bible.title ?? '')))}_`;
+  const mine = `maps/${config.name}_${config.seed}_${hex(hashStr(String(bible.title ?? '')))}${config.nature?.hydro === true ? 'h' : ''}_`;
   const maps = Object.keys(files).filter((p) => /^maps\/.+_(-?\d+)_(-?\d+)\.json$/.test(p));
   const plans = maps.filter((p) => p.startsWith(mine)).map((p) => {
     const m = /_(-?\d+)_(-?\d+)\.json$/.exec(p)!;

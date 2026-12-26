@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { MockAiModels } from '../src/kernel/ai/mock';
 import type { TextCall } from '../src/kernel/ai/models';
 import { readAtlas, regionAt } from '../src/kernel/atlas';
+import { NAME_LANES } from '../src/kernel/agents/content';
 import { bundledFiles } from '../src/kernel/bundle';
 import { MemoryChunks } from '../src/kernel/chunks';
 import { settles } from '../src/kernel/complex';
@@ -118,6 +119,14 @@ describe('la riserva degli individui, pura (T664)', () => {
     expect(r.kept.map((n) => n.members[0].name)).toEqual(['Rosaura']);
     expect(r.errors.join('\n')).toMatch(/Rosalba somiglia a Rosaura|Severino somiglia a Severina/);
     expect(r.errors.join('\n')).toMatch(/Clarissa somiglia a Clarice|Clarice somiglia a Clarissa/);
+  });
+
+  it('un nome di persona somiglia a quello di un luogo solo se comincia con la stessa parola (T743)', () => {
+    const with_ = (a: string) => reserveErrors([siblings(a, 'Severino')], ctx({ taken: ['Fornello dei Lumi', 'Palmira Neri'], places: new Set(['Fornello dei Lumi']) })).errors.join();
+    expect(with_('Ornella')).toBe('');
+    expect(with_('Fornello')).toMatch(/somiglia a Fornello dei Lumi/);
+    // Between two people, as before: one is mistaken for the other.
+    expect(with_('Palmiro')).toMatch(/somiglia a Palmira Neri/);
   });
 
   it('un nucleo sta insieme: ognuno legato a un altro, i legami nei due versi; un tipo che il mondo non ha, un repertoire povero, la quarta parete tornano col motivo', () => {
@@ -314,6 +323,32 @@ describe('la riserva degli individui nel mondo (T664)', () => {
     expect(await settledOutside(reserveWorld(NAMES.length))).toBeGreaterThan(0);
   }, 300_000);
 
+  it('un complesso e le case comuni hanno gente: chi è scritto per una casa o una bottega trova posto in città (T743)', async () => {
+    const { layouts } = JSON.parse(bundledFiles['modules/world.layouts/manifest.json']) as { layouts: Record<string, Parameters<typeof settles>[0]> };
+    const village = Object.keys(layouts).find((id) => settles(layouts[id]))!, wild = Object.keys(layouts).find((id) => !settles(layouts[id]))!;
+    const ask = async (fits: string, structures: Array<Record<string, unknown>>, lots = 1, layout = village) => {
+      const reserve = [{ ...siblings('Rosaura', 'Ludovico', { fits }), world: TITLE }];
+      const { k } = await boot(withConfig(abroad({ ...bundledFiles, 'world/people.json': JSON.stringify({ people: [], reserve }) }), { complexes: true }));
+      (k as unknown as { layoutOf(): unknown }).layoutOf = () => ({ result: { lots: Array(lots).fill({}) } });
+      (k as unknown as { reusable(): unknown }).reusable = () => [{ concept: 'una fattoria', role: 'farm' }];
+      const plan = { place: { name: 'Largo di Prova' }, layout, objects: [], ground: [], fresh: [], runes: [], structures };
+      const composed = (k as unknown as { peopleComposed(ch: { cx: number; cy: number; key: string }, p: typeof plan, keep: boolean): { objects: Array<{ individual?: string }> } }).peopleComposed({ cx: 60, cy: 60, key: '60,60' }, plan, false);
+      return composed.objects.map((o) => o.individual).filter(Boolean);
+    };
+    const complex = [{ concept: 'un isolato di case', seed: 1, complex: 'lot' }];
+    expect(await ask('dwelling', complex)).toEqual(['Rosaura', 'Ludovico']);
+    expect(await ask('craft', complex)).toEqual(['Rosaura', 'Ludovico']);
+    // Its other lots are the world's common houses: a home, never a workshop; what fits nothing here stays in the reserve.
+    expect(await ask('dwelling', [])).toEqual(['Rosaura', 'Ludovico']);
+    expect(await ask('craft', [])).toEqual([]);
+    expect(await ask('worship', complex)).toEqual([]);
+    // A square without a house: nobody is born there to sleep on the pavement.
+    expect(await ask('dwelling', [], 0)).toEqual([]);
+    // Out of a settlement one lives in the building the place wishes: nobody where the ground gave it no lot.
+    expect(await ask('farm', [{ concept: 'una fattoria', seed: 1 }], 1, wild)).toEqual(['Rosaura', 'Ludovico']);
+    expect(await ask('farm', [{ concept: 'una fattoria', seed: 1 }], 0, wild)).toEqual([]);
+  }, 120_000);
+
   it('i ricordi restano: le battute dette e i ricordi stanno nel registro, e aprono la conversazione dopo', async () => {
     // A world of the Council whose models are there (they answer `npc.reply`), then the same world offline.
     const files = withReserve(abroad(seedNoPlaces()), NAMES.map(([a, b]) => siblings(a, b)));
@@ -363,10 +398,10 @@ describe('la riserva degli individui nel mondo (T664)', () => {
     ai.text = (call: TextCall) => {
       if (call.task !== 'genesis.people') return text(call);
       prompts.push(call.prompt);
-      // The first answer has an individual whose name is like a region's.
+      // The first answer has an individual whose name begins as a region's.
       if (n++ === 0) {
-        const region = readAtlas(k.repo.working).regions[0].name;
-        return Promise.resolve(JSON.stringify({ nuclei: [{ members: [{ ...siblings(`${region}a`, 'Ludovico').members[0], lines: LINES }, { ...siblings(`${region}a`, 'Ludovico').members[1], lines: LINES }] }] }));
+        const region = `${readAtlas(k.repo.working).regions[0].name.split(' ')[0]} Neri`;
+        return Promise.resolve(JSON.stringify({ nuclei: [{ members: [{ ...siblings(region, 'Ludovico').members[0], lines: LINES }, { ...siblings(region, 'Ludovico').members[1], lines: LINES }] }] }));
       }
       return text(call);
     };
@@ -374,6 +409,13 @@ describe('la riserva degli individui nel mondo (T664)', () => {
     const written = await k.drawGenesisPeople();
     expect(written).toBeGreaterThan(3);
     expect(prompts.some((p) => /SOME NUCLEI WERE INVALID.*somiglia a/s.test(p))).toBe(true);
+    // T743: four lands at once, each on first letters of its own; the lands after them hear every name those chose, before the places' names.
+    const first = prompts.filter((p) => !p.includes('SOME NUCLEI WERE INVALID'));
+    expect(first.slice(0, 4).map((p) => /begin with one of these letters: ([^.]+)\./.exec(p)?.[1].replace(/, /g, ''))).toEqual([...NAME_LANES]);
+    const told = /Names already written[^:]*: (.+)/.exec(first[4])![1].split(', ');
+    const place = readAtlas(k.repo.working).regions[1].name;
+    expect(told.indexOf('Ludovico')).toBeGreaterThanOrEqual(0);
+    expect(told.indexOf('Ludovico')).toBeLessThan(told.indexOf(place));
     const reserve = readPeople(k.files).reserve!;
     const names = reserve.flatMap((x) => x.members.map((m) => m.name));
     expect(new Set(names).size).toBe(names.length);

@@ -7,7 +7,7 @@
 //
 // One folder (`universes/.coda/`, ignored by git), one file per state of a request:
 //   <id>.richiesta.json   waiting (what QueueAiModels sent: provider, agent, task, system, prompt, schema…)
-//   <id>.presa.json       taken by the process (renamed, so two processes never take the same)
+//   <id>.presa.json       taken by the process (copied where nothing is, so two processes never take the same)
 //   <id>.risposta.json    answered: { text } or { errore }, with `usage` when the CLI says it
 //   servitore-<provider>.json   the heartbeat of the process that serves that provider ({ tempo, pid })
 // Ids sort by time: the oldest request is served first.
@@ -15,7 +15,7 @@
 import type { Connect, Plugin } from 'vite';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { promises as fs } from 'node:fs';
+import { constants, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { CLI_EFFORTS, CLI_MODELS, QUEUE_SECRET_HEADER, SUBSCRIPTIONS, type Provider, type QueuedAnswer } from '../src/kernel/ai/subscription';
 import { clampMaxOutputTokens } from '../src/kernel/ai/models';
@@ -93,7 +93,7 @@ export async function enqueue(dir: string, raw: Omit<QueuedRequest, 'id' | 'crea
  * Where a request is; once answered, the answer is given once and its files go away.
  *
  * The files are looked at in the order a request lives them (richiesta → presa → risposta), never backwards (T267):
- * `take` renames richiesta into presa and `answer` writes risposta before removing presa, so a file missing here means
+ * `take` makes presa before removing richiesta and `answer` writes risposta before removing presa, so a file missing here means
  * the next one already exists. Looking backwards (risposta, presa, richiesta) a `take` between the last two checks
  * read as «richiesta sconosciuta» and the call failed, more often the busier the disk.
  */
@@ -135,11 +135,14 @@ export async function take(dir: string, provider: Exclude<Provider, 'api'>): Pro
       continue;
     }
     if (req.provider !== provider) continue;
+    // Copied where nothing is, then removed: only one of two processes makes the copy. A rename does not say it on Windows, where both may have
+    // the file open and both succeed: the same request went to two CLIs and was paid twice (T743).
     try {
-      await fs.rename(path.join(dir, name), file(dir, id, 'presa'));
+      await fs.copyFile(path.join(dir, name), file(dir, id, 'presa'), constants.COPYFILE_EXCL);
     } catch {
       continue; // another process took it
     }
+    await fs.rm(path.join(dir, name), { force: true });
     return req;
   }
   return undefined;
@@ -156,7 +159,11 @@ export async function answer(dir: string, id: string, a: { text?: string; errore
 /** The serving process says it is alive. */
 export async function beat(dir: string, provider: Exclude<Provider, 'api'>, now = new Date()): Promise<void> {
   await fs.mkdir(dir, { recursive: true });
-  await writeAtomic(path.join(dir, `servitore-${provider}.json`), { tempo: now.toISOString(), pid: process.pid });
+  // One beat missed is nothing (whoever looks allows three): on Windows the file does not give way while another reads it, or another process that
+  // serves the same queue writes it, and a server died of it in the middle of a generation (T743).
+  await writeAtomic(path.join(dir, `servitore-${provider}.json`), { tempo: now.toISOString(), pid: process.pid }).catch((e: NodeJS.ErrnoException) => {
+    if (e.code !== 'EPERM' && e.code !== 'EBUSY' && e.code !== 'EACCES') throw e;
+  });
 }
 
 /** The providers a live process serves. */

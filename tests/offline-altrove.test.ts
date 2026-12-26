@@ -184,8 +184,13 @@ describe('gli ambienti del seme in un mondo di un altro tema (T433)', () => {
     }
   });
 
-  it('il medievale del seme riceve ancora tutti gli ambienti nuovi del seme', () => {
-    const up = upgradeFromSeed(genesisOf(WORLD_THEMES[0].text), bundledFiles);
-    expect(Object.keys(JSON.parse(up.files[LAYOUTS]).layouts)).toEqual(expect.arrayContaining(seedLayouts));
+  it('il medievale che ha ambienti del seme riceve i suoi nuovi; se la Genesi ha scelto solo i suoi, nessuno (T743)', () => {
+    // A world of the seed's age with some of the seed's: a new environment of the seed comes, as every file.
+    const chosen = genesisOf(WORLD_THEMES[0].text);
+    const m = JSON.parse(chosen[LAYOUTS]);
+    const kept = { ...chosen, [LAYOUTS]: JSON.stringify({ ...m, layouts: { ...m.layouts, village: JSON.parse(bundledFiles[LAYOUTS]).layouts.village } }, null, 2) };
+    expect(Object.keys(JSON.parse(upgradeFromSeed(kept, bundledFiles).files[LAYOUTS]).layouts)).toEqual(expect.arrayContaining(seedLayouts));
+    // One whose Genesis chose its own: Valmora's castles and its lair on all the land outside its regions, at the first load after.
+    expect(Object.keys(JSON.parse(upgradeFromSeed(chosen, bundledFiles).files[LAYOUTS]).layouts).sort()).toEqual(['fonderia', 'piazza_pesa', 'scalo']);
   });
 });

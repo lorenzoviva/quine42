@@ -26,7 +26,7 @@ import { AIR_AGAIN, airOf, ASPHYXIATED, breathOf, breathTick, FULL_OXYGEN, NO_AI
 import { themeHydro, themeOfText } from './themes';
 import { frontAt, HYDRO_DIR, hydroPremisesOf, nameSheetWaters, riverWidth, parseSheet, sameHydro, SHEET_PLACES, sheetFrame, sheetOfPlace, sheetPath, START_TILES, type HydroPremises, type HydroSheet, type Inflow, type Side } from './hydro';
 import { parseClimateRow, parseReliefRow, ROW_PACK, type HydroSource, type SheetAround } from './hydrosample';
-import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, hasRails, netTypes, onBorders, sideBorder, workGallery, workLaid, type Border, type NetDensity, type NetLevel, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
+import { BANK_SPOTS, NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, type StripKind, TILE_LAND, TILE_NONE, TILE_WATER, WorldNets, borderCorners, borderPlaces, hasRails, netTypes, onBorders, sideBorder, workGallery, workLaid, type Border, type NetDensity, type NetLevel, type NetSide, type NetSource, type NetType, type SpotRule, workName } from './worldnet';
 import { NO_LEVEL as NO_TRACK_LEVEL, RAIL_APART, RAIL_BESIDE, SWITCH_ACTION, SWITCH_BUSY, SWITCH_COURSE, SWITCH_HAND, SWITCH_REACH, TRACK_LIMITS, TrackIndex, headingOf, placeTrack, pointAt as trackPoint, readSwitches, readTrack, type PlaceTrack, type RailAt, type TrackPiece, type TrackSwitch } from './track';
 import { LINE_CAR, COUPLE_REACH, COUPLING, lateness, lineService, lineWay, MAX_RUN_CARS, nextAt, phaseOf, RUN_CREEP, RUN_HASTE, RUN_PATIENCE, RUN_PICKUP, runAt, SERVICE_SALTS, spansServed, stretchesOn, stretchKey, stretchOf, timetable, TRAIN_WORDS, turnedBack, type LineService, type LineWay, type RunNow, type Stretch, type Timetable } from './trains';
 import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, seatGround, type BankPart, type PlaceSeat, type SeatCodes, type SeatGround } from './netseat';
@@ -115,7 +115,7 @@ import { PART_SEEDS, PART_TASK, sameGridErrors, type PartTaken } from './agents/
 import { isWorldPart, partsInUse, partUsers, WORLD_PART_RE, WORLD_PARTS, type ComposedPart } from './worldparts';
 import { cellarOf, cellarVoxels, entryBox, measureStructureFloor, MODELS_INDEX, readFloor, vptOf, withRoot, type HabitableFloor, type ModelInfo } from './forms';
 import { Content, isCategory, normName, specOf } from './content';
-import { ensureFootDoors, gates, layout, type Lot, type LayoutResult, articulationPoints } from './layout';
+import { dugOut, ensureFootDoors, gates, layout, type Lot, type LayoutResult, articulationPoints } from './layout';
 import { BAY_TILES, PIECE_MARK, UNDER_NET_TASK, borderPiece, localSide, underPiece, underpassesBetween, type UnderPiece, type Underpass, type WorldFed } from './undernet';
 import { askWithin, underNetsOf } from './complexunder';
 import { blockGates, blockKey, blockLevel, blockLot, blockPlaces, blockRecord, blockShapeFor, blocksAround, complexShapeFor, inBlock, lotIn, markOf, readBlockMark, readBlocks, reservedCells, sideOf, type Block, type BlockMark } from './block';
@@ -140,14 +140,14 @@ import { designMechanic, type CaseScene } from './agents/mechanics';
 import { cleanPanel } from './agents/panels';
 import { bareWords, isTab, PANEL_WORDS, panelReads, panelsOf, panelUse, panelValues, type ModulePanel, type OpenPanel, type PanelUse, type PanelValue, type PanelView } from './modulepanel';
 import { BENCH, cleanCases, runCase, textKey, type BenchEntry, type BenchRun, type BenchScene, type BenchShown } from './bench';
-import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, PEOPLE_TASK, renameItems, writeRepertoires, type Identity, type Pack } from './agents/content';
+import { assemblePack, defineItems, drawNuclei, itemPack, LIBRARY_PEOPLE_TASK, LIBRARY_RENAME_ITEMS_TASK, LIBRARY_REPERTOIRE_TASK, NAME_LANES, PEOPLE_TASK, renameItems, writeRepertoires, type Identity, type Pack } from './agents/content';
 import { earthNameIssues, mergeWorldLexicon, readWorldLexicon, WORLD_LEXICON_FILE, worldOrigin, worldProperNames, writeWorldLexicon, type EarthNameIssue, type WorldWord } from './worldlexicon';
 import { CAST_FLOOR, COMMONS_TARGET, CONTENT_HOUR, floorAt, ITEMS_FLOOR, landDistance, REGION_CELL, THINGS_FLOOR, WATERS_TARGET, sessionDue, type Deficit, type LandState, type LibraryState } from './library';
 import { SILL } from './railcar';
 import { COACH, isLineKey, lineCarsLacking, lineRequest, ridesLacking, settingRides, type LineCar, type ServedNet, type SettingRide } from './rides';
 import { ROOM_USES } from './brickfabric';
 import { FURNITURE_PIECE, furnitureKind, furnitureLacking, usedFunctions, wantedFurniture } from './furniture';
-import { garageSpots, homeUnitOf, inUnit, wayHome } from './homes';
+import { garageSpots, homeUnitOf, inUnit, wayHome, UNIT_ROLES } from './homes';
 import { OPENING_TYPES, OPENING_WORDS, openingModelId, openingPool, openingsLacking, type OpeningHow, type OpeningType } from './openings';
 import { biblePlaceRole, namedAlready, freeInRegion, freeLand, graphNames, knownNames, largestLot, structureSlot, nextPromiseId, NOTABLE_MAX, PROMISE_SALTS, PROMISES_FILE, PROMISES_PER_HOUR, promiseEnvironment, promisesInHour, readPlanPromise, readPromises, readSeen, UNSEEN_NEAR, unseenHost, withSeen, worldNames, writePromises, type Declared, type KnownNames, type NamingFrame, type Notable, type PromiseEntry, type SeenParts } from './promises';
 import { LibraryDirector } from './librarydirector';
@@ -856,6 +856,9 @@ export const MOVE_AREA = 10;
 const MOVE_BODY = 0.35;
 /** The points of the box of a model whose form is still to come (T775, `spotFailure`): one every quarter of a tile. */
 const BOX_STEP = 0.25;
+/** The strips of a seat no vehicle of a place is left on (T743): where a run of the line passes, and where one waits for it. */
+const NO_PARKING: ReadonlySet<StripKind | undefined> = new Set<StripKind>(['track', 'platform']);
+
 /** How many terrains, and how many modules, the Engineer is told for the scenes of the cases of a mechanic (T804). */
 const CASE_SCENE = 40;
 /** Why a module's thing does not go down (T775), from why a thing does not go down (T292): `you` and `someone` are the same to a module. */
@@ -4204,7 +4207,7 @@ export class Kernel {
     let k = this.netGround.get(key);
     if (!k) {
       // In a pause of the world (`pumpNets`) only so many places are read: the rest at the next one.
-      if (this.netBudget && this.netBudget.left-- <= 0) throw Kernel.NET_WAIT;
+      this.netReading();
       const S = this.config.chunkSize;
       const draft = this.genDraft(cx, cy);
       k = new Uint8Array(S * S);
@@ -4220,7 +4223,12 @@ export class Kernel {
   /** The places whose ground the nets keep read, at most. */
   static NET_GROUND = 8192;
   /** While the nets are read in a pause of the world (`pumpNets`): how many places of ground may still be read in it. */
-  private netBudget?: { left: number };
+  private netBudget?: { left: number; until: number };
+  /** A reading the nets make in a pause (T743): the ground of a place, its waters. The first ones always, then as long as the pause has time; past it, at the next. */
+  private netReading(): void {
+    const b = this.netBudget;
+    if (b && b.left-- <= 0 && performance.now() >= b.until) throw Kernel.NET_WAIT;
+  }
   /** What stops a reading of the nets in a pause where the ground it needs is not read yet: the reading is taken up again at the next pause. */
   private static readonly NET_WAIT = new Error('il suolo delle reti si legge nelle pause');
 
@@ -4433,11 +4441,19 @@ export class Kernel {
   /** The survey of a place planned before the nets, if it has one (`netsLand`). */
   private landAt = (cx: number, cy: number): Uint8Array | undefined => this.netsLand?.get(this.chunkKey(cx, cy));
 
-  /** Whether a border is of a place planned before the nets whose land was not surveyed (`netsBefore`, `netsLand`): no seat is laid on it. */
+  /** Whether two places beside each other are of one precinct (T742): its own seat runs between them, never a net of the world. */
+  private samePrecinct(p: readonly [number, number], q: readonly [number, number]): boolean {
+    return this.precinctsBound().some((b) => inBound(b, p[0], p[1]) && inBound(b, q[0], q[1]));
+  }
+
+  /** Whether no seat is laid on a border: inside a precinct, or of a place planned before the nets whose land was not surveyed (`netsBefore`, `netsLand`). */
   private borderHeld(b: Border): boolean {
+    const [p, q] = borderPlaces(b);
+    // Inside a precinct (T743): its places clear the sides between them (`innerCleared`), so a line laid there was cut at its edge and began again
+    // on the other side, the rails of neapolis under the shopping centre.
+    if (this.samePrecinct(p, q)) return true;
     const before = this.netsBefore;
     if (!before?.size) return false;
-    const [p, q] = borderPlaces(b);
     const held = (cx: number, cy: number) => before.has(this.chunkKey(cx, cy)) && !this.netsLand?.has(this.chunkKey(cx, cy));
     return held(p[0], p[1]) || held(q[0], q[1]);
   }
@@ -4502,7 +4518,7 @@ export class Kernel {
   }
 
   /** The graph of the nets of this world, while what it is made of stays the same (`worldNets`). */
-  private netsState?: { modules: Kernel['modules']; palette: Kernel['palette']; district: object; before: ReadonlySet<string> | undefined; nets: WorldNets; warm: Set<string> };
+  private netsState?: { modules: Kernel['modules']; palette: Kernel['palette']; district: object; before: ReadonlySet<string> | undefined; precincts: string | undefined; nets: WorldNets; warm: Set<string> };
 
   /** What the nets keep of the world is forgotten (T730): its ground is another (the hydrography made again, the seen land read), or its places are gone. */
   private netsForget(): void {
@@ -4522,7 +4538,7 @@ export class Kernel {
     if (!this.netsWorld()) return undefined;
     const district = this.districtState();
     const s = this.netsState;
-    if (s && s.modules === this.modules && s.palette === this.palette && s.district === district && s.before === this.netsBefore) return s.nets;
+    if (s && s.modules === this.modules && s.palette === this.palette && s.district === district && s.before === this.netsBefore && s.precincts === this.files[PRECINCTS_FILE]) return s.nets;
     const base = this.netSource();
     if (!base) return undefined;
     const S = this.config.chunkSize;
@@ -4548,7 +4564,8 @@ export class Kernel {
       },
       held: (b) => this.borderHeld(b),
       // A way of the field (T744) never crosses a place planned before the nets: its seats come with the ladder and its works sites.
-      open: (cx, cy) => !this.netsBefore?.has(this.chunkKey(cx, cy)),
+      // Nor a precinct (T743).
+      open: (cx, cy) => !this.netsBefore?.has(this.chunkKey(cx, cy)) && !this.precinctsBound().some((p) => inBound(p, cx, cy)),
       ...(base.bed ? { bed: (x: number, y: number) => base.bed!(x, y) } : {}),
       // The land already seen (T733, ADR-0403): the room its survey leaves on a border and at a corner; the ladder of the graph lays there
       // what fits (whole, narrow, round), on the ground as it is.
@@ -4574,7 +4591,7 @@ export class Kernel {
     // boat passes under (`seatworks.ts`). The fourth way of the ladder (over or under the land already seen) stays off: a bore under a
     // place already seen would pin the ground over it, and its lots with it.
     const nets = new WorldNets({ seed: this.config.seed, types: this.netKinds(), source, detour: true });
-    this.netsState = { modules: this.modules, palette: this.palette, district, before: this.netsBefore, nets, warm: new Set() };
+    this.netsState = { modules: this.modules, palette: this.palette, district, before: this.netsBefore, precincts: this.files[PRECINCTS_FILE], nets, warm: new Set() };
     this.worksAsked.clear();
     return nets;
   }
@@ -5187,6 +5204,8 @@ export class Kernel {
   /** A reading of the nets taken up every so many ticks, in the pauses of the world, and the places of ground it may read each time. */
   static NET_EVERY = 2;
   static NET_READS = 1;
+  /** How long the readings of a pause go on, in milliseconds (T743): what is read stays read, what was being weighed is weighed again. */
+  static NET_MS = 25;
 
   /**
    * Whether the nets of a place are read (T730): what the graph lays on its sides and at its corners was asked already, so composing it
@@ -5231,7 +5250,7 @@ export class Kernel {
     }
     if (best === undefined) return;
     const [cx, cy] = best.split(',').map(Number);
-    this.netBudget = { left: Kernel.NET_READS };
+    this.netBudget = { left: Kernel.NET_READS, until: performance.now() + Kernel.NET_MS };
     try {
       signOf(nets, cx, cy);
       // A block of the district there is asked with it: its places are read together.
@@ -5847,6 +5866,9 @@ export class Kernel {
     if (!own) return undefined;
     const hit = this.hillsWaters.get(key);
     if (hit?.course === own) return hit.data ?? undefined;
+    // In a pause of the world (`pumpNets`, the lines of the trains) the waters of a place are a reading as its ground is (T743): a way of the field
+    // asks the level of dozens of places, and made all at once they held a tick for three seconds when a city's line was first read.
+    this.netReading();
     const S = this.config.chunkSize;
     const around: Array<PlaceCourse | undefined> = [];
     let any = false;
@@ -6417,6 +6439,8 @@ export class Kernel {
     // And its buildings from the metre (T718, ADR-0377): its lots up to 6 hold the Medium structure of 4 × 4, the common house of a small lot the
     // Medium one, the huts of its stamps 4 × 4; a plan of before does not say it, and its lots keep their classes and their houses.
     plan.metric = true;
+    // And its halls dug in the rock (T743): no house stands over them.
+    if (this.carves(plan.layout)) plan.carved = true;
     // And its doors onto the foot network (T810): a new place turns or drops lots whose door faces water or another building; a plan of before keeps its layout.
     plan.footDoors = true;
     // And its strata (T418), by its environment's program over the draft (T478): the plan keeps them, and says how they are made.
@@ -6745,6 +6769,12 @@ export class Kernel {
     return typeof t === 'string' && t.trim() ? t.trim() : undefined;
   }
 
+  /** The roles the complexes of this world are lived and worked in for (T743), from the kinds of unit its module has: homes, shops and workshops, inns. */
+  private complexRoles(): string[] {
+    const units = this.complexModule()?.units ?? [];
+    return [...new Set(['dwelling', ...units.flatMap((u) => UNIT_ROLES[u.unit] ?? [])])];
+  }
+
   /**
    * The people of a place the kernel composed (T664, ADR-0348; docs/design/mondo-dalla-libreria.md § 8): an inhabited place (its environment a
    * settlement, or the structure of its largest lot one that people live or work in) takes a nucleus of the reserve of its land (its region's
@@ -6753,15 +6783,25 @@ export class Kernel {
    * names; with `keep` they leave the reserve for the registry with their origins (`settleNucleus`): once, in one place. No nucleus for it:
    * nobody is born there (its houses stay shut until the library writes who lives in them). A mirror never: its server composes.
    */
-  private peopleComposed(ch: Pick<Chunk, 'cx' | 'cy' | 'key'>, plan: ChunkPlan, keep: boolean): ChunkPlan {
+  private peopleComposed(ch: Chunk, plan: ChunkPlan, keep: boolean): ChunkPlan {
     if (this.mirror) return plan;
     const people = readPeople(this.files);
     if (!people.reserve?.length) return plan;
-    const roles = (plan.structures ?? []).map((st) => this.reusable().find((r) => r.concept === st.concept)?.role).filter((r): r is NonNullable<typeof r> => !!r);
+    const roles: string[] = (plan.structures ?? []).map((st) => this.reusable().find((r) => r.concept === st.concept)?.role).filter((r): r is NonNullable<typeof r> => !!r);
+    // What a settlement is built of besides (T743): its complexes hold what their units are, its other lots the world's common houses. Neither says a
+    // role, and the nuclei written for a home or a shop never found one: a city of complexes was born with nobody in it.
+    // A square, a park, a street of the city have no house: who is written for one would sleep on the pavement.
+    if ((plan.structures ?? []).some((st) => st.complex !== undefined)) roles.push(...this.complexRoles());
+    else if (settles(this.content.layouts[plan.layout]) && this.layoutOf(ch, plan, this.pathCode()).result.lots.length) roles.push('dwelling');
     // A station of the void is lived in everywhere (T674): its environments are its decks and cabins, interiors none of which «settles», and
     // its people would never come.
     const station = this.islandUnder(ch)?.island.body === 'station';
-    if (!station && !settles(this.content.layouts[plan.layout]) && !roles.some((r) => Kernel.PEOPLED_ROLES.has(r))) return plan;
+    // Out of a settlement who comes lives in the building the plan wishes: where the ground gave it no lot nobody does (T743: a family of
+    // shepherds asleep in the field of a sanctuary, beside the barn that was never put up).
+    if (!station && !settles(this.content.layouts[plan.layout])) {
+      if (!roles.some((r) => Kernel.PEOPLED_ROLES.has(r))) return plan;
+      if (!(plan.structures ?? []).some((st) => st.complex !== undefined) && !this.layoutOf(ch, plan, this.pathCode()).result.lots.length) return plan;
+    }
     const found = ch.cx === 0 && ch.cy === 0 ? undefined : regionAt(this.atlasNow(), ch.cx, ch.cy);
     const region = found && found.environment === plan.layout && !found.master && found.island === undefined ? found : undefined;
     // The commons of the reserve belong to the home world (band 0): on a planet, only a region declared on it settles nuclei (T672).
@@ -7002,12 +7042,18 @@ export class Kernel {
   /** The biome of the centre of each ward met (T661): a function of the seed and the generator, kept until the places are cleared (`clearChunks`). */
   private wardBiomes = new Map<string, BiomeId>();
 
+  /** Whether an environment digs halls in the rock (T743): its program stamps a dungeon. */
+  private carves(layout: string): boolean {
+    const program = this.content.layouts[layout]?.program;
+    return !!program && stampShapes(program).has('dungeon');
+  }
+
   /**
    * What an environment lays out on a place (T660), as the plan will be laid: the codes its program leaves, and the structures of the library
    * the largest lot holds whole (`structuresHeld`).
    */
   private laidFor(ch: Chunk, layout: string, nets?: PlanNets): ComposeLaid {
-    const probe: ChunkPlan = { place: { name: '', description: '' }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, metric: true, footDoors: true, ...(nets ? { nets } : {}) };
+    const probe: ChunkPlan = { place: { name: '', description: '' }, layout, objects: [], ground: [], fresh: [], runes: [], vpt: STRUCTURE_VPT, swim: true, climates: true, nature: true, streets: true, cuts: true, metric: true, footDoors: true, ...(this.carves(layout) ? { carved: true } : {}), ...(nets ? { nets } : {}) };
     const { result } = this.layoutOf(ch, probe, this.pathCode());
     const codes = new Set<string>();
     for (const row of result.grid) for (const c of row) codes.add(c);
@@ -8456,25 +8502,25 @@ export class Kernel {
 
   /**
    * Whether the places of a footprint are land a precinct stands on (T742, rule 10): on the home band, never the start, a quarter of water or
-   * rock at most over all of it (the sea, a cliff, a mountain; a lot is ground over its water, a yard is paved round it), no void, and the
+   * rock at most on each (the sea, a cliff, a mountain; a lot is ground over its water, a yard is paved round it), no void, and the
    * relief over all of it within `PRECINCT_RISE` levels (it lies flat).
    */
   private precinctLand(x: number, y: number, w: number, h: number): boolean {
     const S = this.config.chunkSize;
-    let bad = 0, all = 0;
     for (let j = 0; j < h; j++)
       for (let i = 0; i < w; i++) {
         const cx = x + i, cy = y + j;
         if (this.bandOf(cx) !== 0 || (cx === 0 && cy === 0)) return false;
         const draft = this.genDraft(cx, cy);
+        let bad = 0;
         for (const c of draft) {
           const t = this.palette[c];
           if (isVoid(t)) return false;
           if (t?.layer === 'liquid' || t?.layer === 'rock') bad++;
         }
-        all += draft.length;
+        // Of each place (T743): a quarter over the whole footprint left a yard half a pond.
+        if (bad * 4 > draft.length) return false;
       }
-    if (bad * 4 > all) return false;
     let lo = Infinity, hi = -Infinity;
     for (let r = y * S; r < (y + h) * S; r += 3)
       for (let c = x * S; c < (x + w) * S; c += 3) {
@@ -9412,8 +9458,8 @@ export class Kernel {
       { name: 'le terre comuni', description: `fuori dalle regioni: ${free.map(([, l]) => l.name).join(', ')}`, settles: free.some(([, l]) => settles(l)), want: 2 },
     ];
     const people = readPeople(this.repo.working);
-    const written = [
-      ...people.people.map((p) => p.name),
+    const persons = people.people.map((p) => p.name);
+    const places = [
       ...atlas.regions.map((r) => r.name),
       ...(this.config.nature.planets ?? []).map((p) => p.name ?? '').filter(Boolean),
       ...this.nameReserve().map((n) => n.name),
@@ -9424,11 +9470,14 @@ export class Kernel {
     const ctx = { world, kinds: new Map(kinds.map((k) => [k.id, k.species])), regions: new Set(regions.map((r) => r.id)), fits: new Set(fits), meta: (t: string) => metaBreak(t, words, lang) };
     const common = [...this.content.items.values()].map((d) => d.name);
     const kept: Nucleus[] = [];
-    const names = () => [...written, ...kept.flatMap((n) => n.members.map((m) => m.name))];
+    // The people before the places: the request says only the first names of the list, and two people alike are what comes back most.
+    const names = () => [...persons, ...kept.flatMap((n) => n.members.map((m) => m.name)), ...places];
+    // The names of the answers not checked yet (T743): without them every land of the first round chose the same favourites, and came back.
+    const heard: string[] = [];
     let stopped = false;
-    const ask = async (land: (typeof lands)[number], want: number, feedback = ''): Promise<unknown[] | undefined> => {
+    const ask = async (land: (typeof lands)[number], want: number, feedback = '', initials?: string): Promise<unknown[] | undefined> => {
       try {
-        return await drawNuclei(this.council, { land, kinds, fits, common, taken: names(), want, feedback });
+        return await drawNuclei(this.council, { land, kinds, fits, common, taken: [...new Set([...persons, ...heard, ...names()])], want, feedback, ...(initials ? { initials } : {}) });
       } catch (e) {
         this.council.say('narrator', 'errore', `riserva degli individui (${land.name}): ${(e as Error).message}`, undefined, PEOPLE_TASK);
         if (e instanceof BudgetError) stopped = true;
@@ -9439,14 +9488,16 @@ export class Kernel {
     const first: Array<unknown[] | undefined> = new Array(lands.length);
     for (let i = 0; i < lands.length && !stopped; i += 4) {
       const batch = lands.slice(i, i + 4);
-      const answers = await Promise.all(batch.map((land) => ask(land, land.want)));
+      const answers = await Promise.all(batch.map((land, j) => ask(land, land.want, '', NAME_LANES[j])));
       answers.forEach((a, j) => (first[i + j] = a));
+      for (const n of answers.flatMap((a) => a ?? []) as Array<{ members?: unknown }>)
+        for (const m of Array.isArray(n?.members) ? n.members : []) if (typeof m?.name === 'string') heard.push(m.name);
     }
     for (const [i, land] of lands.entries()) {
       let answer = first[i];
       let got = 0;
       for (let attempt = 0; attempt < 2 && answer; attempt++) {
-        const { kept: held, errors } = reserveErrors(answer.map((n) => (n && typeof n === 'object' && land.region ? { ...(n as object), region: land.region } : n)), { ...ctx, taken: names() });
+        const { kept: held, errors } = reserveErrors(answer.map((n) => (n && typeof n === 'object' && land.region ? { ...(n as object), region: land.region } : n)), { ...ctx, taken: names(), places: new Set(places) });
         const take = held.slice(0, land.want - got);
         kept.push(...take);
         got += take.length;
@@ -9905,6 +9956,12 @@ export class Kernel {
     ];
   }
 
+  /** The names of places among them (T743): regions, waters, planets, the reserve of the names; a promise's only where it is a place or a structure. */
+  private placeNames(): Set<string> {
+    const atlas = this.atlasNow();
+    return new Set([...atlas.regions.map((r) => r.name), ...(atlas.waters ?? []).map((w) => w.name), ...(this.config.nature.planets ?? []).map((p) => p.name ?? '').filter(Boolean), ...this.nameReserve().map((n) => n.name), ...this.promises().filter((p) => p.kind !== 'person').map((p) => p.name)]);
+  }
+
   /** The places with a plan, on disk or loaded, and the places loaded (T666): the land somebody may have seen, which a new region keeps clear of. */
   private async seenPlaces(): Promise<Set<string>> {
     const seen = new Set<string>([...this.chunks.keys()]);
@@ -10173,7 +10230,7 @@ export class Kernel {
         this.noteShortfall({ request: what, who: chi, agent: 'narrator', task: LIBRARY_PEOPLE_TASK, outcome: 'error', reason: (e as Error).message });
         break;
       }
-      const { kept: read, errors } = reserveErrors(answer.map((n) => (n && typeof n === 'object' && region ? { ...(n as object), region: region.id } : n)), { ...ctx, taken, said: must.map((m) => m.name) });
+      const { kept: read, errors } = reserveErrors(answer.map((n) => (n && typeof n === 'object' && region ? { ...(n as object), region: region.id } : n)), { ...ctx, taken, places: this.placeNames(), said: must.map((m) => m.name) });
       const held = must.length ? read.filter(hasAll).map((n) => ({ ...n, ...(promised?.promise ? { promise: promised.promise } : {}), ...(promised?.fits ? { fits: promised.fits } : {}) })) : kind ? read.filter((n) => n.members.some((m) => m.kind === kind.id)) : read;
       if (must.length && !held.length) errors.push(`un nucleo deve avere ${must.map((m) => `«${m.name}»`).join(' e ')}, con questi nomi`);
       if (kind && !held.length) errors.push(`un nucleo deve avere qualcuno del tipo ${kind.id} («${kind.name}»)`);
@@ -11282,11 +11339,24 @@ export class Kernel {
     }
     // Its fords and footbridges (T703, ADR-0379): where its ways meet a brook, and where a water would divide the people who live there.
     if (plan.hydro === true) result = this.crossed(ch, plan, result, block);
+    // The halls of a dungeon are no lot (T743, `ChunkPlan.carved`): what fills its box is rock.
+    if (plan.carved === true) result = { ...result, lots: result.lots.filter((l) => !dugOut(l)) };
     // Its doors onto the foot network (T810, rule 10): new places turn or drop lots whose door faces water or another building;
     // already-seen places keep their layout and lay a footbridge only where one suffices to open a door.
     if (plan.footDoors === true) result = this.footDoorsOf(ch, plan, result, block, opts.reserved);
     else result = this.doorBridgesOf(ch, plan, result, block, opts.reserved);
     let tiles = result.grid.join('');
+    // The mouth of a stair under the ground (T735) opens on the draft, frozen for the program: where that was a wood its trees stood on the steps, and
+    // nobody came out (T743). Laid after the layout, so nothing else of a place already seen moves.
+    if (kept) {
+      const under = this.underOf(ch, plan);
+      const shut = [...Object.keys(under?.pits ?? {}).map(Number), ...(under?.mouths ?? [])].filter((i) => this.palette[tiles[i]]?.solid);
+      if (shut.length) {
+        const cells = [...tiles];
+        for (const i of shut) cells[i] = pathCode;
+        tiles = cells.join('');
+      }
+    }
     // The works sites of the nets on a place already seen (T733, ADR-0403): the tiles of their strips as far as each site has come, over the
     // layout (which ran as ever: the place is not composed again) and under what was written after it (a wanderer's change wins).
     const site = plan.works ? this.siteOf(ch, plan, result, tiles) : undefined;
@@ -11719,7 +11789,7 @@ export class Kernel {
     }
     if (!best) return;
     let units: Array<ReturnType<Kernel['worksUnit']>> | undefined;
-    this.netBudget = { left: Kernel.NET_READS };
+    this.netBudget = { left: Kernel.NET_READS, until: performance.now() + Kernel.NET_MS };
     try {
       units = this.worksUnitsAt(best.cx, best.cy, best.plan);
     } catch (e) {
@@ -12125,7 +12195,7 @@ export class Kernel {
       const sid = side ? undefined : inLot(tile);
       // A thing the plan puts inside, in a place with no building to be inside of (T685), is not put down on the street: astra's station
       // places of a layout that lays no lot on its deck had their bunks on the floor. What stops a body only; the rest lies where it falls.
-      if (this.homeless(ch.lots, plan.objects[index].where, m)) continue;
+      if (plan.carved !== true && this.homeless(ch.lots, plan.objects[index].where, m)) continue;
       // A thing wider than a tile the plan puts inside (T676d: the press of sidera) stands only in its own structure, where it fits; never on the
       // street, in another house nor beside it. The plans of before had it in every printing house, the composer by the road.
       const wide = plan.objects[index].where === 'inside' && this.wideThing(m.manifest);
@@ -12636,7 +12706,7 @@ export class Kernel {
     for (const { index, tile } of place.objects) {
       const m = this.modules.get(plan.objects[index].module);
       const origin = `${ch.key}#o${index}`;
-      if (!m || tile === undefined || this.consumed.has(origin) || this.homeless(result.lots, plan.objects[index].where, m)) continue;
+      if (!m || tile === undefined || this.consumed.has(origin) || (plan.carved !== true && this.homeless(result.lots, plan.objects[index].where, m))) continue;
       const f = this.formFor(m.manifest, origin);
       entities.push({ ...local(tile), model: f.model, seed: f.seed, yaw: f.yaw, color: m.manifest.appearance?.color });
     }
@@ -19302,6 +19372,8 @@ export class Kernel {
     }
     const b = land ? ch.blockLot : undefined;
     if (b) for (let r = Math.max(0, b.y0); r <= Math.min(S - 1, b.y1); r++) for (let c = Math.max(0, b.x0); c <= Math.min(S - 1, b.x1); c++) taken.add(c + r * S);
+    // Nor on the rails or the platform of a seat (T743): a tram's street is a road, and a moped was left on its track.
+    if (land && ch.seat) for (const i of ch.seat.held) if (NO_PARKING.has(STRIPS[ch.seat.strips[i] - 1])) taken.add(i);
     const x0 = ch.cx * S, y0 = ch.cy * S;
     for (const id of this.ecs.query('pos')) {
       const p = this.ecs.get(id, 'pos');
@@ -20123,7 +20195,7 @@ export class Kernel {
     while (this.lineWant.size) {
       const [key, want] = this.lineWant.entries().next().value!;
       const line = served.find((l) => l.service.net === want.net)!;
-      if (!whole) this.netBudget = { left: Kernel.NET_READS };
+      if (!whole) this.netBudget = { left: Kernel.NET_READS, until: performance.now() + Kernel.NET_MS };
       try {
         const on = want.b ? stretchesOn(nets, want.net, want.b, line.n, this.config.seed) : this.stretchOfSpan(nets, want.net, want.span, line.n);
         for (const s of on) if (!read.plans.has(stretchKey(s))) read.plans.set(stretchKey(s), this.planLine(nets, line, s));
@@ -27997,6 +28069,7 @@ export class Kernel {
           engineer: this.engineerRequest('forge.code'),
           existingIds: ids,
           paletteCodes: Object.keys(this.palette).filter((c) => c !== '?' && !this.palette[c].solid && !isCrossingTerrain(this.palette[c])),
+          paletteNames: Object.keys(this.palette).filter((c) => c !== '?' && !this.palette[c].solid && !isCrossingTerrain(this.palette[c])).map((c) => this.palette[c].name),
           permissive,
           existingNames: [...this.modules.values()].filter((m) => m.manifest.kind === 'entity' || m.manifest.kind === 'item').map((m) => m.manifest.name),
           media: this.media(),

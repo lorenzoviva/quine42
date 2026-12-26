@@ -69,7 +69,7 @@ export function seedHashes(seed: FileMap): Record<string, string> {
  * tile; it takes only the seed's new environments, as from a manifest it rewrote (`keepEnvironments`).
  * A universe of another age (T433, `seedAged`) takes no environment from the seed (T674, ADR-0355): its Genesis chose its own (and the seed's
  * of no age only when it wrote too few, `TIMELESS_LAYOUTS`), and no load brings back what it left out, neither Valmora's castles nor the
- * woods and the deserts of no age.
+ * woods and the deserts of no age. Nor does one of the seed's own age whose Genesis left none of the seed's (T743).
  */
 export function upgradeFromSeed(files: FileMap, seed: FileMap): { files: FileMap; changes: Record<string, string | null>; updated: string[] } {
   if (!runsOnThisKernel(files['universe.json'])) return { files, changes: {}, updated: [] };
@@ -220,8 +220,11 @@ export function mergeKeyed(mine: string, seed: string, aged = true): string | un
     for (const k of KEYED) {
       if (!s[k] || typeof s[k] !== 'object') continue;
       m[k] ??= {};
+      // A Genesis chose its environments whatever its age (T743): where it left none of the seed's, no load brings them back. In a medieval world, the
+      // seed's own age, the first load after the Genesis put Valmora's castles, its lair and its desert on all the land outside the regions.
+      const chosen = k === 'layouts' && Object.keys(m[k]).length > 0 && !Object.keys(m[k]).some((id) => id in s[k]);
       for (const [id, v] of Object.entries(s[k])) {
-        if (id in m[k] || (k === 'layouts' && !aged)) continue;
+        if (id in m[k] || (k === 'layouts' && (!aged || chosen))) continue;
         m[k][id] = v;
         changed = true;
       }

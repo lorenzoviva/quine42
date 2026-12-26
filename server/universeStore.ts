@@ -267,7 +267,11 @@ async function head(root: string): Promise<string | null> {
 }
 
 async function log(root: string): Promise<Array<{ id: string; author: string; time: number; message: string }>> {
-  const raw = await git(root, ['log', '-n', '300', '--format=%h%x09%an%x09%at%x09%T%x09%s']).catch(() => '');
+  const form = '--format=%h%x09%an%x09%at%x09%T%x09%s';
+  let raw = await git(root, ['log', '-n', '300', form]).catch(() => '');
+  // The Genesis however far back (T743): the kernel reads from the history whether the world had one (`needsGenesis`). Past three hundred commits
+  // it read none, and a world lived in was asked for a Genesis again, over itself.
+  if (raw && !raw.includes('\tgenesi:')) raw = `${raw.trimEnd()}\n${await git(root, ['log', '-1', '--grep=^genesi:', form]).catch(() => '')}`;
   // The root of a contract (T295) is no state of the universe: nothing to go back to, so not in its history.
   return raw
     .split('\n')
