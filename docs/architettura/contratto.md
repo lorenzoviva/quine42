@@ -824,7 +824,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `tags` | entity, item | — | `forge.concept` | Free tags. |
 | `role` | entity | `voiceErrors` | kernel, autore | What the thing does, on a closed axis; with `weight`, how often the composer draws it. |
 | `weight` | entity | `voiceErrors` | kernel, autore | Its weight among the things of its role (0-10). |
-| `spot` | entity | `spotNamesErrors` | autore | The spots of the nets it is made for (`road.lamp`). |
+| `spot` | entity | `spotNamesErrors` | autore | The spots it is made for: of the nets (`road.lamp`), of the halls under the ground (`delve.torch`), of a race (`race.runner`). |
 | `drops` | entity | — | autore | The items it leaves when an item action destroys it. |
 | `origin` | tutti | — | kernel | Who made it: `genesi \| agente \| cartografo \| combinazione \| disco`, a task, `esempio` in the seed. |
 | `bundle` | system, entity, item, data | `parseManifest` | kernel | The bundle it was written in (`mechanic.design`): the modules that say the same name entered in one commit and are withdrawn together. |

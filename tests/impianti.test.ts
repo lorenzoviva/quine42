@@ -285,7 +285,8 @@ describe("l'ippodromo di aurora nel mondo (T742)", () => {
       k.tick(0.05);
       for (let i = 0; i < horses.length; i++) {
         const p = k.ecs.get(horses[i], 'pos') as { x: number; y: number };
-        expect(tileCode(p.x, p.y), `corridore ${i} a (${p.x.toFixed(2)},${p.y.toFixed(2)}) passo ${step}`).toBe('s');
+        // Its race run, it walks back to its stall (T831).
+        if (k.ecs.get(horses[i], 'track_runner')?.running) expect(tileCode(p.x, p.y), `corridore ${i} a (${p.x.toFixed(2)},${p.y.toFixed(2)}) passo ${step}`).toBe('s');
         seenPlaces[i].add(`${Math.floor(p.x / S) - hip.x},${Math.floor(p.y / S) - hip.y}`);
       }
       if (step > 40 && horses.every((e) => k.ecs.get(e, 'activity')?.kind === 'stand')) allStopped = true;
@@ -297,6 +298,7 @@ describe("l'ippodromo di aurora nel mondo (T742)", () => {
 
     // 4. Next phase (`day:phase` at evening, t = 180s) restarts a new race automatically.
     (k as unknown as { time: number }).time = 180;
+    k.tick(0.05);
     k.tick(0.05);
     k.tick(0.05);
     for (const e of runnersIn(k)) expect(k.ecs.get(e, 'activity')).toEqual({ kind: 'run', still: false });
@@ -326,11 +328,11 @@ describe("l'ippodromo di aurora nel mondo (T742)", () => {
     const after = runnersIn(k2);
     expect(after).toHaveLength(4);
     for (const e of after) expect(k2.ecs.get(e, 'activity')).toEqual({ kind: 'run', still: false });
-    // Spawned mid-track (close to where the race had reached, far from the south starting line).
-    const southMid = { x: (hip.x + 1.5) * S, y: (hip.y + 2.5) * S };
+    // Spawned mid-track (close to where the race had reached, far from the starting line before the stables).
+    const start = { x: (hip.x + 1.5) * S, y: (hip.y + 0.5) * S };
     const distFromStart = after.map((e) => {
       const p = k2.ecs.get(e, 'pos') as { x: number; y: number };
-      return Math.hypot(p.x - southMid.x, p.y - southMid.y);
+      return Math.hypot(p.x - start.x, p.y - start.y);
     });
     expect(Math.min(...distFromStart)).toBeGreaterThan(8);
     // They finish both the remaining part of lap 1 and lap 2, and stop cleanly at the finish.
@@ -439,7 +441,7 @@ describe("l'ippodromo di aurora nel mondo (T742)", () => {
     };
 
     // Both wanderers stand on the hippodrome together: server moves 4 runners, both mirrors show exactly 4, moving, with activity: run and no service/track_runner leaked.
-    const hx = (hip.x + 1.5) * S, hy = (hip.y + 2.5) * S;
+    const hx = (hip.x + 1.5) * S, hy = (hip.y + 0.7) * S;
     const shift = (k as unknown as { shiftWanderer(dx: number, dy: number): void }).shiftWanderer.bind(k);
     for (const id of ['anna', 'bruno']) {
       k.as(id, () => {

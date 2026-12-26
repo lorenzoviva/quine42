@@ -13,6 +13,7 @@ import { askCover, COVER_TASK, namedKinds } from './agents/cover';
 import { withAlignByName } from './align';
 import { COVER_PREFIX, coverErrors, coverInstance, coverOf, coverOnTile, coversGround, MAX_UNCOVERED, readCover, readUncovered, uncoveredKey, withCoverByName, type CoverInstance, type CoverKind, type Uncovered } from './cover';
 import { rolledBy, TERRAIN_REPAIR_FIELDS } from './terrainrepair';
+import { EXAMPLE_ORIGIN, keptExample, neededExamples, spotsOf, standsFor } from './seedthings';
 import { askAutomaton, askReshape, AUTOMATON_TASK, RESHAPE_TASK } from './agents/physicist';
 import { AutomataEngine, automatonWords, cloneAutomata, FLOW_BLOCK, FlowField, LOAD_BUDGET_MS, MAX_AUTOMATA, SHUT, validateAutomaton, type AutomatonSpec, type FieldSample, type FlowCell } from './automata';
 import { CURRENT, currentHere, tileWater, waterSays, waterSpecOf, type CurrentHere } from './currents';
@@ -33,7 +34,7 @@ import { FRONT_REACH, bankAcross, bankPart, bankSpots, lotFronts, placeSeat, sea
 import { BORE_CLEAR, DECK_THICK, NO_WORK, deckTooLow, hasWork, pinnedLevels, spanTooLow, workFloor, type PlaceWorks, type UnderKind } from './seatworks';
 import { SPUR_REACH, UNDER_KINDS, boreUnder, boresAt, hasBore, placeUnder, spurOf, underKept, withDelve, withSpurs, type PlaceUnder, type Spur, type UnderAt } from './netunder';
 import { DELVES_FILE, composeDelve, delveOn, inDelve, readDelves, readDelvesBound, readPlanDelve, sideYaw, writeDelvesBound, type DelveBound, type DelveGround, type DelveLayout, type DelveSite, type DelveVoice, type PlanDelve } from './delve';
-import { BOARD_MODULE, BOARD_SPOT, BOARD_WORDS, boardText, departures, platformLevel, platformSpot, railStop, SHELTER_MODULE, SHELTER_SPOT, SHELTER_TILES, STATION_ID, STATION_MODEL, STATION_SALT, stationLot, stationRivals, stationSpots, stopSides, towardRails, type BoardRow, type StationLot, type StationRival, type StopSide } from './stations';
+import { BOARD_SPOT, BOARD_WORDS, boardText, departures, platformLevel, railStop, SHELTER_SPOT, SHELTER_TILES, STATION_ID, STATION_MODEL, STATION_SALT, stationLot, stationRivals, stationSpots, stopSides, towardRails, type BoardRow, type StationLot, type StationRival, type StopSide } from './stations';
 import { bankSeatSpots, DEFAULT_SPOTS, MAX_PLAN_SPOTS, readPlanSpots, seatSpots, SPOT_NOTHING, SPOT_PROP_R, SPOT_RADIUS, SPOT_SALTS, spotPoint, spotWhat, type PlanSpot, type SeatSpot, type SpotComp } from './netspots';
 import { pickWeighted, PROP_CLASS, propModelId, wantedProps } from './complexprops';
 import { NETS_MARK, UNDER_MARK, SignedNets, adopt, adoptWays, bankKey, bankText, borderText, nodeText, readBankText, readBorderText, readPlanNets, signOf, type BankSign, type PlanNets } from './netsign';
@@ -47,7 +48,7 @@ import { GROUND_BAYS, underpassModelId, bandQuarterRule, complexBaseId, openMask
 import { MASSING_GUIDE_PATH, MASSING_TASK, writeMassing } from './agents/architect';
 import { UNDER_GUIDE_PATH, UNDER_TASK, writeUnder } from './agents/undermassing';
 import { LIBRARY_NET_TASK, NET_DESIGN_TASK, NETS_GENESIS_TASK, roomFor, writeNets, type NetsTask } from './agents/nets';
-import { ASKED_ROUTES, netModuleFiles, netPremisesOf, type NetPremises, type SeedNet } from './netgenesis';
+import { dueNets, ASKED_ROUTES, netModuleFiles, netPremisesOf, type NetPremises, type SeedNet } from './netgenesis';
 import { NET_LUA, askErrors, isClosedWay, nearestOn, readAsks, readCorner, readPoints, readRideOptions, rideTarget, routeOn, seatTiles, type NetAsk, type WayAt } from './netlua';
 import { BRICK_TASK, chooseQuarter, MASSING_WRITE_TASK, QUARTER_TASK, ruleQuarter, simpleName, TYPOLOGY_FORMS_TASK, TYPOLOGY_PALETTE_TASK, writeBrick, writeTypology, type QuarterChoice } from './agents/quarters';
 import { PLAN_GUIDE_PATH, PLAN_TASK } from './agents/plans';
@@ -1646,7 +1647,9 @@ export class Kernel {
         if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;
         if (this.content.get(module) && !this.modules.has(module)) return this.madeByLua(() => this.spawnItem(module, x, y, 1));
         const m = this.modules.get(module);
-        if (!m || (m.manifest.kind !== 'entity' && m.manifest.kind !== 'item')) return undefined;
+        // The name of a spot (T831): the thing of the world made for it.
+        if (!m) return this.spawnForSpot(module, x, y);
+        if (m.manifest.kind !== 'entity' && m.manifest.kind !== 'item') return undefined;
         // A rung ladder (T610) only where a face is near to lean it on (rule 10: what looks like a ladder is climbed).
         const ladder = ladderOf(m.manifest);
         if (ladder && !this.ladderSeat(x, y, ladder.reach)) return undefined;
@@ -2978,11 +2981,12 @@ export class Kernel {
   /**
    * Placeable world modules (people, animals, furniture, things), for the Cartographer. Not a vehicle (T439): a place would put a boat on its
    * ground; who makes them is Lua, and the ports (T443). What the wind carries (T551) only in a world with wind: elsewhere it would lie still.
+   * Not what of the example world stands on its spot alone (T831, `keptExample`): no place draws it, most worlds have no use for it.
    */
   catalog(): CatalogEntry[] {
     const windy = !!this.windId();
     return [...this.modules.values()]
-      .filter((m) => m.manifest.kind === 'entity' && m.manifest.id !== WRECK && !isStockAnimal(m.manifest) && !this.vehicleSpecFor(m.manifest) && (windy || !(driftOf(m.manifest) > 0)))
+      .filter((m) => m.manifest.kind === 'entity' && m.manifest.id !== WRECK && !keptExample(m.manifest) && !isStockAnimal(m.manifest) && !this.vehicleSpecFor(m.manifest) && (windy || !(driftOf(m.manifest) > 0)))
       .map((m) => ({ id: m.manifest.id, name: m.manifest.name, kind: m.manifest.persona ? 'npc' : m.manifest.container ? 'furniture' : ladderOf(m.manifest) ? 'ladder' : 'object', tiles: m.manifest.spawn?.tiles ?? [], context: m.manifest.context ?? m.manifest.description ?? '' }));
   }
 
@@ -5005,11 +5009,16 @@ export class Kernel {
     return railStop(name, this.config.nature.geography === 'void') !== undefined;
   }
 
-  /** The modules of the world made for a spot (`Manifest.spot`; T739: the tram shelter, the board of the trains by their names), in the order of their ids, with their weights. */
+  /**
+   * The modules of the world made for a spot (`Manifest.spot`; T739, T831: the tram shelter, the board of the trains by their
+   * names, a horse by its tags), in the order of their ids, with their weights. The world's own, where it has any: the seed's stand in only until then (T831).
+   */
   private madeFor(name: string, fits: (m: Manifest) => boolean): Array<{ id: string; weight: number }> {
-    return [...this.modules.values()]
-      .map((e) => e.manifest)
-      .filter((m) => ((Array.isArray(m.spot) && m.spot.includes(name)) || platformSpot(m.name) === name) && fits(m))
+    const mans = [...this.modules.values()].map((e) => e.manifest);
+    const seeds = mans.filter((m) => m.origin === EXAMPLE_ORIGIN && spotsOf(m).includes(name));
+    const all = mans.filter((m) => (spotsOf(m).includes(name) || seeds.some((e) => standsFor(m, e))) && fits(m));
+    const own = all.filter((m) => m.origin !== EXAMPLE_ORIGIN);
+    return (own.length ? own : all)
       .map((m) => ({ id: m.id, weight: readWeight(m.weight) }))
       .sort((a, b) => (a.id < b.id ? -1 : 1));
   }
@@ -5130,14 +5139,12 @@ export class Kernel {
       } else if (what === 'board') {
         // The board of the runs of a stop (T739): the world's own, else the seed's; the name of its line is written on it, its runs are read there.
         const made = this.madeFor(s.name, (m) => this.spotFits(m) && m.interaction?.type === 'read');
-        const own = made.filter((x) => x.id !== BOARD_MODULE);
-        const m = this.modules.get(pickWeighted(own.length ? own : made, h)?.id ?? '')?.manifest;
+        const m = this.modules.get(pickWeighted(made, h)?.id ?? '')?.manifest;
         const line = this.netName('line', s.net, borderOf(s.sides[0]));
         if (m) out.push({ ...spotPoint(s, S, this.spotRadius(m)), yaw: towardRails(s), tile: s.tile, name: s.name, module: m.id, ...(line ? { sign: line } : {}) });
       } else if (s.name === SHELTER_SPOT) {
         const made = this.madeFor(s.name, (m) => this.shelterFits(m));
-        const own = made.filter((x) => x.id !== SHELTER_MODULE);
-        const m = this.modules.get(pickWeighted(own.length ? own : made, h)?.id ?? '')?.manifest;
+        const m = this.modules.get(pickWeighted(made, h)?.id ?? '')?.manifest;
         if (m) out.push({ ...spotPoint(s, S, this.spotRadius(m)), yaw: towardRails(s), tile: s.tile, name: s.name, module: m.id });
       } else if (what === 'vehicle') {
         const made = this.madeFor(s.name, (m) => this.vehicleSpecFor(m)?.medium === 'land');
@@ -5286,7 +5293,7 @@ export class Kernel {
       if (!ch.seat) return;
       plan.spots = this.composeSpots(ch, plan, result, ch.seat);
       void this.chunkStore.save(this.recordKey(ch), { plan }).catch(() => undefined);
-    }
+    } else if (this.stopIsBare(ch, plan)) this.furnishStop(ch, plan, result);
     const spots = readPlanSpots(plan.spots, S) ?? [];
     spots.forEach((s, i) => {
       const origin = `${ch.key}#k${i}`;
@@ -5312,6 +5319,28 @@ export class Kernel {
         this.ecs.spawn({ pos: { x, y }, glyph: { ch: '¦', color: '#9a9a9a' }, body: { r: SPOT_PROP_R, solid: true }, form: { model: s.model, seed: 1, yaw: s.yaw } satisfies FormComp, origin: { key: origin }, chunk: { key: ch.key }, spot: { name } satisfies SpotComp });
       }
     });
+  }
+
+  /**
+   * Whether the platforms of a place written before have neither shelter nor board, and the library has them now (T831): a world born when the
+   * Genesis took them away with the examples.
+   */
+  private stopIsBare(ch: Chunk, plan: ChunkPlan): boolean {
+    if (!ch.seat || !Array.isArray(plan.spots) || plan.spots.some((s) => s?.name === BOARD_SPOT || s?.name === SHELTER_SPOT)) return false;
+    const platform = STRIPS.indexOf('platform') + 1;
+    let has = false;
+    for (const i of ch.seat.held) if (ch.seat.strips[i] === platform) (has = true);
+    return has && (this.madeFor(BOARD_SPOT, (m) => this.spotFits(m)).length > 0 || this.madeFor(SHELTER_SPOT, (m) => this.shelterFits(m)).length > 0);
+  }
+
+  /** The shelter and the board of a stop written without (T831), after what its plan has, which stays as it is (its things go by their place in the list). */
+  private furnishStop(ch: Chunk, plan: ChunkPlan, result: LayoutResult): void {
+    const had = plan.spots as PlanSpot[];
+    const taken = new Set(had.map((s) => s.tile));
+    const more = this.composeSpots(ch, plan, result, ch.seat!).filter((s) => (s.name === BOARD_SPOT || s.name === SHELTER_SPOT) && !taken.has(s.tile));
+    if (!more.length) return;
+    plan.spots = [...had, ...more].slice(0, MAX_PLAN_SPOTS);
+    void this.chunkStore.save(this.recordKey(ch), { plan }).catch(() => undefined);
   }
 
   /**
@@ -6896,7 +6925,8 @@ export class Kernel {
    * stands where it is (an entity, no person, not taken away); none, a shop has no sign.
    */
   private signModule(): string | undefined {
-    const reads = (m: Manifest | undefined) => !!m && m.kind === 'entity' && m.interaction?.type === 'read' && !m.persona && m.takeable !== true;
+    // Never the board of the trains nor what else has a spot of its own (T831: in a world without a sign it was the first thing one reads).
+    const reads = (m: Manifest | undefined) => !!m && m.kind === 'entity' && m.interaction?.type === 'read' && !m.persona && m.takeable !== true && !spotsOf(m).length;
     if (reads(this.modules.get(Kernel.SIGN_MODULE)?.manifest)) return Kernel.SIGN_MODULE;
     return [...this.modules.keys()].sort().find((id) => reads(this.modules.get(id)?.manifest));
   }
@@ -8112,21 +8142,25 @@ export class Kernel {
    */
   private async genesisNets(): Promise<string[]> {
     const premises = this.netPremises();
+    const room = roomFor({ task: NETS_GENESIS_TASK, premises, have: this.netsHave() });
     const lacking = (outcome: 'invalid' | 'error', reason: string) => this.noteShortfall({ request: 'le reti del mondo', agent: 'cartographer', task: NETS_GENESIS_TASK, outcome, reason });
     let list: SeedNet[] = [];
-    try {
+    if (room > 0) try {
       const r = await writeNets(this.council, { task: NETS_GENESIS_TASK, premises, have: this.netsHave(), ctx: this.netsContext(), world: this.netsWorldText(), words: wordsOf(this.repo.working) });
       list = r.nets;
-      if (!list.length) lacking('invalid', r.refused[0] ?? 'nessun tipo di rete regge le premesse o la prova');
+      if (!list.length && !this.netsHave().length) lacking('invalid', r.refused[0] ?? 'nessun tipo di rete regge le premesse o la prova');
     } catch (e) {
       this.council.say('kernel', 'errore', `le reti del mondo: ${(e as Error).message}`, undefined, NETS_GENESIS_TASK);
       lacking('error', (e as Error).message);
     }
     const origin = list.length ? 'genesi' : 'seme';
-    if (!list.length) list = premises.seed.slice(0, roomFor({ task: NETS_GENESIS_TASK, premises, have: this.netsHave() })).map((s) => ({ ...s }));
+    if (!list.length) list = premises.seed.slice(0, room).map((s) => ({ ...s }));
     const written = this.writeNetModules(list, origin, NETS_GENESIS_TASK);
+    // What a world of its setting always has (T831: a town its sewers) and the Cartographer left out: the seed's, over the kinds asked.
+    const due = this.writeNetModules(dueNets(premises, this.netKinds()), 'seme', NETS_GENESIS_TASK);
+    if (due.length) this.council.say('kernel', 'propone', `reti che il mondo ha sempre: ${due.map((id) => this.netKinds().find((t) => t.id === id)?.name ?? id).join(', ')}`, undefined, NETS_GENESIS_TASK);
     if (written.length) this.council.say('cartographer', 'propone', `reti del mondo: ${written.map((id) => this.netKinds().find((t) => t.id === id)?.name ?? id).join(', ')}${origin === 'seme' ? " (quelle dell'ambientazione)" : ''}`, undefined, NETS_GENESIS_TASK);
-    return written;
+    return [...written, ...due];
   }
 
   /**
@@ -8201,7 +8235,7 @@ export class Kernel {
   async regenerateNets(): Promise<{ written: string[]; reason?: string }> {
     if (this.config.nature.geography === 'void') return { written: [], reason: 'nel vuoto non corrono reti fra i luoghi' };
     if (!this.netPremises().own) return { written: [], reason: `l'ambientazione ${this.netsSetting() ?? '(nessuna)'} non ha le premesse delle reti` };
-    if (roomFor({ task: NETS_GENESIS_TASK, premises: this.netPremises(), have: this.netsHave() }) <= 0) return { written: [], reason: 'il mondo ha già i suoi tipi di rete' };
+    if (roomFor({ task: NETS_GENESIS_TASK, premises: this.netPremises(), have: this.netsHave() }) <= 0 && !dueNets(this.netPremises(), this.netKinds()).length) return { written: [], reason: 'il mondo ha già i suoi tipi di rete' };
     const written = await this.genesisNets();
     if (written.length) this.commitContent(`cartografo: le reti del mondo (${written.join(', ')})`, NETS_GENESIS_TASK, 'cartographer', COMUNE);
     return { written };
@@ -9150,14 +9184,15 @@ export class Kernel {
     if (this.mirror || this.readOnly() !== undefined || this.foreignUniverse()) return;
     const bound = this.delvesBound();
     const fresh = this.delveVoices().filter((v) => !bound.some((b) => b.id === v.id));
-    if (!fresh.length) return;
+    const filled = this.furnishDelves(bound);
+    if (!fresh.length) return void (filled && this.repo.commit(`ipogei: ${filled}`, 'kernel'));
     const stored = await this.storedPlaces();
     if (!stored) return;
     const explored = new Set(stored);
     for (const ch of this.chunks.values()) if (ch.stage === 'planned' || ch.developing) explored.add(ch.key);
     const atlas = readAtlas(this.files);
-    const list = [...bound];
-    const said: string[] = [];
+    const list = [...this.delvesBound()];
+    const said: string[] = filled ? [filled] : [];
     let mapped = false;
     const towns = this.netsWorld();
     for (const v of fresh) {
@@ -9236,6 +9271,41 @@ export class Kernel {
     for (const line of said) this.log('kernel', `ipogei: ${line}`);
   }
 
+  /**
+   * The things of the delves bound when the library had none for their spots (T831: the Genesis took them away): each composed again where it is,
+   * and where it is the same to the tile (its floors, its halls, its mouth) the things of its halls written in the registry. What is dug never
+   * changes. The registry is written, not committed; what was done, in words, or nothing.
+   */
+  private furnishDelves(bound: readonly DelveBound[]): string | undefined {
+    const said: string[] = [];
+    const list = bound.map((b) => {
+      const v = this.delveVoices().find((x) => x.id === b.id);
+      const marks = Object.entries(b.marks);
+      if (!v || marks.some(([, m]) => m.k?.length)) return b;
+      const spots = new Set([...v.units.values()].flatMap((u) => (u.spots ?? []).map((s) => s.name)));
+      if (![...spots].some((s) => this.madeFor(s, (m) => this.spotFits(m)).length)) return b;
+      const now = this.delveLayout(v, [b.x, b.y]);
+      const bare = (m: PlanDelve | undefined) => {
+        const { k: _k, h: _h, ...dug } = m ?? ({} as PlanDelve);
+        return JSON.stringify(Object.entries(dug).sort(([x], [y]) => (x < y ? -1 : 1)));
+      };
+      if ('why' in now || !marks.every(([key, m]) => bare(m) === bare(now.marks[key]))) {
+        this.log('kernel', `ipogei: «${v.name}» oggi si scaverebbe in un altro modo, le sue sale restano com'erano`);
+        return b;
+      }
+      const things = Object.values(now.marks).reduce((n, m) => n + (m.k?.length ?? 0), 0);
+      if (!things) return b;
+      said.push(`«${v.name}» riceve le cose delle sue sale (${things})`);
+      return { ...b, marks: Object.fromEntries(marks.map(([key, m]) => [key, now.marks[key].k ? { ...m, k: now.marks[key].k } : m])) };
+    });
+    if (!said.length) return undefined;
+    const text = writeDelvesBound(list);
+    this.repo.write(DELVES_FILE, text);
+    this.files = { ...this.files, [DELVES_FILE]: text };
+    for (const line of said) this.log('kernel', `ipogei: ${line}`);
+    return said.join('; ');
+  }
+
   /** The environment of the region of a delve laid on the free land (T736): the first of its voice's, else the first that is no settlement, else the first. */
   private delveEnvironment(v: DelveVoice): string {
     const has = (id: string | undefined): id is string => !!id && !!this.content.layouts[id];
@@ -9255,7 +9325,9 @@ export class Kernel {
     const S = this.config.chunkSize;
     const mark = readPlanDelve(plan.delve, S);
     if (!mark) return;
-    (mark.k ?? []).forEach(([layer, tile, module, side], n) => {
+    // A place written while the library had nothing for its halls (T831, `furnishDelves`): the things its delve has now, where it is the same.
+    const now = mark.k ? undefined : this.delveAt(ch.cx, ch.cy)?.mark;
+    (mark.k ?? (now && now.id === mark.id && now.t.join() === mark.t.join() ? now.k : undefined) ?? []).forEach(([layer, tile, module, side], n) => {
       const origin = `${ch.key}#d${n}`;
       if (this.consumed.has(origin)) return;
       const m = this.modules.get(module);
@@ -15837,6 +15909,22 @@ export class Kernel {
     if (vehicle) this.decks.push({ id, x, y, r: comps.body.r });
     if (this.sandbox.has(man.id, 'on_spawn')) this.runModule(man.id, 'on_spawn', id);
     return id;
+  }
+
+  /**
+   * The thing of the world made for a spot (`madeFor`), put where a module of the seed asks for it by the name of the spot (T831,
+   * `world.spawn("race.runner", x, y)`): the world's own, whoever wrote it, else the seed's; drawn by the seed and the tile. It does what who
+   * asked says: it is nobody of the world (no mind, no way of its own, nothing to say), whatever its module is elsewhere.
+   */
+  private spawnForSpot(spot: string, x: number, y: number): Id | undefined {
+    const made = this.madeFor(spot, (m) => m.kind === 'entity' && !this.vehicleSpecFor(m) && !ladderOf(m) && this.spotRadius(m) <= 0.5);
+    const m = this.modules.get(pickWeighted(made, hash32(this.config.seed, hashStr(spot), Math.floor(x), Math.floor(y)))?.id ?? '');
+    if (!m) return undefined;
+    return this.madeByLua(() => {
+      const id = this.spawnModuleEntity(m, x, y);
+      for (const c of ['mind', 'wander', 'goal', 'interact', 'inventory']) this.ecs.remove(id, c);
+      return id;
+    });
   }
 
   /** An item lying on the ground. */
@@ -29174,8 +29262,10 @@ export class Kernel {
       // (`CAPSULE`, T448) stays as well so `dockCapsules` can dock it at every station landing and planet spaceport (T450).
       const rolled = rolledBy(plan.files['modules/world.terrain/manifest.json']);
       const keepCapsule = this.config.nature.geography === 'void';
+      // And what the base modules count on (T831, ADR-0448): what they name, what has a spot nothing of the world is made for.
+      const needed = neededExamples(this.repo.working);
       for (const m of this.modules.values()) {
-        if (m.manifest.origin !== 'esempio' || rolled.has(m.manifest.id) || (keepCapsule && m.manifest.id === CAPSULE)) continue;
+        if (m.manifest.origin !== EXAMPLE_ORIGIN || rolled.has(m.manifest.id) || needed.has(m.manifest.id) || (keepCapsule && m.manifest.id === CAPSULE)) continue;
         for (const p of Object.keys(this.repo.working)) if (p.startsWith(m.dir)) this.repo.write(p, null);
       }
       this.applyFiles({ ...this.repo.working });

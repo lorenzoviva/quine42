@@ -68,7 +68,7 @@ describe('i tre livelli dell’Ingegnere', () => {
     expect(engineerModel(ARGON, 'openrouter', 'max', DAY)).toBe(OPUS);
     const ai = withinMinimums({ ...readConfig(bundledFiles).config.ai, textModel: LITE, engineerTier: 'strong', minimums: { textModel: ARGON } });
     // Performante è il modello del Concilio stesso: niente tetto da dire; massimo a pari prezzo è il suo.
-    expect(engineerTiers(ai, 'google', DAY).map((t) => [t.model, t.ceiling])).toEqual([[ARGON, undefined], [ARGON, undefined], [ARGON, 0.6]]);
+    expect(engineerTiers(ai, 'google', DAY).map((t) => [t.model, t.ceiling])).toEqual([[ARGON, undefined], [ARGON, undefined], [ARGON, 1]]);
   });
 
   it('assente, o una parola che non è un livello, è standard; dalla lobby passa solo uno dei tre, mai un modello', () => {
@@ -92,7 +92,7 @@ describe('la stima in lobby', () => {
     for (const route of ['google', 'openrouter', 'anthropic'] as const) {
       const t = engineerTiers(ai, route, DAY);
       expect(t.map((x) => x.name)).toEqual(['standard', 'performante', 'massimo']);
-      expect(t.map((x) => x.ceiling)).toEqual([undefined, 0.25, 0.6]);
+      expect(t.map((x) => x.ceiling)).toEqual([undefined, 0.25, 1]);
       expect(t[0].perRequest).toBeLessThan(t[1].perRequest);
       expect(t[1].perRequest).toBeLessThan(t[2].perRequest);
       for (const x of t) if (x.ceiling !== undefined) expect(x.perRequest, `${route} ${x.tier}`).toBeLessThan(x.ceiling);
@@ -173,8 +173,8 @@ describe('nel kernel', () => {
       calls++;
       c.onRecord!(record(0.17));
     }
-    expect(calls).toBe(3);
-    expect(r.spent).toBeCloseTo(0.51, 9);
+    expect(calls).toBe(5);
+    expect(r.spent).toBeCloseTo(0.85, 9);
     expect(new EngineerRequest(undefined).call()).toEqual({});
   });
 

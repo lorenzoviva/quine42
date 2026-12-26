@@ -24,6 +24,8 @@ export interface SeedNet {
   name: string;
   net: Record<string, unknown>;
   xml?: string;
+  /** A world of the setting always has it (T831: a town its sewers): the kernel adds it where the Council left it out, over the kinds asked. */
+  always?: boolean;
 }
 
 /** The author's premises for the nets of a setting. */
@@ -67,6 +69,7 @@ export function onePremisesErrors(raw: unknown, at: string): string[] {
         if (ids.has(s.id)) out.push(`${at}.seed[${k}]: ${s.id} due volte`);
         ids.add(s.id);
         for (const e of netErrors(s.net)) out.push(`${at}.seed[${k}] (${s.id}): ${e}`);
+        if (s.always !== undefined && typeof s.always !== 'boolean') out.push(`${at}.seed[${k}].always: true o false`);
         if (s.xml !== undefined && typeof s.xml !== 'string') out.push(`${at}.seed[${k}].xml: il testo del programma del tracciato`);
       }
     });
@@ -104,6 +107,14 @@ export function netPremisesOf(files: Readonly<Record<string, string>>, setting: 
     }
   }
   return { ...DEFAULT_NET_PREMISES, own: false };
+}
+
+/**
+ * The seed's kinds of the setting a world always has and this one has not (`always`, T831), in their order: none where the world has one of that
+ * id, or one on the same way at the same level (its own sewers, whatever they are called).
+ */
+export function dueNets(p: Pick<NetPremises, 'seed'>, have: ReadonlyArray<{ id: string; level?: unknown; route?: unknown }>): SeedNet[] {
+  return p.seed.filter((s) => s.always === true && !have.some((h) => h.id === s.id || ((h.level ?? 'ground') === (s.net.level ?? 'ground') && premiseRouteOf(h.route) === premiseRouteOf(s.net.route))));
 }
 
 /** The strips of a section said by name or spelled, or undefined where it is neither. */
