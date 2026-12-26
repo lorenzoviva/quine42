@@ -28,15 +28,16 @@ export const ENGINEER_CEILING: Readonly<Record<Exclude<EngineerTier, 'standard'>
  * at `max` on Opus 5.6 (12 comparisons to 3, the ceiling of the tier) and at `standard` on Haiku 5.5 (13 to 2). At `strong` it lost
  * (Sonnet 5.5, 4 to 11) and on Google's models it was not better (Flash-Lite, T788): there the request is one warned call, as before.
  */
-export const ENGINEER_TURNS: Readonly<Record<string, { tier: EngineerTier; turns: number; ceiling: number }>> = {
-  'claude-opus-5-6': { tier: 'max', turns: 8, ceiling: ENGINEER_CEILING.max },
-  'claude-haiku-5-5': { tier: 'standard', turns: 6, ceiling: 0.1 },
+export const ENGINEER_TURNS: Readonly<Record<string, { tier: EngineerTier; turns: number; ceiling: number; usual: number }>> = {
+  // `usual`: what a mechanic in turns cost at that bench, in dollars at the list price (2.4 turns on Opus, 3.9 on Haiku).
+  'claude-opus-5-6': { tier: 'max', turns: 8, ceiling: ENGINEER_CEILING.max, usual: 0.43 },
+  'claude-haiku-5-5': { tier: 'standard', turns: 6, ceiling: 0.1, usual: 0.014 },
 };
 
 /** The turns of a request at a tier when `model` answers it, or undefined: one call. */
-export function engineerTurns(tier: EngineerTier, model: string | undefined): { turns: number; ceiling: number } | undefined {
+export function engineerTurns(tier: EngineerTier, model: string | undefined): { turns: number; ceiling: number; usual: number } | undefined {
   const row = model ? ENGINEER_TURNS[model] : undefined;
-  return row && row.tier === tier ? { turns: row.turns, ceiling: row.ceiling } : undefined;
+  return row && row.tier === tier ? { turns: row.turns, ceiling: row.ceiling, usual: row.usual } : undefined;
 }
 
 /** A tier as it came (universe.json, the wire): one of the three, else `standard`. */

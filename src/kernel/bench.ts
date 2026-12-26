@@ -25,7 +25,7 @@ const MAX_CASES = 3;
 export const BENCH_SLICE_MS = 8;
 export const BENCH_WORK_MS = 12_000;
 /** Ticks of the miniature in a row this slow, in milliseconds, and what is on the bench holds the world still: it is stopped there. */
-export const BENCH_STILL = { tick: 400, ticks: 3 } as const;
+export const BENCH_STILL = { tick: 150, ticks: 3 } as const;
 /** The keys a walk of a case holds: the ways are the keys' own names (T307a). */
 const WAYS: Record<BenchWay, 'up' | 'down' | 'left' | 'right'> = { up: 'up', down: 'down', left: 'left', right: 'right' };
 

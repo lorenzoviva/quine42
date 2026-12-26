@@ -138,7 +138,7 @@ import { councilSession, inventRune, judgeAction, judgeCraft, judgeDeath, nameSp
 import { canonWithRune, MAX_MAGIC_RUNES, validateNewRune } from './magic';
 import { buildEngineerContext, ENGINEER_CEILING, engineerModel, EngineerRequest, engineerTurns, repairEngineerTier, type EngineerContext } from './agents/engineer';
 import { BUNDLE_LIMITS, bundleFiles, bundleOf, bundlePanels, bundleTexts, checkBundle, slotFits, type BundleWorld, type CheckedBundle } from './agents/bundles';
-import { caseRun, engineerLoop, loopFiles, type CaseRun, type LoopHost, type Taken } from './agents/engineerloop';
+import { caseRun, engineerLoop, loopFiles, type CaseRun, type ForgeReport, type ForgeWay, type LoopHost, type Taken } from './agents/engineerloop';
 import { trialFaults, trialRefusal, tryBundle } from './trial';
 import { designMechanic, mechanicDraft, type CaseScene, type MechanicContext, type MechanicDraft } from './agents/mechanics';
 import { bareWords, isTab, PANEL_WORDS, panelReads, panelsOf, panelUse, panelValues, type ModulePanel, type OpenPanel, type PanelUse, type PanelValue, type PanelView } from './modulepanel';
@@ -26756,7 +26756,7 @@ export class Kernel {
    * commit or not at all. Where the lobby's tier and the model that answers say so (`engineerTurns`) the Engineer works in turns
    * (`engineerLoop`); elsewhere in one call, and one more with the kernel's reasons.
    */
-  async forgeMechanic(request: string, chi?: string): Promise<{ ok: boolean; id?: string; bundle?: string; summary: string }> {
+  async forgeMechanic(request: string, chi?: string, way?: ForgeWay): Promise<{ ok: boolean; id?: string; bundle?: string; summary: string; report?: ForgeReport }> {
     const asker = chi ?? this.payerNow();
     const items = [...this.content.items.values()].filter((d) => d.equippable || d.slot || ['weapon', 'clothing'].includes(d.category)).map((d) => `${d.name}${d.slot ? ` [${d.slot}]` : ` (${d.category})`}${d.bonus ? ` ${JSON.stringify(d.bonus)}` : ''}`);
     const worldContext = this.engineerContext(request).text;
@@ -26774,8 +26774,10 @@ export class Kernel {
     };
     const tier = repairEngineerTier(this.config.ai.engineerTier);
     const answers = this.engineerAnswers();
-    const turns = engineerTurns(tier, answers);
+    // `way`: only who measures says it (the Engineer's bench); the game goes by the tier and by who answers.
+    const turns = way === undefined ? engineerTurns(tier, answers) : way === 'single' ? undefined : way;
     let taken: Taken | undefined;
+    let report: ForgeReport;
     if (turns) {
       // In turns (T788): the tier's model, the tools of the kernel, the ceiling of the request; what it hands in, or the last that validated.
       const engineer = new EngineerRequest(this.engineerModel(), turns.ceiling, undefined, true);
@@ -26788,14 +26790,17 @@ export class Kernel {
       });
       const how = r.how === 'submitted' ? 'consegnato' : r.stopped === 'ceiling' ? `al tetto di ${turns.ceiling.toFixed(2).replace('.', ',')} $` : r.stopped === 'room' ? 'al tetto della conversazione' : r.stopped === 'error' ? `interrotto (${r.error})` : 'a turni finiti';
       this.council.say('kernel', r.taken ? 'info' : 'scarta', `«mechanic.design» a turni: ${r.turns.length} di ${turns.turns}, ${engineer.spent.toFixed(3).replace('.', ',')} $, ${how}${r.taken ? '' : `: non entra niente (${r.reason ?? 'nessun pacchetto valido'})`}`, 'engineer', 'mechanic.design');
-      if (!r.taken) return failed(r.stopped === 'error' && !r.turns.length ? 'error' : 'invalid', r.reason ?? r.error ?? 'nessun pacchetto valido');
+      report = { way: 'turns', calls: r.turns.length, how: r.how, ...(r.stopped ? { stopped: r.stopped } : {}), runs: r.taken?.runs ?? [] };
+      if (!r.taken) return { ...failed(r.stopped === 'error' && !r.turns.length ? 'error' : 'invalid', r.reason ?? r.error ?? 'nessun pacchetto valido'), report };
       taken = r.taken;
     } else {
       const engineer = this.engineerRequest('mechanic.design');
       let feedback = '';
       // A first answer that is valid and has faults when the kernel tries it: kept, if the answer with the reasons is no better.
       let first: Taken | undefined;
+      let attempts = 0;
       for (let attempt = 0; attempt < 2 && !taken; attempt++) {
+        attempts++;
         let b: CheckedBundle;
         try {
           b = host.checkDraft(await designMechanic(this.council, request, { ...ctx, feedback }, engineer));
@@ -26832,18 +26837,20 @@ export class Kernel {
           continue;
         }
         if (faults.length && attempt === 0) {
-          first = { bundle: b, kept, trial };
+          first = { bundle: b, kept, runs, trial };
           feedback = `nella prova del kernel (ogni pulsante, un giorno, il mondo chiuso e riaperto, due viandanti) il codice ha guasti: ${faults.join('; ')}`;
           this.council.say('kernel', 'scarta', `meccanica «${b.draft.name}»: ${feedback}`, 'engineer', 'mechanic.design');
           continue;
         }
         // The answer with the reasons is taken if it has fewer faults than the first, never more.
-        if (!first || faults.length < trialFaults(first.trial!).length) taken = { bundle: b, kept, trial };
+        if (!first || faults.length < trialFaults(first.trial!).length) taken = { bundle: b, kept, runs, trial };
       }
       taken ??= first;
-      if (!taken) return failed('invalid', feedback);
+      report = { way: 'single', calls: attempts, runs: taken?.runs ?? [] };
+      if (!taken) return { ...failed('invalid', feedback), report };
     }
-    return this.enterBundle(taken, request, chi, asker);
+    if (taken.bundle.draft.components) report.components = taken.bundle.draft.components;
+    return { ...this.enterBundle(taken, request, chi, asker), report };
   }
 
   /** The model that answers the Engineer (T788): the tier's, or the Council's own, as the route of the world's models gives it (on the direct route to Anthropic a Gemini is answered by the Claude of its rank). */

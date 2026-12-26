@@ -198,8 +198,25 @@ export interface Turn {
 export interface Taken {
   bundle: CheckedBundle;
   kept: BenchCase[];
+  /** Every case of it the bench ran, passed or not. */
+  runs?: CaseRun[];
   trial?: Trial;
 }
+
+/** How a request for a mechanic went, for who asked it to measure (the Engineer's bench): never read by the game. */
+export interface ForgeReport {
+  way: 'single' | 'turns';
+  /** The calls of the model: the attempts of a single call, the turns of a loop. */
+  calls: number;
+  /** Of a loop: how it ended. */
+  how?: LoopOutcome['how'];
+  stopped?: LoopOutcome['stopped'];
+  runs: CaseRun[];
+  components?: Record<string, unknown>;
+}
+
+/** The way of a request, when who asks says it (the Engineer's bench): one call, or so many turns within so many dollars. The game never says it. */
+export type ForgeWay = 'single' | { turns: number; ceiling: number };
 
 export interface LoopOutcome {
   /** `submitted`: handed in and taken; `last-valid`: the turns, the room or the money ended, the last bundle that validated is taken; `nothing`. */
@@ -286,7 +303,8 @@ export async function engineerLoop(council: Council, host: LoopHost, request: st
     const t = await trial(b);
     const refused = trialRefusal(t) ?? (await host.wall(b).then((w) => (w ? `rompe la quarta parete (${w})` : undefined)));
     if (refused) return { how: 'nothing', ...out, reason: refused };
-    return { how: 'last-valid', ...out, taken: { bundle: b, kept: (await bench(b)).kept, trial: t } };
+    const be = await bench(b);
+    return { how: 'last-valid', ...out, taken: { bundle: b, kept: be.kept, runs: be.runs, trial: t } };
   };
   for (let n = 1; n <= opts.turns; n++) {
     // The money may end before the turns: with no room for a call as dear as the dearest so far, the loop ends; with room for one and not for
@@ -402,7 +420,7 @@ export async function engineerLoop(council: Council, host: LoopHost, request: st
           continue;
         }
         gave.push('## submit\ntaken');
-        handed = { bundle: b, kept: passed, ...(t ? { trial: t } : {}) };
+        handed = { bundle: b, kept: passed, runs, ...(t ? { trial: t } : {}) };
         break;
       } else gave.push(`## ${c.tool}\nthere is no such tool`);
     }

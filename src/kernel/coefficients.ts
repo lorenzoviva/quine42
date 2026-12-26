@@ -8,7 +8,7 @@
 import { cacheable, costOf, EXPLICIT_CACHE, priceOf } from './ai/prices';
 import { DEFAULT_MAX_OUTPUT_TOKENS } from './ai/models';
 import { JEV_MODEL } from './ai/decisions';
-import { ENGINEER_CEILING, ENGINEER_TASKS, engineerModel, repairEngineerTier, type EngineerTier } from './agents/engineer';
+import { ENGINEER_CEILING, ENGINEER_TASKS, engineerModel, engineerTurns, repairEngineerTier, type EngineerTier } from './agents/engineer';
 import { repairSculptorTier, sculptorsOn, type AiRoute, type SculptorAiModels, type SculptorTier } from './agents/sculptor';
 import type { AiConfig } from './types';
 import type { BudgetKey } from './universe';
@@ -725,13 +725,16 @@ export interface EngineerTierView {
   model: string;
   perRequest: number;
   ceiling?: number;
+  /** Where a mechanic is written in turns at this tier with this model (T788): how many at most, what it usually costs and the most it spends. */
+  turns?: { turns: number; ceiling: number; usual: number };
 }
 export function engineerTiers(ai: Pick<AiConfig, 'textModel'>, route: AiRoute = 'google', date?: string): EngineerTierView[] {
   return (Object.keys(TIER_NAMES) as EngineerTier[]).map((tier) => {
     const own = engineerModel(ai.textModel, route, tier, date);
     const model = own ?? ai.textModel;
     const perRequest = callCost(model, 'forge.code', date) + callCost(model, 'forge.fix', date);
-    return { tier, name: TIER_NAMES[tier], model, perRequest, ...(tier === 'standard' || !own ? {} : { ceiling: ENGINEER_CEILING[tier] }) };
+    const turns = engineerTurns(tier, model);
+    return { tier, name: TIER_NAMES[tier], model, perRequest, ...(tier === 'standard' || !own ? {} : { ceiling: ENGINEER_CEILING[tier] }), ...(turns ? { turns } : {}) };
   });
 }
 

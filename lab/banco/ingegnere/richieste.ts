@@ -265,8 +265,31 @@ export const HELD_OUT: readonly BenchRequest[] = [
   },
 ];
 
+/**
+ * A request that wants a thing of the world with a screen of its own (T788): what a bundle is for, and the one way to see whether the Engineer
+ * writes the panels of a thing well (ADR-0430), which the ten never ask. Tried by itself, never among the ten nor the fifteen.
+ */
+export const BUNDLE_REQUESTS: readonly BenchRequest[] = [
+  {
+    id: 'bacheca',
+    scenario: 33,
+    title: 'Bacheca degli avvisi in piazza',
+    kind: 'una cosa del mondo con un pannello suo, in un pacchetto',
+    text:
+      'La bacheca degli avvisi: una tavola di legno che sta in piazza, e chi la usa se la trova davanti: legge l’elenco degli avvisi appesi, ne sceglie uno per leggerlo intero, e può appenderne uno nuovo scrivendolo in una riga, pagando una moneta di rame. Gli avvisi sono gli stessi per tutti e restano appesi anche domani; al più dodici, poi il più vecchio cade.',
+    needs: [
+      'a thing that stands in the world (not only a tab of the inventory) opens a panel of its own to who uses it',
+      'the panel lists the notices; choosing one shows it whole',
+      'a line written in the panel is hung as a new notice, for a copper coin; without the coin nothing is hung and the wanderer is told',
+      'the notices are shared by everybody and survive the closing of the world',
+      'at most twelve: the oldest falls',
+    ],
+    lasts: true,
+  },
+];
+
 export const requestOf = (id: string): BenchRequest => {
-  const all = [...REQUESTS, ...HELD_OUT];
+  const all = [...REQUESTS, ...HELD_OUT, ...BUNDLE_REQUESTS];
   const r = all.find((x) => x.id === id);
   if (!r) throw new Error(`richiesta sconosciuta «${id}»: ${all.map((x) => x.id).join(', ')}`);
   return r;

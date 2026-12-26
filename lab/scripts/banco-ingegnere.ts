@@ -63,9 +63,12 @@ export const ROWS: readonly Row[] = [
   { id: 'standard-google', level: 'standard', model: 'gemini-3.1-flash-lite', turns: 6, ceiling: 0.1 },
 ];
 
-export type Arm = 'prima' | 'singola' | 'ciclo' | 'contesto' | 'revisione' | 'avvertita' | 'ciclo-avvertito' | 'ciclo-corretto';
-const ARMS: readonly Arm[] = ['prima', 'singola', 'ciclo', 'contesto', 'revisione', 'avvertita', 'ciclo-avvertito', 'ciclo-corretto'];
-const isLoop = (arm: Arm): boolean => arm.startsWith('ciclo');
+export type Arm = 'prima' | 'singola' | 'ciclo' | 'contesto' | 'revisione' | 'avvertita' | 'ciclo-avvertito' | 'ciclo-corretto' | 'gioco' | 'gioco-turni';
+// `gioco` and `gioco-turni` (T788): the request as the game makes it since the bundles, through `Kernel.forgeMechanic` itself, in one call (and
+// one more with the kernel's reasons) or in turns; a mechanic may come with its things, its tools and its pack, and the kernel tries it by itself.
+const ARMS: readonly Arm[] = ['prima', 'singola', 'ciclo', 'contesto', 'revisione', 'avvertita', 'ciclo-avvertito', 'ciclo-corretto', 'gioco', 'gioco-turni'];
+const isLoop = (arm: Arm): boolean => arm.startsWith('ciclo') || arm === 'gioco-turni';
+const isGame = (arm: Arm): boolean => arm.startsWith('gioco');
 
 export interface RunFile {
   row: string;
@@ -158,7 +161,50 @@ const withoutTraps = (models: AiModels): AiModels => ({
 
 const moduleOf = (c: Checked): TrialModule => ({ manifest: c.manifest, logic: c.logic, ...(c.draft.components ? { components: c.draft.components } : {}) });
 
+/**
+ * A request as the game makes it (T788): a world of its own, the seed's, whose only model is the row's, and `Kernel.forgeMechanic` with the
+ * way said. No other task is ever asked of a model here: the world is never ticked, and a call for anything else is refused before it leaves.
+ */
+async function gameRun(models: AiModels, row: Row, request: BenchRequest, arm: Arm): Promise<RunFile> {
+  const t0 = Date.now();
+  const records: CallRecord[] = [];
+  const only: AiModels = {
+    name: models.name,
+    usage: models.usage,
+    limits: models.limits,
+    text: (call) => {
+      if (call.task !== 'mechanic.design') throw new Error(`il banco chiama solo l'Ingegnere, non «${call.task}»`);
+      return models.text({ ...call, model: call.model ?? row.model, thinking: call.thinking ?? effort, onRecord: (r) => (records.push(r), call.onRecord?.(r)) });
+    },
+  };
+  const k = await Kernel.boot({ files: { ...bundledFiles }, store: memoryStore(), ai: only });
+  const run: RunFile = { row: row.id, level: row.level, model: row.model, request: request.id, arm, kernel: KERNEL_VERSION, effort, when: new Date().toISOString(), seconds: 0, usd: 0, calls: [] };
+  const r = await k.forgeMechanic(request.text, undefined, arm === 'gioco' ? 'single' : { turns: row.turns, ceiling: row.ceiling });
+  run.seconds = Math.round((Date.now() - t0) / 1000);
+  run.calls = records.map((c) => ({ prompt: c.prompt, cached: c.cached, output: c.output, thoughts: c.thoughts, usd: callCost(c) ?? 0, ...(c.failed ? { failed: c.failed } : {}) }));
+  run.usd = run.calls.reduce((n, c) => n + c.usd, 0);
+  if (arm === 'gioco') run.first = { entered: r.ok && r.report?.calls === 1, feedback: r.ok ? '' : r.summary };
+  else {
+    run.how = r.report?.how ?? 'nothing';
+    if (r.report?.stopped) run.stopped = r.report.stopped;
+    // What each turn did, as the feed of the Council said it.
+    run.turns = k.council.feed.filter((e) => e.from === 'engineer' && /^turno \d+ di/.test(e.text)).map((e) => ({ plan: e.text, calls: (/: ([a-z, ]+?)(?: \(| — |$)/.exec(e.text)?.[1] ?? '').split(', ').filter(Boolean), wrote: [], gave: '' }));
+  }
+  if (!r.ok) {
+    run.error = r.summary;
+    return run;
+  }
+  const manifest = JSON.parse(k.files[`modules/${r.id}/manifest.json`]);
+  const extra: Record<string, string> = {};
+  for (const m of k.bundles().find((b) => b.id === r.bundle)?.modules ?? []) if (m !== r.id) for (const p of Object.keys(k.files)) if (p.startsWith(`modules/${m}/`)) extra[p] = k.files[p];
+  run.module = { manifest, logic: k.files[`modules/${r.id}/logic.lua`], ...(r.report?.components ? { components: r.report.components } : {}), ...(Object.keys(extra).length ? { extra } : {}) };
+  run.cases = r.report?.runs ?? [];
+  k.sandbox.close();
+  return run;
+}
+
 async function oneRun(k: Kernel, models: AiModels, row: Row, request: BenchRequest, arm: Arm): Promise<RunFile> {
+  if (isGame(arm)) return gameRun(models, row, request, arm);
   const t0 = Date.now();
   const council = new Council(arm === 'prima' ? withoutTraps(models) : models, () => k.council.world());
   const records: CallRecord[] = [];
@@ -223,7 +269,7 @@ async function bench(): Promise<void> {
     const run = await oneRun(k, models, row, request, arm);
     const over = models instanceof BenchModels && models.over.has(row.model);
     // Cut by the subscription's limit or by the brake: not a result. What was there before stays, the row stops.
-    if (over || run.error?.startsWith('freno:')) {
+    if (over || (run.error && /(?:^|[:(] ?)freno:/.test(run.error))) {
       stopped.add(row.id);
       console.log(`${row.id}: fermata a ${request.id}/${arm}: ${over ? (models as BenchModels).over.get(row.model)!.message : run.error}`);
       writeJson(file.replace(/\.json$/, '.interrotta.json'), run);
@@ -376,6 +422,7 @@ const DUELS: ReadonlyArray<[Arm, Arm]> = [
   ['revisione', 'avvertita'],
   ['ciclo-corretto', 'avvertita'],
   ['ciclo-corretto', 'revisione'],
+  ['gioco-turni', 'gioco'],
 ];
 
 /** The tables of the README: what each way did, then who wins between two ways, judge by judge (`<model>+<group>`: the ways it saw together). */

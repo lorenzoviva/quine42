@@ -38,6 +38,8 @@ export interface TrialModule {
   manifest: Manifest;
   logic: string;
   components?: Record<string, unknown>;
+  /** The other modules of its bundle (T788), as files of the universe: its things, its tools, its pack. */
+  extra?: FileMap;
 }
 
 export interface Step {
@@ -70,6 +72,7 @@ const filesWith = (m: TrialModule, many = false): FileMap => {
     ...(many ? { 'universe.json': JSON.stringify({ ...cfg, game: { ...cfg.game, mode: 'multiplayer', master: 'me' } }, null, 2) } : {}),
     [`modules/${m.manifest.id}/manifest.json`]: JSON.stringify(m.manifest),
     [`modules/${m.manifest.id}/logic.lua`]: m.logic,
+    ...(m.extra ?? {}),
   };
 };
 

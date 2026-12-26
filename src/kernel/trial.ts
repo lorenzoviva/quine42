@@ -14,6 +14,11 @@ import { memoryStore } from './repo';
 import type { FileMap, Manifest, UiPanel } from './types';
 
 const DT = 1 / 20;
+/**
+ * The most a tick of the miniature may cost with the bundle, in milliseconds (the median of the play alone): a world has sixteen for all it
+ * does. A function that never ends is cut by the kernel in a few milliseconds, but at every tick anew: nothing stops, and nobody can play.
+ */
+export const TRIAL_TICK_MS = 8;
 /** The most a trial may work, in milliseconds: three miniatures and about a minute of their world. */
 export const TRIAL_WORK_MS = BENCH_WORK_MS * 2;
 
@@ -40,6 +45,8 @@ export interface Trial {
   blank: string[];
   /** The world stood still with it: every tick took about this many milliseconds. */
   still?: number;
+  /** What a tick of the miniature cost with it, in milliseconds: the median of the play alone. */
+  tickMs: number;
   /** Why the trial ended before its end. */
   error?: string;
 }
@@ -74,7 +81,8 @@ function namedItems(logic: string): string[] {
  * things, its tools and its pack; `components` what the wanderer begins with. It never throws: what stopped it is in `error`.
  */
 export async function tryBundle(files: FileMap, system: Required<TrialModule>, others: readonly TrialModule[], components: Record<string, unknown> | undefined, opts: TrialOptions): Promise<Trial> {
-  const out: Trial = { steps: [], faults: { alone: [], reopened: [], many: [] }, changed: [], forgotten: [], blank: [] };
+  const out: Trial = { steps: [], faults: { alone: [], reopened: [], many: [] }, changed: [], forgotten: [], blank: [], tickMs: 0 };
+  const cost: number[] = [];
   const all = [system, ...others];
   const ids = all.map((m) => m.manifest.id);
   const panels: UiPanel[] = all.flatMap((m) => [...panelsOf(m.manifest)]);
@@ -123,6 +131,7 @@ export async function tryBundle(files: FileMap, system: Required<TrialModule>, o
       const at = performance.now();
       k.tick(DT);
       const ms = performance.now() - at;
+      cost.push(ms);
       slow = ms > BENCH_STILL.tick ? slow + 1 : 0;
       if (slow >= BENCH_STILL.ticks) throw new Still(ms);
       if (work.late()) throw new Error('la prova costa troppo: il suo lavoro è oltre il tetto');
@@ -180,6 +189,7 @@ export async function tryBundle(files: FileMap, system: Required<TrialModule>, o
     for (let q = 1; q <= 4; q++) await step(`a quarter of a day goes by (${q})`, () => void (live.time += day / 4), 2);
     for (const b of buttons) await step(`button ${b.id}, the day after`, () => press(live, b), 1);
     const before = read(live);
+    out.tickMs = Math.round(([...cost].sort((a, b) => a - b)[Math.floor(cost.length / 2)] ?? 0) * 100) / 100;
     out.changed = own.filter((f) => JSON.stringify(start[f]) !== JSON.stringify(before[f]));
 
     // --- closed and opened again
@@ -247,6 +257,7 @@ const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s)
 /** Why a bundle that came through its trial like this does not enter, whatever its cases say: it holds the world still, or it could not be tried. */
 export function trialRefusal(t: Trial): string | undefined {
   if (t.still !== undefined) return `nella prova il mondo sta fermo: ogni tick dura ${Math.round(t.still)} ms (una funzione che non finisce, tagliata a ogni tick)`;
+  if (t.tickMs > TRIAL_TICK_MS) return `nella prova ogni tick del mondo costa ${String(t.tickMs).replace('.', ',')} ms (al più ${TRIAL_TICK_MS}: un mondo ne ha sedici per tutto ciò che fa): una funzione chiamata a ogni tick lavora troppo, o non finisce e viene tagliata ogni volta`;
   return undefined;
 }
 
@@ -263,6 +274,7 @@ export function trialText(t: Trial): string {
     `Faults of the code in the trial: ${faults.join('; ') || 'none'}`,
     ...(t.forgotten.length ? [`After the world closed and opened again these fields were as at the very start, or nothing: ${t.forgotten.join(', ')}. What must last goes in world.store_set, and is given back to every wanderer who has none.`] : []),
     ...(t.blank.length ? [`To the second wanderer these fields show nothing: ${t.blank.join(', ')}.`] : []),
+    ...(t.tickMs > TRIAL_TICK_MS ? [`A tick of the world cost ${t.tickMs} ms with it (at most ${TRIAL_TICK_MS}): what runs at every tick works too much, or never ends and is cut each time.`] : []),
     ...(t.error ? [`The trial ended there: ${t.error}`] : []),
   ].join('\n');
 }
