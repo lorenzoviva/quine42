@@ -301,7 +301,9 @@ describe('un universo tiene i suoi mezzi e i suoi mobili (T778)', () => {
     // The seed's, a universe's own, one whose request is broken (the server's too then reads its words), one that does not hold at all.
     const broken = having((m) => ((m.furniture.table.request = 'x'.repeat(9999)), (m.furniture.table.words = { it: { words: ['desco'] } })));
     const refused = having((m) => (m.furniture.table.words = { it: { words: ['(a+)+$'] } }));
-    for (const files of [bundledFiles, OWN, broken, refused]) expect(rooms(playerFiles(files))).toEqual(rooms(files));
+    // Nor what is no map at all, one field beside another that holds.
+    const odd = ['x', 7, null, [], [{ words: {} }]].flatMap((v) => [having((m) => (m.furniture = v), OWN), having((m) => ((m.furniture = v), (m.rooms = { hall: { use: 'hall', count: 1, things: ['bed'] } }))), having((m) => (m.rooms = v))]);
+    for (const files of [bundledFiles, OWN, broken, refused, ...odd]) expect(rooms(playerFiles(files))).toEqual(rooms(files));
     expect(rooms(broken).kinds[0][1]).toEqual({ it: { words: ['desco'] } });
     expect(furnitureKind('table', furnishingOf(broken).kinds)).toBeUndefined();
     expect(furnishingOf(refused)).toBe(SEED_FURNISHING);

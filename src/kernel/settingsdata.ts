@@ -194,10 +194,12 @@ export const FURNISHING_FIELDS = ['words', 'essential', 'used'] as const satisfi
  * request or functions do not hold is only recognised, never asked for.
  */
 export const furnishingOf: (files: FileMap) => Furnishing = reading<Furnishing>(() => SEED_FURNISHING, (m) => {
-  if (m.furniture === undefined && m.rooms === undefined) return SEED_FURNISHING;
+  // A field that is no map or list at all does not reach a client (`playerFiles`): it says nothing here either.
+  const said = (v: unknown) => !!v && typeof v === 'object';
+  if (!said(m.furniture) && !said(m.rooms)) return SEED_FURNISHING;
   const own = isFields(m.furniture) ? m.furniture : {};
   const shown = Object.fromEntries(Object.entries(own).map(([k, v]) => [k, isFields(v) ? Object.fromEntries(FURNISHING_FIELDS.filter((f) => v[f] !== undefined).map((f) => [f, v[f]])) : v]));
-  if ((m.furniture !== undefined && furnitureErrors(shown).length) || (m.rooms !== undefined && roomsErrors(m.rooms, own).length)) return SEED_FURNISHING;
+  if ((said(m.furniture) && (!isFields(m.furniture) || furnitureErrors(shown).length)) || (said(m.rooms) && roomsErrors(m.rooms, own).length)) return SEED_FURNISHING;
   const kinds = Object.fromEntries(Object.entries(own).map(([k, v]) => [k, (furnitureErrors({ [k]: v }).length ? shown[k] : v) as FurnitureSpec]));
-  return furnishing({ ...SEED_FURNITURE.furniture, ...kinds }, { ...SEED_FURNITURE.rooms, ...((m.rooms ?? {}) as Record<string, RoomSpec>) });
+  return furnishing({ ...SEED_FURNITURE.furniture, ...kinds }, { ...SEED_FURNITURE.rooms, ...(isFields(m.rooms) ? (m.rooms as Record<string, RoomSpec>) : {}) });
 });
