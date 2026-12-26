@@ -436,7 +436,7 @@ export class Npc {
       let rState = this.routineState.get(id);
       if (this.lastPhase.get(id) !== phaseKey || !rState) {
         this.lastPhase.set(id, phaseKey);
-        const idx = routine.indexOf(now);
+        const idx = routine.findIndex((s) => (s as unknown) === now);
         rState = { phase: phaseKey, stepIndex: idx, tried: new Set(idx >= 0 ? [idx] : []), failedSpots: new Set() };
         this.routineState.set(id, rState);
         const activity: Activity = (now as { activity?: Activity }).activity ?? inferActivity(now.does, now.where, soc);

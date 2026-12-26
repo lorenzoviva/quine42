@@ -12,27 +12,13 @@ import { HouseWays, type Point } from '../src/kernel/npc/houses';
 import { findRoute, ROUTE_NEAR, ROUTE_NODES } from '../src/kernel/npc/route';
 import { memoryStore } from '../src/kernel/repo';
 import { placeTrack } from '../src/kernel/track';
-import type { FileMap, Manifest } from '../src/kernel/types';
-import type { Border, BorderSeat, NetNode, NetsView, Section } from '../src/kernel/worldnet';
-import { DT, steady } from './world';
+import type { FileMap } from '../src/kernel/types';
+import type { Border, BorderSeat, NetNode, NetsView, Strip } from '../src/kernel/worldnet';
+import { steady } from './world';
 
 const STEP_DT = 1 / 20;
 const DAY = Kernel.DAY_SECONDS;
 const at = (n: number, phase: 'morning' | 'day' | 'evening' | 'night') => (n + { morning: 0, day: 0.12, evening: 0.42, night: 0.58 }[phase] - 0.12) * DAY + 1;
-
-const VILLAGER_MANIFEST: Manifest = {
-  id: 'npc.viandante-t821',
-  name: 'Tessitrice del ponte',
-  kind: 'entity',
-  version: '0.1.0',
-  origin: 'genesi',
-  description: 'Una tessitrice senza programma di mestiere.',
-  appearance: { model: 'contadina', glyph: 'T', color: '#e8c07a', class: 'person', look: 'una donna con uno scialle' },
-  physics: { solid: false, radius: 0.22, pushable: false, mass: 75, friction: 1, speed: 1.8 },
-  components: { wander: { dx: 0, dy: 0, t: 0, speed: 1.8 }, mind: { mode: 'wander', mood: 'tranquillo' } },
-  interaction: { type: 'talk' },
-  persona: 'Tessitrice del ponte.',
-};
 
 function hydroFiles(extra: FileMap = {}): FileMap {
   const cfg = JSON.parse(bundledFiles['universe.json']);
@@ -297,7 +283,7 @@ describe('T821 — HouseWays su più piani (scala interna che non taglia il pian
 describe('T821 — Nessun rettilineo fantasma fra due reti su rotaia diverse che svoltano allo stesso angolo', () => {
   it('due reti diverse (tram e ferrovia) che svoltano ciascuna intera sul proprio arco non producono un rettilineo attraverso l’angolo', () => {
     const S = 18;
-    const railSec: Section = [{ strip: 'track', width: 2 }];
+    const railSec: readonly Strip[] = [{ strip: 'track', width: 2 }];
     const seat = (net: string, b: Border, lv: number): BorderSeat => ({
       net,
       level: 'ground',
@@ -316,6 +302,9 @@ describe('T821 — Nessun rettilineo fantasma fra due reti su rotaia diverse che
     const corner: NetNode = {
       x: 0,
       y: 0,
+      half: 1,
+      pinned: true,
+      ends: [],
       arms: [
         { side: 0, seat: west },
         { side: 1, seat: east },
