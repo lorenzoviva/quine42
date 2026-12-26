@@ -10,6 +10,7 @@ import { allowedPath } from './paths';
 import type { Author } from './repo';
 import { hashStr, hex } from './rng';
 import { runsOnThisKernel } from './version';
+import { lackingExamples } from './seedthings';
 import { migrateUniverse, MIGRATIONS } from './migrations';
 import { internalPath } from './internalNames';
 import { SEED_SETTING, seedAged, settingsOf } from './themes';
@@ -70,6 +71,7 @@ export function seedHashes(seed: FileMap): Record<string, string> {
  * A universe of another age (T433, `seedAged`) takes no environment from the seed (T674, ADR-0355): its Genesis chose its own (and the seed's
  * of no age only when it wrote too few, `TIMELESS_LAYOUTS`), and no load brings back what it left out, neither Valmora's castles nor the
  * woods and the deserts of no age. Nor does one of the seed's own age whose Genesis left none of the seed's (T743).
+ * The one thing deleted that comes back (T831): a thing of the example world the base modules count on (`lackingExamples`).
  */
 export function upgradeFromSeed(files: FileMap, seed: FileMap): { files: FileMap; changes: Record<string, string | null>; updated: string[] } {
   if (!runsOnThisKernel(files['universe.json'])) return { files, changes: {}, updated: [] };
@@ -111,6 +113,12 @@ export function upgradeFromSeed(files: FileMap, seed: FileMap): { files: FileMap
       out[p] = changes[p] = merged;
       if (!updated.includes(p)) updated.push(p);
     }
+  }
+  // The things of the example world its Genesis took away and its base modules count on (T831, ADR-0448): they come back, unless the world
+  // has its own in their place.
+  for (const [p, content] of Object.entries(lackingExamples(out, seed))) {
+    out[p] = changes[p] = content;
+    if (!updated.includes(p)) updated.push(p);
   }
   // The library's index the Sculptor rewrote still receives the kernel's new models (the corona's buildings), and the entry of a program
   // just taken from the seed follows the seed's (T430: the generic thing's density came with its new program).

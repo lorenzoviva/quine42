@@ -2,6 +2,8 @@
 -- kernel events (`place:loaded`, `place:left`, `day:phase`, `net:arrived`, `net:left`), with zero
 -- per-tick Lua work. The kernel moves the bodies (`world.net_ride`); all runner state lives in
 -- each entity's `track_runner` component (rule 4, never sent to clients).
+-- T831: between two races and at night the runners stand in the stalls of the stables, where the precinct has them (`stable`, in
+-- the frame of its model); they walk to the start and back a step a tick, by an event the module says to itself only while one walks.
 local M = {}
 
 local CHUNK = 18
@@ -12,7 +14,13 @@ local SERVICES = {
   {
     id = "ippodromo",
     net = "precinct.ippodromo.1",
-    module = "npc.cavallo",
+    -- The name of a spot: whatever horse the world has for it, its own first, else the seed's (`npc.cavallo`).
+    module = "race.runner",
+    -- The parts of the day without a race.
+    rest = { night = true },
+    -- The stables, in tiles from the middle of their model, its front toward +y: the way out (the aisle, the doorway, before it), the
+    -- stalls nearest the door first, where a horse stands in one with its head over the half door.
+    stable = { model = "impianto-scuderia", aisle = -1.25, door = 1.6, front = 3.4, y = 0.45, stalls = { -1.56, 1.56, -3.62, 3.62, -5.75, 5.75 }, walk = 2, lead = 9 },
     count = 4,
     speed = 5,
     laps = 2,
@@ -20,6 +28,8 @@ local SERVICES = {
     tints = { "#b3261e", "#2f5fa7", "#2e7d4f", "#c9a227", "#6b3fa0", "#d0632a" },
   },
 }
+
+local STEP_EVENT = "precinct_step"
 
 local BY_ID = {}
 for _, s in ipairs(SERVICES) do BY_ID[s.id] = s end
@@ -622,6 +632,92 @@ local function launch_ride(id, pts, speed, laps, lane, closed)
   return lane, false
 end
 
+-- The stables of a service beside its ring: where they stand and how they are turned, or nil where the precinct has none (their
+-- model not of the library, their lot still a ghost).
+local function find_stable(svc, ring)
+  local s = svc.stable
+  if not s then return nil end
+  local best, best_d = nil, 20 * 20
+  ecs.each("structure, form, pos", function(_, _, f, p)
+    if f.model ~= s.model then return end
+    for i = 1, #ring.points, 4 do
+      local q = ring.points[i]
+      local dx, dy = q.x + 0.5 - p.x, q.y + 0.5 - p.y
+      local d = dx * dx + dy * dy
+      if d < best_d then best, best_d = { x = p.x, y = p.y, yaw = f.yaw or 0 }, d end
+    end
+  end)
+  return best
+end
+
+-- A point of the frame of the stables, in the world.
+local function from_stable(st, lx, ly)
+  local c, s = math.cos(st.yaw), math.sin(st.yaw)
+  return { x = st.x + lx * c + ly * s, y = st.y - lx * s + ly * c }
+end
+
+-- The same ring from its tile nearest to `(x, y)`.
+local function ring_from(pts, x, y)
+  local best, best_d = 1, math.huge
+  for i = 1, #pts - 1 do
+    local dx, dy = pts[i].x + 0.5 - x, pts[i].y + 0.5 - y
+    local d = dx * dx + dy * dy
+    if d < best_d then best, best_d = i, d end
+  end
+  return rotate_ring(pts, best)
+end
+
+-- A ring made ready for its service: with its stables, the race starts and ends before their door.
+local function with_stable(svc, ring)
+  if not ring then return nil end
+  local st = find_stable(svc, ring)
+  if st then
+    ring.stable = st
+    local front = from_stable(st, 0, svc.stable.front)
+    ring.points = ring_from(ring.points, front.x, front.y)
+  end
+  return ring
+end
+
+-- The way between the stall of runner `k` and the front of the stables: out of the stall, along the aisle, through the door.
+local function stall_way(svc, st, k)
+  local s = svc.stable
+  local lx = s.stalls[(k % #s.stalls) + 1]
+  return {
+    from_stable(st, lx, s.y),
+    from_stable(st, lx, s.aisle),
+    from_stable(st, 0, s.aisle),
+    from_stable(st, 0, s.door),
+    from_stable(st, 0, s.front),
+  }
+end
+
+local function stand(id)
+  ecs.set(id, "activity", { kind = "stand", still = true })
+end
+
+-- Sends a runner along `way` (a list of points): a step a tick, from the next one.
+local function walk(id, tr, way, state)
+  tr.way = way
+  tr.at = 1
+  tr.state = state
+  ecs.set(id, "activity", { kind = "run", still = false })
+end
+
+local function say_step()
+  bus.emit(STEP_EVENT, { t = time })
+end
+
+-- Home: from where it is to the front of the stables and into its stall.
+local function send_home(svc, id, tr)
+  if not is_data(tr.stable) or not svc.stable then return false end
+  local out = stall_way(svc, tr.stable, tr.k)
+  local way = {}
+  for i = #out, 1, -1 do way[#way + 1] = out[i] end
+  walk(id, tr, way, "in")
+  return true
+end
+
 -- Plans all `svc.count` runners together; if any mid-race open tail fails `lane_fits`, scales all lanes
 -- uniformly around their midpoint so runners always stay evenly separated.
 local function plan_all_runners(svc, ring, speeds, elapsed)
@@ -651,7 +747,12 @@ local function plan_all_runners(svc, ring, speeds, elapsed)
 end
 
 local function spawn_service(svc, ring)
-  local elapsed = phase_elapsed(world.day())
+  with_stable(svc, ring)
+  local st = ring.stable
+  local today = world.day()
+  local elapsed = phase_elapsed(today)
+  if st then elapsed = math.max(0, elapsed - svc.stable.lead) end
+  local rest = svc.rest and is_data(today) and svc.rest[today.phase]
   local speeds = {}
   for k = 0, svc.count - 1 do
     local pace = 0.85 + world.draw("precinct_pace:" .. svc.id, k, 0) * 0.15
@@ -667,6 +768,13 @@ local function spawn_service(svc, ring)
   for k = 0, svc.count - 1 do
     local pl = plans[k + 1]
     local speed = speeds[k + 1]
+    if rest then pl.running = false end
+    -- Between two races, and at night, in its stall.
+    local stalled = st and not pl.running
+    if stalled then
+      local home = stall_way(svc, st, k)[1]
+      pl.sx, pl.sy, pl.yaw = home.x, home.y, st.yaw
+    end
     local id = world.spawn(svc.module, pl.sx, pl.sy)
     if not id then return end
     local fc = ecs.get(id, "form")
@@ -692,8 +800,102 @@ local function spawn_service(svc, ring)
       more_laps = started and pl.more_laps or 0,
       running = started,
       checks = ring.checks,
+      from = { x = ring.points[1].x, y = ring.points[1].y },
+      stable = st,
+      state = started and "race" or stalled and "stall" or "stand",
     })
   end
+end
+
+-- Puts the runners of a service on the start of `ring` and lets them go: from where they stand, or walking out of their stalls first
+-- (`on_step` lets them go when the last is there).
+local function start_race(svc, ring, list)
+  local width = math.min(svc.width or 4, ring.width or 4)
+  local lanes = compute_lanes(ring.points, svc.count, width, svc.net, ring.cache)
+  local walking = false
+  for _, item in ipairs(list) do
+    local id, tr = item.id, item.tr
+    local k = tr.k or 0
+    local lane = lanes[(k % #lanes) + 1]
+    local pl = plan_runner(ring.points, lane, k, tr.speed, svc.laps, 0)
+    if pl and pl.running then
+      tr.lane = lane
+      tr.more_laps = 0
+      tr.checks = ring.checks
+      tr.from = { x = ring.points[1].x, y = ring.points[1].y }
+      if tr.state == "stall" and ring.stable then
+        tr.stable = ring.stable
+        local way = stall_way(svc, ring.stable, k)
+        way[#way + 1] = { x = pl.sx, y = pl.sy }
+        walk(id, tr, way, "out")
+        walking = true
+      else
+        local pos = ecs.get(id, "pos")
+        if pos then
+          pos.x = pl.sx
+          pos.y = pl.sy
+        end
+        local fc = ecs.get(id, "form")
+        if fc then fc.yaw = pl.yaw end
+        local actual_lane, started = launch_ride(id, pl.use_pts, tr.speed, pl.use_laps, pl.lane, pl.closed)
+        tr.lane = actual_lane
+        tr.running = started
+        tr.state = started and "race" or "stand"
+        if started then ecs.set(id, "activity", { kind = "run", still = false }) else stand(id) end
+      end
+    end
+  end
+  if walking then say_step() end
+end
+
+-- A step of who walks between the stalls and the track; the next is asked only while somebody still does.
+local function on_step(data)
+  local dt = math.max(0, math.min(0.25, time - (tonumber(data.t) or time)))
+  local walking = false
+  for _, svc in ipairs(SERVICES) do
+    local list = runners_of(svc.id)
+    local out, ready = 0, 0
+    for _, item in ipairs(list) do
+      local tr = item.tr
+      if tr.state == "out" or tr.state == "in" then
+        local pos, fc = ecs.get(item.id, "pos"), ecs.get(item.id, "form")
+        local left = dt * (svc.stable and svc.stable.walk or 2)
+        while pos and left > 0 and tr.way[tr.at] do
+          local q = tr.way[tr.at]
+          local dx, dy = q.x - pos.x, q.y - pos.y
+          local d = math.sqrt(dx * dx + dy * dy)
+          if d > 0.05 and fc then fc.yaw = math.atan(dx, dy) end
+          if d <= left then
+            pos.x, pos.y = q.x, q.y
+            tr.at = tr.at + 1
+            left = left - d
+          else
+            pos.x, pos.y = pos.x + dx / d * left, pos.y + dy / d * left
+            left = 0
+          end
+        end
+        if pos and tr.way[tr.at] then
+          walking = true
+        elseif tr.state == "in" then
+          tr.state = "stall"
+          tr.way = nil
+          if fc and is_data(tr.stable) then fc.yaw = tr.stable.yaw end
+          stand(item.id)
+        else
+          tr.state = "ready"
+          tr.way = nil
+          stand(item.id)
+        end
+      end
+      if tr.state == "out" then out = out + 1 elseif tr.state == "ready" then ready = ready + 1 end
+    end
+    if ready > 0 and out == 0 then
+      local c = is_data(list[1].tr.checks) and list[1].tr.checks[1]
+      local ring = with_stable(svc, c and find_ring(svc.net, c.x, c.y))
+      if ring then start_race(svc, ring, list) end
+    end
+  end
+  if walking then say_step() end
 end
 
 local function on_place_loaded(data)
@@ -728,50 +930,26 @@ local function on_place_left()
 end
 
 local function on_day_phase()
+  local today = world.day()
   for _, svc in ipairs(SERVICES) do
     local list = runners_of(svc.id)
     if #list == 0 then
       local ring = find_ring_for_service(svc)
       if ring then spawn_service(svc, ring) end
-    else
-      if not ring_still_loaded(list[1].tr.checks, svc.net) then
-        for _, item in ipairs(list) do
-          world.release(item.id)
-          ecs.destroy(item.id)
-        end
-      else
-        local any_running = false
-        for _, item in ipairs(list) do
-          if item.tr.running then any_running = true end
-        end
-        if not any_running then
-          local c = is_data(list[1].tr.checks) and list[1].tr.checks[1]
-          local ring = (c and find_ring(svc.net, c.x, c.y)) or find_ring_for_service(svc)
-          if ring then
-            local width = math.min(svc.width or 4, ring.width or 4)
-            local lanes = compute_lanes(ring.points, svc.count, width, svc.net, ring.cache)
-            for _, item in ipairs(list) do
-              local k = item.tr.k or 0
-              local lane = lanes[(k % #lanes) + 1]
-              local pl = plan_runner(ring.points, lane, k, item.tr.speed, svc.laps, 0)
-              if pl then
-                local pos = ecs.get(item.id, "pos")
-                if pos then
-                  pos.x = pl.sx
-                  pos.y = pl.sy
-                end
-                local fc = ecs.get(item.id, "form")
-                if fc then fc.yaw = pl.yaw end
-                local actual_lane, started = launch_ride(item.id, pl.use_pts, item.tr.speed, pl.use_laps, pl.lane, pl.closed)
-                item.tr.lane = actual_lane
-                item.tr.more_laps = 0
-                item.tr.running = started
-                item.tr.checks = ring.checks
-                ecs.set(item.id, "activity", started and { kind = "run", still = false } or { kind = "stand", still = true })
-              end
-            end
-          end
-        end
+    elseif not ring_still_loaded(list[1].tr.checks, svc.net) then
+      for _, item in ipairs(list) do
+        world.release(item.id)
+        ecs.destroy(item.id)
+      end
+    elseif not (svc.rest and is_data(today) and svc.rest[today.phase]) then
+      local busy = false
+      for _, item in ipairs(list) do
+        if item.tr.running or item.tr.state == "out" or item.tr.state == "in" then busy = true end
+      end
+      if not busy then
+        local c = is_data(list[1].tr.checks) and list[1].tr.checks[1]
+        local ring = with_stable(svc, (c and find_ring(svc.net, c.x, c.y)) or find_ring_for_service(svc))
+        if ring then start_race(svc, ring, list) end
       end
     end
   end
@@ -787,6 +965,8 @@ local function on_net_ended(data, arrived)
     if ring then
       local more = tr.more_laps
       tr.more_laps = 0
+      -- From the tile the race began on: where the stretch just run ends.
+      if is_data(tr.from) then ring.points = ring_from(ring.points, tr.from.x + 0.5, tr.from.y + 0.5) end
       local actual_lane, started = launch_ride(data.who, ring.points, tr.speed, more, tr.lane, true)
       tr.lane = actual_lane
       tr.running = started
@@ -797,7 +977,14 @@ local function on_net_ended(data, arrived)
   end
   tr.more_laps = 0
   tr.running = false
-  ecs.set(data.who, "activity", { kind = "stand", still = true })
+  -- Its race run, it goes back to its stall; stopped halfway, too.
+  local svc = BY_ID[tr.service]
+  if svc and send_home(svc, data.who, tr) then
+    say_step()
+  else
+    tr.state = "stand"
+    stand(data.who)
+  end
 end
 
 function M.on_event(name, data)
@@ -808,6 +995,8 @@ function M.on_event(name, data)
     on_place_left()
   elseif name == "day:phase" then
     on_day_phase()
+  elseif name == "lua:" .. STEP_EVENT then
+    on_step(data)
   elseif name == "net:arrived" then
     on_net_ended(data, true)
   elseif name == "net:left" then

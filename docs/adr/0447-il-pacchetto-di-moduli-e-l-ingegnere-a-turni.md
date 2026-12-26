@@ -122,3 +122,6 @@ chiamata: non entra in due risposte (un elenco senza `field`, `on_event` senza `
 - Confine: Concilio (il compito dell'Ingegnere; K1 autorità: i percorsi leggibili, i `writes`, i tetti; K2 invariante: il banco non ferma il
   mondo) → espone: il campo `bundle`, i turni dei livelli `max` e `standard`, il passo `act` e `tile:x,y` dei casi. A Lua non arriva niente
   di nuovo. Sicurezza: V-080. Kernel 0.14.67, il contratto non cambia: un universo di prima si legge come prima.
+
+**26/12/2026** (T831, risposta B dell'autore alla domanda 12, `docs/pipeline/domande/T788.md`): il tetto di una richiesta a `max` passa da 0,60 $ a 1 $
+(`ENGINEER_CEILING.max`): ci sta il terzo turno, una correzione in più. `strong` (0,25 $) e `standard` (0,10 $) restano.

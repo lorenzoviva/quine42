@@ -77,7 +77,7 @@ const manifestOf = (k: Kernel, id: string): Manifest => JSON.parse(k.files[`modu
 describe('dove si lavora a turni', () => {
   it('solo dove il banco ha detto che rende: a max su Opus, a standard su Haiku; mai a strong né sui modelli di Google', () => {
     expect(ENGINEER_TURNS).toEqual({ [OPUS]: { tier: 'max', turns: 8, ceiling: ENGINEER_CEILING.max, usual: 0.43 }, [HAIKU]: { tier: 'standard', turns: 6, ceiling: 0.1, usual: 0.014 } });
-    expect(engineerTurns('max', OPUS)).toMatchObject({ turns: 8, ceiling: 0.6 });
+    expect(engineerTurns('max', OPUS)).toMatchObject({ turns: 8, ceiling: 1 });
     expect(engineerTurns('standard', HAIKU)).toMatchObject({ turns: 6, ceiling: 0.1 });
     // What the lobby says of it: the turns only where the tier has them, with what a mechanic usually costs and the most it spends.
     expect(engineerTiers({ textModel: LITE }, 'anthropic').map((t) => t.turns?.turns)).toEqual([undefined, undefined, 8]);
@@ -160,8 +160,8 @@ describe('una richiesta a turni', () => {
   it('una prova serve al suo turno e non entra mai; l’ultimo turno si annuncia anche coi soldi, e oltre il tetto nessun altro modello continua', async () => {
     const { k, ai } = await world('max');
     // As Opus on a cold cache: the first turn writes the head of the prompt to the cache (27 500 tokens at 5 $ a million) and answers at
-    // length, 0.34 $; the second reads the head (at 0.20 $ a million), the little the conversation grew by (a thousand characters, 250 tokens), and answers less, 0.08 $.
-    ai.used = (n) => (n === 1 ? { prompt: 37_000, written: 27_500, output: 8_000, usd: 0.3355 } : { prompt: 37_250, cached: 27_500, output: 2_000, usd: 0.0845 });
+    // great length, 0.50 $; the second reads the head (at 0.20 $ a million), the little the conversation grew by (a thousand characters, 250 tokens), and answers less, 0.08 $.
+    ai.used = (n) => (n === 1 ? { prompt: 37_000, written: 27_500, output: 16_000, usd: 0.4955 } : { prompt: 37_250, cached: 27_500, output: 2_000, usd: 0.0845 });
     ai.turns = [
       { plan: 'La stesura.', calls: [{ tool: 'validate' }], bundle: counter(true) },
       { plan: 'Guardo come si comporta un magazzino.', probe: true, calls: [{ tool: 'validate' }, { tool: 'bench' }, { tool: 'submit' }], bundle: counter(false, 'Sonda') },
@@ -169,7 +169,7 @@ describe('una richiesta a turni', () => {
     ];
     const r = await k.forgeMechanic('un contatore');
     expect(r.ok, r.summary).toBe(true);
-    // 0.34 spent: one more turn fits (the head is read now: about 0.21 with an answer as long), two do not. The second turn is the last, and
+    // 0.50 spent: one more turn fits (the head is read now: about 0.36 with an answer as long), two do not. The second turn is the last, and
     // is told so. One more call as dear as the first would not have fitted: a turn is not estimated as a single call is.
     expect(ai.calls.length).toBe(2);
     expect(ai.calls[0].prompt).not.toContain('THE LAST ONE');
@@ -180,17 +180,45 @@ describe('una richiesta a turni', () => {
     expect(ai.calls[0].maxOutputTokens).toBe(most);
     expect(ai.calls[0].prompt).not.toContain('leaves room for an answer');
     const room = Number(/leaves room for an answer of about (\d+) tokens: put in "bundle" only the fields that change/.exec(ai.calls[1].prompt)?.[1]);
-    // 0.6 − 0.3355 − the prompt of the turn (27 500 read, 9 500 and the little the conversation grew by at the price of the input), at 20 $ a million.
-    expect(room).toBeGreaterThan(10_000);
-    expect(room).toBeLessThan(11_100);
+    // 1 − 0.4955 − the prompt of the turn (27 500 read, 9 500 and the little the conversation grew by at the price of the input), at 20 $ a million.
+    expect(room).toBeGreaterThan(22_000);
+    expect(room).toBeLessThan(23_100);
     expect(ai.calls[1].maxOutputTokens).toBeGreaterThanOrEqual(room);
     expect(ai.calls[1].maxOutputTokens).toBeLessThan(room + 100);
     // Whatever that turn answers, the request stays within its ceiling.
-    expect(0.3355 + (27_500 * 0.2 + 9_750 * 4 + ai.calls[1].maxOutputTokens! * 20) / 1e6).toBeLessThanOrEqual(0.6);
+    expect(0.4955 + (27_500 * 0.2 + 9_750 * 4 + ai.calls[1].maxOutputTokens! * 20) / 1e6).toBeLessThanOrEqual(ENGINEER_CEILING.max);
     // What entered is the module on the workbench, never the probe, which could not be handed in.
     expect(r.id).toBe('mech.conta-che-resta');
     expect(k.modules.has('mech.sonda')).toBe(false);
-    expect(k.council.feed.some((e) => /a turni: 2 di 8, .* al tetto di 0,60 \$/.test(e.text))).toBe(true);
+    expect(k.council.feed.some((e) => /a turni: 2 di 8, .* al tetto di 1,00 \$/.test(e.text))).toBe(true);
+  });
+
+  it('col tetto di 1 $ (T831) ci sta il terzo turno, una correzione in più: nei 0,60 $ di prima no', async () => {
+    const { k, ai } = await world('max');
+    // The dearest first and second turn measured on a cold cache (ADR-0447): 0.36 $ and 0.18 $.
+    const paid = [0.3555, 0.1805, 0.0845];
+    ai.used = (n) => (n === 1 ? { prompt: 37_000, written: 27_500, output: 9_000, usd: paid[0] } : { prompt: 37_250, cached: 27_500, output: n === 2 ? 6_800 : 2_000, usd: paid[n - 1] });
+    ai.turns = [
+      { plan: 'La stesura.', calls: [{ tool: 'validate' }], bundle: counter(true) },
+      { plan: 'La provo.', calls: [{ tool: 'bench' }] },
+      { plan: 'Consegno.', calls: [{ tool: 'submit' }] },
+    ];
+    const r = await k.forgeMechanic('un contatore');
+    expect(r.ok, r.summary).toBe(true);
+    expect(ai.calls.length).toBe(3);
+    expect(ai.calls[1].prompt).not.toContain('THE LAST ONE');
+    expect(k.council.feed.some((e) => /a turni: 3 di 8, .* consegnato/.test(e.text))).toBe(true);
+    expect(paid.reduce((a, b) => a + b, 0)).toBeGreaterThan(0.6);
+    // The same two turns under the ceiling of before: the third does not fit.
+    const spent = (ceiling: number) => {
+      const e = new EngineerRequest(OPUS, ceiling);
+      const record = (o: Partial<CallRecord>): CallRecord => ({ model: OPUS, agent: 'engineer', task: 'mechanic.design', prompt: 37_000, cached: 0, output: 9_000, thoughts: 0, ...o });
+      e.turn().onRecord!(record({ written: 27_500, usd: paid[0] }));
+      e.turn().onRecord!(record({ prompt: 37_250, cached: 27_500, output: 6_800, usd: paid[1] }));
+      return e;
+    };
+    expect(spent(0.6).short(1, 1_000)).toBe(true);
+    expect(spent(ENGINEER_CEILING.max).short(1, 1_000)).toBe(false);
   });
 
   it('i soldi del turno dopo: la testa scritta in cache al primo si legge al secondo; ciò che la via non dice scritto non si conta letto', () => {
@@ -248,8 +276,8 @@ describe('una richiesta a turni', () => {
     // The route cuts it there and is paid for what it wrote.
     const paid: number[] = [];
     ai.used = (n, call) => {
-      const output = n === 1 ? 8_000 : Math.min(12_000, call.maxOutputTokens!);
-      const usd = n === 1 ? 0.3355 : (27_500 * 0.2 + 9_750 * 4 + output * 20) / 1e6;
+      const output = n === 1 ? 16_000 : Math.min(30_000, call.maxOutputTokens!);
+      const usd = n === 1 ? 0.4955 : (27_500 * 0.2 + 9_750 * 4 + output * 20) / 1e6;
       paid.push(usd);
       return n === 1 ? { prompt: 37_000, written: 27_500, output, usd } : { prompt: 37_250, cached: 27_500, output, usd };
     };
@@ -258,13 +286,13 @@ describe('una richiesta a turni', () => {
     const r = await k.forgeMechanic('un contatore');
     // Two calls: the cut one is not asked again (it would be cut again, and paid again), and it is no shortfall of the task.
     expect(ai.calls.length).toBe(2);
-    expect(ai.calls[1].maxOutputTokens).toBeLessThan(12_000);
-    expect(paid[0] + paid[1]).toBeLessThanOrEqual(0.6);
-    expect(paid[0] + paid[1]).toBeGreaterThan(0.58);
+    expect(ai.calls[1].maxOutputTokens).toBeLessThan(30_000);
+    expect(paid[0] + paid[1]).toBeLessThanOrEqual(ENGINEER_CEILING.max);
+    expect(paid[0] + paid[1]).toBeGreaterThan(0.98);
     expect(r.ok, r.summary).toBe(true);
     expect(r.id).toBe('mech.conta-che-resta');
     expect(k.modules.has('mech.riscritta')).toBe(false);
-    expect(k.council.feed.some((e) => /a turni: 1 di 8, .* al tetto di 0,60 \$/.test(e.text))).toBe(true);
+    expect(k.council.feed.some((e) => /a turni: 1 di 8, .* al tetto di 1,00 \$/.test(e.text))).toBe(true);
     expect(k.council.feed.some((e) => /ritento una volta/.test(e.text))).toBe(false);
     expect(k.shortfalls.list().length).toBe(shortfalls);
   });

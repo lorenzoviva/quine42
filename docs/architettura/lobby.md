@@ -24,14 +24,14 @@
 
   **L'Ingegnere** (ADR-0424, T777): la stessa forma, `ai.engineerTier` (`EngineerTier`, `src/kernel/agents/engineer.ts`), per i tre compiti che
   scrivono codice (`forge.code`, `forge.fix`, `mechanic.design`): `standard` (assente: il modello del Concilio), `strong` «performante» (Gemini 3.8
-  Flash con la chiave di Google, Sonnet 5.5 su OpenRouter e sulla via diretta, al più 0,25 $ a richiesta), `max` «massimo» (Argon, o Opus 5.6, 0,60 $).
+  Flash con la chiave di Google, Sonnet 5.5 su OpenRouter e sulla via diretta, al più 0,25 $ a richiesta), `max` «massimo» (Argon, o Opus 5.6, 1 $).
   Mai sotto il modello del Concilio: se quello costa di più, resta lui. **Il tetto** conta una richiesta con le sue correzioni (`EngineerRequest`):
   quando un'altra chiamata lo passerebbe, continua il modello del Concilio e il feed lo dice; una risposta sola non si ferma a metà. La Genesi e la
   lobby (`src/ui/engineertier.ts`: `#genesi-ingegnere-livello`, `#lobby-ingegnere-livello`) mostrano modello, costo di una richiesta, tetto e chi la
   paga (da soli chi gioca, il master se paga la partita, altrimenti chi la fa e, per quelle del mondo, le spese comuni: `chi` non cambia); Low
   Detail rimette `standard`. I due livelli arrivano anche a chi entra (`LOBBY_AI_FIELDS` in `src/session/files.ts`).
   **I turni** (ADR-0447, T788): una meccanica (`mechanic.design`) si scrive a turni, provandola sul banco, solo a `max` dove risponde Opus 5.6
-  (fino a 8 turni, di solito 0,43 $, al più 0,60 $) e a `standard` dove risponde Haiku 5.5 (fino a 6, di solito 0,014 $, al più 0,10 $):
+  (fino a 8 turni, di solito 0,43 $, al più 1 $) e a `standard` dove risponde Haiku 5.5 (fino a 6, di solito 0,014 $, al più 0,10 $):
   `ENGINEER_TURNS`, per il modello che risponde davvero (`Kernel.engineerAnswers`). Oltre quel tetto non continua nessun modello: entra l'ultima
   stesura valida, o niente. La nota del livello lo dice dove il suo modello li ha (`EngineerTierView.turns`). A `strong` e sui modelli di Google
   resta una chiamata, e una seconda coi motivi (→ [`concilio.md`](concilio.md)).

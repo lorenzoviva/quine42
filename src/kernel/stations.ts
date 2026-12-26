@@ -25,9 +25,8 @@ import { STRIPS, STRIP_TRAITS, type BorderSeat, type NetSide, type NetsView, typ
 export const STATION_ID = 'station';
 /** The model of the seed the building of a stop wears where the library has no station of its own. */
 export const STATION_MODEL = 'impianto-stazione';
-/** The module of the seed that stands on a spot of the board, and on one of the shelter, where the library has nothing made for them. */
+/** The module of the seed that stands on a spot of the board where the library has nothing made for it (T831: `madeFor` draws the world's own first). */
 export const BOARD_MODULE = 'object.timetable';
-export const SHELTER_MODULE = 'object.shelter';
 
 /** The names of the spots of a platform (`SpotRule.name`). */
 export const SHELTER_SPOT = 'station.shelter';
