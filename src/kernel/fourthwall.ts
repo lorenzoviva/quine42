@@ -34,12 +34,12 @@ makes it evolve. Inside the world there are the wanderer and the people: for the
 
 /**
  * Words that, inside the world, only the Dungeon Master's table should know: one table per language (T310), each with its own
- * exceptions (the Italian `programm[ai]` is any program; the English `program` is also a festival's, so only `programmer`).
+ * exceptions (the English `program` is also a festival's, so only `programmer`; the Italian one is read with its sentence, `META_TWOFOLD`).
  */
 const META_PATTERNS: Partial<Record<WorldLanguage, readonly string[]>> = {
   it: [
     // code, simulation, the Council's table
-    String.raw`simulazion\w*|simulat[oa]|codic[ei] (?:del mondo|sorgente)|programm[ai]\b|algoritm\w*|riavvi\w*|matrice del|giocator\w*|meta-?gioco|quarta parete|concilio degli agenti`,
+    String.raw`simulazion\w*|simulat[oa]|codic[ei] (?:del mondo|sorgente)|algoritm\w*|riavvi\w*|matrice del|giocator\w*|meta-?gioco|quarta parete|concilio degli agenti`,
     // reality that cracks, abstract roles
     String.raw`crep[ae] (?:della|nella) realt\w*|tessuto della realt\w*|ancorare la realt\w*|realt[aà] (?:si|è) (?:instabil\w*|finta|falsa)|censor[ei] delle identit\w*|custod[ei] (?:della realt\w*|dei registri del mondo)|archivista supremo|misurator[ei] di (?:ombre|anomalie)|anomali[ae] del mondo`,
     // the measured edge, the world that repeats
@@ -76,8 +76,59 @@ const META_PATTERNS: Partial<Record<WorldLanguage, readonly string[]>> = {
  * world, since in English they are a waiter, a rope, an insect.
  */
 const META_LOANWORDS: Partial<Record<WorldLanguage, string>> = {
-  it: String.raw`computer|glitch|pixel|render\w*|server|kernel|debug|bug\b|loop\b`,
+  // `render`, never «rendere», «renderà» (T818: «non può rendere» in the mouth of a baker).
+  it: String.raw`computer|glitch|pixel|render(?:er|ers|ing|izz\w*)?(?![\wàèéìòù])|server|kernel|debug|bug\b|loop\b`,
 };
+
+/**
+ * Words with two lives (T818): the Council's table has them, and so has the world. Of each one its whole sentence says which it is: `meta`, the
+ * code's whatever else is said; else `worldly`, a thing of the world; neither, it breaks as every other word.
+ */
+interface TwofoldWord {
+  word: string;
+  meta: string;
+  worldly: string;
+}
+const META_TWOFOLD: Partial<Record<WorldLanguage, readonly TwofoldWord[]>> = {
+  it: [
+    {
+      // The programme of the radio, of a feast, of a theatre, of who is elected; the program that runs. The Genesis of a town of the nineties and
+      // of a kingdom had their bible sent back for the first («il programma di notizie e chiacchiere», «un programma del venerdì sera»).
+      word: String.raw`programm[ai]\b`,
+      meta: [
+        String.raw`codic[ei]\b|calcolator\w*|informatic\w*|simula\w*|algoritm\w*`,
+        String.raw`(?:mondo|realt[aà]|universo|vita|anima|mente|destino)(?![\p{L}])[^.!?\n]{0,40}(?<![\p{L}])(?:è|sia|era|fosse|sono)(?: (?:solo|soltanto|tutt[oaie]|un|il|dei|i|parte d[ei]l?|dentro))* programm[ai]\b`,
+        String.raw`\b(?:siamo|siete|sei|sono)(?: (?:solo|soltanto|tutti|un|dei))+ programm[ai]\b`,
+        String.raw`programm[ai] (?:del mondo|della realt[aà]|dell[’']universo|che (?:regge|reggono|governa\w*|muov\w*|controlla\w*|comanda\w*|gira\w*|fa (?:girare|funzionare|muovere)))`,
+        String.raw`programm[ai] (?:che )?(?:si|viene|vengono) esegu\w*(?![^.!?\n]{0,24}(?:orchestra|banda|coro|musicist))`,
+      ].join('|'),
+      worldly: [
+        // the radio, the television
+        String.raw`radio\w*|televis\w*|tv\b|trasmission\w*|trasmett\w*|in onda|emittent\w*|canale\b|puntat[ae]\b|conduttor\w*|conduttric\w*|presentator\w*|presentatric\w*|ascoltator\w*|spettator\w*|notiziari\w*`,
+        // music, the theatre
+        String.raw`musical\w*|canzon\w*|concert\w*|orchestr\w*|banda\b|spettacol\w*|teatr\w*|commedi[ae]\b|attor[ei]\b|attric[ei]\b|palco\w*|sipari\w*|cartellon\w*|locandin\w*|cinema\b|ball[oi]\b`,
+        // feasts, races
+        String.raw`fest[ae]\b|festiv\w*|festeggiament\w*|sagr[ae]\b|fier[ae]\b|carneval\w*|procession\w*|gar[ae]\b|corse\b|torne[oi]\b|giostr[ae]\b|serat[ae]\b`,
+        // who is elected, the school, what one means to do
+        String.raw`elezion\w*|elettoral\w*|sindac\w*|scolastic\w*|scuol[ae]\b|lezion[ei]\b|viaggi\w*|gita\b`,
+        String.raw`(?:in|fuori) programma\b|cambi\w* (?:di )?programma\b|programm[ai] (?:di (?:governo|lavor[oi]|studi[oi]?|restaur[oi])|per (?:oggi|domani|stasera|la|il|le|i|l[’']|lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica)|del(?:la)? (?:giornata|giorno|sera|settimana|lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica))`,
+      ].join('|'),
+    },
+  ],
+};
+
+/** The words with two lives of a language (`META_TWOFOLD`) a text uses as the Council's table does: the first, or undefined. */
+function twofoldBreak(text: string, lang: WorldLanguage): string | undefined {
+  for (const t of META_TWOFOLD[lang] ?? []) {
+    if (!new RegExp(String.raw`\b(?:${t.word})`, 'i').test(text)) continue;
+    const said = (what: string) => new RegExp(String.raw`(?<![\p{L}])(?:${what})`, 'iu');
+    for (const sentence of text.split(/(?<=[.!?…])\s+|\n+/)) {
+      const m = new RegExp(String.raw`\b(?:${t.word})`, 'i').exec(sentence);
+      if (m && (said(t.meta).test(sentence) || !said(t.worldly).test(sentence))) return m[0];
+    }
+  }
+  return undefined;
+}
 
 /** The languages the filter reads for a world: its own, Italian and English (D34.5), each once. */
 export function metaLanguages(world: WorldLanguage = DEFAULT_LANGUAGE): WorldLanguage[] {
@@ -103,6 +154,8 @@ export function metaBreak(text: string, words: string[] = [], world: WorldLangua
   for (const lang of metaLanguages(world)) {
     const m = metaRe(lang, world)?.exec(text);
     if (m) return m[0];
+    const two = twofoldBreak(text, lang);
+    if (two) return two;
   }
   return glossaryBreak(text, words, world);
 }

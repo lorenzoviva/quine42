@@ -22,11 +22,9 @@ import type { LibraryGenre } from './library';
 /** The structures a call of the review says of, and the individuals a call of the repertoire writes for. */
 export const REVIEW_BATCH = 10;
 export const REPERTOIRE_BATCH = 6;
-/** The director's steps of a round, at most (a universe of the study asks 60-100). */
-export const ROUND_LIBRARY_STEPS = 160;
 
 export interface LibraryRoundOptions {
-  /** The director's steps at most in this run (default `ROUND_LIBRARY_STEPS`). */
+  /** The director's steps at most in this run (default all the library lacks, T818: the ceiling stops it). */
   max?: number;
   /**
    * Only the director's steps of these genres (T678, `--generi`: `rides`, the vehicles of the setting a library of before lacks), without the
@@ -44,7 +42,7 @@ export async function* libraryRoundSteps(k: Kernel, o: LibraryRoundOptions, done
   const log = (l: string) => o.log?.(l);
   if (o.genres) {
     log(`giro della libreria, solo: ${o.genres.join(', ')}`);
-    yield* libraryDirectorSteps(k, o.max ?? ROUND_LIBRARY_STEPS, done, new Set(o.genres));
+    yield* libraryDirectorSteps(k, o.max ?? Infinity, done, new Set(o.genres));
     return;
   }
   const roleless = k.structuresWithoutRole().map((r) => r.concept);
@@ -75,5 +73,5 @@ export async function* libraryRoundSteps(k: Kernel, o: LibraryRoundOptions, done
     if (done.has(id)) continue;
     yield { id, run: async () => (log(`  ${(await k.peopleOfKind(kind)) ? 'un nucleo' : 'nessun nucleo'} con chi è «${kind.name}»`), true) };
   }
-  yield* libraryDirectorSteps(k, o.max ?? ROUND_LIBRARY_STEPS, done);
+  yield* libraryDirectorSteps(k, o.max ?? Infinity, done);
 }

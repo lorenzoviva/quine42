@@ -8,7 +8,7 @@
 // One folder (`universes/.coda/`, ignored by git), one file per state of a request:
 //   <id>.richiesta.json   waiting (what QueueAiModels sent: provider, agent, task, system, prompt, schema…)
 //   <id>.presa.json       taken by the process (copied where nothing is, so two processes never take the same)
-//   <id>.risposta.json    answered: { text } or { errore }, with `usage` when the CLI says it
+//   <id>.risposta.json    answered: { text } or { errore }, with `usage` and the `model` that answered when the CLI says them
 //   servitore-<provider>.json   the heartbeat of the process that serves that provider ({ tempo, pid })
 // Ids sort by time: the oldest request is served first.
 
@@ -17,7 +17,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { constants, promises as fs } from 'node:fs';
 import path from 'node:path';
-import { CLI_EFFORTS, CLI_MODELS, QUEUE_SECRET_HEADER, SUBSCRIPTIONS, type Provider, type QueuedAnswer } from '../src/kernel/ai/subscription';
+import { answeringModelOf, CLI_EFFORTS, CLI_MODELS, QUEUE_SECRET_HEADER, SUBSCRIPTIONS, type Provider, type QueuedAnswer } from '../src/kernel/ai/subscription';
 import { clampMaxOutputTokens } from '../src/kernel/ai/models';
 import { maxOutputTokensFor } from '../src/kernel/coefficients';
 import { accessRefusal } from './geminiProxy';
@@ -103,7 +103,7 @@ export async function look(dir: string, id: string): Promise<QueuedAnswer> {
   if (await exists(file(dir, id, 'presa'))) return { stato: 'in corso' };
   const answer = file(dir, id, 'risposta');
   if (await exists(answer)) {
-    let a: { text?: unknown; errore?: unknown; truncated?: unknown; usage?: QueuedAnswer['usage'] } = {};
+    let a: { text?: unknown; errore?: unknown; truncated?: unknown; model?: unknown; usage?: QueuedAnswer['usage'] } = {};
     try {
       a = JSON.parse(await fs.readFile(answer, 'utf8'));
     } catch {
@@ -111,7 +111,7 @@ export async function look(dir: string, id: string): Promise<QueuedAnswer> {
     }
     await withdraw(dir, id);
     if (a.truncated === true) return { stato: 'fallita', truncated: true, errore: typeof a.errore === 'string' ? a.errore : 'risposta tagliata dal tetto', ...(a.usage ? { usage: a.usage } : {}) };
-    if (typeof a.text === 'string' && a.text) return { stato: 'fatta', text: a.text, ...(a.usage ? { usage: a.usage } : {}) };
+    if (typeof a.text === 'string' && a.text) return { stato: 'fatta', text: a.text, ...(answeringModelOf(a.model) ? { model: answeringModelOf(a.model) } : {}), ...(a.usage ? { usage: a.usage } : {}) };
     return { stato: 'fallita', errore: typeof a.errore === 'string' ? a.errore : 'risposta vuota', ...(a.usage ? { usage: a.usage } : {}) };
   }
   return { stato: 'fallita', errore: 'richiesta sconosciuta' };
@@ -149,7 +149,7 @@ export async function take(dir: string, provider: Exclude<Provider, 'api'>): Pro
 }
 
 /** The serving process: the answer of a taken request (dropped if the game withdrew it meanwhile). */
-export async function answer(dir: string, id: string, a: { text?: string; errore?: string; truncated?: boolean; usage?: QueuedAnswer['usage'] }): Promise<boolean> {
+export async function answer(dir: string, id: string, a: { text?: string; errore?: string; truncated?: boolean; model?: string; usage?: QueuedAnswer['usage'] }): Promise<boolean> {
   if (!safeId(id) || !(await exists(file(dir, id, 'presa')))) return false;
   await writeAtomic(file(dir, id, 'risposta'), a);
   await fs.rm(file(dir, id, 'presa'), { force: true });

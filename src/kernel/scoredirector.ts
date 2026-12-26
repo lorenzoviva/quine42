@@ -44,7 +44,7 @@ export class ScoreDirector {
   blocked(): string | undefined {
     if (this.k.ai.name === 'offline') return 'i modelli sono locali: il Musicista non scrive';
     if (this.stopped) return 'il budget dei brani è finito';
-    const max = this.k.config.ai.maxPieces ?? 8;
+    const max = this.k.budgetCap('maxPieces');
     if (this.used >= max) return `il Musicista ha già scritto i ${max} brani di questa sessione`;
     if (this.k.coefficients().pieces <= 0) return 'il master ha spento i brani nuovi';
     return undefined;
@@ -65,7 +65,7 @@ export class ScoreDirector {
 
   /** Called every few seconds: starts the next piece if idle. */
   pump(): void {
-    if (!this.active || this.busy || this.k.generationHeld || this.k.paceHeld() || this.used >= (this.k.config.ai.maxPieces ?? 8) || this.k.time < this.nextAt || this.k.coefficients().pieces <= 0) return;
+    if (!this.active || this.busy || this.k.generationHeld || this.k.paceHeld() || this.used >= this.k.budgetCap('maxPieces') || this.k.time < this.nextAt || this.k.coefficients().pieces <= 0) return;
     const req = this.missing()[0];
     if (req) void this.make(req);
   }

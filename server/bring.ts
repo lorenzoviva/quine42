@@ -21,6 +21,7 @@ import { cellarVoxels, MODELS_DIR, MODELS_INDEX, vptOf, withRoot } from '../src/
 import { metaBreak } from '../src/kernel/fourthwall';
 import { cleanText, handmadeSummary, type HandmadeCard, type HandmadeProgram, type HandmadeSummary } from '../src/kernel/handmade';
 import { portedFiles } from '../src/kernel/migrations';
+import { LIVED_FILES, livedIn } from '../src/kernel/lived';
 import { UNIVERSE_NAME_RE } from '../src/kernel/paths';
 import type { CardChoice, FileMap } from '../src/kernel/types';
 import { contractOf, KERNEL_CONTRACT, showContract, universeKernels } from '../src/kernel/version';
@@ -75,10 +76,16 @@ function contractIn(universeJson: string | undefined): { contract?: string; kern
   return k ? { contract: showContract(contractOf(k.version)), kernel: `${k.version.major}.${k.version.minor}.${k.version.patch}` } : { kernel: String(raw.kernel ?? '?') };
 }
 
-/** Whether a universe has a Genesis behind it: a commit of the Council that says so (as `needsGenesis` reads the history). */
+/** Whether a universe has a Genesis behind it: a commit of the Council that says so, or a world lived in without one (as `Kernel.needsGenesis` reads it, T818). */
 async function hasGenesis(root: string): Promise<boolean> {
   const out = await runGit(root, ['log', '-1', '--format=%H', '--grep=^genesi:'], { author: GIT }).catch(() => '');
-  return !!out.trim();
+  if (out.trim()) return true;
+  const files: FileMap = {};
+  for (const rel of LIVED_FILES) {
+    const text = await readText(path.join(root, rel));
+    if (text !== undefined) files[rel] = text;
+  }
+  return livedIn(files);
 }
 
 /** Whether the choice of the cards is open in this universe now, and why not. */

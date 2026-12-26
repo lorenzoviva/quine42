@@ -62,6 +62,8 @@ export interface InteriorDesign {
   rules: InteriorRule[];
   /** Calls made: one, two when the first answer went back. */
   calls: number;
+  /** The model that wrote it (T818), where its route says it. */
+  by?: string;
 }
 
 /** The schema of the answer: the ids of the catalogue as an enum, so a model that keeps to the schema names only what exists. */
@@ -177,13 +179,14 @@ export async function designInterior(council: Council, req: InteriorDesignReques
   // The functions of the rooms (T592): a complex says them, and the rules may name them (`use`).
   const uses = roomUsesOf(req.seeds);
   const data = { model: req.model, catalogue: ids, ...(strataKeys.length ? { strata: strataKeys } : {}), rooms: req.seeds.flatMap((s) => interiorRooms(s.plan, undefined, undefined, s.of).map((r) => ({ storey: r.storey, kind: r.kind, area: r.area, tiles: r.tiles, ...(r.use ? { use: r.use } : {}) }))) };
+  let by: string | undefined;
   let prompt = `${description}\n\nFurnish this building.`;
   for (let calls = 1; calls <= 2; calls++) {
-    const answer = await council.ask<unknown>('scenographer', INTERIOR_TASK, prompt, interiorSchema(ids, strataKeys, uses), { system, data, ...(opts.chi ? { chi: opts.chi } : {}) });
+    const answer = await council.ask<unknown>('scenographer', INTERIOR_TASK, prompt, interiorSchema(ids, strataKeys, uses), { system, data, onAnswered: (m) => (by = m), ...(opts.chi ? { chi: opts.chi } : {}) });
     const { rules, unknown } = readRules(answer, (id) => known.has(id), knownStrata ? (s) => knownStrata.has(s) : undefined);
     if (rules.length) {
       council.say('scenographer', 'propone', `interni di «${req.name}»: ${rules.length} regole, ${[...new Set(rules.flatMap((r) => r.furniture))].join(', ')}`, undefined, INTERIOR_TASK);
-      return { rules, calls };
+      return { rules, calls, ...(by ? { by } : {}) };
     }
     const why = `no rule the kernel can use: every rule needs ids of the list and a count from 1 to ${INTERIOR_LIMITS.count}${unknown.length ? `; not in the list: ${unknown.join(', ')}` : ''}`;
     council.say('kernel', 'scarta', `interni di «${req.name}»: ${why}`, 'scenographer', INTERIOR_TASK);
