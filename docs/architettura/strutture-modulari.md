@@ -78,8 +78,8 @@
   stanze, la sala è la più grande dell'edificio, non del ritaglio; il numero della regola cresce con la stanza (`USE_ROUND`), un pezzo di
   ogni id prima, a giri; i piani delle regole sono quelli del registro (`complexStoreyAt`, `RoomsOf.storeyOf`, anche per ciò che vede lo
   Scenografo); dopo le regole dello Scenografo o del ruolo il kernel mette le sue per funzione (`Forms.interiorBase`); al più dodici
-  edifici. **I mobili che una funzione deve avere** (T711, ADR-0389): le regole del kernel separano il tavolo dalla sedia (`furniture.ts`, le
-  parole condivise), la cucina e la sala da pranzo hanno anche la sedia, e il numero di una regola è almeno quante cose diverse la libreria ha
+  edifici. **I mobili che una funzione deve avere** (T711, ADR-0389): le regole del kernel separano il tavolo dalla sedia (`furniture.ts`; le
+  parole, e ciò che ogni funzione e ogni zona prende, nei dati: `world.settings → furniture`, `rooms`, ADR-0443, uguali sul server e nei client), la cucina e la sala da pranzo hanno anche la sedia, e il numero di una regola è almeno quante cose diverse la libreria ha
   per la funzione; le regole dello Scenografo di un complesso si completano (`completeUseRules`): una regola della cucina, del soggiorno o della
   sala da pranzo che non nomina un tavolo o una sedia prende il primo della libreria, dopo i suoi, e il suo numero cresce di uno per ognuno,
   e una di quelle funzioni senza una regola sua ha quella del kernel davanti alla prima regola senza funzione, se ha un tavolo o una sedia;

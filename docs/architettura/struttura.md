@@ -63,6 +63,8 @@ src/
                         e il repertorio (`reserve.ts`: `reserveErrors`, `drawNucleus`, `foreignNucleus`, `pickLine`, ADR-0348); da fuori si importano
                         solo `npc/index.ts` e `npc/model.ts` (`tests/npc-architecture.test.ts`)
     societydata.ts      schema, validatore (`societyErrors`) e ripiego sul seme impacchettato per `world.society` (`Manifest.society`, ADR-0425)
+    settingsdata.ts     i cataloghi delle ambientazioni nei dati (`world.settings`, ADR-0443): perché un campo non regge (`themesErrors`, `ridesErrors`, `furnitureErrors`, `roomsErrors`, `SETTINGS_LIMITS`), ciò che dice la copia di un universo sopra il seme (`ridesOf`, `furnishingOf`)
+    wordlists.ts        le parole che riconoscono una cosa dal nome, come dati: parole intere e radici per lingua (`WordsByLanguage`, `namesOne`, `wordsErrors`), mai un'espressione
     graph.ts            il grafo del mondo: nodi (anche `river` e `lake`, ADR-0373) e archi (`bagna`) dai file dell'universo, interrogazioni, controlli
     atlas.ts            l'atlante: regioni geolocalizzate, fiumi e laghi nominati (`AtlasWater`, `watersAt`, `waterSummary`, ADR-0373), direzioni; le regioni del master (`masterRegion`, `regionKind`, ADR-0201)
     relief.ts           il rilievo: Hills di MarkovJunior → livello di ogni casella, mare, acqua piana tra i luoghi (ADR-0048); rilievo vero (`TrueRelief`, `parseRelief`, `readRelief`, `gateEdgeLevel`, `mendPits`, `onTerrace`, `chunkLevelsAt`, `chunkBedAt`, `BandedRelief`, ADR-0256, ADR-0259)
@@ -152,7 +154,7 @@ src/
     worldparts.ts       le parti del mondo (ADR-0243), leggero: il nome dal testo (`worldPartId`, `isWorldPart`), la risposta dello Scultore (`readPartAnswer`), la parte e il modello riscritto (`composePart`), le regole del testo (`worldPartErrors`), chi include che cosa (`partsInUse`, `partUsers`)
     cards.ts            chi paga ogni chiamata, le carte dei contenuti, i loro utilizzi (`world/cards.json`), la collezione (ADR-0056; con `shares` anche quote e impronta); il costo di ogni carta e il server che l'ha misurato (`usd`, `server`, `CardCosts`, ADR-0195)
     heritage.ts         l'eredità dei cloni: catena dei titolari, impronte, quote (ADR-0084)
-    themes.ts           le sette ambientazioni della Genesi, testo modificabile (`WORLD_THEMES`, ADR-0134; frontiera, isole e colonia ADR-0221; il censimento in `docs/temi-censimento.md`)
+    themes.ts           le sette ambientazioni della Genesi, testo modificabile, dal seme impacchettato (`WORLD_THEMES`, `world.settings → themes`, ADR-0443; ADR-0134; frontiera, isole e colonia ADR-0221; il censimento in `docs/temi-censimento.md`)
     gameSetup.ts        la partita scelta alla Genesi: livelli della morte, principio per il Concilio (ADR-0053)
     coefficients.ts     i coefficienti di generazione: quanto spesso ogni agente chiama l'IA, «Low Detail», censimento, stima oraria (ADR-0085)
     wanderers.ts        i viandanti con un id (`me` in singola), il loro stato in `world/players/`, legami e ricordi per id (ADR-0054); l'id da solo

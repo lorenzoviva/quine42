@@ -91,7 +91,7 @@ for (const dir of dirs) {
       return [];
     }
   });
-  const wanted = wantedFurniture(config.complexes === true, config.complexes === true ? usedFunctions(units, ROOM_USES) : undefined);
+  const wanted = wantedFurniture(config.complexes === true, config.complexes === true ? usedFunctions(units, ROOM_USES) : undefined, forms.furnishing.kinds);
   const lacking = furnitureLacking(wanted, catalogue);
   for (const key of lacking) total.set(key, (total.get(key) ?? 0) + 1);
   console.log(`\n${path.basename(dir)} (kernel ${config.kernel ?? '?'}${config.complexes ? ', complessi' : ''}): ${catalogue.length} mobili offerti, vuole ${wanted.length} cose, ne mancano ${lacking.length}: ${lacking.join(', ') || '-'}`);
@@ -102,12 +102,12 @@ for (const dir of dirs) {
   const byUse = USES.map((use) => [use, wanted.filter((k) => k.uses.includes(use) && lacking.includes(k.key)).map((k) => k.key)] as const).filter(([, l]) => l.length);
   if (byUse.length) console.log(`  per funzione, manca: ${byUse.map(([u, l]) => `${u} ${l.join('+')}`).join(' · ')}`);
   if (!rules) continue;
-  const seed = complexSeedInterior(catalogue)?.rules ?? [];
+  const seed = complexSeedInterior(catalogue, forms.furnishing)?.rules ?? [];
   const index = JSON.parse(files['models/index.json'] ?? '{}') as Record<string, { interior?: { rules?: InteriorRule[]; author?: string } }>;
   for (const [id, e] of Object.entries(index)) {
     if (!id.startsWith('complex-')) continue;
     const own = e.interior?.rules ?? [];
-    const done = completeUseRules(own, catalogue, seed);
+    const done = completeUseRules(own, catalogue, seed, forms.furnishing);
     for (const use of ['kitchen', 'living'] as const) {
       // The first rule a room of the function takes: one of its function, or one without (`ruleFor`, a room of any kind), then the kernel's after.
       const first = done.find((r) => r.room !== 'cellar' && !r.storey && !r.area && (r.use === use || !r.use));

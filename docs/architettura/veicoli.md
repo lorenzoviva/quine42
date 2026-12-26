@@ -92,7 +92,7 @@
   su una sella presa).
 - **I mezzi della sua ambientazione e i parcheggiati** (ADR-0364, T678, kernel 0.13.46): nella run 4 della beta ogni libreria aveva 0-1 veicoli
   (`neapolis` lo slittino) e il compositore ne metteva uno in metà degli abitati. **I mezzi di un'ambientazione** (`src/kernel/rides.ts`,
-  puro): `SETTING_RIDES` per ognuno dei sette temi della Genesi (moderno: motorino, moto, bicicletta, utilitaria, barca; medievale: carretto,
+  puro; i dati in `world.settings → rides`, ADR-0443: un universo ha i suoi, il seme è il ripiego): `SETTING_RIDES` per ognuno dei sette temi della Genesi (moderno: motorino, moto, bicicletta, utilitaria, barca; medievale: carretto,
   carro, barca; steampunk: carrozza, velocipede, carretto, battello; futuristico: scooter, moto, taxi, motoscafo; western: carro, calesse,
   diligenza, barca; pirati: scialuppa, gozzo, carretto; spazio: navetta, solo nel vuoto, e rover), al più `RIDES_FLOOR` (5), mai su rotaia (ciò che corre su una linea lo dice il suo tipo di rete, ADR-0420) né
   in volo; un tema scritto a mano `own-land` e `own-water`, che il Narratore nomina (`settingRides`, `Kernel.settingRides`). Ognuno ha la
