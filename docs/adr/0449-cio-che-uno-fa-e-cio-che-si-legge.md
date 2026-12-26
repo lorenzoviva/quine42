@@ -1,4 +1,4 @@
-# ADR-0448 — Ciò che uno fa è ciò che si legge; chi non ha letto dorme lontano dalle porte; un animale ha un modulo della sua specie
+# ADR-0449 — Ciò che uno fa è ciò che si legge; chi non ha letto dorme lontano dalle porte; un animale ha un modulo della sua specie
 
 Data: 2026-12-26 · Stato: accettato · Riferimenti: ADR-0181 (che cosa si indossa), ADR-0348 (la riserva e il repertorio), ADR-0393 (le porte vere,
 che qui si precisa al punto 5), ADR-0425 (`world.society`), ADR-0434 (la gente cammina), ADR-0444 (le famiglie e le loro case), T829 (il mondo fermo

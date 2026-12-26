@@ -5,6 +5,7 @@
 // changes in the places is their lots, where the structures at 16 would not stand on them (`regenerationPlan`). Here what does not need Node:
 // which types, what is asked of the Sculptor, the lots, the steps; the command is tools/generazione/genera.ts.
 
+import { isStockAnimal } from './npc/model';
 import type { Kernel } from './kernel';
 import type { ModelInfo } from './forms';
 import type { ChunkPlan } from './agents/cartography';
@@ -124,7 +125,8 @@ export function wearersOf(k: Kernel, chunks: readonly PlannedChunk[]): Map<strin
   };
   for (const m of k.modules.values()) {
     const man = m.manifest;
-    if (man.kind === 'player') continue;
+    // The seed's stock of animals (T830) wears the seed's models: nothing of this world to sculpt again.
+    if (man.kind === 'player' || isStockAnimal(man)) continue;
     const app = man.appearance;
     // A vehicle of the Council (T573); what is written by hand keeps the class its author gave it.
     const ride = COUNCIL_ORIGINS.has(String(man.origin)) ? vehicleSpecOf(man.vehicle)?.medium : undefined;

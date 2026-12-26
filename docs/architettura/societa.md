@@ -282,20 +282,20 @@
   «Scrivi trama» nel tavolo della situazione (solo il master): titolo, mistero, fino a 8 tappe; `masterPlot` (`cleanText`, giorni 0-4,
   momenti e posti del mondo, `reviewPlot`) e `Kernel.writePlot` (`saveFile` di `world/plots.json`, nessuna chiamata, niente missioni);
   le tappe accadono come quelle del Narratore. «Modifica» sul leggio apre la bibbia nell'editor, solo per il master.
-- **Che cosa uno sta facendo adesso** (T830, ADR-0448; `npc/doing.ts`): `Npc.doing(id)` dà il gesto (`activity`), se è fermo, le parole e se sono
+- **Che cosa uno sta facendo adesso** (T830, ADR-0449; `npc/doing.ts`): `Npc.doing(id)` dà il gesto (`activity`), se è fermo, le parole e se sono
   quelle della sua giornata (`planned`). Fermo al suo impegno: il `does` della scheda («dorme sul letto»). In cammino: dove va («va a dormire»,
   «torna a casa», «va al lavoro», «va in piazza»), dalla via di `npc/walks.ts` o dal compito di `sys.work`. A zonzo: il `does` solo se è cosa di chi
   cammina (`stroll`, `patrol`, `graze`) e non dice un riposo; chi non trova la via «gira lì attorno». Chi segue, aspetta o è a bordo lo dice. Le parole
   sono `doing` in `world.society` (quattro lingue, ripiego sul seme). La leggono l'etichetta (`hoverAt`), il fumetto fra parentesi (una volta per
   fase, quando ci è arrivato), `npc.reply` e `npc.dialogue`; `occasionOf` ne ricava l'occasione della battuta: riposa chi dorme, mangia o legge,
   mai l'ora. Uno specchio conosce solo il gesto. Niente nel kernel legge più `routineNow` per dire che cosa uno fa.
-- **Dove si dorme** (T830, ADR-0448; `npc/bedding.ts`, `Places.lieDown`): un letto è di uno, quello dei piani di sopra di nessuno (non ci si sale); una coppia
+- **Dove si dorme** (T830, ADR-0449; `npc/bedding.ts`, `Places.lieDown`): un letto è di uno, quello dei piani di sopra di nessuno (non ci si sale); una coppia
   lo divide, un lato ciascuno. Senza letto `pickSpot` sceglie fra i punti del pavimento di casa: lungo un muro, almeno una casella da ogni porta (`NpcHost.doorDistance`) e da
   ogni passaggio (un varco stretto fra due muri, letto da `freeAsWay`), 0,9 caselle dagli altri, dove una via arriva; in una casa piccola si
   stringe, la porta è l'ultima cosa che si lascia. Un animale sta accanto alla sua gente. Chi ha un posto lo tiene. Chi va a casa prima che la forma della sua casa ci sia (quella di un complesso
   chiede minuti) ha un posto provvisorio, rifatto quando la casa si vede (`Places.waitsForHome`, `NpcHost.houseComing`); senza casa si dorme all'aperto, lungo un muro e fuori dalla via. Chi va a letto arriva a 0,2
   caselle dal posto; chi si ferma su una soglia si sposta accanto (`aside`). Il banco è [`lab/banco/sonno/`](../../lab/banco/sonno/README.md).
-- **La specie di un animale** (T830, ADR-0448; `npc/animals.ts`): `animalOf` la legge dalla scheda, dall'aspetto, dal mestiere, con le parole di `animals` in
+- **La specie di un animale** (T830, ADR-0449; `npc/animals.ts`): `animalOf` la legge dalla scheda, dall'aspetto, dal mestiere, con le parole di `animals` in
   `world.society`; `animalKindFor` dà il modulo del mondo di quella specie, se no una scorta del seme (tag `stock-animal`: `npc.steed`, `npc.animal`), che
   il catalogo dei luoghi, la riserva e la Fucina non mostrano. Si applica ai nuclei che il Narratore scrive (`ReserveContext.fit`), a chi il master
   dichiara e, all'apertura, al registro e alla riserva (`reviewSociety`, un commit, nessuna chiamata); un gatto che per sbaglio aveva il mestiere dei cani

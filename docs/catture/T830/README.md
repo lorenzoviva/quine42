@@ -1,6 +1,6 @@
 # T830 — ciò che uno fa è ciò che si legge, e nessuno dorme sulla soglia
 
-Kernel 0.14.68 (ADR-0448), sulle copie di `neapolis` e `orichalcum` di T743, da soli e offline, server di sviluppo, Chrome headless con la GPU di questa macchina. Nessuna chiamata ai modelli. Il banco:
+Kernel 0.14.69 (ADR-0449), sulle copie di `neapolis` e `orichalcum` di T743, da soli e offline, server di sviluppo, Chrome headless con la GPU di questa macchina. Nessuna chiamata ai modelli. Il banco:
 [`lab/banco/sonno/`](../../../lab/banco/sonno/README.md). Di notte la luce è tenuta a giorno per vedere.
 
 ## Il gatto (`neapolis`, Cascine del Granturco)

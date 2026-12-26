@@ -65,7 +65,9 @@ export interface Household {
 const namesBed = (text: string, beds: readonly string[]): boolean => text.toLowerCase().split(/[^\p{L}]+/u).some((w) => beds.some((b) => w.startsWith(b) && w.length <= b.length + 1));
 
 /** Where one stands beside a bed (tiles from its middle), the first side first. */
-const BEDSIDES = [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]] as const;
+const BEDSIDES = [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]] as const;
+/** How far the side of a bed may be from a point of the floor of the home (tiles). */
+const BEDSIDE_FLOOR = 0.5;
 
 export class Places {
   constructor(
@@ -150,19 +152,26 @@ export class Places {
   }
 
   /** The bed of one, among those of their home (T830): the one they had, else the first nobody has from theirs on; a couple has one, a side each. */
-  private bedFor(id: Id, identity: Identity, beds: readonly Id[], seed: number): Spot | undefined {
+  private bedFor(id: Id, identity: Identity, beds: readonly Id[], seed: number, floor?: readonly Spot[]): Spot | undefined {
     const { ecs } = this.host;
     const others = this.bedding.others(id, (e) => ecs.alive.has(e));
     const had = this.bedding.of(id)?.bed;
     const order = [...beds.slice(seed % beds.length), ...beds.slice(0, seed % beds.length)];
     const holder = (bed: Id) => others.filter((o) => o.bed === bed);
-    const bed =
-      order.find((b) => holder(b).length === 1 && this.household?.couple(ecs.get(holder(b)[0].id, 'identity'), identity)) ?? order.find((b) => b === had && !holder(b).length) ?? order.find((b) => !holder(b).length);
-    if (bed === undefined) return undefined;
-    const p = ecs.get(bed, 'pos'), z = this.host.floorAt(p.x, p.y);
-    const sides = BEDSIDES.map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy })).filter((s) => !holder(bed).some((o) => Math.hypot(o.x - s.x, o.y - s.y) < 0.3));
-    const side = sides.find((s) => this.host.freeAsWay(s.x, s.y, ROUTE_BODY, z)) ?? sides[0];
-    return this.bedding.take(id, { ...side, bed });
+    // The side one stands at: free, on the floor of the home where that is known, not in a doorway. A bed with none is nobody's: it stands behind a wall.
+    const side = (bed: Id): Spot | undefined => {
+      const p = ecs.get(bed, 'pos'), z = this.host.floorAt(p.x, p.y, ecs.get(id, 'pos').z);
+      return BEDSIDES.map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy })).find(
+        (s) => !holder(bed).some((o) => Math.hypot(o.x - s.x, o.y - s.y) < 0.3) && !this.atDoor(s.x, s.y) && (!floor || floor.some((q) => Math.hypot(q.x - s.x, q.y - s.y) < BEDSIDE_FLOOR)) && this.host.freeAsWay(s.x, s.y, ROUTE_BODY, z),
+      );
+    };
+    const shared = order.filter((b) => holder(b).length === 1 && this.household?.couple(ecs.get(holder(b)[0].id, 'identity'), identity));
+    const free = order.filter((b) => !holder(b).length).sort((a, b) => Number(b === had) - Number(a === had));
+    for (const bed of [...shared, ...free]) {
+      const at = side(bed);
+      if (at) return this.bedding.take(id, { ...at, bed });
+    }
+    return undefined;
   }
 
   /** The ways found go: the ground under them changed (a place laid, left, a tile changed). */
@@ -237,11 +246,11 @@ export class Places {
     };
     // An animal has no bed of its own (T830): it lies beside its people.
     if (asleep && !this.household?.animal(id)) {
-      const flat = own !== undefined ? this.host.homePoints(ch, own) : undefined;
+      const flat = this.host.homePoints(ch, own);
       // Of a household with a home of its own only the beds that are in it (T819): on the floor they walk, in its lot, beside a point of its dwelling.
       const theirs = (e: Id, at: { x: number; y: number; z?: number }, idx: number): boolean => {
         // Not one upstairs, whoever they are (T830): nobody climbs to it, they slept on the floor under it.
-        if (typeof at.z === 'number' && this.host.ecs.has(e, 'fitted') && at.z - this.host.floorAt(at.x, at.y) > 1) return false;
+        if (typeof at.z === 'number' && this.host.ecs.has(e, 'fitted') && at.z - this.host.floorAt(at.x, at.y, p.z) > 1) return false;
         if (own === undefined) return true;
         return flat ? flat.some((q) => Math.hypot(q.x - at.x, q.y - at.y) <= HOME_REACH) : !!ch.lots[own]?.floor.includes(idx);
       };
@@ -254,7 +263,7 @@ export class Places {
         const idx = row * S + col;
         return col >= 0 && row >= 0 && col < S && row < S && onFootTile(idx) && theirs(e, ep, idx);
       });
-      const bed = beds.length ? this.bedFor(id, identity, beds, hh) : undefined;
+      const bed = beds.length ? this.bedFor(id, identity, beds, hh, flat) : undefined;
       if (bed) return bed;
     }
     if (activity === 'hoe') {

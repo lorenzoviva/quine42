@@ -193,14 +193,14 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Animale di scorta
 - **Inglese**: `stock-animal` (tag), `STOCK_ANIMAL`, `isStockAnimal`, `animalKindFor`, `fitAnimal`
-- **Definizione**: un modulo di base del seme per l'animale di una specie che il mondo non ha di suo (`npc.steed` per cavalli, muli e asini, `npc.animal` per gli altri): lo indossa chi il Narratore aveva scritto col modulo di un'altra bestia (T830, ADR-0448). Chi scrive la gente e chi riempie i luoghi non lo vede.
+- **Definizione**: un modulo di base del seme per l'animale di una specie che il mondo non ha di suo (`npc.steed` per cavalli, muli e asini, `npc.animal` per gli altri): lo indossa chi il Narratore aveva scritto col modulo di un'altra bestia (T830, ADR-0449). Chi scrive la gente e chi riempie i luoghi non lo vede.
 - **Dove vive**: `src/kernel/npc/animals.ts`, `universe/modules/npc.animal/`, `universe/modules/npc.steed/`
 - **Da non usare**: «animale generico» (il generico è un modello della libreria)
 - **Fermo**: il tag nei manifest, gli id dei due moduli.
 
 ### Ciò che uno sta facendo
 - **Inglese**: `Doing`, `Npc.doing`, `Doings`; `planned` quando sono le parole della sua giornata
-- **Definizione**: il gesto vero di un individuo adesso, fermo o in cammino e verso dove, con le parole che lo dicono (T830, ADR-0448): una risposta sola per l'etichetta, le battute e i due compiti dei modelli. L'**impegno** è ciò che la sua giornata dice per quell'ora (`routine`), che lo stia facendo o no.
+- **Definizione**: il gesto vero di un individuo adesso, fermo o in cammino e verso dove, con le parole che lo dicono (T830, ADR-0449): una risposta sola per l'etichetta, le battute e i due compiti dei modelli. L'**impegno** è ciò che la sua giornata dice per quell'ora (`routine`), che lo stia facendo o no.
 - **Dove vive**: `src/kernel/npc/doing.ts`, `world.society → words.<lingua>.doing`
 - **Da non usare**: «attività» per l'impegno dell'ora
 - **Fermo**: il componente `activity` (`kind`, `still`).
