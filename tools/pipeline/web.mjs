@@ -458,6 +458,7 @@ export function handleApi(method, rawUrl, body = {}, opts = {}) {
       let runId;
       try { runId = decodeURIComponent(genRunMatch[1]); } catch { return { status: 400, data: { error: 'ID esecuzione non valido' } }; }
       const maxLines = url.searchParams.get('righe');
+      const from = /^(\d{1,9}),(\d{1,9})$/.exec(url.searchParams.get('dalla') ?? '');
       const conf = generatorConf(p.config);
       const logsData = readGeneratorRunLogs(runId, {
         historyFile: p.generatorHistory,
@@ -466,6 +467,7 @@ export function handleApi(method, rawUrl, body = {}, opts = {}) {
         reportFile: p.report,
         provider: conf.provider,
         ...(maxLines ? { maxLines: Number(maxLines) } : {}),
+        ...(from ? { from: { log: Number(from[1]), logCoda: Number(from[2]) } } : {}),
       });
       if (!logsData) return { status: 404, data: { error: `Esecuzione non trovata nella storia: ${runId}` } };
       return { status: 200, data: logsData };
@@ -740,6 +742,7 @@ export function renderHtml() {
     }
     .nav-tabs {
       display: flex;
+      flex-wrap: wrap;
       gap: 6px;
     }
     .tab-btn {
@@ -1204,9 +1207,15 @@ export function renderHtml() {
     .gen-row.selected td { background: rgba(56, 189, 248, 0.14); }
     .gen-kind-ripresa { background: rgba(56, 189, 248, 0.16); color: var(--accent); border-color: rgba(56, 189, 248, 0.4); }
     .gen-kind-ritentativo { background: rgba(248, 113, 113, 0.18); color: var(--red); border-color: rgba(248, 113, 113, 0.45); }
-    .gen-logs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
-    @media (max-width: 1024px) { .gen-logs-grid { grid-template-columns: 1fr; } }
-    .gen-log-pre { max-height: 360px; overflow-y: auto; font-size: 11.5px; }
+    .gen-logs-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+    @media (max-width: 1024px) { .gen-logs-grid { grid-template-columns: minmax(0, 1fr); } }
+    /* The logs lie at the bottom of the window while the history is in view (T815): opening them moves no row. */
+    #gen-logs-panel { position: sticky; bottom: 0; margin-top: 12px; z-index: 5; box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.55); }
+    .gen-log-pre { height: 26vh; min-height: 110px; margin: 0; overflow: auto; font-size: 11.5px; }
+    @media (max-width: 1024px) { .gen-log-pre { height: 11vh; min-height: 64px; } }
+    .gen-log-name { font-size: 12px; color: var(--muted); margin-bottom: 6px; overflow-wrap: anywhere; }
+    .gen-problem-item, .gen-card { overflow-wrap: anywhere; }
+    #gen-history-tbody .badge { white-space: nowrap; }
     .gen-tab-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: middle; background: var(--muted); }
     .gen-tab-dot.st-incorso { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
     .gen-tab-dot.st-errore { background: var(--red); box-shadow: 0 0 6px var(--red); }
@@ -1464,17 +1473,17 @@ export function renderHtml() {
     <!-- VISTA 5: GENERATORE (T814) -->
     <section id="view-generatore" class="view">
       <div class="gen-section">
-        <h3>Adesso <span id="gen-now-badge" class="badge st-dafare">fermo</span> <span id="gen-now-meta" style="font-size:12px; color:var(--muted); font-weight:400;"></span></h3>
-        <div id="gen-now"></div>
+        <h3>Adesso <span id="gen-now-badge" class="badge st-dafare">…</span> <span id="gen-now-meta" style="font-size:12px; color:var(--muted); font-weight:400;"></span></h3>
+        <div id="gen-now"><div style="color:var(--muted); font-size:13px;">Leggo lo stato del generatore…</div></div>
       </div>
 
       <div class="gen-section">
-        <h3>Errori e ritentativi aperti <span id="gen-problems-count" class="badge st-dafare">0</span></h3>
+        <h3>Errori e ritentativi aperti <span id="gen-problems-count" class="badge st-dafare">…</span></h3>
         <div id="gen-problems"></div>
       </div>
 
       <div class="gen-section">
-        <h3>Lista di <code>generazione</code> (<span id="gen-list-count">0</span>)</h3>
+        <h3>Lista di generazione <span id="gen-list-count" class="badge st-dafare">…</span> <span id="gen-list-summary" style="font-size:12px; color:var(--muted); font-weight:400;"></span></h3>
         <div class="table-wrap">
           <table>
             <thead>
@@ -1495,7 +1504,7 @@ export function renderHtml() {
       </div>
 
       <div class="gen-section">
-        <h3>Storia delle esecuzioni (<span id="gen-history-count">0</span>)</h3>
+        <h3>Storia delle esecuzioni <span id="gen-history-count" class="badge st-dafare">…</span></h3>
         <div class="filter-bar">
           <label>Universo:
             <select id="gen-filter-universo" data-focus-key="gen-filter-universo">
@@ -1505,7 +1514,25 @@ export function renderHtml() {
           <span style="font-size:12px; color:var(--muted);">Un clic su una riga apre i due registri dell'esecuzione.</span>
         </div>
 
-        <div id="gen-logs-panel" class="panel" style="display:none; margin-bottom:12px;">
+        <div class="table-wrap" data-scroll-key="gen-history-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Voce</th>
+                <th>Avvio</th>
+                <th>Esito</th>
+                <th>Inizio</th>
+                <th>Durata</th>
+                <th>Passi</th>
+                <th>Settimana</th>
+                <th>Motivo</th>
+              </tr>
+            </thead>
+            <tbody id="gen-history-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="gen-logs-panel" class="panel" style="display:none;">
           <div class="panel-header">
             <span id="gen-logs-title">Registri</span>
             <button type="button" id="btn-gen-close-logs">✕ Chiudi registri</button>
@@ -1513,33 +1540,15 @@ export function renderHtml() {
           <div style="padding:12px;">
             <div class="gen-logs-grid">
               <div>
-                <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">Registro generatore: <code id="gen-log-main-name">—</code></div>
+                <div class="gen-log-name">Registro generatore: <code id="gen-log-main-name">—</code></div>
                 <pre class="code-block gen-log-pre" id="gen-log-main" data-scroll-key="gen-log-main"></pre>
               </div>
               <div>
-                <div style="font-size:12px; color:var(--muted); margin-bottom:6px;">Registro coda CLI: <code id="gen-log-coda-name">—</code></div>
+                <div class="gen-log-name">Registro coda CLI: <code id="gen-log-coda-name">—</code></div>
                 <pre class="code-block gen-log-pre" id="gen-log-coda" data-scroll-key="gen-log-coda"></pre>
               </div>
             </div>
           </div>
-        </div>
-
-        <div class="table-wrap" data-scroll-key="gen-history-table">
-          <table>
-            <thead>
-              <tr>
-                <th>Voce</th>
-                <th>Avvio</th>
-                <th>Inizio</th>
-                <th>Durata</th>
-                <th>Passi</th>
-                <th>Settimana</th>
-                <th>Esito</th>
-                <th>Motivo</th>
-              </tr>
-            </thead>
-            <tbody id="gen-history-tbody"></tbody>
-          </table>
         </div>
       </div>
 
@@ -1620,6 +1629,7 @@ export function renderHtml() {
     let GEN_STATE = null;
     let GEN_SELECTED_ID = null;
     let GEN_FILTER_UNIVERSE = '';
+    let GEN_LOG_FROM = null;
     let OPEN_TASK_ID = null;
     let DOMANDE_CURRENT_ID = null;
     let TODO_DIRTY = false;
@@ -2151,6 +2161,8 @@ export function renderHtml() {
       if (Number.isNaN(d.getTime())) return String(iso);
       return d.toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
     };
+    // The texts of the pipeline say the hours in UTC: on the page they are the PC's, as everywhere else in the tab.
+    const localTimes = (text) => String(text ?? '').replace(/\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?Z/g, (iso) => localTime(iso));
     const fmtDuration = (ms) => {
       if (ms === null || ms === undefined || !Number.isFinite(ms)) return '—';
       const s = Math.max(0, Math.round(ms / 1000));
@@ -2180,11 +2192,13 @@ export function renderHtml() {
       if (!g) return;
       renderGeneratorTabBadge(g.stato);
       const nowMs = Date.parse(g.adesso) || Date.now();
+      // «Adesso» says what it does: an entry that waits after its error is in the list below and on the tab, it does not make a pause a failure.
+      const nowStato = g.stato === 'errore' && !(g.problemi?.rete || g.adessoDettaglio?.spesaApi?.fermo) ? 'fermo' : g.stato;
       const nowBadge = document.getElementById('gen-now-badge');
       if (nowBadge) {
-        const cls = 'badge ' + genStatusClass(g.stato);
+        const cls = 'badge ' + genStatusClass(nowStato);
         if (nowBadge.className !== cls) nowBadge.className = cls;
-        patchText(nowBadge, g.stato);
+        patchText(nowBadge, nowStato);
       }
       const modeText = g.spentoInConfig ? 'spento in config.json' : g.spento ? 'spento dall’autore' : 'acceso';
       const payText = g.api ? 'crediti API' : (g.via === 'diretta' ? 'via diretta' : 'abbonamento (coda)');
@@ -2197,7 +2211,7 @@ export function renderHtml() {
       const beatHtml = coda.servitore
         ? (coda.servitore.vivo
           ? \`<span class="badge st-fatto">coda attiva</span> <small style="color:var(--muted);">pid \${esc(coda.servitore.pid ?? '—')}, battito \${esc(coda.servitore.etaSecondi ?? 0)}s fa (\${esc(localTime(coda.servitore.battito))})</small>\`
-          : \`<span class="badge st-errore">servitore fermo</span> <small style="color:var(--muted);">ultimo battito \${esc(localTime(coda.servitore.battito))}</small>\`)
+          : \`<span class="badge \${det.inCorso && !cur?.script ? 'st-errore' : 'st-dafare'}">servitore fermo</span> <small style="color:var(--muted);">ultimo battito \${esc(localTime(coda.servitore.battito))}</small>\`)
         : \`<span class="badge st-dafare">nessun servitore attivo</span>\`;
 
       const reqListHtml = (items, emptyText) => items && items.length
@@ -2223,7 +2237,7 @@ export function renderHtml() {
           </div>
           <div style="font-size:13px; margin:6px 0;">
             Passo in corso: \${cur.passoCorrente
-              ? \`<code>\${esc(cur.passoCorrente.id)}</code>\${cur.passoCorrente.dal ? \` · dal \${esc(localTime(cur.passoCorrente.dal))} (\${esc(stepElapsed)})\` : ' · ora inizio non nel registro'}\`
+              ? \`<code>\${esc(cur.passoCorrente.id)}</code>\${cur.passoCorrente.dal ? \` · dal \${esc(localTime(cur.passoCorrente.dal))} (\${esc(stepElapsed)})\` : ' · ora inizio non nel registro'}\${cur.passoCorrente.tentativo ? \` <span class="badge st-attesa">tentativo \${esc(cur.passoCorrente.tentativo)} di \${esc(cur.passoCorrente.maxTentativi)}</span>\` : ''}\`
               : '<span style="color:var(--muted);">avvio in corso…</span>'}
           </div>
           \${cur.script
@@ -2240,7 +2254,7 @@ export function renderHtml() {
           ? \`<div style="font-size:12px; margin-top:6px;">Crediti API questo mese: <strong>\${Number(det.spesaApi.speso || 0).toFixed(2)} $</strong>\${det.spesaApi.tetto ? ' / ' + Number(det.spesaApi.tetto).toFixed(2) + ' $' : ''} (\${det.spesaApi.chiamate || 0} chiamate)</div>\`
           : '';
         nowMainHtml = \`<div class="gen-card">
-          <div style="font-size:13px; margin-bottom:6px;"><strong>Motivo fermo:</strong> \${esc(det.attesa || 'in attesa')}</div>
+          <div style="font-size:13px; margin-bottom:6px;"><strong>Motivo fermo:</strong> \${esc(localTimes(det.attesa || 'in attesa'))}</div>
           \${det.riparte ? \`<div style="font-size:13px; margin-bottom:6px;"><strong>Riparte previsto:</strong> \${esc(localTime(det.riparte))} <span style="color:var(--muted);">(\${esc(det.riparteMotivo || '')})</span></div>\` : '<div style="font-size:12px; color:var(--muted); margin-bottom:6px;">Nessuna ripartenza programmata nota.</div>'}
           <div style="font-size:12px; color:var(--muted);">
             Finestra 5 ore: <strong>\${b.sessione !== null && b.sessione !== undefined ? b.sessione + '%' : '—'}</strong> (parte ≥ \${b.sessioneMinima ?? 30}%, ferma &lt; \${b.sessioneArresto ?? 15}%) ·
@@ -2268,15 +2282,15 @@ export function renderHtml() {
       const probItems = [];
       if (pr.rete) {
         probItems.push(\`<div class="gen-problem-item">
-          <strong>Rete giù (\${esc(pr.rete.chiave)})</strong> — \${esc(pr.rete.motivo)} ·
-          dal \${esc(localTime(pr.rete.caduta))} · \${esc(pr.rete.tentativi)} tentativi ·
+          <strong>Rete giù (\${esc(pr.rete.chiave)})</strong> — \${esc(localTimes(pr.rete.motivo))} ·
+          dal \${esc(localTime(pr.rete.caduta))} · \${esc(pr.rete.tentativi)} \${pr.rete.tentativi === 1 ? 'tentativo' : 'tentativi'} ·
           prossimo controllo: <strong>\${esc(localTime(pr.rete.prossimo))}</strong>
         </div>\`);
       }
       for (const e of pr.vociInErrore || []) {
         probItems.push(\`<div class="gen-problem-item">
-          <strong>Voce in errore: \${esc(e.voce)}</strong> — \${esc(e.motivo)}
-          <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">\${e.t ? 'alle ' + esc(localTime(e.t)) : ''}\${e.riprova ? ' · riprova alle <strong>' + esc(localTime(e.riprova)) + '</strong>' : ''}</div>
+          <strong>Voce in errore: \${esc(e.voce)}</strong> — \${esc(localTimes(e.motivo))}
+          <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">\${[e.t ? 'il ' + esc(localTime(e.t)) : '', e.riprova ? 'riprova il <strong>' + esc(localTime(e.riprova)) + '</strong>' : ''].filter(Boolean).join(' · ')}</div>
         </div>\`);
       }
       for (const f of pr.passiFalliti || []) {
@@ -2291,11 +2305,9 @@ export function renderHtml() {
       }
       for (const lim of pr.limiti || []) {
         probItems.push(\`<div class="gen-problem-item \${lim.attiva ? '' : 'warn'}">
-          <strong>Limite \${lim.attiva ? 'attivo' : 'recente'}</strong>\${lim.voce ? ' · ' + esc(lim.voce) : ''} — \${esc(lim.messaggio || '')}
+          <strong>Limite \${lim.attiva ? 'attivo' : 'recente'}</strong>\${lim.voce ? ' · ' + esc(lim.voce) : ''} — \${esc(localTimes(lim.messaggio || ''))}
           <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">
-            \${lim.reset ? 'reset: <strong>' + esc(localTime(lim.reset)) + '</strong>' : ''}
-            \${lim.pausaSecondi ? ' · pausa ~' + esc(fmtDuration(lim.pausaSecondi * 1000)) : ''}
-            \${lim.t ? ' · preso alle ' + esc(localTime(lim.t)) : ''}
+            \${[lim.reset ? 'reset: <strong>' + esc(localTime(lim.reset)) + '</strong>' : '', lim.pausaSecondi ? 'pausa ~' + esc(fmtDuration(lim.pausaSecondi * 1000)) : '', lim.t ? 'preso il ' + esc(localTime(lim.t)) : ''].filter(Boolean).join(' · ')}
           </div>
         </div>\`);
       }
@@ -2305,6 +2317,9 @@ export function renderHtml() {
       // Configured list in serving order
       const list = g.lista || [];
       patchText(document.getElementById('gen-list-count'), String(list.length));
+      const perStato = new Map();
+      for (const item of list) perStato.set(item.stato, (perStato.get(item.stato) || 0) + 1);
+      patchText(document.getElementById('gen-list-summary'), ['in corso', 'errore', 'tetto', 'in attesa', 'finito'].filter((k) => perStato.has(k)).map((k) => perStato.get(k) + ' ' + ({ errore: 'in errore', tetto: 'al tetto', finito: perStato.get(k) === 1 ? 'finita' : 'finite' }[k] || k)).join(' · '));
       const listHtml = list.length ? list.map((item) => \`<tr>
         <td>\${item.indice}</td>
         <td><code>\${esc(item.voce)}</code></td>
@@ -2312,8 +2327,8 @@ export function renderHtml() {
         <td>\${esc(item.script ? 'script ' + item.script : item.rigenera ? 'rigenera ' + item.rigenera : 'genera')}\${item.giro ? ' <small style="color:var(--muted);">(' + esc(item.giro) + ')</small>' : ''}</td>
         <td><span class="badge \${genStatusClass(item.stato)}">\${esc(item.stato)}</span></td>
         <td>\${item.tettoSettimana !== null ? \`\${item.speso}% / \${item.tettoSettimana}%\` : '—'}</td>
-        <td>\${item.passiFatti}\${item.passiFalliti ? \` <span class="badge st-attesa">\${item.passiFalliti} fall.</span>\` : ''}\${item.passiLasciati ? \` <span class="badge st-errore">\${item.passiLasciati} lasc.</span>\` : ''}</td>
-        <td style="font-size:12px; color:var(--muted);">\${esc(item.motivo || '')}\${item.fino ? (item.motivo ? ' · ' : '') + 'fino al ' + esc(localTime(item.fino)) : ''}</td>
+        <td>\${item.script ? '—' : item.passiFatti}\${item.passiFalliti ? \` <span class="badge st-attesa">\${item.passiFalliti} fall.</span>\` : ''}\${item.passiLasciati ? \` <span class="badge st-errore">\${item.passiLasciati} lasc.</span>\` : ''}</td>
+        <td style="font-size:12px; color:var(--muted);">\${esc(localTimes(item.motivo || ''))}\${item.fino ? (item.motivo ? ' · ' : '') + 'fino al ' + esc(localTime(item.fino)) : ''}</td>
       </tr>\`).join('') : '<tr><td colspan="8" style="color:var(--muted);">Nessuna voce in <code>generazione</code>.</td></tr>';
       patchHtml(document.getElementById('gen-list-tbody'), listHtml);
 
@@ -2329,19 +2344,19 @@ export function renderHtml() {
       const filteredHistory = GEN_FILTER_UNIVERSE ? allHistory.filter((r) => r.universo === GEN_FILTER_UNIVERSE) : allHistory;
       patchText(document.getElementById('gen-history-count'), \`\${filteredHistory.length}\${GEN_FILTER_UNIVERSE ? ' / ' + allHistory.length : ''}\`);
       const kindBadge = (r) => {
-        if (r.tipo === 'ritentativo') return \`<span class="badge gen-kind-ritentativo" title="\${esc(r.daMotivo || '')}">⚠ ritentativo #\${r.tentativo ?? 1}</span>\`;
-        if (r.tipo === 'ripresa') return \`<span class="badge gen-kind-ripresa" title="\${esc(r.daMotivo || '')}">↻ ripresa\${r.da ? ' (' + esc(DA_LABEL[r.da] || r.da) + ')' : ''}</span>\`;
+        if (r.tipo === 'ritentativo') return \`<span class="badge gen-kind-ritentativo" title="\${esc(localTimes(r.daMotivo || ''))}">⚠ ritentativo #\${r.tentativo ?? 1}</span>\`;
+        if (r.tipo === 'ripresa') return \`<span class="badge gen-kind-ripresa" title="\${esc(localTimes(r.daMotivo || ''))}">↻ ripresa\${r.da ? ' (' + esc(DA_LABEL[r.da] || r.da) + ')' : ''}</span>\`;
         return '<span class="badge st-dafare">prima</span>';
       };
       const histHtml = filteredHistory.length ? filteredHistory.map((r) => \`<tr class="gen-row\${GEN_SELECTED_ID === r.id ? ' selected' : ''}" data-gen-run="\${esc(r.id)}" onclick="selectGenRun('\${esc(r.id)}')">
         <td><code>\${esc(r.voce)}</code></td>
         <td>\${kindBadge(r)}</td>
+        <td>\${r.esito ? \`<span class="badge \${genStatusClass(r.esito)}">\${esc(r.esito)}</span>\` : '<span class="badge st-dafare">—</span>'}</td>
         <td style="white-space:nowrap;">\${esc(localTime(r.inizio))}</td>
         <td style="white-space:nowrap;">\${esc(fmtDuration(r.durataMs))}</td>
         <td>\${r.passi !== null && r.passi !== undefined ? r.passi : '—'}</td>
         <td>\${r.speso !== null && r.speso !== undefined ? r.speso + '%' : '—'}</td>
-        <td>\${r.esito ? \`<span class="badge \${genStatusClass(r.esito)}">\${esc(r.esito)}</span>\` : '<span class="badge st-dafare">—</span>'}</td>
-        <td style="font-size:12px; color:var(--muted);">\${esc(r.motivo || '')}\${r.riprova ? ' · riprova ' + esc(localTime(r.riprova)) : ''}</td>
+        <td style="font-size:12px; color:var(--muted);">\${esc(localTimes(r.motivo || ''))}\${r.riprova ? ' · riprova ' + esc(localTime(r.riprova)) : ''}</td>
       </tr>\`).join('') : '<tr><td colspan="8" style="color:var(--muted);">Nessuna esecuzione registrata.</td></tr>';
       patchHtml(document.getElementById('gen-history-tbody'), histHtml);
 
@@ -2365,14 +2380,21 @@ export function renderHtml() {
       const panel = document.getElementById('gen-logs-panel');
       if (!id || !panel) return;
       try {
-        const data = await api('GET', '/api/generatore/' + encodeURIComponent(id));
+        // The first line shown stays the first while the log grows, or what one reads would slide up at every refresh; at the bottom it follows.
+        const data = await api('GET', '/api/generatore/' + encodeURIComponent(id) + (GEN_LOG_FROM ? '?dalla=' + GEN_LOG_FROM.log + ',' + GEN_LOG_FROM.logCoda : ''));
         if (GEN_SELECTED_ID !== id) return;
+        const opening = GEN_LOG_FROM === null;
+        GEN_LOG_FROM = { log: data.log?.dalla ?? 0, logCoda: data.logCoda?.dalla ?? 0 };
         panel.style.display = 'block';
+        const showLog = (el, text) => {
+          const follow = opening || el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+          if (patchText(el, text) || opening) { if (follow) el.scrollTop = el.scrollHeight; }
+        };
         patchText(document.getElementById('gen-logs-title'), \`Registri · \${data.voce} (\${data.id})\`);
         patchText(document.getElementById('gen-log-main-name'), data.log ? \`\${data.log.nome} (\${data.log.righe.length}/\${data.log.totaleRighe} righe)\` : 'nessuno');
-        patchText(document.getElementById('gen-log-main'), data.log ? (data.log.righe.join('\\n') || '(vuoto)') : '(nessun registro generatore)');
+        showLog(document.getElementById('gen-log-main'), data.log ? (localTimes(data.log.righe.join('\\n')) || '(vuoto)') : '(nessun registro generatore)');
         patchText(document.getElementById('gen-log-coda-name'), data.logCoda ? \`\${data.logCoda.nome} (\${data.logCoda.righe.length}/\${data.logCoda.totaleRighe} righe)\` : 'nessuno');
-        patchText(document.getElementById('gen-log-coda'), data.logCoda ? (data.logCoda.righe.join('\\n') || '(vuoto)') : '(nessun registro coda)');
+        showLog(document.getElementById('gen-log-coda'), data.logCoda ? (localTimes(data.logCoda.righe.join('\\n')) || '(vuoto)') : '(nessun registro coda)');
       } catch (e) {
         showToast(e.message);
       }
@@ -2380,14 +2402,30 @@ export function renderHtml() {
 
     window.selectGenRun = async function(id) {
       GEN_SELECTED_ID = id;
+      GEN_LOG_FROM = null;
       if (GEN_STATE) renderGenerator(GEN_STATE);
       await loadGeneratorLogs(id);
     };
 
+    // What one looks at stays where it is while the sections above it grow and shrink (T815): the first run in view, or else the section.
+    function keepGenInView(update) {
+      const under = document.querySelector('header.topbar')?.offsetHeight ?? 0;
+      const seen = (el) => { const r = el.getBoundingClientRect(); return r.bottom > under && r.top < window.innerHeight; };
+      const section = Array.from(document.querySelectorAll('#view-generatore .gen-section')).find(seen);
+      const row = window.scrollY > 0 ? Array.from(document.querySelectorAll('#gen-history-tbody [data-gen-run]')).find((el) => el.getBoundingClientRect().top >= under && seen(el)) : null;
+      const key = row?.dataset.genRun;
+      const before = (row ?? section)?.getBoundingClientRect().top;
+      update();
+      if (!window.scrollY || before === undefined) return;
+      const after = key ? Array.from(document.querySelectorAll('#gen-history-tbody [data-gen-run]')).find((el) => el.dataset.genRun === key) : section;
+      const moved = after ? after.getBoundingClientRect().top - before : 0;
+      if (Math.abs(moved) >= 1) window.scrollBy(0, moved);
+    }
+
     async function loadGenerator() {
       try {
         GEN_STATE = await api('GET', '/api/generatore');
-        renderGenerator(GEN_STATE);
+        keepGenInView(() => renderGenerator(GEN_STATE));
         if (GEN_SELECTED_ID) await loadGeneratorLogs(GEN_SELECTED_ID);
       } catch (e) {
         console.error(e);

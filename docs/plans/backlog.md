@@ -10369,7 +10369,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: —
 - Esito: aggiunte storia JSONL del generatore (`.pipeline/generatore-storia.jsonl`, max 2 000 righe) con ricostruzione una tantum dal passato, ora UTC senza millesimi in fondo ai registri di `genera.ts` e `servi.ts`, rotte read-only `GET /api/generatore` e `GET /api/generatore/<esecuzione>`, e scheda «Generatore» in `tools/pipeline/web.mjs` (aggiornamenti con `patchHtml`/`patchText`, richiesta solo a scheda aperta, ore locali); aggiornato `docs/pipeline/README.md`. Sicurezza: nessuna superficie nuova sul server di gioco (solo interfaccia locale `tools/pipeline/web.mjs`; nessun prompt/system/schema esposto dalla coda, `.presa.json` obsolete filtrate, id esecuzione cercato solo nella storia con controllo path in `logsDir`). Verificato con le 9 suite Vitest richieste (`321/321` verdi) e `typecheck` nel suo turno verde; non provato nel browser (affidato a T815: avviare con `PIPELINE_STATE=<cartella-finta> node tools/pipeline/pipeline.mjs web --porta <n>` su una porta diversa da 4242).
 
-### T815 · La scheda «Generatore» vista a schermo — `da fare`
+### T815 · La scheda «Generatore» vista a schermo — `fatto` (`78a5be9e`)
 - Pipeline: claude · sforzo high · stima 1% · approvato · browser · priorità 3
 - Step: —
 - Riavvio: sì
@@ -10383,6 +10383,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Test: i file toccati, `pipeline`, `pipeline-generatore`, `pipeline-web-scroll`; typecheck nel suo turno.
 - Quando è fatto: riga `BROWSER: verificato`, test e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T815`.
 - Dipende da: T814
+- Esito: scheda «Generatore» verificata sulla pagina viva e su una cartella finta (in corso, passo fallito due volte, voce in errore, finestra delle 5 ore e ripresa, rete giù, niente da fare). Corretti con prova: errore falso dei crediti API sull'abbonamento, storia ricostruita con fini e passi sbagliati (quella già scritta si rifà da sola una volta), ripartenza dopo le 5 ore, registri fuori vista, righe e registro che si spostavano agli aggiornamenti, schede fuori dal bordo a 480 px, ore UTC nei testi, limite doppio, stato falso prima della risposta, spesa negativa, tentativo del passo in corso. Aggiunti `lab/banco/generatore/` e `docs/catture/T815/`, aggiornato `docs/pipeline/README.md`. Test mirati e typecheck verdi, suite intera non lanciata. Serve il riavvio della pipeline. Non provato: una generazione vera in corso (oggi non ce n'è).
 
 ### T816 · Due task di Claude insieme senza svuotare la finestra: il conto fino al reset, la guardia, la ripresa — `fatto` (`7ca07093`)
 - Pipeline: neon · sforzo extra · stima 2% · approvato · priorità 2

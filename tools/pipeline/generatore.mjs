@@ -411,6 +411,9 @@ export function weekSpent(progress, reset) {
   return Math.abs(Date.parse(c.reset) - Date.parse(reset)) < 6 * 3_600_000 ? speso : 0;
 }
 
+/** What one run spent of the week, from what its universe had spent at the start: when the week turned in between, what it spent of the new one, never less than nothing. */
+export const runSpent = (speso, speso0 = 0) => round(speso >= speso0 ? speso - speso0 : speso);
+
 /** Whether a universe is out for now: finished, its ceiling reached this week, an error not old enough to try again. */
 export function isOut(entry, nowMs = Date.now()) {
   if (!entry) return false;
@@ -497,7 +500,7 @@ export function settle(state, run, outcome, { speso = 0, reset, nowMs = Date.now
     ...(run.rigenera ? { rigenera: run.rigenera } : {}),
     ...(run.script ? { script: run.script } : {}),
     ...(run.giro ? { giro: run.giro } : {}),
-    esito, ...(motivo ? { motivo } : {}), fine: t, speso: round(speso - (run.speso0 ?? 0)),
+    esito, ...(motivo ? { motivo } : {}), fine: t, speso: runSpent(speso, run.speso0),
   };
   return state;
 }
@@ -578,6 +581,8 @@ export function directCommand(command, repo, { execPath = process.execPath } = {
 /** Maximum number of JSONL lines retained in `.pipeline/generatore-storia.jsonl` (T814). */
 export const MAX_HISTORY_LINES = 2000;
 const MAX_STEP_TRIES = 3;
+/** The most lines of a log the page may keep open from the one it opened at (T815). */
+const MAX_LOG_WINDOW = 2000;
 const DEFAULT_PLACES = 25;
 const GEN_LOG_NAME_RE = /^generatore-([a-z0-9][a-z0-9_-]*)-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z)\.log$/i;
 const SAFE_GEN_LOG_RE = /^generatore-[a-z0-9][a-z0-9._-]{0,160}\.log$/i;
@@ -604,7 +609,10 @@ export function parseLogLineTime(line = '') {
   return m ? m[1] : undefined;
 }
 
-/** Counts completed steps and finds the last step (and its start timestamp, if stamped) in a generator log. */
+/**
+ * Counts completed steps and finds the last step (and its start timestamp, if stamped) in a generator log. The log says a step when it starts:
+ * without an outcome the last one was still in progress, and does not count; `passo … lasciato` is a step not even tried.
+ */
 export function countLogSteps(text = '') {
   const s = String(text ?? '');
   let outcomeSteps;
@@ -614,14 +622,14 @@ export function countLogSteps(text = '') {
   let ultimoPassoDal;
   for (const line of s.split(/\r?\n/)) {
     const pm = /^passo\s+(\S+)/.exec(line);
-    if (pm) {
+    if (pm && !/^passo\s+\S+\s+lasciato:/.test(line)) {
       passoCount++;
       ultimoPasso = pm[1];
       ultimoPassoDal = parseLogLineTime(line);
     }
   }
   return {
-    fatti: outcomeSteps !== undefined ? outcomeSteps : (passoCount > 0 ? passoCount : undefined),
+    fatti: outcomeSteps !== undefined ? outcomeSteps : (passoCount > 0 ? passoCount - 1 : undefined),
     passiAvviati: passoCount,
     ...(ultimoPasso ? { ultimoPasso } : {}),
     ...(ultimoPassoDal ? { ultimoPassoDal } : {}),
@@ -898,16 +906,8 @@ export function reconstructGeneratorHistory({ logsDir, reportFile, provider = 'c
   }
   logRuns.sort((a, b) => a.startMs - b.startMs);
 
-  const rawEvents = [];
-  for (let i = 0; i < logRuns.length; i++) {
-    const r = logRuns[i];
-    // Next run start for the same universe (upper bound when pairing diary end/stop lines).
-    let nextSameMs = Infinity;
-    for (let j = i + 1; j < logRuns.length; j++) {
-      if (logRuns[j].universo === r.universo) { nextSameMs = logRuns[j].startMs; break; }
-    }
-
-    // Match diary start within [-5s, +30s].
+  // The diary's start of each run, within [-5s, +30s] of its log's name.
+  for (const r of logRuns) {
     let dStart;
     let bestStartDiff = Infinity;
     for (let k = 0; k < diary.starts.length; k++) {
@@ -921,7 +921,14 @@ export function reconstructGeneratorHistory({ logsDir, reportFile, provider = 'c
       }
     }
     if (dStart) usedStarts.add(dStart.idx);
+    r.dStart = dStart;
+  }
 
+  const rawEvents = [];
+  for (let i = 0; i < logRuns.length; i++) {
+    const r = logRuns[i];
+    const { dStart } = r;
+    const next = logRuns[i + 1];
     const outcome = readOutcome(r.text);
     const stepsInfo = countLogSteps(r.text);
     const netErr = generatorNetworkError(r.text, outcome);
@@ -955,13 +962,16 @@ export function reconstructGeneratorHistory({ logsDir, reportFile, provider = 'c
       ...(dStart?.speso0 !== undefined ? { speso0: dStart.speso0 } : {}),
     });
 
-    // Match diary stop (`fermo`) or end line belonging to this run.
-    const upperBound = Math.min(nextSameMs, Math.max(r.mtimeMs, r.startMs) + 180_000);
+    // The diary's stop (`fermo`) or end line of this run: the generator does one at a time, so it is the first between this start and the next one's
+    // (T815: not near the log's last write, which a long step leaves an hour behind, nor the end of the run before, written just after this start).
+    const from = dStart?.ms ?? r.startMs;
+    const upTo = next ? (next.dStart?.ms ?? next.startMs) : Infinity;
+    const mine = (d) => d.universo === r.universo && d.ms > from && d.ms <= upTo;
     let dStop;
     for (let k = 0; k < diary.stops.length; k++) {
       if (usedStops.has(k)) continue;
       const ds = diary.stops[k];
-      if (ds.universo === r.universo && ds.ms >= r.startMs && ds.ms <= upperBound) {
+      if (mine(ds)) {
         dStop = { idx: k, ...ds };
         break;
       }
@@ -970,7 +980,7 @@ export function reconstructGeneratorHistory({ logsDir, reportFile, provider = 'c
     for (let k = 0; k < diary.ends.length; k++) {
       if (usedEnds.has(k)) continue;
       const de = diary.ends[k];
-      if (de.universo === r.universo && de.ms >= r.startMs && de.ms <= upperBound) {
+      if (mine(de)) {
         dEnd = { idx: k, ...de };
         break;
       }
@@ -980,11 +990,12 @@ export function reconstructGeneratorHistory({ logsDir, reportFile, provider = 'c
       if (dStop.ms <= dEnd.ms) dEnd = undefined;
       else dStop = undefined;
     }
+    // The diary says an end just after the start that came with it: one run ends before the next begins.
+    const endOf = (d) => (next && d.ms >= next.startMs ? { t: next.startIso, ms: next.startMs - 0.5 } : { t: d.t, ms: d.ms });
     if (dStop) {
       usedStops.add(dStop.idx);
       rawEvents.push({
-        t: dStop.t,
-        ms: dStop.ms,
+        ...endOf(dStop),
         ord: 1,
         evento: 'fermata',
         id: r.id,
@@ -999,10 +1010,10 @@ export function reconstructGeneratorHistory({ logsDir, reportFile, provider = 'c
     } else if (dEnd) {
       usedEnds.add(dEnd.idx);
       const esito = netErr ? 'rete' : (outcome?.esito ?? dEnd.esito);
-      const motivo = netErr ?? outcome?.motivo ?? dEnd.motivo ?? codaInfo.fermo?.messaggio;
+      // Why the queue stopped says nothing of a run that finished.
+      const motivo = netErr ?? outcome?.motivo ?? dEnd.motivo ?? (esito === 'finito' ? undefined : codaInfo.fermo?.messaggio);
       rawEvents.push({
-        t: dEnd.t,
-        ms: dEnd.ms,
+        ...endOf(dEnd),
         ord: 1,
         evento: 'fine',
         id: r.id,
@@ -1013,7 +1024,7 @@ export function reconstructGeneratorHistory({ logsDir, reportFile, provider = 'c
         esito,
         ...(motivo ? { motivo } : {}),
         ...(stepsInfo.fatti !== undefined ? { passi: stepsInfo.fatti } : {}),
-        ...(dEnd.speso !== undefined ? { speso: dEnd.speso } : {}),
+        ...(dEnd.speso >= 0 ? { speso: dEnd.speso } : {}), // under zero the week had turned: not known
       });
     } else {
       const endMs = Math.max(r.startMs, r.mtimeMs);
@@ -1048,12 +1059,31 @@ export function reconstructGeneratorHistory({ logsDir, reportFile, provider = 'c
     const { ms: _ms, ord: _ord, ...ev } = raw;
     if (ev.evento === 'partenza') {
       const cls = classifyStart(finalized, ev.voce);
-      finalized.push({ ...ev, ...cls });
+      finalized.push({ ...ev, ...cls, ricostruito: true });
     } else {
-      finalized.push(ev);
+      finalized.push({ ...ev, ricostruito: true });
     }
   }
   return finalized.length > maxLines ? finalized.slice(-maxLines) : finalized;
+}
+
+/**
+ * The history that T814 reconstructed (its stops do not say what they spent, those recorded live do, and nothing says `ricostruito`) gave some
+ * runs the end of another, or none: done again once from the same logs and diary (T815). What the reconstruction does not have stays as it was.
+ */
+function repairReconstructed(events, opts) {
+  if (!events.some((e) => e.evento === 'fermata' && e.speso === undefined && !e.ricostruito)) return undefined;
+  const again = reconstructGeneratorHistory(opts);
+  const before = new Map(events.filter((e) => e.id).map((e) => [`${e.id} ${e.evento}`, e]));
+  const ids = new Set(again.map((e) => e.id).filter(Boolean));
+  const said = new Set(again.filter((e) => !e.id).map((e) => `${e.t} ${e.evento}`));
+  const rebuilt = again.map((e) => {
+    const old = before.get(`${e.id} ${e.evento}`);
+    return { ...e, ...(e.evento === 'fermata' && old?.speso !== undefined ? { speso: old.speso } : {}), ...(e.evento === 'fine' && old?.riprova ? { riprova: old.riprova } : {}) };
+  });
+  const kept = events.filter((e) => (e.id ? !ids.has(e.id) : !said.has(`${e.t} ${e.evento}`)))
+    .map((e) => (e.evento === 'fermata' && e.speso === undefined ? { ...e, ricostruito: true } : e));
+  return [...rebuilt, ...kept].map((e, i) => ({ e, i })).sort((a, b) => (Date.parse(a.e.t) - Date.parse(b.e.t)) || (a.i - b.i)).map(({ e }) => e);
 }
 
 /**
@@ -1061,7 +1091,12 @@ export function reconstructGeneratorHistory({ logsDir, reportFile, provider = 'c
  * Writes `historyFile` only if reconstructed events are non-empty; never throws if disk is read-only.
  */
 export function ensureGeneratorHistory({ historyFile, logsDir, reportFile, provider = 'claude', maxLines = MAX_HISTORY_LINES, excludeIds } = {}) {
-  if (historyFile && fs.existsSync(historyFile)) return readGeneratorHistory(historyFile);
+  if (historyFile && fs.existsSync(historyFile)) {
+    const events = readGeneratorHistory(historyFile);
+    const repaired = repairReconstructed(events, { logsDir, reportFile, provider, maxLines, excludeIds });
+    if (repaired) writeGeneratorHistory(historyFile, repaired, maxLines);
+    return repaired ?? events;
+  }
   const events = reconstructGeneratorHistory({ logsDir, reportFile, provider, maxLines, excludeIds });
   if (events.length > 0 && historyFile) writeGeneratorHistory(historyFile, events, maxLines);
   return events;
@@ -1424,7 +1459,7 @@ export class Generator {
         ...(run.rigenera ? { rigenera: run.rigenera } : {}),
         ...(run.script ? { script: run.script } : {}),
         ...(run.giro ? { giro: run.giro } : {}),
-        esito: 'rete', motivo: net, fine: t, speso: round(speso - (run.speso0 ?? 0)),
+        esito: 'rete', motivo: net, fine: t, speso: runSpent(speso, run.speso0),
       };
       this.recordHistory({
         t,
@@ -1502,7 +1537,7 @@ export class Generator {
       ...(run.rigenera ? { rigenera: run.rigenera } : {}),
       ...(run.script ? { script: run.script } : {}),
       ...(run.giro ? { giro: run.giro } : {}),
-      esito: 'fermato', motivo, fine: t, speso: round(speso - (run.speso0 ?? 0)),
+      esito: 'fermato', motivo, fine: t, speso: runSpent(speso, run.speso0),
     };
     this.recordHistory({
       t,
@@ -1540,7 +1575,7 @@ export class Generator {
         lines.push(`  ripara ${s.corrente.universo} (script ${s.corrente.script}) dal ${s.corrente.dal} (processo ${s.corrente.pid}), log ${s.corrente.log}`);
       } else {
         const speso = weekSpent(this.progressOf(s.corrente.universo, kindOf(s.corrente)), reset);
-        lines.push(`  ${s.corrente.rigenera ? regenPhrase(s.corrente.rigenera) : 'genera'} ${s.corrente.universo}${s.corrente.giro ? ` (giro ${s.corrente.giro})` : ''} dal ${s.corrente.dal} (processo ${s.corrente.pid}), tetto ${s.corrente.tetto} %, speso ${round(speso - (s.corrente.speso0 ?? 0))} % in questa esecuzione, log ${s.corrente.log}`);
+        lines.push(`  ${s.corrente.rigenera ? regenPhrase(s.corrente.rigenera) : 'genera'} ${s.corrente.universo}${s.corrente.giro ? ` (giro ${s.corrente.giro})` : ''} dal ${s.corrente.dal} (processo ${s.corrente.pid}), tetto ${s.corrente.tetto} %, speso ${runSpent(speso, s.corrente.speso0)} % in questa esecuzione, log ${s.corrente.log}`);
       }
     } else if (s.attesa) lines.push(`  fermo: ${s.attesa}`);
     const spend = this.apiSpend();
@@ -1693,7 +1728,8 @@ export function generatorQuickStatus({ config = {}, stateFile, switchFile, netSt
   if (net?.stato === 'giu') return 'errore';
   const universesDir = repo ? path.resolve(repo, conf.cartellaUniversi) : undefined;
   const spend = universesDir ? apiSpend(readApiLedger(path.join(universesDir, '.queue', API_LEDGER)), conf, nowMs) : undefined;
-  if (spend?.illeggibile || spend?.fermo) return 'errore';
+  // The API's credits hold the generator back only when it pays with them: on the subscription, credits finished last month are no error (T815).
+  if (conf.api && (spend?.illeggibile || spend?.fermo)) return 'errore';
   const list = Array.isArray(config.generazione) ? config.generazione : [];
   for (const u of list) {
     if (entryError(u)) return 'errore';
@@ -1714,7 +1750,7 @@ export function buildGeneratorSnapshot({ config = {}, stateFile, switchFile, his
   const spento = Boolean(switchInfo?.spento);
   const b = budget?.[conf.provider] ?? {};
   const resetSettimana = b.resetSettimana;
-  const sessionCounter = (b.contatori ?? []).find((c) => c.finestra === '5 ore' || c.finestra === 'sessione');
+  const sessionCounter = (b.contatori ?? []).filter((c) => c.finestra === '5h' && c.reset).sort((x, y) => x.residuo - y.residuo)[0];
   const resetSessione = sessionCounter?.reset ?? null;
   const netKey = netKeyOf(conf.provider, config);
   const net = netStateFile ? networkEntry(netKey, { stateFile: netStateFile }) : undefined;
@@ -1822,9 +1858,10 @@ export function buildGeneratorSnapshot({ config = {}, stateFile, switchFile, his
     const stepsInfo = countLogSteps(logText);
     const doneSet = new Set(prog?.passi ?? []);
     const activeStepId = stepsInfo.ultimoPasso && !doneSet.has(stepsInfo.ultimoPasso) ? stepsInfo.ultimoPasso : (stepsInfo.ultimoPasso ?? null);
-    const passoCorrente = activeStepId ? { id: activeStepId, dal: stepsInfo.ultimoPassoDal ?? null } : null;
+    const falliti = activeStepId && !doneSet.has(activeStepId) ? Number(prog?.tries?.[activeStepId]) || 0 : 0;
+    const passoCorrente = activeStepId ? { id: activeStepId, dal: stepsInfo.ultimoPassoDal ?? null, ...(falliti ? { tentativo: falliti + 1, maxTentativi: MAX_STEP_TRIES } : {}) } : null;
     const spesoSettimana = liveRun.script ? 0 : weekSpent(prog, resetSettimana);
-    const spesoEsecuzione = round(spesoSettimana - (liveRun.speso0 ?? 0));
+    const spesoEsecuzione = runSpent(spesoSettimana, liveRun.speso0);
     liveDetail = {
       id: liveRun.id ?? (logPath ? path.basename(logPath).replace(/^generatore-|\.log$/g, '') : voce),
       voce,
@@ -1842,6 +1879,7 @@ export function buildGeneratorSnapshot({ config = {}, stateFile, switchFile, his
       spesoSettimana,
       spesoEsecuzione,
       passiFatti: Array.isArray(prog?.passi) ? prog.passi.length : (stepsInfo.fatti ?? 0),
+      passiEsecuzione: Array.isArray(prog?.passi) && Number.isInteger(liveRun.passi0) ? Math.max(0, prog.passi.length - liveRun.passi0) : (stepsInfo.fatti ?? 0),
       passoCorrente,
       fasi: buildPhases(prog, matchedEntry, activeStepId, logText),
     };
@@ -1859,7 +1897,7 @@ export function buildGeneratorSnapshot({ config = {}, stateFile, switchFile, his
     if (!qText) continue;
     const parsed = parseQueueLog(qText, { id: r.id, voce: r.voce, universo: r.universo });
     for (const lim of parsed.limiti) {
-      const k = `${r.id}|${lim.reset}`;
+      const k = lim.reset; // the subscription has one window: the runs that met the same limit say it once
       if (limitSeen.has(k)) continue;
       limitSeen.add(k);
       const resetMs = Date.parse(lim.reset);
@@ -1870,7 +1908,7 @@ export function buildGeneratorSnapshot({ config = {}, stateFile, switchFile, his
       }
     }
   }
-  if (spend?.fermo) {
+  if (conf.api && spend?.fermo) {
     limiti.unshift({
       id: null,
       voce: null,
@@ -1927,7 +1965,7 @@ export function buildGeneratorSnapshot({ config = {}, stateFile, switchFile, his
     }
   }
 
-  const hasError = !liveRun && (vociInErrore.length > 0 || net?.stato === 'giu' || Boolean(spend?.illeggibile || spend?.fermo));
+  const hasError = !liveRun && (vociInErrore.length > 0 || net?.stato === 'giu' || Boolean(conf.api && (spend?.illeggibile || spend?.fermo)));
   const stato = liveRun ? 'in corso' : hasError ? 'errore' : 'fermo';
 
   const universeSet = new Set();
@@ -1937,6 +1975,8 @@ export function buildGeneratorSnapshot({ config = {}, stateFile, switchFile, his
   const logsRoot = logs ? path.resolve(logs) : null;
   const storia = runs.map((r) => ({
     ...r,
+    // The run in progress says its steps and its week as they come, not only at its end.
+    ...(r.esito === 'in corso' && liveDetail ? { passi: r.passi ?? liveDetail.passiEsecuzione, speso: r.speso ?? liveDetail.spesoEsecuzione } : {}),
     haLog: Boolean(logsRoot && ((r.log && fs.existsSync(path.join(logsRoot, path.basename(r.log)))) || (r.logCoda && fs.existsSync(path.join(logsRoot, path.basename(r.logCoda)))))),
   }));
 
@@ -1954,7 +1994,7 @@ export function buildGeneratorSnapshot({ config = {}, stateFile, switchFile, his
       inCorso: Boolean(liveRun),
       corrente: liveDetail,
       coda,
-      spesaApi: spend ?? null,
+      spesaApi: conf.api ? spend ?? null : null,
       attesa,
       riparte,
       riparteMotivo,
@@ -1994,7 +2034,7 @@ export function buildGeneratorSnapshot({ config = {}, stateFile, switchFile, his
  * Reads the last lines of the two logs for an execution id looked up strictly in the generator history (or running
  * state) — never from a client-supplied file path (T814). Returns null when the id is not in history.
  */
-export function readGeneratorRunLogs(id, { historyFile, stateFile, logsDir, reportFile, provider = 'claude', maxLines = 200 } = {}) {
+export function readGeneratorRunLogs(id, { historyFile, stateFile, logsDir, reportFile, provider = 'claude', maxLines = 200, from } = {}) {
   const cleanId = String(id ?? '').trim();
   if (!cleanId || !logsDir) return null;
   const state = stateFile ? readJson(stateFile, {}) : {};
@@ -2005,7 +2045,7 @@ export function readGeneratorRunLogs(id, { historyFile, stateFile, logsDir, repo
 
   const limit = Math.max(1, Math.min(500, Math.floor(Number(maxLines) || 200)));
   const root = path.resolve(logsDir);
-  const readSafe = (name) => {
+  const readSafe = (name, first) => {
     if (!name || typeof name !== 'string') return null;
     const base = path.basename(name);
     if (!SAFE_GEN_LOG_RE.test(base)) return null;
@@ -2014,10 +2054,13 @@ export function readGeneratorRunLogs(id, { historyFile, stateFile, logsDir, repo
     if (!fs.existsSync(full)) return null;
     const all = readText(full).replace(/\r\n/g, '\n').split('\n');
     if (all.length && all.at(-1) === '') all.pop();
+    // From the line the page already shows first (T815), as long as what grew after it stays within a bound; else the last ones.
+    const dalla = Number.isInteger(first) && first >= 0 && first < all.length && all.length - first <= MAX_LOG_WINDOW ? first : Math.max(0, all.length - limit);
     return {
       nome: base,
       totaleRighe: all.length,
-      righe: all.slice(-limit),
+      dalla,
+      righe: all.slice(dalla),
     };
   };
 
@@ -2025,7 +2068,7 @@ export function readGeneratorRunLogs(id, { historyFile, stateFile, logsDir, repo
     id: run.id,
     voce: run.voce,
     universo: run.universo,
-    log: readSafe(run.log),
-    logCoda: readSafe(run.logCoda),
+    log: readSafe(run.log, from?.log),
+    logCoda: readSafe(run.logCoda, from?.logCoda),
   };
 }
