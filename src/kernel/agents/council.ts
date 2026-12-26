@@ -4,6 +4,7 @@
 // narrative, graphics, engine and physics disagree.
 
 import { parseJson, TruncatedAnswer, type AiModels, type Schema, type TextCall, type Thinking } from '../ai/models';
+import { answeredBy } from '../ai/usage';
 import { MockAiModels } from '../ai/mock';
 import { keepsNothing, ruleDecisions, settleDecisions, type DecisionCall, type DecisionModels, type Decisions } from '../ai/decisions';
 import { decisionKnob, freeTextDecision, maxOutputTokensFor } from '../coefficients';
@@ -58,6 +59,9 @@ export const AGENTS: Record<AgentId, { name: string; color: string; sigil: strin
 
 export type FeedKind = 'propone' | 'obietta' | 'approva' | 'corregge' | 'scolpisce' | 'scarta' | 'info' | 'errore';
 
+/** Who wrote what the local models answered (T410, T818): the author the entries of the library keep. */
+export const LOCAL_AUTHOR = 'offline';
+
 export interface CallOptions {
   data?: unknown;
   images?: string[];
@@ -76,6 +80,8 @@ export interface CallOptions {
   specialty?: string;
   /** Hears what the call cost (T777: `EngineerRequest`). */
   onRecord?: TextCall['onRecord'];
+  /** Hears who wrote the answer (T818): the model that answered, by whatever route, or `offline` for the local models. Unsaid where the route does not say. */
+  onAnswered?: (by: string) => void;
   /**
    * Only the head of the world, as a task with a focus has it (T786): no whole bible and no catalogue, for a short task that needs the
    * tone and the language and not the list of everything.
@@ -799,13 +805,17 @@ export class Council {
     const cache = CACHED_AGENTS.has(agent);
     const parts = typeof opts.system === 'string' || opts.system === undefined ? [opts.system] : opts.system;
     const { system, breaks } = systemOf([role, COUNCIL_PRINCIPLES, languageBlock(languageOf(this.files)), this.context(agent, !!focus || !!opts.brief)], parts, cache ? '' : focus);
+    let by: string | undefined;
     const call: TextCall = {
       agent,
       task,
       system,
       ...(breaks.length ? { cacheBreaks: breaks } : {}),
       ...(opts.specialty ? { specialty: opts.specialty } : {}),
-      ...(opts.onRecord ? { onRecord: opts.onRecord } : {}),
+      onRecord: (r) => {
+        by = answeredBy(r);
+        opts.onRecord?.(r);
+      },
       ...(opts.freeText ? { freeText: true } : {}),
       prompt: cache && focus ? `${focus}\n\n${prompt}` : prompt,
       ...(cache ? { cache } : {}),
@@ -820,7 +830,10 @@ export class Council {
     };
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        return await models.text(call);
+        const text = await models.text(call);
+        const who = models === this.localAiModels || models.name === LOCAL_AUTHOR ? LOCAL_AUTHOR : by;
+        if (who) opts.onAnswered?.(who);
+        return text;
       } catch (e) {
         if (!(e instanceof TruncatedAnswer)) throw e;
         if (attempt === 0) {

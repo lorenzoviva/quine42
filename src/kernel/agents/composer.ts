@@ -43,6 +43,7 @@ export interface Composed {
   nome: string;
   xml: string;
   suono: SoundPurpose;
+  /** The model that wrote it (T818): the CLI's, the route's; else the one asked. */
   model: string;
   calls: number;
 }
@@ -156,12 +157,13 @@ export async function compose(c: Council, req: ComposeRequest, world: ComposeWor
   const words = wordsOf(c.files);
   let last: { xml?: string; error: string } | undefined;
   let calls = 0;
+  let by = model;
   for (let i = 0; i <= (opts.retries ?? 2); i++) {
     const p = last ? `${prompt}\n\nThe program you wrote:\n${(last.xml ?? '(none)').slice(0, 6000)}\nIt does not pass: ${last.error}\nFix it and answer with the whole program.` : prompt;
     calls++;
     let a: Answer;
     try {
-      a = await c.ask<Answer>('musician', COMPOSE_TASK, p, COMPOSE_SCHEMA, { role: composerRole(c.files), system, model, temperature: 0.8, data: { request: req, world, example }, ...(opts.chi ? { chi: opts.chi } : {}) });
+      a = await c.ask<Answer>('musician', COMPOSE_TASK, p, COMPOSE_SCHEMA, { role: composerRole(c.files), system, model, temperature: 0.8, onAnswered: (m) => (by = m), data: { request: req, world, example }, ...(opts.chi ? { chi: opts.chi } : {}) });
     } catch (e) {
       if (e instanceof BudgetError) throw e;
       last = { error: `la risposta non si legge: ${(e as Error).message.slice(0, 160)}` };
@@ -172,7 +174,7 @@ export async function compose(c: Council, req: ComposeRequest, world: ComposeWor
     const nome = req.nome ?? (typeof a.name === 'string' ? a.name.trim() : '');
     const { suono, error } = purposeOf(a, req, world);
     const errors = error ? [error] : !nome ? ['manca "name"'] : scoreErrors('models/sound-test.xml', xml, nome, suono!.use, words);
-    if (!errors.length) return { nome, xml, suono: suono!, model, calls };
+    if (!errors.length) return { nome, xml, suono: suono!, model: by, calls };
     last = { xml, error: errors.join('; ') };
     c.say('kernel', 'scarta', `«${nome || 'brano'}»: ${last.error.slice(0, 160)}`, 'musician', COMPOSE_TASK);
   }

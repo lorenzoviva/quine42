@@ -10,6 +10,11 @@ import { internalFields, internalSoloIn } from '../internalNames';
 /** One call as the model layer saw it. */
 export interface CallRecord {
   model: string;
+  /**
+   * The model that answered, where `model` is only the name of the route in the log (T818: a subscription's queue, whose CLI chooses or is told
+   * the model). What the world keeps as the author of a program or of an interior (`answeredBy`); the tallies and the prices read `model`.
+   */
+  by?: string;
   agent: string;
   task: string;
   prompt: number;
@@ -82,6 +87,9 @@ export interface UsageFile {
    */
   specialties?: Record<string, Record<string, Tally>>;
 }
+
+/** Who wrote the answer a call records (T818): the model that answered, else the one the call went to. */
+export const answeredBy = (r: Pick<CallRecord, 'model' | 'by'>): string => r.by ?? r.model;
 
 export const USAGE_FILE = 'world/usage.json';
 /** The tokens of a call as the prices read them: the storage of an explicit cache too (T351). */

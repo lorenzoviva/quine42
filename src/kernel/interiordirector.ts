@@ -7,6 +7,7 @@
 import { complexBaseId, complexStoreyAt, roomUseAt } from './complex';
 import { BudgetError } from './ai/models';
 import { designInterior, INTERIOR_TASK, type CataloguePiece, type MeasuredSeed, type StratumOption } from './agents/scenographer';
+import { LOCAL_AUTHOR } from './agents/council';
 import { interiorGap } from './coefficients';
 import { furnishable, pieceOf } from './furnish';
 import { interiorPlan } from './interior';
@@ -100,8 +101,8 @@ export class InteriorDirector {
   /**
    * Asks the Scenografo for a building's interior now and keeps it on its entry; `chi` pays, else the world (`interior.design` is a common
    * task: the interior is part of the type, as its model). A building where nothing could be furnished is not asked for. `error` says that the
-   * call itself failed (the queue, the network), not that the Scenografo found nothing: who asked may try again (T411). `author` is who the
-   * entry says wrote it, if not the world's text model (the regeneration on the queue: the model of the CLI).
+   * call itself failed (the queue, the network), not that the Scenografo found nothing: who asked may try again (T411). The entry says who
+   * answered (T818); `author` is who it says where the route does not (the regeneration on the queue: the model it asked for).
    */
   async make(model: string, chi?: string, author?: string): Promise<{ ok: boolean; summary: string; error?: string }> {
     const k = this.k;
@@ -165,12 +166,15 @@ export class InteriorDirector {
         lacking('invalid', k.lastDiscard('scenographer', INTERIOR_TASK));
         return { ok: false, summary: `Lo Scenografo non ha trovato un interno per «${name}».` };
       }
-      const by = k.ai.name === 'offline' ? 'offline' : (author ?? k.config.ai.textModel ?? k.ai.name);
+      // Who answered (T818), by whatever route; where it does not say, the model whoever asked says, else the world's text model.
+      const by = r.by ?? author ?? k.config.ai.textModel ?? k.ai.name;
       if (!k.setInterior(model, { rules: r.rules, author: by }, `scenografo: ${name}`)) {
         this.skip.add(model);
         lacking('invalid', `l'interno di «${name}» non si è potuto scrivere`);
         return { ok: false, summary: `L'interno di «${name}» non si è potuto scrivere.` };
       }
+      // The local models in a world that has others (no credits, a knob): `wants` would ask it again at once; the next session may.
+      if (by === LOCAL_AUTHOR && k.ai.name !== LOCAL_AUTHOR) this.skip.add(model);
       return { ok: true, summary: `Lo Scenografo ha arredato «${name}» (${r.rules.length} regole).` };
     } catch (e) {
       if (e instanceof BudgetError) this.stopped = true;
