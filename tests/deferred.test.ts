@@ -149,9 +149,12 @@ describe('la generazione differita (T207)', () => {
     expect(genesisCalls).toBeGreaterThan(0);
 
     const second = await generateUniverse({ name: 'ripresa', dir, queue: q, weekly: still, luoghi: 6, modelli: 0, brani: 0, libreria: 0 });
-    expect(second).toEqual({ esito: 'finito', fatti: ['luogo:1,1', 'luogo:0,1', 'luogo:-1,1', 'luogo:-1,0'] });
+    // The places left, each once; then the interior of a structure they wear, where one still lacks it (which place wears one is the seed's).
+    const places = (ids: string[]) => ids.filter((id) => !id.startsWith('interno:'));
+    expect(second.esito).toBe('finito');
+    expect(places(second.fatti)).toEqual(['luogo:1,1', 'luogo:0,1', 'luogo:-1,1', 'luogo:-1,0']);
     expect(q.calls.filter((c) => c.task.startsWith('genesis.')).length).toBe(genesisCalls);
-    expect(progressFile(dir, 'ripresa', { tetto: 10 }).load().passi).toHaveLength(7);
+    expect(places(progressFile(dir, 'ripresa', { tetto: 10 }).load().passi)).toHaveLength(7);
   }, 120_000);
 
   it('al tetto della settimana si ferma; il tetto si rilegge a ogni passo, e ciò che si usa tra due esecuzioni non è suo', async () => {

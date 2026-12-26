@@ -47,6 +47,11 @@ export interface PlacedObject {
   where: Where;
   /** The individual the master declared whom this character is (T376): written by the kernel, never by the Cartographer. */
   individual?: string;
+  /**
+   * The home of an individual in the place (T819, ADR-0444; `PlaceHome`): the lot of their household's house, or, in a complex, which of its
+   * dwellings. Written by the kernel with the household; absent (a plan of before, who the master declared), their home is found by their name.
+   */
+  home?: number;
   /** The name on a shop's sign (T662, ADR-0346): a name of the reserve the kernel gave, read without a call. Written by the kernel, never by the Cartographer. */
   sign?: string;
 }
@@ -181,7 +186,7 @@ export interface ChunkPlan {
    */
   carved?: boolean;
   /**
-   * The mark of the stamps drawn by a program (T780, ADR-0444): true, written by the kernel on every plan it makes; its dungeon and its lair are
+   * The mark of the stamps drawn by a program (T780, ADR-0445): true, written by the kernel on every plan it makes; its dungeon and its lair are
    * drawn by the programs of `world.stamps` on the land the place has (stampprogram.ts); absent, a plan of before, drawn again as it was by the two
    * procedures of the kernel (its things and its edits are per tile).
    */
@@ -223,6 +228,12 @@ export interface ChunkPlan {
    * mark goes. Written only by the kernel.
    */
   unnamed?: true;
+  /**
+   * How many households the place still has room for and the reserve had nobody for (T819, ADR-0444): they come the first time it is loaded with
+   * somebody for them, as a name does. 0 once they are all there, or once a wanderer has seen the place: then nobody comes any more. Absent, a
+   * plan of before. Written only by the kernel.
+   */
+  awaits?: number;
   /**
    * The promise bound to this place (T667, ADR-0351; `world/promises.json`): its id, and `shut` while it is not written: the building of its
    * largest lot stands closed, its door barred (the shell), until the library has what was said; then the mark goes and its people come in,

@@ -10327,6 +10327,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
   3. **Gli abitanti:** chi parla sa che tempo fa dove si trova (una riga nel contesto di `npc.reply` e `npc.dialogue`, in parole del mondo); quando piove forte chi può resta al coperto, se la politica del giorno (ADR-0429) basta a dirlo da Lua. Niente meta-gioco.
   4. **Gli universi già nati** lo prendono solo se il master lo riprende dal seme (ADR-0423): si prova su una copia, e l'esito dice i passi.
 - Test: lo stesso giorno e lo stesso seme danno lo stesso tempo dopo una riapertura e per due viandanti; ogni clima dà solo ciò che gli spetta; vuoto e sotterranei sereni; entro i tetti di `world.ambient_set`; il conto dei token delle battute in `costi.md` se il contesto si allunga.
+- Da `T817` (nel base, `docs/catture/T817/README.md`): da una stanza ciò che cade si vede solo fuori (`src/render/windborne.ts`) e la luce di un modulo sfuma da sé in un secondo (`src/render/steadylights.ts`). Per guardare c'è già il banco `lab/banco/a-schermo` (`SCHERMO.cade('rain')`, `vai`, `entra`, `tieni`): usalo, non rifarlo.
 - Browser: sì — pioggia, neve e nebbia in due regioni di clima diverso, da fuori e da dentro una casa, il passaggio dall'uno all'altro, un abitante a cui si chiede che tempo fa; due foto prima e due dopo. Il suono lo ascolta l'autore, l'esito gli dice come.
 - Versione: se tocca `src/kernel/` sale di uno da quella del base quando chiudi; ADR e voce di sicurezza i primi liberi in quel momento. **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1; ciò che è generato si rigenera.
 - Quando è fatto: verifica nel browser, suite intera e typecheck verdi nei loro turni; righe `CONFINE:` e Sicurezza; commit su `task/T813`.
@@ -10416,7 +10417,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T814
 - Esito: ripristinate in commit separato (`19e05d72`) le norme e i comandi quotidiani di `AGENTS.md`; aggiunti in `7ca07093` conto fino al reset (`limiti.avanzoFinestra.claude: 20`, `storiaSessione`, 75° percentile da `consumi.jsonl` con predefiniti `ritmoSessione`/`durataSessioneOre`), guardia finestra (`limiti.guardiaFinestra.claude: 15`, `checkWindowGuard` con sospensione `guardia`, liberazione turni, diario silenzioso e motivo in `stato`/`PIANO.md`/pagina web), ripresa sui tetti di `limiti` in `capOf`, `limiti.browser: 2` in `holdBack`/`launchCheck`, disaccoppiamento dei test da `config.json` vera, `ADR-0438` e aggiornamenti di `docs/pipeline/README.md`, `docs/pipeline/orchestra.md` e `AGENTS.md`. Verdi tutte le 5 suite richieste + 2 suite UI pipeline (310/310 test) e `typecheck` nel turno; non eseguita la suite completa del gioco né aperta la pagina web nel browser (non richiesti). Sicurezza: nessuna superficie nuova.
 
-### T817 · A schermo: gli effetti e i suoni di T784, la pioggia vista da una stanza, le porte di T810 — `da fare`
+### T817 · A schermo: gli effetti e i suoni di T784, la pioggia vista da una stanza, le porte di T810 — `fatto` (`3c95d877`)
 - Pipeline: claude · sforzo high · stima 2% · approvato · browser · priorità 32
 - Step: 46
 - Confine: verifica (niente primitive nuove; un difetto si corregge dove sta)
@@ -10431,6 +10432,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Versione: se tocca `src/kernel/` sale di uno da quella del base quando chiudi.
 - Quando è fatto: riga `BROWSER: verificato`, foto in `docs/catture/T817/`, test dei file toccati e typecheck verdi; righe `CONFINE:` e Sicurezza; commit su `task/T817`.
 - Dipende da: T784
+- Esito: da una stanza si vede solo fuori con pioggia, neve, cenere e polvere (`windborne.ts`); le luci del componente `light` sfumano in un secondo (`src/render/steadylights.ts`, da 30 lampi al secondo a nessuno); il bagliore di un incantesimo è nel conto di `StrongLights`; in molti `spell:cast` dice dove cade (prima il disegno andava in errore e il suono non partiva); V-077 aggiornata con le prove in `tests/sicurezza/effetti.test.ts`; banco `lab/banco/a-schermo/`; kernel 0.14.63. Sicurezza: nessuna superficie nuova, V-077 estesa a luci e incantesimi; resta fuori un corpo grande e chiaro mostrato e tolto a ogni tick. Difetti descritti e non corretti: `gente-cammina/mondo.ts` apre `aurora` senza idrografia e nei luoghi mai visti compone altro dal gioco (`aurora` `-3,1`: tre case in Node, nessuna nel gioco), quindi le misure di T808 e T810 su quei luoghi non valgono per il gioco; `sidera` `-6,-3#s0` ha un banco a 1,3 caselle davanti alla porta; in `aurora` `-5,7#s0` si raggiungono 32 punti del pavimento su 50. Non provato: la suite intera (turno occupato da T822), i suoni all'orecchio (li ascolta l'autore), l'incantesimo in molti a schermo (solo test).
 
 ### T818 · Una generazione differita finisce il mondo in un giro: i tetti di una partita non la fermano, e prima si fa ciò che si vede alla partenza — `da fare`
 - Pipeline: claude · sforzo high · stima 2% · approvato · priorità 22
@@ -10438,7 +10440,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Confine: kernel (K3 budget: i tetti di sessione e l'ordine dei modelli stanno nel direttore della libreria, `src/kernel/kernel.ts`) → espone: niente
 - Contesto: nasce da `T743` (`docs/catture/T743/README.md`, «Difetti grandi» 1, 2, 5 e 6). Dopo il suo giro di `npm run genera` un universo nuovo ha ancora vagoni e mobili generici: la Fucina si ferma a tre cose (`ai.maxForges`, un tetto pensato per una sessione di gioco), un giro fa al più 40 modelli, e i mezzi stanno in fondo alla fila. Per la vasca e il divano ci sono volute tre riprese a mano. I tre mondi e tutte le risposte vere delle loro Genesi stanno in `H:/projects/rune/.claude/worktrees/mondi-t743/` (`universes/`, `coda-*`): si leggono e si copiano, mai si scrivono.
 - Cosa fare:
-  1. **I tetti.** In una generazione differita `maxForges`, `maxModels`, `maxPieces`, `maxPacks`, `maxCast` e `maxText` non fermano il giro: lo fermano la fine di ciò che manca o la spesa (`--tetto`, in punti della settimana). In partita non cambia niente. `--modelli`, `--brani` e `--libreria` scritti a mano valgono come oggi.
+  1. **I tetti.** In una generazione differita `maxForges`, `maxModels`, `maxPieces`, `maxPacks`, `maxCast` e `maxText` non fermano il giro: lo fermano la fine di ciò che manca o la spesa (`--tetto`, in punti della settimana). In partita non cambia niente. `--modelli`, `--brani` e `--libreria` scritti a mano valgono come oggi. `T819` ne ha aggiunto uno, `HOUSEHOLD_STEPS` in `deferred.ts`: al più dodici chiamate per la gente che manca, contate su tutti i giri dell'universo. Anche quello non lascia un mondo a metà: ai mondi di `T743` mancano 19, 13 e 8 famiglie.
   2. **L'ordine.** Prima ciò che si vede attorno alla partenza e sulle linee che ci passano: case, mezzi, vagoni, mobili delle stanze; poi per distanza. Se la spesa finisce prima, ciò che resta generico è lontano.
   3. **`author`** dice il modello che ha risposto (quello della CLI o della via usata), non quello scritto nelle regolazioni: per modelli, interni e ogni altra voce che lo porta. Le voci già scritte restano come sono.
   4. **La quarta parete** non prende «programma» quando è quello della radio, della festa o del teatro, e continua a prendere quello che si esegue. Lo stesso per le altre parole che nelle risposte vere di `coda-*` hanno rimandato indietro un testo buono.
@@ -10451,7 +10453,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: test e typecheck verdi; `abbonamenti.md` e `concilio.md`; righe `CONFINE:` e Sicurezza; commit su `task/T818`.
 - Dipende da: T743, T819 (gli stessi file: `kernel.ts`, la libreria e la riserva)
 
-### T819 · Un quartiere ha la gente delle sue case: più famiglie dove ci sono più case, e qualcuno vicino alla partenza — `da fare`
+### T819 · Un quartiere ha la gente delle sue case: più famiglie dove ci sono più case, e qualcuno vicino alla partenza — `fatto` (`be095d70`)
 - Pipeline: claude · sforzo extra · stima 3% · approvato · browser · priorità 20
 - Step: —
 - Confine: kernel (K4 derivazione: quale gente della riserva sta in un luogo; K3 budget: quanta se ne regge) e Concilio (quanti nuclei chiedere) → espone: niente
@@ -10468,6 +10470,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Versione: sale di uno da quella del base quando chiudi.
 - Quando è fatto: verifica nel browser, suite e typecheck verdi; `societa.md`, `concilio.md`, `costi.md`; un ADR se la densità cambia ADR-0348; righe `CONFINE:` e Sicurezza; commit su `task/T819`.
 - Dipende da: T743
+- Esito: Un luogo ha una famiglia ogni quattro case (da una a quattro, tetto di 60 persone nei 7 × 7 luoghi attorno), ognuna in una casa sua e senza cognomi ripetuti nello stesso luogo. Qualcuno vive sempre alla partenza o accanto; chi manca arriva solo nei luoghi mai visti. La Genesi e l'arricchimento chiedono i nuclei che servono e il generatore quelli che mancano (`gente:<terra>:<n>`). Corretti anche: i tipi `unique` che lasciavano fuori quasi tutti, chi non trovava una casella attorno a un complesso, le famiglie assegnate a complessi mai posati, il costo della carta di una famiglia contato una volta per membro. Alleggeriti `sys.follow`, `sys.wander`, `sys.physics` e `sys.work`. ADR-0441 (nel base il numero è già preso, va rinumerato), kernel 0.14.63, misure e foto in `docs/catture/T819/`. Manca: i mondi di T743 hanno poca riserva finché non la scrivono l'arricchimento o il generatore. Non provato: la Genesi nuova coi modelli veri, un telefono vero, e in molti la gente è misurata solo in Node. Nella prova con un processore quattro volte più lento, a macchina occupata, `neapolis` non reggeva già prima (3,6 → 2,4 fotogrammi al secondo). Sicurezza: nessuna superficie nuova.
 
 ### T820 · Dalla porta si scende in cantina: il kernel apre la via che il programma ha lasciato chiusa — `fatto` (`c96d7d67`)
 - Pipeline: claude · sforzo extra · stima 3% · approvato · browser · priorità 21
@@ -10494,10 +10497,12 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Confine: kernel (K3 budget: la ricerca della via; K2 invariante: la regola 10) → espone: niente
 - Contesto: nasce da `T743` («Difetti grandi» 8 e 9) e dalle tappe di `T810` (ADR-0436). `routeStep` finisce i suoi nodi attorno a un'ansa del fiume: nella nuova `aurora` 9 punti delle case su 156 restano senza via, e un cane passa 282 secondi su 600 fermo davanti a un punto a cinque caselle, sull'altra riva. La strada c'è sempre. I mondi stanno in `H:/projects/rune/.claude/worktrees/mondi-t743/universes/`: si copiano nel proprio `universes/` con lo stesso nome.
 - Cosa fare:
+  0. **Prima il banco** (trovato da `T817`, `lab/banco/a-schermo/README.md`): `lab/banco/gente-cammina/mondo.ts` apre un universo senza l'elenco dei luoghi già visti (`ChunkStore.keys`) e come se aspettasse la Genesi (`needsGenesis`), quindi senza l'idrografia oltre il visto (ADR-0381). Nei luoghi nuovi di un universo nato prima compone altro dal gioco: nella `aurora` dell'autore (`H:/projects/rune/.claude/worktrees/step8.2A-lab3d/universes/aurora`, si copia e non si scrive) a `-3,1` mette tre case, nel gioco nessuna. Si danno al banco quei due dati come li dà il server e si prova su quel luogo. Poi si rifanno i 9 punti su 156 da cui parte questo task: i mondi di `T743` nascono con l'idrografia, quindi non dovrebbero cambiare, e l'esito lo dice.
   1. **I passaggi come tappe:** ponti, guadi e passerelle che il mondo conosce (ADR-0379, le reti) si provano quando la via diritta finisce i nodi, dal più comodo per chi cammina e per la meta.
   2. **Il costo:** il tick non sale, e una via che non c'è non si cerca di nuovo a ogni passo. Si misura con `gente.ts` prima e dopo, sulla gente di `T819`; accanto girano altri task, quindi contano i nodi visitati e le ricerche fatte, non solo i millisecondi.
   3. **Chi non ha una via** passa al prossimo impegno della giornata, invece di stare fermo sulla riva.
   4. **Piccolo:** il gradino sulle rotaie al confine di due luoghi (`docs/architettura/reti-del-mondo.md`). Se costa poco si corregge, se no l'esito dice dove sta e quanto costa.
+  5. **Piccolo, col banco corretto:** nella locanda di `aurora` dell'autore a `-5,7#s0` (un luogo mai visto) dalla soglia si raggiungono 32 punti del pavimento su 50 (`docs/catture/T817/README.md`). L'esito dice che cosa sono gli altri 18: il posto di un mobile va bene; una stanza che non si raggiunge è contro la regola 10, e vale come il punto 4.
 - Test: un'ansa con un ponte, una con un guado, una senza passaggi; la stessa via due volte; i 9 punti di `aurora`; `gente.ts` sui tre mondi: nessuno fermo più di prima. Poi suite intera e typecheck nei loro turni.
 - Browser: no.
 - Versione: sale di uno da quella del base quando chiudi.
@@ -10505,7 +10510,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: test e typecheck verdi; `rete.md` e `societa.md`; righe `CONFINE:` e Sicurezza; commit su `task/T821`.
 - Dipende da: T743, T819 (gli stessi file: `src/kernel/npc/places.ts`, `societa.md`)
 
-### T822 · Integrare T819 sopra T778 — `da fare`
+### T822 · Integrare T819 sopra T778 — `fatto` (`2007f1a1`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
 - Step: —
 - Confine: quello di `T819` (kernel K4 derivazione e K3 budget → espone: niente); il merge non aggiunge altro
@@ -10519,6 +10524,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Test: typecheck e suite intera (`npm test`), ognuno nel suo turno. Un rosso si rilancia da solo: se passa era il carico e si dice; se resta si corregge solo quando la causa è il merge, se no si scrive nell'esito col nome del test e il messaggio. Nessun tetto si alza per farlo passare.
 - Browser: no (`T819` l'ha già fatto).
 - Quando è fatto: suite e typecheck verdi, righe `CONFINE:` e Sicurezza, commit su `task/T822`.
+- Esito: Integrato `task/T819` sopra `T778` su `task/T822` (commit `2007f1a1`, versione `0.14.63`, ADR-0444); risolti i conflitti su `costi.md` e versione, rigenerato `docs/glossario-censimento.md`, verificati i diff di `kernel.ts` e `cartography.ts`; `typecheck` verde e suite intera verde al netto di 3 test falliti per carico (`compositore.test.ts`, `deferred.test.ts`, `themes.test.ts`), tutti e tre verdi rilanciati da soli.
 
 ### T823 · Un mondo col tema scritto a mano ha i suoi mezzi, i suoi mobili e le sue stanze: li scrive il Concilio alla Genesi — `da fare`
 - Pipeline: claude · sforzo high · stima 2% · priorità 44
@@ -10547,3 +10553,18 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Versione: non sale (`src/kernel/` non si tocca).
 - Quando è fatto: test e typecheck verdi; riga `CONFINE: infrastruttura`; commit su `task/T824`.
+
+### T825 · Integrare T817 sopra T819 — `fatto` (`ad9e438f`)
+- Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
+- Step: —
+- Confine: bugfix, quello di `T817` (il disegno di pioggia, luci e incantesimi) → espone: niente; il merge non aggiunge altro
+- Contesto: `T817` (`traccia T817`, `dossier T817`) è partito da `e3109f86` (0.14.62) e il suo commit è `3c95d877`. Nel base è poi entrato `T819`, con `T822` (ADR-0444): tutti e due si sono dati la 0.14.63. Il merge a secco si ferma solo su `docs/glossario-censimento.md`, che è generato; `kernel.ts`, `struttura.md` e gli altri si uniscono da soli.
+- Cosa fare:
+  1. Nel proprio worktree `git merge task/T817` (qui è permesso, in deroga alla regola 1).
+  2. **La versione è 0.14.64** in `package.json`, `src/kernel/version.ts` e `universe/universe.json`; diventa 0.14.64 anche dove `T817` nomina la sua: `docs/sicurezza/registro.md` (voce V-077) e `docs/catture/T817/README.md`. Le altre righe con 0.14.63 sono di `T819` e restano.
+  3. **Rileggere ciò che git unisce da solo:** `git diff 3d -- src/kernel/kernel.ts` ha le stesse righe di `git diff e3109f86 task/T817 -- src/kernel/kernel.ts`, nessuna persa né doppia; lo stesso per `src/session/thin.ts`.
+  4. **Ciò che è generato si rigenera:** `npm run contratto` e `node tools/glossario/glossario.mjs`.
+- Test: typecheck nel suo turno; poi `npx vitest run` sui file di `T817` (`ambiente`, `thin`, `sicurezza/effetti`), di `T819` (`famiglie`, `offline-altrove`), e `contratto`, `documenti`, `npc-architecture`, `kernel-version`, tutta `tests/sicurezza/`. La suite intera no: la fa sul base il primo task che finisce dopo questo. I rossi per file fuori da git del worktree del base (`forte-handmade`, `docs/.tmp`) qui non ci sono.
+- Browser: no (`T817` l'ha già fatto).
+- Quando è fatto: typecheck e quei test verdi, righe `CONFINE:` e Sicurezza, commit su `task/T825`.
+- Esito: integrato `task/T817` sopra `T819` su `task/T825` (`ad9e438f`), versione `0.14.64` (inclusa `V-077` in `docs/sicurezza/registro.md` e `docs/catture/T817/README.md`), verificati i diff di `kernel.ts` e `thin.ts`, rigenerato `docs/glossario-censimento.md` e verificato `contratto`, `typecheck` e i 71 file di test indicati (1039 test verdi). Non provata la suite intera (da eseguire sul base come da indicazioni del task). Sicurezza: nessuna superficie nuova, `V-077` estesa da `T817` a luci ed incantesimi con prove verdi in `tests/sicurezza/`.

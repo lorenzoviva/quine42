@@ -104,7 +104,8 @@ describe('the cost of every card (T365)', () => {
     // Never more than what was spent, and nothing of a call that made no card.
     const total = cards.reduce((s, c) => s + (c.usd ?? 0), 0);
     expect(total).toBeGreaterThan(0);
-    expect(total).toBeLessThanOrEqual(ai.said + 1e-6);
+    // Each card is to the millionth of a dollar (`readUsd`): half of one each is the rounding.
+    expect(total).toBeLessThanOrEqual(ai.said + cards.length * 5e-7 + 1e-6);
     // Into the universe with the next commit, and read back as it was written.
     k.saveUsage();
     const file = JSON.parse(k.repo.head().files[CARDS_FILE]);

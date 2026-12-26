@@ -46,6 +46,7 @@ import { MAX_PLANETS } from './nature';
 import { PIECE_MARK, pieceCode, type UnderPiece } from './undernet';
 import { drain, type Steps } from './steps';
 import { mendWays, planErrors, planLibrary, planOf, planZones, type ZoneKind, type ComplexPlan, type DoorType, type PlanLibrary, type PlanUse, type StoreyPlanSpec, type TypologyPlan, type UnitKind, type UnitTypeSpec } from './complexplan';
+import { homeUnits } from './homes';
 import { dressPlan, planKit } from './planfabric';
 import { balconyClear, balconyDoors, balconyFloor, balconyPlaces, layBalconies, type BalconyPlace } from './balconies';
 import { dressOpenings, type OpeningPiece, type OpeningRecord, type OpeningsRun } from './openings';
@@ -2720,6 +2721,29 @@ function libraryOf(mod: ComplexModule, files: Record<string, string>): PlanLibra
     libraryCache.set(key, got);
   }
   return got ?? undefined;
+}
+
+/**
+ * The homes of a complex at its seed (T819, ADR-0444), before anything of it is woven: its massing run and its storeys laid out, as `buildComplex`
+ * does with the first seed that runs (30-60 ms against the seconds of the whole). How many households a place has reads it when the place is
+ * composed. A seed whose massing does not run passes to the next, a few of them; none, one home.
+ */
+export function complexHomes(mod: ComplexModule, files: FileMap, massing: string, seed: number, quarter?: Pick<QuarterSpec, 'typologies'>): number {
+  const m = mod.massings.find((x) => x.name === massing);
+  const xml = m && files[mod.dir + m.program];
+  if (!m || xml === undefined) return 1;
+  const lib = libraryOf(mod, moduleFiles(files, mod.dir));
+  for (let k = 0; k < 3; k++) {
+    const s = nextComplexSeed(seed, k);
+    try {
+      const run = runMassing(mod, m, xml, s, 10_000, quarter);
+      const { massing: mended, buildings } = mendWays(run.massing, run.buildings);
+      return homeUnits(planInfo(planOf(mended, buildings, s, lib), undefined, undefined, lib)).length;
+    } catch {
+      continue;
+    }
+  }
+  return 1;
 }
 
 /**

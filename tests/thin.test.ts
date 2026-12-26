@@ -509,4 +509,27 @@ describe('il mondo riparte (T127, ADR-0110)', () => {
     run(next, [thinClient], 30);
     expect(session.tick).toBeGreaterThan(tick);
   });
+
+  it('a spell said by a player says where it fell to whoever draws and plays it (T817)', async () => {
+    const server = new SessionServer(await bootMany());
+    const alice = await thin(server, 'alice');
+    await settle(server, [alice]);
+    server.kernel.as('alice', () => {
+      server.kernel.needs()!.mana = 100;
+      server.kernel.give('rune:lux', 1);
+    });
+    run(server, [alice], 12);
+    const cast: Array<{ at?: { x: number; y: number } }> = [];
+    alice.k.bus.on('spell:cast', (c) => void cast.push(c));
+    expect(alice.k.composeRune('lux')).toBe(true);
+    const said = alice.k.castSpell();
+    for (let i = 0; i < 20; i++) {
+      run(server, [alice], 1);
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    expect(await said).toBe(true);
+    const me = alice.k.wandererCarpet();
+    expect(cast).toHaveLength(1);
+    expect(Math.hypot(cast[0]!.at!.x - me.x, cast[0]!.at!.y - me.y)).toBeCloseTo(1.5, 1);
+  }, 60_000);
 });

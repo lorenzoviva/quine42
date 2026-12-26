@@ -8,6 +8,41 @@ import type { BayAt, PlanInfo } from './complex';
 import type { UnitKind } from './complexplan';
 import type { Role } from './distributions';
 
+/**
+ * How many households a place has (T819, ADR-0444): one every `homes` homes, from one to `most`; and how many individuals the places within
+ * `radius` places of it may have in all (the square one wanderer has loaded around: what a server's tick, the wire and a phone hold). Measured in
+ * docs/catture/T819/README.md.
+ */
+export const HOUSEHOLDS = { homes: 4, most: 4, radius: 3, near: 60 } as const;
+
+/** The households a place of this many homes wants (T819); none where nobody can live. */
+export const householdsWanted = (homes: number): number => (homes > 0 ? Math.min(HOUSEHOLDS.most, Math.ceil(homes / HOUSEHOLDS.homes)) : 0);
+
+/** The roles of a building people live or work in (T664): who lives in a place lives in one of them, or in a common house. */
+export const PEOPLED_ROLES: ReadonlySet<string> = new Set(['dwelling', 'shop', 'craft', 'inn', 'farm', 'harbour']);
+
+/**
+ * A home of a place as a household takes it (T819): `home` is a lot of the place (its index) or, in a complex, one of its dwellings (its place in
+ * `homeUnits`); its role is the structure's, none a common house. `post`: a building nobody lives in but who is written for it (a priest's church).
+ */
+export interface PlaceHome {
+  home: number;
+  role?: string;
+  post?: true;
+}
+
+/**
+ * The home of a household among those of its place (T819): one nobody has, of the role it is written for first (the farmers in the farm), then a
+ * house (a common one, a dwelling), then any; where every home is taken, again from the first. Undefined in a place without homes.
+ */
+export function homeFor(homes: readonly PlaceHome[], taken: ReadonlySet<number>, fits?: string): number | undefined {
+  const free = homes.filter((h) => !taken.has(h.home));
+  const pool = free.length ? free : homes;
+  const own = fits === undefined ? undefined : pool.find((h) => h.role === fits);
+  const lived = pool.filter((h) => !h.post);
+  return (own ?? lived.find((h) => h.role === undefined || h.role === 'dwelling') ?? lived[0] ?? pool[0])?.home;
+}
+
 /** What a unit of a complex is lived or worked in for (T743), as the roles of a building say it: how a nucleus of the reserve finds a place in a complex. */
 export const UNIT_ROLES: Partial<Record<UnitKind, readonly Role[]>> = { dwelling: ['dwelling'], lodging: ['inn'], shop: ['shop', 'craft'], hall: ['inn'] };
 

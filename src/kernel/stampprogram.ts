@@ -1,4 +1,4 @@
-// The shapes a program draws (T780, ADR-0444). A stamp written as a grid of letters (stamps.ts) has its box: it stands whole where the box fits, and
+// The shapes a program draws (T780, ADR-0445). A stamp written as a grid of letters (stamps.ts) has its box: it stands whole where the box fits, and
 // not at all beside a river or a street. A shape with a `program` follows the land of its place: a MarkovJunior program of `world.stamps` writes a
 // letter a role on the sheet of the place, the environment says with its `codes` which terrain each role is. The dungeon and the lair of the seed
 // are two (before, two procedures of the kernel: `dungeonPattern`, `lairPattern`, kept for the places drawn with them).

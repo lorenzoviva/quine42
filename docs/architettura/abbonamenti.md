@@ -10,7 +10,7 @@
 
   **La generazione differita** (ADR-0137, T207): `npm run genera -- <universo>` genera un universo prima che qualcuno lo giochi, senza browser e solo
   dalla coda: ogni compito, anche i veloci, va all'abbonamento (`DeferredModels`), uno che andrebbe alle API ferma il comando. I passi (Genesi; ciò che manca alla libreria, dal direttore senza tetto, ADR-0350; poi i luoghi a
-  spirale da `(0, 0)`, che da ADR-0352 il kernel compone dalla libreria appena scritta senza chiamate, ognuno chiuso da un commit; modelli, brani, interni) si scrivono solo se finiscono validi (`StepGate`); il progresso e il tetto in percentuale
+  spirale da `(0, 0)`, che da ADR-0352 il kernel compone dalla libreria appena scritta senza chiamate, ognuno chiuso da un commit, poi la gente che i luoghi aspettano, `gente:<terra>:<n>`, ADR-0444; modelli, brani, interni) si scrivono solo se finiscono validi (`StepGate`); il progresso e il tetto in percentuale
   della settimana (riletto a ogni passo, misurato da `/usage`) stanno in `universes/.generation/<nome>.json`; il comando non parte su un universo con
   un mondo acceso (`universes/.running/`, `server/generation.ts`) e un mondo non si accende su un universo che si genera. Un universo di un'altra `X.Y` del kernel non si genera.
   Un passo che finisce in errore si conta nel progresso (`tries`) e dopo `MAX_STEP_TRIES` (3) giri si lascia, così una cosa che non viene non ferma il resto (T411).
