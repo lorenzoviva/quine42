@@ -22,7 +22,7 @@ quarta parete rimandava indietro «il programma di notizie» della radio. E un m
    (`libreria:things:world:2`) finché ciò che arriva fa mancare di meno; una terra che non ha avuto nessuno non si richiede nella corsa.
 3. **Prima ciò che si vede dalla partenza.** Due turni (`stepsOf`): il primo fa interi i luoghi entro due dalla partenza (`START_SIGHT`, il cerchio): le
    loro terre nella libreria, i mezzi e i mobili, i luoghi, la gente, i modelli, gli interni; il secondo il resto. I modelli (`fromStart`): entro il
-   cerchio le case, i mezzi e i vagoni delle linee che ci passano, i mobili delle stanze, il resto; poi il luogo più vicino, nello stesso ordine; in
+   cerchio le case (e ciò che si disegna come un edificio), i mezzi e i vagoni delle linee che ci passano, i mobili delle stanze, il resto; poi il luogo più vicino, nello stesso ordine; in
    fondo ciò che nessun luogo mostra. Dov'è ogni modello lo dice `Kernel.seenFromStart`. In partita l'ordine resta quello di prima.
 4. **`author` è chi ha risposto.** Ogni via lo dice nel registro della chiamata (`CallRecord.by`, `answeredBy`): la coda il modello che la CLI
    dichiara nel suo `init` (o quello che le è stato chiesto), le altre il modello a cui la chiamata è andata, i modelli locali `offline`. Il Concilio lo
@@ -41,4 +41,6 @@ quarta parete rimandava indietro «il programma di notizie» della radio. E un m
   dietro la schermata del titolo non tolga la Genesi a un universo appena nato, anche coi modelli locali il mondo aspetta la scelta (`main.ts`).
 - Il filtro lascia passare un testo che dice «programma» in una frase di festa senza dire che si esegue: con un modello di decisioni lo guarda ancora
   `text.fourthwall`.
+- L'ordine rigiocato su `neapolis` di T743 coi suoi 49 luoghi e senza i modelli del Concilio (nessuna chiamata): i vagoni del regionale e del tram, che
+  erano in fondo alla fila, vengono subito dopo gli edifici e le Vespe; in fondo restano le forme degli oggetti nei contenitori.
 - Prove: `tests/generazione-intera.test.ts`, `tests/fourthwall.test.ts`.

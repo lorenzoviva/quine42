@@ -23,8 +23,8 @@
   pacchetti di nuovo finché mancano di meno (`libreria:things:world:2`), una terra che non ha avuto gente nella corsa non si richiede.
   **L'ordine** (`stepsOf`): prima, intero, ciò che si vede dalla partenza, cioè i luoghi entro due (`START_SIGHT`): le loro terre nella libreria, i
   mezzi e le carrozze, i mobili e le porte, ciò che non ha un luogo (`librarySooner`), poi i luoghi, la gente, i modelli e gli interni; dopo, il resto
-  del mondo allo stesso modo, dal più vicino. I modelli (`fromStart`, coi posti di `Kernel.seenFromStart`): entro il cerchio le case, i mezzi e i vagoni
-  delle linee che ci passano, i mobili delle stanze, il resto; poi per distanza; in fondo ciò che nessun luogo mostra (gli oggetti dei contenitori). Fra
+  del mondo allo stesso modo, dal più vicino. I modelli (`fromStart`, coi posti di `Kernel.seenFromStart`): entro il cerchio le case, ciò che si disegna come
+  un edificio (un pozzo, una cabina), i mezzi e i vagoni delle linee che ci passano, i mobili delle stanze, il resto; poi per distanza; in fondo ciò che nessun luogo mostra (gli oggetti dei contenitori). Fra
   pari l'ordine di `missing()` (T656: le case comuni, ciò che si disegna come un edificio, il resto per specialità). Se la spesa finisce prima, ciò che
   resta generico è lontano. Uno scolpito che fallisce non è perso: la corsa dopo lo chiede di nuovo.
   **`author`** di una voce (modelli, parti, brani, interni) è il modello che ha risposto: quello che la CLI dice nel suo `init` (la risposta della coda
