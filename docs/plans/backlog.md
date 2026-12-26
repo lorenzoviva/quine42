@@ -9691,12 +9691,13 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 ### T778 · I cataloghi nei dati del seme: temi, mezzi, mobili (A6) — `da fare`
 - Pipeline: claude · sforzo extra · stima 4% · approvato · browser · priorità 26
 - Step: 46
-- Contesto: studio § 6.1. Va fatto a prova di `T743` conclusa, perché tocca la Genesi. `T770` avrà appena cambiato `rides.ts`: partire da lì.
+- Contesto: studio § 6.1. Va fatto a prova di `T743` conclusa, perché tocca la Genesi. `T770` ha già cambiato `rides.ts`: partire da lì. **La strada l'ha aperta `T779` coi timbri** (`world.stamps`, ADR-0441, `src/kernel/stamps.ts`): modulo di base senza `origin`, JSON del seme importato dal kernel, ripiego sul seme se il modulo manca o è guasto, la fusione per chiave in `universes.ts`, `seeddrift.ts`, gli errori nel validatore, il campo in `MANIFEST_FIELDS`. Segui la stessa forma, o di' perché no. Accanto a te gira `T819` (la gente dei quartieri: `kernel.ts`, `npc/`, `homes.ts`, `complex.ts`): in `kernel.ts` tocca solo ciò che serve.
 - Confine: seme → espone: il modulo dati `world.settings` e il suo schema
 - Cosa fare: `themes.ts`, `rides.ts`, `furniture.ts` diventano dati di un modulo di base (senza `origin`), letti dal seme impacchettato prima che un universo esista; le funzioni restano con la stessa firma; al posto delle 34 espressioni regolari liste di parole per lingua, coi tetti (mai un'espressione in un dato). Un universo tiene i suoi mezzi e i suoi mobili; senza il modulo vale il seme.
-- Test: le liste danno le stesse risposte delle espressioni di oggi sulle librerie delle sei copie; Genesi, `npm run genera` e `upgradeFromSeed` senza un universo; un catalogo guasto o enorme rifiutato dal validatore.
+- Test: le liste danno le stesse risposte delle espressioni di oggi sulle librerie delle sei copie e dei tre mondi di `T743` (`H:/projects/rune/.claude/worktrees/mondi-t743/universes/`: si leggono soltanto); Genesi, `npm run genera` e `upgradeFromSeed` senza un universo; un catalogo guasto o enorme rifiutato dal validatore.
 - Browser: sì — la schermata della Genesi coi sette temi e una Genesi offline.
-- Quando è fatto: verifica nel browser, test e typecheck verdi, il cricchetto delle parole abbassato; commit su `task/T778`.
+- Versione: sale di uno da quella del base quando chiudi.
+- Quando è fatto: verifica nel browser, suite intera e typecheck verdi nei loro turni, il cricchetto delle parole abbassato; un ADR; righe `CONFINE:` e Sicurezza (un catalogo lo può scrivere il Concilio: parole con un tetto, mai un'espressione); commit su `task/T778`.
 - Dipende da: T771, T743
 
 ### T779 · I timbri nei dati del seme: dieci forme, tre generazioni (A7) — `fatto` (`f23d6b29`)
