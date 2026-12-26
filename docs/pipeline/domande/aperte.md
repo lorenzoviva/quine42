@@ -2,6 +2,7 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
+- **11 · D/T823 (aperta, 26/12):** «ogni universo deve avere i propri» vale anche per mezzi, mobili e stanze? **A (consiglio): sì**, `T823` vale per ogni universo (il Concilio parte dall'elenco del tema, aggiunge e toglie; da 2 a circa 2,5 punti, in fondo alla coda, non tocca la run 6). B: no, restano per tema e il Concilio li scrive solo per i temi inventati. `domande/T823.md`.
 - **D/T828 (chiusa, autore 26/12: A → `T828`, allargato alla stazione della metropolitana dalle note della run 5: le rotaie intere e la pendenza):** `domande/T828.md`.
 - **D/T778 (chiusa, autore 26/12: A a tutte e due → `T823`, il Concilio scrive mezzi, mobili e stanze di un mondo col tema scritto a mano; `T824`, il contatore delle parole vede tutti i file):** `domande/T778.md`.
 - **D/T743 (chiusa, autore 26/12 dopo la run 5: 1 A → `T840`, i tre mondi nuovi al posto dei vecchi, col seme di oggi; 2 A quando i task che modificano il seme sono nel base → `T841`; 3 A; 4 cade: i punti della settimana vanno ai task della run 5 e alle Genesi; 5 B: il credito API serve a un’altra run di prova → `T842`):** `domande/T743.md`.
