@@ -2,6 +2,7 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
+- **D/T788 (aperta dal 26/12, non ferma niente; in chat è la domanda 12):** una richiesta all'Ingegnere al livello `max` può spendere 0,60 $ (A, consiglio: il secondo turno basta in 4 prove su 4, se ne riparla coi numeri della run 6) o 1 $ (B, ci sta una correzione in più)? `domande/T788.md`.
 - **D/T823 (chiusa, autore 26/12: A → `T823` riscritto, mezzi, mobili e stanze di ogni universo: il Concilio parte dall'elenco del tema, aggiunge e toglie; in fondo alla coda, non tocca la run 6):** `domande/T823.md`.
 - **D/T828 (chiusa, autore 26/12: A → `T828`, allargato alla stazione della metropolitana dalle note della run 5: le rotaie intere e la pendenza):** `domande/T828.md`.
 - **D/T778 (chiusa, autore 26/12: A a tutte e due → `T823`, il Concilio scrive mezzi, mobili e stanze di un mondo col tema scritto a mano; `T824`, il contatore delle parole vede tutti i file):** `domande/T778.md`.

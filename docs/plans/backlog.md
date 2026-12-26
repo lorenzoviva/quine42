@@ -10862,8 +10862,22 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Step: 47
 - Confine: infrastruttura → espone: niente
 - Contesto: l'autore (26/12) vuole spendere il credito omaggio di Anthropic in un'altra run di prova. **Il credito scade il 1° gennaio:** la run va pronta entro la sera del 30.
-- Cosa fare: come la run 5 (branch `beta/run-5`, `docs/beta/run-5.md` in `H:/projects/rune/.claude/worktrees/beta-run-5`): il worktree `beta-run-6` sul branch `beta/run-6` dalla testa di `3d`, le copie dei sei mondi dal loro posto definitivo col tag `prima-della-run-6`, il `.env` con la via diretta e il tetto di 30 $ al giorno, la build, la porta 4860, la prova di tre chiamate da pochi token, ogni mondo aperto in un Chrome headless coi modelli locali, la guida `docs/beta/run-6.md` con ciò che è cambiato dalle note della run 5 e dove guardarlo. Le copie della run 5 non si toccano. La chiave non si stampa e non finisce in `dist/`.
+- Cosa fare: come la run 5 (branch `beta/run-5`, `docs/beta/run-5.md` in `H:/projects/rune/.claude/worktrees/beta-run-5`): il worktree `beta-run-6` sul branch `beta/run-6` dalla testa di `3d`, le copie dei sei mondi dal loro posto definitivo col tag `prima-della-run-6`, il `.env` con la via diretta e il tetto di 30 $ al giorno, la build, la porta 4860, la prova di tre chiamate da pochi token, ogni mondo aperto in un Chrome headless coi modelli locali, la guida `docs/beta/run-6.md` con ciò che è cambiato dalle note della run 5 e dove guardarlo. Fra le cose da provare la guida mette per prima un gioco intero chiesto al Referente (`T788`: più moduli in un pacchetto, l'Ingegnere a turni al livello `max`): sulla via diretta e coi modelli veri nel gioco non l'ha ancora provato nessuno, e l'autore ne guarda costo e turni. Le copie della run 5 non si toccano. La chiave non si stampa e non finisce in `dist/`.
 - Test: nessuno; il codice non cambia.
 - Browser: sì — l'apertura di ogni mondo.
 - Quando è fatto: il server parte col comando della guida, i mondi si aprono senza Genesi né guasti; commit della guida sul branch della run e una riga nell'esito col comando.
 - Dipende da: T840, T841
+
+### T843 · Il metro dell'«ottima» è una copia ferma del forte, non il file su cui l'autore lavora — `da fare`
+- Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
+- Step: —
+- Confine: infrastruttura (un test, il suo riferimento e il banco che lo misura, in `lab/`) → espone: niente
+- Contesto: la suite intera di `T788` ha un solo rosso e viene dal base: `lab/tests/ottima.test.ts`, «le misure salvate sono quelle del forte dell'autore su disco». Il riferimento `v1` (`T371`, ADR-0210; `lab/banco/riferimento/ottima/forte-v1.json`, impronta `55a918f7…`) ha misurato `lab/mjx/models/handmade/forte-handmade.xml` com'era al commit `394783b5`. Il 26/12 l'autore ha cambiato quel file (`33e98775`, «copie del forte precedenti») perché ci sta lavorando. Finché il test legge il file vivo, ogni sua modifica rompe la suite di tutti i task.
+- Cosa fare:
+  1. **La copia ferma:** `git show 394783b5:lab/mjx/models/handmade/forte-handmade.xml` in `lab/banco/riferimento/ottima/forte-v1.xml`, in LF, con la stessa impronta scritta nel JSON. Le misure, i tratti e la scala non cambiano.
+  2. **Il test e il banco leggono la copia** della versione corrente (`lab/banco/riferimento/ottima.ts`, accanto a `referencePath`). `banco-ottima.ts -- --riferimento --versione v2` prende il forte dell'autore com'è in quel momento e ne scrive la copia accanto alle misure. Che il forte dell'autore non sia più quello del riferimento resta un avviso del banco, mai un rosso della suite.
+  3. **I file dell'autore** in `lab/mjx/models/handmade/` non si toccano. La `v2` qui non si fa: la decide lui quando il forte nuovo è finito.
+- Test: `npx vitest run lab/tests/ottima.test.ts tests/documenti.test.ts tests/editor-allineamento.test.ts`; poi si cambia una riga del forte dell'autore, il test resta verde, e la riga si rimette com'era (`git status` pulito su quella cartella). Typecheck nel suo turno. La suite intera no.
+- Browser: no.
+- Versione: non sale (`src/kernel/` non si tocca).
+- Quando è fatto: il test verde col forte di oggi; il README del banco dice la regola nuova, e in fondo ad ADR-0210 una riga con la data (l'ADR non si riscrive); righe `CONFINE: infrastruttura` e Sicurezza; commit su `task/T843`.
