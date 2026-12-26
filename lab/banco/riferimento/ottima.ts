@@ -1,4 +1,4 @@
-// The reference of «done well» (T371, D53): the fort the author drew by hand (`lab/mjx/models/handmade/forte-handmade.xml`, 500 × 500 ×
+// The reference of «done well» (T371, D53): the fort the author drew by hand (`lab/mjx/models/handmade/forte-handmade-mj.xml`, 500 × 500 ×
 // 150 voxels, 50 × 50 tiles at 10 voxels a tile, D61) is the standard of the best quality a structure can have. No model of today is
 // expected to reach it: it is the measure. Here the measure as numbers a program of any letters can be held against: the traits of a fort
 // read from the voxels alone (what is built, what is enclosed, what rises, where one walks), never from the letters of its palette, so that a
@@ -17,8 +17,8 @@ import { turn } from '../../../src/mj/photo';
 import { act } from '../../../src/mj/run';
 
 /** The version of the author's fort the saved measures come from: a new fort is a new version, the scale stays. */
-export const REFERENCE_VERSION = 'v1';
-export const REFERENCE_FILE = 'lab/mjx/models/handmade/forte-handmade.xml';
+export const REFERENCE_VERSION = 'v2';
+export const REFERENCE_FILE = 'lab/mjx/models/handmade/forte-handmade-mj.xml';
 /** The density the author chose for the fort (D61, A2): 10 voxels a tile, 50 × 50 tiles. */
 export const REFERENCE_VPT = 10;
 export const REFERENCE_DIR = 'lab/banco/riferimento/ottima';
