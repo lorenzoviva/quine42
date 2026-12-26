@@ -21,6 +21,7 @@ import { heldBy, heldSeedOf, hold, type Holding } from './held';
 import { dressedFor, wornBy } from './dressed';
 import { isStar, starPulse } from './star';
 import { Sea, seaLift, waterTopOf } from './sea';
+import { SteadyLights, type Lamp } from './steadylights';
 import type { RippleSources } from './ripplefield';
 import { onDeck, toWorld } from '../kernel/vehicle';
 import { sunkShare, WRECK_LIST, type WreckComp } from '../kernel/wreck';
@@ -698,10 +699,13 @@ export class Runes {
   }
 }
 
-/** Lamps, fires and spells light the night: the nearest few `luce` become point lights. */
+/** Lamps, fires and spells light the night: the nearest few `luce` become point lights, which come up and go down little by little (T817, V-077). */
 export class Lights {
   private pool: THREE.PointLight[] = [];
+  readonly steady: SteadyLights;
+  private readonly color = new THREE.Color();
   constructor(scene: THREE.Object3D, n = 8) {
+    this.steady = new SteadyLights(n);
     for (let i = 0; i < n; i++) {
       const l = new THREE.PointLight(0xffb060, 0, 6, 1.6);
       scene.add(l);
@@ -710,24 +714,27 @@ export class Lights {
   }
 
   /** `p`: where the camera looks (the wanderer, or the player the master follows), for the nearest lights. */
-  update(k: Kernel, night: number, offset: { ox: number; oy: number }, t: number, p = k.wandererPos()): void {
-    const found: Array<{ x: number; z: number; r: number; color: string; d: number; id: number }> = [];
+  update(k: Kernel, dt: number, night: number, offset: { ox: number; oy: number }, t: number, p = k.wandererPos()): void {
+    const found: Array<{ x: number; y: number; r: number; color: unknown; d: number; id: number }> = [];
     for (const id of k.ecs.query('light')) {
       const l = k.ecs.get(id, 'light');
       if (!l?.lit) continue;
       const pos = id === k.wandererEntity ? k.wandererCarpet() : k.ecs.get(id, 'pos');
       if (!pos) continue;
-      const x = pos.x - offset.ox, z = pos.y - offset.oy;
-      found.push({ x, z, r: Number(l.radius) || 4, color: l.color ?? '#ffb060', d: Math.hypot(x - p.x, z - p.y), id });
+      found.push({ x: pos.x, y: pos.y, r: Number(l.radius) || 4, color: l.color, d: Math.hypot(pos.x - offset.ox - p.x, pos.y - offset.oy - p.y), id });
     }
     found.sort((a, b) => a.d - b.d);
-    this.pool.forEach((light, i) => {
-      const f = found[i];
-      if (!f) return void (light.intensity = 0);
-      light.position.set(f.x, (k.zone === 'sim' ? k.groundAt(f.x + offset.ox, f.z + offset.oy) : 0) + 0.9, f.z);
-      light.distance = f.r * 1.6;
-      light.color.set(f.color.startsWith('#') ? f.color : '#ffb060');
-      light.intensity = (0.6 + 3 * night) * (0.92 + 0.08 * Math.sin(t * 9 + f.id));
+    const lamps = found.slice(0, this.pool.length).map(({ id, x, y, r, color }): Lamp => {
+      this.color.set(typeof color === 'string' && color.startsWith('#') ? color : '#ffb060');
+      return { id, x, y, reach: r, color: [this.color.r, this.color.g, this.color.b] };
+    });
+    this.steady.update(lamps, dt).forEach((s, i) => {
+      const light = this.pool[i]!;
+      if (!s) return void (light.intensity = 0);
+      light.position.set(s.x - offset.ox, (k.zone === 'sim' ? k.groundAt(s.x, s.y) : 0) + 0.9, s.y - offset.oy);
+      light.distance = s.reach * 1.6;
+      light.color.setRGB(...s.color);
+      light.intensity = s.level * (0.6 + 3 * night) * (0.92 + 0.08 * Math.sin(t * 9 + s.id));
     });
   }
 }
