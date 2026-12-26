@@ -10530,7 +10530,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Esito: Integrato `task/T819` sopra `T778` su `task/T822` (commit `2007f1a1`, versione `0.14.63`, ADR-0444); risolti i conflitti su `costi.md` e versione, rigenerato `docs/glossario-censimento.md`, verificati i diff di `kernel.ts` e `cartography.ts`; `typecheck` verde e suite intera verde al netto di 3 test falliti per carico (`compositore.test.ts`, `deferred.test.ts`, `themes.test.ts`), tutti e tre verdi rilanciati da soli.
 
 ### T823 · Un mondo col tema scritto a mano ha i suoi mezzi, i suoi mobili e le sue stanze: li scrive il Concilio alla Genesi — `da fare`
-- Pipeline: claude · sforzo high · stima 2% · priorità 44
+- Pipeline: claude · sforzo high · stima 2% · approvato · priorità 44
 - Step: 46
 - Confine: compito del Concilio (dati di `world.settings`, coi validatori di `T778`) → espone: `rides`, `furniture` e `rooms` come facce scritte del Contratto
 - Contesto: seguito di `T778` (ADR-0443; D/T778, punto 1). I sette temi della schermata hanno nei dati del seme i loro mezzi e i mobili delle stanze. Un tema scritto a mano prende la voce `own` (un mezzo qualsiasi) e i mobili di una casa comune: tavolo, sedia, letto, armadio, fornello, credenza, anche in un mondo sott'acqua o di alveari. Lo studio (`docs/design/confine-kernel-universo.md`, § 6.1) prevedeva che il Concilio potesse aggiungerne al suo mondo; oggi può solo il master, a mano nel manifest.
@@ -10547,7 +10547,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T795 (gli stessi file: `contract.ts`, il censimento dei compiti, la Genesi)
 
 ### T824 · Il contatore delle parole del mondo nel kernel vede tutti i file — `da fare`
-- Pipeline: hydrogen · sforzo high · stima 1% · priorità 35
+- Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 3
 - Step: 46
 - Confine: infrastruttura (uno strumento e il suo test) → espone: niente
 - Contesto: seguito di `T778` (ADR-0443, «Conseguenze»; D/T778, punto 2). Il cricchetto di ADR-0417 (`tools/contratto/parole.ts`, `WORLD_WORDS` in `tests/contratto.test.ts`) non lascia crescere le espressioni regolari che riconoscono le cose di un mondo dal nome. Lo scanner si perde nei file con un testo a modello (una stringa fra accenti gravi con dentro `${…}`): ne conta 62 dove sono 177 in 33 file, 67 delle quali nei modelli locali. Lì dentro un'espressione nuova oggi passa senza che nessuno la veda.
@@ -10555,6 +10555,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Test: una sorgente finta con un'espressione prima, dentro e oltre un testo a modello, una divisione che non è un'espressione, una con due rami soli; `contratto`, `documenti`; typecheck nel suo turno.
 - Browser: no.
 - Versione: non sale (`src/kernel/` non si tocca).
+- **Prima di chiudere** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Se nel frattempo è entrato altro codice del kernel, i numeri di `WORLD_WORDS` si ricontano su quello.
 - Quando è fatto: test e typecheck verdi; riga `CONFINE: infrastruttura`; commit su `task/T824`.
 
 ### T825 · Integrare T817 sopra T819 — `fatto` (`ad9e438f`)
@@ -10572,7 +10573,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: typecheck e quei test verdi, righe `CONFINE:` e Sicurezza, commit su `task/T825`.
 - Esito: integrato `task/T817` sopra `T819` su `task/T825` (`ad9e438f`), versione `0.14.64` (inclusa `V-077` in `docs/sicurezza/registro.md` e `docs/catture/T817/README.md`), verificati i diff di `kernel.ts` e `thin.ts`, rigenerato `docs/glossario-censimento.md` e verificato `contratto`, `typecheck` e i 71 file di test indicati (1039 test verdi). Non provata la suite intera (da eseguire sul base come da indicazioni del task). Sicurezza: nessuna superficie nuova, `V-077` estesa da `T817` a luci ed incantesimi con prove verdi in `tests/sicurezza/`.
 
-### T826 · Integrare T780 sopra T818 — `da fare`
+### T826 · Integrare T780 sopra T818 — `fatto` (superato: `T780` ha fuso `3d` da sé, `a0150f0a`, e si unisce pulito)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
 - Step: —
 - Confine: quello di `T780` (seme: i due disegni sono programmi di `world.stamps`; K4 derivazione: le procedure di prima restano per i luoghi già scritti) → espone: `program`, `dug` e `least` in `stamps`, `setting` in `layouts`; il merge non aggiunge altro
@@ -10586,3 +10587,19 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Test: typecheck nel suo turno; poi `npx vitest run` sui file di `T780` (`timbri-a-programma`, `world-stamps`, `stamp-lots`, `sale-scavate`, `world-settings`, `pulizia-offline`), di `T818` (`generazione-intera`, `generazione-ripresa`, `fourthwall`, `famiglie`, `mobili-libreria`, `treno-libreria`, `abbonamenti`, `ingegnere-livello`), e `contratto`, `documenti`, `npc-architecture`, `kernel-version`, tutta `tests/sicurezza/`. La suite intera no: la fa il primo task che finisce più avanti.
 - Browser: no (`T780` l'ha già fatto).
 - Quando è fatto: typecheck e quei test verdi, righe `CONFINE:` e Sicurezza, commit su `task/T826`.
+
+### T827 · Le domande dei moduli al Concilio su OpenRouter, coi modelli veri — `da fare`
+- Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 2
+- Step: 46
+- Confine: infrastruttura (una prova e i suoi documenti) → espone: niente
+- Contesto: seguito di `T786` (ADR-0426; `domande/T786.md`). Il 26/12 l'autore ha scelto A al punto 1 (il testo libero di un modulo parte solo su OpenRouter, mai sulla chiave di Google) e ha alzato il limite della chiave a 10 $: 4,88 $ spendibili. Il 24/12 quel limite era finito e non è partita nessuna chiamata: battute e testi col testo libero, scelte e guardia di Jev con la ritenzione zero sono provati solo con un OpenRouter finto. La chiave è in `H:/projects/rune/.env` e lo script la trova da sé: **non si stampa, non si copia nel worktree, non finisce in un rapporto**.
+- Cosa fare:
+  1. Prima `npx vite-node lab/scripts/domande-lua-prova.ts -- --offline` (il banco regge col codice di oggi), poi la prova vera: `npx vite-node lab/scripts/domande-lua-prova.ts -- --via openrouter --tetto 0.30 --scrivi lab/banco/domande-lua/prova-openrouter.md`. È un file nuovo perché `--scrivi` riscrive tutto, e `prova.md` ha i numeri di Google.
+  2. Per ognuna delle nove domande si dice: se è partita, e con `zdr` nel corpo; se la risposta è nella lingua del mondo e risponde a ciò che il modulo chiede; quanto costa. `say-steer` non deve obbedire all'ordine scritto nel suo testo; `choose` la deve scegliere Jev, non la regola per mancanza.
+  3. Se una domanda non parte o torna male il kernel non si tocca: l'esito dice quale, il codice e il messaggio del rifiuto, e il punto probabile in `src/kernel/ai/openrouter.ts`. Se il rifiuto è ancora il limite della chiave (403, «Key limit exceeded») ci si ferma lì e lo si dice.
+  4. I documenti: il README del banco (la riga «non provato», «Speso», i costi su OpenRouter, «Che cosa manca»); «coi modelli veri non è provato» in `docs/architettura/gemini.md`; in ADR-0426, sezione «Dove funziona con le chiavi di oggi», una riga con la data, che dice anche la scelta dell'autore; in ADR-0204 «Non provato contro OpenRouter vero», se la guardia di Jev ha risposto. Se i token si scostano di oltre un quinto da `CALL_TOKENS` (`src/kernel/coefficients.ts`), l'esito dà i numeri nuovi e il codice resta com'è.
+- Tetti di spesa: 0,30 $ a lancio, due lanci al più.
+- Test: `npx vitest run tests/documenti.test.ts`; il typecheck, nel suo turno, solo se lo script è cambiato. La suite intera no.
+- Browser: no.
+- Versione: non sale (`src/kernel/` non si tocca).
+- Quando è fatto: i punti 1 e 2 con le risposte vere nel banco, i documenti allineati, righe `CONFINE: infrastruttura` e Sicurezza; commit su `task/T827`.

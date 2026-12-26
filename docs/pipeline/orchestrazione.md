@@ -5140,3 +5140,11 @@
 - [2026-12-26T11:21:01.611Z] aspetta: nessun lancio per ora; la domanda torna al prossimo cambiamento (un task finito, un reset, un task nuovo pronto)
 - [2026-12-26T11:21:22.733Z] orchestratore: epoca 1283 su claude (contesto a 46 % della finestra)
 - [2026-12-26T12:35:10.580Z] nota: run 5 della beta pronta (chiesta dall'autore alle 13:07): i tre mondi nuovi di T743 in .claude/worktrees/beta-run-5, porta 4850, via diretta ad Anthropic, tetto 30 $ al giorno; provata l'apertura coi modelli locali e il credito con tre chiamate da pochi token. Nove domande rifatte per intero in chat; otto domande vecchie già decise segnate chiuse nei file
+- [2026-12-26T12:35:46.961Z] orchestratore: epoca 1284 su claude (contesto a 56 % della finestra)
+- [2026-12-26T12:46:52.278Z] decidi il lancio (modalità manuale): posti liberi su hydrogen; in automatico non partirebbe nessuno. Rispondi con `lancia Txx` (`--rischio` per prenderti la finestra o la settimana) o `aspetta`.
+  - hydrogen (Gemini 4 Hydrogen): 1 posto libero · 5 ore: avanzo 6.3 %, reset 2026-12-26T13:06Z · settimana: avanzo 9.5 %, reset 2026-12-29T05:08Z
+    - T827 · Le domande dei moduli al Concilio su OpenRouter, coi modell… (p2, stima 1 % → 2.5 % col piano, costo 5 ore 8.3 %): sfora la finestra delle 5 ore: costo 8.3 %, avanzo 6.3 %, reset 2026-12-26T13:06Z: solo con --rischio
+    - T824 · Il contatore delle parole del mondo nel kernel vede tutti i… (p3, stima 1 % → 2.5 % col piano, costo 5 ore 8.3 %): sfora la finestra delle 5 ore: costo 8.3 %, avanzo 6.3 %, reset 2026-12-26T13:06Z: solo con --rischio
+  - claude (Opus 5.6): nessun posto (2 task verificano già nel browser (limite 2); slot pieni (1 di 1, tetto 3); conto claude pieno (2 di 2)) · 5 ore: sessione 21 %, ritmo conto 32.8 %/h, reset 15:00 · settimana: avanzo 57 %, reset 2026-12-31T16:00Z
+    - T813 · Che tempo fa: pioggia, neve e nebbia da un modulo del seme,… (p33, stima 4 %, al reset delle 15:00 resterebbe il 0 % (sotto di 37 %)): non si lancia: 2 task verificano già nel browser (limite 2)
+    - T795 · Il Concilio scrive impianti e ipogei: la libreria del mondo… (p42, stima 4 %, al reset delle 15:00 resterebbe il 0 % (sotto di 37 %)): non si lancia: 2 task verificano già nel browser (limite 2)
