@@ -5288,3 +5288,6 @@
 - [2026-12-26T19:31:07.423Z] lancio T830 su claude (Opus 5.6, sforzo high) in H:\projects\rune\.claude\worktrees\t830 — lancia
 - [2026-12-26T19:31:59.928Z] lancio T831 su claude (Opus 5.6, sforzo high) in H:\projects\rune\.claude\worktrees\t831 — lancia, rischio preso: slot pieni (1 di 1, tetto 3)
 - [2026-12-26T19:39:02.639Z] orchestratore: epoca 1297 su claude (contesto a 38 % della finestra)
+- [2026-12-26T22:03:32.432Z] rete (claude): caduta (certificato/SSL) — sospendo i lanci e riprovo a intervalli fino a 30 min
+- [2026-12-26T22:35:06.638Z] rete (claude): tornata (dopo 31 min, 4 tentativi)
+- [2026-12-26T22:35:20.431Z] riprendo T831 su claude (Opus 5.6, sforzo high) in H:\projects\rune\.claude\worktrees\t831
