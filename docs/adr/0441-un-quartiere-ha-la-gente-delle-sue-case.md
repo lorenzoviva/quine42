@@ -62,4 +62,5 @@ di T743 un isolato di dodici appartamenti ha tre abitanti, e attorno alla parten
 - Tre sistemi del seme (`sys.follow`, `sys.wander`, `sys.physics`) chiedono a ognuno solo ciò che serve a decidere se occuparsene: una persona in più
   costa meno di prima. Gli universi che non li hanno cambiati li prendono dal seme.
 - Le imprese contano le abitazioni di un complesso fra le case (`NpcHost.homesIn`): quattro famiglie in un palazzo non costruiscono una capanna in cortile.
+- La carta di una famiglia posata va ai suoi individui col costo diviso fra loro: prima ognuno diceva il costo di tutta la famiglia, e la somma delle carte superava le chiamate.
 - Il piano ha due campi facoltativi e lo stato uno: gli universi della stessa `0.14` restano buoni.
