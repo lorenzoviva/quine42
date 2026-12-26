@@ -30,6 +30,8 @@ export const CLI_MODELS: readonly string[] = Object.keys(ANTHROPIC_PRICES);
 export const CLI_EFFORTS: readonly string[] = ['low', 'medium', 'high', 'xhigh', 'max'];
 /** A model of the CLI, if it is one of `CLI_MODELS`. */
 export const cliModelOf = (m: unknown): string | undefined => (typeof m === 'string' && CLI_MODELS.includes(m) ? m : undefined);
+/** The model the CLI says it answered with (T818: its `init`), as the entry of a model may keep it: an id of Claude's, without the mark of its window; undefined, anything else. */
+export const answeringModelOf = (m: unknown): string | undefined => (typeof m === 'string' ? /^(claude-[a-z0-9.-]{1,60})(?:\[[a-z0-9]{1,8}\])?$/.exec(m)?.[1] : undefined);
 /** An effort of the CLI, if it is one of `CLI_EFFORTS`. */
 export const cliEffortOf = (e: unknown): string | undefined => (typeof e === 'string' && CLI_EFFORTS.includes(e) ? e : undefined);
 
@@ -138,6 +140,8 @@ export interface QueuedAnswer {
   errore?: string;
   /** True when the CLI hit its output token ceiling (`stop_reason: "max_tokens"`). */
   truncated?: boolean;
+  /** The model the CLI answered with (T818), when it says so. */
+  model?: string;
   /** The tokens the CLI says it used, when it says so. */
   usage?: { prompt?: number; cached?: number; output?: number; thoughts?: number };
 }
@@ -257,9 +261,14 @@ export class QueueAiModels implements AiModels {
     this.usage.text++;
     return this.gate.run(async () => {
       const model = SUBSCRIPTION_MODEL[this.opts.provider];
-      const report = (u: QueuedAnswer['usage'], extra: Partial<CallRecord> = {}) => {
+      // The model and the effort of the CLI only when said (T411): a model of the CLI the call names, else the one of this queue; never an API model.
+      const cliModel = cliModelOf(call.model) ?? cliModelOf(this.opts.model);
+      // Who answers (T818): the model the CLI says, else the one it was told; the log keeps the name of the subscription.
+      const report = (u: QueuedAnswer['usage'], extra: Partial<CallRecord> = {}, said?: string) => {
+        const by = answeringModelOf(said) ?? cliModel;
         const r: CallRecord = {
           model,
+          ...(by ? { by } : {}),
           agent: call.agent,
           task: call.task,
           prompt: u?.prompt ?? 0,
@@ -283,9 +292,7 @@ export class QueueAiModels implements AiModels {
         report(undefined, { failed: kind });
         throw new Error(`${this.opts.provider}: ${why} (non ripetuta)`);
       };
-      // `data` is for the offline models; the rest is the request as the API would get it. The model and the effort of the CLI only
-      // when said (T411): a model of the CLI the call names, else the one of this queue; never an API model.
-      const cliModel = cliModelOf(call.model) ?? cliModelOf(this.opts.model);
+      // `data` is for the offline models; the rest is the request as the API would get it.
       const effort = cliEffortOf(this.opts.effort);
       const maxOutputTokens = call.maxOutputTokens !== undefined ? clampMaxOutputTokens(call.maxOutputTokens, MAX_OUTPUT_TOKENS) : DEFAULT_MAX_OUTPUT_TOKENS;
       const request = {
@@ -328,7 +335,7 @@ export class QueueAiModels implements AiModels {
           throw new TruncatedAnswer(call.task, cliModel ?? model, maxOutputTokens, a.errore);
         }
         if (a.stato === 'fatta' && typeof a.text === 'string' && a.text) {
-          report(a.usage);
+          report(a.usage, {}, a.model);
           return a.text;
         }
         if (a.stato === 'fatta' || a.stato === 'fallita') return fail(a.errore ?? 'risposta vuota');

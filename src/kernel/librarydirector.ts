@@ -33,7 +33,7 @@ export class LibraryDirector {
 
   /** The deferred generation (ADR-0143): no ceiling, the whole world. */
   private get deferred(): boolean {
-    return this.k.ai.name === 'differita';
+    return this.k.deferred;
   }
 
   /**

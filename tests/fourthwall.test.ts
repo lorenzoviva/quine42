@@ -71,6 +71,39 @@ describe('the fourth wall', () => {
     }
   });
 
+  it('a word with two lives is read with its sentence: the programme of the radio is of the world, the program that runs is not (T818)', () => {
+    // The true answers of the three Geneses of T743 the filter sent back or left out: a town of the nineties, a kingdom, a baker.
+    const world = [
+      'Qui si guarda la televisione e si ascolta Radio Lerno, dove ogni sera va in onda Ciok Ciok, il programma di notizie e chiacchiere di quartiere più seguito della città.',
+      'Radio Ciok Ciok trasmette dal quartiere di Ponte Rosso: dediche, canzoni, notizie del traffico e un programma del venerdì sera in cui gli ascoltatori telefonano per raccontare le loro storie.',
+      'Fanno il pane col sale degli altri, e prestano a chi non può rendere.',
+      'Il programma della festa è appeso alla porta della chiesa.',
+      'Si alza il sipario: il programma del teatro prevede due commedie.',
+      'Il sindaco ha un programma di quattro pagine e nessuno l’ha letto.',
+      'Hai programmi per domenica? In programma c’è la corsa dei sacchi.',
+      'Prima o poi si renderà conto di avere torto, e renderlo felice sarà facile.',
+    ];
+    for (const t of world) expect(metaBreak(t), t).toBeUndefined();
+    const meta: Array<[string, string]> = [
+      ['Il mondo è un programma.', 'programma'],
+      ['Siamo tutti programmi.', 'programmi'],
+      ['Vive dentro un programma, e lo sa.', 'programma'],
+      ['Un vecchio programma lo controlla.', 'programma'],
+      ['La festa è finita, ma il programma che si esegue sotto la piazza continua.', 'programma'],
+      ['Alla radio lo dicono piano: il mondo è solo un programma.', 'programma'],
+      ['Il programma che regge il regno si è fermato durante la sagra.', 'programma'],
+      ['Il teatro intero è un programma scritto in codice.', 'programma'],
+      // The sentence decides, not the text: the radio of the first says nothing of the second.
+      ['La radio canta. Un programma muove gli alberi.', 'programma'],
+      ['La collina è un render del cielo.', 'render'],
+      ['Aspettano il rendering della valle.', 'rendering'],
+    ];
+    for (const [t, word] of meta) expect(metaBreak(t), t).toBe(word);
+    const b: Bible = { title: 'Borgoleone', tone: 'vivo', summary: world[0], places: [], characters: [], facts: [world[1], meta[0][0]], mysteries: [] };
+    expect(bibleBreaks(b)).toHaveLength(1);
+    expect(cleanBible(b).facts).toEqual([world[1]]);
+  });
+
   it('a bible is cleaned of what breaks the wall, line by line', () => {
     const b: Bible = { title: 'Valmora', tone: 'quieto', summary: 'un regno', places: ['Piazza'], characters: ['Bastiano — fornaio'], facts: [ANALYSIS[2], 'Il mercato è il martedì.'], mysteries: [ANALYSIS[0], ANALYSIS[1], 'Il lago canta.'], cracks: ['il mondo si riavvia'] };
     expect(bibleBreaks(b)).toHaveLength(3);

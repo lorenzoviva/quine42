@@ -294,10 +294,10 @@ describe('le famiglie nel mondo (T819)', () => {
     // They stand in their places at once.
     const there = new Set(k.ecs.query('mind', 'origin').map((id) => k.ecs.get(id, 'origin').key as string));
     expect(people.filter((p) => !there.has(p.origin!)).map((p) => p.name)).toEqual([]);
-    // The steps of the runs before count: none is left.
+    // The runs before leave no world halfway (T818): the next goes on, with new names for its steps, and a step not run is not asked twice.
     const more: string[] = [];
-    for await (const s of householdSteps(k, { gate: undefined as never }, 2, new Set(ids))) more.push(s.id);
-    expect(more).toEqual([]);
+    for await (const s of householdSteps(k, { gate: undefined as never }, Infinity, new Set(ids))) more.push(s.id);
+    expect(more).toEqual(missing() ? ['gente:borgo:2'] : []);
   }, 240_000);
 
   it('un tipo che è una persona sola non tiene fuori dal mondo gli altri di quel tipo: ognuno col suo nome è lì', async () => {

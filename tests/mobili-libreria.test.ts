@@ -132,9 +132,9 @@ describe('il generatore chiede solo i mobili (T711, --rigenera libreria --generi
       ids.push(s.id);
       expect(await s.run()).toBe(true);
     }
-    // The Forge's cap of a session (`ai.maxForges`, 3 in the seed): the table, the chairs and the wardrobe the seed lacks; the stove in the next run.
-    expect(ids).toEqual([`${LIBRARY_STEP}furniture:table`, `${LIBRARY_STEP}furniture:chair`, `${LIBRARY_STEP}furniture:wardrobe`]);
-    expect(k.libraryState().furnitureLacking).toEqual(['stove']);
+    // Every kind the seed lacks in one run (T818): the cap of the Forge (`ai.maxForges`, 3 in the seed) is a session's of play.
+    expect(ids).toEqual([`${LIBRARY_STEP}furniture:table`, `${LIBRARY_STEP}furniture:chair`, `${LIBRARY_STEP}furniture:wardrobe`, `${LIBRARY_STEP}furniture:stove`]);
+    expect(k.libraryState().furnitureLacking).toEqual([]);
     // Pieces of furniture of the Council, of the role of the furniture, with their models in the library; none of them stands in the places.
     const made = [...k.modules.values()].map((m) => m.manifest).filter((m) => m.role === 'furniture');
     expect(made.map((m) => m.name)).toEqual(expect.arrayContaining(['Tavolo', 'Sedia']));

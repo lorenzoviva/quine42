@@ -499,9 +499,10 @@ async function main() {
   actions.onClose = syncFocus;
   const runGenesis = async () => tools?.runGenesis(online, syncFocus, params.has('offline'));
   // A universe that was never generated waits for its genesis before the Council paints anything.
-  // Alone, nothing is asked of the models until the settings are fixed on entering (T247): the lobby, or the Genesis.
+  // Alone, nothing is asked of the models until the settings are fixed on entering (T247): the lobby, or the Genesis. The local ones wait for the
+  // Genesis too (T818): an individual written behind the title screen would say the world was lived in, and no Genesis would be offered.
   const entersWithLobby = !thin && !params.has('skip') && !kernel.needsGenesis() && (online || params.has('lobby'));
-  if (!thin) kernel.generationHeld = (online && kernel.needsGenesis() && !params.has('skip')) || entersWithLobby;
+  if (!thin) kernel.generationHeld = (kernel.needsGenesis() && !params.has('skip')) || entersWithLobby;
   // With `?skip` there is no screen before the world: the match starts now.
   if (!thin && params.has('skip')) kernel.lockSettings();
   if (tools) tools.konsole.onGenesis = () => void runGenesis();

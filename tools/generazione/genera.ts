@@ -4,9 +4,10 @@
 //   --partita singola|multigiocatore   the game, chosen for a universe that has not had its Genesis (default singola)
 //   --tema <id>                        one of the Genesis's settings (themes.ts), default the first; --testo "<testo>" for one of yours
 //   --luoghi <n>                       places from the centre, in a spiral (default 25: the 5 × 5 around (0, 0))
-//   --modelli <n>, --brani <n>          at most in this run (default the universe's ai.maxModels, ai.maxPieces)
+//   --modelli <n>, --brani <n>          at most in this run (default all those the world lacks, T818: the budgets of a session are the game's, here
+//                                      only --tetto stops a run)
 //   --libreria <n>                     what the library lacks, written by its director with no ceiling of the hour, at most this many in this run
-//                                      (T666, ADR-0350; default 80, 0 none)
+//                                      (T666, ADR-0350; default all of it, 0 none)
 //   --tetto <%>                        this universe may use at most this much of the subscription's week (default 10); kept in
 //                                      universes/.generation/<universo>.json, which is read again before every step
 //   --universi <cartella>              where the universes are (default universes/)
@@ -74,6 +75,7 @@ import { MockAiModels } from '../../src/kernel/ai/mock';
 import type { ChunkRecord, ChunkStore } from '../../src/kernel/chunks';
 import type { UniverseBackend } from '../../src/kernel/universes';
 import { readConfig } from '../../src/kernel/universe';
+import { LIVED_FILES, livedIn } from '../../src/kernel/lived';
 import { UNIVERSE_NAME_RE } from '../../src/kernel/paths';
 import { checkKernelVersion } from '../../src/kernel/version';
 import { cliEffortOf, cliModelOf, CLI_EFFORTS, CLI_MODELS, QueueAiModels } from '../../src/kernel/ai/subscription';
@@ -182,7 +184,7 @@ export interface GenerateOptions extends CommonOptions {
   luoghi?: number;
   modelli?: number;
   brani?: number;
-  /** What the library lacks, at most this many steps of its director (T666; default `LIBRARY_STEPS`, 0 none). */
+  /** What the library lacks, at most this many steps of its director (T666; default all of it, 0 none). */
   libreria?: number;
   /** The universes of before whose best cards come before the Genesis (T638). */
   porta?: string[];
@@ -303,7 +305,7 @@ export async function generateUniverse(o: GenerateOptions): Promise<DeferredOutc
     if ('esito' in up) return up;
     if (o.porta?.length) {
       // The cards of before (T638): one commit of the kernel of models/ only, before the Genesis; after it, nothing, and the run goes on.
-      const genesis = hadGenesis(snap);
+      const genesis = hadGenesis(snap, up.files);
       const r = await portCards(o.dir, up.files, genesis, portOptions(o));
       for (const l of portSummary(r)) o.log?.(l);
       // An old universe that does not read, before the Genesis: better to stop now, nothing spent, than to generate without its cards.
@@ -344,8 +346,8 @@ export async function generateUniverse(o: GenerateOptions): Promise<DeferredOutc
   });
 }
 
-/** Whether a universe's history has its Genesis (as `Kernel.needsGenesis` reads it). */
-const hadGenesis = (snap: UniverseSnapshot): boolean => (snap.log ?? []).some((c) => c.message.startsWith('genesi:'));
+/** Whether a universe had its Genesis, or was lived in without one (as `Kernel.needsGenesis` reads it, T818). */
+const hadGenesis = (snap: UniverseSnapshot, files: FileMap): boolean => (snap.log ?? []).some((c) => c.message.startsWith('genesi:')) || livedIn(files);
 
 const portOptions = (o: GenerateOptions) => ({ from: o.porta ?? [], ...(o.voto !== undefined ? { voto: o.voto } : {}), ...(o.portaMax !== undefined ? { max: o.portaMax } : {}), ...(o.checker ? { checker: o.checker } : {}), ...(o.log ? { log: o.log } : {}) });
 
@@ -371,7 +373,12 @@ async function diskUniverse(root: string): Promise<{ files: FileMap; genesis: bo
   for (const e of await fs.promises.readdir(path.join(root, 'models'), { withFileTypes: true }).catch(() => [])) {
     if (e.isFile()) files[`models/${e.name}`] = await fs.promises.readFile(path.join(root, 'models', e.name), 'utf8');
   }
-  const genesis = !!(await runGit(root, ['log', '-1', '--format=%H', '--grep=^genesi:'], { author: ['Kernel', 'kernel@rune.local'] }).catch(() => '')).trim();
+  const lived: FileMap = {};
+  for (const rel of LIVED_FILES) {
+    const text = await fs.promises.readFile(path.join(root, rel), 'utf8').catch(() => undefined);
+    if (text !== undefined) lived[rel] = text;
+  }
+  const genesis = livedIn(lived) || !!(await runGit(root, ['log', '-1', '--format=%H', '--grep=^genesi:'], { author: ['Kernel', 'kernel@rune.local'] }).catch(() => '')).trim();
   return { files, genesis };
 }
 

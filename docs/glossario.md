@@ -3605,9 +3605,15 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Dove vive**: `src/kernel/agents/genesis.ts`, `src/ui/genesis.ts`
 - **Da non usare**: nessuno
 
+### Mondo vissuto
+- **Inglese**: `livedIn`, `LIVED_FILES`, `needsGenesis`
+- **Definizione**: un universo dove il Concilio ha già scritto qualcosa che il seme non ha (un'altra bibbia, un individuo, un luogo), anche senza una Genesi nella sua storia: non gliene si chiede una (ADR-0445).
+- **Dove vive**: `src/kernel/lived.ts`, `Kernel.needsGenesis`, `server/bring.ts`, `tools/generazione/genera.ts`
+- **Da non usare**: `universo giocato` (può esserlo senza che il Concilio abbia scritto)
+
 ### Generazione differita
-- **Inglese**: `runDeferred`, `DeferredModels`, `StepGate`, `planAhead`
-- **Definizione**: un universo generato prima che qualcuno lo giochi, senza browser, passo dopo passo e solo dalla coda degli abbonamenti (ADR-0143).
+- **Inglese**: `runDeferred`, `DeferredModels`, `StepGate`, `planAhead`, `fromStart`, `seenFromStart`, `START_SIGHT`
+- **Definizione**: un universo generato prima che qualcuno lo giochi, senza browser, passo dopo passo e solo dalla coda degli abbonamenti (ADR-0143), intero in un giro e da ciò che si vede alla partenza (ADR-0445).
 - **Dove vive**: `src/kernel/deferred.ts`, `tools/generazione/genera.ts`, `server/generation.ts`, `universes/.generation/`
 - **Da non usare**: `pregenerazione`, `generazione offline` («offline» sono i modelli locali)
 - **Fermo**: il file `universes/.generation/<nome>.json` (passi, tetto, partita, consumo) e il segno `universes/.running/<nome>.json`.

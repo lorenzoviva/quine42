@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { CUE_REASONS, LUA_FLASHES, LUA_LIMITS } from '../../src/kernel/contract';
 import { flashOf, readCues, StrongLights, strengthOf, type WorldCue } from '../../src/kernel/cues';
+import { EASE, SteadyLights, type Lamp } from '../../src/render/steadylights';
 import { SessionServer } from '../../src/session/server';
 import { by, glow, heard, join, open, run, world } from '../effetti';
 import { DT, manyPlayers } from '../eventi';
@@ -49,6 +50,65 @@ describe('V-077 · i suoni e gli effetti chiesti da Lua', () => {
     const lights = new StrongLights();
     for (let i = 0; i < 50; i++) lights.take(glow(), 0);
     expect(lights.take({ flash: 'spark', x: 0, y: 0, size: 1, seconds: 1 }, 0)).toBe(true);
+  });
+
+  it('V-077 il bagliore di un incantesimo è un lampo forte come gli altri: un conto solo coi moduli', async () => {
+    const k = await open();
+    const { x, y } = k.wandererCarpet();
+    const shown = [0, 0.05, 0.1, 0.15, 0.2, 0.25].filter((t, i) => (i % 2 ? k.cueSeen(glow({ x, y }), t) !== undefined : k.strongLight(1, t)));
+    expect(shown).toHaveLength(L.strong.value);
+    expect(k.strongLight(1, 0.99)).toBe(false);
+    expect(k.strongLight(1, 1.01)).toBe(true);
+  }, 60_000);
+
+  it('V-077 una luce accesa e spenta da un modulo sfuma: né il suo quanto, né il colore, né il posto scattano, qualunque cosa si chieda', () => {
+    const DT = 1 / 60;
+    const lamp = (over: Partial<Lamp> = {}): Lamp => ({ id: 1, x: 0, y: 0, reach: 8, color: [1, 1, 1], ...over });
+    /** What three numbers of the light one sees do in a frame at most, and how much of it comes and goes over the last seconds. */
+    const watch = (ask: (i: number) => Lamp[], n = 600) => {
+      const lights = new SteadyLights(8);
+      const sums: number[] = [];
+      let was = 0, jump = 0;
+      for (let i = 0; i < n; i++) {
+        const each = lights.update(ask(i), DT).map((s) => (s ? s.level * (0.2126 * s.color[0] + 0.7152 * s.color[1] + 0.0722 * s.color[2]) : 0));
+        const sum = each.reduce((a, b) => a + b, 0);
+        jump = Math.max(jump, Math.abs(sum - was));
+        was = sum;
+        if (i >= n / 2) sums.push(sum);
+      }
+      return { jump, swing: Math.max(...sums) - Math.min(...sums), last: was };
+    };
+    // Left on it comes up whole, in its time.
+    expect(watch(() => [lamp()])).toMatchObject({ last: 1, swing: 0 });
+    // On and off, from three times a second up: never more than a sixth of it, less and less.
+    let before = 1;
+    for (const hz of [3, 5, 10, 30]) {
+      const half = Math.round(60 / hz / 2);
+      const r = watch((i) => (Math.floor(i / half) % 2 ? [] : [lamp()]));
+      expect(r.jump, `${hz}`).toBeLessThanOrEqual(DT / EASE + 1e-9);
+      expect(r.swing, `${hz}`).toBeLessThanOrEqual(1 / (2 * hz) / EASE + 1e-6);
+      expect(r.swing).toBeLessThan(before);
+      before = r.swing;
+    }
+    // The other ways to the same: another thing every time in the same place or in another, black and white, two that take turns, eight together.
+    const most = 0.17;
+    expect(watch((i) => (i % 2 ? [] : [lamp({ id: i })])).swing).toBeLessThan(most);
+    expect(watch((i) => [lamp({ id: i, x: i * 5 })]).swing).toBeLessThan(most);
+    expect(watch((i) => [lamp({ color: Math.floor(i / 10) % 2 ? [0, 0, 0] : [1, 1, 1] })]).swing).toBeLessThan(most);
+    expect(watch((i) => [lamp(Math.floor(i / 10) % 2 ? { id: 2, x: 9 } : {})]).swing).toBeLessThan(2 * most);
+    const eight = watch((i) => (Math.floor(i / 10) % 2 ? [] : Array.from({ length: 8 }, (_, j) => lamp({ id: j, x: j * 3 }))));
+    expect(eight.swing / 8).toBeLessThan(most);
+    // A lamp carried is followed, one that jumps goes out where it was; what is no number does not get in.
+    const lights = new SteadyLights(2);
+    for (let i = 0; i < 120; i++) lights.update([lamp({ x: i * DT * 12 })], DT);
+    expect(lights.slots[0]).toMatchObject({ level: 1 });
+    expect(lights.slots[0]!.x).toBeCloseTo(119 * DT * 12, 1);
+    lights.update([lamp({ x: 500, reach: Infinity })], DT);
+    expect(lights.slots[0]!.x).toBeLessThan(30);
+    expect(lights.slots[1]).toMatchObject({ x: 500, reach: 4 });
+    for (let i = 0; i < 61; i++) lights.update([lamp({ x: 500, reach: 1e9 })], DT);
+    expect(lights.slots[0]).toBeUndefined();
+    expect(lights.slots[1]!.reach).toBeLessThanOrEqual(40);
   });
 
   it('V-077 lo stesso tetto vale da soli e in uno specchio, qualunque cosa dica il server', async () => {

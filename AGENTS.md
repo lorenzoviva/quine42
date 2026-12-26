@@ -94,7 +94,7 @@ npm run build:server && npm run serve          # server di produzione senza Vite
 npm run contratto | mancanze -- <universo>     # tabelle del Contratto (ADR-0417); rapporto mancanze (ADR-0130)
 npm run universi:cloud | inviti | immagine     # universi cloud; inviti senza Firebase (ADR-0194); Docker (ADR-0203)
 npm run abbonamento [-- --api --tetto-api <n>] # coda /api/coda via CLI Claude (ADR-0077, 0106; --api ADR-0262)
-npm run genera -- <universo> [opzioni]         # generazione/rigenerazione differita, mai a mondo acceso (ADR-0143, 0216, 0296, 0319, 0354, 0360, 0385, 0398)
+npm run genera -- <universo> [opzioni]         # generazione/rigenerazione differita, mai a mondo acceso (ADR-0143, 0216, 0296, 0319, 0354, 0360, 0385, 0398, 0445)
 ```
 
 `.env` è ignorato da git (esempio `.env.example`, chiavi e tetti in [`comandi.md`](docs/architettura/comandi.md)); senza chiave o con `?offline` girano i modelli locali. URL utili: `?skip`, `?classica` (ADR-0093), `?dev&teleport=X,Y` (→ `convalida-browser.md`), `?universo=<nome>`, `?viandante=<id>`; in console `window.quine` (o `window.rune`) espone il kernel.
