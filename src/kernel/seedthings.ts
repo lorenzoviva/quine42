@@ -6,7 +6,7 @@
 //   - what a base module (a module of the seed without an `origin`) names, in its Lua or in its manifest; not in its `cases`, the scenes of the
 //     Systems Room, which are no part of the world;
 //   - what is made for a spot (`spot`) nothing of the world's own is made for: a thing of the world, whoever wrote it, takes the place of the
-//     seed's (`madeFor` draws among the world's own first);
+//     seed's (`madeFor` draws among the world's own first; a creature the Council wrote stands for the seed's by its tags, `standsFor`);
 //   - what the kernel itself makes by name (the wreck of a vehicle).
 //
 // The same rule gives them back to a universe born before it, when it is opened (`upgradeFromSeed`). Pure: files in, ids out.
@@ -18,32 +18,32 @@ import { WRECK } from './wreck';
 /** The origin of what is of the example world. */
 export const EXAMPLE_ORIGIN = 'esempio';
 
-/** What runs on the ring of a precinct (T831): the spot a racing horse is made for, as the service of the seed asks for it (`world.spawn`). */
-export const RUNNER_SPOT = 'race.runner';
-
 /** The modules of the example world the kernel makes by name. */
 const KERNEL_MAKES: readonly string[] = [WRECK];
 
-/** What a horse is called, by the first word of its name (a rocking horse, a horse cart and a clothes horse are something else). */
-const HORSE = /^(?:(?:il|lo|la|l|un|uno|una|the|a|an) )?(?:(?:race|racing|bay|black|white|grey|gray|brown|wild|draft|draught|old|young) )?(cavall[oaie]|destrier[oi]|puledr[oaie]|stallon[ei]|giument[ae]|corsier[oi]|purosangue|horses?|racehorses?|steeds?|stallions?|mares?|colts?|fill(?:y|ies)|thoroughbreds?)\b(?! (?:a dondolo|di legno|cart|drawn|carriage))/;
-
-/**
- * Whether a module is a horse that may run a race (T831): an animal of the world by its class and its name, that repeats (never an individual,
- * `unique`), of a body that fits a lane. The Council has no field to say so (`spot` is of who writes the seed): as for the shelter of a tram
- * (`platformSpot`), its name does.
- */
-function isRunner(m: Partial<Manifest>): boolean {
-  if (m.kind !== 'entity' || m.unique === true || m.vehicle !== undefined || m.appearance?.class !== 'animal' || typeof m.name !== 'string') return false;
-  if (typeof m.physics?.radius === 'number' && m.physics.radius > 0.5) return false;
-  const name = m.name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/['’]/g, ' ').replace(/\s+/g, ' ').trim();
-  return HORSE.test(name);
-}
-
-/** The spots a module is made for: those its manifest says, and the one its name says (a tram shelter, a board of the trains, a horse). */
+/** The spots a module is made for: those its manifest says, and the one its name says (a tram shelter, a board of the trains: `platformSpot`). */
 export function spotsOf(m: Partial<Manifest>): string[] {
   const out = Array.isArray(m.spot) ? m.spot.filter((s): s is string => typeof s === 'string') : [];
-  const said = platformSpot(m.name) ?? (isRunner(m) ? RUNNER_SPOT : undefined);
+  const said = platformSpot(m.name);
   return said && !out.includes(said) ? [...out, said] : out;
+}
+
+const plain = (v: unknown): string => (typeof v === 'string' ? v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim() : '');
+
+/** The classes of the creatures: what the Council writes of them says what they are in its tags. */
+const CREATURES: ReadonlySet<string> = new Set(['animal', 'beast']);
+
+/**
+ * Whether a creature of the world stands for one of the seed's that has a spot (T831: a horse of the Council for the horse of the races): of its
+ * class, called as it is in one of its tags or by the first word of its name; one that repeats (never an individual, `unique`), nor a vehicle. The
+ * Council has no field for a spot (`spot` is of who writes the seed), and the word is the example's own name, never a list here.
+ */
+export function standsFor(m: Partial<Manifest>, example: Partial<Manifest>): boolean {
+  if (m.kind !== 'entity' || m.unique === true || m.vehicle !== undefined || m.origin === EXAMPLE_ORIGIN) return false;
+  const cls = example.appearance?.class;
+  const word = plain(example.name);
+  if (!word || !cls || !CREATURES.has(cls) || m.appearance?.class !== cls) return false;
+  return plain(m.name).split(/[^a-z0-9]+/)[0] === word || (Array.isArray(m.tags) && m.tags.some((t) => plain(t) === word));
 }
 
 const MANIFEST = /^modules\/([^/]+)\/manifest\.json$/;

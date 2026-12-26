@@ -13,7 +13,7 @@ import { askCover, COVER_TASK, namedKinds } from './agents/cover';
 import { withAlignByName } from './align';
 import { COVER_PREFIX, coverErrors, coverInstance, coverOf, coverOnTile, coversGround, MAX_UNCOVERED, readCover, readUncovered, uncoveredKey, withCoverByName, type CoverInstance, type CoverKind, type Uncovered } from './cover';
 import { rolledBy, TERRAIN_REPAIR_FIELDS } from './terrainrepair';
-import { EXAMPLE_ORIGIN, neededExamples, spotsOf } from './seedthings';
+import { EXAMPLE_ORIGIN, neededExamples, spotsOf, standsFor } from './seedthings';
 import { askAutomaton, askReshape, AUTOMATON_TASK, RESHAPE_TASK } from './agents/physicist';
 import { AutomataEngine, automatonWords, cloneAutomata, FLOW_BLOCK, FlowField, LOAD_BUDGET_MS, MAX_AUTOMATA, SHUT, validateAutomaton, type AutomatonSpec, type FieldSample, type FlowCell } from './automata';
 import { CURRENT, currentHere, tileWater, waterSays, waterSpecOf, type CurrentHere } from './currents';
@@ -5005,11 +5005,13 @@ export class Kernel {
   }
 
   /**
-   * The modules of the world made for a spot (`Manifest.spot`; T739, T831: the tram shelter, the board of the trains, a racing horse by their
-   * names), in the order of their ids, with their weights. The world's own, where it has any: the seed's stand in only until then (T831).
+   * The modules of the world made for a spot (`Manifest.spot`; T739, T831: the tram shelter, the board of the trains by their
+   * names, a horse by its tags), in the order of their ids, with their weights. The world's own, where it has any: the seed's stand in only until then (T831).
    */
   private madeFor(name: string, fits: (m: Manifest) => boolean): Array<{ id: string; weight: number }> {
-    const all = [...this.modules.values()].map((e) => e.manifest).filter((m) => spotsOf(m).includes(name) && fits(m));
+    const mans = [...this.modules.values()].map((e) => e.manifest);
+    const seeds = mans.filter((m) => m.origin === EXAMPLE_ORIGIN && spotsOf(m).includes(name));
+    const all = mans.filter((m) => (spotsOf(m).includes(name) || seeds.some((e) => standsFor(m, e))) && fits(m));
     const own = all.filter((m) => m.origin !== EXAMPLE_ORIGIN);
     return (own.length ? own : all)
       .map((m) => ({ id: m.id, weight: readWeight(m.weight) }))

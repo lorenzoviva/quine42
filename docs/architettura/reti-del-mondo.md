@@ -635,6 +635,7 @@ linea su rotaia passa per il nodo di una contrada c'è una **fermata**; **nessun
   `station.board`, `line.sign`, `road.lamp`, uno per banchina, sulla fila lontana dai binari, mai di fronte a un varco, una porta, lo sbocco
   di un vicolo (una piazza lastricata lungo tutta la banchina non lo è) o la porta della stazione. Vi stanno i moduli del mondo fatti per
   il posto o che lo dicono col nome (`platformSpot`), se no `object.shelter` e `object.timetable`.
+- **Sempre arredate** (T831, ADR-0448): pensilina e tabellone del seme restano alla Genesi finché il mondo non ha i suoi; una banchina già scritta senza li riceve in coda ai suoi posti (`stopIsBare`, `furnishStop`). Insegne e nomi delle vie non vanno mai sul tabellone (`signModule`).
 - **Il tabellone** (il componente `timetable`, `departures`, `boardText`): «Leggi» dice la linea e la prossima corsa di ogni verso.
 - **La stazione promessa** (`stationPromise`): non si lega (`bindPromise`) finché non si compone una fermata, e quella ne prende il nome.
 - **Che cosa non c'è ancora**: i treni in deposito, i binari doppi, l'arredo delle stazioni sotto il suolo, la pensilina di un tram in strada, chi
@@ -875,6 +876,7 @@ aggiunge e vale per i luoghi composti da lì in poi.
   assembla il modulo (`assembleNet`: i posti della riva si chiamano `bank.<posto>`), lo giudica (`judgeNet`: `netErrors` con la tavolozza
   e le reti del mondo, le premesse, un nome che non rompe la quarta parete, un id che il mondo non ha, il tracciato chiesto) e lo prova
   (`proveNet`); ciò che non regge torna una volta col motivo. I modelli locali rispondono i tipi del seme.
+- **Ciò che c'è sempre** (T831, [ADR-0448](../adr/0448-un-mondo-nasce-intero-gli-esempi-che-i-moduli-di-base-nominano.md)): un tipo del seme con `always: true` (le fogne di `neapolis` e `steampunk`) il kernel lo aggiunge dove il Cartografo l'ha lasciato fuori, oltre i sei (`dueNets`), se nessuna rete del mondo ha già quel tracciato a quel livello; lo stesso con `--rigenera reti`, per la terra non ancora vista.
 - **La Genesi** (`genesis.nets`, dopo l'idrografia): al più quattro tipi, in un mondo con le premesse sue e fuori dal vuoto; dove nessuno
   regge, i tipi del seme, con la mancanza scritta.
 - **A mondo acceso** (`Kernel.addNetKind`, un commit del Concilio): il genere `nets` del direttore della libreria (`library.net`, la

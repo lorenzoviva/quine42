@@ -91,6 +91,7 @@ in `src/kernel/kernel.ts` (il legame, la firma, le cose, i pozzi); gli strati so
 - **Le cose** (`Kernel.placeDelveThings`): come dice la firma, ognuna sul pavimento della sua sala (`pos.z`, `below` per uno specchio; il
   tick le tiene sul pavimento dello scavo), con la sua origine `<luogo>#d<n>`; ciò che sta alla bocca, se la libreria ha il modello
   (`#dh`).
+- **Restano alla Genesi** (T831, [ADR-0448](../adr/0448-un-mondo-nasce-intero-gli-esempi-che-i-moduli-di-base-nominano.md)): le cose dei posti `delve.*` sono esempi del seme, ma i posti li dicono i moduli di base: la Genesi le lascia, e una cosa del mondo con lo stesso posto passa davanti. Un ipogeo legato quando mancavano (nessuna cosa in nessuna firma) si ricompone dov'è, una volta (`Kernel.furnishDelves`): se lo scavo è uguale alla casella le cose entrano in `world/delves.json`, e un luogo già scritto le legge da lì.
 - **Come si vedono** (`drawUnder`, `UnderAt.deeper`, `UnderAt.shaft`): le lastre del dungeon, la roccia della miniera con le armature di
   legno ogni due caselle lungo le gallerie dritte, il pozzo coi suoi pioli, le pareti fino al piano di sopra e il parapetto attorno al
   buco; il resto come le gallerie (i muri dove la casella accanto non ha un pavimento entro un gradino, le volte, le pedate delle scale).

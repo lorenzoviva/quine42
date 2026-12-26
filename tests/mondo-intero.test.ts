@@ -13,7 +13,7 @@ import { dueNets, netIdsOf, netPremisesOf, onePremisesErrors, seedAnswer } from 
 import { readBound } from '../src/kernel/precinct';
 import { memoryStore } from '../src/kernel/repo';
 import { seedDrift } from '../src/kernel/seeddrift';
-import { EXAMPLE_ORIGIN, lackingExamples, neededExamples, RUNNER_SPOT, spotsOf } from '../src/kernel/seedthings';
+import { EXAMPLE_ORIGIN, lackingExamples, neededExamples, standsFor } from '../src/kernel/seedthings';
 import { BOARD_SPOT, SHELTER_SPOT, stopSides } from '../src/kernel/stations';
 import { WORLD_THEMES } from '../src/kernel/themes';
 import type { FileMap, Manifest } from '../src/kernel/types';
@@ -21,6 +21,7 @@ import { prepareUniverse, SEED_FILE, seedHashes } from '../src/kernel/universes'
 import { netsOf } from './reti-luoghi-criteri';
 
 const S = 18;
+const RUNNER_SPOT = 'race.runner';
 const SPOT_THINGS = ['npc.cavallo', 'object.mine-cart', 'object.ore-vein', 'object.sarcophagus', 'object.shelter', 'object.timetable', 'object.wall-torch'];
 
 const boot = (files: FileMap, chunks = new MemoryChunks(), seed?: FileMap, ai: MockAiModels = new MockAiModels()) => Kernel.boot({ files, seed, store: memoryStore(), ai, chunks });
@@ -75,15 +76,17 @@ describe('ciò che del mondo d’esempio resta alla Genesi (T831)', () => {
     expect(JSON.stringify(JSON.parse(bundledFiles[man]).cases)).toContain('object.bush');
   });
 
-  it('un posto che una cosa del mondo riempie non tiene quella del seme; chi porta il nome di un cavallo lo è', () => {
+  it('un posto che una cosa del mondo riempie non tiene quella del seme; un cavallo del Concilio si riconosce dai tag e dalla classe', () => {
     const own = { ...bundledFiles, ...manifest({ id: 'obj.fiaccola', name: 'Fiaccola', origin: 'genesi', spot: ['delve.torch'] }) };
     expect(neededExamples(own)).not.toContain('object.wall-torch');
     expect(neededExamples(own)).toContain('object.sarcophagus');
-    const animal = (name: string, more: Partial<Manifest> = {}) => spotsOf({ kind: 'entity', name, appearance: { class: 'animal' } as Manifest['appearance'], ...more });
-    for (const n of ['Cavallo', 'Cavallo da tiro', 'Un puledro baio', 'La giumenta del mugnaio', 'Racing horse', 'Cavalla']) expect(animal(n), n).toEqual([RUNNER_SPOT]);
-    for (const n of ['Cavalletto', 'Cavallo a dondolo', 'Gatto', 'Lo stalliere dei cavalli', 'Horse cart']) expect(animal(n), n).toEqual([]);
-    expect(animal('Cavallo', { unique: true })).toEqual([]);
-    expect(spotsOf({ kind: 'entity', name: 'Cavallo', appearance: { class: 'furniture' } as Manifest['appearance'] })).toEqual([]);
+    const seeds = JSON.parse(bundledFiles['modules/npc.cavallo/manifest.json']) as Manifest;
+    const horse = (name: string, more: Partial<Manifest> = {}) => standsFor({ kind: 'entity', name, appearance: { class: 'animal' } as Manifest['appearance'], ...more }, seeds);
+    expect(horse('Cavallo da tiro')).toBe(true);
+    expect(horse('Destriero pezzato', { tags: ['animale', 'Cavallo'] })).toBe(true);
+    for (const [n, more] of [['Gatto', {}], ['Cavalletto', {}], ['Cavallo', { unique: true }], ['Cavallo a dondolo', { appearance: { class: 'furniture' } }], ['Stalliere', { tags: ['cavallo'], appearance: { class: 'person' } }], ['Cavallo', { origin: EXAMPLE_ORIGIN }]] as Array<[string, Partial<Manifest>]>) expect(horse(n, more), n).toBe(false);
+    // The seed's horse stays beside it: it says what a horse of the races is.
+    expect(neededExamples({ ...bundledFiles, ...manifest({ id: 'npc.destriero', name: 'Destriero', tags: ['cavallo'], origin: 'genesi', appearance: { class: 'animal' } as Manifest['appearance'] }) })).toContain('npc.cavallo');
   });
 
   it.each(WORLD_THEMES.map((t) => [t.id, t.text] as const))('una Genesi offline di «%s» ha chi corre, ciò che sta nelle sale dei suoi ipogei e sulle sue banchine', async (_id, text) => {
@@ -163,7 +166,7 @@ describe('chi corre all’ippodromo (T831)', () => {
     // The morning: they walk out, step by step, and the race starts when the last is on the track.
     setTime(k, 505);
     let started = 0;
-    const last = new Map(horses.map((e) => [e, { ...k.ecs.get(e, 'pos') }]));
+    const last = new Map<number, { x: number; y: number }>(horses.map((e) => [e, { ...k.ecs.get(e, 'pos') }]));
     for (let i = 0; i < 600 && !started; i++) {
       k.tick(0.05);
       for (const e of horses) {
@@ -192,7 +195,7 @@ describe('chi corre all’ippodromo (T831)', () => {
   }, 300_000);
 
   it('un cavallo del Concilio prende il posto di quello del seme, e in pista non è un individuo', async () => {
-    const own = manifest({ id: 'npc.destriero-pezzato', name: 'Destriero pezzato', origin: 'genesi', persona: 'Un cavallo.', interaction: { type: 'talk' }, components: { wander: { dx: 0, dy: 0, t: 0, speed: 1.2 }, mind: { mode: 'wander', mood: 'tranquillo' } }, appearance: { glyph: 'D', color: '#886644', class: 'animal', size: 'large', look: 'un cavallo pezzato', model: 'cavallo' }, physics: { solid: false, radius: 0.4, speed: 1.2 } } as never);
+    const own = manifest({ id: 'npc.destriero-pezzato', name: 'Destriero pezzato', tags: ['animale', 'cavallo'], origin: 'genesi', persona: 'Un cavallo.', interaction: { type: 'talk' }, components: { wander: { dx: 0, dy: 0, t: 0, speed: 1.2 }, mind: { mode: 'wander', mood: 'tranquillo' } }, appearance: { glyph: 'D', color: '#886644', class: 'animal', size: 'large', look: 'un cavallo pezzato', model: 'cavallo' }, physics: { solid: false, radius: 0.4, speed: 1.2 } } as never);
     const k = await boot(worldOf('aurora', own));
     await hippodrome(k);
     setTime(k, 0);
