@@ -254,8 +254,10 @@ export function addSaid(list: readonly SaidLine[] | undefined, line: SaidLine): 
 
 /** The individuals of a nucleus as they enter the registry: the origin of their character in the place and the place's name. */
 export function settledMembers(n: Nucleus, origins: readonly string[], place: string): Individual[] {
-  // The family's card goes to its individuals (T666): who paid for it paid for them.
-  return n.members.map((m, i) => ({ ...m, origin: origins[i], place, ...(n.card ? { card: n.card } : {}) }) as Individual);
+  // The family's card goes to its individuals (T666): who paid for it paid for them, once: what it cost is shared among them (T819), a
+  // millionth of a dollar the least (as the cards keep it), never more than it was.
+  const card = n.card && typeof n.card.usd === 'number' ? { ...n.card, usd: Math.floor((n.card.usd / n.members.length) * 1e6) / 1e6 } : n.card;
+  return n.members.map((m, i) => ({ ...m, origin: origins[i], place, ...(card ? { card } : {}) }) as Individual);
 }
 
 /**

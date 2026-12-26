@@ -127,11 +127,13 @@ describe('i modelli locali sopra un mondo del Concilio (T433)', () => {
     // Nothing asked of them: no new thing forged, no thing found on the ground defined, no pack, inhabitant or session.
     expect(asked.filter((t) => /^(forge|content|council)\./.test(t))).toEqual([]);
     expect(Object.keys(k.repo.working).filter((p) => p.startsWith('modules/') && !(p in files))).toEqual([]);
-    // No plan rewritten: a place saved again has only the marks of what the wanderer saw (T667, ADR-0351: `seenParts`), its plan as it was.
+    // No plan rewritten: a place saved again has only the marks of what the wanderer saw (T667, ADR-0351: `seenParts`; T819, ADR-0441: `awaits` at 0,
+    // nobody else comes to live in a place they have before their eyes), its plan as it was.
     for (const key of new Set(chunks.saved)) {
-      const { seenParts, ...plan } = (await chunks.load(key))!.plan;
-      expect(seenParts, key).toBeDefined();
-      expect(plan, key).toEqual(before.get(key));
+      const { seenParts, awaits, ...plan } = (await chunks.load(key))!.plan;
+      const { awaits: waited, ...was } = before.get(key) as { awaits?: number };
+      expect(seenParts !== undefined || (awaits === 0 && waited !== 0), key).toBe(true);
+      expect(plan, key).toEqual(was);
     }
   });
 
