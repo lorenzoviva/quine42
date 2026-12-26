@@ -2,7 +2,7 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
-- **D/T743 (scritta il 26/12, si fa in chat quando `T743` è nel base):** 1) i tre mondi nuovi (`neapolis`, `orichalcum`, `aurora`) al posto di quelli di oggi, i vecchi in archivio: consiglio A; 2) `sidera`, `astra` e `thalassa` rifatti dal seme col generatore dopo `T818`-`T820`: consiglio A; 3) approvare `T818`-`T821`: consiglio sì: `domande/T743.md`.
+- **D/T743 (aperta, fatta in chat il 26/12; il punto 3 è chiuso, approvati dalla pagina):** 1) i tre mondi nuovi (`neapolis`, `orichalcum`, `aurora`) al posto di quelli di oggi, i vecchi in archivio: consiglio A; 2) `sidera`, `astra` e `thalassa` rifatti dal seme col generatore dopo `T818`-`T820`: consiglio A; 3) approvare `T818`-`T821`: consiglio sì: `domande/T743.md`.
 - **D/T808 (aperta in parte, 25/12):** le case con qualcosa davanti alla porta: 1) `T810` approvato dall'autore e integrato il 25/12; 2) venti modelli vecchi un po' stretti ma percorribili, consiglio A, restano come sono (senza risposta non cambia niente): `domande/T808.md`.
 - **D/T787 (chiusa, autore 25/12: 1 A → `T804`, `T805`; 2 A → `T788`, il pacchetto più il ciclo corretto solo a `max` su Opus e a `standard` su Haiku, con una prova da circa 0,30 $ su Flash-Lite):** `domande/T787.md`.
 - **D/T786 (aperta, 24/12):** 1) il testo libero che un modulo manda al Concilio parte solo su OpenRouter a ritenzione zero, mai sulla chiave di Google; consiglio A, resta così; 2) la chiave di OpenRouter ha finito il suo limite (403): alzarlo, poi la prova da pochi millesimi: `domande/T786.md`.
