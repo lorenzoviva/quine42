@@ -8,7 +8,7 @@ import type { Kernel } from './kernel';
 import { EXAMPLE_SCORE, procedural, requestSpecialty, sculpt, shareableProgram, STRUCTURE_SEEDS, type SculptorSpecialty, type SculptRequest, type SculptResult } from './agents/sculptor';
 import { extractPart, PART_TASK, PART_TRIES } from './agents/parts';
 import { WORLD_PARTS } from './worldparts';
-import { classOf, densityFor, fromMetre, growsByRules, guessClass, isVessel, RARE_SIZES, sizeOf, SIZE_TIERS, thingClass, TILE, type SizeTier } from '../mj/classes';
+import { classOf, densityFor, fromMetre, growsByRules, guessClass, isLandcraft, isVessel, LANDCRAFT, RARE_SIZES, sizeOf, SIZE_TIERS, thingClass, TILE, type SizeTier } from '../mj/classes';
 import { cellarOf, COMMON_HOUSE, GENERIC_SETTINGS, isGhostModel, isSettingGeneric, settingGenericId, type ModelInfo } from './forms';
 
 export { COMMON_HOUSE };
@@ -23,6 +23,7 @@ import { coverOf } from './cover';
 import { isLine } from './align';
 import { vehicleSpecOf } from './vehicle';
 import { COUNCIL_ORIGINS, vehicleClassFor } from './vehicleclaim';
+import { LANDCRAFT_GENERICS } from './landcraft';
 import { isComplexModel } from './complex';
 import { structureStoreys } from './massing';
 import { placesOf } from './complexprops';
@@ -66,7 +67,8 @@ export function reuseQuestions(library: Array<{ id: string; name: string }>, cls
  */
 export function modelSize(req: Pick<SculptRequest, 'classe' | 'taglia'>): Pick<ModelInfo, 'size' | 'vpt'> {
   const cls = classOf(req.classe), t = sizeOf(req.taglia);
-  if (!cls || !t || t.id === cls.taglia) return {};
+  // What goes by land has the box of its kind (T833), which its program says.
+  if (!cls || !t || t.id === cls.taglia || isLandcraft(cls)) return {};
   // A vessel too (T440): without a density it is at `VESSEL_VPT` (`vptOf`) at every size.
   if (growsByRules(cls, t.id) || fromMetre(cls, t.id) || isVessel(cls)) return { size: t.id };
   const vpt = densityFor(cls, t.id);
@@ -85,6 +87,8 @@ export const GENERIC = new Set([
   ...['person', 'animal', 'beast', 'tree', 'bush', 'rock', 'pebble', 'object', 'furniture', 'building', 'monument', 'structure', 'vessel', 'railcar'],
   // The generic houses of the settings (T712, ADR-0372): what waits for nothing in a world of that setting.
   ...GENERIC_SETTINGS.flatMap((s) => [settingGenericId('building', s), settingGenericId('structure', s)]),
+  // One for each kind of what goes by land (T833, ADR-0453).
+  ...LANDCRAFT_GENERICS,
 ]);
 
 /** The classes whose generic is a building of the seed (T656): what is missing of them is asked right after the common houses. */
@@ -231,8 +235,9 @@ export class ModelDirector {
       const said = thingClass(app.class, man.name, () => guessClass(`${man.name} ${man.description ?? ''} ${app.look ?? ''}`, man.persona ? 'figure' : undefined)).id;
       // A vehicle is drawn as what it is (T573): on the water a vessel, whose hull the Sculptor's checks want.
       const classe = ride ? vehicleClassFor(ride, said) : said;
-      const taglia = sizeOf(app.size)?.id;
-      out.push({ id: app.model!, nome: man.name, aspetto: app.look ?? man.description ?? man.name, classe, ...(taglia ? { taglia } : {}), contesto: man.context });
+      // What goes by land has no size but its kind's (T833).
+      const taglia = ride === 'land' ? undefined : sizeOf(app.size)?.id;
+      out.push({ id: app.model!, nome: man.name, aspetto: app.look ?? man.description ?? man.name, classe, ...(taglia ? { taglia } : {}), contesto: man.context, ...(ride === 'land' ? { land: { kind: k.landKindOf(man), like: k.landStandIn(man) } } : {}) });
     }
     for (const d of k.content.items.values()) {
       if (!lacks(d.model)) continue;
@@ -407,8 +412,9 @@ export class ModelDirector {
     for (const { id, info } of k.broughtModels()) {
       const xml = k.files[`models/${id}.xml`];
       if (id === req.id || info.class !== req.classe || !xml || !sameName(info.name, req.nome) || own(info.size) !== own(req.taglia)) continue;
-      // With a measure of its own (T834) only one about as large, or it would be asked for again at once.
+      // With a measure of its own (T834) only one about as large, or it would be asked for again at once; a land vehicle (T833) only in its kind's box.
       if (req.tiles && !likeMeasure(req.tiles, k.forms.modelTiles(id))) continue;
+      if (req.land && String(k.forms.modelTiles(id)) !== String(LANDCRAFT[req.land.kind].tiles)) continue;
       if (req.classe === 'structure' && !k.habitableStructure(id)) continue;
       const { floor: _f, ...rest } = info;
       return { xml, info: { ...rest, name: req.nome } };

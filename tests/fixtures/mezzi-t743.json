@@ -1,0 +1,507 @@
+{
+ "obj.utilitaria-parcheggiata-": {
+  "world": "neapolis",
+  "manifest": {
+   "id": "obj.utilitaria-parcheggiata-",
+   "name": "Utilitaria parcheggiata lungo il marciapiede",
+   "kind": "entity",
+   "version": "0.1.0",
+   "description": "Una piccola utilitaria bianca a tre porte, un po' impolverata, ferma con due ruote a filo del marciapiede. La chiave è nel quadro e sul sedile c'è una cartina della città spiegazzata. Si apre la portiera, si gira la chiave, si mette la prima e si va per i viali, giù fino al fiume o su fino alla tangenziale.",
+   "lore": "A Borgoleone le utilitarie sono dappertutto: le comprano a rate i macichi delle fabbriche, le ereditano i figli col foglio rosa, le parcheggiano in doppia fila davanti al bar. Quella che si guida è sempre di qualcuno: chi la prende senza chiedere farebbe bene a riportarla dove l'ha trovata col pieno fatto, perché in città si dice che una macchina restituita vuota porta un mese di multe.",
+   "context": "Lungo i marciapiedi di Viale dei Platani e dei viali del centro, nei cortili e sulle strade di Quartiere Gelsi e di Ponte Rosso, nel parcheggio sterminato del centro commerciale Le Gru, davanti all'ospedale Maggiore e sulle rampe verso la tangenziale.",
+   "tags": [
+    "veicolo",
+    "automobile",
+    "strada",
+    "anni novanta",
+    "città"
+   ],
+   "origin": "cartografo",
+   "logic": "logic.lua",
+   "appearance": {
+    "glyph": "U",
+    "color": "hsl(310 65% 68%)",
+    "look": "Piccola automobile a tre porte, squadrata, più lunga che alta, carrozzeria bianca un po' opaca con paraurti di plastica nera e una striscia grigia sulle fiancate. Quattro ruote nere con coppe grigie, vetri azzurrini, due fari tondi davanti spenti, fanalini rossi dietro. Dentro sedili di stoffa a righe marroni, volante nero, cruscotto grigio scuro. Targa come una placca bianca liscia, senza segni. Sul sedile del passeggero una macchia di carta beige ripiegata.",
+    "model": "obj-utilitaria-parcheggiata",
+    "class": "furniture",
+    "taglia": "large"
+   },
+   "physics": {
+    "solid": true,
+    "radius": 0.5,
+    "pushable": false,
+    "mass": 100,
+    "friction": 0.9,
+    "speed": 0
+   },
+   "components": {},
+   "spawn": {
+    "tiles": [
+     "p",
+     "l"
+    ],
+    "chance": 0.25,
+    "max": 1
+   },
+   "actions": [
+    {
+     "id": "drive",
+     "label": "Sali e guida"
+    },
+    {
+     "id": "open-door",
+     "label": "Apri la portiera"
+    },
+    {
+     "id": "honk",
+     "label": "Suona il clacson"
+    },
+    {
+     "id": "read-map",
+     "label": "Guarda la cartina della città"
+    }
+   ],
+   "vehicle": {
+    "medium": "land",
+    "speed": 7,
+    "accel": 1.8,
+    "turn": 0.9,
+    "toughness": 1.5
+   },
+   "card": {
+    "author": "narrator",
+    "payer": "comune",
+    "holder": "me",
+    "usd": 0
+   }
+  },
+  "logic": "-- Small parked city car: drive it, honk, read the map.\nlocal M = {}\n\nlocal function board(id, user)\n  if world.vehicle_of(user) ~= id then\n    local ok = world.carry(user, id, { lx = -0.2, ly = 0.1, lz = 0.3, leave = \"Scendi dall'utilitaria\" })\n    if not ok then return false end\n  end\n  return true\nend\n\nfunction M.on_act(id, user, action)\n  local v = world.vehicle(id)\n  if action == \"drive\" then\n    if not v then return \"La macchina non risponde: forse è meglio lasciarla stare.\" end\n    if (v.hull or 100) <= 0 then return \"Il motore tossisce e muore. Non va più.\" end\n    if not board(id, user) then\n      return \"Sei troppo lontano dalla portiera, o non c'è posto per sedersi.\"\n    end\n    world.vehicle_set(id, { anchored = false, power = 1, helm = user })\n    world.speak(id, \"Brum brum\")\n    return \"Ti siedi sulla stoffa a righe, giri la chiave nel quadro: il motore parte al secondo colpo. Prima, frizione, e via per i viali.\"\n  elseif action == \"open_door\" then\n    return \"La portiera si apre con un cigolio. Dentro odora di polvere e di sigarette vecchie; la chiave pende dal quadro.\"\n  elseif action == \"honk\" then\n    world.speak(id, \"Pòòò!\")\n    return \"Il clacson gracchia per mezzo viale. Un piccione si alza da un platano.\"\n  elseif action == \"read_map\" then\n    local p = world.player_pos()\n    local r = p and world.region_at(math.floor(p.x), math.floor(p.y))\n    local where = (r and r.name) and (\" Qualcuno ha cerchiato a penna la zona di \" .. r.name .. \".\") or \"\"\n    return \"Spieghi la cartina di Borgoleone: il Lerno taglia la città in due, la tangenziale la stringe tutt'attorno, le linee del tram sono segnate in arancione.\" .. where\n  end\n  return \"È un'utilitaria bianca, un po' impolverata.\"\nend\n\nreturn M\n",
+  "entry": {
+   "class": "furniture",
+   "size": "large",
+   "name": "Utilitaria parcheggiata lungo il marciapiede",
+   "author": "gemini-3.1-flash-lite",
+   "score": 5,
+   "card": {
+    "author": "sculptor",
+    "payer": "comune",
+    "holder": "me",
+    "usd": 0
+   }
+  },
+  "xml": "<!-- Utilitaria parcheggiata lungo il marciapiede: sculpted by gemini-3.1-flash-lite (step 9), the Artist's vote 5/10 -->\n<sequence values=\"BWAbQGDNnaRYZ\" size=\"40 40 40\" symmetry=\"()\" name=\"Utilitaria\">\n  <color symbol=\"W\" value=\"e8e4da\" name=\"carrozzeria\"/>\n  <color symbol=\"A\" value=\"9a9a96\" name=\"striscia\"/>\n  <color symbol=\"b\" value=\"222222\" name=\"gomma e paraurti\"/>\n  <color symbol=\"Q\" value=\"a8acb0\" name=\"coppe\"/>\n  <color symbol=\"G\" value=\"9fd8e8\" alpha=\"0.4\" name=\"vetri\"/>\n  <color symbol=\"D\" value=\"4a4a4a\" name=\"cruscotto\"/>\n  <color symbol=\"N\" value=\"7a5230\" name=\"sedili\"/>\n  <color symbol=\"n\" value=\"4e321c\" name=\"righe dei sedili\"/>\n  <color symbol=\"a\" value=\"d8c8a0\" name=\"carta ripiegata\"/>\n  <color symbol=\"R\" value=\"c03030\" name=\"fanalini\"/>\n  <color symbol=\"Y\" value=\"d8d0a0\" name=\"fari spenti\"/>\n  <color symbol=\"Z\" value=\"fbfbf6\" name=\"targa\"/>\n  <!-- lower body, length along y, front toward large y -->\n  <box at=\"20 20 2\" size=\"18 34 9\" color=\"W\"/>\n  <box at=\"20 20 7\" size=\"18 34 1\" color=\"A\"/>\n  <!-- bumpers -->\n  <box at=\"20 2 2\" size=\"18 1 3\" color=\"b\"/>\n  <box at=\"20 37 2\" size=\"18 1 3\" color=\"b\"/>\n  <!-- cabin: glass band, pillars, hollow inside, roof -->\n  <box at=\"20 18 11\" size=\"16 18 6\" color=\"W\"/>\n  <box at=\"20 18 12\" size=\"16 18 4\" color=\"G\"/>\n  <box at=\"12 9 12\" size=\"1 1 4\" color=\"W\"/>\n  <box at=\"27 9 12\" size=\"1 1 4\" color=\"W\"/>\n  <box at=\"12 26 12\" size=\"1 1 4\" color=\"W\"/>\n  <box at=\"27 26 12\" size=\"1 1 4\" color=\"W\"/>\n  <box at=\"20 19 12\" size=\"16 1 4\" color=\"W\"/>\n  <box at=\"20 18 12\" size=\"14 16 4\" color=\"B\"/>\n  <!-- interior -->\n  <box at=\"20 25 12\" size=\"14 1 2\" color=\"D\"/>\n  <box at=\"23 24 13\" size=\"3 1 2\" color=\"b\"/>\n  <box at=\"16 22 11\" size=\"4 2 2\" color=\"N\"/>\n  <box at=\"16 21 11\" size=\"4 1 4\" color=\"N\"/>\n  <box at=\"23 22 11\" size=\"4 2 2\" color=\"N\"/>\n  <box at=\"23 21 11\" size=\"4 1 4\" color=\"N\"/>\n  <box at=\"20 12 11\" size=\"12 3 2\" color=\"N\"/>\n  <box at=\"20 11 11\" size=\"12 1 4\" color=\"N\"/>\n  <box at=\"20 21 13\" size=\"12 1 1\" color=\"n\" on=\"N\"/>\n  <box at=\"20 11 13\" size=\"12 1 1\" color=\"n\" on=\"N\"/>\n  <box at=\"16 22 13\" size=\"2 1 1\" color=\"a\"/>\n  <!-- lights and plates -->\n  <box at=\"13 36 7\" size=\"2 1 2\" color=\"Y\"/>\n  <box at=\"27 36 7\" size=\"2 1 2\" color=\"Y\"/>\n  <box at=\"13 3 7\" size=\"2 1 2\" color=\"R\"/>\n  <box at=\"27 3 7\" size=\"2 1 2\" color=\"R\"/>\n  <box at=\"20 37 5\" size=\"6 1 2\" color=\"Z\"/>\n  <box at=\"20 2 5\" size=\"6 1 2\" color=\"Z\"/>\n  <!-- wheels -->\n  <box at=\"11 9 1\" size=\"3 7 5\" color=\"b\"/>\n  <box at=\"11 9 0\" size=\"3 5 7\" color=\"b\"/>\n  <box at=\"11 31 1\" size=\"3 7 5\" color=\"b\"/>\n  <box at=\"11 31 0\" size=\"3 5 7\" color=\"b\"/>\n  <box at=\"28 9 1\" size=\"3 7 5\" color=\"b\"/>\n  <box at=\"28 9 0\" size=\"3 5 7\" color=\"b\"/>\n  <box at=\"28 31 1\" size=\"3 7 5\" color=\"b\"/>\n  <box at=\"28 31 0\" size=\"3 5 7\" color=\"b\"/>\n  <box at=\"10 9 2\" size=\"1 3 3\" color=\"Q\"/>\n  <box at=\"10 31 2\" size=\"1 3 3\" color=\"Q\"/>\n  <box at=\"29 9 2\" size=\"1 3 3\" color=\"Q\"/>\n  <box at=\"29 31 2\" size=\"1 3 3\" color=\"Q\"/>\n</sequence>\n"
+ },
+ "obj.bicicletta-da-citta-sul-": {
+  "world": "neapolis",
+  "manifest": {
+   "id": "obj.bicicletta-da-citta-sul-",
+   "name": "Bicicletta da città sul cavalletto",
+   "kind": "entity",
+   "version": "0.1.0",
+   "description": "Una bicicletta da città nera, un po' arrugginita sui raggi, ferma sul suo cavalletto al bordo del marciapiede. Ci si sale in sella, si spinge sui pedali e si va per le strade e i viali, scampanellando ai passanti e ai tram.",
+   "lore": "A Borgoleone le biciclette da città passano di mano in mano: dal nonno operaio delle filande al nipote che va a scuola, dalla zia che va al mercato al ragazzo che fa le consegne del forno. Molte sono state rimesse in sesto sotto i portici di Ponte Rosso, tra un motorino e l'altro. I tranvieri le guardano storto quando si infilano tra le rotaie di Viale dei Platani, perché una ruota presa nel binario fa cadere anche i più svelti. Si dice che chi lascia la bici senza lucchetto «ha le tasche piene di vento». Ma nei cortili di Quartiere Gelsi nessuno tocca quella del vicino.",
+   "context": "Sui marciapiedi di Viale dei Platani davanti ai bar coi tavolini, sotto i portici del centro e di Ponte Rosso, nei cortili dei casermoni di Quartiere Gelsi accanto ai portoni colorati, davanti all'osteria Da Nives al porto fluviale e vicino alle fermate del tram.",
+   "tags": [
+    "bicicletta",
+    "mezzo",
+    "strada",
+    "città",
+    "anni novanta"
+   ],
+   "origin": "genesi",
+   "logic": "logic.lua",
+   "appearance": {
+    "glyph": "B",
+    "color": "hsl(238 65% 68%)",
+    "look": "Una bicicletta da città da uomo, alta e sottile, tutta d'un pezzo, in piedi da sola sul cavalletto posteriore abbassato. Telaio di tubi d'acciaio verniciato di nero lucido, con qualche graffio e un filo di ruggine sulle giunture. Due ruote grandi con i raggi argentati e le gomme nere, parafanghi neri curvi sopra le ruote. Manubrio ricurvo cromato con le manopole di gomma marrone e un campanello rotondo d'ottone sulla sinistra. Sella di cuoio marrone con le molle sotto. Davanti, un cestino vuoto di vimini intrecciato fissato al manubrio; dietro, un portapacchi di ferro e un fanalino rosso. Una dinamo piccola accanto alla ruota anteriore e un faretto tondo cromato sopra il parafango.",
+    "model": "obj-bicicletta-da-citta-sul",
+    "class": "furniture"
+   },
+   "physics": {
+    "solid": true,
+    "radius": 0.4,
+    "pushable": false,
+    "mass": 18,
+    "friction": 0.6,
+    "speed": 0
+   },
+   "components": {
+    "bici": {
+     "rider": 0,
+     "next_x": 0
+    },
+    "light": {
+     "radius": 4,
+     "lit": false,
+     "color": "#fff2c0"
+    }
+   },
+   "spawn": {
+    "tiles": [
+     "l",
+     "p",
+     "g"
+    ],
+    "chance": 0.12,
+    "max": 1
+   },
+   "events": [
+    "lua:bici_giro",
+    "vehicle:left",
+    "action:done",
+    "death",
+    "wanderer:joined"
+   ],
+   "actions": [
+    {
+     "id": "ride",
+     "label": "Monta in sella e pedala"
+    },
+    {
+     "id": "ring-bell",
+     "label": "Suona il campanello"
+    },
+    {
+     "id": "dismount",
+     "label": "Scendi e metti il cavalletto"
+    }
+   ],
+   "vehicle": {
+    "medium": "land",
+    "speed": 7.5,
+    "accel": 2.2,
+    "turn": 1.6,
+    "toughness": 0.75
+   },
+   "card": {
+    "author": "narrator",
+    "payer": "comune",
+    "holder": "me",
+    "usd": 0
+   }
+  },
+  "logic": "-- City bicycle on its kickstand: a land vehicle the wanderer rides.\n-- The kernel moves the vehicle and lets the rider steer; this code mounts, dismounts,\n-- keeps the bike clean when the rider leaves by other means, lights the dynamo lamp\n-- at night and bends the wheel on the tram rails.\nlocal M = {}\n\nlocal LOOP = \"bici_giro\"\n\nlocal function where_text(id)\n  local p = ecs.get(id, \"pos\")\n  if not p then return \"lì, ritta sul cavalletto\" end\n  local t = world.tile(math.floor(p.x), math.floor(p.y))\n  if t == \"l\" then return \"sul marciapiede\"\n  elseif t == \"p\" then return \"sull'asfalto, a bordo strada\"\n  elseif t == \"g\" then return \"sull'erba\"\n  elseif t == \"x\" then return \"tra i ciottoli delle rotaie\"\n  elseif t == \"f\" then return \"sulle piastrelle\"\n  elseif t == \"i\" then return \"sulla banchina\"\n  elseif t == \"s\" then return \"sulla sabbia\"\n  elseif t == \"m\" then return \"tra le file di granturco\"\n  elseif t == \"n\" then return \"nella neve\"\n  end\n  return \"lì, ritta sul cavalletto\"\nend\n\nlocal function tile_of(id)\n  local p = ecs.get(id, \"pos\")\n  if not p then return nil end\n  return world.tile(math.floor(p.x), math.floor(p.y))\nend\n\nlocal function set_lamp(id, on)\n  local l = ecs.get(id, \"light\")\n  if l then l.lit = on and true or false end\nend\n\nlocal function park(id)\n  world.vehicle_set(id, { helm = false, power = 0, thrust = 0, steer = 0, anchored = true })\n  set_lamp(id, false)\nend\n\n-- True when the recorded rider really still sits on this bike.\nlocal function riding(id, b)\n  if not b or not b.rider or b.rider == 0 then return false end\n  local c = world.carrier(b.rider)\n  return c ~= nil and c.by == id\nend\n\n-- Clears a rider who got off some other way (menu entry, death, a jolt).\nlocal function settle(id)\n  local b = ecs.get(id, \"bici\")\n  if not b then\n    ecs.set(id, \"bici\", { rider = 0, next_x = 0 })\n    return ecs.get(id, \"bici\")\n  end\n  if b.rider and b.rider ~= 0 and not riding(id, b) then\n    b.rider = 0\n    park(id)\n  end\n  return b\nend\n\n-- What happens while pedalling: the lamp and the tram rails.\nlocal function check(id)\n  local b = settle(id)\n  if not b or b.rider == 0 then return false end\n  local p = ecs.get(id, \"pos\")\n  if p then\n    set_lamp(id, world.daylight(p.x, p.y) < 0.35)\n  end\n  local v = world.vehicle(id)\n  if v and tile_of(id) == \"x\" and math.abs(v.speed or 0) > 1.2 and time >= (b.next_x or 0) then\n    b.next_x = time + 1.5\n    if math.random() < 0.4 then\n      local left = world.vehicle_damage(id, 14)\n      world.vehicle_set(id, { power = 0.6 })\n      if left and left <= 0 then\n        world.say(\"La ruota si infila nella rotaia e la bicicletta si accartoccia sotto di te.\")\n      elseif left and left < 35 then\n        world.say(\"Di nuovo la rotaia! La ruota davanti ormai è un otto e il telaio scricchiola.\")\n      else\n        world.say(\"La ruota davanti si infila nella rotaia: uno scossone, il cerchione si piega.\")\n      end\n    end\n  end\n  return true\nend\n\nlocal function keep_loop()\n  local last = world.store_get(\"loop_at\") or -1\n  if time - last > 0.05 then\n    if bus.emit(LOOP, { t = time }) then world.store_set(\"loop_at\", time) end\n  end\nend\n\nfunction M.on_spawn(id)\n  ecs.set(id, \"bici\", { rider = 0, next_x = 0 })\n  park(id)\nend\n\nfunction M.on_act(id, user, action)\n  local b = settle(id)\n\n  if action == \"ring_bell\" then\n    world.speak(id, \"Dlin dlin!\")\n    if riding(id, b) and b.rider == user then\n      return \"Scampanelli forte: chi è davanti si scansa.\"\n    end\n    return \"Fai suonare il campanello d'ottone: un trillo allegro.\"\n  end\n\n  if action == \"dismount\" then\n    if not riding(id, b) or b.rider ~= user then\n      return \"Non sei in sella: la bicicletta è già sul cavalletto.\"\n    end\n    world.release(user)\n    b.rider = 0\n    park(id)\n    if tile_of(id) == \"x\" then\n      return \"Scendi in mezzo alle rotaie e la sposti di lato: meglio non lasciarla dove passa il tram.\"\n    end\n    return \"Scendi, abbassi il cavalletto con un colpo di tacco e la lasci \" .. where_text(id) .. \".\"\n  end\n\n  if action == \"ride\" then\n    if riding(id, b) then\n      if b.rider == user then return \"Sei già in sella.\" end\n      return \"Qualcuno è già in sella.\"\n    end\n    local c = world.carrier(user)\n    if c and c.by ~= id then\n      return \"Prima devi scendere da dove sei.\"\n    end\n    local v = world.vehicle(id)\n    if not v then\n      return \"La bicicletta non vuole saperne di muoversi.\"\n    end\n    if (v.hull or 100) <= 5 then\n      return \"Il telaio è storto e la ruota non gira più: così non si va da nessuna parte.\"\n    end\n    if not world.carry(user, id, { lx = 0, ly = -0.1, lz = 0.6, yaw = 0, leave = \"Scendi dalla bicicletta\" }) then\n      return \"Non riesci a salire in sella: avvicinati e falle un po' di spazio attorno.\"\n    end\n    world.vehicle_set(id, { anchored = false, power = 1, helm = user })\n    b.rider = user\n    b.next_x = 0\n    check(id)\n    keep_loop()\n    local txt = \"Tiri su il cavalletto, monti in sella e dai la prima pedalata: la sella di cuoio cigola.\"\n    if tile_of(id) == \"x\" then\n      txt = txt .. \" Attento alle rotaie del tram: lì la ruota si infila e si piega.\"\n    end\n    return txt\n  end\n\n  return nil\nend\n\nfunction M.on_event(name, data)\n  local any = false\n  local ids = {}\n  ecs.each(\"bici, pos\", function(eid, b, p)\n    if b and b.rider and b.rider ~= 0 then table.insert(ids, eid) end\n  end)\n  for _, eid in ipairs(ids) do\n    if check(eid) then any = true end\n  end\n  if any then keep_loop() end\nend\n\nreturn M\n",
+  "entry": {
+   "class": "furniture",
+   "name": "Bicicletta da città sul cavalletto",
+   "author": "gemini-3.1-flash-lite",
+   "score": 5,
+   "card": {
+    "author": "sculptor",
+    "payer": "comune",
+    "holder": "me",
+    "usd": 0
+   }
+  },
+  "xml": "<!-- Bicicletta da città sul cavalletto: sculpted by gemini-3.1-flash-lite (step 9), the Artist's vote 5/10 -->\n<sequence values=\"BKHIJNAYROnF\" size=\"20 20 20\" symmetry=\"(xy)\" name=\"Bicicletta da città\">\n  <color symbol=\"K\" value=\"1c1c22\" name=\"telaio\"/>\n  <color symbol=\"I\" value=\"2a2a2a\" name=\"gomme\"/>\n  <color symbol=\"J\" value=\"c8ccd2\" name=\"raggi\"/>\n  <color symbol=\"N\" value=\"7a4a28\" name=\"cuoio\"/>\n  <color symbol=\"A\" value=\"d8dce0\" name=\"cromo\"/>\n  <color symbol=\"Y\" value=\"d0a040\" name=\"ottone\"/>\n  <color symbol=\"R\" value=\"d02030\" name=\"fanalino\"/>\n  <color symbol=\"O\" value=\"c8a060\" name=\"vimini\"/>\n  <color symbol=\"n\" value=\"8a4a28\" name=\"ruggine\"/>\n  <color symbol=\"F\" value=\"fff0b0\" glow=\"True\" name=\"faretto\"/>\n  <!-- Frame -->\n  <line at=\"4 10 4\" to=\"8 10 4\" r=\"0\" color=\"K\"/>\n  <line at=\"8 10 4\" to=\"7 10 11\" r=\"0\" color=\"K\"/>\n  <line at=\"4 10 4\" to=\"7 10 11\" r=\"0\" color=\"K\"/>\n  <line at=\"7 10 11\" to=\"14 10 11\" r=\"0\" color=\"K\"/>\n  <line at=\"8 10 4\" to=\"14 10 10\" r=\"0\" color=\"K\"/>\n  <line at=\"15 10 4\" to=\"14 10 11\" r=\"0\" color=\"K\"/>\n  <line at=\"14 10 11\" to=\"14 10 13\" r=\"0\" color=\"K\"/>\n  <!-- Handlebar, grips, bell -->\n  <line at=\"14 8 14\" to=\"14 12 14\" r=\"0\" color=\"A\"/>\n  <box at=\"14 7 14\" size=\"1 1 1\" color=\"N\"/>\n  <box at=\"14 13 14\" size=\"1 1 1\" color=\"N\"/>\n  <box at=\"14 8 15\" size=\"1 1 1\" color=\"Y\"/>\n  <!-- Seat post and saddle -->\n  <line at=\"7 10 12\" to=\"7 10 13\" r=\"0\" color=\"A\"/>\n  <box at=\"7 10 14\" size=\"4 2 1\" color=\"N\"/>\n  <!-- Basket on a bracket -->\n  <line at=\"14 10 13\" to=\"16 10 13\" r=\"0\" color=\"A\"/>\n  <box at=\"17 10 12\" size=\"3 4 3\" color=\"O\"/>\n  <!-- Rear rack and red light -->\n  <line at=\"1 10 9\" to=\"7 10 9\" r=\"0\" color=\"K\"/>\n  <line at=\"2 10 9\" to=\"4 10 5\" r=\"0\" color=\"K\"/>\n  <box at=\"1 10 9\" size=\"1 1 1\" color=\"R\"/>\n  <!-- Front fender and lamp -->\n  <line at=\"14 10 9\" to=\"17 10 9\" r=\"0\" color=\"K\"/>\n  <box at=\"15 10 12\" size=\"1 1 1\" color=\"A\"/>\n  <box at=\"15 10 11\" size=\"1 1 1\" color=\"A\"/>\n  <box at=\"16 10 12\" size=\"1 1 1\" color=\"F\"/>\n  <!-- Kickstand -->\n  <line at=\"5 11 4\" to=\"5 12 0\" r=\"0\" color=\"K\"/>\n  <!-- Rust on some joints, chosen by the seed -->\n  <prl in=\"K\" out=\"n\" p=\"0.05\" steps=\"1\"/>\n  <!-- Rear wheel: tyre ring, spokes, hub -->\n  <line at=\"4 10 0\" to=\"7 10 1\" r=\"0\" color=\"I\"/>\n  <line at=\"7 10 1\" to=\"8 10 4\" r=\"0\" color=\"I\"/>\n  <line at=\"8 10 4\" to=\"7 10 7\" r=\"0\" color=\"I\"/>\n  <line at=\"7 10 7\" to=\"4 10 8\" r=\"0\" color=\"I\"/>\n  <line at=\"4 10 8\" to=\"1 10 7\" r=\"0\" color=\"I\"/>\n  <line at=\"1 10 7\" to=\"0 10 4\" r=\"0\" color=\"I\"/>\n  <line at=\"0 10 4\" to=\"1 10 1\" r=\"0\" color=\"I\"/>\n  <line at=\"1 10 1\" to=\"4 10 0\" r=\"0\" color=\"I\"/>\n  <line at=\"4 10 1\" to=\"4 10 7\" r=\"0\" color=\"J\" on=\"B\"/>\n  <line at=\"1 10 4\" to=\"7 10 4\" r=\"0\" color=\"J\" on=\"B\"/>\n  <line at=\"2 10 2\" to=\"6 10 6\" r=\"0\" color=\"J\" on=\"B\"/>\n  <line at=\"2 10 6\" to=\"6 10 2\" r=\"0\" color=\"J\" on=\"B\"/>\n  <box at=\"4 10 4\" size=\"1 3 1\" color=\"A\"/>\n  <!-- Front wheel -->\n  <line at=\"15 10 0\" to=\"18 10 1\" r=\"0\" color=\"I\"/>\n  <line at=\"18 10 1\" to=\"19 10 4\" r=\"0\" color=\"I\"/>\n  <line at=\"19 10 4\" to=\"18 10 7\" r=\"0\" color=\"I\"/>\n  <line at=\"18 10 7\" to=\"15 10 8\" r=\"0\" color=\"I\"/>\n  <line at=\"15 10 8\" to=\"12 10 7\" r=\"0\" color=\"I\"/>\n  <line at=\"12 10 7\" to=\"11 10 4\" r=\"0\" color=\"I\"/>\n  <line at=\"11 10 4\" to=\"12 10 1\" r=\"0\" color=\"I\"/>\n  <line at=\"12 10 1\" to=\"15 10 0\" r=\"0\" color=\"I\"/>\n  <line at=\"15 10 1\" to=\"15 10 7\" r=\"0\" color=\"J\" on=\"B\"/>\n  <line at=\"12 10 4\" to=\"18 10 4\" r=\"0\" color=\"J\" on=\"B\"/>\n  <line at=\"13 10 2\" to=\"17 10 6\" r=\"0\" color=\"J\" on=\"B\"/>\n  <line at=\"13 10 6\" to=\"17 10 2\" r=\"0\" color=\"J\" on=\"B\"/>\n  <box at=\"15 10 4\" size=\"1 3 1\" color=\"A\"/>\n  <!-- Dynamo by the front wheel -->\n  <box at=\"14 11 7\" size=\"1 1 1\" color=\"A\"/>\n</sequence>\n"
+ },
+ "obj.carrozza-di-citta-con-le": {
+  "world": "orichalcum",
+  "manifest": {
+   "id": "obj.carrozza-di-citta-con-le",
+   "name": "Carrozza di città con le lanterne d'ottone",
+   "kind": "entity",
+   "version": "0.1.0",
+   "description": "Una carrozza chiusa a quattro ruote, verniciata di nero e di verde bottiglia, ferma davanti a un portone con il cavallo bardato che sbuffa fra le stanghe. Ai lati della cassetta del cocchiere stanno due lanterne d'ottone dal vetro giallo, spente, con lo stoppino pronto. Dentro, due panche di velluto liso per quattro passeggeri. Si sale a cassetta, si prendono le redini e si va per le strade di ciottoli di Fornacia, dai portoni dei signori alla Stazione Centrale.",
+   "lore": "Le carrozze di città di Fornacia le noleggia la Rimessa Cavalli del Borgo Vecchio, sotto gli archi dei Viadotti: un tanto all'ora, cavallo compreso, e il fieno lo paga chi guida. I nobili le tengono per andare all'Ippodromo delle Mura o alla Torre di San Ferro quando parte un dirigibile; gli operai le prendono una volta sola nella vita, il giorno delle nozze. Ai cocchieri si dice «non correre sui ciottoli bagnati», perché le ruote cerchiate di ferro scivolano e i lampionai ne hanno viste rovesciare più d'una sotto la pioggia. Al tramonto, prima di partire, il cocchiere accende le due lanterne d'ottone con un fiammifero: una carrozza che va al buio con le lanterne spente, dicono i vecchi, «ha il carbone bagnato» e porta male a chi ci sale.",
+   "context": "Davanti ai portoni dei palazzi della città vecchia, sui ciottoli di Piazza delle Caldaie, al posteggio delle carrozze davanti alla Stazione Centrale, sotto gli archi dei Viadotti vicino alle stalle della Rimessa, all'ingresso dell'Ippodromo delle Mura e ai piedi della Torre d'Ormeggio di San Ferro.",
+   "tags": [
+    "carrozza",
+    "veicolo",
+    "cavallo",
+    "lanterna",
+    "ottone",
+    "città",
+    "strada"
+   ],
+   "origin": "genesi",
+   "logic": "logic.lua",
+   "appearance": {
+    "glyph": "C",
+    "color": "hsl(49 65% 68%)",
+    "look": "Una carrozza chiusa su quattro ruote alte a raggi di legno scuro cerchiate di ferro, le ruote dietro più grandi di quelle davanti. La cassa è squadrata con gli spigoli arrotondati, verniciata di nero lucido con una fascia verde bottiglia sotto i finestrini. Sui due fianchi c'è uno sportello con un finestrino di vetro e una tendina color vino; maniglie e cerniere sono di ferro brunito. Davanti, in alto, la cassetta del cocchiere: una panca imbottita di cuoio scuro con un poggiapiedi di legno. Ai due lati della cassetta sporgono due lanterne d'ottone lucido a forma di casetta, con il vetro giallo chiaro e lo stoppino spento dietro il vetro. Dietro, un piccolo portabagagli di ferro con le cinghie di cuoio. Fra le due stanghe di legno è attaccato un cavallo baio da tiro, con i finimenti di cuoio scuro e le fibbie di ferro brunito, il muso rivolto in avanti. Il tetto della carrozza è grigio scuro, appena impolverato di fuliggine.",
+    "model": "obj-carrozza-di-citta-con-le",
+    "class": "furniture",
+    "taglia": "large"
+   },
+   "physics": {
+    "solid": true,
+    "radius": 0.5,
+    "pushable": false,
+    "mass": 100,
+    "friction": 1,
+    "speed": 0
+   },
+   "components": {
+    "carriage": {
+     "lit": false
+    },
+    "light": {
+     "radius": 0,
+     "lit": false,
+     "color": "#ffd27a"
+    }
+   },
+   "spawn": {
+    "tiles": [
+     "p",
+     "l"
+    ],
+    "chance": 0.08,
+    "max": 1
+   },
+   "actions": [
+    {
+     "id": "drive",
+     "label": "Sali a cassetta e prendi le redini"
+    },
+    {
+     "id": "open-door",
+     "label": "Apri lo sportello"
+    },
+    {
+     "id": "light",
+     "label": "Accendi le lanterne",
+     "requires": "fiammiferi"
+    },
+    {
+     "id": "extinguish",
+     "label": "Spegni le lanterne"
+    }
+   ],
+   "container": {
+    "size": 4,
+    "loot": "comune"
+   },
+   "vehicle": {
+    "medium": "land",
+    "speed": 4,
+    "accel": 1.2,
+    "turn": 0.55,
+    "toughness": 1.3
+   },
+   "card": {
+    "author": "narrator",
+    "payer": "comune",
+    "holder": "me",
+    "usd": 0
+   }
+  },
+  "logic": "-- City carriage with two brass lanterns: drive it, open its door, light or put out the lanterns.\nlocal M = {}\n\nlocal LIT = { radius = 4, lit = true, color = \"#ffd27a\" }\nlocal DARK = { radius = 0, lit = false, color = \"#ffd27a\" }\n\n-- Find the matches item id, whatever name the world gives it.\nlocal function matches_id()\n  return items.find(\"fiammiferi\") or items.find(\"Fiammiferi\") or items.find(\"Scatola di fiammiferi\")\nend\n\nlocal function key_of(id)\n  return world.origin(id)\nend\n\nlocal function is_lit(id)\n  local c = ecs.get(id, \"carriage\")\n  if c and c.lit ~= nil then return c.lit end\n  local k = key_of(id)\n  if k then\n    local s = world.store_get(k)\n    if type(s) == \"table\" and s.lit then return true end\n  end\n  return false\nend\n\nlocal function set_lit(id, lit)\n  local c = ecs.get(id, \"carriage\") or {}\n  c.lit = lit\n  ecs.set(id, \"carriage\", c)\n  if lit then\n    ecs.set(id, \"light\", { radius = LIT.radius, lit = true, color = LIT.color })\n  else\n    ecs.set(id, \"light\", { radius = DARK.radius, lit = false, color = DARK.color })\n  end\n  local k = key_of(id)\n  if k then\n    local s = world.store_get(k)\n    if type(s) ~= \"table\" then s = {} end\n    s.lit = lit\n    world.store_set(k, s)\n  end\nend\n\nfunction M.on_spawn(id)\n  -- A carriage that stays remembers whether its lanterns were burning.\n  local lit = false\n  local k = key_of(id)\n  if k then\n    local s = world.store_get(k)\n    if type(s) == \"table\" and s.lit then lit = true end\n  end\n  local c = ecs.get(id, \"carriage\") or {}\n  c.lit = lit\n  ecs.set(id, \"carriage\", c)\n  if lit then\n    ecs.set(id, \"light\", { radius = LIT.radius, lit = true, color = LIT.color })\n  else\n    ecs.set(id, \"light\", { radius = DARK.radius, lit = false, color = DARK.color })\n  end\nend\n\nlocal function dark_hour()\n  local d = world.day()\n  return d and (d.phase == \"night\" or d.phase == \"evening\")\nend\n\nfunction M.on_act(id, user, action)\n  if action == \"drive\" then\n    if not world.vehicle(id) then\n      return \"Il cavallo sbuffa ma non si muove: le stanghe sono legate al palo.\"\n    end\n    world.vehicle_set(id, { anchored = false, power = 1 })\n    local ok = world.vehicle_set(id, { helm = user })\n    if not ok then\n      return \"Non riesci a salire a cassetta.\"\n    end\n    local text = \"Sali a cassetta, prendi le redini e il baio scuote la testa, pronto a tirare.\"\n    if dark_hour() and not is_lit(id) then\n      text = text .. \" Le lanterne sono spente: «carbone bagnato», direbbero i vecchi.\"\n    end\n    local day = world.day()\n    if day and world.draw(\"rain\", day.day) < 0.3 then\n      text = text .. \" I ciottoli luccicano di pioggia: piano, che le ruote scivolano.\"\n    end\n    return text\n  end\n\n  if action == \"open_door\" then\n    if not ecs.get(id, \"container\") then\n      world.make_container(id, 4, \"comune\")\n    end\n    if world.open(id) then\n      return \"Apri lo sportello: dentro, due panche di velluto liso e l'odore di cuoio vecchio.\"\n    end\n    return \"Lo sportello è incastrato e non cede.\"\n  end\n\n  if action == \"light\" then\n    if is_lit(id) then\n      return \"Le lanterne d'ottone sono già accese.\"\n    end\n    local m = matches_id()\n    if not m or inventory.count(user, m) < 1 then\n      return \"Ti serve un fiammifero per accendere gli stoppini.\"\n    end\n    set_lit(id, true)\n    return \"Sfreghi un fiammifero e accendi gli stoppini: dietro il vetro giallo le due lanterne mandano una luce calda.\"\n  end\n\n  if action == \"extinguish\" then\n    if not is_lit(id) then\n      return \"Le lanterne sono già spente.\"\n    end\n    set_lit(id, false)\n    return \"Apri gli sportellini e soffi sugli stoppini: le lanterne si spengono con un filo di fumo.\"\n  end\n\n  return \"Il cavallo baio ti guarda e sbuffa.\"\nend\n\nreturn M\n",
+  "entry": {
+   "class": "furniture",
+   "size": "large",
+   "name": "Carrozza di città con le lanterne d'ottone",
+   "author": "gemini-3.1-flash-lite",
+   "score": 6,
+   "card": {
+    "author": "sculptor",
+    "payer": "comune",
+    "holder": "me",
+    "usd": 0
+   }
+  },
+  "xml": "<!-- Carrozza di città con le lanterne d'ottone: sculpted by gemini-3.1-flash-lite (step 9), the Artist's vote 6/10 -->\n<sequence values=\"BbEDNnOwlGradpIJHQ\" size=\"40 40 40\" symmetry=\"(xy)\" name=\"Carrozza di città\">\n  <color symbol=\"b\" value=\"1c1c22\" name=\"vernice nera\"/>\n  <color symbol=\"E\" value=\"1f4a2e\" name=\"fascia verde bottiglia\"/>\n  <color symbol=\"D\" value=\"4a4a50\" name=\"tetto\"/>\n  <color symbol=\"Q\" value=\"6a6a6e\" name=\"fuliggine\"/>\n  <color symbol=\"N\" value=\"4a2e1a\" name=\"legno scuro\"/>\n  <color symbol=\"n\" value=\"2e1e14\" name=\"cuoio della cassetta\"/>\n  <color symbol=\"O\" value=\"d0a440\" name=\"ottone\"/>\n  <color symbol=\"w\" value=\"f3e9a0\" alpha=\"0.6\" name=\"vetro giallo\"/>\n  <color symbol=\"l\" value=\"4a505c\" name=\"ferro brunito\"/>\n  <color symbol=\"G\" value=\"9fd8e8\" alpha=\"0.4\" name=\"vetro\"/>\n  <color symbol=\"r\" value=\"6e1a2a\" name=\"tendina\"/>\n  <color symbol=\"a\" value=\"8b4a26\" name=\"mantello baio\"/>\n  <color symbol=\"d\" value=\"1e1410\" name=\"criniera e zoccoli\"/>\n  <color symbol=\"p\" value=\"3a2418\" name=\"finimenti\"/>\n  <color symbol=\"I\" value=\"3e434c\" name=\"cerchione\"/>\n  <color symbol=\"J\" value=\"3a2414\" name=\"raggi\"/>\n  <!-- body -->\n  <box at=\"20 14 10\" size=\"16 22 14\" color=\"b\"/>\n  <box at=\"20 14 17\" size=\"16 22 1\" color=\"E\"/>\n  <box at=\"20 14 24\" size=\"16 22 2\" color=\"D\"/>\n  <box at=\"12 3 10\" size=\"1 1 16\" color=\"B\"/>\n  <box at=\"27 3 10\" size=\"1 1 16\" color=\"B\"/>\n  <box at=\"12 24 10\" size=\"1 1 16\" color=\"B\"/>\n  <box at=\"27 24 10\" size=\"1 1 16\" color=\"B\"/>\n  <!-- door windows with curtains -->\n  <box at=\"12 14 18\" size=\"1 8 4\" color=\"G\"/>\n  <box at=\"27 14 18\" size=\"1 8 4\" color=\"G\"/>\n  <box at=\"12 14 21\" size=\"1 8 1\" color=\"r\"/>\n  <box at=\"27 14 21\" size=\"1 8 1\" color=\"r\"/>\n  <!-- hinges and handles, sunk into the body -->\n  <box at=\"12 9 15\" size=\"3 1 1\" color=\"l\"/>\n  <box at=\"27 9 15\" size=\"3 1 1\" color=\"l\"/>\n  <box at=\"12 18 13\" size=\"3 1 2\" color=\"l\"/>\n  <box at=\"27 18 13\" size=\"3 1 2\" color=\"l\"/>\n  <!-- coachman box, overlapping the front of the body -->\n  <box at=\"20 27 18\" size=\"16 8 4\" color=\"N\"/>\n  <box at=\"20 28 22\" size=\"12 3 2\" color=\"n\"/>\n  <box at=\"20 31 18\" size=\"12 4 1\" color=\"N\"/>\n  <!-- lanterns, overlapping the coachman box -->\n  <box at=\"13 29 20\" size=\"3 3 6\" color=\"O\"/>\n  <box at=\"13 29 22\" size=\"3 3 2\" color=\"w\"/>\n  <box at=\"13 29 26\" size=\"1 1 1\" color=\"O\"/>\n  <box at=\"27 29 20\" size=\"3 3 6\" color=\"O\"/>\n  <box at=\"27 29 22\" size=\"3 3 2\" color=\"w\"/>\n  <box at=\"27 29 26\" size=\"1 1 1\" color=\"O\"/>\n  <!-- luggage rack, overlapping the back -->\n  <box at=\"20 3 14\" size=\"12 4 1\" color=\"l\"/>\n  <box at=\"20 2 15\" size=\"12 1 3\" color=\"p\"/>\n  <!-- axles, overlapping the bottom of the body -->\n  <box at=\"20 8 8\" size=\"20 1 3\" color=\"l\"/>\n  <box at=\"20 24 6\" size=\"20 1 5\" color=\"l\"/>\n  <!-- shafts, from inside the body to the horse -->\n  <box at=\"15 30 11\" size=\"2 16 1\" color=\"N\"/>\n  <box at=\"25 30 11\" size=\"2 16 1\" color=\"N\"/>\n  <!-- horse -->\n  <box at=\"18 30 0\" size=\"2 2 10\" color=\"a\"/>\n  <box at=\"22 30 0\" size=\"2 2 10\" color=\"a\"/>\n  <box at=\"18 35 0\" size=\"2 2 10\" color=\"a\"/>\n  <box at=\"22 35 0\" size=\"2 2 10\" color=\"a\"/>\n  <box at=\"18 30 0\" size=\"2 2 1\" color=\"d\"/>\n  <box at=\"22 30 0\" size=\"2 2 1\" color=\"d\"/>\n  <box at=\"18 35 0\" size=\"2 2 1\" color=\"d\"/>\n  <box at=\"22 35 0\" size=\"2 2 1\" color=\"d\"/>\n  <box at=\"20 33 9\" size=\"8 8 6\" color=\"a\"/>\n  <box at=\"20 37 12\" size=\"4 3 7\" color=\"a\"/>\n  <box at=\"20 38 16\" size=\"4 4 4\" color=\"a\"/>\n  <box at=\"20 35 14\" size=\"2 2 6\" color=\"d\"/>\n  <box at=\"20 33 14\" size=\"8 1 2\" color=\"p\"/>\n  <box at=\"20 36 13\" size=\"6 1 2\" color=\"p\"/>\n  <box at=\"20 31 11\" size=\"14 1 1\" color=\"p\"/>\n  <box at=\"16 33 14\" size=\"1 1 1\" color=\"l\"/>\n  <box at=\"24 33 14\" size=\"1 1 1\" color=\"l\"/>\n  <!-- wheels: hubs on the axle ends -->\n  <box at=\"10 8 8\" size=\"1 1 1\" color=\"H\"/>\n  <box at=\"29 8 8\" size=\"1 1 1\" color=\"H\"/>\n  <box at=\"10 24 6\" size=\"1 1 1\" color=\"H\"/>\n  <box at=\"29 24 6\" size=\"1 1 1\" color=\"H\"/>\n  <import file=\"part-wheel\"/>\n  <!-- a light dusting of soot on the roof -->\n  <import file=\"part-fuliggine-sul-tetto-6c3534e9\"/>\n</sequence>\n"
+ },
+ "obj.carro-del-fieno": {
+  "world": "aurora",
+  "manifest": {
+   "id": "obj.carro-del-fieno",
+   "name": "Carro del fieno",
+   "kind": "entity",
+   "version": "0.1.0",
+   "description": "Un carro a quattro ruote con il pianale di tavole e le sponde a rastrelliera, carico di fieno fino all'altezza di un uomo. Davanti, aggiogati al timone, due buoi fulvi ruminano piano e si scuotono le mosche dai fianchi. Chi sale sulla panca di cassetta prende le redini e il pungolo e guida i buoi per le strade di terra battuta, al passo lento dei carrettieri.",
+   "lore": "A Valmora il fieno si porta dai prati ai fienili sui carri a quattro ruote, perché i due assi reggono il peso meglio di quelli a due ruote. I carrettieri dicono che un carro ben caricato si riconosce dal cigolio: se canta, il fieno è troppo umido e marcirà. Prima di partire sulla Strada dei Carri si lascia una pagnotta sul davanzale. Prima di aggiogare i buoi si passa loro la mano sul muso. «Bue che non ti conosce non tira dritto», dicono i macichi di Mulinella. D'estate, ai tempi della fiera di Campolargo, i carri del fieno vanno e vengono tutto il giorno per sfamare i cavalli dei grandi allevatori.",
+   "context": "Il sentiero di terra battuta della Strada dei Carri, tra Pratofondo, Mulinella e Roccaserena. I prati falciati e i campi arati attorno ai borghi, dove si carica il fieno. I guadi del fiume Vèrsa, dove i buoi passano con l'acqua alle ginocchia. I prati della fiera di Campolargo d'estate.",
+   "tags": [
+    "carro",
+    "fieno",
+    "buoi",
+    "carrettiere",
+    "campagna",
+    "strada"
+   ],
+   "origin": "genesi",
+   "logic": "logic.lua",
+   "appearance": {
+    "glyph": "C",
+    "color": "hsl(203 65% 68%)",
+    "look": "Un carro di legno chiaro e consumato, lungo e basso, con quattro ruote a raggi cerchiate di ferro scuro: quelle davanti più piccole di quelle dietro. Il pianale è di tavole grigie per le intemperie, con due sponde a rastrelliera di pali sottili. È colmo di fieno giallo-verde, ammucchiato a cupola e legato con due funi di canapa. Davanti c'è una panca di cassetta di legno scuro. Il timone di legno sporge in avanti e regge un giogo di legno scuro sulle nuche di due buoi fulvi aggiogati fianco a fianco. I buoi hanno le corna corte e chiare, il muso più scuro e lo zoccolo nero. Le redini di cuoio marrone scendono dai buoi fino alla panca. Il carro guarda in avanti, con i buoi davanti.",
+    "model": "obj-carro-del-fieno",
+    "class": "vessel",
+    "taglia": "large"
+   },
+   "physics": {
+    "solid": true,
+    "radius": 0.5,
+    "pushable": false,
+    "mass": 100,
+    "friction": 1,
+    "speed": 0
+   },
+   "components": {
+    "carro": {
+     "hay": 12,
+     "patted": -10000,
+     "rested": -10000
+    }
+   },
+   "spawn": {
+    "tiles": [
+     "p",
+     "g",
+     "m",
+     "="
+    ],
+    "chance": 0.12,
+    "max": 1
+   },
+   "actions": [
+    {
+     "id": "drive",
+     "label": "Guida il carro"
+    },
+    {
+     "id": "take-hay",
+     "label": "Prendi una bracciata di fieno",
+     "requires": "forcone"
+    },
+    {
+     "id": "rest-on-hay",
+     "label": "Sdraiati sul fieno"
+    },
+    {
+     "id": "pat-oxen",
+     "label": "Accarezza il muso ai buoi"
+    }
+   ],
+   "container": {
+    "size": 6,
+    "loot": "contadino"
+   },
+   "vehicle": {
+    "medium": "land",
+    "speed": 1.5,
+    "accel": 0.4,
+    "turn": 0.4,
+    "toughness": 1.3
+   },
+   "card": {
+    "author": "narrator",
+    "payer": "comune",
+    "holder": "me",
+    "usd": 0
+   }
+  },
+  "logic": "-- Hay cart: a four-wheeled cart drawn by two oxen, loaded with hay.\n-- It is a land vehicle: the kernel moves it, this code puts the driver on the bench and hands over the reins.\nlocal M = {}\n\nlocal HAY_MAX = 12\nlocal PAT_LAST = 600 -- seconds of the world the oxen remember a hand on their muzzle\n\nlocal function cart_state(id)\n  local c = ecs.get(id, \"carro\")\n  if not c then\n    ecs.set(id, \"carro\", { hay = HAY_MAX, patted = -10000, rested = -10000 })\n    c = ecs.get(id, \"carro\")\n  end\n  if c.hay == nil then c.hay = HAY_MAX end\n  if c.patted == nil then c.patted = -10000 end\n  if c.rested == nil then c.rested = -10000 end\n  return c\nend\n\nlocal function tags_have(def, word)\n  if not def or type(def.tags) ~= \"string\" then return false end\n  for t in string.gmatch(def.tags, \"[^,]+\") do\n    local s = string.lower((t:gsub(\"^%s+\", \"\"):gsub(\"%s+$\", \"\")))\n    if s == word then return true end\n  end\n  return false\nend\n\nlocal function is_fork(item)\n  if not item then return false end\n  local def = items.def(item)\n  if not def then return false end\n  if tags_have(def, \"forcone\") or tags_have(def, \"forca\") then return true end\n  local n = string.lower(def.name or \"\")\n  return string.find(n, \"forcone\", 1, true) ~= nil or string.find(n, \"forca\", 1, true) ~= nil\nend\n\n-- The fork must really be in the bag (or in hand): no fork, no hay. Always.\nlocal function has_fork(user)\n  if is_fork(inventory.equipped(user)) then return true end\n  local seen = {}\n  local cands = { items.find(\"forcone\"), items.find(\"Forcone\"), items.find(\"forca\"), items.find(\"Forca\"), \"item.forcone\", \"item.forca\" }\n  for _, it in pairs(cands) do\n    if it and not seen[it] then\n      seen[it] = true\n      if inventory.count(user, it) > 0 then return true end\n    end\n  end\n  return false\nend\n\nlocal function hay_item()\n  return items.find(\"fieno\") or items.find(\"Fieno\") or items.find(\"bracciata di fieno\") or items.find(\"Bracciata di fieno\")\nend\n\nlocal function is_moving(id)\n  local v = world.vehicle(id)\n  return v ~= nil and math.abs(v.speed or 0) > 0.1\nend\n\nlocal function drive(id, user)\n  local c = cart_state(id)\n  if world.vehicle_of(user) ~= id then\n    local ok = world.carry(user, id, { lx = 0, ly = 0.6, lz = 0.6, leave = \"Scendi dal carro\" })\n    if not ok then\n      return \"Sei troppo lontano dalla panca di cassetta: avvicinati al carro per salire.\"\n    end\n  end\n  local known = (time - c.patted) < PAT_LAST\n  local power = known and 1 or 0.7\n  if not world.vehicle_set(id, { helm = user, power = power, anchored = false }) then\n    return \"I buoi non si lasciano guidare, ora.\"\n  end\n  if known then\n    return \"Ti siedi sulla panca, prendi le redini e il pungolo. I buoi, che ti conoscono, tirano dritti al passo.\"\n  end\n  return \"Ti siedi sulla panca e prendi le redini. I buoi ti guardano di sbieco e tirano svogliati: bue che non ti conosce non tira dritto.\"\nend\n\nlocal function take_hay(id, user)\n  if not has_fork(user) then\n    return \"A mani nude il fieno legato non viene via: ti serve un forcone.\"\n  end\n  local c = cart_state(id)\n  if c.hay <= 0 then\n    return \"Sul pianale resta solo qualche filo sparso: il carico è finito.\"\n  end\n  local hay = hay_item()\n  if not hay then\n    return \"Inforchi il fieno, ma ti si sparpaglia tra le dita del vento: non c'è modo di portarlo via.\"\n  end\n  local n = inventory.add(user, hay, 1)\n  if n < 1 then\n    return \"Hai la bisaccia troppo piena per un'altra bracciata di fieno.\"\n  end\n  c.hay = c.hay - 1\n  if c.hay <= 0 then\n    return \"Col forcone tiri giù l'ultima bracciata di fieno: il carro è vuoto.\"\n  end\n  return \"Infili il forcone nel carico e ne tiri giù una bracciata di fieno profumato.\"\nend\n\nlocal function rest(id, user)\n  local c = cart_state(id)\n  local n = ecs.get(user, \"needs\")\n  if (time - c.rested) < 60 then\n    return \"Ti sei appena riposato sul fieno: per ora le ossa non ne chiedono altro.\"\n  end\n  c.rested = time\n  if n then\n    n.energy = math.min(100, (n.energy or 0) + 20)\n  end\n  local phase = (world.day() or {}).phase\n  local sky\n  if phase == \"night\" then\n    sky = \"guardi le stelle sopra il carico\"\n  elseif phase == \"evening\" then\n    sky = \"guardi il cielo che si fa rosso\"\n  else\n    sky = \"chiudi gli occhi al sole\"\n  end\n  if is_moving(id) then\n    return \"Ti sdrai sul fieno caldo e \" .. sky .. \", cullato dal cigolio delle ruote. Ti riposi un poco e ti senti meno stanco.\"\n  end\n  return \"Ti sdrai sul fieno caldo e \" .. sky .. \", mentre i buoi ruminano piano. Ti riposi un poco e ti senti meno stanco.\"\nend\n\nlocal function pat(id, user)\n  local c = cart_state(id)\n  c.patted = time\n  return \"Passi la mano sul muso scuro dei buoi. Ti annusano, sbuffano tiepido e si scuotono le mosche dai fianchi: ora ti conoscono.\"\nend\n\nfunction M.on_spawn(id)\n  cart_state(id)\nend\n\nfunction M.on_act(id, user, action)\n  if action == \"drive\" then return drive(id, user) end\n  if action == \"take_hay\" then return take_hay(id, user) end\n  if action == \"rest_on_hay\" then return rest(id, user) end\n  if action == \"pat_oxen\" then return pat(id, user) end\n  return \"I buoi ruminano piano, il fieno odora d'estate.\"\nend\n\nfunction M.on_interact(id, user)\n  return drive(id, user)\nend\n\nreturn M\n",
+  "entry": {
+   "class": "vessel",
+   "name": "Carro del fieno",
+   "author": "gemini-4-neon",
+   "score": 6,
+   "card": {
+    "author": "sculptor",
+    "payer": "comune",
+    "holder": "me",
+    "usd": 0
+   }
+  },
+  "xml": "<!-- Carro del fieno: sculpted by gemini-4-neon (step 9), the Artist's vote 6/10 -->\n<sequence values=\"BHIJLNDYKTOFEWRVGZ\" size=\"40 96 64\" waterline=\"1\">\n  <!-- Ground slab of packed earth under the whole wagon; it narrows to a tongue at the front -->\n  <box at=\"19.5 42 0\" size=\"40 76 2\" color=\"Z\"/>\n  <box at=\"19.5 87.5 0\" size=\"8 15 2\" color=\"Z\"/>\n  <!-- Underframe: a long solid bed frame, narrowed toward the shaft -->\n  <box at=\"19.5 37 2\" size=\"22 58 8\" color=\"L\"/>\n  <box at=\"19.5 70 2\" size=\"12 8 8\" color=\"L\"/>\n  <!-- Floor of weathered grey planks -->\n  <box at=\"19.5 39 10\" size=\"24 64 1\" color=\"D\"/>\n  <!-- Rack sides: thin poles every three voxels, with a top rail -->\n  <box at=\"8 39 11\" size=\"1 64 8\" color=\"N\"/>\n  <box at=\"31 39 11\" size=\"1 64 8\" color=\"N\"/>\n  <box at=\"8 39 11\" size=\"1 64 6\" color=\"B\"/>\n  <box at=\"31 39 11\" size=\"1 64 6\" color=\"B\"/>\n  <prl in=\"B/N/B\" out=\"*/*/*\" p=\"1\" steps=\"1\"/>\n  <one in=\"B N\" out=\"N *\" steps=\"22\"/>\n  <!-- Hay heaped in a dome, tied with two ropes -->\n  <ellipsoid at=\"19.5 37 11\" size=\"22 44 28\" color=\"Y\" on=\"B\"/>\n  <prl in=\"B Y\" out=\"Y *\" p=\"0.12\" steps=\"1\"/>\n  <box at=\"19.5 28 11\" size=\"24 1 16\" color=\"K\" on=\"Y\"/>\n  <box at=\"19.5 46 11\" size=\"24 1 16\" color=\"K\" on=\"Y\"/>\n  <!-- Driver's bench at the front -->\n  <box at=\"19.5 66 11\" size=\"18 3 4\" color=\"T\"/>\n  <box at=\"19.5 64 15\" size=\"18 1 3\" color=\"T\"/>\n  <!-- Step behind the tailboard where one climbs aboard -->\n  <box at=\"19.5 6 2\" size=\"12 2 1\" color=\"G\"/>\n  <!-- Axles and hubs: rear wheels larger, front wheels smaller -->\n  <box at=\"19.5 20 10\" size=\"26 1 1\" color=\"L\"/>\n  <box at=\"19.5 60 7\" size=\"26 1 1\" color=\"L\"/>\n  <box at=\"6 20 10\" size=\"1 1 1\" color=\"H\"/>\n  <box at=\"5 20 10\" size=\"1 1 1\" color=\"H\"/>\n  <box at=\"33 20 10\" size=\"1 1 1\" color=\"H\"/>\n  <box at=\"34 20 10\" size=\"1 1 1\" color=\"H\"/>\n  <box at=\"6 60 7\" size=\"1 1 1\" color=\"H\"/>\n  <box at=\"5 60 7\" size=\"1 1 1\" color=\"H\"/>\n  <box at=\"33 60 7\" size=\"1 1 1\" color=\"H\"/>\n  <box at=\"34 60 7\" size=\"1 1 1\" color=\"H\"/>\n  <import file=\"part-wheel\"/>\n  <!-- Shaft running forward to the yoke -->\n  <line at=\"19.5 72 8\" to=\"19.5 90 14\" r=\"1\" color=\"N\"/>\n  <!-- Two tawny oxen side by side -->\n  <ellipsoid at=\"11 84 6\" size=\"11 18 11\" color=\"O\"/>\n  <ellipsoid at=\"28 84 6\" size=\"11 18 11\" color=\"O\"/>\n  <box at=\"8 78 2\" size=\"2 2 6\" color=\"O\"/>\n  <box at=\"14 78 2\" size=\"2 2 6\" color=\"O\"/>\n  <box at=\"8 89 2\" size=\"2 2 6\" color=\"O\"/>\n  <box at=\"14 89 2\" size=\"2 2 6\" color=\"O\"/>\n  <box at=\"25 78 2\" size=\"2 2 6\" color=\"O\"/>\n  <box at=\"31 78 2\" size=\"2 2 6\" color=\"O\"/>\n  <box at=\"25 89 2\" size=\"2 2 6\" color=\"O\"/>\n  <box at=\"31 89 2\" size=\"2 2 6\" color=\"O\"/>\n  <box at=\"19.5 83.5 2\" size=\"40 14 1\" color=\"E\" on=\"O\"/>\n  <box at=\"11 92 10\" size=\"6 4 6\" color=\"O\"/>\n  <box at=\"28 92 10\" size=\"6 4 6\" color=\"O\"/>\n  <box at=\"11 94 10\" size=\"5 2 3\" color=\"F\"/>\n  <box at=\"28 94 10\" size=\"5 2 3\" color=\"F\"/>\n  <box at=\"7 92 16\" size=\"2 1 1\" color=\"W\"/>\n  <box at=\"15 92 16\" size=\"2 1 1\" color=\"W\"/>\n  <box at=\"24 92 16\" size=\"2 1 1\" color=\"W\"/>\n  <box at=\"32 92 16\" size=\"2 1 1\" color=\"W\"/>\n  <!-- Yoke on the oxen's napes -->\n  <box at=\"19.5 90 16\" size=\"28 2 2\" color=\"V\"/>\n  <!-- Reins running down to the bench -->\n  <line at=\"11 93 14\" to=\"16 66 15\" r=\"0.5\" color=\"R\"/>\n  <line at=\"28 93 14\" to=\"23 66 15\" r=\"0.5\" color=\"R\"/>\n  <color symbol=\"Z\" value=\"9a8466\" name=\"terra battuta\"/>\n  <color symbol=\"I\" value=\"2e2a28\" name=\"cerchione di ferro\"/>\n  <color symbol=\"J\" value=\"b8996a\" name=\"raggi della ruota\"/>\n  <color symbol=\"L\" value=\"6e5236\" name=\"telaio del carro\"/>\n  <color symbol=\"N\" value=\"c9ab7c\" name=\"sponde e timone\"/>\n  <color symbol=\"D\" value=\"8f8a7e\" name=\"pianale\"/>\n  <color symbol=\"Y\" value=\"d6c862\" name=\"fieno\"/>\n  <color symbol=\"K\" value=\"7a5a34\" name=\"fune di canapa\"/>\n  <color symbol=\"T\" value=\"4e3520\" name=\"panca di cassetta\"/>\n  <color symbol=\"R\" value=\"5e3a1e\" name=\"redini\" area=\"helm\"/>\n  <color symbol=\"G\" value=\"a08460\" name=\"predellino\" area=\"boarding\"/>\n  <color symbol=\"O\" value=\"c07a3a\" name=\"bue fulvo\"/>\n  <color symbol=\"F\" value=\"5a3420\" name=\"muso\"/>\n  <color symbol=\"E\" value=\"1e1a18\" name=\"zoccolo\"/>\n  <color symbol=\"W\" value=\"eee0c0\" name=\"corna\"/>\n  <color symbol=\"V\" value=\"3e2818\" name=\"giogo\"/>\n</sequence>\n"
+ },
+ "obj.carretto-a-mano": {
+  "world": "aurora",
+  "manifest": {
+   "id": "obj.carretto-a-mano",
+   "name": "Carretto a mano",
+   "kind": "entity",
+   "version": "0.1.0",
+   "description": "Un carretto da contadini con due ruote alte di legno cerchiate di ferro e due lunghe stanghe da stringere con le mani. Il cassone è basso, di assi grezze, con le sponde abbastanza alte da tenere sacchi, ceste di cavoli o un mucchio di fieno. Una persona sola lo spinge per le strade del borgo, e in salita serve una spalla in più.",
+   "lore": "A Pratofondo quasi ogni famiglia di contadini ne ha uno, e lo riconosce da lontano dalle tacche che il nonno o il padre ha inciso sulla stanga destra, la stessa impronta di legno con cui segnano l'impasto da portare al forno comune. I giorni di mercato i carretti fanno la fila sul sentiero che entra nel borgo, carichi di rape, uova e fascine, e i macichi della piazza si lamentano del cigolio delle ruote fin dall'alba. Chi presta il proprio carretto se lo vede tornare con un regalo nel cassone, una mela o una manciata di noci: riportarlo vuoto è da avari. Quando un carretto si rompe del tutto, le assi buone finiscono nel camino e il ferro delle ruote dal fabbro, ma la stanga con le tacche si appende sopra la porta di casa.",
+   "context": "Sul sentiero del mercato che entra a Pratofondo e sulla piazza di ciottoli vicino al pozzo nei giorni di mercato; davanti alle porte delle case contadine; ai margini dei campi arati e dei prati, fermo sul piede di legno mentre i contadini lavorano.",
+   "tags": [
+    "carretto",
+    "contadini",
+    "mercato",
+    "trasporto",
+    "legno",
+    "pratofondo"
+   ],
+   "origin": "genesi",
+   "logic": "logic.lua",
+   "appearance": {
+    "glyph": "C",
+    "color": "hsl(40 65% 68%)",
+    "look": "Un carretto basso e lungo: un cassone rettangolare di assi di pioppo grezzo color miele chiaro, con sponde basse su tre lati e il lato davanti aperto. Sotto, al centro, un asse di legno scuro regge due ruote alte quasi quanto il cassone, a sei raggi di legno marrone, con il cerchione di ferro grigio scuro. Dal lato dietro escono due stanghe dritte di frassino naturale, lunghe quanto il cassone, consumate e più scure in punta dove le stringono le mani; sulla stanga destra alcune tacche incise, appena più scure del legno. Sotto la punta del cassone davanti un piede di legno corto lo tiene in piano quando è fermo. Dentro, sul fondo, qualche filo di paglia gialla.",
+    "model": "obj-carretto-a-mano",
+    "class": "furniture"
+   },
+   "physics": {
+    "solid": true,
+    "radius": 0.45,
+    "pushable": false,
+    "mass": 60,
+    "friction": 0.35,
+    "speed": 0
+   },
+   "components": {},
+   "spawn": {
+    "tiles": [
+     "p",
+     "l",
+     "g",
+     "m"
+    ],
+    "chance": 0.2,
+    "max": 1
+   },
+   "events": [
+    "vehicle:left"
+   ],
+   "actions": [
+    {
+     "id": "load",
+     "label": "Carica nel carretto"
+    },
+    {
+     "id": "unload",
+     "label": "Scarica il carretto"
+    },
+    {
+     "id": "push",
+     "label": "Spingi il carretto"
+    }
+   ],
+   "container": {
+    "size": 8,
+    "loot": "contadino"
+   },
+   "vehicle": {
+    "medium": "land",
+    "speed": 2.5,
+    "accel": 1,
+    "turn": 0.8,
+    "toughness": 0.8
+   },
+   "card": {
+    "author": "narrator",
+    "payer": "comune",
+    "holder": "me",
+    "usd": 0
+   }
+  },
+  "logic": "-- Hand cart: a land vehicle pushed by its shafts. The pace is the kernel's,\n-- from the physics of the cart (vehicle_speed, vehicle_accel, vehicle_turn);\n-- this code only hands the shafts over or takes them back, and opens the bed.\nlocal M = {}\n\nlocal CAPACITY = 8\nlocal LOOT = \"contadino\"\n\n-- Open the bed of the cart; give it its container the first time if needed.\nlocal function open_bed(id)\n  if world.open(id) then return true end\n  world.make_container(id, CAPACITY, LOOT)\n  return world.open(id)\nend\n\n-- Put the cart down: no one at the shafts, resting on its wooden foot.\nlocal function park(id)\n  world.vehicle_set(id, { helm = false, anchored = true, power = 0 })\nend\n\nlocal function push(id, user)\n  local v = world.vehicle(id)\n  if not v then\n    return \"Le ruote non girano: il carretto resta fermo dov'è.\"\n  end\n\n  -- Already at the shafts: let go of them.\n  if v.helm == user then\n    park(id)\n    world.release(user)\n    return \"Posi le stanghe a terra e il carretto si ferma sul suo piede di legno.\"\n  end\n\n  if v.helm then\n    return \"Qualcuno tiene già le stanghe di questo carretto.\"\n  end\n\n  -- Lift the foot and take the shafts.\n  world.vehicle_set(id, { anchored = false, power = 1 })\n  world.vehicle_set(id, { helm = user })\n\n  local now = world.vehicle(id)\n  if not now or now.helm ~= user then\n    -- Step between the shafts, behind the bed, and try again.\n    world.carry(user, id, { lx = 0, ly = -1.1, lz = 0, leave = \"Lascia le stanghe\" })\n    world.vehicle_set(id, { helm = user })\n    now = world.vehicle(id)\n  end\n\n  if not now or now.helm ~= user then\n    park(id)\n    world.release(user)\n    return \"Non riesci a infilarti tra le stanghe: qui non c'è spazio per spingerlo.\"\n  end\n\n  local p = ecs.get(id, \"pos\")\n  if p and world.speed_at(p.x, p.y) < 0.9 then\n    return \"Stringi le stanghe e spingi: le ruote affondano, servirebbe una spalla in più.\"\n  end\n  return \"Stringi le stanghe consumate e spingi: le ruote cigolano e il carretto si avvia, piano.\"\nend\n\nfunction M.on_act(id, user, action)\n  if action == \"push\" then\n    return push(id, user)\n  end\n\n  if action == \"load\" then\n    if open_bed(id) then\n      return \"Il cassone di assi grezze aspetta il carico: sacchi, ceste, fascine.\"\n    end\n    return \"Non riesci ad arrivare al cassone.\"\n  end\n\n  if action == \"unload\" then\n    if open_bed(id) then\n      return \"Ti chini sul cassone e guardi cosa c'è sotto la paglia.\"\n    end\n    return \"Non riesci ad arrivare al cassone.\"\n  end\n\n  return \"Un carretto da contadini, con le tacche di famiglia sulla stanga destra.\"\nend\n\n-- Whoever steps away from the cart leaves the shafts: the cart rests on its foot.\nfunction M.on_event(name, data)\n  if name ~= \"vehicle:left\" or not data.target then return end\n  local v = world.vehicle(data.target)\n  if v and (v.helm == data.who or v.helm == nil) then\n    if world.has_tag(data.target, \"carretto\") then\n      park(data.target)\n    end\n  end\nend\n\nreturn M\n",
+  "entry": {
+   "class": "furniture",
+   "name": "Carretto a mano",
+   "author": "gemini-3.1-flash-lite",
+   "score": 6,
+   "card": {
+    "author": "sculptor",
+    "payer": "comune",
+    "holder": "me",
+    "usd": 0
+   }
+  },
+  "xml": "<!-- Carretto a mano: sculpted by gemini-3.1-flash-lite (step 9), the Artist's vote 6/10 -->\n<sequence values=\"BNFnDAaRtYHIJ\" size=\"20 20 20\" symmetry=\"(xy)\" name=\"Carretto a mano\">\n  <color symbol=\"N\" value=\"d9b072\" name=\"sponde di pioppo\"/>\n  <color symbol=\"F\" value=\"d4aa6a\" name=\"fondo di pioppo\"/>\n  <color symbol=\"n\" value=\"8e6a3c\" name=\"fessure delle assi\"/>\n  <color symbol=\"D\" value=\"4a3220\" name=\"asse e piede\"/>\n  <color symbol=\"A\" value=\"c8b48a\" name=\"stanga di frassino\"/>\n  <color symbol=\"R\" value=\"c8b48a\" name=\"stanga destra\"/>\n  <color symbol=\"a\" value=\"7e6a48\" name=\"punta consumata\"/>\n  <color symbol=\"t\" value=\"9c8660\" name=\"tacche\"/>\n  <color symbol=\"Y\" value=\"e8d040\" name=\"paglia\"/>\n  <color symbol=\"H\" hidden=\"True\" name=\"mozzo\"/>\n  <color symbol=\"I\" value=\"4a4a52\" name=\"cerchione di ferro\"/>\n  <color symbol=\"J\" value=\"7a4a26\" name=\"raggi\"/>\n  <!-- bed floor and low sides on left, right and back; front open -->\n  <box at=\"10 13 6\" size=\"10 12 1\" color=\"F\"/>\n  <box at=\"5 13 7\" size=\"1 12 2\" color=\"N\"/>\n  <box at=\"14 13 7\" size=\"1 12 2\" color=\"N\"/>\n  <box at=\"10 7 7\" size=\"10 1 2\" color=\"N\"/>\n  <line at=\"8 8 6\" to=\"8 18 6\" color=\"n\"/>\n  <line at=\"11 8 6\" to=\"11 18 6\" color=\"n\"/>\n  <!-- axle under the centre, leg under the front -->\n  <line at=\"3 12 5\" to=\"16 12 5\" color=\"D\"/>\n  <line at=\"9 17 0\" to=\"9 17 5\" color=\"D\"/>\n  <line at=\"10 17 0\" to=\"10 17 5\" color=\"D\"/>\n  <!-- two straight shafts out of the back -->\n  <line at=\"6 0 7\" to=\"6 6 7\" color=\"A\"/>\n  <line at=\"13 0 7\" to=\"13 6 7\" color=\"R\"/>\n  <line at=\"6 0 7\" to=\"6 1 7\" color=\"a\"/>\n  <line at=\"13 0 7\" to=\"13 1 7\" color=\"a\"/>\n  <prl in=\"R\" out=\"t\" p=\"0.3\" steps=\"1\"/>\n  <all in=\"R\" out=\"A\"/>\n  <!-- straw on the floor -->\n  <import file=\"part-paglia-sparsa-d3c0bd98\"/>\n  <!-- wheel hubs just past the axle ends -->\n  <box at=\"2 12 5\" size=\"1 1 1\" color=\"H\"/>\n  <box at=\"17 12 5\" size=\"1 1 1\" color=\"H\"/>\n  <import file=\"part-wheel\"/>\n</sequence>\n"
+ }
+}

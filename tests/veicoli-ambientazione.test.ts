@@ -82,9 +82,9 @@ describe('i mezzi di un’ambientazione (T678)', () => {
 });
 
 describe('dove un veicolo parcheggia (T678, vehicleSpot)', () => {
-  // A place of 12: a road of three rows (4-6) with a sidewalk on each side (rows 3 and 7), grass elsewhere, a lot in the top left corner.
+  // A place of 12: a road of four rows (4-7) with a sidewalk on each side (rows 3 and 8), grass elsewhere, a lot in the top left corner.
   const S = 12;
-  const street = (_c: number, r: number): 0 | 1 | 2 => (r >= 4 && r <= 6 ? 2 : r === 3 || r === 7 ? 1 : 0);
+  const street = (_c: number, r: number): 0 | 1 | 2 => (r >= 4 && r <= 7 ? 2 : r === 3 || r === 8 ? 1 : 0);
   const lot = (c: number, r: number) => c <= 3 && r <= 2;
   const ground = (taken: Set<number> = new Set()) => ({
     side: S,
@@ -102,7 +102,7 @@ describe('dove un veicolo parcheggia (T678, vehicleSpot)', () => {
     expect(a.heading).toBeCloseTo(Math.PI / 2);
     const tiles = spotTiles(a, box, S);
     expect(tiles.every((i) => street(i % S, Math.floor(i / S)) === 2)).toBe(true);
-    expect(tiles.some((i) => Math.floor(i / S) === 4 || Math.floor(i / S) === 6)).toBe(true);
+    expect(tiles.some((i) => Math.floor(i / S) === 4 || Math.floor(i / S) === 7)).toBe(true);
     const b = vehicleSpot(ground(new Set(tiles)), box, [5, 9])!;
     expect(spotTiles(b, box, S).some((i) => tiles.includes(i))).toBe(false);
     expect(b.heading).toBeCloseTo(Math.PI / 2);

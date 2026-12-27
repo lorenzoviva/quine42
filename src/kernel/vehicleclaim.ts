@@ -5,6 +5,8 @@
 // forged module (`vehicleClaimErrors`), the repair of the universes made before (`repairVehicleClaims`) and where a vehicle comes into a
 // place: where it floats or rolls with all of its hull, near a shore one boards from (`vehicleSpot`).
 
+import { isLandKind, LAND_KINDS, PLAIN_LAND, type LandKind } from '../mj/classes';
+import { landKindIn, SEED_LANDCRAFT, type LandcraftSaid } from './landcraft';
 import { BOARD_REACH, DRAUGHTS, VEHICLE_LIMITS, VEHICLE_MEDIA, type Draught, type VehicleMedium } from './vehicle';
 import type { FileMap, Manifest } from './types';
 import { hasRails, netTypes, onBorders } from './worldnet';
@@ -121,18 +123,21 @@ const within = (v: number, [lo, hi]: readonly [number, number]) => Math.round(Ma
 /**
  * The `vehicle` of a manifest the kernel writes (T487, T450, T444): the medium, the numbers the Physicist said within the kernel's limits (else
  * the medium's own), the draught and optional sail only on the water (shallow if not said deep), optional airtight cabin (`air`), and the hull's toughness and sinking time when said (ADR-0333).
+ * On land its kind (T833, ADR-0453): the one said, else the one its name says in the words of its world (`landcraft`), else an open cart.
  */
 export function vehicleFor(
   medium: VehicleMedium,
-  said: { speed?: unknown; accel?: unknown; turn?: unknown; draught?: unknown; sail?: unknown; air?: unknown; toughness?: unknown; sink?: unknown } = {},
+  said: { speed?: unknown; accel?: unknown; turn?: unknown; draught?: unknown; sail?: unknown; air?: unknown; toughness?: unknown; sink?: unknown; kind?: unknown } = {},
   name?: string,
-): { medium: VehicleMedium; speed: number; accel: number; turn: number; draught?: Draught; sail?: number; air?: boolean; toughness?: number; sink?: number } {
+  landcraft: LandcraftSaid = SEED_LANDCRAFT,
+): { medium: VehicleMedium; kind?: LandKind; speed: number; accel: number; turn: number; draught?: Draught; sail?: number; air?: boolean; toughness?: number; sink?: number } {
   const d = MEDIUM_DEFAULTS[medium];
   const draught = medium === 'water' ? ((DRAUGHTS as readonly unknown[]).includes(said.draught) ? (said.draught as Draught) : 'shallow') : undefined;
   const sail = medium === 'water' ? (num(said.sail) ? (said.sail > 0 ? within(said.sail, [0, 1]) : undefined) : saysSail(name) ? SAIL : undefined) : undefined;
   const air = said.air === true && medium !== 'void' ? true : undefined;
   return {
     medium,
+    ...(medium === 'land' ? { kind: isLandKind(said.kind) ? said.kind : (landKindIn(name, landcraft) ?? PLAIN_LAND) } : {}),
     speed: within(num(said.speed) ? said.speed : d.speed, VEHICLE_LIMITS.speed),
     accel: within(num(said.accel) ? said.accel : d.accel, VEHICLE_LIMITS.accel),
     turn: within(num(said.turn) ? said.turn : d.turn, VEHICLE_LIMITS.turn),
@@ -153,24 +158,25 @@ const ENTERED: ReadonlySet<string> = new Set(['structure', 'building']);
 /**
  * Whether a vehicle of a medium may wear a model of a class (T573, the «gozzo» of the third run that looked like a house): on the water only
  * a vessel, whose hull the Sculptor of ships checks (ADR-0228: the waterline, the deck from the boarding, the helm); on rails only a railcar
- * (T770, ADR-0420: as long as people need and its track lets it, its floor at the platforms); on land and in the void never a building one
- * enters. An unknown class (a model the library does not have) does not fit.
+ * (T770, ADR-0420: as long as people need and its track lets it, its floor at the platforms); on land only a landcraft (T833, ADR-0453: as large as
+ * its kind, its bow ahead, a place for who drives it), never a piece of furniture on wheels; in the void never a building one enters. An unknown class
+ * (a model the library does not have) does not fit.
  */
 export function vehicleWears(medium: VehicleMedium, cls: string | undefined): boolean {
   if (typeof cls !== 'string' || !cls) return false;
-  return medium === 'water' ? cls === 'vessel' : medium === 'rail' ? cls === 'railcar' : !ENTERED.has(cls);
+  return medium === 'water' ? cls === 'vessel' : medium === 'rail' ? cls === 'railcar' : medium === 'land' ? cls === 'landcraft' : !ENTERED.has(cls);
 }
 
 /**
  * The class the manifest of a vehicle says (T573): on the water a vessel, on rails a railcar (T770: a piece of furniture is one tile long, and
- * three of them are no train); on land and in the void what it said, unless that is a building one enters (then a vessel in the void, as the
- * seed's capsule, and a piece of furniture on land, as a cart of one tile).
+ * three of them are no train), on land a landcraft (T833); in the void what it said, unless that is a building one enters (then a vessel, as the
+ * seed's capsule).
  */
 export function vehicleClassFor(medium: VehicleMedium, said: string | undefined): string {
   if (medium === 'water') return 'vessel';
   if (medium === 'rail') return 'railcar';
-  if (typeof said === 'string' && said && !ENTERED.has(said)) return said;
-  return medium === 'void' ? 'vessel' : 'furniture';
+  if (medium === 'land') return 'landcraft';
+  return typeof said === 'string' && said && !ENTERED.has(said) ? said : 'vessel';
 }
 
 // --- The validator --------------------------------------------------------------------------------------------------------------------
@@ -178,13 +184,14 @@ export function vehicleClassFor(medium: VehicleMedium, said: string | undefined)
 /**
  * What the validator refuses of a forged module (T487, «ciò che sembra si comporta»): a thing of the world that presents itself as a vehicle
  * (its name, its tags) and has no `vehicle`; the reason goes back to who wrote it. A wreck, a model, a vehicle of what the kernel cannot move
- * do not present themselves as one.
+ * do not present themselves as one. One that goes by land says its kind (T833): how large it is and how one is on it.
  */
 export function vehicleClaimErrors(m: Manifest, media?: readonly VehicleMedium[]): string[] {
   if (m.vehicle !== undefined) {
     // A vehicle wears only a model of its class (T573): a boat drawn as a house is driven as a palace.
     const medium = (VEHICLE_MEDIA as readonly unknown[]).includes(m.vehicle?.medium) ? (m.vehicle.medium as VehicleMedium) : undefined;
     const cls = m.appearance?.class;
+    if (medium === 'land' && !isLandKind(m.vehicle.kind)) return [`«${m.name}» va su terra ma non dice che mezzo è: vehicle.kind (${LAND_KINDS.join(', ')}), da cui la sua misura e come ci si sta`];
     if (!medium || cls === undefined || vehicleClassFor(medium, cls) === cls) return [];
     return [`«${m.name}» è un mezzo che si guida (${MEDIUM_WORDS[medium]}) ma ha la classe ${cls}: un mezzo si disegna come ciò che è. Dagli appearance.class "${vehicleClassFor(medium, cls)}"`];
   }
@@ -214,10 +221,11 @@ export const BENCH_RIDES: Readonly<Record<string, Readonly<Record<string, { name
  * taken. A vehicle of the Council, repaired now or before, says the class of its medium (T573, `vehicleClassFor`: on the water a vessel, so
  * the Sculptor makes it float): the «gozzo» of `neapolis`, made before as a structure, was repaired keeping the house it had been sculpted
  * as, and was driven as a palace. Its model of another class stays in the library, but the kernel does not let a vehicle wear it
- * (`vehicleWears`): the generic of its class until the Sculptor makes it anew under the same id. What is written by hand or is someone is left
+ * (`vehicleWears`): the generic of its class until the Sculptor makes it anew under the same id. One that goes by land says its kind too (T833),
+ * by the words of its name (`landcraft`, those of its world), and no size of its own: its kind is one. What is written by hand or is someone is left
  * as it is, but the few of the bench the kernel names (`BENCH_RIDES`, T512: the motorino of `neapolis`). Pure: the files changed (none, most times), the modules that take `vehicle` and those that change class only.
  */
-export function repairVehicleClaims(files: FileMap): { changes: Record<string, string>; repaired: string[]; reclassed: string[] } {
+export function repairVehicleClaims(files: FileMap, landcraft: LandcraftSaid = SEED_LANDCRAFT): { changes: Record<string, string>; repaired: string[]; reclassed: string[] } {
   const changes: Record<string, string> = {};
   const repaired: string[] = [];
   const reclassed: string[] = [];
@@ -249,7 +257,7 @@ export function repairVehicleClaims(files: FileMap): { changes: Record<string, s
       if (m.takeable === true) continue;
       medium = claimedMedium(m as Manifest, media);
       if (!medium) continue;
-      m.vehicle = vehicleFor(medium, bench?.vehicle, m.name);
+      m.vehicle = vehicleFor(medium, bench?.vehicle, m.name, landcraft);
       if (bench && Array.isArray(m.actions)) m.actions = m.actions.filter((a: unknown) => !(a && typeof a === 'object' && bench.drop.includes((a as { id?: unknown }).id as string)));
       m.physics = { ...(m.physics && typeof m.physics === 'object' ? m.physics : {}), solid: true, pushable: false };
       if (m.components && typeof m.components === 'object') delete m.components.vel;
@@ -261,8 +269,14 @@ export function repairVehicleClaims(files: FileMap): { changes: Record<string, s
     }
     const app = m.appearance && typeof m.appearance === 'object' && !Array.isArray(m.appearance) ? m.appearance : undefined;
     const cls = vehicleClassFor(medium, app?.class);
-    const changed = !!app && app.class !== cls && (medium === 'water' || app.class !== undefined);
+    // The bench's are written by hand: they keep the class of the model their author gave them.
+    let changed = !!app && !bench && app.class !== cls && (medium === 'water' || medium === 'land' || app.class !== undefined);
     if (changed) app!.class = cls;
+    if (medium === 'land' && !bench) {
+      if (!isLandKind(m.vehicle.kind)) (m.vehicle = { ...m.vehicle, kind: landKindIn(m.name, landcraft) ?? PLAIN_LAND }), (changed = true);
+      // The size of the piece of furniture it was (`taglia` in a file of the contract 0.2).
+      for (const f of ['size', 'taglia']) if (app && app[f] !== undefined) delete app[f], (changed = true);
+    }
     if (!claimed && !changed) continue;
     changes[path] = JSON.stringify(m, null, 2) + '\n';
     (claimed ? repaired : reclassed).push(String(m.id ?? path));
@@ -284,9 +298,12 @@ export interface SpotGround {
   taken?(col: number, row: number): boolean;
   /**
    * The street of the place (T678), for a vehicle that parks: 2 the road, 1 its sidewalk, 0 the rest. A vehicle parks on the road along it, by
-   * its kerb, as it would be left; without a road on the sidewalk; without a street where it fits. Absent, it does not park (a boat).
+   * its kerb, as it would be left, and another passes beside it (T833, `parking`); without a road on the sidewalk; without a street where it fits.
+   * Absent, it does not park (a boat).
    */
   street?(col: number, row: number): 0 | 1 | 2;
+  /** The border of the place, where nothing parks but a hull goes out by (T833): it parks only where it could have come. Absent, not checked. */
+  border?(col: number, row: number): boolean;
   /**
    * The tiles a body walks that stay joined (T678, rule 10): a hull put there never parts them (a car across a lane, before a door). Absent,
    * not checked (a boat on the water stops nobody who walks).
@@ -321,32 +338,78 @@ export interface VehicleSpot {
 /** How much of a tile is left around a hull's box when it comes into a place (it sways, its form is not the box to the voxel). */
 export const SPOT_MARGIN = 0.25;
 
+/** How wide a way what is parked leaves on one side of it, for its whole length (T833), in tiles: what another car or cart goes by on. */
+export const PASSAGE = 2.5;
+
+/** How much of a road may be left between what is parked and its kerb (tiles): by the kerb, not in the middle of the way. */
+const BY_KERB = 0.5;
+
 /**
- * How a box parks on a street (T678; `SpotGround.street`): 3 on the road, along it (the road goes on past its bow and its stern, or out of the
- * place) and by its kerb (a side of it is not road); 2 on the road along it; 1 all on the street (the sidewalk where there is no road); 0 else.
+ * How a box parks where it is (T678, T833; `SpotGround.street`), the most as one would leave it: 4 on the road along it, by its kerb, with the `PASSAGE` on the road beside it; 3 (a
+ * little less the more it takes of the sidewalk) with its wheels over the kerb, where the road is too narrow for both; 2 along the road or by its kerb, the passage over a sidewalk too;
+ * 1 all on the street (its sidewalk, a square); 0 off every street. Undefined where it would shut the street to whoever drives: a car in a lane, which a bicycle leaves free.
  */
-function parking(street: NonNullable<SpotGround['street']>, S: number, c0: number, c1: number, r0: number, r1: number, heading: number): number {
-  let road = true, onStreet = true;
-  for (let r = r0; r <= r1; r++)
-    for (let c = c0; c <= c1; c++) {
-      const s = street(c, r);
-      if (s !== 2) road = false;
-      if (!s) onStreet = false;
+function parking(g: SpotGround, open: (c: number, r: number) => boolean, spot: VehicleSpot, across: number, along: number, [c0, c1, r0, r1]: readonly [number, number, number, number]): number | undefined {
+  const S = g.side, street = g.street!;
+  const inside = (c: number, r: number) => c >= 0 && r >= 0 && c < S && r < S;
+  let roads = 0, walks = 0, all = 0;
+  for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) all++, ((k) => (k === 2 ? roads++ : k ? walks++ : 0))(street(c, r));
+  if (!roads && !walks) return 0;
+  // Across the bow (u) and along it (w): the bow toward +y looks at rows, toward +x at columns. Beyond the place the street goes on.
+  const turned = spot.heading !== 0, u0 = turned ? spot.y : spot.x, w0 = turned ? spot.x : spot.y;
+  const road = (u: number, w: number) => ((c, r) => !inside(c, r) || (street(c, r) === 2 && open(c, r)))(turned ? w : u, turned ? u : w);
+  const way = (u: number, w: number) => ((c, r) => !inside(c, r) || open(c, r))(turned ? w : u, turned ? u : w);
+  /** How wide it is free beside the box on a side, row by row of its length (`ends`: and one more at its bow and its stern, to come out). */
+  const beside = (side: 1 | -1, free: (u: number, w: number) => boolean, ends: number): number[] => {
+    const edge = u0 + (side * across) / 2, out: number[] = [];
+    for (let w = Math.floor(w0 - along / 2) - ends; w <= Math.ceil(w0 + along / 2) - 1 + ends; w++) {
+      let u = side > 0 ? Math.floor(edge) : Math.ceil(edge) - 1, wide = 0;
+      for (; wide < PASSAGE && free(u, w); u += side) wide = side > 0 ? u + 1 - edge : edge - u;
+      out.push(wide);
     }
-  if (!onStreet) return 0;
-  if (!road) return 1;
-  const isRoad = (c: number, r: number) => c < 0 || r < 0 || c >= S || r >= S || street(c, r) === 2;
-  // Bow toward +y (heading 0): the rows before and after; toward +x: the columns.
-  const line = (fixed: number, from: number, to: number, alongRows: boolean, test: (c: number, r: number) => boolean) => {
-    for (let a = from; a <= to; a++) if (!(alongRows ? test(a, fixed) : test(fixed, a))) return false;
+    return out;
+  };
+  let best: number | undefined;
+  for (const side of [1, -1] as const) {
+    if (Math.min(...beside(side, way, 1)) < PASSAGE) continue;
+    const onRoad = Math.min(...beside(side, road, 1)) >= PASSAGE, kerb = Math.max(...beside(side === 1 ? -1 : 1, road, 0)) <= BY_KERB;
+    // How much of the box itself is over the kerb, on the side away from the road.
+    let over = 0;
+    for (let k = 0.25; k < across; k += 0.5) if (!road(Math.floor(u0 - side * (across / 2 - k)), Math.floor(w0))) over += 0.5;
+    const how = onRoad && kerb && over < across ? (over ? 3 - over / 10 : 4) : roads && (onRoad || kerb) && over < across ? 2 : roads + walks === all ? 1 : 0;
+    best = Math.max(best ?? 0, how);
+  }
+  return best;
+}
+
+/**
+ * Where a hull so wide goes out of a place (T833): of the squares of tiles it is as wide as, the ones from which it reaches the border of the place without squeezing. What is parked
+ * where none is stays there for ever: a car in a garden behind the houses, which no car could have come into.
+ */
+function outWays(S: number, wide: number, free: (c: number, r: number) => boolean): Uint8Array {
+  const n = Math.max(1, Math.ceil(wide - 1e-9)), room = new Uint8Array(S * S), out = new Uint8Array(S * S);
+  const at = (c: number, r: number) => {
+    for (let y = r; y < r + n; y++) for (let x = c; x < c + n; x++) if (!free(x, y)) return false;
     return true;
   };
-  const turned = heading !== 0;
-  const along = turned ? line(c0 - 1, r0, r1, false, isRoad) && line(c1 + 1, r0, r1, false, isRoad) : line(r0 - 1, c0, c1, true, isRoad) && line(r1 + 1, c0, c1, true, isRoad);
-  if (!along) return 1;
-  const notRoad = (c: number, r: number) => c >= 0 && r >= 0 && c < S && r < S && street(c, r) !== 2;
-  const kerb = turned ? line(r0 - 1, c0, c1, true, notRoad) || line(r1 + 1, c0, c1, true, notRoad) : line(c0 - 1, r0, r1, false, notRoad) || line(c1 + 1, r0, r1, false, notRoad);
-  return kerb ? 3 : 2;
+  const queue: number[] = [];
+  for (let r = 0; r + n <= S; r++)
+    for (let c = 0; c + n <= S; c++) {
+      if (!at(c, r)) continue;
+      const i = c + r * S;
+      room[i] = 1;
+      if (c === 0 || r === 0 || c + n === S || r + n === S) (out[i] = 1), queue.push(i);
+    }
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q], c = i % S, r = Math.floor(i / S);
+    for (const [x, y] of [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]]) {
+      const j = x + y * S;
+      if (x < 0 || y < 0 || x >= S || y >= S || !room[j] || out[j]) continue;
+      out[j] = 1;
+      queue.push(j);
+    }
+  }
+  return out;
 }
 
 /**
@@ -354,7 +417,8 @@ function parking(street: NonNullable<SpotGround['street']>, S: number, c0: numbe
  * carries it, inside the place, the bow along a side of it, never on what is taken (T678: a lot, a door, the border, another vehicle); of
  * those, first the ones a wanderer boards from the ground (a tile of the hull within `BOARD_REACH` of one that is walked), then, for one that
  * parks (T678, `street`), the ones on the road along it and by its kerb, then the nearest to `near` (the tile the plan gave it), then the first
- * in reading order; and of those the first that leaves the way whole (`way`: the tiles one walks joined as they were, rule 10).
+ * in reading order; and of those the first that leaves the way whole (`way`: the tiles one walks joined as they were, rule 10). What parks never shuts
+ * the street to another, and stands only where it could have come (T833, `parking`, `outWays`).
  * Undefined if nowhere: a barge in a place without water does not come into it. Deterministic, no random draw.
  */
 export function vehicleSpot(g: SpotGround, box: readonly [number, number], near?: readonly [number, number]): VehicleSpot | undefined {
@@ -384,6 +448,13 @@ export function vehicleSpot(g: SpotGround, box: readonly [number, number], near?
   }
   const carried = new Uint8Array(S * S);
   for (let i = 0; i < S * S; i++) carried[i] = g.carries(i % S, Math.floor(i / S)) && !g.taken?.(i % S, Math.floor(i / S)) ? 1 : 0;
+  // Where one who parks goes by and comes out (T833): the border of the place too, where nothing is left.
+  const open = (c: number, r: number) => g.carries(c, r) && (!g.taken?.(c, r) || g.border?.(c, r) === true);
+  const out = g.street && g.border ? outWays(S, across, open) : undefined, wide = Math.max(1, Math.ceil(across - 1e-9));
+  const comesOut = (c0: number, c1: number, r0: number, r1: number) => {
+    for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (out![c + r * S] && c + wide - 1 <= c1 && r + wide - 1 <= r1) return true;
+    return false;
+  };
   type Candidate = { spot: VehicleSpot; boards: boolean; park: number; d: number; n: number; box: [number, number, number, number] };
   const found: Candidate[] = [];
   for (const heading of [0, Math.PI / 2]) {
@@ -402,9 +473,10 @@ export function vehicleSpot(g: SpotGround, box: readonly [number, number], near?
         }
         if (dist[i] <= reach - 1) boards = true;
       }
-      if (!fits) continue;
+      if (!fits || (out && !comesOut(c0, c1, r0, r1))) continue;
       const d = near ? Math.hypot(x - (near[0] + 0.5), y - (near[1] + 0.5)) : 0;
-      const park = g.street ? parking(g.street, S, c0, c1, r0, r1, heading) : 0;
+      const park = g.street ? parking(g, open, { x, y, heading }, across, along, [c0, c1, r0, r1]) : 0;
+      if (park === undefined) continue;
       found.push({ spot: { x, y, heading }, boards, park, d, n: found.length, box: [c0, c1, r0, r1] });
     }
   }

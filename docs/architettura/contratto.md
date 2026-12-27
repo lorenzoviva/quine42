@@ -407,8 +407,8 @@ eseguire niente, il validatore la controlla (`eventErrors`) e questa tabella la 
 | `day:phase` | il kernel | i moduli che lo nominano in `events`, uno a tick | `{phase=, day=, time=}` | 0.14 | The part of the day changed, or the world opened in it: `phase` is `"morning"`, `"day"`, `"evening"` or `"night"`, `day` counts the days of the world. |
 | `wanderer:joined` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, time=}` | 0.14 | A wanderer has a body in the world: at its opening, when they come in, when their body is made again (`who` is the new one). |
 | `wanderer:left` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{chi=, time=}` | 0.14 | A wanderer left the world: their body is gone. |
-| `vehicle:boarded` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, target=, time=}` | 0.14 | A wanderer stepped on the deck of a vehicle (`target`). |
-| `vehicle:left` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, target=, time=}` | 0.14 | A wanderer stepped off the deck of a vehicle (`target`). |
+| `vehicle:boarded` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, target=, time=}` | 0.14 | A wanderer stepped on the deck of a vehicle (`target`): any of the world, not only yours. A thing that hears it commands only the vehicles of its own module from here: look at `ecs.get(data.target, "module").id` first. |
+| `vehicle:left` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, target=, time=}` | 0.14 | A wanderer stepped off the deck of a vehicle (`target`): any of the world, as `vehicle:boarded`. |
 | `net:arrived` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, x=, y=, time=}` | 0.14 | A body carried along a net (`world.net_ride`) reached the end of its way; `chi` when it is a wanderer. |
 | `net:left` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{who=, chi=, x=, y=, time=}` | 0.14 | A body carried along a net got off before the end; `chi` when it is a wanderer. |
 | `life:day` | il kernel | i moduli che lo nominano in `events`, al tick dopo | `{offer=, day=, candidates=, default=, time=}` | 0.14 | The people's calendar computed the unwatched, valid candidates of `day`: `offer` is a single-use token for `world.choose(offer, id\|"none")`, `candidates` a list of `{id=, kind=, who=, to=, place=, chunk=, chance=, draw=, pass=}`, `default` the `id` the kernel would choose by itself (omitted when none passes). Leave it unanswered to keep the kernel's choice, or ask `council.ask("choose", …)` and answer when `"council:answer"` arrives. |
@@ -846,7 +846,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `logic` | tutti | `validateForged` | kernel | The file of its Lua beside the manifest; the code itself is `forge.code`, `mechanic.design` or `forge.fix`. |
 | `order` | system | — | kernel, autore | Systems run in ascending order each tick. |
 | `events` | system, entity, item, player, data | `eventErrors` | `forge.code`, `mechanic.design`, autore | The events its `on_event` listens to, at most 32: events of the kernel by their name, those of the modules as `lua:<name>`. |
-| `appearance` | entity, item, player | `parseManifest` | `forge.concept`, `genesis.style`, kernel | `glyph`, `color`, `look`, `model`, `class` (including `railcar` on rails), `size`. |
+| `appearance` | entity, item, player | `parseManifest` | `forge.concept`, `genesis.style`, kernel | `glyph`, `color`, `look`, `model`, `class` (including `railcar` on rails, `landcraft` on wheels), `size`. |
 | `physics` | entity, item, player | `parseManifest` | `forge.physics`, kernel | `solid` (never of who walks by itself, a `persona` or a `wander`: it stops nobody, whatever it says), `radius` (of a person at most that of the wanderer), `pushable`, `mass`, `friction`, `speed`, `drift` (0-1, how the wind carries it). |
 | `components` | entity, item, player, system | — | `forge.code`, kernel | The components an entity of the module is born with. |
 | `singleton` | system | — | autore | The components of the one entity the kernel makes at boot (the carpet). |
@@ -855,7 +855,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `spawn` | entity | `parseManifest` | `forge.concept` | Where and how often it appears in the places. |
 | `unique` | entity | — | `forge.concept` | At most one in the loaded world. |
 | `takeable` | entity | `parseManifest` | `forge.concept`, kernel | A thing one takes and puts down elsewhere. |
-| `vehicle` | entity | `vehicleSpecErrors` | `forge.concept`, `forge.physics`, kernel | `medium` (`water \| land \| void \| rail`), `speed`, `accel`, `turn`, `draught`, `sail`, `toughness`, `sink`. |
+| `vehicle` | entity | `vehicleSpecErrors` | `forge.concept`, `forge.physics`, kernel | `medium` (`water \| land \| void \| rail`), `speed`, `accel`, `turn`, `draught`, `sail`, `toughness`, `sink`; on land `kind` (`bicycle \| motorbike \| handcart \| cart \| carriage \| car \| van \| bus`), which says how large it is and how who drives it is on it. |
 | `ladder` | entity | `ladderErrors` | autore | A rung ladder: `true` or `{ reach }`. |
 | `persona` | entity | `parseManifest` | `forge.concept` | The character sheet of an inhabitant. |
 | `inventory` | entity | — | `forge.concept`, `content.define` | The ids of the items an inhabitant carries. |
@@ -884,6 +884,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `timeless` | data (`world.settings`) | `timelessErrors` | autore | The environments of the seed that belong to no age. |
 | `rides` | data (`world.settings`) | `ridesErrors` | autore | What the people of a setting ride, by the id of its theme (`own`: a theme written by hand), the most common first: `key`, `medium`, `request` (what the Forge is asked), `words` (whole words and stems by language that recognise one by its name). |
 | `props` | data (`world.settings`) | `propsByThemeErrors` | autore | The outdoor things a universe's own list starts from, by the id of its theme (`own`: a theme written by hand). A thing, here as in `world/props.json`: `key`, `name` and `description` (the language of the world), `look` (the Sculptor's), `class`, `places` (`roof`, `yard`, `garden`, `lane`, `street`), `tiles` (`[width, depth, height]`, never made smaller), `weight` (1-5), `tall`, `light`. |
+| `landcraft` | data (`world.settings`) | `landcraftSaidErrors` | autore | The kinds of what goes by land (`vehicle.kind`): `words` (whole words and stems by language, by which the name of a vehicle says its kind) and `model`, the one of the library it wears until the Sculptor has made its own. |
 | `furniture` | data (`world.settings`) | `furnitureErrors` | autore | The kinds of furniture by key, the most needed first: `uses`, `essential`, `home`, `used`, `once` (one of it in a room), `request` (without it, only recognised), `seat` (what a body does on it, what it is for first: `sit`, `lie`), `words`. |
 | `rooms` | data (`world.settings`) | `roomsErrors` | autore | What a function of a room (`use`) or a zone (`zone`) of a complex takes: `things` (kinds of `furniture`, or words; one said twice is drawn twice as often), `count`. |
 | `distributions` | data | `distributionsErrors` | `genesis.distributions`, `library.region` | The weights of the roles of a region. |
@@ -913,7 +914,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `actions` | entity | `parseManifest`, `validateEffects` | `forge.concept`, `action.judge` | What one can do to it from the menu: `id`, `label`, `requires`, `effects`. |
 | `cases` | system | `cleanCases` | `mechanic.design` | The cases of a system: small scenes the bench runs with the real code. |
 
-74 campi. Quelli che nessun compito del Concilio scrive, col motivo:
+75 campi. Quelli che nessun compito del Concilio scrive, col motivo:
 
 - `singleton`: only the modules the kernel calls by name have one
 - `persist`: what lasts for a generated module is its store (`world.store_set`): the rollback of the seed's own state is not the Council's to say
@@ -925,6 +926,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 - `timeless`: only a Genesis reads them, from the seed the kernel is made of
 - `rides`: the Council fills the library with what this says it lacks (`forge.concept`); what a world should have is its author's
 - `props`: a universe has its own list, `world/props.json`, which the Artist writes at the Genesis (`genesis.style`) and after (`library.props`); this is the example in the request, and what a world without one has
+- `landcraft`: the kinds are measures of the kernel, a closed list; which words a world has for them is for its author to say, and a vehicle of the Council says its kind itself (`forge.concept`)
 - `furniture`: the Council fills the library with what this says it lacks (`forge.concept`); what a world should have is its author's
 - `rooms`: the Scenografo chooses the furniture of a building or of a role (`interior.design`); this is what the kernel puts where it has not
 - `under`: the Architect writes the underground of a massing (`genesis.under`), inside the set the author gave
@@ -988,7 +990,7 @@ sono queste; ogni altro nome è dell'autore del modello (la stalla, la sala: i m
 <!-- contratto:areas -->
 | Area | Di chi | Da | Che cos'è | Lo insegna |
 |---|---|---|---|---|
-| `area="helm"` | a vehicle | 0.10 | Where one stands to hold the helm: the wheel, the levers. | `sculptor/coachbuilder.md` |
+| `area="helm"` | a vehicle | 0.10 | Where one stands to hold the helm: the wheel, the levers; on land the bar, the wheel or the reins of who drives, the handles of what one pushes. | `sculptor/coachbuilder.md` |
 | `area="boarding"` | a vehicle | 0.10 | Where one climbs aboard: the ladder, the platform, the hatch. | `sculptor/coachbuilder.md` |
 | `area="hold"` | a vehicle | 0.10 | Where what it carries is kept. | `sculptor/coachbuilder.md` |
 | `area="seat"` | furniture, a vehicle, a thing | 0.14 | The cushion one sits on, one body for every two thirds of a tile of it; what rises behind it is its back. | `sculptor/joiner.md`, `sculptor/coachbuilder.md` |
@@ -1138,7 +1140,7 @@ testo lo aggiorna chi tocca il campo, e nessun test lo tiene.
 ### I campi di un manifest
 
 `id`, `name`, `kind` (`system | entity | item | player | generator | data`), `logic`, `order`, `events` (gli eventi che il suo `on_event` ascolta, al più 32: quelli del kernel col loro nome, quelli dei moduli come `lua:<nome>`, ADR-0421),
-`appearance` (`glyph`, `color`, `look`, `model`, `class` — `railcar` su rotaia, ADR-0420 —, `size`), `physics`
+`appearance` (`glyph`, `color`, `look`, `model`, `class` — `railcar` su rotaia, ADR-0420, `landcraft` su terra, ADR-0453 —, `size`), `physics`
 (`solid`, `radius`, `pushable`, `mass`, `friction`, `speed`, `drift` 0-1, la deriva al vento, ADR-0294), `components`, `singleton`, `persist`,
 `interaction` (`talk | read | lua`), `actions` (`id`, `label`, `requires`, `effects`), `container` (`size`, `loot`),
 `ui` (pannello: `title`, `elements`), `spawn`, `persona`, `unique`, `takeable` (si prende e si sposta, ADR-0168), `vehicle` (`medium` `water|land|void|rail`, `speed`, `accel`, `turn`, `draught` `shallow|deep`, ADR-0227; `sail` 0-1 sull'acqua, la spinta dal vento, ADR-0255; `toughness` 0,25-4 e `sink` 2-30 s, lo scafo e l'affondare, ADR-0333), `ladder` (`true` o `{ reach }`, ADR-0305), `net` (un tipo di rete, ADR-0390; `service.ride`, `service.vehicle`/`coach`, ADR-0420), `inventory` (id di oggetti), `item`, `context`, `lore`, `tags`, `role` e `weight` (il ruolo su un asse chiuso e il peso fra le cose del ruolo, anche nell'indice dei modelli, ADR-0345), `spot` (i posti, ADR-0399), `drops`,

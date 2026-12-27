@@ -1,14 +1,16 @@
 // The catalogues of the settings as data (T778, ADR-0443): the themes of the Genesis, what the people of each setting ride, the furniture of the
-// rooms, the outdoor things a universe's own list starts from (T834, worldprops.ts). They are the seed's base module `world.settings` (no `origin`), in
-// six fields of its manifest. Here: why a field does not hold (rule 2:
-// closed values, plain words, ceilings on everything), and what a universe's copy says (`ridesOf`, `furnishingOf`), over the seed's. The themes and
+// rooms, the outdoor things a universe's own list starts from (T834, worldprops.ts), the words of the kinds of its land vehicles (T833, landcraft.ts). They are
+// the seed's base module `world.settings` (no `origin`), in seven fields of its manifest. Here: why a field does not hold (rule 2:
+// closed values, plain words, ceilings on everything), and what a universe's copy says (`ridesOf`, `landcraftIn`, `furnishingOf`), over the seed's. The themes and
 // the environments of no age are read from the bundled seed alone (themes.ts): the kernel knows of which seed it is made.
 
+import { isLandKind, LAND_KINDS } from '../mj/classes';
 import { ROOM_USES } from './brickfabric';
 import { ZONE_KINDS } from './complexplan';
 import { INTERIOR_LIMITS } from './furnish';
 import { furnishing, SEED_FURNISHING, SEED_FURNITURE, type Furnishing, type FurnitureSpec, type RoomSpec } from './furniture';
 import { hydroPremisesOf } from './hydro';
+import { SEED_LANDCRAFT, type LandcraftSaid } from './landcraft';
 import { repairNature } from './nature';
 import { reservedName } from './paths';
 import { OWN_RIDES, SEED_RIDES, type RidesBySetting } from './rides';
@@ -106,6 +108,26 @@ export function ridesErrors(raw: unknown): string[] {
   return errs.slice(0, MAX_REASONS);
 }
 
+/** The id of a model of the library, as a file of `models/` is called. */
+const MODEL = /^[a-z0-9][a-z0-9-]{0,63}$/;
+
+/** Why these are no words of the kinds of the land vehicles (`Manifest.landcraft`): a kind of the kernel's (`LANDCRAFT`) → its words, the model that stands for it. */
+export function landcraftSaidErrors(raw: unknown): string[] {
+  if (!isFields(raw)) return ['landcraft: deve essere un oggetto (genere → { "words", "model" })'];
+  const errs: string[] = [];
+  for (const [kind, k] of Object.entries(raw)) {
+    const at = `landcraft.${kind.slice(0, 32)}`;
+    if (!isLandKind(kind)) errs.push(`${at}: genere sconosciuto (${LAND_KINDS.join(', ')})`);
+    else if (!isFields(k)) errs.push(`${at}: { "words", "model" }`);
+    else {
+      if (k.words !== undefined) errs.push(...wordsErrors(k.words, `${at}.words`, true));
+      if (k.model !== undefined && (typeof k.model !== 'string' || !MODEL.test(k.model) || reservedName(k.model))) errs.push(`${at}.model: l'id di un modello della libreria`);
+    }
+    if (errs.length >= MAX_REASONS) break;
+  }
+  return errs.slice(0, MAX_REASONS);
+}
+
 /** Why these are no kinds of furniture (`Manifest.furniture`), the most needed first. */
 export function furnitureErrors(raw: unknown): string[] {
   const errs: string[] = [];
@@ -154,6 +176,7 @@ export const SETTINGS_FIELDS = {
   themes: themesErrors,
   timeless: timelessErrors,
   rides: ridesErrors,
+  landcraft: landcraftSaidErrors,
   props: propsByThemeErrors,
   furniture: furnitureErrors,
   rooms: roomsErrors,
@@ -186,6 +209,12 @@ function reading<T>(seed: () => T, read: (m: Fields) => T): (files: FileMap) => 
 export const ridesOf: (files: FileMap) => RidesBySetting = reading<RidesBySetting>(
   () => SEED_RIDES,
   (m) => (m.rides === undefined || ridesErrors(m.rides).length ? SEED_RIDES : { ...SEED_RIDES, ...(m.rides as RidesBySetting) }),
+);
+
+/** The words of the kinds of a universe's land vehicles, and what stands for each (T833): its own of a kind, the seed's of those it does not say; all the seed's if its do not hold. */
+export const landcraftIn: (files: FileMap) => LandcraftSaid = reading<LandcraftSaid>(
+  () => SEED_LANDCRAFT,
+  (m) => (m.landcraft === undefined || landcraftSaidErrors(m.landcraft).length ? SEED_LANDCRAFT : { ...SEED_LANDCRAFT, ...(m.landcraft as LandcraftSaid) }),
 );
 
 /**

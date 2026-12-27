@@ -1,0 +1,120 @@
+<!-- A cart with its horse, the generic of the carts (T833): 2 × 4.5 tiles, the horse toward large y; who drives sits on the bench before the load, the reins on the rail before them. -->
+<sequence values="BOoIJDAHqQhMUEXYy" size="40 90 40" name="Carro">
+  <color symbol="O" value="9a6f42" name="assi"/>
+  <color symbol="o" value="7a5431" name="assi scure e telaio"/>
+  <color symbol="I" value="4a4b4d" name="ferro"/>
+  <color symbol="J" value="6e4526" name="ruote"/>
+  <color symbol="D" value="a97c4b" area="driver" name="panca di chi guida"/>
+  <color symbol="A" value="a37545" area="seat" name="posto accanto"/>
+  <color symbol="H" value="5a5b5d" area="helm" name="appoggio delle redini"/>
+  <color symbol="q" value="7a4a2c" name="manto"/>
+  <color symbol="Q" value="7a4a2c" part="leg" name="zampe"/>
+  <color symbol="h" value="7a4a2c" part="head" name="testa"/>
+  <color symbol="M" value="2b201a" name="criniera e coda"/>
+  <color symbol="U" value="3a332e" part="leg" name="zoccoli e stinchi"/>
+  <color symbol="E" value="1a1512" part="head" name="occhi e muso"/>
+  <color symbol="X" value="2f221a" name="finimenti e redini"/>
+  <color symbol="Y" value="cdb35c" name="fieno"/>
+  <color symbol="y" value="b0953f" name="fieno scuro"/>
+  <!-- The bed on its axle, the rails of its sides, the board behind. -->
+  <box at="19.5 24.5 13" size="26 44 2" color="o"/>
+  <box at="19.5 24.5 15" size="26 44 1" color="O"/>
+  <box at="7.5 20 18" size="2 35 1" color="O"/>
+  <box at="31.5 20 18" size="2 35 1" color="O"/>
+  <box at="7.5 20 21" size="2 35 1" color="O"/>
+  <box at="31.5 20 21" size="2 35 1" color="O"/>
+  <box at="7.5 3.5 15" size="2 2 9" color="o"/>
+  <box at="31.5 3.5 15" size="2 2 9" color="o"/>
+  <box at="7.5 14.5 15" size="2 2 9" color="o"/>
+  <box at="31.5 14.5 15" size="2 2 9" color="o"/>
+  <box at="7.5 25.5 15" size="2 2 9" color="o"/>
+  <box at="31.5 25.5 15" size="2 2 9" color="o"/>
+  <box at="7.5 36.5 15" size="2 2 9" color="o"/>
+  <box at="31.5 36.5 15" size="2 2 9" color="o"/>
+  <box at="19.5 3 16" size="26 1 6" color="O"/>
+  <box at="19.5 22 11" size="34 3 3" color="I"/>
+  <!-- The hay: a heap the seed ruffles, higher in the middle. -->
+  <ellipsoid at="19.5 19 8" size="25 32 24" color="Y"/>
+  <box at="19.5 44.5 0" size="40 90 15" color="B" on="Y"/>
+  <prl in="B Y" out="Y *" p="0.18" steps="1"/>
+  <prl in="Y" out="y" p="0.12" steps="1"/>
+  <!-- The bench of who drives, its back, the board for the feet, the rail the reins rest on. -->
+  <box at="19.5 41 15" size="24 7 4" color="o"/>
+  <box at="25.5 41.5 19" size="12 8 1" color="D"/>
+  <box at="13.5 41.5 19" size="12 8 1" color="A"/>
+  <box at="19.5 37 19" size="24 1 9" color="O"/>
+  <box at="19.5 49 11" size="24 5 2" color="o"/>
+  <box at="9.5 44 11" size="2 5 2" color="I"/>
+  <box at="29.5 44 11" size="2 5 2" color="I"/>
+  <box at="8.5 52 11" size="2 1 11" color="I"/>
+  <box at="30.5 52 11" size="2 1 11" color="I"/>
+  <box at="19.5 52 21" size="24 1 2" color="H"/>
+  <!-- The two wheels, their hoops and spokes; the shafts to the collar of the horse. -->
+  <ellipsoid at="5 22 0" size="1 24 24" color="I"/>
+  <ellipsoid at="5 22 1" size="1 22 22" color="J"/>
+  <ellipsoid at="5 22 2.5" size="1 19 19" color="B" on="J"/>
+  <line at="5 11.5 11.5" to="5 32.5 11.5" r="0" color="J"/>
+  <line at="5 13 6.5" to="5 31 16.5" r="0" color="J"/>
+  <line at="5 16.5 2.5" to="5 27.5 20.5" r="0" color="J"/>
+  <line at="5 22 1" to="5 22 22" r="0" color="J"/>
+  <line at="5 27 2.5" to="5 17 20.5" r="0" color="J"/>
+  <line at="5 31 6.5" to="5 13 16.5" r="0" color="J"/>
+  <ellipsoid at="5 22 9.5" size="1 5 5" color="I"/>
+  <ellipsoid at="4 22 0" size="1 24 24" color="I"/>
+  <ellipsoid at="4 22 1" size="1 22 22" color="J"/>
+  <ellipsoid at="4 22 2.5" size="1 19 19" color="B" on="J"/>
+  <line at="4 11.5 11.5" to="4 32.5 11.5" r="0" color="J"/>
+  <line at="4 13 6.5" to="4 31 16.5" r="0" color="J"/>
+  <line at="4 16.5 2.5" to="4 27.5 20.5" r="0" color="J"/>
+  <line at="4 22 1" to="4 22 22" r="0" color="J"/>
+  <line at="4 27 2.5" to="4 17 20.5" r="0" color="J"/>
+  <line at="4 31 6.5" to="4 13 16.5" r="0" color="J"/>
+  <ellipsoid at="4 22 9.5" size="1 5 5" color="I"/>
+  <ellipsoid at="34 22 0" size="1 24 24" color="I"/>
+  <ellipsoid at="34 22 1" size="1 22 22" color="J"/>
+  <ellipsoid at="34 22 2.5" size="1 19 19" color="B" on="J"/>
+  <line at="34 11.5 11.5" to="34 32.5 11.5" r="0" color="J"/>
+  <line at="34 13 6.5" to="34 31 16.5" r="0" color="J"/>
+  <line at="34 16.5 2.5" to="34 27.5 20.5" r="0" color="J"/>
+  <line at="34 22 1" to="34 22 22" r="0" color="J"/>
+  <line at="34 27 2.5" to="34 17 20.5" r="0" color="J"/>
+  <line at="34 31 6.5" to="34 13 16.5" r="0" color="J"/>
+  <ellipsoid at="34 22 9.5" size="1 5 5" color="I"/>
+  <ellipsoid at="35 22 0" size="1 24 24" color="I"/>
+  <ellipsoid at="35 22 1" size="1 22 22" color="J"/>
+  <ellipsoid at="35 22 2.5" size="1 19 19" color="B" on="J"/>
+  <line at="35 11.5 11.5" to="35 32.5 11.5" r="0" color="J"/>
+  <line at="35 13 6.5" to="35 31 16.5" r="0" color="J"/>
+  <line at="35 16.5 2.5" to="35 27.5 20.5" r="0" color="J"/>
+  <line at="35 22 1" to="35 22 22" r="0" color="J"/>
+  <line at="35 27 2.5" to="35 17 20.5" r="0" color="J"/>
+  <line at="35 31 6.5" to="35 13 16.5" r="0" color="J"/>
+  <ellipsoid at="35 22 9.5" size="1 5 5" color="I"/>
+  <box at="11.5 61 14" size="2 35 2" color="o"/>
+  <box at="27.5 61 14" size="2 35 2" color="o"/>
+  <!-- The horse: the barrel, the chest and the rump, the legs, the neck and the head, the mane and the tail; its collar and its straps. -->
+  <box at="17 55 6" size="3 3 8" color="Q"/>
+  <box at="17 55 0" size="3 3 6" color="U"/>
+  <box at="23 55 6" size="3 3 8" color="Q"/>
+  <box at="23 55 0" size="3 3 6" color="U"/>
+  <box at="17 76 6" size="3 3 8" color="Q"/>
+  <box at="17 76 0" size="3 3 6" color="U"/>
+  <box at="23 76 6" size="3 3 8" color="Q"/>
+  <box at="23 76 0" size="3 3 6" color="U"/>
+  <ellipsoid at="20 66 11" size="11 30 12" color="q"/>
+  <ellipsoid at="20 56 11" size="12 12 13" color="q"/>
+  <ellipsoid at="20 76 11" size="11 11 13" color="q"/>
+  <line at="20 77 20" to="20 83 27" r="2.5" color="q"/>
+  <line at="20 83 29" to="20 88 25" r="2" color="h"/>
+  <box at="20 88.5 23" size="3 2 4" color="E" on="h"/>
+  <box at="18 84.5 28" size="1 2 2" color="E" on="h"/>
+  <box at="22 84.5 28" size="1 2 2" color="E" on="h"/>
+  <box at="18.5 81.5 31" size="2 2 3" color="h"/>
+  <box at="21.5 81.5 31" size="2 2 3" color="h"/>
+  <line at="20 74 24" to="20 81 32" r="0.5" color="M"/>
+  <line at="20 50 21" to="20 49 9" r="1" color="M"/>
+  <box at="20 74.5 11" size="11 2 14" color="X" on="q"/>
+  <box at="20 63.5 11" size="13 2 13" color="X" on="q"/>
+  <line at="14 52 23" to="18 80 23" r="0" color="X"/>
+  <line at="26 52 23" to="22 80 23" r="0" color="X"/>
+</sequence>

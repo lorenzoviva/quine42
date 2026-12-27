@@ -26,7 +26,8 @@
     panca solo se è lungo almeno 0,7 caselle, e sulla sponda di un letto ci si siede se non è quella di sopra. Una cosa che nessun genere nomina ha un posto solo se la forma
     non lascia dubbi (schienale, davanti libero, quasi tutta sedile), e un contenitore mai.
   - **Di un veicolo**: le panche sul ponte (`sitting` con `deck`: i piedi sul pavimento del mezzo) e chi lo guida (`controls`): a cassetta di una carrozza, a
-    cavalcioni di ciò che in cima è stretto, se no dentro, le spalle al tetto. Dove il ponte tiene un corpo (`deckHolds`) chi guida sta al timone in piedi, se il modello non dice altro.
+    cavalcioni di ciò che in cima è stretto, se no dentro, le spalle al tetto. Dove il ponte tiene un corpo (`deckHolds`) chi guida sta al timone in piedi, se il modello non dice altro. Chi spinge un carretto (il genere `handcart` dei
+    [mezzi di terra](veicoli.md#mezzi-di-terra), `pushing`) sta in piedi fra le stanghe che il modello segna con `area="helm"`, alla guida e senza sedile (`seated: false`).
   - I pezzi degli interni (`fitted`) si leggono nei voxel del loro edificio (`pieceGrid`); quelli coi posti a lettere dal loro modello, girato com'è il pezzo (`pieceThere`).
 - **Chi sta su un posto** è *portato* dalla cosa (`carrier`, [`portato.md`](portato.md), col segno `seat`): il punto è della cosa, l'altezza è del pavimento
   davanti al posto (`seatFrame`), e `carryTick` lo tiene lì (`keepSeat`) finché la cosa c'è, è dov'era ed è com'era. Il componente `posture` (solo del kernel) dice il

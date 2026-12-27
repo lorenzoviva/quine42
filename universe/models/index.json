@@ -164,6 +164,54 @@
   "name": "Carrozza aperta",
   "author": "a mano (Claude Code, T770)"
  },
+ "landcraft": {
+  "class": "landcraft",
+  "name": "Carro col suo cavallo",
+  "author": "a mano (Claude Code, T833)",
+  "seeds": 3
+ },
+ "landcraft-bicycle": {
+  "class": "landcraft",
+  "name": "Bicicletta",
+  "author": "a mano (Claude Code, T833)",
+  "seeds": 6
+ },
+ "landcraft-motorbike": {
+  "class": "landcraft",
+  "name": "Moto",
+  "author": "a mano (Claude Code, T833)",
+  "seeds": 6
+ },
+ "landcraft-handcart": {
+  "class": "landcraft",
+  "name": "Carretto a mano",
+  "author": "a mano (Claude Code, T833)",
+  "seeds": 4
+ },
+ "landcraft-carriage": {
+  "class": "landcraft",
+  "name": "Carrozza col suo cavallo",
+  "author": "a mano (Claude Code, T833)",
+  "seeds": 4
+ },
+ "landcraft-car": {
+  "class": "landcraft",
+  "name": "Automobile",
+  "author": "a mano (Claude Code, T833)",
+  "seeds": 6
+ },
+ "landcraft-van": {
+  "class": "landcraft",
+  "name": "Furgone",
+  "author": "a mano (Claude Code, T833)",
+  "seeds": 6
+ },
+ "landcraft-bus": {
+  "class": "landcraft",
+  "name": "Autobus",
+  "author": "a mano (Claude Code, T833)",
+  "seeds": 4
+ },
  "capsule": {
   "class": "vessel",
   "name": "Capsula",

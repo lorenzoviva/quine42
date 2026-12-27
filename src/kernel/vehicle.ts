@@ -6,7 +6,9 @@
 // landing of every land of the void, which the kernel puts there, `islands.ts → dockOf`): Lua reads it (`world.vehicle`), gives it power and a course (`world.vehicle_set`), never a place.
 // Pure functions here: the limits, the manifest read without trusting it, the state kept sane, the step, the hull's points, the save.
 
-import { toLocal } from './forms';
+import { toLocal, toWorld } from './frame';
+export { toWorld };
+import { isLandKind, LAND_KINDS, LANDCRAFT, type LandKind } from '../mj/classes';
 import { crossingOf, isVoid, terrainPhysics } from './nature';
 import type { TerrainDef } from './types';
 import { saneTransit, type Transit } from './planets';
@@ -74,6 +76,8 @@ export interface VehicleSpec {
   toughness: number;
   /** How many seconds it takes to go down once its hull is at zero (T444), on the water; within `VEHICLE_LIMITS.sink`. */
   sink: number;
+  /** On land, which kind of vehicle it is (T833, `LANDCRAFT`): how large it is and how who drives it is on it. Undefined for one written before, or by hand. */
+  kind?: LandKind;
 }
 
 /** What a manifest writes of a vehicle (`vehicle`), as read: nothing of it is trusted. */
@@ -87,10 +91,11 @@ export interface VehicleSaid {
   sail?: unknown;
   toughness?: unknown;
   sink?: unknown;
+  kind?: unknown;
 }
 
-const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const within = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, v));
+export const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+export const within = (v: number, [lo, hi]: readonly [number, number]) => Math.min(hi, Math.max(lo, v));
 const isMedium = (v: unknown): v is VehicleMedium => typeof v === 'string' && (VEHICLE_MEDIA as readonly string[]).includes(v);
 const isDraught = (v: unknown): v is Draught => typeof v === 'string' && (DRAUGHTS as readonly string[]).includes(v);
 
@@ -110,10 +115,11 @@ export function vehicleSpecOf(said: unknown): VehicleSpec | undefined {
     sail: v.medium === 'water' && finite(v.sail) ? within(v.sail, [0, 1]) : 0,
     toughness: within(finite(v.toughness) ? v.toughness : 1, VEHICLE_LIMITS.toughness),
     sink: within(finite(v.sink) ? v.sink : SINK_SECONDS, VEHICLE_LIMITS.sink),
+    ...(v.medium === 'land' && isLandKind(v.kind) ? { kind: v.kind } : {}),
   };
 }
 
-/** What the validator refuses of a manifest's `vehicle`: not an object, a medium not known, numbers outside the limits, a draught not known. */
+/** What the validator refuses of a manifest's `vehicle`: not an object, a medium not known, numbers outside the limits, a draught or a kind not known. */
 export function vehicleSpecErrors(said: unknown): string[] {
   if (!said || typeof said !== 'object' || Array.isArray(said)) return ['vehicle deve essere un oggetto { medium, speed, accel, turn, draught }'];
   const v = said as VehicleSaid;
@@ -127,6 +133,7 @@ export function vehicleSpecErrors(said: unknown): string[] {
   if (v.air !== undefined && typeof v.air !== 'boolean') out.push('vehicle.air deve essere true o false');
   if (v.sail !== undefined && (!finite(v.sail) || v.sail < 0 || v.sail > 1 || v.medium !== 'water')) out.push('vehicle.sail (0-1, quanto della spinta dà il vento) solo sull’acqua');
   if (v.draught !== undefined && (!isDraught(v.draught) || v.medium !== 'water')) out.push(`vehicle.draught (${DRAUGHTS.join(', ')}) solo sull'acqua`);
+  if (v.kind !== undefined && (!isLandKind(v.kind) || v.medium !== 'land')) out.push(`vehicle.kind (${LAND_KINDS.join(', ')}) solo su terra`);
   return out;
 }
 
@@ -201,7 +208,9 @@ export function newVehicle(heading: number): VehicleState {
 export function saneVehicle(v: Partial<VehicleState> & Record<string, unknown>, spec: VehicleSpec, bands = 0): VehicleState {
   v.heading = finite(v.heading) ? v.heading % (2 * Math.PI) : 0;
   v.speed = finite(v.speed) ? within(v.speed, [-spec.speed * REVERSE, spec.speed]) : 0;
-  v.turn = finite(v.turn) ? within(v.turn, [-spec.turn, spec.turn]) : 0;
+  // By land it turns as tight as its wheels let it (T833), within the kernel's limits.
+  const turn = spec.medium === 'land' ? VEHICLE_LIMITS.turn[1] : spec.turn;
+  v.turn = finite(v.turn) ? within(v.turn, [-turn, turn]) : 0;
   v.thrust = finite(v.thrust) ? within(v.thrust, [-1, 1]) : 0;
   v.steer = finite(v.steer) ? within(v.steer, [-1, 1]) : 0;
   v.power = finite(v.power) ? within(v.power, [0, 1]) : 1;
@@ -294,15 +303,42 @@ export const HELM_KEEP = Math.PI / 4;
  * every key looked inverted.
  */
 export function helmOrders(held: (action: string) => boolean, v: Pick<VehicleState, 'heading' | 'speed' | 'thrust' | 'bumped'>): { thrust: number; steer: number } {
+  const course = helmCourse(held);
+  return course === undefined ? { thrust: 0, steer: 0 } : ordersToward(course, v);
+}
+
+/** The heading the helmsman's keys say (T677): one of the eight ways of the world, turned by the camera (`Input.isHeld`); undefined with no key. */
+export function helmCourse(held: (action: string) => boolean): number | undefined {
   const wx = (held('right') ? 1 : 0) - (held('left') ? 1 : 0);
   const wy = (held('down') ? 1 : 0) - (held('up') ? 1 : 0);
-  if (!wx && !wy) return { thrust: 0, steer: 0 };
-  const off = turnBetween(finite(v.heading) ? v.heading : 0, Math.atan2(wx, wy));
+  return !wx && !wy ? undefined : Math.atan2(wx, wy);
+}
+
+/**
+ * How a vehicle takes a way at its back (T833): past so much off its bow (`behind`, radians) it goes astern, from rest, or under way too (`brakes`); once astern it goes ahead again
+ * with its bow so near the way asked (`keep`). A hull comes about where it is under way; on wheels one brakes and backs a quarter round, then goes on ahead, for a street is no lake; who
+ * rides astride or pushes by hand turns round, and backs only from what stops them, until they point away from it (`HELM_EASE`), or they would touch it again at once.
+ */
+export interface HelmWay {
+  behind: number;
+  keep: number;
+  brakes: boolean;
+}
+export const HELM_WAYS: Readonly<Record<'hull' | 'wheels' | 'body', HelmWay>> = {
+  hull: { behind: HELM_BEHIND, keep: HELM_KEEP, brakes: false },
+  wheels: { behind: HELM_BEHIND, keep: Math.PI / 2, brakes: true },
+  body: { behind: Infinity, keep: HELM_EASE, brakes: false },
+};
+
+/** What brings a vehicle onto a heading (`helmOrders`): ahead with its bow coming round, astern where that is behind it, as it takes such a way (`HELM_WAYS`). */
+export function ordersToward(course: number, v: Pick<VehicleState, 'heading' | 'speed' | 'thrust' | 'bumped'>, how: HelmWay = HELM_WAYS.hull): { thrust: number; steer: number } {
+  const off = turnBetween(finite(v.heading) ? v.heading : 0, course);
   const side = Math.abs(off);
   const was = finite(v.thrust) ? Math.sign(v.thrust) : 0;
   const going = finite(v.speed) && Math.abs(v.speed) > 1e-6 ? Math.sign(v.speed) : 0;
   // Stopped against something: the other way, if the bow must still turn (never astern into what stopped the stern).
-  const back = v.bumped && was ? was > 0 && side > HELM_EASE : going && side > HELM_KEEP ? going < 0 : side > HELM_BEHIND;
+  const goes = going && side > (going < 0 ? how.keep : HELM_KEEP) && !(how.brakes && going > 0 && side > how.behind);
+  const back = v.bumped && was ? was > 0 && side > HELM_EASE : goes ? going < 0 : side > how.behind;
   const along = Math.cos(off);
   return { thrust: back ? Math.min(along, -HELM_TURN_WAY) : Math.max(along, HELM_TURN_WAY), steer: within(off / HELM_EASE, [-1, 1]) };
 }
@@ -347,12 +383,6 @@ export function facingOf(heading: number): 'up' | 'down' | 'left' | 'right' {
 }
 
 // --- The frame of a vehicle: where a point of its deck goes when it moves ----------------------------------------------------------
-
-/** A point of a form's own frame (tiles from its middle) in the world, its form turned by `yaw` (the inverse of `toLocal`). */
-export function toWorld(lx: number, lz: number, yaw: number): [number, number] {
-  const c = Math.cos(yaw), s = Math.sin(yaw);
-  return [lx * c + lz * s, -lx * s + lz * c];
-}
 
 /** Where a vehicle is: its middle (carpet space) and where its bow points. */
 export interface VehiclePose {
@@ -421,12 +451,14 @@ export function readVehicleView(raw: unknown): VehicleView | undefined {
 
 /**
  * Where a vehicle seen at `pose`, with its way and its turn, is `t` seconds later if nothing changes (T442): on the arc its bow draws. The
- * mirror carries a vehicle on with it between two updates, instead of chasing the last one: its deck does not tremble.
+ * mirror carries a vehicle on with it between two updates, instead of chasing the last one: its deck does not tremble. `axle`: how far behind
+ * its middle the axle that goes where the bow points is, for what rolls (T833, `wheelsOf`): its middle swings round it.
  */
-export function coast(pose: VehiclePose, speed: number, turn: number, t: number): VehiclePose {
+export function coast(pose: VehiclePose, speed: number, turn: number, t: number, axle = 0): VehiclePose {
   const h = pose.heading + turn * t;
   if (Math.abs(turn) < 1e-6) return { x: pose.x + Math.sin(pose.heading) * speed * t, y: pose.y + Math.cos(pose.heading) * speed * t, heading: h };
-  return { x: pose.x + (speed * (Math.cos(pose.heading) - Math.cos(h))) / turn, y: pose.y + (speed * (Math.sin(h) - Math.sin(pose.heading))) / turn, heading: h };
+  const sx = Math.sin(h) - Math.sin(pose.heading), sy = Math.cos(h) - Math.cos(pose.heading);
+  return { x: pose.x - (speed * sy) / turn + axle * sx, y: pose.y + (speed * sx) / turn + axle * sy, heading: h };
 }
 
 /** The smallest turn from one heading to another (radians, −π…π). */
@@ -437,15 +469,23 @@ export function turnBetween(from: number, to: number): number {
 
 /**
  * The points of a hull (tiles from its middle, in its own frame) that must stand on what carries it: its columns with anything in them,
- * one every quarter of a tile and the outermost of every row; a hull with no form yet is the disc of its body.
+ * one every quarter of a tile and the outermost of every row, from the first row with one to the last (T833: a bumper between two rows was not
+ * there, and a car went a fifth of a tile into what it met); a hull with no form yet is the disc of its body.
  */
 export function hullPoints(columns: Uint8Array, X: number, Y: number, vpt: number): Float64Array {
   const stride = Math.max(1, Math.round(vpt / 4));
   const out: number[] = [];
   const add = (vx: number, vy: number) => out.push((vx + 0.5) / vpt - X / (2 * vpt), (vy + 0.5) / vpt - Y / (2 * vpt));
+  const filled = (vy: number): boolean => {
+    for (let vx = 0; vx < X; vx++) if (columns[vx + vy * X]) return true;
+    return false;
+  };
+  let y0 = 0, y1 = Y - 1;
+  while (y0 <= y1 && !filled(y0)) y0++;
+  while (y1 > y0 && !filled(y1)) y1--;
   const rows: number[] = [];
-  for (let vy = 0; vy < Y; vy += stride) rows.push(vy);
-  if (Y > 0 && rows[rows.length - 1] !== Y - 1) rows.push(Y - 1);
+  for (let vy = y0; vy < y1; vy += stride) rows.push(vy);
+  if (y1 >= y0) rows.push(y1);
   for (const vy of rows) {
     let first = -1, last = -1;
     for (let vx = 0; vx < X; vx++) {
@@ -570,9 +610,9 @@ export const VEHICLE_WORDS: Record<VehicleMedium, { hit: string; end?: string; s
     noDeck: 'Non c’è posto sul ponte.',
   },
   land: {
-    hit: 'Il carro è colpito e scricchiola.',
-    sank: 'Il carro si sfascia.',
-    spared: 'Qualcuno è sopra: il carro non si tocca.',
+    hit: 'Il mezzo è colpito e scricchiola.',
+    sank: 'Il mezzo si sfascia.',
+    spared: 'Qualcuno è sopra: il mezzo non si tocca.',
     take: 'Mettiti alla guida',
     leave: 'Lascia la guida',
     anchor: 'Tira il freno',
@@ -590,7 +630,7 @@ export const VEHICLE_WORDS: Record<VehicleMedium, { hit: string; end?: string; s
     far: 'Il posto di guida è più in là.',
     went: 'Scendi.',
     noRoom: 'Non c’è spazio per scendere qui.',
-    pushed: 'Il carro ti spinge da parte.',
+    pushed: 'Il mezzo ti spinge da parte.',
     board: 'Sali',
     boarded: 'Sali.',
     noDeck: 'Non c’è posto per salire.',
@@ -651,6 +691,29 @@ export const VEHICLE_WORDS: Record<VehicleMedium, { hit: string; end?: string; s
     noDeck: 'Non c’è posto per salire.',
   },
 };
+
+/** What one says of what is pushed by hand (T833: a handcart): nobody gets on it, they take its handles and let them go. */
+const PUSHED_WORDS = {
+  ...VEHICLE_WORDS.land,
+  take: 'Prendi le stanghe',
+  leave: 'Lascia le stanghe',
+  over: 'Lascialo qui',
+  took: 'Lo spingi.',
+  left: 'Lasci le stanghe.',
+  seized: 'Qualcuno prende le stanghe al posto tuo.',
+  taken: 'Lo spinge già qualcuno.',
+  aboard: 'Devi averne in mano le stanghe.',
+  far: 'Le stanghe sono più in là.',
+  went: 'Lo lasci lì.',
+  noRoom: 'Non c’è spazio per lasciarlo qui.',
+  board: 'Prendi le stanghe',
+  boarded: 'Prendi le stanghe.',
+  noDeck: 'Non c’è posto fra le stanghe.',
+};
+
+/** The words of a vehicle (`VEHICLE_WORDS`): by what it moves on, and of what goes by land by how one is on it; the water's where there is none. */
+export const vehicleWords = (spec: Pick<VehicleSpec, 'medium' | 'kind'> | undefined): (typeof VEHICLE_WORDS)[VehicleMedium] =>
+  spec?.kind && LANDCRAFT[spec.kind].ride === 'afoot' ? PUSHED_WORDS : VEHICLE_WORDS[spec?.medium ?? 'water'];
 
 /**
  * What the world says of a switch of the rails (T737): its menu, by the way each branch leads (`SWITCH_WAYS`: straight on, or toward a side

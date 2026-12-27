@@ -64,12 +64,13 @@ const REQUESTS: Array<{ req: SculptRequest; spec: SculptorSpecialty }> = [
   { req: { id: 't468-capanno', nome: 'Capanno', aspetto: 'una baracca di assi', classe: 'structure', taglia: 'medium' }, spec: 'mason' },
   { req: { id: 't468-barca', nome: 'Barca da pesca', aspetto: 'una barca a vela', classe: 'vessel', taglia: 'large' }, spec: 'coachbuilder' },
   { req: { id: 't770-corriera', nome: 'Corriera', aspetto: 'una carrozza aperta di ferro verde', classe: 'railcar' }, spec: 'coachbuilder' },
+  { req: { id: 't833-carretto', nome: 'Carretto', aspetto: 'un carretto a due ruote', classe: 'landcraft', land: { kind: 'handcart' } }, spec: 'coachbuilder' },
   { req: { id: 't468-mulino', nome: 'Mulino', aspetto: 'un mulino di pietra', classe: 'structure', taglia: 'large' }, spec: 'architect' },
 ];
 
 describe('le specialità dello Scultore (T468)', () => {
   it('ogni classe ha la sua: la taglia fa l’Architetto, ciò che si indossa il Sarto', () => {
-    const expected: Record<string, SculptorSpecialty> = { pebble: 'landscaper', cover: 'landscaper', arm: 'landscaper', rock: 'landscaper', bush: 'landscaper', tree: 'landscaper', object: 'joiner', furniture: 'joiner', person: 'figurist', animal: 'figurist', beast: 'figurist', monument: 'mason', building: 'mason', structure: 'architect', opening: 'mason', vessel: 'coachbuilder', railcar: 'coachbuilder' };
+    const expected: Record<string, SculptorSpecialty> = { pebble: 'landscaper', cover: 'landscaper', arm: 'landscaper', rock: 'landscaper', bush: 'landscaper', tree: 'landscaper', object: 'joiner', furniture: 'joiner', person: 'figurist', animal: 'figurist', beast: 'figurist', monument: 'mason', building: 'mason', structure: 'architect', opening: 'mason', vessel: 'coachbuilder', railcar: 'coachbuilder', landcraft: 'coachbuilder' };
     for (const c of CLASSES) expect(specialtyOf(c), c.id).toBe(expected[c.id]);
     // The structures grow by rules from Large up: below it they are built in one box, the mason's.
     for (const taglia of ['tiny', 'small', 'medium'] as const) expect(specialtyOf(cls('structure'), { taglia })).toBe('mason');
@@ -104,7 +105,7 @@ describe('le specialità dello Scultore (T468)', () => {
       tailor: ['  - object:', '## Worn things', '<worn zone="head|torso|back">'],
       figurist: ['  - person:', '  - animal:', '  - beast:', 'part="leg"', '- People: legs'],
       mason: ['  - building:', '  - monument:', '  - structure:', 'Sizes (D&D)'],
-      coachbuilder: ['  - vessel:', '## Vessels', 'waterline="N"'],
+      coachbuilder: ['  - vessel:', '  - landcraft:', '## Vessels', 'waterline="N"', '## Land vehicles'],
     };
     const all = Object.values(owns).flat();
     for (const s of TRADES) {

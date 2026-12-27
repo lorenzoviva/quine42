@@ -33,7 +33,7 @@ const MARKS: Record<Trade, string[]> = {
   tailor: ['## Every body', 'from the outside in', 'two main colours'],
   figurist: ['## How the kernel moves a figure', 'swing in diagonal pairs', 'without `part="arm"` nothing is seen'],
   mason: ['## Building in one box', 'a house a person enters', 'A monument stands on its base'],
-  coachbuilder: ['## Building a hull', 'floods the hull', 'shut by a transom'],
+  coachbuilder: ['## Building a hull', 'floods the hull', 'shut by a transom', '## Land vehicles', 'it would ride sideways'],
 };
 
 /**
@@ -47,8 +47,9 @@ const MARKS: Record<Trade, string[]> = {
 // only, `path` that runs again, the map that ends the run, the shapes as anchors and the growth that varies), some 1 140 characters.
 // The landscaper 50 more since T565: its «Arms» (T549) and the core of T535 together measure some 4 452 tokens.
 // The coachbuilder 350 more since T770 (ADR-0420): its second class, `railcar`: its line in the section and how a car on rails is sculpted.
+// And 600 more since T833 (ADR-0453): its third class, `landcraft`, and how what goes by land is sculpted, which had no trade before.
 // The joiner 200 more since T832 (ADR-0451): where people sit and lie on what it sculpts, and the letters that say it.
-const BUDGET: Record<Trade, number> = { landscaper: 4500, joiner: 4250, tailor: 4250, figurist: 4150, mason: 4250, coachbuilder: 4700 };
+const BUDGET: Record<Trade, number> = { landscaper: 4500, joiner: 4250, tailor: 4250, figurist: 4150, mason: 4250, coachbuilder: 5300 };
 const CHARS_PER_TOKEN = 3.3;
 
 /** A Council that keeps what it sent. */
@@ -84,6 +85,7 @@ const REQUESTS: SculptRequest[] = [
   r('capanno', 'structure', 'Capanno', 'una baracca di assi', { taglia: 'medium' }),
   r('barca', 'vessel', 'Barca da pesca', 'una barca a vela', { taglia: 'large' }),
   r('corriera', 'railcar', 'Corriera', 'una carrozza aperta di ferro verde'),
+  r('velocipede', 'landcraft', 'Velocipede', 'un velocipede di ferro', { land: { kind: 'bicycle', like: 'landcraft-bicycle' } }),
   r('mulino', 'structure', 'Mulino', 'un mulino di pietra', { taglia: 'large' }),
 ];
 
