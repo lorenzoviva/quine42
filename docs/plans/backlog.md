@@ -10788,6 +10788,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
   1. Gli ornamenti sono **dell'universo**, come gli arredi (autore, 26/12: «ogni universo deve avere i propri»): da quattro a otto segni, con dove stanno e come si vedono, scritti dallo stesso compito e nella stessa forma di `T834`; nel seme solo quelli di partenza di ogni tema. Un universo già nato li chiede col suo elenco. La richiesta di una casa ne nomina due o tre, scelti dal seme della casa, così un quartiere non è fatto di copie; mai su ciò che il concetto non regge.
   2. I pezzi condivisi come programmi del seme da includere, dove servono (`partResources`): il comignolo col cappello, il tubo con le flange, l'orologio.
   3. L'Artista guarda se il tema si riconosce, col suo voto di sempre.
+  4. Di passaggio, un resto di `T835`: in `lab/scripts/confine-censimento.mjs` manca la classe di `signposts.ts` e `streetthings.ts`.
 - Prova coi modelli veri: sull'abbonamento (`--via coda`, mai le API), quattro case di `orichalcum` e due di `neapolis` su copie da `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (mai si scrivono), prima e dopo: foto, voto, tempo.
 - Test: la richiesta coi segni di quel mondo e senza quelli degli altri; due case dello stesso concetto con segni diversi; il prompt entro la sua misura; `tests/contratto.test.ts` e i test dello Scultore; typecheck nel suo turno. La suite intera no.
 - Browser: no (le foto dei modelli bastano).
@@ -10883,7 +10884,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Step: 47
 - Confine: infrastruttura → espone: niente
 - Contesto: l'autore (26/12) vuole spendere il credito omaggio di Anthropic in un'altra run di prova. **Il credito scade il 1° gennaio:** la run va pronta entro la sera del 30.
-- Cosa fare: come la run 5 (branch `beta/run-5`, `docs/beta/run-5.md` in `H:/projects/rune/.claude/worktrees/beta-run-5`): il worktree `beta-run-6` sul branch `beta/run-6` dalla testa di `3d`, le copie dei sei mondi dal loro posto definitivo col tag `prima-della-run-6`, il `.env` con la via diretta e il tetto di 30 $ al giorno, la build, la porta 4860, la prova di tre chiamate da pochi token, ogni mondo aperto in un Chrome headless coi modelli locali, la guida `docs/beta/run-6.md` con ciò che è cambiato dalle note della run 5 e dove guardarlo. Fra le cose da provare la guida mette per prima un gioco intero chiesto al Referente (`T788`: più moduli in un pacchetto, l'Ingegnere a turni al livello `max`): sulla via diretta e coi modelli veri nel gioco non l'ha ancora provato nessuno, e l'autore ne guarda costo e turni. Le copie della run 5 non si toccano. La chiave non si stampa e non finisce in `dist/`.
+- Cosa fare: come la run 5 (branch `beta/run-5`, `docs/beta/run-5.md` in `H:/projects/rune/.claude/worktrees/beta-run-5`): il worktree `beta-run-6` sul branch `beta/run-6` dalla testa di `3d`, le copie dei sei mondi dal loro posto definitivo col tag `prima-della-run-6`, il `.env` con la via diretta e il tetto di 30 $ al giorno, la build, la porta 4860, la prova di tre chiamate da pochi token, ogni mondo aperto in un Chrome headless coi modelli locali, la guida `docs/beta/run-6.md` con ciò che è cambiato dalle note della run 5 e dove guardarlo. Fra le cose da provare la guida mette per prima un gioco intero chiesto al Referente (`T788`: più moduli in un pacchetto, l'Ingegnere a turni al livello `max`): sulla via diretta e coi modelli veri nel gioco non l'ha ancora provato nessuno, e l'autore ne guarda costo e turni. Da `T789` (ADR-0457) quel pacchetto può avere anche una sua libreria, che nessun modello vero ha ancora scritto: la guida dice come si vede se c'è. Le copie della run 5 non si toccano. La chiave non si stampa e non finisce in `dist/`.
 - Test: nessuno; il codice non cambia.
 - Browser: sì — l'apertura di ogni mondo; in uno, che lì è in molti, il nome e il menu di un arredo di cortile e la sua luce di notte (`T834` li ha visti a schermo solo da soli), e la pioggia con chi va a ripararsi (`T813`, lo stesso); ad `aurora` il castello di Roccaserena a piedi, dal portone al mastio (`T837`, pure lui solo da soli).
 - Quando è fatto: il server parte col comando della guida, i mondi si aprono senza Genesi né guasti; commit della guida sul branch della run e una riga nell'esito col comando.
@@ -11042,6 +11043,62 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `societa.md`, il Contratto; righe `CONFINE:` e Sicurezza; commit su `task/T853`.
 - Dipende da: T813, T845 (gli stessi file: `src/kernel/npc/`)
+
+### T854 · Un modulo si fa richiamare più tardi: `world.after` — `da fare`
+- Pipeline: claude · sforzo high · stima 2% · priorità 26
+- Step: 46
+- Confine: kernel (K5 primitiva: solo un sistema ha `update`; una cosa, uno strumento o un abitante non può farsi richiamare. K2: i tetti) → espone: `world.after`, `world.after_cancel`, l'evento `timer`, nel Contratto
+- Contesto: ADR-0457, «Le quattro mancanze di T743» (`dossier T789`). È la primitiva che l'Ingegnere ha chiesto di più nei tre mondi nuovi: 9 voci in `world/shortfalls.json`. Oggi il forno comune di `aurora` e la stufa di `orichalcum` restano accesi finché qualcuno li tocca; i cani Tobia, Fumo e Brancaccio smettono di seguire solo quando cambia la parte del giorno; la canna da pesca di `aurora` non può far affondare il sughero; il battello di `orichalcum` resta in pressione finché non risale qualcuno.
+- Cosa fare:
+  1. **La primitiva:** `world.after(seconds, name, data)` dà un biglietto, o `nil, perché`; allo scadere il solo modulo che l'ha chiesto sente `timer`, una volta, coi suoi dati. `world.after_cancel(biglietto)` lo toglie. Il tempo è quello del mondo: fermo quando il mondo è fermo, uguale per tutti in molti. Passa dalla coda di `eventqueue.ts`, come `council:answer` (ADR-0421, ADR-0426).
+  2. **Dura alla riapertura**, accanto al magazzino del modulo, e quando il modulo si ricarica. Se la cosa di cui parla non c'è più non è un guasto. Un modulo tolto, da solo o col suo pacchetto, si porta via i suoi.
+  3. **I tetti** in `LUA_LIMITS`: quanti aperti per modulo e per universo, quanti chiesti in un tick, il più vicino e il più lontano, la misura dei dati. Un richiamo che ne chiede subito un altro non diventa un `update` nascosto.
+  4. **L'Ingegnere** lo legge nel riferimento, con un esempio corto (una luce che si spegne) e l'ordine da seguire: un evento prima, un richiamo poi, `update` solo per ciò che si muove di continuo. Per il codice del Concilio `events` lo completa il kernel, come `uses`. Si rifà il conto in `CALL_TOKENS` e in `costi.md`.
+  5. **Il seme lo usa** in almeno un modulo che oggi conta i secondi in un `update` senza bisogno.
+- Prova coi modelli veri: sull'abbonamento (`--via coda`, mai le API), tre richieste del registro delle mancanze (il forno comune, il cane di quartiere, la canna da pesca) su copie da `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (mai si scrivono): il codice prima e dopo, e se il richiamo è usato bene.
+- Test: la scadenza, l'annullo, la riapertura, la ricarica, il modulo tolto, la cosa che non c'è più, in molti; in `tests/sicurezza/` chi ne apre troppi, chi tocca quelli di un altro, chi si richiama a raffica; `tests/contratto.test.ts`. Suite intera e typecheck nei loro turni.
+- Tetti di spesa: nessuna chiamata pagata.
+- Browser: no.
+- Versione: sale di uno da quella del base quando chiudi.
+- **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
+- Quando è fatto: test e typecheck verdi; ADR; `contratto.md`, `costi.md`, glossario; righe `CONFINE:` e Sicurezza; commit su `task/T854`.
+- Dipende da: T789
+
+### T855 · Ogni mondo dice qual è la sua moneta — `da fare`
+- Pipeline: claude · sforzo high · stima 1.5% · priorità 43
+- Step: 46
+- Confine: Concilio (il Narratore dice quali oggetti sono moneta e quanto valgono) e seme (quella di partenza); nel kernel il controllo del campo e la lettura da Lua (K2) → espone: il campo del mondo e la sua lettura, nel Contratto
+- Contesto: ADR-0457 (`dossier T789`), 5 voci delle mancanze. Il frigorifero dei gelati e il distributore di `neapolis`, il carretto delle caldarroste di `orichalcum` e la fornaia di `aurora` vendono qualcosa e non sanno con che cosa ci si paga: il loro codice cerca la moneta provando più nomi. `aurora` ha un «Sacchetto di monete di rame», `neapolis` un «Borsellino di cuoio con le lire» e un «Gettone del telefono», `orichalcum` nessun oggetto che sia una moneta.
+- Cosa fare:
+  1. **Un campo solo, dell'universo:** il nome dell'unità, gli oggetti che sono moneta e quanto vale ognuno; un mondo può dire che si baratta. Alla Genesi lo scrive chi scrive gli oggetti, nella stessa risposta; il validatore vuole oggetti che esistono.
+  2. **Lua la legge**, e paga in una chiamata sola: il prezzo, il resto, tutto o niente. È ciò che ogni venditore riscriverebbe.
+  3. **Chi la sa:** l'Ingegnere nel contesto del suo mondo, chi vende nelle sue battute.
+  4. **I mondi già nati:** una chiamata leggera a mondo con `npm run genera`; dove manca l'oggetto si aggiunge.
+- Test: un acquisto col resto, senza abbastanza, con la borsa piena; un mondo che baratta; un mondo di prima; `tests/contratto.test.ts` e `tests/sicurezza/` (nessuna moneta nasce da un pagamento). Suite intera e typecheck nei loro turni.
+- Tetti di spesa: nessuna chiamata pagata; la prova sull'abbonamento (`--via coda`).
+- Browser: no.
+- Versione: sale di uno da quella del base quando chiudi.
+- **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
+- Quando è fatto: test e typecheck verdi; ADR; `contratto.md`, `concilio.md`, `costi.md`, glossario; righe `CONFINE:` e Sicurezza; commit su `task/T855`.
+- Dipende da: T789, T842
+
+### T856 · Una cosa portata ha i suoi dati: l'olio della lanterna, gli scatti della scheda — `da fare`
+- Pipeline: claude · sforzo extra · stima 2.5% · browser · priorità 44
+- Step: 46
+- Confine: kernel (K5 primitiva: un posto della borsa è `{item, count}` e due lanterne sono la stessa. K1: ciò che passa di mano in molti) → espone: i dati di un posto, letti e scritti da Lua, nel Contratto
+- Contesto: ADR-0457 (`dossier T789`), 6 voci delle mancanze, più 5 sui contenitori. L'olio della lanterna da minatore di `orichalcum` e gli scatti della scheda telefonica di `neapolis` stanno in liste nel magazzino del modulo, per viandante: chi dona la lanterna la dona senza il suo olio.
+- Cosa fare:
+  1. **Un posto con i suoi dati**, piccoli (256 caratteri), solo per ciò che non si impila. La cosa li porta con sé quando si dona, si posa, si raccoglie, si mette in un contenitore, si impugna, e alla morte.
+  2. **Chi li scrive** è il modulo di quella cosa; gli altri li leggono. In molti decide il server, e al client esce solo ciò che è nominato (regola 8f). È testo che passa da un viandante all'altro: si mostra come tale e non arriva a un modello senza guardia.
+  3. **Si vede** nella borsa ciò che il modulo dice di mostrare, da un elenco chiuso (una barra, una parola).
+  4. **`inventory.add`, `remove` e `count` anche su un contenitore**: oggi rispondono 0.
+- Test: ogni passaggio di mano coi dati interi e mai doppi; un salvataggio di prima; in `tests/sicurezza/` i dati troppo grandi, quelli scritti da un altro modulo, il doppione in uno scambio; `tests/contratto.test.ts`. Suite intera e typecheck nei loro turni.
+- Tetti di spesa: nessuna chiamata pagata.
+- Browser: sì — una lanterna che consuma il suo olio, donata a un altro in due schede; foto in `docs/catture/T856/`.
+- Versione: sale di uno da quella del base quando chiudi.
+- **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `contratto.md`, `multigiocatore.md`, glossario; righe `CONFINE:` e Sicurezza; commit su `task/T856`.
+- Dipende da: T789, T842
 
 ### T843 · Il metro dell'«ottima» è una copia ferma del forte, non il file su cui l'autore lavora — `fatto` (`d30dd2c2`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
