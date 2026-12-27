@@ -63,7 +63,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Arcipelago | `reame` | 0 (0) | 0 (0) | 22 (13) | 1 (1) |
 | Arcipelago | `oceano` | 1 (1) | 0 (0) | 0 (0) | 0 (0) |
 | Isola | `continente` | 0 (0) | 0 (0) | 18 (8) | 0 (0) |
-| Isola | `regione` | 74 (17) | 0 (0) | 385 (76) | 7 (2) |
+| Isola | `regione` | 74 (17) | 0 (0) | 386 (76) | 7 (2) |
 | Vuoto | `spazio` | 30 (20) | 0 (0) | 180 (88) | 1 (1) |
 | Vuoto | `abisso` | 1 (1) | 0 (0) | 0 (0) | 0 (0) |
 | Vuoto | `baratro` | 0 (0) | 0 (0) | 0 (0) | 0 (0) |
@@ -114,7 +114,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Pianeta | `mondo` | 494 (105) | 0 (0) | 2997 (398) | 103 (17) |
 | Pianeta | `dimensione` | 0 (0) | 0 (0) | 11 (7) | 0 (0) |
 | Fascia | `zona` | 4 (2) | 0 (0) | 98 (37) | 0 (0) |
-| Fascia | `regione` | 74 (17) | 0 (0) | 385 (76) | 7 (2) |
+| Fascia | `regione` | 74 (17) | 0 (0) | 386 (76) | 7 (2) |
 | Fascia | `piano` | 86 (24) | 0 (0) | 1189 (244) | 4 (4) |
 | Viaggio | `salto` | 10 (4) | 0 (0) | 188 (66) | 0 (0) |
 | Viaggio | `teletrasporto` | 5 (3) | 0 (0) | 5 (3) | 0 (0) |
@@ -231,7 +231,7 @@ gli ADR restano come sono (sono storia). Per ciò che una rinomina tocca davvero
 | Parte abitabile | `blocco` | 8 (3) | 0 (0) | 449 (127) | 1 (1) |
 | Parte abitabile | `modulo` | 116 (31) | 0 (0) | 823 (168) | 0 (0) |
 | Area di un modello | `zona` | 4 (2) | 0 (0) | 98 (37) | 0 (0) |
-| Area di un modello | `regione` | 74 (17) | 0 (0) | 385 (76) | 7 (2) |
+| Area di un modello | `regione` | 74 (17) | 0 (0) | 386 (76) | 7 (2) |
 | Semantica dell'originale | `modalità` | 6 (5) | 0 (0) | 45 (27) | 1 (1) |
 | Semantica dell'originale | `flusso` | 3 (2) | 0 (0) | 29 (20) | 0 (0) |
 | Lista dell'originale | `coda` | 49 (8) | 0 (0) | 286 (96) | 0 (0) |

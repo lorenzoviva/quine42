@@ -690,11 +690,12 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `forms.reads` | 16 | the `world.form_actions` of a module in a tick |
 | `forms.minute` | 240 | the changes of form the modules make in a minute of the world, in the whole universe |
 | `forms.voxels` | 128000 | the voxels a change of form counts one for: a building, or a thing changed many times since it was made, counts for more (the first of a tick is always done) |
-| `registries.reads` | 8 | the readings of the registries (`world.places`, `people`, `person`, `ventures`) of a module in a tick: beyond, nothing comes back and the module has the fault `module:<id>:registries` |
+| `registries.reads` | 8 | the readings of the registries (`world.places`, `people`, `person`, `ventures`, `precincts`) of a module in a tick: beyond, nothing comes back and the module has the fault `module:<id>:registries` |
 | `registries.reach` | 5 | how far `world.places` looks from the place of its point, in places |
 | `registries.places` | 121 | the places `world.places` gives |
 | `registries.people` | 64 | the individuals `world.people` gives |
 | `registries.ventures` | 40 | the ventures `world.ventures` gives |
+| `registries.precincts` | 32 | the precincts `world.precincts` gives |
 | `registries.lines` | 4 | the lines `world.chronicle` writes for a module in an hour of the world (3600 seconds) |
 | `registries.text` | 160 | the characters of a line of `world.chronicle` |
 | `council.open` | 2 | the tickets of a module still waiting for their answer: beyond, `council.ask` gives `nil, "open"` |

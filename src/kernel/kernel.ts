@@ -2174,11 +2174,11 @@ export class Kernel {
     return this.npc.venturesNow().filter((v) => key === undefined || v.chunk === key).slice(0, LUA_LIMITS.registries.ventures.value).map(ventureRow);
   }
 
-  /** What `world.precincts()` gives Lua (T795): the precincts laid in the world, by the name of their land where it has one of its own. */
+  /** What `world.precincts()` gives Lua (T795): the precincts laid in the world, by the name of their voice (never of a region: the master may hold one back), at most 32. */
   precinctsSeen(): Array<Seen<'precincts'>> {
     if (this.mirror) return [];
     const voices = this.precinctVoices();
-    return this.precinctsBound().map((b) => {
+    return this.precinctsBound().slice(0, LUA_LIMITS.registries.precincts.value).map((b) => {
       const v = voices.find((x) => x.id === b.id);
       return precinctRow(b, v, this.config.chunkSize, v?.name ?? b.id);
     });

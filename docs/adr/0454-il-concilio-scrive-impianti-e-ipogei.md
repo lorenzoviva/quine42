@@ -58,4 +58,4 @@ descrizioni ed esempi stanno nel seme.
 - La regione «Ippodromo delle Mura» della copia di `orichalcum` di T743 riceve il suo; in «Ippodromo delle Mimose» di `neapolis` passa un fiume, e nessuna impronta ci sta: resta com'è. Un mondo nuovo la
   fa nascere altrove.
 - Il Referente non chiede ancora un impianto per il master; una grande opera scritta dal Concilio è di T846.
-- Sicurezza: nessuna superficie nuova verso i client (i campi `precincts`, `delves` e le premesse restano sul server). Il testo del Concilio passa dalla quarta parete, i programmi dai tetti del foglio.
+- Sicurezza: nessuna superficie nuova verso i client (i campi `precincts`, `delves` e le premesse restano sul server). `world.precincts` allarga V-066, nella stessa quota di 8 letture a tick: solo i campi nominati, al più 32 impianti, col nome della voce e mai quello della regione. Il testo del Concilio passa dalla quarta parete, i programmi dai tetti del foglio.

@@ -32,6 +32,7 @@ describe('V-066 · i registri letti da Lua', () => {
       places: ['key', 'cx', 'cy', 'name', 'region', 'environment', 'loaded'],
       people: ['name', 'kind', 'job', 'home', 'stage', 'alive'],
       ventures: ['id', 'title', 'type', 'state', 'place', 'phase', 'progress', 'x', 'y'],
+      precincts: ['id', 'name', 'x', 'y', 'width', 'height', 'ring', 'lane', 'runs', 'count', 'speed', 'laps'],
     });
     for (const never of ['memories', 'sheet', 'family', 'said', 'story', 'persona', 'opinions', 'traits', 'chronicle', 'repertoire', 'wandererBond', 'team', 'born_from', 'concept', 'card'])
       for (const [r, fields] of Object.entries(LUA_REGISTRY_FIELDS)) expect(Object.keys(fields), `${r}.${never}`).not.toContain(never);
@@ -39,6 +40,7 @@ describe('V-066 · i registri letti da Lua', () => {
     expect(L.places.value).toBeLessThanOrEqual(121);
     expect(L.people.value).toBeLessThanOrEqual(64);
     expect(L.ventures.value).toBeLessThanOrEqual(64);
+    expect(L.precincts.value).toBeLessThanOrEqual(32);
     expect(L.lines.value).toBeLessThanOrEqual(4);
     expect(L.text.value).toBeLessThanOrEqual(200);
   });
@@ -84,7 +86,7 @@ describe('V-066 · i registri letti da Lua', () => {
     k.tick(DT);
     expect(run(k, 'greedy', 1000)).toBe(L.reads.value);
     expect(k.faults.list().filter((f) => f.key === FAULT)).toHaveLength(1);
-    // The four readings share the one quota, and past it an answer is empty, never an error in the module.
+    // The readings share the one quota, and past it an answer is empty, never an error in the module.
     const after = k.runModule('prova.lettore', 'each_once');
     expect(after).toEqual({ value: { places: 0, people: 0, ventures: 0, person: false }, failed: false });
     expect(k.runModule('prova.altro', 'each_once').value).toMatchObject({ people: PEOPLE.length, ventures: 2, person: true });
@@ -141,6 +143,25 @@ describe('V-066 · i registri letti da Lua', () => {
     expect(run(k, 'person', 'constructor') ?? undefined).toBeUndefined();
   }, 60_000);
 
+  it('V-066 gli impianti del mondo (T795): solo i campi nominati, mai il nome della terra che li tiene, un tetto, e la stessa quota del tick', async () => {
+    const held = 'La Pista del Master';
+    const laid = (n: number) => ({ precincts: [{ id: 'ippodromo', x: 20, y: 20, w: 3, h: 3, region: held }, ...Array.from({ length: n }, (_, i) => ({ id: `opera-${i}`, x: 40 + 4 * i, y: 20, w: 2, h: 2, region: held, note: SECRET }))] });
+    const config = { ...JSON.parse(bundledFiles['universe.json']), setting: 'aurora' };
+    const k = await open(world({ 'universe.json': JSON.stringify(config), 'world/precincts.json': JSON.stringify(laid(60)) }));
+    k.tick(DT);
+    const got = list(run(k, 'precincts'));
+    expect(got).toHaveLength(L.precincts.value);
+    expect(got[0]).toMatchObject({ id: 'ippodromo', width: 3, height: 3, ring: 'precinct.ippodromo.1' });
+    for (const row of got) for (const f of Object.keys(row)) expect(Object.keys(LUA_REGISTRY_FIELDS.precincts)).toContain(f);
+    expect(JSON.stringify(got)).not.toContain(held);
+    expect(JSON.stringify(got)).not.toContain(SECRET);
+    // One quota with the other registries.
+    k.tick(DT);
+    expect(run(k, 'greedy', L.reads.value)).toBe(L.reads.value);
+    expect(list(run(k, 'precincts'))).toEqual([]);
+    expect(k.faults.has(FAULT)).toBe(true);
+  }, 60_000);
+
   it('V-066 la cronaca: poche righe all’ora per modulo, controllate; ciò che non passa non arriva al registro', async () => {
     const k = await open();
     const before = registry(k);
@@ -195,6 +216,7 @@ describe('V-066 · i registri letti da Lua', () => {
     expect(mirror.peopleSeen()).toEqual([]);
     expect(mirror.personSeen('Berta')).toBeUndefined();
     expect(mirror.venturesSeen()).toEqual([]);
+    expect(mirror.precinctsSeen()).toEqual([]);
     for (const knob of LUA_KNOBS) expect(mirror.knobSeen(knob)).toBeUndefined();
     expect(run(mirror, 'chronicle', 'Berta', 'ha riso').ok).toBe(false);
 

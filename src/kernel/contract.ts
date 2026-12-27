@@ -561,11 +561,12 @@ export const LUA_LIMITS = {
   },
   // What Lua reads and writes of the registries of the world (T785, ADR-0422).
   registries: {
-    reads: limit(8, 'the readings of the registries (`world.places`, `people`, `person`, `ventures`) of a module in a tick: beyond, nothing comes back and the module has the fault `module:<id>:registries`'),
+    reads: limit(8, 'the readings of the registries (`world.places`, `people`, `person`, `ventures`, `precincts`) of a module in a tick: beyond, nothing comes back and the module has the fault `module:<id>:registries`'),
     reach: limit(5, 'how far `world.places` looks from the place of its point, in places'),
     places: limit(121, 'the places `world.places` gives'),
     people: limit(64, 'the individuals `world.people` gives'),
     ventures: limit(40, 'the ventures `world.ventures` gives'),
+    precincts: limit(32, 'the precincts `world.precincts` gives'),
     lines: limit(4, 'the lines `world.chronicle` writes for a module in an hour of the world (3600 seconds)'),
     text: limit(160, 'the characters of a line of `world.chronicle`'),
   },

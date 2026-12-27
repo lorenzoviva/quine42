@@ -14,6 +14,7 @@ function M.places(x, y, r) return world.places(x, y, r) end
 function M.people(place) return world.people(place) end
 function M.person(name) return world.person(name) end
 function M.ventures(place) return world.ventures(place) end
+function M.precincts() return world.precincts() end
 function M.draw(key, a, b) return world.draw(key, a, b) end
 function M.knob(name) return world.knob(name) end
 function M.chronicle(name, text)
