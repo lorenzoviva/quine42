@@ -69,7 +69,11 @@ describe('what looks like a vehicle (T487)', () => {
 
   it('gives a vehicle the medium’s numbers, within the kernel’s limits, the draught only on the water', () => {
     expect(vehicleFor('water')).toEqual({ ...MEDIUM_DEFAULTS.water, medium: 'water', draught: 'shallow' });
-    expect(vehicleFor('land', { speed: 99, accel: -3, turn: 'x', draught: 'deep' })).toEqual({ medium: 'land', speed: VEHICLE_LIMITS.speed[1], accel: VEHICLE_LIMITS.accel[0], turn: MEDIUM_DEFAULTS.land.turn });
+    // By land it says its kind too (T833): what is asked, else what its name says, else an open cart.
+    expect(vehicleFor('land', { speed: 99, accel: -3, turn: 'x', draught: 'deep' })).toEqual({ medium: 'land', kind: 'cart', speed: VEHICLE_LIMITS.speed[1], accel: VEHICLE_LIMITS.accel[0], turn: MEDIUM_DEFAULTS.land.turn });
+    expect(vehicleFor('land', {}, 'Bicicletta da città sul cavalletto').kind).toBe('bicycle');
+    expect(vehicleFor('land', { kind: 'van' }, 'Bicicletta da città sul cavalletto').kind).toBe('van');
+    expect(vehicleFor('water', { kind: 'van' })).not.toHaveProperty('kind');
     expect(vehicleFor('water', { draught: 'deep', speed: 4 })).toMatchObject({ draught: 'deep', speed: 4 });
     for (const m of ['water', 'land', 'void'] as const) expect(vehicleSpecOf(vehicleFor(m))).toBeDefined();
   });

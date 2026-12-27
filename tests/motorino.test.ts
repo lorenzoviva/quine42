@@ -42,7 +42,7 @@ describe('the repair of the bench’s motorino (T512)', () => {
     const { changes, repaired } = repairVehicleClaims(files);
     expect(repaired).toEqual([MOTORINO]);
     const m = JSON.parse(changes[PATH]);
-    expect(m.vehicle).toEqual({ medium: 'land', ...BENCH_RIDES.neapolis[MOTORINO].vehicle });
+    expect(m.vehicle).toEqual({ medium: 'land', kind: 'motorbike', ...BENCH_RIDES.neapolis[MOTORINO].vehicle });
     expect(m.physics).toMatchObject({ solid: true, pushable: false });
     expect(m.actions.map((a: { id: string }) => a.id)).toEqual(['rifornisci']);
     expect(repairVehicleClaims({ ...files, ...changes }).repaired).toEqual([]);

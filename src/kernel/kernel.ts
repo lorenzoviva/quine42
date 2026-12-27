@@ -20250,11 +20250,11 @@ export class Kernel {
 
   /**
    * How far from its middle a solid thing reaches (T833), along x and y in tiles: its body, or the box of its model less a quarter of a tile a side, as it is turned. Of what the library
-   * says of it, never of its form, which may be on its way: two openings of a place park alike.
+   * says of it, never of its form, which may be on its way: two openings of a place park alike. A building stands on its lot, which is said apart.
    */
   private standsWithin(id: Id): [number, number] {
     const r = Number(this.ecs.get(id, 'body')?.r) || 0;
-    const f: FormComp | undefined = this.ecs.get(id, 'form');
+    const f: FormComp | undefined = this.ecs.has(id, 'structure') ? undefined : this.ecs.get(id, 'form');
     const box = f && this.forms.modelTiles(f.model);
     if (!box) return [r, r];
     const c = Math.abs(Math.cos(f.yaw || 0)), s = Math.abs(Math.sin(f.yaw || 0)), w = Math.max(0, box[0] / 2 - 0.25), l = Math.max(0, box[1] / 2 - 0.25);
