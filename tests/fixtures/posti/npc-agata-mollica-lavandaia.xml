@@ -1,0 +1,49 @@
+<!-- Agata Mollica, lavandaia del Lungofiume: sculpted by gemini-3.8-flash (step 9), the Artist's vote 5/10 -->
+<sequence values="BNPACMFVWUERHZbdk" size="20 15 30" symmetry="(xy)" name="Agata Mollica, lavandaia">
+  <color symbol="N" value="8a6440" name="zoccoli di legno" part="leg"/>
+  <color symbol="P" value="4a3022" name="gonna lunga" part="leg"/>
+  <color symbol="A" value="d8c8a0" name="grembiule di tela"/>
+  <color symbol="C" value="b8bcc0" name="camicia di cotone"/>
+  <color symbol="M" value="b8bcc0" name="manica arrotolata" part="arm"/>
+  <color symbol="F" value="d9826a" name="avambraccio arrossato" part="arm"/>
+  <color symbol="V" value="f0c0a0" name="viso rosato" part="head"/>
+  <color symbol="W" value="f4f0ea" name="capelli bianchi"/>
+  <color symbol="U" value="7ab4d8" name="fazzoletto azzurro"/>
+  <color symbol="E" value="2a1a14" name="occhi"/>
+  <color symbol="R" value="e0605a" name="guance rosse"/>
+  <color symbol="H" value="d8b878" name="cesta di vimini"/>
+  <color symbol="Z" value="fbfaf6" name="lenzuola piegate"/>
+  <color symbol="b" value="6b4a2e" name="battipanni"/>
+  <color symbol="d" value="9a7a48" name="intreccio della cesta"/>
+  <color symbol="k" value="a09a8c" name="pieghe del grembiule"/>
+  <box at="7 7 0" size="4 6 2" color="N"/>
+  <box at="13 7 0" size="4 6 2" color="N"/>
+  <cylinder at="10 7 2" size="12 10 10" color="P"/>
+  <box at="10 11 3" size="8 2 9" color="A"/>
+  <cylinder at="10 7 12" size="11 9 7" color="C"/>
+  <box at="10 10 12" size="7 2 5" color="A"/>
+  <box at="4 7 13" size="3 4 5" color="M" on="B"/>
+  <box at="3 7 8" size="2 3 5" color="F" on="B"/>
+  <box at="16 7 13" size="3 4 5" color="M" on="B"/>
+  <box at="17 7 8" size="2 3 5" color="F" on="B"/>
+  <box at="3 8 5" size="1 1 3" color="b" on="B"/>
+  <box at="3 8 1" size="3 1 4" color="b" on="B"/>
+  <box at="17 9 8" size="5 6 4" color="H" on="B"/>
+  <box at="17 9 12" size="4 5 1" color="Z" on="B"/>
+  <box at="17 9 9" size="5 6 1" color="d" on="H"/>
+  <ellipsoid at="10 7 19" size="13 12 11" color="V" on="B"/>
+  <ellipsoid at="10 6 22" size="13 11 8" color="W"/>
+  <ellipsoid at="10 6 24" size="13 11 7" color="U"/>
+  <box at="10 11 19" size="9 3 6" color="V"/>
+  <box at="10 11 25" size="9 3 1" color="W"/>
+  <box at="10 0 23" size="3 2 2" color="U" on="B"/>
+  <box at="8 12 22" size="1 2 2" color="E"/>
+  <box at="12 12 22" size="1 2 2" color="E"/>
+  <box at="7 12 20" size="2 2 1" color="R"/>
+  <box at="13 12 20" size="2 2 1" color="R"/>
+  <prl steps="1" symmetry="()">
+    <rule in="B/A" out="B/k" p="0.15"/>
+  </prl>
+  <one steps="3" symmetry="()" in="k/A" out="k/k"/>
+  <one steps="2" symmetry="()" in="U B" out="U U"/>
+</sequence>

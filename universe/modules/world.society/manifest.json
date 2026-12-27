@@ -2,7 +2,7 @@
   "id": "world.society",
   "name": "La società del mondo",
   "kind": "data",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Le tabelle della gente del mondo: parole per lingua, legami, tratti, nomi di riserva, costanti delle vite lunghe, fasi e ruoli delle imprese, bivi e routine di chi non ha un programma.",
   "society": {
     "life": {
@@ -253,6 +253,7 @@
             "bondRival": { "m": "è diventato rivale di {other}", "f": "è diventata rivale di {other}" }
           }
         },
+        "postures": { "sit": ["sied", "seder", "accomod", "ripos"], "lie": ["sdrai", "distend", "coric", "dorm"] },
         "places": {
           "beds": ["letto", "giaciglio", "branda", "pagliericcio", "amaca"],
           "fields": ["campo", "orto", "arato", "solchi"],
@@ -510,6 +511,7 @@
             "bondRival": { "m": "became rivals with {other}", "f": "became rivals with {other}" }
           }
         },
+        "postures": { "sit": ["sit", "seat", "rest"], "lie": ["lie", "lay", "sleep", "nap"] },
         "places": {
           "beds": ["bed", "cot", "bunk", "hammock", "pallet", "mattress"],
           "fields": ["field", "garden", "plowed", "ploughed", "furrow"],
@@ -767,6 +769,7 @@
             "bondRival": { "m": "est devenu rival de {other}", "f": "est devenue rivale de {other}" }
           }
         },
+        "postures": { "sit": ["assi", "assey", "assoi", "repos"], "lie": ["allong", "couch", "dorm", "dors"] },
         "places": {
           "beds": ["lit", "couchette", "paillasse", "hamac"],
           "fields": ["champ", "potager", "labour", "sillon"],
@@ -1024,6 +1027,7 @@
             "bondRival": { "m": "se hizo rival de {other}", "f": "se hizo rival de {other}" }
           }
         },
+        "postures": { "sit": ["sient", "sent", "descans"], "lie": ["acuest", "acost", "tumb", "duerm", "dorm"] },
         "places": {
           "beds": ["cama", "catre", "camastro", "jergon", "hamaca"],
           "fields": ["campo", "huert", "arad", "surc"],

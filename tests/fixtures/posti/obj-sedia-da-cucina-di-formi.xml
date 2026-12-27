@@ -1,0 +1,33 @@
+<!-- Sedia da cucina di formica e tubo cromato: sculpted by gemini-3.1-flash-lite (step 9), the Artist's vote 5/10 -->
+<sequence values="BRDQAUKh" size="20 20 20" symmetry="(xy)" name="Sedia di formica">
+  <color symbol="R" value="c8242c" name="finta pelle"/>
+  <color symbol="D" value="8a8a8e" name="toppa"/>
+  <color symbol="Q" value="b8c0c8" name="tubo cromato"/>
+  <color symbol="A" value="e4e8ec" name="alluminio"/>
+  <color symbol="U" value="9cd0e4" name="formica azzurra"/>
+  <color symbol="K" value="202020" name="piedini di gomma"/>
+  <color symbol="h" hidden="True" name="dove può stare la toppa"/>
+  <!-- U-shaped runners on the floor, legs rising from them -->
+  <box at="6 10 1" size="1 8 1" color="Q"/>
+  <box at="13 10 1" size="1 8 1" color="Q"/>
+  <box at="6 6 2" size="1 1 6" color="Q"/>
+  <box at="13 6 2" size="1 1 6" color="Q"/>
+  <box at="6 13 2" size="1 1 6" color="Q"/>
+  <box at="13 13 2" size="1 1 6" color="Q"/>
+  <box at="6 6 0" size="1 1 1" color="K"/>
+  <box at="13 6 0" size="1 1 1" color="K"/>
+  <box at="6 13 0" size="1 1 1" color="K"/>
+  <box at="13 13 0" size="1 1 1" color="K"/>
+  <!-- Padded seat -->
+  <box at="10 10 8" size="10 10 2" color="R"/>
+  <!-- Grey patch, placed by the seed -->
+  <box at="10 10 9" size="6 6 1" color="h"/>
+  <one in="h" out="D" steps="1"/>
+  <all in="h" out="R"/>
+  <one in="DR" out="*D" steps="1"/>
+  <!-- Back: two chrome tubes and a formica panel with aluminium rim -->
+  <box at="6 5 10" size="1 1 3" color="Q"/>
+  <box at="13 5 10" size="1 1 3" color="Q"/>
+  <box at="10 5 13" size="10 1 5" color="A"/>
+  <box at="10 5 14" size="8 1 3" color="U"/>
+</sequence>

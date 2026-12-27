@@ -1,0 +1,68 @@
+<!-- Barca a remi: sculpted by gemini-4-neon (step 9), the Artist's vote 7/10 -->
+<sequence values="BHIFRNAGTLWYnoDCK" size="40 96 64" waterline="6">
+  <!-- Hull: the stern half of a long egg is cut away, so the stern is wide and the bow is fine -->
+  <ellipsoid at="19.5 30 0" size="36 128 36" color="H"/>
+  <!-- Sheer: it rises in broad steps toward the bow -->
+  <box at="19.5 37 12" size="40 74 52" color="B"/>
+  <box at="19.5 79 15" size="40 10 49" color="B"/>
+  <box at="19.5 90 18" size="40 12 46" color="B"/>
+  <!-- Hollow inside -->
+  <ellipsoid at="19.5 30 2" size="32 124 36" color="I" on="H"/>
+  <!-- Flat stern, closed by a wide transom of planks -->
+  <box at="19.5 3.5 0" size="40 8 64" color="B"/>
+  <box at="19.5 8 0" size="40 1 12" color="H" on="I"/>
+  <!-- Closed bottom below the waterline, and a floor of boards on it -->
+  <box at="19.5 48 0" size="40 96 6" color="H" on="I"/>
+  <box at="19.5 48 6" size="40 96 1" color="F" on="I"/>
+  <prl in="I" out="B"/>
+  <!-- Nearly black planking below the waterline -->
+  <box at="19.5 48 0" size="40 96 6" color="N" on="H"/>
+  <!-- Overlapping planks marked by dark lines -->
+  <box at="19.5 48 8" size="40 96 1" color="D" on="H"/>
+  <box at="19.5 86 13" size="40 20 1" color="D" on="H"/>
+  <!-- A thin red stripe along the rim only -->
+  <box at="19.5 37 11" size="40 74 1" color="R" on="H"/>
+  <box at="19.5 79 14" size="40 10 1" color="R" on="H"/>
+  <box at="19.5 90 17" size="40 12 1" color="R" on="H"/>
+  <!-- Raised pointed stem -->
+  <box at="19.5 93 10" size="2 2 12" color="H"/>
+  <box at="19.5 93 21" size="2 2 1" color="R"/>
+  <!-- Boarding step in the rim, amidships -->
+  <box at="19.5 44 11" size="40 4 1" color="G" on="R"/>
+  <!-- Two lighter thwarts -->
+  <box at="19.5 50 9" size="34 4 1" color="A" on="B"/>
+  <box at="19.5 26 9" size="32 4 1" color="A" on="B"/>
+  <!-- Wooden oarlocks on the rim beside the middle thwart -->
+  <box at="2.5 50 12" size="2 3 2" color="L"/>
+  <box at="36.5 50 12" size="2 3 2" color="L"/>
+  <!-- Two ash oars resting slantwise on the oarlocks, broad blades -->
+  <line at="14 30 10" to="3 62 12" r="0.5" color="W"/>
+  <line at="25 30 10" to="36 62 12" r="0.5" color="W"/>
+  <box at="3 66 12" size="5 9 1" color="W"/>
+  <box at="36 66 12" size="5 9 1" color="W"/>
+  <!-- Large coil of hemp rope at the bow -->
+  <cylinder at="19.5 82 7" size="9 9 2" color="Y"/>
+  <box at="19.5 82 8" size="3 3 1" color="K"/>
+  <!-- Wooden bailer and squat clay jug at the stern -->
+  <box at="12 15 7" size="4 5 2" color="n"/>
+  <cylinder at="27 15 7" size="5 5 4" color="o"/>
+  <box at="27 15 11" size="3 3 1" color="o"/>
+  <!-- Rudder on the transom, and its tiller -->
+  <box at="19.5 7 3" size="2 2 10" color="T"/>
+  <box at="19.5 11 12" size="2 8 1" color="T"/>
+  <color symbol="H" value="8a5530" name="fasciame di castagno"/>
+  <color symbol="D" value="4a2c18" name="giunture delle assi"/>
+  <color symbol="N" value="241812" name="opera viva"/>
+  <color symbol="R" value="c42a2a" name="orlo dipinto"/>
+  <color symbol="F" value="b8925e" name="pagliolo"/>
+  <color symbol="A" value="e6d0a0" name="panca"/>
+  <color symbol="G" value="9a7445" name="imbarco" area="boarding"/>
+  <color symbol="T" value="3e2614" name="barra del timone" area="helm"/>
+  <color symbol="L" value="3e2614" name="scalmo"/>
+  <color symbol="W" value="f2e6c4" name="remo di frassino"/>
+  <color symbol="Y" value="e0c878" name="cima di canapa"/>
+  <color symbol="K" value="8a7440" name="cuore della cima"/>
+  <color symbol="n" value="6a4224" name="sassola"/>
+  <color symbol="o" value="b0603c" name="brocca di terracotta"/>
+  <color symbol="I" hidden="True" name="dentro lo scafo"/>
+</sequence>

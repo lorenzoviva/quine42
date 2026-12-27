@@ -174,15 +174,17 @@ export const POSTURE_SAYS = {
 } as const;
 export type PostureRefusal = keyof typeof POSTURE_SAYS;
 
+/** The first word of the label of an action, in lower case. */
+const firstWord = (label: unknown): string => (typeof label === 'string' ? (label.trim().toLowerCase().split(/[^\p{L}]+/u)[0] ?? '') : '');
+
 /**
- * Whether the words of an action of the world are the ones of the menu («Siediti sulla panca», «Sdraiati a riposare»): it is that posture too, and the
- * menu does not say it twice. A module written before the postures had its own.
+ * The posture one does an action of a thing in, as its words say it («Siediti a tavola», «Dormi nel letto di sotto»): the first of them begins with one of those the language
+ * of the world has for it (`world.society`, `postures`). A module written before the postures had actions of its own, whose words said it and whose body stood.
  */
-export function postureInLabel(label: unknown): 'sit' | 'lie' | undefined {
-  const t = typeof label === 'string' ? label.trim().toLowerCase() : '';
-  for (const k of ['sit', 'lie'] as const) {
-    const w = POSTURE_WORDS[k].toLowerCase();
-    if (t === w || t.startsWith(`${w} `)) return k;
-  }
-  return undefined;
+export function postureInLabel(label: unknown, words: Readonly<Record<'sit' | 'lie', readonly string[]>>): 'sit' | 'lie' | undefined {
+  const first = firstWord(label);
+  return first ? (['sit', 'lie'] as const).find((k) => words[k].some((w) => first.startsWith(w))) : undefined;
 }
+
+/** Whether an action of a thing is the one of the menu, by the menu's own word («Siediti», «Sdraiati a riposare»): the menu does not say it twice. */
+export const saysAsMenu = (label: unknown, posture: 'sit' | 'lie'): boolean => firstWord(label) === POSTURE_WORDS[posture].toLowerCase();

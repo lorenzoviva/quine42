@@ -1,0 +1,101 @@
+<!-- Carrozza verde del treno della Compagnia: sculpted by gemini-4-neon (step 9), the Artist's vote 6/10 -->
+<sequence values="BRWFPGEDTYCKNAIQd" size="30 70 40">
+  <!-- Underframe of blackened iron, solid from the rails to the floor -->
+  <box at="14.5 34.5 0" size="28 68 3" color="R"/>
+  <!-- Four wheels of blue-grey iron on the flanks, each with a pale hub and wide spokes -->
+  <box at="0 14 0" size="1 8 3" color="W"/>
+  <box at="29 14 0" size="1 8 3" color="W"/>
+  <box at="0 55 0" size="1 8 3" color="W"/>
+  <box at="29 55 0" size="1 8 3" color="W"/>
+  <box at="0 14 1" size="1 2 1" color="I"/>
+  <box at="29 14 1" size="1 2 1" color="I"/>
+  <box at="0 55 1" size="1 2 1" color="I"/>
+  <box at="29 55 1" size="1 2 1" color="I"/>
+  <box at="0 14 0" size="1 1 3" color="Q"/>
+  <box at="29 14 0" size="1 1 3" color="Q"/>
+  <box at="0 55 0" size="1 1 3" color="Q"/>
+  <box at="29 55 0" size="1 1 3" color="Q"/>
+  <!-- Coupling hooks at both ends -->
+  <box at="14.5 0 1" size="2 1 2" color="T"/>
+  <box at="14.5 69 1" size="2 1 2" color="T"/>
+  <!-- Floor of dark planks, some darker -->
+  <box at="14.5 34.5 3" size="30 68 1" color="F"/>
+  <import file="part-assi-del-pianale-dac2fa9e"/>
+  <!-- Low green sides, hip high -->
+  <box at="0 34.5 4" size="1 68 10" color="G"/>
+  <box at="29 34.5 4" size="1 68 10" color="G"/>
+  <box at="14.5 1 4" size="30 1 10" color="G"/>
+  <box at="14.5 68 4" size="30 1 10" color="G"/>
+  <!-- Staves: clean dark lines -->
+  <box at="0 8 4" size="1 1 10" color="E"/>
+  <box at="0 20 4" size="1 1 10" color="E"/>
+  <box at="0 49 4" size="1 1 10" color="E"/>
+  <box at="0 61 4" size="1 1 10" color="E"/>
+  <box at="29 8 4" size="1 1 10" color="E"/>
+  <box at="29 20 4" size="1 1 10" color="E"/>
+  <box at="29 49 4" size="1 1 10" color="E"/>
+  <box at="29 61 4" size="1 1 10" color="E"/>
+  <box at="8 1 4" size="1 1 10" color="E"/>
+  <box at="15 1 4" size="1 1 10" color="E"/>
+  <box at="22 1 4" size="1 1 10" color="E"/>
+  <box at="8 68 4" size="1 1 10" color="E"/>
+  <box at="15 68 4" size="1 1 10" color="E"/>
+  <box at="22 68 4" size="1 1 10" color="E"/>
+  <!-- Thin brass band on top of the sides -->
+  <box at="0 34.5 14" size="1 68 1" color="Y"/>
+  <box at="29 34.5 14" size="1 68 1" color="Y"/>
+  <box at="14.5 1 14" size="30 1 1" color="Y"/>
+  <box at="14.5 68 14" size="30 1 1" color="Y"/>
+  <!-- One muted brick plate per flank, toward the rear -->
+  <box at="0 14 6" size="1 8 4" color="K"/>
+  <box at="29 14 6" size="1 8 4" color="K"/>
+  <!-- Gates: the whole opening y 28..41 from the floor to the band; frame posts and hinges outside it -->
+  <box at="0 27 4" size="1 1 11" color="E"/>
+  <box at="0 42 4" size="1 1 11" color="E"/>
+  <box at="29 27 4" size="1 1 11" color="E"/>
+  <box at="29 42 4" size="1 1 11" color="E"/>
+  <box at="0 34.5 4" size="1 14 11" color="D"/>
+  <box at="29 34.5 4" size="1 14 11" color="D"/>
+  <box at="0 27 6" size="1 1 1" color="T"/>
+  <box at="0 27 11" size="1 1 1" color="T"/>
+  <box at="29 27 6" size="1 1 1" color="T"/>
+  <box at="29 27 11" size="1 1 1" color="T"/>
+  <!-- Benches lighter than the floor, a dark shadow strip under the seat -->
+  <box at="3.5 14.5 4" size="4 20 1" color="E"/>
+  <box at="25.5 14.5 4" size="4 20 1" color="E"/>
+  <box at="3.5 54.5 4" size="4 20 1" color="E"/>
+  <box at="25.5 54.5 4" size="4 20 1" color="E"/>
+  <box at="3.5 14.5 5" size="4 20 3" color="C"/>
+  <box at="25.5 14.5 5" size="4 20 3" color="C"/>
+  <box at="3.5 54.5 5" size="4 20 3" color="C"/>
+  <box at="25.5 54.5 5" size="4 20 3" color="C"/>
+  <!-- Handrail on two posts in the aisle -->
+  <box at="14.5 22 4" size="1 1 20" color="T"/>
+  <box at="14.5 47 4" size="1 1 20" color="T"/>
+  <line at="14 22 23" to="14 47 23" r="0" color="T"/>
+  <!-- Short horizontal slate sheet canopy over the front end on two thin posts -->
+  <box at="1 66 15" size="1 1 20" color="T"/>
+  <box at="28 66 15" size="1 1 20" color="T"/>
+  <box at="14.5 63.5 35" size="30 11 1" color="N"/>
+  <!-- Soot as a clean darker band along the canopy edges -->
+  <box at="14.5 58 35" size="30 1 1" color="A"/>
+  <box at="14.5 69 35" size="30 1 1" color="A"/>
+  <color symbol="R" value="1f2024" name="telaio"/>
+  <color symbol="W" value="5a6878" name="ruote"/>
+  <color symbol="I" value="b8c0c8" name="mozzo"/>
+  <color symbol="Q" value="3a4450" name="raggi"/>
+  <color symbol="F" value="5a3e26" name="pianale"/>
+  <color symbol="P" value="46301c" name="assi scure"/>
+  <color symbol="G" value="4f7a4a" name="sponda verde"/>
+  <color symbol="E" value="22341f" name="doghe"/>
+  <color symbol="D" value="7aa066" name="cancelletto"/>
+  <color symbol="T" value="3c3f45" name="ferro brunito"/>
+  <color symbol="Y" value="d9a636" name="fascia d'ottone"/>
+  <color symbol="C" value="a07a4a" name="panca"/>
+  <color symbol="K" value="8a4a3a" name="piastra"/>
+  <color symbol="N" value="565c66" name="tettuccio"/>
+  <color symbol="A" value="2e3136" name="fuliggine"/>
+  <color symbol="d" hidden="True" name="varco"/>
+  <action name="open" label="Apri i cancelletti"><all in="D" out="d"/></action>
+  <action name="close" label="Chiudi i cancelletti"><all in="d" out="D"/></action>
+</sequence>

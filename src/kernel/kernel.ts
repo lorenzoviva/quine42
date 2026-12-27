@@ -59,7 +59,7 @@ import { councilMayWrite } from './paths';
 import { aimPoint, readAim, type Aim } from './aim';
 import { CUE_SEEDS, flashOf, isPoint, readCues, soundNamed, StrongLights, worldSounds, type SeenCue, type WorldCue } from './cues';
 import { SIGHT_HEIGHT, sightLine, TILE_TALL, type Seen as SeenAlong, type SightForm, type SightTile, type SightWorld } from './sight';
-import { clash, POSTURE_LIMITS, POSTURE_SAYS, POSTURE_WORDS, postureInLabel, roomToLie, sanePosture, waysUp, type BodyPosture, type PostureComp, type PostureRefusal, type Room, type WorldSeat } from './posture';
+import { clash, POSTURE_LIMITS, POSTURE_SAYS, POSTURE_WORDS, postureInLabel, roomToLie, sanePosture, saysAsMenu, waysUp, type BodyPosture, type PostureComp, type PostureRefusal, type Room, type WorldSeat } from './posture';
 import { bodySeatOf, marksSeats, saysSeats, seatsOf, topOf, type BodySeat, type SeatAsk, type SeatPosture, type SeatUse } from './seats';
 import { isPosture, type Posture } from '../mj/posture';
 import { GUARDED_COMPONENTS, INPUT_ACTIONS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AskReason, type CueReason, type KernelEvent, type PanelReason, type PlaceReason, type PostureReason, type SightHit } from './contract';
@@ -369,6 +369,8 @@ const NOT_SEATS = ['structure', 'pickup', 'player', 'remote', 'mind', 'wander', 
 const RESTS: ReadonlyArray<'sit' | 'lie'> = ['sit', 'lie'];
 const DRIVES: ReadonlySet<Posture> = new Set(['straddle', 'drive']);
 const WAYS = ['up', 'down', 'left', 'right'];
+/** How far from the side of a table its chairs are looked for (tiles, T832). */
+const BESIDE_THING = 0.9;
 /** The menu's option of who sits or lies on the ground (T832): a tile has it, whichever it is. */
 const GET_UP = 'stand';
 
@@ -22531,6 +22533,8 @@ export class Kernel {
     }
     if (!anywhere) return this.postureSaid(why);
     if (why === 'none') {
+      // By what nobody sits on (a table, a stove) one sits on a chair beside it; on what has no name for it (a rock, a barrel), on top.
+      if (posture === 'sit' && this.seatAsk(target)?.uses && this.sitBeside(target)) return true;
       if (this.ecs.has(target, 'mind')) return this.npc.speciesOf(this.ecs.get(target, 'module')?.id ?? '') === 'animal' ? this.ride(target) : this.postureSaid(this.restHere(me, posture));
       const on = this.takeTop(target, posture);
       return on === 'none' ? this.postureSaid(this.restHere(me, posture)) : this.postureSaid(on);
@@ -22592,11 +22596,11 @@ export class Kernel {
     if (!spots.length && !floor) return [];
     const c = this.carrierOf(this.wandererEntity);
     const now = c?.by === id ? sanePosture(this.ecs.get(this.wandererEntity, 'posture'))?.kind : undefined;
-    const said = new Set((this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest.actions ?? []).map((a) => this.postureOfAction(a)));
+    const own = this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest.actions ?? [];
     const me = this.feetOf(this.wandererEntity);
     return RESTS.flatMap((k): ActionOption[] => {
       const of = spots.filter((s) => s.posture === k);
-      if (now === k || said.has(k) || !me) return [];
+      if (now === k || !me || own.some((a) => saysAsMenu(a.label, k) || a.effects?.some((e) => e.type === 'posture' && e.posture === k))) return [];
       // On the deck of a vehicle there is always its floor.
       if (floor) return [{ id: k, label: POSTURE_WORDS[k], enabled: true }];
       if (!of.length) return [];
@@ -22609,11 +22613,26 @@ export class Kernel {
     });
   }
 
-  /** The posture an action of a module has (T832): its effect says it, or, of one written before there were any, its own words. */
-  private postureOfAction(a: Pick<ActionDef, 'label' | 'effects'> | undefined): SeatPosture | undefined {
-    const e = a?.effects?.find((x): x is Extract<Effect, { type: 'posture' }> => x.type === 'posture');
-    if (e) return e.posture && e.posture !== 'stand' ? e.posture : undefined;
-    return postureInLabel(a?.label);
+  /**
+   * What one does seated, or lying, as the words of an action of the world say it (T832, `postureInLabel`: «Siediti sulla panca» of a module written before the
+   * postures): one goes there first. On a thing with no seat of its own (the table of «Siediti a tavola») on a free one beside it. False, said, when there is a seat and one
+   * does not get to it: then the action is not done.
+   */
+  private restFor(id: Id, a: Pick<ActionDef, 'label' | 'effects'>): boolean {
+    const as = a.effects?.some((e) => e.type === 'posture') ? undefined : postureInLabel(a.label, this.societyData().postures);
+    if (!as) return true;
+    if (this.seatsAt(id).some((s) => s.posture === as)) return this.rest(id, as);
+    if (as === 'sit') this.sitBeside(id);
+    return true;
+  }
+
+  /** The wanderer acting sits by a thing nobody sits on (T832: a table, a stove): on the nearest free seat beside it, if there is one they get to. */
+  private sitBeside(id: Id): boolean {
+    const p = this.ecs.get(id, 'pos'), me = this.feetOf(this.wandererEntity);
+    if (!me || !Number.isFinite(p?.x) || !Number.isFinite(p?.y) || this.vehicleOf(id)) return false;
+    const fu: FittedComp | undefined = this.ecs.get(id, 'fitted');
+    const half = fu ? Math.hypot(fu.hx, fu.hy) : Number(this.ecs.get(id, 'body')?.r) || 0.4;
+    return this.seatsNear(p.x, p.y, me.z, half + BESIDE_THING, 'sit').some((s) => !s.bed && s.id !== id && !this.takeSeat(this.wandererEntity, s.id, { postures: ['sit'], n: s.seat.n }));
   }
 
   /** What Lua asks of the postures (T832, `world.posture`): `true`, or why not, in a closed word (`POSTURE_REASONS`). */
@@ -23887,9 +23906,8 @@ export class Kernel {
           // Where it stood, said before the action: the action may take it away.
           const stood = this.ecs.get(id, 'pos');
           const done = { target: id, action: a.id, x: stood?.x, y: stood?.y };
-          // An action with the menu's own words (T832, «Siediti sulla panca» of a module written before the postures): one sits there, if there is a place.
-          const as = a.effects?.some((e) => e.type === 'posture') ? undefined : postureInLabel(a.label);
-          if (as && this.seatsAt(id).some((s) => s.posture === as) && !this.rest(id, as)) return;
+          // What one does seated, or lying (T832): there first.
+          if (!this.restFor(id, a)) return;
           if (a.effects?.length) {
             const out = this.applyEffects(a.effects, id);
             this.did('action:done', done);

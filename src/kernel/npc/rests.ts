@@ -49,7 +49,10 @@ export class Rests {
       if (this.down.delete(id) && now) this.host.standUp?.(id);
       return;
     }
-    if (now === want || (now && !this.down.has(id)) || (this.waits.get(id) ?? -Infinity) > ticks) return;
+    if (now === want) return;
+    // From the bed to the breakfast table: up first, and at the next beat their chair. Who somebody else put down stays as they are.
+    if (now) return void (this.down.delete(id) && this.host.standUp?.(id));
+    if ((this.waits.get(id) ?? -Infinity) > ticks) return;
     if (want === 'lie' ? this.lie(id) : this.sit(id)) this.down.add(id), this.waits.delete(id);
     else this.waits.set(id, ticks + AGAIN);
     if (this.waits.size > 400) for (const [e, t] of this.waits) if (t <= ticks) this.waits.delete(e);
