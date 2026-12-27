@@ -10,8 +10,12 @@ uscito. Se n'è accorto l'autore, e alle 23:47 l'orchestratore ha svegliato `T83
 circa mezz'ora l'una. Se il comando in sottofondo è una suite il danno è piccolo: finisce da sola e sveglia l'agente. Se è una preview, che non finisce mai, il task resta fermo e
 tiene il turno del browser finché qualcuno non se ne accorge.
 
-**Domanda.** La pipeline deve accorgersene da sola?
+**I fatti nuovi (27/12, 11:20).** Fra le 23:03 del 26 e le 11:20 del 27 la rete è caduta sei volte, da pochi minuti a mezz'ora. Un task è rimasto fermo così una volta (`T830`); gli altri li ha ripresi
+la pipeline. Le notti fino alla run 6 sono tre, e una preview ferma di notte può tenere il turno del browser fino al mattino.
 
-- **A (raccomandata):** sì, con un task piccolo dopo la run 6 (circa 1 % della settimana di Gemini, su `hydrogen`; vuole un riavvio della pipeline). Al ritorno della rete riconosce i
-  task fermi così: una suite in corso la lascia finire, negli altri casi riprende la conversazione come fa al reset del limite.
-- **B:** no, si guarda a mano: dopo una caduta di rete l'orchestratore controlla i task in corso e sveglia chi è fermo.
+**Domanda** (in chat il 26/12, riproposta il 27/12 col numero **15**). La pipeline deve accorgersene da sola?
+
+- **A (raccomandata):** sì, adesso: è `T847`, già scritto, su `hydrogen`. Usa i crediti di Gemini che il 29/12 alle 06:08 si azzerano comunque, niente di Claude. Al ritorno della rete lascia finire
+  una suite, e negli altri casi riprende la conversazione come fa al reset del limite. Vuole un riavvio della pipeline, che l'orchestratore dà quando i due task su Claude finiscono vicini.
+- **B:** dopo la run 6.
+- **C:** no, si guarda a mano: dopo una caduta di rete l'orchestratore controlla i task in corso, quando qualcosa lo sveglia, e fa ripartire chi è fermo.
