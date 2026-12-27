@@ -114,7 +114,7 @@ L'autore: il rilascio che monetizza, con i pagamenti Stripe e il valore delle ca
 | 44 | Gli Scultori specializzati: prompt per classe, esempi, pezzi condivisi per universo | III | in corso | T458 T467 T468 T469 T470 T471 T472 T473 T490 T491 T497 T498 T500 T525 T526 T527 T528 T529 T530 T531 T532 T533 T534 T535 T536 T537 T538 T539 T557 T559 T568 T591 T592 T593 T594 T595 T596 T597 T598 T610 T611 T612 T613 T614 T846 |
 | 45 | Il terreno in tre dimensioni: strati, montagne, fondali, la regola 10 rivista, automi cellulari | III | in corso | T459 T474 T475 T476 T477 T478 T479 T480 T481 T482 T483 T484 T485 T486 T503 T504 T505 T506 T509 T545 T546 T547 T548 T549 T550 T551 T552 T553 |
 | 46 | Prima nel seme e nell'universo, poi nel kernel: il Contratto verificato, le primitive di T183, il dominio fuori dal pavimento, il Concilio che evolve | I | in corso | T768 T769 T771 T772 T773 T774 T775 T776 T777 T778 T779 T780 T781 T782 T783 T784 T785 T786 T787 T788 T789 T790 T791 T792 T793 T795 T803 T804 T805 T806 T813 T817 T823 T824 T827 |
-| 47 | I mondi visti da vicino: mezzi, pose, arredi, castelli e testi secondo le note della run 5, e i sei universi rifatti dal seme di oggi | I | in corso | T828 T829 T830 T831 T832 T833 T834 T835 T836 T837 T838 T839 T840 T841 T842 T844 T845 |
+| 47 | I mondi visti da vicino: mezzi, pose, arredi, castelli e testi secondo le note della run 5, e i sei universi rifatti dal seme di oggi | I | in corso | T828 T829 T830 T831 T832 T833 T834 T835 T836 T837 T838 T839 T840 T841 T842 T844 T845 T850 |
 
 La Fase II non ha ancora uno step per la beta stessa e la Fase III non ha quelli dei requisiti: uno step si apre quando ha dei task.
 
