@@ -10931,7 +10931,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Quando è fatto: test e typecheck verdi; `docs/pipeline/README.md` accanto alla ripresa di `T794` e una riga in `orchestra.md`; l'esito dice in quanto tempo dal ritorno della rete riparte un task; commit su `task/T847`.
 - Dipende da: —
 
-### T848 · Le cartelle temporanee di Chrome e dei test si tolgono da sole — `da fare`
+### T848 · Le cartelle temporanee di Chrome e dei test si tolgono da sole — `fatto` (`30a3a9d6`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 2
 - Step: —
 - Confine: infrastruttura
@@ -10946,6 +10946,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Browser: no.
 - Quando è fatto: test e typecheck verdi; una riga in `docs/pipeline/README.md`; commit su `task/T848`.
 - Dipende da: —
+- Esito: aggiornato `tools/vesti/cdp.mjs` (`closeBrowser` con attesa processo e retry `maxRetries`/`retryDelay`, `sweepTempDirs` per `quine-*` >6h chiamata da `launch`), garantita la pulizia nei test `tests/pipeline.test.ts` e `tests/suite-temp.test.ts`, aggiunti `tests/vesti-cdp.test.ts` e la riga in `docs/pipeline/README.md`; rimosse 2 484 cartelle `quine-*` da `%TEMP%` liberando 3,765 GB (3,507 GiB) su C: (ora 10,4 GB liberi); test mirati (vesti-cdp, suite-temp, site-skin-futuristica, documenti: 46/46), `tests/pipeline*.test.ts` (289/289 senza cartelle `quine-*` residue) e `turno typecheck` verdi (suite intera non eseguita)
 
 ### T843 · Il metro dell'«ottima» è una copia ferma del forte, non il file su cui l'autore lavora — `fatto` (`d30dd2c2`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1
