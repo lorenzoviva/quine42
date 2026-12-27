@@ -1,6 +1,6 @@
 # T833 — Un mezzo di terra è un mezzo
 
-Kernel 0.14.73 (ADR-0453), sulle copie dei tre mondi di T743 (gli originali non sono stati toccati). Nel gioco offline, Chrome headless con la GPU di questa macchina, tasti e mouse veri. Il banco:
+Kernel 0.14.75 (ADR-0453), sulle copie dei tre mondi di T743 (gli originali non sono stati toccati). Nel gioco offline, Chrome headless con la GPU di questa macchina, tasti e mouse veri. Il banco:
 [`lab/banco/mezzi/`](../../../lab/banco/mezzi/README.md).
 
 | Foto | Che cosa si vede |

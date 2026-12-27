@@ -81,7 +81,7 @@ export function baseModules(seed: FileMap): BaseModule[] {
 }
 
 /** The fields of a manifest the places of a world are derived from: what a universe has stays as it is (ADR-0211, `keepEnvironments`). */
-const PLACE_FIELDS = ['tiles', 'layouts', 'stamps', 'bricks', 'precincts', 'delves', 'netPremises'] as const;
+const PLACE_FIELDS = ['tiles', 'layouts', 'stamps', 'bricks', 'precincts', 'delves', 'netPremises', 'precinctPremises', 'delvePremises'] as const;
 
 /**
  * Why a file is not taken back from the seed, or undefined if it may be: what says which world this is (its settings, its library, its story, its

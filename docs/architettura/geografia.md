@@ -113,6 +113,8 @@
     rocca si era camminata a metà).
   - **Nessuno le toglie il suolo** (`greatStands`), chiunque arrivi prima: non una cella del distretto (`blockCellOf`), non il blocco di un altro complesso o di una struttura gigante
     (`blockFree`), non una piazza né un parco, non una promessa detta nella sua regione, che le sta accanto (`bindPromise`).
+  - **Una promessa di quel ruolo è l'opera** (T795, ADR-0454; `promisedWork`): una difesa promessa in un mondo coi castelli è il castello, col suo nome, sulla regione riservata per lei (larga un blocco se il suolo c'è,
+    `promisedGround`; di prima, su un luogo solo, la rocca di un lotto) o sul luogo della regione in cui è stata detta; non dove quella terra ha già la sua, che resta una. Niente si chiede allo Scultore al suo posto.
   - **La sua terra** (`ChunkPlan.land`): gli altri luoghi non fanno correre il programma dell'ambiente (il timbro col fossato sarebbe un secondo castello, a caselle): bozza, natura, reti, e
     in uno su due le case ai suoi piedi (`GREAT_FEET`), del quartiere di case della regione. Un abitato che la vuole accanto e non dichiara il ruolo tiene invece il suo disegno e i suoi
     complessi, come dove il castello non c'è (`landDraws`). La regione dà il nome all'opera; fuori dalle regioni tutta la terra ha un nome solo, dalla

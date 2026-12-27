@@ -960,6 +960,7 @@ local function make_api()
     people = function(place) return host.people(place) end,
     person = function(name) return host.person(name) end,
     ventures = function(place) return host.ventures(place) end,
+    precincts = function() return host.precincts() end,
     chronicle = function(name, text)
       if type(name) ~= "string" or type(text) ~= "string" then return false, "name, text" end
       local r = host.chronicle(name, text)

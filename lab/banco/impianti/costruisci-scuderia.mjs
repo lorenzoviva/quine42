@@ -145,7 +145,7 @@ The stables of the hippodrome (T742), written by hand: 14 × 4 tiles at 16 voxel
 2.9. Its front is large y, the side the kernel turns toward the lot's front (yaw 0 looks to large y): there the doorway in the middle,
 sixteen voxels wide and thirty high, its leaves open against the wall, and three stall doors on each side, their lower leaves shut (what
 looks shut is shut, rule 10), the upper open. One walks in on the floor of the passage to the aisle along the back wall, and from the aisle
-into the six stalls: straw, a heap of it, a manger. Over everything the loft, its hay seen through the door of the dormer; a gable roof of
+into the six stalls: straw, a heap of it, a manger, and nothing else (its entry in the index says no interior: no table comes in a stall). Over everything the loft, its hay seen through the door of the dormer; a gable roof of
 slate; a weathervane. The same at every seed.
 -->
 <sequence values="BSPWwOoRrKnyhitaQq" size="224 64 60" symmetry="(xy)">

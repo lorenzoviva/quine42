@@ -172,7 +172,7 @@
   niente aria sotto (chi sta a terra vi camminerebbe dentro); la scatola piena al 90 % lungo il binario (la carrozza dopo si aggancia lì) e larga
   almeno 1,4 (il vuoto dalla banchina non oltre `SILL`); al più un terzo del pianale sotto un tetto; `open` vuole `close`. Chi la chiede e che cosa le
   si chiede: [`reti-del-mondo.md`](reti-del-mondo.md#ciò-che-corre-su-una-linea).
-- **I mezzi di terra** <a id="mezzi-di-terra"></a> (ADR-0453, T833, kernel 0.14.73): fino ad allora un mezzo su terra era un mobile di una o due caselle, scolpito col fronte dove un armadio ha le ante.
+- **I mezzi di terra** <a id="mezzi-di-terra"></a> (ADR-0453, T833, kernel 0.14.75): fino ad allora un mezzo su terra era un mobile di una o due caselle, scolpito col fronte dove un armadio ha le ante.
   - **Il genere** (`LANDCRAFT` in `src/mj/classes.ts`, un elenco chiuso): la scatola in caselle (largo, lungo lungo la prua, alto) e come ci sta chi guida. `bicycle` e `motorbike` 1 × 2 × 1,5 a cavalcioni,
     `handcart` 1 × 2,5 × 1,25 a piedi dietro, `cart` 2 × 4,5 × 2 e `carriage` 2 × 5 × 2,5 a cassetta, `car` 2 × 4 × 2, `van` 2,5 × 6 × 2,75 e `bus` 3 × 8 × 3 dentro. La classe è una, `landcraft`,
     a 20 voxel per casella, senza taglia (`scaledTiles`, `modelSize`): la scatola è quella del genere (`landcraftOf`), che il programma dice sulla radice. Il manifest lo scrive in `vehicle.kind`: il Narratore

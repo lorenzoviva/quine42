@@ -58,6 +58,7 @@ import { planErrors } from './complexplan';
 import { NET_PREFIX, netErrors } from './worldnet';
 import { netPremisesFieldErrors } from './netgenesis';
 import { precinctErrors } from './precinct';
+import { delvePremisesErrors, precinctPremisesErrors } from './groundasks';
 import { delveModuleErrors } from './delve';
 import { biomeErrors, distributionsErrors, readRole, ROLES, voiceErrors } from './distributions';
 import { SETTINGS_FIELDS } from './settingsdata';
@@ -605,6 +606,12 @@ export class Validator {
     if (m.precincts !== undefined) {
       if (m.kind !== 'data') err('precincts vale solo in un modulo data');
       for (const e of precinctErrors(m.precincts)) err(e);
+    }
+    // The author's premises for the precincts and the delves of every setting (T795, ADR-0454): only in a data module.
+    for (const [field, errorsOf] of [['precinctPremises', precinctPremisesErrors], ['delvePremises', delvePremisesErrors]] as const) {
+      if (m[field] === undefined) continue;
+      if (m.kind !== 'data') err(`${field} vale solo in un modulo data`);
+      for (const e of errorsOf(m[field])) err(e);
     }
     // The tables of the people of the world (T790, ADR-0425): only in a data module, plain words and bounded numbers (never regexes).
     if (m.society !== undefined) {

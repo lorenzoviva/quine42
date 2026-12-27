@@ -578,7 +578,8 @@ export function graphNames(files: FileMap): string[] {
     return [];
   }
   const nodes = Array.isArray(g?.nodes) ? g.nodes : [];
-  return nodes.filter((n: any) => NAMED_NODES.has(n?.tipo) && typeof n?.label === 'string' && n.label.length <= 80).map((n: any) => n.label as string);
+  // A place only the bible names (`dalla_bibbia`) is not a thing of the world (T795): it is what the bible promises (`biblePromises`).
+  return nodes.filter((n: any) => NAMED_NODES.has(n?.tipo) && n.dalla_bibbia !== true && typeof n?.label === 'string' && n.label.length <= 80).map((n: any) => n.label as string);
 }
 
 // --- Binding a promise ------------------------------------------------------------------------------------------------------------------
@@ -694,6 +695,15 @@ export function withSeen(seen: SeenParts | undefined, part: keyof SeenParts, val
 export interface PlanPromise {
   id: string;
   shut?: true;
+}
+
+/**
+ * The plan of the place a great work stands on where a promise named it (T795): what the library composed there, with the promise's name and its mark; never
+ * shut, for the work is whole.
+ */
+export function promisedGreat<P extends { place: { name: string; description: string }; unnamed?: unknown }>(plan: P, p: PromiseEntry): Omit<P, 'unnamed'> & { promise: PlanPromise } {
+  const { unnamed: _unnamed, ...rest } = plan;
+  return { ...rest, place: { name: p.name.slice(0, PROMISE_LIMITS.name), description: (p.line ?? plan.place.description).slice(0, 300) }, promise: { id: p.id } };
 }
 
 /** The mark of a plan, read without trusting it. */
