@@ -16,6 +16,7 @@ import { internalCoefficients, internalFields, internalSculptors } from './inter
 import { NEW_STRUCTURES_PER_HOUR } from './reuse';
 import { contentsCeiling, NEW_CONTENTS_PER_HOUR, SESSION_EVERY, SESSION_FIRST } from './library';
 import { inLanes } from './paths';
+import { PROPS_FILE } from './worldprops';
 
 export const COEFFICIENT_KEYS = ['sessions', 'dialogues', 'plots', 'reviews', 'models', 'people', 'inhabitants', 'packs', 'entities', 'pieces', 'chunks', 'words', 'looks', 'actions', 'magic', 'death', 'repairs', 'studio', 'lives', 'interiors', 'scripts'] as const;
 export type CoefficientKey = (typeof COEFFICIENT_KEYS)[number];
@@ -163,7 +164,7 @@ const GENESIS_ONCE = "una volta, alla Genesi: la lobby viene dopo; chi non vuole
  */
 export const CENSUS: CensusRow[] = [
   { compito: 'genesis.bible', agente: 'narrator', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: ['world/bible.json'], maxOutputTokens: 16_000 },
-  { compito: 'genesis.style', agente: 'artist', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: ['world/style.md', WORLD_MODULES, 'modules/core.player/manifest.json'], maxOutputTokens: 8_192 },
+  { compito: 'genesis.style', agente: 'artist', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: ['world/style.md', PROPS_FILE, WORLD_MODULES, 'modules/core.player/manifest.json'], maxOutputTokens: 16_000 },
   { compito: 'genesis.terrain', agente: 'cartographer', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 8_192 },
   { compito: 'genesis.physics', agente: 'physicist', modo: 'non regolabile', nota: GENESIS_ONCE, shape: 'json', writes: [WORLD_MODULES], maxOutputTokens: 8_192 },
   // T546: the cover of every terrain one walks on, from its name and description, once at the Genesis (ADR-0275); the new ones the Landscaper sculpts.
@@ -194,6 +195,9 @@ export const CENSUS: CensusRow[] = [
   { compito: 'library.names', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'i nomi di una terra vicina a un viandante la cui riserva sta finendo', shape: 'json', writes: ['world/names.json'], maxOutputTokens: 16_000 },
   { compito: 'library.people', agente: 'narrator', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'i nuclei di una terra abitata vicina a un viandante la cui riserva sta finendo', shape: 'json', writes: [PEOPLE], maxOutputTokens: 16_000 },
   { compito: 'library.interiors', agente: 'scenographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'l’interno di un ruolo che il mondo usa e non ne ha', shape: 'json', writes: ['world/interiors.json'], maxOutputTokens: 8_192 },
+  // T834 (ADR-0449): the outdoor things of a universe born without a list of its own, once, with the deferred generation; and more of them for a
+  // place its towns have and its list does not. At the Genesis they come with the style guide.
+  { compito: 'library.props', agente: 'artist', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'gli arredi all’aperto di un universo che non ha ancora i suoi (una volta, con la generazione differita), o quelli di un posto dei suoi abitati che il suo elenco non ha', shape: 'json', writes: [PROPS_FILE], maxOutputTokens: 8_192 },
   { compito: 'library.structure', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'una struttura di un ruolo che una distribuzione vicina pesa e la libreria non ha: il concetto, poi lo Scultore dentro «Strutture nuove all’ora»', shape: 'json', writes: [MODELS_INDEX], maxOutputTokens: 8_192 },
   // T669 (ADR-0354): only in the round of the library over a universe of before (`npm run genera --rigenera libreria`), never in a world that plays.
   { compito: 'library.net', agente: 'cartographer', modo: 'diretta', coefficiente: 'chunks', tetto: 'newContentsPerHour', nota: 'un tipo di rete che una terra abitata vicina chiede e il mondo non ha (la strada maestra, le vie), entro le premesse dell’ambientazione; vale per i luoghi nuovi, mai per quelli scritti', shape: 'json', writes: [NETS], maxOutputTokens: 8_192 },
@@ -565,6 +569,7 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   'library.names': { prompt: 6800, prefix: 3800, output: 1900, measured: true },
   'library.people': { prompt: 11250, prefix: 8600, output: 4300, measured: true },
   'library.interiors': { prompt: 2850, prefix: 1650, output: 1220, measured: true },
+  'library.props': { prompt: 3400, prefix: 1700, output: 1900 },
   'library.structure': { prompt: 6600, prefix: 3700, output: 400 },
   /** ADR-0360: batch rename of terrestrial items in a non-Earth universe (same Narrator prefix as content.define). */
   'library.renameItems': { prompt: 8800, prefix: 8100, output: 1400 },

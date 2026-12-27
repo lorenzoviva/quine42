@@ -298,7 +298,8 @@ const REPEATED: ReadonlySet<LibraryGenre> = new Set(['things', 'cast', 'items'])
  * rest that has no place, which the places composed after may draw; the lands far from the start last. Inside a rank, the director's order.
  */
 export function librarySooner(d: Pick<Deficit, 'genre' | 'distance'>): number {
-  if (d.genre === 'nets') return 0;
+  // The outdoor things too (T834): the models of the towns of the start are sculpted from their list.
+  if (d.genre === 'nets' || d.genre === 'props') return 0;
   if (Number.isFinite(d.distance)) return d.distance <= START_SIGHT ? 0 : 4;
   return d.genre === 'promise' ? 0 : d.genre === 'rides' ? 1 : d.genre === 'furniture' || d.genre === 'openings' ? 2 : 3;
 }

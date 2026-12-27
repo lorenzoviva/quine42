@@ -45,7 +45,10 @@ export const BRICK_TAGS = [
 export const UNDER_TAGS = ['earth', 'cellar', 'crypt', 'sewer', 'manhole', 'tunnel', 'station', 'platform'] as const;
 export type BrickTag = (typeof BRICK_TAGS)[number] | (typeof UNDER_TAGS)[number];
 
-/** The props a brick may carry: what M5 may replace with a model of the library (a tree with the Artist's tree, the laundry…). */
+/**
+ * The props a brick may carry (T591). A kind only says that there is a place for a thing there, and the letters of the set that stand in it: what
+ * stands is drawn from the list of the universe (T834, worldprops.ts), whatever the kind; the skylight alone is of its roof.
+ */
 export const BRICK_PROPS = [
   'tree', 'bush', 'flowers', 'laundry', 'barrier', 'lamp', 'bench', 'well', 'fountain', 'cart', 'antenna', 'tank', 'skylight', 'solar-panel',
   'planter', 'pergola', 'washhouse',

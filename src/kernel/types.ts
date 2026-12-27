@@ -489,6 +489,7 @@ export interface Manifest {
   timeless?: string[];
   rides?: Record<string, import('./rides').SettingRide[]>;
   furniture?: Record<string, import('./furniture').FurnitureSpec>;
+  props?: Record<string, import('./worldprops').WorldProp[]>;
   rooms?: Record<string, import('./furniture').RoomSpec>;
   /**
    * The distributions of the weights (data modules, T661, ADR-0345; `src/kernel/distributions.ts`): each one the weights of the roles of the

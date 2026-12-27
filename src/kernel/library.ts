@@ -12,11 +12,11 @@ import type { Role } from './distributions';
 /**
  * What the library may lack, in the order the director breaks ties in: a promise (T667), a new region on the commons a wanderer is reaching, the
  * weights of a region (or of the commons) that has none, the quarter of a region of a world of complexes (T668: no place asks it any more), the
- * names of a land, its individuals, the interior of a role, a structure of a role a distribution weighs, a kind of inhabitant, a vehicle of the
+ * names of a land, its individuals, the interior of a role, a structure of a role a distribution weighs, the outdoor things of its towns (T834), a kind of inhabitant, a vehicle of the
  * world's setting (T678) or a car for a line of its rails (T770), a piece of furniture a room of a function needs (T711), a thing of the catalogue (T668: no place asks the Forge for
  * one any more), the items, a session of the Council.
  */
-export const LIBRARY_GENRES = ['promise', 'region', 'distribution', 'quarter', 'names', 'people', 'interiors', 'structure', 'cast', 'rides', 'furniture', 'openings', 'nets', 'things', 'items', 'session'] as const;
+export const LIBRARY_GENRES = ['promise', 'region', 'distribution', 'quarter', 'names', 'people', 'interiors', 'structure', 'props', 'cast', 'rides', 'furniture', 'openings', 'nets', 'things', 'items', 'session'] as const;
 export type LibraryGenre = (typeof LIBRARY_GENRES)[number];
 
 /**
@@ -31,6 +31,7 @@ export const LIBRARY_TASKS: Readonly<Record<Exclude<LibraryGenre, 'promise'>, st
   people: 'library.people',
   interiors: 'library.interiors',
   structure: 'library.structure',
+  props: 'library.props',
   cast: 'forge.concept',
   rides: 'forge.concept',
   furniture: 'forge.concept',
@@ -42,7 +43,7 @@ export const LIBRARY_TASKS: Readonly<Record<Exclude<LibraryGenre, 'promise'>, st
 };
 
 /** The tasks of the census the enrichment adds (T666): the knob `chunks`, the ceiling `newContentsPerHour`. */
-export const ENRICHMENT_TASKS = ['library.region', 'library.names', 'library.people', 'library.interiors', 'library.structure', 'library.net'] as const;
+export const ENRICHMENT_TASKS = ['library.region', 'library.names', 'library.people', 'library.interiors', 'library.props', 'library.structure', 'library.net'] as const;
 
 /**
  * The new contents an hour of the world, for the whole world, when `ai.newContentsPerHour` says nothing (T666, the author's answer 5 A): twelve,
@@ -157,6 +158,11 @@ export interface LibraryState {
   furnitureKinds?: number;
   furnitureKindsWanted?: number;
   furnitureLacking?: readonly string[];
+  /**
+   * The outdoor things the world's towns lack (T834, worldprops.ts): `world`, no list of its own (asked once, by the deferred generation alone: what
+   * stands in the towns one knows does not change while one plays), or the places its list has nothing for. Absent, nothing lacking.
+   */
+  propsLacking?: readonly string[];
   /**
    * The openings the doors of the world's complexes want and the pool has no voice of (T725, `openingsLacking`): their keys
    * `<setting>:<type>`, in the order of the seed's types; absent, a world with no complexes or nothing lacking.
@@ -275,6 +281,8 @@ export function libraryDeficits(s: LibraryState, near: number = LIBRARY_NEAR): D
   // The furniture of the rooms by function (T711): each kind the library lacks while it has fewer than the world wants, the most needed first.
   const pieces = s.furnitureKinds ?? 0, piecesWanted = s.furnitureKindsWanted ?? 0;
   if (piecesWanted > 0 && pieces < piecesWanted) (s.furnitureLacking ?? []).forEach((key, i) => add('furniture', key, Infinity, 1, 1 - pieces / piecesWanted - i / 1000));
+  // The outdoor things of the world's towns (T834, ADR-0449): its own list, or more of them for a place it has and the list does not.
+  (s.propsLacking ?? []).forEach((key, i) => add('props', key, Infinity, 1, 1 - i / 1000));
   // An opening without voices (T725, ADR-0392): a type of door of the world's complexes the pool has no model of, the Sculptor asked for it.
   (s.openingsLacking ?? []).forEach((key, i) => add('openings', key, Infinity, 1, 1 - i / 1000));
   // A kind of net a land near a wanderer asks for and the world lacks (T732, ADR-0398): the Cartographer writes it, for the places to come.

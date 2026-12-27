@@ -29,6 +29,10 @@ export interface PlacedPiece {
   box: PieceBox;
   /** Its voxels in the building's grid, `x + y·X + z·X·Y` (T514): what leaves the grid when it is taken away. */
   cells?: readonly number[];
+  /** A thing of the universe in the places of a complex (T834): its key in the list (worldprops.ts), which says its name and what one reads of it. */
+  prop?: string;
+  /** What gives light of it: its colour, how high it is over the floor of the piece (voxels). */
+  light?: { readonly color: string; readonly high: number };
 }
 
 /**
@@ -154,6 +158,8 @@ export interface FittedComp {
   /** The floor it stands on and its top (tiles). */
   z: number;
   top: number;
+  /** What one reads of it (T834: a thing of the universe in a complex); only the world has it, a client reads it from the list. */
+  about?: string;
 }
 
 const finite = (v: unknown, max: number): v is number => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= max;

@@ -1,69 +1,33 @@
-// The props of a complex from their tags (T595, M5 of docs/design/strutture-modulari.md § 11; the author's 29/11: «sostituire quei bruttissimi
-// alberi e cespugli con il corrispettivo già disegnato e approvato dall'artista … per tutti i props, e se manca crearlo»). Every brick of a
-// structural set says the props it carries, by kind and by letters (`BrickSpec.props`, T591): what the kernel finds in its voxels. Here a prop
-// of a bay of one bay (a yard, a garden, a street, a terrace) is replaced by the model of the library the universe has for its kind
-// (`prop-<setting>-<kind>`: the Sculptor's request, worn from the library by `model.reuse` or sculpted if none fits, ModelDirector), and a
-// brick-prop repeated everywhere takes a variant by place (the author's «transenna» of neapolis, the poles of the laundry with their striped
-// line: on a terrace the laundry hung out or a wash-house under its canopy; in a yard the well or the fountain).
+// The outdoor things of a complex (T595, M5 of docs/design/strutture-modulari.md § 11; the author's 29/11, 1/12 and 26/12). Every brick of a
+// structural set says the props it carries, by kind and by letters (`BrickSpec.props`, T591): the kernel finds them in its voxels and never draws
+// them (T645, ADR-0327). A prop of a bay of one bay (a yard, a garden, a street, a terrace) only says that there is a **place** there; what stands in
+// it is drawn from the list of the universe (worldprops.ts, T834, ADR-0449) among the things of that place whose model the library has, by weight
+// from the seed and the bay, or nothing.
 //
-// The set's voxels of a prop are never drawn (T645, ADR-0327, the author's 1/12): the wave puts a prop where the building wants it, and
-// that is only a place; it takes a model by place and by the building's height (on a tall one's roof the antenna) or nothing.
+// A thing has the measure its universe gives it, the same everywhere: it is never made smaller to fit. One of a tile and a half at most stands in
+// its bay; a longer one (a bench for three, a pergola) in two bays in a row, across the side they share, where the bay beside is as open as its
+// own; one that fits nowhere leaves the place to another of the list. It is turned so that its back is to a wall, off the band of the sides and
+// off what a neighbour's door opens on, it stands on the floor, only in air, and it leaves the ways that went through its bay, as wide as a door of
+// the complexes (`PROP_WAY`), going round it where the bays beside are open too. Then the kernel's walk of the complex's proof goes everywhere.
 //
-// A model is fitted in its bay as the set's prop stood, never in the band of the sides the faces are read on (so a passage stays as wide as
-// the wave knew it), scaled down to the room it has; the bay as dressed passes the brick's proof again (`walkBrick`: from a passage to every
-// other) with faces that keep the brick's (a passage as wide or wider), or another variant is drawn. Then the complex's proof walks it all.
-// Pure: a function of (set, wave, pieces, seed): the same voxels on every machine.
+// Every thing says its voxels (`DressedProp.cells`), so that it is a thing of the world and not only a shape: a name under the cursor, a menu, a
+// light at night (forms.ts, `FormResult.furniture`). Pure: a function of (set, wave, things, seed): the same voxels on every machine.
 
 import { hash32 } from './rng';
-import { BAY, BODY_H, BRICK_VPT, STOREY, bottomFace, BrickVoxels, faceText, propBox, sideFace, transform, type Brick, type BrickProp, type BrickSet, type BrickSpec, type Face, type Fabric, type Pattern } from './bricks';
-import { walkBrick } from './brickproof';
+import { BAY, BODY_H, STOREY, propBox, type BrickProp, type BrickSet, type BrickSpec, type Face, type Fabric, type Pattern } from './bricks';
 import type { FurniturePiece } from './furnish';
 import type { PropRecord } from './brickfabric';
+import type { PropPlace } from './worldprops';
 
-/** The class of the library each prop kind is replaced from (what the Sculptor's request says); a kind not here stays the set's (a skylight is the roof's). */
-export const PROP_CLASS: Readonly<Partial<Record<BrickProp, string>>> = {
-  tree: 'tree',
-  bush: 'bush',
-  flowers: 'bush',
-  planter: 'furniture',
-  laundry: 'furniture',
-  barrier: 'furniture',
-  washhouse: 'building',
-  well: 'building',
-  fountain: 'building',
-  bench: 'furniture',
-  lamp: 'monument',
-  cart: 'furniture',
-  tank: 'furniture',
-  pergola: 'furniture',
-  antenna: 'object',
-  'solar-panel': 'furniture',
-};
+export type { PropPlace };
 
-/** What a prop kind is called (in the language of the seed's worlds) and what it looks like (for the Sculptor). */
-export const PROP_WORDS: Readonly<Record<BrickProp, { name: string; look: string }>> = {
-  tree: { name: 'albero dei cortili', look: 'a tree of the courtyards and the gardens of the quarters, its trunk and its crown' },
-  bush: { name: 'cespuglio dei giardini', look: 'a low bush of the gardens of the quarters' },
-  flowers: { name: 'aiuola fiorita', look: 'a small bed of flowers in a garden' },
-  laundry: { name: 'filo dei panni stesi', look: 'a line strung between two poles with clothes and sheets hung out to dry' },
-  barrier: { name: 'transenna', look: 'a low barrier of a street or a yard' },
-  lamp: { name: 'lampione', look: 'a street lamp on its post' },
-  bench: { name: 'panchina', look: 'a bench of a street or of a garden' },
-  well: { name: 'pozzo', look: 'a well with its curb and the frame of its pulley' },
-  fountain: { name: 'fontanella', look: 'a small fountain of a garden or of a square' },
-  cart: { name: 'carretto', look: 'a hand cart left in a lane' },
-  antenna: { name: 'antenna sul tetto', look: 'a tall antenna mast on a flat roof, with its cross-bars and its stays (on a tower, a great one)' },
-  tank: { name: 'cisterna sul tetto', look: 'a water tank on a flat roof' },
-  skylight: { name: 'lucernario', look: 'a skylight of a flat roof' },
-  'solar-panel': { name: 'pannelli sul tetto', look: 'panels on a frame on a flat roof' },
-  planter: { name: 'vasi di piante', look: 'pots and planters with plants on a terrace' },
-  pergola: { name: 'pergola', look: 'a pergola of wooden posts with a climbing plant' },
-  washhouse: { name: 'lavatoio con la tettoia', look: 'a stone wash-house basin under a small roof on posts, where the clothes are washed' },
-};
+/** The kinds of a set that are of its building and no place of a thing: they stay as the set draws them (a skylight is its roof's). */
+const OF_THE_SET: ReadonlySet<BrickProp> = new Set(['skylight']);
 
-/** Where a prop stands, from the tags of its brick. */
-export type PropPlace = 'roof' | 'yard' | 'garden' | 'street' | 'lane';
+/** Whether a prop of a set is only a place of a thing (T645): its voxels are never drawn. */
+export const propShown = (kind: BrickProp): boolean => !OF_THE_SET.has(kind);
 
+/** Where a thing stands, from the tags of the brick. */
 export function propPlace(b: Pick<BrickSpec, 'tags'>): PropPlace | undefined {
   const t = b.tags as readonly string[];
   if (t.includes('roof') || t.includes('terrace')) return 'roof';
@@ -74,66 +38,11 @@ export function propPlace(b: Pick<BrickSpec, 'tags'>): PropPlace | undefined {
   return undefined;
 }
 
-/**
- * What may stand in the place of a set's prop (T595, T645): a kind of the library, or nothing (`none`: the place stays a tagged place, its
- * voxels never drawn).
- */
-export type PropChoice = BrickProp | 'none';
-
-/** A variant of a prop's place: what may stand there, its weight in the draw, and whether only on a tall building (`PROP_TALL`). */
-export interface PropVariant {
-  kind: PropChoice;
-  weight: number;
-  tall?: true;
-}
-
-/** The storeys from which a building is tall (T645): its roof may take the great antenna; a landmark (the tower) is tall at any height. */
+/** The storeys from which a building is tall (T645): its roof may take what the list says only for one; a landmark (the tower) is tall at any height. */
 export const PROP_TALL = 6;
 
-/** A kind of the library with no table: its own model three times in four, nothing once. */
-const own = (kind: BrickProp): PropVariant[] => [{ kind, weight: 3 }, { kind: 'none', weight: 1 }];
-
-/**
- * The variants of a prop by place (the author's 29/11 and 1/12, T645): what may stand where the set put a kind, nothing among them. The
- * author's «transenna» of neapolis (the poles of the laundry, red and white) on a roof: the laundry hung out, a wash-house under its canopy, on
- * a tall building a great antenna, or nothing; in a yard the laundry or the wash-house. A kind not here takes its own model or nothing.
- */
-export const PROP_VARIANTS: Readonly<Partial<Record<BrickProp, Partial<Record<PropPlace, readonly PropVariant[]>>>>> = {
-  laundry: {
-    roof: [{ kind: 'laundry', weight: 3 }, { kind: 'washhouse', weight: 2 }, { kind: 'antenna', weight: 3, tall: true }, { kind: 'none', weight: 2 }],
-    yard: [{ kind: 'laundry', weight: 3 }, { kind: 'washhouse', weight: 1 }, { kind: 'none', weight: 1 }],
-  },
-  barrier: {
-    roof: [{ kind: 'laundry', weight: 3 }, { kind: 'washhouse', weight: 2 }, { kind: 'antenna', weight: 3, tall: true }, { kind: 'none', weight: 2 }],
-    yard: [{ kind: 'laundry', weight: 2 }, { kind: 'barrier', weight: 2 }, { kind: 'none', weight: 1 }],
-    street: [{ kind: 'barrier', weight: 2 }, { kind: 'bench', weight: 2 }, { kind: 'none', weight: 1 }],
-    lane: [{ kind: 'barrier', weight: 2 }, { kind: 'bench', weight: 2 }, { kind: 'none', weight: 1 }],
-  },
-  antenna: { roof: [{ kind: 'antenna', weight: 3 }, { kind: 'none', weight: 1 }] },
-  tank: { roof: [{ kind: 'tank', weight: 3 }, { kind: 'washhouse', weight: 1 }, { kind: 'antenna', weight: 2, tall: true }, { kind: 'none', weight: 1 }] },
-  well: { yard: [{ kind: 'well', weight: 2 }, { kind: 'fountain', weight: 2 }, { kind: 'none', weight: 1 }], garden: [{ kind: 'well', weight: 2 }, { kind: 'fountain', weight: 2 }, { kind: 'none', weight: 1 }], lane: [{ kind: 'well', weight: 2 }, { kind: 'cart', weight: 2 }, { kind: 'none', weight: 1 }] },
-  bench: { street: [{ kind: 'bench', weight: 3 }, { kind: 'planter', weight: 1 }, { kind: 'none', weight: 1 }], garden: [{ kind: 'bench', weight: 3 }, { kind: 'flowers', weight: 1 }, { kind: 'none', weight: 1 }] },
-  bush: { garden: [{ kind: 'bush', weight: 3 }, { kind: 'flowers', weight: 2 }, { kind: 'none', weight: 1 }] },
-  tree: { yard: own('tree'), garden: own('tree') },
-};
-
-/**
- * The variants a prop of `kind` takes at `place` (T645): the table's, those for a tall building only where `tall`; a kind of the library not
- * in the table its own model or nothing; a kind with no class (the skylight, the roof's) none: it stays the set's.
- */
-export function propVariants(kind: BrickProp, place: PropPlace | undefined, tall = false): PropVariant[] {
-  if (PROP_CLASS[kind] === undefined) return [];
-  const list = (place && PROP_VARIANTS[kind]?.[place]) || own(kind);
-  return list.filter((v) => (v.kind === 'none' || PROP_CLASS[v.kind] !== undefined) && (!v.tall || tall)).map((v) => ({ ...v }));
-}
-
-/** The kinds of the library that may stand in the place of a prop of `kind` at `place`, on any building (what the Sculptor is asked for). */
-export function variantsOf(kind: BrickProp, place: PropPlace | undefined): BrickProp[] {
-  return propVariants(kind, place, true).flatMap((v) => (v.kind === 'none' ? [] : [v.kind]));
-}
-
-/** Whether a prop kind is drawn only as a model of the library or nothing (T645): every kind with a class; the skylight stays the set's. */
-export const propShown = (kind: BrickProp): boolean => PROP_CLASS[kind] !== undefined;
+/** How often a place has nothing: a yard is not a shop window. */
+export const PROP_NOTHING = 0.15;
 
 /** One of `options` by weight, from a number (the seed's hash): the same on every machine. */
 export function pickWeighted<T extends { weight: number }>(options: readonly T[], h: number): T | undefined {
@@ -147,175 +56,83 @@ export function pickWeighted<T extends { weight: number }>(options: readonly T[]
   return options[options.length - 1];
 }
 
-/** The model of the library a universe's complexes of a setting wear for a prop kind (T595): the Sculptor's request, by this id. */
-export const propModelId = (setting: string, kind: BrickProp): string => `prop-${setting}-${kind}`;
-
-/**
- * The kinds whose place takes a model of the library of their class when the universe has none of its own (T645, the author's 1/12: «alberi
- * e cespugli a voxel diventano il modello della libreria della loro classe o niente»), by class.
- */
-export const PROP_STAND_IN: Readonly<Partial<Record<BrickProp, string>>> = { tree: 'tree', bush: 'bush' };
+/** The classes whose place takes the library's model of the class while the thing has none of its own (T645, the author's 1/12: «alberi e cespugli a voxel»). */
+export const PROP_STAND_IN: ReadonlySet<string> = new Set(['tree', 'bush']);
 
 /** The Artist's vote from which a model is approved (the Sculptor's `model.judge`: 7 of 10). */
 const APPROVED = 7;
 
 /**
- * The model of the library a prop of `kind` wears where `prop-<setting>-<kind>` is not (T645): of its class (`PROP_STAND_IN`), the one the
- * Artist voted highest among the approved, else the seed's model of the class (its id the class's); never a model of the studio, of a terrain,
- * of another prop or of a complex. Undefined for the other kinds, or where the library has none.
+ * The model of the library a tree or a bush of the list wears while its own is not there (T645): of its class, the one the Artist voted
+ * highest among the approved, else the seed's model of the class (its id the class's); never a model of the studio, of a terrain, of another
+ * thing of the complexes. Undefined for the other classes, or where the library has none.
  */
-export function propStandIn(kind: BrickProp, library: Readonly<Record<string, { class?: string; score?: number } | undefined>>, has: (id: string) => boolean): string | undefined {
-  const cls = PROP_STAND_IN[kind];
-  if (!cls) return undefined;
+export function propStandIn(cls: string, library: Readonly<Record<string, { class?: string; score?: number } | undefined>>, has: (id: string) => boolean): string | undefined {
+  if (!PROP_STAND_IN.has(cls)) return undefined;
   const ids = Object.keys(library).filter((id) => library[id]?.class === cls && !/^(corona|terreno|prop|complex)-/.test(id) && has(id));
   const voted = ids.filter((id) => (library[id]?.score ?? 0) >= APPROVED).sort((a, b) => (library[b]?.score ?? 0) - (library[a]?.score ?? 0) || (a < b ? -1 : a > b ? 1 : 0));
   return voted[0] ?? (ids.includes(cls) ? cls : undefined);
 }
 
-/** Whether a brick's props may be replaced: one bay, outdoors, a place a prop stands on. */
-export const replaceable = (b: Pick<BrickSpec, 'size' | 'props' | 'tags'>): boolean => b.size.every((s) => s === 1) && !!b.props?.length && propPlace(b) !== undefined;
+/** Whether a brick is one open bay (a yard, a garden, a street, a terrace), with or without a place in it: where a long thing may go on. */
+const openBay = (b: Pick<BrickSpec, 'size' | 'tags'>): boolean => b.size.every((s) => s === 1) && propPlace(b) !== undefined;
 
-/** The prop kinds a set's bricks may wear from the library, their variants included (what the universe asks the Sculptor for). */
-export function wantedProps(bricks: ReadonlyArray<Pick<BrickSpec, 'size' | 'props' | 'tags'>>): BrickProp[] {
-  const out = new Set<BrickProp>();
-  for (const b of bricks) if (replaceable(b)) for (const p of b.props ?? []) for (const k of variantsOf(p.kind, propPlace(b))) out.add(k);
+/** Whether a brick's props are places of things: one bay, outdoors, a place something stands on. */
+export const replaceable = (b: Pick<BrickSpec, 'size' | 'props' | 'tags'>): boolean => openBay(b) && !!b.props?.length;
+
+/** The places the bricks of a set have for the things of the universe: what its list is asked for. */
+export function placesOf(bricks: ReadonlyArray<Pick<BrickSpec, 'size' | 'props' | 'tags'>>): PropPlace[] {
+  const out = new Set<PropPlace>();
+  for (const b of bricks) if (replaceable(b) && b.props!.some((p) => propShown(p.kind))) out.add(propPlace(b)!);
   return [...out].sort();
 }
 
-/** A piece of the library for a prop kind: its voxels at the set's density (`furniturePiece` at 16 voxels a tile) and the model it is. */
+/** A model of the library at the measure its thing has: its voxels at the set's density (`furniturePiece` at 16 voxels a tile) and the model it is. */
 export type PropPiece = FurniturePiece & { model: string };
 
-/** The band of a bay's sides its faces are read on (`sideFace`: two layers and the first inside): a model of the library never enters it. */
+/** A thing of the list as a complex draws it: its key, where it stands, how often, its model. */
+export interface PropVoice {
+  key: string;
+  places: readonly PropPlace[];
+  weight: number;
+  tall?: boolean;
+  /** It stands with its back to a wall (what is no tree, no post, nothing one walks round). */
+  back?: boolean;
+  piece: PropPiece;
+}
+
+/** The band of a bay's sides its faces are read on (`sideFace`: two layers and the first inside): a thing never enters it, but where two bays of its own meet. */
 export const PROP_BAND = 3;
-/** The most colours a piece brings into a complex (its palette is the complex's, at most 255). */
+/** The most colours a thing brings into a complex; a model of more brings those it shows most, the others the nearest of them. */
 export const PROP_COLOURS = 16;
-
-/** A prop dressed with a model: where its voxels go in the bay as written (t = 0), with the index of their colour in `colours`. */
-interface PropFit {
-  /** The bay as written with the set's prop away and the model in (the piece's voxels as the prop's first letter): what the proof walked. */
-  cells: Uint8Array;
-  /** The model's voxels: 0 none, else 1 + the index of its colour. */
-  paint: Uint8Array;
-  colours: string[];
-  box: [number, number, number, number, number, number];
-}
-
-/** The piece's colours (hex, without `#`), by code. */
-function pieceColours(p: FurniturePiece): Map<number, string> {
-  const out = new Map<number, string>();
-  for (let c = 1; c < p.alphabet.length; c++) {
-    const col = p.palette[p.alphabet[c]]?.color;
-    if (col && !p.palette[p.alphabet[c]]?.hidden) out.set(c, col.replace('#', '').slice(0, 6).toLowerCase());
-  }
-  return out;
-}
-
-/** Whether a face as dressed keeps the brick's: the same kind, and a passage at the same height as wide or wider (its neighbours still meet it). */
-export function faceKeeps(was: Face, now: Face): boolean {
-  if (was.k !== now.k) return false;
-  if (was.k === 'P' && now.k === 'P') return was.h === now.h && was.io === now.io && now.u0 <= was.u0 && now.u1 >= was.u1;
-  if (was.k === 'D' && now.k === 'D') return was.h === now.h && now.u0 <= was.u0 && now.u1 >= was.u1;
-  return faceText(was) === faceText(now);
-}
-
-const fits = new Map<string, PropFit | null>();
-const FITS_KEPT = 512;
-
-/** A print of a piece's voxels and colours (what a fit is a fit of). */
-function pieceHash(p: FurniturePiece): number {
-  let h = hash32(p.X, p.Y, p.Z);
-  for (let i = 0; i < p.cells.length; i += 7) h = hash32(h, p.cells[i], i);
-  for (const c of pieceColours(p).values()) h = hash32(h, parseInt(c, 16) | 0);
-  return h;
-}
+/** The most letters the things of a complex take of its 255 (the facades, the roofs and the furniture want theirs): past them a colour is the nearest of theirs. */
+export const PROP_LETTERS = 64;
 
 /**
- * The apron before the middle of an open side of a bay (voxels): where a body comes in from a neighbour's door, which the faces of this bay do
- * not see (the set's own props keep off it: «niente davanti al mezzo di un lato», D8 of T568). A model of the library never stands there.
+ * The apron before a door (voxels): where a body comes in from a neighbour's door, or by a passage as narrow as one (`PROP_NARROW`), and before
+ * the middle of a side past the complex's grid, of which nothing is known (the set's own props keep off it: «niente davanti al mezzo di un
+ * lato», D8 of T568). Nothing stands there. Between two open bays there is none (T834): one goes round.
  */
 export const PROP_APRON = { depth: 8, half: 7 } as const;
+/** The run of a passage under which it is a door. */
+export const PROP_NARROW = 20;
 
 /**
- * Where in a bay (t = 0) what a model holds at a man's height may stand (1) or not (0), 32 × 32: out of the band of the sides (`PROP_BAND`)
- * and of the apron of every side that is a passage (`PROP_APRON`). Above a man's height (a crown, a canopy) only the band counts.
+ * The way a thing leaves (T697, V1 of docs/design/reti-su-piu-blocchi.md; T834), in voxels: as wide as a door of the complexes (T710), which a
+ * person of the world (0,70 tiles) goes through, or the way there was where that was narrower. In `aurora` every cart stood in the middle of its
+ * lane and left 0,56-0,63 tiles a side: a body of 0,44 passed by a hair, a person not at all. It was a tile while a thing was made smaller to leave
+ * it; now that it keeps its measure, a tile would leave a lane of two with nothing in it.
  */
-export function propFloor(faces: readonly Face[]): Uint8Array {
-  const lo = PROP_BAND, hi = BAY - 1 - PROP_BAND;
-  const free = new Uint8Array(BAY * BAY);
-  for (let y = lo; y <= hi; y++) for (let x = lo; x <= hi; x++) free[x + y * BAY] = 1;
-  faces.forEach((f, d) => {
-    if (f.k !== 'P' && f.k !== 'D') return;
-    const mid = (f.u0 + f.u1) / 2;
-    const u0 = Math.max(f.u0, Math.floor(mid - PROP_APRON.half)), u1 = Math.min(f.u1, Math.ceil(mid + PROP_APRON.half - 1));
-    for (let v = 0; v < PROP_APRON.depth; v++)
-      for (let u = u0; u <= u1; u++) {
-        const [x, y] = d === 0 ? [BAY - 1 - v, u] : d === 2 ? [v, u] : d === 1 ? [u, BAY - 1 - v] : [u, v];
-        free[x + y * BAY] = 0;
-      }
-  });
-  return free;
-}
+export const PROP_WAY = 14;
+/** The way of a person of the world (0,70 tiles) and of the wanderer's body (0,44), in voxels: where only that went, it still goes. */
+const PERSON_WAY = 12, BODY_WAY = 8;
 
-/** A piece resampled at a scale: its voxels by colour index, the columns it holds at a man's height, its footprint. */
-interface Scaled {
-  W: number;
-  D: number;
-  H: number;
-  at: (x: number, y: number, z: number) => number | undefined;
-  low: Array<[number, number]>;
-  box: [number, number, number, number];
-  lowCentre: [number, number];
-}
+/** What a kerb is (voxels): what stands in a way is higher than it over the bottom of the storey. */
+const KERB = 5;
+/** What stands at a man's height over a floor (voxels): the body (`BODY_H`) and a step. */
+const MAN_HEIGHT = BODY_H + 2;
 
-function scaled(piece: FurniturePiece, s: number, index: ReadonlyMap<number, number>, lowH: number): Scaled | undefined {
-  const W = Math.max(1, Math.floor(piece.X * s)), D = Math.max(1, Math.floor(piece.Y * s)), H = Math.max(1, Math.floor(piece.Z * s));
-  const at = (x: number, y: number, z: number) => index.get(piece.cells[Math.min(piece.X - 1, Math.floor(x / s)) + Math.min(piece.Y - 1, Math.floor(y / s)) * piece.X + Math.min(piece.Z - 1, Math.floor(z / s)) * piece.X * piece.Y]);
-  const lowSet = new Set<number>();
-  let x0 = W, y0 = D, x1 = -1, y1 = -1;
-  for (let z = 0; z < H; z++)
-    for (let y = 0; y < D; y++)
-      for (let x = 0; x < W; x++) {
-        if (at(x, y, z) === undefined) continue;
-        if (z < lowH) lowSet.add(x + y * W);
-        (x0 = Math.min(x0, x)), (y0 = Math.min(y0, y)), (x1 = Math.max(x1, x)), (y1 = Math.max(y1, y));
-      }
-  if (x1 < 0) return undefined;
-  const low = [...lowSet].map((i): [number, number] => [i % W, Math.floor(i / W)]);
-  const lowCentre: [number, number] = low.length ? [low.reduce((n, c) => n + c[0], 0) / low.length, low.reduce((n, c) => n + c[1], 0) / low.length] : [(x0 + x1) / 2, (y0 + y1) / 2];
-  return { W, D, H, at, low, box: [x0, y0, x1, y1], lowCentre };
-}
-
-/**
- * Where a scaled piece goes in a bay (its offset), or undefined: its whole footprint inside the band of the sides, what it holds at a man's
- * height on the free floor (`propFloor`), the nearest to where the set's prop stood.
- */
-function placeOf(p: Scaled, floor: Uint8Array, centre: [number, number], keeps?: (ox: number, oy: number) => boolean): [number, number] | undefined {
-  const lo = PROP_BAND, hi = BAY - 1 - PROP_BAND;
-  const all: Array<{ at: [number, number]; dist: number }> = [];
-  for (let oy = lo - p.box[1]; oy + p.box[3] <= hi; oy++)
-    for (let ox = lo - p.box[0]; ox + p.box[2] <= hi; ox++) {
-      if (!p.low.every(([x, y]) => floor[x + ox + (y + oy) * BAY])) continue;
-      all.push({ at: [ox, oy], dist: (ox + p.lowCentre[0] - centre[0]) ** 2 + (oy + p.lowCentre[1] - centre[1]) ** 2 });
-    }
-  // The nearest first; in a bay of passage the nearest that leaves the way (`keeps`): against a side, never in the middle.
-  all.sort((a, b) => a.dist - b.dist || a.at[1] - b.at[1] || a.at[0] - b.at[0]);
-  return all.find((c) => !keeps || keeps(c.at[0], c.at[1]))?.at;
-}
-
-/**
- * The way a model leaves in a bay of passage (T697, V1 of docs/design/reti-su-piu-blocchi.md): one tile (`BRICK_VPT`), or the way the bay
- * had without it where that was narrower. In `aurora` every cart stood in the middle of its lane and left 0,56-0,63 tiles a side: a body of
- * 0,44 passed by a hair, a person of the world (0,70) not at all.
- */
-export const PROP_WAY = BRICK_VPT;
-
-/** The places a bay is a way through (a street, a lane): there a model leaves `PROP_WAY` between its passages. */
-export const PASSAGE_PLACES: ReadonlySet<PropPlace> = new Set(['street', 'lane']);
-
-/** What a kerb is (voxels): the obstacles of a way stand higher than it over the prop's floor. */
-const KERB = 3;
-
-/** A passage of a bay as the way reads it (t = 0): its side and its run along that side. */
+/** A passage of a bay as its ways read it: its side and its run along that side. */
 export interface WayMouth {
   d: number;
   u0: number;
@@ -324,167 +141,351 @@ export interface WayMouth {
 
 export const wayMouths = (faces: readonly Face[]): WayMouth[] => faces.flatMap((f, d) => (f.k === 'P' || f.k === 'D' ? [{ d, u0: f.u0, u1: f.u1 }] : []));
 
-/**
- * Whether a square body of side `w` voxels goes in a bay (32 × 32 columns, `blocked` 1 where something stands at a man's height) from the
- * passage `a` to the passage `b`: at a passage the body stands against its side, within its run.
- */
-function wayGoes(blocked: Uint8Array, a: WayMouth, b: WayMouth, w: number): boolean {
-  const N = BAY - w + 1;
-  if (N <= 0) return false;
-  // The sums of the blocked columns, so a body's square is read at once.
-  const S = new Int32Array((BAY + 1) * (BAY + 1));
-  for (let y = 0; y < BAY; y++) for (let x = 0; x < BAY; x++) S[x + 1 + (y + 1) * (BAY + 1)] = blocked[x + y * BAY] + S[x + (y + 1) * (BAY + 1)] + S[x + 1 + y * (BAY + 1)] - S[x + y * (BAY + 1)];
-  const free = (x: number, y: number) => S[x + w + (y + w) * (BAY + 1)] - S[x + (y + w) * (BAY + 1)] - S[x + w + y * (BAY + 1)] + S[x + y * (BAY + 1)] === 0;
-  const at = (m: WayMouth, x: number, y: number) => {
-    const [side, u] = m.d === 0 ? [x === N - 1, y] : m.d === 2 ? [x === 0, y] : m.d === 1 ? [y === N - 1, x] : [y === 0, x];
-    return side && u >= m.u0 && u + w - 1 <= m.u1;
-  };
-  const seen = new Uint8Array(N * N);
+// ---------------------------------------------------------------- where a thing stands: a bay, or two in a row
+
+/** A bay (or two in a row) of a woven complex as a thing finds it: where it is in the grid (voxels), its passages, its walls. */
+interface Site {
+  x0: number;
+  y0: number;
+  W: number;
+  D: number;
+  /** The storey, and its bottom in the grid. */
+  storey: number;
+  z: number;
+  /** Its doors to what is round it, before which nothing stands (`PROP_APRON`); along its sides, in its own frame. */
+  aprons: WayMouth[];
+  /** Its sides closed all along (a wall of a building, a parapet): +x, +y, -x, -y. */
+  closed: [boolean, boolean, boolean, boolean];
+}
+
+const DX = [1, 0, -1, 0], DY = [0, 1, 0, -1];
+const passes = (f: Face | undefined): f is Extract<Face, { k: 'P' | 'D' }> => f?.k === 'P' || f?.k === 'D';
+
+/** The site of the bay (x, y, z) of a fabric, or of it and the one beside it at `along` (0 +x, 1 +y). */
+function siteOf(f: Fabric, x: number, y: number, z: number, along?: 0 | 1): Site {
+  const bays: Array<[number, number]> = along === undefined ? [[x, y]] : [[x, y], [x + DX[along], y + DY[along]]];
+  const at = (bx: number, by: number): Pattern | undefined => (bx < 0 || by < 0 || bx >= f.X || by >= f.Y ? undefined : f.set.patterns[f.at[bx + by * f.X + z * f.X * f.Y]]);
+  const aprons: WayMouth[] = [];
+  const closed: Site['closed'] = [true, true, true, true];
+  bays.forEach(([bx, by], n) => {
+    const p = at(bx, by)!;
+    for (let d = 0; d < 4; d++) {
+      // Where its two bays meet is no side of the site.
+      if (along !== undefined && d === (n === 0 ? along : along + 2)) continue;
+      const face = p.faces[d];
+      const beside = at(bx + DX[d], by + DY[d]);
+      // Past the grid is the ground of the place, open; beside a bay, a passage only where its own side is one too.
+      const met = beside?.faces[(d + 2) % 4];
+      if (!passes(face) || (beside !== undefined && !passes(met))) continue;
+      closed[d] = false;
+      // A door beside is as wide as it is; an open side as wide as the two are.
+      let u0 = Math.max(face.u0, passes(met) ? met.u0 : 0), u1 = Math.min(face.u1, passes(met) ? met.u1 : BAY - 1);
+      if (u1 < u0) [u0, u1] = [face.u0, face.u1];
+      const o = along !== undefined && d % 2 !== along ? n * BAY : 0;
+      if (beside === undefined || face.k === 'D' || met?.k === 'D' || u1 - u0 + 1 < PROP_NARROW) aprons.push({ d, u0: u0 + o, u1: u1 + o });
+    }
+  });
+  return { x0: x * BAY, y0: y * BAY, W: along === 0 ? 2 * BAY : BAY, D: along === 1 ? 2 * BAY : BAY, storey: z, z: z * STOREY, aprons, closed };
+}
+
+/** The columns of a storey of the complex where a body stands: a floor, and air over the kerb up to a man's height. Kept as the things are put. */
+class Standing {
+  private readonly storeys = new Map<number, Uint8Array>();
+  constructor(private readonly g: PropsGrid) {}
+
+  of(storey: number): Uint8Array {
+    let out = this.storeys.get(storey);
+    if (out) return out;
+    const { X, Y, cells } = this.g;
+    const n = X * Y, z = storey * STOREY;
+    out = new Uint8Array(cells.subarray(z * n, (z + 1) * n));
+    for (let i = 0; i < n; i++) out[i] = out[i] ? 1 : 0;
+    for (let k = z + KERB; k < z + Math.min(STOREY, MAN_HEIGHT); k++) for (let i = 0; i < n; i++) if (cells[i + k * n]) out[i] = 0;
+    this.storeys.set(storey, out);
+    return out;
+  }
+}
+
+/** Where the ways round a site are looked for, in voxels: whole bays, the site's and those round it, so that what stands in the middle of a yard is gone round. */
+interface Window {
+  x: number;
+  y: number;
+  W: number;
+  D: number;
+}
+
+/** The parts a square body of side `w` moves in over a window, a number each (0 where it does not stand), by its corner. */
+function partsOf(stand: Uint8Array, GX: number, v: Window, w: number, thing?: ReadonlySet<number>): { NX: number; NY: number; part: Int32Array } {
+  const { W, D } = v;
+  const NX = Math.max(0, W - w + 1), NY = Math.max(0, D - w + 1);
+  // The sums of the columns where nobody stands, so a body's square is read at once.
+  const S = new Int32Array((W + 1) * (D + 1));
+  for (let y = 0; y < D; y++)
+    for (let x = 0; x < W; x++) {
+      const g = v.x + x + (v.y + y) * GX;
+      S[x + 1 + (y + 1) * (W + 1)] = (stand[g] && !thing?.has(g) ? 0 : 1) + S[x + (y + 1) * (W + 1)] + S[x + 1 + y * (W + 1)] - S[x + y * (W + 1)];
+    }
+  const free = (x: number, y: number) => S[x + w + (y + w) * (W + 1)] - S[x + (y + w) * (W + 1)] - S[x + w + y * (W + 1)] + S[x + y * (W + 1)] === 0;
+  const part = new Int32Array(NX * NY);
   const queue: number[] = [];
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (at(a, x, y) && free(x, y)) (seen[x + y * N] = 1), queue.push(x + y * N);
-  for (let h = 0; h < queue.length; h++) {
-    const i = queue[h], x = i % N, y = Math.floor(i / N);
-    if (at(b, x, y)) return true;
-    for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]] as const) {
-      if (nx < 0 || ny < 0 || nx >= N || ny >= N || seen[nx + ny * N] || !free(nx, ny)) continue;
-      seen[nx + ny * N] = 1;
-      queue.push(nx + ny * N);
+  let n = 0;
+  for (let s = 0; s < NX * NY; s++) {
+    if (part[s] || !free(s % NX, Math.floor(s / NX))) continue;
+    part[s] = ++n;
+    queue.length = 0;
+    queue.push(s);
+    for (let h = 0; h < queue.length; h++) {
+      const i = queue[h], x = i % NX, y = Math.floor(i / NX);
+      for (let d = 0; d < 4; d++) {
+        const nx = x + DX[d], ny = y + DY[d], j = nx + ny * NX;
+        if (nx < 0 || ny < 0 || nx >= NX || ny >= NY || part[j] || !free(nx, ny)) continue;
+        part[j] = n;
+        queue.push(j);
+      }
     }
   }
-  return false;
+  return { NX, NY, part };
 }
 
-/** The widest square body (up to `PROP_WAY`) that goes from passage `a` to `b` (0 none). */
-function wayWidth(blocked: Uint8Array, a: WayMouth, b: WayMouth): number {
-  for (let w = PROP_WAY; w > 0; w--) if (wayGoes(blocked, a, b, w)) return w;
-  return 0;
-}
-
-/**
- * The ways of a bay of passage before a model stands in it (T697): every pair of its passages one of which is as wide as `PROP_WAY` (a street's
- * or a lane's run, not only a door), with the body that went from one to the other then; what a model must leave.
- */
-interface Way {
-  a: WayMouth;
-  b: WayMouth;
-  w: number;
-}
-
-function waysOf(blocked: Uint8Array, faces: readonly Face[]): Way[] {
-  const mouths = wayMouths(faces);
-  const out: Way[] = [];
-  for (let i = 0; i < mouths.length; i++)
-    for (let j = i + 1; j < mouths.length; j++) {
-      const a = mouths[i], b = mouths[j];
-      if (a.u1 - a.u0 + 1 < PROP_WAY && b.u1 - b.u0 + 1 < PROP_WAY) continue;
-      const w = wayWidth(blocked, a, b);
-      if (w > 0) out.push({ a, b, w });
+/** For every bay of a window, the parts (`partsOf`) a body whose middle is in it moves in, with how many places it has there in each. */
+function partsIn(v: Window, w: number, p: ReturnType<typeof partsOf>): Array<Map<number, number>> {
+  const across = v.W / BAY;
+  const out = Array.from({ length: across * (v.D / BAY) }, () => new Map<number, number>());
+  for (let y = 0; y < p.NY; y++)
+    for (let x = 0; x < p.NX; x++) {
+      const n = p.part[x + y * p.NX];
+      if (!n) continue;
+      const bay = out[Math.floor((x + (w >> 1)) / BAY) + Math.floor((y + (w >> 1)) / BAY) * across];
+      bay.set(n, (bay.get(n) ?? 0) + 1);
     }
   return out;
 }
 
-/** The columns of a bay (t = 0) where something stands at a man's height over the floor `z0`, higher than a kerb. */
-function blockedColumns(cells: Uint8Array, z0: number): Uint8Array {
-  const out = new Uint8Array(BAY * BAY);
-  for (let z = z0 + KERB; z < Math.min(STOREY, z0 + MAN_HEIGHT); z++)
-    for (let i = 0; i < BAY * BAY; i++) if (cells[i + z * BAY * BAY]) out[i] = 1;
-  return out;
-}
-
-/** What stands at a man's height over a floor (voxels): the body (`BODY_H`) and a step. */
-const MAN_HEIGHT = BODY_H + 2;
-
-/** The scales a piece is tried at, the largest that holds first. */
-const PROP_SCALES = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4];
+const share = (a: ReadonlyMap<number, number>, b: ReadonlyMap<number, number>): boolean => {
+  for (const x of a.keys()) if (b.has(x)) return true;
+  return false;
+};
+/** Whether a person stands in a bay as the complex's proof wants it (`openOut`): a patch as large as its body, no rim of the bay beside. */
+const roomy = (a: ReadonlyMap<number, number>): boolean => Math.max(0, ...a.values()) >= PERSON_WAY * PERSON_WAY;
 
 /**
- * The fit of a piece in the place of a prop of a brick (t = 0), or undefined where none holds: the set's prop away, the piece set where it
- * stood, as near as the floor lets it (`placeOf`: within the band of the sides, and what it holds at a man's height off the aprons of the
- * open ones), its bottom on the prop's floor, the largest of `PROP_SCALES` that holds; only into air. It holds if the bay keeps its faces
- * (`faceKeeps`, the floor too) and the kernel's walk crosses it as before (`walkBrick`, at the universe's storey).
+ * The ways round a site before a thing stands in it, and whether they are all still there with one (its columns at a man's height): every bay of the
+ * window one stands in, the site's own with them, still has a place to stand from which one gets to every bay one got to (the complex's proof asks
+ * it of every open bay, ADR-0363). By the widest body that went: a door's width, a person's, the wanderer's.
  */
-export function propFit(set: BrickSet, b: Brick, prop: number, piece: PropPiece, storey = STOREY): PropFit | undefined {
-  const spec = b.props?.[prop];
-  if (!spec || !replaceable(b)) return undefined;
-  const key = `${set.spec.setting}|${set.patterns.length}|${b.name}|${hash32(...b.voxels.cells.subarray(0, 2048))}|${prop}|${piece.model}|${piece.X},${piece.Y},${piece.Z}|${pieceHash(piece)}|${storey}`;
-  const hit = fits.get(key);
-  if (hit !== undefined) return hit ?? undefined;
-  const made = fitNow(set, b, spec.letters, piece, storey);
-  if (fits.size >= FITS_KEPT) fits.delete(fits.keys().next().value!);
-  fits.set(key, made ?? null);
-  return made;
+class Ways {
+  private readonly v: Window;
+  private readonly had: Array<{ w: number; pairs: Array<[number, number]>; stood: number[] }>;
+  constructor(s: Site, private readonly stand: Uint8Array, private readonly GX: number, GY: number) {
+    const x = Math.max(0, s.x0 - BAY), y = Math.max(0, s.y0 - BAY);
+    this.v = { x, y, W: Math.min(GX, s.x0 + s.W + BAY) - x, D: Math.min(GY, s.y0 + s.D + BAY) - y };
+    const told = new Set<string>();
+    this.had = [PROP_WAY, PERSON_WAY, BODY_WAY].map((w) => {
+      const at = partsIn(this.v, w, partsOf(stand, GX, this.v, w));
+      const pairs: Array<[number, number]> = [];
+      // What a wider body does is not asked again of a narrower one.
+      for (let i = 0; i < at.length; i++)
+        for (let j = i + 1; j < at.length; j++) {
+          if (told.has(`${i},${j}`) || !share(at[i], at[j])) continue;
+          told.add(`${i},${j}`);
+          pairs.push([i, j]);
+        }
+      return { w, pairs, stood: w === PERSON_WAY ? at.flatMap((a, i) => (roomy(a) ? [i] : [])) : [] };
+    });
+  }
+
+  hold(thing: ReadonlySet<number>): boolean {
+    return this.had.every(({ w, pairs, stood }) => {
+      if (!pairs.length && !stood.length) return true;
+      const at = partsIn(this.v, w, partsOf(this.stand, this.GX, this.v, w, thing));
+      return stood.every((i) => roomy(at[i])) && pairs.every(([i, j]) => share(at[i], at[j]));
+    });
+  }
 }
 
-function fitNow(set: BrickSet, b: Brick, letters: string, piece: PropPiece, storey: number): PropFit | undefined {
-  const box = propBox(set.spec, b.voxels, letters);
-  if (!box) return undefined;
-  const colours = pieceColours(piece);
-  if (!colours.size || colours.size > PROP_COLOURS) return undefined;
-  const codes = new Set([...letters].map((l) => set.alphabet.indexOf(l)).filter((i) => i > 0));
-  const solid = set.alphabet.indexOf(letters[0]);
-  const base = new Uint8Array(b.voxels.cells);
-  for (let i = 0; i < base.length; i++) if (codes.has(base[i])) base[i] = 0;
-  const faces0 = [0, 1, 2, 3].map((d) => sideFace(b.voxels, d, b.indoor));
-  const floor0 = bottomFace(b.voxels);
-  const floor = propFloor(faces0);
-  const z0 = box[2];
-  const width = BAY - 2 * PROP_BAND;
-  const s0 = Math.min(1, width / piece.X, width / piece.Y, (STOREY - z0) / piece.Z);
-  const list = [...colours.values()];
-  const index = new Map([...colours.entries()].map(([c, col]) => [c, list.indexOf(col)]));
-  const centre: [number, number] = [(box[0] + box[3]) / 2, (box[1] + box[4]) / 2];
-  // A bay of passage (T697): the ways it had without the prop, which the model leaves as wide (`PROP_WAY` at most).
-  const before = PASSAGE_PLACES.has(propPlace(b)!) ? blockedColumns(base, z0) : undefined;
-  const ways = before ? waysOf(before, faces0) : [];
-  for (const k of PROP_SCALES) {
-    const sp = scaled(piece, s0 * k, index, MAN_HEIGHT);
-    const keeps = sp && ways.length ? (ox: number, oy: number) => {
-      const blocked = new Uint8Array(before!);
-      for (const [x, y] of sp.low) blocked[x + ox + (y + oy) * BAY] = 1;
-      return ways.every((w) => wayGoes(blocked, w.a, w.b, w.w));
-    } : undefined;
-    const off = sp ? placeOf(sp, floor, centre, keeps) : undefined;
-    if (!sp || !off) continue;
-    const cells = new Uint8Array(base);
-    const paint = new Uint8Array(base.length);
-    let n = 0;
-    let bx0 = BAY, by0 = BAY, bz0 = STOREY, bx1 = -1, by1 = -1, bz1 = -1;
-    for (let z = 0; z < sp.H; z++)
-      for (let y = 0; y < sp.D; y++)
-        for (let x = 0; x < sp.W; x++) {
-          const ci = sp.at(x, y, z);
-          if (ci === undefined) continue;
-          const X = off[0] + x, Y = off[1] + y, Zv = z0 + z;
-          if (Zv >= STOREY) continue;
-          const at = X + Y * BAY + Zv * BAY * BAY;
-          if (cells[at] !== 0) continue;
-          cells[at] = solid;
-          paint[at] = ci + 1;
-          n++;
-          (bx0 = Math.min(bx0, X)), (by0 = Math.min(by0, Y)), (bz0 = Math.min(bz0, Zv)), (bx1 = Math.max(bx1, X)), (by1 = Math.max(by1, Y)), (bz1 = Math.max(bz1, Zv));
-        }
-    if (!n) continue;
-    const v = new BrickVoxels(BAY, BAY, STOREY, cells);
-    if (![0, 1, 2, 3].every((d) => faceKeeps(faces0[d], sideFace(v, d, b.indoor))) || faceText(bottomFace(v)) !== faceText(floor0)) continue;
-    if (walkBrick(set, { ...b, voxels: v }, storey).length) continue;
-    return { cells, paint, colours: list, box: [bx0, by0, bz0, bx1, by1, bz1] };
+// ---------------------------------------------------------------- a thing's model, as a complex reads it
+
+/** A colour of a thing as the complex shows it: its light and its glass with it. */
+export interface PropLook {
+  color: string;
+  glow?: true;
+  alpha?: number;
+}
+
+/** What a complex reads of a piece, once: its colours (the `PROP_COLOURS` it shows most, the others the nearest of them) and its voxels at every turn. */
+interface ReadPiece {
+  looks: PropLook[];
+  /**
+   * By quarters: its footprint, its voxels as (x, y, z, 1 + its colour), its columns as [x, y, lowest, highest]; whether turned half round it stands on
+   * the same columns (`even`).
+   */
+  turns: Array<{ W: number; D: number; voxels: Int16Array; columns: Array<[number, number, number, number]>; even: boolean }>;
+}
+
+const reads = new WeakMap<Uint8Array, ReadPiece | null>();
+
+const channels = (c: string): [number, number, number] => [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16) || 0) as [number, number, number];
+const apart = (a: string, b: string): number => {
+  const [r, g, u] = channels(a), [s, h, v] = channels(b);
+  return 3 * (r - s) ** 2 + 4 * (g - h) ** 2 + 2 * (u - v) ** 2;
+};
+const sameKind = (a: PropLook, b: PropLook) => !!a.glow === !!b.glow && (a.alpha ?? 1) < 1 === (b.alpha ?? 1) < 1;
+
+/** The place in `list` of the look nearest to one, of the same kind (what gives light, what lets it through, what does neither); -1 where none is. */
+function nearestLook(list: readonly PropLook[], look: PropLook): number {
+  let best = -1, dist = Infinity;
+  list.forEach((l, i) => {
+    const d = sameKind(l, look) ? apart(l.color, look.color) : Infinity;
+    if (d < dist) (best = i), (dist = d);
+  });
+  return best;
+}
+
+function readPiece(p: FurniturePiece): ReadPiece | undefined {
+  const hit = reads.get(p.cells);
+  if (hit !== undefined) return hit ?? undefined;
+  const count = new Map<number, number>();
+  for (const c of p.cells) if (c) count.set(c, (count.get(c) ?? 0) + 1);
+  const said: Array<{ code: number; n: number; look: PropLook }> = [];
+  for (const [code, n] of count) {
+    const e = p.palette[p.alphabet[code]];
+    if (!e?.color || e.hidden) continue;
+    said.push({ code, n, look: { color: e.color.replace('#', '').slice(0, 6).toLowerCase(), ...(e.glow ? { glow: true as const } : {}), ...(typeof e.alpha === 'number' && e.alpha < 1 ? { alpha: e.alpha } : {}) } });
+  }
+  said.sort((a, b) => b.n - a.n || a.code - b.code);
+  const looks: PropLook[] = [];
+  const colour = new Map<number, number>();
+  // What gives light, then what lets it through, is never lost among the colours: they come first.
+  const rank = (l: PropLook) => (l.glow ? 0 : l.alpha !== undefined ? 1 : 2);
+  for (const s of [0, 1, 2].flatMap((r) => said.filter((x) => rank(x.look) === r))) {
+    const same = looks.findIndex((l) => l.color === s.look.color && l.alpha === s.look.alpha && l.glow === s.look.glow);
+    const near = same >= 0 ? same : looks.length < PROP_COLOURS ? looks.push(s.look) - 1 : nearestLook(looks, s.look);
+    colour.set(s.code, Math.max(0, near));
+  }
+  const list: number[] = [];
+  for (let i = 0; i < p.cells.length; i++) {
+    const c = p.cells[i] ? colour.get(p.cells[i]) : undefined;
+    if (c === undefined) continue;
+    list.push(i % p.X, Math.floor(i / p.X) % p.Y, Math.floor(i / (p.X * p.Y)), c + 1);
+  }
+  const turns = [0, 1, 2, 3].map((q) => {
+    const W = q % 2 ? p.Y : p.X, D = q % 2 ? p.X : p.Y;
+    const voxels = Int16Array.from(list);
+    const cols = new Map<number, [number, number, number, number]>();
+    for (let i = 0; i < voxels.length; i += 4) {
+      const x = list[i], y = list[i + 1], z = list[i + 2];
+      // As `turned` of furnish.ts: a quarter takes (x, y) to (Y - 1 - y, x).
+      const [tx, ty] = q === 0 ? [x, y] : q === 1 ? [p.Y - 1 - y, x] : q === 2 ? [p.X - 1 - x, p.Y - 1 - y] : [y, p.X - 1 - x];
+      voxels[i] = tx;
+      voxels[i + 1] = ty;
+      const c = cols.get(tx + ty * W);
+      if (!c) cols.set(tx + ty * W, [tx, ty, z, z]);
+      else (c[2] = Math.min(c[2], z)), (c[3] = Math.max(c[3], z));
+    }
+    const even = [...cols.values()].every(([x, y, lo, hi]) => cols.get(W - 1 - x + (D - 1 - y) * W)?.[2] === lo && cols.get(W - 1 - x + (D - 1 - y) * W)?.[3] === hi);
+    return { W, D, voxels, columns: [...cols.values()], even };
+  });
+  const out = looks.length && list.length ? { looks, turns } : null;
+  reads.set(p.cells, out);
+  return out ?? undefined;
+}
+
+// ---------------------------------------------------------------- the fit
+
+/** A thing in a site: how many quarters it is turned, where its box begins (voxels of the grid, its floor). */
+interface PropFit {
+  turn: number;
+  at: [number, number, number];
+}
+
+/** The side a thing's back is to when it is turned `q` quarters (its front is its large y, as every model's): 0 +x, 1 +y, 2 -x, 3 -y. */
+const BACK = [3, 0, 1, 2] as const;
+
+/** How far apart the positions a thing is tried at are (voxels); against either side of its site always. */
+const FIT_STEP = 4;
+/** From `lo` to `hi` by steps, both ends with them. */
+const steps = (lo: number, hi: number): number[] => (hi < lo ? [] : [...Array.from({ length: Math.ceil((hi - lo) / FIT_STEP) }, (_, i) => lo + i * FIT_STEP), hi]);
+
+/**
+ * Where a thing stands in a site (T834), or undefined where it does not: on the floor `z0` (over the bottom of the storey) the set's prop stood on,
+ * turned with its back to a closed side where the site has one (`back`) or as `h` says, against that side, or else as near as the floor lets it
+ * to where the set's prop stood (`near`, in the site); its whole footprint out of the band of the sides (`PROP_BAND`), what it holds at a man's
+ * height off the aprons of its doors (`PROP_APRON`), on a floor, all of it in air, higher than its storey too. It holds if it leaves the ways round
+ * the site as they were (`Ways`). Never made smaller.
+ */
+function propFit(grid: PropsGrid, standing: Standing, s: Site, read: ReadPiece, z0: number, near: readonly [number, number], back: boolean, h: number): PropFit | undefined {
+  const { W, D } = s;
+  const GX = grid.X, GXY = grid.X * grid.Y;
+  const bottom = s.z + z0;
+  const tallest = Math.max(...read.turns[0].columns.map((c) => c[3])) + 1;
+  if (bottom + tallest > grid.Z) return undefined;
+  // How high the air goes over the floor, column by column, and where what is at a man's height may stand.
+  const air = new Int16Array(W * D), low = new Uint8Array(W * D);
+  for (let y = PROP_BAND; y < D - PROP_BAND; y++)
+    for (let x = PROP_BAND; x < W - PROP_BAND; x++) {
+      const g = s.x0 + x + (s.y0 + y) * GX;
+      let k = 0;
+      while (k < tallest && !grid.cells[g + (bottom + k) * GXY]) k++;
+      air[x + y * W] = k;
+      low[x + y * W] = bottom > 0 && grid.cells[g + (bottom - 1) * GXY] ? 1 : 0;
+    }
+  for (const m of s.aprons) {
+    const mid = (m.u0 + m.u1) / 2;
+    const u0 = Math.max(m.u0, Math.floor(mid - PROP_APRON.half)), u1 = Math.min(m.u1, Math.ceil(mid + PROP_APRON.half - 1));
+    for (let v = 0; v < PROP_APRON.depth; v++)
+      for (let u = u0; u <= u1; u++) {
+        const [x, y] = m.d === 0 ? [W - 1 - v, u] : m.d === 2 ? [v, u] : m.d === 1 ? [u, D - 1 - v] : [u, v];
+        low[x + y * W] = 0;
+      }
+  }
+  let ways: Ways | undefined;
+  const turns = [0, 1, 2, 3].map((q) => (q + h) % 4).sort((a, b) => (back ? Number(s.closed[BACK[b]]) - Number(s.closed[BACK[a]]) : 0));
+  const shut = new Set<number>();
+  for (const q of turns) {
+    const t = read.turns[q];
+    // What shut every way turned half round shuts them all again.
+    if (t.even && shut.has((q + 2) % 4)) continue;
+    shut.add(q);
+    const wall = back && s.closed[BACK[q]] ? BACK[q] : undefined;
+    const spots: Array<{ x: number; y: number; cost: number }> = [];
+    for (const y of steps(PROP_BAND, D - PROP_BAND - t.D))
+      for (const x of steps(PROP_BAND, W - PROP_BAND - t.W)) {
+        const cx = x + (t.W - 1) / 2 - near[0], cy = y + (t.D - 1) / 2 - near[1];
+        // Against its wall first, then along it as near as it can to the place; without one, as near as it can to the place.
+        const cost = wall === undefined ? cx * cx + cy * cy : 1000 * (wall === 0 ? W - PROP_BAND - x - t.W : wall === 1 ? D - PROP_BAND - y - t.D : wall === 2 ? x - PROP_BAND : y - PROP_BAND) + Math.abs(wall % 2 ? cx : cy);
+        spots.push({ x, y, cost });
+      }
+    spots.sort((a, b) => a.cost - b.cost || a.y - b.y || a.x - b.x);
+    for (const { x, y } of spots) {
+      if (!t.columns.every(([cx, cy, lo, hi]) => (lo >= MAN_HEIGHT || low[cx + x + (cy + y) * W] === 1) && hi < air[cx + x + (cy + y) * W])) continue;
+      const thing = new Set<number>();
+      for (const [cx, cy, lo] of t.columns) if (lo < MAN_HEIGHT) thing.add(s.x0 + x + cx + (s.y0 + y + cy) * GX);
+      ways ??= new Ways(s, standing.of(s.storey), GX, grid.Y);
+      if (ways.hold(thing)) return { turn: q, at: [s.x0 + x, s.y0 + y, bottom] };
+    }
   }
   return undefined;
 }
 
-/** A prop of a bay that wears a model (T595): the bay, the prop of its brick, the kind it became, the model, its box in the complex's voxels. */
+// ---------------------------------------------------------------- the things of a complex
+
+/** A thing of a complex (T595, T834): the bay whose place it took, the prop of its brick, its key, its model, its box and its voxels in the complex's grid. */
 export interface DressedProp {
   bay: number;
   prop: number;
-  kind: BrickProp;
+  /** The bay beside it goes on into, for one of two bays. */
+  beside?: number;
+  kind: string;
   model: string;
   box: PropRecord['box'];
+  /** Its voxels in the grid (32 voxels a storey, before the stretch), and the code each had: what of it is still there at the end is the thing's. */
+  cells: number[];
+  codes: number[];
 }
 
 /**
- * What the props of a complex did (T595, T645): the props dressed with a model; the places left empty (`none`: the variant drawn was nothing,
- * or none of its variants has a model that fits); the props kept as the set had them (a kind the library does not replace, the skylight; a
- * brick of more bays).
+ * What the props of a complex did (T595, T645): the places with a thing of the universe; the places left empty (nothing was drawn, or nothing of
+ * the list with a model fits); the props kept as the set had them (the skylight; a brick of more bays).
  */
 export interface PropsRun {
   dressed: DressedProp[];
@@ -492,28 +493,41 @@ export interface PropsRun {
   kept: number;
 }
 
-/** What the complex's grid gives the props: its cells (32 voxels a storey, before the stretch), the code of a colour. */
+/** What the complex's grid gives the things: its cells (32 voxels a storey, before the stretch), the code of a colour. */
 export interface PropsGrid {
   X: number;
   Y: number;
+  Z: number;
   cells: Uint8Array;
-  /** The code of a colour of a model in the complex's palette (`Colours.code`), or undefined when no code is left. */
-  code: (key: string, name: string, colour: string) => number | undefined;
+  /** The code of a colour in the complex's palette (`Colours.look`), or undefined when no letter is left. */
+  code: (look: PropLook) => number | undefined;
 }
 
+/** What a complex says of its bays to the things that stand in them. */
+export interface PropsAt {
+  /** The bays that may have a thing (in the others the place stays empty: the complex's proof found a way one closes, complex.ts). */
+  only?: (bay: number) => boolean;
+  /** Whether the building under a bay is tall (`PROP_TALL`, a landmark). */
+  tall?: (bay: number) => boolean;
+  /** The bays nothing stands in: under a pitched roof, on the mouth of a stair of the underground. */
+  shut?: (bay: number) => boolean;
+}
+
+/** The longest side of a piece that stands in one bay, off the bands of its sides; and in two in a row. */
+const ONE_BAY = BAY - 2 * PROP_BAND, TWO_BAYS = 2 * BAY - 2 * PROP_BAND;
+
 /**
- * The props of a woven complex (T595, T645): the set's voxels of a prop are never drawn, they only say a place. Every bay of a brick whose props
- * may be replaced (`replaceable`), every prop of a kind the library replaces (`propShown`): its voxels away, and in its place a variant by place
- * and by the building's height (`propVariants`, `tall`) among those with a piece and a fit (`propFit`) and nothing, drawn by weight from the seed
- * and the bay; the model's voxels turned as the bay's pattern is. Where no model is (offline, the library without it) the place stays empty.
- * Before the two passes (as the set's prop stood). `only`: the bays whose props may wear a model (in the others the place stays empty: the
- * complex's proof found a way a model closes, complex.ts). `tall`: whether the building under a bay is tall (`PROP_TALL`, a landmark).
+ * The things of a woven complex (T595, T645, T834): the set's voxels of a prop are never drawn, they only say a place. In every bay of a brick
+ * with one (`replaceable`) the seed and the bay draw nothing (`PROP_NOTHING`) or one thing of the universe among those of that place, by weight;
+ * one that does not stand there (`propFit`) leaves its turn to the next drawn. A bay has one thing, whatever places its brick says. Where no
+ * model is (offline, a library without them) the place stays empty. Before the two passes, as the set's prop stood.
  */
-export function dressProps(set: BrickSet, w: Fabric, grid: PropsGrid, pieces: Readonly<Partial<Record<BrickProp, PropPiece>>>, seed: number, storey = STOREY, only?: (bay: number) => boolean, tall?: (bay: number) => boolean): PropsRun {
+export function dressProps(set: BrickSet, w: Fabric, grid: PropsGrid, voices: readonly PropVoice[], seed: number, o: PropsAt = {}): PropsRun {
   const out: PropsRun = { dressed: [], none: [], kept: 0 };
   const { X, Y } = w;
-  const GX = grid.X, GY = grid.Y;
-  const turned = new Map<string, { cells: BrickVoxels; paint: BrickVoxels } | undefined>();
+  const GX = grid.X, GXY = grid.X * grid.Y;
+  const places: Array<{ bay: number; prop: number }> = [];
+  // First every prop of the set away, whatever stands in its place: a thing of two bays goes where the next one had its own.
   for (let i = 0; i < w.at.length; i++) {
     const p: Pattern = set.patterns[w.at[i]];
     const b = p.brick;
@@ -522,50 +536,97 @@ export function dressProps(set: BrickSet, w: Fabric, grid: PropsGrid, pieces: Re
       out.kept += b.props.length;
       continue;
     }
-    const place = propPlace(b);
-    const bx = i % X, by = Math.floor(i / X) % Y, bz = Math.floor(i / (X * Y));
-    const at = (x: number, y: number, z: number) => bx * BAY + x + (by * BAY + y) * GX + (bz * STOREY + z) * GX * GY;
-    const high = !!tall?.(i);
-    b.props.forEach((spec, k) => {
-      if (!propShown(spec.kind)) return void out.kept++;
-      // The set's voxels of the prop away, whatever stands in its place.
-      const letters = new Set([...spec.letters].map((l) => set.alphabet.indexOf(l)).filter((c) => c > 0));
-      for (let z = 0; z < STOREY; z++) for (let y = 0; y < BAY; y++) for (let x = 0; x < BAY; x++) if (letters.has(p.voxels.cells[x + y * BAY + z * BAY * BAY])) grid.cells[at(x, y, z)] = 0;
-      const empty = () => void out.none.push({ bay: i, prop: k });
-      if (only && !only(i)) return empty();
-      const options = propVariants(spec.kind, place, high).flatMap((v): Array<{ weight: number; kind: PropChoice; piece?: PropPiece; fit?: PropFit }> => {
-        if (v.kind === 'none') return [{ weight: v.weight, kind: v.kind }];
-        const piece = pieces[v.kind];
-        const fit = piece ? propFit(set, b, k, piece, storey) : undefined;
-        return piece && fit ? [{ weight: v.weight, kind: v.kind, piece, fit }] : [];
-      });
-      const pick = pickWeighted(options, hash32(seed, 5961, i, k));
-      if (!pick || pick.kind === 'none' || !pick.piece || !pick.fit) return empty();
-      const { kind, piece, fit } = pick;
-      // The model's colours in the complex's palette: all of them, or the place stays empty.
-      const codes = fit.colours.map((c) => grid.code(`prop:${piece.model}:${c}`, PROP_WORDS[kind].name, c));
-      if (codes.some((c) => c === undefined)) return empty();
-      const tk = `${b.name}|${k}|${kind}|${p.t}`;
-      if (!turned.has(tk)) {
-        const fitV = new BrickVoxels(BAY, BAY, STOREY, fit.cells), paintV = new BrickVoxels(BAY, BAY, STOREY, fit.paint);
-        turned.set(tk, { cells: transform(fitV, p.t), paint: transform(paintV, p.t) });
+    const shown = b.props.flatMap((s, k) => (propShown(s.kind) ? [k] : []));
+    out.kept += b.props.length - shown.length;
+    if (!shown.length) continue;
+    const away = new Set(shown.flatMap((k) => [...b.props![k].letters].map((l) => set.alphabet.indexOf(l))).filter((c) => c > 0));
+    const ox = (i % X) * BAY, oy = (Math.floor(i / X) % Y) * BAY, oz = Math.floor(i / (X * Y)) * STOREY;
+    for (let n = 0; n < p.voxels.cells.length; n++) if (away.has(p.voxels.cells[n])) grid.cells[ox + (n % BAY) + (oy + (Math.floor(n / BAY) % BAY)) * GX + (oz + Math.floor(n / (BAY * BAY))) * GXY] = 0;
+    places.push({ bay: i, prop: shown[0] });
+    for (const k of shown.slice(1)) out.none.push({ bay: i, prop: k });
+  }
+  const letters = new Map<string, number>();
+  const looks: PropLook[] = [], codes: number[] = [];
+  /** The letter of a colour of a thing: one a look for the whole complex, past `PROP_LETTERS` the nearest of those. */
+  const letterOf = (l: PropLook): number | undefined => {
+    const k = `${l.color}|${l.glow ? 1 : 0}|${l.alpha ?? 1}`;
+    let c = letters.get(k);
+    if (c !== undefined) return c;
+    c = looks.length < PROP_LETTERS ? grid.code(l) : undefined;
+    if (c !== undefined) looks.push(l), codes.push(c);
+    else {
+      const n = nearestLook(looks, l);
+      if (n < 0) return undefined;
+      c = codes[n];
+    }
+    letters.set(k, c);
+    return c;
+  };
+  const standing = new Standing(grid);
+  const taken = new Set<number>();
+  const free = (i: number) => !taken.has(i) && !o.shut?.(i) && (!o.only || o.only(i));
+  for (const { bay: i, prop: k } of places) {
+    const p = set.patterns[w.at[i]];
+    const place = propPlace(p.brick)!;
+    const box = free(i) && hash32(seed, 5960, i, k) / 2 ** 32 >= PROP_NOTHING ? propBox(set.spec, p.voxels, p.brick.props![k].letters) : undefined;
+    const high = !!o.tall?.(i);
+    const left = box ? voices.filter((v) => v.places.includes(place) && (!v.tall || high) && Math.max(v.piece.X, v.piece.Y) <= TWO_BAYS && Math.min(v.piece.X, v.piece.Y) <= ONE_BAY) : [];
+    const x = i % X, y = Math.floor(i / X) % Y, z = Math.floor(i / (X * Y));
+    const h = hash32(seed, 5963, i, k) % 4;
+    let stands: DressedProp | undefined;
+    for (let n = 0; box && left.length && !stands; n++) {
+      const v = pickWeighted(left, hash32(seed, 5961, i, k, n))!;
+      left.splice(left.indexOf(v), 1);
+      const read = readPiece(v.piece);
+      if (!read) continue;
+      const near: [number, number] = [(box[0] + box[3]) / 2, (box[1] + box[4]) / 2];
+      const put = (s: Site, at: readonly [number, number], beside?: number) => {
+        const fit = propFit(grid, standing, s, read, box[2], at, !!v.back, h);
+        const thing = fit && write(grid, standing.of(z), fit, read, letterOf);
+        if (thing) stands = { bay: i, prop: k, ...(beside !== undefined ? { beside } : {}), kind: v.key, model: v.piece.model, ...thing };
+      };
+      if (Math.max(v.piece.X, v.piece.Y) <= ONE_BAY) {
+        put(siteOf(w, x, y, z), near);
+        continue;
       }
-      const t = turned.get(tk)!;
-      let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -1, y1 = -1, z1 = -1;
-      for (let z = 0; z < STOREY; z++)
-        for (let y = 0; y < BAY; y++)
-          for (let x = 0; x < BAY; x++) {
-            const c = t.paint.cells[x + y * BAY + z * BAY * BAY];
-            const g = at(x, y, z);
-            if (c && grid.cells[g] === 0) {
-              grid.cells[g] = codes[c - 1]!;
-              const gx = bx * BAY + x, gy = by * BAY + y, gz = bz * STOREY + z;
-              (x0 = Math.min(x0, gx)), (y0 = Math.min(y0, gy)), (z0 = Math.min(z0, gz)), (x1 = Math.max(x1, gx)), (y1 = Math.max(y1, gy)), (z1 = Math.max(z1, gz));
-            }
-          }
-      if (x1 < 0) return empty();
-      out.dressed.push({ bay: i, prop: k, kind, model: piece.model, box: [x0, y0, z0, x1, y1, z1] });
-    });
+      for (let e = 0; e < 4 && !stands; e++) {
+        const d = (e + h) % 4, bx = x + DX[d], by = y + DY[d];
+        if (bx < 0 || by < 0 || bx >= X || by >= Y) continue;
+        const j = bx + by * X + z * X * Y;
+        const q = set.patterns[w.at[j]];
+        // As open as its own: another open bay, the two sides one floor.
+        const a = p.faces[d], c = q.faces[(d + 2) % 4];
+        if (!openBay(q.brick) || !free(j) || a.k !== 'P' || c.k !== 'P' || a.h !== c.h) continue;
+        const ox = Math.min(x, bx), oy = Math.min(y, by);
+        put(siteOf(w, ox, oy, z, (d % 2) as 0 | 1), [near[0] + (x - ox) * BAY, near[1] + (y - oy) * BAY], j);
+      }
+    }
+    if (!stands) {
+      out.none.push({ bay: i, prop: k });
+      continue;
+    }
+    out.dressed.push(stands);
+    taken.add(i);
+    if (stands.beside !== undefined) taken.add(stands.beside);
   }
   return out;
+}
+
+/** Writes a thing in the complex's grid, and where nobody stands any more: its box, its voxels, their codes; nothing where its colours have no letter. */
+function write(grid: PropsGrid, stand: Uint8Array, fit: PropFit, read: ReadPiece, letterOf: (l: PropLook) => number | undefined): Pick<DressedProp, 'box' | 'cells' | 'codes'> | undefined {
+  const letters = read.looks.map(letterOf);
+  if (letters.some((c) => c === undefined)) return undefined;
+  const t = read.turns[fit.turn], v = t.voxels, [ax, ay, az] = fit.at;
+  const cells: number[] = [], codes: number[] = [];
+  const box: DressedProp['box'] = [Infinity, Infinity, Infinity, -1, -1, -1];
+  for (let i = 0; i < v.length; i += 4) {
+    const at = [ax + v[i], ay + v[i + 1], az + v[i + 2]];
+    const g = at[0] + at[1] * grid.X + at[2] * grid.X * grid.Y, c = letters[v[i + 3] - 1]!;
+    grid.cells[g] = c;
+    cells.push(g);
+    codes.push(c);
+    for (let a = 0; a < 3; a++) (box[a] = Math.min(box[a], at[a])), (box[a + 3] = Math.max(box[a + 3], at[a]));
+  }
+  for (const [cx, cy, lo] of t.columns) if (lo < MAN_HEIGHT) stand[ax + cx + (ay + cy) * grid.X] = 0;
+  return { box, cells, codes };
 }

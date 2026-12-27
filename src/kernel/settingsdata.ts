@@ -1,5 +1,6 @@
 // The catalogues of the settings as data (T778, ADR-0443): the themes of the Genesis, what the people of each setting ride, the furniture of the
-// rooms. They are the seed's base module `world.settings` (no `origin`), in five fields of its manifest. Here: why a field does not hold (rule 2:
+// rooms, the outdoor things a universe's own list starts from (T834, worldprops.ts). They are the seed's base module `world.settings` (no `origin`), in
+// six fields of its manifest. Here: why a field does not hold (rule 2:
 // closed values, plain words, ceilings on everything), and what a universe's copy says (`ridesOf`, `furnishingOf`), over the seed's. The themes and
 // the environments of no age are read from the bundled seed alone (themes.ts): the kernel knows of which seed it is made.
 
@@ -12,6 +13,7 @@ import { repairNature } from './nature';
 import { reservedName } from './paths';
 import { OWN_RIDES, SEED_RIDES, type RidesBySetting } from './rides';
 import { SETTINGS_FILE } from './themes';
+import { propsByThemeErrors } from './worldprops';
 import type { FileMap } from './types';
 import { VEHICLE_MEDIA } from './vehicle';
 import { wordsErrors } from './wordlists';
@@ -150,6 +152,7 @@ export const SETTINGS_FIELDS = {
   themes: themesErrors,
   timeless: timelessErrors,
   rides: ridesErrors,
+  props: propsByThemeErrors,
   furniture: furnitureErrors,
   rooms: roomsErrors,
 } as const satisfies Record<string, (raw: unknown, furniture?: unknown) => string[]>;

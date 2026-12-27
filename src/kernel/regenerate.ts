@@ -13,7 +13,8 @@ import { repairProgram, type MjNode, type MjRule } from './mj';
 import type { DeferredStep } from './deferred';
 import type { TerrainDef } from './types';
 import { procedural, sculpt, STRUCTURE_SEEDS, type SculptorAiModels, type SculptRequest, type SculptResult } from './agents/sculptor';
-import { cellarFor, commonHouseModel, GENERIC, hasCellar, MEDIUM_HOUSE, modelSize } from './modeldirector';
+import { cellarFor, commonHouseModel, GENERIC, hasCellar, MEDIUM_HOUSE, modelSize, propRequest } from './modeldirector';
+import { propModelId, propsOf, type WorldProp } from './worldprops';
 import { cellarOf } from './forms';
 import { LARGE_LOT, SMALL_LOT } from './stamps';
 import { readStrata, sampleLotStrata, strataDepthOf, type LotStratum } from './strata';
@@ -99,7 +100,7 @@ export function kernelModel(id: string, info: Pick<ModelInfo, 'class' | 'sound'>
 
 /** Who wears a model of the library: a module, an item, a structure of a plan, the world's common houses. */
 export interface Wearer {
-  kind: 'module' | 'item' | 'structure' | 'house';
+  kind: 'module' | 'item' | 'structure' | 'house' | 'prop';
   /** The name of who wears it (a structure: its concept; the common houses: their description). */
   name: string;
   look?: string;
@@ -112,6 +113,8 @@ export interface Wearer {
   strata?: LotStratum[];
   /** A module that is a vehicle (T573): what it moves on, so its model is sculpted again of the class of its medium. */
   vehicle?: VehicleMedium;
+  /** An outdoor thing of the universe (T834), as its list says it: its measure, its places, whether it gives light. */
+  prop?: WorldProp;
 }
 
 /** The models the world wears and who wears them: the modules (but the wanderers' bodies), the items, the plans' structures, the common houses. */
@@ -155,6 +158,9 @@ export function wearersOf(k: Kernel, chunks: readonly PlannedChunk[]): Map<strin
   const house = k.commonHouse();
   // The common houses of every kind of lot (T718: the Medium of the lots under 7 too), where the library has them.
   if (house) for (const kind of ['structure', MEDIUM_HOUSE, 'building']) add(commonHouseModel(house, kind), { kind: 'house', name: house });
+  // The outdoor things of its towns (T834), as its list says them.
+  const setting = k.complexModule()?.setting;
+  if (setting) for (const t of propsOf(k.files, setting)) add(propModelId(setting, t.key), { kind: 'prop', name: t.name, look: t.look, prop: t });
   return out;
 }
 
@@ -177,6 +183,8 @@ export function requestOf(id: string, info: ModelInfo, wearers: readonly Wearer[
   // A vehicle's model is of the class of its medium (T573): the «gozzo» of `neapolis`, a structure before, is sculpted again as a vessel.
   const ride = wearers.find((w) => w.kind === 'module' && w.vehicle)?.vehicle;
   if (ride && !vehicleWears(ride, info.class)) return requestOf(id, { ...info, class: vehicleClassFor(ride, info.class) }, wearers);
+  const thing = wearers.find((w) => w.prop)?.prop;
+  if (thing) return propRequest(id, thing);
   const cls = classOf(info.class);
   const size = sizeOf(info.size)?.id;
   const taglia = size && size !== cls?.taglia ? size : undefined;

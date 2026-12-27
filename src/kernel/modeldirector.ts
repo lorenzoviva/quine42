@@ -24,7 +24,8 @@ import { vehicleSpecOf } from './vehicle';
 import { COUNCIL_ORIGINS, vehicleClassFor } from './vehicleclaim';
 import { isComplexModel } from './complex';
 import { structureStoreys } from './massing';
-import { PROP_CLASS, PROP_WORDS, propModelId, wantedProps } from './complexprops';
+import { placesOf } from './complexprops';
+import { propModelId, propsFor, propsOf, tooSmall, type WorldProp } from './worldprops';
 
 /**
  * The classes whose missing models may wear one of the library before the Sculptor is asked (T349, ADR-0157 §4.1, D45.2): furniture,
@@ -140,6 +141,26 @@ export function bySpecialty<T>(reqs: readonly T[], trade: (r: T) => string, last
   return [...groups.values()].flat();
 }
 
+/** What the Sculptor is asked for an outdoor thing of the universe (T834): its look, in the box of its measure; a model of the library only if the Artist approved it. */
+export const propRequest = (id: string, t: WorldProp): SculptRequest => ({
+  id,
+  nome: t.name,
+  aspetto: t.look,
+  classe: t.class,
+  contesto: `outdoors in the towns of this world (${t.places.join(', ')})`,
+  tiles: [...t.tiles],
+  ...(t.light ? { light: true } : {}),
+  approved: true,
+});
+
+/** Whether a model's box (tiles) is about the measure a thing asks for (T834): its sides within half a tile, or a third more, its height at least most of it. */
+const likeMeasure = (want: readonly [number, number, number], box: readonly [number, number, number] | undefined): boolean => {
+  if (!box) return false;
+  const [long, short] = [Math.max(box[0], box[1]), Math.min(box[0], box[1])];
+  const near = (has: number, asked: number) => has >= asked - 0.5 && has <= Math.max(asked + 0.5, asked * 1.34);
+  return near(long, want[0]) && near(short, want[1]) && !tooSmall({ tiles: [...want] }, box);
+};
+
 export class ModelDirector {
   private busy = false;
   /** The request being sculpted now, while `busy` (T676b: `free` leaves it to the Sculptor). */
@@ -247,14 +268,15 @@ export class ModelDirector {
         : `${s.concept}: built landscape nobody enters, with no door${place ? `, at «${place.name}» (${place.description})` : ''}`;
       out.push({ ...(storeys ? { storeys } : {}), id: s.model!, nome: s.concept, shareWith: [...new Set([...structureSiblings(s.concept), ...known])].filter((x) => x !== s.model), aspetto, classe: s.class, ...(s.size ? { taglia: s.size } : {}), contesto: place?.name, ...(enters && s.model!.startsWith(COMMON_HOUSE) ? { dwelling: true } : {}), ...(cellar ? { cellar } : {}), ...(strata.length ? { strata } : {}) });
     }
-    // The props of the complexes from their tags (T595, ADR-0302): once a complex stands in reach, the models of the library its bricks' props
-    // wear (the Artist's, by `model.reuse`, or sculpted if none fits), a kind and its variants by place.
+    // The outdoor things of the universe for the places of its complexes (T595, T834): once a complex stands in reach, the models of its list, each in
+    // the box its measure says (the Artist's, by `model.reuse`, or sculpted if none fits). One the library has too small for its thing (the bench of
+    // one tile for three people) is asked anew, under the same id, and stands as it is meanwhile.
     const complexes = k.complexModule();
     if (complexes && structures.some(({ id }) => isComplexModel((k.ecs.get(id, 'structure') as { model?: string } | undefined)?.model)))
-      for (const kind of wantedProps(complexes.spec.bricks)) {
-        const id = propModelId(complexes.setting, kind);
-        if (!lacks(id)) continue;
-        out.push({ id, nome: PROP_WORDS[kind].name, aspetto: `${PROP_WORDS[kind].look}, as the quarters of this world have it`, classe: PROP_CLASS[kind]!, contesto: 'nei cortili, nei giardini, sui terrazzi e lungo le strade dei quartieri', approved: true });
+      for (const t of propsFor(propsOf(k.files, complexes.setting), placesOf(complexes.spec.bricks))) {
+        const id = propModelId(complexes.setting, t.key);
+        if (this.skip.has(id) || (k.forms.info(id) ? !tooSmall(t, k.forms.modelTiles(id)) : !lacks(id))) continue;
+        out.push(propRequest(id, t));
       }
     for (const [code, t] of Object.entries(k.palette)) {
       if (code === '?' || !lacks(t.model)) continue;
@@ -328,6 +350,8 @@ export class ModelDirector {
       if (id === req.id || id === REUSE_NEW || info.class !== req.classe || info.sound || /^(corona-|schermo-|circuito-|part-)/.test(id) || isSettingGeneric(id)) return false;
       if (req.cellar && !cellarOf(info)) return false;
       if (req.approved && (info.score ?? (GENERIC.has(id) ? EXAMPLE_SCORE : 0)) < EXAMPLE_SCORE) return false;
+      // A thing with a measure of its own (T834) wears only what is about as large: never the bench of one tile for three people.
+      if (req.tiles && !likeMeasure(req.tiles, k.forms.modelTiles(id))) return false;
       return k.forms.usable(id);
     });
     if (req.classe === 'structure') k.ensureStructureFloors(eligible.map(([id]) => id));

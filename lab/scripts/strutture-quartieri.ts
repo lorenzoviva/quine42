@@ -10,8 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { bundledFiles } from '../../src/kernel/bundle';
 import { buildComplex, complexModules, moduleFiles, runMassing, type ComplexResult } from '../../src/kernel/complex';
-import { PROP_CLASS, wantedProps, type PropPiece } from '../../src/kernel/complexprops';
-import type { BrickProp } from '../../src/kernel/bricks';
+import { placesOf, type PropPiece, type PropVoice } from '../../src/kernel/complexprops';
+import { propsFor, propsOf } from '../../src/kernel/worldprops';
 import { Forms, InlineRunner } from '../../src/kernel/forms';
 import { furniturePiece } from '../../src/kernel/furnish';
 import { DEFAULT_RENDER, render, sheet, shrink, type Picture } from '../../src/mj/photo';
@@ -39,11 +39,9 @@ const write = (pic: Picture, name: string) => {
 };
 const pct = (v: number) => `${Math.round(v * 100)} %`;
 
-/** The seed's hand-made model of a prop's class, as a piece at the set's density (what an approved model of the library would give). */
+/** The seed's hand-made model of a class, as a piece at the set's density (what an approved model of the library would give). */
 const pieces = new Map<string, PropPiece | undefined>();
-function seedPiece(kind: BrickProp): PropPiece | undefined {
-  const cls = PROP_CLASS[kind];
-  if (!cls) return undefined;
+function seedPiece(cls: string): PropPiece | undefined {
   if (!pieces.has(cls)) {
     const q = forms.request(cls, 1, undefined, { bare: true });
     const p = q ? furniturePiece(cls, q, 16) : undefined;
@@ -78,12 +76,11 @@ for (const mod of mods) {
     console.log(`${mod.setting} «${q.concept}» (${q.name}): ${buildings} edifici su ${seeds.length} semi; ${Object.entries(drawn).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t} ${pct(n / buildings)} (peso ${pct((q.typologies[t] ?? 0) / total)})`).join(', ')}; lati fra edifici ${sides}, con la stessa tipologia ${same}`);
   }
   // The props: a block (or the lot) dressed with the seed's models of their classes.
-  const kinds = wantedProps(mod.spec.bricks);
-  const given: Partial<Record<BrickProp, PropPiece>> = {};
-  for (const k of kinds) {
-    const p = seedPiece(k);
-    if (p) given[k] = p;
-  }
+  const kinds = propsFor(propsOf(files, mod.setting), placesOf(mod.spec.bricks));
+  const given: PropVoice[] = kinds.flatMap((t) => {
+    const piece = seedPiece(t.class);
+    return piece ? [{ key: t.key, places: t.places, weight: t.weight ?? 1, piece }] : [];
+  });
   const massing = mod.massings.find((m) => m.ground === 'block') ?? mod.massings[0];
   const bare = buildComplex(mod, mf, massing.name, 1);
   const r: ComplexResult = buildComplex(mod, mf, massing.name, 1, { props: given });
@@ -94,7 +91,7 @@ for (const mod of mods) {
       const k = p.model ? p.kind : `${p.kind} (del set)`;
       (byPlace[place] ??= {})[k] = (byPlace[place][k] ?? 0) + 1;
     }
-  setting.props = { kinds, massing: massing.name, seed: r.info.seed, ...r.info.props, byPlace, proof: r.info.proof, ms: Math.round(r.ms.total) };
+  setting.props = { kinds: kinds.map((t) => t.key), massing: massing.name, seed: r.info.seed, ...r.info.props, byPlace, proof: r.info.proof, ms: Math.round(r.ms.total) };
   console.log(`${mod.setting} ${massing.name}: props vestiti ${r.info.props?.dressed}, del set ${r.info.props?.kept}; per posto ${JSON.stringify(byPlace)}; collaudo: stanze a terra fuori ${r.info.proof.groundOut.length}, solo il grafo ${r.info.proof.onlyGraph.length}; ${Math.round(r.ms.total)} ms`);
   if (photos) {
     const view = (x: ComplexResult) => shrink(shot(x.grid, x.palette, 0), 620);
