@@ -262,7 +262,16 @@ export function seatSpots(input: SpotsInput): SeatSpot[] {
   const bridges = new Set(ground.bridges);
   const out: SeatSpot[] = [];
   const ruled = new Map<string, readonly SpotRule[]>();
-  for (const [i, { place, dx, dy, sides }] of standTiles(input, clear)) {
+  const stand = standTiles(input, clear);
+  // The way of a turn is a stair of tiles, and each step an inner corner (T835): a node has one corner a quadrant, the nearest to it, not a sign a step.
+  const corners = new Map<string, { i: number; d: number }>();
+  for (const [i, { place, dx, dy }] of stand)
+    if (place === 'corner') {
+      const d = Math.abs((dx > 0 ? S - 1 : 0) - (i % S)) + Math.abs((dy > 0 ? S - 1 : 0) - Math.floor(i / S));
+      if (d < (corners.get(`${dx},${dy}`)?.d ?? Infinity)) corners.set(`${dx},${dy}`, { i, d });
+    }
+  for (const [i, { place, dx, dy, sides }] of stand) {
+    if (place === 'corner' && corners.get(`${dx},${dy}`)!.i !== i) continue;
     const c = i % S, r = Math.floor(i / S);
     const net = ground.nets[ground.net[i] - 1];
     if (net === undefined) continue;

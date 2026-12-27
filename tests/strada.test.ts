@@ -11,7 +11,7 @@ import { libraryDeficits, WAYS_TARGET, type LibraryState } from '../src/kernel/l
 import { MockAiModels } from '../src/kernel/ai/mock';
 import type { TextCall } from '../src/kernel/ai/models';
 import { Kernel } from '../src/kernel/kernel';
-import { cornerWork, DEFAULT_SPOTS, shownWords, SPOT_FREE, standTiles } from '../src/kernel/netspots';
+import { cornerWork, DEFAULT_SPOTS, seatSpots, shownWords, SPOT_FREE, standTiles } from '../src/kernel/netspots';
 import { memoryStore } from '../src/kernel/repo';
 import { instanceSeed } from '../src/kernel/rng';
 import { bareName, boardFor, boardsOf, pacesTo, SIGN_LINES, SIGN_REACH, signLines, signText, waysKnown, type Landmark } from '../src/kernel/signposts';
@@ -110,6 +110,16 @@ describe('sul cordolo', () => {
     for (const c of [8, 9, 10]) expect(door.has(2 * S + c)).toBe(false);
     expect(kerbRow(S, door, 2 * S + 7, 3, new Set())).toEqual([2 * S + 5, 2 * S + 6, 2 * S + 7]);
     expect([0.5, 1, 1.5, 2, 3].map(tilesTaken)).toEqual([1, 1, 2, 2, 3]);
+  });
+
+  it('una curva fa una scala di caselle, e ogni gradino è un angolo: il cartello è uno solo, non uno a gradino', () => {
+    const g = ground();
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) (g.held.add(r * S + c), (g.net[r * S + c] = 1), (g.nodes[r * S + c] = 1), (g.strips[r * S + c] = STRIPS.indexOf((c + r < 6 ? 'roadway' : 'sidewalk') as StripKind) + 1));
+    const steps = [...standTiles({ size: S, ground: g, doors: [] })].filter(([, t]) => t.place === 'corner');
+    expect(steps.length).toBeGreaterThan(2);
+    const spots = seatSpots({ size: S, cx: 0, cy: 0, seed: 1, ground: g, rules: () => DEFAULT_SPOTS, doors: [] }).filter((s) => s.place === 'corner');
+    expect(spots).toHaveLength(1);
+    expect(steps.map(([i]) => i)).toContain(spots[0].tile);
   });
 
   it('di spalle alla carreggiata, appoggiata al cordolo: un corpo e mezzo libero dietro ogni cosa del seme', () => {
