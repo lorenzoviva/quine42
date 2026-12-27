@@ -5370,3 +5370,4 @@
   - hydrogen (Gemini 4 Hydrogen): 1 posto libero · 5 ore: avanzo 84 %, reset 2026-12-27T15:29Z · settimana: avanzo 2 %, reset 2026-12-29T05:08Z
     - T849 · Pipeline: un task appena svegliato dalla fine del suo coman… (p3, stima 1 % → 2.5 % col piano, costo 5 ore 8.3 %): sfora la settimana: stima 2.5 %, avanzo 2 % (riserva tolta), reset 2026-12-29T05:08Z: solo con --rischio
 - [2026-12-27T13:03:23.416Z] lancio T849 su hydrogen (Gemini 4 Hydrogen, sforzo high) in H:\projects\rune\.claude\worktrees\t849 — lancia, rischio preso: sfora la settimana: stima 2.5 %, avanzo 2 % (riserva tolta), reset 2026-12-29T05:08Z
+- [2026-12-27T13:03:39.259Z] orchestratore: epoca 1305 su claude (contesto a 41 % della finestra)

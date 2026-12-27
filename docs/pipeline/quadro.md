@@ -3,7 +3,7 @@
 > La fotografia che l'orchestratore riscrive e che chi lo sostituisce legge per prima (`orchestra.md`, punto 7): sotto le 75 righe e i 10 000 caratteri, niente diario.
 > Gli eventi sono in [`orchestrazione.md`](orchestrazione.md).
 
-Aggiornato il 27/12/2026 alle 14:05 CET, epoca 1304 (claude). Crediti: vedi `stato`.
+Aggiornato il 27/12/2026 alle 14:06 CET, epoca 1305 (claude). Crediti: vedi `stato`.
 
 ## Stato attuale
 
@@ -20,7 +20,7 @@ Aggiornato il 27/12/2026 alle 14:05 CET, epoca 1304 (claude). Crediti: vedi `sta
 ## Pronti e priorità
 
 - **Lo step 47 è la priorità** (`T828`-`T842`, approvati, dalle note della run 5: `docs/userchats/to-do-2026-12-26.md`), con una scadenza: **la run 6 pronta entro la sera del 30**, perché il credito API scade il 1° gennaio.
-- **Su Claude, in corso, tutti e due alla suite finale:** `T795` (impianti e ipogei del Concilio, `extra`), verso le 14:15; `T833` (i mezzi di terra, `max`), verso le 15:15.
+- **Su Claude, in corso, tutti e due alla suite finale:** `T795` (impianti e ipogei del Concilio, `extra`), partita alle 13:24, verso le 14:15; `T833` (i mezzi di terra, `max`), in coda dietro di lei, verso le 15:15.
 - **Il riavvio è prenotato** (`riavvia --dopo T849`, 14:02): finché `T795` e `T833` non finiscono e `T849` non è nel base non parte altro, nemmeno sul posto libero. Integra i tre man mano. Subito dopo il riavvio `lancia T835 --rischio` e `lancia T828 --rischio`. Se alle 16:20 `T833` è ancora lontano dalla fine: `riavvia --annulla`, `lancia T828 --rischio`, e il riavvio aspetta il prossimo paio vicino. Lo stesso se `T849` resta fermo sulla settimana di Gemini: `T847` da solo basta, il riavvio si dà senza di lui.
 - **L'ordine su Claude:** su un posto `T833`, `T835`, `T839` (il traffico), `T789`; sull'altro `T795`, `T828`, `T813`, `T838`, `T836`, `T823`. **Tutti prima di `T840`** (autore, 27/12: i mondi si rifanno una volta sola): circa 20 ore dalle 11:30 del 27, se non ci sono fermate. `T845` (la gente sale le scale, approvato il 27) accanto a `T840`, che non lo aspetta. `T840` (i tre mondi nuovi al posto dei vecchi) parte entro il **29 a mezzogiorno**; poi `T841` (le altre tre Genesi, 6 ore l'una) e `T842` (la run 6).
 - **Su `hydrogen`:** `T847` (la ripresa dopo la rete) è nel base e vale dal riavvio; `T849`, dalle 14:03, ne chiude un buco: per 2-30 secondi dopo la fine di una suite il task svegliato sembrava ancora fermo, e il controllo (ogni 60 s) lo avrebbe fermato. Poi niente su Gemini fino al 29/12: resta il 3 %, e `neon` consuma da 2 a 6 volte la stima.
@@ -48,5 +48,5 @@ Aggiornato il 27/12/2026 alle 14:05 CET, epoca 1304 (claude). Crediti: vedi `sta
 
 ## Ultime 2 epoche
 
-- **1303 (claude):** `T848` nel base (3,8 GB tornati liberi su C:); l'autore ha approvato `T845` e `T847` dalla pagina (domande 13 e 15, A), lanciato `T847`.
 - **1304 (claude):** `T847` nel base, scritto e lanciato `T849` che lo completa, riavvio prenotato.
+- **1305 (claude):** controllati i tre task in corso, tutti vivi; niente da decidere fino alla fine di `T795`.
