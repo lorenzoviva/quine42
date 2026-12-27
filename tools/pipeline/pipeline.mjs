@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Generator, setGeneratorSwitch, withoutApiKeys } from './generatore.mjs';
-import { checkNetwork, confirmNetworkUp, describeNetwork, isNetworkDown, netKeyOf, networkEntry, networkError, readNetworkState, recordNetworkDown } from './rete.mjs';
+import { checkNetwork, confirmNetworkUp, describeNetwork, isNetworkDown, netKeyOf, networkEntry, networkError, probeKey, probeNetwork, readNetworkState, recordNetworkDown } from './rete.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'));
 export const REPO = path.resolve(HERE, '..', '..');
@@ -44,15 +44,31 @@ export const GENERATOR_HISTORY = path.join(STATE_DIR, 'generatore-storia.jsonl')
 export const generatorOf = (opts = {}) => new Generator({ config: CONFIG, stateFile: GENERATOR_STATE, switchFile: GENERATOR_SWITCH, historyFile: GENERATOR_HISTORY, reportFile: REPORT, repo: REPO, logs: LOGS, kill: killTree, isAlive: alive, say, ...opts });
 const RESUME = 'Ti sei fermato in questo punto, riprendi.';
 export const RESUME_STALLED = 'Ti sei fermato sul limite mentre aspettavi un comando in sottofondo o un sottoagente; al reset la pipeline ha fermato il processo di prima (il comando in sottofondo e i sottoagenti di prima sono stati fermati e vanno rilanciati se servono). Controlla lo stato del lavoro e riprendi.';
+export const RESUME_STALLED_NETWORK = 'Ti sei fermato su un errore di rete mentre aspettavi un comando in sottofondo o un sottoagente; al ritorno della rete la pipeline ha fermato il processo di prima (il comando in sottofondo e i sottoagenti di prima sono stati fermati e vanno rilanciati se servono). Controlla lo stato del lavoro e riprendi.';
+/** Builds the `--resume` prompt after a background network stall, naming any released turns and commands. */
+export function resumeNetworkPrompt(released = []) {
+  const items = released.map((x) => (x.comando ? `turno ${x.kind} (${x.comando})` : `turno ${x.kind}`));
+  if (!items.length) return RESUME_STALLED_NETWORK;
+  return `Ti sei fermato su un errore di rete mentre aspettavi un comando in sottofondo o un sottoagente; al ritorno della rete la pipeline ha fermato il processo di prima (sono stati fermati il comando in sottofondo, i sottoagenti di prima e: ${items.join(', ')}; vanno rilanciati se servono). Controlla lo stato del lavoro e riprendi.`;
+}
 export const CONVERSATION_TAIL_BYTES = 256 * 1024;
 /** Margin after `usageLimit` before waking a Claude task stuck on a background command (+1 min in `usageLimit` → 3 min after `resets 10pm`, 2 min after an epoch). */
 export const STALLED_LIMIT_MARGIN_MS = 2 * 60_000;
-const stalledLimitMarginMs = () => {
-  const raw = process.env.PIPELINE_LIMITE_MARGINE_MS;
-  if (raw === undefined || raw === '') return STALLED_LIMIT_MARGIN_MS;
+/** Wait after network recovery before waking a Claude task stuck on a background command (3 minutes). */
+export const STALLED_NETWORK_WAIT_MS = 3 * 60_000;
+/** Maximum time stuck on a synthetic network error before resuming even if holding/waiting on a self-ending turn (2 hours). */
+export const STALLED_NETWORK_MAX_WAIT_MS = 2 * 3_600_000;
+/** Turn kinds whose background command terminates on its own and wakes the agent. */
+export const SELF_ENDING_TURNS = new Set(['test', 'typecheck', 'build']);
+const readMsOverride = (name, fallback) => {
+  const raw = process.env[name];
+  if (raw === undefined || raw === '') return fallback;
   const n = Number(raw);
-  return Number.isFinite(n) && n >= 0 ? n : STALLED_LIMIT_MARGIN_MS;
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
 };
+const stalledLimitMarginMs = () => readMsOverride('PIPELINE_LIMITE_MARGINE_MS', STALLED_LIMIT_MARGIN_MS);
+const stalledNetworkWaitMs = () => readMsOverride('PIPELINE_RETE_MARGINE_MS', STALLED_NETWORK_WAIT_MS);
+const stalledNetworkMaxWaitMs = () => readMsOverride('PIPELINE_RETE_MAX_MS', STALLED_NETWORK_MAX_WAIT_MS);
 
 export const readJson = (file, fallback) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return fallback; } };
 export const writeJson = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(data, null, 2) + '\n'); };
@@ -1044,6 +1060,7 @@ export function writePlan(queues, budget, opts) {
   const runNote = (t) => {
     const r = runs[t.id];
     if (r?.stato === 'in corso' && r.limiteInCorso?.fino) return ` (fermo sul limite, riprende dopo le ${formatLocalClock(r.limiteInCorso.fino, nowMs)})`;
+    if (r?.stato === 'in corso' && r.reteInCorso) return ' (fermo per la rete, riprende quando torna)';
     if (r?.stato === 'sospeso' && r.motivoSospensione === 'guardia') {
       const when = r.fermoFino ? ` al reset delle ${formatClockHM(r.fermoFino, nowMs)}` : ' al reset';
       return ` (sospeso dalla guardia finestra, riprende${when})`;
@@ -1585,13 +1602,7 @@ export function readFileTail(file, maxBytes = CONVERSATION_TAIL_BYTES) {
   }
 }
 
-/**
- * Recognises a Claude CLI session stuck on a usage limit while a background command keeps the process alive (ADR-0418).
- * Reads only the tail text of its `.jsonl`: it is stuck iff the last non-sidechain `assistant` entry was written by the CLI
- * itself (`message.model === "<synthetic>"`), its text passes `usageLimit`, and no model work followed. Never matches model
- * answers or tool results (T423). The reset time is computed from that entry's `timestamp`, never from now.
- */
-export function syntheticLimitFromTail(text, { marginMs = stalledLimitMarginMs(), fallbackFrom } = {}) {
+function lastSyntheticAssistant(text) {
   let lastAssistant;
   for (const raw of String(text ?? '').split(/\r?\n/)) {
     const line = raw.trim();
@@ -1616,18 +1627,61 @@ export function syntheticLimitFromTail(text, { marginMs = stalledLimitMarginMs()
   const ts = typeof lastAssistant.timestamp === 'string' && !Number.isNaN(Date.parse(lastAssistant.timestamp))
     ? lastAssistant.timestamp
     : undefined;
-  const from = ts ? new Date(ts) : (fallbackFrom instanceof Date ? fallbackFrom : new Date());
-  const resetAt = usageLimit(msgText, from);
+  return { entry: lastAssistant, msgText, ts };
+}
+
+/**
+ * Recognises a Claude CLI session stuck on a usage limit while a background command keeps the process alive (ADR-0418).
+ * Reads only the tail text of its `.jsonl`: it is stuck iff the last non-sidechain `assistant` entry was written by the CLI
+ * itself (`message.model === "<synthetic>"`), its text passes `usageLimit`, and no model work followed. Never matches model
+ * answers or tool results (T423). The reset time is computed from that entry's `timestamp`, never from now.
+ */
+export function syntheticLimitFromTail(text, { marginMs = stalledLimitMarginMs(), fallbackFrom } = {}) {
+  const syn = lastSyntheticAssistant(text);
+  if (!syn) return undefined;
+  const from = syn.ts ? new Date(syn.ts) : (fallbackFrom instanceof Date ? fallbackFrom : new Date());
+  const resetAt = usageLimit(syn.msgText, from);
   if (!resetAt) return undefined;
   const resumeAt = new Date(resetAt.getTime() + marginMs);
-  const chiave = lastAssistant.uuid || `${ts ?? ''}|${msgText.trim().slice(0, 120)}`;
+  const chiave = syn.entry.uuid || `${syn.ts ?? ''}|${syn.msgText.trim().slice(0, 120)}`;
   return {
     chiave,
-    dal: ts ?? from.toISOString(),
+    dal: syn.ts ?? from.toISOString(),
     reset: resetAt.toISOString(),
     riprendiDopo: resumeAt.toISOString(),
-    testo: msgText.trim().slice(0, 200),
+    testo: syn.msgText.trim().slice(0, 200),
   };
+}
+
+/**
+ * Recognises a Claude CLI session stuck on a network error while a background command keeps the process alive (T847).
+ * Reads only the tail text of its `.jsonl`: it is stuck iff the last non-sidechain `assistant` entry was written by the CLI
+ * itself (`message.model === "<synthetic>"`), its text passes `networkError` (and not `usageLimit`), and no model work
+ * followed. Never matches model answers or tool results (T423).
+ */
+export function syntheticNetworkFromTail(text, { fallbackFrom } = {}) {
+  const syn = lastSyntheticAssistant(text);
+  if (!syn) return undefined;
+  const from = syn.ts ? new Date(syn.ts) : (fallbackFrom instanceof Date ? fallbackFrom : new Date());
+  if (usageLimit(syn.msgText, from)) return undefined;
+  const motivo = networkError(syn.msgText);
+  if (!motivo) return undefined;
+  const chiave = syn.entry.uuid || `${syn.ts ?? ''}|${syn.msgText.trim().slice(0, 120)}`;
+  return {
+    chiave,
+    dal: syn.ts ?? from.toISOString(),
+    motivo,
+    testo: syn.msgText.trim().slice(0, 200),
+  };
+}
+
+/** Recognises either a usage-limit or network synthetic stall in the tail of a Claude `.jsonl` transcript. */
+export function syntheticStallFromTail(text, opts = {}) {
+  const limit = syntheticLimitFromTail(text, opts);
+  if (limit) return { tipo: 'limite', ...limit };
+  const net = syntheticNetworkFromTail(text, opts);
+  if (net) return { tipo: 'rete', ...net };
+  return undefined;
 }
 
 /** Finds the Claude `.jsonl` transcript file for a running task (local test folder first, then `~/.claude/projects/`). */
@@ -1641,14 +1695,20 @@ export function claudeConversationPath(run, { stateDir = STATE_DIR, home = proce
   return { file, sessione: run.sessione ?? found.sessione };
 }
 
-/** Inspects only the tail of a Claude `.jsonl` file and returns the active synthetic limit, if any. */
-export function conversationLimit(file, { tailBytes = CONVERSATION_TAIL_BYTES, marginMs = stalledLimitMarginMs() } = {}) {
+/** Inspects only the tail of a Claude `.jsonl` file and returns the active synthetic stall (limit or network), if any. */
+export function conversationStall(file, { tailBytes = CONVERSATION_TAIL_BYTES, marginMs = stalledLimitMarginMs() } = {}) {
   if (!file || !fs.existsSync(file)) return undefined;
   const tail = readFileTail(file, tailBytes);
   if (!tail) return undefined;
   let fallbackFrom;
   try { fallbackFrom = fs.statSync(file).mtime; } catch { fallbackFrom = undefined; }
-  return syntheticLimitFromTail(tail, { marginMs, fallbackFrom });
+  return syntheticStallFromTail(tail, { marginMs, fallbackFrom });
+}
+
+/** Inspects only the tail of a Claude `.jsonl` file and returns the active synthetic limit, if any. */
+export function conversationLimit(file, opts) {
+  const hit = conversationStall(file, opts);
+  return hit?.tipo === 'limite' ? hit : undefined;
 }
 
 /** Lines printed by `stato` for running tasks currently stuck on a usage limit while waiting on a background command. */
@@ -1656,6 +1716,13 @@ export function stalledLimitLines(runs = {}, nowMs = Date.now()) {
   return Object.values(runs)
     .filter((r) => r?.stato === 'in corso' && r.limiteInCorso?.fino)
     .map((r) => `${r.id}: fermo sul limite, riprende dopo le ${formatLocalClock(r.limiteInCorso.fino, nowMs)}`);
+}
+
+/** Lines printed by `stato` for running tasks currently stuck on a network error while waiting on a background command. */
+export function stalledNetworkLines(runs = {}) {
+  return Object.values(runs)
+    .filter((r) => r?.stato === 'in corso' && r.reteInCorso)
+    .map((r) => `${r.id}: fermo per la rete, riprende quando torna`);
 }
 
 /** Lines printed by `stato` for tasks suspended by the 5-hour window guard (`motivoSospensione === 'guardia'`, ADR-0438). */
@@ -1738,6 +1805,7 @@ export async function checkWindowGuard({
         pid: undefined,
       });
       delete victim.limiteInCorso;
+      delete victim.reteInCorso;
       saveRuns(victim.id);
       if (oldPid && kill) kill(oldPid);
       const released = releaseTaskTurns(victim.id, { dir: lock, ...(kill ? { kill } : {}), isAlive });
@@ -1768,10 +1836,13 @@ export function canResumeStalled(prov, budget, { config = CONFIG, nowMs = Date.n
 /**
  * Checks every running Claude task at each cycle of `esegui`:
  * 1. Reads only the tail of its `.jsonl` transcript (`conversationFiles`).
- * 2. If stuck on a synthetic limit, records `run.limiteInCorso` and logs once to the diary.
- * 3. If the model resumed on its own, clears `run.limiteInCorso` and leaves it untouched.
- * 4. Once the reset + margin has passed and credits are back, calls `relaunchRun` to stop the process tree, release any
- *    turns it held/queued, and resume the same conversation with `--resume` without re-entering the queue.
+ * 2. If stuck on a synthetic usage limit or network error, records `run.limiteInCorso` / `run.reteInCorso` and logs once
+ *    to the diary while keeping its slot and account place.
+ * 3. If the model resumed on its own, clears `run.limiteInCorso` / `run.reteInCorso` and leaves it untouched.
+ * 4. On a usage limit: once the reset + margin has passed and credits are back, calls `relaunchRun`.
+ * 5. On a network error: waits until the network has been back for `networkWaitMs` (3 min); if the background command
+ *    holds or waits for a self-ending turn (`test`, `typecheck`, `build`) leaves it to finish unless `networkMaxWaitMs`
+ *    (2 hours) has elapsed since the stall; otherwise verifies the network is still up and calls `relaunchRun`.
  */
 export async function checkStalledLimits({
   runs = {},
@@ -1784,6 +1855,8 @@ export async function checkStalledLimits({
   home = process.env.USERPROFILE ?? process.env.HOME,
   nowMs = Date.now(),
   marginMs = stalledLimitMarginMs(),
+  networkWaitMs = stalledNetworkWaitMs(),
+  networkMaxWaitMs = stalledNetworkMaxWaitMs(),
   tailBytes = CONVERSATION_TAIL_BYTES,
   isAlive = alive,
   sayFn = say,
@@ -1791,9 +1864,12 @@ export async function checkStalledLimits({
   refreshBudget,
   relaunchRun,
   readRunsDisk,
+  probe = probeNetwork,
 } = {}) {
   let curBudget = budget;
   const refreshed = new Set();
+  const probedThisCycle = new Set();
+  const probedOkThisCycle = new Set();
   const ids = activeIds ? [...activeIds] : Object.values(runs).filter((r) => r?.stato === 'in corso').map((r) => r.id);
   const actions = [];
   for (const id of ids) {
@@ -1805,15 +1881,115 @@ export async function checkStalledLimits({
     const conv = claudeConversationPath(run, { stateDir, home });
     if (!conv.file) continue;
     if (!run.sessione && conv.sessione) { run.sessione = conv.sessione; saveRuns(id); }
-    const hit = conversationLimit(conv.file, { tailBytes, marginMs });
+    const hit = conversationStall(conv.file, { tailBytes, marginMs });
     if (!hit) {
-      if (run.limiteInCorso) {
+      if (run.limiteInCorso || run.reteInCorso) {
         delete run.limiteInCorso;
+        delete run.reteInCorso;
         saveRuns(id);
         actions.push({ id, action: 'cleared' });
       }
       continue;
     }
+    if (hit.tipo === 'rete') {
+      if (run.limiteInCorso) delete run.limiteInCorso;
+      if (run.reteRipreso?.chiave === hit.chiave) {
+        if (run.reteInCorso) { delete run.reteInCorso; saveRuns(id); }
+        continue;
+      }
+      if (!run.reteInCorso) {
+        run.reteInCorso = { chiave: hit.chiave, dal: hit.dal, motivo: hit.motivo };
+        saveRuns(id);
+        sayFn(`${id}: fermo per la rete, riprende quando torna`);
+        actions.push({ id, action: 'detected_network', hit });
+      } else if (run.reteInCorso.chiave !== hit.chiave) {
+        run.reteInCorso.chiave = hit.chiave;
+        run.reteInCorso.motivo = hit.motivo;
+        saveRuns(id);
+      }
+      const netKey = netKeyOf(run.provider, config);
+      let entry = networkEntry(netKey, { stateDir });
+      if (entry?.stato === 'giu') {
+        if (nowMs >= Date.parse(entry.prossimo) && !probedThisCycle.has(netKey)) {
+          probedThisCycle.add(netKey);
+          const chk = await checkNetwork(netKey, { stateDir, config, nowMs, probe, say: sayFn });
+          if (chk.checked && chk.ok) probedOkThisCycle.add(netKey);
+          entry = networkEntry(netKey, { stateDir });
+        }
+        if (entry?.stato === 'giu') {
+          if (run.reteInCorso.tornataAlle) { delete run.reteInCorso.tornataAlle; saveRuns(id); }
+          actions.push({ id, action: 'waiting_network', hit });
+          continue;
+        }
+      }
+      if (entry?.stato === 'verifica' && entry.ultimo && Date.parse(entry.ultimo) >= Date.parse(run.reteInCorso.dal)) {
+        if (!run.reteInCorso.tornataAlle) {
+          run.reteInCorso.tornataAlle = entry.ultimo;
+          saveRuns(id);
+        }
+      }
+      if (!run.reteInCorso.tornataAlle) {
+        if (!probedThisCycle.has(netKey)) {
+          probedThisCycle.add(netKey);
+          const res = await probeKey(netKey, { config, probe });
+          if (!res?.ok) {
+            recordNetworkDown(netKey, res?.motivo || hit.motivo, { stateDir, config, nowMs, say: sayFn });
+            actions.push({ id, action: 'waiting_network', hit });
+            continue;
+          }
+          probedOkThisCycle.add(netKey);
+        } else if (!probedOkThisCycle.has(netKey)) {
+          actions.push({ id, action: 'waiting_network', hit });
+          continue;
+        }
+        run.reteInCorso.tornataAlle = new Date(nowMs).toISOString();
+        saveRuns(id);
+      }
+      const backElapsed = nowMs - Date.parse(run.reteInCorso.tornataAlle);
+      if (backElapsed < networkWaitMs) {
+        actions.push({ id, action: 'waiting_network_settle', hit });
+        continue;
+      }
+      const stalledElapsed = nowMs - Date.parse(run.reteInCorso.dal);
+      const turns = taskTurns(id, { dir: lock, nowMs, isAlive });
+      const selfEnding = turns.length > 0 && turns.every((t) => SELF_ENDING_TURNS.has(t.kind));
+      if (selfEnding && stalledElapsed < networkMaxWaitMs) {
+        actions.push({ id, action: 'waiting_background_turn', hit, turns });
+        continue;
+      }
+      if (!probedOkThisCycle.has(netKey)) {
+        if (probedThisCycle.has(netKey)) {
+          actions.push({ id, action: 'waiting_network', hit });
+          continue;
+        }
+        probedThisCycle.add(netKey);
+        const res = await probeKey(netKey, { config, probe });
+        if (!res?.ok) {
+          delete run.reteInCorso.tornataAlle;
+          saveRuns(id);
+          recordNetworkDown(netKey, res?.motivo || hit.motivo, { stateDir, config, nowMs, say: sayFn });
+          actions.push({ id, action: 'waiting_network', hit });
+          continue;
+        }
+        probedOkThisCycle.add(netKey);
+      }
+      const prov = run.provider;
+      if (refreshBudget && !refreshed.has(prov) && !canResumeStalled(prov, curBudget, { config, nowMs, stateDir })) {
+        refreshed.add(prov);
+        const next = refreshBudget(prov);
+        if (next) curBudget = next;
+      }
+      if (!canResumeStalled(prov, curBudget, { config, nowMs, stateDir })) {
+        actions.push({ id, action: 'waiting_credits', hit });
+        continue;
+      }
+      if (readRunsDisk?.()?.[id]?.stato === 'interrotto') continue;
+      if (!run.sessione || !relaunchRun) continue;
+      const ok = await relaunchRun(run, { hit, kind: 'rete', tasks, budget: curBudget, lock, saveRuns, sayFn, nowMs });
+      if (ok !== false) actions.push({ id, action: 'resumed_network', hit });
+      continue;
+    }
+    if (run.reteInCorso) delete run.reteInCorso;
     if (run.limiteRipreso?.chiave === hit.chiave) {
       if (run.limiteInCorso) { delete run.limiteInCorso; saveRuns(id); }
       continue;
@@ -1839,7 +2015,7 @@ export async function checkStalledLimits({
     }
     if (readRunsDisk?.()?.[id]?.stato === 'interrotto') continue;
     if (!run.sessione || !relaunchRun) continue;
-    const ok = await relaunchRun(run, { hit, tasks, budget: curBudget, lock, saveRuns, sayFn, nowMs });
+    const ok = await relaunchRun(run, { hit, kind: 'limite', tasks, budget: curBudget, lock, saveRuns, sayFn, nowMs });
     if (ok !== false) actions.push({ id, action: 'resumed', hit });
   }
   return { budget: curBudget, actions };
@@ -1959,21 +2135,29 @@ export async function execute({ max: maxAsked, only, task, always = false, coman
     const tasks = loadTasks();
     // Background usage-limit detection and recovery for running Claude tasks (T794, ADR-0418):
     // runs before `writePlan` and `candidates` so `stato`/`PIANO.md` show the stall and a resumed run keeps its place.
-    const relaunchStalled = async (run, { hit, tasks: curTasks, lock: curLock }) => {
+    const relaunchStalled = async (run, { hit, kind = hit?.tipo ?? 'limite', tasks: curTasks, lock: curLock }) => {
       const id = run.id;
       const oldPid = run.pid;
       const sentinel = Promise.resolve();
       active.set(id, sentinel);
+      // Snapshot active turns before `killTree(oldPid)` because killing a child inside `turno` can trigger `leave()`
+      // before `releaseTaskTurns` runs; merge both so diary and resume prompt always know every stopped turn.
+      const hadTurns = taskTurns(id, { dir: curLock });
       if (oldPid) {
         killTree(oldPid);
         await waitGone(oldPid);
       }
       const released = releaseTaskTurns(id, { dir: curLock });
       for (const x of released) if (x.pid) await waitGone(x.pid, 2000);
+      const stoppedTurns = [...released];
+      for (const t0 of hadTurns) {
+        if (!stoppedTurns.some((x) => x.kind === t0.kind && x.pid === t0.pid)) stoppedTurns.push(t0);
+      }
       const diskNow = readJson(RUNS, {})[id];
       if (diskNow?.stato === 'interrotto') {
         keepInterruption(run, diskNow);
         delete run.limiteInCorso;
+        delete run.reteInCorso;
         run.pid = undefined;
         saveRuns(id);
         if (active.get(id) === sentinel) active.delete(id);
@@ -1989,16 +2173,20 @@ export async function execute({ max: maxAsked, only, task, always = false, coman
         needsBrowser: Boolean(fromBacklog?.needsBrowser ?? run.needsBrowser),
       };
       delete run.limiteInCorso;
+      delete run.reteInCorso;
       run.tentativi = (run.tentativi ?? 0) + 1;
-      run.limiteRipreso = { chiave: hit.chiave, dal: hit.dal, alle: now(), tentativo: run.tentativi };
+      if (kind === 'rete') run.reteRipreso = { chiave: hit.chiave, dal: hit.dal, alle: now(), tentativo: run.tentativi };
+      else run.limiteRipreso = { chiave: hit.chiave, dal: hit.dal, alle: now(), tentativo: run.tentativi };
       run.stato = 'in corso';
       const prov = run.provider;
       const conf = CONFIG.providers[prov];
       const modelName = run.modello && run.modello !== modelArg(conf?.args) ? run.modello : modelOf(prov);
-      const turnsNote = released.length ? ` (liberati turni: ${released.map((x) => x.kind).join(', ')})` : '';
-      say(`riprendo ${id} su ${prov} (${modelName}${run.sforzo ? `, sforzo ${run.sforzo}` : ''}) dopo il limite in sottofondo in ${run.dir}${turnsNote}`);
+      const turnsNote = stoppedTurns.length ? ` (liberati turni: ${stoppedTurns.map((x) => x.kind).join(', ')})` : '';
+      const why = kind === 'rete' ? 'dopo la rete in sottofondo' : 'dopo il limite in sottofondo';
+      say(`riprendo ${id} su ${prov} (${modelName}${run.sforzo ? `, sforzo ${run.sforzo}` : ''}) ${why} in ${run.dir}${turnsNote}`);
       try {
-        const launched = launch(t, run, saveRuns, { resume: true, resumePrompt: RESUME_STALLED });
+        const resumePrompt = kind === 'rete' ? resumeNetworkPrompt(stoppedTurns) : RESUME_STALLED;
+        const launched = launch(t, run, saveRuns, { resume: true, resumePrompt });
         const newPid = run.pid;
         const p = launched.then((r) => {
           if (active.get(id) !== p) return;
@@ -2022,6 +2210,7 @@ export async function execute({ max: maxAsked, only, task, always = false, coman
       sayFn: say,
       saveRuns,
       readRunsDisk: () => readJson(RUNS, {}),
+      ...(probe ? { probe } : {}),
       refreshBudget: (prov) => {
         const stale = readJson(BUDGET, {});
         if (stale[prov]) { delete stale[prov].letto; writeJson(BUDGET, stale); }
@@ -2056,6 +2245,7 @@ export async function execute({ max: maxAsked, only, task, always = false, coman
           pid: undefined,
         });
         delete victim.limiteInCorso;
+        delete victim.reteInCorso;
         saveRuns(id);
         if (oldPid) {
           killTree(oldPid);
@@ -2100,6 +2290,8 @@ export async function execute({ max: maxAsked, only, task, always = false, coman
       delete run.fermoFino;
       delete run.sospesoAlle;
       delete run.sospesoFinestra;
+      delete run.limiteInCorso;
+      delete run.reteInCorso;
       run.ultimoAvvio = startedAt;
       if (sforzo) run.sforzo = sforzo;
       run.tentativi += 1;
@@ -2198,7 +2390,7 @@ export async function execute({ max: maxAsked, only, task, always = false, coman
 
 /** Copies an interruption from the runs on disk into a run this process holds (`stato`, when, why). */
 function keepInterruption(run, disk) {
-  Object.assign(run, { stato: 'interrotto', interrotto: disk.interrotto, spegnimento: disk.spegnimento, limiteInCorso: undefined });
+  Object.assign(run, { stato: 'interrotto', interrotto: disk.interrotto, spegnimento: disk.spegnimento, limiteInCorso: undefined, reteInCorso: undefined });
 }
 
 /**
@@ -2210,13 +2402,13 @@ export function recoverRuns(runs, { isAlive = alive, readLog = () => '', at = no
   const found = { seguiti: [], finiti: [], persi: [], ripresi: [] };
   for (const r of Object.values(runs)) {
     if (r.stato === 'interrotto' && r.spegnimento) {
-      Object.assign(r, { stato: 'sospeso', fermoFino: at, pid: undefined, spegnimento: undefined, limiteInCorso: undefined });
+      Object.assign(r, { stato: 'sospeso', fermoFino: at, pid: undefined, spegnimento: undefined, limiteInCorso: undefined, reteInCorso: undefined });
       found.ripresi.push(r);
     } else if (r.stato !== 'in corso') continue;
     else if (isAlive(r.pid)) found.seguiti.push(r);
     else if (readOutput(readLog(r)).outcome) found.finiti.push(r);
     else {
-      Object.assign(r, { stato: 'sospeso', fermoFino: at, pid: undefined, limiteInCorso: undefined });
+      Object.assign(r, { stato: 'sospeso', fermoFino: at, pid: undefined, limiteInCorso: undefined, reteInCorso: undefined });
       found.persi.push(r);
     }
   }
@@ -2369,6 +2561,7 @@ export function finish(run, { code, text, log }, runs, saveRuns, opts = {}) {
   if (out.session) run.sessione = out.session;
   run.pid = undefined;
   delete run.limiteInCorso;
+  delete run.reteInCorso;
   // Stopped on purpose (`interrompi`, `ferma --ora`): it waits, with its conversation, for `riprendi` or the next start.
   const disk = readJson(runsFile, {})[run.id];
   if (disk?.stato === 'interrotto' || run.stato === 'interrotto') {
@@ -2518,6 +2711,26 @@ export function leaveTurn(kind, pid, { dir = lockDir() } = {}) {
   if (readJson(lock, {}).pid === pid) fs.rmSync(lock, { force: true });
   const queue = path.join(dir, `${kind}.attesa`);
   if (fs.existsSync(queue)) for (const f of fs.readdirSync(queue)) if (f.endsWith(`-${pid}.json`)) fs.rmSync(path.join(queue, f), { force: true });
+}
+
+/** Active turns (`browser`, `test`, `typecheck`, `build`) currently held or queued by `id`. */
+export function taskTurns(id, { dir = lockDir(), nowMs = Date.now(), isAlive = alive } = {}) {
+  if (!id || !dir || !fs.existsSync(dir)) return [];
+  const turns = [];
+  for (const kind of Object.keys(TURNS)) {
+    const h = holderOf(kind, { dir, nowMs, isAlive });
+    if (h?.chi === id) turns.push({ kind, pid: h.pid, ruolo: 'titolare', comando: h.comando, dal: h.dal });
+    const queue = path.join(dir, `${kind}.attesa`);
+    if (fs.existsSync(queue)) {
+      for (const f of fs.readdirSync(queue).sort()) {
+        const w = readJson(path.join(queue, f), undefined);
+        if (w?.chi === id && w.pid && isAlive(w.pid)) {
+          turns.push({ kind, pid: w.pid, ruolo: 'attesa', comando: w.comando });
+        }
+      }
+    }
+  }
+  return turns;
 }
 
 /**
@@ -3032,6 +3245,7 @@ function status() {
   writePlan(queues, budget, { runs });
   for (const [k, l] of Object.entries(queues)) console.log(`${k}: ${l.map((t) => t.id).join(' ') || '—'}`);
   for (const line of stalledLimitLines(runs)) console.log(line);
+  for (const line of stalledNetworkLines(runs)) console.log(line);
   for (const line of guardSuspendedLines(runs)) console.log(line);
   console.log(`modalità dei lanci: ${describeMode(modeOf())}`);
   const restart = readJson(RESTART, undefined);
@@ -3344,7 +3558,7 @@ export function resumeTasks(ids, opts) {
     if ((run.integrato && (!t || isDone(t.status))) || (noWorktree && t && isDone(t.status))) { console.log(`${id}: è chiuso, nulla cambia`); continue; }
     const why = run.integrato ? ': già integrato' : noWorktree ? ': il suo worktree non c\'è più' : '';
     const again = Boolean(run.sessione) && !why;
-    if (again) Object.assign(run, { stato: 'sospeso', fermoFino: now(), motivoSospensione: undefined, sospesoAlle: undefined, sospesoFinestra: undefined, reteTentativi: undefined, limiteInCorso: undefined, esito: undefined, fine: undefined, pid: undefined });
+    if (again) Object.assign(run, { stato: 'sospeso', fermoFino: now(), motivoSospensione: undefined, sospesoAlle: undefined, sospesoFinestra: undefined, reteTentativi: undefined, limiteInCorso: undefined, reteInCorso: undefined, esito: undefined, fine: undefined, pid: undefined });
     else runs[id] = retireRun(run);
     writeJson(p.runs, runs);
     say(`${id}: rimesso in coda (${again ? 'riprende la sua conversazione' : `riparte da capo${why}`})`, p.report);
@@ -3362,7 +3576,7 @@ export function interruptTasks(ids, opts) {
   for (const id of list) {
     const run = runs[id];
     if (run?.stato !== 'in corso') { console.log(`${id}: non è in corso`); continue; }
-    Object.assign(run, { stato: 'interrotto', interrotto: now(), spegnimento: opts?.spegnimento || undefined, limiteInCorso: undefined });
+    Object.assign(run, { stato: 'interrotto', interrotto: now(), spegnimento: opts?.spegnimento || undefined, limiteInCorso: undefined, reteInCorso: undefined });
     writeJson(p.runs, runs);
     if (run.pid) killTree(run.pid);
     if (!opts?.repo && !opts?.stateDir) releaseTaskTurns(id);

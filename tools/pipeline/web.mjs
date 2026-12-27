@@ -1852,6 +1852,7 @@ export function renderHtml() {
         const at = new Date(r.limiteInCorso.fino).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
         return 'fermo sul limite · riprende dopo le ' + at;
       }
+      if (r.stato === 'in corso' && r.reteInCorso) return 'fermo per la rete · riprende quando torna';
       return '';
     }
 

@@ -124,7 +124,9 @@ La **priorità 0** è riservata alle richieste urgenti dell'autore e alle correz
    aspetta il suo turno non è fermo; non chiedere di aggirarlo. `pipeline.mjs turno` dice chi tiene ogni turno.
    Se un task su Claude prende il limite mentre aspetta un comando in sottofondo (ADR-0418), resta `in corso` e `stato` dice
    «`Txx: fermo sul limite, riprende dopo le …`» (anche una riga nel diario, senza svegliarti): riparte da solo al reset
-   liberando eventuali turni, senza perdere il posto né il conto.
+   liberando eventuali turni, senza perdere il posto né il conto. Lo stesso vale se resta fermo su un errore di rete
+   («`Txx: fermo per la rete, riprende quando torna`»): tornata la rete da 3 minuti lascia finire `test`/`typecheck`/`build`
+   (al più due ore) e riprende altrimenti da solo liberando gli altri turni come una preview.
 6. **Integrazione**: quando un task è finito e le verifiche che chiede sono fatte, `integra Txx` (prima chi sblocca altri). Lo script
    rinumera da solo un ADR il cui numero è stato preso nel frattempo, e scrive stato ed esito nel blocco del task, dalla sua riga `ESITO`, nel
    commit di merge: **il blocco del task non lo aggiorni tu**, e gli agenti non toccano più il backlog. Se restano conflitti, crea un task
