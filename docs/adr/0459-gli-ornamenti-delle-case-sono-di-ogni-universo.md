@@ -24,13 +24,16 @@ E una casa Media aveva un seme solo nel mondo: la casa comune, che veste ogni lo
 4. **La richiesta di una casa ne nomina due, tre dalla Grande in su** (`ornamentsFor`), solo per la classe `structure`: estratti per peso da chi è quell'edificio (l'id del suo
    modello), su parti diverse della casa, fra quelli che il suo genere regge. Il kernel sa solo se ci si abita e quanto è grande; che una cappella non abbia
    una caldaia lo decide lo Scultore, a cui la richiesta dice di lasciar fuori ciò che quell'edificio non avrebbe. Si estraggono in un punto solo (`sculpt`), così vale per ogni strada
-   che chiede una casa, e l'Artista che la giudica legge gli stessi segni.
+   che chiede una casa, e l'Artista che la giudica legge gli stessi segni. La grandezza è detta in voxel della sua scatola (`SIGN_LEAST`): a parole sole il primo comignolo era largo due voxel.
 5. **Il giudizio resta quello di sempre** (un voto, i problemi, i consigli), con una frase in più dove i segni ci sono: da lontano si dice di che mondo è la casa? Un
    segno perso nei particolari è un problema, e troppi anche. La guida resta sopra: i segni sono pochi, grandi, coi colori della guida.
-6. **Una via non è fatta di copie**: la richiesta dice che le case di una via sono i semi del programma, e che ogni seme li porta tutti, o tutti meno uno, non sempre negli stessi posti. E
+6. **Un segno che non c'è si dice** (`signsLacking`): nella prova coi modelli veri un'officina aveva l'orologio e la caldaia nel programma, e le loro regole non trovavano posto: nessuno
+   lo diceva, e la foto era di una casa nuda. Il nome dei colori di un segno comincia con la sua parola (o sono le lettere della sua parte): su ciò che regge i controlli
+   il kernel cerca ognuno, al seme 1 e al 2, e ciò che non compare, o è più piccolo di quanto chiesto, torna allo Scultore coi nodi che non hanno mai trovato niente, finché ci sono tentativi.
+7. **Una via non è fatta di copie**: la richiesta dice che le case di una via sono i semi del programma, e che ogni seme li porta tutti, o tutti meno uno, non sempre negli stessi posti. E
    una struttura Media appena scolpita tiene nel mondo tanti semi quanti ne passano i controlli, fino a quattro, se almeno uno riempie altri voxel del primo (`SculptResult.seeds`,
    `ModelInfo.seeds`). Le case già scolpite restano com'erano.
-7. **Tre parti del seme** (`part-chimney`, `part-pipe`, `part-clock`): il comignolo col cappello che scende dal punto segnato fino a un tetto di qualunque pendenza, il tubo
+8. **Tre parti del seme** (`part-chimney`, `part-pipe`, `part-clock`): il comignolo col cappello che scende dal punto segnato fino a un tetto di qualunque pendenza, il tubo
    con una flangia ogni otto celle, l'orologio in due misure. La voce dell'indice le dice `ornament`: la richiesta le offre solo quando uno dei segni la nomina, dopo quelle in cui si vive, così il
    tetto di otto non toglie mai una scala per un comignolo; e nessun'altra richiesta cresce.
 
@@ -40,7 +43,7 @@ E una casa Media aveva un seme solo nel mondo: la casa comune, che veste ogni lo
 - **Le parole del concetto per dire chi regge che cosa** («cappella», «officina»): un vocabolario di un mondo nel kernel, contro ADR-0415.
 - **Una sezione nel prompt del Capomastro**: uguale per tutti i mondi, e a ogni chiamata.
 - **Il kernel che posa gli ornamenti sulla casa finita**, come nei complessi: non sa dov'è una facciata libera in un programma qualunque, e ogni ornamento sarebbe suo.
-- **Un controllo che conta i segni**: il nome di una lettera non dice che cosa disegna; lo guarda l'Artista.
+- **Rifiutare una casa senza i suoi segni**: una casa senza segni è una casa; dopo i tentativi entra la prima che regge.
 
 ## Conseguenze
 

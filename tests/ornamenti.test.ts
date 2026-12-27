@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { Council } from '../src/kernel/agents/council';
-import { ornamentsAsk, ornamentsLine, ornamentsOfAnswer, ornamentsProblems } from '../src/kernel/agents/ornaments';
+import { ornamentsAsk, ornamentsLine, ornamentsOfAnswer, ornamentsProblems, signsLacking } from '../src/kernel/agents/ornaments';
 import { PROPS_TASK } from '../src/kernel/agents/props';
 import { DEFAULT_SCULPTORS, ornamentPartsOf, partResources, sculpt, STRUCTURE_SEEDS, type SculptRequest } from '../src/kernel/agents/sculptor';
 import { MockAiModels } from '../src/kernel/ai/mock';
@@ -343,4 +343,53 @@ describe('le parti degli ornamenti (T836)', () => {
 it('i valori chiusi e i tetti sono quelli che il Contratto dice (T836)', () => {
   expect(ORNAMENT_BEARERS).toEqual(['dwelling', 'public']);
   expect(ORNAMENT_LIMITS).toMatchObject({ least: 4, most: 8 });
+});
+
+describe('i segni che mancano si dicono allo Scultore (T836)', () => {
+  const close = MOCK_SMALL_HOUSE_PROGRAM.lastIndexOf('</sequence>');
+  const values = /<sequence values="([^"]*)"/.exec(MOCK_SMALL_HOUSE_PROGRAM)![1];
+  /** The local models' small house with something more at its end: letters of its own, colours, nodes. */
+  const house = (letters: string, colours: string, nodes: string) =>
+    `${MOCK_SMALL_HOUSE_PROGRAM.slice(0, close)}${colours}${nodes}${MOCK_SMALL_HOUSE_PROGRAM.slice(close)}`.replace(`values="${values}"`, `values="${values}${letters}"`);
+  const air = values[0];
+  const block = (size: string) => house('#40', '<color symbol="#40" value="333333" name="ciminiera di ferro"/>', `<box at="8 60 0" size="${size}" color="#40"/>`);
+  const nowhere = house('#40#41', '<color symbol="#40" value="333333" name="ciminiera di ferro"/><color symbol="#41" hidden="True"/>', `<all in="#41${air}" out="*#40"/>`);
+  const ornaments = [sign('ciminiera')];
+  const again = async (programs: string[]) => {
+    const ai = new Heard({ 'model.sculpt': programs }, 'judged');
+    const { r } = await asked(world('steampunk'), request('casa', 'una casa', { ornaments }), ai);
+    return { r, prompts: ai.of('model.sculpt').map((c) => c.prompt) };
+  };
+
+  it('uno che il programma ha e nessun seme mostra, uno troppo piccolo, nessuno: torna col motivo e i nodi mai applicati', async () => {
+    const hidden = await again([nowhere, block('12 6 20')]);
+    expect(hidden.prompts).toHaveLength(2);
+    expect(hidden.prompts[1]).toMatch(/It does not pass: segni: «ciminiera» è nel programma e non compare a nessun seme provato.*nodi che non hanno mai trovato niente: /);
+    expect(hidden.r!.xml).toContain('ciminiera di ferro');
+    expect(hidden.r!.xml).not.toContain('#41');
+    expect((await again([block('3 3 4'), block('12 6 20')])).prompts[1]).toMatch(/segni: «ciminiera» è di 3 × 4 voxel \(almeno 10 di larghezza e 16 di altezza\)/);
+    expect((await again([MOCK_SMALL_HOUSE_PROGRAM, block('12 6 20')])).prompts[1]).toMatch(/segni: nessuno di quelli chiesti \(ciminiera\)/);
+    expect((await again([block('12 6 20')])).prompts).toHaveLength(1);
+  }, 120_000);
+
+  it('una casa senza segni è una casa: dopo i tentativi entra la prima che regge; coi modelli locali non si chiede niente due volte', async () => {
+    const { r, prompts } = await again([MOCK_SMALL_HOUSE_PROGRAM]);
+    expect(prompts).toHaveLength(3);
+    expect(r).toBeDefined();
+    const broken = await again([MOCK_SMALL_HOUSE_PROGRAM, '<sequence values="B"/>']);
+    expect(broken.r).toBeDefined();
+    const ai = new Heard();
+    await asked(world('steampunk'), request('casa', 'una casa', { ornaments }), ai);
+    expect(ai.of('model.sculpt')).toHaveLength(1);
+  }, 120_000);
+
+  it('quello che fa una parte si trova dalle sue lettere, comunque si chiamino', () => {
+    const xml = read('part-chimney');
+    const { m, r } = run(xml);
+    const o = sign('stack', { part: 'part-chimney' });
+    const runs = [{ grid: r.grid, palette: m.program.palette }];
+    expect(signsLacking([o], runs, 16, '<import file="part-chimney"/>', { 'part-chimney': xml })).toEqual([]);
+    expect(signsLacking([o], runs, 40, '<import file="part-chimney"/>', { 'part-chimney': xml }).join()).toMatch(/«stack» è di 7 × 1[0-9] voxel/);
+    expect(signsLacking([o], runs, 16, 'niente', {}).join()).toMatch(/nessuno di quelli chiesti/);
+  });
 });

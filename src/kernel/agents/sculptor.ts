@@ -40,7 +40,7 @@ import { KERB_DEPTH } from '../streetthings';
 import { HELM_REACH } from '../vehicle';
 import { ornamentsFor, ornamentsOf, type WorldOrnament } from '../ornaments';
 import type { Council } from './council';
-import { ornamentsLine } from './ornaments';
+import { ornamentsLine, signsLacking } from './ornaments';
 
 export type ModelCategory = 'simple' | 'figure' | 'structure';
 
@@ -820,7 +820,7 @@ export function checkProgram(xml: string, cls: AssetClass, taglia?: string, file
     if (c.error || !mustVary(cls)) return c;
     // One run more (T537): the second seed, only to see whether it is another thing.
     const second = checkOnce(xml, cls, taglia, 2, files).result;
-    return second ? withVariance(c, [[1, c.result!], [2, second]], cls, taglia) : c;
+    return second ? { ...withVariance(c, [[1, c.result!], [2, second]], cls, taglia), others: [{ seed: 2, result: second }] } : c;
   }
   // A procedural structure (ADR-0160): every seed the world shows at its size, and the first at the next size, which shares it.
   xml = withoutSize(xml);
@@ -1629,6 +1629,14 @@ export async function judge(c: Council, req: SculptRequest, cls: AssetClass, che
   }
 }
 
+/** What a building that passes its checks lacks of the signs it was asked (T836, `signsLacking`), at the seeds it was run with; nothing of the local models, whose houses are the seed's. */
+function lackingSigns(c: Council, req: SculptRequest, cls: AssetClass, k: Checked): string[] {
+  if (!req.ornaments?.length || c.ai.name === 'offline' || !k.model || !k.result) return [];
+  const palette = k.model.program.palette;
+  const runs = [k.result, ...(k.others ?? []).map((o) => o.result)].map((r) => ({ grid: r.grid, palette, ...(r.unused ? { unused: r.unused } : {}) }));
+  return signsLacking(req.ornaments, runs, densityFor(cls, req.taglia), k.xml, Object.fromEntries(req.ornaments.flatMap((o) => (o.part ? [[o.part, c.files[`models/${o.part}.xml`]]] : []))));
+}
+
 /**
  * One program that passes the kernel's checks, or the last error. `previous` turns the request into a
  * revision (the program, the photographs, the Artist's words).
@@ -1689,6 +1697,8 @@ async function write(c: Council, req: SculptRequest, cls: AssetClass, model: str
     } else first = plan;
   }
   let last: Checked | undefined;
+  // The first that passed the checks without the signs of its world (T836): it comes in if no later one is better.
+  let held: Checked | undefined;
   for (let i = 0; i <= retries; i++) {
     let xml: string;
     if (i === 0 && first !== undefined) xml = first;
@@ -1698,12 +1708,20 @@ async function write(c: Council, req: SculptRequest, cls: AssetClass, model: str
     }
     last = checkProgram(xml, cls, req.taglia, filesOf(xml, c.files), { dwelling: dwellingOf(req), ...(req.cellar ? { cellar: req.cellar } : {}), ...(req.storeys ? { storeys: req.storeys.max } : {}), ...(req.tiles ? { measured: true } : {}), ...(req.light ? { light: true } : {}), ...(req.kerb ? { kerb: true } : {}), ...(req.acts ? { acts: Object.keys(req.acts) } : {}) });
     if (!last.error) {
+      const signs = i < retries ? lackingSigns(c, req, cls, last) : [];
+      if (signs.length) {
+        held ??= last;
+        last = { ...last, error: signs.join('; ') };
+        c.say('kernel', 'scarta', `«${req.nome}»: ${last.error!.slice(0, 160)}`, 'sculptor', 'model.sculpt');
+        continue;
+      }
       // The variance between seeds (T537): said, and in the revision's request if there is one; it comes in all the same.
       if (last.warning) c.say('kernel', 'info', `«${req.nome}»: ${last.warning.slice(0, 160)}`, 'sculptor', 'model.sculpt');
       return { checked: last, calls, ...(by ? { by } : {}) };
     }
     c.say('kernel', 'scarta', `«${req.nome}»: ${last.error.slice(0, 160)}`, 'sculptor', 'model.sculpt');
   }
+  if (held) return { checked: held, calls, ...(by ? { by } : {}) };
   // A structure whose cellar does not hold comes in without it (ADR-0091 point 3): the same program, nothing under the ground, if it passes so.
   if (last?.cellarOnly) {
     const without = checkProgram(last.xml, cls, req.taglia, filesOf(last.xml, c.files), { dwelling: dwellingOf(req), ...(req.storeys ? { storeys: req.storeys.max } : {}) });

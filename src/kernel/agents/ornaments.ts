@@ -3,6 +3,8 @@
 // whoever says how the houses look says what they wear), with the list of a world born before (`library.props`). Here: what is asked, and why an
 // answer does not hold.
 
+import type { Grid3, PaletteEntry } from '../../mj/engine';
+import { symbolName } from '../../mj/symbols';
 import type { Schema } from '../ai/models';
 import { metaBreak } from '../fourthwall';
 import { DEFAULT_LANGUAGE, type WorldLanguage } from '../language';
@@ -99,7 +101,59 @@ export function ornamentsLine(list: readonly WorldOrnament[], vpt: number): stri
   return [
     'The signs of this world it wears, by which one tells from afar of which world it is:',
     ...list.map((o) => `- ${o.key}, ${ornamentPlaces(o)}: ${o.look}${o.part ? ` (made by <import file="${o.part}"/>: include it at the full scale, after the last map, instead of writing it)` : ''}`),
-    `The game looks at it from the front and from above: each sign stands where that view sees it (over the ridge, on the front slope of the roof, on the front wall or at a front corner), never hidden on a side or at the back. It is one large plain shape: on the finished box at least ${v(SIGN_LEAST.across)} voxels across and ${v(SIGN_LEAST.tall)} tall, a slender one (a mast, a pipe) at least ${v(SIGN_LEAST.slender)} thick and as long as the wall is high. What stands over the roof needs room in the box: a lower ridge. Its own colours, within the guide and well apart from the wall or the roof behind it; clear of the door, of the windows and of the floors one walks on.`,
+    `The game looks at it from the front and from above: each sign stands where that view sees it (over the ridge, on the front slope of the roof, on the front wall or at a front corner), never hidden on a side or at the back. It is one large plain shape: on the finished box at least ${v(SIGN_LEAST.across)} voxels across and ${v(SIGN_LEAST.tall)} tall, a slender one (a mast, a pipe) at least ${v(SIGN_LEAST.slender)} thick and as long as the wall is high. What stands over the roof needs room in the box: a lower ridge. Its own colours, within the guide and well apart from the wall or the roof behind it; clear of the door, of the windows and of the floors one walks on. The name of its colours begins with its word here (<color … name="${list[0].key} …"/>): the game looks for each, and says which is not there.`,
     `Leave out one that this very building would not have, and put no small details of the theme in its place. The houses of one street are the seeds of this program: every seed wears them all, or all but one, and the seed chooses which is missing and where the others stand (a mark drawn by <one>, a <prl> with p), so that no two are copies.`,
   ].join('\n');
+}
+
+/** A finished model as the check of its signs reads it: its grid, its colours, and the nodes that never did anything. */
+export interface SignRun {
+  grid: Pick<Grid3, 'X' | 'Y' | 'Z' | 'cells' | 'alphabet'>;
+  palette: Readonly<Record<string, PaletteEntry>>;
+  unused?: readonly string[];
+}
+
+/** The share of what is asked (`SIGN_LEAST`, across times tall) under which a sign is too small: a slender one makes up in length what it has not in width. */
+export const SIGN_SHARE = 0.4;
+
+/**
+ * What a house that passes its checks still lacks of the signs it was asked (T836): one its program has and no seed shows (its rule finds no place: nothing
+ * said it, and the Artist saw a bare house), none at all, one too small to be seen. A sign is found by the name of its colours, which begins with its key,
+ * or by the letters of the part that makes it (`parts`: part → its program). One the program does not name was left out, as the Sculptor may. Reasons
+ * that go back to the Sculptor while there are tries, never a refusal: a house without signs is a house.
+ */
+export function signsLacking(list: readonly WorldOrnament[], runs: readonly SignRun[], vpt: number, xml: string, parts: Readonly<Record<string, string | undefined>> = {}): string[] {
+  if (!list.length || !runs.length) return [];
+  const out: string[] = [];
+  let first = 0, named = 0;
+  for (const o of list) {
+    const part = o.part !== undefined && xml.includes(`file="${o.part}"`) ? (parts[o.part] ?? '') : '';
+    const letters = new Set([...part.matchAll(/<color symbol="([^"]+)"([^>]*)>/g)].filter((m) => m[1] !== 'S' && !/hidden=/.test(m[2])).map((m) => m[1]));
+    const its = (ch: string, e: PaletteEntry | undefined) => !!e?.color && !e.hidden && ((e.name ?? '').toLowerCase().startsWith(o.key) || letters.has(symbolName(ch)));
+    if (!part && !Object.entries(runs[0].palette).some(([ch, e]) => its(ch, e))) continue;
+    named++;
+    let best = 0, size = '';
+    runs.forEach(({ grid: g, palette }, n) => {
+      const mine = g.alphabet.map((ch) => its(ch, palette[ch]));
+      let x0 = g.X, x1 = -1, y0 = g.Y, y1 = -1, z0 = g.Z, z1 = -1;
+      for (let i = 0; i < g.cells.length; i++) {
+        if (!mine[g.cells[i]]) continue;
+        const x = i % g.X, y = Math.floor(i / g.X) % g.Y, z = Math.floor(i / (g.X * g.Y));
+        (x0 = Math.min(x0, x)), (x1 = Math.max(x1, x)), (y0 = Math.min(y0, y)), (y1 = Math.max(y1, y)), (z0 = Math.min(z0, z)), (z1 = Math.max(z1, z));
+      }
+      if (x1 < 0) return;
+      if (!n) first++;
+      const across = Math.max(x1 - x0, y1 - y0) + 1, tall = z1 - z0 + 1;
+      if (across * tall > best) (best = across * tall), (size = `${across} × ${tall}`);
+    });
+    const [across, tall] = [Math.round(SIGN_LEAST.across * vpt), Math.round(SIGN_LEAST.tall * vpt)];
+    if (!best) out.push(`segni: «${o.key}» è nel programma e non compare a nessun seme provato (la sua regola non trova posto${o.part && part ? ', o la parte non trova il suo segno' : ''})`);
+    else if (best < SIGN_SHARE * across * tall) out.push(`segni: «${o.key}» è di ${size} voxel (almeno ${across} di larghezza e ${tall} di altezza)`);
+  }
+  if (!named) out.push(`segni: nessuno di quelli chiesti (${list.map((o) => o.key).join(', ')}): il nome dei colori di ognuno comincia con la sua parola`);
+  else if (!first && !out.length) out.push('segni: al seme 1 non ce n’è nessuno');
+  // The nodes that never matched say where to look.
+  const unused = out.length ? (runs[0].unused ?? []).slice(0, 4).map((u) => u.slice(0, 160)) : [];
+  if (unused.length) out.push(`nodi che non hanno mai trovato niente: ${unused.join(' | ')}`);
+  return out;
 }
