@@ -15,7 +15,7 @@ Aggiornato il 27/12/2026 alle 21:10 CET, epoca 1310 (claude). Crediti: vedi `sta
 - **Gli universi dell'autore in `universes/` si riaprono tutti.** Le cartelle `beta-run-*` hanno il codice di prima: il `neapolis` della run 4 non va aperto col suo server.
 - **Il forte dell'autore** (`lab/mjx/models/handmade/forte-handmade-mj.xml`) e le sue copie precedenti non si toccano.
 - **Piattaforma:** pagina su 4242, Chrome aperto. `npx vitest` va in ogni worktree. `AGENTS.md` a circa 47 KB su 54. **Accesso della CLI di Claude** valido fino al 22/01/2027 alle 18:14 CET, da ricordare all'autore dal 18/01.
-- **Il disco C: ha 9,3 GB liberi (9,6 un'ora prima):** le cartelle `quine-*` delle prove si tolgono da sole. Altri 14 GB di cache vecchie del gioco stanno nel Chrome dell'autore, che ha il comando per toglierle.
+- **Il disco C: ha 9,2 GB liberi alle 21:16 e ne perde 0,12 l'ora:** a questo ritmo è pieno la sera del 30, attorno alla run 6. Le cartelle `quine-*` delle prove si tolgono da sole; altri 14 GB sono cache vecchie del gioco nel Chrome dell'autore, che ha riavuto in chat il comando per toglierle (alle 21:20, a browser libero). Ricontrolla con `df -h /c`; se scende sotto i 6 GB ridiglielo.
 
 ## Pronti e priorità
 
