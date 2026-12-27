@@ -1398,6 +1398,8 @@ export class ThinClient {
     // Carried (T511, as alone): the menu of what carries them, whatever is in front; getting off is there, always.
     const by = k.carrierOf(k.wandererEntity)?.by;
     if (by !== undefined && k.ecs.alive.has(by)) return k.openTileMenu(col + dx, row + dy, by);
+    // Down on the ground (T832, as alone): getting up is there, whatever is in front.
+    if (k.ecs.has(k.wandererEntity, 'posture')) return k.openTileMenu(col + dx, row + dy, target);
     // At the helm, or on a deck with nothing else in front (T442, as alone): the vehicle's menu; what is chosen the server does.
     const deck = k.aboard();
     if (deck !== undefined && (target === undefined || target === deck || k.atHelm() === deck)) return k.openTileMenu(col + dx, row + dy, deck);

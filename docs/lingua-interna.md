@@ -206,7 +206,7 @@ posto di un pannello sul filo).
 | [Classi dei modelli](#classi) | valori | 17 | disco, prompt | T307a (0.2) |
 | [Animazioni delle classi](#animazioni) | valori | 2 | solo codice | T307a (0.2) |
 | [Taglie (D&D)](#taglie) | valori | 6 | disco, prompt | T307a (0.2) |
-| [Effetti (`tipo`)](#effetti) | valori | 21 | disco, Lua, prompt | T307a (0.2) |
+| [Effetti (`tipo`)](#effetti) | valori | 22 | disco, Lua, prompt | T307a (0.2) |
 | [Campi degli effetti](#campi-effetti) | campi | 22 | disco, Lua, prompt | T307a (0.2) |
 | [Categorie degli oggetti](#categorie) | valori | 11 | disco, prompt | T307a (0.2) |
 | [Forme degli oggetti (gli id `forma-…` dei modelli)](#impronte) | valori | 31 | disco, prompt | T307a (0.2) |
@@ -254,7 +254,7 @@ posto di un pannello sul filo).
 | [Campi dei piani dei luoghi (`maps/*.json`)](#campi-piani) | campi | 15 | disco, filo | T308a (0.4) |
 | [Campi di `models/index.json` e attributi dei programmi](#campi-modelli) | campi | 17 | disco, prompt | T308a (0.4) |
 | [Percorsi dell’universo e del server](#percorsi) | percorsi | 17 | disco, filo | T308a (0.4) |
-| [Messaggi del protocollo (`t`)](#messaggi) | valori | 35 | filo | T308b (0.5) |
+| [Messaggi del protocollo (`t`)](#messaggi) | valori | 36 | filo | T308b (0.5) |
 | [Operazioni e stati sul filo](#valori-filo) | valori | 24 | filo | T308b (0.5) |
 | [Campi dei messaggi](#campi-filo) | campi | 53 | filo | T308b (0.5) |
 | [Componenti visibili a Lua](#componenti) | valori | 16 | disco, filo, Lua, prompt | T308b (0.5) |
@@ -265,7 +265,7 @@ posto di un pannello sul filo).
 | [Direzioni della bussola](#direzioni) | valori | 9 | prompt, solo codice | T310b (0.7) |
 | [Tipi di ciò che la Fucina crea](#tipi-fucina) | valori | 3 | prompt, solo codice | T310b (0.7) |
 | [Azioni di un individuo in un dialogo e modi della sua mente (`mind.mode`)](#azioni-npc) | valori | 6 | disco, Lua, prompt | T310b (0.7) |
-| [Incarichi del Referente e interventi della sessione del Concilio](#incarichi) | valori | 15 | prompt, solo codice | T310b (0.7) |
+| [Incarichi del Referente e interventi della sessione del Concilio](#incarichi) | valori | 16 | prompt, solo codice | T310b (0.7) |
 | [Posti degli oggetti (dove si indossano o si impugnano)](#posti) | valori | 10 | disco, Lua, filo, prompt | T310b (0.7) |
 | [Ruoli dei codici di un timbro (`codes`)](#ruoli-timbri) | valori | 11 | disco, prompt | T310b (0.7) |
 | [Interazioni di un concetto della Fucina](#interazioni) | valori | 4 | prompt, solo codice | T310b (0.7) |
@@ -273,7 +273,7 @@ posto di un pannello sul filo).
 | [Dove si riapre gli occhi dopo la morte](#ripartenza) | valori | 2 | prompt, solo codice | T310b (0.7) |
 | [Bonus di una cosa indossata o impugnata](#bonus) | valori | 6 | disco, Lua, prompt | T310b (0.7) |
 | [Campi delle risposte del Concilio (gli schemi delle richieste)](#campi-risposte) | campi | 164 | prompt | T310b (0.7) |
-| **totale** | | **1194** | | T307a: 209 · T307b: 303 · T308a: 275 · T308b: 168 · T310b: 239 |
+| **totale** | | **1197** | | T307a: 210 · T307b: 303 · T308a: 275 · T308b: 169 · T310b: 240 |
 
 <a id="classi"></a>
 ### Classi dei modelli (`classi`)
@@ -333,7 +333,7 @@ posto di un pannello sul filo).
 
 - **Dove si legge**: `src/kernel/types.ts (EFFECT_TYPES)`, `src/kernel/validator.ts`, `core.effects (logic.lua)`, `manifest → items[].effects, actions[].effects, spells`, `world/rules.json`
 - **Tocca**: disco, Lua, prompt · **lingua**: inglese · **task**: T307a, contratto 0.2
-- **Nota**: `carry` (T511, ADR-0298: chi agisce è portato da ciò su cui agisce) nasce inglese; `fatti_portare` è solo la parola del concetto, nessun universo l’ha scritta
+- **Nota**: `carry` (T511, ADR-0298: chi agisce è portato da ciò su cui agisce) e `posture` (T832, ADR-0450: chi agisce si siede, si sdraia, si alza) nascono inglesi; `fatti_portare` e `posa` sono solo la parola del concetto, nessun universo le ha scritte
 
 | italiano | interno |
 |---|---|
@@ -358,6 +358,7 @@ posto di un pannello sul filo).
 | `togli_stato` | `remove_state` |
 | `fatti_portare` | `carry` |
 | `impresa` | `venture` |
+| `posa` | `posture` |
 
 <a id="campi-effetti"></a>
 ### Campi degli effetti (`campi-effetti`)
@@ -1555,7 +1556,7 @@ posto di un pannello sul filo).
 
 - **Dove si legge**: `src/session/protocol.ts (ClientMsg, ServerMsg)`, `src/session/server.ts (LIMITS)`, `src/session/thin.ts`, `src/session/client.ts`
 - **Tocca**: filo · **lingua**: inglese · **task**: T308b, contratto 0.5
-- **Nota**: `card` (T296, ADR-0172: il master toglie una carta portata), `pace` (T373, ADR-0196: il ritmo del mondo), `region` (T375, ADR-0201: le regioni del master), `jump` (T477, ADR-0252: il salto che il server fa) e `release` (T511, ADR-0298: lo sgancio di chi è portato) nascono inglesi; `carta`, `ritmo`, `regione`, `salto` e `scendi` sono solo le parole del concetto, nessun client le ha mandate
+- **Nota**: `seed` (T772, ADR-0423: il master riprende un file dal seme), `card` (T296, ADR-0172: il master toglie una carta portata), `pace` (T373, ADR-0196: il ritmo del mondo), `region` (T375, ADR-0201: le regioni del master), `jump` (T477, ADR-0252: il salto che il server fa) e `release` (T511, ADR-0298: lo sgancio di chi è portato) nascono inglesi; `carta`, `ritmo`, `regione`, `salto` e `scendi` sono solo le parole del concetto, nessun client le ha mandate
 
 | italiano | interno |
 |---|---|
@@ -1594,6 +1595,7 @@ posto di un pannello sul filo).
 | `regione` | `region` |
 | `salto` | `jump` |
 | `scendi` | `release` |
+| `seme` | `seed` |
 
 <a id="valori-filo"></a>
 ### Operazioni e stati sul filo (`valori-filo`)
@@ -1876,6 +1878,7 @@ posto di un pannello sul filo).
 | `direttiva` | `directive` |
 | `individuo` | `individual` |
 | `impresa` | `venture` |
+| `ritira` | `withdraw` |
 
 <a id="posti"></a>
 ### Posti degli oggetti (dove si indossano o si impugnano) (`posti`)

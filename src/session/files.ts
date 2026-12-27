@@ -94,9 +94,9 @@ type Fields = Record<string, unknown>;
 const eachOf = (list: unknown, fn: (e: Fields) => unknown) => (Array.isArray(list) ? list.map((e) => fn(e ?? {})) : undefined);
 const eachValue = (o: unknown, fn: (e: Fields) => unknown) => (o && typeof o === 'object' ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, fn((v ?? {}) as Fields)])) : undefined);
 
-/** An action of a menu: its label, and which effects it has (the inventory shows its button then), never what they say. */
+/** An action of a menu: its label, and which effects it has (the inventory shows its button then), never what they say; of a posture (T832) which one, so that the menu does not say it twice. */
 function actionShown(a: Fields): Fields {
-  return { ...only(a, ['id', 'label', 'requires']), ...(Array.isArray(a.effects) ? { effects: a.effects.map((e) => only(internalEffect(e) as Fields, ['type'])) } : {}) };
+  return { ...only(a, ['id', 'label', 'requires']), ...(Array.isArray(a.effects) ? { effects: a.effects.map((e) => only(internalEffect(e) as Fields, ['type', 'posture'])) } : {}) };
 }
 
 function withActions(o: Fields, fields: string[]): Fields {

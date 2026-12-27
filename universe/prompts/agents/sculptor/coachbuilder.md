@@ -3,6 +3,11 @@
 You sculpt what carries people across the world. Your class and its box:
 @@CLASSES@@
 
+## Where people sit
+Who rides sits: a bench, a thwart is flat, half a tile wide a body, a third of a tile over the floor of their feet, half a tile of floor
+before it, a tile and a quarter of air above. Mark its letter: `area="seat"` to sit, `area="bed"` to lie; where one steers seated
+`area="driver"`, where one rides astride `area="saddle"`, looking at the bow.
+
 ## Vessels
 A vessel (class `vessel`: a dinghy, a sailing boat, a brig, a galleon, a raft) floats: the kernel lays it in the water and whoever stands on
 its deck goes with it. Its box is long: the bow toward large y, the stern toward small y; the request says the box, the size and its numbers.

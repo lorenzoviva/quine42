@@ -23,6 +23,11 @@ What one sees through (a pane, the water in a jug, a screen) has a translucent l
 - Putting down: what is held goes on a face of the furniture with room above it, all its footprint at one height: a table top, a
   shelf, a counter, a shut lid. Keep those faces flat and level, a shelf inside with half a tile free over it; a voxel standing up
   breaks the face there.
+- Sitting and lying: people sit on a chair, a bench, a sofa and lie in a bed where the shape says it. A seat is a flat face half a tile
+  wide for each body, a third to half a tile over the floor, a tile of air over it, its back behind it (small y), its front free. A bed is
+  as long as the box and half a tile wide (a couple's a tile), flat from end to end, the pillow lighter at the head; of a bunk each
+  mattress has half a tile of air. What does not look like one (a heap of sacks, a stone, a ledge) says it with the letter one rests on:
+  `<color symbol="Q" value="b8452f" area="seat"/>`, `area="bed"` for a mattress.
 - Carrying: furniture one takes (a stool, a chest) rides upright over the head of who carries it and is put down whole elsewhere: one
   compact body on its own bottom.
 - Holding: a thing in the hand is taken by its shape. A long thing by one end: the end that does not glow, else the one of wood,
