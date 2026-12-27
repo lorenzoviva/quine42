@@ -58,7 +58,9 @@ describe('gli edifici troppo piccoli per viverci (T721)', () => {
         const r = runMassing(m, spec, files[m.dir + spec.program], seed);
         before += r.small.before.small;
         let homes = 0, sheds = 0;
-        for (const b of r.buildings)
+        for (const b of r.buildings) {
+          // A wall round a court with its towers (T837, `TypologySpec.walk`): a bay deep, and nobody's house.
+          if (b.typology.walk) continue;
           for (const part of apartColumns(b.columns)) {
             if (b.annex) {
               sheds++;
@@ -69,6 +71,7 @@ describe('gli edifici troppo piccoli per viverci (T721)', () => {
             homes++;
             expect(lived(part, r.massing.letter), `${label} seme ${seed}: l'edificio in ${part[0].x},${part[0].y} ha a terra 2 × 2 vani coperti`).toBe(true);
           }
+        }
         expect(sheds, `${label} seme ${seed}: annessi ${sheds} con ${homes} edifici in cui si vive`).toBeLessThanOrEqual(annexCap(homes));
         expect(r.small.annexes).toHaveLength(sheds);
         annexes += sheds;

@@ -574,11 +574,10 @@
       "used": true,
       "once": true,
       "request": "altare di pietra delle cappelle di questo mondo, come lo fanno il suo tempo e la sua gente, davanti a cui ci si raccoglie: un mobile da mettere contro un muro",
-      "words": { "it": { "stems": ["altare di", "altare del", "altarin"] }, "en": { "stems": ["altar of", "stone altar"] } }
+      "words": { "it": { "stems": ["altar"] }, "en": { "stems": ["altar"] } }
     },
     "pew": {
       "uses": ["worship"],
-      "essential": ["worship"],
       "used": true,
       "request": "panca di legno di questo mondo, come la fanno il suo tempo e i suoi artigiani, su cui si siede in fila: un mobile da mettere in una sala",
       "words": { "it": { "stems": ["panca", "panche", "inginocchiat"] }, "en": { "stems": ["pew", "bench"] } }

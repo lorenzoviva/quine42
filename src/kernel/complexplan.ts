@@ -174,6 +174,9 @@ export function leastBays(t: Pick<UnitTypeSpec, 'unit' | 'needs' | 'bays'>): num
   return Math.max(1, t.bays?.min ?? 1, rooms);
 }
 
+/** The programs of a storey a typology names for a level: its own, else for the top one and the first those above the ground. */
+export const plansAt = (t: Pick<TypologySpec, 'plan'>, level: PlanLevel): string[] => namesOf(t.plan?.[level] ?? (level === 'top' || level === 'first' ? t.plan?.upper : undefined));
+
 /** What is wrong with a manifest's `units` (rule 2): the shape of every kind of unit. */
 export function unitsErrors(raw: unknown): string[] {
   if (!Array.isArray(raw) || !raw.length) return ['units deve essere una lista non vuota'];
@@ -284,6 +287,7 @@ export function plansErrors(raw: unknown, units: ReadonlyArray<Pick<UnitTypeSpec
   return out;
 }
 
+/** The programs a level of a typology's plan names. */
 const namesOf = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? (v.filter((x) => typeof x === 'string') as string[]) : []);
 
 /** What is wrong with the `plan` of a typology (rule 2): the programs of its storeys by name, one or a few a level. */
@@ -1381,8 +1385,7 @@ export function planOf(m: ComplexMassing, buildings: readonly ComplexBuilding[],
 
   /** The programs of a storey a typology names for a level, among the library's, those written for a storey of so many room bays. */
   const poolOf = (t: TypologySpec, level: PlanLevel, bays: number): StoreyPlan[] => {
-    const named = namesOf(t.plan?.[level] ?? (level === 'top' || level === 'first' ? t.plan?.upper : undefined));
-    return named.flatMap((n) => {
+    return plansAt(t, level).flatMap((n) => {
       const p = lib?.plans.get(n);
       return p && (p.bays?.min ?? 0) <= bays && (p.bays?.max ?? Infinity) >= bays ? [p] : [];
     });

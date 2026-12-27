@@ -138,6 +138,10 @@ describe('il modulo delle ambientazioni nel seme (T778)', () => {
   });
 });
 
+/** What came after the lists (T837, the rooms of a castle): the kinds and the functions no expression of before named. */
+const LATER = { kinds: ['altar', 'pew', 'weapon-rack'], uses: ['worship', 'armoury', 'dormitory'] };
+const lateRule = (r: { use?: string }) => LATER.uses.includes(r.use ?? '');
+
 describe('le liste di parole al posto delle espressioni (T778)', () => {
   it('nominano le stesse parole, una per una: mezzi, mobili, stanze', () => {
     for (const [theme, list] of Object.entries(RIDES_BEFORE)) {
@@ -146,13 +150,16 @@ describe('le liste di parole al posto delle espressioni (T778)', () => {
       list.forEach((r, i) => sameWords(r.words, now[i].words!, `${theme} ${r.key}`));
     }
     expect(SEED_RIDES[OWN_RIDES]).toEqual(OWN_RIDES_BEFORE.map(({ key, medium, request }) => ({ key, medium, request })));
-    expect(FURNITURE_KINDS.map((k) => [k.key, k.uses, k.home ?? false, k.used, k.request])).toEqual(KINDS_BEFORE.map((k) => [k.key, k.uses, k.home, k.used, k.request]));
+    const kindsNow = FURNITURE_KINDS.filter((k) => !LATER.kinds.includes(k.key));
+    expect(FURNITURE_KINDS.length - kindsNow.length).toBe(LATER.kinds.length);
+    expect(kindsNow.map((k) => [k.key, k.uses, k.home ?? false, k.used, k.request])).toEqual(KINDS_BEFORE.map((k) => [k.key, k.uses, k.home, k.used, k.request]));
     for (const [key, words] of Object.entries(FURNITURE_WORDS_BEFORE)) sameWords(words, SEED_FURNITURE.furniture[key].words, key);
     for (const [use, keys] of Object.entries(ESSENTIAL_BEFORE)) expect(essentials(use as keyof typeof ESSENTIAL_BEFORE).map((k) => k.key), use).toEqual(keys);
-    expect(SEED_FURNISHING.kinds.flatMap((k) => k.essential)).toHaveLength(Object.values(ESSENTIAL_BEFORE).flat().length);
+    expect(SEED_FURNISHING.kinds.filter((k) => !LATER.kinds.includes(k.key)).flatMap((k) => k.essential)).toHaveLength(Object.values(ESSENTIAL_BEFORE).flat().length);
     const rooms = [...ROOMS_BEFORE.map((r) => ({ at: { use: r.use }, r })), ...ZONES_BEFORE.map((r) => ({ at: { zone: r.zone }, r }))];
-    expect(SEED_FURNISHING.rooms.map(({ use, zone, count }) => ({ use, zone, count }))).toEqual(rooms.map(({ at, r }) => ({ use: undefined, zone: undefined, ...at, count: r.count })));
-    rooms.forEach(({ at, r }, i) => r.words.forEach((w, n) => sameWords(w, SEED_FURNISHING.rooms[i].things[n], `${JSON.stringify(at)} ${n}`)));
+    const roomsNow = SEED_FURNISHING.rooms.filter((r) => !lateRule(r));
+    expect(roomsNow.map(({ use, zone, count }) => ({ use, zone, count }))).toEqual(rooms.map(({ at, r }) => ({ use: undefined, zone: undefined, ...at, count: r.count })));
+    rooms.forEach(({ at, r }, i) => r.words.forEach((w, n) => sameWords(w, roomsNow[i].things[n], `${JSON.stringify(at)} ${n}`)));
   });
 
   it('danno le stesse risposte su ogni nome delle librerie dei nove universi', () => {
@@ -179,7 +186,7 @@ describe('le liste di parole al posto delle espressioni (T778)', () => {
     expect(kinds).toBeGreaterThan(100);
     for (let i = 0; i < PIECES.length; i += 16) {
       const lib = PIECES.slice(i, i + INTERIOR_LIMITS.catalogue);
-      expect(complexSeedInterior(lib)?.rules ?? [], `dal nome ${i}`).toEqual(seedRulesBefore(lib));
+      expect((complexSeedInterior(lib)?.rules ?? []).filter((r) => !lateRule(r)), `dal nome ${i}`).toEqual(seedRulesBefore(lib));
     }
   });
 
@@ -256,9 +263,11 @@ describe('un universo tiene i suoi mezzi e i suoi mobili (T778)', () => {
     expect(complexSeedInterior(lib, k.forms.furnishing)!.rules).toEqual([
       { use: 'bedroom', furniture: ['obj-amaca'], count: 1 },
       { use: 'hotel-room', furniture: ['letto'], count: 2 },
+      // A thing a room says more than once is there as often (T837): of what a dormitory has, three times out of four a bed.
+      { use: 'dormitory', furniture: ['letto', 'letto', 'letto'], count: 3 },
     ]);
     // The seed's, where the universe says nothing.
-    expect(complexSeedInterior(lib)!.rules.map((r) => r.furniture)).toEqual([['letto'], ['letto']]);
+    expect(complexSeedInterior(lib)!.rules.filter((r) => !lateRule(r)).map((r) => r.furniture)).toEqual([['letto'], ['letto']]);
   }, 60_000);
 
   it('un tema scritto a mano ha i suoi mezzi in «own»; un tema della lista quelli del seme se non li dice', () => {
@@ -296,7 +305,7 @@ describe('un universo tiene i suoi mezzi e i suoi mobili (T778)', () => {
     expect(JSON.parse(publicFiles(OWN)[SETTINGS_FILE])).toEqual(shown);
     const rooms = (files: FileMap) => {
       const f = furnishingOf(files);
-      return { rooms: f.rooms, kinds: f.kinds.map((k) => [k.key, k.words, k.essential, k.used]) };
+      return { rooms: f.rooms, kinds: f.kinds.map((k) => [k.key, k.words, k.essential, k.used, k.once]) };
     };
     // The seed's, a universe's own, one whose request is broken (the server's too then reads its words), one that does not hold at all.
     const broken = having((m) => ((m.furniture.table.request = 'x'.repeat(9999)), (m.furniture.table.words = { it: { words: ['desco'] } })));
