@@ -43,6 +43,8 @@ export const PROP_TALL = 6;
 
 /** How often a place has nothing: a yard is not a shop window. */
 export const PROP_NOTHING = 0.15;
+/** After how many of the same in a complex a thing is drawn half as often. */
+const PROP_AGAIN = 4;
 
 /** One of `options` by weight, from a number (the seed's hash): the same on every machine. */
 export function pickWeighted<T extends { weight: number }>(options: readonly T[], h: number): T | undefined {
@@ -124,8 +126,11 @@ export const PROP_NARROW = 20;
  * it; now that it keeps its measure, a tile would leave a lane of two with nothing in it.
  */
 export const PROP_WAY = 14;
-/** The way of a person of the world (0,70 tiles) and of the wanderer's body (0,44), in voxels: where only that went, it still goes. */
-const PERSON_WAY = 12, BODY_WAY = 8;
+/**
+ * The narrowest way the kernel's walk takes a person of the world (0,70 tiles) and the wanderer (0,44) through, in voxels: where only that went, it
+ * still goes; and the places for the middle of a person's body the proof of a complex wants in a bay (`openOut`: a square as wide as it).
+ */
+const PERSON_WAY = 13, BODY_WAY = 9, PERSON_PATCH = 12 * 12;
 
 /** What a kerb is (voxels): what stands in a way is higher than it over the bottom of the storey. */
 const KERB = 5;
@@ -247,58 +252,61 @@ function partsOf(stand: Uint8Array, GX: number, v: Window, w: number, thing?: Re
   return { NX, NY, part };
 }
 
-/** For every bay of a window, the parts (`partsOf`) a body whose middle is in it moves in, with how many places it has there in each. */
-function partsIn(v: Window, w: number, p: ReturnType<typeof partsOf>): Array<Map<number, number>> {
+/** How many places a body whose middle is in a bay has there in a part (`partsOf`), by bay of the window and part. */
+function countIn(v: Window, w: number, p: ReturnType<typeof partsOf>): Map<number, number> {
   const across = v.W / BAY;
-  const out = Array.from({ length: across * (v.D / BAY) }, () => new Map<number, number>());
+  const out = new Map<number, number>();
   for (let y = 0; y < p.NY; y++)
     for (let x = 0; x < p.NX; x++) {
       const n = p.part[x + y * p.NX];
       if (!n) continue;
-      const bay = out[Math.floor((x + (w >> 1)) / BAY) + Math.floor((y + (w >> 1)) / BAY) * across];
-      bay.set(n, (bay.get(n) ?? 0) + 1);
+      const k = n * 64 + Math.floor((x + (w >> 1)) / BAY) + Math.floor((y + (w >> 1)) / BAY) * across;
+      out.set(k, (out.get(k) ?? 0) + 1);
     }
   return out;
 }
 
-const share = (a: ReadonlyMap<number, number>, b: ReadonlyMap<number, number>): boolean => {
-  for (const x of a.keys()) if (b.has(x)) return true;
-  return false;
-};
-/** Whether a person stands in a bay as the complex's proof wants it (`openOut`): a patch as large as its body, no rim of the bay beside. */
-const roomy = (a: ReadonlyMap<number, number>): boolean => Math.max(0, ...a.values()) >= PERSON_WAY * PERSON_WAY;
-
 /**
- * The ways round a site before a thing stands in it, and whether they are all still there with one (its columns at a man's height): every bay of the
- * window one stands in, the site's own with them, still has a place to stand from which one gets to every bay one got to (the complex's proof asks
- * it of every open bay, ADR-0363). By the widest body that went: a door's width, a person's, the wanderer's.
+ * The ways round a site before a thing stands in it, and whether they are all still there with one (its columns at a man's height). For a body as wide
+ * as a door, as a person, as the wanderer: ground one went all over stays one, but for corners no larger than the body. And every bay a person
+ * stood in has still, in that same ground, a patch as large as its body: what the complex's proof asks of every open bay (`openOut`, ADR-0363).
  */
 class Ways {
   private readonly v: Window;
-  private readonly had: Array<{ w: number; pairs: Array<[number, number]>; stood: number[] }>;
+  private readonly had: Array<{ w: number; before: ReturnType<typeof partsOf>; stood: Array<{ part: number; bay: number }> }>;
   constructor(s: Site, private readonly stand: Uint8Array, private readonly GX: number, GY: number) {
     const x = Math.max(0, s.x0 - BAY), y = Math.max(0, s.y0 - BAY);
     this.v = { x, y, W: Math.min(GX, s.x0 + s.W + BAY) - x, D: Math.min(GY, s.y0 + s.D + BAY) - y };
-    const told = new Set<string>();
+    const told = new Set<number>();
     this.had = [PROP_WAY, PERSON_WAY, BODY_WAY].map((w) => {
-      const at = partsIn(this.v, w, partsOf(stand, GX, this.v, w));
-      const pairs: Array<[number, number]> = [];
-      // What a wider body does is not asked again of a narrower one.
-      for (let i = 0; i < at.length; i++)
-        for (let j = i + 1; j < at.length; j++) {
-          if (told.has(`${i},${j}`) || !share(at[i], at[j])) continue;
-          told.add(`${i},${j}`);
-          pairs.push([i, j]);
-        }
-      return { w, pairs, stood: w === PERSON_WAY ? at.flatMap((a, i) => (roomy(a) ? [i] : [])) : [] };
+      const before = partsOf(stand, GX, this.v, w);
+      const stood: Array<{ part: number; bay: number }> = [];
+      // By the width of a door where the bay had it (the passes lay a sill or a pipe on a wall afterwards), else by a person's.
+      if (w !== BODY_WAY)
+        for (const [k, n] of countIn(this.v, w, before)) if (n >= PERSON_PATCH && !told.has(k % 64)) (told.add(k % 64), stood.push({ part: Math.floor(k / 64), bay: k % 64 }));
+      return { w, before, stood };
     });
   }
 
   hold(thing: ReadonlySet<number>): boolean {
-    return this.had.every(({ w, pairs, stood }) => {
-      if (!pairs.length && !stood.length) return true;
-      const at = partsIn(this.v, w, partsOf(this.stand, this.GX, this.v, w, thing));
-      return stood.every((i) => roomy(at[i])) && pairs.every(([i, j]) => share(at[i], at[j]));
+    return this.had.every(({ w, before, stood }) => {
+      const now = partsOf(this.stand, this.GX, this.v, w, thing);
+      // What every part of before is now: the largest, and no other of a size.
+      const sizes = new Map<number, Map<number, number>>();
+      for (let i = 0; i < now.part.length; i++) {
+        if (!now.part[i]) continue;
+        const of = sizes.get(before.part[i]) ?? sizes.set(before.part[i], new Map()).get(before.part[i])!;
+        of.set(now.part[i], (of.get(now.part[i]) ?? 0) + 1);
+      }
+      const main = new Map<number, number>();
+      for (const [part, of] of sizes) {
+        const list = [...of].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+        if (list.length > 1 && list[1][1] >= w * w) return false;
+        main.set(part, list[0][0]);
+      }
+      if (!stood.length) return true;
+      const count = countIn(this.v, w, now);
+      return stood.every(({ part, bay }) => (count.get((main.get(part) ?? 0) * 64 + bay) ?? 0) >= PERSON_PATCH);
     });
   }
 }
@@ -413,7 +421,7 @@ const steps = (lo: number, hi: number): number[] => (hi < lo ? [] : [...Array.fr
  * height off the aprons of its doors (`PROP_APRON`), on a floor, all of it in air, higher than its storey too. It holds if it leaves the ways round
  * the site as they were (`Ways`). Never made smaller.
  */
-function propFit(grid: PropsGrid, standing: Standing, s: Site, read: ReadPiece, z0: number, near: readonly [number, number], back: boolean, h: number): PropFit | undefined {
+function propFit(grid: PropsGrid, standing: Standing, s: Site, read: ReadPiece, z0: number, near: readonly [number, number], back: boolean, h: number, kept?: ReadonlySet<number>): PropFit | undefined {
   const { W, D } = s;
   const GX = grid.X, GXY = grid.X * grid.Y;
   const bottom = s.z + z0;
@@ -425,7 +433,7 @@ function propFit(grid: PropsGrid, standing: Standing, s: Site, read: ReadPiece, 
     for (let x = PROP_BAND; x < W - PROP_BAND; x++) {
       const g = s.x0 + x + (s.y0 + y) * GX;
       let k = 0;
-      while (k < tallest && !grid.cells[g + (bottom + k) * GXY]) k++;
+      while (k < tallest && !grid.cells[g + (bottom + k) * GXY] && !kept?.has(g + (bottom + k) * GXY)) k++;
       air[x + y * W] = k;
       low[x + y * W] = bottom > 0 && grid.cells[g + (bottom - 1) * GXY] ? 1 : 0;
     }
@@ -511,6 +519,8 @@ export interface PropsAt {
   tall?: (bay: number) => boolean;
   /** The bays nothing stands in: under a pitched roof, on the mouth of a stair of the underground. */
   shut?: (bay: number) => boolean;
+  /** The voxels of the grid no thing takes: the room of the balconies. */
+  kept?: ReadonlySet<number>;
 }
 
 /** The longest side of a piece that stands in one bay, off the bands of its sides; and in two in a row. */
@@ -564,6 +574,7 @@ export function dressProps(set: BrickSet, w: Fabric, grid: PropsGrid, voices: re
   };
   const standing = new Standing(grid);
   const taken = new Set<number>();
+  const used = new Map<string, number>();
   const free = (i: number) => !taken.has(i) && !o.shut?.(i) && (!o.only || o.only(i));
   for (const { bay: i, prop: k } of places) {
     const p = set.patterns[w.at[i]];
@@ -575,13 +586,14 @@ export function dressProps(set: BrickSet, w: Fabric, grid: PropsGrid, voices: re
     const h = hash32(seed, 5963, i, k) % 4;
     let stands: DressedProp | undefined;
     for (let n = 0; box && left.length && !stands; n++) {
-      const v = pickWeighted(left, hash32(seed, 5961, i, k, n))!;
+      // What the complex has already is drawn less and less, so that a street is not all carts.
+      const v = pickWeighted(left.map((x) => ({ x, weight: x.weight / (1 + (used.get(x.key) ?? 0) / PROP_AGAIN) })), hash32(seed, 5961, i, k, n))!.x;
       left.splice(left.indexOf(v), 1);
       const read = readPiece(v.piece);
       if (!read) continue;
       const near: [number, number] = [(box[0] + box[3]) / 2, (box[1] + box[4]) / 2];
       const put = (s: Site, at: readonly [number, number], beside?: number) => {
-        const fit = propFit(grid, standing, s, read, box[2], at, !!v.back, h);
+        const fit = propFit(grid, standing, s, read, box[2], at, !!v.back, h, o.kept);
         const thing = fit && write(grid, standing.of(z), fit, read, letterOf);
         if (thing) stands = { bay: i, prop: k, ...(beside !== undefined ? { beside } : {}), kind: v.key, model: v.piece.model, ...thing };
       };
@@ -606,6 +618,7 @@ export function dressProps(set: BrickSet, w: Fabric, grid: PropsGrid, voices: re
       continue;
     }
     out.dressed.push(stands);
+    used.set(stands.kind, (used.get(stands.kind) ?? 0) + 1);
     taken.add(i);
     if (stands.beside !== undefined) taken.add(stands.beside);
   }

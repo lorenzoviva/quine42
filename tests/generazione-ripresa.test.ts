@@ -13,7 +13,8 @@ import type { ChunkPlan } from '../src/kernel/agents/cartography';
 import { bootComposing } from './world';
 import { spiral, stepsOf, type DeferredRun } from '../src/kernel/deferred';
 import { commonHouseModel } from '../src/kernel/modeldirector';
-import { propModelId, wantedProps } from '../src/kernel/complexprops';
+import { placesOf } from '../src/kernel/complexprops';
+import { propModelId, propsFor, propsOf } from '../src/kernel/worldprops';
 import type { FileMap } from '../src/kernel/types';
 
 const N = 9;
@@ -78,7 +79,7 @@ describe('la generazione differita ripresa dopo i luoghi (T640)', () => {
     const house = commonHouseModel(HOUSE, 'structure');
     const asked = first.sculpting.missing(true).map((r) => r.id);
     const complexes = first.complexModule()!;
-    const props = wantedProps(complexes.spec.bricks).map((kind) => propModelId(complexes.setting, kind));
+    const props = propsFor(propsOf(k.files, complexes.setting), placesOf(complexes.spec.bricks)).map((t) => propModelId(complexes.setting, t.key));
     // The world as the test wants it: the common houses, the bakery and complexes with their props.
     expect(asked).toEqual(expect.arrayContaining([house, BAKERY_MODEL, ...props]));
     const interiors = first.furnishing.missing();

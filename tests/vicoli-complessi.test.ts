@@ -6,10 +6,10 @@
 import { describe, expect, it } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
 import { Colours, buildComplex, complexModules, complexSet, fabricSources, moduleFiles, openGround, runMassing, stitch, wantedBay, weave, type ComplexMassing, type ComplexModule } from '../src/kernel/complex';
-import { PASSAGE_PLACES, PROP_BAND, PROP_WAY, propFit, propPlace, replaceable, type PropPiece } from '../src/kernel/complexprops';
+import { dressProps, PROP_BAND, propPlace, replaceable, type PropPiece } from '../src/kernel/complexprops';
 import { UNDER_INPUT, preparedUnder, programLetters, readUnder } from '../src/kernel/complexunder';
 import { cellMasks } from '../src/kernel/brickfabric';
-import { BAY, BODY_H, BrickVoxels, STOREY, reachedBays, sideFace, type Fabric } from '../src/kernel/bricks';
+import { BAY, BODY_H, STOREY, fabricVoxels, reachedBays, type Fabric } from '../src/kernel/bricks';
 import { BODY_R, PERSON_R, walkIn } from '../src/kernel/forms';
 
 const files = bundledFiles;
@@ -21,37 +21,40 @@ function box(model: string, X: number, Y: number, Z: number): PropPiece {
   return { id: model, model, X, Y, Z, cells: new Uint8Array(X * Y * Z).fill(1), alphabet: ['.', 'a'], palette: { a: { name: 'legno', color: '#7a5a3a' } } };
 }
 
-/** A cart, a bench, a fountain as wide as the bay: what the lanes of the seed's settings may take. */
+/** A cart, a bench, a fountain as wide as the bay, a post: what the lanes of the seed's settings may take. */
 const PIECES = [box('cart', 14, 24, 14), box('bench', 22, 8, 10), box('fountain', 26, 26, 20), box('post', 6, 6, 26)];
 
-describe('un modello in un vano di strada o di vicolo lascia la via (T697)', () => {
-  it('in ogni tassello di strada e di vicolo dei set del seme: il modello sta contro un lato con una casella libera accanto, o il posto resta vuoto', () => {
-    let fitted = 0, tried = 0;
+describe('una cosa in un vano di strada o di vicolo lascia la via (T697, T834)', () => {
+  it('in ogni tassello di strada e di vicolo dei set del seme, nel mezzo di una via larga un vano: la cosa sta contro un lato e una persona passa, o il posto resta vuoto', () => {
+    let stood = 0, tried = 0;
     for (const m of modules) {
       const set = complexSet(m, moduleFiles(files, m.dir));
+      const plain = set.patterns.findIndex((p) => p.brick.name === 'strada' && p.t === 0);
       for (const b of set.bricks) {
-        if (!replaceable(b) || !PASSAGE_PLACES.has(propPlace(b)!)) continue;
-        b.props!.forEach((_, k) => {
-          for (const piece of PIECES) {
+        if (!replaceable(b) || !['street', 'lane'].includes(propPlace(b)!)) continue;
+        const at = Int32Array.of(plain, set.patterns.findIndex((p) => p.brick.name === b.name && p.t === 0), plain);
+        const fabric: Fabric = { set, X: 3, Y: 1, Z: 1, at };
+        const v = fabricVoxels(fabric);
+        for (const piece of PIECES)
+          for (const seed of [1, 2, 3]) {
             tried++;
-            const fit = propFit(set, b, k, { ...piece, model: `${m.setting}-${b.name}-${piece.model}` });
-            if (!fit) continue;
-            fitted++;
-            // Its box (t = 0): one side of the bay with a tile free beside it, never the band of the sides.
-            const [x0, y0, , x1, y1] = fit.box;
-            const gaps = [x0, BAY - 1 - x1, y0, BAY - 1 - y1];
-            expect(Math.max(...gaps), `${m.setting} ${b.name} ${piece.model}`).toBeGreaterThanOrEqual(PROP_WAY);
-            expect(Math.min(...gaps)).toBeGreaterThanOrEqual(PROP_BAND);
-            // The bay keeps its faces (its passages as wide as the wave knew them).
-            const v = new BrickVoxels(BAY, BAY, STOREY, fit.cells);
-            for (let d = 0; d < 4; d++) expect(sideFace(v, d, b.indoor).k).toBe(sideFace(b.voxels, d, b.indoor).k);
+            const cells = new Uint8Array(v.X * v.Y * 2 * STOREY);
+            cells.set(v.cells);
+            const r = dressProps(set, fabric, { X: v.X, Y: v.Y, Z: 2 * STOREY, cells, code: () => 200 }, [{ key: piece.model, places: ['street', 'lane'], weight: 1, back: true, piece }], seed);
+            if (!r.dressed.length) continue;
+            stood++;
+            // As large as it is, off the band of the sides where its bays do not meet; beside it a person of the world goes by.
+            const [x0, y0, , x1, y1] = r.dressed[0].box;
+            expect([x1 - x0 + 1, y1 - y0 + 1].sort((p, q) => p - q)).toEqual([piece.X, piece.Y].sort((p, q) => p - q));
+            expect(Math.min(y0, BAY - 1 - y1), `${m.setting} ${b.name} ${piece.model}`).toBeGreaterThanOrEqual(PROP_BAND);
+            expect(Math.max(y0, BAY - 1 - y1)).toBeGreaterThanOrEqual(Math.ceil(2 * PERSON_R * 16));
           }
-        });
       }
     }
-    expect(tried).toBeGreaterThan(8);
-    // The cart, the bench, the post find their place in the seed's lanes: the rule leaves the place empty only where nothing leaves the way.
-    expect(fitted).toBeGreaterThan(tried / 3);
+    expect(tried).toBeGreaterThan(24);
+    // The bench and the post find their place in the seed's lanes; the fountain as wide as the bay never does.
+    expect(stood).toBeGreaterThan(tried / 4);
+    expect(stood).toBeLessThan(tried);
   });
 
   it('una persona del mondo passa dove passa il viandante: il cammino del kernel col corpo più largo', () => {

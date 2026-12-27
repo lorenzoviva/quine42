@@ -6,8 +6,9 @@
 import { describe, expect, it } from 'vitest';
 import { bundledFiles } from '../src/kernel/bundle';
 import { apartColumns, buildComplex, complexErrors, complexModelId, complexModules, complexSet, massingFor, moduleFiles, quartersErrors, runMassing, wearableTypologies, type ComplexModule, type QuarterSpec } from '../src/kernel/complex';
-import { faceKeeps, PROP_CLASS, propFit, propFloor, propModelId, variantsOf, wantedProps, type PropPiece } from '../src/kernel/complexprops';
-import { BAY, BODY_H, brickSetErrors, sideFace, type BrickProp } from '../src/kernel/bricks';
+import { placesOf } from '../src/kernel/complexprops';
+import { propModelId, propsFor, propsOf } from '../src/kernel/worldprops';
+import { brickSetErrors } from '../src/kernel/bricks';
 import { walkBrick } from '../src/kernel/brickproof';
 import { Forms, InlineRunner, formKey } from '../src/kernel/forms';
 
@@ -124,70 +125,18 @@ describe('le tipologie di un quartiere (T595, D10 A)', () => {
   });
 });
 
-// ---------------------------------------------------------------- the props from the tags
+// ---------------------------------------------------------------- the outdoor things of the universe (their fit: props-complessi.test.ts)
 
-
-/** A piece of the library made by hand: a box of `X × Y × Z` voxels of a colour, with a band of a second one on top. */
-function piece(model: string, X: number, Y: number, Z: number, colour = '#7a5a3a', top = '#c04030'): PropPiece {
-  const cells = new Uint8Array(X * Y * Z);
-  for (let z = 0; z < Z; z++) for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) cells[x + y * X + z * X * Y] = z >= Z - 2 ? 2 : (x === 0 || y === 0 || x === X - 1 || y === Y - 1) ? 1 : z === 0 ? 1 : 0;
-  return { id: model, model, X, Y, Z, cells, alphabet: ['.', 'a', 'b'], palette: { a: { name: 'legno', color: colour }, b: { name: 'tetto', color: top } } };
-}
-
-describe('i props dai tag (T595)', () => {
-  it('ogni set chiede i modelli dei suoi props e delle loro varianti per posto, mai il lucernario', () => {
-    const kinds = wantedProps(mod('neapolis').spec.bricks);
-    expect(kinds).toEqual(expect.arrayContaining(['tree', 'bush', 'laundry', 'washhouse', 'well', 'fountain', 'bench', 'lamp']));
-    expect(kinds).not.toContain('skylight');
-    for (const k of kinds) expect(PROP_CLASS[k], k).toBeDefined();
-    // The author's «transenna»: on a terrace the laundry hung out, a wash-house under its canopy, on a tall building the antenna (T645).
-    expect(variantsOf('laundry', 'roof')).toEqual(['laundry', 'washhouse', 'antenna']);
-    expect(variantsOf('tree', 'yard')).toEqual(['tree']);
-    expect(variantsOf('skylight', 'roof')).toEqual([]);
-    expect(propModelId('neapolis', 'washhouse')).toBe('prop-neapolis-washhouse');
-  });
-
-  it('un modello della libreria entra nel vano fuori dalla fascia dei lati, il cammino del tassello passa ancora', () => {
-    const m = mod('neapolis');
-    const set = complexSet(m, moduleFiles(files, m.dir));
-    const roof = set.bricks.find((b) => b.name === 'tetto-laundry')!;
-    const fit = propFit(set, roof, 0, piece('prop-neapolis-washhouse', 40, 40, 40))!;
-    expect(fit).toBeDefined();
-    const [x0, y0, z0, x1, y1] = fit.box;
-    expect(Math.min(x0, y0)).toBeGreaterThanOrEqual(3);
-    expect(Math.max(x1, y1)).toBeLessThanOrEqual(28);
-    // On the terrace's floor, where the poles stood.
-    expect(z0).toBe(2);
-    expect(fit.colours.sort()).toEqual(['7a5a3a', 'c04030']);
-    // What it holds at a man's height stays off the aprons before the middle of the open sides (a neighbour's door opens there).
-    const floor = propFloor([0, 1, 2, 3].map((d) => sideFace(roof.voxels, d, roof.indoor)));
-    expect(floor[16 + 1 * BAY]).toBe(0);
-    for (let i = 0; i < fit.paint.length; i++) {
-      if (!fit.paint[i]) continue;
-      const x = i % BAY, y = Math.floor(i / BAY) % BAY, z = Math.floor(i / (BAY * BAY));
-      if (z - z0 < BODY_H + 2) expect(floor[x + y * BAY], `${x},${y},${z}`).toBe(1);
-    }
-    // The faces it keeps: a passage as wide or wider, the same kind.
-    const at = { k: 'P', h: 0, io: 'o', u0: 3, u1: 31 } as const;
-    expect(faceKeeps(at, { ...at, u0: 0 })).toBe(true);
-    expect(faceKeeps(at, { ...at, u0: 5 })).toBe(false);
-    expect(faceKeeps(at, { k: 'W' })).toBe(false);
-    // Every tree of a yard takes the library's tree.
-    const yard = set.bricks.find((b) => b.name === 'cortile-tree')!;
-    expect(propFit(set, yard, 0, piece('prop-neapolis-tree', 30, 30, 50, '#5a3a22', '#3f7a3a'))).toBeDefined();
-    expect(walkBrick(set, yard)).toEqual([]);
-    expect(sideFace(yard.voxels, 0, yard.indoor).k).toBe('P');
-  });
-
+describe('gli arredi dell’universo nelle forme (T595, T834)', () => {
   it('le forme portano al complesso i modelli dei props che la libreria ha, e il quartiere; la chiave cambia con loro', () => {
     const id = complexModelId('aurora', 'lot');
     const forms = new Forms(new InlineRunner());
     forms.load(files);
     const before = forms.request(id, 2)!;
     const print = forms.hashOf(id);
-    // Without a model of its own a tree and a bush wear the library's of their class (T645); the other props none.
-    expect(Object.keys(before.complex!.props ?? {}).sort()).toEqual(['bush', 'tree']);
-    expect(before.complex!.props!.tree!.model).toBe('tree');
+    // Without a model of their own the trees and the bushes of the list wear the library's of their class (T645); the other things none.
+    const worn = (q: typeof before) => Object.fromEntries((q.complex!.props ?? []).map((v) => [v.key, v.request.model]));
+    expect(worn(before)).toEqual({ tree: 'tree', bush: 'bush', flowers: 'bush', vegetables: 'bush' });
     expect(forms.info(complexModelId('aurora', 'lot', 'borgo'))).toMatchObject({ class: 'structure' });
     expect(forms.request(complexModelId('aurora', 'lot', 'borgo'), 2)!.complex!.quarter).toBe('borgo');
     expect(formKey(forms.request(complexModelId('aurora', 'lot', 'borgo'), 2)!)).not.toBe(formKey(before));
@@ -197,41 +146,11 @@ describe('i props dai tag (T595)', () => {
     const grown: FileMap = { ...files, 'models/prop-aurora-tree.xml': files['models/quercia.xml'], 'models/index.json': JSON.stringify({ ...index, 'prop-aurora-tree': { ...index.quercia, name: 'albero dei cortili', score: 7 } }) };
     forms.load(grown);
     const after = forms.request(id, 2)!;
-    expect(Object.keys(after.complex!.props ?? {}).sort()).toEqual(['bush', 'tree']);
-    expect(after.complex!.props!.tree!.model).toBe('prop-aurora-tree');
+    expect(worn(after)).toEqual({ ...worn(before), tree: 'prop-aurora-tree' });
     expect(formKey(after)).not.toBe(formKey(before));
     expect(forms.hashOf(id)).not.toBe(print);
   });
 
-  it('il complesso coi props della libreria: le varianti per vano, la distinta coi modelli, il seme collaudato', { timeout: 240_000 }, () => {
-    const m = mod('neapolis');
-    const mf = moduleFiles(files, m.dir);
-    const pieces: Partial<Record<BrickProp, PropPiece>> = {
-      tree: piece('prop-neapolis-tree', 30, 30, 48, '#5a3a22', '#3f7a3a'),
-      laundry: piece('prop-neapolis-laundry', 24, 4, 26, '#6b4a2e', '#f4f1e8'),
-      washhouse: piece('prop-neapolis-washhouse', 36, 28, 30, '#b8ad98', '#8a5a32'),
-      well: piece('prop-neapolis-well', 16, 16, 20, '#b8ad98', '#8a5a32'),
-      bench: piece('prop-neapolis-bench', 14, 6, 6, '#8a5a32', '#6a4a2a'),
-    };
-    const bare = buildComplex(m, mf, 'block', 3);
-    const r = buildComplex(m, mf, 'block', 3, { props: pieces });
-    expect(r.info.props!.dressed).toBeGreaterThan(5);
-    expect(r.info.proof.groundOut).toEqual([]);
-    const worn = r.info.record.bays.flatMap((b) => (b.props ?? []).filter((p) => p.model));
-    expect(worn.length).toBe(r.info.props!.dressed);
-    // On the terraces both: the laundry hung out and the wash-house (a variant by bay, from the seed).
-    const onRoofs = r.info.record.bays.filter((b) => b.tags.includes('roof')).flatMap((b) => (b.props ?? []).filter((p) => p.model).map((p) => p.kind));
-    if (onRoofs.length >= 4) expect(new Set(onRoofs).size).toBeGreaterThan(1);
-    // The voxels differ where the props are; the rest is the same complex.
-    expect(r.info.seed).toBe(bare.info.seed);
-    let diff = 0;
-    for (let i = 0; i < r.grid.cells.length; i++) if ((r.grid.cells[i] === 0) !== (bare.grid.cells[i] === 0)) diff++;
-    expect(diff).toBeGreaterThan(100);
-    expect(diff).toBeLessThan(r.grid.cells.length / 20);
-    // The same pieces, the same complex (pure).
-    const again = buildComplex(m, mf, 'block', 3, { props: pieces });
-    expect(Buffer.from(again.grid.cells).equals(Buffer.from(r.grid.cells))).toBe(true);
-  });
 });
 
 // ---------------------------------------------------------------- in the world: the region's quarter, and what it asks to grow
@@ -312,8 +231,14 @@ describe('nel mondo: il quartiere di una regione (T595)', () => {
     expect(f?.result?.complex?.quarter).toBe(chosen);
     // A complex in reach: the Sculptor is asked the models of its props (the Artist's from the library, or sculpted), and only what was approved is offered.
     const props = k.sculpting.missing(true).filter((r) => r.id.startsWith('prop-aurora-'));
-    expect(props.map((r) => r.id).sort()).toEqual(wantedProps(mod.spec.bricks).map((kind) => propModelId('aurora', kind)).sort());
-    for (const r of props) expect(r).toMatchObject({ approved: true, classe: PROP_CLASS[r.id.slice('prop-aurora-'.length) as BrickProp] });
+    const list = propsFor(propsOf(k.files, 'aurora'), placesOf(mod.spec.bricks));
+    expect(props.map((r) => r.id).sort()).toEqual(list.map((t) => propModelId('aurora', t.key)).sort());
+    // Each by its name, its look and its measure (T834); a well where the age has one.
+    for (const r of props) {
+      const t = list.find((x) => propModelId('aurora', x.key) === r.id)!;
+      expect(r).toMatchObject({ approved: true, nome: t.name, aspetto: t.look, classe: t.class, tiles: t.tiles });
+    }
+    expect(props.map((r) => r.id)).toContain('prop-aurora-well');
     const tree = props.find((r) => r.id === 'prop-aurora-tree')!;
     const offered = k.sculpting.reuseOptions(tree).map((o) => o.id);
     expect(offered).toContain('tree');

@@ -48,7 +48,7 @@ import { drain, type Steps } from './steps';
 import { mendWays, planErrors, planLibrary, planOf, planZones, type ZoneKind, type ComplexPlan, type DoorType, type PlanLibrary, type PlanUse, type StoreyPlanSpec, type TypologyPlan, type UnitKind, type UnitTypeSpec } from './complexplan';
 import { homeUnits } from './homes';
 import { dressPlan, planKit } from './planfabric';
-import { balconyClear, balconyDoors, balconyFloor, balconyPlaces, layBalconies, type BalconyPlace } from './balconies';
+import { balconyClear, balconyRoom, balconyDoors, balconyFloor, balconyPlaces, layBalconies, type BalconyPlace } from './balconies';
 import { dressOpenings, type OpeningPiece, type OpeningRecord, type OpeningsRun } from './openings';
 import type { LeafSides } from './doors';
 import { UNDER_BASE, UNDER_LAYERS, underCodes, askWithin, exitOpen, fedFloors, joinUnder, ownExits, underNetsOf, preparedUnder, programLetters, readUnder, stackUnder, underCut, underInfo, underMasks, undoJoints, type UnderAsk, type UnderInfo, type UnderMassing } from './complexunder';
@@ -2516,6 +2516,14 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
     }
     // Where the walkable balconies may stand (T728): laid after the wave, where the guard finds their room free.
     const places = kit && plan && !o.bare ? balconyPlaces(massing, buildings, plan, s) : [];
+    // The room they want, where no outdoor thing goes (T834): a building has its balconies whatever stands before it.
+    const kept = new Set<number>();
+    if (o.props?.length)
+      for (const p of places)
+        balconyRoom(p, (x, y, z) => {
+          if (x >= 0 && y >= 0 && z >= 0) kept.add(x + y * massing.X * BAY + z * massing.X * BAY * massing.Y * BAY);
+          return true;
+        });
     ms.massing = performance.now() - ta;
     ta = performance.now();
     // An annex (T721) never has the shop's doors: a storeroom, a shed.
@@ -2613,7 +2621,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
           const x = bay % massing.X, y = Math.floor(bay / massing.X) % massing.Y;
           return !!m.landmark || (buildings[massing.building(x, y)]?.storeys ?? Math.floor(bay / (massing.X * massing.Y))) >= PROP_TALL;
         };
-        props = dressProps(fab.set, fab, { X: voxels.grid.X, Y: voxels.grid.Y, Z: voxels.grid.Z, cells: voxels.grid.cells, code }, o.props ?? [], s, { tall, shut, ...(only ? { only } : {}) });
+        props = dressProps(fab.set, fab, { X: voxels.grid.X, Y: voxels.grid.Y, Z: voxels.grid.Z, cells: voxels.grid.cells, code }, o.props ?? [], s, { tall, shut, kept, ...(only ? { only } : {}) });
       }
       // The balconies whose room nothing of the ground rises into (T728): the guard, before the facades leave their walls without windows.
       const balconies = places.filter((p) => balconyClear(voxels.grid, p));
