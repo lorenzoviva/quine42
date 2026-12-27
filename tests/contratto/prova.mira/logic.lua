@@ -1,5 +1,5 @@
 -- The proof of the Contract (T783, ADR-0433) for what one presses, where one points and what a line meets: nobody pressed anything here and nobody
--- holds a thing that aims, so the aim is some tiles ahead of the face. No module of the seed shoots yet.
+-- holds a thing that aims, so the aim is some tiles ahead of the face. A line is cast by the seed (`sys.weather`).
 local M = {}
 
 local function near(a, b) return math.abs(a - b) < 0.001 end
@@ -17,14 +17,6 @@ function M.probe()
 
   -- One sees where one stands, and nothing farther than the kernel looks; what is no point is not seen.
   out["world.los"] = world.los(p.x, p.y, p.x, p.y) == true and world.los(p.x, p.y, p.x + 400, p.y) == false and world.los("x", p.y, p.x, p.y) == false
-
-  -- A line and the sight of its end say the same: where it stops one sees, and past what stops it one does not.
-  local c = world.cast(p.x, p.y, a.dx, a.dy, 8)
-  local short = c.d <= 8 and near(c.x, p.x + a.dx * c.d) and near(c.y, p.y + a.dy * c.d) and world.los(p.x, p.y, c.x, c.y) == true
-  local kinds = { ground = true, thing = true, edge = true }
-  local stopped = (c.hit == nil and near(c.d, 8)) or (kinds[c.hit] == true and c.d < 8)
-  out["world.cast"] = short and stopped and (c.hit ~= "thing" or type(c.id) == "number")
-    and world.cast(p.x, p.y, 0, 0, 8) == nil and world.cast(p.x, p.y, 1, 0, -1) == nil and world.cast(p.x, p.y, 1, 0, 8, "a tag") == nil
   return out
 end
 

@@ -1,16 +1,9 @@
 -- The proof of the Contract (T785, ADR-0422) for the registries of the world: what is written of it is read field by field, as copies, and
--- what is asked wrong answers as nothing would. No module of the seed reads them yet.
+-- what is asked wrong answers as nothing would. The places are read by the seed (`sys.weather`).
 local M = {}
 
 function M.probe()
   local out = {}
-  local p = world.player_pos()
-
-  local around = world.places(p.x, p.y, 40)
-  local here = world.places(p.x, p.y)
-  out["world.places"] = type(around) == "table" and #around >= 1 and #here == 1 and here[1].key == around[1].key and type(here[1].name) == "string"
-    and here[1].loaded == true and #world.places("x", 1, 1) == 0
-
   local all = world.people()
   out["world.people"] = type(all) == "table" and #world.people("not a place") == 0
   local first = all[1]

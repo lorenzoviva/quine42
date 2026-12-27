@@ -353,6 +353,17 @@ M.comportamenti = B
 -- that failure is no fork of the program. If nobody chooses within the wait, the day goes on by itself.
 local ATTESA_BIVIO = 30
 
+-- When it comes down hard (sys.weather, T813) who would only be out in the square goes home and waits there; who works goes on working.
+local function ozio(compito) return compito.does == "chat" or (compito.does == "go" and compito.where == "square") end
+
+local function piove_forte(m)
+  local w = ecs.first("weather_now")
+  w = w and ecs.get(w, "weather_now")
+  local luogo = w and m.chunk and w.places[m.chunk]
+  local terra = luogo and w.lands[luogo:match("^(.*)|")]
+  return terra ~= nil and terra.hard == true
+end
+
 -- Every worker is looked after every third tick, a third of them at each (T819): the steps are sys.wander's, toward the point said here, and in
 -- a twentieth of a second one goes less than a tenth of a tile. Asking the way of everyone at every tick was half of what a town cost.
 local OGNI = 3
@@ -385,6 +396,17 @@ function M.update(dt)
     if not compito then
       ferma(id, "chat")
       return
+    end
+    if s.riparo or ozio(compito) then
+      if m.home and ozio(compito) and piove_forte(m) then
+        s.riparo = true
+        if cammina(id, p, m.home.x, m.home.y, false, CASA) or s.no_way then ferma(id, "chat") end
+        return
+      elseif s.riparo then
+        -- It is over: what they had to do now, from the beginning.
+        ecs.set(id, "work", { phase = s.phase, day = s.day, venture = s.venture, step = 1 })
+        return
+      end
     end
     local f = B[compito.does]
     local esito = f and f(id, compito, s, m, p, dt) or "failed:unknown_behaviour"

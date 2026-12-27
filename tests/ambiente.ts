@@ -39,7 +39,10 @@ const STONE: FileMap = {
 /** An atlas with one region, «La Conca», the places from 2 to 4 east and from −1 to 1 south, and none anywhere else. */
 export const ATLAS = JSON.stringify({ regions: [{ id: 'conca', name: 'La Conca', description: 'una conca', environment: 'fields', center: [3, 0], radius: 1 }] });
 
-export const world = (over: FileMap = {}): FileMap => ({ ...withModules(bundledFiles, { 'prova.cielo': SKY }), ...STONE, 'world/atlas.json': ATLAS, ...over });
+/** A universe without the weather of the seed (T813), which asks too. */
+export const still = (files: FileMap): FileMap => Object.fromEntries(Object.entries(files).filter(([p]) => !p.startsWith('modules/sys.weather/')));
+
+export const world = (over: FileMap = {}): FileMap => ({ ...withModules(still(bundledFiles), { 'prova.cielo': SKY }), ...STONE, 'world/atlas.json': ATLAS, ...over });
 
 export const open = (files: FileMap = world(), opts: Partial<KernelOptions> = {}): Promise<Kernel> => Kernel.boot({ files, store: memoryStore(), ai: new MockAiModels(), ...opts });
 

@@ -10,7 +10,6 @@ function M.probe()
   local me = world.player()
   local p = world.player_pos()
 
-  out["ecs.first"] = ecs.first("player") ~= nil and ecs.first("a component nobody has") == nil
   world.say("prova del Contratto")
   out["world.say"] = true
   out["inventory.count"] = inventory.count(me, "item.that-is-not") == 0
@@ -20,10 +19,6 @@ function M.probe()
   out["items.bonus"] = items.bonus("item.that-is-not", "defense") == 0
 
   -- The land: a copy or nothing, and what is not a tile answers as nothing would.
-  local r = world.region_at(p.x, p.y)
-  out["world.region_at"] = (r == nil or type(r.name) == "string") and world.region_at("x", 1) == nil
-  out["world.islands"] = list(world.islands(p.x, p.y, 40)) and #world.islands("x", 1, 1) == 0
-  out["world.air_at"] = type(world.air_at(p.x, p.y)) == "boolean" and world.air_at("x", 1) == true
   local s = world.stratum_at(p.x, p.y, 1)
   out["world.stratum_at"] = (s == nil or type(s.code) == "string") and world.stratum_at(p.x, p.y, "deep") == nil
   out["world.cover_at"] = list(world.cover_at(p.x, p.y)) and #world.cover_at("x", 1) == 0

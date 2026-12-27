@@ -15,7 +15,7 @@ import { FALL_LOOK, FALLING, fallSeconds } from '../src/render/windbornestep';
 import { SessionClient } from '../src/session/client';
 import { fakeLink } from '../src/session/protocol';
 import { SessionServer } from '../src/session/server';
-import { ask, looks, middle, open, world } from './ambiente';
+import { ask, looks, middle, open, world, still } from './ambiente';
 import { closeWorld, newLasting, open as openLasting, play, universeWith } from './espressivita/banco';
 import { DT, manyPlayers } from './eventi';
 
@@ -234,7 +234,7 @@ describe('what stands asked of the ambience', () => {
 
 describe('the seasons without writing a tile', () => {
   it('the winter is a colour of the ground and a snow, renewed at every dawn: no place keeps anything of it, and in spring it is gone', async () => {
-    const w = newLasting(universeWith('mech.inverno'));
+    const w = newLasting(still(universeWith('mech.inverno')));
     const k = await openLasting(w);
     const day = k.daySeconds();
     const seen = () => {

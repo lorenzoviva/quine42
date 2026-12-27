@@ -42,6 +42,8 @@ export interface NpcContext {
   history: Turn[];
   /** Facts the world exposes to characters (distance to the edge, held item…). */
   facts: Record<string, unknown>;
+  /** What the sky does over them (T813), in a few plain words. */
+  weather?: string;
   /** What they remember (of the wanderer and of others), what they are to the wanderer, their secrets. */
   memories?: string;
   bond?: string;
@@ -104,6 +106,7 @@ ${npc.memories}` : '',
     npc.secrets ? `Things you know and do not say openly (leave hints, if the wanderer deserves them):
 ${npc.secrets}` : '',
     `Facts you perceive: ${JSON.stringify(npc.facts)}`,
+    npc.weather ? `The weather here, now: ${npc.weather}.` : '',
     history ? `Conversation so far:\n${history}` : 'The wanderer comes up to you for the first time.',
     `The wanderer says: «${g.quoted}»`,
     g.note,
@@ -313,20 +316,20 @@ export interface DialogueIndividual {
  * Two people meet and talk, as they are: their relation, what they remember, what they are doing,
  * the plots they are in (they may let a clue slip if the wanderer is near). 2-4 short lines.
  */
-export async function npcDialogue(c: Council, a: DialogueIndividual, b: DialogueIndividual, place: string, focus?: string[], by: Interpreter = NARRATOR_PLAYS): Promise<{ lines: Array<{ who: 'a' | 'b'; say: string }>; memoryA?: string; memoryB?: string }> {
+export async function npcDialogue(c: Council, a: DialogueIndividual, b: DialogueIndividual, place: string, focus?: string[], by: Interpreter = NARRATOR_PLAYS, weather?: string): Promise<{ lines: Array<{ who: 'a' | 'b'; say: string }>; memoryA?: string; memoryB?: string }> {
   const sheet = (p: DialogueIndividual) => (by.agent === 'actor' && p.sheet ? `\nsheet:\n${p.sheet}` : '');
   const who = (p: DialogueIndividual) => `${p.name}, ${p.job}; now: ${p.does}${sheet(p)}${p.memories ? `\nmemories:\n${p.memories}` : ''}${p.secrets ? `\nsecrets:\n${p.secrets}` : ''}`;
   const r = await c.ask<{ lines: Array<{ who: string; say: string }>; memory_a?: string; memory_b?: string }>(
     by.agent,
     'npc.dialogue',
     [
-      `A and B meet at «${place}». ${a.bond ? `To ${a.name}, ${b.name} is: ${a.bond}.` : 'They barely know each other.'}`,
+      `A and B meet at «${place}». ${a.bond ? `To ${a.name}, ${b.name} is: ${a.bond}.` : 'They barely know each other.'}${weather ? ` The weather here, now: ${weather}.` : ''}`,
       `A: ${who(a)}`,
       `B: ${who(b)}`,
       'Write 2-4 short, lively lines, in their way of speaking and in the language of the world, consistent with their bond and with what they remember; if there is a plot, let something show without explaining it. The wanderer is listening to them.',
     ].join('\n\n'),
     DIALOGUE_SCHEMA,
-    { data: { a, b, place }, temperature: 0.95, focus, model: by.model },
+    { data: { a, b, place, ...(weather ? { weather } : {}) }, temperature: 0.95, focus, model: by.model },
   );
   return {
     lines: (r.lines ?? []).filter((l) => l?.say).slice(0, 4).map((l) => ({ who: l.who === 'b' ? 'b' : 'a', say: String(l.say).slice(0, 140) })),
