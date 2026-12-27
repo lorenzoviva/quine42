@@ -17,7 +17,7 @@
 - Testo per mondo: Genesi ~60 chiamate; poi 1 per luogo, 1-2 per individuo, ~4 per pacchetto di oggetti.
 - **Gli arredi all'aperto di ogni universo** (ADR-0449, T834): venti cose sono 2 800 token di risposta, circa 140 l'una (misurato con Opus dalla coda su `neapolis` e `orichalcum`; la
   richiesta di `library.props` circa 3 000 nuovi oltre al contesto dell'Artista). Alla Genesi vengono con `genesis.style`, che passa da circa 1 900 a 4 700 token di risposta, tetto a 16 000,
-  senza una chiamata in più: 0,07 $ in più con Opus, meno di un centesimo con Flash. Un elenco che non regge rifà la guida intera, una volta. La spesa vera sono i modelli: fino a venti da scolpire
+  senza una chiamata in più: 0,06 $ in più con Opus, un centesimo con 3.8 Flash. Un elenco che non regge rifà la guida intera, una volta. La spesa vera sono i modelli: fino a venti da scolpire
   (prima 8-14), ognuno due programmi e due giudizi.
 - Niente immagini (step 9): il costo dell'aspetto è testo, un programma per tipo (vedi il report 8.2B, sezione 4).
 - Tick ≈ 5 ms in Node con ~100 entità (`sys.wander` il più costoso); budget di istruzioni Lua ~1.5×.

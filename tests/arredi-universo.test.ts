@@ -132,7 +132,7 @@ describe('la Genesi scrive l’elenco del suo universo (T834)', () => {
     for (const place of ['roof', 'yard', 'garden', 'street']) expect(a.of('genesis.style')[0].prompt).toMatch(new RegExp(`for each of: [^.]*\\b${place}\\b`));
     expect(a.of(PROPS_TASK)).toEqual([]);
     // Born again with models that write none: the list of the world of before is gone with it.
-    one.ai = new MockAiModels() as never;
+    (one as unknown as { ai: unknown }).ai = new MockAiModels();
     (one.council as unknown as { ai: unknown }).ai = one.ai;
     expect(await one.runGenesis(THEME)).toBe(true);
     expect(one.files[PROPS_FILE]).toBeUndefined();
@@ -336,6 +336,22 @@ describe('in un complesso sono cose del mondo (T834)', () => {
     expect(fc.out).toHaveLength(1);
     expect(before.cells!.length).toBeGreaterThan(300);
   }, 120_000);
+
+  it('i mobili delle case sono gli stessi, qualunque cosa stia nei cortili', async () => {
+    const f = files();
+    const rules = { rules: [{ use: 'kitchen', furniture: ['tavolo', 'furniture'], count: 3 }, { use: 'bedroom', furniture: ['letto'], count: 2 }] };
+    f['models/index.json'] = JSON.stringify({ ...JSON.parse(f['models/index.json']), [MODEL]: { class: 'structure', size: 'huge', interior: rules } });
+    const { 'models/prop-aurora-bench.xml': _b, 'models/prop-aurora-lamp.xml': _l, ...bare } = f;
+    const inside = async (own: FileMap) => {
+      const k = await Kernel.boot({ files: own, store: memoryStore(), ai: new MockAiModels() });
+      return (await k.forms.settled(MODEL, 1))!.result!.furniture ?? [];
+    };
+    const [without, withThings] = [await inside(bare), await inside(f)];
+    expect(without.some((p) => p.prop)).toBe(false);
+    expect(withThings.some((p) => p.prop)).toBe(true);
+    expect(without.length).toBeGreaterThan(3);
+    expect(withThings.filter((p) => !p.prop).map((p) => [p.id, p.box])).toEqual(without.map((p) => [p.id, p.box]));
+  }, 240_000);
 
   it('di notte fanno luce, anche con la fiamma dietro un vetro, alte com’è alta la fiamma; di giorno no', async () => {
     const { k, form, things } = await world();

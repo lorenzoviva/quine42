@@ -1418,16 +1418,19 @@ function* complexFormSteps(q: FormRequest): Steps<RunForm> {
   const r = yield* buildComplexSteps(mod, c.files, c.massing, q.seed, { deadline: Math.min(q.tempo ?? COMPLEX_TIME, COMPLEX_TIME), ...(c.quarter ? { quarter: c.quarter } : {}), ...(props.length ? { props } : {}), ...(openings.length ? { openings } : {}), ...(c.net ? { net: c.net } : {}), ...(c.plan === false ? { plan: false } : {}) });
   // Where its lot gives on a seat of the nets (T730) the edge is the street's: the bays of its ring there are not drawn.
   if (c.open) openRing(r.grid, c.open, r.info.under?.base ?? 0);
+  // The things of the universe in its places (T834) are things as the pieces of its interior are: found under the cursor, with the menu of every
+  // thing, taken away with their voxels. Away while the rooms are furnished: what stands in a yard never changes the furniture of a home.
+  const things = r.things?.length ? complexThings(r.grid, r.palette, r.things, r.info.storey, r.info.under?.base ?? 0) : [];
+  const painted = things.map((t) => t.cells.map((i) => r.grid.cells[i]));
+  for (const t of things) for (const i of t.cells) r.grid.cells[i] = 0;
   const out = { model: stubOf(), finished: !r.info.late, grid: { X: r.grid.X, Y: r.grid.Y, Z: r.grid.Z, cells: r.grid.cells, alphabet: r.grid.alphabet } as VoxelGrid, palette: r.palette, actions: [], animations: [], complex: r.info };
   yield;
   const furnished = q.interior ? yield* furnishComplexSteps(q.interior, out, q.vpt, r.info) : undefined;
   const made: RunForm = furnished ? { ...out, grid: furnished.grid, palette: furnished.palette, furniture: (furnished.items ?? []).map((p) => ({ id: p.id, box: p.box, ...(p.cells ? { cells: p.cells } : {}) })) } : out;
+  things.forEach((t, n) => t.cells.forEach((i, k) => (made.grid.cells[i] = painted[n][k])));
   // The real doors (T726): every leaf that is still its door's (the furnishing may have left some bare) leaves the grid, and the form carries
   // it apart in its two states; the instance says which are open.
   const doors = r.leaves?.length && r.pre && r.info.plan ? complexDoors(made.grid, r.pre, r.info.plan.doors, r.leaves, r.info.storey, r.info.under?.base ?? 0) : [];
-  // The things of the universe in its places (T834) are things as the pieces of its interior are: found under the cursor, with the menu of every
-  // thing, taken away with their voxels.
-  const things = r.things?.length ? complexThings(made.grid, made.palette, r.things, r.info.storey, r.info.under?.base ?? 0) : [];
   return { ...made, ...(things.length ? { furniture: [...(made.furniture ?? []), ...things] } : {}), ...(doors.length ? { doors } : {}) };
 }
 

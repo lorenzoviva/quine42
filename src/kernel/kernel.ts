@@ -5038,10 +5038,11 @@ export class Kernel {
 
   /**
    * What the world lacks of its outdoor things (T834, ADR-0449): a list of its own, asked once and only by the deferred generation (what stands in the
-   * towns one knows does not change while one plays); or the places its list has too few things for, while it has room.
+   * towns one knows does not change while one plays); or the places its list has too few things for, while it has room. Nothing in a world with
+   * neither complexes nor streets of its nets: nothing of the list would stand there.
    */
   private propsLacking(): string[] {
-    if (this.mirror || this.config.complexes !== true) return [];
+    if (this.mirror || (this.config.complexes !== true && !this.netsWorld())) return [];
     const own = ownProps(this.files);
     if (!own) return this.deferred ? ['world'] : [];
     if (own.length + PROPS_LIMITS.eachPlace > PROPS_LIMITS.most) return [];

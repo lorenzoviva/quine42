@@ -9,7 +9,6 @@ import { apartColumns, buildComplex, complexErrors, complexModelId, complexModul
 import { placesOf } from '../src/kernel/complexprops';
 import { propModelId, propsFor, propsOf } from '../src/kernel/worldprops';
 import { brickSetErrors } from '../src/kernel/bricks';
-import { walkBrick } from '../src/kernel/brickproof';
 import { Forms, InlineRunner, formKey } from '../src/kernel/forms';
 
 const files = bundledFiles;
