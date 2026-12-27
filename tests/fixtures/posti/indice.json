@@ -1,0 +1,115 @@
+{
+  "obj-sedia-da-cucina-di-formi": {
+    "class": "furniture",
+    "name": "Sedia da cucina di formica e tubo cromato",
+    "world": "neapolis"
+  },
+  "obj-panchina-dei-giardini-co": {
+    "class": "furniture",
+    "name": "Panchina dei giardini comunali",
+    "world": "neapolis"
+  },
+  "obj-letto-a-castello-dei-fra": {
+    "class": "furniture",
+    "name": "Letto a castello dei fratelli",
+    "world": "neapolis"
+  },
+  "obj-divano-a-tre-posti-di-ve": {
+    "class": "furniture",
+    "name": "Divano a tre posti di velluto",
+    "world": "neapolis"
+  },
+  "obj-tavolo-da-pranzo-di-form": {
+    "class": "furniture",
+    "name": "Tavolo da pranzo di formica con cassetto",
+    "world": "neapolis"
+  },
+  "obj-vespa-125-sul-cavalletto": {
+    "class": "furniture",
+    "name": "Vespa 125 sul cavalletto",
+    "world": "neapolis"
+  },
+  "obj-utilitaria-parcheggiata": {
+    "class": "furniture",
+    "name": "Utilitaria parcheggiata lungo il marciapiede",
+    "world": "neapolis",
+    "size": "large"
+  },
+  "obj-carrozza-del-regionale-p": {
+    "class": "railcar",
+    "name": "Carrozza del regionale per il mare",
+    "world": "neapolis"
+  },
+  "obj-frigorifero-a-pozzetto-d": {
+    "class": "furniture",
+    "name": "Frigorifero a pozzetto dei gelati",
+    "world": "neapolis"
+  },
+  "npc-gino-bertolazzi-pensiona": {
+    "class": "person",
+    "name": "Gino Bertolazzi, pensionato delle filande",
+    "world": "neapolis"
+  },
+  "npc-samira-haddad-meccanica": {
+    "class": "person",
+    "name": "Samira Haddad, meccanica di motorini",
+    "world": "neapolis"
+  },
+  "obj-carrozza-verde-del-treno": {
+    "class": "railcar",
+    "name": "Carrozza verde del treno della Compagnia",
+    "world": "orichalcum"
+  },
+  "obj-sedia-impagliata-di-fagg": {
+    "class": "furniture",
+    "name": "Sedia impagliata di faggio da cucina",
+    "world": "orichalcum"
+  },
+  "obj-divanetto-di-noce-imbott": {
+    "class": "furniture",
+    "name": "Divanetto di noce imbottito a due posti",
+    "world": "orichalcum"
+  },
+  "obj-carrozza-di-citta-con-le": {
+    "class": "furniture",
+    "name": "Carrozza di città con le lanterne d'ottone",
+    "world": "orichalcum",
+    "size": "large"
+  },
+  "npc-agata-mollica-lavandaia": {
+    "class": "person",
+    "name": "Agata Mollica, lavandaia del Lungofiume",
+    "world": "orichalcum"
+  },
+  "obj-barca-a-remi": {
+    "class": "vessel",
+    "name": "Barca a remi",
+    "world": "aurora"
+  },
+  "obj-sedia-impagliata-di-cast": {
+    "class": "furniture",
+    "name": "Sedia impagliata di castagno",
+    "world": "aurora",
+    "size": "small"
+  },
+  "obj-panca-da-focolare-di-cas": {
+    "class": "furniture",
+    "name": "Panca da focolare di castagno",
+    "world": "aurora"
+  },
+  "obj-divano-di-castagno-con-c": {
+    "class": "furniture",
+    "name": "Divano di castagno con cuscini di lana",
+    "world": "aurora"
+  },
+  "npc-berta-lievito": {
+    "class": "person",
+    "name": "Berta Lievito",
+    "world": "aurora"
+  },
+  "obj-fontanella-a-pompa-di-gh": {
+    "class": "building",
+    "name": "Fontanella a pompa di ghisa",
+    "world": "orichalcum"
+  }
+}

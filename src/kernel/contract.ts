@@ -64,6 +64,12 @@ export const LUA_SECTIONS = [
     intro:
       'Anything may carry anything: a drone one hangs from, a beast one rides, a pocket, the wagons of a train. You ask, the kernel checks and carries. A wanderer is carried only by their own doing: call `world.carry` from their action (`on_act(id, user, action)` with `user`), never on another wanderer; they always get off from the menu, and their keys still reach you (`input.held(action, user)`) to steer what carries them.',
   },
+  {
+    id: 'postures',
+    title: 'Sitting, lying, riding',
+    intro:
+      'A body stands, sits (`"sit"`), rides astride (`"straddle"`), is at the controls of a vehicle (`"drive"`) or lies (`"lie"`). The kernel knows the places of a thing: the ones its model marks with its letters, else those its shape and its name show (a chair, a bench, a bed, the benches of a carriage), and that a place is of one body. The menu of such a thing already offers «Siediti», «Sdraiati», «Alzati»: write no action for them. An action that is more than that (a sleep that rests, a meal at the table) puts the body there with the effect `{"type":"posture","posture":"lie"}` or with `world.posture`, and `ecs.get(user, "posture")` says how they are. They get up from the menu, by walking, or when you say so.',
+  },
   { id: 'people', title: 'People and their work' },
   { id: 'input', title: 'Keys and events' },
   {
@@ -274,6 +280,20 @@ export const CUE_REASONS = {
 export type CueReason = keyof typeof CUE_REASONS;
 const cueReasons = (): string => Object.entries(CUE_REASONS).map(([k, doc]) => `\`"${k}"\` (${doc})`).join(', ');
 
+/** Why `world.posture` leaves a body as it was (T832, ADR-0451): what comes back beside `false`, a closed list in English. */
+export const POSTURE_REASONS = {
+  gone: 'no such body, or no such thing',
+  none: 'the thing has no place of that kind, or the posture needs a thing',
+  taken: 'somebody is there',
+  far: 'too far from it, or on another storey',
+  blocked: 'a wall, a hedge, a counter is between: one does not walk to it',
+  moving: 'the vehicle is on its way and the body is not on it',
+  busy: 'something else carries them, they are in the air, on a climb, under the water; a wanderer who is not the one acting',
+  often: 'asked too many times just now',
+} as const;
+export type PostureReason = keyof typeof POSTURE_REASONS;
+const postureReasons = (): string => Object.entries(POSTURE_REASONS).map(([k, doc]) => `\`"${k}"\` (${doc})`).join(', ');
+
 /** The numbers of `LUA_LIMITS` (`input`, `sight`, `cues`) the rows say: the table is further down, and is made of these. */
 const PRESSES_KEPT = 4;
 const AIM_REACH = 12;
@@ -368,6 +388,9 @@ export const LUA_PRIMITIVES = [
   { name: 'world.release', since: '0.12', args: 'id', returns: '`false` if nothing carried it', for: 'engineer', section: 'carrying', host: ['release'], doc: 'Lets go of what carries `id`: it stays where it is.' },
   { name: 'world.carrier', since: '0.12', args: 'id', returns: '`{by=, lx=, ly=, lz=, yaw=, leave=}` or `nil`', for: 'engineer', section: 'carrying', host: ['carrier'], doc: 'What carries `id`, a copy.' },
   { name: 'world.carrying', since: '0.12', args: 'id', returns: 'the ids `id` carries', for: 'engineer', section: 'carrying', host: ['carrying'], doc: '' },
+  // --- postures
+  { name: 'world.posture', since: '0.14', args: 'id, posture, {on=, seat=}', returns: '`true`, or `false, why`', for: 'engineer', section: 'postures', host: ['posture'], limits: '16 calls a tick for a module; a place within two tiles', doc: `Puts a body in a posture: on the nearest free place of the thing \`on\` that is made for it (or on the place number \`seat\` of \`world.seats\`), or, without \`on\`, where it is: sitting or lying on the ground, astride of what carries it. \`"stand"\` gets it up, beside the place. A wanderer only by their own doing, from their action (\`on_act(id, user, action)\`), as for \`world.carry\`. Why not: ${postureReasons()}.` },
+  { name: 'world.seats', since: '0.14', args: 'id', returns: 'a list of `{n=, posture=, x=, y=, z=, yaw=, taken=}`', for: 'engineer', section: 'postures', host: ['seats'], doc: 'The places of a thing where they are now, a copy: `posture` what one does there, `yaw` where one faces (0 toward greater `y`; lying, where the feet point), `taken` the body that is there or in the way of it; empty for a thing that has none.' },
   // --- people
   { name: 'world.act', since: '0.1', args: 'who, thing, action', returns: 'the text, or `nil`', for: 'engineer', section: 'people', host: ['act'], limits: 'within two and a half tiles', doc: 'An individual uses a thing as the wanderer does with "Usa" (its `on_act`, with `who` as `user`): only actions without effects.' },
   { name: 'world.venture', since: '0.5', args: 'id', returns: '`{does="carry"|"work"|"gather", x=, y=, …}` or `nil`', for: 'engineer', section: 'people', host: ['venture'], doc: 'The next step of the venture an individual works on. Only the kernel writes the file of the ventures.' },
@@ -574,6 +597,10 @@ export const LUA_LIMITS = {
     reach: limit(AIM_REACH, 'how far from their body a wanderer points, in tiles: the server cuts what is said farther'),
     ahead: limit(AIM_AHEAD, 'how far ahead of who has no cursor `input.aim` is, in tiles'),
     aims: limit(10, 'how often a second a client says where its wanderer points, and once more with each press; the server hears twice as many'),
+  },
+  // The postures a module puts the bodies in (T832, ADR-0451).
+  posture: {
+    calls: limit(16, 'the `world.posture` of a module in a tick: beyond, they are refused (`"often"`) and the module has the fault `module:<id>:posture`'),
   },
   // The lines of sight (T783).
   sight: {
@@ -870,7 +897,8 @@ export const LUA_COMPONENTS: readonly LuaComponent[] = [
   { name: 'carpet', fields: '{strength, rate, active}', owner: 'kernel', set: 'no', doc: 'The carpet.' },
   { name: 'container', fields: '', owner: 'kernel', set: 'no', doc: 'Made with `world.make_container`, opened with `world.open`.' },
   { name: 'vehicle', fields: '{heading, speed, turn, thrust, steer, power, anchored, helm, bumped}', owner: 'kernel', set: 'no', doc: 'A copy: ask with `world.vehicle_set`.' },
-  { name: 'carrier', fields: '{by, lx, ly, lz, yaw, leave, trail}', owner: 'kernel', set: 'no', doc: 'What carries an entity and where on it; a copy: ask with `world.carry`.' },
+  { name: 'carrier', fields: '{by, lx, ly, lz, yaw, leave, trail, seat}', owner: 'kernel', set: 'no', doc: 'What carries an entity and where on it; a copy: ask with `world.carry`. With `seat` it is on a place of `by` (a chair, a bed): `world.posture`.' },
+  { name: 'posture', fields: '{kind, up, long, yaw}', owner: 'kernel', set: 'no', doc: 'How a body is when it does not just stand: `kind` is `"sit"`, `"straddle"`, `"drive"` or `"lie"`, `up` how high over the floor what it rests on is; a copy, none for who stands: ask with `world.posture`.' },
   { name: 'fitted', fields: '{of, key, model, name, yaw, hx, hy, z, top}', owner: 'kernel', set: 'no', doc: 'A piece of furniture of an interior.' },
   { name: 'wreck', fields: '{of, vessel, water, sink, left}', owner: 'kernel', set: 'no', doc: 'A wreck; a copy.' },
   { name: 'climb', fields: '', owner: 'kernel', set: 'yes', doc: 'A climb in progress.' },
@@ -905,6 +933,7 @@ export const EFFECTS = {
   state: { by: 'core.effects', doc: 'a state of the wanderer' },
   remove_state: { by: 'core.effects', doc: 'a state taken off' },
   carry: { by: 'kernel', doc: 'the wanderer goes with what they act on' },
+  posture: { by: 'kernel', doc: 'the wanderer sits, lies, rides or gets up, on what they act on' },
   venture: { by: 'kernel', doc: 'a work of many starts, stops or resumes' },
 } as const satisfies Record<EffectType, { by: 'core.effects' | 'kernel'; doc: string }>;
 
@@ -976,7 +1005,7 @@ export const MANIFEST_FIELDS = {
   timeless: { kinds: 'data (`world.settings`)', checks: 'timelessErrors', writes: ['author'], doc: 'The environments of the seed that belong to no age.', why: 'only a Genesis reads them, from the seed the kernel is made of' },
   rides: { kinds: 'data (`world.settings`)', checks: 'ridesErrors', writes: ['author'], doc: 'What the people of a setting ride, by the id of its theme (`own`: a theme written by hand), the most common first: `key`, `medium`, `request` (what the Forge is asked), `words` (whole words and stems by language that recognise one by its name).', why: 'the Council fills the library with what this says it lacks (`forge.concept`); what a world should have is its author\'s' },
   props: { kinds: 'data (`world.settings`)', checks: 'propsByThemeErrors', writes: ['author'], doc: 'The outdoor things a universe\'s own list starts from, by the id of its theme (`own`: a theme written by hand). A thing, here as in `world/props.json`: `key`, `name` and `description` (the language of the world), `look` (the Sculptor\'s), `class`, `places` (`roof`, `yard`, `garden`, `lane`, `street`), `tiles` (`[width, depth, height]`, never made smaller), `weight` (1-5), `tall`, `light`.', why: 'a universe has its own list, `world/props.json`, which the Artist writes at the Genesis (`genesis.style`) and after (`library.props`); this is the example in the request, and what a world without one has' },
-  furniture: { kinds: 'data (`world.settings`)', checks: 'furnitureErrors', writes: ['author'], doc: 'The kinds of furniture by key, the most needed first: `uses`, `essential`, `home`, `used`, `once` (one of it in a room), `request` (without it, only recognised), `words`.', why: 'the Council fills the library with what this says it lacks (`forge.concept`); what a world should have is its author\'s' },
+  furniture: { kinds: 'data (`world.settings`)', checks: 'furnitureErrors', writes: ['author'], doc: 'The kinds of furniture by key, the most needed first: `uses`, `essential`, `home`, `used`, `once` (one of it in a room), `request` (without it, only recognised), `seat` (what a body does on it, what it is for first: `sit`, `lie`), `words`.', why: 'the Council fills the library with what this says it lacks (`forge.concept`); what a world should have is its author\'s' },
   rooms: { kinds: 'data (`world.settings`)', checks: 'roomsErrors', writes: ['author'], doc: 'What a function of a room (`use`) or a zone (`zone`) of a complex takes: `things` (kinds of `furniture`, or words; one said twice is drawn twice as often), `count`.', why: 'the Scenografo chooses the furniture of a building or of a role (`interior.design`); this is what the kernel puts where it has not' },
   distributions: { kinds: 'data', checks: 'distributionsErrors', writes: ['genesis.distributions', 'library.region'], doc: 'The weights of the roles of a region.' },
   commons: { kinds: 'data', checks: 'distributionsErrors', writes: ['genesis.distributions', 'library.region'], doc: 'The commons: the free environments outside the regions.' },
@@ -1053,6 +1082,30 @@ export const MJ_TAGS: Readonly<Record<string, MjTag>> = {
   tile: { kind: 'tileset', taught: [], reserved: TILESETS },
   neighbors: { kind: 'tileset', taught: [], reserved: TILESETS },
   neighbor: { kind: 'tileset', taught: [], reserved: TILESETS },
+};
+
+/** An area a model marks with a letter of its palette (`<color symbol="C" area="seat" …/>`) and the kernel reads. */
+export interface ModelArea {
+  since: string;
+  /** What models may have it. */
+  of: string;
+  doc: string;
+  /** The prompts of the seed that teach it (under `prompts/agents/`). */
+  taught: readonly string[];
+}
+
+/**
+ * The areas the kernel reads of a model (T440, T448, T832): where somebody goes on it. The other names of an area are the author's own (a stable, a hall): the
+ * furniture and the animals of a building go by them.
+ */
+export const MODEL_AREAS: Readonly<Record<string, ModelArea>> = {
+  helm: { since: '0.10', of: 'a vehicle', doc: 'Where one stands to hold the helm: the wheel, the levers.', taught: ['sculptor/coachbuilder.md'] },
+  boarding: { since: '0.10', of: 'a vehicle', doc: 'Where one climbs aboard: the ladder, the platform, the hatch.', taught: ['sculptor/coachbuilder.md'] },
+  hold: { since: '0.10', of: 'a vehicle', doc: 'Where what it carries is kept.', taught: ['sculptor/coachbuilder.md'] },
+  seat: { since: '0.14', of: 'furniture, a vehicle, a thing', doc: 'The cushion one sits on, one body for every two thirds of a tile of it; what rises behind it is its back.', taught: ['sculptor/joiner.md', 'sculptor/coachbuilder.md'] },
+  bed: { since: '0.14', of: 'furniture, a vehicle, a thing', doc: 'The mattress one lies on; the head is where it is lighter (the pillow) or where something rises (the headboard).', taught: ['sculptor/joiner.md', 'sculptor/coachbuilder.md'] },
+  saddle: { since: '0.14', of: 'a vehicle, a thing', doc: 'What one is astride of, looking at the bow.', taught: ['sculptor/coachbuilder.md'] },
+  driver: { since: '0.14', of: 'a vehicle', doc: 'The seat of who holds the controls, looking at the bow.', taught: ['sculptor/coachbuilder.md'] },
 };
 
 // ---------------------------------------------------------------------------------------------------------------- what is made of it

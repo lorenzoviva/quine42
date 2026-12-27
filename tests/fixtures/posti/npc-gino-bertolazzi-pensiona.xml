@@ -1,0 +1,47 @@
+<!-- Gino Bertolazzi, pensionato delle filande: sculpted by gemini-3.8-flash (step 9), the Artist's vote 4/10 -->
+<sequence values="BKLMGSDFHEWYRONAQICJVTUXP" size="20 15 30" symmetry="(xy)" name="Gino Bertolazzi, pensionato delle filande">
+  <color symbol="K" value="1c1a1a" name="scarpe nere consumate" part="leg"/>
+  <color symbol="L" value="6b4a2e" name="pantaloni marroni" part="leg"/>
+  <color symbol="G" value="8a8c90" name="giacca di fustagno"/>
+  <color symbol="S" value="d8c49a" name="maglione beige"/>
+  <color symbol="A" value="8a8c90" name="manica di fustagno" part="arm"/>
+  <color symbol="T" value="5a5c60" name="toppa al gomito" part="arm"/>
+  <color symbol="F" value="b9805a" name="mano abbronzata" part="arm"/>
+  <color symbol="H" value="b9805a" name="viso rugoso" part="head"/>
+  <color symbol="W" value="f0ece4" name="baffi bianchi" part="head"/>
+  <color symbol="E" value="1a1410" name="occhi vivaci" part="head"/>
+  <color symbol="Q" value="3e3e44" name="berretto di lana" part="head"/>
+  <color symbol="R" value="a8302e" name="sciarpa a quadri"/>
+  <color symbol="D" value="e2d6b8" name="quadri della sciarpa"/>
+  <color symbol="Y" value="f3efe6" name="carte da gioco"/>
+  <color symbol="O" value="b8302a" name="dorso delle carte"/>
+  <color symbol="I" value="2e2e32" name="bottoni"/>
+  <box at="7 8 0" size="4 5 2" color="K"/>
+  <box at="13 8 0" size="4 5 2" color="K"/>
+  <box at="7 7 2" size="4 4 8" color="L"/>
+  <box at="13 7 2" size="4 4 8" color="L"/>
+  <cylinder at="10 7 9" size="11 9 9" color="G"/>
+  <box at="10 7 13" size="12 5 5" color="G"/>
+  <box at="10 10 9" size="4 3 9" color="S"/>
+  <box at="10 12 11" size="1 1 1" color="I"/>
+  <box at="10 12 14" size="1 1 1" color="I"/>
+  <cylinder at="10 8 17" size="10 9 3" color="R"/>
+  <box at="12 12 13" size="2 2 5" color="R"/>
+  <box at="12 13 14" size="2 1 1" color="D"/>
+  <box at="12 13 16" size="2 1 1" color="D"/>
+  <cylinder at="4 7 11" size="3 4 7" color="A" on="B"/>
+  <cylinder at="16 7 11" size="3 4 7" color="A" on="B"/>
+  <box at="4 5 13" size="3 1 2" color="T" on="B"/>
+  <box at="16 5 13" size="3 1 2" color="T" on="B"/>
+  <box at="4 7 9" size="3 4 2" color="F" on="B"/>
+  <box at="16 7 9" size="3 4 2" color="F" on="B"/>
+  <box at="4 9 8" size="3 1 4" color="Y" on="B"/>
+  <box at="4 10 8" size="3 1 4" color="O" on="B"/>
+  <ellipsoid at="10 8 19" size="10 10 9" color="H" on="B"/>
+  <ellipsoid at="10 8 25" size="11 10 5" color="Q"/>
+  <box at="10 11 24" size="10 3 1" color="Q"/>
+  <box at="10 12 21" size="6 2 1" color="W"/>
+  <box at="10 12 20" size="4 1 1" color="W"/>
+  <box at="8 12 23" size="1 2 1" color="E"/>
+  <box at="12 12 23" size="1 2 1" color="E"/>
+</sequence>

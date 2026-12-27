@@ -47,6 +47,7 @@
 | <a id="fisica"></a>[La fisica rimodellabile e la natura del mondo](architettura/fisica.md) | `src/kernel/nature.ts`, `src/kernel/agents/genesis.ts`, `src/kernel/migrations.ts` |
 | <a id="veicoli"></a>[Il veicolo](architettura/veicoli.md) | `src/kernel/vehicle.ts`, `src/kernel/vehicleclaim.ts`, `src/mj/vessel.ts`, `src/kernel/kernel.ts` |
 | <a id="portato"></a>[Portato da](architettura/portato.md) | `src/kernel/carrier.ts`, `src/kernel/kernel.ts`, `src/session/thin.ts`, `src/render/entities.ts` |
+| <a id="pose"></a>[Le pose e i posti](architettura/pose.md) | `src/mj/posture.ts`, `src/kernel/seats.ts`, `src/kernel/posture.ts`, `src/kernel/npc/rests.ts`, `src/render/posed.ts` |
 | <a id="pianeti"></a>[I pianeti e il viaggio](architettura/pianeti.md) | `src/kernel/planets.ts`, `src/render/planet.ts`, `src/kernel/relief.ts` |
 | <a id="rilievo"></a>[Il rilievo](architettura/rilievo.md) | `src/kernel/relief.ts`, `src/kernel/dive.ts` |
 | <a id="rete"></a>[La rete e le enclavi (la regola 10 dei gradini)](architettura/rete.md) | `src/kernel/network.ts`, `src/kernel/crossings.ts`, `src/kernel/kernel.ts`, `src/kernel/npc/places.ts` |

@@ -217,8 +217,8 @@ export class SessionClient {
         if (typeof m.seq === 'number' && m.seq > this.corrected) this.corrected = m.seq;
         // Where the server has them, and what carries them now (T511), or nothing.
         if (!this.me) break;
-        const { carrier: _carrier, on: _on, lx: _lx, ly: _ly, ...me } = this.me;
-        this.me = { ...me, x: m.x, y: m.y, ...(m.on !== undefined ? { on: m.on, lx: m.lx, ly: m.ly } : {}), ...(m.carrier ? { carrier: m.carrier } : {}) };
+        const { carrier: _carrier, posture: _posture, on: _on, lx: _lx, ly: _ly, ...me } = this.me;
+        this.me = { ...me, x: m.x, y: m.y, ...(m.on !== undefined ? { on: m.on, lx: m.lx, ly: m.ly } : {}), ...(m.carrier ? { carrier: m.carrier } : {}), ...(m.posture ? { posture: m.posture } : {}) };
         break;
       }
       case 'file': {
@@ -270,7 +270,7 @@ export class SessionClient {
         this.entities.set(t.id, t);
         continue;
       }
-      const { on: _on, lx: _lx, ly: _ly, vehicle: _vehicle, carrier: _carrier, ...look } = this.entities.get(t.id) ?? t;
+      const { on: _on, lx: _lx, ly: _ly, vehicle: _vehicle, carrier: _carrier, posture: _posture, ...look } = this.entities.get(t.id) ?? t;
       this.entities.set(t.id, { ...look, ...t });
     }
     for (const id of m.gone ?? []) this.entities.delete(id);

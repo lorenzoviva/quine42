@@ -5,7 +5,7 @@
 
 import { CENSUS, COEFFICIENT_INFO } from '../../src/kernel/coefficients';
 import { AGENTS, type AgentId } from '../../src/kernel/agents/council';
-import { ASK_REASONS, EFFECTS, GUARDED_COMPONENTS, HOOK_ARGS, LUA_ASKS, LUA_COMPONENTS, LUA_EVENTS, LUA_FORBIDDEN, LUA_GLOBALS, LUA_HOOKS, LUA_LIMITS, LUA_PRIMITIVES, LUA_REGISTRY_FIELDS, LUA_SECTIONS, MANIFEST_FIELDS, MJ_TAGS, MODULE_EVENT, PANEL_ELEMENTS, PANEL_REASONS, WANDERER_COMPONENTS, type Audience, type LuaAsk, type LuaAskField, type LuaEvent, type LuaLimit, type ManifestField, type PanelElementKind } from '../../src/kernel/contract';
+import { ASK_REASONS, EFFECTS, GUARDED_COMPONENTS, HOOK_ARGS, LUA_ASKS, LUA_COMPONENTS, LUA_EVENTS, LUA_FORBIDDEN, LUA_GLOBALS, LUA_HOOKS, LUA_LIMITS, LUA_PRIMITIVES, LUA_REGISTRY_FIELDS, LUA_SECTIONS, MANIFEST_FIELDS, MJ_TAGS, MODEL_AREAS, MODULE_EVENT, PANEL_ELEMENTS, PANEL_REASONS, WANDERER_COMPONENTS, type Audience, type LuaAsk, type LuaAskField, type LuaEvent, type LuaLimit, type ManifestField, type PanelElementKind } from '../../src/kernel/contract';
 import type { EffectType } from '../../src/kernel/types';
 
 export const CONTRACT_DOC = 'docs/architettura/contratto.md';
@@ -23,6 +23,7 @@ const SECTION: Record<(typeof LUA_SECTIONS)[number]['id'], string> = {
   nets: 'Le reti del mondo',
   vehicles: 'I veicoli',
   carrying: 'Portato da',
+  postures: 'Le pose: sedersi, sdraiarsi, cavalcare',
   people: 'Le persone e il loro lavoro',
   input: 'Tasti ed eventi',
   council: 'Chiedere al Concilio',
@@ -172,6 +173,11 @@ export function contractTables(): Record<string, string> {
     Object.entries(MJ_TAGS).map(([tag, t]) => [code(`<${tag}>`), MJ_KIND[t.kind], t.taught.length ? t.taught.map(code).join(', ') : '—', t.reserved ?? '—']),
   );
 
+  const areas = table(
+    ['Area', 'Di chi', 'Da', 'Che cos\'è', 'Lo insegna'],
+    Object.entries(MODEL_AREAS).map(([name, a]) => [code(`area="${name}"`), a.of, a.since, a.doc, a.taught.map(code).join(', ')]),
+  );
+
   const council = [
     table(
       ['Compito', 'Agente', 'Manopola', 'Tetto', 'Token', 'Forma', 'Scrive'],
@@ -181,7 +187,7 @@ export function contractTables(): Record<string, string> {
     `${CENSUS.length} compiti: ${CENSUS.filter((c) => c.shape === 'json').length} rispondono con un JSON, ${CENSUS.filter((c) => c.shape === 'text').length} con un testo loro, ${CENSUS.filter((c) => c.shape === 'choice').length} sono decisioni chiuse, ${CENSUS.filter((c) => c.shape === 'loop').length} lavora anche a turni; ${CENSUS.filter((c) => c.writes.length).length} scrivono nell'universo.`,
   ].join('\n');
 
-  return { api: api.join('\n'), globals, hooks, events, registries, asks, panels, limits, components, effects, manifest, mj, council };
+  return { api: api.join('\n'), globals, hooks, events, registries, asks, panels, limits, components, effects, manifest, mj, areas, council };
 }
 
 const open = (id: string): string => `<!-- contratto:${id} -->`;
@@ -201,5 +207,5 @@ export function renderContract(doc: string): string {
 
 /** Everything of the Contract as data, for a page or another tool. */
 export function contractJson(): unknown {
-  return { primitives: LUA_PRIMITIVES, globals: LUA_GLOBALS, hooks: LUA_HOOKS, events: LUA_EVENTS, registries: LUA_REGISTRY_FIELDS, asks: LUA_ASKS, panels: PANEL_ELEMENTS, limits: LUA_LIMITS, components: LUA_COMPONENTS, effects: EFFECTS, manifest: MANIFEST_FIELDS, mj: MJ_TAGS, council: CENSUS };
+  return { primitives: LUA_PRIMITIVES, globals: LUA_GLOBALS, hooks: LUA_HOOKS, events: LUA_EVENTS, registries: LUA_REGISTRY_FIELDS, asks: LUA_ASKS, panels: PANEL_ELEMENTS, limits: LUA_LIMITS, components: LUA_COMPONENTS, effects: EFFECTS, manifest: MANIFEST_FIELDS, mj: MJ_TAGS, areas: MODEL_AREAS, council: CENSUS };
 }

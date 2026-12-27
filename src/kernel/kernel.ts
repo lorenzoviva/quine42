@@ -61,7 +61,10 @@ import { councilMayWrite } from './paths';
 import { aimPoint, readAim, type Aim } from './aim';
 import { CUE_SEEDS, flashOf, isPoint, readCues, soundNamed, StrongLights, worldSounds, type SeenCue, type WorldCue } from './cues';
 import { SIGHT_HEIGHT, sightLine, TILE_TALL, type Seen as SeenAlong, type SightForm, type SightTile, type SightWorld } from './sight';
-import { GUARDED_COMPONENTS, INPUT_ACTIONS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AskReason, type CueReason, type KernelEvent, type PanelReason, type PlaceReason, type SightHit } from './contract';
+import { clash, POSTURE_LIMITS, POSTURE_SAYS, POSTURE_WORDS, postureInLabel, roomToLie, sanePosture, saysAsMenu, waysUp, type BodyPosture, type PostureComp, type PostureRefusal, type Room, type WorldSeat } from './posture';
+import { bodySeatOf, marksSeats, saysSeats, seatsOf, topOf, type BodySeat, type SeatAsk, type SeatPosture, type SeatUse } from './seats';
+import { isPosture, type Posture } from '../mj/posture';
+import { GUARDED_COMPONENTS, INPUT_ACTIONS, LUA_AMBIENT, LUA_ASKS, LUA_KNOBS, LUA_LIMITS, MODULE_EVENT, WANDERER_COMPONENTS, type AskReason, type CueReason, type KernelEvent, type PanelReason, type PlaceReason, type PostureReason, type SightHit } from './contract';
 import { askKey, Asks, hasFreeText, readAsk, savedAsks, type AskAnswer, type AskQuestion, type AskRef, type Ticket } from './asks';
 import { luaChoose, luaSay, luaWrite, MODULE_DOOR, type AskSubject } from './agents/asking';
 import { eventData, EventQueue, type EventData, type Pending } from './eventqueue';
@@ -103,7 +106,7 @@ import { callCost, hourlyPace, readSpend, USAGE_FILE, UsageLog, type CallRecord,
 import { MAX_MISSING, SHORTFALLS_FILE, ShortfallLog, type ReportedGap, type ShortfallNeed, type ShortfallNote } from './shortfalls';
 import { addBudgetFromCap, costWithFee, DEFAULT_GRANT_CAP, DEFAULT_PLATFORM_FEE, MemoryLedger, splitCost, type KeyHolders, type KeyPolicy, type Ledger, type PaymentRecord } from './credits';
 import { MemoryChunks, SealedChunks, type ChunkStore } from './chunks';
-import { anyVisible, BODY_R, bodyFoot, bodyGround, formDeckAreas, Forms, holeCover, holesOf, InlineRunner, instanceGrid, isGhostModel, JUMP_FAR, JUMP_UP, levelAt, rampBlocks, solidAtGround, stepOf, toLocal, topUnder, underHull, withAction, type Form, type FormComp, type FormRunner, type Ground, type TileHole } from './forms';
+import { anyVisible, BODY_R, bodyFoot, bodyGround, footSides, formDeckAreas, Forms, holeCover, holesOf, InlineRunner, instanceGrid, isGhostModel, JUMP_FAR, JUMP_UP, levelAt, rampBlocks, solidAtGround, stepOf, toLocal, topUnder, underHull, withAction, type Form, type FormComp, type FormRunner, type Ground, type TileHole } from './forms';
 import { isHabitable } from '../mj/check';
 import { boxOf, classOf, groundJoined, growsByRules, guessClass, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, STRUCTURE_VPT, thingClass, TILE, tilesOf, type AssetClass, type SizeTier } from '../mj/classes';
 import { footprint, stageGrid } from '../mj/mesh';
@@ -113,7 +116,7 @@ import { ScoreDirector } from './scoredirector';
 import { InteriorDirector, MAX_INTERIORS } from './interiordirector';
 import { designRoleInterior, INTERIOR_TASK, LIBRARY_INTERIORS_TASK, ROLE_INTERIOR_TASK } from './agents/scenographer';
 import { INTERIOR_ROLES, mayDress, PLACE_KEY, readRoleInteriors, ROLE_INTERIORS_FILE, rolesToFurnish, wholeStructure, writeRoleInteriors } from './roleinteriors';
-import type { InteriorSpec } from './furnish';
+import { pieceOf, pieceThere, type InteriorSpec } from './furnish';
 import { categoryOf, repairSculptorTier, sculptAction, sculptorsOn, shareableProgram, SPECIALTY_NAMES, worldPartsOf, type AiRoute, type SculptorAiModels, type SculptorSpecialty, type SculptRequest } from './agents/sculptor';
 import { PART_SEEDS, PART_TASK, sameGridErrors, type PartTaken } from './agents/parts';
 import { isWorldPart, partsInUse, partUsers, WORLD_PART_RE, WORLD_PARTS, type ComposedPart } from './worldparts';
@@ -153,7 +156,7 @@ import { SILL } from './railcar';
 import { COACH, isLineKey, lineCarsLacking, lineRequest, ridesLacking, settingRides, type LineCar, type RidesBySetting, type ServedNet, type SettingRide } from './rides';
 import { ridesOf } from './settingsdata';
 import { ROOM_USES } from './brickfabric';
-import { FURNITURE_PIECE, furnitureKind, furnitureLacking, usedFunctions, wantedFurniture } from './furniture';
+import { FURNITURE_PIECE, furnitureKind, furnitureLacking, seatUses, usedFunctions, wantedFurniture, type Furnishing } from './furniture';
 import { garageSpots, homeFor, homeUnitOf, homeUnits, HOUSEHOLDS, householdsWanted, inUnit, PEOPLED_ROLES, wayHome, UNIT_ROLES, type PlaceHome } from './homes';
 import { OPENING_TYPES, OPENING_WORDS, openingModelId, openingPool, openingsLacking, type OpeningHow, type OpeningType } from './openings';
 import { biblePlaceRole, namedAlready, freeInRegion, freeLand, graphNames, knownNames, largestLot, structureSlot, nextPromiseId, NOTABLE_MAX, PROMISE_SALTS, PROMISES_FILE, PROMISES_PER_HOUR, promiseEnvironment, promisesInHour, readPlanPromise, readPromises, readSeen, UNSEEN_NEAR, unseenHost, withSeen, worldNames, writePromises, type Declared, type KnownNames, type NamingFrame, type Notable, type PromiseEntry, type SeenParts } from './promises';
@@ -181,7 +184,7 @@ import { CLIMB_ACTION, CLIMB_LOAD, CLIMB_MIN_ENERGY, CLIMB_WORDS, climbable, cli
 import { inReach, KERNEL_REACH, nearestCentre, nextPace, squareDistance, type Reach, type Walker } from './reach';
 import { NORMAL_PACE, PACE_NAME, paceGap, readPace, samePace, type PaceAnswer, type WorldPace } from './worldPace';
 import { blockShape, cellsOf, discCells, findSpot, itemShape, turnsBetween, type ItemShape, type PlacedRecord, type SpotFailure, type Support } from './placing';
-import { outList, overPiece, PIECE_SEED, PIECE_STORE, pieceFrame, pieceKeys, pieceLevels, pieceModule, pieceOrigin, storeNamed, type FittedComp, type PlacedPiece } from './fitted';
+import { outList, overPiece, PIECE_SEED, PIECE_STORE, pieceFrame, pieceGrid, pieceKeys, pieceLevels, pieceModule, pieceOrigin, storeNamed, type FittedComp, type PlacedPiece } from './fitted';
 import { DOOR_ACTION, DOOR_REACH, DOOR_STOREY, DOOR_TICKS, DOOR_USE, DoorKeeper, doorGround, doorOpen, doorPeriod, doorRuleOpen, doorWords, freshFlips, HOURLY_DOORS, isDayPeriod, isModelDoorKey, leafRect, leafSweep, MODEL_DOOR, modelDoorBoxes, readFlips, withDoor, type DoorBox, type DoorFrame, type DoorPerson, type DoorSpot, type DoorWorld } from './doors';
 import { bandOfPlace, bandOfTile, destinations, natureOfBand, environmentBand, onBand, PAD_BOX, padTiles, planetCalled, planetDock, planetLocal, planetPlace, planetSeed, TRAVEL_JUMP, TRAVEL_SECONDS, TRAVEL_WORDS, type Transit } from './planets';
 import { MAX_WRECK_SLOTS, MAX_WRECKS, readWrecks, WRECK, WRECK_SHOWS, wreckHeight, wreckOrigin, type WreckComp, type WreckRecord } from './wreck';
@@ -363,6 +366,18 @@ const NOT_CARGO = ['vehicle', 'mind', 'identity', 'wander', 'structure', 'remote
 
 /** What is never carried by another nor carries (T511, ADR-0298): a building, a rune, a piece of an interior (the kernel's), the carpet. */
 const NOT_CARRIED = ['structure', 'rune', 'fitted', 'carpet'];
+/** What has no place for a body (T832): a building, what is picked up, somebody, a rune, what is left of a vehicle. */
+const NOT_SEATS = ['structure', 'pickup', 'player', 'remote', 'mind', 'wander', 'identity', 'rune', 'wreck'];
+/** The postures one rests in, which the menu offers, and those of who rides or drives; the ways that get one up. */
+const RESTS: ReadonlyArray<'sit' | 'lie'> = ['sit', 'lie'];
+const DRIVES: ReadonlySet<Posture> = new Set(['straddle', 'drive']);
+const WAYS = ['up', 'down', 'left', 'right'];
+/** How far from the side of a table its chairs are looked for (tiles, T832). */
+const BESIDE_THING = 0.9;
+/** How many times a second what is around a body that sits down is walked (T832): a few milliseconds each, and nobody sits down more often. */
+const LOOKS_AROUND = 4;
+/** The menu's option of who sits or lies on the ground (T832): a tile has it, whichever it is. */
+const GET_UP = 'stand';
 
 /** The bays of a complex's grid (x + y × bays a side) that belong to one of its buildings (T644), from its record; undefined without one. */
 const builtBaysOf = new WeakMap<Form, Uint8Array | undefined>();
@@ -934,7 +949,7 @@ function unknownFields(src: string | undefined, known: ReadonlySet<string>): Rec
 }
 
 /** Components of the wanderer that the kernel keeps itself: a panel's field from the server never writes them on a mirror. */
-const KERNEL_COMPONENTS = new Set(['pos', 'player', 'carpet', 'hand', 'inventory', 'slots', 'needs', 'states', 'module', 'chunk', 'container', 'remote', 'body', 'form']);
+const KERNEL_COMPONENTS = new Set(['pos', 'player', 'carpet', 'hand', 'inventory', 'slots', 'needs', 'states', 'module', 'chunk', 'container', 'remote', 'body', 'form', 'carrier', 'posture']);
 /** How many of the lines written in the panels are remembered to keep them out of a chronicle (T782), and from how many words: a name or two are nobody's speech. */
 const TYPED_KEPT = 64;
 const TYPED_WORDS = 3;
@@ -946,7 +961,7 @@ const ITS_OWN = 0.05;
 const NO_FORMS: readonly SightForm[] = [];
 const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
-const KERNEL_EFFECTS = new Set(['relief', 'bond', 'memory', 'birth', 'carry', 'venture']);
+const KERNEL_EFFECTS = new Set(['relief', 'bond', 'memory', 'birth', 'carry', 'posture', 'venture']);
 /**
  * The effects a core.effects without `handles` is trusted with (T260): none since the contract 0.2 (T307a), whose effects have English
  * names that only a core.effects with `handles` knows; one of 0.1 applied the Italian ones, and would miss them all.
@@ -1508,8 +1523,9 @@ export class Kernel {
         const c = this.ecs.get(id, name) ?? undefined;
         // A line that may not move anyone reads the carpet and the positions, it does not hold them (T37). A vehicle (T439) is read,
         // never held: where it is and what it is now only the kernel writes (`world.vehicle_set` asks). So what carries an entity (T511),
-        // and where a carried thing or someone of the world is (`world.carry` asks): the systems that walk the people do not move it.
-        if (c && (name === 'vehicle' || name === 'carrier' || name === 'wreck' || (name === 'pos' && (this.ecs.has(id, 'vehicle') || (this.ecs.has(id, 'carrier') && !this.ecs.has(id, 'player')))))) return flat(c);
+        // how a body is (T832, `world.posture` asks), and where a carried thing or someone of the world is (`world.carry` asks): the systems
+        // that walk the people do not move it.
+        if (c && (name === 'vehicle' || name === 'carrier' || name === 'posture' || name === 'wreck' || (name === 'pos' && (this.ecs.has(id, 'vehicle') || (this.ecs.has(id, 'carrier') && !this.ecs.has(id, 'player')))))) return flat(c);
         return this.lockedLine && c && (name === 'carpet' || name === 'pos') ? flat(c) : c;
       },
       set: (id, name, data) => {
@@ -1635,6 +1651,9 @@ export class Kernel {
       release: (id) => !this.mirror && typeof id === 'number' && (this.release(id, 'lua') || this.endRide(id)),
       carrier: (id) => this.carrierSeenByLua(id),
       carrying: (id) => (typeof id === 'number' && Number.isInteger(id) ? this.carriedBy(id) : []),
+      // The postures (T832, ADR-0451): asked of the kernel, which knows the places of a thing and where a body gets up.
+      posture: (id, kind, on, seat) => this.postureAsked(id, kind, on, seat),
+      seats: (id) => this.seatsSeen(id),
       time: () => this.time,
       log: (msg) => this.log('lua', msg),
       // What a module says (T773, ADR-0421): the kernel hears it now, as always; the modules that listen, at the next tick.
@@ -1732,9 +1751,9 @@ export class Kernel {
     if (comps.pos && !(Number.isFinite(comps.pos.x) && Number.isFinite(comps.pos.y))) return undefined;
     if (comps.rune) this.runesDirty = true;
     // A vehicle comes only from a module that says one (T439): what Lua makes is not one; nor a piece of an interior (T514), the kernel's;
-    // nor something carried (T511): `world.carry` asks the kernel.
-    if ('vehicle' in comps || 'fitted' in comps || 'carrier' in comps) {
-      const { vehicle: _, fitted: __, carrier: ___, ...rest } = comps;
+    // nor something carried (T511) or seated (T832): `world.carry` and `world.posture` ask the kernel.
+    if (['vehicle', 'fitted', 'carrier', 'posture'].some((c) => c in comps)) {
+      const { vehicle: _, fitted: __, carrier: ___, posture: ____, ...rest } = comps;
       return this.ecs.spawn(rest);
     }
     return this.ecs.spawn(comps);
@@ -1872,7 +1891,7 @@ export class Kernel {
   }
 
   /** The module running asks more than the kernel gives it (`what`): its fault, one until a quiet second, not one a call. Always false. */
-  private askedTooOften(what: 'emit' | 'registries' | 'ambient' | 'ask' | 'spawn' | 'place' | 'form' | 'choose' | 'sight' | 'cue', reason: string): false {
+  private askedTooOften(what: 'emit' | 'registries' | 'ambient' | 'ask' | 'spawn' | 'place' | 'form' | 'choose' | 'sight' | 'cue' | 'posture', reason: string): false {
     const id = this.luaModule;
     if (id === undefined) return false;
     const key = `module:${id}:${what}`;
@@ -2808,7 +2827,9 @@ export class Kernel {
 
   /** Where the wanderer acting now is saved: in the studio, the last place of the world (T650: one rule for the save and the beat). */
   private placeToSave(): WandererPlace {
-    const at = this.corona.isInterior(this.wandererPos().x) ? this.lastWorld : this.wandererCarpet();
+    // Who sits or lies on a thing is saved where they stood before (T832): a game opened again has them on their feet, not in the middle of a chair.
+    const c = this.carrierOf(this.wandererEntity), from = c?.seat && !this.ecs.has(c.by, 'vehicle') ? this.cameFrom(this.wandererEntity, c.by) : undefined;
+    const at = this.corona.isInterior(this.wandererPos().x) ? this.lastWorld : (from ?? this.wandererCarpet());
     return { x: Math.round(at.x * 1000) / 1000, y: Math.round(at.y * 1000) / 1000 };
   }
 
@@ -16993,6 +17014,8 @@ export class Kernel {
   swimming(): boolean {
     const p = this.wandererPos();
     if (!p || this.corona.isInterior(p.x) || !(Math.hypot(p.x, p.y) < this.config.circleRadius) || this.ecs.has(this.wandererEntity, 'jump') || this.ecs.has(this.wandererEntity, 'climb')) return false;
+    // Nor who is on a place of something (T832): in a canoe, their feet are at the water and they are not in it.
+    if (this.ecs.get(this.wandererEntity, 'carrier')?.seat) return false;
     const c = this.wandererCarpet();
     return this.swimsAt(c.x, c.y, p.z);
   }
@@ -18664,6 +18687,17 @@ export class Kernel {
    * its bottom and its top (`pieceLevels`), in a frame whose middle is the piece's, turned as the building; heights of the building's grid.
    */
   private pieceSupport(id: Id): { support: Support; x: number; y: number; yaw: number; floor: number; base: number; vpt: number; reach: number } | undefined {
+    const p = this.ecs.get(id, 'pos');
+    const at = this.pieceInBuilding(id);
+    if (!at || !p) return undefined;
+    const { s, piece: { box } } = at;
+    const W = box[3] - box[0] + 1, H = box[4] - box[1] + 1;
+    const support: Support = { levels: pieceLevels(s.levels, s.form.result!.grid.X, box), X: W, Y: H, vpt: s.form.vpt, base: box[2], top: box[5] + 1 };
+    return { support, x: p.x, y: p.y, yaw: s.yaw, floor: this.standOf(s), base: s.form.base, vpt: s.form.vpt, reach: Math.hypot(W, H) / 2 / s.form.vpt };
+  }
+
+  /** The piece of a building's form a thing of an interior is (T514), found by what it is and where it stands: a mirror, which does not know its key, finds it too. */
+  private pieceInBuilding(id: Id): { s: SolidForm; piece: PlacedPiece } | undefined {
     const fu: FittedComp | undefined = this.ecs.get(id, 'fitted');
     const p = this.ecs.get(id, 'pos');
     if (!fu || !p) return undefined;
@@ -18672,12 +18706,8 @@ export class Kernel {
       if (!list?.length || !this.ecs.has(s.id, 'structure')) continue;
       const fc: FormComp | undefined = this.ecs.get(s.id, 'form');
       const keys = pieceKeys(list);
-      const n = list.findIndex((q, i) => q.id === fu.model && !fc?.out?.includes(keys[i]) && Math.abs(this.standOf(s) + (q.box[2] - s.form.base) / s.form.vpt - fu.z) < 1e-3 && overPiece(fu, p, ...this.boxMiddle(s, q.box)));
-      if (n < 0) continue;
-      const box = list[n].box;
-      const W = box[3] - box[0] + 1, H = box[4] - box[1] + 1;
-      const support: Support = { levels: pieceLevels(s.levels, s.form.result!.grid.X, box), X: W, Y: H, vpt: s.form.vpt, base: box[2], top: box[5] + 1 };
-      return { support, x: p.x, y: p.y, yaw: s.yaw, floor: this.standOf(s), base: s.form.base, vpt: s.form.vpt, reach: Math.hypot(W, H) / 2 / s.form.vpt };
+      const piece = list.find((q, i) => q.id === fu.model && !fc?.out?.includes(keys[i]) && Math.abs(this.standOf(s) + (q.box[2] - s.form.base) / s.form.vpt - fu.z) < 1e-3 && overPiece(fu, p, ...this.boxMiddle(s, q.box)));
+      if (piece) return { s, piece };
     }
     return undefined;
   }
@@ -18912,7 +18942,7 @@ export class Kernel {
     const own: Inventory | undefined = this.ecs.get(id, 'inventory');
     if (own?.slots?.some(Boolean)) return 'full';
     if (this.ecs.query('placed', 'pickup').some((o) => this.supportOf(o) === id)) return 'on-top';
-    if (this.standsOn(id)) return 'someone';
+    if (this.standsOn(id) || this.seatedOn(id).length) return 'someone';
     if (!this.inventory().slots.includes(null)) return 'no-room';
     return undefined;
   }
@@ -19587,7 +19617,7 @@ export class Kernel {
     return this.decks.length > 0 && this.deckAt(x, y, this.floorAt(x, y)) !== undefined;
   }
 
-  /** The vehicle under the feet of the wanderer acting (T439), in the simulation; or the one whose saddle carries them (T512, `saddleOf`). */
+  /** The vehicle under the feet of the wanderer acting (T439), in the simulation; or the one whose saddle carries them (T512, `takeSeat`). */
   aboard(): Id | undefined {
     const p = this.wandererPos();
     if (!p || this.corona.isInterior(p.x) || !(Math.hypot(p.x, p.y) < this.config.circleRadius)) return undefined;
@@ -20051,33 +20081,29 @@ export class Kernel {
     return undefined;
   }
 
-  /** Whether the wanderer acting, on no deck, climbs aboard a vehicle from where they are (T448): a place of its deck within `BOARD_REACH`, or its saddle (T512). */
+  /** Whether the wanderer acting, on no deck, climbs aboard a vehicle from where they are (T448): a place of its deck within `BOARD_REACH`, or its saddle (T512, T832). */
   canBoard(id: Id): boolean {
     return !!this.vehicleOf(id) && this.aboard() === undefined && (this.boardingSpot(id) !== undefined || this.saddleNear(id) !== undefined);
   }
 
   /**
-   * The saddle of a vehicle (T512, ADR-0300): a vehicle whose deck holds no body anywhere (a scooter, a bicycle, a canoe: nowhere on its form
-   * may one stand) carries who rides it with the primitive of T511, at the top of its form over its middle, facing its bow. The point in its
-   * frame; undefined if its deck holds someone (then one climbs onto it, `boardingSpot`), or its form is not ready (its disc is the deck).
+   * The place of who drives a vehicle (T832, ADR-0451): the one its model says (`area="driver"`, `"saddle"`), else, of a vehicle whose deck holds no body
+   * anywhere (T512, ADR-0300: a scooter, a bicycle, a canoe, a car as small as they are sculpted), the one its shape gives: its box, astride of what is
+   * narrow, in what is not, never on its roof. Undefined where one holds the helm on one's feet.
    */
-  private saddleOf(id: Id): Pick<Carrier, 'lx' | 'ly' | 'lz' | 'yaw'> | undefined {
-    const s = this.decks.find((e) => e.id === id)?.s;
-    if (!s?.form.result || this.boardingSpot(id, Infinity) !== undefined) return undefined;
-    // One body in a saddle: taken while it carries a wanderer (in a mirror another's avatar, `remote`).
-    if ((this.carriedIndex().get(id) ?? []).some((e) => this.wandererOf(e) !== undefined || this.ecs.has(e, 'remote'))) return undefined;
-    const top = topUnder(s.form, s.levels, -SADDLE_SPAN, -SADDLE_SPAN, SADDLE_SPAN, SADDLE_SPAN) ?? 0;
-    return { lx: 0, ly: 0, lz: Math.min(CARRY_LIFT, Math.max(0, top)), yaw: 0 };
+  private controlsOf(id: Id): WorldSeat | undefined {
+    return this.seatsAt(id).find((s) => DRIVES.has(s.posture));
   }
 
-  /** The saddle of a vehicle within `BOARD_REACH` of the wanderer acting (T512), on no deck and carried by nothing. */
-  private saddleNear(id: Id): Pick<Carrier, 'lx' | 'ly' | 'lz' | 'yaw'> | undefined {
+  /** The place of who drives a vehicle with no deck to climb onto, free and within `BOARD_REACH` of the wanderer acting (T512), whom nothing carries. */
+  private saddleNear(id: Id): WorldSeat | undefined {
     const pose = this.vehiclePose(id);
     const at = this.wandererPos();
     if (!pose || !at || this.corona.isInterior(at.x) || this.ecs.has(this.wandererEntity, 'carrier')) return undefined;
     const c = this.wandererCarpet();
-    if (Math.hypot(c.x - pose.x, c.y - pose.y) > BOARD_REACH + 1e-9) return undefined;
-    return this.saddleOf(id);
+    if (Math.hypot(c.x - pose.x, c.y - pose.y) > BOARD_REACH + 1e-9 || this.deckHolds(id)) return undefined;
+    const s = this.controlsOf(id);
+    return s && s.taken === undefined ? s : undefined;
   }
 
   /**
@@ -20090,10 +20116,10 @@ export class Kernel {
     const words = VEHICLE_WORDS[got.spec.medium];
     if (this.underWay(got.v)) return void this.message(TRAIN_WORDS.board, 'warn'), false;
     const spot = this.boardingSpot(id);
-    // Its saddle (T512): carried by it, and at its helm (the one who rides it steers it).
+    // Its saddle (T512, T832): held on it, and at its helm (the one who rides it steers it).
     const seat = spot ? undefined : this.saddleNear(id);
     if (seat) {
-      if (!this.carry(this.wandererEntity, id, { ...seat, leave: words.over }, true)) return false;
+      if (!this.postureSaid(this.takeSeat(this.wandererEntity, id, { n: seat.n, postures: [seat.posture], leave: words.over, reach: BOARD_REACH + 1 }))) return false;
       this.message(words.boarded);
       this.takeHelm(id);
       return true;
@@ -20511,6 +20537,9 @@ export class Kernel {
     delete v.helm;
     v.thrust = 0;
     v.steer = 0;
+    // Who sat at the controls of a vehicle with a floor gets up from them (T832): somebody else may have them. Of what one rides, one gets off.
+    const body = who !== undefined ? this.wanderersById.get(who)?.entity : undefined;
+    if (body !== undefined && this.carrierOf(body)?.by === id && DRIVES.has(this.ecs.get(body, 'posture')?.kind) && this.deckHolds(id)) this.release(body, 'command');
     if (who !== undefined && this.wanderersById.has(who)) this.tell(who, VEHICLE_WORDS[spec.medium][said], said === 'left' ? 'info' : 'warn');
     this.bus.emit('vehicle:helm', { id, wanderer: who, held: false });
   }
@@ -20554,6 +20583,12 @@ export class Kernel {
       if (v.helm !== undefined && v.helm !== who) this.letGoHelm(id, v, spec, 'seized');
       const other = this.atHelm();
       if (other !== undefined && other !== id) this.leaveHelm(other);
+      // Who drives sits where its model says (T832), or where who rides it is; who lay on the deck gets up.
+      const wheel = this.controlsOf(id);
+      if (wheel && wheel.taken !== this.wandererEntity) {
+        const why = this.takeSeat(this.wandererEntity, id, { n: wheel.n, postures: [wheel.posture], reach: BOARD_REACH + 1, ...(this.deckHolds(id) ? {} : { leave: words.over }) });
+        if (why) return void (quiet || this.message(why === 'taken' ? words.taken : POSTURE_SAYS[why], 'warn')), false;
+      } else if (!wheel && this.ecs.get(this.wandererEntity, 'posture')?.kind === 'lie') this.standUp(this.wandererEntity);
       v.helm = who;
       v.anchored = false;
       delete v.bumped;
@@ -21046,7 +21081,7 @@ export class Kernel {
     if (a.v.helm !== undefined && a.v.helm !== this.wanderer().id) return false;
     const up = carrierChain(by, (e) => this.carrierOf(e)?.by);
     if (!up || up.includes(id) || up.length + 1 + heightUnder(id, this.carriedIndex()) > MAX_CHAIN) return false;
-    if (!this.ecs.has(id, 'carrier') && this.ecs.query('carrier').length >= MAX_CARRIED) return false;
+    if (!this.ecs.has(id, 'carrier') && this.carriedCount() >= MAX_CARRIED) return false;
     const index = this.rails();
     const p = this.ecs.get(id, 'pos'), q = this.ecs.get(by, 'pos');
     const at = this.railPlace(id, p, a.v.heading, index), lead = this.railPlace(by, q, b.v.heading, index);
@@ -22008,6 +22043,9 @@ export class Kernel {
     const who = this.wandererOf(id);
     if (who !== undefined) return this.inWorld(who) ? this.as(who, () => this.aboard()) : undefined;
     const p = this.ecs.get(id, 'pos');
+    // Who sits on it (T832) is on it.
+    const by = this.carrierOf(id)?.by;
+    if (by !== undefined && this.vehicleOf(by)) return by;
     return p ? this.deckAt(p.x, p.y, p.z) : undefined;
   }
 
@@ -22022,6 +22060,11 @@ export class Kernel {
   /** What an entity carries now (T511), directly: the entities whose carrier it is. */
   carriedBy(by: Id): Id[] {
     return this.ecs.query('carrier').filter((e) => this.ecs.get(e, 'carrier')?.by === by);
+  }
+
+  /** How many are carried now (T511): who is only on a place of a thing (T832) is not counted, a town asleep would leave nothing to carry. */
+  private carriedCount(): number {
+    return this.ecs.query('carrier').reduce((n, e) => n + (this.ecs.get(e, 'carrier')?.seat ? 0 : 1), 0);
   }
 
   /** Who carries whom now (T511): by carrier, the entities it carries. */
@@ -22230,10 +22273,11 @@ export class Kernel {
       this.noteLimitGap('world.carry', this.luaModule, `catena di trasporto oltre ${MAX_CHAIN}`);
       return false;
     }
-    if (!this.ecs.has(id, 'carrier') && this.ecs.query('carrier').length >= MAX_CARRIED) {
+    if (!this.ecs.has(id, 'carrier') && this.carriedCount() >= MAX_CARRIED) {
       this.noteLimitGap('world.carry', this.luaModule, `al più ${MAX_CARRIED} corpi portati insieme`);
       return false;
     }
+    if (this.carrierOf(id)?.seat) this.standUp(id, 'lua');
     const pose = this.carrierPose(by), from = this.carrierPose(id);
     if (!pose || !from) return false;
     if (Math.hypot(from.x - pose.x, from.y - pose.y) > HOLD_REACH) return no('far');
@@ -22256,6 +22300,8 @@ export class Kernel {
       Object.assign(got.v, { speed: 0, turn: 0, thrust: 0, steer: 0, anchored: true });
     }
     this.moveCarried(id, to);
+    // Who sat or lay on the ground is up (T832): how they are on what carries them, they say again.
+    this.ecs.remove(id, 'posture');
     this.bus.emit('carrier:carried', { id, by });
     return true;
   }
@@ -22268,10 +22314,15 @@ export class Kernel {
   release(id: Id, why: ReleaseWhy = 'command'): boolean {
     const raw = this.ecs.get(id, 'carrier');
     if (!raw) return false;
+    const seat = this.carrierOf(id), posture = sanePosture(this.ecs.get(id, 'posture'));
     this.ecs.remove(id, 'carrier');
+    this.ecs.remove(id, 'posture');
+    // Off a place (T832) one is on one's feet beside it, and nothing is said: one got up. Over the side of a vehicle, where that is.
+    if (seat?.seat && why !== 'off') this.offSeat(id, seat, posture);
+    this.satFrom.delete(id);
     const who = this.wandererOf(id);
     if (who !== undefined) {
-      const words = why === 'command' ? `${leaveWords(raw.leave) ?? CARRY_WORDS.leave}.` : why === 'blocked' ? CARRY_WORDS.slipped : why === 'gone' ? CARRY_WORDS.dropped : undefined;
+      const words = seat?.seat ? undefined : why === 'command' ? `${leaveWords(raw.leave) ?? CARRY_WORDS.leave}.` : why === 'blocked' ? CARRY_WORDS.slipped : why === 'gone' ? CARRY_WORDS.dropped : undefined;
       if (words) this.tell(who, words, why === 'command' ? 'info' : 'warn');
       this.bus.emit('wanderer:pushed', { id: who });
     }
@@ -22287,9 +22338,8 @@ export class Kernel {
   /** What the menu of `id` offers the wanderer acting about being carried (T511): getting off, when `id` carries them; always there. */
   private carryActions(id: Id): ActionOption[] {
     const c = this.carrierOf(this.wandererEntity);
-    // The saddle of a vehicle (T512): its menu says getting off, beside it (`leaveDeck`).
-    if (c?.by === id && this.vehicleOf(id)) return [];
-    return c?.by === id ? [{ id: 'release', label: c.leave ?? CARRY_WORDS.leave, enabled: true }] : [];
+    // The saddle of a vehicle (T512): its menu says getting off, beside it (`leaveDeck`); of the bench of a carriage (T832) one gets up, and stays in it.
+    return this.getsUpFrom(id) && this.atHelm() !== id ? [{ id: 'release', label: c?.leave ?? CARRY_WORDS.leave, enabled: true }] : [];
   }
 
   /**
@@ -22303,7 +22353,8 @@ export class Kernel {
     if (!all.length || this.mirror) return;
     const depth = new Map<Id, number>();
     for (const e of all) {
-      const up = carrierChain(e, (x) => this.carrierOf(x)?.by);
+      // On a bench of the last car of a long train (T832): the train is as long as it may be, who sits in it is no car.
+      const up = carrierChain(e, (x) => this.carrierOf(x)?.by, this.ecs.get(e, 'carrier')?.seat ? MAX_CHAIN + 1 : MAX_CHAIN);
       if (up) depth.set(e, up.length);
       else this.release(e, 'gone');
     }
@@ -22314,6 +22365,7 @@ export class Kernel {
   private carryOne(id: Id): void {
     const c = this.carrierOf(id);
     if (!c) return void this.ecs.remove(id, 'carrier');
+    if (c.seat) return this.keepSeat(id, c);
     // A car of a train (T738): the one it follows moved it along the track already (`driveRail`); let go where that one is no more.
     if (c.trail !== undefined) {
       if (!this.ecs.alive.has(c.by) || this.vehicleSpec(c.by)?.medium !== 'rail' || this.vehicleSpec(id)?.medium !== 'rail') this.release(id, 'gone');
@@ -22346,7 +22398,7 @@ export class Kernel {
     if (!all.length) return;
     const depth = new Map<Id, number>();
     for (const e of all) {
-      const up = carrierChain(e, (x) => this.carrierOf(x)?.by);
+      const up = carrierChain(e, (x) => this.carrierOf(x)?.by, this.ecs.get(e, 'carrier')?.seat ? MAX_CHAIN + 1 : MAX_CHAIN);
       if (up) depth.set(e, up.length);
     }
     for (const e of [...depth.keys()].sort((a, b) => depth.get(a)! - depth.get(b)!)) {
@@ -22356,7 +22408,7 @@ export class Kernel {
         if (to) this.carryMirrored(e, to);
         continue;
       }
-      const pose = c ? this.carrierPose(c.by) : undefined;
+      const pose = c ? this.bearerPose(c) : undefined;
       if (!c || !pose) continue;
       const to = carriedAt(pose, c);
       if (e === this.wandererEntity) {
@@ -22405,6 +22457,717 @@ export class Kernel {
     if (!on || got.end) return said;
     this.railOn.set(id, at);
     return { x: on.x, y: on.y, heading: on.heading };
+  }
+
+  // --- Postures and seats (T832, ADR-0451): who sits, lies, rides, holds the controls ----------------------------------------------
+
+  /** The seats read of the models (`seats.ts`), by the form (of a piece of an interior, its building's) and what one does on the thing. */
+  private seatMemo = new WeakMap<object, Map<string, readonly BodySeat[]>>();
+  /** The forms of vehicles whose deck holds a body somewhere (T832): asked at every menu, and it never changes. */
+  private roomyDecks = new WeakSet<Form>();
+  /** Where each stood before they took a seat, in the frame of its thing (they go back there if nothing nearer is free), and the shape it had. */
+  private satFrom = new Map<Id, { lx: number; ly: number; shape: string }>();
+  /** Where each who is down on the ground is (T832): who moves from there is on their feet. */
+  private downAt = new Map<Id, { x: number; y: number }>();
+
+  /**
+   * What a body does on a thing (T832): what the kinds of furniture of the world that name it say (`FurnitureSpec.seat`); where none does, its shape
+   * alone says it, but of what holds things (a crate with its lid up is no chair). Undefined for what nobody sits on: somebody, a building, what lies
+   * there to be picked up, what is of the kernel.
+   */
+  private seatAsk(id: Id): SeatAsk | undefined {
+    if (!this.ecs.alive.has(id) || NOT_SEATS.some((c) => this.ecs.has(id, c)) || [...this.singletons.values()].includes(id)) return undefined;
+    if (this.ecs.has(id, 'vehicle')) return { vehicle: true };
+    const fu: FittedComp | undefined = this.ecs.get(id, 'fitted');
+    const model: string | undefined = fu?.model ?? this.ecs.get(id, 'form')?.model;
+    if (typeof model !== 'string') return undefined;
+    const name = fu?.name ?? this.nameOf(id), kinds = this.forms.furnishing.kinds;
+    if (this.namedSeats.kinds !== kinds || this.namedSeats.by.size > 2000) this.namedSeats = { kinds, by: new Map() };
+    const key = `${model}|${name}`;
+    let uses = this.namedSeats.by.get(key);
+    if (uses === undefined) this.namedSeats.by.set(key, (uses = seatUses({ id: model, name }, kinds) ?? null));
+    return uses ? { uses } : this.ecs.has(id, 'container') ? { uses: [] } : {};
+  }
+  /** What the names of the things say one does on them (T832), once a name: the people ask at every beat, and a name is read word by word. */
+  private namedSeats: { kinds: Furnishing['kinds'] | undefined; by: Map<string, SeatUse[] | null> } = { kinds: undefined, by: new Map() };
+
+  /** The seats of a thing in its frame (T832), read of its model once for every form; none while the form is on its way. */
+  private bodySeats(id: Id): readonly BodySeat[] {
+    const ask = this.seatAsk(id);
+    if (!ask) return [];
+    const what = ask.vehicle ? 'vehicle' : (ask.uses?.join(',') ?? '?');
+    const read = (of: object, key: string, make: () => readonly BodySeat[]): readonly BodySeat[] => {
+      let memo = this.seatMemo.get(of);
+      if (!memo) this.seatMemo.set(of, (memo = new Map()));
+      let list = memo.get(key);
+      if (!list) memo.set(key, (list = make()));
+      return list;
+    };
+    const fu: FittedComp | undefined = this.ecs.get(id, 'fitted');
+    if (fu) {
+      // A piece of an interior (T514) is its building's voxels: the seats are read there; where its model says them with its letters, which the
+      // building does not keep, of the model turned as the piece is.
+      const at = this.pieceInBuilding(id);
+      const r = at?.s.form.result;
+      if (!at || !r) return [];
+      const marked = marksSeats(this.forms.file(`${fu.model}.xml`));
+      const own = marked ? this.forms.ready(fu.model, PIECE_SEED) : undefined;
+      if (marked && !own?.result) return [];
+      return read(r, `${at.piece.id}@${at.piece.box.join(',')}|${what}`, () => {
+        const there = pieceGrid(r.grid, at.piece), vpt = at.s.form.vpt;
+        if (!there) return [];
+        const said = own?.result && pieceOf(fu.model, own.result, own.vpt, vpt);
+        const turned = said && pieceThere(said, there);
+        const seats = turned ? seatsOf(turned, turned.palette, vpt, 0, ask) : seatsOf(there, r.palette, vpt, 0, ask);
+        return seats.map((s) => bodySeatOf(s, there, vpt));
+      });
+    }
+    const fc: FormComp | undefined = this.ecs.get(id, 'form');
+    const f = fc && this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);
+    const r = f?.result;
+    if (!fc || !f || !r) return [];
+    const list = read(r, `${what}|${fc.done?.join(',') ?? ''}`, () => {
+      const g = fc.done?.length ? instanceGrid(this.forms, f, fc.done) : r.grid;
+      return seatsOf(g, r.palette, f.vpt, f.base, ask).map((s) => bodySeatOf(s, g, f.vpt));
+    });
+    // The seat of who drives, where the shape alone says it, is of a vehicle nobody can stand on: on the others one holds the helm on one's feet.
+    return ask.vehicle && !saysSeats(r.palette) && list.some((p) => DRIVES.has(p.posture)) && this.deckHolds(id) ? list.filter((p) => !DRIVES.has(p.posture)) : list;
+  }
+
+  /** Whether the deck of a vehicle holds a body somewhere (T512, T832): then one stands on it, and never on its roof. */
+  private deckHolds(id: Id): boolean {
+    const f = this.decks.find((d) => d.id === id)?.s?.form;
+    // With no form yet its disc is the deck.
+    if (!f) return true;
+    if (this.roomyDecks.has(f)) return true;
+    if (this.boardingSpot(id, Infinity) === undefined) return false;
+    this.roomyDecks.add(f);
+    return true;
+  }
+
+  /**
+   * Where a thing is for who is on a seat of it (T832): its middle, the ground its model is laid on, where it faces. Never `carrierPose`: the height the
+   * kernel keeps of a solid thing may be its own top.
+   */
+  private seatFrame(id: Id): CarrierPose | undefined {
+    const p = this.ecs.alive.has(id) ? this.ecs.get(id, 'pos') : undefined;
+    if (!Number.isFinite(p?.x) || !Number.isFinite(p?.y)) return undefined;
+    const fu: FittedComp | undefined = this.ecs.get(id, 'fitted');
+    if (fu) return { x: p.x, y: p.y, z: fu.z, heading: fu.yaw };
+    const yaw = Number(this.ecs.get(id, 'vehicle')?.heading ?? this.ecs.get(id, 'form')?.yaw);
+    return { x: p.x, y: p.y, z: this.restsAt(id) + this.formBase(id), heading: Number.isFinite(yaw) ? yaw : 0 };
+  }
+
+  /** The frame of what holds a body (T511, T832): of a thing, for who is on a seat of it; of the body that carries, else. */
+  private bearerPose(c: Carrier): CarrierPose | undefined {
+    return c.seat ? this.seatFrame(c.by) : this.carrierPose(c.by);
+  }
+
+  /** The bodies on the seats of a thing now (T832), in a mirror as in the world: what holds them says it. */
+  private seatedOn(id: Id, at = this.seatFrame(id)): Array<Room & { id: Id }> {
+    if (!at) return [];
+    return this.carriedBy(id).flatMap((e) => {
+      const c = this.carrierOf(e);
+      if (!c?.seat) return [];
+      const q = sanePosture(this.ecs.get(e, 'posture'));
+      const p = carriedAt(at, c);
+      return [{ id: e, posture: q?.kind ?? 'sit', x: p.x, y: p.y, z: p.z + (q?.up ?? 0), yaw: p.heading, ...(q?.long ? { long: q.long } : {}) }];
+    });
+  }
+
+  /** The seats of a thing where they are in the world now (T832), and who is on each or in the way of it: of a chair, a bed, a carriage. */
+  seatsAt(id: Id): WorldSeat[] {
+    const seats = this.bodySeats(id);
+    const at = seats.length ? this.seatFrame(id) : undefined;
+    if (!at) return [];
+    const bodies = this.seatedOn(id, at);
+    return seats.map((seat, k) => {
+      const p = carriedAt(at, { lx: seat.lx, ly: seat.ly, lz: seat.up, yaw: seat.yaw });
+      const s: WorldSeat = { n: k + 1, posture: seat.posture, x: p.x, y: p.y, z: p.z, yaw: p.heading, ...(seat.long ? { long: seat.long } : {}), seat };
+      const who = bodies.find((b) => clash(s, b));
+      return who ? { ...s, taken: who.id } : s;
+    });
+  }
+
+  /**
+   * The free seats of a posture around a point (T832), on its storey, the nearest first; a bed is a seat for who finds no chair. Not those of the vehicles: who is on
+   * one asks for it. `who` asks: the seat they are on, and what only they are in the way of, is free to them.
+   */
+  seatsNear(x: number, y: number, z: number, r: number, posture: 'sit' | 'lie', who?: Id): Array<{ id: Id; seat: WorldSeat; bed: boolean }> {
+    const out: Array<{ id: Id; seat: WorldSeat; bed: boolean; d: number }> = [];
+    for (const id of this.ecs.query('form', 'pos')) {
+      const p = this.ecs.get(id, 'pos');
+      // The longest piece of furniture has its seat within two tiles of its middle.
+      if (!(Math.abs(p.x - x) <= r + 2 && Math.abs(p.y - y) <= r + 2) || this.ecs.has(id, 'vehicle')) continue;
+      const all = this.seatsAt(id);
+      const bed = all[0]?.posture === 'lie';
+      for (const seat of all) {
+        const d = Math.hypot(seat.x - x, seat.y - y);
+        if (seat.posture === posture && (seat.taken === undefined || seat.taken === who) && d <= r && seat.z - z <= POSTURE_LIMITS.up && z - seat.z <= POSTURE_LIMITS.down) out.push({ id, seat, bed, d: d + (bed && posture === 'sit' ? r : 0) });
+      }
+    }
+    return out.sort((a, b) => a.d - b.d).map(({ id, seat, bed }) => ({ id, seat, bed }));
+  }
+
+  /** Where a body is with its feet (T832): a wanderer on their carpet, anybody else at their point, on the floor under them. */
+  private feetOf(id: Id): { x: number; y: number; z: number } | undefined {
+    const who = this.wandererOf(id);
+    if (who !== undefined) {
+      const c = this.wandererAt(who);
+      return c && this.as(who, () => ({ x: c.x, y: c.y, z: this.feetNow() }));
+    }
+    const p = this.ecs.get(id, 'pos');
+    return Number.isFinite(p?.x) && Number.isFinite(p?.y) ? { x: p.x, y: p.y, z: Number.isFinite(p.z) ? p.z : this.floorAt(p.x, p.y) } : undefined;
+  }
+
+  /** Whether nothing stands between two points of a room (T832), over the backs of its chairs: one does not sit through a wall. */
+  private inReachOfSight(a: { x: number; y: number }, za: number, b: { x: number; y: number }, zb: number, through?: Id): boolean {
+    return sightLine(this.sightWorld(), { x: a.x, y: a.y, z: za }, { x: b.x, y: b.y, z: zb }, through === undefined ? undefined : new Set([through])).hit === undefined;
+  }
+
+  /** Whether a body stands free at a point, its feet at `z` (rule 10): a wanderer as they do, anybody else as the people do. */
+  private standsFree(id: Id, x: number, y: number, z: number): boolean {
+    const r = Number(this.ecs.get(id, 'body')?.r);
+    const who = this.wandererOf(id);
+    return who !== undefined ? this.as(who, () => this.bodyFree(x, y, r > 0 ? r : BODY_R, z)) : this.bodyFreeOf(x, y, r > 0 ? r : 0.25, z);
+  }
+
+  /**
+   * Where a body gets up from a seat (T832, rule 10): before it, beside it, behind it, on the same storey and with no wall between; on its deck, if the
+   * thing is a vehicle whose deck holds one. `feet`: the height of the floor before the seat. Undefined with no room at all.
+   */
+  private besideSeat(id: Id, by: Id | undefined, at: Room, feet: number, reached?: (p: Standing) => boolean): { x: number; y: number; z: number } | undefined {
+    const deck = by !== undefined && this.vehicleOf(by) && this.deckHolds(by) ? by : undefined;
+    for (const [dx, dy] of waysUp(at)) {
+      const x = at.x + dx, y = at.y + dy, z = this.floorAt(x, y, feet);
+      if (Math.abs(z - feet) > POSTURE_LIMITS.storey || (deck !== undefined && this.deckAt(x, y, z) !== deck)) continue;
+      if (!this.standsFree(id, x, y, z) || !this.inReachOfSight(at, Math.max(at.z, feet) + POSTURE_LIMITS.sight, { x, y }, z + POSTURE_LIMITS.sight, by)) continue;
+      if (deck === undefined && by !== undefined && !this.atHand(id, by, at, { x, y, z })) continue;
+      if (!reached || reached({ x, y, z })) return { x, y, z };
+    }
+    return undefined;
+  }
+
+  /** Where a body gets on a seat of a thing from (T832), for who looks for one to go to, among the points `goes` says one gets to: none for a chair in a corner, or under a table. */
+  standBy(id: Id, by: Id, n: number, goes?: (p: { x: number; y: number }) => boolean): { x: number; y: number } | undefined {
+    const s = this.seatsAt(by)[n - 1], at = this.seatFrame(by);
+    return s && at && this.besideSeat(id, by, { posture: s.posture, x: s.x, y: s.y, z: s.z, yaw: s.yaw, ...(s.long ? { long: s.long } : {}) }, at.z, goes);
+  }
+
+  /**
+   * Whether who stands at a point has a thing at hand there (T832, rule 10): from the point toward a seat of it, up to its side, nothing else is in the way of a body. The
+   * other side of a hedge, of a counter, of a low wall is a step from a chair and is not beside it.
+   */
+  private atHand(id: Id, by: Id, seat: { x: number; y: number }, p: Standing & { z: number }): boolean {
+    const r = Number(this.ecs.get(id, 'body')?.r) || BODY_R, d = Math.hypot(seat.x - p.x, seat.y - p.y), n = Math.max(1, Math.ceil(d / 0.1));
+    for (let i = 0; i <= n; i++) {
+      const x = p.x + ((seat.x - p.x) * i) / n, y = p.y + ((seat.y - p.y) * i) / n;
+      if (this.overThing(by, x, y, r + 0.02)) return true;
+      if (!this.standsFree(id, x, y, p.z)) return false;
+    }
+    return true;
+  }
+
+  /** Whether a point is over a thing, or this near its sides (T832): of a piece of an interior its box, of a model the box of what of it stops a body. */
+  private overThing(id: Id, x: number, y: number, slack: number): boolean {
+    const at = this.seatFrame(id);
+    if (!at) return true;
+    const fu: FittedComp | undefined = this.ecs.get(id, 'fitted');
+    if (fu) return overPiece(fu, at, x, y, slack);
+    const fc: FormComp | undefined = this.ecs.get(id, 'form');
+    const f = fc && this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);
+    const box = f && footSides(f);
+    if (!box) return Math.hypot(x - at.x, y - at.y) <= (Number(this.ecs.get(id, 'body')?.r) || 0.4) + slack;
+    const [lx, ly] = toLocal(x - at.x, y - at.y, at.heading);
+    return lx >= box[0] - slack && ly >= box[1] - slack && lx <= box[2] + slack && ly <= box[3] + slack;
+  }
+
+  /**
+   * Whether a body walks from where it stands to a point close by, on its storey (T832, rule 10): straight, or round what is between. A chair behind a window, or over a
+   * hedge, is in sight and is not reached; sitting down and getting up never takes anybody where they could not walk. What is around is walked once, when the straight way
+   * is not free, and only so many times a second for a body (`LOOKS_AROUND`): it is a few milliseconds.
+   */
+  private walksFrom(id: Id, me: { x: number; y: number; z: number }): (p: Standing) => boolean {
+    // The floor one steps on from a height, a step up or down at most (not onto the bench that is in the way); undefined where no body goes.
+    const stepTo = (x: number, y: number, from: number): number | undefined => {
+      const z = this.floorAt(x, y, from);
+      return Math.abs(z - from) <= POSTURE_LIMITS.stair && Math.abs(z - me.z) <= POSTURE_LIMITS.storey && this.standsFree(id, x, y, z) ? z : undefined;
+    };
+    const step = POSTURE_LIMITS.step, n = Math.ceil(POSTURE_LIMITS.around / step), W = 2 * n + 1;
+    let cells: Float32Array | undefined;
+    // The height of the floor of each point around walked to; NaN where none was.
+    const around = (): Float32Array | undefined => {
+      if (cells || !this.mayLookAround(id)) return cells;
+      cells = new Float32Array(W * W).fill(NaN);
+      const queue = [n + n * W];
+      cells[queue[0]] = me.z;
+      for (let q = 0; q < queue.length; q++) {
+        const i = queue[q] % W, j = Math.floor(queue[q] / W);
+        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const a = i + di, b = j + dj;
+          if (a < 0 || b < 0 || a >= W || b >= W || !Number.isNaN(cells[a + b * W])) continue;
+          const z = stepTo(me.x + (a - n) * step, me.y + (b - n) * step, cells[queue[q]]);
+          if (z === undefined) continue;
+          cells[a + b * W] = z;
+          queue.push(a + b * W);
+        }
+      }
+      return cells;
+    };
+    return (p) => {
+      const d = Math.hypot(p.x - me.x, p.y - me.y), k = Math.max(1, Math.ceil(d / 0.15));
+      let z: number | undefined = me.z;
+      for (let i = 1; i <= k && z !== undefined; i++) z = stepTo(me.x + ((p.x - me.x) * i) / k, me.y + ((p.y - me.y) * i) / k, z);
+      if (z !== undefined) return true;
+      const seen = around();
+      if (!seen) return false;
+      // One of the corners of the cell the point is in was walked to, on its floor.
+      const u = (p.x - me.x) / step + n, v = (p.y - me.y) / step + n;
+      return [Math.floor(u), Math.ceil(u)].some((i) => [Math.floor(v), Math.ceil(v)].some((j) => i >= 0 && j >= 0 && i < W && j < W && Math.abs(seen[i + j * W] - (p.z ?? me.z)) <= POSTURE_LIMITS.stair));
+    };
+  }
+  /** Who had what is around them walked in this second of the world (`walksFrom`). */
+  private lookedAround = { second: -1, all: 0, by: new Map<Id, number>() };
+  private mayLookAround(id: Id): boolean {
+    const second = Math.floor(this.tickCount / 60);
+    if (this.lookedAround.second !== second) this.lookedAround = { second, all: 0, by: new Map() };
+    const n = (this.lookedAround.by.get(id) ?? 0) + 1;
+    // The people of the world, all together, have less than one of those who play.
+    if (n > LOOKS_AROUND || (this.wandererOf(id) === undefined && this.lookedAround.all >= 2 * LOOKS_AROUND)) return false;
+    this.lookedAround.by.set(id, n);
+    if (this.wandererOf(id) === undefined) this.lookedAround.all++;
+    return true;
+  }
+
+  /**
+   * Why a body does not change its posture now (T832), or undefined: a wanderer only by their own doing, as for being carried (in a multiplayer game an
+   * action of theirs), never in the air, on a climb, under the water, dying, out of the world; nobody whom something else carries, nor what is no body.
+   */
+  private restless(id: Id): PostureRefusal | undefined {
+    if (this.mirror) return 'busy';
+    if (!this.ecs.alive.has(id) || !this.ecs.has(id, 'pos') || ['vehicle', 'pickup', ...NOT_CARRIED].some((c) => this.ecs.has(id, c))) return 'gone';
+    const who = this.wandererOf(id);
+    if (who === undefined) return undefined;
+    if (this.manyPlayers() && !(this.acting > 0 && this.wanderer().id === who)) return 'busy';
+    return !this.inWorld(who) || this.dying.has(who) || ['jump', 'climb', 'dive'].some((c) => this.ecs.has(id, c)) || !this.as(who, () => this.inSim()) ? 'busy' : undefined;
+  }
+
+  /**
+   * A body takes a seat of a thing (T832): the nearest free one of the postures asked (or the one of number `n`), within reach, on its storey, with no
+   * wall between; one body a seat. It is held there as something carried is (`carrier`, `seat`), its feet on the floor before it, and gets up beside it.
+   * Undefined when it has; else why not.
+   */
+  takeSeat(id: Id, by: Id, want: { postures?: readonly SeatPosture[]; n?: number; leave?: string; reach?: number } = {}): PostureRefusal | undefined {
+    const no = this.restless(id);
+    if (no) return no;
+    if (id === by || !this.ecs.alive.has(by)) return 'gone';
+    const held = this.carrierOf(id);
+    if (held && !held.seat) return 'busy';
+    const all = this.seatsAt(by).filter((s) => (want.n === undefined || s.n === want.n) && (want.postures ?? RESTS).includes(s.posture));
+    if (!all.length) return 'none';
+    // Who changes how they are on the same thing is not in their own way.
+    const free = all.filter((s) => s.taken === undefined || s.taken === id);
+    if (!free.length) return 'taken';
+    const me = this.feetOf(id);
+    if (!me) return 'gone';
+    const got = this.vehicleOf(by);
+    if (got && this.underWay(got.v) && this.vehicleUnder(id) !== by) return 'moving';
+    // Aboard already, or on something nobody stands on, or a step from the deck: the vehicle's own ways say it. By a thing, one walks to it.
+    const outside = !!got && this.vehicleUnder(id) !== by;
+    const reached = got && (outside || !this.deckHolds(by)) ? undefined : this.walksFrom(id, me);
+    let why: PostureRefusal = 'far';
+    for (const s of free.sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))) {
+      if (Math.hypot(s.x - me.x, s.y - me.y) > (want.reach ?? POSTURE_LIMITS.reach)) break;
+      if (s.z - me.z > POSTURE_LIMITS.up || me.z - s.z > POSTURE_LIMITS.down) continue;
+      why = 'blocked';
+      if (!this.inReachOfSight(me, me.z + POSTURE_LIMITS.sight + 0.2, s, Math.max(me.z, s.z) + POSTURE_LIMITS.sight, by)) continue;
+      // Of what one rides the feet are at the ground under it; else on the floor before the seat: of the deck, or the one they stood on.
+      const rides = !!got && !this.deckHolds(by);
+      const room: Room = { posture: s.posture, x: s.x, y: s.y, z: s.z, yaw: s.yaw, ...(s.long ? { long: s.long } : {}) };
+      const beside = rides ? me : (this.besideSeat(id, by, room, got ? s.z - 0.35 : me.z, reached) ?? (!got && Math.hypot(s.x - me.x, s.y - me.y) <= POSTURE_LIMITS.beside && this.atHand(id, by, s, me) ? me : undefined));
+      if (!beside) continue;
+      this.holdOn(id, by, s.seat, me, rides ? this.seatFrame(by)!.z : beside.z, want.leave);
+      return undefined;
+    }
+    return why;
+  }
+
+  /**
+   * A body goes on a point of a thing in a posture, held there by it (T832); what checks it is done. `me`: where it stood with its feet, and where it goes
+   * back to when nothing nearer is free; `feet`: the height of the floor its feet are on there.
+   */
+  private holdOn(id: Id, by: Id, seat: BodySeat, me: { x: number; y: number; z: number }, feet: number, leave: string = POSTURE_WORDS.stand): void {
+    const at = this.seatFrame(by)!;
+    const p = carriedAt(at, { lx: seat.lx, ly: seat.ly, lz: seat.up, yaw: seat.yaw });
+    // On a seat with nothing to lean on one faces the side one comes from.
+    if (seat.open && seat.posture === 'sit' && Math.sin(p.heading) * (me.x - p.x) + Math.cos(p.heading) * (me.y - p.y) < 0) p.heading += Math.PI;
+    const words = leaveWords(leave);
+    const c: Carrier = { by, lx: seat.lx, ly: seat.ly, lz: feet - at.z, yaw: p.heading - at.heading, ...(words ? { leave: words } : {}), seat: true };
+    const had = this.carrierOf(id);
+    this.ecs.set(id, 'carrier', c);
+    this.ecs.set(id, 'posture', { kind: seat.posture, up: p.z - feet, ...(seat.long ? { long: seat.long } : {}) } satisfies PostureComp);
+    this.downAt.delete(id);
+    // Who changes how they are on a thing (from sitting to lying) came from where they came from.
+    const from = had?.seat && had.by === by ? this.satFrom.get(id) : undefined;
+    const [lx, ly] = from ? [from.lx, from.ly] : toLocal(me.x - at.x, me.y - at.y, at.heading);
+    this.satFrom.set(id, { lx, ly, shape: this.shapeOf(by) });
+    this.putOnSeat(id, { x: p.x, y: p.y, z: feet, heading: p.heading });
+    this.bus.emit('carrier:carried', { id, by });
+  }
+
+  /** What a thing looks like now (T832), in a word: who is on a seat of it is asked again when it changes. */
+  private shapeOf(id: Id): string {
+    const fc: FormComp | undefined = this.ecs.get(id, 'form');
+    const fu: FittedComp | undefined = this.ecs.get(id, 'fitted');
+    return fu ? `${fu.model}@${fu.hx},${fu.hy},${fu.z}` : `${fc?.model}#${fc?.seed}#${fc?.done?.join(',') ?? ''}`;
+  }
+
+  /** A body goes to a point of what holds it (T832): a wanderer as whatever is carried; somebody of the world there, turned as they face, still of their own place. */
+  private putOnSeat(id: Id, to: CarrierPose): void {
+    if (this.wandererOf(id) !== undefined) return this.moveCarried(id, to);
+    const p = this.ecs.get(id, 'pos'), fc: FormComp | undefined = this.ecs.get(id, 'form');
+    if (p) Object.assign(p, { x: to.x, y: to.y, z: to.z });
+    if (fc) fc.yaw = to.heading;
+  }
+
+  /**
+   * Who is on a seat of a thing goes with it (T832), at the end of the tick: where it is, however far a vehicle went; a thing that somebody took
+   * elsewhere, that is gone, or that is no longer what it was where they are, lets them go beside it.
+   */
+  private keepSeat(id: Id, c: Carrier): void {
+    const who = this.wandererOf(id);
+    const at = this.ecs.alive.has(c.by) && !NOT_SEATS.some((x) => this.ecs.has(c.by, x)) ? this.seatFrame(c.by) : undefined;
+    if (!at || (who !== undefined && (!this.inWorld(who) || this.dying.has(who)))) return void this.release(id, 'gone');
+    const from = this.satFrom.get(id);
+    if (from && (this.tickCount + id) % 60 === 0 && from.shape !== this.shapeOf(c.by)) {
+      const mine = this.seatedOn(c.by, at).find((r) => r.id === id);
+      if (!mine || !this.seatsAt(c.by).some((s) => clash(s, mine))) return void this.release(id, 'gone');
+      from.shape = this.shapeOf(c.by);
+    }
+    const to = carriedAt(at, c);
+    const was = who !== undefined ? this.wandererAt(who) : this.ecs.get(id, 'pos');
+    if (!was) return void this.release(id, 'gone');
+    const d = Math.hypot(to.x - was.x, to.y - was.y);
+    if (d > MAX_LEAP && !this.ecs.has(c.by, 'vehicle')) return void this.release(id, 'gone');
+    this.putOnSeat(id, to);
+  }
+
+  /**
+   * Who was on a seat is let go beside it (T832, rule 10): where a body stands before it, beside it or behind it; else where they came from; else the
+   * nearest free floor (of the deck, on a vehicle), as whoever is caught in a wall.
+   */
+  private offSeat(id: Id, c: Carrier, p: PostureComp | undefined): void {
+    const from = this.cameFrom(id, c.by);
+    this.satFrom.delete(id);
+    const me = this.feetOf(id);
+    if (!me) return;
+    const at = this.seatFrame(c.by);
+    const by = at ? c.by : undefined;
+    const room: Room = { posture: p?.kind ?? 'sit', x: me.x, y: me.y, z: me.z + (p?.up ?? 0), yaw: at ? at.heading + c.yaw : (p?.yaw ?? 0), ...(p?.long ? { long: p.long } : {}) };
+    let back: { x: number; y: number; z: number } | undefined;
+    if (from) {
+      const z = this.floorAt(from.x, from.y, me.z);
+      if (Math.abs(z - me.z) <= POSTURE_LIMITS.storey && this.standsFree(id, from.x, from.y, z)) back = { ...from, z };
+    }
+    // Where one could have walked from where one came: a bench against a hedge is no way over it.
+    let to = this.besideSeat(id, by, room, me.z, back && !this.vehicleOf(c.by) ? this.walksFrom(id, back) : undefined) ?? back;
+    if (!to) {
+      const here = this.chunkAt(me.x, me.y);
+      const deck = by !== undefined && this.vehicleOf(by) && this.deckHolds(by) ? by : undefined;
+      const world: SafeWorld = { free: (x, y, z) => this.standsFree(id, x, y, z ?? me.z), floorAt: (x, y, z) => this.floorAt(x, y, z) };
+      const near: SafeRegion = { reach: SAFE_RETURN.near };
+      const got = safeReturn(world, me, { regions: deck !== undefined ? [{ ...near, within: (x, y) => this.deckAt(x, y, this.floorAt(x, y, me.z)) === deck }, near] : [near], fallbacks: here ? this.networkPlaces(here, me.x, me.y) : [] });
+      if (got.how !== 'nowhere') to = { x: got.at.x, y: got.at.y, z: got.at.z ?? me.z };
+    }
+    if (!to) return;
+    const who = this.wandererOf(id);
+    if (who === undefined) return void Object.assign(this.ecs.get(id, 'pos'), to);
+    this.as(who, () => {
+      const c0 = this.wandererCarpet();
+      this.shiftWanderer(to.x - c0.x, to.y - c0.y);
+      this.wandererPos().z = to.z;
+    });
+  }
+
+  /** Where who is on a seat of a thing stood before (T832), as the thing is now. */
+  private cameFrom(id: Id, by: Id): { x: number; y: number } | undefined {
+    const from = this.satFrom.get(id), at = from && this.seatFrame(by);
+    if (!from || !at) return undefined;
+    const [wx, wy] = toWorld(from.lx, from.ly, at.heading);
+    return { x: at.x + wx, y: at.y + wy };
+  }
+
+  /** «Alzati» (T832): a body gets up, from the seat it is on, or from the ground where it is. False if it only stood. */
+  standUp(id: Id, why: ReleaseWhy = 'command'): boolean {
+    if (this.mirror) return false;
+    if (this.carrierOf(id)?.seat) return this.release(id, why);
+    if (!this.ecs.has(id, 'posture')) return false;
+    this.ecs.remove(id, 'posture');
+    this.downAt.delete(id);
+    return true;
+  }
+
+  /**
+   * A body sits or lies on the floor where it is (T832): turned as it faced to sit; to lie, where there is room for it (`roomToLie`). It ends when it moves.
+   * On the deck of a vehicle the deck holds it, as a seat of its own would. Undefined when it has; else why not.
+   */
+  restHere(id: Id, posture: SeatPosture): PostureRefusal | undefined {
+    const no = this.restless(id);
+    if (no) return no;
+    if (DRIVES.has(posture)) return 'none';
+    const held = this.carrierOf(id);
+    if (held && !held.seat) return 'busy';
+    // From a seat (a chair, a bench of the carriage) down to the floor: up first.
+    if (held) this.standUp(id);
+    const me = this.feetOf(id);
+    if (!me) return 'gone';
+    const who = this.wandererOf(id);
+    if (who !== undefined && this.as(who, () => this.swimming() || this.atHelm() !== undefined)) return 'busy';
+    const deck = this.decks.length ? this.vehicleUnder(id) : undefined;
+    if (deck !== undefined) {
+      const at = this.seatFrame(deck);
+      if (!at) return 'gone';
+      const down = this.wayDown(id, posture, me);
+      const [lx, ly] = toLocal(me.x + Math.sin(down.yaw) * down.slide - at.x, me.y + Math.cos(down.yaw) * down.slide - at.y, at.heading);
+      this.holdOn(id, deck, { posture, lx, ly, up: me.z - at.z, yaw: down.yaw - at.heading }, me, me.z);
+      return undefined;
+    }
+    const down = this.wayDown(id, posture, me);
+    this.ecs.set(id, 'posture', { kind: posture, up: 0, yaw: down.yaw, ...(down.slide ? { slide: down.slide } : {}) } satisfies PostureComp);
+    this.downAt.set(id, { x: me.x, y: me.y });
+    return undefined;
+  }
+
+  /** Which way a body goes down on the floor (T832): as it faced; to lie, the first way from there with room for all of it. */
+  private wayDown(id: Id, posture: SeatPosture, me: { x: number; y: number; z: number }): { yaw: number; slide: number } {
+    const who = this.wandererOf(id);
+    const own = who !== undefined ? headingOfFacing(this.wandererAt(who)?.facing) : Number(this.ecs.get(id, 'form')?.yaw);
+    const yaw = Number.isFinite(own) ? own : 0;
+    return posture === 'lie' ? roomToLie((x, y) => this.free(x, y, 0.12, me.z), me.x, me.y, yaw) : { yaw, slide: 0 };
+  }
+
+  /**
+   * Who was down on the ground and moved from there (their own steps, a push, a current, the world's code) is on their feet (T832). A mirror says it only of its
+   * own wanderer, who walks here: the others move here a moment after the server says they lie down.
+   */
+  private downTick(): void {
+    for (const id of this.ecs.query('posture')) {
+      if (this.ecs.has(id, 'carrier') || (this.mirror && id !== this.wandererEntity)) continue;
+      const at = this.feetOf(id), was = this.downAt.get(id);
+      if (at && !was) this.downAt.set(id, { x: at.x, y: at.y });
+      else if (!at || Math.hypot(at.x - was!.x, at.y - was!.y) > 0.02) {
+        this.ecs.remove(id, 'posture');
+        this.downAt.delete(id);
+      }
+    }
+    for (const id of this.downAt.keys()) if (!this.ecs.has(id, 'posture')) this.downAt.delete(id);
+  }
+
+  /** Who sits or lies on a seat and presses a way gets up (T832): their next steps are their own. Not at the controls, whose keys steer. */
+  private upByKeys(): void {
+    for (const w of this.wanderersById.values()) {
+      if (!this.ecs.has(w.entity, 'posture') || !this.carrierOf(w.entity)?.seat || !WAYS.some((a) => this.pressedNow.get(w.id)?.has(a))) continue;
+      if (!RESTS.includes(this.ecs.get(w.entity, 'posture').kind)) continue;
+      this.as(w.id, () => this.atHelm() === undefined && this.standUp(w.entity));
+    }
+  }
+
+  /**
+   * How a body is now (T832), for who draws it and who asks: `stand` for who only stands or walks; `up`, how high over the floor of its feet what it rests on
+   * is; `seated`, whether something holds it; `yaw`, where it faces, where the posture says it. Who holds a helm on their feet is at the controls.
+   */
+  postureOf(id: Id): BodyPosture {
+    const p = this.ecs.has(id, 'posture') ? sanePosture(this.ecs.get(id, 'posture')) : undefined;
+    const c = p && this.carrierOf(id);
+    const who = this.decks.length ? (this.wandererOf(id) ?? this.ecs.get(id, 'remote')?.id) : undefined;
+    if (p) {
+      const at = c && this.bearerPose(c);
+      const yaw = at ? at.heading + c.yaw : p.yaw;
+      // Who steers from the bench they sit on (a rowing boat) has the oars in hand.
+      const kind = p.kind === 'sit' && c?.seat && who !== undefined && this.ecs.get(c.by, 'vehicle')?.helm === who ? 'drive' : p.kind;
+      return { kind, up: p.up, seated: !!c, ...(yaw !== undefined ? { yaw } : {}), ...(p.long ? { long: p.long } : {}), ...(p.slide && !c ? { slide: p.slide } : {}) };
+    }
+    const helm = who === undefined ? undefined : this.decks.find((d) => this.ecs.get(d.id, 'vehicle')?.helm === who);
+    if (helm) return { kind: 'drive', up: 0, seated: false, yaw: Number(this.ecs.get(helm.id, 'vehicle').heading) || 0 };
+    return { kind: 'stand', up: 0, seated: false };
+  }
+
+  /** The words for a wanderer of why they did not sit, or lie (T832). */
+  private postureSaid(why: PostureRefusal | undefined): boolean {
+    if (why) this.message(POSTURE_SAYS[why], 'warn');
+    return !why;
+  }
+
+  /**
+   * «Siediti», «Sdraiati» on a thing (T832): the wanderer acting takes its nearest free seat; in a vehicle with none in reach, the floor of its deck, never its
+   * roof. `anywhere` (what they said with «Altro…»): on a thing that has no seat, its top, if a body gets there; a beast is ridden; else on the ground beside it.
+   */
+  rest(target: Id | undefined, posture: SeatPosture, anywhere = false): boolean {
+    const me = this.wandererEntity;
+    if (this.mirror) return false;
+    if (target === undefined || !this.ecs.alive.has(target) || target === me) return this.postureSaid(this.restHere(me, posture));
+    const got = this.vehicleOf(target);
+    if (DRIVES.has(posture)) {
+      if (got) return this.aboard() === target ? this.takeHelm(target) : this.boardDeck(target);
+      if (anywhere && this.ecs.has(target, 'mind')) return this.ride(target);
+    }
+    const why = this.takeSeat(me, target, { postures: [posture] });
+    if (!why || why === 'busy' || why === 'gone' || why === 'moving') return this.postureSaid(why);
+    // In a vehicle with a floor one is inside it: its nearest seat, else the floor of its deck.
+    if (got && this.deckHolds(target)) {
+      if (this.aboard() !== target && !this.boardDeck(target)) return false;
+      return this.postureSaid(this.takeSeat(me, target, { postures: [posture] }) && this.restHere(me, posture));
+    }
+    if (!anywhere) return this.postureSaid(why);
+    if (why === 'none') {
+      // By what nobody sits on (a table, a stove) one sits on a chair beside it; on what has no name for it (a rock, a barrel), on top.
+      if (posture === 'sit' && this.seatAsk(target)?.uses && this.sitBeside(target)) return true;
+      if (this.ecs.has(target, 'mind')) return this.npc.speciesOf(this.ecs.get(target, 'module')?.id ?? '') === 'animal' ? this.ride(target) : this.postureSaid(this.restHere(me, posture));
+      const on = this.takeTop(target, posture);
+      return on === 'none' ? this.postureSaid(this.restHere(me, posture)) : this.postureSaid(on);
+    }
+    return this.postureSaid(why);
+  }
+
+  /** The wanderer acting is astride of a beast (T832): carried by it (T511), on its back. */
+  private ride(id: Id): boolean {
+    const fc: FormComp | undefined = this.ecs.get(id, 'form');
+    const f = fc && this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);
+    const top = f?.result && topOf(f.result.grid, f.result.palette, f.vpt, f.base);
+    return this.carry(this.wandererEntity, id, { lx: 0, ly: 0, lz: top ? Math.min(CARRY_LIFT, top.z / f.vpt) : 1, yaw: 0 }, true) && this.astride();
+  }
+
+  /** Who is carried by a beast (or by what the world's code makes one ride) is astride of it (T832). */
+  private astride(): boolean {
+    this.ecs.set(this.wandererEntity, 'posture', { kind: 'straddle', up: 0 } satisfies PostureComp);
+    return true;
+  }
+
+  /** On the top of a thing that is no seat (T832: a table, a rock), for who asked it with their own words: if it is no higher than one climbs onto. */
+  private takeTop(id: Id, posture: SeatPosture): PostureRefusal | undefined {
+    const me = this.wandererEntity;
+    const no = this.restless(me);
+    if (no) return no;
+    if (this.carrierOf(me)) return 'busy';
+    const at = this.seatFrame(id), feet = this.feetOf(me);
+    if (!at || !feet || this.ecs.has(id, 'pickup') || this.ecs.has(id, 'structure')) return 'none';
+    const fu: FittedComp | undefined = this.ecs.get(id, 'fitted');
+    const fc: FormComp | undefined = this.ecs.get(id, 'form');
+    const f = !fu && fc ? this.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum) : undefined;
+    const top = f?.result && topOf(f.result.grid, f.result.palette, f.vpt, f.base);
+    const up = fu ? fu.top - fu.z : top && f ? top.z / f.vpt : undefined;
+    if (up === undefined || at.z + up - feet.z > POSTURE_LIMITS.up) return 'none';
+    if (this.seatedOn(id, at).length) return 'taken';
+    if (Math.hypot(at.x - feet.x, at.y - feet.y) > POSTURE_LIMITS.reach + (f?.reach ?? 0)) return 'far';
+    if (!this.inReachOfSight(feet, feet.z + POSTURE_LIMITS.sight + 0.2, at, Math.max(feet.z, at.z + up) + POSTURE_LIMITS.sight, id)) return 'blocked';
+    // Facing the side they come from, square to the thing.
+    const [lx, ly] = toLocal(feet.x - at.x, feet.y - at.y, at.heading);
+    this.holdOn(me, id, { posture, lx: 0, ly: 0, up, yaw: (Math.round(Math.atan2(lx, ly) / (Math.PI / 2)) * Math.PI) / 2 }, feet, feet.z);
+    return undefined;
+  }
+
+  /** Whether the menu says getting up (T832): who is on a seat of a thing, but on a vehicle nobody stands on, where one gets off it («Scendi»). */
+  private getsUpFrom(id: Id): boolean {
+    const c = this.carrierOf(this.wandererEntity);
+    return c?.by === id && (!this.vehicleOf(id) || (!!c.seat && this.deckHolds(id)));
+  }
+
+  /**
+   * What the menu of a thing offers about its seats (T832): sitting and lying, where it has any; one of the module's own actions with the same words says it
+   * for both. In a mirror as in the world: the server does what is chosen, and checks it.
+   */
+  private restActions(id: Id): ActionOption[] {
+    const got = this.vehicleOf(id);
+    const floor = !!got && this.aboard() === id && this.atHelm() !== id && this.deckHolds(id);
+    const spots = this.zone === 'sim' ? this.seatsAt(id) : [];
+    if (!spots.length && !floor) return [];
+    const c = this.carrierOf(this.wandererEntity);
+    const now = c?.by === id ? sanePosture(this.ecs.get(this.wandererEntity, 'posture'))?.kind : undefined;
+    const own = this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest.actions ?? [];
+    const me = this.feetOf(this.wandererEntity);
+    // What the thing is for first: a bed is to lie on.
+    return [...RESTS].sort((a, b) => Number(b === spots[0]?.posture) - Number(a === spots[0]?.posture)).flatMap((k): ActionOption[] => {
+      const of = spots.filter((s) => s.posture === k);
+      if (now === k || !me || own.some((a) => saysAsMenu(a.label, k) || a.effects?.some((e) => e.type === 'posture' && e.posture === k))) return [];
+      // On the deck of a vehicle there is always its floor.
+      if (floor) return [{ id: k, label: POSTURE_WORDS[k], enabled: true }];
+      if (!of.length) return [];
+      const free = of.filter((s) => s.taken === undefined || s.taken === this.wandererEntity);
+      const near = free.some((s) => Math.hypot(s.x - me.x, s.y - me.y) <= POSTURE_LIMITS.reach && s.z - me.z <= POSTURE_LIMITS.up && me.z - s.z <= POSTURE_LIMITS.down);
+      const why: PostureRefusal | undefined = c && !c.seat ? 'busy' : !free.length ? 'taken' : got && this.underWay(got.v) && this.aboard() !== id ? 'moving' : !near ? 'far' : undefined;
+      // The bench of a carriage one is not in is offered when a step takes one to it.
+      if (got && why === 'far') return [];
+      return [{ id: k, label: POSTURE_WORDS[k], enabled: !why, ...(why ? { reason: POSTURE_SAYS[why] } : {}) }];
+    });
+  }
+
+  /**
+   * What one does seated, or lying, as the words of an action of the world say it (T832, `postureInLabel`: «Siediti sulla panca» of a module written before the
+   * postures): one goes there first. On a thing with no seat of its own (the table of «Siediti a tavola») on a free one beside it. False, said, when there is a seat and one
+   * does not get to it: then the action is not done.
+   */
+  private restFor(id: Id, a: Pick<ActionDef, 'label' | 'effects'>): boolean {
+    const as = a.effects?.some((e) => e.type === 'posture') ? undefined : postureInLabel(a.label, this.societyData().postures);
+    if (!as) return true;
+    if (this.seatsAt(id).some((s) => s.posture === as)) return this.rest(id, as);
+    if (as === 'sit') this.sitBeside(id);
+    return true;
+  }
+
+  /** The wanderer acting sits by a thing nobody sits on (T832: a table, a stove): on the nearest free seat beside it, if there is one they get to. */
+  private sitBeside(id: Id): boolean {
+    const p = this.ecs.get(id, 'pos'), me = this.feetOf(this.wandererEntity);
+    if (!me || !Number.isFinite(p?.x) || !Number.isFinite(p?.y) || this.vehicleOf(id)) return false;
+    const fu: FittedComp | undefined = this.ecs.get(id, 'fitted');
+    const half = fu ? Math.hypot(fu.hx, fu.hy) : Number(this.ecs.get(id, 'body')?.r) || 0.4;
+    return this.seatsNear(p.x, p.y, me.z, half + BESIDE_THING, 'sit').some((s) => !s.bed && s.id !== id && !this.takeSeat(this.wandererEntity, s.id, { postures: ['sit'], n: s.seat.n }));
+  }
+
+  /** What Lua asks of the postures (T832, `world.posture`): `true`, or why not, in a closed word (`POSTURE_REASONS`). */
+  private postureAsked(id: unknown, kind: unknown, on: unknown, n: unknown): true | PostureReason {
+    if (typeof id !== 'number' || !Number.isInteger(id) || !isPosture(kind)) return 'none';
+    const by = this.luaModule ?? '';
+    if (this.askedPostures.at !== this.tickCount) this.askedPostures = { at: this.tickCount, by: new Map() };
+    const asked = (this.askedPostures.by.get(by) ?? 0) + 1, most = LUA_LIMITS.posture.calls.value;
+    this.askedPostures.by.set(by, asked);
+    if (asked > most) {
+      const reason = `più di ${most} pose chieste in un tick (world.posture)`;
+      this.noteLimitGap('world.posture', by || undefined, reason);
+      this.askedTooOften('posture', reason);
+      return 'often';
+    }
+    if (kind === 'stand') {
+      const no = this.restless(id);
+      if (no) return no;
+      this.standUp(id, 'lua');
+      return true;
+    }
+    const held = this.carrierOf(id);
+    if (on === undefined || on === null) {
+      // On what the world's code has it carried by (a beast): only how it is there.
+      if (held && !held.seat) {
+        const no = this.restless(id);
+        if (!no) this.ecs.set(id, 'posture', { kind, up: 0 } satisfies PostureComp);
+        return no ?? true;
+      }
+      return this.restHere(id, kind) ?? true;
+    }
+    if (typeof on !== 'number' || !Number.isInteger(on)) return 'gone';
+    return this.takeSeat(id, on, { postures: [kind], ...(typeof n === 'number' && Number.isInteger(n) ? { n } : {}) }) ?? true;
+  }
+  private askedPostures = { at: -1, by: new Map<string, number>() };
+
+  /** The seats of a thing for Lua (T832, `world.seats`): copies, nearest nobody in particular; who is there as their body. */
+  private seatsSeen(id: unknown): Array<{ n: number; posture: SeatPosture; x: number; y: number; z: number; yaw: number; taken?: Id }> {
+    if (typeof id !== 'number' || !Number.isInteger(id)) return [];
+    return this.seatsAt(id).map((s) => ({ n: s.n, posture: s.posture, x: s.x, y: s.y, z: s.z, yaw: s.yaw, ...(s.taken !== undefined ? { taken: s.taken } : {}) }));
+  }
+
+  /** How a body is, as a client sees it (T832): the component read and rounded, on the ground with where it faces; undefined for who stands. */
+  postureSeen(id: Id): PostureComp | undefined {
+    const p = this.ecs.has(id, 'posture') ? sanePosture(this.ecs.get(id, 'posture')) : undefined;
+    const r = (n: number) => Math.round(n * 1e3) / 1e3;
+    return p && { kind: p.kind, up: r(p.up), ...(p.long ? { long: r(p.long) } : {}), ...(p.yaw !== undefined && !this.ecs.has(id, 'carrier') ? { yaw: r(p.yaw), ...(p.slide ? { slide: r(p.slide) } : {}) } : {}) };
   }
 
   // --- The nets for Lua (T732, C10 of the chain § 6.3, level 3; ADR-0398) ------------------------------------------------------------
@@ -22822,7 +23585,7 @@ export class Kernel {
     if (!c) return undefined;
     const r = (n: number, d: number) => Math.round(n * d) / d;
     const bearer = this.wandererOf(c.by);
-    return { by: bearer ?? c.by, lx: r(c.lx, 1e3), ly: r(c.ly, 1e3), lz: r(c.lz, 1e3), yaw: r(c.yaw, 1e4), ...(mine && c.leave ? { leave: c.leave } : {}), ...(c.trail !== undefined ? { trail: r(c.trail, 1e3) } : {}) };
+    return { by: bearer ?? c.by, lx: r(c.lx, 1e3), ly: r(c.ly, 1e3), lz: r(c.lz, 1e3), yaw: r(c.yaw, 1e4), ...(mine && c.leave ? { leave: c.leave } : {}), ...(c.trail !== undefined ? { trail: r(c.trail, 1e3) } : {}), ...(c.seat ? { seat: true as const } : {}) };
   }
 
   /** The vehicles as the save keeps them (T439): those in the world where they are, then those whose module is not here. */
@@ -23205,6 +23968,9 @@ export class Kernel {
     const has = (req: string) => countItem(inv, req) > 0 || inv.slots.some((s) => s && this.itemInfo(s.item).tags.includes(req));
     // A vehicle one stands on (T439): its helm and its anchor first.
     out.push(...this.vehicleActions(id));
+    // Where one sits and lies on it (T832): first, but after its module's own «Siediti», where it has one.
+    const rests = this.restActions(id), own = (m?.actions ?? []).some((a) => RESTS.some((k) => saysAsMenu(a.label, k)));
+    if (!own) out.push(...rests);
     if (this.ecs.has(id, 'pickup')) out.push({ id: 'raccogli', label: 'Raccogli', enabled: true });
     // A thing of the world one can carry elsewhere (T292); the kernel says why when it does not go.
     if (this.takeableOf(id)) out.push({ id: 'prendi', label: 'Prendi', enabled: true });
@@ -23218,10 +23984,14 @@ export class Kernel {
     // The shell of a promise (T667): its door is barred, and the menu says it, without a way to open it.
     if (this.ecs.get(id, 'structure')?.shut) out.push({ id: 'sbarrata', label: 'La porta è sbarrata', enabled: false });
     const pickupItem = this.ecs.get(id, 'pickup')?.item;
+    // How one is on it already (T832): its module's «Siediti» is not for who sits there.
+    const now = this.carrierOf(this.wandererEntity)?.by === id ? this.postureOf(this.wandererEntity).kind : undefined;
     for (const a of [...(m?.actions ?? []), ...(pickupItem ? (this.content.get(pickupItem)?.actions ?? []) : [])]) {
+      if (RESTS.some((k) => k === now && saysAsMenu(a.label, k))) continue;
       const ok = !a.requires || has(a.requires);
       out.push({ id: `act:${a.id}`, label: a.label, enabled: ok, reason: ok ? undefined : `serve: ${this.content.get(a.requires!)?.name ?? a.requires}` });
     }
+    if (own) out.push(...rests);
     const held = equippedItem(inv);
     // What is held goes down on furniture (T291), or beside what already lies on it; the kernel says why when it does not. A thing
     // of the world carried goes on the ground only (T292): the tile's own menu has it.
@@ -23305,6 +24075,8 @@ export class Kernel {
     // Carried (T511): the menu of what carries them, whatever is in front; getting off is there, always.
     const by = this.carrierOf(this.wandererEntity)?.by;
     if (by !== undefined && this.ecs.alive.has(by)) return this.openTileMenu(col, row, by);
+    // Down on the ground (T832): getting up is there, whatever is in front.
+    if (this.ecs.has(this.wandererEntity, 'posture')) return this.openTileMenu(col, row, target);
     // At the helm, or on a deck with nothing else in front (T439): the vehicle's menu.
     const deck = this.aboard();
     if (deck !== undefined && (target === undefined || target === deck || this.atHelm() === deck)) return this.openTileMenu(col, row, deck);
@@ -23331,6 +24103,9 @@ export class Kernel {
     const feet = this.feetNow();
     const on = entity ?? this.nearest(col + 0.5, row + 0.5, 0.75, undefined, [], feet) ?? this.pieceAt(col + 0.5, row + 0.5, feet) ?? this.builtAt(col + 0.5, row + 0.5, 0.5, feet);
     const options: ActionOption[] = [];
+    // Who sits or lies on the ground gets up (T832); who stands sits down where they are, on a tile with nothing on it.
+    const down = this.ecs.has(this.wandererEntity, 'posture') && !this.ecs.has(this.wandererEntity, 'carrier');
+    if (down) options.push({ id: `t:${GET_UP}`, label: POSTURE_WORDS.stand, enabled: true });
     // A door of a complex the wanderer reaches there (T726): first, as E does.
     const door = this.doorNear(col, row);
     if (door) options.push({ id: `t:${DOOR_ACTION}`, label: this.doorLabel(door), enabled: true });
@@ -23356,6 +24131,10 @@ export class Kernel {
     else if (t && this.isClearWater(code)) {
       const o = this.diveOffer();
       if (o) options.push({ id: `t:${DIVE_ACTION}`, label: DIVE_WORDS.down, enabled: !o.refusal, reason: o.refusal ? DIVE_WORDS.refusal[o.refusal] : undefined });
+    }
+    if (t && on === undefined && this.zone === 'sim' && !['carrier', 'jump', 'climb', 'dive'].some((c) => this.ecs.has(this.wandererEntity, c)) && this.aboard() === undefined && !this.swimming()) {
+      const now = sanePosture(this.ecs.get(this.wandererEntity, 'posture'))?.kind;
+      for (const k of RESTS) if (k !== now) options.push({ id: `t:${k}`, label: POSTURE_WORDS[k], enabled: true });
     }
     if (t) {
       for (const a of t.actions ?? []) if (a.effects?.length) options.push({ id: `t:${a.id}`, label: `${a.label} (${t.name})`, enabled: !a.requires || countItem(this.inventory(), a.requires) > 0, reason: a.requires && countItem(this.inventory(), a.requires) <= 0 ? `serve: ${this.itemInfo(a.requires).name}` : undefined });
@@ -23399,6 +24178,9 @@ export class Kernel {
     }
     // The dive (T481): of the body, wherever on the water the menu was opened.
     if (option === `t:${DIVE_ACTION}`) return void this.dive();
+    // Down on the ground and up again (T832): the body's too, where it is.
+    if (option === `t:${GET_UP}`) return void this.standUp(this.wandererEntity);
+    if (option === 't:sit' || option === 't:lie') return void this.rest(undefined, option === 't:sit' ? 'sit' : 'lie');
     // A door of a complex (T726): the one the wanderer reaches nearest to the tile of the menu.
     if (option === `t:${DOOR_ACTION}`) return void this.useDoorAt(col, row);
     // A switch of the rails (T737): the one nearest the tile of the menu.
@@ -23464,8 +24246,8 @@ export class Kernel {
   }
 
   async perform(id: Id, action: string): Promise<void> {
-    // Getting off what carries them (T511): the wanderer's own, whatever carries them (a thing, someone, another wanderer).
-    if (action === 'release') return void this.releaseMe();
+    // Getting off what carries them (T511), getting up (T832): the wanderer's own, whatever carries them (a thing, someone, another wanderer).
+    if (action === 'release') return void (this.releaseMe() || this.standUp(this.wandererEntity));
     if (!this.ecs.alive.has(id)) return;
     // The water's surface between them (T481): what lies on the bed only by diving, and from under the water nothing above it.
     if (this.acrossTheSurface(id)) return void this.message(this.ecs.has(this.wandererEntity, 'dive') ? DIVE_WORDS.above : DIVE_WORDS.beneath, 'warn');
@@ -23528,6 +24310,11 @@ export class Kernel {
         return;
       case 'board':
         this.boardDeck(id);
+        return;
+      // On its places (T832).
+      case 'sit':
+      case 'lie':
+        this.rest(id, action);
         return;
       // The cars of a train (T738).
       case 'couple':
@@ -23612,6 +24399,8 @@ export class Kernel {
           // Where it stood, said before the action: the action may take it away.
           const stood = this.ecs.get(id, 'pos');
           const done = { target: id, action: a.id, x: stood?.x, y: stood?.y };
+          // What one does seated, or lying (T832): there first.
+          if (!this.restFor(id, a)) return;
           if (a.effects?.length) {
             const out = this.applyEffects(a.effects, id);
             this.did('action:done', done);
@@ -23711,8 +24500,8 @@ export class Kernel {
     const b = this.wandererAt(to);
     const me = this.wandererAt(this.wanderer().id);
     if (!b || !me || to === this.wanderer().id) return [];
-    // Carried (T511) only onto what one acts on, never onto another wanderer by «Altro…».
-    let effects = all.filter((e) => !['bond', 'memory', 'birth', 'destroy', 'open', 'container', 'carry', 'venture'].includes(e.type));
+    // Carried (T511), seated (T832) only on what one acts on, never on another wanderer by «Altro…».
+    let effects = all.filter((e) => !['bond', 'memory', 'birth', 'destroy', 'open', 'container', 'carry', 'posture', 'venture'].includes(e.type));
     const dropped: string[] = [];
     if (this.godMode(to)) {
       dropped.push(...effects.filter((e) => e.type !== 'message').map((e) => e.type));
@@ -28179,7 +28968,14 @@ export class Kernel {
       // Carried by what one acts on (T511): the kernel's, never core.effects'; on its middle, as high as the effect says (1 if not), checked as
       // every carry (`carry`), said when it does not hold. Nothing to act on (a spell in the air), nothing happens.
       if (e.type === 'carry') {
-        if (target !== undefined && this.ecs.alive.has(target) && target !== this.wandererEntity) this.carry(this.wandererEntity, target, { lx: 0, ly: 0, lz: e.height ?? 1, leave: e.leave }, true);
+        if (target !== undefined && this.ecs.alive.has(target) && target !== this.wandererEntity) this.carryEffect(target, e);
+        continue;
+      }
+      // Sitting, lying, riding (T832): the kernel's too, on what one acts on, or where one is.
+      if (e.type === 'posture') {
+        if (this.mirror) continue;
+        if (e.posture === 'stand') this.standUp(this.wandererEntity);
+        else this.rest(target, e.posture, true);
         continue;
       }
       // A work of many (T245g): the kernel's, where the wanderer is (or the thing acted on); a new one is said when the Narrator has written it.
@@ -28223,6 +29019,24 @@ export class Kernel {
     }
     this.runesDirty = true;
     return out;
+  }
+
+  /**
+   * The effect `carry` (T511, T832): the wanderer acting goes with what they act on, at the height it says over its middle. In a vehicle with a floor they are
+   * inside: on its nearest place, else on its deck; on its roof only where the effect says so (`top`: they asked for that). A beast is ridden astride.
+   */
+  private carryEffect(target: Id, e: Extract<Effect, { type: 'carry' }>): void {
+    const got = this.vehicleOf(target);
+    if (got && !e.top) {
+      if (!this.deckHolds(target)) return void (this.aboard() !== target && this.boardDeck(target));
+      if (this.aboard() !== target && !this.boardDeck(target)) return;
+      this.takeSeat(this.wandererEntity, target, { postures: ['sit'] });
+      return;
+    }
+    const s = this.decks.find((d) => d.id === target)?.s;
+    const roof = got && s ? topUnder(s.form, s.levels, -SADDLE_SPAN, -SADDLE_SPAN, SADDLE_SPAN, SADDLE_SPAN) : undefined;
+    if (!this.carry(this.wandererEntity, target, { lx: 0, ly: 0, lz: roof !== undefined ? Math.min(CARRY_LIFT, roof) : (e.height ?? 1), leave: e.leave }, true)) return;
+    if (this.ecs.has(target, 'mind') && this.npc.speciesOf(this.ecs.get(target, 'module')?.id ?? '') === 'animal') this.astride();
   }
 
   /**
@@ -28713,6 +29527,12 @@ export class Kernel {
         });
       },
       putOut: (id) => k.putOut(id),
+      seatsAt: (id) => k.seatsAt(id),
+      seatsNear: (x, y, z, r, posture, who) => k.seatsNear(x, y, z, r, posture, who),
+      standBy: (id, by, n, goes) => k.standBy(id, by, n, goes),
+      takeSeat: (id, by, posture, n) => k.takeSeat(id, by, { postures: [posture], ...(n !== undefined ? { n } : {}) }),
+      restHere: (id, posture) => k.restHere(id, posture),
+      standUp: (id) => k.standUp(id),
       floorAt: (x, y, z) => k.floorAsWay(x, y, z),
       formOn: (col, row) => k.solidForms.has(`${col},${row}`),
       riseOnStep: (col, row, toCol, toRow) => k.riseOnStep(col, row, toCol, toRow),
@@ -30644,6 +31464,7 @@ export class Kernel {
     // What was pressed since the last tick (T783): by this kernel's keyboard, and by the clients.
     this.pressOf(this.inputFor, this.input.takePresses());
     this.pressTick();
+    this.upByKeys();
     this.sandbox.tickBegin();
     this.runRunes();
     // What happened before this tick is heard now (T773), before the systems run.
@@ -30684,6 +31505,7 @@ export class Kernel {
       });
     // What is carried (T511) goes with who carries it, once everything else has moved; and who rides a net (T732) along it.
     this.carryTick();
+    this.downTick();
     this.rideTick(dt);
     this.keepGods();
     this.syncRunes();
@@ -30743,6 +31565,8 @@ export class Kernel {
     this.diveTick(dt);
     // The shore that stopped them (T438): the client walks its wanderer, so it says why (the needs are the server's).
     this.sayTooLoaded();
+    // Who sat on the ground and walks is up here at once (T832): the server says the same a moment later.
+    this.downTick();
     this.sanitize();
     this.settleHeights();
     this.updateZone();

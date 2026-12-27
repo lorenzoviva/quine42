@@ -1,0 +1,57 @@
+<!-- Berta Lievito: sculpted by gemini-3.8-flash (step 9), the Artist's vote 6/10 -->
+<sequence values="BNPCDAULFMSVHEWIJKRGO" size="20 15 30" symmetry="(xy)" name="Berta Lievito">
+  <color symbol="N" value="2e1d12" name="zoccoli di legno" part="leg"/>
+  <color symbol="P" value="6e4a30" name="gambe sotto la veste" part="leg"/>
+  <color symbol="C" value="74492c" name="veste di lana"/>
+  <color symbol="D" value="5e3a22" name="pieghe della veste"/>
+  <color symbol="A" value="ece2cc" name="grembiule di lino"/>
+  <color symbol="U" value="fbf8f0" name="macchie di farina"/>
+  <color symbol="L" value="2a1a10" name="laccio in vita"/>
+  <color symbol="K" value="b8a37c" name="sacchetto di tela"/>
+  <color symbol="M" value="74492c" name="manica" part="arm"/>
+  <color symbol="G" value="b07a4e" name="risvolto della manica" part="arm"/>
+  <color symbol="S" value="f6efe2" name="avambraccio infarinato" part="arm"/>
+  <color symbol="V" value="f6c2a0" name="viso tondo"/>
+  <color symbol="R" value="e0604c" name="guance accese"/>
+  <color symbol="O" value="8a3a2c" name="bocca"/>
+  <color symbol="H" value="6a4026" name="capelli castani"/>
+  <color symbol="E" value="1c140e" name="occhi"/>
+  <color symbol="F" value="f4efe4" name="cuffia di lino"/>
+  <color symbol="W" value="dcbc84" name="pala di legno chiaro"/>
+  <color symbol="I" value="d89a3e" name="pagnotta dorata"/>
+  <color symbol="J" value="8a5420" name="taglio della crosta"/>
+  <box at="7 8 0" size="5 7 2" color="N"/>
+  <box at="13 8 0" size="5 7 2" color="N"/>
+  <box at="7 7 2" size="3 4 3" color="P"/>
+  <box at="13 7 2" size="3 4 3" color="P"/>
+  <cone at="10 7 4" size="15 12 6" color="C"/>
+  <cylinder at="10 7 5" size="14 11 10" color="C"/>
+  <box at="10 12 5" size="11 2 10" color="A"/>
+  <box at="10 11 13" size="8 2 2" color="A"/>
+  <cylinder at="10 7 11" size="15 12 1" color="L"/>
+  <box at="10 2 9" size="2 1 3" color="L"/>
+  <box at="14 13 7" size="3 1 3" color="K"/>
+  <cylinder at="3 7 12" size="4 5 3" color="M" on="B"/>
+  <cylinder at="3 7 11" size="4 5 1" color="G" on="B"/>
+  <cylinder at="3 7 6" size="3 4 5" color="S" on="B"/>
+  <cylinder at="17 7 12" size="4 5 3" color="M" on="B"/>
+  <cylinder at="17 7 11" size="4 5 1" color="G" on="B"/>
+  <cylinder at="17 7 6" size="3 4 5" color="S" on="B"/>
+  <line at="3 10 5" to="2 4 24" r="0" color="W" on="B"/>
+  <box at="1 4 23" size="1 6 5" color="W" on="B"/>
+  <ellipsoid at="2 4 24" size="3 5 4" color="I" on="B"/>
+  <box at="2 4 26" size="1 3 1" color="J"/>
+  <ellipsoid at="10 7 14" size="13 12 12" color="V" on="B"/>
+  <ellipsoid at="10 6 22" size="13 11 6" color="F"/>
+  <box at="10 4 17" size="11 4 6" color="H"/>
+  <box at="10 11 22" size="10 2 1" color="H"/>
+  <box at="7 12 17" size="2 1 2" color="R"/>
+  <box at="13 12 17" size="2 1 2" color="R"/>
+  <box at="8 12 19" size="1 1 2" color="E"/>
+  <box at="12 12 19" size="1 1 2" color="E"/>
+  <box at="10 12 16" size="2 1 1" color="O"/>
+  <prl steps="1" symmetry="()">
+    <rule in="B/* */* A/B" out="B/* */* U/B" p="0.15"/>
+    <rule in="C" out="D" p="0.06"/>
+  </prl>
+</sequence>

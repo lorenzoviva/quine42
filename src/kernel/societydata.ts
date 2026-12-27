@@ -181,6 +181,8 @@ export interface SocietyWords {
   doing?: SocietyDoing;
   /** The words of each kind of animal, by its id (`cat`, `dog`…). */
   animals?: Record<string, string[]>;
+  /** How the first word of an action of a thing begins when to do it one sits, or lies (T832); since 0.3.0 of the module, without them the seed's of the language. */
+  postures?: Record<'sit' | 'lie', string[]>;
   relations: Record<string, RelationWordEntry>;
   traits: {
     axes: Record<TraitId, [string, string]>;
@@ -334,6 +336,8 @@ export interface SocietyData {
   readonly words: SocietyWords;
   /** What one is seen doing (T830): the module's words, or the seed's of the language. */
   readonly doing: SocietyDoing;
+  /** How the first word of an action begins when to do it one sits, or lies (T832). */
+  readonly postures: Readonly<Record<'sit' | 'lie', readonly string[]>>;
   /** Lowercased word of an animal → its kind (`cat`, `dog`…). */
   readonly animalByWord: ReadonlyMap<string, string>;
   /** Lowercased relation word → relation kind id (`RELATION_GRAPH`). */
@@ -556,6 +560,11 @@ function checkWords(raw: unknown, at: string, errs: string[]): void {
       checkGendered(raw.life.chronicle.bondFriend, `${at}.life.chronicle.bondFriend`, 140, errs);
       checkGendered(raw.life.chronicle.bondRival, `${at}.life.chronicle.bondRival`, 140, errs);
     }
+  }
+  // postures (T832), optional
+  if (raw.postures !== undefined) {
+    if (!isObj(raw.postures)) errs.push(`${at}.postures: { "sit", "lie" }`);
+    else for (const k of ['sit', 'lie'] as const) checkPlainList(raw.postures[k], `${at}.postures.${k}`, 1, 30, 30, errs);
   }
   // places
   if (!isObj(raw.places)) errs.push(`${at}.places: oggetto richiesto`);
@@ -827,6 +836,7 @@ export function societyForLang(spec: SocietySpec, lang: WorldLanguage = DEFAULT_
     forks: spec.forks,
     words,
     doing: words.doing ?? seed.doing!,
+    postures: words.postures ?? seed.postures!,
     animalByWord,
     relationByWord,
     bindingWords: [...new Set(bindingWords)],

@@ -768,18 +768,23 @@ export class Renderer {
     const o = this.overlay;
     const { ox, oy } = this.offset();
     const watch = !!k.watching;
+    // What is over a head goes down with it (T832): of who lies, over the bed.
+    const bow = (id: number) => {
+      const how = k.postureOf(id);
+      return how.kind === 'lie' ? Math.max(0, 0.9 - how.up) : 0;
+    };
     o.begin();
     if (!interior) {
       if (this.showWalk) o.walkability(k);
       for (const [id, b] of k.bubbles) {
         // The wanderer is in real space, the rest on the carpet.
         const p = id === k.wandererEntity ? { ...k.wandererCarpet(), z: k.wandererPos().z } : k.ecs.get(id, 'pos');
-        if (p) o.bubble(p.x - ox, k.floorAt(p.x, p.y, p.z) + 1.9, p.y - oy, b.text);
+        if (p) o.bubble(p.x - ox, k.floorAt(p.x, p.y, p.z) + 1.9 - bow(id), p.y - oy, b.text);
       }
       for (const id of k.ecs.query('activity', 'pos')) {
         const a = k.ecs.get(id, 'activity');
         const p = k.ecs.get(id, 'pos');
-        if (a?.kind && a.still) o.activity(p.x - ox, k.floorAt(p.x, p.y, p.z) + 1.6, p.y - oy, a.kind, this.t);
+        if (a?.kind && a.still) o.activity(p.x - ox, k.floorAt(p.x, p.y, p.z) + 1.6 - bow(id), p.y - oy, a.kind, this.t);
       }
       const target = watch ? undefined : k.targetInFront();
       if (target !== undefined) {

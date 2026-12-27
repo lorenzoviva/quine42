@@ -112,6 +112,8 @@ export function fakeHost() {
     release: () => false,
     carrier: () => undefined,
     carrying: () => [],
+    posture: () => 'busy',
+    seats: () => [],
   };
   return { host, player, carpet, faults, logs };
 }

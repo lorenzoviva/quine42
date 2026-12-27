@@ -91,6 +91,7 @@ motivo: una riga si può sempre togliere, aggiungerne una vuol dire scrivere per
 | un effetto di `world.flash` | la riga in `LUA_FLASHES`, il disegno in `src/render/flashes.ts` (`LOOKS`), quanto conta come lampo (`strengthOf` in `cues.ts`), l'elenco di `tests/sicurezza/effetti.test.ts` | la riga della primitiva, il riferimento |
 | un elemento di un pannello | il tipo in `UiElement`, la riga in `PANEL_ELEMENTS` (senza, non compila), `readElement` ed `elementError`, `panelUse` se vi si fa qualcosa, il disegno in `PanelBody`, lo schema in `mechanics.ts`, i casi di `tests/sicurezza/pannelli.test.ts` | il riferimento, la tabella, il validatore |
 | un’azione della tastiera che Lua legge | il nome in `INPUT_ACTIONS`, il tasto in `HOLD` (`src/kernel/input.ts`), il pulsante in `src/ui/touch.ts`, la riga nell’aiuto (`index.html`) | `input.held`, `input.pressed`, i tasti di una griglia, ciò che il server ammette |
+| un'area dei modelli che il kernel legge | la riga in `MODEL_AREAS`, chi la legge (`seats.ts`, `vehicle.ts`), la sezione dello Scultore che la insegna | la tabella; il test controlla che il prompt la nomini |
 | un componente che solo il kernel scrive | la riga in `LUA_COMPONENTS` con `set: 'no'` | `ecs.set` lo rifiuta, l'Ingegnere lo sa |
 | un effetto | il tipo in `Effect`, la riga in `EFFECTS`, il ramo in `validateEffects`, chi lo applica | la tabella |
 | un campo del manifest | il campo in `Manifest`, la riga in `MANIFEST_FIELDS`, il controllo nel validatore | la tabella |
@@ -224,6 +225,13 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `world.carrier(id)` | `{by=, lx=, ly=, lz=, yaw=, leave=}` or `nil` | Ingegnere | 0.12 | — |
 | `world.carrying(id)` | the ids `id` carries | Ingegnere | 0.12 | — |
 
+**Le pose: sedersi, sdraiarsi, cavalcare**
+
+| Funzione | Torna | Per | Da | Tetti |
+|---|---|---|---|---|
+| `world.posture(id, posture, {on=, seat=})` | `true`, or `false, why` | Ingegnere | 0.14 | 16 calls a tick for a module; a place within two tiles |
+| `world.seats(id)` | a list of `{n=, posture=, x=, y=, z=, yaw=, taken=}` | Ingegnere | 0.14 | — |
+
 **Le persone e il loro lavoro**
 
 | Funzione | Torna | Per | Da | Tetti |
@@ -261,7 +269,7 @@ L'unica disponibile: il validatore rifiuta il resto nel codice generato. «Per»
 | `ui.close(user)` | `true`, or `false` when they have none of yours open | Ingegnere | 0.14 | — |
 | `items.bonus(id, name)` | a number, 0 if none | Ingegnere | 0.1 | — |
 
-91 funzioni in 8 tabelle, 90 per l'Ingegnere.
+93 funzioni in 8 tabelle, 92 per l'Ingegnere.
 <!-- /contratto:api -->
 
 ### Ciò che un modulo vede oltre le tabelle
@@ -626,6 +634,20 @@ Ciò che un modulo fa sentire e vedere per un momento (T784, [ADR-0439](../adr/0
   scosse (`StrongLights`), qualunque cosa chieda un modulo o dica un server.
 - Il suono, → [`suono.md`](suono.md); il disegno, → [`mondo3d.md`](mondo3d.md); in molti, → [`multigiocatore.md`](multigiocatore.md); la sicurezza è V-077. Nel browser, `lab/banco/effetti/`.
 
+### Le pose e i posti
+
+Come sta un corpo, e dove (T832, [ADR-0451](../adr/0451-le-pose-e-i-posti.md); il kernel in `postureAsked`, `seatsSeen`; il resto in [`pose.md`](pose.md)):
+
+- **`world.posture(id, posture, {on=, seat=})`** mette un corpo in una posa (`"sit"`, `"lie"`, `"straddle"`, `"drive"`) sul posto libero più vicino di una cosa (`on`), o sul suo
+  posto numero `seat`; senza `on`, per terra dov'è; `"stand"` lo alza. Dice `true`, o `false` e il perché, da un elenco chiuso (`POSTURE_REASONS`): `gone`, `none`, `taken`, `far`,
+  `blocked`, `moving`, `busy`, `often`. Di un viandante, solo chi agisce, come `world.carry`: gli altri sono `busy`. Chi è già portato da qualcosa (una bestia) cambia solo come vi sta.
+- **`world.seats(id)`** dà i posti di una cosa dove sono adesso, una copia, con chi c'è (`taken`).
+- **`ecs.get(id, "posture")`** è una copia di come uno sta, niente per chi sta in piedi: `sys.needs` ne ricava quanto rende il riposo. `ecs.set` non la scrive.
+- **L'effetto `posture`** (`{ "type": "posture", "posture": "sit" }`) vale nel manifest di un'azione e nel giudizio di «Altro…», senza una riga di Lua.
+- **Un'azione col menu del kernel non si riscrive**: una sedia, una panca, un letto offrono già «Siediti» e «Sdraiati»; un'azione di modulo la cui prima parola lo dice («Siediti a tavola») fa
+  prima sedere, poi la sua parte. Un posto che la forma non dice lo dice il modello con una lettera ([Le aree dei modelli](#le-aree-dei-modelli)).
+- La sicurezza è V-081.
+
 ### I tetti
 
 Una tabella sola (`LUA_LIMITS`, regola 8e): ogni primitiva nuova ci scrive i suoi, e ognuno ha il suo test in `tests/sicurezza/`. I tetti
@@ -692,6 +714,7 @@ delle funzioni di prima degli eventi stanno ancora, a parole, nella colonna «Te
 | `input.reach` | 12 | how far from their body a wanderer points, in tiles: the server cuts what is said farther |
 | `input.ahead` | 3 | how far ahead of who has no cursor `input.aim` is, in tiles |
 | `input.aims` | 10 | how often a second a client says where its wanderer points, and once more with each press; the server hears twice as many |
+| `posture.calls` | 16 | the `world.posture` of a module in a tick: beyond, they are refused (`"often"`) and the module has the fault `module:<id>:posture` |
 | `sight.reach` | 32 | how long a line of `world.los` and `world.cast` is at most, in tiles: farther, one does not see |
 | `sight.tiles` | 1024 | the tiles the lines of a module cross in a tick: beyond, one sees nothing, a line stops where it starts and the module has the fault `module:<id>:sight` |
 | `cues.asks` | 4 | the `world.sound` of a module in a tick, and as many `world.flash`: beyond, they are refused and the module has the fault `module:<id>:cue` |
@@ -751,7 +774,8 @@ Un modulo può avere componenti suoi; questi li conosce il kernel.
 | `carpet` | `{strength, rate, active}` | solo il kernel | mai | The carpet. |
 | `container` | — | solo il kernel | mai | Made with `world.make_container`, opened with `world.open`. |
 | `vehicle` | `{heading, speed, turn, thrust, steer, power, anchored, helm, bumped}` | solo il kernel | mai | A copy: ask with `world.vehicle_set`. |
-| `carrier` | `{by, lx, ly, lz, yaw, leave, trail}` | solo il kernel | mai | What carries an entity and where on it; a copy: ask with `world.carry`. |
+| `carrier` | `{by, lx, ly, lz, yaw, leave, trail, seat}` | solo il kernel | mai | What carries an entity and where on it; a copy: ask with `world.carry`. With `seat` it is on a place of `by` (a chair, a bed): `world.posture`. |
+| `posture` | `{kind, up, long, yaw}` | solo il kernel | mai | How a body is when it does not just stand: `kind` is `"sit"`, `"straddle"`, `"drive"` or `"lie"`, `up` how high over the floor what it rests on is; a copy, none for who stands: ask with `world.posture`. |
 | `fitted` | `{of, key, model, name, yaw, hx, hy, z, top}` | solo il kernel | mai | A piece of furniture of an interior. |
 | `wreck` | `{of, vessel, water, sink, left}` | solo il kernel | mai | A wreck; a copy. |
 | `climb` | — | solo il kernel | sì | A climb in progress. |
@@ -759,7 +783,7 @@ Un modulo può avere componenti suoi; questi li conosce il kernel.
 | `drift` | `{vx, vy}` | solo il kernel | sì | The way of a thing the wind carries. |
 | `worksite` | `{title, phase, state, missing, team}` | solo il kernel | sì | The venture nearest to a wanderer, for the worksite panel. |
 
-Il pavimento (regola 7) non lascia sostituire `pos`, `module`, `chunk`, `carpet`, `container`, `vehicle`, `carrier`, `fitted`, `wreck`, e su un viandante `needs`, `player`, `hand`, `inventory`, `slots`.
+Il pavimento (regola 7) non lascia sostituire `pos`, `module`, `chunk`, `carpet`, `container`, `vehicle`, `carrier`, `posture`, `fitted`, `wreck`, e su un viandante `needs`, `player`, `hand`, `inventory`, `slots`.
 <!-- /contratto:components -->
 
 ### Gli effetti
@@ -789,6 +813,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `state` | `core.effects` (Lua) | a state of the wanderer |
 | `remove_state` | `core.effects` (Lua) | a state taken off |
 | `carry` | il kernel | the wanderer goes with what they act on |
+| `posture` | il kernel | the wanderer sits, lies, rides or gets up, on what they act on |
 | `venture` | il kernel | a work of many starts, stops or resumes |
 <!-- /contratto:effects -->
 
@@ -843,7 +868,7 @@ L'insieme chiuso da cui il Concilio sceglie per le azioni libere, le azioni impa
 | `timeless` | data (`world.settings`) | `timelessErrors` | autore | The environments of the seed that belong to no age. |
 | `rides` | data (`world.settings`) | `ridesErrors` | autore | What the people of a setting ride, by the id of its theme (`own`: a theme written by hand), the most common first: `key`, `medium`, `request` (what the Forge is asked), `words` (whole words and stems by language that recognise one by its name). |
 | `props` | data (`world.settings`) | `propsByThemeErrors` | autore | The outdoor things a universe's own list starts from, by the id of its theme (`own`: a theme written by hand). A thing, here as in `world/props.json`: `key`, `name` and `description` (the language of the world), `look` (the Sculptor's), `class`, `places` (`roof`, `yard`, `garden`, `lane`, `street`), `tiles` (`[width, depth, height]`, never made smaller), `weight` (1-5), `tall`, `light`. |
-| `furniture` | data (`world.settings`) | `furnitureErrors` | autore | The kinds of furniture by key, the most needed first: `uses`, `essential`, `home`, `used`, `once` (one of it in a room), `request` (without it, only recognised), `words`. |
+| `furniture` | data (`world.settings`) | `furnitureErrors` | autore | The kinds of furniture by key, the most needed first: `uses`, `essential`, `home`, `used`, `once` (one of it in a room), `request` (without it, only recognised), `seat` (what a body does on it, what it is for first: `sit`, `lie`), `words`. |
 | `rooms` | data (`world.settings`) | `roomsErrors` | autore | What a function of a room (`use`) or a zone (`zone`) of a complex takes: `things` (kinds of `furniture`, or words; one said twice is drawn twice as often), `count`. |
 | `distributions` | data | `distributionsErrors` | `genesis.distributions`, `library.region` | The weights of the roles of a region. |
 | `commons` | data | `distributionsErrors` | `genesis.distributions`, `library.region` | The commons: the free environments outside the regions. |
@@ -935,6 +960,24 @@ I tag che il parser del gioco legge (`src/mj/model.ts`) e la sezione di prompt d
 | `<neighbors>` | tileset | — | the Council uses the tilesets of `models/` (`<wfc tileset>`), it writes none |
 | `<neighbor>` | tileset | — | the Council uses the tilesets of `models/` (`<wfc tileset>`), it writes none |
 <!-- /contratto:mj -->
+
+### Le aree dei modelli
+
+Una lettera della tavolozza di un modello può dire che cosa è quella parte (`<color symbol="Q" … area="seat"/>`). Le aree che il kernel legge
+sono queste; ogni altro nome è dell'autore del modello (la stalla, la sala: i mobili e gli animali di un edificio ci vanno per nome). I posti
+([ADR-0451](../adr/0451-le-pose-e-i-posti.md)) dove nessuna lettera li dice il kernel li ricava dalla forma (→ [`pose.md`](pose.md)).
+
+<!-- contratto:areas -->
+| Area | Di chi | Da | Che cos'è | Lo insegna |
+|---|---|---|---|---|
+| `area="helm"` | a vehicle | 0.10 | Where one stands to hold the helm: the wheel, the levers. | `sculptor/coachbuilder.md` |
+| `area="boarding"` | a vehicle | 0.10 | Where one climbs aboard: the ladder, the platform, the hatch. | `sculptor/coachbuilder.md` |
+| `area="hold"` | a vehicle | 0.10 | Where what it carries is kept. | `sculptor/coachbuilder.md` |
+| `area="seat"` | furniture, a vehicle, a thing | 0.14 | The cushion one sits on, one body for every two thirds of a tile of it; what rises behind it is its back. | `sculptor/joiner.md`, `sculptor/coachbuilder.md` |
+| `area="bed"` | furniture, a vehicle, a thing | 0.14 | The mattress one lies on; the head is where it is lighter (the pillow) or where something rises (the headboard). | `sculptor/joiner.md`, `sculptor/coachbuilder.md` |
+| `area="saddle"` | a vehicle, a thing | 0.14 | What one is astride of, looking at the bow. | `sculptor/coachbuilder.md` |
+| `area="driver"` | a vehicle | 0.14 | The seat of who holds the controls, looking at the bow. | `sculptor/coachbuilder.md` |
+<!-- /contratto:areas -->
 
 ## 4. I compiti del Concilio
 

@@ -19,6 +19,7 @@ import type { Form, FormComp } from '../kernel/forms';
 import { overheadTurn, type Hand } from '../mj/hold';
 import { heldBy, heldSeedOf, hold, type Holding } from './held';
 import { dressedFor, wornBy } from './dressed';
+import { drawPosture, drawStanding, statureFor, type Posable } from './posed';
 import { isStar, starPulse } from './star';
 import { Sea, seaLift, waterTopOf } from './sea';
 import { HAND, liftOf, SteadyLights, type Lamp } from './steadylights';
@@ -60,8 +61,9 @@ export interface EntityView {
   deck?: { id: Id; lx: number; ly: number };
   /** A thing the wind carries (T551): how its body has rolled, the height of its middle, how its own body stood, the way rolled (for the hop). */
   rolling?: { q: THREE.Quaternion; middle: number; base: THREE.Vector3; way: number };
-  /** Asleep, lying down: turned where there was room (T807, `roomToLie`). */
-  lying?: boolean;
+  /** The posture it is in or goes to, and how it was drawn last (T832, posed.ts). */
+  posing?: Posable['posing'];
+  drawn?: Posable['drawn'];
   /** The leaves of a complex's doors as they stand (T726): one mesh on its body, made again when a door turns. */
   leaves?: { sig: string; mesh?: THREE.Mesh };
 }
@@ -183,24 +185,6 @@ export function turnTowards(v: { yaw: number; root: THREE.Object3D }, goal: numb
   d = Math.atan2(Math.sin(d), Math.cos(d));
   v.yaw += d * Math.min(1, dt * 10);
   v.root.rotation.y = v.yaw;
-}
-
-/** How long a sleeper is from their feet, which are where they stand (tiles). */
-const LIES = [0.4, 0.8, 1.2] as const;
-
-/**
- * Which way one turns to lie down (T807): from their feet the body goes to the side of the yaw, `(-cos, sin)`. The first of the eight turns, from their
- * own, with nothing under all of it; with none, the one with the most room. Who slept at home by a wall had their head out in the street.
- */
-export function roomToLie(free: (x: number, y: number) => boolean, x: number, y: number, yaw: number): number {
-  let best = yaw, most = -1;
-  for (let i = 0; i < 8 && most < LIES.length; i++) {
-    const turn = yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 4);
-    let room = 0;
-    while (room < LIES.length && free(x - Math.cos(turn) * LIES[room], y + Math.sin(turn) * LIES[room])) room++;
-    if (room > most) (best = turn), (most = room);
-  }
-  return best;
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -423,15 +407,23 @@ export class Entities {
       // who is carried (T511) is where what carries them holds them, on a saddle, in the air, and does not walk.
       const held = Number.isFinite(p.z) && k.ecs.has(id, 'carrier');
       const swims = !held && k.swimsAt(p.x, p.y, p.z);
+      // Seated, lying, at the controls (T832): the skeleton says how, over the floor of their feet.
+      const how = k.postureOf(id);
+      if (how.kind !== 'stand') {
+        const floor = onTop(k, p.x, p.y, held ? p.z : k.floorAt(p.x, p.y, p.z));
+        v.root.userData.climbed = floor;
+        v.deck = undefined;
+        const fc: FormComp | undefined = k.ecs.get(id, 'form');
+        const f = v.owned || !fc ? undefined : k.forms.ready(fc.model, fc.seed, fc.tint, fc.stratum);
+        drawPosture(v, how, p.x, floor, p.y, statureFor(f, v.limbs), k.npc.speciesOf(k.ecs.get(id, 'module')?.id ?? '') === 'animal', dt);
+        // Hands on the controls, or under a blanket, hold nothing.
+        hold(k, v, how.kind === 'lie' || how.kind === 'drive' ? undefined : heldBy(k, id), MAT.world, t, (o) => (o.userData.entity = id), heldSeedOf(k, id));
+        continue;
+      }
+      v.root.rotation.set(0, v.yaw, 0);
       // Under the water (T481) another wanderer is as deep as the server says, under the swell.
       const under = swims ? k.diveDepthOf(id) : 0;
       v.root.position.set(p.x, climb(v.root, held ? onTop(k, p.x, p.y, p.z) : swims ? swimFloor(k, p.x, p.y) - under + (under > 0 ? 0 : seaLift(waterTop, p.x, p.y, t)) : onTop(k, p.x, p.y, k.floorAt(p.x, p.y, p.z)), dt), p.y);
-      // What they are doing, seen: lying down to sleep.
-      const att = k.ecs.get(id, 'activity');
-      const asleep = att?.kind === 'sleep' && !!att.still;
-      v.root.rotation.z = asleep ? Math.PI / 2.2 : 0;
-      if (asleep && !v.lying) v.root.rotation.y = v.yaw = roomToLie((x, y) => k.free(x, y, 0.12, p.z), p.x, p.y, v.yaw);
-      v.lying = asleep;
       // Another wanderer on a vehicle's deck (T442): the legs walk with what they walk on it, not with where the deck takes them.
       const deck = k.deckAt(p.x, p.y, p.z);
       const pose = deck !== undefined ? k.vehiclePose(deck) : undefined;
@@ -449,6 +441,7 @@ export class Entities {
       }
       if (swims) swimLimbs(v, step > 0.0005 && step < 2, dt, t);
       else animateLimbs(v, !held && step > 0.0005 && step < 2, dt, t);
+      drawStanding(v, dt);
       // Who swims at the surface stirs the ripples (T485); under it, not.
       if (swims && !(under > 0)) this.sea.ripples?.swimmer(id, p.x, p.y, t, dt);
       // What they hold, in hand (T288): another wanderer's as the server says, an individual's if it has one.
@@ -508,7 +501,7 @@ export class Entities {
 
 /** The wanderer, in real space, facing where it walks: its model, or a stand-in until the model is ready. */
 export class Wanderer {
-  view: { root: THREE.Group; body: THREE.Object3D; limbs: Limb[]; yaw: number; phase: number; holding?: Holding };
+  view: { root: THREE.Group; body: THREE.Object3D; limbs: Limb[]; yaw: number; phase: number; holding?: Holding; posing?: Posable['posing']; drawn?: Posable['drawn'] };
   private last = { x: 0, y: 0 };
   private sig = '';
   /** How high above its floor a jump carries it (T56b): the camera does not follow it up. */
@@ -562,6 +555,18 @@ export class Wanderer {
     // In the water (T438) the body sinks to the chest; the camera does not follow it down (`lift`). Carried (T511): where what carries them
     // holds them, on a saddle or in the air; they do not walk.
     const held = k.zone === 'sim' && Number.isFinite(p.z) && k.ecs.has(k.wandererEntity, 'carrier');
+    // Seated, lying, at the controls (T832): the camera stays on the floor of their feet, whatever the body rests on.
+    const how = k.zone === 'sim' ? k.postureOf(k.wandererEntity) : undefined;
+    if (how && how.kind !== 'stand') {
+      const floor = climb(this.view.root, onTop(k, pcf.x, pcf.y, held ? p.z! : k.floorAt(pcf.x, pcf.y, p.z)), dt);
+      this.lift = drawPosture(this.view, how, p.x, floor + this.aloft, p.y, statureFor(f && geoOf(f) ? f : undefined, this.view.limbs), false, dt);
+      this.sunk += -this.sunk * Math.min(1, dt * 14);
+      this.shadow.visible = false;
+      this.view.root.userData.deck = undefined;
+      hold(k, this.view, how.kind === 'lie' || how.kind === 'drive' ? undefined : heldBy(k, k.wandererEntity), MAT.corona, t, (o) => (o.userData.player = true), heldSeedOf(k, k.wandererEntity));
+      return;
+    }
+    this.view.root.rotation.set(0, this.view.yaw, 0);
     const swims = !held && k.zone === 'sim' && k.swimming();
     // Under the water (T481) the body goes down to the bed, under the swell; the camera follows it down (`sunk` is only the chest's).
     const under = swims ? (k.diving()?.depth ?? 0) : 0;
@@ -604,6 +609,7 @@ export class Wanderer {
     else if (swims) this.view.phase += dt * 1.5;
     if (swims) swimLimbs(this.view, walking, dt, t);
     else animateLimbs(this.view, !!scaling?.face || (walking && !jump), dt, t);
+    drawStanding(this.view, dt);
     if (swims && !(under > 0)) this.ripples?.swimmer(k.wandererEntity, pcf.x, pcf.y, t, dt);
     // What it wields, in hand (T288), with the wanderer's material: never cut, as its body.
     hold(k, this.view, heldBy(k, k.wandererEntity), MAT.corona, t, (o) => (o.userData.player = true), heldSeedOf(k, k.wandererEntity));

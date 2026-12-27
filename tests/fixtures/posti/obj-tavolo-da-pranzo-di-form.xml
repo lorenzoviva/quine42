@@ -1,0 +1,47 @@
+<!-- Tavolo da pranzo di formica con cassetto: sculpted by gemini-3.1-flash-lite (step 9), the Artist's vote 7/10 -->
+<sequence values="BUAWRNnKGhoQ" size="20 20 20" symmetry="(xy)" name="Tavolo di formica">
+  <color symbol="U" value="a8d4e6" name="formica"/>
+  <color symbol="A" value="c8ccd2" name="alluminio"/>
+  <color symbol="W" value="f4f0e8" name="quadretti bianchi"/>
+  <color symbol="R" value="c83030" name="quadretti rossi"/>
+  <color symbol="N" value="d8b880" name="fascia di legno"/>
+  <color symbol="n" value="8a6a40" name="cassetto"/>
+  <color symbol="K" value="222222" name="piedini di gomma"/>
+  <color symbol="G" value="3a9a50" alpha="0.6" name="bottiglia"/>
+  <color symbol="Q" value="9aa0a8" name="tubo cromato"/>
+  <color symbol="h" hidden="True" name="angoli possibili"/>
+  <color symbol="o" hidden="True" name="segno"/>
+  <!-- Top with aluminium rim -->
+  <box at="10 10 9" size="18 12 1" color="A"/>
+  <box at="10 10 9" size="16 10 1" color="U"/>
+  <!-- Legs and rubber feet -->
+  <box at="2 5 1" size="1 1 8" color="Q"/>
+  <box at="17 5 1" size="1 1 8" color="Q"/>
+  <box at="2 14 1" size="1 1 8" color="Q"/>
+  <box at="17 14 1" size="1 1 8" color="Q"/>
+  <box at="2 5 0" size="1 1 1" color="K"/>
+  <box at="17 5 0" size="1 1 1" color="K"/>
+  <box at="2 14 0" size="1 1 1" color="K"/>
+  <box at="17 14 0" size="1 1 1" color="K"/>
+  <!-- Front apron, drawer, knob -->
+  <box at="10 14 7" size="14 1 2" color="N"/>
+  <box at="10 14 7" size="6 1 2" color="n"/>
+  <box at="10 15 7" size="1 1 1" color="A"/>
+  <!-- Folded tablecloth in one corner chosen by the seed -->
+  <box at="4 7 10" size="5 5 1" color="h"/>
+  <box at="15 7 10" size="5 5 1" color="h"/>
+  <box at="4 12 10" size="5 5 1" color="h"/>
+  <box at="15 12 10" size="5 5 1" color="h"/>
+  <one in="h" out="R" steps="1"/>
+  <all in="Rh" out="*R"/>
+  <all in="h" out="B"/>
+  <one in="R" out="W" steps="1"/>
+  <all>
+    <rule in="WR" out="*o"/>
+    <rule in="oR" out="*W"/>
+  </all>
+  <all in="o" out="R"/>
+  <!-- Green glass bottle -->
+  <box at="10 10 10" size="3 3 4" color="G"/>
+  <box at="10 10 14" size="1 1 2" color="G"/>
+</sequence>

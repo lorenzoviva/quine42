@@ -1,3 +1,4 @@
+import type { Posture } from '../mj/posture';
 import type { CardStamp } from './cards';
 import type { VehicleSaid } from './vehicle';
 import type { BrickSetSpec } from './bricks';
@@ -343,13 +344,17 @@ export type Effect =
   | { type: 'state'; name: string; speed?: number; weight?: number; light?: number; climb?: number; duration?: number }
   | { type: 'remove_state'; name: string }
   // Carried (T511, ADR-0298): the wanderer acting goes with what they act on (they climb on it, hang from it, ride it) until they get off;
-  // `height` over its feet (tiles, 0-4, 1 if not said), `leave` the words of the world to get off (the menu; «Scendi» if not said).
-  | { type: 'carry'; height?: number; leave?: string }
+  // `height` over its feet (tiles, 0-4, 1 if not said), `leave` the words of the world to get off (the menu; «Scendi» if not said). In a vehicle
+  // with a floor they are inside it (T832), on its roof only with `top`.
+  | { type: 'carry'; height?: number; leave?: string; top?: boolean }
+  // How the wanderer acting is from now on (T832, ADR-0451): they sit or lie on what they act on (its nearest place, its top if it has none), ride it,
+  // take its controls, or get up. The kernel's: it knows the places of a thing, and that one is of one body.
+  | { type: 'posture'; posture: Posture }
   // A work of many (T245g): `start` asks the Narrator for one where the wanderer is (what for, in `text`), `stop` and `resume` the nearest
   // one. The kernel's, never core.effects': the venture is a file of the world only the kernel writes (rule 8b).
   | { type: 'venture'; action: 'start' | 'stop' | 'resume'; text?: string };
 
-export const EFFECT_TYPES = ['message', 'needs', 'create_item', 'consume', 'destroy', 'open', 'container', 'terrain', 'relief', 'fire', 'light', 'shield', 'push', 'summon', 'bond', 'memory', 'birth', 'state', 'remove_state', 'carry', 'venture'] as const;
+export const EFFECT_TYPES = ['message', 'needs', 'create_item', 'consume', 'destroy', 'open', 'container', 'terrain', 'relief', 'fire', 'light', 'shield', 'push', 'summon', 'bond', 'memory', 'birth', 'state', 'remove_state', 'carry', 'posture', 'venture'] as const;
 export type EffectType = (typeof EFFECT_TYPES)[number];
 
 /**

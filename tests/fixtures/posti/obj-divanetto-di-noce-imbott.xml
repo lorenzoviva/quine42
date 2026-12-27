@@ -1,0 +1,45 @@
+<!-- Divanetto di noce imbottito a due posti: sculpted by gemini-3.1-flash-lite (step 9), the Artist's vote 4/10 -->
+<sequence values="BnNEWJARak" size="20 20 20" symmetry="(xy)" name="Divanetto di noce">
+  <color symbol="n" value="3a2414" name="piedini di noce scuro"/>
+  <color symbol="N" value="7a4a28" name="cornice di noce lucido"/>
+  <color symbol="E" value="2f5a3a" name="stoffa verde bottiglia"/>
+  <color symbol="W" value="e8dcb8" name="righe crema"/>
+  <color symbol="J" value="7f9a70" name="braccioli consumati"/>
+  <color symbol="A" value="8a8a88" name="panno di lana"/>
+  <color symbol="R" value="7a2030" name="cuscinetto"/>
+  <color symbol="a" hidden="True" name="angoli possibili"/>
+  <color symbol="k" hidden="True" name="angolo scelto"/>
+  <!-- Turned feet -->
+  <box at="3 6 0" size="2 2 3" color="n"/>
+  <box at="16 6 0" size="2 2 3" color="n"/>
+  <box at="3 14 0" size="2 2 3" color="n"/>
+  <box at="16 14 0" size="2 2 3" color="n"/>
+  <!-- Wooden base rail -->
+  <box at="10 10 3" size="18 11 1" color="N"/>
+  <!-- Thick seat cushion and low curved back -->
+  <box at="10 11 4" size="12 9 3" color="E"/>
+  <box at="10 6 4" size="12 2 8" color="E"/>
+  <box at="10 6 12" size="14 2 1" color="N"/>
+  <!-- Rolled arms with wooden ends -->
+  <box at="2 10 4" size="3 11 6" color="J"/>
+  <box at="17 10 4" size="3 11 6" color="J"/>
+  <box at="2 15 4" size="3 1 6" color="N"/>
+  <box at="17 15 4" size="3 1 6" color="N"/>
+  <!-- Vertical stripes -->
+  <box at="5 10 0" size="1 20 20" color="W" on="E"/>
+  <box at="7 10 0" size="1 20 20" color="W" on="E"/>
+  <box at="9 10 0" size="1 20 20" color="W" on="E"/>
+  <box at="11 10 0" size="1 20 20" color="W" on="E"/>
+  <box at="13 10 0" size="1 20 20" color="W" on="E"/>
+  <box at="15 10 0" size="1 20 20" color="W" on="E"/>
+  <!-- Wool cloth over the back -->
+  <box at="10 6 13" size="5 3 1" color="A"/>
+  <box at="10 4 10" size="5 1 4" color="A"/>
+  <!-- Small cushion in one corner, chosen by the seed -->
+  <box at="6 9 7" size="3 2 4" color="a"/>
+  <box at="13 9 7" size="3 2 4" color="a"/>
+  <one in="a" out="k" steps="1"/>
+  <all in="ka" out="*k" symmetry="(xyz)"/>
+  <all in="a" out="B"/>
+  <all in="k" out="R"/>
+</sequence>

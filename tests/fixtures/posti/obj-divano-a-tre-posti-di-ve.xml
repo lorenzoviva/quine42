@@ -1,0 +1,42 @@
+<!-- Divano a tre posti di velluto: sculpted by gemini-3.1-flash-lite (step 9), the Artist's vote 4/10 -->
+<sequence values="BNnbWRE" size="20 20 20" symmetry="(xy)" name="Divano a tre posti">
+  <color symbol="N" value="c99a30" name="velluto senape"/>
+  <color symbol="n" value="7a5a18" name="cuciture"/>
+  <color symbol="b" value="4a2e1a" name="piedini"/>
+  <color symbol="W" value="f4efe4" name="centrino"/>
+  <color symbol="R" value="b8302a" name="lana rossa"/>
+  <color symbol="E" value="3f6b3a" name="lana verde"/>
+  <!-- feet -->
+  <box at="2 7 0" size="1 1 2" color="b"/>
+  <box at="17 7 0" size="1 1 2" color="b"/>
+  <box at="2 12 0" size="1 1 2" color="b"/>
+  <box at="17 12 0" size="1 1 2" color="b"/>
+  <!-- base frame -->
+  <box at="10 10 2" size="18 8 3" color="N"/>
+  <!-- armrests -->
+  <box at="2 10 5" size="2 8 4" color="N"/>
+  <box at="18 10 5" size="2 8 4" color="N"/>
+  <!-- rounded tops of the arms -->
+  <box at="2 6 8" size="2 1 1" color="B"/>
+  <box at="18 6 8" size="2 1 1" color="B"/>
+  <box at="2 13 8" size="2 1 1" color="B"/>
+  <box at="18 13 8" size="2 1 1" color="B"/>
+  <!-- back frame and back cushions -->
+  <box at="10 7 5" size="14 2 7" color="N"/>
+  <box at="10 8 7" size="14 1 5" color="N"/>
+  <box at="7 8 7" size="1 1 5" color="n"/>
+  <box at="12 8 7" size="1 1 5" color="n"/>
+  <!-- seat cushions -->
+  <box at="10 11 5" size="14 5 2" color="N"/>
+  <box at="7 11 5" size="1 5 2" color="n"/>
+  <box at="12 11 5" size="1 5 2" color="n"/>
+  <box at="10 13 4" size="14 1 1" color="n"/>
+  <!-- doily on the back -->
+  <box at="10 7 11" size="3 3 1" color="W"/>
+  <!-- folded blanket on the right arm -->
+  <box at="18 10 9" size="2 4 1" color="R"/>
+  <box at="19 10 5" size="1 4 5" color="R"/>
+  <box at="18 9 9" size="2 1 1" color="E"/>
+  <box at="19 9 5" size="1 1 5" color="E"/>
+  <box at="19 10 7" size="1 4 1" color="E"/>
+</sequence>

@@ -2,8 +2,8 @@
   "id": "sys.needs",
   "name": "Bisogni",
   "kind": "system",
-  "version": "0.1.0",
-  "description": "Fame, sete ed energia calano col tempo; se fame o sete arrivano a zero cala la salute. Il mana torna piano da solo. A zero salute il viandante muore e la simulazione lo rimette in piedi.",
+  "version": "0.2.0",
+  "description": "Fame, sete ed energia calano col tempo; se fame o sete arrivano a zero cala la salute. Chi si siede riprende un po’ di forze, chi si sdraia di più, più di tutto in un letto. Il mana torna piano da solo. A zero salute il viandante muore e la simulazione lo rimette in piedi.",
   "logic": "logic.lua",
   "order": 40,
   "cases": [
@@ -28,10 +28,10 @@
       ],
       "lines": [
         4,
-        10,
-        11,
-        13,
-        14
+        16,
+        17,
+        19,
+        20
       ]
     },
     {
@@ -55,9 +55,9 @@
         "needs.thirst"
       ],
       "lines": [
-        15,
-        16,
-        19
+        21,
+        22,
+        25
       ]
     },
     {
@@ -122,10 +122,10 @@
         "needs.hunger"
       ],
       "lines": [
-        8,
-        9,
-        11,
-        12
+        14,
+        15,
+        17,
+        18
       ]
     }
   ]

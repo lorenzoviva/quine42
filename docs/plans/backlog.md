@@ -10691,7 +10691,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T780
 - Esito: la Genesi tiene gli esempi che i moduli di base nominano o che hanno un posto vuoto (`src/kernel/seedthings.ts`), i mondi già nati li riprendono all'apertura con cripte, miniere e banchine arredate; cavalli nei box di notte e fra due corse, anche quelli del Concilio; fogne sempre in `neapolis` e `steampunk` (`always` in `netPremises`), anche con `--rigenera reti`; tetto dell'Ingegnere a `max` 1 $; ADR-0448, kernel 0.14.68. Sicurezza: nessuna superficie nuova (aggiornata la cifra di V-080). Suite: 6628 passati, 2 falliti non dovuti al task (`abbonamenti`: errore momentaneo della CLI vera, poi passato; `themes` steampunk: oltre i 120 s per il carico, anche sul base, passa col limite alzato). Manca: l'impianto nelle regioni «Ippodromo» di `neapolis` e `orichalcum`, tavoli e sedie nei box, nomi delle linee e insegne. Non provato: coi modelli veri, il comando `npm run genera` da riga di comando, in molti nel browser (solo nei test).
 
-### T832 · Le pose: ci si siede, ci si sdraia, si sta alla guida — `da fare`
+### T832 · Le pose: ci si siede, ci si sdraia, si sta alla guida — `fatto` (`8b1cc396`)
 - Pipeline: claude · sforzo max · stima 4% · approvato · browser · priorità 3
 - Step: 47
 - Confine: kernel (K5 primitiva: una posa dello scheletro e un posto dove starci; oggi ci sono solo il cammino, il gesto del lavoro e il corpo inclinato di chi dorme) → espone: la posa e i posti dichiarati da un modello, nel Contratto
@@ -10708,6 +10708,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `mondo3d.md`, `societa.md`, `contratto.md`, glossario; righe `CONFINE:` e Sicurezza; commit su `task/T832`.
 - Dipende da: T830 (gli stessi file: `src/kernel/npc/places.ts`)
+- Esito: pose, posti, gente, menu, mezzi, multigiocatore, Lua e Contratto; ADR-0451, kernel 0.14.71, `docs/architettura/pose.md`; sicurezza: V-081 aggiunta e chiusa. Limiti: chi ha il letto ai piani di sopra dorme per terra (T830), la testa fuori dall'utilitaria è di T833.
 
 ### T833 · Un mezzo di terra è un mezzo: la sua classe, la misura vera, il muso in avanti, il posto di guida — `da fare`
 - Pipeline: claude · sforzo max · stima 4% · approvato · browser · priorità 5
