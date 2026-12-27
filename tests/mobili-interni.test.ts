@@ -354,7 +354,8 @@ describe('in a world whose modules do not wear the seed’s furniture (the Counc
     const bed = all.find((id) => comp(k, id).model === 'letto')!;
     expect(k.nameOf(chest)).toBe('Cassa');
     expect(k.actionsFor(chest).map((a) => a.id)).toEqual(['apri', 'esamina', 'altro']);
-    expect(k.actionsFor(bed).map((a) => a.id)).toEqual(['esamina', 'altro']);
+    // A bed is to lie on, and to sit on its side (T832), whoever made it.
+    expect(k.actionsFor(bed).map((a) => a.id)).toEqual(['lie', 'sit', 'esamina', 'altro']);
     expect(k.container(chest)?.inv.slots.length).toBe(PIECE_STORE);
     const p = k.ecs.get(chest, 'pos');
     standBeside(k, chest);

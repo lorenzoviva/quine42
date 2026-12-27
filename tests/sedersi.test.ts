@@ -72,6 +72,40 @@ describe('il viandante su una sedia (T832)', () => {
     expect(said.filter((s) => /Scendi|tenerti/.test(s))).toEqual([]);
   }, 120_000);
 
+  it('contro un muro ci si alza di lato, in una nicchia davanti; «E» da seduti apre il menu della sedia, con «Alzati» per primo', async () => {
+    const { k, x0, y0, wall, ground, stand, put, me } = await room();
+    const chair = await put(CHAIR, x0 + 5.5, y0 + 4.5);
+    // A wall right before its front: one comes from the side, and goes back there.
+    for (const c of [3, 4, 5, 6, 7]) k.setTile(x0 + c, y0 + 5, wall);
+    stand(x0 + 6.6, y0 + 4.5);
+    await k.perform(chair, 'sit');
+    k.tick(DT);
+    expect(me().how.kind).toBe('sit');
+    const menus: Array<{ id: number; options: Array<{ id: string; label: string }> }> = [];
+    k.bus.on('ui:actions', (e) => menus.push(e));
+    k.interact();
+    expect(menus.at(-1)).toMatchObject({ id: chair });
+    expect(menus.at(-1)!.options[0]).toMatchObject({ id: 'e:release', label: 'Alzati' });
+    await k.perform(chair, 'release');
+    k.tick(DT);
+    expect(me().how.kind).toBe('stand');
+    expect(k.bodyFree(me().x, me().y, 0.22, k.wandererPos().z)).toBe(true);
+    expect(me().y).toBeLessThan(y0 + 5);
+    // Walls on three sides, its front open: up before it, whatever side one came from.
+    for (const c of [3, 4, 5, 6, 7]) k.setTile(x0 + c, y0 + 5, ground);
+    for (const [c, r] of [[4, 4], [6, 4], [4, 3], [5, 3], [6, 3]]) k.setTile(x0 + c, y0 + r, wall);
+    for (let i = 0; i < 60; i++) k.tick(DT);
+    stand(x0 + 5.5, y0 + 5.8);
+    await k.perform(chair, 'sit');
+    k.tick(DT);
+    expect(me().how.kind).toBe('sit');
+    await k.perform(chair, 'release');
+    k.tick(DT);
+    expect(me().y).toBeGreaterThan(y0 + 4.8);
+    expect(k.bodyFree(me().x, me().y, 0.22, k.wandererPos().z)).toBe(true);
+    for (const [c, r] of [[4, 4], [6, 4], [4, 3], [5, 3], [6, 3]]) k.setTile(x0 + c, y0 + r, ground);
+  }, 120_000);
+
   it('una direzione premuta alza chi è seduto', async () => {
     const { k, x0, y0, stand, put, me } = await room();
     const chair = await put(CHAIR, x0 + 5.5, y0 + 4.5);

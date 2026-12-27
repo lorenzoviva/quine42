@@ -22847,7 +22847,8 @@ export class Kernel {
     const now = c?.by === id ? sanePosture(this.ecs.get(this.wandererEntity, 'posture'))?.kind : undefined;
     const own = this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest.actions ?? [];
     const me = this.feetOf(this.wandererEntity);
-    return RESTS.flatMap((k): ActionOption[] => {
+    // What the thing is for first: a bed is to lie on.
+    return [...RESTS].sort((a, b) => Number(b === spots[0]?.posture) - Number(a === spots[0]?.posture)).flatMap((k): ActionOption[] => {
       const of = spots.filter((s) => s.posture === k);
       if (now === k || !me || own.some((a) => saysAsMenu(a.label, k) || a.effects?.some((e) => e.type === 'posture' && e.posture === k))) return [];
       // On the deck of a vehicle there is always its floor.
