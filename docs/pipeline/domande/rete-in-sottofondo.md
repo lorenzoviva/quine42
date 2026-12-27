@@ -1,6 +1,6 @@
 # Un task fermo per la rete mentre aspetta un comando in sottofondo
 
-Stato: aperta
+Stato: chiusa, autore 27/12/2026: **A**, `T847` approvato dalla pagina della pipeline e lanciato alle 13:41
 
 **Contesto.** Il 26/12/2026 la rete è mancata dalle 22:50 alle 23:35. Il turno di `T830` è finito su «API Error» mentre la sua suite era in coda per il turno dei test. La CLI
 di Claude resta viva finché vive il comando in sottofondo, quindi per la pipeline il task era ancora `in corso`; al ritorno della rete ha ripreso solo `T831`, il cui processo era

@@ -10882,7 +10882,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T840, T841
 
 ### T845 · La gente sale le scale di casa: chi ha il letto di sopra ci dorme — `da fare`
-- Pipeline: claude · sforzo extra · stima 2% · browser · priorità 14
+- Pipeline: claude · sforzo extra · stima 2% · approvato · browser · priorità 14
 - Step: 47
 - Confine: kernel (K2 invariante: la regola 10 vale per la gente come per il viandante) → espone: niente
 - Contesto: lasciato aperto da `T830` e `T832` (`dossier T832`; nota dell'autore sulla run 5, `orichalcum`: «Gli NPC dormono mezzo alle porte»). Un letto dei piani di sopra non è di nessuno: `Places` (`src/kernel/npc/places.ts`) scarta quelli più di una casella sopra il pavimento di chi cerca, perché la gente non sale. A `orichalcum` tutte le camere dei complessi stanno di sopra, quindi dormono tutti sul pavimento del piano terra; a `neapolis` e ad `aurora` una parte. C'è già metà della strada: nelle case piccole i punti dove si cammina sono divisi per piano e uniti dalle scale (`HouseWays` di `npc/houses.ts`, `SAME_FLOOR`, `T821`), e il viandante sale (`stepWanderer`). Nei complessi la via della gente è per caselle, a un piano solo (`routeStep`).
@@ -10915,7 +10915,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T795, T842
 
 ### T847 · Pipeline: un task fermo sulla rete mentre aspetta un comando in sottofondo riprende quando la rete torna — `da fare`
-- Pipeline: hydrogen · sforzo extra · stima 1% · priorità 3
+- Pipeline: hydrogen · sforzo extra · stima 1% · approvato · priorità 3
 - Step: —
 - Riavvio: sì
 - Confine: infrastruttura
