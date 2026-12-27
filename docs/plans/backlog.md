@@ -10834,12 +10834,13 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 ### T839 · Per le strade girano auto guidate dalla gente, e passa l'autobus — `da fare`
 - Pipeline: claude · sforzo max · stima 4% · approvato · browser · priorità 20
 - Step: 47
-- Confine: seme (un modulo a eventi su `world.net_ride` e sui posti delle reti, come `world.precinct-service`); nel kernel solo la primitiva che manca per fermarsi dietro chi sta davanti (K5) → espone: quella, se serve
+- Confine: seme (un modulo a eventi su `world.net_ride` e sui posti delle reti, come `world.precinct-service`); nel kernel solo la primitiva che manca per fermarsi dietro chi sta davanti (K5); il punto 4 è a schermo → espone: quella, se serve
 - Contesto: note dell'autore sulla run 5 (`docs/userchats/to-do-2026-12-26.md`): «non ci sono macchine guidate da NPC, potremmo introdurle, magari anche mezzi pubblici». I treni corrono già sui binari a orario e ci si sale (ADR-0411); i cavalli dell'ippodromo li muove un modulo del seme a eventi (ADR-0432). Le strade a due corsie, i posti auto e i semafori ci sono.
 - Cosa fare:
   1. **Il traffico:** vicino a chi gioca passano pochi mezzi, dal catalogo del mondo (auto, carri, carrozze secondo il tema), ognuno con qualcuno seduto alla guida; quanti lo dicono dati del modulo, per tema e per ora del giorno. Tengono la destra, rallentano in curva, si fermano al rosso, dietro chi è fermo e davanti a chi attraversa; mai addosso a nessuno. Escono dal raggio o parcheggiano.
   2. **L'autobus** (l'omnibus, la diligenza): una linea sulle strade maestre, con le fermate e l'orario; ci si sale e ci si siede come sul treno. Il mezzo di linea è una voce dei mezzi di quel mondo (`rides` di `world.settings`): così la Genesi, l'arricchimento e il generatore lo chiedono come gli altri (`ridesLacking`), e `T840` e `T841` lo scolpiscono. Finché manca, un generico del seme della classe di `T833`. Un autobus a misura vera gira solo nei viali (3 · 6 · 3 caselle) e un furgone non passa fra un'auto in sosta e un lampione (`docs/catture/T833/README.md`): la linea e il traffico scelgono strade dove il mezzo passa.
   3. **I costi:** Lua a eventi, mai a tick; un tetto di mezzi vivi; il tick non sale oltre ciò che `docs/architettura/costi.md` concede. In molti li muove il server e tutti vedono gli stessi.
+  4. **Chi cambia livello non scatta:** oggi il tram di `neapolis` a `90,36` scende di 0,33 caselle in un fotogramma, più un secondo scatto di 0,08 (`railHeight`; «La carrozza sulla pendenza» in `docs/catture/T828/README.md`), mentre le rotaie sono inclinate. A schermo la quota si raggiunge in modo graduale, insieme a chi è a bordo, per i treni e per i mezzi in strada: solo disegno (`entities.ts`, una decina di righe secondo `T828`), le quote del kernel restano.
 - Test: mille secondi di mondo in una città senza urti né ingorghi che non si sciolgono; il rosso e chi attraversa; una fermata; lo stesso traffico per due viandanti; il tetto; un mondo senza strade carrabili. Suite intera e typecheck nei loro turni.
 - Browser: sì — una copia di `neapolis` e una di `orichalcum` da `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (mai si scrivono): un incrocio per dieci minuti, una corsa in autobus fra due fermate; foto in `docs/catture/T839/`.
 - Versione: sale di uno da quella del base quando chiudi.
@@ -10896,6 +10897,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
   3. **Chi sta a un altro piano non si vede né si sente** attraverso il solaio: corpo, etichetta e fumetto seguono il taglio dei piani come i mobili, da soli e in molti.
   4. **Fuori vista e alla riapertura** chi dorme di sopra è di sopra; se la via non c'è si dorme come oggi.
   5. **Il costo:** le vie restano in cache; il tick non sale oltre ciò che `docs/architettura/costi.md` concede, misurato in un quartiere di `orichalcum` la sera.
+  6. **Tre che non dormono al loro posto**, visti da `T828` nella copia di `aurora` al secondo 533 del giorno 1 («La casa a due piani» in `docs/catture/T828/README.md`): Mastro Tebaldo e Ilde Tessipani (`-1,-3#s0`) a 1,7 e 2 caselle dal loro posto, Mirella Palaferma (`0,-2`) sulla soglia o appena fuori, a `11,2, -32,3`. Si trova la causa: se è delle vie o dei letti si corregge qui, se no l'esito dice quale è.
 - Test: salire, dormire e scendere in una casa piccola e in un complesso; due persone sulla stessa scala; una scala ingombra; un vicino del piano di sotto che non cambia via; il fumetto di chi sta di sopra; ciò che esce a un client; una riapertura di notte. Suite intera e typecheck nei loro turni.
 - Browser: sì — copie da `H:/projects/rune/.claude/worktrees/mondi-t743/universes/` (mai si scrivono): una notte in un complesso di `orichalcum` e una in una casa di `neapolis`, dalla sera alla mattina; foto in `docs/catture/T845/`.
 - Versione: sale di uno da quella del base quando chiudi.
@@ -10984,6 +10986,24 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `veicoli.md`, `markovjunior-modelli.md`, il Contratto; righe `CONFINE:` e Sicurezza; commit su `task/T850`.
 - Dipende da: T839, T842
+
+### T851 · La metropolitana corre: i treni di linea sotto il suolo — `da fare`
+- Pipeline: claude · sforzo extra · stima 2.5% · browser · priorità 41
+- Step: 47
+- Confine: kernel (K1 autorità e K2 invariante: il moto di un mezzo su rotaia e la regola 10, lo stesso codice dei treni a terra) e seme (il servizio delle linee sotto il suolo in `world.nets`) → espone: `net.service` anche per un tipo di rete sotto il suolo, nel Contratto
+- Contesto: l'autore ha deciso il 6/12 «treni, tram e metropolitana» a orario (D6 di `docs/pipeline/domande/T679.md`); ADR-0410, ADR-0411 e ADR-0420 l'hanno lasciato fuori («i treni sotto il suolo»). Con `T828` le rotaie della stazione di `neapolis` si vedono intere e la galleria è vera, scavata di luogo in luogo, ma non vi passa nessuno: le corse servono solo le reti a terra (`dossier T828`, `docs/catture/T828/README.md`).
+- Cosa fare:
+  1. **Le corse di linea** (`servedLines`, `lineWay`, `driveRail`, `railHeight`, `bringCar`) anche sui binari degli strati `under` e `deep`: il treno alla quota del pavimento della galleria, le fermate alle stazioni sotto i nodi, la spola e l'orario di ADR-0411. Dove due linee si incrociano non si gira: da una all'altra si cambia in stazione.
+  2. **Dalla banchina al pianale** e ritorno, i cancelletti, chi è a bordo nel taglio di chi sta sotto; chi sta sopra non vede né sente il treno, chi sta sui binari è spinto da parte. La galleria deve bastare alla carrozza (`RAILCAR_ROOM`): dove è stretta l'esito dice quanto, e la carrozza si adatta alla galleria, mai uno scavo nella terra già vista.
+  3. **Il seme:** il servizio nei tipi di rete sotto il suolo di `neapolis` e dello steampunk (`world.nets`, sezione `subway`); il mezzo è una mancanza della libreria come per le linee a terra (`lineCarsLacking`), e intanto c'è la generica del seme. Il tabellone dice la prossima corsa. Un universo già nato con la sua linea riceve il servizio senza una Genesi: come, lo decide il task e lo prova su una copia.
+  4. **I tunnel delle ferrovie a terra:** le rotaie si disegnano anche nello scavo coperto (`drawTrack`; oggi non ci sono).
+- Test: una corsa fra due stazioni sotto il suolo, avanti e indietro, uguale dopo una riapertura e su due client; salire e scendere; due linee che si incrociano; un mondo senza linee uguale a prima; la terra già vista intatta. Suite intera e typecheck nei loro turni.
+- Tetti di spesa: nessuna chiamata pagata; la carrozza la scolpisce il generatore, a parte.
+- Browser: sì — la stazione di `neapolis` a `37,-5` (banco `lab/banco/binari`): il treno che arriva, una corsa fino alla fermata dopo, la stessa da una seconda scheda; foto in `docs/catture/T851/`.
+- Versione: sale di uno da quella del base quando chiudi.
+- **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
+- Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `reti-del-mondo.md`, `veicoli.md`, il Contratto; righe `CONFINE:` e Sicurezza; commit su `task/T851`.
+- Dipende da: T842
 
 ### T843 · Il metro dell'«ottima» è una copia ferma del forte, non il file su cui l'autore lavora — `fatto` (`d30dd2c2`)
 - Pipeline: hydrogen · sforzo high · stima 1% · approvato · priorità 1

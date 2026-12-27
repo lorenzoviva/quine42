@@ -2,6 +2,7 @@
 
 L'elenco unico (richiesta dell'autore, 04/11): l'orchestratore lo tiene aggiornato e lo riporta in chat. I numeri non cambiano; una risposta toglie la riga.
 
+- **D/T851 (aperta, 27/12: la metropolitana ha le rotaie ma nessun treno. A, consiglio: `T851` dopo la run 6, circa 2,5 punti; B: prima di `T840`, che parte con 30 punti invece di 33; C: no):** `domande/T851.md`.
 - **D/T850 (aperta, 27/12: i mezzi di terra vanno a ruote e zampe ferme. A, consiglio: `T850` dopo la run 6, circa 2 punti; B: prima di `T840`, che parte con 30 punti invece di 32; C: no):** `domande/T850.md`.
 - **D/T846 (chiusa, autore 27/12: A → `T846` approvato dalla pagina, dopo la run 6: il Concilio scrive la grande opera di una terra):** `domande/T846.md`.
 - **D/T845 (chiusa, autore 27/12: A → `T845` prima della run 6, accanto alle Genesi: la gente sale le scale e chi ha il letto di sopra ci dorme):** `domande/T845.md`.
