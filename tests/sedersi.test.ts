@@ -11,7 +11,7 @@ import { field } from './carriers';
 import { DT } from './fleet';
 import { moduleOf, withSeats } from './posti';
 
-const CHAIR = moduleOf('obj-sedia-da-cucina-di-formi'), GARDEN = moduleOf('obj-panchina-dei-giardini-co'), TABLE = moduleOf('obj-tavolo-da-pranzo-di-form'), BUNK = moduleOf('obj-letto-a-castello-dei-fra');
+const CHAIR = moduleOf('obj-sedia-da-cucina-di-formi'), HEARTH = moduleOf('obj-panca-da-focolare-di-cas'), TABLE = moduleOf('obj-tavolo-da-pranzo-di-form'), BUNK = moduleOf('obj-letto-a-castello-dei-fra');
 
 /** The field with the things of the three worlds: `put` stands one there, turned, its form ready. */
 async function room(more: Parameters<typeof withSeats>[1] = {}) {
@@ -142,18 +142,18 @@ describe('sdraiarsi, per terra, a tavola (T832)', () => {
     // Out by the side of it: across the bed, not over its head.
     expect(Math.abs(me().y - bed.y)).toBeGreaterThan(0.4);
     k.ecs.destroy(bunk);
-    const garden = await put(GARDEN, x0 + 9.5, y0 + 4.5);
+    const bench = await put(HEARTH, x0 + 9.5, y0 + 4.5);
     stand(x0 + 9.5, y0 + 5.7);
-    expect(ids(garden)).toEqual(expect.arrayContaining(['sit', 'lie']));
-    await k.perform(garden, 'sit');
+    expect(ids(bench)).toEqual(expect.arrayContaining(['sit', 'lie']));
+    await k.perform(bench, 'sit');
     k.tick(DT);
     expect(me().how.kind).toBe('sit');
-    expect(ids(garden).slice(0, 2)).toEqual(['release', 'lie']);
-    await k.perform(garden, 'lie');
+    expect(ids(bench).slice(0, 2)).toEqual(['release', 'lie']);
+    await k.perform(bench, 'lie');
     k.tick(DT);
     expect(me().how.kind).toBe('lie');
-    expect(k.seatsAt(garden).every((s) => s.taken === k.wandererEntity)).toBe(true);
-    await k.perform(garden, 'release');
+    expect(k.seatsAt(bench).every((s) => s.taken === k.wandererEntity)).toBe(true);
+    await k.perform(bench, 'release');
     k.tick(DT);
     expect(k.bodyFree(me().x, me().y, 0.25, k.wandererPos().z)).toBe(true);
   }, 120_000);
@@ -182,7 +182,7 @@ describe('sdraiarsi, per terra, a tavola (T832)', () => {
   }, 120_000);
 
   it('le azioni che c’erano: «Siediti» del modulo della sedia siede davvero, «Siediti a tavola» sulla sedia accanto al tavolo, «Dormi» sul letto', async () => {
-    const own = { 'obj-sedia-da-cucina-di-formi': { actions: [{ id: 'sit-down', label: 'Siediti' }] }, 'obj-tavolo-da-pranzo-di-form': { actions: [{ id: 'sit-down', label: 'Siediti a tavola' }] } };
+    const own = { 'obj-sedia-da-cucina-di-formi': { actions: [{ id: 'sit-down', label: 'Siediti' }] }, 'obj-tavolo-da-pranzo-di-form': { actions: [{ id: 'sit-down', label: 'Siediti a tavola' }] }, 'obj-panca-da-focolare-di-cas': { actions: [{ id: 'sit-down', label: 'Siediti al fuoco' }] } };
     const { k, x0, y0, stand, put, me, ids, said } = await room(own);
     const chair = await put(CHAIR, x0 + 5.5, y0 + 4.5);
     stand(x0 + 5.5, y0 + 5.7);
@@ -199,6 +199,18 @@ describe('sdraiarsi, per terra, a tavola (T832)', () => {
     k.tick(DT);
     expect(k.carrierOf(k.wandererEntity)?.by).toBe(chair);
     await k.perform(chair, 'release');
+    // A bench with a «Siediti» of its own: «Sdraiati» comes after it; and it is not offered to who sits there.
+    const bench = await put(HEARTH, x0 + 12.5, y0 + 4.5);
+    const rests = () => ids(bench).filter((x) => ['sit', 'lie', 'release', 'act:sit-down'].includes(x));
+    stand(x0 + 12.5, y0 + 5.7);
+    expect(rests()).toEqual(['act:sit-down', 'lie']);
+    await k.perform(bench, 'act:sit-down');
+    k.tick(DT);
+    expect(me().how.kind).toBe('sit');
+    expect(rests()).toEqual(['release', 'lie']);
+    await k.perform(bench, 'release');
+    // What is around a seat is walked a few times a second for a body: nobody sits this often.
+    for (let i = 0; i < 60; i++) k.tick(DT);
     // The bed of the seed: its action puts them on the mattress, with its Lua (`world.posture`), and gives back what it gave.
     const bed = await put('obj.bed', x0 + 9.5, y0 + 4.5);
     stand(x0 + 10.6, y0 + 4.5);

@@ -21,8 +21,9 @@
     `coachbuilder` dello Scultore, per ciò che la forma non dice (un mucchio di sacchi, un masso).
   - **Dalla forma**, per ogni modello di prima: il piano libero più largo (`SEAT_LIMITS`: all'altezza di un sedile o di un materasso, con aria sopra, i buchi
     fra le doghe chiusi), il pavimento più basso davanti, lo schienale dietro; uno ogni 0,65 caselle di una panca, due affiancati in un letto largo 0,9, uno per
-    materasso di un letto a castello (il testo dell'elenco: al più 24). Il cuscino, più chiaro, dice la testa del letto. **Che cosa ci si fa** lo dice il mondo: il campo `seat`
-    dei generi di `world.settings` (`sit`, `lie`; un genere senza il campo, il tavolo, niente). Una cosa che nessun genere nomina ha un posto solo se la forma
+    materasso di un letto a castello (al più 24 per cosa). Il cuscino, più chiaro, dice la testa del letto. **Che cosa ci si fa** lo dice il mondo: il campo `seat`
+    dei generi di `world.settings` (`sit`, `lie`, prima ciò a cui serve; un genere senza il campo, il tavolo, niente): in un letto ci si sdraia anche se è corto, su un divano o una
+    panca solo se è lungo almeno 0,7 caselle, e sulla sponda di un letto ci si siede se non è quella di sopra. Una cosa che nessun genere nomina ha un posto solo se la forma
     non lascia dubbi (schienale, davanti libero, quasi tutta sedile), e un contenitore mai.
   - **Di un veicolo**: le panche sul ponte (`sitting` con `deck`: i piedi sul pavimento del mezzo) e chi lo guida (`controls`): a cassetta di una carrozza, a
     cavalcioni di ciò che in cima è stretto, se no dentro, le spalle al tetto. Dove il ponte tiene un corpo (`deckHolds`) chi guida sta al timone in piedi, se il modello non dice altro.

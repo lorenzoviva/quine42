@@ -23582,8 +23582,9 @@ export class Kernel {
     const has = (req: string) => countItem(inv, req) > 0 || inv.slots.some((s) => s && this.itemInfo(s.item).tags.includes(req));
     // A vehicle one stands on (T439): its helm and its anchor first.
     out.push(...this.vehicleActions(id));
-    // Where one sits and lies on it (T832).
-    out.push(...this.restActions(id));
+    // Where one sits and lies on it (T832): first, but after its module's own «Siediti», where it has one.
+    const rests = this.restActions(id), own = (m?.actions ?? []).some((a) => RESTS.some((k) => saysAsMenu(a.label, k)));
+    if (!own) out.push(...rests);
     if (this.ecs.has(id, 'pickup')) out.push({ id: 'raccogli', label: 'Raccogli', enabled: true });
     // A thing of the world one can carry elsewhere (T292); the kernel says why when it does not go.
     if (this.takeableOf(id)) out.push({ id: 'prendi', label: 'Prendi', enabled: true });
@@ -23597,10 +23598,14 @@ export class Kernel {
     // The shell of a promise (T667): its door is barred, and the menu says it, without a way to open it.
     if (this.ecs.get(id, 'structure')?.shut) out.push({ id: 'sbarrata', label: 'La porta è sbarrata', enabled: false });
     const pickupItem = this.ecs.get(id, 'pickup')?.item;
+    // How one is on it already (T832): its module's «Siediti» is not for who sits there.
+    const now = this.carrierOf(this.wandererEntity)?.by === id ? this.postureOf(this.wandererEntity).kind : undefined;
     for (const a of [...(m?.actions ?? []), ...(pickupItem ? (this.content.get(pickupItem)?.actions ?? []) : [])]) {
+      if (RESTS.some((k) => k === now && saysAsMenu(a.label, k))) continue;
       const ok = !a.requires || has(a.requires);
       out.push({ id: `act:${a.id}`, label: a.label, enabled: ok, reason: ok ? undefined : `serve: ${this.content.get(a.requires!)?.name ?? a.requires}` });
     }
+    if (own) out.push(...rests);
     const held = equippedItem(inv);
     // What is held goes down on furniture (T291), or beside what already lies on it; the kernel says why when it does not. A thing
     // of the world carried goes on the ground only (T292): the tile's own menu has it.

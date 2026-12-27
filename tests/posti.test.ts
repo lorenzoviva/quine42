@@ -22,13 +22,14 @@ describe('i posti ricavati dalla forma (T832)', () => {
       'obj-sedia-da-cucina-di-formi': ['sit 10.5,10.4,10 0'],
       'obj-sedia-impagliata-di-fagg': ['sit 10.5,9.4,10 0'],
       'obj-sedia-impagliata-di-cast': ['sit 7.5,8.4,7 0'],
-      'obj-panchina-dei-giardini-co': ['sit 10.0,10.4,8 0', 'lie 10.0,10.5,8 90'],
+      // Between its arms there is not room to lie.
+      'obj-panchina-dei-giardini-co': ['sit 10.0,10.4,8 0'],
       'obj-panca-da-focolare-di-cas': ['sit 10.5,12.4,7 0', 'lie 10.5,10.5,7 -90'],
       'obj-divano-a-tre-posti-di-ve': ['sit 10.5,13.4,7 0', 'lie 10.5,11.5,7 -90'],
       'obj-divano-di-castagno-con-c': ['sit 10.5,11.4,8 0', 'lie 10.5,10.5,8 -90'],
       'obj-divanetto-di-noce-imbott': ['sit 10.5,11.4,7 0'],
-      // Two mattresses, the lower with a hand of air under the upper: a body each.
-      'obj-letto-a-castello-dei-fra': ['lie 10.5,11.0,7 90', 'lie 10.5,10.5,15 90', 'sit 13.6,10.5,15 -90'],
+      // Two mattresses, the lower with a hand of air under the upper: a body each; and no seat, for the side of the upper one is too high.
+      'obj-letto-a-castello-dei-fra': ['lie 10.5,11.0,7 90', 'lie 10.5,10.5,15 90'],
       // Nobody sits on a table: its kind says so.
       'obj-tavolo-da-pranzo-di-form': [],
     });
@@ -61,6 +62,20 @@ describe('i posti ricavati dalla forma (T832)', () => {
     expect(askOf(throne).uses).toBeUndefined();
     expect(seatsOn(throne).map((s) => s.posture)).toEqual(['sit']);
     for (const id of ['credenza', 'banco', 'barile', 'cartello', 'falo', 'fantasy-libreria-alchemica', 'fantasy-altare-runico', 'cellar-shelf', 'sarcofago', 'torcia', 'monument', 'object']) expect(seatsOn(modelOf(id)), id).toEqual([]);
+  });
+
+  it('un letto è un letto in ogni sua forma, anche corto; una poltrona no, e su una panca corta non ci si sdraia', () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const bed = modelOf('letto', undefined, undefined, seed), [at, ...others] = bodySeatsOn(bed).filter((s) => s.posture === 'lie');
+      expect(at, `seed ${seed}`).toMatchObject({ posture: 'lie', yaw: 0, up: 0.4 });
+      expect(at.long!).toBeGreaterThanOrEqual(SEAT_LIMITS.cot);
+      expect(others).toEqual([]);
+    }
+    // The same shape where one only sits: longer than it is wide, or nothing.
+    const short = modelOf('letto', undefined, undefined, 2);
+    expect(seatsOn(short, { uses: ['sit', 'lie'] }).map((s) => s.posture)).toEqual(['sit']);
+    // The side of a bed is a seat; the side of the upper one of a bunk is not.
+    expect(seatsOn(short, { uses: ['lie', 'sit'] }).map((s) => s.posture)).toEqual(['lie', 'sit']);
   });
 
   it('che cosa si fa su un mobile lo dicono i suoi generi, nei dati: una sedia, un letto, un tavolo; di ciò che nessun genere nomina, niente', () => {

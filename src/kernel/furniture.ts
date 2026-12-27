@@ -45,8 +45,9 @@ export interface FurnitureSpec {
    */
   used?: boolean;
   /**
-   * What a body does on it (T832, ADR-0451): one sits on a chair, lies on a bed and sits on its edge. A kind that does not say it is neither, and
-   * the kernel looks for no place on it; where on the thing, its model says (`area="seat"`…) or its shape does (seats.ts).
+   * What a body does on it (T832, ADR-0451), what it is for first: one sits on a chair, lies on a bed and sits on its edge, sits on a sofa and lies on it if
+   * it is long enough. A kind that does not say it is neither, and the kernel looks for no place on it; where on the thing, its model says (`area="seat"`…) or
+   * its shape does (seats.ts).
    */
   seat?: SeatUse[];
 }

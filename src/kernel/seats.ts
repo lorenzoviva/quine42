@@ -71,7 +71,7 @@ export const bodySeatOf = (s: ModelSeat, g: Pick<VoxelGrid, 'X' | 'Y'>, vpt: num
 
 /** What the kernel knows of a thing beside its shape. */
 export interface SeatAsk {
-  /** What one does on its kind; empty for a kind one does neither on; undefined where no kind names it. */
+  /** What one does on its kind, what it is for first; empty for a kind one does neither on; undefined where no kind names it. */
   uses?: readonly SeatUse[];
   /** It is a vehicle (its benches are on a deck). */
   vehicle?: boolean;
@@ -90,7 +90,9 @@ export const SEAT_LIMITS = {
   /** The least of a seat, across and deep; of a bed, along and across. */
   wide: 0.24,
   deep: 0.14,
-  long: 0.55,
+  long: 0.7,
+  /** The same of what is made to lie on: many a bed is short, and who lies in it draws up their legs. */
+  cot: 0.55,
   across: 0.22,
   /** How much of a bench one body takes. */
   each: 0.65,
@@ -378,11 +380,12 @@ const filled = (f: Flat): number => f.cells.length / ((f.x1 - f.x0 + 1) * (f.y1 
 
 /**
  * Where one sits on a thing, by its shape: `strict`, with a back and a free front only (nobody said it is a seat); the benches on a `deck`; the
- * `box` of who drives, with a back and looking ahead, its feet over whatever is before it.
+ * `box` of who drives, with a back and looking ahead, its feet over whatever is before it. `low`, of what one lies on too: the side of a bed is a seat, not the
+ * upper one of a bunk.
  */
-function sitting(s: Shape, how: 'kind' | 'strict' | 'deck' | 'box'): ModelSeat[] {
+function sitting(s: Shape, how: 'kind' | 'strict' | 'deck' | 'box', low = false): ModelSeat[] {
   const { v } = s, L = SEAT_LIMITS, strict = how === 'strict', ride = how === 'deck' || how === 'box';
-  const [lo, hi] = ride ? [0, Infinity] : strict ? L.strict : L.sit;
+  const [lo, hi] = ride ? [0, Infinity] : strict ? L.strict : low ? [L.sit[0], L.strict[1]] : L.sit;
   const wide = (strict ? 1.4 : 1) * L.wide * v, deep = (strict ? 1.6 : 1) * L.deep * v;
   const whole = strict ? s.footprint() : 0, helm = ride ? s.over('helm') : undefined;
   const out: ModelSeat[] = [], taken: Flat[] = [];
@@ -474,17 +477,20 @@ function shared(a: Flat, b: Flat): number {
   return w > 0 && d > 0 ? (w * d) / Math.min(area(a), area(b)) : 0;
 }
 
-/** The beds of a thing one lies on, by its shape: the widest flat piece, and the one over or under it (a bunk; the top of its back is none). */
-function bedding(s: Shape): ModelSeat[] {
-  const { v } = s, L = SEAT_LIMITS, out: ModelSeat[] = [], kept: Flat[] = [];
-  for (const h of heights(s, L.lie[0] * v, L.lie[1] * v, L.under * v, L.long * L.across * v * v * 0.6)) {
+/**
+ * The beds of a thing one lies on, by its shape: the widest flat piece, and the one over or under it (a bunk; the top of its back is none). `bed`: it is what the
+ * thing is for; on what is for sitting (a sofa, a bench) one lies only where it is long enough.
+ */
+function bedding(s: Shape, bed: boolean): ModelSeat[] {
+  const { v } = s, L = SEAT_LIMITS, out: ModelSeat[] = [], kept: Flat[] = [], least = bed ? L.cot : L.long;
+  for (const h of heights(s, L.lie[0] * v, L.lie[1] * v, L.under * v, least * L.across * v * v * 0.6)) {
     if (kept.some((k) => Math.abs(k.h - h) < L.under * v)) continue;
     const f = s.flats(h, L.under * v)[0];
     if (!f) continue;
     const w = f.x1 - f.x0 + 1, d = f.y1 - f.y0 + 1, long = Math.max(w, d), across = Math.min(w, d);
-    if (long < L.long * v || across < L.across * v || filled(f) < 0.55 || kept.some((k) => shared(k, f) < 0.5)) continue;
+    if (long < least * v || across < L.across * v || filled(f) < 0.55 || kept.some((k) => shared(k, f) < 0.5)) continue;
     // The seat of an armchair is no bed: what holds one body is longer than it is wide.
-    if (long < L.stretch * across && across < L.double * v) continue;
+    if (!bed && long < L.stretch * across && across < L.double * v) continue;
     kept.push(f);
     out.push(...lying(s, f));
     if (kept.length >= 2) break;
@@ -533,7 +539,8 @@ export function seatsOf(g: VoxelGrid, palette: Record<string, PaletteEntry>, vpt
   // On a vehicle, its benches; and the place of who drives it, for the one nobody can stand on (the kernel knows which).
   if (ask.vehicle) return [...sitting(s, 'deck').slice(0, SEAT_LIMITS.most - 1), controls(s)];
   if (!ask.uses) return sitting(s, 'strict');
-  return ask.uses.flatMap((u) => (u === 'lie' ? bedding(s) : sitting(s, 'kind'))).slice(0, SEAT_LIMITS.most);
+  const lies = ask.uses.includes('lie');
+  return ask.uses.flatMap((u) => (u === 'lie' ? bedding(s, ask.uses![0] === 'lie') : sitting(s, 'kind', lies))).slice(0, SEAT_LIMITS.most);
 }
 
 /**

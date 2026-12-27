@@ -66,6 +66,17 @@ describe('una famiglia a tavola', () => {
     expect(far(goes(dino, 'eat'), a)).toBeLessThan(0.6);
   });
 
+  it('una sedia davanti a quella di un altro, sotto le sue ginocchia, non è di nessuno', () => {
+    const { put, people, goes } = home();
+    // One behind the other, both facing the same way (+y), half a tile apart; and one across the room.
+    put('chair', 7.2, 5, [seat('sit', 7.2, 5)]);
+    put('chair', 7.2, 5.5, [seat('sit', 7.2, 5.5)]);
+    const [ada, bruno] = people('Ada', 'Bruno');
+    expect(far(goes(ada, 'eat'), { x: 7.2, y: 5 })).toBeLessThan(0.6);
+    put('chair', 9.4, 7.6, [seat('sit', 9.4, 7.6)]);
+    expect(far(goes(bruno, 'eat'), { x: 9.4, y: 7.6 })).toBeLessThan(0.6);
+  });
+
   it('un letto non è una sedia: dove c’è solo quello si cena dove si cenava, lontano dalla porta', () => {
     const { put, people, goes, places } = home();
     const [ada] = people('Ada');

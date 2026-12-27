@@ -4,6 +4,7 @@
 
 import type { Id } from '../ecs';
 import type { Identity } from '../agents/content';
+import { clash, type WorldSeat } from '../posture';
 import { hashStr } from '../rng';
 import { hasStem, SEED_SOCIETY } from '../societydata';
 import type { TerrainDef } from '../types';
@@ -114,8 +115,8 @@ export class Places {
     return this.bedding.of(id)?.bed;
   }
 
-  /** Whose seat at home each goes to (T832): two do not go to one chair. */
-  private readonly claims = new Map<Id, string>();
+  /** Whose seat at home each goes to (T832): two do not go to one chair, nor one to the chair under the knees of another. */
+  private readonly claims = new Map<Id, { key: string; seat: WorldSeat }>();
 
   /**
    * Where one goes at home to eat, to read, to chat (T832): a point of its floor beside a free seat nobody else of them goes to, the seats of a table together; never a
@@ -132,13 +133,13 @@ export class Places {
     // From the first of them on, whoever asks: a household sits at one table.
     seats.sort((a, b) => Math.hypot(a.seat.x - first.seat.x, a.seat.y - first.seat.y) - Math.hypot(b.seat.x - first.seat.x, b.seat.y - first.seat.y));
     for (const e of this.claims.keys()) if (!host.ecs.alive.has(e)) this.claims.delete(e);
-    const theirs = new Set([...this.claims].filter(([e]) => e !== id).map(([, k]) => k));
+    const theirs = [...this.claims].filter(([e]) => e !== id).map(([, c]) => c);
     for (const s of seats) {
       const key = `${s.id}#${s.seat.n}`;
-      if (theirs.has(key)) continue;
+      if (theirs.some((c) => c.key === key || clash(c.seat, s.seat))) continue;
       const near = points.map((p) => ({ p, d: Math.hypot(p.x - s.seat.x, p.y - s.seat.y) })).filter((q) => q.d <= BY_SEAT && !this.atDoor(q.p.x, q.p.y)).sort((a, b) => a.d - b.d)[0];
       if (!near) continue;
-      this.claims.set(id, key);
+      this.claims.set(id, { key, seat: s.seat });
       return { x: near.p.x, y: near.p.y };
     }
     return undefined;

@@ -1,5 +1,5 @@
 // The postures without a browser (T832, ADR-0451): a figure on a seat of a thing, voxel by voxel as the renderer poses it (`posed`, src/mj/posture.ts), photographed from
-// its front and its right. One row for every triple `figure:thing[:posture]`; `-` for the thing is the bare floor.
+// its front and its right. One row for every triple `figure:thing[:posture]`; `-` for the thing is the bare floor, `thing@2` its second instance.
 //
 //   npx vite-node lab/banco/pose/foto.ts -- <root of a universe> <out.png> contadina:letto:lie contadina:corona-panchina gatto:-:lie …
 
@@ -112,13 +112,14 @@ const pics: Picture[] = [];
 for (const ask of asks) {
   const [who, what, how] = ask.split(':');
   try {
-    const f = make(who), t = what && what !== '-' ? make(what) : undefined;
+    const [thing, nth] = (what ?? '').split('@');
+    const f = make(who), t = thing && thing !== '-' ? make(thing, Number(nth) || 1) : undefined;
     const side = t ? Math.max(2.6, t.grid.X / t.vpt + 0.8, t.grid.Y / t.vpt + 0.8) : 2.6;
     const s = new Scene(side, side, 2.6);
     let seat: BodySeat | undefined;
     if (t) {
-      const uses = seatUses({ id: what, name: t.entry.name ?? what }, SEED_FURNISHING.kinds);
-      const vehicle = ['railcar', 'vessel'].includes(t.entry.class) || /moto|vespa|bicicl|velocip|utilitaria|carrozza|carr/.test(what);
+      const uses = seatUses({ id: thing, name: t.entry.name ?? thing }, SEED_FURNISHING.kinds);
+      const vehicle = ['railcar', 'vessel'].includes(t.entry.class) || /moto|vespa|bicicl|velocip|utilitaria|carrozza|carr/.test(thing);
       const seats = seatsOf(t.grid, t.palette, t.vpt, t.base, { ...(uses ? { uses } : {}), vehicle }).map((x) => bodySeatOf(x, t.grid, t.vpt));
       seat = seats.find((x) => !how || x.posture === how) ?? seats[0];
       const XY = t.grid.X * t.grid.Y, colors = colorTable(t.grid.alphabet, t.palette);
