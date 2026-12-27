@@ -761,7 +761,7 @@ export async function writeGlances(
     LIBRARY_GLANCE_TASK,
     [
       `These people, places and things are in the world already. For each write "glance": ${GLANCE_ASK}.`,
-      'It is what the wanderer reads on them as they pass, under their name: of a person how they look now, never their trade said as such nor whose relative they are; of an animal the same; of a thing how it stands there, never how it works; of a place what one finds before oneself on arriving, never what happens there on other days. Take it from what is said of each below, adding nothing that contradicts it.',
+      'It is what the wanderer reads on them as they pass, under their name: of a person or an animal how they look, not their trade said as such, not what they are doing (the world says it beside); of a thing how it stands there, never how it works; of a place what one finds before oneself on arriving, without people, for at night there may be nobody. It is read every time, by day and by night. Take it only from what is said of each below: no detail of your own, one sentence is enough.',
       input.targets.map((t) => `- ${t.id} · ${t.kind} · «${t.name}»: ${t.text.replace(/\s+/g, ' ').slice(0, 500)}`).join('\n'),
       input.feedback ? `SOME CAME BACK, write these again: ${input.feedback}` : '',
       'Every one of the list, with its exact id.',

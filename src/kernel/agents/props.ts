@@ -5,7 +5,8 @@
 // once with the reasons; the second time the world keeps what it had, the seed's to start from, and the ledger of the shortfalls says it.
 
 import type { Schema } from '../ai/models';
-import { metaBreak } from '../fourthwall';
+import { craftBreak, metaBreak } from '../fourthwall';
+import { DEFAULT_LANGUAGE, languageOf, type WorldLanguage } from '../language';
 import { plainProp, PROP_CLASSES, PROP_PLACES, PROP_SPOTS, PROPS_LIMITS, SPOT_ACTS, worldPropsErrors, type PropPlace, type PropSpot, type WorldProp } from '../worldprops';
 import type { Bible, Council } from './council';
 
@@ -102,13 +103,18 @@ export function propsOfAnswer(raw: unknown): unknown {
   });
 }
 
-/** Why a list of an answer does not hold (`worldPropsErrors`), or what of it breaks the fourth wall: a name and a description are read in the world. */
-export function propsProblems(list: unknown, places: readonly PropPlace[], words: readonly string[]): string[] {
+/**
+ * Why a list of an answer does not hold (`worldPropsErrors`), or what of it breaks the fourth wall: a name and a description are read in the world,
+ * so the words of the sculptor's bench stay in the `look` (T838).
+ */
+export function propsProblems(list: unknown, places: readonly PropPlace[], words: readonly string[], lang: WorldLanguage = DEFAULT_LANGUAGE): string[] {
   const errs = worldPropsErrors(list, places);
   if (errs.length) return errs;
   return (list as WorldProp[]).flatMap((p) => {
-    const m = metaBreak(`${p.name}. ${p.description}`, [...words]);
-    return m ? [`props.${p.key}: «${m}» rompe la quarta parete`] : [];
+    const m = metaBreak(`${p.name}. ${p.description}`, [...words], lang);
+    if (m) return [`props.${p.key}: «${m}» rompe la quarta parete`];
+    const craft = craftBreak(p.description, lang, false);
+    return craft ? [`props.${p.key}: «${craft}» è di chi lo disegna: la descrizione dice ciò che vede chi passa, il resto sta in look`] : [];
   });
 }
 
@@ -152,7 +158,7 @@ export async function writeProps(council: Council, req: PropsRequest, opts: { ch
     const answer = await council.ask<unknown>('artist', PROPS_TASK, prompt, { type: 'OBJECT', properties: { props: PROPS_FIELD_SCHEMA }, required: ['props'] }, { data: { places: req.places, start: req.start, had: req.had }, ...(opts.chi ? { chi: opts.chi } : {}) });
     const list = propsOfAnswer(answer);
     const whole = req.had && Array.isArray(list) ? [...req.had, ...list] : list;
-    const errs = req.had && Array.isArray(list) && list.length > room ? [`props: al più ${room} cose in più`] : propsProblems(whole, req.places, req.words);
+    const errs = req.had && Array.isArray(list) && list.length > room ? [`props: al più ${room} cose in più`] : propsProblems(whole, req.places, req.words, languageOf(council.files));
     if (!errs.length) {
       const said = (list as WorldProp[]).map(plainProp);
       council.say('artist', 'propone', `gli arredi all’aperto di questo mondo: ${said.map((p) => p.name).join(', ')}`, undefined, PROPS_TASK);

@@ -31225,7 +31225,8 @@ export class Kernel {
 
   private writePack(path: string, head: { id: string; name: string; description: string }, pack: { items: ItemDef[]; recipes: any[]; loot: Record<string, any> }, by?: Writer): void {
     const existing = this.repo.working[path] ? JSON.parse(this.repo.working[path]) : { ...head, kind: 'data', version: '0.1.0', items: [], recipes: [], loot: {} };
-    existing.items = [...(existing.items ?? []), ...pack.items];
+    // What one sees of each as it holds (T838): what its writer had back once, or said among many, the local rule mends.
+    existing.items = [...(existing.items ?? []), ...pack.items.map(({ glance, ...it }) => ({ ...it, ...this.council.glance(glance) }))];
     // A recipe's id is the world's (T489: the things a definition makes come in at every call): a second one with the same id takes a number.
     const ids = new Set([...this.content.recipes.map((r) => r.id), ...(existing.recipes ?? []).map((r: Recipe) => r.id)]);
     const fresh = pack.recipes.map((r: Recipe) => {

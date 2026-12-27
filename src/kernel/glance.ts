@@ -13,7 +13,7 @@ import { DEFAULT_LANGUAGE, type WorldLanguage } from './language';
 export const GLANCE = { ask: 180, chars: 240, sentences: 2 } as const;
 
 /** What the writer of a glance is told, wherever its answer has one: said once, the same for all. */
-export const GLANCE_ASK = `what a passer-by reads on it: 1-2 short sentences (at most ${GLANCE.ask} characters) in the language of the world, only what the eye catches; not its past, its name nor what one cannot know by looking, no instructions, and never a word of how it is drawn (style, figure, model, voxel)`;
+export const GLANCE_ASK = `what a passer-by reads on it: 1-2 short sentences (at most ${GLANCE.ask} characters) in the language of the world, only what the eye catches and holds at any hour, whatever happens there (no gesture, no crowd, no weather); not its past, its name nor what one cannot know by looking, no instructions, and never a word of how it is drawn (style, figure, model, voxel)`;
 
 /** The field of an answer. */
 export const GLANCE_FIELD: Schema = { type: 'STRING', description: GLANCE_ASK };

@@ -1,12 +1,12 @@
 // The generator (T88, ADR-0177; outside the places since T569, ADR-0285; repairs since T709, ADR-0375): when it is on and a universe of
 // `generazione` in config.json is within its ceilings, the pipeline runs the deferred generation (T207, ADR-0143: `npm run genera`), a
-// regeneration (`modelli`, `terreno`, `libreria`, `oggetti`), or an allowlisted repair script (`edifici-piccoli`, `taglia-minima`, no AI calls) on it. It runs
+// regeneration (`modelli`, `terreno`, `libreria`, `oggetti`, `testi`), or an allowlisted repair script (`edifici-piccoli`, `taglia-minima`, no AI calls) on it. It runs
 // outside the places: it does not count under the ceiling of its CLI (`limiti.provider`), its account (`limiti.conto`) nor in the slots of the
 // forecast, takes no place from a task and does not stop for a ready one; there is no condition on what the week would have left at its reset.
 // Stopping it keeps the work done (the generation writes only whole valid steps, and resumes from them). The author turns it off with
 // `generatore spegni`.
 //
-// An entry of `generazione` may ask for a regeneration (T411, ADR-0216: `"rigenera": "modelli"|"terreno"|"libreria"|"oggetti"`), extra CLI
+// An entry of `generazione` may ask for a regeneration (T411, ADR-0216: `"rigenera": "modelli"|"terreno"|"libreria"|"oggetti"|"testi"`), extra CLI
 // options from an allowlist (`"argomenti": ["--tipi", "…"]`, validated), an idempotent update of `world/style.md` (`"righeStile"`), or an
 // allowlisted repair script (`"script": "edifici-piccoli"` or `"taglia-minima"`). Each has its own progress (`<nome>.rigenera-<modo>[-<giro>].json` or
 // `<nome>.<giro>.json`) and its own place in the state (`<nome>:rigenera-<modo>[-<giro>]`, `<nome>:<giro>`, or `<nome>:script-<id>`). Before
@@ -144,7 +144,7 @@ export function apiLine(spend, nowMs = Date.now()) {
 }
 
 /** The modes a regeneration may have (T411, T553, T669, T686, T709): same list as `src/kernel/regenerate.ts`. */
-export const REGEN_MODES = ['modelli', 'terreno', 'libreria', 'oggetti'];
+export const REGEN_MODES = ['modelli', 'terreno', 'libreria', 'oggetti', 'testi'];
 /** The name of a run of its own (`--giro`), same rule as `RUN_NAME_RE` in `tools/generazione/genera.ts`. */
 export const RUN_NAME_RE = /^[a-z0-9][a-z0-9-]{0,31}$/;
 
@@ -824,8 +824,8 @@ function parseDiaryForGenerator(text = '', netKey = 'claude') {
         starts.push({ t, ms, universo: mScript[1], script: mScript[2], voce: `${mScript[1]}:script-${mScript[2]}` });
         continue;
       }
-      // Start: `rigenera <i modelli|il terreno|la libreria|gli oggetti> di <u_name>[ (giro <giro>)] ...`
-      const mRegen = /^rigenera\s+(?:i\s+(modelli)|il\s+(terreno)|la\s+(libreria)|gli\s+(oggetti))\s+di\s+([a-z0-9_-]+)(?:\s+\(giro\s+([a-z0-9-]+)\))?/i.exec(body);
+      // Start: `rigenera <i modelli|i testi|il terreno|la libreria|gli oggetti> di <u_name>[ (giro <giro>)] ...`
+      const mRegen = /^rigenera\s+(?:i\s+(modelli|testi)|il\s+(terreno)|la\s+(libreria)|gli\s+(oggetti))\s+di\s+([a-z0-9_-]+)(?:\s+\(giro\s+([a-z0-9-]+)\))?/i.exec(body);
       if (mRegen) {
         const mode = (mRegen[1] || mRegen[2] || mRegen[3] || mRegen[4]).toLowerCase();
         const u = mRegen[5];
@@ -1614,7 +1614,7 @@ export function setGeneratorSwitch(switchFile, spento, chi, { historyFile, nowMs
 export function stepPhaseOf(stepId = '') {
   const s = String(stepId ?? '');
   if (s === 'genesi') return 'genesi';
-  if (s.startsWith('libreria:') || s.startsWith('giro:')) return 'libreria';
+  if (s.startsWith('libreria:') || s.startsWith('giro:') || s.startsWith('testi:')) return 'libreria';
   if (s.startsWith('luogo:')) return 'luoghi';
   if (s.startsWith('modello:') || s.startsWith('rigenera:') || s.startsWith('ambiente:') || s.startsWith('terreno:') || s.startsWith('oggetto:') || s.startsWith('oggetti:') || s.startsWith('rete:')) return 'modelli';
   if (s.startsWith('brano:')) return 'brani';
@@ -1664,7 +1664,7 @@ function buildPhases(progress, entry, activeStepId, logText = '') {
     else if (id === 'modelli' && modelliTotal !== null) totale = modelliTotal;
     const mancano = totale !== null ? Math.max(0, totale - fatti) : null;
     return { id, etichetta, fatti, totale, mancano, inCorso: activePhase === id };
-  }).filter((p) => isPlain || p.fatti > 0 || p.inCorso || (entry?.rigenera === 'modelli' && (p.id === 'modelli' || p.id === 'interni')) || (entry?.rigenera === 'libreria' && p.id === 'libreria') || (entry?.rigenera === 'terreno' && p.id === 'modelli') || (entry?.rigenera === 'oggetti' && p.id === 'modelli'));
+  }).filter((p) => isPlain || p.fatti > 0 || p.inCorso || (entry?.rigenera === 'modelli' && (p.id === 'modelli' || p.id === 'interni')) || ((entry?.rigenera === 'libreria' || entry?.rigenera === 'testi') && p.id === 'libreria') || (entry?.rigenera === 'terreno' && p.id === 'modelli') || (entry?.rigenera === 'oggetti' && p.id === 'modelli'));
 }
 
 /**
