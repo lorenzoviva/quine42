@@ -61,6 +61,9 @@ describe('i posti ricavati dalla forma (T832)', () => {
     const throne = modelOf('fantasy-trono-di-pietra');
     expect(askOf(throne).uses).toBeUndefined();
     expect(seatsOn(throne).map((s) => s.posture)).toEqual(['sit']);
+    // What no kind names wants a real back: not the step of a fountain, with the pump behind.
+    expect(askOf(modelOf('obj-fontanella-a-pompa-di-gh')).uses).toBeUndefined();
+    expect(seatsOn(modelOf('obj-fontanella-a-pompa-di-gh'))).toEqual([]);
     for (const id of ['credenza', 'banco', 'barile', 'cartello', 'falo', 'fantasy-libreria-alchemica', 'fantasy-altare-runico', 'cellar-shelf', 'sarcofago', 'torcia', 'monument', 'object']) expect(seatsOn(modelOf(id)), id).toEqual([]);
   });
 

@@ -106,5 +106,10 @@
     "class": "person",
     "name": "Berta Lievito",
     "world": "aurora"
+  },
+  "obj-fontanella-a-pompa-di-gh": {
+    "class": "building",
+    "name": "Fontanella a pompa di ghisa",
+    "world": "orichalcum"
   }
 }

@@ -101,8 +101,9 @@ export const SEAT_LIMITS = {
   double: 0.9,
   /** How far from the back of a seat the middle of the body is. */
   lean: 0.22,
-  /** How high what one leans on rises over the seat, at the least. */
+  /** How high what one leans on rises over the seat, at the least; and of a thing nobody names as a seat, which only a real back tells from a ledge. */
   back: 0.1,
+  tall: 0.22,
   /** The most places of a thing. */
   most: 24,
 } as const;
@@ -345,14 +346,14 @@ function along(s: Shape, f: Flat, front: readonly [number, number], leans: boole
  * Which way one sits on a flat piece: with something behind, or, where it may be without (`back` false), toward its longest free side. On a `deck`
  * the feet are on the floor of the thing itself, before it and, for a plank from side to side with nothing to lean on, behind it too.
  */
-function facing(s: Shape, f: Flat, o: { back: boolean; drop: number; deck?: boolean }): { front: readonly [number, number]; leans: boolean } | undefined {
+function facing(s: Shape, f: Flat, o: { back: boolean; drop: number; deck?: boolean; rise?: number }): { front: readonly [number, number]; leans: boolean } | undefined {
   const sides = DIRS.map((d) => s.side(f, d));
   const lower = (k: number) => sides[k].open >= 0.6 && sides[k].drop >= o.drop && (!o.deck || (sides[k].own >= 0.6 && sides[k].drop <= BENCH));
   const across = (k: number) => (DIRS[k][0] ? f.y1 - f.y0 + 1 : f.x1 - f.x0 + 1);
   const most = Math.max(across(0), across(1));
   let best: number | undefined, score = 0;
   for (let k = 0; k < 4; k++) {
-    if (sides[k].rise < SEAT_LIMITS.back || !lower((k + 2) % 4)) continue;
+    if (sides[k].rise < (o.rise ?? SEAT_LIMITS.back) || !lower((k + 2) % 4)) continue;
     const v = sides[k].rise * Math.sqrt(across(k) / most);
     if (v > score + 1e-9) (best = k), (score = v);
   }
@@ -394,9 +395,11 @@ function sitting(s: Shape, how: 'kind' | 'strict' | 'deck' | 'box', low = false)
       const w = f.x1 - f.x0 + 1, d = f.y1 - f.y0 + 1;
       if (Math.max(w, d) < wide || Math.min(w, d) < deep || filled(f) < (ride ? 0.8 : 0.55) || taken.some((t) => overlaps(t, f))) continue;
       if (strict && f.cells.length < MOSTLY * whole) continue;
+      // A flat piece is looked for a voxel up and down from a height: where it is counts.
+      if (!ride && (f.h - s.base < lo * v - 0.5 || f.h - s.base > hi * v + 0.5)) continue;
       // The wheel, the levers: what one holds is no seat.
       if (ride && f.cells.filter((c) => helm?.[c]).length > 0.2 * f.cells.length) continue;
-      const way = facing(s, f, { back: how !== 'kind', drop: L.sit[0] - 0.01, deck: how === 'deck' });
+      const way = facing(s, f, { back: how !== 'kind', drop: L.sit[0] - 0.01, deck: how === 'deck', ...(strict ? { rise: L.tall } : {}) });
       if (!way || (how === 'box' && way.front !== DIRS[0])) continue;
       const across = way.front[0] ? d : w, into = way.front[0] ? w : d;
       if (across < wide || into < deep) continue;

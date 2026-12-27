@@ -118,6 +118,11 @@ export class Places {
   /** Whose seat at home each goes to (T832): two do not go to one chair, nor one to the chair under the knees of another. */
   private readonly claims = new Map<Id, { key: string; seat: WorldSeat }>();
 
+  /** Whether the place somebody was last given is beside a seat that is theirs (T832): they go up to it, as to a bed. */
+  hasSeat(id: Id): boolean {
+    return this.claims.has(id);
+  }
+
   /**
    * Where one goes at home to eat, to read, to chat (T832): a point of its floor beside a free seat nobody else of them goes to, the seats of a table together; never a
    * bed, never before a door. Undefined in a home without one.

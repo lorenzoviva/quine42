@@ -102,6 +102,11 @@ for (const phase of phases) {
     lines.push(`    ${k.ecs.get(id, 'identity')?.name ?? nameOf(id)}: ${a.kind}, ${p.kind}${p.seated ? ` on ${nameOf(c.by)}` : ''} at ${r2(at.x)},${r2(at.y)}, up ${r2(p.up)}`);
   }
   console.log(`\n${phase}: ${people().length} people, ${spent} ms a tick`);
+  // Of who sleeps, who has a bed that is theirs, and who is on it: the others have none on the floor they walk (their beds are upstairs, or their home has none).
+  const beds = (k.npc as unknown as { places: { bedOf(id: number): number | undefined } }).places;
+  const asleep = people().filter((id) => k.ecs.get(id, 'activity')?.still && k.ecs.get(id, 'activity').kind === 'sleep');
+  const theirs = asleep.filter((id) => beds.bedOf(id) !== undefined), off = theirs.filter((id) => k.ecs.get(id, 'carrier')?.by !== beds.bedOf(id));
+  if (asleep.length) console.log(`  asleep: ${asleep.length}, ${theirs.length} have a bed, ${theirs.length - off.length} are on it${off.length ? `; not ${off.map((id) => `${k.ecs.get(id, 'identity')?.name} at ${r2(k.ecs.get(id, 'pos').x)},${r2(k.ecs.get(id, 'pos').y)}`).join(', ')}` : ''}`);
   for (const [kind, t] of by) console.log(`  at the end ${kind}: ${t.who} still, ${t.seated} on a seat or a bed, ${t.ground} on the floor, ${t.feet} on their feet`);
   const whole = new Map<string, { who: number; ever: number; share: number }>();
   for (const [key, e] of ever) {

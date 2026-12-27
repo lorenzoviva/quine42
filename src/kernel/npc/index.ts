@@ -484,7 +484,7 @@ export class Npc {
         this.host.ecs.set(id, 'activity', { kind: activity, still: false });
         if (mind.mode === 'wander') {
           const place = this.places.placeFor(id, identity, now.where, activity);
-          if (place) this.walks.to(id, place, activity === 'sleep');
+          if (place) this.walks.to(id, place, this.upTo(id, activity));
           else this.walks.nowhere(id);
         }
       } else if (mind.mode === 'wander' && this.walks.stateOf(id) === 'lost' && routine.length > 1) {
@@ -521,7 +521,7 @@ export class Npc {
           rState.tried.add(j);
           rState.stepIndex = j;
           this.host.ecs.set(id, 'activity', { kind: actJ, still: false });
-          if (placeJ) this.walks.to(id, placeJ, actJ === 'sleep');
+          if (placeJ) this.walks.to(id, placeJ, this.upTo(id, actJ));
           else this.walks.nowhere(id);
           break;
         }
@@ -541,7 +541,7 @@ export class Npc {
       // Whoever went home before their house could be seen (T830): the place is chosen again, now and then.
       if ((activity === 'sleep' || activeStep.where === 'home') && mind.mode === 'wander' && this.places.waitsForHome(id) && this.host.ticks % SOFT_AGAIN === 0) {
         const place = this.places.placeFor(id, identity, activeStep.where, activity);
-        if (place && !this.places.waitsForHome(id)) this.walks.to(id, place, activity === 'sleep');
+        if (place && !this.places.waitsForHome(id)) this.walks.to(id, place, this.upTo(id, activity));
       }
       const aside = this.offTheDoor(id);
       if (aside) this.walks.to(id, aside, true);
@@ -554,6 +554,11 @@ export class Npc {
     this.talks.meetings(people, pc);
     this.stories.plotTick();
     this.stories.questTick();
+  }
+
+  /** Whether one goes up to the very place, and does not stop a step short of it: to bed (T830), to one's chair (T832). */
+  private upTo(id: Id, activity: Activity): boolean {
+    return activity === 'sleep' || this.places.hasSeat(id);
   }
 
   /** Nobody sleeps in a doorway (T830): who lay down in one, for the way ended there, has a place beside it. */

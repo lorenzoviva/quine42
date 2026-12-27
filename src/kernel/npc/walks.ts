@@ -32,7 +32,7 @@ interface Walk {
   /** The place they go to. */
   x: number;
   y: number;
-  /** Up to the place itself, and never settled in a doorway: who goes to sleep (T830). */
+  /** Up to the place itself, and never settled in a doorway: who goes to sleep (T830), or to their chair (T832). */
   close?: boolean;
   /** On the way; there (or as near as one gets); no way goes there. */
   state: 'going' | 'there' | 'lost';
