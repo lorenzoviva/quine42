@@ -18,7 +18,7 @@ function M.on_act(id, user, action)
     inventory.remove(user, items.find("Moneta di rame"), 1)
     return "La moneta cade a lungo. Non senti il tonfo. Poi, dietro di te, un tintinnio."
   end
-  return ECHI[math.floor(hash(id, math.floor(time)) * #ECHI) + 1]
+  return lib.pick(ECHI, hash(id, math.floor(time)))
 end
 
 return M

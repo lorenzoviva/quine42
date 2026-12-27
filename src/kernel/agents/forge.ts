@@ -14,6 +14,7 @@ import type { Manifest } from '../types';
 import { CLASSES, classOf, guessClass, LAND_KINDS, LANDCRAFT, landmarkClassOf, RARE_SIZES, sizeOf, SIZE_TIERS, thingClass } from '../../mj/classes';
 import { internalComponents, internalName, internalValues } from '../internalNames';
 import { readsAim } from '../aim';
+import { librariesIn } from '../libraries';
 import { saidEvents } from '../contract';
 import { PANELS_SCHEMA, saidPanels } from './panels';
 import { luaFor0_5, luaFor0_7 } from '../migrations';
@@ -478,6 +479,9 @@ export function assembleManifest(id: string, concept: Concept, physics: PhysicsS
   if (events.length) m.events = events;
   // It reads where a wanderer points (T783): what the code does, the kernel says.
   if (readsAim(code.logic)) m.aim = true;
+  // The libraries it calls (T789): the same.
+  const uses = librariesIn(code.logic);
+  if (uses.length) m.uses = uses;
   // The panels its code opens (T782), one or more: the same.
   const panels = npc ? [] : saidPanels(code.panels);
   if (panels.length) m.ui = panels.length === 1 ? panels[0] : panels;

@@ -10,8 +10,9 @@ import { BUNDLE_RE, saidEvents } from '../contract';
 import { internalComponents, internalValues } from '../internalNames';
 import { luaFor0_5, luaFor0_7 } from '../migrations';
 import { panelsOf } from '../modulepanel';
+import { knownLibrary, librariesIn, LIBRARY_PREFIX, type KnownLibrary } from '../libraries';
 import type { ReportedGap } from '../shortfalls';
-import { ITEM_CATEGORIES, type FileMap, type ItemDef, type Manifest, type UiPanel } from '../types';
+import { ITEM_CATEGORIES, type FileMap, type ItemDef, type LibraryExport, type Manifest, type UiPanel } from '../types';
 import { toItemDef } from './content';
 import { assembleManifest, CONTROLS, moduleId, slug, type Concept, type PhysicsSpec } from './forge';
 import { cleanPanel } from './panels';
@@ -93,15 +94,33 @@ export const BUNDLE_GOOD: Schema = {
   required: ['name', 'description', 'category'],
 };
 
+/** The library of a bundle (T789, ADR-0456): the rules its modules share, written once. */
+export const BUNDLE_LIBRARY: Schema = {
+  type: 'OBJECT',
+  description: 'only if two or more of your modules need the same rules (what a hand is worth, whether a move is allowed): their functions, written once; your modules call them as lib.<name>.<function>(…). Pure: they take values and give values back, no ecs, world, items nor any other table of the API but lib',
+  properties: {
+    name: { type: 'STRING', description: 'one word, lower-case English letters and digits (e.g. "draughts")' },
+    description: { type: 'STRING', description: 'what it is for, in English' },
+    functions: {
+      type: 'ARRAY',
+      description: 'every function of its M',
+      items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, args: { type: 'STRING', description: 'e.g. "board, from, to"' }, returns: { type: 'STRING' }, doc: { type: 'STRING' } }, required: ['name', 'args', 'returns', 'doc'] },
+    },
+    logic: { type: 'STRING', description: 'its logic.lua (return M), with no state of its own' },
+  },
+  required: ['name', 'functions', 'logic'],
+};
+
 /** The fields a bundle adds to the answer of a mechanic (`MECHANIC_SCHEMA`): all of them optional, a mechanic alone gives none. */
 export const BUNDLE_FIELDS: Record<string, Schema> = {
   things: { type: 'ARRAY', items: BUNDLE_THING, description: `only if the mechanic needs things that stand in the world, at most ${BUNDLE_LIMITS.things}: each a module of its own, obj.<its name in lower case, - for what is not a letter or a digit>, which your code may put down with world.place` },
   tools: { type: 'ARRAY', items: BUNDLE_TOOL, description: `only if the mechanic needs tools with a code of their own, at most ${BUNDLE_LIMITS.tools}: each a module item.<its name>` },
+  library: BUNDLE_LIBRARY,
   pack: { type: 'ARRAY', items: BUNDLE_GOOD, description: `only if the mechanic needs plain items the world does not have (a token, a ticket, a ware), at most ${BUNDLE_LIMITS.goods}: each item.<its name>, for inventory.add and inventory.count` },
 };
 
 /** What the Engineer is told of a bundle, in the changing part of the request. */
-export const BUNDLE_NOTE = `A mechanic may come with what it needs to work, written here and accepted together, all or nothing: "things" that stand in the world (a stall, a board, a terminal), "tools" with their code, a "pack" of plain items. At most ${BUNDLE_LIMITS.modules} modules in all with the system, ${BUNDLE_LIMITS.lines} lines of Lua together. Only what the mechanic cannot do without, and nothing the world has already (use its ids). An id you name in your code must be of the world or of this answer. A mechanic one uses only through a thing of its own may have a panel with no elements: then it has no tab.`;
+export const BUNDLE_NOTE = `A mechanic may come with what it needs to work, written here and accepted together, all or nothing: "things" that stand in the world (a stall, a board, a terminal), "tools" with their code, a "pack" of plain items, a "library" of the rules two of them share. At most ${BUNDLE_LIMITS.modules} modules in all with the system, ${BUNDLE_LIMITS.lines} lines of Lua together. Only what the mechanic cannot do without, and nothing the world has already (use its ids). An id you name in your code must be of the world or of this answer. A mechanic one uses only through a thing of its own may have a panel with no elements: then it has no tab.`;
 
 export interface ThingDraft {
   name: string;
@@ -129,10 +148,18 @@ export interface ToolDraft {
   panels: unknown;
 }
 
+export interface LibraryDraft {
+  name: string;
+  description: string;
+  functions: LibraryExport[];
+  logic: string;
+}
+
 /** What a bundle has beside its system, as the Engineer wrote it. */
 export interface BundleParts {
   things: ThingDraft[];
   tools: ToolDraft[];
+  library?: LibraryDraft;
   goods: unknown[];
 }
 
@@ -156,7 +183,7 @@ function components(v: unknown): Record<string, unknown> | undefined {
 }
 
 /** The parts of a bundle of an answer: one more than each ceiling is kept, so that what is over is said and not cut. */
-export function readBundleParts(r: { things?: unknown; tools?: unknown; pack?: unknown }): BundleParts {
+export function readBundleParts(r: { things?: unknown; tools?: unknown; pack?: unknown; library?: unknown }): BundleParts {
   const list = (v: unknown, most: number): Record<string, unknown>[] => (Array.isArray(v) ? v : []).filter(isRecord).slice(0, most + 1);
   return {
     things: list(r.things, BUNDLE_LIMITS.things).map((t) => ({
@@ -184,13 +211,21 @@ export function readBundleParts(r: { things?: unknown; tools?: unknown; pack?: u
       panels: json(t.panels_json ?? t.panels),
     })),
     goods: list(r.pack, BUNDLE_LIMITS.goods),
+    ...libraryOf(r.library),
   };
+}
+
+/** The library of an answer (T789); an empty one, which a model may give for a field it does not need, is none. */
+function libraryOf(raw: unknown): { library?: LibraryDraft } {
+  if (!isRecord(raw) || !said(raw.logic, 1)) return {};
+  const functions = (Array.isArray(raw.functions) ? raw.functions : []).filter(isRecord).map((f) => ({ name: said(f.name, 40), args: said(f.args, 200), returns: said(f.returns, 200), doc: said(f.doc, 200) }));
+  return { library: { name: said(raw.name, 40).replace(/^lib\./, ''), description: said(raw.description, 300), functions, logic: lua(raw.logic) } };
 }
 
 /** A module of a bundle as the kernel made it. */
 export interface BundleModule {
   id: string;
-  part: 'system' | 'thing' | 'tool' | 'pack';
+  part: 'system' | 'thing' | 'tool' | 'pack' | 'library';
   manifest: Manifest;
   /** Its `logic.lua`; a pack has none. */
   logic?: string;
@@ -226,7 +261,7 @@ export interface BundleWorld {
   /** What a slot may accept that some item of the world answers to: the places, the categories and the tags of its items. */
   fits: ReadonlySet<string>;
   /** The validator on a forged module (`Validator.validateForged`); `bare`: a system whose way in is another module of its bundle. */
-  validate(manifest: Manifest, logic: string, opts: { system?: boolean; bare?: boolean }): string[];
+  validate(manifest: Manifest, logic: string, opts: { system?: boolean; bare?: boolean; library?: boolean; libraries?: readonly KnownLibrary[] }): string[];
   /** The validator on a manifest alone (`Validator.parseManifest`). */
   manifestErrors(manifest: Manifest): string[];
   /** What a text of the world says that breaks the fourth wall, by the words the kernel knows (`metaBreak`), or undefined. */
@@ -247,6 +282,7 @@ function systemManifest(id: string, bundle: string, d: BundleDraft, logic: strin
     bundle,
     ...(d.events.length ? { events: d.events } : {}),
     ...(readsAim(logic) ? { aim: true } : {}),
+    ...(librariesIn(logic).length ? { uses: librariesIn(logic) } : {}),
     ...(panel ? { ui: panel } : {}),
   };
 }
@@ -373,6 +409,22 @@ export function checkBundle(d: BundleDraft, world: BundleWorld): CheckedBundle {
     modules.push({ id: pid, part: 'pack', manifest: { id: pid, name: d.name, kind: 'data', version: '0.1.0', origin: 'agente', description: d.description, bundle, items: goods } });
   }
 
+  // The library (T789): its id is the name its modules call it by, so one the world has already goes back too.
+  const libraries: KnownLibrary[] = [];
+  if (d.library) {
+    const l = d.library;
+    const lid = LIBRARY_PREFIX + l.name;
+    if (taken.has(lid)) errors.push(`il mondo ha già «${lid}»: dai alla libreria un altro nome`);
+    else {
+      taken.add(lid);
+      const code = l.logic.endsWith('\n') ? l.logic : `${l.logic}\n`;
+      const manifest: Manifest = { id: lid, name: l.name, kind: 'library', version: '0.1.0', origin: 'agente', description: l.description || d.description, logic: 'logic.lua', bundle, exports: l.functions };
+      modules.push({ id: lid, part: 'library', manifest, logic: code });
+      libraries.push(knownLibrary(manifest, code, `modules/${lid}/logic.lua`));
+      if (!modules.some((m) => m.manifest.uses?.includes(lid))) errors.push(`nessun modulo del pacchetto usa la libreria «${lid}»`);
+    }
+  }
+
   if (modules.length > BUNDLE_LIMITS.modules) errors.push(`un pacchetto ha al più ${BUNDLE_LIMITS.modules} moduli, questo ne ha ${modules.length}`);
   const lines = modules.reduce((n, m) => n + (m.logic ? m.logic.trimEnd().split('\n').length : 0), 0);
   if (lines > BUNDLE_LIMITS.lines) errors.push(`un pacchetto ha al più ${BUNDLE_LIMITS.lines} righe di Lua in tutto, questo ne ha ${lines}`);
@@ -380,7 +432,7 @@ export function checkBundle(d: BundleDraft, world: BundleWorld): CheckedBundle {
   // The validator on each (rule 2), as on every module the Forge makes.
   for (const m of modules) {
     if (m.part === 'pack') errors.push(...world.manifestErrors(m.manifest));
-    else errors.push(...world.validate(m.manifest, m.logic!, m.part === 'system' ? { system: true, bare: others > 0 } : {}));
+    else errors.push(...world.validate(m.manifest, m.logic!, m.part === 'system' ? { system: true, bare: others > 0, libraries } : m.part === 'library' ? { library: true } : { libraries }));
   }
   // The references among them (§ 5.6): an id a code names is of the universe or of the bundle.
   const known = new Set([...world.named, ...modules.filter((m) => m.part !== 'pack').map((m) => m.id), ...goods.map((g) => g.id)]);
@@ -404,6 +456,8 @@ export function checkBundle(d: BundleDraft, world: BundleWorld): CheckedBundle {
 export function bundleTexts(b: CheckedBundle): string {
   const out: string[] = [];
   for (const m of b.modules) {
+    // A library is code: nobody in the world reads its name.
+    if (m.part === 'library') continue;
     out.push(m.manifest.name, m.manifest.description ?? '');
     for (const p of panelsOf(m.manifest)) out.push(p.title, ...p.elements.map((e) => e.label ?? ''));
     for (const a of m.manifest.actions ?? []) out.push(a.label);

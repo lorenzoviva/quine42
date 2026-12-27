@@ -12,12 +12,7 @@
 local M = {}
 
 local function smooth(t) return t * t * (3 - 2 * t) end
-local function lerp(a, b, t) return a + (b - a) * t end
-local function clamp(v, lo, hi)
-  if v < lo then return lo end
-  if v > hi then return hi end
-  return v
-end
+local lerp, clamp = lib.lerp, lib.clamp
 local function smoothstep(a, b, v)
   return smooth(clamp((v - a) / (b - a), 0, 1))
 end

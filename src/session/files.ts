@@ -201,7 +201,8 @@ export function playerFiles(files: FileMap): FileMap {
     if (!/^modules\/[^/]+\/manifest\.json$/.test(path)) continue;
     // Unreadable: it is the server's fault, and its text may be anything. The client goes without that module.
     const m = parsed(text);
-    if (!m) continue;
+    // A library (T789) is code the modules call where they run: nothing of it is a client's.
+    if (!m || m.kind === 'library') continue;
     const dir = path.slice(0, -'manifest.json'.length);
     const logic = typeof m.logic === 'string' && PER_WANDERER.has(String(m.id)) && files[dir + m.logic] !== undefined;
     if (logic) out[dir + m.logic] = files[dir + m.logic];

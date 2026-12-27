@@ -168,6 +168,7 @@ export interface MechanicAnswer {
   things?: unknown;
   tools?: unknown;
   pack?: unknown;
+  library?: unknown;
 }
 
 /** An answer of the Engineer as the kernel's draft (T788: a turn of the loop gives the same answer, and is read the same). */

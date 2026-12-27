@@ -531,7 +531,7 @@ export function buildGraph(files: FileMap, chunks: GraphChunk[] = [], speciesOf:
   const pending: Array<() => void> = [];
   for (const [file, m] of manifests) {
     if (m.kind === 'item') itemByName.set(normName(m.name ?? ''), g.add('item', m.id, m.name ?? m.id, file, { categoria: m.tags?.[0] }, true));
-    else if (m.kind !== 'data' && m.kind !== 'generator') g.add('kind', m.id, m.name ?? m.id, file, { kind: m.kind, classe: m.appearance?.class, modello: m.appearance?.model, unico: m.unique || undefined }, true);
+    else if (m.kind !== 'data' && m.kind !== 'generator' && m.kind !== 'library') g.add('kind', m.id, m.name ?? m.id, file, { kind: m.kind, classe: m.appearance?.class, modello: m.appearance?.model, unico: m.unique || undefined }, true);
     for (const it of m.items ?? []) {
       const id = g.add('item', it.id, it.name ?? it.id, file, { categoria: it.category }, true);
       itemByName.set(normName(it.name ?? ''), id);

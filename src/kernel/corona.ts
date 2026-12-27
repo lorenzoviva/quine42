@@ -383,7 +383,8 @@ export function folderOf(path: string): string {
     const p = m[1];
     if (p === 'core') return 'nucleo';
     // The forged mechanics are systems too (T27d): the Archive keeps only unknown prefixes.
-    if (p === 'sys' || p === 'mech') return 'sistemi';
+    // The libraries (T789) stand where the code that calls them does.
+    if (p === 'sys' || p === 'mech' || p === 'lib') return 'sistemi';
     if (p === 'world') return 'luoghi';
     if (p === 'items' || p === 'item') return 'oggetti';
     // The vehicles (T448: the capsule of the seed) are things of the world too.

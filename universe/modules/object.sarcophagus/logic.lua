@@ -12,7 +12,7 @@ local ISCRIZIONI = {
 
 function M.on_act(id, user, action)
   if action ~= "read" then return nil end
-  return ISCRIZIONI[math.floor(hash(id, 7) * #ISCRIZIONI) + 1]
+  return lib.pick(ISCRIZIONI, hash(id, 7))
 end
 
 return M

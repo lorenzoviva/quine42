@@ -44,6 +44,7 @@ import { analyzeSound } from '../mj/soundanalysis';
 import { isPosture } from '../mj/posture';
 import { reservedName } from './paths';
 import { readsAim } from './aim';
+import { LIBRARY_PREFIX, libraryCalls, libraryErrors, libraryReaches, stripLuaText, usesErrors, type KnownLibrary } from './libraries';
 import { BUNDLE_RE, LUA_TABLES, eventErrors, luaApi } from './contract';
 import { CAMPAIGN_FILE, readCampaign } from './campaign';
 import { internalCardsIn, internalEffect, internalFields, internalManifest, internalManifest0_5, internalName, italianName, SOLO_BEFORE_0_4 } from './internalNames';
@@ -79,7 +80,7 @@ import { useError, type UseWorld } from './itemuse';
 import { CLIMB } from './network';
 import { CARRY_LIFT, leaveWords } from './carrier';
 
-const KINDS: ModuleKind[] = ['system', 'entity', 'item', 'player', 'generator', 'data'];
+const KINDS: ModuleKind[] = ['system', 'entity', 'item', 'player', 'generator', 'data', 'library'];
 const LAYERS = ['ground', 'floor', 'wall', 'door', 'liquid', 'vegetation', 'rock'];
 const ID_RE = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+$/;
 /**
@@ -438,25 +439,28 @@ const API_CALL_RE = new RegExp(`\\b(${LUA_TABLES.join('|')})\\s*[.:]\\s*([A-Za-z
 const ASKS_COUNCIL_RE = /\bcouncil\s*[.:]\s*ask\b/;
 const COUNCIL_ANSWER = 'council:answer';
 
-/** Strips Lua comments and string literals before scanning for API calls. */
-const stripLuaText = (logic: string): string => logic.replace(/--\[\[[\s\S]*?\]\]|--[^\n]*/g, '').replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
-
-/** Exact names of calls to nonexistent functions on the API tables (`world.place`, `ecs.move`…; T776). */
-export function unknownApiCalls(logic: string): string[] {
+/** Exact names of calls to nonexistent functions on the API tables (`world.place`, `ecs.move`…; T776). `uses`: the libraries the module finds in `lib` (T789). */
+export function unknownApiCalls(logic: string, uses: readonly string[] = []): string[] {
   const code = stripLuaText(logic);
   const missing = new Set<string>();
   for (const m of code.matchAll(API_CALL_RE)) {
-    if (!LUA_API[m[1]].includes(m[2])) missing.add(`${m[1]}.${m[2]}`);
+    const name = `${m[1]}.${m[2]}`;
+    if (LUA_API[m[1]].includes(m[2]) || (m[1] === 'lib' && (uses.includes(name) || /\blocal\s+lib\b/.test(code)))) continue;
+    missing.add(name);
   }
   return [...missing];
 }
 
 /** Calls to functions that do not exist, or to what the sandbox forbids: caught before anything runs. */
-export function apiErrors(logic: string): string[] {
+export function apiErrors(logic: string, uses: readonly string[] = []): string[] {
   const code = stripLuaText(logic);
   const errors = new Set<string>();
-  for (const name of unknownApiCalls(logic)) {
+  for (const name of unknownApiCalls(logic, uses)) {
     const table = name.split('.')[0];
+    if (table === 'lib') {
+      errors.add(`${name} non è una funzione di lib (${LUA_API.lib.join(', ')}) né una libreria che il modulo usa («uses»${uses.length ? `: ${uses.join(', ')}` : ''})`);
+      continue;
+    }
     errors.add(`${name} non esiste nell'API (disponibili: ${LUA_API[table].join(', ')})`);
   }
   for (const m of code.matchAll(/\b(os|io|debug|package)\s*\.|\b(require|load|loadstring|dofile|setfenv|getmetatable)\s*\(/g)) errors.add(`${m[1] ?? m[2]} non è disponibile nella sandbox`);
@@ -505,6 +509,9 @@ export class Validator {
   /** Called by the validator for every nonexistent API function found in generated Lua (T776, ADR-0419). Set by the kernel. */
   onApiGap?: (name: string, ctx?: ApiGapContext) => void;
 
+  /** A library of the universe by its id (T789), or undefined. Set by the kernel. */
+  libraryOf: (id: string) => KnownLibrary | undefined = () => undefined;
+
   constructor(private sandbox: Sandbox) {}
 
   parseManifest(path: string, src: string): { manifest?: Manifest; errors: string[] } {
@@ -526,6 +533,10 @@ export class Validator {
     if (m.logic !== undefined && typeof m.logic !== 'string') err('logic deve essere un percorso relativo');
     // The events its `on_event` listens to (T773, ADR-0421): of the kernel's closed list, or `lua:<name>` for what a module says.
     if (m.events !== undefined) for (const e of eventErrors(m.events)) err(e);
+    // The libraries its code calls, and those that are one (T789, ADR-0456): functions with no world of their own.
+    if (m.uses !== undefined) for (const e of usesErrors(m.uses)) err(e);
+    if (m.kind === 'library') for (const e of libraryErrors(m)) err(e);
+    else if (m.exports !== undefined || (typeof m.id === 'string' && m.id.startsWith(LIBRARY_PREFIX))) err(`exports e un id ${LIBRARY_PREFIX}<nome> sono di una libreria (kind library)`);
     // Whether its code reads where a wanderer points (T783, ADR-0433).
     if (m.aim !== undefined && typeof m.aim !== 'boolean') err('aim deve essere true o false');
     // The bundle it was written in (T788, ADR-0447): a plain name, the one the kernel gave.
@@ -798,31 +809,70 @@ export class Validator {
   }
 
   /** Checks generated Lua for unknown API calls and sandbox-forbidden names, reporting every nonexistent API function to `onApiGap` (T776). */
-  checkApi(logic: string, ctx?: ApiGapContext): string[] {
+  checkApi(logic: string, ctx?: ApiGapContext, uses: readonly string[] = []): string[] {
     if (this.onApiGap) {
-      for (const name of unknownApiCalls(logic)) this.onApiGap(name, ctx);
+      for (const name of unknownApiCalls(logic, uses)) this.onApiGap(name, ctx);
     }
-    return apiErrors(logic);
+    return apiErrors(logic, uses);
+  }
+
+  /**
+   * What is wrong with the libraries a code uses (T789): one that is not there, one that came in another bundle, a function it does not have.
+   * `more`: those written with it. The libraries found go to `into`, for the dry load.
+   */
+  checkUses(manifest: Pick<Manifest, 'uses' | 'bundle'>, logic: string, more: readonly KnownLibrary[] = [], into: KnownLibrary[] = [], gap?: ApiGapContext): string[] {
+    const errors: string[] = [];
+    for (const id of manifest.uses ?? []) {
+      const lib = more.find((l) => l.id === id) ?? this.libraryOf(id);
+      if (!lib || (lib.bundle !== undefined && lib.bundle !== manifest.bundle)) {
+        errors.push(lib ? `la libreria «${id}» è del pacchetto «${lib.bundle}»: la usano solo i suoi moduli` : `la libreria «${id}» non esiste`);
+        if (!lib) this.onApiGap?.(id, gap);
+        continue;
+      }
+      into.push(lib);
+      const none = libraryCalls(logic, id).filter((f) => !lib.exports.includes(f));
+      if (none.length) errors.push(`${none.map((f) => `${id}.${f}`).join(', ')} non esiste (${id} ha: ${lib.exports.join(', ')})`);
+    }
+    return errors;
+  }
+
+  /** A library that would enter (T789): what its code reaches for is not there, it loads without the Host, its functions are those its manifest says. */
+  validateLibrary(manifest: Manifest, logic: string): string[] {
+    const path = `modules/${manifest.id}/logic.lua`;
+    const errors = [...this.checkLua(path, logic), ...this.checkApi(logic, { module: manifest.id }, libraryReaches(logic).filter((r) => r.startsWith(LIBRARY_PREFIX)))];
+    for (const r of libraryReaches(logic)) errors.push(`${r}: una libreria non vede il mondo né un'altra libreria, riceve valori e ne restituisce`);
+    if (errors.length) return errors;
+    const tried = this.sandbox.probeLibrary({ id: manifest.id, src: logic, path });
+    if ('error' in tried) return [tried.error];
+    const said = (manifest.exports ?? []).map((e) => e.name);
+    for (const f of said) if (!tried.functions.includes(f)) errors.push(`exports dice ${f} ma logic.lua non ha M.${f}`);
+    for (const f of tried.functions) if (!said.includes(f)) errors.push(`logic.lua ha M.${f} ma exports non la dice: nessuno saprebbe che c'è`);
+    return errors;
   }
 
   /**
    * A forged module: manifest shape, Lua that compiles, uses only the API and loads; and what looks like a vehicle is one (T487, ADR-0244:
    * `media` what the world's vehicles move on, the void only in a world of the void).
    */
-  validateForged(manifest: Manifest, logic: string, existingIds: Set<string>, opts: { system?: boolean; bare?: boolean; media?: readonly VehicleMedium[]; gap?: ApiGapContext } = {}): string[] {
+  validateForged(manifest: Manifest, logic: string, existingIds: Set<string>, opts: { system?: boolean; bare?: boolean; library?: boolean; libraries?: readonly KnownLibrary[]; media?: readonly VehicleMedium[]; gap?: ApiGapContext } = {}): string[] {
     const path = `modules/${manifest.id}/manifest.json`;
     const errors = [...this.parseManifest(path, JSON.stringify(manifest)).errors, ...vehicleClaimErrors(manifest, opts.media).map((e) => `${path}: ${e}`)];
     if (existingIds.has(manifest.id)) errors.push(`id già esistente: ${manifest.id}`);
+    // A library only from a bundle (T789): what several modules written together share.
+    if (manifest.kind === 'library' && opts.library) return errors.length ? errors : this.validateLibrary(manifest, logic);
     // Systems only from the Forge of mechanics, and only with a panel (ADR-0028); or without one (`bare`, T788) where what one uses is a
     // thing or a tool of its bundle.
     if (manifest.kind !== 'entity' && manifest.kind !== 'item' && !(opts.system && manifest.kind === 'system' && (manifest.ui || opts.bare))) errors.push(`la Fucina non può creare moduli di tipo ${manifest.kind}`);
     // Its panels (T782, ADR-0430): of the kinds the kernel draws, within its ceilings. Only of what is written now: a universe that exists is read as it is.
     if (manifest.ui !== undefined) errors.push(...panelErrors(manifest.ui).map((e) => `${path}: ${e}`));
     errors.push(...this.checkLua(`modules/${manifest.id}/logic.lua`, logic));
-    errors.push(...this.checkApi(logic, { module: manifest.id, ...opts.gap }));
+    const gap = { module: manifest.id, ...opts.gap };
+    errors.push(...this.checkApi(logic, gap, manifest.uses));
+    const libraries: KnownLibrary[] = [];
+    errors.push(...this.checkUses(manifest, logic, opts.libraries ?? [], libraries, gap));
     if (!errors.length) {
       // Dry load: the chunk must run and return a table, in a VM apart from the live universe.
-      const err = this.sandbox.probe(logic, `modules/${manifest.id}/logic.lua`);
+      const err = this.sandbox.probe(logic, `modules/${manifest.id}/logic.lua`, libraries);
       if (err) errors.push(err);
       // What the manifest says it listens to and what the code hears are one thing (T773): an `on_event` nobody calls, or events nobody hears, would fail in silence.
       else {
