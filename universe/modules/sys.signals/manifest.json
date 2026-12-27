@@ -5,5 +5,86 @@
   "version": "0.1.0",
   "description": "I segnali degli incroci cambiano da sé, a ritmo di mondo: chi va da est a ovest passa, poi aspetta, poi passa chi va da nord a sud. Tutti quelli di un incrocio dicono la stessa cosa, a chiunque guardi.",
   "logic": "logic.lua",
-  "order": 46
+  "order": 46,
+  "cases": [
+    {
+      "title": "Prima gli uni, poi gli altri",
+      "story": "Un segnale a un incrocio: per un po’ passa chi va da est a ovest, poi le lampade avvertono, poi passa chi va da nord a sud e gli altri aspettano.",
+      "terrain": [
+        "ggpgg",
+        "ggpgg",
+        "ppppp",
+        "ggpgg",
+        "ggpgg"
+      ],
+      "entities": [
+        {
+          "module": "object.signal",
+          "x": 1,
+          "y": 1
+        }
+      ],
+      "duration": 22,
+      "watch": [
+        "0:signal.x",
+        "0:signal.y",
+        "0:signal.left",
+        "0:status.text"
+      ],
+      "lines": [
+        33,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43
+      ]
+    },
+    {
+      "title": "I pali di un incrocio dicono la stessa cosa",
+      "story": "Due segnali ai due angoli dello stesso incrocio cambiano insieme: chi guarda l’uno sa che cosa vede chi guarda l’altro.",
+      "terrain": [
+        "ggpgg",
+        "ggpgg",
+        "ppppp",
+        "ggpgg",
+        "ggpgg"
+      ],
+      "entities": [
+        {
+          "module": "object.signal",
+          "x": 1,
+          "y": 1
+        },
+        {
+          "module": "object.signal",
+          "x": -1,
+          "y": -1
+        }
+      ],
+      "duration": 18,
+      "watch": [
+        "0:signal.x",
+        "1:signal.x",
+        "0:signal.y",
+        "1:signal.y"
+      ],
+      "lines": [
+        33,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43
+      ]
+    }
+  ]
 }

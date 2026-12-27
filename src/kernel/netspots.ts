@@ -64,8 +64,8 @@ export const DEFAULT_SPOTS: readonly SpotRule[] = [
   { spot: 'kerb', name: 'road.lamp', every: 8 },
   { spot: 'kerb', name: 'road.furniture', every: 11 },
   // What the list of the universe puts along its streets (T835, streetthings.ts): on the verge of a road, only where people live.
-  { spot: 'kerb', name: 'road.prop', every: 9 },
-  { spot: 'verge', name: 'road.prop', every: 24 },
+  { spot: 'kerb', name: 'road.prop', every: 6 },
+  { spot: 'verge', name: 'road.prop', every: 13 },
   { spot: 'parking', name: 'road.parking', every: 4 },
   { spot: 'trackside', name: 'line.sign', every: 18 },
   // The platforms of a stop (T739, `stationSpots` of stations.ts): one of each on every platform, on the row away from the rails.

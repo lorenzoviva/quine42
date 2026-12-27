@@ -5600,7 +5600,9 @@ export class Kernel {
     for (const n of nodes) if (n.node?.master) this.noteStops(n.x, n.y, n.node);
     const armsAt = (x: number, y: number) => nodes.find((n) => n.x === x && n.y === y)!.arms;
     const { doors, mouths } = seat ? this.spotDoors(ch, result, seat) : { doors: new Set<number>([...result.gates, ...result.lots.flatMap((b) => b.doors)]), mouths: new Set<number>() };
-    const at = seat && nets ? standTiles({ size: S, ground: seat, doors: [...doors, ...mouths] }) : new Map<number, SpotTile>();
+    // The mouth of a lane keeps the kerb before it clear; a front paved all along is no mouth (T739): one gets to it anywhere.
+    const clear = this.platformDoors(plan, doors, mouths);
+    const at = seat && nets ? standTiles({ size: S, ground: seat, doors: clear }) : new Map<number, SpotTile>();
     if (seat && nets) {
       // What the plan put on the spots stays where it is.
       for (const s of readPlanSpots(plan.spots, S) ?? []) if (s.module && !/^(road|line)\.sign$/.test(s.name)) for (const t of [s.tile, ...(s.name === SHELTER_SPOT || /^(river|bank)\./.test(s.name) ? [s.tile - 1, s.tile + 1, s.tile - S, s.tile + S] : [])]) taken.add(t);
@@ -5615,8 +5617,8 @@ export class Kernel {
       const signal = (propForSpot(list, 'road.signal')?.weight ?? (propForSpot(list, 'road.signal') ? 1 : 0)) / PROPS_LIMITS.weight;
       const rules = (n: string) => this.spotRules(n);
       const spots = [
-        ...stationSpots({ size: S, cx: ch.cx, cy: ch.cy, nets, ground: seat, rules, doors: this.platformDoors(plan, doors, mouths) }),
-        ...seatSpots({ size: S, cx: ch.cx, cy: ch.cy, seed, ground: seat, rules, doors: [...doors, ...mouths], corner: (x, y, q) => cornerWork(seed, x, y, q, armsAt(x, y), signal) }),
+        ...stationSpots({ size: S, cx: ch.cx, cy: ch.cy, nets, ground: seat, rules, doors: clear }),
+        ...seatSpots({ size: S, cx: ch.cx, cy: ch.cy, seed, ground: seat, rules, doors: clear, corner: (x, y, q) => cornerWork(seed, x, y, q, armsAt(x, y), signal) }),
       ];
       for (const s of spots) {
         if (taken.has(s.tile)) continue;
@@ -5641,8 +5643,8 @@ export class Kernel {
         }
         const lamp = s.name === 'road.lamp';
         if ((!lamp && s.name !== 'road.furniture' && s.name !== 'road.prop') || (s.name === 'road.furniture' && modules) || this.madeFor(s.name, (m) => this.spotFits(m)).length) continue;
-        // The verge of a road through the fields has nothing; where people live a bench, a trough, with open ground behind.
-        if (s.place === 'verge' && (!lived || !open(s.tile - s.dx - s.dy * S))) continue;
+        // The verge of a road through the fields has nothing; where people live a bench, a trough: who walks there walks the road.
+        if (s.place === 'verge' && !lived) continue;
         const row = (t: WorldProp) => (s.place === 'platform' ? [s.tile] : kerbRow(S, at, s.tile, tilesTaken(t.tiles[0]), taken));
         const thing = lamp ? lit[0] : drawThing(furniture, seed, wx, wy, used, (t) => !!row(t));
         if (!thing) continue;
