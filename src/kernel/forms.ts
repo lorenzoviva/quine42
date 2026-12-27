@@ -189,6 +189,8 @@ export interface ModelInfo {
    * `SculptorSpecialty`; a part without it is the architect's, as every part of the seed was before. Read without trusting it (`partSpecialties`).
    */
   specialty?: string | string[];
+  /** A part that makes an ornament of the houses (T836, ADR-0459): offered only where the request of a building names it. */
+  ornament?: boolean;
   /**
    * A part of the world (T472, ADR-0243): the Sculptor took it from a good model of this universe (or it came with a card that includes it);
    * only the kernel writes it, with an id `part-<words>-<hash>` (`isWorldPart`). It is never written anew nor taken away while a model includes it.

@@ -64,6 +64,7 @@ import { delveModuleErrors } from './delve';
 import { biomeErrors, distributionsErrors, readRole, ROLES, voiceErrors } from './distributions';
 import { SETTINGS_FIELDS } from './settingsdata';
 import { PROPS_FILE, worldPropsFileErrors } from './worldprops';
+import { ORNAMENTS_FILE, worldOrnamentsFileErrors } from './ornaments';
 import { settingErrors, SETTINGS_MODULE } from './themes';
 import { societyErrors } from './societydata';
 import { panelErrors, panelsOf, usesOnUi } from './modulepanel';
@@ -785,6 +786,7 @@ export class Validator {
     if (path === ROLE_INTERIORS_FILE) return roleInteriorsFileErrors(content);
     // The outdoor things of the universe (T834): a list that holds.
     if (path === PROPS_FILE) return worldPropsFileErrors(content);
+    if (path === ORNAMENTS_FILE) return worldOrnamentsFileErrors(content);
     // The index of the models: the role and the weight of a structure (T661), whether it is unique and where it was dressed first (T663), the rest as it was.
     if (path === 'models/index.json') {
       try {

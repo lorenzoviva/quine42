@@ -1,0 +1,32 @@
+<!--
+A chimney with its cap (part-chimney), included after the roof is closed: mark with #70 the square where it ends, 3 to 8 cells a side
+and one layer thick, in the air as high over the roof as it should stand, a cell of air round it and one over it. The shaft #71 comes down
+from it through the air to whatever is under it (a roof of any slope, or the ground: a stack outside a wall, away from doors and windows);
+round its top the cap #72, one cell out and three high, in it the dark mouth #73. Give #71, #72 and #73 your colours.
+
+Alone it builds a block with a step from its origin and a chimney on it, so that it is validated on its own. Written by lab/banco/taglie/parti.mjs (T836; ADR-0182, ADR-0459).
+-->
+<sequence values="BS#70#71#72#73#90" size="19 19 30" symmetry="(xy)" origin="bottom">
+  <color symbol="#70" hidden="True" name="dove finisce il comignolo"/><color symbol="#71" value="7a3b2c" name="canna del comignolo"/>
+  <color symbol="#72" value="4a4a4c" name="cappello del comignolo"/><color symbol="#73" value="1c1a1a" name="bocca del comignolo"/>
+  <color symbol="S" value="8b8478" name="tetto di prova"/><color symbol="#90" hidden="True"/>
+  <!-- 0. Alone (an include has no origin, so from S nothing happens there): a block of 13 × 13 × 8 with a step on half of it, the square 12 over it. -->
+  <all in="SB" out="*S" symmetry="(x)" steps="19"/>
+  <all in="S/B" out="*/S" symmetry="(y)" steps="19"/>
+  <all in="B S" out="S *" steps="30"/>
+  <box at="9 9 0" size="13 13 8" color="#90" on="S"/>
+  <box at="6 9 8" size="7 13 3" color="#90" on="S"/>
+  <box at="9 9 22" size="5 5 1" color="#70" on="S"/>
+  <prl in="S" out="B"/>
+  <prl in="#90" out="S"/>
+
+  <!-- 1. The shaft comes down from the square to what is under it. -->
+  <all in="#70 B" out="* #71"/>
+  <all in="#71 B" out="* #71"/>
+  <!-- 2. The cap round the square, its corners, then one down and one up. -->
+  <prl in="#70B" out="*#72" steps="1"/>
+  <prl in="#70#72/#72B" out="**/*#72" steps="1"/>
+  <all in="#72 B" out="* #72" steps="1"/>
+  <all in="B #72" out="#72 *" steps="1"/>
+  <prl in="#70" out="#73"/>
+</sequence>

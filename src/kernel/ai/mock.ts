@@ -434,7 +434,9 @@ export class MockAiModels implements AiModels, DecisionModels {
         return this.interior((d.catalogue ?? []) as string[]);
       // The outdoor things of a universe (T834): the local models know those its age starts from.
       case 'library.props':
-        return { props: (Array.isArray(d.had) ? (d.start as WorldProp[]).filter((x) => !(d.had as WorldProp[]).some((h) => h.key === x.key) && x.places.some((q) => (d.places as string[]).includes(q))).slice(0, 4) : (d.start ?? [])) as unknown[] };
+        // Its ornaments too (T836), where they are asked: those its age starts from.
+        if (d.alone) return { ornaments: (d.ornaments ?? []) as unknown[] };
+        return { ...(d.ornaments ? { ornaments: d.ornaments as unknown[] } : {}), props: (Array.isArray(d.had) ? (d.start as WorldProp[]).filter((x) => !(d.had as WorldProp[]).some((h) => h.key === x.key) && x.places.some((q) => (d.places as string[]).includes(q))).slice(0, 4) : (d.start ?? [])) as unknown[] };
       // A precinct or a delve (T795): offline the seed's voice its kind is like (`sample`); of a kind the seed has none of, the plainest ground there is.
       case 'genesis.precincts':
       case 'library.precinct':
