@@ -286,7 +286,9 @@ export class ThinClient {
       // A wagon (T511) goes where what carries it is here (`carryHere`), not on its own way.
       if (this.hooks.has(id)) continue;
       const age = this.clock - s.at;
-      const there = coast(s.pose, s.speed, s.turn, Math.min(age, COAST));
+      // What rolls (T833) swings round the axle behind it.
+      const axle = k.axleOf(id);
+      const there = coast(s.pose, s.speed, s.turn, Math.min(age, COAST), axle);
       const now = k.vehiclePose(id);
       // A vehicle whose module this client does not know (yet) is no deck here: it is drawn where the server has it, carried on.
       if (!now) {
@@ -301,7 +303,7 @@ export class ThinClient {
         if (railed.x !== now.x || railed.y !== now.y || railed.heading !== now.heading) k.carryMirrored(id, railed);
         continue;
       }
-      let next = age < COAST ? coast(now, s.speed, s.turn, dt) : now;
+      let next = age < COAST ? coast(now, s.speed, s.turn, dt, axle) : now;
       const ex = there.x - next.x, ey = there.y - next.y, eh = turnBetween(next.heading, there.heading);
       if (Math.hypot(ex, ey) > JUMP || Math.abs(eh) > JUMP_TURN) next = there;
       else {

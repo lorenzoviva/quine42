@@ -15,12 +15,11 @@
 // (`settingsdata.ts`, `ridesOf`); without it, or with one that does not hold, the seed's.
 
 import seedManifest from '../../universe/modules/world.settings/manifest.json';
-import { LINK_WORDS } from './language';
 import type { LineService } from './trains';
 import { themeOfText, WORLD_THEMES, type WorldTheme } from './themes';
 import type { VehicleMedium } from './vehicle';
 import { vehicleMediumIn, worldMedia } from './vehicleclaim';
-import { namesOne, tokensOf, unaccented, type WordsByLanguage } from './wordlists';
+import { headOfName, namesOne, tokensOf, type WordsByLanguage } from './wordlists';
 
 /** A vehicle of a setting (`Manifest.rides`). */
 export interface SettingRide {
@@ -71,15 +70,8 @@ export function settingRides(theme: string | undefined, geography: unknown, ride
   return list.filter((r) => media.includes(r.medium)).slice(0, RIDES_FLOOR);
 }
 
-/**
- * The first words of a name, without accents, before what it belongs to («Motorino rosso del fornaio» → «motorino rosso»): up to the first sign
- * or the first word that links it to something else (`LINK_WORDS`), as long as something stands before and after it.
- */
-export function rideHead(name: string): string {
-  const said = (unaccented(name).split(/[,;:(–—-]/)[0] ?? '').split(/\s+/);
-  const at = said.findIndex((w, i) => i > 0 && i < said.length - 1 && LINK_WORDS.has(w));
-  return (at < 0 ? said : said.slice(0, at)).join(' ');
-}
+/** The first words of the name of a vehicle, before what it belongs to (wordlists.ts). */
+export const rideHead = headOfName;
 
 /** Whether a vehicle of the library (its name and medium) is a vehicle of the setting. */
 export const isRide = (r: SettingRide, v: { name: string; medium: VehicleMedium }): boolean => v.medium === r.medium && (!r.words || namesOne(tokensOf(rideHead(v.name)), r.words));

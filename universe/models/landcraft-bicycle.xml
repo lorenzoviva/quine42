@@ -1,0 +1,97 @@
+<!-- A bicycle of the town, the generic of the bicycles (T833): 1 × 2 tiles, its wheels in line along y and the bar toward large y; one rides astride of the saddle, the hands on the grips. -->
+<sequence values="BPabcdefSHTCKVvLR" size="20 40 30" name="Bicicletta">
+  <color symbol="P" value="d8d2c0" name="vernice"/>
+  <color symbol="a" value="2f3338" name="nero"/>
+  <color symbol="b" value="7fa6bd" name="celeste"/>
+  <color symbol="c" value="b4473a" name="rosso"/>
+  <color symbol="d" value="7c8a5c" name="verde oliva"/>
+  <color symbol="e" value="d2a245" name="giallo ocra"/>
+  <color symbol="f" value="4d6480" name="blu"/>
+  <color symbol="S" value="7a4a2e" area="saddle" name="sella"/>
+  <color symbol="H" value="3a2a20" area="helm" name="manubrio"/>
+  <color symbol="T" value="26282b" name="gomme"/>
+  <color symbol="C" value="b9bec2" name="cerchi e raggi"/>
+  <color symbol="K" value="3d4147" name="ferro"/>
+  <color symbol="V" value="b98f54" name="cesto di vimini"/>
+  <color symbol="v" value="9a7440" name="intreccio"/>
+  <color symbol="L" value="f3ead0" name="fanale"/>
+  <color symbol="R" value="b3322b" name="fanalino"/>
+  <!-- The mudguards over the upper half of the wheels; the wheels, their rims and spokes. -->
+  <ellipsoid at="9 9.5 -1.5" size="1 17 17" color="P"/>
+  <ellipsoid at="9 30.5 -1.5" size="1 17 17" color="P"/>
+  <ellipsoid at="10 9.5 -1.5" size="1 17 17" color="P"/>
+  <ellipsoid at="10 30.5 -1.5" size="1 17 17" color="P"/>
+  <box at="9.5 19.5 0" size="20 40 9" color="B"/>
+  <box at="9.5 36.5 9" size="2 6 3" color="B"/>
+  <ellipsoid at="9 9.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="9 9.5 1" size="1 12 12" color="C"/>
+  <ellipsoid at="9 9.5 2" size="1 10 10" color="B"/>
+  <line at="9 4.5 6.5" to="9 14.5 6.5" r="0" color="C"/>
+  <line at="9 9.5 1.5" to="9 9.5 11.5" r="0" color="C"/>
+  <line at="9 6 3" to="9 13 10" r="0" color="C"/>
+  <line at="9 6 10" to="9 13 3" r="0" color="C"/>
+  <ellipsoid at="10 9.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="10 9.5 1" size="1 12 12" color="C"/>
+  <ellipsoid at="10 9.5 2" size="1 10 10" color="B"/>
+  <line at="10 4.5 6.5" to="10 14.5 6.5" r="0" color="C"/>
+  <line at="10 9.5 1.5" to="10 9.5 11.5" r="0" color="C"/>
+  <line at="10 6 3" to="10 13 10" r="0" color="C"/>
+  <line at="10 6 10" to="10 13 3" r="0" color="C"/>
+  <ellipsoid at="9 30.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="9 30.5 1" size="1 12 12" color="C"/>
+  <ellipsoid at="9 30.5 2" size="1 10 10" color="B"/>
+  <line at="9 25.5 6.5" to="9 35.5 6.5" r="0" color="C"/>
+  <line at="9 30.5 1.5" to="9 30.5 11.5" r="0" color="C"/>
+  <line at="9 27 3" to="9 34 10" r="0" color="C"/>
+  <line at="9 27 10" to="9 34 3" r="0" color="C"/>
+  <ellipsoid at="10 30.5 0" size="1 14 14" color="T"/>
+  <ellipsoid at="10 30.5 1" size="1 12 12" color="C"/>
+  <ellipsoid at="10 30.5 2" size="1 10 10" color="B"/>
+  <line at="10 25.5 6.5" to="10 35.5 6.5" r="0" color="C"/>
+  <line at="10 30.5 1.5" to="10 30.5 11.5" r="0" color="C"/>
+  <line at="10 27 3" to="10 34 10" r="0" color="C"/>
+  <line at="10 27 10" to="10 34 3" r="0" color="C"/>
+  <box at="8 9.5 6" size="1 2 2" color="K"/>
+  <box at="11 9.5 6" size="1 2 2" color="K"/>
+  <box at="8 30.5 6" size="1 2 2" color="K"/>
+  <box at="11 30.5 6" size="1 2 2" color="K"/>
+  <!-- The frame: from the hub behind to the pedals and to the saddle, the two low tubes to the head, the fork. -->
+  <line at="9.5 9.5 6.5" to="9.5 19 4.5" r="0.5" color="P"/>
+  <line at="9.5 9.5 6.5" to="9.5 15 12" r="0.5" color="P"/>
+  <line at="9.5 19 4.5" to="9.5 14 14" r="0.5" color="P"/>
+  <line at="9.5 19 4.5" to="9.5 27 13" r="0.5" color="P"/>
+  <line at="9.5 16.5 9" to="9.5 26.5 16" r="0.5" color="P"/>
+  <line at="9.5 26 19" to="9.5 28 12" r="0.5" color="P"/>
+  <box at="8 28.5 10" size="1 2 3" color="P"/>
+  <box at="11 28.5 10" size="1 2 3" color="P"/>
+  <line at="8 28.5 11" to="8 30.5 6.5" r="0" color="P"/>
+  <line at="11 28.5 11" to="11 30.5 6.5" r="0" color="P"/>
+  <!-- The crank and its pedals, the chain. -->
+  <box at="11 15 4" size="1 9 1" color="K"/>
+  <box at="11 14.5 7" size="1 8 1" color="K"/>
+  <box at="9.5 19 4" size="6 3 2" color="K"/>
+  <box at="7 20 6" size="1 1 1" color="K"/>
+  <box at="6 21 7" size="3 3 1" color="K"/>
+  <box at="12 18 3" size="1 1 1" color="K"/>
+  <box at="13 17 2" size="3 3 1" color="K"/>
+  <!-- The saddle, the bar with its grips, the bell and the lamp; a basket before, a rack and a red lamp behind. -->
+  <box at="9.5 11 14" size="4 3 1" color="S"/>
+  <box at="9.5 12 15" size="6 5 1" color="S"/>
+  <box at="9.5 16 15" size="4 3 1" color="S"/>
+  <box at="9.5 25.5 18" size="2 2 3" color="C"/>
+  <box at="9.5 24.5 20" size="12 2 1" color="H"/>
+  <box at="4.5 21.5 20" size="2 4 1" color="H"/>
+  <box at="14.5 21.5 20" size="2 4 1" color="H"/>
+  <box at="12.5 26 21" size="2 1 1" color="C"/>
+  <box at="9.5 31.5 15" size="8 8 6" color="V"/>
+  <box at="9.5 31.5 16" size="6 6 5" color="B"/>
+  <box at="9.5 31.5 18" size="8 8 1" color="v" on="V"/>
+  <box at="9.5 34.5 12" size="2 2 3" color="L"/>
+  <box at="9.5 6 15" size="4 7 1" color="K"/>
+  <box at="8 4 8" size="1 1 7" color="K"/>
+  <box at="11 4 8" size="1 1 7" color="K"/>
+  <box at="9.5 1.5 13" size="2 2 3" color="R"/>
+  <!-- The paint: the seed chooses one, and it spreads over all of the bodywork. -->
+  <one steps="1"><rule in="P" out="a"/><rule in="P" out="b"/><rule in="P" out="c"/><rule in="P" out="d"/><rule in="P" out="e"/><rule in="P" out="f"/></one>
+  <all symmetry="(xyz)"><rule in="aP" out="*a"/><rule in="bP" out="*b"/><rule in="cP" out="*c"/><rule in="dP" out="*d"/><rule in="eP" out="*e"/><rule in="fP" out="*f"/></all>
+</sequence>

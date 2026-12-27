@@ -10712,7 +10712,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - Dipende da: T830 (gli stessi file: `src/kernel/npc/places.ts`)
 - Esito: pose, posti, gente, menu, mezzi, multigiocatore, Lua e Contratto; ADR-0451, kernel 0.14.71, `docs/architettura/pose.md`; sicurezza: V-081 aggiunta e chiusa. Limiti: chi ha il letto ai piani di sopra dorme per terra (T830), la testa fuori dall'utilitaria è di T833.
 
-### T833 · Un mezzo di terra è un mezzo: la sua classe, la misura vera, il muso in avanti, il posto di guida — `da fare`
+### T833 · Un mezzo di terra è un mezzo: la sua classe, la misura vera, il muso in avanti, il posto di guida — `fatto` (`7327adfd`)
 - Pipeline: claude · sforzo max · stima 4% · approvato · browser · priorità 5
 - Step: 47
 - Confine: kernel (K2 invariante: ciò che sembra un veicolo si guida, regola 10) e Concilio (il Carrozziere scolpisce ciò che va su ruote) → espone: la classe di modello dei mezzi di terra
@@ -10729,6 +10729,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 - **Prima della suite finale** `git merge 3d` nel tuo branch: qui è permesso, in deroga alla regola 1. Due aggiunte nello stesso punto restano entrambe, ciò che è generato si rigenera; versione, ADR e voce di sicurezza sono i primi liberi in quel momento.
 - Quando è fatto: verifica nel browser, test e typecheck verdi; ADR; `veicoli.md`, `markovjunior-modelli.md`, `contratto.md`; righe `CONFINE:` e Sicurezza; commit su `task/T833`.
 - Dipende da: T832
+- Esito: classe `landcraft` con otto generi a misura vera, controlli del modello, guida su ruote, parcheggio che lascia passare, un generico per genere, sezione «Land vehicles» del Carrozziere; kernel 0.14.75, ADR-0453; suite intera e typecheck verdi sull'albero fuso con `3d` e T795. Sei mezzi riscolpiti sull'abbonamento, voti (prima): utilitaria 5 (5), bicicletta 6 (5), Vespa 5 (4), carrozza 6 (6), carretto 6 (6), carro del fieno 7 (6); foto in `docs/catture/T833/`. Manca: ruote e zampe non girano; nei box dei complessi solo bici e moto; autobus solo nei viali, furgone non fra auto in sosta e lampioni; gli altri mezzi dei mondi restano sui generici finché non passa il generatore. Non provato nel gioco: i generici di bici, auto, carro, carrozza, furgone e autobus (test e foto). Sicurezza: nessuna superficie nuova (`kind` è un elenco chiuso verso i client, la portata si allunga solo fino allo scafo, `world.vehicle_set` è più stretto dagli eventi `vehicle:*`).
 
 ### T834 · Gli arredi dei complessi sono del loro mondo, lunghi quanto serve, e sono cose — `fatto` (`41242ca6`)
 - Pipeline: claude · sforzo extra · stima 4% · approvato · browser · priorità 6
@@ -10903,7 +10904,7 @@ La catena dello studio [`docs/design/confine-kernel-universo.md`](../design/conf
 
 
 ### T846 · Il Concilio scrive la grande opera di una terra: una massa col suo ruolo — `da fare`
-- Pipeline: claude · sforzo high · stima 2% · browser · priorità 40
+- Pipeline: claude · sforzo high · stima 2% · approvato · browser · priorità 40
 - Step: 44
 - Confine: compito del Concilio (dati della libreria) → espone: `role` dei quartieri, `typologies`, `wings` e `props` delle masse, `walk`, `entry`, `parapet`, `relief` e `cellar` delle tipologie come facce scritte da un compito
 - Contesto: scollamento del Contratto lasciato aperto da `T837` (ADR-0452, «Conseguenze»: `dossier T837`). Il kernel legge, prova e posa un quartiere che è la grande opera di una terra, una sola per regione; ma nessun compito la scrive: c'è solo il castello di `bricks.aurora`, disegnato a mano dal forte dell'autore. Un mondo che vuole un santuario (`sacred`), un porto (`harbour`) o la fortezza di un'altra epoca non ce l'ha. Precedente per la forma: `T795` (impianti e ipogei).

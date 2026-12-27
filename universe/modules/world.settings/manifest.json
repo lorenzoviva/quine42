@@ -354,6 +354,40 @@
       { "key": "own-water", "medium": "water", "request": "barca con cui la gente di questo mondo va sull’acqua vicina, come la ha il suo tempo" }
     ]
   },
+  "landcraft": {
+    "bicycle": {
+      "model": "landcraft-bicycle",
+      "words": { "it": { "words": ["bicicletta", "biciclette", "bici", "velocipede", "velocipedi", "triciclo", "tricicli", "tandem", "monopattino", "monopattini"] }, "en": { "words": ["bicycle", "bicycles", "bike", "bikes", "velocipede", "velocipedes", "tricycle", "tricycles", "tandem"] } }
+    },
+    "motorbike": {
+      "model": "landcraft-motorbike",
+      "words": { "it": { "words": ["motorino", "motorini", "scooter", "ciclomotore", "ciclomotori", "moto", "motocicletta", "motociclette", "vespa", "vespe", "sidecar"] }, "en": { "words": ["motorbike", "motorbikes", "motorcycle", "motorcycles", "scooter", "scooters", "moped", "mopeds", "sidecar"] } }
+    },
+    "handcart": {
+      "model": "landcraft-handcart",
+      "words": { "it": { "words": ["carretto", "carretti", "carrettino", "carrettini", "carretta", "carrette", "carriola", "carriole", "riscio"] }, "en": { "words": ["handcart", "handcarts", "hand cart", "hand carts", "pushcart", "pushcarts", "barrow", "barrows", "wheelbarrow", "wheelbarrows", "rickshaw", "rickshaws"] } }
+    },
+    "cart": {
+      "model": "landcraft",
+      "words": { "it": { "words": ["carro", "carri", "carrozzone", "carrozzoni", "slitta", "slitte", "biga", "bighe", "biroccio", "birocci", "barroccio", "barrocci"] }, "en": { "words": ["cart", "carts", "wagon", "wagons", "waggon", "waggons", "oxcart", "oxcarts", "sled", "sleds", "sledge", "sledges", "sleigh", "sleighs", "chariot", "chariots"] } }
+    },
+    "carriage": {
+      "model": "landcraft-carriage",
+      "words": { "it": { "words": ["carrozza", "carrozze", "carrozzella", "carrozzelle", "calesse", "calessi", "diligenza", "diligenze", "cocchio", "cocchi", "lando"] }, "en": { "words": ["carriage", "carriages", "coach", "coaches", "stagecoach", "stagecoaches", "buggy", "buggies", "gig", "gigs"] } }
+    },
+    "car": {
+      "model": "landcraft-car",
+      "words": { "it": { "words": ["auto", "automobile", "automobili", "utilitaria", "utilitarie", "macchina", "macchine", "berlina", "berline", "taxi", "jeep", "fuoristrada", "rover", "trattore", "trattori", "motocarro", "motocarri"] }, "en": { "words": ["car", "cars", "automobile", "automobiles", "taxi", "taxis", "taxicab", "taxicabs", "cab", "cabs", "jeep", "jeeps", "rover", "rovers", "tractor", "tractors"] } }
+    },
+    "van": {
+      "model": "landcraft-van",
+      "words": { "it": { "words": ["furgone", "furgoni", "furgoncino", "furgoncini", "camion", "camioncino", "camioncini", "autocarro", "autocarri", "ambulanza", "ambulanze", "camper"] }, "en": { "words": ["van", "vans", "truck", "trucks", "lorry", "lorries", "ambulance", "ambulances", "camper", "campers"] } }
+    },
+    "bus": {
+      "model": "landcraft-bus",
+      "words": { "it": { "words": ["autobus", "corriera", "pullman", "filobus", "torpedone", "torpedoni"] }, "en": { "words": ["bus", "buses", "omnibus", "omnibuses", "trolleybus", "trolleybuses"] } }
+    }
+  },
   "props": {
     "medievale": [
       { "key": "tree", "name": "albero del cortile", "description": "Un albero cresciuto fra le case, con la scorza lisciata da chi ci si appoggia.", "look": "a broad-leaved tree of a village yard, a short trunk and a round crown, no wider than its box", "class": "tree", "places": ["yard", "garden"], "tiles": [1.5, 1.5, 2.5], "weight": 4 },

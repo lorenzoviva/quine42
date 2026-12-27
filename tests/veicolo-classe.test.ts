@@ -48,13 +48,13 @@ describe('the class a vehicle wears (T573)', () => {
   it('on the water only a vessel; on land and in the void never a building one enters', () => {
     expect(vehicleWears('water', 'vessel')).toBe(true);
     for (const cls of ['structure', 'building', 'object', 'furniture', undefined]) expect(vehicleWears('water', cls)).toBe(false);
-    expect(vehicleWears('land', 'furniture')).toBe(true);
-    expect(vehicleWears('land', 'structure')).toBe(false);
+    // By land only what is sculpted as what goes by land (T833): a car drawn as a cupboard was driven sideways.
+    expect(vehicleWears('land', 'landcraft')).toBe(true);
+    for (const cls of ['furniture', 'object', 'structure', 'vessel', 'railcar']) expect(vehicleWears('land', cls), cls).toBe(false);
     expect(vehicleWears('void', 'vessel')).toBe(true);
     expect(vehicleWears('void', 'building')).toBe(false);
     expect(vehicleClassFor('water', 'structure')).toBe('vessel');
-    expect(vehicleClassFor('land', 'structure')).toBe('furniture');
-    expect(vehicleClassFor('land', 'beast')).toBe('beast');
+    for (const cls of ['structure', 'furniture', 'beast', undefined]) expect(vehicleClassFor('land', cls)).toBe('landcraft');
     expect(vehicleClassFor('void', 'structure')).toBe('vessel');
   });
 

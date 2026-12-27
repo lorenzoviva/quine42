@@ -63,7 +63,7 @@ export const regenKind = (mode: RegenMode): string => `rigenera-${mode}`;
  * (ADR-0219): the common house of the lots under 5 tiles and the buildings the modules wear (a newsstand, a well) are buildings one sees, and
  * neapolis kept its handmade ones of T273, drawn as small as a piece of furniture, after its regeneration.
  */
-export const REGEN_CLASSES: readonly string[] = ['furniture', 'structure', 'building', 'person', 'animal', 'beast'];
+export const REGEN_CLASSES: readonly string[] = ['furniture', 'structure', 'building', 'landcraft', 'person', 'animal', 'beast'];
 
 /** The tag the state of before stays under, in the universe's history (the author, 17/11): put once, before the first regeneration. */
 export const BEFORE_REGENERATION = 'prima-della-rigenerazione';
@@ -114,6 +114,8 @@ export interface Wearer {
   strata?: LotStratum[];
   /** A module that is a vehicle (T573): what it moves on, so its model is sculpted again of the class of its medium. */
   vehicle?: VehicleMedium;
+  /** What goes by land (T833): its kind and the model that stands for it, as the `ModelDirector` asks. */
+  land?: SculptRequest['land'];
   /** An outdoor thing of the universe (T834), as its list says it: its measure, its places, whether it gives light. */
   prop?: WorldProp;
 }
@@ -134,7 +136,7 @@ export function wearersOf(k: Kernel, chunks: readonly PlannedChunk[]): Map<strin
     const app = man.appearance;
     // A vehicle of the Council (T573); what is written by hand keeps the class its author gave it.
     const ride = COUNCIL_ORIGINS.has(String(man.origin)) ? vehicleSpecOf(man.vehicle)?.medium : undefined;
-    add(app?.model, { kind: 'module', name: man.name, ...(app?.look ?? man.description ? { look: app?.look ?? man.description } : {}), ...(man.context ? { context: man.context } : {}), ...(sizeOf(app?.size) ? { size: sizeOf(app?.size)!.id } : {}), ...(ride ? { vehicle: ride } : {}) });
+    add(app?.model, { kind: 'module', name: man.name, ...(app?.look ?? man.description ? { look: app?.look ?? man.description } : {}), ...(man.context ? { context: man.context } : {}), ...(sizeOf(app?.size) ? { size: sizeOf(app?.size)!.id } : {}), ...(ride ? { vehicle: ride } : {}), ...(ride === 'land' ? { land: { kind: k.landKindOf(man), like: k.landStandIn(man) } } : {}) });
   }
   for (const d of k.content.items.values()) add(d.model, { kind: 'item', name: d.name, ...(d.look ?? d.description ? { look: d.look ?? d.description } : {}) });
   const S = k.config.chunkSize;
@@ -186,6 +188,9 @@ export function requestOf(id: string, info: ModelInfo, wearers: readonly Wearer[
   if (ride && !vehicleWears(ride, info.class)) return requestOf(id, { ...info, class: vehicleClassFor(ride, info.class) }, wearers);
   const thing = wearers.find((w) => w.prop)?.prop;
   if (thing) return propRequest(id, thing);
+  // What goes by land (T833, ADR-0453): in the box of its kind, whatever size it was sculpted at.
+  const land = wearers.find((w) => w.land);
+  if (land) return { id, nome: land.name, aspetto: land.look ?? land.name, classe: info.class, ...(land.context ? { contesto: land.context } : {}), land: land.land };
   const cls = classOf(info.class);
   const size = sizeOf(info.size)?.id;
   const taglia = size && size !== cls?.taglia ? size : undefined;
@@ -234,10 +239,12 @@ export function requestOf(id: string, info: ModelInfo, wearers: readonly Wearer[
 export function regenerationTargets(k: Kernel, chunks: readonly PlannedChunk[], opts: { classes?: readonly string[]; only?: readonly string[] } = {}): RegenTarget[] {
   const classes = opts.classes ?? REGEN_CLASSES;
   const wearers = wearersOf(k, chunks);
+  /** The class it is sculpted again as: a vehicle's its medium's (T573, T833), whatever it was drawn as; one named is of any class. */
+  const redone = (id: string, info: ModelInfo): string => ((ride) => (ride ? vehicleClassFor(ride, info.class) : info.class))(wearers.get(id)?.find((w) => w.vehicle)?.vehicle);
   const bodies = new Set(k.wandererModels());
   const out: RegenTarget[] = [];
   for (const [id, info] of Object.entries(k.forms.models())) {
-    if (!classes.includes(info.class) || kernelModel(id, info) || bodies.has(id) || typeof info.brought === 'string') continue;
+    if (!(opts.only ? opts.only.includes(id) : classes.includes(redone(id, info))) || kernelModel(id, info) || bodies.has(id) || typeof info.brought === 'string') continue;
     if (opts.only ? !opts.only.includes(id) : !wearers.has(id)) continue;
     if (k.files[`models/${id}.xml`] === undefined) continue;
     const w = wearers.get(id) ?? [];
@@ -257,7 +264,7 @@ export function regenerationTargets(k: Kernel, chunks: readonly PlannedChunk[], 
       out.push({ id: mediumId, info, request: requestOf(mediumId, info, w), wearers: w.length });
     }
   }
-  const rank = (c: string) => classes.indexOf(c);
+  const rank = (c: string) => ((i) => (i < 0 ? classes.length : i))(classes.indexOf(c));
   return out.sort((a, b) => rank(a.info.class) - rank(b.info.class) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
 

@@ -10,7 +10,7 @@
 import type { Schema } from '../ai/models';
 import { MOCK_STRUCTURE_PROGRAM } from '../ai/mockStructure';
 import { analyse, closedRoomErrors, compositionOf, dwellingErrors, habitableErrors, partErrors, varietyError, type Composition } from '../../mj/check';
-import { boxOf, classOf, CLASSES, densityFor, DWELLING, fromMetre, groundJoined, growsByRules, HABITABLE, isDwelling, isFortified, isRailcar, isVessel, partVoxels, PARTS, RAILCAR_ROOM, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, TILE, tilesOf, type AssetClass, type SizeTier } from '../../mj/classes';
+import { boxOf, classOf, CLASSES, densityFor, DWELLING, fromMetre, groundJoined, growsByRules, HABITABLE, isDwelling, isFortified, isLandcraft, isRailcar, isVessel, LANDCRAFT, landcraftOf, landKindOfBox, partVoxels, PARTS, PLAIN_LAND, RAILCAR_ROOM, RARE_SIZES, sizeOf, sizeRank, SIZE_TIERS, TILE, tilesOf, type AssetClass, type LandKind, type SizeTier } from '../../mj/classes';
 import { Mj3Error, type PaletteEntry, type RunResult, type Vec3 } from '../../mj/engine';
 import { compileMjx, hasMapIn, mapsBackToBox, mjxIncludes, type MjxFiles, type MjxModel } from '../../mj/model';
 import { MJ_PALETTE } from '../../mj/palette';
@@ -33,14 +33,16 @@ import { wornErrors, wornSections, type WornZone } from '../../mj/worn';
 import { isWorldPart, partContract, WORLD_PARTS, worldPartsIn } from '../worldparts';
 import type { LotStratum } from '../strata';
 import { OPENING_FILL, type OpeningTags } from '../openings';
+import { LANDCRAFT_LEAST, landcraftErrors, measureLandcraft } from '../landcraft';
 import { carriesLine, measureRailcar, RAILCAR_LEAST, railcarErrors, SILL } from '../railcar';
 import { hash32, hashStr, instanceSeed } from '../rng';
+import { HELM_REACH } from '../vehicle';
 import type { Council } from './council';
 
 export type ModelCategory = 'simple' | 'figure' | 'structure';
 
 export const categoryOf = (cls: AssetClass): ModelCategory =>
-  ['person', 'animal', 'beast'].includes(cls.id) ? 'figure' : ['building', 'monument', 'structure', 'vessel', 'railcar'].includes(cls.id) ? 'structure' : 'simple';
+  ['person', 'animal', 'beast'].includes(cls.id) ? 'figure' : ['building', 'monument', 'structure', 'vessel', 'railcar', 'landcraft'].includes(cls.id) ? 'structure' : 'simple';
 
 export interface SculptorAiModels {
   simple: string;
@@ -181,11 +183,17 @@ export interface SculptRequest {
   light?: boolean;
   /** An opening of the complexes (T725, ADR-0392): its tags, the kernel's (the type, the light, how it opens, the setting), written in its entry. */
   opening?: OpeningTags;
+  /**
+   * What goes by land (T833, ADR-0453): its kind, whose box it is sculpted in and whose way of sitting the checks want; and the model that stands for it
+   * meanwhile (`like`), written by hand in that box, which is its first example.
+   */
+  land?: { kind: LandKind; like?: string };
 }
 
-/** The class of a request, in the box the request says where it says one (`tiles`, T834): everything reads the box from the class. */
-const classFor = (req: Pick<SculptRequest, 'classe' | 'tiles'>): AssetClass => {
+/** The class of a request, in the box the request says where it says one (`tiles`, T834; its kind's, of what goes by land, T833): everything reads the box from the class. */
+const classFor = (req: Pick<SculptRequest, 'classe' | 'tiles' | 'land'>): AssetClass => {
   const cls = classOf(req.classe) ?? classOf('object')!;
+  if (isLandcraft(cls)) return landcraftOf(req.land?.kind);
   return req.tiles && cls.id !== 'structure' ? { ...cls, tiles: [...req.tiles] } : cls;
 };
 
@@ -315,7 +323,7 @@ export const SPECIALTY_CLASSES: Readonly<Record<SculptorSpecialty, readonly stri
   figurist: ['person', 'animal', 'beast'],
   mason: ['building', 'monument', 'structure', 'opening'],
   architect: ['structure'],
-  coachbuilder: ['vessel', 'railcar'],
+  coachbuilder: ['vessel', 'railcar', 'landcraft'],
   actions: [],
 };
 
@@ -338,6 +346,7 @@ const CLASS_SPECIALTY: Readonly<Record<string, SculptorSpecialty>> = {
   opening: 'mason',
   vessel: 'coachbuilder',
   railcar: 'coachbuilder',
+  landcraft: 'coachbuilder',
 };
 
 /**
@@ -494,10 +503,13 @@ const NOT_EXAMPLES = /^(corona-|schermo-|circuito-|part-)/;
  * The classes a class learns from when none of its own models written by hand teaches: a medium structure, whose class grows by rules from
  * Large up, from the buildings.
  */
-const EXAMPLE_FAMILY: Readonly<Record<string, readonly string[]>> = { person: ['person', 'animal'], animal: ['animal', 'person'], beast: ['beast', 'animal'], tree: ['tree', 'bush'], bush: ['bush', 'tree'], rock: ['rock', 'pebble'], pebble: ['pebble', 'rock'], object: ['object', 'furniture'], furniture: ['furniture', 'object'], building: ['building', 'structure'], structure: ['structure', 'building'], monument: ['monument', 'building'], vessel: ['vessel'], railcar: ['railcar'] };
+const EXAMPLE_FAMILY: Readonly<Record<string, readonly string[]>> = { person: ['person', 'animal'], animal: ['animal', 'person'], beast: ['beast', 'animal'], tree: ['tree', 'bush'], bush: ['bush', 'tree'], rock: ['rock', 'pebble'], pebble: ['pebble', 'rock'], object: ['object', 'furniture'], furniture: ['furniture', 'object'], building: ['building', 'structure'], structure: ['structure', 'building'], monument: ['monument', 'building'], vessel: ['vessel'], railcar: ['railcar'], landcraft: ['landcraft'] };
 
-/** What of a request chooses its examples (T467): its id (it is never its own example), its class, its size, whether it is worn. */
-export type ExampleRequest = Pick<SculptRequest, 'classe'> & Partial<Pick<SculptRequest, 'id' | 'taglia' | 'worn'>>;
+/** What of a request chooses its examples (T467): its id (it is never its own example), its class, its size, whether it is worn, which land vehicle it is (T833). */
+export type ExampleRequest = Pick<SculptRequest, 'classe'> & Partial<Pick<SculptRequest, 'id' | 'taglia' | 'worn' | 'land'>>;
+
+/** The box a program's root says, as it writes it (`size="40 80 40"`), or nothing. */
+const rootBox = (xml: string): string | undefined => /\ssize="([^"]*)"/.exec(/<(?!!)[a-z]+\b[^>]*>/i.exec(xml.replace(/<!--[\s\S]*?-->/g, ''))?.[0] ?? '')?.[1]?.trim().replace(/\s+/g, ' ');
 
 /** Ids in a fixed order, the same on every machine (not the locale's). */
 const byId = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
@@ -507,8 +519,8 @@ const byId = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
  * same for the same library, so that the cache keeps them until a better model comes.
  * 1. A model written by hand (its author says so, and it was not brought: the seed's, or one written by hand for the universe) of the
  *    request's class, or of the class beside it if none of its own teaches (`EXAMPLE_FAMILY`): worn first if the request is worn, then one
- *    in the request's box (its size and density: the star of the objects, at 32 voxels a tile, is not), then the generic of the class, then
- *    by id.
+ *    in the request's box (its size and density: the star of the objects, at 32 voxels a tile, is not; of what goes by land its kind's, T833), then
+ *    the generic of the class (of a land vehicle the one that stands for it), then by id.
  * 2. If there is one, the best of the universe of the request's class, size and density, worn if and only if the request is, with a vote of
  *    the Artist of at least `EXAMPLE_SCORE`: the higher vote, then by id; never the same program as the first. A model brought with the
  *    cards (ADR-0170) is one of these by the vote it brought from where it was born, no longer second by being brought.
@@ -524,6 +536,9 @@ export function examplesFor(files: FileMap, request: ExampleRequest | string): s
   const worn = !!req.worn;
   const own = classOf(req.classe);
   const size = (t: unknown) => (own ? (sizeOf(typeof t === 'string' ? t : undefined)?.id ?? own.taglia) : undefined);
+  // What goes by land (T833) has the box of its kind, which its program says: a bus teaches nothing of a bicycle.
+  const landBox = own && isLandcraft(own) ? boxOf(landcraftOf(req.land?.kind)).join(' ') : undefined;
+  const generic = (landBox && req.land?.like) || undefined;
   interface Example {
     id: string;
     info: Partial<ModelInfo>;
@@ -540,14 +555,14 @@ export function examplesFor(files: FileMap, request: ExampleRequest | string): s
     if (isVessel(cls) && !waterlineOf(xml)) continue;
     const isWorn = wornSections(xml).length > 0;
     if (isWorn && !worn) continue;
-    const boxed = !!own && cls.id === own.id && size(info!.size) === size(req.taglia) && vptOf({ class: cls.id, size: info!.size, vpt: info!.vpt }) === densityFor(own, req.taglia);
+    const boxed = !!own && cls.id === own.id && landBox !== undefined ? rootBox(xml) === landBox : !!own && cls.id === own.id && size(info!.size) === size(req.taglia) && vptOf({ class: cls.id, size: info!.size, vpt: info!.vpt }) === densityFor(own, req.taglia);
     all.push({ id, info: info!, xml, worn: isWorn, boxed });
   }
   // 1. Written by hand: of the request's class, or of the first class of its family that has one.
   const byHand = (e: Example) => /mano/.test(typeof e.info.author === 'string' ? e.info.author : '') && typeof e.info.brought !== 'string';
   let first: Example | undefined;
   for (const cls of EXAMPLE_FAMILY[req.classe] ?? [req.classe]) {
-    const rank = (e: Example) => [Number(e.worn === worn), Number(e.boxed), Number(e.id === cls)];
+    const rank = (e: Example) => [Number(e.worn === worn), Number(e.boxed), Number(e.id === (generic ?? cls))];
     const of = all.filter((e) => e.info.class === cls && byHand(e)).sort((a, b) => {
       const [x, y] = [rank(a), rank(b)];
       return y[0] - x[0] || y[1] - x[1] || y[2] - x[2] || byId(a.id, b.id);
@@ -1041,6 +1056,9 @@ function checkOnce(xml: string, cls: AssetClass, taglia: string | undefined, see
     if (isVessel(cls) && !notes.length) notes.push(...vesselNotes(xml, result, model.program.palette, cls, taglia));
     // What runs on rails (T770): within its track, its floor at the platforms and reached from either side, its gates open.
     if (isRailcar(cls) && !notes.length) notes.push(...railcarErrors(measureRailcar(result.grid, model.program.palette, densityFor(cls, taglia), model.actions, seed), densityFor(cls, taglia), carriesLine(cls, taglia)));
+    // What goes by land (T833): along its box and as long as it, a place for who drives it with room for them, its controls before them.
+    const kind = isLandcraft(cls) ? landKindOfBox(box) : undefined;
+    if (kind && !notes.length) notes.push(...landcraftErrors(measureLandcraft(result.grid, model.program.palette, densityFor(cls), kind), densityFor(cls), kind, box));
     let composition: Composition | undefined;
     let cellarOnly = false;
     if (procedural(cls, taglia) && !notes.length) {
@@ -1114,6 +1132,7 @@ export function describe(req: SculptRequest, cls: AssetClass): string {
     strataLine(req, cls),
     isVessel(cls) && vesselLine(cls, req.taglia),
     isRailcar(cls) && railcarLine(cls, req.taglia),
+    isLandcraft(cls) && landcraftLine(req.land?.kind ?? PLAIN_LAND),
     cls.id === 'cover' && COVER_LINE,
     cls.id === 'arm' && ARM_LINE,
     cls.id === 'opening' && OPENING_LINE,
@@ -1277,6 +1296,28 @@ function railcarLine(cls: AssetClass, taglia?: string): string {
     lines.push(
       `Fill at least ${Math.round(RAILCAR_LEAST.fill * 100)}% of the box along y and ${Math.ceil(2 * (RAILCAR_ROOM.half - SILL) * vpt - 1e-6)} voxels across: the next car of its train is coupled where the box ends, and the platforms begin ${Math.round((RAILCAR_ROOM.half - tilesOf(cls, taglia)[0] / 2) * vpt)} voxels past its sides. The floor people stand on covers z=0 to z=${step - 1} (its top ${step} voxels over the rails, the height of the platforms), the underframe and the wheels solid under it, no air down to z=0.`,
       `In the middle of each long side (x=0 and x=${X - 1}) a gate ${Math.ceil(0.6 * vpt)} voxels wide or more, a letter of its own from the floor up, which <action name="open"> turns into a hidden letter and <action name="close"> puts back: the kernel opens the gates at every stop. With them open, one walks in from both sides onto the floor. At least ${Math.ceil(RAILCAR_LEAST.deck * vpt * vpt)} columns of floor where the middle of a body stands (half a body, ${Math.ceil(0.22 * vpt)} voxels, off sides and benches), ${Math.ceil(RAILCAR_LEAST.head * vpt)} voxels free over it, at most ${Math.round(RAILCAR_LEAST.roof * 100)}% of it under a roof: the world is seen from above.`,
+    );
+  return lines.join('\n');
+}
+
+/**
+ * What a land vehicle's request says (T833, ADR-0453): the body at its density, which way it goes, what fills its box, the place of who drives it and its controls, with the
+ * numbers the kernel checks (`landcraftErrors`). The prompt's «Land vehicles» says how; this says how much.
+ */
+function landcraftLine(kind: LandKind): string {
+  const { ride, tiles, hint } = LANDCRAFT[kind], L = LANDCRAFT_LEAST;
+  const [X, Y, Z] = tiles.map((t) => Math.round(t * TILE));
+  const v = (n: number) => Math.round(n * TILE);
+  const lines = [
+    `A vehicle that goes by land (${hint}): a tile is ${TILE} voxels, a person ${Math.ceil(1.5 * TILE)} tall standing, ${v(1.2)} over the seat they sit on. Its box is its true measure, ${tiles.join(' × ')} tiles: write size="${X} ${Y} ${Z}" on the root.`,
+    `It goes toward large y: its front, its lights, its bar or its horse at large y, its tail at y=0, its wheels turning along y (each a disc in the plane y-z, thin along x), never across. It fills at least ${Math.round(L.long * 100)}% of the box along y and ${Math.round(L.wide[ride] * 100)}% across x, and stands on the ground (its wheels touch z=0).`,
+  ];
+  if (ride === 'afoot') lines.push(`Somebody walks behind it, at small y, and pushes: mark with area="helm" the letter of the two grips, at y=0 to ${v(0.3)}, ${v(0.8)} to ${v(1.05)} up, as far apart as two hands (${v(0.5)} to ${v(0.8)}), nothing between them; no seat.`);
+  else if (ride === 'astride') lines.push(`One rides astride of it: mark with area="saddle" the letter of the top of the saddle, ${v(0.45)} to ${v(0.75)} up, narrow (at most ${v(0.45)} across), free over it; and with area="helm" the grips of the bar, before the saddle and within ${HELM_REACH} tiles of it, ${v(0.8)} to ${v(1.1)} up.`);
+  else
+    lines.push(
+      `Who drives it sits ${ride === 'inside' ? 'inside, under the roof' : 'on a bench before its load or its cabin'}, looking at large y: mark with area="driver" the letter of the top of that seat, a flat patch about ${v(0.6)} × ${v(0.5)}, ${v(0.3)} to ${v(L.high)} up, with ${v(L.knees)} voxels empty before it for the legs and at least ${v(L.head)} free over it up to the roof (or the sky); with area="helm" the ${ride === 'inside' ? 'steering wheel' : 'reins or the lever'}, before the seat and within ${HELM_REACH} tiles of it.`,
+      `Every other seat, a flat patch of the letter with area="seat"${ride === 'inside' ? ', with the same room over it; the roof on thin pillars, the windows of a letter with alpha="0.35": who is inside is seen from above and from the sides' : ''}.`,
     );
   return lines.join('\n');
 }

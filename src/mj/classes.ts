@@ -50,6 +50,8 @@ export const CLASSES: AssetClass[] = [
   // What carries people on rails (T770, ADR-0420): long enough for more than one, never past what its track leaves it (`RAILCAR_ROOM`). Its box is the
   // whole car, the bow toward the front; at Medium the cart of a mine.
   { id: 'railcar', taglia: 'large', name: 'carrozza su rotaia', tiles: [1.5, 3.5, 2], minHeight: 0.2, hint: 'what runs on rails: the bow toward the front (large y), a floor at the height of the platforms, a gate on each long side (see «Railcars»)' },
+  // What goes by land (T833, ADR-0453): its box is its kind's (`LANDCRAFT`), never the class's scaled; this is the cart's, for who says no kind.
+  { id: 'landcraft', taglia: 'large', name: 'mezzo di terra', tiles: [2, 4.5, 2], minHeight: 0.5, hint: 'what goes by land, in the box of its kind (a bicycle, a motorbike, a handcart, a cart, a carriage, a car, a van, a bus): the bow toward the front (large y), a place for who drives it (see «Land vehicles»)' },
 ];
 
 /**
@@ -83,6 +85,42 @@ export const VESSEL_TILES: Readonly<Record<SizeTier, [number, number, number]>> 
 
 /** Whether a class is the vessels' (T440): its box is `VESSEL_TILES` at `VESSEL_VPT`, its program has a waterline and the areas of a ship. */
 export const isVessel = (c: Pick<AssetClass, 'id'> | undefined): boolean => c?.id === 'vessel';
+
+/**
+ * How who drives a land vehicle is on it (T833): `astride` of its saddle, the hands on its bar; `inside`, on a seat with the head under the roof (or the
+ * sky); on the `bench` before its load, or its cabin; `afoot`, behind it with the hands on its handles.
+ */
+export type LandRide = 'astride' | 'inside' | 'bench' | 'afoot';
+
+/**
+ * The kinds of what goes by land (T833, ADR-0453) and the box of each, in tiles: across, along its bow, high. From the metre (a tile is about one, a person
+ * 1.5 tall), not from the sizes of D&D: until then a car was a piece of furniture of one or two tiles, smaller than who drove it. A closed list, for a kind is a
+ * measure and a way of sitting; which words of a world are which kind is its own to say (`world.settings → landcraft`).
+ */
+export const LANDCRAFT = {
+  bicycle: { tiles: [1, 2, 1.5], ride: 'astride', hint: 'a bicycle, a velocipede, a tricycle' },
+  motorbike: { tiles: [1, 2, 1.5], ride: 'astride', hint: 'a motorbike, a scooter, a moped' },
+  handcart: { tiles: [1, 2.5, 1.25], ride: 'afoot', hint: 'a handcart, a barrow, a stall on two wheels: somebody walks behind it and pushes' },
+  cart: { tiles: [2, 4.5, 2], ride: 'bench', hint: 'a cart, a wagon, a sledge: an open bed, the driver on a bench before it' },
+  carriage: { tiles: [2, 5, 2.5], ride: 'bench', hint: 'a carriage, a stagecoach, a cab, a gig: the driver on the box, the cabin behind' },
+  car: { tiles: [2, 4, 2], ride: 'inside', hint: 'a car, a taxi, a jeep, a rover, a tractor: the driver inside' },
+  van: { tiles: [2.5, 6, 2.75], ride: 'inside', hint: 'a van, a lorry, an ambulance: the driver inside, the load behind' },
+  bus: { tiles: [3, 8, 3], ride: 'inside', hint: 'a bus of a town or of the country: the driver inside, the seats behind' },
+} as const satisfies Record<string, { tiles: readonly [number, number, number]; ride: LandRide; hint: string }>;
+export type LandKind = keyof typeof LANDCRAFT;
+export const LAND_KINDS = Object.keys(LANDCRAFT) as readonly LandKind[];
+export const isLandKind = (v: unknown): v is LandKind => typeof v === 'string' && Object.hasOwn(LANDCRAFT, v);
+/** The kind of a land vehicle nobody says one of: an open cart carries anything, in a world of any age. */
+export const PLAIN_LAND: LandKind = 'cart';
+
+/** Whether a class is the land vehicles' (T833): sculpted by the coachbuilder, checked as what one drives (`src/kernel/landcraft.ts`). */
+export const isLandcraft = (c: Pick<AssetClass, 'id'> | undefined): boolean => c?.id === 'landcraft';
+
+/** The class of the land vehicles in the box of a kind (T833): everything reads the box from the class. */
+export const landcraftOf = (kind: LandKind = PLAIN_LAND): AssetClass => ({ ...CLASSES.find((c) => c.id === 'landcraft')!, tiles: [...LANDCRAFT[kind].tiles] });
+
+/** The kind whose box a grid is (T833), for who has a program and not its kind (a card written by hand): undefined for a box of no kind. */
+export const landKindOfBox = (box: readonly number[]): LandKind | undefined => LAND_KINDS.find((k) => LANDCRAFT[k].tiles.every((t, i) => Math.round(t * TILE) === box[i]));
 
 // The sizes of D&D (ADR-0092), one scale for creatures and structures: the class gives the shape and the box
 // of its usual size, the size scales it. A Medium creature takes one tile, a Large one 2 × 2, a Huge one 3 × 3, a
@@ -142,6 +180,8 @@ export const VESSEL_VPT = STRUCTURE_VPT;
 export function scaledTiles(c: AssetClass, taglia?: string): [number, number, number] {
   // A vessel's boxes are a table of their own (T440): long, not squares.
   if (isVessel(c)) return [...VESSEL_TILES[sizeOf(taglia)?.id ?? c.taglia]];
+  // Nor does a land vehicle's scale (T833): its kind says how large it is.
+  if (isLandcraft(c)) return [...c.tiles];
   const to = sizeOf(taglia), from = sizeOf(c.taglia)!;
   if (!to || to.id === from.id) return c.tiles;
   const k = to.scala / from.scala;
@@ -220,6 +260,8 @@ export const groundJoined = (c: AssetClass, taglia?: string): boolean => growsBy
  */
 export function densityFor(c: AssetClass, taglia?: string): number {
   if (isVessel(c)) return VESSEL_VPT;
+  // A land vehicle at the grain of who is in it (T833), whatever its kind: a bus is 160 voxels long.
+  if (isLandcraft(c)) return TILE;
   if (fromMetre(c, taglia)) return STRUCTURE_VPT;
   const tiles = tilesOf(c, taglia);
   if (growsByRules(c, taglia)) return Math.min(STRUCTURE_VPT, Math.floor(STRUCTURE_SIDE / Math.max(...tiles)));

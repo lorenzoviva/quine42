@@ -1,0 +1,186 @@
+<!-- A closed carriage with its horse, the generic of the carriages (T833): 2 × 5 tiles, the horse toward large y; who drives sits on the box before the cabin, who goes with them inside. -->
+<sequence values="BPbcdfNGFSDAaHCLKOoIJqQhMUEX" size="40 100 50" name="Carrozza">
+  <color symbol="P" value="2f3338" name="vernice"/>
+  <color symbol="b" value="2e4a45" name="verde bottiglia"/>
+  <color symbol="c" value="6b2830" name="vinaccia"/>
+  <color symbol="d" value="2c2f35" name="nero"/>
+  <color symbol="f" value="2f4560" name="blu notte"/>
+  <color symbol="N" value="3b3a3c" name="tetto"/>
+  <color symbol="G" value="a9cdd8" alpha="0.35" name="vetri"/>
+  <color symbol="F" value="5a4636" name="pavimento"/>
+  <color symbol="S" value="7d2f35" name="velluto"/>
+  <color symbol="D" value="8a3a3e" area="driver" name="cassetta di chi guida"/>
+  <color symbol="A" value="87363b" area="seat" name="posti dei passeggeri"/>
+  <color symbol="a" value="86383c" area="seat" name="posto a cassetta"/>
+  <color symbol="H" value="c9a24a" area="helm" name="appoggio delle redini"/>
+  <color symbol="C" value="c39a45" name="ottone"/>
+  <color symbol="L" value="f0dfae" name="lanterne"/>
+  <color symbol="K" value="1d1f22" name="fessure degli sportelli"/>
+  <color symbol="O" value="9a6f42" name="assi"/>
+  <color symbol="o" value="7a5431" name="assi scure e telaio"/>
+  <color symbol="I" value="4a4b4d" name="ferro"/>
+  <color symbol="J" value="6e4526" name="ruote"/>
+  <color symbol="q" value="7a4a2c" name="manto"/>
+  <color symbol="Q" value="7a4a2c" part="leg" name="zampe"/>
+  <color symbol="h" value="7a4a2c" part="head" name="testa"/>
+  <color symbol="M" value="2b201a" name="criniera e coda"/>
+  <color symbol="U" value="3a332e" part="leg" name="zoccoli e stinchi"/>
+  <color symbol="E" value="1a1512" part="head" name="occhi e muso"/>
+  <color symbol="X" value="3a2a20" name="finimenti, redini e baule"/>
+  <!-- The frame under it, the two axles. -->
+  <box at="19.5 29.5 10" size="16 52 3" color="I"/>
+  <box at="19.5 12.5 10" size="34 2 2" color="I"/>
+  <box at="19.5 45.5 7" size="34 2 2" color="I"/>
+  <box at="19.5 45.5 9" size="10 6 1" color="I"/>
+  <!-- The cabin: the box with its rounded foot, a belt of brass, panes over it, the roof that juts out. -->
+  <box at="19.5 22.5 13" size="26 36 28" color="P"/>
+  <box at="19.5 5.5 13" size="26 2 2" color="B"/>
+  <box at="19.5 39.5 13" size="26 2 2" color="B"/>
+  <box at="19.5 22.5 15" size="22 32 26" color="B"/>
+  <box at="19.5 22.5 14" size="24 34 1" color="F"/>
+  <box at="19.5 22.5 24" size="26 36 1" color="C" on="P"/>
+  <box at="7.5 12.5 26" size="2 8 12" color="G"/>
+  <box at="31.5 12.5 26" size="2 8 12" color="G"/>
+  <box at="7.5 23.5 26" size="2 10 12" color="G"/>
+  <box at="31.5 23.5 26" size="2 10 12" color="G"/>
+  <box at="7.5 34 26" size="2 7 12" color="G"/>
+  <box at="31.5 34 26" size="2 7 12" color="G"/>
+  <box at="19.5 5.5 28" size="14 2 9" color="G"/>
+  <box at="19.5 39.5 28" size="18 2 10" color="G"/>
+  <box at="19.5 23 41" size="28 39 2" color="N"/>
+  <box at="19.5 23 43" size="24 35 1" color="N"/>
+  <box at="7 18 15" size="1 1 10" color="K"/>
+  <box at="32 18 15" size="1 1 10" color="K"/>
+  <box at="7 29 15" size="1 1 10" color="K"/>
+  <box at="32 29 15" size="1 1 10" color="K"/>
+  <box at="6 26.5 21" size="1 2 2" color="C"/>
+  <box at="33 26.5 21" size="1 2 2" color="C"/>
+  <!-- Inside, two benches face each other; behind, the trunk with its straps. -->
+  <box at="19.5 10.5 15" size="22 8 1" color="S"/>
+  <box at="19.5 10.5 16" size="22 8 1" color="A"/>
+  <box at="19.5 7 17" size="22 1 14" color="S"/>
+  <box at="19.5 34.5 15" size="22 8 1" color="S"/>
+  <box at="19.5 34.5 16" size="22 8 1" color="A"/>
+  <box at="19.5 38 17" size="22 1 14" color="S"/>
+  <box at="19.5 2.5 13" size="18 4 10" color="X"/>
+  <box at="14.5 2.5 13" size="2 4 10" color="C"/>
+  <box at="24.5 2.5 13" size="2 4 10" color="C"/>
+  <!-- The box of who drives: the seat and its back, the board for the feet, the rail of the reins, a lantern on each side. -->
+  <box at="19.5 45.5 13" size="22 10 9" color="P"/>
+  <box at="25 47 22" size="11 9 2" color="D"/>
+  <box at="14 47 22" size="11 9 2" color="a"/>
+  <box at="19.5 41.5 22" size="22 2 11" color="S"/>
+  <line at="19.5 52 13" to="19.5 57 16" r="1" color="o"/>
+  <box at="19.5 54.5 13" size="22 6 2" color="o"/>
+  <box at="19.5 58 14" size="22 1 11" color="o"/>
+  <box at="19.5 58 25" size="22 1 2" color="H"/>
+  <box at="6.5 43.5 27" size="4 4 1" color="C"/>
+  <box at="32.5 43.5 27" size="4 4 1" color="C"/>
+  <box at="6.5 43.5 28" size="2 2 5" color="L"/>
+  <box at="32.5 43.5 28" size="2 2 5" color="L"/>
+  <box at="6.5 43.5 33" size="4 4 2" color="C"/>
+  <box at="32.5 43.5 33" size="4 4 2" color="C"/>
+  <!-- Four wheels, the ones behind taller; the shafts to the collar of the horse. -->
+  <ellipsoid at="5 12.5 0" size="1 22 22" color="I"/>
+  <ellipsoid at="5 12.5 1" size="1 20 20" color="J"/>
+  <ellipsoid at="5 12.5 2.5" size="1 17 17" color="B" on="J"/>
+  <line at="5 3 10.5" to="5 22 10.5" r="0" color="J"/>
+  <line at="5 4.5 6" to="5 20.5 15" r="0" color="J"/>
+  <line at="5 7.5 2.5" to="5 17.5 18.5" r="0" color="J"/>
+  <line at="5 12.5 1" to="5 12.5 20" r="0" color="J"/>
+  <line at="5 17 2.5" to="5 8 18.5" r="0" color="J"/>
+  <line at="5 20.5 6" to="5 4.5 15" r="0" color="J"/>
+  <ellipsoid at="5 12.5 8.5" size="1 5 5" color="I"/>
+  <ellipsoid at="4 12.5 0" size="1 22 22" color="I"/>
+  <ellipsoid at="4 12.5 1" size="1 20 20" color="J"/>
+  <ellipsoid at="4 12.5 2.5" size="1 17 17" color="B" on="J"/>
+  <line at="4 3 10.5" to="4 22 10.5" r="0" color="J"/>
+  <line at="4 4.5 6" to="4 20.5 15" r="0" color="J"/>
+  <line at="4 7.5 2.5" to="4 17.5 18.5" r="0" color="J"/>
+  <line at="4 12.5 1" to="4 12.5 20" r="0" color="J"/>
+  <line at="4 17 2.5" to="4 8 18.5" r="0" color="J"/>
+  <line at="4 20.5 6" to="4 4.5 15" r="0" color="J"/>
+  <ellipsoid at="4 12.5 8.5" size="1 5 5" color="I"/>
+  <ellipsoid at="34 12.5 0" size="1 22 22" color="I"/>
+  <ellipsoid at="34 12.5 1" size="1 20 20" color="J"/>
+  <ellipsoid at="34 12.5 2.5" size="1 17 17" color="B" on="J"/>
+  <line at="34 3 10.5" to="34 22 10.5" r="0" color="J"/>
+  <line at="34 4.5 6" to="34 20.5 15" r="0" color="J"/>
+  <line at="34 7.5 2.5" to="34 17.5 18.5" r="0" color="J"/>
+  <line at="34 12.5 1" to="34 12.5 20" r="0" color="J"/>
+  <line at="34 17 2.5" to="34 8 18.5" r="0" color="J"/>
+  <line at="34 20.5 6" to="34 4.5 15" r="0" color="J"/>
+  <ellipsoid at="34 12.5 8.5" size="1 5 5" color="I"/>
+  <ellipsoid at="35 12.5 0" size="1 22 22" color="I"/>
+  <ellipsoid at="35 12.5 1" size="1 20 20" color="J"/>
+  <ellipsoid at="35 12.5 2.5" size="1 17 17" color="B" on="J"/>
+  <line at="35 3 10.5" to="35 22 10.5" r="0" color="J"/>
+  <line at="35 4.5 6" to="35 20.5 15" r="0" color="J"/>
+  <line at="35 7.5 2.5" to="35 17.5 18.5" r="0" color="J"/>
+  <line at="35 12.5 1" to="35 12.5 20" r="0" color="J"/>
+  <line at="35 17 2.5" to="35 8 18.5" r="0" color="J"/>
+  <line at="35 20.5 6" to="35 4.5 15" r="0" color="J"/>
+  <ellipsoid at="35 12.5 8.5" size="1 5 5" color="I"/>
+  <ellipsoid at="5 45.5 0" size="1 16 16" color="I"/>
+  <ellipsoid at="5 45.5 1" size="1 14 14" color="J"/>
+  <ellipsoid at="5 45.5 2.5" size="1 11 11" color="B" on="J"/>
+  <line at="5 39 7.5" to="5 52 7.5" r="0" color="J"/>
+  <line at="5 41 3" to="5 50 12" r="0" color="J"/>
+  <line at="5 45.5 1" to="5 45.5 14" r="0" color="J"/>
+  <line at="5 50 3" to="5 41 12" r="0" color="J"/>
+  <ellipsoid at="5 45.5 6.5" size="1 3 3" color="I"/>
+  <ellipsoid at="4 45.5 0" size="1 16 16" color="I"/>
+  <ellipsoid at="4 45.5 1" size="1 14 14" color="J"/>
+  <ellipsoid at="4 45.5 2.5" size="1 11 11" color="B" on="J"/>
+  <line at="4 39 7.5" to="4 52 7.5" r="0" color="J"/>
+  <line at="4 41 3" to="4 50 12" r="0" color="J"/>
+  <line at="4 45.5 1" to="4 45.5 14" r="0" color="J"/>
+  <line at="4 50 3" to="4 41 12" r="0" color="J"/>
+  <ellipsoid at="4 45.5 6.5" size="1 3 3" color="I"/>
+  <ellipsoid at="34 45.5 0" size="1 16 16" color="I"/>
+  <ellipsoid at="34 45.5 1" size="1 14 14" color="J"/>
+  <ellipsoid at="34 45.5 2.5" size="1 11 11" color="B" on="J"/>
+  <line at="34 39 7.5" to="34 52 7.5" r="0" color="J"/>
+  <line at="34 41 3" to="34 50 12" r="0" color="J"/>
+  <line at="34 45.5 1" to="34 45.5 14" r="0" color="J"/>
+  <line at="34 50 3" to="34 41 12" r="0" color="J"/>
+  <ellipsoid at="34 45.5 6.5" size="1 3 3" color="I"/>
+  <ellipsoid at="35 45.5 0" size="1 16 16" color="I"/>
+  <ellipsoid at="35 45.5 1" size="1 14 14" color="J"/>
+  <ellipsoid at="35 45.5 2.5" size="1 11 11" color="B" on="J"/>
+  <line at="35 39 7.5" to="35 52 7.5" r="0" color="J"/>
+  <line at="35 41 3" to="35 50 12" r="0" color="J"/>
+  <line at="35 45.5 1" to="35 45.5 14" r="0" color="J"/>
+  <line at="35 50 3" to="35 41 12" r="0" color="J"/>
+  <ellipsoid at="35 45.5 6.5" size="1 3 3" color="I"/>
+  <box at="11.5 71 13" size="2 35 2" color="o"/>
+  <box at="27.5 71 13" size="2 35 2" color="o"/>
+  <!-- The horse: the barrel, the chest and the rump, the legs, the neck and the head, the mane and the tail; its collar and its straps. -->
+  <box at="17 64 6" size="3 3 8" color="Q"/>
+  <box at="17 64 0" size="3 3 6" color="U"/>
+  <box at="23 64 6" size="3 3 8" color="Q"/>
+  <box at="23 64 0" size="3 3 6" color="U"/>
+  <box at="17 85 6" size="3 3 8" color="Q"/>
+  <box at="17 85 0" size="3 3 6" color="U"/>
+  <box at="23 85 6" size="3 3 8" color="Q"/>
+  <box at="23 85 0" size="3 3 6" color="U"/>
+  <ellipsoid at="20 75 11" size="11 30 12" color="q"/>
+  <ellipsoid at="20 65 11" size="12 12 13" color="q"/>
+  <ellipsoid at="20 85 11" size="11 11 13" color="q"/>
+  <line at="20 86 20" to="20 92 27" r="2.5" color="q"/>
+  <line at="20 92 29" to="20 97 25" r="2" color="h"/>
+  <box at="20 97.5 23" size="3 2 4" color="E" on="h"/>
+  <box at="18 93.5 28" size="1 2 2" color="E" on="h"/>
+  <box at="22 93.5 28" size="1 2 2" color="E" on="h"/>
+  <box at="18.5 90.5 31" size="2 2 3" color="h"/>
+  <box at="21.5 90.5 31" size="2 2 3" color="h"/>
+  <line at="20 83 24" to="20 90 32" r="0.5" color="M"/>
+  <line at="20 59 21" to="20 58 9" r="1" color="M"/>
+  <box at="20 83.5 11" size="11 2 14" color="X" on="q"/>
+  <box at="20 72.5 11" size="13 2 13" color="X" on="q"/>
+  <line at="14 58 27" to="18 91 27" r="0" color="X"/>
+  <line at="26 58 27" to="22 91 27" r="0" color="X"/>
+  <!-- The paint: the seed chooses one, and it spreads over all of the bodywork. -->
+  <one steps="1"><rule in="P" out="b"/><rule in="P" out="c"/><rule in="P" out="d"/><rule in="P" out="f"/></one>
+  <all symmetry="(xyz)"><rule in="bP" out="*b"/><rule in="cP" out="*c"/><rule in="dP" out="*d"/><rule in="fP" out="*f"/></all>
+</sequence>
