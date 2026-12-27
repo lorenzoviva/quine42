@@ -43,13 +43,13 @@ export const GENERATOR_HISTORY = path.join(STATE_DIR, 'generatore-storia.jsonl')
 /** The generator of this pipeline (`opts` for the tests: another spawn, kill, liveness). */
 export const generatorOf = (opts = {}) => new Generator({ config: CONFIG, stateFile: GENERATOR_STATE, switchFile: GENERATOR_SWITCH, historyFile: GENERATOR_HISTORY, reportFile: REPORT, repo: REPO, logs: LOGS, kill: killTree, isAlive: alive, say, ...opts });
 const RESUME = 'Ti sei fermato in questo punto, riprendi.';
-export const RESUME_STALLED = 'Ti sei fermato sul limite mentre aspettavi un comando in sottofondo o un sottoagente; al reset la pipeline ha fermato il processo di prima (il comando in sottofondo e i sottoagenti di prima sono stati fermati e vanno rilanciati se servono). Controlla lo stato del lavoro e riprendi.';
-export const RESUME_STALLED_NETWORK = 'Ti sei fermato su un errore di rete mentre aspettavi un comando in sottofondo o un sottoagente; al ritorno della rete la pipeline ha fermato il processo di prima (il comando in sottofondo e i sottoagenti di prima sono stati fermati e vanno rilanciati se servono). Controlla lo stato del lavoro e riprendi.';
+export const RESUME_STALLED = 'Ti sei fermato sul limite mentre aspettavi un comando in sottofondo o un sottoagente; al reset la pipeline ha fermato il processo di prima (il comando in sottofondo e i sottoagenti di prima sono stati fermati e vanno rilanciati se servono, ma guarda prima il file di uscita del comando: se è arrivato in fondo, il risultato vale). Controlla lo stato del lavoro e riprendi.';
+export const RESUME_STALLED_NETWORK = 'Ti sei fermato su un errore di rete mentre aspettavi un comando in sottofondo o un sottoagente; al ritorno della rete la pipeline ha fermato il processo di prima (il comando in sottofondo e i sottoagenti di prima sono stati fermati e vanno rilanciati se servono, ma guarda prima il file di uscita del comando: se è arrivato in fondo, il risultato vale). Controlla lo stato del lavoro e riprendi.';
 /** Builds the `--resume` prompt after a background network stall, naming any released turns and commands. */
 export function resumeNetworkPrompt(released = []) {
   const items = released.map((x) => (x.comando ? `turno ${x.kind} (${x.comando})` : `turno ${x.kind}`));
   if (!items.length) return RESUME_STALLED_NETWORK;
-  return `Ti sei fermato su un errore di rete mentre aspettavi un comando in sottofondo o un sottoagente; al ritorno della rete la pipeline ha fermato il processo di prima (sono stati fermati il comando in sottofondo, i sottoagenti di prima e: ${items.join(', ')}; vanno rilanciati se servono). Controlla lo stato del lavoro e riprendi.`;
+  return `Ti sei fermato su un errore di rete mentre aspettavi un comando in sottofondo o un sottoagente; al ritorno della rete la pipeline ha fermato il processo di prima (sono stati fermati il comando in sottofondo, i sottoagenti di prima e: ${items.join(', ')}; vanno rilanciati se servono, ma guarda prima il file di uscita del comando: se è arrivato in fondo, il risultato vale). Controlla lo stato del lavoro e riprendi.`;
 }
 export const CONVERSATION_TAIL_BYTES = 256 * 1024;
 /** Margin after `usageLimit` before waking a Claude task stuck on a background command (+1 min in `usageLimit` → 3 min after `resets 10pm`, 2 min after an epoch). */
@@ -1602,6 +1602,11 @@ export function readFileTail(file, maxBytes = CONVERSATION_TAIL_BYTES) {
   }
 }
 
+function isToolResultUser(entry) {
+  const content = entry?.message?.content;
+  return Array.isArray(content) && content.some((c) => c?.type === 'tool_result');
+}
+
 function lastSyntheticAssistant(text) {
   let lastAssistant;
   for (const raw of String(text ?? '').split(/\r?\n/)) {
@@ -1613,6 +1618,9 @@ function lastSyntheticAssistant(text) {
     if (j.type === 'assistant' && j.message && typeof j.message === 'object') {
       lastAssistant = j;
     } else if (j.type === 'result' && j.is_error === false) {
+      lastAssistant = undefined;
+    } else if (j.type === 'user' && !isToolResultUser(j)) {
+      // A main-conversation user entry (`<task-notification>`, session message, prompt) starts a new turn.
       lastAssistant = undefined;
     }
   }
@@ -1633,8 +1641,9 @@ function lastSyntheticAssistant(text) {
 /**
  * Recognises a Claude CLI session stuck on a usage limit while a background command keeps the process alive (ADR-0418).
  * Reads only the tail text of its `.jsonl`: it is stuck iff the last non-sidechain `assistant` entry was written by the CLI
- * itself (`message.model === "<synthetic>"`), its text passes `usageLimit`, and no model work followed. Never matches model
- * answers or tool results (T423). The reset time is computed from that entry's `timestamp`, never from now.
+ * itself (`message.model === "<synthetic>"`), its text passes `usageLimit`, and no model work or main-conversation `user`
+ * turn (such as `<task-notification>`) followed. Never matches model answers or tool results (T423). The reset time is
+ * computed from that entry's `timestamp`, never from now.
  */
 export function syntheticLimitFromTail(text, { marginMs = stalledLimitMarginMs(), fallbackFrom } = {}) {
   const syn = lastSyntheticAssistant(text);
@@ -1657,7 +1666,7 @@ export function syntheticLimitFromTail(text, { marginMs = stalledLimitMarginMs()
  * Recognises a Claude CLI session stuck on a network error while a background command keeps the process alive (T847).
  * Reads only the tail text of its `.jsonl`: it is stuck iff the last non-sidechain `assistant` entry was written by the CLI
  * itself (`message.model === "<synthetic>"`), its text passes `networkError` (and not `usageLimit`), and no model work
- * followed. Never matches model answers or tool results (T423).
+ * or main-conversation `user` turn followed. Never matches model answers or tool results (T423).
  */
 export function syntheticNetworkFromTail(text, { fallbackFrom } = {}) {
   const syn = lastSyntheticAssistant(text);

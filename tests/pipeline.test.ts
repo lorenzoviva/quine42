@@ -3937,9 +3937,11 @@ describe('limite in sottofondo su Claude (T794, ADR-0418)', () => {
       const file = path.join(dir, 'big.jsonl');
       const filler = JSON.stringify(modelEntry('x'.repeat(2000), new Date(2026, 11, 23, 21, 0, 0).toISOString(), 'u-old'));
       // File più grande del buffer di coda: `readFileTail` legge solo la fine senza caricare tutto.
+      // `tool_result` e `isSidechain` dopo la voce sintetica non tolgono lo stato fermo.
       const limitLine = JSON.stringify(syntheticEntry("You've hit your 5-hour limit · resets 10pm (Europe/Rome)", ts2139, 'u-syn-1'));
-      const bgNotify = JSON.stringify({ type: 'user', timestamp: new Date(2026, 11, 23, 21, 45, 0).toISOString(), message: { role: 'user', content: '<task-notification>still running</task-notification>' } });
-      fs.writeFileSync(file, `${Array.from({ length: 20 }, () => filler).join('\n')}\n${limitLine}\n${bgNotify}\n`);
+      const sidechainUser = JSON.stringify({ type: 'user', isSidechain: true, timestamp: new Date(2026, 11, 23, 21, 45, 0).toISOString(), message: { role: 'user', content: 'subagent turn' } });
+      const bgToolRes = JSON.stringify(toolResultEntry('Command running in background', new Date(2026, 11, 23, 21, 46, 0).toISOString()));
+      fs.writeFileSync(file, `${Array.from({ length: 20 }, () => filler).join('\n')}\n${limitLine}\n${sidechainUser}\n${bgToolRes}\n`);
 
       const hit = S().conversationLimit(file, { tailBytes: 2048 });
       expect(hit).toBeDefined();
@@ -3947,6 +3949,26 @@ describe('limite in sottofondo su Claude (T794, ADR-0418)', () => {
       expect(hit!.dal).toBe(ts2139);
       expect(new Date(hit!.reset)).toEqual(new Date(2026, 11, 23, 22, 1, 0));
       expect(new Date(hit!.riprendiDopo)).toEqual(new Date(2026, 11, 23, 22, 3, 0));
+
+      // T849: voce `user` della conversazione principale dopo quella sintetica (sveglia `<task-notification>`,
+      // messaggio di un'altra sessione, prompt) -> turno nuovo cominciato, non più fermo sul limite.
+      const wakeupNotify = { type: 'user', timestamp: new Date(2026, 11, 23, 21, 50, 0).toISOString(), message: { role: 'user', content: '<task-notification>Command completed</task-notification>' } };
+      expect(S().syntheticLimitFromTail(jsonl(
+        syntheticEntry("You've hit your 5-hour limit · resets 10pm (Europe/Rome)", ts2139, 'u-syn-1'),
+        wakeupNotify,
+      ))).toBeUndefined();
+      expect(S().syntheticLimitFromTail(jsonl(
+        syntheticEntry("You've hit your 5-hour limit · resets 10pm (Europe/Rome)", ts2139, 'u-syn-1'),
+        { type: 'user', timestamp: new Date(2026, 11, 23, 21, 51, 0).toISOString(), message: { role: 'user', content: [{ type: 'text', text: 'Messaggio di altra sessione' }] } },
+      ))).toBeUndefined();
+
+      // Sintetica, sveglia, nuova sintetica -> torna fermo, con la chiave nuova.
+      const reStalled = S().syntheticLimitFromTail(jsonl(
+        syntheticEntry("You've hit your 5-hour limit · resets 10pm (Europe/Rome)", ts2139, 'u-syn-1'),
+        wakeupNotify,
+        syntheticEntry("You've hit your 5-hour limit · resets 10pm (Europe/Rome)", new Date(2026, 11, 23, 21, 52, 0).toISOString(), 'u-syn-2'),
+      ));
+      expect(reStalled).toMatchObject({ chiave: 'u-syn-2' });
 
       // Frase identica scritta dal modello vero → ignorata (T423).
       const fromModel = jsonl(modelEntry("You've hit your 5-hour limit · resets 10pm (Europe/Rome)", ts2139));
@@ -4092,17 +4114,46 @@ describe('limite in sottofondo su Claude (T794, ADR-0418)', () => {
       expect(runs.T772.limiteInCorso).toBeUndefined();
       expect(relaunches).toEqual(['T771']); // T772 mai toccato!
 
-      // 9) Argomenti della ripresa: `--resume` con il prompt che avvisa su comando in sottofondo e sottoagenti fermati.
+      // 9) Argomenti della ripresa: `--resume` con il prompt che avvisa su comando in sottofondo, file di uscita e sottoagenti fermati.
       const args = S().launchArgs({ id: 'T771', provider: 'claude' }, { sessione: sess }, { resume: true, resumePrompt: S().RESUME_STALLED, config });
       expect(args).toContain('--resume');
       expect(args).toContain(sess);
       const pIdx = args.indexOf('-p');
       expect(args[pIdx + 1]).toMatch(/comando in sottofondo/i);
       expect(args[pIdx + 1]).toMatch(/sottoagenti/i);
+      expect(args[pIdx + 1]).toMatch(/file di uscita del comando/i);
 
       // 10) `wakes` non sveglia inutilmente l'orchestratore sul fermo in sottofondo.
       const O = (await import(/* @vite-ignore */ pathToFileURL(path.resolve(__dirname, '../tools/pipeline/orchestra.mjs')).href)) as { wakes(line: string): boolean };
       expect(O.wakes(`[${ts2139}] ${said[0]}`)).toBe(false);
+
+      // 11) T849: turno dei test appena liberato al reset: con sveglia `<task-notification>` già scritta (prima della risposta
+      //     del modello) NON rilancia e toglie il segno; senza sveglia, rilancia come prima.
+      const sessWake = 'sess-t773-wake';
+      const convWake = path.join(proj, `${sessWake}.jsonl`);
+      fs.writeFileSync(convWake, jsonl(syntheticEntry("You've hit your 5-hour limit · resets 10pm (Europe/Rome)", ts2139, 'u-syn-773')));
+      const sessNoWake = 'sess-t774-nowake';
+      const convNoWake = path.join(proj, `${sessNoWake}.jsonl`);
+      fs.writeFileSync(convNoWake, jsonl(syntheticEntry("You've hit your 5-hour limit · resets 10pm (Europe/Rome)", ts2139, 'u-syn-774')));
+      const lockDir = path.join(dir, 'lock');
+      const testAlive = new Set([9001, 9002]);
+      expect(S().tryTurn('test', { chi: 'T773', pid: 9001, comando: 'npm test', arrivo: 100 }, { dir: lockDir, isAlive: (p: number) => testAlive.has(p), nowMs: t2140 }).taken).toBe(true);
+      runs.T773 = { id: 'T773', provider: 'claude', stato: 'in corso', pid: 4004, sessione: sessWake, stima: 1, tentativi: 1, dir };
+      runs.T774 = { id: 'T774', provider: 'claude', stato: 'in corso', pid: 4005, sessione: sessNoWake, stima: 1, tentativi: 1, dir };
+      await S().checkStalledLimits({ ...baseOpts(), lock: lockDir, isAlive: (p: number) => p < 9000 || testAlive.has(p), activeIds: ['T773', 'T774'], budget: budgetOk(), nowMs: t2140 });
+      expect(runs.T773.limiteInCorso?.chiave).toBe('u-syn-773');
+      expect(runs.T774.limiteInCorso?.chiave).toBe('u-syn-774');
+
+      // La suite finisce: rilascia il turno `test` e scrive `<task-notification>` in T773 (nessuna risposta assistant ancora).
+      S().releaseTaskTurns('T773', { dir: lockDir, kill: (p: number) => testAlive.delete(p), isAlive: (p: number) => testAlive.has(p) });
+      fs.appendFileSync(convWake, jsonl({ type: 'user', timestamp: new Date(t2204 - 5_000).toISOString(), message: { role: 'user', content: '<task-notification>suite finished</task-notification>' } }));
+      const wakeRes = await S().checkStalledLimits({ ...baseOpts(), lock: lockDir, activeIds: ['T773', 'T774'], budget: budgetOk(), nowMs: t2204 });
+      expect(wakeRes.actions).toEqual(expect.arrayContaining([
+        { id: 'T773', action: 'cleared' },
+        expect.objectContaining({ id: 'T774', action: 'resumed' }),
+      ]));
+      expect(runs.T773.limiteInCorso).toBeUndefined();
+      expect(relaunches).toEqual(['T771', 'T774']); // T773 non rilanciato, T774 rilanciato come oggi!
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

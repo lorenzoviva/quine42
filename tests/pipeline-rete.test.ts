@@ -36,6 +36,7 @@ type Pipeline = {
   syntheticStallFromTail(text: string, opts?: Record<string, unknown>): Record<string, any> | undefined;
   stalledNetworkLines(runs?: Record<string, any>): string[];
   taskTurns(id: string, opts?: Record<string, unknown>): Array<{ kind: string; pid: number; ruolo: string; comando?: string }>;
+  releaseTaskTurns(id: string, opts?: Record<string, unknown>): Array<{ kind: string; pid: number; ruolo: string; comando?: string }>;
   tryTurn(kind: string, me: { chi: string; pid: number; comando: string; arrivo?: number }, opts?: Record<string, unknown>): { taken: boolean; holder?: any };
   holderOf(kind: string, opts?: Record<string, unknown>): { chi: string; pid: number; comando?: string; dal: string } | undefined;
   checkStalledLimits(opts: Record<string, unknown>): Promise<{ budget: Record<string, any>; actions: Array<{ id: string; action: string; hit?: Record<string, any> }> }>;
@@ -591,11 +592,28 @@ describe('rete in sottofondo su Claude (T847)', () => {
     const hit = P.syntheticNetworkFromTail(jsonl(
       modelEntry('Avvio la preview.', '2026-12-27T09:09:00.000Z', 'u-m0'),
       syntheticEntry(msg, ts, 'u-syn-net'),
-      { type: 'user', timestamp: '2026-12-27T09:11:00.000Z', message: { role: 'user', content: '<task-notification>running</task-notification>' } },
+      { type: 'user', isSidechain: true, timestamp: '2026-12-27T09:10:30.000Z', message: { role: 'user', content: 'subagent turn' } },
+      toolResultEntry('Command running in background', '2026-12-27T09:11:00.000Z'),
     ));
     expect(hit).toMatchObject({ chiave: 'u-syn-net', dal: ts, motivo: 'certificato/SSL' });
     expect(P.syntheticLimitFromTail(jsonl(syntheticEntry(msg, ts, 'u-syn-net')))).toBeUndefined();
     expect(P.syntheticStallFromTail(jsonl(syntheticEntry(msg, ts, 'u-syn-net')))).toMatchObject({ tipo: 'rete', chiave: 'u-syn-net' });
+
+    // T849: voce `user` della conversazione principale dopo quella sintetica (`<task-notification>`, messaggio di altra
+    // sessione, prompt) -> il turno nuovo è cominciato, non più fermo.
+    const wakeupNotify = { type: 'user', timestamp: '2026-12-27T09:12:00.000Z', message: { role: 'user', content: '<task-notification>Command completed</task-notification>' } };
+    expect(P.syntheticNetworkFromTail(jsonl(syntheticEntry(msg, ts, 'u-syn-net'), wakeupNotify))).toBeUndefined();
+    expect(P.syntheticNetworkFromTail(jsonl(
+      syntheticEntry(msg, ts, 'u-syn-net'),
+      { type: 'user', timestamp: '2026-12-27T09:12:30.000Z', message: { role: 'user', content: 'Prompt successivo' } },
+    ))).toBeUndefined();
+
+    // Sintetica, sveglia, sintetica nuova -> torna fermo, con la chiave nuova.
+    expect(P.syntheticNetworkFromTail(jsonl(
+      syntheticEntry(msg, ts, 'u-syn-net'),
+      wakeupNotify,
+      syntheticEntry(msg, '2026-12-27T09:13:00.000Z', 'u-syn-net-2'),
+    ))).toMatchObject({ chiave: 'u-syn-net-2', dal: '2026-12-27T09:13:00.000Z', motivo: 'certificato/SSL' });
 
     // Stessa frase scritta dal modello o in un tool_result -> ignorata (T423).
     expect(P.syntheticNetworkFromTail(jsonl(modelEntry(msg, ts)))).toBeUndefined();
@@ -610,6 +628,10 @@ describe('rete in sottofondo su Claude (T847)', () => {
     // Il limite continua ad avere precedenza sulla rete.
     const lim = P.syntheticStallFromTail(jsonl(syntheticEntry("You've hit your 5-hour limit · resets 10pm", ts, 'u-lim')));
     expect(lim?.tipo).toBe('limite');
+
+    // Prompt di ripresa: dice di controllare il file di uscita del comando prima di rilanciarlo.
+    expect(P.RESUME_STALLED_NETWORK).toMatch(/file di uscita del comando/i);
+    expect(P.resumeNetworkPrompt([{ kind: 'test', comando: 'npm test' }])).toMatch(/file di uscita del comando/i);
   });
 
   it('segnala una volta, attende rete giù e 3 min di stabilità, lascia finire la suite fino a 2h, riprende preview/sconosciuto liberando il turno e notando il riavvio', async () => {
@@ -784,6 +806,78 @@ describe('rete in sottofondo su Claude (T847)', () => {
     });
     expect(rWait.actions).toEqual([expect.objectContaining({ id: 'T840', action: 'waiting_background_turn' })]);
     expect(relaunched).toEqual([]);
+  });
+
+  it('T849: turno dei test appena liberato e sveglia già scritta -> nessun rilancio e segno tolto; senza sveglia, rilancio di oggi', async () => {
+    const dir = tmp('quine-t849-wake-');
+    const lock = path.join(dir, 'lock');
+    const home = path.join(dir, 'home');
+    const proj = path.join(home, '.claude', 'projects', 'proj-t849');
+    fs.mkdirSync(proj, { recursive: true });
+    fs.mkdirSync(lock, { recursive: true });
+
+    const config = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../tools/pipeline/config.json'), 'utf8'));
+    const t0 = Date.parse('2026-12-27T09:00:00.000Z');
+    const ts0 = new Date(t0).toISOString();
+    const msg = 'API Error: Unable to connect to API: SSL certificate hostname mismatch';
+
+    const convWake = path.join(proj, 's849-wake.jsonl');
+    const convNoWake = path.join(proj, 's849-nowake.jsonl');
+    fs.writeFileSync(convWake, jsonl(syntheticEntry(msg, ts0, 'u-849-wake')));
+    fs.writeFileSync(convNoWake, jsonl(syntheticEntry(msg, ts0, 'u-849-nowake')));
+
+    const runs: Record<string, any> = {
+      T849A: { id: 'T849A', provider: 'claude', stato: 'in corso', pid: 4101, sessione: 's849-wake', stima: 1, tentativi: 1, dir },
+      T849B: { id: 'T849B', provider: 'claude', stato: 'in corso', pid: 4102, sessione: 's849-nowake', stima: 1, tentativi: 1, dir },
+    };
+    const aliveSet = new Set([4101, 4102, 6101]);
+    const isAlive = (pid: number) => aliveSet.has(pid);
+    const kill = (pid: number) => { aliveSet.delete(pid); };
+    expect(P.tryTurn('test', { chi: 'T849A', pid: 6101, comando: 'npm test', arrivo: 100 }, { dir: lock, isAlive, nowMs: t0 }).taken).toBe(true);
+
+    const budget = { claude: { residuo: 90, sessione: 90, letto: ts0, contatori: [{ nome: 'session', finestra: '5h', residuo: 90 }] } };
+    const relaunched: string[] = [];
+    const runCheck = (nowMs: number) => P.checkStalledLimits({
+      runs, activeIds: ['T849A', 'T849B'], budget, config, stateDir: dir, lock, home, nowMs, isAlive,
+      sayFn: () => {}, probe: async () => ({ ok: true }),
+      relaunchRun: async (r: any, { hit }: any) => {
+        delete r.reteInCorso;
+        r.reteRipreso = { chiave: hit.chiave, dal: hit.dal, tentativo: ++r.tentativi };
+        relaunched.push(r.id);
+        return true;
+      },
+    });
+
+    // Rilevamento iniziale (tornataAlle fissata a t0).
+    await runCheck(t0);
+    expect(runs.T849A.reteInCorso?.chiave).toBe('u-849-wake');
+    expect(runs.T849B.reteInCorso?.chiave).toBe('u-849-nowake');
+
+    // La suite finisce poco prima dei 3 minuti: libera il turno `test` e scrive la sveglia `<task-notification>` in T849A.
+    P.releaseTaskTurns('T849A', { dir: lock, kill, isAlive });
+    expect(P.holderOf('test', { dir: lock, isAlive, nowMs: t0 + 3 * M })).toBeUndefined();
+    fs.appendFileSync(convWake, jsonl({
+      type: 'user',
+      timestamp: new Date(t0 + 3 * M - 1_000).toISOString(),
+      message: { role: 'user', content: '<task-notification>suite finished</task-notification>' },
+    }));
+
+    const res = await runCheck(t0 + 3 * M);
+    expect(res.actions).toEqual(expect.arrayContaining([
+      { id: 'T849A', action: 'cleared' },
+      expect.objectContaining({ id: 'T849B', action: 'resumed_network' }),
+    ]));
+    expect(runs.T849A.reteInCorso).toBeUndefined();
+    expect(relaunched).toEqual(['T849B']);
+
+    // Se la sveglia di T849A fallisce di nuovo sulla rete -> torna fermo con la nuova chiave!
+    fs.appendFileSync(convWake, jsonl(syntheticEntry(msg, new Date(t0 + 4 * M).toISOString(), 'u-849-wake-2')));
+    const res2 = await runCheck(t0 + 4 * M);
+    expect(res2.actions).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'T849A', action: 'detected_network' }),
+    ]));
+    expect(runs.T849A.reteInCorso?.chiave).toBe('u-849-wake-2');
+    expect(relaunched).toEqual(['T849B']);
   });
 
   it('prova con processo vero (preview su turno browser, suite su turno test, riavvio di esegui)', async () => {
