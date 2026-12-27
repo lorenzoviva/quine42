@@ -95,13 +95,15 @@ export function ridesErrors(raw: unknown): string[] {
     const keys = new Set<unknown>();
     list.forEach((r, i) => {
       const at = `rides.${id}[${i}]`;
-      if (!isFields(r)) return void errs.push(`${at}: { "key", "medium", "request", "words" }`);
+      if (!isFields(r)) return void errs.push(`${at}: { "key", "medium", "request", "words", "line" }`);
       if (typeof r.key !== 'string' || !goodKey(r.key) || keys.has(r.key)) errs.push(`${at}.key: un nome suo (minuscole, cifre e trattini, 2-32)`);
       keys.add(r.key);
       // Never what runs on rails (ADR-0420): a line of the world asks for its own.
       if (r.medium === 'rail' || !(VEHICLE_MEDIA as readonly unknown[]).includes(r.medium)) errs.push(`${at}.medium: uno tra ${VEHICLE_MEDIA.filter((m) => m !== 'rail').join(', ')}`);
       if (!goodText(r.request, SETTINGS_LIMITS.request)) errs.push(`${at}.request: ciò che si chiede alla Fucina, da 1 a ${SETTINGS_LIMITS.request} caratteri`);
       if (r.words !== undefined) errs.push(...wordsErrors(r.words, `${at}.words`, true));
+      // What carries people along the main roads (T839): one, by land, that its words tell from the others.
+      if (r.line !== undefined && (r.line !== true || r.medium !== 'land' || !r.words || list.some((o, j) => j < i && isFields(o) && o.line === true))) errs.push(`${at}.line: true, per un mezzo di terra solo, con le sue parole`);
     });
     if (errs.length >= MAX_REASONS) break;
   }

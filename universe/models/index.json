@@ -1709,5 +1709,11 @@
   "class": "monument",
   "name": "Insegna della stazione sotto la strada",
   "author": "a mano (Claude Code, T835)"
+ },
+ "street-stop": {
+  "class": "monument",
+  "name": "Palina della fermata",
+  "author": "a mano (Claude Code, T835)",
+  "seeds": 3
  }
 }

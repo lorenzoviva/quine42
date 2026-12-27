@@ -218,7 +218,7 @@ export function saneVehicle(v: Partial<VehicleState> & Record<string, unknown>, 
   v.hull = finite(v.hull) ? within(v.hull, [0, HULL]) : HULL;
   if (typeof v.helm !== 'string' || !v.helm) delete v.helm;
   if (v.bumped !== true) delete v.bumped;
-  if (v.run !== undefined && (spec.medium !== 'rail' || !isRun(v.run))) delete v.run;
+  if (v.run !== undefined && ((spec.medium !== 'rail' && spec.medium !== 'land') || !isRun(v.run))) delete v.run;
   const tr = spec.medium === 'void' ? saneTransit(v.transit, bands) : undefined;
   if (tr) v.transit = Object.assign(v.transit as Transit, tr);
   else delete v.transit;

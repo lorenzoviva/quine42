@@ -124,6 +124,11 @@ export class Made {
     return made.size < most;
   }
 
+  /** Whether `by` made it. */
+  of(by: string, id: number): boolean {
+    return !!this.by.get(by)?.has(id);
+  }
+
   add(by: string, id: number): void {
     const made = this.by.get(by);
     if (made) made.add(id);

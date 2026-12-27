@@ -1,0 +1,25 @@
+{
+  "id": "object.road-stop",
+  "name": "Palina della fermata",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "esempio",
+  "description": "Un palo con la targa di ciò che si ferma qui e la tabella delle corse.",
+  "logic": "logic.lua",
+  "uses": ["lib.line"],
+  "tags": ["fermata"],
+  "context": "fermate lungo le strade maestre",
+  "lore": "Chi aspetta legge la tabella anche quando la sa a memoria.",
+  "appearance": {
+    "model": "street-stop",
+    "class": "monument",
+    "glyph": "¶",
+    "color": "#4f6a5a",
+    "look": "un palo di ferro con una targa smaltata in alto e una tabella sotto"
+  },
+  "physics": { "solid": true, "radius": 0.25 },
+  "actions": [
+    { "id": "hours", "label": "Leggi la tabella delle corse" }
+  ],
+  "spot": ["road.stop"]
+}

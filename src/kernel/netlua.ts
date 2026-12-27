@@ -7,6 +7,7 @@
 // Pure: the tiles of a seat (`seatTiles`), the nearest tile of a net (`nearestOn`), the way along it (`routeOn`, every step within the
 // step: rule 10), the points a ride is given (`readPoints`), why an ask does not come in (`askErrors`). The kernel gives the accessors.
 
+import { LUA_LIMITS } from './contract';
 import { STEP } from './network';
 import { NET_LEVELS, NET_LIMITS, STRIPS, STRIP_TRAITS, WORKS, type GroundWork, type NetLevel, type NetType, type StripKind } from './worldnet';
 import type { PlaceSeat } from './netseat';
@@ -20,6 +21,9 @@ import type { PlaceSeat } from './netseat';
  * (T740: the lift of its mouth, the kerb of the widest section).
  */
 export const NET_LUA = { near: 24, visits: 8192, route: 512, spots: 24, reach: 16, asks: 64, points: 512, speed: 6, maxSpeed: 12, maxLaps: 12, maxLane: 3, off: 1.5, riders: 32, hourly: 4, lift: NET_LIMITS.half } as const;
+
+/** The ceilings of what goes along the roads by itself (T839), as the Contract says them. */
+export const ROADS = LUA_LIMITS.roads;
 
 /** A tile of a net as Lua reads it (`world.net_at`). */
 export interface NetTile {
@@ -182,23 +186,28 @@ function centerRoute(out: Array<{ x: number; y: number }>, at: WayAt): void {
 /** A number of a point read from Lua: a finite number, else undefined. */
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 
+/** A list as Lua gives it (a table counted from 1), at most `most` long: undefined when it is none, or longer. */
+function listIn(raw: unknown, most: number): unknown[] | undefined {
+  let list: unknown[] = [];
+  if (Array.isArray(raw)) list = raw;
+  else if (raw && typeof raw === 'object') {
+    for (let k = 1; k <= most + 1; k++) {
+      const v = (raw as Record<string, unknown>)[String(k)];
+      if (v === undefined) break;
+      list.push(v);
+    }
+  } else return undefined;
+  return list.length <= most ? list : undefined;
+}
+
 /**
  * The points of a way a ride is given (`world.net_ride`): a list of `{x, y}` (or `{x, y}` as `[x, y]`), as `net_route` gives it or as a Lua
  * table spells it (a list, or a table with the keys 1, 2, …); the tiles they name, each beside the one before (the eight around). At most
  * `NET_LUA.points`; undefined where one of them is not a point, two are apart, or there are fewer than two.
  */
 export function readPoints(raw: unknown): Array<[number, number]> | undefined {
-  let list: unknown[];
-  if (Array.isArray(raw)) list = raw;
-  else if (raw && typeof raw === 'object') {
-    list = [];
-    for (let k = 1; k <= NET_LUA.points + 1; k++) {
-      const v = (raw as Record<string, unknown>)[String(k)];
-      if (v === undefined) break;
-      list.push(v);
-    }
-  } else return undefined;
-  if (list.length < 2 || list.length > NET_LUA.points) return undefined;
+  const list = listIn(raw, NET_LUA.points);
+  if (!list || list.length < 2) return undefined;
   const out: Array<[number, number]> = [];
   for (const p of list) {
     if (!p || typeof p !== 'object') return undefined;
@@ -327,4 +336,57 @@ export function readAsks(raw: unknown): NetAsk[] {
     out.push({ id: o.id, net: o.net, from, to, by: o.by, at: o.at });
   }
   return out;
+}
+
+// --- What rolls along the roads by itself (T839, ADR-0459) ----------------------------------------------------------------------------
+
+/** What a module says of a vehicle it sends along a road (`world.net_drive`), read: how fast, how far to the right of the middle, and the rest of `RideAsk` (wheelrides.ts). */
+export interface WheelOptions {
+  speed: number;
+  lane: number;
+  after: boolean;
+  turn: boolean;
+  start: boolean;
+  near: number;
+  wait: number;
+  patience?: number;
+  service: boolean;
+  /** The body that sits at its controls, where it begins. */
+  driver?: number;
+}
+
+/** The options of who is sent along a road, without trusting them (rule 7): undefined when one is not known, or out of the ceilings. */
+export function readWheelOptions(raw: unknown): WheelOptions | undefined {
+  const out: WheelOptions = { speed: NET_LUA.speed, lane: 0, after: false, turn: false, start: false, near: 0, wait: 0, service: false };
+  if (raw === undefined || raw === null) return out;
+  if (typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const most: Readonly<Record<string, readonly [number, number]>> = { speed: [0.2, NET_LUA.maxSpeed], lane: [-NET_LUA.maxLane, NET_LUA.maxLane], near: [0, ROADS.near.value], wait: [0, ROADS.wait.value], patience: [1, ROADS.patience.value] };
+  for (const [k, v] of Object.entries(raw)) {
+    if (k === 'after' || k === 'turn' || k === 'start' || k === 'service') {
+      if (typeof v !== 'boolean') return undefined;
+      out[k] = v;
+    } else if (k === 'driver') {
+      if (typeof v !== 'number' || !Number.isInteger(v)) return undefined;
+      out.driver = v;
+    } else if (Object.hasOwn(most, k)) {
+      if (typeof v !== 'number' || !(v >= most[k][0] && v <= most[k][1])) return undefined;
+      out[k as 'speed' | 'lane' | 'near' | 'wait' | 'patience'] = v;
+    } else return undefined;
+  }
+  return out;
+}
+
+/** The middle of a road as a module gives it, point by point (`{x=, y=}`, any point of the world): undefined when it is not one, or longer than the ceilings. */
+export function readRoadWay(raw: unknown): Array<[number, number]> | undefined {
+  const list = listIn(raw, ROADS.points.value);
+  if (!list || list.length < 2) return undefined;
+  const out: Array<[number, number]> = [];
+  let long = 0;
+  for (const p of list) {
+    const { x, y } = (p && typeof p === 'object' ? p : {}) as { x?: unknown; y?: unknown };
+    if (typeof x !== 'number' || typeof y !== 'number' || !(Math.abs(x) <= 1e7) || !(Math.abs(y) <= 1e7)) return undefined;
+    if (out.length) long += Math.hypot(x - out[out.length - 1][0], y - out[out.length - 1][1]);
+    out.push([x, y]);
+  }
+  return long >= 0.5 && long <= ROADS.way.value ? out : undefined;
 }

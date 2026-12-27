@@ -1,0 +1,20 @@
+{
+  "id": "vehicle.coach",
+  "name": "Diligenza",
+  "kind": "entity",
+  "version": "0.1.0",
+  "origin": "esempio",
+  "description": "La diligenza della linea: va per le strade maestre da una fermata all’altra, col cocchiere a cassetta e due panche dentro.",
+  "context": "strade maestre",
+  "tags": ["linea"],
+  "appearance": {
+    "model": "landcraft-carriage",
+    "class": "landcraft",
+    "glyph": "C",
+    "color": "#7a4a2a",
+    "look": "una carrozza chiusa a quattro ruote, tirata da un cavallo"
+  },
+  "physics": { "solid": true, "radius": 0.5 },
+  "vehicle": { "medium": "land", "kind": "carriage", "speed": 4, "accel": 1.2, "turn": 0.55, "toughness": 1.5 },
+  "spot": ["road.line"]
+}
