@@ -347,7 +347,9 @@ export const WINDING = { newel: 4, tread: 3, back: 16 } as const;
  * three sides; behind it the stair turns half round its newel, a storey a half turn (32 voxels), and comes out on the other half of the landing
  * above: going up one leaves the landing at +x and comes back at -x. Its height at a point is a function of the angle alone, so every line from
  * the newel is level and two voxels side by side are never more than a step apart (the kernel's walk climbs it); a storey over it leaves a
- * body its height. The ground's is solid under the treads. The top is a platform open to the sky round the well of the stair, with its
+ * body its height. Under the ground's treads, where they are high enough that no foot on them is nearer to the floor below, there is a closet nobody
+ * enters, shut by a wall on the landing's side: hollow and with its floor, so that a tower cut over the head of who stands in it shows stone and not the
+ * grass through it. The top is a platform open to the sky round the well of the stair, with its
  * parapet: the lookout of the tower. Its door is the set's (the front as written, the flanks composed by the kernel, planfabric.ts).
  */
 function winding(kind: 'ground' | 'storey' | 'top'): () => Block {
@@ -363,6 +365,14 @@ function winding(kind: 'ground' | 'storey' | 'top'): () => Block {
     }
     // The landing, or the platform.
     b.fill(2, C - 3, 2, back - 1, 0, 1, top ? 'R' : 'k');
+    /** The height of the flight at a column behind the landing. */
+    const height = (x: number, y: number) => 2 + Math.round((H * Math.atan2(y - (back - 0.5), x - (C - 1) / 2)) / Math.PI);
+    // The kernel stands a body on the floor of a column nearest to its feet: the closet only where that is the flight for whoever has the column under them.
+    const closet = (x: number, y: number) => {
+      if (y < back + 2) return false;
+      for (let q = Math.max(back, y - 5); q <= Math.min(C - 3, y + 5); q++) for (let p = Math.max(2, x - 5); p <= Math.min(C - 3, x + 5); p++) if (Math.abs(height(x, y) - height(p, q)) + 3 >= height(p, q)) return false;
+      return true;
+    };
     for (let y = back; y <= C - 3; y++)
       for (let x = 2; x <= C - 3; x++) {
         const dx = x - (C - 1) / 2, dy = y - (back - 0.5);
@@ -370,8 +380,9 @@ function winding(kind: 'ground' | 'storey' | 'top'): () => Block {
           b.fill(x, x, y, y, 0, top ? 7 : H - 1, 'T');
           continue;
         }
-        const up = 2 + Math.round((H * Math.atan2(dy, dx)) / Math.PI);
-        if (!top) b.fill(x, x, y, y, kind === 'ground' ? 0 : up - tread, Math.min(H - 1, up - 1), 'k');
+        const up = height(x, y);
+        if (!top) b.fill(x, x, y, y, kind === 'ground' && !closet(x, y) ? 0 : up - tread, Math.min(H - 1, up - 1), 'k');
+        if (kind === 'ground') b.fill(x, x, y, y, 0, 1, 'k');
         // The end of the flight that comes up from the storey below, past its slab.
         if (kind !== 'ground' && up - H > 0) b.fill(x, x, y, y, Math.max(0, up - H - tread), up - H - 1, 'k');
       }

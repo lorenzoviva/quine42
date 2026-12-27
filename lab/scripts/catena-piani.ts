@@ -27,7 +27,7 @@ const pct = (n: number, d: number) => (d ? `${Math.round((1000 * n) / d) / 10} %
 
 /** The letter of a room on a printed plan. */
 const USE_LETTER: Record<PlanUse, string> = {
-  entrance: 'i', living: 'L', bedroom: 'D', kitchen: 'K', bathroom: 'W', storeroom: 'm', shop: 'P', tavern: 'T', saloon: 'T', bar: 'T', 'dining-hall': 'T', 'hotel-room': 'R', hall: 'h', garage: 'G', fitting: 'F', vending: 'V', worship: 'A', armoury: 'X', dormitory: 'z',
+  entrance: 'i', living: 'L', bedroom: 'D', kitchen: 'K', bathroom: 'W', storeroom: 'm', shop: 'P', tavern: 'T', saloon: 'T', bar: 'T', 'dining-hall': 'T', 'hotel-room': 'R', hall: 'h', garage: 'G', fitting: 'F', vending: 'V', worship: 'A', armoury: 'X', dormitory: 'z', 'great-hall': 'T',
 };
 
 function printPlan(plan: ComplexPlan, letter: (x: number, y: number, z: number) => string): void {

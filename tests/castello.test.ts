@@ -16,7 +16,7 @@ import { onceOnly } from '../src/kernel/complexinterior';
 import { checkPlan, mendWays, outerGround, planErrors, planLibrary, planOf } from '../src/kernel/complexplan';
 import { DISTRIBUTIONS_MODULE, leadingRole, wardOf } from '../src/kernel/distributions';
 import { walkIn } from '../src/kernel/forms';
-import { furnishing, SEED_FURNISHING, SEED_FURNITURE } from '../src/kernel/furniture';
+import { furnishing, isKind, SEED_FURNISHING, SEED_FURNITURE } from '../src/kernel/furniture';
 import { homeUnits } from '../src/kernel/homes';
 import { Kernel } from '../src/kernel/kernel';
 import { apartBuildings, measureMassing, premisesFor, proveMassing } from '../src/kernel/massing';
@@ -465,8 +465,12 @@ describe('le stanze arredate', () => {
     // The runic altar of a sorcerer is no altar of a chapel, the rack of the cellars no rack of arms.
     const kind = (key: string) => SEED_FURNISHING.kinds.find((k) => k.key === key)!;
     expect(kind('altar').once).toBe(true);
-    expect(SEED_FURNISHING.rooms.filter((r) => ['worship', 'armoury', 'dormitory'].includes(r.use ?? '')).map((r) => r.use)).toEqual(['worship', 'armoury', 'dormitory']);
-    expect(furnishing(SEED_FURNITURE.furniture, SEED_FURNITURE.rooms).kinds.filter((k) => k.once).map((k) => k.key)).toEqual(['altar']);
+    const uses = ['worship', 'armoury', 'dormitory', 'great-hall'];
+    expect(SEED_FURNISHING.rooms.filter((r) => uses.includes(r.use ?? '')).map((r) => r.use)).toEqual(uses);
+    // The seed's library has a piece of every kind a castle asks for.
+    const seed = Object.entries(JSON.parse(bundledFiles['models/index.json']) as Record<string, { class?: string; name?: string }>).filter(([, e]) => e.class === 'furniture').map(([id, e]) => ({ id, name: e.name ?? id }));
+    for (const key of ['altar', 'pew', 'throne', 'weapon-rack', 'bed']) expect(seed.some((p) => isKind(kind(key), p)), key).toBe(true);
+    expect(furnishing(SEED_FURNITURE.furniture, SEED_FURNITURE.rooms).kinds.filter((k) => k.once).map((k) => k.key)).toEqual(['altar', 'throne']);
   });
 });
 

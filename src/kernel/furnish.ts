@@ -309,7 +309,7 @@ export function interiorRooms(plan: InteriorPlan, areas: AreaMap = areasOf(plan.
  * The functions a rule that names none never takes (T727): the common hall (a passage), the garage (the vehicle's place), the fitting rooms
  * and the vending machines, which the plan gives since C5 and a rule of «every room» written before would fill with beds.
  */
-export const NAMED_ONLY: ReadonlySet<RoomUse> = new Set<RoomUse>(['hall', 'garage', 'fitting', 'vending', 'worship', 'armoury', 'dormitory']);
+export const NAMED_ONLY: ReadonlySet<RoomUse> = new Set<RoomUse>(['hall', 'garage', 'fitting', 'vending', 'worship', 'armoury', 'dormitory', 'great-hall']);
 
 /** The value most of a list says (the first of two as many), undefined for none. */
 function most<T extends string>(list: ReadonlyArray<T | undefined>): T | undefined {

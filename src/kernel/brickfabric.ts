@@ -185,9 +185,10 @@ export type BuildingUse = (typeof BUILDING_USES)[number];
  * The function of a room (the author's list of 29/11, and the shop of neapolis's ground storeys); and, since the furnishing reads the plan
  * (T727, C5), what the plan of a complex says besides: the common hall and the gallery (`hall`), where a vehicle or a mount stands
  * (`garage`), the fitting rooms of a clothes shop (`fitting`), the vending machines (`vending`); and what a house of many has (T837): the room one
- * prays in (`worship`), the one arms are kept in (`armoury`), the one many sleep in (`dormitory`).
+ * prays in (`worship`), the one arms are kept in (`armoury`), the one many sleep in (`dormitory`), the hall
+ * of whoever rules there (`great-hall`).
  */
-export const ROOM_USES = ['entrance', 'living', 'bedroom', 'kitchen', 'bathroom', 'storeroom', 'shop', 'tavern', 'saloon', 'bar', 'dining-hall', 'hotel-room', 'hall', 'garage', 'fitting', 'vending', 'worship', 'armoury', 'dormitory'] as const;
+export const ROOM_USES = ['entrance', 'living', 'bedroom', 'kitchen', 'bathroom', 'storeroom', 'shop', 'tavern', 'saloon', 'bar', 'dining-hall', 'hotel-room', 'hall', 'garage', 'fitting', 'vending', 'worship', 'armoury', 'dormitory', 'great-hall'] as const;
 export type RoomUse = (typeof ROOM_USES)[number];
 
 /** The functions of a building's rooms a typology says (T593, `TypologySpec.rooms`): on the ground and above, the largest room first. */

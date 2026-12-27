@@ -582,6 +582,14 @@
       "request": "panca di legno di questo mondo, come la fanno il suo tempo e i suoi artigiani, su cui si siede in fila: un mobile da mettere in una sala",
       "words": { "it": { "stems": ["panca", "panche", "inginocchiat"] }, "en": { "stems": ["pew", "bench"] } }
     },
+    "throne": {
+      "uses": ["great-hall"],
+      "essential": ["great-hall"],
+      "used": true,
+      "once": true,
+      "request": "trono di chi comanda in questo mondo, come lo ha il suo tempo, su cui siede nella sala grande: un mobile da mettere contro un muro",
+      "words": { "it": { "words": ["trono", "scranno"] }, "en": { "words": ["throne"] } }
+    },
     "weapon-rack": {
       "uses": ["armoury"],
       "essential": ["armoury"],
@@ -651,6 +659,7 @@
       "things": ["weapon-rack", "shelf", { "it": { "words": ["cassa", "casse"] }, "en": { "words": ["crate", "furniture"] } }]
     },
     "dormitory": { "use": "dormitory", "count": 3, "things": ["bed", "wardrobe", "bed", "bed"] },
+    "great-hall": { "use": "great-hall", "count": 4, "things": ["throne", "table", "pew", "chair", "cupboard", "table", "pew"] },
     "fitting-zone": { "zone": "fitting", "count": 2, "things": ["fitting"] },
     "till-zone": { "zone": "till", "count": 1, "things": ["till", "counter"] },
     "vending-zone": { "zone": "vending", "count": 1, "things": ["vending"] },

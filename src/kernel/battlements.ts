@@ -44,6 +44,9 @@ const at = (bx: number, by: number, d: number, u: number, depth: number): [numbe
 /** The side before a side along its line and the one after it: where `u` goes under 0, where it goes past the bay. */
 const turns = (d: number): [number, number] => (d % 2 === 0 ? [3, 1] : [2, 0]);
 
+/** How thick the skin of what stands out is, its floor and its lid, in voxels: a wall's. */
+const SKIN = 2;
+
 /** How far a side of a bay stands out (`relief`): only toward the land outside every court, where nothing is built. */
 function reliefOf(m: ComplexMassing, outer: ReadonlySet<number>, look: TypologySpec, bx: number, by: number, d: number): number {
   const x = bx + DX[d], y = by + DY[d];
@@ -52,7 +55,9 @@ function reliefOf(m: ComplexMassing, outer: ReadonlySet<number>, look: TypologyS
 
 /**
  * Takes the walls of what says it (`relief`) out of their bays toward the land outside, in place: the outer layer of the wall, with its slits, as
- * many voxels out, from the ground to the slab of its roof; round the corner where two sides stand out.
+ * many voxels out, from the ground to the slab of its roof; round the corner where two sides stand out. A shell (`SKIN`): the outer skin, a floor and a
+ * lid, hollow between them and the wall, where nobody arrives; so whoever stands inside the tower, with the building cut over their head, sees the
+ * thickness of a stone wall and not the grass through it (what is solid has no face inside).
  */
 export function layRelief(v: ComplexVoxels, m: ComplexMassing, buildings: readonly ComplexBuilding[]): void {
   if (!looksOf(buildings).some((t) => t.relief)) return;
@@ -70,10 +75,14 @@ export function layRelief(v: ComplexVoxels, m: ComplexMassing, buildings: readon
         for (let u = -out[before]; u < C + out[after]; u++) {
           // Round the corner the last column of the wall goes on.
           const [sx, sy] = at(c.x, c.y, d, Math.max(0, Math.min(C - 1, u)), 0);
+          // The skin at the ends of the strip: where the side beside it does not stand out, its last columns; round a corner, the corner's own.
+          const end = u < (out[before] ? SKIN - out[before] : SKIN) || u >= C + (out[after] ? out[after] - SKIN : -SKIN);
           for (let o = 1; o <= out[d]; o++) {
             const [x, y] = at(c.x, c.y, d, u, -o);
             if (x < 0 || y < 0 || x >= g.X || y >= g.Y) continue;
+            const skin = end || o > out[d] - SKIN;
             for (let z = 1; z < top; z++) {
+              if (!skin && z >= SKIN && z < top - SKIN) continue;
               const code = g.cells[sx + sy * g.X + z * plane];
               const i = x + y * g.X + z * plane;
               if (code && !g.cells[i]) g.cells[i] = code;

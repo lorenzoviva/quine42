@@ -139,7 +139,7 @@ describe('il modulo delle ambientazioni nel seme (T778)', () => {
 });
 
 /** What came after the lists (T837, the rooms of a castle): the kinds and the functions no expression of before named. */
-const LATER = { kinds: ['altar', 'pew', 'weapon-rack'], uses: ['worship', 'armoury', 'dormitory'] };
+const LATER = { kinds: ['altar', 'pew', 'throne', 'weapon-rack'], uses: ['worship', 'armoury', 'dormitory', 'great-hall'] };
 const lateRule = (r: { use?: string }) => LATER.uses.includes(r.use ?? '');
 
 describe('le liste di parole al posto delle espressioni (T778)', () => {

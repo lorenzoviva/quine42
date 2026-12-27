@@ -2216,8 +2216,8 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Fermo**: `walk`, `entry`, `relief`, `parapet`, `cellar` delle tipologie, `typologies`, `wings` e `props` delle masse nei manifest.
 
 ### Scala a chiocciola
-- **Inglese**: `WINDING`, `fronts`, `frontOf`, `chiocciola-terra`, `chiocciola-piano`, `chiocciola-cima`
-- **Definizione**: la tromba delle scale di una torre, in un vano solo (T837): il pianerottolo nella metà davanti, la rampa che gira attorno al suo nocciolo in quella dietro, la cima col pozzo e i parapetti. Le lettere della massa sono `i` a terra, `I` a ogni piano, `W` la piattaforma; guarda dal lato che lascia fuori meno (`frontOf`), lo stesso a tutti i piani.
+- **Inglese**: `WINDING`, `fronts`, `frontOf`
+- **Definizione**: la tromba delle scale di una torre, in un vano solo (T837): il pianerottolo nella metà davanti, la rampa che gira attorno al suo nocciolo in quella dietro, la cima col pozzo e i parapetti (i tasselli `chiocciola-*` di `aurora`). Le lettere della massa sono `i` a terra, `I` a ogni piano, `W` la piattaforma; guarda dal lato che lascia fuori meno (`frontOf`), lo stesso a tutti i piani.
 - **Dove vive**: `src/kernel/planfabric.ts`, `src/kernel/complexplan.ts`, `tools/bricks/builders.ts`
 - **Da non usare**: «tromba delle scale» per questa (è il nucleo di due vani), «elicoidale»
 - **Fermo**: le lettere `i`, `I`, `W` nei `roles` dei tasselli.

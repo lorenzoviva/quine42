@@ -412,9 +412,10 @@ stanza ha da dove entrare; sopra stanze, portici e cima del nucleo un solaio, il
     livello `first` del `plan` (la sala grande al primo piano del mastio). Nelle mura ogni stanza ha la porta sulla corte o sulla scala accanto; il piede di una torre d'angolo
     si raggiunge dall'alto, per non togliere un muro ai letti.
   - **I merli e le torri che sporgono** (`src/kernel/battlements.ts`: `layRelief`, `layMerlons`) sono un passo sui voxel dopo i tetti: il parapetto del tassello esce di due voxel su una
-    fila di beccatelli e porta un merlo ogni otto voxel, a passo da un vano all'altro e attorno agli spigoli. Solo aspetto. Le feritoie e l'arco della porta sono delle facciate.
-  - **Le stanze**: tipi di unità `armeria`, `camerata`, `cappella`, `sala-grande`, `sala-guardie` (con la cucina) e i loro piani in `tools/bricks/plans.ts`; le funzioni `worship`, `armoury` e
-    `dormitory` di `ROOM_USES`, che una regola senza funzione non prende (`NAMED_ONLY`); i mobili in `world.settings` (l'altare col campo `once`: uno per stanza, `onceOnly`; una cosa detta
+    fila di beccatelli e porta un merlo ogni otto voxel, a passo da un vano all'altro e attorno agli spigoli; il muro che sporge è un guscio col suo fondo (dentro, a edificio
+    tagliato, si vede lo spessore della pietra e non il prato). Solo aspetto. Le feritoie e l'arco della porta sono delle facciate.
+  - **Le stanze**: tipi di unità `armeria`, `camerata`, `cappella`, `sala-grande`, `sala-guardie` (con la cucina) e i loro piani in `tools/bricks/plans.ts`; le funzioni `great-hall`, `worship`, `armoury` e
+    `dormitory` di `ROOM_USES`, che una regola senza funzione non prende (`NAMED_ONLY`); i mobili in `world.settings` (il trono e l'altare col campo `once`: uno per stanza, `onceOnly`; una cosa detta
     due volte da una stanza pesa il doppio), i modelli `altare`, `panca`, `portalance`. Le camerate contano fra le case (`homeUnits`): il signore nel mastio, le guardie da loro.
     Una voce della planimetria che nominano solo le tipologie di una massa così è provata su di lei sola, e quelle delle case mai lì (`provePlan`).
   - **Le segrete**: tasselli del sottosuolo `segreta-*` (la cella con le sbarre e il pancaccio) col tag `cell`, fra gli `ASKED_TAGS`: `underMasks` li dà solo sotto una tipologia che li

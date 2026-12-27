@@ -2269,9 +2269,10 @@ export interface ComplexInfo {
   storey: number;
   /**
    * The buildings: the typology each drew, its use, its storeys, its box in bays; an annex (T721) of one bay, its rooms storerooms; the bricks of the
-   * underground its cellar asked (T837, `TypologySpec.cellar`: the cells of a dungeon), which nothing of a cellar furnishes.
+   * underground its cellar asked (T837, `TypologySpec.cellar`: the cells of a dungeon), which nothing of a cellar furnishes; whether it encloses
+   * (`TypologySpec.walk`), its rooms in a row round a court.
    */
-  buildings: Array<{ typology: string; name: string; use: BuildingUse; storeys: number; box: [number, number, number, number]; annex?: true; cellar?: string }>;
+  buildings: Array<{ typology: string; name: string; use: BuildingUse; storeys: number; box: [number, number, number, number]; annex?: true; cellar?: string; walk?: true }>;
   /** The rooms with their function (`fabricRecord`), and the bays with their tags and props, boxes in the complex's voxels. */
   record: FabricRecord;
   /**
@@ -2865,7 +2866,7 @@ export function* buildComplexSteps(mod: ComplexModule, files: Record<string, str
         ...(small.before.small ? { small: { merged: small.merged, opened: walls, annexes: small.annexes.length, terraces: small.terraces } } : {}),
         seed: s,
         storey,
-        buildings: buildings.map((b) => ({ typology: b.typology.id, name: b.typology.name, use: b.typology.use, storeys: b.storeys, box: [b.box.x0, b.box.y0, b.box.x1, b.box.y1], ...(b.annex ? { annex: true as const } : {}), ...(b.typology.cellar ? { cellar: b.typology.cellar } : {}) })),
+        buildings: buildings.map((b) => ({ typology: b.typology.id, name: b.typology.name, use: b.typology.use, storeys: b.storeys, box: [b.box.x0, b.box.y0, b.box.x1, b.box.y1], ...(b.annex ? { annex: true as const } : {}), ...(b.typology.cellar ? { cellar: b.typology.cellar } : {}), ...(b.typology.walk ? { walk: true as const } : {}) })),
         record,
         ...(plan ? { plan: { ...planInfo(withBalconies(plan), mended, openings, lib), ...(balconies.length ? { balconies: balconies.map((p) => ({ at: [...p.at] as BayAt, d: p.d, building: p.building, unit: p.unit })) } : {}) } } : {}),
         ...(openings ? { openings: { placed: openings.placed, bare: openings.bare, models: openings.models } } : {}),

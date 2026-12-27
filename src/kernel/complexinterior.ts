@@ -238,15 +238,26 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
     /** A plain colour of the complex, for the earth made solid under a cellar on the crop the guard walks. */
     const solid = nearestLetter(undefined, g0.alphabet, built.palette) ?? 1;
     const doorsOf = info.plan ? doorColumns(info, g0.X, g0.Y) : undefined;
-    for (const { b, k } of chosen) {
+    // What is furnished at once: a building, on the crop round it; of one that encloses (T837: a wall round a court, whose box is the whole complex)
+    // each room on its own, on the crop round it, since every room of it has a door of its own on the court: the guard walks a crop at every
+    // piece, and fifty walks of a block took a minute.
+    const wants = (r: (typeof furnished)[number], k: number) => r.building === k && r.use && (any || wanted.has(r.use));
+    const jobs = chosen.flatMap(({ b, k }) => {
+      const mine = furnished.filter((r) => wants(r, k));
+      if (!b.walk) return [{ k, box: b.box, rooms: mine, columns: info.record.bays.filter((r) => r.building === k).map((r) => r.at), salt: 5921 }];
+      return mine.map((r, n) => {
+        const xs = r.bays.map((c) => c[0]), ys = r.bays.map((c) => c[1]);
+        return { k, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] as [number, number, number, number], rooms: [r], columns: r.bays, salt: 5921 + 7919 * (n + 1) };
+      });
+    });
+    for (const { k, box, rooms, columns, salt } of jobs) {
       own.clear();
-      for (const r of info.record.bays) if (r.building === k) own.add(`${r.at[0]},${r.at[1]}`);
-      // The rooms of the building a rule may take, by their bays: the crop must reach them (T646).
-      const rooms = furnished.filter((r) => r.building === k && r.use && (any || wanted.has(r.use)));
+      // The rooms a rule may take, by their bays: the crop must reach them (T646).
+      for (const c of columns) own.add(`${c[0]},${c[1]}`);
       let best: { plan: ReturnType<typeof interiorPlan>; x0: number; y0: number; x1: number; y1: number; of: RoomsOf; reached: number; leaves?: VoxelGrid } | undefined;
       for (const m of CROP_MARGINS) {
-        const cx0 = Math.max(0, (b.box[0] - m) * BAY), cy0 = Math.max(0, (b.box[1] - m) * BAY);
-        const cx1 = Math.min(g0.X, (b.box[2] + 1 + m) * BAY), cy1 = Math.min(g0.Y, (b.box[3] + 1 + m) * BAY);
+        const cx0 = Math.max(0, (box[0] - m) * BAY), cy0 = Math.max(0, (box[1] - m) * BAY);
+        const cx1 = Math.min(g0.X, (box[2] + 1 + m) * BAY), cy1 = Math.min(g0.Y, (box[3] + 1 + m) * BAY);
         const part = crop(g0, cx0, cy0, cx1, cy1);
         // A complex with its underground (T612) has its ground `base` voxels up the grid: the guard walks it from there. Its cellar (T683): only
         // the building's own, the layer under the street of its bays, with the earth under it solid; the rest of the underground on the crop is
@@ -293,7 +304,7 @@ export function* furnishComplexSteps(i: InteriorData, built: { grid: VoxelGrid; 
       // taken by the rooms above in a building of many), on the building as furnished, with the cellar's rules only.
       // The plan is the building's without the leaves (its rooms and its doors as before them); the guard walks it with them.
       const guard = best.leaves ? new InteriorGuard({ ...plan, walked: { ...plan.walked, g: { ...plan.walked.g, cells: best.leaves.cells } } }) : undefined;
-      let f = yield* furnishWithRulesSteps(plan, above, pieces, hash32(i.seed, k, 5921), guard, i.stratum, of);
+      let f = yield* furnishWithRulesSteps(plan, above, pieces, hash32(i.seed, k, salt), guard, i.stratum, of);
       yield;
       if (cellars.has(k) && below.length) {
         const down = f.pieces ? interiorPlan({ grid: f.grid, palette: f.palette, vpt, base, actions: [], seed: i.seed }) : plan;

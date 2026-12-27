@@ -29,7 +29,7 @@ lontano dalla porta. È ciò che una massa sa dire.
    premesse al posto di quelle del modulo, dove le dice.
 3. **I merli, le feritoie e lo sbalzo delle torri sono un passo sopra i voxel** (`battlements.ts`, dopo i tetti), come le facciate: solo aspetto, mai dove passa un corpo. Il parapetto che si
    cammina è dei tasselli.
-4. **Le stanze**: tre funzioni nuove, `worship`, `armoury`, `dormitory`, coi loro mobili in `world.settings` (l'altare, uno per stanza: `once`) e tre modelli nel seme; le **segrete** sono
+4. **Le stanze**: quattro funzioni nuove, `great-hall`, `worship`, `armoury`, `dormitory`, coi loro mobili in `world.settings` (il trono e l'altare, uno per stanza: `once`) e tre modelli nel seme; le **segrete** sono
    tasselli del sottosuolo col tag `cell`, che nessuna cantina prende se la tipologia non li chiede. Le guardie abitano le camerate: contano fra le case del complesso.
 5. **Chi lo prende: un campo, mai il nome.** Un quartiere può avere un **ruolo** (`QuarterSpec.role`, l'asse delle distribuzioni): non è un quartiere di case ma la **grande opera** di una terra.
    La prende una terra il cui ambiente dichiara quel ruolo (`EnvironmentDef.role`, che la Genesi può scrivere solo se il set ne ha una), la cui distribuzione ne è guidata (il ruolo

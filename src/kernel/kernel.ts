@@ -3050,8 +3050,9 @@ export class Kernel {
     // Someone of the registry nobody has come near yet (T819): never the name of their kind, another person's where the Forge made it of one.
     const who = this.characterOf(this.ecs.get(id, 'origin')?.key)?.individual;
     if (who) return who;
-    // A piece of an interior no module wears (T514): its name in the library.
-    return this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest.name ?? this.ecs.get(id, 'fitted')?.name ?? 'qualcosa';
+    // A piece of an interior no module wears (T514): its name in the library. A building (T837: whoever stands in the middle of the court of a castle
+    // is where the castle is): what it is.
+    return this.modules.get(this.ecs.get(id, 'module')?.id)?.manifest.name ?? this.ecs.get(id, 'fitted')?.name ?? this.ecs.get(id, 'structure')?.concept ?? 'qualcosa';
   }
 
   // --- Universe loading & hot reload ----------------------------------------------------------

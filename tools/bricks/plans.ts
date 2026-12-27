@@ -395,7 +395,7 @@ const CASTLE_UNITS: UnitTypeSpec[] = [
   { id: 'magazzino', name: 'un magazzino delle mura', unit: 'storage', program: file('locale'), letters: { R: 'storeroom' }, needs: { storeroom: 1 }, tags: ['castle', 'storage'] },
   { id: 'cappella', name: 'la cappella', unit: 'hall', program: file('locale'), letters: { R: 'worship' }, needs: { worship: 1 }, tags: ['castle', 'chapel'] },
   { id: 'sala-guardie', name: 'la sala delle guardie con la cucina', unit: 'hall', program: file('sala-ristoro'), letters: { P: 'dining-hall', K: 'kitchen', M: 'storeroom' }, needs: { 'dining-hall': 1, kitchen: 1 }, bays: { min: 3 }, tags: ['castle', 'guards'], zones: [] },
-  { id: 'sala-grande', name: 'la sala grande', unit: 'hall', program: file('locale'), letters: { R: 'dining-hall' }, needs: { 'dining-hall': 1 }, tags: ['castle', 'hall'], zones: [] },
+  { id: 'sala-grande', name: 'la sala grande', unit: 'hall', program: file('locale'), letters: { R: 'great-hall' }, needs: { 'great-hall': 1 }, tags: ['castle', 'hall'], zones: [] },
 ];
 
 /**

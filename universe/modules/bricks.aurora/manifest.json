@@ -3178,10 +3178,10 @@
       "unit": "hall",
       "program": "plans/locale.xml",
       "letters": {
-        "R": "dining-hall"
+        "R": "great-hall"
       },
       "needs": {
-        "dining-hall": 1
+        "great-hall": 1
       },
       "tags": [
         "castle",
