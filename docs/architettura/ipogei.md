@@ -104,6 +104,12 @@ in `src/kernel/kernel.ts` (il legame, la firma, le cose, i pozzi); gli strati so
   e di nuovo buona dopo dieci minuti del mondo, lo stato nel componente `vein`), `object.mine-cart` (`delve.cart`, il carrello,
   contenitore). I modelli
   `sarcofago`, `torcia`, `vena`, `carrello`.
+- **Il Concilio li scrive** (T795, [ADR-0454](../adr/0454-il-concilio-scrive-impianti-e-ipogei.md); `src/kernel/delvegenesis.ts`, `writeDelve` in `src/kernel/agents/grounds.ts`), come gli impianti
+  ([`impianti.md`](impianti.md#il-concilio-li-scrive)): i generi di ogni ambientazione in `delvePremises` di `world.delves` (le cripte, le cave, i rifugi: ognuno `like` le cripte o la miniera del seme), chiesti da una regione o da una
+  promessa che li nomina, poi uno del mondo; `genesis.delves` e `library.delve` (il genere `delves`). La risposta dice le sale (nome, lettera, vani, posti fra quelli per cui la libreria ha qualcosa) e il programma di un piano; il kernel ne fa un modulo
+  `delve.<nome>`: una sala è un tipo di unità con la stanza di sempre (`HALL_PROGRAM`), i corridoi la parte comune `way`. **La prova** (`judgeDelve`): la forma, poi l'ipogeo composto intero su otto semi, in piano e fra i colli, almeno tre
+  piani su quattro stesi dal suo programma, e sotto la terra di chi lo chiede. Se due volte è solo il programma a non reggere, le sale restano e i piani li stende la regola del kernel; se non reggono nemmeno le sale, la voce del seme del genere.
+  Un ipogeo non prende il suolo della grande opera della sua terra: le cripte di un castello stanno accanto alle mura (`delveFree`).
 - <a id="il-sotterraneo"></a>**Il sotterraneo non è un ipogeo** (ADR-0446). Il «Sotterraneo» del seme (`dungeon`), la «Tana del drago» e le miniere che il Cartografo ne fa sono
   **ambienti**: sale scavate in un masso di roccia al livello del suolo, a cielo aperto per chi guarda, disegnate da un timbro sulla terra di un luogo
   ([`geografia.md`](geografia.md#timbri-a-programma)). Costano niente, stanno in ogni luogo che ha quell'ambiente, e danno a una regione il suo aspetto. Un ipogeo è **uno**: sta sotto,
@@ -115,5 +121,4 @@ in `src/kernel/kernel.ts` (il legame, la firma, le cose, i pozzi); gli strati so
   le cripte di aurora legate sotto la regione del castello, ogni casella raggiunta dalla bocca, il corpo del kernel che scende fino al
   terzo piano, due ordini di caricamento, il filo, le cose sul pavimento; la miniera dello steampunk, i pozzi saliti e scesi, la vena
   scavata). La prova nel browser: [`lab/banco/ipogei/`](../../lab/banco/ipogei/README.md).
-- **Che cosa non fa**: il vestito del set dell'universo, le bestie, le persone e le trappole, i carrelli sui binari, il Concilio che scrive un
-  ipogeo (alla Genesi e a mondo acceso), un ipogeo sotto la terra già vista, la bocca dentro una struttura.
+- **Che cosa non fa**: il vestito del set dell'universo, le bestie, le persone e le trappole, i carrelli sui binari, un ipogeo sotto la terra già vista, la bocca dentro una struttura.

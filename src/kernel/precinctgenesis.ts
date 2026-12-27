@@ -26,6 +26,8 @@ export interface PrecinctGround {
   /** The models of its library made for a precinct (`impianto-…`), with their names. */
   models: ReadonlyMap<string, string>;
   environments: ReadonlySet<string>;
+  /** The buildings of its library, by the concept a lot asks one with. */
+  structures?: readonly string[];
   /** The footprints the land that asks for it holds, [width, height] in places; none said, any within the bounds. */
   sizes?: ReadonlyArray<readonly [number, number]>;
 }

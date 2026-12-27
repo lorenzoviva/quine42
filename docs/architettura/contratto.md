@@ -431,6 +431,8 @@ Un modulo sa del mondo anche ciò che non è caricato (T785, [ADR-0422](../adr/0
   hanno un piano: le mappe dell'universo lette all'apertura e ogni piano salvato da allora (`WrittenPlaces`); finché le mappe non sono lette
   valgono i luoghi del grafo dell'ultimo commit. Il registro degli individui si legge una volta per ogni volta che è scritto (`PeopleSeen`).
 - **Ciò che è ancora del master non esce**: il nome di una regione trattenuta, dove sarà un individuo dichiarato e atteso.
+- **Gli impianti** (`world.precincts()`, T795, ADR-0454, `precinctsSeen`): dove sta ogni impianto del mondo, la rete del suo anello, che cosa vi corre e come. Un modulo che fa correre qualcosa li legge da lì, mai per nome
+  (`world.precinct-service`, → [`impianti.md`](impianti.md)).
 - **Una sola scrittura**, `world.chronicle(name, text)`: una riga pulita nella cronaca di un individuo vivo, col filtro locale della quarta parete,
   4 all'ora del mondo per modulo; solo da un modulo, mai da una riga del tappeto. Risponde `true`, o `false` e il perché.
 - **I tetti**: 8 letture a tick per modulo in tutto (le righe del tappeto ne hanno una quota sola); oltre non torna niente e il guasto è
@@ -1104,7 +1106,7 @@ Lo studio ne aveva contati 14 aperti e 8 dichiarati (§ 2.2). Costruendo il regi
 | Scollamento | Fine |
 |---|---|
 | `world.free_real` fuori dal prompt dell'Ingegnere | **dichiarato nel registro**: è per i moduli `core.*` (`for: 'core'`). È il passo del viandante nello spazio vero, e solo `core.movement` lo chiama: ogni altro modulo chiede `world.free` |
-| `precincts`, `delves` senza un compito che li scriva | **dichiarati** col motivo nella riga (`why`): scrivere un impianto o un ipogeo è di un altro task |
+| `precincts`, `delves` senza un compito che li scriva | **chiuso** (ADR-0454): `genesis.precincts`, `genesis.delves`, `library.precinct`, `library.delve`; dichiarate restano le premesse, dell'autore |
 | `persist` senza un compito | **dichiarato**: ciò che dura per un modulo generato è il suo magazzino |
 | `review.fourthwall` del Narratore nel censimento, chiesto dall'Arbitro | **chiuso**: nel censimento è dell'Arbitro |
 | 4 hook e 5 campi mancanti nel nucleo | **chiusi**: le due sezioni non sono più nel nucleo, la tabella è generata |

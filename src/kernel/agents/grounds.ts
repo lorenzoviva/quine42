@@ -238,6 +238,7 @@ export async function writePrecinct(c: Council, req: PrecinctRequest): Promise<P
     list('The terrains one walks on outdoors (`tile`)', [[...ground.tiles].map(([k, n]) => `\`${k}\` ${n}`).join(', ')]),
     list('The massings a complex is woven from', [...ground.massings].map(([k, m]) => `- \`${k}\` (${m.side} × ${m.side} places): ${m.concept}`)) || '## No complex here: this world weaves none',
     list('Models of the library made for a precinct (`model`)', [...ground.models].map(([k, n]) => `- \`${k}\`: ${n}`)),
+    list('The buildings the library has (say one by its exact name as the `concept` of a lot where it is what stands there; else a new common name, and it is built)', (ground.structures ?? []).map((c) => `- ${c}`)),
     list('The environments of the world', [[...ground.environments].join(', ')]),
     list('The great grounds the world has (never again)', req.have.map((n) => `- ${n}`)),
     example ? `## A precinct of another world (an example of the form; yours is of this world)\n${JSON.stringify(example)}` : '',
@@ -253,7 +254,7 @@ export async function writePrecinct(c: Council, req: PrecinctRequest): Promise<P
     return { ...got, errors: there ? [there] : errors };
   };
   for (let calls = 1; calls <= 2; calls++) {
-    const answer = await c.ask<{ precinct?: unknown }>('cartographer', req.task, ask, precinctSchema, { system: [PRECINCT_GUIDE], temperature: 0.5, ...(req.chi ? { chi: req.chi } : {}), data: { sample: likes[0]?.answer, kind: req.ask.kind ?? req.free[0], sizes: ground.sizes, tiles: [...ground.tiles.keys()] } });
+    const answer = await c.ask<{ precinct?: unknown }>('cartographer', req.task, ask, precinctSchema, { system: [PRECINCT_GUIDE], temperature: 0.5, ...(req.chi ? { chi: req.chi } : {}), data: { sample: likes[0]?.answer, kind: req.ask.kind ?? req.free[0], sizes: ground.sizes, tiles: [...ground.tiles.keys()], structures: ground.structures } });
     const got = read(answer?.precinct);
     if ('error' in got) why = got.error;
     else {

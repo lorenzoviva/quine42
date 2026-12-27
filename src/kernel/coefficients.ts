@@ -580,6 +580,9 @@ export const CALL_TOKENS: Record<string, CallTokens> = {
   'library.interiors': { prompt: 2850, prefix: 1650, output: 1220, measured: true },
   'library.props': { prompt: 4700, prefix: 1700, output: 2800 },
   'library.structure': { prompt: 6600, prefix: 3700, output: 400 },
+  /** T795: the Cartographer's role, the guide of the family, the world's lists and the example (36 000 characters on the seed, 3.5 a token), the answer a program and its voice with its thinking; reckoned, no real call. */
+  'library.precinct': { prompt: 10300, prefix: 8300, output: 3200 },
+  'library.delve': { prompt: 9900, prefix: 8300, output: 3000 },
   /** ADR-0360: batch rename of terrestrial items in a non-Earth universe (same Narrator prefix as content.define). */
   'library.renameItems': { prompt: 8800, prefix: 8100, output: 1400 },
   /**

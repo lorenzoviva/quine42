@@ -22,7 +22,7 @@ import { STRATA_EXAMPLE } from '../strata';
 import type { WorldProp } from '../worldprops';
 
 /** The plainest precinct (T795), of any size its land holds: buildings of the world on a yard, called as its kind is. */
-function plainPrecinct(d: { kind?: { key?: string; names?: string[] }; sizes?: Array<[number, number]>; tiles?: string[] }): Record<string, unknown> {
+function plainPrecinct(d: { kind?: { key?: string; names?: string[] }; sizes?: Array<[number, number]>; tiles?: string[]; structures?: string[] }): Record<string, unknown> {
   const [width, height] = d.sizes?.[0] ?? [2, 2];
   const word = d.kind?.names?.[0] ?? 'campo della fiera';
   const tile = d.tiles?.includes('p') ? { tile: 'p' } : {};
@@ -36,7 +36,7 @@ function plainPrecinct(d: { kind?: { key?: string; names?: string[] }; sizes?: A
     height,
     program: '<sequence values="APBCEXLY" symmetry="()">\n  <one in="P" out="L" steps="1"/>\n  <all in="P" out="Y"/>\n</sequence>',
     places: [
-      { letter: 'L', part: 'lot', role: 'civic', concept: 'casa comune', ...tile },
+      { letter: 'L', part: 'lot', role: 'civic', concept: d.structures?.[0] ?? 'casa comune', ...tile },
       { letter: 'Y', part: 'yard', ...tile },
     ],
   };

@@ -9954,6 +9954,7 @@ export class Kernel {
       massings,
       models: new Map(Object.entries(this.forms.models()).filter(([id]) => id.startsWith('impianto-') && id !== STATION_MODEL).map(([id, i]) => [id, i.name ?? id])),
       environments: new Set(Object.keys(this.layoutsOfBand(0))),
+      structures: this.structuresHeld({ cx: 0, cy: 0, key: '' }, this.config.chunkSize - 2).map((s) => s.concept).slice(0, 40),
       ...(sizes ? { sizes } : {}),
     };
     // Where its asker's land would lay it: on dry land, or it would go elsewhere and that land would still have none.
@@ -10206,7 +10207,9 @@ export class Kernel {
         const lot = lotOf(S, held, [Math.sign(i - (bound.w - 1) / 2), Math.sign(j - (bound.h - 1) / 2)]);
         if (lot) {
           Object.assign(mark, { lot: [lot.x0, lot.y0, lot.x1, lot.y1], turn: FACING_TURN[lot.facing], level });
-          plan.structures = [{ concept: part.concept ?? voice.name, ...(part.role ? { role: part.role } : {}), ...(part.model ? { model: part.model } : {}) }];
+          // A building of the library by its concept (T795), at the size this lot holds; one it has not waits for the Sculptor, as every new one.
+          const had = part.model && this.forms.info(part.model) ? undefined : this.structuresHeld({ cx, cy, key: this.chunkKey(cx, cy) }, Math.min(lot.x1 - lot.x0, lot.y1 - lot.y0) + 1).find((s) => sameName(s.concept, part.concept ?? ''));
+          plan.structures = [{ concept: had?.concept ?? part.concept ?? voice.name, ...(had ? { size: had.size } : {}), ...(part.role ? { role: part.role } : {}), ...(part.model ? { model: part.model } : {}) }];
         }
       }
       plan.precinct = mark;

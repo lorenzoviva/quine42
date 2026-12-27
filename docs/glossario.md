@@ -1531,6 +1531,13 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 - **Da non usare**: «complesso» (è un pezzo di un impianto, non l'impianto), «distretto» (è lo strato), «blocco», «struttura» per l'impianto
 - **Fermo**: `precincts` nel manifest, `world/precincts.json`, `precinct` nel piano.
 
+### Premesse degli impianti e degli ipogei
+- **Inglese**: `precinctPremises`, `delvePremises`, `GroundPremises`, `GroundKind`, `groundPremisesOf`, `GROUND_FAMILIES`
+- **Definizione**: che cosa un'ambientazione regge delle due famiglie di opere più grandi di un edificio, scritto dall'autore nel seme: quanti suoi ne ha un mondo e i **generi**, ognuno con le parole con cui una regione o una promessa lo dice, che cos'è, la voce del seme a cui somiglia, ciò che corre sul suo anello (T795, ADR-0454). Il Cartografo scrive dentro di loro; un'ambientazione che non ne ha non ne chiede.
+- **Dove vive**: `src/kernel/groundasks.ts`, `universe/modules/world.precincts/`, `universe/modules/world.delves/`
+- **Da non usare**: «premesse di un impianto» per queste (sono l'anello e i lotti che una voce promette, `premises`), «catalogo»
+- **Fermo**: `precinctPremises` e `delvePremises` nei manifest, le famiglie di moduli `precinct.<nome>` e `delve.<nome>`.
+
 ### Sede interna di un impianto
 - **Inglese**: `PrecinctSeatSpec`, `seatArms`, `seatLines`, `seatField`, `ringPath`, `markField`, `sectionRings`, `FieldStrand` (col suo `tile`)
 - **Definizione**: la sede che un impianto ha dentro di sé (la pista di un ippodromo): passa per il mezzo dei luoghi che il suo programma le dà e attraversa i confini fra loro, gira su un arco dove gira, piana alla quota dell'impianto, con la sezione di fasce della voce; si posa coi corsi del campo delle reti, sotto le sedi dei confini del luogo (T742).

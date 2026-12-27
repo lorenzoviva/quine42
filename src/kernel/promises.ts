@@ -578,7 +578,8 @@ export function graphNames(files: FileMap): string[] {
     return [];
   }
   const nodes = Array.isArray(g?.nodes) ? g.nodes : [];
-  return nodes.filter((n: any) => NAMED_NODES.has(n?.tipo) && typeof n?.label === 'string' && n.label.length <= 80).map((n: any) => n.label as string);
+  // A place only the bible names (`dalla_bibbia`) is not a thing of the world (T795): it is what the bible promises (`biblePromises`).
+  return nodes.filter((n: any) => NAMED_NODES.has(n?.tipo) && n.dalla_bibbia !== true && typeof n?.label === 'string' && n.label.length <= 80).map((n: any) => n.label as string);
 }
 
 // --- Binding a promise ------------------------------------------------------------------------------------------------------------------

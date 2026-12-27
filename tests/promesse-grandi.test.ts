@@ -8,6 +8,7 @@ import { MemoryChunks } from '../src/kernel/chunks';
 import { readAtlas } from '../src/kernel/atlas';
 import type { Kernel } from '../src/kernel/kernel';
 import { readBound } from '../src/kernel/precinct';
+import { graphNames } from '../src/kernel/promises';
 import type { FileMap } from '../src/kernel/types';
 import { at, bootWorld, CouncilAt, need, placesOf, shortfallsOf, worldOf } from './impianti-concilio';
 
@@ -77,6 +78,16 @@ describe('un impianto promesso per nome', () => {
     expect(await k.enrich(need('promise', mall.id)), shortfallsOf(k)).toBe(true);
     expect(at(k, cx, cy).plan!.objects.some((o) => o.individual === 'Rosa Vetrani' && o.where === 'outside')).toBe(true);
   }, 240_000);
+});
+
+describe('un luogo che solo la bibbia nomina', () => {
+  it('è una promessa anche se il grafo del mondo lo sa già dalla bibbia', async () => {
+    const line = 'Radio Ciok Ciok — due stanze piene di dischi';
+    const graph = { nodes: [{ id: 'chunk:radio', label: line, tipo: 'chunk', source_file: 'world/bible.json', dalla_bibbia: true }, { id: 'chunk:0_0', label: 'Piazza Vecchia', tipo: 'chunk', source_file: 'maps/' }], links: [] };
+    expect(graphNames({ 'world/graph.json': JSON.stringify(graph) })).toEqual(['Piazza Vecchia']);
+    const k = await bootWorld(worldOf('neapolis', [], { ...bible([line]), 'world/graph.json': JSON.stringify(graph) }));
+    expect((await k.biblePromises()).map((p) => p.name)).toEqual(['Radio Ciok Ciok']);
+  }, 120_000);
 });
 
 describe('una difesa promessa', () => {
