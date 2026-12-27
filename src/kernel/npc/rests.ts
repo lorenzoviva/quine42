@@ -1,4 +1,4 @@
-// How the people rest (T832, ADR-0450). Who slept stood beside their bed, tipped over like a plank, and who dined, read or chatted did it on their feet with a
+// How the people rest (T832, ADR-0451). Who slept stood beside their bed, tipped over like a plank, and who dined, read or chatted did it on their feet with a
 // free chair a step away. Now who sleeps lies on the mattress of their bed (on the floor where they have none, turned where there is room; an animal curls up
 // there), and who eats, reads or chats sits down if somebody's seat is free beside them. Where the seats are, and that one is of one body, the kernel says
 // (`NpcHost.takeSeat`); here only who wants to be how, once a second, from what they are at (`activity`): the same for who has a trade with a program (`sys.work`)

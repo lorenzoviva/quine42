@@ -1,4 +1,4 @@
-// V-081 (T832, ADR-0450): the postures and the seats. A seat holds a body where the kernel puts it, two tiles from where it stood: asked by the world's code for another
+// V-081 (T832, ADR-0451): the postures and the seats. A seat holds a body where the kernel puts it, two tiles from where it stood: asked by the world's code for another
 // wanderer it would seize them (ADR-0232), taken through a window or over a hedge it would carry them where nobody walks (rule 10), and what is around a seat is walked, which
 // costs milliseconds (rule 8e). So: the component is the kernel's alone; a wanderer sits only by their own doing and gets up whenever they want; one sits only where one walks,
 // and gets up where one could have walked; one body a seat, whoever asks at once; the looks around are counted; the wire is read without trusting it.

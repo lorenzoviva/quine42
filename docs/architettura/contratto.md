@@ -636,7 +636,7 @@ Ciò che un modulo fa sentire e vedere per un momento (T784, [ADR-0439](../adr/0
 
 ### Le pose e i posti
 
-Come sta un corpo, e dove (T832, [ADR-0450](../adr/0450-le-pose-e-i-posti.md); il kernel in `postureAsked`, `seatsSeen`; il resto in [`pose.md`](pose.md)):
+Come sta un corpo, e dove (T832, [ADR-0451](../adr/0451-le-pose-e-i-posti.md); il kernel in `postureAsked`, `seatsSeen`; il resto in [`pose.md`](pose.md)):
 
 - **`world.posture(id, posture, {on=, seat=})`** mette un corpo in una posa (`"sit"`, `"lie"`, `"straddle"`, `"drive"`) sul posto libero più vicino di una cosa (`on`), o sul suo
   posto numero `seat`; senza `on`, per terra dov'è; `"stand"` lo alza. Dice `true`, o `false` e il perché, da un elenco chiuso (`POSTURE_REASONS`): `gone`, `none`, `taken`, `far`,
@@ -963,7 +963,7 @@ I tag che il parser del gioco legge (`src/mj/model.ts`) e la sezione di prompt d
 
 Una lettera della tavolozza di un modello può dire che cosa è quella parte (`<color symbol="Q" … area="seat"/>`). Le aree che il kernel legge
 sono queste; ogni altro nome è dell'autore del modello (la stalla, la sala: i mobili e gli animali di un edificio ci vanno per nome). I posti
-([ADR-0450](../adr/0450-le-pose-e-i-posti.md)) dove nessuna lettera li dice il kernel li ricava dalla forma (→ [`pose.md`](pose.md)).
+([ADR-0451](../adr/0451-le-pose-e-i-posti.md)) dove nessuna lettera li dice il kernel li ricava dalla forma (→ [`pose.md`](pose.md)).
 
 <!-- contratto:areas -->
 | Area | Di chi | Da | Che cos'è | Lo insegna |

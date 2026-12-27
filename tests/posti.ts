@@ -1,4 +1,4 @@
-// The furniture, the vehicles and the people of the three worlds of T743, as they were sculpted before the postures (T832, ADR-0450), beside the seed's: the seats
+// The furniture, the vehicles and the people of the three worlds of T743, as they were sculpted before the postures (T832, ADR-0451), beside the seed's: the seats
 // have to be found on them as they are. `modelOf` runs one; `withSeats` puts them in a universe, each worn by a module of its own; `bodyOf` poses a figure voxel by voxel
 // as the renderer does. Used by `pose.test.ts`, `posti.test.ts`, `sedersi*.test.ts` and the suite of the vulnerabilities.
 

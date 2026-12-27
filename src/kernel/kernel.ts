@@ -1648,7 +1648,7 @@ export class Kernel {
       release: (id) => !this.mirror && typeof id === 'number' && (this.release(id, 'lua') || this.endRide(id)),
       carrier: (id) => this.carrierSeenByLua(id),
       carrying: (id) => (typeof id === 'number' && Number.isInteger(id) ? this.carriedBy(id) : []),
-      // The postures (T832, ADR-0450): asked of the kernel, which knows the places of a thing and where a body gets up.
+      // The postures (T832, ADR-0451): asked of the kernel, which knows the places of a thing and where a body gets up.
       posture: (id, kind, on, seat) => this.postureAsked(id, kind, on, seat),
       seats: (id) => this.seatsSeen(id),
       time: () => this.time,
@@ -19708,7 +19708,7 @@ export class Kernel {
   }
 
   /**
-   * The place of who drives a vehicle (T832, ADR-0450): the one its model says (`area="driver"`, `"saddle"`), else, of a vehicle whose deck holds no body
+   * The place of who drives a vehicle (T832, ADR-0451): the one its model says (`area="driver"`, `"saddle"`), else, of a vehicle whose deck holds no body
    * anywhere (T512, ADR-0300: a scooter, a bicycle, a canoe, a car as small as they are sculpted), the one its shape gives: its box, astride of what is
    * narrow, in what is not, never on its roof. Undefined where one holds the helm on one's feet.
    */
@@ -22080,7 +22080,7 @@ export class Kernel {
     return { x: on.x, y: on.y, heading: on.heading };
   }
 
-  // --- Postures and seats (T832, ADR-0450): who sits, lies, rides, holds the controls ----------------------------------------------
+  // --- Postures and seats (T832, ADR-0451): who sits, lies, rides, holds the controls ----------------------------------------------
 
   /** The seats read of the models (`seats.ts`), by the form (of a piece of an interior, its building's) and what one does on the thing. */
   private seatMemo = new WeakMap<object, Map<string, readonly BodySeat[]>>();

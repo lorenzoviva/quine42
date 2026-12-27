@@ -1,4 +1,4 @@
-// A figure in its posture on screen (T832, ADR-0450): seated on a chair, astride of a bicycle, at the wheel, lying in a bed; an animal curled up. The kernel says how a
+// A figure in its posture on screen (T832, ADR-0451): seated on a chair, astride of a bicycle, at the wheel, lying in a bed; an animal curled up. The kernel says how a
 // body is and how high what it rests on is (`Kernel.postureOf`); the skeleton says how each limb turns and how high the figure is over it (`posed`, src/mj/posture.ts),
 // from the voxels of its model; here that is given to the figure's objects, the same for the people, the animals, the other wanderers and this one. What it wears is on its
 // limbs and what it holds on its arm: both go with them. Going down and getting up take a moment (`EASE`): the body goes from where it was drawn to where it is.

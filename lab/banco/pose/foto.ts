@@ -1,4 +1,4 @@
-// The postures without a browser (T832, ADR-0450): a figure on a seat of a thing, voxel by voxel as the renderer poses it (`posed`, src/mj/posture.ts), photographed from
+// The postures without a browser (T832, ADR-0451): a figure on a seat of a thing, voxel by voxel as the renderer poses it (`posed`, src/mj/posture.ts), photographed from
 // its front and its right. One row for every triple `figure:thing[:posture]`; `-` for the thing is the bare floor.
 //
 //   npx vite-node lab/banco/pose/foto.ts -- <root of a universe> <out.png> contadina:letto:lie contadina:corona-panchina gatto:-:lie …

@@ -2,7 +2,7 @@
 
 > Livello 3 — [Indice dei dettagli](../architettura-dettagli.md) · [Panoramica](../panoramica.md) · Nucleo: [`AGENTS.md`](../../AGENTS.md)
 
-- **Cinque pose, un elenco chiuso** (ADR-0450, T832; nella run 5 chi chiedeva di sedersi in una carrozza finiva in piedi sul tetto, e al volante si stava
+- **Cinque pose, un elenco chiuso** (ADR-0451, T832; nella run 5 chi chiedeva di sedersi in una carrozza finiva in piedi sul tetto, e al volante si stava
   col busto fuori dal tettuccio): `POSTURES` in `src/mj/posture.ts`: in piedi (`stand`), seduto (`sit`), a cavalcioni (`straddle`), alla guida (`drive`),
   sdraiato (`lie`). **Lo scheletro** le fa coi numeri dei voxel, come la presa di ciò che si impugna: `statureOf` legge di una figura l'anca (dove le gambe
   dichiarate, o indovinate dal rig, si attaccano), lo spessore delle gambe, l'altezza, quanto sporge la schiena; `posed`, pura, dice quanto in alto si

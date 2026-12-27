@@ -1,4 +1,4 @@
-// The bodies that do not just stand (T832, ADR-0450): the component `posture`, written only by the kernel on somebody, says how they are (seated,
+// The bodies that do not just stand (T832, ADR-0451): the component `posture`, written only by the kernel on somebody, says how they are (seated,
 // astride, at the controls, lying) and how high over the floor of their feet what they rest on is. Where they are is said by what carries them:
 // a place of a thing is held as whatever is carried holds to who carries it (`carrier`, ADR-0298), marked `seat`, so that who sits does not
 // walk, goes where the carriage goes, gets up from the menu, and is seen the same by the server and by every client. On the ground there is the

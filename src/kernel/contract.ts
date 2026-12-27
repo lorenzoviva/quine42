@@ -280,7 +280,7 @@ export const CUE_REASONS = {
 export type CueReason = keyof typeof CUE_REASONS;
 const cueReasons = (): string => Object.entries(CUE_REASONS).map(([k, doc]) => `\`"${k}"\` (${doc})`).join(', ');
 
-/** Why `world.posture` leaves a body as it was (T832, ADR-0450): what comes back beside `false`, a closed list in English. */
+/** Why `world.posture` leaves a body as it was (T832, ADR-0451): what comes back beside `false`, a closed list in English. */
 export const POSTURE_REASONS = {
   gone: 'no such body, or no such thing',
   none: 'the thing has no place of that kind, or the posture needs a thing',
@@ -598,7 +598,7 @@ export const LUA_LIMITS = {
     ahead: limit(AIM_AHEAD, 'how far ahead of who has no cursor `input.aim` is, in tiles'),
     aims: limit(10, 'how often a second a client says where its wanderer points, and once more with each press; the server hears twice as many'),
   },
-  // The postures a module puts the bodies in (T832, ADR-0450).
+  // The postures a module puts the bodies in (T832, ADR-0451).
   posture: {
     calls: limit(16, 'the `world.posture` of a module in a tick: beyond, they are refused (`"often"`) and the module has the fault `module:<id>:posture`'),
   },

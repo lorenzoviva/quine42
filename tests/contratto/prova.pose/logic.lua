@@ -1,4 +1,4 @@
--- The proof of the Contract (T832, ADR-0450) for the seats of a thing; `world.posture` is the bed's of the seed. Nobody sits on a body, nor on what is not there.
+-- The proof of the Contract (T832, ADR-0451) for the seats of a thing; `world.posture` is the bed's of the seed. Nobody sits on a body, nor on what is not there.
 -- On the ground one sits and gets up again, and a posture that needs a thing says so.
 local M = {}
 

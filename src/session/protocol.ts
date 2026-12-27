@@ -43,7 +43,7 @@ export interface Me extends OnDeck {
    * to get off. The mirror puts them there on what it draws and does not walk them; nothing while nothing carries them.
    */
   carrier?: CarrierView;
-  /** How they are when they do not just stand (T832, ADR-0450): seated, lying…, how high over the floor; nothing for who stands. */
+  /** How they are when they do not just stand (T832, ADR-0451): seated, lying…, how high over the floor; nothing for who stands. */
   posture?: PostureComp;
 }
 

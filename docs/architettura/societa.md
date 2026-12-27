@@ -295,7 +295,7 @@
   stringe, la porta è l'ultima cosa che si lascia. Un animale sta accanto alla sua gente. Chi ha un posto lo tiene. Chi va a casa prima che la forma della sua casa ci sia (quella di un complesso
   chiede minuti) ha un posto provvisorio, rifatto quando la casa si vede (`Places.waitsForHome`, `NpcHost.houseComing`); senza casa si dorme all'aperto, lungo un muro e fuori dalla via. Chi va a letto arriva a 0,2
   caselle dal posto; chi si ferma su una soglia si sposta accanto (`aside`). Il banco è [`lab/banco/sonno/`](../../lab/banco/sonno/README.md).
-- **Chi si sdraia e chi si siede** (T832, ADR-0450; `npc/rests.ts`, classe `Rests`, uno sguardo al secondo dal battito): chi dorme, arrivato, sta sul materasso del suo letto
+- **Chi si sdraia e chi si siede** (T832, ADR-0451; `npc/rests.ts`, classe `Rests`, uno sguardo al secondo dal battito): chi dorme, arrivato, sta sul materasso del suo letto
   (`Places.bedOf` → `NpcHost.takeSeat`), per terra se non ne ha o non c'è posto; un animale si accuccia dov'è. Chi mangia, legge o chiacchiera (`SEATED`) si siede sul posto libero più
   vicino entro 1,7 caselle, e a casa `placeFor` lo manda accanto a uno (`bySeat`: a ognuno il suo, `claims`, dalla stessa tavola). Chi cambia faccenda si alza, e solo se
   l'aveva messo giù questo sguardo: un modulo che siede qualcuno (`world.posture`) lo tiene lui. I letti sono anche i pezzi degli interni che nessun modulo veste, dal nome in

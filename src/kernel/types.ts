@@ -341,7 +341,7 @@ export type Effect =
   // `height` over its feet (tiles, 0-4, 1 if not said), `leave` the words of the world to get off (the menu; «Scendi» if not said). In a vehicle
   // with a floor they are inside it (T832), on its roof only with `top`.
   | { type: 'carry'; height?: number; leave?: string; top?: boolean }
-  // How the wanderer acting is from now on (T832, ADR-0450): they sit or lie on what they act on (its nearest place, its top if it has none), ride it,
+  // How the wanderer acting is from now on (T832, ADR-0451): they sit or lie on what they act on (its nearest place, its top if it has none), ride it,
   // take its controls, or get up. The kernel's: it knows the places of a thing, and that one is of one body.
   | { type: 'posture'; posture: Posture }
   // A work of many (T245g): `start` asks the Narrator for one where the wanderer is (what for, in `text`), `stop` and `resume` the nearest

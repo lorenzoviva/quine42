@@ -843,21 +843,21 @@ Queste migrazioni le fa lo step 42 (ADR-0153): T307a, T307b, T308a e T308b, un c
 
 ### Sella
 - **Inglese**: `saddleNear`, `controlsOf`, `controls`, `BENCH_RIDES`
-- **Definizione**: il posto di chi guida un veicolo sul cui ponte non sta un corpo (un motorino, una bicicletta, una canoa, un calesse, un'auto): a cavalcioni di ciò che in cima è stretto, a cassetta, o dentro con le spalle al tetto (T832, ADR-0450: prima era sempre la cima della forma, in piedi); se il modello lo dice con `area="saddle"` o `area="driver"`, lì. Chi sale vi è portato dal veicolo e lo guida, chi scende va accanto. Tiene un corpo solo. È a bordo come chi sta sul ponte (T512, ADR-0300).
+- **Definizione**: il posto di chi guida un veicolo sul cui ponte non sta un corpo (un motorino, una bicicletta, una canoa, un calesse, un'auto): a cavalcioni di ciò che in cima è stretto, a cassetta, o dentro con le spalle al tetto (T832, ADR-0451: prima era sempre la cima della forma, in piedi); se il modello lo dice con `area="saddle"` o `area="driver"`, lì. Chi sale vi è portato dal veicolo e lo guida, chi scende va accanto. Tiene un corpo solo. È a bordo come chi sta sul ponte (T512, ADR-0300).
 - **Dove vive**: `src/kernel/kernel.ts`, `src/kernel/seats.ts`, `src/kernel/vehicleclaim.ts`
 - **Da non usare**: `groppa` (per un veicolo; la groppa è di una bestia, che porta con una regola del Concilio), `sellino`
 - **Fermo**: `area="saddle"`, `area="driver"` nei programmi dei modelli.
 
 ### Posa
 - **Inglese**: `posture`, `Posture`, `POSTURES`, `PostureComp`, `BodyPosture`, `postureOf`, `posed`, `Posed`, `statureOf`, `Stature`
-- **Definizione**: come sta un corpo quando non sta soltanto in piedi, un elenco chiuso di cinque: in piedi, seduto, a cavalcioni, alla guida, sdraiato. La fa lo scheletro della figura dai suoi voxel, con ciò che ha addosso e in mano; la scrive solo il kernel (T832, ADR-0450). Un animale si accuccia. Non è un gesto (`activity`: chi mangia può farlo seduto o in piedi) né uno stato (`states`).
+- **Definizione**: come sta un corpo quando non sta soltanto in piedi, un elenco chiuso di cinque: in piedi, seduto, a cavalcioni, alla guida, sdraiato. La fa lo scheletro della figura dai suoi voxel, con ciò che ha addosso e in mano; la scrive solo il kernel (T832, ADR-0451). Un animale si accuccia. Non è un gesto (`activity`: chi mangia può farlo seduto o in piedi) né uno stato (`states`).
 - **Dove vive**: `src/mj/posture.ts`, `src/kernel/posture.ts`, `src/render/posed.ts`
 - **Da non usare**: `posizione` (è dove uno è), `postura`, `pose` (in inglese, nel codice, è il punto e il verso di una cosa: `CarrierPose`, `VehiclePose`)
 - **Fermo**: il componente `posture` con `kind`, `up`, `long`, `yaw`, `slide`; l'effetto `posture`; i valori `stand`, `sit`, `straddle`, `drive`, `lie`; `world.posture`.
 
 ### Posto di un corpo
 - **Inglese**: `seat`, `ModelSeat`, `BodySeat`, `WorldSeat`, `seatsOf`, `seatsAt`, `takeSeat`, `standUp`, `SEAT_AREAS`, `SEAT_LIMITS`
-- **Definizione**: il punto di una cosa dove un corpo si appoggia (il sedile di una sedia, un materasso, una panca di carrozza, una sella), con la posa di chi ci sta, l'altezza e il verso. Lo dice il modello con una lettera della sua tavolozza (`area="seat"`, `"bed"`, `"saddle"`, `"driver"`), se no lo ricava il kernel dalla forma e dal genere del mobile. È di un corpo solo, che la cosa porta finché non si alza (T832, ADR-0450). Nel testo «il posto» quando si parla di sedersi.
+- **Definizione**: il punto di una cosa dove un corpo si appoggia (il sedile di una sedia, un materasso, una panca di carrozza, una sella), con la posa di chi ci sta, l'altezza e il verso. Lo dice il modello con una lettera della sua tavolozza (`area="seat"`, `"bed"`, `"saddle"`, `"driver"`), se no lo ricava il kernel dalla forma e dal genere del mobile. È di un corpo solo, che la cosa porta finché non si alza (T832, ADR-0451). Nel testo «il posto» quando si parla di sedersi.
 - **Dove vive**: `src/kernel/seats.ts`, `src/kernel/kernel.ts`
 - **Da non usare**: `sedile` (è il pezzo della sedia), `seduta`, `place` (è un luogo, o dove uno va)
 - **Fermo**: `area="seat"`, `area="bed"` nei programmi dei modelli; il campo `seat` di `carrier` e dei generi di mobili in `world.settings`; `world.seats`.

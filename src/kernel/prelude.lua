@@ -1114,7 +1114,7 @@ local function make_api()
       if type(id) ~= "number" then return {} end
       return host.carrying(id)
     end,
-    -- The postures (T832, ADR-0450): a body on a place of a thing, on the ground, on its feet again; asked of the kernel, true or why not.
+    -- The postures (T832, ADR-0451): a body on a place of a thing, on the ground, on its feet again; asked of the kernel, true or why not.
     posture = function(id, kind, t)
       if type(id) ~= "number" then return false, "gone" end
       if type(kind) ~= "string" then return false, "none" end

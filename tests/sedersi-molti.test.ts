@@ -1,4 +1,4 @@
-// The postures in a multiplayer game (T832, ADR-0450): the server seats, every mirror shows. Anna sits down from her own client; hers and Bruno's show her on the chair, and
+// The postures in a multiplayer game (T832, ADR-0451): the server seats, every mirror shows. Anna sits down from her own client; hers and Bruno's show her on the chair, and
 // Bruno's menu says it is taken; a way she presses gets her up and she walks again. On the grass, in a carriage on its way, who of the world is in bed. Of a posture the wire
 // says its kind, how high, how long, which way: nothing else.
 

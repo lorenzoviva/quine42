@@ -1,4 +1,4 @@
-// Where one sits and lies on a thing (T832, ADR-0450): read of the furniture and of the vehicles there are, sculpted before anybody sat, of the seed and of the three worlds of
+// Where one sits and lies on a thing (T832, ADR-0451): read of the furniture and of the vehicles there are, sculpted before anybody sat, of the seed and of the three worlds of
 // T743; said by the letters of a model; none on what is no seat. In voxels of each model, as `lab/banco/pose/foto.ts` shows them.
 
 import { describe, expect, it } from 'vitest';

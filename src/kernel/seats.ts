@@ -1,4 +1,4 @@
-// The places of a thing (T832, ADR-0450): where a body sits on it, lies on it, rides it or holds its controls. A bench was a thing to stand beside
+// The places of a thing (T832, ADR-0451): where a body sits on it, lies on it, rides it or holds its controls. A bench was a thing to stand beside
 // and a carriage a floor to stand on: who asked to sit stood on the roof. Now a model says its places with the letters of its palette, as a ship
 // says its helm (`area="seat"`, `"bed"`, `"saddle"`, `"driver"`, `SEAT_AREAS`), and where it says none the kernel reads them from the shape: a flat
 // piece as high as a chair, a bench or a bed, free above, with the floor lower before it and mostly something to lean on behind. No furniture

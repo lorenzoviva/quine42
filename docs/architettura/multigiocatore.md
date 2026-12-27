@@ -153,7 +153,7 @@
   cantina, a un piano, su un impalcato; mai per chi è portato o si immerge, che hanno il loro campo). Lo specchio la legge senza fidarsi
   (`readFeet`: un numero entro `FEET_LIMIT`), la mette nei piedi di quel viandante, che `settleHeights` tiene sul pavimento più vicino, e
   lo riporta sul suolo quando il server non la dice più. Prima lo specchio lo disegnava in strada, sopra la galleria in cui camminava.
-- **Chi si siede e chi si sdraia** (ADR-0450, T832, V-081): il server mette sul posto, ogni specchio mostra. Con `carrier` (e il suo segno `seat`) esce `posture` (`kind`, `up`,
+- **Chi si siede e chi si sdraia** (ADR-0451, T832, V-081): il server mette sul posto, ogni specchio mostra. Con `carrier` (e il suo segno `seat`) esce `posture` (`kind`, `up`,
   `long`; per terra anche `yaw` e `slide`: `postureSeen`, elenco chiuso, in `MOVE_FIELDS`), nelle viste delle entità, degli altri viandanti, nella propria e nella
   correzione; lo specchio la legge con `sanePosture`, ricava i posti dalle stesse forme (`seatsAt`, chi c'è compreso) e quindi lo stesso menu. «Siediti» è un messaggio
   d'azione come gli altri, controllato dal server; una direzione premuta da seduti va col messaggio `keys` (chi è giù non cammina da sé) e il server rialza. → [`pose.md`](pose.md)

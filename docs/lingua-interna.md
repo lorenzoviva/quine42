@@ -333,7 +333,7 @@ posto di un pannello sul filo).
 
 - **Dove si legge**: `src/kernel/types.ts (EFFECT_TYPES)`, `src/kernel/validator.ts`, `core.effects (logic.lua)`, `manifest → items[].effects, actions[].effects, spells`, `world/rules.json`
 - **Tocca**: disco, Lua, prompt · **lingua**: inglese · **task**: T307a, contratto 0.2
-- **Nota**: `carry` (T511, ADR-0298: chi agisce è portato da ciò su cui agisce) e `posture` (T832, ADR-0450: chi agisce si siede, si sdraia, si alza) nascono inglesi; `fatti_portare` e `posa` sono solo la parola del concetto, nessun universo le ha scritte
+- **Nota**: `carry` (T511, ADR-0298: chi agisce è portato da ciò su cui agisce) e `posture` (T832, ADR-0451: chi agisce si siede, si sdraia, si alza) nascono inglesi; `fatti_portare` e `posa` sono solo la parola del concetto, nessun universo le ha scritte
 
 | italiano | interno |
 |---|---|

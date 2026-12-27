@@ -5,7 +5,7 @@
 // drone to hang from, a beast to ride, a pocket, the wagons of a train: who carries may be carried in turn, never in a circle, never too long.
 // A car of a train on rails (T738, ADR-0411) is held not at a point of a stiff frame but at a distance along the track (`trail`, `trains.ts`):
 // the kernel moves it with the one it follows (`driveRail`), each on the rails under it.
-// Who is on a place of a thing (T832, ADR-0450: a chair, a bed, a bench of a carriage, the saddle of a bicycle) is held by it in the same way
+// Who is on a place of a thing (T832, ADR-0451: a chair, a bed, a bench of a carriage, the saddle of a bicycle) is held by it in the same way
 // (`seat`): the point is of the thing itself, as wide as it is, and the height is of the floor the feet are on, over the ground its model is
 // laid on; what the body rests on is said by its posture (posture.ts).
 // Pure functions here: the limits, the component read without trusting it, the point in the world, the chains, the wire, the words.

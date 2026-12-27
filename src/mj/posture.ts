@@ -1,4 +1,4 @@
-// How a figure is when it does not just stand (T832, ADR-0450): the closed list of the postures and how the skeleton (rig.ts) makes each of
+// How a figure is when it does not just stand (T832, ADR-0451): the closed list of the postures and how the skeleton (rig.ts) makes each of
 // them. Until then a figure walked, did the gesture of its work or lay like a plank tipped over: who asked to sit in a carriage stood on its
 // roof, who drove stood through it. Every number comes from the voxels, as the grip of a thing does (hold.ts), so a figure sculpted tomorrow sits
 // by the same rules:

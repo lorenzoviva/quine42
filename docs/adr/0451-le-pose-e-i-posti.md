@@ -1,4 +1,4 @@
-# ADR-0450 — Le pose e i posti: ci si siede, ci si sdraia, si sta alla guida
+# ADR-0451 — Le pose e i posti: ci si siede, ci si sdraia, si sta alla guida
 
 Data: 2026-12-27 · Stato: accettato · Riferimenti: ADR-0025 (niente meta-gioco), ADR-0059 (il client sottile), ADR-0180 (ciò che si indossa), ADR-0232
 (in molti nessuno si fa portare da altri), ADR-0272 (i pezzi degli interni), ADR-0298 (portato da), ADR-0300 (la sella), ADR-0415 (il confine),

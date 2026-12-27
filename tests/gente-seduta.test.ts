@@ -1,4 +1,4 @@
-// Who sits and who lies down, as the people of the world do (T832, ADR-0450): a household at one table, each on a chair of their own; a bunk of two whoever they are, the bed of
+// Who sits and who lies down, as the people of the world do (T832, ADR-0451): a household at one table, each on a chair of their own; a bunk of two whoever they are, the bed of
 // a couple, the bed of an interior no module wears; the look of the second that puts them down and gets them up. On a host of the tests: the kernel's seats are in
 // `sedersi.test.ts`.
 

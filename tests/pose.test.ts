@@ -1,4 +1,4 @@
-// The postures of a figure (T832, ADR-0450): the closed list, and what the skeleton makes of each on every body there is. A person whose legs are declared, one whose legs
+// The postures of a figure (T832, ADR-0451): the closed list, and what the skeleton makes of each on every body there is. A person whose legs are declared, one whose legs
 // are guessed, one a robe hides, an animal; dressed, and with something in hand. Measured on their voxels as the renderer puts them (`bodyOf`, tests/posti.ts), then on the
 // renderer's own objects.
 
